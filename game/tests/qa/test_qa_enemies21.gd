@@ -400,10 +400,12 @@ const T1_ROLES: Array[StringName] = [&"creep", &"shooter", &"support", &"brute",
 ## Till game-developer's code holds its knob (the marker), the checks of 8yav.2-2v with 8yak.17 stand.
 const NEW_MIX := "&\"t2/shock_share\":"
 const FIGHTING_T2: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-## The halls with spots by the machines (Workshops.fused_machines): the lathe and the foundry; the
-## sewing hall has none (RoomTemplates.NO_MACHINES).
-const FUSED_HALLS: Array[String] = ["lathe_hall", "foundry"]
-## One new role a room, in this order (the fused apart: the first machine hall from room 3).
+## The fused's rooms (5572e8f, after game-developer2's 81bc904): a fighting room where
+## Workshops.fused_spots finds a spot at the machines (a rail along their row - the lathe hall, the
+## foundry, the sewing hall, at times the gallery and the L corridor); in the second half one a rail
+## of the room (Workshops.rails), up to FUSED_LATE_MAX.
+const FUSED_LATE_MAX := 2
+## One new role a room, in this order (the fused apart: the first room with a spot from room 3).
 const T2_ORDER: Array[StringName] = [&"welder", &"inspector", &"fixer", &"loader"]
 ## The red cap (t2/red_max, the author's 8yav.2): the fused, the fixers and the presses together.
 const RED_MAX := 3
@@ -419,10 +421,11 @@ const LATE_ELITES: Array[StringName] = [&"welder", &"loader"]
 ## With 8yav.2b.1 in the code (NEW_MIX), its fighting rooms (skirmish, fight, horde, elite; off the
 ## vents) instead (_new_mix_problems): the shock-workers at most half of all a room's enemies; one new
 ## role a room in the order welder (room 1), inspector, fixer, loader; the fused first in the first
-## machine hall from room 3 that brings no other new role; the inspector in every fighting room from
-## room 2, one a wave; 2 different special roles from room 2, 3 from room 3 (a skirmish 2); a met role
-## on in every fighting room after (the fused by its halls, fixers within the red cap); once met, one
-## fused in every lathe and foundry hall, two there in the second half, none elsewhere; the red cap 3
+## room with a spot at the machines from room 3 that brings no other new role; the inspector in every
+## fighting room from room 2, one a wave; 2 different special roles from room 2, 3 from room 3 (a
+## skirmish 2); a met role on in every fighting room after (the fused by his spots, fixers within the
+## red cap); once met, a fused in every fighting room with a spot (Workshops.fused_spots), in the second
+## half one a rail of the room (Workshops.rails) up to two, none in a room with no spot; the red cap 3
 ## (the guarantee's, the presses, the fused, the fixers - cut from the end); the second half's elite
 ## room's elite a welder or a loader. Every one met before the Brigade, no tier 1 enemy, as before.
 func test_tier_2_s_waves_and_their_roles() -> bool:
@@ -544,11 +547,19 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 				var waves_inspectors: Array[int] = []
 				for wave: int in inspectors_by_wave:
 					waves_inspectors.append((inspectors_by_wave[wave] as Dictionary).size())
+				# §8яв.2б.1 (5572e8f): the room's spots at the machines and its rails, read off its layout.
+				var spot_here := false
+				var rails_here := 0
+				if new_mix and arena.layout != null:
+					var rng := RandomNumberGenerator.new()
+					rng.seed = 1
+					spot_here = not Workshops.fused_spots(arena.layout, 1, rng).is_empty()
+					rails_here = Workshops.rails(arena.layout).size() / 2
 				rooms.append({
 					"number": number, "type": type, "new": new_here, "vents": false, "fought": not roles.is_empty(),
 					"template": String(info.get("template", "")).trim_prefix("t2_"), "second_half": bool(info.get("second_half", false)),
 					"roles": by_role, "total": counted.size(), "elites": elites, "presses": presses,
-					"inspectors_by_wave": waves_inspectors,
+					"inspectors_by_wave": waves_inspectors, "spot": spot_here, "rails": rails_here,
 				})
 			await physics_frames(5)
 			if int(director.state) == int(RunDirector.State.VICTORY):
@@ -594,9 +605,11 @@ func _new_mix_problems(run_seed: int, rooms: Array[Dictionary]) -> Array[String]
 		var type := StringName(room["type"])
 		var roles: Dictionary = room["roles"]
 		var new_here: Array = room["new"]
-		var hall := FUSED_HALLS.has(String(room["template"]))
+		# A spot at the machines (Workshops.fused_spots); the fused it wants once met.
+		var hall := bool(room.get("spot", false))
 		var late := bool(room["second_half"])
-		var tag := "seed %d room %d (%s, %s%s)" % [run_seed, number, type, room["template"], ", second half" if late else ""]
+		var want := (mini(int(room.get("rails", 0)), FUSED_LATE_MAX) if late else 1) if hall else 0
+		var tag := "seed %d room %d (%s, %s, rails %d%s)" % [run_seed, number, type, room["template"], int(room.get("rails", 0)), ", second half" if late else ""]
 		var fused := int(roles.get(&"fused", 0))
 		var fixers := int(roles.get(&"fixer", 0))
 		var presses := int(room["presses"])
@@ -622,25 +635,25 @@ func _new_mix_problems(run_seed: int, rooms: Array[Dictionary]) -> Array[String]
 			need = 2
 		if specials < need:
 			out.append("%s: %d different special roles, at least %d: %s" % [tag, specials, need, roles])
-		# A role met before comes on in every fighting room (the fused by its halls; fixers within the cap).
+		# A role met before comes on in every fighting room (the fused by his spots; fixers within the cap).
 		for role: StringName in met:
 			if role == &"fused" or roles.has(role):
 				continue
 			if role == &"fixer" and fused + presses >= RED_MAX:
 				continue
 			out.append("%s: %s (met in room %d) missing" % [tag, role, int(met[role])])
-		# The fused: first in the first machine hall from room 3 bringing no other new role (in the last
-		# fighting room before the Brigade on any floor, the guarantee's); then one in every lathe and
-		# foundry hall, two there in the second half, none elsewhere; cut only by the red cap.
+		# The fused: first in the first room with a spot at the machines from room 3 bringing no other
+		# new role (in the last fighting room before the Brigade on any floor, the guarantee's); then
+		# one in every fighting room with a spot, in the second half one a rail up to two, none in a
+		# room with no spot; cut only by the red cap.
 		if new_here.has(&"fused"):
 			if number < 3:
 				out.append("%s: the fused first met before room 3" % tag)
 			if not hall and number != last:
-				out.append("%s: the fused first met outside a machine hall" % tag)
+				out.append("%s: the fused first met in a room with no spot at the machines" % tag)
 			if hall_passed != "":
 				out.append("%s: the fused first met here, not in %s" % [tag, hall_passed])
 		elif met.has(&"fused"):
-			var want := (2 if late else 1) if hall else 0
 			var guaranteed := 1 if new_here.has(&"fixer") else 0
 			if fused > want:
 				out.append("%s: %d fused, the rule %d" % [tag, fused, want])
@@ -652,7 +665,7 @@ func _new_mix_problems(run_seed: int, rooms: Array[Dictionary]) -> Array[String]
 		if fused + fixers + presses > RED_MAX and not (new_here.has(&"fixer") or new_here.has(&"fused")):
 			out.append("%s: red sources %d fused + %d fixers + %d presses" % [tag, fused, fixers, presses])
 		# Inside the cap the fused before the fixers.
-		if met.has(&"fused") and hall and fixers > (1 if new_here.has(&"fixer") else 0) and fused < (2 if late else 1):
+		if met.has(&"fused") and hall and fixers > (1 if new_here.has(&"fixer") else 0) and fused < want:
 			out.append("%s: %d fixers while %d fused short of the rule" % [tag, fixers, fused])
 		# The second half: the elite room's elite a welder or a loader.
 		if late and type == &"elite":
