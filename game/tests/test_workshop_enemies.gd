@@ -201,6 +201,8 @@ func test_the_shock_worker_grows_by_steps_to_its_cap() -> bool:
 # --- tier 2's waves ----------------------------------------------------------------
 
 func test_tier_two_waves_have_the_workshops_roles() -> bool:
+	# §8яв.2б-3а's mix (task 30.12: `t2/mix` 0; §8яв.2б.1's in test_workforce30).
+	Tuning.add_modifier(SOURCE, &"t2/mix", Tuning.Op.SET, 0.0)
 	var director := RunDirector.new()
 	add_node(director)
 	director.run = RunState.start(2201)

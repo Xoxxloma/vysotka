@@ -88,6 +88,26 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2/fixers_max": 2.0,
 	&"t2/fused_max": 2.0,
 	&"t2/red_max": 3.0,
+	## Rules §8яв.2б.1 (task 30.12, question 42 - the lead's default; the author:
+	## «градация врагов странная»): tier 2's fighting rooms (not the vents') -
+	## one new role a room in its order (Workforce.MIX_ORDER), every met one on in
+	## every fighting room after; 1 the mix of §8яв.2б.1, 0 §8яв.2б's as before.
+	&"t2/mix": 1.0,
+	## The shock-workers at most this share of a room's enemies (all its waves,
+	## an elite by its role, the fused counted); the rest the met specials'
+	## (Workforce.FILLERS in turn), the room's count as it was.
+	&"t2/shock_share": 0.5,
+	## ... from this fighting room on (before it the table's shock-workers): in
+	## room 1 only the welder is met, so the share there is welders.
+	&"t2/shock_share_from": 1.0,
+	## The inspector in every fighting room from this one on, one in each wave
+	## (so 2 different specials from room 2, 3 from room 3 with its fixer).
+	&"t2/inspector_from": 2.0,
+	## A met fixer: this many a room, within t2/red_max (after the fused).
+	&"t2/fixers_met": 1.0,
+	## A met fused: one in every fighting room with a spot by its machines
+	## (Workshops.fused_spots); in the second half one a rail, up to this many.
+	&"t2/fused_late": 2.0,
 	## Rules §8яв.2г (the author: «вентиляцию предлагать реже», «понизь до 25 %»):
 	## the vents at the door of tier 2's fork with this chance - drawn as the
 	## tier begins (with R-57's places); tier 2's first stretch never the vents.

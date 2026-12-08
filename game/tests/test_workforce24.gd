@@ -83,6 +83,8 @@ func test_one_new_a_room_and_the_assigned_in_the_second_wave() -> bool:
 
 
 func test_the_assignment_s_order_and_rooms() -> bool:
+	# §8яв.2б's order (task 30.12: `t2/mix` 0; §8яв.2б.1's in test_workforce30).
+	_knob(&"t2/mix", 0.0)
 	check_eq(Workforce.assign({}, 1, 6, true), [Tiers.WELDER] as Array[StringName], "§8яв.2б room 1: the welder")
 	check_eq(Workforce.assign({Tiers.WELDER: true}, 2, 6, true), [Tiers.LOADER] as Array[StringName], "then one a room: the loader")
 	var squeezed := Workforce.assign({Tiers.WELDER: true}, 2, 2, true)
@@ -283,6 +285,8 @@ func _missed(seed: int, met: Dictionary) -> int:
 ## Brigade stands him on any free floor. A 4 x 4 room with no machine: every
 ## wall spot within 5 m of the hero's way in - «no spot» forced.
 func test_a_fused_with_no_spot_carried_then_any_free_floor() -> bool:
+	# §8яв.2б's fused from room 2 (task 30.12: `t2/mix` 0; §8яв.2б.1's in test_workforce30).
+	_knob(&"t2/mix", 0.0)
 	var director := RunDirector.new()
 	director.run = RunState.start(77)
 	director.run.level = 2

@@ -199,6 +199,23 @@ func test_storekeeper_no_scrap_and_esc_declines() -> bool:
 	return true
 
 
+## QA (30.1): the old drum (drum/preset -1, F1 only) has augmentations in its
+## chambers but none to exchange (Drum.can_exchange: a preset drum's) - the
+## storekeeper's row grey, not a circle with nothing ringed.
+func test_storekeeper_grey_on_the_old_drum() -> bool:
+	await _event_room(ResidentEvents.STOREKEEPER, 3009)
+	# The old drum of seven, as drum/preset -1 lays it (its starting modules).
+	_drum().drum.setup(5)
+	check(not _drum().drum.is_preset_drum() and not _held_augments().is_empty(), "control: the old drum, augmentations in it (%s)" % [_drum().drum.module_ids()])
+	var row := {}
+	for each in _director.event_rows():
+		if StringName(each["id"]) == &"opt_1":
+			row = each
+	check(not row.is_empty() and not bool(row.get("on", true)), "the exchange grey: %s" % row)
+	check(not _director.choose_event(&"opt_1"), "not chosen")
+	return true
+
+
 ## A full drum: the circle rings the chambers holding an augmentation (the
 ## loop's own «волна» one of them), never the cursed one; chosen, the game goes
 ## on (green on the old code too: with no empty chamber the two agreed).

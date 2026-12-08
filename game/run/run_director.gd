@@ -2941,7 +2941,8 @@ func event_rows() -> Array[Dictionary]:
 			# The choice as many as it really is («Выбор из четырёх», §8у.13).
 			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/granny/hp")), Upgrades.choice_size()]))
 		ResidentEvents.STOREKEEPER:
-			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/storekeeper/choice"))], not _augment_chambers_held().is_empty()))
+			# Task 30.1 (QA): the old drum (drum/preset -1, F1 only) has no chamber to exchange (Drum.can_exchange).
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/storekeeper/choice"))], not _augment_chambers_held().is_empty() and _drum.drum.is_preset_drum()))
 		ResidentEvents.FOREMAN:
 			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/foreman/scrap"))]))
 		ResidentEvents.STRAY_THING:
@@ -3367,6 +3368,8 @@ func _workshop_roles(type: StringName, layout: RoomLayout, rng: RandomNumberGene
 	var left := Workforce.rooms_left(run.tier, run.room, run.path, run.vent_offer)
 	var machine_spots := Workshops.fused_spots(layout, 1, run.rng(STREAM_TIER + 11))
 	var assigned := Workforce.assign(run.met_roles, ordinal, left, not machine_spots.is_empty())
+	if Workforce.mix_on():
+		return _mix_roles(type, layout, ordinal, left, assigned, not machine_spots.is_empty(), second_half)
 	var fixers := 0
 	var fused := 0
 	# §8як.17: the fixer by the jumper's share, the fused by the kamikaze's.
@@ -3398,6 +3401,39 @@ func _workshop_roles(type: StringName, layout: RoomLayout, rng: RandomNumberGene
 	return {"type": type, "ordinal": ordinal, "assigned": assigned, "fixers": fixers, "fused": spots.size(), "fused_spots": spots}
 
 
+## Rules §8яв.2б.1 (task 30.12, `t2/mix` 1): the fixers and the fused of a
+## fighting room of tier 2 - the met fused in every room with a spot by its
+## machines (Workshops.fused_spots: one; in the second half one a rail, up to
+## t2/fused_late), the met fixers t2/fixers_met; the guarantee's one of each
+## (`assigned`) sure. Under t2/red_max: the guarantee's, the presses, the fused,
+## the fixers - cut from the end. An assigned fused with no machine's spot at a
+## wall, in the last room before the Brigade on any free floor (§8т.2).
+func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, assigned: Array[StringName], spot_here: bool, second_half: bool) -> Dictionary:
+	var sure_fixers := 1 if assigned.has(Tiers.FIXER) else 0
+	var sure_fused := 1 if assigned.has(Tiers.FUSED) else 0
+	var fused := sure_fused
+	if sure_fused == 0 and run.met_roles.has(Tiers.FUSED) and spot_here:
+		fused = 1
+		if second_half:
+			var most := maxi(roundi(Tiers.tuned(&"t2/fused_late")), 1)
+			fused = clampi(Workshops.fused_spots(layout, most, run.rng(STREAM_TIER + 15)).size(), 1, most)
+	var fixers := sure_fixers
+	if run.met_roles.has(Tiers.FIXER) or sure_fixers > 0:
+		fixers = maxi(roundi(Tiers.tuned(&"t2/fixers_met")), sure_fixers)
+	var red := maxi(roundi(Tiers.tuned(&"t2/red_max")) - sure_fixers - sure_fused - layout.presses.size(), 0)
+	var more_fused := mini(fused - sure_fused, red)
+	red -= more_fused
+	var more_fixers := mini(fixers - sure_fixers, red)
+	fused = sure_fused + more_fused
+	fixers = sure_fixers + more_fixers
+	var spots := Workshops.fused_spots(layout, fused, run.rng(STREAM_TIER + 10))
+	if spots.size() < sure_fused:
+		spots.append_array(Workforce.wall_spots(layout, sure_fused - spots.size(), run.rng(STREAM_TIER + 12)))
+	if spots.size() < sure_fused and left <= 1:
+		spots.append_array(Workforce.floor_spots(layout, sure_fused - spots.size(), run.rng(STREAM_TIER + 13)))
+	return {"type": type, "ordinal": ordinal, "assigned": assigned, "fixers": fixers, "fused": spots.size(), "fused_spots": spots, "second_half": second_half}
+
+
 ## The waves of a fighting room of `type` of the tier: its elite (§8яв.2в: on
 ## tier 2 of a met role only; the vents' of tier 1's), the late specials, the
 ## table (TierPlan.waves_of); on tier 2 but the vents with its workers and the
@@ -3405,15 +3441,17 @@ func _workshop_roles(type: StringName, layout: RoomLayout, rng: RandomNumberGene
 ## guarantee's 500 seeds) one way.
 func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary) -> Array:
 	var workers := not roles.is_empty()
-	var elite_role := Workforce.elite_role(second, run.met_roles, rng) if workers else TierPlan.elite_role(second, rng, mini(run.level, 1))
+	var elite_role := Workforce.elite_role(second, run.met_roles, rng, type == TierPlan.ELITE) if workers else TierPlan.elite_role(second, rng, mini(run.level, 1))
 	# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
 	var specials := TierPlan.late_specials(type, second, rng)
 	# Rules §8ж.3 (task 14): the brute from the first fight on.
 	var rows := TierPlan.waves_of(type, second, true, run.path, elite_role, specials, run.level)
 	# Rules §8як.17: the rare roles by their shares of the tier's fighting rooms (a
 	# stream of their own: the room's other draws as they were); on tier 2's
-	# workshops the healer's only (its inspector).
-	rows = TierPlan.role_shares(rows, _fighting_ordinal(), second, run.rng(STREAM_TIER + 14), workers)
+	# workshops the healer's only (its inspector) - none with §8яв.2б.1's mix
+	# (the inspector one a wave by its rule, Workforce.compose_mix).
+	if not (workers and Workforce.mix_on()):
+		rows = TierPlan.role_shares(rows, _fighting_ordinal(), second, run.rng(STREAM_TIER + 14), workers)
 	if workers:
 		rows = _with_workshop_roles(rows, roles)
 	return rows
@@ -3426,8 +3464,13 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 ## them all now (the fused too).
 func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 	var assigned: Array[StringName] = roles.get("assigned", [] as Array[StringName])
-	rows = Workforce.compose(rows, roles.get("type", TierPlan.FIGHT), int(roles.get("ordinal", 1)), run.met_roles, assigned)
 	var fixers := int(roles.get("fixers", 0))
+	if Workforce.mix_on():
+		# §8яв.2б.1: the fixers and the fused in shock-workers' places, the share after.
+		rows = Workforce.compose_mix(rows, int(roles.get("ordinal", 1)), run.met_roles, assigned, fixers, int(roles.get("fused", 0)))
+		fixers = 0
+	else:
+		rows = Workforce.compose(rows, roles.get("type", TierPlan.FIGHT), int(roles.get("ordinal", 1)), run.met_roles, assigned)
 	if fixers > 0 and not rows.is_empty():
 		var wave: Array = rows[mini(1, rows.size() - 1)]
 		for index in fixers:

@@ -148,6 +148,12 @@ func test_the_density_as_it_was() -> bool:
 	return true
 
 
+## Task 30.12: tier 2's shares are §8яв.2б's mix (`t2/mix` 0); §8яв.2б.1's own
+## (the inspector one in each wave, met roles on) is test_workforce30's.
+func pinned() -> Dictionary:
+	return {&"t2/mix": 0.0}
+
+
 func test_tier_2_s_shares_and_one_inspector_a_wave() -> bool:
 	var rooms := 0
 	var inspector_rooms := 0
