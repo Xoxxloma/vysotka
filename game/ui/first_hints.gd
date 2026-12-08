@@ -1,7 +1,9 @@
 ## The author's plan 26, А9: short hints at the first meeting - the drum's first
 ## full charge, the first misfire, the first throw chamber under the hammer with
 ## the drum charged, the first armoured brute, the first ampoule that may be
-## pricked, the first rest room. Each once a save (MetaStore's [hints], marked as
+## pricked, the first rest room; §8ял.3 the run's first mark «БРАК» (its one
+## line HINT_INSPECTOR - once a run, RUN_IDS, not a save). Each once a save
+## (MetaStore's [hints], marked as
 ## it shows; «Новая игра» wipes it, F1 «сбросить подсказки» too), none with the
 ## setting off (Settings.hints). The game never stands for them (a pause before
 ## a room broke every test of main.tscn once): a card at the top of the screen,
@@ -22,11 +24,22 @@ const AIM_CHAMBER := &"aim_chamber"
 const ARMORED_BRUTE := &"armored_brute"
 const AMPOULE := &"ampoule"
 const REST_ROOM := &"rest_room"
-const IDS: Array[StringName] = [DRUM_FULL, MISFIRE, AIM_CHAMBER, ARMORED_BRUTE, AMPOULE, REST_ROOM]
+const INSPECTOR := &"inspector"
+const IDS: Array[StringName] = [DRUM_FULL, MISFIRE, AIM_CHAMBER, ARMORED_BRUTE, AMPOULE, REST_ROOM, INSPECTOR]
 const TEXT_KEYS: Dictionary[StringName, StringName] = {
 	DRUM_FULL: &"FIRST_DRUM_FULL", MISFIRE: &"FIRST_MISFIRE", AIM_CHAMBER: &"FIRST_AIM_CHAMBER",
 	ARMORED_BRUTE: &"FIRST_ARMORED_BRUTE", AMPOULE: &"FIRST_AMPOULE", REST_ROOM: &"FIRST_REST_ROOM",
+	INSPECTOR: &"HINT_INSPECTOR",
 }
+## §8ял.3: the hints shown once a run (the run's first), not once a save.
+const RUN_IDS: Array[StringName] = [INSPECTOR]
+## A card shown shorter than SHOW_SEC: the inspector's one line - gone before
+## his next mark (inspector/period 4 s), the hint of the first only.
+const SHOW_SEC_OF: Dictionary[StringName, float] = {INSPECTOR: 3.5}
+## The hints of a moment (the run's first mark): before the queue, the card
+## showing cut short for them (shown again after); the inspector's card gone
+## as the next stamp lands (Inspector.stamps_landed).
+const URGENT: Array[StringName] = [INSPECTOR]
 const TITLE_KEY := &"FIRST_HINT_TITLE"
 const LAYER := 55
 ## The director's states a card shows in.
@@ -60,6 +73,10 @@ var _poll: float = 0.0
 var _gamepad: bool = false
 ## The house's plate up at the top (RunDirector.house_plate).
 var _plate_up: bool = false
+## RUN_IDS shown, by the run they were shown in (the director's RunState).
+var _run_seen: Dictionary[StringName, Object] = {}
+## The stamps landed as the inspector's card came (its card goes with the next).
+var _stamps_at_show: int = -1
 
 
 func setup(p_director: RunDirector, p_drum: DrumController) -> FirstHints:
@@ -109,6 +126,14 @@ static func seen(id: StringName) -> bool:
 	return MetaStore.hint_seen(id)
 
 
+## True when `id` was shown: a RUN_IDS one in this run, the others in this save.
+func seen_now(id: StringName) -> bool:
+	if RUN_IDS.has(id):
+		var run: Object = director.run if director != null else null
+		return _run_seen.has(id) and _run_seen[id] == run
+	return seen(id)
+
+
 ## F1 «сбросить подсказки»: every hint new again.
 static func reset_seen() -> void:
 	MetaStore.hints_wipe()
@@ -117,9 +142,17 @@ static func reset_seen() -> void:
 ## `id` met: queued to show unless it was seen, is queued or shows now, or the
 ## hints are off. True when queued.
 func notice(id: StringName) -> bool:
-	if not IDS.has(id) or not enabled() or seen(id) or current == id or queue.has(id):
+	if not IDS.has(id) or not enabled() or seen_now(id) or current == id or queue.has(id):
 		return false
-	queue.append(id)
+	if not URGENT.has(id):
+		queue.append(id)
+		return true
+	queue.push_front(id)
+	if current != &"" and not URGENT.has(current):
+		# Its card again after the urgent one, whole.
+		queue.insert(1, current)
+		_hide()
+		_gap = 0.0
 	return true
 
 
@@ -145,6 +178,8 @@ func _process(delta: float) -> void:
 	if _poll <= 0.0:
 		_poll = POLL_SEC
 		_look()
+	if current == INSPECTOR and Inspector.stamps_landed != _stamps_at_show:
+		left = 0.0
 	if current != &"":
 		left -= delta
 		card.modulate.a = clampf(left / FADE_SEC, 0.0, 1.0)
@@ -179,8 +214,12 @@ func _may_show() -> bool:
 
 func _show(id: StringName) -> void:
 	current = id
-	left = show_sec
-	MetaStore.set_hint_seen(id)
+	left = minf(show_sec, SHOW_SEC_OF.get(id, show_sec))
+	if RUN_IDS.has(id):
+		_run_seen[id] = director.run if director != null else null
+	else:
+		MetaStore.set_hint_seen(id)
+	_stamps_at_show = Inspector.stamps_landed
 	title.text = Strings.of(TITLE_KEY)
 	text.text = words_of(id)
 	card.modulate.a = 1.0
@@ -225,6 +264,10 @@ func _story_playing() -> bool:
 ## charge, a throw chamber under the hammer charged, an ampoule that may be
 ## pricked, an armoured brute among the enemies.
 func _look() -> void:
+	# §8ял.3: the run's first mark «БРАК» on the hero (a mark is a fight's; the
+	# card waits for _may_show as every other).
+	if not seen_now(INSPECTOR) and Inspector.Mark.current != null and is_instance_valid(Inspector.Mark.current):
+		notice(INSPECTOR)
 	if director == null or director.state != RunDirector.State.FIGHT:
 		return
 	if drum != null and is_instance_valid(drum) and drum.is_enabled() and drum.combat_active:

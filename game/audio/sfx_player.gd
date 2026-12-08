@@ -48,9 +48,11 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"shooter_burst": ["enemies", 2, AudioBuses.ENEMIES, true, 0.7],
 	&"brute_armor_hit": ["enemies", 3, AudioBuses.ENEMIES, true, 0.9],
 	&"brute_armor_break": ["enemies", 1, AudioBuses.ENEMIES, true, 1.0],
+	# Rules §8ял.2 (task 31.1): the hero in a welder's beam sizzles (tools/sfx/p31_recipe.json).
+	&"welder_sizzle": ["enemies", 1, AudioBuses.ENEMIES, true, 0.6],
 }
 ## Rules §13.4: at once no more than this many of a sound.
-const LIMITS: Dictionary[StringName, int] = {&"creep_death": 4, &"fist_hit": 3, &"shooter_burst": 2}
+const LIMITS: Dictionary[StringName, int] = {&"creep_death": 4, &"fist_hit": 3, &"shooter_burst": 2, &"welder_sizzle": 2}
 ## The drum's shots: the others dip under them (§13.5).
 const SHOTS: Array[StringName] = [
 	&"shot_wave", &"cursed_shot", &"lunge_shot", &"jam_shot", &"bolt_shot", &"casing_shot",

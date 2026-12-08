@@ -114,7 +114,9 @@ func test_with_a_creep_in_the_room_each_keeps_its_distance() -> bool:
 		var path: String = ROLES[role][0]
 		var start := Vector3(0.0, 0.0, -float(ROLES[role][1]))
 		var enemy := _enemy(path, start, _player)
-		var creep := _enemy("res://enemies/creep.tscn", Vector3(8.0, 0.0, 10.0), null)
+		# §8ял.3: on its side of the hero - the inspector's spot behind it (its
+		# shield) is no way past him (inside 2.2 m it would swing its stamp).
+		var creep := _enemy("res://enemies/creep.tscn", Vector3(8.0, 0.0, -10.0), null)
 		await physics_frames(3)
 		check(not enemy.is_last_in_room(), "§8яз control: a creep is company for the %s" % role)
 		await seconds(1.5)

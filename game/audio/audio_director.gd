@@ -156,6 +156,8 @@ func _ready() -> void:
 	Events.drum_ready.connect(_play_file.bind(&"drum_ready"))
 	Events.enemy_spawning.connect(_on_enemy_spawning)
 	Events.shooter_burst.connect(_on_shooter_burst)
+	# Rules §8ял.2 (task 31.1): the hero in a welder's beam sizzles where he stands.
+	Events.welder_burned.connect(_on_welder_burned)
 	Events.guard_broken.connect(_on_guard_broken)
 	# Rules §8яд (task 25, section 6): the rest's drain - a sigh (silent till its file, §13.9).
 	Events.psychosis_drained.connect(_play_file.bind(&"rest_sigh").unbind(2))
@@ -344,6 +346,10 @@ func _on_enemy_spawning(enemy: Node3D, _seconds: float) -> void:
 func _on_shooter_burst(shooter: Node3D) -> void:
 	if is_instance_valid(shooter):
 		files.play(&"shooter_burst", shooter.global_position)
+
+
+func _on_welder_burned(at: Vector3) -> void:
+	files.play(&"welder_sizzle", at)
 
 
 func _on_guard_broken(enemy: Node3D, guard: StringName, _cause: StringName) -> void:

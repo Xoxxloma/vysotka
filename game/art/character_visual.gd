@@ -816,6 +816,10 @@ func flash_color(color: Color, seconds: float) -> void:
 func _wanted_overlay() -> Material:
 	if _flash_left > 0.0:
 		return _flash_now if _flash_now != null else _flash_material
+	# §8ял.3: the mark «БРАК» on the hero and this enemy near him - it hits
+	# harder: its red pulse, faster than the aura's rim (who hits harder is seen).
+	if host is Enemy and Inspector.boosted(host as Enemy):
+		return Inspector.boost_glow()
 	# §8як.18: in a healer's aura - its red rim, pulsing with the ring (AuraLook).
 	if host is Enemy and (host as Enemy).in_aura():
 		return AuraLook.glow()

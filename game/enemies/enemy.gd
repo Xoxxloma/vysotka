@@ -111,6 +111,13 @@ const ENTRY_SPREAD_MAX := 1.5
 ## Plan 26: a body coming in by a way clears the wall by this at least.
 const ENTRY_CLEAR := 0.05
 const BODY_MASK := Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL
+## Rules §8ял.1 (sight_spot): the points round the hero tried on each ring, how
+## often they are looked for again, how many of the nearest are measured by
+## their routes, how far inside the room's walls they keep.
+const SIGHT_ANGLES := 24
+const SIGHT_EVERY := 0.5
+const SIGHT_ROUTES := 4
+const SIGHT_ROOM_MARGIN := 0.6
 ## HitInfo.tag of the hit that kills an enemy fallen down the lift shaft.
 const SHAFT_TAG := &"shaft"
 ## The tag of the blow of a wall an enemy was knocked into (rules §2.15).
@@ -289,6 +296,13 @@ var _steer_was_at: Vector3 = Vector3.INF
 var _steer_flips: int = 0
 ## True while the body passes through other enemies (see STEER_TRIES).
 var _squeezing: bool = false
+## Rules §8ял.1: seconds it has gone without the line its attack needs; true
+## once that passed ai/no_sight_sec, till its next attack begins (end_press);
+## the point it sees the hero from (INF: none) and when it looks again.
+var _blind_for: float = 0.0
+var _pressing: bool = false
+var _sight_at: Vector3 = Vector3.INF
+var _sight_in: float = 0.0
 
 static var _search_tick: int = -1
 static var _search_metres: float = 0.0
@@ -1095,6 +1109,100 @@ func face(direction: Vector3) -> void:
 ## True when no `world` body is between this enemy and `point` at eye height.
 func has_clear_line(point: Vector3) -> bool:
 	return _world_hit(global_position, point).is_empty()
+
+
+## Rules §8ял.1 (the author after task 30: «я встал за станок, и оба просто
+## стояли, ждали, пока я выйду; они должны быть агрессивнее»): an enemy whose
+## attack needs a clear line to the hero (the shooter, the welder, the
+## inspector) never waits behind a cover. Its clock: `counts` while its attack
+## wants the line now (not its turn's wait behind a cover while another's
+## attack goes on), `sees` it has one. Without one for ai/no_sight_sec it
+## presses - to the nearest point it sees him from in its band (sight_spot),
+## else round the cover at him - till its next attack begins (end_press).
+## True while it presses.
+func press_for_sight(sees: bool, counts: bool, delta: float) -> bool:
+	if sees or not counts:
+		_blind_for = 0.0
+	else:
+		_blind_for += delta
+		if _blind_for >= AttackTokens.tune(&"ai/no_sight_sec"):
+			_pressing = true
+	return _pressing
+
+
+## True while it presses for a line to the hero (§8ял.1).
+func is_pressing() -> bool:
+	return _pressing
+
+
+## Seconds it has gone without the line its attack needs (§8ял.1).
+func blind_for() -> float:
+	return _blind_for
+
+
+## Its attack began (or was cut): it presses no more, its clock anew.
+func end_press() -> void:
+	_pressing = false
+	_blind_for = 0.0
+	_sight_at = Vector3.INF
+	_sight_in = 0.0
+
+
+## §8ял.1: the point it sees the hero from - `near` to `far` from him (rings of
+## SIGHT_ANGLES round him, from its own bearing), open floor inside the room,
+## `sees_from` (a point -> bool) true there; of those the one its route reaches
+## first (the SIGHT_ROUTES nearest in a straight line measured by their routes).
+## Kept while it still sees him from it, looked for again every SIGHT_EVERY.
+## Vector3.INF when there is none: it goes round the cover at him.
+func sight_spot(near: float, far: float, sees_from: Callable, delta: float) -> Vector3:
+	_sight_in -= delta
+	if _sight_in > 0.0 and (_sight_at == Vector3.INF or bool(sees_from.call(_sight_at))):
+		return _sight_at
+	_sight_in = SIGHT_EVERY
+	_sight_at = _find_sight(near, far, sees_from)
+	return _sight_at
+
+
+func _find_sight(near: float, far: float, sees_from: Callable) -> Vector3:
+	if not has_live_target():
+		return Vector3.INF
+	var hero := flat(target.global_position)
+	var here := flat(global_position)
+	var bearing := here - hero
+	bearing = bearing.normalized() if bearing.length_squared() > 0.0001 else Vector3.BACK
+	var room := room_nav.bounds().grow(-SIGHT_ROOM_MARGIN) if room_nav != null else Rect2()
+	var found: Array = []
+	for radius: float in [near, (near + far) * 0.5, far]:
+		for step in SIGHT_ANGLES:
+			var spot := hero + bearing.rotated(Vector3.UP, TAU * float(step) / SIGHT_ANGLES) * radius
+			if room.has_area() and not room.has_point(Vector2(spot.x, spot.z)):
+				continue
+			if nav != null and not nav.is_walkable_line(spot, spot):
+				continue
+			if not bool(sees_from.call(spot)):
+				continue
+			found.append([here.distance_to(spot), spot])
+	if found.is_empty():
+		return Vector3.INF
+	found.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	if nav == null:
+		return found[0][1]
+	var best := Vector3.INF
+	var best_length := INF
+	for index in mini(found.size(), SIGHT_ROUTES):
+		var spot: Vector3 = found[index][1]
+		var route := nav.find_path(here, spot)
+		if route.is_empty():
+			continue
+		var length := 0.0
+		var at := here
+		for point in route:
+			length += at.distance_to(flat(point))
+			at = flat(point)
+		if length < best_length:
+			best_length = length
+			best = spot
+	return best
 
 
 ## Creates this enemy's floor telegraph as its child, cut to the room when the

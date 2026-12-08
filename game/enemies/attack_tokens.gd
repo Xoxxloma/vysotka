@@ -22,6 +22,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## A creep without a token circles the hero this far away.
 	&"ai/circle_min": 3.0,
 	&"ai/circle_max": 4.0,
+	## Rules §8ял.1 (the author after task 30: «я встал за станок, и оба просто
+	## стояли, ждали, пока я выйду»): an enemy whose attack needs a clear line goes
+	## this long without one at most, then presses (Enemy.press_for_sight).
+	&"ai/no_sight_sec": 1.0,
 }
 
 ## Target instance id -> kind -> holder instance ids.

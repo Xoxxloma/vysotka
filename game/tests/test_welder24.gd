@@ -3,7 +3,7 @@
 ## 2 s - 20 a second to the hero in it, turning at him no faster than 45° a
 ## second, 7 m or to the first cover; it runs through enemies hurting none; a
 ## blow of the hero's breaks it (it stands 1 s); it keeps 4-6.5 m and backs off
-## nearer than 3 m.
+## nearer than 3 m. §8ял.2 (task 31): 2 s between beams (test_welder31 its look).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -74,7 +74,7 @@ func test_the_numbers_are_the_rules() -> bool:
 	var numbers := {
 		&"welder/warn": 0.6, &"welder/beam_sec": 2.0, &"welder/turn": 45.0, &"welder/reach": 7.0,
 		&"welder/damage": 20.0, &"welder/recover": 1.0, &"welder/keep_min": 4.0, &"welder/keep_max": 6.5,
-		&"welder/flee": 3.0, &"welder/first": 2.0, &"welder/cooldown": 3.0,
+		&"welder/flee": 3.0, &"welder/first": 2.0, &"welder/cooldown": 2.0,
 	}
 	for key: StringName in numbers:
 		check_near(Welder.TUNING_OWN[key], float(numbers[key]), "§8яв %s" % key)
@@ -181,5 +181,5 @@ func test_it_keeps_4_to_6_5_m_and_backs_off_under_3() -> bool:
 	var near := Enemy.flat(welder.global_position).distance_to(Enemy.flat(_player.global_position))
 	check(near > 3.2, "§8яв.3а nearer than 3 m it backs off: %.2f" % near)
 	_player.teleport(Vector3(0.0, 0.0, -10.0))
-	check(await _until(func() -> bool: return Enemy.flat(welder.global_position).distance_to(Enemy.flat(_player.global_position)) <= 6.7, 10.0), "§8яв.3а from far it comes within 6.5 m (after its beam and its 3 s)")
+	check(await _until(func() -> bool: return Enemy.flat(welder.global_position).distance_to(Enemy.flat(_player.global_position)) <= 6.7, 10.0), "§8яв.3а from far it comes within 6.5 m (after its beam and its 2 s)")
 	return true
