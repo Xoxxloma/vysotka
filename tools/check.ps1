@@ -160,9 +160,10 @@ Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
 # show up when systems meet. Seeds 1 and 2 are healed every tick and must be won
 # (the odd one grabs and throws and takes the fight door, the even one fights with
 # the fists and takes the rest); seed 3 plays without healing, and how far it gets
-# is a number about balance, not a failure.
+# is a number about balance, not a failure. 600 s since task 31.8b (the lead): the
+# Brigade's fight takes the bot 139-155 s (was 48-85), the step 480 s beside others.
 if (-not $Filter) {
-    Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 420 -MustMatch @('^SOAK DONE') `
+    Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 600 -MustMatch @('^SOAK DONE') `
         -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2", "raw=3")
     # The tier's playtest with task 8 (rules 8b) is played in two arms, the drum's
     # preset the one variable (docs/playtest/task-8_step3.cfg, task-8_nagan.cfg):
