@@ -11,20 +11,23 @@ cover = false
 
 [node name="Turnstile0" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(-1.0, 0.0, 0.0)
+position = Vector3(-1.0, 0.0, -0.112)
+rotation = Vector3(0.0, -1.5707964, 0.0)
 prop = "turnstiles"
 size = Vector3(0.73, 1.0, 0.78)
 
 [node name="Turnstile1" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.0, 0.0, 0.0)
+position = Vector3(0.0, 0.0, -0.112)
+rotation = Vector3(0.0, -1.5707964, 0.0)
 prop = "turnstiles"
 size = Vector3(0.73, 1.0, 0.78)
 part = true
 
 [node name="Turnstile2" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(1.0, 0.0, 0.0)
+position = Vector3(1.0, 0.0, -0.112)
+rotation = Vector3(0.0, -1.5707964, 0.0)
 prop = "turnstiles"
 size = Vector3(0.73, 1.0, 0.78)
 part = true

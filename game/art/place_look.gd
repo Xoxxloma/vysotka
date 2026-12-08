@@ -49,6 +49,12 @@ const WINDOW_TALL := Vector2(1.3, 2.2)
 const WINDOW_TALL_SILL := 0.55
 const COLOR_PANE_DARK := Color(0.34, 0.4, 0.5)
 const WINDOW_ENERGY := 1.3
+## A window's glass this far out of its holder (the holder 0.02 m off the wall):
+## in front of the wainscot's face (WAINSCOT_OFF + WAINSCOT_THICK / 2, 0.03 m off
+## the wall) and inside its frame's bars. Task 30.7 (the author: «нижняя треть
+## моргает»): at 0.01 the glass lay in that face - the lower third of a tall
+## window, its part under the band's top (1.2 m), flickered.
+const WINDOW_GLASS_OUT := 0.025
 const WINDOW_REACH := 7.0
 ## The railing: a piece every RAIL_STEP, some missing, every one bent.
 const RAIL_STEP := 1.6
@@ -612,7 +618,7 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 		glass.material = pane
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = glass
-		mesh.position = Vector3(0.0, sill + window_size.y * 0.5, 0.01)
+		mesh.position = Vector3(0.0, sill + window_size.y * 0.5, WINDOW_GLASS_OUT)
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(mesh)
 		for bar: Array in [[Vector3(window_size.x + 0.12, 0.08, 0.06), Vector3(0.0, sill, 0.03)],

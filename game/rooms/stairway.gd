@@ -15,6 +15,12 @@ const ID := &"stairway"
 ## 98c19c0: the way to E), the lockers, the locker row with its bench, the soda
 ## machine (aug_vending), the honour board with empty frames (art bible: no
 ## faces, no text), cold lamps; the workshops' concrete, walls in two tones.
+## Task 30.6 (the author: «турникеты повёрнуты почему-то боком»): each turnstile
+## of the rows (kits/turnstiles.tscn) lets you through along the way in, south
+## to north - its cabinet along the way, its arms west across its lane, its
+## reader's head south toward the way in. A cabinet is 0.72 m long in the row's
+## 0.5 m block: its south end flush with the block (the camera's side, the punch
+## clock's), its north end 0.22 m out (drawing only, behind it from the camera).
 const SIZE := Vector2(14.0, 10.0)
 const SPAWN := Vector2(-1.5, 3.6)
 ## The way up to tier 2's room 1, the north wall's middle.
