@@ -1054,7 +1054,8 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 
 
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
-	deaths.append({"enemy": enemy, "kind": hit.kind, "tag": hit.tag, "t": _now()})
+	# "id": who died, still readable once it is freed (two freed objects compare equal - task 31's queue test).
+	deaths.append({"enemy": enemy, "id": enemy.get_instance_id() if is_instance_valid(enemy) else 0, "kind": hit.kind, "tag": hit.tag, "t": _now()})
 
 
 func _on_enemy_fell(enemy: Node3D, _at: Vector3) -> void:
