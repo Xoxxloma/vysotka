@@ -130,6 +130,10 @@ func dress(rng: RandomNumberGenerator, swapped: bool = false) -> bool:
 	drawn.set_meta(&"prop", name_now)
 	set_meta(&"prop", name_now)
 	add_child(drawn)
+	# Task 30.8: the foundry's pouring robot on its cut model moves (its phase
+	# read off the kit's dice, not thrown: the rest of the kit dressed as ever).
+	if name_now == FoundryMotion.ROBOT:
+		FoundryMotion.robot(self, drawn, float(posmod(rng.state, 1000)) / 1000.0)
 	if spin != 0.0:
 		# About its middle, not its foot.
 		drawn.position = Vector3.ZERO

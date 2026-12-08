@@ -909,7 +909,11 @@ static func _ladle(kit: Node3D) -> void:
 		if name != "Ladle":
 			chain_xs.append(part.position.x)
 	if not anchors.is_empty():
-		_ladle_chains(kit, anchors, to_y)
+		# Task 30.8 (the author): from time to time it goes down into the pit and
+		# up (FoundryMotion) - its chains a drop's links longer, those over the
+		# hoist hidden till they are paid out.
+		var links := _ladle_chains(kit, anchors, to_y, FoundryMotion.LADLE_DROP + FoundryMotion.LADLE_SWAY + LINK)
+		FoundryMotion.ladle(kit, links, to_y, fposmod(float(hash(String(kit.name))) * 0.001, 1.0))
 		return
 	var bucket := CylinderMesh.new()
 	bucket.top_radius = 0.78
@@ -1035,8 +1039,10 @@ static func _chain_hoist(kit: Node3D) -> void:
 	_ladle_chains(kit, [_in_kit(kit, hook).origin] as Array[Vector3], top[0].y)
 
 
-## Its chains of links from each of `anchors` straight up to `to_y` (the hoist).
-static func _ladle_chains(kit: Node3D, anchors: Array[Vector3], to_y: float) -> void:
+## Its chains of links from each of `anchors` straight up to `to_y` (the hoist)
+## and `over` it (the ladle's chain paid out as it goes down: hidden up there).
+static func _ladle_chains(kit: Node3D, anchors: Array[Vector3], to_y: float, over: float = 0.0) -> Array[Node3D]:
+	var out: Array[Node3D] = []
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.045
 	ring.outer_radius = 0.085
@@ -1045,7 +1051,7 @@ static func _ladle_chains(kit: Node3D, anchors: Array[Vector3], to_y: float) -> 
 	ring.material = _chain_steel()
 	for chain in anchors.size():
 		var from := anchors[chain]
-		var links := int((to_y - from.y) / LINK)
+		var links := int((to_y + over - from.y) / LINK)
 		for step in links + 1:
 			var link := MeshInstance3D.new()
 			link.name = "Link%d_%d" % [chain, step]
@@ -1054,6 +1060,8 @@ static func _ladle_chains(kit: Node3D, anchors: Array[Vector3], to_y: float) -> 
 			link.rotation = Vector3(0.0, PI * 0.5 * (step % 2), PI * 0.5)
 			link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			kit.add_child(link)
+			out.append(link)
+	return out
 
 
 ## Task 27, §4: a hatched zone of the floor (`rect`), the workshops'

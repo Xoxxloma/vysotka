@@ -75,7 +75,10 @@ func test_about_sixty_percent_each_in_its_place() -> bool:
 				if StringName(row[1]) == Overlays.TOP:
 					var up := (Overlays._relative(holder, item).basis * Vector3.UP).normalized()
 					check(up.y > 0.7, "%s: the %s on top, upright: %s" % [id, kind, up])
-				elif item.prop in ["robot_arm", "pouring_robot", "manipulator_arm"]:
+				elif item.prop == FoundryMotion.ROBOT:
+					# Task 30.8: its arm moves - its box its still base's (Overlays._meshes).
+					check(at.y <= box.end.y + 0.02, "%s: on the %s's still base: %.2f of %.2f" % [id, item.prop, at.y - box.position.y, box.size.y])
+				elif item.prop in ["robot_arm", "manipulator_arm"]:
 					check(at.y <= box.position.y + box.size.y * 0.35, "%s: on the %s's fixed base: %.2f of %.2f" % [id, item.prop, at.y - box.position.y, box.size.y])
 				elif item.prop == "ladle_hoist":
 					check(at.y >= box.position.y + box.size.y * 0.8, "the ladle's servo on its traverse, not its bowl")

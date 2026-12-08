@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bubhqupfqspnh"
-path="res://.godot/imported/model_0.jpg-0fa497002d1570b8c6eddaf8705b8887.ctex"
+uid="uid://bospyowy2idjm"
+path="res://.godot/imported/model_Image_0.jpg-2029d4273b130da82968dd28c1d03dd3.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "8606c9c0a0c715ba678fd24259e7307e"
+"md5": "b2e84e789dbe387322affcef0b9cd4fb"
 }
 
 [deps]
 
-source_file="res://art/props/pouring_robot/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-0fa497002d1570b8c6eddaf8705b8887.ctex"]
+source_file="res://art/props/pouring_robot/model_Image_0.jpg"
+dest_files=["res://.godot/imported/model_Image_0.jpg-2029d4273b130da82968dd28c1d03dd3.ctex"]
 
 [params]
 

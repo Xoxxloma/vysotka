@@ -65,7 +65,8 @@ const TABLE: Dictionary[String, Array] = {
 	# Moving things: on their fixed base only.
 	"robot_arm": [["ai_module_small", SIDES, 0.05, 0.3], ["battery_pack", SIDES, 0.05, 0.3], ["cooling_block", SIDES, 0.05, 0.3]],
 	"manipulator_arm": [["ai_module_small", SIDES, 0.05, 0.3], ["battery_pack", SIDES, 0.05, 0.3], ["cooling_block", SIDES, 0.05, 0.3]],
-	"pouring_robot": [["battery_pack", SIDES, 0.05, 0.3], ["cooling_block", SIDES, 0.05, 0.3], ["ai_module_small", SIDES, 0.05, 0.3]],
+	# (Task 30.8: its arm moves - its meshes are its base's alone, these its height's.)
+	"pouring_robot": [["battery_pack", SIDES, 0.3, 0.8], ["cooling_block", SIDES, 0.3, 0.8], ["ai_module_small", SIDES, 0.3, 0.8]],
 	"assembly_line": [["ai_module_small", SIDES, 0.3, 0.8], ["sensor_head", TOP, 0.0, 1.0], ["junction_box", SIDES, 0.2, 0.7]],
 	"conveyor_end": [["ai_module_small", SIDES, 0.3, 0.8], ["sensor_head", TOP, 0.0, 1.0], ["junction_box", SIDES, 0.2, 0.7]],
 	"cupola": [["sensor_head", TOP, 0.0, 1.0], ["junction_box", SIDES, 0.1, 0.35]],
@@ -508,6 +509,10 @@ static func _meshes(model: Node3D, item: Node3D) -> Array:
 	for node in found:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null or String(mesh.name).ends_with("Xray") or String(mesh.get_parent().name).begins_with(NODE_PREFIX):
+			continue
+		# Task 30.8: a part that moves (the pouring robot's arm, FoundryMotion)
+		# takes none - an overlay or a port stays where it was put.
+		if mesh.is_in_group(FoundryMotion.MOVING):
 			continue
 		out.append([mesh, _relative(mesh, item)])
 	return out
