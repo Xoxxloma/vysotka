@@ -107,6 +107,23 @@ func _card(id: StringName) -> Array[int]:
 	return _overlay().chambers.allowed()
 
 
+## Esc as the keyboard gives it (the pause action), pressed and let go.
+func _esc() -> void:
+	for pressed in [true, false]:
+		var event := InputEventAction.new()
+		event.action = &"pause"
+		event.pressed = pressed
+		tree.root.push_input(event)
+
+
+## An offer that is not the exchange: «В ЛОМ» under its cards, Esc does nothing.
+func _check_scrap_kept(label: String) -> void:
+	var cards := _overlay().cards
+	check(cards.extra_button().visible, "%s: «В ЛОМ» kept" % label)
+	_esc()
+	check(cards.is_open() and _director.state == RunDirector.State.CHOOSE, "%s: Esc - the choice still to be made" % label)
+
+
 ## The choice over and the room going on.
 func _check_over(label: String) -> void:
 	check(_director.state != RunDirector.State.CHOOSE, "%s: the choice over (state %d)" % [label, _director.state])
@@ -144,6 +161,41 @@ func test_storekeeper_with_empty_chambers_left_ends_the_choice() -> bool:
 	check(not _drum().drum.module_ids().has(given), "the old one given up: %s" % given)
 	check(_drum().drum.has_empty(), "the empty chambers stay empty")
 	check_eq(_director.run.scrap, scrap, "§8ш.3 nothing for the old one")
+	return true
+
+
+## The lead (task 30.1, §8ш.3: a new one for the old, nothing for it): no «В
+## ЛОМ» under the exchange's cards (it paid +15 and kept the old one); Esc -
+## also from the circle, back to the cards first - declines: nothing taken,
+## nothing given, the room goes on.
+func test_storekeeper_no_scrap_and_esc_declines() -> bool:
+	await _event_room(ResidentEvents.STOREKEEPER, 3008)
+	if _held_augments().is_empty():
+		_load(1)
+	var held: Array[StringName] = _drum().drum.module_ids()
+	var scrap := _director.run.scrap
+	_choose_on_event_screen(&"opt_1")
+	var cards := _overlay().cards
+	check(cards.is_open() and _director.state == RunDirector.State.CHOOSE, "control: the exchange's cards")
+	if not cards.is_open():
+		return true
+	check(not cards.extra_button().visible, "no «В ЛОМ» under the exchange's cards")
+	check(not _director.scrap_augments(), "no scrap for it by the director either")
+	check(cards.get_text().contains(UiFocus.keys(&"CARD_KEYS_LEAVE").strip_edges()), "the keys' line says Esc declines: %s" % cards.get_text())
+	# A card, the circle, Esc: back to the cards (as ever); Esc again: declined.
+	var shown := cards.cards()
+	if not shown.is_empty():
+		_card(StringName(shown[0].get("id", &"")))
+		_esc()
+		check(cards.is_open() and not _overlay().chambers.is_open(), "Esc on the circle: back to the cards")
+	_esc()
+	_check_over("Esc on the exchange's cards")
+	check_eq(_director.state, RunDirector.State.CLEARED, "the room as it was")
+	check_eq(_drum().drum.module_ids(), held, "the drum as it was")
+	check_eq(_director.run.scrap, scrap, "no scrap")
+	check(_director.resident().talked, "the deal spent")
+	await physics_frames(5)
+	check(not tree.paused and _director.state == RunDirector.State.CLEARED, "5 frames on: still going")
 	return true
 
 
@@ -233,6 +285,7 @@ func _radio(full: bool) -> void:
 	check_eq(offered.size(), 2, "%s: 2 passives" % label)
 	if offered.is_empty():
 		return
+	_check_scrap_kept(label)
 	var id := offered[offered.size() - 1]
 	var allowed := _card(id)
 	check(not allowed.is_empty(), "%s: a chamber" % label)
@@ -265,6 +318,7 @@ func test_elite_augment_over_a_full_drum_through_the_screens() -> bool:
 	check(not offered.is_empty() and tree.paused, "its cards, the game still")
 	if offered.is_empty():
 		return true
+	_check_scrap_kept("the elite's augmentation")
 	var allowed := _card(offered[0])
 	check_eq(allowed, _director.augment_chambers(offered[0]), "the circle's chambers the director's")
 	check(not allowed.is_empty() and not allowed.has(_drum().drum.black_chamber()), "any but the cursed one: %s" % [allowed])

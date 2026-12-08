@@ -177,6 +177,9 @@ func _ready() -> void:
 	add_child(cards)
 	cards.chosen.connect(_on_card_chosen)
 	cards.extra_chosen.connect(_on_card_extra)
+	cards.left.connect(func() -> void:
+		if _director != null:
+			_director.leave_augments())
 	chambers = ChamberChoiceScreen.new()
 	chambers.name = "ChamberChoiceScreen"
 	add_child(chambers)
@@ -595,6 +598,11 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 			card["note"] = Strings.of(TROPHY_NOTE_PASSIVE if passive else TROPHY_NOTE_ACTIVE)
 		shown.append(card)
 	var title := Strings.of(TROPHY_TITLE if trophies else AUGMENT_TITLE)
+	# §8ш.3 (the lead, task 30.1): the storekeeper's exchange - no «В ЛОМ» (a
+	# new one for the old, nothing for it), Esc declines.
+	if _director != null and _director.is_augment_exchange():
+		cards.open(title, shown, "", true)
+		return
 	cards.open(title, shown, Strings.of(AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap")))
 
 

@@ -61,6 +61,8 @@ signal augment_offered(ids: Array[StringName])
 ## `replaced` (ModuleDb.NONE for an empty one); `id` empty and `chamber` -1
 ## for «В ЛОМ».
 signal augment_taken(id: StringName, offered: Array[StringName], chamber: int, replaced: StringName)
+## §8ш.3 (task 30.1): the storekeeper's exchange declined - nothing taken, nothing given.
+signal augments_left(offered: Array[StringName])
 ## Rules §8б.17: the module bought before the climb goes into a chamber the
 ## player points at on the drum's circle (as an augmentation, §8б.9).
 signal chamber_offered(module_id: StringName)
@@ -4270,9 +4272,11 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	return true
 
 
-## «В ЛОМ» (§8б.9): none of the three, +reward/module_scrap. False outside the choice.
+## «В ЛОМ» (§8б.9): none of the three, +reward/module_scrap. False outside the
+## choice - and in the storekeeper's exchange (§8ш.3: a new one for the old,
+## nothing for it; the lead, task 30.1: no free scrap): leave_augments() there.
 func scrap_augments() -> bool:
-	if state != State.CHOOSE or _augment_offer.is_empty():
+	if state != State.CHOOSE or _augment_offer.is_empty() or _augment_swap:
 		return false
 	var offered := _augment_offer.duplicate()
 	var scrap := roundi(TierRewards.tuned(&"reward/module_scrap"))
@@ -4280,6 +4284,17 @@ func scrap_augments() -> bool:
 	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_SCRAP) % scrap, CAPTION_KIND)
 	_end_augment_choice()
 	augment_taken.emit(&"", offered, -1, ModuleDb.NONE)
+	return true
+
+
+## The storekeeper's exchange declined (Esc on its cards, §8ш.3): none taken,
+## the drum's as it was, no scrap; the room goes on. False outside the exchange.
+func leave_augments() -> bool:
+	if not is_augment_exchange():
+		return false
+	var offered := _augment_offer.duplicate()
+	_end_augment_choice()
+	augments_left.emit(offered)
 	return true
 
 

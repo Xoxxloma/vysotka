@@ -7,12 +7,14 @@
 ## gives one («В ЛОМ», §8л: «Перебросить (1)»).
 ##
 ## Keys: 1-N a card, X the extra answer; Space and Esc do nothing (§10.7: the
-## dash by reflex; the choice is to be made). The mouse, and a gamepad by focus
-## and confirm. The keys are read in _input, ahead of the pause menu and the GUI.
+## dash by reflex; the choice is to be made) - but Esc (a pad's B) declines when
+## the owner lets it (open's `can_leave`: the storekeeper's exchange, §8ш.3,
+## task 30.1). The mouse, and a gamepad by focus and confirm. The keys are read
+## in _input, ahead of the pause menu and the GUI.
 ##
-## It knows no director: the owner opens it with open() and hears chosen() or
-## extra_chosen(); the screen closes itself on either. close() closes it from
-## outside (the owner's offer ended past it).
+## It knows no director: the owner opens it with open() and hears chosen(),
+## extra_chosen() or left(); the screen closes itself on each. close() closes it
+## from outside (the owner's offer ended past it).
 class_name CardChoiceScreen
 extends Control
 
@@ -20,6 +22,8 @@ extends Control
 signal chosen(index: int, id: StringName)
 ## The extra answer was chosen.
 signal extra_chosen
+## Esc where the owner lets the choice be declined: nothing chosen.
+signal left
 
 const NOTE_ACTIVE := &"CARD_ACTIVE"
 const NOTE_PASSIVE := &"CARD_PASSIVE"
@@ -28,6 +32,7 @@ const NOTE_TEACHER := &"CARD_TEACHER"
 const TITLE_FORMAT := "«%s»"
 const KEYS_TEXT := &"CARD_KEYS"
 const KEYS_EXTRA_TEXT := "  ·  X — %s"
+const KEYS_LEAVE_TEXT := &"CARD_KEYS_LEAVE"
 ## Tall enough for the longest card: five lines of effect («Рекуператор»), or two
 ## of effect and two of the kind under them («Встречный»), and a margin below.
 const CARD_SIZE := Vector2(330.0, 500.0)
@@ -56,11 +61,13 @@ var _keys: Label
 
 ## Rules §8э.3 (task 21): the keys' line by the device of the last input.
 var _extra_text: String = ""
+var _can_leave: bool = false
 
 
 func _redraw_keys() -> void:
 	if _keys != null:
-		_keys.text = UiFocus.with_count(UiFocus.keys(KEYS_TEXT), _cards.size()) + (KEYS_EXTRA_TEXT % _extra_text if _extra != null and _extra.visible else "")
+		_keys.text = UiFocus.with_count(UiFocus.keys(KEYS_TEXT), _cards.size()) + (KEYS_EXTRA_TEXT % _extra_text if _extra != null and _extra.visible else "") \
+			+ (UiFocus.keys(KEYS_LEAVE_TEXT) if _can_leave else "")
 
 
 func _ready() -> void:
@@ -75,6 +82,10 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if _can_leave and (event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel")):
+		get_viewport().set_input_as_handled()
+		leave()
 		return
 	if event.is_action_pressed(&"pause"):
 		# Esc: the choice is to be made, the screen stays.
@@ -110,9 +121,11 @@ func _input(event: InputEvent) -> void:
 ## Shows the cards: each {"id": StringName, "kind": CardFrame.UPGRADE / ACTIVE /
 ## PASSIVE / ELITE, "title": the name without quotes, "line": one line of effect,
 ## "note": a line under it (optional; an active or a passive one has its own)}.
-## `extra_text`: the extra answer's button (X), none when empty.
-func open(title: String, cards: Array[Dictionary], extra_text: String = "") -> void:
+## `extra_text`: the extra answer's button (X), none when empty. `can_leave`:
+## Esc declines (left()).
+func open(title: String, cards: Array[Dictionary], extra_text: String = "", can_leave: bool = false) -> void:
 	_cards = cards.duplicate(true)
+	_can_leave = can_leave
 	_title.text = title
 	for child in _row.get_children():
 		_row.remove_child(child)
@@ -131,6 +144,22 @@ func open(title: String, cards: Array[Dictionary], extra_text: String = "") -> v
 func close() -> void:
 	visible = false
 	_cards.clear()
+	_can_leave = false
+
+
+## Declines the choice: left() and the screen closes. False when it is closed or
+## the owner did not let it.
+func leave() -> bool:
+	if not visible or not _can_leave:
+		return false
+	close()
+	left.emit()
+	return true
+
+
+## True while Esc declines the cards shown.
+func can_leave() -> bool:
+	return visible and _can_leave
 
 
 func is_open() -> bool:

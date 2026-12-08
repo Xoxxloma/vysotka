@@ -325,6 +325,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_connect_director(&"upgrade_taken", _on_upgrade_taken)
 	_connect_director(&"augment_offered", _on_augment_offered)
 	_connect_director(&"augment_taken", _on_augment_taken)
+	_connect_director(&"augments_left", _on_augments_left)
 	_connect_director(&"path_edited", _on_path_edited)
 	_connect_director(&"event_done", _on_event_done)
 	# Rules §8л.9: the lasting purchases.
@@ -1749,6 +1750,17 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int
 			item["taken"] = String(id) if id != &"" else "scrap"
 			item["chamber"] = chamber + 1 if chamber >= 0 else 0
 			item["replaced"] = String(replaced)
+			item["screen_sec"] = _round(_wall_now() - _choice_since)
+			return
+
+
+## §8ш.3 (task 30.1): the storekeeper's exchange declined - "left", no chamber.
+func _on_augments_left(_offered: Array[StringName]) -> void:
+	var choices: Array = _tier.get("choices", [])
+	for index in range(choices.size() - 1, -1, -1):
+		var item: Dictionary = choices[index]
+		if item["kind"] == "augment" and str(item["taken"]) == "":
+			item["taken"] = "left"
 			item["screen_sec"] = _round(_wall_now() - _choice_since)
 			return
 

@@ -538,7 +538,9 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				if not augments.is_empty():
 					var chambers := director.augment_chambers(augments[0])
 					if chambers.is_empty() or not director.take_augment(augments[0], chambers[0]):
-						director.scrap_augments()
+						# The storekeeper's exchange has no «В ЛОМ» (task 30.1): declined.
+						if not director.scrap_augments():
+							director.leave_augments()
 					_augments_taken += 1
 			RunDirector.State.VICTORY:
 				rooms_done += 1
