@@ -42,7 +42,8 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	for card in CARDS:
 		check(text.contains("«%s»" % card["title"]), "§8б.21 the name in «ёлочки»: %s" % card["title"])
 		check(text.contains(str(card["line"])), "its line: %s" % card["line"])
-	check_eq(screen.card_frame(0).kind, CardFrame.UPGRADE, "an upgrade's frame")
+	# Task 30, slice B: an upgrade is its poster (no frame).
+	check(screen.card_poster(0) != null and screen.card_frame(0) == null, "task 30: an upgrade's poster")
 	check_eq(screen.card_frame(1).kind, CardFrame.ACTIVE, "an active one's")
 	check_eq(screen.card_frame(2).kind, CardFrame.PASSIVE, "a passive one's")
 	var notes: Array[String] = []

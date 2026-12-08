@@ -8,7 +8,11 @@
 ## Task 30 (the author's tasks/30_perks.md; the lead's slice A): an
 ## augmentation with its icon (ChamberIcon, the drum's own) wears it in its
 ## frame - an active one's teal, a passive one's dim white - and its name under
-## the frame; an upgrade and a trophy keep their names inside.
+## the frame; a trophy keeps its name inside. Slice B: an upgrade is its poster
+## (tools/art/upgrade_posters.py: art/ui/posters/<id>.jpg, 2:3, a plain cream
+## band POSTER_BAND of it at the bottom) with its name and its slogan (the
+## scriptwriter's, UPGRADE_<ID>_SLOGAN in strings.csv) set in that band, its
+## line of effect under the poster.
 ##
 ## Keys: 1-N a card, X the extra answer; Space and Esc do nothing (§10.7: the
 ## dash by reflex; the choice is to be made) - but Esc (a pad's B) declines when
@@ -45,6 +49,21 @@ const CARD_MARGIN_BOTTOM := 28.0
 const EMBLEM_SIZE := 200.0
 ## Task 30: an augmentation's icon in its frame, a share of the frame.
 const ICON_SHARE := 0.56
+## Slice B: the posters, their size on a card (2:3), their band's share (the
+## tool's BAND), a poster card's size (its line of effect under the poster), the
+## band's inks (a dark brown on the cream: no red) and type sizes; the name's
+## size down to POSTER_NAME_MIN to fit.
+const POSTER_DIR := "res://art/ui/posters/"
+const POSTER_SIZE := Vector2(272.0, 408.0)
+const POSTER_BAND := 0.16
+const CARD_SIZE_POSTER := Vector2(330.0, 600.0)
+const POSTER_INK := Color(0.17, 0.12, 0.08)
+const POSTER_INK_SOFT := Color(0.33, 0.24, 0.15)
+const POSTER_NAME_FONT := 21
+const POSTER_NAME_MIN := 15
+const POSTER_SLOGAN_FONT := 16
+const POSTER_PAD := 10.0
+const SLOGAN_KEY := "UPGRADE_%s_SLOGAN"
 const NAME_WIDTH := 172.0
 ## A trophy's gear (§8щ.4): its name inside the inner ring (0.7 of the frame's
 ## half), no word wider; a long one's letters smaller, down to NAME_FONT_MIN.
@@ -210,6 +229,72 @@ func card_icon(index: int) -> ChamberIcon:
 	return button.find_child("Icon", true, false) as ChamberIcon if button != null else null
 
 
+## Slice B: the poster of upgrade `id`; null for none.
+static func poster_of(id: StringName) -> Texture2D:
+	var path := POSTER_DIR + String(id) + ".jpg"
+	return load(path) as Texture2D if id != &"" and ResourceLoader.exists(path) else null
+
+
+## Slice B: the slogan of upgrade `id` (strings.csv); "" for none.
+static func slogan_of(id: StringName) -> String:
+	var key := StringName(SLOGAN_KEY % String(id).to_upper())
+	var text := Strings.of(key)
+	return "" if text == String(key) else text
+
+
+## The `index`-th card's poster (slice B); null for none.
+func card_poster(index: int) -> TextureRect:
+	var button := card_button(index)
+	return button.find_child("Poster", true, false) as TextureRect if button != null else null
+
+
+## Slice B: a poster with `title` and `slogan` set in its cream band.
+func _poster(texture: Texture2D, title_text: String, slogan_text: String) -> TextureRect:
+	var art := TextureRect.new()
+	art.name = "Poster"
+	art.texture = texture
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.custom_minimum_size = POSTER_SIZE
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var band := VBoxContainer.new()
+	band.name = "Band"
+	band.anchor_left = 0.0
+	band.anchor_right = 1.0
+	band.anchor_top = 1.0 - POSTER_BAND
+	band.anchor_bottom = 1.0
+	band.offset_left = POSTER_PAD
+	band.offset_right = -POSTER_PAD
+	band.alignment = BoxContainer.ALIGNMENT_CENTER
+	band.add_theme_constant_override(&"separation", 0)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.add_child(band)
+	var title := UiStyle.label(title_text, POSTER_NAME_FONT, POSTER_INK)
+	title.name = "Title"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override(&"font", HudDial.plate_font(true, false))
+	title.add_theme_constant_override(&"outline_size", 0)
+	_fit_line(title, POSTER_SIZE.x - POSTER_PAD * 2.0, POSTER_NAME_FONT, POSTER_NAME_MIN)
+	band.add_child(title)
+	var slogan := UiStyle.label(slogan_text, POSTER_SLOGAN_FONT, POSTER_INK_SOFT)
+	slogan.name = "Slogan"
+	slogan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	slogan.add_theme_constant_override(&"outline_size", 0)
+	slogan.visible = not slogan_text.is_empty()
+	_fit_line(slogan, POSTER_SIZE.x - POSTER_PAD * 2.0, POSTER_SLOGAN_FONT, POSTER_NAME_MIN - 2)
+	band.add_child(slogan)
+	return art
+
+
+## One line in `width`: its font smaller down to `least` while it is wider.
+static func _fit_line(label: Label, width: float, most: int, least: int) -> void:
+	var font := label.get_theme_font(&"font")
+	var px := most
+	while px > least and font != null and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+		px -= 1
+	label.add_theme_font_size_override(&"font_size", px)
+
+
 ## The frame of the card `index`.
 func card_frame(index: int) -> CardFrame:
 	var button := card_button(index)
@@ -289,37 +374,44 @@ func _card(index: int, card: Dictionary) -> Button:
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(holder)
-	var frame := CardFrame.new()
-	frame.name = "Frame"
-	frame.kind = kind
-	frame.custom_minimum_size = Vector2(EMBLEM_SIZE, EMBLEM_SIZE)
-	holder.add_child(frame)
-	var title := UiStyle.label(TITLE_FORMAT % str(card.get("title", "")), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
-	title.name = "Title"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var name_width := NAME_WIDTH_GEAR if kind == CardFrame.ELITE else NAME_WIDTH
-	fit_words(title, name_width)
-	title.custom_minimum_size.x = name_width
 	var id := StringName(card.get("id", &""))
-	var augment := kind == CardFrame.ACTIVE or kind == CardFrame.PASSIVE
-	if augment and ChamberIcon.has_icon(id):
-		# Task 30: its icon in the frame, its name under it.
-		var icon := ChamberIcon.new()
-		icon.name = "Icon"
-		icon.id = id
-		icon.kind = ChamberIcon.ACTIVE if kind == CardFrame.ACTIVE else ChamberIcon.PASSIVE
-		icon.glow = 0.5
-		icon.size = Vector2.ONE * EMBLEM_SIZE * ICON_SHARE
-		icon.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - icon.size) * 0.5
-		frame.add_child(icon)
-		title.custom_minimum_size.x = CARD_SIZE.x - 40.0
-		column.add_child(title)
+	var poster := poster_of(id) if kind == CardFrame.UPGRADE else null
+	if poster != null:
+		# Task 30, slice B: the upgrade's poster, its name and its slogan in its
+		# cream band; its line of effect under it as ever.
+		button.custom_minimum_size = CARD_SIZE_POSTER
+		holder.add_child(_poster(poster, TITLE_FORMAT % str(card.get("title", "")), slogan_of(id)))
 	else:
-		title.size = Vector2(name_width, EMBLEM_SIZE * 0.6)
-		title.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - title.size) * 0.5
-		frame.add_child(title)
+		var frame := CardFrame.new()
+		frame.name = "Frame"
+		frame.kind = kind
+		frame.custom_minimum_size = Vector2(EMBLEM_SIZE, EMBLEM_SIZE)
+		holder.add_child(frame)
+		var title := UiStyle.label(TITLE_FORMAT % str(card.get("title", "")), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+		title.name = "Title"
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var name_width := NAME_WIDTH_GEAR if kind == CardFrame.ELITE else NAME_WIDTH
+		fit_words(title, name_width)
+		title.custom_minimum_size.x = name_width
+		var augment := kind == CardFrame.ACTIVE or kind == CardFrame.PASSIVE
+		if augment and ChamberIcon.has_icon(id):
+			# Task 30: its icon in the frame, its name under it.
+			var icon := ChamberIcon.new()
+			icon.name = "Icon"
+			icon.id = id
+			icon.kind = ChamberIcon.ACTIVE if kind == CardFrame.ACTIVE else ChamberIcon.PASSIVE
+			icon.glow = 0.5
+			icon.size = Vector2.ONE * EMBLEM_SIZE * ICON_SHARE
+			icon.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - icon.size) * 0.5
+			frame.add_child(icon)
+			title.custom_minimum_size.x = CARD_SIZE.x - 40.0
+			column.add_child(title)
+		else:
+			title.size = Vector2(name_width, EMBLEM_SIZE * 0.6)
+			title.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - title.size) * 0.5
+			frame.add_child(title)
 	var line := UiStyle.label(typeset(str(card.get("line", ""))), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
 	line.name = "Line"
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
