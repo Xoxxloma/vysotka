@@ -619,6 +619,78 @@ func test_the_rooms_and_their_doors_wear_no_signal() -> bool:
 	return true
 
 
+## Rules 8yal.9 (task 31.9, game-developer2's 366edd0; question 43, the author: «вариант б хороший, только
+## нужны ещё новые двери, более чистые, рабочие»): tier 2's rooms - the classic halls with the double-height
+## wall, the trimmed corridors, the gallery, the dormitory; their new doors (steel frame, glazed transom,
+## grey-blue painted leaves, the stencil «ЦЕХ № N»); the floor in order, the pits' edges steel with a
+## yellow-black stripe. None wears a signal: the grey-blue no teal, the stripe's yellow no ochre of ours,
+## nothing red on the world. Tier 2 walked from room 1 (the fight's door first), each room cleared and
+## scanned with its doors open, to the Brigade.
+func test_the_tier_2_rooms_and_their_doors_wear_no_signal() -> bool:
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
+	MetaStore.reach_tier(2)
+	var seen: Array[String] = []
+	var pits := 0
+	# Seeds walked till a room with a pit (its edge's stripe) and the lathe hall and the foundry are scanned.
+	for run_seed: int in [2711, 2712, 2713, 2714]:
+		if pits > 0 and seen.any(func(n: String) -> bool: return n.contains("lathe")) and seen.any(func(n: String) -> bool: return n.contains("foundry")):
+			break
+		await start_main(run_seed, {
+			&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"wave/spawn_telegraph": 0.0,
+			&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
+		})
+		no_hit_stop()
+		await physics_frames(5)
+		check(await _up_to_tier_room_1(), "control: tier 2's room 1 (seed %d)" % run_seed)
+		for step in 9:
+			var info: Dictionary = director.room_info()
+			if StringName(info.get("type", &"")) in [&"boss", &"rest_boss"]:
+				break
+			await clear_room()
+			await physics_frames(8)
+			var name := String(info.get("template", arena.layout.id if arena.layout != null else "?"))
+			if not seen.has(name) or (arena.layout != null and arena.layout.shaft.has_area() and pits == 0):
+				seen.append(name)
+				if arena.layout != null and arena.layout.shaft.has_area():
+					pits += 1
+				_scan("tier 2 room %d (%s, seed %d) cleared, its doors open" % [int(director.run.room), name, run_seed])
+			var kind := &""
+			for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST]:
+				if kind == &"" and door_of(k) != null:
+					kind = k
+			if kind == &"" or not await walk_through(kind):
+				break
+		await finish()
+	check(seen.size() >= 4, "control: tier 2's rooms walked: %s" % [seen])
+	check(pits >= 1, "control: a room with a pit scanned (its edge's yellow-black stripe): %s" % [seen])
+	print("NOTE §8ял.9 tier 2's rooms scanned: %s (%d with a pit)" % [seen, pits])
+	_report()
+	return true
+
+
+## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
+func _up_to_tier_room_1() -> bool:
+	var exit: Node3D = director.call(&"basement_exit")
+	if exit == null:
+		return int(director.run.room) == 1
+	var nearest: Door = null
+	for door in arena.get_doors():
+		if nearest == null or door.global_position.distance_to(exit.global_position) < nearest.global_position.distance_to(exit.global_position):
+			nearest = door
+	var stand := exit.global_position
+	if nearest != null:
+		stand = nearest.get_entry_point() + nearest.global_basis.z * 0.8
+	place_player(Vector3(stand.x, 0.0, stand.z))
+	await physics_frames(3)
+	await tap(&"interact")
+	var until := clock.now + 3.0
+	while int(director.run.room) == 0 and clock.now < until:
+		await physics_frames(1)
+	await physics_frames(3)
+	return int(director.run.room) == 1
+
+
 ## Rules 8д.15 (R-72) and the author's «да» on the ad in the rooms (5 December): the ad
 ## hologram stands in a room of the house - its amber is no signal, every material of it
 ## (the figure's, the slogan's, the beam's shader, the projector) read. holo/chance 1 so
@@ -975,6 +1047,11 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 				if aura.has("glow") and xray.shader.code == String(aura["glow"]):
 					found.append(["aura glow", shader_value(xray, &"glow_color")])
 					continue
+				# Tier 2's conveyors (Conveyor.RIB_SHADER): the belt and its ribs by their colours.
+				if xray.shader.code == _belt_code():
+					found.append(["belt", shader_value(xray, &"belt_color")])
+					found.append(["belt rib", shader_value(xray, &"rib_color")])
+					continue
 			if not _toon_colours(geometry, material, found):
 				_unreadable.append("%s (%s)" % [main.get_path_to(geometry), material.get_class()])
 			continue
@@ -1075,6 +1152,14 @@ func _neon_shader_codes() -> PackedStringArray:
 		if _neon_codes.is_empty():
 			_neon_codes.append("")
 	return _neon_codes
+
+
+## The conveyor's belt shader's code (rooms/conveyor.gd RIB_SHADER), "" without it.
+func _belt_code() -> String:
+	var path := "res://rooms/conveyor.gd"
+	if not ResourceLoader.exists(path):
+		return ""
+	return String((load(path) as Script).get_script_constant_map().get("RIB_SHADER", ""))
 
 
 ## The colours a neon's, a poster's, the hologram's or the LED board's shader is given
