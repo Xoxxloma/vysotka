@@ -97,9 +97,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## an elite by its role, the fused counted); the rest the met specials'
 	## (Workforce.FILLERS in turn), the room's count as it was.
 	&"t2/shock_share": 0.5,
-	## ... from this fighting room on (before it the table's shock-workers): in
-	## room 1 only the welder is met, so the share there is welders.
-	&"t2/shock_share_from": 1.0,
+	## ... from this fighting room on (before it the table's shock-workers). The
+	## lead (1c06cac): rooms 1-2 are the introduction - from 1 room 1 was half
+	## welders (the only role met there), 6-12 of ~19.
+	&"t2/shock_share_from": 3.0,
 	## The inspector in every fighting room from this one on, one in each wave
 	## (so 2 different specials from room 2, 3 from room 3 with its fixer).
 	&"t2/inspector_from": 2.0,

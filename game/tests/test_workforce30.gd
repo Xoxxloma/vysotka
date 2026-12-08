@@ -10,8 +10,9 @@
 ##   from room 2, the welder and the loader each, the fixers t2/fixers_met, the
 ##   fused one where it has a spot (in the second half one a rail, up to two) -
 ##   under t2/red_max: the guarantee's, the presses, the fused, the fixers;
-## - the shock-workers at most half of a room's enemies (the fused counted), the
-##   room's count as it was; the second half's elite room's elite a welder or a
+## - the shock-workers at most half of a room's enemies (the fused counted) from
+##   fighting room 3 (t2/shock_share_from; the lead, 1c06cac: rooms 1-2 the
+##   introduction), the room's count as it was; the second half's elite room's elite a welder or a
 ##   loader. 200 runs through the director's own planning hold it all.
 extends TestCase
 
@@ -68,15 +69,22 @@ func test_one_new_role_a_room_in_its_order() -> bool:
 ## A room's waves (Workforce.compose_mix): the table's 0.75 a creep's slot, then
 ## the rule - its count as it was.
 func test_a_room_s_waves() -> bool:
-	# Room 1: the welder assigned; no inspector yet; the shock-workers half.
+	# Room 1 (the lead, 1c06cac: rooms 1-2 the introduction, t2/shock_share_from
+	# 3): the welder assigned; no inspector yet; the table's shock-workers.
 	var rows := TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
 	var plain := Workforce.swap(rows.duplicate(true))
 	var count := _size(plain)
+	var table_shocks := _count(plain, Tiers.SHOCK)
 	Workforce.compose_mix(rows, 1, {Tiers.SHOCK: true}, [Tiers.WELDER] as Array[StringName], 0, 0)
 	check_eq(_size(rows), count, "the room's count as it was (%d)" % count)
-	check(_count(rows, Tiers.SHOCK) * 2 <= count, "the shock-workers at most half: %d of %d" % [_count(rows, Tiers.SHOCK), count])
+	check(_count(rows, Tiers.SHOCK) * 2 > count and _count(rows, Tiers.SHOCK) >= table_shocks - 1, "room 1: the table's shock-workers (%d of %d, the table %d)" % [_count(rows, Tiers.SHOCK), count, table_shocks])
 	check_eq(_count(rows, Tiers.INSPECTOR) + _count(rows, Tiers.LOADER) + _count(rows, Tiers.FIXER), 0, "nothing not met nor assigned")
 	check_eq(_count(rows, Tiers.SHOCK) + _count(rows, Tiers.WELDER), count, "room 1: the shock-workers and the welders")
+	# Room 3: the shock-workers at most half.
+	rows = TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
+	Workforce.compose_mix(rows, 3, {Tiers.SHOCK: true, Tiers.WELDER: true, Tiers.INSPECTOR: true}, [Tiers.FIXER] as Array[StringName], 1, 0)
+	check_eq(_size(rows), count, "room 3: its count as it was")
+	check(_count(rows, Tiers.SHOCK) * 2 <= count, "room 3: the shock-workers at most half: %d of %d" % [_count(rows, Tiers.SHOCK), count])
 	# Room 2: the inspector assigned - one in each wave.
 	rows = TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
 	Workforce.compose_mix(rows, 2, {Tiers.SHOCK: true, Tiers.WELDER: true}, [Tiers.INSPECTOR] as Array[StringName], 0, 0)
@@ -93,11 +101,11 @@ func test_a_room_s_waves() -> bool:
 	for role: StringName in [Tiers.WELDER, Tiers.LOADER, Tiers.INSPECTOR]:
 		check(_count(rows, role) > 0, "a met %s on" % role)
 	check_eq(_count([rows[1]], Tiers.FIXER), 1, "the fixer in the second wave")
-	# A knob off: the share of the table (t2/shock_share_from past the room).
-	_knob(&"t2/shock_share_from", 3.0)
+	# The knob at 1: room 1 half too (its welders).
+	_knob(&"t2/shock_share_from", 1.0)
 	rows = TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
 	Workforce.compose_mix(rows, 1, {Tiers.SHOCK: true}, [Tiers.WELDER] as Array[StringName], 0, 0)
-	check(_count(rows, Tiers.SHOCK) * 2 > _size(rows), "t2/shock_share_from 3: room 1 the table's shock-workers")
+	check(_count(rows, Tiers.SHOCK) * 2 <= _size(rows), "t2/shock_share_from 1: room 1 at most half")
 	return true
 
 
@@ -167,7 +175,7 @@ func test_200_runs_by_the_rule() -> bool:
 			total += int(room["total"])
 			for role: StringName in roles:
 				shares[role] = int(shares.get(role, 0)) + int(roles[role])
-			if int(roles.get(Tiers.SHOCK, 0)) * 2 > int(room["total"]):
+			if int(room["ordinal"]) >= 3 and int(roles.get(Tiers.SHOCK, 0)) * 2 > int(room["total"]):
 				wrong.append("%s: %d shock-workers of %d" % [tag, roles.get(Tiers.SHOCK, 0), room["total"]])
 			if int(room["ordinal"]) >= 2:
 				for count: int in room["inspectors"]:
@@ -187,7 +195,7 @@ func test_200_runs_by_the_rule() -> bool:
 				wrong.append("%s: the second half's elite a %s" % [tag, room["late_elite"]])
 	check(wrong.is_empty(), "§8яв.2б.1 on %d runs (%d): %s" % [SEEDS, wrong.size(), wrong.slice(0, 8)])
 	var shock_share := float(shares.get(Tiers.SHOCK, 0)) / float(maxi(total, 1))
-	check(shock_share <= 0.5, "§8яв.2б.1 the shock-workers at most half of all: %.2f" % shock_share)
+	check(shock_share < 0.65, "§8яв.2б.1 the shock-workers well under the 82 %% before (rooms 1-2 the table's): %.2f" % shock_share)
 	print("NOTE §8яв.2б.1 shares on %d runs: %s of %d" % [SEEDS, shares, total])
 	return true
 
