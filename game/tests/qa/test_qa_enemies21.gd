@@ -425,11 +425,11 @@ func _the_fused_has_no_rail() -> void:
 		layout.set(&"rails", PackedVector2Array([Vector2(-6.0, north), Vector2(6.0, north)]))
 	arena.build(layout)
 	await physics_frames(3)
-	# (A rail was drawn as Rail<N> with its stops; the pit's railings are no rail.)
+	# (The fused's rail was drawn with its runners and stops - Runner0/1, Stop0/1; the shaft's railing
+	# pieces are named Rail<N> too, ShaftLook's, and are no rail of his.)
 	var drawn: Array[String] = []
-	var rail_name := RegEx.create_from_string("^Rail\\d+$")
-	for node in arena.find_children("Rail*", "", true, false):
-		if rail_name.search(String(node.name)) != null:
+	for node in arena.find_children("*", "", true, false):
+		if node.find_child("Stop0", false, false) != null or node.find_child("Runner0", false, false) != null:
 			drawn.append(String(node.name))
 	check(drawn.is_empty(), "§8як.9 (cadf11f) no rail drawn: %s" % [drawn])
 	var fused := _spawn_path(FUSED, arena.to_global(Vector3(-5.0, 0.0, north)), true)
