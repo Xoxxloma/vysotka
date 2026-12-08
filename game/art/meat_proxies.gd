@@ -77,8 +77,8 @@ static func place(layout: RoomLayout, form: StringName, seed: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(["meat_proxies", String(layout.id), seed])
 	var count := rng.randi_range(wanted.x, wanted.y)
-	# The fused's rails as they are without the proxies: kept whole.
-	var rails := Workshops.rails(layout)
+	# The fused's lines as they are without the proxies: kept whole.
+	var rails := Workshops.fused_lines(layout)
 	# The ways in clear now: clear after too.
 	var clear_ways: Array[int] = []
 	for index in layout.entry_points.size():

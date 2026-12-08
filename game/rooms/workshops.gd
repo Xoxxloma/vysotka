@@ -146,7 +146,7 @@ static func sand_box(layout: RoomLayout, form: StringName, seed: int) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([SAND_BOX, String(layout.id), seed])
 	var block := Kit.block_of(SAND_BOX)
-	var runs := rails(layout)
+	var runs := fused_lines(layout)
 	var clear_ways: Array[int] = []
 	for index in layout.entry_points.size():
 		var point := layout.entry_points[index]
@@ -594,28 +594,28 @@ const FUSED_FROM_SPAWN := 5.0
 const FUSED_FROM_DOOR := 3.0
 const FUSED_FROM_ENTRY := 2.0
 const FUSED_APART := 4.0
-## Rules §8як.9 with task 30.3 (dev2's diagnosis of the author's run: the kits
-## along the walls left no wall a free 6 m - no rail in any workshop, the one
-## fused by the guarantee at a random wall spot, in a corner behind a machine):
-## the fused ride a rail along the row of machines they grew into, on its aisle
-## side - RAIL_OFF off the machines' face, every point of it within RAIL_ALONG of
-## one (a row with gaps up to ~2 m one rail), the cart's floor free all along
-## (_rail_fits), the aisle before it free (RAIL_FRONT: the share RAIL_FRONT_FREE
-## of its points free that far out), RAIL_MIN long at least; the room's best
-## RAIL_MOST of them by their middles' distance to the room's middle (the fight's),
-## RAIL_APART apart. The meat proxies and the sand box stand off the rails (they
-## are laid after them), so the rails are read without them (DRESS_KINDS).
-const RAIL_OFF := 0.75
-const RAIL_ALONG := 1.25
-const RAIL_MIN := 4.0
-const RAIL_STEP := 0.25
-const RAIL_FRONT: Array[float] = [1.5, 2.5]
-const RAIL_FRONT_FREE := 0.6
-const RAIL_MOST := 2
-const RAIL_APART := 2.5
+## Rules §8як.9 with tasks 30.3 and 41 (dev2's diagnosis of the author's run: the
+## kits along the walls left no wall a free 6 m; the author's answer to question
+## 41, cadf11f: the fused static, no rails): the fused's lines - where he stands,
+## along the row of machines he grew into, on its aisle side - FUSED_LINE_OFF off
+## the machines' face, every point of it within FUSED_LINE_ALONG of one (a row
+## with gaps up to ~2 m one line), his floor free all along (_line_fits), the
+## aisle before it free (FUSED_LINE_FRONT: the share FUSED_LINE_FRONT_FREE of its
+## points free that far out), FUSED_LINE_MIN long at least; the room's best
+## FUSED_LINE_MOST of them by their middles' distance to the room's middle (the
+## fight's), FUSED_LINE_APART apart. The meat proxies and the sand box stand off
+## them (laid after them), so they are read without them (DRESS_KINDS).
+const FUSED_LINE_OFF := 0.75
+const FUSED_LINE_ALONG := 1.25
+const FUSED_LINE_MIN := 4.0
+const FUSED_LINE_STEP := 0.25
+const FUSED_LINE_FRONT: Array[float] = [1.5, 2.5]
+const FUSED_LINE_FRONT_FREE := 0.6
+const FUSED_LINE_MOST := 2
+const FUSED_LINE_APART := 2.5
 ## No point of a rail this near the hero's way in (his reach, fused/reach 3, and
 ## a metre): his cart does not ride up to strike the hero coming in.
-const RAIL_FROM_SPAWN := 4.0
+const FUSED_LINE_FROM_SPAWN := 4.0
 const DRESS_KINDS: Array[String] = ["meat_proxy", "kit:sand_box"]
 
 
@@ -636,9 +636,9 @@ static func fused_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerat
 	var out := PackedVector2Array()
 	if count <= 0 or fused_machines(layout).is_empty():
 		return out
-	# §8як.9: one on each rail (rails: along his machines), at its point nearest
+	# §8як.9: one on each line (fused_lines: along his machines), at its point nearest
 	# the room's middle, FUSED_FROM_SPAWN off the hero's way in, FUSED_APART apart.
-	var runs := rails(layout)
+	var runs := fused_lines(layout)
 	var order: Array[int] = []
 	for index in range(0, runs.size(), 2):
 		order.append(index)
@@ -647,7 +647,7 @@ static func fused_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerat
 		if out.size() >= count:
 			break
 		var best := Vector2.INF
-		var steps := maxi(int(runs[index].distance_to(runs[index + 1]) / RAIL_STEP), 1)
+		var steps := maxi(int(runs[index].distance_to(runs[index + 1]) / FUSED_LINE_STEP), 1)
 		for step in steps + 1:
 			var at := runs[index].lerp(runs[index + 1], float(step) / steps)
 			if at.distance_to(layout.player_spawn) < FUSED_FROM_SPAWN:
@@ -662,20 +662,20 @@ static func fused_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerat
 	return out
 
 
-## Rules §8як.9 (task 30.3): the rails of `layout` a fused may ride (pairs of
-## ends) - see RAIL_OFF.
-static func rails(layout: RoomLayout) -> PackedVector2Array:
+## Rules §8як.9 (tasks 30.3, 41): the fused's lines of `layout` (pairs of ends) -
+## see FUSED_LINE_OFF.
+static func fused_lines(layout: RoomLayout) -> PackedVector2Array:
 	var machines := fused_machines(layout)
 	var half := layout.size * 0.5
 	var found: Array[Dictionary] = []
 	var lines: Dictionary = {}
 	for rect in machines:
-		# Its four sides RAIL_OFF out, each a line across the room: [from, to, out].
+		# Its four sides FUSED_LINE_OFF out, each a line across the room: [from, to, out].
 		for side: Array in [
-			[Vector2(-half.x, rect.position.y - RAIL_OFF), Vector2(half.x, rect.position.y - RAIL_OFF), Vector2.UP],
-			[Vector2(-half.x, rect.end.y + RAIL_OFF), Vector2(half.x, rect.end.y + RAIL_OFF), Vector2.DOWN],
-			[Vector2(rect.position.x - RAIL_OFF, -half.y), Vector2(rect.position.x - RAIL_OFF, half.y), Vector2.LEFT],
-			[Vector2(rect.end.x + RAIL_OFF, -half.y), Vector2(rect.end.x + RAIL_OFF, half.y), Vector2.RIGHT],
+			[Vector2(-half.x, rect.position.y - FUSED_LINE_OFF), Vector2(half.x, rect.position.y - FUSED_LINE_OFF), Vector2.UP],
+			[Vector2(-half.x, rect.end.y + FUSED_LINE_OFF), Vector2(half.x, rect.end.y + FUSED_LINE_OFF), Vector2.DOWN],
+			[Vector2(rect.position.x - FUSED_LINE_OFF, -half.y), Vector2(rect.position.x - FUSED_LINE_OFF, half.y), Vector2.LEFT],
+			[Vector2(rect.end.x + FUSED_LINE_OFF, -half.y), Vector2(rect.end.x + FUSED_LINE_OFF, half.y), Vector2.RIGHT],
 		]:
 			var from: Vector2 = side[0]
 			var out_way: Vector2 = side[2]
@@ -683,52 +683,52 @@ static func rails(layout: RoomLayout) -> PackedVector2Array:
 			if lines.has(key):
 				continue
 			lines[key] = true
-			found.append_array(_rail_runs(layout, machines, from, side[1], out_way))
+			found.append_array(_line_runs(layout, machines, from, side[1], out_way))
 	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["score"]) < float(b["score"]))
 	var out := PackedVector2Array()
 	for run: Dictionary in found:
-		if out.size() >= RAIL_MOST * 2:
+		if out.size() >= FUSED_LINE_MOST * 2:
 			break
 		var apart := true
 		for index in range(0, out.size(), 2):
 			var near := Geometry2D.get_closest_points_between_segments(run["from"], run["to"], out[index], out[index + 1])
-			apart = apart and near[0].distance_to(near[1]) >= RAIL_APART
+			apart = apart and near[0].distance_to(near[1]) >= FUSED_LINE_APART
 		if apart:
 			out.append(run["from"])
 			out.append(run["to"])
 	return out
 
 
-## The runs of the line `from`-`to` (its aisle `out`) a rail may lie on: every
-## point of the cart's free (_rail_fits) and along a machine (RAIL_ALONG), RAIL_MIN
+## The runs of the line `from`-`to` (its aisle `out`) a fused's line may lie on:
+## every point of his floor free (_line_fits) and along a machine (FUSED_LINE_ALONG), FUSED_LINE_MIN
 ## long, the aisle before it free - each {from, to, score}.
-static func _rail_runs(layout: RoomLayout, machines: Array[Rect2], from: Vector2, to: Vector2, out_way: Vector2) -> Array[Dictionary]:
+static func _line_runs(layout: RoomLayout, machines: Array[Rect2], from: Vector2, to: Vector2, out_way: Vector2) -> Array[Dictionary]:
 	var runs: Array[Dictionary] = []
-	var steps := int(from.distance_to(to) / RAIL_STEP)
+	var steps := int(from.distance_to(to) / FUSED_LINE_STEP)
 	var start := -1
 	for step in steps + 2:
 		var fits := false
 		if step <= steps:
 			var at := from.lerp(to, float(step) / steps)
-			fits = _rail_fits(layout, at) and _along_machines(machines, at)
+			fits = _line_fits(layout, at) and _along_machines(machines, at)
 		if fits and start < 0:
 			start = step
 		elif not fits and start >= 0:
 			var a := from.lerp(to, float(start) / steps)
 			var b := from.lerp(to, float(step - 1) / steps)
 			start = -1
-			if a.distance_to(b) < RAIL_MIN - 0.001:
+			if a.distance_to(b) < FUSED_LINE_MIN - 0.001:
 				continue
 			var count := 0
 			var free := 0
-			var points := maxi(int(a.distance_to(b) / RAIL_STEP), 1)
+			var points := maxi(int(a.distance_to(b) / FUSED_LINE_STEP), 1)
 			for i in points + 1:
 				var on := a.lerp(b, float(i) / points)
-				for ahead in RAIL_FRONT:
+				for ahead in FUSED_LINE_FRONT:
 					count += 1
 					if _bare_free(layout, on + out_way * ahead, 0.3):
 						free += 1
-			if float(free) / float(count) < RAIL_FRONT_FREE:
+			if float(free) / float(count) < FUSED_LINE_FRONT_FREE:
 				continue
 			runs.append({"from": a, "to": b, "score": (a + b).length() * 0.5})
 	return runs
@@ -736,14 +736,15 @@ static func _rail_runs(layout: RoomLayout, machines: Array[Rect2], from: Vector2
 
 static func _along_machines(machines: Array[Rect2], at: Vector2) -> bool:
 	for rect in machines:
-		if Assemblies.apart(Rect2(at, Vector2.ZERO), rect) <= RAIL_ALONG:
+		if Assemblies.apart(Rect2(at, Vector2.ZERO), rect) <= FUSED_LINE_ALONG:
 			return true
 	return false
 
 
-## The rails of `layout` (rails) its fused at `spots` ride: those a spot is on.
+## The lines of `layout` (fused_lines) its fused at `spots` stand on: those a spot
+## is on (RoomLayout.rails till dev1 takes the rails out).
 static func rails_for(layout: RoomLayout, spots: PackedVector2Array) -> PackedVector2Array:
-	var runs := rails(layout)
+	var runs := fused_lines(layout)
 	var out := PackedVector2Array()
 	for index in range(0, runs.size(), 2):
 		for spot in spots:
@@ -753,12 +754,13 @@ static func rails_for(layout: RoomLayout, spots: PackedVector2Array) -> PackedVe
 	return out
 
 
-## The cart of a fused may stand at `at` on a rail: as a fused may, RAIL_FROM_SPAWN
-## off the hero's way in; the room's dress (DRESS_KINDS) aside.
-static func _rail_fits(layout: RoomLayout, at: Vector2) -> bool:
+## A fused may stand at `at` on his line: free floor off the machines, the doors
+## and the ways in, FUSED_LINE_FROM_SPAWN off the hero's way in; the room's dress
+## (DRESS_KINDS) aside.
+static func _line_fits(layout: RoomLayout, at: Vector2) -> bool:
 	if not _bare_free(layout, at, FUSED_CLEAR) or layout.on_machine(at, FUSED_CLEAR + 0.3):
 		return false
-	if at.distance_to(layout.player_spawn) < RAIL_FROM_SPAWN:
+	if at.distance_to(layout.player_spawn) < FUSED_LINE_FROM_SPAWN:
 		return false
 	for door in layout.doors:
 		if door.distance_to(at) < FUSED_FROM_DOOR:
@@ -769,7 +771,7 @@ static func _rail_fits(layout: RoomLayout, at: Vector2) -> bool:
 	return true
 
 
-## RoomLayout.is_free with the room's dress (DRESS_KINDS: laid off the rails) left out.
+## RoomLayout.is_free with the room's dress (DRESS_KINDS: laid off the fused's lines) left out.
 static func _bare_free(layout: RoomLayout, at: Vector2, radius: float) -> bool:
 	if layout.is_free(at, radius):
 		return true

@@ -89,7 +89,7 @@ func test_each_stands_out_of_every_way() -> bool:
 				var inward := layout.inward_normal(point)
 				if EntryPoints.walk_clear(bare, point, inward):
 					check(EntryPoints.walk_clear(layout, point, inward), "§8яи %s: the way in at %s clear still" % [label, point])
-			check(Workshops.rails(layout) == Workshops.rails(bare), "%s: the fused's rails as they were" % label)
+			check(Workshops.fused_lines(layout) == Workshops.fused_lines(bare), "%s: the fused's lines as they were" % label)
 			check(Workshops.doors_reached(layout) or not Workshops.doors_reached(bare), "§8с.13 %s: the hero reaches every door" % label)
 	return true
 

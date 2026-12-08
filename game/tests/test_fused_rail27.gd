@@ -5,8 +5,8 @@
 ## Task 30.3 (dev2's diagnosis of the author's run, seed 891722: the kits along
 ## the walls left no wall a free 6 m - no rail in any room of the «Цех» and
 ## «Склад» paths, only the vents', where no tier 2 role comes): the rails run
-## along the row of machines he grew into on its aisle side (Workshops.rails:
-## RAIL_OFF off their face, RAIL_MIN 4 m), his spot on one nearest the room's
+## along the row of machines he grew into on its aisle side (Workshops.fused_lines:
+## FUSED_LINE_OFF off their face, FUSED_LINE_MIN 4 m), his spot on one nearest the room's
 ## middle - every lathe hall and foundry lays a rail and a spot.
 extends TestCase
 
@@ -147,32 +147,32 @@ func test_the_workshops_lay_their_rails_and_one_fused_a_rail() -> bool:
 						continue
 					rooms += 1
 					var label := "%s%s s%d" % [id, " mirrored" if mirrored else "", seed]
-					var runs := Workshops.rails(layout)
-					check(runs.size() % 2 == 0 and runs.size() <= Workshops.RAIL_MOST * 2, "%s: 0-%d rails, by pairs" % [label, Workshops.RAIL_MOST])
+					var runs := Workshops.fused_lines(layout)
+					check(runs.size() % 2 == 0 and runs.size() <= Workshops.FUSED_LINE_MOST * 2, "%s: 0-%d rails, by pairs" % [label, Workshops.FUSED_LINE_MOST])
 					for index in range(0, runs.size(), 2):
 						var from := runs[index]
 						var to := runs[index + 1]
-						check(from.distance_to(to) >= Workshops.RAIL_MIN - 0.01, "%s: a rail %.1f m long" % [label, from.distance_to(to)])
+						check(from.distance_to(to) >= Workshops.FUSED_LINE_MIN - 0.01, "%s: a rail %.1f m long" % [label, from.distance_to(to)])
 						var along := true
 						var fits := true
 						var free_out := [0, 0]
 						var out_way := (to - from).orthogonal().normalized()
 						for step in 11:
 							var at := from.lerp(to, step / 10.0)
-							fits = fits and Workshops._rail_fits(layout, at)
+							fits = fits and Workshops._line_fits(layout, at)
 							var near := INF
 							for rect in machines:
 								near = minf(near, Assemblies.apart(Rect2(at, Vector2.ZERO), rect))
-							along = along and near <= Workshops.RAIL_ALONG + 0.01
+							along = along and near <= Workshops.FUSED_LINE_ALONG + 0.01
 							for side in 2:
-								for ahead in Workshops.RAIL_FRONT:
+								for ahead in Workshops.FUSED_LINE_FRONT:
 									if Workshops._bare_free(layout, at + out_way * (ahead if side == 0 else -ahead), 0.3):
 										free_out[side] += 1
 						check(fits, "%s: the cart's floor free all along %s-%s" % [label, from, to])
-						check(Geometry2D.get_closest_point_to_segment(layout.player_spawn, from, to).distance_to(layout.player_spawn) >= Workshops.RAIL_FROM_SPAWN - 0.01, "%s: the rail off the hero's way in" % label)
+						check(Geometry2D.get_closest_point_to_segment(layout.player_spawn, from, to).distance_to(layout.player_spawn) >= Workshops.FUSED_LINE_FROM_SPAWN - 0.01, "%s: the rail off the hero's way in" % label)
 						check(along, "%s: along his machines all along %s-%s" % [label, from, to])
-						var share := float(maxi(free_out[0], free_out[1])) / (11.0 * Workshops.RAIL_FRONT.size())
-						check(share >= Workshops.RAIL_FRONT_FREE - 0.1, "%s: on the aisle's side (its floor out free): %.2f" % [label, share])
+						var share := float(maxi(free_out[0], free_out[1])) / (11.0 * Workshops.FUSED_LINE_FRONT.size())
+						check(share >= Workshops.FUSED_LINE_FRONT_FREE - 0.1, "%s: on the aisle's side (its floor out free): %.2f" % [label, share])
 						for proxy in MeatProxies.of(layout):
 							var centre := layout.obstacles[proxy].get_center()
 							check(Geometry2D.get_closest_point_to_segment(centre, from, to).distance_to(centre) >= Workshops.FUSED_CLEAR, "%s: no meat proxy on the rail" % label)

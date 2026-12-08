@@ -403,7 +403,7 @@ const FIGHTING_T2: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite
 ## The fused's rooms (5572e8f, after game-developer2's 81bc904): a fighting room where
 ## Workshops.fused_spots finds a spot at the machines (a rail along their row - the lathe hall, the
 ## foundry, the sewing hall, at times the gallery and the L corridor); in the second half one a rail
-## of the room (Workshops.rails), up to FUSED_LATE_MAX.
+## of the room (Workshops.fused_lines), up to FUSED_LATE_MAX.
 const FUSED_LATE_MAX := 2
 ## The shock-workers' cap of half a room from this fighting room on (1c06cac: rooms 1-2 the introduction).
 const SHOCK_FROM := 3
@@ -429,7 +429,7 @@ const LATE_ELITES: Array[StringName] = [&"welder", &"loader"]
 ## fighting room from room 2, one a wave; 2 different special roles from room 2, 3 from room 3 (a
 ## skirmish 2); a met role on in every fighting room after (the fused by his spots, fixers within the
 ## red cap); once met, a fused in every fighting room with a spot (Workshops.fused_spots), in the second
-## half one a rail of the room (Workshops.rails) up to two, none in a room with no spot; the red cap 3
+## half one a rail of the room (Workshops.fused_lines) up to two, none in a room with no spot; the red cap 3
 ## (the guarantee's, the presses, the fused, the fixers - cut from the end); the second half's elite
 ## room's elite a welder or a loader. Every one met before the Brigade, no tier 1 enemy, as before.
 func test_tier_2_s_waves_and_their_roles() -> bool:
@@ -558,7 +558,7 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 					var rng := RandomNumberGenerator.new()
 					rng.seed = 1
 					spot_here = not Workshops.fused_spots(arena.layout, 1, rng).is_empty()
-					rails_here = Workshops.rails(arena.layout).size() / 2
+					rails_here = Workshops.fused_lines(arena.layout).size() / 2
 				rooms.append({
 					"number": number, "type": type, "new": new_here, "vents": false, "fought": not roles.is_empty(),
 					"template": String(info.get("template", "")).trim_prefix("t2_"), "second_half": bool(info.get("second_half", false)),
