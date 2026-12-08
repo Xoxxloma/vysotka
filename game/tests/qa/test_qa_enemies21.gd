@@ -405,6 +405,8 @@ const FIGHTING_T2: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite
 ## foundry, the sewing hall, at times the gallery and the L corridor); in the second half one a rail
 ## of the room (Workshops.rails), up to FUSED_LATE_MAX.
 const FUSED_LATE_MAX := 2
+## The shock-workers' cap of half a room from this fighting room on (1c06cac: rooms 1-2 the introduction).
+const SHOCK_FROM := 3
 ## One new role a room, in this order (the fused apart: the first room with a spot from room 3).
 const T2_ORDER: Array[StringName] = [&"welder", &"inspector", &"fixer", &"loader"]
 ## The red cap (t2/red_max, the author's 8yav.2): the fused, the fixers and the presses together.
@@ -419,9 +421,11 @@ const LATE_ELITES: Array[StringName] = [&"welder", &"loader"]
 ## 1-2; at most 3 red sources a room (the fused, the presses, the fixers) but where an appointed
 ## red role first came; at most one inspector; no tier 1 enemy off the vents.
 ## With 8yav.2b.1 in the code (NEW_MIX), its fighting rooms (skirmish, fight, horde, elite; off the
-## vents) instead (_new_mix_problems): the shock-workers at most half of all a room's enemies; one new
-## role a room in the order welder (room 1), inspector, fixer, loader; the fused first in the first
-## room with a spot at the machines from room 3 that brings no other new role; the inspector in every
+## vents) instead (_new_mix_problems): from fighting room 3 the shock-workers at most half of all a
+## room's enemies (1c06cac); one new role a room in the order welder (room 1), inspector, fixer, loader;
+## the fused first in the first room with a spot at the machines from room 3 that brings no other new
+## role, or by the guarantee (§8яв.2в) at a wall in the last fighting room before the Brigade - with the
+## vents in the fork's door the last one before it (the worst path); the inspector in every
 ## fighting room from room 2, one a wave; 2 different special roles from room 2, 3 from room 3 (a
 ## skirmish 2); a met role on in every fighting room after (the fused by his spots, fixers within the
 ## red cap); once met, a fused in every fighting room with a spot (Workshops.fused_spots), in the second
@@ -565,6 +569,9 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 			if int(director.state) == int(RunDirector.State.VICTORY):
 				break
 			var kind := &""
+			# §8яв.2в with §8яв.2г: the vents in a door here (the fork) - the guarantee counts the worst path.
+			if not rooms.is_empty():
+				rooms[-1]["vent_door"] = door_of(Door.KIND_VENT) != null
 			for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST, Door.KIND_VENT]:
 				if door_of(k) != null:
 					kind = k
@@ -579,7 +586,7 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 		if met.has(&"welder") and int(met[&"welder"]) != 1:
 			problems.append("seed %d: the welder first met in room %d, not 1" % [run_seed, int(met[&"welder"])])
 		if new_mix:
-			problems.append_array(_new_mix_problems(run_seed, rooms))
+			problems.append_array(_new_mix_problems(run_seed, rooms, bool(director.run.get(&"vent_offer"))))
 		met_first[run_seed] = met
 		await finish()
 	check(problems.is_empty(), "%s tier 2's waves: %s" % ["§8яв.2б.1" if new_mix else "§8яв.2-2в, §8яв.3а", problems])
@@ -588,20 +595,41 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 
 
 ## §8яв.2б.1 on the fighting rooms of one walk (`rooms` as the walk wrote them, in order): the problems.
-func _new_mix_problems(run_seed: int, rooms: Array[Dictionary]) -> Array[String]:
+## `vent_offer`: the run's draw of the vents in the fork's door (§8яв.2г) - a control of the doors seen.
+func _new_mix_problems(run_seed: int, rooms: Array[Dictionary], vent_offer: bool) -> Array[String]:
 	var out: Array[String] = []
 	var fighting: Array[Dictionary] = []
+	# The fighting rooms' numbers among the tier's fighting rooms (the vents' too), as walked.
+	var ordinals: Dictionary = {}
 	for room in rooms:
+		if FIGHTING_T2.has(StringName(room["type"])):
+			ordinals[int(room["number"])] = ordinals.size() + 1
 		if not bool(room["vents"]) and FIGHTING_T2.has(StringName(room["type"])) and room.has("roles"):
 			fighting.append(room)
 	if fighting.is_empty():
 		out.append("seed %d: no fighting room of tier 2 walked" % run_seed)
 		return out
-	var last := int(fighting[-1]["number"])
+	# §8яв.2в: the last fighting room before the Brigade - the walk's last, and with the vents in the
+	# fork's door the last before that door (the guarantee counts the worst path: the vents bring none).
+	var lasts: Dictionary = {int(fighting[-1]["number"]): true}
+	var vents_seen := false
+	for room in rooms:
+		if not bool(room.get("vent_door", false)):
+			continue
+		vents_seen = true
+		var before := -1
+		for each in fighting:
+			if int(each["number"]) <= int(room["number"]):
+				before = int(each["number"])
+		if before > 0:
+			lasts[before] = true
+	if vents_seen != vent_offer:
+		out.append("seed %d: control - the vents' door seen %s, the run's vent_offer %s" % [run_seed, vents_seen, vent_offer])
 	var met: Dictionary = {}
 	var hall_passed := ""
 	for room in fighting:
 		var number := int(room["number"])
+		var ordinal := int(ordinals.get(number, number))
 		var type := StringName(room["type"])
 		var roles: Dictionary = room["roles"]
 		var new_here: Array = room["new"]
@@ -613,9 +641,10 @@ func _new_mix_problems(run_seed: int, rooms: Array[Dictionary]) -> Array[String]
 		var fused := int(roles.get(&"fused", 0))
 		var fixers := int(roles.get(&"fixer", 0))
 		var presses := int(room["presses"])
-		# The shock-workers at most half of all the room's enemies.
+		# The shock-workers at most half of all the room's enemies, from fighting room 3 (1c06cac: rooms
+		# 1-2 the introduction).
 		var shock := int(roles.get(&"shock", 0))
-		if shock * 2 > int(room["total"]):
+		if ordinal >= SHOCK_FROM and shock * 2 > int(room["total"]):
 			out.append("%s: %d shock-workers of %d" % [tag, shock, int(room["total"])])
 		# The inspector in every fighting room from room 2, one a wave.
 		if number >= 2 and not roles.has(&"inspector"):
@@ -649,7 +678,7 @@ func _new_mix_problems(run_seed: int, rooms: Array[Dictionary]) -> Array[String]
 		if new_here.has(&"fused"):
 			if number < 3:
 				out.append("%s: the fused first met before room 3" % tag)
-			if not hall and number != last:
+			if not hall and not lasts.has(number):
 				out.append("%s: the fused first met in a room with no spot at the machines" % tag)
 			if hall_passed != "":
 				out.append("%s: the fused first met here, not in %s" % [tag, hall_passed])
