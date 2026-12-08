@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-734f-748a-ac54-91791aba690a",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: one round checkers piece flying into a row of three other checkers pieces, impact lines (the flicking game).",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736447985,
+  "started_at": 1796736447998,
+  "finished_at": 1796736461694,
+  "expires_at": 1796995661694,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-734f-748a-ac54-91791aba690a_0.png?Expires=1796995661&Signature=by6j5oMMOq5ZOlB3oVQnqzgbjtQmxDd44hbamO8eTNWa0LZYwlCzrIxxT1Wx7fQvdLnRCP4CiODl-zcw1~Da1bvt2O8pVD5mjBylC5GXfDjw4N5CvHXSbRnSK8qMX2BS1ExSIcH3fPoSw9~6LoL9qp6G0-A0HIWCow~xJeCv~WoAajG1HdTfUzIyshpNLPTNVj9yFpTi-KSq4C6Nc1EzD2QYzbd7g6vTXLfyN5XZpPAUAWQYwDsf~~-OjB04b2WZgmwb9Mj8nfL6MSqaxK93Y1iCNOVeO4Pi8fReSaxMZbr6Mc98GcSB09dZgtTnL7fao9n4V6~1O3LMrQVbsRgsAA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

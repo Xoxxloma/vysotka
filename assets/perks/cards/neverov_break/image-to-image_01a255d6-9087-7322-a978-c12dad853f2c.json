@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-9087-7322-a978-c12dad853f2c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a round pressure gauge whose needle has snapped past the maximum mark.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736455416,
+  "started_at": 1796736455427,
+  "finished_at": 1796736468335,
+  "expires_at": 1796995668335,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-9087-7322-a978-c12dad853f2c_0.png?Expires=1796995668&Signature=CUOI0nVS18uNrDB-EkCZEohmuDnJOoVkfYuTZ-sLSKpeNEhYz3OPuFTcz4I-ALblvX77cvmRHvmn6LM6mSBkpMvZDSg-EEY6MEJWxLeYW9TDCushtEI6kjPyUefiBOCxCf9yAnw6y1qeyiUDwrEltyXTaZkUKIrKtu-GdWQ2A31MOltXaWxcXCQ7fxiZLQbq91x7yn36DnjesXNumQVY6dO~bCTioycwJ52320r5c5O1hvSofcAvlOoaZf6lfWyMnMA5mK6Jhqguz9g7HGS~lPjJj-R6yfVzTMFe7B16sIFAA-FcsKRIlHeZAh-4Lx1Pss1QUeJYbswALJb5~LKjEQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-9aa1-71f2-861e-417a7516113a",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: two arrows flying toward each other with a small burst where they meet.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736458125,
+  "started_at": 1796736458134,
+  "finished_at": 1796736472278,
+  "expires_at": 1796995672278,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-9aa1-71f2-861e-417a7516113a_0.png?Expires=1796995672&Signature=bURgIm5pCbJ4Z7Ogkbu~HOvHDQZNgsd7o6Jz7JDbdcMVSXCmVMR4MPYIwGKgRtNPHZaVeTbnP2VW4pkPAtv2ZRV-BpjFVnDs1kZQVHT2gtILNvm1Fhh9Jayjdpf~8gKaHvQXmjiorUYP9dxJEPg3zz2O5oEhIEVKAkF4k7ngrn6~TAUNv5k1TmZ~pjoTEjQ5ufr8qJdAyU-I0I7LAZC5UBNSiG3g1RG-CtUOyN3xkgdmOJ1qvi~cSNbBBjvXpkGGxStxqOXsKyaQRk62-o17Q6TbyvF3vApFaFBarLa-VMRKzsexEvyMwUCPIG9G~fDjSE-scGR4k5iaAdhQvkaljA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

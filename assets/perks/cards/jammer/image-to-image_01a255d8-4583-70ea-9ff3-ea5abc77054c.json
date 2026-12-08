@@ -1,0 +1,16 @@
+{
+  "id": "01a255d8-4583-70ea-9ff3-ea5abc77054c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a small dot on the left; from it exactly three thin zigzag lines fan out to the right like a cone of radio interference, nothing else.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736567835,
+  "started_at": 1796736567849,
+  "finished_at": 1796736580705,
+  "expires_at": 1796995780705,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d8-4583-70ea-9ff3-ea5abc77054c_0.png?Expires=1796995780&Signature=qzrE1szTZw750ZibbSq30gt8xTM9uBohSm9yYrHLS~w4NHUJsIfRKHF6FfPGt9bN7pMfnMpx-SLsMF3wBkjnPmIT~5ew3NAhHt16RNzCbYpCB1KoUWPr9ssIrj82HP4VslzSCM1aYkDLzawtL2E-K7FQxCig4URzNgVkOSjJ3ViQyECKMhoZXI7GySWeP0WsB1pFjUk6vMFqAGVt4U5J8zeUAUsHP2NYrdcjKoE9AiqDGWLC1Ta8fuG8dqo3fyyiHI8XGDbwNfcFhPjbXBl0bAvLEY8vcHzJ6~GHom8sFas5nBWGRI1XIavOOGiuJVlmdoy~0yWbUadaa5x36Getdg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

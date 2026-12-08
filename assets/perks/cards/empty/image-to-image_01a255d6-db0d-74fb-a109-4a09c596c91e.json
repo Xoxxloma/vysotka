@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-db0d-74fb-a109-4a09c596c91e",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a single dashed circle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736474527,
+  "started_at": 1796736474536,
+  "finished_at": 1796736486418,
+  "expires_at": 1796995686418,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-db0d-74fb-a109-4a09c596c91e_0.png?Expires=1796995686&Signature=YDUDIF5nqfmXULBWst4ey0~bBvRIA0cHLKT1wPwivz7t8BdV6j~xQEfxQT~7P2ULMmwFA-XkgxvKI8riLgbk6XSwReYQhWpGYXVNp0lMy8Rh0ncmst~Q3j7RhkcJCKYUaKjZOKGLuTtvb7xPKZ5zk0MbA~5WW-84QCyvEq2vle3O-TD5U2M7Nb4qWsTnRRr~XUlyvQQh7AmPB4WYnkg2fGNne6tC6uKMK03SUGwx8Uk3EXonGylxNQ7gzS~NGgqoacNS0o3SszoW-TQlPCjAiGcsx3EyEcHg7UhMFJjXH5BGlqfoNgEnnC~ybpUald8-PAf0GUa1xuZoERBuKuwQfw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

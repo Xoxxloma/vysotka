@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-0529-748c-bab6-b398372ee0d1",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a lightning bolt jumping in a chain between three dots.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736419846,
+  "started_at": 1796736419857,
+  "finished_at": 1796736433654,
+  "expires_at": 1796995633654,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-0529-748c-bab6-b398372ee0d1_0.png?Expires=1796995633&Signature=EdG3hiY22Et6wltmq~UMC9O0FPYJcFob~Zyqr140zO0v325kUQM3eCqo7oZ6e8WPvwQaiAkJ7sXhnaKvrZbo3LXM6QKEIJiHFNnwDXxgBdxgxdi~fNQqKLaXq0jr1lECZB~nId1sEPAn~oQFhuc74zzbIIe9oN2Ni6N7O2ovZ3bbOyWOrP5ubwheD3gblrYyjS2TboH8kkHX64t6-ThXQPt7tLZWn8BhLPB1sY1I3B1Nfj6hEnWECwzzDKtc3wIj273CZXWst1BO~7~BzvakEqNc4D7eS9AiUEy3QoTXfLGk3-xF82rHM69rOXKmaEnsTIN73oKIWJWJdW8Rwa5Hbw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-45b6-7381-b1ae-25a44651763a",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: an atom: a nucleus dot and three elliptical orbits.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736436355,
+  "started_at": 1796736436365,
+  "finished_at": 1796736450195,
+  "expires_at": 1796995650195,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-45b6-7381-b1ae-25a44651763a_0.png?Expires=1796995650&Signature=hqpi0frrj6D2wR6rIK-pxilSGmF-CYudXmiWzhCWeKVw6Jc1AOt32u78suHX-d06UB17LwY5DyxGvTW5BfR8tk57s2Ro3uAN5-HYdKSYopL3mX-tVWWlq2HjimHKotZ5Ezu0HEpOyYrkxEUBSp8R1vabhlOw5yvKP5NjTKuiywvHsuhHcV89cPrbLm4SY8Q4dWODjTwSBBtd3bxgurupPPnsWeaQXq4en-xGaPMQERy2ODg0jIRZW2Z6DMPmglFsAvyhxM2cJvHuJbSHH5CwlVZwsrVhAH51128q47~7bZVEET1vqWcpUKtJWmiBQBE7smZm~UJlOuN5OaX3XPF54g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

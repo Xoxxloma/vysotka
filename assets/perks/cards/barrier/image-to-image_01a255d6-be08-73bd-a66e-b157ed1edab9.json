@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-be08-73bd-a66e-b157ed1edab9",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a small piece of brick wall with an arrow bouncing off it.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736466960,
+  "started_at": 1796736466972,
+  "finished_at": 1796736480474,
+  "expires_at": 1796995680474,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-be08-73bd-a66e-b157ed1edab9_0.png?Expires=1796995680&Signature=nwVqhvdKxV-xF-XqmYaFu8AFgoggBfl1K4tfZm~7ENZKdNI9dgoHoc5yFF-CoL9ynR1Wbi-fseyercPZoiuzw7Nc3fBq9R38kvAg~a99-TxZePGvyF7tk-xRuY-TBHW2xOSfpsOXQAOKDe9iOR5bSp0PbwKDS90XzbbSopL7~iH6OxfZFKBjox67Rl9Cxy2mDxp8xYxhzvcPu9tdpBgBWzKD0F6mdS6246hrCQkd0Wuh7926Qd2qudiCOyFkybvcH6hQHab5KI7GB8Wk9EMOY-3fdTK~a2f1QTkfokqQnwXZsg-8chSyOLzsp4SQ9dFo4SEioq5LIRExMP6oB1z54g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

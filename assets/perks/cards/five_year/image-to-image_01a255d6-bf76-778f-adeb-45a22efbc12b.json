@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-bf76-778f-adeb-45a22efbc12b",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: three rising bars and an arrow pointing up.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736467606,
+  "started_at": 1796736467619,
+  "finished_at": 1796736480205,
+  "expires_at": 1796995680205,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-bf76-778f-adeb-45a22efbc12b_0.png?Expires=1796995680&Signature=oXgzAIe6X3Npa74LQyVVRCSFca5yRLvjj9MjqCPGyezmc-xGkP41oFvu-1dNXGkEHRQeKkIRY4SXZAEUqlhWr3CSJS13ezDB6ZzaucR2b4K3YuRpzm6~8CJQS-bs9H98COZyNQoGpqB1Y7QfghKL7b84gMAtReJejn1Jc1edIOTDB0pBOI~28AybnODITAQSaVJe199f4mGlKhOkHb72iNfqP5bhhAAjMzf2D3F7jAE6kVVqOcJv52Ivp5MZm2uBKG0otq1WuzVx-VvQMlJ~9ra4N511Wt2mrd69AXZ4-1m-zHhbpw2Jba6IRYKsjmCRE2I7Hjb5sHn4s18DYFtlLw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

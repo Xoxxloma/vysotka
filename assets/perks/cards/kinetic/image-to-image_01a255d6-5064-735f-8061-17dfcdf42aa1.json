@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-5064-735f-8061-17dfcdf42aa1",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a dash arrow, and at its starting point a ring of a shockwave.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736438990,
+  "started_at": 1796736439019,
+  "finished_at": 1796736452705,
+  "expires_at": 1796995652705,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-5064-735f-8061-17dfcdf42aa1_0.png?Expires=1796995652&Signature=WZAnb6TMoClwjgnU3im1Oq3i5cNCs9DL1FkmtYhRG4NM2XqVLiGLIJJ~mYSMtHCh7sQfNUzlQ8--EuPCjoB1HTTqHGjbgimDgjBXW2lsurfiI16xqs5kzlrngz8swNIRY-gNvHhH2zWVtrfTm6H3DLsNvTUl6VtCeGIa349K6foN9HNGXItTZR2fKuaThcLmfpxE8jeki4~lehA9K84WgGscglYdv2PH5PjxkNd4-GFbKFHISrfvcINySZ1XP9cH06wA8bDqC86DGUaDQ1Vi4DICfLEed6MAKOKUj7Bri6teexLn-ZkNQVdk5OfyKb1lvqvpOuZb8b7zHLOvjA-dpw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

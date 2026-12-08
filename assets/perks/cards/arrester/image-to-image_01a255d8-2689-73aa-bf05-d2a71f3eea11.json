@@ -1,0 +1,16 @@
+{
+  "id": "01a255d8-2689-73aa-bf05-d2a71f3eea11",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: three small circles in a zigzag row, a lightning bolt jumping from the first circle to the second and from the second to the third.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736559616,
+  "started_at": 1796736559640,
+  "finished_at": 1796736572853,
+  "expires_at": 1796995772853,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d8-2689-73aa-bf05-d2a71f3eea11_0.png?Expires=1796995772&Signature=SbwabShQ9hzt-xbJYULqqKsanQ9tdg7Nl9tIEtDNZgRYxLlfpRbdur2KMQAtZonyb8S-l3uzqAJLbN7u36Yk~HgEvujY1FdrjP6pMUgj5KO896p7LHQle5euZwYOPiyzZtJZ8LJBvAtH1IJHkaNeNEzRD3FrJSR-u9lFjxWcGEvcFD2IjbA~dO3OAdIaB5o6sDQiG4A9MKcobKPJyNlGhg7x53fnAIcuCzGPZrggJtBi1Y5EbzYBpuXVNovtFsKH2zOA4-CWoe-iRMfzVEgGXeMQzLGmn~aVxcfgnYxcfuYKq0HL5jTlXA7Slk-G1POzg6ZWtJE5QrJfx8H-QJk9bA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

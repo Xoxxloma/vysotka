@@ -1,0 +1,16 @@
+{
+  "id": "01a255d4-f41a-70b2-8390-b85afb8cfc76",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: a woman worker with a small implant at her temple in a dash forward; two of her translucent after-image silhouettes trail behind her; thin amber neural threads spread from the implant.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736351247,
+  "started_at": 1796736351259,
+  "finished_at": 1796736367490,
+  "expires_at": 1796995567490,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d4-f41a-70b2-8390-b85afb8cfc76_0.png?Expires=1796995567&Signature=FzLpqePshbJ9djvXPWs33KD6o1FJjq4obSlFHbNFU2-9SCkrj3s4wr-oZ~uCKFGPYa00wBcsd3VxQbQUYeJU8uBCuTjaOd~eP5DYLQCbgzdq1WxeJ7-VdCiG1fj9StX6hYviFgIMG-~ky6RAzc-aiBFPy708WVqWSCqPZcUMhVlQmZKzO3n80o6HI~sXHzNWS~8O09evhqdxUm9EegZRyZsVFEAudVvmFdImsoErRzKncx1XL3cx30bmdMLG1C8kuQtF~piZyuHLwC9oRVtamGI5JkYJi0SP-z-tJ3f4SomLj6G92BYc4b0UsQNYmWUsoybIymKgQb8t8mMHnkwtrQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

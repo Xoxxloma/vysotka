@@ -1,0 +1,16 @@
+{
+  "id": "01a255d4-595d-702e-aa51-6959cf598fab",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: a worker punches through a brick wall with a chrome fist, bricks flying apart; clenched teeth, strained muscles, tension.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736312726,
+  "started_at": 1796736312738,
+  "finished_at": 1796736330851,
+  "expires_at": 1796995530851,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d4-595d-702e-aa51-6959cf598fab_0.png?Expires=1796995530&Signature=Z2YG-VSCyeGHSp3GSexVJPdsl5MrSJhJuv6pAucdBsCIBs46bZwxp4NASXX-jHzln5vhMjQMxFkOaxjmSJIya9NZRFMRfHNc6zPtjnnJpdPWXc89kgIMeY2xXE12l6Y0kX4qw21C68psc7Y1i8K1mtCskrklWpJTw5loWRCek84buhjWNW7rKKzlRqRYGI0HvYnwB7ImczUAiglCOmIlZecxx6krK8LRiFMPvxpO-~7p2wJT2S0FERs4sxgsojIY21EsUF-t1nx7~Z9RdxFQnoygXG0ICiNrAvytqQgWZsaw3VPWDuhNSrs4i0sWt2N4WM7Uzk2A83sHf~HDQ5nhkg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
