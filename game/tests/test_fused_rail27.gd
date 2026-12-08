@@ -1,10 +1,13 @@
 ## Rules §8як.9 (the author: «рельс, по которому он ездит»): the fused rides a
-## rail along a wall - the workshops' rooms lay 1-2 (Workshops.rails: RAIL_OFF
-## off the north, west or east wall, on free floor all along, RAIL_MIN long),
-## one fused a rail, at its point nearest his machines; he rides to the point
-## of it opposite the hero at fused/rail_speed, never strikes riding, strikes
-## standing as before; never off his rail, not moved by a knock-back; the rail
-## drawn - two runners, yellow-black stops at its ends.
+## rail; he rides to the point of it opposite the hero at fused/rail_speed, never
+## strikes riding, strikes standing as before; never off his rail, not moved by
+## a knock-back; the rail drawn - two runners, yellow-black stops at its ends.
+## Task 30.3 (dev2's diagnosis of the author's run, seed 891722: the kits along
+## the walls left no wall a free 6 m - no rail in any room of the «Цех» and
+## «Склад» paths, only the vents', where no tier 2 role comes): the rails run
+## along the row of machines he grew into on its aisle side (Workshops.rails:
+## RAIL_OFF off their face, RAIL_MIN 4 m), his spot on one nearest the room's
+## middle - every lathe hall and foundry lays a rail and a spot.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -132,33 +135,61 @@ func test_the_rail_is_drawn() -> bool:
 func test_the_workshops_lay_their_rails_and_one_fused_a_rail() -> bool:
 	var rooms := 0
 	var spotted := 0
-	for path: StringName in RoomTemplates.TIER2_POOL:
+	var halls := {}
+	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_FLATS]:
 		for id: StringName in RoomTemplates.TIER2_POOL[path]:
-			for seed in 4:
-				var layout := RoomTemplates.make(id, false, null, seed)
-				if Workshops.fused_machines(layout).is_empty():
-					continue
-				rooms += 1
-				var runs := Workshops.rails(layout)
-				check(runs.size() % 2 == 0 and runs.size() <= 6, "%s: 0-3 rails, by pairs" % id)
-				var half := layout.size * 0.5
-				for index in range(0, runs.size(), 2):
-					var from := runs[index]
-					var to := runs[index + 1]
-					check(from.distance_to(to) >= Workshops.RAIL_MIN - 0.01, "%s: a rail %.1f m long" % [id, from.distance_to(to)])
-					var along_wall := absf(from.y + half.y - Workshops.RAIL_OFF) < 0.01 and absf(to.y - from.y) < 0.01
-					along_wall = along_wall or (absf(absf(from.x) - (half.x - Workshops.RAIL_OFF)) < 0.01 and absf(to.x - from.x) < 0.01)
-					check(along_wall, "%s: along a wall %.1f m off it: %s %s" % [id, Workshops.RAIL_OFF, from, to])
-					for step in 11:
-						check(Workshops._rail_fits(layout, from.lerp(to, step / 10.0)), "%s: free all along" % id)
-				var rng := RandomNumberGenerator.new()
-				rng.seed = seed
-				var spots := Workshops.fused_spots(layout, 3, rng)
-				check(spots.size() <= runs.size() / 2, "%s: one a rail" % id)
-				var on := Workshops.rails_for(layout, spots)
-				check_eq(on.size(), spots.size() * 2, "%s: each on a rail of his own" % id)
-				for spot in spots:
-					check(spot.distance_to(layout.player_spawn) >= Workshops.FUSED_FROM_SPAWN, "%s: off the hero's way in" % id)
-				spotted += spots.size()
-	check(rooms >= 3 and spotted >= 3, "control: rooms with machines %d, fused on rails %d" % [rooms, spotted])
+			for mirrored: bool in [false, true]:
+				for seed in 4:
+					var layout := RoomTemplates.make(id, mirrored, null, seed)
+					Workshops.lay(layout, 3, seed, false)
+					var machines := Workshops.fused_machines(layout)
+					if machines.is_empty():
+						continue
+					rooms += 1
+					var label := "%s%s s%d" % [id, " mirrored" if mirrored else "", seed]
+					var runs := Workshops.rails(layout)
+					check(runs.size() % 2 == 0 and runs.size() <= Workshops.RAIL_MOST * 2, "%s: 0-%d rails, by pairs" % [label, Workshops.RAIL_MOST])
+					for index in range(0, runs.size(), 2):
+						var from := runs[index]
+						var to := runs[index + 1]
+						check(from.distance_to(to) >= Workshops.RAIL_MIN - 0.01, "%s: a rail %.1f m long" % [label, from.distance_to(to)])
+						var along := true
+						var fits := true
+						var free_out := [0, 0]
+						var out_way := (to - from).orthogonal().normalized()
+						for step in 11:
+							var at := from.lerp(to, step / 10.0)
+							fits = fits and Workshops._rail_fits(layout, at)
+							var near := INF
+							for rect in machines:
+								near = minf(near, Assemblies.apart(Rect2(at, Vector2.ZERO), rect))
+							along = along and near <= Workshops.RAIL_ALONG + 0.01
+							for side in 2:
+								for ahead in Workshops.RAIL_FRONT:
+									if Workshops._bare_free(layout, at + out_way * (ahead if side == 0 else -ahead), 0.3):
+										free_out[side] += 1
+						check(fits, "%s: the cart's floor free all along %s-%s" % [label, from, to])
+						check(Geometry2D.get_closest_point_to_segment(layout.player_spawn, from, to).distance_to(layout.player_spawn) >= Workshops.RAIL_FROM_SPAWN - 0.01, "%s: the rail off the hero's way in" % label)
+						check(along, "%s: along his machines all along %s-%s" % [label, from, to])
+						var share := float(maxi(free_out[0], free_out[1])) / (11.0 * Workshops.RAIL_FRONT.size())
+						check(share >= Workshops.RAIL_FRONT_FREE - 0.1, "%s: on the aisle's side (its floor out free): %.2f" % [label, share])
+						for proxy in MeatProxies.of(layout):
+							var centre := layout.obstacles[proxy].get_center()
+							check(Geometry2D.get_closest_point_to_segment(centre, from, to).distance_to(centre) >= Workshops.FUSED_CLEAR, "%s: no meat proxy on the rail" % label)
+					var rng := RandomNumberGenerator.new()
+					rng.seed = seed
+					var spots := Workshops.fused_spots(layout, 3, rng)
+					check(spots.size() <= runs.size() / 2, "%s: one a rail" % label)
+					var on := Workshops.rails_for(layout, spots)
+					check_eq(on.size(), spots.size() * 2, "%s: each on a rail of his own" % label)
+					for spot in spots:
+						check(spot.distance_to(layout.player_spawn) >= Workshops.FUSED_FROM_SPAWN, "%s: off the hero's way in" % label)
+						for other in spots:
+							check(other == spot or other.distance_to(spot) >= Workshops.FUSED_APART, "%s: apart" % label)
+					spotted += spots.size()
+					if id in [&"t2_lathe_hall", &"t2_foundry"]:
+						check(not runs.is_empty() and not spots.is_empty(), "task 30.3 %s: a rail and a spot (rails %s)" % [label, runs])
+						halls[id] = true
+	check(halls.size() == 2, "control: the lathe hall and the foundry seen: %s" % [halls.keys()])
+	check(rooms >= 24 and spotted >= 24, "control: rooms with machines %d, fused on rails %d" % [rooms, spotted])
 	return true
