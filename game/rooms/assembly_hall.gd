@@ -92,5 +92,8 @@ static func make() -> RoomLayout:
 	layout.decor.append({"kind": "wainscot"})
 	PlaceRooms._dress(layout, [[&"loudspeaker", LOUDSPEAKER, -90.0]])
 	Workshops.overhead(layout)
+	# Task 31.9: the classic hall's tall windows of the night city on its far wall.
+	if ClassicHall.on(layout):
+		Workshops.windows(layout)
 	layout.mounts = RoomMounts.of(layout)
 	return layout

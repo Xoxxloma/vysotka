@@ -41,6 +41,10 @@ const BREACH_UNDER_CUT := 0.4
 const COLOR_FRAME := Color(0.3, 0.32, 0.36)
 const COLOR_BODY := Color(0.2, 0.21, 0.24)
 const COLOR_GLOW := Color(Palette.DANGER, 0.75)
+## Task 31.9: the ways in a workshop's door stands in; two leaves from this wide.
+const SHOP_KINDS: Array[StringName] = [KIND_DOOR, KIND_FRONT, KIND_BREACH]
+const SHOP_TWO_FROM := 1.8
+const SHOP_FRAME := 0.12
 const GLOW_HZ := 4.0
 
 var kind: StringName = KIND_DOOR
@@ -49,6 +53,12 @@ var point: Vector2 = Vector2.ZERO
 var inward: Vector2 = Vector2(0.0, 1.0)
 ## How high its wall goes: INF a room's wall, a mass's cut (§8д.8).
 var top: float = INF
+## Task 31.9 (rules 8yal.9: tier 2's doors new, «не как на первом этаже»): in a
+## room of tier 2 (EntryPoints.build: ClassicHall.door_text) a door's, a front
+## door's or a breach's way in is a workshop's door - a steel frame, painted
+## leaves (DoorLook.shop_leaves: one, two for a wide one); no worn iron, no
+## broken hole with its rubble. Its size and way unchanged.
+var shop: bool = false
 
 var _lit_left: float = 0.0
 var _glow: MeshInstance3D
@@ -125,7 +135,9 @@ func _build() -> void:
 			size.y = minf(size.y, top - BREACH_UNDER_CUT)
 		else:
 			lift = clampf(top - GRATE_UNDER_CUT - size.y - 0.1, 0.0, lift)
-	if kind == KIND_BREACH:
+	if shop and SHOP_KINDS.has(kind):
+		_shop_opening(size)
+	elif kind == KIND_BREACH:
 		_breach(size)
 	else:
 		_opening(size, lift)
@@ -224,6 +236,34 @@ func _opening(size: Vector2, lift: float) -> void:
 		piece.mesh = bar
 		piece.position = Vector3(side.x * (size.x + 0.1) * 0.5, side.y * (size.y + 0.1) * 0.5, 0.0)
 		frame.add_child(piece)
+
+
+## Task 31.9: a workshop's door in the opening - its painted leaves, a steel
+## frame round them (DoorLook's colours).
+func _shop_opening(size: Vector2) -> void:
+	var leaves := DoorLook.shop_leaves(size.x, size.y, 2 if size.x >= SHOP_TWO_FROM else 1)
+	leaves.name = "Leaf"
+	leaves.position = Vector3(0.0, 0.0, 0.06)
+	add_child(leaves)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = DoorLook.COLOR_SHOP_FRAME
+	steel.roughness = 0.6
+	var frame := Node3D.new()
+	frame.name = "Frame"
+	add_child(frame)
+	for side: float in [-1.0, 1.0]:
+		frame.add_child(_bar(Vector3(SHOP_FRAME, size.y + SHOP_FRAME, 0.12), steel, Vector3(side * (size.x + SHOP_FRAME) * 0.5, (size.y + SHOP_FRAME) * 0.5, 0.06)))
+	frame.add_child(_bar(Vector3(size.x + SHOP_FRAME * 2.0, SHOP_FRAME, 0.12), steel, Vector3(0.0, size.y + SHOP_FRAME * 0.5, 0.06)))
+
+
+static func _bar(size: Vector3, material: Material, at: Vector3) -> MeshInstance3D:
+	var box := BoxMesh.new()
+	box.size = size
+	box.material = material
+	var piece := MeshInstance3D.new()
+	piece.mesh = box
+	piece.position = at
+	return piece
 
 
 ## The leaf of the opening: the door's model when it loads, a grey plate otherwise;

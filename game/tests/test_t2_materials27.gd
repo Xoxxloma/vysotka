@@ -163,7 +163,9 @@ func test_the_walls_lower_band_is_the_factory_s_paint() -> bool:
 	if band != null and band.get_child_count() > 0:
 		var piece := band.get_child(0) as MeshInstance3D
 		var paint := (piece.mesh as BoxMesh).material as StandardMaterial3D if piece.mesh is BoxMesh else piece.material_override as StandardMaterial3D
-		check(paint != null and paint.albedo_texture == T2Materials.factory_paint().albedo_texture, "§4 the factory's chipped paint")
+		# (Task 30.13: a classic hall's lower band the dark stone dado, ClassicHall.)
+		var wanted := ClassicHall.dado().albedo_texture if ClassicHall.on(arena.layout) else T2Materials.factory_paint().albedo_texture
+		check(paint != null and paint.albedo_texture == wanted, "§4 the factory's chipped paint (30.13: a classic hall's stone dado)")
 	var stencils := arena.find_children("Stencil*", "MeshInstance3D", true, false)
 	check(stencils.size() >= 2, "§4 the stencils drawn: %d" % stencils.size())
 	return true

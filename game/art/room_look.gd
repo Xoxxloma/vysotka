@@ -272,6 +272,9 @@ static func dress(arena: Arena) -> void:
 	for wall: StringName in [&"WallNorth", &"WallWest", &"WallEast"]:
 		_paint(geometry, wall, wall_material_of(layout))
 		_cut(look, geometry.get_node_or_null(NodePath(String(wall))) as Node3D)
+	# Task 30.13 (b): the classic hall's far wall double height.
+	if ClassicHall.on(layout):
+		ClassicHall.raise_north(look, geometry, layout)
 	var curb := StandardMaterial3D.new()
 	curb.albedo_color = COLOR_CURB
 	curb.roughness = 0.6
@@ -314,7 +317,7 @@ static func dress(arena: Arena) -> void:
 	_outside(look, layout)
 	var doors := arena.get_doors()
 	for index in doors.size():
-		DoorLook.dress(doors[index], index, layout.exit_look)
+		DoorLook.dress(doors[index], index, layout.exit_look, ClassicHall.door_text(layout, index))
 
 
 ## Rules §8е.5: two plain lamps over the arena's middle - hung from the unseen
@@ -763,6 +766,9 @@ static func wall_material() -> StandardMaterial3D:
 static func wall_material_of(layout: RoomLayout) -> StandardMaterial3D:
 	if not available():
 		return null
+	# Task 30.13: the classic hall's clean plaster - no cracks, no holes.
+	if ClassicHall.on(layout):
+		return ClassicHall.plaster()
 	return DuctSurfaces.duct_wall() if layout != null and layout.surface == RoomLayout.SURFACE_DUCT else _wall()
 
 

@@ -25,6 +25,12 @@
 ## flat never takes its neighbour's theme while another is free, and never the
 ## same kits (each has one thing the other has not); a stove at most once a flat
 ## (STOVE_KITS), none on tier 2 (§8с.13).
+##
+## Task 31.9 (rules 8yal.9; the author on tier 2: «больше порядка, меньше
+## разрушений»; the lead: the store's corridors «без трещин и проломов яруса 1»):
+## `classic` (ClassicHall.on) - the bays kept: their walls the hall's clean plaster,
+## whole (no wall knocked down, no piece fallen out), no abandoned bay, no junk,
+## pile, shards or puddle among their kits (CLASSIC_SKIP: rather none).
 class_name FlatsLook
 extends RefCounted
 
@@ -89,12 +95,24 @@ const STORE_FLOOR := "concrete"
 const META_THEME := &"flat_theme"
 const META_FLAT := &"flat_index"
 const META_KIT := &"flat_kit"
+## Task 31.9: kits a classic bay never takes while another fits (by a part of their name).
+const CLASSIC_SKIP: Array[String] = ["junk", "pile", "shards", "debris", "scrap", "collapse", "water", "wrecks", "barricade", "fled"]
+## Task 31.9: the block being built is a classic one (build's `classic`; build is
+## one call, start to end, so the flag lives as long as it).
+static var _classic: bool = false
 
 
 ## Draws the flats of the block `rect` (room space) under `holder`; `room`
 ## is the room's inner rectangle (no wall of its own where the block meets it).
 ## Returns how many things were placed.
-static func build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: bool = false) -> int:
+static func build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: bool = false, classic: bool = false) -> int:
+	_classic = classic
+	var placed := _build(holder, rect, room, seed, store)
+	_classic = false
+	return placed
+
+
+static func _build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: bool) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var walls: Array[Transform3D] = []
@@ -138,7 +156,7 @@ static func build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: bo
 		var kits: Array[String] = []
 		placed += _flat(holder, walls, flats[index], themes[index], communal.has(flats[index]), store, near, rng, index, kits)
 		kits_of.append(kits)
-	holder.add_child(_walls(walls, RoomLook.wall_material(), "FlatWalls"))
+	holder.add_child(_walls(walls, ClassicHall.plaster() if _classic and RoomLook.available() else RoomLook.wall_material(), "FlatWalls"))
 	holder.add_child(_cuts(walls))
 	return placed + 2
 
@@ -167,7 +185,7 @@ static func _split(rect: Rect2, rng: RandomNumberGenerator, walls: Array[Transfo
 		a = rect.position + Vector2(0.0, cut)
 		b = a + Vector2(rect.size.x, 0.0)
 	var roll := rng.randf()
-	if roll < KNOCKED_SHARE:
+	if roll < KNOCKED_SHARE and not _classic:
 		pass
 	elif roll < KNOCKED_SHARE + PARTIAL_SHARE:
 		# Only part of the way: the two flats make an L.
@@ -197,6 +215,8 @@ static func _theme(communal: bool, store: bool, taken: Array[StringName], rng: R
 	if communal:
 		return STORE if store else COMMUNAL
 	var pool: Array[StringName] = (T2_THEMES if store else THEMES).duplicate()
+	if _classic:
+		pool.erase(ABANDONED)
 	var free := pool.filter(func(theme: StringName) -> bool: return not taken.has(theme))
 	if not free.is_empty():
 		pool.assign(free)
@@ -313,6 +333,11 @@ static func _pick(names: Array, near: Array, _slot: int, room: Vector2, rng: Ran
 			fits.append(name)
 	if fits.is_empty():
 		return ""
+	if _classic:
+		# A kept bay: no junk at all - nothing there rather than a pile.
+		fits.assign(fits.filter(func(name: String) -> bool: return not CLASSIC_SKIP.any(func(part: String) -> bool: return name.contains(part))))
+		if fits.is_empty():
+			return ""
 	var fresh := fits.filter(func(name: String) -> bool:
 		for kits: Array in near:
 			if kits.has(name):
@@ -345,7 +370,7 @@ static func _wall_run(walls: Array[Transform3D], a: Vector2, b: Vector2, thick: 
 	if doorway and length > DOORWAY * 2.0:
 		var at := rng.randf_range(DOORWAY, length - DOORWAY)
 		gaps.append(Vector2(at - DOORWAY * 0.5, at + DOORWAY * 0.5))
-	if rng.randf() < FALLEN_SHARE and length > 3.0:
+	if rng.randf() < FALLEN_SHARE and length > 3.0 and not _classic:
 		var at := rng.randf_range(1.0, length - 1.0)
 		gaps.append(Vector2(at - 0.6, at + 0.6))
 	gaps.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.x < q.x)

@@ -227,6 +227,11 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
 				var column := layout.obstacles[index]
 				layout.decor.append({"kind": "column_cables", "at": Vector2(column.get_center().x, column.end.y), "wide": column.size.x})
+	elif ClassicHall.on(layout):
+		# Task 31.9 (the lead: «окна с городом там, где стена наружная»): the
+		# store's corridors, its gallery, the dormitory in the classic order - the
+		# city's windows on their far wall.
+		windows(layout)
 	var patches: Array[Dictionary] = []
 	for patch: Dictionary in layout.floor_patches:
 		if String(patch.get("surface", "")) == "concrete":
@@ -268,6 +273,8 @@ const WINDOW_APART := 2.6
 const WINDOW_FROM_DOOR := 1.5
 const WINDOW_FROM_THING := 1.1
 const WINDOW_FROM_END := 1.6
+## The widest window's half (the classic hall's tall one, ClassicHall.NORTH_WINDOW).
+const WINDOW_HALF_MOST := 0.75
 
 
 static func windows(layout: RoomLayout) -> void:
@@ -277,6 +284,14 @@ static func windows(layout: RoomLayout) -> void:
 	for door in layout.doors:
 		if door.y < near:
 			blocked.append(Vector2(door.x - WINDOW_FROM_DOOR, door.x + WINDOW_FROM_DOOR))
+	# (dev3 on 30.7: the lathe hall's vent way in stood on its west window.) A way
+	# in's own width (EntryPoint.SIZES), the widest window's half and a margin.
+	for index in layout.entry_points.size():
+		var point := layout.entry_points[index]
+		if point.y < near:
+			var kind: StringName = layout.entry_kinds[index] if index < layout.entry_kinds.size() else EntryPoint.KIND_VENT
+			var reach: float = EntryPoint.SIZES.get(kind, Vector2(1.0, 1.0)).x * 0.5 + WINDOW_HALF_MOST + 0.15
+			blocked.append(Vector2(point.x - reach, point.x + reach))
 	for item: Dictionary in layout.decor:
 		var at: Variant = item.get("at")
 		if at is Vector2 and (at as Vector2).y < near and String(item.get("kind", "")) != "lamp":

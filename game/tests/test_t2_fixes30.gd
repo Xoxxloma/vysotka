@@ -54,6 +54,9 @@ func test_the_windows_glass_in_front_of_the_walls_band() -> bool:
 		check(not RoomLook.available(), "no art in this clone")
 		return true
 	var overlaps := 0
+	# (Task 31.9: tier 2's classic halls stand their windows on the dado's rail,
+	# over the band - this is the look without it, t2/classic 0.)
+	Tuning.set_value(ClassicHall.KEY, 0.0)
 	for form: StringName in [&"lathe_hall", &"foundry"]:
 		var before := RoomLook.enabled
 		RoomLook.enabled = true
@@ -94,6 +97,7 @@ func test_the_windows_glass_in_front_of_the_walls_band() -> bool:
 		arena.queue_free()
 		await frames(1)
 	check(overlaps >= 2, "control: windows over the band: %d" % overlaps)
+	Tuning.set_value(ClassicHall.KEY, 1.0)
 	return true
 
 
@@ -208,3 +212,8 @@ func _robots_pour(mirrored: bool) -> void:
 	check(arena.find_children("CollisionShape3D", "", true, false).filter(func(shape: Node) -> bool: return shape.get_parent() is FoundryMotion).is_empty(), "a look only: no body")
 	arena.queue_free()
 	await frames(1)
+
+
+func cleanup() -> void:
+	Tuning.set_value(ClassicHall.KEY, 1.0)
+	super()

@@ -162,6 +162,7 @@ static func _city_haze(edge: Rect2) -> MeshInstance3D:
 static func dress(layout: RoomLayout, look: Node3D) -> int:
 	var placed := 0
 	var holes := floor_holes(layout)
+	var classic_columns := 0
 	for patch in layout.floor_patches:
 		placed += _patch(look, patch, holes)
 	for decal in layout.decals:
@@ -188,7 +189,17 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 			"stencil":
 				placed += _stencil(look, item, index)
 			"column_cables":
-				placed += _column_cables(look, item, index)
+				# Task 30.13: the classic hall's on every other column, on its round shaft.
+				if ClassicHall.on(layout):
+					classic_columns += 1
+					if classic_columns % ClassicHall.CABLES_EVERY == 1:
+						var on_shaft := item.duplicate()
+						var wide := float(item.get("wide", 1.2))
+						on_shaft["at"] = (item["at"] as Vector2) - Vector2(0.0, wide * 0.5 * (1.0 - ClassicHall.SHAFT_SHARE * ClassicHall.ENTASIS))
+						on_shaft["wide"] = wide * ClassicHall.SHAFT_SHARE * ClassicHall.ENTASIS
+						placed += _column_cables(look, on_shaft, index)
+				else:
+					placed += _column_cables(look, item, index)
 			"hatch_zone":
 				placed += _hatch_zone(look, item, index)
 			"wet":
@@ -198,7 +209,13 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 			"glint":
 				placed += _glint(look, item)
 			"kit":
-				placed += _kit(look, item, index)
+				# Task 30.13 (b): over a raised far wall the crane and the trusses over its cornice.
+				if ClassicHall.raised(layout) and String(item.get("kit", "")) in ["truss_run", "crane_bridge"]:
+					var raised := item.duplicate()
+					raised["lift"] = ClassicHall.over_north(float(item.get("lift", 0.0)))
+					placed += _kit(look, raised, index)
+				else:
+					placed += _kit(look, item, index)
 			"duct_ribs":
 				placed += _duct_ribs(look, item)
 			"sign":
@@ -206,6 +223,9 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 			"poster":
 				placed += _neon(look, NeonLook.poster(hash([item["at"], index])), item)
 		index += 1
+	# Task 30.13: the classic hall's pilasters, frieze and cornice.
+	if ClassicHall.on(layout):
+		placed += ClassicHall.dress_walls(look, layout)
 	clear_doorways(look, layout)
 	# Rules §8з.2 (task 15): the basement is out of the house's order - no board
 	# of the Housekeeper's, no poster, no hologram.
@@ -588,6 +608,11 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 	var tall := bool(item.get("tall", false))
 	var window_size := WINDOW_TALL if tall else WINDOW_SIZE
 	var sill := WINDOW_TALL_SILL if tall else WINDOW_SILL
+	# Task 30.13: the classic hall's windows on the dado's rail, the city in their glass.
+	var classic := tall and ClassicHall.on(layout)
+	if classic:
+		window_size = ClassicHall.window_size(wall, layout)
+		sill = ClassicHall.window_sill(wall, layout)
 	var pane := StandardMaterial3D.new()
 	pane.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pane.albedo_color = COLOR_PANE_DARK if tall else COLOR_PANE
@@ -616,6 +641,9 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 		var glass := QuadMesh.new()
 		glass.size = window_size
 		glass.material = pane
+		if classic:
+			var length := layout.size.x if wall == "north" else layout.size.y
+			glass.material = ClassicHall.glass((t + length * 0.5) / length, window_size)
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = glass
 		mesh.position = Vector3(0.0, sill + window_size.y * 0.5, WINDOW_GLASS_OUT)
@@ -625,10 +653,10 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 				[Vector3(window_size.x + 0.12, 0.08, 0.06), Vector3(0.0, sill + window_size.y, 0.03)],
 				[Vector3(0.08, window_size.y, 0.06), Vector3(-window_size.x * 0.5, sill + window_size.y * 0.5, 0.03)],
 				[Vector3(0.08, window_size.y, 0.06), Vector3(window_size.x * 0.5, sill + window_size.y * 0.5, 0.03)],
-				[Vector3(0.05, window_size.y, 0.05), Vector3(0.0, sill + window_size.y * 0.5, 0.03)]]:
+				[Vector3(0.05, window_size.y, 0.05), Vector3(0.0, sill + window_size.y * 0.5, 0.03)]] + (ClassicHall.window_bars(window_size, sill) if classic else []):
 			var box := BoxMesh.new()
 			box.size = bar[0]
-			box.material = frame_material
+			box.material = frame_material if bar.size() < 3 else bar[2]
 			var piece := MeshInstance3D.new()
 			piece.mesh = box
 			piece.position = bar[1]
@@ -705,6 +733,11 @@ static func _wainscot(look: Node3D, layout: RoomLayout) -> int:
 	var half := layout.size * 0.5
 	# (Task 27, §4: the factory's paint, chipped - T2Materials.)
 	var material := T2Materials.paint_of(WAINSCOT_COLOR)
+	# Task 30.13: the classic hall's dado - dark stone, ClassicHall.DADO_HIGH.
+	var high := WAINSCOT_HEIGHT
+	if ClassicHall.on(layout):
+		material = ClassicHall.dado()
+		high = ClassicHall.DADO_HIGH
 	var holder := Node3D.new()
 	holder.name = "Wainscot"
 	look.add_child(holder)
@@ -733,7 +766,7 @@ static func _wainscot(look: Node3D, layout: RoomLayout) -> int:
 			if open and run_from < 0.0:
 				run_from = t
 			elif not open and run_from >= 0.0:
-				placed += _wainscot_piece(holder, from.lerp(to, run_from), at, material)
+				placed += _wainscot_piece(holder, from.lerp(to, run_from), at, material, high)
 				run_from = -1.0
 	return placed
 
@@ -1100,20 +1133,20 @@ static func _stencil(look: Node3D, item: Dictionary, index: int) -> int:
 	return 1
 
 
-static func _wainscot_piece(holder: Node3D, from: Vector2, to: Vector2, material: Material) -> int:
+static func _wainscot_piece(holder: Node3D, from: Vector2, to: Vector2, material: Material, high: float = WAINSCOT_HEIGHT) -> int:
 	var length := from.distance_to(to)
 	if length < 0.2:
 		return 0
 	var along_x := absf(to.x - from.x) > absf(to.y - from.y)
 	var box := BoxMesh.new()
-	box.size = Vector3(length, WAINSCOT_HEIGHT, WAINSCOT_THICK) if along_x else Vector3(WAINSCOT_THICK, WAINSCOT_HEIGHT, length)
+	box.size = Vector3(length, high, WAINSCOT_THICK) if along_x else Vector3(WAINSCOT_THICK, high, length)
 	box.material = material
 	var piece := MeshInstance3D.new()
 	piece.name = "Band"
 	piece.mesh = box
 	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var middle := (from + to) * 0.5
-	piece.position = Vector3(middle.x, WAINSCOT_HEIGHT * 0.5, middle.y)
+	piece.position = Vector3(middle.x, high * 0.5, middle.y)
 	holder.add_child(piece)
 	return 1
 

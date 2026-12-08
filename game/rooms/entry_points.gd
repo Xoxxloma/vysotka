@@ -85,9 +85,13 @@ static func place(layout: RoomLayout) -> void:
 ## One on a mass of the ducts stays under its cut (§8д.8, Q-30).
 static func build(arena: Arena, geometry: Node3D) -> void:
 	var layout := arena.layout
+	# Task 31.9: tier 2's ways in are workshops' doors (its ducts' as they were).
+	var shop := RoomLook.enabled and not ClassicHall.door_text(layout, 0).is_empty()
 	for index in layout.entry_points.size():
 		var at := layout.entry_points[index]
-		geometry.add_child(EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), top_at(layout, at)))
+		var entry := EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), top_at(layout, at))
+		entry.shop = shop
+		geometry.add_child(entry)
 
 
 ## How high the wall under `at` goes: a mass's cut, INF a room's wall or another.

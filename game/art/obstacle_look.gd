@@ -194,7 +194,8 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
 			# §8с.13: on tier 2 the cut is the store's bays.
-			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), String(layout.id).begins_with(RoomTemplates.T2_PREFIX))
+			# Task 31.9: in tier 2's classic order its bays kept (plaster, whole walls).
+			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), String(layout.id).begins_with(RoomTemplates.T2_PREFIX), ClassicHall.on(layout))
 			continue
 		if kind == PlaceRooms.MAINS:
 			# Task 6: the mains of the heating on their supports (the technical floor).
@@ -214,6 +215,10 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			placed += MeatProxies.build(holder, layout, index)
 			continue
 		if kind == RoomTemplates.PILLAR:
+			# Task 30.13: the classic hall's white marble column (ClassicHall).
+			if ClassicHall.on(layout):
+				placed += ClassicHall.column(holder, body, rect)
+				continue
 			# Task 27, §5: a column of the house - plinth, chamfered shaft, cornice.
 			placed += _column(holder, body, rect, RoomLook.wall_material_of(layout))
 			continue
