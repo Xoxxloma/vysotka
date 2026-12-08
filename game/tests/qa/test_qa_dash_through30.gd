@@ -159,54 +159,84 @@ func test_the_dash_passes_the_workshops_machines() -> bool:
 	if not awaits_text(DASH_31, "rules 8ял.4: the dash through the workshops' machines"):
 		return true
 	MetaStore.reach_tier(2)
-	await start_main(31401, KNOBS.merged(T2_AT, true))
-	no_hit_stop()
-	keyboard_device()
-	await physics_frames(5)
-	check(await _up_the_stairs(), "control: tier 2's room 1")
 	var dashes: Array[String] = []
 	var problems: Array[String] = []
+	var machines := 0
 	var walked := false
-	for step in 5:
-		await clear_room()
-		await physics_frames(10)
-		_fell = 0
-		if not Events.player_fell.is_connected(_on_fell):
-			Events.player_fell.connect(_on_fell)
-		var room := "%s (room %d)" % [String(arena.layout.id), int(director.run.room)]
-		for index in arena.layout.obstacles.size():
-			if dashes.size() >= 5:
-				break
-			if arena.layout.obstacle_break(index) != RoomLayout.BREAK_BEARING or _never_passed(arena.layout.obstacle_kind(index)):
-				continue
-			var line := _line_across(arena.layout.obstacles[index])
-			if line.is_empty():
-				continue
-			var tag := "%s %s #%d" % [room, arena.layout.obstacle_kind(index), index]
-			var out := await _dash_along(line)
-			var past: float = (out - (line["far"] as Vector3)).dot(line["dir"] as Vector3)
-			dashes.append("%s %.2f" % [tag, past])
-			if past < -0.05 or player.body_blocked_at(arena.to_global(out)) or _fell > 0:
-				problems.append("%s: the dash left him %.2f m short of its far side (in a body: %s, fell %d)" % [tag, -past, player.body_blocked_at(arena.to_global(out)), _fell])
-			if not walked:
-				walked = true
-				var stood := await _walk_along(line)
-				var short: float = ((line["near"] as Vector3) - stood).dot(line["dir"] as Vector3)
-				check(short > 0.0, "§8ял.4 walking at %s: it stops him in front (%.2f m short)" % [tag, short])
-		if dashes.size() >= 5:
+	# The author's own case first: a workshop's machine (a lathe and the like) - seeds walked till one is met.
+	for run_seed: int in [31401, 31402, 31403]:
+		if dashes.size() >= 5 and machines >= 1:
 			break
-		var kind := &""
-		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_REST, Door.KIND_STAIRS]:
-			if door_of(k) != null:
-				kind = k
+		await start_main(run_seed, KNOBS.merged(T2_AT, true))
+		no_hit_stop()
+		keyboard_device()
+		await physics_frames(5)
+		check(await _up_the_stairs(), "control: tier 2's room 1 (seed %d)" % run_seed)
+		for step in 8:
+			await clear_room()
+			await physics_frames(10)
+			_fell = 0
+			if not Events.player_fell.is_connected(_on_fell):
+				Events.player_fell.connect(_on_fell)
+			var room := "%s (seed %d room %d)" % [String(arena.layout.id), run_seed, int(director.run.room)]
+			# The room's bearing things, the machines first; two dashes a room at most.
+			var order: Array[int] = []
+			for index in arena.layout.obstacles.size():
+				if arena.layout.obstacle_break(index) != RoomLayout.BREAK_BEARING or _never_passed(arena.layout.obstacle_kind(index)):
+					continue
+				if _is_machine(arena.layout.obstacle_kind(index)):
+					order.push_front(index)
+				else:
+					order.append(index)
+			var here := 0
+			for index in order:
+				if here >= 2 or (dashes.size() >= 5 and (machines >= 1 or not _is_machine(arena.layout.obstacle_kind(index)))):
+					break
+				var line := _line_across(arena.layout.obstacles[index])
+				if line.is_empty():
+					continue
+				here += 1
+				var kind_name := arena.layout.obstacle_kind(index)
+				var tag := "%s %s #%d" % [room, kind_name, index]
+				var out := await _dash_along(line)
+				var past: float = (out - (line["far"] as Vector3)).dot(line["dir"] as Vector3)
+				dashes.append("%s %.2f" % [tag, past])
+				if _is_machine(kind_name):
+					machines += 1
+				if past < -0.05 or player.body_blocked_at(arena.to_global(out)) or _fell > 0:
+					problems.append("%s: the dash left him %.2f m short of its far side (in a body: %s, fell %d)" % [tag, -past, player.body_blocked_at(arena.to_global(out)), _fell])
+				if not walked and _is_machine(kind_name):
+					walked = true
+					var stood := await _walk_along(line)
+					var short: float = ((line["near"] as Vector3) - stood).dot(line["dir"] as Vector3)
+					check(short > 0.0, "§8ял.4 walking at %s: it stops him in front (%.2f m short)" % [tag, short])
+			if dashes.size() >= 5 and machines >= 1:
 				break
-		if kind == &"" or not await walk_through(kind):
-			break
-	check(dashes.size() >= 3, "control: dashes across at least 3 machines of tier 2's rooms: %s" % [dashes])
+			var kind := &""
+			for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_REST, Door.KIND_STAIRS]:
+				if door_of(k) != null:
+					kind = k
+					break
+			if kind == &"" or not await walk_through(kind):
+				break
+		await finish()
+	check(dashes.size() >= 3, "control: dashes across at least 3 bearing things of tier 2's rooms: %s" % [dashes])
+	check(machines >= 1, "control: a workshop's machine among them (the author's «пробовал через станок»): %s" % [dashes])
 	check(problems.is_empty(), "§8ял.4 the dash passes the workshops' machines and their dressing: %s" % [problems])
-	print("NOTE §8ял.4 dashes (m past the far side): %s" % [dashes])
-	await finish()
+	print("NOTE §8ял.4 dashes (m past the far side), %d machines: %s" % [machines, dashes])
 	return true
+
+
+## A workshop's machine by its kind's name (the numbered machines of the workshops: lathes, the machine rows,
+## sewing and mould rows, the assembly line, the cupola, the cutting table, the winch).
+const MACHINES: Array[String] = ["lathe", "machine", "sewing", "mould", "assembly", "cupola", "cutting", "winch"]
+
+
+static func _is_machine(kind: StringName) -> bool:
+	for name in MACHINES:
+		if String(kind).contains(name):
+			return true
+	return false
 
 
 static func _never_passed(kind: StringName) -> bool:
