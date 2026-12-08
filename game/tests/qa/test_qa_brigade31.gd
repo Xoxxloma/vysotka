@@ -9,7 +9,10 @@
 ##   - its break: as long as its phase says (1 s in phase 1);
 ##   - the ring over the whole hall: at its run's start the workers round the hero hold most of the open
 ##     floor inside (at least 60 % of the room's free floor, every 1 m), squeezed to 2 m round him.
-##   - the billets (test_the_billets_fly_at_a_hero_6_m_off): the hero farther than t2boss/throw_from 6 m from
+##   - 4c56865 (the author on 1dc062a's gifs: «быстрее ещё», 33d1dc2): the billets at a hero 4 m off, 0.6 s in
+##     the air, a throw every 1 s, two at once from phase 2, thrown in a formation too but only by a worker
+##     holding no taut chain (a line's two ends throw); before it as follows.
+##   - the billets (test_the_billets_fly_at_a_hero_kept_off): the hero farther than t2boss/throw_from 6 m from
 ##     its nearest worker - a hot billet thrown in an arc at his point, the red circle 1.5 m on the floor
 ##     0.8 s before it lands; 15 damage and a knock-back; one throw every 2.2 s a Brigade; none in its
 ##     break; a hero nearer than 6 m draws none; a landed billet cools 2 s, harmless, and goes. The hero
@@ -23,6 +26,14 @@ const THROW_FROM := 6.0
 const THROW_WARN := 0.8
 const THROW_PERIOD := 2.2
 const BILLET_DAMAGE := 15.0
+## 31.8b, the author's «быстрее» (game-developer2's 33d1dc2; the lead writes the numbers into 8yal.8): billets
+## at a hero 4 m off, 0.6 s in the air, a throw (group) every 1.0 s, two at once from phase 2
+## (t2boss/throw_pair_from), only by a worker holding no taut chain (a line's two ends throw).
+const PAIR_31 := "&\"t2boss/throw_pair_from\":"
+const THROW_FROM_31 := 4.0
+const THROW_WARN_31 := 0.6
+const THROW_PERIOD_31 := 1.0
+const PAIR_FROM := 2
 
 const MARK := "&\"t2boss/speed\":"
 const SPEED := 3.0
@@ -205,7 +216,7 @@ func test_the_ring_takes_the_whole_hall() -> bool:
 	return true
 
 
-func test_the_billets_fly_at_a_hero_6_m_off() -> bool:
+func test_the_billets_fly_at_a_hero_kept_off() -> bool:
 	if not awaits_text(MARK, "rules 8ял.8: the billets"):
 		return true
 	var brigade := await _to_it(31803)
@@ -213,7 +224,15 @@ func test_the_billets_fly_at_a_hero_6_m_off() -> bool:
 	if brigade == null:
 		await finish()
 		return true
-	for pair: Array in [[&"t2boss/throw_from", THROW_FROM], [&"t2boss/throw_radius", 1.5], [&"t2boss/throw_warn", THROW_WARN], [&"t2boss/throw_period", THROW_PERIOD]]:
+	# 8yal.8 since 4c56865 (the author's «быстрее», 33d1dc2) or as before it.
+	var fast := code_holds(PAIR_31)
+	var from := THROW_FROM_31 if fast else THROW_FROM
+	var warn := THROW_WARN_31 if fast else THROW_WARN
+	var period := THROW_PERIOD_31 if fast else THROW_PERIOD
+	var knobs_now: Array = [[&"t2boss/throw_from", from], [&"t2boss/throw_radius", 1.5], [&"t2boss/throw_warn", warn], [&"t2boss/throw_period", period]]
+	if fast:
+		knobs_now.append([&"t2boss/throw_pair_from", float(PAIR_FROM)])
+	for pair: Array in knobs_now:
 		check_near(game_knob(pair[0]), float(pair[1]), "§8ял.8 %s %s" % [pair[0], pair[1]], 0.001)
 	# Its damage as the rule's (tier 2's multiplier off), the hero in reach of it.
 	knob(&"t2/enemy_dmg", 1.0)
@@ -225,7 +244,20 @@ func test_the_billets_fly_at_a_hero_6_m_off() -> bool:
 		var nearest := INF
 		for at in _places(brigade):
 			nearest = minf(nearest, flat_distance(at, player.global_position))
-		throws.append({"t": clock.now, "billet": billet, "nearest": nearest, "on_break": int(brigade.get(&"form")) == int(Brigade.Form.BREAK), "shown": false, "landed": -1.0, "hidden": false, "radius": float(billet.get(&"radius"))})
+		var form := int(brigade.get(&"form"))
+		# 8yal.8 (4c56865): thrown in a formation too, only by a worker with no taut chain - the line's two ends
+		# throw. The thrower's chains as the billet leaves his hand.
+		var thrower: Variant = billet.get(&"thrower")
+		var taut := false
+		for chain: Variant in brigade.get(&"chains"):
+			if is_instance_valid(chain) and ((chain as Object).get(&"a") == thrower or (chain as Object).get(&"b") == thrower) and bool((chain as Object).call(&"is_taut")):
+				taut = true
+		var line_end := false
+		if form == int(Brigade.Form.LINE):
+			var order: Array = brigade.get(&"workers")
+			line_end = not order.is_empty() and (order[0] == thrower or order[-1] == thrower)
+		throws.append({"t": clock.now, "billet": billet, "nearest": nearest, "on_break": form == int(Brigade.Form.BREAK), "shown": false, "landed": -1.0, "hidden": false, "radius": float(billet.get(&"radius")),
+			"taut": taut and not line_end, "phase": int(brigade.get(&"phase"))})
 	brigade.connect(&"threw", on_threw)
 	brigade.set(&"held", false)
 	var started := clock.now
@@ -267,26 +299,41 @@ func test_the_billets_fly_at_a_hero_6_m_off() -> bool:
 			if not cooled.is_empty() and clock.now > float(cooled[1]) + 0.05:
 				var fresh := false
 				for row in throws:
-					fresh = fresh or (clock.now - float(row["t"]) <= THROW_WARN + 0.2 and float(row["t"]) > float(cooled[1]))
+					fresh = fresh or (clock.now - float(row["t"]) <= warn + 0.2 and float(row["t"]) > float(cooled[1]))
 				if not fresh:
 					cooled[2] = int(cooled[2]) + 1
 		if not cooled.is_empty() and clock.now > float(cooled[1]) + 2.4:
 			break
 	brigade.disconnect(&"threw", on_threw)
 	unknob(&"t2/enemy_dmg")
-	check(throws.size() >= 2, "control: billets thrown at the hero kept 6 m and more off: %d" % throws.size())
+	check(throws.size() >= 2, "control: billets thrown at the hero kept %.0f m and more off: %d" % [from, throws.size()])
 	check(hits.size() >= 1, "control: a billet hit the hero: %d" % hits.size())
 	for n in hits.size():
 		check_near(hits[n].amount, BILLET_DAMAGE, "§8ял.8 a billet 15 damage (%d)" % (n + 1), 0.01)
 		check(hits[n].knockback > 0.0, "§8ял.8 a billet knocks the hero back (%d): %.1f" % [n + 1, hits[n].knockback])
+	# The throws in groups (one frame each - two at once from phase 2): one group a period.
+	var groups: Array[Array] = []
+	for row in throws:
+		if not groups.is_empty() and float(row["t"]) - float((groups[-1][0] as Dictionary)["t"]) <= TICK * 0.5:
+			groups[-1].append(row)
+		else:
+			groups.append([row])
+	for n in groups.size():
+		var first: Dictionary = groups[n][0]
+		if n >= 1:
+			var gap := float(first["t"]) - float((groups[n - 1][0] as Dictionary)["t"])
+			check(gap >= period - 2.0 * TICK, "§8ял.8 one throw every %.1f s a Brigade: %.2f s (throws %d-%d)" % [period, gap, n, n + 1])
+		if fast:
+			var want := 2 if int(first["phase"]) >= PAIR_FROM else 1
+			check_eq(groups[n].size(), want, "§8ял.8 in phase %d %d billet(s) at once (throw %d)" % [int(first["phase"]), want, n + 1])
 	for n in throws.size():
 		var row: Dictionary = throws[n]
-		check(float(row["nearest"]) >= THROW_FROM - 0.3, "§8ял.8 thrown at a hero 6 m and more off its nearest worker: %.2f m (throw %d)" % [float(row["nearest"]), n + 1])
+		check(float(row["nearest"]) >= from - 0.3, "§8ял.8 thrown at a hero %.0f m and more off its nearest worker: %.2f m (throw %d)" % [from, float(row["nearest"]), n + 1])
 		check(not bool(row["on_break"]), "§8ял.8 no billet thrown on its break (throw %d)" % (n + 1))
-		if n >= 1:
-			check(float(row["t"]) - float(throws[n - 1]["t"]) >= THROW_PERIOD - 2.0 * TICK, "§8ял.8 one throw every 2.2 s: %.2f s (throws %d-%d)" % [float(row["t"]) - float(throws[n - 1]["t"]), n, n + 1])
+		if fast:
+			check(not bool(row["taut"]), "§8ял.8 thrown only by a worker with no taut chain (a line's ends may) (throw %d)" % (n + 1))
 		if float(row["landed"]) >= 0.0:
-			check_near(float(row["landed"]) - float(row["t"]), THROW_WARN, "§8ял.8 it lands 0.8 s after the throw (throw %d)" % (n + 1), 2.0 * TICK)
+			check_near(float(row["landed"]) - float(row["t"]), warn, "§8ял.8 it lands %.1f s after the throw (throw %d)" % [warn, n + 1], 2.0 * TICK)
 			check(bool(row["shown"]) and bool(row["hidden"]), "§8ял.8 its red circle on the floor while it flies, gone as it lands (throw %d): shown %s, hidden %s" % [n + 1, row["shown"], row["hidden"]])
 		check_near(float(row["radius"]), 1.5, "§8ял.8 its circle t2boss/throw_radius 1.5 m (throw %d)" % (n + 1), 0.01)
 	check(not cooled.is_empty(), "control: the hero put on a landed billet")
