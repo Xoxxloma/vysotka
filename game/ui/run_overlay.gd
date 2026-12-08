@@ -97,6 +97,10 @@ var _setting_session: bool = false
 static var session_started_msec: int = 0
 
 var hud: GameHud
+## Rules §8ям.3 (task 31): the decree's plate and its mark by the wave counter
+## (res://ui/decree_hud.gd, on the HUD; made by bind()).
+var decree_hud: Control
+const DECREE_HUD := preload("res://ui/decree_hud.gd")
 var install_screen: InstallScreen
 ## Task 6 (rules §8а.11): the install screen of a module of the tier.
 var module_choice: ModuleChoiceScreen
@@ -266,6 +270,12 @@ func bind(director: RunDirector) -> void:
 	# Rules §8ц.8: the house's summary on its own plate.
 	if director.has_signal(&"house_plate"):
 		director.connect(&"house_plate", hud.show_house)
+	# Rules §8ям.3 (task 31): the decree's plate as it begins, its mark while the fight lasts.
+	if decree_hud == null:
+		decree_hud = DECREE_HUD.new()
+		hud.add_child(decree_hud)
+	director.decree_started.connect(decree_hud.begin)
+	director.decree_ended.connect(func(_id: StringName) -> void: decree_hud.end())
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
@@ -886,7 +896,8 @@ func _on_doors_opened(_kinds: Array) -> void:
 	for node in get_tree().get_nodes_in_group(Door.GROUP):
 		var door := node as Door
 		if door != null and door.is_path() and not door.is_queued_for_deletion():
-			door.set_scout(_director.scouted_rooms(door.kind))
+			# §8ям.2: a room's decree by its name - «бой (Очередь)».
+			door.set_scout(_director.scouted_rooms(door.kind), _director.scouted_decrees(door.kind))
 
 
 ## Rules §8л.12: «ЗАДАНИЕ УЧИТЕЛЯ: «…» — выполнено» for 2 s, at once.
@@ -916,6 +927,9 @@ func _on_director_state_changed(state: RunDirector.State) -> void:
 	# Rules §8к.8: in the shelter (its install screen too) none of the game's
 	# interface; out of it, in room 1, all as it was. §8н.7: the hall as it.
 	hud.set_shelter(_director != null and (_director.in_basement() or state == RunDirector.State.HALL))
+	# §8ям.3: the decree's mark by the wave counter only while the fight lasts.
+	if decree_hud != null:
+		decree_hud.set_fighting(state == RunDirector.State.FIGHT)
 	if cards.is_open() and state != RunDirector.State.CHOOSE:
 		cards.close()
 	if chambers.is_open() and state != RunDirector.State.CHOOSE and state != RunDirector.State.INSTALL:

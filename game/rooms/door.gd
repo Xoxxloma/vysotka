@@ -80,6 +80,10 @@ const SCOUT_WIDTH := 3.4
 const SCOUT_GAP := 0.08
 const SCOUT_SEPARATOR := " · "
 const COLOR_SCOUT := Palette.ALLY
+## §8ям.2: a decree's sign over the door's sign - its size, the gap to the
+## sign's top and between two of them, m.
+const DECREE_SIZE := 0.62
+const DECREE_GAP := 0.1
 ## Neutral, as everything in a room that is not a character or a danger: the
 ## sign says where a door leads; the rest is told by green, never by a signal colour.
 const COLORS: Dictionary[StringName, Color] = {
@@ -105,6 +109,10 @@ var _text: String = ""
 ## §8л: the scouting's line under a fork's hint; "" for none.
 var _scout: Label3D
 var _scout_text: String = ""
+## Rules §8ям.2 (task 31): the decrees of the way behind it - their signs over
+## its sign, the Housekeeper's amber, side by side (set_decrees).
+var _decree_ids: Array[StringName] = []
+var _decree_signs: Array[Sprite3D] = []
 ## Half the sign's height, m: its text laid out by its font, wrapped to its width
 ## (open() measures it; the fade of §10.9 takes its top from it).
 var _half_height: float = 0.0
@@ -133,6 +141,7 @@ func open(p_kind: StringName, label: String) -> void:
 	var laid := font.get_multiline_string_size(_label.text, _label.horizontal_alignment, _label.width, _label.font_size)
 	_half_height = (laid.y + _label.outline_size * 2.0) * SIGN_PIXEL * 0.5
 	_scout_text = ""
+	set_decrees([])
 	_show()
 
 
@@ -140,6 +149,7 @@ func close() -> void:
 	_open = false
 	_locked = false
 	_scout_text = ""
+	set_decrees([])
 	_show()
 
 
@@ -160,12 +170,54 @@ func is_locked() -> bool:
 
 ## §8л («Разведка путей»): the rooms of this way under its hint, in order -
 ## `types` TierPlan's room types; empty clears the line.
-func set_scout(types: Array) -> void:
+## Rules §8ям.2: `decrees` (the rooms' decrees, &"" none; as many as `types`)
+## name theirs - «стычка · бой (Очередь) · элитка».
+func set_scout(types: Array, decrees: Array = []) -> void:
 	var words := PackedStringArray()
-	for type: StringName in types:
-		words.append(TierPlan.title_of(type) if TierPlan.TITLES.has(type) else String(type))
+	for index in types.size():
+		var type: StringName = types[index]
+		var word := TierPlan.title_of(type) if TierPlan.TITLES.has(type) else String(type)
+		var decree: StringName = decrees[index] if index < decrees.size() else &""
+		if decree != &"":
+			word += " (%s)" % Decree.name_of(decree)
+		words.append(word)
 	_scout_text = SCOUT_SEPARATOR.join(words)
 	_show()
+
+
+## Rules §8ям.2: the decrees of the way behind it, their signs over its sign
+## (none: no sign). Cleared by open() and close().
+func set_decrees(ids: Array) -> void:
+	for plate in _decree_signs:
+		if is_instance_valid(plate):
+			plate.queue_free()
+	_decree_signs.clear()
+	_decree_ids.clear()
+	for id: StringName in ids:
+		var texture := Decree.icon(id)
+		if texture == null:
+			continue
+		_decree_ids.append(id)
+		var plate := Sprite3D.new()
+		plate.name = "Decree_%s" % id
+		plate.texture = texture
+		plate.pixel_size = DECREE_SIZE / float(maxi(texture.get_width(), 1))
+		plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		plate.no_depth_test = true
+		plate.shaded = false
+		plate.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		plate.modulate = Decree.AMBER
+		plate.render_priority = 1
+		plate.position = _label.position
+		add_child(plate)
+		_decree_signs.append(plate)
+	if is_inside_tree():
+		_show()
+
+
+## The decrees whose signs are over it now (an open door's).
+func get_decrees() -> Array[StringName]:
+	return _decree_ids.duplicate() if _open else ([] as Array[StringName])
 
 
 ## The scouting's line under the hint, "" when there is none.
@@ -200,6 +252,8 @@ func _show() -> void:
 	_label.outline_modulate = Color.BLACK
 	_scout.text = _scout_text
 	_scout.visible = _open and not _scout_text.is_empty()
+	for plate in _decree_signs:
+		plate.visible = _open
 	if _open:
 		_fade_under_room_line()
 	# Deferred: a door may be opened from inside a physics callback.
@@ -294,6 +348,17 @@ func _fade_under_room_line() -> void:
 	if not is_equal_approx(_label.modulate.a, alpha):
 		_label.modulate.a = alpha
 		_label.outline_modulate.a = alpha
+	# §8ям.2: the decrees' signs right over the hint on the screen, side by side
+	# (the camera's up and right), as faded as it.
+	if not _decree_signs.is_empty():
+		var up := camera.global_basis.y if camera != null else Vector3.UP
+		var right := camera.global_basis.x if camera != null else Vector3.RIGHT
+		var over := _label.global_position + up * (_half_height + DECREE_GAP + DECREE_SIZE * 0.5)
+		var count := _decree_signs.size()
+		for index in count:
+			var plate := _decree_signs[index]
+			plate.global_position = over + right * (float(index) - float(count - 1) * 0.5) * (DECREE_SIZE + DECREE_GAP)
+			plate.modulate.a = alpha
 	if _scout.visible:
 		# §8л: right under the hint on the screen (the camera's up), as faded as it.
 		var down := camera.global_basis.y if camera != null else Vector3.UP

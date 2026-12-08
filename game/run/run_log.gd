@@ -327,6 +327,9 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_connect_director(&"augment_taken", _on_augment_taken)
 	_connect_director(&"augments_left", _on_augments_left)
 	_connect_director(&"path_edited", _on_path_edited)
+	# Rules §8ям.5 (task 31): the room's decree (a stand-in director may have none).
+	if _director != null and _director.has_signal(&"decree_started"):
+		_director.connect(&"decree_started", _on_decree_started)
 	_connect_director(&"event_done", _on_event_done)
 	# Rules §8л.9: the lasting purchases.
 	_connect_director(&"meta_laid", _on_meta_laid)
@@ -729,6 +732,9 @@ func _on_room_started(info: Dictionary) -> void:
 		"dash_strike_hits": 0,
 		"damage_taken": 0.0,
 		"hits_taken": 0,
+		# Rules §8ям.5: the room's decree's id ("" none) and its counters.
+		"decree": String(info.get("decree", "")),
+		"decree_stats": {},
 		"damage_taken_by": _by_attack(0.0),
 		"hits_taken_by": _by_attack(0),
 		"self_damage": 0.0,
@@ -889,7 +895,29 @@ func _room_record(finished: bool) -> Dictionary:
 		# Rules §8м.2: beside damage_taken (the health's) the armour's; §8м.5 «Подпитка».
 		"armor_damage": _round(float(_room.get("armor_damage", 0.0))),
 		"feed_healed": _round(_feed_total() - float(_room.get("feed_from", 0.0))),
+		# Rules §8ям.5 (task 31): its decree and the decree's counters (tools/decree_report.py).
+		"decree": String(_room.get("decree", "")),
+		"decree_stats": _decree_stats(),
 	}.merged(_metrics.room_record())
+
+
+## §8ям.5: a decree began in the room in progress (as it came in, or by F1):
+## its id, and its counters as they grow (Decree.counters, kept past its end).
+func _on_decree_started(id: StringName) -> void:
+	if _room.is_empty():
+		return
+	_room["decree"] = String(id)
+	var decree: Variant = _director.call(&"decree") if _director != null and _director.has_method(&"decree") else null
+	_room["decree_stats"] = (decree as Decree).counters if decree is Decree else {}
+
+
+## The room's decree's counters, rounded.
+func _decree_stats() -> Dictionary:
+	var out := {}
+	var stats: Dictionary = _room.get("decree_stats", {})
+	for key: String in stats:
+		out[key] = _round(float(stats[key]))
+	return out
 
 
 ## A shot in the shape of the file.

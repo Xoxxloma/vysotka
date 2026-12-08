@@ -54,6 +54,11 @@ const RULE_KEY := "DECREE_%s_RULE"
 const BOARD_KEY := "DECREE_%s_BOARD_%d"
 ## The most board lines looked for.
 const BOARD_MAX := 9
+## §8ям.2-3: the Housekeeper's amber - the signs, the plate, the mark; never red.
+const AMBER := NeonLook.AMBER
+## §8ям.2: the six signs (tools/art/decree_icons.py: white lines, tinted AMBER) -
+## <id>.png for the door, <id>_small.png (a thicker line) for the HUD.
+const ICON_PATH := "res://art/ui/decrees/%s%s.png"
 const GROUP := &"decrees"
 const TUNING: Dictionary[StringName, float] = {
 	## 0: the plan lays none (the tests' default); F1's force still works.
@@ -170,6 +175,19 @@ static func rule_of(decree: StringName) -> String:
 ## from 1 while the table has it.
 static func board_keys(decree: StringName) -> Array[StringName]:
 	return numbered_keys(StringName(BOARD_KEY.replace("%s", key_part(decree))))
+
+
+## §8ям.2: the sign of `decree` (white, to be tinted AMBER); `small` the HUD's.
+## Null with none.
+static func icon(decree: StringName, small: bool = false) -> Texture2D:
+	var path := ICON_PATH % [String(decree), "_small" if small else ""]
+	return load(path) as Texture2D if decree != &"" and ResourceLoader.exists(path) else null
+
+
+## §8ям.3: one of the boards' lines of `decree` by `rng`; "" with none.
+static func board_line(decree: StringName, rng: RandomNumberGenerator) -> String:
+	var keys := board_keys(decree)
+	return Strings.of(keys[rng.randi_range(0, keys.size() - 1)]) if not keys.is_empty() else ""
 
 
 ## Keys `pattern` % N (one "%d" in it), N from 1 while the strings table has it

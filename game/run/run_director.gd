@@ -894,6 +894,8 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 		var first := RandomNumberGenerator.new()
 		first.seed = hash([run_seed, &"path"])
 		run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
+		# Rules §8ям.1 (task 31): the tier's decrees with its plan and first path.
+		run.tier.lay_decrees(run_seed, run.path)
 	elapsed = 0.0
 	_killer = ""
 	_killer_kind = ""
@@ -1446,6 +1448,23 @@ func scouted_rooms(path: StringName) -> Array[StringName]:
 		plan.apply_edit(_fork_edits[path])
 	for index in plan.segment(run.room):
 		out.append(plan.rooms[index]["type"])
+	return out
+
+
+## §8ям.2 with «Разведка путей»: the decrees of the rooms scouted_rooms(`path`)
+## gives, in its order (&"" none) - the path's edit and its vents applied.
+func scouted_decrees(path: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if scouted_rooms(path).is_empty():
+		return out
+	var plan := TierPlan.new()
+	plan.number = run.tier.number
+	plan.rooms = run.tier.rooms.duplicate(true)
+	if _fork_edits.has(path):
+		plan.apply_edit(_fork_edits[path])
+	plan.fix_decrees(run.room, run.run_seed, path)
+	for index in plan.segment(run.room):
+		out.append(StringName(plan.rooms[index].get("decree", &"")))
 	return out
 
 
@@ -2020,6 +2039,8 @@ func _open_doors() -> void:
 		if not door.entered.is_connected(_on_door_entered):
 			door.entered.connect(_on_door_entered)
 		door.open(kinds[index], labels[index])
+		# Rules §8ям.2 (task 31): the decrees of the way behind it, on its sign.
+		door.set_decrees(door_decrees(kinds[index]))
 	# §8ц.7: the tier's favourite path shut at the first fork it is offered at.
 	if run.tier != null and kinds.size() >= 2:
 		_close_favourite(doors, kinds)
@@ -2084,6 +2105,9 @@ func _on_door_entered(kind: StringName) -> void:
 				var before: Array[Dictionary] = run.tier.rooms.duplicate(true)
 				run.tier.apply_edit(_fork_edits[kind])
 				path_edited.emit(kind, TierPlan.edit_text(_fork_edits[kind], before))
+			# Rules §8ям.1: the path's decrees as many as before - none in the vents,
+			# never two in a row.
+			run.tier.fix_decrees(run.room, run.run_seed, kind)
 		_fork_edits = {}
 		run.room += 1
 		_through_dark(_start_room.bind(true))
@@ -2556,7 +2580,37 @@ func _start_decree() -> void:
 	if not is_instance_valid(_decree) or _decree.is_begun() or not _decree.is_inside_tree():
 		return
 	_decree.start()
+	# §8ям.3: the Housekeeper's line on the room's boards, first in their queue.
+	_announce_decree(_decree.id)
 	decree_started.emit(_decree.id)
+
+
+## §8ям.3: one of `id`'s board lines (DECREE_<ID>_BOARD_<N>, by the room's
+## seed) on the boards of the room, before whatever else they had to say.
+func _announce_decree(id: StringName) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run.run_seed, run.level, run.room, &"decree_board"]) if run != null else 0
+	var line := Decree.board_line(id, rng)
+	if line.is_empty() or _arena == null:
+		return
+	for board in get_tree().get_nodes_in_group(LedBoard.GROUP):
+		if board is LedBoard and _arena.is_ancestor_of(board):
+			(board as LedBoard).react(line)
+
+
+## §8ям.2: the decrees behind a door of `kind` - a fork's path: its stretch as
+## the path would make it (its edit, the vents' none); the one door on: the
+## next room's. None with the plan's decrees off.
+func door_decrees(kind: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if run == null or run.tier == null or not Decree.enabled():
+		return out
+	if TierPlan.PATHS.has(kind):
+		return run.tier.decrees_after(run.room, kind, _fork_edits.get(kind, {}), run.run_seed)
+	var next := run.tier.decree_of(run.room + 1)
+	if next != &"":
+		out.append(next)
+	return out
 
 
 ## The room's decree ended and gone (the next room, the stairs, the run's end).
@@ -3347,6 +3401,8 @@ func _enter_tier(tier: int, at_boss: bool = false) -> void:
 		run.punch_tier = 0.0
 		_apply_reward_modifiers()
 	_draw_tier_paths(tier)
+	# Rules §8ям.1 (task 31): the tier's decrees with its plan and first path.
+	run.tier.lay_decrees(run.run_seed, run.path)
 	_fork_edits = {}
 	Tiers.apply_numbers(tier)
 	# Rules §8яа.5 (task 22): the tier's floor - raised to as it begins.
