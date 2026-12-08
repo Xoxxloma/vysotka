@@ -25,7 +25,11 @@
 # past its first second (the CPU's when headless), its first second's worst apart; "SPIKE …
 # frame=N t_room=… ms=… recent=[…]" - a frame over 100 ms, with the fight's events and the first of
 # each kind of thing in the run (scene, script, Fx effect) in the second before it (A7);
-# "UNSTUCK …" - an enemy put back out of a wall (0890207's Events.enemy_unstuck).
+# "UNSTUCK …" - an enemy put back out of a wall (0890207's Events.enemy_unstuck). Rules 8я-и:
+# "ENEMYCHECK … what=wide_by_bad_way_<way>" - a wide one sent by a way that does not hold the rule
+# while another holds; "ENEMYCHECK … what=wide_stood_<way>" - a wide one that stood where its walk
+# in ended (WIDE_STOOD_*: pressed against a wall is no put-back); "WAYINFO" - the audit's ways that
+# do not hold (the author's list, no fault); "WIDEWAY" - a wide one in a room where none holds.
 # Exit: 0 - the bot's SOAK DONE; 1 - SOAK FAILED; 3 - stuck.
 #
 # This file must not name project classes: a --script main loop is compiled before the
@@ -41,6 +45,15 @@ const FOUGHT: Array[String] = ["skirmish", "fight", "horde", "elite", "boss"]
 const SPIKE_MS := 100.0
 ## §8т.2: the fused never moves - more than this from his first place in the room is said (FUSEDMOVE).
 const FUSED_DRIFT := 0.1
+## Rules 8я-и (the lead, 8 Dec): a wide one come in by a way that stands where its walk in ended -
+## pressed against a wall, not inside it: no put-back, and the bot walks over to it - is said as
+## ENEMYCHECK wide_stood_<kind>_<wall> when it stays within WIDE_STOOD_REACH of the spot it was first
+## seen at past its walk in for WIDE_STOOD_SEC of game time while the hero is farther than
+## WIDE_STOOD_HERO (past the brute's piston and the loader's thrust, 7 and 6 m: it should come at
+## him) and it is free to move (not stunned, frozen, held, thrown or rooted).
+const WIDE_STOOD_SEC := 5.0
+const WIDE_STOOD_REACH := 1.0
+const WIDE_STOOD_HERO := 8.0
 
 
 ## Watches the run of the current scene: a line per room, its end, being stuck.
@@ -68,6 +81,13 @@ class Watcher:
 	var _trace_frame: int = 0
 	var _trace_last_t: float = 0.0
 	var _wide_at: float = -1.0
+	## wide_stood: each wide one come in by a way - its way's tag and whether the way holds the rule
+	## for it ([tag, holds]); where it was first seen past its walk in and the seconds it stood there
+	## ([spot, seconds]); the ones done with (left the spot, said, fell).
+	var _wide_way: Dictionary = {}
+	var _wide_end: Dictionary = {}
+	var _wide_done: Dictionary = {}
+	var _wide_last_t: float = -1.0
 	## Rules 8я-и (99b4038): the audit's ways that do not hold the rule - for the list, no fault.
 	var _way_info := RegEx.create_from_string("^(way_in_(walk_tight|line_blocked|end_blocked|no_path|elite_short)_|room_no_wide_way$)")
 	var _run: int = 1
@@ -195,13 +215,18 @@ class Watcher:
 				nearest = entry
 		# Rules 8я-и (461a3de): a way checked by the radius of the one sent. One that holds: nothing to say.
 		var r := float(radius)
-		if nearest.is_empty() or (audit.call(&"way_problems", arena, nearest, r) as Array).is_empty():
+		if nearest.is_empty():
+			return
+		var tag := "%s_%s" % [nearest.get("kind", ""), nearest.get("wall", "")]
+		var holds := (audit.call(&"way_problems", arena, nearest, r) as Array).is_empty()
+		# Watched past its walk in (wide_stood), by a way that holds or not.
+		_wide_way[body.get_instance_id()] = [tag, holds]
+		if holds:
 			return
 		var holding := 0
 		for entry: Dictionary in entries:
 			if (audit.call(&"way_problems", arena, entry, r) as Array).is_empty():
 				holding += 1
-		var tag := "%s_%s" % [nearest.get("kind", ""), nearest.get("wall", "")]
 		var role := str(body.get(&"role"))
 		if holding > 0:
 			_say("ENEMYCHECK", _place, "wide_by_bad_way_" + tag, nearest["at"], "%s r%.2f, %d of %d ways hold" % [role, float(radius), holding, entries.size()])
@@ -318,6 +343,7 @@ class Watcher:
 				_hero_inside_once = true
 		if waves is Object and (waves as Object).has_method(&"get_enemies"):
 			_check_fused(place, (waves as Object).call(&"get_enemies"))
+			_check_wide_stood(place, (waves as Object).call(&"get_enemies"))
 			for enemy: Node in (waves as Object).call(&"get_enemies"):
 				if not is_instance_valid(enemy) or not (enemy is Node3D):
 					continue
@@ -370,6 +396,68 @@ class Watcher:
 			print("FUSEDMOVE seed=%d run=%d place=%s type=%s moved=%.2f from=(%.2f,%.2f) to=(%.2f,%.2f) t=%.1f hero=%.1f near=[%s]" % [
 				seed_value, _run, place, type, moved, from.x, from.z, body.global_position.x, body.global_position.z, _time, hero_d, "; ".join(near),
 			])
+
+	## Rules 8я-и (the lead, 8 Dec): a wide one come in by a way (_on_spawning's) that stands
+	## within WIDE_STOOD_REACH of where it was first seen past its walk in for WIDE_STOOD_SEC while
+	## the hero is farther than WIDE_STOOD_HERO and it is free to move - a line once each
+	## (ENEMYCHECK wide_stood_<kind>_<wall>; its way's holding said in `by`). Every half second.
+	func _check_wide_stood(place: String, enemies: Array) -> void:
+		var step := maxf(_time - _wide_last_t, 0.0) if _wide_last_t >= 0.0 else 0.0
+		_wide_last_t = _time
+		for id: int in _wide_way.keys():
+			if not is_instance_id_valid(id):
+				_wide_way.erase(id)
+				_wide_end.erase(id)
+				_wide_done.erase(id)
+		var player: Variant = _scene.get(&"player")
+		if not (player is Node3D) or not is_instance_valid(player):
+			return
+		var hero := (player as Node3D).global_position
+		for enemy: Variant in enemies:
+			if not is_instance_valid(enemy) or not (enemy is Node3D):
+				continue
+			var body := enemy as Node3D
+			var id := body.get_instance_id()
+			if not _wide_way.has(id) or _wide_done.has(id):
+				continue
+			if body.has_method(&"is_entering") and bool(body.call(&"is_entering")):
+				continue
+			if body.has_method(&"is_active") and not bool(body.call(&"is_active")):
+				continue
+			var health := body.get_node_or_null(^"Health")
+			var hp: Variant = health.get(&"hp") if health != null else null
+			if (hp is float or hp is int) and float(hp) <= 0.0:
+				_wide_done[id] = true
+				continue
+			var at := body.global_position
+			if not _wide_end.has(id):
+				_wide_end[id] = [at, 0.0]
+				continue
+			var entry: Array = _wide_end[id]
+			var spot: Vector3 = entry[0]
+			if Vector2(at.x - spot.x, at.z - spot.z).length() > WIDE_STOOD_REACH:
+				_wide_done[id] = true
+				continue
+			var hero_d := Vector2(hero.x - at.x, hero.z - at.z).length()
+			if hero_d <= WIDE_STOOD_HERO or _bound(body):
+				continue
+			var stood := float(entry[1]) + step
+			entry[1] = stood
+			if stood < WIDE_STOOD_SEC:
+				continue
+			_wide_done[id] = true
+			var way: Array = _wide_way[id]
+			_say("ENEMYCHECK", place, "wide_stood_%s" % str(way[0]), spot, "%s r%.2f %.1f s within %.1f m, the hero %.1f m off, its way %s" % [
+				str(body.get(&"role")), float(body.get(&"body_radius")), stood, WIDE_STOOD_REACH, hero_d, "holds" if bool(way[1]) else "does not hold",
+			])
+
+	## Not free to move of itself now: stunned, frozen (an aura's), held or thrown, rooted.
+	func _bound(body: Node3D) -> bool:
+		for query: StringName in [&"is_stunned", &"is_frozen", &"is_held", &"is_thrown"]:
+			if body.has_method(query) and bool(body.call(query)):
+				return true
+		var rooted: Variant = body.get(&"rooted")
+		return rooted is bool and rooted
 
 	func _check_rewards() -> void:
 		if _scene == null or not is_instance_valid(_scene) or _director == null:
