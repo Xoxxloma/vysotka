@@ -1,0 +1,40 @@
+{
+  "_note": "Task 30: the chosen file of each poster and card (the lead's pick until the author says otherwise). Use this, not the highest number.",
+  "posters": {
+    "serum": "Meshy_AI_Augmented Heroic Worker Poster.png",
+    "tupolin": "Meshy_AI_Matching Blade Feet Athlete Poster.png",
+    "nobrakes": "Meshy_AI_Straining Worker Snapping Chains Poster.png",
+    "karepin": "posters/karepin/karepin_1.png",
+    "servo_joint": "posters/servo_joint/servo_joint_3_1.png",
+    "synapse": "posters/synapse/synapse_1.png",
+    "pavlov_reflex": "posters/pavlov_reflex/pavlov_reflex_1.png",
+    "korablev_thrust": "posters/korablev_thrust/korablev_thrust_4_1.png",
+    "windup": "posters/windup/windup_3_1.png",
+    "hydraulics": "posters/hydraulics/hydraulics_1.png",
+    "tsiatim": "posters/tsiatim/tsiatim_2_1.png",
+    "recuperator": "posters/recuperator/recuperator_1.png",
+    "damper": "posters/damper/damper_1.png",
+    "nanorem": "posters/nanorem/nanorem_3_1.png",
+    "n7": "posters/n7/n7_1.png"
+  },
+  "cards": {
+    "wave": "Meshy_AI_Fist Shockwave Neon Icon.png",
+    "nozzle": "Meshy_AI_Diagonal Rocket Neon Icon.png",
+    "cursed": "Meshy_AI_Broken Gear Neon Icon.png",
+    "swift": "cards/swift/swift_1.png",
+    "jammer": "cards/jammer/jammer_2_1.png",
+    "arrester": "cards/arrester/arrester_2_1.png",
+    "kerogaz": "cards/kerogaz/kerogaz_1.png",
+    "casing": "cards/casing/casing_2.png",
+    "korchatov": "cards/korchatov/korchatov_1.png",
+    "kinetic": "cards/kinetic/kinetic_1.png",
+    "chapaev": "cards/chapaev/chapaev_1.png",
+    "recycler": "cards/recycler/recycler_1.png",
+    "neverov_break": "cards/neverov_break/neverov_break_2_1.png",
+    "counter": "cards/counter/counter_1.png",
+    "barrier": "cards/barrier/barrier_1.png",
+    "five_year": "cards/five_year/five_year_1.png",
+    "empty": "cards/empty/empty_1.png",
+    "sealed": "cards/sealed/sealed_1.png"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a255e9-5485-77b1-9b03-e055eb406bfd",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: seen from the side: a worker at the far left edge, his arm is a chrome telescopic prosthesis shooting straight forward, segments sliding out of each other in a perfectly straight line, reaching a knife switch on a panel at the far right edge of the poster and pulling it down; his face calm and proud. No bending of the arm, the arm is a straight rod of nested tubes.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796737686505,
+  "started_at": 1796737686520,
+  "finished_at": 1796737702788,
+  "expires_at": 1796996902788,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255e9-5485-77b1-9b03-e055eb406bfd_0.png?Expires=1796996902&Signature=pVrPny3Z6nz~FCUWERjS-2mi2Xu05bu3k9GpsBOiT3x4IOmo9kYmR0JZ3iBCTBPjIHBDKrofCiPCb0pOT~vEBYFhpRe4vPrQihIoDMTU8oaFL5o-b04MR3u8b4KeZ-xmiOyXVhXFMqY8ubF7gzwbgHIDbsRKYGOpd4PjyCDhfvdls9e9ooUr143m8TFobTXHqF6~Cgt7GlEBq7tXMuTLLqmJW4sxV6PCsVYmYLtX0qPfu2XSSofRTxmLwhtaOaYrzpghZlZe-yj1XAtGmg0WSW2awN3mMVIrj0wqs8y0C3jEexNgRXOR1t5TG83QGwuIbVpZ-~mkF3gA85GW1ftgoA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

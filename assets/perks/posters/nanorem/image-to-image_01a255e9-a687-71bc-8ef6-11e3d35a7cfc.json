@@ -1,0 +1,16 @@
+{
+  "id": "01a255e9-a687-71bc-8ef6-11e3d35a7cfc",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image as it is - the same people, style, colors, sunburst, city and the plain empty cream band at the bottom - and change only this: the nurse no longer holds a glass jar: she holds up a small round chrome tin of nanite ointment with a hinged lid, open, a soft cloud of tiny glowing amber particles rising from it toward the worker's closing scratch.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796737707033,
+  "started_at": 1796737707062,
+  "finished_at": 1796737721601,
+  "expires_at": 1796996921601,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255e9-a687-71bc-8ef6-11e3d35a7cfc_0.png?Expires=1796996921&Signature=XBVlHhp6xavDFx3IpkfNHFemYEzjPQuNcpfVueUL3uqhwnXTcBJmpQDOeQAIq4mXb~yn7v9KgtuzIaJd9xzQQj15~DCEOCNdGtYSjpUZZ87howIUs~lmXxr1i2gHzRo81Qgn1ErdQFvXca2TmKyjujVTERi7rnEIfaTw29HP53HgInp0iRQcvg04FeD-UJ3jWkpdPKuTH5Zm0l6FF9b-n~Ad7XxFZs9hRiTxv~nrWmZ-2wIm4j2TVbSkjzStqueGMQJS2EnNxD3ngYBXL3Sexk0-pYbzRtZ-JEOXBXNNXIVXLz4E6RCgir0oz516sMtibO1uDbEWBHHW3NjRebwJ2w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

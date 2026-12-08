@@ -1,0 +1,16 @@
+{
+  "id": "01a255e9-5483-7635-ab0b-b4e642c5ae0b",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: a worker stands far away on the left side of the poster, calm and confident; his chrome prosthetic arm extends straight forward as a long rigid telescopic arm of nested chrome tubes, like a telescope pulled out, a straight line across the whole poster to a big knife switch on the far right edge, his chrome hand gripping and pulling the switch's handle. The arm is straight, no bends, no stretched flesh, only the metal tubes are long.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796737686792,
+  "started_at": 1796737686808,
+  "finished_at": 1796737703912,
+  "expires_at": 1796996903912,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255e9-5483-7635-ab0b-b4e642c5ae0b_0.png?Expires=1796996903&Signature=OJUrj5vIvflUM6So-ovzwLzroA7DII2ooohl~7a53KdNafA9lxy9UMdgFw5R-J8ZOG5SnzqLnLTX5yiFVu0wKW~RIcGZCB~IxPcw3mOkBLLHH3~qOkh8FCcYitfRsnQDvuHyIet4EYFcDx9EzxgBbewY1KcYm15YsiOWv03qF5~R0teg7vfaP7yt3lpDH6UBF-BAo7R9G9JHjE9h~yhpNa2Wv17rT1OkNEoz34fSH6bbRfvoR-4yf8Ny7GpmH9Grt~-kiVdjVvcmYa9o8--PwDrkkM06Hnpt7OIpXWwbm1XZT9DeEUwCUxR4G3UNVny59IthMy3ivLumrjVun8hesQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

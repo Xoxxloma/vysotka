@@ -1,0 +1,16 @@
+{
+  "id": "01a255e9-c5b5-77a7-8de8-4b0616dcaf4c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: the same cheerful woman worker as in the reference soars upward over the art-deco skyscrapers on her rocket backpack, flame trail behind and below her, legs together, waving, the sunburst behind; she is high in the air above the rooftops.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796737715403,
+  "started_at": 1796737715419,
+  "finished_at": 1796737732834,
+  "expires_at": 1796996932834,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255e9-c5b5-77a7-8de8-4b0616dcaf4c_0.png?Expires=1796996932&Signature=a5h1qgr91elGU5VDQ9M1DUs-3-suwZSa69D~1IXNP-2dJF8A9B6INPqlu56BV5vNo8J1ectCZAIXhFyYGmquUq-r7aA7U750mWoZA8JlP643fTxH7fomxj-aac21wgg3miiZ7WuaCfBLZVQYa7eBEOyzgs14w2xypEgtvrySDUWDhpJGgsXuHaZIuFTgw4HWVdxll1qvDJ4tb91GOjmyiFzucJ7gObA-WfAufKNesleOMLrMajmKdU3bcxOQgd2JSge1glHuQwN6XNjKHIgYmckZgIoMKigu0xnIF1jB-HYOIjeu2sZik9QWgqTZEeejF2j5N2Je~3FilD~86XS81A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

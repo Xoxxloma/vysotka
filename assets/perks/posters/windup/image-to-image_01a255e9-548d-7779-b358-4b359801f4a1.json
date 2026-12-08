@@ -1,0 +1,16 @@
+{
+  "id": "01a255e9-548d-7779-b358-4b359801f4a1",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: a worker throws a rapid flurry of punches forward, toward the right edge; behind his punching arms several translucent after-image copies of his fists and arms trail back toward him, exactly like the translucent after-image silhouettes in the reference, so it reads as many punches in a row, all moving forward; behind him a huge chrome stopwatch whose hand has barely moved. Determined face, strained muscles.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796737686409,
+  "started_at": 1796737686449,
+  "finished_at": 1796737704414,
+  "expires_at": 1796996904414,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255e9-548d-7779-b358-4b359801f4a1_0.png?Expires=1796996904&Signature=Om8Q-iHRWVtsJtgZ6u-iUbcnRHPc3CTwOHp2vseEdy-EZWFH5ylbc6YrUbiCF1XzPf-VERgzps~6fMGrfBQrJrkCeqZ5cJo91~89RIJaZbb7QENc2tKa-vtLo3~NGYi8BqkSzZhnIWspf0WD~qSCBlqLf9Cj6PE7CGbpMcrDay-6VzzaicmuCFulGf7lOFjXGPGINTrZfN94CwoF3MxEntttk8TiZhGp-cImF~kk2MuSWvZbDvmKqWdAgubvIhJXc1KKIaXwDsofA7I2lMNHkUEupkEcKSS5fGWERYtS1nVZFYtGW7DJgePS9AP0eBJJ4XoIsP2vj5RpgY9FKy2dnA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
