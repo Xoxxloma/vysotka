@@ -60,6 +60,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2/enemy_dmg": 1.2,
 	&"t2/scrap": 1.5,
 	&"t2/density": 1.0,
+	## §8ял.6 (the author after task 30: «врагов бы ещё чуть больше в конце»): the
+	## fighting rooms of tier 2 after the tier's first rest (the middle one, not
+	## the stairs) - each wave this many times larger, the more in creeps' places
+	## (tier 2's workers by its mix); t2/red_max as it was.
+	&"t2/late_density": 1.2,
 	## §8с.12: tier 2 is 8-9 rooms with 1 fork (the counts of its fighting rooms;
 	## a rest in the middle, one before the boss, the boss), ≤ 12 minutes.
 	&"t2/skirmishes": 1.0,

@@ -7,7 +7,8 @@
 ## the first wave (RunDirector, WaveDirector.adopt). His aura is the healer's
 ## (§8як.18, Support.aura_tick: every other enemy in it heals support/aura_heal
 ## 4 % of its most a second and rages +support/aura_rage 25 %; two auras on one
-## as one; no armour) but huge - `fused/aura_radius` 9 m, its thin pulsing red
+## as one; no armour) but huge - `fused/aura_radius` 13.5 m (§8ял.7, the author
+## after task 30: «увеличить радиус раза в полтора» - was 9), its thin pulsing red
 ## ring on the floor (AuraLook). Target number one: health `fused/hp` 100; his
 ## death pops the aura (Support.pop_aura: the rage off, those in it frozen
 ## support/death_stun 0.5 s, the ring's burst). His close blow stays (`fused/strike`
@@ -43,8 +44,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fused/throw_scale": 2.0,
 	## He swings only with the hero this much past his reach at most.
 	&"fused/wake": 1.5,
-	## §8як.9 (the author, question 41): the workshops' healer - his aura's reach.
-	&"fused/aura_radius": 9.0,
+	## §8як.9 (the author, question 41): the workshops' healer - his aura's reach;
+	## §8ял.7 ×1.5 (was 9).
+	&"fused/aura_radius": 13.5,
 	## His close blow: 1 on, 0 none.
 	&"fused/strike": 1.0,
 }

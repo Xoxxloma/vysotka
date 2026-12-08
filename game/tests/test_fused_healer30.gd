@@ -3,7 +3,8 @@
 ## убрать), аое будет огромный и нужно будет в первую очередь уничтожать их»;
 ## cadf11f): the fused is the workshops' healer - he stands (no rail, no ride, no
 ## rail drawn); his aura the healer's (§8як.18: 4 % of the most a second, +25 %
-## rage, a thin pulsing red ring) but fused/aura_radius 9 m; auras never stack
+## rage, a thin pulsing red ring) but fused/aura_radius 13.5 m (§8ял.7: ×1.5 of
+## the 9 m of cadf11f, the author); auras never stack
 ## (his with his, his with a healer's); target number one, fused/hp 100; his
 ## death pops it (the rage off at once, those in it frozen support/death_stun
 ## 0.5 s, the ring's burst); his close blow stays (fused/strike 1; 0 none);
@@ -59,7 +60,7 @@ func test_numbers_and_no_rail() -> bool:
 	var fused := _fused(Vector3.ZERO, _target(Vector3(0.0, 0.0, 30.0)))
 	await physics_frames(1)
 	check_near(fused.health.max_hp, 100.0, "§8як.9 target number one: 100 health (was 140)")
-	var expected: Dictionary[StringName, float] = {&"fused/hp": 100.0, &"fused/aura_radius": 9.0, &"fused/strike": 1.0}
+	var expected: Dictionary[StringName, float] = {&"fused/hp": 100.0, &"fused/aura_radius": 13.5, &"fused/strike": 1.0}
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` registered" % key)
 		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
@@ -86,12 +87,13 @@ func test_no_rail_drawn() -> bool:
 	return true
 
 
-## 4 % of the most a second and the rage within 9 m; nothing at 10 m.
-func test_his_aura_nine_metres() -> bool:
+## §8ял.7: 4 % of the most a second and the rage within 13.5 m (13 m off
+## in it, past the old 9 m); nothing at 15 m.
+func test_his_aura_thirteen_and_a_half_metres() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, 30.0))
-	var near := _enemy(CREEP_SCENE, Vector3(8.0, 0.0, 0.0))
-	var far := _enemy(CREEP_SCENE, Vector3(-10.0, 0.0, 0.0))
+	var near := _enemy(CREEP_SCENE, Vector3(13.0, 0.0, 0.0))
+	var far := _enemy(CREEP_SCENE, Vector3(-15.0, 0.0, 0.0))
 	var fused := _fused(Vector3.ZERO, target)
 	await physics_frames(3)
 	for enemy: Enemy in [near, far]:
@@ -100,10 +102,10 @@ func test_his_aura_nine_metres() -> bool:
 	var before_far := far.health.hp
 	await seconds(1.0)
 	var gained := (near.health.hp - before_near) / near.health.max_hp
-	check_near(gained, 0.04, "§8як.9 8 m off: 4 %% of its most a second (%.3f)" % gained, 0.012)
-	check(near.in_aura() and not far.in_aura(), "the one 8 m off in it, the one 10 m off not")
+	check_near(gained, 0.04, "§8ял.7 13 m off: 4 %% of its most a second (%.3f)" % gained, 0.012)
+	check(near.in_aura() and not far.in_aura(), "§8ял.7 the one 13 m off in it, the one 15 m off not")
 	check_near(near.pace(), 1.25, "its rage +25 %%", 0.001)
-	check_near(far.health.hp, before_far, "10 m off: none", 0.001)
+	check_near(far.health.hp, before_far, "15 m off: none", 0.001)
 	check(fused.aura_members.has(near) and not fused.aura_members.has(far), "his members")
 	check(fused.healed_total > 0.0 and fused.held_sec > 0.0, "his record (the run log's)")
 	return true

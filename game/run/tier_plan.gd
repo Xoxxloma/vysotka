@@ -629,7 +629,9 @@ static func first_place(path: StringName, tier: int = 1) -> StringName:
 ## third wave comes only there); `_brute_ok` is no longer heard (§8ж.3: the brute
 ## from the first fight on - kept for the old callers); `path` multiplies the
 ## creeps (tier/count_scale and path/*_enemies, half up, at least 1);
-## `elite_role`: the role of a room's elite.
+## `elite_role`: the role of a room's elite; `density`: each wave this many
+## times larger, the more in creeps' places (§8ял.6: tier 2's late fighting
+## rooms, RunDirector._late_density - «волны ×1.2»).
 ##
 ## | type     | wave 1    | wave 2      | wave 3           | wave 4    |
 ## | skirmish | 8 creeps  | 6 + shooter | -                | -         |
@@ -638,7 +640,7 @@ static func first_place(path: StringName, tier: int = 1) -> StringName:
 ## | elite    | elite + 6 | 5 + shooter | 6 + brute (2nd half) | -     |
 ## §8як.17: the healers, jumpers and kamikazes come by their shares of the rooms
 ## (role_shares, in the creeps' places) - the horde's healer of the table too.
-static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path: StringName, elite_role: StringName, specials: Array[StringName] = [], tier: int = 1) -> Array:
+static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path: StringName, elite_role: StringName, specials: Array[StringName] = [], tier: int = 1, density: float = 1.0) -> Array:
 	var rows: Array = []
 	match type:
 		SKIRMISH:
@@ -666,6 +668,9 @@ static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path:
 	for wave: Array in rows:
 		var creeps := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == LevelTable.CREEP and not enemy.get("elite", false))
 		var wanted := maxi(floori(float(creeps.size()) * scale + 0.5), 1) if not creeps.is_empty() else 0
+		if wanted > 0 and not is_equal_approx(density, 1.0):
+			var others := wave.size() - creeps.size()
+			wanted = maxi(wanted + roundi(float(others + wanted) * (density - 1.0)), 1)
 		while creeps.size() > wanted:
 			wave.erase(creeps.pop_back())
 		while creeps.size() < wanted:

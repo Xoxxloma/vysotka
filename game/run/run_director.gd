@@ -3575,7 +3575,7 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 	# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
 	var specials := TierPlan.late_specials(type, second, rng)
 	# Rules §8ж.3 (task 14): the brute from the first fight on.
-	var rows := TierPlan.waves_of(type, second, true, run.path, elite_role, specials, run.level)
+	var rows := TierPlan.waves_of(type, second, true, run.path, elite_role, specials, run.level, _late_density())
 	# Rules §8як.17: the rare roles by their shares of the tier's fighting rooms (a
 	# stream of their own: the room's other draws as they were); on tier 2's
 	# workshops the healer's only (its inspector) - none with §8яв.2б.1's mix
@@ -3585,6 +3585,19 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 	if workers:
 		rows = _with_workshop_roles(rows, roles)
 	return rows
+
+
+## §8ял.6 (the author after task 30: «врагов бы ещё чуть больше в конце»): the
+## waves of a fighting room of tier 2 after the tier's first rest (the middle
+## one: room 0's stairs are no room of the plan) t2/late_density times larger
+## (TierPlan.waves_of); 1 elsewhere - tier 1, before that rest.
+func _late_density() -> float:
+	if run == null or run.level < 2 or run.tier == null:
+		return 1.0
+	for index in mini(run.room - 1, run.tier.size()):
+		if run.tier.rooms[index]["type"] == TierPlan.REST:
+			return Tiers.tuned(&"t2/late_density")
+	return 1.0
 
 
 ## §8т.4 with §8яв.2-2в: the waves of `rows` with the workshops' roles of

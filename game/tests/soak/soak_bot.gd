@@ -1487,9 +1487,8 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
-		# Rules §8т.2 (task 21): the fused is no target - he switches off once the
-		# room's last wave is down.
-		if enemy is Fused:
+		# Rules §8т.2: his machine stalled after the room's last wave - no target.
+		if enemy is Fused and not (enemy as Fused).powered:
 			continue
 		# Rules §8яе.2: the Host is no target - his copies are.
 		if enemy is Host:
@@ -1517,6 +1516,11 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3
 		elif enemy is Creep and (enemy as Creep).is_poised():
 			rank = 4
 		elif enemy is Shooter or enemy is Fixer:
+			rank = 0
+		# §8як.9 (question 41, cadf11f): the fused is the workshops' healer, target
+		# number one - his aura heals and enrages the room (was §8т.2's «no target,
+		# he switches off»: every room with him waited for the wave's timeout).
+		elif enemy is Fused:
 			rank = 0
 		# Rules §8яв.1 (task 24): marked «БРАК», the inspector first - a blow takes the
 		# mark off (the loader's ram and the welder's beam it meets as the brute's
