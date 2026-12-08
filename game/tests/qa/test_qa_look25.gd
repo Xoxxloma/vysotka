@@ -137,8 +137,20 @@ func _cursor_now() -> Dictionary:
 	return shown if not shown.is_empty() else _cursor.call(&"state_now")
 
 
-## Rules 8ya-d.1's families by the chamber under the hammer: teal, amber, violet (the cursed),
-## grey (passive, empty).
+## Question 44 (e442b7c, the lead's default till the author's answer; game-developer-3's knob
+## chamber/mark_colors): the cursor's dot by the chamber's type by default - every active one the
+## hero's teal, grey and hollow before a misfire, violet the cursed one; at 1 the families of
+## 8ya-d.1. Till the code holds the knob, the families.
+const MARK_COLORS := "&\"chamber/mark_colors\":"
+
+
+## True while the dot goes by the chamber's type (question 44's default), not 8ya-d.1's family.
+func _by_type() -> bool:
+	return code_holds(MARK_COLORS) and Tuning.f(&"chamber/mark_colors", 0.0) < 0.5
+
+
+## The dot's colour by the chamber under the hammer: by its type (question 44) or by 8ya-d.1's
+## family - teal, amber, violet (the cursed), grey (passive, empty).
 func _family(chamber: int) -> StringName:
 	var cylinder: Drum = drum.drum
 	if chamber == cylinder.black_chamber():
@@ -146,6 +158,8 @@ func _family(chamber: int) -> StringName:
 	var id := cylinder.module_at(chamber)
 	if cylinder.is_passive_chamber(chamber) or cylinder.is_empty_chamber(chamber) or id == ModuleDb.NONE:
 		return &"grey"
+	if _by_type():
+		return &"teal"
 	var def := ModuleDb.get_def(id)
 	var title := def.title if def != null else String(id)
 	for name: String in ["Импульс", "Стриж", "Помеха", "Сцепка"]:
@@ -232,7 +246,7 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 			_not_red(state, "recharging")
 	check(bright_v > 0.0 and not resting_v.is_empty() and resting_v.max() < bright_v - 0.1, "§8яд.5б recharging the ring dimmer than charged: %s against %.2f" % [resting_v, bright_v])
 	check(not misfire_v.is_empty() and misfire_v.max() < bright_v - 0.1, "§8яд.7 a misfire ahead the ring dimmer than charged: %s against %.2f" % [misfire_v, bright_v])
-	for family: StringName in [&"teal", &"grey", &"amber", &"violet"]:
+	for family: StringName in ([&"teal", &"grey", &"violet"] if _by_type() else [&"teal", &"grey", &"amber", &"violet"]):
 		check(met.has(family), "control: a %s chamber met round the drum: %s" % [family, met.keys()])
 	await _teardown()
 	return true
@@ -280,7 +294,16 @@ func test_form_3_while_aiming_at_the_circle_s_centre() -> bool:
 		else:
 			check(false, "control: the white circle shown while aiming")
 		var dot: Variant = state.get("dot")
-		check(dot is Color and _hue_family(dot) == &"amber", "§8яд.5б «Керогаз» next: the dot amber %s" % [dot])
+		var want := &"teal" if _by_type() else &"amber"
+		check(dot is Color and _hue_family(dot) == want, "§8яд.5б, question 44 «Керогаз» next: the dot %s %s" % [want, dot])
+		# Question 44: at chamber/mark_colors 1 its family's amber (8ya-d.1).
+		if code_holds(MARK_COLORS):
+			knob(&"chamber/mark_colors", 1.0)
+			await physics_frames(3)
+			var family_dot: Variant = _cursor_now().get("dot")
+			check(family_dot is Color and _hue_family(family_dot) == &"amber", "question 44 (chamber/mark_colors 1) «Керогаз» next: the dot amber %s" % [family_dot])
+			unknob(&"chamber/mark_colors")
+			await physics_frames(2)
 		_not_red(state, "aiming")
 		await tap(&"punch")
 		await physics_frames(3)

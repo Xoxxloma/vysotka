@@ -227,7 +227,20 @@ func test_a_rest_drains_psychosis_to_the_floor_seen() -> bool:
 	return true
 
 
-## The family of the next chamber by rules 8ya-d.1: &"teal", &"amber", &"violet", &"grey".
+## Question 44 (e442b7c, the lead's default till the author's answer; game-developer-3's knob
+## chamber/mark_colors): the mark over the hero and the cursor's dot by the chamber's type by default
+## - every active one the hero's teal, a misfire ahead grey and crossed, the cursed one violet; at 1
+## the families of 8ya-d.1. Till the code holds the knob, the families.
+const MARK_COLORS := "&\"chamber/mark_colors\":"
+
+
+## True while the mark goes by the chamber's type (question 44's default), not 8ya-d.1's family.
+func _by_type() -> bool:
+	return code_holds(MARK_COLORS) and Tuning.f(&"chamber/mark_colors", 0.0) < 0.5
+
+
+## The colour of the next chamber's mark: by its type (question 44) or by 8ya-d.1's family -
+## &"teal", &"amber", &"violet", &"grey".
 func _family(chamber: int) -> StringName:
 	var cylinder: Drum = drum.drum
 	if chamber == cylinder.black_chamber():
@@ -235,6 +248,8 @@ func _family(chamber: int) -> StringName:
 	var id := cylinder.module_at(chamber)
 	if cylinder.is_passive_chamber(chamber) or cylinder.is_empty_chamber(chamber) or id == ModuleDb.NONE:
 		return &"grey"
+	if _by_type():
+		return &"teal"
 	var def := ModuleDb.get_def(id)
 	var title := def.title if def != null else String(id)
 	for name in TEAL_NAMES:
@@ -322,18 +337,35 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			marks[text] = id
 		await tap(&"drum_click")
 		await game_seconds(0.45)
-	for family: StringName in [&"teal", &"amber", &"grey"]:
+	for family: StringName in ([&"teal", &"grey"] if _by_type() else [&"teal", &"amber", &"grey"]):
 		check(families.has(family), "control: a %s chamber met round the drum: %s" % [family, families.keys()])
 	check(marks.size() >= 3, "control: three modules' marks seen: %s" % [marks])
+	# Question 44: the default by type; at chamber/mark_colors 1 «Керогаз»'s mark in 8ya-d.1's amber.
+	if code_holds(MARK_COLORS):
+		check_eq(roundi(Tuning.f(&"chamber/mark_colors", -1.0)), 0, "question 44 the default: the mark by the chamber's type")
+		knob(&"chamber/mark_colors", 1.0)
+		var amber_seen := false
+		for k in 7:
+			await _charge()
+			if drum.drum.module_at(drum.drum.shot_chamber(true)) == &"arson":
+				var shown := _mark()
+				amber_seen = not shown.is_empty() and _family_of_color(shown["color"]) == &"amber"
+				check(amber_seen, "question 44 (chamber/mark_colors 1) «Керогаз»'s mark in its family's amber: %s" % [shown.get("color")])
+				break
+			await tap(&"drum_click")
+			await game_seconds(0.45)
+		check(amber_seen, "control: «Керогаз» under the hammer with the families on")
+		unknob(&"chamber/mark_colors")
 	# The shot on a module (a teal one: the amber «Керогаз» aims first, §8яд.2): its name beside
 	# him; then dim while recharging.
 	var fired_name := false
 	for k in 8:
 		await _charge()
 		var chamber: int = drum.drum.shot_chamber(true)
-		var family := _family(chamber)
-		if family == &"teal":
-			var def := ModuleDb.get_def(drum.drum.module_at(chamber))
+		# A module that fires at once - not «Керогаз» (it aims first), whatever its mark's colour.
+		var id := drum.drum.module_at(chamber)
+		if _family(chamber) != &"grey" and _family(chamber) != &"violet" and id != &"arson":
+			var def := ModuleDb.get_def(id)
 			bag.global_position = _centre + Vector3(1.6, 0.0, 0.0)
 			bag.clear_knockback()
 			place_player(_centre)
