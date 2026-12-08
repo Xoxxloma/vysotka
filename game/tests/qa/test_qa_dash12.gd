@@ -1,8 +1,11 @@
 ## Acceptance, rules 8g.9-10 and 8g.13 (task 12, 78ea5df; R-54 6fe838d): the dash.
 ## 9: the hero dashes through enemies - all of them, the boss and the phantoms too:
-##    no collision with enemies, with walls and props it stays. A dash that ends inside
-##    an enemy or a prop - out to the nearest free point along the dash (none ahead:
-##    the nearest at all). The fall over an edge (D-040) as before.
+##    no collision with enemies, with walls it stays. A dash that ends inside an enemy
+##    or a prop - out to the nearest free point along the dash (none ahead: the nearest
+##    at all). The fall over an edge (D-040) as before. Since task 30.9 (3699538,
+##    `player/dash_through` 1) the dash passes covers and small props too; walls,
+##    columns and machines still stop it - that rule's acceptance is game-developer-3's
+##    test_dash_props30; here the wall.
 ## 10: a dash into a dense crowd, into a corner between props, into a wall at an
 ##    angle - never stuck; the F1 panel's button: 100 random dashes in a room with a
 ##    crowd, a report of the stuck ones.
@@ -354,8 +357,8 @@ func test_no_room_ahead_puts_him_at_the_nearest_free_point() -> bool:
 	return true
 
 
-## 9: walls and props still stop the dash: from 1.5 m straight into a wall, he stops
-## at it, not through.
+## 9: walls still stop the dash (§8г.9 since 30.9: walls, columns and machines; covers and
+## small props it passes): from 1.5 m straight into a wall, he stops at it, not through.
 func test_walls_still_stop_the_dash() -> bool:
 	await _setup(12906)
 	var space := player.get_world_3d().direct_space_state
