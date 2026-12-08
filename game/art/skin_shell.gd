@@ -11,14 +11,15 @@ const META := &"skin_shell"
 
 
 ## Copies of `model`'s meshes in `material`, each marked `meta` too and named
-## by `suffix`; the copies already there are skipped.
+## by `suffix`; the copies already there are skipped, and the see-through ones
+## (SeeThrough.is_copy, task 30.2: a shell over one drew the model twice).
 static func over(model: Node, material: Material, meta: StringName, suffix: String) -> Array[MeshInstance3D]:
 	var shells: Array[MeshInstance3D] = []
 	if model == null:
 		return shells
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var source := node as MeshInstance3D
-		if source.mesh == null or is_shell(source) or source.get_parent() == null:
+		if source.mesh == null or is_shell(source) or SeeThrough.is_copy(source) or source.get_parent() == null:
 			continue
 		var shell := MeshInstance3D.new()
 		shell.name = "%s%s" % [source.name, suffix]

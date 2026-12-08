@@ -126,7 +126,9 @@ func _show_growth() -> void:
 	_overlay.albedo_color = Color(Palette.DANGER, RED_MAX * share)
 	if visual != null:
 		for node in visual.find_children("*", "GeometryInstance3D", true, false):
-			(node as GeometryInstance3D).material_overlay = _overlay if share > 0.0 else null
+			# Task 30.2: not over its see-through copies (they drew its body red again).
+			if not SeeThrough.is_copy(node):
+				(node as GeometryInstance3D).material_overlay = _overlay if share > 0.0 else null
 		var size := 1.0 + Tuning.f(&"shock/size_cap", TUNING_OWN[&"shock/size_cap"]) * share
 		visual.scale = Vector3.ONE * _base_scale * size
 	if _plan != null:

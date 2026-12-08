@@ -160,6 +160,14 @@ static func body_pass() -> ShaderMaterial:
 	return _body_pass
 
 
+## True for a see-through copy (add_body_copies()'s, and the hero's x-ray ghost):
+## a look laid over an enemy's meshes passes over these - task 30.2: a shock
+## worker's growing red on its copies drew its body again over itself, the
+## doubled red the author took for the red seen through a column.
+static func is_copy(node: Node) -> bool:
+	return node != null and String(node.name).ends_with("Xray")
+
+
 ## The copies of add_body_copies() off `model` (the enemy died).
 static func drop_body_copies(model: Node3D) -> void:
 	if model == null:
