@@ -1,5 +1,5 @@
 {
-  "_note": "Task 30: the chosen file of each poster and card (the lead's pick until the author says otherwise). Use this, not the highest number.",
+  "_note": "Task 30: the chosen file of each poster and card (the author's picks of 8 Dec where he chose, else the lead's). Use this, not the highest number.",
   "posters": {
     "serum": "Meshy_AI_Augmented Heroic Worker Poster.png",
     "tupolin": "Meshy_AI_Matching Blade Feet Athlete Poster.png",
@@ -8,8 +8,8 @@
     "servo_joint": "posters/servo_joint/servo_joint_3_1.png",
     "synapse": "posters/synapse/synapse_1.png",
     "pavlov_reflex": "posters/pavlov_reflex/pavlov_reflex_1.png",
-    "korablev_thrust": "posters/korablev_thrust/korablev_thrust_4_1.png",
-    "windup": "posters/windup/windup_3_1.png",
+    "korablev_thrust": "posters/korablev_thrust/korablev_thrust_5_1.png",
+    "windup": "posters/windup/windup_4_1.png",
     "hydraulics": "posters/hydraulics/hydraulics_1.png",
     "tsiatim": "posters/tsiatim/tsiatim_2_1.png",
     "recuperator": "posters/recuperator/recuperator_1.png",
