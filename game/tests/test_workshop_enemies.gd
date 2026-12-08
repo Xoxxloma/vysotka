@@ -101,7 +101,7 @@ func test_the_fused_is_never_moved_and_strikes_after_its_telegraph() -> bool:
 	var player := _player_at(Vector3(0.0, 0.0, 1.8))
 	var fused := _enemy(FUSED_SCENE, Vector3.ZERO, player) as Fused
 	await physics_frames(2)
-	check_near(fused.health.max_hp, 140.0, "§8т.7 health 140")
+	check_near(fused.health.max_hp, 100.0, "§8як.9 health 100 (the healer of the workshops: target number one; was 140)")
 	check(not fused.can_be_grabbed(), "§8т.2 never grabbed")
 	var at := fused.global_position
 	fused.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 20.0))

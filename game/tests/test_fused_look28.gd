@@ -1,15 +1,14 @@
 ## Task 28, §5: the fused on his own model (FusedLook) - the model's file 1.7 m
 ## with its cart, his body the author's table's (§3: radius 0.55, the cart 1.05 m
 ## wide); his clips move only his arms, neck and head (the cart rigid: its root
-## Cart and his hips untouched by any clip); the cart along its rail and his
-## torso turned to the hero in its socket; the claw drawn back over the telegraph
+## Cart and his hips untouched by any clip); the cart as he was put (§8як.9
+## since question 41: no rail) and his torso turned to the hero in its socket; the claw drawn back over the telegraph
 ## and through its blow; switched off, his torso bowed on the cart (not the whole
 ## look tilted); none of the old primitives on the model.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const FUSED_SCENE := preload("res://enemies/fused.tscn")
-const RAIL := [Vector2(-6.0, -5.0), Vector2(6.0, -5.0)]
 
 var _arena: Arena
 
@@ -17,9 +16,7 @@ var _arena: Arena
 func _room() -> Arena:
 	_arena = Arena.new()
 	add_node(_arena)
-	var layout := Arena.default_layout()
-	layout.rails = PackedVector2Array(RAIL)
-	_arena.build(layout)
+	_arena.build(Arena.default_layout())
 	return _arena
 
 
@@ -76,21 +73,23 @@ func test_his_model_his_body_his_clips() -> bool:
 	return true
 
 
-func test_the_cart_along_its_rail_his_torso_to_the_hero() -> bool:
+func test_the_cart_as_he_was_put_his_torso_to_the_hero() -> bool:
 	_room()
-	var player := _player_at(Vector3(0.0, 0.0, -1.0))
+	var player := _player_at(Vector3(6.0, 0.0, -5.0))
 	var fused := _fused(Vector3(0.0, 0.0, -5.0), player)
-	await physics_frames(20)
+	await physics_frames(1)
 	var look := _look(fused)
 	if look == null or not look.has_model():
 		return true
-	check(fused.on_rail(), "control: on his rail")
-	# The rail runs along x: the cart's front along it, either way.
-	var along := absf(angle_difference(look.cart_yaw, PI * 0.5))
-	check(along < 0.01 or absf(along - PI) < 0.01, "§8як.9 the cart along its rail: yaw %.2f" % look.cart_yaw)
+	var put := look.cart_yaw
+	check(put != INF, "control: his cart's yaw fixed")
+	# The hero moves round to his south: he faces him, his cart as it was put.
+	player.teleport(Vector3(0.0, 0.0, -1.0))
+	await physics_frames(40)
+	check(is_equal_approx(look.cart_yaw, put), "§8як.9 the cart as he was put (no rail): %.2f, was %.2f" % [look.cart_yaw, put])
 	check(absf(angle_difference(look.global_rotation.y, look.cart_yaw)) < 0.01, "the cart stays so as he faces the hero")
-	await physics_frames(30)
-	check(absf(look.torso.turn) > deg_to_rad(60.0), "his torso turned to the hero off the rail: %.0f°" % rad_to_deg(look.torso.turn))
+	check(fused.global_position.distance_to(Vector3(0.0, 0.0, -5.0)) < 0.01, "§8як.9 he never moves")
+	check(absf(look.torso.turn) > deg_to_rad(60.0), "his torso turned to the hero: %.0f°" % rad_to_deg(look.torso.turn))
 	var cart := look.skeleton.find_bone("Cart")
 	check(look.skeleton.get_bone_pose(cart).is_equal_approx(look.skeleton.get_bone_rest(cart)), "§2 the cart rigid: its bone at rest")
 	return true

@@ -129,12 +129,13 @@ static func ring_mesh(radius: float, burst: bool = false) -> MeshInstance3D:
 	return mesh
 
 
-## `healer`'s ring (RING_NAME): under it, its aura's reach; seen while it lives.
-## An elite's thicker and brighter (ELITE_WIDTH, ELITE_ALPHA).
-static func ring_of(healer: Support) -> MeshInstance3D:
+## `healer`'s ring (RING_NAME): under it, its aura's reach (its aura_radius() -
+## the healer's, the fused's, §8як.9); seen while it lives. An elite's thicker
+## and brighter (ELITE_WIDTH, ELITE_ALPHA).
+static func ring_of(healer: Enemy) -> MeshInstance3D:
 	var ring := healer.get_node_or_null(NodePath(RING_NAME)) as MeshInstance3D
 	if ring == null:
-		ring = ring_mesh(healer.aura_radius())
+		ring = ring_mesh(float(healer.call(&"aura_radius")))
 		ring.name = RING_NAME
 		if healer.is_elite:
 			var material := ring.material_override as ShaderMaterial

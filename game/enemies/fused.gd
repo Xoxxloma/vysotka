@@ -1,16 +1,25 @@
-## Rules §8т.2 with the critic's §8т.7 (task 21, idea 4): the fused (приросший) -
-## a worker grown into his machine. He never moves; the room's generator puts
-## 0-2 by a wall or a machine (Workshops.fused_spots), there from the first wave
-## (RunDirector, WaveDirector.adopt). His manipulator strikes an arc of
-## `fused/arc_deg` 120° and `fused/reach` 3 m every `fused/period` 3 s while the
-## hero is near (blow to blow, as the press: the telegraph inside the period - the
-## lead, QA's question): its telegraph `fused/warn` 0.9 s (a red sector on the floor),
-## then `fused/damage` 25 and a push. Health `fused/hp` 140. Neither pushed nor
-## grabbed; the drum's shot hits him as anyone, and an enemy thrown into him
-## `fused/throw_scale` x2 (the answer is a throw). He holds the room while it
-## fights: after its last wave his machine stalls and he goes limp, switched
-## off (power_off, WaveDirector lets the room clear) - the threat is in the
-## fight, nothing to clear up. Never an elite.
+## Rules §8т.2 with the critic's §8т.7 (task 21, idea 4) and §8як.9 (the author,
+## 8 December, question 41: «может вообще переработаем его в хилера? тогда он
+## будет статичным ... аое будет огромный и нужно будет в первую очередь
+## уничтожать их»): the fused (приросший) - a worker grown into his machine, the
+## workshops' healer. He never moves (no rail since then); the room's generator
+## puts him at a machine's spot (Workshops.fused_spots) or at a wall, there from
+## the first wave (RunDirector, WaveDirector.adopt). His aura is the healer's
+## (§8як.18, Support.aura_tick: every other enemy in it heals support/aura_heal
+## 4 % of its most a second and rages +support/aura_rage 25 %; two auras on one
+## as one; no armour) but huge - `fused/aura_radius` 9 m, its thin pulsing red
+## ring on the floor (AuraLook). Target number one: health `fused/hp` 100; his
+## death pops the aura (Support.pop_aura: the rage off, those in it frozen
+## support/death_stun 0.5 s, the ring's burst). His close blow stays (`fused/strike`
+## 1; 0 none): an arc of `fused/arc_deg` 120° and `fused/reach` 3 m every
+## `fused/period` 3 s while the hero is near (blow to blow, as the press: the
+## telegraph inside the period - the lead, QA's question): its telegraph
+## `fused/warn` 0.9 s (a red sector on the floor), then `fused/damage` 25 and a
+## push. Neither pushed nor grabbed; the drum's shot hits him as anyone, and an
+## enemy thrown into him `fused/throw_scale` x2 (the answer is a throw). He holds
+## the room while it fights: after its last wave his machine stalls, his aura
+## goes out and he goes limp, switched off (power_off, WaveDirector lets the
+## room clear). Never an elite.
 ## His look (task 28, §5): his own model on its cart (FusedLook: the cart along
 ## its rail, his torso turning to the hero, his claw on the left); its body the
 ## author's table's (§3: 1.7 m, radius 0.55 - the cart 1.05 m wide, the hero not
@@ -19,9 +28,12 @@
 class_name Fused
 extends Enemy
 
+## Its aura popped (his death): where, who were in it (as Support's).
+signal aura_popped(at: Vector3, members: Array[Enemy])
+
 const ROLE := &"fused"
 const TUNING: Dictionary[StringName, float] = {
-	&"fused/hp": 140.0,
+	&"fused/hp": 100.0,
 	&"fused/reach": 3.0,
 	&"fused/arc_deg": 120.0,
 	&"fused/period": 3.0,
@@ -31,8 +43,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fused/throw_scale": 2.0,
 	## He swings only with the hero this much past his reach at most.
 	&"fused/wake": 1.5,
-	## Rules §8як.9: his cart's speed along his rail (m/s).
-	&"fused/rail_speed": 1.5,
+	## §8як.9 (the author, question 41): the workshops' healer - his aura's reach.
+	&"fused/aura_radius": 9.0,
+	## His close blow: 1 on, 0 none.
+	&"fused/strike": 1.0,
 }
 ## The second share of a thrown enemy's blow (its tag: no third).
 const THROW_TAG := &"fused_throw"
@@ -41,13 +55,7 @@ const KNOCK_REACH := 0.3
 const CABINET := "server_cabinet"
 const ARM := "manipulator_arm"
 const LIMP_TILT := 0.45
-## Rules §8як.9 (the author: «рельс, по которому он ездит»): the rail he rides
-## (RoomLayout.rails) is the one this near his place; he rides to the point of
-## it opposite the hero when it is RAIL_SLACK off him, stops RAIL_STOP from it.
-const RAIL_NEAR := 0.3
-const RAIL_SLACK := 0.6
-const RAIL_STOP := 0.05
-## His cart under the cabinet.
+## His cart under the cabinet (the stand-in's).
 const CART_HIGH := 0.18
 
 ## Blows struck (tests); switched off after the last wave.
@@ -60,13 +68,13 @@ var _warn_left: float = -1.0
 var _aim: Vector3 = Vector3.FORWARD
 var _zone: PackedVector2Array = PackedVector2Array()
 var telegraph: Telegraph
-## His rail's ends (world XZ); none: he stands as before (§8т.2).
-var rail_from := Vector3.INF
-var rail_to := Vector3.INF
-## True while his cart rides (he never strikes then).
-var riding: bool = false
-var _rail_looked := false
-var _was_riding := false
+## §8як.9: who his aura covered at its last tick (the look, the run log, his
+## death's pop), the health it gave and the enemy-seconds it held (as Support's).
+var aura_members: Array[Enemy] = []
+var healed_total: float = 0.0
+var held_sec: float = 0.0
+## His aura's ring on the floor (AuraLook.RING_NAME).
+var _ring: MeshInstance3D
 
 
 func _init() -> void:
@@ -83,6 +91,39 @@ func _ready() -> void:
 	telegraph = make_telegraph()
 	_period_left = tune(&"fused/period") * 0.5
 	_dress()
+	# §8як.9: his aura's ring (AuraLook), cut to the room's floor.
+	_ring = AuraLook.ring_of(self)
+	var room := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	if room != null and room.layout != null:
+		AuraLook.clip(_ring, room.layout, room.global_position)
+
+
+func _physics_process(delta: float) -> void:
+	super._physics_process(delta)
+	aura_members.clear()
+	var on := has_aura()
+	if on:
+		var given := Support.aura_tick(self, aura_radius(), aura_members, delta)
+		healed_total += given.x
+		held_sec += given.y
+	if _ring != null:
+		_ring.visible = on
+
+
+## §8як.9: his aura acts while he lives and his machine runs (powered) - not
+## stunned (the drum's stun, as the healer's).
+func has_aura() -> bool:
+	return powered and health != null and not health.is_dead() and _takes_space() and not is_stunned()
+
+
+## His aura's reach (m).
+func aura_radius() -> float:
+	return tune(&"fused/aura_radius")
+
+
+## How many his aura covers now.
+func aura_count() -> int:
+	return aura_members.size()
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -141,12 +182,11 @@ func _tick(delta: float) -> void:
 		if _warn_left < 0.0:
 			_strike()
 		return
-	if _ride(delta):
-		# The author («злее»): his period runs while he rides - there, he
-		# strikes at once when it is out.
-		_period_left = maxf(_period_left - delta, 0.0)
-		return
 	_period_left -= delta
+	if tune(&"fused/strike") < 0.5:
+		if has_live_target():
+			face(direction_to_target())
+		return
 	if _period_left > 0.0 or not has_live_target():
 		if has_live_target():
 			face(direction_to_target())
@@ -214,66 +254,26 @@ func _on_hit_taken(hit: HitInfo) -> void:
 	health.apply_hit(HitInfo.make(hit.amount * more, HitInfo.KIND_THROW, hit.source, Vector3.ZERO, 0.0, THROW_TAG))
 
 
-## True when he has a rail (RoomLayout.rails).
-func on_rail() -> bool:
-	if not _rail_looked:
-		_rail_looked = true
-		_find_rail()
-	return rail_from != Vector3.INF
+## §8як.9: his death pops his aura (Support.pop_aura: as the healer's).
+func _on_died(hit: HitInfo) -> void:
+	var at := global_position
+	var popped := Support.pop_aura(self, aura_members, aura_radius())
+	aura_popped.emit(at, popped)
+	if _ring != null:
+		_ring.visible = false
+	super._on_died(hit)
 
 
-## His rail: the arena's one his place is on.
-func _find_rail() -> void:
-	var arena: Arena = null
-	if is_inside_tree():
-		arena = get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
-	if arena == null or arena.layout == null:
-		return
-	var local := arena.to_local(global_position)
-	var here := Vector2(local.x, local.z)
-	var rails := arena.layout.rails
-	for index in range(0, rails.size() - 1, 2):
-		if Geometry2D.get_closest_point_to_segment(here, rails[index], rails[index + 1]).distance_to(here) <= RAIL_NEAR:
-			rail_from = arena.to_global(Vector3(rails[index].x, 0.0, rails[index].y))
-			rail_to = arena.to_global(Vector3(rails[index + 1].x, 0.0, rails[index + 1].y))
-			return
-
-
-## The point of his rail opposite the hero (its nearest to him).
-func rail_goal() -> Vector3:
-	var goal := Geometry3D.get_closest_point_to_segment(flat(target.global_position), flat(rail_from), flat(rail_to))
-	return Vector3(goal.x, global_position.y, goal.z)
-
-
-## Rules §8як.9: rides his rail to the point opposite the hero - starts when it
-## is RAIL_SLACK off, stops RAIL_STOP from it, never off the rail; a body in the
-## way stops the cart. True while he rides (no blow then; his period runs).
-func _ride(delta: float) -> bool:
-	riding = false
-	if not on_rail() or not has_live_target():
-		_was_riding = false
-		return false
-	var goal := rail_goal()
-	var off := flat_distance(goal, global_position)
-	if off <= RAIL_STOP or (off < RAIL_SLACK and not _was_riding):
-		_was_riding = false
-		return false
-	var motion := goal - global_position
-	motion.y = 0.0
-	motion = motion.normalized() * minf(tune(&"fused/rail_speed") * delta, off)
-	var hit := move_and_collide(motion)
-	riding = hit == null or hit.get_travel().length() > 0.001
-	_was_riding = true
-	face(direction_to_target())
-	return true
-
-
-## §8т.7: the room's last wave is down - his machine stalls, he goes limp:
-## switched off, in nobody's way of the fight (no hurtbox), not counted.
+## §8т.7: the room's last wave is down - his machine stalls, his aura goes out
+## (§8як.9), he goes limp: switched off, in nobody's way of the fight (no
+## hurtbox), not counted.
 func power_off() -> void:
 	if not powered:
 		return
 	powered = false
+	aura_members.clear()
+	if _ring != null:
+		_ring.visible = false
 	_interrupt()
 	stop()
 	if hurtbox != null:

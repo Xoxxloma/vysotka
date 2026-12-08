@@ -160,9 +160,6 @@ const EXIT_BLAST := &"blast"
 ## Rules §8т.2 (task 21): where the room's fused stand (Workshops.fused_spots):
 ## by its machines, on free floor; RunDirector puts them there for its fight.
 @export var fused_spots: PackedVector2Array = PackedVector2Array()
-## Rules §8як.9 (the author: «рельс, по которому он ездит»): the rails the room's
-## fused ride, by pairs of their ends (Workshops.rails_for); drawn by EnvTargets.
-@export var rails: PackedVector2Array = PackedVector2Array()
 
 ## A point this close to an edge of the room counts as lying on that wall.
 const EDGE_EPS := 0.01

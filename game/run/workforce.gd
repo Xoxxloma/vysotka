@@ -119,8 +119,8 @@ static func assign(met: Dictionary, ordinal: int, left: int, fused_here: bool) -
 	# §8яв.2б.1: the last room before the Brigade takes them all, its number or not.
 	var may: Array[StringName] = unmet.filter(func(role: StringName) -> bool: return ordinal >= int(from[role]) or (mix and left <= 1))
 	# The fused waits for a room with a machine's spot while the others can fill
-	# this one (§8яв.2б.1: while a room is left after this one, whatever else comes).
-	if not fused_here and left > 1 and may.has(Tiers.FUSED) and (mix or may.size() > wanted):
+	# this one (§8яв.2б.1 since §8як.9's healer: a wall will do - he never waits).
+	if not mix and not fused_here and left > 1 and may.has(Tiers.FUSED) and may.size() > wanted:
 		may.erase(Tiers.FUSED)
 	for role in may:
 		if out.size() >= wanted:
@@ -365,8 +365,9 @@ static func floor_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerat
 
 
 ## Up to `count` spots for the fused at the room's walls (§8т.2: no machine's
-## spot left before the Brigade): WALL_OFF in from them, free floor off the
-## machines, the hero's way in and the doors (Workshops' rules), apart.
+## spot; §8як.9: the nearest the room's middle first): WALL_OFF in from them,
+## free floor off the machines, the hero's way in and the doors (Workshops'
+## rules), apart.
 static func wall_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerator) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if count <= 0 or layout == null:
@@ -388,7 +389,17 @@ static func wall_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerato
 		var kept := candidates[i]
 		candidates[i] = candidates[j]
 		candidates[j] = kept
-	for at in candidates:
+	# §8як.9: the nearest the room's middle first (by whole metres; the draw within).
+	var middle := layout.bounds().get_center()
+	var order: Array[int] = []
+	for i in candidates.size():
+		order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var da := roundi(candidates[a].distance_to(middle))
+		var db := roundi(candidates[b].distance_to(middle))
+		return da < db or (da == db and a < b))
+	for index in order:
+		var at := candidates[index]
 		if out.size() >= count:
 			break
 		if not Workshops._fused_fits(layout, at):

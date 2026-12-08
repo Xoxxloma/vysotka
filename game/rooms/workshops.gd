@@ -741,19 +741,6 @@ static func _along_machines(machines: Array[Rect2], at: Vector2) -> bool:
 	return false
 
 
-## The lines of `layout` (fused_lines) its fused at `spots` stand on: those a spot
-## is on (RoomLayout.rails till dev1 takes the rails out).
-static func rails_for(layout: RoomLayout, spots: PackedVector2Array) -> PackedVector2Array:
-	var runs := fused_lines(layout)
-	var out := PackedVector2Array()
-	for index in range(0, runs.size(), 2):
-		for spot in spots:
-			if Geometry2D.get_closest_point_to_segment(spot, runs[index], runs[index + 1]).distance_to(spot) < 0.05:
-				out.append_array([runs[index], runs[index + 1]])
-				break
-	return out
-
-
 ## A fused may stand at `at` on his line: free floor off the machines, the doors
 ## and the ways in, FUSED_LINE_FROM_SPAWN off the hero's way in; the room's dress
 ## (DRESS_KINDS) aside.

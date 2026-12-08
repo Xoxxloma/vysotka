@@ -2338,8 +2338,6 @@ func _start_tier_room() -> void:
 		if run.path != TierPlan.VENT:
 			roles = _workshop_roles(type, layout, run.rng(STREAM_TIER + 9), bool(slot["second_half"]))
 			layout.fused_spots = roles["fused_spots"]
-			# §8як.9: the rails they ride.
-			layout.rails = Workshops.rails_for(layout, layout.fused_spots)
 	# Every zone of the room before goes with it.
 	for zone in get_tree().get_nodes_in_group(FixerZone.GROUP):
 		(zone as FixerZone).cancel()
@@ -3401,22 +3399,20 @@ func _workshop_roles(type: StringName, layout: RoomLayout, rng: RandomNumberGene
 	return {"type": type, "ordinal": ordinal, "assigned": assigned, "fixers": fixers, "fused": spots.size(), "fused_spots": spots}
 
 
-## Rules §8яв.2б.1 (task 30.12, `t2/mix` 1): the fixers and the fused of a
-## fighting room of tier 2 - the met fused in every room with a spot by its
-## machines (Workshops.fused_spots: one; in the second half one a rail, up to
-## t2/fused_late), the met fixers t2/fixers_met; the guarantee's one of each
-## (`assigned`) sure. Under t2/red_max: the guarantee's, the presses, the fused,
-## the fixers - cut from the end. An assigned fused with no machine's spot at a
-## wall, in the last room before the Brigade on any free floor (§8т.2).
-func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, assigned: Array[StringName], spot_here: bool, second_half: bool) -> Dictionary:
+## Rules §8яв.2б.1 (task 30.12, `t2/mix` 1) with §8як.9 (the fused the
+## workshops' healer): the fixers and the fused of a fighting room of tier 2 -
+## the met fused in every room, one (in the second half t2/fused_late 2), at a
+## machine's spot (Workshops.fused_spots) or else at a wall (Workforce.wall_spots,
+## the nearest the room's middle), apart; the met fixers t2/fixers_met; the
+## guarantee's one of each (`assigned`) sure. Under t2/red_max: the guarantee's,
+## the presses, the fused, the fixers - cut from the end. The guarantee's fused
+## with neither spot in the last room before the Brigade on any free floor (§8т.2).
+func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, assigned: Array[StringName], _spot_here: bool, second_half: bool) -> Dictionary:
 	var sure_fixers := 1 if assigned.has(Tiers.FIXER) else 0
 	var sure_fused := 1 if assigned.has(Tiers.FUSED) else 0
 	var fused := sure_fused
-	if sure_fused == 0 and run.met_roles.has(Tiers.FUSED) and spot_here:
-		fused = 1
-		if second_half:
-			var most := maxi(roundi(Tiers.tuned(&"t2/fused_late")), 1)
-			fused = clampi(Workshops.fused_spots(layout, most, run.rng(STREAM_TIER + 15)).size(), 1, most)
+	if sure_fused == 0 and run.met_roles.has(Tiers.FUSED):
+		fused = maxi(roundi(Tiers.tuned(&"t2/fused_late")), 1) if second_half else 1
 	var fixers := sure_fixers
 	if run.met_roles.has(Tiers.FIXER) or sure_fixers > 0:
 		fixers = maxi(roundi(Tiers.tuned(&"t2/fixers_met")), sure_fixers)
@@ -3427,8 +3423,15 @@ func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, a
 	fused = sure_fused + more_fused
 	fixers = sure_fixers + more_fixers
 	var spots := Workshops.fused_spots(layout, fused, run.rng(STREAM_TIER + 10))
-	if spots.size() < sure_fused:
-		spots.append_array(Workforce.wall_spots(layout, sure_fused - spots.size(), run.rng(STREAM_TIER + 12)))
+	if spots.size() < fused:
+		for at in Workforce.wall_spots(layout, (fused - spots.size()) * 4, run.rng(STREAM_TIER + 12)):
+			if spots.size() >= fused:
+				break
+			var apart := true
+			for taken in spots:
+				apart = apart and taken.distance_to(at) >= Workshops.FUSED_APART
+			if apart:
+				spots.append(at)
 	if spots.size() < sure_fused and left <= 1:
 		spots.append_array(Workforce.floor_spots(layout, sure_fused - spots.size(), run.rng(STREAM_TIER + 13)))
 	return {"type": type, "ordinal": ordinal, "assigned": assigned, "fixers": fixers, "fused": spots.size(), "fused_spots": spots, "second_half": second_half}

@@ -3,10 +3,10 @@
 ## its wheels and its tank, Claw on the left forearm; game-developer-3's red map
 ## 4ba91d2), ~1.7 m with his cart. His cart rigid (§2): the clips move only his
 ## arms, neck and head (TRACKS - dev1's sheet, its second pass: his hips and spine
-## still in every clip, else the torso tears at the rim); the cart stands along its
-## rail (§8як.9: the way it rolls, its model's front) and only his torso turns to
-## the hero, in its socket (Hips, dev2's: the belt over the rim turns with it;
-## TURN_MOST either way). The rail's ride is the body's own move (Fused._ride).
+## still in every clip, else the torso tears at the rim); the cart stands as he
+## was put (§8як.9 since the author's question 41: no rail, he never moves) and
+## only his torso turns to the hero, in its socket (Hips, dev2's: the belt over
+## the rim turns with it; TURN_MOST either way).
 ## His clips (CLIPS): the hero's idle_breathing; the blow the creep's
 ## attack_horizontal mirrored (that one swings the right arm: his claw is on the
 ## left) - drawn back over the telegraph to WINDUP_SHARE of the way to its blow,
@@ -160,21 +160,14 @@ func _drive(delta: float) -> void:
 	super._drive(delta)
 
 
-## His cart along its rail (its front the way it rolls), fixed once; his torso
-## turned the rest of the way to where the body faces (Enemy.face: the hero).
-func _hold_cart(fused: Fused, delta: float) -> void:
+## His cart as he was put (§8як.9: no rail - he never moves), fixed once; his
+## torso turned the rest of the way to where the body faces (Enemy.face: the hero).
+func _hold_cart(_fused: Fused, delta: float) -> void:
 	var visual := get_parent() as Node3D
 	if visual == null:
 		return
 	if cart_yaw == INF:
 		cart_yaw = visual.global_rotation.y
-		if fused.on_rail():
-			var along := fused.rail_to - fused.rail_from
-			along.y = 0.0
-			if along.length_squared() > 0.0001:
-				var yaw := atan2(-along.x, -along.z)
-				# Of its two ways, the one nearer where he faces now.
-				cart_yaw = yaw if absf(angle_difference(yaw, cart_yaw)) <= PI * 0.5 else yaw + PI
 	rotation.y = angle_difference(visual.global_rotation.y, cart_yaw)
 	if torso != null:
 		var wanted := 0.0 if mode == Mode.LIMP else clampf(angle_difference(cart_yaw, visual.global_rotation.y), -TURN_MOST, TURN_MOST)

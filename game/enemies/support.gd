@@ -245,20 +245,49 @@ func _aura_tick(delta: float) -> void:
 	aura_members.clear()
 	if health == null or health.is_dead() or not _can_act():
 		return
-	var reach := aura_radius()
-	var rate := tune(&"support/aura_heal")
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
-		if node == self or node is not Enemy:
+	var given := aura_tick(self, aura_radius(), aura_members, delta)
+	healed_total += given.x
+	held_sec += given.y
+
+
+## §8як.18's aura of `owner` (the healer's; the fused's, §8як.9) one tick: every
+## other enemy on its feet within `reach` touched (Enemy.touch_aura - two auras
+## on one as one), `members` filled with them. Vector2(the health it gives,
+## the enemy-seconds it holds) this tick.
+static func aura_tick(owner: Enemy, reach: float, members: Array[Enemy], delta: float) -> Vector2:
+	members.clear()
+	var given := Vector2.ZERO
+	var rate := Tuning.f(&"support/aura_heal", TUNING[&"support/aura_heal"])
+	for node: Node in owner.get_tree().get_nodes_in_group(GROUP):
+		if node == owner or node is not Enemy:
 			continue
 		var other: Enemy = node
 		if other.health == null or other.health.is_dead() or not other._takes_space():
 			continue
-		if flat_distance(other.global_position, global_position) > reach:
+		if Enemy.flat_distance(other.global_position, owner.global_position) > reach:
 			continue
 		other.touch_aura()
-		aura_members.append(other)
-		held_sec += delta
-		healed_total += minf(other.health.max_hp - other.health.hp, other.health.max_hp * rate * delta)
+		members.append(other)
+		given.y += delta
+		given.x += minf(other.health.max_hp - other.health.hp, other.health.max_hp * rate * delta)
+	return given
+
+
+## §8як.18: `owner`'s aura popped (its death) - `members` lose their rage at
+## once and freeze `support/death_stun` (their pose held, a flinch from it, never
+## knocked down); the ring's burst in the room. Those it popped.
+static func pop_aura(owner: Enemy, members: Array[Enemy], reach: float) -> Array[Enemy]:
+	var popped: Array[Enemy] = []
+	var stun := Tuning.f(&"support/death_stun", TUNING[&"support/death_stun"])
+	for other in members:
+		if is_instance_valid(other) and other.health != null and not other.health.is_dead():
+			other.clear_aura()
+			other.freeze(stun, Enemy.flat(other.global_position) - Enemy.flat(owner.global_position))
+			popped.append(other)
+	members.clear()
+	if owner.get_parent() != null:
+		AuraLook.burst(owner.get_parent(), owner.global_position, reach)
+	return popped
 
 
 ## A hit: the aura goes on (the lead: kill it); the inspector (no aura) is stunned.
@@ -272,21 +301,13 @@ func _on_hit(_hit: HitInfo) -> void:
 ## stand `support/death_stun`.
 func _on_died(hit: HitInfo) -> void:
 	if has_aura():
-		var popped: Array[Enemy] = []
-		for other in aura_members:
-			if is_instance_valid(other) and other.health != null and not other.health.is_dead():
-				other.clear_aura()
-				# The critic, the lead: they freeze where they are (their pose held, a
-				# flinch from it), never knocked down as a stun's look has it.
-				other.freeze(tune(&"support/death_stun"), flat(other.global_position) - flat(global_position))
-				popped.append(other)
-		aura_members.clear()
-		aura_popped.emit(global_position, popped)
-		# The ring torn: a red ring flung out, a flash (AuraLook.BURST_NAME).
+		# The critic, the lead: they freeze where they are; the ring torn - a red
+		# ring flung out, a flash (AuraLook.BURST_NAME).
+		var at := global_position
+		var popped := pop_aura(self, aura_members, aura_radius())
+		aura_popped.emit(at, popped)
 		if _ring != null:
 			_ring.visible = false
-		if get_parent() != null:
-			AuraLook.burst(get_parent(), global_position, aura_radius())
 	super._on_died(hit)
 
 

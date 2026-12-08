@@ -56,8 +56,8 @@ func test_one_new_role_a_room_in_its_order() -> bool:
 	met[Tiers.FIXER] = true
 	check_eq(Workforce.assign(met, 4, 3, true), [Tiers.LOADER] as Array[StringName], "room 4: the loader")
 	met[Tiers.LOADER] = true
-	check_eq(Workforce.assign(met, 5, 2, false), [] as Array[StringName], "the fused waits for a spot by its machines while a room is left")
-	check_eq(Workforce.assign(met, 5, 2, true), [Tiers.FUSED] as Array[StringName], "the first room with a spot and no other new role: the fused")
+	check_eq(Workforce.assign(met, 5, 2, false), [Tiers.FUSED] as Array[StringName], "§8як.9 the first room from 3 with no other new role: the fused - a wall will do, he never waits")
+	check_eq(Workforce.assign(met, 5, 2, true), [Tiers.FUSED] as Array[StringName], "the same with a machine's spot")
 	check_eq(Workforce.assign(met, 6, 1, false), [Tiers.FUSED] as Array[StringName], "§8яв.2в the last room before the Brigade: he comes anyway")
 	# The vents at the fork's door after room 2: the last room takes all, its number or not.
 	var last := Workforce.assign({Tiers.WELDER: true}, 2, 1, false)
@@ -110,8 +110,9 @@ func test_a_room_s_waves() -> bool:
 
 
 ## The red cap (t2/red_max 3): the guarantee's, the presses, the fused, the
-## fixers - cut from the end; the second half one fused a rail, up to two.
-func test_the_red_cap_and_the_fused_a_rail() -> bool:
+## fixers - cut from the end; §8як.9: a met fused in every room (a machine's
+## spot or a wall), two in the second half.
+func test_the_red_cap_and_the_fused_in_every_room() -> bool:
 	var director := RunDirector.new()
 	director.run = RunState.start(30)
 	director.run.level = 2
@@ -128,16 +129,22 @@ func test_the_red_cap_and_the_fused_a_rail() -> bool:
 		if found > rails:
 			layout = tried
 			rails = found
-	check(layout != null and rails >= 1, "control: a lathe hall with a rail")
+	check(layout != null and rails >= 1, "control: a lathe hall with a machine's spot")
 	if layout == null:
 		director.free()
 		return true
 	layout.presses.clear()
 	var roles: Dictionary = director.call(&"_mix_roles", TierPlan.FIGHT, layout, 5, 3, [] as Array[StringName], true, false)
-	check_eq(int(roles["fused"]), 1, "a met fused: one where it has a spot")
+	check_eq(int(roles["fused"]), 1, "a met fused: one")
 	check_eq(int(roles["fixers"]), 1, "a met fixer: t2/fixers_met")
 	roles = director.call(&"_mix_roles", TierPlan.FIGHT, layout, 5, 3, [] as Array[StringName], true, true)
-	check_eq(int(roles["fused"]), mini(rails, 2), "the second half: one a rail, up to two (%d rails)" % rails)
+	check_eq(int(roles["fused"]), 2, "§8як.9 the second half: two (t2/fused_late), %d of them at the machines" % mini(rails, 2))
+	var spots: PackedVector2Array = roles["fused_spots"]
+	check(spots.size() == 2 and spots[0].distance_to(spots[1]) >= Workshops.FUSED_APART, "apart: %s" % [spots])
+	# A room with no machine's spot: at a wall.
+	var bare := RoomTemplates.make(&"t2_shaft_room", false, director.run.assembly_picks, 3)
+	roles = director.call(&"_mix_roles", TierPlan.FIGHT, bare, 5, 3, [] as Array[StringName], false, false)
+	check_eq(int(roles["fused"]), 1, "§8як.9 no machine's spot: one at a wall")
 	layout.presses.append(Rect2(0, 0, 1, 1))
 	layout.presses.append(Rect2(2, 0, 1, 1))
 	roles = director.call(&"_mix_roles", TierPlan.FIGHT, layout, 5, 3, [] as Array[StringName], true, false)
@@ -191,6 +198,11 @@ func test_200_runs_by_the_rule() -> bool:
 				wrong.append("%s: a met %s missing" % [tag, role])
 			if int(roles.get(Tiers.FUSED, 0)) + int(roles.get(Tiers.FIXER, 0)) + int(room["presses"]) > 3 and not room["guarantee_red"]:
 				wrong.append("%s: red sources %s + %d presses" % [tag, roles, room["presses"]])
+			var met_fused: bool = (room["met_before"] as Dictionary).has(Tiers.FUSED)
+			var want := (2 if room["second_half"] else 1) if met_fused else 0
+			var red_left := 3 - int(room["presses"]) - (1 if room["guarantee_red"] else 0)
+			if met_fused and int(roles.get(Tiers.FUSED, 0)) != mini(want, maxi(red_left, 0)):
+				wrong.append("%s: %d fused, the rule %d (red left %d)" % [tag, roles.get(Tiers.FUSED, 0), want, red_left])
 			if room["late_elite"] != &"" and not Workforce.LATE_ELITES.has(room["late_elite"]):
 				wrong.append("%s: the second half's elite a %s" % [tag, room["late_elite"]])
 	check(wrong.is_empty(), "§8яв.2б.1 on %d runs (%d): %s" % [SEEDS, wrong.size(), wrong.slice(0, 8)])
@@ -246,6 +258,7 @@ func _run(seed: int) -> Array[Dictionary]:
 				"room": room, "ordinal": ordinal, "type": type, "roles": counts, "total": _size(rows) + fused,
 				"inspectors": inspectors, "presses": layout.presses.size(), "met_before": met_before,
 				"guarantee_red": assigned.has(Tiers.FIXER) or assigned.has(Tiers.FUSED), "late_elite": late_elite,
+				"second_half": bool(slot["second_half"]),
 			})
 		if slot["fork_after"]:
 			var path: StringName = TierPlan.STAIRS if seed % 2 == 0 else TierPlan.FLATS

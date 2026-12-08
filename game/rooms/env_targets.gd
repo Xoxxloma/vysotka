@@ -84,17 +84,6 @@ const LID_CLEAR := 0.1
 const LID_FROM_DOOR := 1.2
 const LID_FROM_ENV := 0.6
 const COLOR_FRAME := Color(0.33, 0.34, 0.36)
-## Rules §8як.9: the fused's rail - two steel runners RAIL_GAUGE apart on the
-## floor, RAIL_HIGH high, its ends stopped by yellow-black blocks (the
-## workshops' markings, ShaftLook.MARKINGS_GROUP): no body - the cart's rides on it.
-const RAIL_NAME := "Rail%d"
-const RAIL_GAUGE := 0.8
-const RAIL_WIDE := 0.07
-const RAIL_HIGH := 0.04
-## (The critic after 2a484bb: the stops seen from the game's camera - taller;
-## the runners' bright steel top, worn by the cart's wheels.)
-const RAIL_STOP := Vector3(0.3, 0.5, 0.36)
-const COLOR_RAIL_TOP := Color(0.78, 0.8, 0.84)
 const GAS_MODEL := "gas_cylinder"
 const DROP_NAME := "Drop%d"
 const COLOR_PIT := Color(0.02, 0.02, 0.025)
@@ -184,9 +173,6 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 			# The kitchen's gas cylinder (task 4): the model of the cylinder, taller.
 			barrel.model_override = GAS_MODEL
 		geometry.add_child(barrel)
-	# Rules §8як.9: the fused's rails.
-	for index in range(0, layout.rails.size() - 1, 2):
-		geometry.add_child(_rail(layout.rails[index], layout.rails[index + 1], index / 2))
 	for index in layout.hatches.size():
 		var inward := _wall_side(layout, layout.hatches[index])
 		geometry.add_child(_hatch(layout.hatches[index], index, inward, hatch_lid(layout, layout.hatches[index], inward)))
@@ -706,67 +692,3 @@ static func _hatch_lid(hole: Rect2, inward: Vector2, lid: Rect2, floor_y: float,
 			hinge.rotation.x = PI * 0.5
 		holder.add_child(hinge)
 	return holder
-
-
-## Rules §8як.9: the rail `from` - `to` (the room's floor) the fused rides: two
-## steel runners, their sleepers, the yellow-black stops at its ends past them.
-static func _rail(from: Vector2, to: Vector2, index: int) -> Node3D:
-	var rail := Node3D.new()
-	rail.name = RAIL_NAME % index
-	var along := (to - from).normalized()
-	var side := Vector2(-along.y, along.x)
-	var length := from.distance_to(to) + 1.0
-	var middle := (from + to) * 0.5
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = COLOR_FRAME
-	steel.metallic = 0.6
-	steel.roughness = 0.4
-	var turn := atan2(along.x, along.y)
-	for gauge: float in [-0.5, 0.5]:
-		var at := middle + side * RAIL_GAUGE * gauge
-		var box := BoxMesh.new()
-		box.size = Vector3(RAIL_WIDE, RAIL_HIGH, length)
-		box.material = steel
-		var runner := MeshInstance3D.new()
-		runner.name = "Runner%d" % (0 if gauge < 0.0 else 1)
-		runner.mesh = box
-		runner.position = Vector3(at.x, RAIL_HIGH * 0.5, at.y)
-		runner.rotation.y = turn
-		rail.add_child(runner)
-		var top := BoxMesh.new()
-		top.size = Vector3(RAIL_WIDE * 0.6, 0.006, length)
-		var bright := StandardMaterial3D.new()
-		bright.albedo_color = COLOR_RAIL_TOP
-		bright.metallic = 0.85
-		bright.roughness = 0.22
-		top.material = bright
-		var face := MeshInstance3D.new()
-		face.name = "Top%d" % (0 if gauge < 0.0 else 1)
-		face.mesh = top
-		face.position = Vector3(at.x, RAIL_HIGH + 0.003, at.y)
-		face.rotation.y = turn
-		face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		rail.add_child(face)
-	var sleeper_mesh := BoxMesh.new()
-	sleeper_mesh.size = Vector3(RAIL_GAUGE + 0.2, 0.02, 0.12)
-	sleeper_mesh.material = steel
-	var sleepers := int(length / 0.9)
-	for step in sleepers + 1:
-		var at := from.lerp(to, float(step) / maxf(sleepers, 1))
-		var sleeper := MeshInstance3D.new()
-		sleeper.mesh = sleeper_mesh
-		sleeper.position = Vector3(at.x, 0.01, at.y)
-		sleeper.rotation.y = turn
-		rail.add_child(sleeper)
-	for end: Vector2 in [from - along * 0.5, to + along * 0.5]:
-		var box := BoxMesh.new()
-		box.size = Vector3(RAIL_GAUGE + 0.2, RAIL_STOP.y, RAIL_STOP.z)
-		box.material = T2Materials.stripe()
-		var stop := MeshInstance3D.new()
-		stop.name = "Stop%d" % (0 if end.distance_to(from) < end.distance_to(to) else 1)
-		stop.mesh = box
-		stop.position = Vector3(end.x, RAIL_STOP.y * 0.5, end.y)
-		stop.rotation.y = turn
-		stop.add_to_group(ShaftLook.MARKINGS_GROUP)
-		rail.add_child(stop)
-	return rail

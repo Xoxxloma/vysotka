@@ -374,13 +374,8 @@ class Watcher:
 				_fused_at[id] = body.global_position
 				continue
 			var from: Vector3 = _fused_at[id]
+			# Rules 8як.9 since question 41 (the workshops' healer): no rail - never off his first place.
 			var moved := Vector2(body.global_position.x - from.x, body.global_position.z - from.z).length()
-			# Rules 8як.9 (2a484bb): one on a rail rides it - said only off his rail.
-			var rail_from: Variant = body.get(&"rail_from")
-			var rail_to: Variant = body.get(&"rail_to")
-			if rail_from is Vector3 and rail_to is Vector3 and (rail_from as Vector3) != Vector3.INF:
-				var on := Geometry3D.get_closest_point_to_segment(body.global_position, rail_from, rail_to)
-				moved = Vector2(body.global_position.x - on.x, body.global_position.z - on.z).length()
 			if moved <= FUSED_DRIFT or _fused_said.has(id):
 				continue
 			_fused_said[id] = true
