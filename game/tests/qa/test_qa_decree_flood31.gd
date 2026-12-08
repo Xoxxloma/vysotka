@@ -12,6 +12,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const MARK := "func lay_islands("
+const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const SLOW := 0.8
 const ISLAND := 2.5
 const KNOBS := {
@@ -65,8 +66,42 @@ func test_the_flood_slows_and_holds_the_dashes() -> bool:
 		check_eq(player.get_dash_charges(), player.get_max_dash_charges(), "§8ям.9 on an island the dashes recharge as usual")
 	var stats: Dictionary = flood.get(&"counters") if flood.get(&"counters") is Dictionary else {}
 	check(stats.has("island_share") and stats.has("dashes"), "§8ям.9 the record: the share on the islands and the dashes: %s" % [stats.keys()])
+	_no_signal_in_the_flood()
 	await finish()
 	return true
+
+
+## 8yam.9: the water dark and murky, no teal and no red - the water's colour (its shader's water_color), the
+## islands' decks, the splashes: none a signal (red, teal, violet, our ochre), as test_qa_colors reads them.
+## game-developer-3: Arena/Geometry/Flood - Water, Island<N>, the splashes' CPUParticles3D.
+func _no_signal_in_the_flood() -> void:
+	var root := arena.get_node_or_null(^"Geometry/Flood")
+	check(root != null, "control: the flood's nodes (Arena/Geometry/Flood)")
+	if root == null:
+		return
+	var colours: Array[Array] = []
+	var water := root.get_node_or_null(^"Water") as MeshInstance3D
+	check(water != null and water.material_override is ShaderMaterial, "control: the water's shader")
+	if water != null and water.material_override is ShaderMaterial:
+		var tint: Variant = (water.material_override as ShaderMaterial).get_shader_parameter(&"water_color")
+		check(tint is Color, "control: the water's water_color")
+		if tint is Color:
+			colours.append(["the water", tint])
+	for node in root.find_children("*", "", true, false):
+		if node is MeshInstance3D and node != water:
+			var mesh := node as MeshInstance3D
+			var material: Material = mesh.material_override if mesh.material_override != null else (mesh.get_active_material(0) if mesh.mesh != null else null)
+			if material is StandardMaterial3D:
+				colours.append([String(node.name), (material as StandardMaterial3D).albedo_color])
+		elif node is CPUParticles3D:
+			colours.append([String(node.name), (node as CPUParticles3D).color])
+	var wrong: Array[String] = []
+	for pair: Array in colours:
+		var kind: StringName = COLORS.signal_of(pair[1])
+		if kind != &"":
+			wrong.append("%s %s (%s)" % [pair[0], pair[1], kind])
+	check(colours.size() >= 2, "control: the flood's colours read: %d" % colours.size())
+	check(wrong.is_empty(), "§8ям.9 the water, the islands, the splashes - no signal colour: %s" % [wrong])
 
 
 ## One water for all: an enemy's pace in the water x0.8 of on an island; «Разрядник» strikes the ones in
