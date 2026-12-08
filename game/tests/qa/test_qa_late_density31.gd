@@ -138,7 +138,7 @@ func _walk(run_seed: int, value: float) -> Dictionary:
 		if kind == &"" or not await walk_through(kind):
 			break
 	# The knob's value as the game has it (read by its rooms by now).
-	out["default"] = Tuning.f(KNOB, -1.0)
+	out["default"] = game_knob(KNOB)
 	await finish()
 	return out
 

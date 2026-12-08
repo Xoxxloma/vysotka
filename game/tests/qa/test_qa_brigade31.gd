@@ -48,8 +48,8 @@ func test_the_brigade_never_stands_out_of_its_break() -> bool:
 	if brigade == null:
 		await finish()
 		return true
-	check_near(Tuning.f(&"t2boss/speed", -1.0), SPEED, "§8ял.8 t2boss/speed 3", 0.001)
-	check_near(Tuning.f(&"t2boss/break_sec", -1.0), BREAK_SEC, "§8ял.8 t2boss/break_sec 1", 0.001)
+	check_near(game_knob(&"t2boss/speed"), SPEED, "§8ял.8 t2boss/speed 3", 0.001)
+	check_near(game_knob(&"t2boss/break_sec"), BREAK_SEC, "§8ял.8 t2boss/break_sec 1", 0.001)
 	var points := _free_points()
 	check(points.size() >= 20, "control: the hall's free floor read: %d points" % points.size())
 	var rng := RandomNumberGenerator.new()
@@ -214,7 +214,7 @@ func test_the_billets_fly_at_a_hero_6_m_off() -> bool:
 		await finish()
 		return true
 	for pair: Array in [[&"t2boss/throw_from", THROW_FROM], [&"t2boss/throw_radius", 1.5], [&"t2boss/throw_warn", THROW_WARN], [&"t2boss/throw_period", THROW_PERIOD]]:
-		check_near(Tuning.f(pair[0], -1.0), float(pair[1]), "§8ял.8 %s %s" % [pair[0], pair[1]], 0.001)
+		check_near(game_knob(pair[0]), float(pair[1]), "§8ял.8 %s %s" % [pair[0], pair[1]], 0.001)
 	# Its damage as the rule's (tier 2's multiplier off), the hero in reach of it.
 	knob(&"t2/enemy_dmg", 1.0)
 	player.health.invulnerable = false
@@ -241,9 +241,11 @@ func test_the_billets_fly_at_a_hero_6_m_off() -> bool:
 			next_move = clock.now + 3.0
 		await physics_frames(1)
 		for row in throws:
-			var billet: Node = row["billet"]
-			if not is_instance_valid(billet) or float(row["landed"]) >= 0.0:
+			# A cooled billet is freed: checked before it is typed (game-developer2).
+			var held: Variant = row["billet"]
+			if not is_instance_valid(held) or float(row["landed"]) >= 0.0:
 				continue
+			var billet := held as Node
 			var circle := billet.get_node_or_null(^"Telegraph") as Node3D
 			row["shown"] = bool(row["shown"]) or (circle != null and circle.is_visible_in_tree())
 			if bool(billet.call(&"is_landed")):

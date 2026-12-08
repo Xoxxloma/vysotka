@@ -787,6 +787,14 @@ func code_mentions(key: String) -> bool:
 	return code_holds("&\"%s\":" % key)
 
 
+## A knob's value as the game has it, NAN while the game has not read the key - never registering it:
+## Tuning.f(key, fallback) on a key nobody read makes the fallback its default for the whole run
+## (game-developer2, task 31: a test's Tuning.f(&"t2boss/speed", -1.0) before the Brigade read it ran the
+## Brigade at 0.05).
+static func game_knob(key: StringName) -> float:
+	return Tuning.f(key, 0.0) if Tuning.has_key(key) else NAN
+
+
 ## Rules 8н.13 (task 19): a constant of the game's interface as the screen shows it - a key
 ## of the table of strings through game-developer2's Strings.of(), the text as it is
 ## while the code has no Strings (res://text/strings.gd).

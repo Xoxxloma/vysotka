@@ -18,8 +18,9 @@ const WELDER_31 := "&\"welder/cooldown\": 2.0"
 const PERIOD_31 := "&\"inspector/period\": 4.0"
 const KEEP_31 := "&\"inspector/keep_min\": 5.0"
 const HINT := "&\"HINT_INSPECTOR\""
-## game-developer's marker of the inspector's own blow (his commit names it).
+## game-developer's marker of the inspector's own blow, and its hit's tag.
 const BLOW_31 := "&\"inspector/blow_damage\":"
+const BLOW_TAG := &"stamp_blow"
 const WARN := 0.6
 const BEAM := 2.0
 const REST_OLD := 3.0
@@ -157,9 +158,12 @@ func test_the_inspector_strikes_with_his_stamp_close_up() -> bool:
 		await physics_frames(1)
 		if player_hits.size() > from_hits:
 			var hit: HitInfo = player_hits[-1]
+			from_hits = player_hits.size()
+			# His blow's hits only (game-developer: the tag stamp_blow).
+			if hit.tag != BLOW_TAG:
+				continue
 			hits.append(clock.now)
 			damage.append(hit.amount)
-			from_hits = player_hits.size()
 			await physics_frames(8)
 			pushed.append(flat_distance(player.global_position, inspector.global_position))
 			# Back in front of him for the next.

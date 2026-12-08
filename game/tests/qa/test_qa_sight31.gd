@@ -46,9 +46,10 @@ func test_no_enemy_waits_behind_a_machine() -> bool:
 	for enemy in waves.get_enemies():
 		kill(enemy)
 	await physics_frames(5)
-	check_near(Tuning.f(KNOB, -1.0), NO_SIGHT, "§8ял.1 ai/no_sight_sec's default 1 s", 0.001)
 	for case: Array in CASES:
 		await _case(StringName(case[0]), String(case[1]), float(case[2]))
+	# Its default as the game has it, the enemies having read it by now.
+	check_near(game_knob(KNOB), NO_SIGHT, "§8ял.1 ai/no_sight_sec's default 1 s", 0.001)
 	await finish()
 	return true
 

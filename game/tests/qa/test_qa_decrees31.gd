@@ -23,11 +23,11 @@ func test_the_decrees_knobs_order_and_tiers() -> bool:
 	if not awaits_text(MARK, "rules 8ям.4: the decrees"):
 		return true
 	await start_main(31901, {})
-	# The game's own defaults (F1), each read once before.
+	# The game's own defaults (F1) - the keys as the game registered them (never read here first).
 	for pair: Array in [[&"decree/enabled", 1.0], [&"decree/force", 0.0], [&"decree/per_tier", 2.0]]:
-		Tuning.f(pair[0], -1.0)
+		check(Tuning.has_key(pair[0]), "control: the game has read %s" % pair[0])
 		check_near(Tuning.default_of(pair[0]), float(pair[1]), "§8ям.4 %s %s in the game" % [pair[0], pair[1]], 0.001)
-	check_near(Tuning.f(&"decree/enabled", -1.0), 0.0, "§8ям.4 a test's decree/enabled 0 (TestCase)", 0.001)
+	check_near(game_knob(&"decree/enabled"), 0.0, "§8ям.4 a test's decree/enabled 0 (TestCase)", 0.001)
 	# decree/force N: the N-th of 8yam.6-11; 0 and past 6 none.
 	for n in range(0, ORDER.size() + 2):
 		knob(&"decree/force", float(n))
