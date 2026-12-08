@@ -64,6 +64,8 @@ func _take_model(scene: Node3D) -> void:
 		idle_animation = _named(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
 		death_animation = _named(DEATH_CLIP)
+		# Task 30.5: from its fall to lying in t2/death_sec (the tier 1 creep's).
+		fit_death(DEATH_CLIP)
 	_dress_pack()
 	_apply_movement(true)
 

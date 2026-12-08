@@ -88,6 +88,21 @@ const FLINCH_NODE := "Flinch"
 ## The clip of death, from `death_from` seconds of it. Empty: no corpse.
 @export var death_animation: String = ""
 @export var death_from: float = 0.0
+## Task 30.5 (the author: «очень долгая анимация смерти у крипов на втором
+## уровне»): a look that fits its death (fit_death) plays its clip's window -
+## from its fall to lying (DEATH_WINDOWS) - in t2/death_sec seconds (the tier 1
+## creep's 1.05), the corpse lying from the window's end; t2/death_sec 0, the
+## clip whole from death_from at its own speed as before.
+const DEATH_SEC_KEY := &"t2/death_sec"
+## The borrowed deaths' windows (seconds of the clip): from the fall's start to
+## lying (dev2's measure of the hips on the tier 2 models: death_knee stands and
+## sways 1.3 s, kneels, falls, lies from 2.7; death_flyback lies from 1.4).
+const DEATH_WINDOWS: Dictionary[String, Vector2] = {
+	"death_knee": Vector2(1.3, 2.7),
+	"death_flyback": Vector2(0.0, 1.4),
+}
+## The fitted death's window (fit_death); none: (INF, INF).
+var death_window: Vector2 = Vector2.INF
 ## The corpse lies this long after its clip, then sinks this deep in this time.
 const CORPSE_LINGER := 0.8
 const CORPSE_SINK := 0.8
@@ -720,6 +735,21 @@ func _on_damaged(hit: HitInfo) -> void:
 		flinch(hit.direction if hit != null else Vector3.ZERO)
 
 
+## Task 30.5: the death of `clip_name` (DEATH_WINDOWS) played in t2/death_sec -
+## tier 2's enemies' looks, after their death_animation is set.
+func fit_death(clip_name: String) -> void:
+	if not DEATH_WINDOWS.has(clip_name):
+		return
+	death_window = DEATH_WINDOWS[clip_name]
+	# Read now: in the F1 panel before the first death.
+	Tiers.tuned(DEATH_SEC_KEY)
+
+
+## Seconds its death's window plays in (0: the clip whole at its own speed).
+func death_seconds() -> float:
+	return maxf(Tiers.tuned(DEATH_SEC_KEY), 0.0) if death_window.is_finite() else 0.0
+
+
 ## The model leaves the dying character as a corpse; see the top of the file.
 func _on_died(hit: HitInfo) -> void:
 	# §8як.11: the dead are no danger - no red silhouette through a column.
@@ -743,10 +773,20 @@ func _on_died(hit: HitInfo) -> void:
 	model.reparent(corpse, true)
 	var clip := animation_player.get_animation(death_animation)
 	animation_player.speed_scale = 1.0
-	animation_player.play(death_animation, BLEND_SEC)
-	animation_player.seek(death_from, true)
+	var played := maxf(clip.length - death_from, 0.0)
+	var seconds := death_seconds()
+	if seconds > 0.0:
+		# Task 30.5: its window in `seconds`, the corpse lying from its end.
+		var start := clampf(death_window.x, 0.0, clip.length)
+		var end := clampf(death_window.y, start, clip.length)
+		var speed := (end - start) / seconds if end > start else 1.0
+		animation_player.play_section(death_animation, start, end, BLEND_SEC, speed)
+		played = (end - start) / speed
+	else:
+		animation_player.play(death_animation, BLEND_SEC)
+		animation_player.seek(death_from, true)
 	var sink := corpse.create_tween()
-	sink.tween_interval(maxf(clip.length - death_from, 0.0) + CORPSE_LINGER)
+	sink.tween_interval(played + CORPSE_LINGER)
 	sink.tween_property(corpse, ^"position:y", corpse.position.y - CORPSE_SINK, CORPSE_SINK_SEC)
 	sink.tween_callback(corpse.queue_free)
 	if spot != null:

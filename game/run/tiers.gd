@@ -69,6 +69,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2/forks": 1.0,
 	## §8с.12: the stairs heal this (not tier/rest_heal).
 	&"t2/stair_heal": 50.0,
+	## Task 30.5 (the author: «очень долгая анимация смерти у крипов на втором
+	## уровне»): tier 2's enemies' deaths, from the fall to lying, in this many
+	## seconds (the tier 1 creep's 1.05; death_knee was 4.4 s, the corpse gone
+	## after 5.8); 0, each clip whole at its own speed as before (CharacterVisual.fit_death).
+	&"t2/death_sec": 1.05,
 	## Rules §8т.4 (task 21, idea 4) with §8яв.2-2в (task 24): tier 2's waves -
 	## tier 1's tables with its roles swapped (Workforce), a creep's slot this
 	## many shock-workers (8 -> 6); an inspector's slot in a fight's second wave

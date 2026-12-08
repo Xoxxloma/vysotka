@@ -91,6 +91,8 @@ func _take_model(scene: Node3D) -> void:
 		idle_animation = _named(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
 		death_animation = _named(DEATH_CLIP)
+		# Task 30.5: from its fall to lying in t2/death_sec (the tier 1 creep's).
+		fit_death(DEATH_CLIP)
 	if library.has_animation(JAB_CLIP):
 		jab_blow = MixamoClip.impact_of(library.get_animation(JAB_CLIP), skeleton)
 	_hold_forks()
