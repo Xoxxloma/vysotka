@@ -614,14 +614,24 @@ func _on_chamber_offered(module_id: StringName) -> void:
 	_open_chambers(module_id, false)
 
 
+## The circle for `id`: an augmentation on the director's offer goes into the
+## chambers the director takes it into (RunDirector.augment_chambers - the
+## storekeeper's exchange only a chamber holding one, task 30.1); a module bought
+## before the climb, into those the drum takes it into.
 func _open_chambers(id: StringName, can_back: bool) -> void:
 	if _drum_controller == null:
 		return
 	var allowed: Array[int] = []
-	for chamber in _drum_controller.drum.chamber_count():
-		if _drum_controller.can_install(chamber, id):
-			allowed.append(chamber)
-	chambers.open(id, _drum_controller.drum, allowed, can_back, roundi(TierRewards.tuned(&"reward/module_scrap")))
+	var note := &""
+	if _director != null and _director.offered_augments().has(id):
+		allowed = _director.augment_chambers(id)
+		if _director.is_augment_exchange():
+			note = ChamberChoiceScreen.NOTE_EXCHANGE
+	else:
+		for chamber in _drum_controller.drum.chamber_count():
+			if _drum_controller.can_install(chamber, id):
+				allowed.append(chamber)
+	chambers.open(id, _drum_controller.drum, allowed, can_back, roundi(TierRewards.tuned(&"reward/module_scrap")), note)
 
 
 func _on_chamber_chosen(chamber: int) -> void:
@@ -629,9 +639,13 @@ func _on_chamber_chosen(chamber: int) -> void:
 		return
 	var id := chambers.augment()
 	if _director.offered_augments().has(id):
-		_director.take_augment(id, chamber)
+		# Task 30.1: the circle shut itself - a chamber the director turns down
+		# brings the same cards back, never a paused room with no screen.
+		if not _director.take_augment(id, chamber):
+			_on_augment_offered(_director.offered_augments())
 	elif _director.state == RunDirector.State.INSTALL:
-		_director.install_carried(id, chamber)
+		if not _director.install_carried(id, chamber):
+			_open_chambers(id, false)
 
 
 ## Esc on the circle: back to the same three cards.

@@ -606,6 +606,21 @@ func install(chamber: int, id: StringName) -> StringName:
 	return replaced
 
 
+## Rules §8ш.3: the storekeeper's exchange - `id` into `chamber` in place of the
+## one it holds (Drum.exchange), psychosis refit as after an install. Returns
+## the one given up; ModuleDb.NONE, nothing changed, when it may not be done.
+func exchange(chamber: int, id: StringName) -> StringName:
+	if not drum.can_exchange(chamber, id):
+		return ModuleDb.NONE
+	var given := drum.exchange(chamber, id)
+	_bought.erase(given)
+	psychosis.fit(drum.module_ids())
+	_unseal_if_due(true)
+	Events.drum_changed.emit()
+	_refresh_psychosis()
+	return given
+
+
 ## «Перестановка» (rules §8м.3, game-developer2's): `a` and `b` trade what they
 ## hold (Drum.swap_chambers: the cursed chamber and the hammer stay); no
 ## cooldown, no psychosis - the same modules in the drum. False when it cannot.

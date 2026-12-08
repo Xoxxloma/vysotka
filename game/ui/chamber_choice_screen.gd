@@ -22,6 +22,8 @@ signal back
 const TITLE_FORMAT := &"CHAMBER_TITLE"
 const NOTE_EMPTY := &"CHAMBER_NOTE_EMPTY"
 const NOTE_REPLACE := &"CHAMBER_NOTE_REPLACE"
+## The storekeeper's exchange (§8ш.3): the new one in the given-up one's place, nothing for it.
+const NOTE_EXCHANGE := &"CHAMBER_NOTE_EXCHANGE"
 const KEYS_TEXT := &"CHAMBER_KEYS"
 const KEYS_BACK_TEXT := &"CHAMBER_KEYS_BACK"
 const CIRCLE_RADIUS := 170.0
@@ -120,8 +122,8 @@ func _input(event: InputEvent) -> void:
 
 ## Shows the circle of `drum` for the augmentation `id`: it may go into the
 ## chambers `allowed`; `can_back`: Esc goes back to the cards; `scrap`: what a
-## replaced one brings.
-func open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap: int) -> void:
+## replaced one brings; `note`: a line's key in place of the empty/replace one.
+func open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap: int, note: StringName = &"") -> void:
 	_id = id
 	_drum = drum
 	_allowed = allowed.duplicate()
@@ -129,7 +131,10 @@ func open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap
 	_selected = _allowed[0] if not _allowed.is_empty() else -1
 	var def := ModuleDb.get_def(id)
 	_title.text = Strings.of(TITLE_FORMAT) % (def.title if def != null else String(id))
-	_note.text = Strings.of(NOTE_EMPTY) if drum.has_empty() else Strings.of(NOTE_REPLACE) % scrap
+	if note != &"":
+		_note.text = Strings.of(note)
+	else:
+		_note.text = Strings.of(NOTE_EMPTY) if drum.has_empty() else Strings.of(NOTE_REPLACE) % scrap
 	_keys_count = drum.chamber_count()
 	_redraw_keys()
 	for chamber in _names.size():

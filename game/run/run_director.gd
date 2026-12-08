@@ -4228,16 +4228,27 @@ func offered_augments() -> Array[StringName]:
 
 
 ## The chambers `id` may go into now (§8б.9): an empty one while there is one,
-## else any but the cursed one.
+## else any but the cursed one. The storekeeper's exchange (§8ш.3): only a
+## chamber holding an augmentation, empty ones left or not (Drum.can_exchange).
+## The circle's screen shows these (RunOverlay._open_chambers).
 func augment_chambers(id: StringName) -> Array[int]:
 	var out: Array[int] = []
 	if _drum == null:
 		return out
-	var held: Array[int] = _augment_chambers_held() if _augment_swap else ([] as Array[int])
+	if _augment_swap:
+		for chamber in _augment_chambers_held():
+			if _drum.drum.can_exchange(chamber, id):
+				out.append(chamber)
+		return out
 	for chamber in _drum.drum.chamber_count():
-		if _drum.can_install(chamber, id) and (not _augment_swap or held.has(chamber)):
+		if _drum.can_install(chamber, id):
 			out.append(chamber)
 	return out
+
+
+## True while the augmentations on offer are the storekeeper's exchange (§8ш.3).
+func is_augment_exchange() -> bool:
+	return state == State.CHOOSE and _augment_swap and not _augment_offer.is_empty()
 
 
 ## Puts the augmentation on offer `id` into `chamber` (§8б.9); what it replaces
@@ -4247,7 +4258,7 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	if state != State.CHOOSE or not _augment_offer.has(id) or not augment_chambers(id).has(chamber):
 		return false
 	var offered := _augment_offer.duplicate()
-	var replaced := _drum.install(chamber, id)
+	var replaced := _drum.exchange(chamber, id) if _augment_swap else _drum.install(chamber, id)
 	# §8ш.3: the storekeeper's exchange - the old one his, no scrap for it.
 	if replaced != ModuleDb.NONE and not _augment_swap:
 		_add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))

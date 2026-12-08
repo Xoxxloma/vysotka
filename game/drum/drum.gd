@@ -311,6 +311,29 @@ func install(chamber: int, id: StringName) -> StringName:
 	return replaced
 
 
+## Rules §8ш.3 (the storekeeper's exchange): `id` may go into `chamber` in place
+## of what it holds - a loaded chamber of a preset drum, never an empty one, never
+## the cursed one, never an id the drum has. §8б.9's «empty ones first» binds an
+## install, not this: the old one is given up (task 30.1 - with an empty chamber
+## left the exchange had no chamber at all and the game stood paused).
+func can_exchange(chamber: int, id: StringName) -> bool:
+	if not is_preset_drum() or chamber < 0 or chamber >= _layout.size():
+		return false
+	var held := _layout[chamber]
+	return held != DrumPresets.EMPTY and held != DrumPresets.CURSED and ModuleDb.has(id) and not _layout.has(id)
+
+
+## Puts `id` into `chamber` in place of what it holds (can_exchange). Returns the
+## one given up; a call can_exchange() rejects is an error and changes nothing.
+func exchange(chamber: int, id: StringName) -> StringName:
+	if not can_exchange(chamber, id):
+		push_error("cannot exchange chamber %d for module `%s`" % [chamber, id])
+		return ModuleDb.NONE
+	var held := _layout[chamber]
+	_layout[chamber] = id
+	return held
+
+
 ## Rules §8у.13 (task 21, «Стартовый выбор»): the run's starting module `id` in
 ## `chamber` in place of what it holds - before the run, so not an install
 ## (§8б.9's empty chambers first do not bind it); never the cursed chamber, never
