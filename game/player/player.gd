@@ -135,6 +135,9 @@ var _seated: bool = false
 const STAND_SEC := 0.25
 ## Multiplier of the walking speed (the Grab sets it while an enemy is held).
 var speed_scale: float = 1.0
+## Rules §8ям.9 (task 31.14, «Затопление»): false - his dashes do not come
+## back (in the water); the flood's decree sets it, true again as it ends.
+var dash_recharge_on: bool = true
 
 var _aim_direction: Vector3 = Vector3.FORWARD
 var _aim_point: Vector3 = Vector3.ZERO
@@ -811,7 +814,7 @@ func _tick_dash_charges(delta: float) -> void:
 	if _dash_charges >= _dash_max_charges:
 		_dash_recharge = 0.0
 		return
-	if _dashing:
+	if _dashing or not dash_recharge_on:
 		return
 	_dash_recharge += delta
 	if _dash_recharge >= _tuned(&"player/dash_cooldown") - 0.00001:

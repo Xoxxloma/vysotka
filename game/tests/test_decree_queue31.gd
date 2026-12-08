@@ -132,6 +132,9 @@ func test_the_progress_runs_stands_and_melts() -> bool:
 	await seconds(1.0)
 	var stood: float = decree.get(&"progress")
 	check(stood > 0.7 and stood <= 1.05, "§8ям.8 the hero in it, nobody else: it runs (%.2f s in 1 s)" % stood)
+	var ring := place.find_child("ProgressRing", true, false) as MeshInstance3D
+	check(ring != null and ring.mesh != null, "the lead: its progress a ring along the circle")
+	check(place.find_child("Edge", true, false) != null, "the lead: the line on a dark edge")
 	# An enemy in the circle: it stands.
 	_freeze_enemies(decree, centre + Vector3(0.6, 0.0, 0.0))
 	await seconds(1.0)

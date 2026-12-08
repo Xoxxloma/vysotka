@@ -43,9 +43,20 @@ const SAY_NEXT := 4
 ## A state lasts this long before the boards say it.
 const SAY_AFTER := 0.8
 ## The institution's pale floor line - no signal colour.
-const LINE_COLOR := Color(0.9, 0.88, 0.8)
-const LINE_WIDTH := 0.12
+const LINE_COLOR := Color(0.97, 0.93, 0.78)
+const LINE_WIDTH := 0.14
 const LINE_LIFT := 0.025
+## Its dark edge each side; the progress ring inside it (its track dark).
+const EDGE_COLOR := Color(0.05, 0.05, 0.055)
+const EDGE_WIDTH := 0.035
+const PROGRESS_IN := 0.24
+const PROGRESS_WIDTH := 0.13
+## The stencil inside the circle (QUEUE_FLOOR, «МЕСТО В ОЧЕРЕДИ»): its letters'
+## height, their step along the arc, the arc's radius in from the line.
+const STENCIL_KEY := &"QUEUE_FLOOR"
+const STENCIL_HEIGHT := 0.2
+const STENCIL_STEP := 0.17
+const STENCIL_IN := 0.52
 const BAR_SIZE := Vector2(1.6, 0.16)
 const BAR_HEIGHT := 2.6
 const BAR_BACK := Color(0.05, 0.05, 0.06, 0.85)
@@ -76,6 +87,8 @@ var _said: int = SAY_WAIT
 var _say_for: float = 0.0
 var _bar_fill: MeshInstance3D
 var _bar_mesh: QuadMesh
+var _progress_ring: MeshInstance3D
+var _ring_share: float = -1.0
 var _fleeing: Array[Node3D] = []
 var _flee_left: float = 0.0
 ## The boards' line to say and the boards not told yet (the decree's own
@@ -403,17 +416,26 @@ func _draw() -> void:
 	root.name = "QueuePlace"
 	root.position = Vector3(centre.x, 0.0, centre.z)
 	own(root)
-	# The line on the floor.
-	var ring := MeshInstance3D.new()
-	ring.name = "Line"
-	ring.mesh = _ring_mesh(radius, LINE_WIDTH)
-	ring.position.y = LINE_LIFT
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var line := StandardMaterial3D.new()
-	line.albedo_color = LINE_COLOR
-	line.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring.material_override = line
+	# The line on the floor (the lead after the frames: an office's floor paint,
+	# warm white on a dark edge - read on the pale tiles and the dark concrete).
+	var edge := _floor_ring("Edge", radius, LINE_WIDTH + 2.0 * EDGE_WIDTH, EDGE_COLOR, LINE_LIFT)
+	root.add_child(edge)
+	var ring := _floor_ring("Line", radius, LINE_WIDTH, LINE_COLOR, LINE_LIFT + 0.002)
 	root.add_child(ring)
+	# The progress along the circle, clockwise from the north (amber); its track dark.
+	root.add_child(_floor_ring("Track", radius - PROGRESS_IN, PROGRESS_WIDTH, EDGE_COLOR, LINE_LIFT))
+	_progress_ring = MeshInstance3D.new()
+	_progress_ring.name = "ProgressRing"
+	_progress_ring.position.y = LINE_LIFT + 0.004
+	_progress_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var amber := StandardMaterial3D.new()
+	amber.albedo_color = Decree.AMBER
+	amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	amber.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_progress_ring.material_override = amber
+	root.add_child(_progress_ring)
+	# The stencil inside it, along its southern arc (upright for the camera).
+	_stencil(root)
 	# The sign on its stand at the circle's edge, towards the room's middle.
 	var middle := arena.layout.bounds().get_center()
 	var toward := Vector2(middle.x - centre.x, middle.y - centre.z)
@@ -482,6 +504,9 @@ func _draw() -> void:
 
 
 func _bar() -> void:
+	if _progress_ring != null and absf(share() - _ring_share) > 0.002:
+		_ring_share = share()
+		_progress_ring.mesh = _arc_mesh(radius - PROGRESS_IN, PROGRESS_WIDTH, _ring_share) if _ring_share > 0.002 else null
 	if _bar_fill == null:
 		return
 	var width := BAR_SIZE.x * share()
@@ -499,6 +524,83 @@ static func _bar_material(color: Color, priority: int) -> StandardMaterial3D:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.render_priority = priority
 	return material
+
+
+## A painted ring on the floor: `width` round `r`, `color`, `lift` over the floor.
+static func _floor_ring(ring_name: String, r: float, width: float, color: Color, lift: float) -> MeshInstance3D:
+	var ring := MeshInstance3D.new()
+	ring.name = ring_name
+	ring.mesh = _ring_mesh(r, width)
+	ring.position.y = lift
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ring.material_override = paint
+	return ring
+
+
+## `share` of a flat ring round `r`, clockwise on the screen from its north
+## (the camera looks north: -Z up the screen, +X right).
+static func _arc_mesh(r: float, width: float, share_of: float) -> ArrayMesh:
+	var segments := maxi(ceili(64.0 * share_of), 1)
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for i in segments + 1:
+		var angle := TAU * share_of * float(i) / float(segments)
+		var way := Vector3(sin(angle), 0.0, -cos(angle))
+		vertices.append(way * (r - width * 0.5))
+		vertices.append(way * (r + width * 0.5))
+		normals.append(Vector3.UP)
+		normals.append(Vector3.UP)
+	for i in segments:
+		var a := i * 2
+		indices.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## The stencil (QUEUE_FLOOR) letter by letter along the circle's southern arc,
+## inside its line, each upright for the camera (its top to the middle); none
+## while the strings table has no such line.
+func _stencil(root: Node3D) -> void:
+	var text := Strings.of(STENCIL_KEY)
+	if text.is_empty() or text == String(STENCIL_KEY):
+		return
+	var r := radius - STENCIL_IN
+	var count := text.length()
+	var step := STENCIL_STEP / maxf(r, 0.1)
+	var holder := Node3D.new()
+	holder.name = "Stencil"
+	holder.position.y = LINE_LIFT + 0.003
+	root.add_child(holder)
+	for i in count:
+		var letter := text.substr(i, 1)
+		if letter == " ":
+			continue
+		var angle := (float(i) - float(count - 1) * 0.5) * step
+		var label := Label3D.new()
+		label.text = letter
+		label.font_size = 64
+		label.pixel_size = STENCIL_HEIGHT / 64.0
+		label.modulate = LINE_COLOR
+		label.outline_size = 10
+		label.outline_modulate = EDGE_COLOR
+		label.shaded = false
+		label.double_sided = false
+		var right := Vector3(cos(angle), 0.0, -sin(angle))
+		var up := Vector3(-sin(angle), 0.0, -cos(angle))
+		label.basis = Basis(right, up, right.cross(up))
+		label.position = Vector3(sin(angle), 0.0, cos(angle)) * r
+		holder.add_child(label)
 
 
 ## A flat ring of `width` round `r` on the floor (XZ).

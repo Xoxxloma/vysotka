@@ -243,6 +243,9 @@ var _aura_left: float = 0.0
 var _freeze_left: float = 0.0
 ## «Конспект» (rules §8л.13): seconds left of the slow and how fast it walks then.
 var _slow_left: float = 0.0
+## Rules §8ям.9 (task 31.14): the floor's say over its walk (the flood's water
+## `decree/flood_slow`), set by a decree every tick, 1 as it ends.
+var floor_pace: float = 1.0
 var _slow_scale: float = 1.0
 ## Who holds this enemy in the air (the player's Grab); null when nobody does.
 var _holder: Node3D
@@ -625,7 +628,7 @@ func is_slowed() -> bool:
 func pace() -> float:
 	var enraged := tune(&"glitch/enrage_speed") if is_enraged() else 1.0
 	var raged := 1.0 + aura_rage() if in_aura() else 1.0
-	return enraged * raged * (_slow_scale if is_slowed() else 1.0)
+	return enraged * raged * (_slow_scale if is_slowed() else 1.0) * floor_pace
 
 
 ## Multiplier of the pause after an attack: less than 1 while enraged, and in a

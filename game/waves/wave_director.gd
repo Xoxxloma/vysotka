@@ -104,6 +104,10 @@ var _room_time: float = 0.0
 ## looped waves wait for its circle clear of enemies. Never asked for the
 ## first wave; stop() forgets it.
 var next_gate: Callable = Callable()
+## Rules §8ям.9 (task 31.14): a decree's own spawn points (the flood's by its
+## islands) for the waves that do not come in by the ways (from_world false);
+## empty - the room's. stop() forgets them.
+var spawn_points: Array[Vector3] = []
 ## The wave time its alive count first fell to next_alive_max; -1: not yet.
 var _low_since: float = -1.0
 
@@ -163,6 +167,7 @@ func stop() -> void:
 	wave_count = 0
 	last_start_reason = &""
 	next_gate = Callable()
+	spawn_points = []
 
 
 ## One step of game time. Called from _physics_process; tests call it directly.
@@ -758,7 +763,7 @@ func _spawn_pending() -> void:
 ## Room spawn points not closer than wave/min_spawn_distance to the target, in a
 ## seeded random order. When none qualifies: only the farthest one.
 func _pick_spawn_points() -> Array[Vector3]:
-	var all := _arena.get_enemy_spawns()
+	var all: Array[Vector3] = spawn_points.duplicate() if not spawn_points.is_empty() else _arena.get_enemy_spawns()
 	if all.is_empty():
 		push_warning("WaveDirector: the room has no enemy spawn points, using its centre")
 		return [_arena.global_position]

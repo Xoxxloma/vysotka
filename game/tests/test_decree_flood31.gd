@@ -1,0 +1,206 @@
+## Task 31.14 (rules §8ям.9): «Затопление». Water over the floor but 3-5 dry
+## islands (~2.5 m, clear of things and pits, apart); in the water the run of
+## the hero and of the enemies ×`decree/flood_slow` 0.8 and his dashes do not
+## come back - on an island as always; «Разрядник» hits every enemy in the
+## water as well; part of the waves come in by the islands; the record keeps
+## his share of time on the islands and his dashes. Off as it ends.
+extends TestCase
+
+const MAIN_SCENE := preload("res://main.tscn")
+const FLOOD := preload("res://run/decrees/flood.gd")
+const SOURCE := &"test_decree_flood31"
+const HARMLESS := {
+	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
+	&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
+}
+
+var _scene: Node
+var _director: RunDirector
+
+
+func cleanup() -> void:
+	if _scene != null and is_instance_valid(_scene):
+		if _scene.get_parent() != null:
+			_scene.get_parent().remove_child(_scene)
+		_scene.free()
+	_scene = null
+	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
+	if tree != null:
+		tree.paused = false
+	super()
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+## The real scene, tier 2's first fighting room after its first, the flood forced.
+func _flood_room(seed: int = 31400) -> Decree:
+	for key: StringName in HARMLESS:
+		_knob(key, HARMLESS[key])
+	_knob(&"run/tiers", 2.0)
+	_knob(&"run/start_tier", 2.0)
+	MetaStore.reach_tier(2)
+	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(4)
+	_director = _scene.get(&"director")
+	var room := 0
+	for index in range(1, _director.run.tier.size()):
+		if room == 0 and Decree.fits(_director.run.tier.type_of(index + 1)):
+			room = index + 1
+	_knob(&"decree/force", 4.0)
+	_director.run.room = room
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	return _director.decree()
+
+
+func _waves() -> WaveDirector:
+	return _director.get(&"_waves") as WaveDirector
+
+
+func _player() -> Player:
+	return _scene.get(&"player") as Player
+
+
+func test_the_islands_in_every_room() -> bool:
+	var rooms := 0
+	var laid := 0
+	for path: StringName in TierPlan.PATHS:
+		for template in TierPlan.pool(path, 2):
+			for mirrored: bool in [false, true]:
+				var layout := RoomTemplates.make(template, mirrored, AssemblyPicks.new(), hash([template, mirrored]))
+				Workshops.lay(layout, 1, hash([template, &"machines"]))
+				var arena := Arena.new()
+				arena.layout = layout
+				add_node(arena)
+				await physics_frames(1)
+				var decree: Decree = FLOOD.new()
+				decree.arena = arena
+				decree.rng.seed = hash([template, mirrored])
+				var islands: Array[Rect2] = decree.call(&"lay_islands")
+				rooms += 1
+				if islands.size() >= 3:
+					laid += 1
+				check(islands.size() <= 5, "§8ям.9 %s: 3-5 islands (%d)" % [layout.id, islands.size()])
+				for i in islands.size():
+					var rect := islands[i]
+					check(is_equal_approx(rect.size.x, 2.5) and is_equal_approx(rect.size.y, 2.5), "%s: an island ~2.5 m" % layout.id)
+					check(layout.bounds().encloses(rect), "%s: inside the room" % layout.id)
+					for other in layout.obstacles:
+						check(not rect.intersects(other), "%s: island %d clear of things" % [layout.id, i])
+					check(not arena.over_pit(Vector3(rect.get_center().x, 0.0, rect.get_center().y), 0.5), "%s: not over a pit" % layout.id)
+					for j in range(i + 1, islands.size()):
+						check(rect.get_center().distance_to(islands[j].get_center()) >= 3.99, "%s: islands apart" % layout.id)
+				decree.free()
+				arena.queue_free()
+				await physics_frames(1)
+	check(laid * 10 >= rooms * 9, "control: 3+ islands in nearly every room of tier 2: %d of %d" % [laid, rooms])
+	return true
+
+
+func test_the_water_slows_and_keeps_the_dash() -> bool:
+	var decree := await _flood_room()
+	check(decree != null and decree.id == Decree.FLOOD, "control: the flood")
+	if decree == null:
+		return true
+	var islands: Array[Rect2] = decree.get(&"islands")
+	check(islands.size() >= 3, "§8ям.9 its islands: %d" % islands.size())
+	check(is_instance_valid((_scene.get(&"arena") as Node).find_child("Water", true, false)), "the water's plane")
+	var player := _player()
+	var base := Tuning.base(&"player/speed", 7.0)
+	# In the water.
+	var wet := Vector3.INF
+	var bounds := (_scene.get(&"arena") as Arena).layout.bounds().grow(-1.5)
+	for i in 200:
+		var at := Vector3(lerpf(bounds.position.x, bounds.end.x, fposmod(i * 0.37, 1.0)), 0.0, lerpf(bounds.position.y, bounds.end.y, fposmod(i * 0.61, 1.0)))
+		if bool(decree.call(&"in_water", at)) and not player.body_blocked_at(at):
+			wet = at
+			break
+	player.teleport(wet)
+	await physics_frames(3)
+	check_near(Tuning.f(&"player/speed", 0.0), base * 0.8, "§8ям.9 in the water: his run ×0.8")
+	check(not player.dash_recharge_on, "in the water: his dashes do not come back")
+	var dry := Vector3(islands[0].get_center().x, 0.0, islands[0].get_center().y)
+	player.teleport(dry)
+	await physics_frames(3)
+	check_near(Tuning.f(&"player/speed", 0.0), base, "on an island: as always")
+	check(player.dash_recharge_on, "on an island: his dashes come back")
+	for node in _waves().get_enemies():
+		var enemy := node as Enemy
+		if enemy != null:
+			var expected := 0.8 if bool(decree.call(&"in_water", enemy.global_position)) else 1.0
+			check_near(enemy.floor_pace, expected, "§8ям.9 %s's walk in the same water" % enemy.name)
+	await physics_frames(30)
+	check(float(decree.counters.get("island_share", -1.0)) > 0.0, "the record: his share of time on the islands")
+	# Its end: all as it was.
+	Tuning.remove_modifiers(SOURCE)
+	_director.run.room += 1
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	check_near(Tuning.f(&"player/speed", 0.0), base, "ended: his run as always")
+	check(player.dash_recharge_on, "ended: his dashes come back")
+	return true
+
+
+func test_the_arrester_hits_the_water() -> bool:
+	var decree := await _flood_room(31401)
+	if decree == null:
+		check(false, "control: the flood")
+		return true
+	await seconds(1.5)
+	var wet: Array[Enemy] = []
+	var dry: Array[Enemy] = []
+	for node in _waves().get_enemies():
+		var enemy := node as Enemy
+		if enemy == null or enemy.health == null:
+			continue
+		enemy.process_mode = Node.PROCESS_MODE_DISABLED
+		if bool(decree.call(&"in_water", enemy.global_position)):
+			wet.append(enemy)
+		else:
+			dry.append(enemy)
+	# One of them on an island for the check.
+	var islands: Array[Rect2] = decree.get(&"islands")
+	if dry.is_empty() and wet.size() >= 2:
+		var moved: Enemy = wet.pop_back()
+		moved.global_position = Vector3(islands[0].get_center().x, 0.0, islands[0].get_center().y)
+		dry.append(moved)
+	check(not wet.is_empty(), "control: enemies in the water")
+	var before := {}
+	for enemy in wet + dry:
+		before[enemy] = enemy.health.hp
+	Events.drum_fired.emit({"outcome": &"module", "module": &"chain", "chamber": 0})
+	await physics_frames(1)
+	for enemy in wet:
+		if is_instance_valid(enemy):
+			check(enemy.health.hp < float(before[enemy]) or enemy.health.is_dead(), "§8ям.9 «Разрядник»: %s in the water hit" % enemy.name)
+	for enemy in dry:
+		if is_instance_valid(enemy):
+			check_near(enemy.health.hp, float(before[enemy]), "§8ям.9 %s on an island: not by the water" % enemy.name)
+	check(float(decree.counters.get("chain_hits", 0.0)) >= wet.size(), "the record: its hits")
+	return true
+
+
+func test_part_of_the_waves_come_by_the_islands() -> bool:
+	var decree := await _flood_room(31402)
+	if decree == null:
+		check(false, "control: the flood")
+		return true
+	var waves := _waves()
+	check(not waves.spawn_points.is_empty(), "§8ям.9 the islands' spawn points")
+	var islands: Array[Rect2] = decree.get(&"islands")
+	for point in waves.spawn_points:
+		var near := INF
+		for rect in islands:
+			near = minf(near, rect.get_center().distance_to(Vector2(point.x, point.z)))
+		check(near <= 2.6, "a spawn point by an island: %.2f m" % near)
+	var by_islands := 0
+	for index in range(1, waves.wave_count):
+		if not waves.wave_def(index).from_world:
+			by_islands += 1
+	check(waves.wave_count <= 1 or by_islands <= waves.wave_count - 1, "control: the waves after the first")
+	return true

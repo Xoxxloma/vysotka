@@ -80,8 +80,8 @@ const SCOUT_WIDTH := 3.4
 const SCOUT_GAP := 0.08
 const SCOUT_SEPARATOR := " · "
 const COLOR_SCOUT := Palette.ALLY
-## §8ям.2: a decree's sign over the door's sign - its size, the gap to the
-## sign's top and between two of them, m.
+## §8ям.2: a decree's sign under the door's hint - its size, the gap to the
+## hint's foot and between two of them, m.
 const DECREE_SIZE := 0.62
 const DECREE_GAP := 0.1
 ## Neutral, as everything in a room that is not a character or a danger: the
@@ -109,8 +109,8 @@ var _text: String = ""
 ## §8л: the scouting's line under a fork's hint; "" for none.
 var _scout: Label3D
 var _scout_text: String = ""
-## Rules §8ям.2 (task 31): the decrees of the way behind it - their signs over
-## its sign, the Housekeeper's amber, side by side (set_decrees).
+## Rules §8ям.2 (task 31): the decrees of the way behind it - their signs under
+## its hint, the Housekeeper's amber, side by side (set_decrees).
 var _decree_ids: Array[StringName] = []
 var _decree_signs: Array[Sprite3D] = []
 ## Half the sign's height, m: its text laid out by its font, wrapped to its width
@@ -185,7 +185,7 @@ func set_scout(types: Array, decrees: Array = []) -> void:
 	_show()
 
 
-## Rules §8ям.2: the decrees of the way behind it, their signs over its sign
+## Rules §8ям.2: the decrees of the way behind it, their signs under its hint
 ## (none: no sign). Cleared by open() and close().
 func set_decrees(ids: Array) -> void:
 	for plate in _decree_signs:
@@ -348,12 +348,15 @@ func _fade_under_room_line() -> void:
 	if not is_equal_approx(_label.modulate.a, alpha):
 		_label.modulate.a = alpha
 		_label.outline_modulate.a = alpha
-	# §8ям.2: the decrees' signs right over the hint on the screen, side by side
-	# (the camera's up and right), as faded as it.
+	# §8ям.2: the decrees' signs right under the hint on the screen, side by side
+	# (the camera's up and right), as faded as it - over it they fell under the
+	# room line's band at the top (the lead's frames of 31.10).
+	var signs_drop := 0.0
 	if not _decree_signs.is_empty():
 		var up := camera.global_basis.y if camera != null else Vector3.UP
 		var right := camera.global_basis.x if camera != null else Vector3.RIGHT
-		var over := _label.global_position + up * (_half_height + DECREE_GAP + DECREE_SIZE * 0.5)
+		signs_drop = DECREE_SIZE + DECREE_GAP
+		var over := _label.global_position - up * (_half_height + DECREE_GAP + DECREE_SIZE * 0.5)
 		var count := _decree_signs.size()
 		for index in count:
 			var plate := _decree_signs[index]
@@ -362,7 +365,7 @@ func _fade_under_room_line() -> void:
 	if _scout.visible:
 		# §8л: right under the hint on the screen (the camera's up), as faded as it.
 		var down := camera.global_basis.y if camera != null else Vector3.UP
-		_scout.global_position = _label.global_position - down * (_half_height + SCOUT_GAP)
+		_scout.global_position = _label.global_position - down * (_half_height + SCOUT_GAP + signs_drop)
 		_scout.modulate.a = alpha
 		_scout.outline_modulate.a = alpha
 
