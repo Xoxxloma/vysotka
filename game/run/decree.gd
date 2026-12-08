@@ -93,9 +93,28 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
+## The frame's knobs and every decree's own (`const KNOBS := {key: default}`
+## in its script): F1 lists them from the first frame.
 static func register() -> void:
 	for key: StringName in TUNING:
 		tuned(key)
+	for decree in ORDER:
+		var knobs := knobs_of(decree)
+		for key: StringName in knobs:
+			Tuning.f(key, float(knobs[key]))
+
+
+## `decree`'s script (a test's own first), null when it is not there.
+static func script_of(decree: StringName) -> Script:
+	if not exists(decree):
+		return null
+	return scripts[decree] if scripts.has(decree) else load(SCRIPT_PATH % decree) as Script
+
+
+## `decree`'s own knobs and their defaults ({} for none).
+static func knobs_of(decree: StringName) -> Dictionary:
+	var script := script_of(decree)
+	return (script.get_script_constant_map().get("KNOBS", {}) as Dictionary) if script != null else {}
 
 
 ## The plan lays decrees (`decree/enabled`).
@@ -139,7 +158,7 @@ static func exists(decree: StringName) -> bool:
 static func make(decree: StringName) -> Decree:
 	if not exists(decree):
 		return null
-	var script: Script = scripts[decree] if scripts.has(decree) else load(SCRIPT_PATH % decree)
+	var script := script_of(decree)
 	var made := (script as GDScript).new() as Decree if script is GDScript else null
 	if made == null:
 		return null
@@ -263,6 +282,12 @@ func record() -> Dictionary:
 
 
 # --- for the decrees -----------------------------------------------------------------
+
+## One of this decree's own knobs (its script's KNOBS) as F1 has it now.
+func knob(key: StringName) -> float:
+	var knobs: Dictionary = (get_script() as Script).get_script_constant_map().get("KNOBS", {})
+	return Tuning.f(key, float(knobs.get(key, 0.0)))
+
 
 ## The modifier source of this decree's knobs (taken away at end()).
 func source() -> StringName:

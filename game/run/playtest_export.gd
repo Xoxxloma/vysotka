@@ -385,6 +385,10 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		# health's), the heal of «Подпитка».
 		"armor_damage": _round(float(room.get("armor_damage", 0.0))),
 		"feed_healed": _round(float(room.get("feed_healed", 0.0))),
+		# Rules §8ям.5 (task 31): the room's decree ("" none) and its counters -
+		# tools/decree_report.py reads them.
+		"decree": String(room.get("decree", "")),
+		"decree_stats": (room.get("decree_stats", {}) as Dictionary).duplicate(),
 	}
 
 

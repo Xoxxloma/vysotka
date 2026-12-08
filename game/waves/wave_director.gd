@@ -98,6 +98,12 @@ var _beat_left: float = 0.0
 var _pending: Array[Dictionary] = []
 ## Seconds since start(): the clock of the ways in, which a new wave does not reset.
 var _room_time: float = 0.0
+## Rules §8ям.8 (task 31, the decrees): a decree's say over the next wave -
+## `next_gate.call(index) -> bool`, false holds wave `index` back however it
+## would come (its share, the one before dead, the timeout): the queue's
+## looped waves wait for its circle clear of enemies. Never asked for the
+## first wave; stop() forgets it.
+var next_gate: Callable = Callable()
 ## The wave time its alive count first fell to next_alive_max; -1: not yet.
 var _low_since: float = -1.0
 
@@ -156,6 +162,7 @@ func stop() -> void:
 	wave_index = -1
 	wave_count = 0
 	last_start_reason = &""
+	next_gate = Callable()
 
 
 ## One step of game time. Called from _physics_process; tests call it directly.
@@ -177,11 +184,11 @@ func advance(delta: float) -> void:
 			if _alive.is_empty() and _pending.is_empty():
 				if is_last:
 					_begin_clear_beat()
-				else:
+				elif _gate_open(wave_index + 1):
 					_begin_wave(wave_index + 1, REASON_CLEARED)
-			elif not is_last and _thinned_enough():
+			elif not is_last and _thinned_enough() and _gate_open(wave_index + 1):
 				_begin_wave(wave_index + 1, REASON_SHARE)
-			elif not is_last and _wave_time >= _timeout():
+			elif not is_last and _wave_time >= _timeout() and _gate_open(wave_index + 1):
 				_begin_wave(wave_index + 1, REASON_TIMEOUT)
 		State.CLEAR_BEAT:
 			_beat_left -= delta
@@ -235,6 +242,40 @@ func _power_off_the_rest() -> void:
 	for enemy in _alive.duplicate():
 		enemy.call(&"power_off")
 		_alive.erase(enemy)
+
+
+## Rules §8ям.8 (task 31): wave `wave` after the room's last - the room goes on
+## till it is down too (the queue's looped waves).
+func add_wave(wave: WaveDef) -> void:
+	if wave == null:
+		return
+	_waves.append(wave)
+	wave_count = _waves.size()
+
+
+## The room's wave `index` (from 0), null past them.
+func wave_def(index: int) -> WaveDef:
+	return _waves[index] if index >= 0 and index < _waves.size() else null
+
+
+## Rules §8ям.8: `enemy` out of the room's count, left where it is - not freed,
+## nothing emitted (the queue's enemies leave by the doors, no kill of theirs).
+func release(enemy: Node3D) -> void:
+	_alive.erase(enemy)
+	_wave_members.erase(enemy)
+
+
+## Rules §8ям.8: no wave more - the one under way the room's last, none on
+## its way in (the queue came: the room clears once its enemies are gone).
+func finish_now() -> void:
+	_pending.clear()
+	if wave_index >= 0 and wave_index < _waves.size() - 1:
+		_waves.resize(wave_index + 1)
+	wave_count = _waves.size()
+
+
+func _gate_open(index: int) -> bool:
+	return not next_gate.is_valid() or bool(next_gate.call(index))
 
 
 ## Rules §8ф.7 (task 21): the enemies on their way in, not out of their way yet

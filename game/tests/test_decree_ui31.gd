@@ -185,6 +185,10 @@ func test_in_the_game() -> bool:
 	var record: Dictionary = run_log.call(&"_room_record", false)
 	check_eq(record.get("decree", "-"), "queue", "§8ям.5 the record's decree")
 	check_eq((record.get("decree_stats", {}) as Dictionary).get("begun", -1.0), 1.0, "its counters")
+	# QA's find on 3181178: the playtest file's room keeps them (tools/decree_report.py).
+	var exported := PlaytestExport.room_summary(record)
+	check_eq(exported.get("decree", "-"), "queue", "§8ям.5 the playtest file's decree")
+	check_eq((exported.get("decree_stats", {}) as Dictionary).get("begun", -1.0), 1.0, "and its counters")
 	_director.call(&"_on_room_cleared")
 	await frames(2)
 	check_eq(overlay.decree_hud.call(&"mark_text"), "", "the room cleared: no mark")
