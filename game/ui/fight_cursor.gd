@@ -24,6 +24,11 @@
 ##   every canvas layer): none, the system's shown;
 ## - the story's films (StoryDirector.in_film: a comic, a scene, the decay, the
 ##   credits): none, the system's hidden too.
+## Task 30 (the author's tasks/30_perks.md; the lead's slice A): the next
+## chamber's icon (ChamberIcon, the drum's own) a badge by the ring's lower
+## right, outside it - the aim's point clear; in the dot's colour
+## (ChamberMark.next_of: by type, or by family at chamber/mark_colors 1), dim
+## for a misfire ahead, the cursed one's flickering.
 ## Its size Settings.cursor_size(): small, medium (the default), large. A thin
 ## dark edge under every line, so it reads on the light floors. Never red.
 class_name FightCursor
@@ -63,9 +68,14 @@ const ARROW_POINTS: Array[Vector2] = [
 	Vector2(0, 0), Vector2(0, 17), Vector2(4.2, 13.2), Vector2(7.4, 20), Vector2(10, 18.8), Vector2(6.9, 12.2), Vector2(12, 12.2),
 ]
 const STRIKE_PATH := ^"WeaponMount/Strike"
+## Task 30: the icon's badge - its size (units) and where its middle sits off the
+## ring's centre (units, down and right, past the ring and its ticks).
+const ICON_SIZE := 11.0
+const ICON_OFF := Vector2(15.0, 15.0)
+const ICON_DIM := 0.6
 
 ## What it draws now (tests): {kind, at, scale, ring, dot, hollow, glow, hot,
-## system (the system's cursor shown)}.
+## system (the system's cursor shown), icon (ChamberIcon's id, &"" none)}.
 var shown: Dictionary = {}
 var _canvas: Control
 
@@ -110,7 +120,7 @@ func _process(_delta: float) -> void:
 func state_now() -> Dictionary:
 	var scale: float = SCALES[clampi(Settings.cursor_size(), 0, SCALES.size() - 1)]
 	var at := get_viewport().get_mouse_position()
-	var state := {"kind": Kind.NONE, "at": at, "scale": scale, "ring": TEAL_REST, "dot": null, "hollow": false, "glow": false, "hot": false, "system": false}
+	var state := {"kind": Kind.NONE, "at": at, "scale": scale, "ring": TEAL_REST, "dot": null, "hollow": false, "glow": false, "hot": false, "system": false, "icon": &""}
 	if Settings.last_device == &"gamepad":
 		return state
 	# §8яд.7: the story's films - nothing over them, not the system's either.
@@ -135,6 +145,7 @@ func state_now() -> Dictionary:
 	var charged: bool = drum != null and not next.is_empty() and not next["crossed"] and drum.can_act()
 	state["glow"] = charged
 	if not next.is_empty():
+		state["icon"] = next.get("icon", &"")
 		if next["cursed"]:
 			state["ring"] = VIOLET_BRIGHT if charged else VIOLET
 			state["dot"] = VIOLET
@@ -182,8 +193,10 @@ func _draw_cursor() -> void:
 			_draw_arrow(shown["at"], shown["scale"], shown["hot"])
 		Kind.RETICLE:
 			_draw_open_ring(shown["at"], shown["scale"], shown["ring"], shown["dot"], shown["hollow"], shown["glow"])
+			_draw_icon_badge(shown)
 		Kind.AIM:
 			_draw_small_ring(shown["at"], shown["scale"], shown["ring"], shown["dot"], shown["hollow"])
+			_draw_icon_badge(shown)
 
 
 ## Form 2: four arcs with gaps at 0, 90, 180, 270 degrees, a tick across each gap.
@@ -218,6 +231,23 @@ func _draw_small_ring(at: Vector2, s: float, colour: Color, dot: Variant, hollow
 			var along := Vector2.from_angle(deg_to_rad(45.0 + corner * 90.0))
 			_canvas.draw_line(at + along * (r + AIM_TICK_FROM * s), at + along * (r + AIM_TICK_TO * s), pass_colour, w, true)
 	_draw_dot(at, s, dot, hollow)
+
+
+## Task 30: the next chamber's icon by the ring (its dark edge a larger copy under it).
+func _draw_icon_badge(state: Dictionary) -> void:
+	var texture := ChamberIcon.texture_of(StringName(state.get("icon", &"")), true)
+	if texture == null or state.get("dot") == null:
+		return
+	var s: float = state["scale"]
+	var at: Vector2 = state["at"] + ICON_OFF * s
+	var colour: Color = state["dot"]
+	var cursed: bool = state.get("icon", &"") == ChamberIcon.CURSED_ID
+	if bool(state.get("hollow", false)):
+		colour.a *= ICON_DIM
+	if cursed:
+		colour.a *= ChamberIcon.flicker(Time.get_ticks_msec() * 0.001)
+	ChamberIcon.draw_icon(_canvas, texture, at, ICON_SIZE * s * 1.25, Color(EDGE, colour.a * 0.8))
+	ChamberIcon.draw_icon(_canvas, texture, at, ICON_SIZE * s, colour)
 
 
 func _draw_dot(at: Vector2, s: float, dot: Variant, hollow: bool) -> void:

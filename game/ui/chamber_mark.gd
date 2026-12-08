@@ -9,6 +9,13 @@
 ## pause blinks it grey (Events.strike_refused). Shown in a fight of the
 ## drum's loop only.
 ##
+## Task 30 (the author's tasks/30_perks.md; the lead's slice A, question 44):
+## the chamber's icon (ChamberIcon, the drum's own) instead of its letters - the
+## letters only for a module with none; its colour by the chamber's type at
+## `chamber/mark_colors` 0 (the default: an active one teal, a misfire ahead
+## grey and crossed, the cursed one violet), by §8яд.1's families at 1 (teal or
+## amber). The shots' effects keep their families either way (ChamberFx).
+##
 ## It also says what came out of a shot beside the hero (HeroCaption, one
 ## line): the chamber's short name 0.6 s as it fires; «ОСЕЧКА» 0.6 s on a
 ## misfire (and the drum arm jerks idle - DrumArm); a press of the ampoule that
@@ -32,6 +39,11 @@ const REST_SEC := 1.6
 const NO_AMPOULES_TEXT := &"PSY_NO_AMPOULES"
 ## The cursed chamber has no module's letters: its sign (violet).
 const CURSED_TEXT := "!!!"
+## Task 30 (question 44): the mark's and the cursor's colours - 0 by the
+## chamber's type (the author's task 30), 1 by §8яд.1's families.
+const TUNING: Dictionary[StringName, float] = {&"chamber/mark_colors": 0.0}
+## The icon's height over him (m) - about the letters' height.
+const ICON_HEIGHT := 0.46
 ## The families' colours (§8яд.1: the shots' palette of task 23).
 const TEAL := Palette.HERO
 const AMBER := Palette.ORANGE
@@ -44,10 +56,13 @@ const LETTERS := 3
 
 var _controller: DrumController
 var _label: Label3D
+var _icon: Sprite3D
+var _clock: float = 0.0
 var _stroke: MeshInstance3D
 var _stroke_material: StandardMaterial3D
 var _blink_left: float = 0.0
-## What it shows now (tests): {text, color, bright, crossed, visible}.
+## What it shows now (tests): {text (the chamber's letters, drawn only with no
+## icon), icon (ChamberIcon's id; &"" none), color, bright, crossed, visible}.
 var shown: Dictionary = {}
 
 
@@ -74,7 +89,20 @@ static func family_color(id: StringName) -> Color:
 	return TEAL if TEAL_FAMILY.has(id) else AMBER
 
 
-## What the next shot is: {color, crossed (a misfire ahead), letters, cursed};
+## Task 30 (question 44): the mark's colours by §8яд.1's families (1), not by
+## the chamber's type (0, the default).
+static func by_family() -> bool:
+	return Tuning.f(&"chamber/mark_colors", TUNING[&"chamber/mark_colors"]) >= 0.5
+
+
+## The colour of an active chamber holding module `id` over him and on the
+## cursor: the hero's teal by type, its family's by §8яд.1.
+static func active_color(id: StringName) -> Color:
+	return family_color(id) if by_family() else TEAL
+
+
+## What the next shot is: {color, crossed (a misfire ahead), letters, cursed,
+## icon (task 30), module};
 ## empty out of a fight of the loop. §8яд.7 (the critic's check of tier 2): in a
 ## fixer's field (controller.is_jammed()) the shot is a misfire whatever is under
 ## the hammer (§8т.8) - so said ahead: grey, crossed, never the cursed one's
@@ -85,15 +113,20 @@ static func next_of(controller: DrumController) -> Dictionary:
 		return {}
 	var drum := controller.drum
 	var chamber := drum.shot_chamber(true)
-	if controller.is_jammed():
-		var letters := CURSED_TEXT if chamber == drum.black_chamber() else _letters(drum.module_at(chamber))
-		return {"color": GREY, "crossed": true, "letters": letters, "cursed": false, "jammed": true}
-	if chamber == drum.black_chamber():
-		return {"color": VIOLET, "crossed": false, "letters": "", "cursed": true}
 	var id := drum.module_at(chamber)
-	if drum.is_passive_chamber(chamber) or drum.is_empty_chamber(chamber) or id == ModuleDb.NONE:
-		return {"color": GREY, "crossed": true, "letters": _letters(id), "cursed": false}
-	return {"color": family_color(id), "crossed": false, "letters": _letters(id), "cursed": false}
+	var empty := drum.is_empty_chamber(chamber) or id == ModuleDb.NONE
+	var kind := ChamberIcon.PASSIVE if drum.is_passive_chamber(chamber) else (ChamberIcon.EMPTY if empty else ChamberIcon.ACTIVE)
+	if chamber == drum.black_chamber():
+		kind = ChamberIcon.CURSED
+	var icon := ChamberIcon.icon_of(kind, id) if not ModuleDb.is_trophy(id) else &""
+	if controller.is_jammed():
+		var letters := CURSED_TEXT if chamber == drum.black_chamber() else _letters(id)
+		return {"color": GREY, "crossed": true, "letters": letters, "cursed": false, "jammed": true, "icon": icon, "module": id}
+	if chamber == drum.black_chamber():
+		return {"color": VIOLET, "crossed": false, "letters": "", "cursed": true, "icon": icon, "module": id}
+	if drum.is_passive_chamber(chamber) or empty:
+		return {"color": GREY, "crossed": true, "letters": _letters(id), "cursed": false, "icon": icon, "module": id}
+	return {"color": active_color(id), "crossed": false, "letters": _letters(id), "cursed": false, "icon": icon, "module": id}
 
 
 static func _letters(id: StringName) -> String:
@@ -106,6 +139,16 @@ static func _letters(id: StringName) -> String:
 
 func _ready() -> void:
 	top_level = true
+	for key: StringName in TUNING:
+		Tuning.f(key, TUNING[key])
+	_icon = Sprite3D.new()
+	_icon.name = "Icon"
+	_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_icon.no_depth_test = true
+	_icon.shaded = false
+	_icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(_icon)
 	_label = Label3D.new()
 	_label.name = "Letters"
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -146,6 +189,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	_clock += delta
 	_blink_left = maxf(_blink_left - delta, 0.0)
 	var hero := get_parent() as Node3D
 	if hero != null:
@@ -164,11 +208,20 @@ func _show() -> void:
 	if _blink_left > 0.0:
 		color = GREY
 	var alpha := 1.0 if bright and _blink_left <= 0.0 else DIM
-	_label.text = CURSED_TEXT if next["cursed"] else String(next["letters"])
+	var letters := CURSED_TEXT if next["cursed"] else String(next["letters"])
+	# Task 30: its icon, the letters only with none.
+	var texture := ChamberIcon.texture_of(StringName(next.get("icon", &"")), true)
+	_icon.texture = texture
+	_icon.visible = texture != null
+	if texture != null:
+		_icon.pixel_size = ICON_HEIGHT / float(texture.get_height())
+		var flicker := ChamberIcon.flicker(_clock) if next["cursed"] else 1.0
+		_icon.modulate = Color(color, alpha * flicker)
+	_label.text = "" if texture != null else letters
 	_label.modulate = Color(color, alpha)
 	_stroke.visible = next["crossed"]
 	_stroke_material.albedo_color = Color(GREY, 0.9)
-	shown = {"visible": true, "text": _label.text, "color": color, "bright": bright, "crossed": next["crossed"]}
+	shown = {"visible": true, "text": letters, "icon": StringName(next.get("icon", &"")) if texture != null else &"", "color": color, "bright": bright, "crossed": next["crossed"]}
 
 
 ## A press of the ampoule that pricked nothing: why, beside him (§8яд, section 4).

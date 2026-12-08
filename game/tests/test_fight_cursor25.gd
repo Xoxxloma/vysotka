@@ -101,7 +101,9 @@ func test_the_open_ring_by_the_drum() -> bool:
 		if _controller.drum.module_at(chamber) == &"chain":
 			_controller.drum.hammer = chamber
 	await physics_frames(1)
-	check_eq(_cursor.shown.get("dot"), ChamberMark.AMBER, "§8яд.5б «Разрядник» next: an amber dot")
+	# Task 30 (question 44): by type at chamber/mark_colors 0 (the default) - the hero's teal.
+	check_eq(_cursor.shown.get("dot"), Palette.HERO, "§8яд.5б «Разрядник» next: by type, the hero's teal")
+	check_eq(_cursor.shown.get("icon"), &"chain", "task 30: its icon by the ring")
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	_controller.drum.hammer = _controller.drum.black_chamber()
 	await physics_frames(1)
@@ -136,7 +138,7 @@ func test_the_aim_s_small_ring() -> bool:
 	await physics_frames(2)
 	check(strike.is_aiming(), "control: the aim open")
 	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.AIM, "§8яд.5г the aim open: form 3")
-	check_eq(_cursor.shown.get("dot"), ChamberMark.AMBER, "its dot «Синтез»'s amber")
+	check_eq(_cursor.shown.get("dot"), Palette.HERO, "its dot «Синтез»'s: by type, the hero's teal")
 	Input.action_press(&"punch")
 	await physics_frames(2)
 	Input.action_release(&"punch")

@@ -52,8 +52,14 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	check_eq(notes, ["", "активная", "пассивная — занимает камору, осечка"], "§8б.21 the augmentations say their kind, an upgrade nothing")
 	check(text.contains("1–3 — выбор"), "the keys")
 	check(not screen.extra_button().visible, "no extra answer when none is given")
-	var name_label := screen.card_frame(1).find_child("Title", true, false) as Label
-	check(name_label != null and name_label.text == "«Стриж»", "the name inside the frame (no icons on the playtest)")
+	# Task 30 (the lead's slice A): an augmentation wears its icon in its frame,
+	# its name under the frame; an upgrade none (its poster comes in slice B).
+	var name_label := screen.card_button(1).find_child("Title", true, false) as Label
+	check(name_label != null and name_label.text == "«Стриж»", "the name on the card")
+	check(screen.card_icon(1) != null and screen.card_icon(1).id == &"lunge", "task 30: «Стриж»'s icon in its frame")
+	check(screen.card_frame(1).find_child("Title", true, false) == null, "task 30: its name under the frame")
+	check(screen.card_icon(2) != null and screen.card_icon(2).kind == ChamberIcon.PASSIVE, "task 30: «Кинетик»'s icon, a passive one's")
+	check(screen.card_icon(0) == null, "an upgrade: no icon")
 	check(screen.card_button(0).has_focus(), "the first card has the focus (a gamepad)")
 	return true
 

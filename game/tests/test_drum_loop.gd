@@ -328,7 +328,16 @@ func test_the_chamber_mark_over_him_and_what_a_shot_says() -> bool:
 	# Past the refused press's grey blink.
 	await seconds(ChamberMark.BLINK_SEC + 0.05)
 	check_eq(String(mark.shown.get("text", "")), "РАЗ", "«Разрядник»'s letters")
-	check_eq(mark.shown.get("color", Color.WHITE), ChamberMark.AMBER, "its family's amber")
+	# Task 30 (question 44): its icon; by type the hero's teal (chamber/mark_colors
+	# 0, the default), by §8яд.1's family amber (1).
+	check_eq(mark.shown.get("icon", &""), &"chain", "task 30: «Разрядник»'s icon over him")
+	check_eq(mark.shown.get("color", Color.WHITE), Palette.HERO, "by type at the default: the hero's teal")
+	Tuning.add_modifier(&"test_drum_loop_marks", &"chamber/mark_colors", Tuning.Op.SET, 1.0)
+	await physics_frames(2)
+	check_eq(mark.shown.get("color", Color.WHITE), Palette.ORANGE, "chamber/mark_colors 1: its family's amber (§8яд.1)")
+	Tuning.remove_modifiers(&"test_drum_loop_marks")
+	await physics_frames(2)
+	check_eq(mark.shown.get("color", Color.WHITE), Palette.HERO, "back at 0: the hero's teal by type")
 	_controller.combat_active = false
 	await physics_frames(2)
 	check(not mark.visible, "no fight: no mark")

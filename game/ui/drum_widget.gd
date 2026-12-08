@@ -25,6 +25,14 @@
 ## chamber the first letters of its short name; in the middle, instead of the
 ## chances, what the next shot is: «дальше: «Имя»», «дальше: осечка» or
 ## «дальше: сбой».
+##
+## Task 30 (the author's tasks/30_perks.md; the lead's slice A): on the dial's
+## and the rewards' drums each chamber wears its icon (ChamberIcon) instead of
+## its letters - an active one's in pale teal on its teal disc, a passive one's
+## dim white on its nut, the cursed one's violet broken gear flickering and
+## rocking, an empty one's dashed circle, the sealed one's padlock; the one
+## under the hammer glows brighter. A module with no icon (the old drum's, a
+## trophy) keeps its letters; chamber_text() says the letters still.
 class_name DrumWidget
 extends Control
 
@@ -115,6 +123,13 @@ const RING_WIDTH_SHARE := 0.06
 ## Height kept under the circle for the install mark, as a share of the height.
 ## The mark wraps to two lines in the narrower widget (after 0d5d4fd).
 const MARK_SHARE := 0.22
+## Task 30: an icon's size, a share of its chamber's diameter (the empty one's
+## dashed circle, the sealed one's lock a little larger: the chamber is theirs).
+const ICON_SHARE := 0.66
+const ICON_SHARE_SPECIAL := 0.78
+## Its glow under the hammer and elsewhere.
+const ICON_GLOW_HAMMER := 1.0
+const ICON_GLOW := 0.45
 ## Rules §8як.8: the dial's drum (the mock-up's chambers 15 on a ring of 56 in a
 ## widget of radius 82, its ring 78) and its colours.
 const DIAL_ORBIT := 56.0 / 82.1
@@ -167,6 +182,8 @@ var _laid_framed: bool = false
 var _was_jammed: bool = false
 ## The side of the middle's square as _layout() lays it.
 var _misfire_side: float = 0.0
+## Task 30: the icons' own time (the cursed one's flicker and rock).
+var _icon_clock: float = 0.0
 
 
 func _init() -> void:
@@ -240,6 +257,10 @@ func bind(controller: DrumController) -> void:
 ## Moves the ready flash, the glow of the chamber that fired and the glitch
 ## pulse by `delta` seconds.
 func advance(delta: float) -> void:
+	_icon_clock += delta
+	var cursed := _black()
+	if dial_look and cursed >= 0 and cursed < _chambers.size() and dial_kind(cursed) == ChamberIcon.CURSED:
+		_chambers[cursed].queue_redraw()
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_shot_left = maxf(_shot_left - delta, 0.0)
 	var black := _black()
@@ -336,7 +357,8 @@ func refresh() -> void:
 			box.set_border_width_all(_rim_width(under_hammer))
 			_letters[chamber].add_theme_color_override(&"font_color", category_color(chamber))
 			_letters[chamber].remove_theme_font_size_override(&"font_size")
-		_letters[chamber].text = chamber_text(chamber)
+		# Task 30: an icon instead of the letters (the dial's and the rewards' drums).
+		_letters[chamber].text = "" if chamber_icon(chamber) != &"" else chamber_text(chamber)
 	if not is_black_pulsing():
 		_pulse = 0.0
 	# One line in the rules, two lines in the middle of the drum.
@@ -472,6 +494,36 @@ func chamber_text(chamber: int) -> String:
 		return ICONS[id]
 	var def := ModuleDb.get_def(id)
 	return def.title.left(1).to_upper() if def != null else "?"
+
+
+## Task 30: the icon a chamber wears (ChamberIcon's id: the module's, or
+## &"cursed", &"empty", &"sealed"); &"" for the letters (the old look, a
+## module with no icon, a trophy).
+func chamber_icon(chamber: int) -> StringName:
+	if not is_instance_valid(_controller) or not (dial_look or is_framed()):
+		return &""
+	if chamber < 0 or chamber >= _shown_count():
+		return &""
+	var kind := dial_kind(chamber)
+	if ModuleDb.is_trophy(_controller.drum.module_at(chamber)):
+		return &""
+	return ChamberIcon.icon_of(kind, _controller.drum.module_at(chamber))
+
+
+## Task 30: the icon of `chamber` on `canvas` at `centre`, its chamber `diameter`
+## across; false when it wears none. Grey in a fixer's field (§8т.8).
+func _draw_icon_of(canvas: CanvasItem, chamber: int, centre: Vector2, diameter: float, on_teal: bool) -> bool:
+	if chamber_icon(chamber) == &"":
+		return false
+	var kind := dial_kind(chamber)
+	var special := kind == ChamberIcon.EMPTY or kind == ChamberIcon.SEALED
+	var size := diameter * (ICON_SHARE_SPECIAL if special else ICON_SHARE)
+	if is_jammed():
+		var texture := ChamberIcon.texture_of(chamber_icon(chamber), true)
+		ChamberIcon.draw_icon(canvas, texture, centre, size, COLOR_JAMMED_RIM)
+		return texture != null
+	var glow := ICON_GLOW_HAMMER if chamber == highlighted_chamber() else ICON_GLOW
+	return ChamberIcon.draw_chamber(canvas, kind, _controller.drum.module_at(chamber), centre, size, _icon_clock, glow, on_teal)
 
 
 ## The chamber node, for layout checks: 0..6.
@@ -713,7 +765,11 @@ func _draw_chamber(chamber: int) -> void:
 			points.append(points[0])
 			panel.draw_polyline(points, COLOR_JAMMED_RIM if jammed else DIAL_PASSIVE_RIM, 1.6, true)
 		&"sealed":
-			_draw_dial_lock(panel, at + Vector2(0.0, 1.0), r / 9.0)
+			if not _draw_icon_of(panel, chamber, at, r * 2.0, false):
+				_draw_dial_lock(panel, at + Vector2(0.0, 1.0), r / 9.0)
+			return
+	# Task 30: its icon over its disc, its nut, its square.
+	_draw_icon_of(panel, chamber, at, r * 2.0, dial_kind(chamber) == &"active")
 
 
 ## The mock-up's lock: a body 8 x 6 (radius 1) and its shackle, pale violet.
@@ -772,9 +828,13 @@ func _draw_frames() -> void:
 				draw_arc(at, half - 1.0, 0.0, TAU, 32, COLOR_RIM, 2.0, true)
 			&"sealed":
 				CardFrame.draw_frame(self, CardFrame.CURSED, at, half)
-				_draw_lock(at, half)
+				if not _draw_icon_of(self, chamber, at, half * 2.0, false):
+					_draw_lock(at, half)
+				continue
 			_:
 				CardFrame.draw_frame(self, frame, at, half)
+		# Task 30: its icon in its frame.
+		_draw_icon_of(self, chamber, at, half * 2.0, false)
 
 
 ## A padlock over the sealed chamber: a body and its shackle.

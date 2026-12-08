@@ -5,6 +5,10 @@
 ## «активная» or «пассивная — занимает камору, осечка»; a teacher's perk «перк
 ## учителя» in ochre (§8л.12). An extra answer under the cards when the owner
 ## gives one («В ЛОМ», §8л: «Перебросить (1)»).
+## Task 30 (the author's tasks/30_perks.md; the lead's slice A): an
+## augmentation with its icon (ChamberIcon, the drum's own) wears it in its
+## frame - an active one's teal, a passive one's dim white - and its name under
+## the frame; an upgrade and a trophy keep their names inside.
 ##
 ## Keys: 1-N a card, X the extra answer; Space and Esc do nothing (§10.7: the
 ## dash by reflex; the choice is to be made) - but Esc (a pad's B) declines when
@@ -39,6 +43,8 @@ const CARD_SIZE := Vector2(330.0, 500.0)
 const CARD_MARGIN := 16.0
 const CARD_MARGIN_BOTTOM := 28.0
 const EMBLEM_SIZE := 200.0
+## Task 30: an augmentation's icon in its frame, a share of the frame.
+const ICON_SHARE := 0.56
 const NAME_WIDTH := 172.0
 ## A trophy's gear (§8щ.4): its name inside the inner ring (0.7 of the frame's
 ## half), no word wider; a long one's letters smaller, down to NAME_FONT_MIN.
@@ -198,6 +204,12 @@ func extra_button() -> Button:
 	return _extra
 
 
+## The `index`-th card's icon (task 30: an augmentation's); null for none.
+func card_icon(index: int) -> ChamberIcon:
+	var button := card_button(index)
+	return button.find_child("Icon", true, false) as ChamberIcon if button != null else null
+
+
 ## The frame of the card `index`.
 func card_frame(index: int) -> CardFrame:
 	var button := card_button(index)
@@ -290,9 +302,24 @@ func _card(index: int, card: Dictionary) -> Button:
 	var name_width := NAME_WIDTH_GEAR if kind == CardFrame.ELITE else NAME_WIDTH
 	fit_words(title, name_width)
 	title.custom_minimum_size.x = name_width
-	title.size = Vector2(name_width, EMBLEM_SIZE * 0.6)
-	title.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - title.size) * 0.5
-	frame.add_child(title)
+	var id := StringName(card.get("id", &""))
+	var augment := kind == CardFrame.ACTIVE or kind == CardFrame.PASSIVE
+	if augment and ChamberIcon.has_icon(id):
+		# Task 30: its icon in the frame, its name under it.
+		var icon := ChamberIcon.new()
+		icon.name = "Icon"
+		icon.id = id
+		icon.kind = ChamberIcon.ACTIVE if kind == CardFrame.ACTIVE else ChamberIcon.PASSIVE
+		icon.glow = 0.5
+		icon.size = Vector2.ONE * EMBLEM_SIZE * ICON_SHARE
+		icon.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - icon.size) * 0.5
+		frame.add_child(icon)
+		title.custom_minimum_size.x = CARD_SIZE.x - 40.0
+		column.add_child(title)
+	else:
+		title.size = Vector2(name_width, EMBLEM_SIZE * 0.6)
+		title.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - title.size) * 0.5
+		frame.add_child(title)
 	var line := UiStyle.label(typeset(str(card.get("line", ""))), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
 	line.name = "Line"
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

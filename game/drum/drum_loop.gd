@@ -168,6 +168,10 @@ static func glow_of(controller: DrumController) -> Glow:
 ## The colour the fists glow in now: the next chamber's family's (§8яд.1).
 static func glow_color(controller: DrumController) -> Color:
 	var next := ChamberMark.next_of(controller)
+	# Task 30 (question 44): the fist glows in §8яд.1's family colours whatever
+	# chamber/mark_colors says - the shots' palette, as ChamberFx's.
+	if not next.is_empty() and not next["crossed"] and not next["cursed"]:
+		return ChamberMark.family_color(StringName(next.get("module", &"")))
 	return next.get("color", Color(0.0, 0.0, 0.0, 0.0))
 
 
