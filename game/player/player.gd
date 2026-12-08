@@ -9,8 +9,12 @@
 ## Every tunable number is read from Tuning at the moment it is used.
 ##
 ## The dash (rules §1.2, §8г.9-13): 3.5 m in 0.2 s, invulnerable, through every
-## enemy (walls and props stop it); ended inside an enemy or a prop, he stands on
-## the nearest free point ahead along it (_step_out).
+## enemy (walls and props stop it but those `player/dash_through` lets him pass:
+## task 30.9, question 40, the author: «проскальзывать сквозь пропы» - by default
+## the small breakables and the covers, THROUGH_*; collision exceptions of his
+## body alone: the enemies, the shots and beams, the covers' sight and the routes
+## as they were); ended inside an enemy or a prop, he stands on the nearest free
+## point ahead along it (_step_out).
 ##
 ## The fall (rules §2.13, D-040): walking, the edge of the shaft and of a chute
 ## hatch holds the player (their `rail`); a dash, or a push faster than the
@@ -50,6 +54,11 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/dash_cooldown": 0.6,
 	&"player/dash_buffer": 0.1,
 	&"player/dash_charges": 1.0,
+	## Task 30.9 (question 40): which props his body passes - THROUGH_OFF 0,
+	## THROUGH_DASH 1 (the dash: the small breakables and the covers), THROUGH_RUN
+	## 2 (his run too: the small ones), THROUGH_ALL 3 (the dash: all but the
+	## walls and the columns).
+	&"player/dash_through": 1.0,
 	## I-frames after a hit taken: none (D-039, rules 1.3): the blows of a crowd add up.
 	&"player/hurt_invuln": 0.0,
 	## I-frames after a hit the casing absorbed (rules 4, the casing): two blows of
@@ -101,6 +110,16 @@ const STEP_OUT_RAY_Y := 0.5
 ## physics has his new place first. At most this many ticks, then the physics
 ## parts them as it does.
 const LAYER_RETRIES := 3
+## Task 30.9 (question 40): `player/dash_through`'s values. Never a bearing thing
+## but at THROUGH_ALL (the machines, the columns, the walls are bearing), never
+## a wall or a column (SOLID_KINDS), never the rail of a pit or the roof's edge
+## (layers, not obstacles: §2.13 as ever).
+const THROUGH_OFF := 0
+const THROUGH_DASH := 1
+const THROUGH_RUN := 2
+const THROUGH_ALL := 3
+## The obstacle kinds that are walls and columns (RoomLayout.obstacle_kind).
+const SOLID_KINDS: Array[StringName] = [&"pillar", &"wall", &"duct", &"duct_wall"]
 
 ## False stops movement, dash and aim input (death, cutscenes). A dash in progress finishes.
 var control_enabled: bool = true
@@ -127,6 +146,10 @@ var _clock: float = 0.0
 var _safe_point: Vector3 = Vector3.INF
 ## Who holds him (a brute's grab, task 4): his body is where it puts it.
 var _held_by: Node3D = null
+## Task 30.9: the obstacles' bodies his body passes now (its collision
+## exceptions) and what they were taken for: [geometry's id, dashing, level].
+var _through: Array[CollisionObject3D] = []
+var _through_for: Array = []
 
 var _dash_pressed_at: float = -INF
 var _dashing: bool = false
@@ -244,6 +267,8 @@ func _physics_process(delta: float) -> void:
 	_open_left = maxf(_open_left - delta, 0.0)
 	_tick_hurt_invulnerability(delta)
 	_tick_dash_charges(delta)
+	# Task 30.9: a dash ended (its lunge, a flight, a hold next): its props solid again.
+	_sync_through()
 	# Aim is updated in the physics step only: WeaponMount is physics-interpolated,
 	# so turning it from _process would fight the interpolation.
 	_update_aim()
@@ -280,6 +305,7 @@ func _physics_process(delta: float) -> void:
 	if not _dashing and _can_start_dash():
 		_start_dash(input_direction)
 	collision_mask = _step_mask()
+	_sync_through()
 	if _dashing:
 		_dash_step(delta)
 	else:
@@ -381,6 +407,70 @@ func _step_mask() -> int:
 	if _is_pushed():
 		return _body_mask & ~Layers.RAIL
 	return _body_mask
+
+
+## Task 30.9 (question 40): true when his body passes the `index`-th obstacle
+## of `layout` at `player/dash_through` `level`, dashing or running. Its body
+## alone: the rail of a pit and the roof's edge are layers (_step_mask), never
+## passed this way.
+static func passes(layout: RoomLayout, index: int, level: int, dashing: bool) -> bool:
+	if layout == null or index < 0 or index >= layout.obstacles.size():
+		return false
+	var kind := layout.obstacle_kind(index)
+	if SOLID_KINDS.has(kind):
+		return false
+	var breaks := layout.obstacle_break(index)
+	match level:
+		THROUGH_DASH:
+			return dashing and (breaks == RoomLayout.BREAK_SMALL or breaks == RoomLayout.BREAK_COVER)
+		THROUGH_RUN:
+			return breaks == RoomLayout.BREAK_SMALL or (dashing and breaks == RoomLayout.BREAK_COVER)
+		THROUGH_ALL:
+			return dashing
+	return false
+
+
+## The bodies of the obstacles of `arena` his body passes now.
+func _passable(arena: Arena, dashing: bool) -> Array[CollisionObject3D]:
+	var out: Array[CollisionObject3D] = []
+	var level := int(_tuned(&"player/dash_through"))
+	if arena == null or arena.layout == null or level <= THROUGH_OFF:
+		return out
+	for index in arena.layout.obstacles.size():
+		if not passes(arena.layout, index, level, dashing):
+			continue
+		var body := arena.get_node_or_null(NodePath("Geometry/Obstacle%d" % index)) as CollisionObject3D
+		if body != null:
+			out.append(body)
+	return out
+
+
+## His collision exceptions as `player/dash_through` says now: taken afresh
+## when he starts or ends a dash, the room is built anew or the knob turns.
+func _sync_through() -> void:
+	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	var geometry := arena.get_node_or_null(^"Geometry") if arena != null else null
+	var key: Array = [geometry.get_instance_id() if geometry != null else 0, _dashing, int(_tuned(&"player/dash_through"))]
+	if key == _through_for:
+		return
+	_through_for = key
+	var bodies := _passable(arena, _dashing)
+	for body in _through:
+		if is_instance_valid(body) and not bodies.has(body):
+			remove_collision_exception_with(body)
+	for body in bodies:
+		if not _through.has(body):
+			add_collision_exception_with(body)
+	_through = bodies
+
+
+## Task 30.9: the obstacles' bodies his body passes now (tests, the soak's watch).
+func passing() -> Array[CollisionObject3D]:
+	var out: Array[CollisionObject3D] = []
+	for body in _through:
+		if is_instance_valid(body):
+			out.append(body)
+	return out
 
 
 ## Faster than the walk: a push (rules §2.13), not his own steps.
