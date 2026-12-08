@@ -25,8 +25,13 @@ const ISLAND := 2.5
 const APART := 4.0
 const CLEAR := 0.3
 const WATER_COLOR := Color(0.05, 0.065, 0.06, 0.86)
-const DECK_COLOR_T1 := Color(0.33, 0.26, 0.18)
-const DECK_COLOR_T2 := Color(0.3, 0.31, 0.33)
+## The decks lighter than the water (the frames of d899f60: a dark slab read
+## as a hole in it), a pale dry rim round their tops; the prop's scale.
+const DECK_COLOR_T1 := Color(0.5, 0.39, 0.26)
+const DECK_COLOR_T2 := Color(0.47, 0.48, 0.5)
+const RIM_COLOR := Color(0.82, 0.8, 0.72)
+const RIM := 0.1
+const PROP_SCALE := 0.75
 ## On a deck: a prop of the tier's at a corner (decor, no body).
 const PROPS_T1: Array[String] = ["basement_crates", "junk_crates", "basement_table"]
 const PROPS_T2: Array[String] = ["parts_pallet", "ingot_pallet", "store_crates"]
@@ -247,6 +252,9 @@ func _draw() -> void:
 	deck_material.albedo_color = DECK_COLOR_T2 if tier >= 2 else DECK_COLOR_T1
 	deck_material.roughness = 0.85
 	deck_material.metallic = 0.3 if tier >= 2 else 0.0
+	var rim_material := StandardMaterial3D.new()
+	rim_material.albedo_color = RIM_COLOR
+	rim_material.roughness = 0.7
 	var props := PROPS_T2 if tier >= 2 else PROPS_T1
 	for index in islands.size():
 		var rect := islands[index]
@@ -255,19 +263,31 @@ func _draw() -> void:
 		island.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 		root.add_child(island)
 		var deck := MeshInstance3D.new()
+		deck.name = "Deck"
 		var box := BoxMesh.new()
 		box.size = Vector3(rect.size.x, DECK_TOP, rect.size.y)
 		deck.mesh = box
 		deck.position.y = DECK_TOP * 0.5
 		deck.material_override = deck_material
 		island.add_child(deck)
-		var scene := Kit.scene_of(props[index % props.size()])
-		if scene != null:
-			var prop := scene.instantiate() as Node3D
-			if prop != null:
-				prop.scale = Vector3.ONE * 0.6
-				prop.position = Vector3(rect.size.x * 0.32, DECK_TOP, -rect.size.y * 0.32)
-				island.add_child(prop)
+		# A pale rim round its top: the dry edge read against the dark water.
+		for side in 4:
+			var rim := MeshInstance3D.new()
+			var bar := BoxMesh.new()
+			var along_x := side < 2
+			bar.size = Vector3(rect.size.x if along_x else RIM, 0.02, RIM if along_x else rect.size.y)
+			rim.mesh = bar
+			var out := (rect.size.y * 0.5 - RIM * 0.5) * (1.0 if side % 2 == 0 else -1.0)
+			var out_x := (rect.size.x * 0.5 - RIM * 0.5) * (1.0 if side % 2 == 0 else -1.0)
+			rim.position = Vector3(0.0 if along_x else out_x, DECK_TOP + 0.01, out if along_x else 0.0)
+			rim.material_override = rim_material
+			island.add_child(rim)
+		# A ready prop of the tier's at a corner (decor: dressed by Kit.make).
+		var prop := Kit.make(props[index % props.size()], hash([rng.seed, index]), PROP_SCALE)
+		if prop != null:
+			prop.position = Vector3(rect.size.x * 0.27, DECK_TOP, -rect.size.y * 0.27)
+			prop.rotation.y = rng.randf_range(-0.4, 0.4)
+			island.add_child(prop)
 	_splash_small = _splashes(10, 1.6, 0.35)
 	_splash_big = _splashes(36, 3.2, 0.55)
 	root.add_child(_splash_small)
