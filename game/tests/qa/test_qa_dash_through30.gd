@@ -232,9 +232,12 @@ func _line_across(rect: Rect2) -> Dictionary:
 			var far := Vector3(base.x, 0.0, far_edge) if along_z else Vector3(far_edge, 0.0, base.z)
 			var from := near - dir * (1.0 + Player.BODY_RADIUS)
 			var free := true
+			# Inside the room (game-developer-3: past its outer wall body_blocked_at sees nothing - a
+			# machine by the wall has no dash across its thin side).
+			var room := arena.layout.bounds().grow(-Player.BODY_RADIUS)
 			for point: Vector3 in [from, far + dir * (0.8 + Player.BODY_RADIUS), far + dir * (1.6 + Player.BODY_RADIUS)]:
 				var global := arena.to_global(point)
-				free = free and not player.body_blocked_at(global) and not arena.over_pit(global, Player.BODY_RADIUS + 0.3)
+				free = free and room.has_point(Vector2(point.x, point.z)) and not player.body_blocked_at(global) and not arena.over_pit(global, Player.BODY_RADIUS + 0.3)
 			if free:
 				return {"from": from, "dir": dir, "near": near, "far": far}
 	return {}
