@@ -57,8 +57,10 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	## Task 30.9 (question 40): which props his body passes - THROUGH_OFF 0,
 	## THROUGH_DASH 1 (the dash: the small breakables and the covers), THROUGH_RUN
 	## 2 (his run too: the small ones), THROUGH_ALL 3 (the dash: all but the
-	## walls and the columns).
-	&"player/dash_through": 1.0,
+	## walls and the columns). Task 31.4 (rules §8ял.4, the author after task-30:
+	## «рывок по-прежнему не проходит сквозь проп (пробовал через станок)» -
+	## question 40's answer (в)): 3, the workshops' machines too.
+	&"player/dash_through": 3.0,
 	## I-frames after a hit taken: none (D-039, rules 1.3): the blows of a crowd add up.
 	&"player/hurt_invuln": 0.0,
 	## I-frames after a hit the casing absorbed (rules 4, the casing): two blows of
@@ -919,41 +921,53 @@ func _step_out(along: Vector3) -> void:
 	var here := _flat(global_position)
 	var ahead := _flat(along).normalized()
 	var found := Vector3.INF
+	# Task 31.4: the way out runs through what the dash passes (a machine
+	# island's next lathe), never a wall, a column or a rail.
+	var skip := _passed_rids(arena)
 	var steps := int(STEP_OUT_AHEAD / STEP_OUT_STEP + 0.5)
 	for i in range(1, steps + 1):
 		if ahead.is_zero_approx():
 			break
 		var point := here + ahead * STEP_OUT_STEP * i
-		if _free_spot(here, point, arena):
+		if _free_spot(here, point, arena, skip):
 			found = point
 			break
 	if not found.is_finite():
-		found = _nearest_free_round(here, arena)
+		found = _nearest_free_round(here, arena, skip)
 	if found.is_finite():
 		global_position = found
 		reset_physics_interpolation()
 
 
 ## The nearest free point round `here`, ring by ring; INF when there is none.
-func _nearest_free_round(here: Vector3, arena: Arena) -> Vector3:
+func _nearest_free_round(here: Vector3, arena: Arena, skip: Array[RID] = []) -> Vector3:
 	var rings := int(STEP_OUT_AROUND / STEP_OUT_STEP + 0.5)
 	for ring in range(1, rings + 1):
 		var radius := STEP_OUT_STEP * ring
 		for k in STEP_OUT_ANGLES:
 			var angle := TAU * k / STEP_OUT_ANGLES
 			var point := here + Vector3(cos(angle), 0.0, sin(angle)) * radius
-			if _free_spot(here, point, arena):
+			if _free_spot(here, point, arena, skip):
 				return point
 	return Vector3.INF
 
 
-func _free_spot(from: Vector3, point: Vector3, arena: Arena) -> bool:
+## Task 31.4: the bodies of `arena` the dash passes (their RIDs), his own too -
+## the step out's ray does not stop at them.
+func _passed_rids(arena: Arena) -> Array[RID]:
+	var out: Array[RID] = [get_rid()]
+	for body in _passable(arena, true):
+		out.append(body.get_rid())
+	return out
+
+
+func _free_spot(from: Vector3, point: Vector3, arena: Arena, skip: Array[RID] = []) -> bool:
 	if arena != null and arena.over_pit(point, BODY_RADIUS):
 		return false
 	if body_blocked_at(point):
 		return false
 	var lift := Vector3.UP * STEP_OUT_RAY_Y
-	var ray := PhysicsRayQueryParameters3D.create(from + lift, point + lift, Layers.WORLD | Layers.RAIL, [get_rid()])
+	var ray := PhysicsRayQueryParameters3D.create(from + lift, point + lift, Layers.WORLD | Layers.RAIL, skip if not skip.is_empty() else ([get_rid()] as Array[RID]))
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 

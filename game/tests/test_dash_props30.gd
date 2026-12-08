@@ -89,7 +89,7 @@ func _through(level: int, kind: StringName, breaks: StringName) -> Vector3:
 
 
 func test_the_dash_passes_the_small_things_and_the_covers() -> bool:
-	check_eq(int(Player.TUNING_DEFAULTS[&"player/dash_through"]), Player.THROUGH_DASH, "§30.9 (а) by default")
+	# Task 31.4 (§8ял.4): the default is (в) now - test_dash_machines31; (а) here by its value.
 	for breaks: StringName in [RoomLayout.BREAK_SMALL, RoomLayout.BREAK_COVER]:
 		var at := await _through(Player.THROUGH_DASH, &"", breaks)
 		check(at.z < 2.0 - 0.4, "§30.9 the dash through a %s thing: z %.2f" % [breaks, at.z])
