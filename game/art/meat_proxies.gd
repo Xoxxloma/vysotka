@@ -523,8 +523,9 @@ class Figure extends Node3D:
 		look.name = "Look"
 		look.model_name = MeatProxies.MODEL
 		look.height = MeatProxies.HEIGHT
-		look.spot_strength = 0.0
-		look.spot_glow = 0.0
+		# Decor, no enemy: no spot under it (QA's colour scan of tier 2 found the
+		# enemy's red in its decal though it drew at no strength).
+		look.spot_kind = CharacterVisual.SpotKind.NONE
 		look.turn_self = false
 		look.walk_animation = MeatProxies.OWN_WALK
 		look.run_animation = MeatProxies.OWN_WALK

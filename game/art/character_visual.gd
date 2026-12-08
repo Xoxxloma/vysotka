@@ -44,7 +44,8 @@ const SPOT_COLOR_ENEMY := Color(0.42, 0.05, 0.04)
 const SPOT_COLOR_ELITE := Color(0.62, 0.01, 0.01)
 const ELITE_SPOT_SCALE := 1.4
 const ELITE_SPOT_STRENGTH := 0.75
-enum SpotKind { ENEMY, HERO }
+## NONE: no spot at all - decor on a character's model (the meat proxies: no enemy, no red).
+enum SpotKind { ENEMY, HERO, NONE }
 
 ## Which model: a folder of game/art/characters.
 @export var model_name: StringName = &""
@@ -197,7 +198,8 @@ func _ready() -> void:
 			spot_radius *= ELITE_SPOT_SCALE
 			spot_strength = maxf(spot_strength, ELITE_SPOT_STRENGTH)
 			_elite_spot = true
-		_build_spot()
+		if spot_kind != SpotKind.NONE:
+			_build_spot()
 		# The character adds parts of its capsule in its own _ready (the bar of an elite).
 		_hide_capsule.call_deferred()
 	set_process(has_model())
