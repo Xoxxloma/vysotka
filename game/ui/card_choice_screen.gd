@@ -54,7 +54,7 @@ const ICON_SHARE := 0.56
 ## band's inks (a dark brown on the cream: no red) and type sizes; the name's
 ## size down to POSTER_NAME_MIN to fit.
 const POSTER_DIR := "res://art/ui/posters/"
-const POSTER_SIZE := Vector2(272.0, 408.0)
+const POSTER_SIZE := Vector2(256.0, 384.0)
 const POSTER_BAND := 0.16
 const CARD_SIZE_POSTER := Vector2(330.0, 600.0)
 const POSTER_INK := Color(0.17, 0.12, 0.08)
@@ -417,6 +417,10 @@ func _card(index: int, card: Dictionary) -> Button:
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.custom_minimum_size.x = CARD_SIZE.x - 40.0
+	if poster != null:
+		# Slice B: under a poster (its name on it) the line smaller - «Нанорем»'s
+		# five lines in the card, the keys' line over the HUD's hints.
+		line.add_theme_font_size_override(&"font_size", UiStyle.FONT_SMALL)
 	column.add_child(line)
 	var note_text := note_of(card)
 	# The kind's colour, lit: the muted teal of a passive one is a frame's, not a text's.

@@ -6,9 +6,6 @@
 ## all of it fits at 1600 x 900.
 extends TestCase
 
-## The longest names and lines: «Сыворотка Неверова», «Туполинский разгон»,
-## «Рекуператор» (five lines of effect), «Без тормозов».
-const LONGEST: Array[StringName] = [&"serum", &"recuperator", &"tupolin"]
 const SLOGAN_MOST := 24
 ## Where the HUD's hints' line starts, a share of the height (1600 x 900).
 const HINTS_FROM := 0.915
@@ -95,39 +92,46 @@ func test_the_card_is_the_poster_with_its_name_and_slogan() -> bool:
 	return true
 
 
-## Rules of the UI's fit (the memory's: 1600 x 900): the longest three, each card
-## on the screen whole, the band's lines in its width, the line of effect in its card.
+## Rules of the UI's fit (1600 x 900): every upgrade, three by three as the
+## game offers them - each card on the screen whole, its band's lines in the
+## band's width, its line of effect inside its card («Нанорем»'s five lines),
+## the keys' line over the HUD's hints.
 func test_it_all_fits_at_1600_by_900() -> bool:
 	var root := tree.root
 	var before := root.size
 	root.size = Vector2i(1600, 900)
-	var screen := _open(LONGEST)
-	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	await frames(3)
 	var view := Rect2(Vector2.ZERO, Vector2(1600.0, 900.0))
-	for index in LONGEST.size():
-		var button := screen.card_button(index)
-		check(view.encloses(button.get_global_rect()), "task 30: %s's card on the screen: %s" % [LONGEST[index], button.get_global_rect()])
-		var poster := screen.card_poster(index)
-		if poster == null:
-			continue
-		for name: String in ["Title", "Slogan"]:
-			var label := poster.find_child(name, true, false) as Label
-			if label == null or not label.visible:
+	var all: Array[StringName] = Upgrades.ALL.duplicate()
+	for start in range(0, all.size(), 3):
+		var ids: Array[StringName] = all.slice(start, mini(start + 3, all.size()))
+		var screen := _open(ids)
+		screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		await frames(3)
+		for index in ids.size():
+			var button := screen.card_button(index)
+			check(view.encloses(button.get_global_rect()), "task 30: %s's card on the screen: %s" % [ids[index], button.get_global_rect()])
+			var poster := screen.card_poster(index)
+			if poster == null:
 				continue
-			var font := label.get_theme_font(&"font")
-			var px := label.get_theme_font_size(&"font_size")
-			var width := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-			check(width <= poster.size.x - CardChoiceScreen.POSTER_PAD * 2.0 + 0.5, "%s: its %s in the band's width: %.0f px at %d" % [LONGEST[index], name, width, px])
-			check(px >= CardChoiceScreen.POSTER_NAME_MIN - 2, "%s: its %s no smaller than %d" % [LONGEST[index], name, CardChoiceScreen.POSTER_NAME_MIN - 2])
-		var line := button.find_child("Line", true, false) as Label
-		if line != null:
-			check(button.get_global_rect().grow(0.5).encloses(line.get_global_rect()), "%s: its line of effect inside its card" % LONGEST[index])
-	var keys := screen.find_child("Keys", true, false) as Control
-	if keys != null:
-		check(view.encloses(keys.get_global_rect()), "the keys' line on the screen")
-		# The HUD's line of the controls' hints runs from 0.92 of the height down
-		# (GameHud): the keys' line ends over it, not on it.
-		check(keys.get_global_rect().end.y <= HINTS_FROM * 900.0, "the keys' line over the HUD's hints: ends at %.0f" % keys.get_global_rect().end.y)
+			for name: String in ["Title", "Slogan"]:
+				var label := poster.find_child(name, true, false) as Label
+				if label == null or not label.visible:
+					continue
+				var font := label.get_theme_font(&"font")
+				var px := label.get_theme_font_size(&"font_size")
+				var width := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+				check(width <= poster.size.x - CardChoiceScreen.POSTER_PAD * 2.0 + 0.5, "%s: its %s in the band's width: %.0f px at %d" % [ids[index], name, width, px])
+				check(px >= CardChoiceScreen.POSTER_NAME_MIN - 2, "%s: its %s no smaller than %d" % [ids[index], name, CardChoiceScreen.POSTER_NAME_MIN - 2])
+			var line := button.find_child("Line", true, false) as Label
+			if line != null:
+				check(button.get_global_rect().grow(0.5).encloses(line.get_global_rect()), "%s: its line of effect inside its card: %s in %s" % [ids[index], line.get_global_rect(), button.get_global_rect()])
+		var keys := screen.find_child("Keys", true, false) as Control
+		if keys != null:
+			check(view.encloses(keys.get_global_rect()), "the keys' line on the screen")
+			# The HUD's line of the controls' hints runs from HINTS_FROM of the
+			# height down (GameHud): the keys' line ends over it, not on it.
+			check(keys.get_global_rect().end.y <= HINTS_FROM * 900.0, "the keys' line over the HUD's hints: ends at %.0f" % keys.get_global_rect().end.y)
+		screen.queue_free()
+		await frames(1)
 	root.size = before
 	return true
