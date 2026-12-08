@@ -1,13 +1,22 @@
 ## Rules §8у.3, §8у.6, §8у.13 (task 21, idea 5), slice B: the Brigade's
 ## formations - each gathered (the chain slack) then run (taut and moving): the
 ## line across the arena's long way at the hero, line_speed 3.5, two passes; the
-## ring round the hero 6 → 2 m in 4 s, closed; the star at the arena's middle (its
-## telegraph), radius 5, 60° a second, the foreman ×1.5; a break between (3 / 2 /
-## 1.5 s by the phase, ×1.25 taken); the phases by the bar 66 / 33 %, the order,
-## phase 3 never the same twice and ×1.15; phases 2-3 a break lets in two.
+## ring round the hero, closed; the star at the arena's middle (its telegraph),
+## radius 5, 60° a second, the foreman ×1.5; a break between (×1.25 taken); the
+## phases by the bar 66 / 33 %, the order, phase 3 never the same twice and ×1.15;
+## phases 2-3 a break lets in two. §8ял.8 (task 31): t2boss/speed 3 on all the
+## moves (the line 10.5 m/s, the star 180° a second), the break 1 / 0.75 / 0.5 s;
+## the ring laid from the hero to the walls, closing at RING_RATE × the pace to 2 m.
 extends TestCase
 
+const SOURCE := &"test_brigade_forms21"
+
 var _hero: Node3D
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	super()
 
 
 func _brigade(at_hero: Vector3 = Vector3(6.0, 0.0, 2.0)) -> Brigade:
@@ -43,6 +52,9 @@ func _hero_box(at: Vector3) -> Hurtbox:
 ## A ring round the hero at (1, 0.5) run to its break, the hero's box `moved`
 ## (at the ring's half way: out of it, or into a dash) - the health it lost.
 func _ring_squeeze(moved: Callable) -> float:
+	# The squeeze alone: no billet at the hero in its middle (§8ял.8: they fly
+	# while the ring comes in from the walls - test_brigade31).
+	Tuning.add_modifier(SOURCE, &"t2boss/throw_from", Tuning.Op.SET, 1000.0)
 	var brigade := _brigade(Vector3(1.0, 0.0, 0.5))
 	var box := _hero_box(_hero.position)
 	brigade.next_override = Brigade.Form.RING
@@ -98,7 +110,8 @@ func test_the_phases_by_the_bar_and_their_order() -> bool:
 		check(next != last, "§8у.6 phase 3: never the same twice")
 		brigade.set(&"_last", next)
 		last = next
-	check_near(brigade.pace(), 1.15, "§8у.6 phase 3 ×1.15")
+	check_near(brigade.pace(), 1.15 * Brigade.speed(), "§8у.6 phase 3 ×1.15 (§8ял.8 × t2boss/speed)")
+	check_near(Brigade.speed(), 3.0, "§8ял.8 t2boss/speed 3")
 	return true
 
 
@@ -106,14 +119,14 @@ func test_a_break_its_length_by_the_phase_and_x1_25() -> bool:
 	var brigade := _brigade()
 	await physics_frames(2)
 	check_eq(brigade.form, Brigade.Form.BREAK, "it begins in a break")
-	check_near(brigade.time_left(), 3.0, "§8у.3 t2boss/break_sec 3", 0.1)
+	check_near(brigade.time_left(), 1.0, "§8ял.8 t2boss/break_sec 1", 0.1)
 	check_near(brigade.takes(brigade.workers[0]), 1.25, "§8у.3 ×1.25 in a break")
 	for chain in brigade.chains:
 		check(not chain.is_biting(), "the chain slack in a break")
 	brigade.phase = 2
-	check_near(brigade.call(&"_break_sec"), 2.0, "§8у.6 phase 2: 2 s")
+	check_near(brigade.call(&"_break_sec"), 0.75, "§8ял.8 phase 2: 0.75 s")
 	brigade.phase = 3
-	check_near(brigade.call(&"_break_sec"), 1.5, "phase 3: 1.5 s")
+	check_near(brigade.call(&"_break_sec"), 0.5, "§8ял.8 phase 3: 0.5 s")
 	return true
 
 
@@ -128,28 +141,36 @@ func test_the_line_across_the_long_way_at_the_hero_two_passes() -> bool:
 	check(way.is_equal_approx(Vector3.RIGHT), "§8у.3 along the arena's long way (x), at the hero: %s" % way)
 	check(await _until(brigade, func() -> bool: return brigade.running), "gathered, it runs")
 	var from: Vector3 = brigade.get(&"_line_at")
-	await seconds(1.0)
-	var moved := (brigade.get(&"_line_at") as Vector3).distance_to(from)
-	check_near(moved, 3.5, "§8у.3 t2boss/line_speed 3.5 m/s", 0.4)
+	await seconds(0.5)
+	var moved := (brigade.get(&"_line_at") as Vector3).distance_to(from) / 0.5
+	check_near(moved, 3.5 * 3.0, "§8у.3 t2boss/line_speed 3.5 m/s × §8ял.8 t2boss/speed 3", 0.8)
 	check(brigade.chains.any(func(c: BrigadeChain) -> bool: return c.moving), "its chain moving")
 	check(await _until(brigade, func() -> bool: return brigade.form == Brigade.Form.BREAK, 20.0), "§8у.3 two passes, then a break")
 	return true
 
 
-func test_the_ring_round_the_hero_6_to_2_in_4_s_closed() -> bool:
+func test_the_ring_round_the_hero_from_the_walls_to_2_m() -> bool:
 	var brigade := _brigade(Vector3(1.0, 0.0, 0.5))
 	brigade.next_override = Brigade.Form.RING
 	brigade.set(&"_left", 0.0)
 	await physics_frames(2)
 	check_eq(brigade.chains.size(), 5, "§8у.2 the ring closed: five pieces")
-	check_near(brigade.radius(), 6.0, "§8у.3 6 m")
 	var middle: Vector3 = brigade.get(&"_middle")
 	check(Vector2(middle.x, middle.z).distance_to(Vector2(1.0, 0.5)) < 0.01, "round the hero")
+	# §8ял.8: from its farthest place on the walls (the 22 x 16 arena round it).
+	var room := brigade.arena().grow(-(BrigadeWorker.FOREMAN_BODY.y + Brigade.PLACE_ROOM) - 0.3)
+	var places: Array[Vector3] = brigade.call(&"_places")
+	var on_walls := 0
+	for place in places:
+		on_walls += 0 if room.has_point(Vector2(place.x, place.z)) else 1
+	check_eq(on_walls, 5, "§8ял.8 laid from the hero to the walls: its five on them")
+	var from := brigade.radius()
+	check(from > 6.0, "§8ял.8 its radius its farthest place: %.1f m" % from)
 	check(await _until(brigade, func() -> bool: return brigade.running), "gathered, it closes")
-	await seconds(2.0)
-	check_near(brigade.radius(), 4.0, "§8у.3 halfway in 2 s", 0.3)
-	await seconds(2.2)
-	check_near(brigade.radius(), 2.0, "§8у.3 2 m after 4 s", 0.05)
+	from = brigade.radius()
+	await seconds(1.0)
+	check_near(from - brigade.radius(), Brigade.RING_RATE * brigade.pace(), "§8ял.8 closing at %.0f m/s" % (Brigade.RING_RATE * brigade.pace()), 0.2)
+	check(await _until(brigade, func() -> bool: return brigade.radius() <= 2.001, 8.0), "§8у.3 to 2 m")
 	return true
 
 
@@ -169,7 +190,7 @@ func test_the_star_in_the_middle_radius_5_60_a_second_the_foreman_x1_5() -> bool
 	check(not telegraph.visible, "the telegraph gone")
 	var from := brigade.turn()
 	await seconds(1.0)
-	check_near(wrapf(brigade.turn() - from, 0.0, TAU), PI / 3.0, "§8у.3 60° a second", 0.05)
+	check_near(wrapf(brigade.turn() - from, 0.0, TAU), PI / 3.0 * 3.0, "§8у.3 60° a second × §8ял.8 t2boss/speed 3: 180° in a second", 0.1)
 	check_near(brigade.takes(brigade.foreman()), 1.5, "§8у.3 the foreman ×1.5 in the star")
 	check_near(brigade.takes(brigade.workers[0]), 1.0, "the others ×1")
 	return true

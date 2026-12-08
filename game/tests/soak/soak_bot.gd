@@ -1073,13 +1073,16 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 ## with a dash, as from any circle); each chain that bites a strip to keep out of
 ## (its reach and CHAIN_MARGIN each side: walking in is never, a dash across when
 ## it comes) - so its workers are hit in its breaks, when nothing bites.
+## §8ял.8 (task 31): the ring laid from the walls holds the hall - its circle the
+## one it squeezes (RING_TO round its middle), not all it holds while it comes in
+## (the bot ran from the whole hall into its walls): the chain coming is a strip.
 func _see_brigade(brigade: Brigade) -> void:
 	if not brigade.is_active():
 		return
 	var squeeze := brigade.squeeze_in()
 	if squeeze >= 0.0:
 		var middle := brigade.middle()
-		_circles.append(Vector3(middle.x, middle.z, brigade.radius() + SLAM_MARGIN))
+		_circles.append(Vector3(middle.x, middle.z, minf(brigade.radius(), Brigade.RING_TO) + SLAM_MARGIN))
 		_circles_left.append(squeeze)
 	for chain in brigade.chains:
 		if not is_instance_valid(chain) or not chain.is_biting():

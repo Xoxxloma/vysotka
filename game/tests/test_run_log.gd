@@ -442,7 +442,7 @@ func test_who_hit_the_hero() -> bool:
 		"creep_lunge": [16.0, 2.0], "brute_circle": [25.0, 1.0], "brute_piston": [20.0, 1.0], "brute_charge": [20.0, 1.0],
 		"shooter_rivet": [10.0, 2.0], "shooter_bottle": [0.0, 0.0], "shooter_fire": [0.0, 0.0],
 		"pipe_jet": [10.0, 1.0], "barrel_blast": [40.0, 1.0], "panel_shock": [10.0, 1.0], "press_blow": [0.0, 0.0], "fall": [25.0, 1.0],
-		"shock_lunge": [0.0, 0.0], "fused_arm": [0.0, 0.0], "house_core_beam": [0.0, 0.0], "brigade_chain": [0.0, 0.0],
+		"shock_lunge": [0.0, 0.0], "fused_arm": [0.0, 0.0], "house_core_beam": [0.0, 0.0], "brigade_chain": [0.0, 0.0], "brigade_billet": [0.0, 0.0],
 		"other": [5.0, 1.0], "creep_spin": [4.0, 1.0],
 	}
 	for attack: String in expected:

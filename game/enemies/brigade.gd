@@ -26,6 +26,28 @@
 ## every formation is kept on the open floor with its worker's body round it
 ## (_open: inside the walls, out of the room's things by their nearest side) -
 ## the line goes along a wall, the ring flattens on it.
+##
+## §8ял.8 (task 31, the author on task-30: «медленный, особо ничего не делает;
+## ускорять минимум раза в три; круговая атака должна цеплять почти всё
+## помещение; 40 % времени стоит в углу»):
+## - one knob t2boss/speed (3) on all its moves - the gathering walk, the line, the
+##   ring's closing, the star's turn (pace()); the break t2boss/break_sec 1 s (the
+##   phases 1 / 0.75 / 0.5 s);
+## - the corner (seed 920475's cause): the ring's middle was kept 3 m off the walls,
+##   its places behind a hero at a wall or in a corner - a worker pushed into him and
+##   the four waited GATHER_MOST (6 s) beside him. Now the ring is laid from the hero
+##   to the walls (_lay_ring: its five ways spread over the open ones), a gathering
+##   runs once nobody gets nearer its place (GATHER_STALL), and a formation is torn
+##   only by stuns within it (two stunned in the break no longer tear the next one
+##   at once: a second break);
+## - the ring over the hall: it closes from its farthest place to RING_TO at
+##   RING_RATE × pace, each place on the open floor; its chains as long as their
+##   places apart; the squeeze strikes the hero in it or, pressed to the walls,
+##   within RING_TO of its middle;
+## - the billets: the hero farther than t2boss/throw_from from every worker - the
+##   next of them throws a hot billet on an arc at his spot (BrigadeBillet: its red
+##   circle t2boss/throw_radius, t2boss/throw_warn till it lands; t2boss/throw_damage
+##   and a push), one each t2boss/throw_period for the Brigade, none in a break.
 class_name Brigade
 extends Node3D
 
@@ -41,6 +63,8 @@ signal plan_changed(percent: float)
 signal plan_done
 ## §8у.14: the ring's squeeze struck the hero.
 signal squeezed
+## §8ял.8: a worker threw a billet.
+signal threw(billet: BrigadeBillet)
 ## §8у.5: a worker stunned; two at once tore the formation.
 signal worker_stunned(worker: BrigadeWorker)
 signal formation_torn
@@ -72,7 +96,16 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/chain_knockback": 9.0,
 	&"t2boss/line_gap": 3.0,
 	&"t2boss/line_speed": 3.5,
-	&"t2boss/break_sec": 3.0,
+	# §8ял.8: its pace on all its moves; the break (phase 1, the others by BREAK_SHARE).
+	&"t2boss/speed": 3.0,
+	&"t2boss/break_sec": 1.0,
+	# §8ял.8: the billets.
+	&"t2boss/throw_from": 6.0,
+	&"t2boss/throw_radius": 1.5,
+	&"t2boss/throw_warn": 0.8,
+	&"t2boss/throw_period": 2.2,
+	&"t2boss/throw_damage": 15.0,
+	&"t2boss/throw_knockback": 9.0,
 	# §8у.13: the plan - a counter of the hero's mistakes.
 	&"t2boss/plan_rate": 0.5,
 	&"t2boss/plan_cut": 5.0,
@@ -119,19 +152,23 @@ const FALL_SEC := 2.5
 ## The phases by the bar's share (§8у.6): 2 from, 3 from.
 const PHASE_2_FROM := 0.66
 const PHASE_3_FROM := 0.33
-## Each phase's break (the first's the knob) and pace.
-const BREAK_SEC: Array[float] = [3.0, 2.0, 1.5]
+## Each phase's break (§8ял.8: of the knob's - 1 / 0.75 / 0.5 s) and pace.
+const BREAK_SHARE: Array[float] = [1.0, 0.75, 0.5]
 const PACE: Array[float] = [1.0, 1.0, 1.15]
 ## A break takes ×1.25; the foreman in the star ×1.5.
 const BREAK_TAKES := 1.25
 const STAR_FOREMAN_TAKES := 1.5
-## Gathering: their walk (m/s), how near their places, the most it lasts -
-## §8у.14: a formation runs once all are at their places (from a corner to the
-## far one across the hall, round its things, 3 s left one behind as it began);
-## GATHER_MOST only a stop for one held fast.
+## Gathering: their walk (m/s, × pace), how near their places, the most it lasts
+## (s, ÷ t2boss/speed) - §8у.14: a formation runs once all are at their places
+## (from a corner to the far one across the hall, round its things); §8ял.8: or
+## once none of those still off its place got GATHER_GAIN nearer it for
+## GATHER_STALL (one pushing into the hero by a wall, held by a thing) - the four
+## never stand waiting by it.
 const GATHER_SPEED := 6.0
 const GATHER_NEAR := 0.6
 const GATHER_MOST := 6.0
+const GATHER_STALL := 0.3
+const GATHER_GAIN := 0.1
 ## LINE: its passes, how far from the walls it turns.
 const LINE_PASSES := 2
 const WALL_MARGIN := 1.5
@@ -145,14 +182,27 @@ const SLIDE_STEP := 0.1
 ## A worker behind its place more than this (m) hurries, up to ×(1 + CATCH_MOST).
 const CATCH_FROM := 0.5
 const CATCH_MOST := 2.0
-## A worker's goal follows its place no faster than this (m/s): over the
-## star's run in a rush (7.8 m/s), a ring's leap past a corner smoothed.
+## A worker's goal follows its place no faster than this (m/s, × t2boss/speed):
+## over the star's run in a rush, a ring's leap past a corner smoothed.
 const PLACE_SLEW := 10.0
-## RING: from / to (m) in RING_SEC; held at its smallest a moment.
+## RING (§8ял.8): laid from the hero to the walls, it closes from its farthest
+## place to RING_TO at RING_RATE (m/s, × pace); held at its smallest a moment.
+## RING_FROM its radius before it is laid (a test's ring alone).
 const RING_FROM := 6.0
 const RING_TO := 2.0
-const RING_SEC := 4.0
+const RING_RATE := 1.0
 const RING_HOLD := 0.5
+## Its five ways from its middle: of RING_WAYS round, those with RING_CLEAR of
+## open floor or more (none nearer the hero than his body and a worker's); its
+## middle the hero's spot kept RING_SIDE off the walls (a worker's body and room).
+const RING_WAYS := 36
+const RING_CLEAR := 1.4
+const RING_SIDE := 0.85
+## A set of ways keeps the hero this far inside its five at RING_TO (an even
+## spread's own 2 m × cos 72° and a little less: the corners' widest gap 110°).
+const RING_KEEP := 0.6
+## A ring's chain no shorter than this (two bodies side by side and room).
+const RING_LINK_MIN := 1.6
 ## STAR (§8у.13: radius 5 m, through the columns): its turn a second (rad),
 ## its run's length.
 const STAR_RADIUS := 5.0
@@ -160,6 +210,8 @@ const STAR_TURN := PI / 3.0
 const STAR_SEC := 6.0
 ## Phases 2-3: the Stakhanovites a break lets in.
 const BREAK_EXTRAS := 2
+## §8ял.8: a billet leaves a worker's hand this high.
+const THROW_HAND := 1.7
 
 ## The five, the foreman at FOREMAN_AT.
 var workers: Array[BrigadeWorker] = []
@@ -241,6 +293,20 @@ var _middle: Vector3 = Vector3.ZERO
 var _radius: float = RING_FROM
 var _turn: float = 0.0
 var _telegraph: MeshInstance3D
+## §8ял.8: the ring's ways from its middle (flat, unit) and the open floor along
+## each (m); empty - the five at even turns (a ring not laid in a room).
+var _ring_ways: Array[Vector3] = []
+var _ring_free: Array[float] = []
+## §8ял.8: a gathering's stall - each one's nearest to its place so far, the
+## time none got nearer.
+var _gather_best: Array[float] = []
+var _stall_left: float = 0.0
+## §8ял.8: the workers stunned as this formation began (their stuns tear nothing).
+var _stale_stuns: Array[BrigadeWorker] = []
+## §8ял.8: the billets - till the next may fly, whose hand next, how many thrown.
+var _throw_left: float = 0.0
+var _throw_next: int = 0
+var throws: int = 0
 
 
 static func tuned(key: StringName) -> float:
@@ -264,6 +330,11 @@ func _ready() -> void:
 	# Never the clock (QA: seed 21804 a ring of another turn each run): a run
 	# and a test replay; the director gives it the run's (seed_rng).
 	_rng.seed = DEFAULT_SEED
+	# Its knobs known (F1, a test's read) from its coming in, each by its own
+	# default - not first read with another's (a held Brigade reads its speed
+	# only as it moves).
+	for key: StringName in TUNING:
+		tuned(key)
 	health = get_node(^"Health") as Health
 	health.max_hp = tuned(&"t2boss/hp")
 	health.hp = health.max_hp
@@ -359,15 +430,28 @@ func foreman() -> BrigadeWorker:
 	return workers[FOREMAN_AT] if workers.size() > FOREMAN_AT else null
 
 
-## The break of its phase (§8у.6): the knob's in phase 1, 2 s, 1.5 s.
+## The break of its phase (§8ял.8): the knob's × BREAK_SHARE (1 / 0.75 / 0.5 s).
 func _break_sec() -> float:
-	return tuned(&"t2boss/break_sec") if phase <= 1 else BREAK_SEC[phase - 1]
+	return tuned(&"t2boss/break_sec") * BREAK_SHARE[clampi(phase, 1, 3) - 1]
 
 
-## Its pace now: the phase's × its hurry (×1.3 ahead of time) × 0.7 with one of
-## them stunned (§8у.5).
+## Its pace now (§8ял.8): t2boss/speed × the phase's × its hurry (×1.3 ahead of
+## time) × 0.7 with one of them stunned (§8у.5).
 func pace() -> float:
-	return PACE[phase - 1] * hurry * (STUNNED_PACE if stunned_count() > 0 else 1.0)
+	return speed() * PACE[phase - 1] * hurry * (STUNNED_PACE if stunned_count() > 0 else 1.0)
+
+
+## §8ял.8: the knob on all its moves (t2boss/speed).
+static func speed() -> float:
+	return maxf(tuned(&"t2boss/speed"), 0.05)
+
+
+## §8ял.8: how many are stunned now by a stun within this formation.
+func _fresh_stuns() -> int:
+	var count := 0
+	for worker in workers:
+		count += 1 if worker.is_stunned() and not _stale_stuns.has(worker) else 0
+	return count
 
 
 ## How many of them are stunned now.
@@ -404,7 +488,7 @@ func middle() -> Vector3:
 func squeeze_in() -> float:
 	if form != Form.RING or not running or _squeezed:
 		return -1.0
-	var rate := (RING_FROM - RING_TO) / RING_SEC * pace()
+	var rate := RING_RATE * pace()
 	return maxf(_radius - RING_TO, 0.0) / maxf(rate, 0.001)
 
 
@@ -422,8 +506,10 @@ func _physics_process(delta: float) -> void:
 	if not is_active() or held:
 		return
 	_tick_plan(delta)
-	# §8у.5: two stunned at once tear the formation - a break at once, once a formation.
-	if form != Form.BREAK and not _torn_now and stunned_count() >= 2:
+	_tick_throw(delta)
+	# §8у.5: two stunned at once tear the formation - a break at once, once a
+	# formation; §8ял.8: by stuns within it (not two stunned in the break before).
+	if form != Form.BREAK and not _torn_now and _fresh_stuns() >= 2:
 		_torn_now = true
 		torn += 1
 		formation_torn.emit()
@@ -473,16 +559,21 @@ func _begin(next: Form) -> void:
 	running = false
 	_torn_now = false
 	_squeezed = false
-	_gather_left = GATHER_MOST
+	_gather_left = GATHER_MOST / speed()
+	_gather_best.clear()
+	_stall_left = GATHER_STALL
+	_stale_stuns.clear()
+	for worker in workers:
+		if worker.is_stunned():
+			_stale_stuns.append(worker)
 	_passes = 0
 	_link(next)
 	match next:
 		Form.LINE:
 			_place_line()
 		Form.RING:
-			_middle = _open_point(_clamped(_hero_flat(), RING_FROM))
-			_radius = RING_FROM
 			_turn = _rng.randf() * TAU
+			_lay_ring()
 		Form.STAR:
 			_middle = _clamped(_flat(_center()), STAR_RADIUS)
 			_radius = STAR_RADIUS
@@ -526,18 +617,32 @@ func _gather(delta: float) -> void:
 	var places := _places()
 	_goals = places.duplicate()
 	var near := true
+	var gained := false
+	if _gather_best.size() != workers.size():
+		_gather_best.clear()
+		_gather_best.resize(workers.size())
+		_gather_best.fill(INF)
 	for index in workers.size():
 		var worker := workers[index]
 		worker.goal = places[index]
 		worker.speed = GATHER_SPEED * pace()
 		worker.look_at_way = _toward_hero(worker.global_position)
-		near = near and _flat(worker.global_position).distance_to(_flat(places[index])) <= GATHER_NEAR
-	if near or _gather_left <= 0.0:
+		var off := _flat(worker.global_position).distance_to(_flat(places[index]))
+		near = near and off <= GATHER_NEAR
+		# §8ял.8: one still off its place got nearer it (its place moves too: a
+		# ring's with the hero - nearer it all the same).
+		if off > GATHER_NEAR and off < _gather_best[index] - GATHER_GAIN:
+			_gather_best[index] = off
+			gained = true
+	if form == Form.RING:
+		_ring_lengths(places)
+	_stall_left = GATHER_STALL if gained else _stall_left - delta
+	if near or _stall_left <= 0.0 or _gather_left <= 0.0:
 		running = true
 		_show_telegraph(false)
 		match form:
 			Form.RING:
-				_left = RING_SEC / pace() + RING_HOLD
+				_left = maxf(_radius - RING_TO, 0.0) / (RING_RATE * pace()) + RING_HOLD
 			Form.STAR:
 				_left = STAR_SEC
 		formation_run.emit(form)
@@ -556,16 +661,23 @@ func _run(delta: float) -> void:
 				_line_way = -_line_way
 			_drive(tuned(&"t2boss/line_speed") * pace())
 		Form.RING:
-			_left -= delta
-			_radius = maxf(_radius - (RING_FROM - RING_TO) / RING_SEC * step, RING_TO)
-			_drive((RING_FROM - RING_TO) / RING_SEC * pace() * 2.0)
-			# §8у.14: closed to RING_TO - its hold: the chain squeezes, once.
+			_radius = maxf(_radius - RING_RATE * step, RING_TO)
+			_drive(RING_RATE * pace() * 2.0)
+			# §8у.14: closed to RING_TO - its hold: the chain squeezes, once. §8ял.8
+			# (soak, seed 920475: a ring closed stood 1.6 s): the hold from the
+			# moment it closed, not a time reckoned at its start by the pace then
+			# (×0.7 with one stunned as it began).
 			if not _squeezed and _radius <= RING_TO + 0.001:
 				_squeezed = true
+				_left = RING_HOLD
 				_squeeze()
-			if _left <= 0.0:
-				_begin_break(_break_sec())
-				return
+			if _squeezed:
+				_left -= delta
+				if _left <= 0.0:
+					_begin_break(_break_sec())
+					return
+			else:
+				_left = squeeze_in() + RING_HOLD
 		Form.STAR:
 			_left -= delta
 			_turn = wrapf(_turn + STAR_TURN * step, 0.0, TAU)
@@ -573,9 +685,8 @@ func _run(delta: float) -> void:
 			if _left <= 0.0:
 				_begin_break(_break_sec())
 				return
-	for chain in chains:
-		if form == Form.RING:
-			chain.length = chord(_radius, COUNT)
+	if form == Form.RING:
+		_ring_lengths(_places())
 
 
 ## §8у.14 «Стяжка кольца»: the ring closed (its hold), the chain squeezes - a
@@ -594,9 +705,13 @@ func _squeeze() -> void:
 	if pentagon.size() < 3 or not is_inside_tree():
 		return
 	var middle := Vector2(_middle.x, _middle.z)
-	var reach := 0.0
+	var reach := RING_TO
 	for corner in pentagon:
 		reach = maxf(reach, corner.distance_to(middle))
+	# §8ял.8: its middle outside the five (a ring by a wall, in a corner: its ways
+	# fanned over the open floor) - the walls close it: a hero within RING_TO of
+	# its middle is in it too.
+	var fanned := not Geometry2D.is_point_in_polygon(middle, pentagon)
 	var shape := SphereShape3D.new()
 	shape.radius = reach + 0.5
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -610,7 +725,7 @@ func _squeeze() -> void:
 		if found == null:
 			continue
 		var at := Vector2(found.global_position.x, found.global_position.z)
-		if not Geometry2D.is_point_in_polygon(at, pentagon):
+		if not Geometry2D.is_point_in_polygon(at, pentagon) and not (fanned and at.distance_to(middle) <= RING_TO):
 			continue
 		var away := Vector3(at.x - middle.x, 0.0, at.y - middle.y)
 		var hit := HitInfo.make(tuned(&"t2boss/chain_damage"), HitInfo.KIND_CONTACT, self, away.normalized() if away.length() > 0.01 else Vector3.BACK, tuned(&"t2boss/chain_knockback"), BrigadeChain.TAG)
@@ -629,7 +744,7 @@ func _drive(speed: float) -> void:
 	# its worker's goal goes to it no faster than PLACE_SLEW.
 	if _goals.size() != places.size():
 		_goals = places.duplicate()
-	var step := PLACE_SLEW * get_physics_process_delta_time()
+	var step := PLACE_SLEW * speed() * get_physics_process_delta_time()
 	for index in workers.size():
 		var worker := workers[index]
 		_goals[index] = _goals[index].move_toward(places[index], step)
@@ -649,6 +764,9 @@ func _places() -> Array[Vector3]:
 				out.append(_line_at + _line_across * (float(index) - float(COUNT - 1) * 0.5) * gap)
 		Form.RING:
 			for index in COUNT:
+				if _ring_ways.size() == COUNT:
+					out.append(_middle + _ring_ways[index] * minf(_radius, _ring_free[index]))
+					continue
 				var angle := _turn + TAU * float(index) / float(COUNT)
 				out.append(_middle + Vector3(cos(angle), 0.0, sin(angle)) * _radius)
 		Form.STAR:
@@ -667,10 +785,210 @@ func _places() -> Array[Vector3]:
 	# Out of a thing: the ring's and the star's toward their middle (drawn in,
 	# never stretched); the line's by the thing's nearest side (toward its middle
 	# would slide a place along the line, off its neighbour).
+	# (§8ял.8: a laid ring's places are open by its ways' own measure.)
+	if form == Form.RING and _ring_ways.size() == COUNT:
+		return out
 	var slide := form != Form.LINE
 	for index in out.size():
 		out[index] = _open(out[index], _flat(_middle), _body_of(index), slide)
 	return out
+
+
+# --- the ring over the hall (§8ял.8) ---------------------------------------------
+
+## The ring laid round the hero to the walls (§8ял.8: «почти весь пол внутри»):
+## its middle his spot (RING_SIDE off the walls, out of the things: _ring_middle);
+## its ways from there those of RING_WAYS round and the open floor's four corners
+## with RING_CLEAR of open floor or more. Of the sets of five - spread evenly over
+## the open ways (turned by each of them while all are open), or the four corners
+## and the open way halving the widest gap between them - the one whose five on
+## the walls hold the most floor, of those keeping the hero RING_KEEP inside it at
+## RING_TO (none keeps him - by a wall, in a corner: the even spread). Each one's
+## open floor its place's most; its radius the farthest of them: it closes from
+## there, its places on the walls till it comes in past them.
+func _lay_ring() -> void:
+	_middle = _ring_middle()
+	_ring_ways.clear()
+	_ring_free.clear()
+	var body := _widest_body()
+	var room := arena().grow(-body)
+	var far := room.size.length()
+	var ways: Array[Vector3] = []
+	for k in RING_WAYS:
+		var angle := _turn + TAU * float(k) / float(RING_WAYS)
+		ways.append(Vector3(cos(angle), 0.0, sin(angle)))
+	var corners: Array[Vector3] = []
+	for corner: Vector2 in [room.position, Vector2(room.end.x, room.position.y), room.end, Vector2(room.position.x, room.end.y)]:
+		var to := Vector3(corner.x, 0.0, corner.y) - _middle
+		if to.length() > 0.01:
+			corners.append(to.normalized())
+			ways.append(to.normalized())
+	ways.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _angle_of(a) < _angle_of(b))
+	var open_ways: Array[Vector3] = []
+	var open_free: Array[float] = []
+	for way in ways:
+		var free := _middle.distance_to(_open(_middle + way * far, _middle, body, true))
+		if free >= RING_CLEAR:
+			open_ways.append(way)
+			open_free.append(free)
+	if open_ways.size() < COUNT:
+		_radius = RING_FROM
+		return
+	var sets: Array = []
+	var spread := func(turned: int) -> Array[int]:
+		var picks: Array[int] = []
+		for index in COUNT:
+			picks.append((floori((float(index) + 0.5) * float(open_ways.size()) / float(COUNT)) + turned) % open_ways.size())
+		picks.sort()
+		return picks
+	sets.append(spread.call(0))
+	if open_ways.size() == ways.size():
+		for turned in range(1, open_ways.size()):
+			sets.append(spread.call(turned))
+	var at_corners: Array[int] = []
+	for corner in corners:
+		var found := open_ways.find(corner)
+		if found >= 0:
+			at_corners.append(found)
+	if at_corners.size() == 4:
+		at_corners.sort()
+		var widest := -1.0
+		var fifth := -1
+		for index in 4:
+			var from := at_corners[index]
+			var to := at_corners[(index + 1) % 4]
+			var gap := wrapf(_angle_of(open_ways[to]) - _angle_of(open_ways[from]), 0.0, TAU)
+			if gap > widest:
+				var halfway := wrapf(_angle_of(open_ways[from]) + gap * 0.5, 0.0, TAU)
+				var best := -1
+				for k in open_ways.size():
+					if at_corners.has(k):
+						continue
+					if best < 0 or absf(angle_difference(_angle_of(open_ways[k]), halfway)) < absf(angle_difference(_angle_of(open_ways[best]), halfway)):
+						best = k
+				if best >= 0:
+					widest = gap
+					fifth = best
+		if fifth >= 0:
+			var picks: Array[int] = at_corners.duplicate()
+			picks.append(fifth)
+			picks.sort()
+			sets.append(picks)
+	var chosen: Array = sets[0]
+	var most := -1.0
+	for picks: Array in sets:
+		var walls := PackedVector2Array()
+		var small := PackedVector2Array()
+		for pick: int in picks:
+			var on := _middle + open_ways[pick] * open_free[pick]
+			var near := _middle + open_ways[pick] * minf(RING_TO, open_free[pick])
+			walls.append(Vector2(on.x, on.z))
+			small.append(Vector2(near.x, near.z))
+		if _keeps(small, Vector2(_middle.x, _middle.z)) < RING_KEEP:
+			continue
+		var area := _area(walls)
+		if area > most:
+			most = area
+			chosen = picks
+	for pick: int in chosen:
+		_ring_ways.append(open_ways[pick])
+		_ring_free.append(open_free[pick])
+	_radius = maxf(_ring_free.max(), RING_TO)
+
+
+## A flat way's angle (0..TAU) from _turn: the ring's order round its middle.
+func _angle_of(way: Vector3) -> float:
+	return wrapf(atan2(way.z, way.x) - _turn, 0.0, TAU)
+
+
+## How far `point` is inside `polygon` (its nearest side; negative outside).
+static func _keeps(polygon: PackedVector2Array, point: Vector2) -> float:
+	var nearest := INF
+	for index in polygon.size():
+		var a := polygon[index]
+		var b := polygon[(index + 1) % polygon.size()]
+		nearest = minf(nearest, point.distance_to(Geometry2D.get_closest_point_to_segment(point, a, b)))
+	return nearest if Geometry2D.is_point_in_polygon(point, polygon) else -nearest
+
+
+## A polygon's area.
+static func _area(polygon: PackedVector2Array) -> float:
+	var twice := 0.0
+	for index in polygon.size():
+		var a := polygon[index]
+		var b := polygon[(index + 1) % polygon.size()]
+		twice += a.x * b.y - b.x * a.y
+	return absf(twice) * 0.5
+
+
+## The ring's middle: the hero's spot, RING_SIDE in from the walls (a worker's
+## body beside him), out of the room's things (the nearest open spot).
+func _ring_middle() -> Vector3:
+	var hero := _hero_flat()
+	var room := arena().grow(-RING_SIDE)
+	if room.size.x > 0.0 and room.size.y > 0.0:
+		hero = Vector3(clampf(hero.x, room.position.x, room.end.x), 0.0, clampf(hero.z, room.position.y, room.end.y))
+	return _open_point(hero)
+
+
+## The widest of their bodies (and room).
+func _widest_body() -> float:
+	var widest := PLACE_BODY + PLACE_ROOM
+	for index in workers.size():
+		widest = maxf(widest, _body_of(index))
+	return widest
+
+
+## A ring's chains as long as their two places are apart (RING_LINK_MIN at least):
+## taut where the five stand at their places, along the walls too.
+func _ring_lengths(places: Array[Vector3]) -> void:
+	if places.size() != COUNT or chains.size() != COUNT:
+		return
+	for index in COUNT:
+		var apart := _flat(places[index]).distance_to(_flat(places[(index + 1) % COUNT]))
+		chains[index].length = maxf(apart, RING_LINK_MIN)
+
+
+# --- the billets (§8ял.8) ----------------------------------------------------------
+
+## Outside a break (gathering or running), the hero farther than t2boss/throw_from
+## from every worker: the next of them (not stunned) throws a billet at his spot;
+## one each t2boss/throw_period for the Brigade.
+func _tick_throw(delta: float) -> void:
+	_throw_left = maxf(_throw_left - delta, 0.0)
+	if form == Form.BREAK or _throw_left > 0.0 or not is_instance_valid(target) or not is_inside_tree():
+		return
+	var hero := _hero_flat()
+	if nearest_to_hero() <= tuned(&"t2boss/throw_from"):
+		return
+	for _try in workers.size():
+		var worker := workers[_throw_next % workers.size()]
+		_throw_next = (_throw_next + 1) % workers.size()
+		if worker.is_stunned():
+			continue
+		throw_billet(worker, hero)
+		_throw_left = tuned(&"t2boss/throw_period")
+		return
+
+
+## The flat distance from the hero to the nearest worker (INF without one).
+func nearest_to_hero() -> float:
+	var hero := _hero_flat()
+	var nearest := INF
+	for worker in workers:
+		nearest = minf(nearest, _flat(worker.global_position).distance_to(hero))
+	return nearest
+
+
+## `worker` throws a billet from its hand at the floor at `at` (its red circle
+## there till it lands).
+func throw_billet(worker: BrigadeWorker, at: Vector3) -> BrigadeBillet:
+	var billet := BrigadeBillet.new().setup(self, worker.global_position + Vector3(0.0, THROW_HAND, 0.0), _flat(at), tuned(&"t2boss/throw_warn"), tuned(&"t2boss/throw_radius"), tuned(&"t2boss/throw_damage"), tuned(&"t2boss/throw_knockback"))
+	add_child(billet)
+	throws += 1
+	worker.look_at_way = _toward_hero(worker.global_position)
+	threw.emit(billet)
+	return billet
 
 
 ## The body's radius of worker `index` (and a little room).
@@ -1184,6 +1502,10 @@ func _tick_fall(delta: float) -> void:
 func _on_died(_hit: HitInfo) -> void:
 	_tell_bar()
 	_show_telegraph(false)
+	# §8ял.8: its billets in the air and lying go with it.
+	for child in get_children():
+		if child is BrigadeBillet:
+			child.queue_free()
 	running = false
 	held = false
 	for chain in chains:
