@@ -30,9 +30,13 @@ const FUSED_HP := 140.0
 ## ~4 % of the maximum a second healed, +25 % rage) but 9 m round (fused/aura_radius; the healer's 5),
 ## auras never adding up, no armour mended; 100 health; his own close blow kept; his death bursts the
 ## aura, the rage drops, the ones in it frozen support/death_stun 0.5 s. Switched on by its knob.
+## Rules 8yal.7 (task 31, the author: «радиус раза в полтора»): his aura 13.5 m - from the code's
+## default of it on (game-developer), 9 m till then.
 const HEALER_FUSED := "&\"fused/aura_radius\":"
 const FUSED_HP_HEALER := 100.0
 const FUSED_AURA := 9.0
+const FUSED_AURA_31 := 13.5
+const AURA_31 := "&\"fused/aura_radius\": 13.5"
 const HEALER_AURA := 5.0
 const HEAL_SHARE := 0.04
 const RAGE := 0.25
@@ -444,30 +448,44 @@ func _the_fused_has_no_rail() -> void:
 	await finish()
 
 
-## 8yak.9 (cadf11f): the fused's aura as the tier 1 healer's but 9 m round - a creep 8 m off healed ~4 %
-## of its maximum a second and enraged +25 %, one 10 m off not; his aura and a healer's do not add up,
-## nor two of his; 100 health; his death bursts it - the rage off at once, the ones in it frozen 0.5 s.
-func test_the_fused_heals_in_9_m_as_the_healer() -> bool:
+## 8yak.9 (cadf11f): the fused's aura as the tier 1 healer's but 9 m round - a creep 1 m inside its edge
+## healed ~4 % of its maximum a second and enraged +25 %, one 1.5 m past it not; his aura and a healer's
+## do not add up, nor two of his; 100 health; his death bursts it - the rage off at once, the ones in it
+## frozen 0.5 s. 8yal.7: 13.5 m round. In an open room 40 x 24 m laid for it (both radii on one line).
+func test_the_fused_heals_in_his_aura_as_the_healer() -> bool:
 	if not awaits_text(HEALER_FUSED, "rules 8як.9 (cadf11f): the fused, the workshops' healer"):
 		return true
+	var aura := FUSED_AURA_31 if code_holds(AURA_31) else FUSED_AURA
 	var knobs := PLAIN.duplicate()
 	knobs.merge({&"creep/hp": 200.0}, true)
 	await start_main(21709, knobs)
 	no_hit_stop()
 	await stage()
-	place_player(Vector3(-10.0, 0.0, 6.0))
-	var spot := Vector3(0.0, 0.0, 0.0)
+	for enemy in waves.get_enemies():
+		kill(enemy)
+	await physics_frames(5)
+	var layout := RoomLayout.new()
+	layout.id = &"qa_fused_aura"
+	layout.size = Vector2(40.0, 24.0)
+	layout.player_spawn = Vector2(16.0, -9.0)
+	place_player(arena.to_global(Vector3(16.0, 0.0, -9.0)))
+	await physics_frames(1)
+	arena.build(layout)
+	await physics_frames(3)
+	place_player(arena.to_global(Vector3(16.0, 0.0, -9.0)))
+	var spot := arena.to_global(Vector3(-16.0, 0.0, 0.0))
 	var fused := _spawn_path(FUSED, spot, false)
-	var inside := spawn(&"creep", spot + Vector3(8.0, 0.0, 0.0))
-	var outside := spawn(&"creep", spot + Vector3(0.0, 0.0, 10.0))
-	var plain := spawn(&"creep", spot + Vector3(-12.0, 0.0, 12.0))
+	var inside := spawn(&"creep", spot + Vector3(aura - 1.0, 0.0, 0.0))
+	var outside := spawn(&"creep", spot + Vector3(aura + 1.5, 0.0, 0.0))
+	var plain := spawn(&"creep", spot + Vector3(30.0, 0.0, 9.0))
 	await physics_frames(5)
 	check_near((fused.get_node(^"Health") as Health).max_hp, FUSED_HP_HEALER, "§8як.9 his health 100", 0.5)
 	for creep: Enemy in [inside, outside]:
 		creep.health.apply_hit(HitInfo.make(creep.health.max_hp * 0.5, HitInfo.KIND_AREA))
 	await physics_frames(3)
-	check(bool(inside.call(&"in_aura")), "§8як.9 a creep 8 m off in his aura (9 m, past the healer's 5)")
-	check(not bool(outside.call(&"in_aura")), "§8як.9 a creep 10 m off not in it")
+	var tag := "§8ял.7 13.5 m" if aura > FUSED_AURA else "§8як.9 9 m"
+	check(bool(inside.call(&"in_aura")), "%s: a creep %.1f m off in his aura (past the healer's 5)" % [tag, aura - 1.0])
+	check(not bool(outside.call(&"in_aura")), "%s: a creep %.1f m off not in it" % [tag, aura + 1.5])
 	var before := [inside.health.hp, outside.health.hp]
 	await game_seconds(2.0)
 	check_near(inside.health.hp - float(before[0]), 200.0 * HEAL_SHARE * 2.0, "§8як.9 inside healed ~4 %% of its maximum a second (2 s)", 1.5)
@@ -476,8 +494,8 @@ func test_the_fused_heals_in_9_m_as_the_healer() -> bool:
 	var pace_plain := float(plain.call(&"pace"))
 	check(pace_plain > 0.0 and absf(pace_in / pace_plain - (1.0 + RAGE)) <= 0.02, "§8як.9 enraged as by the healer: +25 %%: %.3f against %.3f" % [pace_in, pace_plain])
 	# A healer by him and a second fused: the creep in all three healed and enraged as in one.
-	var healer_by := spawn(&"support", spot + Vector3(9.0, 0.0, 2.0))
-	var second_fused := _spawn_path(FUSED, spot + Vector3(8.0, 0.0, -6.0), false)
+	var healer_by := spawn(&"support", inside.global_position + Vector3(1.0, 0.0, 2.0))
+	var second_fused := _spawn_path(FUSED, inside.global_position + Vector3(0.0, 0.0, -6.0), false)
 	await physics_frames(5)
 	inside.health.apply_hit(HitInfo.make(inside.health.max_hp * 0.5, HitInfo.KIND_AREA))
 	await physics_frames(3)

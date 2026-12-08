@@ -207,7 +207,9 @@ func test_the_plan_falls_by_5_a_150() -> bool:
 	var cuts := floorf(taken / PLAN_CUT_EVERY)
 	check(cuts >= 2.0, "control: the bar taken: %.0f" % taken)
 	check_near(float(brigade.get(&"plan")), plan - PLAN_CUT * cuts, "§8у.13 (M3) the plan -5 %% for every 150 taken (%.0f taken)" % taken, 0.01)
-	# Its rate: +0.5 % a second while it runs (the hero not hit).
+	# Its rate: +0.5 % a second while it runs (the hero not hit). §8ял.8 (game-developer2): the hero 6 m and
+	# more off its workers draws their billets - none thrown here (t2boss/throw_from out of reach).
+	knob(&"t2boss/throw_from", 1000.0)
 	brigade.set(&"held", false)
 	place_player(arena.to_global(Vector3(0.0, 0.0, 7.0)))
 	var hits := player_hits.size()
@@ -217,5 +219,6 @@ func test_the_plan_falls_by_5_a_150() -> bool:
 		check_near(float(brigade.get(&"plan")) - from, PLAN_RATE * 4.0, "§8у.13 the plan +0.5 %% a second", 0.2)
 	else:
 		print("NOTE §8у.13 the plan's rate not measured: the hero hit %d times" % (player_hits.size() - hits))
+	unknob(&"t2boss/throw_from")
 	await finish()
 	return true

@@ -16,9 +16,21 @@
 ##   - the pit, as before at the default and at 0 (§2.13, D-040): walking, the rail holds him;
 ##     dashing over it, he falls; a cover at the pit's edge that the dash ends inside: he comes
 ##     out of it, never over the pit (no fall).
+## Rules 8yal.4 (task 31, question 40 answered «в» in the author's words: «рывок по-прежнему не проходит
+## сквозь проп, пробовал через станок»): `player/dash_through` 3 - the dash passes all but walls and
+## columns, the workshops' machines and their dressing too; the pit's rail and the roof's edge as ever;
+## his run as before. Its default read off 8yal.4 once the code's default is 3 (game-developer-3), 8g.9's
+## till then. In a real room of tier 2 (test_the_dash_passes_the_workshops_machines): the hero dashes
+## across its machines (bearing, not a column or a wall) from 1 m short of each, along the machine's
+## thin side where his start and the floor past it are free - he comes out past it every time (a dash
+## ended inside is pushed on out, 30.9), nothing of him in a body; his walk at the same machine stops.
 extends "res://tests/qa/qa_base.gd"
 
 const MARK := "&\"player/dash_through\":"
+const DASH_31 := "&\"player/dash_through\": 3.0"
+## The kinds of the walls and the columns the dash never passes (RoomMounts.WALLS_OF's names).
+const NOT_PASSED: Array[String] = ["pillar", "column", "wall", "duct"]
+const T2_AT := {&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0}
 const DESIGN := "../docs/features/drum-brawl/design.md"
 const KNOB := &"player/dash_through"
 ## The thing across his way (z 2.0-2.8), the hero from z 4.0 dashing north (-z), 3.5 m.
@@ -35,27 +47,42 @@ var _fell: int = 0
 
 
 ## The default variant §8г.9 names for task 30.9 and the knob's value of each variant: {value, letter}
-## (value -1 when the rule cannot be read).
-static func rule_default() -> Dictionary:
+## (value -1 when the rule cannot be read). `later`: §8ял.4's value instead (the author's answer «в»),
+## its letter by 30.9's list of the values.
+static func rule_default(later: bool = false) -> Dictionary:
 	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join(DESIGN).simplify_path())
+	var letters: Dictionary = {}
+	var chosen := ""
+	var answered := -1
+	var section := ""
 	for line in text.split("\n"):
+		if line.begins_with("## "):
+			section = line
+		if section.begins_with("## 8ял") and line.contains("`player/dash_through` "):
+			var value := RegEx.create_from_string("`player/dash_through` (\\d)").search(line)
+			if value != null and answered < 0:
+				answered = int(value.get_string(1))
 		if not (line.contains("30.9") and line.contains("player/dash_through")):
 			continue
-		var chosen := RegEx.create_from_string("вариант \\(([абв])\\)").search(line)
-		if chosen == null:
+		var picked := RegEx.create_from_string("вариант \\(([абв])\\)").search(line)
+		if picked == null:
 			continue
-		var letter := chosen.get_string(1)
+		chosen = picked.get_string(1)
 		for found in RegEx.create_from_string("(\\d) — \\(([абв])\\)").search_all(line):
-			if found.get_string(2) == letter:
-				return {"value": int(found.get_string(1)), "letter": letter}
+			letters[int(found.get_string(1))] = found.get_string(2)
+	if later and answered >= 0:
+		return {"value": answered, "letter": letters.get(answered, "")}
+	for value: int in letters:
+		if letters[value] == chosen:
+			return {"value": value, "letter": chosen}
 	return {"value": -1, "letter": ""}
 
 
 func test_the_dash_through_covers_by_the_rule_s_default() -> bool:
 	if not awaits_text(MARK, "rules 8g.9 with task 30.9: player/dash_through"):
 		return true
-	var rule := rule_default()
-	check(int(rule["value"]) >= 0, "control: §8г.9's default variant read off design.md: %s" % [rule])
+	var rule := rule_default(code_holds(DASH_31))
+	check(int(rule["value"]) >= 0, "control: §8г.9's default variant read off design.md (§8ял.4's once in the code): %s" % [rule])
 	if int(rule["value"]) < 0:
 		return true
 	var value := int(rule["value"])
@@ -124,6 +151,150 @@ func test_the_pit_s_edge_as_before() -> bool:
 			unknob(KNOB)
 	await finish()
 	return true
+
+
+## 8yal.4: in tier 2's rooms as the game builds them (walked from room 1 by the fight's door, each
+## cleared): dashes across up to 5 machines - out past each, in no body; his walk at the first stopped.
+func test_the_dash_passes_the_workshops_machines() -> bool:
+	if not awaits_text(DASH_31, "rules 8ял.4: the dash through the workshops' machines"):
+		return true
+	MetaStore.reach_tier(2)
+	await start_main(31401, KNOBS.merged(T2_AT, true))
+	no_hit_stop()
+	keyboard_device()
+	await physics_frames(5)
+	check(await _up_the_stairs(), "control: tier 2's room 1")
+	var dashes: Array[String] = []
+	var problems: Array[String] = []
+	var walked := false
+	for step in 5:
+		await clear_room()
+		await physics_frames(10)
+		_fell = 0
+		if not Events.player_fell.is_connected(_on_fell):
+			Events.player_fell.connect(_on_fell)
+		var room := "%s (room %d)" % [String(arena.layout.id), int(director.run.room)]
+		for index in arena.layout.obstacles.size():
+			if dashes.size() >= 5:
+				break
+			if arena.layout.obstacle_break(index) != RoomLayout.BREAK_BEARING or _never_passed(arena.layout.obstacle_kind(index)):
+				continue
+			var line := _line_across(arena.layout.obstacles[index])
+			if line.is_empty():
+				continue
+			var tag := "%s %s #%d" % [room, arena.layout.obstacle_kind(index), index]
+			var out := await _dash_along(line)
+			var past: float = (out - (line["far"] as Vector3)).dot(line["dir"] as Vector3)
+			dashes.append("%s %.2f" % [tag, past])
+			if past < -0.05 or player.body_blocked_at(arena.to_global(out)) or _fell > 0:
+				problems.append("%s: the dash left him %.2f m short of its far side (in a body: %s, fell %d)" % [tag, -past, player.body_blocked_at(arena.to_global(out)), _fell])
+			if not walked:
+				walked = true
+				var stood := await _walk_along(line)
+				var short: float = ((line["near"] as Vector3) - stood).dot(line["dir"] as Vector3)
+				check(short > 0.0, "§8ял.4 walking at %s: it stops him in front (%.2f m short)" % [tag, short])
+		if dashes.size() >= 5:
+			break
+		var kind := &""
+		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_REST, Door.KIND_STAIRS]:
+			if door_of(k) != null:
+				kind = k
+				break
+		if kind == &"" or not await walk_through(kind):
+			break
+	check(dashes.size() >= 3, "control: dashes across at least 3 machines of tier 2's rooms: %s" % [dashes])
+	check(problems.is_empty(), "§8ял.4 the dash passes the workshops' machines and their dressing: %s" % [problems])
+	print("NOTE §8ял.4 dashes (m past the far side): %s" % [dashes])
+	await finish()
+	return true
+
+
+static func _never_passed(kind: StringName) -> bool:
+	for name in NOT_PASSED:
+		if String(kind).contains(name):
+			return true
+	return false
+
+
+## A dash's line across `rect` along its thin side (the room's coordinates): {from, dir, near, far},
+## the hero 1 m short of it, his start and the floor 0.8 and 1.6 m past it free; empty with none.
+func _line_across(rect: Rect2) -> Dictionary:
+	var along_z := rect.size.y <= rect.size.x
+	var middle := rect.get_center()
+	for side: float in [1.0, -1.0]:
+		for offset: float in [0.0, 0.6, -0.6]:
+			var dir := Vector3(0.0, 0.0, -side) if along_z else Vector3(-side, 0.0, 0.0)
+			var cross := Vector3(offset, 0.0, 0.0) if along_z else Vector3(0.0, 0.0, offset)
+			var near_edge := (rect.end.y if side > 0.0 else rect.position.y) if along_z else (rect.end.x if side > 0.0 else rect.position.x)
+			var far_edge := (rect.position.y if side > 0.0 else rect.end.y) if along_z else (rect.position.x if side > 0.0 else rect.end.x)
+			var base := Vector3(middle.x, 0.0, middle.y) + cross
+			var near := Vector3(base.x, 0.0, near_edge) if along_z else Vector3(near_edge, 0.0, base.z)
+			var far := Vector3(base.x, 0.0, far_edge) if along_z else Vector3(far_edge, 0.0, base.z)
+			var from := near - dir * (1.0 + Player.BODY_RADIUS)
+			var free := true
+			for point: Vector3 in [from, far + dir * (0.8 + Player.BODY_RADIUS), far + dir * (1.6 + Player.BODY_RADIUS)]:
+				var global := arena.to_global(point)
+				free = free and not player.body_blocked_at(global) and not arena.over_pit(global, Player.BODY_RADIUS + 0.3)
+			if free:
+				return {"from": from, "dir": dir, "near": near, "far": far}
+	return {}
+
+
+## The hero at the line's start, his dashes back; the dash along it by the keys: where it left him.
+func _dash_along(line: Dictionary) -> Vector3:
+	var dir: Vector3 = line["dir"]
+	place_player(arena.to_global(line["from"]))
+	aim(dir)
+	await game_seconds(1.5)
+	var key := move_action(dir)
+	hold(key)
+	await physics_frames(2)
+	await press_key(KEY_SPACE)
+	var dashed := false
+	for i in 60:
+		await physics_frames(1)
+		dashed = dashed or player.is_dashing()
+		if dashed and not player.is_dashing():
+			break
+	release(key)
+	await physics_frames(5)
+	check(dashed, "control: Space dashed")
+	return arena.to_local(player.global_position)
+
+
+## His walk along the line for 1.5 s: where it left him.
+func _walk_along(line: Dictionary) -> Vector3:
+	var dir: Vector3 = line["dir"]
+	place_player(arena.to_global(line["from"]))
+	await physics_frames(3)
+	var key := move_action(dir)
+	hold(key)
+	await game_seconds(1.5)
+	release(key)
+	await physics_frames(3)
+	return arena.to_local(player.global_position)
+
+
+## From the basement's stairs to tier 2's room 1 (as test_qa_enemies21).
+func _up_the_stairs() -> bool:
+	var exit: Node3D = director.call(&"basement_exit")
+	if exit == null:
+		return false
+	var nearest: Door = null
+	for door in arena.get_doors():
+		if nearest == null or door.global_position.distance_to(exit.global_position) < nearest.global_position.distance_to(exit.global_position):
+			nearest = door
+	var stand := exit.global_position
+	if nearest != null:
+		stand = nearest.get_entry_point() + nearest.global_basis.z * 0.8
+	place_player(Vector3(stand.x, 0.0, stand.z))
+	await physics_frames(3)
+	await tap(&"interact")
+	var until := clock.now + 3.0
+	while int(director.run.room) == 0 and clock.now < until:
+		await physics_frames(1)
+	await physics_frames(3)
+	return int(director.run.room) == 1
 
 
 ## The game, its waves stopped and its room cleared; the falls counted.
