@@ -132,7 +132,10 @@ func pin() -> void:
 	# comics (story/comics 0); a test of the comics names it.
 	# Task 29: no freight lift through the shafts (lift/on 0) - the rooms as
 	# before, no lamp's warm light or cabin coming by; a test of the lift names it.
-	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0}
+	# Task 31 (rules §8ям.4): no decrees laid by the plan (decree/enabled 0) - the
+	# rooms as before; a decree's test turns it on itself (decree/enabled 1, or
+	# decree/force N, or RunDirector.start_decree in the room under way).
+	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0}
 	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:

@@ -1,0 +1,309 @@
+## Rules §8ям (task 31, D-081; the author's tasks/31_roomds.md): a decree - a
+## fighting room with a condition. The Housekeeper sets it on the boards as the
+## hero comes in, and it changes how the fight goes, not what it gives.
+##
+## The base of the six. Each decree is its own script at
+## res://run/decrees/<id>.gd (SCRIPT_PATH), `extends Decree`, no class_name of
+## its own. A decree whose script is not there yet is never laid or started
+## (exists()). The director (RunDirector) makes it at a room's start and calls,
+## in this order:
+## - templates(): before the place is picked - the places its room takes (the
+##   path's own when empty: Капремонт's and Уплотнение's own templates);
+## - shape(layout): before the room is built - change the layout if it must;
+## - begin(): the room built, its first wave on the way (the node is in the
+##   tree, under the room's geometry);
+## - tick(delta): every physics frame of the fight (the director's FIGHT);
+## - holds_clear(): asked when the room's waves are all down - true keeps the
+##   room fighting (Очередь) till the decree calls release();
+## - cleared(): the fight over, the doors open;
+## - end(): the room left (the next one, the run's end, the room rebuilt). The
+##   base takes the decree's knob modifiers (modify()) and its nodes (own())
+##   away; an override calls super().
+## record() is what the playtest record keeps of it (§8ям.5): its id and
+## `counters`.
+##
+## F1 (§8ям.4): `decree/force` 1-6 - that decree in every fighting room from
+## now on, the room under way too (shape() is not called for a room already
+## built, nor templates()); `decree/enabled` 0 - none laid by the plan (the
+## tests' default, TestCase); `decree/per_tier` - how many the plan lays on any
+## path through a tier.
+class_name Decree
+extends Node
+
+const CAPITAL := &"capital"
+const CROWDING := &"crowding"
+const QUEUE := &"queue"
+const FLOOD := &"flood"
+const ROULETTE := &"roulette"
+const JOG := &"jog"
+## §8ям.4: the order of `decree/force` (1 the first) - the order of §8ям.6-11.
+const ORDER: Array[StringName] = [CAPITAL, CROWDING, QUEUE, FLOOD, ROULETTE, JOG]
+## The table of tasks/31: the tier each one is open from.
+const FROM_TIER: Dictionary[StringName, int] = {
+	CAPITAL: 1, CROWDING: 1, QUEUE: 1, FLOOD: 2, ROULETTE: 2, JOG: 2,
+}
+## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
+## rest, an event, a boss, the stairs or the vents' own rules.
+const ROOM_TYPES: Array[StringName] = [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]
+const SCRIPT_PATH := "res://run/decrees/%s.gd"
+## §8ям.3: keys of the strings table (the scriptwriter's): the plate's name and
+## one-line rule, the boards' lines as the hero comes in (N from 1 while the
+## table has it).
+const NAME_KEY := "DECREE_%s_NAME"
+const RULE_KEY := "DECREE_%s_RULE"
+const BOARD_KEY := "DECREE_%s_BOARD_%d"
+## The most board lines looked for.
+const BOARD_MAX := 9
+const GROUP := &"decrees"
+const TUNING: Dictionary[StringName, float] = {
+	## 0: the plan lays none (the tests' default); F1's force still works.
+	&"decree/enabled": 1.0,
+	## 1-6: that decree (ORDER) in every fighting room from now on, this one too; 0 none.
+	&"decree/force": 0.0,
+	## §8ям.1: decrees on any path through a tier.
+	&"decree/per_tier": 2.0,
+}
+
+## A test's own script for an id (in place of SCRIPT_PATH's); cleared by the test.
+static var scripts: Dictionary[StringName, Script] = {}
+
+var id: StringName = &""
+var director: RunDirector
+var arena: Arena
+var player: Node3D
+var waves: WaveDirector
+## The room's layout (built from it by begin()).
+var layout: RoomLayout
+## The room's own draws (the run's seed, tier and room).
+var rng := RandomNumberGenerator.new()
+## §8ям.5: what the record keeps of the room - name -> number (count()).
+var counters: Dictionary = {}
+
+var _begun := false
+var _ended := false
+var _owned: Array[Node] = []
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
+
+
+## The plan lays decrees (`decree/enabled`).
+static func enabled() -> bool:
+	return tuned(&"decree/enabled") >= 0.5
+
+
+## F1's decree (`decree/force` 1-6), &"" for none.
+static func forced() -> StringName:
+	var index := roundi(tuned(&"decree/force"))
+	return ORDER[index - 1] if index >= 1 and index <= ORDER.size() else &""
+
+
+## `decree` is open on `tier` (FROM_TIER).
+static func opens_on(decree: StringName, tier: int) -> bool:
+	return FROM_TIER.has(decree) and tier >= FROM_TIER[decree]
+
+
+## The decrees open on `tier` whose scripts are there, in ORDER.
+static func open_on(tier: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for decree in ORDER:
+		if opens_on(decree, tier) and exists(decree):
+			out.append(decree)
+	return out
+
+
+## A room of `type` may have a decree (§8ям.1).
+static func fits(type: StringName) -> bool:
+	return ROOM_TYPES.has(type)
+
+
+## `decree`'s script is there (a test's own, or SCRIPT_PATH's).
+static func exists(decree: StringName) -> bool:
+	if decree == &"" or not FROM_TIER.has(decree):
+		return false
+	return scripts.has(decree) or ResourceLoader.exists(SCRIPT_PATH % decree)
+
+
+## A new decree of `decree` (not in the tree yet); null when its script is not there.
+static func make(decree: StringName) -> Decree:
+	if not exists(decree):
+		return null
+	var script: Script = scripts[decree] if scripts.has(decree) else load(SCRIPT_PATH % decree)
+	var made := (script as GDScript).new() as Decree if script is GDScript else null
+	if made == null:
+		return null
+	made.id = decree
+	made.name = "Decree_" + String(decree)
+	return made
+
+
+## The part of the strings' keys: CAPITAL, CROWDING, QUEUE, FLOOD, ROULETTE, JOG.
+static func key_part(decree: StringName) -> String:
+	return String(decree).to_upper()
+
+
+static func name_key(decree: StringName) -> StringName:
+	return StringName(NAME_KEY % key_part(decree))
+
+
+static func rule_key(decree: StringName) -> StringName:
+	return StringName(RULE_KEY % key_part(decree))
+
+
+## The plate's name of `decree` (§8ям.3).
+static func name_of(decree: StringName) -> String:
+	return Strings.of(name_key(decree))
+
+
+## The plate's one-line rule of `decree`.
+static func rule_of(decree: StringName) -> String:
+	return Strings.of(rule_key(decree))
+
+
+## The boards' lines of `decree` as the hero comes in: DECREE_<ID>_BOARD_<N>, N
+## from 1 while the table has it.
+static func board_keys(decree: StringName) -> Array[StringName]:
+	return numbered_keys(StringName(BOARD_KEY.replace("%s", key_part(decree))))
+
+
+## Keys `pattern` % N (one "%d" in it), N from 1 while the strings table has it
+## (Strings.of gives the key itself for none) - QUEUE_WAIT_%d and the like.
+static func numbered_keys(pattern: StringName, most: int = BOARD_MAX) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for n in range(1, most + 1):
+		var key := StringName(String(pattern) % n)
+		if Strings.of(key) == String(key):
+			break
+		out.append(key)
+	return out
+
+
+## Called by the director before templates(): the room this decree is for.
+func setup(p_director: RunDirector, p_arena: Arena, p_player: Node3D, p_waves: WaveDirector, room_seed: int) -> void:
+	director = p_director
+	arena = p_arena
+	player = p_player
+	waves = p_waves
+	rng.seed = room_seed
+
+
+# --- the hooks (a decree overrides what it needs) ---------------------------------
+
+## The places a room with this decree takes on `path` of `tier` (RoomTemplates
+## ids); empty - the path's own, as always.
+func templates(_path: StringName, _tier: int) -> Array[StringName]:
+	return []
+
+
+## Before the room is built: its layout, made and laid (tier 2's machines too).
+func shape(_layout: RoomLayout) -> void:
+	pass
+
+
+## The room built, the first wave on its way.
+func begin() -> void:
+	pass
+
+
+## Every physics frame of the fight.
+func tick(_delta: float) -> void:
+	pass
+
+
+## True keeps the room fighting with its waves all down, till release().
+func holds_clear() -> bool:
+	return false
+
+
+## The fight over: the doors open.
+func cleared() -> void:
+	pass
+
+
+## The room left. An override calls super() - the knobs and the nodes back.
+func end() -> void:
+	Tuning.remove_modifiers(source())
+	for node in _owned:
+		if is_instance_valid(node):
+			if node.get_parent() != null:
+				node.get_parent().remove_child(node)
+			node.queue_free()
+	_owned.clear()
+
+
+## What the playtest record keeps (§8ям.5).
+func record() -> Dictionary:
+	var out := {"id": String(id)}
+	out.merge(counters)
+	return out
+
+
+# --- for the decrees -----------------------------------------------------------------
+
+## The modifier source of this decree's knobs (taken away at end()).
+func source() -> StringName:
+	return StringName("decree/" + String(id))
+
+
+## A knob changed while the room lasts: Tuning.add_modifier under source().
+func modify(key: StringName, op: Tuning.Op, value: float) -> void:
+	Tuning.add_modifier(source(), key, op, value)
+
+
+## `node` under `parent` (the room's geometry by default; else this decree),
+## freed at end().
+func own(node: Node, parent: Node = null) -> Node:
+	if parent == null:
+		parent = geometry()
+	if parent == null:
+		parent = self
+	parent.add_child(node)
+	_owned.append(node)
+	return node
+
+
+## The room's geometry node (rebuilt with the room), null outside one.
+func geometry() -> Node3D:
+	return arena.get_node_or_null(^"Geometry") as Node3D if is_instance_valid(arena) else null
+
+
+## `counters[what]` += `by`.
+func count(what: String, by: float = 1.0) -> void:
+	counters[what] = float(counters.get(what, 0.0)) + by
+
+
+## Lets the room go (after holds_clear() turned false): it clears now.
+func release() -> void:
+	if is_instance_valid(director):
+		director.decree_released()
+
+
+## The director's: begin() once.
+func start() -> void:
+	if _begun or _ended:
+		return
+	_begun = true
+	add_to_group(GROUP)
+	begin()
+
+
+## The director's: end() once (and as the node leaves the tree with its room).
+func finish() -> void:
+	if _ended:
+		return
+	_ended = true
+	end()
+
+
+func is_begun() -> bool:
+	return _begun and not _ended
+
+
+func _exit_tree() -> void:
+	finish()

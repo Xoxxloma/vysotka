@@ -191,7 +191,9 @@ const FALLBACK_POOL: Dictionary[StringName, Array] = {
 const TRIES := 400
 
 ## Per room, in order: {type, second_half, fork_after, ordinal (its number among
-## the fighting rooms, from 1; 0 for rest and boss)}.
+## the fighting rooms, from 1; 0 for rest and boss), decree (rules §8ям, task 31:
+## its decree's id, &"" none; decree_of() reads it - a room made elsewhere may
+## have no such key)}.
 var rooms: Array[Dictionary] = []
 ## Rules §8с: the tier this plan is (1; 2 the workshops).
 var number: int = 1
@@ -216,7 +218,7 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	# Rules §8ф.1 (task 21, idea 6): the roof - its stairs (room 0) and the roof
 	# itself, the run's last boss's room.
 	if Tiers.is_roof(tier):
-		plan.rooms.append({"type": BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
+		plan.rooms.append({"type": BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
 		return plan
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([rng_seed, &"tier"]) if tier < 2 else hash([rng_seed, &"tier", tier])
@@ -237,9 +239,9 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	var middle := ceili(total / 2.0)
 	var forks := _fork_points(total, knob.call("forks"))
 	for index in total:
-		plan.rooms.append({"type": order[index], "second_half": index >= total / 2, "fork_after": false, "ordinal": index + 1})
+		plan.rooms.append({"type": order[index], "second_half": index >= total / 2, "fork_after": false, "ordinal": index + 1, "decree": &""})
 		if index + 1 == middle and total > 1:
-			plan.rooms.append({"type": REST, "second_half": index + 1 >= total / 2, "fork_after": false, "ordinal": 0})
+			plan.rooms.append({"type": REST, "second_half": index + 1 >= total / 2, "fork_after": false, "ordinal": 0, "decree": &""})
 	# A fork comes after the room before the first fighting room of each next run:
 	# after the rest when one stands there (as in the example of the rules).
 	for after in forks:
@@ -261,8 +263,8 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 					break
 			if placed:
 				break
-	plan.rooms.append({"type": REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
-	plan.rooms.append({"type": BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
+	plan.rooms.append({"type": REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
+	plan.rooms.append({"type": BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
 	return plan
 
 
@@ -298,6 +300,11 @@ func size() -> int:
 
 func type_of(room: int) -> StringName:
 	return rooms[room - 1]["type"] if room >= 1 and room <= rooms.size() else &""
+
+
+## Rules §8ям (task 31): the decree of room `room` (from 1), &"" for none.
+func decree_of(room: int) -> StringName:
+	return StringName(rooms[room - 1].get("decree", &"")) if room >= 1 and room <= rooms.size() else &""
 
 
 # --- the paths of rules §8б.18-19 (task 8) -------------------------------------------
@@ -353,7 +360,7 @@ func apply_edit(edit: Dictionary) -> void:
 	match edit.get("edit", EDIT_NONE):
 		EDIT_ADD:
 			for i in int(edit.get("count", 0)):
-				rooms.insert(index, {"type": SKIRMISH, "second_half": rooms[index]["second_half"], "fork_after": false, "ordinal": 0, "by_path": String(edit["path"])})
+				rooms.insert(index, {"type": SKIRMISH, "second_half": rooms[index]["second_half"], "fork_after": false, "ordinal": 0, "by_path": String(edit["path"]), "decree": &""})
 		EDIT_REMOVE:
 			if rooms[index]["fork_after"] and index > 0:
 				rooms[index - 1]["fork_after"] = true
@@ -562,7 +569,18 @@ static func room_key(template: StringName, mirrored: bool) -> String:
 ## aside). {template, mirrored, path}; an empty template when every pool is used up.
 ## `machines`: the place lays tier 2's machines (§8с.13: an odd fighting place) -
 ## no room without them (RoomTemplates.NO_MACHINES) is picked for it.
-static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGenerator, tier: int = 1, machines: bool = false) -> Dictionary:
+## `only` (rules §8ям, task 31: a decree's own templates, Decree.templates()):
+## the place is one of these not had yet, its path `path`; every one had - the
+## path's own as without it.
+static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGenerator, tier: int = 1, machines: bool = false, only: Array[StringName] = []) -> Dictionary:
+	if not only.is_empty():
+		var own: Array[Dictionary] = []
+		for template in only:
+			for mirrored: bool in [false, true]:
+				if not used.has(room_key(template, mirrored)):
+					own.append({"template": template, "mirrored": mirrored, "path": path})
+		if not own.is_empty():
+			return own[rng.randi_range(0, own.size() - 1)]
 	var paths: Array[StringName] = [path]
 	for other: StringName in NEIGHBOURS.get(path, []):
 		paths.append(other)

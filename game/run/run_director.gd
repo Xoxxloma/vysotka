@@ -110,6 +110,11 @@ signal chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName
 ## §8м.3: the reorder's screen shut with the hammer on an empty chamber - it went
 ## free from `left` to `now`.
 signal hammer_settled(left: int, now: int)
+## Rules §8ям (task 31): a decree began in the room in progress (at its start,
+## or by F1's `decree/force` in it) - the board, the plate, the wave counter's sign.
+signal decree_started(id: StringName)
+## The room's decree ended (the room left, the run over, another forced).
+signal decree_ended(id: StringName)
 
 ## PREPARE (task 6, §8а.14а): the screen before the climb, before the first room.
 ## CHOOSE (task 8, §8б.13): a screen of cards, the game standing still.
@@ -350,6 +355,8 @@ var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
 var _drum: DrumController
 var _killer: String = ""
 var _room_info: Dictionary = {}
+## Rules §8ям (task 31): the decree of the room in progress (null none).
+var _decree: Decree
 ## Rules §8ю.4: the door's dark (made at the first with `room/fade` over 0).
 var _fade: RoomFade
 ## Task 27, §8: the covered start waits for the shelter's warm-up (every kind
@@ -723,6 +730,9 @@ func _ready() -> void:
 		_tuned(key)
 	TierPlan.register()
 	Tiers.register()
+	# Rules §8ям.4 (task 31): the decrees' knobs; F1's force in the room under way.
+	Decree.register()
+	Tuning.value_changed.connect(_on_decree_knob)
 	ResidentEvents.register()
 	# Rules §8ц (task 21, idea 8): the house's memory counts the runs.
 	HouseMemory.register()
@@ -755,11 +765,16 @@ func _exit_tree() -> void:
 	Tiers.clear_numbers()
 	# §8т.1: and no fixer's slow left on the hero.
 	FixerZone.reset()
+	# §8ям: and no decree's knob.
+	_end_decree()
 
 
 func _physics_process(delta: float) -> void:
 	if state == State.FIGHT:
 		elapsed += delta
+		# §8ям: the decree of the fight.
+		if is_instance_valid(_decree) and _decree.is_begun():
+			_decree.tick(delta)
 		if _drum != null:
 			_psychosis_peak = maxf(_psychosis_peak, _drum.psychosis_total())
 	_update_drum()
@@ -1922,6 +1937,12 @@ func _rest() -> void:
 func _on_room_cleared() -> void:
 	if state != State.FIGHT:
 		return
+	# Rules §8ям (task 31): a decree that holds the room (Очередь) lets it go
+	# itself (decree_released); the others hear the fight is over.
+	if is_instance_valid(_decree) and _decree.is_begun():
+		if _decree.holds_clear():
+			return
+		_decree.cleared()
 	_set_state(State.CLEARED)
 	# Rules §8ы.4-5: the autosave after a room cleared - the run's mark, what it has done.
 	_mark_run(_rooms_before_tier + run.room)
@@ -2288,13 +2309,23 @@ func _start_tier_room() -> void:
 	var type: StringName = slot["type"]
 	var rng := run.rng(STREAM_TIER)
 	var pick := {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
+	# Rules §8ям (task 31): the room's decree (the plan's, or F1's), its own
+	# places (Капремонт, Уплотнение) before the path's.
+	_end_decree()
+	var decree_id := _decree_for(slot, type)
+	var decree_places: Array[StringName] = []
+	if decree_id != &"":
+		_decree = Decree.make(decree_id)
+	if _decree != null:
+		_decree.setup(self, _arena, _player, _waves, hash([run.run_seed, run.level, run.room, &"decree"]))
+		decree_places = _decree.templates(run.path, run.tier.number)
 	var met_before := true
 	# §8ш.3: an event room takes the place the skirmish would have had.
 	if TierPlan.FIGHTING.has(type) or type == TierPlan.EVENT:
 		# Rules §8с.13 (the lead after f3c37c7): a room with no machines (the sewing
 		# hall) only on an even fighting place - the odd ones keep their machines.
 		var machines := run.level >= 2 and TierPlan.FIGHTING.has(type) and Workshops.machine_room(_fighting_ordinal())
-		pick = TierPlan.pick_room(run.path, run.tier_used, rng, run.tier.number, machines)
+		pick = TierPlan.pick_room(run.path, run.tier_used, rng, run.tier.number, machines, decree_places)
 		if String(pick["template"]) == "":
 			pick = {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
 		run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
@@ -2341,7 +2372,12 @@ func _start_tier_room() -> void:
 	# Every zone of the room before goes with it.
 	for zone in get_tree().get_nodes_in_group(FixerZone.GROUP):
 		(zone as FixerZone).cancel()
+	if _decree != null:
+		_decree.layout = layout
+		_decree.shape(layout)
 	_arena.build(layout)
+	if _decree != null:
+		_arena.get_node(^"Geometry").add_child(_decree)
 	_announce_intruder()
 	# §8ц.4: the house's summary as the run's first room begins.
 	if run.room == 1 and not _house_told:
@@ -2420,6 +2456,8 @@ func _start_tier_room() -> void:
 		"second_half": second,
 		# §8як.17: its number among the tier's fighting rooms (0 a rest, the boss).
 		"ordinal": _fighting_ordinal(),
+		# Rules §8ям (task 31): its decree's id, &"" none.
+		"decree": decree_id if _decree != null else &"",
 		# Rules §8а.16: the next room's type is known (a fork chooses its place, not
 		# its type); with §8б a fork's path may change it (§8б.18): not said there.
 		"next_type": &"" if slot["fork_after"] and rewards_on() else run.tier.type_of(run.room + 1),
@@ -2443,6 +2481,8 @@ func _start_tier_room() -> void:
 			_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
 			# §8т.2: the fused there from the first wave, at their spots.
 			_place_fused(layout)
+			# §8ям: the decree, its room built and its first wave on the way.
+			_start_decree()
 			# §8ф.3: the roof's core and its antennas, in the room's count.
 			if roof:
 				_start_roof_fight(true)
@@ -2464,6 +2504,92 @@ func _start_tier_room() -> void:
 		else:
 			_tier_rest()
 	_update_drum()
+
+
+# --- the decrees (rules §8ям, task 31) ------------------------------------------
+
+## The decree of the room in progress, null for none.
+func decree() -> Decree:
+	return _decree if is_instance_valid(_decree) and not _decree.is_queued_for_deletion() else null
+
+
+## The id of the room's decree, &"" for none.
+func decree_id() -> StringName:
+	var now := decree()
+	return now.id if now != null else &""
+
+
+## §8ям.4: the decree of the tier's room `slot` of `type` - F1's
+## (`decree/force`, in any fighting room) or the plan's (`decree/enabled`);
+## &"" none, or its script not there yet.
+func _decree_for(slot: Dictionary, type: StringName) -> StringName:
+	if not TierPlan.FIGHTING.has(type):
+		return &""
+	var forced := Decree.forced()
+	if forced != &"":
+		return forced if Decree.exists(forced) else &""
+	if not Decree.enabled() or not Decree.fits(type):
+		return &""
+	var planned := StringName(slot.get("decree", &""))
+	return planned if Decree.exists(planned) else &""
+
+
+## `id`'s decree in the fighting room under way, the one there before ended
+## (F1's force; a test's own start). Its places and shape() are the room's
+## already. The decree, null outside a fight or with no script for `id`.
+func start_decree(id: StringName) -> Decree:
+	if state != State.FIGHT or _arena == null or run == null:
+		return null
+	_end_decree()
+	_decree = Decree.make(id)
+	if _decree == null:
+		return null
+	_decree.setup(self, _arena, _player, _waves, hash([run.run_seed, run.level, run.room, &"decree"]))
+	_decree.layout = _arena.layout
+	_arena.get_node(^"Geometry").add_child(_decree)
+	_room_info["decree"] = id
+	_start_decree()
+	return _decree
+
+
+func _start_decree() -> void:
+	if not is_instance_valid(_decree) or _decree.is_begun() or not _decree.is_inside_tree():
+		return
+	_decree.start()
+	decree_started.emit(_decree.id)
+
+
+## The room's decree ended and gone (the next room, the stairs, the run's end).
+func _end_decree() -> void:
+	if _decree == null:
+		return
+	var was := _decree
+	_decree = null
+	if not is_instance_valid(was):
+		return
+	var told := was.is_begun()
+	was.finish()
+	if was.get_parent() != null:
+		was.get_parent().remove_child(was)
+	was.queue_free()
+	if told:
+		decree_ended.emit(was.id)
+
+
+## A decree that held the room (Decree.holds_clear) let it go: the room clears now.
+func decree_released() -> void:
+	if state == State.FIGHT and is_instance_valid(_decree) and not _decree.holds_clear():
+		_on_room_cleared()
+
+
+## §8ям.4: F1's `decree/force` turned to a decree - in the fight under way at once.
+func _on_decree_knob(key: StringName, _value: float) -> void:
+	if key != &"decree/force" or state != State.FIGHT or run == null or run.tier == null:
+		return
+	var forced := Decree.forced()
+	if forced == &"" or forced == decree_id() or not TierPlan.FIGHTING.has(room_type()):
+		return
+	start_decree(forced)
 
 
 ## A constant of RoomTemplates by name (the boss's arena and the rest room of
@@ -3260,6 +3386,7 @@ func _draw_tier_paths(tier: int) -> void:
 ## «Перемена»; psychosis -½) healing t2/stair_heal (§8с.12); the way up shut,
 ## E at it (BasementExit, as the shelter's) - to tier 2's room 1.
 func _start_stairs() -> void:
+	_end_decree()
 	_drop_resident()
 	if _waves != null:
 		_waves.stop()
@@ -4597,6 +4724,8 @@ static func recover_crashed_run() -> bool:
 
 
 func _close_run(victory: bool) -> void:
+	# Rules §8ям: the room's decree ends with the run.
+	_end_decree()
 	# Rules §8ы.5: the run ends - its mark gone.
 	MetaStore.clear_run_in_progress()
 	# Rules §8ц.1: the run's counters kept in the house's window; the Brigade's
