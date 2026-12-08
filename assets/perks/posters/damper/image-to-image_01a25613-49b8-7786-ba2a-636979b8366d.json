@@ -1,0 +1,16 @@
+{
+  "id": "01a25613-49b8-7786-ba2a-636979b8366d",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image exactly as it is - the same people, faces, poses, clothes, style, colors, sunburst, city and the plain empty cream band at the bottom - and change only this: remove the falling steel billet and its motion lines completely; only sky and sunburst rays where it was. The worker with the spring shoulder pads and his smile stay exactly as they are.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796740436632,
+  "started_at": 1796740436641,
+  "finished_at": 1796740454214,
+  "expires_at": 1796999654214,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25613-49b8-7786-ba2a-636979b8366d_0.png?Expires=1796999654&Signature=aPgOz0O8CBjMd9wuyAu8UFYzI7ZzlyIQM-NvTTeihMsDVmrm-HJqzyGESG3jv7CTehJAGay~~BvXsOdvxkixwshivBhMaIl1M-ILT7PvUUsHuuIrssHIQb~q6IbdJvCIVPyyz49xPtFwFiroQrtZEF8XRX1km7r8aEiBOffqMnMey1tvOlTr4g0Y~GpBiAK2yvaXLdjtK4H4LyY4DtjvEwfWXMASVWAonUuZRivrjdHHKTrW0Z-s1F1DiDloCzDkBxUykLI4A9iJwVaAMVxcJaerJTCaZiNTgggiTMyKk2X1047IC2dVHYj4fuZqihz2blZOr8OrYBNvmh032tdgBg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
