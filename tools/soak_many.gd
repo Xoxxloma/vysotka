@@ -68,6 +68,8 @@ class Watcher:
 	var _trace_frame: int = 0
 	var _trace_last_t: float = 0.0
 	var _wide_at: float = -1.0
+	## Rules 8я-и (99b4038): the audit's ways that do not hold the rule - for the list, no fault.
+	var _way_info := RegEx.create_from_string("^(way_in_(walk_tight|line_blocked|end_blocked|no_path|elite_short)_|room_no_wide_way$)")
 	var _run: int = 1
 	## The arena's layout last audited; the frames left till the new one is (its props in).
 	var _audited: Object = null
@@ -253,7 +255,8 @@ class Watcher:
 		print("%s seed=%d run=%d place=%s room=%s what=%s at=(%.1f,%.1f) by=%s t=%.1f" % [
 			kind, seed_value, _run, place, str(template), what, at.x, at.z, by, _time,
 		])
-		_shoot(place, what)
+		if kind != "WAYINFO":
+			_shoot(place, what)
 
 	## The frame of a place, once (a windowed run: headless has no picture).
 	func _shoot(place: String, what: String) -> void:
@@ -287,7 +290,11 @@ class Watcher:
 			if _audit_in == 0:
 				var type := str(_director.call(&"room_type")) if _director != null and _director.has_method(&"room_type") else ""
 				for problem: Dictionary in audit.call(&"room", arena, FOUGHT.has(type)):
-					_say("ROOMCHECK", place, problem["what"], problem["at"], problem["by"])
+					# Rules 8я-и (99b4038): a way that does not hold the rule is no fault in itself (the
+					# director sends no wide one through it) - a WAYINFO line for the author's list; the
+					# fault is a wide one come through it (ENEMYCHECK wide_by_bad_way).
+					var info := _way_info.search(str(problem["what"])) != null
+					_say("WAYINFO" if info else "ROOMCHECK", place, problem["what"], problem["at"], problem["by"])
 		var waves: Variant = _scene.get(&"waves")
 		if not trace_role.is_empty() and place == trace_place:
 			_trace(arena, waves)
@@ -342,6 +349,12 @@ class Watcher:
 				continue
 			var from: Vector3 = _fused_at[id]
 			var moved := Vector2(body.global_position.x - from.x, body.global_position.z - from.z).length()
+			# Rules 8як.9 (2a484bb): one on a rail rides it - said only off his rail.
+			var rail_from: Variant = body.get(&"rail_from")
+			var rail_to: Variant = body.get(&"rail_to")
+			if rail_from is Vector3 and rail_to is Vector3 and (rail_from as Vector3) != Vector3.INF:
+				var on := Geometry3D.get_closest_point_to_segment(body.global_position, rail_from, rail_to)
+				moved = Vector2(body.global_position.x - on.x, body.global_position.z - on.z).length()
 			if moved <= FUSED_DRIFT or _fused_said.has(id):
 				continue
 			_fused_said[id] = true
