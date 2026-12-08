@@ -4,9 +4,10 @@
 ## ring round the hero, closed; the star at the arena's middle (its telegraph),
 ## radius 5, 60° a second, the foreman ×1.5; a break between (×1.25 taken); the
 ## phases by the bar 66 / 33 %, the order, phase 3 never the same twice and ×1.15;
-## phases 2-3 a break lets in two. §8ял.8 (task 31): t2boss/speed 3 on all the
-## moves (the line 10.5 m/s, the star 180° a second), the break 1 / 0.75 / 0.5 s;
-## the ring laid from the hero to the walls, closing at RING_RATE × the pace to 2 m.
+## phases 2-3 a break lets in two. §8ял.8 (task 31.8b): each move its knob at the
+## default t2boss/speed 3 (the line t2boss/line_speed 16 m/s, three passes; the
+## star t2boss/star_turn 240° a second), the break 1 / 0.75 / 0.5 s; the ring laid
+## from the hero to the walls, closing at t2boss/ring_close 7 m/s to 2 m.
 extends TestCase
 
 const SOURCE := &"test_brigade_forms21"
@@ -110,7 +111,7 @@ func test_the_phases_by_the_bar_and_their_order() -> bool:
 		check(next != last, "§8у.6 phase 3: never the same twice")
 		brigade.set(&"_last", next)
 		last = next
-	check_near(brigade.pace(), 1.15 * Brigade.speed(), "§8у.6 phase 3 ×1.15 (§8ял.8 × t2boss/speed)")
+	check_near(brigade.pace(), 1.15, "§8у.6 phase 3 ×1.15 (§8ял.8: the moves' knobs at t2boss/speed 3)")
 	check_near(Brigade.speed(), 3.0, "§8ял.8 t2boss/speed 3")
 	return true
 
@@ -143,9 +144,10 @@ func test_the_line_across_the_long_way_at_the_hero_two_passes() -> bool:
 	var from: Vector3 = brigade.get(&"_line_at")
 	await seconds(0.5)
 	var moved := (brigade.get(&"_line_at") as Vector3).distance_to(from) / 0.5
-	check_near(moved, 3.5 * 3.0, "§8у.3 t2boss/line_speed 3.5 m/s × §8ял.8 t2boss/speed 3", 0.8)
+	check_near(moved, 16.0, "§8ял.8 (31.8b) t2boss/line_speed 16 m/s (its way turned at a wall a pass: %.1f)" % moved, 2.5)
 	check(brigade.chains.any(func(c: BrigadeChain) -> bool: return c.moving), "its chain moving")
-	check(await _until(brigade, func() -> bool: return brigade.form == Brigade.Form.BREAK, 20.0), "§8у.3 two passes, then a break")
+	check(await _until(brigade, func() -> bool: return brigade.form == Brigade.Form.BREAK, 20.0), "§8ял.8 t2boss/line_passes 3, then a break")
+	check_eq(int(brigade.get(&"_passes")), 3, "§8ял.8 three passes")
 	return true
 
 
@@ -168,8 +170,8 @@ func test_the_ring_round_the_hero_from_the_walls_to_2_m() -> bool:
 	check(from > 6.0, "§8ял.8 its radius its farthest place: %.1f m" % from)
 	check(await _until(brigade, func() -> bool: return brigade.running), "gathered, it closes")
 	from = brigade.radius()
-	await seconds(1.0)
-	check_near(from - brigade.radius(), Brigade.RING_RATE * brigade.pace(), "§8ял.8 closing at %.0f m/s" % (Brigade.RING_RATE * brigade.pace()), 0.2)
+	await seconds(0.5)
+	check_near((from - brigade.radius()) / 0.5, 7.0, "§8ял.8 (31.8b) closing at t2boss/ring_close 7 m/s: %.1f m in half a second" % (from - brigade.radius()), 0.6)
 	check(await _until(brigade, func() -> bool: return brigade.radius() <= 2.001, 8.0), "§8у.3 to 2 m")
 	return true
 
@@ -190,7 +192,7 @@ func test_the_star_in_the_middle_radius_5_60_a_second_the_foreman_x1_5() -> bool
 	check(not telegraph.visible, "the telegraph gone")
 	var from := brigade.turn()
 	await seconds(1.0)
-	check_near(wrapf(brigade.turn() - from, 0.0, TAU), PI / 3.0 * 3.0, "§8у.3 60° a second × §8ял.8 t2boss/speed 3: 180° in a second", 0.1)
+	check_near(wrapf(brigade.turn() - from, 0.0, TAU), deg_to_rad(240.0), "§8ял.8 (31.8b) t2boss/star_turn 240° a second", 0.1)
 	check_near(brigade.takes(brigade.foreman()), 1.5, "§8у.3 the foreman ×1.5 in the star")
 	check_near(brigade.takes(brigade.workers[0]), 1.0, "the others ×1")
 	return true
@@ -205,5 +207,10 @@ func test_phase_2_breaks_let_in_two() -> bool:
 	check(asked.is_empty(), "§8у.13 phase 1: nobody")
 	brigade.phase = 2
 	brigade.call(&"_begin_break", 1.0)
-	check_eq(asked, [2] as Array[int], "§8у.13 phase 2: a break lets in two")
+	check(asked.is_empty(), "§8ял.8 (31.8b) phase 2: its first break nobody (t2boss/extras_every 2)")
+	brigade.call(&"_begin_break", 1.0)
+	check_eq(asked, [2] as Array[int], "§8ял.8 (31.8b) phase 2: every second break lets in two")
+	brigade.call(&"_begin_break", 1.0)
+	brigade.call(&"_begin_break", 1.0)
+	check_eq(asked, [2, 2] as Array[int], "§8ял.8 (31.8b) and the fourth")
 	return true

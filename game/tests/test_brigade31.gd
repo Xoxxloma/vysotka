@@ -242,6 +242,35 @@ func test_two_stunned_in_a_break_tear_nothing_after_it() -> bool:
 	return true
 
 
+## 31.8b (the critic: on x3 the star's gathering, its only warning, lasted
+## 0.10-0.62 s; out of its reach takes 0.58-0.92 s): each formation's warning -
+## from its beginning to its run - never under its knob, whatever its pace.
+func test_each_formation_warns_its_own_seconds() -> bool:
+	var brigade := await _enter()
+	check(brigade != null, "control: the Brigade in the hall")
+	if brigade == null:
+		return true
+	_box.health.invulnerable = true
+	for pair: Array in [[Brigade.Form.LINE, &"t2boss/line_warn_min"], [Brigade.Form.RING, &"t2boss/ring_warn_min"], [Brigade.Form.STAR, &"t2boss/star_warn_min"]]:
+		var form: Brigade.Form = pair[0]
+		var most := Brigade.tuned(pair[1])
+		for spot: Vector3 in [Vector3(0.0, 0.0, 0.0), Vector3(1.5, 0.0, 1.0)]:
+			_put_hero(spot)
+			brigade.phase = 3
+			brigade.hurry = Brigade.RUSH
+			brigade.next_override = form
+			brigade.call(&"_begin_break", 0.05)
+			check(await _until(func() -> bool: return brigade.form == form, 2.0), "control: %d begins" % form)
+			var frames := 0
+			while not brigade.running and frames < 600:
+				await physics_frames(1)
+				frames += 1
+			check(float(frames) / 60.0 >= most - 1.0 / 60.0, "§8ял.8 (31.8b) formation %d (phase 3, in a rush) warns %.2f s at least: %.2f s" % [form, most, float(frames) / 60.0])
+	brigade.hurry = 1.0
+	brigade.next_override = Brigade.Form.BREAK
+	return true
+
+
 ## The share of the hall's open floor (its nav's for a worker's body) inside the
 ## ring's five now.
 func _inside_share(brigade: Brigade) -> float:
@@ -283,7 +312,7 @@ func test_the_ring_over_the_hall() -> bool:
 	var from := brigade.radius()
 	check(from >= 6.0, "§8ял.8 it closes from its farthest place on the walls: %.1f m" % from)
 	await seconds(0.5)
-	check_near((from - brigade.radius()) / 0.5, Brigade.RING_RATE * brigade.pace(), "§8ял.8 it closes ×t2boss/speed: %.1f m/s" % ((from - brigade.radius()) / 0.5), 0.4)
+	check_near((from - brigade.radius()) / 0.5, Brigade.ring_close() * brigade.pace(), "§8ял.8 (31.8b) it closes at t2boss/ring_close: %.1f m/s" % ((from - brigade.radius()) / 0.5), 0.6)
 	for chain in brigade.chains:
 		check(chain.length >= Brigade.RING_LINK_MIN, "its chains as long as their places apart")
 	check(await _until(func() -> bool: return brigade.radius() <= Brigade.RING_TO + 0.01, 8.0), "§8ял.8 to %.0f m" % Brigade.RING_TO)
@@ -292,7 +321,7 @@ func test_the_ring_over_the_hall() -> bool:
 
 
 ## The soak on seed 920475: a ring begun with one stunned (its pace ×0.7 then)
-## stood closed 1.6 s - its hold from its closing, RING_HOLD.
+## stood closed 1.6 s - its hold from its closing, t2boss/ring_hold.
 func test_a_ring_begun_with_one_stunned_holds_no_longer() -> bool:
 	var brigade := await _enter()
 	check(brigade != null, "control: the Brigade in the hall")
@@ -313,7 +342,8 @@ func test_a_ring_begun_with_one_stunned_holds_no_longer() -> bool:
 		await physics_frames(1)
 		held += 1
 	brigade.next_override = Brigade.Form.BREAK
-	check(float(held) / 60.0 <= Brigade.RING_HOLD + 0.05, "§8ял.8 closed, it holds RING_HOLD %.1f s and breaks, whatever its pace as it began: %.2f s" % [Brigade.RING_HOLD, float(held) / 60.0])
+	var hold := Brigade.tuned(&"t2boss/ring_hold")
+	check(float(held) / 60.0 <= hold + 0.05, "§8ял.8 closed, it holds t2boss/ring_hold %.1f s and breaks, whatever its pace as it began: %.2f s" % [hold, float(held) / 60.0])
 	return true
 
 
@@ -348,7 +378,12 @@ func _until(what: Callable, most: float) -> bool:
 ## till the first one).
 func _billets(brigade: Brigade, most: float, each: Callable = func() -> void: pass, first: bool = false) -> Array:
 	var thrown: Array = []
-	var on_throw := func(billet: BrigadeBillet) -> void: thrown.append([billet, Time.get_ticks_msec(), Engine.get_physics_frames()])
+	# [billet, msec, frame, running, form, the thrower's index, it held a taut chain]
+	var on_throw := func(billet: BrigadeBillet) -> void:
+		var held := false
+		for chain in brigade.chains:
+			held = held or ((chain.a == billet.thrower or chain.b == billet.thrower) and chain.is_taut())
+		thrown.append([billet, Time.get_ticks_msec(), Engine.get_physics_frames(), brigade.running, brigade.form, brigade.workers.find(billet.thrower), held])
 	brigade.threw.connect(on_throw)
 	var left := most
 	while left > 0.0 and not (first and not thrown.is_empty()):
@@ -365,9 +400,10 @@ func test_the_billets_at_a_far_hero() -> bool:
 	if brigade == null:
 		return true
 	_box.health.invulnerable = false
-	# The star in the middle, the hero in a far corner (over 6 m from every worker).
+	# The star in the middle, the hero in a far corner (over throw_from from every
+	# worker): thrown as it gathers (its chains slack), one at a time in phase 1.
 	brigade.next_override = Brigade.Form.STAR
-	brigade.phase = 2
+	brigade.phase = 1
 	brigade.call(&"_begin_break", 0.05)
 	var spot := Vector3(-9.5, 0.0, 6.8)
 	_put_hero(spot)
@@ -380,7 +416,7 @@ func test_the_billets_at_a_far_hero() -> bool:
 	var at := _arena.global_position + spot
 	check(_flat(billet.at).distance_to(_flat(at)) < 0.3, "§8ял.8 at his spot")
 	check_near(billet.radius, 1.5, "§8ял.8 its circle t2boss/throw_radius 1.5 m")
-	check_near(billet.flight, 0.8, "§8ял.8 t2boss/throw_warn 0.8 s before it lands")
+	check_near(billet.flight, 0.6, "§8ял.8 (31.8b) t2boss/throw_warn 0.6 s before it lands")
 	var circle := billet.get_node(^"Telegraph") as Telegraph
 	check(circle.visible, "§8ял.8 its red circle on the floor from the throw")
 	var hp := _box.health.hp
@@ -389,13 +425,15 @@ func test_the_billets_at_a_far_hero() -> bool:
 		_put_hero(spot)
 		await physics_frames(1)
 		flew += 1
-	check_near(float(flew) / 60.0, 0.8, "§8ял.8 it lands t2boss/throw_warn after the throw", 0.05)
+	check_near(float(flew) / 60.0, 0.6, "§8ял.8 it lands t2boss/throw_warn after the throw", 0.05)
 	check_near(hp - _box.health.hp, 15.0, "§8ял.8 the hero in its circle: t2boss/throw_damage 15")
 	var blow: Array = _hits.filter(func(hit: HitInfo) -> bool: return hit.tag == BrigadeBillet.TAG)
 	check(not blow.is_empty() and is_equal_approx((blow[0] as HitInfo).knockback, Brigade.tuned(&"t2boss/throw_knockback")), "§8ял.8 and a push")
 	check(not circle.visible, "its circle gone as it lands")
 	# Lying it is harmless: the hero on it, then it goes after COOL_SEC.
 	hp = _box.health.hp
+	brigade.next_override = Brigade.Form.BREAK
+	brigade.call(&"_begin_break", 5.0)
 	_put_hero(Vector3(billet.at.x - _arena.global_position.x, 0.0, billet.at.z - _arena.global_position.z))
 	await seconds(0.5)
 	check_near(_box.health.hp, hp, "§8ял.8 lying it is harmless", 0.01)
@@ -404,23 +442,42 @@ func test_the_billets_at_a_far_hero() -> bool:
 	return true
 
 
-func test_one_billet_a_period_none_in_a_break_none_near_none_through_a_dash() -> bool:
+func test_one_throw_a_period_a_pair_from_phase_2_by_free_hands() -> bool:
 	var brigade := await _enter()
 	check(brigade != null, "control: the Brigade in the hall")
 	if brigade == null:
 		return true
-	_box.health.invulnerable = false
+	_box.health.invulnerable = true
 	var spot := Vector3(-9.5, 0.0, 6.8)
-	brigade.next_override = Brigade.Form.STAR
+	# The line in phase 2: its ends throw as it runs, two at once.
+	brigade.next_override = Brigade.Form.LINE
 	brigade.phase = 2
 	brigade.call(&"_begin_break", 0.05)
 	_put_hero(spot)
-	# The period: thrown at most once each t2boss/throw_period.
 	var thrown: Array = await _billets(brigade, 5.0, func() -> void: _put_hero(spot))
-	check(thrown.size() >= 2, "control: billets thrown (%d)" % thrown.size())
-	for index in range(1, thrown.size()):
-		var gap := float(int(thrown[index][2]) - int(thrown[index - 1][2])) / 60.0
-		check(gap >= Brigade.tuned(&"t2boss/throw_period") - 0.02, "§8ял.8 one each t2boss/throw_period 2.2 s for the Brigade: %.2f s" % gap)
+	var groups: Array[Array] = []
+	for row: Array in thrown:
+		if groups.is_empty() or int(groups[-1][0][2]) != int(row[2]):
+			groups.append([row])
+		else:
+			groups[-1].append(row)
+	check(groups.size() >= 2, "control: throws (%d, %d billets)" % [groups.size(), thrown.size()])
+	check(groups.any(func(group: Array) -> bool: return group.size() == 2), "§8ял.8 (31.8b) from phase 2 two at once: %s" % [groups.map(func(group: Array) -> int: return group.size())])
+	check(groups.all(func(group: Array) -> bool: return group.size() <= 2), "§8ял.8 never more than two at once")
+	for index in range(1, groups.size()):
+		var gap := float(int(groups[index][0][2]) - int(groups[index - 1][0][2])) / 60.0
+		check(gap >= Brigade.tuned(&"t2boss/throw_period") - 0.02, "§8ял.8 (31.8b) one throw each t2boss/throw_period 1 s for the Brigade: %.2f s" % gap)
+	var running := thrown.filter(func(row: Array) -> bool: return bool(row[3]))
+	check(not running.is_empty(), "control: thrown as the line runs (%d)" % running.size())
+	for row: Array in running:
+		check(int(row[5]) == 0 or int(row[5]) == Brigade.COUNT - 1 or not bool(row[6]), "§8ял.8 (31.8b) in a running line only an end (or one with no taut chain) throws: worker %d" % int(row[5]))
+	# The star running: its five hold its taut spokes - no billet then.
+	brigade.next_override = Brigade.Form.STAR
+	brigade.call(&"_begin_break", 0.05)
+	var star: Array = await _billets(brigade, 4.0, func() -> void: _put_hero(spot))
+	for row: Array in star:
+		check(not (bool(row[3]) and bool(row[6])), "§8ял.8 (31.8b) no billet from a hand on a taut chain (worker %d)" % int(row[5]))
+	_box.health.invulnerable = false
 	# Through a dash: nothing.
 	_box.health.invulnerable = true
 	var hp := _box.health.hp

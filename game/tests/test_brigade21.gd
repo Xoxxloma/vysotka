@@ -280,6 +280,8 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 	# here); §8у.14 by the hall's ways in, not nearer the hero than
 	# wave/entry_min_distance.
 	var before := _waves.alive_count()
+	# (31.8b: every t2boss/extras_every-th break - each one here: the letting in itself.)
+	Tuning.add_modifier(SOURCE, &"t2boss/extras_every", Tuning.Op.SET, 1.0)
 	found.phase = 2
 	found.call(&"_begin_break", 1.0)
 	check(await _until_alive(before + Brigade.BREAK_EXTRAS, 6.0), "§8у.13 a break of phase 2: two let in (WaveDirector.send_in): %d" % _waves.alive_count())

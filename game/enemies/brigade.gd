@@ -9,10 +9,10 @@
 ## §8у.3, §8у.6, §8у.13 - the formations, each first gathered (its chain slack,
 ## harmless), then run (the chain taut and moving: it strikes):
 ## - LINE: across the arena (its long way), it walks at the hero `line_speed`,
-##   at the wall turns and walks back - LINE_PASSES passes;
+##   at the wall turns and walks back - t2boss/line_passes passes;
 ## - RING: round the hero, RING_FROM metres, closing to RING_TO in RING_SEC;
 ## - STAR: the foreman walks to the arena's middle (its circle on the floor the
-##   telegraph), the four on STAR_RADIUS chains round him at STAR_TURN a second;
+##   telegraph), the four on STAR_RADIUS chains round him at t2boss/star_turn;
 ##   the foreman takes ×1.5 in it.
 ## Between them a BREAK (break_sec by the phase): they stand, the chain slack,
 ## ×1.25 taken. The phases by the bar: 100-66 % line and ring, 66-33 % the star
@@ -41,13 +41,29 @@
 ##   only by stuns within it (two stunned in the break no longer tear the next one
 ##   at once: a second break);
 ## - the ring over the hall: it closes from its farthest place to RING_TO at
-##   RING_RATE × pace, each place on the open floor; its chains as long as their
+##   t2boss/ring_close × pace, each place on the open floor; its chains as long as their
 ##   places apart; the squeeze strikes the hero in it or, pressed to the walls,
 ##   within RING_TO of its middle;
 ## - the billets: the hero farther than t2boss/throw_from from every worker - the
 ##   next of them throws a hot billet on an arc at his spot (BrigadeBillet: its red
 ##   circle t2boss/throw_radius, t2boss/throw_warn till it lands; t2boss/throw_damage
 ##   and a push), one each t2boss/throw_period for the Brigade, none in a break.
+##
+## §8ял.8, task 31.8b (the author on 1dc062a's GIFs: «сжимаются кольцом медленно;
+## слева направо и справа налево тоже медленно; стрельба тоже слишком медленная;
+## это должна быть напряжённая схватка»; the lead, the critic): each move its own
+## knob, its number as it goes at the default t2boss/speed (the knob the whole
+## Brigade's pace, ×speed/3) - t2boss/line_speed 16 m/s and t2boss/line_passes 3,
+## t2boss/ring_close 7 m/s and t2boss/ring_hold 0.3 s, t2boss/star_turn 240°/s,
+## t2boss/gather_speed 18 m/s; a formation's warning (its gathering, the star's
+## circle) never shorter than its own seconds, not cut by the pace
+## (t2boss/line_warn_min 0.5, ring_warn_min 0.6, star_warn_min 0.9: gathered
+## sooner, they stand by it till then); the billets each t2boss/throw_period 1 s,
+## two at once from phase t2boss/throw_pair_from 2, t2boss/throw_warn 0.6 s on a
+## lower arc, at a hero over t2boss/throw_from 4 m off - thrown in a formation too
+## by a worker with no taut chain in its hands (the line's two ends; the ring's
+## and the star's when their chain slackens); the Stakhanovites at every
+## t2boss/extras_every 2nd break.
 class_name Brigade
 extends Node3D
 
@@ -92,18 +108,32 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/hp": 3600.0,
 	# §8у.14: a break lets in no Stakhanovite while this many stand (or come).
 	&"t2boss/extras_max": 3.0,
+	# 31.8b (the lead): Stakhanovites at every this-th break of phases 2-3.
+	&"t2boss/extras_every": 2.0,
 	&"t2boss/chain_damage": 20.0,
 	&"t2boss/chain_knockback": 9.0,
 	&"t2boss/line_gap": 3.0,
-	&"t2boss/line_speed": 3.5,
-	# §8ял.8: its pace on all its moves; the break (phase 1, the others by BREAK_SHARE).
+	# §8ял.8 (31.8b): its pace on all its moves (×speed/3: the numbers below at 3);
+	# the break (phase 1, the others by BREAK_SHARE).
 	&"t2boss/speed": 3.0,
 	&"t2boss/break_sec": 1.0,
+	# §8ял.8 (31.8b): each move's own number (m/s, °/s, passes, s).
+	&"t2boss/line_speed": 16.0,
+	&"t2boss/line_passes": 3.0,
+	&"t2boss/ring_close": 7.0,
+	&"t2boss/ring_hold": 0.3,
+	&"t2boss/star_turn": 240.0,
+	&"t2boss/gather_speed": 18.0,
+	# The critic: a formation's warning in seconds, never cut by its pace.
+	&"t2boss/line_warn_min": 0.5,
+	&"t2boss/ring_warn_min": 0.6,
+	&"t2boss/star_warn_min": 0.9,
 	# §8ял.8: the billets.
-	&"t2boss/throw_from": 6.0,
+	&"t2boss/throw_from": 4.0,
 	&"t2boss/throw_radius": 1.5,
-	&"t2boss/throw_warn": 0.8,
-	&"t2boss/throw_period": 2.2,
+	&"t2boss/throw_warn": 0.6,
+	&"t2boss/throw_period": 1.0,
+	&"t2boss/throw_pair_from": 2.0,
 	&"t2boss/throw_damage": 15.0,
 	&"t2boss/throw_knockback": 9.0,
 	# §8у.13: the plan - a counter of the hero's mistakes.
@@ -164,13 +194,11 @@ const STAR_FOREMAN_TAKES := 1.5
 ## once none of those still off its place got GATHER_GAIN nearer it for
 ## GATHER_STALL (one pushing into the hero by a wall, held by a thing) - the four
 ## never stand waiting by it.
-const GATHER_SPEED := 6.0
 const GATHER_NEAR := 0.6
-const GATHER_MOST := 6.0
+const GATHER_MOST := 2.0
 const GATHER_STALL := 0.3
 const GATHER_GAIN := 0.1
-## LINE: its passes, how far from the walls it turns.
-const LINE_PASSES := 2
+## LINE: how far from the walls it turns (its passes t2boss/line_passes).
 const WALL_MARGIN := 1.5
 ## §8у.14: a place's room round a worker's body (a worker's body without one).
 const PLACE_BODY := 0.6
@@ -184,14 +212,14 @@ const CATCH_FROM := 0.5
 const CATCH_MOST := 2.0
 ## A worker's goal follows its place no faster than this (m/s, × t2boss/speed):
 ## over the star's run in a rush, a ring's leap past a corner smoothed.
-const PLACE_SLEW := 10.0
+const PLACE_SLEW := 40.0
 ## RING (§8ял.8): laid from the hero to the walls, it closes from its farthest
-## place to RING_TO at RING_RATE (m/s, × pace); held at its smallest a moment.
+## place to RING_TO at t2boss/ring_close (m/s, × pace); held at its smallest
+## t2boss/ring_hold.
 ## RING_FROM its radius before it is laid (a test's ring alone).
 const RING_FROM := 6.0
 const RING_TO := 2.0
-const RING_RATE := 1.0
-const RING_HOLD := 0.5
+
 ## Its five ways from its middle: of RING_WAYS round, those with RING_CLEAR of
 ## open floor or more (none nearer the hero than his body and a worker's); its
 ## middle the hero's spot kept RING_SIDE off the walls (a worker's body and room).
@@ -206,12 +234,15 @@ const RING_LINK_MIN := 1.6
 ## STAR (§8у.13: radius 5 m, through the columns): its turn a second (rad),
 ## its run's length.
 const STAR_RADIUS := 5.0
-const STAR_TURN := PI / 3.0
 const STAR_SEC := 6.0
 ## Phases 2-3: the Stakhanovites a break lets in.
 const BREAK_EXTRAS := 2
-## §8ял.8: a billet leaves a worker's hand this high.
+## §8ял.8: a billet leaves a worker's hand this high; a second one at once
+## (phase t2boss/throw_pair_from on) lands where the hero runs to (his velocity
+## over its flight) or, him standing, THROW_SIDE beside him.
 const THROW_HAND := 1.7
+const THROW_SIDE := 2.2
+const THROW_LEAD_FROM := 1.0
 
 ## The five, the foreman at FOREMAN_AT.
 var workers: Array[BrigadeWorker] = []
@@ -307,6 +338,10 @@ var _stale_stuns: Array[BrigadeWorker] = []
 var _throw_left: float = 0.0
 var _throw_next: int = 0
 var throws: int = 0
+## 31.8b: this formation's warning left (its gathering lasts it at least).
+var _warn_left: float = 0.0
+## 31.8b: the breaks of phases 2-3 so far (Stakhanovites at every extras_every-th).
+var _late_breaks: int = 0
 
 
 static func tuned(key: StringName) -> float:
@@ -435,15 +470,25 @@ func _break_sec() -> float:
 	return tuned(&"t2boss/break_sec") * BREAK_SHARE[clampi(phase, 1, 3) - 1]
 
 
-## Its pace now (§8ял.8): t2boss/speed × the phase's × its hurry (×1.3 ahead of
-## time) × 0.7 with one of them stunned (§8у.5).
+## Its pace now (§8ял.8): t2boss/speed's share of its default × the phase's ×
+## its hurry (×1.3 ahead of time) × 0.7 with one of them stunned (§8у.5) - 1 at
+## the defaults in phase 1: each move's knob its own number then.
 func pace() -> float:
-	return speed() * PACE[phase - 1] * hurry * (STUNNED_PACE if stunned_count() > 0 else 1.0)
+	return speed() / TUNING[&"t2boss/speed"] * PACE[phase - 1] * hurry * (STUNNED_PACE if stunned_count() > 0 else 1.0)
 
 
 ## §8ял.8: the knob on all its moves (t2boss/speed).
 static func speed() -> float:
 	return maxf(tuned(&"t2boss/speed"), 0.05)
+
+
+## 31.8b: the ring's closing (m/s at pace 1), the star's turn (rad/s at pace 1).
+static func ring_close() -> float:
+	return maxf(tuned(&"t2boss/ring_close"), 0.1)
+
+
+static func star_turn() -> float:
+	return deg_to_rad(tuned(&"t2boss/star_turn"))
 
 
 ## §8ял.8: how many are stunned now by a stun within this formation.
@@ -488,7 +533,7 @@ func middle() -> Vector3:
 func squeeze_in() -> float:
 	if form != Form.RING or not running or _squeezed:
 		return -1.0
-	var rate := RING_RATE * pace()
+	var rate := ring_close() * pace()
 	return maxf(_radius - RING_TO, 0.0) / maxf(rate, 0.001)
 
 
@@ -559,7 +604,9 @@ func _begin(next: Form) -> void:
 	running = false
 	_torn_now = false
 	_squeezed = false
-	_gather_left = GATHER_MOST / speed()
+	_gather_left = GATHER_MOST
+	# 31.8b (the critic): its warning in seconds, not cut by the pace.
+	_warn_left = tuned({Form.LINE: &"t2boss/line_warn_min", Form.RING: &"t2boss/ring_warn_min", Form.STAR: &"t2boss/star_warn_min"}.get(next, &"t2boss/line_warn_min"))
 	_gather_best.clear()
 	_stall_left = GATHER_STALL
 	_stale_stuns.clear()
@@ -606,14 +653,18 @@ func _begin_break(seconds: float) -> void:
 	if _said_any_break:
 		say_one(BREAK_LINES)
 	_said_any_break = true
+	# 31.8b (the lead): at every extras_every-th break of phases 2-3.
 	if phase >= 2 and call_in.is_valid():
-		call_in.call(BREAK_EXTRAS)
+		_late_breaks += 1
+		if _late_breaks % maxi(roundi(tuned(&"t2boss/extras_every")), 1) == 0:
+			call_in.call(BREAK_EXTRAS)
 
 
-## Its places while gathering at GATHER_SPEED; runs once all are near (or after
-## GATHER_MOST).
+## Its places while gathering at t2boss/gather_speed; runs once all are near
+## (or none gets nearer, or after GATHER_MOST) and its warning is through.
 func _gather(delta: float) -> void:
 	_gather_left -= delta
+	_warn_left -= delta
 	var places := _places()
 	_goals = places.duplicate()
 	var near := true
@@ -625,7 +676,7 @@ func _gather(delta: float) -> void:
 	for index in workers.size():
 		var worker := workers[index]
 		worker.goal = places[index]
-		worker.speed = GATHER_SPEED * pace()
+		worker.speed = tuned(&"t2boss/gather_speed") * pace()
 		worker.look_at_way = _toward_hero(worker.global_position)
 		var off := _flat(worker.global_position).distance_to(_flat(places[index]))
 		near = near and off <= GATHER_NEAR
@@ -637,12 +688,12 @@ func _gather(delta: float) -> void:
 	if form == Form.RING:
 		_ring_lengths(places)
 	_stall_left = GATHER_STALL if gained else _stall_left - delta
-	if near or _stall_left <= 0.0 or _gather_left <= 0.0:
+	if (near or _stall_left <= 0.0 or _gather_left <= 0.0) and _warn_left <= 0.0:
 		running = true
 		_show_telegraph(false)
 		match form:
 			Form.RING:
-				_left = maxf(_radius - RING_TO, 0.0) / (RING_RATE * pace()) + RING_HOLD
+				_left = squeeze_in() + tuned(&"t2boss/ring_hold")
 			Form.STAR:
 				_left = STAR_SEC
 		formation_run.emit(form)
@@ -655,21 +706,21 @@ func _run(delta: float) -> void:
 			_line_at += _line_way * tuned(&"t2boss/line_speed") * step
 			if _past_wall(_line_at, _line_way):
 				_passes += 1
-				if _passes >= LINE_PASSES:
+				if _passes >= maxi(roundi(tuned(&"t2boss/line_passes")), 1):
 					_begin_break(_break_sec())
 					return
 				_line_way = -_line_way
 			_drive(tuned(&"t2boss/line_speed") * pace())
 		Form.RING:
-			_radius = maxf(_radius - RING_RATE * step, RING_TO)
-			_drive(RING_RATE * pace() * 2.0)
+			_radius = maxf(_radius - ring_close() * step, RING_TO)
+			_drive(ring_close() * pace() * 2.0)
 			# §8у.14: closed to RING_TO - its hold: the chain squeezes, once. §8ял.8
 			# (soak, seed 920475: a ring closed stood 1.6 s): the hold from the
 			# moment it closed, not a time reckoned at its start by the pace then
 			# (×0.7 with one stunned as it began).
 			if not _squeezed and _radius <= RING_TO + 0.001:
 				_squeezed = true
-				_left = RING_HOLD
+				_left = tuned(&"t2boss/ring_hold")
 				_squeeze()
 			if _squeezed:
 				_left -= delta
@@ -677,11 +728,11 @@ func _run(delta: float) -> void:
 					_begin_break(_break_sec())
 					return
 			else:
-				_left = squeeze_in() + RING_HOLD
+				_left = squeeze_in() + tuned(&"t2boss/ring_hold")
 		Form.STAR:
 			_left -= delta
-			_turn = wrapf(_turn + STAR_TURN * step, 0.0, TAU)
-			_drive(STAR_TURN * STAR_RADIUS * pace() * 1.5)
+			_turn = wrapf(_turn + star_turn() * step, 0.0, TAU)
+			_drive(star_turn() * STAR_RADIUS * pace() * 1.5)
 			if _left <= 0.0:
 				_begin_break(_break_sec())
 				return
@@ -698,7 +749,7 @@ func _squeeze() -> void:
 	# The squeeze is the ring's one strike at its hold (QA: its push threw the
 	# hero on the taut chain, a second bite 4 frames on): the chain rests the hold.
 	for chain in chains:
-		chain.rest(RING_HOLD)
+		chain.rest(tuned(&"t2boss/ring_hold"))
 	var pentagon := PackedVector2Array()
 	for worker in workers:
 		pentagon.append(Vector2(worker.global_position.x, worker.global_position.z))
@@ -744,7 +795,7 @@ func _drive(speed: float) -> void:
 	# its worker's goal goes to it no faster than PLACE_SLEW.
 	if _goals.size() != places.size():
 		_goals = places.duplicate()
-	var step := PLACE_SLEW * speed() * get_physics_process_delta_time()
+	var step := PLACE_SLEW * pace() * get_physics_process_delta_time()
 	for index in workers.size():
 		var worker := workers[index]
 		_goals[index] = _goals[index].move_toward(places[index], step)
@@ -952,8 +1003,9 @@ func _ring_lengths(places: Array[Vector3]) -> void:
 # --- the billets (§8ял.8) ----------------------------------------------------------
 
 ## Outside a break (gathering or running), the hero farther than t2boss/throw_from
-## from every worker: the next of them (not stunned) throws a billet at his spot;
-## one each t2boss/throw_period for the Brigade.
+## from every worker: the next of them with a free hand (can_throw) throws a
+## billet at his spot - from phase t2boss/throw_pair_from two at once, the second
+## where he runs to; one throw each t2boss/throw_period for the Brigade.
 func _tick_throw(delta: float) -> void:
 	_throw_left = maxf(_throw_left - delta, 0.0)
 	if form == Form.BREAK or _throw_left > 0.0 or not is_instance_valid(target) or not is_inside_tree():
@@ -961,14 +1013,48 @@ func _tick_throw(delta: float) -> void:
 	var hero := _hero_flat()
 	if nearest_to_hero() <= tuned(&"t2boss/throw_from"):
 		return
+	var count := 2 if phase >= roundi(tuned(&"t2boss/throw_pair_from")) else 1
+	var thrown: Array[BrigadeWorker] = []
 	for _try in workers.size():
 		var worker := workers[_throw_next % workers.size()]
 		_throw_next = (_throw_next + 1) % workers.size()
-		if worker.is_stunned():
+		if not can_throw(worker):
 			continue
-		throw_billet(worker, hero)
+		throw_billet(worker, hero if thrown.is_empty() else _second_spot(worker, hero))
+		thrown.append(worker)
+		if thrown.size() >= count:
+			break
+	if not thrown.is_empty():
 		_throw_left = tuned(&"t2boss/throw_period")
-		return
+
+
+## 31.8b (the lead): `worker` has a hand free to throw - not stunned and no taut
+## chain held while its formation runs (the line's two ends hold one: they throw).
+func can_throw(worker: BrigadeWorker) -> bool:
+	if worker.is_stunned():
+		return false
+	if not running:
+		return true
+	if form == Form.LINE:
+		var at := workers.find(worker)
+		if at == 0 or at == workers.size() - 1:
+			return true
+	for chain in chains:
+		if (chain.a == worker or chain.b == worker) and chain.is_taut():
+			return false
+	return true
+
+
+## The second billet's spot: where the hero runs to over its flight, or (him
+## standing) THROW_SIDE beside him across the way from `worker`.
+func _second_spot(worker: BrigadeWorker, hero: Vector3) -> Vector3:
+	var body := target as CharacterBody3D
+	var run := _flat(body.velocity) if body != null else Vector3.ZERO
+	if run.length() >= THROW_LEAD_FROM:
+		return hero + run * tuned(&"t2boss/throw_warn")
+	var from := _flat(worker.global_position) - hero
+	var side := from.cross(Vector3.UP).normalized() if from.length() > 0.01 else Vector3.RIGHT
+	return hero + side * THROW_SIDE * (1.0 if _rng.randf() < 0.5 else -1.0)
 
 
 ## The flat distance from the hero to the nearest worker (INF without one).
@@ -984,6 +1070,7 @@ func nearest_to_hero() -> float:
 ## there till it lands).
 func throw_billet(worker: BrigadeWorker, at: Vector3) -> BrigadeBillet:
 	var billet := BrigadeBillet.new().setup(self, worker.global_position + Vector3(0.0, THROW_HAND, 0.0), _flat(at), tuned(&"t2boss/throw_warn"), tuned(&"t2boss/throw_radius"), tuned(&"t2boss/throw_damage"), tuned(&"t2boss/throw_knockback"))
+	billet.thrower = worker
 	add_child(billet)
 	throws += 1
 	worker.look_at_way = _toward_hero(worker.global_position)

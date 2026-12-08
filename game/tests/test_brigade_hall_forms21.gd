@@ -117,7 +117,8 @@ func _check_form(form: Brigade.Form, label: String, most: float) -> void:
 	for spot in SPOTS:
 		var seen := await _watch(brigade, form, spot, most)
 		var where := "%s from %s" % [label, spot]
-		check(int(seen["frames"]) > 60, "control: %s ran (%d frames)" % [where, seen["frames"]])
+		# (31.8b: the ring at 7 m/s from a corner closes in under a second.)
+		check(int(seen["frames"]) > 20, "control: %s ran (%d frames)" % [where, seen["frames"]])
 		var shares: Array[float] = seen["shares"]
 		check(shares.all(func(share: float) -> bool: return share >= NEAR_SHARE), "§8у.14 %s: each within 1 m of its place in 90 %%+ of the frames: %s" % [where, shares.map(func(s: float) -> String: return "%.2f" % s)])
 		check(float(seen["stretch"]) <= STRETCH_MOST, "§8у.14 %s: no chain past 1.2 of its length (%.2f)" % [where, seen["stretch"]])

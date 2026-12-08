@@ -15,8 +15,9 @@ const GROUP := &"brigade_billets"
 const TAG := &"brigade_billet"
 ## The billet: a square bar of steel (m).
 const SIZE := Vector3(0.75, 0.26, 0.26)
-## Its arc's top over the straight line from the hand to the floor.
-const ARC_HEIGHT := 3.2
+## Its arc's top over the straight line from the hand to the floor (31.8b: a
+## lower, quicker arc - the author: «стрельба слишком медленная»).
+const ARC_HEIGHT := 1.8
 ## Its turn in flight (rad a second).
 const SPIN := 7.0
 ## Lying, it cools this long (no harm), then goes.
@@ -30,6 +31,8 @@ const SHAKE := 0.12
 const RING_WIDTH := 0.16
 
 var source: Node3D
+## The worker that threw it (the Brigade's; tests: who had a hand free).
+var thrower: Node3D
 var from: Vector3 = Vector3.ZERO
 var at: Vector3 = Vector3.ZERO
 var flight: float = 0.8
