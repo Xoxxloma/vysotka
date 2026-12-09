@@ -28,8 +28,9 @@ func test_every_room_of_the_run_has_two_door_places_in_its_far_wall() -> bool:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
 			var label := String(layout.id)
-			# Task 6 (§8а.5): a room of the tier's pool has three, for a fork.
-			var wanted := 3 if PlaceRooms.IDS.has(id) else 2
+			# Task 6 (§8а.5): a room of the tier's pool has three, for a fork; §8ям.7
+			# the crowding's small rooms too (one stands in a pool room's place).
+			var wanted := 3 if PlaceRooms.IDS.has(id) or RoomTemplates.SmallRooms.IDS.has(id) else 2
 			check_eq(layout.doors.size(), wanted, "%s: %d door places" % [label, wanted])
 			var spawn := layout.player_spawn
 			for point in layout.doors:

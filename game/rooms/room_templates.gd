@@ -8,11 +8,15 @@
 class_name RoomTemplates
 extends RefCounted
 
+## Rules §8ям.7 (task 31.12): the crowding's small rooms (no path's pool has them).
+const SmallRooms := preload("res://rooms/small_rooms.gd")
+
 ## Rooms with a lift shaft: the ones fights are held in.
 const FIGHT_IDS: Array[StringName] = [
 	&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers", &"pillar_hall", &"kitchen",
 	&"corridor", &"gallery", &"kitchen_v2", &"pillar_hall_v2", &"gallery_v2",
 	&"corridor_l", &"corridor_kitchen", &"corridor_t", &"vent_ducts", &"vent_box", &"tech_floor",
+	&"small_kitchen", &"small_landing",
 ]
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 ## Two door places stand this far apart; the first is the middle of the far wall.
@@ -42,6 +46,8 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"vent_ducts": PlaceRooms.SHAFT_X[&"vent_ducts"],
 	&"vent_box": PlaceRooms.SHAFT_X[&"vent_box"],
 	&"tech_floor": PlaceRooms.SHAFT_X[&"tech_floor"],
+	&"small_kitchen": SmallRooms.SHAFT_X[&"small_kitchen"],
+	&"small_landing": SmallRooms.SHAFT_X[&"small_landing"],
 }
 
 const IDS: Array[StringName] = [
@@ -49,6 +55,7 @@ const IDS: Array[StringName] = [
 	&"pillar_hall", &"kitchen", &"corridor", &"gallery",
 	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t",
 	&"vent_ducts", &"vent_box", &"tech_floor",
+	&"small_kitchen", &"small_landing",
 ]
 ## Task 6 (rules §8а): the boss's arena and the room of rest of the tier.
 const TIER_BOSS := PlaceRooms.BOSS
@@ -194,6 +201,9 @@ static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 	# The long corridor lays its own walls, ways in and hazards (CorridorTemplate).
 	if id == CorridorTemplate.ID:
 		return CorridorTemplate.make(mirrored)
+	# Rules §8ям.7: the crowding's small rooms.
+	if SmallRooms.IDS.has(id):
+		return SmallRooms.make(id, mirrored)
 	# The rooms of task 4 made as places lay their own things, ways in and hazards.
 	if PlaceRooms.IDS.has(id) or id == PlaceRooms.BOSS:
 		return PlaceRooms.make(id, mirrored)

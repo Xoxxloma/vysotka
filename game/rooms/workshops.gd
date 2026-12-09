@@ -57,9 +57,9 @@ const STORE_THEMES: Array[StringName] = [Assemblies.STORE, Assemblies.SCRAPYARD,
 const REST_THEMES: Array[StringName] = [Assemblies.LOCKERS, Assemblies.HONOR]
 ## The forms of each (a form not here is a hall's).
 const TUNNEL_FORMS: Array[StringName] = [&"cable_tunnel", &"vent_box", &"tech_floor", &"vent_ducts"]
-const STORE_FORMS: Array[StringName] = [&"corridor_t", &"corridor_l", &"corridor_kitchen", &"gallery_v2", &"dormitory", &"sewing_hall"]
+const STORE_FORMS: Array[StringName] = [&"corridor_t", &"corridor_l", &"corridor_kitchen", &"gallery_v2", &"dormitory", &"sewing_hall", &"small_kitchen"]
 ## The halls are hazy (§8с.12): the halls of the workshop's path.
-const HAZY_FORMS: Array[StringName] = [&"shop_hall", &"pillar_hall_v2", &"kitchen_v2", &"pillar_hall", &"lathe_hall", &"foundry", &"shaft_room"]
+const HAZY_FORMS: Array[StringName] = [&"shop_hall", &"pillar_hall_v2", &"kitchen_v2", &"pillar_hall", &"lathe_hall", &"foundry", &"shaft_room", &"small_landing"]
 ## Rules §8яв.6 (task 24, the author's art bible «Ярус 2 — Цеха»): the halls'
 ## trusses under the ceiling and the crane's bridge - over the far wall, where
 ## the camera at 55° draws them above its top (a beam over the floor would lie
@@ -79,7 +79,7 @@ const VENT_FORMS: Array[StringName] = [&"vent_box", &"tech_floor", &"vent_ducts"
 ## factory's concrete (T2Materials), their machines' inventory numbers stencilled
 ## on the floor before them, the shop's name on the far wall. Tier 1's corridors,
 ## the dormitory and the vents keep their look (the author, §8як.6).
-const FACTORY_FORMS: Array[StringName] = [&"shop_hall", &"lathe_hall", &"foundry", &"shaft_room", &"sewing_hall"]
+const FACTORY_FORMS: Array[StringName] = [&"shop_hall", &"lathe_hall", &"foundry", &"shaft_room", &"sewing_hall", &"small_landing"]
 ## The machines whose numbers are stencilled (kits of the forms).
 const NUMBERED: Array[String] = ["cnc_lathe", "machine_stub", "shop_machine_row", "sewing_row", "mould_row", "assembly_line", "cupola", "cutting_table", "winch"]
 const NUMBER_HEIGHT := 0.32

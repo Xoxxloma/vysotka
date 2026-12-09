@@ -1067,7 +1067,10 @@ static func _vent_ducts() -> RoomLayout:
 
 ## The passport of place `id` (§8г.21); {} for one that has none yet.
 static func passport(id: StringName) -> Dictionary:
-	return PASSPORTS.get(id, {})
+	# Rules §8ям.7: the crowding's small rooms keep their own (SmallRooms).
+	if not PASSPORTS.has(id):
+		return RoomTemplates.SmallRooms.passport(id)
+	return PASSPORTS[id]
 
 
 ## The solid of a room laid as its ways (the net of ducts): what of `room` none
