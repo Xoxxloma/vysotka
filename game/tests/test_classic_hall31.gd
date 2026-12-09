@@ -6,21 +6,16 @@
 ## - ClassicHall.HALLS (the lathe hall, the foundry, the shaft's room, the sewing
 ##   hall, the Brigade's hall): white marble columns on a lathe's profile (fluted,
 ##   the see-through's mark on them), clean plaster, the far wall double height
-##   (t2/classic_north) with tall windows of the night city (no red, no teal),
+##   (ClassicHall.NORTH_HIGH) with tall windows of the night city (no red, no teal),
 ##   engaged columns, a frieze and a cornice; the crane and the trusses over it;
 ## - ClassicHall.TRIMMED (the store's corridors, its gallery, the dormitory): the
 ##   plaster, the frieze and cornice, the city's windows, no double wall;
 ## - the ducts as they were;
 ## - the doors of tier 2 the workshops' (a steel frame, a glazed transom, painted
 ##   leaves, the shop's stencil), its ducts' grates kept, tier 1's iron leaves
-##   kept; open, the leaves gone, the frame and transom stay;
-## t2/classic 0: all as before.
+##   kept; open, the leaves gone, the frame and transom stay.
+## (Task 32, T3: the switch t2/classic and its test of 0 - all as before - removed.)
 extends TestCase
-
-
-func cleanup() -> void:
-	Tuning.set_value(ClassicHall.KEY, 1.0)
-	super()
 
 
 func _arena(id: StringName, mirrored: bool) -> Arena:
@@ -97,13 +92,13 @@ func test_the_halls_classic() -> bool:
 			check(upper != null, "%s: the far wall raised" % label)
 			if upper != null:
 				var top := upper.global_position.y + (upper.mesh as BoxMesh).size.y * 0.5
-				check(is_equal_approx(top, ClassicHall.north_high()), "%s: the far wall %.1f m" % [label, top])
+				check(is_equal_approx(top, ClassicHall.NORTH_HIGH), "%s: the far wall %.1f m" % [label, top])
 			check(arena.find_children("Engaged*", "Node3D", true, false).size() >= 1, "%s: engaged columns on the far wall" % label)
 			# The crane and the trusses over its cornice.
 			for kit in arena.find_children("*", "Kit", true, false):
 				var name := String(kit.name)
 				if name.contains("crane_bridge") or name.contains("truss_run"):
-					check((kit as Node3D).global_position.y >= ClassicHall.north_high(), "%s: %s over the far wall's cornice (%.1f m)" % [label, name, (kit as Node3D).global_position.y])
+					check((kit as Node3D).global_position.y >= ClassicHall.NORTH_HIGH, "%s: %s over the far wall's cornice (%.1f m)" % [label, name, (kit as Node3D).global_position.y])
 			arena.queue_free()
 			await frames(1)
 	return true
@@ -229,23 +224,4 @@ func test_the_city_has_no_signal_colour() -> bool:
 	# Task 31.9: the door's paint, frame, transom - no signal colour either.
 	for colour: Color in [DoorLook.COLOR_SHOP_LEAF, DoorLook.COLOR_SHOP_FRAME, DoorLook.COLOR_SHOP_STEEL, DoorLook.COLOR_SHOP_TRANSOM]:
 		check(not (colour.s > 0.35 and colour.h > 0.42 and colour.h < 0.55) and not (colour.s > 0.5 and (colour.h < 0.05 or colour.h > 0.93)), "§8ял.9 the door's colour %s no signal" % colour)
-	return true
-
-
-func test_off_all_as_before() -> bool:
-	if not RoomLook.available():
-		check(not RoomLook.available(), "no art in this clone")
-		return true
-	Tuning.set_value(ClassicHall.KEY, 0.0)
-	for id: StringName in [&"t2_lathe_hall", &"t2_corridor_t"]:
-		var arena := _arena(id, false)
-		await physics_frames(1)
-		check(not ClassicHall.on(arena.layout), "control %s: t2/classic 0" % id)
-		check(arena.find_child("WallNorthUpper", true, false) == null, "%s: no raised wall" % id)
-		check(arena.find_child("ClassicWalls", true, false) == null, "%s: no frieze, no engaged columns" % id)
-		for door in arena.get_doors():
-			var look := door.get_node_or_null(^"Look") as DoorLook
-			check(look == null or not look.is_workshop(), "%s: its doors as before" % id)
-		arena.queue_free()
-		await frames(1)
 	return true

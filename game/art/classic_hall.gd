@@ -14,7 +14,7 @@
 ## - its tall windows on the dado's rail, their glass the night city (city): far
 ##   and near blocks of houses, their lit windows amber, a high-rise with a spire
 ##   - no red, no teal; a classic grid of bars, a stone sill and lintel.
-## t2/classic (F1): 1 the halls of HALLS so, 0 as before.
+## Task 32, T3: its switch t2/classic (0: tier 2 as before 30.13) removed.
 ##
 ## Task 31.9 (rules 8yal.9; question 43, the author: «вариант б хороший, только
 ## нужны ещё новые двери»; the lead on its rooms): the whole of tier 2 but its
@@ -27,7 +27,6 @@
 class_name ClassicHall
 extends RefCounted
 
-const KEY := &"t2/classic"
 const HALLS: Array[StringName] = [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room", &"t2_sewing_hall", &"brigade_hall", &"t2_capital_shop", &"t2_capital_bay"]
 ## Task 31.9: the rooms in its order with no double far wall.
 ## §8ям.7 (task 31.12): the crowding's small rooms too, as the workshops (t2_small_*).
@@ -94,18 +93,17 @@ static var _city: ImageTexture
 static var _turned_made: Dictionary = {}
 
 
-## True when `layout`'s room is built so (HALLS, TRIMMED; t2/classic on).
+## True when `layout`'s room is built so (HALLS, TRIMMED).
 static func on(layout: RoomLayout) -> bool:
-	if layout == null or Tuning.f(KEY, 1.0) < 0.5:
+	if layout == null:
 		return false
 	var id := _place(layout)
 	return HALLS.has(id) or TRIMMED.has(id)
 
 
-## True when `layout`'s far wall is the double one: a hall of HALLS, t2/classic
-## on, t2/classic_north over the others' walls (b).
+## True when `layout`'s far wall is the double one: a hall of HALLS (b).
 static func raised(layout: RoomLayout) -> bool:
-	return on(layout) and HALLS.has(_place(layout)) and north_raised()
+	return on(layout) and HALLS.has(_place(layout))
 
 
 ## The place `layout` is of (its mirrored copy's too).
@@ -122,10 +120,10 @@ const DUCTS: Array[StringName] = [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_
 
 ## The stencil on the `index`-th door of `layout` when its doors are the
 ## workshops' (DoorLook: a steel frame, painted leaves, a glazed transom): every
-## room of tier 2 but its ducts, t2/classic on - its shop's number («ЦЕХ № N»,
-## its wall's stencil), else the door's own («№ 34»). "" - tier 1's doors.
+## room of tier 2 but its ducts - its shop's number («ЦЕХ № N», its wall's
+## stencil), else the door's own («№ 34»). "" - tier 1's doors.
 static func door_text(layout: RoomLayout, index: int) -> String:
-	if layout == null or Tuning.f(KEY, 1.0) < 0.5:
+	if layout == null:
 		return ""
 	var id := _place(layout)
 	if DUCTS.has(id) or not (String(id).begins_with(RoomTemplates.T2_PREFIX) or id == AssemblyHall.ID):
@@ -352,30 +350,21 @@ static func _lathe(profile: PackedVector2Array, flutes: int, depth: float) -> Ar
 
 # --- the walls -------------------------------------------------------------
 
-## Task 30.13 (b), the lead's default for question 43 (from the fight's camera
-## the 3 m walls were a thin strip): the far (north) wall double height -
-## t2/classic_north its height (6; 3: as the others, (a)) - raised over the wall's
-## body (raise_north: no collision of its own, the crane and the trusses over its
-## cornice), its windows tall from NORTH_SILL, engaged columns between them up to
-## its frieze; the side and near walls low as before (the floor not hidden).
-const NORTH_KEY := &"t2/classic_north"
+## Task 30.13 (b), the author's for question 43 (from the fight's camera the
+## 3 m walls were a thin strip): the far (north) wall double height - NORTH_HIGH
+## - raised over the wall's body (raise_north: no collision of its own, the
+## crane and the trusses over its cornice), its windows tall from NORTH_SILL,
+## engaged columns between them up to its frieze; the side and near walls low as
+## before (the floor not hidden). Task 32, T3: variant (a) - t2/classic_north 3,
+## the far wall as the others - removed with the knob (6 its default).
+const NORTH_HIGH := 6.0
 const NORTH_SILL := 0.9
 const NORTH_WINDOW := Vector2(1.5, 3.9)
 const ENGAGED_RADIUS := 0.3
 const ENGAGED_OUT := 0.06
 
 
-## The far wall's height (t2/classic_north, never below the others').
-static func north_high() -> float:
-	return maxf(Tuning.f(NORTH_KEY, 6.0), WALL_TOP)
-
-
-## True when the far wall is the double one (b).
-static func north_raised() -> bool:
-	return north_high() > WALL_TOP + 0.01
-
-
-## The far wall's body over the room's (Arena.WALL_HEIGHT) to north_high(), its
+## The far wall's body over the room's (Arena.WALL_HEIGHT) to NORTH_HIGH, its
 ## plaster; the dark cap of its cut on top of it. Called by RoomLook.dress.
 static func raise_north(look: Node3D, geometry: Node3D, layout: RoomLayout) -> void:
 	if not raised(layout):
@@ -387,7 +376,7 @@ static func raise_north(look: Node3D, geometry: Node3D, layout: RoomLayout) -> v
 	if collision.is_empty():
 		return
 	var size: Vector3 = ((collision[0] as CollisionShape3D).shape as BoxShape3D).size
-	var rise := north_high() - size.y
+	var rise := NORTH_HIGH - size.y
 	var upper := MeshInstance3D.new()
 	upper.name = "WallNorthUpper"
 	var box := BoxMesh.new()
@@ -404,7 +393,7 @@ static func raise_north(look: Node3D, geometry: Node3D, layout: RoomLayout) -> v
 ## A decor kit over the far wall (the crane's bridge, the trusses) raised with
 ## it: the lift `lift` plus the rise.
 static func over_north(lift: float) -> float:
-	return lift + (north_high() - WALL_TOP)
+	return lift + (NORTH_HIGH - WALL_TOP)
 
 
 ## The windows of `wall` of `layout`: their glass's size and sill (tall on a
@@ -439,7 +428,7 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 		var from: Vector2 = wall[1]
 		var to: Vector2 = wall[2]
 		var inward: Vector2 = wall[3]
-		var top: float = north_high() if wall[0] == "north" and raised(layout) else WALL_TOP
+		var top: float = NORTH_HIGH if wall[0] == "north" and raised(layout) else WALL_TOP
 		var frieze := Vector2(top - (WALL_TOP - FRIEZE_FROM), top - (WALL_TOP - FRIEZE_TO))
 		# The bands, run by run between the doorways.
 		for run: Vector2 in _runs(from, to, openings, frieze.x):
