@@ -145,6 +145,11 @@ func blow() -> void:
 
 func _blast() -> void:
 	telegraph.clear()
+	# 31.13f: lit as the room let it go (the Queue's «СЛЕДУЮЩИЙ») - it blows on
+	# its way out, harming no one.
+	if WaveDirector.is_released(self):
+		Events.camera_shake_requested.emit(BLAST_SHAKE)
+		return
 	var centre := flat(global_position)
 	var radius := tune(&"kamikaze/blast_radius")
 	var outline := blast_outline(centre, radius)

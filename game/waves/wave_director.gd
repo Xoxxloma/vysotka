@@ -110,6 +110,8 @@ var next_gate: Callable = Callable()
 ## they never came in). Those sent come out of the ways meanwhile, as any;
 ## stop() forgets it.
 var clear_gate: Callable = Callable()
+## 31.13f: the meta of an enemy out of the room's count (release, is_released).
+const RELEASED_META := &"released_from_room"
 ## Rules §8ям.9 (task 31.14): a decree's own spawn points (the flood's by its
 ## islands) for the waves that do not come in by the ways (from_world false);
 ## empty - the room's. stop() forgets them.
@@ -279,6 +281,15 @@ func wave_def(index: int) -> WaveDef:
 func release(enemy: Node3D) -> void:
 	_alive.erase(enemy)
 	_wave_members.erase(enemy)
+	# 31.13f (game-developer-3's find in the Queue): marked - a blow of its that
+	# lands after (a leap in the air, a lit fuse) hurts no one.
+	if is_instance_valid(enemy):
+		enemy.set_meta(RELEASED_META, true)
+
+
+## 31.13f: `enemy` out of a room's count (release): leaving, it hurts no one.
+static func is_released(enemy: Node) -> bool:
+	return enemy != null and bool(enemy.get_meta(RELEASED_META, false))
 
 
 ## Rules §8ям.8: no wave more - the one under way the room's last, none on

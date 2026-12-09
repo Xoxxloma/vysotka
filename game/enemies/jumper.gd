@@ -239,12 +239,17 @@ func _draw_aim() -> void:
 	telegraph.show_circle(_aim, tune(&"jumper/aim_radius"), clampf(1.0 - _state_left / _leap_total, 0.0, 1.0))
 
 
-## The landing: the hero in the circle takes its blow; then the window.
+## The landing: the hero in the circle takes its blow; then the window. Its
+## target gone mid-flight or the room letting it go (31.13f: the Queue's
+## «СЛЕДУЮЩИЙ», the enemies leaving) - it lands on no one.
 func _land() -> void:
 	velocity = Vector3.ZERO
 	_restore_body()
 	var at := flat(global_position)
+	var hurts := has_live_target() and not WaveDirector.is_released(self)
 	for found in player_hurtboxes_near(at, tune(&"jumper/aim_radius")):
+		if not hurts:
+			break
 		var hit := HitInfo.make(tune(&"jumper/damage"), HitInfo.KIND_AREA, self, (flat(found.global_position) - at).normalized(), 0.0)
 		if found.health != null and found.health.invulnerable:
 			found.health.note_dodged(hit)
