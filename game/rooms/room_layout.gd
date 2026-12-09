@@ -137,8 +137,9 @@ const EXIT_BLAST := &"blast"
 ## room's look takes it and its light down. One a room at most.
 @export var taken_tube: int = -1
 ## Task 13 (§8д.12): the run's path the room is on (TierPlan.PATHS; &"" outside
-## a tier: the house's rules) and the seed its neon is drawn by (NeonKits.dress),
-## both put by the run's director before the room is built.
+## a tier: the house's rules) and the seed its walls are dressed by (the LED
+## boards, the posters, the overlays), both put by the run's director before the
+## room is built.
 @export var path: StringName = &""
 @export var dress_seed: int = 0
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
