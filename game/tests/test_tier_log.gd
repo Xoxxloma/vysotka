@@ -127,21 +127,22 @@ func _clear() -> void:
 
 
 ## Rules §8в.15 (task 10): the waves of a tier's room as the director lays
-## them - by default the whole wave and 45 s; at 0.6 and 20 s a fight's next at
-## 40 % alive, the horde's at half, every wave's timeout 20 s.
+## them - by default (task 32 T1: the author's balance) 0.6 and 20 s: a fight's
+## next at 40 % alive, the horde's at half, every wave's timeout 20 s; at the old
+## 1 and 45 s the whole wave and 45 s.
 func test_the_tiers_waves_keep_the_knobs_of_pressure() -> bool:
 	await _build()
 	await _enter(TierPlan.FIGHT)
 	var waves: Array[WaveDef] = _waves.get(&"_waves")
-	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 45.0) and wave.next_share < 0.0), "by default: 45 s, the whole wave")
-	Tuning.add_modifier(SOURCE, &"tier/wave_next_share", Tuning.Op.SET, 0.6)
-	Tuning.add_modifier(SOURCE, &"tier/wave_timeout", Tuning.Op.SET, 20.0)
-	await _enter(TierPlan.FIGHT)
-	waves = _waves.get(&"_waves")
-	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.4)), "§8в.15 a fight: 20 s, 40 % alive")
+	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.4)), "§8в.15 by default a fight: 20 s, 40 % alive")
 	await _enter(TierPlan.HORDE)
 	waves = _waves.get(&"_waves")
 	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.5)), "§8в.15 the horde: 20 s, its half")
+	Tuning.add_modifier(SOURCE, &"tier/wave_next_share", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"tier/wave_timeout", Tuning.Op.SET, 45.0)
+	await _enter(TierPlan.FIGHT)
+	waves = _waves.get(&"_waves")
+	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 45.0) and wave.next_share < 0.0), "at the old 1 and 45: 45 s, the whole wave")
 	return true
 
 

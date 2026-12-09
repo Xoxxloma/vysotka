@@ -148,6 +148,8 @@ const CHAIN_DUE := 0.2
 
 var _tree: SceneTree
 var _room_limit_sec: float = 180.0
+## Task 32 (T1, the lead): a boss's room 300 s - the Brigade's fight is 2-3 min (§8ял.8); at the author's pace a run goes past 180.
+const BOSS_LIMIT_SEC := 300.0
 var _failures: PackedStringArray = []
 var _runs_won: int = 0
 var _rooms_total: int = 0
@@ -550,9 +552,9 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				outcome = "died in %s" % place
 			_:
 				_release_all()
-		if outcome == "" and room_time > _room_limit_sec:
+		if outcome == "" and room_time > (BOSS_LIMIT_SEC if director.room_type() == TierPlan.BOSS else _room_limit_sec):
 			_failures.append("seed %d (%s): room %s (%s) not finished in %d s, state %s; player at %s; alive: %s; modules: %s; doors: %s" % [
-				run_seed, mode, place, director.room_info().get("layout", "?"), int(_room_limit_sec),
+				run_seed, mode, place, director.room_info().get("layout", "?"), int(BOSS_LIMIT_SEC if director.room_type() == TierPlan.BOSS else _room_limit_sec),
 				RunDirector.State.find_key(director.state), player.global_position.snappedf(0.1),
 				_describe_enemies(waves, player), _describe_pickups(director), _describe_doors(arena),
 			])
@@ -1641,11 +1643,8 @@ func _describe_enemies(waves: WaveDirector, player: Node3D) -> String:
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
-		var state: Variant = enemy.get(&"state")
-		parts.append("%s at %s (%.1f m from the player, state %s)" % [
-			enemy.name, enemy.global_position.snappedf(0.1),
-			enemy.global_position.distance_to(player.global_position), state,
-		])
+		parts.append("%s [%s, %s] at %s (%.1f m from the player, state %s)" % [enemy.name, (enemy.get_script() as Script).resource_path.get_file() if enemy.get_script() != null else "?",
+			enemy.get(&"role"), enemy.global_position.snappedf(0.1), enemy.global_position.distance_to(player.global_position), enemy.get(&"state")])
 	return "; ".join(parts) if not parts.is_empty() else "none"
 
 

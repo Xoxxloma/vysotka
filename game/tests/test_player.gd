@@ -7,6 +7,11 @@ const ACTIONS: Array[StringName] = [
 const MAX_DASH_TICKS := 240
 
 
+func pinned() -> Dictionary:
+	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	return OLD_HERO
+
+
 func _release_all() -> void:
 	for action in ACTIONS:
 		Input.action_release(action)
@@ -665,7 +670,7 @@ func test_numbers_come_from_the_rules() -> bool:
 	var player := _spawn()
 	# Rules, section 1 and the Numbers table.
 	var expected: Dictionary[StringName, float] = {
-		&"player/max_hp": 100.0, &"player/speed": 7.0, &"player/dash_speed": 17.5,
+		&"player/max_hp": 120.0, &"player/speed": 7.0, &"player/dash_speed": 17.5,
 		&"player/dash_duration": 0.2, &"player/dash_cooldown": 0.6, &"player/hurt_invuln": 0.0,
 		&"player/casing_invuln": 0.6,
 		&"player/dash_charges": 1.0, &"player/damage_scale": 1.0, &"player/damage_taken_scale": 1.0,

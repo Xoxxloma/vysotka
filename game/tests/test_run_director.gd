@@ -952,7 +952,7 @@ func test_main_scene_assembles_the_run() -> bool:
 	check_eq(director.run.run_seed, 31337, "and the run uses it")
 	check_eq(director.state, RunDirector.State.FIGHT, "the run starts in a fight")
 	check_eq(director.run.level, 1, "on the first level")
-	check_near(player.health.max_hp, 100.0, "the player has 100 hp")
+	check_near(player.health.max_hp, 120.0, "the player has 120 hp (task 32 T1: the author's balance)")
 	check(player.weapon_mount.get_node_or_null(^"Fists") is Fists, "fists")
 	check(player.weapon_mount.get_node_or_null(^"Grab") is Grab, "and the grab")
 	check(director.has_drum(), "the director has the drum")
@@ -965,7 +965,7 @@ func test_main_scene_assembles_the_run() -> bool:
 	check(arena.layout.has_shaft(), "the room has a lift shaft")
 	check_eq(arena.get_doors().size(), 2, "and two closed doors")
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 1/6 · волна 1/2", "the room line")
-	check_eq(overlay.hud.get_health_text(), "100 / 100", "the health bar shows the number")
+	check_eq(overlay.hud.get_health_text(), "120 / 120", "the health bar shows the number")
 	var asked: Array[int] = []
 	director.restart_requested.disconnect(scene.restart)
 	director.restart_requested.connect(func(run_seed: int) -> void: asked.append(run_seed))

@@ -15,7 +15,8 @@ const NO_DELAY := &"test_ui_overlay"
 
 ## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
 func pinned() -> Dictionary:
-	return OLD_PRESETS
+	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	return OLD_PRESETS.merged(OLD_HERO)
 
 
 func cleanup() -> void:

@@ -9,6 +9,11 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 
 
+func pinned() -> Dictionary:
+	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	return OLD_HERO
+
+
 func cleanup() -> void:
 	super.cleanup()
 	MetaPerks.clear()

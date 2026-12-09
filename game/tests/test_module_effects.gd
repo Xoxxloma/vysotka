@@ -41,7 +41,8 @@ class GrabProbe:
 ## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
 func pinned() -> Dictionary:
 	# §8яа (task 22): psychosis's old model too.
-	return OLD_PRESETS.merged(OLD_PSYCHOSIS)
+	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	return OLD_PRESETS.merged(OLD_PSYCHOSIS).merged(OLD_HERO)
 
 
 ## The player, a drum controller and the effects. `started` false keeps the

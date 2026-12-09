@@ -207,16 +207,21 @@ func test_down_a_pit_for_nothing() -> bool:
 	return true
 
 
-## R-52: the late specials - with the knob, in the second half, a fight or a
-## horde: 1-2, kamikazes or jumpers, never two kamikazes; none otherwise, the
-## room's draws untouched; in the last wave.
+## R-52: the late specials - with the knob (task 32, T1: on by default, the
+## author's balance), in the second half, a fight or a horde: 1-2, kamikazes or
+## jumpers, never two kamikazes; none otherwise, the room's draws untouched; in
+## the last wave.
 func test_the_late_specials_of_the_tier() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2146
 	var state := rng.state
-	check(TierPlan.late_specials(TierPlan.FIGHT, true, rng).is_empty(), "by default none")
+	check(not TierPlan.late_specials(TierPlan.FIGHT, true, rng).is_empty(), "T1: by default on")
+	Tuning.add_modifier(SOURCE, &"tier/late_specials", Tuning.Op.SET, 0.0)
+	state = rng.state
+	check(TierPlan.late_specials(TierPlan.FIGHT, true, rng).is_empty(), "off: none")
 	check_eq(rng.state, state, "and the draws untouched")
+	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, &"tier/late_specials", Tuning.Op.SET, 1.0)
 	check(TierPlan.late_specials(TierPlan.FIGHT, false, rng).is_empty(), "the first half: none")
 	check(TierPlan.late_specials(TierPlan.SKIRMISH, true, rng).is_empty(), "a skirmish: none")

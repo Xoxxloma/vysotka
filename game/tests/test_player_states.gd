@@ -11,6 +11,11 @@ var _stuns: Array[float] = []
 var _casings: Array[int] = []
 
 
+func pinned() -> Dictionary:
+	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	return OLD_HERO
+
+
 func _spawn(at: Vector3 = Vector3.ZERO) -> Player:
 	Tuning.remove_modifiers(&"test")
 	for action in ACTIONS:

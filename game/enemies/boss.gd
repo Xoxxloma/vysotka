@@ -118,7 +118,7 @@ const CHARGE_TAG := &"charge"
 const TENANT_META := &"tenant"
 
 const TUNING: Dictionary[StringName, float] = {
-	&"boss/hp": 1500.0,
+	&"boss/hp": 3000.0,
 	&"boss/speed": 3.2,
 	## Task 7, the phases: where 2 and 3 begin (a share of her health); her change
 	## every so many seconds in each (in 3 from min to max); the glitch of a change,

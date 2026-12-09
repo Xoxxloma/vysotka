@@ -25,7 +25,8 @@ var _denied: int = 0
 ## these tests are about the bonus (0.5, the old presets) - pinned.
 func pinned() -> Dictionary:
 	# §8яа (task 22): about the old model of psychosis (the base of the modules).
-	return {&"psychosis/bonus_max": 0.5}.merged(OLD_PSYCHOSIS)
+	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	return {&"psychosis/bonus_max": 0.5}.merged(OLD_PSYCHOSIS).merged(OLD_HERO)
 
 
 func _reset_knobs() -> void:

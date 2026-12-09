@@ -45,7 +45,7 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/speed": 7.0,
 	&"player/accel": 70.0,
 	&"player/friction": 60.0,
-	&"player/max_hp": 100.0,
+	&"player/max_hp": 120.0,
 	## Rules §8м.2 (task 18): the armour over his health, «Броня» bought adds to it.
 	&"player/max_armor": 0.0,
 	## Rules §1.2, §8г.13: 3.5 m in 0.2 s (was 22 in 0.16): the vanish is the dash.

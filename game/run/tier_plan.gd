@@ -141,7 +141,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"tier/elites": 2.0,
 	&"tier/forks": 3.0,
 	## Rules §8а.2: a rest room heals this (rest/heal stays the old levels').
-	&"tier/rest_heal": 20.0,
+	&"tier/rest_heal": 25.0,
 	## Rules §8а.4: the creeps of every wave of the tier, whatever its type.
 	&"tier/count_scale": 1.0,
 	## Rules §8а.6: the creeps of a wave on the stairs and in the vents.
@@ -150,12 +150,12 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8в.15 (task 10; the defaults are the tier as it was): the next wave
 	## of a skirmish, a fight or an elite room comes once this share of the one
 	## before is killed (1: all of it; the horde keeps its half, §8а.2) ...
-	&"tier/wave_next_share": 1.0,
+	&"tier/wave_next_share": 0.6,
 	## ... or this long after the one before came, whatever is alive (every wave of the tier).
-	&"tier/wave_timeout": 45.0,
+	&"tier/wave_timeout": 20.0,
 	## 1: in the second half 1-2 kamikazes or jumpers in the last wave of a fight
 	## and a horde (late_specials, R-52).
-	&"tier/late_specials": 0.0,
+	&"tier/late_specials": 1.0,
 	## 1: from the middle of the tier on, a healer in the second wave of a fight.
 	&"tier/fight_healer": 0.0,
 	## Rules §8як.17 (the author, 7 December, by his logs: «хилера и прыгуна я

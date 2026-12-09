@@ -95,7 +95,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"drum/empty_mode": 0.0,
 	## Rules §8б.3: the cursed chamber of the rewards' drum is unsealed with this
 	## many augments in the drum.
-	&"drum/cursed_unseal": 3.0,
+	&"drum/cursed_unseal": 2.0,
 	## Rules §8б.4: in step 3 a step with a passive augment under the hammer
 	## costs this share of `drum/cooldown`.
 	&"drum/passive_skip_cost": 0.5,
