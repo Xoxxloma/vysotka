@@ -8,7 +8,11 @@
 ## while it has any (65c1800; announced as every other way in,
 ## WaveDirector.send_in): the first once the room's second wave comes, then
 ## every `decree/crowding_gap` 6 s - at once when the waves are over and the
-## room is empty. The room clears only once they are in and down: its last wave
+## room is empty. 31.12d (question 48, the author's «на свой вкус»; a trickle of one
+## every 6 s was no closer than any room): by default the crush -
+## `decree/crowding_burst` 1: all of them at once by one door as the second wave
+## comes (in a room of one wave: as it is over and empty); 0 - one at a time, as
+## above. The room clears only once they are in and down: its last wave
 ## down, the waves' clear waits for them (WaveDirector.clear_gate - 31.12b, QA
 ## on 4fa7801: sent after the clear they never came in). Its record: the
 ## tenants moved in.
@@ -18,6 +22,7 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	## The most moved in (the least one fewer: «2-3»).
 	&"decree/crowding_extra": 3.0,
 	&"decree/crowding_gap": 6.0,
+	&"decree/crowding_burst": 1.0,
 }
 ## §8ям.7 (65c1800): the tenants by the room's doors.
 const WAYS: Array[StringName] = [EntryPoint.KIND_DOOR]
@@ -26,6 +31,8 @@ const WAYS: Array[StringName] = [EntryPoint.KIND_DOOR]
 var due: int = 0
 var sent: int = 0
 var _moving: bool = false
+## The ways the last of them came by (their indices in the room's ways in).
+var last_ways: Array[int] = []
 var _gap_left: float = 0.0
 
 
@@ -64,11 +71,18 @@ func all_sent() -> bool:
 	return sent >= due
 
 
-## The room's second wave comes: the first tenant now.
+## The room's second wave comes: the first tenant now - all of them, crushing in (burst).
 func _on_wave_started(index: int, _total: int) -> void:
 	if index >= 1 and not _moving:
 		_moving = true
 		_gap_left = 0.0
+		if bursts():
+			_move_in_all()
+
+
+## 31.12d: all at once by one door (decree/crowding_burst 1).
+func bursts() -> bool:
+	return own_tuned(&"decree/crowding_burst") >= 0.5
 
 
 func tick(delta: float) -> void:
@@ -79,6 +93,9 @@ func tick(delta: float) -> void:
 	if _waves_over_and_empty():
 		_moving = true
 		_gap_left = 0.0
+		if bursts():
+			_move_in_all()
+			return
 	if not _moving:
 		return
 	_gap_left -= delta
@@ -91,15 +108,36 @@ func _waves_over_and_empty() -> bool:
 			and waves.alive_count() == 0 and waves.pending_count() == 0
 
 
+## The crush: every tenant still due at once, by one door, one after another.
+func _move_in_all() -> void:
+	var scene := _tenant_scene()
+	if scene == null:
+		sent = due
+		return
+	var scenes: Array[PackedScene] = []
+	for i in due - sent:
+		scenes.append(scene)
+	if scenes.is_empty():
+		return
+	last_ways = waves.send_in(scenes, WAYS, true)
+	count("moved_in", scenes.size())
+	sent = due
+
+
+## The tier's ordinary role's scene; null with none (or no waves).
+func _tenant_scene() -> PackedScene:
+	var role := Tiers.SHOCK if is_instance_valid(director) and director.run != null and director.run.level >= 2 else LevelTable.CREEP
+	var scenes: Dictionary = director.get(&"_enemy_scenes") if is_instance_valid(director) else {}
+	return (scenes.get(role) as PackedScene) if is_instance_valid(waves) else null
+
+
 ## One tenant through the doors: the tier's ordinary role.
 func _move_in() -> void:
 	_gap_left = maxf(own_tuned(&"decree/crowding_gap"), 0.0)
-	var role := Tiers.SHOCK if is_instance_valid(director) and director.run != null and director.run.level >= 2 else LevelTable.CREEP
-	var scenes: Dictionary = director.get(&"_enemy_scenes") if is_instance_valid(director) else {}
-	var scene := scenes.get(role) as PackedScene
-	if scene == null or not is_instance_valid(waves):
+	var scene := _tenant_scene()
+	if scene == null:
 		sent = due
 		return
-	waves.send_in([scene] as Array[PackedScene], WAYS)
+	last_ways = waves.send_in([scene] as Array[PackedScene], WAYS)
 	sent += 1
 	count("moved_in")

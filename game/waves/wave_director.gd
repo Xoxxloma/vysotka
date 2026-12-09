@@ -236,17 +236,26 @@ func adopt(enemy: Node3D) -> void:
 ## (alive_count), no wave of their own.
 ## Rules §8ям.7 (31.12b, 65c1800): `kinds` (EntryPoint.KIND_*) - only by the
 ## room's ways of those kinds while it has any (the crowding's tenants by its
-## doors); none - by any.
-func send_in(scenes: Array[PackedScene], kinds: Array[StringName] = []) -> void:
+## doors); none - by any. `one_way` (31.12d, the crowding's crush): all by one
+## of them, one after another. The ways' indices it used (none when placed).
+func send_in(scenes: Array[PackedScene], kinds: Array[StringName] = [], one_way: bool = false) -> Array[int]:
+	var used: Array[int] = []
 	if scenes.is_empty() or _arena == null:
-		return
+		return used
 	var elites: Array[bool] = []
 	var apart: Array[bool] = []
 	for scene in scenes:
 		elites.append(false)
 		apart.append(false)
-	if not _send_through_ways_in(scenes, elites, apart, maxi(wave_index, 0), kinds):
+	var before := _pending.size()
+	if not _send_through_ways_in(scenes, elites, apart, maxi(wave_index, 0), kinds, one_way):
 		_place(scenes, elites, apart)
+		return used
+	for entry: Dictionary in _pending.slice(before):
+		var index := int((entry.get("way", {}) as Dictionary).get("index", -1))
+		if index >= 0 and not used.has(index):
+			used.append(index)
+	return used
 
 
 ## §8т.7: when only those that switch off (power_off) are left of the room, off
@@ -653,10 +662,12 @@ func _busy_ways() -> Dictionary:
 ## lit `wave/entry_warning` before its first one steps out, the ones that share a
 ## way come ENTRY_STAGGER apart, the `apart` ones come from opposite walls. False
 ## (and nothing done) when the room has no ways in. `kinds`: send_in's.
-func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool], member_of: int, kinds: Array[StringName] = []) -> bool:
+func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool], member_of: int, kinds: Array[StringName] = [], one_way: bool = false) -> bool:
 	if scenes.is_empty():
 		return true
 	var ways := _ways_in() if kinds.is_empty() else _ways_of_kinds(kinds)
+	if one_way and ways.size() > 1:
+		ways = [ways[0]] as Array[Dictionary]
 	if ways.is_empty():
 		return false
 	var opposite := _opposite_pair(ways)

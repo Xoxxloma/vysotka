@@ -1,24 +1,34 @@
 ## Rules §8ям.11 (task 31.16, the author's tasks/31_roomds.md): «Бег трусцой»,
 ## tier 2 on. While the room fights the hero must not stand idle:
 ## - idle - slower than IDLE_SPEED 0.5 m/s and doing nothing; idle longer than
-##   `decree/jog_grace` 1 s he takes `decree/jog_dps` 3 a second, a hazard's
-##   harm (no source: never the mark's +25 %), in JOG_TICK ticks;
+##   `decree/jog_grace` 0.5 s (31.16b, question 46: was 1 s - a fighter's stands
+##   are shorter, 22 rooms gave 0 harm) he takes `decree/jog_dps` 3 a second, a
+##   hazard's harm (no source: never the mark's +25 %), in JOG_TICK ticks;
+## - the trail (31.16b): where he stood burning (a circle of TRAIL_RADIUS) burns on
+##   `decree/jog_trail_sec` 2 s after he left it - the same harm if he comes back
+##   into it (not on his way off it), the same hot floor cooling;
 ## - not idle: the strong strike's windup and blow, the fists' series, the grab
 ##   (holding) and the throw, a shot of the drum, a stun, E (a pick-up, a talk) -
 ##   and BUSY_AFTER 0.3 s after each;
-## - from HEAT_FROM 0.5 s idle the floor under him heats: a spot from a dark
-##   amber to the danger's red with a haze over it (HeatLook);
+## - from HEAT_SHARE of the grace idle the floor under him heats: a spot from a
+##   dark amber to the danger's red with a haze over it (HeatLook);
 ## - the enemies as ever;
-## - its record: the harm of standing (§8ям.5: idle_damage).
+## - its record: the harm of standing (§8ям.5: idle_damage), the trail's of it
+##   (trail_damage).
 extends Decree
 
 const TUNING_OWN: Dictionary[StringName, float] = {
-	&"decree/jog_grace": 1.0,
+	&"decree/jog_grace": 0.5,
 	&"decree/jog_dps": 3.0,
+	&"decree/jog_trail_sec": 2.0,
 }
 const IDLE_SPEED := 0.5
 const BUSY_AFTER := 0.3
-const HEAT_FROM := 0.5
+## The floor under him warms from this share of the grace (it was 0.5 s of 1).
+const HEAT_SHARE := 0.5
+## The trail's circle (31.16b: «круг 1 м») and the most of them at once.
+const TRAIL_RADIUS := 1.0
+const TRAILS_MOST := 6
 ## The harm comes in ticks this long (a hazard's: the hurt's sound not every frame).
 const JOG_TICK := 0.5
 const TAG := &"jog"
@@ -59,6 +69,10 @@ var _spot: MeshInstance3D
 var _spot_paint: StandardMaterial3D
 var _haze: MeshInstance3D
 var _haze_paint: ShaderMaterial
+## Where he stands burning now (INF: he does not); the trails left: {at, left,
+## spot, paint} - their spots kept for the next ones.
+var _burn_at: Vector3 = Vector3.INF
+var _trails: Array[Dictionary] = []
 
 
 static func own_tuned(key: StringName) -> float:
@@ -67,6 +81,7 @@ static func own_tuned(key: StringName) -> float:
 
 func begin() -> void:
 	counters["idle_damage"] = 0.0
+	counters["trail_damage"] = 0.0
 	for key: StringName in TUNING_OWN:
 		own_tuned(key)
 	_build_look()
@@ -99,21 +114,97 @@ func tick(delta: float) -> void:
 	var speed := Vector2(body.velocity.x, body.velocity.z).length() if body != null else 0.0
 	if speed > IDLE_SPEED or _busy_left > 0.0:
 		idle = 0.0
-		_harm_clock = 0.0
 	else:
 		idle += delta
 	var grace := maxf(own_tuned(&"decree/jog_grace"), 0.0)
-	if idle > grace:
+	var burning := idle > grace
+	if burning:
+		_burn_at = Vector3(hero.global_position.x, 0.0, hero.global_position.z)
+	elif _burn_at.is_finite():
+		# He left the spot he burned on: it burns on.
+		_leave_trail(_burn_at)
+		_burn_at = Vector3.INF
+	var on_trail := _tick_trails(hero, delta)
+	if burning or on_trail:
 		_harm_clock += delta
 		while _harm_clock >= JOG_TICK:
 			_harm_clock -= JOG_TICK
-			_harm(hero, own_tuned(&"decree/jog_dps") * JOG_TICK)
+			_harm(hero, own_tuned(&"decree/jog_dps") * JOG_TICK, on_trail and not burning)
+	elif idle <= 0.0:
+		_harm_clock = 0.0
 	_show_heat(hero, grace)
 
 
 func cleared() -> void:
 	idle = 0.0
+	_burn_at = Vector3.INF
+	for trail in _trails:
+		trail["left"] = 0.0
+		(trail["spot"] as MeshInstance3D).visible = false
 	_show_heat(player as Node3D, 1.0)
+
+
+## A trail at `at` for decree/jog_trail_sec (a spot of the gone ones reused).
+func _leave_trail(at: Vector3) -> void:
+	var seconds := maxf(own_tuned(&"decree/jog_trail_sec"), 0.0)
+	if seconds <= 0.0:
+		return
+	var trail: Dictionary = {}
+	for one in _trails:
+		if float(one["left"]) <= 0.0:
+			trail = one
+			break
+	if trail.is_empty():
+		if _trails.size() >= TRAILS_MOST:
+			trail = _trails[0]
+			for one in _trails:
+				if float(one["left"]) < float(trail["left"]):
+					trail = one
+		else:
+			var made := _new_spot("JogTrail%d" % _trails.size(), TRAIL_RADIUS)
+			trail = {"spot": made[0], "paint": made[1]}
+			_trails.append(trail)
+	trail["at"] = at
+	trail["left"] = seconds
+	trail["total"] = seconds
+	# It burns him once he has come back: not on his way off it.
+	trail["armed"] = false
+
+
+## The trails cooling; true when he stands on one still hot.
+func _tick_trails(hero: Node3D, delta: float) -> bool:
+	var on := false
+	var here := Vector2(hero.global_position.x, hero.global_position.z)
+	for trail in _trails:
+		var left := float(trail["left"])
+		var spot := trail["spot"] as MeshInstance3D
+		if left <= 0.0:
+			spot.visible = false
+			continue
+		left = maxf(left - delta, 0.0)
+		trail["left"] = left
+		var at: Vector3 = trail["at"]
+		var inside := here.distance_to(Vector2(at.x, at.z)) <= TRAIL_RADIUS
+		if not inside:
+			trail["armed"] = true
+		elif left > 0.0 and bool(trail["armed"]):
+			on = true
+		var share := left / maxf(float(trail["total"]), 0.01)
+		spot.visible = left > 0.0
+		spot.global_position = Vector3(at.x, SPOT_LIFT, at.z)
+		var colour := SPOT_WARM.lerp(SPOT_HOT, share)
+		colour.a *= share
+		(trail["paint"] as StandardMaterial3D).albedo_color = colour
+	return on
+
+
+## The trails' state (tests): [{at, left}] of the ones still hot.
+func trails() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for trail in _trails:
+		if float(trail["left"]) > 0.0:
+			out.append({"at": trail["at"], "left": trail["left"]})
+	return out
 
 
 ## True while he does something that counts (not idle) - the strike's windup,
@@ -139,7 +230,7 @@ func _busy_one(_what: Variant = null) -> void:
 	_busy()
 
 
-func _harm(hero: Node3D, amount: float) -> void:
+func _harm(hero: Node3D, amount: float, of_trail: bool = false) -> void:
 	var box := hero.get(&"hurtbox") as Hurtbox
 	if box == null or amount <= 0.0:
 		return
@@ -148,13 +239,15 @@ func _harm(hero: Node3D, amount: float) -> void:
 	box.take_hit(HitInfo.make(amount, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAG))
 	if health != null:
 		count("idle_damage", maxf(before - health.hp, 0.0))
+		if of_trail:
+			count("trail_damage", maxf(before - health.hp, 0.0))
 
 
-## The spot under him and the haze: from HEAT_FROM idle warm, to the red at the grace's end.
+## The spot under him and the haze: from HEAT_SHARE of the grace idle warm, to the red at its end.
 func _show_heat(hero: Node3D, grace: float) -> void:
 	if _spot == null:
 		return
-	var heat := clampf((idle - HEAT_FROM) / maxf(grace - HEAT_FROM, 0.01), 0.0, 1.0) if idle >= HEAT_FROM else -1.0
+	var heat := _heat_of(grace)
 	_spot.visible = heat >= 0.0 and is_instance_valid(hero)
 	_haze.visible = _spot.visible
 	if not _spot.visible:
@@ -171,8 +264,12 @@ func _show_heat(hero: Node3D, grace: float) -> void:
 
 ## The heat's share now (tests): -1 none, 0 warm .. 1 the red.
 func heat() -> float:
-	var grace := maxf(own_tuned(&"decree/jog_grace"), 0.0)
-	return clampf((idle - HEAT_FROM) / maxf(grace - HEAT_FROM, 0.01), 0.0, 1.0) if idle >= HEAT_FROM else -1.0
+	return _heat_of(maxf(own_tuned(&"decree/jog_grace"), 0.0))
+
+
+func _heat_of(grace: float) -> float:
+	var from := grace * HEAT_SHARE
+	return clampf((idle - from) / maxf(grace - from, 0.01), 0.0, 1.0) if idle >= from else -1.0
 
 
 func spot() -> MeshInstance3D:
@@ -180,23 +277,9 @@ func spot() -> MeshInstance3D:
 
 
 func _build_look() -> void:
-	_spot = MeshInstance3D.new()
-	_spot.name = "JogHeat"
-	var disc := CylinderMesh.new()
-	disc.top_radius = SPOT_RADIUS
-	disc.bottom_radius = SPOT_RADIUS
-	disc.height = 0.01
-	disc.radial_segments = 32
-	_spot.mesh = disc
-	_spot_paint = StandardMaterial3D.new()
-	_spot_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_spot_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_spot_paint.albedo_color = SPOT_WARM
-	_spot.material_override = _spot_paint
-	_spot.top_level = true
-	_spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_spot.visible = false
-	own(_spot, self)
+	var made := _new_spot("JogHeat", SPOT_RADIUS)
+	_spot = made[0]
+	_spot_paint = made[1]
 	_haze = MeshInstance3D.new()
 	_haze.name = "JogHaze"
 	var quad := QuadMesh.new()
@@ -211,3 +294,25 @@ func _build_look() -> void:
 	_haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_haze.visible = false
 	own(_haze, self)
+
+
+## A hot spot of the floor (the one under him, a trail's): [mesh, its paint].
+func _new_spot(spot_name: String, radius: float) -> Array:
+	var spot := MeshInstance3D.new()
+	spot.name = spot_name
+	var disc := CylinderMesh.new()
+	disc.top_radius = radius
+	disc.bottom_radius = radius
+	disc.height = 0.01
+	disc.radial_segments = 32
+	spot.mesh = disc
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.albedo_color = SPOT_WARM
+	spot.material_override = paint
+	spot.top_level = true
+	spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	spot.visible = false
+	own(spot, self)
+	return [spot, paint]

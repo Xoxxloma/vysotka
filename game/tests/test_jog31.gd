@@ -1,5 +1,5 @@
 ## Rules §8ям.11 (task 31.16): «Бег трусцой». In its room the hero standing
-## idle (slower than 0.5 m/s, doing nothing) longer than decree/jog_grace 1 s
+## idle (slower than 0.5 m/s, doing nothing) longer than decree/jog_grace 0.5 s (31.16b)
 ## takes decree/jog_dps 3 a second as a hazard's harm; a swing, a grab, a throw,
 ## the strike, a shot, a stun, E - and 0.3 s after - are not idle; from 0.5 s
 ## idle the floor under him warms (a dark amber) and burns red by the second,
@@ -56,16 +56,18 @@ func _hero() -> Player:
 
 
 func test_the_numbers() -> bool:
-	check_near(JOG.TUNING_OWN[&"decree/jog_grace"], 1.0, "§8ям.11 1 s of grace")
+	check_near(JOG.TUNING_OWN[&"decree/jog_grace"], 0.5, "§8ям.11 (31.16b, question 46) 0.5 s of grace")
 	check_near(JOG.TUNING_OWN[&"decree/jog_dps"], 3.0, "§8ям.11 3 a second")
+	check_near(JOG.TUNING_OWN[&"decree/jog_trail_sec"], 2.0, "§8ям.11 (31.16b) the trail 2 s")
+	check_near(JOG.TRAIL_RADIUS, 1.0, "§8ям.11 (31.16b) the trail a circle of 1 m")
 	check_near(JOG.IDLE_SPEED, 0.5, "§8ям.11 idle under 0.5 m/s")
 	check_near(JOG.BUSY_AFTER, 0.3, "§8ям.11 0.3 s after an act")
-	check_near(JOG.HEAT_FROM, 0.5, "§8ям.11 the floor warms from 0.5 s")
+	check_near(JOG.HEAT_SHARE, 0.5, "the floor warms from half the grace")
 	check(Decree.exists(Decree.JOG), "its script there")
 	return true
 
 
-## Standing: warm at 0.5 s, red by 1 s, then 3 a second; the creeps untouched.
+## Standing: warm from 0.25 s, red by 0.5 s, then 3 a second; the creeps untouched.
 func test_standing_burns() -> bool:
 	var decree := await _jog()
 	check(decree != null and decree.is_begun(), "control: started")
@@ -74,15 +76,15 @@ func test_standing_burns() -> bool:
 	var creeps := {}
 	for enemy in get_tree_enemies():
 		creeps[enemy] = (enemy as Enemy).health.hp
-	await seconds(0.65)
+	await seconds(0.32)
 	var spot: MeshInstance3D = decree.call(&"spot")
-	check(spot != null and spot.visible, "§8ям.11 from 0.5 s the floor under him warms")
+	check(spot != null and spot.visible, "§8ям.11 from 0.25 s the floor under him warms")
 	var warm := (spot.material_override as StandardMaterial3D).albedo_color
 	check(warm.r > warm.g and warm.v < 0.6, "a dark amber first: %s" % warm)
-	check_near(hero.health.hp, hp, "no harm before 1 s", 0.001)
-	await seconds(0.45)
+	check_near(hero.health.hp, hp, "no harm before 0.5 s", 0.001)
+	await seconds(0.23)
 	var hot := (spot.material_override as StandardMaterial3D).albedo_color
-	check(hot.h < 0.04 or hot.h > 0.96, "§8ям.11 the red by the second: %s" % hot)
+	check(hot.h < 0.04 or hot.h > 0.96, "§8ям.11 the red by half a second: %s" % hot)
 	var at := hero.health.hp
 	await seconds(2.0)
 	check_near(at - hero.health.hp, 6.0, "§8ям.11 3 a second standing", 1.6)
@@ -122,6 +124,48 @@ func test_acting_is_not_idle() -> bool:
 		await seconds(0.25)
 	check_near(hero.health.hp, hp, "§8ям.11 the fists' series: not idle", 0.001)
 	check(float(decree.get(&"idle")) < 0.3, "idle never past the 0.3 s after a swing")
+	return true
+
+
+## 31.16b (question 46): where he stood burning burns on decree/jog_trail_sec 2 s
+## after he left it - not on his way off, the same harm when he comes back (busy
+## there, swinging: the trail's own harm, not standing's); then nothing.
+func test_the_trail_burns_on_where_he_stood() -> bool:
+	var decree := await _jog()
+	var hero := _hero()
+	await seconds(1.0)
+	check(float(decree.get(&"idle")) > 0.5, "control: burning where he stands")
+	var stood := hero.global_position
+	Events.player_swung.emit()
+	hero.teleport(stood + Vector3(3.0, 0.0, 0.0))
+	await physics_frames(2)
+	var trails: Array = decree.call(&"trails")
+	check_eq(trails.size(), 1, "§8ям.11 the trail where he stood")
+	if trails.is_empty():
+		return true
+	check(Vector2(trails[0]["at"].x - stood.x, trails[0]["at"].z - stood.z).length() < 0.05, "at its spot")
+	var aside := hero.health.hp
+	for i in 2:
+		Events.player_swung.emit()
+		await seconds(0.25)
+	check_near(hero.health.hp, aside, "aside of it: no harm", 0.001)
+	check_near(float(decree.counters.get("trail_damage", -1.0)), 0.0, "none on his way off", 0.001)
+	hero.teleport(stood)
+	var back := hero.health.hp
+	for i in 4:
+		Events.player_swung.emit()
+		await seconds(0.25)
+	check(back - hero.health.hp >= 1.4, "§8ям.11 back on it, busy: it burns (%.2f)" % (back - hero.health.hp))
+	check(float(decree.counters.get("trail_damage", 0.0)) >= 1.4, "its record: trail_damage %.2f" % float(decree.counters.get("trail_damage", 0.0)))
+	for i in 3:
+		Events.player_swung.emit()
+		await seconds(0.25)
+	check((decree.call(&"trails") as Array).is_empty(), "§8ям.11 its 2 s over: gone")
+	var later := hero.health.hp
+	for i in 3:
+		Events.player_swung.emit()
+		await seconds(0.25)
+	check_near(hero.health.hp, later, "then nothing there", 0.001)
 	return true
 
 

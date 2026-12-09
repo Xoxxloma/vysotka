@@ -39,6 +39,7 @@ func _knob(key: StringName, value: float) -> void:
 func test_the_numbers_and_the_places() -> bool:
 	check_near(CROWDING.TUNING_OWN[&"decree/crowding_extra"], 3.0, "§8ям.7 2-3 moved in (the most 3)")
 	check_near(CROWDING.TUNING_OWN[&"decree/crowding_gap"], 6.0, "§8ям.7 every 6 s")
+	check_near(CROWDING.TUNING_OWN[&"decree/crowding_burst"], 1.0, "§8ям.7 (31.12d, question 48) the crush by default")
 	check(Decree.exists(Decree.CROWDING), "its script there")
 	var decree := Decree.make(Decree.CROWDING)
 	check_eq(decree.templates(RoomTemplates.PATH_FLATS, 1), [&"small_kitchen"] as Array[StringName], "the flats: the small kitchen")
@@ -101,6 +102,8 @@ func test_each_small_room_a_fight_room() -> bool:
 ## In a run: the decree's room the small one; the tenants come 2-3, the first
 ## as the second wave comes, then 6 s apart; the room clears after them.
 func test_in_a_run_the_tenants_come() -> bool:
+	# 31.12d: the trickle (one at a time, 6 s apart) is decree/crowding_burst 0.
+	_knob(&"decree/crowding_burst", 0.0)
 	var decree := await _crowded_room()
 	if decree == null:
 		return true
@@ -140,6 +143,7 @@ func test_in_a_run_the_tenants_come() -> bool:
 ## the room empty again and again - each tenant comes in, by a door way of the
 ## room (65c1800), and the room clears only after the last one is down.
 func test_killed_as_they_come_each_tenant_comes_in_by_a_door() -> bool:
+	_knob(&"decree/crowding_burst", 0.0)
 	var decree := await _crowded_room()
 	if decree == null:
 		return true
@@ -178,6 +182,43 @@ func test_killed_as_they_come_each_tenant_comes_in_by_a_door() -> bool:
 			if int(row[0]) == k:
 				kind = row[1]
 		check_eq(kind, EntryPoint.KIND_DOOR, "65c1800 tenant %d by a door way" % (k + 1))
+	return true
+
+
+## 31.12d (question 48): the crush - by default every tenant at once as the
+## second wave comes, all by one door of the room, one after another; the room
+## clears only once they are in and down.
+func test_the_crush_all_at_once_by_one_door() -> bool:
+	var decree := await _crowded_room()
+	if decree == null:
+		return true
+	var due := int(decree.get(&"due"))
+	var waves := _director.get(&"_waves") as WaveDirector
+	await _kill_wave(waves, 0)
+	var waited := 0
+	while int(decree.get(&"sent")) < due and waited < 120:
+		await physics_frames(1)
+		waited += 1
+	check_eq(int(decree.get(&"sent")), due, "§8ям.7 all %d at once as the second wave comes" % due)
+	check(waves.wave_index >= 1, "control: the second wave")
+	var ways: Array[int] = decree.get(&"last_ways")
+	check_eq(ways.size(), 1, "§8ям.7 all by one way: %s" % [ways])
+	var all_ways: Array[Dictionary] = (_scene.get(&"arena") as Arena).entry_points()
+	if ways.size() == 1:
+		check_eq(StringName(all_ways[ways[0]].get("kind", &"")), EntryPoint.KIND_DOOR, "a door way")
+	check(waves.pending_count() >= due, "control: they are on their way: %d" % waves.pending_count())
+	check_eq(int(decree.counters.get("moved_in", -1.0)), due, "its record: moved_in %d" % due)
+	var cleared := false
+	for i in 900:
+		for enemy in waves.get_enemies():
+			if is_instance_valid(enemy) and (enemy as Enemy).health != null and not (enemy as Enemy).health.is_dead():
+				(enemy as Enemy).health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_AREA))
+		await physics_frames(2)
+		if _director.state != RunDirector.State.FIGHT:
+			cleared = true
+			break
+	check(cleared, "control: the room cleared")
+	check_eq(waves.pending_count(), 0, "none of them left on the way")
 	return true
 
 
