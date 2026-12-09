@@ -85,10 +85,12 @@ func test_the_numbers() -> bool:
 
 
 ## The draw: never an empty or a sealed chamber; each loaded one about as
-## often; the cursed one as one of them at weight 1, twice as often at 2.
+## often; the cursed one (loaded with its glitch) as one of them at weight 1,
+## twice as often at 2.
 func test_the_draw() -> bool:
 	var drum := Drum.new()
 	drum.setup_chambers([&"lunge", &"wave", DrumPresets.EMPTY, DrumPresets.CURSED, &"stun", DrumPresets.EMPTY, &"chain"] as Array[StringName])
+	drum.glitch_loaded = true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31015
 	var seen := {}
@@ -112,6 +114,37 @@ func test_the_draw() -> bool:
 		if ROULETTE.draw_chamber(drum, rng) == cursed:
 			sealed += 1
 	check_eq(sealed, 0, "§8ям.10 the sealed cursed one never")
+	return true
+
+
+## 31.15b (QA's test_qa_decree_roulette31 on 79a7b8c: seed 31001, room 2·1 - an
+## open cursed chamber with no glitch in it drawn 53 of 400 at weight 1, 100 at
+## 2, «ОСЕЧКА · пусто»): open but empty of its glitch it is an empty chamber -
+## never drawn at any weight; the four loaded a quarter each. Loaded again: drawn
+## by its weight.
+func test_the_cursed_one_empty_of_its_glitch_is_never_drawn() -> bool:
+	var drum := Drum.new()
+	drum.setup_chambers([&"lunge", &"wave", DrumPresets.EMPTY, DrumPresets.CURSED, &"stun", DrumPresets.EMPTY, &"chain"] as Array[StringName])
+	drum.sealed = false
+	drum.glitch_loaded = false
+	var cursed := drum.black_chamber()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31016
+	for weight: float in [1.0, 2.0]:
+		_knob(&"decree/roulette_cursed_weight", weight)
+		var seen := {}
+		for i in DRAWS:
+			var chamber: int = ROULETTE.draw_chamber(drum, rng)
+			seen[chamber] = int(seen.get(chamber, 0)) + 1
+		check_eq(int(seen.get(cursed, 0)), 0, "31.15b open, no glitch in it: never drawn at weight %.0f" % weight)
+		for chamber: int in [0, 1, 4, 6]:
+			check_near(float(seen.get(chamber, 0)) / DRAWS, 0.25, "weight %.0f: chamber %d a quarter" % [weight, chamber], 0.025)
+	drum.glitch_loaded = true
+	var drawn := 0
+	for i in DRAWS:
+		if ROULETTE.draw_chamber(drum, rng) == cursed:
+			drawn += 1
+	check_near(float(drawn) / DRAWS, 2.0 / 6.0, "31.15b open and loaded: drawn by its weight (2)", 0.025)
 	return true
 
 

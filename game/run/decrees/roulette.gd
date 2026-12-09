@@ -4,8 +4,10 @@
 ##   the fists - the series and the strong strike's own blow - hit
 ##   `decree/roulette_fists` 0.5 as hard; the throws and the dash's strike as ever;
 ## - every shot's chamber is drawn (DrumController.draw): the loaded ones and the
-##   cursed one when it is open (unsealed) - never an empty or a sealed one; a
-##   passive one drawn misfires as ever; the cursed one weighs
+##   cursed one when it is open (unsealed) and loaded with its glitch - never an
+##   empty or a sealed one, nor the cursed one empty of its glitch (31.15b, QA:
+##   it was drawn, «ОСЕЧКА · пусто»); a passive one drawn misfires as ever; the
+##   cursed one weighs
 ##   `decree/roulette_cursed_weight` 1 against each other's 1 (2 - «рулетка на
 ##   максимум»);
 ## - over the hero «?» till the shot, then the drawn chamber (ChamberMark);
@@ -50,7 +52,8 @@ func end() -> void:
 
 
 ## The chamber of a shot: one of those not skipped (no empty one, no sealed
-## cursed one), the cursed one weighing decree/roulette_cursed_weight; the
+## cursed one), the cursed one only loaded with its glitch (an empty chamber as
+## any other empty: 31.15b) and weighing decree/roulette_cursed_weight; the
 ## hammer's when there is none.
 static func draw_chamber(drum: Drum, rng: RandomNumberGenerator) -> int:
 	var chambers: Array[int] = []
@@ -58,6 +61,8 @@ static func draw_chamber(drum: Drum, rng: RandomNumberGenerator) -> int:
 	var total := 0.0
 	for chamber in drum.chamber_count():
 		if drum.is_skipped(chamber):
+			continue
+		if chamber == drum.black_chamber() and not drum.glitch_loaded:
 			continue
 		var weight := maxf(own_tuned(&"decree/roulette_cursed_weight"), 0.0) if chamber == drum.black_chamber() else 1.0
 		if weight <= 0.0:
