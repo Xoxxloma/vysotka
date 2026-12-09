@@ -121,7 +121,7 @@ func _live() -> Array[Enemy]:
 	return out
 
 
-## Waits until wave `index` began and its enemies came in (no new one for 1 s).
+## Waits until wave `index` began and its enemies came in (no new one for 1 s, none still on its way in).
 func _wave_in(index: int, limit: float = 60.0) -> void:
 	var until := clock.now + limit
 	while clock.now < until and int(waves.get(&"wave_index")) < index:
@@ -135,7 +135,9 @@ func _wave_in(index: int, limit: float = 60.0) -> void:
 		if live.size() != count:
 			count = live.size()
 			steady = clock.now
-		elif count > 0 and clock.now - steady >= 1.0 and live.all(func(e: Enemy) -> bool: return e.is_active()):
+		elif count > 0 and clock.now - steady >= 1.0 and waves.pending_count() == 0 and live.all(func(e: Enemy) -> bool: return e.is_active()):
+			# All of it out: none still on its way in (31.12e: one waits at its way while a body stands on the way's
+			# exit, up to 2 s - a second with no newcomer is not the wave's end).
 			break
 
 
