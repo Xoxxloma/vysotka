@@ -158,9 +158,8 @@ const BASEMENT := &"basement"
 const HALL := &"hall_intro"
 const OFFER_HP := &"RUN_OFFER_HP"
 const OFFER_BUY := &"RUN_OFFER_BUY"
-## Rules §8а.10: the modules an elite of the tier drops - those of §3а and the
-## heart burst; the ram, the uppercut, the stimulant, the rage and the rewind not yet.
-const TIER_MODULES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
+## Rules §8а.10, §8б.17: the modules an elite of the tier drops and «Перед подъёмом» sells - the active pool (§8яо: «Манекен» too).
+const TIER_MODULES: Array[StringName] = ModuleDb.AUGMENT_ACTIVES
 const CAPTION_CARRIED := &"RUN_CAPTION_CARRIED"
 ## Streams of RunState.rng(): spawn points and loot are drawn per room, the drum
 ## has one generator for the whole run.
