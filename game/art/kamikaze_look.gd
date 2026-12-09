@@ -82,7 +82,7 @@ const BLINK_LIT := 0.16
 ## 33.12a: the bomb's glow lit - across (m) and its beat's swell, its beats a second,
 ## its colour's strength, from the light to the blast; its warm light's energy and
 ## reach (m); its sparks' pace.
-const GLOW_ACROSS := Vector2(0.25, 0.5)
+const GLOW_ACROSS := Vector2(0.28, 0.68)
 const GLOW_BEAT := 0.25
 const PULSE := Vector2(4.0, 12.0)
 const GLOW_COLOR := Color(2.6, 0.5, 0.1)

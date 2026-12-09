@@ -1,7 +1,7 @@
 ## Task 33.12a (rules §8ян.11; the author's pick of the critic's frames: «свечение
 ## + взрыв, без писка; сейчас вообще непонятно, что он взрывается», and of 33.12b
 ## the sparks, the parts and the warm fireball): lit, the bomb swells into a
-## red-orange ball of light 0.25 → 0.5 m across, beating 4 → 12 times a second,
+## red-orange ball of light 0.28 → 0.68 m across (the critic's sketch the author saw), beating 4 → 12 times a second,
 ## its warm light on the floor, sparks off it; a hit's flinch 0.15 s at most; its
 ## ring cut by what its blast cannot pass (Telegraph.show_blast); the blast warm -
 ## no white flash, no hit-stop - its fireball red-orange, the shock ring, the dust,
@@ -61,7 +61,7 @@ func test_lit_the_bomb_glows_beats_faster_and_spits_sparks() -> bool:
 	await physics_frames(2)
 	check(look.glow.visible and look.glow_light.visible and look.sparks.emitting, "33.12a lit: the glow, its light, the sparks")
 	var early := _across(look)
-	check(early.x <= 0.25 + 0.02 and early.y >= 0.25 - 0.02, "33.12a as it is lit: 0.25 m across (%.3f-%.3f)" % [early.x, early.y])
+	check(early.x <= 0.28 + 0.02 and early.y >= 0.28 - 0.02, "33.12a as it is lit: 0.28 m across (%.3f-%.3f)" % [early.x, early.y])
 	var color := (look.glow.material_override as StandardMaterial3D).albedo_color
 	check(color.r > 1.0 and color.g < color.r * 0.4 and color.b < color.g, "33.12a red-orange, glowing: %s" % color)
 	check(look.glow_light.light_color.r > look.glow_light.light_color.g and look.glow_light.light_color.g > look.glow_light.light_color.b, "33.12a its light warm")
@@ -71,7 +71,7 @@ func test_lit_the_bomb_glows_beats_faster_and_spits_sparks() -> bool:
 		await physics_frames(1)
 	var late_beats := await _beats(look, 0.6)
 	var late := _across(look)
-	check(late.y >= 0.45 and late.x <= 0.5 + 0.01, "33.12a near the blast: 0.5 m across (%.3f-%.3f)" % [late.x, late.y])
+	check(late.y >= 0.6 and late.x <= 0.68 + 0.01, "33.12a near the blast: 0.68 m across (%.3f-%.3f)" % [late.x, late.y])
 	check(late_beats >= early_beats + 3, "33.12a it beats faster to the blast: %d then %d in 0.6 s" % [early_beats, late_beats])
 	check(early_beats >= 2 and early_beats <= 3 and late_beats >= 6 and late_beats <= 8, "33.12a ~4 a second lit, ~11 near the blast: %d, %d in 0.6 s" % [early_beats, late_beats])
 	check(look.glow_light.omni_range > 3.0 and look.glow_light.light_energy >= energy * 0.6, "33.12a its light over the floor of the ring: %.1f m" % look.glow_light.omni_range)
