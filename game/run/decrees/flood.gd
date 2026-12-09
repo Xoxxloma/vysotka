@@ -39,6 +39,9 @@ const PROP_SCALE := 0.75
 ## On a deck: a prop of the tier's at a corner (decor, no body).
 const PROPS_T1: Array[String] = ["basement_crates", "junk_crates", "basement_table"]
 const PROPS_T2: Array[String] = ["parts_pallet", "ingot_pallet", "store_crates"]
+## The spawn points by the islands this clear of every thing (a loader's body
+## 0.65 m and a margin; 31.14c: one stood inside a lathe of t2_lathe_hall).
+const SPAWN_CLEAR := 0.8
 ## Splashes: a small one every SPLASH_EVERY s while he runs in the water, a big one as he dashes.
 const SPLASH_EVERY := 0.22
 const SPLASH_RUN := 2.5
@@ -193,14 +196,7 @@ func _clear(rect: Rect2, room: RoomLayout) -> bool:
 func _spawns_by_islands() -> void:
 	if not is_instance_valid(waves) or islands.is_empty():
 		return
-	var points: Array[Vector3] = []
-	for rect in islands:
-		var c := rect.get_center()
-		for side: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-			var at := c + side * (ISLAND * 0.5 + 0.9)
-			var point := Vector3(at.x, 0.0, at.y)
-			if arena.layout.bounds().grow(-0.6).has_point(at) and not arena.over_pit(point, 0.6):
-				points.append(point)
+	var points := spawn_spots()
 	if points.is_empty():
 		return
 	waves.spawn_points = points
@@ -209,6 +205,32 @@ func _spawns_by_islands() -> void:
 		var wave := waves.wave_def(index)
 		if wave != null and rng.randf() < share:
 			wave.from_world = false
+
+
+## The spawn points by the islands: 0.9 m off each side of a deck, on the free
+## floor (31.14c) - no thing, shaft, hatch or drop within SPAWN_CLEAR
+## (RoomLayout.is_free), no belt or press, not over a pit.
+func spawn_spots() -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for rect in islands:
+		var c := rect.get_center()
+		for side: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			var at := c + side * (ISLAND * 0.5 + 0.9)
+			var point := Vector3(at.x, 0.0, at.y)
+			if _free_spot(at) and not arena.over_pit(point, 0.6):
+				points.append(point)
+	return points
+
+
+func _free_spot(at: Vector2) -> bool:
+	if not arena.layout.is_free(at, SPAWN_CLEAR):
+		return false
+	for list: Array in [arena.layout.belts, arena.layout.presses]:
+		for item: Variant in list:
+			var other: Rect2 = (item as Dictionary)["rect"] if item is Dictionary else item
+			if other.grow(SPAWN_CLEAR).has_point(at):
+				return false
+	return true
 
 
 ## «Разрядник» shot: every enemy in the water takes a link of its chain.

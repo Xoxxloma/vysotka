@@ -10,6 +10,8 @@ extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const FLOOD := preload("res://run/decrees/flood.gd")
+## QA's audit: a body at a point by the arena's own physics (as the bot's ENEMYCHECK).
+const AUDIT := preload("res://tests/qa/qa_room_audit.gd")
 const SOURCE := &"test_decree_flood31"
 const HARMLESS := {
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
@@ -117,6 +119,41 @@ func test_the_islands_in_every_room() -> bool:
 				arena.queue_free()
 				await physics_frames(1)
 	check(laid * 10 >= rooms * 9, "control: 3+ islands in nearly every room of tier 2: %d of %d" % [laid, rooms])
+	return true
+
+
+## 31.14c (the bot on build task-31c, seed 32: a shock-worker and an inspector
+## of the waves by the islands inside a lathe of t2_lathe_hall): every spawn
+## point by an island in every room of tier 2, plain and mirrored, on three
+## draws each, stands clear of every body by a loader's 0.65 m (the arena's own
+## physics), not over a pit.
+func test_the_spawn_points_by_the_islands_stand_free() -> bool:
+	var rooms := 0
+	var spots := 0
+	for path: StringName in TierPlan.PATHS:
+		for template in TierPlan.pool(path, 2):
+			for mirrored: bool in [false, true]:
+				for draw in 3:
+					var layout := RoomTemplates.make(template, mirrored, AssemblyPicks.new(), hash([template, mirrored, draw]))
+					Workshops.lay(layout, 1, hash([template, &"machines", draw]))
+					var arena := Arena.new()
+					arena.layout = layout
+					add_node(arena)
+					await physics_frames(2)
+					var decree: Decree = FLOOD.new()
+					decree.arena = arena
+					decree.rng.seed = hash([template, mirrored, draw])
+					decree.set(&"islands", decree.call(&"lay_islands"))
+					rooms += 1
+					for at: Vector3 in decree.call(&"spawn_spots"):
+						spots += 1
+						var by: String = AUDIT.body_at(arena, at, 0.65)
+						check(by.is_empty(), "§8ям.9 (31.14c) %s%s draw %d: a spawn point by an island at (%.1f, %.1f) inside %s" % [layout.id, " mirrored" if mirrored else "", draw, at.x, at.z, by])
+						check(not arena.over_pit(at, 0.6), "%s: a spawn point not over a pit" % layout.id)
+					decree.free()
+					arena.queue_free()
+					await physics_frames(1)
+	check(spots >= rooms * 4, "control: the islands' spawn points left - %d in %d rooms" % [spots, rooms])
 	return true
 
 
