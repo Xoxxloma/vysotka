@@ -24,7 +24,228 @@ const KNOBS := {
 	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"decree/force": 1.0, &"run/structure": 1.0,
 }
 
+## The falls hastened for the ways' walk (the order and the choice as ever).
+const FAST := {
+	&"decree/capital_period": 1.0, &"decree/capital_period_spread": 0.0, &"decree/capital_gap": 0.5,
+	&"decree/capital_warn": 0.5,
+}
+const WAYS_SEEDS := 12
+## Walks of each place (each its own order of falls, by the room's seed).
+const WAYS_EACH := 2
+## The hero's body (0.45, the nav's own): always asked; with it the widest of the room's waves (the lead after
+## the step-1 red: the brute's or the loader's 0.65 when its waves have one, an elite brute's x1.2 when they may).
+const HERO_BODY := 0.45
+## The critic's runs of 31f (.logs/critic/t31f/out/1_capital.log) whose room 2·1 got stuck.
+const CRITIC_SEEDS: Array[int] = [920475, 1, 3]
+
 var _keeper: Enemy
+## The widest body of the room's wave table (as the waves let it in: its radius by its growth, an elite's too).
+var _room_widest := 0.0
+
+
+## The lead after the critic's play of t2_capital_shop (a fall shut a corner behind a lathe off, the last wave
+## stuck there, 4 runs of 4 at 300 s): no fall shuts any standing floor off the doors by the room's own ways -
+## its nav, the machines, the props and the pits in it - not only by the sections' sides. Each place of the
+## decree on tiers 1 and 2 (CapitalRooms), its falls hastened (a period of 1 s, 0.5 s of warning: the order
+## and the choice as ever) till all are down; after each fall, every standing section with floor free for a
+## body reached by the nav from the room's doors.
+func test_no_fall_shuts_floor_off_by_the_room_s_ways() -> bool:
+	if not awaits_text(MARK, "rules 8ям.6: «Капремонт»"):
+		return true
+	var walked: Dictionary = {}
+	for tier in [1, 2]:
+		var places: Array[StringName] = CapitalRooms.TIER_1 if tier == 1 else CapitalRooms.TIER_2
+		var knobs := KNOBS.duplicate()
+		knobs.merge(FAST, true)
+		if tier >= 2:
+			MetaStore.reach_tier(2)
+			knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
+		# Tier 2: the critic's runs first (their room 2·1 t2_capital_shop shut a corner off, 4 of 4 at 300 s).
+		var seeds: Array[int] = []
+		if tier >= 2:
+			seeds.assign(CRITIC_SEEDS)
+		for n in WAYS_SEEDS:
+			seeds.append(31110 + tier * 100 + n)
+		for run_seed in seeds:
+			var left := places.filter(func(id: StringName) -> bool: return int(walked.get(id, 0)) < WAYS_EACH)
+			if left.is_empty():
+				break
+			var capital: Object = await _to_the_decree(&"capital", run_seed, knobs)
+			var place := StringName(String(arena.layout.id).trim_suffix("_mirrored")) if arena != null else &""
+			if capital == null or int(walked.get(place, 0)) >= WAYS_EACH or not places.has(place):
+				await finish()
+				continue
+			walked[place] = int(walked.get(place, 0)) + 1
+			await _fall_all_checking_ways(capital, "tier %d %s (seed %d)" % [tier, arena.layout.id, run_seed])
+			await finish()
+		for id in places:
+			check(walked.has(id), "control: tier %d's %s walked (seeds %d..%d)" % [tier, id, 31110 + tier * 100, 31110 + tier * 100 + WAYS_SEEDS - 1])
+	return true
+
+
+## Its falls till all are down (or none for 5 s); after each (no section cracking), every cell of the floor
+## a door reached before the first fall, still standing, still reached - for the hero's body and the widest of
+## the room's waves; at the end every way in reached by both.
+func _fall_all_checking_ways(capital: Object, label: String) -> void:
+	var due := int(capital.get(&"falls_due"))
+	var was: Array = (capital.get(&"fallen") as Array).duplicate()
+	var bodies: Array[float] = [HERO_BODY]
+	if _room_widest > HERO_BODY + 0.01:
+		bodies.append(_room_widest)
+	print("NOTE §8ям.6 %s: the bodies asked %s (the widest of its waves %.3f m)" % [label, bodies, _room_widest])
+	var before: Dictionary = {}
+	for radius: float in bodies:
+		before[radius] = _reach(radius)["reached"]
+	var to_check := false
+	var falls := 0
+	var shut: Array[String] = []
+	var until := clock.now + 60.0
+	var last_fall := clock.now
+	while clock.now < until and is_instance_valid(capital) and not tree.paused:
+		await physics_frames(1)
+		var now: Array = capital.get(&"fallen")
+		for k in now.size():
+			if bool(now[k]) and not bool(was[k]):
+				falls += 1
+				to_check = true
+				last_fall = clock.now
+		was = now.duplicate()
+		if to_check and int(capital.get(&"warned")) < 0:
+			to_check = false
+			for radius: float in bodies:
+				var off := _shut(before[radius], radius)
+				if not off.is_empty():
+					shut.append("after fall %d: %s" % [falls, off])
+		# All its falls down, or none for 5 s (a period of 1 s: no section left that keeps the floor joined).
+		if not to_check and (falls >= due or clock.now - last_fall > 5.0):
+			break
+	print("NOTE §8ям.6 %s: %d falls of %d due" % [label, falls, due])
+	check(falls >= 2, "control: %s its falls came: %d of %d" % [label, falls, due])
+	check(shut.is_empty(), "§8ям.6 %s no fall shuts floor off the doors by the room's ways (its nav's cells): %s" % [label, "; ".join(shut)])
+	# The ways in (the waves come by them): each one's floor reached at the end.
+	var ways_off: Array[String] = []
+	for radius: float in bodies:
+		var now_reach: Dictionary = _reach(radius)
+		for entry: Dictionary in arena.entry_points():
+			var at := arena.to_local(entry["at"] as Vector3)
+			var cell := _nearest_open(now_reach["open"], _cell_of(Vector2(at.x, at.z)))
+			if cell.x < 0 or not (now_reach["reached"] as Dictionary).has(cell):
+				ways_off.append("a body of %.2f m: the %s way at (%.1f, %.1f)" % [radius, entry.get("kind", "?"), at.x, at.z])
+	check(ways_off.is_empty(), "§8ям.6 %s every way in still reaches the doors' floor: %s" % [label, ways_off])
+
+
+## The floor's cells (RoomNav's: CELL from the layout's bounds) free for a body of `radius` now - {open, reached
+## (joined to a door's spot by sides: the nav steps a diagonal only past two open sides, the same joins)}.
+func _reach(radius: float) -> Dictionary:
+	var layout: RoomLayout = arena.layout
+	var b := layout.bounds()
+	var size := Vector2i((b.size / RoomNav.CELL).ceil())
+	var open: Dictionary = {}
+	for y in size.y:
+		for x in size.x:
+			var cell := Vector2i(x, y)
+			if layout.is_free(_centre_of(cell), radius):
+				open[cell] = true
+	var reached: Dictionary = {}
+	var queue: Array[Vector2i] = []
+	for door in arena.get_doors():
+		var at := arena.to_local(door.get_entry_point() + door.global_basis.z * 1.0)
+		var cell := _nearest_open(open, _cell_of(Vector2(at.x, at.z)))
+		if cell.x >= 0 and not reached.has(cell):
+			reached[cell] = true
+			queue.append(cell)
+	while not queue.is_empty():
+		var at: Vector2i = queue.pop_back()
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next: Vector2i = at + step
+			if open.has(next) and not reached.has(next):
+				reached[next] = true
+				queue.append(next)
+	return {"open": open, "reached": reached}
+
+
+## The cells reached in `before` (before the first fall), open now and no longer reached, in groups (by sides):
+## "" with none; a group of one cell (a sliver by a pit's corner) is not floor.
+func _shut(before: Dictionary, radius: float) -> String:
+	var now := _reach(radius)
+	var open: Dictionary = now["open"]
+	var reached: Dictionary = now["reached"]
+	var lost: Dictionary = {}
+	for cell: Vector2i in before:
+		if open.has(cell) and not reached.has(cell):
+			lost[cell] = true
+	var groups: Array[String] = []
+	var seen: Dictionary = {}
+	for cell: Vector2i in lost:
+		if seen.has(cell):
+			continue
+		var group: Array[Vector2i] = [cell]
+		seen[cell] = true
+		var index := 0
+		while index < group.size():
+			for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var next: Vector2i = group[index] + step
+				if lost.has(next) and not seen.has(next):
+					seen[next] = true
+					group.append(next)
+			index += 1
+		if group.size() < 2:
+			continue
+		var box := Rect2(_centre_of(group[0]), Vector2.ZERO)
+		for one in group:
+			box = box.expand(_centre_of(one))
+		groups.append("a body of %.2f m: %d cells round (%.1f..%.1f, %.1f..%.1f)" % [radius, group.size(), box.position.x, box.end.x, box.position.y, box.end.y])
+	return ", ".join(groups)
+
+
+func _cell_of(point: Vector2) -> Vector2i:
+	return Vector2i(((point - arena.layout.bounds().position) / RoomNav.CELL).floor())
+
+
+func _centre_of(cell: Vector2i) -> Vector2:
+	return arena.layout.bounds().position + (Vector2(cell) + Vector2(0.5, 0.5)) * RoomNav.CELL
+
+
+## The open cell nearest `cell` within 4 cells, (-1, -1) when none.
+func _nearest_open(open: Dictionary, cell: Vector2i) -> Vector2i:
+	if open.has(cell):
+		return cell
+	for ring in range(1, 5):
+		var best := Vector2i(-1, -1)
+		var best_d := INF
+		for dy in range(-ring, ring + 1):
+			for dx in range(-ring, ring + 1):
+				var c := cell + Vector2i(dx, dy)
+				if open.has(c):
+					var d := Vector2(dx, dy).length()
+					if d < best_d:
+						best_d = d
+						best = c
+		if best.x >= 0:
+			return best
+	return Vector2i(-1, -1)
+
+
+## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
+func _up_the_stairs() -> bool:
+	var exit: Node3D = director.call(&"basement_exit")
+	if exit == null:
+		return false
+	var nearest: Door = null
+	for door in arena.get_doors():
+		if nearest == null or door.global_position.distance_to(exit.global_position) < nearest.global_position.distance_to(exit.global_position):
+			nearest = door
+	var stand := exit.global_position
+	if nearest != null:
+		stand = nearest.get_entry_point() + nearest.global_basis.z * 0.8
+	place_player(Vector3(stand.x, 0.0, stand.z))
+	await physics_frames(3)
+	await tap(&"interact")
+	var until := clock.now + 3.0
+	while int(director.run.room) == 0 and clock.now < until and not tree.paused:
+		await physics_frames(1)
+	await physics_frames(3)
+	return int(director.run.room) == 1
 
 
 func test_the_floor_falls_by_its_rules() -> bool:
@@ -219,11 +440,13 @@ func _cut_off(sections: Array, fallen_now: Array) -> String:
 
 ## The game, a tier's plan, decree/force: the first room `id` takes, the room quiet but its fight on (a creep
 ## standing in a far corner, the rest killed, no more waves); the decree, or null.
-func _to_the_decree(id: StringName, run_seed: int) -> Object:
-	await start_main(run_seed, KNOBS)
+func _to_the_decree(id: StringName, run_seed: int, knobs: Dictionary = KNOBS) -> Object:
+	await start_main(run_seed, knobs)
 	no_hit_stop()
 	keyboard_device()
 	await physics_frames(5)
+	if int(knobs.get(&"run/start_tier", 1.0)) >= 2 and int(director.run.room) == 0:
+		await _up_the_stairs()
 	if not Events.player_fell.is_connected(_on_hero_fell):
 		Events.player_fell.connect(_on_hero_fell)
 	for step in 5:
@@ -258,12 +481,29 @@ func _to_the_decree(id: StringName, run_seed: int) -> Object:
 			_keeper = spawn(&"creep", at)
 			break
 	check(_keeper != null, "control: a creep keeping the fight on, on a section that never falls")
+	_room_widest = _widest_of_waves()
 	waves.stop()
 	for enemy in waves.get_enemies():
 		if enemy != _keeper:
 			kill(enemy)
 	await physics_frames(5)
 	return decree
+
+
+## The widest body among the room's waves (WaveDef.expand / expand_elites), measured as the waves measure a way's
+## width (WaveDirector._body_width: body_radius by the growth, an elite's x1.2).
+func _widest_of_waves() -> float:
+	var widest := 0.0
+	for index in int(waves.wave_count):
+		var wave: WaveDef = waves.wave_def(index)
+		if wave == null:
+			continue
+		var scenes := wave.expand()
+		var elites := wave.expand_elites()
+		for n in scenes.size():
+			var elite := n < elites.size() and elites[n]
+			widest = maxf(widest, float(waves.call(&"_body_width", scenes[n], elite)))
+	return widest
 
 
 func finish() -> void:
