@@ -148,7 +148,7 @@ func _fall_all_checking_ways(capital: Object, label: String) -> void:
 
 ## The floor's cells (RoomNav's: CELL from the layout's bounds) free for a body of `radius` now - {open, reached
 ## (joined to a door's spot by sides: the nav steps a diagonal only past two open sides, the same joins)}.
-func _reach(radius: float) -> Dictionary:
+func _reach(radius: float, extra: Array = []) -> Dictionary:
 	var layout: RoomLayout = arena.layout
 	var b := layout.bounds()
 	var size := Vector2i((b.size / RoomNav.CELL).ceil())
@@ -156,7 +156,8 @@ func _reach(radius: float) -> Dictionary:
 	for y in size.y:
 		for x in size.x:
 			var cell := Vector2i(x, y)
-			if layout.is_free(_centre_of(cell), radius):
+			var at := _centre_of(cell)
+			if layout.is_free(at, radius) and not extra.any(func(r: Rect2) -> bool: return r.grow(radius).has_point(at)):
 				open[cell] = true
 	var reached: Dictionary = {}
 	var queue: Array[Vector2i] = []
@@ -350,11 +351,17 @@ func _pairs_and_pits(capital: Object, tag: String) -> void:
 			last_change = clock.now
 			if cracked.size() < group:
 				short += 1
+				var down_so_far := 0
+				for f: bool in capital.get(&"fallen"):
+					down_so_far += 1 if f else 0
+				var left := int(capital.get(&"falls_due")) - down_so_far
+				if left >= group:
+					var whole := _a_full_line_keeping(sections, can_fall, capital.get(&"fallen"), cracked, group)
+					check(whole.is_empty(), "§8ям.6 %s a short crack %s (%d left due) while a full line keeps the floor joined: %s" % [tag, cracked, left, whole])
 			check(cracked.size() <= group, "§8ям.6 %s a crack of at most %d sections: %s" % [tag, group, cracked])
 			check(_a_line(sections, cracked), "§8ям.6 %s a crack's sections in a row or a column, joined by whole sides: %s" % [tag, cracked.map(func(k: int) -> String: return str(sections[k]))])
 	print("NOTE §8ям.6 %s: %d cracks, %d short of %d" % [tag, cracks, short, group])
 	check(cracks >= 2, "control: %s cracks came: %d" % [tag, cracks])
-	check(short * 2 <= cracks, "§8ям.6 %s most cracks a full pair: %d short of %d" % [tag, short, cracks])
 
 
 ## True when the sections `ids` are one line: in a row (one y-band) or a column (one x-band), each joined to the
@@ -380,6 +387,105 @@ func _a_line(sections: Array, ids: Array) -> bool:
 				return false
 		return true
 	return false
+
+
+## The first full line of `group` standing sections that may fall (none cracking) whose fall keeps the floor
+## joined - every cell the doors reach now (but under it) still reached, every way in too - for the hero's body
+## and the room's widest with its margin (Enemy.NAV_MARGIN, as the decree asks); [] when none.
+func _a_full_line_keeping(sections: Array, can_fall: Array, fallen: Array, cracking: Array, group: int) -> Array:
+	var bodies: Array[float] = [HERO_BODY]
+	if _room_widest + Enemy.NAV_MARGIN > HERO_BODY + 0.01:
+		bodies.append(_room_widest + Enemy.NAV_MARGIN)
+	var now: Dictionary = {}
+	for radius in bodies:
+		now[radius] = _reach(radius)
+	for line in _full_lines(sections, can_fall, fallen, cracking, group):
+		var rects: Array = line.map(func(k: int) -> Rect2: return sections[k])
+		var keeps := true
+		for radius in bodies:
+			var after := _reach(radius, rects)
+			for cell: Vector2i in (now[radius]["reached"] as Dictionary):
+				if (after["open"] as Dictionary).has(cell) and not (after["reached"] as Dictionary).has(cell):
+					keeps = false
+					break
+			if not keeps:
+				break
+		if keeps:
+			return line
+	return []
+
+
+## Every line of `group` sections standing (not down, not cracking) that may fall, in a row or a column, each
+## joined to the next by a whole side.
+func _full_lines(sections: Array, can_fall: Array, fallen: Array, cracking: Array, group: int) -> Array:
+	var free := func(k: int) -> bool: return bool(can_fall[k]) and not bool(fallen[k]) and not cracking.has(k)
+	var out: Array = []
+	for k in sections.size():
+		if not free.call(k):
+			continue
+		for along in [Vector2.RIGHT, Vector2.DOWN]:
+			var line: Array = [k]
+			while line.size() < group:
+				var last: Rect2 = sections[line[-1]]
+				var next := -1
+				for m in sections.size():
+					var r: Rect2 = sections[m]
+					if along == Vector2.RIGHT and is_equal_approx(r.position.x, last.end.x) and is_equal_approx(r.position.y, last.position.y) and is_equal_approx(r.size.y, last.size.y):
+						next = m
+					elif along == Vector2.DOWN and is_equal_approx(r.position.y, last.end.y) and is_equal_approx(r.position.x, last.position.x) and is_equal_approx(r.size.x, last.size.x):
+						next = m
+				if next < 0 or not free.call(next):
+					break
+				line.append(next)
+			if line.size() == group:
+				out.append(line)
+	return out
+
+
+## Rules 8yam.6 with 31.11d (183d633): the first crack decree/capital_first 1 s after the room's first wave is
+## in (its enemies there), not on the clock; tier 1, the game's defaults.
+func test_the_first_crack_comes_1_s_after_the_first_wave() -> bool:
+	var knobs := KNOBS.duplicate()
+	for key: StringName in [&"decree/capital_group", &"decree/capital_start", &"decree/capital_first"]:
+		knobs.erase(key)
+	await start_main(31430, knobs)
+	no_hit_stop()
+	await physics_frames(3)
+	for step in 5:
+		if StringName(director.call(&"decree_id")) == &"capital" or tree.paused:
+			break
+		await clear_room()
+		await physics_frames(8)
+		var kind := &""
+		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS]:
+			if kind == &"" and door_of(k) != null:
+				kind = k
+		if kind == &"" or not await walk_through(kind):
+			break
+	var capital: Object = director.call(&"decree")
+	check(capital != null and StringName(director.call(&"decree_id")) == &"capital", "control: the capital in a fighting room (room %d)" % int(director.run.room))
+	if capital == null:
+		await finish()
+		return true
+	if is_nan(game_knob(&"decree/capital_first")):
+		pending("rules 8ям.6 (31.11d): the first crack after the first wave - awaits decree/capital_first in the game")
+		await finish()
+		return true
+	check_near(game_knob(&"decree/capital_first"), 1.0, "§8ям.6 decree/capital_first 1 s", 0.001)
+	var wave_in := -1.0
+	var crack := -1.0
+	var until := clock.now + 15.0
+	while clock.now < until and crack < 0.0 and is_instance_valid(capital) and not tree.paused:
+		if wave_in < 0.0 and not waves.get_enemies().is_empty():
+			wave_in = clock.now
+		if int(capital.get(&"warned")) >= 0:
+			crack = clock.now
+		await physics_frames(1)
+	check(wave_in >= 0.0 and crack >= 0.0, "control: the first wave in (%.2f) and a crack (%.2f)" % [wave_in, crack])
+	if wave_in >= 0.0 and crack >= 0.0:
+		check_near(crack - wave_in, 1.0, "§8ям.6 the first crack 1 s after the first wave is in: %.2f s" % (crack - wave_in), 0.12)
+	await finish()
+	return true
 
 
 func test_the_floor_falls_by_its_rules() -> bool:
