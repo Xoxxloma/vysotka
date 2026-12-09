@@ -15,6 +15,13 @@
 ## She is brought on as the cleaner by the early switch at 75 % (the next in turn).
 extends "res://tests/qa/qa_base.gd"
 
+## Rules 8yan.8 (task 33.10, the author: «камни, которые падают с потолка, должны исчезать достаточно быстро»): a
+## fallen piece an obstacle boss/cleaner/collapse_block 2 s (was 5), then it crumbles to dust in 0.3 s - once the
+## game's piece has is_crumbling() (game-developer-3), 7a.4's 5 s before it.
+const BLOCK_7A := 5.0
+const BLOCK_33 := 2.0
+const CRUMBLE := 0.3
+
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0}
 
@@ -68,7 +75,7 @@ func test_her_numbers_are_the_rules() -> bool:
 		[&"boss/cleaner/collapse_shadow", 0.6], [&"boss/cleaner/collapse_damage", 15.0], [&"boss/cleaner/collapse_damage_big", 20.0],
 		[&"boss/cleaner/collapse_radius_min", 0.5], [&"boss/cleaner/collapse_big_radius_max", 1.5],
 		[&"boss/cleaner/collapse_big_min", 2.0], [&"boss/cleaner/collapse_big_max", 3.0],
-		[&"boss/cleaner/collapse_block", 5.0], [&"boss/cleaner/charge_windup", 0.9], [&"boss/cleaner/charge_windup_late", 0.7],
+		[&"boss/cleaner/collapse_block", _block()], [&"boss/cleaner/charge_windup", 0.9], [&"boss/cleaner/charge_windup_late", 0.7],
 		[&"boss/cleaner/charge_speed", 15.0], [&"boss/cleaner/charge_damage", 25.0], [&"boss/cleaner/charge_stun", 2.0],
 	]:
 		check_near(Tuning.default_of(row[0]), row[1], "§7a.3-4 %s is %s" % [row[0], row[1]])
@@ -138,6 +145,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 	var waves_of_pieces: Array[int] = []
 	var aimed: Array[int] = []
 	var lifetimes: Array[float] = []
+	var crumbled := 0
 	var born: Dictionary = {}
 	# Each collapse's pieces [radius, damage]; each piece's fall: id -> [in the air at, down at].
 	var sizes: Array = []
@@ -169,8 +177,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 				fall[1] = clock.now - float(fall[2])
 		for id: int in born.keys():
 			if not chunks.any(func(c: Node) -> bool: return c.get_instance_id() == id) and float(born[id]) > 0.0:
-				lifetimes.append(clock.now - float(born[id]))
-				born[id] = -1.0
+				crumbled += _went(id, born, lifetimes)
 		# A collapse ends when no piece has come for 1.5 s.
 		if batch > 0 and clock.now - since > 1.5:
 			waves_of_pieces.append(batch)
@@ -179,22 +186,18 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 			batch_sizes = []
 			batch = 0
 			near = 0
-	# Its pieces watched till they go (5 s an obstacle, after 0.6 s of shadow).
-	var till := clock.now + 7.0
-	while clock.now < till and born.values().any(func(t: float) -> bool: return t > 0.0):
-		await physics_frames(1)
-		var chunks := _group(&"boss_chunks")
-		for id: int in born.keys():
-			if float(born[id]) > 0.0 and not chunks.any(func(c: Node) -> bool: return c.get_instance_id() == id):
-				lifetimes.append(clock.now - float(born[id]))
-				born[id] = -1.0
+	# Its pieces watched till they go (5 s an obstacle - 8yan.8: 2 s, then dust - after 0.6 s of shadow).
+	crumbled += await _watch_them_go(born, lifetimes)
 	check(not waves_of_pieces.is_empty(), "control: she brought the ceiling down")
 	check(not lifetimes.is_empty(), "control: the fallen pieces were seen go")
 	for i in waves_of_pieces.size():
 		check(waves_of_pieces[i] >= 6 and waves_of_pieces[i] <= 10, "§7a.4 a collapse drops 6-10 pieces: %d" % waves_of_pieces[i])
 		check(aimed[i] >= 3, "§7a.4 3 of them at the hero (within 1.2 m of him): %d" % aimed[i])
+	var block := _block()
 	for life in lifetimes:
-		check(life >= 5.0 - 0.1 and life <= 5.0 + 0.6 + 0.2, "§7a.4 a fallen piece lies 5 s (with its 0.6 s of shadow): %.2f" % life)
+		check(life >= block - 0.1 and life <= block + 0.6 + 0.2, "§7a.4/§8ян.8 a fallen piece lies %.0f s (with its 0.6 s of shadow): %.2f" % [block, life])
+	if block == BLOCK_33:
+		check(crumbled == lifetimes.size(), "§8ян.8 each piece off the floor crumbles (dust): %d of %d" % [crumbled, lifetimes.size()])
 	# 4a3fc8f: pieces of 0.5-1.5 m, 2-3 big ones a collapse, 15 a piece and 20 a big one.
 	for pieces: Array in sizes:
 		var big: Array = pieces.filter(func(r: Array) -> bool: return is_equal_approx(float(r[1]), 20.0))
@@ -227,6 +230,39 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 ## hero standing still under three collapses - 3 pieces of each at him - is never
 ## shut in a piece: after each collapse he walks off at least 1 m one way or another
 ## in 0.3 s, and he is never in a wall.
+## The pieces of `born` ({id: when it was seen}) watched till they leave the group boss_chunks (7 s at most):
+## each one's time into `lifetimes`; how many of them were crumbling as they left (8yan.8's dust).
+func _watch_them_go(born: Dictionary, lifetimes: Array[float]) -> int:
+	var crumbling := 0
+	var till := clock.now + 7.0
+	while clock.now < till and born.values().any(func(t: float) -> bool: return t > 0.0):
+		await physics_frames(1)
+		var chunks := _group(&"boss_chunks")
+		for id: int in born.keys():
+			if float(born[id]) > 0.0 and not chunks.any(func(c: Node) -> bool: return c.get_instance_id() == id):
+				crumbling += _went(id, born, lifetimes)
+	return crumbling
+
+
+## Piece `id` gone off the group boss_chunks now: its time since `born` into `lifetimes`, born marked; 1 when it
+## was crumbling as it went (8yan.8's dust), else 0.
+func _went(id: int, born: Dictionary, lifetimes: Array[float]) -> int:
+	lifetimes.append(clock.now - float(born[id]))
+	born[id] = -1.0
+	var piece := instance_from_id(id) as Node
+	return 1 if piece != null and piece.has_method(&"is_crumbling") and bool(piece.call(&"is_crumbling")) else 0
+
+
+## The obstacle's seconds by the rule the game plays: 8yan.8's 2 once its piece has is_crumbling(), 7a.4's 5.
+static func _block() -> float:
+	for entry in ProjectSettings.get_global_class_list():
+		if entry["class"] == &"BossChunk":
+			for method: Dictionary in (load(entry["path"]) as Script).get_script_method_list():
+				if String(method.get("name", "")) == "is_crumbling":
+					return BLOCK_33
+	return BLOCK_7A
+
+
 func test_the_hero_under_her_collapse_is_never_shut_in_a_piece() -> bool:
 	await _cleaner(7010, 5.0)
 	var collapses := 0

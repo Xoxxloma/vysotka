@@ -66,7 +66,7 @@ func | game/tests/qa/test_qa_assemblies13.gd::test_each_variant_its_things_its_s
 func | game/tests/qa/test_qa_assemblyroom13.gd::test_the_order_of_choice_over_a_run | game-qa-setup | next pass | max 99; line 260, 101 lines
 func | game/tests/qa/test_qa_augments.gd::test_a_container_opens_three_cards_then_the_circle | game-qa-setup | next pass | max 102; line 168, 104 lines
 func | game/tests/qa/test_qa_augments.gd::test_left_scrapped_and_the_elites_after_the_two | game-qa-setup | next pass | max 98; line 278, 100 lines
-func | game/tests/qa/test_qa_boss_cleaner.gd::test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s | game-qa-setup | next pass | max 88; line 140, 90 lines
+func | game/tests/qa/test_qa_boss_cleaner.gd::test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s | game-qa-setup | next pass | max 84; line 143, 84 lines
 func | game/tests/qa/test_qa_boss_log.gd::test_the_record_of_the_fight_is_what_happened | game-qa-setup | next pass | max 105; line 114, 107 lines
 func | game/tests/qa/test_qa_brigade31.gd::test_the_billets_fly_at_a_hero_kept_off | game-qa-setup | next pass | max 122; line 219, 128 lines
 func | game/tests/qa/test_qa_brutegrab12.gd::test_the_grab_is_the_clip_in_the_times_of_rules_7 | game-qa-setup | next pass | max 118; line 59, 120 lines
