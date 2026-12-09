@@ -3,7 +3,7 @@
 ## `tier/wave_next_share` 0.6 - the next wave once 60 % of the one before is killed
 ## (6 creeps: on the 4th, not the 3rd; 4 creeps of the vent: on the 3rd); `tier/wave_timeout` 20 - or 20 s after it
 ## came, for every wave of the tier, the horde too; the horde keeps its half.
-## Defaults 1 and 45: the whole wave or 45 s.
+## Defaults 1 and 45 before task 32 T1 (the whole wave or 45 s); 0.6 and 20 since (the author's balance, §8в.15).
 ## `tier/fight_healer` 1 - from the middle of the tier on, a healer in the second
 ## wave of a fight; before the middle none.
 ## `tier/late_specials` (the jumper and the kamikaze) waits: they are not in the code.
@@ -72,9 +72,10 @@ func _fight_first(seeds: Array, knobs: Dictionary) -> bool:
 func test_the_next_wave_comes_at_60_percent_killed() -> bool:
 	if not awaits("tier/wave_next_share", "rules 8c.15: the waves' share"):
 		return true
+	# 0.6 the default since task 32 T1 (the author's balance, §8в.15; was 1.0): 0.6 by the game's own, 1.0 set.
 	for row: Array in [[0.6, 3], [1.0, 5]]:
 		var knobs := {&"tier/wave_timeout": 1000.0}
-		if float(row[0]) < 1.0:
+		if float(row[0]) >= 1.0:
 			knobs[&"tier/wave_next_share"] = row[0]
 		check(await _fight_first([10401, 10402, 10403, 10404, 10405, 10406], knobs), "control: a tier whose first room is a fight")
 		await _wave_in(0)
@@ -97,12 +98,13 @@ func test_the_next_wave_comes_at_60_percent_killed() -> bool:
 	return true
 
 
-## 15 (85f78c6): 20 s after the first wave came, the second whatever is alive; the
-## default 45 s.
+## 15 (85f78c6): 20 s after the first wave came, the second whatever is alive - the default since task 32 T1
+## (was 45 s).
 func test_the_next_wave_comes_20_s_after_the_one_before() -> bool:
 	if not awaits("tier/wave_next_share", "rules 8c.15: the waves' timeout"):
 		return true
-	for row: Array in [[20.0, true], [45.0, false]]:
+	# 20 the default since task 32 T1 (the author's balance, §8в.15; was 45): 20 by the game's own, 45 set.
+	for row: Array in [[20.0, false], [45.0, true]]:
 		var knobs := {}
 		if row[1]:
 			knobs[&"tier/wave_timeout"] = row[0]

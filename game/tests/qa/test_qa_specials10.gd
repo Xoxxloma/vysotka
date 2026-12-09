@@ -291,9 +291,11 @@ const SHARES := "\"roles/healer_from\""
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 
 
+## The shares alone: tier/late_specials 0 (1 the default since task 32 T1, §8в.15 - its 1-2 on top in the second
+## half are R-52's own case, not the shares').
 func _walk_the_shares() -> bool:
 	await start_main(10709, {
-		&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+		&"run/structure": 1.0, &"tier/late_specials": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 		&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"jumper/damage": 0.0, &"kamikaze/blast_damage": 0.0,
 	})
 	no_hit_stop()

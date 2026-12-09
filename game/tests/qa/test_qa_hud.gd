@@ -140,7 +140,7 @@ func test_the_room_line_health_and_casing_marks() -> bool:
 	no_hit_stop()
 	var hud := overlay.hud
 	check_eq(hud.get_room_text(), "Ярус 1 · комната 1/6 · волна 1/2", "§10.6 the room line at the start")
-	check(hud.get_health_text().contains("100"), "§10.6 the health bar has its number: %s" % hud.get_health_text())
+	check(hud.get_health_text().contains(str(int(player.health.max_hp))), "§10.6 the health bar has its number: %s" % hud.get_health_text())
 	for enemy in waves.get_enemies():
 		kill(enemy)
 	await physics_frames(2)

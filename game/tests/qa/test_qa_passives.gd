@@ -421,7 +421,9 @@ func _a_door() -> StringName:
 func test_five_year_plus_10_a_shot_up_to_3_for_4_s() -> bool:
 	if not awaits("aug/kinetic/radius", "rules 8b.11: «Пятилетка»"):
 		return true
-	await _setup(8508, &"five_year")
+	# The seal at 3 (2 since task 32 T1: the cursed one would be open with the wave and the passive, its glitch
+	# shot in the sequence - the unseal's own test's case, not this one's).
+	await _setup(8508, &"five_year", {&"drum/cursed_unseal": 3.0})
 	var bag := await _enemy(&"brute", player.global_position + _inward() * 1.7)
 	var spot := bag.global_position
 	await game_seconds(0.7)

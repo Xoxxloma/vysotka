@@ -167,9 +167,11 @@ func test_a_room_s_creeps_follow_the_chosen_path_a_borrowed_one_too() -> bool:
 ## How many rooms were borrowed.
 func _walk(run_seed: int) -> int:
 	var tier := global_script(&"TierPlan")
+	# The path's creeps by its table and the shares (tier/late_specials 0: its 1-2 specials on top in the second
+	# half, 1 the default since task 32 T1, are not the path's creeps' case).
 	await start_main(run_seed, {
 		&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
-		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
+		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"tier/late_specials": 0.0,
 	})
 	no_hit_stop()
 	var known: Dictionary = {}

@@ -94,7 +94,7 @@ const RULES: Dictionary[StringName, float] = {
 	&"drum/peek": 0.0,
 	&"drum/mode": 0.0,
 	&"drum/enabled": 1.0,
-	&"player/max_hp": 100.0,
+	&"player/max_hp": 120.0,  # 100 before task 32 T1 (the author's balance, §8в.15)
 	&"player/speed": 7.0,
 	## Rules 1.2 as 8g.13 (task 12, 78ea5df) changed it: 3.5 m in 0.2 s (was 22 and 0.16).
 	&"player/dash_speed": 17.5,

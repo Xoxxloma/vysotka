@@ -338,7 +338,9 @@ func test_a_phantom_is_a_real_enemy_counted_in_its_wave() -> bool:
 		return true
 	var found := false
 	for run_seed in range(10550, 10570):
-		await _setup(run_seed, {&"tier/wave_timeout": 1000.0, &"creep/damage": 8.0}, false)
+		# The whole wave before the next (tier/wave_next_share 1; 0.6 the default since task 32 T1 would bring the
+		# next one while the phantom lives - the phantom counted in its wave is the case here).
+		await _setup(run_seed, {&"tier/wave_timeout": 1000.0, &"tier/wave_next_share": 1.0, &"creep/damage": 8.0}, false)
 		if (director.call(&"room_info") as Dictionary).get("type") != &"fight":
 			await finish()
 			continue

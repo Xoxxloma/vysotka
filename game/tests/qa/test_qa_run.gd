@@ -217,7 +217,8 @@ func test_next_wave_comes_when_the_last_one_dies_or_after_45_s() -> bool:
 
 func test_cleared_room_heals_nothing_opens_the_far_doors_and_waits() -> bool:
 	await _start(1906, FAST)
-	player.health.apply_hit(HitInfo.make(50.0 * (1.0 + rules_bonus(9.0)), HitInfo.KIND_AREA))
+	# Down to 50 from his maximum (100; 120 since task 32 T1).
+	player.health.apply_hit(HitInfo.make((player.health.max_hp - 50.0) * (1.0 + rules_bonus(9.0)), HitInfo.KIND_AREA))
 	check_near(player.health.hp, 50.0, "control: 50 health")
 	await clear_room()
 	await game_seconds(0.1)
@@ -308,7 +309,8 @@ func test_third_room_offers_rest_and_fight_the_rest_takes_25_psychosis_and_heals
 	player.health.apply_hit(HitInfo.make(60.0, HitInfo.KIND_AREA))
 	await game_seconds(0.7)
 	var hp := player.health.hp
-	check(hp < 70.0, "control: the hero is wounded: %.1f" % hp)
+	# Wounded enough for the rest's +30 to show under his maximum (100; 120 since task 32 T1).
+	check(hp < player.health.max_hp - 30.0, "control: the hero is wounded: %.1f of %.0f" % [hp, player.health.max_hp])
 	var accumulated := drum.psychosis_accumulated()
 	check(await walk_through(Door.KIND_REST), "control: through the rest door")
 	var info := director.room_info()
@@ -376,7 +378,7 @@ func test_run_can_start_on_the_second_level() -> bool:
 	await _start(1911, FAST.merged({&"run/start_level": 2.0}))
 	check_eq(room_label(), "2·1", "§8.8 run/start_level 2 starts in 2·1")
 	check_eq(_waves_seen.get("2·1.1", {}), with_shooters("2·1", WAVES["2·1"][0]), "§8.8 with the waves of 2·1")
-	check_near(player.health.hp, 100.0, "§8.8 with full health")
+	check_near(player.health.hp, player.health.max_hp, "§8.8 with full health")
 	await _play(Door.KIND_FIGHT)
 	check_eq(director.state, RunDirector.State.VICTORY, "§8.6 six rooms later the run is won")
 	check_eq(_rooms_seen.size(), 6, "§8.8 only the second level is played")

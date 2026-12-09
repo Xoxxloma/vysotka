@@ -92,7 +92,8 @@ func test_bonus_raises_every_damage_of_the_hero_and_lowers_what_he_takes() -> bo
 	await tap(&"drum_fire")
 	check_near(damage_on(bag, from), wave * 1.25, "§1.5/§5.4 the wave: its damage x 1.25", 0.001)
 	player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
-	check_near(player.health.hp, 100.0 - 20.0, "§5.4 what the hero takes: 25 / 1.25", 0.001)
+	# From his maximum (100; 120 since task 32 T1): the defence is the subject, not the number.
+	check_near(player.health.hp, player.health.max_hp - 20.0, "§5.4 what the hero takes: 25 / 1.25", 0.001)
 	await finish()
 	# 9 + 91 = 100: +50 % dealt, -33 % taken.
 	await _setup(1706, {&"psychosis/start_accumulated": 91.0, &"creep/hp": 1000.0})
@@ -106,7 +107,7 @@ func test_bonus_raises_every_damage_of_the_hero_and_lowers_what_he_takes() -> bo
 		await physics_frames(1)
 	check_near(damage_on(thrown), 37.5, "§1.5/§5.4 a throw at 100: 25 x 1.5", 0.001)
 	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
-	check_near(player.health.hp, 100.0 - 8.0 / 1.5, "§5.4 at 100 a creep's 8 becomes 5.33 (-33 %)", 0.001)
+	check_near(player.health.hp, player.health.max_hp - 8.0 / 1.5, "§5.4 at 100 a creep's 8 becomes 5.33 (-33 %)", 0.001)
 	await finish()
 	return true
 
@@ -253,7 +254,7 @@ func test_shock_is_exactly_10_past_psychosis_and_casing_never_kills_and_stuns_0_
 	await physics_frames(1)
 	await _glitch()
 	var shocked_at := clock.now - TICK
-	check_near(player.health.hp, 90.0, "§6 the shock takes exactly 10, past the psychosis defence")
+	check_near(player.health.hp, player.health.max_hp - 10.0, "§6 the shock takes exactly 10, past the psychosis defence")
 	check_eq(player.get_casing(), 2, "§6 past the casing: its charges are untouched")
 	var shots := fired.size()
 	await tap(&"punch")
