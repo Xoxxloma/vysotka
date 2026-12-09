@@ -7,7 +7,7 @@
 ## (§2.13, D-040): a step out of a prop never lands over it. Task 32, T3 (A2):
 ## the knob player/dash_through and its turned-down values (а), (б) and off gone,
 ## with their tests (the rail at every value, his run at (б), the small things
-## at (а), the hundred dashes at (а) - the lathe hall's: test_dash_machines31).
+## at (а)); §8г.10's hundred dashes in the lathe hall at the rule (в).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -191,3 +191,19 @@ func test_a_step_out_of_a_prop_never_lands_over_the_pit() -> bool:
 	return true
 
 
+## §8г.10's autotest in a workshop full of machines, small things and covers, at
+## the rule (в) - the dash passing all but the walls and the columns, so out of a
+## prop more often than at (а): not one stuck (game-developer-3 on 67c6cebc: the
+## one random hundred in a real workshop - test_dash_machines31's dashes run
+## straight across things, no crowd).
+func test_a_hundred_dashes_in_the_lathe_hall_never_stick() -> bool:
+	var arena := Arena.new()
+	arena.layout = RoomTemplates.make(&"t2_lathe_hall", false, null, 1)
+	add_node(arena)
+	var home := arena.to_global(Vector3(arena.layout.player_spawn.x, 0.0, arena.layout.player_spawn.y))
+	var player := _player(home)
+	await physics_frames(2)
+	var report: Dictionary = await DashCheck.new().run(player, DashCheck.COUNT, 11)
+	check_eq(int(report["dashes"]), DashCheck.COUNT, "§8г.10 a hundred dashes")
+	check_eq(int(report["stuck"]), 0, "§8ял.4 not one stuck passing props: %s" % report["text"])
+	return true
