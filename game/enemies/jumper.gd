@@ -226,7 +226,7 @@ func _fly(delta: float) -> void:
 	var done := clampf(1.0 - _state_left / _leap_total, 0.0, 1.0)
 	var there := _leap_from.lerp(_aim, done)
 	var step := there - flat(global_position)
-	velocity = step / maxf(delta, 0.0001)
+	velocity = step / maxf(get_physics_process_delta_time(), 0.0001)  # §8яо.2: this tick's real time (its leap's clock the world's)
 	move_and_slide()
 	_keep_on_floor()
 	if visual != null:

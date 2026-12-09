@@ -391,11 +391,11 @@ func _physics_process(delta: float) -> void:
 			face(move_velocity)
 	else:
 		_tick(delta)
-	var total := move_velocity + _knockback
+	var total := move_velocity * WorldTime.of(self) + _knockback  # §8яо.2: its step the world's, a push the hero's blow (x1)
 	if separation_enabled:
 		var apart := _separation()
 		_last_separation = apart.length()
-		total += apart
+		total += apart * WorldTime.of(self)
 	# The edge of the shaft holds whoever walks; a body knocked back hard goes over it.
 	var flung := _knockback.length() >= tune(&"shaft/min_speed")
 	if flung:
@@ -404,7 +404,7 @@ func _physics_process(delta: float) -> void:
 		if collision_mask & Layers.RAIL == 0:
 			_off_the_edge()
 		collision_mask |= Layers.RAIL
-	velocity = Vector3(total.x, 0.0, total.z) * WorldTime.of(self)
+	velocity = Vector3(total.x, 0.0, total.z)
 	var pushed := _knockback
 	if not rooted:
 		_unstack()
@@ -424,7 +424,7 @@ func _physics_process(delta: float) -> void:
 	# Rules §8яб.5 (task 23, game-developer2's): on «Таран-привод»'s wet floor a
 	# push slides half as far again (its friction × WetFloor.FRICTION).
 	var friction := tune(&"enemy/knockback_friction") * (WetFloor.friction_scale(get_tree(), global_position) if _knockback != Vector3.ZERO else 1.0)
-	_knockback = _knockback.move_toward(Vector3.ZERO, friction * delta)
+	_knockback = _knockback.move_toward(Vector3.ZERO, friction * delta / maxf(WorldTime.of(self), 0.0001))  # §8яо.2: it fades in his time
 	if flung and _over_shaft():
 		_fall()
 	elif flung and _over_hatch():

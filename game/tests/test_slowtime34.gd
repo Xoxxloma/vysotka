@@ -12,6 +12,7 @@ extends TestCase
 const SOURCE := &"test_slowtime34"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const JUMPER_SCENE := preload("res://enemies/jumper.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const CORE_SCENE := preload("res://enemies/house_core.tscn")
 const SLOWTIME := preload("res://drum/slowtime.gd")
@@ -154,6 +155,64 @@ func test_an_enemy_slow_the_hero_as_ever() -> bool:
 	var ran := from.distance_to(_player.global_position)
 	check(ran > Tuning.f(&"player/speed", 7.0) * 0.5 * 0.6, "§8яо.2 the hero runs as ever: %.2f m in 0.5 s" % ran)
 	check(is_instance_valid(node), "control: the slow on")
+	return true
+
+
+## The lead (QA's acceptance of 34.2; §8яо.2 «его удары»): a push of the hero's
+## blow is his - x1, fading in his time: the same way in the same time in the
+## slow as out of it (the one pushed slowed again where it stops).
+func test_a_push_of_his_blow_as_ever() -> bool:
+	_room(Vector3(0.0, 0.0, 8.0))
+	var ways: Array[float] = []
+	for slow: bool in [false, true]:
+		var creep := CREEP_SCENE.instantiate() as Enemy
+		creep.setup(_player, _arena.nav)
+		creep.position = Vector3(-6.0, 0.0, -2.0)
+		add_node(creep)
+		await physics_frames(40)
+		creep.stun(30.0)
+		if slow:
+			await _slow()
+		var from := creep.global_position
+		creep.apply_knockback(Vector3(10.0, 0.0, 0.0))
+		await physics_frames(12)
+		ways.append(Vector2(creep.global_position.x - from.x, creep.global_position.z - from.z).length())
+		await physics_frames(48)
+		ways.append(Vector2(creep.global_position.x - from.x, creep.global_position.z - from.z).length())
+		if slow:
+			check_near(WorldTime.of(creep), SHARE, "control: the one pushed in the slow world")
+			check(creep.knockback_velocity() == Vector3.ZERO, "§8яо.2 its push spent in his time (0.33 s)")
+		creep.free()
+	check(ways[1] > 1.0, "control: a push of 10 m/s takes it %.2f m" % ways[1])
+	check_near(ways[2], ways[0], "§8яо.2 in 0.2 s the same way in the slow (%.2f m) as out of it" % ways[0], 0.03)
+	check_near(ways[3], ways[1], "§8яо.2 its whole way the same (%.2f m)" % ways[1], 0.03)
+	return true
+
+
+## A jumper's leap in the slow: its clock x0.05, its body on its arc (its own
+## move_and_slide steps the tick's real time - not the slowed one, 20 times its
+## step and ever further off).
+func test_a_jumper_s_leap_on_its_arc() -> bool:
+	_room(Vector3(0.0, 0.0, 6.0))
+	var jumper := JUMPER_SCENE.instantiate() as Jumper
+	jumper.setup(_player, _arena.nav)
+	jumper.position = Vector3(0.0, 0.0, -2.0)
+	add_node(jumper)
+	await physics_frames(40)
+	jumper.call(&"_enter", Jumper.State.LEAP)
+	await physics_frames(2)
+	check(jumper.is_leaping(), "control: it leaps")
+	await _slow()
+	var left := jumper.leap_left()
+	var worst := 0.0
+	for frame in 30:
+		await physics_frames(1)
+		var done := clampf(1.0 - float(jumper.get(&"_state_left")) / float(jumper.get(&"_leap_total")), 0.0, 1.0)
+		var there: Vector3 = (jumper.get(&"_leap_from") as Vector3).lerp(jumper.get(&"_aim") as Vector3, done)
+		worst = maxf(worst, Vector2(there.x - jumper.global_position.x, there.z - jumper.global_position.z).length())
+	check(jumper.is_leaping(), "§8яо.2 still in the air")
+	check_near(left - jumper.leap_left(), 0.5 * SHARE, "§8яо.2 its leap's clock x0.05", 0.01)
+	check(worst < 0.05, "§8яо.2 its body on its arc in the slow (worst %.3f m off)" % worst)
 	return true
 
 
