@@ -126,7 +126,9 @@ func test_a_phantom_is_an_enemy_glowing_violet_but_in_the_breakdown() -> bool:
 		check(not rims.is_empty() and phantom.is_glowing() and rims.all(func(rim: MeshInstance3D) -> bool: return rim.visible), "its body glows")
 		var look := enemy.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is CharacterVisual)
 		if not look.is_empty() and (look[0] as CharacterVisual).has_model():
-			var own := (look[0] as CharacterVisual).model.find_children("*", "MeshInstance3D", true, false).filter(func(mesh: Node) -> bool: return not mesh.has_meta(Phantom.RIM_META))
+			# The model's own meshes: not its rims, not the see-through copies behind a
+			# column (task 30.2: a look laid over an enemy passes those - SkinShell.over).
+			var own := (look[0] as CharacterVisual).model.find_children("*", "MeshInstance3D", true, false).filter(func(mesh: Node) -> bool: return not mesh.has_meta(Phantom.RIM_META) and not SeeThrough.is_copy(mesh))
 			check_eq(rims.size(), own.size(), "a rim over each mesh of the model")
 			check(rims.all(func(rim: MeshInstance3D) -> bool: return rim.skin != null or rim.mesh != null), "skinned as the model")
 		var glow := rims[0].material_override as ShaderMaterial if not rims.is_empty() else null
