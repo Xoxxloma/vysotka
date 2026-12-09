@@ -507,6 +507,7 @@ func break_now(cause: StringName) -> void:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _intact and not _on_bones and not _on_capsule:
 		_waited += 1
 		_to_bones()

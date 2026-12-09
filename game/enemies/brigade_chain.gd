@@ -121,6 +121,7 @@ func is_biting() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if not is_instance_valid(a) or not is_instance_valid(b):
 		return
 	_strike_left = maxf(_strike_left - delta, 0.0)

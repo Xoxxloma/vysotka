@@ -542,6 +542,7 @@ func time_left() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_time += delta
 	_tick_line(delta)
 	if _falling:

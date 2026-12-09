@@ -134,6 +134,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	_clock += delta
 	if _burst_left > 0.0:
 		_burst_left -= delta
@@ -173,6 +174,7 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _spent_left > 0.0:
 		_spent_left = maxf(_spent_left - delta, 0.0)
 	if kind == KIND_PIPE:

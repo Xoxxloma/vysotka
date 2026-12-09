@@ -186,6 +186,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _spun != null:
 		_spun.rotate_z(deg_to_rad(spin) * delta)
 

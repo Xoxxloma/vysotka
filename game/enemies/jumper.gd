@@ -119,6 +119,7 @@ func _push(impulse: Vector3, scale: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_clock += delta
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
 	super._physics_process(delta)

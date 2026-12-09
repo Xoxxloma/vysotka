@@ -176,8 +176,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/price_scale": 1.0,
 }
 ## The active augmentations in the choice from the start of the game (§8л.10;
-## «Манекен» since §8яо: from tier 1); the other three come in as the engineer sells them.
-const POOL_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"decoy"]
+## «Манекен» and «Четвёртое измерение» since §8яо: from tier 1); the other three come in as the engineer sells them.
+const POOL_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"decoy", &"slowtime"]
 const POOL_BOUGHT: Dictionary[StringName, StringName] = {
 	&"mod_arson": &"arson",
 	&"mod_casing": &"casing",
@@ -586,9 +586,9 @@ static func feed_heal() -> float:
 	return maxf(tuned(&"meta/feed/heal"), 0.0) * steps_acting(&"feed")
 
 
-## The active augmentations a choice may offer now (§8л.10): the five of the
-## start and those the engineer sold; all eight with §8л off (`meta/perks` 0).
-## `meta/enabled` 0: the five.
+## The active augmentations a choice may offer now (§8л.10): the six of the
+## start and those the engineer sold; all nine with §8л off (`meta/perks` 0).
+## `meta/enabled` 0: the six.
 static func augment_pool() -> Array[StringName]:
 	if not is_on():
 		return ModuleDb.augment_actives()

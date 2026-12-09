@@ -109,6 +109,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_clock += delta
 	super._physics_process(delta)
 	if _poise_left <= 0.0:

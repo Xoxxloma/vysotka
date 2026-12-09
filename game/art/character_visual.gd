@@ -124,6 +124,9 @@ var skeleton: Skeleton3D
 var spot: Decal
 ## The character this look belongs to: the first CharacterBody3D up the tree.
 var host: CharacterBody3D
+## §8яо.2: the clip's speed asked last and as played (_world_speed).
+var _world_base: float = 1.0
+var _world_applied: float = 1.0
 ## Height of the model as the file has it, and the scale between.
 var file_height: float = 0.0
 var model_scale: float = 1.0
@@ -205,6 +208,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not has_model():
 		return
+	# §8яо.2 («Четвёртое измерение»): its host's share of the world's pace (the hero x1).
+	var world := WorldTime.of(host)
+	delta *= world
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_set_overlay(_wanted_overlay())
 	_tick_flinch(delta)
@@ -219,6 +225,7 @@ func _process(delta: float) -> void:
 		_paused_by_freeze = false
 		animation_player.play()
 	_drive(delta)
+	_world_speed(world)
 	_follow_ground(delta)
 	if not _action.is_empty():
 		if _settle_left >= 0.0:
@@ -240,6 +247,15 @@ func _process(delta: float) -> void:
 		_freeze_left -= delta
 		if _freeze_left < 0.0 and not _moving:
 			animation_player.pause()
+
+
+## §8яо.2: its clip at `world` (WorldTime.of its host) of the speed whatever set
+## it last asked (an action's, the walk's pace) - the hero's x1.
+func _world_speed(world: float) -> void:
+	if not is_equal_approx(animation_player.speed_scale, _world_applied):
+		_world_base = animation_player.speed_scale
+	_world_applied = _world_base * world
+	animation_player.speed_scale = _world_applied
 
 
 ## True when the model is in (not the grey capsule).
@@ -541,7 +557,8 @@ func face(direction: Vector3) -> void:
 func _drive(_delta: float) -> void:
 	if not _action.is_empty() or host == null:
 		return
-	var flat := Vector2(host.velocity.x, host.velocity.z)
+	# §8яо.2: its pace as if the world ran as ever (the clip slowed by _world_speed).
+	var flat := Vector2(host.velocity.x, host.velocity.z) / maxf(WorldTime.of(host), 0.01)
 	var speed := flat.length()
 	var moving := speed > MOVE_FROM
 	var running := moving and speed > run_from

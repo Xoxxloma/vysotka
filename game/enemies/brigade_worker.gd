@@ -154,6 +154,7 @@ func _on_hit_taken(hit: HitInfo) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_immune_left = maxf(_immune_left - delta, 0.0)
 	# Rules §8яа.8 (task 22): an enemy knocked into it by the strong strike stuns it.
 	if Enemy.knocked_into(self, body_radius, KNOCK_REACH) != null:

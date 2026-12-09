@@ -208,6 +208,7 @@ func _tick(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _shell_left > 0.0:
 		_shell_left -= delta
 		if _shell != null:

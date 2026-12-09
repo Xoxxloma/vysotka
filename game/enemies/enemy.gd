@@ -352,11 +352,12 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_remember_frame()
 	if _spawn_left > 0.0:
 		_spawn_left -= delta
 		if _entering and _entry_velocity != Vector3.ZERO:
-			velocity = _entry_velocity
+			velocity = _entry_velocity * WorldTime.of(self)
 			_unstack()
 			move_and_slide()
 			# 31.12e: the walls win as it comes in too - pressed out of a neighbour, never into its wall.
@@ -377,7 +378,7 @@ func _physics_process(delta: float) -> void:
 		_follow_holder()
 		return
 	if _thrown:
-		_fly(delta)
+		_fly(delta / maxf(WorldTime.of(self), 0.0001))  # §8яо.2: thrown by the hero - his deed, x1.
 		return
 	if _stun_left > 0.0:
 		_stun_left = maxf(_stun_left - delta, 0.0)
@@ -403,7 +404,7 @@ func _physics_process(delta: float) -> void:
 		if collision_mask & Layers.RAIL == 0:
 			_off_the_edge()
 		collision_mask |= Layers.RAIL
-	velocity = Vector3(total.x, 0.0, total.z)
+	velocity = Vector3(total.x, 0.0, total.z) * WorldTime.of(self)
 	var pushed := _knockback
 	if not rooted:
 		_unstack()

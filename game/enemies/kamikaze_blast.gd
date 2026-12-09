@@ -99,6 +99,7 @@ static func parts(kamikaze: Node3D, at: Vector3) -> Node3D:
 		body.global_position = Vector3(at.x, BELLY, at.z) + way * 0.3
 		body.linear_velocity = way * rng.randf_range(OUT.x, OUT.y) + Vector3.UP * rng.randf_range(UP.x, UP.y)
 		body.angular_velocity = Vector3(rng.randf_range(-SPIN, SPIN), rng.randf_range(-SPIN, SPIN), rng.randf_range(-SPIN, SPIN))
+	pile.add_to_group(WorldTime.BODIES)  # §8яо.2: the wreck falls slower in «Четвёртое измерение».
 	# Its own timer: gone with the pile (the room's end) before it rings.
 	var timer := Timer.new()
 	timer.one_shot = true

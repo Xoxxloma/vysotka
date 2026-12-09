@@ -202,17 +202,17 @@ func test_the_effects_laid_as_one_a_purchase() -> bool:
 	return true
 
 
-## §8л.10: four actives at the start (§8яо.1: and «Манекен»); the engineer's
-## modules join; meta/perks 0 all eight.
+## §8л.10: four actives at the start (§8яо.1-2: and «Манекен», «Четвёртое
+## измерение»); the engineer's modules join; meta/perks 0 all nine.
 func test_the_pool_of_actives() -> bool:
-	check_eq(MetaPerks.augment_pool(), [&"wave", &"lunge", &"stun", &"heartburst", &"decoy"] as Array[StringName], "five at the start")
+	check_eq(MetaPerks.augment_pool(), [&"wave", &"lunge", &"stun", &"heartburst", &"decoy", &"slowtime"] as Array[StringName], "six at the start")
 	MetaStore.set_steps(&"mod_arson", 1)
 	check(MetaPerks.augment_pool().has(&"arson"), "«Керогаз» bought: in the pool")
 	Tuning.set_value(&"meta/enabled", 0.0)
-	check_eq(MetaPerks.augment_pool().size(), 5, "meta/enabled 0: the five")
+	check_eq(MetaPerks.augment_pool().size(), 6, "meta/enabled 0: the six")
 	Tuning.set_value(&"meta/enabled", 1.0)
 	Tuning.set_value(&"meta/perks", 0.0)
-	check_eq(MetaPerks.augment_pool().size(), 8, "meta/perks 0: all eight")
+	check_eq(MetaPerks.augment_pool().size(), 9, "meta/perks 0: all nine")
 	var drum := Drum.new()
 	drum.setup(0)
 	var rng := RandomNumberGenerator.new()

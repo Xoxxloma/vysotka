@@ -153,6 +153,7 @@ func cancel() -> void:
 
 ## §8т.8: the ripple runs out from the middle, the rings out of step, a flicker.
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	if phase != Phase.FIELD:
 		return
 	_time += delta
@@ -171,6 +172,7 @@ func ripples() -> Array[MeshInstance3D]:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if phase == Phase.DONE:
 		return
 	left -= delta

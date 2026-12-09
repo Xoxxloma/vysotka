@@ -168,6 +168,7 @@ static func _ease(t: float) -> float:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	clock += delta
 	if kind == Kind.LADLE:
 		_place_ladle(ladle_drop(clock))

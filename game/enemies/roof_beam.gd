@@ -131,6 +131,7 @@ func cancel() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if phase == Phase.DONE:
 		return
 	if not is_instance_valid(core) or core.is_fallen():

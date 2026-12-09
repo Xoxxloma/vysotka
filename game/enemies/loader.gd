@@ -181,6 +181,7 @@ func stops_thrown() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _crash_left > 0.0:
 		_crash_left = maxf(_crash_left - delta, 0.0) if is_stunned() else 0.0
 	_rest_left = maxf(_rest_left - delta, 0.0)

@@ -63,6 +63,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if health != null and not health.is_dead() and not _entering and _spawn_left <= 0.0:
 		lived += delta
 	super._physics_process(delta)

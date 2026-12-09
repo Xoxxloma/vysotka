@@ -152,6 +152,7 @@ func _die(hit: HitInfo) -> void:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _fall_age < 0.0 or visual == null:
 		return
 	_fall_age = minf(_fall_age + delta, FALL_SEC)

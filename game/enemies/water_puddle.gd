@@ -125,6 +125,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _ripple == null:
 		return
 	# A slow ripple from the middle out to the edge, fading.
@@ -156,6 +157,7 @@ func _ring(ring_name: String, ring_radius: float, width: float, colour: Color) -
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_left -= delta
 	if _left <= 0.0:
 		queue_free()

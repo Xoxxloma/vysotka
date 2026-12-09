@@ -318,6 +318,7 @@ func _interrupt() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_charge_cooldown_left = maxf(_charge_cooldown_left - delta, 0.0)
 	super._physics_process(delta)
 

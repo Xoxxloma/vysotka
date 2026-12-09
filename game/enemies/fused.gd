@@ -113,6 +113,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	super._physics_process(delta)
 	aura_members.clear()
 	var on := has_aura()

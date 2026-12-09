@@ -125,6 +125,7 @@ func direction() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_shift = fposmod(_shift + speed() * delta, SLAT_STEP)
 	_move_slats()
 	_travel += speed() * delta

@@ -152,6 +152,7 @@ func _ready() -> void:
 
 ## §8ял.2: the scorch marks fade (dark, then gone) whatever its state.
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	_fade_scorches(delta)
 
 

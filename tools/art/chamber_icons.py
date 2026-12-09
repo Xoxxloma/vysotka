@@ -42,6 +42,8 @@ FROM_CARDS = {
     "empty": "empty", "sealed": "sealed",
     # Task 34 (rules §8яо): the author's picks of 9 Dec.
     "decoy": "decoy", "thorns": "thorns",
+    # Task 34.2 (rules §8яо.2): «Четвёртое измерение», the author's pick of 9 Dec.
+    "slowtime": "slowtime",
 }
 # The author's own three (picks.json's cards by these names).
 FROM_AUTHOR = ("wave", "nozzle", "cursed")

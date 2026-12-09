@@ -217,8 +217,7 @@ class Trace:
 		_material.albedo_color = color
 		material_override = _material
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# Appears in place: interpolation would smear it from the origin.
-		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # Appears in place: interpolation would smear it from the origin.
 		_alpha = color.a
 		_life = maxf(seconds, 0.001)
 		_left = _life
@@ -357,8 +356,7 @@ func setup(controller: DrumController, player: Node3D) -> void:
 	if controller != null:
 		controller.module_cast.connect(cast)
 		controller.skip_locked.connect(_on_skip_locked)
-		# Rules §8яа.3 (task 22): the ampoule's prick holds the hero as Q does.
-		controller.injected.connect(_on_skip_locked)
+		controller.injected.connect(_on_skip_locked)  # Rules §8яа.3 (task 22): the ampoule's prick holds the hero as Q does.
 		controller.cursed_cast.connect(cast_cursed)
 	reset_history()
 
@@ -377,8 +375,7 @@ func cast(id: StringName) -> void:
 
 
 func _cast_module(id: StringName) -> void:
-	# Task 5 (rules §2а): a module breaks the small things by the hero.
-	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)
+	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)  # Task 5 (rules §2а): it breaks the small things by him.
 	if _preset_numbers():
 		match id:
 			&"wave":
@@ -406,6 +403,9 @@ func _cast_module(id: StringName) -> void:
 				return
 			&"decoy":  # Rules §8яо.1 (task 34.1): the hero's grey projection at the aim.
 				Decoy.place(self, _player, throw_point())
+				return
+			&"slowtime":  # Rules §8яо.2 (task 34.2): the world 95 % slower 3 s, he as ever (WorldTime).
+				(load("res://drum/slowtime.gd") as GDScript).call(&"start", _player)
 				return
 			&"casing":
 				if _player.has_method(&"set_casing"):

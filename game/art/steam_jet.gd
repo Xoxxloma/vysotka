@@ -82,6 +82,7 @@ func set_length(length: float) -> void:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	strength = move_toward(strength, _target_strength, delta / RISE_SEC)
 	visible = strength > 0.001 and reach > 0.001
 	for index in _materials.size():

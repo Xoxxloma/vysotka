@@ -117,6 +117,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _lit_left <= 0.0:
 		return
 	_lit_left -= delta

@@ -121,6 +121,12 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"strong": false, "handmade": false,
 		"text": "Серая проекция героя в точке прицела: 4 с враги в 8 м бьют её, а не героя.",
 	},
+	# Rules §8яо.2 (task 34.2): the world 95 % slower 3 s, the hero as ever (drum/slowtime.gd, WorldTime).
+	{
+		"id": &"slowtime", "title": "Четвёртое измерение", "short": "Измерение", "category": RARE,
+		"strong": true, "handmade": false,
+		"text": "3 с всё вокруг медленнее на 95 %: враги, снаряды, лучи, опасности. Герой — как был; босс — 1.5 с.",
+	},
 ]
 
 ## The passive augments (rules §8б.11, the catalog): each takes a chamber, its
@@ -171,7 +177,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 const TROPHY_BOSSES: Dictionary[int, StringName] = {1: &"trio", 2: &"brigade"}
 
 ## The active augments (rules §8б.8): the modules a choice of an augment offers.
-const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy"]
+const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime"]
 
 ## The line of an active augment's card (the catalog's effect, rules §8б
 ## preamble and §8б.21; QA's Q-22): not the module's text of §4, which the
@@ -185,6 +191,7 @@ const AUGMENT_LINES: Dictionary[StringName, String] = {
 	&"arson": "Канистра в точку прицела: лужа огня на 4 с, враги догорают.",
 	&"casing": "Поглощает следующие удары по герою.",
 	&"decoy": "Серая проекция героя в точку прицела: 4 с враги в 8 м бьют её, а не его.",
+	&"slowtime": "3 с всё вокруг медленнее на 95 %, герой — как был; босс — 1.5 с.",
 }
 
 ## The order in which the starting drum is filled (section 3.1).

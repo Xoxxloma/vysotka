@@ -230,6 +230,7 @@ func choose_up() -> bool:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	if tuned(&"lift/on") < 0.5:
 		if phase != Phase.IDLE:
 			_end()

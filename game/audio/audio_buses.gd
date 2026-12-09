@@ -38,6 +38,9 @@ const TUNING: Dictionary[StringName, float] = {
 ## full swing every REVERB_FLOAT_SEC.
 const REVERB_ROOM := 0.55
 const REVERB_FLOAT_SEC := 4.0
+## §8яо.2: the slow's low-pass on Master (its name among the bus's effects), its cut.
+const SLOWTIME_FX := "slowtime_lowpass"
+const SLOWTIME_HZ := 700.0
 
 
 ## Lays the buses and psychosis' effects that are missing.
@@ -105,6 +108,37 @@ static func psychosis_effects() -> Array[bool]:
 	for index in 3:
 		out[index] = AudioServer.is_bus_effect_enabled(sfx, index)
 	return out
+
+
+## Rules §8яо.2 (task 34.2, «Четвёртое измерение»): all the sound muffled while
+## the world is slow - a low-pass of its own on Master (`slowtime/lowpass_hz`),
+## clear of psychosis' on SFX.
+static func slowtime_muffle(on: bool) -> void:
+	var master := AudioServer.get_bus_index(MASTER)
+	if master == -1:
+		return
+	var at := -1
+	for index in AudioServer.get_bus_effect_count(master):
+		if AudioServer.get_bus_effect(master, index).resource_name == SLOWTIME_FX:
+			at = index
+	if at == -1:
+		if not on:
+			return
+		var lowpass := AudioEffectLowPassFilter.new()
+		lowpass.resource_name = SLOWTIME_FX
+		AudioServer.add_bus_effect(master, lowpass)
+		at = AudioServer.get_bus_effect_count(master) - 1
+	(AudioServer.get_bus_effect(master, at) as AudioEffectLowPassFilter).cutoff_hz = maxf(Tuning.f(&"slowtime/lowpass_hz", SLOWTIME_HZ), 50.0)
+	AudioServer.set_bus_effect_enabled(master, at, on)
+
+
+## The slow's low-pass on Master now (tests).
+static func slowtime_muffled() -> bool:
+	var master := AudioServer.get_bus_index(MASTER)
+	for index in AudioServer.get_bus_effect_count(master) if master != -1 else 0:
+		if AudioServer.get_bus_effect(master, index).resource_name == SLOWTIME_FX:
+			return AudioServer.is_bus_effect_enabled(master, index)
+	return false
 
 
 static func tuned(key: StringName) -> float:

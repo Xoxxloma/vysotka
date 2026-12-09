@@ -105,6 +105,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _room_ref != null and (_room_ref.get_ref() == null or (_room_ref.get_ref() as Node).is_queued_for_deletion()):
 		queue_free()
 		return
