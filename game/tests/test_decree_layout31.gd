@@ -139,7 +139,7 @@ func test_tier_1_has_its_three_only() -> bool:
 		var plan := TierPlan.build(31300 + n, 1)
 		plan.lay_decrees(31300 + n)
 		for id in plan.decrees():
-			check([Decree.CAPITAL, Decree.CROWDING, Decree.QUEUE].has(id), "§8ям tier 1: capital, crowding, queue - not %s" % id)
+			check([Decree.CAPITAL, Decree.CROWDING, Decree.QUEUE, Decree.HEAVY].has(id), "§8ям tier 1: capital, crowding, queue, heavy (§8ям.12а) - not %s" % id)
 	return true
 
 

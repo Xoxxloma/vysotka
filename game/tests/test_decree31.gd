@@ -1,6 +1,6 @@
 ## Task 31.10 (rules §8ям, tasks/31_roomds.md): the decrees' frame - the class
 ## (id, from which tier, the room's start and end, the tick), the plan's room
-## field `decree`, the knobs `decree/force` 0-6, `decree/per_tier` 2,
+## field `decree`, the knobs `decree/force` 0-7 (§8ям.12а the seventh), `decree/per_tier` 2,
 ## `decree/enabled` 1 (the tests' 0), the strings' keys of §8ям.3; the
 ## director makes the room's decree, calls its hooks in order, lets it hold the
 ## room's clear and ends it with the room; F1's force starts one in the fight
@@ -88,15 +88,15 @@ func test_the_knobs_and_their_defaults() -> bool:
 
 
 func test_the_six_their_order_and_tiers() -> bool:
-	check_eq(Decree.ORDER, [Decree.CAPITAL, Decree.CROWDING, Decree.QUEUE, Decree.FLOOD, Decree.ROULETTE, Decree.JOG] as Array[StringName], "§8ям.4 force's order - §8ям.6-11")
-	var from := {Decree.CAPITAL: 1, Decree.CROWDING: 1, Decree.QUEUE: 1, Decree.FLOOD: 2, Decree.ROULETTE: 2, Decree.JOG: 2}
+	check_eq(Decree.ORDER, [Decree.CAPITAL, Decree.CROWDING, Decree.QUEUE, Decree.FLOOD, Decree.ROULETTE, Decree.JOG, Decree.HEAVY] as Array[StringName], "§8ям.4 force's order - §8ям.6-12а")
+	var from := {Decree.CAPITAL: 1, Decree.CROWDING: 1, Decree.QUEUE: 1, Decree.FLOOD: 2, Decree.ROULETTE: 2, Decree.JOG: 2, Decree.HEAVY: 1}
 	for id: StringName in from:
 		check_eq(Decree.FROM_TIER[id], from[id], "the table of tasks/31: %s from tier %d" % [id, from[id]])
 		check(not Decree.opens_on(id, from[id] - 1), "%s shut below" % id)
 		check(Decree.opens_on(id, from[id]) and Decree.opens_on(id, 3), "%s open from it on" % id)
-	for index in range(0, 8):
+	for index in range(0, 9):
 		_knob(&"decree/force", float(index))
-		var wanted := Decree.ORDER[index - 1] if index >= 1 and index <= 6 else &""
+		var wanted := Decree.ORDER[index - 1] if index >= 1 and index <= 7 else &""
 		check_eq(Decree.forced(), wanted, "decree/force %d" % index)
 		Tuning.remove_modifiers(SOURCE)
 	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]:

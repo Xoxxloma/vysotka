@@ -2,7 +2,7 @@
 ## fighting room with a condition. The Housekeeper sets it on the boards as the
 ## hero comes in, and it changes how the fight goes, not what it gives.
 ##
-## The base of the six. Each decree is its own script at
+## The base of the seven. Each decree is its own script at
 ## res://run/decrees/<id>.gd (SCRIPT_PATH), `extends Decree`, no class_name of
 ## its own. A decree whose script is not there yet is never laid or started
 ## (exists()). The director (RunDirector) makes it at a room's start and calls,
@@ -10,6 +10,8 @@
 ## - templates(): before the place is picked - the places its room takes (the
 ##   path's own when empty: Капремонт's and Уплотнение's own templates);
 ## - shape(layout): before the room is built - change the layout if it must;
+## - compose(rows, tier): the room's waves as the table made them - its own
+##   ones (Тяжёлое решение: the heavies alone);
 ## - begin(): the room built, its first wave on the way (the node is in the
 ##   tree, under the room's geometry);
 ## - tick(delta): every physics frame of the fight (the director's FIGHT);
@@ -22,7 +24,7 @@
 ## record() is what the playtest record keeps of it (§8ям.5): its id and
 ## `counters`.
 ##
-## F1 (§8ям.4): `decree/force` 1-6 - that decree in every fighting room from
+## F1 (§8ям.4): `decree/force` 1-7 - that decree in every fighting room from
 ## now on, the room under way too (shape() is not called for a room already
 ## built, nor templates()); `decree/enabled` 0 - none laid by the plan (the
 ## tests' default, TestCase); `decree/per_tier` - how many the plan lays on any
@@ -36,11 +38,13 @@ const QUEUE := &"queue"
 const FLOOD := &"flood"
 const ROULETTE := &"roulette"
 const JOG := &"jog"
-## §8ям.4: the order of `decree/force` (1 the first) - the order of §8ям.6-11.
-const ORDER: Array[StringName] = [CAPITAL, CROWDING, QUEUE, FLOOD, ROULETTE, JOG]
-## The table of tasks/31: the tier each one is open from.
+## §8ям.12а (the author, 9 Dec: «добавить ещё одну комнату — тяжёлое решение»).
+const HEAVY := &"heavy"
+## §8ям.4: the order of `decree/force` (1 the first) - the order of §8ям.6-12а.
+const ORDER: Array[StringName] = [CAPITAL, CROWDING, QUEUE, FLOOD, ROULETTE, JOG, HEAVY]
+## The table of tasks/31 (and §8ям.12а): the tier each one is open from.
 const FROM_TIER: Dictionary[StringName, int] = {
-	CAPITAL: 1, CROWDING: 1, QUEUE: 1, FLOOD: 2, ROULETTE: 2, JOG: 2,
+	CAPITAL: 1, CROWDING: 1, QUEUE: 1, FLOOD: 2, ROULETTE: 2, JOG: 2, HEAVY: 1,
 }
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
 ## rest, an event, a boss, the stairs or the vents' own rules.
@@ -56,14 +60,14 @@ const BOARD_KEY := "DECREE_%s_BOARD_%d"
 const BOARD_MAX := 9
 ## §8ям.2-3: the Housekeeper's amber - the signs, the plate, the mark; never red.
 const AMBER := NeonLook.AMBER
-## §8ям.2: the six signs (tools/art/decree_icons.py: white lines, tinted AMBER) -
+## §8ям.2: the signs (tools/art/decree_icons.py: white lines, tinted AMBER) -
 ## <id>.png for the door, <id>_small.png (a thicker line) for the HUD.
 const ICON_PATH := "res://art/ui/decrees/%s%s.png"
 const GROUP := &"decrees"
 const TUNING: Dictionary[StringName, float] = {
 	## 0: the plan lays none (the tests' default); F1's force still works.
 	&"decree/enabled": 1.0,
-	## 1-6: that decree (ORDER) in every fighting room from now on, this one too; 0 none.
+	## 1-7: that decree (ORDER) in every fighting room from now on, this one too; 0 none.
 	&"decree/force": 0.0,
 	## §8ям.1: decrees on any path through a tier.
 	&"decree/per_tier": 2.0,
@@ -122,7 +126,7 @@ static func enabled() -> bool:
 	return tuned(&"decree/enabled") >= 0.5
 
 
-## F1's decree (`decree/force` 1-6), &"" for none.
+## F1's decree (`decree/force` 1-7), &"" for none.
 static func forced() -> StringName:
 	var index := roundi(tuned(&"decree/force"))
 	return ORDER[index - 1] if index >= 1 and index <= ORDER.size() else &""
@@ -167,7 +171,7 @@ static func make(decree: StringName) -> Decree:
 	return made
 
 
-## The part of the strings' keys: CAPITAL, CROWDING, QUEUE, FLOOD, ROULETTE, JOG.
+## The part of the strings' keys: CAPITAL, CROWDING, QUEUE, FLOOD, ROULETTE, JOG, HEAVY.
 static func key_part(decree: StringName) -> String:
 	return String(decree).to_upper()
 
@@ -242,6 +246,13 @@ func templates(_path: StringName, _tier: int) -> Array[StringName]:
 ## the room's mix of roles as ever; with tier 2's late density); 1 - as always.
 func wave_density() -> float:
 	return 1.0
+
+
+## §8ям.12а: the room's waves (lists of {role, elite}) as the table made them on
+## `tier` (RunDirector._tier_waves, all of a fighting room's: the specials, the
+## workshops' roles, the fixers) - its own in their place; as they are by default.
+func compose(rows: Array, _tier: int) -> Array:
+	return rows
 
 
 ## Before the room is built: its layout, made and laid (tier 2's machines too).

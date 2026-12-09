@@ -679,7 +679,7 @@ func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, a
 ## table (TierPlan.waves_of); on tier 2 but the vents with its workers and the
 ## roles of `roles` (_workshop_roles) - the director's and the tests' (the
 ## guarantee's 500 seeds) one way. `density`: the room's decree's (§8ям.8, the
-## Queue's x1.5), times tier 2's late one.
+## Queue's x1.5), times tier 2's late one; its compose() last (§8ям.12а).
 func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary, density: float = 1.0) -> Array:
 	var workers := not roles.is_empty()
 	var elite_role := Workforce.elite_role(second, d.run.met_roles, rng, type == TierPlan.ELITE) if workers else TierPlan.elite_role(second, rng, mini(d.run.level, 1))
@@ -695,7 +695,8 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 		rows = TierPlan.role_shares(rows, _fighting_ordinal(), second, d.run.rng(RunDirector.STREAM_TIER + 14), workers)
 	if workers:
 		rows = _with_workshop_roles(rows, roles)
-	return rows
+	# §8ям.12а: the room's decree's own waves in their place (Тяжёлое решение's heavies).
+	return d._decree.compose(rows, d.run.level) if d._decree != null else rows
 
 
 ## §8ял.6 (the author after task 30: «врагов бы ещё чуть больше в конце»): the
