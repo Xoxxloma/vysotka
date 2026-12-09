@@ -14,6 +14,41 @@ var _passed: int = 0
 var _failed: int = 0
 ## Wall seconds of each test (label -> s), for the slowest list at the end.
 var _seconds: Dictionary[String, float] = {}
+## Task 32, T5: the game's static caches of assets (models, clips, pictures,
+## materials made once and kept for a run's life) - kept for the process's life
+## they made one test process hold every asset it ever touched (the full check's
+## chunk 1 of 3: 196 -> 2951 MB, six files 2.55 GB of it). Emptied after each
+## file, as a fresh run finds them: [script, its static vars]. Only a script
+## already loaded (loading one here would load all it preloads); the posters'
+## while none of their worker tasks is under way (they write there).
+## Emptied only once Godot's memory is past RELEASE_ABOVE_MB after a file: the
+## next files find them warm while there is room (emptied after every file, chunk 1
+## ran 1477 s against 1113 - its models read again and again). Not BossKnife's
+## (its meshes cut once, under a flag of their own). TEST_KEEP_CACHES=1 in the
+## environment: kept, as before (a measure's control); TEST_RELEASE_ABOVE=<MB>.
+const RELEASE_ABOVE_MB := 1024.0
+const CACHES: Array = [
+	["res://art/art_model.gd", ["_scenes"]], ["res://art/boss_look.gd", ["_clips"]],
+	["res://art/character_visual.gd", ["_lifts", "_foot_cache"]], ["res://art/classic_hall.gd", ["_turned_made"]],
+	["res://art/creep_look.gd", ["_runs"]], ["res://art/enemy_line.gd", ["_lined"]],
+	["res://art/enemy_portraits.gd", ["_cache", "_distances"]], ["res://art/fixer_look.gd", ["_made"]],
+	["res://art/hero_look.gd", ["_retargeted"]], ["res://art/hologram.gd", ["_projector_picture", "_gestures", "_meshes"]],
+	["res://art/loader_look.gd", ["_made"]], ["res://art/neon_look.gd", ["_words"]],
+	["res://art/obstacle_look.gd", ["_plinths", "_scenes", "_bounds"]], ["res://art/overlays.gd", ["_shapes"]],
+	["res://art/plan_screen.gd", ["_pictures"]], ["res://art/poster_look.gd", ["_pictures", "_baked"]],
+	["res://art/prop_light.gd", ["_lifted", "_dimmed"]], ["res://art/roof_look.gd", ["_windows"]],
+	["res://art/room_look.gd", ["_tints"]], ["res://art/see_through.gd", ["_shaders"]],
+	["res://art/shock_look.gd", ["_made"]], ["res://art/t2_materials.gd", ["_letters", "_paints"]],
+	["res://art/toon.gd", ["_made"]], ["res://art/welder_look.gd", ["_made"]],
+	["res://enemies/brute_armor.gd", ["_crack_overlays"]],
+	["res://rooms/kits/kit.gd", ["_scenes", "_blocks", "_classes"]], ["res://rooms/kits/kit_item.gd", ["_cloths", "_flats"]],
+	["res://run/prop_preload.gd", ["_asked", "_held"]], ["res://text/dialogues.gd", ["_portraits"]],
+	["res://ui/chamber_icon.gd", ["_textures"]], ["res://ui/hud_dial.gd", ["_fonts"]],
+]
+## MB each cache let go over the run ("file:var" -> MB), for the list at the end.
+var _freed: Dictionary[String, float] = {}
+var _keep_caches: bool = false
+var _release_above: float = RELEASE_ABOVE_MB
 
 
 func _initialize() -> void:
@@ -34,8 +69,19 @@ func _initialize() -> void:
 	for path in files:
 		planned += maxi(_test_names(load(path) as GDScript).size(), 1)
 	print("Planned: %d" % planned)
+	_keep_caches = OS.get_environment("TEST_KEEP_CACHES") == "1"
+	if OS.get_environment("TEST_RELEASE_ABOVE").is_valid_float():
+		_release_above = OS.get_environment("TEST_RELEASE_ABOVE").to_float()
+	await _report_memory("(start)", 0.0)
 	for path in files:
+		var started := Time.get_ticks_msec()
 		await _run_file(path)
+		var freed := 0.0
+		# Its own peak shows here, before the caches go (after them the line is lower).
+		var before := _static_mb()
+		if not _keep_caches and before > _release_above:
+			freed = await _release_caches()
+		await _report_memory(path, (Time.get_ticks_msec() - started) / 1000.0, freed, before)
 	if files.is_empty():
 		_failed += 1
 		printerr("FAIL no test files found in %s" % TEST_DIR)
@@ -45,7 +91,69 @@ func _initialize() -> void:
 		await process_frame
 	print("Results: %d passed, %d failed" % [_passed, _failed])
 	_print_slowest()
+	_print_freed()
 	quit(1 if _failed > 0 else 0)
+
+
+## Task 32, T5 (the full check in one process): one line a file - Godot's own
+## memory, its objects, resources, nodes and orphan nodes, the file's seconds -
+## after two frames (its queued frees gone). check.ps1 reads the `mem ` lines
+## (QA): key=value, no spaces in a value.
+func _report_memory(path: String, seconds: float, freed: float = 0.0, before: float = -1.0) -> void:
+	for i in 2:
+		await process_frame
+	if before < 0.0:
+		before = _static_mb()
+	print("mem %s static_mb=%.1f objects=%d resources=%d nodes=%d orphans=%d sec=%.1f freed_mb=%.1f before_mb=%.1f" % [
+		path, _static_mb(), int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+		int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)),
+		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), seconds, freed, before])
+
+
+static func _static_mb() -> float:
+	return Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+
+
+## T5: CACHES emptied (its file's nodes gone first): the MB let go in all.
+func _release_caches() -> float:
+	for i in 2:
+		await process_frame
+	var total := 0.0
+	for entry: Array in CACHES:
+		var path: String = entry[0]
+		if not ResourceLoader.has_cached(path):
+			continue
+		var script := load(path) as GDScript
+		var tasks: Variant = script.get(&"_tasks")
+		if tasks is Array and not (tasks as Array).is_empty():
+			continue
+		for name: String in entry[1]:
+			var held: Variant = script.get(name)
+			var before := _static_mb()
+			if held is Dictionary:
+				(held as Dictionary).clear()
+			elif held is Array:
+				(held as Array).clear()
+			else:
+				_freed["%s:%s unreachable" % [path.get_file(), name]] = 0.0
+				continue
+			var freed := before - _static_mb()
+			var key := "%s:%s" % [path.get_file(), name]
+			_freed[key] = float(_freed.get(key, 0.0)) + freed
+			total += freed
+	return total
+
+
+## T5: the caches by the MB they let go over the run, the most first.
+func _print_freed() -> void:
+	if _keep_caches:
+		return
+	var keys := _freed.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return _freed[a] > _freed[b])
+	print("Caches let go:")
+	for key: String in keys:
+		print("  %8.1f MB  %s" % [_freed[key], key])
 
 
 ## The tests that took longest, wall seconds (the check's step has 900 s for all).
