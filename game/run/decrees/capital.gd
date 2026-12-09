@@ -1,0 +1,572 @@
+## Rules §8ям.6 (task 31.11, the author's tasks/31_roomds.md; the lead's 093642f
+## after the critic's review): «Капремонт». The floor a grid of sections
+## (`decree/capital_cell` 4 m; a room's size not a multiple of it - its rest to
+## the edge sections, so no strip under 1.6 m between a pit and a wall, R-55).
+## A section by a door or a way in (`decree/capital_door_keep` 2 m from it) or
+## under a thing (a column, a kit) never falls.
+##
+## One falls after `decree/capital_period` 10-12 s from the last (the room's
+## draw) or sooner - as another 1/N of the room's enemies (its waves' table) is
+## down, N the falls that leave ~`decree/capital_keep` 40 % of its floor by its
+## last wave - never within `decree/capital_gap` 4 s of the last. Each is warned
+## `decree/capital_warn` 3 s: its outline red and filling (a danger's telegraph),
+## cracks, dust, a tremble; the enemies keep off it and walk off it ([РЕШЕНИЕ]:
+## else every fall kills a crowd for free) - one stunned, flung or held stays and
+## falls. The order from the edges in, by the room's seed; a fall that would cut
+## a piece of the floor off the doors is never picked.
+##
+## Fallen, it is a pit as the shaft (§2.13): a flung or thrown enemy falls and
+## dies (the layout's drops: Enemy's own fall), one on it as it falls too; the
+## hero never - its edge a wall to him (Layers.EDGE), the walking enemies held by
+## its rail (Layers.RAIL); the hero on it as it falls set out beside it. Its
+## look the shaft of a floor down - the slab's broken edge, its walls, the floor
+## below (CapitalPit's shader), no black hole.
+## The record (§8ям.5): `sections`, `fell` (enemies down its pits), `edge_damage`
+## (the hero's damage taken within EDGE_NEAR of a pit).
+extends Decree
+
+const KNOBS := {
+	&"decree/capital_cell": 4.0,
+	&"decree/capital_period": 11.0,
+	&"decree/capital_period_spread": 1.0,
+	&"decree/capital_gap": 4.0,
+	&"decree/capital_warn": 3.0,
+	&"decree/capital_keep": 0.4,
+	&"decree/capital_door_keep": 2.0,
+}
+## The places of its rooms by tier (CapitalRooms).
+const EDGE_NEAR := 1.5
+## A section under this share of a cell (the rest of a size) joins its neighbour.
+const REST_MIN := 1.6
+## An enemy on a cracked section is walked off it: its push (m/s) each NUDGE_EVERY.
+const NUDGE := 3.2
+const NUDGE_EVERY := 0.3
+## The hero set out beside a falling section this far past its edge.
+const SET_OUT := 0.55
+## The draws of the order: its jitter (m) on a section's distance from the middle.
+const ORDER_JITTER := 1.5
+const SHAKE := 0.25
+const DUST_COLOR := Color(0.62, 0.6, 0.56, 0.55)
+## The pits' collision bodies' height.
+const BODY_HIGH := 3.0
+## Tier 2 (the lead: «в одном стиле с его чистыми проёмами»): game-developer-3's
+## clean opening's edge (a steel angle, a yellow and black band) round a pit,
+## once it is there; no railings (a section falls in the floor's middle).
+const PIT_EDGE_PATH := "res://art/pit_edge.gd"
+
+## The sections (the floor's rects, room space) and which may fall.
+var sections: Array[Rect2] = []
+var can_fall: Array[bool] = []
+var fallen: Array[bool] = []
+## The section warned now (-1 none), its time left; the falls the room has (N).
+var warned: int = -1
+var warn_left: float = 0.0
+var falls_due: int = 0
+
+var _order: Array[int] = []
+var _since_fall: float = 0.0
+var _period: float = 11.0
+var _enemies_total: int = 0
+var _killed: int = 0
+var _nudge_left: float = 0.0
+var _telegraph: Telegraph
+var _cracks: MeshInstance3D
+var _dust: CPUParticles3D
+var _fight_over: bool = false
+
+
+func templates(_path: StringName, tier: int) -> Array[StringName]:
+	return CapitalRooms.TIER_1 if tier <= 1 else CapitalRooms.TIER_2
+
+
+func begin() -> void:
+	layout = arena.layout if is_instance_valid(arena) else layout
+	if layout == null:
+		return
+	lay_sections()
+	_order = fall_order()
+	_enemies_total = maxi(_room_enemies(), 1)
+	var candidates := can_fall.count(true)
+	var keep := clampf(knob(&"decree/capital_keep"), 0.0, 1.0)
+	falls_due = mini(roundi(float(sections.size()) * (1.0 - keep)), candidates)
+	_period = _draw_period()
+	counters["sections"] = 0.0
+	counters["fell"] = 0.0
+	counters["edge_damage"] = 0.0
+	if not Events.enemy_died.is_connected(_on_enemy_died):
+		Events.enemy_died.connect(_on_enemy_died)
+	if not Events.enemy_fell.is_connected(_on_enemy_fell):
+		Events.enemy_fell.connect(_on_enemy_fell)
+	if not Events.player_hit.is_connected(_on_player_hit):
+		Events.player_hit.connect(_on_player_hit)
+	_telegraph = Telegraph.new()
+	_telegraph.name = "CapitalTelegraph"
+	own(_telegraph)
+
+
+func tick(delta: float) -> void:
+	if layout == null or _fight_over:
+		return
+	_since_fall += delta
+	if warned >= 0:
+		warn_left -= delta
+		_show_warning(delta)
+		_nudge_off(delta)
+		if warn_left <= 0.0:
+			_fall(warned)
+		return
+	if fallen.count(true) >= falls_due:
+		return
+	var gap := knob(&"decree/capital_gap")
+	var warn := knob(&"decree/capital_warn")
+	# The next by the clock, or sooner by the kills (1/N of the room's enemies).
+	var by_clock := _since_fall + warn >= _period
+	var by_kills := _killed * falls_due >= (fallen.count(true) + 1) * _enemies_total
+	if (by_clock or by_kills) and _since_fall + warn >= gap:
+		var next := next_section()
+		if next >= 0:
+			_warn(next)
+
+
+func cleared() -> void:
+	# The fight over: no more falls; one warned stays whole.
+	_fight_over = true
+	if warned >= 0:
+		_unblock(sections[warned])
+		warned = -1
+	_clear_warning()
+
+
+func end() -> void:
+	for signal_and_call: Array in [[Events.enemy_died, _on_enemy_died], [Events.enemy_fell, _on_enemy_fell], [Events.player_hit, _on_player_hit]]:
+		var event: Signal = signal_and_call[0]
+		if event.is_connected(signal_and_call[1]):
+			event.disconnect(signal_and_call[1])
+	super()
+
+
+# --- the sections ------------------------------------------------------------------
+
+## The floor's grid: `decree/capital_cell` cells, a size's rest to its edge cells
+## (none narrower than REST_MIN: joined to its neighbour). A section may fall
+## unless by a door or a way in, or under a thing.
+func lay_sections() -> void:
+	sections.clear()
+	can_fall.clear()
+	fallen.clear()
+	var room := layout.bounds()
+	var cell := maxf(knob(&"decree/capital_cell"), 1.0)
+	var xs := _cuts(room.position.x, room.size.x, cell)
+	var zs := _cuts(room.position.y, room.size.y, cell)
+	var keep := knob(&"decree/capital_door_keep")
+	var doors: Array[Vector2] = []
+	for door in layout.doors:
+		doors.append(door)
+	for point in layout.entry_points:
+		doors.append(point)
+	for j in zs.size() - 1:
+		for i in xs.size() - 1:
+			var rect := Rect2(xs[i], zs[j], xs[i + 1] - xs[i], zs[j + 1] - zs[j])
+			sections.append(rect)
+			fallen.append(false)
+			can_fall.append(_may_fall(rect, doors, keep))
+
+
+## The cuts of a span from `from`, `length` long, into `cell`s - its rest split
+## between its two edge cells (or joined into the edge one, too small for two).
+static func _cuts(from: float, length: float, cell: float) -> Array[float]:
+	var count := maxi(floori(length / cell), 1)
+	var rest := length - float(count) * cell
+	var widths: Array[float] = []
+	for _k in count:
+		widths.append(cell)
+	if rest > 0.001:
+		if count >= 2 and rest * 0.5 >= 0.0:
+			widths[0] += rest * 0.5
+			widths[count - 1] += rest * 0.5
+		else:
+			widths[0] += rest
+	var out: Array[float] = [from]
+	for width in widths:
+		out.append(out[-1] + width)
+	return out
+
+
+func _may_fall(rect: Rect2, doors: Array[Vector2], keep: float) -> bool:
+	for door in doors:
+		if rect.grow(keep).has_point(door):
+			return false
+	for index in layout.obstacles.size():
+		if layout.obstacles[index].intersects(rect) and not layout.is_broken(index):
+			return false
+	if layout.has_shaft() and layout.shaft.intersects(rect):
+		return false
+	for hatch in layout.hatches:
+		if hatch.intersects(rect):
+			return false
+	for drop in layout.drops:
+		if drop.intersects(rect):
+			return false
+	# The hero's spawn stays: he comes in on firm floor.
+	return not rect.grow(1.0).has_point(layout.player_spawn)
+
+
+## The sections that may fall, from the edges in (their middles' distance from
+## the room's, jittered by the room's draw).
+func fall_order() -> Array[int]:
+	var middle := layout.bounds().get_center()
+	var keyed: Array = []
+	for index in sections.size():
+		if can_fall[index]:
+			keyed.append([sections[index].get_center().distance_to(middle) + rng.randf_range(-ORDER_JITTER, ORDER_JITTER), index])
+	keyed.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	var out: Array[int] = []
+	for pair: Array in keyed:
+		out.append(int(pair[1]))
+	return out
+
+
+## The next section by the order that leaves every standing one joined to a
+## door's (by shared sides); -1 none.
+func next_section() -> int:
+	for index in _order:
+		if fallen[index] or index == warned:
+			continue
+		if _keeps_floor_joined(index):
+			return index
+	return -1
+
+
+## With `index` fallen too, every standing section still reaches one by a door
+## or a way in (those that never fall by a door) along shared sides.
+func _keeps_floor_joined(index: int) -> bool:
+	var standing: Array[int] = []
+	for k in sections.size():
+		if not fallen[k] and k != index:
+			standing.append(k)
+	if standing.is_empty():
+		return false
+	var keep := knob(&"decree/capital_door_keep")
+	var reached := {}
+	var queue: Array[int] = []
+	for k in standing:
+		if _by_a_door(sections[k], keep):
+			reached[k] = true
+			queue.append(k)
+	while not queue.is_empty():
+		var at: int = queue.pop_back()
+		for k in standing:
+			if not reached.has(k) and _touch(sections[at], sections[k]):
+				reached[k] = true
+				queue.append(k)
+	return reached.size() == standing.size()
+
+
+func _by_a_door(rect: Rect2, keep: float) -> bool:
+	for door in layout.doors:
+		if rect.grow(keep).has_point(door):
+			return true
+	return false
+
+
+static func _touch(a: Rect2, b: Rect2) -> bool:
+	var joint := a.grow(0.01).intersection(b.grow(0.01))
+	return joint.has_area() and maxf(joint.size.x, joint.size.y) > 0.3
+
+
+# --- the warning -------------------------------------------------------------------
+
+func _warn(index: int) -> void:
+	warned = index
+	warn_left = knob(&"decree/capital_warn")
+	_nudge_left = 0.0
+	# Its floor off the enemies' ways from now (they keep off it, walk off it).
+	_block(sections[index])
+	_cracks = _make_cracks(sections[index])
+	own(_cracks)
+	_dust = _make_dust(sections[index], 14, 1.6)
+	own(_dust)
+	_dust.emitting = true
+	Events.camera_shake_requested.emit(SHAKE * 0.4)
+
+
+func _show_warning(_delta: float) -> void:
+	var rect := sections[warned]
+	var share := 1.0 - clampf(warn_left / maxf(knob(&"decree/capital_warn"), 0.01), 0.0, 1.0)
+	_telegraph.show_polygon(_outline(rect), lerpf(0.25, Telegraph.ALPHA_ZONE, share))
+	if _cracks != null and is_instance_valid(_cracks):
+		# Its cracks darken and its slab trembles more as it comes.
+		var material := _cracks.material_override as StandardMaterial3D
+		if material != null:
+			material.albedo_color.a = lerpf(0.25, 0.95, share)
+		var tremble := 0.012 * share
+		_cracks.position = Vector3(rect.get_center().x + randf_range(-tremble, tremble), 0.012, rect.get_center().y + randf_range(-tremble, tremble))
+
+
+## The enemies on the cracked section walk off it - one stunned, flung, thrown
+## or held stays (and falls with it).
+func _nudge_off(delta: float) -> void:
+	_nudge_left -= delta
+	if _nudge_left > 0.0 or not is_instance_valid(waves):
+		return
+	_nudge_left = NUDGE_EVERY
+	var rect := sections[warned]
+	for node in waves.get_enemies():
+		var enemy := node as Enemy
+		if enemy == null or not is_instance_valid(enemy) or not _on(enemy.global_position, rect):
+			continue
+		if enemy.is_stunned() or enemy.is_thrown() or enemy.is_held() or enemy.knockback_velocity().length() > 1.0 or enemy.rooted:
+			continue
+		var at := _local(enemy.global_position)
+		enemy.apply_knockback(_world_way(_way_off(rect, at)) * NUDGE)
+
+
+func _clear_warning() -> void:
+	if _telegraph != null and is_instance_valid(_telegraph):
+		_telegraph.clear()
+	if _cracks != null and is_instance_valid(_cracks):
+		_cracks.queue_free()
+	_cracks = null
+	if _dust != null and is_instance_valid(_dust):
+		_dust.emitting = false
+
+
+# --- the fall ------------------------------------------------------------------------
+
+func _fall(index: int) -> void:
+	var rect := sections[index]
+	warned = -1
+	fallen[index] = true
+	_since_fall = 0.0
+	_period = _draw_period()
+	_clear_warning()
+	count("sections")
+	# The hero on it: set out beside it (its edge a wall to him).
+	if is_instance_valid(player) and _on(player.global_position, rect):
+		var at := _local(player.global_position)
+		var out := at + _way_off(rect, at) * (_distance_off(rect, at) + SET_OUT)
+		var world := arena.to_global(Vector3(out.x, 0.0, out.y))
+		if player.has_method(&"teleport"):
+			player.call(&"teleport", Vector3(world.x, player.global_position.y, world.z))
+		else:
+			player.global_position = Vector3(world.x, player.global_position.y, world.z)
+	# The enemies on it go down with it.
+	if is_instance_valid(waves):
+		for node in waves.get_enemies():
+			var enemy := node as Enemy
+			if enemy != null and is_instance_valid(enemy) and _on(enemy.global_position, rect) and not enemy.is_held():
+				enemy.call(&"_fall", Enemy.SHAFT_TAG)
+	# A pit now: the flung fall (drops), nobody walks in (rail), never the hero (edge).
+	layout.drops.append(rect)
+	_unblock(rect)
+	_refresh_nav(rect)
+	_bodies(rect, index)
+	var clean := _tier_two() and ResourceLoader.exists(PIT_EDGE_PATH)
+	var pit := CapitalPit.make(rect, not clean)
+	pit.name = "CapitalPit%d" % index
+	own(pit)
+	if clean:
+		var edge_script := load(PIT_EDGE_PATH) as GDScript
+		if edge_script != null and edge_script.has_method(&"build"):
+			var edge: Variant = edge_script.call(&"build", rect, geometry(), [] as Array[Vector2], false)
+			if edge is Node:
+				_owned.append(edge)
+	var burst := _make_dust(rect, 40, 0.9)
+	own(burst)
+	burst.one_shot = true
+	burst.emitting = true
+	Events.camera_shake_requested.emit(SHAKE)
+
+
+func _bodies(rect: Rect2, index: int) -> void:
+	for pair: Array in [[Layers.RAIL, "CapitalRail%d"], [Layers.EDGE, "CapitalEdge%d"]]:
+		var body := StaticBody3D.new()
+		body.name = String(pair[1]) % index
+		body.collision_layer = int(pair[0])
+		body.collision_mask = 0
+		body.position = Vector3(rect.get_center().x, BODY_HIGH * 0.5, rect.get_center().y)
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(rect.size.x, BODY_HIGH, rect.size.y)
+		var collision := CollisionShape3D.new()
+		collision.shape = shape
+		body.add_child(collision)
+		own(body)
+
+
+func _block(rect: Rect2) -> void:
+	layout.blocks.append(rect)
+	_refresh_nav(rect)
+
+
+func _unblock(rect: Rect2) -> void:
+	var at := layout.blocks.find(rect)
+	if at >= 0:
+		layout.blocks.remove_at(at)
+	_refresh_nav(rect)
+
+
+func _refresh_nav(rect: Rect2) -> void:
+	if is_instance_valid(arena) and arena.nav != null:
+		arena.nav.open(rect)
+
+
+# --- the record ----------------------------------------------------------------------
+
+func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
+	_killed += 1
+
+
+func _on_enemy_fell(_enemy: Node3D, at: Vector3) -> void:
+	if on_pit(at):
+		count("fell")
+
+
+func _on_player_hit(hit: HitInfo) -> void:
+	if hit != null and is_instance_valid(player) and near_pit(player.global_position, EDGE_NEAR):
+		count("edge_damage", hit.amount)
+
+
+## True when `world` is over a fallen section.
+func on_pit(world: Vector3) -> bool:
+	return near_pit(world, 0.0)
+
+
+func near_pit(world: Vector3, margin: float) -> bool:
+	if layout == null:
+		return false
+	var at := _local(world)
+	for index in sections.size():
+		if fallen[index] and sections[index].grow(margin).has_point(at):
+			return true
+	return false
+
+
+# --- helpers -------------------------------------------------------------------------
+
+## A room of tier 2 (the workshops' look).
+func _tier_two() -> bool:
+	return String(layout.id).begins_with(RoomTemplates.T2_PREFIX) or layout.id == AssemblyHall.ID
+
+
+## The room's enemies by its waves' table (the director's).
+func _room_enemies() -> int:
+	var total := 0
+	var rows: Variant = director.get(&"_room_waves") if is_instance_valid(director) else null
+	if rows is Array:
+		for wave: Variant in rows:
+			if wave is Array:
+				total += (wave as Array).size()
+	return total
+
+
+func _draw_period() -> float:
+	var spread := knob(&"decree/capital_period_spread")
+	return knob(&"decree/capital_period") + rng.randf_range(-spread, spread)
+
+
+func _local(world: Vector3) -> Vector2:
+	var local := arena.to_local(world) if is_instance_valid(arena) else world
+	return Vector2(local.x, local.z)
+
+
+func _on(world: Vector3, rect: Rect2) -> bool:
+	return rect.has_point(_local(world))
+
+
+func _world_way(way: Vector2) -> Vector3:
+	var basis := arena.global_basis if is_instance_valid(arena) else Basis.IDENTITY
+	return (basis * Vector3(way.x, 0.0, way.y)).normalized()
+
+
+## The way from `at` (in `rect`) out of it by its nearest side, toward the floor
+## that stays (a side on a fallen neighbour or a wall is passed over).
+func _way_off(rect: Rect2, at: Vector2) -> Vector2:
+	var options: Array = [
+		[at.x - rect.position.x, Vector2.LEFT], [rect.end.x - at.x, Vector2.RIGHT],
+		[at.y - rect.position.y, Vector2.UP], [rect.end.y - at.y, Vector2.DOWN],
+	]
+	options.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var room := layout.bounds().grow(-0.5)
+	for option: Array in options:
+		var way: Vector2 = option[1]
+		var past := at + way * (float(option[0]) + 0.6)
+		if room.has_point(past) and not _on_fallen(past):
+			return way
+	return options[0][1]
+
+
+func _distance_off(rect: Rect2, at: Vector2) -> float:
+	var way := _way_off(rect, at)
+	if way == Vector2.LEFT:
+		return at.x - rect.position.x
+	if way == Vector2.RIGHT:
+		return rect.end.x - at.x
+	if way == Vector2.UP:
+		return at.y - rect.position.y
+	return rect.end.y - at.y
+
+
+func _on_fallen(at: Vector2) -> bool:
+	for index in sections.size():
+		if fallen[index] and sections[index].has_point(at):
+			return true
+	return false
+
+
+func _outline(rect: Rect2) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	for corner: Vector2 in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
+		points.append(arena.to_global(Vector3(corner.x, 0.0, corner.y)))
+	return points
+
+
+## The section's cracks: a quad of dark lines over its floor (its own texture,
+## drawn by its seed), fading in.
+func _make_cracks(rect: Rect2) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	mesh.name = "CapitalCracks"
+	var quad := PlaneMesh.new()
+	quad.size = rect.size
+	mesh.mesh = quad
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_texture = CapitalPit.cracks_texture(rng.randi())
+	material.albedo_color = Color(1.0, 1.0, 1.0, 0.25)
+	material.roughness = 1.0
+	mesh.material_override = material
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.position = Vector3(rect.get_center().x, 0.012, rect.get_center().y)
+	return mesh
+
+
+func _make_dust(rect: Rect2, amount: int, life: float) -> CPUParticles3D:
+	var mote := SphereMesh.new()
+	mote.radius = 0.06
+	mote.height = 0.12
+	mote.radial_segments = 6
+	mote.rings = 3
+	var grey := StandardMaterial3D.new()
+	grey.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	grey.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	grey.vertex_color_use_as_albedo = true
+	mote.material = grey
+	var dust := CPUParticles3D.new()
+	dust.name = "CapitalDust"
+	dust.mesh = mote
+	dust.amount = amount
+	dust.lifetime = life
+	dust.emitting = false
+	dust.position = Vector3(rect.get_center().x, 0.1, rect.get_center().y)
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(rect.size.x * 0.45, 0.05, rect.size.y * 0.45)
+	dust.direction = Vector3.UP
+	dust.spread = 35.0
+	dust.gravity = Vector3(0.0, -1.5, 0.0)
+	dust.initial_velocity_min = 0.4
+	dust.initial_velocity_max = 1.4
+	var fade := Gradient.new()
+	fade.set_color(0, DUST_COLOR)
+	fade.set_color(1, Color(DUST_COLOR, 0.0))
+	dust.color_ramp = fade
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return dust

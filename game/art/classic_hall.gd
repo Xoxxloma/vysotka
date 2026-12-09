@@ -28,7 +28,7 @@ class_name ClassicHall
 extends RefCounted
 
 const KEY := &"t2/classic"
-const HALLS: Array[StringName] = [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room", &"t2_sewing_hall", &"brigade_hall"]
+const HALLS: Array[StringName] = [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room", &"t2_sewing_hall", &"brigade_hall", &"t2_capital_shop", &"t2_capital_bay"]
 ## Task 31.9: the rooms in its order with no double far wall.
 const TRIMMED: Array[StringName] = [&"t2_corridor_t", &"t2_corridor_l", &"t2_gallery_v2", &"t2_dormitory"]
 const SEED := 3013

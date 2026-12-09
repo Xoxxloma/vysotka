@@ -1,0 +1,278 @@
+## Rules §8ям.6 (task 31.11; the lead's 093642f): «Капремонт» in the real scene -
+## its own rooms (two a tier, CapitalRooms); the floor's sections
+## (decree/capital_cell 4 m, a size's rest to the edges), none by a door or a
+## way in or under a thing; a fall by the clock (decree/capital_period 10-12 s)
+## or sooner by the kills (1/N of the room's enemies), never within
+## decree/capital_gap; its warning decree/capital_warn 3 s (a red outline,
+## cracks, dust; the enemies walk off it, a stunned one stays); fallen, a pit:
+## a flung enemy falls, one on it falls with it, the hero never - set out beside
+## it, its edge a wall to him in a dash too; the floor stays joined to the doors,
+## ~decree/capital_keep 40 % of it at most down... left; its look no black
+## hole; the record's counters.
+extends TestCase
+
+const MAIN_SCENE := preload("res://main.tscn")
+const SOURCE := &"test_capital31"
+const CAPITAL := preload("res://run/decrees/capital.gd")
+
+var _scene: Node
+var _director: RunDirector
+
+
+func cleanup() -> void:
+	_close()
+	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
+	if tree != null:
+		tree.paused = false
+	super()
+
+
+## The scene gone (between a test's runs; its checks and knobs kept).
+func _close() -> void:
+	if _scene != null and is_instance_valid(_scene):
+		if _scene.get_parent() != null:
+			_scene.get_parent().remove_child(_scene)
+		_scene.free()
+	_scene = null
+	_director = null
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+## The real scene on `tier`, «Капремонт» forced (decree/force 1).
+func _run(tier: int = 1, seed: int = 31110) -> void:
+	_knob(&"decree/force", 1.0)
+	_knob(&"run/tiers", float(maxi(tier, 1)))
+	_knob(&"run/start_tier", float(tier))
+	_knob(&"wave/spawn_telegraph", 0.0)
+	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(4)
+	_director = _scene.get(&"director")
+
+
+## Into the tier's first fighting room: its decree (null without one).
+func _fight() -> Decree:
+	for index in _director.run.tier.size():
+		if Decree.fits(_director.run.tier.type_of(index + 1)):
+			_director.run.room = index + 1
+			_director.call(&"_start_tier_room")
+			await physics_frames(3)
+			return _director.decree()
+	return null
+
+
+func _player() -> Player:
+	return _scene.get(&"player") as Player
+
+
+## Quick falls for the mechanics' tests (their numbers by their own knobs).
+func _quick() -> void:
+	_knob(&"decree/capital_period", 2.0)
+	_knob(&"decree/capital_period_spread", 0.0)
+	_knob(&"decree/capital_gap", 1.0)
+	_knob(&"decree/capital_warn", 0.6)
+
+
+func _until(what: Callable, most: float) -> bool:
+	var left := most
+	while left > 0.0:
+		if what.call():
+			return true
+		await physics_frames(1)
+		left -= 1.0 / 60.0
+	return what.call()
+
+
+func test_its_rooms_and_their_sections() -> bool:
+	for tier: int in [1, 2]:
+		await _run(tier)
+		var decree := await _fight()
+		check(decree != null and decree.id == Decree.CAPITAL, "control: tier %d's fight «Капремонт»" % tier)
+		if decree == null:
+			_close()
+			continue
+		var layout := _director.get(&"_arena").layout as RoomLayout
+		var ids: Array[StringName] = CapitalRooms.TIER_1 if tier == 1 else CapitalRooms.TIER_2
+		var place := StringName(String(layout.id).trim_suffix(AssemblyPicks.MIRRORED))
+		check(ids.has(place), "§8ям.6 tier %d: one of its own rooms (%s)" % [tier, layout.id])
+		var sections: Array[Rect2] = decree.get(&"sections")
+		var can_fall: Array[bool] = decree.get(&"can_fall")
+		check(sections.size() >= 12, "control: its sections (%d)" % sections.size())
+		var area := 0.0
+		for rect in sections:
+			area += rect.get_area()
+			check(rect.size.x >= 1.6 and rect.size.y >= 1.6, "§8ям.6 no section narrower than 1.6 m (R-55): %s" % rect)
+		check_near(area, layout.bounds().get_area(), "§8ям.6 its sections the whole floor", 0.01)
+		for index in sections.size():
+			if not can_fall[index]:
+				continue
+			for door in layout.doors:
+				check(not sections[index].grow(2.0).has_point(door), "§8ям.6 none falls within 2 m of a door")
+			for way in layout.entry_points:
+				check(not sections[index].grow(2.0).has_point(way), "§8ям.6 none falls within 2 m of a way in")
+			for obstacle in layout.obstacles:
+				check(not obstacle.intersects(sections[index]), "§8ям.6 none falls under a thing or a column")
+		var due := int(decree.get(&"falls_due"))
+		check(due >= 4, "control: falls due %d of %d (%d may)" % [due, sections.size(), can_fall.count(true)])
+		check(float(sections.size() - due) / float(sections.size()) >= Decree.knobs_of(Decree.CAPITAL)[&"decree/capital_keep"] - 0.05, "§8ям.6 ~40 %% of the floor kept: %d of %d" % [sections.size() - due, sections.size()])
+		check(float(sections.size() - due) / float(sections.size()) <= 0.5, "§8ям.6 down to ~40 %%, not far over: %d of %d kept" % [sections.size() - due, sections.size()])
+		_close()
+	# A size's rest goes to its edge cells.
+	var cuts: Array[float] = CAPITAL._cuts(0.0, 22.0, 4.0)
+	check_eq(cuts, [0.0, 5.0, 9.0, 13.0, 17.0, 22.0] as Array[float], "§8ям.6 22 m in 4 m cells: the 2 m rest to the edges")
+	return true
+
+
+func test_a_fall_its_warning_its_pit() -> bool:
+	_quick()
+	await _run(1)
+	var decree := await _fight()
+	check(decree != null, "control: the decree")
+	if decree == null:
+		return true
+	_player().health.invulnerable = true
+	var arena := _director.get(&"_arena") as Arena
+	check(await _until(func() -> bool: return int(decree.get(&"warned")) >= 0, 4.0), "§8ям.6 a section warned by the clock")
+	var index := int(decree.get(&"warned"))
+	var rect: Rect2 = (decree.get(&"sections") as Array)[index]
+	await physics_frames(2)
+	check(arena.layout.blocks.has(rect), "§8ям.6 warned, its floor off the enemies' ways")
+	check(arena.find_child("CapitalCracks", true, false) != null, "§8ям.6 its cracks")
+	var telegraph := arena.find_child("CapitalTelegraph", true, false) as Telegraph
+	check(telegraph != null and telegraph.visible, "§8ям.6 its red outline (a danger's telegraph)")
+	var frames := 2
+	while not (decree.get(&"fallen") as Array)[index] and frames < 120:
+		await physics_frames(1)
+		frames += 1
+	check_near(float(frames) / 60.0, 0.6, "§8ям.6 it falls decree/capital_warn after its warning", 0.05)
+	check(arena.layout.drops.has(rect), "§8ям.6 fallen, a pit: a flung enemy falls there")
+	check(not arena.layout.blocks.has(rect), "control: its block become a drop")
+	check(arena.find_child("CapitalEdge%d" % index, true, false) != null and arena.find_child("CapitalRail%d" % index, true, false) != null, "§8ям.6 its edge a wall to the hero, a rail to the walkers")
+	var pit := arena.find_child("CapitalPit%d" % index, true, false)
+	check(pit != null and (pit.get_node(^"Well") as MeshInstance3D).material_override is ShaderMaterial, "§8ям.6 its look the shaft of a floor down (no black hole)")
+	check_eq(int(decree.counters.get("sections", 0.0)), 1, "§8ям.5 the record counts it")
+	return true
+
+
+func test_the_enemies_walk_off_one_stunned_falls() -> bool:
+	_quick()
+	_knob(&"decree/capital_warn", 2.5)
+	await _run(1)
+	var decree := await _fight()
+	if decree == null:
+		check(false, "control: the decree")
+		return true
+	_player().health.invulnerable = true
+	var arena := _director.get(&"_arena") as Arena
+	var waves := _director.get(&"_waves") as WaveDirector
+	check(await _until(func() -> bool: return waves.get_enemies().size() >= 2, 6.0), "control: two enemies in")
+	check(await _until(func() -> bool: return int(decree.get(&"warned")) >= 0, 4.0), "control: a section warned")
+	var index := int(decree.get(&"warned"))
+	var rect: Rect2 = (decree.get(&"sections") as Array)[index]
+	var middle := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
+	var enemies := waves.get_enemies()
+	var walker := enemies[0] as Enemy
+	var stunned := enemies[1] as Enemy
+	walker.global_position = middle + Vector3(-0.6, 0.0, 0.0)
+	stunned.global_position = middle + Vector3(0.6, 0.0, 0.0)
+	stunned.stun(10.0)
+	var fell := [0]
+	Events.enemy_fell.connect(func(_e: Node3D, _at: Vector3) -> void: fell[0] = int(fell[0]) + 1)
+	await _until(func() -> bool: return (decree.get(&"fallen") as Array)[index], 4.0)
+	await physics_frames(2)
+	check(is_instance_valid(walker) and not walker.health.is_dead() and not rect.has_point(Vector2(arena.to_local(walker.global_position).x, arena.to_local(walker.global_position).z)), "§8ям.6 an enemy walks off the cracked section")
+	check(not is_instance_valid(stunned) or stunned.health.is_dead(), "§8ям.6 a stunned one on it falls with it")
+	check(int(fell[0]) >= 1 and float(decree.counters.get("fell", 0.0)) >= 1.0, "§8ям.5 its fall counted: %d" % int(decree.counters.get("fell", 0.0)))
+	return true
+
+
+func test_the_hero_never_falls() -> bool:
+	_quick()
+	await _run(1)
+	var decree := await _fight()
+	if decree == null:
+		check(false, "control: the decree")
+		return true
+	var hero := _player()
+	hero.health.invulnerable = true
+	var arena := _director.get(&"_arena") as Arena
+	check(await _until(func() -> bool: return int(decree.get(&"warned")) >= 0, 4.0), "control: a section warned")
+	var index := int(decree.get(&"warned"))
+	var rect: Rect2 = (decree.get(&"sections") as Array)[index]
+	hero.teleport(arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y)))
+	await _until(func() -> bool: return (decree.get(&"fallen") as Array)[index], 3.0)
+	await physics_frames(2)
+	var at := arena.to_local(hero.global_position)
+	check(not rect.has_point(Vector2(at.x, at.z)), "§8ям.6 the hero on it as it falls set out beside it: %s" % at)
+	check(not hero.health.is_dead(), "§8ям.6 he never falls")
+	# A dash at it from beside: its edge a wall to him.
+	var way := Vector3(rect.get_center().x - at.x, 0.0, rect.get_center().y - at.z).normalized()
+	var inside := 0
+	for frame in 40:
+		hero.velocity = way * 17.5
+		hero.move_and_slide()
+		var now := arena.to_local(hero.global_position)
+		if rect.grow(-0.05).has_point(Vector2(now.x, now.z)):
+			inside += 1
+		await physics_frames(1)
+	check_eq(inside, 0, "§8ям.6 run or dash at it, its edge holds him")
+	return true
+
+
+func test_kills_bring_the_next_sooner_never_within_the_gap() -> bool:
+	_knob(&"decree/capital_period", 60.0)
+	_knob(&"decree/capital_period_spread", 0.0)
+	_knob(&"decree/capital_gap", 4.0)
+	_knob(&"decree/capital_warn", 0.6)
+	await _run(1)
+	var decree := await _fight()
+	if decree == null:
+		check(false, "control: the decree")
+		return true
+	_player().health.invulnerable = true
+	await physics_frames(10)
+	check_eq(int(decree.get(&"warned")), -1, "control: no fall by the clock (60 s)")
+	# The room's 1/N enemies down: the next warned (not before the gap from the room's start).
+	var due := int(decree.get(&"falls_due"))
+	var total := int(decree.get(&"_enemies_total"))
+	var need := ceili(float(total) / float(due))
+	for _k in need:
+		decree.call(&"_on_enemy_died", null, null)
+	check(await _until(func() -> bool: return int(decree.get(&"warned")) >= 0, 5.0), "§8ям.6 1/N of the room's enemies down (%d of %d): the next sooner" % [need, total])
+	await _until(func() -> bool: return (decree.get(&"fallen") as Array).has(true), 2.0)
+	# Another 1/N at once: not before the gap.
+	for _k in need:
+		decree.call(&"_on_enemy_died", null, null)
+	var frames := 0
+	while int(decree.get(&"warned")) < 0 and frames < 600:
+		await physics_frames(1)
+		frames += 1
+	check(float(frames) / 60.0 + 0.6 >= 4.0 - 0.1, "§8ям.6 never within decree/capital_gap 4 s of the last: %.2f s" % (float(frames) / 60.0 + 0.6))
+	return true
+
+
+func test_the_floor_stays_joined_to_the_doors() -> bool:
+	_quick()
+	_knob(&"decree/capital_period", 0.5)
+	_knob(&"decree/capital_gap", 0.6)
+	_knob(&"decree/capital_warn", 0.2)
+	for tier: int in [1, 2]:
+		await _run(tier, 31120 + tier)
+		var decree := await _fight()
+		if decree == null:
+			check(false, "control: the decree")
+			continue
+		_player().health.invulnerable = true
+		var due := int(decree.get(&"falls_due"))
+		await _until(func() -> bool: return (decree.get(&"fallen") as Array).count(true) >= due or (int(decree.get(&"warned")) < 0 and int(decree.call(&"next_section")) < 0), 40.0)
+		var fallen: Array = decree.get(&"fallen")
+		check(fallen.count(true) >= 3, "control: tier %d: falls (%d of %d due)" % [tier, fallen.count(true), due])
+		# Every standing section reached from a door's along shared sides.
+		check(bool(decree.call(&"_keeps_floor_joined", -1)), "§8ям.6 tier %d: the floor left joined to the doors (%d down)" % [tier, fallen.count(true)])
+		_close()
+	return true

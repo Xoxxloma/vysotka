@@ -188,6 +188,9 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 
 static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 	var layout: RoomLayout
+	# Rules §8ям.6 (task 31.11): «Капремонт»'s own rooms (tier 2's by Workshops.make).
+	if CapitalRooms.IDS.has(id):
+		return CapitalRooms.make(id, mirrored)
 	# The long corridor lays its own walls, ways in and hazards (CorridorTemplate).
 	if id == CorridorTemplate.ID:
 		return CorridorTemplate.make(mirrored)
