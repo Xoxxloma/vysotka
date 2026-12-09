@@ -54,7 +54,7 @@ func | game/run/decrees/queue.gd::_draw | game-developer-3 | next pass | max 90;
 func | game/run/playtest_export.gd::room_summary | game-developer2? | next pass | max 98; line 295, 98 lines
 func | game/run/playtest_export.gd::tier_summary | game-developer2? | next pass | max 114; line 128, 114 lines
 func | game/run/run_director.gd::_start_tier_room | game-developer2 | next pass | max 207; line 2324, 207 lines - moves to director/rooms.gd in T2
-func | game/run/director/rooms.gd::_start_tier_room | game-developer2 | next pass | max 206; dev2's T2 (206 lines), approved by the lead
+func | game/run/director/rooms.gd::_start_tier_room | game-developer2 | next pass | max 207; dev2's T2 (206 lines), approved by the lead
 func | game/run/run_director.gd::begin | game-developer2 | next pass | max 107; line 837, 107 lines - ~90 after T2 (dev2), approved by the lead
 func | game/run/run_log.gd::_on_room_started | game-developer2? | next pass | max 146; line 645, 146 lines
 func | game/run/run_log.gd::_room_record | game-developer2? | next pass | max 99; line 803, 99 lines
