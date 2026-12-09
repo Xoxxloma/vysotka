@@ -377,6 +377,37 @@ static func open_sides(layout: RoomLayout, hole: Rect2) -> Array[Vector2]:
 	return out
 
 
+## Task 31.9b (art/pit_edge.gd, tier 2's holes as the lift's): the angle iron
+## round `hole` on its `open` sides, its yellow-black band and (`railings`)
+## its low tube railing under `edge`, `top` the floor's height.
+static func frame(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2], railings: bool) -> void:
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = COLOR_STEEL
+	steel.metallic = 0.6
+	steel.roughness = 0.45
+	var half := hole.size * 0.5
+	var centre := hole.get_center()
+	for side in open:
+		var along_x := side.y != 0.0
+		var length := hole.size.x if along_x else hole.size.y
+		var angle := BoxMesh.new()
+		angle.size = Vector3(length + ANGLE_WIDTH * 2.0, ANGLE_HEIGHT, ANGLE_WIDTH) if along_x else Vector3(ANGLE_WIDTH, ANGLE_HEIGHT, length + ANGLE_WIDTH * 2.0)
+		angle.material = steel
+		var bar := MeshInstance3D.new()
+		bar.name = "Angle%d" % edge.get_child_count()
+		bar.mesh = angle
+		var at := centre + side * (half + Vector2(ANGLE_WIDTH, ANGLE_WIDTH) * 0.5)
+		bar.position = Vector3(at.x, top + ANGLE_HEIGHT * 0.5, at.y)
+		edge.add_child(bar)
+	_band(edge, hole, top, open)
+	if railings:
+		var railing := _railing(hole, top, open, steel)
+		if railing.get_child_count() > 0:
+			edge.add_child(railing)
+		else:
+			railing.free()
+
+
 ## Task 29: the yellow-black band round the frame on its `open` sides - stripes
 ## LIFT_STRIPE long across it, the workshops' markings (MARKINGS_GROUP).
 static func _band(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2]) -> void:

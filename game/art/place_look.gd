@@ -16,6 +16,8 @@ const DECALS: Dictionary[String, String] = {
 	"puddle": "puddle_decal.png", "debris": "debris_decal.png",
 	# Task 5: the paper of the rooms (the lead's decals with alpha).
 	"newspapers": "newspapers_decal.png", "folders": "folders_decal.png",
+	# Task 31.9b (rules §8ял.9): the machines' shavings - tier 2's floor in order.
+	"shavings": "shavings_decal.png",
 }
 ## A patch's picture repeats every this many metres; it lies this high over the
 ## tiles; its pictures are darker than the tiles: lifted to stay lighter than

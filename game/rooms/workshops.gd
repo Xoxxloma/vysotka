@@ -80,6 +80,8 @@ const VENT_FORMS: Array[StringName] = [&"vent_box", &"tech_floor", &"vent_ducts"
 ## on the floor before them, the shop's name on the far wall. Tier 1's corridors,
 ## the dormitory and the vents keep their look (the author, §8як.6).
 const FACTORY_FORMS: Array[StringName] = [&"shop_hall", &"lathe_hall", &"foundry", &"shaft_room", &"sewing_hall", &"small_shop"]
+## Task 31.9b: tier 2's floor in order (no class_name of its own).
+const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
 ## The machines whose numbers are stencilled (kits of the forms).
 const NUMBERED: Array[String] = ["cnc_lathe", "machine_stub", "shop_machine_row", "sewing_row", "mould_row", "assembly_line", "cupola", "cutting_table", "winch"]
 const NUMBER_HEIGHT := 0.32
@@ -126,6 +128,8 @@ static func make(id: StringName, mirrored: bool, picks: AssemblyPicks, seed: int
 	# Task 28 §5: the meat proxies - after the hazards, the assemblies and the
 	# mounts (each as it was), by a seed of their own.
 	MeatProxies.place(layout, form, seed)
+	# Task 31.9b (rules §8ял.9): the floor in order - no tier 1's dirt and rubble.
+	WORKSHOP_FLOOR.tidy(layout)
 	return layout
 
 

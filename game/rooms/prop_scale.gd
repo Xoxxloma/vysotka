@@ -25,7 +25,7 @@ const JUNK := &"junk"
 const NONE := &""
 ## The category of each kit (game/rooms/kits). A kit not here is NONE.
 const KITS: Dictionary[String, StringName] = {
-	"barricade": JUNK, "chair_row": FURNITURE, "collapse": JUNK, "construction": JUNK,
+	"barricade": JUNK, "chair_row": FURNITURE, "collapse": JUNK, "crate_stack": JUNK, "construction": JUNK,
 	"dining_table": FURNITURE, "dive_seat": FURNITURE, "edge_debris": JUNK,
 	"electrical": APPLIANCE, "family_corner": APPLIANCE, "family_corner_tv": APPLIANCE,
 	"fled": JUNK, "hangers": FURNITURE, "junk": JUNK, "pit_rebar": NONE,

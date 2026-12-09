@@ -17,6 +17,8 @@ extends RefCounted
 const WALL_TEXTURE_PATH := "res://art/textures/wall_corridor.png"
 ## Everything dress() adds hangs under a node of this name in the room's geometry.
 const LOOK_NAME := "Look"
+## Task 31.9b: tier 2's floor in order (no class_name of its own).
+const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
 ## The wall texture covers this many metres: its two tones split at 1.7 m.
 const WALL_TILE := 3.0
 ## Tiles of the floor and how many of them one texture holds.
@@ -239,7 +241,15 @@ static func _hide_blocks(geometry: Node3D, layout: RoomLayout) -> void:
 
 
 ## Dresses `arena` (built a moment ago). Nothing happens without the art.
+## Task 31.9b (rules §8ял.9): tier 2's floor in order while its kits are made -
+## their spills swapped (WorkshopFloor's SPILLS, Kit.spill_swaps), cleared after.
 static func dress(arena: Arena) -> void:
+	Kit.spill_swaps = WORKSHOP_FLOOR.SPILLS if arena != null and WORKSHOP_FLOOR.on(arena.layout) else {}
+	_dress(arena)
+	Kit.spill_swaps = {}
+
+
+static func _dress(arena: Arena) -> void:
 	if not available():
 		return
 	var geometry := arena.get_node_or_null(^"Geometry") as Node3D
@@ -780,7 +790,8 @@ static func floor_material(layout: RoomLayout) -> StandardMaterial3D:
 		RoomLayout.SURFACE_DUCT:
 			material = DuctSurfaces.duct_floor()
 		RoomLayout.SURFACE_CONCRETE:
-			material = DuctSurfaces.concrete()
+			# Task 31.9b: tier 2's concrete with no damp's dark blots.
+			material = DuctSurfaces.concrete(WORKSHOP_FLOOR.on(layout))
 		RoomLayout.SURFACE_FACTORY:
 			material = T2Materials.factory_floor()
 		_:

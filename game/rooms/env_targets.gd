@@ -156,6 +156,11 @@ static func place(layout: RoomLayout) -> void:
 			break
 
 
+## Task 31.9b: tier 2's floor in order, the clean openings' edge.
+const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
+const PIT_EDGE := preload("res://art/pit_edge.gd")
+
+
 ## Builds the objects of `arena`'s layout under its geometry.
 static func build(arena: Arena, geometry: Node3D) -> void:
 	var layout := arena.layout
@@ -163,8 +168,16 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PANEL, at, layout.inward_normal(at)))
 	for at in layout.pipes:
 		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)))
+	# Task 31.9b (rules §8ял.9): tier 2's drops clean openings - the lift's steel
+	# edge on their sides that face the room, no broken rim (the workshops');
+	# tier 1's and the ventilation's as they were.
+	var clean: bool = WORKSHOP_FLOOR.on(layout)
 	for index in layout.drops.size():
-		geometry.add_child(_drop(layout.drops[index], index))
+		geometry.add_child(_drop(layout.drops[index], index, not clean))
+		if clean:
+			# The well under it as «Капремонт»'s falls have it (CapitalPit, no broken lip).
+			geometry.add_child(CapitalPit.make(layout.drops[index], false))
+			PIT_EDGE.build(layout.drops[index], geometry, ShaftLook.open_sides(layout, layout.drops[index]), true)
 	for at in layout.barrels:
 		# Its front to the player's way in.
 		var facing := (layout.player_spawn - at).normalized() if layout.player_spawn != at else Vector2(0.0, 1.0)
@@ -398,7 +411,7 @@ static func striped_frame(size: Vector2, bar: float, depth: float) -> Node3D:
 
 ## A drop of the room (the gallery's edge, a pit): a body on the `rail` layer
 ## over it, the void black, the shaft's striped edge on the floor round it.
-static func _drop(rect: Rect2, index: int) -> StaticBody3D:
+static func _drop(rect: Rect2, index: int, broken_rim: bool = true) -> StaticBody3D:
 	var centre := rect.get_center()
 	var body := StaticBody3D.new()
 	body.name = DROP_NAME % index
@@ -422,9 +435,15 @@ static func _drop(rect: Rect2, index: int) -> StaticBody3D:
 	void_mesh.mesh = plane
 	void_mesh.position = Vector3(0.0, floor_y + 0.025, 0.0)
 	void_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.add_child(void_mesh)
-	# Task 4: no striped frame - the broken floor's rim round the void.
-	body.add_child(_rim(rect, floor_y))
+	# (Tier 2's clean opening a well instead: no black sheet over it.)
+	if broken_rim:
+		body.add_child(void_mesh)
+	else:
+		void_mesh.free()
+	# Task 4: no striped frame - the broken floor's rim round the void (tier 2's
+	# clean openings their steel edge instead, built by build()).
+	if broken_rim:
+		body.add_child(_rim(rect, floor_y))
 	return body
 
 
