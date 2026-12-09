@@ -1,4 +1,4 @@
-"""Task 31.10 (rules §8ям.2): the six decrees' signs - vector line pictograms, one
+"""Task 31.10 (rules §8ям.2): the decrees' signs - vector line pictograms, one
 line width, white on clear (the game tints them the Housekeeper's amber,
 NeonLook.AMBER). Each icon is a list of strokes in a 100 x 100 box:
 
@@ -27,6 +27,11 @@ SUPER = 8
 
 def _wave(y, amp=6.0, x0=10.0, x1=90.0, waves=2.0, steps=32):
     return [(x0 + (x1 - x0) * i / steps, y + amp * math.sin(2.0 * math.pi * waves * i / steps)) for i in range(steps + 1)]
+
+
+def _arc(cx, cy, r, a0, a1, steps=24):
+    """Points of a circle's arc from angle a0 to a1 (degrees, y down)."""
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / steps)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / steps))) for i in range(steps + 1)]
 
 
 def _arrow(tip, way):
@@ -84,6 +89,13 @@ ICONS = {
         ("line", [(48, 56), (36, 72), (20, 70)]),
         ("line", [(8, 40), (24, 40)]),
         ("line", [(12, 54), (30, 54)]),
+    ],
+    # Тяжёлое решение (§8ям.12а): a kettlebell - its handle flaring out of the
+    # shoulders, flat on top (a narrow arch read as a padlock), a flat foot.
+    "heavy": [
+        ("circle", (50, 62), 28),
+        ("line", [(35, 44), (29, 22)] + _arc(38, 21, 9, 175, 270) + [(38, 12), (62, 12)] + _arc(62, 21, 9, 270, 365) + [(71, 22), (65, 44)]),
+        ("line", [(38, 91), (62, 91)]),
     ],
 }
 
