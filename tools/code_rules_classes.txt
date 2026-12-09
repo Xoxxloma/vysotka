@@ -46,6 +46,7 @@ BrigadeWorker
 Brute
 BruteArmor
 BruteLook
+BruteShare
 CameraRig
 CapitalPit
 CapitalRooms

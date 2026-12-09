@@ -887,7 +887,7 @@ static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path:
 			var creep := {"role": LevelTable.CREEP, "elite": false}
 			wave.append(creep)
 			creeps.append(creep)
-	return rows
+	return BruteShare.apply(rows, tier)
 
 
 ## Rules §8як.17: a healer's room - fighting room `ordinal` of the tier from

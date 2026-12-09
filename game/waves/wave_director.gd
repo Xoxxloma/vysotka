@@ -141,6 +141,7 @@ func start(
 	_rng = rng
 	# §8ц.3: the guard's own draws by the room's seed (its other draws as they were).
 	_guard_rng.seed = hash([rng.seed, &"house_guard"])
+	_armor_rng.seed = hash([rng.seed, &"brute_armor"])
 	wave_count = _waves.size()
 	_target_health = target.get_node_or_null(^"Health") as Health
 	if _target_health != null:
@@ -220,6 +221,8 @@ var bare_elites: int = 0
 ## house/guard_share of the creeps, shooters and shock-workers that come.
 var house_guard: StringName = &""
 var _guard_rng := RandomNumberGenerator.new()
+## §8ям.12б (31.17b): the brutes' and loaders' armour drawn on its own (the room's other draws as they were).
+var _armor_rng := RandomNumberGenerator.new()
 
 
 ## Rules §8т.2 (task 21): an enemy made by someone else (the fused the room's
@@ -911,6 +914,8 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 		HouseGuard.put(enemy as Node3D, house_guard)
 	var parent: Node = spawn_parent if spawn_parent != null else self
 	var parent_3d := parent as Node3D
+	if enemy is Brute:
+		(enemy as Brute).armored_roll = _armor_rng.randf()
 	# Placed before add_child, so physics interpolation starts at the spawn point.
 	enemy.position = parent_3d.to_local(at) if parent_3d != null else at
 	parent.add_child(enemy)

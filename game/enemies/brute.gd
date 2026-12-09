@@ -35,6 +35,9 @@ enum State { IDLE, CHASE, TELEGRAPH, RECOVERY, PISTON, JAMMED, CHARGE_WINDUP, CH
 
 const TUNING: Dictionary[StringName, float] = {
 	&"brute/hp": 120.0,
+	## Rules §8ям.12б (31.17b, the author: «броню только на 30 % врагов»): the share
+	## of the brutes and loaders of the waves armoured in the drum's loop.
+	&"brute/armored_share": 0.3,
 	## Task 4: 0.9 of the creep's walk (creep/speed 6.6).
 	&"brute/speed": 6.0,
 	&"brute/attack_range": 3.0,
@@ -138,6 +141,9 @@ var _charge_cooldown_left: float = 0.0
 ## The grab: which way it reaches (fixed as the windup begins), the hero held.
 var _grab_direction: Vector3 = Vector3.FORWARD
 var _held: Player = null
+## §8ям.12б: its armour's draw, set by the wave it comes with (WaveDirector); -1
+## for one put by no wave (a test's, a script's) - armoured as before.
+var armored_roll: float = -1.0
 
 
 func _init() -> void:
@@ -147,9 +153,15 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
-	# Rules §8в.13: in the drum's loop it comes armoured.
-	if Guards.loop_on() and health != null:
+	# Rules §8в.13: in the drum's loop it comes armoured - since §8ям.12б only
+	# brute/armored_share of the waves' (an elite always).
+	if Guards.loop_on() and health != null and wears_armor():
 		BruteArmor.attach(self)
+
+
+## §8ям.12б: armoured in the loop - an elite, one of no wave's draw, or by its draw.
+func wears_armor() -> bool:
+	return is_elite or armored_roll < 0.0 or armored_roll < Tuning.f(&"brute/armored_share", TUNING[&"brute/armored_share"])
 
 
 ## Its armour (rules §8в.13); null outside the drum's loop.
