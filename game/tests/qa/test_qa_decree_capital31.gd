@@ -24,11 +24,13 @@ const KEEP := 0.4
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"decree/force": 1.0, &"run/structure": 1.0,
-	&"decree/capital_group": 1.0, &"decree/capital_start": 0.0,
+	&"decree/capital_group": 1.0, &"decree/capital_start": 0.0, &"decree/capital_first": -1.0,
 }
-## Rules 8yam.6 with 31.11d (197daa4 and the lead's word: two on entry): each fall a pair, two down on entry.
-const GROUP := 2
-const START := 2
+## Rules 8yam.6 with 31.11d (197daa4, a3e06f3): a fall a line of decree/capital_group 2 sections, 3 if the floor
+## left at the last wave stays over its aim; decree/capital_start 2 down on entry, 3 if tier 1 stays over 60 %
+## (game-developer2's measure sets which). The shapes below by the knob the game has.
+const GROUP_RULE: Array[int] = [2, 3]
+const START_RULE: Array[int] = [2, 3]
 
 ## The falls hastened for the ways' walk (the order and the choice as ever).
 const FAST := {
@@ -66,6 +68,7 @@ func test_no_fall_shuts_floor_off_by_the_room_s_ways() -> bool:
 		# The game's own groups and pits on entry (31.11d): the floor kept joined by them too.
 		knobs.erase(&"decree/capital_group")
 		knobs.erase(&"decree/capital_start")
+		knobs.erase(&"decree/capital_first")
 		if tier >= 2:
 			MetaStore.reach_tier(2)
 			knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
@@ -269,6 +272,7 @@ func test_the_room_meets_its_pits_and_falls_by_pairs() -> bool:
 		knobs.merge(FAST, true)
 		knobs.erase(&"decree/capital_group")
 		knobs.erase(&"decree/capital_start")
+		knobs.erase(&"decree/capital_first")
 		if tier >= 2:
 			MetaStore.reach_tier(2)
 			knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
@@ -286,14 +290,16 @@ func test_the_room_meets_its_pits_and_falls_by_pairs() -> bool:
 
 
 func _pairs_and_pits(capital: Object, tag: String) -> void:
-	check_near(game_knob(&"decree/capital_group"), float(GROUP), "§8ям.6 decree/capital_group %d" % GROUP, 0.001)
-	check_near(game_knob(&"decree/capital_start"), float(START), "§8ям.6 decree/capital_start %d" % START, 0.001)
+	var group := roundi(game_knob(&"decree/capital_group"))
+	var start := roundi(game_knob(&"decree/capital_start"))
+	check(GROUP_RULE.has(group), "§8ям.6 decree/capital_group %d - the rule's 2 or 3" % group)
+	check(START_RULE.has(start), "§8ям.6 decree/capital_start %d - the rule's 2 or 3" % start)
 	var sections: Array = capital.get(&"sections")
 	var can_fall: Array = capital.get(&"can_fall")
 	var fallen: Array = capital.get(&"fallen")
 	var at_start: Array = capital.get(&"fallen_at_start") if capital.get(&"fallen_at_start") is Array else []
-	# On entry: START down, each one a section that may fall, off the enemies' spawn marks.
-	check_eq(at_start.size(), START, "§8ям.6 %s %d sections down on entry: %s" % [tag, START, at_start])
+	# On entry: `start` down, each one a section that may fall, off the enemies' spawn marks.
+	check_eq(at_start.size(), start, "§8ям.6 %s %d sections down on entry: %s" % [tag, start, at_start])
 	for n: int in at_start:
 		check(bool(fallen[n]), "§8ям.6 %s a section down on entry is down: %d" % [tag, n])
 		check(bool(can_fall[n]), "§8ям.6 %s down on entry by the falls' rules (never by a door, under a column): %d" % [tag, n])
@@ -308,7 +314,7 @@ func _pairs_and_pits(capital: Object, tag: String) -> void:
 			var at := arena.to_local(entry["at"] as Vector3)
 			var cell := _nearest_open(reach["open"], _cell_of(Vector2(at.x, at.z)))
 			check(cell.x >= 0 and (reach["reached"] as Dictionary).has(cell), "§8ям.6 %s with the pits on entry every way in reached (a body of %.2f m): the %s way at (%.1f, %.1f)" % [tag, radius, entry.get("kind", "?"), at.x, at.z])
-	# The falls: each crack a line of GROUP, down together.
+	# The falls: each crack a line of `group`, down together.
 	var was: Array = fallen.duplicate()
 	var cracks := 0
 	var short := 0
@@ -332,8 +338,8 @@ func _pairs_and_pits(capital: Object, tag: String) -> void:
 			dropped.sort()
 			expected.sort()
 			check(dropped == expected, "§8ям.6 %s a crack's sections down in one frame: down %s, cracked %s" % [tag, dropped, expected])
-		# A new crack: a line of GROUP (fewer only by the rule's two cases - the last ones due, the floor kept
-		# joined - counted, most must be full).
+		# A new crack: a line of `group` (fewer only by the rule's two cases - the last ones due, the floor
+		# kept joined - counted, most must be full).
 		var cracked: Array = []
 		if capital.get(&"cracked") is Array:
 			for k in capital.get(&"cracked"):
@@ -342,11 +348,11 @@ func _pairs_and_pits(capital: Object, tag: String) -> void:
 			crack_now = cracked
 			cracks += 1
 			last_change = clock.now
-			if cracked.size() < GROUP:
+			if cracked.size() < group:
 				short += 1
-			check(cracked.size() <= GROUP, "§8ям.6 %s a crack of at most %d sections: %s" % [tag, GROUP, cracked])
+			check(cracked.size() <= group, "§8ям.6 %s a crack of at most %d sections: %s" % [tag, group, cracked])
 			check(_a_line(sections, cracked), "§8ям.6 %s a crack's sections in a row or a column, joined by whole sides: %s" % [tag, cracked.map(func(k: int) -> String: return str(sections[k]))])
-	print("NOTE §8ям.6 %s: %d cracks, %d short of %d" % [tag, cracks, short, GROUP])
+	print("NOTE §8ям.6 %s: %d cracks, %d short of %d" % [tag, cracks, short, group])
 	check(cracks >= 2, "control: %s cracks came: %d" % [tag, cracks])
 	check(short * 2 <= cracks, "§8ям.6 %s most cracks a full pair: %d short of %d" % [tag, short, cracks])
 
