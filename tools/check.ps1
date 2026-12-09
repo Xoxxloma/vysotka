@@ -159,6 +159,13 @@ if ($Filter -or $Chunks -le 1) {
     }
 }
 
+# The tech pass's T5: what each test process held, file by file (the runner's «mem» lines) - the peak, the
+# files that grew it most, the slowest, the caches let go; never fails the check. Its text in 4-tests.mem.txt.
+$memOut = Join-Path $logs "4-tests.mem.txt"
+Invoke-Step -Name "4m-memory" -Exe "python" -ScanLog $false `
+    -Arguments @((Join-Path $root "tools\mem_summary.py"), $logs, "--out", $memOut)
+if (Test-Path $memOut) { Get-Content $memOut -Encoding UTF8 | Select-Object -First 40 | ForEach-Object { Write-Host "       $_" } }
+
 Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
     -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $smoke, "--", "$SmokeFrames")
 
