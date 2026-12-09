@@ -142,6 +142,30 @@ func _lift_cut_colours(material: ShaderMaterial, found: Array[Array]) -> bool:
 	return true
 
 
+## Rules §8ям.6 and §8ял.9 (game-developer2's CapitalPit, under every pit of tier 2 since game-developer-3's
+## 31.9b): art/capital_pit.gdshader - the well under a pit's steel edge, its slab, walls and floor by
+## slab_color, wall_color, floor_color, mixed with the grey `grain` (CapitalPit.grain()); no emission. False
+## for any other shader.
+const CAPITAL_PIT := "res://art/capital_pit.gdshader"
+
+
+func _capital_pit_colours(material: ShaderMaterial, found: Array[Array]) -> bool:
+	if material.shader == null or material.shader.resource_path != CAPITAL_PIT:
+		return false
+	for key: StringName in [&"slab_color", &"wall_color", &"floor_color"]:
+		var value: Variant = shader_value(material, key)
+		if value is Vector3:
+			value = Color((value as Vector3).x, (value as Vector3).y, (value as Vector3).z)
+		found.append(["pit well %s" % key, value if value is Color else Color.WHITE])
+	var grain := material.get_shader_parameter(&"grain") as Texture2D
+	if grain != null:
+		var read := picture_read(grain, Color.WHITE)
+		for signal_name: StringName in SIGNALS:
+			if float(read.get(signal_name, 0)) / float(maxi(int(read.get("total", 1)), 1)) > SPECKS_SHARE:
+				found.append(["pit well grain signal", SIGNAL_PROBES[signal_name]])
+	return true
+
+
 ## §8як.18: AuraLook's shaders' code - {"ring", "glow"}; {} before its class.
 var _aura: Dictionary = {}
 var _aura_read := false
@@ -1036,6 +1060,8 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 			if _neon_colours(material, found):
 				continue
 			if xray != null and _lift_cut_colours(xray, found):
+				continue
+			if xray != null and _capital_pit_colours(xray, found):
 				continue
 			# §8як.18 (game-developer's AuraLook): the healer's ring (its ring_color) and an enemy's glow in
 			# the aura (glow_color, a material_overlay) - red, the enemy's.
