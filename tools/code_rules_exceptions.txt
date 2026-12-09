@@ -7,16 +7,16 @@ file | game/art/hologram.gd | game-developer-3? | next pass | max 1188; 1188 lin
 file | game/art/place_look.gd | game-developer2? | next pass | max 1450; 1450 lines
 file | game/drum/chamber_fx.gd | game-developer2? | next pass | max 1308; 1308 lines
 file | game/drum/drum_controller.gd | game-developer? | next pass | max 1136; 1136 lines
-file | game/drum/module_effects.gd | game-developer2? | next pass | max 1742; 1742 lines
+file | game/drum/module_effects.gd | game-developer2? | next pass | max 1737; 1737 lines
 file | game/enemies/boss.gd | game-developer? | next pass | max 2582; 2582 lines
 file | game/enemies/brigade.gd | game-developer2 | next pass | max 1611; 1611 lines
 file | game/enemies/enemy.gd | game-developer? | next pass | max 2038; 2038 lines
-file | game/player/player.gd | game-developer2? | next pass | max 1219; 1219 lines
+file | game/player/player.gd | game-developer2? | next pass | max 1214; 1214 lines
 file | game/rooms/place_rooms.gd | game-developer? | next pass | max 1535; 1535 lines
 file | game/rooms/workshops.gd | game-developer2? | next pass | max 1178; 1178 lines
 file | game/run/run_director.gd | game-developer2 | next pass | max 4908; 4908 lines - 1760 after T2 (dev2), approved by the lead
 file | game/run/run_log.gd | game-developer2? | next pass | max 2500; 2500 lines
-file | game/run/tier_plan.gd | game-developer2? | next pass | max 1034; 1034 lines
+file | game/run/tier_plan.gd | game-developer2? | next pass | max 1030; 1030 lines
 file | game/tests/qa/qa_base.gd | game-qa-setup | next pass | max 1110; 1110 lines
 file | game/tests/qa/test_qa_colors.gd | game-qa-setup | next pass | max 1590; 1590 lines
 file | game/tests/qa/test_qa_meta18.gd | game-qa-setup | next pass | max 1176; 1176 lines
@@ -96,7 +96,6 @@ func | game/tests/qa/test_qa_play25.gd::test_the_next_chamber_s_mark_and_the_mis
 func | game/tests/qa/test_qa_rewards8.gd::test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second | game-qa-setup | next pass | max 97; line 138, 97 lines
 func | game/tests/qa/test_qa_scaffold27.gd::test_every_scaffold_by_section_7 | game-qa-setup | next pass | max 147; line 338, 147 lines
 func | game/tests/qa/test_qa_sound11.gd::test_the_events_of_the_hero_and_the_drum | game-qa-setup | next pass | max 88; line 231, 88 lines
-func | game/tests/qa/test_qa_specials10.gd::_walk_the_shares | game-qa-setup | next pass | max 83; line 294, 83 lines
 func | game/tests/qa/test_qa_swing12.gd::test_the_windup_is_the_swing_over_the_telegraph_its_blow_in_the_lunge | game-qa-setup | next pass | max 82; line 41, 82 lines
 func | game/tests/qa/test_qa_trio15.gd::test_E_stops_the_work_and_turns_them_to_the_hero | game-qa-setup | next pass | max 93; line 898, 93 lines
 func | game/tests/qa/test_qa_trio15.gd::test_each_at_work_on_four_or_five_clips_never_twice_running | game-qa-setup | next pass | max 89; line 538, 89 lines
@@ -116,7 +115,6 @@ func | game/ui/install_screen.gd::_build_ui | game-developer2? | next pass | max
 func | game/ui/perk_shop_screen.gd::_build_ui | game-developer? | next pass | max 262; line 1062, 262 lines
 func | game/ui/run_overlay.gd::_ready | game-developer? | next pass | max 87; line 160, 87 lines
 func | game/ui/settings_screen.gd::_build_ui | game-developer2? | next pass | max 82; line 378, 82 lines
-knob | event/granny/choice | game-developer2? | next pass | declared game/run/resident_events.gd:70, read nowhere in the game's code
 test-reads-code | game/tests/qa/test_qa_aim25.gd | game-qa-setup | next pass | max 3; 3 uses, first line 215
 test-reads-code | game/tests/qa/test_qa_anims12.gd | game-qa-setup | next pass | max 4; 4 uses, first line 53
 test-reads-code | game/tests/qa/test_qa_archive21.gd | game-qa-setup | next pass | max 1; 1 uses, first line 41
