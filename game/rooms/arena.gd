@@ -151,6 +151,21 @@ func shaft_at(world_point: Vector3) -> bool:
 	return layout.shaft.has_point(Vector2(local.x, local.z))
 
 
+## Where the hero goes back to off a pit's edge (Player): `safe` (his last point
+## clear of every pit) while it is still clear of them by `radius`; once a pit
+## opened there since (31.11e, the critic's T0: a «Капремонт» section fell under
+## it, each fall put him back over the pit, 276 644 times) the open floor nearest
+## it by the nav; the spawn with no safe point (INF).
+func safe_back(safe: Vector3, radius: float) -> Vector3:
+	if safe == Vector3.INF or (nav == null and over_pit(safe, radius)):
+		var spawn := to_global(Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y))
+		return Vector3(spawn.x, 0.0, spawn.z)
+	if over_pit(safe, radius):
+		var open := nav.nearest_open(Vector2(safe.x, safe.z))
+		return Vector3(open.x, 0.0, open.y)
+	return Vector3(safe.x, 0.0, safe.z)
+
+
 ## True when `world_point` is over a pit of the room (the shaft, a chute
 ## hatch, the gallery's edge and pits), or within `margin` of one.
 func over_pit(world_point: Vector3, margin: float = 0.0) -> bool:

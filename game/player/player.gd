@@ -495,8 +495,9 @@ func _check_fall() -> void:
 		_safe_point = _flat(global_position)
 	elif _wedged(arena):
 		# Carried part way over and left there, his centre short of the pit: no
-		# fall, the edge takes him back to where he stood clear of it.
-		global_position = Vector3(_safe_point.x, FLOOR_Y, _safe_point.z)
+		# fall, the edge takes him back to where he stood clear of it (31.11e:
+		# its floor there still - Arena.safe_back).
+		global_position = arena.safe_back(_safe_point, BODY_RADIUS)
 		velocity = Vector3.ZERO
 		reset_physics_interpolation()
 
@@ -510,10 +511,7 @@ func _wedged(arena: Arena) -> bool:
 
 ## Rules §2.13: `hero/fall_damage` and back on the last safe point.
 func _fall(arena: Arena) -> void:
-	var back := _safe_point
-	if back == Vector3.INF:
-		var spawn := arena.layout.player_spawn
-		back = arena.to_global(Vector3(spawn.x, 0.0, spawn.y))
+	var back := arena.safe_back(_safe_point, BODY_RADIUS)
 	var from := global_position
 	teleport(back)
 	collision_mask = _body_mask

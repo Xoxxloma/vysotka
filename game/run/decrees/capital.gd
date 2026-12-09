@@ -675,11 +675,10 @@ func _fall_group(group: Array[int], quiet: bool = false) -> void:
 	for index in group:
 		fallen[index] = true
 		whole = whole.merge(sections[index])
-	# The hero on it: set out beside it (its edge a wall to him).
-	if is_instance_valid(player) and _on(player.global_position, whole):
-		var at := _local(player.global_position)
-		var out := at + _way_off(whole, at) * (_distance_off(whole, at) + SET_OUT)
-		var world := arena.to_global(Vector3(out.x, 0.0, out.y))
+	# The hero on it, or his body over its edge: set out beside it (its edge a
+	# wall to him), never over another pit (31.11e).
+	if is_instance_valid(player) and whole.grow(HERO_BODY).has_point(_local(player.global_position)):
+		var world := _hero_out(whole)
 		if player.has_method(&"teleport"):
 			player.call(&"teleport", Vector3(world.x, player.global_position.y, world.z))
 		else:
@@ -688,6 +687,22 @@ func _fall_group(group: Array[int], quiet: bool = false) -> void:
 		_pit(index, quiet)
 	if not quiet:
 		Events.camera_shake_requested.emit(SHAKE)
+
+
+## Where the hero goes off `whole` (31.11e, the critic's T0: set out by a side
+## onto another pit, he fell there every frame): the open floor nearest him by the
+## room's nav (the cracked sections its blocks, the pits and walls off it); with
+## none off `whole`, by its nearest side toward the floor that stays (_way_off).
+func _hero_out(whole: Rect2) -> Vector3:
+	var here := player.global_position
+	if is_instance_valid(arena) and arena.nav != null:
+		var open := arena.nav.nearest_open(Vector2(here.x, here.z))
+		if open != Vector2(here.x, here.z) and not whole.grow(HERO_BODY).has_point(_local(Vector3(open.x, 0.0, open.y))):
+			return Vector3(open.x, here.y, open.y)
+	var at := _local(here)
+	var out := at + _way_off(whole, at) * (_distance_off(whole, at) + SET_OUT)
+	var world := arena.to_global(Vector3(out.x, 0.0, out.y))
+	return Vector3(world.x, here.y, world.z)
 
 
 ## Section `index` a pit: the enemies on it go down with it, the flung fall

@@ -342,6 +342,99 @@ func test_a_fall_takes_a_line_the_room_comes_in_part_fallen() -> bool:
 	return true
 
 
+## 31.11e (the critic's T0 on 0e899af, seed 2, room 1.6 capital_flat_mirrored:
+## 276 644 falls of 25 in 300 s - his safe point left inside a section that
+## fell, each fall put him back over the pit): §8ям.6 the hero never falls - its
+## edge a wall to him, set out beside a section falling under him. By its own
+## knobs: with the start's sections down as he comes in; on a line as it falls;
+## by the edge of a section that falls with his safe point on it (the critic's
+## loop: red on 0e899af); knocked back at a pit's edge - no fall, on the floor.
+func test_the_hero_never_takes_a_fall() -> bool:
+	_knob(&"decree/capital_period", 120.0)
+	_knob(&"decree/capital_period_spread", 0.0)
+	_knob(&"decree/capital_first", -1.0)
+	await _run(1)
+	var decree := await _fight()
+	if decree == null:
+		check(false, "control: the decree")
+		return true
+	var hero := _player()
+	hero.health.invulnerable = true
+	var arena := _director.get(&"_arena") as Arena
+	var sections: Array = decree.get(&"sections")
+	var falls := [0]
+	Events.player_fell.connect(func(_from: Vector3) -> void: falls[0] = int(falls[0]) + 1)
+	await physics_frames(60)
+	check(not (decree.get(&"fallen_at_start") as Array).is_empty(), "control: the start's sections down")
+	check_eq(int(falls[0]), 0, "§8ям.6 (31.11e) no fall as he comes in with the start's pits")
+	# On a line as it falls.
+	var line: Array[int] = decree.call(&"next_group")
+	if line.is_empty():
+		check(false, "control: a line to fall")
+		return true
+	var under: Rect2 = sections[line[0]]
+	hero.teleport(arena.to_global(Vector3(under.get_center().x, 0.0, under.get_center().y)))
+	await physics_frames(3)
+	decree.call(&"_warn_group", line)
+	decree.call(&"_fall_group", line)
+	await physics_frames(30)
+	check_eq(int(falls[0]), 0, "§8ям.6 (31.11e) no fall with a line down under him")
+	check(not arena.over_pit(hero.global_position, Player.BODY_RADIUS), "§8ям.6 set out on the floor beside it: %s" % hero.global_position)
+	# By the edge of one that falls with his safe point on it.
+	var stale := _stale_safe_point_spot(decree, arena)
+	if stale.is_empty():
+		check(false, "control: a section with a standing neighbour")
+		return true
+	var a: int = stale[0]
+	hero.teleport(arena.to_global(Vector3(sections[a].get_center().x, 0.0, sections[a].get_center().y)))
+	await physics_frames(3)
+	var safe := hero.safe_point()
+	check(sections[a].has_point(Vector2(arena.to_local(safe).x, arena.to_local(safe).z)), "control: his safe point on the section")
+	hero.global_position = stale[1]
+	decree.call(&"_fall", a)
+	await physics_frames(30)
+	check_eq(int(falls[0]), 0, "§8ям.6 (31.11e) no fall by the edge of a section down with his safe point on it")
+	check(not arena.over_pit(hero.global_position, Player.BODY_RADIUS - Player.OVER_EDGE), "§8ям.6 on the floor: %s" % hero.global_position)
+	# Knocked back at a pit's edge.
+	if not is_instance_valid(decree):
+		return true
+	var by_pit := _stale_safe_point_spot(decree, arena, true)
+	if not by_pit.is_empty():
+		hero.teleport(by_pit[1])
+		await physics_frames(3)
+		hero.apply_knockback(by_pit[2] * 25.0)
+		await physics_frames(40)
+		check_eq(int(falls[0]), 0, "§8ям.6 (31.11e) no fall knocked back at a pit's edge")
+		check(not arena.over_pit(hero.global_position, Player.BODY_RADIUS - Player.OVER_EDGE), "§8ям.6 its edge a wall to him: %s" % hero.global_position)
+	return true
+
+
+## A section with a neighbour on the floor (31.11e's test): [its index, a spot
+## on the neighbour 0.2 m past their joint (his body over its edge)]; `fallen`
+## true: a fallen one's - [index, a spot 1.5 m out on a standing neighbour, the
+## way back to the pit] - [] none.
+func _stale_safe_point_spot(decree: Decree, arena: Arena, fallen: bool = false) -> Array:
+	var sections: Array = decree.get(&"sections")
+	var down: Array = decree.get(&"fallen")
+	var can_fall: Array = decree.get(&"can_fall")
+	for a in sections.size():
+		if bool(down[a]) != fallen or (not fallen and not can_fall[a]):
+			continue
+		var rect: Rect2 = sections[a]
+		for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+			var edge := rect.get_center() + way * (rect.size * 0.5).dot(way.abs())
+			var past := 1.5 if fallen else 0.2
+			var at := edge + way * past
+			var world := arena.to_global(Vector3(at.x, 0.0, at.y))
+			if arena.over_pit(world, 0.6) or not arena.layout.is_free(at, Player.BODY_RADIUS):
+				continue
+			if not fallen and not bool(decree.call(&"_keeps_floor_joined", a)):
+				continue
+			var back := arena.to_global(Vector3(-way.x, 0.0, -way.y)) - arena.to_global(Vector3.ZERO)
+			return [a, world, back.normalized()]
+	return []
+
+
 func test_the_hero_never_falls() -> bool:
 	_quick()
 	await _run(1)
