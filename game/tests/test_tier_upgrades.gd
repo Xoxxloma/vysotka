@@ -470,6 +470,32 @@ func test_the_nanorem_gives_back_under_its_threshold() -> bool:
 	return true
 
 
+## Task 33.8 (rules §8ян.7): upgrade/power 1.5 (its default; TestCase pins 1) on what
+## the director does - «Рекуператор» 0.3 × 1.5 s a swing that touched anyone,
+## «Нанорем» 1 × 1.5 health a second.
+func test_the_power_on_the_recuperator_and_the_nanorem() -> bool:
+	Tuning.set_value(&"upgrade/power", 1.5)
+	var fists := Fists.new()
+	await _build(DrumPresets.STEP_3, fists)
+	_director.run.upgrades[Upgrades.RECUPERATOR] = 1
+	await _enter(TierPlan.FIGHT)
+	var cooldown := Tuning.f(&"drum/cooldown", 6.0)
+	await _await_enemies(1)
+	check(_drum.fire(), "control: a shot")
+	fists.swing_resolved.emit(1, 0)
+	check_near(_drum.cooldown_left(), cooldown - 0.45, "33.8 «Рекуператор» at power 1.5: −0.45 s a swing")
+	_director.run.upgrades.erase(Upgrades.RECUPERATOR)
+	await _clear()
+	var health := _player.health
+	health.hp = health.max_hp * 0.1
+	_director.run.upgrades[Upgrades.NANOREM] = 1
+	var from := health.hp
+	await physics_frames(Engine.physics_ticks_per_second)
+	check_near(health.hp - from, 1.5, "33.8 «Нанорем» at power 1.5: 1.5 health a second", 0.05)
+	_director.run.upgrades.erase(Upgrades.NANOREM)
+	return true
+
+
 ## Rules §8б.7, §8б.10 (R-42): the first aug/per_tier elites give the container
 ## of their augmentation (game-developer2), opening it counts; the ones after -
 ## an upgrade each, besides the every-second one: two then, each its own choice.

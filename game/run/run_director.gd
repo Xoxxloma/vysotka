@@ -1410,7 +1410,7 @@ func _on_swing_resolved(hits: int, _kills: int) -> void:
 	if hits <= 0 or run == null or int(run.upgrades.get(Upgrades.RECUPERATOR, 0)) <= 0:
 		return
 	if _drum != null and _drum.has_method(&"cut_cooldown"):
-		_drum.call(&"cut_cooldown", Upgrades.tuned(&"upgrade/recuperator"), TierRewards.tuned(&"reward/drum_cooldown_min"))
+		_drum.call(&"cut_cooldown", Upgrades.powered(&"upgrade/recuperator"), TierRewards.tuned(&"reward/drum_cooldown_min"))
 
 
 ## «Нанорем» (rules §8ж.5, task 14; the heal for kills of §8б.16 is gone): taken,
@@ -1430,7 +1430,7 @@ func _tick_nanorem(delta: float) -> void:
 	if health.hp >= cap:
 		return
 	var before := health.hp
-	health.heal(minf(Upgrades.tuned(&"upgrade/nanorem_rate") * delta, cap - health.hp))
+	health.heal(minf(Upgrades.powered(&"upgrade/nanorem_rate") * delta, cap - health.hp))
 	run.nanorem_healed += health.hp - before
 
 

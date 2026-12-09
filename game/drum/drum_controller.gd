@@ -1129,7 +1129,7 @@ func _on_tuning_changed(key: StringName, _value: float) -> void:
 
 
 func _tune(key: StringName) -> float:
-	return Tuning.f(key, TUNING[key])
+	return Tuning.f(key, TUNING[key]) * (DrumPresets.cooldown_scale() if key == &"drum/cooldown" and is_loop() else 1.0)  # 33.8: the loop's ×drum/cooldown_scale
 
 
 func _drum_tune(key: StringName) -> float:

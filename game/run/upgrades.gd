@@ -11,6 +11,12 @@
 ## cuts it. «Без тормозов» and «Рефлекс Палова» are outside the cap of damage.
 ## «Разгон» is offered only with the strong strike on its button (`grab/enabled`
 ## 0, rules §8в.1; §8б.12 before it): with the grab there is no strike to speed.
+##
+## Task 33.8 (the author on build task-31d: «кажется, что нужно в любом случае
+## увеличивать силу перков… но насколько и как, пока понять не могу»; rules §8ян.7:
+## a knob for F1): upgrade/power on each upgrade's gain (powered(), the kinds in
+## POWERED) - its effect, its card's line and the caps' checks; the knobs
+## upgrade/* stay the gains at power 1 (the catalog's).
 class_name Upgrades
 extends RefCounted
 
@@ -61,6 +67,8 @@ const TITLES: Dictionary[StringName, String] = {
 const TUNING: Dictionary[StringName, float] = {
 	## §8б.13: an upgrade after every this many cleared fighting rooms.
 	&"reward/upgrade_every": 2.0,
+	## Task 33.8 (rules §8ян.7): each upgrade's gain × this (powered()); 1 - the catalog's numbers.
+	&"upgrade/power": 1.5,
 	&"upgrade/serum_hp": 25.0,
 	## Added to fists/damage_scale.
 	&"upgrade/karepin": 0.15,
@@ -105,6 +113,23 @@ const DRUM_KEY := &"drum/cooldown"
 const KNOCKBACK_KEY := &"player/knockback_scale"
 const GAIN_KEY := &"psychosis/gain_scale"
 const EPS := 0.0001
+## Task 33.8: how upgrade/power takes each knob's gain (at 1.5) - ADD the number ×
+## power (+0.15 → +0.225); COUNT the same, rounded (+25 health → +38); WHOLE the same,
+## whole ones only (+1 dash charge stays +1 till power 2); UP a factor's part over 1
+## × power (×1.2 → ×1.3); DOWN a factor's part under 1 × power (×0.8 → ×0.7), never
+## under DOWN_LEAST; RANGE the reach over the fists' base (2.2 → 2.8 m: → 3.1). The
+## rest (the thresholds and the pause of «Нанорем», the price of «Без тормозов») as
+## they are.
+const POWER := &"upgrade/power"
+enum Gain { ADD, COUNT, WHOLE, UP, DOWN, RANGE }
+const POWERED: Dictionary[StringName, Gain] = {
+	&"upgrade/serum_hp": Gain.COUNT, &"upgrade/karepin": Gain.ADD, &"upgrade/servo_range": Gain.RANGE,
+	&"upgrade/synapse": Gain.WHOLE, &"upgrade/reflex": Gain.UP, &"upgrade/thrust": Gain.UP,
+	&"upgrade/tupolin": Gain.UP, &"upgrade/windup": Gain.DOWN, &"upgrade/hydraulics": Gain.UP,
+	&"upgrade/tsiatim": Gain.DOWN, &"upgrade/recuperator": Gain.ADD, &"upgrade/damper": Gain.DOWN,
+	&"upgrade/nanorem_rate": Gain.ADD, &"upgrade/n7": Gain.DOWN, &"upgrade/nobrakes_damage": Gain.UP,
+}
+const DOWN_LEAST := 0.05
 
 
 static func tuned(key: StringName) -> float:
@@ -116,43 +141,70 @@ static func register() -> void:
 		tuned(key)
 
 
-## The line of `id` on its card, with the numbers of the knobs (the catalog's at their defaults).
+## Task 33.8: `key`'s number with upgrade/power on its gain (POWERED); a knob not
+## there as it is tuned.
+static func powered(key: StringName) -> float:
+	var value := tuned(key)
+	var power := maxf(tuned(POWER), 0.0)
+	if not POWERED.has(key):
+		return value
+	match POWERED[key]:
+		Gain.ADD:
+			return value * power
+		Gain.COUNT:
+			return float(roundi(value * power))
+		Gain.WHOLE:
+			return float(floori(value * power + EPS))
+		Gain.UP:
+			return 1.0 + (value - 1.0) * power
+		Gain.DOWN:
+			return maxf(1.0 - (1.0 - value) * power, DOWN_LEAST)
+	var base := Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"])
+	return base + (value - base) * power
+
+
+## The line of `id` on its card, with the numbers of the knobs (the catalog's at
+## their defaults and upgrade/power 1; task 33.8: by the power).
 static func line(id: StringName) -> String:
 	match id:
 		SERUM:
 			# §8яд (task 25, section 6): one rule - +25 to the maximum, those 25 full at once.
-			return "+%d к здоровью и к максимуму" % roundi(tuned(&"upgrade/serum_hp"))
+			return "+%d к здоровью и к максимуму" % roundi(powered(&"upgrade/serum_hp"))
 		KAREPIN:
-			return "урон удара +%d%%" % roundi(tuned(&"upgrade/karepin") * 100.0)
+			return "урон удара +%d%%" % _percent(powered(&"upgrade/karepin"))
 		SERVO:
-			return "дальность удара %s м вместо %s" % [_metres(tuned(&"upgrade/servo_range")), _metres(Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"]))]
+			return "дальность удара %s м вместо %s" % [_metres(powered(&"upgrade/servo_range")), _metres(Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"]))]
 		SYNAPSE:
-			return "+%d заряд рывка" % roundi(tuned(&"upgrade/synapse"))
+			return "+%d заряд рывка" % roundi(powered(&"upgrade/synapse"))
 		REFLEX:
-			return "скорость атаки +%d%%" % roundi((tuned(&"upgrade/reflex") - 1.0) * 100.0)
+			return "скорость атаки +%d%%" % _percent(powered(&"upgrade/reflex") - 1.0)
 		THRUST:
-			return "скорость бега +%d%%" % roundi((tuned(&"upgrade/thrust") - 1.0) * 100.0)
+			return "скорость бега +%d%%" % _percent(powered(&"upgrade/thrust") - 1.0)
 		TUPOLIN:
-			return "рывок на половину длиннее"
+			var longer := powered(&"upgrade/tupolin") - 1.0
+			return "рывок на половину длиннее" if is_equal_approx(longer, 0.5) else "рывок на %d%% длиннее" % _percent(longer)
 		WINDUP:
-			return "подготовка сильного удара на треть быстрее"
+			var faster := 1.0 - powered(&"upgrade/windup")
+			return "подготовка сильного удара на треть быстрее" if is_equal_approx(faster, 1.0 / 3.0) else "подготовка сильного удара на %d%% быстрее" % _percent(faster)
 		HYDRAULICS:
-			return "отброшенный враг летит вдвое дальше"
+			# The catalog's «вдвое» of ×1.4: under the enemy's friction the way goes as its square.
+			var farther := pow(powered(&"upgrade/hydraulics"), 2.0)
+			return "отброшенный враг летит вдвое дальше" if absf(farther - 2.0) < 0.05 else "отброшенный враг летит в %s раза дальше" % _metres(snappedf(farther, 0.1))
 		TSIATIM:
-			return "перезарядка барабана −%d%%" % roundi((1.0 - tuned(&"upgrade/tsiatim")) * 100.0)
+			return "перезарядка барабана −%d%%" % _percent(1.0 - powered(&"upgrade/tsiatim"))
 		RECUPERATOR:
-			return "усиливает зарядку кулаками: ещё −%s с за взмах с попаданием" % _metres(tuned(&"upgrade/recuperator"))
+			return "усиливает зарядку кулаками: ещё −%s с за взмах с попаданием" % _metres(powered(&"upgrade/recuperator"))
 		DAMPER:
-			return "входящий урон −%d%%" % roundi((1.0 - tuned(&"upgrade/damper")) * 100.0)
+			return "входящий урон −%d%%" % _percent(1.0 - powered(&"upgrade/damper"))
 		NANOREM:
 			return "восстанавливает %s здоровья в секунду, пока здоровье ниже %d%%; после удара — пауза %s с; второй раз поднимает порог до %d%%" % [
-				_metres(tuned(&"upgrade/nanorem_rate")), roundi(tuned(&"upgrade/nanorem_below") * 100.0),
+				_metres(powered(&"upgrade/nanorem_rate")), roundi(tuned(&"upgrade/nanorem_below") * 100.0),
 				_metres(tuned(&"upgrade/nanorem_pause")), roundi(tuned(&"upgrade/nanorem_below_2") * 100.0),
 			]
 		N7:
-			return "психоз растёт на %d%% медленнее" % roundi((1.0 - tuned(&"upgrade/n7")) * 100.0)
+			return "психоз растёт на %d%% медленнее" % _percent(1.0 - powered(&"upgrade/n7"))
 		NOBRAKES:
-			return "урон +%d%%, но психоз +%d сразу и растёт быстрее" % [roundi((tuned(&"upgrade/nobrakes_damage") - 1.0) * 100.0), roundi(tuned(&"upgrade/nobrakes_psychosis"))]
+			return "урон +%d%%, но психоз +%d сразу и растёт быстрее" % [_percent(powered(&"upgrade/nobrakes_damage") - 1.0), roundi(tuned(&"upgrade/nobrakes_psychosis"))]
 	return ""
 
 
@@ -185,7 +237,7 @@ static func candidates(taken: Dictionary, teacher_perks: Array[StringName] = [])
 		var times: int = taken.get(id, 0)
 		if TIMES[id] > 0 and times >= TIMES[id]:
 			continue
-		if id == KAREPIN and tuned(&"upgrade/karepin") * float(times) >= TierRewards.tuned(PUNCH_MAX) - EPS:
+		if id == KAREPIN and powered(&"upgrade/karepin") * float(times) >= TierRewards.tuned(PUNCH_MAX) - EPS:
 			continue
 		if id == TSIATIM and drum_factor(times) * drum_base() <= TierRewards.tuned(DRUM_MIN) + EPS:
 			continue
@@ -218,32 +270,32 @@ static func apply(taken: Dictionary) -> void:
 	var times := func(id: StringName) -> int: return int(taken.get(id, 0))
 	var add := func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(SOURCE, key, op, value)
 	if times.call(SERUM) > 0:
-		add.call(&"player/max_hp", Tuning.Op.ADD, tuned(&"upgrade/serum_hp") * times.call(SERUM))
+		add.call(&"player/max_hp", Tuning.Op.ADD, powered(&"upgrade/serum_hp") * times.call(SERUM))
 	if times.call(KAREPIN) > 0:
 		add.call(&"fists/damage_scale", Tuning.Op.ADD, punch(times.call(KAREPIN)))
 	if times.call(SERVO) > 0:
-		add.call(&"fists/range", Tuning.Op.SET, tuned(&"upgrade/servo_range"))
+		add.call(&"fists/range", Tuning.Op.SET, powered(&"upgrade/servo_range"))
 	if times.call(SYNAPSE) > 0:
-		add.call(&"player/dash_charges", Tuning.Op.ADD, tuned(&"upgrade/synapse") * times.call(SYNAPSE))
+		add.call(&"player/dash_charges", Tuning.Op.ADD, powered(&"upgrade/synapse") * times.call(SYNAPSE))
 	if times.call(REFLEX) > 0:
-		var tempo := pow(maxf(tuned(&"upgrade/reflex"), EPS), times.call(REFLEX))
+		var tempo := pow(maxf(powered(&"upgrade/reflex"), EPS), times.call(REFLEX))
 		add.call(&"fists/interval", Tuning.Op.MUL, 1.0 / tempo)
 		add.call(&"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / tempo)
 	if times.call(THRUST) > 0:
-		add.call(&"player/speed", Tuning.Op.MUL, pow(tuned(&"upgrade/thrust"), times.call(THRUST)))
+		add.call(&"player/speed", Tuning.Op.MUL, pow(powered(&"upgrade/thrust"), times.call(THRUST)))
 	if times.call(TUPOLIN) > 0:
-		add.call(&"player/dash_speed", Tuning.Op.MUL, pow(tuned(&"upgrade/tupolin"), times.call(TUPOLIN)))
+		add.call(&"player/dash_speed", Tuning.Op.MUL, pow(powered(&"upgrade/tupolin"), times.call(TUPOLIN)))
 	if times.call(WINDUP) > 0:
-		add.call(&"strike/windup", Tuning.Op.MUL, pow(tuned(&"upgrade/windup"), times.call(WINDUP)))
+		add.call(&"strike/windup", Tuning.Op.MUL, pow(powered(&"upgrade/windup"), times.call(WINDUP)))
 	if times.call(HYDRAULICS) > 0:
-		add.call(KNOCKBACK_KEY, Tuning.Op.MUL, pow(tuned(&"upgrade/hydraulics"), times.call(HYDRAULICS)))
+		add.call(KNOCKBACK_KEY, Tuning.Op.MUL, pow(powered(&"upgrade/hydraulics"), times.call(HYDRAULICS)))
 	if times.call(TSIATIM) > 0:
 		add.call(DRUM_KEY, Tuning.Op.MUL, drum_factor(times.call(TSIATIM)))
 	if times.call(DAMPER) > 0:
-		add.call(&"player/damage_taken_scale", Tuning.Op.MUL, pow(tuned(&"upgrade/damper"), times.call(DAMPER)))
-	var gain := pow(tuned(&"upgrade/n7"), times.call(N7))
+		add.call(&"player/damage_taken_scale", Tuning.Op.MUL, pow(powered(&"upgrade/damper"), times.call(DAMPER)))
+	var gain := pow(powered(&"upgrade/n7"), times.call(N7))
 	if times.call(NOBRAKES) > 0:
-		add.call(PlayerDamage.SCALE_KEY, Tuning.Op.MUL, tuned(&"upgrade/nobrakes_damage"))
+		add.call(PlayerDamage.SCALE_KEY, Tuning.Op.MUL, powered(&"upgrade/nobrakes_damage"))
 		gain *= tuned(&"upgrade/nobrakes_gain")
 	if times.call(N7) > 0 or times.call(NOBRAKES) > 0:
 		add.call(GAIN_KEY, Tuning.Op.MUL, gain)
@@ -256,20 +308,21 @@ static func clear() -> void:
 
 ## The fists' damage from `times` «Карепин», a share: never past reward/punch_max (§8б.15).
 static func punch(times: int) -> float:
-	return minf(tuned(&"upgrade/karepin") * float(times), maxf(TierRewards.tuned(PUNCH_MAX), 0.0))
+	return minf(powered(&"upgrade/karepin") * float(times), maxf(TierRewards.tuned(PUNCH_MAX), 0.0))
 
 
 ## The factor of the drum's recharge from `times` «Циатим-46»: never so far that
 ## the recharge comes under reward/drum_cooldown_min (§8б.15).
 static func drum_factor(times: int) -> float:
-	var factor := pow(tuned(&"upgrade/tsiatim"), times)
+	var factor := pow(powered(&"upgrade/tsiatim"), times)
 	var base := drum_base()
 	if base <= 0.0:
 		return factor
 	return clampf(maxf(factor, TierRewards.tuned(DRUM_MIN) / base), 0.0, 1.0)
 
 
-## The drum's recharge before the upgrades, s.
+## The drum's recharge before the upgrades, s (task 33.8: the loop's
+## drum/cooldown_scale on top, outside the cap - as the fists' charge).
 static func drum_base() -> float:
 	return Tuning.base(DRUM_KEY, DrumController.TUNING[DRUM_KEY])
 
@@ -287,7 +340,7 @@ static func nanorem_threshold(times: int) -> float:
 ## the damage factor, the tempo factor, and their product.
 static func fists_factors(taken: Dictionary) -> Dictionary:
 	var damage := 1.0 + punch(int(taken.get(KAREPIN, 0)))
-	var tempo := pow(maxf(tuned(&"upgrade/reflex"), EPS), int(taken.get(REFLEX, 0)))
+	var tempo := pow(maxf(powered(&"upgrade/reflex"), EPS), int(taken.get(REFLEX, 0)))
 	return {"damage": damage, "tempo": tempo, "product": damage * tempo}
 
 
@@ -306,8 +359,15 @@ static func list_text(taken: Dictionary) -> String:
 	return " · ".join(parts)
 
 
-## 2.8 -> "2,8"; 3.0 -> "3" (the catalog writes a decimal comma).
+## A share as whole percent: 0.225 -> 23 (snapped first: a float's last bit never
+## turns a half down).
+static func _percent(share: float) -> int:
+	return roundi(snappedf(share * 100.0, 0.001))
+
+
+## 2.8 -> "2,8"; 3.0 -> "3"; 0.375 -> "0,38" (the catalog writes a decimal comma).
 static func _metres(value: float) -> String:
 	if is_equal_approx(value, roundf(value)):
 		return str(roundi(value))
-	return ("%.1f" % value).replace(".", ",")
+	var tenths := is_equal_approx(value, snappedf(value, 0.1))
+	return ("%.1f" % value if tenths else "%.2f" % snappedf(value, 0.01)).replace(".", ",")

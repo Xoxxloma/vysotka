@@ -60,6 +60,14 @@ const NUMBERS: Dictionary[StringName, float] = {
 ## the cursed one (sealed at the start, §8б.3).
 const REWARDS_CHAMBERS: Array[StringName] = [&"wave", EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, CURSED]
 
+## Task 33.8 (rules §8ян.7; the author on build task-31d: «…и снижать кд барабана»):
+## the loop's recharge `drum/cooldown` × this as each one begins (DrumController._tune)
+## - the shot of the strong strike, Q, a jammed misfire; outside the cap of §8б.15,
+## as the fists' charge; its Q's own `drum/q_recharge` and the other presets as they are.
+const COOLDOWN_SCALE := &"drum/cooldown_scale"
+const COOLDOWN_SCALE_DEFAULT := 0.75
+const COOLDOWN_SCALE_LEAST := 0.05
+
 const STEP_1_2: Array[StringName] = [&"wave", &"lunge", &"stun"]
 const STEP_3_UP: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", CURSED]
 const CONCEPT_CHAMBERS: Array[StringName] = [&"wave", &"lunge", EMPTY, &"stun", EMPTY, &"heartburst", CURSED]
@@ -135,10 +143,18 @@ static func is_loop(preset: int) -> bool:
 	return preset == LOOP
 
 
+## Task 33.8: the loop's recharge factor, drum/cooldown_scale (never under
+## COOLDOWN_SCALE_LEAST).
+static func cooldown_scale() -> float:
+	return maxf(Tuning.f(COOLDOWN_SCALE, COOLDOWN_SCALE_DEFAULT), COOLDOWN_SCALE_LEAST)
+
+
 ## Puts `preset`'s numbers on the knobs (Q-15): NUMBERS for 1-7, no loot for 0,
 ## the knobs' defaults back for -1 (the drum as it was). A knob not registered
 ## yet takes its value when it comes (Tuning keeps it).
 static func apply_numbers(preset: int) -> void:
+	# Task 33.8: its knob known (F1) from the first run, not only from the first shot.
+	cooldown_scale()
 	for key: StringName in NUMBERS:
 		var value: float = NUMBERS[key]
 		if preset == LEGACY:
