@@ -3,7 +3,9 @@
 ## stands in it chronotrail/dps a second, and no one else; with «Шлейф» the strip
 ## slows and hurts; «Жёсткая посадка» - where the dash ends a blow over 2.5 m of half
 ## a fist's blow and a push, none beyond; with «Кинетик» the dash strikes at both
-## ends; each taken once. The drum's rig as Stage.add_drum lays it.
+## ends; each taken once. The drum's rig as Stage.add_drum lays it. The lead after
+## 145fc2fb: upgrade/power on them too - §8яо's numbers at its default 1.5 (each test
+## here sets it: TestCase pins 1), ×2/3 at 1.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -41,6 +43,7 @@ func _stage(ids: Array[StringName] = []) -> void:
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
+	Tuning.set_value(Upgrades.POWER, 1.5)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.global_position = Vector3.ZERO
@@ -96,7 +99,8 @@ func test_chronotrail_hurts_who_stands_in_its_strip_3_s() -> bool:
 	var strip = strips[0]
 	check(Vector2(strip.from.x, strip.from.z).distance_to(Vector2(way[0].x, way[0].z)) < 0.05 and Vector2(strip.to.x, strip.to.z).distance_to(Vector2(way[1].x, way[1].z)) < 0.05, "§8яо.4 over its whole way")
 	await seconds(3.2)
-	var dps := DashUps.tuned(&"chronotrail/dps")
+	var dps := DashUps.trail_dps()
+	check_near(dps, 10.0, "§8яо.4 at upgrade/power 1.5: 10 a second")
 	check_near(HP - inside.health.hp, dps * 3.0, "§8яо.4 one in it: chronotrail/dps %.0f a second for 3 s" % dps, dps * DashUps.TICK + 0.01)
 	check_near(beside.health.hp, HP, "§8яо.4 one beside it: nothing")
 	check(_ups().call(&"strips").is_empty(), "§8яо.4 gone after 3 s")
@@ -166,6 +170,22 @@ func test_with_kinetic_the_dash_strikes_at_both_ends() -> bool:
 	await physics_frames(1)
 	check(at_start.health.hp < HP, "§8яо.5 with «Кинетик»: its wave at the start (%.0f)" % (HP - at_start.health.hp))
 	check(at_end.health.hp < HP, "§8яо.5 and the landing's blow at the end (%.0f)" % (HP - at_end.health.hp))
+	return true
+
+
+func test_at_power_1_two_thirds_of_them() -> bool:
+	_stage()
+	Tuning.set_value(Upgrades.POWER, 1.0)
+	Upgrades.apply({Upgrades.CHRONOTRAIL: 1, Upgrades.HARD_LANDING: 1})
+	check_near(DashUps.trail_dps(), 10.0 * 2.0 / 3.0, "the lead: power 1 - its dps 10 / 1.5")
+	check_near(DashUps.landing_share(), 0.5 * 2.0 / 3.0, "and its share 0.5 / 1.5")
+	var near := _creep(Vector3(3.8, 0.0, 1.2))
+	await physics_frames(3)
+	await _dash()
+	await physics_frames(1)
+	check_near(HP - near.health.hp, Fists.TUNING[&"fists/damage"] / 3.0, "the landing's blow a third of a fist at power 1", 0.01)
+	Tuning.set_value(Upgrades.POWER, 2.0)
+	check_near(DashUps.trail_dps(), 10.0 * 2.0 / 1.5, "power 2: more, as the rest")
 	return true
 
 

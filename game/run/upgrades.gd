@@ -213,10 +213,11 @@ static func line(id: StringName) -> String:
 		NOBRAKES:
 			return "урон +%d%%, но психоз +%d сразу и растёт быстрее" % [_percent(powered(&"upgrade/nobrakes_damage") - 1.0), roundi(tuned(&"upgrade/nobrakes_psychosis"))]
 		CHRONOTRAIL:
-			return "за рывком на %s с — полоса искажённого времени: %s урона в секунду тем, кто в ней" % [_metres(DashUps.tuned(&"chronotrail/sec")), _metres(DashUps.tuned(&"chronotrail/dps"))]
+			return "за рывком на %s с — полоса искажённого времени: %d урона в секунду тем, кто в ней" % [_metres(DashUps.tuned(&"chronotrail/sec")), roundi(DashUps.trail_dps())]
 		HARD_LANDING:
-			var share := DashUps.tuned(&"hard_landing/share")
-			return "в конце рывка удар по площади %s м: %s удара кулаком и отброс" % [_metres(DashUps.tuned(&"hard_landing/radius")), "половина" if is_equal_approx(share, 0.5) else "%d%%" % _percent(share)]
+			var share := DashUps.landing_share()
+			var part := "половина" if is_equal_approx(share, 0.5) else ("треть" if absf(share - 1.0 / 3.0) < 0.005 else "%d%%" % _percent(share))
+			return "в конце рывка удар по площади %s м: %s удара кулаком и отброс" % [_metres(DashUps.tuned(&"hard_landing/radius")), part]
 	return ""
 
 

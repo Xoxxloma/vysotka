@@ -11,6 +11,9 @@
 ##   hard_landing/share 0.5 of a fist's blow now, a short push hard_landing/push
 ##   (ModuleEffects.wave_at, as «Кинетик»'s); with «Кинетик» (its wave where the
 ##   dash began) the dash strikes at both ends.
+## The lead after 145fc2fb: upgrade/power on them too, their knobs the numbers at
+## its default (§8ян.7: 1.5) - the dps and the share × power / 1.5 (trail_dps(),
+## landing_share()): §8яо's at the default, ×2/3 at power 1, more as it goes up.
 ## Stage.add_drum lays it beside the drum's effects; game time only.
 extends Node3D
 
@@ -28,7 +31,7 @@ const TRAIL_TAG := &"chronotrail"
 const LANDING_TAG := &"hard_landing"
 const SHADER := preload("res://run/chronotrail.gdshader")
 ## The strip's air: this high over the floor (the enemies' bodies seen through it).
-const HIGH := 1.6
+const HIGH := 1.0
 ## Shorter than this a dash leaves a strip this long (a dash into a wall).
 const MIN_LENGTH := 0.3
 ## Its hurt dealt every this many seconds (dps × TICK each).
@@ -179,7 +182,7 @@ func advance(delta: float) -> void:
 func _hurt_standing() -> void:
 	if not is_instance_valid(_effects):
 		return
-	var amount := maxf(tuned(&"chronotrail/dps"), 0.0) * TICK
+	var amount := trail_dps() * TICK
 	for node in _effects.targets():
 		var enemy := node as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
@@ -218,7 +221,21 @@ func _on_dash_ended() -> void:
 ## «Жёсткая посадка»'s blow: its share of a fist's blow now (its damage × its scale).
 static func landing_damage() -> float:
 	var fist := Tuning.f(&"fists/damage", Fists.TUNING[&"fists/damage"]) * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
-	return maxf(tuned(&"hard_landing/share"), 0.0) * fist
+	return landing_share() * fist
+
+
+## The power's share of its default (upgrade/power / 1.5): 1 at the default.
+static func power_share() -> float:
+	return maxf(Upgrades.tuned(Upgrades.POWER), 0.0) / Upgrades.TUNING[Upgrades.POWER]
+
+
+## «Хронослед»'s hurt a second and «Жёсткая посадка»'s share of a fist by the power.
+static func trail_dps() -> float:
+	return maxf(tuned(&"chronotrail/dps"), 0.0) * power_share()
+
+
+static func landing_share() -> float:
+	return maxf(tuned(&"hard_landing/share"), 0.0) * power_share()
 
 
 ## The growing strip laid where the hero came out; its life begins.
