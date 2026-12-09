@@ -14,7 +14,7 @@ file | game/enemies/enemy.gd | game-developer? | next pass | max 2038; 2038 line
 file | game/player/player.gd | game-developer2? | next pass | max 1214; 1214 lines
 file | game/rooms/place_rooms.gd | game-developer? | next pass | max 1535; 1535 lines
 file | game/rooms/workshops.gd | game-developer2? | next pass | max 1178; 1178 lines
-file | game/run/run_director.gd | game-developer2 | next pass | max 4908; 4908 lines - 1760 after T2 (dev2), approved by the lead
+file | game/run/run_director.gd | game-developer2 | next pass | max 1760; 1760 lines after T2 (dev2), approved by the lead
 file | game/run/run_log.gd | game-developer2? | next pass | max 2500; 2500 lines
 file | game/run/tier_plan.gd | game-developer2? | next pass | max 1030; 1030 lines
 file | game/tests/qa/qa_base.gd | game-qa-setup | next pass | max 1110; 1110 lines
@@ -53,9 +53,8 @@ func | game/rooms/workshops.gd::redress | game-developer2? | next pass | max 87;
 func | game/run/decrees/queue.gd::_draw | game-developer-3 | next pass | max 90; line 513, 90 lines
 func | game/run/playtest_export.gd::room_summary | game-developer2? | next pass | max 98; line 295, 98 lines
 func | game/run/playtest_export.gd::tier_summary | game-developer2? | next pass | max 114; line 128, 114 lines
-func | game/run/run_director.gd::_start_tier_room | game-developer2 | next pass | max 207; line 2324, 207 lines - moves to director/rooms.gd in T2
 func | game/run/director/rooms.gd::_start_tier_room | game-developer2 | next pass | max 207; dev2's T2 (206 lines), approved by the lead
-func | game/run/run_director.gd::begin | game-developer2 | next pass | max 107; line 837, 107 lines - ~90 after T2 (dev2), approved by the lead
+func | game/run/run_director.gd::begin | game-developer2 | next pass | max 91; 91 lines after T2 (dev2), approved by the lead
 func | game/run/run_log.gd::_on_room_started | game-developer2? | next pass | max 146; line 645, 146 lines
 func | game/run/run_log.gd::_room_record | game-developer2? | next pass | max 99; line 803, 99 lines
 func | game/run/run_log.gd::setup | game-developer2? | next pass | max 83; line 296, 83 lines

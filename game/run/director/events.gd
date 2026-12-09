@@ -1,0 +1,363 @@
+## The residents' events (rules §8ш): the resident, his talk, his deals and what they cost.
+## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+extends Node
+
+## §8ш.2: the resident stands on free floor this wide round him.
+const RESIDENT_CLEAR := 1.0
+## §8ш.7: the stray thing's line after its leak.
+const STRAY_AFTER_SEC := 0.5
+
+var d: RunDirector
+
+
+func _init(director: RunDirector) -> void:
+	d = director
+	name = "EventsPart"
+
+
+## §8ш.1-2: the event of this room (drawn among the tier's not met this run),
+## its resident by his thing near the middle facing the way in; the door on
+## open at once. No resident when every one is met.
+## §8ш.1: the room's event drawn (among the tier's not met this run).
+func _pick_event() -> void:
+	_drop_resident()
+	d._event_id = ResidentEvents.pick(d.run.level, d.run.events_met, MetaStore.breakthroughs(), d.run.rng(RunDirector.STREAM_TIER + 11))
+	if d.next_event != &"":
+		d._event_id = d.next_event
+		d.next_event = &""
+	d._event_stray = ResidentEvents.STRAYS[d.run.rng(RunDirector.STREAM_TIER + 12).randi_range(0, ResidentEvents.STRAYS.size() - 1)]
+	if d._event_id != &"":
+		d._room_info["event"] = d._event_id
+
+
+func _start_event(layout: RoomLayout) -> void:
+	d._open_doors()
+	if d._event_id == &"":
+		return
+	var spot := _resident_spot(layout)
+	var model: String = ResidentEvents.MODELS.get(d._event_id, "creep_blades")
+	var thing: Array = ResidentEvents.THINGS.get(d._event_id, [])
+	# §8ш.3: the stray thing alone - its prop, no one by it.
+	if d._event_id == ResidentEvents.STRAY_THING:
+		model = ""
+		thing = ResidentEvents.STRAY_PROPS.get(d._event_stray, [])
+	d._resident = Resident.new().setup(d._event_id, model, thing, d._player)
+	d._resident.name = "Resident"
+	d._resident.position = Vector3(spot.x, 0.0, spot.y)
+	# §8ш.7: his steps on free floor; his name over him from afar.
+	d._resident.layout = layout
+	d._resident.title = Strings.of(ResidentEvents.key(d._event_id, "NAME", d._event_stray))
+	d._arena.add_child(d._resident)
+	d._resident.face(Vector3(layout.player_spawn.x - spot.x, 0.0, layout.player_spawn.y - spot.y))
+	d._resident.talk_asked.connect(d._on_resident_talk)
+
+
+## A point of free floor near the room's middle, a body and his thing wide.
+func _resident_spot(layout: RoomLayout) -> Vector2:
+	var aim := layout.player_spawn * 0.3
+	for ring in range(0, 16):
+		for step in 12:
+			var angle := TAU * float(step) / 12.0
+			var at := aim + Vector2(cos(angle), sin(angle)) * 0.5 * float(ring)
+			if layout.is_free(at, RESIDENT_CLEAR) and layout.is_free(at + Vector2(Resident.THING_SIDE, 0.0), 0.6) and not layout.on_machine(at, RESIDENT_CLEAR):
+				return at
+	return aim
+
+
+func _drop_resident() -> void:
+	d._reorder_free = false
+	d._foreman_fight = false
+	if d._resident != null and is_instance_valid(d._resident):
+		d._resident.queue_free()
+	d._resident = null
+	if d._resident_talk != null and is_instance_valid(d._resident_talk):
+		d._resident_talk.end()
+		d._resident_talk.queue_free()
+	d._resident_talk = null
+	d._event_id = &""
+
+
+## E by him: his lines, then the deals.
+func _on_resident_talk() -> void:
+	if d.resident() == null or d.resident().talked or d.resident_talk() != null:
+		return
+	if d._resident_talk == null or not is_instance_valid(d._resident_talk):
+		d._resident_talk = ResidentTalk.new()
+		d._resident_talk.name = "ResidentTalk"
+		d.add_child(d._resident_talk)
+		d._resident_talk.lines_done.connect(d._offer_event)
+	d._resident_talk.start(Strings.of(ResidentEvents.key(d._event_id, "NAME", d._event_stray)), ResidentEvents.lines(d._event_id, d._event_stray), d._player)
+
+
+## §8ш.3 with §8ш.6: the rows of the event of the room - [{id, text, on}] (its
+## options' texts with their numbers; «Уйти» the screen's own).
+func event_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	match d._event_id:
+		ResidentEvents.MOONSHINE:
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/moonshine/heal")), roundi(ResidentEvents.tuned(&"event/moonshine/psychosis"))]))
+		ResidentEvents.RADIO:
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/radio/tune_hp")), roundi(ResidentEvents.tuned(&"event/radio/tune_psychosis"))]))
+		ResidentEvents.RED_CORNER:
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/red_corner/psychosis")), roundi(ResidentEvents.tuned(&"event/red_corner/scrap_share"))]))
+		ResidentEvents.QUEUE:
+			var price := roundi(ResidentEvents.tuned(&"event/queue/price"))
+			rows.append(_event_row(&"opt_1", [price], d.run.scrap >= price))
+		ResidentEvents.SNITCH:
+			var price := roundi(ResidentEvents.tuned(&"event/snitch/price"))
+			rows.append(_event_row(&"opt_1", [price], d.run.scrap >= price))
+			rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/snitch/reward"))]))
+		ResidentEvents.GRANNY:
+			# The choice as many as it really is («Выбор из четырёх», §8у.13).
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/granny/hp")), Upgrades.choice_size()]))
+		ResidentEvents.STOREKEEPER:
+			# Task 30.1 (QA): the old drum (drum/preset -1, F1 only) has no chamber to exchange (Drum.can_exchange).
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/storekeeper/choice"))], not _augment_chambers_held().is_empty() and d._drum.drum.is_preset_drum()))
+		ResidentEvents.FOREMAN:
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/foreman/scrap"))]))
+		ResidentEvents.STRAY_THING:
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/stray_thing/psychosis"))]))
+		ResidentEvents.OFF_SHIFT:
+			rows.append(_event_row(&"opt_1", [], d._drum != null and d._drum.is_enabled()))
+			var room := _fists_room()
+			if room <= 0.0001:
+				rows.append(_event_row(&"opt_2", [], false, ResidentEvents.key(d._event_id, "OPT_2_CAP")))
+			else:
+				rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/off_shift/hp")), roundi(minf(room, ResidentEvents.tuned(&"event/off_shift/fists") / 100.0) * 100.0)]))
+	if d._event_id == ResidentEvents.RADIO:
+		rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/radio/wave_hp")), roundi(ResidentEvents.tuned(&"event/radio/wave_choice"))], not _passives_free().is_empty()))
+	return rows
+
+
+## §8ш.6: what the fists may still gain (a share) under reward/punch_max with the
+## run's and this tier's.
+func _fists_room() -> float:
+	return maxf(TierRewards.tuned(&"reward/punch_max") - d.run.punch - d.run.punch_tier, 0.0)
+
+
+## The drum's chambers holding an augmentation (the storekeeper takes one).
+func _augment_chambers_held() -> Array[int]:
+	var out: Array[int] = []
+	if d._drum == null:
+		return out
+	for chamber in d._drum.drum.chamber_count():
+		var id := d._drum.drum.module_at(chamber)
+		if id != ModuleDb.NONE and (ModuleDb.augment_actives().has(id) or ModuleDb.passive_ids().has(id)):
+			out.append(chamber)
+	return out
+
+
+## The passive augmentations the drum has not got (the radio's wave).
+func _passives_free() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if d._drum == null:
+		return out
+	var held := d._drum.drum.module_ids()
+	for id in ModuleDb.passive_ids():
+		if not held.has(id) and id != Augments.NEVEROV_BREAK:
+			out.append(id)
+	return out
+
+
+func _event_row(choice: StringName, numbers: Array, on: bool = true, text_key: StringName = &"") -> Dictionary:
+	var k := text_key if text_key != &"" else ResidentEvents.key(d._event_id, String(choice).to_upper(), d._event_stray)
+	var text := Strings.of(k)
+	if text.count("%d") == numbers.size() and not numbers.is_empty():
+		text = text % numbers
+	return {"id": choice, "text": text, "on": on}
+
+
+## §8ш.3: the choice `choice` of the event of the room (the screen's, the bot's,
+## a test's) - its deal done, its line after it, the record; «Уйти» leaves it.
+## False when there is no such open choice.
+func choose_event(choice: StringName) -> bool:
+	var who := d.resident()
+	if who == null or who.talked:
+		return false
+	var row := {}
+	for each in event_rows():
+		if StringName(each["id"]) == choice:
+			row = each
+	if choice != ResidentEvents.LEAVE and (row.is_empty() or not bool(row["on"])):
+		return false
+	who.talked = true
+	d.run.events_met[d._event_id] = String(choice)
+	var info := {"event": String(d._event_id), "choice": String(choice), "hp_paid": 0.0, "psychosis": 0.0, "scrap": 0}
+	if choice != ResidentEvents.LEAVE:
+		_do_event(choice, info)
+	d.event_done.emit(info)
+	if choice == ResidentEvents.LEAVE:
+		if d._resident_talk != null and is_instance_valid(d._resident_talk):
+			d._resident_talk.end()
+		return true
+	if d._resident_talk != null and is_instance_valid(d._resident_talk):
+		var after := Strings.of(ResidentEvents.key(d._event_id, "AFTER_" + String(choice).trim_prefix("opt_"), d._event_stray))
+		# §8ш.7: the stray thing's line waits for the leak a moment.
+		if d._event_id == ResidentEvents.STRAY_THING:
+			var talk := d._resident_talk
+			d.get_tree().create_timer(STRAY_AFTER_SEC, false).timeout.connect(func() -> void:
+				if is_instance_valid(talk):
+					talk.after(after))
+		else:
+			d._resident_talk.after(after)
+	return true
+
+
+## The deal `choice` of the room's event, written into `info` as it goes.
+func _do_event(choice: StringName, info: Dictionary) -> void:
+	match [d._event_id, choice]:
+		[ResidentEvents.MOONSHINE, &"opt_1"]:
+			info["hp_gained"] = d._rooms_part._heal_told(ResidentEvents.tuned(&"event/moonshine/heal"))
+			_event_psychosis(ResidentEvents.tuned(&"event/moonshine/psychosis"), info)
+		[ResidentEvents.RADIO, &"opt_1"]:
+			_event_pay_hp(ResidentEvents.tuned(&"event/radio/tune_hp"), info)
+			_event_psychosis(-ResidentEvents.tuned(&"event/radio/tune_psychosis"), info)
+		[ResidentEvents.QUEUE, &"opt_1"]:
+			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/queue/price")), info)
+			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks)
+			d._upgrades_drawn += 1
+			if not ids.is_empty():
+				d.grant_upgrade(ids[0])
+				info["upgrade"] = String(ids[0])
+				Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_UPGRADE) % Upgrades.title_of(ids[0]), RunDirector.CAPTION_KIND)
+		[ResidentEvents.SNITCH, &"opt_1"]:
+			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/snitch/price")), info)
+			d.run.bare_elites += 1
+		[ResidentEvents.SNITCH, &"opt_2"]:
+			var reward := roundi(ResidentEvents.tuned(&"event/snitch/reward"))
+			d._add_scrap(reward)
+			info["scrap"] = int(info["scrap"]) + reward
+			d.run.extra_waves += 1
+		[ResidentEvents.RADIO, &"opt_2"]:
+			_event_pay_hp(ResidentEvents.tuned(&"event/radio/wave_hp"), info)
+			var passives := _passives_free()
+			var rng := d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn)
+			d._augments_drawn += 1
+			var ids: Array[StringName] = []
+			while ids.size() < roundi(ResidentEvents.tuned(&"event/radio/wave_choice")) and not passives.is_empty():
+				ids.append(passives.pop_at(rng.randi_range(0, passives.size() - 1)))
+			_offer_event_augments(ids, false)
+		[ResidentEvents.GRANNY, &"opt_1"]:
+			_event_pay_hp(ResidentEvents.tuned(&"event/granny/hp"), info)
+			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks)
+			d._upgrades_drawn += 1
+			if not ids.is_empty():
+				d._upgrade_offer = ids
+				d._set_state(RunDirector.State.CHOOSE)
+				d.get_tree().paused = true
+				d.upgrade_offered.emit(ids.duplicate())
+		[ResidentEvents.STOREKEEPER, &"opt_1"]:
+			var ids := Augments.draw_offer(d._drum.drum, d._drum.unseal_at(), d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool)
+			d._augments_drawn += 1
+			_offer_event_augments(ids, true)
+		[ResidentEvents.OFF_SHIFT, &"opt_1"]:
+			d._reorder_free = true
+			d.reorder_offered.emit()
+		[ResidentEvents.OFF_SHIFT, &"opt_2"]:
+			_event_pay_hp(ResidentEvents.tuned(&"event/off_shift/hp"), info)
+			var gain := minf(_fists_room(), ResidentEvents.tuned(&"event/off_shift/fists") / 100.0)
+			d.run.punch_tier += gain
+			info["fists"] = gain
+			d._rewards_part._apply_reward_modifiers()
+		[ResidentEvents.FOREMAN, &"opt_1"]:
+			# §8ш.3: the competition - after his line, one on one with an elite shock-worker.
+			info["fight"] = true
+			if d._resident_talk != null and is_instance_valid(d._resident_talk):
+				d._resident_talk.finished.connect(d._start_foreman_fight, CONNECT_ONE_SHOT)
+			else:
+				d._start_foreman_fight.call_deferred()
+		[ResidentEvents.STRAY_THING, &"opt_1"]:
+			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/psychosis"), info)
+			# §8ш.3: a note from reality (game-developer2's §8ч; §8ч.6: at the thing,
+			# at once), the board a leak.
+			d._drop_reality_note()
+			info["reality_note"] = true
+			var leaks := LedBoard.leaks_at(MetaStore.breakthroughs())
+			if not leaks.is_empty():
+				var text := Strings.of(leaks[d.run.rng(RunDirector.STREAM_TIER + 13).randi_range(0, leaks.size() - 1)])
+				# §8ш.7: the board's line cut, the leak at once with its glitch.
+				for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
+					if d._arena.is_ancestor_of(board) and board is LedBoard:
+						(board as LedBoard).leak_now(text)
+				info["leak"] = text
+		[ResidentEvents.RED_CORNER, &"opt_1"]:
+			_event_psychosis(-ResidentEvents.tuned(&"event/red_corner/psychosis"), info)
+			_event_pay_scrap(roundi(float(d.run.scrap) * ResidentEvents.tuned(&"event/red_corner/scrap_share") / 100.0), info)
+
+
+## §8ш.3: the foreman's competition - the room shut, an elite shock-worker
+## through its way in; its fall (_on_room_cleared) the prize.
+func _start_foreman_fight() -> void:
+	if d.room_type() != TierPlan.EVENT or d.state != RunDirector.State.CLEARED or not d._enemy_scenes.has(Tiers.SHOCK):
+		return
+	d._foreman_fight = true
+	for door in d._arena.get_doors():
+		door.close()
+	var wave := WaveDef.new()
+	wave.add(d._enemy_scenes[Tiers.SHOCK], 1, 1)
+	# §8ш.7: the elite keeps its shield (no snitch's word on it).
+	d._waves.bare_elites = 0
+	d._set_state(RunDirector.State.FIGHT)
+	d._waves.start([wave] as Array[WaveDef], d._arena, d._player, d.run.rng(RunDirector.STREAM_SPAWNS + 7))
+	d._update_drum()
+
+
+## §8ш.3: the foreman's competition won - +event/foreman/scrap and a choice of
+## upgrades; the doors open.
+func _foreman_prize() -> void:
+	d._foreman_fight = false
+	var scrap := roundi(ResidentEvents.tuned(&"event/foreman/scrap"))
+	d._add_scrap(scrap)
+	d._open_doors()
+	d.event_done.emit({"event": String(ResidentEvents.FOREMAN), "choice": "won", "hp_paid": 0.0, "psychosis": 0.0, "scrap": scrap})
+	var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks)
+	d._upgrades_drawn += 1
+	if not ids.is_empty():
+		d._upgrade_offer = ids
+		d._set_state(RunDirector.State.CHOOSE)
+		d.get_tree().paused = true
+		d.upgrade_offered.emit(ids.duplicate())
+
+
+## §8ш.3: a choice of augmentations `ids` from a deal (the radio's, the
+## storekeeper's - `swap`: into a chamber holding one, nothing for the old one).
+func _offer_event_augments(ids: Array[StringName], swap: bool) -> void:
+	if ids.is_empty() or d._drum == null:
+		return
+	d._augment_swap = swap
+	d._augment_offer = ids
+	d._set_state(RunDirector.State.CHOOSE)
+	d.get_tree().paused = true
+	d.augment_offered.emit(ids.duplicate())
+
+
+## A price in the run's scrap (it is banked as it comes: the save's goes too).
+func _event_pay_scrap(amount: int, info: Dictionary) -> void:
+	var cut := clampi(amount, 0, d.run.scrap)
+	d.run.scrap -= cut
+	MetaStore.add_scrap(-cut)
+	info["scrap"] = int(info["scrap"]) - cut
+
+
+## §8ш.3: a price in health that never kills (no lower than 1).
+func _event_pay_hp(amount: float, info: Dictionary) -> void:
+	var health := d._player_health()
+	if health == null or amount <= 0.0:
+		return
+	var before := health.hp
+	var hit := HitInfo.make(amount, HitInfo.KIND_AREA, null)
+	hit.true_damage = true
+	hit.non_lethal = true
+	health.apply_hit(hit)
+	info["hp_paid"] = before - health.hp
+
+
+## The loop's psychosis `amount` (up, or down with a minus), written into `info`.
+func _event_psychosis(amount: float, info: Dictionary) -> void:
+	if d._drum == null:
+		return
+	if amount >= 0.0:
+		d._add_psychosis_flat(amount)
+		info["psychosis"] = float(info["psychosis"]) + amount
+	else:
+		info["psychosis"] = float(info["psychosis"]) - d._drum.relieve(-amount)
