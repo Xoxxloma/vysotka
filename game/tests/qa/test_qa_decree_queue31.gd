@@ -19,10 +19,17 @@ const RADIUS := 1.5
 const QUEUE_SEC := 30.0
 const DECAY := 0.5
 const FROM_ENTRY := 5.0
+## decree/queue_loop 1 (the author's text: the room's last wave round again; 4370a45 made 0 the default): the
+## progress checks below at its own pace, the table never «all down» (31.13d's x3 is its own test).
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"decree/force": 3.0, &"run/structure": 1.0,
+	&"decree/queue_loop": 1.0,
 }
+const FINISH_RATE := 3.0
+const QUEUE_CODE := "res://run/decrees/queue.gd"
+## 31.13e (4370a45): no looped waves on tier 1 either - the knob's default 0 in queue.gd.
+const LOOP_0 := "&\"decree/queue_loop\": 0.0"
 
 var _entry := Vector3.ZERO
 
@@ -162,10 +169,12 @@ func test_the_enemies_go_to_the_circle() -> bool:
 
 ## The game, a tier's plan, decree/force 3: walked to the first room the queue takes, its circle laid
 ## (the decree begins with the first wave); the queue, or null.
-func _to_the_queue(run_seed: int) -> Object:
-	await start_main(run_seed, KNOBS)
+func _to_the_queue(run_seed: int, knobs: Dictionary = KNOBS) -> Object:
+	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await physics_frames(3)
+	if int(knobs.get(&"run/start_tier", 1.0)) >= 2 and int(director.run.room) == 0:
+		await _up_the_stairs()
 	_entry = player.global_position
 	for step in 5:
 		if StringName(director.call(&"decree_id")) == &"queue":
@@ -186,6 +195,86 @@ func _to_the_queue(run_seed: int) -> Object:
 	while queue != null and not (queue.get(&"centre") as Vector3).is_finite() and clock.now < until:
 		await physics_frames(1)
 	return queue
+
+
+## Rules 8yam.8 with 31.13d (0cb86d2) and 31.13e (4370a45): no wave comes round (decree/queue_loop 0, the
+## default) - after the room's table none come; once all are down (none alive, none on the way in) the rest of
+## the progress runs decree/queue_finish_rate 3 times as fast in the clear circle. Tier 2 (31.13d); tier 1
+## once queue.gd's default is 0 (31.13e), PENDING till then.
+func test_the_rest_runs_x3_once_all_are_down() -> bool:
+	if not awaits_text(MARK, "rules 8ям.8: «Очередь»"):
+		return true
+	for tier in [2, 1]:
+		if tier == 1 and not awaits_in(QUEUE_CODE, LOOP_0, "rules 8ям.8 (31.13e, 4370a45): no looped waves on tier 1 either"):
+			continue
+		await _all_down_then_x3(tier)
+	return true
+
+
+func _all_down_then_x3(tier: int) -> void:
+	var knobs := KNOBS.duplicate()
+	knobs.erase(&"decree/queue_loop")
+	if tier >= 2:
+		MetaStore.reach_tier(2)
+		knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0, &"t2/enemy_dmg": 0.0}, true)
+	var queue: Object = await _to_the_queue(31810 + tier, knobs)
+	var tag := "tier %d" % tier
+	if queue == null or not (queue.get(&"centre") as Vector3).is_finite():
+		check(false, "control: %s the queue and its circle (seed %d)" % [tag, 31810 + tier])
+		await finish()
+		return
+	check_near(game_knob(&"decree/queue_finish_rate"), FINISH_RATE, "§8ям.8 decree/queue_finish_rate 3", 0.001)
+	var centre: Vector3 = queue.get(&"centre")
+	# The table's waves down as they come, the hero in the circle (each wave comes with it clear).
+	var table := int(waves.wave_count)
+	var until := clock.now + 90.0
+	while clock.now < until and not _all_down() and not bool(queue.get(&"done")):
+		place_player(centre)
+		await _clear_for(0.2)
+	check(_all_down(), "control: %s the table's %d waves all down (in 90 s; done %s)" % [tag, table, queue.get(&"done")])
+	if not _all_down() or bool(queue.get(&"done")):
+		await finish()
+		return
+	# Room for 2 s of x3 under 30: out of the circle it melts (0.5 s a second) to 10 s at most.
+	var progress := float(queue.get(&"progress"))
+	if progress > QUEUE_SEC - 12.0:
+		place_player(_out_of(centre))
+		await _clear_for((progress - (QUEUE_SEC - 12.0)) / DECAY + 0.3)
+	place_player(centre)
+	await physics_frames(2)
+	var from := float(queue.get(&"progress"))
+	await _clear_for(2.0)
+	check_near(float(queue.get(&"progress")) - from, 2.0 * FINISH_RATE, "§8ям.8 %s all down, the circle clear: the rest x3 - +6 s in 2 s" % tag, 0.15)
+	check_eq(int(waves.wave_count), table, "§8ям.8 %s no wave after the room's table (none round again)" % tag)
+	check(_all_down(), "§8ям.8 %s none come after the table: still all down" % tag)
+	await finish()
+
+
+## The room's table down: its last wave under way, none alive, none on the way in.
+func _all_down() -> bool:
+	return int(waves.wave_index) >= int(waves.wave_count) - 1 and waves.alive_count() == 0 and waves.pending_count() == 0
+
+
+## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
+func _up_the_stairs() -> bool:
+	var exit: Node3D = director.call(&"basement_exit")
+	if exit == null:
+		return false
+	var nearest: Door = null
+	for door in arena.get_doors():
+		if nearest == null or door.global_position.distance_to(exit.global_position) < nearest.global_position.distance_to(exit.global_position):
+			nearest = door
+	var stand := exit.global_position
+	if nearest != null:
+		stand = nearest.get_entry_point() + nearest.global_basis.z * 0.8
+	place_player(Vector3(stand.x, 0.0, stand.z))
+	await physics_frames(3)
+	await tap(&"interact")
+	var until := clock.now + 3.0
+	while int(director.run.room) == 0 and clock.now < until and not tree.paused:
+		await physics_frames(1)
+	await physics_frames(3)
+	return int(director.run.room) == 1
 
 
 ## `seconds` of the game with every enemy but `spare` killed as it comes (the circle clear).
