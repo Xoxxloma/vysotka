@@ -167,12 +167,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"roles/healer_every": 2.0,
 	&"roles/healer_per_wave": 2.0,
 	## The share of a healer's room's waves that have them (1: every wave; less -
-	## some waves none, its last one at least one when none came before). The
-	## lead's variant (b) till the author's word: 0.3 - about a third of them,
-	## 1-2 in such a wave, ~1.5-2 a room (0.5 gave 2.4, 0.35 2.04); (a) every wave: 1.
+	## some waves none, its last one at least one when none came before). Variant
+	## (b), the author's (question 33): 0.3 - about a third of them, 1-2 in such a
+	## wave, ~1.5-2 a room (0.5 gave 2.4, 0.35 2.04). Task 32, T3: variant (c)'s
+	## cap a room, roles/healer_room_max, removed.
 	&"roles/healer_waves": 0.3,
-	## Variant (c): at most this many healers in a healer's room (0: no cap).
-	&"roles/healer_room_max": 0.0,
 	## The jumper from fighting room jumper_from in every jumper_every-th, 1..jumper_max a room.
 	&"roles/jumper_from": 2.0,
 	&"roles/jumper_every": 2.0,
@@ -916,8 +915,8 @@ static func kamikaze_room(ordinal: int, second_half: bool) -> bool:
 
 ## Rules §8як.17: the rare roles of fighting room `ordinal` put into `rows`, in
 ## the creeps' places (never an elite's; the density as it was): a healer's room
-## 1..roles/healer_per_wave healers in each wave (roles/healer_waves of them; at
-## most roles/healer_room_max a room when set); a jumper's 1..roles/jumper_max
+## 1..roles/healer_per_wave healers in each wave (roles/healer_waves of them);
+## a jumper's 1..roles/jumper_max
 ## jumpers, one a wave from the second on; a kamikaze's roles/kamikaze_count in
 ## its last wave. `healer_only`: tier 2's workshops (the healer's share its
 ## inspector; the jumper's and the kamikaze's the fixer's and the fused's, by
@@ -928,15 +927,12 @@ static func role_shares(rows: Array, ordinal: int, second_half: bool, rng: Rando
 	if healer_room(ordinal, second_half):
 		var most := maxi(roundi(tuned(&"roles/healer_per_wave")), 1)
 		var share := clampf(tuned(&"roles/healer_waves"), 0.0, 1.0)
-		var cap := roundi(tuned(&"roles/healer_room_max"))
 		var put := 0
 		for index in rows.size():
 			var last := index == rows.size() - 1
 			if share < 1.0 and rng.randf() >= share and not (last and put == 0):
 				continue
 			for i in rng.randi_range(1, most):
-				if cap > 0 and put >= cap:
-					break
 				if _in_creep_place(rows[index], LevelTable.SUPPORT):
 					put += 1
 	if healer_only:

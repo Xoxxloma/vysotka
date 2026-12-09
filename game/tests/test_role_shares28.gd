@@ -94,11 +94,8 @@ func test_tier_1_s_shares_in_the_creeps_places() -> bool:
 			by[ordinal] = row
 			if TierPlan.healer_room(ordinal, second):
 				with[LevelTable.SUPPORT] += 1
-				var cap := roundi(TierPlan.tuned(&"roles/healer_room_max"))
 				if healers < 1 and _count(rows, LevelTable.CREEP) > 0:
 					wrong.append("%s: a healer's room without its healer" % tag)
-				if cap > 0 and healers > cap:
-					wrong.append("%s: %d healers over roles/healer_room_max %d" % [tag, healers, cap])
 				for wave: Array in rows:
 					var here := wave.filter(func(e: Dictionary) -> bool: return e["role"] == LevelTable.SUPPORT and not e.get("elite", false)).size()
 					var creeps := wave.filter(func(e: Dictionary) -> bool: return e["role"] == LevelTable.CREEP).size()
@@ -196,10 +193,10 @@ func test_tier_2_s_shares_and_one_inspector_a_wave() -> bool:
 	return true
 
 
-## The lead's variants of the healer's count (till the author's word): (b) the
-## default - about a third of a healer's room's waves have them, ~1.5-2 a room; (a) healer_waves 1
-## - every wave; (c) healer_room_max 2 - at most two a room. A healer's room has
-## one at least in each.
+## The healer's count, variant (b) - the author's (question 33): about a third
+## of a healer's room's waves have them, ~1.5-2 a room; roles/healer_waves 1 -
+## every wave. A healer's room has one at least in each. (Task 32, T3: variant
+## (c), roles/healer_room_max, removed with its check.)
 func test_the_healer_s_variants() -> bool:
 	var waves := [0, 0]
 	var per_room: Array[int] = []
@@ -221,15 +218,6 @@ func test_the_healer_s_variants() -> bool:
 	check(share > 0.25 and share < 0.6, "(b) about a third of its waves: %.2f" % share)
 	check(mean >= 1.4 and mean <= 2.2, "(b) ~1.5-2 a room: %.2f" % mean)
 	check(per_room.min() >= 1, "(b) one at least a room")
-	Tuning.add_modifier(&"test_role_shares28", &"roles/healer_room_max", Tuning.Op.SET, 2.0)
-	var over := 0
-	for seed in range(1, 21):
-		for room: Dictionary in _tier(seed, 1):
-			if TierPlan.healer_room(room["ordinal"], room["second"]):
-				var n := _count(room["rows"], LevelTable.SUPPORT)
-				over += 1 if n > 2 or n < 1 else 0
-	Tuning.remove_modifiers(&"test_role_shares28")
-	check_eq(over, 0, "(c) one or two a room")
 	Tuning.add_modifier(&"test_role_shares28", &"roles/healer_waves", Tuning.Op.SET, 1.0)
 	var empty := 0
 	for seed in range(1, 21):
@@ -240,5 +228,5 @@ func test_the_healer_s_variants() -> bool:
 					if creeps and not wave.any(func(e: Dictionary) -> bool: return e["role"] == LevelTable.SUPPORT and not e.get("elite", false)):
 						empty += 1
 	Tuning.remove_modifiers(&"test_role_shares28")
-	check_eq(empty, 0, "(a) every wave its healer")
+	check_eq(empty, 0, "healer_waves 1: every wave its healer")
 	return true

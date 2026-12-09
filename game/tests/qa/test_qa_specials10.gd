@@ -345,10 +345,6 @@ func _walk_the_shares() -> bool:
 				total += int(healers[wave])
 				check(int(healers[wave]) <= per_wave, "§8як.17 %s: at most roles/healer_per_wave (%d) healers in wave %d: %d" % [label, per_wave, wave + 1, int(healers[wave])])
 			check(total >= 1, "§8як.17 %s: a healer's room has its healer" % label)
-			# The lead's variant (в): at most roles/healer_room_max a room when it is set (0: no ceiling).
-			var room_max := roundi(Tuning.f(&"roles/healer_room_max", 0.0))
-			if room_max > 0:
-				check(total <= room_max, "§8як.17 %s: at most roles/healer_room_max (%d) healers a room: %d" % [label, room_max, total])
 		else:
 			check(healers.is_empty(), "§8як.17 %s: no healer here: %s" % [label, healers])
 		if jumper_room:
