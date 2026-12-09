@@ -1,9 +1,11 @@
 ## Task 31.14 (rules §8ям.9): «Затопление». Water over the floor but 3-5 dry
 ## islands (~2.5 m, clear of things and pits, apart); in the water the run of
-## the hero and of the enemies ×`decree/flood_slow` 0.8 and his dashes do not
-## come back - on an island as always; «Разрядник» hits every enemy in the
-## water as well; part of the waves come in by the islands; the record keeps
-## his share of time on the islands and his dashes. Off as it ends.
+## the hero and of the enemies ×`decree/flood_slow` 0.8; his dashes come back
+## at `decree/flood_water_recharge` 0.25 of their pace there, and an island
+## fills them all at once (31.14b, the author on question 45); «Разрядник»
+## hits every enemy in the water as well; part of the waves come in by the
+## islands; the record keeps his share of time on the islands, his dashes and
+## the charges the islands gave back. Off as it ends.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -66,6 +68,22 @@ func _player() -> Player:
 	return _scene.get(&"player") as Player
 
 
+## A point of the room's open floor in the water, his body free there.
+func _wet_point(decree: Decree, player: Player) -> Vector3:
+	var bounds := (_scene.get(&"arena") as Arena).layout.bounds().grow(-1.5)
+	for i in 200:
+		var at := Vector3(lerpf(bounds.position.x, bounds.end.x, fposmod(i * 0.37, 1.0)), 0.0, lerpf(bounds.position.y, bounds.end.y, fposmod(i * 0.61, 1.0)))
+		if bool(decree.call(&"in_water", at)) and not player.body_blocked_at(at):
+			return at
+	return Vector3.INF
+
+
+## His charges all spent, the next one not begun.
+func _spend(player: Player) -> void:
+	player.set(&"_dash_charges", 0)
+	player.set(&"_dash_recharge", 0.0)
+
+
 func test_the_islands_in_every_room() -> bool:
 	var rooms := 0
 	var laid := 0
@@ -102,7 +120,7 @@ func test_the_islands_in_every_room() -> bool:
 	return true
 
 
-func test_the_water_slows_and_keeps_the_dash() -> bool:
+func test_the_water_slows_the_run() -> bool:
 	var decree := await _flood_room()
 	check(decree != null and decree.id == Decree.FLOOD, "control: the flood")
 	if decree == null:
@@ -113,22 +131,14 @@ func test_the_water_slows_and_keeps_the_dash() -> bool:
 	var player := _player()
 	var base := Tuning.base(&"player/speed", 7.0)
 	# In the water.
-	var wet := Vector3.INF
-	var bounds := (_scene.get(&"arena") as Arena).layout.bounds().grow(-1.5)
-	for i in 200:
-		var at := Vector3(lerpf(bounds.position.x, bounds.end.x, fposmod(i * 0.37, 1.0)), 0.0, lerpf(bounds.position.y, bounds.end.y, fposmod(i * 0.61, 1.0)))
-		if bool(decree.call(&"in_water", at)) and not player.body_blocked_at(at):
-			wet = at
-			break
+	var wet := _wet_point(decree, player)
 	player.teleport(wet)
 	await physics_frames(3)
 	check_near(Tuning.f(&"player/speed", 0.0), base * 0.8, "§8ям.9 in the water: his run ×0.8")
-	check(not player.dash_recharge_on, "in the water: his dashes do not come back")
 	var dry := Vector3(islands[0].get_center().x, 0.0, islands[0].get_center().y)
 	player.teleport(dry)
 	await physics_frames(3)
 	check_near(Tuning.f(&"player/speed", 0.0), base, "on an island: as always")
-	check(player.dash_recharge_on, "on an island: his dashes come back")
 	for node in _waves().get_enemies():
 		var enemy := node as Enemy
 		if enemy != null:
@@ -142,7 +152,57 @@ func test_the_water_slows_and_keeps_the_dash() -> bool:
 	_director.call(&"_start_tier_room")
 	await physics_frames(3)
 	check_near(Tuning.f(&"player/speed", 0.0), base, "ended: his run as always")
-	check(player.dash_recharge_on, "ended: his dashes come back")
+	return true
+
+
+## 31.14b (rules §8ям.9, the author on question 45: «на свой вкус»): in the
+## water a charge comes back at ×0.25 of its pace; on an island all of them
+## full within a tick; the room over, at the usual pace again.
+func test_the_water_recharges_at_a_quarter_an_island_fills_at_once() -> bool:
+	_knob(&"player/dash_charges", 2.0)
+	var decree := await _flood_room()
+	check(decree != null and decree.id == Decree.FLOOD, "control: the flood")
+	if decree == null:
+		return true
+	check_near(float(FLOOD.KNOBS[&"decree/flood_water_recharge"]), 0.25, "§8ям.9 (45) the water's pace ×0.25 by default")
+	# The enemies stood still: none pushes him onto an island while he waits.
+	_waves().process_mode = Node.PROCESS_MODE_DISABLED
+	for node in _waves().get_enemies():
+		(node as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	var player := _player()
+	var tick := 1.0 / float(Engine.physics_ticks_per_second)
+	var cooldown := Tuning.f(&"player/dash_cooldown", 0.6)
+	var wet := _wet_point(decree, player)
+	check(wet.is_finite(), "control: a point in the water")
+	player.teleport(wet)
+	await physics_frames(2)
+	check_eq(player.get_max_dash_charges(), 2, "control: two charges")
+	_spend(player)
+	await physics_frames(roundi(1.0 / tick))
+	var share := player.dash_recharge_share()
+	check_near(share, 0.25 / cooldown, "§8ям.9 (45) in the water a charge comes back at ×0.25: %.3f of it in 1 s (%.3f at the usual pace)" % [share, 1.0 / cooldown], 0.03)
+	check_eq(player.get_dash_charges(), 0, "none back in 1 s")
+	await physics_frames(roundi((cooldown / 0.25 - 1.0) / tick) + 3)
+	check(bool(decree.call(&"in_water", player.global_position)), "control: in the water all along")
+	check_eq(player.get_dash_charges(), 1, "§8ям.9 (45) one back in the water after %.1f s (×4 of %.1f s)" % [cooldown / 0.25, cooldown])
+	# An island: all at once.
+	_spend(player)
+	var refills := float(decree.counters.get("refills", 0.0))
+	var islands: Array[Rect2] = decree.get(&"islands")
+	player.teleport(Vector3(islands[0].get_center().x, 0.0, islands[0].get_center().y))
+	await physics_frames(2)
+	check_eq(player.get_dash_charges(), 2, "§8ям.9 (45) stepped onto an island: all his charges full within a tick")
+	check_near(float(decree.counters.get("refills", 0.0)) - refills, 2.0, "the record: the charges the island gave back")
+	# The room over: the usual pace (the flood no longer forced).
+	_waves().process_mode = Node.PROCESS_MODE_INHERIT
+	Tuning.remove_modifiers(SOURCE)
+	_director.run.room += 1
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	check(_director.decree() == null or _director.decree().id != Decree.FLOOD, "control: no flood in the next room")
+	_spend(player)
+	await physics_frames(roundi(cooldown / tick) + 3)
+	check_eq(player.get_dash_charges(), 1, "ended: a charge back after %.1f s as always" % cooldown)
 	return true
 
 

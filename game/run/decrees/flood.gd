@@ -1,7 +1,9 @@
 ## Rules §8ям.9 (task 31.14, the author's tasks/31_roomds.md §4): «Затопление».
 ## Ankle-deep water over the whole floor but the dry islands: the run of the
 ## hero and of the enemies `decree/flood_slow` 0.8 in it ([РЕШЕНИЕ] of the
-## lead: one water for all); the hero's dashes come back only on an island.
+## lead: one water for all). His dashes (31.14b, the author on question 45 -
+## «на свой вкус»): in the water they come back at `decree/flood_water_recharge`
+## 0.25 of their pace; on an island, not dashing, all of them full at once.
 ## The islands - `decree/flood_islands` (3-5 by the room's draw) decks ~2.5 m
 ## square of ready props (crates, pallets, tables) standing out of the water,
 ## walked onto; the enemies go there too, part of the waves
@@ -9,11 +11,13 @@
 ## every enemy in the water as well (a link of its chain's damage). The water a
 ## plane with a shader (ripples, glints), splashes under his feet as he runs
 ## and from his dash; dark and murky - no teal, no red.
-## The record: `island_share` (his time on the islands), `dashes`.
+## The record: `island_share` (his time on the islands), `dashes`, `refills`
+## (the charges an island gave back).
 extends Decree
 
 const KNOBS := {
 	&"decree/flood_slow": 0.8,
+	&"decree/flood_water_recharge": 0.25,
 	&"decree/flood_islands": 4.0,
 	&"decree/flood_spawn_near": 0.5,
 }
@@ -61,21 +65,24 @@ func begin() -> void:
 	if not Events.drum_fired.is_connected(_on_drum_fired):
 		Events.drum_fired.connect(_on_drum_fired)
 	counters["dashes"] = 0.0
+	counters["refills"] = 0.0
 	counters["island_share"] = 0.0
 
 
 func tick(delta: float) -> void:
 	_time += delta
 	var slow := knob(&"decree/flood_slow")
-	# The hero: slower and no dash back in the water.
+	# The hero: slower and his dashes slow to come back in the water.
 	var hero_wet := is_instance_valid(player) and in_water(player.global_position)
 	if hero_wet != _hero_wet:
 		_hero_wet = hero_wet
 		Tuning.remove_modifiers(HERO_SOURCE)
 		if hero_wet:
 			Tuning.add_modifier(HERO_SOURCE, &"player/speed", Tuning.Op.MUL, slow)
-	if is_instance_valid(player) and &"dash_recharge_on" in player:
-		player.set(&"dash_recharge_on", not hero_wet)
+	if is_instance_valid(player) and &"dash_recharge_rate" in player:
+		player.set(&"dash_recharge_rate", knob(&"decree/flood_water_recharge") if hero_wet else 1.0)
+	if is_instance_valid(player) and not hero_wet:
+		_refill()
 	if not hero_wet:
 		_dry_time += delta
 	counters["island_share"] = _dry_time / maxf(_time, 0.001)
@@ -90,8 +97,8 @@ func tick(delta: float) -> void:
 
 func end() -> void:
 	Tuning.remove_modifiers(HERO_SOURCE)
-	if is_instance_valid(player) and &"dash_recharge_on" in player:
-		player.set(&"dash_recharge_on", true)
+	if is_instance_valid(player) and &"dash_recharge_rate" in player:
+		player.set(&"dash_recharge_rate", 1.0)
 	if is_instance_valid(waves):
 		for node in waves.get_enemies():
 			if is_instance_valid(node) and &"floor_pace" in node:
@@ -109,6 +116,18 @@ func in_water(at: Vector3) -> bool:
 		if rect.has_point(point):
 			return false
 	return true
+
+
+## On an island (31.14b): all his dashes full at once - not mid-dash (a dash
+## over a deck is no step onto it).
+func _refill() -> void:
+	if not player.has_method(&"give_dash_charges") or not player.has_method(&"get_max_dash_charges"):
+		return
+	if player.has_method(&"is_dashing") and bool(player.call(&"is_dashing")):
+		return
+	var given := int(player.call(&"give_dash_charges", int(player.call(&"get_max_dash_charges"))))
+	if given > 0:
+		count("refills", given)
 
 
 ## The islands on the room's open floor: `decree/flood_islands` ±1 (3-5), each

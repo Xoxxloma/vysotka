@@ -125,9 +125,10 @@ var _seated: bool = false
 const STAND_SEC := 0.25
 ## Multiplier of the walking speed (the Grab sets it while an enemy is held).
 var speed_scale: float = 1.0
-## Rules §8ям.9 (task 31.14, «Затопление»): false - his dashes do not come
-## back (in the water); the flood's decree sets it, true again as it ends.
-var dash_recharge_on: bool = true
+## Rules §8ям.9 (task 31.14b, «Затопление», the author on question 45): the
+## share of the usual pace his dashes come back at - `decree/flood_water_recharge`
+## 0.25 in the water; the flood's decree sets it, 1 again as it ends.
+var dash_recharge_rate: float = 1.0
 
 var _aim_direction: Vector3 = Vector3.FORWARD
 var _aim_point: Vector3 = Vector3.ZERO
@@ -774,7 +775,8 @@ func _striking() -> bool:
 
 # --- dash ---------------------------------------------------------------------
 
-## Charges come back one at a time, each after player/dash_cooldown, and not during a dash.
+## Charges come back one at a time, each after player/dash_cooldown (at
+## dash_recharge_rate of its pace), and not during a dash.
 func _tick_dash_charges(delta: float) -> void:
 	var maximum := _max_dash_charges()
 	if maximum != _dash_max_charges:
@@ -785,9 +787,9 @@ func _tick_dash_charges(delta: float) -> void:
 	if _dash_charges >= _dash_max_charges:
 		_dash_recharge = 0.0
 		return
-	if _dashing or not dash_recharge_on:
+	if _dashing or dash_recharge_rate <= 0.0:
 		return
-	_dash_recharge += delta
+	_dash_recharge += delta * dash_recharge_rate
 	if _dash_recharge >= _tuned(&"player/dash_cooldown") - 0.00001:
 		_dash_recharge = 0.0
 		_dash_charges += 1
