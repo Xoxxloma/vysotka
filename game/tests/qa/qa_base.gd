@@ -599,9 +599,34 @@ func place_player(at: Vector3) -> void:
 func game_seconds(seconds: float) -> void:
 	var until := clock.now + seconds - 0.0001
 	var guard := 0
-	while clock.now < until and guard < 100000:
+	while clock.now < until and guard < 100000 and not paused_stop("game_seconds(%.2f)" % seconds):
 		await physics_frames(1)
 		guard += 1
+
+
+## True (and one failure naming the screens up) while the game is paused: its clock stopped, a wait by it
+## would never end (task 31: a QA test hung 24 min of a check's 25). Every wait by the clock asks it.
+func paused_stop(what: String) -> bool:
+	if not tree.paused:
+		return false
+	var note := "QA harness: the game paused in %s during %s - its clock stopped; up: %s" % [room_label(), what, ", ".join(_screens_up())]
+	if not failures.has(note):
+		failures.append(note)
+	return true
+
+
+## The names of the visible things that run while the game is paused (a screen, a menu).
+func _screens_up() -> PackedStringArray:
+	var out := PackedStringArray()
+	for node in tree.root.find_children("*", "CanvasLayer", true, false):
+		var layer := node as CanvasLayer
+		if layer.visible and (layer.process_mode == Node.PROCESS_MODE_WHEN_PAUSED or layer.process_mode == Node.PROCESS_MODE_ALWAYS):
+			out.append(String(layer.name))
+	for node in tree.root.find_children("*", "Control", true, false):
+		var control := node as Control
+		if control.is_visible_in_tree() and control.process_mode == Node.PROCESS_MODE_WHEN_PAUSED:
+			out.append(String(control.name))
+	return out
 
 
 # --- enemies -----------------------------------------------------------------------
@@ -641,7 +666,7 @@ func kill(enemy: Node3D, kind: StringName = HitInfo.KIND_MELEE) -> void:
 ## until the room is no longer fought.
 func clear_room(max_sec: float = 30.0) -> void:
 	var until := clock.now + max_sec
-	while director.state == RunDirector.State.FIGHT and clock.now < until:
+	while director.state == RunDirector.State.FIGHT and clock.now < until and not paused_stop("clear_room"):
 		for enemy in waves.get_enemies():
 			if is_instance_valid(enemy) and enemy is Enemy and (enemy as Enemy).is_active():
 				kill(enemy)
@@ -679,7 +704,7 @@ func walk_through(kind: StringName, limit: float = 2.0) -> bool:
 	var action := move_action(-inward)
 	hold(action)
 	var until := clock.now + limit
-	while doors_taken.size() == taken_before and clock.now < until:
+	while doors_taken.size() == taken_before and clock.now < until and not paused_stop("walk_through(%s)" % kind):
 		await physics_frames(1)
 	release(action)
 	# The next room is built a moment later (deferred).

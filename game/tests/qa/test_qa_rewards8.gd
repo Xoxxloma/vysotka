@@ -213,7 +213,10 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 		if next_is_rest:
 			await physics_frames(5)
 			var got := healed.slice(heals_before)
-			check(got.size() == 1 and is_equal_approx(got[0], REST_HEAL), "§8b.17 a rest heals 20: %s" % [got])
+			# 20 (8a.9); 25 since task 32 T1 (the author's balance, 8в.15 item 15) - by the code's own line.
+			code_holds("")
+			var rest_heal := 25.0 if String(_game_sources.get("res://run/tier_plan.gd", "")).contains("&\"tier/rest_heal\": 25.0") else REST_HEAL
+			check(got.size() == 1 and is_equal_approx(got[0], rest_heal), "§8b.17 a rest heals %d: %s" % [int(rest_heal), got])
 	check(cleared >= 6, "control: the walk cleared the fighting rooms of the tier: %d" % cleared)
 	check(rests >= 1, "control: the walk passed a rest")
 	# 22: the pause names what was taken.

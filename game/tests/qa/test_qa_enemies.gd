@@ -56,7 +56,8 @@ func test_no_damage_by_touch() -> bool:
 	var creep := spawn(&"creep", HERO + Vector3(0.8, 0.0, 0.0))
 	var brute := spawn(&"brute", HERO + Vector3(-1.05, 0.0, 0.0))
 	await game_seconds(2.0)
-	check_near(player.health.hp, 100.0, "§7 standing body to body with enemies costs nothing")
+	# Untouched: his health at its maximum (100, 120 since task 32 T1 - the rule is «nothing taken», not the number).
+	check_near(player.health.hp, player.health.max_hp, "§7 standing body to body with enemies costs nothing")
 	check(is_instance_valid(creep) and is_instance_valid(brute), "control: they are still there")
 	await finish()
 	return true
@@ -236,7 +237,7 @@ func test_support_has_35_health_and_never_attacks() -> bool:
 	var support := spawn(&"support", HERO + Vector3(3.0, 0.0, 0.0), true)
 	check_near(support.health.max_hp, RULES[&"support/hp"], "§7 a healer has 35 health")
 	await game_seconds(3.5)
-	check_near(player.health.hp, 100.0, "§7 the healer never attacks")
+	check_near(player.health.hp, player.health.max_hp, "§7 the healer never attacks")
 	await finish()
 	return true
 
