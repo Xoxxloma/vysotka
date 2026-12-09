@@ -558,8 +558,8 @@ func lay_decrees(run_seed: int, first_path: StringName = &"") -> void:
 			break
 		if _decree_beside(index):
 			continue
-		rooms[index]["decree"] = open[put]
-		put += 1
+		rooms[index]["decree"] = Decree.take_fitting(open, rooms[index]["type"])
+		put += 1 if rooms[index]["decree"] != &"" else 0
 
 
 ## Rules §8ям.1 after the fork behind room `after` (from 1) sent the run on
@@ -580,7 +580,7 @@ func fix_decrees(after: int, run_seed: int, path: StringName = &"") -> void:
 		var id := StringName(rooms[index].get("decree", &""))
 		if id == &"":
 			continue
-		if not Decree.fits(rooms[index]["type"]) or vents.has(index) or (index > 0 and StringName(rooms[index - 1].get("decree", &"")) != &""):
+		if not Decree.fits_room(id, rooms[index]["type"]) or vents.has(index) or (index > 0 and StringName(rooms[index - 1].get("decree", &"")) != &""):
 			rooms[index]["decree"] = &""
 			lost.append(id)
 	var had := decrees()
@@ -601,9 +601,9 @@ func fix_decrees(after: int, run_seed: int, path: StringName = &"") -> void:
 			break
 		if StringName(rooms[index].get("decree", &"")) != &"" or _decree_beside(index):
 			continue
-		var id: StringName = spare.pop_front()
+		var id := Decree.take_fitting(spare, rooms[index]["type"])
 		rooms[index]["decree"] = id
-		had.append(id)
+		if id != &"": had.append(id)
 
 
 ## The decrees of the plan in its order (the path as it stands).

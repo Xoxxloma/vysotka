@@ -169,10 +169,20 @@ func test_in_its_room() -> bool:
 	# A full drum (the loop's starts near empty): six active and the cursed one.
 	controller.drum.setup_chambers(DrumPresets.STEP_3_UP.duplicate())
 	controller.drum.sealed = false
-	var mark := _scene.get(&"player").get_node_or_null(NodePath(ChamberMark.NODE_NAME)) as ChamberMark
+	# DrumLoop puts the mark over him in its frame once the drum is the loop's: waited for.
+	var mark: ChamberMark = null
+	for i in 30:
+		mark = _scene.get(&"player").get_node_or_null(NodePath(ChamberMark.NODE_NAME)) as ChamberMark
+		if mark != null:
+			break
+		await frames(1)
+	check(mark != null, "control: the chamber mark over him")
 	if mark != null:
 		await frames(2)
 		check_eq(String(mark.shown.get("text", "")), ChamberMark.DRAWN_TEXT, "§8ям.10 over him «?» before the shot")
+		# 33.9 (the author: «а это была рулетка — я не увидел»): on the roulette's own sign, amber, bright.
+		check_eq(StringName(mark.shown.get("sign", &"")), Decree.ROULETTE, "33.9 over him the roulette's drum")
+		check(Color(mark.shown.get("color", Color.BLACK)).is_equal_approx(Decree.AMBER) and bool(mark.shown.get("bright", false)), "33.9 in the Housekeeper's amber, bright: %s" % [mark.shown])
 	var chambers := {}
 	var counts := {"shots": 0, "misfires": 0, "cursed": 0}
 	for i in 24:
@@ -192,6 +202,11 @@ func test_in_its_room() -> bool:
 			var drawn := ChamberMark.of_chamber(controller, chamber)
 			check_eq(StringName(mark.shown.get("icon", &"")), StringName(drawn.get("icon", &"")) if StringName(drawn.get("icon", &"")) != &"" else &"", "§8ям.10 over him the drawn chamber as it fires")
 	check(chambers.size() >= 3, "§8ям.10 the chambers drawn, not in turn: %d of them" % chambers.size())
+	if mark != null:
+		# 33.9: the drum recharging after the shots, the drawn one's NAME_SEC gone - its sign still bright.
+		await seconds(ChamberMark.NAME_SEC + 0.1)
+		check(not controller.can_act(), "control: the drum recharging")
+		check(StringName(mark.shown.get("sign", &"")) == Decree.ROULETTE and bool(mark.shown.get("bright", false)), "33.9 its sign bright while the drum recharges: %s" % [mark.shown])
 	for what: String in counts:
 		check_near(float(decree.counters.get(what, -1.0)), float(counts[what]), "§8ям.10 its record: %s" % what, 0.001)
 	check_eq(decree.record().get("id", ""), "roulette", "its record's id")

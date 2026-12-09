@@ -39,6 +39,14 @@ const REST_SEC := 1.6
 const NO_AMPOULES_TEXT := &"PSY_NO_AMPOULES"
 ## §8ям.10: the roulette's next chamber, not known before the shot.
 const DRAWN_TEXT := "?"
+## Rules §8ян.5, task 33.9 (the author on build task-31d: «а это была рулетка — я не
+## увидел»): over him all the fight the roulette's own sign (the drum, the
+## decree's - Decree.icon) in the Housekeeper's amber, bright, a large «?» on
+## it - not the grey letters, never dimmed by the recharge; the drawn chamber
+## as it fires (NAME_SEC) as before.
+const DRAWN_ICON_HEIGHT := 0.62
+const DRAWN_FONT := 64
+const DRAWN_MARK := Color(1.0, 1.0, 1.0)
 ## The cursed chamber has no module's letters: its sign (violet).
 const CURSED_TEXT := "!!!"
 ## Task 30 (question 44): the mark's and the cursor's colours - 0 by the
@@ -161,6 +169,8 @@ func _ready() -> void:
 	_icon.shaded = false
 	_icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# 33.9: over the fight's smoke and sparks (the transparent ones drawn after it otherwise).
+	_icon.render_priority = 2
 	add_child(_icon)
 	_label = Label3D.new()
 	_label.name = "Letters"
@@ -171,6 +181,8 @@ func _ready() -> void:
 	_label.outline_size = OUTLINE
 	_label.outline_modulate = Color(0.0, 0.0, 0.0, 0.9)
 	_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Over the icon (33.9: the roulette's «?» on its drum).
+	_label.render_priority = 3
 	add_child(_label)
 	_stroke = MeshInstance3D.new()
 	_stroke.name = "Crossed"
@@ -219,6 +231,10 @@ func _show() -> void:
 	if next.is_empty():
 		shown = {"visible": false}
 		return
+	if bool(next.get("drawn", false)):
+		_show_drawn()
+		return
+	_label.font_size = FONT
 	var bright := _controller.can_act()
 	var color: Color = next["color"]
 	if _blink_left > 0.0:
@@ -238,6 +254,23 @@ func _show() -> void:
 	_stroke.visible = next["crossed"]
 	_stroke_material.albedo_color = Color(GREY, 0.9)
 	shown = {"visible": true, "text": letters, "icon": StringName(next.get("icon", &"")) if texture != null else &"", "color": color, "bright": bright, "crossed": next["crossed"]}
+
+
+## 33.9: the roulette's sign with a large «?» over him, bright all the fight
+## (a refused press blinks it as any).
+func _show_drawn() -> void:
+	var texture := Decree.icon(Decree.ROULETTE)
+	var alpha := 1.0 if _blink_left <= 0.0 else DIM
+	_icon.texture = texture
+	_icon.visible = texture != null
+	if texture != null:
+		_icon.pixel_size = DRAWN_ICON_HEIGHT / float(texture.get_height())
+		_icon.modulate = Color(Decree.AMBER, alpha)
+	_label.text = DRAWN_TEXT
+	_label.font_size = DRAWN_FONT
+	_label.modulate = Color(DRAWN_MARK, alpha)
+	_stroke.visible = false
+	shown = {"visible": true, "text": DRAWN_TEXT, "icon": &"", "sign": Decree.ROULETTE if texture != null else &"", "color": Decree.AMBER, "bright": alpha >= 1.0, "crossed": false}
 
 
 ## A press of the ampoule that pricked nothing: why, beside him (§8яд, section 4).

@@ -3,7 +3,7 @@
 ## way: its stretch's decrees as the path makes it, the one door on: the next
 ## room's; «Разведка путей» names a room's decree («бой (Очередь)»); as one
 ## begins, the room's boards say its line (DECREE_<ID>_BOARD_<N>) and a plate
-## at the top shows its name and rule for 3 s, then its sign and name by the
+## at the top shows its name and rule for 5 s (33.9), then its sign and name by the
 ## wave counter while the fight lasts - all inside 1600x900; the playtest
 ## record keeps its id and counters. A test decree stands for each of the six.
 extends TestCase
@@ -116,8 +116,9 @@ func test_the_door_sign() -> bool:
 	return true
 
 
-## The plate for 3 s, then the mark while the fight lasts; every decree's
-## plate inside 1600x900 at the top, under the room's line.
+## The plate for 5 s (33.9; 3 before), then the mark while the fight lasts,
+## its sign pulsing its first 2 s (33.9); every decree's plate inside 1600x900
+## at the top's middle, under the room's line, its sign 96 px (33.9; 64 before).
 func test_the_plate_and_the_mark() -> bool:
 	_was_size = tree.root.size
 	tree.root.size = SCREEN
@@ -138,11 +139,27 @@ func test_the_plate_and_the_mark() -> bool:
 		var rect := (plate_hud.call(&"plate") as Control).get_global_rect()
 		check(Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(rect), "%s: the plate inside 1600x900: %s" % [id, rect])
 		check(rect.position.y >= 50.0, "%s: under the room's line: %.0f" % [id, rect.position.y])
+		check(absf(rect.get_center().x - float(SCREEN.x) * 0.5) <= 2.0, "33.9 %s: the plate at the top's middle: %s" % [id, rect])
+		check(rect.size.y >= DECREE_HUD.ICON and DECREE_HUD.ICON >= 96.0, "33.9 %s: the plate larger - its sign %.0f px, the plate %.0f high" % [id, DECREE_HUD.ICON, rect.size.y])
 		check_eq(plate_hud.call(&"mark_text"), "", "%s: no mark while the plate shows" % id)
+	check_near(DECREE_HUD.PLATE_SEC, 5.0, "33.9 the plate 5 s")
 	plate_hud.call(&"begin", Decree.QUEUE)
-	await seconds(DECREE_HUD.PLATE_SEC + 0.3)
-	check_eq(plate_hud.call(&"plate_text"), "", "§8ям.3 the plate gone after 3 s")
+	await seconds(3.5)
+	check(plate_hud.call(&"plate_text") != "", "33.9 the plate still up at 3.5 s")
+	await seconds(DECREE_HUD.PLATE_SEC - 3.5 + 0.3)
+	check_eq(plate_hud.call(&"plate_text"), "", "§8ям.3 the plate gone after 5 s")
 	check_eq(plate_hud.call(&"mark_text"), Decree.name_of(Decree.QUEUE), "its sign and name by the wave counter")
+	# 33.9: its sign pulses its first 2 s - larger than itself some of them - then still.
+	check(bool(plate_hud.call(&"mark_pulsing")), "33.9 the mark's sign pulsing as it first shows")
+	var mark_sign := (plate_hud.call(&"mark") as Control).get_child(0) as Control
+	var most := 1.0
+	for i in 30:
+		await frames(2)
+		most = maxf(most, mark_sign.scale.x)
+	check(most >= 1.3, "33.9 the sign swells as it pulses: x%.2f at most" % most)
+	await seconds(DECREE_HUD.MARK_PULSE_SEC)
+	check(not bool(plate_hud.call(&"mark_pulsing")), "33.9 still after 2 s")
+	check_near(mark_sign.scale.x, 1.0, "its own size after the pulse", 0.01)
 	var mark := (plate_hud.call(&"mark") as Control).get_global_rect()
 	check(Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(mark), "the mark inside the screen: %s" % mark)
 	plate_hud.call(&"set_fighting", false)
@@ -282,7 +299,8 @@ func test_the_plate_before_a_hint() -> bool:
 			hidden = false
 	check_eq(overlaps, 0, "§8ям.3 the plate and the card never on each other")
 	check(hidden, "the card away while the plate is up")
-	await seconds(1.0)
+	# The plate PLATE_SEC (5 s since 33.9) - the 200 frames above a part of it.
+	await seconds(DECREE_HUD.PLATE_SEC - 2.0)
 	check_eq(hints.current, FirstHints.MISFIRE, "the card again after the plate, whole")
 	Settings.set_hints(true)
 	return true

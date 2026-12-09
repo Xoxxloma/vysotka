@@ -25,9 +25,9 @@ func _decree_for(slot: Dictionary, type: StringName) -> StringName:
 	var forced := Decree.forced()
 	if forced != &"":
 		return forced if Decree.exists(forced) else &""
-	if not Decree.enabled() or not Decree.fits(type):
-		return &""
 	var planned := StringName(slot.get("decree", &""))
+	if not Decree.enabled() or not Decree.fits_room(planned, type):
+		return &""
 	return planned if Decree.exists(planned) else &""
 
 

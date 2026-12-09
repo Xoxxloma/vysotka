@@ -49,6 +49,12 @@ const FROM_TIER: Dictionary[StringName, int] = {
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
 ## rest, an event, a boss, the stairs or the vents' own rules.
 const ROOM_TYPES: Array[StringName] = [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]
+## Rules §8ян.6, task 33.4 (the critic on the author's playtest of task-31d, room 8: «Русская
+## рулетка» on a horde - 126 s of fists x0.5, wearing, not dangerous): the room
+## types a decree never takes, beside §8ям.1's. The plan's; F1's force as ever.
+const NOT_ON: Dictionary[StringName, Array] = {
+	ROULETTE: [TierPlan.HORDE],
+}
 const SCRIPT_PATH := "res://run/decrees/%s.gd"
 ## §8ям.3: keys of the strings table (the scriptwriter's): the plate's name and
 ## one-line rule, the boards' lines as the hero comes in (N from 1 while the
@@ -149,6 +155,22 @@ static func open_on(tier: int) -> Array[StringName]:
 ## A room of `type` may have a decree (§8ям.1).
 static func fits(type: StringName) -> bool:
 	return ROOM_TYPES.has(type)
+
+
+## A room of `type` may have `decree` (§8ям.1 and 33.4: fits(), and none of
+## its NOT_ON).
+static func fits_room(decree: StringName, type: StringName) -> bool:
+	return fits(type) and not (NOT_ON.get(decree, []) as Array).has(type)
+
+
+## 33.4, the plan's pick (TierPlan.lay_decrees, fix_decrees): out of `ids` the
+## first in their order that may lie in a room of `type` (fits_room), taken
+## from them; &"" none, `ids` as they were.
+static func take_fitting(ids: Array[StringName], type: StringName) -> StringName:
+	for at in ids.size():
+		if fits_room(ids[at], type):
+			return ids.pop_at(at)
+	return &""
 
 
 ## `decree`'s script is there (a test's own, or SCRIPT_PATH's).

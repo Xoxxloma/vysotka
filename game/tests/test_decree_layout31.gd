@@ -67,8 +67,8 @@ static func _broken(rooms: Array, tier: int, wanted: int, exact: bool = true) ->
 		var id: StringName = rooms[index]["decree"]
 		if id == &"":
 			continue
-		if not Decree.fits(rooms[index]["type"]):
-			out.append("room %d a %s" % [index + 1, rooms[index]["type"]])
+		if not Decree.fits_room(id, rooms[index]["type"]):
+			out.append("room %d a %s with %s" % [index + 1, rooms[index]["type"], id])
 		if index == first:
 			out.append("room %d the tier's first fighting room" % [index + 1])
 		if rooms[index]["path"] == TierPlan.VENT:
@@ -129,6 +129,37 @@ func test_every_path_keeps_the_rules() -> bool:
 	check(full * 4 >= paths * 3, "control: two on most paths: %d of %d" % [full, paths])
 	for id in Decree.ORDER:
 		check(used.has(id), "control: %s laid somewhere" % id)
+	return true
+
+
+## Task 33.4 (the critic on the author's playtest of task-31d: «Русская
+## рулетка» on a horde - 126 s of fists x0.5, wearing): the plan never lays the
+## roulette on a horde, a fork's edit neither (paths_of walks them all); it
+## still lies on skirmishes and fights, the hordes still take the others.
+func test_no_roulette_on_a_horde() -> bool:
+	_all_six()
+	_knob(&"decree/enabled", 1.0)
+	check(not Decree.fits_room(Decree.ROULETTE, TierPlan.HORDE), "33.4 the roulette never on a horde")
+	check(Decree.fits_room(Decree.ROULETTE, TierPlan.SKIRMISH) and Decree.fits_room(Decree.ROULETTE, TierPlan.FIGHT), "on a skirmish and a fight as before")
+	for id in Decree.ORDER:
+		if id != Decree.ROULETTE:
+			check(Decree.fits_room(id, TierPlan.HORDE), "33.4 %s on a horde as before" % id)
+		check(not Decree.fits_room(id, TierPlan.ELITE), "§8ям.1 %s never on an elite room" % id)
+	var on_horde := 0
+	var roulette := 0
+	var horde_others := 0
+	for n in SEEDS:
+		for path: Dictionary in TierPlan.paths_of(33400 + n, 2):
+			for room: Dictionary in path["rooms"]:
+				if room["decree"] == Decree.ROULETTE:
+					roulette += 1
+					if room["type"] == TierPlan.HORDE:
+						on_horde += 1
+				elif room["decree"] != &"" and room["type"] == TierPlan.HORDE:
+					horde_others += 1
+	check_eq(on_horde, 0, "33.4 the roulette laid on a horde")
+	check(roulette >= SEEDS / 4, "control: the roulette still laid on tier 2: %d" % roulette)
+	check(horde_others >= SEEDS / 4, "control: the hordes still take the others: %d" % horde_others)
 	return true
 
 
