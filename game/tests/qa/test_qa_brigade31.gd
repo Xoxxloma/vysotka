@@ -6,7 +6,10 @@
 ##   - out of its break the Brigade is never without a move longer than 1.5 s (the rule's test): the hero
 ##     moved about the hall (put down at a free point every 2.5 s, as a player on the move) for 40 s, its
 ##     workers' places read every frame - standing is all of them within 0.15 m;
-##   - its break: as long as its phase says (1 s in phase 1);
+##   - its break: as long as its phase says (1 s in phase 1); task 33.3 (the author on build task-31: «окно для
+##     атаки», docs/tasks/33_playtest_9dec.md): after every 2-3 formations (drawn again after each) a long one,
+##     t2boss/long_break 1.5 s in every phase, never shorter than the phase's - by the game's knob, every break
+##     its phase's before it has one;
 ##   - the ring over the whole hall: at its run's start the workers round the hero hold most of the open
 ##     floor inside (at least 60 % of the room's free floor, every 1 m), squeezed to 2 m round him.
 ##   - 4c56865 (the author on 1dc062a's gifs: «быстрее ещё», 33d1dc2): the billets at a hero 4 m off, 0.6 s in
@@ -34,6 +37,9 @@ const PAIR_FROM := 2
 const SPEED := 3.0
 const BREAK_SEC := 1.0
 const NO_MOVE := 1.5
+## Task 33.3: the long break and how many formations apart (a torn one counted; each formation ends in a break).
+const LONG_BREAK := 1.5
+const LONG_EVERY := Vector2i(2, 3)
 const STILL := 0.15
 const MOVE_EVERY := 2.5
 const WATCH := 40.0
@@ -93,12 +99,35 @@ func test_the_brigade_never_stands_out_of_its_break() -> bool:
 			still_at = now
 	check(longest <= NO_MOVE, "§8ял.8 out of its break never without a move longer than 1.5 s: %.2f s (%s)" % [longest, longest_at])
 	check(not breaks.is_empty(), "control: a break of the Brigade's in 40 s")
-	for b in breaks:
-		var want: float = [1.0, 0.75, 0.5][clampi(int(b.y) - 1, 0, 2)] * BREAK_SEC
-		check_near(b.x, want, "§8ял.8 its break %.2f s in phase %d" % [want, int(b.y)], 0.1)
+	_check_breaks(breaks)
 	print("NOTE §8ял.8 breaks (s, phase): %s; the longest stand %.2f s" % [breaks, longest])
 	await finish()
 	return true
+
+
+## Each break of `breaks` ([seconds, phase]) its phase's (1 / 0.75 / 0.5 x BREAK_SEC); with the game's
+## t2boss/long_break (task 33.3) or the long one, max(1.5, its phase's), and the long ones 2-3 formations apart -
+## 1 or 2 of the phase's between two of them (each formation ends in a break; the fight's first break before
+## any).
+func _check_breaks(breaks: Array[Vector2]) -> void:
+	var long := game_knob(&"t2boss/long_break")
+	if not is_nan(long):
+		check_near(long, LONG_BREAK, "33.3 t2boss/long_break 1.5", 0.001)
+	var longs: Array[int] = []
+	for i in breaks.size():
+		var b := breaks[i]
+		var want: float = [1.0, 0.75, 0.5][clampi(int(b.y) - 1, 0, 2)] * BREAK_SEC
+		var want_long := maxf(long, want) if not is_nan(long) else INF
+		if absf(b.x - want_long) <= 0.1 and want_long - want > 0.2:
+			longs.append(i)
+			continue
+		check_near(b.x, want, "§8ял.8 its break %.2f s in phase %d%s" % [want, int(b.y), " (or the long %.2f)" % want_long if is_finite(want_long) else ""], 0.1)
+	if is_nan(long):
+		return
+	check(longs.size() >= 2, "33.3 long breaks in 40 s: %s of %d breaks" % [longs, breaks.size()])
+	for n in range(1, longs.size()):
+		var between := longs[n] - longs[n - 1] - 1
+		check(between >= LONG_EVERY.x - 1 and between <= LONG_EVERY.y - 1, "33.3 a long break after every 2-3 formations: %d of the phase's between breaks %d and %d" % [between, longs[n - 1] + 1, longs[n] + 1])
 
 
 ## The author's «он 40 % времени стоит в углу» as game-developer2 found it on seed 920475: the hero still by a
