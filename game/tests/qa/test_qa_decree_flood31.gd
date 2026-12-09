@@ -43,24 +43,52 @@ func test_the_flood_slows_and_holds_the_dashes() -> bool:
 	if wet_at.is_finite():
 		var wet := await _run_speed(wet_at, Vector3.RIGHT)
 		check(dry > 0.0 and absf(wet / dry - SLOW) <= 0.05, "§8ям.9 the hero's run in the water x0.8: %.2f against %.2f m/s on an island" % [wet, dry])
-		# A dash in the water: no charge back in 2 s.
+		# Question 45's rule (df57c81d): in the water a charge comes back at decree/flood_water_recharge 0.25 of
+		# its pace (player/dash_cooldown over it), on an island all at once; before the game reads that knob,
+		# 8yam.9's first rule: none in the water, on an island as usual.
+		var rate := game_knob(&"decree/flood_water_recharge")
+		# From the press: the dash's own time first (no charge builds while it lasts - game-developer-3), then
+		# the cooldown at the water's rate.
+		var back := game_knob(&"player/dash_duration") + game_knob(&"player/dash_cooldown") / rate if not is_nan(rate) and rate > 0.0 else INF
 		place_player(wet_at)
 		await game_seconds(2.0)
 		var full := player.get_dash_charges()
 		hold(&"move_right")
 		await physics_frames(2)
+		var dashed := clock.now
 		await press_key(KEY_SPACE)
 		await physics_frames(20)
 		release(&"move_right")
 		var after := player.get_dash_charges()
 		check(after < full, "control: the dash took a charge: %d -> %d" % [full, after])
 		if bool(flood.call(&"in_water", player.global_position)):
-			await game_seconds(2.0)
-			check_eq(player.get_dash_charges(), after, "§8ям.9 in the water the dashes do not recharge (2 s)")
-		# On an island: back as usual.
-		place_player(arena.to_global(Vector3(island.get_center().x, 0.0, island.get_center().y)))
-		await game_seconds(1.5)
-		check_eq(player.get_dash_charges(), player.get_max_dash_charges(), "§8ям.9 on an island the dashes recharge as usual")
+			if is_nan(rate):
+				await game_seconds(2.0)
+				check_eq(player.get_dash_charges(), after, "§8ям.9 in the water the dashes do not recharge (2 s)")
+			else:
+				check_near(rate, 0.25, "§8ям.9 decree/flood_water_recharge 0.25", 0.001)
+				await game_seconds(maxf(dashed + back - 0.3 - clock.now, 0.0))
+				check_eq(player.get_dash_charges(), after, "§8ям.9 in the water no charge back before %.1f s (x%.2f)" % [back, rate])
+				await game_seconds(0.6)
+				check_eq(player.get_dash_charges(), after + 1, "§8ям.9 in the water a charge back after %.1f s (x%.2f of its pace)" % [back, rate])
+		# On an island: all at once (the new rule: both charges spent first, in 2 frames full); as usual before.
+		if not is_nan(rate):
+			# Back and forth (left, right) from the open water: never onto an island on the way.
+			for i in player.get_dash_charges():
+				var way := &"move_left" if i % 2 == 0 else &"move_right"
+				hold(way)
+				await physics_frames(2)
+				await press_key(KEY_SPACE)
+				await physics_frames(20)
+				release(way)
+			check(player.get_dash_charges() < player.get_max_dash_charges(), "control: charges spent before the island: %d" % player.get_dash_charges())
+			place_player(arena.to_global(Vector3(island.get_center().x, 0.0, island.get_center().y)))
+			await physics_frames(2)
+			check_eq(player.get_dash_charges(), player.get_max_dash_charges(), "§8ям.9 stepped onto an island: all the charges full at once")
+		else:
+			place_player(arena.to_global(Vector3(island.get_center().x, 0.0, island.get_center().y)))
+			await game_seconds(1.5)
+			check_eq(player.get_dash_charges(), player.get_max_dash_charges(), "§8ям.9 on an island the dashes recharge as usual")
 	var stats: Dictionary = flood.get(&"counters") if flood.get(&"counters") is Dictionary else {}
 	check(stats.has("island_share") and stats.has("dashes"), "§8ям.9 the record: the share on the islands and the dashes: %s" % [stats.keys()])
 	_no_signal_in_the_flood()
