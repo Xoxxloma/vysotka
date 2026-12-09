@@ -50,6 +50,8 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"brute_armor_break": ["enemies", 1, AudioBuses.ENEMIES, true, 1.0],
 	# Rules §8ял.2 (task 31.1): the hero in a welder's beam sizzles (tools/sfx/p31_recipe.json).
 	&"welder_sizzle": ["enemies", 1, AudioBuses.ENEMIES, true, 0.6],
+	# Task 33.12a (rules §8ян.11): the kamikaze's blast, its own - not «Синтез»'s (tools/sfx/p33_recipe.json).
+	&"kamikaze_blast": ["enemies", 1, AudioBuses.ENEMIES, true, 1.0],
 }
 ## Rules §13.4: at once no more than this many of a sound.
 const LIMITS: Dictionary[StringName, int] = {&"creep_death": 4, &"fist_hit": 3, &"shooter_burst": 2, &"welder_sizzle": 2}

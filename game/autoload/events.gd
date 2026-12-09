@@ -85,6 +85,8 @@ signal shooter_burst(shooter: Node3D)
 ## Rules §8ял.2 (task 31.1): a welder's beam burns the hero at `at` - his
 ## sizzle (at most every Welder.SIZZLE_EVERY s while it holds him).
 signal welder_burned(at: Vector3)
+## Task 33.12a (rules §8ян.11): a kamikaze blew at `at` - its own blast's sound.
+signal kamikaze_blasted(at: Vector3)
 ## Task 10 (rules §8в.13-14, the drum's loop): a guard of `enemy` broke, never to
 ## come back. `guard`: &"armor" (the brute's) or &"shield" (an elite's); `cause`:
 ## &"shot" (a shot of the drum), &"hazard" (knocked into one by the hero),

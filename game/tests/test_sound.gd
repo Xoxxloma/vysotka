@@ -42,10 +42,10 @@ func test_the_files_in_the_game_are_the_assets() -> bool:
 			check_eq(FileAccess.get_sha256(ProjectSettings.globalize_path(path)), FileAccess.get_sha256(asset), "the lead: %s is the asset's copy" % path)
 	# §8г.14 (task 12): the click of the dash's end came to the 17; §8яб.8 (task 23)
 	# the chambers' own shots, 9 more of one file each; §8ял.2 (task 31.1) the
-	# welder's sizzle, one more.
-	check_eq(SfxPlayer.SOUNDS.size(), 18 + 9 + 1, "§13.8 the 18 sounds of priority 1, task 23's 9 and task 31's sizzle")
-	check_eq(files, 42 + 9 + 1, "in 52 files")
-	# Every file of priority 1 and of tasks 23 and 31 in SOURCES.csv has its copy, and only those.
+	# welder's sizzle, one more; §8ян.11 (task 33.12a) the kamikaze's blast, one more.
+	check_eq(SfxPlayer.SOUNDS.size(), 18 + 9 + 1 + 1, "§13.8 the 18 sounds of priority 1, task 23's 9, task 31's sizzle and task 33's blast")
+	check_eq(files, 42 + 9 + 1 + 1, "in 53 files")
+	# Every file of priority 1 and of tasks 23, 31 and 33 in SOURCES.csv has its copy, and only those.
 	var csv := FileAccess.open(_root().path_join(SOURCES_CSV), FileAccess.READ)
 	check(csv != null, "SOURCES.csv is there")
 	if csv == null:
@@ -56,7 +56,7 @@ func test_the_files_in_the_game_are_the_assets() -> bool:
 		var row := csv.get_csv_line()
 		if row.size() < 3 or row[0].is_empty():
 			continue
-		if row[2] != "1" and row[2] != "23" and row[2] != "31":
+		if row[2] != "1" and row[2] != "23" and row[2] != "31" and row[2] != "33":
 			continue
 		listed += 1
 		var copy := String(row[0]).replace("assets/audio", SfxPlayer.DIR)

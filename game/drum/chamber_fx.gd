@@ -998,7 +998,7 @@ static func chips(parent: Node, at: Vector3, count: int, out: float, up: float) 
 
 ## The floor cracked round `at` (`size` m), dark, for `seconds`, fading out.
 static func cracks(parent: Node, at: Vector3, size: float, seconds: float) -> Node3D:
-	return _floor_mark(parent, at, size, seconds, "FxCracks", _cracks())
+	return floor_mark(parent, at, size, seconds, "FxCracks", _cracks())
 
 
 ## «Синтез»'s blast (§8яд.5в), a mini atomic one in stages: a white flash of two
@@ -1015,7 +1015,7 @@ static func synth_blast(parent: Node, at: Vector3, radius: float) -> void:
 	smoke_column(parent, at)
 	sparks_fall(parent, at)
 	chips(parent, at, 14, 6.5, 6.0)
-	_floor_mark(parent, at, radius * 0.9, 6.0, "FxScorch", _scorch())
+	floor_mark(parent, at, radius * 0.9, 6.0, "FxScorch", scorch_texture())
 	Events.hit_stop_requested.emit(SYNTH_HIT_STOP)
 	Events.camera_shake_requested.emit(SYNTH_SHAKE)
 
@@ -1164,7 +1164,7 @@ static func sparks_fall(parent: Node, at: Vector3) -> CPUParticles3D:
 	return sparks
 
 
-static func _floor_mark(parent: Node, at: Vector3, size: float, seconds: float, mark_name: String, texture: Texture2D) -> Node3D:
+static func floor_mark(parent: Node, at: Vector3, size: float, seconds: float, mark_name: String, texture: Texture2D) -> Node3D:
 	var holder := _timed(parent, seconds, mark_name)
 	holder.global_position = Vector3(at.x, FLOOR_Y + 0.012, at.z)
 	var plane := PlaneMesh.new()
@@ -1215,7 +1215,7 @@ static func _cracks() -> ImageTexture:
 
 ## The scorch's picture (once a process): a dark burn, darkest in its middle,
 ## ragged at its edge.
-static func _scorch() -> ImageTexture:
+static func scorch_texture() -> ImageTexture:
 	if _scorch_texture != null:
 		return _scorch_texture
 	var size := 128
