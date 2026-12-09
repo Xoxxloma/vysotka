@@ -634,10 +634,15 @@ func _queue_goal(player: Node3D) -> Vector3:
 	return centre
 
 
-## True while the Queue has not come (its circle there to be held).
+## True while the Queue has not come (its circle there to be held). On tier 2
+## (31.13d: no wave comes round) only once all are down: before that a fight as
+## anywhere - the ranged never come into reach of one standing in the circle, and
+## «all down» never came (soak of 31.13d, seed 2, room 2.7).
 func _queue_on() -> bool:
 	var queue := _decree_now(Decree.QUEUE)
-	return queue != null and not bool(queue.get(&"done")) and (queue.get(&"centre") as Vector3).is_finite()
+	if queue == null or bool(queue.get(&"done")) or not (queue.get(&"centre") as Vector3).is_finite():
+		return false
+	return not queue.has_method(&"loops") or bool(queue.call(&"loops")) or bool(queue.call(&"all_down"))
 
 
 ## True while the Queue's circle is to be held: the bot in it stands there.
@@ -718,10 +723,10 @@ func _fight(
 		move = _keep_out(player, _next_step(player, arena, _route(arena, player.global_position, target.global_position)))
 	# §8ям.8: the Queue's circle held - to it while out of it; in it he stands and
 	# punches whoever comes, chasing nobody out of it.
-	var queue_goal := _queue_goal(player)
+	var queue_goal := _queue_goal(player) if _queue_on() else Vector3.INF
 	if queue_goal.is_finite():
 		move = _keep_out(player, _next_step(player, arena, _route(arena, player.global_position, queue_goal)))
-	elif not in_reach and _holding_queue(player):
+	elif not in_reach and _queue_on() and _holding_queue(player):
 		move = Vector3.ZERO
 	_set_move(move)
 	# Whoever the grab would take now is taken, unless it is a brute (it would be

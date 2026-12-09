@@ -445,3 +445,88 @@ func test_a_held_hero_keeps_every_target() -> bool:
 	await physics_frames(10)
 	check(not (decree.call(&"takers") as Array).is_empty(), "control: let go and far, the circle taken again")
 	return true
+
+
+## 31.13d (rules 0cb86d2; dev3's measure on edaa6b4): on tier 2 the Queue loops
+## no waves - after the room's table none come; all down, the rest of the
+## progress runs decree/queue_finish_rate 3 times as fast in the clear circle,
+## «СЛЕДУЮЩИЙ» comes and the room clears.
+func test_tier_two_loops_no_waves_and_finishes_fast() -> bool:
+	for key: StringName in HARMLESS:
+		_knob(key, HARMLESS[key])
+	_knob(&"decree/queue_sec", 600.0)
+	_knob(&"run/tiers", 2.0)
+	_knob(&"run/start_tier", 2.0)
+	MetaStore.reach_tier(2)
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 31306)
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(4)
+	_director = _scene.get(&"director")
+	var room := 0
+	for index in range(1, _director.run.tier.size()):
+		if room == 0 and Decree.fits(_director.run.tier.type_of(index + 1)):
+			room = index + 1
+	_knob(&"decree/force", 3.0)
+	_director.run.room = room
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	var decree := _director.decree()
+	if decree == null or decree.id != Decree.QUEUE or not Vector3(decree.get(&"centre")).is_finite():
+		check(false, "control: the queue on tier 2 (%s)" % [decree.id if decree != null else &"none"])
+		return true
+	check_eq(_director.tier_number(), 2, "control: tier 2")
+	check_near(float(decree.call(&"knob", &"decree/queue_finish_rate")), 3.0, "31.13d decree/queue_finish_rate 3")
+	var waves := _waves()
+	var table := waves.wave_count
+	var centre: Vector3 = decree.get(&"centre")
+	var player := _player()
+	player.set(&"control_enabled", false)
+	var bounds := (_scene.get(&"arena") as Arena).layout.bounds().grow(-1.0)
+	var far := Vector3(bounds.position.x if centre.x > bounds.get_center().x else bounds.end.x, 0.0, bounds.position.y if centre.z > bounds.get_center().y else bounds.end.y)
+	# Every one killed as it comes, the hero out of the circle: the table runs out.
+	var until := 90.0
+	while until > 0.0 and not bool(decree.call(&"all_down")):
+		player.teleport(far)
+		for node in waves.get_enemies():
+			var e := node as Enemy
+			if e != null and e.health != null and not e.health.is_dead():
+				var hit := HitInfo.new()
+				hit.amount = 100000.0
+				hit.true_damage = true
+				e.health.apply_hit(hit)
+		await seconds(0.25)
+		until -= 0.25
+	check(bool(decree.call(&"all_down")), "control: the table's waves all down (wave %d of %d)" % [waves.wave_index + 1, waves.wave_count])
+	await seconds(2.0)
+	check_eq(waves.wave_count, table, "31.13d tier 2: after the table no wave comes round")
+	check_eq(waves.alive_count(), 0, "31.13d tier 2: nobody comes")
+	check(_director.state == RunDirector.State.FIGHT, "control: the room held by the queue")
+	# The hero in the clear circle: 3 s of the queue a second.
+	player.teleport(centre)
+	await physics_frames(2)
+	var from := float(decree.get(&"progress"))
+	await seconds(1.0)
+	player.teleport(centre)
+	check_near(float(decree.get(&"progress")) - from, 3.0, "31.13d all down: the queue x3 in the clear circle", 0.2)
+	# The rest of it: «СЛЕДУЮЩИЙ» and the room clears.
+	_knob(&"decree/queue_sec", float(decree.get(&"progress")) + 1.5)
+	var clear_until := 6.0
+	while _director.state == RunDirector.State.FIGHT and clear_until > 0.0:
+		player.teleport(centre)
+		await seconds(0.25)
+		clear_until -= 0.25
+	check(bool(decree.get(&"done")) or _director.decree() == null, "31.13d the queue came")
+	check(_director.state != RunDirector.State.FIGHT, "31.13d the room cleared")
+	return true
+
+
+## 31.13d: tier 1 as it was - its last waves come round.
+func test_tier_one_still_loops() -> bool:
+	var decree := await _queue_room(31302)
+	if decree == null:
+		check(false, "control: the queue")
+		return true
+	check(bool(decree.get(&"_loops")), "31.13d tier 1: the waves come round as before")
+	check(not bool(decree.call(&"all_down")), "31.13d tier 1: never all down by the table")
+	return true

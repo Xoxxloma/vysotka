@@ -16,7 +16,9 @@
 ## `decree/queue_loop` waves come round again, each only when the circle is
 ## clear of enemies and no more alive than its biggest wave (093642f); every
 ## wave after the first, the table's too, only with the circle clear (31.13b,
-## 35cd32a: tier/wave_next_share brings none while it is held). At 100 %:
+## 35cd32a: tier/wave_next_share brings none while it is held). From tier 2 on
+## none come round (31.13d, 0cb86d2): the table's waves down, the rest of the
+## progress runs `decree/queue_finish_rate` 3 times as fast. At 100 %:
 ## the boards say «СЛЕДУЮЩИЙ», the enemies left run for the doors and are gone
 ## (no kill, no scrap), the room clears as always.
 ##
@@ -40,6 +42,9 @@ const KNOBS := {
 	&"decree/queue_from_entry": 5.0,
 	## How many of the room's last waves come round again.
 	&"decree/queue_loop": 2.0,
+	## [РЕШЕНИЕ] (31.13d, 0cb86d2): the table's waves all down (no wave to come
+	## round: tier 2), the rest of the progress runs this many times as fast.
+	&"decree/queue_finish_rate": 3.0,
 }
 const WAIT_KEY := "QUEUE_WAIT_%d"
 const NEXT_KEY := "QUEUE_NEXT_%d"
@@ -75,7 +80,10 @@ const PLATE_SIZE := Vector2(0.56, 0.56)
 const FLEE_SPEED := 6.0
 const FLEE_SEC := 3.0
 const FLEE_REACH := 1.2
-## The roles that keep the circle under their aim from afar; those left alone.
+## 31.13d (0cb86d2; dev3's measure on edaa6b4: on tier 2 the melee hitting the
+## hero held the circle 75 % of the time): waves come round below this tier only.
+const LOOP_BELOW_TIER := 2
+## The ranged (never takers, 31.13c: on the hero); those left alone.
 const RANGED: Array[StringName] = [&"shooter", &"welder", &"inspector", &"jumper", &"fixer"]
 const LEFT_ALONE: Array[StringName] = [&"support", &"fused"]
 
@@ -90,6 +98,8 @@ var _clock: float = 0.0
 ## Seconds the hero stood in the circle (31.13b's in_circle_share).
 var _in_time: float = 0.0
 var _table: int = 0
+## 31.13d: the room's last waves come round (tier 1); false from tier 2 on.
+var _loops: bool = true
 var _looped: int = 0
 var _biggest: int = 0
 var _say: int = SAY_WAIT
@@ -123,6 +133,7 @@ func begin() -> void:
 		done = true
 		return
 	_draw()
+	_loops = not is_instance_valid(director) or director.tier_number() < LOOP_BELOW_TIER
 	if is_instance_valid(waves):
 		_table = waves.wave_count
 		for index in _table:
@@ -148,7 +159,8 @@ func tick(delta: float) -> void:
 		_in_time += delta
 	counters["in_circle_share"] = _in_time / maxf(_clock, 0.001)
 	if hero_in and not held:
-		progress = minf(progress + delta, knob(&"decree/queue_sec"))
+		var rate := knob(&"decree/queue_finish_rate") if all_down() else 1.0
+		progress = minf(progress + delta * rate, knob(&"decree/queue_sec"))
 	elif not hero_in:
 		progress = maxf(progress - knob(&"decree/queue_decay") * delta, 0.0)
 	counters["progress_max"] = maxf(float(counters.get("progress_max", 0.0)), progress)
@@ -198,6 +210,17 @@ func in_circle(body: Node3D) -> bool:
 	if not is_instance_valid(body) or not centre.is_finite():
 		return false
 	return Vector2(body.global_position.x - centre.x, body.global_position.z - centre.z).length() <= radius
+
+
+## 31.13d: true while the room's last waves come round (tier 1).
+func loops() -> bool:
+	return _loops
+
+
+## 31.13d: no wave comes round (tier 2) and the table's are all down - none
+## alive, none on the way in.
+func all_down() -> bool:
+	return not _loops and is_instance_valid(waves) and waves.wave_index >= waves.wave_count - 1 and waves.alive_count() == 0 and waves.pending_count() == 0
 
 
 ## True with an enemy of the room's fight (not leaving) standing in the circle.
@@ -358,7 +381,7 @@ static func _speed(enemy: Enemy) -> float:
 
 ## The room on its last wave: one more of its last ones, round again.
 func _loop_waves() -> void:
-	if not is_instance_valid(waves) or _table <= 0 or waves.wave_index < waves.wave_count - 1:
+	if not _loops or not is_instance_valid(waves) or _table <= 0 or waves.wave_index < waves.wave_count - 1:
 		return
 	var loop := clampi(roundi(knob(&"decree/queue_loop")), 1, _table)
 	var source := waves.wave_def(_table - loop + _looped % loop)
