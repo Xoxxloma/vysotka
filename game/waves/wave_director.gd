@@ -58,6 +58,7 @@ const SPREAD_TRIES := 8
 const SCENE_META := &"wave_scene"
 ## Enemies sent through one way in come this far apart.
 const ENTRY_STAGGER := 0.4
+const WAY_MOUTH := preload("res://waves/way_mouth.gd")
 const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
 	&"north": &"south", &"south": &"north", &"east": &"west", &"west": &"east",
 }
@@ -786,6 +787,17 @@ func _step_in(scene: PackedScene, elite: bool, way: Dictionary) -> void:
 		_wave_members.append(enemy)
 
 
+## 31.12e: true while a body stands on the spot `pending` steps out at by its way
+## (WAY_MOUTH: on top of one held up in the way's mouth), WAY_MOUTH.WAIT_MAX at most.
+func _mouth_waits(pending: Dictionary) -> bool:
+	if not is_inside_tree() or not WAY_MOUTH.taken(get_tree(), pending["way"], _body_width(pending["scene"], pending["elite"])):
+		return false
+	if not pending.has("held"):
+		pending["held"] = _room_time
+		_arena.call(&"announce_entry", int((pending["way"] as Dictionary).get("index", -1)), WAY_MOUTH.WAIT_MAX)
+	return _room_time - float(pending["held"]) < WAY_MOUTH.WAIT_MAX
+
+
 ## The two of `points` farthest from each other (the one point twice when alone).
 static func _farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
 	var best: Array[Vector3] = [points[0], points[0]]
@@ -804,7 +816,7 @@ func _spawn_pending() -> void:
 	for i in range(_pending.size() - 1, -1, -1):
 		var pending: Dictionary = _pending[i]
 		if pending.has("way"):
-			if _room_time < pending["due"]:
+			if _room_time < pending["due"] or _mouth_waits(pending):
 				continue
 		elif pending["wave"] == wave_index and _wave_time < pending["time"]:
 			continue

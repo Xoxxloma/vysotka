@@ -359,6 +359,9 @@ func _physics_process(delta: float) -> void:
 			velocity = _entry_velocity
 			_unstack()
 			move_and_slide()
+			# 31.12e: the walls win as it comes in too - pressed out of a neighbour, never into its wall.
+			if _touched_a_body():
+				_out_of_world()
 			_keep_on_floor()
 		if _spawn_left <= 0.0:
 			_finish_spawn()
@@ -1407,6 +1410,9 @@ func _blocks() -> bool:
 func _finish_spawn() -> void:
 	_spawn_left = 0.0
 	health.invulnerable = false
+	# 31.12e (dev3's bot, seed 31: a shock-worker in the small shop's far wall at its
+	# vent): one come in by a way stood on the room's floor - pressed in at once is put back.
+	_seen_free = _seen_free or _entering
 	_entering = false
 	_entry_velocity = Vector3.ZERO
 	velocity = Vector3.ZERO
