@@ -123,6 +123,14 @@ var _seek_key: int = -1
 ## joined line waited for a way in use (_keeps_ways): another pass then, not none left.
 var _seek_joined: Dictionary = {}
 var _seek_deferred: bool = false
+## Task 33.11d (the author on build task-34, seed 990099, room 3: «дичайшие просадки»;
+## 33.11b's pass of a fall state whose joined lines all waited for a way in use walked
+## every line with its ways' reckoning every frame): lines looked at a frame at most,
+## the tested ones too; the ways' lines reckoned once a physics frame (index -> [its
+## start, inward, reach]) for the radius of then.
+const SEEK_LOOKS_PER_FRAME := 12
+var _ways_frame: int = -1
+var _ways_lines: Dictionary = {}
 
 
 func templates(_path: StringName, tier: int) -> Array[StringName]:
@@ -342,7 +350,9 @@ func _seek_group() -> Array[int]:
 		_seek_joined.clear()
 		_seek_deferred = false
 	var tested := 0
-	while tested < SEEK_PER_FRAME:
+	var looked := 0
+	while tested < SEEK_PER_FRAME and looked < SEEK_LOOKS_PER_FRAME:
+		looked += 1
 		if _seek_at >= _seek_lines.size():
 			# 33.11b: a joined line waited for a way in use - another pass next frame.
 			if _seek_deferred:
@@ -376,15 +386,19 @@ func _keeps_ways(group: Array[int]) -> bool:
 		return true
 	var radius: float = _floor_walkers().back()
 	var start := maxf(EntryPoint.DEPTH, radius + Enemy.ENTRY_CLEAR)
-	for entry in EntryPoints.of(arena):
-		if not _in_use(entry):
+	var frame := Engine.get_physics_frames()
+	if frame != _ways_frame:
+		_ways_frame = frame
+		_ways_lines.clear()
+	var entries := EntryPoints.of(arena)
+	for index in entries.size():
+		if not _in_use(entries[index]):
 			continue
-		var way := entry.as_entry()
-		var floor_at := arena.to_local(way["at"] as Vector3)
-		var inward3: Vector3 = way["inward"]
-		var inward := Vector2(inward3.x, inward3.z).normalized()
-		var at := Vector2(floor_at.x, floor_at.z) - inward * EntryPoint.DEPTH
-		var reach := EntryPoints.clear_reach(layout, at, inward, radius)
+		if not _ways_lines.has(index):
+			_ways_lines[index] = _way_line(entries[index], radius)
+		var at: Vector2 = _ways_lines[index][0]
+		var inward: Vector2 = _ways_lines[index][1]
+		var reach: float = _ways_lines[index][2]
 		var along := start
 		while along <= reach + 0.001:
 			var point := at + inward * minf(along, reach)
@@ -393,6 +407,17 @@ func _keeps_ways(group: Array[int]) -> bool:
 					return false
 			along += EntryPoints.WALK_STEP
 	return true
+
+
+## 33.11d: way `entry`'s line as WaveDirector reckons it: [its start, inward (room
+## space), its reach for a body of `radius`].
+func _way_line(entry: EntryPoint, radius: float) -> Array:
+	var way := entry.as_entry()
+	var floor_at := arena.to_local(way["at"] as Vector3)
+	var inward3: Vector3 = way["inward"]
+	var inward := Vector2(inward3.x, inward3.z).normalized()
+	var at := Vector2(floor_at.x, floor_at.z) - inward * EntryPoint.DEPTH
+	return [at, inward, EntryPoints.clear_reach(layout, at, inward, radius)]
 
 
 ## 33.11b: a way in use - lit, or an enemy still walking in near its mouth.

@@ -138,3 +138,53 @@ func test_the_next_fall_the_same_line_within_the_frame() -> bool:
 		check(falls >= 2, "control: %s - %d falls watched" % [place, falls])
 		_close()
 	return true
+
+
+
+## Task 33.11d (the author on build task-34, seed 990099, room 3: «дичайшие просадки»):
+## «Капремонт» whose every joined line waits for a way in use (its _keeps_ways always
+## no, counted) - 33.11b's pass walked all of them, each with its ways' reckoning,
+## every frame; now SEEK_LOOKS lines a frame at most.
+class WaitingCapital:
+	extends "res://run/decrees/capital.gd"
+
+	var ways_asked: int = 0
+
+	func _keeps_ways(_group: Array[int]) -> bool:
+		ways_asked += 1
+		return false
+
+
+const SEEK_LOOKS := 12
+
+
+func test_lines_waiting_for_ways_looked_at_a_few_a_frame() -> bool:
+	Decree.scripts[Decree.CAPITAL] = WaitingCapital
+	for tier in [1, 2]:
+		var decree := await _capital(tier)
+		check(decree != null and decree.id == Decree.CAPITAL and decree.get(&"ways_asked") != null, "control: the waiting «Капремонт» on tier %d" % tier)
+		if decree == null or decree.get(&"ways_asked") == null:
+			_close()
+			continue
+		var place := String(decree.layout.id)
+		var joined := 0
+		for group: Array in decree.call(&"_group_lines"):
+			if bool(decree.call(&"_keeps_group_joined", group as Array[int])):
+				joined += 1
+		check(joined > SEEK_LOOKS, "control: %s - %d joined lines waiting (more than %d)" % [place, joined, SEEK_LOOKS])
+		decree.set(&"_since_fall", 100.0)
+		var most := 0
+		var worst := 0.0
+		for frame in 60:
+			var before: int = decree.get(&"ways_asked")
+			var from := Time.get_ticks_usec()
+			decree.call(&"tick", 1.0 / 60.0)
+			worst = maxf(worst, float(Time.get_ticks_usec() - from) / 1000.0)
+			most = maxi(most, int(decree.get(&"ways_asked")) - before)
+		check((decree.get(&"cracked") as Array).is_empty(), "control: %s - every line waits, none cracked" % place)
+		check(most <= SEEK_LOOKS, "33.11d %s: lines waiting for ways looked at %d a frame at most (%d of %d)" % [place, SEEK_LOOKS, most, joined])
+		check(worst <= FRAME_MOST_MS, "33.11d %s: the decree's worst frame %.1f ms (at most %.0f)" % [place, worst, FRAME_MOST_MS])
+		print("NOTE 33.11d %s: %d joined lines waiting, %d looked at a frame at most, worst %.2f ms" % [place, joined, most, worst])
+		_close()
+	Decree.scripts.clear()
+	return true
