@@ -37,6 +37,8 @@ const AT_FLOOR_TEXT := &"PSY_AT_FLOOR"
 const REST_TEXT := &"PSY_REST_FLOOR"
 const REST_SEC := 1.6
 const NO_AMPOULES_TEXT := &"PSY_NO_AMPOULES"
+## §8ям.10: the roulette's next chamber, not known before the shot.
+const DRAWN_TEXT := "?"
 ## The cursed chamber has no module's letters: its sign (violet).
 const CURSED_TEXT := "!!!"
 ## Task 30 (question 44): the mark's and the cursor's colours - 0 by the
@@ -61,6 +63,9 @@ var _clock: float = 0.0
 var _stroke: MeshInstance3D
 var _stroke_material: StandardMaterial3D
 var _blink_left: float = 0.0
+## §8ям.10: the chamber a roulette's shot drew, shown this long (next_of's dictionary).
+var _fired: Dictionary = {}
+var _fired_left: float = 0.0
 ## What it shows now (tests): {text (the chamber's letters, drawn only with no
 ## icon), icon (ChamberIcon's id; &"" none), color, bright, crossed, visible}.
 var shown: Dictionary = {}
@@ -108,11 +113,19 @@ static func active_color(id: StringName) -> Color:
 ## the hammer (§8т.8) - so said ahead: grey, crossed, never the cursed one's
 ## violet (no glitch there either); the fist dark (DrumLoop.glow_of), the
 ## cursor as the fist (FightCursor).
+## §8ям.10 («Русская рулетка»): the chamber drawn at the shot - not known
+## before: a grey «?» (DRAWN_TEXT); the drawn one shown NAME_SEC as it fires.
 static func next_of(controller: DrumController) -> Dictionary:
 	if not is_instance_valid(controller) or not controller.is_loop() or not controller.combat_active:
 		return {}
+	if controller.is_drawn():
+		return {"color": GREY, "crossed": false, "letters": DRAWN_TEXT, "cursed": false, "icon": &"", "module": ModuleDb.NONE, "drawn": true}
+	return of_chamber(controller, controller.drum.shot_chamber(true))
+
+
+## What a shot of `chamber` is (next_of's dictionary).
+static func of_chamber(controller: DrumController, chamber: int) -> Dictionary:
 	var drum := controller.drum
-	var chamber := drum.shot_chamber(true)
 	var id := drum.module_at(chamber)
 	var empty := drum.is_empty_chamber(chamber) or id == ModuleDb.NONE
 	var kind := ChamberIcon.PASSIVE if drum.is_passive_chamber(chamber) else (ChamberIcon.EMPTY if empty else ChamberIcon.ACTIVE)
@@ -191,6 +204,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	_blink_left = maxf(_blink_left - delta, 0.0)
+	_fired_left = maxf(_fired_left - delta, 0.0)
 	var hero := get_parent() as Node3D
 	if hero != null:
 		global_position = hero.global_position + Vector3(0.0, HEIGHT, 0.0)
@@ -199,6 +213,8 @@ func _process(delta: float) -> void:
 
 func _show() -> void:
 	var next := next_of(_controller)
+	if _fired_left > 0.0 and not next.is_empty():
+		next = _fired
 	visible = not next.is_empty()
 	if next.is_empty():
 		shown = {"visible": false}
@@ -248,6 +264,10 @@ func _on_drum_fired(result: Dictionary) -> void:
 	var hero := get_parent() as Node3D
 	if hero == null or not is_instance_valid(_controller) or not _controller.is_loop():
 		return
+	# §8ям.10: the roulette's drawn chamber over his head as it fires.
+	if _controller.is_drawn() and result.has("chamber"):
+		_fired = of_chamber(_controller, int(result["chamber"]))
+		_fired_left = NAME_SEC
 	match StringName(result.get("outcome", &"")):
 		Drum.OUT_MODULE:
 			var def := ModuleDb.get_def(StringName(result.get("module", ModuleDb.NONE)))

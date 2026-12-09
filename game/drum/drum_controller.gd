@@ -165,6 +165,12 @@ var input_enabled: bool = true
 ## What the last spin left under the hammer: {chamber, content, module}. Set
 ## before Events.drum_spun goes out; empty until the first spin of a run.
 var last_spin: Dictionary = {}
+## Rules §8ям.10 («Русская рулетка», task 31.15): while set, each shot's chamber
+## is drawn by it - (drum: Drum, rng) -> the chamber - and the hammer put there
+## just before the shot (the loop's strong strike and the old F alike); the
+## next chamber is not known before (ChamberMark: «?»). Set and cleared by the
+## decree (run/decrees/roulette.gd).
+var draw: Callable = Callable()
 
 var _rng: RandomNumberGenerator
 var _started: bool = false
@@ -311,6 +317,7 @@ func strike_shot() -> Dictionary:
 		out["outcome"] = STRIKE_MISFIRE
 		out["module"] = jam["module"]
 		return out
+	_draw_hammer()
 	var result := drum.fire_chamber(false, _rng, 0.0, true)
 	_start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
 	var outcome: StringName = result["outcome"]
@@ -347,13 +354,28 @@ func strike_shot() -> Dictionary:
 	return out
 
 
+## §8ям.10: a roulette's draw on (draw set) - the next chamber is not known.
+func is_drawn() -> bool:
+	return draw.is_valid()
+
+
+## §8ям.10: the hammer put on the chamber `draw` picks, before a shot.
+func _draw_hammer() -> void:
+	if not draw.is_valid():
+		return
+	var chamber := int(draw.call(drum, _rng))
+	if chamber >= 0 and chamber < drum.chamber_count():
+		drum.hammer = chamber
+
+
 ## Rules §8яб.7 (task 23, game-developer2's): what the strong strike's blow would
 ## fire now (strike_shot()) - the module's id, STRIKE_CURSED for the cursed
 ## chamber, ModuleDb.NONE for nothing (out of the loop, not ready, no live
 ## enemies, a fixer's field, an empty or a passive chamber): the hero's clip of
 ## the chamber is chosen as his windup begins (HeroLook).
 func shot_under_hammer() -> StringName:
-	if not _started or not is_loop() or not can_act() or is_jammed():
+	# §8ям.10: a roulette's draw - not known before the shot.
+	if not _started or not is_loop() or not can_act() or is_jammed() or is_drawn():
 		return ModuleDb.NONE
 	var chamber := drum.shot_chamber(skip_empty())
 	if chamber == drum.black_chamber():
@@ -495,6 +517,7 @@ func fire() -> bool:
 		_jam_misfire()
 		return true
 	var result: Dictionary
+	_draw_hammer()
 	if is_legacy():
 		result = drum.fire(mode(), _rng, _drum_tune(&"drum/misfire_per_strong"))
 	else:
@@ -798,6 +821,9 @@ func recharge_total() -> float:
 ## The widget shows the hammer: revolver, peeking on, no spin since the last
 ## shot; in a preset, steps 1-4А, no spin since the last shot or Q.
 func hammer_visible() -> bool:
+	# §8ям.10: a roulette's draw - no chamber is under the hammer before the shot.
+	if is_drawn():
+		return false
 	if is_legacy():
 		return drum.hammer_visible(mode(), peek())
 	if _rewards:

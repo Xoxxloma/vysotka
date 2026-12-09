@@ -156,6 +156,10 @@ func _process(delta: float) -> void:
 ## CURSED - it fires the cursed chamber; DIM - one of them next, the drum
 ## recharging; NONE - out of the loop or a fight, or a passive or an empty
 ## chamber next (never lit).
+## §8ям.10: the fists' glow while a roulette's draw hides the next chamber (no signal colour).
+const DRAWN_GLOW := Color(0.92, 0.92, 0.9)
+
+
 static func glow_of(controller: DrumController) -> Glow:
 	var next := ChamberMark.next_of(controller)
 	if next.is_empty() or next["crossed"]:
@@ -168,6 +172,9 @@ static func glow_of(controller: DrumController) -> Glow:
 ## The colour the fists glow in now: the next chamber's family's (§8яд.1).
 static func glow_color(controller: DrumController) -> Color:
 	var next := ChamberMark.next_of(controller)
+	# §8ям.10: a roulette's draw - no family known before the shot: white.
+	if bool(next.get("drawn", false)):
+		return DRAWN_GLOW
 	# Task 30 (question 44): the fist glows in §8яд.1's family colours whatever
 	# chamber/mark_colors says - the shots' palette, as ChamberFx's.
 	if not next.is_empty() and not next["crossed"] and not next["cursed"]:
