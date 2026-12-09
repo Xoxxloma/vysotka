@@ -19,10 +19,16 @@ const DOOR_KEEP := 2.0
 const PERIOD := Vector2(10.0, 12.0)
 const WARN := 3.0
 const KEEP := 0.4
+## decree/capital_group 1 and decree/capital_start 0: one section a fall, none down on entry - the timing,
+## the warning and the walking off checked fall by fall (31.11d's pairs and its pits on entry: their own test).
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"decree/force": 1.0, &"run/structure": 1.0,
+	&"decree/capital_group": 1.0, &"decree/capital_start": 0.0,
 }
+## Rules 8yam.6 with 31.11d (197daa4 and the lead's word: two on entry): each fall a pair, two down on entry.
+const GROUP := 2
+const START := 2
 
 ## The falls hastened for the ways' walk (the order and the choice as ever).
 const FAST := {
@@ -57,6 +63,9 @@ func test_no_fall_shuts_floor_off_by_the_room_s_ways() -> bool:
 		var places: Array[StringName] = CapitalRooms.TIER_1 if tier == 1 else CapitalRooms.TIER_2
 		var knobs := KNOBS.duplicate()
 		knobs.merge(FAST, true)
+		# The game's own groups and pits on entry (31.11d): the floor kept joined by them too.
+		knobs.erase(&"decree/capital_group")
+		knobs.erase(&"decree/capital_start")
 		if tier >= 2:
 			MetaStore.reach_tier(2)
 			knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
@@ -246,6 +255,125 @@ func _up_the_stairs() -> bool:
 		await physics_frames(1)
 	await physics_frames(3)
 	return int(director.run.room) == 1
+
+
+## Rules 8yam.6 with 31.11d (197daa4; the lead: two on entry): the room meets the hero with decree/capital_start
+## 2 sections down from its first frame - by the same rules as a fall (never by a door, under a column; the
+## ways in still reached), never on an enemy's spawn mark, not in the record (sections, fell); each fall a line
+## of decree/capital_group 2 sections joined by whole sides, in a row or a column, under one crack - warned
+## together, down in one frame; fewer only for the last ones due. Tiers 1 and 2. PENDING till the game has
+## the knob (no reading of its code: docs/engineering.md §4.1).
+func test_the_room_meets_its_pits_and_falls_by_pairs() -> bool:
+	for tier in [1, 2]:
+		var knobs := KNOBS.duplicate()
+		knobs.merge(FAST, true)
+		knobs.erase(&"decree/capital_group")
+		knobs.erase(&"decree/capital_start")
+		if tier >= 2:
+			MetaStore.reach_tier(2)
+			knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
+		var capital: Object = await _to_the_decree(&"capital", 31420 + tier, knobs)
+		if capital == null:
+			await finish()
+			continue
+		if is_nan(game_knob(&"decree/capital_group")):
+			pending("rules 8ям.6 (31.11d): the pairs and the pits on entry - awaits decree/capital_group in the game")
+			await finish()
+			return true
+		await _pairs_and_pits(capital, "tier %d %s" % [tier, arena.layout.id])
+		await finish()
+	return true
+
+
+func _pairs_and_pits(capital: Object, tag: String) -> void:
+	check_near(game_knob(&"decree/capital_group"), float(GROUP), "§8ям.6 decree/capital_group %d" % GROUP, 0.001)
+	check_near(game_knob(&"decree/capital_start"), float(START), "§8ям.6 decree/capital_start %d" % START, 0.001)
+	var sections: Array = capital.get(&"sections")
+	var can_fall: Array = capital.get(&"can_fall")
+	var fallen: Array = capital.get(&"fallen")
+	var at_start: Array = capital.get(&"fallen_at_start") if capital.get(&"fallen_at_start") is Array else []
+	# On entry: START down, each one a section that may fall, off the enemies' spawn marks.
+	check_eq(at_start.size(), START, "§8ям.6 %s %d sections down on entry: %s" % [tag, START, at_start])
+	for n: int in at_start:
+		check(bool(fallen[n]), "§8ям.6 %s a section down on entry is down: %d" % [tag, n])
+		check(bool(can_fall[n]), "§8ям.6 %s down on entry by the falls' rules (never by a door, under a column): %d" % [tag, n])
+		for spawn: Vector2 in arena.layout.enemy_spawns:
+			check(not (sections[n] as Rect2).grow(0.5).has_point(spawn), "§8ям.6 %s down on entry never on a spawn mark: section %d, the mark %s" % [tag, n, spawn])
+	var stats: Dictionary = capital.get(&"counters") if capital.get(&"counters") is Dictionary else {}
+	check(float(stats.get("sections", 0.0)) == 0.0 and float(stats.get("fell", 0.0)) == 0.0, "§8ям.6 %s the ones on entry not in the record: %s" % [tag, stats])
+	# The ways in reached from the doors with the pits on entry (the hero's body, the room's widest).
+	for radius: float in [HERO_BODY, maxf(_room_widest, HERO_BODY)]:
+		var reach := _reach(radius)
+		for entry: Dictionary in arena.entry_points():
+			var at := arena.to_local(entry["at"] as Vector3)
+			var cell := _nearest_open(reach["open"], _cell_of(Vector2(at.x, at.z)))
+			check(cell.x >= 0 and (reach["reached"] as Dictionary).has(cell), "§8ям.6 %s with the pits on entry every way in reached (a body of %.2f m): the %s way at (%.1f, %.1f)" % [tag, radius, entry.get("kind", "?"), at.x, at.z])
+	# The falls: each crack a line of GROUP, down together.
+	var was: Array = fallen.duplicate()
+	var cracks := 0
+	var short := 0
+	var crack_now: Array = []
+	var until := clock.now + 60.0
+	var last_change := clock.now
+	while clock.now < until and is_instance_valid(capital) and not tree.paused and clock.now - last_change < 6.0:
+		await physics_frames(1)
+		# What fell this frame - the crack before it, all of it.
+		var now: Array = capital.get(&"fallen")
+		var dropped: Array = []
+		for k in now.size():
+			if bool(now[k]) and not bool(was[k]):
+				dropped.append(k)
+		was = now.duplicate()
+		if not dropped.is_empty():
+			last_change = clock.now
+			var expected: Array = []
+			for k in crack_now:
+				expected.append(int(k))
+			dropped.sort()
+			expected.sort()
+			check(dropped == expected, "§8ям.6 %s a crack's sections down in one frame: down %s, cracked %s" % [tag, dropped, expected])
+		# A new crack: a line of GROUP (fewer only by the rule's two cases - the last ones due, the floor kept
+		# joined - counted, most must be full).
+		var cracked: Array = []
+		if capital.get(&"cracked") is Array:
+			for k in capital.get(&"cracked"):
+				cracked.append(int(k))
+		if not cracked.is_empty() and cracked != crack_now:
+			crack_now = cracked
+			cracks += 1
+			last_change = clock.now
+			if cracked.size() < GROUP:
+				short += 1
+			check(cracked.size() <= GROUP, "§8ям.6 %s a crack of at most %d sections: %s" % [tag, GROUP, cracked])
+			check(_a_line(sections, cracked), "§8ям.6 %s a crack's sections in a row or a column, joined by whole sides: %s" % [tag, cracked.map(func(k: int) -> String: return str(sections[k]))])
+	print("NOTE §8ям.6 %s: %d cracks, %d short of %d" % [tag, cracks, short, GROUP])
+	check(cracks >= 2, "control: %s cracks came: %d" % [tag, cracks])
+	check(short * 2 <= cracks, "§8ям.6 %s most cracks a full pair: %d short of %d" % [tag, short, cracks])
+
+
+## True when the sections `ids` are one line: in a row (one y-band) or a column (one x-band), each joined to the
+## next by a whole side.
+func _a_line(sections: Array, ids: Array) -> bool:
+	if ids.size() <= 1:
+		return true
+	var rects: Array[Rect2] = []
+	for k: int in ids:
+		rects.append(sections[k])
+	var row := rects.all(func(r: Rect2) -> bool: return is_equal_approx(r.position.y, rects[0].position.y) and is_equal_approx(r.size.y, rects[0].size.y))
+	var column := rects.all(func(r: Rect2) -> bool: return is_equal_approx(r.position.x, rects[0].position.x) and is_equal_approx(r.size.x, rects[0].size.x))
+	if row:
+		rects.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x)
+		for n in range(1, rects.size()):
+			if not is_equal_approx(rects[n - 1].end.x, rects[n].position.x):
+				return false
+		return true
+	if column:
+		rects.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.y < b.position.y)
+		for n in range(1, rects.size()):
+			if not is_equal_approx(rects[n - 1].end.y, rects[n].position.y):
+				return false
+		return true
+	return false
 
 
 func test_the_floor_falls_by_its_rules() -> bool:
