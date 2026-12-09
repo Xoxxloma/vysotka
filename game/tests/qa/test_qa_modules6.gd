@@ -15,7 +15,9 @@
 ## Read by name at run time; until the code holds `func tier_module`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const POOL: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
+## With rules 8yao (task 34) and game-developer's 05fd76f7 (the lead after QA's find: an elite's module and the
+## one before the climb drawn from the augments' actives, 8b.17): «Манекен» and «Четвёртое измерение» too.
+const POOL: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime"]
 var META_PATH: String = qa_meta_path("test")
 const QUIET := {
 	&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
@@ -54,7 +56,7 @@ func test_an_elite_s_module_is_one_the_drum_does_not_hold() -> bool:
 		seen[id] = true
 	var ids: Array = seen.keys()
 	ids.sort()
-	check(ids.all(func(id: StringName) -> bool: return POOL.has(id)), "§8a.10 only 3a's modules and the heartburst: %s" % [ids])
+	check(ids.all(func(id: StringName) -> bool: return POOL.has(id)), "§8a.10/§8яо only 3a's modules, the heartburst and task 34's actives: %s" % [ids])
 	for held: StringName in [&"wave", &"lunge", &"stun"]:
 		check(not seen.has(held), "§8a.10 not the %s, in the drum of step 1" % held)
 	for wanted: StringName in [&"chain", &"arson", &"casing", &"heartburst"]:
