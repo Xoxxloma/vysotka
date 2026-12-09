@@ -34,8 +34,9 @@ const HALLS: Array[StringName] = [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_ro
 const TRIMMED: Array[StringName] = [&"t2_corridor_t", &"t2_corridor_l", &"t2_gallery_v2", &"t2_dormitory", &"t2_small_kitchen", &"t2_small_landing"]
 const SEED := 3013
 ## The column (metres): its shaft's radius of the pillar's rect's half, the
-## plinth's height and overhang, the base's tori, the shaft's top radius share
-## (entasis), its flutes and their depth, the capital's heights.
+## plinth's height (and an engaged column's plinth's overhang), the base's tori,
+## the shaft's top radius share (entasis), its flutes and their depth, the
+## capital's heights.
 const SHAFT_SHARE := 0.7
 const PLINTH_HIGH := 0.16
 const PLINTH_OUT := 0.12
@@ -237,7 +238,10 @@ static func _material(image: Image, tile: float, roughness: float) -> StandardMa
 # --- the column ------------------------------------------------------------
 
 ## A white marble column in the pillar's `rect` (its body the collision), up to
-## the walls' top; its body's own box hidden. Returns 1.
+## the walls' top; its body's own box hidden. Its plinth exactly the body (QA's
+## test_qa_columns27, the lead: the hero stopped 6 cm short of a 1.08 m plinth,
+## 18 cm short of the shaft - against the air); the shaft as the mock-up's.
+## Returns 1.
 static func column(holder: Node3D, body: Node3D, rect: Rect2) -> int:
 	for node in body.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).visible = false
@@ -247,8 +251,7 @@ static func column(holder: Node3D, body: Node3D, rect: Rect2) -> int:
 	column.name = "Column"
 	column.position = Vector3(centre.x, 0.0, centre.y)
 	holder.add_child(column)
-	var plinth := 2.0 * (radius + PLINTH_OUT)
-	column.add_child(_box("Plinth", Vector3(plinth, PLINTH_HIGH, plinth), PLINTH_HIGH * 0.5))
+	column.add_child(_box("Plinth", Vector3(rect.size.x, PLINTH_HIGH, rect.size.y), PLINTH_HIGH * 0.5))
 	for part: Array in _profiles(radius, SHAFT_TOP):
 		column.add_child(_turned(part[0], part[1], part[2], part[3]))
 	var top := radius * ENTASIS

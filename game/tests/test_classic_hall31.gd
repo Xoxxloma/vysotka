@@ -77,6 +77,19 @@ func test_the_halls_classic() -> bool:
 					continue
 				check(shaft.material_overlay == SeeThrough.column_mask(), "%s: its column marked for the see-through" % label)
 				check(shaft.mesh.get_faces().size() > 3 * ClassicHall.SIDES, "%s: its shaft turned round" % label)
+				# Task 31.9's fix (QA's test_qa_columns27, the lead): the plinth exactly
+				# its body - the hero stops at the marble's edge, not in the air.
+				var plinth := shaft.get_parent().get_node_or_null(^"Plinth") as MeshInstance3D
+				check(plinth != null, "%s: its plinth" % label)
+				if plinth != null:
+					var at := arena.to_local((shaft.get_parent() as Node3D).global_position)
+					var body := Rect2()
+					for index in layout.obstacles.size():
+						if layout.obstacle_kind(index) == RoomTemplates.PILLAR and layout.obstacles[index].has_point(Vector2(at.x, at.z)):
+							body = layout.obstacles[index]
+					var size := (plinth.mesh as BoxMesh).size
+					check(body.has_area() and body.get_center().distance_to(Vector2(at.x, at.z)) <= 0.01, "%s: the column in its body's middle %s" % [label, body])
+					check(absf(size.x - body.size.x) <= 0.01 and absf(size.z - body.size.y) <= 0.01, "%s: the plinth %.2f x %.2f the body %.2f x %.2f" % [label, size.x, size.z, body.size.x, body.size.y])
 			var windows := _classic_walls(arena, label, ClassicHall.NORTH_WINDOW)
 			check(windows >= 1, "%s: its tall windows (%d)" % [label, windows])
 			# The far wall double height, its engaged columns.
