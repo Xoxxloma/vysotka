@@ -256,20 +256,20 @@ func play_breakthrough(n: int) -> void:
 
 
 ## Task 27 §1, §3 (the author): the intro comic - a new game's first start,
-## before he comes to in the shelter; its variant by story/intro_comic (3 the
-## scriptwriter's C, «intro_c» - the author's, a told noir story, 12 panels; 1 A
-## and 2 B, «intro» and «intro_b», the ones he turned down, kept in F1 to
-## compare; 0 none); seen once a save
-## (the save's [story] intro_seen), again from the main menu (MainMenu.press_intro).
+## before he comes to in the shelter: the scriptwriter's C, «intro_c» - the
+## author's, a told noir story, 12 panels; story/intro_comic 0 none, else on
+## (task 32, T3: his rejected A and B, «intro» and «intro_b», removed); seen once
+## a save (the save's [story] intro_seen), again from the main menu
+## (MainMenu.press_intro).
 const INTRO_KEY := &"story/intro_comic"
-const INTRO_IDS: Array[StringName] = [&"", &"intro", &"intro_b", &"intro_c"]
-const INTRO_DEFAULT := 3.0
+const INTRO_ID := &"intro_c"
+const INTRO_DEFAULT := 1.0
 const INTRO_SEEN := "intro_seen"
 
 
-## The intro's comic now (INTRO_IDS by story/intro_comic); &"" none.
+## The intro's comic now (INTRO_ID while story/intro_comic is on); &"" none.
 static func intro_id() -> StringName:
-	return INTRO_IDS[clampi(roundi(Tuning.f(INTRO_KEY, INTRO_DEFAULT)), 0, INTRO_IDS.size() - 1)]
+	return INTRO_ID if Tuning.f(INTRO_KEY, INTRO_DEFAULT) >= 0.5 else &""
 
 
 ## True when the intro may play: the comics on, its file there.

@@ -1,18 +1,18 @@
 ## Acceptance, task 27 sections 1 and 3 (the intro comic; game-developer's slice 5, the scriptwriter's
-## game/story/comics/intro.json and intro_b.json): by the task.
+## game/story/comics/intro_c.json - its variants A and B dropped in task 32 T3): by the task.
 ##   - 6-9 panels on 2-3 pages; a caption of the monologue one or two a panel at most; till the art
 ##     grey panels with the description's text (each panel its stub); every caption's key in the table;
 ##   - «Новая игра»: the comic, then the basement - the hero there under it; the skip (holding E) ends
 ##     it into the basement too; once seen, a new run does not play it again;
 ##   - seen again from the menu (MainMenu.press_intro): over the menu, the menu there after it.
-## The knob story/intro_comic picks the variant (1 A, 2 B - the author chooses).
+## The knob story/intro_comic: 1 the comic (variant C, the author's pick), 0 none (task 32 T3).
 ## PENDING till `func play_intro(` (game-developer's StoryDirector) is in the code.
 extends "res://tests/qa/qa_base.gd"
 
 const MARK := "func play_intro("
 const COMICS := "res://story/comics/%s.json"
 ## Rules 8як.10 (7c6bbbf, the author's pick; the task's 6-9 on 2-3 were the old storyboard): variant C,
-## intro_c (story/intro_comic 3), 12 panels on 4 pages, ~1.5 min, one caption a panel of 1-2 long
+## intro_c (story/intro_comic 1), 12 panels on 4 pages, ~1.5 min, one caption a panel of 1-2 long
 ## phrases.
 const VARIANTS: Array[String] = ["intro_c"]
 const PANELS := Vector2i(12, 12)

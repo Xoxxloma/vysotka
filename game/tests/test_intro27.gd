@@ -1,5 +1,5 @@
 ## Task 27 §1, §3, slice 5: the intro comic (the scriptwriter's «intro_c», the
-## author's version C - story/intro_comic 3; A and B kept in F1 to compare) on
+## author's version C - story/intro_comic on; A and B removed in task 32, T3) on
 ## the comics' player: a new game's first start plays it over the shelter, then
 ## the shelter comes up (the world and the interface back, the game running),
 ## seen once a save; held E skips it into the shelter too; the main menu's
