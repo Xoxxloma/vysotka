@@ -12,13 +12,14 @@
 ## `decree/queue_near` of the hero, or with him in the circle, every one is on
 ## him. The healers and the fused go on as they were.
 ##
-## The waves go on while the queue has not come: after the room's table its last
-## `decree/queue_loop` waves come round again, each only when the circle is
-## clear of enemies and no more alive than its biggest wave (093642f); every
-## wave after the first, the table's too, only with the circle clear (31.13b,
-## 35cd32a: tier/wave_next_share brings none while it is held). From tier 2 on
-## none come round (31.13d, 0cb86d2): the table's waves down, the rest of the
-## progress runs `decree/queue_finish_rate` 3 times as fast. At 100 %:
+## The room's table of waves, every wave after the first only with the circle
+## clear (31.13b, 35cd32a: tier/wave_next_share brings none while it is held).
+## No wave comes round (31.13d on tier 2, 0cb86d2; 31.13e on tier 1 too,
+## 4370a45): the table's waves down, the rest of the progress runs
+## `decree/queue_finish_rate` 3 times as fast. With `decree/queue_loop` N >= 1
+## (the author's text, question 47) the room's last N waves come round again
+## instead, each only with the circle clear and no more alive than its biggest
+## wave (093642f). At 100 %:
 ## the boards say «СЛЕДУЮЩИЙ», the enemies left run for the doors and are gone
 ## (no kill, no scrap), the room clears as always.
 ##
@@ -40,10 +41,13 @@ const KNOBS := {
 	## this many go for the circle at once.
 	&"decree/queue_takers": 2.0,
 	&"decree/queue_from_entry": 5.0,
-	## How many of the room's last waves come round again.
-	&"decree/queue_loop": 2.0,
+	## [РЕШЕНИЕ] (31.13e, 4370a45; the critic on 39da06b: tier 1's Queue 110 s, x6
+	## an ordinary room, 12 waves, 10.6 fled): 0 - no wave comes round on any
+	## tier; N >= 1 - the room's last N waves come round (the author's text,
+	## question 47; 2 was the default before).
+	&"decree/queue_loop": 0.0,
 	## [РЕШЕНИЕ] (31.13d, 0cb86d2): the table's waves all down (no wave to come
-	## round: tier 2), the rest of the progress runs this many times as fast.
+	## round: decree/queue_loop 0), the rest of the progress runs this many times as fast.
 	&"decree/queue_finish_rate": 3.0,
 }
 const WAIT_KEY := "QUEUE_WAIT_%d"
@@ -80,9 +84,6 @@ const PLATE_SIZE := Vector2(0.56, 0.56)
 const FLEE_SPEED := 6.0
 const FLEE_SEC := 3.0
 const FLEE_REACH := 1.2
-## 31.13d (0cb86d2; dev3's measure on edaa6b4: on tier 2 the melee hitting the
-## hero held the circle 75 % of the time): waves come round below this tier only.
-const LOOP_BELOW_TIER := 2
 ## The ranged (never takers, 31.13c: on the hero); those left alone.
 const RANGED: Array[StringName] = [&"shooter", &"welder", &"inspector", &"jumper", &"fixer"]
 const LEFT_ALONE: Array[StringName] = [&"support", &"fused"]
@@ -98,8 +99,8 @@ var _clock: float = 0.0
 ## Seconds the hero stood in the circle (31.13b's in_circle_share).
 var _in_time: float = 0.0
 var _table: int = 0
-## 31.13d: the room's last waves come round (tier 1); false from tier 2 on.
-var _loops: bool = true
+## 31.13e: the room's last waves come round (decree/queue_loop >= 1).
+var _loops: bool = false
 var _looped: int = 0
 var _biggest: int = 0
 var _say: int = SAY_WAIT
@@ -133,7 +134,7 @@ func begin() -> void:
 		done = true
 		return
 	_draw()
-	_loops = not is_instance_valid(director) or director.tier_number() < LOOP_BELOW_TIER
+	_loops = roundi(knob(&"decree/queue_loop")) >= 1
 	if is_instance_valid(waves):
 		_table = waves.wave_count
 		for index in _table:
@@ -212,13 +213,13 @@ func in_circle(body: Node3D) -> bool:
 	return Vector2(body.global_position.x - centre.x, body.global_position.z - centre.z).length() <= radius
 
 
-## 31.13d: true while the room's last waves come round (tier 1).
+## 31.13e: true when the room's last waves come round (decree/queue_loop >= 1).
 func loops() -> bool:
 	return _loops
 
 
-## 31.13d: no wave comes round (tier 2) and the table's are all down - none
-## alive, none on the way in.
+## 31.13d/e: no wave comes round and the table's are all down - none alive,
+## none on the way in.
 func all_down() -> bool:
 	return not _loops and is_instance_valid(waves) and waves.wave_index >= waves.wave_count - 1 and waves.alive_count() == 0 and waves.pending_count() == 0
 

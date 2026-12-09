@@ -35,6 +35,8 @@ const MODE_KEY := &"drum/mode"
 const BUTTON_SIZE := Vector2(380.0, 54.0)
 ## The question's key in the strings table («Выйти? Забег засчитается как смерть»).
 const QUESTION_KEY := &"PAUSE_ASK"
+## Task 31.10b: the decree's sign in the pause, px.
+const DECREE_ICON := 56.0
 
 ## False: the way to the menu only sends menu_requested (tests); true: the
 ## director's quit_run() mid-run, then boot.tscn.
@@ -54,6 +56,14 @@ var _settings: SettingsScreen
 var _frozen_before: bool = false
 ## The last device touched was a gamepad: the menu names its buttons.
 var _gamepad: bool = false
+## Task 31.10b (the critic: the rule is on the plate 3 s only - whoever missed it
+## under the first wave did not know it till the room's end): the room's decree,
+## its sign, name and rule (DECREE_<ID>_RULE) in the Housekeeper's amber, while
+## its room lasts; hidden with none.
+var _decree: PanelContainer
+var _decree_icon: TextureRect
+var _decree_name: Label
+var _decree_rule: Label
 
 
 func _ready() -> void:
@@ -80,6 +90,7 @@ func _ready() -> void:
 	_menu.add_theme_constant_override(&"separation", 22)
 	centre.add_child(_menu)
 	_menu.add_child(_label("Title", tr(&"PAUSE_TITLE"), UiStyle.FONT_TITLE))
+	_menu.add_child(_decree_panel())
 	_buttons = VBoxContainer.new()
 	_buttons.name = "Buttons"
 	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -169,6 +180,7 @@ func set_paused(paused: bool) -> void:
 		_refresh_text()
 		_refresh_taken()
 		_refresh_tasks()
+		_refresh_decree()
 	else:
 		_settings.close()
 	_show_question(false)
@@ -363,6 +375,63 @@ static func tasks_text(active: Array) -> String:
 func _refresh_tasks() -> void:
 	_tasks.text = tasks_text(TeacherTasks.active())
 	_tasks.visible = not _tasks.text.is_empty()
+
+
+## Task 31.10b: the room's decree as the pause shows it - its name and rule in
+## two lines; "" with none.
+func get_decree_text() -> String:
+	return "%s\n%s" % [_decree_name.text, _decree_rule.text] if _decree.visible else ""
+
+
+func _refresh_decree() -> void:
+	var id := &""
+	var director := get_tree().get_first_node_in_group(&"run_director")
+	if director != null and director.has_method(&"decree_id"):
+		id = StringName(director.call(&"decree_id"))
+	_decree.visible = id != &""
+	if id == &"":
+		return
+	_decree_icon.texture = Decree.icon(id)
+	_decree_name.text = Decree.name_of(id)
+	_decree_rule.text = Decree.rule_of(id)
+
+
+## The decree's panel: as its plate on the HUD (DecreeHud), an amber frame.
+func _decree_panel() -> PanelContainer:
+	_decree = PanelContainer.new()
+	_decree.name = "Decree"
+	_decree.visible = false
+	_decree.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var band := StyleBoxFlat.new()
+	band.bg_color = UiStyle.COLOR_DIM
+	band.border_color = Decree.AMBER
+	band.set_border_width_all(2)
+	band.content_margin_left = 18.0
+	band.content_margin_right = 22.0
+	band.content_margin_top = 8.0
+	band.content_margin_bottom = 8.0
+	_decree.add_theme_stylebox_override(&"panel", band)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 14)
+	_decree.add_child(row)
+	_decree_icon = TextureRect.new()
+	_decree_icon.name = "Icon"
+	_decree_icon.custom_minimum_size = Vector2(DECREE_ICON, DECREE_ICON)
+	_decree_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_decree_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_decree_icon.modulate = Decree.AMBER
+	row.add_child(_decree_icon)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override(&"separation", 2)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(words)
+	_decree_name = UiStyle.label("", UiStyle.FONT_HEADING, Decree.AMBER)
+	_decree_name.name = "Name"
+	words.add_child(_decree_name)
+	_decree_rule = UiStyle.label("", UiStyle.FONT_BODY + 2, Decree.AMBER)
+	_decree_rule.name = "Rule"
+	words.add_child(_decree_rule)
+	return _decree
 
 
 func _show_question(shown: bool) -> void:

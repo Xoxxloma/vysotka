@@ -1,6 +1,7 @@
 ## Task 31.9b (rules §8ял.9, the last point; the author «больше порядка, меньше
 ## разрушений»): tier 2's floor in order - no tier 1's dirt and rubble (one or
-## two oil stains by the machines), containers in the rubble's place, the L
+## two oil stains by the machines; the puddles under the lamps kept - the lead
+## on the author's lathe hall: its air, not dirt), containers in the rubble's place, the L
 ## corridor's collapse a stack of crates of its size and body, the holes clean
 ## openings (the lift's steel edge), the kits' spills the machines' shavings;
 ## the ventilation and tier 1 as they were.
@@ -43,9 +44,10 @@ func test_the_plans_floor_in_order() -> bool:
 		var oil := 0
 		for item: Dictionary in layout.decor:
 			var kind := String(item.get("kind", ""))
-			if kind == "wet":
-				check(bool(item.get("oil", false)), "%s: no lamp's puddle" % layout.id)
+			if kind == "wet" and bool(item.get("oil", false)):
 				oil += 1
+			elif kind == "wet":
+				check(item.get("glow") == Workshops.LAMP_COLOR, "§8ял.9 %s: a wet patch only a lamp's puddle (kept)" % layout.id)
 			check(not (kind == "model" and WORKSHOP_FLOOR.MODEL_SWAPS.has(String(item.get("model", "")))), "%s: no rubble model" % layout.id)
 			check(not (kind == "kit" and WORKSHOP_FLOOR.KIT_SWAPS.has(String(item.get("kit", "")))), "%s: no debris kit" % layout.id)
 		check(oil <= WORKSHOP_FLOOR.OIL_MOST, "§8ял.9 %s: one or two oil stains at most (%d)" % [layout.id, oil])

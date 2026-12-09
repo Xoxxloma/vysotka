@@ -2,9 +2,9 @@
 ## clear of every obstacle and pit, 5 m from the hero's way in, reachable); its
 ## progress runs with the hero in it and no enemy, stands with an enemy in it,
 ## melts 0.5 s a second out of it; two enemies at most go for the circle, the
-## rest on the hero (31.13c); the
-## room's last waves come round while the queue has not come, each only with the
-## circle clear of enemies; the boards' lines by its state; at 100 % «СЛЕДУЮЩИЙ»,
+## rest on the hero (31.13c); the room's table, each wave only with the
+## circle clear of enemies, none come round (31.13d/e) unless decree/queue_loop
+## says so; all down, the rest x3; the boards' lines by its state; at 100 % «СЛЕДУЮЩИЙ»,
 ## the enemies left are gone with no kill and the room clears; the record keeps
 ## the time to it and the seconds the enemies held the circle.
 extends TestCase
@@ -298,10 +298,13 @@ func test_the_third_taker_is_not_picked() -> bool:
 func test_the_waves_come_round_while_the_queue_waits() -> bool:
 	_knob(&"decree/queue_sec", 600.0)
 	_knob(&"tier/wave_timeout", 1.0)
+	# 31.13e: by the knob only (the author's text, question 47).
+	_knob(&"decree/queue_loop", 1.0)
 	var decree := await _queue_room(31303)
 	if decree == null:
 		check(false, "control: the queue")
 		return true
+	check(bool(decree.call(&"loops")), "31.13e decree/queue_loop 1: the waves come round")
 	var waves := _waves()
 	var table := waves.wave_count
 	# Down to the room's last wave and past it: the waves of the room come round.
@@ -521,12 +524,32 @@ func test_tier_two_loops_no_waves_and_finishes_fast() -> bool:
 	return true
 
 
-## 31.13d: tier 1 as it was - its last waves come round.
-func test_tier_one_still_loops() -> bool:
+## 31.13e (rules 4370a45; the critic on 39da06b: tier 1's Queue 110 s, 12
+## waves): decree/queue_loop 0 by default - on tier 1 too no wave comes round;
+## every one killed as it comes, the table runs out and all are down.
+func test_tier_one_no_wave_comes_round_by_default() -> bool:
+	_knob(&"decree/queue_sec", 600.0)
 	var decree := await _queue_room(31302)
 	if decree == null:
 		check(false, "control: the queue")
 		return true
-	check(bool(decree.get(&"_loops")), "31.13d tier 1: the waves come round as before")
-	check(not bool(decree.call(&"all_down")), "31.13d tier 1: never all down by the table")
+	check_near(float(decree.call(&"knob", &"decree/queue_loop")), 0.0, "31.13e decree/queue_loop 0")
+	check(not bool(decree.call(&"loops")), "31.13e tier 1: no wave comes round")
+	var waves := _waves()
+	var table := waves.wave_count
+	var until := 60.0
+	while until > 0.0 and not bool(decree.call(&"all_down")):
+		for node in waves.get_enemies():
+			var e := node as Enemy
+			if e != null and e.health != null and not e.health.is_dead():
+				var hit := HitInfo.new()
+				hit.amount = 100000.0
+				hit.true_damage = true
+				e.health.apply_hit(hit)
+		await seconds(0.25)
+		until -= 0.25
+	check(bool(decree.call(&"all_down")), "31.13e tier 1: the table's waves all down (wave %d of %d)" % [waves.wave_index + 1, waves.wave_count])
+	await seconds(2.0)
+	check_eq(waves.wave_count, table, "31.13e tier 1: after the table no wave comes round")
+	check_eq(waves.alive_count(), 0, "31.13e tier 1: nobody comes")
 	return true

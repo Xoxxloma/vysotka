@@ -286,3 +286,55 @@ func test_the_plate_before_a_hint() -> bool:
 	check_eq(hints.current, FirstHints.MISFIRE, "the card again after the plate, whole")
 	Settings.set_hints(true)
 	return true
+
+
+## Task 31.10b (the critic: the rule is on the plate 3 s only): the pause in a
+## room with a decree shows its sign, name and rule in amber, in 1600x900; in a
+## room with none, nothing of it.
+func test_the_pause_shows_the_decree_rule() -> bool:
+	_was_size = tree.root.size
+	tree.root.size = SCREEN
+	await _run()
+	var room := 0
+	for index in _director.run.tier.size():
+		if room == 0 and Decree.fits(_director.run.tier.type_of(index + 1)) and index > 0:
+			room = index + 1
+	_knob(&"decree/force", 3.0)
+	_director.run.room = room
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	check_eq(_director.decree_id(), Decree.QUEUE, "control: the queue forced")
+	var pause := _scene.get_node(^"PauseOverlay") as PauseOverlay
+	pause.set_paused(true)
+	await frames(2)
+	var text := pause.get_decree_text()
+	check(text.contains(Decree.name_of(Decree.QUEUE)), "31.10b the pause: the decree's name (%s)" % text)
+	check(text.contains(Decree.rule_of(Decree.QUEUE)), "31.10b the pause: its rule DECREE_QUEUE_RULE (%s)" % text)
+	var panel := pause.find_child("Decree", true, false) as Control
+	check(panel != null and panel.is_visible_in_tree(), "31.10b its panel shown")
+	if panel != null:
+		var icon := panel.find_child("Icon", true, false) as TextureRect
+		check(icon != null and icon.texture != null, "31.10b its sign")
+		for node_name in ["Name", "Rule"]:
+			var label := panel.find_child(node_name, true, false) as Label
+			check(label != null and label.get_theme_color(&"font_color").is_equal_approx(Decree.AMBER), "31.10b its %s in amber" % node_name)
+		var screen := Rect2(Vector2.ZERO, Vector2(SCREEN))
+		check(screen.encloses(panel.get_global_rect()), "31.10b it fits 1600x900: %s" % panel.get_global_rect())
+	var menu := pause.find_child("Menu", true, false) as Control
+	check(menu != null and Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(menu.get_global_rect()), "31.10b the menu with it fits 1600x900: %s" % (menu.get_global_rect() if menu != null else Rect2()))
+	pause.set_paused(false)
+	await frames(1)
+	# A room with none.
+	Tuning.remove_modifiers(SOURCE)
+	_knob(&"run/tiers", 1.0)
+	_knob(&"decree/enabled", 0.0)
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	check_eq(_director.decree_id(), &"", "control: a room with none")
+	pause.set_paused(true)
+	await frames(2)
+	check_eq(pause.get_decree_text(), "", "31.10b no decree: none in the pause")
+	if panel != null:
+		check(not panel.is_visible_in_tree(), "31.10b its panel hidden")
+	pause.set_paused(false)
+	return true

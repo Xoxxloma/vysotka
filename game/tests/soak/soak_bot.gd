@@ -634,10 +634,10 @@ func _queue_goal(player: Node3D) -> Vector3:
 	return centre
 
 
-## True while the Queue has not come (its circle there to be held). On tier 2
-## (31.13d: no wave comes round) only once all are down: before that a fight as
-## anywhere - the ranged never come into reach of one standing in the circle, and
-## «all down» never came (soak of 31.13d, seed 2, room 2.7).
+## True while the Queue has not come (its circle there to be held). With no
+## wave coming round (31.13d/e, decree/queue_loop 0) only once all are down:
+## before that a fight as anywhere - the ranged never come into reach of one
+## standing in the circle, and «all down» never came (soak of 31.13d, seed 2, room 2.7).
 func _queue_on() -> bool:
 	var queue := _decree_now(Decree.QUEUE)
 	if queue == null or bool(queue.get(&"done")) or not (queue.get(&"centre") as Vector3).is_finite():
