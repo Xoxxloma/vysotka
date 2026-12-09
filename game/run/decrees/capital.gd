@@ -160,6 +160,7 @@ func begin() -> void:
 
 
 func tick(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: its cracks and falls at the world's pace (Четвёртое измерение)
 	if layout == null or _fight_over:
 		return
 	_since_fall += delta

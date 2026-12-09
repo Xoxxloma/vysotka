@@ -4,7 +4,9 @@
 ## `slowtime/boss_sec` 1.5 s, her escort the 3 s; the hero as ever; the
 ## kamikaze's wreck falls slower (its speeds, gravity, settle timer), the
 ## world's particles too; the world grey (a quad over the screen, the hero's
-## stencil mark kept in colour), the sound muffled; all as it was after.
+## stencil mark kept in colour), the sound muffled; all as it was after. A
+## decree's tick the world's too: «Капремонт»'s crack x0.05 (the lead after
+## dev1's bot on task-34, seed 32, room 2.3).
 extends TestCase
 
 const SOURCE := &"test_slowtime34"
@@ -14,12 +16,14 @@ const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const CORE_SCENE := preload("res://enemies/house_core.tscn")
 const SLOWTIME := preload("res://drum/slowtime.gd")
 const BLAST := preload("res://enemies/kamikaze_blast.gd")
+const MAIN_SCENE := preload("res://main.tscn")
 ## The world's share in the slow and how near a measure of it must come.
 const SHARE := 0.05
 const SLACK := 0.02
 
 var _arena: Arena
 var _player: Player
+var _scene: Node
 
 
 func cleanup() -> void:
@@ -29,7 +33,15 @@ func cleanup() -> void:
 		node.free()
 	WorldTime.end()
 	AudioBuses.slowtime_muffle(false)
+	if _scene != null and is_instance_valid(_scene):
+		if _scene.get_parent() != null:
+			_scene.get_parent().remove_child(_scene)
+		_scene.free()
+	_scene = null
 	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
+	if tree != null:
+		tree.paused = false
 	super.cleanup()
 
 
@@ -297,6 +309,64 @@ func test_the_world_grey_the_hero_in_colour() -> bool:
 		var mesh := mesh_node as MeshInstance3D
 		for surface in mesh.mesh.get_surface_count() if mesh.mesh != null else 0:
 			check(mesh.get_active_material(surface) == null or (mesh.get_active_material(surface) as ShaderMaterial) == null or (mesh.get_active_material(surface) as ShaderMaterial).shader != SLOWTIME.marking_shader(), "his toon back: %s" % mesh.name)
+	return true
+
+
+## The lead after dev1's bot on task-34 (seed 32, room 2.3: a crowd in a fallen
+## section): the decrees tick in the director's step, their world's time through
+## WorldTime - «Капремонт»'s crack runs out x0.05 in the slow (its enemies walk
+## off it x0.05) and falls in the time it had left after. («Уплотнение»'s
+## tenants, «Очередь»'s leaving ones: test_world_time_coverage34.)
+func test_the_capital_s_crack() -> bool:
+	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CAPITAL) + 1))
+	for knob: StringName in [&"run/tiers", &"run/start_tier", &"decree/capital_group", &"decree/capital_gap"]:
+		_knob(knob, 1.0)
+	for knob: StringName in [&"wave/spawn_telegraph", &"decree/capital_start", &"decree/capital_period_spread"]:
+		_knob(knob, 0.0)
+	_knob(&"decree/capital_first", -1.0)
+	_knob(&"decree/capital_period", 2.0)
+	_knob(&"decree/capital_warn", 0.6)
+	_knob(&"slowtime/sec", 10.0)
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 31110)
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(4)
+	var director: RunDirector = _scene.get(&"director")
+	var decree: Decree = null
+	for room in director.run.tier.size():
+		if Decree.fits(director.run.tier.type_of(room + 1)):
+			director.run.room = room + 1
+			director.call(&"_start_tier_room")
+			await physics_frames(3)
+			decree = director.decree()
+			break
+	check(decree != null and decree.id == Decree.CAPITAL, "control: «Капремонт» in the fight")
+	if decree == null or decree.id != Decree.CAPITAL:
+		return true
+	_player = _scene.get(&"player") as Player
+	_player.health.invulnerable = true
+	var frames := 0
+	while int(decree.get(&"warned")) < 0 and frames < 240:
+		await physics_frames(1)
+		frames += 1
+	var index := int(decree.get(&"warned"))
+	check(index >= 0, "control: a section cracked by the clock")
+	if index < 0:
+		return true
+	await _slow()
+	var warn := float(decree.get(&"warn_left"))
+	await physics_frames(30)
+	check_near(warn - float(decree.get(&"warn_left")), 0.5 * SHARE, "§8яо.2 its crack runs out x0.05 in the slow (0.5 s: 0.025 s)", 0.006)
+	check(not bool((decree.get(&"fallen") as Array)[index]), "§8яо.2 the cracked section stands through the slow")
+	for node in tree.get_nodes_in_group(SLOWTIME.GROUP):
+		node.free()
+	WorldTime.end()
+	var left := float(decree.get(&"warn_left"))
+	frames = 0
+	while not bool((decree.get(&"fallen") as Array)[index]) and frames < 120:
+		await physics_frames(1)
+		frames += 1
+	check_near(float(frames) / 60.0, left, "after the slow it falls in the time it had left", 0.05)
 	return true
 
 

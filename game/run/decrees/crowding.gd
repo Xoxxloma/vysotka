@@ -86,6 +86,7 @@ func bursts() -> bool:
 
 
 func tick(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: its tenants come in at the world's pace (Четвёртое измерение)
 	if sent >= due:
 		return
 	# 65c1800: the waves over and nobody in the room (nor on the way) - the next

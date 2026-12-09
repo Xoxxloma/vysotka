@@ -190,6 +190,7 @@ func holds_clear() -> bool:
 ## The run after the queue came (the room cleared, the director's tick over):
 ## the enemies leaving, the boards' last line.
 func _physics_process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the leaving ones' time at the world's pace
 	if not is_begun():
 		return
 	if done:
@@ -316,7 +317,7 @@ func _steer(hero_in: bool, delta: float) -> void:
 			enemy.stop()
 			enemy.face(player.global_position - enemy.global_position)
 		else:
-			enemy.walk_to(centre, _speed(enemy), delta)
+			enemy.walk_to(centre, _speed(enemy), delta * WorldTime.of(enemy))  # §8яо.2: its step, not the hero's
 			if enemy.move_velocity.length_squared() > 0.0001:
 				enemy.face(enemy.move_velocity)
 

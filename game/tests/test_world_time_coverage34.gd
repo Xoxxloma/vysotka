@@ -4,12 +4,16 @@
 ## enemies, their shots, beams and hazards; the waves; the rooms' hazards and
 ## things; the lift, the steam, the workshops' machinery) that steps its own
 ## time (its delta) does so through WorldTime: a new hazard made without it goes
-## red here, not on a playtest. The hero's side and the looks are not scanned
+## red here, not on a playtest. The decrees' tick too (the director's, in the
+## fight; the lead after dev1's bot on task-34, seed 32: «Капремонт» cracked at
+## x1 under the slow world). The hero's side and the looks are not scanned
 ## (the hero runs as ever); the few of the world that stay x1 are EXEMPT, each
 ## with its reason.
 extends TestCase
 
-const DIRS: Array[String] = ["res://enemies", "res://waves", "res://rooms"]
+const DIRS: Array[String] = ["res://enemies", "res://waves", "res://rooms", "res://run/decrees"]
+## The decrees: their tick (RunDirector's, the fight's step) is a tick of theirs.
+const DECREES := "res://run/decrees"
 const FILES: Array[String] = ["res://art/freight_lift.gd", "res://art/steam_jet.gd", "res://art/foundry_motion.gd"]
 ## Scripts of the world left at x1, and why.
 const EXEMPT: Dictionary[String, String] = {
@@ -17,12 +21,19 @@ const EXEMPT: Dictionary[String, String] = {
 	"res://rooms/resident.gd": "the shelter's tenants: no fight there",
 	"res://enemies/elite_shield.gd": "the answer to the hero's blow (its clank and word)",
 }
+## One function of a script left at x1 ("<path> <function>"), and why.
+const EXEMPT_TICKS: Dictionary[String, String] = {
+	"res://run/decrees/queue.gd tick": "the hero's progress in the circle (its walkers at their own pace: Enemy, _steer)",
+	"res://run/decrees/flood.gd tick": "the water on the hero: his pace, his dashes (the enemies' by their floor_pace)",
+	"res://run/decrees/jog.gd tick": "the hero's standstill and the heat he leaves",
+}
 
 
 func test_every_world_tick_takes_the_world_s_step() -> bool:
 	var scanned := 0
 	var ticks := 0
 	var missing: Array[String] = []
+	var exempt_seen: Array[String] = []
 	var paths: Array[String] = FILES.duplicate()
 	for dir in DIRS:
 		_gather(dir, paths)
@@ -33,17 +44,31 @@ func test_every_world_tick_takes_the_world_s_step() -> bool:
 		var lines := FileAccess.get_file_as_string(path).split("\n")
 		for at in lines.size():
 			var line := lines[at]
-			for tick in ["func _process(", "func _physics_process("]:
+			for tick in _ticks(path):
 				if not line.begins_with(tick) or line.substr(tick.length()).begins_with("_"):
+					continue
+				var named := "%s %s" % [path, tick.trim_prefix("func ").trim_suffix("(")]
+				if EXEMPT_TICKS.has(named):
+					exempt_seen.append(named)
 					continue
 				ticks += 1
 				if not _body_has(lines, at, "WorldTime."):
-					missing.append("%s %s" % [path, tick.trim_prefix("func ").trim_suffix("(")])
+					missing.append(named)
 	check(missing.is_empty(), "§8яо.2 a tick of the world without WorldTime (%d): %s" % [missing.size(), ", ".join(missing)])
 	check(scanned >= 60 and ticks >= 35, "control: %d scripts, %d ticks scanned" % [scanned, ticks])
 	for path: String in EXEMPT:
 		check(FileAccess.file_exists(path), "an exemption that is there: %s" % path)
+	for named: String in EXEMPT_TICKS:
+		check(exempt_seen.has(named), "an exempt tick that is there: %s" % named)
 	return true
+
+
+## The ticks of `path` scanned: a decree's tick too.
+static func _ticks(path: String) -> Array[String]:
+	var names: Array[String] = ["func _process(", "func _physics_process("]
+	if path.begins_with(DECREES):
+		names.append("func tick(")
+	return names
 
 
 func _gather(dir: String, out: Array[String]) -> void:
