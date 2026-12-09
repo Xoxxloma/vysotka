@@ -1019,7 +1019,10 @@ func _windup(blow: StringName) -> void:
 	if look != null and _dangling != &"" and _dangling != CONCIERGE:
 		_shock_left = 0.0
 		_hold_loose(&"", false)
-	if CLIPS.has(blow):
+	# 33.10b: the blow from above lands with its ladle on the floor in her circle (BossLook.play_slam).
+	if blow == SLAM and look != null:
+		look.play_slam(CLIPS[blow], seconds, tune(&"boss/cook/slam_stuck"))
+	elif CLIPS.has(blow):
 		_clip(CLIPS[blow], seconds + 0.4)
 
 

@@ -241,3 +241,56 @@ func test_the_ladle_s_end_inside_its_telegraphs() -> bool:
 	var circle := boss.body_radius + 2.0 * boss.tune(&"boss/cook/slam_radius")
 	check(farthest <= circle + BOX_SLACK, "§8ян.8 the blow from above's circle reaches %.2f m, the ladle %.2f" % [circle, farthest])
 	return true
+
+
+## 33.10b (the lead on 33.10's finding: the blow from above landed while the
+## ladle was still up - 4.1 m off its circle, the clip bringing it down at her
+## right): her windup plays her clip from the ladle's rise to its touch of the
+## floor (BossLook.SLAM_CLIP) in its 0.5 s, held through the stuck window, her
+## model turned meanwhile - at the blow's hit the ladle lies on the floor in its
+## circle; in the windup it was up; the model back as the window ends.
+func test_the_blow_from_above_lands_with_the_ladle() -> bool:
+	var boss: Boss = await _begin()
+	var hero := AT + Vector3(0.0, 0.0, boss.body_radius + 1.2)
+	_player.global_position = hero
+	boss.become(Boss.COOK)
+	await physics_frames(3)
+	var tool := _ladle(boss)
+	check(tool != null and not _corners(tool).is_empty(), "control: her ladle in her hand")
+	if tool == null:
+		return true
+	check_near(boss.tune(&"boss/cook/slam_windup"), 0.5, "§7а its windup 0.5 s as before")
+	boss.perform(Boss.SLAM)
+	var highest := 0.0
+	var at_hit := {}
+	var waited := 0.0
+	while waited < boss.tune(&"boss/cook/slam_windup") + 0.5 and at_hit.is_empty():
+		await physics_frames(1)
+		waited += 1.0 / 60.0
+		_player.global_position = hero
+		_player.health.heal(1000.0)
+		var lowest := Vector3.INF
+		for corner in _corners(tool):
+			if corner.y < lowest.y:
+				lowest = corner
+		if float(_taken.get(Boss.SLAM_TAG, 0.0)) > 0.0:
+			at_hit = {"low": lowest.y - boss.global_position.y, "at": Vector3(lowest.x, 0.0, lowest.z), "centre": boss.call(&"_slam_centre")}
+		else:
+			var top := -INF
+			for corner in _corners(tool):
+				top = maxf(top, corner.y - boss.global_position.y)
+			highest = maxf(highest, top)
+	check(not at_hit.is_empty(), "control: the blow from above landed")
+	check(highest > 1.2, "control: in its windup the ladle up (%.2f m)" % highest)
+	if not at_hit.is_empty():
+		check(float(at_hit["low"]) <= 0.15, "33.10b at the hit the ladle on the floor: %.2f m over it" % float(at_hit["low"]))
+		var off := (at_hit["at"] as Vector3).distance_to(at_hit["centre"] as Vector3)
+		check(off <= boss.tune(&"boss/cook/slam_radius") + BOX_SLACK, "33.10b its touch in the circle: %.2f m from its middle, %.2f round" % [off, boss.tune(&"boss/cook/slam_radius")])
+	check_near(rad_to_deg(boss.look.slam_turn()), BossLook.SLAM_TURN_DEG, "33.10b her model turned through the blow", 1.0)
+	var stuck := boss.tune(&"boss/cook/slam_stuck")
+	await _run(stuck * 0.5)
+	check_near(rad_to_deg(boss.look.slam_turn()), BossLook.SLAM_TURN_DEG, "still turned in the stuck window", 1.0)
+	await _run(stuck * 0.5 + BossLook.SLAM_TURN_SEC + 0.1)
+	check_near(boss.look.slam_turn(), 0.0, "33.10b back as the window ends", 0.001)
+	check_near(boss.look.model.rotation.y, PI, "its model as it was", 0.001)
+	return true

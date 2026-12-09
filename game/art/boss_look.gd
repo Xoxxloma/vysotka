@@ -489,6 +489,48 @@ func tool_transform(tool: StringName, place: StringName, scale: float = 1.0) -> 
 	return Transform3D(basis.scaled(Vector3.ONE * unscale), at)
 
 
+## Task 33.10b (the lead): her blow from above - her clip from the ladle past her
+## shoulder to its touch of the floor (SLAM_CLIP, s) in her windup, held there
+## through the stuck window: the hit lands with the ladle (0.36 s before it,
+## before). The clip brings the ladle down at her right (105 degrees off her
+## aim): her model turns SLAM_TURN_DEG in SLAM_TURN_SEC as the windup begins and
+## back as the window ends, so it lands before her in the blow's circle; her
+## aim, the circle and §7а as they were. Any other action of hers turns it back.
+const SLAM_CLIP := Vector2(0.95, 1.75)
+const SLAM_TURN_DEG := 105.0
+const SLAM_TURN_SEC := 0.1
+var _slam_hold: float = 0.0
+var _slam_turn: float = 0.0
+
+
+## Her blow from above: `clip`'s SLAM_CLIP part in `windup`, its last pose
+## held `stuck`, her model turned meanwhile.
+func play_slam(clip: String, windup: float, stuck: float) -> void:
+	play_action(clip, windup, SLAM_CLIP.x, SLAM_CLIP.y, stuck)
+	_slam_hold = windup + stuck
+
+
+## Her model's turn for the blow from above now, radians (0 at rest).
+func slam_turn() -> float:
+	return _slam_turn
+
+
+func play_action(action_name: String, duration: float = -1.0, from_sec: float = 0.0, to_sec: float = -1.0, hold_sec: float = 0.0) -> bool:
+	_slam_hold = 0.0
+	return super(action_name, duration, from_sec, to_sec, hold_sec)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	var want := deg_to_rad(SLAM_TURN_DEG) if _slam_hold > 0.0 else 0.0
+	_slam_hold = maxf(_slam_hold - delta, 0.0)
+	if is_equal_approx(_slam_turn, want):
+		return
+	_slam_turn = move_toward(_slam_turn, want, deg_to_rad(SLAM_TURN_DEG) / SLAM_TURN_SEC * delta)
+	if model != null:
+		model.rotation.y = PI + _slam_turn
+
+
 ## The model of `tool` in its frame: the grip (the middle of the fist) at the
 ## origin, going out along +Y, the tip of its handle `behind` m behind the
 ## grip, `length` x `size` m along its line (§8ян.8: the cook's ladle x1.5 -
