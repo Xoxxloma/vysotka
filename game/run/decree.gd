@@ -238,6 +238,12 @@ func templates(_path: StringName, _tier: int) -> Array[StringName]:
 	return []
 
 
+## Each wave of the room this many times larger (TierPlan.waves_of's density,
+## the room's mix of roles as ever; with tier 2's late density); 1 - as always.
+func wave_density() -> float:
+	return 1.0
+
+
 ## Before the room is built: its layout, made and laid (tier 2's machines too).
 func shape(_layout: RoomLayout) -> void:
 	pass

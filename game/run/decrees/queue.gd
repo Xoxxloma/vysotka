@@ -19,7 +19,9 @@
 ## `decree/queue_finish_rate` 3 times as fast. With `decree/queue_loop` N >= 1
 ## (the author's text, question 47) the room's last N waves come round again
 ## instead, each only with the circle clear and no more alive than its biggest
-## wave (093642f). At 100 %:
+## wave (093642f). Its waves `decree/queue_density` 1.5 times as large as the
+## same room's without it (31.13g, the author on the report: «в очереди
+## спавнить врагов надо сильнее, кажется»; the room's mix of roles). At 100 %:
 ## the boards say «СЛЕДУЮЩИЙ», the enemies left run for the doors and are gone
 ## (no kill, no scrap), the room clears as always.
 ##
@@ -49,6 +51,9 @@ const KNOBS := {
 	## [РЕШЕНИЕ] (31.13d, 0cb86d2): the table's waves all down (no wave to come
 	## round: decree/queue_loop 0), the rest of the progress runs this many times as fast.
 	&"decree/queue_finish_rate": 3.0,
+	## [АВТОР] (31.13g, after the report): each wave of the room this many times
+	## as large (wave_density; the room's mix of roles).
+	&"decree/queue_density": 1.5,
 }
 const WAIT_KEY := "QUEUE_WAIT_%d"
 const NEXT_KEY := "QUEUE_NEXT_%d"
@@ -119,6 +124,11 @@ var _flee_left: float = 0.0
 ## announcement first: a board with it still waiting is told later).
 var _line: String = ""
 var _line_to: Array[LedBoard] = []
+
+
+## 31.13g: the room's waves `decree/queue_density` times as large.
+func wave_density() -> float:
+	return maxf(knob(&"decree/queue_density"), 0.0)
 
 
 func begin() -> void:

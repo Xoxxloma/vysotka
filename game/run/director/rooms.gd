@@ -353,7 +353,7 @@ func _start_tier_room() -> void:
 	elif type == TierPlan.BOSS:
 		d._room_waves = d._bosses_part._boss_waves()
 	elif TierPlan.FIGHTING.has(type):
-		d._room_waves = _tier_waves(type, second, rng, roles)
+		d._room_waves = _tier_waves(type, second, rng, roles, d._decree.wave_density() if d._decree != null else 1.0)
 		# §8ш.3: the snitch's report - a wave more here, the last one again.
 		if d.run.extra_waves > 0 and not d._room_waves.is_empty():
 			d._room_waves.append((d._room_waves[-1] as Array).duplicate(true))
@@ -678,14 +678,15 @@ func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, a
 ## tier 2 of a met role only; the vents' of tier 1's), the late specials, the
 ## table (TierPlan.waves_of); on tier 2 but the vents with its workers and the
 ## roles of `roles` (_workshop_roles) - the director's and the tests' (the
-## guarantee's 500 seeds) one way.
-func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary) -> Array:
+## guarantee's 500 seeds) one way. `density`: the room's decree's (§8ям.8, the
+## Queue's x1.5), times tier 2's late one.
+func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary, density: float = 1.0) -> Array:
 	var workers := not roles.is_empty()
 	var elite_role := Workforce.elite_role(second, d.run.met_roles, rng, type == TierPlan.ELITE) if workers else TierPlan.elite_role(second, rng, mini(d.run.level, 1))
 	# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
 	var specials := TierPlan.late_specials(type, second, rng)
 	# Rules §8ж.3 (task 14): the brute from the first fight on.
-	var rows := TierPlan.waves_of(type, second, true, d.run.path, elite_role, specials, d.run.level, _late_density())
+	var rows := TierPlan.waves_of(type, second, true, d.run.path, elite_role, specials, d.run.level, _late_density() * density)
 	# Rules §8як.17: the rare roles by their shares of the tier's fighting rooms (a
 	# stream of their own: the room's other draws as they were); on tier 2's
 	# workshops the healer's only (its inspector) - none with §8яв.2б.1's mix

@@ -6,7 +6,8 @@
 ## circle clear of enemies, none come round (31.13d/e) unless decree/queue_loop
 ## says so; all down, the rest x3; the boards' lines by its state; at 100 % «СЛЕДУЮЩИЙ»,
 ## the enemies left are gone with no kill and the room clears; the record keeps
-## the time to it and the seconds the enemies held the circle.
+## the time to it and the seconds the enemies held the circle. Its waves
+## `decree/queue_density` 1.5 times as large as the same room's (31.13g).
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -38,11 +39,14 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## The real scene in tier 1's first fighting room after room 1, the queue forced.
-func _queue_room(seed: int = 31300) -> Decree:
+## The real scene in `tier`'s first fighting room after room 1, the queue forced.
+func _queue_room(seed: int = 31300, tier: int = 1) -> Decree:
 	for key: StringName in HARMLESS:
 		_knob(key, HARMLESS[key])
-	_knob(&"run/tiers", 1.0)
+	_knob(&"run/tiers", float(tier))
+	if tier >= 2:
+		_knob(&"run/start_tier", 2.0)
+		MetaStore.reach_tier(2)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)
@@ -61,6 +65,33 @@ func _queue_room(seed: int = 31300) -> Decree:
 
 func _player() -> Player:
 	return _scene.get(&"player") as Player
+
+
+## The waves of the queue's room of `seed` on `tier` (lists of {role, elite}),
+## `decree/queue_density` pinned to `density` when not negative; a scene of its
+## own, gone after (the same draws each time).
+func _queue_waves(seed: int, tier: int, density: float) -> Array:
+	if density >= 0.0:
+		_knob(&"decree/queue_density", density)
+	var decree := await _queue_room(seed, tier)
+	check(decree != null and decree.id == Decree.QUEUE, "control: tier %d the queue" % tier)
+	var rows: Array = (_director.get(&"_room_waves") as Array).duplicate(true)
+	_scene.get_parent().remove_child(_scene)
+	_scene.free()
+	_scene = null
+	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
+	await physics_frames(2)
+	return rows
+
+
+## The roles of `rows` and how many of each.
+func _roles(rows: Array) -> Dictionary:
+	var out := {}
+	for wave: Array in rows:
+		for enemy: Dictionary in wave:
+			out[String(enemy["role"])] = int(out.get(String(enemy["role"]), 0)) + 1
+	return out
 
 
 func _waves() -> WaveDirector:
@@ -374,6 +405,9 @@ func _told(board: LedBoard, line: String) -> bool:
 func test_every_next_wave_waits_for_a_clear_circle() -> bool:
 	_knob(&"decree/queue_sec", 600.0)
 	_knob(&"tier/wave_next_share", 0.6)
+	# The table's own waves (31.13g's x1.5 has its test): at 1.5 the first wave is
+	# not all in by 1.5 s, and its late ones keep 0.6 of it from going down.
+	_knob(&"decree/queue_density", 1.0)
 	var decree := await _queue_room(31305)
 	if decree == null:
 		check(false, "control: the queue")
@@ -552,4 +586,30 @@ func test_tier_one_no_wave_comes_round_by_default() -> bool:
 	await seconds(2.0)
 	check_eq(waves.wave_count, table, "31.13e tier 1: after the table no wave comes round")
 	check_eq(waves.alive_count(), 0, "31.13e tier 1: nobody comes")
+	return true
+
+
+## 31.13g (the author on the report: «в очереди спавнить врагов надо сильнее,
+## кажется»): every wave of the Queue's room `decree/queue_density` 1.5 times
+## as large as the same room's at 1 (the same seed: the same place, the same
+## draws), on both tiers; no role of the room's mix lost.
+func test_the_queue_s_waves_are_half_as_large_again() -> bool:
+	check_near(float(QUEUE.KNOBS[&"decree/queue_density"]), 1.5, "§8ям.8 (31.13g) decree/queue_density 1.5 by default")
+	for tier in [1, 2]:
+		var plain: Array = await _queue_waves(31370 + tier, tier, 1.0)
+		var dense: Array = await _queue_waves(31370 + tier, tier, -1.0)
+		check(not plain.is_empty() and dense.size() == plain.size(), "control: tier %d the same room's waves: %d, %d" % [tier, plain.size(), dense.size()])
+		var before := 0
+		var after := 0
+		for index in mini(plain.size(), dense.size()):
+			var a := (plain[index] as Array).size()
+			var b := (dense[index] as Array).size()
+			before += a
+			after += b
+			check(absi(b - roundi(a * 1.5)) <= 1, "§8ям.8 (31.13g) tier %d wave %d: %d enemies against %d" % [tier, index + 1, b, a])
+		check(absf(float(after) / float(maxi(before, 1)) - 1.5) <= 0.08, "§8ям.8 (31.13g) tier %d: %d enemies against %d in the same room" % [tier, after, before])
+		var roles_before := _roles(plain)
+		var roles_after := _roles(dense)
+		for role: String in roles_before:
+			check(roles_after.has(role), "tier %d: the room's %s still there (%s against %s)" % [tier, role, roles_after, roles_before])
 	return true
