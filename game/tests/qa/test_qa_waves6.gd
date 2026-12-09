@@ -33,21 +33,11 @@ const TABLE_14: Array[Array] = [
 ]
 ## The roles of the table (the ones over it - kamikaze, jumper - not counted).
 const TABLE_ROLES: Array[StringName] = [C, S, B, H]
-## Rules 8як.17 (3544a65; game-developer-3): the shares of the rare roles - the healer, the jumper, the
-## kamikaze take creeps' places in the waves after the table (the room's density the same); the horde's
-## healer of the table goes into the share (its third wave 9c + B).
-const SHARES := "\"roles/healer_from\""
 const SHARE_ROLES: Array[StringName] = [H, &"jumper", &"kamikaze"]
-
-
-func _shares_on() -> bool:
-	return code_holds(SHARES)
 
 
 ## TABLE_14 as the code holds it: with the shares the horde's third wave 9c + B.
 func _table_14() -> Array[Array]:
-	if not _shares_on():
-		return TABLE_14
 	var out: Array[Array] = []
 	for row in TABLE_14:
 		var waves: Array = []
@@ -109,8 +99,6 @@ static func roles_of(wave: Array) -> Dictionary:
 
 
 func test_the_waves_by_type_and_the_paths_numbers() -> bool:
-	if not awaits("run/structure", "rules 8a.4: the waves by type"):
-		return true
 	var tier := global_script(&"TierPlan")
 	var names := tier.get_script_constant_map()
 	var paths: Dictionary = {names.get("FLATS", &"flats"): 1.0, names.get("STAIRS", &"stairs"): 1.3, names.get("VENT", &"vent"): 0.7}
@@ -152,8 +140,6 @@ func test_the_waves_by_type_and_the_paths_numbers() -> bool:
 ## a borrowed room too. Tiers are walked seed after seed till one meets a room
 ## borrowed from another path's pool.
 func test_a_room_s_creeps_follow_the_chosen_path_a_borrowed_one_too() -> bool:
-	if not awaits("run/structure", "rules 8a.6-8 (R-36): the chosen path's numbers"):
-		return true
 	var borrowed_seen := 0
 	for run_seed in range(6510, 6522):
 		borrowed_seen += await _walk(run_seed)
@@ -236,8 +222,8 @@ func _walk(run_seed: int) -> int:
 			if borrowed:
 				borrowed_seen += 1
 			# §8як.17: the shares take creeps' places - the creeps and the shares' roles together the table's.
-			var got_creeps: int = creeps[0] + (shares[0] if _shares_on() else 0)
-			check_eq(got_creeps, wanted, "§8a.4/R-36%s seed %d, %s, a %s on the %s path%s: its creeps" % [" (+ §8як.17's shares)" if _shares_on() else "", run_seed, room_label(), type, chosen, " (%s, borrowed)" % info.get("template") if borrowed else ""])
+			var got_creeps: int = creeps[0] + shares[0]
+			check_eq(got_creeps, wanted, "§8a.4/R-36 (+ §8як.17's shares) seed %d, %s, a %s on the %s path%s: its creeps" % [run_seed, room_label(), type, chosen, " (%s, borrowed)" % info.get("template") if borrowed else ""])
 		var kind := _a_door()
 		if kind == &"" or not await walk_through(kind):
 			break

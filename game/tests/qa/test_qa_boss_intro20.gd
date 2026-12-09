@@ -15,11 +15,7 @@
 ## finished(skipped); the boss's persona. By name only: PENDING till `class_name BossIntro`.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name BossIntro"
 const HEADS: Array[StringName] = [&"cook", &"cleaner", &"warden"]
-## Rules 8як.7а (the author, 7 Dec): each head a random line of its five, never the last again in a
-## row - game-developer's mark (Dialogues.boss_line keeps [talks] boss/<head>_last).
-const RANDOM_7A := "\"%s_last\" % head"
 const DIALOGUES := "res://text/dialogues.gd"
 ## Calls of a head's line: enough for all five to sound (the scriptwriter's five each).
 const CALLS := 60
@@ -91,8 +87,6 @@ func _on_finished(skipped: Variant = null) -> void:
 ## the cook; she cannot be hurt and stands, the hero not his own, no waves; then the fight,
 ## with the cook (M5).
 func test_the_first_meeting_turns_the_three_heads() -> bool:
-	if not awaits_text(MARK, "rules 8o.4: the Trio's entry"):
-		return true
 	_fresh_meta(false)
 	var intro := await _to_the_boss(20201)
 	check(intro != null and bool(intro.call(&"is_running")), "§8о.4 the first meeting: the entry")
@@ -129,13 +123,10 @@ func test_the_first_meeting_turns_the_three_heads() -> bool:
 		steps += 1
 	release(&"move_right")
 	check_eq(heads, [&"cook", &"cleaner", &"warden", &"cook"] as Array[StringName], "§8о.4 (e8a5d30) cook, cleaner, warden and a fourth click back to the cook")
-	if code_holds(RANDOM_7A):
-		# §8як.7а (the author, 7 Dec): each head a random line of its five, not number 1 always.
-		check(lines.size() == 3, "§8о.4, §8як.7а a line each head: %s" % [lines])
-		for i in mini(lines.size(), HEADS.size()):
-			check(RegEx.create_from_string("^BOSS_INTRO_%s_[1-5]$" % String(HEADS[i]).to_upper()).search(lines[i]) != null, "§8як.7а the %s's line one of its five: %s" % [HEADS[i], lines[i]])
-	else:
-		check_eq(lines, ["BOSS_INTRO_COOK_1", "BOSS_INTRO_CLEANER_1", "BOSS_INTRO_WARDEN_1"] as Array[String], "§8о.4 a line each head, number 1 by default")
+	# §8як.7а (the author, 7 Dec): each head a random line of its five, not number 1 always.
+	check(lines.size() == 3, "§8о.4, §8як.7а a line each head: %s" % [lines])
+	for i in mini(lines.size(), HEADS.size()):
+		check(RegEx.create_from_string("^BOSS_INTRO_%s_[1-5]$" % String(HEADS[i]).to_upper()).search(lines[i]) != null, "§8як.7а the %s's line one of its five: %s" % [HEADS[i], lines[i]])
 	check(flat_distance(player.global_position, hero_at) <= 0.05, "§8о.4 the hero not his own during the entry: moved %.2f m" % flat_distance(player.global_position, hero_at))
 	if boss != null and hp >= 0.0:
 		check_near(float(boss.get(&"health").get(&"hp")), hp, "§8о.4 she cannot be hurt during the entry", 0.01)
@@ -154,8 +145,6 @@ func test_the_first_meeting_turns_the_three_heads() -> bool:
 ## §8як.7а: each head's line on her entry - one of its five (BOSS_INTRO_<HEAD>_1..5), never the one
 ## before again, all five heard over many entries.
 func test_each_head_a_random_line_of_its_five_never_twice_running() -> bool:
-	if not awaits_text(RANDOM_7A, "rules 8як.7а: the heads' random lines (game-developer's Dialogues.boss_line)"):
-		return true
 	MetaStore.path = qa_meta_path("boss_intro20_7a")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	var lines := load(DIALOGUES) as GDScript
@@ -177,8 +166,6 @@ func test_each_head_a_random_line_of_its_five_never_twice_running() -> bool:
 
 
 func test_holding_e_skips_and_esc_pauses() -> bool:
-	if not awaits_text(MARK, "rules 8o.4: the entry's input"):
-		return true
 	_fresh_meta(false)
 	var intro := await _to_the_boss(20202)
 	check(intro != null, "control: the entry")
@@ -227,8 +214,6 @@ const PERSONA_OF := {"COOK": &"cook", "CLEANER": &"cleaner", "WARDEN": &"concier
 ## shut by itself in 2.5 s; the fight begins with the head that spoke (M5 for the short
 ## entry). boss/intro_full 1 - the full one (M3: not without the knob).
 func test_the_short_entry_after_the_first_meeting() -> bool:
-	if not awaits_text(MARK, "rules 8o.4: the short entry"):
-		return true
 	var keys: Array[String] = []
 	var wrong_head: Array[String] = []
 	# One save for the eight runs: the line said last is kept in it ([talks] boss/short_last).
@@ -282,8 +267,6 @@ func test_the_short_entry_after_the_first_meeting() -> bool:
 ## entry did not say (game-developer: boss.line_key, boss.intro_said[head]) - not the stubs
 ## of §7а.6 («Обед не готов!», «Кто натоптал?!», «Документы!»).
 func test_phase_1_captions_from_the_lines_not_said() -> bool:
-	if not awaits_text(MARK, "rules 8o.4: the captions of phase 1"):
-		return true
 	_fresh_meta(false)
 	var intro := await _to_the_boss(20241, {&"boss/switch_sec_1": 6.0})
 	check(intro != null, "control: the entry")
@@ -328,8 +311,6 @@ func test_phase_1_captions_from_the_lines_not_said() -> bool:
 
 ## boss/intro 0 (dcf0230): no entry, the fight at once.
 func test_no_entry_with_boss_intro_0() -> bool:
-	if not awaits_text(MARK, "rules 8o.4: boss/intro 0"):
-		return true
 	_fresh_meta(false)
 	var intro := await _to_the_boss(20231, {&"boss/intro": 0.0})
 	check(intro == null or not bool(intro.call(&"is_running")), "§8о.4 boss/intro 0: no entry")

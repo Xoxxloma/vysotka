@@ -78,8 +78,6 @@ static func what(shot: Dictionary) -> StringName:
 
 
 func test_steps_1_to_4a_fire_their_chambers_in_order() -> bool:
-	if not awaits("drum/preset", "rules 3a: the chambers of each preset in order"):
-		return true
 	for row: Array in [[1, STEP_1_2], [2, STEP_1_2], [3, STEP_3], [4, STEP_3]]:
 		await _setup(4600 + row[0], row[0])
 		var order: Array[StringName] = row[1]
@@ -95,23 +93,17 @@ func test_steps_1_to_4a_fire_their_chambers_in_order() -> bool:
 
 
 func test_step_1_is_the_default_and_empty_mode_0() -> bool:
-	if not awaits("drum/preset", "rules 3a: «Шаг 1» by default"):
-		return true
 	# Rules 8d.21 (task 13): the drum's loop (7) the code's default once its interface is
 	# in; step 1 stays under its knob, named here.
-	var loop_default := code_holds("провернуть камору")
 	legacy_drum = false
-	await start_main(4610, CALM.merged({&"drum/preset": 1.0}) if loop_default else CALM)
+	await start_main(4610, CALM.merged({&"drum/preset": 1.0}))
 	legacy_drum = true
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
 	spawn(&"creep", Vector3(10.0, 0.0, 6.0))
 	await physics_frames(3)
-	if loop_default:
-		check_near(Tuning.default_of(&"drum/preset"), 7.0, "§8d.21 the preset by default is the loop (7)")
-	else:
-		check_near(Tuning.default_of(&"drum/preset"), 1.0, "§3a the preset by default is step 1")
+	check_near(Tuning.default_of(&"drum/preset"), 7.0, "§8d.21 the preset by default is the loop (7)")
 	check_near(Tuning.default_of(&"drum/empty_mode"), 0.0, "§3a.7 (R-31) drum/empty_mode is 0 by default")
 	var seen: Array[StringName] = []
 	for i in 3:
@@ -124,8 +116,6 @@ func test_step_1_is_the_default_and_empty_mode_0() -> bool:
 ## Q of steps 2 and 3: only with the drum ready; one chamber on, no cooldown
 ## spent, the hero held 0.35 s. A cooldown of 6 s after a shot.
 func test_q_steps_one_chamber_only_when_ready_and_holds_the_hero() -> bool:
-	if not awaits("drum/preset", "rules 3a: Q of steps 2 and 3"):
-		return true
 	for preset in [2, 3]:
 		await _setup(4620 + preset, preset)
 		var shot := await _shoot()
@@ -172,8 +162,6 @@ func test_q_steps_one_chamber_only_when_ready_and_holds_the_hero() -> bool:
 ## spent; R a random chamber, the highlight off till the next F or Q, F/Q/R off
 ## 1.5 s. R does nothing elsewhere.
 func test_4a_q_spends_the_cooldown_and_r_spins() -> bool:
-	if not awaits("drum/preset", "rules 3a: the revolver 4A"):
-		return true
 	await _setup(4630, 4)
 	_ready_drum()
 	await tap(&"drum_click")
@@ -208,8 +196,6 @@ func test_4a_q_spends_the_cooldown_and_r_spins() -> bool:
 ## 4B: any of the seven at random; Q and R do nothing; no highlight; the cursed
 ## chamber always a glitch; no misfires.
 func test_4b_fires_any_of_seven_at_random_without_q_r_or_highlight() -> bool:
-	if not awaits("drum/preset", "rules 3a: 4B at random"):
-		return true
 	await _setup(4640, 5)
 	check(not drum.hammer_visible(), "§3a.5 4B: the next chamber is not highlighted")
 	# 245 shots: 35 a chamber, sd 5.5; below 19 is 3 sd off.
@@ -232,8 +218,6 @@ func test_4b_fires_any_of_seven_at_random_without_q_r_or_highlight() -> bool:
 ## The cursed chamber (3-4B): always a glitch, +12 psychosis, then the cooldown of
 ## 6 s; psychosis only where the cursed chamber is (hidden and 0 in steps 1-2).
 func test_the_cursed_chamber_always_glitches_and_psychosis_lives_only_with_it() -> bool:
-	if not awaits("drum/preset", "rules 3a: the cursed chamber"):
-		return true
 	for preset in [3, 4]:
 		await _setup(4650 + preset, preset)
 		for i in 6:
@@ -258,8 +242,6 @@ func test_the_cursed_chamber_always_glitches_and_psychosis_lives_only_with_it() 
 ## No misfires in 1-4B (the tax 0); in the concept the tax of the two strong
 ## (10 % each) and the empty chambers by drum/empty_mode - 0 a misfire, 1 skipped.
 func test_misfires_only_in_the_concept_and_its_empty_chambers() -> bool:
-	if not awaits("drum/preset", "rules 3a: the empty chambers and the tax"):
-		return true
 	for preset in [1, 2, 3, 4]:
 		await _setup(4670 + preset, preset)
 		var misfires := 0
@@ -295,8 +277,6 @@ func test_misfires_only_in_the_concept_and_its_empty_chambers() -> bool:
 ## Every preset: no modules from elites; a preset (set as the F1 panel does)
 ## starts a new run.
 func test_no_loot_and_a_preset_starts_a_new_run() -> bool:
-	if not awaits("drum/preset", "rules 3a: no loot, a new run"):
-		return true
 	for preset in [1, 3, 6]:
 		await _setup(4680 + preset, preset)
 		check_near(Tuning.f(&"loot/module_chance", -1.0), 0.0, "§3a preset %d: no modules from elites" % preset)
@@ -314,8 +294,6 @@ func test_no_loot_and_a_preset_starts_a_new_run() -> bool:
 ## Q-15, fixed in 9281b53: the knobs keep 10 s, 3 s and 0.6 (the table Numbers);
 ## a preset 1-6 puts its 6 s, 1.5 s and 0 (rules 3a); -1 puts back the knobs' own.
 func test_a_preset_puts_its_numbers_and_minus_1_puts_back_the_knobs_own() -> bool:
-	if not awaits("drum/preset", "rules 3a: the presets' numbers"):
-		return true
 	for preset in [1, 4]:
 		await _setup(4690 + preset, preset)
 		check_near(Tuning.f(&"drum/cooldown", -1.0), 6.0, "§3a.1 preset %d: the cooldown is 6 s" % preset)
@@ -334,8 +312,6 @@ func test_a_preset_puts_its_numbers_and_minus_1_puts_back_the_knobs_own() -> boo
 ## no highlight; the psychosis scale shown; the cursed chamber glitches only
 ## with its glitch recharged (rules 5.5), otherwise it misfires.
 func test_the_concept_q_r_off_and_its_cursed_chamber_by_the_recharge() -> bool:
-	if not awaits("drum/preset", "rules 3a: the whole concept"):
-		return true
 	var never := {&"psychosis/black_recharge_low": 100000.0, &"psychosis/black_recharge_high": 100000.0}
 	await _setup(4696, 6, never)
 	check(not drum.hammer_visible(), "§3a.5 the concept: the next chamber is not highlighted")

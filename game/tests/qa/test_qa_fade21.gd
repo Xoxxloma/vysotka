@@ -11,7 +11,6 @@
 ## The code by name: director.room_fade() (RoomFade: dark, a ColorRect), room/fade.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name RoomFade"
 const FADE := 0.35
 const FRAME := 1.0 / 60.0
 ## The build's frame and the two the new room draws after it, in the full dark.
@@ -109,8 +108,6 @@ func _cleared_room_1(run_seed: int, fade: float) -> void:
 
 ## The rule's number: room/fade 0.35 s by default.
 func test_the_dark_s_knob() -> bool:
-	if not awaits_text(MARK, "rules 8yu.4: the door's dark"):
-		return true
 	var table: Dictionary = (RunDirector as Script).get_script_constant_map().get("TUNING", {})
 	check_near(float(table.get(&"room/fade", -1.0)), FADE, "§8ю.4 room/fade 0.35 s by default", 0.0001)
 	return true
@@ -120,8 +117,6 @@ func test_the_dark_s_knob() -> bool:
 ## dark (M1); the full dark over the build's frame and two more (M2); lifted in the other
 ## half; black.
 func test_the_next_room_is_built_in_the_full_dark_and_held_two_frames() -> bool:
-	if not awaits_text(MARK, "rules 8yu.4: the door's dark"):
-		return true
 	await _cleared_room_1(21401, FADE)
 	var kind := _a_door()
 	check(kind != &"", "control: a door open after room 1")
@@ -173,8 +168,6 @@ func test_the_next_room_is_built_in_the_full_dark_and_held_two_frames() -> bool:
 ## 4: while the dark comes, another door of the old room leads nowhere - at a fork, the second
 ## door taken in the dark: the room after the first, one room on.
 func test_another_door_in_the_coming_dark_leads_nowhere() -> bool:
-	if not awaits_text(MARK, "rules 8yu.4: the door's dark"):
-		return true
 	var knobs := TIER.duplicate()
 	knobs[&"room/fade"] = FADE
 	await start_main(21402, knobs)
@@ -231,8 +224,6 @@ func test_another_door_in_the_coming_dark_leads_nowhere() -> bool:
 
 ## 4: room/fade 0 (TestCase's pin) - no dark: the room built at once, as before.
 func test_with_room_fade_0_the_room_at_once() -> bool:
-	if not awaits_text(MARK, "rules 8yu.4: the door's dark"):
-		return true
 	await _cleared_room_1(21403, 0.0)
 	var kind := _a_door()
 	var seen := await _through(kind, 10)

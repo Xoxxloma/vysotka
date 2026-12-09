@@ -10,7 +10,6 @@
 ## never empty, the cursed one only open, its share by its weight - 1, then 2.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "&\"decree/roulette_cursed_weight\":"
 const HALF := 0.5
 const DRAWS := 400
 const KNOBS := {
@@ -23,8 +22,6 @@ var _keeper: Enemy
 
 
 func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
-	if not awaits_text(MARK, "rules 8ям.10: «Русская рулетка»"):
-		return true
 	var roulette: Object = await _to_the_decree(&"roulette", 31001)
 	if roulette == null:
 		await finish()

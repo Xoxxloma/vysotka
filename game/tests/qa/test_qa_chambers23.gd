@@ -14,9 +14,6 @@
 ## brigade_worker.tscn.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func throw_point"
-## 8ya-d.5v: «Импульс»'s chips (game-developer2's ChamberFx.chips); a chip lower than this is under the floor.
-const CHIPS_25 := "static func chips("
 const FLOOR_SLACK := 0.05
 const PRESETS := {
 	&"drum/preset": 3.0, &"psychosis/bonus_max": 0.0, &"creep/hp": 100000.0, &"creep/damage": 0.0,
@@ -123,8 +120,6 @@ func _spawn_path(path: String, at: Vector3) -> Enemy:
 ## half as far, the fused not at all; then 60 within 5 m. The rule's list: neither a boss nor a
 ## Brigade worker is ever drawn.
 func test_synth_draws_1_5_s_then_blasts_never_a_boss_or_a_worker() -> bool:
-	if not awaits_text(MARK, "rules 8ya-b.2: «Синтез»"):
-		return true
 	await _setup(23101, PRESETS)
 	var core_at := _centre + Vector3(5.0, 0.0, 0.0)
 	var creep := await _spawn_path(CREEP, core_at + Vector3(0.0, 0.0, 4.0))
@@ -192,8 +187,6 @@ func _mouse_over(target: Vector3) -> void:
 
 ## (g) 6: the mouse 6 m off - the canister there; the mouse 14 m off - 10 m at most.
 func test_the_canister_lands_at_the_mouse_10_m_at_most() -> bool:
-	if not awaits_text(MARK, "rules 8ya-b.6: the throw's point"):
-		return true
 	await _setup(23102, PRESETS, 6.0)
 	var way := _open_way(THROW_REACH + 1.0)
 	check(not way.is_empty(), "control: 11 m of open floor from the room's middle")
@@ -237,8 +230,6 @@ func _slide(enemy: Enemy, dir: Vector3, speed: float) -> float:
 ## (h) 5: «Таран-привод»'s swing (140°, 4 m) wets its sector 5 s: a creep pushed 8 m/s over it
 ## slides half as far again as one pushed on the dry floor behind the hero.
 func test_the_wet_floor_lengthens_a_push_half_as_far_again() -> bool:
-	if not awaits_text("class_name WetFloor", "rules 8ya-b.5: the wet floor"):
-		return true
 	await _setup(23103, PRESETS, 4.5)
 	effects.call(&"ram_swing", 140.0, 4.0, 30.0, 12.0, 5.0)
 	await physics_frames(2)
@@ -254,8 +245,6 @@ func test_the_wet_floor_lengthens_a_push_half_as_far_again() -> bool:
 
 ## (i) 7a: in the loop, the wave's shot - the recharge 6 s; «Помеха» (a setup chamber) - 3 s.
 func test_a_setup_chamber_halves_the_recharge() -> bool:
-	if not awaits_text("&\"drum/setup_cooldown\":", "rules 8ya-b.7a: the setups"):
-		return true
 	await _setup(23104, LOOP)
 	var _bag := await _enemy(&"creep", _centre + Vector3(1.5, 0.0, 0.0))
 	drum.install(1, &"stun")
@@ -279,8 +268,6 @@ func test_a_setup_chamber_halves_the_recharge() -> bool:
 ## отскоком»): «Импульс»'s chips fly out and up, then lie on the floor - a second after the shot
 ## none is under it (the lead after the mutation E3 survived: chips through the floor, seen by a player).
 func test_the_wave_s_chips_fly_and_lie_on_the_floor() -> bool:
-	if not awaits_text(CHIPS_25, "rules 8ya-d.5v: «Импульс»'s chips (ChamberFx.chips)"):
-		return true
 	await _setup(2309, PRESETS)
 	var _bag := spawn(&"creep", _centre + Vector3(2.5, 0.0, 0.0))
 	await physics_frames(3)

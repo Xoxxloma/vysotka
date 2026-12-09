@@ -15,7 +15,6 @@
 ## Mutation (the lead): a lore line out of order.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "const LORE_FROM := 3"
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 const LORE_LINES := 6
 const LORE_FROM := 3
@@ -61,8 +60,6 @@ static func _group(key: String) -> String:
 
 ## 2, 5: the lore from the 3rd return, in order 1-6, each once; none before; Рыжий silent.
 func test_the_lore_from_the_3rd_return_in_order() -> bool:
-	if not awaits_text(MARK, "rules 8p.2: the lore in the round"):
-		return true
 	for who in WHO:
 		_fresh()
 		var talks := _talks(who, RETURNS)
@@ -92,8 +89,6 @@ func test_the_lore_from_the_3rd_return_in_order() -> bool:
 ## 3: breakthroughs 2, then 3 - after2's group whole in the first talk after, then after3's;
 ## a jump from 0 to 4 - after4's whole, after1-3 never.
 func test_after_n_the_whole_group_the_highest_only() -> bool:
-	if not awaits_text(MARK, "rules 8p.3: after the breakthroughs"):
-		return true
 	for who in WHO:
 		var tag := String(who).to_upper()
 		_fresh()
@@ -141,8 +136,6 @@ func _keys_of_group(tag: String, group: String) -> Array[String]:
 
 ## 4: the recognition lines only at breakthroughs 3-4, the doctor's chair line only at 0-2.
 func test_the_lines_by_the_breakthroughs() -> bool:
-	if not awaits_text(MARK, "rules 8p.4: the lines by the breakthroughs"):
-		return true
 	for who in WHO:
 		for breakthroughs: int in [0, 3]:
 			_fresh(breakthroughs)

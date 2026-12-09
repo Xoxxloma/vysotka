@@ -11,7 +11,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const MARK := "&\"support/aura_radius\""
 const RADIUS := 5.0
 const HEAL_SHARE := 0.04
 const RAGE := 0.25
@@ -52,8 +51,6 @@ func _gains(enemies: Array[Enemy], seconds: float) -> Array[float]:
 ## Inside heals 4 % a second and is enraged (+25 % pace, the rest after an attack shorter); outside not;
 ## the healer's own: none; the ring red, about 5 m, a contour (no vertex near its middle), pulsing.
 func test_the_aura_heals_and_enrages_inside_only() -> bool:
-	if not awaits_text(MARK, "rules 8як.18: the healer's aura (game-developer)"):
-		return true
 	await _setup(28181)
 	var healer := spawn(&"support", SPOT) as Enemy
 	var inside := spawn(&"creep", SPOT + Vector3(3.0, 0.0, 0.0))
@@ -76,26 +73,23 @@ func test_the_aura_heals_and_enrages_inside_only() -> bool:
 	# The ring comes in game-developer's slice 2 (AuraLook: a shader on a plane - its radius radius_m, its
 	# line width_m, its colour ring_color, its pulse the alpha between alpha.x and alpha.y on TIME with the
 	# period support/aura_pulse): checked once its name is in the code.
-	if not code_holds("\"AuraRing\""):
-		pending("§8як.18 the aura's ring - awaits \"AuraRing\" (game-developer's slice 2)")
-	else:
-		var ring := healer.find_child("AuraRing", true, false) as GeometryInstance3D
-		check(ring != null and ring.is_visible_in_tree(), "§8як.18 a ring on the floor round the healer (AuraRing)")
-		var material := ring.material_override as ShaderMaterial if ring != null else null
-		if material != null:
-			# (By a path in a variable: the reference check flags a literal path not in the code yet.)
-			var look_path := "res://art/aura_look.gd"
-			var look := load(look_path) as Script if ResourceLoader.exists(look_path) else null
-			var radius := float(look.call(&"radius_of", ring)) if look != null else -1.0
-			var width := float(COLORS.shader_value(material, &"width_m"))
-			var colour: Variant = COLORS.shader_value(material, &"ring_color")
-			var alpha: Variant = COLORS.shader_value(material, &"alpha")
-			var period := Tuning.f(&"support/aura_pulse", 0.0)
-			print("AURA ring: radius %.2f, width %.3f, colour %s, alpha %s, period %.2f" % [radius, width, colour, alpha, period])
-			check(absf(radius - RADIUS) <= 0.3, "§8як.18 the ring ~5 m: %.2f" % radius)
-			check(width > 0.0 and width <= radius * 0.2, "§8як.18 a thin contour, no fill: its line %.3f m of %.2f" % [width, radius])
-			check(colour is Color and COLORS.signal_of(Color((colour as Color).r, (colour as Color).g, (colour as Color).b, 1.0)) == COLORS.RED, "§8як.18 the ring red: %s" % [colour])
-			check(alpha is Vector2 and (alpha as Vector2).x < (alpha as Vector2).y and period > 0.0, "§8як.18 the ring pulses: alpha %s, period %.2f s" % [alpha, period])
+	var ring := healer.find_child("AuraRing", true, false) as GeometryInstance3D
+	check(ring != null and ring.is_visible_in_tree(), "§8як.18 a ring on the floor round the healer (AuraRing)")
+	var material := ring.material_override as ShaderMaterial if ring != null else null
+	if material != null:
+		# (By a path in a variable: the reference check flags a literal path not in the code yet.)
+		var look_path := "res://art/aura_look.gd"
+		var look := load(look_path) as Script if ResourceLoader.exists(look_path) else null
+		var radius := float(look.call(&"radius_of", ring)) if look != null else -1.0
+		var width := float(COLORS.shader_value(material, &"width_m"))
+		var colour: Variant = COLORS.shader_value(material, &"ring_color")
+		var alpha: Variant = COLORS.shader_value(material, &"alpha")
+		var period := Tuning.f(&"support/aura_pulse", 0.0)
+		print("AURA ring: radius %.2f, width %.3f, colour %s, alpha %s, period %.2f" % [radius, width, colour, alpha, period])
+		check(absf(radius - RADIUS) <= 0.3, "§8як.18 the ring ~5 m: %.2f" % radius)
+		check(width > 0.0 and width <= radius * 0.2, "§8як.18 a thin contour, no fill: its line %.3f m of %.2f" % [width, radius])
+		check(colour is Color and COLORS.signal_of(Color((colour as Color).r, (colour as Color).g, (colour as Color).b, 1.0)) == COLORS.RED, "§8як.18 the ring red: %s" % [colour])
+		check(alpha is Vector2 and (alpha as Vector2).x < (alpha as Vector2).y and period > 0.0, "§8як.18 the ring pulses: alpha %s, period %.2f s" % [alpha, period])
 	# No attack of its own: the hero by it 3 s, nothing from it.
 	var from_hits := player_hits.size()
 	place_player(healer.global_position + Vector3(1.2, 0.0, 0.0))
@@ -111,8 +105,6 @@ func test_the_aura_heals_and_enrages_inside_only() -> bool:
 
 ## Two auras: a creep in both healed and enraged as in one; a brute's armour not mended in it.
 func test_two_auras_do_not_add_up_and_the_armour_stays_cracked() -> bool:
-	if not awaits_text(MARK, "rules 8як.18: auras do not add up (game-developer)"):
-		return true
 	# The drum's loop: its brutes armoured (§8в.13) - the armour to watch.
 	await _setup(28182, {&"drum/preset": 7.0})
 	var _one := spawn(&"support", SPOT + Vector3(-1.5, 0.0, 0.0))
@@ -145,8 +137,6 @@ func test_two_auras_do_not_add_up_and_the_armour_stays_cracked() -> bool:
 
 ## Its death: the burst, the rage off at once, the ones in it frozen 0.5 s.
 func test_the_healer_s_death_bursts_its_aura_and_freezes_them() -> bool:
-	if not awaits_text(MARK, "rules 8як.18: the healer's death (game-developer)"):
-		return true
 	await _setup(28183)
 	var healer := spawn(&"support", SPOT) as Enemy
 	var inside := spawn(&"creep", SPOT + Vector3(2.5, 0.0, 0.0))
@@ -157,10 +147,7 @@ func test_the_healer_s_death_bursts_its_aura_and_freezes_them() -> bool:
 	await physics_frames(1)
 	check(not _in_aura(inside) and not _in_aura(other), "§8як.18 the rage drops at once: out of the aura")
 	var burst := arena.find_child("AuraBurst", true, false) != null or main.find_child("AuraBurst", true, false) != null
-	if code_holds("\"AuraBurst\""):
-		check(burst, "§8як.18 the aura bursts (AuraBurst)")
-	else:
-		pending("§8як.18 the aura's burst - awaits \"AuraBurst\" (game-developer's slice 2)")
+	check(burst, "§8як.18 the aura bursts (AuraBurst)")
 	var from := clock.now
 	var stunned_to := -1.0
 	var stunned := false
@@ -184,8 +171,6 @@ func test_the_healer_s_death_bursts_its_aura_and_freezes_them() -> bool:
 ## It keeps to the crowd's middle (the mean of the room's living enemies but healers) and does not run off
 ## from the hero (§7's «behind, out of reach» gone).
 func test_the_healer_keeps_to_the_crowd_s_middle() -> bool:
-	if not awaits_text(MARK, "rules 8як.18: the healer in the crowd's middle (game-developer)"):
-		return true
 	await _setup(28184)
 	var crowd: Array[Enemy] = []
 	for at: Vector3 in [Vector3(5.0, 0.0, 4.0), Vector3(7.0, 0.0, 4.0), Vector3(6.0, 0.0, 6.0)]:

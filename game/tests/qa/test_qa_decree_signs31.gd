@@ -14,9 +14,6 @@
 ## RunDirector.decree_id().
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func set_decrees("
-const RECORD := "\"decree_stats\""
-const EXPORT := "res://run/playtest_export.gd"
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog"]
 const PLATE_SEC := 3.0
@@ -39,8 +36,6 @@ func _stubs() -> void:
 ## 8yam.3 and 5: the queue forced (decree/force 3) in room 1 - the board's line, the plate 3 s, the mark by the
 ## wave counter while the fight goes on and none once cleared, no red; the room's record keeps it.
 func test_a_decree_announces_itself_and_is_recorded() -> bool:
-	if not awaits_text(MARK, "rules 8ям.3: the decree's board, plate and mark"):
-		return true
 	_stubs()
 	# The tier's plan (run/structure 1): a decree takes an ordinary fighting room of it.
 	await start_main(31301, KNOBS.merged({&"decree/force": 3.0, &"run/structure": 1.0}, true))
@@ -111,14 +106,13 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 		check_eq(String(last.get("decree", "-")), "queue", "§8ям.5 the run's log: the room's decree")
 		check(last.get("decree_stats") is Dictionary, "§8ям.5 the run's log: its counters")
 	# The playtest record's fields (playtest_export.gd - the lead: game-developer-3 puts them in with «Очередь»).
-	if awaits_in(EXPORT, RECORD, "rules 8ям.5: the playtest record's decree"):
-		var record: Dictionary = PlaytestExport.summary(snapshot)
-		var rooms: Array = record.get("rooms", [])
-		check(not rooms.is_empty(), "control: room 1 in the playtest record")
-		if not rooms.is_empty():
-			var room: Dictionary = rooms[-1]
-			check_eq(String(room.get("decree", "-")), "queue", "§8ям.5 the playtest record (playtest_*.json): the room's decree")
-			check(room.get("decree_stats") is Dictionary, "§8ям.5 the playtest record: the decree's counters")
+	var record: Dictionary = PlaytestExport.summary(snapshot)
+	var rooms: Array = record.get("rooms", [])
+	check(not rooms.is_empty(), "control: room 1 in the playtest record")
+	if not rooms.is_empty():
+		var room: Dictionary = rooms[-1]
+		check_eq(String(room.get("decree", "-")), "queue", "§8ям.5 the playtest record (playtest_*.json): the room's decree")
+		check(room.get("decree_stats") is Dictionary, "§8ям.5 the playtest record: the decree's counters")
 	Decree.scripts.clear()
 	await finish()
 	return true
@@ -129,8 +123,6 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 ## vents' door none; a single door ahead - the next room's; the scouting names them «(Name)»; per_tier met on
 ## a path off the vents.
 func test_the_doors_show_the_decrees_behind_them() -> bool:
-	if not awaits_text(MARK, "rules 8ям.2: the doors' signs"):
-		return true
 	_stubs()
 	MetaStore.path = qa_meta_path(META)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))

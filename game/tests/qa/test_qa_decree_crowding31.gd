@@ -14,7 +14,6 @@
 ## announcement (Events.entry_announced) in the frame it was sent.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "&\"decree/crowding_gap\":"
 const GAP := 6.0
 const SHARE := Vector2(0.5, 0.7)
 ## «At once»: the next resident within this of the room left empty with the waves over.
@@ -35,8 +34,6 @@ var _announced: Array = []
 
 ## By the rule's text: each tier's small rooms by their path, ~60 % of that path's ordinary pool on that tier.
 func test_the_small_rooms_by_their_path_and_tier() -> bool:
-	if not awaits_text(MARK, "rules 8ям.7: «Уплотнение»"):
-		return true
 	var decree := Decree.make(Decree.CROWDING)
 	if decree == null:
 		check(false, "control: the crowding's decree")
@@ -58,8 +55,6 @@ func test_the_small_rooms_by_their_path_and_tier() -> bool:
 
 
 func test_the_crowding_room_moves_residents_in() -> bool:
-	if not awaits_text(MARK, "rules 8ям.7: «Уплотнение»"):
-		return true
 	for case: Array in CASES:
 		var tier: int = case[0]
 		var role: StringName = case[1]

@@ -100,12 +100,6 @@ func _press_e_by(container: Node3D) -> void:
 	await physics_frames(3)
 
 
-## Q-22 and Q-23 fixed: game-developer2's fix brings the catalog's lines of the
-## actives (ModuleDb.AUGMENT_LINES) and the spin's count with them.
-func _fixed_q22_q23() -> bool:
-	return FileAccess.get_file_as_string("res://drum/module_db.gd").contains("AUGMENT_LINES")
-
-
 ## The texts of the world's labels (Label3D) shown now.
 func _shown_labels() -> Array[String]:
 	var out: Array[String] = []
@@ -166,8 +160,6 @@ static func plain(line: String) -> String:
 ## fight waits; in the cleared room three cards, the game paused, Space nothing; an
 ## active card - the circle, empty chambers only; the record and the pause.
 func test_a_container_opens_three_cards_then_the_circle() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.7-9, 21: the container"):
-		return true
 	_use_test_meta()
 	await start_main(9401, QUIET)
 	no_hit_stop()
@@ -211,7 +203,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 		var line := String(card.get("line", "")).replace("\u00a0", " ")
 		var catalog: Dictionary = passives if is_passive else actives
 		check(catalog.has(title), "§8b.21 «%s» is a name of the catalog's %s" % [title, "passives" if is_passive else "actives"])
-		if catalog.has(title) and (is_passive or _fixed_q22_q23()):
+		if catalog.has(title):
 			check_eq(plain(line), plain(String(catalog[title])), "§8b.21 (d7e8a95) «%s»: the catalog's line" % title)
 		elif catalog.has(title):
 			# ДЕФЕКТ Q-22 (till game-developer2's fix, the marker AUGMENT_LINES): an active
@@ -276,8 +268,6 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 ## into an empty chamber; the elites after the two opened drop nothing and add an
 ## upgrade to their room.
 func test_left_scrapped_and_the_elites_after_the_two() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.7, 10: the count of the containers"):
-		return true
 	_use_test_meta()
 	await start_main(9402, QUIET)
 	no_hit_stop()
@@ -381,8 +371,6 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 ## passives, an active and a passive at least; «Срыв Неверова» only when unsealed or
 ## unsealed by this choice.
 func test_a_choice_of_augmentations() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.8: the offer"):
-		return true
 	var augments := global_script(&"Augments")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9403
@@ -429,8 +417,6 @@ func test_a_choice_of_augmentations() -> bool:
 ## 9: a full drum - the circle offers any chamber but the cursed one; the replaced
 ## module goes to scrap +5.
 func test_a_full_drum_replaces_for_scrap() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.9: a full drum"):
-		return true
 	_use_test_meta()
 	await start_main(9404, QUIET)
 	no_hit_stop()
@@ -459,8 +445,6 @@ func test_a_full_drum_replaces_for_scrap() -> bool:
 ## 17: «Перед подъёмом» - the starting module is an active of the pool but the wave,
 ## put in on the circle into an empty chamber; 24 seeds bring every one of the six.
 func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.17: before the climb"):
-		return true
 	var seen := {}
 	for run_seed in 24:
 		_use_test_meta(100)
@@ -493,8 +477,6 @@ func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
 ## 24: in a room's record - a passive's misfires, Q off a passive and off the cursed
 ## one (step 3), R off a passive (4A).
 func test_the_room_records_the_passive_misfires_and_steps() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.24: the room's counts"):
-		return true
 	_use_test_meta()
 	await start_main(9406, QUIET)
 	no_hit_stop()
@@ -548,12 +530,7 @@ func test_the_room_records_the_passive_misfires_and_steps() -> bool:
 			check_eq(counted, 1, "§8b.24 R that took the hammer off the passive counted")
 		elif drum.drum.shot_chamber(true) == 1 and not back:
 			back = true
-			if _fixed_q22_q23():
-				check_eq(counted, 0, "§8b.24 (R-45, d7e8a95) R landing back on the same passive did not take the hammer off it")
-			else:
-				# ДЕФЕКТ Q-23 (till game-developer2's fix): R-45 - a spin landing back on the
-				# same passive is not «увела»; the log counts it. Locked: 1, the rules want 0.
-				check_eq(counted, 1, "ДЕФЕКТ Q-23 §8b.24 (R-45) R landing back on the passive is counted (the rules: 0)")
+			check_eq(counted, 0, "§8b.24 (R-45, d7e8a95) R landing back on the same passive did not take the hammer off it")
 		await finish()
 	check(left and back, "control: spins seen off the passive (%s) and back on it (%s)" % [left, back])
 	await finish()
@@ -578,8 +555,6 @@ func _room_with_hole(kind: String) -> Rect2:
 ## container at the nearest open point by the rim, not over the hole, on open floor,
 ## the hero with a way to it (the bot pressed into the rim for one over a hole).
 func test_an_elite_down_a_hole_leaves_its_container_by_the_rim() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.7: the container by the rim"):
-		return true
 	for kind: String in ["drops", "hatches"]:
 		_use_test_meta()
 		# The chute's hatches are hazards of the room: on for this test.

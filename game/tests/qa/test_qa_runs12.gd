@@ -9,7 +9,6 @@
 ## PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const MARKER := "const RUN_LIBRARY := \"creep_runs\""
 const CROWD := 14
 
 
@@ -31,8 +30,6 @@ func _anim_of(look: Node) -> AnimationPlayer:
 ## A crowd of 14 creeps running at the hero: each its own run of the seven, the crowd
 ## out of step, the clip played its own; over the floor each at 6.6 m/s.
 func test_each_creep_its_own_run_the_crowd_out_of_step() -> bool:
-	if not awaits_text(MARKER, "rules 8g.22: the creeps' runs"):
-		return true
 	await start_main(12801, {&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0})
 	no_hit_stop()
 	await stage()
@@ -86,8 +83,6 @@ func test_each_creep_its_own_run_the_crowd_out_of_step() -> bool:
 ## whatever run and pace it took (in a crowd they steer round each other and circle
 ## for a token - no measure of the run).
 func test_the_run_is_only_a_look_the_speed_the_same() -> bool:
-	if not awaits_text(MARKER, "rules 8g.22: the run only a look"):
-		return true
 	var seen: Array = []
 	for i in 10:
 		await start_main(12802 + i, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})

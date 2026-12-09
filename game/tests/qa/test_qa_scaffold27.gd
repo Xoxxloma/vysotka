@@ -13,7 +13,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const MARK := "class_name ScaffoldLook"
 ## §7: the span at least (the long side, the short side), this slack (the plan is measured by whole
 ## cells of the rays' grid: half a cell at each edge).
 const SPAN := Vector2(2.5, 1.2)
@@ -336,8 +335,6 @@ func _solid_at(at: Vector3, body: CollisionObject3D) -> bool:
 ## Task 27 §7: each scaffold as built - its span, two lifts of boards with toe boards, a leaning ladder,
 ## braces on both sides, a sagging net over it, the repair round it, solid by its outline.
 func test_every_scaffold_by_section_7() -> bool:
-	if not awaits_text(MARK, "task 27 §7: the scaffolds (game-developer-3's ScaffoldLook)"):
-		return true
 	if ObstacleLook.available_props().is_empty():
 		pending("task 27 §7: the props' models absent here - the rooms are not dressed, no scaffold built")
 		return true

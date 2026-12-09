@@ -165,9 +165,6 @@ const DEATH_DELAY_KEY := "const DEATH_DELAY_KEY := &\"ui/death_screen_delay\""
 ## Waits for the end screen after the hero's death. With the delay of 8g.22: not open
 ## at 1.0 s, a key pressed at 0.5 s does nothing, open by 1.3 s.
 func _end_screen_after_death() -> void:
-	if not code_holds(DEATH_DELAY_KEY):
-		await frames(2)
-		return
 	var died := clock.now
 	await frames(30)
 	var before := restarts.size()

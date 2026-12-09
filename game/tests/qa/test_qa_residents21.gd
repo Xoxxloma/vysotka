@@ -12,7 +12,6 @@
 ## choose_event(id).
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name ResidentEvents"
 const EVENT_FROM := 4
 const QUEUE_PRICE := 40
 const GRANNY_HP := 25.0
@@ -28,8 +27,6 @@ const TIER := {
 ## 1: the plans of 200 seeds on each tier - at most one event room, never before room 4; some
 ## plans have one (M1).
 func test_an_event_room_from_room_4_one_a_tier() -> bool:
-	if not awaits_text(MARK, "rules 8sh.1: the event rooms"):
-		return true
 	knob(&"tier/event_rooms", 1.0)
 	var problems: Array[String] = []
 	var with_one := 0
@@ -55,8 +52,6 @@ func test_an_event_room_from_room_4_one_a_tier() -> bool:
 
 ## 3: the stray thing in the pool only from breakthrough 2 on, on either tier (M3).
 func test_the_stray_thing_only_after_breakthrough_2() -> bool:
-	if not awaits_text(MARK, "rules 8sh.3: the stray thing"):
-		return true
 	for tier in [1, 2]:
 		for breakthroughs in 5:
 			var pool: Array = (ResidentEvents as Script).call(&"pool", tier, {}, breakthroughs)
@@ -96,8 +91,6 @@ func _to_the_event(first_seed: int, id: StringName) -> bool:
 
 ## 3 with 6: the granny's help costs 25 health - a hero with 10 is left with 1, not killed (M2).
 func test_a_health_price_never_kills() -> bool:
-	if not awaits_text(MARK, "rules 8sh.3: a deal's price"):
-		return true
 	check(await _to_the_event(21951, &"granny"), "control: the granny's event room")
 	if director.call(&"resident") == null:
 		await finish()
@@ -117,8 +110,6 @@ func test_a_health_price_never_kills() -> bool:
 
 ## 6: the queue's fixed 40 - with 39 its row grey and not taken; with 40 it is on (M4).
 func test_the_queue_s_row_grey_under_40() -> bool:
-	if not awaits_text(MARK, "rules 8sh.6: the queue"):
-		return true
 	check(await _to_the_event(21952, &"queue"), "control: the queue's event room")
 	if director.call(&"resident") == null:
 		await finish()

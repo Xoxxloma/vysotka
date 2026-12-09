@@ -33,8 +33,6 @@
 ## Until the code holds both, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const FIGURES := "func work_clips("
-const TALK := "class_name BasementTalk"
 const PLACE_GROUPS: Array[StringName] = [&"basement_allies", &"allies"]
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 const NAMES: Dictionary[StringName, String] = {&"teacher": "Учитель", &"engineer": "Инженер", &"doctor": "Врач"}
@@ -321,9 +319,7 @@ static func _free(bodies: Array[StaticBody3D]) -> void:
 # --- set-up -------------------------------------------------------------------------------
 
 func _ready_for(what: String) -> bool:
-	if not awaits_text(FIGURES, what + " (game-developer's figures)"):
-		return false
-	return awaits_text(TALK, what + " (game-developer2's talk)")
+	return true
 
 
 func _open(run_seed: int, knobs: Dictionary = IN) -> void:
@@ -1041,32 +1037,8 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 		await tap(&"interact")
 		await game_seconds(BLEND + 0.2)
 		check(bool(_ask(place, &"is_talking")), "control: talking to the %s" % who)
-		if code_holds(TALK_19):
-			await _the_window_holds_him(place, who, from, path)
-			continue
-		var talked_at := 0.0
-		var ended_at := -1.0
-		var next := 0
-		var until := clock.now + 6.0
-		while clock.now < until and next < path.size():
-			if flat_distance(player.global_position, path[next]) < 0.25:
-				next += 1
-				continue
-			_steer(path[next] - player.global_position)
-			await physics_frames(1)
-			var away := flat_distance(player.global_position, from)
-			if bool(_ask(place, &"is_talking")):
-				talked_at = maxf(talked_at, away)
-			elif ended_at < 0.0:
-				ended_at = away
-		_steer(Vector3.ZERO)
-		check(flat_distance(player.global_position, from) >= END_REACH + 0.3, "control: he got away from the %s: %.1f m" % [who, flat_distance(player.global_position, from)])
-		check(talked_at >= END_REACH - 0.4, "§8и.3 (R-83) moving lifts the stand: the talk goes on as he walks, to %.1f m" % talked_at)
-		check(talked_at <= END_REACH + 0.2, "§8и.3 the talk not past ~2.5 m: %.1f m" % talked_at)
-		check(ended_at >= END_REACH - 0.2, "§8и.3 it ends past ~2.5 m: at %.1f m" % ended_at)
-		await game_seconds(BLEND + 0.3)
-		check(_talking() == null, "§8и.3 the director's talk over")
-		check((_ask(place, &"work_clips") as PackedStringArray).has(String(_ask(place, &"current_clip"))), "§8и.3 the %s back at work" % who)
+		await _the_window_holds_him(place, who, from, path)
+		continue
 	# The teacher: E ends the talk (R-83), he sells nothing.
 	var teacher: Node = places.get(&"teacher")
 	if teacher != null and await _stand_by(teacher):

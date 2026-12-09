@@ -45,8 +45,6 @@ func _drop_test_meta() -> void:
 
 ## 10: a module is one of the pool the drum and the hands do not hold.
 func test_an_elite_s_module_is_one_the_drum_does_not_hold() -> bool:
-	if not awaits_text("func tier_module", "rules 8a.10: the elites' modules"):
-		return true
 	await start_main(6501, QUIET.merged({&"drum/preset": 1.0}, true))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6501
@@ -67,8 +65,6 @@ func test_an_elite_s_module_is_one_the_drum_does_not_hold() -> bool:
 
 ## 14: the scrap is kept between launches (its own file in the test).
 func test_the_scrap_is_kept_between_launches() -> bool:
-	if not awaits_text("func add_scrap", "rules 8a.14: the scrap between launches"):
-		return true
 	_use_test_meta()
 	var meta := _meta()
 	var before := float(meta.call(&"scrap"))

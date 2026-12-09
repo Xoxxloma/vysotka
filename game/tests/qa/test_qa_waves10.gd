@@ -70,8 +70,6 @@ func _fight_first(seeds: Array, knobs: Dictionary) -> bool:
 ## 15: 0.6 - wave 2 does not come at 3 of 6 killed, comes at the 4th; the default 1 -
 ## not at 5 of 6, at the 6th.
 func test_the_next_wave_comes_at_60_percent_killed() -> bool:
-	if not awaits("tier/wave_next_share", "rules 8c.15: the waves' share"):
-		return true
 	# 0.6 the default since task 32 T1 (the author's balance, §8в.15; was 1.0): 0.6 by the game's own, 1.0 set.
 	for row: Array in [[0.6, 3], [1.0, 5]]:
 		var knobs := {&"tier/wave_timeout": 1000.0}
@@ -101,8 +99,6 @@ func test_the_next_wave_comes_at_60_percent_killed() -> bool:
 ## 15 (85f78c6): 20 s after the first wave came, the second whatever is alive - the default since task 32 T1
 ## (was 45 s).
 func test_the_next_wave_comes_20_s_after_the_one_before() -> bool:
-	if not awaits("tier/wave_next_share", "rules 8c.15: the waves' timeout"):
-		return true
 	# 20 the default since task 32 T1 (the author's balance, §8в.15; was 45): 20 by the game's own, 45 set.
 	for row: Array in [[20.0, false], [45.0, true]]:
 		var knobs := {}
@@ -129,8 +125,6 @@ func _roles() -> Array:
 ## from the middle on (fight_healer 1), none before; the horde's waves come 20 s
 ## apart with nobody killed (the timeout for every wave of the tier).
 func test_a_healer_in_the_late_fights_and_the_horde_on_20_s() -> bool:
-	if not awaits("tier/fight_healer", "rules 8c.15: the healer and the horde"):
-		return true
 	await _start(10421, {&"tier/fight_healer": 1.0, &"tier/wave_timeout": 20.0, &"tier/wave_next_share": 0.6})
 	var fights := {true: 0, false: 0}
 	var horde_seen := false

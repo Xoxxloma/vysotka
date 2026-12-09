@@ -13,7 +13,6 @@
 ##     more than at 1.0 where the guarantee put more.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "&\"t2/late_density\":"
 const KNOB := &"t2/late_density"
 const LATE := 1.2
 const LOW := 1.05
@@ -30,8 +29,6 @@ const SEEDS: Array[int] = [31601, 31602]
 
 
 func test_tier_2_s_late_rooms_have_more_enemies() -> bool:
-	if not awaits_text(MARK, "rules 8ял.6: t2/late_density"):
-		return true
 	MetaStore.reach_tier(2)
 	var problems: Array[String] = []
 	var notes: Array[String] = []

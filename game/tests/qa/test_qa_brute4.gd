@@ -54,8 +54,6 @@ func _grab_windup(brute: Brute, limit: float = 2.0) -> float:
 
 
 func test_the_brute_walks_6_mps() -> bool:
-	if not awaits("brute/grab_windup", "rules 7 D-041: the brute's speed of 6"):
-		return true
 	await _setup(4801)
 	var brute := spawn(&"brute", HERO + Vector3(12.0, 0.0, 0.0), true)
 	await game_seconds(0.4)
@@ -69,8 +67,6 @@ func test_the_brute_walks_6_mps() -> bool:
 ## In front within 1.6 m: a windup of 0.7 s, held 0.5 s, then a quarter of the
 ## hero's greatest health.
 func test_the_brute_grabs_the_hero_in_front_for_a_quarter_of_his_health() -> bool:
-	if not awaits("brute/grab_windup", "rules 7 D-041: the brute's grab"):
-		return true
 	check(state_of("GRAB_WINDUP") >= 0, "control: the brute has a state of the grab's windup")
 	await _setup(4802)
 	var brute := _brute_ahead(1.3, true)
@@ -101,11 +97,7 @@ func test_the_brute_grabs_the_hero_in_front_for_a_quarter_of_his_health() -> boo
 ## A dash out of the zone in the windup: a miss. A punch does not cut it; the
 ## stun module does.
 func test_a_dash_or_the_stun_gets_the_hero_out_and_a_punch_does_not() -> bool:
-	if not awaits("brute/grab_windup", "rules 7 D-041: getting out of the brute's grab"):
-		return true
 	for way in ["dash", "punch", "stun"]:
-		if way == "stun" and not awaits_text("&\"module/stun/", "rules 7 D-041: the stun cuts the grab"):
-			continue
 		await _setup(4804)
 		var brute := _brute_ahead(1.3, true)
 		var hp := player.health.hp
@@ -142,8 +134,6 @@ func test_a_dash_or_the_stun_gets_the_hero_out_and_a_punch_does_not() -> bool:
 
 ## The piston's rebar stuck 1 s.
 func test_the_piston_sticks_1_s() -> bool:
-	if not awaits("brute/piston_stuck", "rules 7 D-041: the piston stuck 1 s"):
-		return true
 	await _setup(4805, {&"brute/piston_range_max": 7.0, &"brute/speed": 0.0})
 	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
 	var jammed_state := state_of("JAMMED")
@@ -163,8 +153,6 @@ func test_the_piston_sticks_1_s() -> bool:
 ## The close circle off by default: 2.5 m off (out of the grab's 1.6 m, in the
 ## old circle's 3 m, short of the piston's 3 m) the brute does not strike.
 func test_the_close_circle_is_off() -> bool:
-	if not awaits("brute/slam_close", "rules 7 D-041: the close circle off"):
-		return true
 	check_near(Tuning.default_of(&"brute/slam_close"), 0.0, "§7.6 D-041: brute/slam_close is 0 by default")
 	await _setup(4806, {&"brute/damage": 25.0, &"brute/piston_range_max": 7.0})
 	var brute := _brute_ahead(2.5, true)

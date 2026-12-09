@@ -17,7 +17,6 @@ const STRIKE := {&"grab/enabled": 0.0, &"drum/preset": 1.0, &"psychosis/bonus_ma
 const WINDUP := 0.25
 const COOLDOWN := 1.2
 const BUFFER := 0.2
-const MARK := "signal strike_refused"
 
 
 func _setup(run_seed: int) -> void:
@@ -67,8 +66,6 @@ func _reset(bag: Enemy) -> void:
 ## Section 1: a dash in the windup cancels it, the press kept - the strike comes as soon as the dash
 ## is over (its windup begins at once, its blow lands), none in the dash.
 func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
-	if not awaits_text(MARK, "task 25 §1: the strike always comes out or says why"):
-		return true
 	await _setup(25101)
 	var strike := _strike_node()
 	var bag := await _enemy(HERO + Vector3(1.5, 0.0, 0.0))
@@ -112,8 +109,6 @@ func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
 ## Section 1: RMB pressed in the last 0.2 s of the 1.2 s pause fires as soon as the pause ends; RMB
 ## earlier in the pause is refused and told (strike_refused), and no blow follows its end.
 func test_the_buffer_0_2_s_and_a_press_too_early_told() -> bool:
-	if not awaits_text(MARK, "task 25 §1: the strike always comes out or says why"):
-		return true
 	await _setup(25102)
 	var strike := _strike_node()
 	var bag := await _enemy(HERO + Vector3(1.5, 0.0, 0.0))

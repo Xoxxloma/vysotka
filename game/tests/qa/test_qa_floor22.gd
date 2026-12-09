@@ -14,7 +14,6 @@
 ## Phantom.SCENE_CREEP, fused.tscn.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func use_ampoule"
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
 	&"psychosis/bonus_max": 0.0, &"psychosis/floor_mode": 1.0,
@@ -119,8 +118,6 @@ func _prick() -> void:
 ## (a) 3: the ampoule - psychosis to the floor, the floor +5; with psychosis at the floor it is
 ## not spent.
 func test_the_ampoule_to_the_floor_and_the_floor_plus_5() -> bool:
-	if not awaits_text(MARK, "rules 8ya-a.3: the ampoule"):
-		return true
 	await _setup(22201, {&"psychosis/ampoules": 2.0})
 	var _bag := spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
 	await game_seconds(0.4)
@@ -143,8 +140,6 @@ func test_the_ampoule_to_the_floor_and_the_floor_plus_5() -> bool:
 
 ## (b) 4: the breakdown at 100 - 5 s, then psychosis to the floor and the floor +10.
 func test_the_breakdown_to_the_floor_and_the_floor_plus_10() -> bool:
-	if not awaits_text(MARK, "rules 8ya-a.4: the breakdown"):
-		return true
 	await _setup(22202)
 	var _bag := spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
 	await game_seconds(0.4)
@@ -164,8 +159,6 @@ func test_the_breakdown_to_the_floor_and_the_floor_plus_10() -> bool:
 
 ## (c) 3: a phantom killed - psychosis -3 (30 -> 27); with 21 over a floor of 20 - 20, not 18.
 func test_a_phantom_killed_takes_3_never_under_the_floor() -> bool:
-	if not awaits_text(MARK, "rules 8ya-a.3: the phantom"):
-		return true
 	await _setup(22203)
 	await _psy(20.0, 30.0)
 	var phantom := await _spawn_path(Phantom.SCENE_CREEP, _centre + Vector3(4.0, 0.0, 0.0))
@@ -187,8 +180,6 @@ func test_a_phantom_killed_takes_3_never_under_the_floor() -> bool:
 ## (d) 8, 8a: a creep knocked by the strong strike into the fused slams him for 15 x 2; a push of
 ## the series (12 m/s, no strike's) into him - nothing.
 func test_the_fused_takes_double_only_from_the_strong_strike_s_knock() -> bool:
-	if not awaits_text("func is_knocked", "rules 8ya-a.8: the knock"):
-		return true
 	await _setup(22204)
 	var fused := await _spawn_path(FUSED, _centre + Vector3(3.0, 0.0, 0.0))
 	var creep := spawn(&"creep", _centre + Vector3(1.3, 0.0, 0.0))

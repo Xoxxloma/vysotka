@@ -15,7 +15,6 @@
 ## BARS_*), GameHud (is_boss_bar_shown, get_boss_bar, get_boss_marks), ChamberMark.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name EnemyHealthBar"
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
 	&"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"wave/spawn_telegraph": 0.0,
@@ -33,8 +32,6 @@ const DIM_MOST := 0.5
 ## Rules §7a.5: the Trio's thresholds - the early switch at 75 %, the breakdown under 35 %.
 const TRIO_MARKS: Array[float] = [0.75, 0.35]
 const TRIO_NAME := "Трёхликая"
-## Rules 8ya-d.7 (game-developer-3's a0786df): the HUD keeps the bar a boss told while a talk is open.
-const TALK_HIDES := "func is_talk_open"
 const ARMOR_CELLS := 10
 const PUNCH := 10.0
 
@@ -178,8 +175,6 @@ func _press_on(enemy: Enemy, action: StringName, wait: float, distance: float = 
 ## 1: a bar over each enemy's head by its type, turned to the camera, thin, red; full dim, hurt
 ## bright; the trail white 0.4 s then gone.
 func test_a_bar_over_each_enemy_by_its_type() -> bool:
-	if not awaits_text(MARK, "task 25 §10: the enemies' bars"):
-		return true
 	await _setup(25301)
 	var enemies := {
 		&"creep": await _enemy(&"creep", _centre + Vector3(-4.0, 0.0, -3.0)),
@@ -255,8 +250,6 @@ func test_a_bar_over_each_enemy_by_its_type() -> bool:
 
 ## 2: a phantom's bar violet while it glows.
 func test_a_phantom_s_bar_violet() -> bool:
-	if not awaits_text(MARK, "task 25 §10: the phantom's bar"):
-		return true
 	await _setup(25302, {&"creep/hp": 5000.0})
 	var phantom := await _spawn_path(Phantom.SCENE_CREEP, _centre + Vector3(3.0, 0.0, -2.0))
 	var real := await _enemy(&"creep", _centre + Vector3(-3.0, 0.0, -2.0))
@@ -276,8 +269,6 @@ func test_a_phantom_s_bar_violet() -> bool:
 ## 3: the brute's armour - 10 steel cells over its bar, a punch puts one out, a shot all; an
 ## elite's shield mark while the shield holds, gone once a shot breaks it.
 func test_the_armour_s_cells_and_the_shield_s_mark() -> bool:
-	if not awaits_text(MARK, "task 25 §10: the armour's cells"):
-		return true
 	await _setup(25303)
 	var brute := await _enemy(&"brute", _centre + Vector3(1.6, 0.0, 0.0))
 	var bar := EnemyHealthBar.of(brute)
@@ -324,8 +315,6 @@ func _armor_intact(brute: Node) -> bool:
 ## 4: the setting - always by default; after a hit: hidden till hit, shown 3 s then hidden; off:
 ## none even hit.
 func test_the_setting_always_after_a_hit_off() -> bool:
-	if not awaits_text(MARK, "task 25 §10: the bars' setting"):
-		return true
 	await _setup(25304, {&"creep/hp": 5000.0})
 	_bars_mode = Settings.health_bars()
 	check_eq(_bars_mode, Settings.BARS_ALWAYS, "§10 the default: always")
@@ -357,8 +346,6 @@ func test_the_setting_always_after_a_hit_off() -> bool:
 ## 5: a bar standing over the chamber mark on the screen does not cover it (faded there); off it,
 ## whole again.
 func test_the_bars_never_cover_the_chamber_mark() -> bool:
-	if not awaits_text(MARK, "task 25 §10: the bars under the hero's mark"):
-		return true
 	await _setup(25305, {&"creep/hp": 5000.0})
 	var creep := await _enemy(&"creep", _centre + Vector3(5.0, 0.0, 0.0))
 	await game_seconds(0.4)
@@ -400,8 +387,6 @@ func test_the_bars_never_cover_the_chamber_mark() -> bool:
 ## 6: the Trio's big bar at the bottom of the screen, centred, her name, marks at 75 % and 35 %;
 ## no bar over her head.
 func test_the_trio_s_big_bar_at_the_bottom() -> bool:
-	if not awaits_text(MARK, "task 25 §10: the boss's bar"):
-		return true
 	await start_main(25306, LOOP.merged({&"run/start_at_boss": 1.0, &"boss/hp": 3000.0}, true))
 	no_hit_stop()
 	var boss: Enemy = null
@@ -443,8 +428,6 @@ func test_the_trio_s_big_bar_at_the_bottom() -> bool:
 ## the bottom HUD while a talk's window is open and comes back as it shuts - the Trio's short
 ## entrance (met before), on the screen: the window shown, her bar not; the talk over, her bar.
 func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
-	if not awaits_text(TALK_HIDES, "rules 8ya-d.7: the boss's bar under a talk (GameHud.is_talk_open)"):
-		return true
 	MetaStore.set_boss_met()
 	await start_main(25307, LOOP.merged({&"run/start_at_boss": 1.0, &"boss/intro": 1.0, &"boss/hp": 3000.0}, true))
 	no_hit_stop()

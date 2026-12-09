@@ -42,7 +42,7 @@ ALIAS = re.compile(r'^\s*(?:static\s+)?const\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::\s
 STRING = re.compile(r'&?"([^"\n]*)"')
 PREFIX_PLUS = re.compile(r'"([a-z0-9_]+(?:/[a-z0-9_]+)*[/_])"\s*\+')
 SUFFIX_PLUS = re.compile(r'\+\s*&?"([/_][a-z0-9_]+(?:/[a-z0-9_]+)*)"')
-READS_CODE = re.compile(r"\b(awaits|awaits_text|awaits_in|code_holds)\s*\(|\b_game_sources\b|\.source_code\b|\bget_source_code\s*\(|FileAccess\.(?:get_file_as_string|open)\s*\([^)\n]*\.gd\b")
+READS_CODE = re.compile(r"\b(awaits|awaits_text|awaits_in|code_holds)\s*\(|\b_game_sources\b|\.source_code\b(?!\s*=[^=])|\bget_source_code\s*\(|FileAccess\.(?:get_file_as_string|open)\s*\([^)\n]*\.gd\b")
 ROLES = re.compile(r"\b(game-developer-3|game-developer2|game-developer|critic|scriptwriter|QA|the lead)\b")
 
 

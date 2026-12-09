@@ -162,8 +162,6 @@ func _judge(path: StringName, before: Array, after_rooms: Array, at: int, hint: 
 
 ## 18-19 over 40 tiers: at each fork each path's edit is the rules' and its hint says it.
 func test_each_path_changes_its_run_as_the_rules_say() -> bool:
-	if not awaits_text("func plan_fork", "rules 8b.18-19: the paths"):
-		return true
 	TierPlan.register()
 	var wrong: Array[String] = []
 	var seen := {STAIRS: 0, VENT: 0, FLATS: 0, &"vent_nothing": 0, &"flats_nothing": 0, &"simplify": 0, &"upgrade": 0}
@@ -223,8 +221,6 @@ func test_each_path_changes_its_run_as_the_rules_say() -> bool:
 ## meet anywhere, the boss last after its rest, the elites, the horde and the rests
 ## of the builder all still there.
 func test_a_chain_of_choices_keeps_the_tier_whole() -> bool:
-	if not awaits_text("func plan_fork", "rules 8b.18-19: a chain of choices"):
-		return true
 	TierPlan.register()
 	var wrong: Array[String] = []
 	for run_seed in SEEDS:
@@ -260,8 +256,6 @@ func test_a_chain_of_choices_keeps_the_tier_whole() -> bool:
 ## path taken changes the next run so; the room before a fork says no «дальше»;
 ## the stairs keep +30 % of creeps, the vent -30 %.
 func test_the_fork_doors_tell_and_the_walk_follows() -> bool:
-	if not awaits_text("func plan_fork", "rules 8b.18-19: the doors of the forks"):
-		return true
 	check_near(TierPlan.creep_scale(STAIRS), 1.3, "§8b.18 the stairs keep +30 % of creeps (path/stairs_enemies)")
 	check_near(TierPlan.creep_scale(VENT), 0.7, "§8b.18 the vent keeps -30 % (path/vent_enemies)")
 	await start_main(9201, QUIET)

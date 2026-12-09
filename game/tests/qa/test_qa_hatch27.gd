@@ -9,7 +9,6 @@
 ## PENDING till `func hatch_lid(` (game-developer2's EnvTargets.hatch_lid).
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "static func hatch_lid("
 ## The frame's outside this far past the hole's rect at least (covers its edge).
 const OVER := 0.03
 ## The pit's black within the hole's rect, this slack.
@@ -61,8 +60,6 @@ static func _gap(a: Rect2, b: Rect2) -> float:
 ## Task 27 §6: each hatch as built - its frame over the hole's edge, its black inside, its depth and
 ## rungs, its lid by it on the floor on hinges.
 func test_every_hatch_framed_open_its_lid_by_it() -> bool:
-	if not awaits_text(MARK, "task 27 §6: the hatch (game-developer2's hatch of Godot's geometry)"):
-		return true
 	await start_main(27601)
 	var seen := 0
 	for id in _rooms():

@@ -11,7 +11,6 @@
 ## outcome module, module chain) - the room's answer to it is what 8yam.9 adds.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func lay_islands("
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const SLOW := 0.8
 const ISLAND := 2.5
@@ -24,8 +23,6 @@ const KNOBS := {
 ## The islands; the hero's run in the water x0.8 of his run on an island; no dash back in the water, back on an
 ## island; the record's counters.
 func test_the_flood_slows_and_holds_the_dashes() -> bool:
-	if not awaits_text(MARK, "rules 8ям.9: «Затопление»"):
-		return true
 	var flood: Object = await _to_the_flood(31901)
 	if flood == null:
 		await finish()
@@ -107,8 +104,6 @@ func _no_signal_in_the_flood() -> void:
 ## One water for all: an enemy's pace in the water x0.8 of on an island; «Разрядник» strikes the ones in
 ## the water, not the one on an island.
 func test_the_flood_slows_the_enemies_and_carries_the_chain() -> bool:
-	if not awaits_text(MARK, "rules 8ям.9: the water and the enemies"):
-		return true
 	var flood: Object = await _to_the_flood(31902)
 	if flood == null:
 		await finish()

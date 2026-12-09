@@ -112,8 +112,6 @@ func _her_creeps(shield_only: bool) -> Array[Enemy]:
 
 
 func test_the_record_of_the_fight_is_what_happened() -> bool:
-	if not awaits("run/start_at_boss", "rules 7a.11 (task 7): the record of the fight"):
-		return true
 	var meta := global_script(&"MetaStore")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	meta.set(&"path", META_PATH)
@@ -236,8 +234,6 @@ func _her() -> Enemy:
 ## names its attempt, and the win names the one she fell on. Attempt 1 the hero dies,
 ## the next run (in her room again) is attempt 2 and fells her.
 func test_a_death_is_an_attempt_and_the_win_names_the_attempt() -> bool:
-	if not awaits("run/start_at_boss", "rules 7a.11 (task 7): the attempts"):
-		return true
 	var meta := global_script(&"MetaStore")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	meta.set(&"path", META_PATH)

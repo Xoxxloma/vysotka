@@ -31,7 +31,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const MARK := "class_name LightPoster"
 const LIT_SCRIPT := "res://art/light_poster.gd"
 const HOLO_SCRIPT := "res://art/hologram.gd"
 const KITS := "res://art/neon_kits.gd"
@@ -135,8 +134,6 @@ func _house(layout: RoomLayout) -> bool:
 ## scrap at most; the tech floor and the boss's arena no hologram (§8д.17); the posters
 ## clear of the boards and of each other; the paper ones with no light.
 func test_a_main_thing_in_every_room_of_the_house() -> bool:
-	if not awaits_text(MARK, "rules 8e.6v (R-77): the posters in the rooms"):
-		return true
 	await start_main(13701)
 	await stage()
 	var rooms := 0
@@ -196,8 +193,6 @@ func _holograms() -> Array:
 ## rests too; at 0.6 only in rooms that have it at 1 and not in all of them (the chance
 ## decides if, its place where).
 func test_the_hologram_by_holo_chance() -> bool:
-	if not awaits_text(MARK, "rules 8d.17: the hologram in the rooms"):
-		return true
 	if not _ad_in_rooms():
 		pending("§8д.17 the ad hologram in the rooms - awaits PosterLook.HOLOGRAM_AD on (game-developer)")
 		return true
@@ -346,8 +341,6 @@ func _span_on(node: Node, wall: Vector2, inward: Vector2) -> Vector2:
 ## door, over no shaft, 1 m off every way in, no board's or paper poster's; the floor of
 ## its slogan 3.0 x 1.2 m (up to 1 m aside) free; its projector on free floor.
 func test_where_the_hologram_stands() -> bool:
-	if not awaits_text(MARK, "rules 8d.17 (R-70): the hologram's place"):
-		return true
 	if not _ad_in_rooms():
 		pending("§8д.17 (R-70) the hologram's place in a room - awaits PosterLook.HOLOGRAM_AD on (game-developer)")
 		return true
@@ -437,8 +430,6 @@ func _a_lit_poster() -> Node3D:
 ## one stretch dead, turned to the camera (tilted up from its wall); its pool down on
 ## the floor, cold white, no red; over 40 s its tube goes out in bursts, the pool with it.
 func test_a_lit_poster_its_box_tube_tilt_and_pool() -> bool:
-	if not awaits_text(MARK, "rules 8e.6v (R-77): the lit poster"):
-		return true
 	await start_main(13702)
 	await stage()
 	var poster := await _a_lit_poster()
@@ -504,8 +495,6 @@ func test_a_lit_poster_its_box_tube_tilt_and_pool() -> bool:
 
 ## 6в: at psychosis 40+ a violet ripple runs over a lit poster now and then; below 40 none.
 func test_psychosis_40_ripples_the_lit_poster() -> bool:
-	if not awaits_text(MARK, "rules 8e.6v (R-77): the poster at 40+"):
-		return true
 	for total: float in [30.0, 45.0]:
 		await start_main(13703, {&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
 		await stage()
@@ -532,8 +521,6 @@ func test_psychosis_40_ripples_the_lit_poster() -> bool:
 ## none of a lit poster's pixels reads as the signal red (test_qa_colors' signal_of), in
 ## the room's own light. A rendered run (no --headless); in the gate PENDING.
 func test_its_red_muted_on_a_frame() -> bool:
-	if not awaits_text(MARK, "rules 8e.6v (R-77): the poster's red"):
-		return true
 	if DisplayServer.get_name() == "headless":
 		pending("R-77: the poster's red muted - by frames; QA runs test_qa_poster13 without --headless")
 		return true

@@ -13,7 +13,6 @@
 ## the frames of «Продолжить» in a window are game-developer-3's bench.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func is_warmup"
 ## The shelter's run (as test_qa_shelter16): the basement first, no damage.
 const IN := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
 const KINDS: Array[String] = ["res://enemies/creep.tscn", "res://enemies/brute.tscn", "res://enemies/loader.tscn", "res://enemies/shooter.tscn", "res://enemies/shock.tscn"]
@@ -46,8 +45,6 @@ func _kinds() -> Array[PackedScene]:
 
 ## In the shelter the warm-up builds its kinds: no bar on them, none seen, frame by frame.
 func test_no_health_bar_in_the_shelter_while_it_warms() -> bool:
-	if not awaits_text(MARK, "task 27 §8: no health bar in the shelter (game-developer-3's warm-up mark)"):
-		return true
 	await start_main(27801, IN)
 	check(bool(director.call(&"in_basement")), "control: the run opens in the shelter")
 	var kept: Dictionary = EnemyWarmup._warmed.duplicate()
@@ -69,8 +66,6 @@ func test_no_health_bar_in_the_shelter_while_it_warms() -> bool:
 ## A death in a fight with bars up: from the death through the shelter's first frames (and its
 ## warm-up), no bar seen.
 func test_no_health_bar_in_the_shelter_after_a_death() -> bool:
-	if not awaits_text(MARK, "task 27 §8: no health bar in the shelter after a death"):
-		return true
 	await start_main(27802, {&"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"run/end_screen": 0.0})
 	catch_restarts()
 	var hurt := spawn(&"creep", player.global_position + Vector3(2.5, 0.0, 0.0))

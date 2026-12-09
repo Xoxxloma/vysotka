@@ -24,16 +24,12 @@ const TIMES := {
 	&"windup": 1, &"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1,
 	&"n7": 2, &"nobrakes": 1,
 }
-## Task 14 (§8ж.5, D-050): «Нанорем» may be taken twice (the second raises its
-## threshold to 50 %). game-developer2's line.
-const NANOREM_14 := "&\"upgrade/nanorem_below\":"
 
 
 ## TIMES as the rules now give it.
 func _times() -> Dictionary:
 	var out := TIMES.duplicate()
-	if code_holds(NANOREM_14):
-		out[&"nanorem"] = 2
+	out[&"nanorem"] = 2
 	return out
 ## No harm and no psychosis bonus: the numbers are the upgrades' alone.
 const CALM := {
@@ -107,8 +103,6 @@ static func plain(line: String) -> String:
 
 ## 16: each upgrade's card - the catalog's name and its line of effect.
 func test_each_card_is_the_catalog_s_name_and_line() -> bool:
-	if not awaits("upgrade/karepin", "rules 8b.16: the cards of the upgrades"):
-		return true
 	await _setup(8340)
 	var catalog := catalog_upgrades()
 	var times_now := _times()
@@ -162,8 +156,6 @@ func _first_blow(body: float = 1.0) -> float:
 ## 15, 16: «Карепин» +15 % a time, «Без тормозов» x 1.35 past the cap; the cap of
 ## +30 % holds the sum and stops the offer.
 func test_the_fists_of_karepin_and_nobrakes_and_the_cap() -> bool:
-	if not awaits("upgrade/karepin", "rules 8b.15-16: the fists' damage"):
-		return true
 	await _setup(8301)
 	check_near(await _first_blow(), 10.0, "control: a first blow is 10")
 	for row: Array in [[{&"karepin": 1}, 11.5, "«Карепин»: 10 x 1.15"], [{&"karepin": 2}, 13.0, "«Карепин» twice: 10 x 1.3 (the cap)"],
@@ -187,8 +179,6 @@ func test_the_fists_of_karepin_and_nobrakes_and_the_cap() -> bool:
 ## 14, 12: what a choice may offer - all but «Разгон»; none taken «Раз» times; the
 ## serum always; «Циатим-46» not when it reached the 4 s; a draw: three different.
 func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool:
-	if not awaits("upgrade/karepin", "rules 8b.14: a choice of upgrades"):
-		return true
 	await _setup(8310)
 	var times_now := _times()
 	var all: Array[String] = []
@@ -246,8 +236,6 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 
 ## 16: the reach, the tempo, the run and the dash.
 func test_reach_tempo_run_and_dash() -> bool:
-	if not awaits("upgrade/karepin", "rules 8b.16: the reach, the tempo, the run, the dash"):
-		return true
 	await _setup(8320)
 	var speed := await _run_speed()
 	check_near(speed, SPEED, "control: the hero runs 7 m/s", 0.15)
@@ -348,8 +336,6 @@ func _hammered_gaps() -> Array:
 ## 16: the push, the drum's cooldown and its 4 s, what the hero takes, the gains of
 ## psychosis, the max health.
 func test_push_cooldown_harm_psychosis_and_health() -> bool:
-	if not awaits("upgrade/karepin", "rules 8b.16: the push, the drum, the harm, psychosis"):
-		return true
 	await _setup(8330)
 	# «Гидравлика»: the finisher's 12 m/s x 1.4.
 	check_near(await _finisher_push(), 12.0, "control: a finisher pushes 12 m/s", 0.01)

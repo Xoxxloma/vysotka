@@ -20,9 +20,7 @@ var META_PATH: String = qa_meta_path("rewards8")
 ## Rules 8b.17.
 const SCRAP := {&"skirmish": 5, &"fight": 10, &"horde": 15, &"elite": 20}
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-const REST_HEAL := 20.0
-## Task 14 (§8ж.5): «Нанорем» remade - game-developer2's line.
-const NANOREM_14 := "&\"upgrade/nanorem_below\":"
+const REST_HEAL := 25.0  # 20 before task 32 T1 (the author's balance, §8в.15)
 const QUIET := {
 	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
@@ -136,8 +134,6 @@ func _nearest_free_from_centre() -> float:
 ## the fourth room left - gone with the room; a rest heals 20; the pause lists what was
 ## taken; nothing of 8a.9 is laid.
 func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
-	if not awaits("reward/scrap_skirmish", "rules 8b.13, 17: the rewards of the rooms"):
-		return true
 	_use_test_meta()
 	await start_main(8401, QUIET)
 	no_hit_stop()
@@ -213,10 +209,7 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 		if next_is_rest:
 			await physics_frames(5)
 			var got := healed.slice(heals_before)
-			# 20 (8a.9); 25 since task 32 T1 (the author's balance, 8в.15 item 15) - by the code's own line.
-			code_holds("")
-			var rest_heal := 25.0 if String(_game_sources.get("res://run/tier_plan.gd", "")).contains("&\"tier/rest_heal\": 25.0") else REST_HEAL
-			check(got.size() == 1 and is_equal_approx(got[0], rest_heal), "§8b.17 a rest heals %d: %s" % [int(rest_heal), got])
+			check(got.size() == 1 and is_equal_approx(got[0], REST_HEAL), "§8b.17 a rest heals %d: %s" % [int(REST_HEAL), got])
 	check(cleared >= 6, "control: the walk cleared the fighting rooms of the tier: %d" % cleared)
 	check(rests >= 1, "control: the walk passed a rest")
 	# 22: the pause names what was taken.
@@ -238,15 +231,12 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 ## 100/125 before); «Без тормозов» - psychosis +15 at once.
 ## Every other upgrade at its «Раз»: the choice offers just these two.
 func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
-	if not awaits("reward/scrap_skirmish", "rules 8b.16: the serum and «Без тормозов»"):
-		return true
 	_use_test_meta()
 	await start_main(8402, QUIET)
 	no_hit_stop()
 	var all_but := ALL_BUT_SERUM_AND_NOBRAKES.duplicate()
 	# §8ж.5 (task 14): «Нанорем» taken twice now.
-	if code_holds(NANOREM_14):
-		all_but[&"nanorem"] = 2
+	all_but[&"nanorem"] = 2
 	for id: StringName in all_but:
 		director.run.upgrades[id] = all_but[id]
 	global_script(&"Upgrades").call(&"apply", director.run.upgrades)
@@ -293,8 +283,6 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 ## nothing; swinging on, the drum is ready 4 s after the shot, not sooner - with two
 ## «Циатим-46» (4 s) too. Brutes for bags: a finisher hardly moves them.
 func test_the_recuperator_cuts_0_3_a_swing_never_under_4_s() -> bool:
-	if not awaits("reward/scrap_skirmish", "rules 8b.15: «Рекуператор»"):
-		return true
 	_use_test_meta()
 	await start_main(8403, QUIET.merged({&"brute/hp": 100000.0, &"creep/hp": 100000.0}))
 	no_hit_stop()
@@ -367,42 +355,6 @@ var _ready_times: Array[float] = []
 
 func _on_drum_ready() -> void:
 	_ready_times.append(clock.now)
-
-
-## 16: «Нанорем» - 4 kills in 3 s heal nothing; 5 heal 10; 10 heal 20 (the count
-## begins again).
-func test_the_nanorem_heals_10_for_5_kills_in_3_s() -> bool:
-	if not awaits("reward/scrap_skirmish", "rules 8b.16: «Нанорем»"):
-		return true
-	if code_holds(NANOREM_14):
-		pending("§8б.16 «Нанорем» 10 for 5 kills - replaced by §8ж.5 (test_qa_nanorem14)")
-		return true
-	_use_test_meta()
-	await start_main(8404, QUIET)
-	no_hit_stop()
-	await stage()
-	director.run.upgrades[&"nanorem"] = 1
-	# A creep far off keeps the fight on between the batches.
-	var keeper := spawn(&"creep", player.global_position + _inward() * 10.0)
-	for row: Array in [[4, 0.0], [5, 10.0], [10, 20.0]]:
-		player.health.hp = 40.0
-		await game_seconds(3.5)
-		var batch: Array[Enemy] = []
-		for i in int(row[0]):
-			batch.append(await _enemy(&"creep", player.global_position + _inward() * 3.0 + Vector3(float(i) * 0.3 - 1.5, 0.0, 0.0)))
-		var from := healed.size()
-		for creep in batch:
-			kill(creep)
-			await game_seconds(0.2)
-		await physics_frames(3)
-		var total := 0.0
-		for amount in healed.slice(from):
-			total += amount
-		check_near(total, float(row[1]), "§8b.16 «Нанорем»: %d kills within 3 s heal %d" % [row[0], int(row[1])])
-	kill(keeper)
-	await finish()
-	_drop_test_meta()
-	return true
 
 
 ## Into the room from where the hero stands.

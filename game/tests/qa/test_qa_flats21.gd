@@ -9,7 +9,6 @@
 ## Mutation (the lead): two stoves in one flat.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "const STOVE_KITS"
 const SEEDS := 50
 const TIER_1: Array[StringName] = [&"kitchen", &"room", &"bedroom", &"communal", &"abandoned"]
 const TIER_2: Array[StringName] = [&"utility", &"lockers", &"store", &"rest", &"abandoned"]
@@ -27,8 +26,6 @@ static func _stoves(node: Node) -> int:
 
 
 func test_a_theme_a_flat_and_a_stove_at_most_once() -> bool:
-	if not awaits_text(MARK, "rules 8ya: the flats' themes"):
-		return true
 	var wrong_theme: Array[String] = []
 	var two_stoves: Array[String] = []
 	var stoves_seen := 0

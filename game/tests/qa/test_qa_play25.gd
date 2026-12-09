@@ -16,9 +16,6 @@
 ## DrumController (ampoules_left, raise_floor_to, set_psychosis_total, psychosis_total).
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name ChamberMark"
-const CAPTION := "class_name HeroCaption"
-const DRAIN := "signal psychosis_drained"
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
 	&"psychosis/bonus_max": 0.0, &"psychosis/floor_mode": 1.0,
@@ -135,8 +132,6 @@ func _prick() -> void:
 ## press spends nothing and says «Психоз на дне»; over the floor it pricks (control); none left -
 ## «Ампул нет», psychosis as it was.
 func test_the_ampoule_says_why_it_did_nothing() -> bool:
-	if not awaits_text(CAPTION, "task 25 §4: the ampoule's captions (HeroCaption)"):
-		return true
 	await _setup(25101, {&"psychosis/ampoules": 1.0})
 	var _bag := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
 	await game_seconds(0.4)
@@ -179,8 +174,6 @@ func _a_door() -> StringName:
 ## floor at its door; in it psychosis goes to the floor (Events.psychosis_drained), the bar draws
 ## it going down over DRAIN_SEC - not at once - and «Отдых: психоз до дна» beside him.
 func test_a_rest_drains_psychosis_to_the_floor_seen() -> bool:
-	if not awaits_text(DRAIN, "task 25 §6: the rest's drain seen"):
-		return true
 	await start_main(25102, LOOP)
 	no_hit_stop()
 	var drained: Array = []
@@ -227,16 +220,9 @@ func test_a_rest_drains_psychosis_to_the_floor_seen() -> bool:
 	return true
 
 
-## Question 44 (e442b7c, the lead's default till the author's answer; game-developer-3's knob
-## chamber/mark_colors): the mark over the hero and the cursor's dot by the chamber's type by default
-## - every active one the hero's teal, a misfire ahead grey and crossed, the cursed one violet; at 1
-## the families of 8ya-d.1. Till the code holds the knob, the families.
-const MARK_COLORS := "&\"chamber/mark_colors\":"
-
-
 ## True while the mark goes by the chamber's type (question 44's default), not 8ya-d.1's family.
 func _by_type() -> bool:
-	return code_holds(MARK_COLORS) and Tuning.f(&"chamber/mark_colors", 0.0) < 0.5
+	return Tuning.f(&"chamber/mark_colors", 0.0) < 0.5
 
 
 ## The colour of the next chamber's mark: by its type (question 44) or by 8ya-d.1's family -
@@ -297,8 +283,6 @@ func _mark() -> Dictionary:
 ## bright when charged, dim while recharging. A charged strike on a module: its name beside him;
 ## on a passive or empty one: «ОСЕЧКА».
 func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
-	if not awaits_text(MARK, "task 25 §2-3: the next chamber's mark (ChamberMark)"):
-		return true
 	await _setup(25103)
 	var bag := await _a_creep(_centre + Vector3(1.6, 0.0, 0.0))
 	await game_seconds(0.4)
@@ -341,21 +325,20 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 		check(families.has(family), "control: a %s chamber met round the drum: %s" % [family, families.keys()])
 	check(marks.size() >= 3, "control: three modules' marks seen: %s" % [marks])
 	# Question 44: the default by type; at chamber/mark_colors 1 «Керогаз»'s mark in 8ya-d.1's amber.
-	if code_holds(MARK_COLORS):
-		check_eq(roundi(Tuning.f(&"chamber/mark_colors", -1.0)), 0, "question 44 the default: the mark by the chamber's type")
-		knob(&"chamber/mark_colors", 1.0)
-		var amber_seen := false
-		for k in 7:
-			await _charge()
-			if drum.drum.module_at(drum.drum.shot_chamber(true)) == &"arson":
-				var shown := _mark()
-				amber_seen = not shown.is_empty() and _family_of_color(shown["color"]) == &"amber"
-				check(amber_seen, "question 44 (chamber/mark_colors 1) «Керогаз»'s mark in its family's amber: %s" % [shown.get("color")])
-				break
-			await tap(&"drum_click")
-			await game_seconds(0.45)
-		check(amber_seen, "control: «Керогаз» under the hammer with the families on")
-		unknob(&"chamber/mark_colors")
+	check_eq(roundi(Tuning.f(&"chamber/mark_colors", -1.0)), 0, "question 44 the default: the mark by the chamber's type")
+	knob(&"chamber/mark_colors", 1.0)
+	var amber_seen := false
+	for k in 7:
+		await _charge()
+		if drum.drum.module_at(drum.drum.shot_chamber(true)) == &"arson":
+			var shown := _mark()
+			amber_seen = not shown.is_empty() and _family_of_color(shown["color"]) == &"amber"
+			check(amber_seen, "question 44 (chamber/mark_colors 1) «Керогаз»'s mark in its family's amber: %s" % [shown.get("color")])
+			break
+		await tap(&"drum_click")
+		await game_seconds(0.45)
+	check(amber_seen, "control: «Керогаз» under the hammer with the families on")
+	unknob(&"chamber/mark_colors")
 	# The shot on a module (a teal one: the amber «Керогаз» aims first, §8яд.2): its name beside
 	# him; then dim while recharging.
 	var fired_name := false

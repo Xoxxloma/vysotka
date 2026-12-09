@@ -10,7 +10,6 @@
 ## section house: runs [{paths {tier: {path: n}}, shots {module: n}}], trio_head, brigade_form).
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name HouseMemory"
 const PATH_SHARE := 0.6
 const MODULE_MIN := 10
 const MAX_ANSWERS := 3
@@ -46,8 +45,6 @@ static func _kinds(answers: Array) -> Array[String]:
 
 ## 7: the path - 2 of 4 (50 %) no answer; 3 of 5 (60 %) the answer, that path (M1).
 func test_a_path_answered_from_60_percent() -> bool:
-	if not awaits_text(MARK, "rules 8ts.7: the path"):
-		return true
 	_fresh()
 	_remember([{"paths": {"1": {"vent": 1, "flats": 1}}}, {"paths": {"1": {"vent": 1, "stairs": 1}}}])
 	check(not _kinds(_answers()).has("path"), "§8ц.7 (M1) the vent 2 of 4 (50 %%): no path's answer: %s" % [_answers()])
@@ -68,8 +65,6 @@ func test_a_path_answered_from_60_percent() -> bool:
 ## 1, 7: the module - «Импульс Гарина» (wave) never counted: 30 of it and 10 of «Помеха» - the
 ## stun answered (100 % of the chosen); 9 of the stun - none (under 10) (M2).
 func test_the_impulse_never_counts_toward_a_guard() -> bool:
-	if not awaits_text(MARK, "rules 8ts.7: the module"):
-		return true
 	_fresh()
 	_remember([{"shots": {"wave": 30, "stun": 10}}])
 	var guard := ""
@@ -94,8 +89,6 @@ func test_the_impulse_never_counts_toward_a_guard() -> bool:
 ## 2: everything remembered - at most 3 answers; nothing remembered - none; house/enabled 0 -
 ## none (M3).
 func test_at_most_three_answers() -> bool:
-	if not awaits_text(MARK, "rules 8ts.2: the answers"):
-		return true
 	_fresh()
 	_remember([{"paths": {"1": {"vent": 3}, "2": {"flats": 3}}, "shots": {"stun": 12}}])
 	MetaStore.set_house_value("trio_head", "cook")
@@ -113,8 +106,6 @@ func test_at_most_three_answers() -> bool:
 
 ## 7: the vent answered on tier 1 - at the tier's first fork its door shut, the others open.
 func test_the_favoured_path_shut_at_the_first_fork() -> bool:
-	if not awaits_text(MARK, "rules 8ts.7: the path's door"):
-		return true
 	_fresh()
 	_remember([{"paths": {"1": {"vent": 3}}}])
 	await start_main(22001, {&"run/structure": 1.0, &"house/enabled": 1.0, &"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0})

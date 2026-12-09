@@ -27,11 +27,8 @@ extends "res://tests/qa/qa_base.gd"
 const PERKS := preload("res://tests/qa/test_qa_perks17.gd")
 const TASKS_PATH := "res://run/teacher_tasks.gd"
 const PERKS_PATH := "res://run/meta_perks.gd"
-const DIRECTOR_PATH := "res://run/run_director.gd"
-const SCREEN_PATH := "res://ui/perk_shop_screen.gd"
 const TASKS := "§8л-tasks"
 const RUN := "§8л-run"
-const SCREEN := "§8л.5"
 var META_PATH: String = qa_meta_path("teacher17")
 
 ## The rules' pages: [id, kind, text, perk id].
@@ -167,8 +164,6 @@ func _cursed_shot() -> bool:
 ## order, each with its kind, text and perk; 60 page 2 - its three queued behind them
 ## (three at most active).
 func test_the_notebook_s_pages_and_their_tasks() -> bool:
-	if not awaits_in(TASKS_PATH, TASKS, "rules 8l.12: the teacher's tasks (game-developer's TeacherTasks)"):
-		return true
 	_fresh(200)
 	await _setup(17101)
 	check(_tasks().is_empty(), "§8л.12 no free page: no tasks before «Тетрадь»: %s" % [_tasks().keys()])
@@ -198,8 +193,6 @@ func test_the_notebook_s_pages_and_their_tasks() -> bool:
 ## active; «Конспект» not in this run's pool, in the next one's, «перк учителя» on its
 ## card; meta/enabled 0 - none.
 func test_a_task_done_its_perk_from_the_next_run() -> bool:
-	if not awaits_in(TASKS_PATH, TASKS, "rules 8l.12: a task done (game-developer's TeacherTasks)"):
-		return true
 	_fresh(200, {&"notebook": 2})
 	await _setup(17110)
 	var counted := _strs(director.call(&"teacher").call(&"counted"))
@@ -247,8 +240,6 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 
 ## 12 (the rules' table): the brute's armour broken by a shot counts, by a hazard not.
 func test_the_armour_lesson_a_shot_not_a_hazard() -> bool:
-	if not awaits_in(TASKS_PATH, TASKS, "rules 8l.12: the armour's lesson (game-developer's TeacherTasks)"):
-		return true
 	_fresh(200, {&"notebook": 1})
 	await _setup(17120)
 	var brute := spawn(&"brute", player.global_position + _inward() * 6.0)
@@ -270,8 +261,6 @@ func test_the_armour_lesson_a_shot_not_a_hazard() -> bool:
 ## 13: «Дежурный» - the first 10 s of each fight room the harm -50 %; «Отличник» - the shot
 ## that broke a brute's armour charges the drum at once.
 func test_dezhurny_and_otlichnik() -> bool:
-	if not awaits_in(DIRECTOR_PATH, RUN, "rules 8l.13: the teacher's perks in a run (game-developer's director)"):
-		return true
 	_fresh()
 	await _setup(17130)
 	var source := spawn(&"creep", player.global_position + _inward() * 9.0)
@@ -313,8 +302,6 @@ func test_dezhurny_and_otlichnik() -> bool:
 ## «Переброс» once a run, twice at two; «Фора» one upgrade at the exit, two at two, its
 ## record; meta/enabled 0 - neither. («Разведка» at a fork: not yet - the fork's path.)
 func test_reroll_and_head_start() -> bool:
-	if not awaits_in(DIRECTOR_PATH, RUN, "rules 8l: the route's purchases (game-developer's director)"):
-		return true
 	_fresh()
 	await _setup(17140)
 	check_eq(int(director.call(&"rerolls_left")), 0, "control: no «Переброс» bought, none")
@@ -347,8 +334,6 @@ func test_reroll_and_head_start() -> bool:
 
 ## 9: the run's record of the meta at its exit - the steps bought and the tasks done.
 func test_the_record_of_the_meta() -> bool:
-	if not awaits_in(DIRECTOR_PATH, RUN, "rules 8l.9: the record (game-developer's director)"):
-		return true
 	_fresh(0, {&"health": 2, &"fists": 1, &"notebook": 1})
 	await _setup(17150)
 	var exit := {}
@@ -367,10 +352,6 @@ func test_the_record_of_the_meta() -> bool:
 
 ## 12: the active tasks in the pause - «Задания учителя:» and a line each; none, no line.
 func test_the_tasks_in_the_pause() -> bool:
-	if not awaits_in(SCREEN_PATH, SCREEN, "rules 8l.12: the tasks in the pause (game-developer2's screens)"):
-		return true
-	if not awaits_in(TASKS_PATH, TASKS, "rules 8l.12: the tasks (game-developer's TeacherTasks)"):
-		return true
 	for pages in [0, 1]:
 		_fresh(0, {&"notebook": pages})
 		await _setup(17160 + pages)

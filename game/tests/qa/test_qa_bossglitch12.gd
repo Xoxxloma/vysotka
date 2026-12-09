@@ -199,8 +199,7 @@ func _check_glitch(seen: Dictionary, span: float, label: String) -> void:
 	check((seen["clips"] as Array).size() <= 1, "§8g.17 %s: one pose, the one the change caught her in: %s" % [label, seen["clips"]])
 	# 4557348: caught standing, the video hangs in her persona's walk, not her stance
 	# (no jerk is seen in a stance) - from game-developer's line on.
-	if code_holds("const STUTTER_WALK_AT :="):
-		check((seen["clips"] as Array).all(func(c: String) -> bool: return not c.to_lower().contains("idle")), "§8g.17 %s: the video hangs in a clip that moves, not her stance: %s" % [label, seen["clips"]])
+	check((seen["clips"] as Array).all(func(c: String) -> bool: return not c.to_lower().contains("idle")), "§8g.17 %s: the video hangs in a clip that moves, not her stance: %s" % [label, seen["clips"]])
 	if seconds.size() >= 6:
 		# Back and forth in pieces of 2-3 frames: the pose's second changes every 2-3 ticks
 		# and goes both ways, within a few tenths of a second.
@@ -228,8 +227,7 @@ func _check_glitch(seen: Dictionary, span: float, label: String) -> void:
 		# clip was once not drawn while the clip's second was right; on 1c15079 her
 		# thigh moved at 0 of 32 jerks - CharacterVisual.hold_pose's blend never ended
 		# on the pause). Checked from game-developer's fix of it on (`func is_settling(`).
-		if code_holds("func is_settling("):
-			_check_drawn(seen, label)
+		_check_drawn(seen, label)
 	# The reboot: the stutter ends 1.4/1.75 of the way in (1.4 s in phase 1).
 	check_near(float(seen["stutter_end"]), span * 1.4 / 1.75, "§8g.17 %s: the reboot at 1.4 of 1.75" % label, 3.0 * TICK)
 	check(float(seen["noise_in"]) > 0.2, "§8g.17 %s: violet noise on her body: %.2f" % [label, seen["noise_in"]])

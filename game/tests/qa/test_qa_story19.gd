@@ -24,7 +24,6 @@
 ## `static func story_returns(` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "static func story_returns("
 const META := "res://run/meta_store.gd"
 const GOAL := "ВЫХОДЫ ИЗ ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ"
 ## A new game's first start: the story on, the run opening in the shelter.
@@ -113,8 +112,6 @@ func _allies_shown() -> Array:
 ## 7, 9: a new game - the empty basement: the same things as the shelter with the three
 ## (its kits), none of them, no talk by E where they sit.
 func test_a_new_game_opens_in_the_empty_basement() -> bool:
-	if not awaits_text(MARK, "rules 8n.7: the empty basement"):
-		return true
 	_fresh_meta()
 	await start_main(19201, NEW_GAME)
 	await physics_frames(5)
@@ -156,8 +153,6 @@ func test_a_new_game_opens_in_the_empty_basement() -> bool:
 ## over the way on with the goal first and again, 5 signs a second, the way on open after
 ## one pass; the eye; «Холл»; the way on to room 1.
 func test_the_hall_its_board_and_its_way_on() -> bool:
-	if not awaits_text(MARK, "rules 8n.7: the hall"):
-		return true
 	_fresh_meta()
 	await start_main(19202, NEW_GAME)
 	await physics_frames(5)
@@ -210,8 +205,6 @@ func test_the_hall_its_board_and_its_way_on() -> bool:
 ## 7: the hall only in a new game's first run - after a return the door leads to room 1;
 ## story/hall_always 1 - the hall every run, its way open at once (one pass a game).
 func test_the_hall_only_in_the_first_run() -> bool:
-	if not awaits_text(MARK, "rules 8n.7: the hall once"):
-		return true
 	_fresh_meta()
 	_meta().call(&"add_story_return")
 	await start_main(19203, NEW_GAME)
@@ -313,8 +306,6 @@ func _kill_the_hero() -> void:
 ## the end; not shut by input in its first second, never by moving; E shuts it after;
 ## a return counted - the three there.
 func test_the_death_noise_the_shelter_and_the_summary() -> bool:
-	if not awaits_text(MARK, "rules 8n.8: the death"):
-		return true
 	# The story on (the doctor's chair is its, 82c55c8) with a return in the save: no hall.
 	_fresh_meta()
 	_meta().call(&"add_story_return")
@@ -378,8 +369,6 @@ func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 ## shuts it» stay: test_the_hero_comes_to_after_a_death). From game-developer-3's results
 ## (RESULTS_26 in the code) on.
 func test_the_summary_goes_by_itself() -> bool:
-	if not awaits_text(MARK, "rules 8n.8: the summary's time"):
-		return true
 	_fresh_meta()
 	var knobs := NEW_GAME.duplicate()
 	knobs[&"story/intro"] = 0.0
@@ -391,28 +380,20 @@ func test_the_summary_goes_by_itself() -> bool:
 	var got := await _back_to_the_shelter(knobs, clock.now)
 	check(bool(got["back"]), "control: the shelter and its summary")
 	var opened := clock.now
-	if code_holds(RESULTS_26):
-		await game_seconds(7.0)
-		var plate := _plate()
-		check(plate != null and bool(plate.call(&"is_open")), "§8яж.4 the summary with the results not gone by itself after 6 s")
-		var shown := " ".join(visible_texts(main))
-		check(shown.contains("— дальше"), "§8яж.4 «{interact} — дальше» at its bottom: «%s»" % shown.right(200))
-		await tap(&"interact")
-		await physics_frames(3)
-		check(plate != null and not bool(plate.call(&"is_open")), "§8яж.4 E shuts it")
-		await _done()
-		return true
-	while _plate() != null and bool(_plate().call(&"is_open")) and clock.now - opened < 10.0:
-		await physics_frames(1)
-	check_near(clock.now - opened, 6.0, "§8н.8 the summary about 6 s", 0.6)
+	await game_seconds(7.0)
+	var plate := _plate()
+	check(plate != null and bool(plate.call(&"is_open")), "§8яж.4 the summary with the results not gone by itself after 6 s")
+	var shown := " ".join(visible_texts(main))
+	check(shown.contains("— дальше"), "§8яж.4 «{interact} — дальше» at its bottom: «%s»" % shown.right(200))
+	await tap(&"interact")
+	await physics_frames(3)
+	check(plate != null and not bool(plate.call(&"is_open")), "§8яж.4 E shuts it")
 	await _done()
 	return true
 
 
 ## 15б: the glitches off - the death's noise a plain fade.
 func test_the_glitches_off_make_the_noise_a_fade() -> bool:
-	if not awaits_text(MARK, "rules 8n.15b: the noise off"):
-		return true
 	var settings := tree.root.get_node_or_null(^"Settings")
 	var path := "user://qa_settings_story19_%d.cfg" % OS.get_process_id()
 	settings.set(&"path", path)
@@ -438,8 +419,6 @@ func test_the_glitches_off_make_the_noise_a_fade() -> bool:
 ## 9 (R-88): a save from before 8н (scrap, no story/returns) counts as returned - the three
 ## there, no hall; story/intro 0 - as before 8н with a clean save.
 func test_an_old_save_and_story_intro_0() -> bool:
-	if not awaits_text(MARK, "rules 8n.9: R-88"):
-		return true
 	_fresh_meta(50)
 	await start_main(19207, NEW_GAME)
 	await physics_frames(5)

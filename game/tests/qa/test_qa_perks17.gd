@@ -34,12 +34,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 const PERKS_PATH := "res://run/meta_perks.gd"
-const SCREEN_PATH := "res://ui/perk_shop_screen.gd"
-const CASE_PATH := "res://tests/test_case.gd"
 const DATA := "§8л-data"
-const EFFECTS := "§8л-effects"
-const POOL := "§8л-pool"
-const SCREEN := "§8л.5"
 const ISOLATION := "meta_test_"
 ## game-developer's MetaPerks.apply(): the meta's effects laid again by the steps now (the
 ## door's director.lay_meta() lays them, fixes the run's pools, fills the health).
@@ -69,9 +64,6 @@ const PRICES := {
 	&"reroll": [270, 680],
 	&"head_start": [480, 1140],
 }
-## Rules 8ya-a.7 (task 22, 8f31dc2): «Стабилизатор» 2 steps (70, 100) once the ampoule is in the
-## code (game-developer's slice C); 3 before it.
-const AMPOULE_22 := "&\"psychosis/ampoule_floor\":"
 const DOCTOR: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit"]
 const ENGINEER: Array[StringName] = [&"fists", &"drive", &"cock", &"mod_arson", &"long_dash", &"mod_casing", &"ratchet", &"mod_chain", &"dash_charge"]
 const TEACHER: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start"]
@@ -193,7 +185,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 ## The prices of `id`'s steps as the rules now have them (8ya-a.7: «Стабилизатор» 2 with the ampoule).
 func _prices(id: StringName) -> Array:
 	var prices: Array = PRICES[id]
-	if id == &"stabilizer" and code_holds(AMPOULE_22):
+	if id == &"stabilizer":
 		return prices.slice(0, 2)
 	return prices
 
@@ -338,17 +330,8 @@ func _glitch_psychosis() -> float:
 
 # --- 7: the isolation ---------------------------------------------------------------------
 
-func _isolated() -> bool:
-	if FileAccess.get_file_as_string(CASE_PATH).contains(ISOLATION) and code_holds(DATA):
-		return true
-	pending("rules 8l.7: a test's purchases stay in it - awaits `%s` in test_case.gd and `%s`" % [ISOLATION, DATA])
-	return false
-
-
 ## 7: a test buys «Здоровье» in the runner's meta of its own...
 func test_isolation_1_a_test_buys() -> bool:
-	if not _isolated():
-		return true
 	check(MetaStore.file().contains(ISOLATION) and MetaStore.file() != MetaStore.HEADLESS_PATH, "§8л.7 a test's meta is a file of its own: %s" % MetaStore.file())
 	check_eq(MetaStore.scrap(), 0, "§8л.7 it starts empty: no scrap")
 	MetaStore.add_scrap(100)
@@ -360,8 +343,6 @@ func test_isolation_1_a_test_buys() -> bool:
 ## ...and the next test sees none of it: no steps, nothing spent, no scrap, the hero's
 ## health as the rules give it.
 func test_isolation_2_the_next_test_sees_none() -> bool:
-	if not _isolated():
-		return true
 	check(MetaStore.file().contains(ISOLATION), "§8л.7 a test's meta of its own: %s" % MetaStore.file())
 	check_eq(_steps(&"health"), 0, "§8л.7 the test before bought «Здоровье»: none of it here")
 	check_eq(_spent(), 0, "§8л.7 nothing spent")
@@ -379,8 +360,6 @@ func test_isolation_2_the_next_test_sees_none() -> bool:
 ## «Карепин» 1 + 0.20 + 0.30 = x1.50 (in the cap it would be x1.30); a step at a time
 ## +10 / +5 / +5 %; the purchase stays when the run's upgrades go; meta/enabled 0 - none.
 func test_the_fists_past_karepin_s_cap() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8l.1: the fists past Karepin's cap (game-developer's MetaPerks)"):
-		return true
 	_fresh(1000)
 	await _setup(17010)
 	check_near(await _first_blow(), BLOW, "control: a first blow is 10, nothing bought", 0.01)
@@ -411,8 +390,6 @@ func test_the_fists_past_karepin_s_cap() -> bool:
 ## 4.32 (not 6 x 0.8 - 0.6 = 4.2); «Взвод» 3 alone 4.8, with «Циатим» 3.84, twice 3.2 (not
 ## 3.07, not 4); no «Взвод», «Циатим» twice 4 as before.
 func test_vzvod_outside_tsiatim_s_floor() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8l.1: the shared floor of the drum (game-developer's MetaPerks)"):
-		return true
 	_fresh(1000)
 	await _setup(17020)
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
@@ -474,8 +451,6 @@ func _run_pool() -> Array[String]:
 ## the next exit (lay_meta), not in the run it was bought in; meta/enabled 0 - the four
 ## though bought; meta/perks 0 - the seven as before 8л.
 func test_the_pool_of_four_actives_at_the_start() -> bool:
-	if not awaits_in(PERKS_PATH, POOL, "rules 8l.10: the pool of four (game-developer's MetaPerks)"):
-		return true
 	_fresh(2000)
 	await _setup(17030)
 	check_eq(_run_pool(), _names(ACTIVES_AT_START), "§8л.10 the run's pool at the start: «Импульс Гарина», «Стриж», «Помеха», «Синтез Корчатова»")
@@ -500,8 +475,6 @@ func test_the_pool_of_four_actives_at_the_start() -> bool:
 ## 1 (9730ca5): bought in the shelter, it acts this run - through the door the effect laid,
 ## the health full at the new max, the run's pool fixed with the module bought.
 func test_bought_in_the_shelter_acts_this_run() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8l.1: the meta laid at the shelter's door (game-developer's MetaPerks)"):
-		return true
 	_fresh(300)
 	await start_main(17035, SHELTER)
 	await physics_frames(10)
@@ -545,8 +518,6 @@ func _out() -> bool:
 ## short of scrap nothing; «ярус 2» rows not sold before the first win, sold after;
 ## tiers 3-4 never; kept in meta.cfg for the next run.
 func test_steps_bought_in_order_for_their_price() -> bool:
-	if not awaits_in(PERKS_PATH, DATA, "rules 8l.5: buying (game-developer's MetaPerks)"):
-		return true
 	for id: StringName in PRICES:
 		var prices := _prices(id)
 		for i in prices.size():
@@ -598,8 +569,6 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 ## steps go, their effects with them. F1 «сбросить мету» wipes the purchases and the tier
 ## and keeps the scrap.
 func test_the_reset_gives_back_what_was_spent() -> bool:
-	if not awaits_in(PERKS_PATH, DATA, "rules 8l.6: the reset (game-developer's MetaPerks)"):
-		return true
 	_fresh(1000)
 	await _setup(17050)
 	var before := MetaStore.scrap()
@@ -644,8 +613,6 @@ func test_the_reset_gives_back_what_was_spent() -> bool:
 ## 50/80 (psychosis/glitch_mid, glitch_high: the phantoms, the glitches, the bar and the
 ## scrap as one), «Навар» the scrap's multipliers +0.25.
 func test_the_doctor_s_steps() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8l: the doctor's effects (game-developer's MetaPerks)"):
-		return true
 	_fresh(20000)
 	_perks().call(&"open_tier", 2)
 	await _setup(17060)
@@ -703,8 +670,6 @@ func test_the_doctor_s_steps() -> bool:
 ## it was; «Длинный рывок» +15 % a step (x1.30 at two); «Храповик» the cost of Q -15 % a
 ## step (x0.7 at two); «Второй заряд рывка» +1, with two «Синапс» 4.
 func test_the_engineer_s_steps() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8l: the engineer's effects (game-developer's MetaPerks)"):
-		return true
 	_fresh(20000)
 	_perks().call(&"open_tier", 2)
 	await _setup(17070)
@@ -835,10 +800,6 @@ func _press_row(id: StringName) -> void:
 ## a step bought by Enter as a player would, for its price; short of scrap «мало лома»;
 ## all bought «всё куплено»; Esc closes it and the talk goes on; no one-run buys.
 func test_the_three_sell_on_their_screens() -> bool:
-	if not awaits_in(SCREEN_PATH, SCREEN, "rules 8l.5: the screens of the three (game-developer2's PerkShopScreen)"):
-		return true
-	if not awaits_in(PERKS_PATH, DATA, "rules 8l.5: the screens' data (game-developer's MetaPerks)"):
-		return true
 	_fresh(150)
 	await start_main(17080, SHELTER)
 	await physics_frames(10)
@@ -957,8 +918,6 @@ func _talking_ended() -> bool:
 ## 4 (meta/perks 1, the default): no screen «Перед подъёмом», the old lines of the one-run
 ## buys gone. meta/perks 0: as before 8л - the old line at the engineer's.
 func test_no_one_run_buys() -> bool:
-	if not awaits_in(SCREEN_PATH, SCREEN, "rules 8l.4: no one-run buys (game-developer2's PerkShopScreen)"):
-		return true
 	_fresh(200)
 	await start_main(17090, SHELTER.merged({&"meta/shop": 1.0}, true))
 	await physics_frames(10)

@@ -57,8 +57,6 @@ func _walk() -> Array[PackedStringArray]:
 
 
 func test_the_rooms_built_off_the_preload_are_the_same() -> bool:
-	if not awaits_text("class_name PropPreload", "rules 8n.6: the props asked at a run's start"):
-		return true
 	var plain := await _walk()
 	check_eq(plain.size(), ROOMS, "control: %d rooms walked without the preload" % ROOMS)
 	var shown := 0

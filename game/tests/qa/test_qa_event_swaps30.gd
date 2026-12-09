@@ -37,8 +37,6 @@ const ELITE_KNOBS := {
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0,
 }
-## game-developer's change after dfdbb66 (the lead): the exchange's cards without «В ЛОМ», Esc leaves them.
-const LEAVE_MARK := "&\"CARD_KEYS_LEAVE\""
 ## The elite's case writes scrap: its own meta file (qa_base.qa_meta_path).
 var META_PATH: String = qa_meta_path("event_swaps30")
 
@@ -68,8 +66,7 @@ func test_the_storekeeper_s_exchange_leaves_the_game_running() -> bool:
 		await finish()
 		return true
 	check_eq(overlay.cards.cards().size(), 3, "§8ш.3 the exchange: a choice of 3 new ones")
-	if code_holds(LEAVE_MARK):
-		check(not _scrap_shown(), "30.1 (the lead, game-developer's next) the exchange's cards: no «В ЛОМ» (it was a free scrap)")
+	check(not _scrap_shown(), "30.1 (the lead, game-developer's next) the exchange's cards: no «В ЛОМ» (it was a free scrap)")
 	var taken := StringName(overlay.cards.cards()[0]["id"])
 	await press_key(KEY_1)
 	await frames(2)
@@ -105,8 +102,6 @@ func test_the_storekeeper_s_exchange_leaves_the_game_running() -> bool:
 ## The storekeeper's cards left by Esc (the lead, game-developer's change after dfdbb66; till its
 ## marker PENDING): nothing taken, no scrap, the drum as it was, the game running.
 func test_the_storekeeper_s_cards_left_by_esc() -> bool:
-	if not awaits_text(LEAVE_MARK, "30.1: Esc on the exchange's cards"):
-		return true
 	check(await _to_the_event(30105, ResidentEvents.STOREKEEPER), "control: the storekeeper's event room")
 	if director.resident() == null:
 		await finish()

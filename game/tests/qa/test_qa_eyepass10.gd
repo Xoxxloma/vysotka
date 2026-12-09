@@ -110,8 +110,6 @@ static func _words(enemy: Node) -> Array:
 
 ## The blindness of a cursed shot: 0.85 dark, the hole over the hero.
 func test_the_blindness_lets_the_hero_through() -> bool:
-	if not awaits_text("const HALO_RADIUS", "rules 8c.16g: the blindness"):
-		return true
 	await _setup(10901)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	drum.install(1, &"kinetic")
@@ -144,8 +142,6 @@ func test_the_blindness_lets_the_hero_through() -> bool:
 
 ## The halo of the fist about 0.35 m, a flash as the drum charges; the loop's hint.
 func test_the_halo_the_flash_and_the_hint() -> bool:
-	if not awaits_text("const HALO_RADIUS", "rules 8c.16g: the halo and the hint"):
-		return true
 	await _setup(10902)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	drum.install(2, &"chain")
@@ -178,7 +174,7 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 		if text.contains("ПКМ"):
 			hint = text
 	# Rules 8d.20 (task 13) words it anew once its interface is in: «сильный удар / выстрел».
-	var words := "ПКМ — сильный удар / выстрел" if code_holds("провернуть камору") else "ПКМ — удар и выстрел"
+	var words := "ПКМ — сильный удар / выстрел"
 	check(hint.contains(words), "§8c.16g/§8d.20 the loop's hint «%s»: «%s»" % [words, hint])
 	check(not hint.contains("захват"), "§8c.16g no grab in the loop's hint")
 	await finish()
@@ -188,8 +184,6 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 ## A blow on the armour: «БРОНЯ: бей выстрелом» the first time a run, then «БРОНЯ»;
 ## 0.6 s. The shield: «ЩИТ: выстрел или сзади», then «ЩИТ».
 func test_the_armour_and_the_shield_say_so() -> bool:
-	if not awaits_text("const HALO_RADIUS", "rules 8c.16g: «БРОНЯ» / «ЩИТ»"):
-		return true
 	await _setup(10903)
 	# The drum out of charge: the fists only.
 	drum.install(2, &"chain")
@@ -260,8 +254,6 @@ func test_the_armour_and_the_shield_say_so() -> bool:
 
 ## The stripes at 70+ no thicker than 13 px (were 26); at the boss the glitches x0.5.
 func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
-	if not awaits_text("const HALO_RADIUS", "rules 8c.16g: the stripes"):
-		return true
 	await _setup(10904)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	var loop := tree.get_first_node_in_group(&"psychosis_loop")
@@ -291,8 +283,6 @@ func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
 ## The shot's line off the boss's name: her name on the line's own height - the line
 ## goes elsewhere, 0.12 of the screen off her name.
 func test_the_shot_caption_keeps_off_her_name() -> bool:
-	if not awaits_text("const HALO_RADIUS", "rules 8c.16g: the caption and her name"):
-		return true
 	await _setup(10905)
 	var boss: Enemy = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
 	boss.setup(null, arena.nav)

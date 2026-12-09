@@ -21,10 +21,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const MARK := "static func spots_on(layout: RoomLayout, mount: Dictionary"
 const HOLO := "res://art/hologram.gd"
-## game-developer's aim of the drawn face at 40+ (HeadTurn's weight instead of its angle).
-const FACE_AIM := "var weight: float = 0.0"
 ## R-71 (a93dea9): the slogan in the figure's plane - game-developer's code of it has this.
 const R71 := &"slogan_text"
 ## Rules 8d.16 (R-68): the slogans of order, as they are laid in two lines.
@@ -40,8 +37,6 @@ const SLOGANS_AD: Array[String] = [
 	"ЗАКРОЙТЕ\nГЛАЗА НА ВСЁ", "РЕАЛЬНОСТЬ\nУСТАРЕЛА", "ВСЕГО\n999 ЛОМА",
 ]
 const AD_EVERY := Vector2(3.5, 6.5)
-## The ad's code is known by the rules' own word in it.
-const AD := "ГОРИЗОНТ"
 var SLOGANS: Array[String] = []
 
 
@@ -49,12 +44,6 @@ static func _is_amber(c: Color) -> bool:
 	return c.s >= 0.4 and c.h >= 0.03 and c.h <= 0.15
 
 
-## R-72: the ad's slogans once its code is in, the order's before. 8н.13 (game-developer2):
-## its words move into the table of strings - the code keeps the keys HOLO_SLOGAN_*.
-func _ad() -> bool:
-	code_holds("")
-	var code := String(_game_sources.get(HOLO, ""))
-	return code.contains(AD) or code.contains("HOLO_SLOGAN")
 const LOOP := {
 	&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0,
 	&"player/max_hp": 100000.0, &"env/count_max": 0.0,
@@ -96,7 +85,7 @@ static func _drawn(holo: Node3D) -> PackedStringArray:
 
 
 func _setup(run_seed: int, psychosis: float) -> Node3D:
-	SLOGANS = SLOGANS_AD if _ad() else SLOGANS_ORDER
+	SLOGANS = SLOGANS_AD
 	await start_main(run_seed, LOOP)
 	no_hit_stop()
 	await stage()
@@ -179,13 +168,11 @@ static func _gaps(times: Array) -> Array[float]:
 ## 15-16 (R-68): its slogans, their letters and where they lie; its figure; see-through;
 ## no collision; holo/chance 0.6.
 func test_its_look_its_slogans_and_no_body() -> bool:
-	if not awaits_text(MARK, "rules 8d.15-16: the hologram"):
-		return true
 	var holo := await _setup(13501, 0.0)
 	var script := load(HOLO) as GDScript
 	# 8н.13: the slogans may be keys of the table of strings - read as the screen shows them.
 	var slogans: Array = (script.get_script_constant_map().get("SLOGANS", []) as Array).map(func(value: Variant) -> String: return ui_text(value))
-	check_eq(slogans, SLOGANS, "§8d.15-16 (%s) the six slogans of tier 1, two lines each" % ("R-72" if _ad() else "R-68"))
+	check_eq(slogans, SLOGANS, "§8d.15-16 (R-72) the six slogans of tier 1, two lines each")
 	for text: String in SLOGANS:
 		for line in text.split("\n"):
 			check(line.replace(" ", "").length() <= 14, "§8d.16 (R-68) a line of 14 letters at most: «%s»" % line)
@@ -253,15 +240,11 @@ func _check_slogan_r71(holo: Node3D) -> void:
 	# from the camera at 55°), its face to the camera on the floor's plane.
 	# R-73 comes with the ad (game-developer: one step with R-72): till then R-71's
 	# standing slogan and its letters of 0.35 m.
-	var r73 := _ad()
 	var face := slogan.global_basis.z.normalized()
 	var flat_face := Vector3(face.x, 0.0, face.z).normalized()
 	check(flat_face.dot(Vector3.BACK) >= 0.95, "§8d.16 (R-71, R-73) its slogan faces the camera: its face %s" % face)
 	var lean := rad_to_deg(asin(clampf(face.y, -1.0, 1.0)))
-	if r73:
-		check(lean >= 30.0 - 1.0 and lean <= 35.0 + 1.0, "§8d.16 (R-73) its slogan leaned back to the camera 30-35°: %.1f°" % lean)
-	else:
-		check(absf(lean) <= 5.0, "§8d.16 (R-71) its slogan stands: leaned %.1f°" % lean)
+	check(lean >= 30.0 - 1.0 and lean <= 35.0 + 1.0, "§8d.16 (R-73) its slogan leaned back to the camera 30-35°: %.1f°" % lean)
 	var skeleton := holo.get(&"skeleton") as Skeleton3D
 	var feet := INF
 	var figure_z := 0.0
@@ -298,13 +281,10 @@ func _check_slogan_r71(holo: Node3D) -> void:
 	check(thick or layers.size() >= 2, "§8d.16 (R-71) its letters volumetric: depth %s, layers at %s" % [thick, layers.keys()])
 	check(not depths.is_empty() and shaders_ok, "§8d.16 (R-71) its letters in the hologram's shader, the figure's")
 	var letter := float(holo.call(&"slogan_letter"))
-	if not r73:
-		check(letter >= 0.35 - 0.001, "§8d.16 (R-68, the lead for R-71) its letters 0.35 m at least: %.3f" % letter)
-	else:
-		check(letter >= 0.5 - 0.001, "§8d.16 (R-73) its letters 0.5 m at least: %.3f" % letter)
+	check(letter >= 0.5 - 0.001, "§8d.16 (R-73) its letters 0.5 m at least: %.3f" % letter)
 	# R-73: 14 px a letter at least from the game's camera (at 1080 lines): a letter's
 	# height along the panel's up, its ends put on the screen.
-	var camera := tree.root.get_camera_3d() if r73 else null
+	var camera := tree.root.get_camera_3d()
 	if camera != null:
 		camera.get_parent().call(&"snap_to_target")
 		var base := box.get_center()
@@ -312,8 +292,7 @@ func _check_slogan_r71(holo: Node3D) -> void:
 		var pixels := camera.unproject_position(base).distance_to(camera.unproject_position(top)) * 1080.0 / maxf(camera.get_viewport().get_visible_rect().size.y, 1.0)
 		check(pixels >= 14.0, "§8d.16 (R-73) its letter 14 px at least from the game's camera: %.1f px (1080 lines)" % pixels)
 	check(COLORS.signal_of(_slogan_colour(holo)) != COLORS.TEAL, "§8d.16 (R-71) its slogan no teal: %s" % _slogan_colour(holo))
-	if _ad():
-		check(_is_amber(_slogan_colour(holo)), "§8d.15 (R-72) the ad's slogan amber: %s" % _slogan_colour(holo))
+	check(_is_amber(_slogan_colour(holo)), "§8d.15 (R-72) the ad's slogan amber: %s" % _slogan_colour(holo))
 	# The beam: a cone from the projector up, no teal.
 	var beam := holo.find_child("Beam", true, false)
 	check(beam != null, "§8d.16 (R-71) a beam of light from the projector")
@@ -357,9 +336,6 @@ static func _bones_height(skeleton: Skeleton3D) -> float:
 ## he not; the glasses about 1.5 m, turning slowly, under the figure's own shader. At
 ## psychosis 40+ the cycle stops on the presenter (18).
 func test_the_ad_cycle_presenter_ripple_glasses() -> bool:
-	if not _ad():
-		pending("§8d.15 (R-72) the ad's cycle - awaits «%s» in hologram.gd" % AD)
-		return true
 	var holo := await _setup(13511, 0.0)
 	var phases: Dictionary = (load(HOLO) as GDScript).get_script_constant_map().get("Phase", {})
 	var name_of := {}
@@ -461,18 +437,13 @@ static func _own_width(node: Node3D) -> float:
 
 
 func test_under_40_its_slogans_change_every_6_to_8_s_and_it_glitches_every_5_to_10() -> bool:
-	if not awaits_text(MARK, "rules 8d.16: the hologram's rounds"):
-		return true
 	var holo := await _setup(13502, 0.0)
 	var seen := await _watch(holo, 50.0)
 	var texts: Array = seen["texts"]
 	var times: Array = texts.map(func(row: Array) -> float: return row[0])
 	var gaps := _gaps(times.slice(1))
 	check(gaps.size() >= 4, "control: its slogan changed: %d" % gaps.size())
-	if _ad():
-		check(gaps.all(func(g: float) -> bool: return g >= AD_EVERY.x - 2.0 * TICK and g <= AD_EVERY.y + 2.0 * TICK), "§8d.15 (R-72) its slogan with its phase, every 3.5-6.5 s: %s" % [gaps])
-	else:
-		check(gaps.all(func(g: float) -> bool: return g >= 6.0 - 2.0 * TICK and g <= 8.0 + 2.0 * TICK), "§8d.16 its slogan every 6-8 s: %s" % [gaps])
+	check(gaps.all(func(g: float) -> bool: return g >= AD_EVERY.x - 2.0 * TICK and g <= AD_EVERY.y + 2.0 * TICK), "§8d.15 (R-72) its slogan with its phase, every 3.5-6.5 s: %s" % [gaps])
 	for i in range(1, texts.size()):
 		check(texts[i][1] != texts[i - 1][1], "§8d.15 another slogan each time: «%s»" % texts[i][1])
 	var glitches: Array = seen["glitches"]
@@ -545,26 +516,19 @@ static func _most_turned(a: Array[Quaternion], b: Array[Quaternion]) -> float:
 ## 18, 22 (R-67): 40+ - his body still, his head on the hero within 25° after 0.5 s
 ## while he is within ±60° of the face; no violet under 70.
 func test_at_40_his_body_stills_and_his_head_follows_the_hero() -> bool:
-	if not awaits_text(MARK, "rules 8d.18: the hologram at 40+"):
-		return true
 	var holo := await _setup(13503, 0.0)
 	# Control: under 40 his body moves.
 	var before := _body_pose(holo)
 	await game_seconds(1.0)
 	check(_most_turned(before, _body_pose(holo)) >= 1.0, "control: under 40 his body moves: %.1f°" % _most_turned(before, _body_pose(holo)))
 	# At the moment it reaches 40: the hero 45° aside already, his face on him 0.5 s later.
-	code_holds("")
-	var aims := String(_game_sources.get(HOLO, "")).contains(FACE_AIM)
 	place_player(arena.to_global(AT + Vector3(sin(deg_to_rad(45.0)), 0.0, cos(deg_to_rad(45.0))) * 4.0))
 	await game_seconds(0.3)
 	drum.call(&"set_psychosis_total", 45.0)
 	await game_seconds(0.5)
 	var onset: float = await _head_facing(holo)
 	var onset_line := "§8d.22 (R-67) at 40+ from its first moment: his face on the hero 45° aside within 25° after 0.5 s: %+.1f°" % onset
-	if aims:
-		check(absf(onset - 45.0) <= 25.0, onset_line)
-	else:
-		print("NOTE held till the face's aim: %s" % onset_line)
+	check(absf(onset - 45.0) <= 25.0, onset_line)
 	before = _body_pose(holo)
 	await game_seconds(1.0)
 	check(_most_turned(before, _body_pose(holo)) <= 0.5, "§8d.18 (R-67) at 40+ his body still: %.1f°" % _most_turned(before, _body_pose(holo)))
@@ -575,7 +539,6 @@ func test_at_40_his_body_stills_and_his_head_follows_the_hero() -> bool:
 	place_player(arena.to_global(AT + Vector3.BACK * 4.0))
 	await game_seconds(0.6)
 	var straight: float = await _head_on_neck(holo)
-	var stand_in := not aims
 	for degrees: float in [-60.0, -30.0, 30.0, 60.0, -45.0, 0.0]:
 		var way := Vector3(sin(deg_to_rad(degrees)), 0.0, cos(deg_to_rad(degrees)))
 		place_player(arena.to_global(AT + way * 4.0))
@@ -584,10 +547,7 @@ func test_at_40_his_body_stills_and_his_head_follows_the_hero() -> bool:
 		check(absf(turned - degrees) <= 25.0, "§8d.22 (R-67) at 40+ his head turns to the hero %+.0f° aside within 25° after 0.5 s: %+.1f°" % [degrees, turned])
 		var facing: float = await _head_facing(holo)
 		var line := "§8d.22 (R-67) at 40+ his face on the hero %+.0f° aside within 25°: %+.1f°" % [degrees, facing]
-		if stand_in:
-			print("NOTE held till the face's aim: %s" % line)
-		else:
-			check(absf(angle_difference(deg_to_rad(facing), deg_to_rad(degrees))) <= deg_to_rad(25.0), line)
+		check(absf(angle_difference(deg_to_rad(facing), deg_to_rad(degrees))) <= deg_to_rad(25.0), line)
 	var seen := await _watch(holo, 12.0)
 	check(not bool(seen["violet"]), "§8d.18 at 40+ (under 70) no violet")
 	check((seen["glitched"] as Array).is_empty(), "§8d.18 at 40+ (under 70) its slogan whole")
@@ -598,8 +558,6 @@ func test_at_40_his_body_stills_and_his_head_follows_the_hero() -> bool:
 ## 18: 70+ and the break (100) - a violet glitch every 1-2 s; in it some letters of
 ## the slogan turned to signs, not all, the rest its own.
 func test_at_70_and_100_it_glitches_violet_every_1_to_2_s_its_slogan_torn() -> bool:
-	if not awaits_text(MARK, "rules 8d.18: the hologram at 70+"):
-		return true
 	for psychosis: float in [75.0, 100.0]:
 		var holo := await _setup(13504, psychosis)
 		await game_seconds(0.5)
@@ -633,8 +591,6 @@ func test_at_70_and_100_it_glitches_violet_every_1_to_2_s_its_slogan_torn() -> b
 ## only - one beside it on the same slogan, out of its own glitch, shows it whole; and
 ## each draws what it shows (its layers' text).
 func test_a_torn_slogan_tears_its_own_hologram_only() -> bool:
-	if not awaits_text(MARK, "rules 8d.18: the hologram at 70+"):
-		return true
 	var first := await _setup(13504, 75.0)
 	var plain := _slogan_text(first)
 	var second: Node3D = null

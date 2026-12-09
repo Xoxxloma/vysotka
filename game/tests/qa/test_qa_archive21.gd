@@ -7,7 +7,6 @@
 ## (set_breakthroughs) on a meta file of the test's own.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "static func real_weight"
 const REAL: Array[int] = [21, 22, 23, 24]
 const DRAWS := 600
 
@@ -38,8 +37,6 @@ func _real_share(psychosis: float, seed: int) -> float:
 ## 70+ (of 10 notes of the tier and 4 real ones: 4/14 = 0.29, then 8/18 = 0.44); before
 ## breakthrough 2 none even at 80.
 func test_reality_notes_by_breakthrough_and_psychosis() -> bool:
-	if not awaits_text(MARK, "rules 8ch.6: the notes from reality"):
-		return true
 	_fresh(2)
 	for psychosis: float in [0.0, 39.0]:
 		check_near(_real_share(psychosis, 9101), 0.0, "§8ч.6 (M) psychosis %.0f (under 40): no note from reality" % psychosis, 0.0001)

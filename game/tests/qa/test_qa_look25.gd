@@ -24,14 +24,6 @@
 ## ModuleEffects (marker_point).
 extends "res://tests/qa/qa_base.gd"
 
-const CURSOR := "class_name FightCursor"
-## The look A's marker in the code (game-developer's 21f93d2): his mask's pass.
-const LOOK_A := "static func silhouette_passes"
-## 8ya-d.7's markers (game-developer's 3ca6768): the jam said by the mark, the story's films.
-const JAM_SHOWN := "\"crossed\": true, \"letters\": letters, \"cursed\": false, \"jammed\": true"
-const FILMS := "func in_film"
-## §8як.13 (1a01a76): the enemies' red line by the silhouette (game-developer's EnemyLine).
-const ENEMY_LINE := "class_name EnemyLine"
 ## «Тонкая» line and ring: the line this many pixels at most, the ring's teal band this wide (m).
 const THIN_PX := 3.0
 const THIN_RING := 0.1
@@ -137,16 +129,9 @@ func _cursor_now() -> Dictionary:
 	return shown if not shown.is_empty() else _cursor.call(&"state_now")
 
 
-## Question 44 (e442b7c, the lead's default till the author's answer; game-developer-3's knob
-## chamber/mark_colors): the cursor's dot by the chamber's type by default - every active one the
-## hero's teal, grey and hollow before a misfire, violet the cursed one; at 1 the families of
-## 8ya-d.1. Till the code holds the knob, the families.
-const MARK_COLORS := "&\"chamber/mark_colors\":"
-
-
 ## True while the dot goes by the chamber's type (question 44's default), not 8ya-d.1's family.
 func _by_type() -> bool:
-	return code_holds(MARK_COLORS) and Tuning.f(&"chamber/mark_colors", 0.0) < 0.5
+	return Tuning.f(&"chamber/mark_colors", 0.0) < 0.5
 
 
 ## The dot's colour by the chamber under the hammer: by its type (question 44) or by 8ya-d.1's
@@ -198,8 +183,6 @@ func _not_red(state: Dictionary, where: String) -> void:
 ## before a misfire. Round the drum by Q: «Импульс» (teal), «Кинетик» (passive), «Разрядник»
 ## (amber), the cursed one (unsealed by the two put in, loop10's way).
 func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
-	if not awaits_text(CURSOR, "task 25 §11: the game's cursor (FightCursor)"):
-		return true
 	await _setup(25111)
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
 	drum.install(1, &"kinetic")
@@ -254,8 +237,6 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 ## Section 11 with 8ya-d.5g: an aim chamber's aim open - form 3 at the white circle's centre (the
 ## throw's point, on the screen); LMB closes the aim - form 2 again.
 func test_form_3_while_aiming_at_the_circle_s_centre() -> bool:
-	if not awaits_text(CURSOR, "task 25 §11: the game's cursor (FightCursor)"):
-		return true
 	await _setup(25112)
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
 	drum.install(1, &"arson")
@@ -297,13 +278,12 @@ func test_form_3_while_aiming_at_the_circle_s_centre() -> bool:
 		var want := &"teal" if _by_type() else &"amber"
 		check(dot is Color and _hue_family(dot) == want, "§8яд.5б, question 44 «Керогаз» next: the dot %s %s" % [want, dot])
 		# Question 44: at chamber/mark_colors 1 its family's amber (8ya-d.1).
-		if code_holds(MARK_COLORS):
-			knob(&"chamber/mark_colors", 1.0)
-			await physics_frames(3)
-			var family_dot: Variant = _cursor_now().get("dot")
-			check(family_dot is Color and _hue_family(family_dot) == &"amber", "question 44 (chamber/mark_colors 1) «Керогаз» next: the dot amber %s" % [family_dot])
-			unknob(&"chamber/mark_colors")
-			await physics_frames(2)
+		knob(&"chamber/mark_colors", 1.0)
+		await physics_frames(3)
+		var family_dot: Variant = _cursor_now().get("dot")
+		check(family_dot is Color and _hue_family(family_dot) == &"amber", "question 44 (chamber/mark_colors 1) «Керогаз» next: the dot amber %s" % [family_dot])
+		unknob(&"chamber/mark_colors")
+		await physics_frames(2)
 		_not_red(state, "aiming")
 		await tap(&"punch")
 		await physics_frames(3)
@@ -316,8 +296,6 @@ func test_form_3_while_aiming_at_the_circle_s_centre() -> bool:
 ## Section 11: the arrow on a pause, in the shelter, with no hero (a menu); none on the gamepad;
 ## the size medium by default, small and large smaller and larger, live.
 func test_an_arrow_off_the_fight_none_on_the_gamepad_and_its_size() -> bool:
-	if not awaits_text(CURSOR, "task 25 §11: the game's cursor (FightCursor)"):
-		return true
 	check_eq(Settings.DEFAULTS.get(&"access/cursor_size"), Settings.CURSOR_MEDIUM, "§8яд.5г the size medium by default")
 	await _setup(25113)
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
@@ -403,8 +381,6 @@ static func _surfaces(mesh: MeshInstance3D) -> Array[Dictionary]:
 ## parts hide each other); the ring thin teal with a wider dark edge round it; the arrow at it,
 ## teal with a dark edge, along his aim; no soft spot. A creep as it was: its spot, no mask.
 func test_the_hero_s_look_a_in_a_fight() -> bool:
-	if not awaits_text(LOOK_A, "task 25 §9: the hero's look A (HeroLook.silhouette_passes)"):
-		return true
 	await _setup(25115)
 	var creep := await _a_creep(_centre + Vector3(4.0, 0.0, 2.0))
 	aim(Vector3.RIGHT)
@@ -499,16 +475,13 @@ func test_the_hero_s_look_a_in_a_fight() -> bool:
 				creep_mask = true
 				if next.next_pass is ShaderMaterial:
 					creep_lines.append(next.next_pass as ShaderMaterial)
-	if code_holds(ENEMY_LINE):
-		if COLORS.has_model(creep):
-			check(creep_mask, "§8як.13 the creep's mask after its toon (its line by the silhouette)")
-			check(not creep_lines.is_empty(), "§8як.13 the creep's line after its mask")
-			for line in creep_lines.slice(0, 1):
-				var colour: Variant = COLORS.shader_value(line, &"line_color")
-				check(colour is Color and COLORS.signal_of(colour) == COLORS.RED, "§8як.13 the enemy's line red: %s" % [colour])
-				check(is_equal_approx(float(COLORS.shader_value(line, &"width_px")), float(HeroLook.OUTLINE_PX)), "§8як.13 the enemy's line his width: %s px against %s" % [COLORS.shader_value(line, &"width_px"), HeroLook.OUTLINE_PX])
-	else:
-		check(not creep_mask, "§8яд.5г (section 9) the enemies' look unchanged: no mask on the creep")
+	if COLORS.has_model(creep):
+		check(creep_mask, "§8як.13 the creep's mask after its toon (its line by the silhouette)")
+		check(not creep_lines.is_empty(), "§8як.13 the creep's line after its mask")
+		for line in creep_lines.slice(0, 1):
+			var colour: Variant = COLORS.shader_value(line, &"line_color")
+			check(colour is Color and COLORS.signal_of(colour) == COLORS.RED, "§8як.13 the enemy's line red: %s" % [colour])
+			check(is_equal_approx(float(COLORS.shader_value(line, &"width_px")), float(HeroLook.OUTLINE_PX)), "§8як.13 the enemy's line his width: %s px against %s" % [COLORS.shader_value(line, &"width_px"), HeroLook.OUTLINE_PX])
 	if COLORS.has_model(creep):
 		check(creep_look.any(func(decal: Node) -> bool: return (decal as Decal).is_visible_in_tree()), "§8яд.5г the creep keeps its spot")
 	await _teardown()
@@ -520,8 +493,6 @@ func test_the_hero_s_look_a_in_a_fight() -> bool:
 ## the drum charged; out of the field bright again. The story's films (here the death's noise):
 ## no cursor, not the system's either.
 func test_the_jam_as_a_misfire_and_none_over_a_film() -> bool:
-	if not awaits_text(JAM_SHOWN, "rules 8ya-d.7: the jam said ahead (ChamberMark.next_of)"):
-		return true
 	# run/end_screen 0: a death is the game's own - its noise (a film), not the test harness's end screen.
 	await _setup(25116, {&"run/end_screen": 0.0})
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
@@ -546,20 +517,19 @@ func test_the_jam_as_a_misfire_and_none_over_a_film() -> bool:
 	await physics_frames(5)
 	check(not bool(drum.call(&"is_jammed")), "control: the field gone")
 	check(bool(_cursor_now().get("glow", false)), "§8яд.7 out of the field: bright again")
-	if code_holds(FILMS):
-		# A run's end asks for the scene again: caught (story19's way).
-		catch_restarts()
-		knob(&"player/hurt_invuln", 0.0)
-		var hit := HitInfo.new()
-		hit.amount = player.health.hp + 1000.0
-		player.health.apply_hit(hit)
-		var story := tree.get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
-		until = clock.now + 1.0
-		while story != null and not story.in_film() and clock.now < until:
-			await physics_frames(1)
-		check(story != null and story.in_film(), "control: the death's noise is a film")
-		var film: Dictionary = _cursor.call(&"state_now")
-		check_eq(film.get("kind"), FightCursor.Kind.NONE, "§8яд.7 over a film: no cursor")
-		check(not bool(film.get("system", true)), "§8яд.7 over a film: not the system's either")
+	# A run's end asks for the scene again: caught (story19's way).
+	catch_restarts()
+	knob(&"player/hurt_invuln", 0.0)
+	var hit := HitInfo.new()
+	hit.amount = player.health.hp + 1000.0
+	player.health.apply_hit(hit)
+	var story := tree.get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+	until = clock.now + 1.0
+	while story != null and not story.in_film() and clock.now < until:
+		await physics_frames(1)
+	check(story != null and story.in_film(), "control: the death's noise is a film")
+	var film: Dictionary = _cursor.call(&"state_now")
+	check_eq(film.get("kind"), FightCursor.Kind.NONE, "§8яд.7 over a film: no cursor")
+	check(not bool(film.get("system", true)), "§8яд.7 over a film: not the system's either")
 	await _teardown()
 	return true

@@ -15,7 +15,6 @@
 ## Until the code holds `elite/brute_scale`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "elite/brute_scale"
 const B := &"brute"
 ## Rules 8ж.4 with D-043.
 const PLAIN := 1.2
@@ -63,8 +62,6 @@ static func _model_scale(enemy: Node) -> float:
 ## 1 - his body's radius, his capsules, his model; the zones round him x his size, the
 ## reaches not; his health and damage the same at every size.
 func test_his_size_body_and_zones() -> bool:
-	if not awaits(MARK, "rules 8zh.4: the brute bigger"):
-		return true
 	await _start(14401)
 	var base := spawn(B, player.global_position + Vector3(6.0, 0.0, 0.0))
 	await physics_frames(3)
@@ -110,8 +107,6 @@ func test_his_size_body_and_zones() -> bool:
 ## 4: his damage the same at any size - a slam of the plain brute (x1.2) takes as much
 ## as a x1 one's. (Its reach x1.2: by his zones, above.)
 func test_his_slam_hurts_the_same() -> bool:
-	if not awaits(MARK, "rules 8zh.4: the damage not"):
-		return true
 	var hurt := {}
 	for row: Array in [[1.0, "x1"], [PLAIN, "plain"]]:
 		var knobs := {&"brute/damage": 25.0, &"brute/piston_range_min": 99.0, &"brute/charge_min_range": 99.0}
@@ -139,8 +134,6 @@ func test_his_slam_hurts_the_same() -> bool:
 ## the tier, plain and mirrored - through the doors and the corridors, between the
 ## assemblies.
 func test_the_biggest_brute_has_his_ways_in_every_room() -> bool:
-	if not awaits(MARK, "rules 8zh.4: the brute's ways"):
-		return true
 	await _start(14404)
 	var elite := spawn(B, player.global_position + Vector3(6.0, 0.0, 0.0), false, true)
 	await physics_frames(3)
@@ -175,8 +168,6 @@ func test_the_biggest_brute_has_his_ways_in_every_room() -> bool:
 ## kitchen, plain and mirrored, he comes up to the hero standing at a door's front
 ## within 20 s (not stuck between the assemblies or in a doorway).
 func test_the_brute_comes_through() -> bool:
-	if not awaits(MARK, "rules 8zh.4: the brute not stuck"):
-		return true
 	for id: StringName in [&"corridor_t", &"corridor_l", &"kitchen_v2"]:
 		for mirrored: bool in [false, true]:
 			# His piston and charge off: he walks up to strike (the piston stops him at 7 m).

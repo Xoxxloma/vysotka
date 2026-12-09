@@ -14,8 +14,6 @@ const HERO := Vector3(-6.0, 0.0, 2.0)
 const EXACT := {&"psychosis/bonus_max": 0.0, &"creep/hp": 500.0, &"creep/damage": 0.0}
 ## No shot: for the walk alone.
 const NO_SHOT := {&"shooter/first_shot": 1000.0}
-## §8яз's marker in the code (game-developer's announced name).
-const LAST_ENEMY := "func is_last_in_room"
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -323,8 +321,6 @@ func test_in_the_reload_it_hides_behind_a_creep() -> bool:
 ## §8яз (the night bot's seed 50; b53f838): the last live enemy of a room never keeps its distance -
 ## a lone shooter 4 m from the hero stands (it would back off to 7 with company) and shoots as ever.
 func test_the_last_enemy_stands_and_shoots() -> bool:
-	if not awaits_text(LAST_ENEMY, "rules 8ya-z: the last enemy stands (Enemy.is_last_in_room)"):
-		return true
 	await _setup(3415)
 	var shooter := spawn(&"shooter", HERO + Vector3(4.0, 0.0, 0.0), true) as Shooter
 	await game_seconds(1.5)

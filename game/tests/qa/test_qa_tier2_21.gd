@@ -20,7 +20,6 @@
 ## summary(), basement_exit(), RunLog.snapshot().
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name Tiers"
 const TIER2 := {
 	&"run/structure": 1.0, &"run/tiers": 2.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
@@ -198,8 +197,6 @@ func _a_door() -> StringName:
 ## opens at her fall (tier_reached 2, 8ya-g.4 as 59b961d set it). (It was: the first win ended
 ## the run and opened tier 2.)
 func test_the_trio_s_first_win_still_ends_the_run() -> bool:
-	if not awaits_text(MARK, "rules 8s.1: the run through two tiers"):
-		return true
 	_fresh_meta(1)
 	await _start(21101, {&"run/start_at_boss": 1.0, &"player/max_hp": 100000.0})
 	check_eq(MetaStore.tier_reached(), 1, "control: a fresh save - tier 2 not reached yet")
@@ -219,8 +216,6 @@ func test_the_trio_s_first_win_still_ends_the_run() -> bool:
 ## halved, the doors shut, E at the way up - room 1 of tier 2, 8-9 rooms; health, the
 ## modules, psychosis and the scrap carried.
 func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
-	if not awaits_text(MARK, "rules 8s.1-2: the stairs"):
-		return true
 	_fresh_meta(2)
 	await _start(21102, {&"run/start_at_boss": 1.0, &"player/max_hp": 400.0, &"tier/rest_heal": 17.0})
 	player.health.invulnerable = true
@@ -278,8 +273,6 @@ func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 ## roles, damage x1.2 (the creep's hit on the hero), measured on a spawned one of each in
 ## room 1 of tier 1 and of tier 2.
 func test_tier_2_s_numbers_on_tier_2_only() -> bool:
-	if not awaits_text(MARK, "rules 8s.6: tier 2's numbers"):
-		return true
 	_fresh_meta(2)
 	var hp_1 := {}
 	await _start(21103, {&"player/max_hp": 100000.0}, false)
@@ -334,8 +327,6 @@ func _a_creep_s_hit() -> float:
 ## fork; room 1's scrap x1.5; the record: each room's tier 2, the paths workshop / cable /
 ## store.
 func test_tier_2_s_plan_its_fork_its_scrap_and_record() -> bool:
-	if not awaits_text(MARK, "rules 8s.3: tier 2's plan"):
-		return true
 	_fresh_meta(2)
 	check(await _to_tier_2_room_1(21105, {&"player/max_hp": 100000.0}), "control: in tier 2's room 1")
 	var first := _match(HUD_ROOM_2, _hud())
@@ -377,8 +368,6 @@ func test_tier_2_s_plan_its_fork_its_scrap_and_record() -> bool:
 ## 6: a fighting room's scrap on tier 2 x1.5 (§8б.17's by its type; run/rewards 1, as the game
 ## comes) - room 1 of tier 2 of the first seed whose room 1 is a fight, a horde or an elite.
 func test_a_room_s_scrap_on_tier_2() -> bool:
-	if not awaits_text(MARK, "rules 8s.6: tier 2's scrap"):
-		return true
 	_fresh_meta(2)
 	var measured := false
 	for run_seed in range(21130, 21140):
@@ -407,8 +396,6 @@ func test_a_room_s_scrap_on_tier_2() -> bool:
 ## elite; his fall alone does not end it; all down - the end: «Ярус 2 · Цеха» on the end
 ## screen, the summary's tier 2 and «Цеха», the record's tier 2 and its time.
 func test_the_stand_in_ends_when_all_are_down() -> bool:
-	if not awaits_text(MARK, "rules 8s.12: the boss's stand-in"):
-		return true
 	_fresh_meta(2)
 	await _start(21106, {&"run/start_tier": 2.0, &"run/start_at_boss": 1.0, &"player/max_hp": 100000.0})
 	await physics_frames(5)
@@ -451,7 +438,7 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 		check_eq(int(elites[0][0]), 3, "§8с.12 the brigadier in wave 3: %s" % [elites])
 		# Rules 8ya-v.2 (task 24): no tier 1 enemy on tier 2 - the brute's slot is the loader's,
 		# the stand-in's brigadier an elite loader (it was an elite brute, §8с.1).
-		var brigadier_role := "loader" if code_holds("class_name Loader") else "brute"
+		var brigadier_role := "loader"
 		check(String(elites[0][1]).begins_with(brigadier_role), "§8с.1, §8яв.2 the brigadier an elite %s: %s" % [brigadier_role, elites])
 	check(held_from >= 0.0 and others > 0, "control: the brigadier down with others alive: %d" % others)
 	check(not ended_early, "§8с.12 his fall alone is not the end")
@@ -474,8 +461,6 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 ## N · …», N the rooms of the whole run (tier 1's and tier 2's: a death in its room 2 - one
 ## more than tier 1); the record: the death's tier 2, each tier's time, the rooms' tiers.
 func test_a_death_on_tier_2_its_summary_and_record() -> bool:
-	if not awaits_text(MARK, "rules 8s.8-9: the summary and the record"):
-		return true
 	_fresh_meta(2)
 	var knobs := {&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/basement": 0.0, &"run/start_at_boss": 1.0, &"player/max_hp": 400.0}
 	await _start(21107, knobs)
@@ -556,8 +541,6 @@ func test_a_death_on_tier_2_its_summary_and_record() -> bool:
 
 ## 1: run/tiers 1 - the old way: a win with tier 2 open still ends the run with her.
 func test_run_tiers_1_ends_the_run_with_her() -> bool:
-	if not awaits_text(MARK, "rules 8s.1: run/tiers 1"):
-		return true
 	_fresh_meta(2)
 	await _start(21108, {&"run/tiers": 1.0, &"run/start_at_boss": 1.0, &"player/max_hp": 100000.0})
 	check(await _her_fall(), "control: she fell")

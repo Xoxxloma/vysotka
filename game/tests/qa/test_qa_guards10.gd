@@ -34,10 +34,6 @@ const PLATES_ON_BONES := "const PLATES_MODEL := \"res://art/characters/brute/arm
 const PLATE_BONES: Array[String] = ["mixamorig_Spine2", "mixamorig_Spine1", "mixamorig_LeftArm", "mixamorig_RightArm", "mixamorig_LeftForeArm"]
 const PLATES_MIN := 5
 const PLATES_MAX := 5
-## Rules 8ya-d.5 (the author's task 25 §5): 10 blows of the fists counted break the armour, the
-## strong strike counts 3, the cracks at 5 and 8; 8ya-d.5b: the loader's armour in front, 180°.
-const ARMOR_HITS_KEY := "brute/armor_hits"
-const ARMOR_ARC_KEY := "loader/armor_arc_deg"
 const ARMOR_HITS := 10
 const STRIKE_COUNTS := 3
 const CRACK_2 := 8
@@ -115,24 +111,21 @@ static func _seen(nodes: Array) -> Array:
 ## piston), no sheen any more.
 func _check_marked(armor: Node) -> void:
 	var plates: Array = armor.call(&"plates")
-	if code_holds(PLATES_ON_BONES):
-		var bones: Dictionary = {}
-		for plate: Node3D in plates:
-			check(plate.is_visible_in_tree(), "§8g.7 the plate %s seen on him" % plate.name)
-			var walker: Node = plate.get_parent()
-			while walker != null and not walker is BoneAttachment3D:
-				walker = walker.get_parent()
-			check(walker != null, "§8g.7 the plate %s on a bone of his" % plate.name)
-			if walker != null:
-				bones[String((walker as BoneAttachment3D).bone_name)] = true
-		check(plates.size() >= PLATES_MIN and plates.size() <= PLATES_MAX, "§8g.7 (R-63) %d-%d plates: %d" % [PLATES_MIN, PLATES_MAX, plates.size()])
-		for bone: String in PLATE_BONES:
-			check(bones.has(bone), "§8g.7 a plate on %s (the chest, the belly, the shoulders, the left forearm): %s" % [bone, bones.keys()])
-		check(not bones.has("mixamorig_RightForeArm") and not bones.has("mixamorig_RightHand"), "§8g.7 none on the right forearm - the piston: %s" % [bones.keys()])
-		check(not bool(armor.call(&"is_shining")) and _seen(armor.call(&"sheen")).is_empty(), "§8g.8 with the plates on, no sheen")
-		return
-	check(_seen(plates).is_empty(), "§8g.8 no stand-in plate is seen on him: %d of %d" % [_seen(plates).size(), plates.size()])
-	check(bool(armor.call(&"is_shining")) and not _seen(armor.call(&"sheen")).is_empty(), "§8g.8 a metal sheen marks the armoured brute")
+	var bones: Dictionary = {}
+	for plate: Node3D in plates:
+		check(plate.is_visible_in_tree(), "§8g.7 the plate %s seen on him" % plate.name)
+		var walker: Node = plate.get_parent()
+		while walker != null and not walker is BoneAttachment3D:
+			walker = walker.get_parent()
+		check(walker != null, "§8g.7 the plate %s on a bone of his" % plate.name)
+		if walker != null:
+			bones[String((walker as BoneAttachment3D).bone_name)] = true
+	check(plates.size() >= PLATES_MIN and plates.size() <= PLATES_MAX, "§8g.7 (R-63) %d-%d plates: %d" % [PLATES_MIN, PLATES_MAX, plates.size()])
+	for bone: String in PLATE_BONES:
+		check(bones.has(bone), "§8g.7 a plate on %s (the chest, the belly, the shoulders, the left forearm): %s" % [bone, bones.keys()])
+	check(not bones.has("mixamorig_RightForeArm") and not bones.has("mixamorig_RightHand"), "§8g.7 none on the right forearm - the piston: %s" % [bones.keys()])
+	check(not bool(armor.call(&"is_shining")) and _seen(armor.call(&"sheen")).is_empty(), "§8g.8 with the plates on, no sheen")
+	return
 
 
 ## The brute's model (his look's), or null.
@@ -176,8 +169,6 @@ func _uncharge() -> void:
 ## 13: armoured, a punch 10 -> 2.5, the uncharged strike 12 -> 3; a push into a wall
 ## breaks nothing; a shot breaks it - then a punch is 10; plates, then none.
 func test_the_armour_takes_the_fists_to_a_quarter_till_a_shot_breaks_it() -> bool:
-	if not awaits("brute/armor_fist_scale", "rules 8c.13: the brute's armour"):
-		return true
 	await _setup(10301)
 	var brute := await _enemy(&"brute", _ahead(1.7))
 	var armor := _armor(brute)
@@ -247,8 +238,6 @@ func _hits(armor: Node) -> int:
 ## shot breaks it anyway); x0.25 each, the 10th too, whole after; its cracks at 5 and 8 (and
 ## they spark); its bar's cells the blows it still holds. Real presses, the drum out of charge.
 func test_ten_blows_of_the_fists_break_the_armour() -> bool:
-	if not awaits(ARMOR_HITS_KEY, "rules 8ya-d.5: the armour broken by the fists"):
-		return true
 	await _setup(10311)
 	var brute := await _enemy(&"brute", _ahead(1.7))
 	var armor := _armor(brute)
@@ -292,8 +281,6 @@ func test_ten_blows_of_the_fists_break_the_armour() -> bool:
 
 ## §8яд.5: one swing that struck two brutes counts once on each.
 func test_a_swing_counts_once_on_each_brute() -> bool:
-	if not awaits(ARMOR_HITS_KEY, "rules 8ya-d.5: a swing counted once"):
-		return true
 	await _setup(10312)
 	# Within the fists' 110° and 2.2 m, 1.35 m apart (their bodies clear of each other).
 	var left := await _enemy(&"brute", _ahead(1.6, -25.0))
@@ -319,10 +306,6 @@ func test_a_swing_counts_once_on_each_brute() -> bool:
 ## and counted; from behind whole and not counted. The loader without a target (it does not
 ## turn to the hero), turned by hand.
 func test_the_loader_s_armour_in_front_only() -> bool:
-	if not awaits_text("class_name Loader", "rules 8ya-d.5b: the loader's armour"):
-		return true
-	if not awaits(ARMOR_ARC_KEY, "rules 8ya-d.5b: the loader's armour in front only"):
-		return true
 	await _setup(10313)
 	var loader := (load(LOADER_SCENE) as PackedScene).instantiate() as Enemy
 	loader.setup(null, arena.nav)
@@ -356,8 +339,6 @@ func test_the_loader_s_armour_in_front_only() -> bool:
 ## chain; «Панцирь» on the hero does not; broken, a punch deals 10 and it never comes
 ## back; the plates fly off and are gone.
 func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
-	if not awaits("brute/armor_fist_scale", "rules 8c.13: a shot breaks the armour"):
-		return true
 	for module: StringName in [&"casing", &"wave", &"stun", &"chain"]:
 		await _setup(10302)
 		var brute := await _enemy(&"brute", _ahead(3.5))
@@ -372,7 +353,7 @@ func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
 		await tap(&"grab")
 		await game_seconds(0.6)
 		check(fired.size() > shots and fired[-1].get("module") == module, "control: «%s» fired with the strike" % module)
-		if module == &"wave" and code_holds(PLATES_ON_BONES):
+		if module == &"wave":
 			# Rules 8g.7 (R-63): the plates leave his bones and fly as debris; he stays in
 			# his own model; the debris gone in 3-4 s.
 			check(not plates_on.is_empty(), "control: plates on him before the shot")
@@ -390,9 +371,8 @@ func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
 			check(armor != null and (armor.call(&"plates") as Array).is_empty(), "§8c.13 the plates flew off and are gone")
 			if armor != null:
 				check(not bool(armor.call(&"is_shining")) and _seen(armor.call(&"sheen")).is_empty(), "§8g.8 broken, the metal sheen is gone too")
-			if code_holds(PLATES_ON_BONES):
-				await game_seconds(3.5)
-				check(_seen(plates_on).is_empty(), "§8g.7 (R-63) the debris gone in 3-4 s: %d left" % _seen(plates_on).size())
+			await game_seconds(3.5)
+			check(_seen(plates_on).is_empty(), "§8g.7 (R-63) the debris gone in 3-4 s: %d left" % _seen(plates_on).size())
 			brute.global_position = _ahead(1.7)
 			brute.clear_knockback()
 			place_player(HERO)
@@ -422,8 +402,6 @@ func _room_with_panel() -> EnvTarget:
 ## 1.5 m/s - broken by the hazard, though it does not hurt him; the first punch
 ## (0.75 m/s) does not; nobody's push (6 m/s on him) does not.
 func test_a_hazard_the_hero_knocked_him_into_breaks_the_armour() -> bool:
-	if not awaits("brute/armor_fist_scale", "rules 8c.13: a hazard breaks the armour"):
-		return true
 	for row: Array in [["punch", false], ["push", false], ["strike", true]]:
 		var target := await _room_with_panel()
 		check(target != null, "control: a room with a switchboard")
@@ -460,8 +438,6 @@ func test_a_hazard_the_hero_knocked_him_into_breaks_the_armour() -> bool:
 ## from 55 deg off deal nothing and push nothing; from 65 deg and from behind the blow
 ## lands and breaks the shield.
 func test_the_elite_s_shield_holds_120_deg_in_front() -> bool:
-	if not awaits("brute/armor_fist_scale", "rules 8c.14: the elite's shield"):
-		return true
 	for row: Array in [[0.0, "punch", true], [55.0, "punch", true], [0.0, "strike", true], [65.0, "punch", false], [180.0, "punch", false]]:
 		await _setup(10303)
 		var elite := await _enemy(&"creep", _ahead(1.5), true)
@@ -508,8 +484,6 @@ func test_the_elite_s_shield_holds_120_deg_in_front() -> bool:
 ## 14: a shot of the drum that touched her breaks it; a creep knocked into her
 ## faster than 6 m/s breaks it, slower not.
 func test_a_shot_or_a_creep_knocked_into_her_breaks_the_shield() -> bool:
-	if not awaits("brute/armor_fist_scale", "rules 8c.14: what breaks the shield"):
-		return true
 	for row: Array in [["shot", 0.0, true], ["knocked", 9.0, true], ["slow", 4.0, false]]:
 		await _setup(10304)
 		var elite := await _enemy(&"creep", _ahead(3.5), true)
@@ -537,8 +511,6 @@ func test_a_shot_or_a_creep_knocked_into_her_breaks_the_shield() -> bool:
 ## 14, R-46: `elite/shield_share` of the elites the waves bring are shielded - 0.5 of
 ## 160 (binomially), none at 0, all at 1, none outside the loop.
 func test_half_the_elites_come_shielded_in_the_loop_only() -> bool:
-	if not awaits("brute/armor_fist_scale", "rules 8c.14: the share of shields"):
-		return true
 	var scene: PackedScene = ROLE_SCENES[&"creep"]
 	for row: Array in [[7.0, 0.5, 160], [7.0, 0.0, 40], [7.0, 1.0, 40], [1.0, 1.0, 40]]:
 		await _setup(10305, {&"drum/preset": row[0], &"elite/shield_share": row[1]})
@@ -570,17 +542,10 @@ func test_a_brute_without_armour_has_no_sheen() -> bool:
 	await _setup(10307, {&"drum/preset": 1.0})
 	var brute := await _enemy(&"brute", _ahead(3.0))
 	check(_armor(brute) == null, "control: outside the loop the brute has no armour")
-	if code_holds(PLATES_ON_BONES):
-		# Rules 8g.7: with the plates' models there is no sheen at all; the plates are the
-		# armour's - none on a brute without armour.
-		var plates := brute.find_children("plate_*", "", true, false).filter(func(n: Node) -> bool: return n is Node3D and (n as Node3D).is_visible_in_tree())
-		check(plates.is_empty(), "§8g.7 no armour plates on a brute without armour: %d" % plates.size())
-		await _teardown()
-		return true
-	var meta: StringName = global_script(&"BruteArmor").get_script_constant_map().get("SHEEN_META", &"")
-	check(meta != &"", "control: the sheen's mark")
-	var shining := brute.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Node3D and n.has_meta(meta) and (n as Node3D).is_visible_in_tree())
-	check(shining.is_empty(), "§8g.8 no metal sheen on a brute without armour: %d" % shining.size())
+	# Rules 8g.7: with the plates' models there is no sheen at all; the plates are the
+	# armour's - none on a brute without armour.
+	var plates := brute.find_children("plate_*", "", true, false).filter(func(n: Node) -> bool: return n is Node3D and (n as Node3D).is_visible_in_tree())
+	check(plates.is_empty(), "§8g.7 no armour plates on a brute without armour: %d" % plates.size())
 	await _teardown()
 	return true
 
@@ -619,8 +584,6 @@ func _open_spot(clear: float) -> Vector3:
 ## 17: the armour broken by the shot - in the room's record {guard armor, cause
 ## shot, role brute} and in the tier's counts guards.armor.shot.
 func test_the_record_says_what_broke_the_armour() -> bool:
-	if not awaits("brute/armor_fist_scale", "rules 8c.17: what broke the armour"):
-		return true
 	await _setup(10306, {&"run/rewards": 1.0, &"run/structure": 1.0})
 	# The narrow rooms of the vent (game-developer2's vent_ducts, chambers of 6 x 6)
 	# have no 3.5 m round a spot: the brute stands within what is clear.

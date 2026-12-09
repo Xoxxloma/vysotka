@@ -11,7 +11,6 @@
 ## (make, is_warning, is_field), psychosis_accumulated.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func is_jammed"
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
 	&"psychosis/bonus_max": 0.0, &"drum/cursed_unseal": 2.0,
@@ -143,8 +142,6 @@ func _out_of_zone() -> Vector3:
 ## 8: the warning jams nothing (M3); in the field the recharge stands - by the time (M1) and by
 ## the fists (M1); out of it it goes on where it stood.
 func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
-	if not awaits_text(MARK, "rules 8t.8: the jam"):
-		return true
 	await _setup(22301)
 	var bag := await _enemy(&"creep", _ahead(1.5))
 	# Two chambers loaded: Q begins the recharge (loop10's).
@@ -192,8 +189,6 @@ func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
 ## 8: a charged strike in the field - a misfire: no module fired (the wave's 25 nowhere), the
 ## strike uncharged (12), the charge spent, the hammer on (M2).
 func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
-	if not awaits_text(MARK, "rules 8t.8: the shot in the field"):
-		return true
 	await _setup(22302)
 	var bag := await _enemy(&"creep", _ahead(1.5))
 	var side := await _enemy(&"creep", _ahead(3.5, 100.0))
@@ -233,8 +228,6 @@ func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 ## 8: the cursed chamber in the field - a misfire too: no glitch, no psychosis; its glitch
 ## stays loaded.
 func test_the_cursed_chamber_in_the_field_misfires_without_psychosis() -> bool:
-	if not awaits_text(MARK, "rules 8t.8: the cursed chamber"):
-		return true
 	await _setup(22303)
 	# The wave and «Кинетик» unseal the cursed chamber (drum/cursed_unseal 2).
 	drum.install(1, &"kinetic")

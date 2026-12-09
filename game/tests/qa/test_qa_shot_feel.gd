@@ -13,8 +13,6 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0}
-## §8к.11: the marker - game-developer's drum_arm.gd names the rule by its new sizes.
-const BRACELET := "§8к.11"
 ## The drum as it was (1 December to b4a0fdc): its body 28 cm across, 22 cm long; its
 ## chambers 8 cm, centred on its rim - 36 cm across with them. The rule: «примерно вдвое
 ## меньше в поперечнике и втрое короче ... каморы мельче, по ободу». My reading: across
@@ -122,8 +120,6 @@ func _turn_after(action: StringName) -> Dictionary:
 
 
 func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_f_and_q() -> bool:
-	if not awaits("drum/preset", "rules 3a: the drum on the arm and the circle"):
-		return true
 	await _setup(4901, 3)
 	var arm := _arm()
 	check(arm != null, "§3a the hero wears the drum on his forearm (DrumArm)")
@@ -149,8 +145,6 @@ func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_f_and_q
 ## 4A: R spins the drum 2-3 turns in 0.5 s, on the arm and on the circle; the
 ## chamber under the hammer at the top after it.
 func test_a_spin_turns_the_drum_2_to_3_times_in_0_5_s() -> bool:
-	if not awaits("drum/preset", "rules 3a: the spin's turns"):
-		return true
 	await _setup(4902, 4)
 	if _arm() == null:
 		check(false, "§3a the hero wears the drum on his forearm (DrumArm)")
@@ -180,8 +174,6 @@ func _stop_after() -> float:
 
 ## A shot: a hit-stop of 0.06 s and a camera shake; a misfire: no hit-stop.
 func test_a_shot_stops_the_frame_0_06_s_and_shakes_a_misfire_does_not() -> bool:
-	if not awaits("drum/preset", "rules 3a: the hit-stop of a shot"):
-		return true
 	Events.camera_shake_requested.connect(_on_shake)
 	await _setup(4903, 1)
 	_shakes = 0
@@ -296,8 +288,6 @@ func _arm_on_forearm() -> DrumArm:
 ## §8к.11: the drum on the arm a bracelet - in a fight's room and in the shelter, its knobs'
 ## defaults as they were (drum/arm_scale 1, drum/arm_glow 0).
 func test_the_drum_on_the_arm_a_bracelet_everywhere() -> bool:
-	if not awaits_in("res://drum/drum_arm.gd", BRACELET, "rules 8k.11: the drum on the arm a bracelet (game-developer's DrumArm)"):
-		return true
 	check_near(DrumArm.TUNING[&"drum/arm_scale"], 1.0, "§8к.11 the knob drum/arm_scale 1 by default, as it was")
 	check_near(DrumArm.TUNING[&"drum/arm_glow"], 0.0, "§8к.11 the knob drum/arm_glow 0 by default, as it was")
 	for where: String in ["in a fight's room", "in the shelter"]:
@@ -325,8 +315,6 @@ func test_the_drum_on_the_arm_a_bracelet_everywhere() -> bool:
 
 ## The cursed chamber: a violet flash at the edges 0.25 s, a warp of the screen 0.3 s.
 func test_the_cursed_chamber_flashes_violet_0_25_s_and_warps_0_3_s() -> bool:
-	if not awaits("drum/preset", "rules 3a: the cursed chamber's flash"):
-		return true
 	await _setup(4905, 3)
 	var flash := _flash()
 	check(flash != null, "§3a the run has the cursed flash (CursedFlash)")
@@ -362,8 +350,6 @@ func test_the_cursed_chamber_flashes_violet_0_25_s_and_warps_0_3_s() -> bool:
 ## Four sounds, each its own: the click (Q), the shot, the dry misfire (short),
 ## the glitch.
 func test_click_shot_misfire_and_glitch_sound_each_its_own() -> bool:
-	if not awaits("drum/preset", "rules 3a: the sounds of the drum"):
-		return true
 	var heard: Dictionary = {}
 	await _setup(4906, 3)
 	heard["shot"] = await _sounds_of(&"drum_fire")

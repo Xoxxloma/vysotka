@@ -9,7 +9,6 @@
 ## PENDING till `func play_intro(` (game-developer's StoryDirector) is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func play_intro("
 const COMICS := "res://story/comics/%s.json"
 ## Rules 8як.10 (7c6bbbf, the author's pick; the task's 6-9 on 2-3 were the old storyboard): variant C,
 ## intro_c (story/intro_comic 1), 12 panels on 4 pages, ~1.5 min, one caption a panel of 1-2 long
@@ -59,8 +58,6 @@ func _meta_done() -> void:
 ## §1: each variant 6-9 panels on 2-3 pages, at most two captions a panel, a grey panel's text
 ## while there is no art, every caption's key in strings.csv with its Russian.
 func test_the_intro_6_to_9_panels_on_2_to_3_pages() -> bool:
-	if not awaits_text(MARK, "task 27 §1, §3: the intro's comic (game-developer's slice 5)"):
-		return true
 	var strings := _strings()
 	for id in VARIANTS:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(COMICS % id))
@@ -92,8 +89,6 @@ func test_the_intro_6_to_9_panels_on_2_to_3_pages() -> bool:
 ## §1, §3: a new game - the comic over everything, the hero in the basement under it; held E skips
 ## it into the basement; seen once, the next run opens without it.
 func test_a_new_game_plays_the_intro_then_the_basement() -> bool:
-	if not awaits_text(MARK, "task 27 §3: «Новая игра» -> the intro -> the basement"):
-		return true
 	_meta_fresh("intro27")
 	await start_main(27701, NEW_GAME)
 	await physics_frames(5)

@@ -1,38 +1,20 @@
-## Acceptance, rules 8g.9 as task 30.9 changed them (question 40, the author: «сделать так, чтобы
-## можно было проскальзывать сквозь пропы - это сделает драку динамичнее»; game-developer-3's
-## 3699538; the lead: QA's own, by keys, the knob's value from the rule). The knob
-## `player/dash_through`: 0 as before; 1 (а) the dash passes the small breakables and the covers
-## (break classes small and cover), walls, columns and machines (bearing) stop it, his run as before;
-## 2 (б) his run passes the small ones too (not covers, not machines); 3 (в) the dash passes all but
-## walls and columns. Its default is the variant §8г.9 names - read off design.md, not the code, so
-## the test follows the author's answer when it comes.
-## In the game (main.tscn), a room laid by hand into the arena (the waves stopped, the room
-## cleared): the hero dashes by the keys (a move key held, Space) from 2 m short of a thing 0.8 m
-## deep set across his way:
-##   - a cover: passed at the default (the whole dash, nothing of him inside it); with the knob 0
-##     it stops him in front, as before;
-##   - a column: stops him at every value; a machine: stops him but at (в);
-##   - walking into the cover at the default: it stops him;
-##   - the pit, as before at the default and at 0 (§2.13, D-040): walking, the rail holds him;
-##     dashing over it, he falls; a cover at the pit's edge that the dash ends inside: he comes
-##     out of it, never over the pit (no fall).
-## Rules 8yal.4 (task 31, question 40 answered «в» in the author's words: «рывок по-прежнему не проходит
-## сквозь проп, пробовал через станок»): `player/dash_through` 3 - the dash passes all but walls and
-## columns, the workshops' machines and their dressing too; the pit's rail and the roof's edge as ever;
-## his run as before. Its default read off 8yal.4 once the code's default is 3 (game-developer-3), 8g.9's
-## till then. In a real room of tier 2 (test_the_dash_passes_the_workshops_machines): the hero dashes
-## across its machines (bearing, not a column or a wall) from 1 m short of each, along the machine's
-## thin side where his start and the floor past it are free - he comes out past it every time (a dash
-## ended inside is pushed on out, 30.9), nothing of him in a body; his walk at the same machine stops.
+## Acceptance, rules 8g.9 as task 30.9 and 8yal.4 have them (question 40; the author's «в»: «рывок по-прежнему не
+## проходит сквозь проп, пробовал через станок»): the dash passes all but walls and columns - the covers, the
+## small breakables, the workshops' machines and their dressing; his run as before; the pit's rail and the
+## roof's edge as ever (§2.13, D-040). The tech pass's T4: by behaviour only - the variants' knob
+## (player/dash_through) goes in game-developer2's A2.
+## In the game (main.tscn), a room laid by hand into the arena (the waves stopped, the room cleared): the hero
+## dashes by the keys (a move key held, Space) from 2 m short of a thing 0.8 m deep set across his way - a
+## cover passed whole, a column stops him, a machine passed; walking into the cover stops him; the pit: walking,
+## the rail holds him; dashing over it, he falls; a cover at its edge the dash ends inside - out, never over the
+## pit. In a real room of tier 2 (test_the_dash_passes_the_workshops_machines): across its machines from 1 m
+## short of each, along the machine's thin side where his start and the floor past it are free - out past it
+## every time (a dash ended inside is pushed on out, 30.9), nothing of him in a body; his walk stops.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "&\"player/dash_through\":"
-const DASH_31 := "&\"player/dash_through\": 3.0"
 ## The kinds of the walls and the columns the dash never passes (RoomMounts.WALLS_OF's names).
 const NOT_PASSED: Array[String] = ["pillar", "column", "wall", "duct"]
 const T2_AT := {&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0}
-const DESIGN := "../docs/features/drum-brawl/design.md"
-const KNOB := &"player/dash_through"
 ## The thing across his way (z 2.0-2.8), the hero from z 4.0 dashing north (-z), 3.5 m.
 const THING := Rect2(-2.0, 2.0, 4.0, 0.8)
 const FROM := Vector3(0.0, 0.0, 4.0)
@@ -46,109 +28,44 @@ const KNOBS := {
 var _fell: int = 0
 
 
-## The default variant §8г.9 names for task 30.9 and the knob's value of each variant: {value, letter}
-## (value -1 when the rule cannot be read). `later`: §8ял.4's value instead (the author's answer «в»),
-## its letter by 30.9's list of the values.
-static func rule_default(later: bool = false) -> Dictionary:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join(DESIGN).simplify_path())
-	var letters: Dictionary = {}
-	var chosen := ""
-	var answered := -1
-	var section := ""
-	for line in text.split("\n"):
-		if line.begins_with("## "):
-			section = line
-		if section.begins_with("## 8ял") and line.contains("`player/dash_through` "):
-			var value := RegEx.create_from_string("`player/dash_through` (\\d)").search(line)
-			if value != null and answered < 0:
-				answered = int(value.get_string(1))
-		if not (line.contains("30.9") and line.contains("player/dash_through")):
-			continue
-		var picked := RegEx.create_from_string("вариант \\(([абв])\\)").search(line)
-		if picked == null:
-			continue
-		chosen = picked.get_string(1)
-		for found in RegEx.create_from_string("(\\d) — \\(([абв])\\)").search_all(line):
-			letters[int(found.get_string(1))] = found.get_string(2)
-	if later and answered >= 0:
-		return {"value": answered, "letter": letters.get(answered, "")}
-	for value: int in letters:
-		if letters[value] == chosen:
-			return {"value": value, "letter": chosen}
-	return {"value": -1, "letter": ""}
-
-
-func test_the_dash_through_covers_by_the_rule_s_default() -> bool:
-	if not awaits_text(MARK, "rules 8g.9 with task 30.9: player/dash_through"):
-		return true
-	var rule := rule_default(code_holds(DASH_31))
-	check(int(rule["value"]) >= 0, "control: §8г.9's default variant read off design.md (§8ял.4's once in the code): %s" % [rule])
-	if int(rule["value"]) < 0:
-		return true
-	var value := int(rule["value"])
+## §8ял.4 (the author's «в»): the dash passes a cover and a machine (bearing), never a column; his walk at a
+## cover stops (the rule only, not a knob: game-developer2's A2 drops player/dash_through).
+func test_the_dash_passes_all_but_walls_and_columns() -> bool:
 	await _start()
-	check_eq(roundi(Tuning.f(KNOB, -1.0)), value, "§8г.9 the game's default is the rule's (%s) = %d" % [rule["letter"], value])
-	# A cover across his way.
+	# A cover across his way: passed, its whole length.
 	var cover := await _dash_at([[THING, &"", RoomLayout.BREAK_COVER]])
-	if value >= 1:
-		check(cover.z < THING.position.y - 0.4, "§8г.9 (%s) the dash passes a cover: z %.2f, the cover %.1f-%.1f" % [rule["letter"], cover.z, THING.position.y, THING.end.y])
-		check(cover.z < FROM.z - DASH + 0.4, "§8г.9 (%s) its whole length through the cover: z %.2f" % [rule["letter"], cover.z])
-	else:
-		check(cover.z > THING.end.y, "§8г.9 (0) a cover stops the dash: z %.2f" % cover.z)
+	check(cover.z < THING.position.y - 0.4, "§8ял.4 the dash passes a cover: z %.2f, the cover %.1f-%.1f" % [cover.z, THING.position.y, THING.end.y])
+	check(cover.z < FROM.z - DASH + 0.4, "§8ял.4 its whole length through the cover: z %.2f" % cover.z)
 	# A column: never passed.
 	var column := await _dash_at([[THING, RoomTemplates.PILLAR, RoomLayout.BREAK_BEARING]])
-	check(column.z > THING.end.y, "§8г.9 a column stops the dash at every value: z %.2f" % column.z)
-	# A machine (bearing): stopped but at (в).
+	check(column.z > THING.end.y, "§8ял.4 a column stops the dash: z %.2f" % column.z)
+	# A machine (bearing): passed.
 	var machine := await _dash_at([[THING, &"", RoomLayout.BREAK_BEARING]])
-	if value >= 3:
-		check(machine.z < THING.position.y - 0.4, "§8г.9 (в) the dash passes a machine: z %.2f" % machine.z)
-	else:
-		check(machine.z > THING.end.y, "§8г.9 (%s) a machine stops the dash: z %.2f" % [rule["letter"], machine.z])
-	# His walk into the cover: stopped at every variant (б lets the small ones, not covers).
+	check(machine.z < THING.position.y - 0.4, "§8ял.4 the dash passes a machine: z %.2f" % machine.z)
+	# His walk into the cover: stopped.
 	var walked := await _walk_at([[THING, &"", RoomLayout.BREAK_COVER]])
-	check(walked.z > THING.end.y, "§8г.9 walking, a cover stops him: z %.2f" % walked.z)
+	check(walked.z > THING.end.y, "§8ял.4 walking, a cover stops him: z %.2f" % walked.z)
 	await finish()
 	return true
 
 
-## The knob at 0: as before - the cover stops the dash.
-func test_at_0_a_cover_stops_the_dash_as_before() -> bool:
-	if not awaits_text(MARK, "rules 8g.9 with task 30.9: player/dash_through 0"):
-		return true
-	await _start()
-	knob(KNOB, 0.0)
-	var cover := await _dash_at([[THING, &"", RoomLayout.BREAK_COVER]])
-	check(cover.z > THING.end.y, "§8г.9 dash_through 0: a cover stops the dash as before: z %.2f" % cover.z)
-	unknob(KNOB)
-	await finish()
-	return true
-
-
-## The pit as before (§2.13, D-040) at the default and at 0: the rail holds his walk; a dash over it
-## and he falls; a cover at its edge the dash ends inside - out of it, never over the pit.
+## The pit as before (§2.13, D-040): the rail holds his walk; a dash over it and he falls; a cover at its
+## edge the dash ends inside - out of it, never over the pit.
 func test_the_pit_s_edge_as_before() -> bool:
-	if not awaits_text(MARK, "rules 8g.9 with task 30.9: the pit"):
-		return true
 	await _start()
-	for value: float in [-1.0, 0.0]:
-		var tag := "the default" if value < 0.0 else "dash_through 0"
-		if value >= 0.0:
-			knob(KNOB, value)
-		# Walking north from 2 m short of the shaft's rail: it holds him.
-		var walked := await _walk_at([], SHAFT, Vector3(0.0, 0.0, 2.0))
-		check(_fell == 0 and walked.z > SHAFT.end.y, "§2.13 (%s) walking, the rail holds him: z %.2f, fell %d" % [tag, walked.z, _fell])
-		# Dashing over it: he falls.
-		await _dash_at([], SHAFT, Vector3(0.0, 0.0, 2.0))
-		check(_fell == 1, "§2.13 (%s) the dash over the rail: he falls (%d)" % [tag, _fell])
-		await _recover()
-		# A cover at the edge, the dash ending inside it: out of it, not over the pit.
-		await _dash_at([[Rect2(-1.0, 0.0, 2.0, 2.4), &"", RoomLayout.BREAK_COVER]], SHAFT, Vector3(0.0, 0.0, 4.5))
-		var out := player.global_position
-		check(_fell == 0, "§8г.9 (%s) a dash ended in a cover at the pit's edge: no fall" % tag)
-		check(not arena.over_pit(out, Player.BODY_RADIUS) and not player.body_blocked_at(out), "§8г.9 (%s) out of the cover, clear of the pit: %s" % [tag, out.snappedf(0.01)])
-		await _recover()
-		if value >= 0.0:
-			unknob(KNOB)
+	# Walking north from 2 m short of the shaft's rail: it holds him.
+	var walked := await _walk_at([], SHAFT, Vector3(0.0, 0.0, 2.0))
+	check(_fell == 0 and walked.z > SHAFT.end.y, "§2.13 walking, the rail holds him: z %.2f, fell %d" % [walked.z, _fell])
+	# Dashing over it: he falls.
+	await _dash_at([], SHAFT, Vector3(0.0, 0.0, 2.0))
+	check(_fell == 1, "§2.13 the dash over the rail: he falls (%d)" % _fell)
+	await _recover()
+	# A cover at the edge, the dash ending inside it: out of it, not over the pit.
+	await _dash_at([[Rect2(-1.0, 0.0, 2.0, 2.4), &"", RoomLayout.BREAK_COVER]], SHAFT, Vector3(0.0, 0.0, 4.5))
+	var out := player.global_position
+	check(_fell == 0, "§8ял.4 a dash ended in a cover at the pit's edge: no fall")
+	check(not arena.over_pit(out, Player.BODY_RADIUS) and not player.body_blocked_at(out), "§8ял.4 out of the cover, clear of the pit: %s" % out.snappedf(0.01))
+	await _recover()
 	await finish()
 	return true
 
@@ -156,8 +73,6 @@ func test_the_pit_s_edge_as_before() -> bool:
 ## 8yal.4: in tier 2's rooms as the game builds them (walked from room 1 by the fight's door, each
 ## cleared): dashes across up to 5 machines - out past each, in no body; his walk at the first stopped.
 func test_the_dash_passes_the_workshops_machines() -> bool:
-	if not awaits_text(DASH_31, "rules 8ял.4: the dash through the workshops' machines"):
-		return true
 	MetaStore.reach_tier(2)
 	var dashes: Array[String] = []
 	var problems: Array[String] = []

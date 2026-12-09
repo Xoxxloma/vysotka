@@ -45,11 +45,8 @@ const IN := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, 
 ## The markers of the parts.
 const ROOM := "E — выйти"
 const TITLE := "Убежище"
-const LAMP_KEY := "light/ally_lamp"
 const CALM := "var calm"
 const SPEED_KEY := "hero/shelter_speed"
-## §8к.9: game-developer2's dense zones (his marker).
-const ZONES := "basement_archive"
 ## §8к.9: the ways to the door and to the three's talk points, and a gap that is no trap.
 const PASSAGE := 1.6
 const FLUSH := 0.5
@@ -60,10 +57,6 @@ const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 const REACH := 1.6
 ## The hero's clips in the shelter: the lead's picks (README «Герой в убежище»).
 const CALM_WALKS: Array[String] = ["walk_calm", "walk_unarmed", "walk_sad"]
-## §8к.10: the markers - game-developer's HeroLook.is_outlined() (his letter, 5 December),
-## game-developer2's cabinet by the desk in the shelter's code.
-const OUTLINE_OFF := "func is_outlined"
-const BOOKCASE := "§8к.10"
 ## §8л.4-5: game-developer2's screens of the three (their marker): no drum and psychosis in
 ## a talk.
 const PERK_SCREEN := "res://ui/perk_shop_screen.gd"
@@ -93,9 +86,6 @@ const SHELTER_SPEED_LEAST := 1.75
 const CLIP_PACE := Vector2(0.8, 1.4)
 ## The shelter clips with a flight (both feet off the floor a moment): their slide by the planted foot.
 const FLIGHT_GAITS: Array[String] = ["jog"]
-## §8яд.6 (hero/shelter_speed 2.6): over HeroLook.CALM_WALK_MAX_RATE the shelter plays the run
-## slowed (game-developer2) - its pace x0.5-1.0.
-const CALM_RUN_MARK := "CALM_WALK_MAX_RATE"
 const RUN_PACE := Vector2(0.5, 1.0)
 ## §8к.9-10 (the author: «зону врача не трогать»): her place as accepted on 9dc5327 - the
 ## car's seat with the drip, the cart with the monitor and the rack; she by her seat, her
@@ -323,8 +313,6 @@ func _open_spot(from_three: float, from_door: float) -> Vector3:
 ## E by the door - true when the tier's room 1 came within 3 s. Till game-developer2's
 ## door (ROOM in the code) through the open doorway, as before §8к.
 func _out_by_door() -> bool:
-	if not code_holds(ROOM):
-		return await walk_through(Door.KIND_NEXT)
 	var door := _door()
 	if door == null:
 		return false
@@ -348,8 +336,6 @@ func _out_by_door() -> bool:
 ## the car to the bench and the cabinet (my reading of «тянутся ... к верстаку, шкафу
 ## учителя»: a cable within 1 m of each; the heater waits for its model).
 func test_the_shelter_wider_every_corner_someones() -> bool:
-	if not awaits_text(ROOM, "rules 8k.3: the wider shelter (game-developer2's room and door)"):
-		return true
 	await start_main(16101, IN)
 	await physics_frames(5)
 	check(_in_basement(), "control: the run opens in the shelter")
@@ -497,8 +483,6 @@ func _walks_into(layout: RoomLayout, a: Rect2, b: Rect2) -> bool:
 ## pocket shut all round: QA's dry run, 4 December); the doctor's zone's own pairs not
 ## measured (the author keeps it).
 func test_the_zones_dense_the_ways_kept() -> bool:
-	if not awaits_text(ZONES, "rules 8k.9: the shelter's dense zones (game-developer2's assemblies)"):
-		return true
 	await start_main(16108, IN)
 	await physics_frames(10)
 	var layout: RoomLayout = arena.layout
@@ -577,8 +561,6 @@ func test_the_zones_dense_the_ways_kept() -> bool:
 ## (still the shelter, no door taken, not past the doorway); E away from it does
 ## nothing; E by it - the tier's room 1.
 func test_the_heavy_door_lets_out_by_E_only() -> bool:
-	if not awaits_text(ROOM, "rules 8k.5: the heavy door (game-developer2's door)"):
-		return true
 	await start_main(16102, IN)
 	await physics_frames(5)
 	var door := _door()
@@ -665,8 +647,6 @@ static func _mesh_outlines(mesh: MeshInstance3D) -> Array:
 
 ## 6: no outline on any of the three - from afar, within reach, talking.
 func test_the_three_without_an_outline() -> bool:
-	if not awaits_text(LAMP_KEY, "rules 8k.6: the three without an outline (game-developer's lamps)"):
-		return true
 	await start_main(16103, IN)
 	await physics_frames(10)
 	var places := _places()
@@ -746,8 +726,6 @@ static func _in_game_frame(camera: Camera3D, point: Vector3) -> Variant:
 ## the seats: within 0.6 m of its rect, higher than 0.8 m); with the hero by him the
 ## lamp in the frame.
 func test_each_in_a_warm_light_of_his_own() -> bool:
-	if not awaits_text(LAMP_KEY, "rules 8k.6: their own warm lights (game-developer's lamps)"):
-		return true
 	await start_main(16104, IN)
 	await physics_frames(10)
 	var places := _places()
@@ -978,26 +956,18 @@ static func _one_of(clip: String, names: Array[String]) -> bool:
 ## fast): hero/shelter_speed 1.75 or more, on a brisk Mixamo walk (BRISK_WALKS) played near
 ## its own pace (CLIP_PACE: no calm walk played twice as fast); its feet as above.
 func test_the_hero_calm_in_the_shelter() -> bool:
-	if not awaits(SPEED_KEY, "rules 8k.7: the calm hero (game-developer's clips and speed)"):
-		return true
 	await start_main(16105, IN)
 	await physics_frames(10)
 	check(_look() != null and _look().has_model(), "control: the hero's model")
 	var calm_speed := Tuning.f(&"hero/shelter_speed", -1.0)
 	check(calm_speed > 0.5 and calm_speed < Tuning.f(&"player/speed", 7.0), "§8к.7 hero/shelter_speed a walk's, slower than the fight's: %.2f" % calm_speed)
-	var brisk := false
-	for clip in BRISK_WALKS:
-		brisk = brisk or code_holds(clip)
-	if brisk:
-		check(calm_speed >= SHELTER_SPEED_LEAST - 0.001, "§8к.10 hero/shelter_speed at least %.2f: %.2f" % [SHELTER_SPEED_LEAST, calm_speed])
-	else:
-		pending("rules 8k.10: the hero's brisk walk at 1.75 m/s - awaits %s in the game's code (game-developer)" % [BRISK_WALKS])
-	var walks: Array[String] = BRISK_WALKS if brisk else CALM_WALKS
-	# §8яд.6 (the author: «ещё на 50 %», 1.75 -> 2.6): a brisk walk at x1.7 of its pace looks
+	check(calm_speed >= SHELTER_SPEED_LEAST - 0.001, "§8к.10 hero/shelter_speed at least %.2f: %.2f" % [SHELTER_SPEED_LEAST, calm_speed])
+	var walks: Array[String] = BRISK_WALKS
+	# §8яд.6 (the author: «ещё на 50 %», 1.75 -> 2.6): a true walk at x1.7 of its pace looks
 	# fussy - over HeroLook.CALM_WALK_MAX_RATE the shelter plays the jog or the fight's run
 	# slowed to the knob (game-developer2): its clip the look's run_animation, x0.5-1.0.
 	var run_clip := ""
-	if code_holds(CALM_RUN_MARK) and _look() != null and _look().get(&"run_animation") != null:
+	if _look() != null and _look().get(&"run_animation") != null:
 		run_clip = String(_look().get(&"run_animation"))
 		walks = walks.duplicate()
 		walks.append(run_clip)
@@ -1044,8 +1014,6 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 ## hero where he stood; walking works (test_the_hero_calm_in_the_shelter). Control: in
 ## room 1 the punch swings and the dash dashes.
 func test_no_fight_in_the_shelter() -> bool:
-	if not awaits_in("res://player/player.gd", CALM, "rules 8k.7 (R-84): no fight in the shelter (game-developer's Player.calm)"):
-		return true
 	await start_main(16106, IN)
 	await physics_frames(10)
 	var events: Array[String] = []
@@ -1163,8 +1131,6 @@ func _screen_texts(text: String) -> PackedStringArray:
 ## (9730ca5, game-developer2's screens): the talk's line «E — улучшения · лом N» in place of
 ## the one-run buys - no drum and no psychosis in any talk.
 func test_no_game_hud_in_the_shelter() -> bool:
-	if not awaits_text(TITLE, "rules 8k.8: no game HUD in the shelter (game-developer2's HUD)"):
-		return true
 	var screens := FileAccess.file_exists(PERK_SCREEN) and FileAccess.get_file_as_string(PERK_SCREEN).contains(SCREENS_8L)
 	await start_main(16107, IN)
 	await physics_frames(10)
@@ -1294,8 +1260,6 @@ static func _keys(toons: Array[ShaderMaterial]) -> Array[float]:
 ## live from F1); in room 1 his outline - his teal silhouette, and (§8яд.5г, it was his
 ## ink) a thin teal line along his silhouette only, no ink.
 func test_the_hero_without_his_outline_in_the_shelter() -> bool:
-	if not awaits_in("res://art/hero_look.gd", OUTLINE_OFF, "rules 8k.10: the hero without his outline in the shelter (game-developer's HeroLook)"):
-		return true
 	await start_main(16109, IN)
 	await physics_frames(10)
 	check(_in_basement(), "control: the run opens in the shelter")
@@ -1363,8 +1327,6 @@ func test_the_hero_without_his_outline_in_the_shelter() -> bool:
 ## the room and to the game's camera (within 75 degrees), in the game's frame with the hero
 ## at the teacher's talk point. The cable to its new place: test_the_shelter_wider_every_corner_someones.
 func test_the_teachers_bookcase_by_his_desk() -> bool:
-	if not awaits_in("res://rooms/basement.gd", BOOKCASE, "rules 8k.10: the teacher's bookcase by his desk (game-developer2's shelter)"):
-		return true
 	await start_main(16110, IN)
 	await physics_frames(10)
 	var cabinet := _drawn("teacher_cabinet")

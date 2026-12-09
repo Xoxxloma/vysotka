@@ -123,8 +123,6 @@ func _a_door() -> StringName:
 
 ## Two tiers walked to the boss's door: every room, cleared, by the author's three finds.
 func test_the_rooms_of_a_tier_keep_their_holes_doorways_and_dark_doors() -> bool:
-	if not awaits_text("func floor_holes", "rules 8c.16v: the author's finds in the rooms"):
-		return true
 	var rooms := 0
 	var holes := 0
 	var doors := 0

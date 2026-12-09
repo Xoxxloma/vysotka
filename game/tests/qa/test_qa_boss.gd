@@ -107,14 +107,10 @@ func _has_phase(phase: int) -> bool:
 ## 1, 5: 1500; the cook first; phase 1 one turn each, cook -> cleaner -> concierge,
 ## 15 s a turn; then phase 2 - another persona, every 20 s, never the same twice.
 func test_phase_1_one_turn_each_in_order_15_s_then_phase_2_every_20_s() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the phases"):
-		return true
 	_b = await _setup(6801)
-	# §7a.1: 1500; 3000 since task 32 T1 (the author's balance, 8в.16б) - by the code's own line.
-	code_holds("")
-	var hp_rule := 3000.0 if String(_game_sources.get("res://enemies/boss.gd", "")).contains("&\"boss/hp\": 3000.0") else 1500.0
-	check_near(Tuning.default_of(&"boss/hp"), hp_rule, "§7a.1 boss/hp is %d" % int(hp_rule))
-	check_near(_b.health.max_hp, hp_rule, "§7a.1 she has %d" % int(hp_rule))
+	# §7a.1 as 8в.16б and task 32 T1 have it: 3000 (1500 before).
+	check_near(Tuning.default_of(&"boss/hp"), 3000.0, "§7a.1 boss/hp is 3000")
+	check_near(_b.health.max_hp, 3000.0, "§7a.1 she has 3000")
 	check_eq(_b.get(&"persona"), &"cook", "§7a.5 the fight starts as the cook")
 	var started := clock.now
 	var first := await _next_change(0, 20.0)
@@ -137,8 +133,6 @@ func test_phase_1_one_turn_each_in_order_15_s_then_phase_2_every_20_s() -> bool:
 
 ## 5: the switch lasts 1.75 s in phase 1; the blows on her x1.5 in it.
 func test_a_switch_lasts_1_75_s_in_phase_1_the_blows_on_her_x1_5() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the switch"):
-		return true
 	_b = await _setup(6802, {&"boss/switch_sec_1": 2.0})
 	check_near(await _glitch_span(4.0), 1.75, "§7a.5 phase 1: a switch of 1.75 s", 3.0 * TICK)
 	await finish()
@@ -208,8 +202,6 @@ func _check_switch(seen: Dictionary, wanted: float, label: String) -> void:
 ## in phase 1, 1.5 s in phase 2 (x1.5/1.75), 0.9 s in phase 3. Only its look changes
 ## (the glitch instead of the library's body clips). The hero 1.5 m from her.
 func test_the_switch_stuns_and_opens_her_for_1_75_1_5_and_0_9_s() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the switch"):
-		return true
 	_b = await _setup(6812, {&"boss/switch_sec_1": 1.0, &"boss/switch_sec_2": 3.0}, 1.5)
 	# Phase 1: her first switch, the cook to the cleaner.
 	var first := await _watch_switch(4.0)
@@ -244,8 +236,6 @@ func test_the_switch_stuns_and_opens_her_for_1_75_1_5_and_0_9_s() -> bool:
 
 ## 5: at 75 % in phase 1 an early switch to the next in turn, the timer reset to 15 s.
 func test_75_percent_switches_her_early_to_the_next_in_turn() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the early switch at 75 %"):
-		return true
 	_b = await _setup(6804)
 	await game_seconds(3.0)
 	await _down_to(_b, 0.74)
@@ -262,8 +252,6 @@ func test_75_percent_switches_her_early_to_the_next_in_turn() -> bool:
 ## like the 75 %; each once; a blow through both is one switch. Phase 1 ends with
 ## the switch after the concierge's turn: at 35 % or under, phase 3 at once.
 func test_in_phase_1_the_35_percent_is_only_an_early_switch() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): 35 % in phase 1"):
-		return true
 	_b = await _setup(6805)
 	await game_seconds(2.0)
 	# One blow through both thresholds: one switch, to the cleaner, still phase 1.
@@ -275,13 +263,6 @@ func test_in_phase_1_the_35_percent_is_only_an_early_switch() -> bool:
 	check(not _has_phase(3) and not _has_phase(2), "§7a.5 phase 3 does not come in the middle of phase 1: %s" % [phases])
 	await finish()
 	return true
-
-
-## Rules 8c.16g (8451e03, the lead): phase 3 never before the end of the first turn of
-## phase 2 - so all three phases are always seen. Till game-developer2's code holds it
-## (its marker `_phase2_turns` in boss.gd) the rule of task 7 is kept: phase 2 skipped.
-static func _phase_3_waits() -> bool:
-	return FileAccess.get_file_as_string("res://enemies/boss.gd").contains("_phase2_turns")
 
 
 ## The time of the first entry into `phase`, or -1.
@@ -297,8 +278,6 @@ func _phase_at(phase: int) -> float:
 ## (task 7 till the code holds it: phase 3 at once, phase 2 skipped). Phase 3's switches
 ## of 0.9 s every 10-12 s, never the same twice, no attack for 0.3 s after.
 func test_under_35_percent_after_phase_1_phase_3_at_once() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): phase 3"):
-		return true
 	_b = await _setup(6810, {&"boss/switch_sec_1": 2.0, &"boss/switch_sec_2": 4.0}, 1.5)
 	await game_seconds(0.5)
 	await _down_to(_b, 0.30)
@@ -306,21 +285,18 @@ func test_under_35_percent_after_phase_1_phase_3_at_once() -> bool:
 	while clock.now < until and not _has_phase(3):
 		await physics_frames(1)
 	check(_has_phase(3), "§7a.5 after the concierge's turn, under 35 %%, phase 3: %s" % [phases])
-	if _phase_3_waits():
-		check(_has_phase(2), "§8c.16g (8451e03) under 35 %% after phase 1 - phase 2 first, all three seen: %s" % [phases])
-		var second := _phase_at(2)
-		var third := _phase_at(3)
-		check(second > 0.0 and third > second, "§8c.16g phase 3 after phase 2")
-		if second > 0.0 and third > second:
-			check(third - second >= 4.0 - 0.3, "§8c.16g phase 3 not before the end of phase 2's first turn (4 s here): %.2f s after" % (third - second))
-			# The change of persona comes as its switch ends (up to 1.75 s on): waited for.
-			var wait := clock.now + 2.5
-			while clock.now < wait and not changes.any(func(c: Array) -> bool: return float(c[0]) >= third - 0.1):
-				await physics_frames(1)
-			var came: Array = changes.filter(func(c: Array) -> bool: return float(c[0]) >= third - 0.1 and float(c[0]) <= third + 2.0)
-			check(not came.is_empty() and came[0][2] == &"timer", "§8c.16g phase 3 with the change that ends the turn (the timer's), not her health's: %s; phase 3 at %.2f; all %s" % [came, third, changes])
-	else:
-		check(not _has_phase(2), "§7a.5 phase 2 skipped: %s" % [phases])
+	check(_has_phase(2), "§8c.16g (8451e03) under 35 %% after phase 1 - phase 2 first, all three seen: %s" % [phases])
+	var second := _phase_at(2)
+	var third := _phase_at(3)
+	check(second > 0.0 and third > second, "§8c.16g phase 3 after phase 2")
+	if second > 0.0 and third > second:
+		check(third - second >= 4.0 - 0.3, "§8c.16g phase 3 not before the end of phase 2's first turn (4 s here): %.2f s after" % (third - second))
+		# The change of persona comes as its switch ends (up to 1.75 s on): waited for.
+		var wait := clock.now + 2.5
+		while clock.now < wait and not changes.any(func(c: Array) -> bool: return float(c[0]) >= third - 0.1):
+			await physics_frames(1)
+		var came: Array = changes.filter(func(c: Array) -> bool: return float(c[0]) >= third - 0.1 and float(c[0]) <= third + 2.0)
+		check(not came.is_empty() and came[0][2] == &"timer", "§8c.16g phase 3 with the change that ends the turn (the timer's), not her health's: %s; phase 3 at %.2f; all %s" % [came, third, changes])
 	var states: Dictionary = _b.get_script().get_script_constant_map().get("State", {})
 	var windup := int(states.get("WINDUP", -1))
 	var count := changes.size()
@@ -344,9 +320,7 @@ func test_under_35_percent_after_phase_1_phase_3_at_once() -> bool:
 ## In phase 2 the 35 % brings phase 3 with a switch - 8c.16g: from its second turn at
 ## once (the health's switch); in its first turn not before that turn ends (the timer's).
 func test_in_phase_2_the_35_percent_brings_phase_3() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): 35 % in phase 2"):
-		return true
-	var turns := [1, 2] if _phase_3_waits() else [1]
+	var turns := [1, 2]
 	for turn: int in turns:
 		_b = await _setup(6811, {&"boss/switch_sec_1": 1.0, &"boss/switch_sec_2": 6.0})
 		var until := clock.now + 12.0
@@ -368,7 +342,7 @@ func test_in_phase_2_the_35_percent_brings_phase_3() -> bool:
 		until = clock.now + 3.0
 		while clock.now < until and not _has_phase(3):
 			await physics_frames(1)
-		if turn == 1 and _phase_3_waits():
+		if turn == 1:
 			check(not _has_phase(3), "§8c.16g 35 %% in phase 2's first turn: no phase 3 yet: %s" % [phases])
 			until = clock.now + 8.0
 			while clock.now < until and not _has_phase(3):
@@ -387,8 +361,6 @@ func test_in_phase_2_the_35_percent_brings_phase_3() -> bool:
 
 ## 5: the drum's stun cuts 5 s off her timer - never in phase 1, once a turn in 2-3.
 func test_a_stun_cuts_5_s_once_a_turn_never_in_phase_1() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the stun cut"):
-		return true
 	_b = await _setup(6806)
 	await game_seconds(2.0)
 	var left := float(_b.call(&"switch_left"))
@@ -419,8 +391,6 @@ func test_a_stun_cuts_5_s_once_a_turn_never_in_phase_1() -> bool:
 ## 4, the cook's knives (4a3fc8f): 7 at once in a fan of 70° at the hero, 18 m/s,
 ## each the model of a kitchen knife (its node Blade) while the model is there.
 func test_the_knives_are_7_in_a_fan_of_70_at_18_m_s_and_look_like_knives() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.4 (task 7): the knives"):
-		return true
 	_b = await _setup(6810, {&"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0}, 8.0)
 	# Q-26 (fixed in 9eadccd): a block stands behind her here (Obstacle1); the fan's
 	# edge knives were lost in it while they started behind her back.
@@ -495,8 +465,6 @@ func test_the_knives_are_7_in_a_fan_of_70_at_18_m_s_and_look_like_knives() -> bo
 ## at her ladle's point in the throw's windup, about 1 m behind her back; a block
 ## behind her took the fan's edge knives at once (6 of 7, the fan 58°).
 func test_the_cooks_knives_start_before_her() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.4: where her knives start"):
-		return true
 	_b = await _setup(6812, {&"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0}, 8.0)
 	# How far ahead of her centre (towards the hero she throws at) each knife is when
 	# first seen (after at most one step of its flight, 0.3 m).
@@ -523,8 +491,6 @@ func test_the_cooks_knives_start_before_her() -> bool:
 
 ## 2: the hero's strong blow does not push her.
 func test_a_strong_blow_does_not_push_her() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.2 (task 7): no push"):
-		return true
 	_b = await _setup(6808, {&"boss/cook/speed": 0.0})
 	await game_seconds(0.5)
 	var at := _b.global_position
@@ -538,8 +504,6 @@ func test_a_strong_blow_does_not_push_her() -> bool:
 ## 4, the cook's blows on the hero by their numbers: 6 (the ladle), 12 (from above,
 ## the boil), 8 (a knife, a puddle) - nothing else.
 func test_the_cook_s_blows_by_their_numbers() -> bool:
-	if not awaits("boss/phase_3_from", "rules 7a.4 (task 7): the cook's attacks"):
-		return true
 	_b = await _setup(6809, {&"boss/switch_sec_1": 1000.0}, 1.5)
 	var until := clock.now + 14.0
 	while clock.now < until:

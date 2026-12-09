@@ -17,7 +17,6 @@
 ## over the cut; in vent_box a grate's frame hid the waist of one behind the mass.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "const MASS_KEY := &\"vent/mass_height\""
 const MASSES: Array[StringName] = [&"duct_wall", &"duct"]
 const HERO_RADIUS := 0.4
 const WAIST := 0.9
@@ -56,8 +55,6 @@ func _drawn_on(from: Vector3, to: Vector3) -> Array[String]:
 
 
 func test_one_close_behind_a_mass_is_seen_from_his_waist() -> bool:
-	if not awaits_text(MARK, "rules 8d.8 (R-67): the masses' measure"):
-		return true
 	await start_main(13301, {&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"env/count_max": 0.0})
 	no_hit_stop()
 	await stage()
@@ -136,8 +133,6 @@ func _drawn_top(rect: Rect2) -> float:
 ## vent's grate, a breach), and whatever else hangs on it, is drawn no higher than the
 ## mass is cut - not in the air over it (Q-30).
 func test_nothing_hangs_over_a_cut_mass() -> bool:
-	if not awaits_text(MARK, "rules 8d.8: the ways in on the cut masses"):
-		return true
 	await start_main(13302)
 	await stage()
 	var on_masses := 0

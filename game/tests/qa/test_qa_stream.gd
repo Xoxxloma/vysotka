@@ -281,8 +281,6 @@ func test_the_third_wave_comes_at_3_left_and_waits_a_shooter_3_s_at_most() -> bo
 
 
 func test_wave_set_3_by_its_table_and_the_default() -> bool:
-	if not awaits_text("&\"level/waves_set\": 3.0", "rules 8 D-041: wave set 3 by default"):
-		return true
 	check_near(Tuning.default_of(&"level/waves_set"), 3.0, "§8 D-041: wave set 3 is the default")
 	await _start(4007, {&"level/waves_set": 3.0})
 	await _play(8)

@@ -178,8 +178,6 @@ func _taken_by(act: Callable) -> float:
 ## the wave 25 - the hammer back on the wave (the empties and the sealed one
 ## skipped), the recharge 6 s; the next RMB at once is an uncharged strike of 12.
 func test_a_charged_strike_fires_the_chamber_at_the_blow_then_strikes_uncharged() -> bool:
-	if not awaits("drum/charge_per_hit", "rules 8c.6: the charged strike") or not awaits("strike/windup", "rules 8c.6: the charged strike"):
-		return true
 	await _setup(10201)
 	var bag := await _enemy(&"creep", _ahead(1.5))
 	var side := await _enemy(&"creep", _ahead(3.5, 100.0))
@@ -238,8 +236,6 @@ func test_a_charged_strike_fires_the_chamber_at_the_blow_then_strikes_uncharged(
 ## 5: 6 s with no swings; a punch that hit three - 0.4, not 1.2; a miss - 0; the
 ## strong strike - 0 (58b3cbc); a strike out of a dash - 0.4.
 func test_the_fists_charge_0_4_a_swing_that_hit() -> bool:
-	if not awaits("drum/charge_per_hit", "rules 8c.5: the fists charge"):
-		return true
 	await _setup(10202)
 	var three: Array[Enemy] = []
 	for degrees: float in [-35.0, 0.0, 35.0]:
@@ -271,17 +267,14 @@ func test_the_fists_charge_0_4_a_swing_that_hit() -> bool:
 		await game_seconds(0.2))
 	check_near(taken, 0.0, "§8c.5 a swing that hit nobody takes nothing", 2.0 * TICK)
 	await game_seconds(0.5)
-	if code_holds("&\"strike/windup\":"):
-		for i in three.size():
-			await _reset(three[i], _ahead(1.5, [-35.0, 0.0, 35.0][i]))
-		from = enemy_hits.size()
-		taken = await _taken_by(func() -> void:
-			await _rmb())
-		check(not _strike_hits(three[1], from).is_empty(), "control: the uncharged strike landed")
-		check_near(taken, 0.0, "§8c.5 (58b3cbc) the strong strike does not charge the drum", 2.0 * TICK)
-		await game_seconds(UNCHARGED_COOLDOWN)
-	else:
-		pending("rules 8c.5 (58b3cbc): the strong strike does not charge - awaits `strike/windup`")
+	for i in three.size():
+		await _reset(three[i], _ahead(1.5, [-35.0, 0.0, 35.0][i]))
+	from = enemy_hits.size()
+	taken = await _taken_by(func() -> void:
+		await _rmb())
+	check(not _strike_hits(three[1], from).is_empty(), "control: the uncharged strike landed")
+	check_near(taken, 0.0, "§8c.5 (58b3cbc) the strong strike does not charge the drum", 2.0 * TICK)
+	await game_seconds(UNCHARGED_COOLDOWN)
 	# A strike out of a dash: the hero 5 m behind the creep, dashing at it.
 	for enemy in three:
 		enemy.global_position = _ahead(30.0) if enemy != three[1] else _ahead(2.0)
@@ -315,8 +308,6 @@ func test_the_fists_charge_0_4_a_swing_that_hit() -> bool:
 ## 5 (8b.15): two «Циатим» - the base 3.84 floored at 4.0; the fists go under it
 ## (one swing: 3.6); «Рекуператор» 0.3 more a swing (0.7).
 func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bool:
-	if not awaits("drum/charge_per_hit", "rules 8c.5: the floor and «Рекуператор»"):
-		return true
 	var up := global_script(&"Upgrades")
 	await _setup(10203)
 	up.call(&"apply", {&"tsiatim": 2})
@@ -331,20 +322,17 @@ func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bo
 		await game_seconds(0.2))
 	check_near(taken, CHARGE, "§8c.5 the fists go under the floor: 4.0 - 0.4 = 3.6", 2.0 * TICK)
 	up.call(&"clear")
-	if code_holds("&\"strike/windup\":"):
-		up.call(&"apply", {&"recuperator": 1})
-		director.run.upgrades[&"recuperator"] = 1
-		await physics_frames(2)
-		await _q()
-		await _reset(bag, _ahead(1.5))
-		taken = await _taken_by(func() -> void:
-			await tap(&"punch")
-			await game_seconds(0.2))
-		check(not drum.is_ready(), "control: the drum still recharging for «Рекуператор»")
-		check_near(taken, CHARGE + 0.3, "§8c.5 «Рекуператор»: 0.4 + 0.3 = 0.7 a swing, past the floor", 2.0 * TICK)
-		up.call(&"clear")
-	else:
-		pending("rules 8c.5: «Рекуператор» in the loop - with slice 10.1 (`strike/windup`)")
+	up.call(&"apply", {&"recuperator": 1})
+	director.run.upgrades[&"recuperator"] = 1
+	await physics_frames(2)
+	await _q()
+	await _reset(bag, _ahead(1.5))
+	taken = await _taken_by(func() -> void:
+		await tap(&"punch")
+		await game_seconds(0.2))
+	check(not drum.is_ready(), "control: the drum still recharging for «Рекуператор»")
+	check_near(taken, CHARGE + 0.3, "§8c.5 «Рекуператор»: 0.4 + 0.3 = 0.7 a swing, past the floor", 2.0 * TICK)
+	up.call(&"clear")
 	await finish()
 	return true
 
@@ -352,8 +340,6 @@ func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bo
 ## 8, R-48: a passive chamber - «ОСЕЧКА · «Кинетик»», the strike uncharged (12),
 ## nothing fired, the hammer on, the recharge 6 s again; then 1.2 s before a strike.
 func test_a_passive_chamber_misfires_strikes_uncharged_and_spends_the_charge() -> bool:
-	if not awaits("drum/charge_per_hit", "rules 8c.8: the passive's misfire") or not awaits("strike/windup", "rules 8c.8: the passive's misfire"):
-		return true
 	# The cursed chamber kept sealed (the wave and «Кинетик» are 2 of the drum).
 	await _setup(10204, {&"drum/cursed_unseal": 4.0})
 	drum.install(1, &"kinetic")
@@ -406,8 +392,6 @@ func test_a_passive_chamber_misfires_strikes_uncharged_and_spends_the_charge() -
 ## 8 (3ab9ddb): the charged strike broken off in its windup - nothing fired, the
 ## drum still charged, the hammer where it was; RMB with nobody alive - the same.
 func test_a_strike_broken_off_or_with_nobody_alive_spends_nothing() -> bool:
-	if not awaits("drum/charge_per_hit", "rules 8c.8: nothing spent") or not awaits("strike/windup", "rules 8c.8: nothing spent"):
-		return true
 	await _setup(10205)
 	var bag := await _enemy(&"creep", _ahead(1.5))
 	await _ready_drum()
@@ -467,8 +451,6 @@ func _q_and_stand() -> float:
 ## active 6 s the fists charge (q_cost_mode 0), the pause 0.35 s; a passive half
 ## the recharge (3 s) the fists charge; q_cost_mode 1 - 5 s by itself.
 func test_q_prices() -> bool:
-	if not awaits("drum/charge_per_hit", "rules 8c.9: Q"):
-		return true
 	await _setup(10206)
 	var bag := await _enemy(&"creep", _ahead(1.5))
 	await _ready_drum()
@@ -527,8 +509,6 @@ func test_q_prices() -> bool:
 
 ## 9 (R-49): one «Циатим» - a passive's Q 0.5 x 4.8 = 2.4 s; q_cost_mode 1 still 5 s.
 func test_tsiatim_shortens_the_passive_s_half_not_the_5_s() -> bool:
-	if not awaits("drum/charge_per_hit", "rules 8c.9: «Циатим» and Q"):
-		return true
 	var up := global_script(&"Upgrades")
 	await _setup(10207)
 	up.call(&"apply", {&"tsiatim": 1})
@@ -587,8 +567,6 @@ static func _close(a: Color, b: Color) -> bool:
 ## next never lights them (a misfire ahead - it was grey steel); recharging dim in the next
 ## chamber's colour (it was dark).
 func test_the_fists_glow_by_the_charge_and_the_chamber() -> bool:
-	if not awaits("drum/charge_per_hit", "rules 8c.10: the fists glow"):
-		return true
 	await _setup(10208)
 	await _enemy(&"creep", _ahead(6.0))
 	drum.install(1, &"kinetic")

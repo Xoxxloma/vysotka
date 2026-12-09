@@ -21,11 +21,8 @@
 ## PENDING till `class_name Cutscene` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name Cutscene"
 const META := "res://run/meta_store.gd"
 const SCENE_ID := &"before_the_job"
-## game-developer's scene, its id in the code (b0429f0 had the system, not the scene).
-const SCENE_MARK := "before_the_job"
 const SKIP_WORDS := "удерживай E — пропустить"
 ## story/comics 0 (game-developer2, plan 26 A2): the scenes of task 19 under test here, not
 ## the breakthroughs' comics (ComicPlayer) that take their place at 1.
@@ -198,10 +195,6 @@ func _back_to_the_shelter() -> bool:
 ## lines, the fight still; then the counter 1, the shelter, the summary. A win over the Trio - no
 ## scene, the counter as it was (M).
 func test_the_first_win_plays_before_the_job_once() -> bool:
-	if not awaits_text(MARK, "rules 8n.12: the first breakthrough"):
-		return true
-	if not awaits_text(SCENE_MARK, "rules 8n.12: the first breakthrough - the scene in the code"):
-		return true
 	_fresh_meta(0)
 	check(await _pass_on_the_roof(19301), "control: the core fell")
 	check_eq(_started, [SCENE_ID] as Array[StringName], "§8яг.3 the first pass: «Перед делом»")
@@ -239,10 +232,6 @@ func test_the_first_win_plays_before_the_job_once() -> bool:
 
 ## 10: skipped by holding E 1 s (half a second does not), its ring filling; the caption.
 func test_holding_e_one_second_skips_the_scene() -> bool:
-	if not awaits_text(MARK, "rules 8n.10: skipping a scene"):
-		return true
-	if not awaits_text(SCENE_MARK, "rules 8n.10: skipping a scene - the scene in the code"):
-		return true
 	_fresh_meta(0)
 	check(await _pass_on_the_roof(19303), "control: the core fell")
 	var scene := _cutscene()
@@ -271,10 +260,6 @@ func test_holding_e_one_second_skips_the_scene() -> bool:
 ## 12 (2a7219b, e0adc9d): what the scene shows - the doctor's van (van_half model_v4), none
 ## of the house's signals (the LED boards, the eye, the posters, the holograms).
 func test_the_scene_s_van_and_no_house_signals() -> bool:
-	if not awaits_text(MARK, "rules 8n.12: the scene's look"):
-		return true
-	if not awaits_text(SCENE_MARK, "rules 8n.12: the scene's look - the scene in the code"):
-		return true
 	_fresh_meta(0)
 	check(await _pass_on_the_roof(19304), "control: the core fell")
 	await _steps(2.0)
@@ -304,10 +289,6 @@ func test_the_scene_s_van_and_no_house_signals() -> bool:
 ## first pass's scene «Продолжение следует» (story().end_card), then the menu - not the
 ## shelter; the counter 1.
 func test_the_slice_ends_on_to_be_continued() -> bool:
-	if not awaits_text(MARK, "rules 8n.12: the slice's end"):
-		return true
-	if not awaits_text("slice_build", "rules 8n.12: the slice's end - its switch in the code"):
-		return true
 	_fresh_meta(0)
 	# Static vars of StoryDirector (game-developer): set on its script, put back after.
 	var story_script := load("res://story/story_director.gd") as GDScript
@@ -344,8 +325,6 @@ func test_the_slice_ends_on_to_be_continued() -> bool:
 ## 11: the breakthroughs' counter in the save; the assemblies' «after breakthrough N» - 0
 ## for all of today's; one of N 1 not available at 0, available at 1.
 func test_the_counter_and_the_assemblies_after_a_breakthrough() -> bool:
-	if not awaits_text("after_breakthrough", "rules 8n.11: the assemblies after a breakthrough"):
-		return true
 	MetaStore.path = qa_meta_path("cutscene19")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	check_eq(int(_meta().call(&"breakthroughs")), 0, "§8н.11 a new save: 0 breakthroughs")

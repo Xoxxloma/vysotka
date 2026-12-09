@@ -51,8 +51,6 @@ const PANEL := "class_name PsychosisArc"
 ## Who may wear each signal: rules 7 of task 6; the gold band the allies' (§8и.6); with the panel
 ## (§8як.8) the health teal too.
 func allowed() -> Dictionary[StringName, Array]:
-	if not code_holds(PANEL):
-		return ALLOWED_TASK_6
 	var out := ALLOWED_TASK_6.duplicate(true)
 	(out[TEAL] as Array).append(&"health")
 	return out
@@ -240,8 +238,6 @@ static func signal_of(color: Color) -> StringName:
 ## #7FA9FF (not the health's), the drum's recharge ring a light #D3F4EF, the armour steel (no signal),
 ## the psychosis violet; no red in the circle, its edge or the arcs' backs.
 func test_the_panel_s_colours_by_8yak8() -> bool:
-	if not awaits_text(PANEL, "rules 8як.8: the panel's colours (game-developer-3's HudDial)"):
-		return true
 	var dial: Dictionary = (load("res://ui/hud_dial.gd") as Script).get_script_constant_map()
 	check(dial.has("COLOR_DASH") and (dial["COLOR_DASH"] as Color).is_equal_approx(Color("#7fa9ff")), "§8як.8 the dashes #7FA9FF: %s" % [dial.get("COLOR_DASH")])
 	check(dial.has("COLOR_RING") and (dial["COLOR_RING"] as Color).is_equal_approx(Color("#d3f4ef")), "§8як.8 the recharge ring #D3F4EF: %s" % [dial.get("COLOR_RING")])
@@ -270,8 +266,6 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners_on_capsules() -> boo
 ## «Импульс» (ChamberFx.impulse) and «Синтез» (its core's blast, 0.5 s in the air + 1.5 s of its
 ## draw); the rest after the playtest. The old drum keeps its looks (the wave's teal ring, above).
 func test_the_presets_chambers_effects_are_monochrome() -> bool:
-	if not awaits_text(MONOCHROME_22, "rules 8ya-d.5v: the chambers' monochrome effects"):
-		return true
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
 	await start_main(2705, {&"drum/preset": 3.0, &"creep/hp": 100000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
@@ -301,8 +295,6 @@ func test_the_presets_chambers_effects_are_monochrome() -> bool:
 ## «Керогаз» (its canister's landing and its fire), «Таран-привод», «Сцепка» - no teal, no amber, no
 ## red (violet stays the cursed one's alone). The presets' drum, two creeps to chain.
 func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
-	if not awaits_text(MONOCHROME_25, "rules 8ya-d.5v: the rest of the chambers' monochrome effects"):
-		return true
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
 	await start_main(2706, {&"drum/preset": 3.0, &"creep/hp": 100000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
@@ -314,8 +306,7 @@ func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
 	await game_seconds(0.5)
 	var rows: Array = [[&"stun", 0.25], [&"chain", 0.15], [&"casing", 0.3], [&"arson", 1.2], [&"ram_drive", 0.2], [&"coupling", 0.3]]
 	# «Стриж»'s trail and landing ring white too (game-developer-3's 8f5e018).
-	if code_holds(LUNGE_WHITE):
-		rows.push_front([&"lunge", 0.15])
+	rows.push_front([&"lunge", 0.15])
 	for row: Array in rows:
 		var id: StringName = row[0]
 		effects.cast(id)
@@ -424,8 +415,6 @@ func _owners_scene(models: float) -> void:
 	check_eq(signal_of(DrumWidget.COLOR_RECHARGE), VIOLET, "§10.8 the arc of the black chamber's recharge is violet")
 	check(not [RED, VIOLET].has(signal_of(DrumWidget.COLOR_RING)), "§10.8 the cooldown ring of the drum is no red or violet")
 	# §8як.8: the psychosis an arc the panel draws (its scale's ColorRects hidden) - the colour it draws in.
-	if not code_holds(PANEL):
-		check_eq(_signals(fight, overlay.hud.psychosis_bar, "Fill"), [VIOLET] as Array[StringName], "§10.8 the psychosis scale is violet")
 	check_eq(signal_of(overlay.hud.psychosis_bar.fill_color()), VIOLET, "§10.8, §8як.8 the psychosis' colour (its arc) violet")
 	check(not _signals(fight, overlay.hud.get_health_bar(), "").has(RED), "§10.8 full health is not red")
 	# The world: cold grey-blue, floor and walls lighter than every character's body
@@ -758,8 +747,6 @@ func test_the_ad_hologram_in_a_room_wears_no_signal() -> bool:
 ## at the desk gone), the cold lamp kept; the drum and the psychosis scale shown in a
 ## talk with the engineer and the doctor: read by each one and in the talk.
 func test_the_basement_wears_no_signal() -> bool:
-	if not awaits("run/basement", "rules 8z.2: the basement's colours"):
-		return true
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
 	await start_main(2703, {&"run/basement": 1.0, &"run/structure": 1.0})
@@ -830,8 +817,6 @@ func test_the_enemies_of_tier_2_wear_only_their_red() -> bool:
 ## brigadier's with his board - its emission map amber, the technics' ~0.085, not our ochre). As
 ## test_qa_brigade21 reaches it: tier 2's boss room, the Brigade held standing.
 func test_the_brigade_wears_only_its_red() -> bool:
-	if not awaits_text("class_name BrigadeWorker", "the Brigade's colours (game-developer-3's models)"):
-		return true
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
 	MetaStore.reach_tier(2)
@@ -881,8 +866,6 @@ func test_the_lift_wears_no_signal() -> bool:
 ## warns - the lead's art bible): the room of tier 2 with presses scanned while one warns - its red the
 ## danger's, nothing else of it a signal.
 func test_a_press_warns_in_its_red_only() -> bool:
-	if not awaits_text("class_name MachinePress", "the workshop's press (game-developer2, game-developer-3)"):
-		return true
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
 	await start_main(2709, {&"player/max_hp": 100000.0})
@@ -1144,12 +1127,6 @@ const FX_SHADERS := "res://drum/fx"
 const GLITCH_FX := &"glitch_fx"
 ## Rules 8ya-v.3a (task 24): the group of the controller's marks («БРАК») - a danger.
 const DEFECT_MARKS := &"defect_marks"
-## Rules 8ya-d.5v (task 25): the marker of the chambers' monochrome effects (ChamberFx's white flash).
-const MONOCHROME_22 := "FLASH_WHITE"
-## game-developer-3's monochrome of the rest of the chambers: «Разрядник»'s glow (his announced name).
-const MONOCHROME_25 := "FxDischargeGlow"
-## «Стриж» white (8f5e018): its trail's line.
-const LUNGE_WHITE := "_lunge_trace = _strip(from, from, PLAYER_RADIUS * 2.0, ChamberFx.FLASH_WHITE"
 
 
 ## An amber (the technics' orange, §8яб.8 before 8ya-d.5v): a hue of 0.05-0.11, saturated, lit.
@@ -1542,8 +1519,7 @@ func owner_of(node: Node) -> StringName:
 		if arena != null and walker.has_meta(&"neon_id") and StringName(walker.get_meta(&"neon_id")) == &"neon_hazard" and walker is Node3D and _at_a_hazard(walker as Node3D):
 			return &"danger"
 		# The art bible §2 (§8г.19): the room's screens ripple violet at the hero's
-		# glitch and some at psychosis 40+ - the screen's own (its timing:
-		# test_qa_neonroom13).
+		# glitch and some at psychosis 40+ - the screen's own.
 		if walker.is_in_group(NeonGlow.SCREENS_GROUP):
 			return &"screen"
 		# §8е.3 (D-049): the Housekeeper's LED board is a screen - violet on the

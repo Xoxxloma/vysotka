@@ -11,7 +11,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const MARK := "class_name LedBoard"
 const ROOMS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t", &"vent_ducts", &"vent_box", &"tech_floor"]
 const RING: Array[float] = [1.3, 1.6, 1.9]
 const TORSO: Array[float] = [0.9, 1.0, 1.1, 1.2, 1.3, 1.4]
@@ -112,8 +111,6 @@ func _measure(layout: RoomLayout) -> Dictionary:
 
 
 func test_the_floor_lighter_than_the_hero_in_every_room() -> bool:
-	if not awaits_text(MARK, "R-76: the floor lighter than the characters"):
-		return true
 	if not _rendered():
 		pending("R-76: the floor lighter than the hero - by frames; QA runs test_qa_floor13 without --headless")
 		return true

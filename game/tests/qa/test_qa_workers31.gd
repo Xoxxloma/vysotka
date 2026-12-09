@@ -14,12 +14,6 @@ extends "res://tests/qa/qa_base.gd"
 
 const WELDER := "res://enemies/welder.tscn"
 const INSPECTOR := "res://enemies/inspector.tscn"
-const WELDER_31 := "&\"welder/cooldown\": 2.0"
-const PERIOD_31 := "&\"inspector/period\": 4.0"
-const KEEP_31 := "&\"inspector/keep_min\": 5.0"
-const HINT := "&\"HINT_INSPECTOR\""
-## game-developer's marker of the inspector's own blow, and its hit's tag.
-const BLOW_31 := "&\"inspector/blow_damage\":"
 const BLOW_TAG := &"stamp_blow"
 const WARN := 0.6
 const BEAM := 2.0
@@ -47,9 +41,8 @@ const KNOBS := {
 ## 8yal.2: two rests of the welder by the hero standing 5 m off in the open - from a beam's end to the next
 ## warning; the warning and the beam as before.
 func test_the_welder_rests_2_s_between_beams() -> bool:
-	var new_rule := code_holds(WELDER_31)
-	var rest := REST if new_rule else REST_OLD
-	var tag := "§8ял.2" if new_rule else "§8яв.1 (before 8ял.2)"
+	var rest := REST
+	var tag := "§8ял.2"
 	await _start(31201)
 	var welder := _enemy(WELDER, HERO + Vector3(0.0, 0.0, -5.0))
 	var warned: Array[float] = []
@@ -90,16 +83,15 @@ func test_the_welder_rests_2_s_between_beams() -> bool:
 ## 8yal.3: his marks every 4 s (the stamps counted) on the hero in his sight, and the 5-6 m he keeps;
 ## the hint at the first mark of the run, not at the next.
 func test_the_inspector_marks_every_4_s_from_5_6_m() -> bool:
-	var period := PERIOD if code_holds(PERIOD_31) else PERIOD_OLD
-	var keep := KEEP if code_holds(KEEP_31) else KEEP_OLD
-	var hinted := code_holds(HINT)
+	var period := PERIOD
+	var keep := KEEP
 	await _start(31202)
 	var inspector := _enemy(INSPECTOR, HERO + Vector3(0.0, 0.0, -7.0))
 	# Not the room's last enemy (§8яз: the last keeps no distance): a creep standing in a far corner.
 	spawn(&"creep", arena.to_global(Vector3(12.0, 0.0, -8.0)))
 	var stamps: Array[float] = []
 	var seen := int(inspector.get(&"stamps"))
-	var hint_text := ui_text(&"HINT_INSPECTOR") if hinted else ""
+	var hint_text := ui_text(&"HINT_INSPECTOR")
 	var hint_first := false
 	var hint_later := false
 	var distances: Array[float] = []
@@ -111,7 +103,7 @@ func test_the_inspector_marks_every_4_s_from_5_6_m() -> bool:
 		if now > seen:
 			stamps.append(clock.now)
 			seen = now
-		if hinted and not hint_text.is_empty():
+		if not hint_text.is_empty():
 			var shown := _shows(hint_text)
 			if stamps.size() == 1 and shown:
 				hint_first = true
@@ -132,11 +124,8 @@ func test_the_inspector_marks_every_4_s_from_5_6_m() -> bool:
 		var high: float = distances.max()
 		var keep_tag := "§8ял.3" if keep == KEEP else "§8яв.1 (before 8ял.3)"
 		check(low >= keep.x - 0.4 and high <= keep.y + 0.4, "%s he keeps %.0f-%.0f m from the hero: %.2f-%.2f m" % [keep_tag, keep.x, keep.y, low, high])
-	if hinted:
-		check(hint_first, "§8ял.3 the first mark of the run: the hint «%s»" % hint_text)
-		check(not hint_later, "§8ял.3 the hint at the first mark only, not at the next")
-	else:
-		pending("rules 8ял.3: HINT_INSPECTOR at the first mark - awaits `%s` in the game's code" % HINT)
+	check(hint_first, "§8ял.3 the first mark of the run: the hint «%s»" % hint_text)
+	check(not hint_later, "§8ял.3 the hint at the first mark only, not at the next")
 	await finish()
 	return true
 
@@ -146,8 +135,6 @@ func test_the_inspector_marks_every_4_s_from_5_6_m() -> bool:
 ## 15 damage and a knock-back; put back after each, the next blow 2.6 s after (the rest 2 s and the warning
 ## 0.6 s); the hero 2.6 m off - no blow.
 func test_the_inspector_strikes_with_his_stamp_close_up() -> bool:
-	if not awaits_text(BLOW_31, "rules 8ял.3: the inspector's own blow"):
-		return true
 	await _start(31203, {&"inspector/period": 1000.0, &"inspector/first": 1000.0})
 	var inspector := _enemy(INSPECTOR, HERO + Vector3(0.0, 0.0, -1.6))
 	var hits: Array[float] = []

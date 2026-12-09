@@ -11,8 +11,6 @@
 ## SaveFile._rename for a held file.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name SaveFile"
-
 
 func _path() -> String:
 	return "user://qa_save21_%d.cfg" % OS.get_process_id()
@@ -46,8 +44,6 @@ static func _there(path: String) -> bool:
 ## 1, 2: two writes - the main the second, the .bak the first, no .tmp; the main broken - the
 ## .bak's data, the main written back from it; a .tmp beside a good main ignored.
 func test_the_copy_reads_when_the_main_is_broken() -> bool:
-	if not awaits_text(MARK, "rules 8y.1-2: the copy"):
-		return true
 	_clean()
 	check_eq(_write(10), OK, "control: the first write")
 	check_eq(_write(20), OK, "control: the second write")
@@ -74,8 +70,6 @@ func test_the_copy_reads_when_the_main_is_broken() -> bool:
 
 ## 2 with 5a: no main - a new game, even with a .bak there.
 func test_no_main_is_a_new_game_even_with_a_copy() -> bool:
-	if not awaits_text(MARK, "rules 8y.5a: no main"):
-		return true
 	_clean()
 	_write(10)
 	_write(20)
@@ -89,8 +83,6 @@ func test_no_main_is_a_new_game_even_with_a_copy() -> bool:
 
 ## 3: a file of version 1 (no [save] version) - every key read; the game's version after the next write.
 func test_version_1_read_with_every_key() -> bool:
-	if not awaits_text(MARK, "rules 8y.3: version 1"):
-		return true
 	_clean()
 	var old := ConfigFile.new()
 	old.set_value("meta", "scrap", 77)
@@ -115,8 +107,6 @@ func test_version_1_read_with_every_key() -> bool:
 ## 5a (the critic): the main's rename held twice in a row - the copy stays (with no main a
 ## write never takes it away), the next read gives the copy's data.
 func test_two_held_renames_never_take_the_copy() -> bool:
-	if not awaits_text(MARK, "rules 8y.5a: two held renames"):
-		return true
 	_clean()
 	_write(10)
 	_write(20)

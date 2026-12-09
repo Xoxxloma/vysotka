@@ -11,7 +11,6 @@
 ## decree's JogHeat spot, its counters' idle_damage.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "&\"decree/jog_dps\":"
 const GRACE := 1.0
 const DPS := 3.0
 const TAG := &"jog"
@@ -25,8 +24,6 @@ var _stuck := false
 
 
 func test_standing_idle_burns_and_moving_does_not() -> bool:
-	if not awaits_text(MARK, "rules 8ям.11: «Бег трусцой»"):
-		return true
 	var jog: Object = await _to_the_decree(&"jog", 31101)
 	if jog == null:
 		await finish()

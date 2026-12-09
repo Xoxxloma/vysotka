@@ -13,7 +13,6 @@
 ## machine_presses: rect, clock, strikes, is_warning(), covers()), RoomLayout belts / presses.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name MachinePress"
 const KNOBS := {
 	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"wave/spawn_telegraph": 0.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
@@ -120,8 +119,6 @@ func _middle_of(belt: Node3D) -> Vector3:
 
 ## 5: the belt carries the hero standing on it at 4 m/s along its way; it does not hurt.
 func test_the_belt_carries_the_hero_and_an_enemy() -> bool:
-	if not awaits_text(MARK, "rules 8s.5: the workshops' machines"):
-		return true
 	_fresh_meta()
 	check(await _to_a_room_with(Conveyor.GROUP, 21501), "control: a room of tier 2 with a belt")
 	var belts := _machines(Conveyor.GROUP)
@@ -160,8 +157,6 @@ func test_the_belt_carries_the_hero_and_an_enemy() -> bool:
 ## 5: the dash over the belt as over the floor - against its way and along it, the dash's own
 ## 3.5 m (§8г.13), the belt not carrying him while he dashes.
 func test_the_dash_over_the_belt_as_over_the_floor() -> bool:
-	if not awaits_text(MARK, "rules 8s.5: the dash over the belt"):
-		return true
 	_fresh_meta()
 	check(await _to_a_room_with(Conveyor.GROUP, 21511), "control: a room of tier 2 with a belt")
 	var belts := _machines(Conveyor.GROUP)
@@ -213,8 +208,6 @@ func _dash_from(at: Vector3, toward: Vector3) -> float:
 ## 5 with 12: the press on its own timer - a blow every 4 s, lit 0.8 s before each; 40 to
 ## the hero and an enemy in its zone, not x1.2; none outside it; a brute's armour broken.
 func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
-	if not awaits_text(MARK, "rules 8s.5: the press"):
-		return true
 	_fresh_meta()
 	check(await _to_a_room_with(MachinePress.GROUP, 21521), "control: a room of tier 2 with a press")
 	var presses := _machines(MachinePress.GROUP)
@@ -278,8 +271,6 @@ func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 ## fists (1 s after a blow, its outline dark) does not bring the next blow on: it comes 4 s
 ## after the last.
 func test_an_enemy_knocked_into_its_zone_does_not_bring_the_blow() -> bool:
-	if not awaits_text(MARK, "rules 8s.12: the press by its timer"):
-		return true
 	_fresh_meta()
 	check(await _to_a_room_with(MachinePress.GROUP, 21531), "control: a room of tier 2 with a press")
 	var presses := _machines(MachinePress.GROUP)
@@ -325,8 +316,6 @@ func test_an_enemy_knocked_into_its_zone_does_not_bring_the_blow() -> bool:
 ## 12: no thing lies on a machine - a module dropped by an enemy killed on the belt lies off
 ## it; an upgrade aimed at the belt's middle lies off it.
 func test_nothing_lies_on_a_machine() -> bool:
-	if not awaits_text(MARK, "rules 8s.12: no free point on a machine"):
-		return true
 	_fresh_meta()
 	var knobs := {&"loot/module_chance": 1.0}
 	check(await _to_a_room_with(Conveyor.GROUP, 21551), "control: a room of tier 2 with a belt")
@@ -361,8 +350,6 @@ func test_nothing_lies_on_a_machine() -> bool:
 ## belt over the belt's last 2 m (the sure pair from the second room with machines on, where it
 ## fits, before the Brigade - 8s.13 as amended); no enemy comes in on a machine.
 func test_the_machines_in_every_second_fighting_room() -> bool:
-	if not awaits_text(MARK, "rules 8s.12: every second fighting room"):
-		return true
 	_fresh_meta()
 	var with_machines: Array[bool] = []
 	var pairs := 0

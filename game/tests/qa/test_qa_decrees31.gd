@@ -10,7 +10,6 @@
 ##   DECREE_<ID>_BOARD_<N> 2-3 of them; the queue's QUEUE_WAIT_<N> and QUEUE_NEXT_<N>.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name Decree"
 ## §8ям.6-11 in order: decree/force 1-6.
 const ORDER: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog"]
 const NAMES: Array[String] = ["Капремонт", "Уплотнение", "Очередь", "Затопление", "Русская рулетка", "Бег трусцой"]
@@ -20,8 +19,6 @@ const NOT_FITS: Array[StringName] = [&"elite", &"rest", &"rest_boss", &"event", 
 
 
 func test_the_decrees_knobs_order_and_tiers() -> bool:
-	if not awaits_text(MARK, "rules 8ям.4: the decrees"):
-		return true
 	await start_main(31901, {})
 	# The game's own defaults (F1) - the keys as the game registered them (never read here first).
 	for pair: Array in [[&"decree/enabled", 1.0], [&"decree/force", 0.0], [&"decree/per_tier", 2.0]]:
@@ -48,8 +45,6 @@ func test_the_decrees_knobs_order_and_tiers() -> bool:
 
 
 func test_the_decrees_strings() -> bool:
-	if not awaits_text(MARK, "rules 8ям.3: the decrees' strings"):
-		return true
 	for n in ORDER.size():
 		var decree := ORDER[n]
 		var part := String(decree).to_upper()

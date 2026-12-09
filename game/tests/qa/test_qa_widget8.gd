@@ -70,8 +70,6 @@ func _names(widget: Node, id: StringName) -> bool:
 
 
 func test_the_widget_of_the_rewards_drum() -> bool:
-	if not awaits_text("func frame_of", "rules 8b.20: the widget"):
-		return true
 	_use_test_meta()
 	await start_main(9601, QUIET)
 	no_hit_stop()
@@ -120,8 +118,6 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 ## 11: «Заслон» in the drum - armed in the next fighting room, its mark «ЗАСЛОН» by
 ## the health; spent - the mark gone.
 func test_the_mark_of_the_screen_by_the_health() -> bool:
-	if not awaits_text("func frame_of", "rules 8b.11: the mark of «Заслон»"):
-		return true
 	_use_test_meta()
 	await start_main(9602, QUIET)
 	no_hit_stop()

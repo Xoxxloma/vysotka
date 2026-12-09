@@ -13,7 +13,6 @@
 ## fighting rooms off the vents, not the tier's first fighting room, no two adjacent - against per_tier.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func paths_of("
 const ORDINARY: Array[StringName] = [&"skirmish", &"fight", &"horde"]
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog"]
@@ -25,8 +24,6 @@ const FROM_SEED := 31500
 
 
 func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
-	if not awaits_text(MARK, "rules 8ям.1: the decrees' layout (TierPlan.paths_of)"):
-		return true
 	knob(&"decree/enabled", 1.0)
 	var stub := GDScript.new()
 	stub.source_code = "extends Decree\n"

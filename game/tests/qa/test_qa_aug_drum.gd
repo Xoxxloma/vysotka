@@ -105,18 +105,11 @@ func _sorted(ids: Array[StringName]) -> Array[String]:
 
 ## The preamble: where 8b works and where the drum of 3a stays.
 func test_8b_only_in_the_tier_at_step_3_and_4a_with_run_rewards_1() -> bool:
-	if not awaits("run/rewards", "rules 8b (preamble): run/rewards"):
-		return true
 	await _setup(8101, STEP_3)
 	check_near(Tuning.default_of(&"run/rewards"), 1.0, "§8b run/rewards is 1 by default")
 	# Rules 8d.21 (task 13): the drum's loop the code's default once its interface is in.
-	if code_holds("провернуть камору"):
-		check_near(Tuning.default_of(&"drum/preset"), 7.0, "§8d.21 drum/preset 7 by default")
-	else:
-		check_near(Tuning.default_of(&"drum/preset"), 1.0, "§8b (33613db) drum/preset stays 1 by default")
+	check_near(Tuning.default_of(&"drum/preset"), 7.0, "§8d.21 drum/preset 7 by default")
 	await finish()
-	if not awaits("drum/cursed_unseal", "rules 8b.2: the drum of the rewards"):
-		return true
 	for preset in [STEP_3, NAGAN]:
 		await _setup(8102 + preset, preset)
 		check_eq(drum.drum.module_ids(), [&"wave"] as Array[StringName], "§8b.2 preset %d, run/rewards 1, the tier: the wave alone" % preset)
@@ -154,8 +147,6 @@ func test_the_playtest_configs_arm_8b() -> bool:
 ## 2, 1: the wave in chamber 1, chambers 2-6 empty, 7 the cursed one sealed; the
 ## empty and the sealed ones skipped - every shot is the wave; no misfire, no glitch.
 func test_a_run_starts_with_the_wave_alone_and_the_rest_is_skipped() -> bool:
-	if not awaits("drum/cursed_unseal", "rules 8b.1-3: the start of the drum"):
-		return true
 	for preset in [STEP_3, NAGAN]:
 		await _setup(8140 + preset, preset)
 		var info := drum.drum.chamber_info(0)
@@ -180,8 +171,6 @@ func test_a_run_starts_with_the_wave_alone_and_the_rest_is_skipped() -> bool:
 ## 4: in step 3 with one chamber the hammer can stand on, Q does nothing: no turn,
 ## no cooldown, no pause, no «ПРОПУСК».
 func test_q_with_one_loaded_chamber_does_nothing() -> bool:
-	if not awaits("drum/cursed_unseal", "rules 8b.4: Q with the wave alone"):
-		return true
 	await _setup(8150, STEP_3)
 	_ready_drum()
 	var at := player.global_position
@@ -204,8 +193,6 @@ func test_q_with_one_loaded_chamber_does_nothing() -> bool:
 ## 1: a passive augment's chamber - a dry misfire «ОСЕЧКА · «Имя»» for 1 s, the whole
 ## cooldown, nothing hit, no psychosis; the drum turns on to the next loaded chamber.
 func test_a_passive_chamber_misfires_by_name_with_the_whole_cooldown() -> bool:
-	if not awaits("drum/cursed_unseal", "rules 8b.1: the passive's misfire"):
-		return true
 	for preset in [STEP_3, NAGAN]:
 		# The seal by its knob at 3 (task 32 T1 makes its default 2: with two augments the cursed one would be open
 		# and the hammer stop on it - another rule's case, the unseal's own test's).
@@ -232,18 +219,12 @@ func test_a_passive_chamber_misfires_by_name_with_the_whole_cooldown() -> bool:
 
 ## 3: sealed with 1 and 2 augments; the third (a passive one counts) unseals it -
 ## «КАМОРА ВСКРЫТА» for 1.5 s; then it fires a glitch of 3a.6 (+12).
-const DRUM_CODE := "res://drum/drum_controller.gd"
-const UNSEAL_32 := "&\"drum/cursed_unseal\": 2.0"
 
 
 func test_the_cursed_chamber_unseals_with_the_third_augment() -> bool:
-	if not awaits("drum/cursed_unseal", "rules 8b.3: the seal"):
-		return true
 	await _setup(8170, STEP_3, {&"drum/cursed_unseal": 3.0})
-	# Its default by the rule: 3 (8b.3), 2 since task 32 T1 (the author's balance, 8в.11) - by the code's own line.
-	code_holds("")
-	var unseal_rule := 2.0 if String(_game_sources.get(DRUM_CODE, "")).contains(UNSEAL_32) else 3.0
-	check_near(Tuning.default_of(&"drum/cursed_unseal"), unseal_rule, "§8b.3 drum/cursed_unseal's default is %d" % int(unseal_rule))
+	# Its default by the rule: 2 (8b.3 as task 32 T1 has it, the author's balance 8в.11; 3 before).
+	check_near(Tuning.default_of(&"drum/cursed_unseal"), 2.0, "§8b.3 drum/cursed_unseal's default is 2")
 	# The seal itself with the knob at 3 (the test's): sealed with 1 and 2 augments, the third unseals it.
 	drum.install(1, &"lunge")
 	var seen: Array[StringName] = []
@@ -269,8 +250,6 @@ func test_the_cursed_chamber_unseals_with_the_third_augment() -> bool:
 ## 4: step 3 - Q with an active one free; with a passive one or the unsealed cursed
 ## one half the cooldown (3 s), the hero held 0.35 s; 4A - the dry click 6 s always.
 func test_q_of_step_3_prices_a_passive_and_the_cursed_half_the_cooldown() -> bool:
-	if not awaits("drum/cursed_unseal", "rules 8b.4: the price of a step"):
-		return true
 	await _setup(8180, STEP_3)
 	check_near(Tuning.default_of(&"drum/passive_skip_cost"), 0.5, "§8b.4 drum/passive_skip_cost is 0.5")
 	drum.install(1, &"lunge")
@@ -307,8 +286,6 @@ func test_q_of_step_3_prices_a_passive_and_the_cursed_half_the_cooldown() -> boo
 ## 5: the next chamber is seen always, in 4A after a spin too; a spin lands evenly
 ## on the loaded chambers - never on an empty one or the sealed one.
 func test_the_next_chamber_is_seen_and_a_spin_lands_evenly_on_the_loaded() -> bool:
-	if not awaits("drum/cursed_unseal", "rules 8b.5: the highlight and the spin"):
-		return true
 	for preset in [STEP_3, NAGAN]:
 		await _setup(8190 + preset, preset)
 		check(drum.hammer_visible(), "§8b.5 preset %d: the next chamber is seen at the start" % preset)
@@ -370,8 +347,6 @@ static func _chi_square(counts: Dictionary, cells: Array, total: int) -> float:
 ## heartburst handmade 8, the lunge and the stun ordinary 3); at once at an install
 ## and a replacement.
 func test_a_passive_counts_3_in_the_psychosis_base() -> bool:
-	if not awaits("drum/cursed_unseal", "rules 8b.6: the psychosis base"):
-		return true
 	await _setup(8200, STEP_3)
 	check_near(drum.psychosis_base(), 3.0, "§8b.6 the wave alone: 3")
 	for row: Array in [[1, &"kinetic", 6.0], [2, &"arson", 14.0], [3, &"heartburst", 22.0], [4, &"lunge", 25.0], [5, &"stun", 28.0]]:

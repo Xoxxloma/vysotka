@@ -19,7 +19,6 @@
 ## PENDING till `class_name ShelterTalks` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name ShelterTalks"
 const TALKS := "res://story/shelter_talks.gd"
 const META := "res://run/meta_store.gd"
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
@@ -46,11 +45,6 @@ const SCENE := "scene"
 const SETS := "const IN_SET_LAST"
 ## Task 27 §3: F1's talks (game-developer's slice 4).
 const F1 := "func enter_shelter_with("
-## The scriptwriter's batches in strings.csv (their keys, §8як.4).
-const BATCH_IN := "TALK_TEACHER_IN_"
-const BATCH_CONV := "TALK_TEACHER_CONV_"
-const BATCH_AFTER := "TALK_TEACHER_AFTERTALK"
-const BATCH_SCENES := "TALK_TRIO_SCENE_"
 ## Task 27 §2's volume, each of the three.
 const IN_LINES := Vector2i(25, 30)
 const TALKS_EACH := Vector2i(6, 8)
@@ -80,8 +74,6 @@ func _meta_done() -> void:
 
 ## The conditions of a run that holds one of every kind come in the rules' order.
 func test_the_conditions_come_by_priority() -> bool:
-	if not awaits_text(MARK, "task 27 §3: the conditions by priority (game-developer's ShelterTalks.conditions)"):
-		return true
 	var got: Array = _talks().call(&"conditions", ALL_AT_ONCE)
 	var names: Array[String] = []
 	for c: Variant in got:
@@ -101,8 +93,6 @@ func test_the_conditions_come_by_priority() -> bool:
 ## Each condition alone (as F1 sets it, ShelterTalks.pose): on the return 1-2 of the three
 ## speak, each once, by the run's highest condition.
 func test_one_or_two_speak_by_the_run_s_condition() -> bool:
-	if not awaits_text(MARK, "task 27 §2-3: who speaks on a return (game-developer's ShelterTalks.entry)"):
-		return true
 	_meta_fresh("talks27_entry")
 	var scenes_met := 0
 	for kind: Array in ORDER:
@@ -117,18 +107,8 @@ func test_one_or_two_speak_by_the_run_s_condition() -> bool:
 				check(condition == "general" or condition.begins_with("reach_"), "§2 a scene of the three only in place of a general or a how-far line, not after %s" % condition)
 				scenes_met += 1
 				continue
-			if code_holds(SETS):
-				_check_a_set(said, condition)
-				continue
-			check(said.size() >= 1 and said.size() <= 2, "§2 on a return after %s 1-2 of the three speak, not all: %d" % [condition, said.size()])
-			var who_spoke: Array[StringName] = []
-			for line: Dictionary in said:
-				var who := StringName(line.get("who", &""))
-				check(WHO.has(who), "§2 one of the three speaks: %s" % who)
-				check(not who_spoke.has(who), "§2 each of them one line: %s twice" % who)
-				who_spoke.append(who)
-				check(not String(line.get("text", "")).strip_edges().is_empty(), "§2 a line said after %s" % condition)
-				check(String(line.get("cond", "")) == condition, "§2-3 after %s the line by it: %s" % [condition, line.get("cond", "")])
+			_check_a_set(said, condition)
+			continue
 	check(scenes_met <= SCENES.y, "§2 no more scenes of the three than there are: %d" % scenes_met)
 	_meta_done()
 	return true
@@ -167,38 +147,20 @@ func _check_a_set(said: Array, condition: String) -> void:
 ## The same condition twice: no one says the same line on two returns in a row; with the sets
 ## (§8як.1, game-developer: on the whole return) two returns in a row - two sets.
 func test_a_return_s_line_never_twice_in_a_row() -> bool:
-	if not awaits_text(MARK, "task 27 §2: no line on a return twice in a row (ShelterTalks.entry)"):
-		return true
 	_meta_fresh("talks27_row")
-	if code_holds(SETS):
-		var rows := 0
-		for condition: String in ["general", "death_brute", "reach_t1", "first", "record"]:
-			var last := ""
-			for i in 6:
-				_talks().call(&"pose", StringName(condition))
-				var said: Array = _talks().call(&"entry")
-				# A set is its speaker's (each of the three has a general_1): the pair who:id.
-				var id := "%s:%s" % [(said[0] as Dictionary).get("who", ""), (said[0] as Dictionary).get("set", "")] if not said.is_empty() else ""
-				if not last.is_empty():
-					rows += 1
-					check(id != last, "§8як.1 after %s two returns in a row - two sets: %s twice" % [condition, id])
-				last = id
-		check(rows >= 10, "control: returns in a row compared: %d" % rows)
-		_meta_done()
-		return true
-	var compared := 0
-	for condition: String in ["general", "death_brute", "reach_t1", "first"]:
-		var before := {}
+	var rows := 0
+	for condition: String in ["general", "death_brute", "reach_t1", "first", "record"]:
+		var last := ""
 		for i in 6:
 			_talks().call(&"pose", StringName(condition))
-			for line: Dictionary in _talks().call(&"entry"):
-				var who := String(line.get("who", ""))
-				var text := String(line.get("text", ""))
-				if before.has(who):
-					compared += 1
-					check(text != before[who], "§2 after %s %s never the same line twice in a row: «%s»" % [condition, who, text])
-				before[who] = text
-	check(compared >= 4, "control: lines on returns in a row compared: %d" % compared)
+			var said: Array = _talks().call(&"entry")
+			# A set is its speaker's (each of the three has a general_1): the pair who:id.
+			var id := "%s:%s" % [(said[0] as Dictionary).get("who", ""), (said[0] as Dictionary).get("set", "")] if not said.is_empty() else ""
+			if not last.is_empty():
+				rows += 1
+				check(id != last, "§8як.1 after %s two returns in a row - two sets: %s twice" % [condition, id])
+			last = id
+	check(rows >= 10, "control: returns in a row compared: %d" % rows)
 	_meta_done()
 	return true
 
@@ -206,8 +168,6 @@ func test_a_return_s_line_never_twice_in_a_row() -> bool:
 ## «Поговорить» round: a talk again only once every open one is heard - the first repeat
 ## comes after all the talks seen, and nothing new after it.
 func test_a_talk_not_again_till_all_heard() -> bool:
-	if not awaits_text(MARK, "task 27 §2: the talks round (ShelterTalks.next_conv)"):
-		return true
 	_meta_fresh("talks27_round")
 	for who in WHO:
 		var ids: Array[String] = []
@@ -273,54 +233,50 @@ func test_the_three_s_lines_in_the_volume_of_section_2() -> bool:
 	check(not table.is_empty(), "control: dialogues.json read")
 	var strings := _strings()
 	var parts := 0
-	if awaits_text(BATCH_IN, "task 27 §2: the lines on a return (the scriptwriter's batch `in`)"):
-		parts += 1
-		for who in WHO:
-			var ally: Dictionary = table.get(String(who), {})
-			var in_group: Array = ally.get("in", [])
-			# §8як.1 (aac730d; the scriptwriter's 4fe91c4): sets {id, cond, lines}, task 20's returns
-			# inside them - the volume is the sets' lines.
-			if in_group.any(func(s: Variant) -> bool: return s is Dictionary and (s as Dictionary).has("lines")):
-				var count := 0
-				var ids := {}
-				var prefix := "TALK_%s_IN_" % String(who).to_upper()
-				for s: Variant in in_group:
-					var a_set: Dictionary = s if s is Dictionary else {}
-					var keys: Array = a_set.get("lines", [a_set.get("text", "")])
-					var cond := String(a_set.get("cond", ""))
-					var id := String(a_set.get("id", ""))
-					count += keys.size()
-					check(keys.size() >= 2 and keys.size() <= 3, "§8як.1 %s: the set %s 2-3 lines: %d" % [who, id, keys.size()])
-					check(not id.is_empty() and not ids.has(id), "§8як.1 %s: the set's id its own: «%s»" % [who, id])
-					ids[id] = true
-					check(not cond.is_empty() and _kind_of(cond) >= 0, "§2, §8як.1-2 %s: the set %s by a condition of the list: «%s»" % [who, id, cond])
-					for key: Variant in keys:
-						if String(key).begins_with(prefix):
-							check(String(key).begins_with(prefix + cond.to_upper() + "_"), "§8як.4 %s: the key %s as TALK_<WHO>_IN_<COND>_<N> of its set's %s" % [who, key, cond])
-				check(count >= IN_LINES.x and count <= IN_LINES.y, "§2 %s: %d lines on a return in its sets, 25-30" % [who, count])
-				continue
-			var lines := _count(in_group) + _count(ally.get("return", []))
-			check(lines >= IN_LINES.x and lines <= IN_LINES.y, "§2 %s: %d lines on a return (new and task 20's), 25-30" % [who, lines])
-			for line: Variant in in_group:
-				var key := String((line as Dictionary).get("text", "")) if line is Dictionary else String(line)
-				var cond := String((line as Dictionary).get("cond", "")) if line is Dictionary else ""
-				check(not cond.is_empty() and _kind_of(cond) >= 0, "§2, §8як.1-2 %s: the line %s by a condition of the list: «%s»" % [who, key, cond])
-				check(key.begins_with("TALK_%s_IN_%s_" % [String(who).to_upper(), cond.to_upper()]), "§8як.4 %s: the key %s as TALK_<WHO>_IN_<COND>_<N> (%s)" % [who, key, cond])
-	if awaits_text(BATCH_CONV, "task 27 §2: the talks (the scriptwriter's batch `conv`)"):
-		parts += 1
-		for who in WHO:
-			var talks := _count((table.get(String(who), {}) as Dictionary).get("conv", []))
-			check(talks >= TALKS_EACH.x and talks <= TALKS_EACH.y, "§2 %s: %d talks «Поговорить», 6-8" % [who, talks])
-	if awaits_text(BATCH_AFTER, "task 27 §2: the talks after the breakthroughs (batch `after_conv`)"):
-		parts += 1
-		for who in WHO:
-			var after: Dictionary = (table.get(String(who), {}) as Dictionary).get("after_conv", {})
-			for n: String in ["1", "2", "3", "4"]:
-				check(after.has(n) and _count(after[n]) >= 1, "§2 %s: a talk after breakthrough %s" % [who, n])
-	if awaits_text(BATCH_SCENES, "task 27 §2: the three's scenes (batch `scenes`)"):
-		parts += 1
-		var scenes := _count(table.get("scenes", []))
-		check(scenes >= SCENES.x and scenes <= SCENES.y, "§2 the three among themselves: %d scenes, 2-3" % scenes)
+	parts += 1
+	for who in WHO:
+		var ally: Dictionary = table.get(String(who), {})
+		var in_group: Array = ally.get("in", [])
+		# §8як.1 (aac730d; the scriptwriter's 4fe91c4): sets {id, cond, lines}, task 20's returns
+		# inside them - the volume is the sets' lines.
+		if in_group.any(func(s: Variant) -> bool: return s is Dictionary and (s as Dictionary).has("lines")):
+			var count := 0
+			var ids := {}
+			var prefix := "TALK_%s_IN_" % String(who).to_upper()
+			for s: Variant in in_group:
+				var a_set: Dictionary = s if s is Dictionary else {}
+				var keys: Array = a_set.get("lines", [a_set.get("text", "")])
+				var cond := String(a_set.get("cond", ""))
+				var id := String(a_set.get("id", ""))
+				count += keys.size()
+				check(keys.size() >= 2 and keys.size() <= 3, "§8як.1 %s: the set %s 2-3 lines: %d" % [who, id, keys.size()])
+				check(not id.is_empty() and not ids.has(id), "§8як.1 %s: the set's id its own: «%s»" % [who, id])
+				ids[id] = true
+				check(not cond.is_empty() and _kind_of(cond) >= 0, "§2, §8як.1-2 %s: the set %s by a condition of the list: «%s»" % [who, id, cond])
+				for key: Variant in keys:
+					if String(key).begins_with(prefix):
+						check(String(key).begins_with(prefix + cond.to_upper() + "_"), "§8як.4 %s: the key %s as TALK_<WHO>_IN_<COND>_<N> of its set's %s" % [who, key, cond])
+			check(count >= IN_LINES.x and count <= IN_LINES.y, "§2 %s: %d lines on a return in its sets, 25-30" % [who, count])
+			continue
+		var lines := _count(in_group) + _count(ally.get("return", []))
+		check(lines >= IN_LINES.x and lines <= IN_LINES.y, "§2 %s: %d lines on a return (new and task 20's), 25-30" % [who, lines])
+		for line: Variant in in_group:
+			var key := String((line as Dictionary).get("text", "")) if line is Dictionary else String(line)
+			var cond := String((line as Dictionary).get("cond", "")) if line is Dictionary else ""
+			check(not cond.is_empty() and _kind_of(cond) >= 0, "§2, §8як.1-2 %s: the line %s by a condition of the list: «%s»" % [who, key, cond])
+			check(key.begins_with("TALK_%s_IN_%s_" % [String(who).to_upper(), cond.to_upper()]), "§8як.4 %s: the key %s as TALK_<WHO>_IN_<COND>_<N> (%s)" % [who, key, cond])
+	parts += 1
+	for who in WHO:
+		var talks := _count((table.get(String(who), {}) as Dictionary).get("conv", []))
+		check(talks >= TALKS_EACH.x and talks <= TALKS_EACH.y, "§2 %s: %d talks «Поговорить», 6-8" % [who, talks])
+	parts += 1
+	for who in WHO:
+		var after: Dictionary = (table.get(String(who), {}) as Dictionary).get("after_conv", {})
+		for n: String in ["1", "2", "3", "4"]:
+			check(after.has(n) and _count(after[n]) >= 1, "§2 %s: a talk after breakthrough %s" % [who, n])
+	parts += 1
+	var scenes := _count(table.get("scenes", []))
+	check(scenes >= SCENES.x and scenes <= SCENES.y, "§2 the three among themselves: %d scenes, 2-3" % scenes)
 	if parts > 0:
 		var keys: Array[String] = []
 		for who in WHO:
@@ -335,8 +291,6 @@ func test_the_three_s_lines_in_the_volume_of_section_2() -> bool:
 ## returns inside the sets with their `when`): after a victory with the run's scrap no set of a
 ## death («Опять в хлам», when end: death) nor one that asks for scrap (when scrap [0, 0]).
 func test_a_set_said_only_when_its_when_holds() -> bool:
-	if not awaits_text(SETS, "§8як.1, §8як.3: a set by its `when` (game-developer's sets)"):
-		return true
 	_meta_fresh("talks27_when")
 	var meta := load(META) as GDScript
 	var barred := {}
@@ -377,8 +331,6 @@ func test_a_set_said_only_when_its_when_holds() -> bool:
 ## it; «Рыжий отвечает: да / нет» a knob of its «Разговоры»; «сбросить услышанное». The list has every
 ## condition of §8як.1-2; the shelter's restart stood in for (DebugHud.shelter_restart).
 func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
-	if not awaits_text(F1, "task 27 §3: F1's talks (game-developer's DebugHud.enter_shelter_with)"):
-		return true
 	_meta_fresh("talks27_f1")
 	await start_main(27301, {&"run/basement": 1.0, &"run/structure": 1.0, &"run/end_screen": 0.0})
 	var panel: Node = main.get(&"hud")
@@ -420,8 +372,6 @@ func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
 
 ## What is heard is in the save (MetaStore [talks]) and a reset empties it.
 func test_what_is_heard_is_saved_and_reset() -> bool:
-	if not awaits_text(MARK, "task 27 §3: heard in the save (MetaStore [talks], reset_talks)"):
-		return true
 	_meta_fresh("talks27_save")
 	_talks().call(&"pose", &"general")
 	_talks().call(&"entry")

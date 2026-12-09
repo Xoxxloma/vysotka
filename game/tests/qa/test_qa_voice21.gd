@@ -13,7 +13,6 @@
 ## breakthrough.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "const INTRUDER_RUN := &\"LED_INTRUDER_RUN\""
 const BOARD := "res://art/led_board.gd"
 ## §8р.1: the sets and the fewest lines of each (T1 with the author's four).
 const SET_MIN: Dictionary[String, int] = {"T1": 12, "T2": 12, "STAIRS": 3, "BOSS1": 3, "BOSS2": 3, "MENU": 5}
@@ -69,8 +68,6 @@ static func _leak_from(text: String) -> int:
 ## 1, 2, 3, 4, 5: the table - the sets, the reactions, the leaks; no [TODO]; the signs of DOTS;
 ## at most 60 signs; no «психоз».
 func test_the_table_of_the_board_s_lines() -> bool:
-	if not awaits_text(MARK, "rules 8r: the Housekeeper's voice"):
-		return true
 	var dots: Dictionary = _board_script().get_script_constant_map().get("DOTS", {})
 	check(dots.size() > 40, "control: LedBoard.DOTS read: %d signs" % dots.size())
 	var lines: Dictionary[String, Array] = {}
@@ -135,8 +132,6 @@ func _a_board(board_seed: int, breakthroughs: int) -> Node3D:
 ## 3: leaks by the breakthroughs - none at 0; at 1-4 each from its own breakthrough only, about
 ## 0.06 a breakthrough of the lines, each with the board's ripple.
 func test_the_leaks_by_the_breakthroughs() -> bool:
-	if not awaits_text(MARK, "rules 8r.3: the leaks"):
-		return true
 	var boards: Array[Node3D] = []
 	var passed: Array[Array] = [[], [], [], [], []]
 	for n in 5:
@@ -185,8 +180,6 @@ func test_the_leaks_by_the_breakthroughs() -> bool:
 ## 2: a reaction first in the board's queue (before what waits in it); the next not before
 ## 8 s after it; a newer one in the meantime takes the waiting one's place.
 func test_a_reaction_first_then_8_s_a_newer_in_its_place() -> bool:
-	if not awaits_text(MARK, "rules 8r.2: the reactions"):
-		return true
 	var board := _a_board(2110, 0)
 	await frames(5)
 	(board.get(&"queue") as Array).append("ОЧЕРЕДЬ")
@@ -236,8 +229,6 @@ func _boards() -> Array[Node3D]:
 ## cleared unhurt, an elite down, psychosis over 40 and over 70 the first time in the run
 ## (not again), the hero to 25 %, three things broken.
 func test_each_event_its_reaction_on_every_board() -> bool:
-	if not awaits_text(MARK, "rules 8r.2: the house's reactions"):
-		return true
 	var knobs := TIER.duplicate()
 	knobs[&"led/reactions"] = 1.0
 	await start_main(21601, knobs)
@@ -323,8 +314,6 @@ func _waiting(kind: String) -> void:
 ## 1: the boards take their place's set - tier 1's rooms T1, the Trio's room BOSS1, tier 2's
 ## rooms T2, its boss's room BOSS2, the menu MENU.
 func test_the_boards_take_their_place_s_set() -> bool:
-	if not awaits_text(MARK, "rules 8r.1: the sets by place"):
-		return true
 	MetaStore.reach_tier(2)
 	var places := [
 		["T1", {}],

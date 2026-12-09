@@ -56,8 +56,6 @@ func _group(name: StringName) -> Array[Node]:
 
 
 func test_her_numbers_are_the_rules() -> bool:
-	if not awaits("boss/cleaner/sweep_damage", "rules 7a.4 (task 7): the cleaner"):
-		return true
 	await _cleaner(7001)
 	check_eq(_b.get(&"persona"), &"cleaner", "control: she is the cleaner (after the cook, by the switch at 75 %)")
 	for row: Array in [
@@ -82,8 +80,6 @@ func test_her_numbers_are_the_rules() -> bool:
 ## sweep), 6 (a wet zone), 15 or 20 (plaster), 25 (the cleaning) and nothing else; after a
 ## sweep 2-3 wet zones; in one the hero walks x0.6; at her switch the wet zones go.
 func test_a_turn_of_the_cleaner() -> bool:
-	if not awaits("boss/cleaner/sweep_damage", "rules 7a.4 (task 7): the cleaner's turn"):
-		return true
 	await _cleaner(7002)
 	var amounts: Dictionary = {}
 	# Each sweep's zones counted by the new ones that come with it (a cap may dry old ones).
@@ -138,8 +134,6 @@ func test_a_turn_of_the_cleaner() -> bool:
 ## by knob (the others' weights to nothing is not a knob - so the turn is long and the
 ## numbers checked when they come).
 func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s() -> bool:
-	if not awaits("boss/cleaner/sweep_damage", "rules 7a.4 (task 7): the collapse"):
-		return true
 	await _cleaner(7003, 5.0)
 	var waves_of_pieces: Array[int] = []
 	var aimed: Array[int] = []
@@ -234,8 +228,6 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 ## shut in a piece: after each collapse he walks off at least 1 m one way or another
 ## in 0.3 s, and he is never in a wall.
 func test_the_hero_under_her_collapse_is_never_shut_in_a_piece() -> bool:
-	if not awaits("boss/cleaner/sweep_damage", "rules 8c.16: the stone of her arena"):
-		return true
 	await _cleaner(7010, 5.0)
 	var collapses := 0
 	var landed_near := 0
@@ -286,8 +278,6 @@ func _walk_off() -> float:
 
 ## The cleaning: into a wall, a column or a piece - stunned 2 s.
 func test_the_cleaning_crashes_and_stuns_her_2_s() -> bool:
-	if not awaits("boss/cleaner/sweep_damage", "rules 7a.4 (task 7): the cleaning"):
-		return true
 	await _cleaner(7004, 7.0)
 	var spans: Array[float] = []
 	var charge := int((_b.get_script().get_script_constant_map().get("State", {}) as Dictionary).get("CHARGE", -1))

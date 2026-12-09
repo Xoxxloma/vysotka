@@ -9,7 +9,6 @@
 ## RoofAntenna (role antenna), RoomLayout.drops (the gaps); run/roof 1, run/start_tier 3.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name HouseCore"
 const ON_THE_ROOF := {
 	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/roof": 1.0, &"run/start_tier": 3.0,
 	&"roof/intro": 0.0, &"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0,
@@ -67,8 +66,6 @@ func _standing(core: Node) -> Array:
 
 ## 3: shielded while an antenna stands - a blow takes nothing; all down - the blow takes (M4).
 func test_the_core_takes_nothing_while_an_antenna_stands() -> bool:
-	if not awaits_text(MARK, "rules 8f.3: the core"):
-		return true
 	var core := await _on_the_roof(21901)
 	check(core != null, "control: on the roof, its core")
 	if core == null:
@@ -100,8 +97,6 @@ func test_the_core_takes_nothing_while_an_antenna_stands() -> bool:
 
 ## 3 with 8: 25 s after the last antenna fell (the core alive), two rise at half health (M5).
 func test_two_antennas_rise_after_25_s() -> bool:
-	if not awaits_text(MARK, "rules 8f.3: the rebuild"):
-		return true
 	var core := await _on_the_roof(21902)
 	check(core != null, "control: on the roof, its core")
 	if core == null:
@@ -127,8 +122,6 @@ func test_two_antennas_rise_after_25_s() -> bool:
 
 ## 2 with 8: the hero dashing and walking into a gap of the parapet never falls off (M6).
 func test_the_hero_never_falls_through_a_gap() -> bool:
-	if not awaits_text(MARK, "rules 8f.2: the parapet's gaps"):
-		return true
 	var core := await _on_the_roof(21903)
 	check(core != null, "control: on the roof")
 	if core == null:

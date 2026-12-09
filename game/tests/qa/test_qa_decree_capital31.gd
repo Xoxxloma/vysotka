@@ -12,7 +12,6 @@
 ## sections (room rects), can_fall, fallen, warned, falls_due; its counters sections, fell, edge_damage.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "&\"decree/capital_cell\":"
 const CELL := 4.0
 const STRIP := 1.6
 const DOOR_KEEP := 2.0
@@ -58,8 +57,6 @@ var _room_widest := 0.0
 ## and the choice as ever) till all are down; after each fall, every standing section with floor free for a
 ## body reached by the nav from the room's doors.
 func test_no_fall_shuts_floor_off_by_the_room_s_ways() -> bool:
-	if not awaits_text(MARK, "rules 8ям.6: «Капремонт»"):
-		return true
 	var walked: Dictionary = {}
 	for tier in [1, 2]:
 		var places: Array[StringName] = CapitalRooms.TIER_1 if tier == 1 else CapitalRooms.TIER_2
@@ -489,8 +486,6 @@ func test_the_first_crack_comes_1_s_after_the_first_wave() -> bool:
 
 
 func test_the_floor_falls_by_its_rules() -> bool:
-	if not awaits_text(MARK, "rules 8ям.6: «Капремонт»"):
-		return true
 	var capital: Object = await _to_the_decree(&"capital", 30601)
 	if capital == null:
 		await finish()

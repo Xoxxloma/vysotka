@@ -16,7 +16,6 @@
 ## By name only: PENDING till `func to_menu(` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func to_menu("
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 ## The run opens in the shelter (rules 8з, as test_qa_basement15 starts it).
 const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0}
@@ -57,8 +56,6 @@ func _names() -> Array:
 
 ## The three, their words, in a run and in the shelter; Продолжить lets the game run.
 func test_the_pause_in_a_run_and_in_the_shelter() -> bool:
-	if not awaits_text(MARK, "rules 8n.3: the pause"):
-		return true
 	for shelter: bool in [false, true]:
 		var where := "the shelter" if shelter else "a run"
 		await _setup(19101, SHELTER if shelter else {})
@@ -81,8 +78,6 @@ func test_the_pause_in_a_run_and_in_the_shelter() -> bool:
 
 ## «Настройки» from the pause opens the settings; Esc from them back to the pause.
 func test_the_settings_from_the_pause() -> bool:
-	if not awaits_text(MARK, "rules 8n.4: the settings from the pause"):
-		return true
 	await _setup(19102)
 	await press_key(KEY_ESCAPE)
 	await click(pause.find_child("Settings", true, false) as Button)
@@ -100,8 +95,6 @@ func test_the_settings_from_the_pause() -> bool:
 ## «Выйти в меню»: from the shelter at once; mid-run the question, «Нет» back to the
 ## pause, «Да» to the menu.
 func test_to_the_menu_from_the_shelter_at_once_mid_run_asked() -> bool:
-	if not awaits_text(MARK, "rules 8n.3: to the menu"):
-		return true
 	await _setup(19103, SHELTER)
 	await press_key(KEY_ESCAPE)
 	pause.call(&"to_menu")
@@ -133,10 +126,6 @@ func test_to_the_menu_from_the_shelter_at_once_mid_run_asked() -> bool:
 ## the run's scrap kept, a return counted (story/returns), no noise, no summary. M3
 ## (§8н.16). game-developer's RunDirector.quit_run() - what the pause calls with «Да».
 func test_leaving_mid_run_counts_as_a_death() -> bool:
-	if not awaits_text(MARK, "rules 8n.3: leaving mid-run"):
-		return true
-	if not awaits_text("func quit_run(", "rules 8n.3: the run quit as a death"):
-		return true
 	MetaStore.path = qa_meta_path("pause19")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	await _setup(19105, {&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0})
@@ -214,8 +203,6 @@ func _open_shop(who: StringName) -> bool:
 ## Esc first closes what is open - the engineer's screen of purchases in the shelter; the
 ## pause only when nothing is open.
 func test_esc_closes_what_is_open_first() -> bool:
-	if not awaits_text(MARK, "rules 8n.3: Esc closes the open first"):
-		return true
 	await _setup(19106, SHELTER)
 	var opened: bool = await _open_shop(&"engineer")
 	var shop: Node = overlay.get(&"perk_shop")

@@ -9,7 +9,6 @@
 ## The interface's code is awaited by the rules' own words, «провернуть камору».
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "провернуть камору"
 ## The keyboard's and the pad's words of 20.
 const STRIKE_KEYS := "ПКМ — сильный удар / выстрел"
 const STRIKE_PAD := "RT — сильный удар / выстрел"
@@ -22,8 +21,6 @@ var _misfire_share := RegEx.create_from_string("осечк\\S*\\s*\\d+\\s*%")
 
 ## 21: the defaults of the code, and the game with no config is in the loop.
 func test_the_drums_loop_is_the_codes_default() -> bool:
-	if not awaits_text(MARK, "rules 8d.21: the drum's loop the code's default"):
-		return true
 	code_defaults = true
 	await start_main(13001)
 	for row: Array in [[&"drum/preset", 7.0], [&"grab/enabled", 0.0], [&"run/rewards", 1.0]]:
@@ -58,8 +55,6 @@ func _open_menu() -> PauseOverlay:
 
 ## 20: the HUD of the first room (its hint up) and the pause, the keys and the pad.
 func test_the_hints_name_no_grab_and_no_misfire_share() -> bool:
-	if not awaits_text(MARK, "rules 8d.20: the hints of the loop"):
-		return true
 	code_defaults = true
 	await start_main(13002)
 	no_hit_stop()

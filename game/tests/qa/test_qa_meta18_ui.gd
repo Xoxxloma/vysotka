@@ -23,10 +23,6 @@ extends "res://tests/qa/qa_base.gd"
 const META18 := preload("res://tests/qa/test_qa_meta18.gd")
 const PERKS17 := preload("res://tests/qa/test_qa_perks17.gd")
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
-const SCREEN_PATH := "res://ui/perk_shop_screen.gd"
-const HUD_PATH := "res://ui/game_hud.gd"
-const SCREEN := "§8м.1"
-const BAR := "func get_armor_bar"
 const REORDER := "class_name ChamberReorderScreen"
 const ARMOR := "§8м-armor"
 var META_PATH: String = qa_meta_path("meta18ui")
@@ -37,7 +33,6 @@ const VIRTUAL := Vector2(1600.0, 900.0)
 const GAP := 6.0
 ## Rules 8як.8: the panel of hud_B4 (game-developer-3) - its psychosis arc the mark.
 const PANEL := "class_name PsychosisArc"
-const HINT_REORDER := "E — переставить каморы"
 const HINT_BOTH := "E — обменять улучшение или переставить каморы"
 
 
@@ -116,8 +111,6 @@ func _walk_down(screen: Node, ids: Array[StringName], step: Callable) -> Array[S
 ## fitting - dd3134a); S, ↓ and the cross go down through
 ## every row open to buy in the rules' order; Enter buys «Броня».
 func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
-	if not awaits_in(SCREEN_PATH, SCREEN, "rules 8m.1: the engineer's 17 rows (game-developer2's PerkShopScreen)"):
-		return true
 	_fresh(100)
 	MetaStore.reach_tier(2)
 	await start_main(18201, {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"meta/perks": 1.0})
@@ -185,10 +178,6 @@ func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
 ## left edge the health's, a point of it as wide as a point of health, «15» by it; 10 off -
 ## «5»; 10.8 off - 4.2, «5» (up, as the health).
 func test_the_armour_s_bar() -> bool:
-	if not awaits_in(HUD_PATH, BAR, "rules 8m.2: the armour's bar (game-developer2's GameHud)"):
-		return true
-	if not awaits_text(ARMOR, "rules 8m.2: the armour (game-developer's Health)"):
-		return true
 	_fresh()
 	await start_main(18210, META18.CALM)
 	await stage()
@@ -211,24 +200,10 @@ func test_the_armour_s_bar() -> bool:
 		return true
 	check_eq(String(hud.call(&"get_armor_text")), "15", "§8м.2 its number «15»")
 	var fill := bar.get_theme_stylebox(&"fill") as StyleBoxFlat
-	if code_holds(PANEL):
-		# §8як.8 (hud_B4): the armour steel - a light cold grey, no signal colour (the mock-up's #c9d2de).
-		check(fill != null and fill.bg_color.s <= 0.2 and fill.bg_color.v >= 0.6, "§8як.8 the armour steel, a light grey, no colour: %s" % (str(fill.bg_color) if fill != null else "no fill"))
-	else:
-		check(fill != null and fill.bg_color.is_equal_approx(Palette.GREY), "§8м.2 grey, Palette.GREY: %s" % (str(fill.bg_color) if fill != null else "no fill"))
-	var max_hp := player.health.max_hp
-	var a := bar.get_global_rect()
-	var h := health.get_global_rect()
-	# §8як.8 (task 27 §10, the author's hud_B4): the armour steel plates round the health's arc, on the
-	# circle's square - §8м.2's bar over the health's bar (as wide a point, its left edge, right over
-	# it) replaced; its value, share, grey and number as before.
-	if code_holds(PANEL):
-		pending("§8м.2 the armour's bar over the health's - replaced by §8як.8's plates round the health's arc")
-	else:
-		check_near(a.size.x / 15.0, h.size.x / max_hp, "§8м.2 a point of armour as wide as a point of health", 0.05)
-		check_near(a.position.x, h.position.x, "§8м.2 its left edge the health's", 1.0)
-		var gap := h.position.y - a.end.y
-		check(gap >= -0.5 and gap <= GAP, "§8м.2 right over the health's bar: %.1f px between" % gap)
+	# §8як.8 (hud_B4): the armour steel - a light cold grey, no signal colour (the mock-up's #c9d2de).
+	check(fill != null and fill.bg_color.s <= 0.2 and fill.bg_color.v >= 0.6, "§8як.8 the armour steel, a light grey, no colour: %s" % (str(fill.bg_color) if fill != null else "no fill"))
+	# §8як.8 (task 27 §10, the author's hud_B4): the armour steel plates round the health's arc - §8м.2's bar
+	# over the health's replaced; its value, share, grey and number as before.
 	player.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD))
 	await physics_frames(2)
 	check_eq(String(hud.call(&"get_armor_text")), "5", "§8м.2 10 off: «5»")
@@ -310,8 +285,6 @@ static func _key(chamber: int) -> Key:
 ## empty one under it at Esc - on to the next loaded, free; the record of each; in the
 ## rest before the boss the hint again.
 func test_reorder_in_a_rest() -> bool:
-	if not awaits_text(REORDER, "rules 8m.3: «Перестановка» (game-developer2's ChamberReorderScreen)"):
-		return true
 	_fresh(0, {&"reorder": 1})
 	await start_main(18220, META18.WALK.merged({&"drum/preset": 7.0, &"grab/enabled": 0.0}, true))
 	no_hit_stop()

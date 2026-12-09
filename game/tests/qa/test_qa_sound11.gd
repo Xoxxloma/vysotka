@@ -30,7 +30,6 @@ const TABLE: Dictionary[String, Array] = {
 ## of his reappearing (the dash's own sound the electric tear of the vanish). Switched on
 ## game-developer's line in sfx_player.gd: with it 18 sounds and 42 files.
 const APPEAR := "dash_appear"
-const APPEAR_LINE := "&\"dash_appear\": [\"hero\", 3"
 ## 13.10: the four the task bids generate, stand-ins for now.
 const GENERATED: Array[String] = ["drum_ready", "cursed_next", "cursed_shot", "spawn_mark"]
 ## 13.7: the enemies', the hazards' and the breaking's sounds by position.
@@ -50,8 +49,7 @@ var _centre := Vector3.ZERO
 ## the code has it.
 func _table() -> Dictionary:
 	var table: Dictionary = TABLE.duplicate()
-	if code_holds(APPEAR_LINE):
-		table[APPEAR] = ["hero", 3]
+	table[APPEAR] = ["hero", 3]
 	return table
 
 
@@ -176,8 +174,6 @@ static func _wav(path: String) -> Dictionary:
 
 ## 1, 8, 10: the files of the table, their format, peak and attack; SOURCES.csv.
 func test_the_files_of_priority_1() -> bool:
-	if not awaits("audio/variant_pitch", "rules 13: the files"):
-		return true
 	var root := _root()
 	var listed := {}
 	var csv := FileAccess.open(root.path_join("assets/audio/SOURCES.csv"), FileAccess.READ)
@@ -229,8 +225,6 @@ func test_the_files_of_priority_1() -> bool:
 
 ## 8: the hero's and the drum's events in the loop play their sounds.
 func test_the_events_of_the_hero_and_the_drum() -> bool:
-	if not awaits("audio/variant_pitch", "rules 13.8: the events"):
-		return true
 	await _setup(11101)
 	var bag := await _enemy(&"creep", _centre + Vector3.RIGHT * 1.5)
 	await _ready_drum()
@@ -321,8 +315,6 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 ## 8: a passive's misfire (misfire and the strike after it), Q, the cursed chamber's
 ## loop under the hammer and its shot.
 func test_the_misfire_q_and_the_cursed_chamber() -> bool:
-	if not awaits("audio/variant_pitch", "rules 13.8: misfire, Q, the cursed"):
-		return true
 	await _setup(11102)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	drum.install(1, &"kinetic")
@@ -374,8 +366,6 @@ func test_the_misfire_q_and_the_cursed_chamber() -> bool:
 ## shooter's burst once a burst, the armoured brute (armour_hit, not fist_hit), the
 ## armour broken. 7: by position.
 func test_the_events_of_the_enemies_by_position() -> bool:
-	if not awaits("audio/variant_pitch", "rules 13.8: the enemies"):
-		return true
 	await _setup(11103)
 	var marks := _count("spawn_mark")
 	knob(&"wave/spawn_telegraph", 0.7)
@@ -440,8 +430,6 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 ## 3: 100 plays of fist_hit - never the same variant twice in a row, all four, pitch
 ## 0.95-1.05, level +-1.5 dB, a spread. 7: the hero's sounds not by position.
 func test_the_variants() -> bool:
-	if not awaits("audio/variant_pitch", "rules 13.3: the variants"):
-		return true
 	await _setup(11104)
 	var files := _files()
 	var level := float(files.call(&"level", &"fist_hit"))
@@ -478,8 +466,6 @@ func test_the_variants() -> bool:
 ## 4: 8 creep deaths, 6 fist hits, 5 bursts a tick or two apart, all overlapping:
 ## no more than 4, 3 and 2 at once, and that many do play.
 func test_the_limits() -> bool:
-	if not awaits("audio/variant_pitch", "rules 13.4: the limits"):
-		return true
 	await _setup(11105)
 	var files := _files()
 	for row: Array in [[&"creep_death", 8, 4], [&"fist_hit", 6, 3], [&"shooter_burst", 5, 2]]:
@@ -500,8 +486,6 @@ func test_the_limits() -> bool:
 
 ## 5: the hit's sound in the frame of the hit; a drum's shot ducks the rest 0.15 s.
 func test_the_weight_the_hit_s_frame_and_the_duck() -> bool:
-	if not awaits("audio/variant_pitch", "rules 13.5: the weight"):
-		return true
 	await _setup(11106)
 	var bag := await _enemy(&"creep", _centre + Vector3.RIGHT * 1.5)
 	var from := enemy_hits.size()
@@ -542,8 +526,6 @@ func test_the_weight_the_hit_s_frame_and_the_duck() -> bool:
 ## 2: the buses; 6: psychosis - none below 40, reverb from 40, the chorus too from 70,
 ## the low pass in a breakdown; 9: the synth off, an event with no file silent.
 func test_the_buses_psychosis_and_the_synth_off() -> bool:
-	if not awaits("audio/variant_pitch", "rules 13.2, 13.6: the buses"):
-		return true
 	await _setup(11107)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	var parent_of := {}
@@ -552,7 +534,7 @@ func test_the_buses_psychosis_and_the_synth_off() -> bool:
 	# Rules 8н.4 (task 19, e0adc9d; game-developer2): the UI bus Master's child, not SFX's -
 	# the slider of the effects would mute the interface. With his settings' volume in the
 	# code (§13.2 changed).
-	var ui_parent := &"Master" if code_holds("func set_volume(") else &"SFX"
+	var ui_parent := &"Master"
 	for row: Array in [[&"Music", &"Master"], [&"SFX", &"Master"], [&"Ambience", &"Master"], [&"Hero", &"SFX"], [&"Enemies", &"SFX"], [&"World", &"SFX"], [&"UI", ui_parent]]:
 		check_eq(parent_of.get(row[0], &""), row[1], "§13.2 (§8н.4) the bus %s goes to %s" % row)
 	var buses := global_script(&"AudioBuses")

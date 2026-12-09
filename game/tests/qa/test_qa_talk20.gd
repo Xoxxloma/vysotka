@@ -19,11 +19,6 @@
 ## PENDING till `static func talk_value(` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "static func talk_value("
-## Task 27 §2-3, rules 8як.1-3 (game-developer's slice 3: the menu by the three, «Поговорить» plays
-## ShelterTalks.next_conv): the return's lines become the sets on coming in, the round the talks in
-## turn - those parts of §8о.2 replaced (test_qa_talks27 holds them now).
-const SLICE3 := "func menu_ally("
 const META := "res://run/meta_store.gd"
 const CHARACTERS := "../docs/characters.md"
 const WHO: Array[String] = ["TEACHER", "ENGINEER", "DOCTOR"]
@@ -34,9 +29,6 @@ const HEADINGS := {
 	"SHOP": ["Задания и покупки", "Покупки", "Лечение и покупки"], "RETURN": ["Возвращение"], "AFTER1": ["После первого прорыва"],
 }
 const ROUND: Array[String] = ["HOUSE", "TRIES", "SHELTER"]
-## Rules 8п.2 (task 21; game-developer2's line in game/text/dialogues.gd): from story/returns 3
-## the lore enters the round fourth.
-const LORE_MARK := "const LORE_FROM := 3"
 const SCHOOL: Array[String] = ["урок", "упражнени", "контрольн", "отметк", "сдач", "домашн"]
 ## The shelter with the three there (8н: story/intro 1 and a return in the save).
 const SHELTER := {&"story/intro": 1.0, &"run/basement": 1.0, &"run/structure": 1.0, &"run/end_screen": 0.0}
@@ -178,8 +170,6 @@ static func _group_of(key: String) -> String:
 ## draft's lines, none empty or [TODO]; the words against the draft a NOTE (the author edits
 ## the table). The Trio's entry: BOSS_INTRO_<HEAD>_1..5.
 func test_the_table_holds_the_lines() -> bool:
-	if not awaits_text(MARK, "rules 8o.1: the three's lines in the table"):
-		return true
 	var draft := characters_md()
 	check(draft.size() == 3, "control: characters.md's three read: %s" % [draft.keys()])
 	for who: String in WHO:
@@ -208,33 +198,21 @@ func test_the_table_holds_the_lines() -> bool:
 ## a talk again - at the choice at once; the next return - no meeting again (M1), the
 ## return's line and the round's next (M4).
 func test_the_meeting_once_whole_then_the_return_and_the_round() -> bool:
-	if not awaits_text(MARK, "rules 8o.2: the meeting"):
-		return true
 	_meta_with(1)
-	var talks27 := code_holds(SLICE3)
 	# Task 27 (slice 3): the hero's answers off here (talk/hero_answers 0) - the meeting's own lines.
 	var knobs := SHELTER.duplicate()
-	if talks27:
-		knobs[&"talk/hero_answers"] = 0.0
+	knobs[&"talk/hero_answers"] = 0.0
 	await start_main(20101, knobs)
 	await physics_frames(5)
 	var first := await _lines_of_a_talk(&"teacher")
-	var meet: Array[String] = []
-	if talks27:
-		# §8як.3: the meeting is the scriptwriter's talk «meet» (task 20's MEET lines in it, grown).
-		meet = _meet_of("teacher")
-		check(not meet.is_empty(), "control: the teacher's talk «meet» in dialogues.json")
-	else:
-		for n in (characters_md()["TEACHER"]["MEET"] as Array).size():
-			meet.append("TALK_TEACHER_MEET_%d" % (n + 1))
+	# §8як.3: the meeting is the scriptwriter's talk «meet» (task 20's MEET lines in it, grown).
+	var meet: Array[String] = _meet_of("teacher")
+	check(not meet.is_empty(), "control: the teacher's talk «meet» in dialogues.json")
 	check_eq(first, meet, "§8о.2 (e8a5d30), §8як.3 the first talk after the first death: the meeting whole, in a row")
 	var again := await _lines_of_a_talk(&"teacher")
-	if talks27:
-		# Task 27 §2, §8як.3 (game-developer's slice 3): «Поговорить» plays the talks in turn - a talk
-		# again in the same return is the next talk, not the meeting again.
-		check(not again.is_empty() and not again.any(func(k: String) -> bool: return _group_of(k) == "MEET"), "§8як.3 a talk again in the same return: the next talk, not the meeting: %s" % [again])
-	else:
-		check(again.is_empty(), "§8о.2 a talk again in the same return: at the choice at once: %s" % [again])
+	# Task 27 §2, §8як.3 (game-developer's slice 3): «Поговорить» plays the talks in turn - a talk again in the
+	# same return is the next talk, not the meeting again.
+	check(not again.is_empty() and not again.any(func(k: String) -> bool: return _group_of(k) == "MEET"), "§8як.3 a talk again in the same return: the next talk, not the meeting: %s" % [again])
 	await finish()
 	# The next return.
 	_another_return({"end": "death", "rooms": 2, "rooms_before": 2, "scrap": 0})
@@ -242,131 +220,14 @@ func test_the_meeting_once_whole_then_the_return_and_the_round() -> bool:
 	await physics_frames(5)
 	var second := await _lines_of_a_talk(&"teacher")
 	check(not second.any(func(k: String) -> bool: return _group_of(k) == "MEET"), "§8о.2 (M1) the meeting once: not again: %s" % [second])
-	if talks27:
-		pending("§8о.2 (M4) «the return» first in the first talk after a return - replaced by §8як.1: the return's lines are the sets on coming in (test_qa_talks27)")
-	else:
-		check(second.size() == 2 and _group_of(second[0]) == "RETURN" and _group_of(second[1]) == "HOUSE", "§8о.2 (M4, e8a5d30) the first talk after a return: «the return», then the round's next (house 1): %s" % [second])
-		if second.size() == 2:
-			check_eq(second[1], "TALK_TEACHER_HOUSE_1", "§8о.2 the round opens on «о доме» 1")
-	await _done()
-	return true
-
-
-## 2: the round house / tries / shelter in turn, a return each: house 1, tries 1, shelter 1,
-## house 2; each first talk «the return» first. Rules 8п.2 (task 21): from the 3rd return the
-## lore fourth in the round, in order - on returns 2-6: house 1, tries 1, shelter 1, lore 1,
-## house 2 (once game-developer2's line LORE_MARK is in the code).
-func test_the_round_goes_house_tries_shelter() -> bool:
-	if not awaits_text(MARK, "rules 8o.2: the round"):
-		return true
-	if code_holds(SLICE3):
-		pending("§8о.2 the round house / tries / shelter - replaced by §8як.3 and task 27 §2: the talks in turn, task 20's lines one-line talks among them (test_qa_talks27.test_a_talk_not_again_till_all_heard)")
-		return true
-	var lore := code_holds(LORE_MARK)
-	var groups: Array[String] = ROUND.duplicate()
-	var wanted: Array[String] = ["TALK_ENGINEER_HOUSE_1", "TALK_ENGINEER_TRIES_1", "TALK_ENGINEER_SHELTER_1", "TALK_ENGINEER_HOUSE_2"]
-	var rule := "§8о.2 the round: house 1, tries 1, shelter 1, house 2"
-	if lore:
-		groups.append("LORE")
-		wanted = ["TALK_ENGINEER_HOUSE_1", "TALK_ENGINEER_TRIES_1", "TALK_ENGINEER_SHELTER_1", "TALK_ENGINEER_LORE_1", "TALK_ENGINEER_HOUSE_2"]
-		rule = "§8о.2, §8п.2 the round from the 3rd return with the lore fourth: house 1, tries 1, shelter 1, lore 1, house 2"
-	_meta_with(1)
-	await start_main(20111, SHELTER)
-	await physics_frames(5)
-	await _lines_of_a_talk(&"engineer")
-	await finish()
-	var round_seen: Array[String] = []
-	for i in wanted.size():
-		_another_return({"end": "death", "rooms": 1, "rooms_before": 1, "scrap": 0})
-		await start_main(20112 + i, SHELTER)
-		await physics_frames(5)
-		var said := await _lines_of_a_talk(&"engineer")
-		for key in said:
-			if groups.has(_group_of(key)):
-				round_seen.append(key)
-		await finish()
-	check_eq(round_seen, wanted, rule)
-	await _done()
-	return true
-
-
-## 2: «the return» random of the group, never the same twice in a row (M2); not one line
-## always.
-func test_the_return_never_the_same_twice_in_a_row() -> bool:
-	if not awaits_text(MARK, "rules 8o.2: the return's line"):
-		return true
-	if code_holds(SLICE3):
-		pending("§8о.2 (M2) «the return» not twice in a row - replaced by §8як.1: the return's lines in the sets on coming in, two returns two sets (test_qa_talks27.test_a_return_s_line_never_twice_in_a_row)")
-		return true
-	_meta_with(1)
-	await start_main(20121, SHELTER)
-	await physics_frames(5)
-	await _lines_of_a_talk(&"doctor")
-	await finish()
-	var returns: Array[String] = []
-	for i in 8:
-		_another_return({"end": "death", "rooms": 1, "rooms_before": 1, "scrap": 0})
-		await start_main(20122 + i, SHELTER)
-		await physics_frames(5)
-		var said := await _lines_of_a_talk(&"doctor")
-		var line := said.filter(func(k: String) -> bool: return _group_of(k) == "RETURN")
-		if not line.is_empty():
-			returns.append(line[0])
-		await finish()
-	check(returns.size() >= 6, "control: the doctor's «return» heard: %s" % [returns])
-	var twice := false
-	for i in range(1, returns.size()):
-		twice = twice or returns[i] == returns[i - 1]
-	check(not twice, "§8о.2 (M2) «the return» not the same twice in a row: %s" % [returns])
-	var kinds := {}
-	for key in returns:
-		kinds[key] = true
-	check(kinds.size() >= 2, "§8о.2 «the return» random of the group: %s" % [kinds.keys()])
-	await _done()
-	return true
-
-
-## 2 (e8a5d30): a line true to the run - after a victory none about a death («Опять в
-## хлам»); «Принёс что-нибудь? Нет?» only with no scrap from the run; «Вы держались дольше»
-## only with more rooms cleared than the time before.
-func test_the_return_s_line_is_true() -> bool:
-	if not awaits_text(MARK, "rules 8o.2: a true line"):
-		return true
-	if code_holds(SLICE3):
-		pending("§8о.2 (e8a5d30) a return's line true to the run - carried into the sets (§8як.3: their `when`; test_qa_talks27.test_a_set_said_only_when_its_when_holds)")
-		return true
-	var draft := characters_md()
-	var engineer: Array = draft["ENGINEER"]["RETURN"]
-	var teacher: Array = draft["TEACHER"]["RETURN"]
-	var death_line := "TALK_ENGINEER_RETURN_%d" % (engineer.find("Опять в хлам. Ты им гвозди забиваешь, что ли?") + 1)
-	var no_scrap := "TALK_ENGINEER_RETURN_%d" % (engineer.find("Принёс что-нибудь? Нет? Ну хоть сам вернулся.") + 1)
-	var longer := "TALK_TEACHER_RETURN_%d" % (teacher.find("Вы держались дольше, чем в прошлый раз. Это прогресс. Или привычка.") + 1)
-	_meta_with(1)
-	await start_main(20131, SHELTER)
-	await physics_frames(5)
-	await _lines_of_a_talk(&"engineer")
-	await _lines_of_a_talk(&"teacher")
-	await finish()
-	var heard: Array[String] = []
-	for i in 6:
-		# A victory with scrap, fewer rooms than before: none of the three may be said.
-		_another_return({"end": "victory", "rooms": 2, "rooms_before": 4, "scrap": 30})
-		await start_main(20132 + i, SHELTER)
-		await physics_frames(5)
-		heard.append_array(await _lines_of_a_talk(&"engineer"))
-		heard.append_array(await _lines_of_a_talk(&"teacher"))
-		await finish()
-	check(not heard.has(death_line), "§8о.2 (e8a5d30) after a victory no line of a death («Опять в хлам»): %s" % [heard])
-	check(not heard.has(no_scrap), "§8о.2 «Принёс что-нибудь? Нет?» not with the run's scrap: %s" % [heard])
-	check(not heard.has(longer), "§8о.2 «Вы держались дольше» not with fewer rooms than before: %s" % [heard])
+	# (M4) «the return» first in that talk - §8як.1 replaced it: the return's lines are the sets on coming in
+	# (test_qa_talks27).
 	await _done()
 	return true
 
 
 ## 2: «after the first breakthrough» - in the first talk after breakthrough 1, once.
 func test_after_the_first_breakthrough_once() -> bool:
-	if not awaits_text(MARK, "rules 8o.2: after the first breakthrough"):
-		return true
 	_meta_with(1)
 	await start_main(20141, SHELTER)
 	await physics_frames(5)
@@ -391,8 +252,6 @@ func test_after_the_first_breakthrough_once() -> bool:
 ## 2 (e8a5d30): the shop's line over its list - at its opening one of the group's lines
 ## «at the opening», after a purchase the one «after» in its place.
 func test_the_shop_s_line_at_opening_and_after_a_purchase() -> bool:
-	if not awaits_text(MARK, "rules 8o.2: the shop's line"):
-		return true
 	var draft := characters_md()
 	var engineer: Array = draft["ENGINEER"]["SHOP"]
 	var after := String(engineer.filter(func(l: String) -> bool: return l.begins_with("Подкрутил"))[0])
@@ -427,8 +286,6 @@ func test_the_shop_s_line_at_opening_and_after_a_purchase() -> bool:
 
 ## 3: no school labels the player sees - in the teacher's notebook and the pause's tasks.
 func test_no_school_words_for_the_teacher_s_tasks() -> bool:
-	if not awaits_text(MARK, "rules 8o.3: the teacher's words"):
-		return true
 	_meta_with(1, {"end": "death", "rooms": 1, "rooms_before": 1, "scrap": 0}, 500)
 	await start_main(20161, SHELTER)
 	await physics_frames(5)

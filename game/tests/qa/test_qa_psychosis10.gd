@@ -186,10 +186,6 @@ func _out_of_frame() -> Vector3:
 ## blindness 1 s and no shock and no rage at psychosis 10, 50 and 80; «СБОЙ · слепота»; power 2 -
 ## 160. (8c.11's blast - 80 within 8 m, a push of 18 - is gone from the loop.)
 func test_the_cursed_blast_80_within_8_m_then_12_and_the_blindness() -> bool:
-	if not awaits("psychosis/phantoms_40_min", "rules 8c.11: the cursed blast"):
-		return true
-	if not awaits_text("func on_screen", "rules 8ya-b.3: the cursed chamber's discharge"):
-		return true
 	for row: Array in [[10.0, 1.0], [50.0, 1.0], [80.0, 2.0]]:
 		await _setup(10501, {&"drum/cursed_power": row[1]})
 		var near := await _enemy(&"creep", _centre + Vector3.BACK * 7.8)
@@ -256,8 +252,6 @@ func test_the_cursed_blast_80_within_8_m_then_12_and_the_blindness() -> bool:
 ## 12: the phantoms as wave 2 comes - by psychosis set between the waves: 30 none,
 ## 45 one or two, 75 three or four. Twelve fights each.
 func test_the_phantoms_of_a_wave_by_psychosis_as_it_comes() -> bool:
-	if not awaits("psychosis/phantoms_40_min", "rules 8c.12: the phantoms"):
-		return true
 	for row: Array in [[30.0, 0, 0], [45.0, 1, 2], [75.0, 3, 4]]:
 		var counts: Dictionary = {}
 		var runs := 0
@@ -297,8 +291,6 @@ func test_the_phantoms_of_a_wave_by_psychosis_as_it_comes() -> bool:
 ## wave's call) - 600 draws: 40+ one or two (both seen), no shooter; 70+ three or four, a
 ## shooter in about half the waves, never two; 100 (the breakdown) as 70+.
 func test_the_phantom_draws_70_up_half_with_one_shooter() -> bool:
-	if not awaits("psychosis/phantoms_40_min", "rules 8c.12: the shooter's share"):
-		return true
 	await _setup(10541)
 	var loop := _loop()
 	check(loop != null, "control: the loop's psychosis is there")
@@ -334,8 +326,6 @@ func test_the_phantom_draws_70_up_half_with_one_shooter() -> bool:
 ## the room is not cleared while it lives; it glows violet, red rims; during a
 ## breakdown it glows no more.
 func test_a_phantom_is_a_real_enemy_counted_in_its_wave() -> bool:
-	if not awaits("psychosis/phantoms_40_min", "rules 8c.12: a phantom is an enemy"):
-		return true
 	var found := false
 	for run_seed in range(10550, 10570):
 		# The whole wave before the next (tier/wave_next_share 1; 0.6 the default since task 32 T1 would bring the
@@ -394,8 +384,6 @@ func test_a_phantom_is_a_real_enemy_counted_in_its_wave() -> bool:
 ## 12: the breakdown at 100 by a cursed shot at 95 - 5 s of a violet fill at half
 ## over the world and under the HUD, then psychosis 70.
 func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
-	if not awaits("psychosis/phantoms_40_min", "rules 8c.12: the breakdown"):
-		return true
 	await _setup(10571)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	drum.install(1, &"kinetic")
@@ -434,8 +422,6 @@ func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
 ## 12: the screen's glitches - none below 40, bursts of 2-3 stripes at 40-69, of
 ## 4-6 with the HUD shaken farther at 70+.
 func test_the_screen_glitches_none_light_stronger() -> bool:
-	if not awaits("psychosis/phantoms_40_min", "rules 8c.12: the screen's glitches"):
-		return true
 	await _setup(10572)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	var loop := _loop()
@@ -461,8 +447,6 @@ func test_the_screen_glitches_none_light_stronger() -> bool:
 
 ## 12 (df8b51d, task-10.cfg): with the bonus off a punch is 10 at psychosis 80.
 func test_no_bonus_of_psychosis_with_the_config() -> bool:
-	if not awaits("psychosis/phantoms_40_min", "rules 8c.12: no bonus"):
-		return true
 	await _setup(10573)
 	var bag := await _enemy(&"creep", _centre + Vector3.RIGHT * 1.5)
 	drum.call(&"set_psychosis_total", 80.0)
@@ -493,8 +477,6 @@ func _accumulated() -> float:
 ## the middle halves what is piled up, the base kept; the rest before the boss
 ## keeps it; the record of the tier writes psychosis every 5 s.
 func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
-	if not awaits("psychosis/phantoms_40_min", "rules 8c.12: the scrap and the rests"):
-		return true
 	await _setup(10574, {}, false)
 	var levels: Array[float] = [45.0, 75.0]
 	var fights := 0
@@ -565,8 +547,6 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 ## 12, R-51: her fall (her death) clears what is piled up; the base stays; health at
 ## the tier's exit is written.
 func test_her_death_clears_psychosis_and_the_record_takes_the_exit() -> bool:
-	if not awaits("psychosis/phantoms_40_min", "rules 8c.12: nought after the boss"):
-		return true
 	await _setup(10575, {&"run/start_at_boss": 1.0, &"boss/hp": 1500.0}, false)
 	await game_seconds(1.0)
 	var boss: Enemy = null
@@ -593,8 +573,6 @@ func test_her_death_clears_psychosis_and_the_record_takes_the_exit() -> bool:
 ## cursed shot, a phantom killed, a breakdown; the tier's loop counts, the cursed
 ## skipped by Q counted.
 func test_the_record_of_the_loop() -> bool:
-	if not awaits("psychosis/phantoms_40_min", "rules 8c.17: the record"):
-		return true
 	await _setup(10576)
 	var log := main.get(&"run_log") as RunLog
 	var bag := await _enemy(&"creep", _centre + Vector3.RIGHT * 1.5)
@@ -671,8 +649,6 @@ func _drop_test_meta() -> void:
 ## only with `drum/unseal_bought` 1 (the default, 8b.3): the wave and it are 2 -
 ## unsealed at once; with 0 (task-10.cfg) - still sealed, the first augment opens it.
 func test_the_bought_module_unseals_only_with_unseal_bought() -> bool:
-	if not awaits("drum/unseal_bought", "rules 8c.11: the bought module and the seal"):
-		return true
 	for counts: float in [1.0, 0.0]:
 		_use_test_meta(100)
 		await start_main(10577, LOOP.merged({&"meta/shop": 1.0, &"drum/unseal_bought": counts}, true))
@@ -701,8 +677,6 @@ func test_the_bought_module_unseals_only_with_unseal_bought() -> bool:
 ## module at `meta/module_price` 60 and the health at `meta/hp_price` 40, 100 of scrap
 ## spent; a second module not; the default 1 - one thing only.
 func test_both_things_before_the_climb_with_two_purchases() -> bool:
-	if not awaits("meta/purchases", "rules 8c.16v: two purchases before the climb"):
-		return true
 	var store := global_script(&"MetaStore")
 	for purchases: float in [2.0, 1.0]:
 		# 200: after both (100) still enough for another module (60) - only the rule stops it.

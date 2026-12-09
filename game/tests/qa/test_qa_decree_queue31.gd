@@ -14,7 +14,6 @@
 ## come where a test wants the circle clear.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func _gate("
 const RADIUS := 1.5
 const QUEUE_SEC := 30.0
 const DECAY := 0.5
@@ -27,9 +26,6 @@ const KNOBS := {
 	&"decree/queue_loop": 1.0,
 }
 const FINISH_RATE := 3.0
-const QUEUE_CODE := "res://run/decrees/queue.gd"
-## 31.13e (4370a45): no looped waves on tier 1 either - the knob's default 0 in queue.gd.
-const LOOP_0 := "&\"decree/queue_loop\": 0.0"
 
 var _entry := Vector3.ZERO
 
@@ -38,8 +34,6 @@ var _entry := Vector3.ZERO
 ## standing while an enemy is in it; at 30 s - «СЛЕДУЮЩИЙ», the enemies left run off and vanish unkilled,
 ## the room cleared, a door open; the record's time and held seconds.
 func test_the_queue_comes_up_in_its_circle() -> bool:
-	if not awaits_text(MARK, "rules 8ям.8: «Очередь»"):
-		return true
 	var queue: Object = await _to_the_queue(31801)
 	if queue == null:
 		await finish()
@@ -144,8 +138,6 @@ func test_the_queue_comes_up_in_its_circle() -> bool:
 
 ## 8yam.8: the enemies go to the circle first - the hero standing 8 m off it, they come and stand in it.
 func test_the_enemies_go_to_the_circle() -> bool:
-	if not awaits_text(MARK, "rules 8ям.8: the enemies to the circle"):
-		return true
 	var queue: Object = await _to_the_queue(31802)
 	if queue == null:
 		await finish()
@@ -202,11 +194,7 @@ func _to_the_queue(run_seed: int, knobs: Dictionary = KNOBS) -> Object:
 ## the progress runs decree/queue_finish_rate 3 times as fast in the clear circle. Tier 2 (31.13d); tier 1
 ## once queue.gd's default is 0 (31.13e), PENDING till then.
 func test_the_rest_runs_x3_once_all_are_down() -> bool:
-	if not awaits_text(MARK, "rules 8ям.8: «Очередь»"):
-		return true
 	for tier in [2, 1]:
-		if tier == 1 and not awaits_in(QUEUE_CODE, LOOP_0, "rules 8ям.8 (31.13e, 4370a45): no looped waves on tier 1 either"):
-			continue
 		await _all_down_then_x3(tier)
 	return true
 

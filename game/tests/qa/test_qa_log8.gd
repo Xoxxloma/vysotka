@@ -66,8 +66,6 @@ static func types_of(rooms: Array) -> Array[String]:
 ## in the record as it happened, with its screen's wall seconds; each fork with what
 ## its path changed; at the boss's door the fists' factors of what was taken.
 func test_the_record_of_the_choices_the_forks_and_the_fists_at_the_boss() -> bool:
-	if not awaits_text("\"fists_at_boss\"", "rules 8b.24: the record of the upgrades"):
-		return true
 	_use_test_meta()
 	await start_main(9301, QUIET)
 	no_hit_stop()
@@ -153,8 +151,6 @@ func test_the_record_of_the_choices_the_forks_and_the_fists_at_the_boss() -> boo
 ## 7a.3 (33613db): with two «Тяга Кораблева» the hero runs 7 x 1.3225, the boss walks
 ## as fast as without.
 func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
-	if not awaits_text("\"fists_at_boss\"", "rules 7a.3: the boss's pace"):
-		return true
 	var speeds: Array[float] = []
 	for thrust in [0, 2]:
 		_use_test_meta()

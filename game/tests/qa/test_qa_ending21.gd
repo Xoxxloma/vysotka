@@ -8,9 +8,7 @@
 ## menu: buttons(), can_continue()).
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "const ENDING_WAKE"
 const BOOT := "res://boot.tscn"
-const DONE_WORD := "Пройдено"
 
 var _boot: Node
 ## The story's scenes started since the core's fall (their ids).
@@ -145,8 +143,6 @@ func _the_core_falls(run_seed: int, breakthroughs: int) -> bool:
 ## 1: a pass after the fourth breakthrough brings the choice on the roof, not a scene; after
 ## the first, a scene (the control) (K4).
 func test_the_fifth_pass_brings_the_choice_not_a_scene() -> bool:
-	if not awaits_text("class_name RoofChoice", "rules 8kh.1: the choice"):
-		return true
 	check(await _the_core_falls(22101, 1), "control: the core fell (breakthroughs 1)")
 	check_eq(await _what_the_pass_brings(8.0), "scene", "control: breakthroughs 1 - a pass brings a breakthrough's scene")
 	await finish()
@@ -161,8 +157,6 @@ func test_the_fifth_pass_brings_the_choice_not_a_scene() -> bool:
 
 ## 4 with 10: the way chosen by E held 1.5 s at its spot - a tap only lights its path (K5).
 func test_the_choice_is_held_not_tapped() -> bool:
-	if not awaits_text("class_name RoofChoice", "rules 8kh.4: the choice held"):
-		return true
 	check(await _the_core_falls(22103, 4), "control: the core fell (breakthroughs 4)")
 	await game_seconds(1.0)
 	var choice := _choice()
@@ -210,8 +204,6 @@ func _settings_back() -> void:
 
 ## 5: «очнуться» - the menu without «Продолжить», «Пройдено» shown; «остаться» - «Продолжить» on (M6).
 func test_after_waking_the_menu_has_no_continue() -> bool:
-	if not awaits_text(MARK, "rules 8kh.5: the end in the menu"):
-		return true
 	_settings_seen()
 	_fresh()
 	MetaStore.add_scrap(40)

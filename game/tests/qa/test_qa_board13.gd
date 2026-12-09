@@ -23,7 +23,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const MARK := "class_name LedBoard"
 const BOARD := "res://art/led_board.gd"
 const GROUP := &"led_boards"
 const FLATS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t"]
@@ -37,9 +36,6 @@ const AUTHORS_NOTICES: Array[String] = [
 	"ТИШИНА ПОСЛЕ 23:00 · БЕРЕГИТЕ ОБЩЕЕ ИМУЩЕСТВО",
 ]
 const INTRUDER_HEAD := "ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ "
-## Rules 8р.2 (task 21; game-developer2's line in game/art/led_board.gd): in room 1 of each
-## tier the reaction names the attempt - «ПОСТОРОННИЙ · ПОПЫТКА №N», N story/returns + 1.
-const INTRUDER_RUN_MARK := "const INTRUDER_RUN := &\"LED_INTRUDER_RUN\""
 const RUN_LINE := "ПОСТОРОННИЙ · ПОПЫТКА №%d"
 ## What R-76 takes out: the kits of the old screens and tube, the decor's kinds.
 const GONE_KITS: Array[String] = ["wall_notice", "upravdom_terminal", "wall_neon"]
@@ -86,8 +82,6 @@ static func _glitching(board: Node) -> bool:
 ## room, plain and mirrored; none in the net of ducts and the vent chamber; one on the
 ## tech floor. In every room no old sign, poster, notice screen or CRT corner, the eye.
 func test_the_boards_room_by_room_and_the_old_neon_gone() -> bool:
-	if not awaits_text(MARK, "rules 8e.1 (R-76): the boards in the rooms"):
-		return true
 	await start_main(13401)
 	await stage()
 	var rooms: Array[StringName] = FLATS.duplicate()
@@ -129,8 +123,6 @@ func test_the_boards_room_by_room_and_the_old_neon_gone() -> bool:
 ## a black case with a rim round the face, amber; its pool on the floor amber, 3-5 m
 ## across from its middle, reaching the floor; the author's notices among its texts.
 func test_a_board_its_size_its_case_its_pool() -> bool:
-	if not awaits_text(MARK, "rules 8e.1, 8e.5: the board and its pool"):
-		return true
 	await start_main(13402)
 	await stage()
 	# Rules 8н.13: the notices may be keys of the table of strings - read as the screen
@@ -210,8 +202,6 @@ func _pool_radius(light: SpotLight3D) -> float:
 ## character of its message), and an empty run between two messages (the time from one
 ## to the next past the time the first takes to cross the board).
 func test_the_line_runs_2_to_3_characters_a_second_an_empty_run_between() -> bool:
-	if not awaits_text(MARK, "rules 8e.1: the running line"):
-		return true
 	await start_main(13403)
 	await stage()
 	await _build(&"corridor_l", false)
@@ -269,11 +259,8 @@ func test_the_line_runs_2_to_3_characters_a_second_an_empty_run_between() -> boo
 ## room's number, once an entry; in the first two rooms of a run that have boards (the
 ## ducts have none, R-76). §8р.2 (task 21): in room 1 the attempt's line instead.
 func test_the_intruder_first_once_an_entry() -> bool:
-	if not awaits_text(MARK, "rules 8e.2: the reaction to the hero"):
-		return true
 	await start_main(13404, {&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0})
 	no_hit_stop()
-	var by_attempt := code_holds(INTRUDER_RUN_MARK)
 	var entry := 0
 	for room in 8:
 		await physics_frames(3)
@@ -287,7 +274,7 @@ func test_the_intruder_first_once_an_entry() -> bool:
 		var head := INTRUDER_HEAD
 		if run != null:
 			want = ui_text((load(BOARD) as GDScript).get_script_constant_map().get("INTRUDER", "")) % [int(run.get(&"level")), int(run.get(&"room"))]
-			if by_attempt and int(run.get(&"room")) == 1:
+			if int(run.get(&"room")) == 1:
 				head = RUN_LINE.get_slice("№", 0)
 				want = RUN_LINE % (MetaStore.story_returns() + 1)
 		check(want.begins_with(head), "control: the reaction's words: %s" % want)
@@ -336,8 +323,6 @@ func _next_room() -> bool:
 ## 1: at psychosis 40+ the line of every board breaks up (violet dots: its glitch's
 ## colour violet); below 40 none. The psychosis of the loop (preset 7) set.
 func test_psychosis_40_breaks_the_line() -> bool:
-	if not awaits_text(MARK, "rules 8e.1: the boards at 40+"):
-		return true
 	for total: float in [30.0, 45.0, 75.0]:
 		await start_main(13405, {&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
 		await stage()
@@ -367,8 +352,6 @@ func test_psychosis_40_breaks_the_line() -> bool:
 ## through F every board in the room breaks up violet for a moment; not before it, not at
 ## a shot that is no glitch; whole again within 1 s.
 func test_the_heros_glitch_ripples_the_boards_for_a_moment() -> bool:
-	if not awaits_text(MARK, "art bible §2: the boards at the hero's glitch"):
-		return true
 	await start_main(13406, {&"drum/mode": 1.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
 	no_hit_stop()
 	await stage()
@@ -409,8 +392,6 @@ func test_the_heros_glitch_ripples_the_boards_for_a_moment() -> bool:
 ## 30-40 %); the arena's middle lit by plain lamps - not a signal's colour, not tinted,
 ## their light reaching the floor, each over open floor - in every room.
 func test_the_blue_dimmed_the_middle_by_plain_lamps() -> bool:
-	if not awaits_text(MARK, "rules 8e.5: the room's light"):
-		return true
 	await start_main(13407)
 	await stage()
 	var look := load("res://art/room_look.gd") as GDScript

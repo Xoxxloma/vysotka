@@ -26,16 +26,11 @@ const THROW_FROM := 6.0
 const THROW_WARN := 0.8
 const THROW_PERIOD := 2.2
 const BILLET_DAMAGE := 15.0
-## 31.8b, the author's «быстрее» (game-developer2's 33d1dc2; the lead writes the numbers into 8yal.8): billets
-## at a hero 4 m off, 0.6 s in the air, a throw (group) every 1.0 s, two at once from phase 2
-## (t2boss/throw_pair_from), only by a worker holding no taut chain (a line's two ends throw).
-const PAIR_31 := "&\"t2boss/throw_pair_from\":"
 const THROW_FROM_31 := 4.0
 const THROW_WARN_31 := 0.6
 const THROW_PERIOD_31 := 1.0
 const PAIR_FROM := 2
 
-const MARK := "&\"t2boss/speed\":"
 const SPEED := 3.0
 const BREAK_SEC := 1.0
 const NO_MOVE := 1.5
@@ -52,8 +47,6 @@ const AT_IT := {
 
 
 func test_the_brigade_never_stands_out_of_its_break() -> bool:
-	if not awaits_text(MARK, "rules 8ял.8: the Brigade x3"):
-		return true
 	var brigade := await _to_it(31801)
 	check(brigade != null, "control: the Brigade in its room")
 	if brigade == null:
@@ -117,8 +110,6 @@ const STILL_AT: Array[Vector3] = [Vector3(-8.4, 0.0, -6.0), Vector3(0.0, 0.0, 6.
 
 
 func test_the_ring_never_stalls_on_a_hero_by_the_wall() -> bool:
-	if not awaits_text(MARK, "rules 8ял.8: the ring round a hero by the wall"):
-		return true
 	for n in STILL_AT.size():
 		var brigade := await _to_it(31804 + n)
 		check(brigade != null, "control: the Brigade in its room")
@@ -164,8 +155,6 @@ func test_the_ring_never_stalls_on_a_hero_by_the_wall() -> bool:
 
 
 func test_the_ring_takes_the_whole_hall() -> bool:
-	if not awaits_text(MARK, "rules 8ял.8: the ring over the hall"):
-		return true
 	var brigade := await _to_it(31802)
 	check(brigade != null, "control: the Brigade in its room")
 	if brigade == null:
@@ -217,21 +206,17 @@ func test_the_ring_takes_the_whole_hall() -> bool:
 
 
 func test_the_billets_fly_at_a_hero_kept_off() -> bool:
-	if not awaits_text(MARK, "rules 8ял.8: the billets"):
-		return true
 	var brigade := await _to_it(31803)
 	check(brigade != null, "control: the Brigade in its room")
 	if brigade == null:
 		await finish()
 		return true
 	# 8yal.8 since 4c56865 (the author's «быстрее», 33d1dc2) or as before it.
-	var fast := code_holds(PAIR_31)
-	var from := THROW_FROM_31 if fast else THROW_FROM
-	var warn := THROW_WARN_31 if fast else THROW_WARN
-	var period := THROW_PERIOD_31 if fast else THROW_PERIOD
+	var from := THROW_FROM_31
+	var warn := THROW_WARN_31
+	var period := THROW_PERIOD_31
 	var knobs_now: Array = [[&"t2boss/throw_from", from], [&"t2boss/throw_radius", 1.5], [&"t2boss/throw_warn", warn], [&"t2boss/throw_period", period]]
-	if fast:
-		knobs_now.append([&"t2boss/throw_pair_from", float(PAIR_FROM)])
+	knobs_now.append([&"t2boss/throw_pair_from", float(PAIR_FROM)])
 	for pair: Array in knobs_now:
 		check_near(game_knob(pair[0]), float(pair[1]), "§8ял.8 %s %s" % [pair[0], pair[1]], 0.001)
 	# Its damage as the rule's (tier 2's multiplier off), the hero in reach of it.
@@ -323,15 +308,13 @@ func test_the_billets_fly_at_a_hero_kept_off() -> bool:
 		if n >= 1:
 			var gap := float(first["t"]) - float((groups[n - 1][0] as Dictionary)["t"])
 			check(gap >= period - 2.0 * TICK, "§8ял.8 one throw every %.1f s a Brigade: %.2f s (throws %d-%d)" % [period, gap, n, n + 1])
-		if fast:
-			var want := 2 if int(first["phase"]) >= PAIR_FROM else 1
-			check_eq(groups[n].size(), want, "§8ял.8 in phase %d %d billet(s) at once (throw %d)" % [int(first["phase"]), want, n + 1])
+		var want := 2 if int(first["phase"]) >= PAIR_FROM else 1
+		check_eq(groups[n].size(), want, "§8ял.8 in phase %d %d billet(s) at once (throw %d)" % [int(first["phase"]), want, n + 1])
 	for n in throws.size():
 		var row: Dictionary = throws[n]
 		check(float(row["nearest"]) >= from - 0.3, "§8ял.8 thrown at a hero %.0f m and more off its nearest worker: %.2f m (throw %d)" % [from, float(row["nearest"]), n + 1])
 		check(not bool(row["on_break"]), "§8ял.8 no billet thrown on its break (throw %d)" % (n + 1))
-		if fast:
-			check(not bool(row["taut"]), "§8ял.8 thrown only by a worker with no taut chain (a line's ends may) (throw %d)" % (n + 1))
+		check(not bool(row["taut"]), "§8ял.8 thrown only by a worker with no taut chain (a line's ends may) (throw %d)" % (n + 1))
 		if float(row["landed"]) >= 0.0:
 			check_near(float(row["landed"]) - float(row["t"]), warn, "§8ял.8 it lands %.1f s after the throw (throw %d)" % [warn, n + 1], 2.0 * TICK)
 			check(bool(row["shown"]) and bool(row["hidden"]), "§8ял.8 its red circle on the floor while it flies, gone as it lands (throw %d): shown %s, hidden %s" % [n + 1, row["shown"], row["hidden"]])

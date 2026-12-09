@@ -85,8 +85,6 @@ func _a_door() -> StringName:
 ## refused; the next goes to scrap +5; no corner; the rest before the boss only heals,
 ## its door to the boss signed with the three lines.
 func test_a_module_installs_at_once_after_the_fight_and_the_rest_only_heals() -> bool:
-	if not awaits("meta/module_price", "rules 8a.11-12 (918a409): a module at once"):
-		return true
 	_use_test_meta(0)
 	await start_main(6901, QUIET)
 	no_hit_stop()
@@ -168,8 +166,6 @@ func _boss_sign() -> String:
 ## 14a: «Перед подъёмом» - a module for 40 or +25 health for 25, one buy a run;
 ## short of scrap, no buy; then room 1.
 func test_before_the_climb_one_buy_for_scrap() -> bool:
-	if not awaits("meta/module_price", "rules 8a.14a (918a409): before the climb"):
-		return true
 	var prepare := _state("PREPARE")
 	# Short of scrap: 30 - no module (40), health (25) yes.
 	_use_test_meta(30)

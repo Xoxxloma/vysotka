@@ -14,7 +14,6 @@
 ## Switched on by game-developer's knob (its marker); its default 1 s checked.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "&\"ai/no_sight_sec\":"
 const KNOB := &"ai/no_sight_sec"
 const NO_SIGHT := 1.0
 const REACTION := 0.4
@@ -38,8 +37,6 @@ const CASES: Array = [
 
 
 func test_no_enemy_waits_behind_a_machine() -> bool:
-	if not awaits_text(MARK, "rules 8ял.1: ai/no_sight_sec"):
-		return true
 	await start_main(31101, KNOBS)
 	no_hit_stop()
 	await stage()

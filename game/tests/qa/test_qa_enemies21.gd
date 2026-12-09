@@ -16,7 +16,6 @@
 ## is_field(), covers()), Fused, Shock (lived), roles &"fixer", &"fused", &"shock".
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name FixerZone"
 const FIXER := "res://enemies/fixer.tscn"
 const FUSED := "res://enemies/fused.tscn"
 const SHOCK := "res://enemies/shock.tscn"
@@ -25,18 +24,9 @@ const ZONE_WARN := 0.5
 const ZONE_SEC := 5.0
 const SLOW := 0.4
 const FUSED_HP := 140.0
-## Rules 8yak.9 as the author answered question 41 (cadf11f, 8 Dec): the fused is the workshops'
-## healer - he stands at his machine (or a wall), no rails at all; the tier 1 healer's aura (8yak.18:
-## ~4 % of the maximum a second healed, +25 % rage) but 9 m round (fused/aura_radius; the healer's 5),
-## auras never adding up, no armour mended; 100 health; his own close blow kept; his death bursts the
-## aura, the rage drops, the ones in it frozen support/death_stun 0.5 s. Switched on by its knob.
-## Rules 8yal.7 (task 31, the author: «радиус раза в полтора»): his aura 13.5 m - from the code's
-## default of it on (game-developer), 9 m till then.
-const HEALER_FUSED := "&\"fused/aura_radius\":"
 const FUSED_HP_HEALER := 100.0
 const FUSED_AURA := 9.0
 const FUSED_AURA_31 := 13.5
-const AURA_31 := "&\"fused/aura_radius\": 13.5"
 const HEALER_AURA := 5.0
 const HEAL_SHARE := 0.04
 const RAGE := 0.25
@@ -55,7 +45,6 @@ const SHOCK_CAP := 0.6
 const SHOCK_SPEED_CAP := 0.05
 ## §8т.7 (task 28 §3, the author): its look grows up to x1.25 (was x1.1); its body and radius as they are.
 const SHOCK_SIZE_CAP := 1.25
-const SHOCK_SIZE_MARK := "&\"shock/size_cap\": 0.25"
 const DASH := 3.5
 const PLAIN := {
 	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
@@ -100,8 +89,6 @@ func _walk_speed(at: Vector3, toward: Vector3) -> float:
 ## 1: the fixer's zone - lit 0.5 s, a field 5 s, 3 m round; the hero 40 % slower inside, not at
 ## 3.3 m from its middle; the dash in it not slowed (M1).
 func test_the_fixer_s_zone_slows_inside_its_3_m_only() -> bool:
-	if not awaits_text(MARK, "rules 8t.1: the fixer"):
-		return true
 	await start_main(21701, PLAIN)
 	no_hit_stop()
 	await stage()
@@ -165,8 +152,6 @@ func test_the_fixer_s_zone_slows_inside_its_3_m_only() -> bool:
 
 ## 1: a punch on the fixer while it sets its zone (lit) breaks the zone - no field.
 func test_a_punch_breaks_the_fixer_s_zone() -> bool:
-	if not awaits_text(MARK, "rules 8t.1: the fixer's zone broken"):
-		return true
 	await start_main(21702, PLAIN)
 	no_hit_stop()
 	await stage()
@@ -195,15 +180,13 @@ func test_a_punch_breaks_the_fixer_s_zone() -> bool:
 ## 2: the fused - not moved by the fists' knock-back (a creep is: the control), 140 health; its
 ## sector after a 0.9 s windup, 25 to the hero 2 m in front, every 3 s (M2).
 func test_the_fused_stands_and_strikes_its_sector() -> bool:
-	if not awaits_text(MARK, "rules 8t.2: the fused"):
-		return true
 	await start_main(21703, PLAIN)
 	no_hit_stop()
 	await stage()
 	var here := player.global_position
 	var fused := _spawn_path(FUSED, here + Vector3(0.0, 0.0, -2.0), true)
 	await physics_frames(3)
-	var hp_rule := FUSED_HP_HEALER if code_holds(HEALER_FUSED) else FUSED_HP
+	var hp_rule := FUSED_HP_HEALER
 	check_near((fused.get_node(^"Health") as Health).max_hp, hp_rule, "§8т.7, §8як.9 (cadf11f) the fused's health %.0f" % hp_rule, 0.5)
 	# Its blows on the hero in its reach.
 	player.set_casing(0)
@@ -265,8 +248,6 @@ func _punched_three_times(enemy: Node3D) -> float:
 ## 3 with 7: the shock-worker - its blows 15, +10 % every 4 s of its life up to +60 % (24) and no
 ## more; its speed at most +5 % (M3); its look grows, at most x1.25 (task 28), its body and radius not.
 func test_the_shock_worker_grows_to_its_caps() -> bool:
-	if not awaits_text(MARK, "rules 8t.3: the shock-worker"):
-		return true
 	await start_main(21704, PLAIN)
 	no_hit_stop()
 	await stage()
@@ -316,8 +297,7 @@ func test_the_shock_worker_grows_to_its_caps() -> bool:
 	check(biggest > 1.02, "§8т.7 its growth seen in its size: its look x%.3f" % biggest)
 	check(biggest <= SHOCK_SIZE_CAP + 0.01, "§8т.7 (task 28) its look at most x1.25: x%.3f" % biggest)
 	# Full grown (+60 % by 8 steps) its look at the cap - once game-developer2's knob is 0.25 (rules 32142b9).
-	if awaits_text(SHOCK_SIZE_MARK, "§8т.7 (task 28): the shock-worker's look grown to x1.25"):
-		check(biggest >= SHOCK_SIZE_CAP - 0.01, "§8т.7 (task 28) full grown its look x1.25: x%.3f" % biggest)
+	check(biggest >= SHOCK_SIZE_CAP - 0.01, "§8т.7 (task 28) full grown its look x1.25: x%.3f" % biggest)
 	check(body_most <= 1.01, "§8т.7 (task 28) its body not grown: the root x%.3f" % body_most)
 	check(absf(radius_late - radius_base) <= 0.005, "§8т.7 (task 28) its radius as it was: %.3f -> %.3f m" % [radius_base, radius_late])
 	await finish()
@@ -359,60 +339,7 @@ const RAIL := "func rail_goal("
 const RAIL_SPEED := 1.5
 func test_the_fused_rides_his_rail_and_strikes_standing() -> bool:
 	# cadf11f: no rails at all - this case turns into «none, he stands».
-	if code_holds(HEALER_FUSED):
-		await _the_fused_has_no_rail()
-		return true
-	if not awaits_text(RAIL, "rules 8як.9: the fused on a rail (game-developer2's Fused.rail_goal)"):
-		return true
-	await start_main(27901, PLAIN)
-	no_hit_stop()
-	var layout := RoomTemplates.make(&"open", false)
-	var north := layout.bounds().position.y + 1.0
-	# (By name: the field goes with the rails, cadf11f - this case runs only before that.)
-	layout.set(&"rails", PackedVector2Array([Vector2(-6.0, north), Vector2(6.0, north)]))
-	arena.build(layout)
-	await physics_frames(3)
-	var rail := arena.get_node_or_null("Geometry/Rail0")
-	check(rail != null and rail.find_child("Stop0", true, false) != null and rail.find_child("Stop1", true, false) != null, "§8як.9 the rail drawn, its stops at both ends")
-	var from := arena.to_global(Vector3(-6.0, 0.0, north))
-	var to := arena.to_global(Vector3(6.0, 0.0, north))
-	place_player(arena.to_global(Vector3(4.0, 0.0, north + 2.4)))
-	var fused := _spawn_path(FUSED, arena.to_global(Vector3(-5.0, 0.0, north)), true)
-	await physics_frames(3)
-	var hp := player.health.hp
-	var struck_riding := false
-	var off := 0.0
-	var ridden := 0.0
-	var riding_frames := 0
-	var last := fused.global_position
-	for i in 150:
-		await physics_frames(1)
-		off = maxf(off, Geometry3D.get_closest_point_to_segment(fused.global_position, from, to).distance_to(Vector3(fused.global_position.x, from.y, fused.global_position.z)))
-		if bool(fused.get(&"riding")):
-			riding_frames += 1
-			ridden += Vector2(fused.global_position.x - last.x, fused.global_position.z - last.z).length()
-			if player.health.hp < hp:
-				struck_riding = true
-		last = fused.global_position
-	var speed := ridden / (float(riding_frames) / 60.0) if riding_frames > 0 else 0.0
-	check(riding_frames >= 30, "control: he rode (%d frames)" % riding_frames)
-	check(absf(speed - RAIL_SPEED) <= 0.2, "§8як.9 he rides at %.1f m/s: %.2f m/s" % [RAIL_SPEED, speed])
-	check(off <= 0.05, "§8як.9 never off his rail: %.2f m" % off)
-	check(not struck_riding, "§8як.9 he never strikes riding")
-	# At the point opposite the hero he stops and strikes (fused/warn 0.9 s, reach 3 m).
-	var until := clock.now + 12.0
-	while clock.now < until and player.health.hp >= hp:
-		await physics_frames(1)
-	check(player.health.hp < hp, "§8як.9 stopped opposite the hero he strikes as before")
-	check(not bool(fused.get(&"riding")), "§8як.9 he strikes standing")
-	# A knock back: neither off his rail nor along it.
-	var before := fused.global_position
-	(fused.get(&"hurtbox") as Object).call(&"take_hit", HitInfo.make(1.0, HitInfo.KIND_MELEE, player, Vector3(0.0, 0.0, 1.0), 12.0))
-	await physics_frames(20)
-	var shifted := Geometry3D.get_closest_point_to_segment(fused.global_position, from, to).distance_to(Vector3(fused.global_position.x, from.y, fused.global_position.z))
-	check(shifted <= 0.05, "§8як.9 a knock back does not move him off his rail: %.2f m" % shifted)
-	check(Vector2(fused.global_position.x - before.x, fused.global_position.z - before.z).length() <= 0.1 or bool(fused.get(&"riding")), "§8як.9 nor along it")
-	await finish()
+	await _the_fused_has_no_rail()
 	return true
 
 
@@ -453,9 +380,7 @@ func _the_fused_has_no_rail() -> void:
 ## do not add up, nor two of his; 100 health; his death bursts it - the rage off at once, the ones in it
 ## frozen 0.5 s. 8yal.7: 13.5 m round. In an open room 40 x 24 m laid for it (both radii on one line).
 func test_the_fused_heals_in_his_aura_as_the_healer() -> bool:
-	if not awaits_text(HEALER_FUSED, "rules 8як.9 (cadf11f): the fused, the workshops' healer"):
-		return true
-	var aura := FUSED_AURA_31 if code_holds(AURA_31) else FUSED_AURA
+	var aura := FUSED_AURA_31
 	var knobs := PLAIN.duplicate()
 	knobs.merge({&"creep/hp": 200.0}, true)
 	await start_main(21709, knobs)
@@ -572,10 +497,7 @@ const LATE_ELITES: Array[StringName] = [&"welder", &"loader"]
 ## (the guarantee's, the presses, the fused, the fixers - cut from the end); the second half's elite
 ## room's elite a welder or a loader. Every one met before the Brigade, no tier 1 enemy, as before.
 func test_tier_2_s_waves_and_their_roles() -> bool:
-	if not awaits_text(MARK, "rules 8t.4: tier 2's waves"):
-		return true
 	MetaStore.reach_tier(2)
-	var new_mix := code_holds(NEW_MIX)
 	var problems: Array[String] = []
 	var met_first: Dictionary = {}
 	for run_seed: int in [21711, 21712]:
@@ -655,35 +577,10 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 				# §8як.17 (3544a65, game-developer-3): the fixer by the jumper's share - fighting rooms 2, 4,
 				# 6... of any type, 1-2; the fused by the kamikaze's - the second half, every third, 1.
 				# (§8яв.2б.1 in the code: these give way to _new_mix_problems after the walk.)
-				var shares := code_holds("\"roles/healer_from\"")
 				var ordinal := int(info.get("ordinal", -1))
-				if not fixers.is_empty() and not new_mix:
-					if number < 2:
-						problems.append("%s: a fixer before room 2" % tag)
-				if new_mix:
-					pass
-				elif shares:
-					var fixer_room := ordinal >= 2 and (ordinal - 2) % 2 == 0
-					if not plain_fixers.is_empty() and not new_here.has(&"fixer") and (not fixer_room or plain_fixers.size() > 2):
-						problems.append("%s (fighting %d): %d fixers outside the jumper's share" % [tag, ordinal, plain_fixers.size()])
-					var fused_room := bool(info.get("second_half", false)) and ordinal > 0 and ordinal % 3 == 0
-					if not fused.is_empty() and not new_here.has(&"fused") and (not fused_room or fused.size() > 1):
-						problems.append("%s (fighting %d): %d fused outside the kamikaze's share" % [tag, ordinal, fused.size()])
-				elif not plain_fixers.is_empty() and not new_here.has(&"fixer") and (not type in [&"fight", &"horde"] or plain_fixers.size() > 2):
-					problems.append("%s: %d random fixers" % [tag, plain_fixers.size()])
+				pass
 				var appointed_red := new_here.has(&"fixer") or new_here.has(&"fused")
-				if fused.size() + presses + fixers.size() > 3 and not appointed_red and not new_mix:
-					problems.append("%s: red sources %d fused + %d presses + %d fixers" % [tag, fused.size(), presses, fixers.size()])
-				if new_mix:
-					pass
-				elif shares:
-					for wave: int in inspectors_by_wave:
-						if (inspectors_by_wave[wave] as Dictionary).size() > 1:
-							problems.append("%s: %d inspectors in wave %d" % [tag, (inspectors_by_wave[wave] as Dictionary).size(), wave + 1])
-				elif inspectors.size() > 1:
-					problems.append("%s: %d inspectors" % [tag, inspectors.size()])
-				if new_here.has(&"inspector") and number < 3 and not new_mix:
-					problems.append("%s: the inspector before room 3" % tag)
+				pass
 				var by_role: Dictionary = {}
 				for id: int in counted:
 					by_role[counted[id]] = int(by_role.get(counted[id], 0)) + 1
@@ -695,11 +592,6 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 				# before the healer (he stands at a machine or a wall, one a room, two late: no lines needed).
 				var spot_here := false
 				var rails_here := 0
-				if new_mix and not code_holds(HEALER_FUSED) and arena.layout != null:
-					var rng := RandomNumberGenerator.new()
-					rng.seed = 1
-					spot_here = not Workshops.fused_spots(arena.layout, 1, rng).is_empty()
-					rails_here = Workshops.fused_lines(arena.layout).size() / 2
 				rooms.append({
 					"number": number, "type": type, "new": new_here, "vents": false, "fought": not roles.is_empty(),
 					"template": String(info.get("template", "")).trim_prefix("t2_"), "second_half": bool(info.get("second_half", false)),
@@ -726,11 +618,10 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 				problems.append("seed %d: %s never met before the Brigade" % [run_seed, role])
 		if met.has(&"welder") and int(met[&"welder"]) != 1:
 			problems.append("seed %d: the welder first met in room %d, not 1" % [run_seed, int(met[&"welder"])])
-		if new_mix:
-			problems.append_array(_new_mix_problems(run_seed, rooms, bool(director.run.get(&"vent_offer")), code_holds(HEALER_FUSED)))
+		problems.append_array(_new_mix_problems(run_seed, rooms, bool(director.run.get(&"vent_offer")), true))
 		met_first[run_seed] = met
 		await finish()
-	check(problems.is_empty(), "%s tier 2's waves: %s" % ["§8яв.2б.1" if new_mix else "§8яв.2-2в, §8яв.3а", problems])
+	check(problems.is_empty(), "%s tier 2's waves: %s" % ["§8яв.2б.1", problems])
 	print("NOTE §8яв first met (room by role): %s" % [met_first])
 	return true
 

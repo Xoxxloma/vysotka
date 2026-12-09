@@ -14,9 +14,6 @@
 ## PENDING till `class_name Columns` (game-developer2's rule) is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name Columns"
-## The look came first (game-developer2's 3f56e7c), the layout's rule after.
-const LOOK := "static func _column("
 ## Task 27 §5's numbers.
 const TRUNK_MIN := 1.2
 ## Two sizes are one, a column stands on its mirror's place, within this (the layout's grid).
@@ -150,8 +147,6 @@ static func _grid(centres: Array[Vector2]) -> bool:
 ## 1.2 m and more, one size; in pairs or rows (an axis of the room, or a grid); one alone only
 ## in the middle. A control: columns there at all.
 func test_the_columns_of_tier_1_by_the_rule() -> bool:
-	if not awaits_text(MARK, "task 27 §5: the columns of tier 1 (game-developer2's Columns)"):
-		return true
 	var seen := 0
 	for id in _tier1_rooms():
 		for mirrored: bool in [false, true]:
@@ -204,8 +199,6 @@ func test_the_columns_of_tier_1_by_the_rule() -> bool:
 ## trunk where its body is (the collision by the trunk seen), a cornice; all up to the ceiling,
 ## one height in the room.
 func test_a_column_looks_like_the_walls_and_reaches_the_ceiling() -> bool:
-	if not awaits_text(LOOK, "task 27 §5: the columns' look (game-developer2's ObstacleLook._column)"):
-		return true
 	await start_main(27501)
 	var seen := 0
 	for id in _tier1_rooms():

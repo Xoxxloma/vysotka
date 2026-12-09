@@ -8,7 +8,6 @@
 ## PENDING till `class_name HoloAds` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name HoloAds"
 const ADS := "res://art/holo_ads.gd"
 const BRANDS: Array[String] = ["ОБЕРЕГ", "СВЕТЛАЯ ПАМЯТЬ", "ХЛЕБ-СОЛЬ", "ПОКОЙ", "ПУТЁВКА"]
 const LETTERS_MAX := 14
@@ -44,8 +43,6 @@ static func _letters(line: String) -> int:
 ## The six ads, the author's five brands among them; every slogan two lines of 14 letters at most,
 ## each with a gesture.
 func test_six_ads_their_slogans_and_gestures() -> bool:
-	if not awaits_text(MARK, "rules 8як.12: the holograms' ads (game-developer-3's HoloAds)"):
-		return true
 	var ids: Array = _ads().call(&"ids")
 	check(ids.size() == 6, "§8як.12 six ads: %s" % [ids])
 	check(ids.has("horizon"), "§8як.12 «Горизонт» among them: %s" % [ids])
@@ -73,8 +70,6 @@ func test_six_ads_their_slogans_and_gestures() -> bool:
 ## Two holograms in one room - two ads; each shows its brand. Every room of tier 1's pool, plain and
 ## mirrored, three seeds.
 func test_two_holograms_of_a_room_two_ads() -> bool:
-	if not awaits_text(MARK, "rules 8як.12: two holograms of a room (HoloAds.pick)"):
-		return true
 	await start_main(27121)
 	var rooms_with_two := 0
 	var seen_ads := {}
@@ -112,11 +107,6 @@ func test_two_holograms_of_a_room_two_ads() -> bool:
 	return true
 
 
-## §8як.12 after 1a01a76 (the author): the product x1.4; in the product's phase the slogan goes out for
-## 3-4 s - but «Горизонт»'s (its glasses the product, its slogan stays). game-developer-3's names: the
-## product's Product/Tilt, the hologram's `phase` and phase_shows_slogan(), its `slogan`. Read without
-## the class's new names in this file (PENDING till they are in the code).
-const PRODUCT_PHASE := "slogan.visible = phase_shows_slogan()"
 const PRODUCT_SCALE := 1.4
 ## The slogan dark while the product is seen: the product's phase (3-4 s, as it was) and its ripple
 ## (0.5 s) - 3.5-4.5 s (the lead's rule after 1a01a76).
@@ -124,8 +114,6 @@ const SLOGAN_OFF := Vector2(3.5, 4.5)
 
 
 func test_the_product_bigger_and_the_slogan_out_while_it_shows() -> bool:
-	if not awaits_text(PRODUCT_PHASE, "§8як.12 (1a01a76): the product x1.4, the slogan out in its phase (game-developer-3)"):
-		return true
 	await start_main(27122, {&"holo/chance": 1.0})
 	# Holograms of «Горизонт» and of another ad, in rooms of tier 1 by their seeds.
 	var watched: Dictionary[String, bool] = {}

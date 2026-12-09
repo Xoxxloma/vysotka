@@ -114,8 +114,6 @@ func _line_over_pit(length: float) -> Array:
 # --- wave, stun, chain, arson, casing ---------------------------------------------
 
 func test_the_wave_5_m_25_and_14_mps_the_brute_25_and_7() -> bool:
-	if not awaits_text("&\"module/wave/", "rules 3a: the wave's numbers"):
-		return true
 	await _setup(4701)
 	var near := spawn(&"creep", HERO + Vector3(4.6, 0.0, 0.0))
 	var far := spawn(&"creep", HERO + Vector3(0.0, 0.0, 5.6))
@@ -139,8 +137,6 @@ func test_the_wave_5_m_25_and_14_mps_the_brute_25_and_7() -> bool:
 
 
 func test_stun_a_cone_of_90_deg_7_m_2_s_and_10_cuts_the_charge() -> bool:
-	if not awaits_text("&\"module/stun/", "rules 3a: the stun's numbers"):
-		return true
 	await _setup(4702)
 	var inside := spawn(&"creep", HERO + Vector3(6.3, 0.0, 0.0))
 	var edge := spawn(&"creep", HERO + Vector3(4.0, 0.0, 0.0).rotated(Vector3.UP, deg_to_rad(40.0)))
@@ -182,8 +178,6 @@ func test_stun_a_cone_of_90_deg_7_m_2_s_and_10_cuts_the_charge() -> bool:
 
 
 func test_chain_5_targets_25_each_first_8_m_jumps_6_m_stuns_1_s() -> bool:
-	if not awaits_text("&\"module/chain/", "rules 3a: the chain"):
-		return true
 	await _setup(4705)
 	var line: Array[Enemy] = []
 	for i in 6:
@@ -236,10 +230,6 @@ func _hold(enemies: Array, places: Array, seconds: float) -> void:
 ## 4 m across for 4 s; its fire as 3a's: 4 every 0.25 s (16 ticks, 64), R-33: who stood in it till
 ## it went burns 8 a second 3 s more. The old strip ahead of the hero burns nothing.
 func test_arson_a_canister_s_pool_4_m_across_4_every_quarter_and_8_a_second_3_s_after() -> bool:
-	if not awaits_text("&\"module/arson/", "rules 3a: arson"):
-		return true
-	if not awaits_text("func throw_point", "rules 8ya-b.4: the canister"):
-		return true
 	await _setup(4708)
 	var aim_at := HERO + Vector3(5.0, 0.0, 0.0)
 	var places: Array = [aim_at, aim_at + Vector3(0.0, 0.0, 1.6), aim_at + Vector3(0.0, 0.0, 2.6), HERO + Vector3(2.0, 0.0, 0.0)]
@@ -294,8 +284,6 @@ func test_arson_a_canister_s_pool_4_m_across_4_every_quarter_and_8_a_second_3_s_
 
 
 func test_casing_absorbs_3_blows() -> bool:
-	if not awaits_text("&\"module/casing/", "rules 3a: the casing"):
-		return true
 	await _setup(4709)
 	spawn(&"creep", Vector3(10.0, 0.0, 6.0))
 	effects.cast(&"casing")
@@ -311,8 +299,6 @@ func test_casing_absorbs_3_blows() -> bool:
 # --- the lunge --------------------------------------------------------------------
 
 func test_lunge_at_the_shooter_32_mps_untouchable_55_and_15_round() -> bool:
-	if not awaits_text("&\"module/lunge/", "rules 3a: the lunge"):
-		return true
 	await _setup(4710)
 	var line := _open_line(15.0)
 	check(not line.is_empty(), "control: the room has 15 m of open floor")
@@ -358,8 +344,6 @@ func test_lunge_at_the_shooter_32_mps_untouchable_55_and_15_round() -> bool:
 
 ## No shooter or healer: the nearest enemy in a cone of 60° within 10 m, 55.
 func test_lunge_at_a_creep_in_the_cone_55() -> bool:
-	if not awaits_text("&\"module/lunge/", "rules 3a: the lunge at a creep"):
-		return true
 	await _setup(4715)
 	var line := _open_line(11.0)
 	check(not line.is_empty(), "control: the room has 11 m of open floor")
@@ -387,8 +371,6 @@ func test_lunge_at_a_creep_in_the_cone_55() -> bool:
 
 ## No target: 6 m along the aim, no blow; a wall stops it like the dash.
 func test_lunge_without_a_target_6_m_and_a_wall_stops_it() -> bool:
-	if not awaits_text("&\"module/lunge/", "rules 3a: the lunge without a target"):
-		return true
 	await _setup(4711)
 	var line := _open_line(8.0)
 	check(not line.is_empty(), "control: the room has 8 m of open floor")
@@ -455,8 +437,6 @@ func _into_gallery(run_seed: int) -> bool:
 ## A blind lunge stops short of a pit (Q-17, rules 8847157) and the hero does not
 ## fall; a shooter beyond a pit is no target (no clear line). In the gallery.
 func test_lunge_does_not_fall_over_a_pit_and_skips_a_target_beyond_it() -> bool:
-	if not awaits_text("&\"module/lunge/", "rules 3a: the lunge over a pit"):
-		return true
 	var reached := await _into_gallery(4713)
 	check(reached, "control: the run reached the gallery, 1·3")
 	var line := _line_over_pit(6.0) if reached else []

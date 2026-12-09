@@ -10,7 +10,6 @@
 ## holds `const SWING_LIBRARY := "creep_attacks"`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const MARKER := "const SWING_LIBRARY := \"creep_attacks\""
 const HERO := Vector3(-3.0, 0.0, 0.75)
 
 
@@ -39,8 +38,6 @@ static func _hand_from_body(skeleton: Skeleton3D, bone: int, body: Node3D) -> Ve
 ## One attack of a creep on the hero standing still, tick by tick: the state, the
 ## clip, its second, the hands from the body, the hero's health.
 func test_the_windup_is_the_swing_over_the_telegraph_its_blow_in_the_lunge() -> bool:
-	if not awaits_text(MARKER, "rules 8g.22: the creep's windup"):
-		return true
 	await start_main(12820, {&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0})
 	no_hit_stop()
 	await stage()

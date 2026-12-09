@@ -129,8 +129,6 @@ func _shoot() -> Dictionary:
 
 
 func test_the_knobs_of_the_passives() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: the passives' numbers"):
-		return true
 	await _setup(8500, &"kinetic")
 	for row: Array in [[&"aug/kinetic/radius", 2.5], [&"aug/kinetic/damage", 10.0], [&"aug/kinetic/push", 10.0],
 			[&"aug/nozzle/sec", 2.0], [&"aug/nozzle/boost", 0.3], [&"aug/chapaev/min_speed", 6.0],
@@ -145,8 +143,6 @@ func test_the_knobs_of_the_passives() -> bool:
 ## «Кинетик»: a creep within 2.5 m of the dash's start takes 10 and 10 m/s; one past
 ## it nothing; without it nobody. Measured from where they stood at the dash.
 func test_kinetic_a_wave_where_the_dash_starts() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Кинетик»"):
-		return true
 	for passive: StringName in [&"kinetic", &""]:
 		await _setup(8501, passive)
 		# In the open by the room's centre: by the door the walls move the creeps.
@@ -183,8 +179,6 @@ func test_kinetic_a_wave_where_the_dash_starts() -> bool:
 ## «Сопло Кораблева»: after a dash 2 s of 9.1 m/s and a series 1.3 times faster; a
 ## dash within renews the 2 s, not 1.69 times; then 7 again.
 func test_nozzle_2_s_of_plus_30_after_a_dash() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Сопло Кораблева»"):
-		return true
 	await _setup(8502, &"nozzle")
 	var inward := _inward()
 	check_near(await _speed(inward), SPEED, "control: 7 m/s before a dash", 0.1)
@@ -216,8 +210,6 @@ func test_nozzle_2_s_of_plus_30_after_a_dash() -> bool:
 ## «Чапаев»: the finisher (12 m/s) sends a creep into another - 25, 8 m/s, down 1 s,
 ## once; the two first punches (3 m/s) do not; a brute takes the 25 but stays up.
 func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Чапаев»"):
-		return true
 	for row: Array in [[&"creep", true], [&"brute", false]]:
 		await _setup(8503, &"chapaev")
 		var ahead := _inward()
@@ -260,8 +252,6 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 ## «Утилизатор»: the finisher sends a creep over the shaft's rim - heal 5; a creep
 ## killed by the fists - nothing.
 func test_utilizer_heals_5_for_a_kill_by_the_shaft() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Утилизатор»"):
-		return true
 	await _setup(8504, &"utilizer")
 	if not arena.layout.has_shaft():
 		pending("rules 8b.11 «Утилизатор»: the first room has no shaft")
@@ -300,8 +290,6 @@ func test_utilizer_heals_5_for_a_kill_by_the_shaft() -> bool:
 ## «Срыв Неверова»: after the cursed chamber's shot three swings double (20 each, 10 s
 ## later still), the fourth 10.
 func test_neverov_break_three_double_swings_after_the_cursed_shot() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Срыв Неверова»"):
-		return true
 	await _setup(8505, &"neverov_break")
 	drum.install(2, &"stun")
 	var bag := await _enemy(&"brute", player.global_position + _inward() * 1.7)
@@ -331,8 +319,6 @@ func test_neverov_break_three_double_swings_after_the_cursed_shot() -> bool:
 ## «Встречный»: a blow from 1.5 m in the dash's i-frames stuns the creep 1.5 s, the
 ## brute too; from 5 m, a rivet or fire - nobody stunned.
 func test_counter_stuns_whom_the_dash_slipped() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Встречный»"):
-		return true
 	await _setup(8506, &"counter")
 	var ahead := _inward()
 	var side := ahead.cross(Vector3.UP)
@@ -369,8 +355,6 @@ func test_counter_stuns_whom_the_dash_slipped() -> bool:
 ## of i-frames; the next blow lands. (Installed in a cleared room, it arms with the
 ## next room - E works only in a cleared one, rules 8a.11.)
 func test_screen_takes_the_first_blow_of_each_fighting_room() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Заслон»"):
-		return true
 	await _setup(8507, &"screen", {&"player/max_hp": 1000.0}, false)
 	await clear_room(120.0)
 	var rooms := 0
@@ -419,8 +403,6 @@ func _a_door() -> StringName:
 ## «Пятилетка»: each wave +10 % for 4 s - 11, 12, 13, then 13 (three at most); a
 ## passive's misfire adds nothing; the last shot renews all; 4 s after it 10.
 func test_five_year_plus_10_a_shot_up_to_3_for_4_s() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Пятилетка»"):
-		return true
 	# The seal at 3 (2 since task 32 T1: the cursed one would be open with the wave and the passive, its glitch
 	# shot in the sequence - the unseal's own test's case, not this one's).
 	await _setup(8508, &"five_year", {&"drum/cursed_unseal": 3.0})

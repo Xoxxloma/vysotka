@@ -11,7 +11,6 @@
 ## and is_stunned(). The numbers from the rule, not the code. PENDING till `&"loader/thrust_from"`.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "&\"loader/thrust_from\""
 const LOADER := "res://enemies/loader.tscn"
 const KNOBS := {&"player/max_hp": 100000.0, &"t2/enemy_dmg": 1.0, &"wave/spawn_telegraph": 0.0}
 const RAM_FROM := 6.0
@@ -108,8 +107,6 @@ static func _name(state: int) -> String:
 
 ## Farther than 6 m on a clear line: the ram; 2.5-6 m: the thrust; nearer: the lift.
 func test_the_loader_picks_its_attack_by_distance() -> bool:
-	if not awaits_text(MARK, "rules 8як.15: the loader's three attacks (game-developer2)"):
-		return true
 	var seen: Array[int] = []
 	for row: Array in [[7.5, 8.0, Brute.State.CHARGE_WINDUP], [4.0, 4.5, Brute.State.PISTON], [1.6, 2.0, Brute.State.GRAB_WINDUP]]:
 		await start_main(28150, KNOBS)
@@ -139,8 +136,6 @@ func test_the_loader_picks_its_attack_by_distance() -> bool:
 
 ## The thrust: its strip 1.2 x 6, wound up 0.8 s, 20 and 10 m/s, 0.8 s of recovery, then 1.5 s of rest.
 func test_the_thrust_of_its_forks_by_its_numbers() -> bool:
-	if not awaits_text(MARK, "rules 8як.15: the loader's thrust (game-developer2)"):
-		return true
 	await start_main(28151, KNOBS)
 	no_hit_stop()
 	await stage()
@@ -205,8 +200,6 @@ func test_the_thrust_of_its_forks_by_its_numbers() -> bool:
 ## The lift: its rectangle 2.5 x 1.6, wound up 0.7 s; the hero up, thrown 5 m behind it with 20, stunned
 ## 0.4 s; the loader 1.2 s with its back to him.
 func test_the_lift_onto_its_forks_by_its_numbers() -> bool:
-	if not awaits_text(MARK, "rules 8як.15: the loader's lift (game-developer2)"):
-		return true
 	await start_main(28152, KNOBS)
 	no_hit_stop()
 	await stage()

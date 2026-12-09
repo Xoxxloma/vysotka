@@ -11,7 +11,6 @@
 ## BrigadeWorker (hurtbox, stun, is_stunned, foreman); t2boss/brigade 1, boss2/intro 0.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name BrigadeWorker"
 const AT_IT := {
 	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
 	&"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"wave/spawn_telegraph": 0.0,
@@ -65,8 +64,6 @@ static func _blow(amount: float, kind: StringName, source: Node3D) -> HitInfo:
 
 ## 13: one action on two workers takes once (its most), not twice; a later one takes again (M1).
 func test_one_action_takes_from_the_bar_once() -> bool:
-	if not awaits_text(MARK, "rules 8u.13: the bar once an action"):
-		return true
 	var brigade := await _to_it(21801)
 	check(brigade != null, "control: the Brigade in its room")
 	if brigade == null:
@@ -99,8 +96,6 @@ func test_one_action_takes_from_the_bar_once() -> bool:
 ## 13: a strong blow pushes a worker, it does not stun it; a drum's shot does; two stunned at
 ## once tear the formation (M2).
 func test_only_the_drum_stuns_a_worker() -> bool:
-	if not awaits_text(MARK, "rules 8u.13: the stun"):
-		return true
 	var brigade := await _to_it(21802)
 	check(brigade != null, "control: the Brigade in its room")
 	if brigade == null:
@@ -134,8 +129,6 @@ func test_only_the_drum_stuns_a_worker() -> bool:
 ## 14 (9fcc359; game-developer2's d84e9e7): the ring at its hold squeezes - a hero standing
 ## still in its middle loses health once, by the chain (M7 of the batch of 7-8).
 func test_the_ring_squeezes_a_hero_standing_in_its_middle() -> bool:
-	if not awaits_text("signal squeezed", "rules 8u.14: the ring's squeeze"):
-		return true
 	var brigade := await _to_it(21804)
 	check(brigade != null, "control: the Brigade in its room")
 	if brigade == null:
@@ -185,8 +178,6 @@ func _on_squeezed(count: Array, first_at: Array) -> void:
 
 ## 13: the plan -5 % for every 150 of the bar taken; +0.5 % a second (M3).
 func test_the_plan_falls_by_5_a_150() -> bool:
-	if not awaits_text(MARK, "rules 8u.13: the plan"):
-		return true
 	var brigade := await _to_it(21803)
 	check(brigade != null, "control: the Brigade in its room")
 	if brigade == null:

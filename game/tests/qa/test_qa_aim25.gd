@@ -18,7 +18,6 @@
 ## record «aims».
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func is_marker_jammed"
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
 	&"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"wave/spawn_telegraph": 0.0,
@@ -212,8 +211,6 @@ func _marker_colors() -> Array[Color]:
 ## kept, the hero walks; the second RMB - «Синтез» thrown where the mouse is, no fist, the throw's
 ## clip, its 5 m circle and its timer from the throw, gone at the blast; the record: opened, thrown.
 func test_the_first_rmb_aims_the_second_throws_at_the_mouse() -> bool:
-	if not awaits_text(MARK, "task 25 §2: the two-RMB aim"):
-		return true
 	await _setup(25201)
 	check(_strike != null, "control: the strong strike on the hero")
 	var way := _open_way(7.0)
@@ -310,8 +307,6 @@ func test_the_first_rmb_aims_the_second_throws_at_the_mouse() -> bool:
 ## chamber at Q's own cost (de63b62: no free turn); §2.5 not charged: RMB the plain uncharged
 ## strong strike, no aim; the record counts them.
 func test_lmb_dash_and_q_cancel_the_charge_kept_uncharged_a_strike() -> bool:
-	if not awaits_text(MARK, "task 25 §2: the aim's cancels"):
-		return true
 	await _setup(25202)
 	if _strike == null:
 		check(false, "control: the strong strike on the hero")
@@ -390,8 +385,6 @@ func test_lmb_dash_and_q_cancel_the_charge_kept_uncharged_a_strike() -> bool:
 ## §2.6 the pad: the right trigger opens the aim, the right stick leads the circle (to the stick's
 ## side), the trigger again throws there.
 func test_the_pad_trigger_aims_the_stick_leads_the_trigger_throws() -> bool:
-	if not awaits_text(MARK, "task 25 §2: the pad's aim"):
-		return true
 	await _setup(25203)
 	if _strike == null:
 		check(false, "control: the strong strike on the hero")
