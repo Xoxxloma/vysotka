@@ -2622,12 +2622,13 @@ func _end_decree() -> void:
 	if not is_instance_valid(was):
 		return
 	var told := was.is_begun()
+	var gone_id := was.id
 	was.finish()
-	if was.get_parent() != null:
-		was.get_parent().remove_child(was)
-	was.queue_free()
+	# Never unhooked first (a node out of the tree queued may outlive the run):
+	# decree() skips one queued already.
+	Decree.drop(was)
 	if told:
-		decree_ended.emit(was.id)
+		decree_ended.emit(gone_id)
 
 
 ## A decree that held the room (Decree.holds_clear) let it go: the room clears now.

@@ -1256,7 +1256,12 @@ func _build_ring() -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.layers = RING_LAYERS
 	_ring.position = Vector3(0.0, RING_HEIGHT, 0.0)
-	host.add_child.call_deferred(_ring)
+	# Under the host a frame later (its children still being set up now) - by a
+	# call of the look's own: freed before it (a test's free() in the frame he is
+	# built), the call goes with it and the ring is freed with it (PREDELETE), not
+	# left an orphan (QA's --verbose of chunk 2 on 4fa7801: «HeroRing», its mesh,
+	# its two materials).
+	_attach_ring.call_deferred()
 	if spot != null:
 		spot.visible = false
 	var arrow := host.get_node_or_null(DashVanish.ARROW) as MeshInstance3D
@@ -1268,6 +1273,19 @@ func _build_ring() -> void:
 		arrow.material_override = null
 		arrow.layers = RING_LAYERS
 		arrow.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, RING_HEIGHT + 0.005, 0.0))
+
+
+func _attach_ring() -> void:
+	if is_instance_valid(_ring) and _ring.get_parent() == null and is_instance_valid(host) \
+			and not host.is_queued_for_deletion():
+		host.add_child(_ring)
+
+
+func _notification(what: int) -> void:
+	# Freed before its ring was under the host: the ring too (no one else has it).
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_ring) and _ring.get_parent() == null:
+		_ring.free()
+		_ring = null
 
 
 ## The ring under his feet (tests); null without his model.

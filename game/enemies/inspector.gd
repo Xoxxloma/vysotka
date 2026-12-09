@@ -131,6 +131,10 @@ class Mark:
 			return
 		_previous = hero.health.pre_hit
 		hero.health.pre_hit = _boost
+		# His room gone (a test's cleanup, the run's end): the mark with him at
+		# once - never left alone out of his tree (it hangs beside him, not in him).
+		if not hero.tree_exiting.is_connected(take_off):
+			hero.tree_exiting.connect(take_off, CONNECT_ONE_SHOT)
 
 	## A stamp landed: the word lands again (a new mark or a renewed one).
 	func stamped() -> void:
@@ -152,7 +156,9 @@ class Mark:
 		_draw_ring()
 
 	func _follow() -> void:
-		if hero != null and is_instance_valid(hero):
+		# (Out of his tree - his room gone - he has no place to follow: take_off
+		# is on its way, tree_exiting.)
+		if hero != null and is_instance_valid(hero) and hero.is_inside_tree() and is_inside_tree():
 			global_position = hero.global_position
 
 	## The share of the mark still to last (1 a fresh one).
@@ -161,11 +167,16 @@ class Mark:
 
 	## The mark gone: his health's pre_hit back as it was.
 	func take_off() -> void:
+		if hero != null and is_instance_valid(hero) and hero.tree_exiting.is_connected(take_off):
+			hero.tree_exiting.disconnect(take_off)
 		if hero != null and is_instance_valid(hero) and hero.health != null and hero.health.pre_hit == _boost:
 			hero.health.pre_hit = _previous
 		left = 0.0
 		if current == self:
 			current = null
+		# Taken off: no frame more of following him (freed at the frame's end).
+		set_process(false)
+		set_physics_process(false)
 		if not is_queued_for_deletion():
 			queue_free()
 

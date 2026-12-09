@@ -266,7 +266,11 @@ func test_a_part_wearing_a_prop_is_swapped_for_its_broken_model() -> bool:
 	var broken := Node3D.new()
 	broken.set_meta(&"prop", "stool_broken")
 	check_eq(Breakable.prop_of(broken), "", "already broken: nothing to swap")
-	check_eq(Breakable.prop_of(Node3D.new()), "", "saying nothing: nothing to swap")
+	broken.free()
+	# (Out of the tree, freed here: QA's --verbose of chunk 2 on 4fa7801 found them leaked.)
+	var bare := Node3D.new()
+	check_eq(Breakable.prop_of(bare), "", "saying nothing: nothing to swap")
+	bare.free()
 	if ObstacleLook.scene_of("stool_broken") == null:
 		check(true, "no broken stool in this clone: the stand-in is tested above")
 		return true

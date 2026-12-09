@@ -213,6 +213,27 @@ func test_nearer_than_2_5_m_it_lifts_no_ram() -> bool:
 	return true
 
 
+## Task 31 (game-developer-3's find): its target taken from it mid-lift - it goes
+## idle and lets him go on the floor, not left hanging over it (1.2-2.5 m up).
+func test_its_target_lost_in_the_lift_lets_him_down() -> bool:
+	_begin(Vector3(0.0, 0.0, 0.0))
+	var loader := _loader(Vector3(0.0, 0.0, 1.8))
+	var hp := _player.health.hp
+	check(await _until(func() -> bool: return loader.state == Brute.State.GRAB_HOLD, 3.0), "control: lifted")
+	await seconds(0.2)
+	check(_player.is_seized() and _player.global_position.y > 0.1, "control: off the floor in its forks")
+	loader.target = null
+	await physics_frames(2)
+	check(loader.state == Brute.State.IDLE, "no target: idle")
+	check(loader.held() == null, "holding no one")
+	check(not _player.is_seized(), "he is let go")
+	check_near(_player.global_position.y, 0.0, "on the floor", 0.01)
+	check_near(_player.health.hp, hp, "unhurt", 0.01)
+	await seconds(0.6)
+	check_near(_player.global_position.y, 0.0, "and stays on it", 0.05)
+	return true
+
+
 func test_the_brute_s_front_armour_in_the_loop() -> bool:
 	_begin(Vector3(0.0, 0.0, -6.0), Vector2(24.0, 30.0), PackedVector2Array(), true)
 	var loader := _loader(Vector3(0.0, 0.0, 6.0))

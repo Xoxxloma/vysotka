@@ -389,6 +389,12 @@ func _tick(delta: float) -> void:
 func _enter(next: State) -> void:
 	var was := state
 	state = next
+	if was == State.GRAB_HOLD and next != State.GRAB_HOLD:
+		# Out of the hold by any way but its slam (its target lost, a crash): a hero
+		# still in its hands is let go on the floor where he is - never left hanging
+		# in them for the rest of the room (game-developer-3's find, task 31). After
+		# the slam or a hold already broken it holds no one: nothing to do.
+		_let_go()
 	if was == State.CHARGE and next != State.CHARGE:
 		# Bodies stop it again.
 		collision_mask |= Layers.PLAYER_BODY | Layers.ENEMY_BODY

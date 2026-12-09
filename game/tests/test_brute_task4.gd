@@ -168,6 +168,28 @@ func test_a_stun_in_the_hold_lets_him_go_unhurt() -> bool:
 	return true
 
 
+## Task 31 (game-developer-3's find): its target taken from it mid-hold - it goes
+## idle and lets him go on the floor, not left hanging in its hands.
+func test_its_target_lost_in_the_hold_lets_him_down() -> bool:
+	_begin(Vector3(0.0, 0.0, -1.3))
+	var brute := _brute(Vector3.ZERO)
+	var hp := _player.health.hp
+	check(await _wait(func() -> bool: return brute.state == Brute.State.GRAB_HOLD, 1.2), "control: caught")
+	await seconds(0.2)
+	check(_player.global_position.y > 0.1, "control: lifted off the floor")
+	brute.target = null
+	await physics_frames(2)
+	check(brute.state == Brute.State.IDLE, "no target: idle")
+	check(brute.held() == null, "holding no one")
+	check(not _player.is_seized(), "he is let go")
+	check_near(_player.global_position.y, 0.0, "on the floor", 0.01)
+	check_near(_player.health.hp, hp, "unhurt", 0.01)
+	await seconds(0.6)
+	check_near(_player.global_position.y, 0.0, "and stays on it", 0.05)
+	_end()
+	return true
+
+
 func test_behind_it_and_at_its_side_it_does_not_strike() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.3))
 	var brute := _brute(Vector3.ZERO)

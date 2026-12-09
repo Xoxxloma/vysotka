@@ -268,3 +268,19 @@ func test_the_first_mark_s_hint_once() -> bool:
 	check(hints.current != FirstHints.INSPECTOR, "§8ял.3 gone as the next mark lands")
 	check(not hints.notice(FirstHints.INSPECTOR), "not again this run")
 	return true
+
+
+## The hero's room gone (a test's cleanup, the run's end): his mark goes with
+## him - never left alive out of his tree (a suspect of the full check's leak at exit, 9 Dec).
+func test_the_mark_goes_with_the_hero() -> bool:
+	_begin()
+	var mark := Inspector.stamp(_player)
+	await frames(1)
+	var ring := mark.get_node(NodePath(Inspector.Mark.RING_NAME))
+	check(ring != null, "control: its ring")
+	_player.get_parent().remove_child(_player)
+	check(not is_instance_valid(mark) or mark.is_queued_for_deletion(), "the hero gone: his mark going")
+	await frames(2)
+	check(not is_instance_valid(mark), "and gone the next frame")
+	_player.free()
+	return true

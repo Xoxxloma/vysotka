@@ -267,11 +267,22 @@ func cleared() -> void:
 func end() -> void:
 	Tuning.remove_modifiers(source())
 	for node in _owned:
-		if is_instance_valid(node):
-			if node.get_parent() != null:
-				node.get_parent().remove_child(node)
-			node.queue_free()
+		if is_instance_valid(node) and not node.is_queued_for_deletion():
+			drop(node)
 	_owned.clear()
+
+
+## `node` gone (a decree's own, the decree itself): in the tree queued - it
+## leaves at its frame's end, as the room's things do; out of it with no
+## parent freed at once - nothing else will (unhooked first and queued, a node
+## could outlive the process; suspected in the full check's leak at exit, 9 Dec -
+## that one was the hero's ring, this kept safe); out of it under a parent
+## queued - that parent's going takes it anyway.
+static func drop(node: Node) -> void:
+	if node.is_inside_tree() or node.get_parent() != null:
+		node.queue_free()
+	else:
+		node.free()
 
 
 ## What the playtest record keeps (§8ям.5).

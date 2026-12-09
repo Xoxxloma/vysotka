@@ -78,6 +78,29 @@ func test_his_line_round_the_silhouette_only() -> bool:
 	return true
 
 
+## QA's --verbose of chunk 2 on 4fa7801 (the ring an orphan: its mesh, its two
+## materials, the ERROR lines at the exit): freed in the frame he is built,
+## before his ring is under him, he leaves no ring behind.
+func test_freed_as_he_is_built_he_leaves_no_ring() -> bool:
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	var look := _look_of(player)
+	if look == null or not look.has_model():
+		check(not ArtModel.models_on(), "control: his model there with the art on")
+		return true
+	var ring := look.ring()
+	check(ring != null and ring.get_parent() == null, "control: his ring not under him yet (a frame later)")
+	if ring == null:
+		return true
+	var id := ring.get_instance_id()
+	player.get_parent().remove_child(player)
+	player.free()
+	check(not is_instance_id_valid(id), "his ring freed with him")
+	await frames(2)
+	check(not is_instance_id_valid(id), "and nothing left a frame later")
+	return true
+
+
 func test_a_ring_under_his_feet_and_the_arrow_at_it() -> bool:
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
