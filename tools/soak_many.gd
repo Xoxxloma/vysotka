@@ -43,8 +43,13 @@ const AUDIT := "res://tests/qa/qa_room_audit.gd"
 const FOUGHT: Array[String] = ["skirmish", "fight", "horde", "elite", "boss"]
 ## A7 (the plan 26): a frame longer than this (wall ms) gets a SPIKE line.
 const SPIKE_MS := 100.0
-## §8т.2: the fused never moves - more than this from his first place in the room is said (FUSEDMOVE).
+## §8т.2: the fused never moves - more than this from the place he holds is said (FUSEDMOVE). §8ян.3: he
+## regroups to the fight (sinks, grows elsewhere) - a jump of more than FUSED_JUMP between two looks (half a
+## second; a drift is slow) or his own moves counted up is a regroup: a FUSEDREGROUP line, the new place his.
 const FUSED_DRIFT := 0.1
+const FUSED_JUMP := 1.0
+## §8ян.2: the rooms with never an enemy in them (a rest, the boss's rest, an event, the stairs).
+const CALM_TYPES: Array[String] = ["rest", "rest_boss", "event", "stairway"]
 ## Rules 8я-и (the lead, 8 Dec): a wide one come in by a way that stands where its walk in ended -
 ## pressed against a wall, not inside it: no put-back, and the bot walks over to it - is said as
 ## ENEMYCHECK wide_stood_<kind>_<wall> when it stays within WIDE_STOOD_REACH of the spot it was first
@@ -108,9 +113,12 @@ class Watcher:
 	## the fight's events and the first of each kind of thing in the run (a scene, a script, an
 	## effect: a first load or compile shows there). [time, what], the last few.
 	var _recent: Array = []
-	## The fused's first place in the room, and those said (FUSEDMOVE).
+	## The fused's place he holds (his first in the room, or where he last grew - §8ян.3), and those said
+	## (FUSEDMOVE); where each was at the last look and his moves count then.
 	var _fused_at: Dictionary = {}
 	var _fused_said: Dictionary = {}
+	var _fused_last: Dictionary = {}
+	var _fused_moves: Dictionary = {}
 	var _room_t0: float = 0.0
 	var _seen_kinds: Dictionary = {}
 	## The scene of a run that has ended: the next run's is waited for.
@@ -353,6 +361,7 @@ class Watcher:
 				_hero_inside_once = true
 		if waves is Object and (waves as Object).has_method(&"get_enemies"):
 			_check_fused(place, (waves as Object).call(&"get_enemies"))
+			_check_calm(place)
 			_check_wide_stood(place, (waves as Object).call(&"get_enemies"))
 			for enemy: Node in (waves as Object).call(&"get_enemies"):
 				if not is_instance_valid(enemy) or not (enemy is Node3D):
@@ -382,6 +391,10 @@ class Watcher:
 			var id := body.get_instance_id()
 			if not _fused_at.has(id):
 				_fused_at[id] = body.global_position
+				_fused_last[id] = body.global_position
+				_fused_moves[id] = _moves_of(body)
+				continue
+			if _regrouped(place, body):
 				continue
 			var from: Vector3 = _fused_at[id]
 			# Rules 8як.9 since question 41 (the workshops' healer): no rail - never off his first place.
@@ -401,6 +414,49 @@ class Watcher:
 			print("FUSEDMOVE seed=%d run=%d place=%s type=%s moved=%.2f from=(%.2f,%.2f) to=(%.2f,%.2f) t=%.1f hero=%.1f near=[%s]" % [
 				seed_value, _run, place, type, moved, from.x, from.z, body.global_position.x, body.global_position.z, _time, hero_d, "; ".join(near),
 			])
+
+	## §8ян.2 («покой без врагов»): in a rest, an event, on the stairs never an enemy - one out of the count
+	## (the fused, one switched off after the last wave, the Queue's) goes with its room as the rest. Any enemy
+	## of the scene's tree there (the Host, a stage's hologram that never strikes, aside): an ENEMYCHECK
+	## enemy_in_calm_<role>, once a room.
+	func _check_calm(place: String) -> void:
+		var type := str(_director.call(&"room_type")) if _director != null and _director.has_method(&"room_type") else ""
+		if not CALM_TYPES.has(type):
+			return
+		# By the group's and the class's names: this runner is compiled before the autoloads (no game class here).
+		for enemy: Node in _scene.get_tree().get_nodes_in_group(&"enemies"):
+			var script: Script = enemy.get_script() if is_instance_valid(enemy) else null
+			var host := script != null and script.get_global_name() == &"Host"
+			if is_instance_valid(enemy) and enemy is Node3D and not enemy.is_queued_for_deletion() and not host:
+				_say("ENEMYCHECK", place, "enemy_in_calm_%s" % str(enemy.get(&"role")), (enemy as Node3D).global_position, type)
+
+	## §8ян.3: whether the fused `body` regrouped since the last look (a jump past FUSED_JUMP, or his moves
+	## counted up) - then the place he holds is the new one, a FUSEDREGROUP line (the hero's distance as he grew).
+	func _regrouped(place: String, body: Node3D) -> bool:
+		var id := body.get_instance_id()
+		var last: Vector3 = _fused_last[id]
+		_fused_last[id] = body.global_position
+		var moves := _moves_of(body)
+		var jump := Vector2(body.global_position.x - last.x, body.global_position.z - last.z).length()
+		if jump <= FUSED_JUMP and moves == int(_fused_moves[id]):
+			return false
+		_fused_moves[id] = moves
+		var from: Vector3 = _fused_at[id]
+		_fused_at[id] = body.global_position
+		_fused_said.erase(id)
+		var player: Variant = _scene.get(&"player")
+		var hero_d := (player as Node3D).global_position.distance_to(body.global_position) if player is Node3D else -1.0
+		print("FUSEDREGROUP seed=%d run=%d place=%s from=(%.2f,%.2f) to=(%.2f,%.2f) t=%.1f hero=%.1f moves=%d" % [
+			seed_value, _run, place, from.x, from.z, body.global_position.x, body.global_position.z, _time, hero_d, moves,
+		])
+		return true
+
+	## The fused's own count of his regroups (§8ян.3: game-developer's helper `regroup`, its `moves` - up in the
+	## frame he is put at the new place; one grown back where he was not counted); -1 without one.
+	static func _moves_of(body: Node3D) -> int:
+		var regroup: Variant = body.get(&"regroup")
+		var moves: Variant = (regroup as Object).get(&"moves") if regroup is Object else null
+		return int(moves) if moves is int else -1
 
 	## Rules 8я-и (the lead, 8 Dec): a wide one come in by a way (_on_spawning's) that stands
 	## within WIDE_STOOD_REACH of where it was first seen past its walk in for WIDE_STOOD_SEC while
