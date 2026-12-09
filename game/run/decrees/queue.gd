@@ -5,11 +5,12 @@
 ## (`decree/queue_sec` 30 s in all) runs while the hero stands in it and no
 ## enemy does; out of it, it melts `decree/queue_decay` a second, never below 0.
 ##
-## The enemies go for the circle first: the near ones (the melee) walk into it
-## and stand there, the far ones (shooters, welders, inspectors, jumpers,
-## fixers) keep it under their aim; within `decree/queue_near` of the hero, or
-## with him in the circle, they are on him as always. The healers and the fused
-## go on as they were.
+## The enemies go for the circle: `decree/queue_takers` 2 of them at most (the
+## melee nearest to it, 31.13c, 6b9dc46) walk into it and stand there; one gone
+## (dead, on the hero now) - its place to the nearest. The rest are on the hero
+## as always, the shooters, welders, inspectors, jumpers and fixers too; within
+## `decree/queue_near` of the hero, or with him in the circle, every one is on
+## him. The healers and the fused go on as they were.
 ##
 ## The waves go on while the queue has not come: after the room's table its last
 ## `decree/queue_loop` waves come round again, each only when the circle is
@@ -32,6 +33,10 @@ const KNOBS := {
 	&"decree/queue_decay": 0.5,
 	## [РЕШЕНИЕ] (31.13): nearer than this to the hero an enemy is on him, not the circle.
 	&"decree/queue_near": 4.0,
+	## [РЕШЕНИЕ] (31.13c, 6b9dc46; dev3's measure: on tier 2 two to five
+	## shock-workers and loaders stood in the circle 84 % of the time): at most
+	## this many go for the circle at once.
+	&"decree/queue_takers": 2.0,
 	&"decree/queue_from_entry": 5.0,
 	## How many of the room's last waves come round again.
 	&"decree/queue_loop": 2.0,
@@ -95,6 +100,9 @@ var _bar_mesh: QuadMesh
 var _progress_ring: MeshInstance3D
 var _ring_share: float = -1.0
 var _fleeing: Array[Node3D] = []
+## 31.13c: the ones going for the circle now (at most decree/queue_takers).
+## Untyped: one killed is freed, and a typed slot would not take it.
+var _takers: Array = []
 var _flee_left: float = 0.0
 ## The boards' line to say and the boards not told yet (the decree's own
 ## announcement first: a board with it still waiting is told later).
@@ -252,23 +260,17 @@ func _reachable(from: Vector3, to: Vector3) -> bool:
 
 # --- the enemies ----------------------------------------------------------------
 
-## The circle first (§8ям.8): near the hero, or with him in it - on him as
-## always; the near ones else into the circle and standing there; the far ones
-## else standing, their aim on the circle.
+## The circle (§8ям.8, 31.13c): the takers (_pick_takers) into it and standing
+## there; every other one on the hero as always, every one with him near or in it.
 func _steer(hero_in: bool, delta: float) -> void:
 	if not is_instance_valid(waves) or not is_instance_valid(player):
 		return
-	var near := knob(&"decree/queue_near")
-	# Held (a brute's grab, a loader's lift), he keeps every one on him: the lift
-	# runs on its target, and taken off a far loader with him thrown over it, it
-	# went idle with him in its hands - up in the air for good (the soak, tier 2).
-	var held: bool = player.has_method(&"is_seized") and bool(player.call(&"is_seized"))
+	_pick_takers(hero_in)
 	for node in waves.get_enemies():
 		var enemy := node as Enemy
 		if enemy == null or not is_instance_valid(enemy) or _fleeing.has(enemy) or LEFT_ALONE.has(enemy.role):
 			continue
-		var on_hero: bool = hero_in or held or Enemy.flat_distance(enemy.global_position, player.global_position) <= near
-		if on_hero:
+		if not _takers.has(enemy):
 			if enemy.target != player:
 				enemy.target = player
 			continue
@@ -276,16 +278,67 @@ func _steer(hero_in: bool, delta: float) -> void:
 			enemy.target = null
 		if not _steerable(enemy):
 			continue
-		if RANGED.has(enemy.role):
-			enemy.stop()
-			enemy.face(Vector3(centre.x, 0.0, centre.z) - Vector3(enemy.global_position.x, 0.0, enemy.global_position.z))
-		elif in_circle(enemy) and Vector2(enemy.global_position.x - centre.x, enemy.global_position.z - centre.z).length() <= radius * 0.7:
+		if in_circle(enemy) and Vector2(enemy.global_position.x - centre.x, enemy.global_position.z - centre.z).length() <= radius * 0.7:
 			enemy.stop()
 			enemy.face(player.global_position - enemy.global_position)
 		else:
 			enemy.walk_to(centre, _speed(enemy), delta)
 			if enemy.move_velocity.length_squared() > 0.0001:
 				enemy.face(enemy.move_velocity)
+
+
+## 31.13c (6b9dc46): the ones going for the circle - `decree/queue_takers` at
+## most, the melee only. One gone (dead, left the room's fight, on the hero now:
+## near him, him in the circle or held) - its place to the nearest to the circle
+## of those the decree may walk. A stunned one keeps its place.
+func _pick_takers(hero_in: bool) -> void:
+	var near := knob(&"decree/queue_near")
+	# Held (a brute's grab, a loader's lift), he keeps every one on him: the lift
+	# runs on its target, and taken off a far loader with him thrown over it, it
+	# went idle with him in its hands - up in the air for good (the soak, tier 2).
+	var held: bool = player.has_method(&"is_seized") and bool(player.call(&"is_seized"))
+	var enemies := waves.get_enemies()
+	var keep: Array = []
+	for item: Variant in _takers:
+		if is_instance_valid(item) and _may_take(item as Enemy, enemies, hero_in, held, near):
+			keep.append(item)
+	var room := maxi(int(knob(&"decree/queue_takers")), 0)
+	while keep.size() < room:
+		var best: Enemy = null
+		var best_d := INF
+		for node in enemies:
+			var enemy := node as Enemy
+			if enemy == null or keep.has(enemy) or not _may_take(enemy, enemies, hero_in, held, near) or not _steerable(enemy):
+				continue
+			var d := Vector2(enemy.global_position.x - centre.x, enemy.global_position.z - centre.z).length()
+			if d < best_d:
+				best = enemy
+				best_d = d
+		if best == null:
+			break
+		keep.append(best)
+	_takers = keep
+
+
+## True when `enemy` may go for the circle now: alive in the room's fight, not
+## leaving, melee, neither a healer nor fused, not on the hero.
+func _may_take(enemy: Enemy, enemies: Array, hero_in: bool, held: bool, near: float) -> bool:
+	if enemy == null or not is_instance_valid(enemy) or not enemies.has(enemy) or _fleeing.has(enemy):
+		return false
+	if LEFT_ALONE.has(enemy.role) or RANGED.has(enemy.role):
+		return false
+	if enemy.health == null or enemy.health.is_dead():
+		return false
+	return not (hero_in or held or Enemy.flat_distance(enemy.global_position, player.global_position) <= near)
+
+
+## 31.13c: the ones going for the circle now (tests, the soak's watch).
+func takers() -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for item: Variant in _takers:
+		if is_instance_valid(item) and item is Enemy:
+			out.append(item as Enemy)
+	return out
 
 
 ## True when the decree may walk `enemy` (alive, in the room, not stunned, held,

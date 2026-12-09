@@ -1,7 +1,8 @@
 ## Task 31.13 (rules §8ям.8): «Очередь». The circle on the open floor (1.5 m,
 ## clear of every obstacle and pit, 5 m from the hero's way in, reachable); its
 ## progress runs with the hero in it and no enemy, stands with an enemy in it,
-## melts 0.5 s a second out of it; the enemies go for the circle first; the
+## melts 0.5 s a second out of it; two enemies at most go for the circle, the
+## rest on the hero (31.13c); the
 ## room's last waves come round while the queue has not come, each only with the
 ## circle clear of enemies; the boards' lines by its state; at 100 % «СЛЕДУЮЩИЙ»,
 ## the enemies left are gone with no kill and the room clears; the record keeps
@@ -204,10 +205,93 @@ func test_the_enemies_go_for_the_circle() -> bool:
 		if in_circle > 0:
 			break
 	check(in_circle > 0, "§8ям.8 the enemies go for the circle first: %d in it" % in_circle)
+	# 31.13c: off the hero only the takers, the rest on him as always.
+	var takers: Array[Enemy] = decree.call(&"takers")
 	for enemy in _waves().get_enemies():
 		var e := enemy as Enemy
-		if e != null and Enemy.flat_distance(e.global_position, player.global_position) > 4.5:
-			check(e.target != player, "§8ям.8 %s far from the hero: not on him" % e.name)
+		if e != null and not QUEUE.LEFT_ALONE.has(e.role) and e.target != player:
+			check(takers.has(e), "31.13c %s off the hero: one of the takers" % e.name)
+	return true
+
+
+## 31.13c (6b9dc46): at most decree/queue_takers 2 go for the circle - the third
+## is not picked and is on the hero; one of the two killed, its place to the
+## nearest to the circle.
+func test_the_third_taker_is_not_picked() -> bool:
+	_knob(&"decree/queue_sec", 600.0)
+	var decree := await _queue_room(31302)
+	if decree == null:
+		check(false, "control: the queue")
+		return true
+	check_near(float(decree.call(&"knob", &"decree/queue_takers")), 2.0, "31.13c decree/queue_takers 2")
+	var centre: Vector3 = decree.get(&"centre")
+	var player := _player()
+	var bounds := (_scene.get(&"arena") as Arena).layout.bounds().grow(-1.0)
+	var far := Vector3(bounds.position.x if centre.x > bounds.get_center().x else bounds.end.x, 0.0, bounds.position.y if centre.z > bounds.get_center().y else bounds.end.y)
+	player.set(&"control_enabled", false)
+	var near: float = decree.call(&"knob", &"decree/queue_near")
+	# Three melee ones or more far from the hero and walking.
+	var candidates: Array[Enemy] = []
+	for i in 30:
+		player.teleport(far)
+		await seconds(0.2)
+		candidates.clear()
+		for node in _waves().get_enemies():
+			var e := node as Enemy
+			if e != null and not QUEUE.RANGED.has(e.role) and not QUEUE.LEFT_ALONE.has(e.role) and not e.is_entering() \
+					and Enemy.flat_distance(e.global_position, far) > near + 0.5:
+				candidates.append(e)
+		if candidates.size() >= 3:
+			break
+	if candidates.size() < 3:
+		check(false, "control: three melee ones far from the hero (%d)" % candidates.size())
+		return true
+	await physics_frames(2)
+	player.teleport(far)
+	var takers: Array[Enemy] = decree.call(&"takers")
+	check_eq(takers.size(), 2, "31.13c two take the circle")
+	var on_hero := 0
+	for e in candidates:
+		if is_instance_valid(e) and not takers.has(e):
+			on_hero += 1
+			check(e.target == player, "31.13c the third (%s) is not picked: on the hero" % e.name)
+		elif is_instance_valid(e):
+			check(e.target == null, "31.13c a taker (%s) off the hero" % e.name)
+	check(on_hero >= 1, "control: one not picked (%d)" % on_hero)
+	# One of the two killed: its place to the nearest to the circle of the rest.
+	var gone: Enemy = takers[0]
+	var gone_id := gone.get_instance_id()
+	var hit := HitInfo.new()
+	hit.amount = 100000.0
+	hit.true_damage = true
+	gone.health.apply_hit(hit)
+	await physics_frames(1)
+	var nearest: Enemy = null
+	var nearest_d := INF
+	for node in _waves().get_enemies():
+		var e := node as Enemy
+		if e == null or e.get_instance_id() == gone_id or e == takers[1] or QUEUE.RANGED.has(e.role) or QUEUE.LEFT_ALONE.has(e.role) \
+				or e.is_entering() or e.health == null or e.health.is_dead() or Enemy.flat_distance(e.global_position, player.global_position) <= near:
+			continue
+		var d := Vector2(e.global_position.x - centre.x, e.global_position.z - centre.z).length()
+		if d < nearest_d:
+			nearest = e
+			nearest_d = d
+	await physics_frames(1)
+	var now: Array[Enemy] = decree.call(&"takers")
+	check(not now.any(func(e: Enemy) -> bool: return e.get_instance_id() == gone_id), "31.13c the killed one is no taker")
+	check(now.has(takers[1]), "31.13c the other keeps its place")
+	if nearest != null:
+		# The nearest a tick before, within a step of it (two all but as near).
+		var taken: Enemy = null
+		for e in now:
+			if e != takers[1]:
+				taken = e
+		check(taken != null, "31.13c the killed one's place taken")
+		if taken != null:
+			var taken_d := Vector2(taken.global_position.x - centre.x, taken.global_position.z - centre.z).length()
+			check(taken == nearest or taken_d <= nearest_d + 0.3, "31.13c its place to the nearest to the circle: %s at %.1f m, the nearest %s at %.1f m" % [taken.name, taken_d, nearest.name, nearest_d])
+	check(now.size() <= 2, "31.13c still two at most (%d)" % now.size())
 	return true
 
 
@@ -356,7 +440,8 @@ func test_a_held_hero_keeps_every_target() -> bool:
 	check(player.seize(holder, 30.0), "control: the hero held")
 	await physics_frames(10)
 	check(holder.target == player, "§8ям.8 a far one holding the hero keeps him its target (it has %s)" % holder.target)
+	check((decree.call(&"takers") as Array).is_empty(), "§8ям.8 held, nobody takes the circle")
 	player.release_seized(far)
 	await physics_frames(10)
-	check(holder.target != player, "control: let go and far, it is off him again")
+	check(not (decree.call(&"takers") as Array).is_empty(), "control: let go and far, the circle taken again")
 	return true
