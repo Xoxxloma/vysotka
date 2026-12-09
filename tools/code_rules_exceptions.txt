@@ -2,14 +2,14 @@
 # Only the lead adds a line; a line goes when its violation is gone (a NOTE says so). «max N» - its size
 # when listed: it may not grow. Owners marked «?» are by git log, to confirm.
 
-file | game/art/hero_look.gd | game-developer2? | next pass | max 1341; 1341 lines
+file | game/art/hero_look.gd | game-developer | next pass | max 1341; 1341 lines
 file | game/art/hologram.gd | game-developer-3? | next pass | max 1188; 1188 lines
 file | game/art/place_look.gd | game-developer2? | next pass | max 1450; 1450 lines
 file | game/drum/chamber_fx.gd | game-developer2? | next pass | max 1308; 1308 lines
 file | game/drum/drum_controller.gd | game-developer? | next pass | max 1136; 1136 lines
 file | game/drum/module_effects.gd | game-developer2? | next pass | max 1742; 1742 lines
 file | game/enemies/boss.gd | game-developer? | next pass | max 2582; 2582 lines
-file | game/enemies/brigade.gd | game-developer? | next pass | max 1611; 1611 lines
+file | game/enemies/brigade.gd | game-developer2 | next pass | max 1611; 1611 lines
 file | game/enemies/enemy.gd | game-developer? | next pass | max 2038; 2038 lines
 file | game/player/player.gd | game-developer2? | next pass | max 1219; 1219 lines
 file | game/rooms/place_rooms.gd | game-developer? | next pass | max 1535; 1535 lines
@@ -35,7 +35,7 @@ func | game/art/place_look.gd::dress | game-developer2? | next pass | max 92; li
 func | game/art/shaft_look.gd::_furnace | game-developer2? | next pass | max 90; line 162, 90 lines
 func | game/art_test/art_flat.gd::_hole | lead? | next pass | max 92; line 449, 92 lines
 func | game/audio/sfx_synth.gd::render | game-developer2? | next pass | max 158; line 32, 158 lines
-func | game/enemies/brigade.gd::_lay_ring | game-developer? | next pass | max 88; line 860, 88 lines
+func | game/enemies/brigade.gd::_lay_ring | game-developer2 | next pass | max 88; line 860, 88 lines
 func | game/enemies/brute.gd::_enter | game-developer2? | next pass | max 82; line 389, 82 lines
 func | game/enemies/enemy.gd::_steered | game-developer? | next pass | max 90; line 999, 90 lines
 func | game/rooms/env_target.gd::_build | game-developer2? | next pass | max 83; line 426, 83 lines
@@ -50,7 +50,7 @@ func | game/rooms/place_rooms.gd::_vent_ducts | game-developer? | next pass | ma
 func | game/rooms/room_templates.gd::_made | game-developer? | next pass | max 161; line 197, 161 lines
 func | game/rooms/workshop_rooms.gd::_lathe_hall | game-developer2? | next pass | max 82; line 212, 82 lines
 func | game/rooms/workshops.gd::redress | game-developer2? | next pass | max 87; line 181, 87 lines
-func | game/run/decrees/queue.gd::_draw | lead? | next pass | max 90; line 513, 90 lines
+func | game/run/decrees/queue.gd::_draw | game-developer-3 | next pass | max 90; line 513, 90 lines
 func | game/run/playtest_export.gd::room_summary | game-developer2? | next pass | max 98; line 295, 98 lines
 func | game/run/playtest_export.gd::tier_summary | game-developer2? | next pass | max 114; line 128, 114 lines
 func | game/run/run_director.gd::_start_tier_room | game-developer2 | next pass | max 207; line 2324, 207 lines - moves to director/rooms.gd in T2
