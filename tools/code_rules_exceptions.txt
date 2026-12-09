@@ -74,7 +74,7 @@ func | game/tests/qa/test_qa_colors.gd::_material_colours | game-qa-setup | next
 func | game/tests/qa/test_qa_colors.gd::_owners_scene | game-qa-setup | next pass | max 212; line 338, 214 lines
 func | game/tests/qa/test_qa_colors.gd::owner_of | game-qa-setup | next pass | max 119; line 1437, 120 lines
 func | game/tests/qa/test_qa_decree_capital31.gd::test_the_floor_falls_by_its_rules | game-qa-setup | next pass | max 140; line 251, 142 lines
-func | game/tests/qa/test_qa_decree_crowding31.gd::_walk_room | game-qa-setup | next pass | max 110; line 152, 110 lines
+func | game/tests/qa/test_qa_decree_crowding31.gd::_walk_room | game-qa-setup | next pass | max 85; line 194, 85 lines
 func | game/tests/qa/test_qa_decree_queue31.gd::test_the_queue_comes_up_in_its_circle | game-qa-setup | next pass | max 101; line 40, 103 lines
 func | game/tests/qa/test_qa_decree_signs31.gd::test_a_decree_announces_itself_and_is_recorded | game-qa-setup | next pass | max 81; line 41, 84 lines
 func | game/tests/qa/test_qa_decree_signs31.gd::test_the_doors_show_the_decrees_behind_them | game-qa-setup | next pass | max 84; line 131, 86 lines

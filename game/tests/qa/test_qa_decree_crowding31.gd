@@ -23,6 +23,7 @@ const NEAR_WAY := 2.5
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"shooter/rivet_damage": 0.0,
 	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"run/structure": 1.0,
+	&"decree/crowding_burst": 0.0,
 }
 ## [tier, the residents' role, the first seed tried].
 const CASES: Array = [[1, &"creep", 30701], [2, &"shock", 30711]]
@@ -117,6 +118,52 @@ func test_the_crowding_room_moves_residents_in() -> bool:
 	return true
 
 
+## Question 48 (df57c81d, §8ям.7): the crowding's «давка» - decree/crowding_burst 1, the default: every tenant
+## at once, with the room's second wave, through one door way of the room; all of them in (the count of an
+## ordinary room of the place besides). Tiers 1 and 2, a seed off the vents. PENDING till the game has the knob.
+func test_the_tenants_burst_in_at_one_door() -> bool:
+	for case: Array in CASES:
+		var tier: int = case[0]
+		var role: StringName = case[1]
+		var plain := {}
+		var run_seed := -1
+		for n in SEEDS_TRIED:
+			plain = await _walk_room(int(case[2]) + n, tier, false, false)
+			if StringName(plain["path"]) != RoomTemplates.PATH_VENT and StringName(plain["path"]) != &"":
+				run_seed = int(case[2]) + n
+				break
+		if run_seed < 0:
+			check(false, "control: tier %d a seed with its first room off the vents" % tier)
+			continue
+		var walk := await _walk_room(run_seed, tier, true, false, true)
+		if is_nan(float(walk["burst"])):
+			pending("§8ям.7 (question 48) the burst - awaits decree/crowding_burst in the game")
+			return true
+		var tag := "tier %d (%s, seed %d)" % [tier, walk["path"], run_seed]
+		check_near(float(walk["burst"]), 1.0, "§8ям.7 decree/crowding_burst 1 by default", 0.001)
+		var sends: Array = walk["sends"]
+		var due := int(walk["due"])
+		check(due >= 2 and due <= 3 and sends.size() == due, "§8ям.7 %s 2-3 tenants, all sent: %d of %d" % [tag, sends.size(), due])
+		if sends.is_empty():
+			continue
+		var first := float(sends[0]["at"])
+		check(float(sends[-1]["at"]) - first <= 2.0 * TICK, "§8ям.7 %s all sent at once: %s" % [tag, sends.map(func(o: Dictionary) -> String: return "%.2f" % float(o["at"]))])
+		check(absf(first - float(walk["wave2"])) <= 2.0 * TICK, "§8ям.7 %s with the second wave: at %.2f s, the wave at %.2f s" % [tag, first, float(walk["wave2"])])
+		# Through one door way: of the tier's role out within the window of the burst, the most by one way.
+		var by_way := {}
+		for one: Dictionary in walk["arrivals"]:
+			if StringName(one["role"]) == role and float(one["t"]) >= first - 0.05 and float(one["t"]) <= first + _window() + 0.4 * due:
+				var key := "%d %s" % [int(one["way"]), one["kind"]]
+				by_way[key] = int(by_way.get(key, 0)) + 1
+		var most := ""
+		for key: String in by_way:
+			if most == "" or int(by_way[key]) > int(by_way[most]):
+				most = key
+		check(most != "" and int(by_way[most]) >= due and most.ends_with(String(EntryPoint.KIND_DOOR)), "§8ям.7 %s all of them through one door way: %s" % [tag, by_way])
+		check_eq(int(walk["total"]) - due, int(plain["total"]), "§8ям.7 %s all of them in, the room's own besides" % tag)
+	return true
+
+
 ## The mean floor of `path`'s ordinary pool on `tier`.
 func _mean_area(path: StringName, tier: int) -> float:
 	var sum := 0.0
@@ -144,9 +191,11 @@ func _on_announced(at: Vector3, kind: StringName) -> void:
 ## template, small (the decree's templates for the path), area, due, total (the keeper not counted), wave2 (s
 ## from the room's start), sends [{at, kind (of its way, "?" unknown), role, in (s, -1 never seen)}],
 ## door_ways, empty_waits (s from the room left empty with the waves over to a send), cleared_at, moved_in}.
-func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool) -> Dictionary:
+func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool = false) -> Dictionary:
 	var knobs := KNOBS.duplicate()
 	knobs[&"decree/force"] = float(Decree.ORDER.find(Decree.CROWDING) + 1) if crowded else 0.0
+	if burst:
+		knobs.erase(&"decree/crowding_burst")
 	if tier >= 2:
 		MetaStore.reach_tier(2)
 		knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
@@ -157,7 +206,8 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool) -> Dictiona
 		await _up_the_stairs()
 	var out := {"path": StringName(director.run.path) if director.run != null else &"", "decree": StringName(director.call(&"decree_id")),
 		"template": String(arena.layout.id), "small": [], "area": arena.layout.size.x * arena.layout.size.y, "due": -1,
-		"total": 0, "wave2": -1.0, "sends": [], "door_ways": false, "empty_waits": [], "cleared_at": -1.0, "moved_in": -1}
+		"total": 0, "wave2": -1.0, "sends": [], "door_ways": false, "empty_waits": [], "cleared_at": -1.0, "moved_in": -1,
+		"arrivals": [], "burst": game_knob(&"decree/crowding_burst")}
 	if not crowded and StringName(out["path"]) == RoomTemplates.PATH_VENT:
 		await finish()
 		return out
@@ -168,15 +218,7 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool) -> Dictiona
 	if decree != null:
 		out["due"] = int(decree.get(&"due"))
 		out["small"] = Array(decree.call(&"templates", StringName(out["path"]), tier))
-	var keeper: Variant = null
-	if keep:
-		var size: Vector2 = arena.layout.size
-		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-			var at := arena.to_global(Vector3(corner.x * (size.x / 2.0 - 1.5), 0.0, corner.y * (size.y / 2.0 - 1.5)))
-			if not player.body_blocked_at(at) and not arena.over_pit(at, 0.6):
-				keeper = spawn(&"creep", at)
-				break
-		check(keeper != null, "control: a keeper standing in a corner (seed %d)" % run_seed)
+	var keeper: Variant = _a_keeper(run_seed) if keep else null
 	var keeper_id: int = (keeper as Node).get_instance_id() if keeper != null else 0
 	_announced.clear()
 	if not Events.entry_announced.is_connected(_on_announced):
@@ -219,21 +261,7 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool) -> Dictiona
 				empty_since = clock.now
 		else:
 			empty_since = -1.0
-		for enemy in waves.get_enemies():
-			if not is_instance_valid(enemy) or not (enemy is Enemy) or Phantom.is_phantom(enemy):
-				continue
-			var id := enemy.get_instance_id()
-			if seen.has(id) or id == keeper_id:
-				continue
-			seen[id] = true
-			# A resident: the first new one out near its way within the window of its sending.
-			for one: Dictionary in waiting:
-				if float(one["in"]) < 0.0 and now - float(one["at"]) <= _window() + 0.05:
-					var way: Vector3 = one["way"]
-					if StringName(one["kind"]) == &"?" or flat_distance(way, enemy.global_position) <= NEAR_WAY:
-						one["in"] = now
-						one["role"] = StringName(enemy.get(&"role"))
-						break
+		_see_new(out, seen, waiting, keeper_id, now)
 		# The keeper stands till the last resident is sent; the rest down as they come.
 		if keeper != null and is_instance_valid(keeper) and decree != null and is_instance_valid(decree) and int(decree.get(&"sent")) >= int(out["due"]):
 			kill(keeper as Node3D)
@@ -245,15 +273,59 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool) -> Dictiona
 	out["total"] = seen.size()
 	if Events.entry_announced.is_connected(_on_announced):
 		Events.entry_announced.disconnect(_on_announced)
-	if decree != null and is_instance_valid(decree):
-		var stats: Dictionary = decree.get(&"counters") if decree.get(&"counters") is Dictionary else {}
-		out["moved_in"] = int(stats.get("moved_in", -1))
-	elif crowded:
-		var record: Array = (main.get(&"run_log") as RunLog).snapshot().get("rooms", [])
-		if not record.is_empty():
-			out["moved_in"] = int(((record[-1] as Dictionary).get("decree_stats", {}) as Dictionary).get("moved_in", -1))
+	out["moved_in"] = _moved_in(decree, crowded)
 	await finish()
 	return out
+
+
+## A creep standing in a corner of the room (no target): the room never empty while he lives.
+func _a_keeper(run_seed: int) -> Variant:
+	var size: Vector2 = arena.layout.size
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var at := arena.to_global(Vector3(corner.x * (size.x / 2.0 - 1.5), 0.0, corner.y * (size.y / 2.0 - 1.5)))
+		if not player.body_blocked_at(at) and not arena.over_pit(at, 0.6):
+			return spawn(&"creep", at)
+	check(false, "control: a keeper standing in a corner (seed %d)" % run_seed)
+	return null
+
+
+## The room's enemies new this frame (the keeper and phantoms aside): each counted, its arrival noted with its
+## nearest way in ({t, role, way (its index), kind}); a resident matched: the first new one out near its way
+## within the window of its sending.
+func _see_new(out: Dictionary, seen: Dictionary, waiting: Array, keeper_id: int, now: float) -> void:
+	var ways: Array[Dictionary] = arena.entry_points()
+	for enemy in waves.get_enemies():
+		if not is_instance_valid(enemy) or not (enemy is Enemy) or Phantom.is_phantom(enemy):
+			continue
+		var id := enemy.get_instance_id()
+		if seen.has(id) or id == keeper_id:
+			continue
+		seen[id] = true
+		var nearest := -1
+		for k in ways.size():
+			if nearest < 0 or flat_distance(ways[k]["at"], enemy.global_position) < flat_distance(ways[nearest]["at"], enemy.global_position):
+				nearest = k
+		(out["arrivals"] as Array).append({"t": now, "role": StringName(enemy.get(&"role")), "way": nearest,
+			"kind": StringName(ways[nearest].get("kind", &"")) if nearest >= 0 else &""})
+		for one: Dictionary in waiting:
+			if float(one["in"]) < 0.0 and now - float(one["at"]) <= _window() + 0.05:
+				var way: Vector3 = one["way"]
+				if StringName(one["kind"]) == &"?" or flat_distance(way, enemy.global_position) <= NEAR_WAY:
+					one["in"] = now
+					one["role"] = StringName(enemy.get(&"role"))
+					break
+
+
+## The record's moved_in: the live decree's counters, or the run's log once the decree is gone.
+func _moved_in(decree: Object, crowded: bool) -> int:
+	if decree != null and is_instance_valid(decree):
+		var stats: Dictionary = decree.get(&"counters") if decree.get(&"counters") is Dictionary else {}
+		return int(stats.get("moved_in", -1))
+	if crowded:
+		var record: Array = (main.get(&"run_log") as RunLog).snapshot().get("rooms", [])
+		if not record.is_empty():
+			return int(((record[-1] as Dictionary).get("decree_stats", {}) as Dictionary).get("moved_in", -1))
+	return -1
 
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
