@@ -111,7 +111,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"kits": ["edge_debris", "pit_rebar", "upravdom_eye", "wall_pipes", "wall_cables"],
 		"models": [],
 		"hazards": ["panels"],
-		"decor": ["kit", "lamp", "railing", "outside_light"],
+		"decor": ["kit", "lamp", "fallen_edge"],
 		"decals": ["debris", "puddle", "newspapers"],
 	},
 	CORRIDOR_L: {
@@ -598,10 +598,10 @@ static func _hall() -> RoomLayout:
 	return layout
 
 
-## The open gallery along the façade over the city. The railing had rusted
-## through and broke when the repair brigade fell back along it; a piece of the
-## floor went down with their scaffolding, what is left of it stands at the
-## wall. The city's light comes up from below the edge.
+## The gallery: a piece of its floor went down with the brigade's scaffolding, what is
+## left stands at the wall; its near side a strip fallen through to the floor below
+## (31.9c, §8ял.9: no sky, no city - tier 1 a broken edge fenced off with boards
+## and a tape, tier 2 a clean service trench).
 static func _gallery() -> RoomLayout:
 	var layout := _base(Vector2(36.0, 16.0), Vector2(0.0, 4.5), [
 		Vector2(-10.5, -3.5), Vector2(-4.0, -4.5), Vector2(4.0, -3.5),
@@ -665,8 +665,7 @@ static func _gallery() -> RoomLayout:
 		{"at": Vector2(8.4, -4.8), "size": 1.6, "kind": "debris", "yaw": 20.0},
 	] as Array[Dictionary]
 	layout.decor.append_array([
-		{"kind": "railing", "y": 6.0, "from": -18.0, "to": 18.0},
-		{"kind": "outside_light", "y": 8.8, "from": -16.0, "to": 16.0, "edge": Rect2(-18.0, 6.0, 36.0, 2.0)},
+		{"kind": "fallen_edge", "y": 6.0, "from": -18.0, "to": 18.0, "edge": Rect2(-18.0, 6.0, 36.0, 2.0)},
 		# A work lamp of the brigade over its corner (rule 7).
 		{"kind": "lamp", "at": Vector2(-16.0, -6.5), "height": 2.7, "energy": 7.0, "angle": 55.0},
 	] as Array[Dictionary])
@@ -1500,9 +1499,10 @@ static func _mirror(layout: RoomLayout) -> void:
 		for key: String in ["at", "from_point", "to_point"]:
 			if copy.has(key):
 				copy[key] = Vector2(-(copy[key] as Vector2).x, (copy[key] as Vector2).y)
-		if item.get("kind") == "railing" or item.get("kind") == "outside_light":
+		if item.get("kind") == "railing" or item.get("kind") == "fallen_edge":
 			copy["from"] = -float(item["to"])
 			copy["to"] = -float(item["from"])
+			if item.has("edge"): copy["edge"] = _flip_rect(item["edge"])
 		elif item.get("kind") == "aisle_line":
 			# Task 24: a walkway's ends are points (the old ones lay symmetric).
 			copy["from"] = Vector2(-(item["from"] as Vector2).x, (item["from"] as Vector2).y)

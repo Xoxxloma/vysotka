@@ -63,7 +63,7 @@ const PIT_FURNACE := &"furnace"
 ## other floor coverings, {rect, surface: "parquet" | "linoleum" | "concrete"};
 ## decals on the floor, {at, size, kind: "puddle" | "debris", yaw}; things with
 ## no body, {kind: "model" (model, at, yaw, height) | "windows" (wall, from,
-## to, count) | "railing" (y, from, to) | "outside_light" (y, from, to)}. Only
+## to, count) | "railing" (y, from, to) | "fallen_edge" (y, from, to, edge)}. Only
 ## the look reads them.
 @export var obstacle_yaws: Array[float] = []
 ## Rules §8г.1: how much each obstacle's prop grew (PropScale.grow), its rect

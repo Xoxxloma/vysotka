@@ -169,17 +169,20 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 	for at in layout.pipes:
 		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)))
 	# Task 31.9b (rules §8ял.9): tier 2's drops clean openings - the lift's steel
-	# edge on their sides that face the room, no broken rim (the workshops');
-	# tier 1's and the ventilation's as they were, and the edge over the night
-	# city (the gallery's) too: its void, its lights below (the lead).
+	# edge on their sides that face the room, no broken rim (the workshops'), the
+	# gallery's edge too since 31.9c (the author: no sky, no city - a service
+	# trench); tier 1's and the ventilation's as they were, but the gallery's
+	# fallen edge (31.9c): its broken rim over the floor below, no black sheet.
 	var clean: bool = WORKSHOP_FLOOR.on(layout)
 	for index in layout.drops.size():
-		var tidy: bool = clean and not WORKSHOP_FLOOR.city_edge(layout, layout.drops[index])
-		geometry.add_child(_drop(layout.drops[index], index, not tidy))
-		if tidy:
+		var rect := layout.drops[index]
+		var fallen := not clean and fallen_edge(layout, rect)
+		geometry.add_child(_drop(rect, index, not clean, not clean and not fallen))
+		if clean or fallen:
 			# The well under it as «Капремонт»'s falls have it (CapitalPit, no broken lip).
-			geometry.add_child(CapitalPit.make(layout.drops[index], false))
-			PIT_EDGE.build(layout.drops[index], geometry, ShaftLook.open_sides(layout, layout.drops[index]), true)
+			geometry.add_child(CapitalPit.make(rect, false))
+		if clean:
+			PIT_EDGE.build(rect, geometry, ShaftLook.open_sides(layout, rect), true)
 	for at in layout.barrels:
 		# Its front to the player's way in.
 		var facing := (layout.player_spawn - at).normalized() if layout.player_spawn != at else Vector2(0.0, 1.0)
@@ -411,9 +414,19 @@ static func striped_frame(size: Vector2, bar: float, depth: float) -> Node3D:
 	return frame
 
 
+## Task 31.9c: `rect`, a drop of `layout`, under its fallen edge (the gallery's
+## near side, its «fallen_edge» decor).
+static func fallen_edge(layout: RoomLayout, rect: Rect2) -> bool:
+	for item: Dictionary in layout.decor:
+		if String(item.get("kind", "")) == "fallen_edge" and item.has("edge") and (item["edge"] as Rect2).grow(0.05).encloses(rect):
+			return true
+	return false
+
+
 ## A drop of the room (the gallery's edge, a pit): a body on the `rail` layer
-## over it, the void black, the shaft's striped edge on the floor round it.
-static func _drop(rect: Rect2, index: int, broken_rim: bool = true) -> StaticBody3D:
+## over it; its broken rim when `broken_rim`, the black sheet of its void when
+## `void_sheet` (31.9c: none over a floor below).
+static func _drop(rect: Rect2, index: int, broken_rim: bool = true, void_sheet: bool = true) -> StaticBody3D:
 	var centre := rect.get_center()
 	var body := StaticBody3D.new()
 	body.name = DROP_NAME % index
@@ -437,8 +450,8 @@ static func _drop(rect: Rect2, index: int, broken_rim: bool = true) -> StaticBod
 	void_mesh.mesh = plane
 	void_mesh.position = Vector3(0.0, floor_y + 0.025, 0.0)
 	void_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# (Tier 2's clean opening a well instead: no black sheet over it.)
-	if broken_rim:
+	# (Tier 2's clean opening and the gallery's fallen edge a well instead: no black sheet over it.)
+	if broken_rim and void_sheet:
 		body.add_child(void_mesh)
 	else:
 		void_mesh.free()

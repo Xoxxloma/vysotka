@@ -80,9 +80,14 @@ func test_the_stack_is_the_collapse_s_size_and_body() -> bool:
 	return true
 
 
+## Tier 2's drops clean openings - the lift's steel edge, a well below, no broken
+## rim, no black void - the gallery's edge too (31.9c, rules §8ял.9: a service
+## trench, no city); tier 1's gallery: its fallen edge a broken rim over the well
+## of the floor below with a makeshift fence, its pits as they were; no city's
+## lights on either.
 func test_the_holes_are_clean_openings() -> bool:
 	var edges := 0
-	var city_edges := 0
+	var galleries := 0
 	for layout in _tier2_rooms():
 		if layout.drops.is_empty():
 			continue
@@ -97,23 +102,37 @@ func test_the_holes_are_clean_openings() -> bool:
 			return material != null and material.shader != null and material.shader.resource_path == CAPITAL_PIT_SHADER).size()
 		var voids := geometry.find_children("Void", "Node3D", true, false).size()
 		if WORKSHOP_FLOOR.on(layout):
-			# The edge over the night city (the gallery's) as it was: its void and rim, no well (the lead).
-			var city := layout.drops.filter(func(rect: Rect2) -> bool: return WORKSHOP_FLOOR.city_edge(layout, rect)).size()
-			check_eq(rims, city, "§8ял.9 %s: no broken rim round its drops but the city's edge" % layout.id)
-			check_eq(pits, layout.drops.size() - city, "%s: each hole in the floor a clean opening's steel edge" % layout.id)
-			check_eq(wells, layout.drops.size() - city, "%s: a well under each hole, none under the city's edge" % layout.id)
-			check_eq(voids, city, "%s: the city's edge its black void" % layout.id)
+			check_eq(rims, 0, "§8ял.9 %s: no broken rim round its drops" % layout.id)
+			check_eq(pits, layout.drops.size(), "%s: each drop a clean opening's steel edge" % layout.id)
+			check_eq(wells, layout.drops.size(), "%s: a well under each drop" % layout.id)
+			check_eq(voids, 0, "%s: no black void" % layout.id)
+			check(arena.find_children("CollapseFence*", "Node3D", true, false).is_empty(), "31.9c %s: no makeshift fence on tier 2" % layout.id)
+			check(arena.find_children("CityLight*", "Node", true, false).is_empty() and arena.find_children("CityHaze", "Node", true, false).is_empty(), "31.9c %s: no city's lights" % layout.id)
 			edges += pits
-			city_edges += city
+			if String(layout.id).contains("gallery"):
+				galleries += 1
 		arena.queue_free()
 		await physics_frames(1)
 	check(edges >= 2, "control: drops of tier 2 edged: %d" % edges)
-	check(city_edges >= 2, "control: the gallery's edge over the city, plain and mirrored: %d" % city_edges)
-	# Tier 1's as they were.
-	var gallery := _arena(RoomTemplates.make(&"gallery_v2"))
-	await physics_frames(1)
-	check(gallery.get_node(^"Geometry").find_children("Rim", "Node3D", true, false).size() >= 1, "tier 1: its broken rim kept")
-	check(gallery.get_node(^"Geometry").find_children("PitEdge*", "Node3D", false, false).is_empty(), "tier 1: no steel edge")
+	check(galleries >= 2, "control: tier 2's gallery, plain and mirrored: %d" % galleries)
+	# Tier 1's gallery, plain and mirrored: its fallen edge over the floor below.
+	for mirrored: bool in [false, true]:
+		var layout := RoomTemplates.make(&"gallery_v2", mirrored)
+		var gallery := _arena(layout)
+		await physics_frames(1)
+		var geometry := gallery.get_node(^"Geometry")
+		var label := "tier 1 gallery%s" % (" mirrored" if mirrored else "")
+		check(geometry.find_children("Rim", "Node3D", true, false).size() >= layout.drops.size(), "%s: its broken rims kept" % label)
+		check(geometry.find_children("PitEdge*", "Node3D", false, false).is_empty(), "%s: no steel edge" % label)
+		var wells := geometry.find_children("Well", "MeshInstance3D", true, false).filter(func(node: Node) -> bool:
+			var material := (node as MeshInstance3D).material_override as ShaderMaterial
+			return material != null and material.shader != null and material.shader.resource_path == CAPITAL_PIT_SHADER).size()
+		check_eq(wells, 1, "31.9c %s: the floor below under its fallen edge" % label)
+		check_eq(geometry.find_children("Void", "Node3D", true, false).size(), layout.drops.size() - 1, "31.9c %s: no black void there, its pits as they were" % label)
+		check(not gallery.find_children("CollapseFence*", "Node3D", true, false).is_empty(), "31.9c %s: its makeshift fence of boards and a tape" % label)
+		check(gallery.find_children("CityLight*", "Node", true, false).is_empty() and gallery.find_children("CityHaze", "Node", true, false).is_empty(), "31.9c %s: no city's lights" % label)
+		gallery.queue_free()
+		await physics_frames(1)
 	return true
 
 

@@ -105,8 +105,11 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 	check_eq(widths.size(), 1, "columns of one thickness")
 	var gallery := RoomTemplates.make(PlaceRooms.GALLERY, false)
 	check(gallery.drops.size() >= 2, "the gallery: its edge and pits")
-	check(gallery.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "railing"), "the broken railing along the edge")
-	check(gallery.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "outside_light"), "the city's light below")
+	# 31.9c (rules §8ял.9, the author): its near edge fallen through to the floor below -
+	# no railing over the city, no city's light; the drops as they were.
+	check_eq(gallery.drops[0], Rect2(-18.0, 6.0, 36.0, 2.0), "31.9c the edge's drop as it was")
+	check(gallery.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "fallen_edge" and item.get("edge") == gallery.drops[0]), "31.9c its fallen edge over the drop")
+	check(not gallery.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "outside_light" or item.get("kind") == "railing"), "31.9c no city's light, no railing")
 	return true
 
 

@@ -89,75 +89,8 @@ const DUCT_FLOOR_LIFT := 0.004
 const GRIME_LIFT := 0.007
 const GRIME_STEP := 0.5
 static var _grime_material: StandardMaterial3D
-## The city below: lights beyond the edge, warm-grey, dim.
-const COLOR_CITY := Color(0.86, 0.8, 0.7)
-const CITY_EVERY := 8.0
-const CITY_ENERGY := 1.6
-const CITY_REACH := 9.0
-## Task 5: the city's lights warm and uneven, in patches.
-const COLOR_CITY_WARM := Color(1.0, 0.72, 0.45)
-const CITY_DOTS := 220
-const CITY_DEPTH := 7.0
-const CITY_FAR := 6.0
-const CITY_HAZE_ALPHA := 0.16
-
-
-## The city's lights deep below the edge: CITY_DOTS small dim points, warm or
-## cold white, between CITY_DEPTH below and the edge's level, beyond the edge.
-static func _city_lights(edge: Rect2) -> MultiMeshInstance3D:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(edge)
-	var dot := SphereMesh.new()
-	dot.radius = 0.07
-	dot.height = 0.14
-	dot.radial_segments = 6
-	dot.rings = 3
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.vertex_color_use_as_albedo = true
-	dot.material = glow
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.use_colors = true
-	many.mesh = dot
-	many.instance_count = CITY_DOTS
-	for i in CITY_DOTS:
-		# On the dark of the edge's void: far below, so small.
-		var at := Vector3(rng.randf_range(edge.position.x, edge.end.x), 0.03, rng.randf_range(edge.position.y + 0.15, edge.end.y - 0.1))
-		var size := rng.randf_range(0.25, 0.7)
-		many.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), at))
-		var colour := COLOR_CITY_WARM if rng.randf() < 0.65 else COLOR_CITY
-		many.set_instance_color(i, colour * rng.randf_range(0.5, 1.0))
-	var lights := MultiMeshInstance3D.new()
-	lights.name = "CityLights"
-	lights.multimesh = many
-	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return lights
-
-
-## A soft warm haze deep below the edge, brightest under it, gone far out.
-static func _city_haze(edge: Rect2) -> MeshInstance3D:
-	var gradient := Gradient.new()
-	# Brightest at the far side of the void, gone at the floor's edge.
-	gradient.set_color(0, Color(COLOR_CITY_WARM, 0.0))
-	gradient.set_color(1, Color(COLOR_CITY_WARM, CITY_HAZE_ALPHA))
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill_from = Vector2(0.5, 0.0)
-	texture.fill_to = Vector2(0.5, 1.0)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_texture = texture
-	var plane := PlaneMesh.new()
-	plane.size = edge.size
-	plane.material = material
-	var haze := MeshInstance3D.new()
-	haze.name = "CityHaze"
-	haze.mesh = plane
-	haze.position = Vector3(edge.get_center().x, 0.02, edge.get_center().y)
-	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return haze
+## Task 31.9c: tier 1's collapse at the gallery's edge fenced off (its own script).
+const COLLAPSE_FENCE := preload("res://art/collapse_fence.gd")
 
 
 ## Dresses `layout`'s floor and decor under `look`. Returns what was placed.
@@ -178,8 +111,8 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _windows(look, item, layout)
 			"railing":
 				placed += _railing(look, item, index)
-			"outside_light":
-				placed += _city(look, item)
+			"fallen_edge":
+				placed += COLLAPSE_FENCE.build(look, item, layout, index)
 			"lamp":
 				placed += _lamp(look, item)
 			"floor_cable":
@@ -1416,35 +1349,3 @@ static func _glint(look: Node3D, item: Dictionary) -> int:
 	light.omni_range = float(item.get("range", 2.6))
 	look.add_child(light)
 	return 1
-
-
-## The city's light from below the edge: dim lights beyond it every CITY_EVERY,
-## and the glow of it over the void of the edge, brightest at its far side.
-static func _city(look: Node3D, item: Dictionary) -> int:
-	var y := float(item.get("y", 0.0))
-	var from := float(item.get("from", -10.0))
-	var to := float(item.get("to", 10.0))
-	if item.has("edge"):
-		# Task 5 (the lead after 52a780d: three orange balls read as an
-		# interface): the city deep below the edge - many small dim lights,
-		# warm and cold white, and a soft glow over them.
-		var edge: Rect2 = item["edge"]
-		look.add_child(_city_lights(edge))
-		if CITY_HAZE_ALPHA > 0.0:
-			look.add_child(_city_haze(edge))
-	var placed := 0
-	var x := from
-	var lights := RandomNumberGenerator.new()
-	lights.seed = hash([from, to, y])
-	while x <= to + 0.001:
-		var light := OmniLight3D.new()
-		light.name = "CityLight"
-		light.position = Vector3(x + lights.randf_range(-2.0, 2.0), -0.4, y)
-		light.light_color = COLOR_CITY.lerp(COLOR_CITY_WARM, lights.randf())
-		light.light_energy = CITY_ENERGY * lights.randf_range(0.5, 1.4)
-		light.omni_range = CITY_REACH
-		light.light_specular = 0.1
-		look.add_child(light)
-		placed += 1
-		x += CITY_EVERY
-	return placed

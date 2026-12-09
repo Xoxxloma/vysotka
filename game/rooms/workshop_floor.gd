@@ -30,20 +30,6 @@ static func on(layout: RoomLayout) -> bool:
 	return layout != null and String(layout.id).begins_with(RoomTemplates.T2_PREFIX) and layout.railings and not Workshops.TUNNEL_FORMS.has(RoomTemplates.form_of(layout.id))
 
 
-## True for `rect`, a drop of `layout`, over the night city - the edge its
-## outside_light looks over (the gallery's): the lead on 31.9b's frames kept its
-## black void with the city's lights below and its rim as they were - a well
-## there makes it a floor below and the house is lost. The well and the steel
-## edge are for the holes in the floor and «Капремонт»'s falls only.
-static func city_edge(layout: RoomLayout, rect: Rect2) -> bool:
-	if layout == null:
-		return false
-	for item: Dictionary in layout.decor:
-		if String(item.get("kind", "")) == "outside_light" and item.has("edge") and (item["edge"] as Rect2).grow(0.05).encloses(rect):
-			return true
-	return false
-
-
 ## `layout` (tier 2's, laid and dressed: Workshops.make) in order: the mess's
 ## decals out, the oil cut to OIL_MOST (the lamps' puddles kept), the rubble
 ## and junk as containers, the collapse a stack of crates.
