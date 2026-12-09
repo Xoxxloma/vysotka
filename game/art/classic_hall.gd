@@ -68,6 +68,8 @@ const PILASTER_EVERY := 3.0
 ## the city's picture one shows (its share of the picture's width).
 const WINDOW := Vector2(1.3, 1.66)
 const WINDOW_SILL := DADO_HIGH + RAIL_HIGH + 0.02
+## The trim's widest overhang each side of a window's glass (its lintel, window_bars).
+const WINDOW_TRIM := 0.18
 const CITY_SPAN := 0.2
 const CITY_SIZE := Vector2i(2048, 1024)
 ## Colours: no signal (red, teal, violet) - the marble white-grey, the plaster
@@ -357,9 +359,22 @@ static func _lathe(profile: PackedVector2Array, flutes: int, depth: float) -> Ar
 ## engaged columns between them up to its frieze; the side and near walls low as
 ## before (the floor not hidden). Task 32, T3: variant (a) - t2/classic_north 3,
 ## the far wall as the others - removed with the knob (6 its default).
+## Task 31.9c (the lead before the author's playtest: «окна с городом ставь
+## вторым ярусом над дверями»): its windows in two rows - the low ones
+## (NORTH_WINDOW, in its free bays alone: FarWindows) their lintels level with a
+## workshop door's head (DOOR_TOP, its transom's top), the upper row
+## (UPPER_WINDOW: upper_windows) in every bay, over the doors too - its sill's
+## foot UPPER_OVER_DOOR over a door's head, its lintel under the frieze.
 const NORTH_HIGH := 6.0
 const NORTH_SILL := 0.9
-const NORTH_WINDOW := Vector2(1.5, 3.9)
+const DOOR_TOP := Door.HEIGHT + DoorLook.SHOP_BAR * 2.0 + DoorLook.SHOP_TRANSOM
+const SILL_BAR := 0.07
+const LINTEL_HIGH := 0.1
+const NORTH_WINDOW := Vector2(1.5, DOOR_TOP - LINTEL_HIGH - NORTH_SILL)
+const UPPER_OVER_DOOR := 0.5
+const UPPER_SILL := DOOR_TOP + UPPER_OVER_DOOR + SILL_BAR
+const UPPER_UNDER_FRIEZE := 0.1
+const UPPER_WINDOW := Vector2(1.5, NORTH_HIGH - (WALL_TOP - FRIEZE_FROM) - UPPER_UNDER_FRIEZE - LINTEL_HIGH - UPPER_SILL)
 const ENGAGED_RADIUS := 0.3
 const ENGAGED_OUT := 0.06
 
@@ -448,7 +463,8 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 		var length := from.distance_to(to)
 		var along := (to - from) / length
 		var spots: Array[float] = []
-		for at: float in windows.get(wall[0], []):
+		# (Task 31.9c: on the double far wall the windows stand in its bays, its columns on their grid.)
+		for at: float in ([] if engaged else windows.get(wall[0], [])):
 			spots.append(at - size.x * 0.5 - (0.5 if engaged else 0.45))
 			spots.append(at + size.x * 0.5 + (0.5 if engaged else 0.45))
 		var t := PILASTER_EVERY * 0.5
@@ -467,7 +483,60 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 				placed += _engaged(holder, at, inward, frieze.x)
 			else:
 				placed += _pilaster(holder, at, inward, frieze.x)
+	# Task 31.9c: the double far wall's upper row, every bay.
+	for at in upper_windows(layout):
+		placed += _upper_window(holder, layout, at)
 	return placed
+
+
+## Task 31.9c: the bays of the double far wall `length` long - the middles
+## between the engaged columns' places (dress_walls: every PILASTER_EVERY from
+## half of it).
+static func bays(length: float) -> Array[float]:
+	var out: Array[float] = []
+	var t := PILASTER_EVERY
+	while t + PILASTER_EVERY * 0.5 < length:
+		out.append(t - length * 0.5)
+		t += PILASTER_EVERY
+	return out
+
+
+## Task 31.9c: the upper row's windows of `layout`'s far wall (their middles):
+## every bay of a double one, none on another.
+static func upper_windows(layout: RoomLayout) -> Array[float]:
+	var none: Array[float] = []
+	return bays(layout.size.x) if raised(layout) else none
+
+
+## Task 31.9c: an upper window of the double far wall `at` along it - the city
+## in its glass (its share of the wall), its frame and the classic bars; no
+## light of its own (the low windows light the floor).
+static func _upper_window(holder: Node3D, layout: RoomLayout, at: float) -> int:
+	var window := Node3D.new()
+	window.name = "WindowUpper%d" % holder.get_child_count()
+	window.position = Vector3(at, 0.0, -layout.size.y * 0.5 + 0.02)
+	holder.add_child(window)
+	var quad := QuadMesh.new()
+	quad.size = UPPER_WINDOW
+	quad.material = glass((at + layout.size.x * 0.5) / layout.size.x, UPPER_WINDOW)
+	var pane := MeshInstance3D.new()
+	pane.mesh = quad
+	var middle := UPPER_SILL + UPPER_WINDOW.y * 0.5
+	pane.position = Vector3(0.0, middle, PlaceLook.WINDOW_GLASS_OUT)
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	window.add_child(pane)
+	var frame: Array = [[Vector3(0.08, UPPER_WINDOW.y, 0.06), Vector3(-UPPER_WINDOW.x * 0.5, middle, 0.03), frame_paint()],
+			[Vector3(0.08, UPPER_WINDOW.y, 0.06), Vector3(UPPER_WINDOW.x * 0.5, middle, 0.03), frame_paint()],
+			[Vector3(0.05, UPPER_WINDOW.y, 0.05), Vector3(0.0, middle, 0.03), frame_paint()]]
+	for bar: Array in frame + window_bars(UPPER_WINDOW, UPPER_SILL):
+		var box := BoxMesh.new()
+		box.size = bar[0]
+		box.material = bar[2]
+		var piece := MeshInstance3D.new()
+		piece.mesh = box
+		piece.position = bar[1]
+		window.add_child(piece)
+	return 1
 
 
 ## The windows' places along each wall (decor "windows": their middles).
@@ -704,8 +773,8 @@ static func window_bars(size: Vector2, sill: float) -> Array:
 	var rows := maxi(roundi(size.y / 0.6), 2)
 	for k in range(1, rows):
 		bars.append([Vector3(size.x, 0.035, 0.045), Vector3(0.0, sill + size.y * k / rows, 0.03), frame_paint()])
-	bars.append([Vector3(size.x + 0.3, 0.07, 0.12), Vector3(0.0, sill - 0.035, 0.06), marble()])
-	bars.append([Vector3(size.x + 0.36, 0.1, 0.1), Vector3(0.0, sill + size.y + 0.05, 0.05), marble()])
+	bars.append([Vector3(size.x + 0.3, SILL_BAR, 0.12), Vector3(0.0, sill - SILL_BAR * 0.5, 0.06), marble()])
+	bars.append([Vector3(size.x + WINDOW_TRIM * 2.0, LINTEL_HIGH, 0.1), Vector3(0.0, sill + size.y + LINTEL_HIGH * 0.5, 0.05), marble()])
 	return bars
 
 

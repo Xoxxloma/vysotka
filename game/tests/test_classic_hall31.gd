@@ -43,7 +43,9 @@ func _classic_walls(arena: Arena, label: String, window: Vector2) -> int:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh is QuadMesh and String(mesh.get_parent().name).begins_with("Window"):
 			windows += 1
-			check((mesh.mesh as QuadMesh).size == window, "%s: its window %s" % [label, window])
+			# Task 31.9c: the double far wall's upper row its own size.
+			var size := ClassicHall.UPPER_WINDOW if String(mesh.get_parent().name).begins_with("WindowUpper") else window
+			check((mesh.mesh as QuadMesh).size == size, "%s: its window %s" % [label, size])
 			check(((mesh.mesh as QuadMesh).material as StandardMaterial3D).albedo_texture == ClassicHall.city(), "%s: the city in its glass" % label)
 	return windows
 

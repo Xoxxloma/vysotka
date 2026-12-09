@@ -241,6 +241,7 @@ func test_the_workshops_light_cold_amber_of_the_melt_and_screens() -> bool:
 func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
 	var cabled := 0
 	var zoned := 0
+	var raised := 0
 	for form in Workshops.FACTORY_FORMS:
 		var layout := _layout(form)
 		var lamps := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "lamp")
@@ -251,12 +252,18 @@ func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
 			check(lamps.any(func(lamp: Dictionary) -> bool: return (lamp["at"] as Vector2).distance_to(puddle["at"]) <= Workshops.WET_OFF + 0.01), "§4 %s: under a lamp" % layout.id)
 			check(layout.is_free(puddle["at"], float(puddle["size"]) * Workshops.WET_FREE), "§4 %s: on free floor" % layout.id)
 		var windows := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "windows" and bool(item.get("tall", false)))
-		check(windows.size() >= 2, "§4 %s: tall windows on its far wall: %d" % [layout.id, windows.size()])
+		# Task 31.9c (the lead): the double far wall's upper row counted with the low
+		# windows; a 3 m far wall with doors along it (the small shop) may have none.
+		var count := windows.size() + ClassicHall.upper_windows(layout).size()
+		if ClassicHall.raised(layout):
+			raised += 1
+			check(count >= 2, "§4 %s: tall windows on its far wall: %d" % [layout.id, count])
 		for window: Dictionary in windows:
 			var x := (float(window["from"]) + float(window["to"])) * 0.5
 			for door in layout.doors:
 				if door.y < -layout.size.y * 0.5 + 1.0:
-					check(absf(door.x - x) >= Workshops.WINDOW_FROM_DOOR - 0.01, "§4 %s: a window clear of the door: %.1f" % [layout.id, x])
+					# Task 31.9c: off the door's steel frame by a pier (test_window_doors31 measures the drawn ones).
+					check(absf(door.x - x) >= Door.WIDTH * 0.5 + DoorLook.SHOP_FRAME + Workshops.FAR_WINDOWS.WINDOW_PIER + Workshops.FAR_WINDOWS.window_half(layout) - 0.01, "§4 %s: a window clear of the door: %.1f" % [layout.id, x])
 		for cable: Dictionary in layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "floor_cable"):
 			cabled += 1
 			var points: PackedVector2Array = cable["points"]
@@ -265,6 +272,7 @@ func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
 		for zone: Dictionary in layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "hatch_zone"):
 			zoned += 1
 			check(layout.is_free((zone["rect"] as Rect2).get_center(), 0.02), "§4 %s: a hatched zone on free floor" % layout.id)
+	check(raised >= 4, "control: the double far walls counted: %d" % raised)
 	check(cabled >= 4, "§4 cables on the floor: %d" % cabled)
 	check(zoned >= 2, "§4 hatched zones: %d" % zoned)
 	return true

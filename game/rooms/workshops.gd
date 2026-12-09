@@ -82,6 +82,8 @@ const VENT_FORMS: Array[StringName] = [&"vent_box", &"tech_floor", &"vent_ducts"
 const FACTORY_FORMS: Array[StringName] = [&"shop_hall", &"lathe_hall", &"foundry", &"shaft_room", &"sewing_hall", &"small_shop"]
 ## Task 31.9b: tier 2's floor in order (no class_name of its own).
 const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
+## Task 31.9c: the far wall's windows (no class_name of its own).
+const FAR_WINDOWS := preload("res://rooms/far_windows.gd")
 ## The machines whose numbers are stencilled (kits of the forms).
 const NUMBERED: Array[String] = ["cnc_lathe", "machine_stub", "shop_machine_row", "sewing_row", "mould_row", "assembly_line", "cupola", "cutting_table", "winch"]
 const NUMBER_HEIGHT := 0.32
@@ -268,55 +270,10 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 
 
 ## Task 27, §4 (docs/levels/tier2.md: «Здание: ... высокие окна»): the tall
-## windows of `layout`'s far wall - WINDOWS_MAX at most, WINDOW_APART apart,
-## where no door (WINDOW_FROM_DOOR), no wall thing nor the shop's name
-## (WINDOW_FROM_THING), no thing or hole against the wall stands; dark glass,
-## the cold light behind it (PlaceLook's decor "windows", "tall").
-const WINDOWS_MAX := 5
-const WINDOW_APART := 2.6
-const WINDOW_FROM_DOOR := 1.5
-const WINDOW_FROM_THING := 1.1
-const WINDOW_FROM_END := 1.6
-## The widest window's half (the classic hall's tall one, ClassicHall.NORTH_WINDOW).
-const WINDOW_HALF_MOST := 0.75
-
-
+## windows of `layout`'s far wall (FAR_WINDOWS: task 31.9c, clear of its doors
+## and ways in).
 static func windows(layout: RoomLayout) -> void:
-	var half := layout.size * 0.5
-	var near := -half.y + 1.0
-	var blocked: Array[Vector2] = []
-	for door in layout.doors:
-		if door.y < near:
-			blocked.append(Vector2(door.x - WINDOW_FROM_DOOR, door.x + WINDOW_FROM_DOOR))
-	# (dev3 on 30.7: the lathe hall's vent way in stood on its west window.) A way
-	# in's own width (EntryPoint.SIZES), the widest window's half and a margin.
-	for index in layout.entry_points.size():
-		var point := layout.entry_points[index]
-		if point.y < near:
-			var kind: StringName = layout.entry_kinds[index] if index < layout.entry_kinds.size() else EntryPoint.KIND_VENT
-			var reach: float = EntryPoint.SIZES.get(kind, Vector2(1.0, 1.0)).x * 0.5 + WINDOW_HALF_MOST + 0.15
-			blocked.append(Vector2(point.x - reach, point.x + reach))
-	for item: Dictionary in layout.decor:
-		var at: Variant = item.get("at")
-		if at is Vector2 and (at as Vector2).y < near and String(item.get("kind", "")) != "lamp":
-			var reach := WINDOW_FROM_THING + (0.6 if String(item.get("kind", "")) == "stencil" else 0.0)
-			blocked.append(Vector2((at as Vector2).x - reach, (at as Vector2).x + reach))
-	var against: Array[Rect2] = layout.obstacles.duplicate()
-	if layout.has_shaft():
-		against.append(layout.shaft)
-	against.append_array(layout.hatches)
-	for rect in against:
-		if rect.position.y < near:
-			blocked.append(Vector2(rect.position.x - 0.9, rect.end.x + 0.9))
-	var placed: Array[float] = []
-	var x := -half.x + WINDOW_FROM_END
-	while x <= half.x - WINDOW_FROM_END and placed.size() < WINDOWS_MAX:
-		var free := not blocked.any(func(span: Vector2) -> bool: return x > span.x and x < span.y)
-		if free and (placed.is_empty() or x - placed[-1] >= WINDOW_APART):
-			placed.append(x)
-		x += 0.25
-	for at in placed:
-		layout.decor.append({"kind": "windows", "wall": "north", "from": at - 0.01, "to": at + 0.01, "count": 1, "tall": true})
+	FAR_WINDOWS.lay(layout)
 
 
 ## Task 27, §4 (the critic after a09953c: the oil only by the machines and the
