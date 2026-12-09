@@ -189,7 +189,8 @@ class Watcher:
 		])
 
 	## Rules 8я-и (b248d61, 461a3de): a wave body as wide as EntryPoints.WIDE_FROM or wider coming in
-	## by a way the audit says does not hold the rule for its own radius (QA's way_problems) while
+	## by a way the audit says does not hold the rule for its own radius (QA's way_problems; «no open
+	## cell» alone a good way, _holds) while
 	## another way of the room holds it - an ENEMYCHECK wide_by_bad_way_<kind>_<wall>; with none
 	## holding (an elite in a room with no way for it: the best one is its), a WIDEWAY line, no check.
 	func _on_spawning(enemy: Variant, _seconds: Variant) -> void:
@@ -218,20 +219,29 @@ class Watcher:
 		if nearest.is_empty():
 			return
 		var tag := "%s_%s" % [nearest.get("kind", ""), nearest.get("wall", "")]
-		var holds := (audit.call(&"way_problems", arena, nearest, r) as Array).is_empty()
+		var holds := _holds(arena, nearest, r)
 		# Watched past its walk in (wide_stood), by a way that holds or not.
 		_wide_way[body.get_instance_id()] = [tag, holds]
 		if holds:
 			return
 		var holding := 0
 		for entry: Dictionary in entries:
-			if (audit.call(&"way_problems", arena, entry, r) as Array).is_empty():
+			if _holds(arena, entry, r):
 				holding += 1
 		var role := str(body.get(&"role"))
 		if holding > 0:
 			_say("ENEMYCHECK", _place, "wide_by_bad_way_" + tag, nearest["at"], "%s r%.2f, %d of %d ways hold" % [role, float(radius), holding, entries.size()])
 		else:
 			print("WIDEWAY seed=%d run=%d place=%s role=%s way=%s none of %d ways holds t=%.1f" % [seed_value, _run, _place, role, tag, entries.size(), _time])
+
+	## Rules 8я-и (f80682c, design.md's «Вход, где аудит QA находит только…»): a way holds for a body of `r`
+	## when the audit (way_problems) finds nothing, or only «no open cell within 0.5 m of its walk's end» -
+	## the director takes that way as good (the kitchen, the cable tunnel's grate: the line free for the body).
+	func _holds(arena: Variant, entry: Dictionary, r: float) -> bool:
+		for problem: Dictionary in (audit.call(&"way_problems", arena, entry, r) as Array):
+			if not (String(problem.get("what", "")).begins_with("way_in_no_path_") and String(problem.get("by", "")).contains("no open cell")):
+				return false
+		return true
 
 	## EntryPoints.WIDE_FROM (29e57de) read off its script; 0.55 when not there.
 	func _wide_from() -> float:
