@@ -1,0 +1,16 @@
+{
+  "id": "01a25d19-8478-76b9-aacb-e556fe41da90",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart. Anything held stays in the hand, held a little away from the body, not touching the legs or the torso. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796858285162,
+  "started_at": 1796858285170,
+  "finished_at": 1796858300840,
+  "expires_at": 1797117500840,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d19-8478-76b9-aacb-e556fe41da90_0.png?Expires=1797117500&Signature=TGqyt-VVZKSUI4emYXi~ZfzhUPgBy12JBQ3~2HKg9mQr1zzW-0VjtbFs78SH~OigPUi2Czss9YmTCsTmn7GrwkGdEv5XsZuewLYuTmTB0r60AagdRR-88C2ybp4GTA8tnUoC-7zXHUG9D0hKzFlHx9PpqCD11X3ZFDiQWI~Gv7o8I~rHZdEXGSjHc3zylOm8z7077bcm15vRmreQVoQ5KJiE0xoZp6n0nXm8w7~6f4el2TDW7anMcqED-WiPGakc-Z8RKgdmpZONrxB1bLbWTDXJjvslK7cQCKVGZcwBAkLfo0DsSePA2FXC02K8uKKL50PBPsogdOhMmbICODQcYg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

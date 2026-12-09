@@ -1,0 +1,16 @@
+{
+  "id": "01a25d19-3184-73ec-ad9b-696856a157c7",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact cat and design unchanged. Change only the camera and background: the whole cat sitting, straight front view at eye level, plain flat light grey background, even soft lighting, no floor, no shadows, no outline.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796858263709,
+  "started_at": 1796858263717,
+  "finished_at": 1796858277996,
+  "expires_at": 1797117477996,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d19-3184-73ec-ad9b-696856a157c7_0.png?Expires=1797117477&Signature=cmrIa1JQyd8RKQRj-89fI0Hu6WTdPYcJP45DyTVXDsCjfeYeKhmKqhpOUOw8usgISCxbfvQeF-q06MYTl2xrrpWQKeF7pjucTQYtsH5A6TFtVxYwz5MNAfuOpjXVl4nCDbuXGLNegr7fDXi7maBwA2Og~TEACP7KD~iBvVj-rRJ7L6YxldUEYHOUGGmYMGPfpor54ZLVdo1Oc7og0PO-T-MZraGCiDSpvfbYE3eOE0-2D9K~SeLsJhGpcmM4CgR5QHJ9OZFsfDgW03tOwXq2XSin-WK89RAaNFtC0magpqDcGeaVrB4KsQAKJXUrl5iyeyxjQ6MFRUEpWeu4sXqSJQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

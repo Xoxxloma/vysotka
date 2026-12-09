@@ -1,0 +1,16 @@
+{
+  "id": "01a25d18-e0eb-72e0-9a0e-d5eeed811228",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose and design unchanged. Only change the background to plain flat light grey, remove the floor and reflections, remove the outline around the character, and make the lighting even and soft with no dramatic shadows. Also make the medal on his chest a plain round gear shape, not a star.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796858243841,
+  "started_at": 1796858243851,
+  "finished_at": 1796858258266,
+  "expires_at": 1797117458266,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d18-e0eb-72e0-9a0e-d5eeed811228_0.png?Expires=1797117458&Signature=nRAbiSBN7DRGtXD9Vqu0MXMB-3RRokR8R7YOfvxO5omdc09FLiw0s0jsjUzFtSPrE6sbnJar~rqfdM4sDCku00FD6asoqI7xpNfhoSPfQ1VKIXj0HwEIoU835s~1TyzPlATxFxg6wq7WUzh8mzKO5uYZFEifsTrP2tZdmKz8Ty05MsulQ2Om1l1KSQUAdH2yTRetsQU7wk93vzuxIBFy8wS6BU9MYeWnJsiLBYW8VCuKYaf1CRtBa~sjVQonGqAjgOP~D5t-5ED5-x5~QJRC9sZF77xt~n0cUAKozj~npyNbOOl2LvS3f21MdzqI5gkHgwO-z484skWmlG8EAbRHDA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
