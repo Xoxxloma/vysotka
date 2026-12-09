@@ -248,6 +248,10 @@ var _aura_left: float = 0.0
 ## Rules §8як.18 (the critic, the lead): frozen this long more - its healer's aura
 ## popped (freeze): no step, no blow; not a stun (its look holds its pose).
 var _freeze_left: float = 0.0
+## Rules §8ям.6 (task 31.11b): walking off a floor that is going (walk_off) - its
+## goal (INF: none) and its speed.
+var _walk_off_goal: Vector3 = Vector3.INF
+var _walk_off_speed: float = 0.0
 ## «Конспект» (rules §8л.13): seconds left of the slow and how fast it walks then.
 var _slow_left: float = 0.0
 ## Rules §8ям.9 (task 31.14): the floor's say over its walk (the flood's water
@@ -377,6 +381,10 @@ func _physics_process(delta: float) -> void:
 		stop()
 	elif _freeze_left > 0.0:
 		stop()
+	elif _walk_off_goal != Vector3.INF:
+		walk_to(_walk_off_goal, _walk_off_speed, delta)
+		if move_velocity.length_squared() > 0.0001:
+			face(move_velocity)
 	else:
 		_tick(delta)
 	var total := move_velocity + _knockback
@@ -610,6 +618,28 @@ func stun(seconds: float) -> void:
 
 func is_stunned() -> bool:
 	return _stun_left > 0.0
+
+
+## Rules §8ям.6 (task 31.11b, QA's seed 30601: a creep standing mid-section of
+## «Капремонт» was nudged 1.99 m in the 3 s and fell with it): it walks to `goal`
+## at `speed` m/s by its nav, round what the nav keeps it off; its own mind waits
+## as in a stun - its target kept, no attack begun - till walk_off_end(). A stun,
+## a freeze, a hold or a throw on the way stop it as ever.
+func walk_off(goal: Vector3, speed: float) -> void:
+	_walk_off_goal = goal
+	_walk_off_speed = speed
+
+
+## Its walk off over: its own mind again, from a standstill.
+func walk_off_end() -> void:
+	if _walk_off_goal == Vector3.INF:
+		return
+	_walk_off_goal = Vector3.INF
+	stop()
+
+
+func is_walking_off() -> bool:
+	return _walk_off_goal != Vector3.INF
 
 
 ## For `seconds` the enemy walks `glitch/enrage_speed` times faster and rests

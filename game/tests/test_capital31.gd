@@ -191,6 +191,85 @@ func test_the_enemies_walk_off_one_stunned_falls() -> bool:
 	return true
 
 
+## The melee enemies in the room (creeps, brutes and theirs).
+func _melee(waves: WaveDirector) -> Array[Enemy]:
+	var melee: Array[Enemy] = []
+	for node in waves.get_enemies():
+		if node is Creep or node is Brute:
+			melee.append(node as Enemy)
+	return melee
+
+
+## 31.11b (QA's test_qa_decree_capital31, seed 30601: a creep standing with no
+## target mid-section was nudged 1.99 m in the 3 s and fell 1 cm short): the
+## cracked section a telegraph - one standing with no target in the middle of a
+## section (decree/capital_cell 4 m: its way off 2 m) walks off at its own run
+## within the warning (its default decree/capital_warn 3 s), alive on the floor
+## that stays; one after the hero in the middle of the next walks off too and
+## keeps him. Nobody near either (a neighbour's push is no walk). Red on 6a2902a:
+## the standing one nudged short of the edge, down with the section.
+func test_one_standing_mid_section_walks_off_in_time() -> bool:
+	# No fall by the clock or the kills: the test cracks its own sections.
+	_knob(&"decree/capital_period", 120.0)
+	_knob(&"decree/capital_period_spread", 0.0)
+	await _run(1)
+	var decree := await _fight()
+	if decree == null:
+		check(false, "control: the decree")
+		return true
+	_player().health.invulnerable = true
+	var arena := _director.get(&"_arena") as Arena
+	var waves := _director.get(&"_waves") as WaveDirector
+	# Two melee ones (a ranged one aiming as the floor cracks stays by the rule).
+	check(await _until(func() -> bool: return _melee(waves).size() >= 2, 6.0), "control: two melee enemies in")
+	var melee := _melee(waves)
+	if melee.size() < 2:
+		return true
+	check_eq(int(decree.get(&"warned")), -1, "control: no section cracked yet")
+	# Two sections that may fall, the farthest apart.
+	var sections: Array = decree.get(&"sections")
+	var can_fall: Array = decree.get(&"can_fall")
+	var pair := [-1, -1]
+	var apart := 0.0
+	for a in sections.size():
+		for b in sections.size():
+			var gap := (sections[a] as Rect2).get_center().distance_to((sections[b] as Rect2).get_center())
+			if can_fall[a] and can_fall[b] and gap > apart:
+				apart = gap
+				pair = [a, b]
+	if pair[0] < 0:
+		check(false, "control: two sections that may fall")
+		return true
+	var fell := [0]
+	Events.enemy_fell.connect(func(_e: Node3D, _at: Vector3) -> void: fell[0] = int(fell[0]) + 1)
+	var idle := melee[0]
+	var hunter := melee[1]
+	idle.target = null
+	for step: Array in [[idle, pair[0], "one standing with no target"], [hunter, pair[1], "one after the hero"]]:
+		var enemy: Enemy = step[0]
+		var index: int = step[1]
+		var rect: Rect2 = sections[index]
+		check_near(float(decree.call(&"_distance_off", rect, rect.get_center())), 2.0, "control: %s: its way off from the middle 2 m" % step[2], 0.01)
+		var middle := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
+		enemy.global_position = Vector3(middle.x, enemy.global_position.y, middle.z)
+		await physics_frames(2)
+		decree.call(&"_warn", index)
+		check_near(float(decree.get(&"warn_left")), 3.0, "control: its warning the default 3 s", 0.001)
+		await _until(func() -> bool: return (decree.get(&"fallen") as Array)[index], 4.0)
+		await physics_frames(2)
+		check((decree.get(&"fallen") as Array)[index], "control: %s: the section fell" % step[2])
+		var alive := is_instance_valid(enemy) and not enemy.health.is_dead()
+		var local := arena.to_local(enemy.global_position) if is_instance_valid(enemy) else Vector3.ZERO
+		var off := rect.get_center().distance_to(Vector2(local.x, local.z))
+		check(alive and not rect.has_point(Vector2(local.x, local.z)), "§8ям.6 %s walks off the cracked section in its 3 s (%.2f m off its middle)" % [step[2], off])
+		if not alive:
+			return true
+	check_eq(int(fell[0]), 0, "§8ям.6 nobody fell")
+	check(hunter.target == _player(), "§8ям.6 its target kept through the walk off")
+	check(not hunter.has_method(&"is_walking_off") or not bool(hunter.call(&"is_walking_off")), "its walk off over once the section is down")
+	return true
+
+
 func test_the_hero_never_falls() -> bool:
 	_quick()
 	await _run(1)

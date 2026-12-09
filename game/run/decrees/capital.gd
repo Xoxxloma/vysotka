@@ -38,9 +38,13 @@ const KNOBS := {
 const EDGE_NEAR := 1.5
 ## A section under this share of a cell (the rest of a size) joins its neighbour.
 const REST_MIN := 1.6
-## An enemy on a cracked section is walked off it: its push (m/s) each NUDGE_EVERY.
-const NUDGE := 3.2
-const NUDGE_EVERY := 0.3
+## §8ям.6 (31.11b): an enemy walking off a cracked section is done this far past its edge, m.
+const WALKED_OFF := 0.3
+## A role's own run when its role has no `<role>/speed` knob, m/s.
+const RUN_DEFAULT := 5.0
+## §8ям.6: an enemy in its swing stays on a cracked section - its own committed
+## moves (the roles' own; a telegraph up, a melee's token held: _in_swing).
+const SWINGS: Array[StringName] = [&"is_winding_up", &"is_charging", &"is_grabbing", &"is_leaping", &"is_lit", &"is_beaming", &"is_stamping", &"is_seal_flying"]
 ## The hero set out beside a falling section this far past its edge.
 const SET_OUT := 0.55
 ## The draws of the order: its jitter (m) on a section's distance from the middle.
@@ -68,7 +72,8 @@ var _since_fall: float = 0.0
 var _period: float = 11.0
 var _enemies_total: int = 0
 var _killed: int = 0
-var _nudge_left: float = 0.0
+## §8ям.6: the enemies walking off the cracked section now (Enemy.walk_off).
+var _walking: Array[Enemy] = []
 var _telegraph: Telegraph
 var _cracks: MeshInstance3D
 var _dust: CPUParticles3D
@@ -111,7 +116,7 @@ func tick(delta: float) -> void:
 	if warned >= 0:
 		warn_left -= delta
 		_show_warning(delta)
-		_nudge_off(delta)
+		_walk_off()
 		if warn_left <= 0.0:
 			_fall(warned)
 		return
@@ -135,6 +140,7 @@ func cleared() -> void:
 		_unblock(sections[warned])
 		warned = -1
 	_clear_warning()
+	_end_walks()
 
 
 func end() -> void:
@@ -142,6 +148,7 @@ func end() -> void:
 		var event: Signal = signal_and_call[0]
 		if event.is_connected(signal_and_call[1]):
 			event.disconnect(signal_and_call[1])
+	_end_walks()
 	super()
 
 
@@ -279,7 +286,6 @@ static func _touch(a: Rect2, b: Rect2) -> bool:
 func _warn(index: int) -> void:
 	warned = index
 	warn_left = knob(&"decree/capital_warn")
-	_nudge_left = 0.0
 	# Its floor off the enemies' ways from now (they keep off it, walk off it).
 	_block(sections[index])
 	_cracks = _make_cracks(sections[index])
@@ -303,22 +309,85 @@ func _show_warning(_delta: float) -> void:
 		_cracks.position = Vector3(rect.get_center().x + randf_range(-tremble, tremble), 0.012, rect.get_center().y + randf_range(-tremble, tremble))
 
 
-## The enemies on the cracked section walk off it - one stunned, flung, thrown
-## or held stays (and falls with it).
-func _nudge_off(delta: float) -> void:
-	_nudge_left -= delta
-	if _nudge_left > 0.0 or not is_instance_valid(waves):
+## §8ям.6 (31.11b; QA's seed 30601: a creep standing mid-section, nudged, fell
+## 1 cm short): the cracked section a telegraph to the enemies - one on it walks
+## off at its own run to the nearest floor the nav keeps (round the pits), its
+## target and attack waiting (Enemy.walk_off); one stunned, frozen, flung, thrown,
+## held or in its swing stays (and falls with it) - its swing over, it walks too.
+func _walk_off() -> void:
+	if not is_instance_valid(waves):
 		return
-	_nudge_left = NUDGE_EVERY
 	var rect := sections[warned]
 	for node in waves.get_enemies():
 		var enemy := node as Enemy
-		if enemy == null or not is_instance_valid(enemy) or not _on(enemy.global_position, rect):
+		if enemy == null or not is_instance_valid(enemy) or _walking.has(enemy) or not _on(enemy.global_position, rect):
 			continue
-		if enemy.is_stunned() or enemy.is_thrown() or enemy.is_held() or enemy.knockback_velocity().length() > 1.0 or enemy.rooted:
+		if not _may_walk(enemy):
 			continue
-		var at := _local(enemy.global_position)
-		enemy.apply_knockback(_world_way(_way_off(rect, at)) * NUDGE)
+		enemy.walk_off(_off_goal(enemy, rect), _run_speed(enemy))
+		_walking.append(enemy)
+	for enemy in _walking.duplicate():
+		if not is_instance_valid(enemy):
+			_walking.erase(enemy)
+		elif enemy.is_held() or enemy.is_thrown() or enemy.health == null or enemy.health.is_dead() \
+				or not rect.grow(WALKED_OFF).has_point(_local(enemy.global_position)):
+			enemy.walk_off_end()
+			_walking.erase(enemy)
+
+
+## Every walk off over (the section down, the fight over, the decree's end).
+func _end_walks() -> void:
+	for enemy in _walking:
+		if is_instance_valid(enemy):
+			enemy.walk_off_end()
+	_walking.clear()
+
+
+func _may_walk(enemy: Enemy) -> bool:
+	if enemy.health == null or enemy.health.is_dead() or enemy.rooted or enemy.is_entering():
+		return false
+	if enemy.is_stunned() or enemy.is_frozen() or enemy.is_thrown() or enemy.is_held() or enemy.knockback_velocity().length() > 1.0:
+		return false
+	return not _in_swing(enemy)
+
+
+## In its swing (§8ям.6: it stays): its attack's telegraph up, one of its role's
+## committed moves (SWINGS), a melee's or a leap's token held.
+static func _in_swing(enemy: Enemy) -> bool:
+	var telegraph: Variant = enemy.get(&"telegraph")
+	if telegraph is Telegraph and is_instance_valid(telegraph) and (telegraph as Telegraph).visible:
+		return true
+	for swing in SWINGS:
+		if enemy.has_method(swing) and bool(enemy.call(swing)):
+			return true
+	var hero := enemy.target
+	return is_instance_valid(hero) and (AttackTokens.holds(hero, AttackTokens.MELEE, enemy) or AttackTokens.holds(hero, AttackTokens.LEAP, enemy))
+
+
+## Its own run: its role's `<role>/speed` knob (a creep's for one built on the
+## creep without its own: the shock-worker), at its pace now.
+static func _run_speed(enemy: Enemy) -> float:
+	var key := StringName(String(enemy.role) + "/speed")
+	if not Tuning.has_key(key) and enemy is Creep:
+		key = &"creep/speed"
+	var speed := enemy.tune(key) if Tuning.has_key(key) else RUN_DEFAULT
+	return speed * enemy.pace()
+
+
+## Where it walks to: the open floor nearest it by its nav (the section and the
+## pits are off it: the layout's blocks and drops); with no nav, straight off by the
+## nearest side toward the floor that stays (_way_off).
+func _off_goal(enemy: Enemy, rect: Rect2) -> Vector3:
+	var here := enemy.global_position
+	var nav: RoomNav = enemy.nav if enemy.nav != null else (arena.nav if is_instance_valid(arena) else null)
+	if nav != null:
+		var open := nav.nearest_open(Vector2(here.x, here.z))
+		if open != Vector2(here.x, here.z):
+			return Vector3(open.x, here.y, open.y)
+	var at := _local(here)
+	var out := at + _way_off(rect, at) * (_distance_off(rect, at) + WALKED_OFF + 0.3)
+	var world := arena.to_global(Vector3(out.x, 0.0, out.y))
+	return Vector3(world.x, here.y, world.z)
 
 
 func _clear_warning() -> void:
@@ -335,6 +404,8 @@ func _clear_warning() -> void:
 
 func _fall(index: int) -> void:
 	var rect := sections[index]
+	# Whoever is still on it falls with it, its walk off or not.
+	_end_walks()
 	warned = -1
 	fallen[index] = true
 	_since_fall = 0.0
@@ -471,11 +542,6 @@ func _local(world: Vector3) -> Vector2:
 
 func _on(world: Vector3, rect: Rect2) -> bool:
 	return rect.has_point(_local(world))
-
-
-func _world_way(way: Vector2) -> Vector3:
-	var basis := arena.global_basis if is_instance_valid(arena) else Basis.IDENTITY
-	return (basis * Vector3(way.x, 0.0, way.y)).normalized()
 
 
 ## The way from `at` (in `rect`) out of it by its nearest side, toward the floor
