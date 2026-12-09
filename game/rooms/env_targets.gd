@@ -170,11 +170,13 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)))
 	# Task 31.9b (rules §8ял.9): tier 2's drops clean openings - the lift's steel
 	# edge on their sides that face the room, no broken rim (the workshops');
-	# tier 1's and the ventilation's as they were.
+	# tier 1's and the ventilation's as they were, and the edge over the night
+	# city (the gallery's) too: its void, its lights below (the lead).
 	var clean: bool = WORKSHOP_FLOOR.on(layout)
 	for index in layout.drops.size():
-		geometry.add_child(_drop(layout.drops[index], index, not clean))
-		if clean:
+		var tidy: bool = clean and not WORKSHOP_FLOOR.city_edge(layout, layout.drops[index])
+		geometry.add_child(_drop(layout.drops[index], index, not tidy))
+		if tidy:
 			# The well under it as «Капремонт»'s falls have it (CapitalPit, no broken lip).
 			geometry.add_child(CapitalPit.make(layout.drops[index], false))
 			PIT_EDGE.build(layout.drops[index], geometry, ShaftLook.open_sides(layout, layout.drops[index]), true)

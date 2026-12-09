@@ -8,6 +8,7 @@
 extends TestCase
 
 const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
+const CAPITAL_PIT_SHADER := "res://art/capital_pit.gdshader"
 const MESS_TEXTURES: Array[String] = ["debris_decal", "puddle_decal", "newspapers_decal", "folders_decal"]
 
 
@@ -81,6 +82,7 @@ func test_the_stack_is_the_collapse_s_size_and_body() -> bool:
 
 func test_the_holes_are_clean_openings() -> bool:
 	var edges := 0
+	var city_edges := 0
 	for layout in _tier2_rooms():
 		if layout.drops.is_empty():
 			continue
@@ -89,13 +91,24 @@ func test_the_holes_are_clean_openings() -> bool:
 		var geometry := arena.get_node(^"Geometry")
 		var rims := geometry.find_children("Rim", "Node3D", true, false).size()
 		var pits := geometry.find_children("PitEdge*", "Node3D", false, false).size()
+		# «Капремонт»'s wells (its shader; the shaft's own Well is no hole's).
+		var wells := geometry.find_children("Well", "MeshInstance3D", true, false).filter(func(node: Node) -> bool:
+			var material := (node as MeshInstance3D).material_override as ShaderMaterial
+			return material != null and material.shader != null and material.shader.resource_path == CAPITAL_PIT_SHADER).size()
+		var voids := geometry.find_children("Void", "Node3D", true, false).size()
 		if WORKSHOP_FLOOR.on(layout):
-			check_eq(rims, 0, "§8ял.9 %s: no broken rim round its drops" % layout.id)
-			check_eq(pits, layout.drops.size(), "%s: each drop a clean opening's steel edge" % layout.id)
+			# The edge over the night city (the gallery's) as it was: its void and rim, no well (the lead).
+			var city := layout.drops.filter(func(rect: Rect2) -> bool: return WORKSHOP_FLOOR.city_edge(layout, rect)).size()
+			check_eq(rims, city, "§8ял.9 %s: no broken rim round its drops but the city's edge" % layout.id)
+			check_eq(pits, layout.drops.size() - city, "%s: each hole in the floor a clean opening's steel edge" % layout.id)
+			check_eq(wells, layout.drops.size() - city, "%s: a well under each hole, none under the city's edge" % layout.id)
+			check_eq(voids, city, "%s: the city's edge its black void" % layout.id)
 			edges += pits
+			city_edges += city
 		arena.queue_free()
 		await physics_frames(1)
 	check(edges >= 2, "control: drops of tier 2 edged: %d" % edges)
+	check(city_edges >= 2, "control: the gallery's edge over the city, plain and mirrored: %d" % city_edges)
 	# Tier 1's as they were.
 	var gallery := _arena(RoomTemplates.make(&"gallery_v2"))
 	await physics_frames(1)
