@@ -3,7 +3,8 @@
 ##     decree/jog_dps 3 a second, as a hazard's harm;
 ##   - not idle: the strong blow's windup and blow, the fists' series, the grab and the throw, the drum's shot,
 ##     a stun, E (a pick-up, a talk) - and 0.3 s after each;
-##   - from 0.5 s idle the floor under him heats - a spot from a dark amber to the danger's red, a haze;
+##   - from half the grace idle (decree/jog_grace x 0.5: 0.25 s of 0.5, the lead on QA's find after 31.16b)
+##     the floor under him heats - a spot from a dark amber to the danger's red, a haze;
 ##   - the enemies untouched;
 ##   - the record: the harm of standing.
 ## By F1 (decree/force 6) in tier 2's first fighting room, the room kept in its fight by a creep standing in its
@@ -11,7 +12,12 @@
 ## decree's JogHeat spot, its counters' idle_damage.
 extends "res://tests/qa/qa_base.gd"
 
-const GRACE := 1.0
+## decree/jog_grace: 1 s (8yam.11), 0.5 s with question 46's trail (df57c81d) - the trail's knob in the game
+## (decree/jog_trail_sec) says which rule it plays.
+const GRACE_FIRST := 1.0
+const GRACE_46 := 0.5
+const TRAIL_SEC := 2.0
+const TRAIL_RADIUS := 1.0
 const DPS := 3.0
 const TAG := &"jog"
 const KNOBS := {
@@ -28,11 +34,12 @@ func test_standing_idle_burns_and_moving_does_not() -> bool:
 	if jog == null:
 		await finish()
 		return true
-	check_near(game_knob(&"decree/jog_grace"), GRACE, "§8ям.11 decree/jog_grace 1 s", 0.001)
+	var grace := GRACE_FIRST if is_nan(game_knob(&"decree/jog_trail_sec")) else GRACE_46
+	check_near(game_knob(&"decree/jog_grace"), grace, "§8ям.11 decree/jog_grace %.1f s" % grace, 0.001)
 	check_near(game_knob(&"decree/jog_dps"), DPS, "§8ям.11 decree/jog_dps 3", 0.001)
 	player.health.invulnerable = false
 	var spot := (jog as Node).find_child("JogHeat", true, false) as Node3D if jog is Node else null
-	# Stand still, from a walk (busy before it): no harm in the first second, then 3 a second.
+	# Stand still, from a walk (busy before it): no harm for the grace, then 3 a second.
 	await _walk(0.6)
 	var from := clock.now
 	var seen := player_hits.size()
@@ -46,9 +53,9 @@ func test_standing_idle_burns_and_moving_does_not() -> bool:
 		frames += 1
 		_still_running(frames, 3.0)
 		var hot := spot != null and spot.is_visible_in_tree()
-		if clock.now - from < HEAT_BEFORE:
+		if clock.now - from < grace * HEAT_SHARE - HEAT_EARLY:
 			warm_early = warm_early or hot
-		elif clock.now - from > 0.7:
+		elif clock.now - from > grace * HEAT_SHARE + HEAT_LATE:
 			warm_late = warm_late or hot
 		while seen < player_hits.size():
 			var hit: HitInfo = player_hits[seen]
@@ -57,23 +64,30 @@ func test_standing_idle_burns_and_moving_does_not() -> bool:
 				harm += hit.amount
 				if first < 0.0:
 					first = clock.now - from
-	check(first >= GRACE - 0.05, "§8ям.11 no harm in the first second standing: the first at %.2f s" % first)
-	check_near(harm, (3.0 - GRACE) * DPS, "§8ям.11 standing 3 s: 3 a second after the first (a tick 0.5 s)", 0.5 * DPS + 0.01)
+	check(first >= grace - 0.05, "§8ям.11 no harm for the first %.1f s standing: the first at %.2f s" % [grace, first])
+	check_near(harm, (3.0 - grace) * DPS, "§8ям.11 standing 3 s: 3 a second after the first (a tick 0.5 s)", 0.5 * DPS + 0.01)
 	check(spot != null, "control: the decree's heat spot (JogHeat)")
-	check(not warm_early, "§8ям.11 the floor not yet hot before 0.5 s standing")
-	check(warm_late, "§8ям.11 the floor heats under him from 0.5 s standing")
-	# Moving: no harm.
+	check(not warm_early, "§8ям.11 the floor not yet hot before %.2f s standing (half the grace)" % (grace * HEAT_SHARE - HEAT_EARLY))
+	check(warm_late, "§8ям.11 the floor heats under him from half the grace: hot after %.2f s standing" % (grace * HEAT_SHARE + HEAT_LATE))
+	# Moving: no harm - on fresh floor 4 m off or more (the spot he stood on burns 2 s more once he left it, question 46:
+	# the trail's own test).
 	_drop_pickups()
+	var stood := player.global_position
+	await _step_off()
+	place_player(_free_floor([stood], 4.0))
 	seen = player_hits.size()
 	await _walk(4.0)
 	check(_jog_harm(seen) == 0.0, "§8ям.11 moving 4 s: no harm (%.1f)" % _jog_harm(seen))
-	# Punching every 0.9 s: busy, and 0.3 s after each - no harm.
+	# Punching (busy, and 0.3 s after each) more often than the grace lets him idle - no harm. On fresh floor
+	# 4 m off again (no trail of his there).
+	place_player(_free_floor([stood, player.global_position], 4.0))
+	var every := minf(0.9, grace + 0.1)
 	seen = player_hits.size()
 	var until := clock.now + 4.0
 	while clock.now < until and not _stuck and not tree.paused:
 		await tap(&"punch")
-		await _wait(0.9)
-	check(_jog_harm(seen) == 0.0, "§8ям.11 punching every 0.9 s standing: never idle 1 s, no harm (%.1f)" % _jog_harm(seen))
+		await _wait(every)
+	check(_jog_harm(seen) == 0.0, "§8ям.11 punching every %.1f s standing: never idle %.1f s, no harm (%.1f)" % [every, grace, _jog_harm(seen)])
 	# The enemies untouched; the record.
 	var on_enemies := 0
 	for entry: Dictionary in enemy_hits:
@@ -86,7 +100,99 @@ func test_standing_idle_burns_and_moving_does_not() -> bool:
 	return true
 
 
-const HEAT_BEFORE := 0.4
+## The floor heats from this share of the grace (§8ям.11, the lead after 31.16b); the checks' slack about it:
+## not hot 0.05 s before, hot 0.1 s after (at grace 0.5 - before 0.2 s, after 0.35 s).
+const HEAT_SHARE := 0.5
+const HEAT_EARLY := 0.05
+const HEAT_LATE := 0.1
+
+
+## Question 46 (df57c81d, §8ям.11): where he stood idle (a circle of 1 m) burns decree/jog_trail_sec 2 s more
+## after he left - the same harm if he comes back; then it is cold. Tried by coming back busy (punching: the
+## idle rule takes nothing from him then) - within the 2 s harmed, after them not. PENDING till the game has
+## the trail's knob.
+func test_the_trail_burns_2_s_where_he_stood() -> bool:
+	var jog: Object = await _to_the_decree(&"jog", 31102)
+	if jog == null:
+		await finish()
+		return true
+	if is_nan(game_knob(&"decree/jog_trail_sec")):
+		pending("§8ям.11 (question 46) the trail where he stood - awaits decree/jog_trail_sec in the game")
+		await finish()
+		return true
+	check_near(game_knob(&"decree/jog_trail_sec"), TRAIL_SEC, "§8ям.11 decree/jog_trail_sec 2 s", 0.001)
+	player.health.invulnerable = false
+	for round in 2:
+		# Idle on a spot till it burns, then off it the way a player leaves: walking (a teleport keeps him
+		# idle - the burning goes with him), then 2 m off (out of its circle of 1 m).
+		await _walk(0.6)
+		var spot := player.global_position
+		await _wait(GRACE_46 + 0.8)
+		await _step_off()
+		var left := clock.now
+		check(_trail_near(jog, spot), "control: a trail where he stood (round %d)" % round)
+		place_player(_free_floor([spot], TRAIL_RADIUS + 1.0))
+		# Round 0: back within the trail's 2 s; round 1: back after them (walking away the while: never idle).
+		if round == 1:
+			# Its walk 4 m off (right and left there - never across the spot's circle).
+			place_player(_free_floor([spot], 4.0))
+			await _walk(TRAIL_SEC + 0.6)
+		else:
+			await _wait(0.3)
+		place_player(spot)
+		var seen := player_hits.size()
+		var until := clock.now + 1.0
+		while clock.now < until and not _stuck and not tree.paused:
+			await tap(&"punch")
+			await _wait(0.25)
+		var since := clock.now - left
+		if round == 0:
+			check(_jog_harm(seen) > 0.0, "§8ям.11 (q46) back on the spot %.1f s after he left, busy: it burns (%.1f)" % [since, _jog_harm(seen)])
+		else:
+			check(_jog_harm(seen) == 0.0, "§8ям.11 (q46) back on the spot %.1f s after he left, busy: cold (%.1f)" % [since, _jog_harm(seen)])
+		# Off for the next round, walking (no new trail of his to come back to).
+		place_player(_free_floor([spot], 4.0))
+		await _walk(TRAIL_SEC + 0.5)
+	await finish()
+	return true
+
+
+## The free floor nearest the first of `avoid`, at least `gap` from each of them, with room for _walk's
+## steps (3 m to its right): none blocked, none over a pit - the room's grid by 1 m, 1.5 m off its walls.
+func _free_floor(avoid: Array, gap: float) -> Vector3:
+	var size: Vector2 = arena.layout.size
+	var best := Vector3(INF, 0.0, INF)
+	for i in int(size.x) - 2:
+		for j in int(size.y) - 2:
+			var at := arena.to_global(Vector3(-size.x / 2.0 + 1.5 + i, 0.0, -size.y / 2.0 + 1.5 + j))
+			var ok := true
+			for other: Vector3 in avoid:
+				ok = ok and flat_distance(at, other) >= gap
+			for step in 4:
+				var on := at + Vector3(step, 0.0, 0.0)
+				ok = ok and not player.body_blocked_at(on) and not arena.over_pit(on, 0.6)
+			if ok and (not best.is_finite() or flat_distance(at, avoid[0]) < flat_distance(best, avoid[0])):
+				best = at
+	check(best.is_finite(), "control: free floor %.1f m off where he stood (room %s)" % [gap, room_label()])
+	return best if best.is_finite() else avoid[0]
+
+
+## Off the spot walking (0.2 s right): idle no more, his burning spot left as a trail where he stood.
+func _step_off() -> void:
+	hold(&"move_right")
+	await _wait(0.2)
+	release(&"move_right")
+
+
+## A hot trail within half a metre of `at` - by the decree's trails() ([{at, left}]); true without it (the
+## harm the checks).
+func _trail_near(jog: Object, at: Vector3) -> bool:
+	if not jog.has_method(&"trails"):
+		return true
+	for one: Dictionary in jog.call(&"trails"):
+		if flat_distance(one["at"], at) <= 0.5:
+			return true
+	return false
 
 
 func _jog_harm(from: int) -> float:
