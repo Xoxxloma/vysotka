@@ -1,0 +1,16 @@
+{
+  "id": "01a25d0f-9fc0-77c4-be58-07a9d73e326d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A lecturer of the red corner, an ordinary, not hostile worker of the factory level of a Soviet megablock in the year 2091, where implants are everyday life. Strict jacket, a pointer stick in one hand and a thick charter book in the other. An earpiece headset: the lecture is dictated to him by the building's AI. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue world; the character's clothes in muted warm domestic tones (faded brown, beige, dusty olive, worn grey wool), not ochre, not yellow. No red anywhere, no teal or cyan, no purple. No outline and no rim light around the character. Implants are unlit or only faintly lit. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no emblems, no stars, no hammer and sickle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857634989,
+  "started_at": 1796857634998,
+  "finished_at": 1796857655000,
+  "expires_at": 1797116855000,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d0f-9fc0-77c4-be58-07a9d73e326d_0.png?Expires=1797116855&Signature=XXKnfsC1SqcfZYErV-KfZI1zOIa4Nf~VBQL0npolN5J~A8HXgCqt8w438fkNNkQDh9-fjKyRtq1rDvAaf6wbEbbuH71OhEJ~hryBMNtsAkTZSfmEhWdep5ILTr~O7IqgHF0Is31p1GmvztpmebMwDf91fjfp4A7LyB-X011UScXl46G6kfth3u~uAqAutm5UG27jHCfOOO9wmwV8K~oaVVCbbcPCRpAG~Q8-XVxJ~~yfK82TqWOQxLjiyrXRemw6UlsYlCfepKtS3WmoPVzNe05oR05Geq5CwogmrIYTMfAkWjiXe~jrQ-9WOVHMvyM9gVjN~Hw00jK5gfvdw3j99g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

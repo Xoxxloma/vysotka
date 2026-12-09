@@ -1,0 +1,16 @@
+{
+  "id": "01a25d0f-2b98-74b3-adf6-ca2a02dac59b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A bespectacled man, an ordinary, not hostile resident of a Soviet megablock in the year 2091, where cheap implants are everyday life. Knitted vest, headphones on his neck, a soldering iron tucked behind his ear, radio tubes sticking out of his pockets. A connector socket behind his ear with a cable to a home-made radio receiver he holds. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue world; the character's clothes in muted warm domestic tones (faded brown, beige, dusty olive, worn grey wool), not ochre, not yellow. No red anywhere, no teal or cyan, no purple. No outline and no rim light around the character. Implants are unlit or only faintly lit. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no emblems, no stars, no hammer and sickle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857605327,
+  "started_at": 1796857605338,
+  "finished_at": 1796857625259,
+  "expires_at": 1797116825259,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d0f-2b98-74b3-adf6-ca2a02dac59b_0.png?Expires=1797116825&Signature=iHBrSWZv3xYk27HZh1xkaL3zGVoOsRLQi6JuD28-1oLuJVe4u39uR2QR6Qe1WNoA9tFN~BqEnkIwm0ISjR6gECdZIUp2acwGpoXmHp32Q5FBhQMQIK-TQ5CrMJ4ElFdOfXylovxwwBYpFk8hUQttYCzggFDpmDuA~vjM9Cfr8QcZrI1amWhDQm9N1nXJ~H5timyJbyBvvmrNrYjhOxw-VtiJHFwVIo0Al3DFiwjCggtXeWHMg22KZVv~rIflKPDKhQhstm8WT7LSTKwQyAcbMxaLrALOS29Mlvi-9Wb7svuLvVnl-UmIOZw6QNIb7MQLp4pPHrDzXIcqDbTvGIeTZQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

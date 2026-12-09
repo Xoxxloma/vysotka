@@ -1,0 +1,16 @@
+{
+  "id": "01a25d10-04c6-74dd-8477-63d348612160",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A home-made radio antenna mast with a receiver from a Soviet megablock in the year 2091: a tall grey steel pole with wire dipoles and a dish, a battered receiver box with dials and a dull amber screen at its foot, cables taped together. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857660893,
+  "started_at": 1796857660902,
+  "finished_at": 1796857681926,
+  "expires_at": 1797116881926,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d10-04c6-74dd-8477-63d348612160_0.png?Expires=1797116881&Signature=p0ayoXaMBxF4apQe5JzkRWaLynzs~bW4yXHkf6UNlnowVjBG7HcjMS55jHzfn8JmEatfR8FjSxjiHEo7gc3Z23zu77CGYsVueEalHBDQuP90a8yWrPJpPqhXzJ7HnQAdzkFsDIiPELxVoOA9iKULoBW5fOQW-ewk9laTE58IFbU6eqEq2HM1RRXzrqupvgC2R4Zo9-D1WWcagU-NVkljG-jjjugDuN21wS0RvsXb6rdVCyvnMVmdxA0eNOddUSqaNgy7UT6-deVi-3pJLrZSIwepgsT-hVJgWTmDCOCtmkjb4k2WsDOnkaA8smvkfElkrkpkYWQrMkMWBwACt5mnEQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

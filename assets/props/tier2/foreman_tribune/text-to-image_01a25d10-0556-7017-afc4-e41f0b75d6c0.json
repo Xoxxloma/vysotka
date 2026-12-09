@@ -1,0 +1,16 @@
+{
+  "id": "01a25d10-0556-7017-afc4-e41f0b75d6c0",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A factory foreman's speaking tribune from the factory level of a Soviet megablock in the year 2091: a sturdy box podium of grey painted steel with stenciled numbers, a slanted top and a small microphone on a stand. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857661004,
+  "started_at": 1796857661013,
+  "finished_at": 1796857681081,
+  "expires_at": 1797116881081,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d10-0556-7017-afc4-e41f0b75d6c0_0.png?Expires=1797116881&Signature=lZ-TtplSnsmqs506u3Y25vrSP1Rr3Z8xVz63pVBaESf1dnWaE2RfaPjhPW5sx7Fkwg2U2zPR7F2ix4aTQNapQ2Hq875cNmo1L5n4DhuS3uyOpa37el4HznTXXbBPyTpPpOr8LG~zrw8DhONimEITDIeiUEw6kRdRxNR~OCR3dS5TV2D3lHdtchytB5nG0aUJzs--XXIEppt3wNS2pf7snM-JNnszMRPWhamdWPSXbTt5HQkXdFQAkz87xDD2Yictma21OAJGNCfVZPJRugUmBVisAGuaJHncTuIApvUd5ToZvta~siQEPI7n2usukR4T3BC5cLTU-ahDLeTf-Hap7w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

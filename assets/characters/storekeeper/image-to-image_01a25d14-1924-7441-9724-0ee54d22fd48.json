@@ -1,0 +1,16 @@
+{
+  "id": "01a25d14-1924-7441-9724-0ee54d22fd48",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose, clothes, keys, ledger and the same painting style and colors. Only add small nano-glasses: thin grey steel smart spectacles with tiny dark lenses sitting on his nose. Nothing else changes.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857929699,
+  "started_at": 1796857929710,
+  "finished_at": 1796857945343,
+  "expires_at": 1797117145343,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d14-1924-7441-9724-0ee54d22fd48_0.png?Expires=1797117145&Signature=b0fTuZiFWPvoYjx3joGLxhYBJ0bqRMQhn9M372da6ur0CLDE-SuZkZqZE4sNFJxJ99pGYzitmXdpatTMcxNOMAUkQhQubL3o1~ICmPOwMZ6MIPFCFj8Lut3hnOpiRKcqtADLFvFpnYqrZ2qpUUizgAAybzn2gM9~Td8TTAAH24iA1pEsnD7FT~0k7ne8sFILCB4Kpk0k2H3iXaXICPiYquvCdCeprqlLT8wCCfBeCPpaHZNy5F2-gY2Bt0sGDmqvm89DjxAXRo39Qi9JuW1j7x1QUQqxF2Yuivi~UApbf-Jh-6SOzXVrOOuxUJb6VPCECacPFG8-~fdpwvm2TRTvqg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

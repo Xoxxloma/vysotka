@@ -1,0 +1,16 @@
+{
+  "id": "01a25d0d-507f-7198-b277-9881af13bc86",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A tired middle-aged woman standing in a line, an ordinary, not hostile resident of a Soviet megablock in the year 2091, where cheap implants are everyday life. Plain coat and headscarf, a string shopping bag in her hand. A cheap implant at her temple patched with electrical tape. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue world; the character's clothes in muted warm domestic tones (faded brown, beige, dusty olive, worn grey wool), not ochre, not yellow. No red anywhere, no teal or cyan, no purple. No outline and no rim light around the character. Implants are unlit or only faintly lit. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no emblems, no stars, no hammer and sickle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857483416,
+  "started_at": 1796857483426,
+  "finished_at": 1796857503662,
+  "expires_at": 1797116703662,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d0d-507f-7198-b277-9881af13bc86_0.png?Expires=1797116703&Signature=oLuIR4U3ImhMR~YH4Qfk80mb6LBG5SoQzgFtwpAU48uV4r1kp9GKyMScW2cSC~htiQGMk-bXA-x~NxUbbIvY~zb7ozdw7IgcnUmN2O4W~ivI~fTM02~8hbgfZan4GEdn0esRurslY2eQBCcwmZd1i0mO4nb9MJSg7WGAGqO7T-u3Zh52jvAj34~nvsU-mWszpn9Dzirrab8Av2mbENselVvKhy7LBNW7GcXX-j1dhxFsyjYnooPNlkdo5kFXYZqd2Jx43H-wSmLU58ZOoGQmYQ1BZHdbrjqQncgnJxQzPwP~Q~X37r6CuslsvuxXfn-Oq00a0cUCKftphqDuGOSo3Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

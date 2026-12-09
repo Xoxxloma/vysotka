@@ -1,0 +1,16 @@
+{
+  "id": "01a25d10-08cc-768b-9f6c-ca6a4afe4a6e",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A heavy grey steel briefcase-like container from the year 2091 with reinforced corners and a dull amber lock panel, larger and weightier than a small cartridge. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857661812,
+  "started_at": 1796857661822,
+  "finished_at": 1796857683683,
+  "expires_at": 1797116883683,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d10-08cc-768b-9f6c-ca6a4afe4a6e_0.png?Expires=1797116883&Signature=g~jJt8wjvCphg7mpeesyFc2uZ2nsApbvF-Lc8V8vWpkX71U0sB5eCLpKPYHFxTIcL1uUHxWORlyeIa9l4ObINqcLJapkFZ6-8RQG9oNAx3e2~gcXHO5TJCLlRzST289g8I8x3cC9SaEpiVHaAYatjbtoZrfu6rGbKvUEmJIbTS7uoncnSIXURcaTuOIN-fgNjOdDt-yKs2ZuahYDaPjgKm73FgQMB2~v-8WHhlLpTVrLrm7Sojfvr0NIgSNBy6r0Xqx-ZFlGmTGuhAMSQKMK4l774P8~I2qwTZtcIcH~uO9Y9h-nW~pCgm6IDmW38n4XMcQPlKEHJ-WQ~d8l~kwhwQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

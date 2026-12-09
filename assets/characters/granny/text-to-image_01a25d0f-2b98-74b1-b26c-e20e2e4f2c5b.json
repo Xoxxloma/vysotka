@@ -1,0 +1,16 @@
+{
+  "id": "01a25d0f-2b98-74b1-b26c-e20e2e4f2c5b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A short old woman, an ordinary, not hostile resident of a Soviet megablock in the year 2091, where cheap implants are everyday life. Headscarf, knitted cardigan, house slippers, holding a fat cat in her arms. No implants on her. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue world; the character's clothes in muted warm domestic tones (faded brown, beige, dusty olive, worn grey wool), not ochre, not yellow. No red anywhere, no teal or cyan, no purple. No outline and no rim light around the character. Implants are unlit or only faintly lit. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no emblems, no stars, no hammer and sickle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857605304,
+  "started_at": 1796857605314,
+  "finished_at": 1796857625813,
+  "expires_at": 1797116825813,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d0f-2b98-74b1-b26c-e20e2e4f2c5b_0.png?Expires=1797116825&Signature=Njwm1MX5TcXjuKZUZyf1bOpvAMy3W9lMzLDrsRPLcNB0TIYLk70xJ5RUvDmxN~l~ELgbwmTrhtUWBJZNltJ4T2YAI8ZakyRbGVq1R9x9KAtkXIuCk2siXOn7F1DMevFjpcEH8ztNMNBEp5PuD11t7c~FQGbT~ulqTwI59WrxDT9VQ4if1eNX929VyJe33h4VMXmI7McXiUI55-rHdlDkGdO7hlK9o5x9q4etrMYCJ1cqbgreKhp9XKiHEgTpo0L5YRwVbeBZHdwwfY4lrIF6Xu7sAYbM8zSUzUtmHAkG3gTcm67zABguJkXeezkN-ievyJTNF-jndepmMvdsYGlgOA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

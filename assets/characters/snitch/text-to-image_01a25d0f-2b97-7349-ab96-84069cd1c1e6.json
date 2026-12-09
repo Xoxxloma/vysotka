@@ -1,0 +1,16 @@
+{
+  "id": "01a25d0f-2b97-7349-ab96-84069cd1c1e6",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A thin man with a sideways look, an ordinary, not hostile resident of a Soviet megablock in the year 2091, where cheap implants are everyday life. A long raincoat, a hat pulled low, a small notebook and a pencil stub in his hands. A neat, clean chrome implant at his temple, too good for his poverty, as if someone paid for it. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue world; the character's clothes in muted warm domestic tones (faded brown, beige, dusty olive, worn grey wool), not ochre, not yellow. No red anywhere, no teal or cyan, no purple. No outline and no rim light around the character. Implants are unlit or only faintly lit. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no emblems, no stars, no hammer and sickle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857605328,
+  "started_at": 1796857605345,
+  "finished_at": 1796857624794,
+  "expires_at": 1797116824794,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d0f-2b97-7349-ab96-84069cd1c1e6_0.png?Expires=1797116824&Signature=OlqY2Eo8RTYFmZQ3USIMNJ8xHpoj1eQW9Er5jm~MrJCWaDs6SvjP-~bBbAd6NHuziuRn4yEkpssOwMRl~~kkMHSCLZcB6yxrpCgTpM75OMSs3bIDAjrn00-XhcOXxXdvSP4aO9pKejA5ujKfA9r40p9B~9AWtfhU5euLg8bFfOHMlvO7naPda~jhkV2i8t5nVdUijHevK0V2GC07ar2aMtqthefewNl3yQcYrq0leQ4w5Gry0Qp3UT~sP1L~jqhGdOAt-cZH~tGNg6xOz2r4CDjnLc8ElzHDqszuRU4Vj04tkhC9PotU7RxFDJcnkeQGgKxB9VTwkeq3paqZDR5mLA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
