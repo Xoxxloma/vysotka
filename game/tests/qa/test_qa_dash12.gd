@@ -2,10 +2,10 @@
 ## 9: the hero dashes through enemies - all of them, the boss and the phantoms too:
 ##    no collision with enemies, with walls it stays. A dash that ends inside an enemy
 ##    or a prop - out to the nearest free point along the dash (none ahead: the nearest
-##    at all). The fall over an edge (D-040) as before. Since task 30.9 (3699538,
-##    `player/dash_through` 1) the dash passes covers and small props too; walls,
-##    columns and machines still stop it - that rule's acceptance is game-developer-3's
-##    test_dash_props30; here the wall.
+##    at all). The fall over an edge (D-040) as before. Since task 30.9 and 8yal.4 the
+##    dash passes covers, props and machines; walls and columns still stop it - that
+##    rule's acceptance is test_qa_dash_through30 (and game-developer-3's
+##    test_dash_props30); here the wall.
 ## 10: a dash into a dense crowd, into a corner between props, into a wall at an
 ##    angle - never stuck; the F1 panel's button: 100 random dashes in a room with a
 ##    crowd, a report of the stuck ones.
