@@ -16,7 +16,7 @@ const FIGHT_IDS: Array[StringName] = [
 	&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers", &"pillar_hall", &"kitchen",
 	&"corridor", &"gallery", &"kitchen_v2", &"pillar_hall_v2", &"gallery_v2",
 	&"corridor_l", &"corridor_kitchen", &"corridor_t", &"vent_ducts", &"vent_box", &"tech_floor",
-	&"small_kitchen", &"small_landing",
+	&"small_kitchen", &"small_landing", &"small_shop",
 ]
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 ## Two door places stand this far apart; the first is the middle of the far wall.
@@ -48,6 +48,7 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"tech_floor": PlaceRooms.SHAFT_X[&"tech_floor"],
 	&"small_kitchen": SmallRooms.SHAFT_X[&"small_kitchen"],
 	&"small_landing": SmallRooms.SHAFT_X[&"small_landing"],
+	&"small_shop": SmallRooms.SHAFT_X[&"small_shop"],
 }
 
 const IDS: Array[StringName] = [
@@ -55,7 +56,7 @@ const IDS: Array[StringName] = [
 	&"pillar_hall", &"kitchen", &"corridor", &"gallery",
 	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t",
 	&"vent_ducts", &"vent_box", &"tech_floor",
-	&"small_kitchen", &"small_landing",
+	&"small_kitchen", &"small_landing", &"small_shop",
 ]
 ## Task 6 (rules §8а): the boss's arena and the room of rest of the tier.
 const TIER_BOSS := PlaceRooms.BOSS

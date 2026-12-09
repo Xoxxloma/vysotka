@@ -104,6 +104,12 @@ var _room_time: float = 0.0
 ## looped waves wait for its circle clear of enemies. Never asked for the
 ## first wave; stop() forgets it.
 var next_gate: Callable = Callable()
+## Rules §8ям.7 (task 31.12b, QA on 4fa7801): a decree's say over the room's
+## clear - `clear_gate.call() -> bool`, false keeps the room fighting with its
+## last wave down (the crowding's tenants still to come: sent after the clear
+## they never came in). Those sent come out of the ways meanwhile, as any;
+## stop() forgets it.
+var clear_gate: Callable = Callable()
 ## Rules §8ям.9 (task 31.14): a decree's own spawn points (the flood's by its
 ## islands) for the waves that do not come in by the ways (from_world false);
 ## empty - the room's. stop() forgets them.
@@ -167,6 +173,7 @@ func stop() -> void:
 	wave_count = 0
 	last_start_reason = &""
 	next_gate = Callable()
+	clear_gate = Callable()
 	spawn_points = []
 
 
@@ -188,7 +195,8 @@ func advance(delta: float) -> void:
 				_power_off_the_rest()
 			if _alive.is_empty() and _pending.is_empty():
 				if is_last:
-					_begin_clear_beat()
+					if _clear_open():
+						_begin_clear_beat()
 				elif _gate_open(wave_index + 1):
 					_begin_wave(wave_index + 1, REASON_CLEARED)
 			elif not is_last and _thinned_enough() and _gate_open(wave_index + 1):
@@ -224,7 +232,10 @@ func adopt(enemy: Node3D) -> void:
 ## Rules §8у.13 (the Brigade's breaks, game-developer2): `scenes` sent in now
 ## through the room's ways in, as a wave from the world comes - counted
 ## (alive_count), no wave of their own.
-func send_in(scenes: Array[PackedScene]) -> void:
+## Rules §8ям.7 (31.12b, 65c1800): `kinds` (EntryPoint.KIND_*) - only by the
+## room's ways of those kinds while it has any (the crowding's tenants by its
+## doors); none - by any.
+func send_in(scenes: Array[PackedScene], kinds: Array[StringName] = []) -> void:
 	if scenes.is_empty() or _arena == null:
 		return
 	var elites: Array[bool] = []
@@ -232,7 +243,7 @@ func send_in(scenes: Array[PackedScene]) -> void:
 	for scene in scenes:
 		elites.append(false)
 		apart.append(false)
-	if not _send_through_ways_in(scenes, elites, apart, maxi(wave_index, 0)):
+	if not _send_through_ways_in(scenes, elites, apart, maxi(wave_index, 0), kinds):
 		_place(scenes, elites, apart)
 
 
@@ -281,6 +292,10 @@ func finish_now() -> void:
 
 func _gate_open(index: int) -> bool:
 	return not next_gate.is_valid() or bool(next_gate.call(index))
+
+
+func _clear_open() -> bool:
+	return not clear_gate.is_valid() or bool(clear_gate.call())
 
 
 ## Rules §8ф.7 (task 21): the enemies on their way in, not out of their way yet
@@ -551,6 +566,31 @@ func _way_reach(way: Dictionary, radius: float = EntryPoints.WIDE_BODY) -> float
 
 
 ## The room's ways in, all (Arena.entry_points(), each with its "index").
+## Rules §8ям.7 (31.12b): the open ways (_ways_in) of `kinds`; none of them open
+## (all too near the hero) - the room's farthest of those kinds; the room has
+## none of them - _ways_in() as ever.
+func _ways_of_kinds(kinds: Array[StringName]) -> Array[Dictionary]:
+	var open: Array[Dictionary] = []
+	for way in _ways_in():
+		if kinds.has(StringName(way.get("kind", &""))):
+			open.append(way)
+	if not open.is_empty():
+		return open
+	var farthest: Dictionary = {}
+	var farthest_distance := -1.0
+	for way in _all_ways():
+		if not kinds.has(StringName(way.get("kind", &""))):
+			continue
+		var at: Vector3 = way["at"]
+		var distance := Vector2(at.x - _target.global_position.x, at.z - _target.global_position.z).length() if is_instance_valid(_target) else 0.0
+		if distance > farthest_distance:
+			farthest_distance = distance
+			farthest = way
+	if farthest.is_empty():
+		return _ways_in()
+	return [farthest] as Array[Dictionary]
+
+
 func _all_ways() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if _arena == null or not _arena.has_method(&"entry_points"):
@@ -601,11 +641,11 @@ func _busy_ways() -> Dictionary:
 ## Sends the enemies of wave `member_of` through the room's ways in: each way is
 ## lit `wave/entry_warning` before its first one steps out, the ones that share a
 ## way come ENTRY_STAGGER apart, the `apart` ones come from opposite walls. False
-## (and nothing done) when the room has no ways in.
-func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool], member_of: int) -> bool:
+## (and nothing done) when the room has no ways in. `kinds`: send_in's.
+func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool], member_of: int, kinds: Array[StringName] = []) -> bool:
 	if scenes.is_empty():
 		return true
-	var ways := _ways_in()
+	var ways := _ways_in() if kinds.is_empty() else _ways_of_kinds(kinds)
 	if ways.is_empty():
 		return false
 	var opposite := _opposite_pair(ways)

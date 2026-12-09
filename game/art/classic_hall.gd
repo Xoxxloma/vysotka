@@ -31,7 +31,7 @@ const KEY := &"t2/classic"
 const HALLS: Array[StringName] = [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room", &"t2_sewing_hall", &"brigade_hall", &"t2_capital_shop", &"t2_capital_bay"]
 ## Task 31.9: the rooms in its order with no double far wall.
 ## §8ям.7 (task 31.12): the crowding's small rooms too, as the workshops (t2_small_*).
-const TRIMMED: Array[StringName] = [&"t2_corridor_t", &"t2_corridor_l", &"t2_gallery_v2", &"t2_dormitory", &"t2_small_kitchen", &"t2_small_landing"]
+const TRIMMED: Array[StringName] = [&"t2_corridor_t", &"t2_corridor_l", &"t2_gallery_v2", &"t2_dormitory", &"t2_small_kitchen"]
 const SEED := 3013
 ## The column (metres): its shaft's radius of the pillar's rect's half, the
 ## plinth's height (and an engaged column's plinth's overhang), the base's tori,

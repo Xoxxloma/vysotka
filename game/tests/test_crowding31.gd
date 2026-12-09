@@ -1,10 +1,13 @@
-## Rules §8ям.7 (task 31.12): «Уплотнение». Its room a small one - small_kitchen
-## on the flats' path, small_landing on the stairs' (tier 2: the same forms as
-## the workshops) - about 40 % less floor than the path's ordinary rooms, a
-## fight room as any (the shaft, 4-6 ways in, spawns free and reaching the
-## hero, the same every run); the enemies as the place's; 2-3 tenants moved in
-## through the ways in, the first as the second wave comes, then every 6 s; the
-## room clears once they are in and down.
+## Rules §8ям.7 (task 31.12, 31.12b after QA's acceptance and 65c1800):
+## «Уплотнение». Its room a small one - small_kitchen on the flats' path,
+## small_landing on the stairs'; on tier 2 as the workshops, «Склад» the kitchen
+## and «Цех» small_shop - about 40 % less floor than the ordinary rooms of its
+## path on its tier, a fight room as any (the shaft, 4-6 ways in, spawns free
+## and reaching the hero, the same every run); the enemies as the place's; 2-3
+## tenants moved in through the room's doors, the first as the second wave
+## comes, then every 6 s - at once when the waves are over and the room empty;
+## each comes in (sent after the waves' clear they never did, QA on 4fa7801)
+## and the room clears once they are in and down.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -40,9 +43,9 @@ func test_the_numbers_and_the_places() -> bool:
 	var decree := Decree.make(Decree.CROWDING)
 	check_eq(decree.templates(RoomTemplates.PATH_FLATS, 1), [&"small_kitchen"] as Array[StringName], "the flats: the small kitchen")
 	check_eq(decree.templates(RoomTemplates.PATH_STAIRS, 1), [&"small_landing"] as Array[StringName], "the stairs: the small landing")
-	check_eq(decree.templates(RoomTemplates.PATH_FLATS, 2), [&"t2_small_kitchen"] as Array[StringName], "tier 2: the same as the workshops")
-	check_eq(decree.templates(RoomTemplates.PATH_STAIRS, 2), [&"t2_small_landing"] as Array[StringName], "tier 2's workshop")
-	check(decree.templates(RoomTemplates.PATH_VENT, 1).is_empty(), "no decree's place in the vents")
+	check_eq(decree.templates(RoomTemplates.PATH_FLATS, 2), [&"t2_small_kitchen"] as Array[StringName], "tier 2's «Склад»: the kitchen as the workshops")
+	check_eq(decree.templates(RoomTemplates.PATH_STAIRS, 2), [&"t2_small_shop"] as Array[StringName], "65c1800 tier 2's «Цех»: the small shop (the landing no smaller than its halls)")
+	check(decree.templates(RoomTemplates.PATH_VENT, 1).is_empty() and decree.templates(RoomTemplates.PATH_VENT, 2).is_empty(), "no decree's place in the vents")
 	decree.free()
 	for path: StringName in [RoomTemplates.PATH_FLATS, RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT]:
 		for tier in [1, 2]:
@@ -51,19 +54,26 @@ func test_the_numbers_and_the_places() -> bool:
 	return true
 
 
-## About 40 % less floor than the path's ordinary rooms (their mean).
+## About 40 % less floor than the ordinary rooms of its path on its tier (their
+## mean; 65c1800: tier 2's «Цех» 395 m² - the landing's 390 was none smaller).
 func test_the_small_rooms_are_small() -> bool:
-	for path: StringName in RoomTemplates.SmallRooms.BY_PATH:
-		var ordinary := 0.0
-		var pool := RoomTemplates.tier_pool(path, 1)
-		for id: StringName in pool:
-			var size := RoomTemplates.make(id).size
-			ordinary += size.x * size.y
-		ordinary /= float(pool.size())
-		for id: StringName in RoomTemplates.SmallRooms.BY_PATH[path]:
-			var size := RoomTemplates.make(id).size
-			var share := size.x * size.y / ordinary
-			check(share >= 0.5 and share <= 0.7, "§8ям.7 %s: %.0f m² of the path's %.0f (%.2f)" % [id, size.x * size.y, ordinary, share])
+	for tier in [1, 2]:
+		for path: StringName in [RoomTemplates.PATH_FLATS, RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT]:
+			var places := RoomTemplates.SmallRooms.places(path, tier)
+			if path == RoomTemplates.PATH_VENT:
+				check(places.is_empty(), "tier %d: no small room in the vents" % tier)
+				continue
+			check(not places.is_empty(), "tier %d %s: its small room" % [tier, path])
+			var ordinary := 0.0
+			var pool := RoomTemplates.tier_pool(path, tier)
+			for id: StringName in pool:
+				var size := RoomTemplates.make(id).size
+				ordinary += size.x * size.y
+			ordinary /= float(pool.size())
+			for id: StringName in places:
+				var size := RoomTemplates.make(id).size
+				var share := size.x * size.y / ordinary
+				check(share >= 0.5 and share <= 0.7, "§8ям.7 tier %d %s: %.0f m² of the path's %.0f (%.2f)" % [tier, id, size.x * size.y, ordinary, share])
 	return true
 
 
@@ -78,6 +88,7 @@ func test_each_small_room_a_fight_room() -> bool:
 				check(layout.has_shaft(), "%s: the lift shaft" % label)
 				check(layout.entry_points.size() >= 4 and layout.entry_points.size() <= 6, "%s: 4-6 ways in: %d" % [label, layout.entry_points.size()])
 				check(layout.doors.size() >= 2, "%s: its doors out: %d" % [label, layout.doors.size()])
+				check(layout.entry_kinds.has(EntryPoint.KIND_DOOR), "65c1800 %s: door ways for the tenants" % label)
 				var nav := RoomNav.new(layout)
 				for spawn in layout.enemy_spawns:
 					check(layout.is_free(spawn, 0.7), "%s: the spawn %s free" % [label, spawn])
@@ -90,29 +101,7 @@ func test_each_small_room_a_fight_room() -> bool:
 ## In a run: the decree's room the small one; the tenants come 2-3, the first
 ## as the second wave comes, then 6 s apart; the room clears after them.
 func test_in_a_run_the_tenants_come() -> bool:
-	_knob(&"run/tiers", 1.0)
-	_knob(&"player/max_hp", 5000.0)
-	_knob(&"creep/damage", 0.0)
-	# The kills' hit-stops would slow the game's clock against the frames counted.
-	_knob(&"feel/hit_stop_scale", 1.0)
-	(load("res://main.gd") as GDScript).set(&"pending_seed", 31012)
-	_scene = MAIN_SCENE.instantiate()
-	add_node(_scene)
-	await physics_frames(4)
-	_director = _scene.get(&"director")
-	_director.run.path = RoomTemplates.PATH_FLATS
-	var room := 0
-	for index in _director.run.tier.size():
-		if Decree.fits(_director.run.tier.type_of(index + 1)) and index + 1 >= 2:
-			room = index + 1
-			break
-	check(room > 0, "control: an ordinary fighting room")
-	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
-	_director.run.room = room
-	_director.call(&"_start_tier_room")
-	await physics_frames(3)
-	var decree := _director.decree()
-	check(decree != null and decree.id == Decree.CROWDING, "control: its decree")
+	var decree := await _crowded_room()
 	if decree == null:
 		return true
 	var layout: RoomLayout = (_scene.get(&"arena") as Arena).layout
@@ -144,6 +133,81 @@ func test_in_a_run_the_tenants_come() -> bool:
 			break
 	check_eq(cleared_with, due, "§8ям.7 the room cleared once all %d were in (and down)" % due)
 	return true
+
+
+## 31.12b (QA on 4fa7801: the tenants sent after the waves' clear never came
+## in - 12 enemies of the table's 11 and 3 sent): everyone killed as he comes,
+## the room empty again and again - each tenant comes in, by a door way of the
+## room (65c1800), and the room clears only after the last one is down.
+func test_killed_as_they_come_each_tenant_comes_in_by_a_door() -> bool:
+	var decree := await _crowded_room()
+	if decree == null:
+		return true
+	var due := int(decree.get(&"due"))
+	var waves := _director.get(&"_waves") as WaveDirector
+	var table := 0
+	for index in waves.wave_count:
+		table += waves.wave_def(index).enemy_count()
+	var spawned: Array[int] = [0]
+	var on_spawn := func(_enemy: Node3D) -> void: spawned[0] += 1
+	waves.enemy_spawned.connect(on_spawn)
+	# The ways lit, each with the tenants sent before it: crowding's send_in lights
+	# its way before it counts the one sent - the last lit with k sent is the k+1-th's.
+	var lit: Array = []
+	var on_lit := func(_at: Vector3, kind: StringName) -> void: lit.append([int(decree.get(&"sent")), kind])
+	Events.entry_announced.connect(on_lit)
+	var cleared := false
+	var cleared_after := -1
+	for i in 2400:
+		for enemy in waves.get_enemies():
+			if is_instance_valid(enemy) and (enemy as Enemy).health != null and not (enemy as Enemy).health.is_dead() and (enemy as Enemy).is_active():
+				(enemy as Enemy).health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_AREA))
+		await physics_frames(2)
+		if _director.state != RunDirector.State.FIGHT:
+			cleared = true
+			cleared_after = int(decree.get(&"sent")) if is_instance_valid(decree) else -1
+			break
+	waves.enemy_spawned.disconnect(on_spawn)
+	Events.entry_announced.disconnect(on_lit)
+	check(cleared, "control: the room cleared")
+	check_eq(cleared_after, due, "§8ям.7 cleared with all %d sent" % due)
+	check_eq(spawned[0], table + due, "31.12b each tenant came in: %d of the table's %d and %d tenants" % [spawned[0], table, due])
+	for k in due:
+		var kind: StringName = &""
+		for row: Array in lit:
+			if int(row[0]) == k:
+				kind = row[1]
+		check_eq(kind, EntryPoint.KIND_DOOR, "65c1800 tenant %d by a door way" % (k + 1))
+	return true
+
+
+## A run's ordinary fighting room on the flats' path of tier 1, «Уплотнение»
+## forced (F1); its decree, null with none.
+func _crowded_room() -> Decree:
+	_knob(&"run/tiers", 1.0)
+	_knob(&"player/max_hp", 5000.0)
+	_knob(&"creep/damage", 0.0)
+	# The kills' hit-stops would slow the game's clock against the frames counted.
+	_knob(&"feel/hit_stop_scale", 1.0)
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 31012)
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(4)
+	_director = _scene.get(&"director")
+	_director.run.path = RoomTemplates.PATH_FLATS
+	var room := 0
+	for index in _director.run.tier.size():
+		if Decree.fits(_director.run.tier.type_of(index + 1)) and index + 1 >= 2:
+			room = index + 1
+			break
+	check(room > 0, "control: an ordinary fighting room")
+	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
+	_director.run.room = room
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	var decree := _director.decree()
+	check(decree != null and decree.id == Decree.CROWDING, "control: its decree")
+	return decree
 
 
 func _kill_wave(waves: WaveDirector, index: int) -> void:
