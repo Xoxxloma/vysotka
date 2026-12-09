@@ -40,6 +40,8 @@ FROM_CARDS = {
     "chapaev": "chapaev", "recycler": "utilizer", "neverov_break": "neverov_break",
     "counter": "counter", "barrier": "screen", "five_year": "five_year",
     "empty": "empty", "sealed": "sealed",
+    # Task 34 (rules §8яо): the author's picks of 9 Dec.
+    "decoy": "decoy", "thorns": "thorns",
 }
 # The author's own three (picks.json's cards by these names).
 FROM_AUTHOR = ("wave", "nozzle", "cursed")

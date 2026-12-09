@@ -115,6 +115,12 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"strong": true, "handmade": false,
 		"text": "Конус по прицелу: все в нём оглушены, начатые атаки сорваны.",
 	},
+	# Rules §8яо.1 (task 34.1): the hero's grey projection at the aim (Decoy).
+	{
+		"id": &"decoy", "title": "Манекен", "category": BODY,
+		"strong": false, "handmade": false,
+		"text": "Серая проекция героя в точке прицела: 4 с враги в 8 м бьют её, а не героя.",
+	},
 ]
 
 ## The passive augments (rules §8б.11, the catalog): each takes a chamber, its
@@ -137,6 +143,9 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 		"text": "Первый удар по герою в каждой комнате не проходит."},
 	{"id": &"five_year", "title": "Пятилетка", "short": "Пятилетка",
 		"text": "Каждый выстрел активного модуля — +10 % урона кулаками на 4 с, до 3 раз."},
+	# Rules §8яо.3 (task 34.3): Augments._on_hero_hit.
+	{"id": &"thorns", "title": "Колючка", "short": "Колючка",
+		"text": "Кто бьёт героя вблизи, получает 20 % этого урона обратно."},
 ]
 
 ## Rules §8щ (task 21, idea 11): the bosses' trophies (docs/catalog.md) - each
@@ -162,7 +171,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 const TROPHY_BOSSES: Dictionary[int, StringName] = {1: &"trio", 2: &"brigade"}
 
 ## The active augments (rules §8б.8): the modules a choice of an augment offers.
-const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
+const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy"]
 
 ## The line of an active augment's card (the catalog's effect, rules §8б
 ## preamble and §8б.21; QA's Q-22): not the module's text of §4, which the
@@ -175,6 +184,7 @@ const AUGMENT_LINES: Dictionary[StringName, String] = {
 	&"chain": "Молния по цепочке до 5 врагов, оглушает.",
 	&"arson": "Канистра в точку прицела: лужа огня на 4 с, враги догорают.",
 	&"casing": "Поглощает следующие удары по герою.",
+	&"decoy": "Серая проекция героя в точку прицела: 4 с враги в 8 м бьют её, а не его.",
 }
 
 ## The order in which the starting drum is filled (section 3.1).

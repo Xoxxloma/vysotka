@@ -157,7 +157,7 @@ const CURSED_TAG := &"cursed"
 ## in the stick's cone is this wide; the arc's top this high over the floor.
 const THROW_CORE := &"core"
 const THROW_CANISTER := &"canister"
-const THROWN_MODULES: Array[StringName] = [&"heartburst", &"arson"]
+const THROWN_MODULES: Array[StringName] = [&"heartburst", &"arson", &"decoy"]
 const ON_SCREEN_HEIGHT := 1.0
 const WALL_SHORT := 0.4
 const GROUP_REACH := 2.5
@@ -397,20 +397,20 @@ func _cast_module(id: StringName) -> void:
 					_preset_tune(&"module/chain/stun")
 				)
 				return
-			&"arson":
-				# Rules §8яб.4 (task 23): a canister on an arc to the aim, its pool there.
+			&"arson":  # Rules §8яб.4 (task 23): a canister on an arc to the aim, its pool there.
 				_throw(THROW_CANISTER, _tune(&"mod/canister_flight"))
 				return
-			&"heartburst":
-				# Rules §8яб.2: «Синтез»'s core thrown to the aim - it draws, then blasts.
+			&"heartburst":  # Rules §8яб.2: «Синтез»'s core thrown to the aim - it draws, then blasts.
 				_throw(THROW_CORE, _tune(&"mod/synth_flight"))
 				_add_psychosis(_tune(&"mod/heartburst_psychosis"))
+				return
+			&"decoy":  # Rules §8яо.1 (task 34.1): the hero's grey projection at the aim.
+				Decoy.place(self, _player, throw_point())
 				return
 			&"casing":
 				if _player.has_method(&"set_casing"):
 					_player.call(&"set_casing", roundi(_preset_tune(&"module/casing/hits")))
-				# Rules §8яб.8 with §8яд.5в: steel plates round him, one shattering
-				# with each blow taken.
+				# Rules §8яб.8 with §8яд.5в: steel plates round him, one shattering with each blow taken.
 				ChamberFx.plates(self, _player)
 				return
 	match id:
@@ -1171,7 +1171,7 @@ func _show_marker() -> void:
 		add_child(_jam_word)
 	var drum := _controller.drum
 	var under := drum.module_at(drum.shot_chamber(_controller.skip_empty()))
-	var radius := _tune(&"mod/synth_radius") if under == &"heartburst" else _tune(&"mod/canister_radius")
+	var radius := Decoy.tuned(&"decoy/radius") if under == &"decoy" else (_tune(&"mod/synth_radius") if under == &"heartburst" else _tune(&"mod/canister_radius"))
 	var point := throw_point()
 	_marker.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3(radius, 0.1, radius)), point + Vector3(0.0, TRACE_HEIGHT, 0.0))
 	_marker.visible = true

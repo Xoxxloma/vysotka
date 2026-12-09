@@ -152,9 +152,9 @@ func test_the_augments_by_the_catalog() -> bool:
 		&"wave": ["Импульс Гарина", "Импульс"], &"lunge": ["Стриж", "Стриж"],
 		&"stun": ["Помеха", "Помеха"], &"heartburst": ["Синтез Корчатова", "Синтез"],
 		&"chain": ["Разрядник", "Разрядник"], &"arson": ["Керогаз", "Керогаз"],
-		&"casing": ["Панцирь", "Панцирь"],
+		&"casing": ["Панцирь", "Панцирь"], &"decoy": ["Манекен", "Манекен"],
 	}
-	check_eq(ModuleDb.augment_actives().size(), 7, "§8б.8 seven active augments")
+	check_eq(ModuleDb.augment_actives().size(), 8, "§8б.8 seven active augments, §8яо.1 «Манекен» the eighth")
 	for id: StringName in actives:
 		var def := ModuleDb.get_def(id)
 		check(ModuleDb.augment_actives().has(id), "`%s` is an active augment" % id)
@@ -165,12 +165,12 @@ func test_the_augments_by_the_catalog() -> bool:
 	var passives: Dictionary[StringName, String] = {
 		&"kinetic": "Кинетик", &"nozzle": "Сопло Кораблева", &"chapaev": "Чапаев",
 		&"utilizer": "Утилизатор", &"neverov_break": "Срыв Неверова", &"counter": "Встречный",
-		&"screen": "Заслон", &"five_year": "Пятилетка",
+		&"screen": "Заслон", &"five_year": "Пятилетка", &"thorns": "Колючка",
 	}
 	var expected: Array[StringName] = []
 	for id: StringName in passives:
 		expected.append(id)
-	check_eq(ModuleDb.passive_ids(), expected, "§8б.11 the eight passive ones")
+	check_eq(ModuleDb.passive_ids(), expected, "§8б.11 the eight passive ones, §8яо.3 «Колючка» the ninth")
 	for id: StringName in passives:
 		var def := ModuleDb.get_def(id)
 		check(def != null and def.passive and ModuleDb.is_passive(id), "`%s` passive" % id)

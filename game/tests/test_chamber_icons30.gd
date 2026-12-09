@@ -40,7 +40,7 @@ static func _ids() -> Array[StringName]:
 
 func test_every_chamber_of_the_drum_has_its_icon() -> bool:
 	var ids := _ids()
-	check_eq(ids.size(), 7 + 8 + 3, "control: seven actives, eight passives, three specials")
+	check_eq(ids.size(), 8 + 9 + 3, "control: eight actives, nine passives (§8яо: «Манекен», «Колючка»), three specials")
 	for id in ids:
 		check(ChamberIcon.texture_of(id, false) != null, "task 30: %s's icon" % id)
 		check(ChamberIcon.texture_of(id, true) != null, "task 30: %s's small icon (the same vector)" % id)

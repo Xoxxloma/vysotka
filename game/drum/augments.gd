@@ -22,7 +22,9 @@
 ##   dies there - the hero is healed;
 ## - «Встречный»: a blow from close by (the brute and the boss too; no
 ##   projectiles, no zones on the floor) that came during the i-frames of a
-##   dash stuns its striker.
+##   dash stuns its striker;
+## - «Колючка» (§8яо.3): a blow on the hero from close by - its striker takes
+##   `thorns/share` 20 % of it back (no projectiles, no beams).
 class_name Augments
 extends Node
 
@@ -43,6 +45,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/chapaev/down": 1.0,
 	&"aug/utilizer/heal": 5.0,
 	&"aug/counter/stun": 1.5,
+	# Rules §8яо.3 (task 34.3): «Колючка»'s share of a blow from close by, back.
+	&"thorns/share": 0.2,
 }
 
 ## «Встречный»: a blow counts from a striker this far beyond its body.
@@ -52,6 +56,9 @@ const RANGED_TAGS: Array[StringName] = [
 	Rivet.TAG, Rivet.SHIELD_TAG, BossKnife.KNIFE_TAG, BossKeysThrow.TAG, FireBottle.BOTTLE_TAG,
 	FirePuddle.FIRE_TAG, BossChunk.TAG, Boss.BOIL_PUDDLE_TAG, Boss.WET_TAG, Enemy.WALL_TAG,
 ]
+## §8яо.3: the beams and the rest at a distance «Колючка» never answers.
+const BEAM_TAGS: Array[StringName] = [Welder.BEAM_TAG, RoofBeam.TAG, BrigadeBillet.TAG, BrigadeChain.TAG, CopyPool.TAG]
+const THORNS := &"thorns"
 
 const KINETIC := &"kinetic"
 const NOZZLE := &"nozzle"
@@ -108,6 +115,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	var health := player.get_node_or_null(^"Health") as Health if player != null else null
 	if health != null:
 		health.dodged.connect(_on_dodged)
+	Events.player_hit.connect(_on_hero_hit)
 	Events.player_dashed.connect(_on_dashed)
 	Events.door_taken.connect(_on_door)
 	Events.enemy_died.connect(_on_enemy_died)
@@ -309,6 +317,25 @@ func _on_dodged(hit: HitInfo) -> void:
 	if gap > striker.body_radius + COUNTER_REACH:
 		return
 	striker.stun(tune(&"aug/counter/stun"))
+
+
+## Rules §8яо.3 (task 34.3, «Колючка»): a blow on the hero from close by - its
+## striker takes `thorns/share` 20 % of it back (the hero's due after his armour);
+## projectiles, beams, the room's things, a glitch and the drum never.
+func _on_hero_hit(hit: HitInfo) -> void:
+	if not has(THORNS) or hit == null or not is_instance_valid(_player):
+		return
+	var striker := hit.source as Enemy
+	if striker == null or striker.hurtbox == null or striker.health == null or striker.health.is_dead():
+		return
+	if RANGED_TAGS.has(hit.tag) or BEAM_TAGS.has(hit.tag) or EnvTarget.is_env_tag(hit.tag) or hit.kind == HitInfo.KIND_GLITCH or hit.kind == HitInfo.KIND_DRUM:
+		return
+	var gap := Vector2(striker.global_position.x - _player.global_position.x, striker.global_position.z - _player.global_position.z)
+	if gap.length() > striker.body_radius + COUNTER_REACH:
+		return
+	var back := hit.amount * tune(&"thorns/share")
+	if back > 0.0:
+		striker.hurtbox.take_hit(HitInfo.make(back, HitInfo.KIND_AREA, _player, Vector3(gap.x, 0.0, gap.y).normalized(), 0.0, THORNS))
 
 
 func _on_module_cast(_id: StringName) -> void:

@@ -77,6 +77,7 @@ DashCheck
 DashVanish
 DeathNoise
 DebugHud
+Decoy
 Decree
 Dialogues
 Door
