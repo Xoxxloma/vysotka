@@ -15,8 +15,12 @@ const LIP_COLOR := Color(0.38, 0.37, 0.35)
 const REBAR_COLOR := Color(0.25, 0.2, 0.17)
 const REBARS := 7
 const CRACKS_PIXELS := 256
+## 33.11e: the cracks' looks drawn, each mirrored four ways (crack_material).
+const CRACK_LOOKS := 4
 
 static var _grain: ImageTexture
+static var _crack_materials: Array[StandardMaterial3D] = []
+static var _dust_material: StandardMaterial3D
 
 
 ## The pit of `rect` (room space) - a node at its middle. `broken`: the slab's
@@ -98,6 +102,42 @@ static func grain() -> ImageTexture:
 		image.generate_mipmaps()
 		_grain = ImageTexture.create_from_image(image)
 	return _grain
+
+
+## 33.11e (the author's «дичайшие просадки» in «Капремонт», build task-34): a
+## section's cracks' material - one of CRACK_LOOKS looks each mirrored four ways
+## (`draw` picks it), made once a game and kept. A StandardMaterial3D's shader
+## goes with the last material of its kind and is compiled anew for the next:
+## 16-35 ms of a frame in a window at each line's cracks (freed with its fall).
+## A line's cracks darken together, one line cracked at a time: shared, reset.
+static func crack_material(draw: int) -> StandardMaterial3D:
+	if _crack_materials.is_empty():
+		for k in CRACK_LOOKS:
+			var look := cracks_texture(7919 * (k + 1))
+			for mirror in 4:
+				var material := StandardMaterial3D.new()
+				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				material.albedo_texture = look
+				material.roughness = 1.0
+				material.uv1_scale = Vector3(-1.0 if mirror & 1 else 1.0, -1.0 if mirror & 2 else 1.0, 1.0)
+				_crack_materials.append(material)
+		# Its shader compiled now (at its rid's first ask), not at the first crack.
+		var _shader := _crack_materials[0].get_rid()
+	var material := _crack_materials[posmod(draw, _crack_materials.size())]
+	material.albedo_color = Color(1.0, 1.0, 1.0, 0.25)
+	return material
+
+
+## The cracks' and falls' dust motes' material (unshaded, their colour by the
+## particles'), one kept for the game (crack_material: no shader made anew).
+static func dust_material() -> StandardMaterial3D:
+	if _dust_material == null:
+		_dust_material = StandardMaterial3D.new()
+		_dust_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_dust_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_dust_material.vertex_color_use_as_albedo = true
+		var _shader := _dust_material.get_rid()
+	return _dust_material
 
 
 ## A section's cracks: dark branching lines on clear (CRACKS_PIXELS square), by `seed`.

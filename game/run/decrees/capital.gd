@@ -142,6 +142,9 @@ func begin() -> void:
 	if layout == null:
 		return
 	lay_sections()
+	# 33.11e: the cracks' and dust's materials (their shaders) made in the room's build.
+	CapitalPit.crack_material(0)
+	CapitalPit.dust_material()
 	_order = fall_order()
 	_enemies_total = maxi(_room_enemies(), 1)
 	var candidates := can_fall.count(true)
@@ -928,20 +931,15 @@ func _outline(rect: Rect2) -> PackedVector3Array:
 	return points
 
 
-## The section's cracks: a quad of dark lines over its floor (its own texture,
-## drawn by its seed), fading in.
+## The section's cracks: a quad of dark lines over its floor (one of the kept
+## looks: CapitalPit.crack_material, 33.11e), fading in.
 func _make_cracks(rect: Rect2) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
 	mesh.name = "CapitalCracks"
 	var quad := PlaneMesh.new()
 	quad.size = rect.size
 	mesh.mesh = quad
-	var material := StandardMaterial3D.new()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_texture = CapitalPit.cracks_texture(rng.randi())
-	material.albedo_color = Color(1.0, 1.0, 1.0, 0.25)
-	material.roughness = 1.0
-	mesh.material_override = material
+	mesh.material_override = CapitalPit.crack_material(rng.randi())
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.position = Vector3(rect.get_center().x, 0.012, rect.get_center().y)
 	return mesh
@@ -953,11 +951,7 @@ func _make_dust(rect: Rect2, amount: int, life: float) -> CPUParticles3D:
 	mote.height = 0.12
 	mote.radial_segments = 6
 	mote.rings = 3
-	var grey := StandardMaterial3D.new()
-	grey.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	grey.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	grey.vertex_color_use_as_albedo = true
-	mote.material = grey
+	mote.material = CapitalPit.dust_material()
 	var dust := CPUParticles3D.new()
 	dust.name = "CapitalDust"
 	dust.mesh = mote

@@ -188,3 +188,47 @@ func test_lines_waiting_for_ways_looked_at_a_few_a_frame() -> bool:
 		_close()
 	Decree.scripts.clear()
 	return true
+
+
+## 33.11e (the author's room 3, build task-34, seed 990099: «дичайшие
+## просадки»): a line's cracks' material kept past its fall, the dust's one for
+## all - a StandardMaterial3D's shader goes with the last material of its kind and
+## was compiled anew at the next line's cracks: 16-35 ms of a frame in a window,
+## each line. The next line warned within a frame of 60 fps - in a window (run
+## this file windowed); headless no shader compiles, the materials' keeping the check.
+const WARN_MOST_MS := 16.7
+
+
+func test_cracks_keep_their_shaders_past_a_fall() -> bool:
+	_knob(&"decree/capital_first", -1.0)
+	_knob(&"decree/capital_period", 1000.0)
+	var decree := await _capital(1)
+	check(decree != null and decree.id == Decree.CAPITAL, "control: «Капремонт» on tier 1")
+	if decree == null:
+		return true
+	var place := String(decree.layout.id)
+	var first: Array[int] = decree.call(&"next_group")
+	check(first.size() >= 2, "control: %s - a line to crack (%d)" % [place, first.size()])
+	if first.is_empty():
+		return true
+	decree.call(&"_warn_group", first)
+	var crack_material: Material = ((decree.get(&"_cracks") as Array)[0] as MeshInstance3D).material_override
+	var dust_material: Material = ((decree.get(&"_dusts") as Array)[0] as CPUParticles3D).mesh.surface_get_material(0)
+	var kept: WeakRef = weakref(crack_material)
+	crack_material = null
+	await physics_frames(2)
+	decree.call(&"_fall_group", first)
+	await physics_frames(4)
+	var second: Array[int] = decree.call(&"next_group")
+	check(second.size() >= 2, "control: %s - a next line (%d)" % [place, second.size()])
+	if second.is_empty():
+		return true
+	var from := Time.get_ticks_usec()
+	decree.call(&"_warn_group", second)
+	var ms := float(Time.get_ticks_usec() - from) / 1000.0
+	print("NOTE 33.11e %s: the next line (%d sections) warned in %.2f ms (%s)" % [place, second.size(), ms, DisplayServer.get_name()])
+	check(kept.get_ref() != null, "33.11e %s: a line's cracks' material kept past its fall (its shader not compiled anew at the next line)" % place)
+	var dust_next: Material = ((decree.get(&"_dusts") as Array)[0] as CPUParticles3D).mesh.surface_get_material(0)
+	check(dust_next == dust_material, "33.11e %s: the cracks' dust one material for all" % place)
+	check(ms <= WARN_MOST_MS, "33.11e %s: the next line warned within a frame (%.1f ms, at most %.1f)" % [place, ms, WARN_MOST_MS])
+	return true
