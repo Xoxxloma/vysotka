@@ -19,6 +19,10 @@ const RIPPLE_SEC := 1.6
 ## Boiling: paler water, and the steam off it.
 const COLOR_BOIL := Color(0.62, 0.62, 0.6, 0.6)
 const COLOR_STEAM := Color(0.88, 0.89, 0.9, 0.6)
+## The steam by its size (§8ян.8, task 33.10: the cook's puddles 1.5 m - the
+## steam as thick over them): puffs a square metre, never fewer than STEAM_LEAST.
+const STEAM_PER_M2 := 4.5
+const STEAM_LEAST := 14
 
 var centre: Vector3 = Vector3.ZERO
 var radius: float = 2.0
@@ -208,7 +212,7 @@ func _steam() -> CPUParticles3D:
 	var steam := CPUParticles3D.new()
 	steam.name = "Steam"
 	steam.mesh = puff
-	steam.amount = 14
+	steam.amount = maxi(STEAM_LEAST, roundi(STEAM_PER_M2 * PI * radius * radius))
 	steam.lifetime = 0.9
 	# Born just over the water, in a flat layer: none under its surface.
 	steam.position = Vector3(0.0, 0.15, 0.0)

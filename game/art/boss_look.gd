@@ -459,8 +459,9 @@ func eye_position(face_deg: float, side: float, out: float = EYES_AT) -> Vector3
 ## in the fist (&"hand"), held at the end of its handle, going out of the fist
 ## (the keys hang, their ring in the fist); on her back (&"back"), its middle
 ## in the first free place, along BACK_LINE. A tool is built in metres of the
-## world, its grip at the origin, going out along +Y.
-func tool_transform(tool: StringName, place: StringName) -> Transform3D:
+## world, its grip at the origin, going out along +Y; `scale` its model's
+## (held_model: §8ян.8, the cook's ladle x1.5) - its middle on her back by it.
+func tool_transform(tool: StringName, place: StringName, scale: float = 1.0) -> Transform3D:
 	var unscale := 1.0 / maxf(model_scale, 0.001)
 	var basis := Basis.IDENTITY
 	var at := Vector3.ZERO
@@ -483,15 +484,16 @@ func tool_transform(tool: StringName, place: StringName) -> Transform3D:
 			var side := along.cross(Vector3.FORWARD).normalized()
 			basis = Basis(side, along, side.cross(along).normalized())
 			var held: Dictionary = HELD.get(tool, {"length": 0.0, "behind": 0.0})
-			var half := (float(held["length"]) * 0.5 - float(held["behind"])) * unscale
+			var half := (float(held["length"]) * scale * 0.5 - float(held["behind"])) * unscale
 			at = to_bone * BACK_PLACES[slot] - along * half
 	return Transform3D(basis.scaled(Vector3.ONE * unscale), at)
 
 
 ## The model of `tool` in its frame: the grip (the middle of the fist) at the
 ## origin, going out along +Y, the tip of its handle `behind` m behind the
-## grip, `length` m along its line. Null without the model.
-static func held_model(tool: StringName) -> Node3D:
+## grip, `length` x `size` m along its line (§8ян.8: the cook's ladle x1.5 -
+## held at its handle's end as ever). Null without the model.
+static func held_model(tool: StringName, size: float = 1.0) -> Node3D:
 	if not HELD.has(tool):
 		return null
 	var held: Dictionary = HELD[tool]
@@ -501,7 +503,7 @@ static func held_model(tool: StringName) -> Node3D:
 	var model_node := scene.instantiate() as Node3D
 	var tip: Vector3 = held["tip"]
 	var line: Vector3 = (held["far"] as Vector3) - tip
-	var scale := float(held["length"]) / float(held["file_length"])
+	var scale := float(held["length"]) * size / float(held["file_length"])
 	var turn := Basis(Quaternion(line.normalized(), Vector3.UP))
 	model_node.transform = Transform3D(turn.scaled(Vector3.ONE * scale), Vector3(0.0, -float(held["behind"]), 0.0) - turn * tip * scale)
 	return model_node

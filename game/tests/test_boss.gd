@@ -294,7 +294,7 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	check(float(_taken.get(BossChunk.TAG, 0.0)) >= boss.tune(&"boss/cleaner/collapse_damage"), "§7а.4 some aimed under the hero")
 	check(not _arena.layout.blocks.is_empty(), "§7а.4 the fallen ones lie in the way")
 	await _run(boss.tune(&"boss/cleaner/collapse_block") + 0.5)
-	check(_player.get_tree().get_nodes_in_group(BossChunk.GROUP).is_empty() and _arena.layout.blocks.is_empty(), "§7а.4 for 5 s")
+	check(_player.get_tree().get_nodes_in_group(BossChunk.GROUP).is_empty() and _arena.layout.blocks.is_empty(), "§8ян.8 gone after its 2 s")
 	_taken.clear()
 	var crashes := [0]
 	boss.crashed.connect(func() -> void: crashes[0] += 1)
@@ -327,7 +327,7 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	check(boss.state == Boss.State.RECOVERY and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s after it")
 	await _run(2.5)
 	boss.phase = 2
-	# A fresh turn of phase 2: its timer does not cut the double charge off.
+	boss.set(&"_charges_left", 0)  # As a change into phase 2 leaves it (no charge of phase 1's AI armed); a fresh turn.
 	boss.become(Boss.CLEANER)
 	boss.global_position = AT
 	crashes[0] = 0

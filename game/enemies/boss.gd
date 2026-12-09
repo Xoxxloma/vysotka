@@ -151,7 +151,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cook/ladle_step": 0.7,
 	&"boss/cook/ladle_damage": 6.0,
 	&"boss/cook/ladle_arc": 90.0,
-	&"boss/cook/ladle_range": 1.6,
+	&"boss/cook/ladle_range": 1.9,  # §8ян.8 (33.10): to the x1.5 ladle's end (2.75 m from her middle; was 1.6)
+	## §8ян.8 (task 33.10, the author: «черпак в руке сделать больше»): the ladle's model this many times, not her.
+	&"boss/cook/ladle_scale": 1.5,
 	&"boss/cook/slam_windup": 0.5,
 	&"boss/cook/slam_damage": 12.0,
 	&"boss/cook/slam_radius": 1.2,
@@ -162,7 +164,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cook/boil_recover": 0.6,
 	&"boss/cook/boil_puddles_min": 3.0,
 	&"boss/cook/boil_puddles_max": 4.0,
-	&"boss/cook/boil_puddle_radius": 1.0,
+	&"boss/cook/boil_puddle_radius": 1.5,  # §8ян.8 (33.10): was 1.0
 	&"boss/cook/boil_puddle_sec": 3.0,
 	&"boss/cook/boil_puddle_damage": 8.0,
 	&"boss/cook/boil_puddle_every": 0.5,
@@ -210,7 +212,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/collapse_big_radius_max": 1.5,
 	&"boss/cleaner/collapse_big_min": 2.0,
 	&"boss/cleaner/collapse_big_max": 3.0,
-	&"boss/cleaner/collapse_block": 5.0,
+	&"boss/cleaner/collapse_block": 2.0,  # §8ян.8 (33.10): was 5, then crumbles (BossChunk)
 	&"boss/cleaner/charge_windup": 0.9,
 	&"boss/cleaner/charge_windup_late": 0.7,
 	&"boss/cleaner/charge_rewindup": 0.35,
@@ -2035,7 +2037,7 @@ func _build_on_model() -> void:
 func _tool_parts(who: StringName, tool: Node3D, steel: Material) -> void:
 	match who:
 		COOK:
-			var ladle := BossLook.held_model(&"ladle")
+			var ladle := BossLook.held_model(&"ladle", tune(&"boss/cook/ladle_scale"))
 			if ladle != null:
 				tool.add_child(ladle)
 				return
@@ -2077,7 +2079,7 @@ func _put_tool(who: StringName, place: StringName, at_once: bool) -> void:
 	if tool.get_parent() != to:
 		tool.reparent(to, true)
 	_tool_place[who] = place
-	_tool_to[who] = look.tool_transform(TOOL_IDS[who], place)
+	_tool_to[who] = look.tool_transform(TOOL_IDS[who], place, tune(&"boss/cook/ladle_scale") if who == COOK else 1.0)
 	if at_once:
 		tool.transform = _tool_to[who]
 		_tool_left.erase(who)
@@ -2134,7 +2136,7 @@ func _dangle() -> void:
 	var outward := Vector3(fist.x - global_position.x, 0.0, fist.z - global_position.z)
 	outward = outward.normalized() if outward.length() > 0.01 else Vector3.LEFT
 	var id: StringName = TOOL_IDS[_dangling]
-	var length: float = BossLook.TOOL_LENGTH[id]
+	var length: float = BossLook.TOOL_LENGTH[id] * (tune(&"boss/cook/ladle_scale") if _dangling == COOK else 1.0)
 	var least := DANGLE_MIN_DEG if _shocked else 3.0
 	var lean := maxf(least, rad_to_deg(acos(clampf((fist.y - global_position.y - 0.05) / length, -1.0, 1.0))))
 	var t := _dangle_time

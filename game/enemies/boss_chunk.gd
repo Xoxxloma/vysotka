@@ -4,7 +4,11 @@
 ## the dust off the ceiling, then it falls - `damage` on whoever is within `radius`, the hero
 ## and the creeps, not her - and lies for `block_sec` as an obstacle: bodies,
 ## routes and her charge stop at it (RoomLayout.blocks). The debris of task 5's
-## props, no signal colour; the dust grey.
+## props, no signal colour; the dust grey. §8ян.8 (task 33.10, the author:
+## «камни, которые падают с потолка, должны исчезать достаточно быстро»):
+## `block_sec` 2 s (boss/cleaner/collapse_block), then it crumbles to dust in
+## CRUMBLE_SEC - no body, no block, out of its group at once; the node goes
+## when its dust has settled.
 class_name BossChunk
 extends Node3D
 
@@ -24,6 +28,8 @@ const HEIGHT_PER_RADIUS := 0.5
 const COLOR_DUST := Color(0.7, 0.68, 0.64, 0.5)
 const COLOR_STAND_IN := Color(0.62, 0.6, 0.56)
 const SHAKE := 0.15
+## §8ян.8: it sinks and shrinks to dust this long once its time is up.
+const CRUMBLE_SEC := 0.3
 ## Her telegraph's outline (Boss.RING_WIDTH).
 const RING_WIDTH := 0.2
 ## Rules §8в.16: a body under it as it lands is set out of its footprint - the
@@ -35,7 +41,7 @@ const SET_OUT_GAP := 0.05
 ## ways looked for this much further out, step by step, before the nearest one.
 const SET_OUT_FURTHER: Array[float] = [0.5, 1.0, 1.5, 2.0]
 
-enum Phase { SHADOW, FALLING, LYING }
+enum Phase { SHADOW, FALLING, LYING, CRUMBLING }
 
 var source: Node3D
 var at: Vector3 = Vector3.ZERO
@@ -98,6 +104,13 @@ func _physics_process(delta: float) -> void:
 				_land()
 		Phase.LYING:
 			if _time >= block_sec:
+				_crumble()
+		Phase.CRUMBLING:
+			var share := clampf(_time / CRUMBLE_SEC, 0.0, 1.0)
+			if _piece != null:
+				_piece.scale = Vector3(1.0 - share * 0.4, maxf(1.0 - share, 0.01), 1.0 - share * 0.4)
+				_piece.visible = share < 1.0
+			if _time >= CRUMBLE_SEC + _dust.lifetime:
 				queue_free()
 
 
@@ -124,6 +137,29 @@ func _land() -> void:
 	_strike()
 	_set_out()
 	_block()
+
+
+## §8ян.8: its time up - no body, no block, out of the chunks; dust off it as
+## it sinks (CRUMBLE_SEC).
+func _crumble() -> void:
+	_phase = Phase.CRUMBLING
+	_time = 0.0
+	remove_from_group(GROUP)
+	var body := get_node_or_null(^"Body")
+	if body != null:
+		body.queue_free()
+	_unblock()
+	_dust.position = Vector3(0.0, _height() * 0.5, 0.0)
+	_dust.direction = Vector3.UP
+	_dust.gravity = Vector3(0.0, -1.0, 0.0)
+	_dust.emission_box_extents = Vector3(_side() * 0.5, _height() * 0.5, _side() * 0.5)
+	_dust.amount = 28
+	_dust.restart()
+
+
+## True once it is crumbling to dust (§8ян.8): no longer in the way.
+func is_crumbling() -> bool:
+	return _phase == Phase.CRUMBLING
 
 
 ## `damage` on the hero and the creeps within `radius`, not on her.
