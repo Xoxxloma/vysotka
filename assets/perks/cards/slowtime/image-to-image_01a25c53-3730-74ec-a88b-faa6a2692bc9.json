@@ -1,0 +1,16 @@
+{
+  "id": "01a25c53-3730-74ec-a88b-faa6a2692bc9",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a round clock face whose two hands are stretched into long curved arcs sweeping around the dial.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796845287943,
+  "started_at": 1796845287954,
+  "finished_at": 1796845301057,
+  "expires_at": 1797104501057,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25c53-3730-74ec-a88b-faa6a2692bc9_0.png?Expires=1797104501&Signature=giJTIzo~Sx8FZYEa8rupdEbtk6VVsMeOTSpguWiqa8Q8dqqWILu7cZ4qejcC2uBgOXTbpD5UQexhd6EMXbjv9SCNEIi~52hjAGrnKun5LWHDKmKRqR-~TazlnsQmhrZ7DyKm4maBZZ3-Yi~ziYyGU6dq2Insxz0lE1iINEUHilNZ3SQAEv3TB1lVeJRSua0NJpj4KQ5wSNHFJvm1jOku7Dl9i0RHsfS0HjKWH8F8kfJfGdtrgExElLswPGkNA8jf4lfsAdq4u~xeXbWr59V-S9lninFavUnImU23Qb5zmOlbinhunmzf5V~lZ16gtN-au2UF1EvcLIf6rGTUcmEDFQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

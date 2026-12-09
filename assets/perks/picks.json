@@ -15,7 +15,9 @@
     "recuperator": "posters/recuperator/recuperator_1.png",
     "damper": "posters/damper/damper_2_1.png",
     "nanorem": "posters/nanorem/nanorem_3_1.png",
-    "n7": "posters/n7/n7_2_1.png"
+    "n7": "posters/n7/n7_2_1.png",
+    "hard_landing": "posters/hard_landing/hard_landing_2_1.png",
+    "chronotrail": "posters/chronotrail/chronotrail_4_1.png"
   },
   "cards": {
     "wave": "Meshy_AI_Fist Shockwave Neon Icon.png",
@@ -35,6 +37,9 @@
     "barrier": "cards/barrier/barrier_1.png",
     "five_year": "cards/five_year/five_year_1.png",
     "empty": "cards/empty/empty_1.png",
-    "sealed": "cards/sealed/sealed_1.png"
+    "sealed": "cards/sealed/sealed_1.png",
+    "decoy": "cards/decoy/decoy_2_1.png",
+    "slowtime": "cards/slowtime/slowtime_2_1.png",
+    "thorns": "cards/thorns/thorns_2_1.png"
   }
 }
