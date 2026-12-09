@@ -92,6 +92,9 @@ func test_the_cards_say_the_powered_numbers() -> bool:
 		Upgrades.NANOREM: "восстанавливает 1,5 здоровья в секунду, пока здоровье ниже 30%; после удара — пауза 3 с; второй раз поднимает порог до 50%",
 		Upgrades.N7: "психоз растёт на 38% медленнее",
 		Upgrades.NOBRAKES: "урон +53%, но психоз +15 сразу и растёт быстрее",
+		# Task 34's two: no gain of theirs under the power (their numbers §8яо.4-5's).
+		Upgrades.CHRONOTRAIL: "за рывком на 3 с — полоса искажённого времени: 10 урона в секунду тем, кто в ней",
+		Upgrades.HARD_LANDING: "в конце рывка удар по площади 2,5 м: половина удара кулаком и отброс",
 	}
 	for id: StringName in Upgrades.ALL:
 		check_eq(Upgrades.line(id), want.get(id, "?"), "33.8 power 1.5: «%s»'s card" % Upgrades.TITLES[id])

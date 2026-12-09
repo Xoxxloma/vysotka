@@ -35,10 +35,14 @@ const DAMPER := &"damper"
 const NANOREM := &"nanorem"
 const N7 := &"n7"
 const NOBRAKES := &"nobrakes"
+## Rules §8яо.4-5 (task 34): the dash's two (dash_upgrades.gd: taken, their switches on).
+const CHRONOTRAIL := &"chronotrail"
+const HARD_LANDING := &"hard_landing"
+const DashUps := preload("res://run/dash_upgrades.gd")
 ## In the order of the catalog.
 const ALL: Array[StringName] = [
 	SERUM, KAREPIN, SERVO, SYNAPSE, REFLEX, THRUST, TUPOLIN, WINDUP, HYDRAULICS,
-	TSIATIM, RECUPERATOR, DAMPER, NANOREM, N7, NOBRAKES,
+	TSIATIM, RECUPERATOR, DAMPER, NANOREM, N7, NOBRAKES, CHRONOTRAIL, HARD_LANDING,
 ]
 ## §8б.12, §8в.1: not offered while the grab is on (no strong strike).
 const NOT_OFFERED: Array[StringName] = [WINDUP]
@@ -46,6 +50,7 @@ const NOT_OFFERED: Array[StringName] = [WINDUP]
 const TIMES: Dictionary[StringName, int] = {
 	SERUM: 0, KAREPIN: 2, SERVO: 1, SYNAPSE: 2, REFLEX: 2, THRUST: 2, TUPOLIN: 1, WINDUP: 1,
 	HYDRAULICS: 1, TSIATIM: 2, RECUPERATOR: 1, DAMPER: 2, NANOREM: 2, N7: 2, NOBRAKES: 1,
+	CHRONOTRAIL: 1, HARD_LANDING: 1,
 }
 const TITLES: Dictionary[StringName, String] = {
 	SERUM: "Сыворотка Неверова",
@@ -63,6 +68,8 @@ const TITLES: Dictionary[StringName, String] = {
 	NANOREM: "Нанорем",
 	N7: "Препарат Н-7",
 	NOBRAKES: "Без тормозов",
+	CHRONOTRAIL: "Хронослед",
+	HARD_LANDING: "Жёсткая посадка",
 }
 const TUNING: Dictionary[StringName, float] = {
 	## §8б.13: an upgrade after every this many cleared fighting rooms.
@@ -205,6 +212,11 @@ static func line(id: StringName) -> String:
 			return "психоз растёт на %d%% медленнее" % _percent(1.0 - powered(&"upgrade/n7"))
 		NOBRAKES:
 			return "урон +%d%%, но психоз +%d сразу и растёт быстрее" % [_percent(powered(&"upgrade/nobrakes_damage") - 1.0), roundi(tuned(&"upgrade/nobrakes_psychosis"))]
+		CHRONOTRAIL:
+			return "за рывком на %s с — полоса искажённого времени: %s урона в секунду тем, кто в ней" % [_metres(DashUps.tuned(&"chronotrail/sec")), _metres(DashUps.tuned(&"chronotrail/dps"))]
+		HARD_LANDING:
+			var share := DashUps.tuned(&"hard_landing/share")
+			return "в конце рывка удар по площади %s м: %s удара кулаком и отброс" % [_metres(DashUps.tuned(&"hard_landing/radius")), "половина" if is_equal_approx(share, 0.5) else "%d%%" % _percent(share)]
 	return ""
 
 
@@ -299,6 +311,11 @@ static func apply(taken: Dictionary) -> void:
 		gain *= tuned(&"upgrade/nobrakes_gain")
 	if times.call(N7) > 0 or times.call(NOBRAKES) > 0:
 		add.call(GAIN_KEY, Tuning.Op.MUL, gain)
+	# §8яо.4-5 (task 34): the dash's two act by their switches (dash_upgrades.gd).
+	if times.call(CHRONOTRAIL) > 0:
+		add.call(&"chronotrail/on", Tuning.Op.SET, 1.0)
+	if times.call(HARD_LANDING) > 0:
+		add.call(&"hard_landing/on", Tuning.Op.SET, 1.0)
 
 
 ## Takes the run's upgrades off the knobs (a new run).

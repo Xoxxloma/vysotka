@@ -11,6 +11,8 @@ const CAMERA_MARGIN_SOUTH := 7.0
 
 const COLOR_BACKGROUND := Color(0.02, 0.02, 0.04)
 const COLOR_AMBIENT := Color(0.42, 0.46, 0.54)
+## Task 34 (rules §8яо.4-5): the run's dash upgrades.
+const DASH_UPGRADES := preload("res://run/dash_upgrades.gd")
 
 
 ## The drum of a scene: the controller and the two nodes that perform what it fires.
@@ -23,6 +25,8 @@ class DrumRig:
 	var trophies: Trophies
 	var loop: DrumLoop
 	var psychosis: PsychosisLoop
+	## Rules §8яо.4-5 (task 34): the run's dash upgrades (dash_upgrades.gd).
+	var dash_ups: Node3D
 
 
 ## Where the camera focus may travel so the view never shows the void outside the
@@ -78,6 +82,10 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	rig.psychosis = PsychosisLoop.new()
 	rig.psychosis.setup(rig.drum)
 	parent.add_child(rig.psychosis)
+	# Rules §8яо.4-5 (task 34): «Хронослед» and «Жёсткая посадка» strike by the drum's effects.
+	rig.dash_ups = DASH_UPGRADES.new()
+	rig.dash_ups.call(&"setup", player, rig.effects)
+	parent.add_child(rig.dash_ups)
 	# Rules §3а: the drum on the hero's forearm turns with every shot.
 	if player != null:
 		DrumArm.attach(player, rig.drum)
