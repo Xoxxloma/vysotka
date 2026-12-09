@@ -45,6 +45,13 @@ const RUN_DEFAULT := 5.0
 ## §8ям.6: an enemy in its swing stays on a cracked section - its own committed
 ## moves (the roles' own; a telegraph up, a melee's token held: _in_swing).
 const SWINGS: Array[StringName] = [&"is_winding_up", &"is_charging", &"is_grabbing", &"is_leaping", &"is_lit", &"is_beaming", &"is_stamping", &"is_seal_flying"]
+## §8ям.6 (31.11c, rules b5fcb23): the floor's walking grid (_keeps_floor_joined) -
+## its cell, m (RoomNav.CELL); the hero's body it is walked by (the lead's 0.45),
+## besides the widest of the room's waves (_walkers); a door's or a way's open
+## cell looked for this far off it.
+const FLOOR_STEP := 0.5
+const HERO_BODY := 0.45
+const DOOR_REACH := 3.0
 ## The hero set out beside a falling section this far past its edge.
 const SET_OUT := 0.55
 ## The draws of the order: its jitter (m) on a section's distance from the middle.
@@ -68,6 +75,17 @@ var warn_left: float = 0.0
 var falls_due: int = 0
 
 var _order: Array[int] = []
+## The floor's walking grid (_lay_floor_grid): its corner, its cells across and
+## down (0: not laid), each cell's room to stand; per walker, the cells it
+## reached from the doors as the room began.
+var _grid_from: Vector2 = Vector2.ZERO
+var _grid_w: int = 0
+var _grid_h: int = 0
+var _clearance: PackedFloat32Array = PackedFloat32Array()
+var _reached_at_start: Array[PackedByteArray] = []
+## The bodies the floor is walked by (their navs' radii): the hero's, the widest
+## of the room's waves' if wider.
+var _walkers: Array[float] = []
 var _since_fall: float = 0.0
 var _period: float = 11.0
 var _enemies_total: int = 0
@@ -161,6 +179,7 @@ func lay_sections() -> void:
 	sections.clear()
 	can_fall.clear()
 	fallen.clear()
+	_grid_w = 0
 	var room := layout.bounds()
 	var cell := maxf(knob(&"decree/capital_cell"), 1.0)
 	var xs := _cuts(room.position.x, room.size.x, cell)
@@ -233,8 +252,8 @@ func fall_order() -> Array[int]:
 	return out
 
 
-## The next section by the order that leaves every standing one joined to a
-## door's (by shared sides); -1 none.
+## The next section by the order that leaves the floor walkable from the doors
+## (_keeps_floor_joined); -1 none.
 func next_section() -> int:
 	for index in _order:
 		if fallen[index] or index == warned:
@@ -244,41 +263,153 @@ func next_section() -> int:
 	return -1
 
 
-## With `index` fallen too, every standing section still reaches one by a door
-## or a way in (those that never fall by a door) along shared sides.
+## With `index` fallen too (-1: as it is), every cell of the floor that a
+## walker's body (_walkers) reached from the doors as the room began - a way's
+## in among them - it reaches still, but those under the pits and by their edges. §8ям.6 (31.11c, the
+## critic's soak 31.19 on tier 2: t2_capital_shop, 4 runs of 4 stuck - its back
+## corner behind a lathe cut off by falls the sections' shared sides called
+## joined): the floor is joined by its walking, the things on it in its way.
 func _keeps_floor_joined(index: int) -> bool:
-	var standing: Array[int] = []
+	_lay_floor_grid()
+	for walker in _walkers.size():
+		var open := _open_cells(_walkers[walker], index)
+		var reached := _from_doors(open)
+		var at_start := _reached_at_start[walker]
+		for cell in open.size():
+			if at_start[cell] == 1 and open[cell] == 1 and reached[cell] == 0:
+				return false
+	return true
+
+
+## The floor's walking grid (once a room, lay_sections() lays it anew): each
+## cell's room to stand - its distance to the walls and to every thing (unbroken),
+## the shaft, a hatch, a pit or a block not the decree's own, measured as
+## RoomLayout.is_free grows them - and what each walker reached as the room began.
+func _lay_floor_grid() -> void:
+	if _grid_w > 0:
+		return
+	var room := layout.bounds()
+	_grid_from = room.position
+	_grid_w = maxi(ceili(room.size.x / FLOOR_STEP), 1)
+	_grid_h = maxi(ceili(room.size.y / FLOOR_STEP), 1)
+	var solids: Array[Rect2] = []
+	for index in layout.obstacles.size():
+		if not layout.is_broken(index):
+			solids.append(layout.obstacles[index])
+	if layout.has_shaft():
+		solids.append(layout.shaft)
+	solids.append_array(layout.hatches)
+	for rect in layout.drops + layout.blocks:
+		if not sections.has(rect):
+			solids.append(rect)
+	_clearance.resize(_grid_w * _grid_h)
+	for y in _grid_h:
+		for x in _grid_w:
+			var at := _cell_at(x + y * _grid_w)
+			var room_left := minf(minf(at.x - room.position.x, room.end.x - at.x), minf(at.y - room.position.y, room.end.y - at.y))
+			for solid in solids:
+				room_left = minf(room_left, _apart(at, solid))
+			_clearance[x + y * _grid_w] = room_left
+	_walkers = [HERO_BODY]
+	var widest := _widest_body() + Enemy.NAV_MARGIN
+	if widest > HERO_BODY + 0.01:
+		_walkers.append(widest)
+	_reached_at_start.clear()
+	for radius in _walkers:
+		var open := PackedByteArray()
+		open.resize(_clearance.size())
+		for cell in _clearance.size():
+			open[cell] = 1 if _clearance[cell] >= radius else 0
+		_reached_at_start.append(_from_doors(open))
+
+
+## The widest body of the room's waves as they come in (WaveDirector's
+## _body_width: its scene's body_radius by its growth, an elite's too); 0 with
+## no waves.
+func _widest_body() -> float:
+	var widest := 0.0
+	if not is_instance_valid(waves):
+		return widest
+	for index in waves.wave_count:
+		var wave := waves.wave_def(index)
+		if wave == null:
+			continue
+		for entry in wave.entries:
+			if entry == null or entry.scene == null:
+				continue
+			widest = maxf(widest, waves._body_width(entry.scene, false))
+			if entry.elite > 0:
+				widest = maxf(widest, waves._body_width(entry.scene, true))
+	return widest
+
+## The cells a body of `radius` stands in with the fallen sections, the cracked
+## one and `index` (-1 none) down - none within `radius` of their edges.
+func _open_cells(radius: float, index: int) -> PackedByteArray:
+	var open := PackedByteArray()
+	open.resize(_clearance.size())
+	for cell in _clearance.size():
+		open[cell] = 1 if _clearance[cell] >= radius else 0
 	for k in sections.size():
-		if not fallen[k] and k != index:
-			standing.append(k)
-	if standing.is_empty():
-		return false
-	var keep := knob(&"decree/capital_door_keep")
-	var reached := {}
-	var queue: Array[int] = []
-	for k in standing:
-		if _by_a_door(sections[k], keep):
-			reached[k] = true
-			queue.append(k)
-	while not queue.is_empty():
-		var at: int = queue.pop_back()
-		for k in standing:
-			if not reached.has(k) and _touch(sections[at], sections[k]):
-				reached[k] = true
-				queue.append(k)
-	return reached.size() == standing.size()
+		if fallen[k] or k == warned or k == index:
+			var near := sections[k].grow(radius)
+			var first := Vector2i(floori((near.position.x - _grid_from.x) / FLOOR_STEP), floori((near.position.y - _grid_from.y) / FLOOR_STEP))
+			var last := Vector2i(ceili((near.end.x - _grid_from.x) / FLOOR_STEP), ceili((near.end.y - _grid_from.y) / FLOOR_STEP))
+			for y in range(maxi(first.y, 0), mini(last.y + 1, _grid_h)):
+				for x in range(maxi(first.x, 0), mini(last.x + 1, _grid_w)):
+					if _apart(_cell_at(x + y * _grid_w), sections[k]) < radius:
+						open[x + y * _grid_w] = 0
+	return open
 
 
-func _by_a_door(rect: Rect2, keep: float) -> bool:
+## The open cells walked to from the doors (each door's nearest open cell, up to
+## DOOR_REACH from it), side by side.
+func _from_doors(open: PackedByteArray) -> PackedByteArray:
+	var reached := PackedByteArray()
+	reached.resize(open.size())
+	var queue := PackedInt32Array()
 	for door in layout.doors:
-		if rect.grow(keep).has_point(door):
-			return true
-	return false
+		var start := _nearest_open(open, door)
+		if start >= 0 and reached[start] == 0:
+			reached[start] = 1
+			queue.append(start)
+	var head := 0
+	while head < queue.size():
+		var cell := queue[head]
+		head += 1
+		var x := cell % _grid_w
+		for next: int in [cell - 1 if x > 0 else -1, cell + 1 if x < _grid_w - 1 else -1, cell - _grid_w, cell + _grid_w]:
+			if next >= 0 and next < open.size() and open[next] == 1 and reached[next] == 0:
+				reached[next] = 1
+				queue.append(next)
+	return reached
 
 
-static func _touch(a: Rect2, b: Rect2) -> bool:
-	var joint := a.grow(0.01).intersection(b.grow(0.01))
-	return joint.has_area() and maxf(joint.size.x, joint.size.y) > 0.3
+func _nearest_open(open: PackedByteArray, point: Vector2) -> int:
+	var best := -1
+	var best_distance := DOOR_REACH
+	var reach := ceili(DOOR_REACH / FLOOR_STEP)
+	var cx := floori((point.x - _grid_from.x) / FLOOR_STEP)
+	var cy := floori((point.y - _grid_from.y) / FLOOR_STEP)
+	for y in range(maxi(cy - reach, 0), mini(cy + reach + 1, _grid_h)):
+		for x in range(maxi(cx - reach, 0), mini(cx + reach + 1, _grid_w)):
+			var cell := x + y * _grid_w
+			var distance := _cell_at(cell).distance_to(point)
+			if open[cell] == 1 and distance < best_distance:
+				best_distance = distance
+				best = cell
+	return best
+
+
+func _cell_at(cell: int) -> Vector2:
+	@warning_ignore("integer_division")
+	var y := cell / _grid_w
+	return _grid_from + Vector2((float(cell % _grid_w) + 0.5) * FLOOR_STEP, (float(y) + 0.5) * FLOOR_STEP)
+
+
+## How far `at` is out of `rect` the way RoomLayout.is_free grows it (the larger
+## of its two sides' gaps; below 0 inside).
+static func _apart(at: Vector2, rect: Rect2) -> float:
+	return maxf(maxf(rect.position.x - at.x, at.x - rect.end.x), maxf(rect.position.y - at.y, at.y - rect.end.y))
 
 
 # --- the warning -------------------------------------------------------------------

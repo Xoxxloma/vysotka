@@ -351,7 +351,129 @@ func test_the_floor_stays_joined_to_the_doors() -> bool:
 		await _until(func() -> bool: return (decree.get(&"fallen") as Array).count(true) >= due or (int(decree.get(&"warned")) < 0 and int(decree.call(&"next_section")) < 0), 40.0)
 		var fallen: Array = decree.get(&"fallen")
 		check(fallen.count(true) >= 3, "control: tier %d: falls (%d of %d due)" % [tier, fallen.count(true), due])
-		# Every standing section reached from a door's along shared sides.
+		# The floor left walkable from the doors (its things in the way, 31.11c).
 		check(bool(decree.call(&"_keeps_floor_joined", -1)), "§8ям.6 tier %d: the floor left joined to the doors (%d down)" % [tier, fallen.count(true)])
 		_close()
 	return true
+
+
+## 31.11c (the critic's soak 31.19: tier 2's t2_capital_shop, 4 runs of 4 stuck
+## till room_limit - its back corner behind a lathe cut off by falls the
+## sections' shared sides called joined; rules b5fcb23): in every fighting room
+## of tiers 1 and 2 on two seeds (every template of CapitalRooms among them), its
+## falls by its own order one by one - after each, every spot of the standing
+## floor (five a section) and every way in's walk end that the hero's body (0.45)
+## or the widest of the room's waves reached from the hero's spawn as the room
+## began it reaches still, by the room's nav (RoomNav.with_radius); the spots
+## under a pit's edge aside.
+func test_every_fall_leaves_the_floor_walkable_from_the_door() -> bool:
+	var seen := {}
+	var cut: Array[String] = []
+	var falls := 0
+	var widest_seen := 0.0
+	for tier: int in [1, 2]:
+		for seed: int in [1, 2]:
+			await _run(tier, seed)
+			_player().health.invulnerable = true
+			for room in _director.run.tier.size():
+				if not Decree.fits(_director.run.tier.type_of(room + 1)):
+					continue
+				_director.run.room = room + 1
+				_director.call(&"_start_tier_room")
+				await physics_frames(2)
+				var decree := _director.decree()
+				if decree == null or decree.id != Decree.CAPITAL:
+					continue
+				var arena := _director.get(&"_arena") as Arena
+				var waves := _director.get(&"_waves") as WaveDirector
+				var layout := arena.layout
+				var place := "tier %d seed %d room %d %s%s" % [tier, seed, room + 1, _director.room_info().get("template", &""), " mirrored" if _director.room_info().get("mirrored", false) else ""]
+				seen[StringName(_director.room_info().get("template", &""))] = true
+				var widest := 0.0
+				for index in waves.wave_count:
+					for entry in waves.wave_def(index).entries:
+						if entry != null and entry.scene != null:
+							widest = maxf(widest, waves._body_width(entry.scene, entry.elite > 0))
+				widest_seen = maxf(widest_seen, widest)
+				var navs: Array[RoomNav] = [arena.nav.with_radius(0.45)]
+				if widest + Enemy.NAV_MARGIN > 0.46:
+					navs.append(arena.nav.with_radius(widest + Enemy.NAV_MARGIN))
+				var from := layout.player_spawn
+				var spots: Array[Vector2] = []
+				for rect: Rect2 in decree.get(&"sections") as Array:
+					var quarter := rect.size * 0.25
+					for offset in [Vector2.ZERO, Vector2(-quarter.x, -quarter.y), Vector2(quarter.x, -quarter.y), Vector2(-quarter.x, quarter.y), Vector2(quarter.x, quarter.y)]:
+						spots.append(rect.get_center() + offset)
+				for way in layout.entry_points:
+					spots.append(_way_end(layout, way))
+				# What each body reached as the room began.
+				var reached: Array = []
+				for nav in navs:
+					var ok: Array[bool] = []
+					for spot in spots:
+						ok.append(layout.is_free(spot, nav.agent_radius) and _walks(nav, from, spot))
+					reached.append(ok)
+				var due := int(decree.get(&"falls_due"))
+				for fall in due:
+					var next := int(decree.call(&"next_section"))
+					if next < 0:
+						break
+					decree.call(&"_warn", next)
+					decree.call(&"_fall", next)
+					falls += 1
+					for n in navs.size():
+						for s in spots.size():
+							if reached[n][s] and layout.is_free(spots[s], navs[n].agent_radius) and not _walks(navs[n], from, spots[s]):
+								cut.append("%s: fall %d (section %d): %s cut off for a body of %.2f" % [place, fall + 1, next, spots[s], navs[n].agent_radius])
+			_close()
+	print("test_capital31: %d falls, %d cut, the widest body %.2f" % [falls, cut.size(), widest_seen])
+	for template: StringName in CapitalRooms.TIER_1 + CapitalRooms.TIER_2:
+		check(seen.has(template), "control: %s among the rooms" % template)
+	check(falls >= 20, "control: falls %d" % falls)
+	check(widest_seen >= 0.7, "control: a brute's body among the waves (%.2f)" % widest_seen)
+	check(cut.is_empty(), "§8ям.6 no fall cuts the floor off the door: %d cut, first %s" % [cut.size(), cut.slice(0, 3)])
+	return true
+
+
+## 31.11c (rules 8яи, EntryPoints.walk_clear: a way in's line clear for the
+## widest body for 4 m; the soak's creeps came in by t2_capital_shop's east way
+## into the corner its cabinet shut): every way in of every room of the decree,
+## mirrored too, is clear for EntryPoints.WIDE_BODY, and from its walk's end a
+## body of the hero's 0.45, a brute's 0.83 and an elite brute's 0.95 walks to
+## the hero's spawn.
+func test_its_ways_in_clear_and_joined() -> bool:
+	for form: StringName in CapitalRooms.TIER_1 + CapitalRooms.TIER_2:
+		for mirrored: bool in [false, true]:
+			var layout := RoomTemplates.make(form, mirrored)
+			var room_name := "%s%s" % [form, " mirrored" if mirrored else ""]
+			check(layout.entry_points.size() >= 3, "control: %s: its ways in" % room_name)
+			for way in layout.entry_points:
+				var inward := _inward(layout, way)
+				check(EntryPoints.walk_clear(layout, way, inward), "§8яи %s: the way in %s clear for %.2f (to %.2f of %.2f m)" % [room_name, way, EntryPoints.WIDE_BODY, EntryPoints.clear_reach(layout, way, inward), EntryPoints.line_end()])
+				for radius: float in [0.45, 0.83, 0.95]:
+					var nav := RoomNav.new(layout, radius)
+					check(_walks(nav, _way_end(layout, way), layout.player_spawn), "§8ям.6 %s: from the way in %s a body of %.2f walks to the hero" % [room_name, way, radius])
+	return true
+
+
+## The way in's inward direction (its wall's).
+func _inward(layout: RoomLayout, way: Vector2) -> Vector2:
+	var room := layout.bounds()
+	if absf(way.x - room.position.x) < 0.01:
+		return Vector2.RIGHT
+	if absf(way.x - room.end.x) < 0.01:
+		return Vector2.LEFT
+	if absf(way.y - room.end.y) < 0.01:
+		return Vector2.UP
+	return Vector2.DOWN
+
+
+## Where the walk in by `way` ends (EntryPoints.walk_end).
+func _way_end(layout: RoomLayout, way: Vector2) -> Vector2:
+	return EntryPoints.walk_end(way, _inward(layout, way))
+
+
+## True when a body of `nav`'s reaches `to` from `from` (its route's end there).
+func _walks(nav: RoomNav, from: Vector2, to: Vector2) -> bool:
+	var route := nav.find_path(Vector3(from.x, 0.0, from.y), Vector3(to.x, 0.0, to.y))
+	return not route.is_empty() and Vector2(route[-1].x, route[-1].z).distance_to(to) < 0.3

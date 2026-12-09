@@ -23,11 +23,13 @@ const TIER_2: Array[StringName] = [&"t2_capital_shop", &"t2_capital_bay"]
 const COLUMN := 0.9
 
 ## Each room: its size, the hero's spawn, its door out (north), its ways in
-## [point, kind], its columns' middles, its kits [name, centre, yaw].
-## Each room: its size, the hero's spawn, its door out (north), its ways in
 ## [point, kind], its columns' middles, its kits [name, centre, yaw]. Its door,
-## its ways in, its columns and its things all in its north row of sections
-## (never falling: by the door) - the rest of its floor open to fall to ~40 %.
+## its ways in and its columns in its north row of sections (never falling: by
+## the door), its things by the walls - the rest of its floor open to fall to
+## ~40 %. Each way in's line clear for the widest body 4 m in (31.11c, rules
+## 8яи: EntryPoints.walk_clear - a side wall's things south of its way, the
+## north wall's off its ways; the soak's creeps came in by the shop's east way
+## into the corner its cabinet shut).
 const ROOMS: Dictionary = {
 	ENTRANCE: {
 		"size": Vector2(20.0, 16.0),
@@ -36,9 +38,9 @@ const ROOMS: Dictionary = {
 		"ways": [[Vector2(-10.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(10.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(-6.0, -8.0), EntryPoint.KIND_FRONT]],
 		"columns": [Vector2(-3.2, -5.6), Vector2(3.2, -5.6)],
 		"kits": [
-			["hall_mail", Vector2(-9.55, -5.6), 90.0],
-			["hall_bench", Vector2(9.6, -5.0), -90.0],
-			["flat_coats", Vector2(6.0, -7.6), 0.0],
+			["hall_mail", Vector2(-9.55, -4.6), 90.0],
+			["hall_bench", Vector2(9.6, -3.7), -90.0],
+			["flat_coats", Vector2(4.0, -7.6), 0.0],
 		],
 	},
 	FLAT: {
@@ -48,32 +50,32 @@ const ROOMS: Dictionary = {
 		"ways": [[Vector2(-12.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(12.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(7.0, -8.0), EntryPoint.KIND_DOOR]],
 		"columns": [],
 		"kits": [
-			["kitchen_commons", Vector2(-7.0, -7.4), 0.0],
-			["kitchen_dinner", Vector2(-11.3, -5.2), 90.0],
-			["flat_coats", Vector2(10.5, -7.6), 0.0],
+			["kitchen_commons", Vector2(-4.5, -7.4), 0.0],
+			["kitchen_dinner", Vector2(-11.3, -4.3), 90.0],
+			["flat_coats", Vector2(4.5, -7.6), 0.0],
 		],
 	},
 	SHOP: {
 		"size": Vector2(24.0, 16.0),
 		"spawn": Vector2(0.0, 5.8),
 		"door": Vector2(0.0, -8.0),
-		"ways": [[Vector2(-12.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(12.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(-4.0, -8.0), EntryPoint.KIND_DOOR]],
+		"ways": [[Vector2(-12.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(12.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(-9.0, -8.0), EntryPoint.KIND_DOOR]],
 		"columns": [],
 		"kits": [
-			["cnc_lathe", Vector2(-8.0, -7.3), 0.0],
-			["cnc_lathe", Vector2(8.0, -7.3), 0.0],
+			["cnc_lathe", Vector2(-5.0, -7.3), 0.0],
+			["cnc_lathe", Vector2(5.0, -7.3), 0.0],
 			["shop_bench", Vector2(-11.5, -4.8), 90.0],
-			["tech_cabinets", Vector2(11.0, -5.0), -90.0],
+			["tech_cabinets", Vector2(11.0, -3.8), -90.0],
 		],
 	},
 	BAY: {
 		"size": Vector2(20.0, 20.0),
 		"spawn": Vector2(0.0, 7.8),
 		"door": Vector2(0.0, -10.0),
-		"ways": [[Vector2(-10.0, -8.5), EntryPoint.KIND_DOOR], [Vector2(10.0, -8.5), EntryPoint.KIND_DOOR], [Vector2(5.0, -10.0), EntryPoint.KIND_DOOR]],
+		"ways": [[Vector2(-10.0, -8.5), EntryPoint.KIND_DOOR], [Vector2(10.0, -8.5), EntryPoint.KIND_DOOR], [Vector2(3.4, -10.0), EntryPoint.KIND_DOOR]],
 		"columns": [Vector2(-6.0, -7.0), Vector2(6.0, -7.0)],
 		"kits": [
-			["store_rack", Vector2(-4.5, -9.4), 0.0],
+			["store_rack", Vector2(-3.5, -9.4), 0.0],
 			["parts_pallet", Vector2(-9.4, -7.0), 90.0],
 			["store_crates", Vector2(9.4, -6.6), -90.0],
 		],
