@@ -234,7 +234,7 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 	_use_test_meta()
 	await start_main(8402, QUIET)
 	no_hit_stop()
-	var all_but := ALL_BUT_SERUM_AND_NOBRAKES.duplicate()
+	var all_but := _with_task_34(ALL_BUT_SERUM_AND_NOBRAKES)
 	# §8ж.5 (task 14): «Нанорем» taken twice now.
 	all_but[&"nanorem"] = 2
 	for id: StringName in all_but:
@@ -372,3 +372,17 @@ func _enemy(role: StringName, at: Vector3) -> Enemy:
 		await physics_frames(1)
 	await physics_frames(1)
 	return enemy
+
+
+## Rules 8yao.4-5 (task 34): «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's
+## upgrades (Upgrades.ALL) hold them.
+const TASK_34 := {&"chronotrail": 1, &"hard_landing": 1}
+
+
+static func _with_task_34(times: Dictionary) -> Dictionary:
+	var out := times.duplicate()
+	var known: Array = global_script(&"Upgrades").get_script_constant_map().get("ALL", [])
+	for id: StringName in TASK_34:
+		if known.has(id):
+			out[id] = TASK_34[id]
+	return out

@@ -26,9 +26,9 @@ const TIMES := {
 }
 
 
-## TIMES as the rules now give it.
+## TIMES as the rules now give it (8yao.4-5's two once the game has them).
 func _times() -> Dictionary:
-	var out := TIMES.duplicate()
+	var out := _with_task_34(TIMES)
 	out[&"nanorem"] = 2
 	return out
 ## No harm and no psychosis bonus: the numbers are the upgrades' alone.
@@ -412,3 +412,17 @@ func _finisher_push() -> float:
 	kill(creep)
 	await physics_frames(2)
 	return push
+
+
+## Rules 8yao.4-5 (task 34): «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's
+## upgrades (Upgrades.ALL) hold them.
+const TASK_34 := {&"chronotrail": 1, &"hard_landing": 1}
+
+
+static func _with_task_34(times: Dictionary) -> Dictionary:
+	var out := times.duplicate()
+	var known: Array = global_script(&"Upgrades").get_script_constant_map().get("ALL", [])
+	for id: StringName in TASK_34:
+		if known.has(id):
+			out[id] = TASK_34[id]
+	return out
