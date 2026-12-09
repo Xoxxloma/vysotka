@@ -780,6 +780,8 @@ func _bodies(rect: Rect2, index: int) -> void:
 
 func _block(rect: Rect2) -> void:
 	layout.blocks.append(rect)
+	# 33.11c: floor one may stand on, no wall (Enemy's guard leaves who is on it).
+	layout.cracks.append(rect)
 	_refresh_nav(rect)
 
 
@@ -787,6 +789,7 @@ func _unblock(rect: Rect2) -> void:
 	var at := layout.blocks.find(rect)
 	if at >= 0:
 		layout.blocks.remove_at(at)
+	layout.cracks.erase(rect)
 	_refresh_nav(rect)
 
 

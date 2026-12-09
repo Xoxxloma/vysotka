@@ -84,6 +84,9 @@ var broken: Array[bool] = []
 ## Walls that stand for a while (the boss's grate, §7а): in everybody's way
 ## while they are here. Not saved.
 var blocks: Array[Rect2] = []
+## Task 33.11c: of `blocks`, the floor one may stand on - «Капремонт»'s cracked
+## sections: off the nav and the ways, but no wall (Enemy's guard puts nobody off).
+var cracks: Array[Rect2] = []
 @export var floor_patches: Array[Dictionary] = []
 @export var decals: Array[Dictionary] = []
 @export var decor: Array[Dictionary] = []
@@ -266,6 +269,14 @@ func has_shaft() -> bool:
 
 ## True when a circle of `radius` at `point` is inside the room and clear of
 ## every obstacle, of the shaft and of the chute hatches.
+## Task 33.11c: `point` on a cracked section (cracks).
+func on_crack(point: Vector2) -> bool:
+	for crack in cracks:
+		if crack.has_point(point):
+			return true
+	return false
+
+
 func is_free(point: Vector2, radius: float) -> bool:
 	if not bounds().grow(-radius).has_point(point):
 		return false

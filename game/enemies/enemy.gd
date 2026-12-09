@@ -1763,7 +1763,7 @@ func _off_the_edge() -> void:
 ## antennas, a dummy, the Brigade's workers, one rooted (moved by their own rules);
 ## never one that has not stood on free floor yet (the game set it in a thing:
 ## the Host on his stage - the critic on 0890207); never over a hole (it falls
-## there). True when it was put back.
+## there; nor off a cracked section, 33.11c: it walks off or falls). True when put back.
 func _out_of_walls() -> bool:
 	if _wall_check < 0:
 		_wall_check = get_instance_id() % WALL_CHECK_FRAMES
@@ -1777,7 +1777,7 @@ func _out_of_walls() -> bool:
 		return false
 	var layout := nav.layout()
 	var at := Vector2(global_position.x, global_position.z)
-	if layout == null or _over_shaft() or _over_hatch() or _over_drop():
+	if layout == null or _over_shaft() or _over_hatch() or _over_drop() or layout.on_crack(at):
 		return false
 	if layout.is_free(at, 0.0):
 		# Its middle out of the walls: is its body pressed into them, two looks running?
