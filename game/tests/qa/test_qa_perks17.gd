@@ -102,9 +102,10 @@ const BLOW := 10.0
 const CREEP_RADIUS := 0.4
 const SHELTER_WALK := 1.75
 ## §8л.10: the pool's actives at the start and the three the engineer opens.
-const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst"]
+## With rules 8yao (task 34: «в выбор аугментаций - с яруса 1»): «Манекен» and «Четвёртое измерение» at the start too.
+const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"decoy", &"slowtime"]
 const OPENED_BY := {&"mod_arson": &"arson", &"mod_casing": &"casing", &"mod_chain": &"chain"}
-const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain"]
+const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain", &"decoy", &"slowtime"]
 ## No harm and no bonus: the numbers are the purchases' and the upgrades' alone.
 const CALM := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
@@ -453,20 +454,21 @@ func _run_pool() -> Array[String]:
 func test_the_pool_of_four_actives_at_the_start() -> bool:
 	_fresh(2000)
 	await _setup(17030)
-	check_eq(_run_pool(), _names(ACTIVES_AT_START), "§8л.10 the run's pool at the start: «Импульс Гарина», «Стриж», «Помеха», «Синтез Корчатова»")
-	check_eq(_pool(), _names(ACTIVES_AT_START), "§8л.10 so would an exit give")
+	var at_start := _names(_have(ACTIVES_AT_START))
+	check_eq(_run_pool(), at_start, "§8л.10/§8яо the run's pool at the start: «Импульс Гарина», «Стриж», «Помеха», «Синтез Корчатова» and task 34's")
+	check_eq(_pool(), at_start, "§8л.10 so would an exit give")
 	check(_buy(&"mod_arson"), "control: «Керогаз» bought")
 	check(not _run_pool().has("arson"), "§8л.1 the run's pool fixed at its exit: «Керогаз» bought in the run not in it: %s" % [_run_pool()])
 	check(_pool().has("arson"), "§8л.10 an exit now would give it: %s" % [_pool()])
 	await finish()
 	await _setup(17031)
-	check(_run_pool().has("arson") and _run_pool().size() == 5, "§8л.10 the next run: the four and «Керогаз»: %s" % [_run_pool()])
+	check(_run_pool().has("arson") and _run_pool().size() == at_start.size() + 1, "§8л.10 the next run: the start's and «Керогаз»: %s" % [_run_pool()])
 	await finish()
 	await _setup(17032, {&"meta/enabled": 0.0})
-	check_eq(_run_pool(), _names(ACTIVES_AT_START), "§8л.8 meta/enabled 0: the four, «Керогаз» bought or not")
+	check_eq(_run_pool(), at_start, "§8л.8 meta/enabled 0: the start's, «Керогаз» bought or not")
 	await finish()
 	await _setup(17033, {&"meta/perks": 0.0})
-	check_eq(_run_pool(), _names(ALL_ACTIVES), "§8л.4 meta/perks 0: the seven as before")
+	check_eq(_run_pool(), _names(_have(ALL_ACTIVES)), "§8л.4 meta/perks 0: all of them as before (and task 34's)")
 	await finish()
 	_gone()
 	return true
@@ -945,3 +947,17 @@ func test_no_one_run_buys() -> bool:
 	await finish()
 	_gone()
 	return true
+
+
+## Rules 8yao (task 34): its new chambers in a list once the game has them (its module rows or its augments'
+## actives) - «Четвёртое измерение» comes in its own commit; the older ones always.
+const TASK_34: Array[StringName] = [&"decoy", &"slowtime", &"thorns"]
+
+
+static func _have(ids: Array[StringName]) -> Array[StringName]:
+	var known: Array = ModuleDb.ids() + Array(ModuleDb.AUGMENT_ACTIVES)
+	var out: Array[StringName] = []
+	for id in ids:
+		if not TASK_34.has(id) or known.has(id):
+			out.append(id)
+	return out
