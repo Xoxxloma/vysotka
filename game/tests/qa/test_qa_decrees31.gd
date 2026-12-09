@@ -2,18 +2,20 @@
 ## game-developer-3's frame (2f4a558: Decree, the plan's field, the knobs) - its parts by the rules as they
 ## come; each decree's own (8yam.6-11), the layout (8yam.1), the fork's sign (8yam.2), the board and the
 ## plate (8yam.3), the record (8yam.5) switched on by their markers.
-## 8yam.4 - F1: decree/force 0-6 (the decree in the room, 0 none; the order of 8yam.6-11), decree/per_tier 2,
+## 8yam.4 - F1: decree/force 0-7 (the decree in the room, 0 none; the order of 8yam.6-11, 12a), decree/per_tier 2,
 ##   decree/enabled 1; TestCase decree/enabled 0.
 ## 8yam.1 - the ordinary fighting rooms: fight, skirmish, horde; never an elite room, a rest, an event, a
-##   boss, the stairs. Open on tier 1: Капремонт, Уплотнение, Очередь; from tier 2 all six.
+##   boss, the stairs. Open on tier 1: Капремонт, Уплотнение, Очередь, Тяжёлое решение; from tier 2 all.
+## 8yam.12a (57042578): the seventh, «Тяжёлое решение» (heavy, decree/force 7, from tier 1) - in the lists once
+##   the game gives it for decree/force 7 (game-developer2's slice; six before it).
 ## 8yam.3 - the strings (the scriptwriter's, abc0cec): DECREE_<ID>_NAME, DECREE_<ID>_RULE (one line),
 ##   DECREE_<ID>_BOARD_<N> 2-3 of them; the queue's QUEUE_WAIT_<N> and QUEUE_NEXT_<N>.
 extends "res://tests/qa/qa_base.gd"
 
-## §8ям.6-11 in order: decree/force 1-6.
-const ORDER: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog"]
-const NAMES: Array[String] = ["Капремонт", "Уплотнение", "Очередь", "Затопление", "Русская рулетка", "Бег трусцой"]
-const TIER_1: Array[StringName] = [&"capital", &"crowding", &"queue"]
+## §8ям.6-11, 12а in order: decree/force 1-7.
+const ORDER: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy"]
+const NAMES: Array[String] = ["Капремонт", "Уплотнение", "Очередь", "Затопление", "Русская рулетка", "Бег трусцой", "Тяжёлое решение"]
+const TIER_1: Array[StringName] = [&"capital", &"crowding", &"queue", &"heavy"]
 const FITS: Array[StringName] = [&"skirmish", &"fight", &"horde"]
 const NOT_FITS: Array[StringName] = [&"elite", &"rest", &"rest_boss", &"event", &"boss", &"stairway"]
 
@@ -25,14 +27,15 @@ func test_the_decrees_knobs_order_and_tiers() -> bool:
 		check(Tuning.has_key(pair[0]), "control: the game has read %s" % pair[0])
 		check_near(Tuning.default_of(pair[0]), float(pair[1]), "§8ям.4 %s %s in the game" % [pair[0], pair[1]], 0.001)
 	check_near(game_knob(&"decree/enabled"), 0.0, "§8ям.4 a test's decree/enabled 0 (TestCase)", 0.001)
-	# decree/force N: the N-th of 8yam.6-11; 0 and past 6 none.
-	for n in range(0, ORDER.size() + 2):
+	# decree/force N: the N-th of 8yam.6-11, 12a; 0 and past the last none.
+	var order := _order()
+	for n in range(0, order.size() + 2):
 		knob(&"decree/force", float(n))
-		var want: StringName = ORDER[n - 1] if n >= 1 and n <= ORDER.size() else &""
+		var want: StringName = order[n - 1] if n >= 1 and n <= order.size() else &""
 		check_eq(Decree.forced(), want, "§8ям.4 decree/force %d: %s" % [n, want if want != &"" else "none"])
 	unknob(&"decree/force")
-	# Open on tier 1: three; from tier 2: all six.
-	for decree in ORDER:
+	# Open on tier 1: four (three before the seventh); from tier 2: all.
+	for decree in order:
 		check_eq(Decree.opens_on(decree, 1), TIER_1.has(decree), "§8ям.1 %s open on tier 1: %s" % [decree, TIER_1.has(decree)])
 		check(Decree.opens_on(decree, 2) and Decree.opens_on(decree, 3), "§8ям.1 %s open from tier 2" % decree)
 	# Only the ordinary fighting rooms take a decree.
@@ -44,8 +47,16 @@ func test_the_decrees_knobs_order_and_tiers() -> bool:
 	return true
 
 
+## The decrees the game has: all seven once decree/force 7 gives the seventh (8yam.12a), the first six before.
+func _order() -> Array[StringName]:
+	knob(&"decree/force", float(ORDER.size()))
+	var seventh := Decree.forced() == ORDER[-1]
+	unknob(&"decree/force")
+	return ORDER.duplicate() if seventh else ORDER.slice(0, ORDER.size() - 1)
+
+
 func test_the_decrees_strings() -> bool:
-	for n in ORDER.size():
+	for n in _order().size():
 		var decree := ORDER[n]
 		var part := String(decree).to_upper()
 		var name := ui_text(StringName("DECREE_%s_NAME" % part))
