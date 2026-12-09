@@ -119,6 +119,10 @@ const SEEK_PER_FRAME := 4
 var _seek_lines: Array = []
 var _seek_at: int = 0
 var _seek_key: int = -1
+## Task 33.11b: the lines tested for the fall state (line -> joined), and whether one
+## joined line waited for a way in use (_keeps_ways): another pass then, not none left.
+var _seek_joined: Dictionary = {}
+var _seek_deferred: bool = false
 
 
 func templates(_path: StringName, tier: int) -> Array[StringName]:
@@ -307,7 +311,7 @@ func next_section() -> int:
 ## joined, a shorter line only when no full one does; [] none.
 func next_group() -> Array[int]:
 	for line: Array[int] in _group_lines():
-		if _keeps_group_joined(line):
+		if _keeps_group_joined(line) and _keeps_ways(line):
 			return line
 	return []
 
@@ -334,15 +338,74 @@ func _seek_group() -> Array[int]:
 		_seek_key = key
 		_seek_lines = _group_lines()
 		_seek_at = 0
+		_seek_joined.clear()
+		_seek_deferred = false
 	var tested := 0
-	while _seek_at < _seek_lines.size() and tested < SEEK_PER_FRAME:
+	while tested < SEEK_PER_FRAME:
+		if _seek_at >= _seek_lines.size():
+			# 33.11b: a joined line waited for a way in use - another pass next frame.
+			if _seek_deferred:
+				_seek_at = 0
+				_seek_deferred = false
+			return []
 		var line: Array[int] = _seek_lines[_seek_at]
 		_seek_at += 1
-		tested += 1
-		if _keeps_group_joined(line):
-			_seek_key = -1
-			return line
+		if not _seek_joined.has(line):
+			tested += 1
+			_seek_joined[line] = _keeps_group_joined(line)
+		if not _seek_joined[line]:
+			continue
+		if not _keeps_ways(line):
+			_seek_deferred = true
+			continue
+		_seek_key = -1
+		return line
 	return []
+
+
+## Task 33.11b (the lead after dev1's bot on build task-33, 0c305169, seed 691527,
+## 1.10 capital_flat_mirrored: a fall by the north way's line mid-fight, a brute
+## sent by it): no fall on the line of a way in use now - lit (its enemies on
+## their way, Arena.announce_entry) or one still walking in by it. With `group`
+## down too, each such way's line keeps its reach for the room's widest body
+## (§8яи: EntryPoints.clear_reach's steps). The director reckons its ways anew
+## after each fall (WaveDirector._way_reach by the floor's state).
+func _keeps_ways(group: Array[int]) -> bool:
+	if not is_instance_valid(arena) or group.is_empty():
+		return true
+	var radius: float = _floor_walkers().back()
+	var start := maxf(EntryPoint.DEPTH, radius + Enemy.ENTRY_CLEAR)
+	for entry in EntryPoints.of(arena):
+		if not _in_use(entry):
+			continue
+		var way := entry.as_entry()
+		var floor_at := arena.to_local(way["at"] as Vector3)
+		var inward3: Vector3 = way["inward"]
+		var inward := Vector2(inward3.x, inward3.z).normalized()
+		var at := Vector2(floor_at.x, floor_at.z) - inward * EntryPoint.DEPTH
+		var reach := EntryPoints.clear_reach(layout, at, inward, radius)
+		var along := start
+		while along <= reach + 0.001:
+			var point := at + inward * minf(along, reach)
+			for k in group:
+				if sections[k].grow(radius).has_point(point):
+					return false
+			along += EntryPoints.WALK_STEP
+	return true
+
+
+## 33.11b: a way in use - lit, or an enemy still walking in near its mouth.
+func _in_use(entry: EntryPoint) -> bool:
+	if entry.is_lit():
+		return true
+	if not is_instance_valid(waves):
+		return false
+	var at: Vector3 = entry.as_entry()["at"]
+	for node in waves.get_enemies():
+		var enemy := node as Enemy
+		if enemy != null and enemy.is_entering() and Enemy.flat_distance(enemy.global_position, at) <= EntryPoints.line_end() + 0.5:
+			return true
+	return false
 
 
 ## The fall's size (decree/capital_group, 1-3).

@@ -82,8 +82,8 @@ var last_start_reason: StringName = &""
 var _state: State = State.IDLE
 var _waves: Array[WaveDef] = []
 var _arena: Arena
-## Plan 26, §8яи: the ways' clear reaches of `_reach_layout` (index -> m), and
-## the scenes' body widths (path -> m).
+## Plan 26, §8яи: the ways' clear reaches of `_reach_layout` (by index, radius and its
+## floor's pits and cracks: «Капремонт»'s falls - m), the scenes' body widths (path -> m).
 var _reach_layout: RoomLayout
 var _reaches: Dictionary[String, float] = {}
 var _widths: Dictionary[String, float] = {}
@@ -584,7 +584,7 @@ func _way_reach(way: Dictionary, radius: float = EntryPoints.WIDE_BODY) -> float
 	if _reach_layout != _arena.layout:
 		_reach_layout = _arena.layout
 		_reaches.clear()
-	var key := "%d@%.2f" % [way.get("index", -1), radius]
+	var key := "%d@%.2f@%d" % [way.get("index", -1), radius, hash([_arena.layout.drops, _arena.layout.blocks])]
 	if _reaches.has(key):
 		return _reaches[key]
 	var floor_at := _arena.to_local(way["at"] as Vector3)
