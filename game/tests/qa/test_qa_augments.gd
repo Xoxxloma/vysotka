@@ -23,8 +23,10 @@ extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("augments")
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-const ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
-const PASSIVES: Array[StringName] = [&"kinetic", &"nozzle", &"chapaev", &"utilizer", &"neverov_break", &"counter", &"screen", &"five_year"]
+## With rules 8yao (task 34, from tier 1): «Манекен» (decoy) and «Четвёртое измерение» (slowtime) actives, «Колючка»
+## (thorns) a passive.
+const ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime"]
+const PASSIVES: Array[StringName] = [&"kinetic", &"nozzle", &"chapaev", &"utilizer", &"neverov_break", &"counter", &"screen", &"five_year", &"thorns"]
 const NOTE_ACTIVE := "активная"
 const NOTE_PASSIVE := "пассивная — занимает камору, осечка"
 const AFTER_FIGHT := "Аугментация — после боя"
@@ -466,7 +468,7 @@ func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
 		await finish()
 		_drop_test_meta()
 	check(not seen.has(&"wave"), "§8b.17 never the wave: %s" % [seen])
-	for id: StringName in ACTIVES:
+	for id: StringName in _have(ACTIVES):
 		if id != &"wave":
 			check(seen.has(id), "§8b.17 %s comes in 24 runs: %s" % [id, seen])
 	for id in seen:
@@ -616,3 +618,17 @@ func test_an_elite_down_a_hole_leaves_its_container_by_the_rim() -> bool:
 		await finish()
 		_drop_test_meta()
 	return true
+
+
+## Rules 8yao (task 34): its new chambers in a list once the game has them (its module rows or its augments'
+## actives) - «Четвёртое измерение» comes in its own commit; the older ones always.
+const TASK_34: Array[StringName] = [&"decoy", &"slowtime", &"thorns"]
+
+
+static func _have(ids: Array[StringName]) -> Array[StringName]:
+	var known: Array = ModuleDb.ids() + Array(ModuleDb.AUGMENT_ACTIVES)
+	var out: Array[StringName] = []
+	for id in ids:
+		if not TASK_34.has(id) or known.has(id):
+			out.append(id)
+	return out
