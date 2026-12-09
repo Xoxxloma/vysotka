@@ -120,6 +120,13 @@ Invoke-Step -Name "1-import" -Exe $godot -ScanLog $false `
 Invoke-Step -Name "2-references" -Exe "python" -ScanLog $false `
     -Arguments @($refCheck, $game, "--strict")
 
+# The project's code rules (docs/engineering.md §2-5; the tech pass's T8): a file over 1000 lines, a
+# function over 80, a knob no code reads, a test reading the code's text, a class_name not listed. An old
+# one listed in tools/code_rules_exceptions.txt is a warning; a new one, or a listed one grown past its
+# max, fails the step.
+Invoke-Step -Name "2b-code-rules" -Exe "python" -ScanLog $false -MustMatch @('^CODE RULES \d+ errors') `
+    -Arguments @((Join-Path $root "tools\code_rules.py"), "--root", $root)
+
 Invoke-Step -Name "3-compile" -Exe $godot `
     -Arguments @("--headless", "--path", $game, "--script", $compileCheck)
 

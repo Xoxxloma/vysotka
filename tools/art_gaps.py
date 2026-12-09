@@ -13,7 +13,10 @@ On the files of a project folder (the shared one or a commit's worktree):
    game's code while no character in game/ has a clip of that name, and every
    assets/characters/<n>/fixed*.glb whose <n> is such a string while game/ has
    no art/characters/<n>/fixed.glb.
-KNOWN: the gaps by design (stand-ins drawn as boxes), left out.
+KNOWN: the gaps by design (stand-ins drawn as boxes), left out. NOT_CLIPS: the
+code's strings that are named like a clip and are not one. The code is read
+without its comments (the tech pass's T8: a clip named in a comment asks for
+nothing).
     python tools/art_gaps.py [--root <project folder>]
 Exit 0 with «ART GAPS 0», else 1 with a «GAP <kind> <what> <where>» line each.
 """
@@ -21,10 +24,27 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from code_rules import code_lines  # noqa: E402
+
 # Kit stand-ins with no model ever: KitItem draws their boxes (the roof's core's
 # eye, the stage's drapery).
 KNOWN = {("kit prop", "camera_eye"), ("kit prop", "drapery")}
+# «jog»: the decree «Бег трусцой»'s id and its hits' tag (run/decree.gd JOG,
+# run/decrees/jog.gd TAG) - not the hero's Mixamo «Jogging» (assets/.../jog.fbx).
+NOT_CLIPS = {"jog"}
 CODE = (".gd", ".tscn", ".tres", ".gdshader", ".cfg")
+
+
+def without_comments(path, text):
+    """`text` with its comments cut: GDScript's `#` (not in a string), a scene's or a config's `;` lines,
+    a shader's `//` and `/* */`."""
+    if path.endswith(".gd"):
+        return "\n".join(line for line, _in_string in code_lines(text))
+    if path.endswith(".gdshader"):
+        text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        return "\n".join(line.split("//")[0] for line in text.split("\n"))
+    return "\n".join("" if line.lstrip().startswith(";") else line for line in text.split("\n"))
 
 
 def files_under(root, top):
@@ -47,10 +67,11 @@ def main(argv):
     texts = {}
     for path in code:
         with open(os.path.join(root, path), encoding="utf-8", errors="replace") as handle:
-            texts[path] = handle.read()
+            texts[path] = without_comments(path, handle.read())
     literals = set()
     for body in texts.values():
         literals.update(re.findall(r'"([^"\n]{2,120})"', body))
+    literals -= NOT_CLIPS
     gaps = []
     for path, body in texts.items():
         for res in set(re.findall(r'"(res://[^"%*\n]+)"', body)):
