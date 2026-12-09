@@ -114,7 +114,6 @@ func test_the_loop_is_preset_7() -> bool:
 	check_near(DrumController.TUNING[&"drum/cursed_power"], 1.0, "§8в.11 power 1", 0.0001)
 	check_near(ModuleEffects.TUNING[&"mod/cursed_radius"], 8.0, "§8в.11 8 m", 0.0001)
 	check_near(ModuleEffects.TUNING[&"mod/cursed_damage"], 80.0, "§8в.11 80", 0.0001)
-	check_near(ModuleEffects.TUNING[&"mod/cursed_knockback"], 18.0, "§8в.11 18 m/s", 0.0001)
 	return true
 
 

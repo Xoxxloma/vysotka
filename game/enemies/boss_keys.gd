@@ -60,11 +60,6 @@ func _ready() -> void:
 		_spinner.add_child(mesh)
 
 
-## True while it flies back to her.
-func is_returning() -> bool:
-	return not _out
-
-
 func _physics_process(delta: float) -> void:
 	_spinner.rotation.y += SPIN * delta
 	if _out:

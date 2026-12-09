@@ -252,9 +252,8 @@ var _preset_buttons: Dictionary[int, Button] = {}
 var _session_line: Label
 ## The tree was paused by the label field taking the keyboard.
 var _paused_for_label: bool = false
-## The dash's autotest running now (null: none), and the report of the last one.
+## The dash's autotest running now (null: none).
 var _dash_check: DashCheck
-var _dash_check_report: Dictionary = {}
 ## §8н.6: the last frame's start (µs) and the frame time shown (ms).
 var _last_frame_usec: int = 0
 var _frame_ms: float = 0.0
@@ -464,7 +463,6 @@ func run_dash_check(count: int = DashCheck.COUNT) -> Dictionary:
 	_dash_check.progressed.connect(func(done: int, of: int) -> void: _note.text = NOTE_DASH_CHECK_RUNNING % [done, of])
 	var report: Dictionary = await _dash_check.run(player, count)
 	_dash_check = null
-	_dash_check_report = report
 	_note.text = report.get("text", "")
 	print(_note.text)
 	return report
@@ -472,10 +470,6 @@ func run_dash_check(count: int = DashCheck.COUNT) -> Dictionary:
 
 func is_dash_check_running() -> bool:
 	return _dash_check != null
-
-
-func last_dash_check_report() -> Dictionary:
-	return _dash_check_report
 
 
 ## The button of a drum preset (rules §3а, DrumPresets).

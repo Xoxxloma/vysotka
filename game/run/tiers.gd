@@ -82,16 +82,13 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8т.4 (task 21, idea 4) with §8яв.2-2в (task 24): tier 2's waves -
 	## tier 1's tables with its roles swapped (Workforce), a creep's slot this
 	## many shock-workers (8 -> 6); an inspector's slot in a fight's second wave
-	## from room 3 (1; 0 the horde's alone); 1-2 fixers in a fight and a horde
-	## from the fighting room `t2/fixers_from` on (§8яв.2б: 2, was 3); 0-2 fused
-	## in a room with the workshops' machines, boiler or take-apart; at most
-	## `t2/red_max` red sources on the floor of a room (§8т.7: the fused, the
-	## presses, the fixers - never cutting a role the guarantee assigned).
+	## from room 3 (1; 0 the horde's alone); at most `t2/red_max` red sources on
+	## the floor of a room (§8т.7: the fused, the presses, the fixers - never
+	## cutting a role the guarantee assigned). The fixers and the fused by
+	## t2/fixers_met and t2/fused_late (§8як.17; task 32, T3: the unread
+	## t2/fixers_from, t2/fixers_max, t2/fused_max of §8яв.2б removed).
 	&"t2/shock_per_slot": 0.75,
 	&"t2/inspector_fights": 0.0,
-	&"t2/fixers_from": 2.0,
-	&"t2/fixers_max": 2.0,
-	&"t2/fused_max": 2.0,
 	&"t2/red_max": 3.0,
 	## Rules §8яв.2б.1 (task 30.12, question 42 - the lead's default; the author:
 	## «градация врагов странная»): tier 2's fighting rooms (not the vents') -

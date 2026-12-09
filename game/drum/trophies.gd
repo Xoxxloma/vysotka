@@ -255,11 +255,6 @@ func _on_run_started() -> void:
 
 # --- «Термоконтур» ---------------------------------------------------------------
 
-## The swings that hit, counted by «Термоконтур».
-func thermo_hits() -> int:
-	return _hits
-
-
 ## Boiling water round the hero: a puddle burning the enemies in it.
 func _splash() -> void:
 	if not is_instance_valid(_player):
@@ -436,15 +431,6 @@ func _chain(points: Array[Vector3], ends: Array = [], seconds: float = CHAIN_SEC
 		}
 		_place_link(entry)
 		_links.append(entry)
-
-
-## The links of the chain now (tests): their nodes.
-func chain_links() -> Array[MeshInstance3D]:
-	var out: Array[MeshInstance3D] = []
-	for link in _links:
-		if is_instance_valid(link["node"]):
-			out.append(link["node"] as MeshInstance3D)
-	return out
 
 
 ## The chains pulling now (tests).

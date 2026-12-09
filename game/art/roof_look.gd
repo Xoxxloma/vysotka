@@ -360,13 +360,6 @@ static func go_dark(arena: Node, seconds: float) -> Node:
 	return dark
 
 
-## Rules §8ф.4 (slice C): the window materials of the roof's look `look` by
-## band (near to far); empty without them.
-static func bands_of(look: Node) -> Array:
-	var root := look.get_node_or_null(ROOT_NAME) if look != null else null
-	return root.get_meta(BANDS_META, []) if root != null else []
-
-
 ## The window material of `band` in `style` (0 warm, 1 cold, 2 dim): made once.
 static func _windows_of(band: int, style: int) -> StandardMaterial3D:
 	var key := Vector2i(band, style)

@@ -936,11 +936,6 @@ func _on_director_state_changed(state: RunDirector.State) -> void:
 		chambers.close()
 
 
-## True while the hint belongs on the screen: the first HINT_ROOMS rooms of the run.
-func is_hint_room() -> bool:
-	return _rooms_entered >= 1 and _rooms_entered <= HINT_ROOMS
-
-
 func _on_run_ended(summary: Dictionary) -> void:
 	# The next run starts counting its rooms again.
 	_rooms_entered = 0

@@ -109,12 +109,6 @@ func exit() -> BasementExit:
 	return _exit
 
 
-## True while «E — выйти» is shown by the door.
-func is_exit_hint_visible() -> bool:
-	var way := exit()
-	return way != null and way.is_hint_visible()
-
-
 func allies() -> Array[BasementAlly]:
 	var out: Array[BasementAlly] = []
 	for ally in _allies:

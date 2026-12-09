@@ -808,11 +808,6 @@ func _show_picture(id: String, met: bool) -> void:
 			_portrait.texture = picture)
 
 
-## The picture of the card shown (null: none or not made yet), for checks.
-func shown_picture() -> Texture2D:
-	return _portrait.texture if _archive_picture.visible else null
-
-
 ## The rim of the shown card's plate.
 func picture_rim() -> Color:
 	return _picture_plate.border_color

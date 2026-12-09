@@ -189,11 +189,6 @@ func spent_left() -> float:
 	return _spent_left
 
 
-## True while its idle effect shows: it works.
-func is_live() -> bool:
-	return is_ready()
-
-
 ## Task 5 (rules §2а): a hazard breaks as a cover does - `break/cover_hits`
 ## heavy blows, an enemy thrown into it, the brute's charge - and goes off: the
 ## barrel blows up (§2.18), the pipe jets now (§2.17), the panel discharges
@@ -251,11 +246,6 @@ func is_hissing() -> bool:
 func is_jetting() -> bool:
 	var hiss := tuned(&"env/pipe_hiss")
 	return kind == KIND_PIPE and _jet_clock >= hiss and _jet_clock < hiss + tuned(&"env/pipe_jet_sec")
-
-
-## Seconds of the pipe's period gone: 0 starts the hiss.
-func jet_clock() -> float:
-	return _jet_clock
 
 
 ## Sets the pipe's period clock (tests).

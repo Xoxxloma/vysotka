@@ -268,10 +268,6 @@ func is_breaking() -> bool:
 	return _breakdown_left > 0.0
 
 
-func breakdown_left() -> float:
-	return _breakdown_left
-
-
 ## Breakdowns of this run.
 func breakdowns() -> int:
 	return _breakdowns

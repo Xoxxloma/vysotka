@@ -56,11 +56,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/heartburst_knockback": 16.0,
 	&"mod/heartburst_psychosis": 10.0,
 	## Rules §8в.11: the loop's cursed shot - a blast round the hero, the
-	## strongest of the drum (over «Синтез Корчатова»: 7 m, 60, 16); damage and
-	## push times `drum/cursed_power`.
+	## strongest of the drum (over «Синтез Корчатова»: 7 m, 60, 16); damage times
+	## `drum/cursed_power`. §8яб.3 made it a discharge with no push (task 32, T3:
+	## its unread mod/cursed_knockback 18 removed).
 	&"mod/cursed_radius": 8.0,
 	&"mod/cursed_damage": 80.0,
-	&"mod/cursed_knockback": 18.0,
 	&"mod/rage_sec": 5.0,
 	&"mod/rage_scale": 2.0,
 	&"mod/rage_psychosis": 6.0,
@@ -534,11 +534,6 @@ func is_ramming() -> bool:
 ## The lunge's flight is on.
 func is_lunging() -> bool:
 	return _lunge_flying
-
-
-## What the lunge flies to now; null with no target (or no flight).
-func lunge_target() -> Node3D:
-	return _lunge_target if _lunge_flying and is_instance_valid(_lunge_target) else null
 
 
 ## Fire zones burning now.

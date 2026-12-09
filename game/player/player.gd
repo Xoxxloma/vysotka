@@ -653,11 +653,6 @@ func time_since_dash_end() -> float:
 	return _clock - _dash_ended_at
 
 
-## Flat unit vector of the last dash.
-func last_dash_direction() -> Vector3:
-	return _dash_direction
-
-
 ## True while the gamepad aims (it was touched last); false while the mouse does.
 func is_gamepad_mode() -> bool:
 	return _gamepad

@@ -313,11 +313,6 @@ func is_stamping() -> bool:
 	return _warn_left > 0.0
 
 
-## Seconds to its next stamp's windup.
-func period_left() -> float:
-	return _period_left
-
-
 ## §8ял.3: true while its seal flies at the hero; where it is.
 func is_seal_flying() -> bool:
 	return _seal_t >= 0.0
@@ -330,10 +325,6 @@ func seal_position() -> Vector3:
 ## §8ял.3: true while its blow's arc is on the floor; seconds of it left.
 func is_winding_up() -> bool:
 	return _blow_warn >= 0.0
-
-
-func blow_warn_left() -> float:
-	return maxf(_blow_warn, 0.0)
 
 
 ## Its blow's sector now (world XZ points), as the telegraph draws it.

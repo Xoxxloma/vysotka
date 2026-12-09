@@ -174,11 +174,6 @@ func aim_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.AIM else 0.0
 
 
-## Rivets of the burst still to fire.
-func shots_left() -> int:
-	return _shots_left if state == State.BURST else 0
-
-
 ## The way the aim line points (flat, unit).
 func aim_direction() -> Vector3:
 	return _aim_direction
@@ -205,11 +200,6 @@ func is_winding_up() -> bool:
 ## Seconds of the windup left; 0 out of it.
 func windup_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.WINDUP else 0.0
-
-
-## The next attack is the bottle.
-func bottle_next() -> bool:
-	return _bottle_next
 
 
 ## Where the bottle would land now: where the target will be in

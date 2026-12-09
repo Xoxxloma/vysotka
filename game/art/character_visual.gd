@@ -116,8 +116,6 @@ const CORPSES_GROUP := &"corpses"
 
 ## The colour of the spot, from spot_kind (and the elite).
 var spot_color: Color = SPOT_COLOR_ENEMY
-## The spot is an elite's (bigger by ELITE_SPOT_SCALE).
-var _elite_spot: bool = false
 var model: Node3D
 ## The model's box in its file (_take_model): what culls the parts put on later (adopt).
 var _drawn: AABB = AABB()
@@ -197,7 +195,6 @@ func _ready() -> void:
 			spot_color = SPOT_COLOR_ELITE
 			spot_radius *= ELITE_SPOT_SCALE
 			spot_strength = maxf(spot_strength, ELITE_SPOT_STRENGTH)
-			_elite_spot = true
 		if spot_kind != SpotKind.NONE:
 			_build_spot()
 		# The character adds parts of its capsule in its own _ready (the bar of an elite).
@@ -264,21 +261,6 @@ func current_action() -> String:
 ## The meshes of the model's body (not the copies a subclass hangs on them).
 func body_meshes() -> Array[MeshInstance3D]:
 	return _meshes
-
-
-## The spot of an elite (rules §7, D-043): a deeper red, bigger, stronger.
-func set_elite(elite: bool) -> void:
-	if elite != _elite_spot:
-		spot_radius = spot_radius * ELITE_SPOT_SCALE if elite else spot_radius / ELITE_SPOT_SCALE
-		_elite_spot = elite
-	if elite:
-		spot_strength = maxf(spot_strength, ELITE_SPOT_STRENGTH)
-	spot_color = SPOT_COLOR_ELITE if elite else SPOT_COLOR_ENEMY
-	if spot != null:
-		spot.texture_albedo = _spot_texture(spot_color)
-		spot.texture_emission = _spot_texture(spot_color, true)
-		spot.albedo_mix = spot_strength
-		spot.size = Vector3(spot_radius * 2.0, SPOT_DEPTH, spot_radius * 2.0)
 
 
 ## Rules §8г.15: the model jerks back along `direction` (flat; zero: back from

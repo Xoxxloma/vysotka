@@ -629,11 +629,6 @@ func intro_turn(who: StringName, seconds: float) -> void:
 	_intro_left = _intro_sec
 
 
-## True while her head still turns (intro_turn()).
-func is_intro_turning() -> bool:
-	return _intro_left > 0.0
-
-
 ## The head of the rules' lines (§8о.4: cook, cleaner, warden) for `who`.
 static func intro_head(who: StringName) -> StringName:
 	return &"warden" if who == CONCIERGE else who
@@ -2351,12 +2346,6 @@ func _animate_finale(t: float) -> void:
 		look.glitch_alpha = GLITCH_ALPHA + 0.05 + GLITCH_FLICKER * sin(t * 40.0)
 	if visual != null and look == null:
 		visual.rotation.x = -deg_to_rad(tune(&"boss/anim_bend_deg")) * minf(share * 3.0, 1.0)
-
-
-## A point of the room frame in the world (the arena may be moved).
-func arena_point(local: Vector3) -> Vector3:
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Node3D
-	return arena.to_global(local) if arena != null else local
 
 
 ## The eyes of `who` lit, the others dark (none for &"").

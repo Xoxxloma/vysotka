@@ -180,10 +180,6 @@ func name_shown() -> bool:
 	return _name != null and _name.visible
 
 
-func hint_shown() -> bool:
-	return _hint != null and _hint.visible
-
-
 func _process(delta: float) -> void:
 	if _step_left > 0.0:
 		var share := minf(delta, _step_left) / FLINCH_SEC

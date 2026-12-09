@@ -67,7 +67,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"event/radio/wave_hp": 20.0,
 	&"event/radio/wave_choice": 2.0,
 	&"event/granny/hp": 25.0,
-	&"event/granny/choice": 3.0,
 	&"event/foreman/scrap": 40.0,
 	&"event/storekeeper/choice": 3.0,
 	&"event/red_corner/psychosis": 30.0,

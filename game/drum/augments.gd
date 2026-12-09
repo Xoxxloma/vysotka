@@ -180,10 +180,6 @@ func five_year_stacks() -> int:
 	return _five_year_stacks
 
 
-func nozzle_left() -> float:
-	return _nozzle_left
-
-
 func tune(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 

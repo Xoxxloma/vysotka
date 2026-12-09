@@ -357,12 +357,6 @@ func _refresh_taken() -> void:
 	_taken.visible = not text.is_empty()
 
 
-## Rules §8л.12: «Задания учителя:» and a line a task under way («• Урок:
-## «Выстрели проклятой каморой»»); "" with none.
-func get_tasks_text() -> String:
-	return _tasks.text if _tasks.visible else ""
-
-
 static func tasks_text(active: Array) -> String:
 	if active.is_empty():
 		return ""

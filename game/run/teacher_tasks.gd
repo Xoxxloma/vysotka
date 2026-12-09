@@ -287,11 +287,6 @@ func counted() -> Array[StringName]:
 	return _active.duplicate()
 
 
-## «Дежурный»'s time left in this room, s.
-func dezhurny_left() -> float:
-	return _dezhurny_left
-
-
 ## Moves the room's time and «Дежурный» on by `delta` seconds of the game.
 func advance(delta: float) -> void:
 	if delta <= 0.0:

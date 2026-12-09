@@ -282,11 +282,6 @@ func seat_top() -> float:
 	return _seat_top if seated else 0.0
 
 
-## Seated: its hips' height over the anchor's floor on the average.
-func hips_height() -> float:
-	return _hips_height
-
-
 func _drive(delta: float) -> void:
 	# No body moves it: no walk or run of CharacterVisual's.
 	if not has_model():

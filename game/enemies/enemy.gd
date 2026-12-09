@@ -1165,11 +1165,6 @@ func is_pressing() -> bool:
 	return _pressing
 
 
-## Seconds it has gone without the line its attack needs (§8ял.1).
-func blind_for() -> float:
-	return _blind_for
-
-
 ## Its attack began (or was cut): it presses no more, its clock anew.
 func end_press() -> void:
 	_pressing = false
@@ -1580,11 +1575,6 @@ func _land() -> void:
 	hurtbox.take_hit(PlayerDamage.hit(amount, HitInfo.KIND_THROW, _thrower, _throw_direction, 0.0))
 	if not health.is_dead():
 		stun(tune(&"throw/knockdown") + (Breakables.tuned(&"break/throw_stun") if through else 0.0))
-
-
-## True when the last flight ended on a cover it broke (rules §2а.3), till it lands.
-func is_through_cover() -> bool:
-	return _through_cover
 
 
 ## Rules §2.15: knocked into a wall or an obstacle (a `world` body; not the edge

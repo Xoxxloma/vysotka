@@ -1065,10 +1065,6 @@ func _ground_speed(clip: Animation) -> float:
 	return speeds[speeds.size() / 2]
 
 
-func is_calm() -> bool:
-	return _calm
-
-
 ## Rules §8к.10 (the author, 5 December 2026): in the shelter no teal outline on
 ## him - no line round him, no ink along his inner edges (as the allies, §8к.6)
 ## and no teal silhouette (_xray: drawn where his own parts hid each other too,

@@ -396,10 +396,6 @@ func set_captions(on: bool) -> void:
 		(row["caption"] as Label3D).visible = on
 
 
-func are_captions_on() -> bool:
-	return _captions_on
-
-
 ## The close-up: the game's camera, the same place and angle, a narrow lens.
 func set_zoom(on: bool) -> void:
 	if on == _zoomed:

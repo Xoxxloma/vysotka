@@ -457,8 +457,3 @@ func _timer_done(delta: float) -> bool:
 ## Seconds of its shot's warning left (0 out of it): the soak bot's circle to leave.
 func warn_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.WARN else 0.0
-
-
-## Seconds till its dash is ready again (0 ready).
-func dash_ready_in() -> float:
-	return _dash_ready_in
