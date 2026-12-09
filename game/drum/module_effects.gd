@@ -321,8 +321,7 @@ var _lunge_trace: Trace
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	# Registers every key at start, so the debug HUD lists them before the first use.
-	for key: StringName in TUNING:
+	for key: StringName in TUNING:  # Every key registered at start: the debug HUD lists them before the first use.
 		_tune(key)
 	for key: StringName in PRESET_TUNING:
 		_preset_tune(key)
@@ -358,6 +357,7 @@ func setup(controller: DrumController, player: Node3D) -> void:
 		controller.skip_locked.connect(_on_skip_locked)
 		controller.injected.connect(_on_skip_locked)  # Rules §8яа.3 (task 22): the ampoule's prick holds the hero as Q does.
 		controller.cursed_cast.connect(cast_cursed)
+		(load("res://drum/slowtime_watch.gd") as GDScript).call(&"watch", self, controller, player)  # §8яо.2 (task 35): warm before its first shot.
 	reset_history()
 
 

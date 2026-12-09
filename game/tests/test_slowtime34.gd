@@ -6,7 +6,8 @@
 ## world's particles too; the world grey (a quad over the screen, the hero's
 ## stencil mark kept in colour), the sound muffled; all as it was after. A
 ## decree's tick the world's too: «Капремонт»'s crack x0.05 (the lead after
-## dev1's bot on task-34, seed 32, room 2.3).
+## dev1's bot on task-34, seed 32, room 2.3). Its node warm before its first
+## shot (task 35, the author's drop on task-34).
 extends TestCase
 
 const SOURCE := &"test_slowtime34"
@@ -361,8 +362,8 @@ func test_the_world_grey_the_hero_in_colour() -> bool:
 	check(AudioBuses.slowtime_muffled(), "§8яо.2 the sound muffled")
 	WorldTime.tick(10.0)
 	await seconds(0.4)
-	check(not is_instance_valid(node), "over: gone")
-	check(camera == null or camera.get_node_or_null(^"SlowtimeGrey") == null, "the grey gone")
+	check(is_instance_valid(node) and not bool((node.call(&"shown") as Dictionary)["on"]), "over: dormant (the room's, for its next shot)")
+	check(not bool((node.call(&"shown") as Dictionary)["quad"]), "the grey hidden")
 	check(not AudioBuses.slowtime_muffled(), "the sound back")
 	for mesh_node in _player.find_children("*", "MeshInstance3D", true, false):
 		var mesh := mesh_node as MeshInstance3D
@@ -426,6 +427,82 @@ func test_the_capital_s_crack() -> bool:
 		await physics_frames(1)
 		frames += 1
 	check_near(float(frames) / 60.0, left, "after the slow it falls in the time it had left", 0.05)
+	return true
+
+
+## Task 35 (the author's drop on task-34: its shot compiled its shaders - the
+## first 58-117 ms, each 16-27 ms): the room's node warm before the first shot -
+## dormant, its shaders drawn once unseen (the hero's marking toon, the grey at
+## amount 0), the world not slowed; the shot switches that one on - no node, no
+## grey, no shader made at it; after it dormant again, the next shot the same.
+## The grey's shader one, its screen copy without its mip chain.
+func test_warm_before_its_first_shot() -> bool:
+	_room()
+	await physics_frames(3)
+	var node: Node = SLOWTIME.warm(_player)
+	check(node != null and node.is_inside_tree(), "control: the room's node made")
+	if node == null:
+		return true
+	check(not WorldTime.active(), "warm: the world as ever")
+	var shown: Dictionary = node.call(&"shown")
+	check(int(shown["marked"]) > 0 and bool(shown["quad"]), "warm: his marking toon and the grey drawn (%s)" % [shown])
+	var quad := get_viewport_camera().get_node_or_null(^"SlowtimeGrey") as MeshInstance3D
+	check(quad != null and (quad.material_override as ShaderMaterial).shader == SLOWTIME.quad_shader(), "the grey's one shader")
+	check_near(float((quad.material_override as ShaderMaterial).get_shader_parameter(&"amount")) if quad != null else -1.0, 0.0, "warm: the grey at amount 0 (unseen)")
+	check(SLOWTIME.QUAD_SHADER.contains("hint_screen_texture, filter_linear;"), "the screen's copy without its mip chain")
+	await frames(SLOWTIME.WARM_FRAMES + 1)
+	shown = node.call(&"shown")
+	check(int(shown["marked"]) == 0 and not bool(shown["quad"]), "warm done: his toon his own, the grey hidden (%s)" % [shown])
+	check(SLOWTIME.warm(_player) == node, "warm twice: the one node")
+	for shot in 2:
+		check(SLOWTIME.start(_player) == node, "§8яо.2 shot %d: the warm node on" % (shot + 1))
+		check(WorldTime.active() and get_viewport_camera().get_node_or_null(^"SlowtimeGrey") == quad, "shot %d: the world slow, the same grey" % (shot + 1))
+		check(int((node.call(&"shown") as Dictionary)["marked"]) > 0 and AudioBuses.slowtime_muffled(), "shot %d: marked, muffled" % (shot + 1))
+		WorldTime.tick(10.0)
+		await seconds(0.4)
+		shown = node.call(&"shown")
+		check(is_instance_valid(node) and not bool(shown["on"]) and not bool(shown["quad"]) and int(shown["marked"]) == 0, "after shot %d: dormant (%s)" % [shot + 1, shown])
+	check_eq(tree.get_nodes_in_group(SLOWTIME.GROUP).size(), 1, "one node a room")
+	return true
+
+
+## Task 35: the watch (ModuleEffects.setup's) warms the room's node at its start
+## with the chamber in the drum - before any shot; none without it.
+func test_the_watch_warms_the_room() -> bool:
+	_knob(&"decree/enabled", 0.0)
+	_knob(&"wave/spawn_telegraph", 0.0)
+	for held: bool in [false, true]:
+		(load("res://main.gd") as GDScript).set(&"pending_seed", 31110)
+		_scene = MAIN_SCENE.instantiate()
+		add_node(_scene)
+		await physics_frames(4)
+		var director: RunDirector = _scene.get(&"director")
+		var drum: DrumController = _scene.get(&"drum")
+		if held:
+			var free_chamber := -1
+			for chamber in 6:
+				if free_chamber < 0 and drum.drum.can_install(chamber, &"slowtime"):
+					free_chamber = chamber
+			check(free_chamber >= 0, "control: a chamber for it")
+			if free_chamber >= 0:
+				drum.install(free_chamber, &"slowtime")
+		director.run.room = 1
+		director.call(&"_start_tier_room")
+		await frames(3)
+		var arena := tree.get_first_node_in_group(Arena.GROUP)
+		var warm: Node = null
+		for node in tree.get_nodes_in_group(SLOWTIME.GROUP):
+			if node.get_parent() == arena:
+				warm = node
+		if held:
+			check(warm != null, "task 35: the room's node warm at its start, the chamber in the drum")
+			check(not WorldTime.active(), "before any shot: the world as ever")
+		else:
+			check(warm == null, "control: none without the chamber")
+		_scene.get_parent().remove_child(_scene)
+		_scene.free()
+		_scene = null
+		await frames(2)
 	return true
 
 

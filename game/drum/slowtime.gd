@@ -12,7 +12,13 @@
 ##   quad, the first of the transparent pass, greys every pixel not his - the
 ##   telegraphs, puddles, x-rays and lines drawn after it keep their colours;
 ## - the sound muffled (AudioBuses.slowtime_muffle).
-## A second shot renews it. Under the room's arena: gone with it.
+## A second shot renews it. One node a room, under its arena (gone with it),
+## dormant between shots: task 35 (the author's drop on task-34 - each shot
+## compiled the grey's shader anew, the first the hero's too: 58-117 ms, then
+## 16-27 ms) - drum/slowtime_watch.gd warms it at a room's start with the chamber
+## in the drum: its shaders drawn once (the hero's marking toon, the grey at
+## amount 0: unseen), the world's particles listed as they come; a shot then
+## only switches it on, its end off.
 extends Node
 
 const GROUP := &"slowtime"
@@ -20,11 +26,14 @@ const FADE_SEC := 0.15
 const GREY := 0.92
 ## The first of the transparent pass (Godot sorts it by priority, then far to near).
 const QUAD_PRIORITY := -128
+## Task 35: the frames the warm-up draws the hero's marking toon and the grey.
+const WARM_FRAMES := 2
+## Task 35: the screen's copy without its mip chain (filter_linear: no blur pass a frame).
 const QUAD_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 stencil_mode read, compare_not_equal, 2;
-uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen : hint_screen_texture, filter_linear;
 uniform float amount = 0.0;
 uniform float dim = 0.92;
 void vertex() {
@@ -39,35 +48,56 @@ void fragment() {
 """
 const META_SPEED := &"slowtime_speed"
 const META_BODY := &"slowtime_body"
+## The world's particle systems listed at most before the freed ones are dropped.
+const PARTICLES_PRUNE := 256
 
 static var _hero_shader: Shader = null
+static var _quad_shader: Shader = null
 
 var _hero: Node3D
 var _quad: MeshInstance3D
 var _quad_material: ShaderMaterial
 var _fade: float = 0.0
+## On: the world slow now; ending: its grey fading after; neither: dormant.
+var _on: bool = false
 var _ending: bool = false
+var _warm_left: int = 0
 ## The hero's toon materials swapped to the marking shader, and their own.
 var _swapped: Dictionary[ShaderMaterial, Shader] = {}
+## The world's particle systems (not the hero's) - those slowed now keep META_SPEED.
 var _particles: Array[Node] = []
 var _piles: Array[Node] = []
 
 
 ## The shot: the world slowed by `hero`'s «Четвёртое измерение» (a second one
-## renews the one on). The node, under the room's arena.
+## renews the one on). The room's node (made now if not warm yet).
 static func start(hero: Node3D) -> Node:
-	if hero == null or not hero.is_inside_tree():
+	var node := _node_for(hero)
+	if node != null:
+		node.call(&"shoot")
+	return node
+
+
+## Task 35: the room's node made now, dormant - its shaders drawn once, before
+## the chamber's first shot (drum/slowtime_watch.gd). The one there if made.
+static func warm(hero: Node3D) -> Node:
+	return _node_for(hero)
+
+
+## The node of the room `hero` is in (under its arena), made if none.
+static func _node_for(hero: Node3D) -> Node:
+	if hero == null or not is_instance_valid(hero) or not hero.is_inside_tree():
 		return null
 	var tree := hero.get_tree()
-	var on := tree.get_first_node_in_group(GROUP)
-	if on != null and is_instance_valid(on) and not on.is_queued_for_deletion():
-		on.call(&"renew")
-		return on
-	var node: Node = (load("res://drum/slowtime.gd") as GDScript).new()
-	node.set(&"_hero", hero)
 	var arena := tree.get_first_node_in_group(Arena.GROUP)
-	(arena if arena != null else hero.get_parent()).add_child(node)
-	return node
+	var home: Node = arena if arena != null and not arena.is_queued_for_deletion() else hero.get_parent()
+	for node in tree.get_nodes_in_group(GROUP):
+		if is_instance_valid(node) and not node.is_queued_for_deletion() and node.get_parent() == home:
+			return node
+	var made: Node = (load("res://drum/slowtime.gd") as GDScript).new()
+	made.set(&"_hero", hero)
+	home.add_child(made)
+	return made
 
 
 ## The shader of the hero's toon that also marks his pixels in the stencil
@@ -81,73 +111,98 @@ static func marking_shader() -> Shader:
 	return _hero_shader
 
 
+## Task 35: the grey's shader, made once (a new one a shot compiled anew).
+static func quad_shader() -> Shader:
+	if _quad_shader == null:
+		_quad_shader = Shader.new()
+		_quad_shader.code = QUAD_SHADER
+	return _quad_shader
+
+
 func _ready() -> void:
 	name = "Slowtime"
 	add_to_group(GROUP)
-	_build_quad()
-	_apply()
-
-
-## The world slowed from now: its clock, the hero's mark, the sound, the particles.
-func _apply() -> void:
-	WorldTime.begin(self)
-	_mark_hero(true)
-	AudioBuses.slowtime_muffle(true)
 	var arena := get_parent()
 	for node in arena.find_children("*", "GPUParticles3D", true, false) + arena.find_children("*", "CPUParticles3D", true, false):
+		_track(node)
+	get_tree().node_added.connect(_on_node_added)
+	# The warm-up: its shaders and their pipelines drawn now, not at the shot.
+	_build_quad()
+	_mark_hero(true)
+	if _quad != null:
+		_quad.visible = true
+	_warm_left = WARM_FRAMES
+
+
+## The shot: the world slow from now - its clock, the hero's mark, the sound, the
+## particles, the grey; on already, its 3 s (and the boss's 1.5) anew.
+func shoot() -> void:
+	WorldTime.begin(self)
+	if _on:
+		return
+	_on = true
+	_ending = false
+	_warm_left = 0
+	_mark_hero(true)
+	AudioBuses.slowtime_muffle(true)
+	for node in _particles:
 		_slow_particles(node)
-	if not get_tree().node_added.is_connected(_on_node_added):
-		get_tree().node_added.connect(_on_node_added)
-
-
-## A second shot while it lasts (or as its grey fades): its 3 s (and the
-## boss's 1.5) from now.
-func renew() -> void:
-	if _ending:
-		_ending = false
-		_apply()
-	else:
-		WorldTime.begin(self)
+	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
+	if camera != null and (_quad == null or not is_instance_valid(_quad) or _quad.get_parent() != camera):
+		_build_quad()
+	if _quad != null and is_instance_valid(_quad):
+		_quad.visible = true
 
 
 func _physics_process(delta: float) -> void:
-	if _ending:
+	if not _on:
 		return
 	WorldTime.tick(delta)
 	for pile in get_tree().get_nodes_in_group(WorldTime.BODIES):
 		if not pile.has_meta(META_BODY):
 			_slow_pile(pile, true)
 	if WorldTime.left() <= 0.0:
+		_on = false
 		_ending = true
 		WorldTime.end()
 		_restore()
 
 
 func _process(delta: float) -> void:
-	_fade = move_toward(_fade, 0.0 if _ending else 1.0, delta / FADE_SEC)
+	if _warm_left > 0:
+		_warm_left -= 1
+		if _warm_left == 0 and not _on:
+			_mark_hero(false)
+			_hide_quad()
+	if not _on and not _ending:
+		return
+	_fade = move_toward(_fade, 1.0 if _on else 0.0, delta / FADE_SEC)
 	if _quad_material != null:
 		_quad_material.set_shader_parameter(&"amount", _fade)
 	if _ending and _fade <= 0.0:
-		queue_free()
+		_ending = false
+		_hide_quad()
 
 
 func _exit_tree() -> void:
-	if not _ending:
+	if _on:
+		_on = false
 		WorldTime.end()
 		_restore()
+	elif _warm_left > 0:
+		_mark_hero(false)
+	if get_tree() != null and get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
 	if is_instance_valid(_quad):
 		_quad.queue_free()
 
 
 ## The world as it was: its particles, its loose bodies, the hero's toon, the sound.
 func _restore() -> void:
-	if get_tree() != null and get_tree().node_added.is_connected(_on_node_added):
-		get_tree().node_added.disconnect(_on_node_added)
 	for node in _particles:
 		if is_instance_valid(node) and node.has_meta(META_SPEED):
 			node.set(&"speed_scale", float(node.get_meta(META_SPEED)))
 			node.remove_meta(META_SPEED)
-	_particles.clear()
 	for pile in _piles:
 		if is_instance_valid(pile):
 			_slow_pile(pile, false)
@@ -156,19 +211,33 @@ func _restore() -> void:
 	AudioBuses.slowtime_muffle(false)
 
 
+func _hide_quad() -> void:
+	if _quad != null and is_instance_valid(_quad):
+		_quad.visible = false
+
+
 func _on_node_added(node: Node) -> void:
 	if node is GPUParticles3D or node is CPUParticles3D:
-		_slow_particles.call_deferred(node)
+		_track.call_deferred(node)
 
 
-## A particle system of the world at the world's pace (the hero's own as ever).
+## A particle system of the world listed (the hero's own never); slowed if on.
+func _track(node: Node) -> void:
+	if not is_instance_valid(node) or (_hero != null and is_instance_valid(_hero) and _hero.is_ancestor_of(node)) or _particles.has(node):
+		return
+	if _particles.size() >= PARTICLES_PRUNE:
+		_particles.assign(_particles.filter(func(old: Variant) -> bool: return is_instance_valid(old)))
+	_particles.append(node)
+	if _on:
+		_slow_particles(node)
+
+
+## A particle system of the world at the world's pace.
 func _slow_particles(node: Node) -> void:
-	if not is_instance_valid(node) or node.has_meta(META_SPEED) or (_hero != null and is_instance_valid(_hero) and _hero.is_ancestor_of(node)):
+	if not is_instance_valid(node) or node.has_meta(META_SPEED):
 		return
 	node.set_meta(META_SPEED, float(node.get(&"speed_scale")))
 	node.set(&"speed_scale", float(node.get(&"speed_scale")) * WorldTime.world_scale())
-	_particles.append(node)
-
 
 ## A pile of the world's loose bodies (the kamikaze's wreck) slowed (`on`) or
 ## back: its bodies' speeds and damping x the world's share, their gravity x its
@@ -222,10 +291,12 @@ func _build_quad() -> void:
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
 	if camera == null:
 		return
-	var shader := Shader.new()
-	shader.code = QUAD_SHADER
+	if _quad != null and is_instance_valid(_quad):
+		_quad.get_parent().remove_child(_quad)
+		_quad.queue_free()
 	_quad_material = ShaderMaterial.new()
-	_quad_material.shader = shader
+	_quad_material.shader = quad_shader()
+	_quad_material.set_shader_parameter(&"amount", _fade)
 	_quad_material.render_priority = QUAD_PRIORITY
 	_quad_material.set_shader_parameter(&"dim", GREY)
 	var plane := QuadMesh.new()
@@ -240,6 +311,7 @@ func _build_quad() -> void:
 	camera.add_child(_quad)
 
 
-## What it shows now (tests): {grey (0-1), marked (the hero's toon materials marking)}.
+## What it shows now (tests): {grey (0-1), marked (the hero's toon materials
+## marking), on (the world slow), quad (the grey's node shown)}.
 func shown() -> Dictionary:
-	return {"grey": _fade, "marked": _swapped.size()}
+	return {"grey": _fade, "marked": _swapped.size(), "on": _on, "quad": _quad != null and is_instance_valid(_quad) and _quad.visible}
