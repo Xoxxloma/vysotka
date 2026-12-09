@@ -1,10 +1,11 @@
 ## Task 31.4 (rules §8ял.4: question 40's answer (в) in the author's words after
 ## task-30 - «рывок по-прежнему не проходит сквозь проп (пробовал через станок)»):
-## `player/dash_through` 3 by default - the dash passes everything but the walls
-## and the columns, the workshops' machines and their fittings too; his run as
-## before; the pit's rail and the roof's edge as ever (§2.13). A dash ended
-## inside a machine takes him out of it - ahead past the machines he passes
-## when there is room, never over the pit.
+## the dash passes everything but the walls and the columns, the workshops'
+## machines and their fittings too (task 32, T3: the knob player/dash_through and
+## its other values gone; its default 3 the rule); his run as before; the pit's
+## rail and the roof's edge as ever (§2.13). A dash ended inside a machine takes
+## him out of it - ahead past the machines he passes when there is room, never
+## over the pit.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -68,15 +69,6 @@ func _world_bodies(node: Node, out: Array[CollisionObject3D]) -> Array[Collision
 	for child in node.get_children():
 		_world_bodies(child, out)
 	return out
-
-
-func test_the_default_is_3() -> bool:
-	check_eq(int(Player.TUNING_DEFAULTS[&"player/dash_through"]), Player.THROUGH_ALL, "§8ял.4 (в): player/dash_through 3 by default")
-	var player := _player(START)
-	await physics_frames(1)
-	check_eq(roundi(Tuning.f(&"player/dash_through", -1.0)), Player.THROUGH_ALL, "the game's value")
-	player.queue_free()
-	return true
 
 
 ## Tier 2's rooms as the run lays them: every path's places, the rest (the
@@ -231,7 +223,7 @@ func test_the_dash_through_a_lathe() -> bool:
 	check(at.z < lathe.position.y - 0.3, "§8ял.4 through the lathe: z %.2f, the lathe %.2f-%.2f" % [at.z, lathe.position.y, lathe.end.y])
 	check(not player.body_blocked_at(at), "not inside it")
 	check(not (player.call(&"_passable", arena, false) as Array).has(arena.get_node(^"Geometry/Obstacle0")), "his run is stopped by it (no exception while not dashing)")
-	check(not Player.passes(arena.layout, 0, Player.THROUGH_ALL, false), "walking, never passed")
+	check(not Player.passes(arena.layout, 0, false), "walking, never passed")
 	return true
 
 

@@ -3,7 +3,7 @@
 ## 300 s, fourteen enemies inside out of his reach). In each of «Уплотнение»'s
 ## small rooms, both tiers, plain and mirrored, built by the director as a run
 ## builds them (their props, kits and assemblies too): a dash at each wall every
-## metre along it and at each way in, at `player/dash_through` as the game has
+## metre along it and at each way in, the dash as the game has
 ## it - he stays inside the room and stands free.
 extends TestCase
 

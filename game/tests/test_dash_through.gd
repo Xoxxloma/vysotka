@@ -201,8 +201,8 @@ func test_with_nothing_free_ahead_he_stands_on_the_nearest_free_point() -> bool:
 ## this side of the wall, never through it.
 func test_the_step_out_never_goes_through_a_wall() -> bool:
 	var arena := _arena([Rect2(-4.0, -0.7, 8.0, 0.2)] as Array[Rect2])
-	# Task 31.4 (player/dash_through 3 by default): a wall of the room's kind - any
-	# other thing the dash and its step out pass.
+	# Task 31.4 (§8ял.4 (в): the dash passes all but the walls and the columns): a
+	# wall of the room's kind - any other thing the dash and its step out pass.
 	arena.layout.obstacle_kinds = [PlaceRooms.WALL] as Array[StringName]
 	var player := _player(START)
 	var end := START + Vector3(0.0, 0.0, -LENGTH)
