@@ -2,9 +2,11 @@
 ## to the next wave when the current one is dead or timed out, and reports the
 ## room as cleared after a short beat.
 ##
-## Two knobs for the author's tries, neutral by default: `wave/count_scale`
-## multiplies the enemies of every entry of a wave (rounded up; the elites stay
-## as many as they were), and `wave/next_at_alive_share` (0: off) brings the
+## Two knobs for the author's tries: `wave/count_scale` multiplies the enemies of
+## every entry of a wave (rounded up; the elites stay as many as they were) - 0.85
+## since §8ян.9, read by the tiers' rooms too (WaveThinning: each wave's whole, its
+## mass only, by the room's draw; a tier's enemies are entries of one, which the
+## rounding up here keeps); and `wave/next_at_alive_share` (0: off) brings the
 ## next wave once no more than that share of the current one is alive, not
 ## sooner than `wave/spawn_telegraph` after it appeared. The last wave waits
 ## for everybody, as without the knob; the timeout stays.
@@ -31,7 +33,7 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"wave/min_spawn_distance": 5.0,
 	&"wave/spawn_spread": 1.2,
 	## Enemies of every entry of a wave times this, rounded up; the elites stay as they were.
-	&"wave/count_scale": 1.0,
+	&"wave/count_scale": 0.85,
 	## 0: off. Above 0: the next wave comes once no more than this share of the
 	## current wave is alive (0.5: half of it is dead).
 	&"wave/next_at_alive_share": 0.0,

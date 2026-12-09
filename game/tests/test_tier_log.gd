@@ -21,8 +21,10 @@ const META := "user://test_tier_log_meta.cfg"
 
 
 ## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
+## The record of §8ж.6 by the tables of §8ж.1 (its counts quote them): tier 1's
+## brutes as the table has them (§8ям.12б's roles/brute_share 2 is test_brute_share31's).
 func pinned() -> Dictionary:
-	return {&"meta/perks": 0.0}
+	return {&"meta/perks": 0.0, &"roles/brute_share": 1.0}
 
 var _director: RunDirector
 var _waves: WaveDirector

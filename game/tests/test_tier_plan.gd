@@ -9,6 +9,12 @@ extends TestCase
 const SEEDS := 300
 
 
+## The waves by type quote the tables of §8ж.1: tier 1's brutes as the table has
+## them (§8ям.12б's roles/brute_share 2 is test_brute_share31's).
+func pinned() -> Dictionary:
+	return {&"roles/brute_share": 1.0}
+
+
 func cleanup() -> void:
 	super.cleanup()
 	for key: StringName in TierPlan.TUNING:

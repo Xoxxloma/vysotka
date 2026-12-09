@@ -7,6 +7,7 @@ const CAPTION_REST := &"RUN_CAPTION_REST"
 const CAPTION_REST_HEAL := &"RUN_CAPTION_REST_HEAL"
 const CAPTION_REST_BOTH := &"RUN_CAPTION_REST_BOTH"
 const CAPTION_REST_PLAIN := &"RUN_CAPTION_REST_PLAIN"
+const WAVE_THINNING := preload("res://run/wave_thinning.gd")
 
 var d: RunDirector
 
@@ -696,7 +697,12 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 	if workers:
 		rows = _with_workshop_roles(rows, roles)
 	# §8ям.12а: the room's decree's own waves in their place (Тяжёлое решение's heavies).
-	return d._decree.compose(rows, d.run.level) if d._decree != null else rows
+	if d._decree != null:
+		rows = d._decree.compose(rows, d.run.level)
+	# §8ян.9 (33.13): wave/count_scale of each wave, off its mass, by the room's own draw.
+	var thin := RandomNumberGenerator.new()
+	thin.seed = hash([d.run.run_seed, d.run.level, d.run.room, &"count_scale"])
+	return WAVE_THINNING.apply(rows, Tuning.f(&"wave/count_scale", WaveDirector.TUNING_DEFAULTS[&"wave/count_scale"]), thin)
 
 
 ## §8ял.6 (the author after task 30: «врагов бы ещё чуть больше в конце»): the
