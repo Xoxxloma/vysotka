@@ -70,12 +70,22 @@ func _player() -> Player:
 	return _scene.get(&"player") as Player
 
 
-## Quick falls for the mechanics' tests (their numbers by their own knobs).
+## Quick falls for the mechanics' tests (their numbers by their own knobs), a
+## section a fall and none down at the start (31.11d's pair and start: their own test).
 func _quick() -> void:
+	_single()
 	_knob(&"decree/capital_period", 2.0)
 	_knob(&"decree/capital_period_spread", 0.0)
 	_knob(&"decree/capital_gap", 1.0)
 	_knob(&"decree/capital_warn", 0.6)
+
+
+## One section a fall, none down as the room is entered, the first by the clock
+## (the tests of before 31.11d).
+func _single() -> void:
+	_knob(&"decree/capital_group", 1.0)
+	_knob(&"decree/capital_start", 0.0)
+	_knob(&"decree/capital_first", -1.0)
 
 
 func _until(what: Callable, most: float) -> bool:
@@ -210,6 +220,7 @@ func _melee(waves: WaveDirector) -> Array[Enemy]:
 ## the standing one nudged short of the edge, down with the section.
 func test_one_standing_mid_section_walks_off_in_time() -> bool:
 	# No fall by the clock or the kills: the test cracks its own sections.
+	_single()
 	_knob(&"decree/capital_period", 120.0)
 	_knob(&"decree/capital_period_spread", 0.0)
 	await _run(1)
@@ -270,6 +281,67 @@ func test_one_standing_mid_section_walks_off_in_time() -> bool:
 	return true
 
 
+## 31.11d (rules 197daa4, a3e06f3; the critic's measure after 31.11c: the
+## author's rooms 12-35 s, 94 % of the floor left at the last wave): by its own
+## knobs (decree/capital_group, decree/capital_start, decree/capital_first) the
+## room comes in with its start's sections down - pits from its first frame,
+## quiet (no fall counted, nobody down them), none by a door, the floor joined -
+## its first crack decree/capital_first after the first wave is in (the clock's
+## period 60 s here), and a fall takes decree/capital_group sections joined side
+## by side in a line under one crack: one outline, all warned the same 3 s, all
+## down at once, the record + their count.
+func test_a_fall_takes_a_line_the_room_comes_in_part_fallen() -> bool:
+	_knob(&"decree/capital_period", 60.0)
+	_knob(&"decree/capital_period_spread", 0.0)
+	var knobs := Decree.knobs_of(Decree.CAPITAL)
+	var group := int(knobs[&"decree/capital_group"])
+	var first := float(knobs[&"decree/capital_first"])
+	await _run(1)
+	var decree := await _fight()
+	if decree == null:
+		check(false, "control: the decree")
+		return true
+	_player().health.invulnerable = true
+	var layout := (_director.get(&"_arena") as Arena).layout
+	var sections: Array = decree.get(&"sections")
+	var can_fall: Array = decree.get(&"can_fall")
+	var start: Array = decree.get(&"fallen_at_start")
+	check_eq(start.size(), int(knobs[&"decree/capital_start"]), "§8ям.6 (31.11d) the room comes in with decree/capital_start sections down")
+	check_eq((decree.get(&"fallen") as Array).count(true), start.size(), "§8ям.6 only those down at the start")
+	for index: int in start:
+		check(can_fall[index], "§8ям.6 one down at the start may fall (none by a door, a way in, a thing): %d" % index)
+		check(layout.drops.has(sections[index]), "§8ям.6 a pit from the first frame (the layout's drops): %d" % index)
+	check(bool(decree.call(&"_keeps_floor_joined", -1)), "§8ям.6 the floor joined with them down")
+	check_eq(int(decree.counters.get("sections", -1.0)), 0, "§8ям.5 the start's sections no fall of the fight")
+	check_eq(int(decree.counters.get("fell", -1.0)), 0, "§8ям.6 nobody down them at the start")
+	# The first fall of the fight: decree/capital_first after the first wave is in.
+	var waves := _director.get(&"_waves") as WaveDirector
+	check(await _until(func() -> bool: return not waves.get_enemies().is_empty(), 6.0), "control: the first wave in")
+	var waited := 0.0
+	while (decree.get(&"cracked") as Array).is_empty() and waited < 6.0:
+		await physics_frames(1)
+		waited += 1.0 / 60.0
+	check(waited <= first + 0.2, "§8ям.6 (31.11d) the first crack %.1f s after the first wave in (decree/capital_first %.1f, not the clock's 60): %.2f s" % [first, first, waited])
+	var pair: Array = (decree.get(&"cracked") as Array).duplicate()
+	check_eq(pair.size(), group, "§8ям.6 (31.11d) a fall takes decree/capital_group sections")
+	for k in range(1, pair.size()):
+		var a: Rect2 = sections[pair[k - 1]]
+		var b: Rect2 = sections[pair[k]]
+		var joint := a.grow(0.01).intersection(b.grow(0.01))
+		check(joint.has_area() and maxf(joint.size.x, joint.size.y) >= minf(minf(a.size.x, a.size.y), minf(b.size.x, b.size.y)) - 0.05, "§8ям.6 joined by a whole side, in a line: %s, %s" % [a, b])
+	check_near(float(decree.get(&"warn_left")), 3.0, "§8ям.6 all under one crack, its 3 s", 0.05)
+	var frames := 0
+	while not (decree.get(&"cracked") as Array).is_empty() and frames < 240:
+		await physics_frames(1)
+		frames += 1
+	var fallen: Array = decree.get(&"fallen")
+	for index: int in pair:
+		check(fallen[index], "§8ям.6 all down at once: %d" % index)
+	check_near(float(frames) / 60.0, 3.0, "§8ям.6 down 3 s after the crack", 0.1)
+	check_eq(int(decree.counters.get("sections", -1.0)), pair.size(), "§8ям.5 the record counts them all")
+	return true
+
+
 func test_the_hero_never_falls() -> bool:
 	_quick()
 	await _run(1)
@@ -304,6 +376,7 @@ func test_the_hero_never_falls() -> bool:
 
 
 func test_kills_bring_the_next_sooner_never_within_the_gap() -> bool:
+	_single()
 	_knob(&"decree/capital_period", 60.0)
 	_knob(&"decree/capital_period_spread", 0.0)
 	_knob(&"decree/capital_gap", 4.0)
@@ -360,17 +433,18 @@ func test_the_floor_stays_joined_to_the_doors() -> bool:
 ## 31.11c (the critic's soak 31.19: tier 2's t2_capital_shop, 4 runs of 4 stuck
 ## till room_limit - its back corner behind a lathe cut off by falls the
 ## sections' shared sides called joined; rules b5fcb23): in every fighting room
-## of tiers 1 and 2 on two seeds (every template of CapitalRooms among them), its
-## falls by its own order one by one - after each, every spot of the standing
-## floor (five a section) and every way in's walk end that the hero's body (0.45)
-## or the widest of the room's waves reached from the hero's spawn as the room
-## began it reaches still, by the room's nav (RoomNav.with_radius); the spots
-## under a pit's edge aside.
+## of tiers 1 and 2 on two seeds (every template of CapitalRooms among them),
+## the room come in with its start's sections down (31.11d) - every way in's
+## walk end reached by the hero's body (0.45) and the widest of the room's waves
+## - then its falls by pairs (31.11d) by its own order one by one: after each,
+## every spot of the standing floor (five a section) and every way in's walk end
+## that either body reached from the hero's spawn as the room began it reaches
+## still, by the room's nav (RoomNav.with_radius); the spots under a pit's edge
+## aside.
 func test_every_fall_leaves_the_floor_walkable_from_the_door() -> bool:
 	var seen := {}
 	var cut: Array[String] = []
-	var falls := 0
-	var widest_seen := 0.0
+	var tally := {"falls": 0, "sections": 0, "starts": 0, "widest": 0.0}
 	for tier: int in [1, 2]:
 		for seed: int in [1, 2]:
 			await _run(tier, seed)
@@ -384,55 +458,72 @@ func test_every_fall_leaves_the_floor_walkable_from_the_door() -> bool:
 				var decree := _director.decree()
 				if decree == null or decree.id != Decree.CAPITAL:
 					continue
-				var arena := _director.get(&"_arena") as Arena
-				var waves := _director.get(&"_waves") as WaveDirector
-				var layout := arena.layout
-				var place := "tier %d seed %d room %d %s%s" % [tier, seed, room + 1, _director.room_info().get("template", &""), " mirrored" if _director.room_info().get("mirrored", false) else ""]
-				seen[StringName(_director.room_info().get("template", &""))] = true
-				var widest := 0.0
-				for index in waves.wave_count:
-					for entry in waves.wave_def(index).entries:
-						if entry != null and entry.scene != null:
-							widest = maxf(widest, waves._body_width(entry.scene, entry.elite > 0))
-				widest_seen = maxf(widest_seen, widest)
-				var navs: Array[RoomNav] = [arena.nav.with_radius(0.45)]
-				if widest + Enemy.NAV_MARGIN > 0.46:
-					navs.append(arena.nav.with_radius(widest + Enemy.NAV_MARGIN))
-				var from := layout.player_spawn
-				var spots: Array[Vector2] = []
-				for rect: Rect2 in decree.get(&"sections") as Array:
-					var quarter := rect.size * 0.25
-					for offset in [Vector2.ZERO, Vector2(-quarter.x, -quarter.y), Vector2(quarter.x, -quarter.y), Vector2(-quarter.x, quarter.y), Vector2(quarter.x, quarter.y)]:
-						spots.append(rect.get_center() + offset)
-				for way in layout.entry_points:
-					spots.append(_way_end(layout, way))
-				# What each body reached as the room began.
-				var reached: Array = []
-				for nav in navs:
-					var ok: Array[bool] = []
-					for spot in spots:
-						ok.append(layout.is_free(spot, nav.agent_radius) and _walks(nav, from, spot))
-					reached.append(ok)
-				var due := int(decree.get(&"falls_due"))
-				for fall in due:
-					var next := int(decree.call(&"next_section"))
-					if next < 0:
-						break
-					decree.call(&"_warn", next)
-					decree.call(&"_fall", next)
-					falls += 1
-					for n in navs.size():
-						for s in spots.size():
-							if reached[n][s] and layout.is_free(spots[s], navs[n].agent_radius) and not _walks(navs[n], from, spots[s]):
-								cut.append("%s: fall %d (section %d): %s cut off for a body of %.2f" % [place, fall + 1, next, spots[s], navs[n].agent_radius])
+				var template := StringName(_director.room_info().get("template", &""))
+				seen[template] = true
+				var place := "tier %d seed %d room %d %s%s" % [tier, seed, room + 1, template, " mirrored" if _director.room_info().get("mirrored", false) else ""]
+				_walk_its_falls(decree, place, (CapitalRooms.TIER_1 + CapitalRooms.TIER_2).has(template), cut, tally)
 			_close()
-	print("test_capital31: %d falls, %d cut, the widest body %.2f" % [falls, cut.size(), widest_seen])
+	print("test_capital31: %d falls (%d sections), %d down at the starts, %d cut, the widest body %.2f" % [tally["falls"], tally["sections"], tally["starts"], cut.size(), tally["widest"]])
 	for template: StringName in CapitalRooms.TIER_1 + CapitalRooms.TIER_2:
 		check(seen.has(template), "control: %s among the rooms" % template)
-	check(falls >= 20, "control: falls %d" % falls)
-	check(widest_seen >= 0.7, "control: a brute's body among the waves (%.2f)" % widest_seen)
+	check(int(tally["falls"]) >= 20, "control: falls %d" % tally["falls"])
+	check(int(tally["sections"]) > int(tally["falls"]), "control: §8ям.6 (31.11d) the falls by pairs: %d sections in %d" % [tally["sections"], tally["falls"]])
+	check(int(tally["starts"]) > 0, "control: rooms came in part fallen: %d sections" % tally["starts"])
+	check(float(tally["widest"]) >= 0.7, "control: a brute's body among the waves (%.2f)" % tally["widest"])
 	check(cut.is_empty(), "§8ям.6 no fall cuts the floor off the door: %d cut, first %s" % [cut.size(), cut.slice(0, 3)])
 	return true
+
+
+## One room of the decree's (the test above): the bodies by its waves, its spots
+## (five a section, its ways' walk ends) reached from the hero's spawn as it came
+## in; its ways reached with its start's sections down (`own_room`: the ways on
+## its outer walls; a forced decree's corridors have theirs on inner ones); its
+## falls by its own order one by one, every reached spot reached still - each
+## miss into `cut`, the counts into `tally`.
+func _walk_its_falls(decree: Decree, place: String, own_room: bool, cut: Array[String], tally: Dictionary) -> void:
+	var arena := _director.get(&"_arena") as Arena
+	var waves := _director.get(&"_waves") as WaveDirector
+	var layout := arena.layout
+	var widest := 0.0
+	for index in waves.wave_count:
+		for entry in waves.wave_def(index).entries:
+			if entry != null and entry.scene != null:
+				widest = maxf(widest, waves._body_width(entry.scene, entry.elite > 0))
+	tally["widest"] = maxf(float(tally["widest"]), widest)
+	var navs: Array[RoomNav] = [arena.nav.with_radius(0.45)]
+	if widest + Enemy.NAV_MARGIN > 0.46:
+		navs.append(arena.nav.with_radius(widest + Enemy.NAV_MARGIN))
+	var from := layout.player_spawn
+	var spots: Array[Vector2] = []
+	for rect: Rect2 in decree.get(&"sections") as Array:
+		var quarter := rect.size * 0.25
+		for offset in [Vector2.ZERO, Vector2(-quarter.x, -quarter.y), Vector2(quarter.x, -quarter.y), Vector2(-quarter.x, quarter.y), Vector2(quarter.x, quarter.y)]:
+			spots.append(rect.get_center() + offset)
+	for way in layout.entry_points:
+		spots.append(_way_end(layout, way))
+	var reached: Array = []
+	for nav in navs:
+		var ok: Array[bool] = []
+		for spot in spots:
+			ok.append(layout.is_free(spot, nav.agent_radius) and _walks(nav, from, spot))
+		reached.append(ok)
+	tally["starts"] = int(tally["starts"]) + (decree.get(&"fallen_at_start") as Array).size()
+	for n in navs.size() if own_room else 0:
+		for way in layout.entry_points:
+			if not _walks(navs[n], from, _way_end(layout, way)):
+				cut.append("%s: at the start (%s down): the way in %s cut off for a body of %.2f" % [place, decree.get(&"fallen_at_start"), way, navs[n].agent_radius])
+	for fall in int(decree.get(&"falls_due")):
+		var next: Array[int] = decree.call(&"next_group")
+		if next.is_empty():
+			break
+		decree.call(&"_warn_group", next)
+		decree.call(&"_fall_group", next)
+		tally["falls"] = int(tally["falls"]) + 1
+		tally["sections"] = int(tally["sections"]) + next.size()
+		for n in navs.size():
+			for s in spots.size():
+				if reached[n][s] and layout.is_free(spots[s], navs[n].agent_radius) and not _walks(navs[n], from, spots[s]):
+					cut.append("%s: fall %d (sections %s): %s cut off for a body of %.2f" % [place, fall + 1, next, spots[s], navs[n].agent_radius])
 
 
 ## 31.11c (rules 8яи, EntryPoints.walk_clear: a way in's line clear for the

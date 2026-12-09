@@ -5,10 +5,14 @@
 ## A section by a door or a way in (`decree/capital_door_keep` 2 m from it) or
 ## under a thing (a column, a kit) never falls.
 ##
-## One falls after `decree/capital_period` 10-12 s from the last (the room's
-## draw) or sooner - as another 1/N of the room's enemies (its waves' table) is
-## down, N the falls that leave ~`decree/capital_keep` 40 % of its floor by its
-## last wave - never within `decree/capital_gap` 4 s of the last. Each is warned
+## The room comes in with `decree/capital_start` 3 sections down (31.11d). A fall
+## takes `decree/capital_group` 3 sections joined in a line under one crack
+## (31.11d: the author's rooms 12-35 s). The first cracks `decree/capital_first`
+## 1 s after the first wave is in; the next `decree/capital_period` 10-12 s
+## after the last (the room's draw) or sooner - as another 1/N of the room's
+## enemies (its waves' table) is down, N the falls that leave
+## ~`decree/capital_keep` 40 % of its floor - never within `decree/capital_gap`
+## 4 s of the last. Each is warned
 ## `decree/capital_warn` 3 s: its outline red and filling (a danger's telegraph),
 ## cracks, dust, a tremble; the enemies keep off it and walk off it ([РЕШЕНИЕ]:
 ## else every fall kills a crowd for free) - one stunned, flung or held stays and
@@ -33,6 +37,14 @@ const KNOBS := {
 	&"decree/capital_warn": 3.0,
 	&"decree/capital_keep": 0.4,
 	&"decree/capital_door_keep": 2.0,
+	## §8ям.6 (31.11d, the critic's measure: the author's rooms 19-35 s, 94 % of
+	## the floor left at the last wave): the sections of one fall, joined in a line
+	## under one crack; the sections down as the room is entered.
+	&"decree/capital_group": 3.0,
+	&"decree/capital_start": 3.0,
+	## The first crack this long after the first wave is in, s (not the clock's
+	## 10-12 s; the lead's (а)); below 0: by the clock and the kills as the rest.
+	&"decree/capital_first": 1.0,
 }
 ## The places of its rooms by tier (CapitalRooms).
 const EDGE_NEAR := 1.5
@@ -69,12 +81,25 @@ const PIT_EDGE_PATH := "res://art/pit_edge.gd"
 var sections: Array[Rect2] = []
 var can_fall: Array[bool] = []
 var fallen: Array[bool] = []
-## The section warned now (-1 none), its time left; the falls the room has (N).
+## The section warned now (-1 none; the first of `cracked`), its time left; the
+## sections the room's falls take (the ones down at its start among them).
 var warned: int = -1
 var warn_left: float = 0.0
 var falls_due: int = 0
+## §8ям.6 (31.11d): every section under the crack now (decree/capital_group in a
+## line); the sections down as the room was entered.
+var cracked: Array[int] = []
+var fallen_at_start: Array[int] = []
 
 var _order: Array[int] = []
+## The sections across a row (lay_sections: a section's index is row * this + column).
+var _columns: int = 1
+## The falls of the fight (cracks) the room has, and those come - the kills'
+## share of the room's enemies brings each (1/N).
+var _cracks_due: int = 1
+var _cracks_done: int = 0
+## Seconds since the room's first wave came in (-1 not yet).
+var _first_in: float = -1.0
 ## The floor's walking grid (_lay_floor_grid): its corner, its cells across and
 ## down (0: not laid), each cell's room to stand; per walker, the cells it
 ## reached from the doors as the room began.
@@ -93,8 +118,8 @@ var _killed: int = 0
 ## §8ям.6: the enemies walking off the cracked section now (Enemy.walk_off).
 var _walking: Array[Enemy] = []
 var _telegraph: Telegraph
-var _cracks: MeshInstance3D
-var _dust: CPUParticles3D
+var _cracks: Array[MeshInstance3D] = []
+var _dusts: Array[CPUParticles3D] = []
 var _fight_over: bool = false
 
 
@@ -116,6 +141,11 @@ func begin() -> void:
 	counters["sections"] = 0.0
 	counters["fell"] = 0.0
 	counters["edge_damage"] = 0.0
+	# §8ям.6 (31.11d): the room comes in part fallen - its rule seen from the first
+	# frame, somewhere to throw them at once.
+	_collapse_at_start()
+	_cracks_due = maxi(ceili(float(falls_due - fallen.count(true)) / float(_group_size())), 1)
+	_cracks_done = 0
 	if not Events.enemy_died.is_connected(_on_enemy_died):
 		Events.enemy_died.connect(_on_enemy_died)
 	if not Events.enemy_fell.is_connected(_on_enemy_fell):
@@ -131,32 +161,40 @@ func tick(delta: float) -> void:
 	if layout == null or _fight_over:
 		return
 	_since_fall += delta
-	if warned >= 0:
+	if _first_in >= 0.0:
+		_first_in += delta
+	elif is_instance_valid(waves) and not waves.get_enemies().is_empty():
+		_first_in = 0.0
+	if not cracked.is_empty():
 		warn_left -= delta
 		_show_warning(delta)
 		_walk_off()
 		if warn_left <= 0.0:
-			_fall(warned)
+			_fall_group(cracked.duplicate())
 		return
 	if fallen.count(true) >= falls_due:
 		return
 	var gap := knob(&"decree/capital_gap")
 	var warn := knob(&"decree/capital_warn")
-	# The next by the clock, or sooner by the kills (1/N of the room's enemies).
+	# The next by the clock, or sooner by the kills (1/N of the room's enemies);
+	# the first decree/capital_first after the first wave is in (31.11d).
+	var first := knob(&"decree/capital_first")
+	var by_first := first >= 0.0 and _cracks_done == 0 and _first_in >= first
 	var by_clock := _since_fall + warn >= _period
-	var by_kills := _killed * falls_due >= (fallen.count(true) + 1) * _enemies_total
-	if (by_clock or by_kills) and _since_fall + warn >= gap:
-		var next := next_section()
-		if next >= 0:
-			_warn(next)
+	var by_kills := _killed * _cracks_due >= (_cracks_done + 1) * _enemies_total
+	if (by_first or by_clock or by_kills) and _since_fall + warn >= gap:
+		var next := next_group()
+		if not next.is_empty():
+			_warn_group(next)
 
 
 func cleared() -> void:
 	# The fight over: no more falls; one warned stays whole.
 	_fight_over = true
-	if warned >= 0:
-		_unblock(sections[warned])
-		warned = -1
+	for index in cracked:
+		_unblock(sections[index])
+	cracked.clear()
+	warned = -1
 	_clear_warning()
 	_end_walks()
 
@@ -190,6 +228,7 @@ func lay_sections() -> void:
 		doors.append(door)
 	for point in layout.entry_points:
 		doors.append(point)
+	_columns = xs.size() - 1
 	for j in zs.size() - 1:
 		for i in xs.size() - 1:
 			var rect := Rect2(xs[i], zs[j], xs[i + 1] - xs[i], zs[j + 1] - zs[j])
@@ -256,23 +295,76 @@ func fall_order() -> Array[int]:
 ## (_keeps_floor_joined); -1 none.
 func next_section() -> int:
 	for index in _order:
-		if fallen[index] or index == warned:
+		if fallen[index] or cracked.has(index):
 			continue
 		if _keeps_floor_joined(index):
 			return index
 	return -1
 
 
-## With `index` fallen too (-1: as it is), every cell of the floor that a
-## walker's body (_walkers) reached from the doors as the room began - a way's
-## in among them - it reaches still, but those under the pits and by their edges. §8ям.6 (31.11c, the
-## critic's soak 31.19 on tier 2: t2_capital_shop, 4 runs of 4 stuck - its back
-## corner behind a lathe cut off by falls the sections' shared sides called
-## joined): the floor is joined by its walking, the things on it in its way.
+## §8ям.6 (31.11d): the next fall's sections - decree/capital_group of them (no
+## more than the falls due leave) joined in a line, a row's or a column's, under
+## one crack; the first by the order that has such a line keeping the floor
+## joined, a shorter line only when no full one does; [] none.
+func next_group() -> Array[int]:
+	var size := mini(_group_size(), falls_due - fallen.count(true))
+	for length in range(size, 0, -1):
+		for index in _order:
+			if fallen[index] or cracked.has(index):
+				continue
+			for line in _lines_through(index, length):
+				if _keeps_group_joined(line):
+					return line
+	return []
+
+
+## The fall's size (decree/capital_group, 1-3).
+func _group_size() -> int:
+	return clampi(roundi(knob(&"decree/capital_group")), 1, 3)
+
+
+## The lines of `length` sections through `index` that may fall now: a row's
+## (left to right), then a column's (top to bottom).
+func _lines_through(index: int, length: int) -> Array:
+	var lines: Array = []
+	var rows := ceili(float(sections.size()) / float(maxi(_columns, 1)))
+	var column := index % _columns
+	@warning_ignore("integer_division")
+	var row := index / _columns
+	for along: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+		for back in length:
+			var line: Array[int] = []
+			for step in length:
+				var at := Vector2i(column, row) + along * (step - back)
+				if at.x < 0 or at.x >= _columns or at.y < 0 or at.y >= rows:
+					break
+				var k := at.y * _columns + at.x
+				if k >= sections.size() or not can_fall[k] or fallen[k] or cracked.has(k):
+					break
+				line.append(k)
+			if line.size() == length and not lines.has(line):
+				lines.append(line)
+	return lines
+
+
+## With `index` fallen too (-1: as it is): _keeps_group_joined([index]).
 func _keeps_floor_joined(index: int) -> bool:
+	var group: Array[int] = []
+	if index >= 0:
+		group.append(index)
+	return _keeps_group_joined(group)
+
+
+## With `group` fallen too, every cell of the floor that a walker's body
+## (_walkers) reached from the doors as the room began - the ways in among them -
+## it reaches still, but those under the pits and by their edges. §8ям.6 (31.11c,
+## the critic's soak 31.19 on tier 2: t2_capital_shop, 4 runs of 4 stuck - its
+## back corner behind a lathe cut off by falls the sections' shared sides called
+## joined): the floor is joined by its walking, the things on it in its way.
+func _keeps_group_joined(group: Array[int]) -> bool:
 	_lay_floor_grid()
 	for walker in _walkers.size():
-		var open := _open_cells(_walkers[walker], index)
+		var open := _open_cells(_walkers[walker], group)
 		var reached := _from_doors(open)
 		var at_start := _reached_at_start[walker]
 		for cell in open.size():
@@ -343,14 +435,14 @@ func _widest_body() -> float:
 	return widest
 
 ## The cells a body of `radius` stands in with the fallen sections, the cracked
-## one and `index` (-1 none) down - none within `radius` of their edges.
-func _open_cells(radius: float, index: int) -> PackedByteArray:
+## ones and `group` down - none within `radius` of their edges.
+func _open_cells(radius: float, group: Array[int]) -> PackedByteArray:
 	var open := PackedByteArray()
 	open.resize(_clearance.size())
 	for cell in _clearance.size():
 		open[cell] = 1 if _clearance[cell] >= radius else 0
 	for k in sections.size():
-		if fallen[k] or k == warned or k == index:
+		if fallen[k] or cracked.has(k) or group.has(k):
 			var near := sections[k].grow(radius)
 			var first := Vector2i(floori((near.position.x - _grid_from.x) / FLOOR_STEP), floori((near.position.y - _grid_from.y) / FLOOR_STEP))
 			var last := Vector2i(ceili((near.end.x - _grid_from.x) / FLOOR_STEP), ceili((near.end.y - _grid_from.y) / FLOOR_STEP))
@@ -415,29 +507,51 @@ static func _apart(at: Vector2, rect: Rect2) -> float:
 # --- the warning -------------------------------------------------------------------
 
 func _warn(index: int) -> void:
-	warned = index
+	var group: Array[int] = [index]
+	_warn_group(group)
+
+
+## §8ям.6 (31.11d): `group`'s sections cracked under one crack - each its cracks
+## and dust, one outline round them all (a line: one rect), one tremble.
+func _warn_group(group: Array[int]) -> void:
+	cracked = group.duplicate()
+	warned = group[0]
 	warn_left = knob(&"decree/capital_warn")
-	# Its floor off the enemies' ways from now (they keep off it, walk off it).
-	_block(sections[index])
-	_cracks = _make_cracks(sections[index])
-	own(_cracks)
-	_dust = _make_dust(sections[index], 14, 1.6)
-	own(_dust)
-	_dust.emitting = true
+	for index in group:
+		# Its floor off the enemies' ways from now (they keep off it, walk off it).
+		_block(sections[index])
+		var cracks := _make_cracks(sections[index])
+		own(cracks)
+		_cracks.append(cracks)
+		var dust := _make_dust(sections[index], 14, 1.6)
+		own(dust)
+		dust.emitting = true
+		_dusts.append(dust)
 	Events.camera_shake_requested.emit(SHAKE * 0.4)
 
 
+## The rect round the cracked sections (a line of them: theirs merged).
+func _cracked_rect() -> Rect2:
+	var rect := sections[cracked[0]]
+	for index in cracked:
+		rect = rect.merge(sections[index])
+	return rect
+
+
 func _show_warning(_delta: float) -> void:
-	var rect := sections[warned]
 	var share := 1.0 - clampf(warn_left / maxf(knob(&"decree/capital_warn"), 0.01), 0.0, 1.0)
-	_telegraph.show_polygon(_outline(rect), lerpf(0.25, Telegraph.ALPHA_ZONE, share))
-	if _cracks != null and is_instance_valid(_cracks):
+	_telegraph.show_polygon(_outline(_cracked_rect()), lerpf(0.25, Telegraph.ALPHA_ZONE, share))
+	for k in _cracks.size():
+		var cracks := _cracks[k]
+		if cracks == null or not is_instance_valid(cracks) or k >= cracked.size():
+			continue
+		var rect := sections[cracked[k]]
 		# Its cracks darken and its slab trembles more as it comes.
-		var material := _cracks.material_override as StandardMaterial3D
+		var material := cracks.material_override as StandardMaterial3D
 		if material != null:
 			material.albedo_color.a = lerpf(0.25, 0.95, share)
 		var tremble := 0.012 * share
-		_cracks.position = Vector3(rect.get_center().x + randf_range(-tremble, tremble), 0.012, rect.get_center().y + randf_range(-tremble, tremble))
+		cracks.position = Vector3(rect.get_center().x + randf_range(-tremble, tremble), 0.012, rect.get_center().y + randf_range(-tremble, tremble))
 
 
 ## §8ям.6 (31.11b; QA's seed 30601: a creep standing mid-section, nudged, fell
@@ -448,7 +562,7 @@ func _show_warning(_delta: float) -> void:
 func _walk_off() -> void:
 	if not is_instance_valid(waves):
 		return
-	var rect := sections[warned]
+	var rect := _cracked_rect()
 	for node in waves.get_enemies():
 		var enemy := node as Enemy
 		if enemy == null or not is_instance_valid(enemy) or _walking.has(enemy) or not _on(enemy.global_position, rect):
@@ -524,41 +638,69 @@ func _off_goal(enemy: Enemy, rect: Rect2) -> Vector3:
 func _clear_warning() -> void:
 	if _telegraph != null and is_instance_valid(_telegraph):
 		_telegraph.clear()
-	if _cracks != null and is_instance_valid(_cracks):
-		_cracks.queue_free()
-	_cracks = null
-	if _dust != null and is_instance_valid(_dust):
-		_dust.emitting = false
+	for cracks in _cracks:
+		if cracks != null and is_instance_valid(cracks):
+			cracks.queue_free()
+	_cracks.clear()
+	for dust in _dusts:
+		if dust != null and is_instance_valid(dust):
+			dust.emitting = false
+	_dusts.clear()
 
 
 # --- the fall ------------------------------------------------------------------------
 
 func _fall(index: int) -> void:
-	var rect := sections[index]
+	var group: Array[int] = [index]
+	_fall_group(group)
+
+
+## §8ям.6 (31.11d): `group`'s sections down at once - one fall of the fight
+## (its period drawn anew, the kills' share counted), each its pit; `quiet`: the
+## room's start (decree/capital_start) - no dust, no shake, no fall counted.
+func _fall_group(group: Array[int], quiet: bool = false) -> void:
 	# Whoever is still on it falls with it, its walk off or not.
 	_end_walks()
+	for index in cracked:
+		if not group.has(index):
+			_unblock(sections[index])
+	cracked.clear()
 	warned = -1
-	fallen[index] = true
-	_since_fall = 0.0
-	_period = _draw_period()
+	if not quiet:
+		_since_fall = 0.0
+		_period = _draw_period()
+		_cracks_done += 1
 	_clear_warning()
-	count("sections")
+	var whole := sections[group[0]]
+	for index in group:
+		fallen[index] = true
+		whole = whole.merge(sections[index])
 	# The hero on it: set out beside it (its edge a wall to him).
-	if is_instance_valid(player) and _on(player.global_position, rect):
+	if is_instance_valid(player) and _on(player.global_position, whole):
 		var at := _local(player.global_position)
-		var out := at + _way_off(rect, at) * (_distance_off(rect, at) + SET_OUT)
+		var out := at + _way_off(whole, at) * (_distance_off(whole, at) + SET_OUT)
 		var world := arena.to_global(Vector3(out.x, 0.0, out.y))
 		if player.has_method(&"teleport"):
 			player.call(&"teleport", Vector3(world.x, player.global_position.y, world.z))
 		else:
 			player.global_position = Vector3(world.x, player.global_position.y, world.z)
-	# The enemies on it go down with it.
+	for index in group:
+		_pit(index, quiet)
+	if not quiet:
+		Events.camera_shake_requested.emit(SHAKE)
+
+
+## Section `index` a pit: the enemies on it go down with it, the flung fall
+## (drops), nobody walks in (rail), never the hero (edge); its look.
+func _pit(index: int, quiet: bool) -> void:
+	var rect := sections[index]
+	if not quiet:
+		count("sections")
 	if is_instance_valid(waves):
 		for node in waves.get_enemies():
 			var enemy := node as Enemy
 			if enemy != null and is_instance_valid(enemy) and _on(enemy.global_position, rect) and not enemy.is_held():
 				enemy.call(&"_fall", Enemy.SHAFT_TAG)
-	# A pit now: the flung fall (drops), nobody walks in (rail), never the hero (edge).
 	layout.drops.append(rect)
 	_unblock(rect)
 	_refresh_nav(rect)
@@ -573,11 +715,46 @@ func _fall(index: int) -> void:
 			var edge: Variant = edge_script.call(&"build", rect, geometry(), [] as Array[Vector2], false)
 			if edge is Node:
 				_owned.append(edge)
-	var burst := _make_dust(rect, 40, 0.9)
-	own(burst)
-	burst.one_shot = true
-	burst.emitting = true
-	Events.camera_shake_requested.emit(SHAKE)
+	if not quiet:
+		var burst := _make_dust(rect, 40, 0.9)
+		own(burst)
+		burst.one_shot = true
+		burst.emitting = true
+
+
+## §8ям.6 (31.11d): decree/capital_start sections down as the room is entered, one
+## by one by the order and the floor's joins (as a fall's), none with a wave's
+## spawn mark, an enemy or the hero on it.
+func _collapse_at_start() -> void:
+	var start := mini(roundi(knob(&"decree/capital_start")), falls_due)
+	fallen_at_start.clear()
+	for _n in start:
+		var picked := -1
+		for index in _order:
+			if fallen[index] or not _empty_at_start(sections[index]):
+				continue
+			if _keeps_floor_joined(index):
+				picked = index
+				break
+		if picked < 0:
+			break
+		var group: Array[int] = [picked]
+		_fall_group(group, true)
+		fallen_at_start.append(picked)
+
+
+## No spawn mark of a wave's, no enemy, not the hero on `rect`.
+func _empty_at_start(rect: Rect2) -> bool:
+	for mark in layout.enemy_spawns:
+		if rect.grow(1.0).has_point(mark):
+			return false
+	if is_instance_valid(player) and rect.grow(1.0).has_point(_local(player.global_position)):
+		return false
+	if is_instance_valid(waves):
+		for node in waves.get_enemies():
+			if is_instance_valid(node) and rect.grow(1.0).has_point(_local((node as Node3D).global_position)):
+				return false
+	return true
 
 
 func _bodies(rect: Rect2, index: int) -> void:
