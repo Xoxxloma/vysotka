@@ -141,6 +141,7 @@ var cabin: Node3D
 var _left: float = 0.0
 var _clock: float = 0.0
 var _rng := RandomNumberGenerator.new()
+var _seed_base: int = 0
 var _cables: Array[Node3D] = []
 var _cable_turns: Array[float] = []
 var _lens: MeshInstance3D
@@ -188,7 +189,10 @@ static func make(layout: RoomLayout, shaft: Rect2, floor_top: float) -> FreightL
 	lift.name = NAME
 	lift.hole = shaft
 	lift.top = floor_top
-	lift._rng.seed = hash([String(layout.id), shaft, Time.get_ticks_usec()])
+	# The lead after task 33's full check: its draws by the room (its dress seed),
+	# each pass's by its number (_warn) - not by the clock: a test, a bot's seed the same.
+	lift._seed_base = hash([layout.dress_seed, String(layout.id), shaft])
+	lift._rng.seed = lift._seed_base
 	lift.tier2 = String(layout.id).begins_with(RoomTemplates.T2_PREFIX)
 	return lift
 
@@ -282,6 +286,7 @@ func floor_point() -> Vector3:
 
 func _warn() -> void:
 	phase = Phase.WARN
+	_rng.seed = hash([_seed_base, passes])
 	up = choose_up()
 	_left = tuned(&"lift/warn")
 	_lamp(true)
@@ -481,7 +486,8 @@ static func cut(root: Node) -> void:
 		meshes.append(root)
 	for node in meshes:
 		var mesh := node as MeshInstance3D
-		if mesh.mesh == null:
+		# A figure's see-through copies (SeeThrough: its silhouette behind a thing) keep their own.
+		if mesh.mesh == null or SeeThrough.is_copy(mesh):
 			continue
 		if not mesh.has_meta(META_SOURCES):
 			var sources: Array[Material] = []
@@ -501,8 +507,24 @@ static func cut(root: Node) -> void:
 			mesh.set_surface_override_material(surface, cut_material(source, from, band))
 
 
-## `source` as lift_cut.gdshader, cut at `from` over `band` (world metres).
+## `source` as lift_cut.gdshader, cut at `from` over `band` (world metres); a
+## character's toon (the meat proxy's) its own copy with toon.gdshader's cut on,
+## its ink line's too - its look kept.
 static func cut_material(source: Material, from: float, band: float) -> ShaderMaterial:
+	var toon := source as ShaderMaterial
+	if toon != null and toon.shader == ArtToon.TOON_SHADER:
+		var own := toon.duplicate() as ShaderMaterial
+		own.set_shader_parameter(&"cut_from", from)
+		own.set_shader_parameter(&"cut_band", band)
+		var ink := own.next_pass as ShaderMaterial
+		if ink != null and ink.shader == ArtToon.INK_SHADER:
+			ink = ink.duplicate() as ShaderMaterial
+			ink.set_shader_parameter(&"cut_from", from)
+			ink.set_shader_parameter(&"cut_band", band)
+			own.next_pass = ink
+		# As every toon: it follows the knobs of its light (ArtToon._on_tuning).
+		ArtToon.adopt(own)
+		return own
 	var copy := ShaderMaterial.new()
 	copy.shader = CUT_SHADER
 	var paint := source as BaseMaterial3D
@@ -624,7 +646,9 @@ func _hang_figure() -> void:
 	rubber.roughness = 0.6
 	_figure_cable.material_override = rubber
 	load.add_child(_figure_cable)
-	cut(_figure_cable)
+	# Its figure (built by now: its port), the port's bits and this cable - all of
+	# the load dissolves over the cut (the lead: the meat proxy rose whole over it).
+	cut(load)
 
 
 ## The band of light on the well's four walls, its middle at `y` (the floor's

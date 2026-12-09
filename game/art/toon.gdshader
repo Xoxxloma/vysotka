@@ -98,6 +98,13 @@ uniform float ink_line_from : hint_range(0.0, 0.5) = 0.08;
 uniform float ink_line_soft : hint_range(0.0, 0.5) = 0.06;
 uniform float ink_line_lod : hint_range(0.0, 4.0) = 0.75;
 uniform vec3 ink_color : source_color = vec3(0.02, 0.02, 0.03);
+// The lead after task 33's full check (the freight lift's meat proxy): an optional
+// cut - over `cut_from` (world metres) the body dissolves over `cut_band` in the
+// lift's 4 x 4 dither (lift_cut.gdshader). 1000 by default: no cut; only the copies
+// of the figure's materials in the lift's cabin set it (FreightLift.cut_material).
+uniform float cut_from = 1000.0;
+uniform float cut_band : hint_range(0.0, 4.0) = 0.6;
+const float CUT_BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 
 vec3 to_srgb(vec3 c) {
 	c = max(c, vec3(0.0));
@@ -130,6 +137,14 @@ float light_step(float lit, float top) {
 }
 
 void fragment() {
+	if (cut_from < 999.0) {
+		float height = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+		int cut_x = int(FRAGCOORD.x) % 4;
+		int cut_y = int(FRAGCOORD.y) % 4;
+		if (height > cut_from + cut_band * (CUT_BAYER[cut_y * 4 + cut_x] + 0.5) / 16.0) {
+			discard;
+		}
+	}
 	vec3 sharp = albedo_color.rgb;
 	vec3 blurred = albedo_color.rgb;
 	vec3 patch = albedo_color.rgb;

@@ -69,6 +69,8 @@ func _lift(arena: Arena) -> FreightLift:
 
 
 func test_a_warning_then_a_pass_then_it_is_gone() -> bool:
+	# Its cabin's cargo (the meat proxy's cut: test_a_still_meat_proxy_its_cable_up_the_shaft).
+	Tuning.add_modifier(SOURCE, &"lift/meat_chance", Tuning.Op.SET, 0.0)
 	Events.lift_warned.connect(_on_warned)
 	Events.lift_passed.connect(_on_passed)
 	Events.lift_clanged.connect(_on_clanged)
@@ -233,8 +235,61 @@ func test_a_still_meat_proxy_its_cable_up_the_shaft() -> bool:
 		check(figure.cable != null and not figure.cable.visible, "not its cable down to the floor")
 	if cable != null:
 		check(cable.get_aabb().end.y > 5.0, "the cable going up: %.1f m" % cable.get_aabb().end.y)
+	# The lead after task 33's full check: the figure, its port's bits and its cable
+	# dissolve over the cut as the rest of the cabin (the figure its toon's own cut,
+	# its ink line's too).
+	var uncut: Array[String] = []
+	for node in load.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if SeeThrough.is_copy(mesh):
+			# Its see-through copy keeps its own silhouette material (not the body's toon).
+			check(not _cut_at(mesh.get_active_material(0), FreightLift.tuned(&"lift/cut_from")), "its see-through copy %s keeps its own" % mesh.name)
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			if not _cut_at(mesh.get_active_material(surface), FreightLift.tuned(&"lift/cut_from")):
+				uncut.append("%s/%d" % [load.get_path_to(mesh), surface])
+	check(uncut.is_empty(), "the meat proxy, its port and cable cut over %.1f m: uncut %s" % [FreightLift.tuned(&"lift/cut_from"), uncut])
 	var flats: FreightLift = await _warned(&"kitchen_v2", {&"lift/empty_chance": 0.0, &"lift/meat_chance": 1.0})
 	check(flats != null and not flats.loaded.has(FreightLift.MEAT), "tier 1: none")
+	return true
+
+
+## `material` dissolving over `from`: lift_cut.gdshader's, or a toon's with its cut
+## on (and its ink line's).
+func _cut_at(material: Material, from: float) -> bool:
+	var shader := material as ShaderMaterial
+	if shader == null or not is_equal_approx(float(shader.get_shader_parameter(&"cut_from")), from):
+		return false
+	if shader.shader == FreightLift.CUT_SHADER:
+		return true
+	if shader.shader != ArtToon.TOON_SHADER:
+		return false
+	var ink := shader.next_pass as ShaderMaterial
+	return ink == null or is_equal_approx(float(ink.get_shader_parameter(&"cut_from")), from)
+
+
+## The lead after task 33's full check: the lift's draws by its room - the same
+## room the same loads pass by pass, never the clock's; another dress seed, others.
+func test_its_draws_by_the_room() -> bool:
+	var first: Array = []
+	for attempt in 2:
+		var lift: FreightLift = await _warned(&"t2_lathe_hall", {&"lift/empty_chance": 0.0, &"lift/meat_chance": 0.0})
+		check(lift != null, "control: the lift")
+		if lift == null:
+			return true
+		var drawn := [lift.up, lift.loaded.duplicate()]
+		if attempt == 0:
+			first = drawn
+		else:
+			check_eq(drawn, first, "the same room: the same first pass (no clock in its seed)")
+	var one := RoomTemplates.make(&"t2_lathe_hall")
+	var other := RoomTemplates.make(&"t2_lathe_hall")
+	other.dress_seed = 17
+	var a := FreightLift.make(one, one.shaft, 0.0)
+	var b := FreightLift.make(other, other.shaft, 0.0)
+	check(a.get(&"_seed_base") != b.get(&"_seed_base"), "another dress seed: another draw")
+	a.free()
+	b.free()
 	return true
 
 
