@@ -138,7 +138,9 @@ $testLogs = @()
 if ($Filter -or $Chunks -le 1) {
     $testArgs = $testBase
     if ($Filter) { $testArgs += @("--", $Filter) }
-    Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 1500 `
+    # One process for every file it runs (the tech pass's T5, game-developer's measure: chunk 1 of 149 files
+    # 1356 s with the caches let go; all QA's sets as a filter ~1450 s): 4500 s. A chunk keeps its 1500.
+    Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 4500 `
         -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
     $testLogs += Join-Path $logs "4-tests.out.log"
 } else {

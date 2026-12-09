@@ -53,6 +53,11 @@ def summary(name, rows, caches):
     peak = max(files, key=lambda r: r[1].get("static_mb", 0.0))
     total = sum(v.get("sec", 0.0) for _f, v in files)
     out.append("%s: %d files, %.0f s; peak static %.1f MB after %s" % (name, len(files), total, peak[1].get("static_mb", 0.0), peak[0]))
+    # before_mb: a file's memory before the caches let go - its real peak (static_mb comes after the letting go).
+    held = [r for r in files if "before_mb" in r[1]]
+    if held:
+        top = max(held, key=lambda r: r[1]["before_mb"])
+        out.append("  the real peak (before the caches let go): %.1f MB during %s" % (top[1]["before_mb"], top[0]))
     growth = []
     for i in range(1, len(rows)):
         before = rows[i - 1][1].get("static_mb", 0.0)
