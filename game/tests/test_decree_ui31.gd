@@ -244,3 +244,45 @@ func test_the_doors_say_what_is_behind() -> bool:
 			check(door.get_decrees().is_empty(), "§8ям.1 the vents' door: none")
 	check(paths >= 2, "control: the fork's ways: %d" % paths)
 	return true
+
+
+## The lead on the GIFs of «Капремонт»: the decree's plate first - a first
+## hint's card up as it begins goes away for its 3 s and comes after; in no
+## frame do the two lie on each other.
+func test_the_plate_before_a_hint() -> bool:
+	await _run(31802)
+	Settings.set_hints(true)
+	FirstHints.reset_seen()
+	var hints := _scene.find_child("FirstHints", true, false) as FirstHints
+	check(hints != null, "control: the game's first hints")
+	if hints == null:
+		return true
+	var room := 0
+	for index in _director.run.tier.size():
+		if room == 0 and Decree.fits(_director.run.tier.type_of(index + 1)) and index > 0:
+			room = index + 1
+	_director.run.room = room
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	check(hints.notice(FirstHints.MISFIRE), "control: a hint met")
+	await frames(3)
+	check_eq(hints.current, FirstHints.MISFIRE, "control: its card up")
+	var overlay: RunOverlay = _scene.get(&"overlay")
+	_knob(&"decree/force", 3.0)
+	await frames(2)
+	check(String(overlay.decree_hud.call(&"plate_text")) != "", "control: the plate up")
+	var overlaps := 0
+	var hidden := true
+	for i in 200:
+		await frames(1)
+		var plate := overlay.decree_hud.call(&"plate") as Control
+		if hints.card.visible and plate.visible and hints.card.get_global_rect().intersects(plate.get_global_rect()):
+			overlaps += 1
+		if plate.visible and hints.card.visible:
+			hidden = false
+	check_eq(overlaps, 0, "§8ям.3 the plate and the card never on each other")
+	check(hidden, "the card away while the plate is up")
+	await seconds(1.0)
+	check_eq(hints.current, FirstHints.MISFIRE, "the card again after the plate, whole")
+	Settings.set_hints(true)
+	return true

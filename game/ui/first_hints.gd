@@ -41,6 +41,8 @@ const SHOW_SEC_OF: Dictionary[StringName, float] = {INSPECTOR: 3.5}
 ## as the next stamp lands (Inspector.stamps_landed).
 const URGENT: Array[StringName] = [INSPECTOR]
 const TITLE_KEY := &"FIRST_HINT_TITLE"
+## Rules §8ям.3: how long a decree's plate stays (ui/decree_hud.gd, no class_name).
+const DECREE_PLATE_SEC: float = preload("res://ui/decree_hud.gd").PLATE_SEC
 const LAYER := 55
 ## The director's states a card shows in.
 const SHOW_STATES: Array[int] = [RunDirector.State.FIGHT, RunDirector.State.CLEARED]
@@ -73,6 +75,10 @@ var _poll: float = 0.0
 var _gamepad: bool = false
 ## The house's plate up at the top (RunDirector.house_plate).
 var _plate_up: bool = false
+## Rules §8ям.3 (task 31; the lead on the GIFs of «Капремонт»: the hint's card
+## lay over the decree's rule): the seconds the decree's plate stays at the top
+## (ui/decree_hud.gd's PLATE_SEC) - no card meanwhile, the plate first.
+var _decree_left: float = 0.0
 ## RUN_IDS shown, by the run they were shown in (the director's RunState).
 var _run_seen: Dictionary[StringName, Object] = {}
 ## The stamps landed as the inspector's card came (its card goes with the next).
@@ -84,6 +90,7 @@ func setup(p_director: RunDirector, p_drum: DrumController) -> FirstHints:
 	drum = p_drum
 	if director != null:
 		director.house_plate.connect(_on_house_plate)
+		director.decree_started.connect(_on_decree_started)
 	return self
 
 
@@ -174,6 +181,7 @@ func _process(delta: float) -> void:
 		queue.clear()
 		_hide()
 		return
+	_decree_left = maxf(_decree_left - delta, 0.0)
 	_poll -= delta
 	if _poll <= 0.0:
 		_poll = POLL_SEC
@@ -207,7 +215,7 @@ func _notification(what: int) -> void:
 ## no plate of the house's memory at the top (§8ц.8: over room 1 a while - the
 ## critic on fca18c5: they lay on each other).
 func _may_show() -> bool:
-	if _plate_up or (director != null and not SHOW_STATES.has(int(director.state))):
+	if _plate_up or _decree_left > 0.0 or (director != null and not SHOW_STATES.has(int(director.state))):
 		return false
 	return not _story_playing()
 
@@ -291,6 +299,16 @@ func _look() -> void:
 
 func _on_house_plate(lines: Array[String], low: bool) -> void:
 	_plate_up = not lines.is_empty() and not low
+
+
+## §8ям.3: a decree began - its plate first; a card up now goes back to the
+## queue's front, whole, and comes again after the plate.
+func _on_decree_started(_id: StringName) -> void:
+	_decree_left = DECREE_PLATE_SEC
+	if current != &"":
+		queue.push_front(current)
+		_hide()
+		_gap = 0.0
 
 
 func _on_drum_fired(result: Dictionary) -> void:
