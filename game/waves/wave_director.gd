@@ -97,6 +97,10 @@ var _beat_left: float = 0.0
 ## Enemies of a wave that come later (WaveEntry.delay): {wave, time, scene, elite, apart};
 ## the ones sent through a way in also {way, due}: they step in at `due` on the room clock.
 var _pending: Array[Dictionary] = []
+## §8ян.2, 33.1: the room's enemies out of its count but still in it - the switched-off
+## fused (§8т.7), the queue's released (§8ям.8): children of this director, they
+## outlived their room (the fused in the rest) - stop() frees them.
+var _out_of_count: Array[Node3D] = []
 ## Seconds since start(): the clock of the ways in, which a new wave does not reset.
 var _room_time: float = 0.0
 ## Rules §8ям.8 (task 31, the decrees): a decree's say over the next wave -
@@ -165,6 +169,12 @@ func stop() -> void:
 	for enemy in _alive.duplicate():
 		if is_instance_valid(enemy):
 			enemy.queue_free()
+	# §8ян.2, 33.1 (the author's playtest of task-31d, seed 409562: a fused in the rest before
+	# the Brigade): the ones out of the count, still standing, go with their room too.
+	for enemy in _out_of_count:
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion():
+			enemy.queue_free()
+	_out_of_count.clear()
 	_alive.clear()
 	_wave_members.clear()
 	_pending.clear()
@@ -273,6 +283,7 @@ func _power_off_the_rest() -> void:
 	for enemy in _alive.duplicate():
 		enemy.call(&"power_off")
 		_alive.erase(enemy)
+		_out_of_count.append(enemy)
 
 
 ## Rules §8ям.8 (task 31): wave `wave` after the room's last - the room goes on
@@ -294,6 +305,8 @@ func wave_def(index: int) -> WaveDef:
 func release(enemy: Node3D) -> void:
 	_alive.erase(enemy)
 	_wave_members.erase(enemy)
+	if is_instance_valid(enemy):
+		_out_of_count.append(enemy)
 	# 31.13f (game-developer-3's find in the Queue): marked - a blow of its that
 	# lands after (a leap in the air, a lit fuse) hurts no one.
 	if is_instance_valid(enemy):

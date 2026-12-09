@@ -141,7 +141,9 @@ func pin() -> void:
 	# decree/force N, or RunDirector.start_decree in the room under way).
 	# Task 33.8: the upgrades and the loop's recharge at the catalog's numbers
 	# (upgrade/power 1, drum/cooldown_scale 1); a test of the two names its own.
-	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0, &"drum/cooldown_scale": 1.0}
+	# Rules §8ян.3 (task 33.2): the fused stays where the room put him
+	# (fused/regroup_sec 0); a test of his move nearer the fight names it.
+	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0, &"drum/cooldown_scale": 1.0, &"fused/regroup_sec": 0.0}
 	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:

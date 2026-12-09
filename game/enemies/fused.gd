@@ -2,7 +2,8 @@
 ## 8 December, question 41: «может вообще переработаем его в хилера? тогда он
 ## будет статичным ... аое будет огромный и нужно будет в первую очередь
 ## уничтожать их»): the fused (приросший) - a worker grown into his machine, the
-## workshops' healer. He never moves (no rail since then); the room's generator
+## workshops' healer. He never walks (no rail since then; §8ян.3: his aura empty,
+## he sinks and grows out nearer the fight - FusedRegroup); the room's generator
 ## puts him at a machine's spot (Workshops.fused_spots) or at a wall, there from
 ## the first wave (RunDirector, WaveDirector.adopt). His aura is the healer's
 ## (§8як.18, Support.aura_tick: every other enemy in it heals support/aura_heal
@@ -49,6 +50,13 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fused/aura_radius": 13.5,
 	## His close blow: 1 on, 0 none.
 	&"fused/strike": 1.0,
+	## Rules §8ян.3, task 33.2 (FusedRegroup): his aura empty this long (s, 0 never) - he grows out
+	## nearer the fight, no nearer the hero than regroup_hero_min (m), once in
+	## regroup_every (s); down and up regroup_sink (s) each.
+	&"fused/regroup_sec": 4.0,
+	&"fused/regroup_every": 8.0,
+	&"fused/regroup_hero_min": 5.0,
+	&"fused/regroup_sink": 0.4,
 }
 ## The second share of a thrown enemy's blow (its tag: no third).
 const THROW_TAG := &"fused_throw"
@@ -59,6 +67,7 @@ const ARM := "manipulator_arm"
 const LIMP_TILT := 0.45
 ## His cart under the cabinet (the stand-in's).
 const CART_HIGH := 0.18
+const REGROUP := preload("res://enemies/fused_regroup.gd")
 
 ## Blows struck (tests); switched off after the last wave.
 var strikes: int = 0
@@ -77,6 +86,8 @@ var healed_total: float = 0.0
 var held_sec: float = 0.0
 ## His aura's ring on the floor (AuraLook.RING_NAME).
 var _ring: MeshInstance3D
+## Task 33.2: his move nearer the fight when his aura holds no one.
+var regroup: REGROUP
 
 
 func _init() -> void:
@@ -91,6 +102,7 @@ func _ready() -> void:
 	# own, a body pressed into it pushed out by its own move (Enemy.rooted).
 	rooted = true
 	telegraph = make_telegraph()
+	regroup = REGROUP.new(self)
 	_period_left = tune(&"fused/period") * 0.5
 	_dress()
 	# §8як.9: his aura's ring (AuraLook), cut to the room's floor.
@@ -115,7 +127,7 @@ func _physics_process(delta: float) -> void:
 ## §8як.9: his aura acts while he lives and his machine runs (powered) - not
 ## stunned (the drum's stun, as the healer's).
 func has_aura() -> bool:
-	return powered and health != null and not health.is_dead() and _takes_space() and not is_stunned()
+	return powered and health != null and not health.is_dead() and _takes_space() and not is_stunned() and not (regroup != null and regroup.moving())
 
 
 ## His aura's reach (m).
@@ -177,6 +189,9 @@ func zone() -> PackedVector2Array:
 func _tick(delta: float) -> void:
 	move_velocity = Vector3.ZERO
 	if not powered:
+		return
+	# Task 33.2: under way nearer the fight - nothing else of his.
+	if regroup != null and regroup.tick(delta):
 		return
 	_take_knocked()
 	if _warn_left >= 0.0:
@@ -273,6 +288,8 @@ func power_off() -> void:
 	if not powered:
 		return
 	powered = false
+	if regroup != null:
+		regroup.cancel()
 	aura_members.clear()
 	if _ring != null:
 		_ring.visible = false

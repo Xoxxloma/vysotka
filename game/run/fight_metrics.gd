@@ -78,6 +78,7 @@ const ROLE_BRUTE := &"brute"
 const ROLE_SHOOTER := &"shooter"
 const ROLE_SUPPORT := &"support"
 const ROLE_CREEP := &"creep"
+const ROLE_FUSED := &"fused"
 const ENEMIES := &"enemies"
 
 ## Game seconds since the run began.
@@ -111,6 +112,10 @@ var _first_throw_room: Dictionary = {}
 ## as its charge wound up (-1: none).
 var _brute_state: Dictionary[int, int] = {}
 var _lure_obstacle: Dictionary[int, int] = {}
+## Task 33.6 (the critic, the lead): the room's fused - their entries in
+## _room["fused"] by instance id; the clock as the room began.
+var _fused_entry: Dictionary[int, Dictionary] = {}
+var _room_from: float = 0.0
 
 
 func attach(player: Node3D) -> void:
@@ -170,7 +175,12 @@ func begin_room(label: String = "") -> void:
 		},
 		"creeps": {"poised": 0, "hits_while_poised": 0},
 		"idle_sec": 0.0,
+		# §8ян.3, task 33.6: each fused where he first stood (x, z), the second of the room he
+		# died in (-1: alive), his moves nearer the fight (33.2, FusedRegroup).
+		"fused": [],
 	}
+	_fused_entry.clear()
+	_room_from = clock
 	_streak_first = -1.0
 	_streak_last = -1.0
 	_last_kind = ""
@@ -220,6 +230,10 @@ func tick(delta: float, fighting: bool) -> void:
 func room_record() -> Dictionary:
 	if _room.is_empty():
 		return {}
+	for id: int in _fused_entry:
+		var fused := instance_from_id(id)
+		if float(_fused_entry[id]["died_sec"]) < 0.0 and is_instance_valid(fused):
+			_fused_entry[id]["moves"] = _moves_of(fused)
 	var out := _room.duplicate(true)
 	out["punch_only_longest_sec"] = _round(maxf(out["punch_only_longest_sec"], _open_streak()))
 	out["idle_sec"] = _round(out["idle_sec"])
@@ -335,6 +349,9 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	var method := kill_method(hit)
 	_room["kills_by_method"][method] = int(_room["kills_by_method"].get(method, 0)) + 1
 	var id := enemy.get_instance_id()
+	if _fused_entry.has(id):
+		_fused_entry[id]["died_sec"] = _round(clock - _room_from)
+		_fused_entry[id]["moves"] = _moves_of(enemy)
 	if hit != null and hit.tag == Enemy.SHAFT_TAG and _thrown_lately(id):
 		_throw_into("shaft")
 	var brute := _brute_of(hit)
@@ -591,6 +608,9 @@ func _see(enemy: Enemy) -> void:
 				_room["brutes"]["seen"] += 1
 			ROLE_SHOOTER:
 				_room["shooters"]["seen"] += 1
+			ROLE_FUSED:
+				_fused_entry[id] = {"at": [_round(enemy.global_position.x), _round(enemy.global_position.z)], "died_sec": -1.0, "moves": 0}
+				(_room["fused"] as Array).append(_fused_entry[id])
 	if enemy is Brute:
 		_see_charge(enemy as Brute)
 	if enemy.role == ROLE_CREEP:
@@ -641,6 +661,12 @@ static func _median(sorted: Array) -> float:
 	if sorted.size() % 2 == 1:
 		return float(sorted[middle])
 	return (float(sorted[middle - 1]) + float(sorted[middle])) / 2.0
+
+
+## Task 33.6: a fused's moves nearer the fight so far (33.2), 0 for none.
+static func _moves_of(fused: Object) -> int:
+	var regroup: Variant = fused.get(&"regroup") if is_instance_valid(fused) else null
+	return int((regroup as Object).get(&"moves")) if regroup is Object else 0
 
 
 static func _round(value: float) -> float:
