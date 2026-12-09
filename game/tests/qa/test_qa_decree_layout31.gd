@@ -4,10 +4,10 @@
 ## through them (the vents take none: «вентиляция обходит указы Управдома»); never two in a row along the path;
 ## the tier's first fighting room without one; laid from the run's seed as the hero comes onto the tier, with
 ## the plan of its paths, mended after each fork's choice; only the decrees open on the tier (tier 1:
-## Капремонт, Уплотнение, Очередь; from tier 2 all six), none twice on a path.
+## Капремонт, Уплотнение, Очередь and from 8yam.12a Тяжёлое решение; from tier 2 all), none twice on a path.
 ## Read off every path of a tier as game-developer-3's TierPlan.paths_of(seed, tier) gives them (every door
 ## of every fork taken, each fork's edit drawn as the director draws it): [{doors, rooms: [{type, decree,
-## path}]}]. All six decrees' scripts stood in by a stub (Decree.scripts - the layout by the rule, not by which
+## path}]}]. All the game's decrees' scripts stood in by a stub (Decree.scripts - the layout by the rule, not by which
 ## decrees are written yet); decree/enabled 1 (TestCase pins 0). 150 seeds a tier, tiers 1 and 2.
 ## «If the fighting rooms allow it»: the most decrees the path's rooms can hold by the rule - its ordinary
 ## fighting rooms off the vents, not the tier's first fighting room, no two adjacent - against per_tier.
@@ -15,20 +15,34 @@ extends "res://tests/qa/qa_base.gd"
 
 const ORDINARY: Array[StringName] = [&"skirmish", &"fight", &"horde"]
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog"]
-const TIER_1: Array[StringName] = [&"capital", &"crowding", &"queue"]
+## 8yam.6-11, 12a (the seventh, heavy, open from tier 1: in once the game gives it for decree/force 7).
+const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy"]
+const TIER_1: Array[StringName] = [&"capital", &"crowding", &"queue", &"heavy"]
 const VENT := &"vent"
 const PER_TIER := 2
 const SEEDS := 150
 const FROM_SEED := 31500
 
 
+## The decrees the game has: all seven once decree/force 7 gives the seventh (8yam.12a), the first six before.
+func _all() -> Array[StringName]:
+	knob(&"decree/force", float(ALL.size()))
+	var seventh := Decree.forced() == ALL[-1]
+	unknob(&"decree/force")
+	return ALL.duplicate() if seventh else ALL.slice(0, ALL.size() - 1)
+
+
 func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
+	var all := _all()
+	var tier_1: Array[StringName] = []
+	for id in TIER_1:
+		if all.has(id):
+			tier_1.append(id)
 	knob(&"decree/enabled", 1.0)
 	var stub := GDScript.new()
 	stub.source_code = "extends Decree\n"
 	stub.reload()
-	for id in ALL:
+	for id in all:
 		Decree.scripts[id] = stub
 	check_near(Decree.tuned(&"decree/per_tier"), float(PER_TIER), "§8ям.1 decree/per_tier 2", 0.001)
 	var problems: Array[String] = []
@@ -37,7 +51,7 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 	var vents_short := 0
 	var laid := 0
 	for tier: int in [1, 2]:
-		var open := TIER_1.size() if tier == 1 else ALL.size()
+		var open := tier_1.size() if tier == 1 else all.size()
 		for s in SEEDS:
 			var run_seed := FROM_SEED + s
 			var paths: Array = TierPlan.paths_of(run_seed, tier)
@@ -73,7 +87,7 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 						problems.append("%s: %s in the vents (room %d)" % [tag, decree, i])
 					if i == first_fighting:
 						problems.append("%s: %s in the tier's first fighting room (room %d)" % [tag, decree, i])
-					if not Decree.opens_on(decree, tier) or (tier == 1 and not TIER_1.has(decree)):
+					if not Decree.opens_on(decree, tier) or (tier == 1 and not tier_1.has(decree)):
 						problems.append("%s: %s not open on tier %d" % [tag, decree, tier])
 					if i > 0 and StringName((rooms[i - 1] as Dictionary).get("decree", &"")) != &"":
 						problems.append("%s: two in a row - rooms %d and %d" % [tag, i - 1, i])

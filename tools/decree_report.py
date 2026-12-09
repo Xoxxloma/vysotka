@@ -34,7 +34,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-# Rules 8yam.6-11, in the order of decree/force 1-6.
+# Rules 8yam.6-11, 12a, in the order of decree/force 1-7.
 DECREES = [
     ("capital", "Капремонт"),
     ("crowding", "Уплотнение"),
@@ -42,6 +42,7 @@ DECREES = [
     ("flood", "Затопление"),
     ("roulette", "Русская рулетка"),
     ("jog", "Бег трусцой"),
+    ("heavy", "Тяжёлое решение"),
 ]
 DECREE_NAMES = dict(DECREES)
 # Rules 8yam.1: «обычные боевые» - бой, стычка, наплыв.
