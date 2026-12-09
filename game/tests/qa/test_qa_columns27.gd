@@ -26,6 +26,9 @@ const MIRROR := 0.05
 const MIDDLE := 0.25
 ## The look: the trunk seen and the collision this near; the top this near the ceiling.
 const LOOK_SLACK := 0.05
+## §8ял.9's classic column: its plinth the body's own square (game-developer2's e8cddbb: 1.2 x 1.2, was 1.08 -
+## the hero stopped 6 cm short of it, 18 cm of the shaft) - within this a side.
+const CLASSIC_SLACK := 0.01
 ## Rules 8як.5 (R-55): no slot between FLUSH and SLOT_END (a body stuck in it, the hero too narrow).
 const FLUSH := 0.5
 const SLOT_END := 1.6
@@ -220,6 +223,35 @@ func test_a_column_looks_like_the_walls_and_reaches_the_ceiling() -> bool:
 					continue
 				var holder := arena.get_node_or_null("Geometry/Look/Obstacle%d" % o)
 				var rect := layout.obstacles[o]
+				# §8ял.9 with 30.13 (game-developer2's ClassicHall.column in tier 2's classic halls): a marble column
+				# - Plinth, Base, Shaft (round, ~0.84 m), Echinus, Abacus on top, no cornice. Its look its own:
+				# the plinth on the floor where the body is (within CLASSIC_SLACK), wider than the shaft; to the
+				# ceiling as any.
+				# Its Plinth inside its Column - the classic's only (game-developer2: tier 1's Column has none; the junk's
+				# stand of the same name lies in the holder, never in a Column).
+				var column_node: Node = holder.find_child("Column", true, false) if holder != null else null
+				var classic: Node3D = column_node.find_child("Plinth", false, false) as Node3D if column_node != null else null
+				if classic != null:
+					var plinth := _box(classic)
+					var shaft_node := holder.find_child("Shaft", true, false) as Node3D
+					var world_c := arena.to_global(Vector3(rect.position.x, 0.0, rect.position.y))
+					var body_c := Rect2(world_c.x, world_c.z, rect.size.x, rect.size.y)
+					var drawn := Rect2(plinth.position.x, plinth.position.z, plinth.size.x, plinth.size.z)
+					# Side by side: the plinth covers the body less CLASSIC_SLACK each side, and no more than the body.
+					check(drawn.encloses(body_c.grow(-CLASSIC_SLACK)) and body_c.grow(0.01).encloses(drawn), "§8ял.9 %s: a classic column's body by its plinth on the floor (within %.2f m a side) - plinth %s, body %s" % [label, CLASSIC_SLACK, drawn, body_c])
+					check(shaft_node != null and holder.find_child("Abacus", true, false) != null, "§8ял.9 %s: the classic column at %s - its shaft and abacus" % [label, rect.get_center()])
+					if shaft_node != null:
+						var shaft_c := _box(shaft_node)
+						check(plinth.size.x > shaft_c.size.x + 0.01, "§8ял.9 %s: the plinth wider than the shaft: %.2f against %.2f" % [label, plinth.size.x, shaft_c.size.x])
+					seen += 1
+					var top_c := 0.0
+					for mesh: Node in holder.find_children("*", "MeshInstance3D", true, false):
+						var instance := mesh as MeshInstance3D
+						if instance.visible and instance.mesh != null:
+							top_c = maxf(top_c, (instance.global_transform * instance.get_aabb()).end.y)
+					tops.append(top_c)
+					check(top_c >= Arena.WALL_HEIGHT - LOOK_SLACK, "§5, §8як.5 %s: the column at %s up to the ceiling (%.1f m): its top %.2f m" % [label, rect.get_center(), Arena.WALL_HEIGHT, top_c])
+					continue
 				var parts := {}
 				for part: String in ["Base", "Shaft", "Cornice"]:
 					var node: Node3D = holder.find_child(part, true, false) as Node3D if holder != null else null

@@ -207,7 +207,9 @@ func test_a_passive_chamber_misfires_by_name_with_the_whole_cooldown() -> bool:
 	if not awaits("drum/cursed_unseal", "rules 8b.1: the passive's misfire"):
 		return true
 	for preset in [STEP_3, NAGAN]:
-		await _setup(8160 + preset, preset)
+		# The seal by its knob at 3 (task 32 T1 makes its default 2: with two augments the cursed one would be open
+		# and the hammer stop on it - another rule's case, the unseal's own test's).
+		await _setup(8160 + preset, preset, {&"drum/cursed_unseal": 3.0})
 		drum.install(2, &"kinetic")
 		check_eq(what(await _shoot()), &"wave", "control: the wave first")
 		# A creep right by the hero: a shot of anything would reach it.
@@ -230,11 +232,19 @@ func test_a_passive_chamber_misfires_by_name_with_the_whole_cooldown() -> bool:
 
 ## 3: sealed with 1 and 2 augments; the third (a passive one counts) unseals it -
 ## «КАМОРА ВСКРЫТА» for 1.5 s; then it fires a glitch of 3a.6 (+12).
+const DRUM_CODE := "res://drum/drum_controller.gd"
+const UNSEAL_32 := "&\"drum/cursed_unseal\": 2.0"
+
+
 func test_the_cursed_chamber_unseals_with_the_third_augment() -> bool:
 	if not awaits("drum/cursed_unseal", "rules 8b.3: the seal"):
 		return true
-	await _setup(8170, STEP_3)
-	check_near(Tuning.default_of(&"drum/cursed_unseal"), 3.0, "§8b.3 drum/cursed_unseal is 3")
+	await _setup(8170, STEP_3, {&"drum/cursed_unseal": 3.0})
+	# Its default by the rule: 3 (8b.3), 2 since task 32 T1 (the author's balance, 8в.11) - by the code's own line.
+	code_holds("")
+	var unseal_rule := 2.0 if String(_game_sources.get(DRUM_CODE, "")).contains(UNSEAL_32) else 3.0
+	check_near(Tuning.default_of(&"drum/cursed_unseal"), unseal_rule, "§8b.3 drum/cursed_unseal's default is %d" % int(unseal_rule))
+	# The seal itself with the knob at 3 (the test's): sealed with 1 and 2 augments, the third unseals it.
 	drum.install(1, &"lunge")
 	var seen: Array[StringName] = []
 	for i in 5:

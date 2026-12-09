@@ -110,8 +110,11 @@ func test_phase_1_one_turn_each_in_order_15_s_then_phase_2_every_20_s() -> bool:
 	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the phases"):
 		return true
 	_b = await _setup(6801)
-	check_near(Tuning.default_of(&"boss/hp"), 1500.0, "§7a.1 boss/hp is 1500")
-	check_near(_b.health.max_hp, 1500.0, "§7a.1 she has 1500")
+	# §7a.1: 1500; 3000 since task 32 T1 (the author's balance, 8в.16б) - by the code's own line.
+	code_holds("")
+	var hp_rule := 3000.0 if String(_game_sources.get("res://enemies/boss.gd", "")).contains("&\"boss/hp\": 3000.0") else 1500.0
+	check_near(Tuning.default_of(&"boss/hp"), hp_rule, "§7a.1 boss/hp is %d" % int(hp_rule))
+	check_near(_b.health.max_hp, hp_rule, "§7a.1 she has %d" % int(hp_rule))
 	check_eq(_b.get(&"persona"), &"cook", "§7a.5 the fight starts as the cook")
 	var started := clock.now
 	var first := await _next_change(0, 20.0)
