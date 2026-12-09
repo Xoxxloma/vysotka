@@ -17,6 +17,14 @@ extends "res://tests/qa/qa_base.gd"
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog"]
 const PLATE_SEC := 3.0
+## Task 33.9 (docs/tasks/33_playtest_9dec.md, the author on build task-31: «постановление заметнее»): the plate
+## 5 s, bigger (its sign 96 px, its name in the title's font, its rule in the heading's), centred at the top;
+## the mark by the wave counter pulsing its first 2 s - the mark's own first 2 s, shown once the plate has gone
+## (game-developer-3's reading, put to the lead). By the HUD's mark_pulsing() (the mark shown and pulsing),
+## 8yam.3's 3 s plate before it.
+const PLATE_SEC_33 := 5.0
+const MARK_PULSE_SEC := 2.0
+const PLATE_ICON_33 := 96.0
 const PER_TIER := 2
 const META := "decree_signs31"
 const KNOBS := {
@@ -85,11 +93,11 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 		check(said == boards, "§8ям.3 the room's boards say one of its lines: %d of %d" % [said, boards])
 	else:
 		print("NOTE §8ям.3 room 1 has no board")
-	# 3 s: the plate gone, the mark by the wave counter while the fight goes on.
-	while hud != null and clock.now < began + PLATE_SEC + 0.3:
-		await physics_frames(1)
+	# 3 s (33.9: 5 s): the plate gone, the mark by the wave counter while the fight goes on.
+	var plate_sec := await _plate_33(hud, began)
+	await _wait_until(began + plate_sec + 0.3)
 	if hud != null:
-		check_eq(String(hud.call(&"plate_text")), "", "§8ям.3 the plate gone after 3 s")
+		check_eq(String(hud.call(&"plate_text")), "", "§8ям.3 the plate gone after %.0f s" % plate_sec)
 		check(director.state == RunDirector.State.FIGHT, "control: the fight still on")
 		check_eq(String(hud.call(&"mark_text")), name, "§8ям.3 its name by the wave counter while the fight goes on")
 		_no_signal(hud.call(&"mark") as Node, "the mark")
@@ -122,6 +130,59 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 ## door's signs in amber, no red; at a fork the decrees of the rooms behind the door taken are its signs, the
 ## vents' door none; a single door ahead - the next room's; the scouting names them «(Name)»; per_tier met on
 ## a path off the vents.
+## The plate's time: 8yam.3's 3 s; with 33.9 in the game (the HUD's mark_pulsing()) 5 s - its plate bigger,
+## still up 3.5 s in (from `began`, the plate's coming), no pulse while it is up; once it has gone the mark
+## pulsing (within 1 s), still at 1.5 s, not after 2.3 s.
+func _plate_33(hud: Node, began: float) -> float:
+	if hud == null or not hud.has_method(&"mark_pulsing"):
+		return PLATE_SEC
+	await physics_frames(10)
+	_check_plate_33(hud)
+	await _wait_until(began + PLATE_SEC + 0.5)
+	check(not String(hud.call(&"plate_text")).is_empty(), "33.9 the plate still up 3.5 s in (5 s now)")
+	check(not bool(hud.call(&"mark_pulsing")), "33.9 no pulse while the plate is up")
+	await _wait_until(began + PLATE_SEC_33)
+	var until := clock.now + 1.0
+	while not bool(hud.call(&"mark_pulsing")) and clock.now < until and not tree.paused:
+		await physics_frames(1)
+	var from := clock.now
+	check(bool(hud.call(&"mark_pulsing")), "33.9 the mark pulsing as it comes after the plate (%.2f s in)" % (from - began))
+	await _wait_until(from + MARK_PULSE_SEC - 0.5)
+	check(bool(hud.call(&"mark_pulsing")), "33.9 the mark still pulsing 1.5 s into its showing")
+	await _wait_until(from + MARK_PULSE_SEC + 0.3)
+	check(not bool(hud.call(&"mark_pulsing")), "33.9 the mark still after its first 2 s")
+	return PLATE_SEC_33
+
+
+## Till the game's clock reaches `at` (the HUD's plate kept on).
+func _wait_until(at: float) -> void:
+	await physics_frames(1)
+	while clock.now < at and not tree.paused:
+		await physics_frames(1)
+
+
+## 33.9's plate: its sign at least 96 px, its name in the title's font (UiStyle.FONT_TITLE) over its rule in the
+## heading's (FONT_HEADING), its middle at the middle of the screen's width, in its top quarter.
+func _check_plate_33(hud: Node) -> void:
+	var plate := hud.call(&"plate") as Control
+	if plate == null:
+		check(false, "control: 33.9 the plate's node")
+		return
+	var icon_h := 0.0
+	var sizes: Array[int] = []
+	for node in plate.find_children("*", "", true, false):
+		if node is TextureRect and (node as TextureRect).is_visible_in_tree():
+			icon_h = maxf(icon_h, (node as TextureRect).size.y)
+		if node is Label and (node as Label).is_visible_in_tree() and not (node as Label).text.is_empty():
+			sizes.append((node as Label).get_theme_font_size(&"font_size"))
+	sizes.sort()
+	check(icon_h >= PLATE_ICON_33 - 0.5, "33.9 the plate's sign 96 px: %.0f" % icon_h)
+	check(sizes.has(UiStyle.FONT_TITLE) and sizes.has(UiStyle.FONT_HEADING), "33.9 the name in the title's font (%d), the rule in the heading's (%d): %s" % [UiStyle.FONT_TITLE, UiStyle.FONT_HEADING, sizes])
+	var rect := plate.get_global_rect()
+	var screen := plate.get_viewport_rect().size
+	check(absf(rect.get_center().x - screen.x / 2.0) <= screen.x * 0.02 and rect.position.y <= screen.y * 0.25, "33.9 the plate centred at the top: %s on %s" % [rect, screen])
+
+
 func test_the_doors_show_the_decrees_behind_them() -> bool:
 	_stubs()
 	MetaStore.path = qa_meta_path(META)

@@ -19,6 +19,9 @@ const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy"]
 const TIER_1: Array[StringName] = [&"capital", &"crowding", &"queue", &"heavy"]
 const VENT := &"vent"
+## Task 33.4 (docs/tasks/33_playtest_9dec.md, the critic's A after the author's room 8): «Русская рулетка» never
+## on a horde - in the tier's layout and after a fork's edit; F1's force as it was.
+const NOT_ON_HORDE := &"roulette"
 const PER_TIER := 2
 const SEEDS := 150
 const FROM_SEED := 31500
@@ -32,12 +35,19 @@ func _all() -> Array[StringName]:
 	return ALL.duplicate() if seventh else ALL.slice(0, ALL.size() - 1)
 
 
+## 33.4 in the game: a decree's rooms by their type (game-developer-3's Decree.fits_room).
+static func _roulette_off_hordes() -> bool:
+	for method: Dictionary in (Decree as Script).get_script_method_list():
+		if String(method.get("name", "")) == "fits_room":
+			return true
+	return false
+
+
 func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 	var all := _all()
-	var tier_1: Array[StringName] = []
-	for id in TIER_1:
-		if all.has(id):
-			tier_1.append(id)
+	var off_hordes := _roulette_off_hordes()
+	var tier_1: Array[StringName] = TIER_1.duplicate()
+	tier_1.assign(TIER_1.filter(func(id: StringName) -> bool: return all.has(id)))
 	knob(&"decree/enabled", 1.0)
 	var stub := GDScript.new()
 	stub.source_code = "extends Decree\n"
@@ -85,6 +95,8 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 						problems.append("%s: %s in a %s (room %d)" % [tag, decree, type, i])
 					if path == VENT:
 						problems.append("%s: %s in the vents (room %d)" % [tag, decree, i])
+					if off_hordes and decree == NOT_ON_HORDE and type == &"horde":
+						problems.append("%s: %s on a horde (room %d) - 33.4" % [tag, decree, i])
 					if i == first_fighting:
 						problems.append("%s: %s in the tier's first fighting room (room %d)" % [tag, decree, i])
 					if not Decree.opens_on(decree, tier) or (tier == 1 and not tier_1.has(decree)):

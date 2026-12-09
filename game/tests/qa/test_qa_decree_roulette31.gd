@@ -72,6 +72,72 @@ func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
 
 ## DRAWS draws: never an empty chamber; the cursed one only when it is open (loaded, not sealed); its share
 ## weight / (the loaded chambers + weight).
+## Task 33.9 (docs/tasks/33_playtest_9dec.md, the author on build task-31: «постановление заметнее»): on «Русская
+## рулетка» over the hero the decree's drum sign with a big «?», amber and bright all the fight - while the drum
+## recharges too (not only at a shot); a shot's drawn chamber shown as before, then the sign again. Read off
+## game-developer-3's ChamberMark.shown ({visible, text, sign, color, bright}); PENDING till it carries the sign.
+func test_the_roulette_s_sign_over_him_all_the_fight() -> bool:
+	# The mark over him is the drum's loop's (ChamberMark: «shown in a fight of the drum's loop only»).
+	var roulette: Object = await _to_the_decree(&"roulette", 31002, {&"drum/preset": 7.0})
+	if roulette == null:
+		await finish()
+		return true
+	# The drum's loop hangs the mark on him a frame or two after it begins (DrumLoop's _process).
+	var mark: ChamberMark = null
+	for i in 30:
+		mark = player.get_node_or_null(NodePath(ChamberMark.NODE_NAME)) as ChamberMark
+		if mark != null:
+			break
+		await physics_frames(1)
+	check(mark != null, "control: the chamber mark over him")
+	# The mark shown while the drum is a loop in combat - the room fighting with an enemy alive (the director's
+	# combat_active; the keeper went with the waves' stop): one in a corner, far off (up to 2 s); shown then
+	# without the sign - the rule before 33.9.
+	spawn(&"creep", player.global_position + Vector3(6.0, 0.0, 0.0))
+	var until_shown := clock.now + 2.0
+	while mark != null and not (director.state == RunDirector.State.FIGHT and bool(mark.shown.get("visible", false))) and clock.now < until_shown:
+		await physics_frames(1)
+	var drum_now: Object = director.get(&"_drum")
+	check(mark != null and bool(mark.shown.get("visible", false)), "control: the mark shown in the fight (combat %s, loop %s, alive %d)" % [drum_now.get(&"combat_active") if drum_now != null else "?", drum_now.call(&"is_loop") if drum_now != null and drum_now.has_method(&"is_loop") else "?", waves.alive_count()])
+	if mark == null or not mark.shown.has("sign"):
+		pending("33.9 the roulette's sign over him - awaits ChamberMark.shown's sign (game-developer-3)")
+		await finish()
+		return true
+	# 2 s before a shot, every frame the sign.
+	var off := await _frames_off_the_sign(mark, 2.0)
+	check(off.is_empty(), "33.9 the sign with «?» over him before a shot: %d frames otherwise (first %s)" % [off.size(), off.slice(0, 1)])
+	# A shot: its drawn chamber shown (as before), then the sign again while the drum recharges.
+	check(await _loop_shot(), "control: a shot fired (the strong strike, the drum's loop)")
+	var drawn := false
+	var until := clock.now + ChamberMark.NAME_SEC + 0.2
+	while clock.now < until and not tree.paused:
+		await physics_frames(1)
+		drawn = drawn or not _is_the_sign(mark.shown)
+	check(drawn, "33.9 a shot's drawn chamber shown over him as before")
+	off = await _frames_off_the_sign(mark, 2.0)
+	check(off.is_empty(), "33.9 the sign again after the shot, the drum recharging: %d frames otherwise (first %s)" % [off.size(), off.slice(0, 1)])
+	await finish()
+	return true
+
+
+## The shown marks of `seconds` that are not the roulette's sign (a frame each).
+func _frames_off_the_sign(mark: ChamberMark, seconds: float) -> Array:
+	var out: Array = []
+	var until := clock.now + seconds
+	while clock.now < until and not tree.paused and director.state == RunDirector.State.FIGHT:
+		await physics_frames(1)
+		if not _is_the_sign(mark.shown):
+			out.append(mark.shown.duplicate())
+	return out
+
+
+## 33.9's sign: shown, «?», the roulette's sign, bright, amber (a hue of 20-50 degrees: never a signal's).
+static func _is_the_sign(shown: Dictionary) -> bool:
+	var colour: Color = shown.get("color", Color.BLACK)
+	return bool(shown.get("visible", false)) and String(shown.get("text", "")) == "?" and StringName(shown.get("sign", &"")) == &"roulette" \
+		and bool(shown.get("bright", false)) and colour.s >= 0.4 and colour.h * 360.0 >= 20.0 and colour.h * 360.0 <= 50.0
+
+
 func _check_draws(weight: float) -> void:
 	var inner: Drum = drum.drum
 	var rng := RandomNumberGenerator.new()
@@ -102,9 +168,9 @@ func _check_draws(weight: float) -> void:
 
 ## Tier 2 with decree/force: up the stairs, to the first room `id` takes, the room quiet but its fight on (a
 ## creep standing in a far corner, the rest killed, no more waves); the decree, or null.
-func _to_the_decree(id: StringName, run_seed: int) -> Object:
+func _to_the_decree(id: StringName, run_seed: int, extra: Dictionary = {}) -> Object:
 	MetaStore.reach_tier(2)
-	await start_main(run_seed, KNOBS)
+	await start_main(run_seed, KNOBS.merged(extra, true))
 	no_hit_stop()
 	keyboard_device()
 	await physics_frames(5)
@@ -170,3 +236,16 @@ func _up_the_stairs() -> bool:
 ## Where the way to the decree is (the check's log): the room, its type, decree, the director's state, a pause.
 func _note(what: String) -> void:
 	print("NOTE %s %s: room %s %s, decree %s, state %d, paused %s, t %.1f" % [get_script().resource_path.get_file(), what, room_label(), director.call(&"room_type") if director != null else "?", director.call(&"decree_id") if director != null else "?", int(director.state) if director != null else -1, tree.paused, clock.now if clock != null else -1.0])
+
+
+## A shot in the drum's loop: the strong strike (its key is the grab's - «ПКМ - сильный удар / выстрел»), the
+## drum charged first; true once Events.drum_fired came (1.5 s at most).
+func _loop_shot() -> bool:
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	var count := fired.size()
+	await tap(&"grab")
+	var until := clock.now + 1.5
+	while fired.size() <= count and clock.now < until:
+		await physics_frames(1)
+	return fired.size() > count
