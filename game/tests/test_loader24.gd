@@ -234,6 +234,40 @@ func test_its_target_lost_in_the_lift_lets_him_down() -> bool:
 	return true
 
 
+## 31.12c (the critic's T0 on 0e899af: the hero outside t2_small_shop's east
+## wall): a lift with the loader's back to a wall - its toss point beyond the
+## wall - lands him on the room's floor, and carries him over it all the way: the
+## loader down mid-carry, he is let go inside the room.
+func test_a_lift_at_a_wall_lands_him_in_the_room() -> bool:
+	await _lift_at_the_wall(-1.0)
+	return true
+
+
+func test_the_loader_down_mid_lift_at_a_wall_lets_him_go_in_the_room() -> bool:
+	await _lift_at_the_wall(0.7)
+	return true
+
+
+## The loader 1.8 m east of the hero, its back to the east wall 2.2 m off: the
+## lift; `kill_at` >= 0 - the loader killed at that share of the hold.
+func _lift_at_the_wall(kill_at: float) -> void:
+	_begin(Vector3(8.0, 0.0, 0.0))
+	var loader := _loader(Vector3(9.8, 0.0, 0.0))
+	var inside := _arena.layout.size.x * 0.5
+	check(await _until(func() -> bool: return loader.state == Brute.State.GRAB_HOLD, 3.0), "control: lifted with its back to the east wall")
+	var toss: Vector3 = loader.call(&"_toss_point")
+	check(absf(toss.x) < inside, "31.12c the toss point on the floor: %.2f (the wall at %.1f)" % [toss.x, inside])
+	var hold := Tuning.f(&"loader/lift_hold", 0.5)
+	if kill_at >= 0.0:
+		await seconds(hold * kill_at)
+		check(_player.is_seized(), "control: still carried")
+		loader.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_AREA))
+	await seconds(hold + 0.3)
+	check(not _player.is_seized(), "control: let go")
+	var label := "killed at %d %%" % roundi(kill_at * 100.0) if kill_at >= 0.0 else "thrown"
+	check(absf(_player.global_position.x) < inside and absf(_player.global_position.z) < _arena.layout.size.y * 0.5, "31.12c %s: inside the room at %s" % [label, _player.global_position.snappedf(0.01)])
+
+
 func test_the_brute_s_front_armour_in_the_loop() -> bool:
 	_begin(Vector3(0.0, 0.0, -6.0), Vector2(24.0, 30.0), PackedVector2Array(), true)
 	var loader := _loader(Vector3(0.0, 0.0, 6.0))

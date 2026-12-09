@@ -117,6 +117,8 @@ var _rest_left: float = 0.0
 var _dust_left: float = 0.0
 ## The lift's start (flat) and its way (the throw lands behind).
 var _lift_from: Vector3 = Vector3.ZERO
+## Where this lift's hero lands (_toss_point), on the room's open floor; INF till asked.
+var _toss_at: Vector3 = Vector3.INF
 var _was: State = State.IDLE
 ## Thrusts struck, lifts thrown (tests, the record).
 var thrusts: int = 0
@@ -267,6 +269,7 @@ func _enter(next: State) -> void:
 				_charge_cooldown_left = tune(&"loader/cooldown")
 		State.GRAB_WINDUP:
 			_lift_from = flat(global_position)
+			_toss_at = Vector3.INF
 		State.JAMMED:
 			thrusts += 1
 
@@ -405,9 +408,18 @@ func _carry() -> void:
 	_held.carry_to(Vector3(at.x, sin(PI * done) * TOSS_HIGH * body_size, at.z))
 
 
-## Where the thrown hero lands: loader/lift_toss behind it, on its way back.
+## Where the thrown hero lands: loader/lift_toss behind it, on its way back -
+## on the room's open floor (31.12c, the critic's T0 on 0e899af: a lift with
+## its back to a wall carried him toward a point beyond it, and a hold broken on
+## the way - the loader down, stunned - left him outside the room). The carry
+## runs to it as well: every point of the lift over the room's floor.
 func _toss_point() -> Vector3:
-	return _lift_from - _grab_direction * tune(&"loader/lift_toss")
+	if not _toss_at.is_finite():
+		_toss_at = _lift_from - _grab_direction * tune(&"loader/lift_toss")
+		if nav != null:
+			var open := nav.nearest_open(Vector2(_toss_at.x, _toss_at.z))
+			_toss_at = Vector3(open.x, 0.0, open.y)
+	return _toss_at
 
 
 ## Rules §8як.15: thrown behind it - loader/lift_damage, loader/lift_stun without
@@ -416,11 +428,7 @@ func _throw_down() -> void:
 	var hero := _release_hold()
 	if hero == null or not is_instance_valid(hero):
 		return
-	var land := _toss_point()
-	var at := flat(land)
-	if nav != null:
-		var open := nav.nearest_open(Vector2(at.x, at.z))
-		at = Vector3(open.x, 0.0, open.y)
+	var at := flat(_toss_point())
 	hero.release_seized(at)
 	hero.hurtbox.take_hit(HitInfo.make(tune(&"loader/lift_damage"), HitInfo.KIND_AREA, self, -_grab_direction, 0.0, GRAB_TAG))
 	hero.stun(tune(&"loader/lift_stun"))
