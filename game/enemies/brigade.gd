@@ -52,18 +52,13 @@
 ## §8ял.8, task 31.8b (the author on 1dc062a's GIFs: «сжимаются кольцом медленно;
 ## слева направо и справа налево тоже медленно; стрельба тоже слишком медленная;
 ## это должна быть напряжённая схватка»; the lead, the critic): each move its own
-## knob, its number as it goes at the default t2boss/speed (the knob the whole
-## Brigade's pace, ×speed/3) - t2boss/line_speed 16 m/s and t2boss/line_passes 3,
-## t2boss/ring_close 7 m/s and t2boss/ring_hold 0.3 s, t2boss/star_turn 240°/s,
-## t2boss/gather_speed 18 m/s; a formation's warning (its gathering, the star's
-## circle) never shorter than its own seconds, not cut by the pace
-## (t2boss/line_warn_min 0.5, ring_warn_min 0.6, star_warn_min 0.9: gathered
-## sooner, they stand by it till then); the billets each t2boss/throw_period 1 s,
-## two at once from phase t2boss/throw_pair_from 2, t2boss/throw_warn 0.6 s on a
-## lower arc, at a hero over t2boss/throw_from 4 m off - thrown in a formation too
-## by a worker with no taut chain in its hands (the line's two ends; the ring's
-## and the star's when their chain slackens); the Stakhanovites at every
-## t2boss/extras_every 2nd break.
+## knob (TUNING: its number at the default t2boss/speed, the Brigade's pace
+## ×speed/3); a formation's warning (its gathering, the star's circle) never
+## shorter than its t2boss/*_warn_min, not cut by the pace (gathered sooner, they
+## stand by it); the billets thrown in a formation too by a worker with no taut
+## chain in its hands (the line's two ends; the ring's and the star's when their
+## chain slackens); the Stakhanovites at every t2boss/extras_every 2nd break.
+## Task 33.3: after every 2-3 formations the long break (brigade_long_break.gd).
 class_name Brigade
 extends Node3D
 
@@ -342,6 +337,9 @@ var throws: int = 0
 var _warn_left: float = 0.0
 ## 31.8b: the breaks of phases 2-3 so far (Stakhanovites at every extras_every-th).
 var _late_breaks: int = 0
+## Task 33.3: the long break after every 2-3 formations (its seconds by after()).
+const LongBreak := preload("res://enemies/brigade_long_break.gd")
+var long_break: LongBreak = LongBreak.new()
 
 
 static func tuned(key: StringName) -> float:
@@ -364,7 +362,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	# Never the clock (QA: seed 21804 a ring of another turn each run): a run
 	# and a test replay; the director gives it the run's (seed_rng).
-	_rng.seed = DEFAULT_SEED
+	seed_rng(DEFAULT_SEED)
 	# Its knobs known (F1, a test's read) from its coming in, each by its own
 	# default - not first read with another's (a held Brigade reads its speed
 	# only as it moves).
@@ -431,6 +429,7 @@ func _tell_bar() -> void:
 ## lines) from `value` - the run's (RunDirector), the same seed the same fight.
 func seed_rng(value: int) -> void:
 	_rng.seed = value
+	long_break.reseed(value)
 
 
 ## The spawner's (WaveDirector): the hero it is after and the room's way-finding.
@@ -558,7 +557,7 @@ func _physics_process(delta: float) -> void:
 		_torn_now = true
 		torn += 1
 		formation_torn.emit()
-		_begin_break(_break_sec())
+		_begin_break(long_break.after(_break_sec()))
 	match form:
 		Form.BREAK:
 			_left -= delta
@@ -707,7 +706,7 @@ func _run(delta: float) -> void:
 			if _past_wall(_line_at, _line_way):
 				_passes += 1
 				if _passes >= maxi(roundi(tuned(&"t2boss/line_passes")), 1):
-					_begin_break(_break_sec())
+					_begin_break(long_break.after(_break_sec()))
 					return
 				_line_way = -_line_way
 			_drive(tuned(&"t2boss/line_speed") * pace())
@@ -725,7 +724,7 @@ func _run(delta: float) -> void:
 			if _squeezed:
 				_left -= delta
 				if _left <= 0.0:
-					_begin_break(_break_sec())
+					_begin_break(long_break.after(_break_sec()))
 					return
 			else:
 				_left = squeeze_in() + tuned(&"t2boss/ring_hold")
@@ -734,7 +733,7 @@ func _run(delta: float) -> void:
 			_turn = wrapf(_turn + star_turn() * step, 0.0, TAU)
 			_drive(star_turn() * STAR_RADIUS * pace() * 1.5)
 			if _left <= 0.0:
-				_begin_break(_break_sec())
+				_begin_break(long_break.after(_break_sec()))
 				return
 	if form == Form.RING:
 		_ring_lengths(_places())
