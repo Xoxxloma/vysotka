@@ -13,14 +13,17 @@
 ##
 ## The waves go on while the queue has not come: after the room's table its last
 ## `decree/queue_loop` waves come round again, each only when the circle is
-## clear of enemies and no more alive than its biggest wave (093642f). At 100 %:
+## clear of enemies and no more alive than its biggest wave (093642f); every
+## wave after the first, the table's too, only with the circle clear (31.13b,
+## 35cd32a: tier/wave_next_share brings none while it is held). At 100 %:
 ## the boards say «СЛЕДУЮЩИЙ», the enemies left run for the doors and are gone
 ## (no kill, no scrap), the room clears as always.
 ##
 ## Over the circle its progress (the Housekeeper's amber); on the boards
 ## QUEUE_WAIT_1 by default, QUEUE_WAIT_2 with the hero out and the progress
 ## melting, QUEUE_WAIT_3 with an enemy in it, QUEUE_NEXT_1/2 when it came. The
-## record: `next_sec` (to «следующий»), `held_sec` (the enemies held the circle).
+## record: `next_sec` (to «следующий»), `held_sec` (the enemies held the circle),
+## `progress_max` (its most), `in_circle_share` (the hero's time in it, 31.13b).
 extends Decree
 
 const KNOBS := {
@@ -79,6 +82,8 @@ var progress: float = 0.0
 var done: bool = false
 
 var _clock: float = 0.0
+## Seconds the hero stood in the circle (31.13b's in_circle_share).
+var _in_time: float = 0.0
 var _table: int = 0
 var _looped: int = 0
 var _biggest: int = 0
@@ -102,6 +107,8 @@ func begin() -> void:
 	centre = spot()
 	counters["next_sec"] = 0.0
 	counters["held_sec"] = 0.0
+	counters["progress_max"] = 0.0
+	counters["in_circle_share"] = 0.0
 	if not centre.is_finite():
 		# No floor for it: the room as an ordinary fight.
 		counters["no_place"] = 1.0
@@ -128,10 +135,15 @@ func tick(delta: float) -> void:
 	var held := enemy_in_circle()
 	if held:
 		count("held_sec", delta)
+	# 31.13b: the critic's measure - the hero's share of time in the circle.
+	if hero_in:
+		_in_time += delta
+	counters["in_circle_share"] = _in_time / maxf(_clock, 0.001)
 	if hero_in and not held:
 		progress = minf(progress + delta, knob(&"decree/queue_sec"))
 	elif not hero_in:
 		progress = maxf(progress - knob(&"decree/queue_decay") * delta, 0.0)
+	counters["progress_max"] = maxf(float(counters.get("progress_max", 0.0)), progress)
 	_steer(hero_in, delta)
 	_bar()
 	if progress >= knob(&"decree/queue_sec") - 0.0001:
@@ -247,11 +259,15 @@ func _steer(hero_in: bool, delta: float) -> void:
 	if not is_instance_valid(waves) or not is_instance_valid(player):
 		return
 	var near := knob(&"decree/queue_near")
+	# Held (a brute's grab, a loader's lift), he keeps every one on him: the lift
+	# runs on its target, and taken off a far loader with him thrown over it, it
+	# went idle with him in its hands - up in the air for good (the soak, tier 2).
+	var held: bool = player.has_method(&"is_seized") and bool(player.call(&"is_seized"))
 	for node in waves.get_enemies():
 		var enemy := node as Enemy
 		if enemy == null or not is_instance_valid(enemy) or _fleeing.has(enemy) or LEFT_ALONE.has(enemy.role):
 			continue
-		var on_hero := hero_in or Enemy.flat_distance(enemy.global_position, player.global_position) <= near
+		var on_hero: bool = hero_in or held or Enemy.flat_distance(enemy.global_position, player.global_position) <= near
 		if on_hero:
 			if enemy.target != player:
 				enemy.target = player
@@ -299,12 +315,18 @@ func _loop_waves() -> void:
 	_looped += 1
 
 
-## WaveDirector.next_gate: the room's own waves as always; a looped one only
-## with the circle clear of enemies and no more alive than its biggest wave.
+## WaveDirector.next_gate (31.13b, rules 35cd32a - the critic on 618d337: at the
+## author's waves overlapping 0.6 the enemies held the circle 90 % of the time,
+## «СЛЕДУЮЩИЙ» never came): every wave after the first, the table's too, only
+## with the circle clear of enemies (its share, its timeout or the wave before
+## dead as always besides); a looped one also no more alive than the room's
+## biggest wave.
 func _gate(index: int) -> bool:
-	if index < _table or done:
+	if index <= 0 or done:
 		return true
-	return not enemy_in_circle() and waves.alive_count() <= _biggest
+	if enemy_in_circle():
+		return false
+	return index < _table or waves.alive_count() <= _biggest
 
 
 # --- the end of the queue --------------------------------------------------------

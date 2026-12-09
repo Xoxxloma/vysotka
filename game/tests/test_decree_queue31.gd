@@ -279,3 +279,84 @@ func _told(board: LedBoard, line: String) -> bool:
 	for key in Decree.board_keys(Decree.QUEUE):
 		announced.append(Strings.of(key))
 	return board.reaction_waiting() == line or board.shown == line or announced.has(board.reaction_waiting())
+
+
+## 31.13b (rules 35cd32a; the critic on 618d337): the waves overlapping 0.6 -
+## the next one waits for the circle clear of enemies, the table's too; the
+## record's progress_max and in_circle_share.
+func test_every_next_wave_waits_for_a_clear_circle() -> bool:
+	_knob(&"decree/queue_sec", 600.0)
+	_knob(&"tier/wave_next_share", 0.6)
+	var decree := await _queue_room(31305)
+	if decree == null:
+		check(false, "control: the queue")
+		return true
+	var waves := _waves()
+	check(waves.wave_count >= 2, "control: a table of waves (%d)" % waves.wave_count)
+	await seconds(1.5)
+	var centre: Vector3 = decree.get(&"centre")
+	var enemies := waves.get_enemies()
+	check(enemies.size() >= 3, "control: the first wave in (%d)" % enemies.size())
+	if enemies.size() < 3:
+		return true
+	# One held in the circle, the rest killed: 0.6 of the wave down and more.
+	var holder: Node3D = enemies[0]
+	holder.process_mode = Node.PROCESS_MODE_DISABLED
+	holder.global_position = centre
+	for i in range(1, enemies.size()):
+		var e := enemies[i] as Enemy
+		if e != null and e.health != null:
+			var hit := HitInfo.new()
+			hit.amount = 100000.0
+			hit.true_damage = true
+			e.health.apply_hit(hit)
+	await seconds(2.0)
+	check_eq(waves.wave_index, 0, "31.13b the next wave of the table waits while the circle is held")
+	check(not bool(waves.next_gate.call(1)), "the gate shut")
+	# The circle clear: the wave comes.
+	holder.global_position = centre + Vector3(30.0, 0.0, 30.0)
+	await seconds(1.5)
+	check(waves.wave_index >= 1, "the circle clear: the next wave (%d)" % waves.wave_index)
+	_player().teleport(centre)
+	await seconds(1.0)
+	check(float(decree.counters.get("in_circle_share", -1.0)) > 0.0, "the record's in_circle_share")
+	check(float(decree.counters.get("progress_max", -1.0)) >= 0.0, "the record's progress_max")
+	return true
+
+
+## A loader's lift runs on its target: the steering took it off a far loader with
+## the hero in its hands (thrown 5 m over it), it went idle holding him - up in
+## the air for good (the soak on tier 2, 9 Dec). Held, he keeps every one on him.
+func test_a_held_hero_keeps_every_target() -> bool:
+	_knob(&"decree/queue_sec", 600.0)
+	var decree := await _queue_room(31302)
+	if decree == null:
+		check(false, "control: the queue")
+		return true
+	var centre: Vector3 = decree.get(&"centre")
+	var player := _player()
+	var bounds := (_scene.get(&"arena") as Arena).layout.bounds().grow(-1.0)
+	var far := Vector3(bounds.position.x if centre.x > bounds.get_center().x else bounds.end.x, 0.0, bounds.position.y if centre.z > bounds.get_center().y else bounds.end.y)
+	var near: float = decree.call(&"knob", &"decree/queue_near")
+	var holder: Enemy = null
+	for i in 20:
+		player.teleport(far)
+		await seconds(0.2)
+		for node in _waves().get_enemies():
+			var e := node as Enemy
+			if e != null and e.is_inside_tree() and not e.is_entering() and Enemy.flat_distance(e.global_position, far) > near + 1.0:
+				holder = e
+				break
+		if holder != null:
+			break
+	if holder == null:
+		check(false, "control: an enemy far from the hero")
+		return true
+	holder.target = player
+	check(player.seize(holder, 30.0), "control: the hero held")
+	await physics_frames(10)
+	check(holder.target == player, "§8ям.8 a far one holding the hero keeps him its target (it has %s)" % holder.target)
+	player.release_seized(far)
+	await physics_frames(10)
+	check(holder.target != player, "control: let go and far, it is off him again")
+	return true
