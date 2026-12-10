@@ -466,6 +466,36 @@ func test_warm_before_its_first_shot() -> bool:
 	return true
 
 
+## Task 35 (dev1's bot on task-34b, 3d49cfaa, seed 691527: 27 SCRIPT ERRORs at
+## the shots - a listed spark freed before them): a particle system listed and
+## freed between the warm-up and the shot - the shot whole (its grey on), the
+## live one slowed; one added and freed before its deferred listing - nothing;
+## the live one back after.
+func test_a_particle_freed_between_warm_and_shot() -> bool:
+	_room()
+	await physics_frames(3)
+	var node: Node = SLOWTIME.warm(_player)
+	var live := GPUParticles3D.new()
+	var gone := CPUParticles3D.new()
+	_arena.add_child(live)
+	_arena.add_child(gone)
+	await frames(SLOWTIME.WARM_FRAMES + 1)
+	gone.free()
+	SLOWTIME.start(_player)
+	var shown: Dictionary = node.call(&"shown")
+	check(bool(shown["on"]) and bool(shown["quad"]), "the shot whole, its grey shown - not cut short by the freed one (%s)" % [shown])
+	check_near(live.speed_scale, SHARE, "the live one slowed")
+	var spark := GPUParticles3D.new()
+	_arena.add_child(spark)
+	spark.free()
+	await frames(2)
+	check(bool((node.call(&"shown") as Dictionary)["on"]), "a spark gone before its listing: still on")
+	WorldTime.tick(10.0)
+	await seconds(0.4)
+	check_near(live.speed_scale, 1.0, "the live one back after")
+	return true
+
+
 ## Task 35: the watch (ModuleEffects.setup's) warms the room's node at its start
 ## with the chamber in the drum - before any shot; none without it.
 func test_the_watch_warms_the_room() -> bool:

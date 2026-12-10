@@ -145,6 +145,9 @@ func shoot() -> void:
 	_warm_left = 0
 	_mark_hero(true)
 	AudioBuses.slowtime_muffle(true)
+	# dev1's bot on task-34b (seed 691527): sparks and puffs listed live under a
+	# second - the freed ones dropped before a call takes one.
+	_prune_particles()
 	for node in _particles:
 		_slow_particles(node)
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
@@ -199,6 +202,7 @@ func _exit_tree() -> void:
 
 ## The world as it was: its particles, its loose bodies, the hero's toon, the sound.
 func _restore() -> void:
+	_prune_particles()
 	for node in _particles:
 		if is_instance_valid(node) and node.has_meta(META_SPEED):
 			node.set(&"speed_scale", float(node.get_meta(META_SPEED)))
@@ -222,19 +226,31 @@ func _on_node_added(node: Node) -> void:
 
 
 ## A particle system of the world listed (the hero's own never); slowed if on.
-func _track(node: Node) -> void:
-	if not is_instance_valid(node) or (_hero != null and is_instance_valid(_hero) and _hero.is_ancestor_of(node)) or _particles.has(node):
+## Untyped: listed deferred, it may be freed by then (a spark of a frame).
+func _track(found: Variant) -> void:
+	if not is_instance_valid(found):
+		return
+	var node := found as Node
+	if node == null or (_hero != null and is_instance_valid(_hero) and _hero.is_ancestor_of(node)) or _particles.has(node):
 		return
 	if _particles.size() >= PARTICLES_PRUNE:
-		_particles.assign(_particles.filter(func(old: Variant) -> bool: return is_instance_valid(old)))
+		_prune_particles()
 	_particles.append(node)
 	if _on:
 		_slow_particles(node)
 
 
-## A particle system of the world at the world's pace.
-func _slow_particles(node: Node) -> void:
-	if not is_instance_valid(node) or node.has_meta(META_SPEED):
+## The freed ones out of the list.
+func _prune_particles() -> void:
+	_particles.assign(_particles.filter(func(old: Variant) -> bool: return is_instance_valid(old)))
+
+
+## A particle system of the world at the world's pace (untyped: a freed one is let be).
+func _slow_particles(found: Variant) -> void:
+	if not is_instance_valid(found):
+		return
+	var node := found as Node
+	if node == null or node.has_meta(META_SPEED):
 		return
 	node.set_meta(META_SPEED, float(node.get(&"speed_scale")))
 	node.set(&"speed_scale", float(node.get(&"speed_scale")) * WorldTime.world_scale())
