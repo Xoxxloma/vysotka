@@ -59,9 +59,11 @@ const BESIDE: Dictionary[StringName, Array] = {
 	MOONSHINE: ["barrel", Vector3(0.51, 0.85, 0.54)],
 }
 ## Task 35.7: the epoch's overlays bolted onto his thing (Overlays' kinds and
-## rows: [overlay, where, its height's band]) - the state's AI on the old iron.
+## rows: [overlay, where, its height's band]) - the state's AI on the old iron;
+## the dark ones on tier 1's (the lead: the light junction box and pass reader,
+## x1.8 under the vestibule's light, glared white by the still).
 const THING_OVERLAYS: Dictionary[StringName, Array] = {
-	MOONSHINE: [["junction_box", &"sides", 0.3, 0.6], ["sensor_head", &"top", 0.0, 1.0], ["clamp_bracket", &"front", 0.2, 0.5]],
+	MOONSHINE: [["clamp_bracket", &"front", 0.2, 0.5], ["ai_module_small", &"sides", 0.3, 0.6]],
 	RADIO: [["battery_pack", &"front", 0.02, 0.25], ["relay_antenna", &"top", 0.0, 1.0]],
 	FOREMAN: [["ai_module_small", &"front", 0.45, 0.8], ["worker_port", &"sides", 0.3, 0.6]],
 	RED_CORNER: [["pass_reader", &"sides", 0.35, 0.6]],
