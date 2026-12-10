@@ -1,14 +1,16 @@
-## The frame of a reward by its kind (docs/catalog.md, «Иконки»; rules §8б.20-21,
-## task 8). The code draws it, so the kind reads the same whatever the symbol:
+## The frame of a reward by its kind (rules §8б.20-21, task 8; the trophy's gear
+## docs/catalog.md's trophies, §8щ.4). The code draws it, so the kind reads the
+## same whatever the symbol:
 ## - an upgrade: a circle, a thin steel rim, cold white on dark steel;
 ## - an active augmentation: a circle, a thick teal rim with rivets;
 ## - a passive one: a hexagon like a nut, muted teal;
 ## - an elite one (a boss's trophy, §8щ.4): a gear of eight teeth, cold white
 ##   (old power, torn out of the house), a double rim;
 ## - the cursed chamber: a violet circle with a crack.
-## No symbol inside yet (the icons come after the playtest): the owner writes the
-## name there. Teal is the hero's (his drum's chambers), violet the glitch's;
-## amber and red never - the house manager and the enemies.
+## Inside it the owner puts the symbol - an augmentation's icon (ChamberIcon, task
+## 30: the cards and the chambers'), else the name. Teal is the hero's (his drum's
+## chambers), violet the glitch's; amber and red never - the house manager and the
+## enemies.
 ## The static draw_frame() serves any CanvasItem (the drum widget's chambers too).
 class_name CardFrame
 extends Control
