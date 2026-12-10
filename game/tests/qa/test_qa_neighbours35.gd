@@ -3,8 +3,8 @@
 ## a signal; their tone lighter than the enemies', so that by a creep he reads «not an enemy».
 ## Each neighbour's look as the game makes it (NeighbourLook.make: his model, his paint lifted) stood in the room,
 ## read as test_qa_colors reads a toon material (its toon_read: the mean of the picture x its tint, its red and
-## teal points); the creep's look the same way for the enemies' tone. The off-shift's stand-in (a shooter, grey
-## for now) aside.
+## teal points); the creep's look the same way for the enemies' tone. The off-shift's «fixer» his own since
+## game-developer2's 90d621a8 (a stand-in shooter before it - left out if it ever comes back).
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -65,8 +65,8 @@ func test_the_neighbours_warm_and_lighter_than_the_enemies() -> bool:
 	return true
 
 
-## The neighbours' models: each event's (ResidentEvents.MODELS, the off-shift's stand-in aside) and those standing
-## with them (the queue's man and old man).
+## The neighbours' models: each event's (ResidentEvents.MODELS - a stand-in shooter, if any, aside) and those
+## standing with them (the queue's man and old man).
 static func _models() -> Array[String]:
 	var out: Array[String] = []
 	for model: String in ResidentEvents.MODELS.values():
