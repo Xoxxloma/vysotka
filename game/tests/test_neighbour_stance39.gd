@@ -2,7 +2,9 @@
 ## полом и немного болтаются, те которые стоят» - a standing neighbour's ankles stay
 ## put on the floor (his clip keeps its hips' way: they walked 9 cm round still hips
 ## and rose 2.5 cm), his head sways no more than before (his stand calmed, CALM);
-## 39.1 «ключ у передовика не в руке» - the spanner's handle in his fist; §8яр.1 -
+## 39.1 «ключ у передовика не в руке» - the spanner's handle in his fist; the radio
+## ham (the lead's (а)) seated at his room's table, on his stool, his soles on the
+## floor, his set on the table's top before him; §8яр.1 -
 ## each neighbour's room says where he faces, where his things and those with him
 ## stand (Resident's layout meta, game-developer's rooms), as before without it.
 extends TestCase
@@ -125,6 +127,51 @@ func test_the_spanner_in_the_foreman_s_fist() -> bool:
 		check(Vector2(top.x - palm.x, top.z - palm.z).length() <= 0.01, "39.1 the handle through his palm's middle: %.1f cm off" % (Vector2(top.x - palm.x, top.z - palm.z).length() * 100.0))
 		check_near(top.y - palm.y, float(NEIGHBOUR_LOOK.FIST[&"spanner"]), "39.1 its end in his fist, not under it", 0.01)
 	return true
+
+
+func test_the_radio_ham_sits_at_his_table() -> bool:
+	var who := await _in_the_room(ResidentEvents.RADIO)
+	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
+	check(look != null and look.has_model(), "control: the radio ham drawn")
+	if look == null or not look.has_model():
+		return true
+	var seat := look.get(&"seat") as Node3D
+	var radio := look.get_node_or_null(^"Held_set") as Node3D
+	check(seat != null, "39 his stool under him")
+	check(radio != null, "39 his set on the table")
+	if seat == null or radio == null:
+		return true
+	var top := _box(seat)
+	var set_box := _box(radio)
+	for step in 6:
+		await physics_frames(15)
+		var hips := _bone_at(look, "mixamorig_Hips")
+		var on := hips.y - top.end.y
+		check(on >= 0.04 and on <= 0.16, "39 his hips on the stool (%.1f cm over its top)" % (on * 100.0))
+		check(Vector2(hips.x, hips.z).distance_to(Vector2(top.get_center().x, top.get_center().z)) <= 0.12, "39 over its middle")
+		for toe in ["mixamorig_LeftToe_End", "mixamorig_RightToe_End"]:
+			var y := _bone_at(look, toe).y
+			check(y >= -0.02 and y <= 0.07, "39 his %s on the floor: %.1f cm" % [toe, y * 100.0])
+		var ahead := -look.global_basis.z
+		var to_set := set_box.get_center() - hips
+		check(Vector2(to_set.x, to_set.z).dot(Vector2(ahead.x, ahead.z)) >= 0.5, "39 his set before him: %.2f m" % Vector2(to_set.x, to_set.z).length())
+	var desk := float(look.get(&"desk_top"))
+	var layout := (_scene.get(&"arena") as Arena).layout
+	if layout != null and layout.has_meta(Resident.DESK_META):
+		desk = float(layout.get_meta(Resident.DESK_META))
+		check_near(float(look.get(&"desk_top")), desk, "39 his table's top his room's (desk_top)", 0.001)
+	check_near(set_box.position.y, desk, "39 his set on the table's top", 0.01)
+	return true
+
+
+## The meshes under `node`, one world box.
+func _box(node: Node3D) -> AABB:
+	var box := AABB()
+	var meshes := node.find_children("*", "MeshInstance3D", true, false)
+	for k in meshes.size():
+		var mesh := meshes[k] as MeshInstance3D
+		box = (mesh.global_transform * mesh.get_aabb()) if k == 0 else box.merge(mesh.global_transform * mesh.get_aabb())
+	return box
 
 
 func test_his_room_says_where_he_faces_and_his_things_stand() -> bool:

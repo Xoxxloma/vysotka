@@ -47,6 +47,8 @@ const THING_YAW_META := &"thing_yaw"
 const BESIDE_META := &"beside_spot"
 const BESIDE_YAW_META := &"beside_yaw"
 const COMPANIONS_META := &"companion_spots"
+## The radio ham's table's top in his room (metres; RadioHamLook.desk_top, his set on it).
+const DESK_META := &"desk_top"
 ## His things (39.4: against the wall, the room's body under them; QA's measure).
 const THINGS_GROUP := &"neighbour_things"
 const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
@@ -120,6 +122,8 @@ func _ready() -> void:
 		return
 	if NEIGHBOUR_LOOK.is_neighbour(model):
 		_look = NEIGHBOUR_LOOK.make(model)
+		if DESK_META in _look and layout != null and layout.has_meta(DESK_META):
+			_look.set(DESK_META, float(layout.get_meta(DESK_META)))
 	else:
 		_look = CharacterVisual.new()
 		_look.model_name = StringName(model)

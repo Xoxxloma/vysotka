@@ -21,12 +21,12 @@ const DEFAULT_CLIP := "idle_breathing"
 ## Our library's clips a neighbour stands on.
 const CLIP_PATHS: Dictionary[String, String] = {
 	"idle_breathing": "res://art/characters/hero/anims/mixamo/idle_breathing.fbx",
-	"working_device": "res://art/characters/engineer/anims/mixamo/working_device.fbx",
 	"idle_warden": "res://art/characters/boss_triple/anims/mixamo/idle_warden.fbx",
 	"hands_thighs": "res://art/characters/doctor/anims/mixamo/hands_thighs.fbx",
+	"typing": "res://art/characters/teacher/anims/mixamo/typing.fbx",
 }
 ## Seated clips: their hips' way all theirs (down onto the seat).
-const SEATED: Array[String] = ["hands_thighs"]
+const SEATED: Array[String] = ["hands_thighs", "typing"]
 ## Task 39.2 (the author on the tour: «модели все как будто парят над полом и
 ## немного болтаются, те которые стоят»): a stand's clip had its hips' turns with
 ## none of their way (MixamoClip.HIPS_NONE) - his legs swung round still hips, his
@@ -35,8 +35,13 @@ const SEATED: Array[String] = ["hands_thighs"]
 ## (CALM) moves at this share of its clip round the clip's middle pose (its weight
 ## shift's 9-10 cm at the hips 3, his head's sway no more than it was).
 const CALM: Dictionary[String, float] = {"idle_breathing": 0.3}
-## Slice 4: the fixer off shift's own look (OffShiftLook: seated, his pack off).
+## Slice 4: the fixer off shift's own look (OffShiftLook: seated, his pack off);
+## task 39: the radio ham's (RadioHamLook: seated at his room's table, his set on it).
 const OFF_SHIFT_LOOK := "res://art/off_shift_look.gd"
+const LOOKS: Dictionary[String, String] = {
+	"fixer": OFF_SHIFT_LOOK,
+	"radio_ham": "res://art/radio_ham_look.gd",
+}
 ## The neighbours' models and their heights (their notes: Meshy's rig's), metres.
 const HEIGHTS: Dictionary[String, float] = {
 	"moonshiner": 1.72, "queue_woman": 1.62, "queue_man": 1.78, "queue_oldman": 1.7,
@@ -45,7 +50,9 @@ const HEIGHTS: Dictionary[String, float] = {
 }
 ## A neighbour's own standing clip (DEFAULT_CLIP for the rest).
 const STANDS: Dictionary[String, String] = {
-	"radio_ham": "working_device",
+	# Task 39: at his table, seated at work (RadioHamLook; kneeling on working_device
+	# his knee hung over the floor).
+	"radio_ham": "typing",
 	# Her arms folded before her, the cat on them (held: STILLS).
 	"granny": "idle_warden",
 	"fixer": "hands_thighs",
@@ -71,7 +78,6 @@ const HOLDS: Dictionary[String, Array] = {
 	"queue_woman": [[&"string_bag", "Left"]],
 	"queue_man": [[&"case", "Right"]],
 	"queue_oldman": [[&"can", "Left"]],
-	"radio_ham": [[&"set", "Both"]],
 	"foreman": [[&"spanner", "Right"]],
 	"granny": [[&"cat", "Both"]],
 }
@@ -107,7 +113,7 @@ static func is_neighbour(model: String) -> bool:
 
 ## A neighbour's look of `model`, standing.
 static func make(model: String) -> CharacterVisual:
-	var look: CharacterVisual = (load(OFF_SHIFT_LOOK if model == "fixer" else "res://art/neighbour_look.gd") as GDScript).new()
+	var look: CharacterVisual = (load(LOOKS.get(model, "res://art/neighbour_look.gd")) as GDScript).new()
 	look.model_name = StringName(model)
 	look.height = HEIGHTS.get(model, 1.75)
 	look.spot_strength = 0.0
