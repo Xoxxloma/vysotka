@@ -71,6 +71,9 @@ signal reward_taken(reward: StringName, amount: float)
 signal module_picked(module_id: StringName)
 ## The boss fell down the chute (rules §7а.5, game-developer2): the tier is won.
 signal boss_fell(boss: Node3D)
+## Rules §8б.17 (task 44.4): a boss's phase crossed or its fall paid in scrap - `at`
+## &"phase_2", &"phase_3" or &"fall", `scrap` the payout (tier 2's t2/scrap in it).
+signal boss_scrap(at: StringName, scrap: int)
 ## Rules §8ф.4 (task 21, idea 6): the Housekeeper's core fell on the roof - as
 ## RunDirector.core_fell: {passes, breakthroughs, light, hatch}.
 signal roof_core_fell(info: Dictionary)

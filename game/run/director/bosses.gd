@@ -8,6 +8,8 @@ const STREAM_BOSS := 5
 const CAPTION_TIER_DONE := &"END_VICTORY"
 
 var d: RunDirector
+## Rules §8б.17 (task 44.4): the boss's phase its scrap is paid up to.
+var _paid_phase: int = 1
 
 
 func _init(director: RunDirector) -> void:
@@ -63,6 +65,9 @@ func _on_brigade_spawned(enemy: Node3D) -> void:
 		(enemy as Brigade).fell.connect(d._keep_brigade.bind(enemy))
 		# Rules §8ч.2 (task 21): its card at its fall.
 		(enemy as Brigade).fell.connect(func() -> void: Archive.open_card(Brigade.ROLE))
+		# Rules §8б.17 (task 44.4): its phases and its fall paid in scrap.
+		_watch_scrap(enemy)
+		(enemy as Brigade).fell.connect(_pay_scrap.bind(&"fall"))
 		# Rules §8у.7: its entrance as it comes in.
 		if d._tuned(&"boss2/intro") >= 0.5:
 			if d._brigade_intro != null and is_instance_valid(d._brigade_intro):
@@ -306,6 +311,8 @@ func _seed_boss() -> void:
 	for enemy in d._waves.get_enemies():
 		if is_instance_valid(enemy) and enemy.has_method(&"seed_with"):
 			enemy.call(&"seed_with", d.run.rng(STREAM_BOSS).randi())
+		if enemy is Boss:
+			_watch_scrap(enemy)
 
 
 ## Rules §8о.4: the Trio's entrance (BossIntro) over the fight just begun - her
@@ -319,6 +326,9 @@ func _start_boss_intro(full: bool) -> void:
 
 
 func _on_boss_fell(_boss: Node3D) -> void:
+	# Rules §8б.17 (task 44.4): her fall paid in scrap, as she sinks.
+	if _boss is Boss:
+		_pay_scrap(&"fall")
 	# Rules §8щ.1: her trophy where she fell.
 	d._boss_fell_at = _boss.global_position if is_instance_valid(_boss) else Vector3.INF
 	# Rules §8ч.2 (task 21): the Trio's card.
@@ -328,6 +338,34 @@ func _on_boss_fell(_boss: Node3D) -> void:
 		HouseMemory.keep_trio(String(_boss.get(&"persona")))
 	if d.run != null and d.run.tier != null and d.room_type() == TierPlan.BOSS and d.state == RunDirector.State.FIGHT:
 		_win_tier()
+
+
+## Rules §8б.17 (task 44.4): the Trio's or the Brigade's phases paid in scrap as
+## they come - each one crossed from phase 1 (the Brigade may leap two at once).
+func _watch_scrap(boss: Node) -> void:
+	_paid_phase = 1
+	var paid := Callable(self, &"_on_boss_phase")
+	if not boss.is_connected(&"phase_changed", paid):
+		boss.connect(&"phase_changed", paid)
+
+
+func _on_boss_phase(phase: int) -> void:
+	while _paid_phase < phase:
+		_paid_phase += 1
+		_pay_scrap(StringName("phase_%d" % _paid_phase))
+
+
+## §8б.17: reward/scrap_boss_phase (tier 2 ×t2/scrap, half up) at once and kept if
+## he dies: «Трофейщик» on it (_add_scrap), no psychosis multiplier and so no
+## «Навар»; «ЛОМ +N» as a room's scrap; Events.boss_scrap for the record.
+func _pay_scrap(at: StringName) -> void:
+	if d.run == null or d.run.tier == null or d.room_type() != TierPlan.BOSS:
+		return
+	var scrap := roundi(d._rewards_part.tier_scrap(TierRewards.tuned(&"reward/scrap_boss_phase")))
+	if scrap <= 0:
+		return
+	d._give(TierRewards.SCRAP, scrap)
+	Events.boss_scrap.emit(at, scrap)
 
 
 ## Rules §8а.15: the boss is down the chute - «ЯРУС ПРОЙДЕН». Rules §8с.1: the

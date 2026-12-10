@@ -347,6 +347,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.reward_taken.connect(_on_reward_taken)
 	Events.module_picked.connect(_on_module_picked)
 	Events.boss_fell.connect(_on_boss_fell)
+	Events.boss_scrap.connect(_on_boss_scrap)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.player_hit.connect(_on_player_hit)
@@ -1744,6 +1745,12 @@ func _on_reward_taken(reward: StringName, amount: float) -> void:
 		"room": _room_number, "type": str(_room.get("tier_type", "")), "path": str(_room.get("path", "")),
 		"offered": [], "amounts": [], "taken": String(reward), "amount": _round(amount),
 	})
+
+
+## Rules §8б.17 (task 44.4): each payout of a boss's scrap in the tier - its room, moment, scrap.
+func _on_boss_scrap(at: StringName, scrap: int) -> void:
+	if not _tier.is_empty():
+		(_tier.get_or_add("boss_scrap", []) as Array).append({"room": _room_number, "at": String(at), "scrap": scrap})
 
 
 ## Rules §8б.13: the choice of an upgrade opens - what it offers, in which room.

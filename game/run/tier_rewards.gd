@@ -66,6 +66,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"reward/scrap_fight": 10.0,
 	&"reward/scrap_horde": 15.0,
 	&"reward/scrap_elite": 20.0,
+	## §8б.17 (task 44.4): each phase of the Trio or the Brigade crossed and its fall.
+	&"reward/scrap_boss_phase": 25.0,
 }
 ## Rules §8б.17: the knob of the scrap of each fighting type.
 const SCRAP_KEYS: Dictionary[StringName, StringName] = {
