@@ -117,8 +117,10 @@ const AXIS_PRESS := 0.22
 const CHAMBERS := 6
 ## A shaft whose nearest edge is nearer than this is where the bot throws.
 const SHAFT_THROW_DISTANCE := 6.0
-## A dash is not made when it would pass this near over a pit (rules §2.13).
+## A dash is not made when it would end this near over a pit (rules §2.13, task 41).
 const DASH_EDGE_MARGIN := 0.5
+## The height the bot looks for a wall that stops its dash at: over the pits' rails.
+const DASH_WALL_HEIGHT := 1.6
 ## A barrel is thrown at only from this far beyond its blast (task 3).
 const BARREL_MARGIN := 0.5
 ## A door takes only a push into the wall, from its doorway. The bot walks along
@@ -1427,8 +1429,13 @@ func _meet_creep(frame: int, player: Node3D, arena: Arena, creep: Creep) -> void
 ## back, in whatever direction the bot walks then: pressed through a dodge, it
 ## sent the bot into the brute it had fled and left no dash for the circle that
 ## came next (raw seeds 33 and 35, the grabbing bot).
-## True when a dash along `along` would carry the bot's centre over a pit (the
-## shaft, a chute hatch): the hero falls there (rules §2.13, D-040).
+## True when a dash along `along` would end with the bot's centre over a pit (the
+## shaft, a chute hatch, a fallen section, the gallery's edge) or within
+## DASH_EDGE_MARGIN of its end over one: the hero falls there (rules §2.13 with
+## task 41, df33de95: a dash that ends on the floor past a pit carries him over
+## it). Its end where a wall of the room stops it short (DASH_WALL_HEIGHT, over
+## the pits' low rails; a prop as tall, which the dash passes, is taken for a
+## wall too - a rare guess short of its end).
 func _dash_falls(player: Node3D, arena: Arena, along: Vector3) -> bool:
 	var direction := _flat(along)
 	if direction.length() < 0.001:
@@ -1436,10 +1443,20 @@ func _dash_falls(player: Node3D, arena: Arena, along: Vector3) -> bool:
 	direction = direction.normalized()
 	var speed := Tuning.f(&"player/dash_speed", Player.TUNING_DEFAULTS[&"player/dash_speed"])
 	var duration := Tuning.f(&"player/dash_duration", Player.TUNING_DEFAULTS[&"player/dash_duration"])
-	var reach := speed * duration + DASH_EDGE_MARGIN
-	var steps := ceili(reach / 0.25)
-	for i in range(1, steps + 1):
-		if arena.over_pit(player.global_position + direction * reach * float(i) / steps):
+	var reach := speed * duration
+	var from := _flat(player.global_position)
+	var up := Vector3.UP * DASH_WALL_HEIGHT
+	var query := PhysicsRayQueryParameters3D.create(from + up, from + up + direction * (reach + Player.BODY_RADIUS), Layers.WORLD)
+	var exclude: Array[RID] = [(player as CollisionObject3D).get_rid()]
+	query.exclude = exclude
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var wall: Vector3 = hit["position"]
+		reach = maxf(_flat(wall - from).length() - Player.BODY_RADIUS, 0.0)
+	var steps := ceili(2.0 * DASH_EDGE_MARGIN / 0.25)
+	for i in steps + 1:
+		var t := reach - DASH_EDGE_MARGIN + 2.0 * DASH_EDGE_MARGIN * float(i) / steps
+		if t >= 0.0 and arena.over_pit(from + direction * t):
 			return true
 	return false
 
