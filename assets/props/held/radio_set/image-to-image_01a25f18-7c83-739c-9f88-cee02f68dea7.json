@@ -1,0 +1,16 @@
+{
+  "id": "01a25f18-7c83-739c-9f88-cee02f68dea7",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Remove both hands and arms completely. The same radio receiver stands alone, exactly as it is: the box, dials, amber screen, antenna, tubes and wires unchanged. Same three-quarter view from slightly above, plain flat light grey background, no other objects.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796891772065,
+  "started_at": 1796891772079,
+  "finished_at": 1796891788875,
+  "expires_at": 1797150988875,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25f18-7c83-739c-9f88-cee02f68dea7_0.png?Expires=1797150988&Signature=YbgwTtvpXhO6NCeao1Y0vOtG9pMVNMc2EFKzfhuVm28eY9moNGX1bc2pxsAewLBMYMhtGez22e~23GtOwE3BQpgwz~g5etPT62ddbNNfSKJNflujf-c1Ba4UkihLj7YDQ~b9491jMJTaheYm3TAC9mTHLIrTQ3EOWztxvL~fyd6KkHdh1P06rKPPX59Aaxb90y01fCtLi~SSHj~iKpR3ZPsgmwNYvautuxAGVqbcDRqoXxMt6LIgfjypYbs8pqtt6hyp2hU0DJ9rJE~niuDMdQPv1fW3BShVbcyUeq5ECBD0~F5KIELDX8~-7WielnOhQ-VaIu7-Y054Kbdqq-QceA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
