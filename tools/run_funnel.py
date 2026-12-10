@@ -1,6 +1,6 @@
 """The funnel of runs (task 44.4, step 3): one HTML page from the run logs.
 
-Run:  .venv/Scripts/python.exe -I tools/run_funnel.py [--logs GLOB ...] [--out PATH]
+Run:  .venv/Scripts/python.exe -I tools/run_funnel.py [--logs GLOB ...] [--out PATH] [--all]
 
 Reads (only reads) every run log - by default build/*/logs/*.json - and writes one page,
 by default .logs/funnel/run_funnel.html:
@@ -10,6 +10,9 @@ by default .logs/funnel/run_funnel.html:
   4. the styles (rules §8яс.7), where the logs have them;
   5. every run in a list.
 A run written twice (the lead's copy and the build's) counts once: (started_at, seed).
+The neighbours' tour (event/tour on, or a build folder *-tour) is not a run of fights: left
+out unless --all. Cards are named as the catalog names them - the titles read from the
+game's code (the same tables the cards show); the id is in the hint.
 Older logs lack some fields; what a log lacks is left out of its row, never guessed.
 """
 import argparse
@@ -18,6 +21,7 @@ import glob
 import html
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -26,8 +30,53 @@ BAR = "#519ced"          # the reference sequential blue, step 350 (dataviz pale
 SURFACE = "#16181c"
 
 
-def load(patterns):
-    runs, seen, files = [], set(), 0
+def is_tour(data, path):
+    """The neighbours' tour (rules 8ш, task 35e): its tuning has event/tour on, or its build folder is *-tour."""
+    for t in data.get("header", {}).get("tuning_changed", []) or []:
+        if isinstance(t, dict) and t.get("key") == "event/tour" and t.get("value"):
+            return True
+    parts = os.path.normpath(path).split(os.sep)
+    return any(part.endswith("-tour") for part in parts)
+
+
+def titles():
+    """Card id -> its title as the cards (and the catalog) show it, read from the code:
+    rows {"id": &"x", "title": "..."} (modules, trophies, the styles' cards) and the TITLES /
+    PERKS tables keyed by consts (upgrades, the teacher's perks)."""
+    out = {}
+    row = re.compile(r'"id"\s*:\s*&"(\w+)"\s*,\s*"title"\s*:\s*"([^"]+)"')
+    const = re.compile(r'^const (\w+) := &"(\w+)"', re.M)
+    entry = re.compile(r'^\s*(\w+)\s*:\s*\[?"([^"]+)"', re.M)
+    for path in glob.glob(os.path.join(ROOT, "game", "**", "*.gd"), recursive=True):
+        if os.sep + "tests" + os.sep in path:
+            continue
+        try:
+            text = open(path, encoding="utf-8").read()
+        except OSError:
+            continue
+        for key, title in row.findall(text):
+            out.setdefault(key, title)
+        names = dict(const.findall(text))
+        for table in ("TITLES", "PERKS"):
+            at = text.find("const " + table)
+            if at < 0 or not names:
+                continue
+            body = text[at:text.find("\n}", at)]
+            for name, title in entry.findall(body):
+                if name in names:
+                    out.setdefault(names[name], title)
+    return out
+
+
+def card_name(card, names):
+    title = names.get(card)
+    if not title:
+        return html.escape(card)
+    return f'<span title="{html.escape(card)}">«{html.escape(title)}»</span>'
+
+
+def load(patterns, include_tours=False):
+    runs, seen, files, tours = [], set(), 0, 0
     for pattern in patterns:
         for path in sorted(glob.glob(os.path.join(ROOT, pattern))):
             files += 1
@@ -40,10 +89,13 @@ def load(patterns):
             if key in seen:
                 continue
             seen.add(key)
+            if not include_tours and is_tour(data, path):
+                tours += 1
+                continue
             data["_file"] = os.path.relpath(path, ROOT).replace("\\", "/")
             runs.append(data)
     runs.sort(key=lambda d: str(d.get("header", {}).get("started_at", "")))
-    return runs, files
+    return runs, files, tours
 
 
 def rooms(run):
@@ -166,7 +218,7 @@ def section_funnel(runs):
             + table(["Ярус", "Комната", "Тип", "Вошли", "Здоровье на входе"], rows))
 
 
-def section_cards(runs):
+def section_cards(runs, names):
     stats = {}
     for run in runs:
         taken_here = set()
@@ -194,12 +246,12 @@ def section_cards(runs):
     for (kind, card), s in sorted(stats.items(), key=lambda x: (x[0][0], -x[1]["taken"], x[0][1])):
         n, trio, won, brigade = rates(s["runs"])
         rate = s["taken"] / s["offered"] if s["offered"] else 0.0
-        rows.append([kind, html.escape(card), html.escape(s["style"] or "—"), s["offered"],
+        rows.append([kind, card_name(card, names), html.escape(s["style"] or "—"), s["offered"],
                      f"{s['taken']} {bar(rate, 1.0, f'взята в {100 * rate:.0f} % показов')} {100 * rate:.0f} %", n, trio, won, brigade])
     n, trio, won, brigade = rates({id(r) for r in runs})
     rows.append(["все забеги", "", "", "", "", n, trio, won, brigade])
     return ("<h2>3. Карты: взятие и исход забега</h2>"
-            '<p class="note">Показов — сколько раз карта была в выборе; доля взятия — от показов. Исход — у забегов, где карта взята: дошли до Трёхликой, победили её, победили Бригаду. Малые числа — не вывод.</p>'
+            '<p class="note">Карта — названием, как на карточке; id — в подсказке. Показов — сколько раз карта была в выборе; доля взятия — от показов. Исход — у забегов, где карта взята: дошли до Трёхликой, победили её, победили Бригаду. Малые числа — не вывод.</p>'
             + table(["Род", "Карта", "Стиль", "Показов", "Взята", "Забегов с ней", "До Трёхликой", "Победа над Трёхликой", "Победа над Бригадой"], rows))
 
 
@@ -236,7 +288,7 @@ def section_list(runs):
     return "<h2>5. Все забеги</h2>" + table(["Начало", "Файл", "Сид", "Итог", "Где кончился", "Кто убил", "Лом", "Мета на выходе"], rows)
 
 
-def page(runs, files, patterns):
+def page(runs, files, patterns, tours, include_tours):
     starts = [str(r.get("header", {}).get("started_at", "")) for r in runs if r.get("header", {}).get("started_at")]
     span = f"{min(starts)} — {max(starts)}" if starts else "—"
     when = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -253,10 +305,10 @@ th {{ background:#1f2227; font-weight:600; }}
 <html lang="ru"><head><meta charset="utf-8"><title>Воронка забегов</title><style>{style}</style></head>
 <body>
 <h1>Воронка забегов</h1>
-<p class="note">Забегов: {len(runs)} (файлов {files}, повторы по началу и сиду убраны) · {html.escape(span)} · источник: {html.escape(", ".join(patterns))} · собрано {when} (задание 44.4, шаг 3; <code>tools/run_funnel.py</code>). Наведите на полосу — подпись. Каждая таблица — данные целиком.</p>
+<p class="note">Забегов: {len(runs)} (файлов {files}, повторы по началу и сиду убраны; {"обходы соседей включены (--all)" if include_tours else f"обходов соседей без боёв не считано: {tours}, включить — --all"}) · {html.escape(span)} · источник: {html.escape(", ".join(patterns))} · собрано {when} (задание 44.4, шаг 3; <code>tools/run_funnel.py</code>). Наведите на полосу — подпись. Каждая таблица — данные целиком.</p>
 {section_ends(runs)}
 {section_funnel(runs)}
-{section_cards(runs)}
+{section_cards(runs, titles())}
 {section_styles(runs)}
 {section_list(runs)}
 </body></html>
@@ -267,14 +319,15 @@ def main(argv):
     parser = argparse.ArgumentParser(description="The funnel of runs: one HTML page from the run logs.")
     parser.add_argument("--logs", action="append", help="glob of run logs from the project root (default build/*/logs/*.json)")
     parser.add_argument("--out", default=".logs/funnel/run_funnel.html", help="the page, from the project root")
+    parser.add_argument("--all", action="store_true", help="the neighbours' tours in too")
     args = parser.parse_args(argv)
     patterns = args.logs or ["build/*/logs/*.json"]
-    runs, files = load(patterns)
+    runs, files, tours = load(patterns, args.all)
     out = os.path.join(ROOT, args.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="\n") as f:
-        f.write(page(runs, files, patterns))
-    print(f"{len(runs)} runs from {files} files -> {os.path.relpath(out, ROOT)}")
+        f.write(page(runs, files, patterns, tours, args.all))
+    print(f"{len(runs)} runs from {files} files ({tours} tours left out) -> {os.path.relpath(out, ROOT)}")
     return 0
 
 
