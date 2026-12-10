@@ -3,6 +3,11 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 const START_PSYCHOSIS := 9.0
+## §8яз (task 42): a support with no company comes up to the hero and stands this far off him; the slack of its
+## stop and the time it has for 5.5 m.
+const LONE_CLOSE_UP := 1.5
+const LONE_SLACK := 0.4
+const LONE_COME_SEC := 5.0
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -242,15 +247,34 @@ func test_support_has_35_health_and_never_attacks() -> bool:
 	return true
 
 
-func test_support_left_alone_stands_still() -> bool:
+## Rules 7 with 8yaz as task 42 has them (673c39d9, the lead after the author's run 253900, room 9: «враги
+## столкнулись в левом верхнем углу и не бегут на меня»): a support left with no company never backs away nor
+## stands off by its door - it walks up to the hero and stands 1.5 m off him, facing him.
+func test_support_left_alone_comes_up_to_the_hero() -> bool:
 	await _setup(1808)
+	# Nobody else in the room: the support 7 m off the hero, who stands.
 	var support := spawn(&"support", HERO + Vector3(7.0, 0.0, 0.0), true)
-	await game_seconds(0.5)
-	var at := support.global_position
-	# The hero walks up to it; nobody else is in the room.
-	place_player(at + Vector3(-2.0, 0.0, 0.0))
-	await game_seconds(1.5)
-	check(flat_distance(support.global_position, at) < 0.3, "§7 a support left alone does not back away")
+	await physics_frames(2)
+	var start := flat_distance(support.global_position, player.global_position)
+	var farthest := start
+	var came_at := -1.0
+	var left := LONE_COME_SEC
+	while left > 0.0 and is_instance_valid(support):
+		var was := clock.now
+		await physics_frames(1)
+		left -= wait_step(was)
+		var off := flat_distance(support.global_position, player.global_position)
+		farthest = maxf(farthest, off)
+		if came_at < 0.0 and off <= LONE_CLOSE_UP + LONE_SLACK:
+			came_at = LONE_COME_SEC - left
+	check(farthest <= start + 0.1, "§7/§8яз a support left alone never backs away: %.2f m, from %.2f" % [farthest, start])
+	check(came_at >= 0.0, "§8яз (task 42) alone, it comes up to the hero from %.1f m within %.0f s (came at %.2f s)" % [start, LONE_COME_SEC, came_at])
+	# Stood there a second: at 1.5 m, not on him, facing him.
+	await game_seconds(1.0)
+	var distance := flat_distance(support.global_position, player.global_position)
+	check(absf(distance - LONE_CLOSE_UP) <= LONE_SLACK, "§8яз it stands 1.5 m off the hero: %.2f m" % distance)
+	var to_hero := flat(player.global_position - support.global_position).normalized()
+	check(support.facing.dot(to_hero) >= cos(deg_to_rad(20.0)), "§8яз facing him: %.0f° off" % rad_to_deg(acos(clampf(support.facing.dot(to_hero), -1.0, 1.0))))
 	await finish()
 	return true
 
