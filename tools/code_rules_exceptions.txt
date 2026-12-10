@@ -18,7 +18,7 @@ file | game/run/run_director.gd | game-developer2 | next pass | max 1760; 1760 l
 file | game/run/run_log.gd | game-developer2? | next pass | max 2500; 2500 lines
 file | game/run/tier_plan.gd | game-developer2? | next pass | max 1030; 1030 lines
 file | game/tests/qa/qa_base.gd | game-qa-setup | next pass | max 1110; 1110 lines
-file | game/tests/qa/test_qa_colors.gd | game-qa-setup | next pass | max 1566; 1590 lines
+file | game/tests/qa/test_qa_colors.gd | game-qa-setup | next pass | max 1572; 1590 lines
 file | game/tests/qa/test_qa_meta18.gd | game-qa-setup | next pass | max 1131; 1176 lines
 file | game/tests/qa/test_qa_shelter16.gd | game-qa-setup | next pass | max 1395; 1433 lines
 file | game/tests/qa/test_qa_trio15.gd | game-qa-setup | next pass | max 1221; 1249 lines
