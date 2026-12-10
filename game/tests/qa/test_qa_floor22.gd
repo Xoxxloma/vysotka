@@ -3,7 +3,8 @@
 ## 3: the ampoule (C pressed - task 25 §4; it was held 0.3 s) - psychosis to the floor, the floor
 ##    +5; at the floor not spent.
 ## 4: the breakdown at 100 - 5 s, then psychosis to the floor and the floor +10.
-## 3: a phantom killed - psychosis -3, not under the floor.
+## 3: a phantom killed - psychosis -3, not under the floor; task 44 (e2adc21b, the author): it takes none
+##    (psychosis/phantom_kill 0), the knob at 3 as before.
 ## 8, 8a: the fused - an enemy knocked into him by the strong strike slams him for the wall's blow
 ##    x2 (15 x 2); a push of the series (no strike's) none.
 ## Mutations (the lead): (a) the ampoule not lifting the floor; (b) the breakdown not lifting it;
@@ -26,7 +27,9 @@ const LOOP := {
 const AMPOULE_FLOOR := 5.0
 const BREAKDOWN_FLOOR := 10.0
 const BREAKDOWN_SEC := 5.0
-const PHANTOM_KILL := 3.0
+## §8в as task 44 has it (e2adc21b): a phantom killed takes none; the knob's old 3, still live, for the floor.
+const PHANTOM_KILL := 0.0
+const PHANTOM_KILL_KNOB := 3.0
 const WALL_SLAM := 15.0
 const FUSED := "res://enemies/fused.tscn"
 
@@ -157,21 +160,24 @@ func test_the_breakdown_to_the_floor_and_the_floor_plus_10() -> bool:
 	return true
 
 
-## (c) 3: a phantom killed - psychosis -3 (30 -> 27); with 21 over a floor of 20 - 20, not 18.
-func test_a_phantom_killed_takes_3_never_under_the_floor() -> bool:
+## (c) 3 with task 44 (e2adc21b, the author: «психоз не чувствовался: фантомы гасили его сами»): a phantom
+## killed takes no psychosis off - 30 stays 30. The knob psychosis/phantom_kill lives on: at its old 3, 21 over a
+## floor of 20 goes to 20, not 18.
+func test_a_phantom_killed_takes_none_and_the_knob_never_under_the_floor() -> bool:
 	await _setup(22203)
 	await _psy(20.0, 30.0)
 	var phantom := await _spawn_path(Phantom.SCENE_CREEP, _centre + Vector3(4.0, 0.0, 0.0))
 	check(Phantom.is_phantom(phantom), "control: a phantom")
 	kill(phantom)
 	await physics_frames(4)
-	check_near(_total(), 30.0 - PHANTOM_KILL, "§8яа.3 a phantom killed: -3 (30 -> 27)", 0.001)
+	check_near(_total(), 30.0 - PHANTOM_KILL, "§8в (task 44) a phantom killed takes none: 30 stays 30", 0.001)
+	knob(&"psychosis/phantom_kill", PHANTOM_KILL_KNOB)
 	drum.call(&"set_psychosis_total", 21.0)
 	await physics_frames(2)
 	var second := await _spawn_path(Phantom.SCENE_CREEP, _centre + Vector3(4.0, 0.0, 2.0))
 	kill(second)
 	await physics_frames(4)
-	check_near(_total(), 20.0, "§8яа.3 (c) not under the floor: 21 -> 20, not 18", 0.001)
+	check_near(_total(), 20.0, "§8яа.3 (c) at psychosis/phantom_kill 3, not under the floor: 21 -> 20, not 18", 0.001)
 	check_near(_floor(), 20.0, "§8яа.3 the floor as it was", 0.001)
 	await finish()
 	return true

@@ -2,12 +2,13 @@
 extends "res://tests/qa/qa_base.gd"
 
 ## Rules 8ya-a (task 22, D-073) once the code has the floor (qa_base PSY_22): the modules' base
-## 0 (8ya-a.1), a shot +3 and a handmade one's +5 (8ya-a.2, 8a), a phantom -3 (3), the breakdown's
+## 0 (8ya-a.1), a shot +3 and a handmade one's +5 (8ya-a.2, 8a), a phantom none (3; task 44, e2adc21b: was
+## -3), the breakdown's
 ## floor +10 (4), the tiers' floors 0/10/20/30/40 and the roof's 20 (5); the ampoule's +5 and its
 ## 0.5 s (3) once slice C names them. The Numbers table still says 3 / 8 - the rules' 8ya-a.1 rules.
 const RULES_22: Dictionary[StringName, float] = {
 	&"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0,
-	&"psychosis/shot": 3.0, &"psychosis/shot_handmade": 5.0, &"psychosis/phantom_kill": 3.0,
+	&"psychosis/shot": 3.0, &"psychosis/shot_handmade": 5.0, &"psychosis/phantom_kill": 0.0,
 	&"psychosis/breakdown_floor": 10.0,
 	&"psychosis/floor_t1": 0.0, &"psychosis/floor_t2": 10.0, &"psychosis/floor_t3": 20.0,
 	&"psychosis/floor_t4": 30.0, &"psychosis/floor_t5": 40.0, &"psychosis/floor_roof": 20.0,

@@ -114,7 +114,8 @@ func _room_with(kind: StringName, knobs: Dictionary = {}) -> EnvTarget:
 
 
 ## Rules 2.17-2.18: a creep thrown into the switchboard is out; the creeps within
-## 2 m of it are stunned 1.5 s, the hero right by it (0.8 m) takes 10; it rests 5 s.
+## 2 m of it are stunned 1.5 s; it rests 5 s. Task 44 (e2adc21b, the author: «убрать
+## урон от окружения по ГГ»): the hero right by it (0.8 m) unhurt (10 before).
 func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -> bool:
 	var target := await _room_with(EnvTarget.KIND_PANEL, {&"env/pipe_period": 1000.0})
 	if target == null:
@@ -144,12 +145,14 @@ func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -
 	check_near(clock.now - took_at, 5.0, "§2.18 the switchboard rests 5 s", 3.0 * TICK)
 	kill(second)
 	await _teardown()
-	# The hero right by it (0.7 m) takes 10 when it shocks.
+	# The hero right by it (0.7 m) unhurt when it shocks (task 44); a creep by it stunned as ever.
 	target = await _room_with(EnvTarget.KIND_PANEL, {&"env/pipe_period": 1000.0})
 	if target == null:
 		return true
 	inward = inward_of(target)
+	along = Vector3(-inward.z, 0.0, inward.x)
 	var creep := spawn(&"creep", spot_of(target) + inward * 1.0)
+	var by := spawn(&"creep", spot_of(target) + inward * 1.0 + along * 1.2)
 	place_player(spot_of(target) + inward * 0.7 + Vector3(-inward.z, 0.0, inward.x) * 0.1)
 	await physics_frames(2)
 	hp = player.health.hp
@@ -163,7 +166,8 @@ func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -
 	await tap(&"grab")
 	await game_seconds(0.6)
 	check(_taken(creep) == EnvTarget.KIND_PANEL, "control: the switchboard took it")
-	check_near(hp - player.health.hp, 10.0, "§2.17 the hero right by the switchboard takes 10", 0.001)
+	check(by.is_stunned(), "control: it shocked round it - the creep by it stunned")
+	check_near(player.health.hp, hp, "§2.17 (task 44) the hero right by the switchboard unhurt", 0.001)
 	await _teardown()
 	return true
 
@@ -192,43 +196,49 @@ func test_the_pipe_hurts_a_thrown_enemy_30_and_stuns_it_1_5_s() -> bool:
 
 
 ## Rule 2.17: every 6 s the pipe jets by itself along 3 m in front of it - 1 s of
-## hiss, then 1.5 s of 10 every 0.5 s to everybody in it, the hero too.
+## hiss, then 1.5 s of 10 every 0.5 s to every enemy in it. Task 44 (e2adc21b, the
+## author: «убрать урон от окружения по ГГ»): the hero in it unhurt. The blows timed by
+## a creep standing in the jet (by the hero's health before task 44).
 func test_the_pipe_jets_by_itself_every_6_s() -> bool:
 	var target := await _room_with(EnvTarget.KIND_PIPE)
 	if target == null:
 		return true
 	var inward := inward_of(target)
-	place_player(spot_of(target) + inward * 1.8)
+	var creep := spawn(&"creep", spot_of(target) + inward * 2.4)
+	place_player(spot_of(target) + inward * 1.2)
 	var away := spawn(&"creep", spot_of(target) + inward * 4.2)
 	await physics_frames(2)
 	target.set_jet_clock(0.0)
 	var started := clock.now
 	var hp := player.health.hp
-	var times: Array[float] = []
-	var last := hp
+	var hits_from := enemy_hits.size()
 	var hissing_seen := false
 	while clock.now - started < 6.5:
-		place_player(spot_of(target) + inward * 1.8)
+		place_player(spot_of(target) + inward * 1.2)
+		if is_instance_valid(creep):
+			creep.global_position = spot_of(target) + inward * 2.4
 		await physics_frames(1)
 		hissing_seen = hissing_seen or target.is_hissing()
-		if player.health.hp < last - 0.001:
-			times.append(clock.now - started)
-		last = player.health.hp
+	var times: Array[float] = []
+	for hit: Dictionary in hits_on(creep, hits_from):
+		if hit["tag"] == EnvTarget.TAGS[EnvTarget.KIND_PIPE]:
+			times.append(float(hit["t"]) - started)
 	check(hissing_seen, "§2.17 the pipe hisses first")
-	check(times.size() >= 3, "control: the jet hit the hero: %s" % [times])
+	check(times.size() >= 3, "control: the jet hit the creep in it: %s" % [times])
 	if times.size() >= 3:
 		check_near(times[0], 1.0, "§2.17 after 1 s of hiss", 3.0 * TICK)
 		check_near(times[1] - times[0], 0.5, "§2.17 every 0.5 s", 2.0 * TICK)
-		check_near(hp - (hp - 10.0 * 3.0), 30.0, "control")
 	check_eq(times.filter(func(t: float) -> bool: return t < 2.6).size(), 3, "§2.17 three blows in the 1.5 s of the jet: %s" % [times])
 	check(times.filter(func(t: float) -> bool: return t > 6.0 - TICK).size() >= 1 or times.size() == 3, "§2.17 the next jet 6 s after the first")
+	check_near(player.health.hp, hp, "§2.17 (task 44) the hero in the jet unhurt", 0.001)
 	check(hits_on(away).is_empty(), "§2.17 a creep 4.2 m in front of the pipe is out of the jet (3 m)")
 	await _teardown()
 	return true
 
 
 ## Rule 2.17: a creep thrown into a barrel blows it up - 40 and a push of 10 m/s to
-## everybody within 3 m, the hero too; the barrel is gone.
+## everybody within 3 m; the barrel is gone. Task 44 (e2adc21b): the hero takes none
+## of it (40 before), the push still drives him off.
 func test_a_barrel_blows_up_once() -> bool:
 	var target := await _room_with(EnvTarget.KIND_BARREL, {&"env/pipe_period": 1000.0})
 	if target == null:
@@ -246,6 +256,7 @@ func test_a_barrel_blows_up_once() -> bool:
 	await physics_frames(2)
 	var hp := player.health.hp
 	var hits_from := player_hits.size()
+	var stood := player.global_position
 	await tap(&"grab")
 	await physics_frames(1)
 	await tap(&"grab")
@@ -253,7 +264,9 @@ func test_a_barrel_blows_up_once() -> bool:
 	check_eq(_taken(thrown), EnvTarget.KIND_BARREL, "§2.17 the thrown creep sets the barrel off")
 	check_near(damage_on(by), 40.0, "§2.17 a creep 2 m off takes 40", 0.001)
 	check(hits_on(out).is_empty(), "§2.17 one 3.6 m off is untouched")
-	check_near(hp - player.health.hp, 40.0, "§2.17 the hero 2.5 m off takes 40", 0.001)
+	check_near(player.health.hp, hp, "§2.17 (task 44) the hero 2.5 m off unhurt by it", 0.001)
+	var driven := (player.global_position - stood).dot(toward)
+	check(driven > 0.4, "§2.17 (task 44) its push still drives him off: %.2f m" % driven)
 	if player_hits.size() > hits_from:
 		check_near(player_hits[hits_from].knockback, 10.0, "§2.17 pushed at 10 m/s")
 	# One-off: another throw at its place sets nothing off.

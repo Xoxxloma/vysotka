@@ -26,7 +26,9 @@ const DASH := 3.5
 const BELT_SPEED := 4.0
 const PERIOD := 4.0
 const WARN := 0.8
-const PRESS_DAMAGE := 40.0
+## §8с.5 with §2.17 as task 44 has it (e2adc21b, the author: «убрать урон от окружения по ГГ»): the press's
+## blow takes nothing off the hero (it hit him for 40 before); the enemies in its zone as ever.
+const PRESS_HERO_DAMAGE := 0.0
 ## 8s.12: a press paired with a belt covers its last 2 m.
 const PAIR_COVER := 2.0
 const FIGHTS: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
@@ -205,8 +207,9 @@ func _dash_from(at: Vector3, toward: Vector3) -> float:
 	return went
 
 
-## 5 with 12: the press on its own timer - a blow every 4 s, lit 0.8 s before each; 40 to
-## the hero and an enemy in its zone, not x1.2; none outside it; a brute's armour broken.
+## 5 with 12: the press on its own timer - a blow every 4 s, lit 0.8 s before each; an enemy
+## in its zone hit, none outside it; a brute's armour broken. Task 44 (e2adc21b): the hero in
+## its zone unhurt (40 before).
 func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 	_fresh_meta()
 	check(await _to_a_room_with(MachinePress.GROUP, 21521), "control: a room of tier 2 with a press")
@@ -256,7 +259,7 @@ func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 				lit_at = t
 		check(lit_at >= 0.0 and absf((blows[i] - lit_at) - WARN) <= 2.0 * TICK, "§8с.5 lit t2/press_warn 0.8 s before blow %d: %.2f s" % [i + 1, blows[i] - lit_at if lit_at >= 0.0 else -1.0])
 	for i in hero_hits.size():
-		check_near(hero_hits[i], PRESS_DAMAGE, "§8с.5, §8с.12 blow %d: 40 to the hero in its zone, not x1.2" % (i + 1), 0.5)
+		check_near(hero_hits[i], PRESS_HERO_DAMAGE, "§2.17 (task 44) blow %d: the hero in its zone unhurt" % (i + 1), 0.001)
 	if is_instance_valid(outside):
 		check_eq((outside.get_node(^"Health") as Health).hp, outside_hp, "§8с.5 none to an enemy outside its zone")
 	check(not is_instance_valid(brute) or (brute.get_node(^"Health") as Health).hp < (brute.get_node(^"Health") as Health).max_hp, "§8с.5 the press hits the enemies in its zone too")
