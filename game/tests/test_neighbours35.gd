@@ -10,6 +10,7 @@ extends TestCase
 const SOURCE := &"test_neighbours35"
 const MAIN_SCENE := preload("res://main.tscn")
 const NEIGHBOUR_LOOK := "res://art/neighbour_look.gd"
+const HELD_THINGS := preload("res://art/held_things.gd")
 ## Each event's neighbour (the author's picks; the fixer off shift his enemy's model: slice 4).
 const OWN: Dictionary[StringName, String] = {
 	&"moonshine": "moonshiner", &"queue": "queue_woman", &"snitch": "snitch", &"radio": "radio_ham",
@@ -120,9 +121,9 @@ func test_the_queue_three_in_line_by_their_goods() -> bool:
 
 
 ## Slice 2: what each holds (NeighbourLook.HOLDS: the jug, the string bag, the
-## case, the can, the notebook and pencil, the set, the spanner, the ledger and
-## keys, the pointer and charter, the cat) - by his hand's palm, his way; their
-## paints no signal (no red, teal, violet, no ochre of ours).
+## case, the can, the set, the spanner, the cat; task 38.9 took the small ones) -
+## by his hand's palm, his way; their paints no signal (no red, teal, violet, no
+## ochre of ours).
 func test_each_holds_his_things_by_his_hand() -> bool:
 	var holds: Dictionary = (load(NEIGHBOUR_LOOK) as GDScript).get_script_constant_map().get("HOLDS", {})
 	check(not holds.is_empty(), "35.7 the things they hold (HOLDS)")
@@ -221,7 +222,7 @@ func test_their_things_their_own_props_with_overlays() -> bool:
 
 ## Slice 4: the fixer off shift - seated on a crate fitted under his hips, his pack
 ## cut off his back and stood on the floor beside him, his visor and lamp out (no
-## emission), his picture off shift, his kefir by him. And the snitch standing
+## emission), his picture off shift (task 38.9: no kefir by him). And the snitch standing
 ## (slice 1 had him on the doctor's seated look_side, his legs out in the air),
 ## his head turned aside over his stand (LookAside).
 func test_the_fixer_off_shift_seated_his_pack_beside_him() -> bool:
@@ -260,7 +261,7 @@ func test_the_fixer_off_shift_seated_his_pack_beside_him() -> bool:
 		if not bool(toon.get_shader_parameter(&"use_emission_map")) and paint != null and not paint.emission_enabled and paint.albedo_texture != null and paint.albedo_texture.resource_path.ends_with("off_shift.jpg"):
 			picture_off += 1
 	check(drawn > 0 and picture_off == drawn, "35.7 his visor and lamp out, his picture off shift (%d of %d)" % [picture_off, drawn])
-	check(look.get_node_or_null(^"Kefir") != null, "35.7 his kefir by him")
+	check(look.get_node_or_null(^"Kefir") == null, "38.9 no kefir by him (small: gone)")
 	return true
 
 
@@ -314,3 +315,140 @@ static func _first_paint(root: Node3D) -> StandardMaterial3D:
 		if mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
 			return mesh.get_active_material(0) as StandardMaterial3D
 	return null
+
+
+## Task 38.9 (the author 10 Dec: «крупные в меши, мелкие наверное вообще убрать»):
+## the snitch, the storekeeper and the lecturer hold nothing - no thing by them,
+## their hands hanging on idle_breathing (no clip that holds the air); the small
+## kinds no more (HeldThings.make null). The snitch still looks aside.
+func test_the_small_things_gone_their_hands_empty() -> bool:
+	for kind: StringName in [&"notebook", &"pencil", &"ledger", &"keys", &"pointer", &"charter", &"kefir"]:
+		var thing := HELD_THINGS.make(kind)
+		check(thing == null, "38.9 no %s made" % kind)
+		if thing != null:
+			thing.free()
+	for event: StringName in [&"snitch", &"storekeeper", &"red_corner"]:
+		var who := await _in_the_event(event, 1 if ResidentEvents.TIERS[event] == 1 else 2)
+		var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
+		check(look != null and look.has_model(), "control: %s drawn" % event)
+		if look == null or not look.has_model():
+			_close()
+			continue
+		await physics_frames(10)
+		var things := look.find_children("Held_*", "Node3D", false, false)
+		check(things.is_empty() and (look.get(&"held") as Array).is_empty(), "38.9 %s holds nothing: %s" % [OWN[event], things])
+		check_eq(look.current_animation(), "neighbour/idle_breathing", "38.9 %s's hands hanging (idle_breathing)" % OWN[event])
+		if event == &"snitch":
+			check(look.find_children("*", "SkeletonModifier3D", true, false).size() > 0, "38.9 the snitch still looks aside")
+		_close()
+	return true
+
+
+## Task 38.9: a big thing on its own model when its glb is in the game (the lead's
+## Meshy pass; here a prop's glb stood in for the jug's) - fitted to its longest
+## side, hung by its top at the palm, no primitives; without a glb its primitives.
+## And no glb of the lead's left out: a source in assets/props/held/<model>/ needs
+## its copy in the game.
+func test_a_big_thing_takes_its_model_when_there() -> bool:
+	var fits := HELD_THINGS.FITS
+	check_eq(fits.keys().map(func(kind: StringName) -> String: return String(kind)), ["jug", "string_bag", "case", "can", "set", "spanner"], "38.9 the big ones, each with a model (FITS)")
+	HELD_THINGS.models[&"jug"] = "res://art/nowhere/model.glb"
+	var plain := HELD_THINGS.make(&"jug")
+	HELD_THINGS.models.erase(&"jug")
+	check(plain != null and plain.get_child_count() == 3 and (plain.get_child(0) as MeshInstance3D) != null, "38.9 no glb: the jug's primitives")
+	if plain != null:
+		plain.free()
+	HELD_THINGS.models[&"jug"] = "res://art/props/moonshine_still/model.glb"
+	var own := HELD_THINGS.make(&"jug")
+	HELD_THINGS.models.erase(&"jug")
+	check(own != null, "38.9 the jug on its model")
+	if own == null:
+		return true
+	add_node(own)
+	var box := AABB()
+	var meshes := own.find_children("*", "MeshInstance3D", true, false)
+	for k in meshes.size():
+		var mesh := meshes[k] as MeshInstance3D
+		var part := mesh.global_transform * mesh.get_aabb()
+		box = part if k == 0 else box.merge(part)
+	check(meshes.size() > 0 and own.get_child_count() == 1, "38.9 the glb's meshes, no primitives (%d)" % meshes.size())
+	check_near(box.get_longest_axis_size(), float(fits[&"jug"][1]), "38.9 fitted to its longest side", 0.01)
+	check_near(box.end.y, 0.0, "38.9 hung by its top at the grip", 0.01)
+	check(Vector2(box.get_center().x, box.get_center().z).length() < 0.01, "38.9 centred under the grip")
+	var toons := 0
+	var surfaces := 0
+	for node in meshes:
+		var mesh := node as MeshInstance3D
+		for surface in mesh.mesh.get_surface_count():
+			surfaces += 1
+			toons += 1 if mesh.get_active_material(surface) is ShaderMaterial else 0
+	check(surfaces > 0 and (toons == surfaces or ArtToon.mode == ArtToon.Mode.OFF), "38.9 its toons on (%d of %d surfaces)" % [toons, surfaces])
+	var assets := ProjectSettings.globalize_path("res://").path_join("../assets/props/held").simplify_path()
+	for kind: StringName in fits:
+		if FileAccess.file_exists(assets.path_join(String(fits[kind][0])).path_join("model.glb")):
+			check(ResourceLoader.exists(HELD_THINGS.MODEL_PATH % fits[kind][0]), "38.9 %s's glb in assets: its copy in the game" % kind)
+	return true
+
+
+## Task 38.9 (the lead's models, 870ab88b; the string bag's the author's pick by the
+## A/B frames): the jug, the string bag, the case, the milk can, the set and the
+## spanner on their models - each its longest side the primitive's, hung by its top
+## (the set held by its middle; the spanner stood up along Y), no point of its
+## picture red, teal or violet past QA's specks. In the tambour each in his hand on
+## the primitives' toon, its ink round it (the neighbours' warm toon drew them white,
+## no edge, from the top camera).
+func test_the_big_ones_on_the_lead_s_models() -> bool:
+	for kind: StringName in HELD_THINGS.FITS:
+		var row: Array = HELD_THINGS.FITS[kind]
+		var thing := HELD_THINGS.make(kind)
+		check(thing != null and thing.get_meta(HELD_THINGS.MODEL_META, "") == row[0], "38.9 %s on its model %s" % [kind, row[0]])
+		if thing == null:
+			continue
+		add_node(thing)
+		var box := AABB()
+		var meshes := thing.find_children("*", "MeshInstance3D", true, false)
+		for k in meshes.size():
+			var mesh := meshes[k] as MeshInstance3D
+			box = (mesh.global_transform * mesh.get_aabb()) if k == 0 else box.merge(mesh.global_transform * mesh.get_aabb())
+		check_near(box.get_longest_axis_size(), float(row[1]), "38.9 %s's longest side" % kind, 0.01)
+		if bool(row[2]):
+			check(box.get_center().length() < 0.01, "38.9 %s held by its middle" % kind)
+		else:
+			check_near(box.end.y, 0.0, "38.9 %s hung by its top" % kind, 0.01)
+		if kind == &"spanner":
+			check(box.size.y >= box.size.x and box.size.y >= box.size.z, "38.9 the spanner stood up along Y: %s" % box.size)
+		var signals := {"red": 0, "teal": 0, "violet": 0}
+		var points := 0
+		for node in meshes:
+			var paint := (node as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D
+			var image := paint.albedo_texture.get_image() if paint != null and paint.albedo_texture != null else null
+			if image == null:
+				continue
+			if image.is_compressed():
+				image.decompress()
+			for y in 64:
+				for x in 64:
+					var drawn := image.get_pixel(x * image.get_width() / 64, y * image.get_height() / 64)
+					points += 1
+					if drawn.s < 0.35 or drawn.v < 0.12:
+						continue
+					if drawn.h < 0.04 or drawn.h > 0.96:
+						signals["red"] += 1
+					elif drawn.h >= 0.42 and drawn.h <= 0.56:
+						signals["teal"] += 1
+					elif drawn.h >= 0.68 and drawn.h <= 0.9:
+						signals["violet"] += 1
+		check(points > 0, "control: %s's picture read" % kind)
+		for name: String in signals:
+			check(float(signals[name]) <= points * 0.0005, "38.9 %s's picture no %s: %d of %d points" % [kind, name, signals[name], points])
+	for pair: Array in [[&"moonshine", "jug"], [&"queue", "string_bag"], [&"radio", "set"]]:
+		var who := await _in_the_event(pair[0], 1)
+		var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
+		var thing := look.get_node_or_null(NodePath("Held_%s" % pair[1])) as Node3D if look != null else null
+		check(thing != null and thing.has_meta(HELD_THINGS.MODEL_META), "38.9 %s's %s his model" % [pair[0], pair[1]])
+		if thing != null and ArtToon.mode != ArtToon.Mode.OFF:
+			var mesh := thing.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+			var toon := mesh.get_active_material(0) as ShaderMaterial
+			check(toon != null and toon.shader == ArtToon.TOON_SHADER and toon.next_pass != null, "38.9 %s's %s on the primitives' toon, its ink round it (not the warm one)" % [pair[0], pair[1]])
+		_close()
+	return true

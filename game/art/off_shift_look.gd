@@ -6,7 +6,8 @@
 ## §2: behind his spine or over his head) into a mesh of their own; his visor and
 ## the pack's lamp out (no emission map; OFF_SHIFT_PICTURE: his picture's red
 ## greyed, his light grey suit a faded khaki - made once from his own picture, no
-## Meshy); a bottle of kefir by his feet. No class_name:
+## Meshy). Task 38.9 (the author: «мелкие наверное вообще убрать»): no kefir by
+## his feet any more. No class_name:
 ## preload("res://art/off_shift_look.gd").
 extends "res://art/neighbour_look.gd"
 
@@ -15,9 +16,8 @@ const OFF_SHIFT_PICTURE := "res://art/characters/fixer/off_shift.jpg"
 const SEAT_BELOW := 0.1
 const SEAT := Vector2(0.62, 0.46)
 const SEAT_PROP := "crate_scrap"
-## His pack this far to his side, on the floor; the kefir before his feet.
+## His pack this far to his side, on the floor.
 const PACK_SIDE := 0.75
-const KEFIR_AT := Vector3(-0.32, 0.0, -0.42)
 const SPINE := "mixamorig_Spine2"
 const HEAD_TOP := "mixamorig_HeadTop_End"
 
@@ -41,11 +41,6 @@ func _take_model(scene: Node3D) -> void:
 		seat.name = "Seat"
 		seat.position = Vector3(under.x, 0.0, under.z)
 		add_child(seat)
-	var kefir := HELD_THINGS.make(&"kefir")
-	if kefir != null:
-		kefir.name = "Kefir"
-		kefir.position = KEFIR_AT
-		add_child(kefir)
 
 
 ## His picture off shift, no emission (NeighbourLook._lift's copy).

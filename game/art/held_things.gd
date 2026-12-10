@@ -1,10 +1,14 @@
 ## Task 35.7 (slice 2; tasks/35-neighbours.md): the things the neighbours hold -
-## made here of primitives (no Meshy): the moonshiner's jug, the queue's string
-## bag, case and milk can, the snitch's notebook and pencil, the radio ham's set,
-## the foreman's spanner, the storekeeper's ledger and keys, the lecturer's pointer
-## and charter, the off-shift fixer's kefir (on the floor). Each a node whose origin is the grip (its hand's palm), +Y up,
-## its front -Z; worn hanging from the hand or held upright (NeighbourLook keeps it
-## there each frame). Plain household tones: no red, teal or violet, no glow.
+## the moonshiner's jug, the queue's string bag, case and milk can, the radio ham's
+## set, the foreman's spanner. Each a node whose origin is the grip (its hand's
+## palm), +Y up, its front -Z; worn hanging from the hand or held between the hands
+## (NeighbourLook keeps it there each frame). Plain household tones: no red, teal
+## or violet, no glow. Task 38.9 (the author 10 Dec: «крупные в меши, мелкие
+## наверное вообще убрать»): the small ones gone (the snitch's notebook and pencil,
+## the storekeeper's ledger and keys, the lecturer's pointer and charter, the
+## fixer's kefir); the big ones on their own models (model(): the jug, the string
+## bag, the case, the milk can, the set, the spanner), their primitives when a glb
+## is not there.
 ## No class_name: preload("res://art/held_things.gd").
 extends RefCounted
 
@@ -18,13 +22,8 @@ const COLORS: Dictionary[StringName, Color] = {
 	&"case": Color(0.2, 0.19, 0.18),
 	&"steel": Color(0.42, 0.43, 0.44),
 	&"steel_dark": Color(0.22, 0.23, 0.24),
-	&"cover": Color(0.32, 0.25, 0.18),
-	&"paper": Color(0.56, 0.54, 0.48),
-	&"olive": Color(0.28, 0.3, 0.2),
-	&"wood": Color(0.38, 0.27, 0.16),
 	&"set": Color(0.22, 0.21, 0.2),
 	&"dial": Color(0.6, 0.56, 0.46),
-	&"brass": Color(0.46, 0.42, 0.3),
 }
 
 static var _paints: Dictionary = {}
@@ -39,8 +38,12 @@ static func paint(key: StringName) -> StandardMaterial3D:
 	return _paints[key]
 
 
-## Thing `kind` (one of make()'s), its grip at its origin; null for none.
+## Thing `kind` (one of make()'s), its grip at its origin; null for none. Its own
+## model when there is one (model()), else its primitives.
 static func make(kind: StringName) -> Node3D:
+	var own := model(kind)
+	if own != null:
+		return own
 	var thing := Node3D.new()
 	thing.name = "Held_%s" % kind
 	match kind:
@@ -67,11 +70,6 @@ static func make(kind: StringName) -> Node3D:
 			_cylinder(thing, 0.07, 0.07, 0.05, Vector3(0.0, -0.1, 0.0), &"steel")
 			_cylinder(thing, 0.07, 0.13, 0.08, Vector3(0.0, -0.165, 0.0), &"steel")
 			_cylinder(thing, 0.13, 0.13, 0.26, Vector3(0.0, -0.335, 0.0), &"steel")
-		&"notebook":
-			_box(thing, Vector3(0.1, 0.15, 0.016), Vector3(0.0, -0.05, -0.02), &"cover")
-			_box(thing, Vector3(0.09, 0.14, 0.004), Vector3(0.0, -0.05, -0.03), &"paper")
-		&"pencil":
-			_cylinder(thing, 0.005, 0.005, 0.1, Vector3(0.0, -0.03, -0.02), &"wood")
 		&"set":
 			# The radio ham's set in both hands, its aerial up.
 			_box(thing, Vector3(0.24, 0.13, 0.11), Vector3(0.0, -0.02, -0.04), &"set")
@@ -83,31 +81,83 @@ static func make(kind: StringName) -> Node3D:
 			_box(thing, Vector3(0.05, 0.46, 0.022), Vector3(0.0, -0.21, 0.0), &"steel")
 			_cylinder(thing, 0.075, 0.075, 0.026, Vector3(0.0, -0.48, 0.0), &"steel", Vector3(PI * 0.5, 0.0, 0.0))
 			_box(thing, Vector3(0.06, 0.07, 0.03), Vector3(0.0, -0.53, 0.0), &"steel_dark")
-		&"ledger":
-			_box(thing, Vector3(0.23, 0.31, 0.045), Vector3(0.0, -0.1, -0.02), &"olive")
-			_box(thing, Vector3(0.22, 0.3, 0.035), Vector3(0.008, -0.1, -0.02), &"paper")
-		&"keys":
-			# His great bunch of keys on a ring.
-			_cylinder(thing, 0.04, 0.04, 0.008, Vector3(0.0, -0.04, 0.0), &"steel_dark", Vector3(PI * 0.5, 0.0, 0.0))
-			for k in 6:
-				var turn := (float(k) - 2.5) * 0.22
-				_box(thing, Vector3(0.012, 0.09, 0.004), Vector3(sin(turn) * 0.05, -0.1 - cos(turn) * 0.02, 0.0), &"brass" if k % 2 == 0 else &"steel", Vector3(0.0, 0.0, turn))
-		&"pointer":
-			# The lecturer's pointer by its end, down and forward.
-			_cylinder(thing, 0.008, 0.004, 0.8, Vector3(0.0, -0.36, -0.17), &"wood", Vector3(-0.45, 0.0, 0.0))
-		&"kefir":
-			# The fixer's kefir by his feet: a glass bottle, its foil cap.
-			_cylinder(thing, 0.035, 0.035, 0.18, Vector3(0.0, 0.09, 0.0), &"paper")
-			_cylinder(thing, 0.022, 0.035, 0.05, Vector3(0.0, 0.205, 0.0), &"paper")
-			_cylinder(thing, 0.023, 0.023, 0.012, Vector3(0.0, 0.235, 0.0), &"steel")
-		&"charter":
-			_box(thing, Vector3(0.2, 0.27, 0.07), Vector3(0.0, -0.08, -0.03), &"cover")
-			_box(thing, Vector3(0.19, 0.26, 0.06), Vector3(0.006, -0.08, -0.03), &"paper")
 		_:
 			thing.free()
 			return null
 	ArtToon.attach(thing)
 	return thing
+
+
+## Task 38.9: the big things' own models (the lead's Meshy pass, 870ab88b:
+## assets/props/held/<model>/model.glb, its copy in the game at MODEL_PATH as the
+## finds' of 35.8). FITS: a kind's [its model, its longest side (metres, near the
+## primitive's), held by its middle (between the hands) or else hung by its top from
+## the palm, its turn before the fit (the wrench lies along Z in Godot's axes, its
+## open jaw at -Z: stood up along Y, the jaw down, its flat to the front)]. The
+## string bag's lumps and spike (its side views) the top camera does not show: the
+## author chose it over its primitive by 38.9's frames (A/B).
+const MODEL_PATH := "res://art/props/held_%s/model.glb"
+const STAND_UP := Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0))
+const FITS: Dictionary[StringName, Array] = {
+	&"jug": ["jug", 0.41, false, Basis.IDENTITY],
+	&"string_bag": ["string_bag", 0.36, false, Basis.IDENTITY],
+	&"case": ["briefcase", 0.42, false, Basis.IDENTITY],
+	&"can": ["milk_can", 0.47, false, Basis.IDENTITY],
+	&"set": ["radio_set", 0.36, true, Basis.IDENTITY],
+	&"spanner": ["wrench", 0.57, false, STAND_UP],
+}
+## A model thing's mark: its model's name.
+const MODEL_META := &"held_model"
+## A kind's glb where it is not MODEL_PATH's (a test points one at another model).
+static var models: Dictionary[StringName, String] = {}
+
+
+## `kind`'s own model fitted to its FITS, its grip at its origin; null when it has no
+## glb in the game (its primitives then). Its toon the primitives' (ArtToon's, its
+## ink round it): the neighbours' warm toon (AllyLook.warm) drew Meshy's grey glass
+## and steel white from the top camera, no edge to read them by (38.9's frames).
+static func model(kind: StringName) -> Node3D:
+	if not FITS.has(kind):
+		return null
+	var path: String = models.get(kind, MODEL_PATH % FITS[kind][0])
+	if not ResourceLoader.exists(path):
+		return null
+	var scene := load(path) as PackedScene
+	var body := scene.instantiate() as Node3D if scene != null else null
+	if body == null:
+		return null
+	body.basis = FITS[kind][3]
+	var box := _bounds(body, Transform3D.IDENTITY)
+	var fit := float(FITS[kind][1]) / maxf(box.get_longest_axis_size(), 0.001)
+	var grip := box.get_center()
+	if not bool(FITS[kind][2]):
+		grip.y = box.end.y
+	body.basis = body.basis.scaled(Vector3.ONE * fit)
+	body.position = -grip * fit
+	var thing := Node3D.new()
+	thing.name = "Held_%s" % kind
+	thing.set_meta(MODEL_META, FITS[kind][0])
+	thing.add_child(body)
+	for node in thing.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ArtToon.attach(thing)
+	return thing
+
+
+## The meshes under `node` (`at`: its transform so far), one box.
+static func _bounds(node: Node, at: Transform3D) -> AABB:
+	var box := AABB()
+	var seen := false
+	var here := at * (node as Node3D).transform if node is Node3D else at
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		box = here * (node as MeshInstance3D).get_aabb()
+		seen = true
+	for child in node.get_children():
+		var inner := _bounds(child, here)
+		if inner.size != Vector3.ZERO:
+			box = box.merge(inner) if seen else inner
+			seen = true
+	return box
 
 
 ## Task 35.7 with dev1's finds (35.8, FindLook): the goods the residents stand by

@@ -54,17 +54,17 @@ const STILLS: Dictionary[String, float] = {
 }
 
 ## Slice 2: what each holds (HeldThings' kinds) - [kind, hand]: "Left", "Right"
-## or "Both" (between his hands).
+## or "Both" (between his hands). Task 38.9 (the author 10 Dec: «крупные в меши,
+## мелкие наверное вообще убрать»): the big ones only - the snitch's notebook and
+## pencil, the storekeeper's ledger and keys, the lecturer's pointer and charter
+## gone; the three stand on idle_breathing, their hands hanging empty, holding nothing.
 const HOLDS: Dictionary[String, Array] = {
 	"moonshiner": [[&"jug", "Right"]],
 	"queue_woman": [[&"string_bag", "Left"]],
 	"queue_man": [[&"case", "Right"]],
 	"queue_oldman": [[&"can", "Left"]],
-	"snitch": [[&"notebook", "Left"], [&"pencil", "Right"]],
 	"radio_ham": [[&"set", "Both"]],
 	"foreman": [[&"spanner", "Right"]],
-	"storekeeper": [[&"ledger", "Left"], [&"keys", "Right"]],
-	"lecturer": [[&"pointer", "Right"], [&"charter", "Left"]],
 	"granny": [[&"cat", "Both"]],
 }
 ## A held thing's grip this far below the wrist (the palm), metres.
