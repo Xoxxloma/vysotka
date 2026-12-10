@@ -861,6 +861,8 @@ EVENT_KEYS_PAD,стик — выбор   ·   A — выбрать   ·   B — 
 HUD_WAVE_N, · волна %d,
 ROOF_BAR_SHIELD,%s · защита антенн,
 ROOM_STRAY,находка,
+ROOM_ISSUE_WINDOW,ВЫДАЧА,
+ROOM_ISSUE_LIST,ПО СПИСКУ,
 HINT_EXAMINE,{interact} — осмотреть,
 LED_EXPERIENCE,ОПЫТ УЧТЁН,
 SAVE_RESTORED,Сохранение было повреждено и восстановлено из резервной копии,

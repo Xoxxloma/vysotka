@@ -15,7 +15,9 @@
 ## (no body: [kit, at, yaw]), "resident" (his spot), "face" (the point he faces;
 ## none: the hero's spot), "thing" / "beside" (his THINGS / BESIDE prop: [spot,
 ## yaw, its foot x by z as it stands at yaw 0] - Resident draws it there, the room
-## gives it its body), "companions" (those with him), "lamp", "enemy" (§8ш.3),
+## gives it its body), "companions" (those with him), "stencils" (painted words:
+## [text key, at by the wall, height of their middle, letter height]), "lamp",
+## "enemy" (§8ш.3),
 ## "meta" (more for his figure: the radio ham's desk_top, the height he works at).
 ## The stray thing stands at "resident", its body "stray" wide. A blow steps a
 ## neighbour back onto free floor only (§8ш.7): by his things he mostly flinches.
@@ -28,7 +30,7 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 	&"event_moonshine": {
 		"event": &"moonshine", "floor": "linoleum",
 		"kits": [["nb_stoves", Vector2(-0.9, -2.15), 0.0], ["nb_kitchen_table", Vector2(-2.675, -1.275), -90.0], ["nb_kitchen_sink", Vector2(-3.0, -0.1), -90.0]],
-		"walls": [["wall_kitchen", Vector2(-0.9, -2.48), 0.0], ["nb_laundry", Vector2(-2.85, -0.4), -90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"walls": [["wall_kitchen", Vector2(-0.9, -2.48), 0.0], ["nb_laundry", Vector2(-2.35, -2.15), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
 		"resident": Vector2(-1.45, -0.85),
 		"thing": [Vector2(-2.7, -2.2), 0.0, Vector2(1.0, 0.6)],
 		"beside": [Vector2(-1.93, -2.22), 0.0, Vector2(0.54, 0.54)],
@@ -40,6 +42,7 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"event": &"queue", "floor": "",
 		"kits": [["nb_issue_window", Vector2(-1.75, -2.25), 0.0]],
 		"walls": [["wall_notice", Vector2(-3.23, 0.3), -90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"stencils": [[&"ROOM_ISSUE_WINDOW", Vector2(-1.75, -2.425), 2.22, 0.12], [&"ROOM_ISSUE_LIST", Vector2(-1.75, -2.425), 2.06, 0.09]],
 		"resident": Vector2(-1.75, -1.45), "face": Vector2(-1.75, -2.3),
 		"companions": [Vector2(-1.75, -0.6), Vector2(-1.75, 0.25)],
 		"thing": [Vector2(-2.96, -1.95), -90.0, Vector2(1.0, 0.55)],
@@ -61,7 +64,7 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 	&"event_radio": {
 		"event": &"radio", "floor": "parquet",
 		"kits": [["nb_radio_desk", Vector2(-2.85, -0.475), -90.0], ["nb_cot", Vector2(-2.85, 1.325), -90.0]],
-		"walls": [["nb_window", Vector2(-2.3, -2.49), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"walls": [["nb_window_mast", Vector2(-2.3, -2.49), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
 		"resident": Vector2(-2.175, -0.475), "face": Vector2(-3.0, -0.475), "meta": {&"desk_top": 0.7},
 		"thing": [Vector2(-2.3, -1.9), 0.0, Vector2(1.8, 1.2)],
 		"lamp": Vector2(-1.3, -0.8), "light": "warm",
@@ -105,13 +108,14 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"lamp": Vector2(-1.5, -1.0), "light": "cold",
 	},
 	# The red corner - its stand and tribune at the north wall, the portraits,
-	# a row of chairs facing them; the lecturer to his chairs.
+	# a row of chairs facing them; the lecturer at his tribune, to his chairs, the
+	# stand open beside him (the author on the plan's frames).
 	&"t2_event_red_corner": {
 		"event": &"red_corner",
-		"kits": [["nb_tribune", Vector2(-1.0, -2.25), 0.0]],
+		"kits": [["nb_tribune", Vector2(-0.8, -2.25), 0.0]],
 		"furniture": [["nb_chair_row", Vector2(-2.15, 0.3), 0.0]],
 		"walls": [["wall_portraits", Vector2(-3.23, -1.0), -90.0], ["loudspeaker", Vector2(3.23, -2.1), 90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-2.0, -1.3), "face": Vector2(-2.0, 0.3),
+		"resident": Vector2(-0.8, -1.55), "face": Vector2(-2.15, 0.3),
 		"thing": [Vector2(-2.2, -2.3), 0.0, Vector2(1.2, 0.4)],
 		"lamp": Vector2(-1.5, -1.0), "light": "cold",
 	},

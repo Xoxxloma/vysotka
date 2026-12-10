@@ -1,0 +1,92 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbWindowMast" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="PanesLow" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.95, 0.0)
+prop = ""
+size = Vector3(1.1, 0.8, 0.02)
+glow = 0.35
+color = Color(0.52, 0.6, 0.7, 1)
+
+[node name="PaneHigh" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.275, 1.75, 0.0)
+prop = ""
+size = Vector3(0.55, 0.45, 0.02)
+glow = 0.35
+color = Color(0.52, 0.6, 0.7, 1)
+
+[node name="Dusk" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.275, 1.75, 0.0)
+prop = ""
+size = Vector3(0.55, 0.45, 0.01)
+glow = 0.45
+color = Color(0.3, 0.36, 0.46, 1)
+
+[node name="Top" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.2, 0.02)
+prop = ""
+size = Vector3(1.25, 0.08, 0.08)
+color = Color(0.72, 0.71, 0.68, 1)
+
+[node name="Left" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.6, 0.9, 0.02)
+prop = ""
+size = Vector3(0.08, 1.35, 0.08)
+color = Color(0.72, 0.71, 0.68, 1)
+
+[node name="Right" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 0.9, 0.02)
+prop = ""
+size = Vector3(0.08, 1.35, 0.08)
+color = Color(0.72, 0.71, 0.68, 1)
+
+[node name="Mullion" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.95, 0.03)
+prop = ""
+size = Vector3(0.05, 1.25, 0.05)
+color = Color(0.72, 0.71, 0.68, 1)
+
+[node name="Transom" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.75, 0.03)
+prop = ""
+size = Vector3(1.1, 0.05, 0.05)
+color = Color(0.72, 0.71, 0.68, 1)
+
+[node name="Sill" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.86, 0.08)
+prop = ""
+size = Vector3(1.35, 0.05, 0.2)
+color = Color(0.72, 0.71, 0.68, 1)
+
+[node name="Sash" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.392, 1.75, 0.255)
+rotation_degrees = Vector3(0.0, -55.0, 0.0)
+prop = ""
+size = Vector3(0.55, 0.45, 0.03)
+glass = true
+color = Color(0.6, 0.68, 0.78, 1)
+
+[node name="Pole" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.135, 1.895, 0.3)
+rotation_degrees = Vector3(12.7, 24.2, 0.0)
+prop = ""
+size = Vector3(0.06, 0.06, 0.9)
+color = Color(0.34, 0.35, 0.37, 1)

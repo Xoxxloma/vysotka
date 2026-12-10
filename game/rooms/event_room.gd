@@ -206,6 +206,8 @@ static func _own(id: StringName) -> RoomLayout:
 	# 39.5: its way on drawn as its way in (DoorLook._dress_entrance).
 	layout.exit_look = RoomLayout.EXIT_ENTRANCE
 	PlaceRooms._dress(layout, room.get("walls", []))
+	for words: Array in room.get("stencils", []):
+		layout.decor.append({"kind": "stencil", "text": Strings.of(words[0]), "at": words[1], "lift": words[2], "height": words[3]})
 	PlaceRooms._ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
 	layout.decor.append({"kind": "lamp", "name": "Lamp_Event", "at": room.get("lamp", Vector2(-1.3, -0.8)), "height": 2.6, "energy": 3.0, "angle": 75.0, "soft": 1.5, "color": room.get("light", "cold"), "bulb": true})
 	layout.floor_patches = [] as Array[Dictionary]

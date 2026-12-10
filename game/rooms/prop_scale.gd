@@ -97,7 +97,7 @@ const KITS: Dictionary[String, StringName] = {
 	"nb_issue_window": NONE, "nb_stair_rail": NONE, "nb_radio_desk": NONE, "nb_cot": NONE,
 	"nb_wardrobe": NONE, "nb_window": NONE, "nb_radiator": NONE, "nb_wall_clock": NONE,
 	"nb_storeroom": NONE, "nb_store_shelves": NONE, "nb_store_counter": NONE, "nb_tribune": NONE,
-	"nb_chair_row": NONE, "nb_thing": NONE,
+	"nb_chair_row": NONE, "nb_thing": NONE, "nb_window_mast": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [
