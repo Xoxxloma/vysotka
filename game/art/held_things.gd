@@ -178,7 +178,9 @@ const CASSETTE_SCALE := 0.5
 ## lamp the rations' paper glared white; the finds on the floor keep theirs).
 const GOODS_DIM := 0.6
 
-static var _dimmed: Dictionary = {}
+## The dimmed paints, by their paint's id - weak (polish backlog 30): a copy goes
+## with the goods that wear it.
+static var _dimmed: Dictionary[int, WeakRef] = {}
 
 
 static func goods(kind: StringName) -> Node3D:
@@ -226,11 +228,13 @@ static func goods(kind: StringName) -> Node3D:
 			var paint := mesh.get_active_material(surface) as StandardMaterial3D
 			if paint == null:
 				continue
-			if not _dimmed.has(paint):
-				var dim := paint.duplicate() as StandardMaterial3D
+			var ref: WeakRef = _dimmed.get(paint.get_instance_id())
+			var dim := ref.get_ref() as StandardMaterial3D if ref != null else null
+			if dim == null:
+				dim = paint.duplicate() as StandardMaterial3D
 				dim.albedo_color = Color(paint.albedo_color.r * GOODS_DIM, paint.albedo_color.g * GOODS_DIM, paint.albedo_color.b * GOODS_DIM, paint.albedo_color.a)
-				_dimmed[paint] = dim
-			mesh.set_surface_override_material(surface, _dimmed[paint])
+				_dimmed[paint.get_instance_id()] = weakref(dim)
+			mesh.set_surface_override_material(surface, dim)
 	return goods_node
 
 

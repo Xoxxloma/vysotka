@@ -161,10 +161,19 @@ var _time: float = 0.0
 ## His stand held still (STILLS): not played on by the base's frames.
 var _still: bool = false
 
-## The clips made, by model and clip (each skeleton's rest its own).
-static var _made: Dictionary = {}
-## The lifted paints, by their model's material.
-static var _lifted: Dictionary = {}
+## The clips made, by model and clip (each skeleton's rest its own) - held weak
+## (polish backlog 30): a clip goes with the neighbours that play it; null: none.
+static var _made: Dictionary[String, WeakRef] = {}
+## The lifted paints, by their model's material and tint - weak (backlog 30): a
+## copy, its toon and its pictures go with the meshes that wear it (they stayed
+## for the session, 150-300 MB after the first neighbour's room).
+static var _lifted: Dictionary[String, WeakRef] = {}
+
+
+## What `cache` keeps under `key` while something else holds it; null: gone or none.
+static func kept(cache: Dictionary, key: Variant) -> Object:
+	var ref: WeakRef = cache.get(key)
+	return ref.get_ref() if ref != null else null
 
 
 ## True for a neighbour's own model (not an enemy's stand-in).
@@ -236,8 +245,8 @@ func _apply_movement(force: bool) -> void:
 
 func _clip(clip_name: String) -> Animation:
 	var key := "%s|%s" % [model_name, clip_name]
-	if _made.has(key):
-		return _made[key]
+	if _made.has(key) and (_made[key] == null or _made[key].get_ref() != null):
+		return _made[key].get_ref() if _made[key] != null else null
 	var path: String = CLIP_PATHS.get(clip_name, "")
 	var clip: Animation = null
 	if not path.is_empty() and ResourceLoader.exists(path):
@@ -257,7 +266,7 @@ func _clip(clip_name: String) -> Animation:
 		var share: float = CALM.get("%s|%s" % [model_name, clip_name], CALM.get(clip_name, 1.0))
 		if share < 1.0:
 			calm(clip, share)
-	_made[key] = clip
+	_made[key] = weakref(clip) if clip != null else null
 	return clip
 
 
@@ -271,13 +280,14 @@ func _held_still(clip: Animation, clip_name: String) -> Animation:
 	if sides.is_empty():
 		return clip
 	var key := "%s|%s|held" % [model_name, clip_name]
-	if not _made.has(key):
-		var still := clip.duplicate(true) as Animation
+	var still := kept(_made, key) as Animation
+	if still == null:
+		still = clip.duplicate(true) as Animation
 		var reference := _clip(HELD_ARM_CLIP)
 		for side in sides:
 			_keep_arm(still, reference if reference != null else clip, side)
-		_made[key] = still
-	return _made[key]
+		_made[key] = weakref(still)
+	return still
 
 
 ## 40.8: gesture `gesture_name` (CLIP_PATHS', or MIRRORS' with the other hand) made
@@ -287,8 +297,8 @@ func _held_still(clip: Animation, clip_name: String) -> Animation:
 ## gestures' own stances differ - wiping_sweat's feet slid 16 cm blended in).
 func _gesture(gesture_name: String, stand: Animation) -> Animation:
 	var key := "%s|%s|gesture" % [model_name, gesture_name]
-	if _made.has(key):
-		return _made[key]
+	if _made.has(key) and (_made[key] == null or _made[key].get_ref() != null):
+		return _made[key].get_ref() if _made[key] != null else null
 	var source := _clip(MIRRORS.get(gesture_name, gesture_name))
 	var move: Animation = null
 	if source != null:
@@ -303,7 +313,7 @@ func _gesture(gesture_name: String, stand: Animation) -> Animation:
 			# His back too: the held arm rides on it (the moonshiner's jug swung 17 cm
 			# with his lean in wiping_sweat) - his free arm, his neck and head gesture.
 			_keep_bones(move, stand, BACK_BONES)
-	_made[key] = move
+	_made[key] = weakref(move) if move != null else null
 	return move
 
 
@@ -400,17 +410,18 @@ func _lift(root: Node3D, tint: Color = LIFT) -> void:
 		var source := mesh.mesh.surface_get_material(0) as BaseMaterial3D
 		if source == null:
 			continue
-		var key := [source, tint]
-		if not _lifted.has(key):
-			var lifted := source.duplicate() as BaseMaterial3D
+		var key := "%d|%s" % [source.get_instance_id(), tint]
+		var lifted := kept(_lifted, key) as BaseMaterial3D
+		if lifted == null:
+			lifted = source.duplicate() as BaseMaterial3D
 			# Not the source's toon (ArtToon keeps it in the material's metadata).
 			for meta in lifted.get_meta_list():
 				lifted.remove_meta(meta)
 			lifted.albedo_color = Color(source.albedo_color.r * tint.r, source.albedo_color.g * tint.g, source.albedo_color.b * tint.b, source.albedo_color.a)
 			_dress(lifted)
-			_lifted[key] = lifted
-		mesh.material_override = _lifted[key]
-		mesh.set_meta(ArtToon.META_OVERRIDE, _lifted[key])
+			_lifted[key] = weakref(lifted)
+		mesh.material_override = lifted
+		mesh.set_meta(ArtToon.META_OVERRIDE, lifted)
 		# The first toon's surfaces off (AllyLook.warm warms a surface's toon first,
 		# hidden under the override).
 		for surface in mesh.get_surface_override_material_count():
