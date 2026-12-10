@@ -540,3 +540,18 @@ static func set_last_run_fact(key: String, value: Variant) -> void:
 	var config := _read()
 	config.set_value(LAST_RUN_SECTION, key, value)
 	_write(config)
+
+
+## Task 36.1а (F1's presets, run/meta_presets.gd): the purchases set to `entries`
+## ([id, step, price] each) with no scrap paid - each id at its last step, every
+## other purchase gone; nothing kept as paid (the engineer's reset gives back no
+## scrap that was never paid). The scrap, the tasks, the tier as they were.
+static func set_purchases(entries: Array) -> void:
+	var config := _read()
+	if config.has_section(STEPS_SECTION):
+		config.erase_section(STEPS_SECTION)
+	for entry: Array in entries:
+		config.set_value(STEPS_SECTION, String(entry[0]), int(entry[1]))
+	if config.has_section_key(SECTION, PAID_KEY):
+		config.erase_section_key(SECTION, PAID_KEY)
+	_write(config)

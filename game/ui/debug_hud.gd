@@ -201,7 +201,12 @@ const META_ENDING_TEXT := "сбросить концовку"
 const META_HOUSE_TEXT := "сбросить память дома"
 ## Plan 26, А9: the first meeting's hints new again.
 const META_HINTS_TEXT := "сбросить подсказки"
-const NOTE_META := "мета: лом %d · ярус %d · прорывы %d · концовка %s"
+const NOTE_META := "мета: лом %d · ярус %d · прорывы %d · концовка %s · покупки: %s"
+## Task 36.1а (the author's tasks/36.md): the shelter's purchases at a preset (no
+## scrap paid; from the shelter's door on) and back to what was saved before.
+const META_PRESETS := preload("res://run/meta_presets.gd")
+const META_PRESET_TEXT := "мета %d %%"
+const META_RESTORE_TEXT := "мета: вернуть свою"
 
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in
 ## the middle of a tuning session must not close the panel.
@@ -391,6 +396,15 @@ func _on_label_submitted(_text: String) -> void:
 ## The button of a session preset (RunOverlay.SESSION_*).
 func get_session_button(preset: StringName) -> Button:
 	return _session_buttons.get(preset)
+
+
+## Task 36.1а: «мета 0 / 50 / 100 %» and «вернуть свою» (F1 «Мета»), [text, action] each.
+func _meta_preset_actions() -> Array:
+	var out: Array = []
+	for percent: int in META_PRESETS.PRESETS:
+		out.append([META_PRESET_TEXT % percent, func() -> void: META_PRESETS.apply(percent)])
+	out.append([META_RESTORE_TEXT, func() -> void: META_PRESETS.restore()])
+	return out
 
 
 ## Rules §8х.7: `method` of the run's StoryDirector (none without a run).
@@ -772,13 +786,13 @@ func _build_ui() -> void:
 		[META_HOUSE_TEXT, func() -> void: HouseMemory.wipe()],
 		[META_HINTS_TEXT, func() -> void: FirstHints.reset_seen()],
 		[TALK_RESET_TEXT, func() -> void: MetaStore.reset_talks()],
-	]:
+	] + _meta_preset_actions():
 		var button := _plain_button(action[0])
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var act: Callable = action[1]
 		button.pressed.connect(func() -> void:
 			act.call()
-			_note.text = NOTE_META % [MetaStore.scrap(), MetaStore.tier_reached(), MetaStore.breakthroughs(), MetaStore.ending() if not MetaStore.ending().is_empty() else "—"])
+			_note.text = NOTE_META % [MetaStore.scrap(), MetaStore.tier_reached(), MetaStore.breakthroughs(), MetaStore.ending() if not MetaStore.ending().is_empty() else "—", META_PRESETS.name_now()])
 		meta.add_child(button)
 	# Task 27 §3: «Разговоры» - a condition and into the shelter with it.
 	var talks := HBoxContainer.new()

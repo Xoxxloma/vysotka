@@ -17,8 +17,9 @@
 class_name RunLog
 extends Node
 
-## Goes up whenever a key of the file changes its meaning or goes away.
-const FORMAT_VERSION := 2
+const FORMAT_VERSION := 2  # Goes up whenever a key of the file changes its meaning or goes away.
+const META_PRESETS := preload("res://run/meta_presets.gd")  # Task 36.1 (no class_name): the meta's presets,
+const RUN_SUMMARY := preload("res://run/run_summary.gd")  # the run's summary.
 const FILE_NAME := "run_%s_seed%d%s.json"
 const BUILD_FOLDER := "logs"
 const SOURCE_FOLDER := "runs"
@@ -603,7 +604,7 @@ func _begin_run() -> void:
 		],
 		# Fixed now: the label typed for the next player must not relabel this run.
 		"player_label": player_label,
-		"seed": _seed,
+		"seed": _seed, "meta_preset": META_PRESETS.name_now(), "meta_bought": META_PRESETS.bought_record(),  # Task 36.1б: the meta it starts with.
 		"drum_enabled": _drum != null and _drum.is_enabled(),
 		"drum_mode": MODE_NAMES[_drum.mode()] if _drum != null else MODE_NAMES[0],
 		"peek": _drum != null and _drum.peek(),
@@ -777,7 +778,7 @@ func _on_room_started(info: Dictionary) -> void:
 		"breakdowns": 0,
 		# Rules §8ж.6 (task 14): the hero's health as he came in and its most, the
 		# kills by role, what «Нанорем» had given back in the run by then.
-		"hp_enter": _hp(),
+		"hp_enter": _hp(), "psychosis_enter": _round(_psychosis()),  # Task 36.1б: and the psychosis.
 		"hp_max": _round(_health.max_hp) if is_instance_valid(_health) else 0.0,
 		"kills_by_role": {},
 		"nanorem_from": _nanorem_total(),
@@ -887,7 +888,7 @@ func _room_record(finished: bool) -> Dictionary:
 		"breakdowns": int(_room.get("breakdowns", 0)),
 		# Rules §8ж.6: the health as he came in and as he left (now, in the room
 		# in progress), the kills by role, what «Нанорем» gave back in the room.
-		"hp_enter": _room.get("hp_enter", 0.0),
+		"hp_enter": _room.get("hp_enter", 0.0), "psychosis_enter": _room.get("psychosis_enter", 0.0),
 		"hp_exit": _hp(),
 		"hp_max": _room.get("hp_max", 0.0),
 		"kills_by_role": (_room.get("kills_by_role", {}) as Dictionary).duplicate(),
@@ -1026,14 +1027,13 @@ func _end(outcome: String, summary: Dictionary) -> void:
 		_result["restarted"] = false
 		_died_wall = _wall_now()
 	_result.merge(_metrics.run_record())
-	# Rules §8яж (A6): the results the end screens show, the same sum.
-	_result["stats"] = end_stats()
-	# Rules §8яе.8: the Host's arena's record as it ended.
-	var host := host_record()
+	_result["stats"] = end_stats()  # Rules §8яж (A6): the results the end screens show, the same sum.
+	var host := host_record()  # Rules §8яе.8: the Host's arena's record as it ended.
 	if not host.is_empty():
 		_result["host"] = host
 	_finished = true
 	_write()
+	RUN_SUMMARY.write(snapshot())  # Task 36.1б: its summary in user://runs/ and runs.csv.
 
 
 # --- what happens in a room -------------------------------------------------------
