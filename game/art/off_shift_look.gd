@@ -16,6 +16,15 @@ const OFF_SHIFT_PICTURE := "res://art/characters/fixer/off_shift.jpg"
 const SEAT_BELOW := 0.1
 const SEAT := Vector2(0.62, 0.46)
 const SEAT_PROP := "crate_scrap"
+## Task 39 (the author on the tour: «парят»; QA's seated measure): an upturned
+## crate_scrap's planks lie 12 cm under its rim, and the crate was fitted before his
+## stand's lift (10 cm) - he sat 32 cm over the planks. Fitted after the lift now
+## (_ground), a board laid flush on its rim his seat, in the crate's own paint: its
+## thickness, its margin in from the rim's edge; the rim's vertices this far under
+## its top (its box is wider than its rim: Meshy's crate).
+const BOARD := 0.025
+const BOARD_IN := 0.015
+const RIM_BAND := 0.1
 ## His pack this far to his side, on the floor.
 const PACK_SIDE := 0.75
 const SPINE := "mixamorig_Spine2"
@@ -30,17 +39,69 @@ func _take_model(scene: Node3D) -> void:
 	if not has_model() or skeleton == null:
 		return
 	_unpack()
-	# His seat under his hips as his clip has them now.
+
+
+## His crate under his hips once his stand is on the floor (CharacterVisual's lift).
+func _ground() -> void:
+	super._ground()
+	_seat_me()
+
+
+## His seat under his hips as his clip has them now: the crate, its rim BOARD's
+## thickness under SEAT_BELOW, the board on it as wide as its rim.
+func _seat_me() -> void:
+	if not has_model() or skeleton == null or seat != null:
+		return
 	animation_player.advance(0.0)
 	var hips := skeleton.find_bone("mixamorig_Hips")
 	var under := Vector3(0.0, 0.45, 0.0)
 	if hips >= 0:
 		under = global_transform.affine_inverse() * (skeleton.global_transform * skeleton.get_bone_global_pose(hips).origin)
-	seat = EnvTarget._model(SEAT_PROP, Vector3(SEAT.x, maxf(under.y - SEAT_BELOW, 0.2), SEAT.y))
-	if seat != null:
-		seat.name = "Seat"
-		seat.position = Vector3(under.x, 0.0, under.z)
-		add_child(seat)
+	seat = EnvTarget._model(SEAT_PROP, Vector3(SEAT.x, maxf(under.y - SEAT_BELOW - BOARD, 0.2), SEAT.y))
+	if seat == null:
+		return
+	seat.name = "Seat"
+	seat.position = Vector3(under.x, 0.0, under.z)
+	add_child(seat)
+	# The board on the crate's rim as it came out (its fit keeps its proportions).
+	var rim := _rim(seat)
+	if rim.size == Vector3.ZERO:
+		return
+	var board := MeshInstance3D.new()
+	board.name = "Board"
+	var box := BoxMesh.new()
+	box.size = Vector3(maxf(rim.size.x - BOARD_IN * 2.0, 0.1), BOARD, maxf(rim.size.z - BOARD_IN * 2.0, 0.1))
+	var crate := seat.find_children("*", "MeshInstance3D", true, false)
+	if not crate.is_empty():
+		box.material = (crate[0] as MeshInstance3D).get_active_material(0)
+	board.mesh = box
+	board.position = Vector3(rim.get_center().x, rim.end.y + BOARD * 0.5, rim.get_center().z)
+	seat.add_child(board)
+
+
+## The crate's rim in `seat`'s space: its vertices within RIM_BAND of its top, their box.
+static func _rim(seat: Node3D) -> AABB:
+	var points := PackedVector3Array()
+	var top := -INF
+	for node in seat.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var to_seat := seat.global_transform.affine_inverse() * mesh.global_transform if mesh.is_inside_tree() else mesh.transform
+		var parent := mesh.get_parent()
+		while not mesh.is_inside_tree() and parent != null and parent != seat:
+			to_seat = (parent as Node3D).transform * to_seat
+			parent = parent.get_parent()
+		for surface in mesh.mesh.get_surface_count():
+			for v: Vector3 in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				var at := to_seat * v
+				points.append(at)
+				top = maxf(top, at.y)
+	var rim := AABB()
+	var first := true
+	for at in points:
+		if at.y >= top - RIM_BAND:
+			rim = AABB(at, Vector3.ZERO) if first else rim.expand(at)
+			first = false
+	return rim
 
 
 ## His picture off shift, no emission (NeighbourLook._lift's copy).

@@ -4,7 +4,8 @@
 ## and rose 2.5 cm), his head sways no more than before (his stand calmed, CALM);
 ## 39.1 «ключ у передовика не в руке» - the spanner's handle in his fist; the radio
 ## ham (the lead's (а)) seated at his room's table, on his stool, his soles on the
-## floor, his set on the table's top before him; §8яр.1 -
+## floor, his set on the table's top before him; the fixer on the board on his
+## crate's rim (32 cm over its planks before); §8яр.1 -
 ## each neighbour's room says where he faces, where his things and those with him
 ## stand (Resident's layout meta, game-developer's rooms), as before without it.
 extends TestCase
@@ -141,17 +142,11 @@ func test_the_radio_ham_sits_at_his_table() -> bool:
 	check(radio != null, "39 his set on the table")
 	if seat == null or radio == null:
 		return true
-	var top := _box(seat)
+	await _seated(look, "the radio ham")
 	var set_box := _box(radio)
-	for step in 6:
+	for step in 3:
 		await physics_frames(15)
 		var hips := _bone_at(look, "mixamorig_Hips")
-		var on := hips.y - top.end.y
-		check(on >= 0.04 and on <= 0.16, "39 his hips on the stool (%.1f cm over its top)" % (on * 100.0))
-		check(Vector2(hips.x, hips.z).distance_to(Vector2(top.get_center().x, top.get_center().z)) <= 0.12, "39 over its middle")
-		for toe in ["mixamorig_LeftToe_End", "mixamorig_RightToe_End"]:
-			var y := _bone_at(look, toe).y
-			check(y >= -0.02 and y <= 0.07, "39 his %s on the floor: %.1f cm" % [toe, y * 100.0])
 		var ahead := -look.global_basis.z
 		var to_set := set_box.get_center() - hips
 		check(Vector2(to_set.x, to_set.z).dot(Vector2(ahead.x, ahead.z)) >= 0.5, "39 his set before him: %.2f m" % Vector2(to_set.x, to_set.z).length())
@@ -191,6 +186,55 @@ func _face_under(at: Vector3, ceiling: float, skip: Node) -> float:
 				if w.y <= ceiling and Vector2(w.x - at.x, w.z - at.z).length() <= 0.12:
 					face = maxf(face, w.y)
 	return face
+
+
+## The fixer off shift on his crate (39: he sat 32 cm over its planks - fitted
+## before his stand's lift, its planks 12 cm under its rim): on the board on its rim.
+func test_the_fixer_sits_on_his_crate() -> bool:
+	var who := await _in_the_room(ResidentEvents.OFF_SHIFT)
+	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
+	check(look != null and look.has_model(), "control: the fixer drawn")
+	if look != null and look.has_model():
+		await _seated(look, "the fixer")
+	return true
+
+
+## `look` seated: his hips 4-16 cm over the seat's drawn face straight under them (a
+## ray down onto its triangles: a seat's box top is no seat), his toes on the floor.
+func _seated(look: CharacterVisual, who: String) -> void:
+	var seat := look.get(&"seat") as Node3D
+	check(seat != null, "39 %s's seat under him" % who)
+	if seat == null:
+		return
+	for step in 6:
+		await physics_frames(15)
+		var hips := _bone_at(look, "mixamorig_Hips")
+		var face := _ray_down(hips, seat)
+		check(hips.y - face >= 0.04 and hips.y - face <= 0.16, "39 %s's hips on his seat (%.1f cm over its face)" % [who, (hips.y - face) * 100.0])
+		for toe in ["mixamorig_LeftToe_End", "mixamorig_RightToe_End"]:
+			var y := _bone_at(look, toe).y
+			check(y >= -0.02 and y <= 0.07, "39 %s's %s on the floor: %.1f cm" % [who, toe, y * 100.0])
+
+
+## The highest of `node`'s triangles straight under `from` (-INF: none).
+func _ray_down(from: Vector3, node: Node3D) -> float:
+	var hit := -INF
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		for surface in mesh.mesh.get_surface_count():
+			var arrays := mesh.mesh.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var count := indices.size() if not indices.is_empty() else vertices.size()
+			for t in range(0, count - 2, 3):
+				var corners: Array[Vector3] = []
+				for k in 3:
+					corners.append(mesh.global_transform * vertices[indices[t + k] if not indices.is_empty() else t + k])
+				var at: Variant = Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, corners[0], corners[1], corners[2])
+				if at == null:
+					at = Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, corners[0], corners[2], corners[1])
+				if at != null:
+					hit = maxf(hit, (at as Vector3).y)
+	return hit
 
 
 ## The meshes under `node`, one world box.
