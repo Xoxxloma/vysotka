@@ -814,6 +814,25 @@ func test_a_wave_from_the_world_comes_through_the_ways_in() -> bool:
 	return true
 
 
+## The lead after dev1's find on build task-35 (seed 31, tier 2's horde: three
+## bodies built in one frame, 28-39 ms): one steps out a tick at most - those
+## whose time came together (the first of each way) the next ticks; all out.
+func test_one_steps_out_a_tick() -> bool:
+	_setup(Vector3(0.0, 0.0, 3.0), RoomTemplates.make(&"open"))
+	var waves: Array[WaveDef] = [_from_world(_stub_scene(&"creep", true), 4)]
+	_director.start(waves, _arena, _target, _rng(3))
+	var most := 0
+	var before := 0
+	for i in roundi(4.0 / DT):
+		_director.advance(DT)
+		var now := _director.alive_count()
+		most = maxi(most, now - before)
+		before = now
+	check_eq(_director.alive_count(), 4, "control: all four out within 4 s")
+	check_eq(most, WaveDirector.SPAWNS_PER_TICK, "one a tick at most (the first of each way together before)")
+	return true
+
+
 ## 2.1: the two shooters of a wave from the world come out of opposite walls.
 func test_the_apart_ones_from_the_world_come_from_opposite_walls() -> bool:
 	_setup(Vector3(0.0, 0.0, 3.0), RoomTemplates.make(&"open"))

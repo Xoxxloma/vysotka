@@ -87,6 +87,9 @@ var _arena: Arena
 var _reach_layout: RoomLayout
 var _reaches: Dictionary[String, float] = {}
 var _widths: Dictionary[String, float] = {}
+## The most of the queue (_spawn_pending) built in one physics tick: a body's build
+## is ~9 ms in a window (its look, its toon, its clips).
+const SPAWNS_PER_TICK := 1
 var _target: Node3D
 var _target_health: Health
 var _rng: RandomNumberGenerator
@@ -778,9 +781,16 @@ static func _farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
 	return best
 
 
-## Enemies of a wave that come later: each when its time in the wave is up.
+## Enemies of a wave that come later: each when its time in the wave is up -
+## SPAWNS_PER_TICK of them a tick at most (the lead after dev1's find on build
+## task-35, seed 31, tier 2's horde: three bodies built in one frame, 28-39 ms);
+## the rest whose time came, the next ticks in the same order (the queue's end
+## first), its RNG drawn as before.
 func _spawn_pending() -> void:
+	var spawned := 0
 	for i in range(_pending.size() - 1, -1, -1):
+		if spawned >= SPAWNS_PER_TICK:
+			return
 		var pending: Dictionary = _pending[i]
 		if pending.has("way"):
 			if _room_time < pending["due"] or _mouth_waits(pending):
@@ -799,6 +809,7 @@ func _spawn_pending() -> void:
 			continue
 		else:
 			_place(scenes, elites, apart)
+		spawned += 1
 		# One of an earlier wave is no member of this one.
 		if pending["wave"] != wave_index and _wave_members.size() > members_before:
 			_wave_members.pop_back()
