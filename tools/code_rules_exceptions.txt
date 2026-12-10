@@ -50,7 +50,6 @@ func | game/rooms/place_rooms.gd::_vent_ducts | game-developer? | next pass | ma
 func | game/rooms/room_templates.gd::_made | game-developer? | next pass | max 161; line 197, 161 lines
 func | game/rooms/workshop_rooms.gd::_lathe_hall | game-developer2? | next pass | max 82; line 212, 82 lines
 func | game/rooms/workshops.gd::redress | game-developer2? | next pass | max 87; line 181, 87 lines
-func | game/run/decrees/queue.gd::_draw | game-developer-3 | next pass | max 90; line 513, 90 lines
 func | game/run/playtest_export.gd::room_summary | game-developer2? | next pass | max 98; line 295, 98 lines
 func | game/run/playtest_export.gd::tier_summary | game-developer2? | next pass | max 114; line 128, 114 lines
 func | game/run/director/rooms.gd::_start_tier_room | game-developer2 | next pass | max 207; dev2's T2 (206 lines), approved by the lead
