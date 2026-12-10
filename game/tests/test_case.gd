@@ -148,7 +148,7 @@ func pin() -> void:
 	# no meeting talk (event/meeting_talks 0) - his lines as many as before (a
 	# greeting and LINE_2); a test of the talks names it. The neighbours' tour off
 	# (event/tour 0: the author's build turns it on); its test names it.
-	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0, &"drum/cooldown_scale": 1.0, &"fused/regroup_sec": 0.0, &"wave/count_scale": 1.0, &"event/meeting_talks": 0.0, &"event/tour": 0.0}
+	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0, &"drum/cooldown_scale": 1.0, &"fused/regroup_sec": 0.0, &"wave/count_scale": 1.0, &"event/meeting_talks": 0.0, &"event/tour": 0.0, &"upgrade/styles": 0.0}
 	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:

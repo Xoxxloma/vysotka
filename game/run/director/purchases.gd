@@ -107,7 +107,7 @@ func reroll_upgrades() -> bool:
 	if d.state != RunDirector.State.CHOOSE or d._upgrade_offer.is_empty() or d.rerolls_left() <= 0:
 		return false
 	var before := d._upgrade_offer.duplicate()
-	var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_REROLL + d._rerolls_used), d._run_perks, before)
+	var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_REROLL + d._rerolls_used), d._run_perks, before, Styles.leading(d.run))
 	if ids.is_empty():
 		return false
 	d._rerolls_used += 1
@@ -152,7 +152,7 @@ func swap_upgrade(id: StringName) -> bool:
 	Upgrades.apply(d.run.upgrades)
 	d._swap_used = true
 	var given: Array[StringName] = [id]
-	var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_SWAP + d.run.room), d._run_perks, given)
+	var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_SWAP + d.run.room), d._run_perks, given, Styles.leading(d.run))
 	d.upgrade_swapped.emit(id)
 	if ids.is_empty():
 		return true

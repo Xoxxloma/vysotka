@@ -156,7 +156,7 @@ func open(title: String, cards: Array[Dictionary], extra_text: String = "", can_
 		_row.remove_child(child)
 		child.queue_free()
 	for index in _cards.size():
-		_row.add_child(_card(index, _cards[index]))
+		_row.add_child(_with_style(_card(index, _cards[index]), _cards[index]))
 	_extra.text = extra_text
 	_extra.visible = not extra_text.is_empty()
 	_extra_text = extra_text
@@ -444,6 +444,25 @@ func _card(index: int, card: Dictionary) -> Button:
 		grey.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		grey.custom_minimum_size.x = CARD_SIZE.x - 40.0
 		column.add_child(grey)
+	return button
+
+
+## Rules §8яс.2 (task 44.5): the card's style and the path to it («Стрелок 2/3»,
+## Styles.marked: upgrade/styles 1) under its emblem - pale, of no signal colour (no
+## red, teal, violet or amber: a style is no danger, no hero's, no glitch's); none
+## without one (a neutral card, a psychosis one, the knob 0).
+func _with_style(button: Button, card: Dictionary) -> Button:
+	var text := str(card.get("style", ""))
+	var column := button.get_child(0) as VBoxContainer
+	if text.is_empty() or column == null:
+		return button
+	var style := UiStyle.label(text, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	style.name = "Style"
+	style.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(style)
+	# Under the emblem (the key, its holder; a frame's title under them when it has an icon).
+	var title := column.get_node_or_null(^"Title")
+	column.move_child(style, title.get_index() + 1 if title != null else 2)
 	return button
 
 

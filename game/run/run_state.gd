@@ -25,6 +25,11 @@ var nanorem_healed: float = 0.0
 ## room: Upgrades.nanorem_heal - upgrade/nanorem_room_cap at most).
 var nanorem_room: float = 0.0
 var nanorem_room_at: Vector2i = Vector2i(-1, -1)
+## Rules §8яс (task 44.5): the cards taken, in order (Styles.take: upgrades, the
+## teacher's perks, augmentations, trophies), and how many of them by the first
+## boss's room (-1 before it).
+var cards_taken: Array[StringName] = []
+var cards_at_boss: int = -1
 ## Rules §8м.5 (task 18): the health «Подпитка» gave back this run.
 var feed_healed: float = 0.0
 ## Task 13 (§8д.4, R-68): the assemblies the run's rooms were set with so far.

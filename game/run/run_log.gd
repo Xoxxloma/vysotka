@@ -1019,6 +1019,8 @@ func _end(outcome: String, summary: Dictionary) -> void:
 	var tier_sec := _tier_sec.duplicate()
 	tier_sec[str(_tier_now)] = _round(_clock - _tier_from)
 	_result["tier_sec"] = tier_sec
+	# Rules §8яс.7: the cards of each style, the leading one at the first boss and at the end.
+	_result["styles"] = Styles.summary(_director.get(&"run") as RunState) if is_instance_valid(_director) else {}
 	for key: String in ["kills", "scrap", "rest_taken"]:
 		if summary.has(key):
 			_result[key] = summary[key]
@@ -1759,6 +1761,7 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 		var item: Dictionary = choices[index]
 		if item["kind"] == "upgrade" and str(item["taken"]) == "":
 			item["taken"] = String(id)
+			item["style"] = String(Styles.style_of(id))  # Rules §8яс.7: "" a neutral or a psychosis one.
 			item["screen_sec"] = _round(_wall_now() - _choice_since)
 			return
 
@@ -1779,6 +1782,7 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int
 		var item: Dictionary = choices[index]
 		if item["kind"] == "augment" and str(item["taken"]) == "":
 			item["taken"] = String(id) if id != &"" else "scrap"
+			item["style"] = String(Styles.style_of(id))
 			item["chamber"] = chamber + 1 if chamber >= 0 else 0
 			item["replaced"] = String(replaced)
 			item["screen_sec"] = _round(_wall_now() - _choice_since)

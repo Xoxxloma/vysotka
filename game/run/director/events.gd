@@ -281,7 +281,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			_offer_event_augments(ids, false)
 		[ResidentEvents.GRANNY, &"opt_1"]:
 			_event_pay_hp(ResidentEvents.tuned(&"event/granny/hp"), info)
-			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks)
+			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks, [], Styles.leading(d.run))
 			d._upgrades_drawn += 1
 			if not ids.is_empty():
 				d._upgrade_offer = ids
@@ -289,7 +289,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 				d.get_tree().paused = true
 				d.upgrade_offered.emit(ids.duplicate())
 		[ResidentEvents.STOREKEEPER, &"opt_1"]:
-			var ids := Augments.draw_offer(d._drum.drum, d._drum.unseal_at(), d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool)
+			var ids := Augments.draw_offer(d._drum.drum, d._drum.unseal_at(), d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run))
 			d._augments_drawn += 1
 			_offer_event_augments(ids, true)
 		[ResidentEvents.OFF_SHIFT, &"opt_1"]:
@@ -362,7 +362,7 @@ func _foreman_prize() -> void:
 	d._add_scrap(scrap)
 	d._open_doors()
 	d.event_done.emit({"event": String(ResidentEvents.FOREMAN), "choice": "won", "hp_paid": 0.0, "psychosis": 0.0, "scrap": scrap})
-	var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks)
+	var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks, [], Styles.leading(d.run))
 	d._upgrades_drawn += 1
 	if not ids.is_empty():
 		d._upgrade_offer = ids

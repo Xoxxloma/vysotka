@@ -137,7 +137,9 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 ## `unseal_at`-th). Fewer when the pools run dry. Drawn from `rng`.
 ## `active_pool`: the active ones a run may draw (rules §8л.10, fixed at the
 ## shelter's door: RunDirector.run_augment_pool); empty - all of them.
-static func draw_offer(drum: Drum, unseal_at: int, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = []) -> Array[StringName]:
+## Rules §8яс.5: `leading` (Styles.leading) - one of it first, of those the drum
+## may take, while there is one; &"" draws as before §8яс, roll for roll.
+static func draw_offer(drum: Drum, unseal_at: int, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = [], leading: StringName = &"") -> Array[StringName]:
 	var held := drum.module_ids()
 	var opens := not drum.sealed or (drum.has_empty() and held.size() + 1 >= unseal_at)
 	var actives: Array[StringName] = []
@@ -150,6 +152,14 @@ static func draw_offer(drum: Drum, unseal_at: int, rng: RandomNumberGenerator, c
 		if not held.has(id) and (id != NEVEROV_BREAK or opens):
 			passives.append(id)
 	var out: Array[StringName] = []
+	var both: Array[StringName] = []
+	both.append_array(actives)
+	both.append_array(passives)
+	var lead := Styles.draw_one(both, leading, rng) if count > 0 else &""
+	if lead != &"":
+		actives.erase(lead)
+		passives.erase(lead)
+		out.append(lead)
 	for pool: Array[StringName] in [actives, passives]:
 		if out.size() < count and not pool.is_empty():
 			out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))

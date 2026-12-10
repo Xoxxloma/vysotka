@@ -27,6 +27,8 @@ var d: RunDirector
 func _init(director: RunDirector) -> void:
 	d = director
 	name = "RewardsPart"
+	# Rules §8яс.7: the cards taken by the first boss's room (Styles.summary).
+	Events.tier_room_started.connect(func(info: Dictionary) -> void: Styles.at_boss_room(d.run, info))
 
 
 ## The things of the room's choice lying there now.
@@ -257,6 +259,7 @@ func take_upgrade(id: StringName) -> bool:
 		return false
 	var offered := d._upgrade_offer.duplicate()
 	d.run.upgrades[id] = int(d.run.upgrades.get(id, 0)) + 1
+	Styles.take(d.run, id)
 	# On player/max_hp: the hero follows it and heals by the gain (the serum's +25).
 	Upgrades.apply(d.run.upgrades)
 	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
@@ -332,7 +335,7 @@ func _on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
 	if d.state != RunDirector.State.CLEARED or not d._upgrade_pickups.has(pickup):
 		return
 	# Rules §8л.12: the teacher's perks of the run's pool join the draw.
-	var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + d._upgrades_drawn), d._run_perks)
+	var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + d._upgrades_drawn), d._run_perks, [], Styles.leading(d.run))
 	d._upgrades_drawn += 1
 	if ids.is_empty():
 		d._upgrade_pickups.erase(pickup)
@@ -419,6 +422,7 @@ func take_augment(id: StringName, chamber: int) -> bool:
 		return false
 	var offered := d._augment_offer.duplicate()
 	var replaced := d._drum.exchange(chamber, id) if d._augment_swap else d._drum.install(chamber, id)
+	Styles.take(d.run, id)
 	# §8ш.3: the storekeeper's exchange - the old one his, no scrap for it.
 	if replaced != ModuleDb.NONE and not d._augment_swap:
 		d._add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
@@ -487,7 +491,7 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		return
 	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
 	var ids := Augments.draw_offer(d._drum.drum, d._drum.unseal_at(),
-		d.run.rng(RunDirector.STREAM_AUGMENT + d._augments_drawn), 3, d._run_pool)
+		d.run.rng(RunDirector.STREAM_AUGMENT + d._augments_drawn), 3, d._run_pool, Styles.leading(d.run))
 	d._augments_drawn += 1
 	count_augment_taken()
 	if ids.is_empty():

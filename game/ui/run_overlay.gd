@@ -572,7 +572,8 @@ func _on_wave_started(index: int, total: int) -> void:
 func _on_upgrade_offered(ids: Array[StringName]) -> void:
 	var shown: Array[Dictionary] = []
 	for id in ids:
-		shown.append(Upgrades.card(id))
+		# Rules §8яс.2: its style and the path to it, «Стрелок 2/3» (upgrade/styles 1).
+		shown.append(Styles.marked(Upgrades.card(id), _director.run if _director != null else null))
 	var rerolls := _director.rerolls_left() if _director != null else 0
 	cards.open(Strings.of(UPGRADE_TITLE), shown, Strings.of(REROLL_TEXT) % rerolls if rerolls > 0 else "")
 
@@ -606,7 +607,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 			trophies = true
 			card["kind"] = CardFrame.ELITE
 			card["note"] = Strings.of(TROPHY_NOTE_PASSIVE if passive else TROPHY_NOTE_ACTIVE)
-		shown.append(card)
+		shown.append(Styles.marked(card, _director.run if _director != null else null))
 	var title := Strings.of(TROPHY_TITLE if trophies else AUGMENT_TITLE)
 	# §8ш.3 (the lead, task 30.1): the storekeeper's exchange - no «В ЛОМ» (a
 	# new one for the old, nothing for it), Esc declines.

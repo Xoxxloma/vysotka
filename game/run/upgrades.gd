@@ -273,14 +273,19 @@ static func choice_size() -> int:
 
 ## choice_size() different upgrades of candidates(taken, teacher_perks), drawn by
 ## `rng`; fewer when fewer are left. Those in `exclude` not drawn (the reroll's
-## cards before, §8л).
-static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: Array[StringName] = [], exclude: Array[StringName] = []) -> Array[StringName]:
+## cards before, §8л). Rules §8яс.4: `leading` (Styles.leading: &"" off or before the
+## first card of a style) - one card of it first while the bag holds one, the rest
+## as ever, it on a place of its own; &"" draws as before §8яс, roll for roll.
+static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: Array[StringName] = [], exclude: Array[StringName] = [], leading: StringName = &"") -> Array[StringName]:
 	var bag := candidates(taken, teacher_perks)
 	for id in exclude:
 		bag.erase(id)
+	var lead := Styles.draw_one(bag, leading, rng)
 	var out: Array[StringName] = []
-	while out.size() < choice_size() and not bag.is_empty():
+	while out.size() < choice_size() - (1 if lead != &"" else 0) and not bag.is_empty():
 		out.append(bag.pop_at(rng.randi_range(0, bag.size() - 1)))
+	if lead != &"":
+		out.insert(rng.randi_range(0, out.size()), lead)
 	return out
 
 
