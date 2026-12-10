@@ -59,8 +59,15 @@ void fragment() {
 """
 
 static var _passes: ShaderMaterial
-## A toon of an enemy's model -> its lined copy (every enemy of the model alike).
+## A toon's lined copy (every enemy of the model alike) is kept in the toon's
+## metadata (as ArtToon keeps a toon in its source's): it goes with the model.
+const META_LINED := &"enemy_lined"
+## The toons lined (their ids) -> the toon, weak (polish backlog 26, T5b: held,
+## every enemy model's toon and copy ever met stayed for the run, their pictures
+## with them) - for drop() to put each back.
 static var _lined: Dictionary = {}
+## The cache's size at its last sweep of the gone ones.
+static var _swept_at: int = 16
 
 
 ## Its mask then its line, one for every enemy.
@@ -90,14 +97,31 @@ static func lined(material: Material) -> Material:
 		return material
 	if toon.next_pass == passes():
 		return toon
-	if not _lined.has(toon):
-		var copy := toon.duplicate() as ShaderMaterial
-		copy.set_shader_parameter(&"ink_rim", 0.0)
-		copy.set_shader_parameter(&"ink_lines", 0.0)
-		copy.next_pass = passes()
-		ArtToon.adopt(copy)
-		_lined[toon] = copy
-	return _lined[toon]
+	if toon.has_meta(META_LINED):
+		return toon.get_meta(META_LINED)
+	var copy := toon.duplicate() as ShaderMaterial
+	copy.set_shader_parameter(&"ink_rim", 0.0)
+	copy.set_shader_parameter(&"ink_lines", 0.0)
+	copy.next_pass = passes()
+	ArtToon.adopt(copy)
+	toon.set_meta(META_LINED, copy)
+	if _lined.size() >= _swept_at * 2:
+		for key: int in _lined.keys():
+			if (_lined[key] as WeakRef).get_ref() == null:
+				_lined.erase(key)
+		_swept_at = maxi(_lined.size(), 16)
+	_lined[toon.get_instance_id()] = weakref(toon)
+	return copy
+
+
+## The toons lined and still there.
+static func toons() -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for ref: WeakRef in _lined.values():
+		var toon := ref.get_ref() as ShaderMaterial
+		if toon != null:
+			out.append(toon)
+	return out
 
 
 ## An enemy's `model` lined (its meshes but the see-through copies): every
@@ -124,8 +148,8 @@ static func drop(model: Node3D) -> void:
 		return
 	model.remove_meta(ArtToon.META_AFTER)
 	var back := {}
-	for toon: ShaderMaterial in _lined:
-		back[_lined[toon]] = toon
+	for toon in toons():
+		back[toon.get_meta(META_LINED)] = toon
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null or String(mesh.name).ends_with("Xray"):

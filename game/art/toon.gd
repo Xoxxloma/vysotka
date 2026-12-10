@@ -59,7 +59,12 @@ const KEY_ENERGY := 0.6
 const EMISSION_KEY := &"light/enemy_emission"
 const EMISSION_ENERGY := 2.0
 const MAP_SIGNAL_GLOW := 0.25
-static var _made: Array[ShaderMaterial] = []
+## The toons made (and the allies' copies adopted), for the knobs' live changes:
+## weak - a toon goes with the model that wears it (T5b: held, every toon ever
+## made stayed for the run, its mipmapped pictures with it).
+static var _made: Array[WeakRef] = []
+## The list's size at its last sweep of the gone ones.
+static var _swept_at: int = 16
 
 
 ## Puts `to_mode` on every mesh under `root` (the node itself included).
@@ -121,16 +126,39 @@ static func cycle(tree: SceneTree) -> void:
 
 ## A copy of one of its toons (an ally's own, AllyLook.warm) follows the knobs too.
 static func adopt(copy: ShaderMaterial) -> void:
-	if not _made.has(copy):
-		_made.append(copy)
+	for ref in _made:
+		if ref.get_ref() == copy:
+			return
+	_keep(copy)
+
+
+## `toon` among the ones the knobs reach; the gone ones swept out as often as
+## the list doubles.
+static func _keep(toon: ShaderMaterial) -> void:
+	if not Tuning.value_changed.is_connected(_on_tuning):
+		Tuning.value_changed.connect(_on_tuning)
+	if _made.size() >= _swept_at * 2:
+		_made.assign(_made.filter(func(ref: WeakRef) -> bool: return ref.get_ref() != null))
+		_swept_at = maxi(_made.size(), 16)
+	_made.append(weakref(toon))
+
+
+## The toons still worn.
+static func made() -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for ref in _made:
+		var toon := ref.get_ref() as ShaderMaterial
+		if toon != null:
+			out.append(toon)
+	return out
 
 
 static func _on_tuning(key: StringName, value: float) -> void:
 	if key == KEY_ENERGY_KEY:
-		for toon in _made:
+		for toon in made():
 			toon.set_shader_parameter(&"key_energy", value)
 	elif key == EMISSION_KEY:
-		for toon in _made:
+		for toon in made():
 			if bool(toon.get_shader_parameter(&"use_emission_map")):
 				toon.set_shader_parameter(&"emission_energy", value)
 
@@ -162,9 +190,7 @@ static func toon_material(source: Material, to_mode: Mode) -> ShaderMaterial:
 		toon.set_shader_parameter(&"emission_map", emission)
 		toon.set_shader_parameter(&"emission_energy", Tuning.f(EMISSION_KEY, EMISSION_ENERGY))
 		toon.set_shader_parameter(&"signal_glow", MAP_SIGNAL_GLOW)
-	if _made.is_empty() and not Tuning.value_changed.is_connected(_on_tuning):
-		Tuning.value_changed.connect(_on_tuning)
-	_made.append(toon)
+	_keep(toon)
 	var inked := to_mode == Mode.INK
 	toon.set_shader_parameter(&"ink_rim", INK_RIM if inked else 0.0)
 	toon.set_shader_parameter(&"ink_lines", INK_LINES if inked else 0.0)
