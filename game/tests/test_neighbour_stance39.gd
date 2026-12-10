@@ -227,12 +227,9 @@ func _face_under(at: Vector3, ceiling: float, skip: Node) -> float:
 			if box.end.y <= ceiling:
 				face = maxf(face, box.end.y)
 			continue
-		for surface in mesh.mesh.get_surface_count():
-			var vertices: PackedVector3Array = mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
-			for v in vertices:
-				var w := mesh.global_transform * v
-				if w.y <= ceiling and Vector2(w.x - at.x, w.z - at.z).length() <= 0.12:
-					face = maxf(face, w.y)
+		# A ray down onto its triangles (40.5, dev1: a Meshy desk's top is a few big
+		# triangles, no vertex of it near the set - its apron's were taken, 2 cm low).
+		face = maxf(face, _ray_mesh(Vector3(at.x, ceiling, at.z), mesh))
 	return face
 
 
@@ -268,6 +265,14 @@ func _seated(look: CharacterVisual, who: String) -> void:
 func _ray_down(from: Vector3, node: Node3D) -> float:
 	var hit := -INF
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		hit = maxf(hit, _ray_mesh(from, mesh))
+	return hit
+
+
+## The highest of `mesh`'s triangles straight under `from` (-INF: none).
+func _ray_mesh(from: Vector3, mesh: MeshInstance3D) -> float:
+	var hit := -INF
+	if mesh.mesh != null:
 		for surface in mesh.mesh.get_surface_count():
 			var arrays := mesh.mesh.surface_get_arrays(surface)
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
