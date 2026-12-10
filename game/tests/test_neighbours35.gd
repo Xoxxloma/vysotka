@@ -280,3 +280,37 @@ func test_the_snitch_stands_looking_aside() -> bool:
 	var aside := look.skeleton.get_node_or_null(^"LookAside")
 	check(aside != null and absf(float(aside.get(&"angle"))) > 0.3, "35.7 his head turned aside (LookAside)")
 	return true
+
+
+## With dev1's finds (35.8, FindLook): the queue stands by stacks of rations (they
+## queue for the upgrades), the storekeeper by rows of cassettes on a steel shelf -
+## the finds' own models, no light, ring or hologram of theirs; their paints dimmed
+## on the goods alone (the finds on the floor keep theirs).
+func test_their_goods_the_finds_rations_and_cassettes() -> bool:
+	for pair: Array in [[&"queue", 1, "pickup_ration", 3], [&"storekeeper", 2, "pickup_cassette", 12]]:
+		var who := await _in_the_event(pair[0], pair[1])
+		var thing := who.thing_node() if who != null else null
+		check(thing != null, "control: %s's goods" % pair[0])
+		if thing == null:
+			_close()
+			continue
+		var finds := thing.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node.has_meta(&"find") and String(node.get_meta(&"find")) == pair[2])
+		check(finds.size() >= int(pair[3]), "35.7 %s by %d of the finds' %s (%d)" % [pair[0], pair[3], pair[2], finds.size()])
+		check(thing.find_children("*", "Light3D", true, false).is_empty(), "35.7 %s's goods: no find's light" % pair[0])
+		var floor_find := FindLook.model(FindLook.Kind.RATION if pair[2] == "pickup_ration" else FindLook.Kind.CASSETTE)
+		var on_floor := _first_paint(floor_find)
+		var on_goods := _first_paint(finds[0] as Node3D) if not finds.is_empty() else null
+		check(on_floor != null and on_goods != null and on_goods.albedo_color.v < on_floor.albedo_color.v, "35.7 %s's goods dimmed, the floor's find its own" % pair[0])
+		floor_find.free()
+		_close()
+	return true
+
+
+static func _first_paint(root: Node3D) -> StandardMaterial3D:
+	if root == null:
+		return null
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
+			return mesh.get_active_material(0) as StandardMaterial3D
+	return null

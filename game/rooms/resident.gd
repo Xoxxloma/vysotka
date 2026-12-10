@@ -133,7 +133,10 @@ func _ready() -> void:
 func _add_thing(at: Vector3) -> void:
 	if thing.size() < 2:
 		return
-	_thing = EnvTarget._model(String(thing[0]), thing[1] as Vector3)
+	var goods: StringName = ResidentEvents.GOODS.get(id, &"")
+	_thing = NEIGHBOUR_LOOK.HELD_THINGS.goods(goods) if goods != &"" else null
+	if _thing == null:
+		_thing = EnvTarget._model(String(thing[0]), thing[1] as Vector3)
 	if _thing == null:
 		return
 	_thing.name = "Thing"

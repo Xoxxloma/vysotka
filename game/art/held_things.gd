@@ -110,6 +110,76 @@ static func make(kind: StringName) -> Node3D:
 	return thing
 
 
+## Task 35.7 with dev1's finds (35.8, FindLook): the goods the residents stand by
+## - the queue's rations in stacks (they queue for the upgrades: «Пайки»), the
+## storekeeper's cassettes in rows on a steel shelf («Кассеты»). The finds' own
+## models (no light, ring or hologram: those the finds' alone); null for none.
+const RATION_STACKS: Array[Vector3] = [Vector3(-0.2, 0.0, 0.0), Vector3(0.42, 0.0, 0.1)]
+const RATION_HIGH := 0.31
+const SHELF := Vector3(0.95, 1.2, 0.42)
+const SHELF_LEVELS: Array[float] = [0.06, 0.46, 0.86]
+const CASSETTES_A_SHELF := 4
+const CASSETTE_SCALE := 0.5
+## The finds' lifted paints dimmed this much on the goods (under the vestibule's
+## lamp the rations' paper glared white; the finds on the floor keep theirs).
+const GOODS_DIM := 0.6
+
+static var _dimmed: Dictionary = {}
+
+
+static func goods(kind: StringName) -> Node3D:
+	var goods_node := Node3D.new()
+	goods_node.name = "Goods_%s" % kind
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(kind)
+	match kind:
+		&"ration_stack":
+			for k in RATION_STACKS.size():
+				for level in 2 - k:
+					var ration := FindLook.model(FindLook.Kind.RATION)
+					if ration == null:
+						goods_node.free()
+						return null
+					ration.position = RATION_STACKS[k] + Vector3(0.0, float(level) * RATION_HIGH, 0.0)
+					ration.rotation.y = rng.randf_range(-0.25, 0.25)
+					goods_node.add_child(ration)
+		&"cassette_shelf":
+			for x: float in [-SHELF.x * 0.5, SHELF.x * 0.5]:
+				for z: float in [-SHELF.z * 0.5, SHELF.z * 0.5]:
+					_box(goods_node, Vector3(0.035, SHELF.y, 0.035), Vector3(x, SHELF.y * 0.5, z), &"steel_dark")
+			for level in SHELF_LEVELS:
+				_box(goods_node, Vector3(SHELF.x, 0.025, SHELF.z), Vector3(0.0, level, 0.0), &"steel")
+				for k in CASSETTES_A_SHELF:
+					var cassette := FindLook.model(FindLook.Kind.CASSETTE)
+					if cassette == null:
+						goods_node.free()
+						return null
+					cassette.scale = Vector3.ONE * CASSETTE_SCALE
+					# Lying across the shelf (its long axis X turned to its depth).
+					cassette.rotation.y = PI * 0.5
+					cassette.position = Vector3(-SHELF.x * 0.375 + float(k) * SHELF.x * 0.25, level + 0.0125, 0.0)
+					goods_node.add_child(cassette)
+		_:
+			goods_node.free()
+			return null
+	# Props of the room, not figures: no toon (the finds' models lifted by FindLook
+	# as every prop, dimmed here; the shelf's parts in their plain paints).
+	for node in goods_node.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or mesh.material_override != null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var paint := mesh.get_active_material(surface) as StandardMaterial3D
+			if paint == null:
+				continue
+			if not _dimmed.has(paint):
+				var dim := paint.duplicate() as StandardMaterial3D
+				dim.albedo_color = Color(paint.albedo_color.r * GOODS_DIM, paint.albedo_color.g * GOODS_DIM, paint.albedo_color.b * GOODS_DIM, paint.albedo_color.a)
+				_dimmed[paint] = dim
+			mesh.set_surface_override_material(surface, _dimmed[paint])
+	return goods_node
+
+
 static func _box(parent: Node3D, size: Vector3, at: Vector3, key: StringName, turn: Vector3 = Vector3.ZERO) -> void:
 	var box := BoxMesh.new()
 	box.size = size

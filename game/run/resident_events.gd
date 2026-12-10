@@ -54,6 +54,13 @@ const THINGS: Dictionary[StringName, Array] = {
 	STOREKEEPER: ["crate_scrap", Vector3(0.7, 0.5, 0.5)],
 	RED_CORNER: ["red_corner_stand", Vector3(1.2, 1.8, 0.4)],
 }
+## Task 35.7 with dev1's finds (FindLook): their goods in place of their THINGS
+## row - the queue's rations stacked, the storekeeper's cassettes on a shelf
+## (HeldThings.goods; the row's prop where the finds' models are missing).
+const GOODS: Dictionary[StringName, StringName] = {
+	QUEUE: &"ration_stack",
+	STOREKEEPER: &"cassette_shelf",
+}
 ## Task 35.7: a second thing by the first (the moonshine's barrel by his still).
 const BESIDE: Dictionary[StringName, Array] = {
 	MOONSHINE: ["barrel", Vector3(0.51, 0.85, 0.54)],
