@@ -46,7 +46,7 @@ const TALK_LINE: Dictionary[StringName, String] = {
 ## 3-4 - and within that in the order of the task's tables.
 const ROWS: Dictionary[StringName, Array] = {
 	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind"],
-	ENGINEER: [&"fists", &"drive", &"cock", &"aim", &"calibration", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"trail", &"sight_bar", &"start_pick", &"second_module"],
+	ENGINEER: [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail", &"start_pick", &"second_module"],
 	TEACHER: [&"notebook", &"scouting", &"reroll", &"head_start", &"tier_map", &"choice_four"],
 }
 ## id -> [title, kind, tier it opens on, steps sold now, steps in all, made in

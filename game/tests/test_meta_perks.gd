@@ -108,11 +108,11 @@ func test_the_rows_of_the_three() -> bool:
 	check_eq((doctor[8] as Dictionary)["tier"], 3, "«Вторая попытка»: tier 3")
 	var engineer := MetaPerks.rows(MetaPerks.ENGINEER)
 	check_eq(engineer.map(func(row: Dictionary) -> StringName: return row["id"]), [
-		&"fists", &"drive", &"cock", &"aim", &"calibration", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder",
+		&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder",
 		&"long_dash", &"armor", &"servo", &"pneumo",
-		&"mod_casing", &"ratchet", &"dash_charge", &"series", &"trail", &"sight_bar",
-		&"start_pick", &"second_module"], "§8м.1, §8л.15 the engineer's twenty-one: at once, tier 2, tiers 3-4")
-	check_eq((engineer[2] as Dictionary)["line"], "перезарядка барабана −0,6 с", "«Взвод» 1: −0,6 с")
+		&"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail",
+		&"start_pick", &"second_module"], "§8м.1, §8л.15 the engineer's twenty-one in the catalog's order: at once, tier 2, tiers 3-4")
+	check_eq((engineer[4] as Dictionary)["line"], "перезарядка барабана −0,6 с", "«Взвод» 1: −0,6 с")
 	var teacher := MetaPerks.rows(MetaPerks.TEACHER)
 	check_eq([(teacher[0] as Dictionary)["id"], (teacher[0] as Dictionary)["steps"]], [&"notebook", 5], "the notebook: five pages in all")
 	check_eq(MetaPerks.TALK_LINE[MetaPerks.TEACHER], "тетрадь", "the teacher's talk: «тетрадь»")
