@@ -5,7 +5,9 @@
 ## inside its band: it stands where it is facing him and attacks as ever (the
 ## healer's beam on a wounded support, the stamp, the shot, the beam, the zone).
 ## Support is no company (a healer and an inspector both stand); any other live
-## enemy is (control: with a creep in the room it backs away).
+## enemy is (control: with a creep in the room it backs away). Task 42 (the
+## author's run 253900): the last healer comes up to the hero instead - it never
+## attacks, and four of them stood by their way in, the wave unending.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -96,7 +98,12 @@ func test_the_last_of_each_ranged_role_stands_and_attacks() -> bool:
 			waited += 1.0 / 60.0
 			most = maxf(most, Enemy.flat(enemy.global_position).distance_to(Enemy.flat(start)))
 			attacked = attacked or _attacked(enemy)
-		check(most <= STOOD, "§8яз the last %s stands: it went %.2f m from where it began (at most %.1f)" % [role, most, STOOD])
+		if role == &"support":
+			# §8яз (task 42): the last healer comes up to the hero (as an enraged one).
+			var near := Enemy.flat(enemy.global_position).distance_to(Enemy.flat(_player.global_position))
+			check(near <= Support.CLOSE_UP + 0.2, "§8яз (task 42) the last healer comes up to the hero: %.2f m" % near)
+		else:
+			check(most <= STOOD, "§8яз the last %s stands: it went %.2f m from where it began (at most %.1f)" % [role, most, STOOD])
 		check(enemy.facing.dot(enemy.direction_to_target()) > 0.9, "§8яз the last %s faces the hero" % role)
 		check(attacked, "§8яз the last %s attacks as ever within %.0f s" % [role, limit])
 		_arena.queue_free()
@@ -127,7 +134,13 @@ func test_with_a_creep_in_the_room_each_keeps_its_distance() -> bool:
 		await physics_frames(3)
 		var at := Enemy.flat(enemy.global_position)
 		await seconds(1.0)
-		check(Enemy.flat(enemy.global_position).distance_to(at) <= STOOD, "§8яз the creep dead, the %s stands (%.2f m)" % [role, Enemy.flat(enemy.global_position).distance_to(at)])
+		if role == &"support":
+			# §8яз (task 42): the creep dead, the healer comes up to the hero.
+			await seconds(1.5)
+			var near := Enemy.flat(enemy.global_position).distance_to(Enemy.flat(_player.global_position))
+			check(near <= Support.CLOSE_UP + 0.2, "§8яз (task 42) the creep dead, the healer comes up to the hero: %.2f m" % near)
+		else:
+			check(Enemy.flat(enemy.global_position).distance_to(at) <= STOOD, "§8яз the creep dead, the %s stands (%.2f m)" % [role, Enemy.flat(enemy.global_position).distance_to(at)])
 		_arena.queue_free()
 		_player.queue_free()
 		enemy.queue_free()

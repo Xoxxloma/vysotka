@@ -220,16 +220,25 @@ func test_its_death_pops_the_aura_and_stuns_them_half_a_second() -> bool:
 	return true
 
 
-func test_alone_it_stands() -> bool:
+## §8яз (task 42, the author's run 253900: four healers left of a wave stood by
+## their way in, the room unending till he walked there): alone, it comes up to
+## the hero - as an enraged one, CLOSE_UP off him, facing him - and stays there.
+func test_alone_it_comes_up_to_the_hero() -> bool:
 	_begin()
 	var target := _target(Vector3.ZERO)
-	var support := _support(Vector3(0.0, 0.0, -3.0), target)
+	var support := _support(Vector3(0.0, 0.0, -7.0), target)
 	check(not support.has_company(), "no other enemy is alive")
-	var twin := _support(Vector3(3.0, 0.0, -3.0), target)
+	var twin := _support(Vector3(4.0, 0.0, -6.0), target)
 	await physics_frames(2)
 	check(not support.has_company() and not twin.has_company(), "two supports are no company for each other")
+	await seconds(2.0)
+	for healer: Support in [support, twin]:
+		check(healer.distance_to_target() <= Support.CLOSE_UP + 0.2, "§8яз alone, it comes up to the hero within 2 s: %.2f m" % healer.distance_to_target())
+		check(healer.distance_to_target() >= Support.CLOSE_UP - 0.6, "and stops short of him: %.2f m" % healer.distance_to_target())
+		check(healer.facing.dot(healer.direction_to_target()) > 0.9, "facing him")
+	var at := Enemy.flat(support.global_position)
 	await seconds(1.0)
-	check_near(support.distance_to_target(), 3.0, "alone, it stands where it is", 0.05)
+	check(Enemy.flat(support.global_position).distance_to(at) < 0.3, "there it stays")
 	return true
 
 

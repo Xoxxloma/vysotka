@@ -10,8 +10,12 @@
 ## aura (the lead: the answer is to kill it). Its death pops the aura: the rage off
 ## those in it at once, they freeze `support/death_stun` 0.5 s (Enemy.freeze: their
 ## pose held, a flinch from it - never knocked down) - the window.
-## When nobody but supports is left alive in the room it stands (§8яз: Enemy.is_last_in_room,
-## for every ranged role). Enraged by a glitch, it walks at the target.
+## Enraged by a glitch, it walks at the target and stops CLOSE_UP off him. §8яз
+## (task 42, the author's run 253900, room 9: «враги столкнулись в левом верхнем
+## углу и не бегут на меня» - the wave's four healers, the last of it, stood by
+## their far way in, the wave unending till he walked there): when nobody but
+## supports is left alive in the room (Enemy.is_last_in_room) it does the same -
+## the hero ends the room without a search.
 ## The inspector of tier 2 (Inspector) extends it with its own mechanic (the
 ## stamp, §8яв.1): no aura (has_aura false), the healer's old keeping behind its
 ## shield (cover_point) and its hit's stun (`support/interrupt_stun`).
@@ -220,16 +224,14 @@ func _tick(delta: float) -> void:
 		stop()
 		return
 	var speed := tune(&"support/speed") * pace()
-	if is_enraged():
+	# §8яз (task 42): left alone, as enraged - up to the hero.
+	if is_enraged() or not has_company():
 		if distance_to_target() > CLOSE_UP:
 			walk_to(target.global_position, speed, delta)
 			_face_the_way()
 		else:
 			stop()
-		return
-	if not has_company():
-		stop()
-		face(direction_to_target())
+			face(direction_to_target())
 		return
 	var spot := crowd_middle()
 	if flat_distance(spot, global_position) > ARRIVED:
