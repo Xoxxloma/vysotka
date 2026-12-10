@@ -13,6 +13,7 @@ const COLOR_BACKGROUND := Color(0.02, 0.02, 0.04)
 const COLOR_AMBIENT := Color(0.42, 0.46, 0.54)
 ## Task 34 (rules §8яо.4-5): the run's dash upgrades.
 const DASH_UPGRADES := preload("res://run/dash_upgrades.gd")
+const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 
 
 ## The drum of a scene: the controller and the two nodes that perform what it fires.
@@ -86,6 +87,10 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	rig.dash_ups = DASH_UPGRADES.new()
 	rig.dash_ups.call(&"setup", player, rig.effects)
 	parent.add_child(rig.dash_ups)
+	# Rules §8яс.11 (task 44.5): the agile's and the crossings' effects (style_effects.gd).
+	var style := STYLE_EFFECTS.new()
+	style.call(&"setup", player, rig.effects, rig.drum)
+	parent.add_child(style)
 	# Rules §3а: the drum on the hero's forearm turns with every shot.
 	if player != null:
 		DrumArm.attach(player, rig.drum)

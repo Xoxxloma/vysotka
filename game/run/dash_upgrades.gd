@@ -11,6 +11,10 @@
 ##   hard_landing/share 0.5 of a fist's blow now, a short push hard_landing/push
 ##   (ModuleEffects.wave_at, as «Кинетик»'s); with «Кинетик» (its wave where the
 ##   dash began) the dash strikes at both ends.
+## - «Туполинский разгон» (§8яс.11, task 44.5 - both steps; the critic's model):
+##   while he dashes every enemy within tupolin/reach of him takes tupolin/hit of a
+##   fist's blow once a dash (its knob the power's number, Upgrades.apply's: 0 off;
+##   no crit - an added blow), no push.
 ## The lead after 145fc2fb: upgrade/power on them too, their knobs the numbers at
 ## its default (§8ян.7: 1.5) - the dps and the share × power / 1.5 (trail_dps(),
 ## landing_share()): §8яо's at the default, ×2/3 at power 1, more as it goes up.
@@ -26,7 +30,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"hard_landing/radius": 2.5,
 	&"hard_landing/share": 0.5,
 	&"hard_landing/push": 6.0,
+	&"tupolin/hit": 0.0,
+	&"tupolin/reach": 0.5,
 }
+const TUPOLIN_TAG := &"tupolin"
 const TRAIL_TAG := &"chronotrail"
 const LANDING_TAG := &"hard_landing"
 const SHADER := preload("res://run/chronotrail.gdshader")
@@ -101,6 +108,8 @@ var _effects: ModuleEffects
 var _strips: Array[Strip] = []
 var _growing: Strip
 var _hurt_in: float = 0.0
+## The enemies «Туполин» has struck in this dash.
+var _rammed: Dictionary[int, bool] = {}
 
 
 static func tuned(key: StringName) -> float:
@@ -133,6 +142,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	advance(delta)
+	_ram_through()
 
 
 ## No strips (a room begins).
@@ -194,6 +204,7 @@ func _hurt_standing() -> void:
 
 
 func _on_dashed() -> void:
+	_rammed.clear()
 	if not trail_on() or not is_instance_valid(_player) or not is_inside_tree():
 		return
 	if _growing != null:
@@ -236,6 +247,25 @@ static func trail_dps() -> float:
 
 static func landing_share() -> float:
 	return maxf(tuned(&"hard_landing/share"), 0.0) * power_share()
+
+
+## «Туполин»: while he dashes, those within reach of him not yet struck in it - its share of a fist.
+func _ram_through() -> void:
+	var share := tuned(&"tupolin/hit")
+	if share <= 0.0 or not is_instance_valid(_player) or not is_instance_valid(_effects):
+		return
+	if not _player.has_method(&"is_dashing") or not _player.call(&"is_dashing"):
+		return
+	var fist := Tuning.f(&"fists/damage", Fists.TUNING[&"fists/damage"]) * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
+	var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
+	for node in _effects.targets():
+		var enemy := node as Enemy
+		if enemy == null or _rammed.has(enemy.get_instance_id()) or enemy.health == null or enemy.health.is_dead():
+			continue
+		var to := Vector3(enemy.global_position.x, 0.0, enemy.global_position.z) - at
+		if to.length() <= enemy.body_radius + Player.BODY_RADIUS + tuned(&"tupolin/reach"):
+			_rammed[enemy.get_instance_id()] = true
+			_effects.strike(enemy, share * fist, to.normalized() if to.length() > 0.01 else Vector3.ZERO, 0.0, TUPOLIN_TAG)
 
 
 ## The growing strip laid where the hero came out; its life begins.

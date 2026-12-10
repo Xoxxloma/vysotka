@@ -4,6 +4,8 @@ extends Node
 
 ## A player attack damaged an enemy. `enemy` is the actor root node.
 signal enemy_hit(enemy: Node3D, hit: HitInfo)
+## Rules §8яс.11: a crit of the hero's fists landed on `enemy` (Crit; «Искра» hears it).
+signal player_crit(enemy: Node3D, hit: HitInfo)
 signal enemy_died(enemy: Node3D, hit: HitInfo)
 signal player_hit(hit: HitInfo)
 signal player_died(hit: HitInfo)

@@ -18,18 +18,49 @@ const ROWS: Array[Dictionary] = [
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
-const TUNING: Dictionary[StringName, float] = {}
-const POWERED: Dictionary[StringName, int] = {}
+## «Глазомер»: its share of a crit's chance (Crit: crit/chance, the two add);
+## «Увёртка»: the incoming factor after a dash (StyleEffects: style/dodge);
+## «Второе дыхание»: a crit's multiplier (the rung: no power).
+const TUNING: Dictionary[StringName, float] = {
+	&"upgrade/keen_eye": 0.15,
+	&"upgrade/dodge": 0.6,
+	&"upgrade/second_wind": 3.0,
+}
+const POWERED: Dictionary[StringName, int] = {
+	&"upgrade/keen_eye": Upgrades.Gain.ADD,
+	&"upgrade/dodge": Upgrades.Gain.DOWN,
+}
 
 
 ## The card's line by its knobs ("": the row's text - StyleCards.line).
-static func line(_id: StringName) -> String:
+static func line(id: StringName) -> String:
+	match id:
+		&"keen_eye":
+			return "шанс крита кулаком %d%%, крит — двойной урон" % roundi(snappedf(Upgrades.powered(&"upgrade/keen_eye") * 100.0, 0.001))
+		&"opening":
+			return "первый удар после рывка — крит, не чаще раза в %s с" % _seconds(Tuning.f(&"style/lunge_every", 2.0))
+		&"dodge":
+			return "%s с после рывка входящий урон −%d%%" % [_seconds(Tuning.f(&"style/dodge_sec", 0.8)), roundi(snappedf((1.0 - Upgrades.powered(&"upgrade/dodge")) * 100.0, 0.001))]
 	return ""
 
 
-## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value).
-static func apply(_taken: Dictionary, _add: Callable) -> void:
-	pass
+## Seconds as the cards write them: «2», «0,8».
+static func _seconds(value: float) -> String:
+	return str(snappedf(value, 0.1)).trim_suffix(".0").replace(".", ",")
+
+
+## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value): the
+## crit's (Crit), «Выпад»'s and «Увёртка»'s switches (StyleEffects).
+static func apply(taken: Dictionary, add: Callable) -> void:
+	var keen := int(taken.get(&"keen_eye", 0))
+	if keen > 0:
+		add.call(&"crit/chance", Tuning.Op.ADD, Upgrades.powered(&"upgrade/keen_eye") * keen)
+	if int(taken.get(&"opening", 0)) > 0:
+		add.call(&"style/lunge", Tuning.Op.SET, 1.0)
+	if int(taken.get(&"dodge", 0)) > 0:
+		add.call(&"style/dodge", Tuning.Op.SET, Upgrades.powered(&"upgrade/dodge"))
+	if int(taken.get(&"second_wind", 0)) > 0:
+		add.call(&"crit/mult", Tuning.Op.SET, Upgrades.tuned(&"upgrade/second_wind"))
 
 
 ## What a card does to the run as it is taken (Styles.take, step 2).

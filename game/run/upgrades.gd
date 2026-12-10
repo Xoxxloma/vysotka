@@ -345,6 +345,8 @@ static func apply(taken: Dictionary) -> void:
 		add.call(&"player/speed", Tuning.Op.MUL, pow(powered(&"upgrade/thrust"), times.call(THRUST)))
 	if times.call(TUPOLIN) > 0:
 		add.call(&"player/dash_speed", Tuning.Op.MUL, pow(powered(&"upgrade/tupolin"), times.call(TUPOLIN)))
+		# §8яс.11 (both steps): and it strikes those on its way (dash_upgrades.gd).
+		add.call(&"tupolin/hit", Tuning.Op.SET, powered(&"upgrade/tupolin_hit"))
 	if times.call(WINDUP) > 0:
 		# §8яс (task 44.5, both steps): the third punch's recovery (Fists.MIN_RECOVERY its floor).
 		add.call(&"fists/finisher_recovery", Tuning.Op.MUL, pow(powered(&"upgrade/windup_recovery"), times.call(WINDUP)))

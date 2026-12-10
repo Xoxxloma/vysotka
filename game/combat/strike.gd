@@ -557,6 +557,7 @@ func _hit_arc(aim: Vector3, damage: float, knockback: float) -> Vector2i:
 		if not space.intersect_ray(wall).is_empty():
 			continue
 		var hit := PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, knockback, TAG)
+		Crit.apply(hit, hurtbox)
 		if hurtbox.take_hit(hit):
 			hits += 1
 			if hurtbox.health != null and hurtbox.health.is_dead():

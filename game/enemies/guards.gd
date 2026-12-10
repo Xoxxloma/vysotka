@@ -140,7 +140,7 @@ static func shield_drawn(rng: RandomNumberGenerator) -> bool:
 ## A shot of the drum (game-developer2: KIND_DRUM, and not a passive augment's
 ## own effect - «Кинетик»'s wave is no shot).
 static func is_shot(hit: HitInfo) -> bool:
-	return hit.kind == HitInfo.KIND_DRUM and not ModuleDb.is_passive(hit.tag)
+	return (hit.kind == HitInfo.KIND_DRUM and not ModuleDb.is_passive(hit.tag)) or hit.as_shot
 
 
 ## A blow of the fists: a punch, the finisher, the strike out of a dash or the

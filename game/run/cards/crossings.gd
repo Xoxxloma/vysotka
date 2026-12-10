@@ -23,7 +23,12 @@ const ROWS: Array[Dictionary] = [
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
-const TUNING: Dictionary[StringName, float] = {}
+## «Броневик»: its dash charge and health; «Искра»: the drum's seconds a crit cuts.
+const TUNING: Dictionary[StringName, float] = {
+	&"upgrade/armored_dash": 1.0,
+	&"upgrade/armored_hp": 25.0,
+	&"upgrade/spark": 0.4,
+}
 const POWERED: Dictionary[StringName, int] = {}
 
 
@@ -32,9 +37,24 @@ static func line(_id: StringName) -> String:
 	return ""
 
 
-## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value).
-static func apply(_taken: Dictionary, _add: Callable) -> void:
-	pass
+## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value): the
+## switches of StyleEffects («Наскок», «Искра», «Картечь», «Пробой») and the
+## crit's («Добивание»); «Броневик»'s charge and health.
+static func apply(taken: Dictionary, add: Callable) -> void:
+	var has := func(id: StringName) -> bool: return int(taken.get(id, 0)) > 0
+	if has.call(&"dash_ram"):
+		add.call(&"style/dash_ram", Tuning.Op.SET, 1.0)
+	if has.call(&"armored"):
+		add.call(&"player/dash_charges", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/armored_dash"))
+		add.call(&"player/max_hp", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/armored_hp"))
+	if has.call(&"spark"):
+		add.call(&"style/spark", Tuning.Op.SET, Upgrades.tuned(&"upgrade/spark"))
+	if has.call(&"execute"):
+		add.call(&"crit/stunned", Tuning.Op.SET, 1.0)
+	if has.call(&"buckshot"):
+		add.call(&"style/buckshot", Tuning.Op.SET, 1.0)
+	if has.call(&"breach"):
+		add.call(&"style/breach", Tuning.Op.SET, 1.0)
 
 
 ## What a card does to the run as it is taken (Styles.take, step 2).

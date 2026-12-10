@@ -2016,9 +2016,9 @@ func _on_damaged(hit: HitInfo) -> void:
 		_push_kind = hit.kind
 		_push_source = hit.source
 		# §8яа.8а: «отброшен» by the strong strike only.
-		_strike_push = hit.tag == Strike.TAG
+		_strike_push = hit.tag == Strike.TAG or hit.strike_push
 	# The strong strike pushes with its own scale (rules §8в.1: the brute ×0.5).
-	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == Strike.TAG else _knockback_scale())
+	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == Strike.TAG or hit.strike_push else _knockback_scale())
 	if flash_mesh != null:
 		flash_mesh.material_override = _flash_material
 		_flash_left = FLASH_SEC

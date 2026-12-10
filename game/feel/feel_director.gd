@@ -136,6 +136,9 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	else:
 		request_hit_stop(_tuned(&"feel/punch_stop"))
 		_shake(_tuned(&"feel/punch_shake"))
+	# §8яс.11: a crit's own, longer (the longer of two holds).
+	if hit.crit:
+		request_hit_stop(Crit.tuned(&"crit/stop"))
 
 
 func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:

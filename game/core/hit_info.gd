@@ -31,6 +31,12 @@ var non_lethal: bool = false
 ## How much of `amount` the target's armour took when the hit landed (Health:
 ## the hero's «Броня», rules §8м.2); the rest went into hp.
 var armor_taken: float = 0.0
+## Rules §8яс.11 (Crit.apply): a crit of the hero's fists - its amount already times crit/mult.
+var crit: bool = false
+## «Пробой» (§8яс.11): a fist's blow that breaks armour and a shield as a shot does (Guards.is_shot).
+var as_shot: bool = false
+## «Наскок» (§8яс.11): a strike out of a dash that pushes as the strong strike (Enemy.is_knocked).
+var strike_push: bool = false
 
 
 static func make(

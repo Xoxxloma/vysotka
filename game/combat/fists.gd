@@ -335,7 +335,8 @@ func _resolve_dash_strike() -> void:
 		Events.player_dash_struck.emit(0)
 		return
 	var damage := tune(&"player/dash_strike_damage") * tune(&"fists/damage_scale")
-	var landed := _strike(_dash_strike_direction, damage, tune(&"fists/finisher_knockback"), DASH_STRIKE_TAG, tune(&"fists/arc_deg"))
+	var push := Tuning.f(&"strike/knockback", Strike.TUNING[&"strike/knockback"]) if Tuning.f(&"style/dash_ram", 0.0) > 0.5 else tune(&"fists/finisher_knockback")
+	var landed := _strike(_dash_strike_direction, damage, push, DASH_STRIKE_TAG, tune(&"fists/arc_deg"))
 	swing_resolved.emit(landed.x, landed.y)
 	Events.player_dash_struck.emit(landed.x)
 
@@ -381,6 +382,9 @@ func _strike(aim: Vector3, damage: float, knockback: float, tag: StringName, arc
 		if _wall_between(space, origin, hurtbox):
 			continue
 		var hit := PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, knockback, tag)
+		# «Наскок» (§8яс.11): the strike out of a dash pushes as the strong strike.
+		hit.strike_push = tag == DASH_STRIKE_TAG and Tuning.f(&"style/dash_ram", 0.0) > 0.5
+		Crit.apply(hit, hurtbox)
 		if hurtbox.take_hit(hit):
 			hits += 1
 			if hurtbox.health != null and hurtbox.health.is_dead():

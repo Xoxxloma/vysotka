@@ -71,6 +71,7 @@ CorridorTemplate
 CreditsRoll
 Creep
 CreepLook
+Crit
 CursedFlash
 Cutscene
 DashCheck
