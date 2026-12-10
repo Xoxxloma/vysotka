@@ -8,7 +8,7 @@ file | game/art/place_look.gd | game-developer2? | next pass | max 1450; 1450 li
 file | game/drum/chamber_fx.gd | game-developer2? | next pass | max 1308; 1308 lines
 file | game/drum/drum_controller.gd | game-developer? | next pass | max 1136; 1136 lines
 file | game/drum/module_effects.gd | game-developer2? | next pass | max 1737; 1737 lines
-file | game/enemies/boss.gd | game-developer? | next pass | max 2520; 2520 lines (T4: its size after ca642c95; the lead's 2518 of 4cb5384b was 2 short, 11 Dec)
+file | game/enemies/boss.gd | game-developer? | next pass | max 1953; 1953 lines (T4: boss_figure.gd cut out, 34ea69ac, lead 11 Dec)
 file | game/enemies/brigade.gd | game-developer2 | next pass | max 1611; 1611 lines
 file | game/enemies/enemy.gd | game-developer? | next pass | max 2038; 2038 lines
 file | game/player/player.gd | game-developer2? | next pass | max 1214; 1214 lines
