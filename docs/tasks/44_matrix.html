@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Матрица стилей — задание 44.5</title>
+<style>
+  :root { --bg:#16181c; --panel:#1f2227; --line:#33373e; --text:#e4e4e4; --mute:#9aa0a8;
+          --tank:#8a6d4b; --agile:#b8923a; --shoot:#5f7894; --neu:#6f7378; --psy:#5a5560; }
+  body { background:var(--bg); color:var(--text); font:14px/1.45 "Segoe UI", Arial, sans-serif; margin:24px 32px; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:28px 0 8px; }
+  .sub { color:var(--mute); margin-bottom:16px; }
+  table { border-collapse:collapse; width:100%; margin-bottom:8px; }
+  th, td { border:1px solid var(--line); padding:6px 8px; vertical-align:top; }
+  th { background:var(--panel); text-align:left; font-weight:600; }
+  th.tank { border-top:4px solid var(--tank); } th.agile { border-top:4px solid var(--agile); }
+  th.shoot { border-top:4px solid var(--shoot); } th.neu { border-top:4px solid var(--neu); }
+  td.slot { width:150px; background:var(--panel); }
+  td.slot small { color:var(--mute); display:block; }
+  .c { display:block; }
+  .n { font-weight:600; }
+  .new { border:1px dashed #c9c9c9; border-radius:4px; padding:1px 5px; }
+  .eff { color:var(--mute); font-size:12.5px; display:block; }
+  .count td { background:var(--panel); font-weight:600; }
+  .legend span { margin-right:18px; }
+  .dot { font-size:17px; } .strong { color:#e6e6e6; } .mid { color:#b0b0b0; } .weak { color:#6c6c6c; }
+  .gap { background:#2a2418; }
+  .note { color:var(--mute); font-size:13px; }
+  .grid3 { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+</style>
+</head>
+<body>
+<h1>Матрица стилей: Тяжеловес · Ловкач · Стрелок</h1>
+<div class="sub">Задание 44.5, 10 декабря. Каждый стиль: 8 улучшений + 5 аугментаций (2 активные, 3 пассивные) + ступень за третью карту. Нейтральные карты нужны всем. Психоз — ставка поверх любого стиля, в зеркало не входит.</div>
+<div class="legend"><span><span class="new">в рамке</span> — новая карта</span><span>без рамки — уже есть в игре</span><span>названия новых — рабочие</span></div>
+
+<h2>1. Улучшения — зеркало по ролям</h2>
+<table>
+<tr><th>Роль карты</th><th class="tank">Тяжеловес</th><th class="agile">Ловкач</th><th class="shoot">Стрелок</th></tr>
+<tr><td class="slot">1. Урон<small>главный множитель стиля</small></td>
+ <td><span class="n">«Карепин»</span><span class="eff">урон удара +23 %</span></td>
+ <td><span class="n new">«Глазомер»</span><span class="eff">10 % шанс крита, крит ×2</span></td>
+ <td><span class="n new">«Калибр»</span><span class="eff">урон модулей барабана +20 %</span></td></tr>
+<tr><td class="slot">2. Темп<small>как часто действует</small></td>
+ <td><span class="n">«Разгон»</span><span class="eff">сильный удар готовится на 50 % быстрее</span></td>
+ <td><span class="n">«Рефлекс Палова»</span><span class="eff">скорость атаки +30 %</span></td>
+ <td><span class="n">«Циатим-46»</span><span class="eff">перезарядка барабана −30 %</span></td></tr>
+<tr><td class="slot">3. Запас<small>ресурс стиля</small></td>
+ <td><span class="n new">«Пластины»</span><span class="eff">+15 брони в начале каждой комнаты</span></td>
+ <td><span class="n">«Синапс»</span><span class="eff">+1 заряд рывка</span></td>
+ <td><span class="n new">«Обойма»</span><span class="eff">два заряда барабана: два выстрела подряд</span></td></tr>
+<tr><td class="slot">4. Охват<small>сколько врагов или как далеко</small></td>
+ <td><span class="n new">«Молот»</span><span class="eff">удар медленнее на 15 %, урон +35 %, бьёт дугой 180°</span></td>
+ <td><span class="n">«Туполинский разгон»</span><span class="eff">рывок на 75 % длиннее</span></td>
+ <td><span class="n new">«Дальнобой»</span><span class="eff">дальность и ширина модулей +30 %</span></td></tr>
+<tr><td class="slot">5. «После…»<small>награда за свой ритм</small></td>
+ <td><span class="n new">«Ответка»</span><span class="eff">после пропущенного удара следующий +50 % и по кругу 2 м</span></td>
+ <td><span class="n new">«Выпад»</span><span class="eff">первый удар после рывка — крит</span></td>
+ <td><span class="n new">«Разгон затвора»</span><span class="eff">каждый выстрел −15 % к следующей перезарядке, до 5 раз</span></td></tr>
+<tr><td class="slot">6. Контроль<small>управление толпой и целью</small></td>
+ <td><span class="n">«Гидравлика»</span><span class="eff">отброшенный летит в 2,6 раза дальше — в опасности</span></td>
+ <td><span class="n">«Хронослед»</span><span class="eff">за рывком полоса искажённого времени, жжёт</span></td>
+ <td><span class="n new">«Наводчик»</span><span class="eff">цель у прицела получает +50 % урона модуля</span></td></tr>
+<tr><td class="slot">7. Защита<small>как стиль выживает</small></td>
+ <td><span class="n">«Демпфер»</span><span class="eff">входящий урон −23 %</span></td>
+ <td><span class="n new">«Увёртка»</span><span class="eff">после рывка 1 с входящий урон −50 %</span></td>
+ <td><span class="n new">«Отдача»</span><span class="eff">выстрел отталкивает врагов в 2 м от героя</span></td></tr>
+<tr><td class="slot">8. Приём<small>особое действие стиля</small></td>
+ <td><span class="n new">«Неваляшка»</span><span class="eff">пока есть броня, замах не сбить и героя не толкнуть</span></td>
+ <td><span class="n">«Жёсткая посадка»</span><span class="eff">конец рывка — удар по площади 2,5 м</span></td>
+ <td><span class="n">«Рекуператор»</span><span class="eff">удар кулаком с попаданием ещё −0,45 с перезарядки</span></td></tr>
+<tr><td class="slot"><b>Ступень</b><small>за третью карту стиля</small></td>
+ <td><span class="n new">«Тяжёлая рука»</span><span class="eff">третий удар серии — круговой 3 м, отброс, ломает щит и броню</span></td>
+ <td><span class="n new">«Второе дыхание»</span><span class="eff">каждый рывок даёт два гарантированных крита</span></td>
+ <td><span class="n new">«Пулемётная лента»</span><span class="eff">пол перезарядки снят, перезарядка ×0,5</span></td></tr>
+<tr class="count"><td>Итого</td><td>8 карт: 4 есть, 4 новые</td><td>8 карт: 5 есть, 3 новые</td><td>8 карт: 2 есть, 6 новых</td></tr>
+</table>
+
+<h2>2. Аугментации барабана — зеркало</h2>
+<table>
+<tr><th>Камора</th><th class="tank">Тяжеловес</th><th class="agile">Ловкач</th><th class="shoot">Стрелок</th></tr>
+<tr><td class="slot">Активная 1</td>
+ <td><span class="n">«Импульс Гарина»</span><span class="eff">волна вокруг, отбрасывает толпу</span></td>
+ <td><span class="n">«Стриж»</span><span class="eff">бросок к цели с ударом</span></td>
+ <td><span class="n">«Разрядник»</span><span class="eff">молния по цепочке до 5 врагов</span></td></tr>
+<tr><td class="slot">Активная 2</td>
+ <td><span class="n">«Панцирь»</span><span class="eff">кожух поглощает удары</span></td>
+ <td><span class="n">«Помеха»</span><span class="eff">оглушение конусом</span></td>
+ <td><span class="n">«Керогаз»</span><span class="eff">лужа огня в точке прицела</span></td></tr>
+<tr><td class="slot">Пассивная 1</td>
+ <td><span class="n">«Чапаев»</span><span class="eff">отброшенный сбивает тех, в кого врезался</span></td>
+ <td><span class="n">«Кинетик»</span><span class="eff">рывок оставляет ударную волну</span></td>
+ <td><span class="n">«Пятилетка»</span><span class="eff">выстрел — +10 % урона кулаками на 4 с</span></td></tr>
+<tr><td class="slot">Пассивная 2</td>
+ <td><span class="n">«Утилизатор»</span><span class="eff">убийство отбросом в опасность лечит 5</span></td>
+ <td><span class="n">«Сопло Кораблева»</span><span class="eff">после рывка 2 с бег и атака +30 %</span></td>
+ <td><span class="n new">«Дублёр»</span><span class="eff">осечка на пассивной каморе стреляет прошлым модулем вполсилы</span></td></tr>
+<tr><td class="slot">Пассивная 3</td>
+ <td><span class="n">«Колючка»</span><span class="eff">бьющий вблизи получает 20 % урона обратно</span></td>
+ <td><span class="n">«Встречный»</span><span class="eff">рывок сквозь атаку оглушает врага</span></td>
+ <td><span class="n new">«Рикошет»</span><span class="eff">модуль, убивший врага, повторяется на соседа вполсилы</span></td></tr>
+<tr class="count"><td>Итого</td><td>5: все есть</td><td>5: все есть</td><td>5: 3 есть, 2 новые</td></tr>
+</table>
+<div class="note">Трофеи боссов («Термоконтур», «Таран-привод», «Код вахты», «Сцепка», «Встречный план», «Перекур») получают метку стиля, но в зеркало не входят — они привязаны к боссу.</div>
+
+<h2>3. Нейтральные — нужны всем</h2>
+<table>
+<tr><th class="neu">Карта</th><th class="neu">Эффект</th><th class="neu">Зачем всем</th></tr>
+<tr><td><span class="n">«Сыворотка Неверова»</span></td><td>+38 к здоровью и максимуму</td><td>запас здоровья (слова автора)</td></tr>
+<tr><td><span class="n">«Тяга Кораблева»</span></td><td>скорость бега +23 %</td><td>двигаться надо всем, Тяжеловесу особенно</td></tr>
+<tr><td><span class="n">«Нанорем»</span></td><td>лечит ниже 30 %, не больше 30 за комнату</td><td>лечение в забеге</td></tr>
+<tr><td><span class="n">«Сервошарнир»</span></td><td>дальность удара 3,1 м вместо 2,2</td><td>кулак есть у всех</td></tr>
+<tr><td><span class="n new">«Трофейщик»</span></td><td>+20 % лома за комнату</td><td>экономика меты — вложение в следующие забеги</td></tr>
+<tr><td><span class="n new">«Запас»</span></td><td>+1 переброс выбора за забег</td><td>помогает добрать свой стиль</td></tr>
+<tr><td colspan="3" class="note">Аугментации: «Манекен», «Четвёртое измерение» (активные), «Заслон» (пассивная). Ещё идеи нейтральных: «Аптечка» — сразу +40 % здоровья, разово; «Ремкомплект» — +10 здоровья после каждого боя; «Счастливчик» — четвёртая карта в выборе.</td></tr>
+</table>
+<div class="note">Психоз, вне зеркала: «Без тормозов», «Препарат Н-7» (улучшения), «Синтез Корчатова», «Срыв Неверова» (каморы). Перки учителя — по смыслу: «Отличник» — Стрелок, «Шпаргалка» — Тяжеловес, «Дежурный» и «Перемена» — нейтральные, «Конспект» — психоз.</div>
+
+<h2>4. Пересечения — по 2 карты на пару стилей</h2>
+<table>
+<tr><th>Пара</th><th>Карта 1</th><th>Карта 2</th></tr>
+<tr><td class="slot">Тяжеловес + Ловкач</td>
+ <td><span class="n new">«Таран»</span><span class="eff">«быстрый, но с тяжёлым ударом»: удар из рывка — как сильный, по площади, с отбросом</span></td>
+ <td><span class="n new">«Броневик»</span><span class="eff">«много хп и брони, но три рывка»: +1 заряд рывка, рывок восстанавливает 5 брони</span></td></tr>
+<tr><td class="slot">Ловкач + Стрелок</td>
+ <td><span class="n new">«Искра»</span><span class="eff">крит снимает 0,4 с перезарядки барабана</span></td>
+ <td><span class="n new">«Добивание»</span><span class="eff">удар по оглушённому — всегда крит; оглушают «Помеха», «Разрядник», «Встречный»</span></td></tr>
+<tr><td class="slot">Тяжеловес + Стрелок</td>
+ <td><span class="n new">«Бронепоезд»</span><span class="eff">каждый выстрел барабана даёт 5 брони</span></td>
+ <td><span class="n new">«Картечь»</span><span class="eff">выстрел в упор (до 2 м) ещё и бьёт по площади с отбросом</span></td></tr>
+</table>
+
+<h2>5. Что закрывает каждый стиль</h2>
+<table>
+<tr><th>Задача боя</th><th class="tank">Тяжеловес</th><th class="agile">Ловкач</th><th class="shoot">Стрелок</th></tr>
+<tr><td class="slot">Один крепкий враг (элита, босс)</td><td><span class="dot mid">◐</span> медленный, но тяжёлый удар</td><td><span class="dot strong">●</span> криты, «Выпад»</td><td><span class="dot strong">●</span> «Калибр», «Наводчик»</td></tr>
+<tr><td class="slot">Толпа</td><td><span class="dot strong">●</span> «Молот», ступень, отброс в опасности</td><td><span class="dot mid">◐</span> «Жёсткая посадка», «Хронослед»</td><td><span class="dot strong">●</span> «Разрядник», «Керогаз», «Дальнобой»</td></tr>
+<tr><td class="slot">Выжить</td><td><span class="dot strong">●</span> броня, «Демпфер», «Неваляшка»</td><td><span class="dot mid">◐</span> «Увёртка», уход рывком</td><td class="gap"><span class="dot weak">○</span> только «Отдача» и дистанция</td></tr>
+<tr><td class="slot">Подвижность</td><td class="gap"><span class="dot weak">○</span> только нейтральная «Тяга»</td><td><span class="dot strong">●</span> рывки, «Туполин», «Сопло»</td><td><span class="dot mid">◐</span> базовый рывок</td></tr>
+<tr><td class="slot">Достать дальних (стрелки, хилеры)</td><td class="gap"><span class="dot weak">○</span> «Импульс» отбрасывает, но не достаёт</td><td><span class="dot strong">●</span> «Стриж», длинный рывок</td><td><span class="dot strong">●</span> дальность модулей</td></tr>
+<tr><td class="slot">Броня и щиты врагов</td><td><span class="dot strong">●</span> ступень ломает щит и броню</td><td><span class="dot mid">◐</span> криты ×2</td><td><span class="dot mid">◐</span> модули, «Отличник»</td></tr>
+<tr class="count"><td>Сильно / средне / слабо</td><td>3 / 1 / 2</td><td>3 / 3 / 0</td><td>3 / 2 / 1</td></tr>
+</table>
+<div class="note">
+<b>Что видно из матрицы.</b>
+<ul>
+<li>По числу карт зеркало ровное: 8 + 5 + ступень у каждого.</li>
+<li>Новых карт больше всего у Стрелка (8: 6 улучшений, 2 каморы): сейчас он самый пустой.</li>
+<li>Тяжеловесу нечем достать дальних врагов, и подвижности у него нет. Это задуманная цена танка, но две слабости против одной у Стрелка и ни одной у Ловкача.</li>
+<li>Выровнять можно двумя способами:
+ <ul>
+ <li>дать Тяжеловесу «Таран-привод» в стиль, вместо «Панциря»: широкий мах с отбросом достаёт дальше;</li>
+ <li>сделать Ловкачу слабость против толпы: тогда «Жёсткая посадка» — только по одному, без площади.</li>
+ </ul></li>
+<li>Стрелку слабость «выжить» оставить: он держит дистанцию, а нейтральные «Сыворотка» и «Нанорем» нужны ему больше всех.</li>
+</ul>
+</div>
+</body>
+</html>
