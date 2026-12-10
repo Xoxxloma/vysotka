@@ -1,8 +1,8 @@
 ## Rules §8ям.10 (task 31.15): «Русская рулетка». While its room fights the
 ## drum recharges in half the time, the fists (the series, the strong strike's
 ## own blow) hit half as hard - the throws and the dash's strike as ever; every
-## shot's chamber drawn among the loaded ones and the open cursed one (never an
-## empty or a sealed one; a passive one misfires as ever), the cursed one
+## shot's chamber drawn among the firing ones and the open cursed one (never an
+## empty, a sealed or - 38.2 - a passive one; none: in turn), the cursed one
 ## weighing decree/roulette_cursed_weight 1 (2: «на максимум»); over the hero
 ## «?» till the shot, then the drawn chamber; the record: shots, misfires,
 ## cursed. All back as the room ends.
@@ -145,6 +145,98 @@ func test_the_cursed_one_empty_of_its_glitch_is_never_drawn() -> bool:
 		if ROULETTE.draw_chamber(drum, rng) == cursed:
 			drawn += 1
 	check_near(float(drawn) / DRAWS, 2.0 / 6.0, "31.15b open and loaded: drawn by its weight (2)", 0.025)
+	return true
+
+
+## 38.2 (the author on question 50: «только стреляющие»): a passive chamber is
+## never drawn - the firing ones and the open cursed one share the draw.
+func test_a_passive_chamber_never_drawn() -> bool:
+	var drum := Drum.new()
+	drum.setup_augments([&"lunge", &"kinetic", &"wave", DrumPresets.CURSED, &"screen", DrumPresets.EMPTY, &"chain"] as Array[StringName])
+	drum.sealed = false
+	drum.glitch_loaded = true
+	check(drum.is_passive_chamber(1) and drum.is_passive_chamber(4), "control: chambers 2 and 5 passive")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 38021
+	var seen := {}
+	for i in DRAWS:
+		var chamber: int = ROULETTE.draw_chamber(drum, rng)
+		seen[chamber] = int(seen.get(chamber, 0)) + 1
+	check(not seen.has(1) and not seen.has(4), "38.2 a passive chamber never drawn: %s" % seen)
+	for chamber: int in [0, 2, 3, 6]:
+		check_near(float(seen.get(chamber, 0)) / DRAWS, 0.25, "38.2 the three firing and the cursed one a quarter each: chamber %d" % chamber, 0.025)
+	return true
+
+
+## 38.2 (the lead): no firing chamber and the cursed one closed (sealed, or open
+## with no glitch) - the drum as with no roulette: the chamber of the shot in
+## turn, the same every draw. The cursed one loaded and open - it alone.
+func test_no_firing_chamber_fires_in_turn() -> bool:
+	var drum := Drum.new()
+	drum.setup_augments([&"kinetic", DrumPresets.EMPTY, &"screen", DrumPresets.CURSED, &"nozzle", DrumPresets.EMPTY, DrumPresets.EMPTY] as Array[StringName])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 38022
+	for closed: String in ["sealed (its glitch in)", "open, no glitch"]:
+		drum.sealed = closed.begins_with("sealed")
+		drum.glitch_loaded = drum.sealed
+		for hammer in drum.chamber_count():
+			drum.hammer = hammer
+			var in_turn := drum.shot_chamber(true)
+			var off := 0
+			for i in 50:
+				if ROULETTE.draw_chamber(drum, rng) != in_turn:
+					off += 1
+			check_eq(off, 0, "38.2 cursed %s, hammer on %d: the shot in turn (chamber %d) every draw" % [closed, hammer, in_turn])
+			check_eq(drum.hammer, hammer, "the draw leaves the hammer")
+	drum.sealed = false
+	drum.glitch_loaded = true
+	var cursed := 0
+	for i in 200:
+		if ROULETTE.draw_chamber(drum, rng) == drum.black_chamber():
+			cursed += 1
+	check_eq(cursed, 200, "38.2 the open loaded cursed one the only one drawn")
+	return true
+
+
+## 38.2 in its room, the shots of the loop: a passive chamber never fires (no
+## «ОСЕЧКА · <passive>», no misfire in its record); a drum of passives only, the
+## cursed one sealed - the shots in turn, as with no roulette.
+func test_its_shots_never_on_a_passive() -> bool:
+	await _fight()
+	var controller := _controller()
+	check(controller.combat_active and controller.is_loop(), "control: the loop's drum in the fight")
+	var decree := _director.start_decree(Decree.ROULETTE)
+	check(decree != null and decree.is_begun(), "control: started")
+	await physics_frames(2)
+	controller.drum.setup_augments([&"lunge", &"kinetic", &"wave", DrumPresets.CURSED, &"screen", &"nozzle", &"chain"] as Array[StringName])
+	var passive := 0
+	var shots := 0
+	for i in 24:
+		var result := _shot(controller)
+		if result.is_empty():
+			continue
+		shots += 1
+		if controller.drum.is_passive_chamber(int(result["chamber"])) or str(result.get("misfire_reason", "")) == Drum.REASON_PASSIVE:
+			passive += 1
+	check(shots >= 20, "control: the shots fired (%d)" % shots)
+	check_eq(passive, 0, "38.2 never a passive chamber's shot")
+	check_near(float(decree.counters.get("misfires", -1.0)), 0.0, "38.2 its record: no misfire from a passive", 0.001)
+	var layout: Array[StringName] = [&"kinetic", DrumPresets.EMPTY, &"screen", DrumPresets.CURSED, &"nozzle", DrumPresets.EMPTY, DrumPresets.EMPTY]
+	controller.drum.setup_augments(layout)
+	var twin := Drum.new()
+	twin.setup_augments(layout)
+	var rng := RandomNumberGenerator.new()
+	var fired: Array[int] = []
+	var in_turn: Array[int] = []
+	for i in 6:
+		var result := _shot(controller)
+		if result.is_empty():
+			continue
+		fired.append(int(result["chamber"]))
+		in_turn.append(int(twin.fire_chamber(false, rng, 0.0, true)["chamber"]))
+	check(fired.size() >= 5, "control: the shots fired (%d)" % fired.size())
+	check_eq(fired, in_turn, "38.2 no firing chamber, the cursed one sealed: the shots in turn")
+	_director.call(&"_end_decree")
 	return true
 
 

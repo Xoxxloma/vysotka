@@ -3,13 +3,14 @@
 ## - the drum recharges `decree/roulette_reload` 0.5 of its time (drum/cooldown);
 ##   the fists - the series and the strong strike's own blow - hit
 ##   `decree/roulette_fists` 0.5 as hard; the throws and the dash's strike as ever;
-## - every shot's chamber is drawn (DrumController.draw): the loaded ones and the
-##   cursed one when it is open (unsealed) and loaded with its glitch - never an
-##   empty or a sealed one, nor the cursed one empty of its glitch (31.15b, QA:
-##   it was drawn, «ОСЕЧКА · пусто»); a passive one drawn misfires as ever; the
-##   cursed one weighs
-##   `decree/roulette_cursed_weight` 1 against each other's 1 (2 - «рулетка на
-##   максимум»);
+## - every shot's chamber is drawn (DrumController.draw): the firing (active)
+##   ones and the cursed one when it is open (unsealed) and loaded with its
+##   glitch - never an empty or a sealed one, nor the cursed one empty of its
+##   glitch (31.15b, QA: it was drawn, «ОСЕЧКА · пусто»), nor a passive one
+##   (38.2, the author on question 50: «только стреляющие»); the cursed one
+##   weighs `decree/roulette_cursed_weight` 1 against each other's 1 (2 -
+##   «рулетка на максимум»); none of them - the drum fires in turn, as with no
+##   roulette (the lead);
 ## - over the hero «?» till the shot, then the drawn chamber (ChamberMark);
 ## - its record: shots, misfires, the cursed ones (§8ям.5).
 extends Decree
@@ -51,33 +52,44 @@ func end() -> void:
 	super()
 
 
-## The chamber of a shot: one of those not skipped (no empty one, no sealed
-## cursed one), the cursed one only loaded with its glitch (an empty chamber as
-## any other empty: 31.15b) and weighing decree/roulette_cursed_weight; the
-## hammer's when there is none.
+## The chamber of a shot: a firing one (an active module: no empty one, no
+## passive one - 38.2) or the cursed one, open (not sealed) and loaded with its
+## glitch (an empty chamber as any other empty: 31.15b), weighing
+## decree/roulette_cursed_weight; when there is none, the chamber the shot in
+## turn fires (as with no roulette: the hammer's, past the skipped ones).
 static func draw_chamber(drum: Drum, rng: RandomNumberGenerator) -> int:
 	var chambers: Array[int] = []
 	var weights: Array[float] = []
 	var total := 0.0
 	for chamber in drum.chamber_count():
-		if drum.is_skipped(chamber):
-			continue
-		if chamber == drum.black_chamber() and not drum.glitch_loaded:
-			continue
-		var weight := maxf(own_tuned(&"decree/roulette_cursed_weight"), 0.0) if chamber == drum.black_chamber() else 1.0
+		var weight := _weight(drum, chamber)
 		if weight <= 0.0:
 			continue
 		chambers.append(chamber)
 		weights.append(weight)
 		total += weight
 	if chambers.is_empty():
-		return drum.hammer
+		return drum.shot_chamber(true)
 	var roll := rng.randf() * total
 	for index in chambers.size():
 		roll -= weights[index]
 		if roll < 0.0:
 			return chambers[index]
 	return chambers[-1]
+
+
+## A chamber's weight in the draw: 0 for one never drawn (skipped, empty,
+## passive, the cursed one closed or empty of its glitch).
+static func _weight(drum: Drum, chamber: int) -> float:
+	if drum.is_skipped(chamber):
+		return 0.0
+	if chamber == drum.black_chamber():
+		if not drum.glitch_loaded:
+			return 0.0
+		return maxf(own_tuned(&"decree/roulette_cursed_weight"), 0.0)
+	if drum.module_at(chamber) == ModuleDb.NONE or drum.is_passive_chamber(chamber):
+		return 0.0
+	return 1.0
 
 
 func _on_drum_fired(result: Dictionary) -> void:
