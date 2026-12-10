@@ -40,6 +40,8 @@ void fragment() {
 	ALPHA = fade;
 }
 """
+## SHADER made once, kept (the polish tail, engineering §7).
+static var _shader: Shader
 
 ## The enemies it turned to itself (tests).
 var held: Array[Enemy] = []
@@ -152,9 +154,11 @@ func _build() -> void:
 	hurtbox.add_child(shape)
 	add_child(hurtbox)
 	_material = ShaderMaterial.new()
-	var shader := Shader.new()
-	shader.code = SHADER
-	_material.shader = shader
+	# The polish tail (engineering §7): its shader made once, not compiled on each cast.
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = SHADER
+	_material.shader = _shader
 	_material.set_shader_parameter(&"color", COLOR)
 	_dress()
 

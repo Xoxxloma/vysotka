@@ -229,6 +229,7 @@ var _wall_history: Array[PackedFloat32Array] = []
 var _last_separation: float = 0.0
 var _flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
+static var _flash_shared: StandardMaterial3D
 var _normal_material: Material
 var _spawn_left: float = 0.0
 var _spawn_total: float = 0.0
@@ -340,9 +341,11 @@ func _ready() -> void:
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 
-	_flash_material = StandardMaterial3D.new()
-	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash_material.albedo_color = Color.WHITE
+	# The polish tail (§7): one white for all, kept - a wave's last took its shader with it.
+	if _flash_shared == null:
+		_flash_shared = StandardMaterial3D.new()
+		_flash_shared.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flash_material = _flash_shared
 	if flash_mesh != null:
 		_normal_material = flash_mesh.material_override
 	if is_elite:

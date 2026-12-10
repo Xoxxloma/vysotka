@@ -85,6 +85,8 @@ var _feint_in: float = 0.0
 var _back_slot: float = 0.0
 var _ring_share: float = 0.5
 var _danger_material: StandardMaterial3D
+## The polish tail (engineering §7): one red for every creep, kept for the game.
+static var _danger_shared: StandardMaterial3D
 
 
 func _init() -> void:
@@ -103,9 +105,11 @@ func _ready() -> void:
 	_feint_in = FEINT_EVERY + fposmod(seed_value * 0.732051, 1.0) * FEINT_SPREAD
 	if visual != null:
 		_visual_home = visual.position
-	_danger_material = StandardMaterial3D.new()
-	_danger_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_danger_material.albedo_color = Palette.DANGER
+	if _danger_shared == null:
+		_danger_shared = StandardMaterial3D.new()
+		_danger_shared.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_danger_shared.albedo_color = Palette.DANGER
+	_danger_material = _danger_shared
 
 
 func _physics_process(delta: float) -> void:

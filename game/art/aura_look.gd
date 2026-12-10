@@ -86,6 +86,9 @@ void fragment() {
 """
 
 static var _glow: ShaderMaterial
+## The polish tail (engineering §7): the ring's shader, made once - a new Shader of
+## RING_SHADER for every ring compiled on each healer's spawn (~10 ms of it).
+static var _ring_shader: Shader
 
 
 ## The pulse's period (s): support/aura_pulse.
@@ -108,10 +111,12 @@ static func glow() -> ShaderMaterial:
 
 ## A ring of `radius` (m) on the floor: a plane of its size drawn by RING_SHADER.
 static func ring_mesh(radius: float, burst: bool = false) -> MeshInstance3D:
-	var shader := Shader.new()
-	shader.code = RING_SHADER
+	if _ring_shader == null:
+		_ring_shader = Shader.new()
+		_ring_shader.code = RING_SHADER
+	# Its own material (its radius, its cut), the shader everyone's.
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = _ring_shader
 	material.set_shader_parameter(&"ring_color", COLOR)
 	material.set_shader_parameter(&"radius_m", radius)
 	material.set_shader_parameter(&"width_m", RING_WIDTH)

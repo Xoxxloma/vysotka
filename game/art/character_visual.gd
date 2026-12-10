@@ -145,6 +145,9 @@ var _moving: bool = false
 var _running: bool = false
 var _flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
+## The polish tail (engineering §7): one flash for every figure, kept for the game -
+## each its own before, a wave's last took the shader of its kind with it.
+static var _flash_shared: StandardMaterial3D
 ## The look of the flash running now: white for a hit, another colour by flash_color().
 var _flash_now: Material
 var _next_blend: float = -1.0
@@ -680,10 +683,12 @@ func _take_model(scene: Node3D) -> void:
 		SeeThrough.add_body_copies(model)
 		# §8як.13: an enemy's red line round its silhouette, as the hero's teal one.
 		EnemyLine.apply(model)
-	_flash_material = StandardMaterial3D.new()
-	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash_material.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
-	_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if _flash_shared == null:
+		_flash_shared = StandardMaterial3D.new()
+		_flash_shared.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_shared.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
+		_flash_shared.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flash_material = _flash_shared
 	if host != null:
 		_hide_capsule()
 		if not mirror_mesh.is_empty():
