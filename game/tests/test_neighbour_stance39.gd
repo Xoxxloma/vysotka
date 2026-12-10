@@ -1,0 +1,180 @@
+## Task 39 (the author on the neighbours' tour): 39.2 «модели все как будто парят над
+## полом и немного болтаются, те которые стоят» - a standing neighbour's ankles stay
+## put on the floor (his clip keeps its hips' way: they walked 9 cm round still hips
+## and rose 2.5 cm), his head sways no more than before (his stand calmed, CALM);
+## 39.1 «ключ у передовика не в руке» - the spanner's handle in his fist; §8яр.1 -
+## each neighbour's room says where he faces, where his things and those with him
+## stand (Resident's layout meta, game-developer's rooms), as before without it.
+extends TestCase
+
+const SOURCE := &"test_neighbour_stance39"
+const MAIN_SCENE := preload("res://main.tscn")
+const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
+## The tour's rooms whose neighbours stand on a calm stand (the radio ham works his
+## set kneeling, the granny holds still, the fixer sits).
+const STANDING: Array[StringName] = [ResidentEvents.MOONSHINE, ResidentEvents.QUEUE, ResidentEvents.SNITCH, ResidentEvents.FOREMAN, ResidentEvents.STOREKEEPER, ResidentEvents.RED_CORNER]
+const FEET: Array[String] = ["mixamorig_LeftFoot", "mixamorig_RightFoot"]
+
+var _scene: Node
+var _director: RunDirector
+
+
+func cleanup() -> void:
+	_close()
+	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
+	if tree != null:
+		tree.paused = false
+	super()
+
+
+func _close() -> void:
+	if _scene != null and is_instance_valid(_scene):
+		if _scene.get_parent() != null:
+			_scene.get_parent().remove_child(_scene)
+		_scene.free()
+	_scene = null
+	_director = null
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+## The real scene on the neighbours' tour, in the room of `event`.
+func _in_the_room(event: StringName) -> Resident:
+	if _scene == null:
+		_knob(&"event/tour", 1.0)
+		(load("res://main.gd") as GDScript).set(&"pending_seed", 3901)
+		_scene = MAIN_SCENE.instantiate()
+		add_node(_scene)
+		await physics_frames(4)
+		_director = _scene.get(&"director")
+	for tier in [1, 2]:
+		var stops: Array = NeighbourTour.STOPS[tier]
+		if stops.has(event):
+			(_director.get(&"_f1_part") as Node).call(&"start_tour", tier, 1)
+			await physics_frames(2)
+			_director.run.room = stops.find(event) + 1
+			_director.call(&"_start_tier_room")
+			await physics_frames(4)
+	return _director.resident()
+
+
+func _bone_at(look: CharacterVisual, bone_name: String) -> Vector3:
+	var bone := look.skeleton.find_bone(bone_name)
+	return look.skeleton.global_transform * look.skeleton.get_bone_global_pose(bone).origin if bone >= 0 else Vector3.INF
+
+
+func test_standing_neighbours_ankles_stay_put_heads_calm() -> bool:
+	for event in STANDING:
+		var who := await _in_the_room(event)
+		check(who != null, "control: %s in his room" % event)
+		if who == null:
+			continue
+		var looks: Array[CharacterVisual] = []
+		for node in who.find_children("*", "CharacterVisual", true, false):
+			if (node as CharacterVisual).has_model():
+				looks.append(node)
+		check(not looks.is_empty(), "control: %s drawn" % event)
+		var tracks := {}
+		for step in 45:
+			await physics_frames(4)
+			for look in looks:
+				for bone_name: String in FEET + ["mixamorig_Head"]:
+					var key := "%s|%s" % [look.model_name, bone_name]
+					if not tracks.has(key):
+						tracks[key] = []
+					tracks[key].append(_bone_at(look, bone_name))
+		for key: String in tracks:
+			var points: Array = tracks[key]
+			var mean := Vector3.ZERO
+			for p: Vector3 in points:
+				mean += p
+			mean /= float(points.size())
+			var way := 0.0
+			var low := INF
+			var high := -INF
+			for p: Vector3 in points:
+				way = maxf(way, Vector2(p.x - mean.x, p.z - mean.z).length())
+				low = minf(low, p.y)
+				high = maxf(high, p.y)
+			if key.ends_with("Head"):
+				check(way <= 0.05, "39.2 %s sways no more than before (≤ 5 cm): %.1f cm" % [key, way * 100.0])
+			else:
+				check(way <= 0.02, "39.2 %s stays put on the floor (≤ 2 cm): %.1f cm" % [key, way * 100.0])
+				check(high - low <= 0.01, "39.2 %s does not rise (≤ 1 cm): %.1f cm" % [key, (high - low) * 100.0])
+	return true
+
+
+func test_the_spanner_in_the_foreman_s_fist() -> bool:
+	var who := await _in_the_room(ResidentEvents.FOREMAN)
+	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
+	var spanner := look.get_node_or_null(^"Held_spanner") as Node3D if look != null else null
+	check(spanner != null, "control: the foreman's spanner")
+	if spanner == null:
+		return true
+	for step in 6:
+		await physics_frames(10)
+		var wrist := _bone_at(look, "mixamorig_RightHand")
+		var tip := _bone_at(look, "mixamorig_RightHandMiddle4")
+		check(tip.is_finite(), "control: his middle finger's end")
+		var palm := wrist.lerp(tip, NEIGHBOUR_LOOK.FIST_PALM)
+		# Its top (its origin: hung by its top) the fist's depth above his palm's middle.
+		var top := spanner.global_position
+		check(Vector2(top.x - palm.x, top.z - palm.z).length() <= 0.01, "39.1 the handle through his palm's middle: %.1f cm off" % (Vector2(top.x - palm.x, top.z - palm.z).length() * 100.0))
+		check_near(top.y - palm.y, float(NEIGHBOUR_LOOK.FIST[&"spanner"]), "39.1 its end in his fist, not under it", 0.01)
+	return true
+
+
+func test_his_room_says_where_he_faces_and_his_things_stand() -> bool:
+	var layout := RoomLayout.new()
+	layout.set_meta(Resident.FACE_META, Vector2(3.0, -2.0))
+	layout.set_meta(Resident.THING_META, Vector2(-2.5, 1.0))
+	layout.set_meta(Resident.THING_YAW_META, -90.0)
+	layout.set_meta(Resident.COMPANIONS_META, [Vector2(1.0, -1.0), Vector2(0.4, -0.2)] as Array[Vector2])
+	var room := Node3D.new()
+	add_node(room)
+	var who := Resident.new().setup(ResidentEvents.QUEUE, "queue_woman", ResidentEvents.THINGS[ResidentEvents.QUEUE], null)
+	who.layout = layout
+	who.position = Vector3(1.5, 0.0, -1.5)
+	room.add_child(who)
+	who.face(Vector3(0.0, 0.0, 1.0))
+	await physics_frames(3)
+	var thing := who.thing_node()
+	check(thing != null, "control: the queue's thing")
+	if thing != null:
+		check(thing.global_position.is_equal_approx(Vector3(-2.5, 0.0, 1.0)), "§8яр.1 his thing at his room's spot: %s" % thing.global_position)
+		check_near(thing.rotation.y, deg_to_rad(-90.0), "§8яр.1 its turn the room's", 0.001)
+		check(thing.is_in_group(Resident.THINGS_GROUP), "39.4 his thing in neighbour_things")
+	var ahead := -(who.get_node(^"Look") as Node3D).global_basis.z
+	var want := Vector3(3.0 - 1.5, 0.0, -2.0 + 1.5).normalized()
+	check(ahead.dot(want) > 0.99, "§8яр.1 he faces his room's point (the issue window): %s" % ahead)
+	var spots: Array[Vector2] = [Vector2(1.0, -1.0), Vector2(0.4, -0.2)]
+	for k in spots.size():
+		var with_him := who.get_node_or_null(NodePath("With_%s" % ResidentEvents.COMPANIONS[ResidentEvents.QUEUE][k])) as Node3D
+		check(with_him != null, "control: the queue's %d" % k)
+		if with_him == null:
+			continue
+		var at := Vector2(with_him.global_position.x, with_him.global_position.z)
+		check(at.is_equal_approx(spots[k]), "§8яр.1 the queue's %d at his room's spot: %s" % [k, at])
+		var faces := -with_him.global_basis.z
+		var to := Vector3(3.0 - spots[k].x, 0.0, -2.0 - spots[k].y).normalized()
+		check(faces.dot(to) > 0.99, "§8яр.1 the queue's %d faces the window: %s" % [k, faces])
+	# The room's own thing (Vector2.INF): none of his.
+	layout.set_meta(Resident.THING_META, Vector2.INF)
+	var other := Resident.new().setup(ResidentEvents.MOONSHINE, "moonshiner", ResidentEvents.THINGS[ResidentEvents.MOONSHINE], null)
+	other.layout = layout
+	room.add_child(other)
+	await physics_frames(2)
+	check(other.thing_node() == null, "§8яр.1 Vector2.INF: the room's thing, none of his")
+	# No meta: as before - his thing at his right, THING_SIDE.
+	var plain := Resident.new().setup(ResidentEvents.MOONSHINE, "moonshiner", ResidentEvents.THINGS[ResidentEvents.MOONSHINE], null)
+	plain.position = Vector3(-1.0, 0.0, 0.0)
+	room.add_child(plain)
+	await physics_frames(2)
+	var own := plain.thing_node()
+	check(own != null and own.global_position.is_equal_approx(Vector3(-1.0 + Resident.THING_SIDE, 0.0, 0.0)), "no meta: his thing at his side as before")
+	var beside := room.get_node_or_null(^"Beside") as Node3D
+	check(beside != null and beside.is_in_group(Resident.THINGS_GROUP), "the moonshine's barrel beside it, in neighbour_things")
+	return true

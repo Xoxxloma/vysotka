@@ -27,6 +27,14 @@ const CLIP_PATHS: Dictionary[String, String] = {
 }
 ## Seated clips: their hips' way all theirs (down onto the seat).
 const SEATED: Array[String] = ["hands_thighs"]
+## Task 39.2 (the author on the tour: «модели все как будто парят над полом и
+## немного болтаются, те которые стоят»): a stand's clip had its hips' turns with
+## none of their way (MixamoClip.HIPS_NONE) - his legs swung round still hips, his
+## ankles walked 9 cm on the floor and rose 2.5 cm. Every clip keeps its hips' way
+## now (HIPS_ALL: his soles stay where they stand, within 1 cm); a calm stand's
+## (CALM) moves at this share of its clip round the clip's middle pose (its weight
+## shift's 9-10 cm at the hips 3, his head's sway no more than it was).
+const CALM: Dictionary[String, float] = {"idle_breathing": 0.3}
 ## Slice 4: the fixer off shift's own look (OffShiftLook: seated, his pack off).
 const OFF_SHIFT_LOOK := "res://art/off_shift_look.gd"
 ## The neighbours' models and their heights (their notes: Meshy's rig's), metres.
@@ -69,6 +77,13 @@ const HOLDS: Dictionary[String, Array] = {
 }
 ## A held thing's grip this far below the wrist (the palm), metres.
 const PALM := 0.07
+## Task 39.1 (the author on the tour: «ключ у передовика не в руке» - hung by its
+## end 7 cm straight under the wrist, it hung under his fist): a thing in his fist -
+## its grip in the palm's middle (this share of the way from the wrist to the middle
+## finger's end, the hand as the clip turns it), its top this far above the grip (the
+## fist round the handle's end, not under it), metres.
+const FIST: Dictionary[StringName, float] = {&"spanner": 0.035}
+const FIST_PALM := 0.45
 const HELD_THINGS := preload("res://art/held_things.gd")
 const GRANNY_CAT := preload("res://art/granny_cat.gd")
 
@@ -155,16 +170,47 @@ func _clip(clip_name: String) -> Animation:
 	var clip: Animation = null
 	if not path.is_empty() and ResourceLoader.exists(path):
 		var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
-		var hips := MixamoClip.HIPS_ALL if SEATED.has(clip_name) else MixamoClip.HIPS_NONE
-		clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, hips)
+		clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, MixamoClip.HIPS_ALL)
 	if clip == null:
 		push_warning("art: the neighbour %s's clip %s is missing" % [model_name, path])
 	else:
 		clip.loop_mode = Animation.LOOP_LINEAR
 		if not SEATED.has(clip_name):
 			ArtModel.pin_hips(clip, skeleton, model, ArtModel.Pin.DRIFT)
+		if CALM.has(clip_name):
+			calm(clip, CALM[clip_name])
 	_made[key] = clip
 	return clip
+
+
+## 39.2: `clip`'s every turn and way at `share` of itself round its middle pose
+## (each track's mean) - the same moves, smaller; his soles stay (they stand in
+## every pose of it).
+static func calm(clip: Animation, share: float) -> void:
+	for track in clip.get_track_count():
+		var keys := clip.track_get_key_count(track)
+		if keys < 2:
+			continue
+		match clip.track_get_type(track):
+			Animation.TYPE_ROTATION_3D:
+				var first: Quaternion = clip.track_get_key_value(track, 0)
+				var sum := Vector4.ZERO
+				for k in keys:
+					var turn: Quaternion = clip.track_get_key_value(track, k)
+					if turn.dot(first) < 0.0:
+						turn = -turn
+					sum += Vector4(turn.x, turn.y, turn.z, turn.w)
+				sum = sum.normalized()
+				var middle := Quaternion(sum.x, sum.y, sum.z, sum.w)
+				for k in keys:
+					clip.track_set_key_value(track, k, middle.slerp(clip.track_get_key_value(track, k), share))
+			Animation.TYPE_POSITION_3D:
+				var mean := Vector3.ZERO
+				for k in keys:
+					mean += clip.track_get_key_value(track, k)
+				mean /= float(keys)
+				for k in keys:
+					clip.track_set_key_value(track, k, mean.lerp(clip.track_get_key_value(track, k), share))
 
 
 ## The paint under `root` lifted LIFT (his model, his cat): each mesh one lifted
@@ -218,7 +264,12 @@ func _hold() -> void:
 			thing.free()
 			continue
 		add_child(thing)
-		held.append([thing, bones])
+		# 39.1: a thing in the fist (FIST) - its palm's middle by the middle finger's end.
+		var tips: Array[int] = []
+		if FIST.has(pair[0]):
+			for bone in bones:
+				tips.append(skeleton.find_bone(skeleton.get_bone_name(bone) + "Middle4"))
+		held.append([thing, bones, tips, float(FIST.get(pair[0], 0.0))])
 	_place_held()
 
 
@@ -238,10 +289,16 @@ func _place_held() -> void:
 	for pair: Array in held:
 		var thing := pair[0] as Node3D
 		var grip := Vector3.ZERO
-		for bone: int in pair[1]:
-			grip += skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+		var tips: Array = pair[2]
+		for k in (pair[1] as Array).size():
+			var wrist := skeleton.global_transform * skeleton.get_bone_global_pose(pair[1][k]).origin
+			if k < tips.size() and int(tips[k]) >= 0:
+				var tip := skeleton.global_transform * skeleton.get_bone_global_pose(tips[k]).origin
+				grip += wrist.lerp(tip, FIST_PALM)
+			else:
+				grip += wrist + Vector3.DOWN * PALM
 		grip /= float((pair[1] as Array).size())
-		thing.global_transform = Transform3D(turn, grip + Vector3.DOWN * PALM)
+		thing.global_transform = Transform3D(turn, grip + Vector3.UP * float(pair[3]))
 
 
 ## A look's own touch on its lifted paint (OffShiftLook: his picture off shift).

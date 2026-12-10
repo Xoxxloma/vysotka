@@ -35,6 +35,19 @@ const BODY_RADIUS := 0.4
 const THING_SIDE := 0.9
 ## Task 35.7: those with him stand this far apart, by his side first.
 const COMPANION_STEP := 0.85
+## Task 39 (§8яр.1, each neighbour a room of his own, game-developer's): his room's
+## say in its layout's meta, in the room's floor (Vector2): the point he faces
+## (none: the hero's way in), his thing's spot and turn (degrees, a kit's yaw: 0
+## to +Z; Vector2.INF - the room's own, none of his), the second thing's, those
+## with him (in line to the point he faces, each facing it). None: as before.
+const FACE_META := &"resident_face"
+const THING_META := &"thing_spot"
+const THING_YAW_META := &"thing_yaw"
+const BESIDE_META := &"beside_spot"
+const BESIDE_YAW_META := &"beside_yaw"
+const COMPANIONS_META := &"companion_spots"
+## His things (39.4: against the wall, the room's body under them; QA's measure).
+const THINGS_GROUP := &"neighbour_things"
 const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
 ## The models' walk and run (their enemies' scenes'; the brute's are the defaults).
 const CLIPS: Dictionary[String, Array] = {
@@ -140,20 +153,36 @@ func _add_thing(at: Vector3) -> void:
 	if _thing == null:
 		return
 	_thing.name = "Thing"
+	_thing.add_to_group(THINGS_GROUP)
 	if model.is_empty():
 		add_child(_thing)
 		return
-	_thing.position = position + at
+	# Task 39: his room's spot for it (Vector2.INF: the room's own thing, none of his).
+	var spot: Vector2 = _room_meta(THING_META, Vector2(position.x + at.x, position.z + at.z))
+	if not spot.is_finite():
+		_thing.free()
+		_thing = null
+		return
+	_thing.position = Vector3(spot.x, position.y, spot.y)
+	_thing.rotation.y = deg_to_rad(float(_room_meta(THING_YAW_META, 0.0)))
 	add_sibling.call_deferred(_thing)
 	# Task 35.7: the epoch's overlays on it; a second thing beyond it.
 	Overlays.dress_thing(_thing, ResidentEvents.THING_OVERLAYS.get(id, []), hash([id, &"overlays"]), 2)
 	var beside: Array = ResidentEvents.BESIDE.get(id, [])
-	if beside.size() >= 2:
+	var beside_spot: Vector2 = _room_meta(BESIDE_META, spot + Vector2(THING_SIDE, 0.0))
+	if beside.size() >= 2 and beside_spot.is_finite():
 		_beside = EnvTarget._model(String(beside[0]), beside[1] as Vector3)
 		if _beside != null:
 			_beside.name = "Beside"
-			_beside.position = position + at + Vector3(THING_SIDE, 0.0, 0.0)
+			_beside.add_to_group(THINGS_GROUP)
+			_beside.position = Vector3(beside_spot.x, position.y, beside_spot.y)
+			_beside.rotation.y = deg_to_rad(float(_room_meta(BESIDE_YAW_META, 0.0)))
 			add_sibling.call_deferred(_beside)
+
+
+## Task 39: his room's `key` in its layout's meta; `default` with none.
+func _room_meta(key: StringName, default: Variant) -> Variant:
+	return layout.get_meta(key) if layout != null and layout.has_meta(key) else default
 
 
 func thing_node() -> Node3D:
@@ -191,12 +220,20 @@ func _add_hint() -> void:
 
 
 ## Looks at `direction` (flat); those with him in line by his side toward his
-## thing (a queue: each faces it), on free floor off the doorways.
+## thing (a queue: each faces it), on free floor off the doorways. Task 39: his
+## room's point to face and spots for those with him, where it has them.
 func face(direction: Vector3) -> void:
+	var point: Vector2 = _room_meta(FACE_META, Vector2.INF)
+	if point.is_finite() and Vector2(point.x - position.x, point.y - position.z).length() > 0.05:
+		direction = Vector3(point.x - position.x, 0.0, point.y - position.z)
 	if _look == null or direction.length_squared() <= 0.0001:
 		return
 	var ahead := direction.normalized()
 	_look.face(ahead)
+	var spots: Array = _room_meta(COMPANIONS_META, [])
+	if not spots.is_empty():
+		_line_up(spots, point if point.is_finite() else Vector2(position.x + ahead.x, position.z + ahead.z))
+		return
 	var side := ahead.cross(Vector3.UP).normalized()
 	var thing_at := Vector3(THING_SIDE, 0.0, 0.0)
 	var taken: Array[Vector3] = [Vector3.ZERO, thing_at]
@@ -216,6 +253,20 @@ func face(direction: Vector3) -> void:
 		# Task 37.1: the event's name over the companion it is (ResidentEvents.NAMED).
 		if _name != null and String(with_him.name) == "With_%s" % ResidentEvents.NAMED.get(id, ""):
 			_name.position = spot + Vector3(0.0, NAME_HEIGHT, 0.0)
+
+
+## Task 39: those with him at his room's `spots` (the room's floor), each facing
+## `toward` (the issue window); the event's name over the one it is (NAMED).
+func _line_up(spots: Array, toward: Vector2) -> void:
+	for k in _companions.size():
+		var with_him := _companions[k]
+		var at: Vector2 = spots[k] if k < spots.size() else spots[-1] + Vector2(0.0, COMPANION_STEP * float(k - spots.size() + 1))
+		with_him.position = Vector3(at.x - position.x, 0.0, at.y - position.z)
+		var look := Vector3(toward.x - at.x, 0.0, toward.y - at.y)
+		if look.length() > 0.05:
+			with_him.face(look.normalized())
+		if _name != null and String(with_him.name) == "With_%s" % ResidentEvents.NAMED.get(id, ""):
+			_name.position = with_him.position + Vector3(0.0, NAME_HEIGHT, 0.0)
 
 
 ## `at` (his own space) free floor a body wide, off the others' spots and the doorways.
