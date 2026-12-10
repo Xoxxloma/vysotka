@@ -16,9 +16,8 @@ const FLOOR_Y := 0.03
 const EYE_HEIGHT := 1.0
 const MAX_VICTIMS := 32
 ## The fire is a danger: the red of danger, a little warmer, flickering.
-const COLOR_FIRE := Color(0.95, 0.2, 0.06)
-const ALPHA_LOW := 0.45
-const ALPHA_HIGH := 0.75
+## Its fuel's flicker: the flame shader's fade between this and 1.
+const FADE_LOW := 0.8
 const FLICKER_HZ := 6.0
 const TIME_EPSILON := 0.00001
 
@@ -32,7 +31,7 @@ var source: Node
 var _elapsed: float = 0.0
 var _next_tick: float = 0.0
 var _room: WeakRef
-var _material: StandardMaterial3D
+var _material: ShaderMaterial
 
 
 ## Call before add_child(): a puddle of `p_radius` at `p_centre` that fills
@@ -54,26 +53,9 @@ func _ready() -> void:
 	global_transform = Transform3D.IDENTITY
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_next_tick = Shooter.tuned(&"shooter/puddle_tick")
-	_material = StandardMaterial3D.new()
-	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_material.albedo_color = Color(COLOR_FIRE, ALPHA_HIGH)
-	var shape := ImmediateMesh.new()
-	if outline.size() >= 3:
-		shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		for i in outline.size():
-			var next := outline[(i + 1) % outline.size()]
-			shape.surface_add_vertex(Vector3(centre.x, FLOOR_Y, centre.z))
-			shape.surface_add_vertex(Vector3(outline[i].x, FLOOR_Y, outline[i].z))
-			shape.surface_add_vertex(Vector3(next.x, FLOOR_Y, next.z))
-		shape.surface_end()
-	var fire := MeshInstance3D.new()
-	fire.name = "Fire"
-	fire.mesh = shape
-	fire.material_override = _material
-	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(fire)
+	# §7а (the lead on 35.6's frames): a lying zone in its material - burning fuel,
+	# a thin warm ring where it burns - not a red fill (BottleLook.fuel).
+	_material = FireBottle.BOTTLE_LOOK.fuel(self, centre, outline, radius, FLOOR_Y)
 	# §8яп.5 (35.6): flames and smoke over it all its time (they go with it).
 	FireBottle.BOTTLE_LOOK.flames(self, centre, radius, Shooter.tuned(&"shooter/puddle_sec"))
 
@@ -93,7 +75,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var flicker := 0.5 + 0.5 * sin(_elapsed * TAU * FLICKER_HZ)
-	_material.albedo_color = Color(COLOR_FIRE, lerpf(ALPHA_LOW, ALPHA_HIGH, flicker))
+	_material.set_shader_parameter(&"fade", lerpf(FADE_LOW, 1.0, flicker))
 
 
 ## Seconds the puddle has burned.

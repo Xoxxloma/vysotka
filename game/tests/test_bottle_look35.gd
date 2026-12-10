@@ -56,7 +56,7 @@ func test_in_flight_as_it_breaks_and_over_its_puddle() -> bool:
 	check_eq(_broke.size(), 1, "§8яп.5 broken: its sound, once")
 	if _broke.size() == 1:
 		check(Vector2(_broke[0].x - to.x, _broke[0].z - to.z).length() < 0.05, "where it landed")
-	for name: String in ["FxFireball", "FxBottleScorch"]:
+	for name: String in ["FxFireball", "FxBottleScorch", "FxBottleSparks"]:
 		check(arena.find_child(name, true, false) != null, "§8яп.5 as it breaks: %s" % name)
 	var puddle := arena.find_child("FirePuddle", true, false)
 	check(puddle != null, "control: its puddle")
@@ -66,6 +66,15 @@ func test_in_flight_as_it_breaks_and_over_its_puddle() -> bool:
 		if flames != null:
 			check(_danger(flames.color_ramp.get_color(0)) and _danger(flames.color_ramp.get_color(1) if flames.color_ramp.get_point_count() > 2 else flames.color_ramp.get_color(0)), "§8яп.5 its fire the danger's red-orange: %s" % flames.color_ramp.colors)
 		check(puddle.find_child("Smoke", true, false) != null, "and its smoke")
+		# §7а (the lead on its frames): a lying zone in its material - burning fuel,
+		# a thin ring where it burns; no red fill.
+		var fill := puddle.get_node_or_null(^"Fire") as MeshInstance3D
+		var fuel := fill.material_override as ShaderMaterial if fill != null else null
+		check(fuel != null and fuel.shader == ChamberFx.FLAME_POOL, "§7а its fill burning fuel (the flame's shader), no red fill")
+		if fuel != null:
+			var body: Color = fuel.get_shader_parameter(&"flame_color")
+			check(body.h >= 0.05 and body.h <= 0.12 and body.v < 0.8, "§7а the fuel dark orange, not the danger's red: %s" % body)
+		check(puddle.get_node_or_null(^"Rim") != null, "§7а a thin ring where it burns")
 	# The control: «Керогаз»'s flames (the hero's) white-yellow as they were.
 	var hero_fire := ChamberFx.flames(arena, Vector3.ZERO, 1.5, 1.0).get_node(^"Flames") as CPUParticles3D
 	check(not _danger(hero_fire.color_ramp.get_color(0)), "control: «Керогаз»'s fire not the danger's: %s" % hero_fire.color_ramp.get_color(0))

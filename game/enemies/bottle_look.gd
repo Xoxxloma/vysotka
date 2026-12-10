@@ -4,7 +4,10 @@
 ## smoke trail behind it; as it breaks (BottleBurst: the glass's shards) a warm
 ## flash, a small fireball (the kamikaze's, smaller), a scorch left on the floor;
 ## over its puddle flames and smoke all its time. Its fire the danger's
-## red-orange - never «Керогаз»'s white-yellow (the hero's, §8яд.5в). Its sound:
+## red-orange - never «Керогаз»'s white-yellow (the hero's, §8яд.5в). The lead on
+## its frames (§7а, the critic: «красным — только удар, который вот-вот придёт;
+## лежащие зоны — материалом»): the puddle burning fuel (fuel()), a thin ring where
+## it burns - no red fill; the fireball 0.7 of its circle, burning glass flung. Its sound:
 ## Events.bottle_broke (the glass's ring, the fire's whoosh). Nothing of the
 ## gameplay: the circle, the blow and the puddle's ticks as they were.
 extends RefCounted
@@ -14,14 +17,27 @@ const FLASH := Color(1.0, 0.45, 0.15)
 const FLASH_ENERGY := 5.0
 const FLASH_SEC := 0.12
 ## The fireball's share of the bottle's circle; its colours (the kamikaze's).
-const BALL_SHARE := 0.45
+const BALL_SHARE := 0.7
 const BALL_CORE := Color(1.0, 0.82, 0.5)
 const BALL_FIRE := Color(1.0, 0.42, 0.1)
 ## The scorch: this share of the circle, this long after the puddle is out.
 const SCORCH_SHARE := 0.9
 const SCORCH_AFTER := 4.0
-## The puddle's flames over this share of its circle.
-const FLAMES_SHARE := 0.85
+## The puddle's flames over this share of its circle, denser and taller than
+## «Керогаз»'s (the whole of it alight).
+const FLAMES_SHARE := 0.9
+const FLAMES := 190
+const TONGUE := Vector2(0.09, 0.8)
+## Its fuel: dark orange, a hot orange core (flame_pool.gdshader); its rim a thin
+## warm ring where it burns.
+const FUEL_BODY := Color(0.66, 0.3, 0.06)
+const FUEL_CORE := Color(1.0, 0.58, 0.2)
+const RIM_COLOR := Color(1.0, 0.5, 0.12, 0.75)
+const RIM_WIDTH := 0.06
+## The burning glass flung as it breaks.
+const SPARKS := 26
+const SPARK_SPEED := 4.5
+const SPARK_LIFE := 0.7
 
 
 ## The danger's fire, root to tip: hot orange, red, a dark smoky red, gone.
@@ -95,6 +111,9 @@ static func landing(parent: Node, at: Vector3, radius: float, puddle_sec: float)
 	var light := ball.get_node_or_null(^"FireLight") as OmniLight3D
 	if light != null:
 		light.light_color = FLASH
+	var sparks := ChamberFx.sparks_burst(parent, floor_at + Vector3(0.0, 0.3, 0.0), SPARKS, SPARK_SPEED, SPARK_LIFE)
+	sparks.name = "FxBottleSparks"
+	sparks.color_ramp = fire_ramp()
 	ChamberFx.floor_mark(parent, floor_at, radius * SCORCH_SHARE, puddle_sec + SCORCH_AFTER, "FxBottleScorch", ChamberFx.scorch_texture())
 	Events.bottle_broke.emit(floor_at)
 
@@ -106,4 +125,58 @@ static func flames(parent: Node, at: Vector3, radius: float, seconds: float) -> 
 	var fire := holder.get_node_or_null(^"Flames") as CPUParticles3D
 	if fire != null:
 		fire.color_ramp = fire_ramp()
+		fire.amount = FLAMES
+		fire.mesh = ChamberFx._tongue(TONGUE.x, TONGUE.y)
+	var smoke := holder.get_node_or_null(^"Smoke") as CPUParticles3D
+	if smoke != null:
+		smoke.amount = 34
 	return holder
+
+
+## The puddle's fuel burning over `outline` (round `centre`, `radius`) under
+## `puddle`: the outline's shape (cut by the walls) in flame_pool.gdshader's dark
+## orange (its UV from the centre: the shader's disc), and a thin warm ring along the
+## outline - where it burns. Its material (the puddle flickers it by "fade").
+static func fuel(puddle: Node3D, centre: Vector3, outline: PackedVector3Array, radius: float, floor_y: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = ChamberFx.FLAME_POOL
+	material.set_shader_parameter(&"flame_color", FUEL_BODY)
+	material.set_shader_parameter(&"core_color", FUEL_CORE)
+	material.set_shader_parameter(&"scale", maxf(radius, 0.5) * 2.5)
+	if outline.size() < 3:
+		return material
+	var span := maxf(radius, 0.01) * 2.0
+	var shape := ImmediateMesh.new()
+	shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in outline.size():
+		var next := outline[(i + 1) % outline.size()]
+		for point: Vector3 in [centre, outline[i], next]:
+			shape.surface_set_uv(Vector2((point.x - centre.x) / span + 0.5, (point.z - centre.z) / span + 0.5))
+			shape.surface_add_vertex(Vector3(point.x, floor_y, point.z))
+	shape.surface_end()
+	var fire := MeshInstance3D.new()
+	fire.name = "Fire"
+	fire.mesh = shape
+	fire.material_override = material
+	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	puddle.add_child(fire)
+	var ring := ImmediateMesh.new()
+	ring.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in outline.size() + 1:
+		var point := outline[i % outline.size()]
+		var out := Vector3(point.x - centre.x, 0.0, point.z - centre.z).normalized()
+		ring.surface_add_vertex(Vector3(point.x, floor_y + 0.005, point.z))
+		ring.surface_add_vertex(Vector3(point.x, floor_y + 0.005, point.z) - out * RIM_WIDTH)
+	ring.surface_end()
+	var rim_material := StandardMaterial3D.new()
+	rim_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rim_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rim_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	rim_material.albedo_color = RIM_COLOR
+	var rim := MeshInstance3D.new()
+	rim.name = "Rim"
+	rim.mesh = ring
+	rim.material_override = rim_material
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	puddle.add_child(rim)
+	return material

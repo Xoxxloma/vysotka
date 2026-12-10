@@ -54,7 +54,8 @@ func _ready() -> void:
 	_flash_material = StandardMaterial3D.new()
 	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_flash_material.albedo_color = Color(FirePuddle.COLOR_FIRE, 0.8)
+	# §7а (the lead on 35.6's frames): the fire's flash warm, not the danger's red.
+	_flash_material.albedo_color = Color(FireBottle.BOTTLE_LOOK.FLASH, 0.8)
 	var ball := SphereMesh.new()
 	ball.radius = 0.35
 	ball.height = 0.7
