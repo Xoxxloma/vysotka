@@ -147,6 +147,14 @@ func _lift_cut_colours(material: ShaderMaterial, found: Array[Array]) -> bool:
 const CAPITAL_PIT := "res://art/capital_pit.gdshader"
 
 
+## Task 35.8 (game-developer's FindLook): a find's hologram - its picture's brightness in one colour, its tint.
+func _find_holo_colours(material: ShaderMaterial, found: Array[Array]) -> bool:
+	if material.shader == null or material.shader.resource_path != "res://pickups/find_holo.gdshader":
+		return false
+	found.append(["find holo", shader_value(material, &"tint")])
+	return true
+
+
 func _capital_pit_colours(material: ShaderMaterial, found: Array[Array]) -> bool:
 	if material.shader == null or material.shader.resource_path != CAPITAL_PIT:
 		return false
@@ -1042,9 +1050,7 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 				continue
 			if _neon_colours(material, found):
 				continue
-			if xray != null and _lift_cut_colours(xray, found):
-				continue
-			if xray != null and _capital_pit_colours(xray, found):
+			if xray != null and (_lift_cut_colours(xray, found) or _capital_pit_colours(xray, found) or _find_holo_colours(xray, found)):
 				continue
 			# §8як.18 (game-developer's AuraLook): the healer's ring (its ring_color) and an enemy's glow in
 			# the aura (glow_color, a material_overlay) - red, the enemy's.
