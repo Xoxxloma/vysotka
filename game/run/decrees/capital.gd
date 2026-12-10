@@ -70,10 +70,6 @@ const SHAKE := 0.25
 const DUST_COLOR := Color(0.62, 0.6, 0.56, 0.55)
 ## The pits' collision bodies' height.
 const BODY_HIGH := 3.0
-## Tier 2 (the lead: «в одном стиле с его чистыми проёмами»): game-developer-3's
-## clean opening's edge (a steel angle, a yellow and black band) round a pit,
-## once it is there; no railings (a section falls in the floor's middle).
-const PIT_EDGE_PATH := "res://art/pit_edge.gd"
 
 ## The sections (the floor's rects, room space) and which may fall.
 var sections: Array[Rect2] = []
@@ -108,6 +104,8 @@ var _killed: int = 0
 var _walking: Array[Enemy] = []
 var _telegraph: Telegraph
 var _cracks: Array[MeshInstance3D] = []
+## The fallen sections' pits by their index (35.5: neighbours join, one hole).
+var _pits: Dictionary = {}
 var _dusts: Array[CPUParticles3D] = []
 var _fight_over: bool = false
 ## Task 33.11 (the author on seed 691527, room 7: «резкая просадка фпс» - its floor
@@ -739,16 +737,15 @@ func _pit(index: int, quiet: bool) -> void:
 	_unblock(rect)
 	_refresh_nav(rect)
 	_bodies(rect, index)
-	var clean := _tier_two() and ResourceLoader.exists(PIT_EDGE_PATH)
-	var pit := CapitalPit.make(rect, not clean)
+	# 35.5 (the lead): a fall torn on both tiers - tier 2's clean openings (31.9b)
+	# its own holes', a collapse no opening.
+	var pit := CapitalPit.make(rect, true, RoomLook.floor_material(layout))
 	pit.name = "CapitalPit%d" % index
 	own(pit)
-	if clean:
-		var edge_script := load(PIT_EDGE_PATH) as GDScript
-		if edge_script != null and edge_script.has_method(&"build"):
-			var edge: Variant = edge_script.call(&"build", rect, geometry(), [] as Array[Vector2], false)
-			if edge is Node:
-				_owned.append(edge)
+	for other: int in _pits:
+		if is_instance_valid(_pits[other]):
+			CapitalPit.join(_pits[other], sections[other], pit, rect)
+	_pits[index] = pit
 	if not quiet:
 		var burst := _make_dust(rect, 40, 0.9)
 		own(burst)
@@ -858,11 +855,6 @@ func near_pit(world: Vector3, margin: float) -> bool:
 
 
 # --- helpers -------------------------------------------------------------------------
-
-## A room of tier 2 (the workshops' look).
-func _tier_two() -> bool:
-	return String(layout.id).begins_with(RoomTemplates.T2_PREFIX) or layout.id == AssemblyHall.ID
-
 
 ## The room's enemies by its waves' table (the director's).
 func _room_enemies() -> int:

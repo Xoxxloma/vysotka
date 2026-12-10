@@ -1,32 +1,38 @@
-## Rules §8ям.6 (task 31.11, «Капремонт»): the look of a fallen section - the
-## shaft of a floor down (capital_pit.gdshader: the eye's ray into a box under
-## the hole - the slab's thickness, concrete walls, the floor below lit by the
-## hole), its slab's broken lip round it with rods of rebar sticking out. And
-## the warned section's cracks (cracks_texture: dark branching lines). No black
-## hole, no signal colour: the danger's red is its warning's telegraph alone.
+## Rules §8ям.6 (task 31.11, «Капремонт»; 35.5, the author: «серая масса ... со
+## стенами»): the look of a fallen section - a hole in the floor down to the
+## storey below (capital_pit.gdshader: the slab's broken top and its cut, under it
+## the floor below lit by the hole, the ceiling's pipes, the fallen slab's
+## rubble - no shaft), rods of rebar sticking out over its torn edge. A
+## fallen neighbour opens their shared side (join): one hole. And the warned
+## section's cracks (cracks_texture: dark branching lines). No black hole, no
+## signal colour: the danger's red is its warning's telegraph alone.
 class_name CapitalPit
 extends RefCounted
 
 const SHADER := preload("res://art/capital_pit.gdshader")
 const DEPTH := 3.2
-const LIP := 0.14
-const LIP_HIGH := 0.05
-const LIP_COLOR := Color(0.38, 0.37, 0.35)
 const REBAR_COLOR := Color(0.25, 0.2, 0.17)
-const REBARS := 7
+const REBARS := 9
 const CRACKS_PIXELS := 256
 ## 33.11e: the cracks' looks drawn, each mirrored four ways (crack_material).
 const CRACK_LOOKS := 4
+## The sides by open_sides' order: -x, +x, -z, +z (outward).
+const SIDES: Array[Vector2] = [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]
+## The floor below's tint against the room's own (its picture's colour times it).
+const BELOW_TINT := 0.9
+## A torn hole's quad over the floor (above its painted lines).
+const WELL_HIGH := 0.02
 
 static var _grain: ImageTexture
 static var _crack_materials: Array[StandardMaterial3D] = []
 static var _dust_material: StandardMaterial3D
 
 
-## The pit of `rect` (room space) - a node at its middle. `broken`: the slab's
-## broken lip and rebar round it (a house's floor); false - the well alone (tier
-## 2's clean opening draws its own edge, the decree's).
-static func make(rect: Rect2, broken: bool = true) -> Node3D:
+## The pit of `rect` (room space) - a node at its middle. `broken`: its slab's
+## top torn round it, rebar over it, the fallen slab's rubble below (a house's
+## floor); false - a clean cut (tier 2's opening draws its own edge). `floor`:
+## the room's floor material - the floor below its picture (none: bare concrete).
+static func make(rect: Rect2, broken: bool = true, floor: StandardMaterial3D = null) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 	var quad := PlaneMesh.new()
@@ -36,60 +42,86 @@ static func make(rect: Rect2, broken: bool = true) -> Node3D:
 	material.set_shader_parameter(&"size", rect.size)
 	material.set_shader_parameter(&"depth", DEPTH)
 	material.set_shader_parameter(&"grain", grain())
+	material.set_shader_parameter(&"broken", 1.0 if broken else 0.0)
+	material.set_shader_parameter(&"open_sides", Vector4.ZERO)
+	if floor != null and floor.albedo_texture != null:
+		material.set_shader_parameter(&"below", floor.albedo_texture)
+		material.set_shader_parameter(&"below_scale", floor.uv1_scale.x if floor.uv1_world_triplanar else 0.5)
+		var tint := floor.albedo_color * BELOW_TINT
+		material.set_shader_parameter(&"floor_color", Color(tint.r, tint.g, tint.b))
 	var well := MeshInstance3D.new()
 	well.name = "Well"
 	well.mesh = quad
 	well.material_override = material
-	well.position.y = 0.006
+	# A torn hole over what the floor had painted on it (tier 2's aisle lines at
+	# 1.2-1.6 cm); a clean opening under its steel edge.
+	well.position.y = WELL_HIGH if broken else 0.006
 	well.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(well)
 	if not broken:
 		return root
-	# The slab's broken lip round it, a little over the floor.
-	var lip := StandardMaterial3D.new()
-	lip.albedo_color = LIP_COLOR
-	lip.roughness = 1.0
-	var half := rect.size * 0.5
-	for side: Array in [
-		[Vector3(rect.size.x + LIP * 2.0, LIP_HIGH, LIP), Vector3(0.0, 0.0, -half.y - LIP * 0.5)],
-		[Vector3(rect.size.x + LIP * 2.0, LIP_HIGH, LIP), Vector3(0.0, 0.0, half.y + LIP * 0.5)],
-		[Vector3(LIP, LIP_HIGH, rect.size.y), Vector3(-half.x - LIP * 0.5, 0.0, 0.0)],
-		[Vector3(LIP, LIP_HIGH, rect.size.y), Vector3(half.x + LIP * 0.5, 0.0, 0.0)],
-	]:
-		var box := BoxMesh.new()
-		box.size = side[0]
-		box.material = lip
-		var piece := MeshInstance3D.new()
-		piece.mesh = box
-		piece.position = (side[1] as Vector3) + Vector3(0.0, LIP_HIGH * 0.5, 0.0)
-		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(piece)
-	# Rods of the slab's rebar over the edge, bent down a little.
+	# Rods of the slab's rebar over its torn edge, bent down a little (each its
+	# side's: a fallen neighbour there takes them).
 	var rust := StandardMaterial3D.new()
 	rust.albedo_color = REBAR_COLOR
 	rust.roughness = 0.9
+	var half := rect.size * 0.5
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(rect)
 	for k in REBARS:
 		var rod := CylinderMesh.new()
 		rod.top_radius = 0.012
 		rod.bottom_radius = 0.012
-		rod.height = rng.randf_range(0.25, 0.5)
+		rod.height = rng.randf_range(0.3, 0.6)
 		rod.radial_segments = 5
 		rod.material = rust
 		var bar := MeshInstance3D.new()
 		bar.mesh = rod
-		var on_x := rng.randf() < 0.5
-		var side_sign := -1.0 if rng.randf() < 0.5 else 1.0
-		var along := rng.randf_range(-0.8, 0.8)
-		var inward := Vector3(0.0, 0.0, -side_sign) if on_x else Vector3(-side_sign, 0.0, 0.0)
-		var edge := Vector3(along * half.x, 0.0, side_sign * half.y) if on_x else Vector3(side_sign * half.x, 0.0, along * half.y)
-		bar.position = edge + inward * rod.height * 0.45 + Vector3(0.0, -0.04, 0.0)
-		# Lying along its way in, tipped down into the pit.
-		bar.basis = Basis.looking_at(inward, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5 + rng.randf_range(0.1, 0.35))
+		var side := rng.randi_range(0, SIDES.size() - 1)
+		var out := Vector3(SIDES[side].x, 0.0, SIDES[side].y)
+		var along := rng.randf_range(-0.85, 0.85)
+		var edge := Vector3(out.x * half.x, 0.0, out.z * half.y) + Vector3(absf(out.z) * along * half.x, 0.0, absf(out.x) * along * half.y)
+		# Over the well (its quad hides what is under it): out of the torn top,
+		# tipped down into the dark, its inner end through the quad.
+		bar.position = edge - out * (0.12 + rod.height * 0.45) + Vector3(0.0, WELL_HIGH + 0.01, 0.0)
+		bar.basis = Basis.looking_at(-out, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5 + rng.randf_range(0.08, 0.3))
 		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bar.set_meta(&"side", side)
 		root.add_child(bar)
 	return root
+
+
+## Pits `a` of `a_rect` and `b` of `b_rect` side by side (35.5): their shared side
+## open on both - no edge, no rebar there, the floor below lit on; one hole.
+## Nothing for pits apart.
+static func join(a: Node3D, a_rect: Rect2, b: Node3D, b_rect: Rect2) -> void:
+	for side in SIDES.size():
+		var out := SIDES[side]
+		var touching := false
+		if out.x != 0.0:
+			var a_edge := a_rect.end.x if out.x > 0.0 else a_rect.position.x
+			var b_edge := b_rect.position.x if out.x > 0.0 else b_rect.end.x
+			touching = absf(a_edge - b_edge) < 0.01 and minf(a_rect.end.y, b_rect.end.y) - maxf(a_rect.position.y, b_rect.position.y) > 0.1
+		else:
+			var a_edge := a_rect.end.y if out.y > 0.0 else a_rect.position.y
+			var b_edge := b_rect.position.y if out.y > 0.0 else b_rect.end.y
+			touching = absf(a_edge - b_edge) < 0.01 and minf(a_rect.end.x, b_rect.end.x) - maxf(a_rect.position.x, b_rect.position.x) > 0.1
+		if touching:
+			_open(a, side)
+			_open(b, side ^ 1)
+
+
+## `pit`'s side `side` open: its well's edge gone there, its rebar there taken.
+static func _open(pit: Node3D, side: int) -> void:
+	var well := pit.get_node_or_null(^"Well") as MeshInstance3D
+	if well != null and well.material_override is ShaderMaterial:
+		var material := well.material_override as ShaderMaterial
+		var sides: Vector4 = material.get_shader_parameter(&"open_sides")
+		sides[side] = 1.0
+		material.set_shader_parameter(&"open_sides", sides)
+	for child in pit.get_children():
+		if child.has_meta(&"side") and int(child.get_meta(&"side")) == side:
+			child.queue_free()
 
 
 ## The concrete's grain (shared; made at once, no worker thread of a
