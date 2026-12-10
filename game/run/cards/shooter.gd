@@ -30,7 +30,8 @@ const AUGMENTS: Dictionary[StringName, StringName] = {&"doubler": &"shooter", &"
 ## (apply); ShooterEffects reads them in the fight; module/damage_scale and
 ## module/reach_scale the drum's modules' (the shop's purchases add there too).
 const TUNING: Dictionary[StringName, float] = {
-	&"upgrade/caliber": 0.2 / 1.5,
+	## Matrix 3.1 (the lead): +15 % in the game.
+	&"upgrade/caliber": 0.1,
 	&"upgrade/long_range": 0.1,
 	&"upgrade/bolt": 1.0 - 0.05 / 1.5,
 	&"upgrade/cover": 1.0 - 0.4 / 1.5,

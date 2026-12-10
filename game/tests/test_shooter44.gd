@@ -142,7 +142,7 @@ func test_the_rig_has_it() -> bool:
 	return true
 
 
-## «Калибр»: +20 % (power 1.5) on a module's blow, twice +40 %; the cursed discharge as ever.
+## «Калибр»: +15 % (power 1.5, matrix 3.1) on a module's blow, twice +30 %; the cursed discharge as ever.
 func test_caliber_strengthens_the_modules() -> bool:
 	_stage()
 	var one := _dummy(Vector3(0.0, 0.0, -3.0))
@@ -155,11 +155,11 @@ func test_caliber_strengthens_the_modules() -> bool:
 	_cards({&"caliber": 1})
 	one.health.reset()
 	_effects.cast(&"wave")
-	check_near(_lost(one), wave * 1.2, "§8яс.11 «Калибр»: ×1.2")
+	check_near(_lost(one), wave * 1.15, "§8яс.11 «Калибр»: ×1.15")
 	_cards({&"caliber": 2})
 	one.health.reset()
 	_effects.cast(&"wave")
-	check_near(_lost(one), wave * 1.4, "«Раз» 2: +40 %")
+	check_near(_lost(one), wave * 1.3, "«Раз» 2: +30 %")
 	one.health.reset()
 	_effects.cast_cursed(1.0)
 	check_near(_lost(one), cursed, "the cursed discharge: no module's, no «Калибр»")
@@ -271,6 +271,31 @@ func test_clip_a_second_charge() -> bool:
 	return true
 
 
+## «Обойма»'s mark (the lead): «×2» in the drum widget's corner while the spare is
+## ready, the widget's words' colour; none once it is spent.
+func test_clip_mark_on_the_widget() -> bool:
+	_stage()
+	_dummy(Vector3(0.0, 0.0, -3.0))
+	var widget := DrumWidget.new()
+	add_node(widget)
+	widget.bind(_controller)
+	var mark := widget.find_child("SpareMark", false, false) as Label
+	check(mark != null, "control: the widget's spare mark")
+	if mark == null:
+		return true
+	mark.refresh()
+	check(not mark.visible, "no card: none")
+	_cards({&"clip": 1})
+	_shooter.advance(0.3)
+	mark.refresh()
+	check(mark.visible and mark.text == "×2", "§8яс.11 the spare ready: «%s»" % mark.text)
+	check_eq(mark.get_theme_color(&"font_color"), UiStyle.COLOR_TEXT, "a neutral colour, no signal one")
+	_controller.fire()
+	mark.refresh()
+	check(not mark.visible, "spent: none")
+	return true
+
+
 ## «Пулемётная лента»: the drum a roulette (its «?»), no Q, the recharge ×0.8 (with
 ## «Рулетка» the two multiply), a shot's psychosis ×0.4.
 func test_belt_the_roulette() -> bool:
@@ -352,9 +377,9 @@ func test_the_cards_as_the_catalog() -> bool:
 	return true
 
 
-## The matrix's most (§8яс.15): the shooter's every recharge card - two «Циатим»,
-## «Лента», «Разгон затвора» at its 3 - the loop's shot no sooner than 0.9 s; his
-## own defence («Укрытие», two «Демпфер») no less than −66 %.
+## The matrix's most (§8яс.15): the loop's (6 s − «Взвод» 1.2) × 0.75 = 3.6 s with the
+## shooter's every recharge card - two «Циатим», «Лента», «Разгон затвора» at its 3 -
+## no sooner than 0.9 s; his own defence («Укрытие», two «Демпфер») no less than −66 %.
 func test_the_most_of_the_style() -> bool:
 	_stage()
 	var base := Tuning.f(&"drum/cooldown", 10.0)
@@ -362,8 +387,8 @@ func test_the_most_of_the_style() -> bool:
 	_cards({Upgrades.TSIATIM: 2, &"belt": 1, &"bolt": 1, &"cover": 1, Upgrades.DAMPER: 2})
 	for index in 3:
 		_shot()
-	var loop := 4.5 * Tuning.f(&"drum/cooldown", 10.0) / base
-	check(loop >= 0.9, "§8яс.15 the loop's 4.5 s at the most: %.2f s" % loop)
+	var loop := 3.6 * Tuning.f(&"drum/cooldown", 10.0) / base
+	check(loop >= 0.9, "§8яс.15 the loop's 3.6 s at the most: %.2f s" % loop)
 	_dummy(Vector3(0.0, 0.0, -9.0))
 	_shooter.advance(0.3)
 	var taken := Tuning.f(&"player/damage_taken_scale", 1.0) / plain

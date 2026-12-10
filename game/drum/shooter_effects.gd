@@ -24,6 +24,8 @@ extends Node
 
 const SHOOTER := preload("res://run/cards/shooter.gd")
 const ROULETTE := preload("res://run/decrees/roulette.gd")
+## The drum widget's «×2» finds it (SpareMark).
+const GROUP := &"shooter_effects"
 const SOURCE_BOLT := &"shooter_bolt"
 const SOURCE_COVER := &"shooter_cover"
 const DOUBLER := &"doubler"
@@ -105,6 +107,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	_controller = controller
 	_effects = effects
 	_player = player
+	add_to_group(GROUP)
 	if controller != null:
 		controller.started.connect(_on_started)
 		controller.module_cast.connect(_on_module_cast)
