@@ -184,6 +184,8 @@ static func _own(id: StringName) -> RoomLayout:
 		layout.set_meta(FACE_META, room["face"])
 	if room.has("companions"):
 		layout.set_meta(COMPANIONS_META, (room["companions"] as Array).duplicate())
+	for key: StringName in room.get("meta", {}):
+		layout.set_meta(key, room["meta"][key])
 	layout.set_meta(Door.SIGNS_META, OWN_SIGNS)
 	PlaceRooms._kits(layout, room.get("kits", []))
 	var own := PackedInt32Array()

@@ -12,6 +12,9 @@
 extends TestCase
 
 const SOURCE := &"test_event_room35"
+## §8яр.1: the floor a neighbour's spot keeps in his own room (a seated one's
+## knees go under his desk).
+const SEATED_CLEAR := 0.25
 const MAIN_SCENE := preload("res://main.tscn")
 
 var _scene: Node
@@ -48,9 +51,10 @@ func test_the_two_rooms() -> bool:
 		if not own:
 			check(kits.size() >= 3, "§8яп.2 %s: its walls dressed: %d kits" % [id, kits.size()])
 		var spot: Vector2 = layout.get_meta(EventRoom.RESIDENT_META, Vector2.INF)
-		# §8яр.1: a neighbour's room's own - him by his things, a body wide.
+		# §8яр.1: a neighbour's room's own - him by his things (seated at a desk,
+		# his knees under it): a slim body's floor.
 		if own and not String(id).ends_with(String(ResidentEvents.STRAY_THING)):
-			check(spot.is_finite() and layout.is_free(spot, Resident.BODY_RADIUS), "%s: the resident's spot on free floor" % id)
+			check(spot.is_finite() and layout.is_free(spot, SEATED_CLEAR), "%s: the resident's spot on free floor" % id)
 		elif own:
 			check(spot.is_finite() and not layout.is_free(spot, 0.05), "%s: the stray thing a body at its spot" % id)
 		else:

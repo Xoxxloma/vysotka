@@ -15,7 +15,8 @@
 ## (no body: [kit, at, yaw]), "resident" (his spot), "face" (the point he faces;
 ## none: the hero's spot), "thing" / "beside" (his THINGS / BESIDE prop: [spot,
 ## yaw, its foot x by z as it stands at yaw 0] - Resident draws it there, the room
-## gives it its body), "companions" (those with him), "lamp", "enemy" (§8ш.3).
+## gives it its body), "companions" (those with him), "lamp", "enemy" (§8ш.3),
+## "meta" (more for his figure: the radio ham's desk_top, the height he works at).
 ## The stray thing stands at "resident", its body "stray" wide. A blow steps a
 ## neighbour back onto free floor only (§8ш.7): by his things he mostly flinches.
 extends RefCounted
@@ -55,12 +56,13 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"lamp": Vector2(-1.3, -0.8), "light": "cold",
 	},
 	# The radio ham - his room: the mast by the window it goes out of, his desk
-	# with the oscilloscope, his cot.
+	# with the oscilloscope, his cot; he sits at the desk (the lead via dev2: his
+	# spot 0.30 m off its front edge, facing the wall, its top 0.70 m).
 	&"event_radio": {
 		"event": &"radio", "floor": "parquet",
-		"kits": [["nb_radio_desk", Vector2(-2.675, -0.675), -90.0], ["nb_cot", Vector2(-2.85, 0.95), -90.0]],
+		"kits": [["nb_radio_desk", Vector2(-2.825, -0.475), -90.0], ["nb_cot", Vector2(-2.85, 1.325), -90.0]],
 		"walls": [["nb_window", Vector2(-2.3, -2.49), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.4, -0.7),
+		"resident": Vector2(-2.145, -0.475), "face": Vector2(-3.0, -0.475), "meta": {&"desk_top": 0.7},
 		"thing": [Vector2(-2.3, -1.9), 0.0, Vector2(1.8, 1.2)],
 		"lamp": Vector2(-1.3, -0.8), "light": "warm",
 	},
