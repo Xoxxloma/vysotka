@@ -81,7 +81,8 @@ const TALK_CONDITIONS: Array = [
 ## The knobs a host turns most, by group, in this order: [group, [[key, caption], ...]].
 const MAIN_KEYS: Array = [
 	["Разговоры", [[&"talk/hero_answers", "Рыжий отвечает (1 да, 0 нет)"],
-		[&"event/meeting_talks", "соседи: разговор при первой встрече (0 — сразу приветствие)"]]],
+		[&"event/meeting_talks", "соседи: разговор при первой встрече (0 — сразу приветствие)"],
+		[&"event/tour", "обход соседей: только их комнаты по кругу, без врагов (1 — с нового забега)"]]],
 	["Громила", [
 		[&"brute/speed", "скорость"], [&"brute/slam_close", "круг вблизи (0 выкл.)"],
 		[&"brute/telegraph", "круг: замах"], [&"brute/recovery", "круг: пауза"],

@@ -112,6 +112,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## Task 37.1 (NeighbourTalks): 1 - a neighbour's first meeting of all the runs
 	## his meeting talk; 0 - his greeting at once (TestCase 0).
 	&"event/meeting_talks": 1.0,
+	## The neighbours' tour (NeighbourTour): 1 - a run of the residents' rooms alone,
+	## lap after lap, from a new run; 0 the game as it is (TestCase 0).
+	&"event/tour": 0.0,
 }
 
 

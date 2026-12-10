@@ -18,14 +18,20 @@ func _init(director: RunDirector) -> void:
 ## §8ш.1-2: the event of this room (drawn among the tier's not met this run),
 ## its resident by his thing near the middle facing the way in; the door on
 ## open at once. No resident when every one is met.
-## §8ш.1: the room's event drawn (among the tier's not met this run).
+## §8ш.1: the room's event drawn (among the tier's not met this run); the
+## neighbours' tour's room its own (NeighbourTour), its stray thing the lap's.
 func _pick_event() -> void:
 	_drop_resident()
 	d._event_id = ResidentEvents.pick(d.run.level, d.run.events_met, MetaStore.breakthroughs(), d.run.rng(RunDirector.STREAM_TIER + 11))
+	var lap := NeighbourTour.lap_of(d.run.tier, d.run.room)
+	if lap > 0:
+		d._event_id = NeighbourTour.event_of(d.run.tier, d.run.room)
 	if d.next_event != &"":
 		d._event_id = d.next_event
 		d.next_event = &""
 	d._event_stray = ResidentEvents.STRAYS[d.run.rng(RunDirector.STREAM_TIER + 12).randi_range(0, ResidentEvents.STRAYS.size() - 1)]
+	if lap > 0:
+		d._event_stray = NeighbourTour.stray_of(lap)
 	if d._event_id != &"":
 		d._room_info["event"] = d._event_id
 
@@ -96,7 +102,8 @@ func _drop_resident() -> void:
 
 ## E by him: his lines, then the deals. Task 37.1: a neighbour's - his meeting talk
 ## the first time of all the runs (heard once its last line passed), a greeting
-## after (NeighbourTalks); the stray thing's its lines as before.
+## after (NeighbourTalks); on the neighbours' tour by its lap (NeighbourTour.meeting_of);
+## the stray thing's its lines as before.
 func _on_resident_talk() -> void:
 	if d.resident() == null or d.resident().talked or d.resident_talk() != null:
 		return
@@ -109,7 +116,8 @@ func _on_resident_talk() -> void:
 		d._resident_talk.talk_heard.connect(func() -> void: NeighbourTalks.set_heard(id))
 	var title := Strings.of(ResidentEvents.key(id, "NAME", d._event_stray))
 	if NeighbourTalks.is_neighbour(id):
-		d._resident_talk.start_lines(title, NeighbourTalks.opening(id, d.run.rng(RunDirector.STREAM_TIER + 17)), d._player)
+		var meeting := NeighbourTour.meeting_of(d.run.tier, d.run.room)
+		d._resident_talk.start_lines(title, NeighbourTalks.opening(id, d.run.rng(RunDirector.STREAM_TIER + 17), meeting), d._player)
 	else:
 		d._resident_talk.start(title, ResidentEvents.lines(id, d._event_stray), d._player)
 

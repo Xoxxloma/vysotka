@@ -1,4 +1,4 @@
-## F1's own starts of a run (the author's, the tests'): the Host's arena alone, tier 2's stairs, the boss's room.
+## F1's own starts of a run (the author's, the tests'): the Host's arena alone, tier 2's stairs, the boss's room, the neighbours' tour.
 ## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
 extends Node
 
@@ -8,6 +8,11 @@ var d: RunDirector
 func _init(director: RunDirector) -> void:
 	d = director
 	name = "F1Part"
+
+
+## The tour's psychosis ceiling goes with the director (the next one's run sets its own).
+func _exit_tree() -> void:
+	Psychosis.ceiling = Psychosis.MAX
 
 
 ## Rules §8яе.0: «Студия» alone (run/start_at_host 1, F1 «Арена Ведущего») - no
@@ -96,10 +101,17 @@ func _on_host_fell(_fallen: Host) -> void:
 	d.run_ended.emit(d.summary())
 
 
-## F1's starts of a run (the author's, the tests'): the Host's arena alone
-## (run/start_at_host), tier 2's stairs (run/start_tier 2), the boss's room
-## (run/start_at_boss). True when one of them began the run.
+## F1's starts of a run (the author's, the tests'): the neighbours' tour
+## (event/tour), the Host's arena alone (run/start_at_host), tier 2's stairs
+## (run/start_tier 2), the boss's room (run/start_at_boss). True when one of them
+## began the run.
 func _author_start() -> bool:
+	var tour := d.run.tier != null and NeighbourTour.on()
+	_tour_guards(tour)
+	if tour:
+		d.lay_meta()
+		start_tour(1, 1)
+		return true
 	if d.run.tier != null and TierPlan.tuned(&"run/start_at_host") >= 0.5:
 		# Rules §8яе.0 (plan 26, step 11): the Host's arena alone; every new run there again.
 		d.lay_meta()
@@ -119,3 +131,32 @@ func _author_start() -> bool:
 		d._start_room(true)
 		return true
 	return false
+
+
+## The neighbours' tour (NeighbourTour): `tier`'s residents of lap `lap` - its
+## plan of their rooms alone and its first room; no stairs (no rest), no tier's
+## floor of psychosis. The off-shift's fists go with the tier as in the game.
+func start_tour(tier: int, lap: int) -> void:
+	if d.run == null:
+		return
+	d.run.level = tier
+	if d._house != null:
+		d._house.tier_now = tier
+	d.run.tier = NeighbourTour.plan(tier, lap)
+	d.run.tier_used = {}
+	if d.run.punch_tier > 0.0:
+		d.run.punch_tier = 0.0
+		d._rewards_part._apply_reward_modifiers()
+	d._draw_tier_paths(tier)
+	Tiers.apply_numbers(tier)
+	d.run.room = 1
+	d._start_room(false)
+
+
+## On the tour (`on`) the hero never dies and psychosis stops short of its
+## breakdown, so that any deal may be taken; off, the game's own rules.
+func _tour_guards(on: bool) -> void:
+	Psychosis.ceiling = NeighbourTour.PSYCHOSIS_TOP if on else Psychosis.MAX
+	var health := d._player_health()
+	if health != null:
+		health.never_dies = on

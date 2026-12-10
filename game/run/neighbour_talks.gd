@@ -40,6 +40,11 @@ const HEARD_KEY := "talk_heard"
 const GREET_KEY := "greet_last"
 ## 1: the first meeting plays the talk; 0 the greeting at once (the tests' pin).
 const KNOB := &"event/meeting_talks"
+## How opening() begins: as the save and KNOB say; the meeting talk whatever they
+## say; a greeting (the neighbours' tour's laps, NeighbourTour.meeting_of).
+const AUTO := 0
+const TALK := 1
+const GREET := 2
 
 
 static func is_neighbour(id: StringName) -> bool:
@@ -71,13 +76,13 @@ static func greet_speakers(id: StringName) -> Array:
 
 ## The lines before `id`'s deal, each {text, name, hero} - the last of his meeting
 ## talk with heard: true; `rng` draws the greeting. A neighbour without his talk in
-## the strings says his LINE_1 as before.
-static func opening(id: StringName, rng: RandomNumberGenerator) -> Array[Dictionary]:
+## the strings says his LINE_1 as before. `meeting` (AUTO, TALK, GREET) as above.
+static func opening(id: StringName, rng: RandomNumberGenerator, meeting: int = AUTO) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not _has(id, "TALK_1"):
 		if _has(id, "LINE_1"):
 			out.append(_line(id, "LINE_1", NAME))
-	elif ResidentEvents.tuned(KNOB) >= 0.5 and not heard(id):
+	elif meeting == TALK or (meeting == AUTO and ResidentEvents.tuned(KNOB) >= 0.5 and not heard(id)):
 		var speakers: Array = TALKS[id]
 		for k in speakers.size():
 			if speakers[k] == HERO and not ShelterTalks.answers_on():

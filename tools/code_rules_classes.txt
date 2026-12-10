@@ -180,6 +180,7 @@ ModuleDef
 ModuleEffects
 ModulePickup
 NeighbourTalks
+NeighbourTour
 NeonGlow
 NeonKits
 NeonLook

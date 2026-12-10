@@ -10,6 +10,9 @@ extends RefCounted
 
 ## The top of the scale.
 const MAX := 100.0
+## Psychosis never above this (the neighbours' tour: short of the breakdown at
+## MAX, NeighbourTour.PSYCHOSIS_TOP); MAX in the game. RunDirector's F1Part sets it.
+static var ceiling: float = MAX
 
 const DEFAULTS: Dictionary[StringName, float] = {
 	## Rules §8яа.1 (task 22): no base of the modules - psychosis is the shots'.
@@ -57,7 +60,7 @@ static func base(module_ids: Array[StringName]) -> float:
 
 ## How much can be accumulated with these modules installed.
 static func accumulated_cap(module_ids: Array[StringName]) -> float:
-	return maxf(MAX - base(module_ids), 0.0)
+	return maxf(minf(ceiling, MAX) - base(module_ids), 0.0)
 
 
 ## A new run: accumulated psychosis starts from `psychosis/start_accumulated`.

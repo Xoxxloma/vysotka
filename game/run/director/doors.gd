@@ -150,6 +150,11 @@ func _on_door_entered(kind: StringName) -> void:
 			d._rooms_before_tier += d.run.room
 			_through_dark(d._enter_tier.bind(d.run.level + 1))
 			return
+		# The neighbours' tour: its tier's last resident behind - the next tier's first.
+		var stop := NeighbourTour.next_stop(d.run.tier, d.run.room)
+		if stop.x > 0:
+			_through_dark(d._f1_part.start_tour.bind(stop.x, stop.y))
+			return
 		if TierPlan.PATHS.has(kind):
 			d.run.path = kind
 			Events.path_chosen.emit(kind)
