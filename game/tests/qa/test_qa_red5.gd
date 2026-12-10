@@ -69,7 +69,8 @@ func test_the_zones_of_attacks_are_a_contour_and_a_30_percent_fill() -> bool:
 	return true
 
 
-## The pipe's red edge on the floor shows while it hisses, not while it jets.
+## The pipe's red edge on the floor shows while it hisses, not while it jets. The jet's start by the pipe's
+## is_jetting() (by the hero's health before task 44, e2adc21b: the jet hurts him no more).
 func test_the_pipe_s_red_edge_only_in_its_warning() -> bool:
 	var target: EnvTarget = null
 	for run_seed in range(3810, 3850):
@@ -91,8 +92,7 @@ func test_the_pipe_s_red_edge_only_in_its_warning() -> bool:
 	var at := Vector3(target.global_position.x, 0.0, target.global_position.z) + inward * 1.8
 	target.set_jet_clock(0.0)
 	var started := clock.now
-	var last := player.health.hp
-	var first_blow := -1.0
+	var first_jet := -1.0
 	var shown_hissing := false
 	var shown_jetting: Array[float] = []
 	while clock.now - started < 3.0:
@@ -102,12 +102,11 @@ func test_the_pipe_s_red_edge_only_in_its_warning() -> bool:
 		var shown := mark != null and mark.is_visible_in_tree()
 		if target.is_hissing() and shown:
 			shown_hissing = true
-		if player.health.hp < last - 0.001 and first_blow < 0.0:
-			first_blow = t
-		last = player.health.hp
-		if first_blow >= 0.0 and t > first_blow + TICK and t < first_blow + 1.0 and shown:
+		if target.is_jetting() and first_jet < 0.0:
+			first_jet = t
+		if first_jet >= 0.0 and t > first_jet + TICK and t < first_jet + 1.0 and shown:
 			shown_jetting.append(t)
-	check(first_blow > 0.0, "control: the jet hit the hero")
+	check(first_jet > 0.0, "control: the pipe jetted (is_jetting)")
 	check(shown_hissing, "§10.8 the pipe's red edge shows in its warning")
 	check(shown_jetting.is_empty(), "§10.8 and not during the jet: shown at %s" % [shown_jetting])
 	await finish()
