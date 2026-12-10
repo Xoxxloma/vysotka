@@ -9,8 +9,9 @@
 ##     of the floor at every read, no foot sunk past it; the free foot of a relaxed stance (one foot carries him,
 ##     the hero's own reads 0.4-1.5 cm up) no higher than FREE_FOOT 3.5 cm ([РЕШЕНИЕ] lead, 10 Dec, 39.2); and
 ##     planted - its ankle (…LeftFoot, …RightFoot) within the band of its mean on the floor (the sway: the ankles
-##     went round 6.5 cm on task-35e-tour). The fixer and the radio amateur sit (not judged here yet); the hips'
-##     weight shift a NOTE only;
+##     went round 6.5 cm on task-35e-tour); the hips' weight shift a NOTE only. The radio ham and the fixer sit (the
+##     lead): the pelvis (…Hips) SEATED_HIPS 4-16 cm over the top of his seat (the look's `seat`: the highest face of
+##     its meshes straight under the pelvis - game-developer2's measure, agreed), both soles within the band;
 ##   39.4 (game-developer) - a neighbour's things (the group neighbour_things; Resident's Thing and Beside) at a wall:
 ##     their floor print within FLUSH 0.5 m of a wall's inner face (R-55's flush); and solid: a body of the world in
 ##     its print's inner half at a man's height, and the hero pushed at it from open floor by the keys never deeper
@@ -36,7 +37,11 @@ const FOOT_BAND := 0.02
 const FREE_FOOT := 0.035
 ## A sole read every this many drawn poses (a bake of the skin each).
 const SOLE_EVERY := 6
-const NOT_STANDING: Array[StringName] = [ResidentEvents.OFF_SHIFT, ResidentEvents.RADIO]
+const SEATED: Array[StringName] = [ResidentEvents.OFF_SHIFT, ResidentEvents.RADIO]
+## A sitter's pelvis (…Hips as drawn) over its seat's top, m (game-developer2's measure in test_neighbour_stance39,
+## agreed: the rule names no number; his reads 9.9 and 11.6 cm).
+const SEATED_HIPS := Vector2(0.04, 0.16)
+const SEATED_READS := 6
 const FLUSH := 0.5
 const PUSH_FROM := 1.0
 const PUSH_SEC := 1.5
@@ -116,7 +121,8 @@ static func _has_class(name: StringName) -> bool:
 
 ## 39.2: each standing figure's soles and ankles over STAND_SEC.
 func _check_feet(room: String) -> void:
-	if NOT_STANDING.has(StringName(room)):
+	if SEATED.has(StringName(room)):
+		await _check_seated(room)
 		return
 	var floor_y := player.global_position.y
 	var figures := _figures()
@@ -194,12 +200,65 @@ func _judge_feet(room: String, figure: Node3D, read: Dictionary, floor_y: float)
 	print("NOTE 39.2 %s %s: the soles' lowest %.3f / %.3f; the hips %.3f m off their mean over %.0f s; %d poses, %d soles read" % [room, figure.name, lows.x, lows.y, sway, STAND_SEC, ankles.size(), soles.size()])
 
 
-## The visible neighbours' figures of the room (NeighbourLook has no class_name).
+## 39.2, a sitter (the radio ham on his stool, the fixer on his crate): his pelvis SEATED_HIPS over his seat's
+## top and both soles within the band of the floor, at each of SEATED_READS reads over a second and a half.
+func _check_seated(room: String) -> void:
+	var floor_y := player.global_position.y
+	var figures := _figures()
+	check(not figures.is_empty(), "control: %s has its neighbour's figure" % room)
+	for figure in figures:
+		var seat := figure.get(&"seat") as Node3D
+		var skeleton := _skeleton(figure)
+		var bones := _foot_bones(skeleton)
+		var skins := _foot_skins(figure, skeleton)
+		check(seat != null and bones.size() == 3 and not skins.is_empty(), "control: %s %s has its seat, its bones and its feet's skin" % [room, figure.name])
+		if seat == null or bones.size() != 3 or skins.is_empty():
+			continue
+		var over := Vector2(INF, -INF)
+		var soles := Vector2(INF, -INF)
+		for n in SEATED_READS:
+			await game_seconds(0.25)
+			var hips := skeleton.global_transform * skeleton.get_bone_global_pose(int(bones[2])).origin
+			var top := _seat_top(seat, hips)
+			over = Vector2(minf(over.x, hips.y - top), maxf(over.y, hips.y - top))
+			var now := _soles(skins, skeleton) - Vector2(floor_y, floor_y)
+			soles = Vector2(minf(soles.x, minf(now.x, now.y)), maxf(soles.y, maxf(now.x, now.y)))
+		check(over.x >= SEATED_HIPS.x and over.y <= SEATED_HIPS.y,
+				"§8яр.1 39.2 %s %s sits on his seat: the pelvis %.3f..%.3f m over its top (%.2f..%.2f)" % [room, figure.name, over.x, over.y, SEATED_HIPS.x, SEATED_HIPS.y])
+		check(soles.x >= -FOOT_BAND and soles.y <= FOOT_BAND,
+				"§8яр.1 39.2 %s %s seated: both soles on the floor - %.3f..%.3f m (±%.2f)" % [room, figure.name, soles.x, soles.y, FOOT_BAND])
+
+
+## The top of `seat` straight under `from`: the highest face its meshes have on a ray down (either winding); -INF
+## when the ray misses it.
+static func _seat_top(seat: Node3D, from: Vector3) -> float:
+	var top := -INF
+	var nodes: Array[Node] = [seat]
+	nodes.append_array(seat.find_children("*", "MeshInstance3D", true, false))
+	for node in nodes:
+		var mesh := node as MeshInstance3D
+		if mesh == null or mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var faces := mesh.mesh.get_faces()
+		for i in range(0, faces.size() - 2, 3):
+			var a := mesh.global_transform * faces[i]
+			var b := mesh.global_transform * faces[i + 1]
+			var c := mesh.global_transform * faces[i + 2]
+			for hit: Variant in [Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, a, b, c), Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, a, c, b)]:
+				if hit is Vector3:
+					top = maxf(top, (hit as Vector3).y)
+	return top
+
+
+## The visible neighbours' figures of the room (NeighbourLook has no class_name; the radio ham's and the fixer's
+## looks extend it).
 func _figures() -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for node in arena.get_parent().find_children("*", "Node3D", true, false):
 		var script := node.get_script() as Script
-		if script != null and script.resource_path == NEIGHBOUR_LOOK and (node as Node3D).is_visible_in_tree():
+		while script != null and script.resource_path != NEIGHBOUR_LOOK:
+			script = script.get_base_script()
+		if script != null and (node as Node3D).is_visible_in_tree():
 			out.append(node as Node3D)
 	return out
 
