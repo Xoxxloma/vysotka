@@ -60,10 +60,15 @@ func test_shaft_is_3_by_3_m_at_the_far_wall_black_with_a_white_and_black_rim() -
 	return true
 
 
-func test_hero_never_enters_the_shaft_walking_dashing_or_ramming() -> bool:
+## Rules 2.13 with task 41 (df33de95, 90557e69): walking, the rim holds him; the dash and the ram carry him over
+## the pit and, each ending over it here, drop him at its end - never left standing in the shaft.
+func test_hero_never_stands_in_the_shaft_walking_dashing_or_ramming() -> bool:
 	await _setup(1402)
 	spawn(&"creep", Vector3(-9.0, 0.0, 5.0))
 	var over := 0
+	var hero_falls := [0]
+	var on_fell := func(_at: Vector3) -> void: hero_falls[0] = int(hero_falls[0]) + 1
+	Events.player_fell.connect(on_fell)
 	# Walking into it.
 	place_player(Vector3(RIM_X, 0.0, -2.0))
 	await physics_frames(2)
@@ -75,7 +80,9 @@ func test_hero_never_enters_the_shaft_walking_dashing_or_ramming() -> bool:
 	release(&"move_up")
 	check_eq(over, 0, "§2.13 walking: the rim holds the hero")
 	check(player.global_position.z > RIM_Z, "§2.13 the hero stops at the rim: z %.2f" % player.global_position.z)
-	# Dashing into it.
+	# Dashing into it: 3.5 m from z -1 ends over the shaft - he falls (test_qa_fall, test_qa_fall41), never left
+	# standing in it. Task 41 (df33de95): the dash carries him over the pit and the fall comes at its end, so
+	# only the frames out of the dash count.
 	place_player(Vector3(RIM_X, 0.0, -1.0))
 	aim(Vector3.FORWARD)
 	await game_seconds(0.7)
@@ -83,21 +90,26 @@ func test_hero_never_enters_the_shaft_walking_dashing_or_ramming() -> bool:
 	await tap(&"dash")
 	for i in 30:
 		await physics_frames(1)
-		if arena.shaft_at(player.global_position):
+		if arena.shaft_at(player.global_position) and not player.is_dashing():
 			over += 1
 	release(&"move_up")
-	check_eq(over, 0, "§2.13 dashing: the shaft is a wall for the hero")
-	# Ramming into it.
+	check_eq(over, 0, "§2.13 dashing: out of the dash he never stands in the shaft")
+	check_eq(int(hero_falls[0]), 1, "§2.13 (task 41) the dash ends over the shaft: he falls")
+	# Ramming into it: 7 m from z 1 end over the shaft (z -6 of its -7..-4) - carried as a dash (the lead's
+	# [РЕШЕНИЕ], task 41), he falls at its end.
 	place_player(Vector3(RIM_X, 0.0, 1.0))
 	aim(Vector3.FORWARD)
 	await physics_frames(2)
 	effects.cast(&"ram")
 	for i in 40:
 		await physics_frames(1)
-		if arena.shaft_at(player.global_position):
+		if arena.shaft_at(player.global_position) and not player.is_launching():
 			over += 1
-	check_eq(over, 0, "§2.13 ramming: the shaft is a wall for the hero")
-	check(not player.health.is_dead(), "§2.13 the hero does not fall")
+	Events.player_fell.disconnect(on_fell)
+	check_eq(over, 0, "§2.13 ramming: out of the ram he never stands in the shaft")
+	check_eq(int(hero_falls[0]), 2, "§2.13 (task 41) the ram ends over the shaft: he falls")
+	check(not player.health.is_dead(), "§2.13 two falls of 25: the hero lives")
+	check(player.global_position.z > RIM_Z, "§2.13 back on the floor by the rim: z %.2f" % player.global_position.z)
 	await finish()
 	return true
 

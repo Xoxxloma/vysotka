@@ -68,7 +68,10 @@ func test_the_last_enemy_dies_in_the_hands_the_room_clears_and_the_next_one_star
 	return true
 
 
-func test_ram_at_the_shaft_sends_the_enemy_down_and_the_hero_stops_at_the_rim() -> bool:
+## Rules 2.13 with task 41 (90557e69, the lead's [РЕШЕНИЕ]): the ram carries the hero over a hole as a dash -
+## its 7 m north from 0.6 m short of z 0 stop at the wall the shaft stands at, over the pit: he falls there at
+## its end, 25 and back by the rim; never left standing in the shaft.
+func test_ram_at_the_shaft_sends_the_enemy_down_and_the_hero_falls_where_it_ends() -> bool:
 	# The creeps must live through the ram's 30 to be able to fall.
 	await _setup(2002, {&"creep/hp": 200.0})
 	spawn(&"creep", Vector3(-9.0, 0.0, 5.0))
@@ -81,18 +84,26 @@ func test_ram_at_the_shaft_sends_the_enemy_down_and_the_hero_stops_at_the_rim() 
 	await tap(&"grab")
 	await physics_frames(1)
 	check(grab.held_enemy() == held, "control: an enemy in the hands")
+	var hero_falls := [0]
+	var on_fell := func(_at: Vector3) -> void: hero_falls[0] = int(hero_falls[0]) + 1
+	Events.player_fell.connect(on_fell)
+	var hp := player.health.hp
 	effects.cast(&"ram")
 	var over := 0
 	for i in 40:
 		await physics_frames(1)
-		if arena.shaft_at(player.global_position):
+		if arena.shaft_at(player.global_position) and not player.is_launching():
 			over += 1
+	Events.player_fell.disconnect(on_fell)
 	check(not grab.is_holding(), "§2.9 the ram breaks the hold")
 	check(fell.has(creep), "§2.14 the creep at the rim, rammed at 10 m/s, falls down the shaft")
 	check_eq(hits_on(held).size(), 1, "§2.9/§4 the one that was held stands in the lane when let go and is rammed once")
-	check_eq(over, 0, "§2.13 the hero never enters the shaft")
-	check(not player.health.is_dead(), "§2.13 the hero does not fall")
-	check(player.global_position.z > -4.0, "§2.13 he stops at the rim: z %.2f" % player.global_position.z)
+	check_eq(over, 0, "§2.13 out of the ram the hero never stands in the shaft")
+	check_eq(int(hero_falls[0]), 1, "§2.13 (task 41) the ram ends at the wall over the shaft: the hero falls")
+	check_near(hp - player.health.hp, 25.0, "§2.13 for 25", 0.001)
+	check(not player.health.is_dead(), "§2.13 and lives")
+	var z := player.global_position.z
+	check(z > -4.0 and z <= -4.0 + 1.6, "§2.13 back by the rim he went over: z %.2f" % z)
 	await finish()
 	return true
 
