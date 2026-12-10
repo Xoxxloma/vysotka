@@ -2,8 +2,9 @@
 ## `grab/enabled` 0. The windup 0.25 s the hero stands, broken off by a blow on
 ## him; the arc 110° at 2.4 m measured to the body; 20 and 16 m/s, the brute
 ## x0.5; uncharged x0.6 and 1.2 s of its own; the drum asked once at the blow
-## (charged, a carrying module). «Разгон» on offer only with it; the hints and
-## the boss's sign say what the button does. The numbers are the rules'.
+## (charged, a carrying module). The hints and the boss's sign say what the
+## button does. The numbers are the rules'. («Разгон» since §8яс, task 44.5: the
+## third punch's recovery, on offer with the grab too - test_heavy_cards44.)
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -102,8 +103,6 @@ func test_the_numbers_come_from_the_rules() -> bool:
 	# Rules §8д.21 (task 13): the loop is the code's default, the grab off; this
 	# file runs pinned to the old presets (pinned()), where the grab is on.
 	check(not Strike.is_on(), "§8в: the grab in the old presets (pinned)")
-	Upgrades.register()
-	check_near(Upgrades.tuned(&"upgrade/windup"), 2.0 / 3.0, "§8в.1 «Разгон»: a third off")
 	_end()
 	return true
 
@@ -464,22 +463,19 @@ func test_a_creep_struck_into_the_concierge_breaks_her_shield() -> bool:
 	return true
 
 
-## §8в.1 «Разгон»: on offer only with the strike; a third off the windup.
-func test_windup_upgrade_only_with_the_strike() -> bool:
+## §8яс (task 44.5, both steps; the lead): «Разгон» no longer touches the strike's
+## windup and is on offer with the grab as with the strike.
+func test_windup_upgrade_leaves_the_strike() -> bool:
 	_begin(false, false)
 	await physics_frames(2)
-	check(not Upgrades.candidates({}).has(Upgrades.WINDUP), "the grab on: no «Разгон» (§8б.12)")
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
-	check(Upgrades.candidates({}).has(Upgrades.WINDUP), "R-46 the loop: «Разгон» on offer")
-	Tuning.remove_modifiers(SOURCE)
+	check(Upgrades.candidates({}).has(Upgrades.WINDUP), "44.5 the grab on: «Разгон» on offer")
 	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
-	check(Upgrades.candidates({}).has(Upgrades.WINDUP), "§8в.1 the strike on: «Разгон» on offer")
+	check(Upgrades.candidates({}).has(Upgrades.WINDUP), "the strike on: «Разгон» on offer")
 	check(Upgrades.candidates({Upgrades.WINDUP: 1}).has(Upgrades.WINDUP) and not Upgrades.candidates({Upgrades.WINDUP: 2}).has(Upgrades.WINDUP), "44.5 twice a run")
-	check_eq(Upgrades.line(Upgrades.WINDUP), "восстановление после третьего удара серии −37%", "the catalog's line (44.5: its effect dev1's)")
-	Upgrades.apply({Upgrades.WINDUP: 1})
-	check_near(_strike.windup(), 0.25 * 2.0 / 3.0, "§8в.1 a third off 0.25 s")
+	check_eq(Upgrades.line(Upgrades.WINDUP), "восстановление после третьего удара серии −37%", "the catalog's line (at power 1, the file's pin)")
+	Upgrades.apply({Upgrades.WINDUP: 2})
+	check_near(_strike.windup(), 0.25, "44.5 the windup its own 0.25 s")
 	Upgrades.clear()
-	check_near(_strike.windup(), 0.25, "cleared with the run")
 	_end()
 	return true
 

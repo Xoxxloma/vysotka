@@ -10,8 +10,8 @@
 ## from a shot to the drum ready not under TierRewards.drum_floor(), whatever
 ## cuts it (§8ян.7: both grow with upgrade/power). «Без тормозов» and «Рефлекс
 ## Палова» are outside the cap of damage.
-## «Разгон» is offered only with the strong strike on its button (`grab/enabled`
-## 0, rules §8в.1; §8б.12 before it): with the grab there is no strike to speed.
+## «Разгон» (§8яс, task 44.5, both steps: the lead) speeds the third punch's
+## recovery, no longer the strong strike's windup: offered with the grab too.
 ##
 ## Task 33.8 (the author on build task-31d: «кажется, что нужно в любом случае
 ## увеличивать силу перков… но насколько и как, пока понять не могу»; rules §8ян.7:
@@ -45,8 +45,9 @@ const ALL: Array[StringName] = [
 	SERUM, KAREPIN, SERVO, SYNAPSE, REFLEX, THRUST, TUPOLIN, WINDUP, HYDRAULICS,
 	TSIATIM, RECUPERATOR, DAMPER, NANOREM, N7, NOBRAKES, CHRONOTRAIL, HARD_LANDING,
 ]
-## §8б.12, §8в.1: not offered while the grab is on (no strong strike).
-const NOT_OFFERED: Array[StringName] = [WINDUP]
+## Not offered while the grab is on (no strong strike) - none since §8яс (task 44.5:
+## «Разгон» the third punch's recovery now, on both steps - the lead).
+const NOT_OFFERED: Array[StringName] = []
 ## How many times a run may take each (the column «Раз»); 0: no limit.
 const TIMES: Dictionary[StringName, int] = {
 	SERUM: 2, KAREPIN: 2, SERVO: 1, SYNAPSE: 2, REFLEX: 2, THRUST: 2, TUPOLIN: 1, WINDUP: 2,
@@ -90,8 +91,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8яс (task 44.5, the catalog on both steps): «Туполинский разгон» hits all
 	## on its way for this share of a fist's blow (dev2's effect).
 	&"upgrade/tupolin_hit": 0.4,
-	## strike/windup times this: a third off (rules §8в.1).
-	&"upgrade/windup": 2.0 / 3.0,
 	## Rules §8яс (task 44.5, the catalog on both steps): «Разгон» - the recovery after
 	## the third blow of a series times this (−55 % in the game: 0.45 -> 0.20 s; dev1's effect).
 	&"upgrade/windup_recovery": 1.0 - 0.55 / 1.5,
@@ -140,7 +139,7 @@ enum Gain { ADD, COUNT, WHOLE, UP, DOWN, RANGE }
 const POWERED: Dictionary[StringName, Gain] = {
 	&"upgrade/serum_hp": Gain.COUNT, &"upgrade/karepin": Gain.ADD, &"upgrade/servo_range": Gain.RANGE,
 	&"upgrade/synapse": Gain.WHOLE, &"upgrade/reflex": Gain.UP, &"upgrade/thrust": Gain.UP,
-	&"upgrade/tupolin": Gain.UP, &"upgrade/windup": Gain.DOWN, &"upgrade/hydraulics": Gain.UP,
+	&"upgrade/tupolin": Gain.UP, &"upgrade/hydraulics": Gain.UP,
 	&"upgrade/tupolin_hit": Gain.ADD, &"upgrade/windup_recovery": Gain.DOWN,
 	&"upgrade/tsiatim": Gain.DOWN, &"upgrade/recuperator": Gain.ADD, &"upgrade/damper": Gain.DOWN,
 	&"upgrade/nanorem_rate": Gain.ADD, &"upgrade/n7": Gain.DOWN, &"upgrade/nobrakes_damage": Gain.UP,
@@ -269,8 +268,7 @@ static func pool() -> Array[StringName]:
 	return out
 
 
-## What a choice may offer now (§8б.14): every upgrade («Разгон» only with the
-## strong strike, §8в.1), but those
+## What a choice may offer now (§8б.14): every upgrade but those
 ## taken as many times as they may be and those at a cap. `taken`: id -> times.
 ## `teacher_perks`: the teacher's perks of the run's pool (rules §8л.12: fixed at
 ## the shelter's door), each once a run.
@@ -348,7 +346,8 @@ static func apply(taken: Dictionary) -> void:
 	if times.call(TUPOLIN) > 0:
 		add.call(&"player/dash_speed", Tuning.Op.MUL, pow(powered(&"upgrade/tupolin"), times.call(TUPOLIN)))
 	if times.call(WINDUP) > 0:
-		add.call(&"strike/windup", Tuning.Op.MUL, pow(powered(&"upgrade/windup"), times.call(WINDUP)))
+		# §8яс (task 44.5, both steps): the third punch's recovery (Fists.MIN_RECOVERY its floor).
+		add.call(&"fists/finisher_recovery", Tuning.Op.MUL, pow(powered(&"upgrade/windup_recovery"), times.call(WINDUP)))
 	if times.call(HYDRAULICS) > 0:
 		add.call(KNOCKBACK_KEY, Tuning.Op.MUL, pow(powered(&"upgrade/hydraulics"), times.call(HYDRAULICS)))
 	if times.call(TSIATIM) > 0:

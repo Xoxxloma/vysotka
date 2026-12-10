@@ -69,7 +69,7 @@ signal aim_closed(how: StringName)
 signal struck(hits: int, kills: int, charged: bool, carried: bool)
 
 const TUNING: Dictionary[StringName, float] = {
-	## Seconds the hero stands before the blow; «Разгон» cuts it by a third.
+	## Seconds the hero stands before the blow (no card cuts it since §8яс: «Разгон» the third punch's now).
 	&"strike/windup": 0.25,
 	&"strike/range": 2.4,
 	&"strike/arc_deg": 110.0,
@@ -88,7 +88,18 @@ const TUNING: Dictionary[StringName, float] = {
 	&"strike/buffer": 0.2,
 	## §8яд.5б (the critic): a blow on the hero breaks the windup off from this push on (m/s).
 	&"strike/break_push": 6.0,
+	## §8яс.11 (task 44.5, «Второй замах»): the uncharged strike's charges - each
+	## spent one comes back after `strike/uncharged_cooldown`, one at a time (the
+	## pace the same, a second blow at once).
+	&"strike/uncharged_charges": 1.0,
+	## §8яс.11 («Молот»): every enemy within `strike/hammer_radius` round the hero but
+	## the arc's takes this share of the blow's damage, no push; 0 - none.
+	&"strike/hammer": 0.0,
+	&"strike/hammer_radius": 3.0,
 }
+## «Неваляшка» (player/tumbler.gd): the hero's meta while he stands - no push
+## moves him (Player.apply_knockback), none breaks the windup off (BREAK_TAGS' do).
+const UNPUSHABLE := &"unpushable"
 ## The tag of its hits (HitInfo.tag).
 const TAG := &"strike"
 ## §8яд.5б: what else breaks a windup off - heavy blows with no push of theirs
@@ -130,6 +141,11 @@ const POINT_BLANK := 0.05
 var _winding: bool = false
 var _windup_left: float = 0.0
 var _cooldown_left: float = 0.0
+## «Второй замах»: the uncharged strike's charges spent, coming back one at a
+## time, each after `_cooldown_left` (the pause) runs out.
+var _spent: int = 0
+## The hurtboxes the last arc struck («Молот»'s ring spares them).
+var _arc_struck: Array[Hurtbox] = []
 var _arc: MeshInstance3D
 var _arc_mesh: ImmediateMesh
 ## Unscaled seconds since the arc was shown: a hit-stop does not hold it.
@@ -197,19 +213,25 @@ func windup_left() -> float:
 	return _windup_left if _winding else 0.0
 
 
-## Seconds of the uncharged strike's pause left.
+## Seconds of the uncharged strike's pause left: 0 while a charge is left
+## («Второй замах»), else till the next one comes back.
 func cooldown_left() -> float:
-	return _cooldown_left
+	return 0.0 if charges_left() > 0 else _cooldown_left
 
 
-## The windup now (`strike/windup`, «Разгон» on it).
+## «Второй замах» (§8яс.11): the uncharged strike's charges left now.
+func charges_left() -> int:
+	return maxi(roundi(tune(&"strike/uncharged_charges")), 1) - _spent
+
+
+## The windup now (`strike/windup`).
 func windup() -> float:
 	return maxf(tune(&"strike/windup"), 0.0)
 
 
 ## A press now would start a strike.
 func is_ready() -> bool:
-	if not is_on() or _winding or _cooldown_left > 0.0:
+	if not is_on() or _winding or charges_left() <= 0:
 		return false
 	if owner_is_dashing() or not owner_in_control() or _owner_open() or _finisher_locked():
 		return false
@@ -243,7 +265,7 @@ func press() -> void:
 	if is_on() and not _winding and not owner_is_dashing() and _aim_due():
 		_open_aim()
 		return
-	if is_on() and _cooldown_left > _buffer_sec():
+	if is_on() and charges_left() <= 0 and _cooldown_left > _buffer_sec():
 		refusals += 1
 		refused.emit(REFUSE_PAUSE)
 		Events.strike_refused.emit(REFUSE_PAUSE)
@@ -367,7 +389,7 @@ func _cancel() -> void:
 
 
 func _advance(delta: float) -> void:
-	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	_refill(delta)
 	_advance_aim()
 	if _arc.visible:
 		_arc_age += unscaled(delta)
@@ -396,6 +418,25 @@ func _advance(delta: float) -> void:
 		_blow()
 
 
+## The uncharged strike's pause runs; at its end a spent charge comes back, and
+## the next one's pause begins while one is still spent («Второй замах»).
+func _refill(delta: float) -> void:
+	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	_spent = mini(_spent, maxi(roundi(tune(&"strike/uncharged_charges")), 1))
+	if _spent > 0 and _cooldown_left <= 0.0:
+		_spent -= 1
+		if _spent > 0:
+			_cooldown_left = maxf(tune(&"strike/uncharged_cooldown"), 0.0)
+
+
+## An uncharged (or, outside the loop, a whole) blow spends a charge: its pause
+## starts unless one already runs for a charge spent before.
+func _spend() -> void:
+	if _spent <= 0:
+		_cooldown_left = maxf(tune(&"strike/uncharged_cooldown"), 0.0)
+	_spent += 1
+
+
 ## Broken off by `reason`: no blow, the sound and «СОРВАН» beside him (§8яд).
 func _break_off(reason: StringName) -> void:
 	if not _winding:
@@ -413,8 +454,14 @@ func _break_off(reason: StringName) -> void:
 ## A blow that knocks the hero down breaks the windup off (rules §8в.1 with
 ## §8яд.5б); a lighter one hurts him and the windup goes on.
 func _on_owner_damaged(hit: HitInfo) -> void:
-	if breaks(hit):
-		_break_off(BREAK_HIT)
+	if not breaks(hit):
+		return
+	# §8яс.11 («Неваляшка», the lead): standing, no push moves him and none breaks
+	# it off; the heavy blows of BREAK_TAGS (the press, the mop, the chunks) still do.
+	var tagged := BREAK_TAGS.has(hit.tag) or hit.tag == EnvTarget.TAGS[EnvTarget.KIND_BARREL]
+	if not tagged and is_instance_valid(aimer) and aimer.has_meta(UNPUSHABLE):
+		return
+	_break_off(BREAK_HIT)
 
 
 ## Open after an enemy broke free of the hands (Player.open_for): no strike.
@@ -457,11 +504,14 @@ func _blow() -> void:
 	var scale := 1.0 if charged else maxf(tune(&"strike/uncharged_scale"), 0.0)
 	# Uncharged, or whole outside the loop where no drum's recharge holds it.
 	if not charged or not loop:
-		_cooldown_left = maxf(tune(&"strike/uncharged_cooldown"), 0.0)
+		_spend()
 	var damage := tune(&"strike/damage") * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"]) * scale
 	if not charged:
 		damage *= maxf(tune(&"strike/uncharged_damage_scale"), 0.0)
 	var landed := _hit_arc(aim_direction(), damage, tune(&"strike/knockback") * scale)
+	# §8яс.11 («Молот»): the ring round him - its share of this blow's damage, no push.
+	if tune(&"strike/hammer") > 0.0:
+		landed += _hit_ring(aim_direction(), damage * tune(&"strike/hammer"))
 	struck.emit(landed.x, landed.y, charged, false)
 
 
@@ -511,8 +561,49 @@ func _hit_arc(aim: Vector3, damage: float, knockback: float) -> Vector2i:
 			hits += 1
 			if hurtbox.health != null and hurtbox.health.is_dead():
 				kills += 1
+	_arc_struck = struck_boxes
 	# Rules §2а: a heavy blow, as the third of a series - a cover breaks too.
 	Breakables.strike_arc(self, origin, aim, reach, half_arc, true)
+	return Vector2i(hits, kills)
+
+
+## §8яс.11 («Молот»; the lead: round the hero, a share of the blow's own damage
+## with the fists' scales, no push, no crit): every enemy Hurtbox within
+## `strike/hammer_radius` of him the arc did not strike (_arc_struck), once each,
+## not through a wall - a blow of the fists (its tag theirs: a brute's armour
+## counts it one, a shield takes it as a fist). Returns (hits, kills).
+func _hit_ring(aim: Vector3, damage: float) -> Vector2i:
+	var origin := attack_origin()
+	var radius := tune(&"strike/hammer_radius")
+	if radius <= 0.0 or damage <= 0.0:
+		return Vector2i.ZERO
+	var shape := SphereShape3D.new()
+	shape.radius = radius
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis.IDENTITY, origin)
+	query.collision_mask = Layers.ENEMY_HURTBOX
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var space := get_world_3d().direct_space_state
+	var struck_boxes: Array[Hurtbox] = _arc_struck.duplicate()
+	var hits := 0
+	var kills := 0
+	for result: Dictionary in space.intersect_shape(query, MAX_TARGETS):
+		var hurtbox := result.get("collider") as Hurtbox
+		if hurtbox == null or struck_boxes.has(hurtbox):
+			continue
+		struck_boxes.append(hurtbox)
+		var to_target := hurtbox.global_position - origin
+		to_target.y = 0.0
+		var wall := PhysicsRayQueryParameters3D.create(origin, Vector3(hurtbox.global_position.x, origin.y, hurtbox.global_position.z), Layers.WORLD)
+		if not space.intersect_ray(wall).is_empty():
+			continue
+		var push := to_target.normalized() if to_target.length() > POINT_BLANK else aim
+		if hurtbox.take_hit(PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, 0.0, &"")):
+			hits += 1
+			if hurtbox.health != null and hurtbox.health.is_dead():
+				kills += 1
 	return Vector2i(hits, kills)
 
 

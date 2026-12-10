@@ -49,7 +49,8 @@ func _rows() -> Array[Array]:
 		[Upgrades.REFLEX, &"fists/interval", Fists.TUNING[&"fists/interval"], "mul", 1.0 / 1.3, 1.0 / 1.2],
 		[Upgrades.THRUST, &"player/speed", Player.TUNING_DEFAULTS[&"player/speed"], "mul", 1.225, 1.15],
 		[Upgrades.TUPOLIN, &"player/dash_speed", Player.TUNING_DEFAULTS[&"player/dash_speed"], "mul", 1.75, 1.5],
-		[Upgrades.WINDUP, &"strike/windup", Strike.TUNING[&"strike/windup"], "mul", 0.5, 2.0 / 3.0],
+		# Task 44.5 (both steps): «Разгон» the third punch's recovery, −55 % in the game (0.45 -> 0.20 s).
+		[Upgrades.WINDUP, &"fists/finisher_recovery", Fists.TUNING[&"fists/finisher_recovery"], "mul", 1.0 - 0.55, 1.0 - 0.55 / 1.5],
 		[Upgrades.HYDRAULICS, PlayerDamage.KNOCKBACK_KEY, PlayerDamage.KNOCKBACK_DEFAULT, "mul", 1.6, 1.4],
 		# Task 44.5 (the critic's v3 fix: the loop's 4.5 s): −20 % in the game.
 		[Upgrades.TSIATIM, &"drum/cooldown", DrumController.TUNING[&"drum/cooldown"], "mul", 1.0 - 0.133 * 1.5, 0.867],

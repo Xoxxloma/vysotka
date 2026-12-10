@@ -233,11 +233,11 @@ func test_e_opens_the_choice_of_three_and_the_one_taken_lies_on_its_knobs() -> b
 	for id in ids:
 		unique[id] = true
 	check_eq(unique.size(), 3, "different: %s" % [ids])
-	check(not ids.has(Upgrades.WINDUP), "§8б.12 no «Разгон»")
 	check(overlay.cards.is_open(), "the cards on the screen")
 	if not ids.is_empty():
 		check(overlay.cards.get_text().contains("«%s»" % Upgrades.TITLES[ids[0]]), "its name in «ёлочки»")
-	check(not _director.take_upgrade(Upgrades.WINDUP), "one not on offer: no")
+	var absent := Upgrades.ALL.filter(func(id: StringName) -> bool: return not ids.has(id))
+	check(absent.is_empty() or not _director.take_upgrade(absent[0]), "one not on offer: no")
 	var cards: Array[CardChoiceScreen] = [overlay.cards]
 	var press := InputEventKey.new()
 	press.physical_keycode = KEY_2
@@ -342,15 +342,15 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	return true
 
 
-## Rules §8б.14-15: no upgrade taken as often as it may be, none at a cap; «Разгон»
-## never (with the grab). Task 44.5 (the catalog): the serum's «Раз» 2, «Циатим» −13 %.
+## Rules §8б.14-15: no upgrade taken as often as it may be, none at a cap. Task
+## 44.5 (the catalog): the serum's «Раз» 2, «Циатим» −13 %; «Разгон» on offer with the grab too.
 func test_the_limits_and_the_caps_of_a_choice() -> bool:
 	Upgrades.clear()
 	_set_base(&"drum/cooldown", 6.0)
 	_set_base(&"reward/punch_max", 0.3)
 	var offered := Upgrades.candidates({})
-	check(not offered.has(Upgrades.WINDUP), "§8б.12 no «Разгон»")
-	check_eq(offered.size(), Upgrades.ALL.size() - 1, "every other one at first")
+	check(offered.has(Upgrades.WINDUP), "44.5 «Разгон» on offer with the grab")
+	check_eq(offered.size(), Upgrades.ALL.size(), "every one at first")
 	var full := {}
 	for id in Upgrades.ALL:
 		full[id] = 9

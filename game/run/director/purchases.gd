@@ -442,9 +442,15 @@ func _offer_install(back_to: RunDirector.State) -> void:
 
 
 ## Scrap for the run and between the launches of the game (rules §8а.14).
+## §8яс.11 («Трофейщик»; the lead: all the scrap of a room, the picked up too):
+## `reward/scavenger` of it more, its fractions carried on to whole ones.
 func _add_scrap(amount: int) -> void:
 	if amount <= 0:
 		return
+	var more := float(amount) * maxf(TierRewards.tuned(&"reward/scavenger"), 0.0) + d.run.scavenger_carry
+	var whole := floori(more + 0.000001)
+	d.run.scavenger_carry = maxf(more - float(whole), 0.0)
+	amount += whole
 	d.run.scrap += amount
 	MetaStore.add_scrap(amount)
 

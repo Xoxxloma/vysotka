@@ -669,10 +669,10 @@ func has_control() -> bool:
 	return _in_control()
 
 
-## Adds a flat velocity impulse in m/s. Ignored during the dash and a flight.
+## Adds a flat velocity impulse in m/s. Ignored in the dash, a flight, «Неваляшка»'s stand (§8яс.11).
 func apply_knockback(impulse: Vector3) -> void:
 	# Dead, he lies where he fell: no blast moves him on (the eye pass, task 12).
-	if _dashing or _launching or health.is_dead():
+	if _dashing or _launching or health.is_dead() or has_meta(Strike.UNPUSHABLE):
 		return
 	velocity += Vector3(impulse.x, 0.0, impulse.z)
 

@@ -1,0 +1,272 @@
+## Rules §8яс.11 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
+## catalog's step-2 table, the lead's answers): the heavyweight's cards and the
+## neutral two (run/cards/heavy.gd, neutral.gd - dev1's) - each by its line:
+##   the cards' lines at power 1.5 and 1 (the catalog's two columns);
+##   «Второй замах»: two uncharged strikes in a row, the second's charge back after its own pause;
+##   «Молот»: everyone within 3 m round him but the arc's takes its share of the blow, no push;
+##   «Ответка»: a hit on him - the next 4 swings (landed or not) +its share; a new hit 4 again; his own not;
+##   «Неваляшка»: still 0.5 s - no push moves him or breaks his windup (the heavy tags do),
+##     the damage he takes and the fists' by the card; moving - as before;
+##   «Тяжёлая рука»: the third punch ×2 and 16 m/s, its tag the fists' (the dash's push its own);
+##   «Разгон» (both steps): the third punch's recovery −55 % in the game, never under 0.05 s;
+##   «Трофейщик»: the run's scrap +20 % in the game, its fractions carried on;
+##   «Заявка»: two places of the leading style in the next two choices.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const MAIN_SCENE := preload("res://main.tscn")
+const SOURCE := &"test_heavy_cards44"
+const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"dash", &"punch", &"grab"]
+## The catalog's lines: [at power 1.5 (the game), at power 1].
+const LINES: Dictionary[StringName, Array] = {
+	&"second_swing": ["+1 заряд незаряженного сильного удара: второй копится своей паузой", "+1 заряд незаряженного сильного удара: второй копится своей паузой"],
+	&"hammer": ["сильный удар бьёт и всех в 3 м вокруг: 25% его урона, без отброса", "сильный удар бьёт и всех в 3 м вокруг: 17% его урона, без отброса"],
+	&"payback": ["после удара по герою следующие 4 удара кулаком +100%", "после удара по герою следующие 4 удара кулаком +67%"],
+	&"tumbler": ["стоит на месте 0,5 с — его не толкнуть, входящий урон −20%, урон кулака +15%", "стоит на месте 0,5 с — его не толкнуть, входящий урон −13%, урон кулака +10%"],
+	&"heavy_hand": ["третий удар серии — двойной урон и отброс 16 м/с, как у сильного удара", "третий удар серии — двойной урон и отброс 16 м/с, как у сильного удара"],
+	&"scavenger": ["лом за комнату +20%", "лом за комнату +13%"],
+	&"request": ["в двух следующих выборах — по две карты ведущего стиля", "в двух следующих выборах — по две карты ведущего стиля"],
+}
+
+var _player: Player
+var _strike: Strike
+var _fists: Fists
+var _scene: Node
+
+
+func cleanup() -> void:
+	for action in ACTIONS:
+		Input.action_release(action)
+	Upgrades.clear()
+	Tuning.remove_modifiers(SOURCE)
+	if _scene != null and is_instance_valid(_scene):
+		if _scene.get_parent() != null:
+			_scene.get_parent().remove_child(_scene)
+		_scene.free()
+	_scene = null
+	super()
+
+
+## The hero with the strong strike in the loop (no drum: every strike uncharged).
+func _begin() -> void:
+	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
+	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
+	# Every hit on him lands (no i-frames between the test's hits).
+	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
+	_player = PLAYER_SCENE.instantiate() as Player
+	add_node(_player)
+	_player.set_aim_override(Vector3.FORWARD)
+	_strike = _player.weapon_mount.get_node(^"Strike") as Strike
+	_fists = _player.weapon_mount.get_node(^"Fists") as Fists
+
+
+## A creep that stands where it is put, `hp` of health.
+func _enemy(at: Vector3, hp: float = 1000.0) -> Enemy:
+	var enemy := CREEP_SCENE.instantiate() as Enemy
+	enemy.setup(null, null)
+	enemy.position = at
+	add_node(enemy)
+	enemy.health.max_hp = hp
+	enemy.health.reset()
+	return enemy
+
+
+func _lost(enemy: Enemy) -> float:
+	return enemy.health.max_hp - enemy.health.hp
+
+
+## A swing of the fists and its blow (its windup and a tick).
+func _swing() -> void:
+	check(_fists.try_swing(), "a swing starts")
+	await seconds(_fists.tune(&"fists/windup") + 0.04)
+
+
+func test_the_cards_lines_at_both_powers() -> bool:
+	for power: float in [1.5, 1.0]:
+		Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, power)
+		for id: StringName in LINES:
+			var expected: String = LINES[id][0 if power > 1.0 else 1]
+			check_eq(Upgrades.line(id), expected, "§8яс.11 «%s» at power %s: the catalog's line" % [StyleCards.title(id), power])
+			if power > 1.0:
+				check_eq(Upgrades.line(id), str(StyleCards.row(id).get("text", "")), "and its row's text")
+		Tuning.remove_modifiers(SOURCE)
+	check(StyleCards.is_rung(&"heavy_hand") and StyleCards.style_of(&"heavy_hand") == Styles.HEAVY, "«Тяжёлая рука» the heavyweight's rung")
+	for id: StringName in [&"second_swing", &"hammer", &"payback", &"tumbler"]:
+		check_eq(StyleCards.style_of(id), Styles.HEAVY, "«%s» the heavyweight's" % StyleCards.title(id))
+		check_eq(StyleCards.times(id), 1, "«%s» once a run" % StyleCards.title(id))
+	return true
+
+
+func test_second_swing_two_uncharged_strikes_in_a_row() -> bool:
+	_begin()
+	await physics_frames(2)
+	check_eq(_strike.charges_left(), 1, "control: one charge without the card")
+	Upgrades.apply({&"second_swing": 1})
+	check_eq(_strike.charges_left(), 2, "«Второй замах»: two")
+	check(_strike.try_strike(), "the first")
+	await seconds(_strike.windup() + 0.05)
+	check(_strike.try_strike(), "§8яс.11 the second at once")
+	await seconds(_strike.windup() + 0.05)
+	check_eq(_strike.charges_left(), 0, "both spent")
+	check(not _strike.try_strike(), "no third")
+	# The first's pause (1.2 s from its blow) gives one back; the second's runs after it.
+	await seconds(1.2 - (_strike.windup() + 0.05) + 0.05)
+	check_eq(_strike.charges_left(), 1, "one back after its pause")
+	await seconds(1.2)
+	check_eq(_strike.charges_left(), 2, "the other after its own")
+	return true
+
+
+func test_hammer_strikes_the_ring_round_him() -> bool:
+	_begin()
+	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
+	var front := _enemy(Vector3(0.0, 0.0, -1.5))
+	var behind := _enemy(Vector3(0.0, 0.0, 2.0))
+	var far := _enemy(Vector3(3.0, 0.0, 2.6))
+	await physics_frames(3)
+	Upgrades.apply({&"hammer": 1})
+	var spot := behind.global_position
+	check(_strike.try_strike(), "the strike")
+	await seconds(_strike.windup() + 0.1)
+	var blow := Strike.TUNING[&"strike/damage"] * Strike.TUNING[&"strike/uncharged_scale"]
+	check_near(_lost(front), blow, "§8яс.11 the arc's: the blow alone (12)", 0.01)
+	check_near(_lost(behind), blow * Upgrades.powered(&"upgrade/hammer"), "«Молот»: 2 m behind him its share of it", 0.01)
+	check_eq(_lost(far), 0.0, "past 3 m: none")
+	check(Enemy.flat(behind.global_position).distance_to(Enemy.flat(spot)) < 0.05, "no push")
+	return true
+
+
+func test_payback_the_next_four_swings() -> bool:
+	_begin()
+	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
+	var creep := _enemy(Vector3(0.0, 0.0, -1.2))
+	await physics_frames(3)
+	Upgrades.apply({&"payback": 1})
+	var share := Upgrades.powered(&"upgrade/payback")
+	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, creep))
+	check_eq(_fists.payback_left, 4, "§8яс.11 a hit on him: 4 swings")
+	var dealt: Array[float] = []
+	for i in 5:
+		var before := _lost(creep)
+		await _swing()
+		dealt.append(_lost(creep) - before)
+		# Past the third punch's recovery (0.45 s), within the series' window (0.6 s).
+		await seconds(0.4)
+	check_near(dealt[0], 10.0 * (1.0 + share), "the first swing +its share", 0.01)
+	check_near(dealt[2], 15.0 * (1.0 + share), "the third punch too", 0.01)
+	check_near(dealt[3], 10.0 * (1.0 + share), "the fourth", 0.01)
+	check_near(dealt[4], 10.0, "the fifth as ever", 0.01)
+	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, creep))
+	_player.set_aim_override(Vector3.BACK)
+	await _swing()
+	check_eq(_fists.payback_left, 3, "a swing at the air spends one too")
+	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, creep))
+	check_eq(_fists.payback_left, 4, "a new hit: 4 again")
+	_fists.payback_left = 0
+	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player))
+	check_eq(_fists.payback_left, 0, "his own (a glitch's) not")
+	return true
+
+
+func test_tumbler_stands_still() -> bool:
+	_begin()
+	Upgrades.apply({&"tumbler": 1})
+	var tumbler := _player.get_node(^"Tumbler")
+	await seconds(0.3)
+	check(not tumbler.call(&"is_standing"), "not before 0.5 s")
+	await seconds(0.3)
+	check(tumbler.call(&"is_standing"), "§8яс.11 still 0.5 s: he stands")
+	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), Upgrades.powered(&"upgrade/tumbler_taken"), "the damage he takes by the card")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.0 + Upgrades.powered(&"upgrade/tumbler_fists"), "the fists' +its share")
+	_player.velocity = Vector3.ZERO
+	_player.apply_knockback(Vector3(8.0, 0.0, 0.0))
+	check(_player.velocity.length() < 0.01, "no push moves him")
+	check(_strike.try_strike(), "a strike's windup")
+	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 8.0))
+	check(_strike.is_winding_up(), "a push of 8 m/s breaks it off no more")
+	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 0.0, Boss.MOP_TAG))
+	check(not _strike.is_winding_up(), "the mop still does (BREAK_TAGS)")
+	Input.action_press(&"move_right")
+	await physics_frames(2)
+	check(not tumbler.call(&"is_standing"), "moving: no stand")
+	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 1.0, "its modifiers gone")
+	Input.action_release(&"move_right")
+	_player.velocity = Vector3.ZERO
+	_player.apply_knockback(Vector3(8.0, 0.0, 0.0))
+	check(_player.velocity.length() > 7.0, "pushed again")
+	return true
+
+
+func test_heavy_hand_the_third_punch() -> bool:
+	_begin()
+	var creep := _enemy(Vector3(0.0, 0.0, -1.2))
+	await physics_frames(3)
+	Upgrades.apply({&"heavy_hand": 1})
+	var hits: Array[HitInfo] = []
+	var heard := func(enemy: Node3D, hit: HitInfo) -> void:
+		if enemy == creep:
+			hits.append(hit)
+	Events.enemy_hit.connect(heard)
+	for i in 3:
+		creep.global_position = Vector3(0.0, 0.0, -1.2)
+		await _swing()
+		await seconds(0.32)
+	Events.enemy_hit.disconnect(heard)
+	check_eq(hits.size(), 3, "control: the series landed")
+	if hits.size() == 3:
+		check_near(hits[0].amount, 10.0, "the first as ever", 0.01)
+		check_near(hits[2].amount, 30.0, "§8яс.11 the third ×2 (15 -> 30)", 0.01)
+		check_near(hits[2].knockback, 16.0, "pushed 16 m/s, as the strong strike", 0.01)
+		check_eq(hits[2].tag, Fists.FINISHER_TAG, "its tag the fists' (armour: one blow)")
+	check_near(_fists.tune(&"fists/finisher_knockback"), 12.0, "the strike out of a dash keeps its own push")
+	return true
+
+
+func test_razgon_the_third_punch_s_recovery() -> bool:
+	_begin()
+	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
+	Upgrades.apply({Upgrades.WINDUP: 1})
+	check_near(_fists.call(&"_recovery"), 0.45 * 0.45, "§8яс «Разгон»: 0.45 -> 0.20 s (−55 %)", 0.001)
+	Upgrades.apply({Upgrades.WINDUP: 2})
+	check_near(_fists.call(&"_recovery"), 0.45 * 0.45 * 0.45, "twice: 0.09 s", 0.001)
+	Tuning.add_modifier(SOURCE, &"fists/finisher_recovery", Tuning.Op.SET, 0.01)
+	check_near(_fists.call(&"_recovery"), Fists.MIN_RECOVERY, "never under 0.05 s (the lead: a floor of the code)")
+	Tuning.remove_modifiers(SOURCE)
+	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
+	Upgrades.apply({Upgrades.WINDUP: 2})
+	check_near(_strike.windup(), Strike.TUNING[&"strike/windup"], "the strike's windup untouched")
+	return true
+
+
+func test_scavenger_more_scrap() -> bool:
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 4406)
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(4)
+	var director := _scene.get(&"director") as RunDirector
+	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
+	Upgrades.apply({&"scavenger": 1})
+	var before := director.run.scrap
+	director._add_scrap(10)
+	check_eq(director.run.scrap - before, 12, "§8яс.11 «Трофейщик»: 10 -> 12")
+	before = director.run.scrap
+	for i in 5:
+		director._add_scrap(1)
+	check_eq(director.run.scrap - before, 6, "five ones: +1 more, the fractions carried on")
+	Upgrades.clear()
+	before = director.run.scrap
+	director._add_scrap(10)
+	check_eq(director.run.scrap - before, 10, "without it: as ever")
+	return true
+
+
+func test_request_two_places_in_two_choices() -> bool:
+	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
+	var run := RunState.new()
+	check_eq(Styles.leading_slots(run), 1, "control: one place")
+	StyleCards.on_take(run, &"request")
+	check_eq(run.request_left, 2, "§8яс.11 «Заявка»: two choices")
+	check_eq(Styles.leading_slots(run), 2, "two places of the leading style")
+	return true

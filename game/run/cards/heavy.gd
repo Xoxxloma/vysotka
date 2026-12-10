@@ -1,9 +1,14 @@
 ## Rules §8яс.11 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
 ## author's answers 8842f021; docs/catalog.md): the heavyweight's cards - dev1 (game-developer)'s.
-## The contract: StyleCards. A row's text the catalog's line in the game, word for
-## word, till line() builds it from the knobs.
-## The rung ("rung": true): never offered, it comes with the style's third card;
-## the power never grows it (the catalog).
+## The contract: StyleCards. The rung ("rung": true): never offered, it comes with
+## the style's third card; the power never grows it (the catalog).
+## Their effects live in their systems, which read the knobs apply() lays (0 off):
+##   «Второй замах» - Strike's charges of the uncharged strike (`strike/uncharged_charges`);
+##   «Молот» - Strike's ring round the hero (`strike/hammer`, `strike/hammer_radius`);
+##   «Ответка» - Fists' blows after a hit on the hero (`fists/payback`, `fists/payback_blows`);
+##   «Неваляшка» - the hero's Tumbler (player/tumbler.gd, `player/tumbler`);
+##   «Тяжёлая рука» - the third punch's damage and push (`fists/heavy_hand`, `fists/heavy_hand_push`;
+##     the strike out of a dash keeps its own).
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
@@ -19,19 +24,76 @@ const ROWS: Array[Dictionary] = [
 		"text": "третий удар серии — двойной урон и отброс 16 м/с, как у сильного удара"},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
-## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
-const TUNING: Dictionary[StringName, float] = {}
-const POWERED: Dictionary[StringName, int] = {}
+## Upgrades.Gain (a whole one - charges, blows, seconds, metres - none, or WHOLE).
+const TUNING: Dictionary[StringName, float] = {
+	## «Второй замах»: charges of the uncharged strong strike more.
+	&"upgrade/second_swing": 1.0,
+	## «Молот»: the share of the strike's own damage the ring takes (25 % in the game) ...
+	&"upgrade/hammer": 0.25 / 1.5,
+	## ... and its radius round the hero, m.
+	&"upgrade/hammer_radius": 3.0,
+	## «Ответка»: the punches' damage more (+100 % in the game) ...
+	&"upgrade/payback": 1.0 / 1.5,
+	## ... for this many swings after a hit on the hero.
+	&"upgrade/payback_blows": 4.0,
+	## «Неваляшка»: the damage he takes times this (×0.8 in the game), ...
+	&"upgrade/tumbler_taken": 1.0 - 0.2 / 1.5,
+	## ... the fists' damage more (+15 % in the game), ...
+	&"upgrade/tumbler_fists": 0.15 / 1.5,
+	## ... once he has stood still this long, s.
+	&"upgrade/tumbler_still": 0.5,
+	## «Тяжёлая рука» (the rung, not grown by the power): the third punch's damage times this.
+	&"upgrade/heavy_hand": 2.0,
+}
+const POWERED: Dictionary[StringName, int] = {
+	&"upgrade/second_swing": Upgrades.Gain.WHOLE,
+	&"upgrade/hammer": Upgrades.Gain.ADD,
+	&"upgrade/payback": Upgrades.Gain.ADD,
+	&"upgrade/tumbler_taken": Upgrades.Gain.DOWN,
+	&"upgrade/tumbler_fists": Upgrades.Gain.ADD,
+}
 
 
-## The card's line by its knobs ("": the row's text - StyleCards.line).
-static func line(_id: StringName) -> String:
+## The card's line by its knobs: the catalog's «в игре» at power 1.5, «сила 1» at 1.
+static func line(id: StringName) -> String:
+	match id:
+		&"second_swing":
+			return "+%d заряд незаряженного сильного удара: второй копится своей паузой" % roundi(Upgrades.powered(&"upgrade/second_swing"))
+		&"hammer":
+			return "сильный удар бьёт и всех в %s м вокруг: %d%% его урона, без отброса" % [Upgrades._metres(Upgrades.tuned(&"upgrade/hammer_radius")), Upgrades._percent(Upgrades.powered(&"upgrade/hammer"))]
+		&"payback":
+			return "после удара по герою следующие %d удара кулаком +%d%%" % [roundi(Upgrades.tuned(&"upgrade/payback_blows")), Upgrades._percent(Upgrades.powered(&"upgrade/payback"))]
+		&"tumbler":
+			return "стоит на месте %s с — его не толкнуть, входящий урон −%d%%, урон кулака +%d%%" % [Upgrades._metres(Upgrades.tuned(&"upgrade/tumbler_still")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken")), Upgrades._percent(Upgrades.powered(&"upgrade/tumbler_fists"))]
+		&"heavy_hand":
+			var twice := is_equal_approx(Upgrades.tuned(&"upgrade/heavy_hand"), 2.0)
+			return "третий удар серии — %s урон и отброс %d м/с, как у сильного удара" % ["двойной" if twice else "×%s" % Upgrades._metres(Upgrades.tuned(&"upgrade/heavy_hand")), roundi(_strike_push())]
 	return ""
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value).
-static func apply(_taken: Dictionary, _add: Callable) -> void:
-	pass
+static func apply(taken: Dictionary, add: Callable) -> void:
+	var times := func(id: StringName) -> int: return int(taken.get(id, 0))
+	if times.call(&"second_swing") > 0:
+		add.call(&"strike/uncharged_charges", Tuning.Op.ADD, Upgrades.powered(&"upgrade/second_swing") * times.call(&"second_swing"))
+	if times.call(&"hammer") > 0:
+		add.call(&"strike/hammer", Tuning.Op.SET, Upgrades.powered(&"upgrade/hammer"))
+		add.call(&"strike/hammer_radius", Tuning.Op.SET, Upgrades.tuned(&"upgrade/hammer_radius"))
+	if times.call(&"payback") > 0:
+		add.call(&"fists/payback", Tuning.Op.SET, Upgrades.powered(&"upgrade/payback"))
+		add.call(&"fists/payback_blows", Tuning.Op.SET, Upgrades.tuned(&"upgrade/payback_blows"))
+	if times.call(&"tumbler") > 0:
+		add.call(&"player/tumbler", Tuning.Op.SET, 1.0)
+	if times.call(&"heavy_hand") > 0:
+		# The third punch as the strong strike pushes; its tag stays the fists' (a brute's
+		# armour counts it one blow, a shield takes it as a fist - neither broken by it).
+		add.call(&"fists/heavy_hand", Tuning.Op.SET, Upgrades.tuned(&"upgrade/heavy_hand"))
+		add.call(&"fists/heavy_hand_push", Tuning.Op.SET, _strike_push())
+
+
+## The strong strike's push, m/s (the rung's «как у сильного удара»).
+static func _strike_push() -> float:
+	return Tuning.f(&"strike/knockback", Strike.TUNING[&"strike/knockback"])
 
 
 ## What a card does to the run as it is taken (Styles.take, step 2).
