@@ -88,7 +88,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"strike/buffer": 0.2,
 	## §8яд.5б (the critic): a blow on the hero breaks the windup off from this push on (m/s).
 	&"strike/break_push": 6.0,
-	## §8яс.11 (task 44.5, «Второй замах»): the uncharged strike's charges - each
+	## §8яс.11 (task 44.5, «Довесок»): the uncharged strike's charges - each
 	## spent one comes back after `strike/uncharged_cooldown`, one at a time (the
 	## pace the same, a second blow at once).
 	&"strike/uncharged_charges": 1.0,
@@ -141,7 +141,7 @@ const POINT_BLANK := 0.05
 var _winding: bool = false
 var _windup_left: float = 0.0
 var _cooldown_left: float = 0.0
-## «Второй замах»: the uncharged strike's charges spent, coming back one at a
+## «Довесок»: the uncharged strike's charges spent, coming back one at a
 ## time, each after `_cooldown_left` (the pause) runs out.
 var _spent: int = 0
 ## The hurtboxes the last arc struck («Молот»'s ring spares them).
@@ -214,12 +214,12 @@ func windup_left() -> float:
 
 
 ## Seconds of the uncharged strike's pause left: 0 while a charge is left
-## («Второй замах»), else till the next one comes back.
+## («Довесок»), else till the next one comes back.
 func cooldown_left() -> float:
 	return 0.0 if charges_left() > 0 else _cooldown_left
 
 
-## «Второй замах» (§8яс.11): the uncharged strike's charges left now.
+## «Довесок» (§8яс.11): the uncharged strike's charges left now.
 func charges_left() -> int:
 	return maxi(roundi(tune(&"strike/uncharged_charges")), 1) - _spent
 
@@ -419,7 +419,7 @@ func _advance(delta: float) -> void:
 
 
 ## The uncharged strike's pause runs; at its end a spent charge comes back, and
-## the next one's pause begins while one is still spent («Второй замах»).
+## the next one's pause begins while one is still spent («Довесок»).
 func _refill(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
 	_spent = mini(_spent, maxi(roundi(tune(&"strike/uncharged_charges")), 1))

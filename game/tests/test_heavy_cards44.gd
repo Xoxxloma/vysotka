@@ -2,14 +2,14 @@
 ## catalog's step-2 table, the lead's answers): the heavyweight's cards and the
 ## neutral two (run/cards/heavy.gd, neutral.gd - dev1's) - each by its line:
 ##   the cards' lines at power 1.5 and 1 (the catalog's two columns);
-##   «Второй замах»: two uncharged strikes in a row, the second's charge back after its own pause;
+##   «Довесок»: two uncharged strikes in a row, the second's charge back after its own pause;
 ##   «Молот»: everyone within 3 m round him but the arc's takes its share of the blow, no push;
 ##   «Ответка»: a hit on him - the next 4 swings (landed or not) +its share; a new hit 4 again; his own not;
 ##   «Неваляшка»: still 0.5 s - no push moves him or breaks his windup (the heavy tags do),
 ##     the damage he takes and the fists' by the card; moving - as before;
 ##   «Тяжёлая рука»: the third punch ×2 and 16 m/s, its tag the fists' (the dash's push its own);
 ##   «Разгон» (both steps): the third punch's recovery −55 % in the game, never under 0.05 s;
-##   «Трофейщик»: the run's scrap +20 % in the game, its fractions carried on;
+##   «Старьёвщик»: the run's scrap +20 % in the game, its fractions carried on;
 ##   «Заявка»: two places of the leading style in the next two choices.
 extends TestCase
 
@@ -104,7 +104,7 @@ func test_second_swing_two_uncharged_strikes_in_a_row() -> bool:
 	await physics_frames(2)
 	check_eq(_strike.charges_left(), 1, "control: one charge without the card")
 	Upgrades.apply({&"second_swing": 1})
-	check_eq(_strike.charges_left(), 2, "«Второй замах»: two")
+	check_eq(_strike.charges_left(), 2, "«Довесок»: two")
 	check(_strike.try_strike(), "the first")
 	await seconds(_strike.windup() + 0.05)
 	check(_strike.try_strike(), "§8яс.11 the second at once")
@@ -250,7 +250,7 @@ func test_scavenger_more_scrap() -> bool:
 	Upgrades.apply({&"scavenger": 1})
 	var before := director.run.scrap
 	director._add_scrap(10)
-	check_eq(director.run.scrap - before, 12, "§8яс.11 «Трофейщик»: 10 -> 12")
+	check_eq(director.run.scrap - before, 12, "§8яс.11 «Старьёвщик»: 10 -> 12")
 	before = director.run.scrap
 	for i in 5:
 		director._add_scrap(1)

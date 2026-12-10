@@ -1,7 +1,7 @@
 ## Rules §8яс.11 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
 ## author's answers 8842f021; docs/catalog.md): the neutral cards - dev1 (game-developer)'s.
 ## The contract: StyleCards.
-##   «Трофейщик» - all the scrap the hero gets in a run +`reward/scavenger` of it (the
+##   «Старьёвщик» - all the scrap the hero gets in a run +`reward/scavenger` of it (the
 ##     director's _add_scrap: the rooms' rewards, the ones picked up, the events,
 ##     the modules scrapped; its fraction carried to the next, RunState.scavenger_carry).
 ##   «Заявка» - the leading style's two places in the next two choices of upgrades
@@ -19,7 +19,7 @@ const ROWS: Array[Dictionary] = [
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
 const TUNING: Dictionary[StringName, float] = {
-	## «Трофейщик»: the scrap more, a share (+20 % in the game).
+	## «Старьёвщик»: the scrap more, a share (+20 % in the game).
 	&"upgrade/scavenger": 0.2 / 1.5,
 	## «Заявка»: the choices with two cards of the leading style.
 	&"upgrade/request_choices": 2.0,

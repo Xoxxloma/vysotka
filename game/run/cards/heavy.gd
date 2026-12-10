@@ -3,7 +3,7 @@
 ## The contract: StyleCards. The rung ("rung": true): never offered, it comes with
 ## the style's third card; the power never grows it (the catalog).
 ## Their effects live in their systems, which read the knobs apply() lays (0 off):
-##   «Второй замах» - Strike's charges of the uncharged strike (`strike/uncharged_charges`);
+##   «Довесок» - Strike's charges of the uncharged strike (`strike/uncharged_charges`);
 ##   «Молот» - Strike's ring round the hero (`strike/hammer`, `strike/hammer_radius`);
 ##   «Ответка» - Fists' blows after a hit on the hero (`fists/payback`, `fists/payback_blows`);
 ##   «Неваляшка» - the hero's Tumbler (player/tumbler.gd, `player/tumbler`);
@@ -26,7 +26,7 @@ const ROWS: Array[Dictionary] = [
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows, seconds, metres - none, or WHOLE).
 const TUNING: Dictionary[StringName, float] = {
-	## «Второй замах»: charges of the uncharged strong strike more.
+	## «Довесок»: charges of the uncharged strong strike more.
 	&"upgrade/second_swing": 1.0,
 	## «Молот»: the share of the strike's own damage the ring takes (25 % in the game) ...
 	&"upgrade/hammer": 0.25 / 1.5,
