@@ -6,10 +6,11 @@
 ##   39.2 (game-developer2) - the standing neighbours' feet on the floor, over STAND_SEC: each foot's sole as drawn
 ##     (the lowest of the vertices its foot, toe or shin bone leads, skinned by the pose - as tools/anim_sheet.gd's
 ##     _soles_now; never the mesh's box): the lower foot within the foot-slide band of a pure pose (FOOT_BAND 2 cm)
-##     of the floor at every read, no foot sunk past it (the free foot of a relaxed stance - one foot carries him,
-##     the hero's own reads 0.4-1.5 cm up - a NOTE: the rule gives it no number); and planted - its ankle (…LeftFoot, …RightFoot) within the band of its mean on the floor (the sway: the
-##     ankles went round 6.5 cm on task-35e-tour). The fixer sits, the radio amateur bends over his set
-##     (game-developer2: not judged yet); the hips' weight shift a NOTE only;
+##     of the floor at every read, no foot sunk past it; the free foot of a relaxed stance (one foot carries him,
+##     the hero's own reads 0.4-1.5 cm up) no higher than FREE_FOOT 3.5 cm ([РЕШЕНИЕ] lead, 10 Dec, 39.2); and
+##     planted - its ankle (…LeftFoot, …RightFoot) within the band of its mean on the floor (the sway: the ankles
+##     went round 6.5 cm on task-35e-tour). The fixer and the radio amateur sit (not judged here yet); the hips'
+##     weight shift a NOTE only;
 ##   39.4 (game-developer) - a neighbour's things (the group neighbour_things; Resident's Thing and Beside) at a wall:
 ##     their floor print within FLUSH 0.5 m of a wall's inner face (R-55's flush); and solid: a body of the world in
 ##     its print's inner half at a man's height, and the hero pushed at it from open floor by the keys never deeper
@@ -30,6 +31,9 @@ const KNOBS := {&"event/tour": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0,
 const ROOMS := 10
 const STAND_SEC := 4.0
 const FOOT_BAND := 0.02
+## [РЕШЕНИЕ] lead (10 Dec, 39.2): a relaxed free foot lifts its heel 2-3 cm, unread from above; the 4 cm and more
+## the author saw as floating are over it.
+const FREE_FOOT := 0.035
 ## A sole read every this many drawn poses (a bake of the skin each).
 const SOLE_EVERY := 6
 const NOT_STANDING: Array[StringName] = [ResidentEvents.OFF_SHIFT, ResidentEvents.RADIO]
@@ -176,7 +180,7 @@ func _judge_feet(room: String, figure: Node3D, read: Dictionary, floor_y: float)
 			drift = maxf(drift, Vector2((row[side] as Vector3).x, (row[side] as Vector3).z).distance_to(mean))
 		var foot := "left" if side == 0 else "right"
 		check(low >= -FOOT_BAND, "§8яр.1 39.2 %s %s: the %s sole not sunk - %.3f m at its lowest (≥ -%.2f)" % [room, figure.name, foot, low, FOOT_BAND])
-		print("NOTE 39.2 %s %s: the %s sole %.3f..%.3f m over the floor" % [room, figure.name, foot, low, high])
+		check(high <= FREE_FOOT, "§8яр.1 39.2 [РЕШЕНИЕ] lead %s %s: the %s sole %.3f m at its highest (≤ %.3f)" % [room, figure.name, foot, high, FREE_FOOT])
 		check(drift <= FOOT_BAND, "§8яр.1 39.2 %s %s: the %s foot planted - its ankle %.3f m off its mean (≤ %.2f)" % [room, figure.name, foot, drift, FOOT_BAND])
 	var hips := Vector2.ZERO
 	for row: Array in ankles:
