@@ -419,6 +419,10 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 						brigadier = elite
 				elites.append([int(wave.get_string(1)) if wave != null else -1, role])
 			seen = elites_spawned.size()
+		# A wave's bodies step in one a physics tick since f2071c2b (task 35): nothing killed while some of the
+		# wave are still to come - his fall with his wave in, a late one never counted into the next wave.
+		if waves.pending_count() > 0:
+			continue
 		# His fall first, the rest alive 2 s: not the end yet.
 		if brigadier != null and held_from < 0.0 and is_instance_valid(brigadier):
 			for enemy in waves.get_enemies():
