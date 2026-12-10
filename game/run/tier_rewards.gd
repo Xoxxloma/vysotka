@@ -4,8 +4,8 @@
 ## on the stairs); an elite room gives its module only; a rest heals.
 ## In a choice: never scrap (it is only a skirmish's pay), -psychosis only from
 ## REWARD psychosis_from on, and nothing past the caps of the run (the drum's
-## recharge not under 4 s, the fists not over +30 %). Two things of a choice are
-## always different.
+## recharge not under drum_floor(), the fists not over punch_cap(): 4 s and +30 %
+## at upgrade/power 1). Two things of a choice are always different.
 class_name TierRewards
 extends RefCounted
 
@@ -16,6 +16,8 @@ const PUNCH := &"punch"
 const PSYCHOSIS := &"psychosis"
 const DRUM := &"drum_cooldown"
 const CHOICES: Array[StringName] = [HEAL, MAX_HP, PUNCH, PSYCHOSIS, DRUM]
+## drum_floor()'s least power to divide by (upgrade/power 0: the floor far past any recharge).
+const POWER_LEAST := 0.01
 ## Rules §8н.13: keys of the strings table.
 const TITLES: Dictionary[StringName, StringName] = {
 	HEAL: &"REWARD_HEAL",
@@ -39,7 +41,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"reward/psychosis": 20.0,
 	&"reward/drum_cooldown": 0.1,
 	&"reward/module_scrap": 5.0,
-	## The caps of the run (rules §8а.9).
+	## The caps of the run (rules §8а.9) at upgrade/power 1 (§8ян.7: punch_cap(), drum_floor()).
 	&"reward/punch_max": 0.3,
 	&"reward/drum_cooldown_min": 4.0,
 	## -psychosis is offered from this much psychosis on.
@@ -120,9 +122,9 @@ static func candidates(psychosis: float, punch: float, drum_cut: float, drum_coo
 	for kind in CHOICES:
 		if kind == PSYCHOSIS and psychosis < tuned(&"reward/psychosis_from"):
 			continue
-		if kind == PUNCH and punch >= tuned(&"reward/punch_max") - 0.0001:
+		if kind == PUNCH and punch >= punch_cap() - 0.0001:
 			continue
-		if kind == DRUM and drum_cooldown * (1.0 - drum_cut) <= tuned(&"reward/drum_cooldown_min") + 0.0001:
+		if kind == DRUM and drum_cooldown * (1.0 - drum_cut) <= drum_floor() + 0.0001:
 			continue
 		out.append(kind)
 	return out
@@ -154,13 +156,28 @@ static func title(kind: StringName, value: float) -> String:
 	return (Strings.of(TITLES[kind]) if TITLES.has(kind) else String(kind) + " %d") % roundi(shown)
 
 
-## The run's fists after `punch` (a share): +punch, never past reward/punch_max.
+## The run's fists after `punch` (a share): +punch, never past punch_cap().
 static func punch_after(punch: float, value: float) -> float:
-	return minf(punch + value, tuned(&"reward/punch_max"))
+	return minf(punch + value, punch_cap())
 
 
 ## The run's cut of the drum's recharge after `drum_cut` and `value` (shares):
-## never under reward/drum_cooldown_min seconds of `drum_cooldown`.
+## never under drum_floor() seconds of `drum_cooldown`.
 static func drum_cut_after(drum_cut: float, value: float, drum_cooldown: float) -> float:
-	var floor_cut := 1.0 - tuned(&"reward/drum_cooldown_min") / maxf(drum_cooldown, 0.001)
+	var floor_cut := 1.0 - drum_floor() / maxf(drum_cooldown, 0.001)
 	return clampf(drum_cut + value, 0.0, maxf(floor_cut, 0.0))
+
+
+## Rules §8ян.7 (the author, 10 Dec: «поднять потолок урона вместе с силой» - «да»,
+## «потолки всем перкам тоже поднять да»): the caps of §8б.15 grow with
+## upgrade/power - the fists' share reward/punch_max × the power (+45 % at 1.5),
+## the drum's floor reward/drum_cooldown_min ÷ it (2.67 s at 1.5); at power 1 the
+## knobs (the catalog's). One measure for all who meet them: «Карепин», «Циатим-46»,
+## «Рекуператор», the tier's rewards, «Наладчик в отгуле» (§8ш.6).
+static func punch_cap() -> float:
+	return maxf(tuned(&"reward/punch_max"), 0.0) * Upgrades.power()
+
+
+## See punch_cap(); a power of 0 leaves no floor to divide by: POWER_LEAST.
+static func drum_floor() -> float:
+	return maxf(tuned(&"reward/drum_cooldown_min"), 0.0) / maxf(Upgrades.power(), POWER_LEAST)

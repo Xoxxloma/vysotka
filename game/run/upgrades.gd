@@ -6,9 +6,10 @@
 ## (its heal under a threshold, rules §8ж.5).
 ## Names and lines: docs/catalog.md («Улучшения»); numbers: knobs upgrade/*.
 ##
-## The caps (§8б.15): the fists' damage from upgrades not over reward/punch_max;
-## from a shot to the drum ready not under reward/drum_cooldown_min, whatever
-## cuts it. «Без тормозов» and «Рефлекс Палова» are outside the cap of damage.
+## The caps (§8б.15): the fists' damage from upgrades not over TierRewards.punch_cap();
+## from a shot to the drum ready not under TierRewards.drum_floor(), whatever
+## cuts it (§8ян.7: both grow with upgrade/power). «Без тормозов» and «Рефлекс
+## Палова» are outside the cap of damage.
 ## «Разгон» is offered only with the strong strike on its button (`grab/enabled`
 ## 0, rules §8в.1; §8б.12 before it): with the grab there is no strike to speed.
 ##
@@ -113,9 +114,6 @@ const TUNING: Dictionary[StringName, float] = {
 const SOURCE := &"upgrades"
 ## The cards of a choice.
 const CHOICE := 3
-## The knobs of the caps (rules §8а.9, §8б.15), TierRewards'.
-const PUNCH_MAX := &"reward/punch_max"
-const DRUM_MIN := &"reward/drum_cooldown_min"
 const DRUM_KEY := &"drum/cooldown"
 const KNOCKBACK_KEY := &"player/knockback_scale"
 const GAIN_KEY := &"psychosis/gain_scale"
@@ -148,26 +146,31 @@ static func register() -> void:
 		tuned(key)
 
 
+## Task 33.8: upgrade/power now, never under 0.
+static func power() -> float:
+	return maxf(tuned(POWER), 0.0)
+
+
 ## Task 33.8: `key`'s number with upgrade/power on its gain (POWERED); a knob not
 ## there as it is tuned.
 static func powered(key: StringName) -> float:
 	var value := tuned(key)
-	var power := maxf(tuned(POWER), 0.0)
+	var by := power()
 	if not POWERED.has(key):
 		return value
 	match POWERED[key]:
 		Gain.ADD:
-			return value * power
+			return value * by
 		Gain.COUNT:
-			return float(roundi(value * power))
+			return float(roundi(value * by))
 		Gain.WHOLE:
-			return float(floori(value * power + EPS))
+			return float(floori(value * by + EPS))
 		Gain.UP:
-			return 1.0 + (value - 1.0) * power
+			return 1.0 + (value - 1.0) * by
 		Gain.DOWN:
-			return maxf(1.0 - (1.0 - value) * power, DOWN_LEAST)
+			return maxf(1.0 - (1.0 - value) * by, DOWN_LEAST)
 	var base := Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"])
-	return base + (value - base) * power
+	return base + (value - base) * by
 
 
 ## The line of `id` on its card, with the numbers of the knobs (the catalog's at
@@ -250,9 +253,9 @@ static func candidates(taken: Dictionary, teacher_perks: Array[StringName] = [])
 		var times: int = taken.get(id, 0)
 		if TIMES[id] > 0 and times >= TIMES[id]:
 			continue
-		if id == KAREPIN and powered(&"upgrade/karepin") * float(times) >= TierRewards.tuned(PUNCH_MAX) - EPS:
+		if id == KAREPIN and powered(&"upgrade/karepin") * float(times) >= TierRewards.punch_cap() - EPS:
 			continue
-		if id == TSIATIM and drum_factor(times) * drum_base() <= TierRewards.tuned(DRUM_MIN) + EPS:
+		if id == TSIATIM and drum_factor(times) * drum_base() <= TierRewards.drum_floor() + EPS:
 			continue
 		out.append(id)
 	return out
@@ -324,19 +327,20 @@ static func clear() -> void:
 	Tuning.remove_modifiers(SOURCE)
 
 
-## The fists' damage from `times` «Карепин», a share: never past reward/punch_max (§8б.15).
+## The fists' damage from `times` «Карепин», a share: never past the cap (§8б.15,
+## §8ян.7: TierRewards.punch_cap()).
 static func punch(times: int) -> float:
-	return minf(powered(&"upgrade/karepin") * float(times), maxf(TierRewards.tuned(PUNCH_MAX), 0.0))
+	return minf(powered(&"upgrade/karepin") * float(times), TierRewards.punch_cap())
 
 
 ## The factor of the drum's recharge from `times` «Циатим-46»: never so far that
-## the recharge comes under reward/drum_cooldown_min (§8б.15).
+## the recharge comes under the floor (§8б.15, §8ян.7: TierRewards.drum_floor()).
 static func drum_factor(times: int) -> float:
 	var factor := pow(powered(&"upgrade/tsiatim"), times)
 	var base := drum_base()
 	if base <= 0.0:
 		return factor
-	return clampf(maxf(factor, TierRewards.tuned(DRUM_MIN) / base), 0.0, 1.0)
+	return clampf(maxf(factor, TierRewards.drum_floor() / base), 0.0, 1.0)
 
 
 ## The drum's recharge before the upgrades, s (task 33.8: the loop's

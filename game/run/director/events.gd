@@ -132,10 +132,10 @@ func event_rows() -> Array[Dictionary]:
 	return rows
 
 
-## §8ш.6: what the fists may still gain (a share) under reward/punch_max with the
+## §8ш.6: what the fists may still gain (a share) under TierRewards.punch_cap() with the
 ## run's and this tier's.
 func _fists_room() -> float:
-	return maxf(TierRewards.tuned(&"reward/punch_max") - d.run.punch - d.run.punch_tier, 0.0)
+	return maxf(TierRewards.punch_cap() - d.run.punch - d.run.punch_tier, 0.0)
 
 
 ## The drum's chambers holding an augmentation (the storekeeper takes one).

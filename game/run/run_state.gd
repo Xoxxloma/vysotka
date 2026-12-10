@@ -50,7 +50,7 @@ var vent_offer: bool = false
 var events_met: Dictionary = {}
 ## §8ш.3: the snitch's deals - the elites still to come with no shield, the
 ## waves more in the next fighting rooms; the off-shift's fists of this tier
-## (a share, within reward/punch_max with `punch`; gone with the tier).
+## (a share, within TierRewards.punch_cap() with `punch`; gone with the tier).
 var bare_elites: int = 0
 var extra_waves: int = 0
 var punch_tier: float = 0.0

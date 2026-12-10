@@ -1404,12 +1404,13 @@ func _add_psychosis_flat(amount: float) -> void:
 
 
 ## «Рекуператор» (§8б.15-16): a swing that touched anyone cuts the drum's
-## recharge, never so that it is ready sooner than reward/drum_cooldown_min after the shot.
+## recharge, never so that it is ready sooner than TierRewards.drum_floor() after the shot
+## (§8ян.7: reward/drum_cooldown_min ÷ upgrade/power).
 func _on_swing_resolved(hits: int, _kills: int) -> void:
 	if hits <= 0 or run == null or int(run.upgrades.get(Upgrades.RECUPERATOR, 0)) <= 0:
 		return
 	if _drum != null and _drum.has_method(&"cut_cooldown"):
-		_drum.call(&"cut_cooldown", Upgrades.powered(&"upgrade/recuperator"), TierRewards.tuned(&"reward/drum_cooldown_min"))
+		_drum.call(&"cut_cooldown", Upgrades.powered(&"upgrade/recuperator"), TierRewards.drum_floor())
 
 
 ## «Нанорем» (rules §8ж.5, task 14; the heal for kills of §8б.16 is gone): taken,

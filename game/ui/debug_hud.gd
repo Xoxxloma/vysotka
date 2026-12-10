@@ -116,7 +116,9 @@ const MAIN_KEYS: Array = [
 		[&"reward/heal", "награда: лечение"], [&"reward/scrap", "награда: лом"],
 		[&"reward/max_hp", "награда: +здоровье"], [&"reward/punch", "награда: +кулаки (доля)"],
 		[&"reward/psychosis", "награда: −психоз"], [&"reward/drum_cooldown", "награда: −перезарядка (доля)"],
-		[&"reward/punch_max", "кулаки: потолок"], [&"reward/drum_cooldown_min", "перезарядка: не меньше, с"],
+		# §8ян.7: the caps at upgrade/power 1 - in the run × and ÷ the power.
+		[&"reward/punch_max", "кулаки: потолок при силе 1"],
+		[&"reward/drum_cooldown_min", "перезарядка: не меньше при силе 1, с"],
 		[&"reward/psychosis_from", "−психоз в выборе от"], [&"reward/module_scrap", "лом за лишний модуль"],
 		[&"path/stairs_scrap", "лестница: лом ×"], [&"path/vent_rewards", "вентиляция: награды ×"],
 	]],

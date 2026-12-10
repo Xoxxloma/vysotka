@@ -119,7 +119,7 @@ func _give(kind: StringName, value: float) -> void:
 			d.run.punch = TierRewards.punch_after(d.run.punch, value)
 			given = d.run.punch - before
 			# §8ш.6: the tier's fists give way: the cap is one for both.
-			d.run.punch_tier = minf(d.run.punch_tier, maxf(TierRewards.tuned(&"reward/punch_max") - d.run.punch, 0.0))
+			d.run.punch_tier = minf(d.run.punch_tier, maxf(TierRewards.punch_cap() - d.run.punch, 0.0))
 		TierRewards.PSYCHOSIS:
 			given = d._drum.relieve(value) if d._drum != null else 0.0
 		TierRewards.DRUM:
