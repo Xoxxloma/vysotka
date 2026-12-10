@@ -465,8 +465,8 @@ func _is_pushed() -> bool:
 	return _flat(velocity).length() > walk + PUSH_MARGIN
 
 
-## Over a pit, he falls - once nothing carries him (task 41); clear of them all,
-## the place is safe.
+## Over a pit, he falls - once nothing carries him (task 41); clear of them all
+## and on open floor (§2.13: not in a thing a dash goes through), the place is safe.
 func _check_fall() -> void:
 	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
 	if arena == null:
@@ -474,7 +474,7 @@ func _check_fall() -> void:
 	if arena.over_pit(global_position):
 		if not _carried():
 			_fall(arena)
-	elif not arena.over_pit(global_position, BODY_RADIUS + SAFE_MARGIN):
+	elif not arena.over_pit(global_position, BODY_RADIUS + SAFE_MARGIN) and arena.open_floor(global_position):
 		_safe_point = _flat(global_position)
 	elif _wedged(arena):
 		# Carried part way over and left there, his centre on the floor: no fall,

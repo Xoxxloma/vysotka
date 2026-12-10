@@ -10,6 +10,9 @@ const WALL_THICKNESS := 1.0
 ## The wall nearest to the camera is a low curb so it never hides the action.
 const NEAR_WALL_VISUAL_HEIGHT := 0.3
 const FLOOR_THICKNESS := 1.0
+## Rules §2.13 (QA's soak, 11 Dec): a point is open floor while the hero's middle
+## is this far inside no body of the room (a thing a dash went through, a wall).
+const OPEN_FLOOR_MARGIN := 0.3
 ## The camera's room reaches this far past a near wall with a drop along it.
 const NEAR_DROP_VIEW := 3.0
 
@@ -155,15 +158,37 @@ func shaft_at(world_point: Vector3) -> bool:
 ## clear of every pit) while it is still clear of them by `radius`; once a pit
 ## opened there since (31.11e, the critic's T0: a «Капремонт» section fell under
 ## it, each fall put him back over the pit, 276 644 times) the open floor nearest
-## it by the nav; the spawn with no safe point (INF).
+## it by the nav; the spawn with no safe point (INF). §2.13 (QA's soak, 11 Dec):
+## nor in a body - a dash through a thing at a pit's edge wrote its point inside
+## it, the fall put him there and the push out wedged him in the wall (the
+## gallery's landing) - the open floor nearest it then too.
 func safe_back(safe: Vector3, radius: float) -> Vector3:
-	if safe == Vector3.INF or (nav == null and over_pit(safe, radius)):
+	var shut := false
+	if safe != Vector3.INF:
+		shut = over_pit(safe, radius) or not open_floor(safe)
+	if safe == Vector3.INF or (nav == null and shut):
 		var spawn := to_global(Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y))
 		return Vector3(spawn.x, 0.0, spawn.z)
-	if over_pit(safe, radius):
+	if shut:
 		var open := nav.nearest_open(Vector2(safe.x, safe.z))
 		return Vector3(open.x, 0.0, open.y)
 	return Vector3(safe.x, 0.0, safe.z)
+
+
+## Rules §2.13: true when `world_point` is on the room's open floor - the hero's
+## middle in no body of it by OPEN_FLOOR_MARGIN (a thing a dash goes through, a
+## wall, a column; a broken thing none). The hero's safe point only there (Player).
+func open_floor(world_point: Vector3) -> bool:
+	if layout == null:
+		return true
+	var local := to_local(world_point)
+	var at := Vector2(local.x, local.z)
+	if not layout.bounds().grow(-OPEN_FLOOR_MARGIN).has_point(at):
+		return false
+	for index in layout.obstacles.size():
+		if layout.obstacles[index].grow(OPEN_FLOOR_MARGIN).has_point(at) and not layout.is_broken(index):
+			return false
+	return true
 
 
 ## True when `world_point` is over a pit of the room (the shaft, a chute
