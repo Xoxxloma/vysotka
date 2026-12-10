@@ -628,9 +628,9 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 		_voice.new_run()
 	_start_pick_open = false
 	_start_picked = false
-	# A new run: the lasting rewards of the one before are gone (rules §8а.9),
-	# and its upgrades (§8б.14).
+	# A new run: the lasting rewards of the one before are gone (§8а.9), its upgrades (§8б.14), a soft room's fall (§8ят).
 	_rewards_part._clear_reward_modifiers()
+	TierPlan.SOFT_START.clear()
 	Upgrades.clear()
 	_drop_rewards()
 	_rewards_part._drop_upgrades()
@@ -975,6 +975,7 @@ func _summary() -> Dictionary:
 		"kills": run.kills,
 		"scrap": run.scrap,
 		"rest_taken": run.rests_taken,
+		"hp_fight4": run.hp_fight4,  # Rules §8ят.6: the health entering tier 1's fourth fighting room (-1 not reached).
 		# Rules §8н.8 (R-85): the rooms done and the psychosis as the run ended
 		# (§8с.8: the rooms of every tier of the run).
 		"rooms_done": _rooms_done,

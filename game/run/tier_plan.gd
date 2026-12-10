@@ -3,13 +3,14 @@
 ## a room's place is picked when the player enters it, from the pool of the path
 ## he chose at the last fork (pick_room), as no room repeats in a run (§8а.8).
 ##
-## The assembler (§8а.3): the counts of the types are knobs (tier/*); the horde in
-## the second half, the elites never one after the other, one rest in the middle
-## and one before the boss, the boss last; `tier/forks` forks cut the fighting
-## rooms into near-equal runs of 2-3. Longer than `run/max_minutes` by the mean
-## lengths of the fighting types (rest and boss not counted) - skirmishes go first.
+## The assembler (§8а.3): the counts of the types are knobs (tier/*); the horde in the second half, the elites
+## never one after the other, one rest in the middle and one before the boss, the boss last; `tier/forks` forks
+## cut the fighting rooms into near-equal runs of 2-3. Longer than `run/max_minutes` by the mean lengths of the
+## fighting types (rest and boss not counted) - skirmishes go first. §8ят: tier 1's soft start (SOFT_START).
 class_name TierPlan
 extends RefCounted
+
+const SOFT_START := preload("res://run/soft_start.gd")
 
 const SKIRMISH := &"skirmish"
 const FIGHT := &"fight"
@@ -18,8 +19,7 @@ const ELITE := &"elite"
 const REST := &"rest"
 const REST_BOSS := &"rest_boss"
 const BOSS := &"boss"
-## Rules §8ш.1 (task 21, idea 10): a resident's event room - no fight.
-const EVENT := &"event"
+const EVENT := &"event"  # Rules §8ш.1 (task 21, idea 10): a resident's event room - no fight.
 const FIGHTING: Array[StringName] = [SKIRMISH, FIGHT, HORDE, ELITE]
 ## §8ш.1: no event room before this one.
 const EVENT_FROM := 4
@@ -29,9 +29,8 @@ const VENT := &"vent"
 const FLATS := &"flats"
 const PATHS: Array[StringName] = [STAIRS, VENT, FLATS]
 ## Rules §8а.8: an exhausted path borrows from its neighbour (flats - stairs - vent).
-## R-57 (rules §8г.20): the vents borrow nothing - a stairs' or a flat's place
-## with flat doors is no duct; the fork offers them only while their own places
-## last its stretch (vent_fits).
+## R-57 (rules §8г.20): the vents borrow nothing - a stairs' or a flat's place with flat doors is no duct;
+## the fork offers them only while their own places last its stretch (vent_fits).
 const NEIGHBOURS: Dictionary[StringName, Array] = {
 	STAIRS: [FLATS, VENT],
 	VENT: [],
@@ -207,6 +206,7 @@ static func tuned(key: StringName) -> float:
 static func register() -> void:
 	for key: StringName in TUNING:
 		tuned(key)
+	SOFT_START.register()
 
 
 ## The tier of `rng_seed`; `tier` 2 (rules §8с.3, §8с.12): tier 2's, its
@@ -233,7 +233,7 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	while counts[SKIRMISH] > 0 and fighting_sec(counts) > limit:
 		counts[SKIRMISH] -= 1
 		plan.removed_skirmishes += 1
-	var order := _order(counts, rng)
+	var order := _order(counts, rng, mini(SOFT_START.rooms(), counts[SKIRMISH] + counts[FIGHT]) if tier == 1 else 0)
 	var total := order.size()
 	var middle := ceili(total / 2.0)
 	var forks := _fork_points(total, knob.call("forks"))
@@ -418,7 +418,7 @@ func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments
 			# A skirmish or a fight next to no elite room (§8а.3 first), the rooms on
 			# both sides of the fork counted.
 			var turn := fighting.filter(func(index: int) -> bool:
-				return (rooms[index]["type"] == SKIRMISH or rooms[index]["type"] == FIGHT) and not _elites_around(index, false))
+				return (rooms[index]["type"] == SKIRMISH or rooms[index]["type"] == FIGHT) and not _elites_around(index, false) and not SOFT_START.covers_index(self, index))
 			if not turn.is_empty():
 				var index: int = turn[rng.randi_range(0, turn.size() - 1)]
 				edit["edit"] = EDIT_ELITE
@@ -435,7 +435,7 @@ func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments
 ## a fighting room is left, never two elites brought together.
 func _vent_removable(fighting: Array) -> Array:
 	return fighting.filter(func(index: int) -> bool:
-		return rooms[index]["type"] == SKIRMISH and fighting.size() > 1 and not _elites_around(index, true))
+		return rooms[index]["type"] == SKIRMISH and fighting.size() > 1 and not _elites_around(index, true) and not SOFT_START.covers_index(self, index))
 
 
 ## R-57 (rules §8г.20): the places the vents' stretch after the fork behind room
@@ -464,8 +464,8 @@ func _elites_around(index: int, removed: bool) -> bool:
 
 
 ## The fighting rooms in an order the rules allow: not an elite or the horde
-## first, the horde in the second half, no two elites one after the other.
-static func _order(counts: Dictionary[StringName, int], rng: RandomNumberGenerator) -> Array[StringName]:
+## first, the horde in the second half, no two elites one after the other; §8ят: none in the first `soft`.
+static func _order(counts: Dictionary[StringName, int], rng: RandomNumberGenerator, soft: int = 0) -> Array[StringName]:
 	var bag: Array[StringName] = []
 	for type: StringName in FIGHTING:
 		for i in counts[type]:
@@ -477,15 +477,15 @@ static func _order(counts: Dictionary[StringName, int], rng: RandomNumberGenerat
 			var keep: StringName = order[i]
 			order[i] = order[j]
 			order[j] = keep
-		if allowed(order):
+		if allowed(order, soft):
 			return order
 	return _example(counts)
 
 
-## True when `order` (the fighting rooms) keeps the rules of §8а.3: it starts
-## with a skirmish or a fight when there is one; the horde is in the second half;
-## no elite comes right after an elite (the middle rest between two is enough).
-static func allowed(order: Array[StringName]) -> bool:
+## True when `order` (the fighting rooms) keeps the rules of §8а.3: it starts with a skirmish or a fight when
+## there is one; the horde is in the second half; no elite comes right after an elite (the middle rest between
+## two is enough); §8ят: the first `soft` (tier 1's soft rooms) skirmishes and fights only.
+static func allowed(order: Array[StringName], soft: int = 0) -> bool:
 	var total := order.size()
 	if total == 0:
 		return true
@@ -495,7 +495,7 @@ static func allowed(order: Array[StringName]) -> bool:
 		return false
 	for index in total:
 		var type := order[index]
-		if type == HORDE and index < total / 2:
+		if (type == HORDE and index < total / 2) or (index < soft and type != SKIRMISH and type != FIGHT):
 			return false
 		if type == ELITE and index > 0 and order[index - 1] == ELITE and index != middle:
 			return false
@@ -617,7 +617,7 @@ func decrees() -> Array[StringName]:
 
 
 ## The rooms (indices from 0, from `from` on) that may hold a decree (§8ям.1):
-## the ordinary fighting rooms but the tier's first fighting room.
+## the ordinary fighting rooms but the tier's first fighting room (§8ят: tier 1's soft rooms).
 func decree_places(from: int) -> Array[int]:
 	var out: Array[int] = []
 	var first := -1
@@ -626,7 +626,7 @@ func decree_places(from: int) -> Array[int]:
 			first = index
 			break
 	for index in range(maxi(from, 0), rooms.size()):
-		if index != first and Decree.fits(rooms[index]["type"]):
+		if index != first and not SOFT_START.covers_index(self, index) and Decree.fits(rooms[index]["type"]):
 			out.append(index)
 	return out
 

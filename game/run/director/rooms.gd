@@ -381,6 +381,7 @@ func _start_tier_room() -> void:
 		# Rules §8а.6: in the vents the creeps come out of ambush, nearer the hero.
 		wave.ambush = d.run.path == TierPlan.VENT
 	var is_fight := not d._room_waves.is_empty()
+	var soft := TierPlan.SOFT_START.enter(d.run, _fighting_ordinal(), d._player_health().hp if d._player_health() != null else -1.0)
 	d._room_info = {
 		# Rules §8с.1: the tier (1; 2 the workshops) and how many the run may go through.
 		"level": d.run.level,
@@ -393,8 +394,7 @@ func _start_tier_room() -> void:
 		"layout": layout.id,
 		"waves": waves.size(),
 		"type": type,
-		# Rules §8а.8 (R-36): only the place is borrowed from a neighbour's pool;
-		# the enemies, the rewards and the scrap go by the path the player chose.
+		# Rules §8а.8 (R-36): only the place is borrowed from a neighbour's pool; the enemies, rewards, scrap go by the chosen path.
 		"path": d.run.path,
 		"place_path": pick["path"],
 		"template": pick["template"],
@@ -402,8 +402,8 @@ func _start_tier_room() -> void:
 		"tier_room": d.run.room,
 		"tier_rooms": d.run.tier.size(),
 		"second_half": second,
-		# §8як.17: its number among the tier's fighting rooms (0 a rest, the boss).
-		"ordinal": _fighting_ordinal(),
+		# §8як.17: its number among the tier's fighting rooms (0 a rest, the boss); §8ят: soft 1 a soft one.
+		"ordinal": _fighting_ordinal(), "soft": 1 if soft else 0,
 		# Rules §8ям (task 31): its decree's id, &"" none.
 		"decree": decree_id if d._decree != null else &"",
 		# Rules §8а.16: the next room's type is known (a fork chooses its place, not
@@ -696,6 +696,9 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 	# (the inspector one a wave by its rule, Workforce.compose_mix).
 	if not (workers and Workforce.mix_on()):
 		rows = TierPlan.role_shares(rows, _fighting_ordinal(), second, d.run.rng(RunDirector.STREAM_TIER + 14), workers)
+	# Rules §8ят: tier 1's soft room - the brute's, the jumper's and the kamikaze's places creeps (the count as it was).
+	if TierPlan.SOFT_START.covers(d.run.level, _fighting_ordinal()):
+		rows = TierPlan.SOFT_START.creeps_only(rows)
 	if workers:
 		rows = _with_workshop_roles(rows, roles)
 	# §8ям.12а: the room's decree's own waves in their place (Тяжёлое решение's heavies).

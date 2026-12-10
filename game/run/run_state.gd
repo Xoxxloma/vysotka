@@ -36,6 +36,8 @@ var crossings_shown: Array[StringName] = []
 var request_left: int = 0
 ## «Трофейщик» (§8яс.11): the share of a scrap's bonus not yet a whole one, carried on.
 var scavenger_carry: float = 0.0
+## Rules §8ят.6: the health he entered tier 1's fourth fighting room with (-1: not reached).
+var hp_fight4: float = -1.0
 ## Rules §8м.5 (task 18): the health «Подпитка» gave back this run.
 var feed_healed: float = 0.0
 ## Task 13 (§8д.4, R-68): the assemblies the run's rooms were set with so far.
