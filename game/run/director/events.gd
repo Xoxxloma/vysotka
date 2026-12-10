@@ -258,7 +258,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			_event_psychosis(-ResidentEvents.tuned(&"event/radio/tune_psychosis"), info)
 		[ResidentEvents.QUEUE, &"opt_1"]:
 			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/queue/price")), info)
-			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks)
+			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks, Styles.held_back(d.run, true))
 			d._upgrades_drawn += 1
 			if not ids.is_empty():
 				d.grant_upgrade(ids[0])

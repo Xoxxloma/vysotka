@@ -160,6 +160,36 @@ func test_two_leading_places() -> bool:
 	return true
 
 
+## Task 45.1 (the author: «странная карта, будто баг» - «Заявка» the run's first
+## choice): «Заявка» in a choice only once a style leads (§8яс.3), the card naming
+## it («по 2 карты стиля «Стрелок»»); never a gift («Фора», the queue's); with
+## the styles off never.
+func test_the_request_waits_for_a_leading_style() -> bool:
+	_step(2)
+	var run := RunState.new()
+	var offered := 0
+	for seed_value in 300:
+		offered += 1 if Styles.draw_upgrades(run, _rng(seed_value)).has(Styles.REQUEST) else 0
+	check_eq(offered, 0, "45.1 no style yet: «Заявка» in none of 300 choices")
+	check_eq(Styles.held_back(run), [Styles.REQUEST] as Array[StringName], "held back")
+	Styles.take(run, &"tsiatim")
+	check_eq(Styles.leading(run), Styles.SHOOTER, "control: the shooter leads")
+	for seed_value in 300:
+		offered += 1 if Styles.draw_upgrades(run, _rng(seed_value)).has(Styles.REQUEST) else 0
+	check(offered > 0, "45.1 a style leads: «Заявка» in a choice (%d of 300)" % offered)
+	check(Styles.held_back(run).is_empty(), "not held back now")
+	var card := Styles.marked(Upgrades.card(Styles.REQUEST), run)
+	check_eq(card["line"], "следующие 2 выбора — по 2 карты стиля «Стрелок»", "45.1 the card names the leading style")
+	check_eq(Upgrades.line(Styles.REQUEST), "следующие 2 выбора — по 2 карты ведущего стиля", "its line with no run: the catalog's")
+	var gifts := 0
+	for seed_value in 300:
+		gifts += 1 if Upgrades.draw(run.upgrades, _rng(seed_value), [], Styles.held_back(run, true)).has(Styles.REQUEST) else 0
+	check_eq(gifts, 0, "45.1 a gift («Фора», the queue's) never «Заявка»: it would do nothing")
+	Tuning.add_modifier(SOURCE, Styles.KEY, Tuning.Op.SET, 0.0)
+	check_eq(Styles.held_back(run), [Styles.REQUEST] as Array[StringName], "the styles off: no style leads, held back")
+	return true
+
+
 ## Step 1 (the default): the choice the very one of step 1 (85a95b56), roll for roll.
 func test_step_one_as_before() -> bool:
 	_step(1)

@@ -89,7 +89,7 @@ func _give_head_start() -> void:
 	if count <= 0 or not d.rewards_on():
 		return
 	for index in count:
-		var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_HEAD_START + index), d._run_perks)
+		var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_HEAD_START + index), d._run_perks, Styles.held_back(d.run, true))
 		if ids.is_empty():
 			break
 		grant_upgrade(ids[0])

@@ -22,6 +22,9 @@ const AGILE := &"agile"
 const SHOOTER := &"shooter"
 const ORDER: Array[StringName] = [HEAVY, AGILE, SHOOTER]
 const NAMES: Dictionary[StringName, String] = {HEAVY: "Тяжеловес", AGILE: "Ловкач", SHOOTER: "Стрелок"}
+## «Заявка» (cards/neutral.gd, dev1's): two places of the leading style in the next choices.
+const REQUEST := &"request"
+const NEUTRAL := preload("res://run/cards/neutral.gd")
 ## The cards of a style its path counts to (its rung at step 2).
 const STEP := 3
 const KEY := &"upgrade/styles"
@@ -148,6 +151,17 @@ static func crossing_due(run: RunState) -> StringName:
 	return &""
 
 
+## Task 45.1 (the author: «странная карта, будто баг»): the cards a draw in `run`
+## holds back - «Заявка» while no style leads (§8яс.3: before the first card of
+## one; it names that style), and from a gift (`gift`: «Фора», the queue's - not
+## chosen, it would do nothing: no Styles.take).
+static func held_back(run: RunState, gift: bool = false) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if gift or leading(run) == &"":
+		out.append(REQUEST)
+	return out
+
+
 ## §8яс («Заявка», dev1's): the leading style's places in a choice - 2 while it lasts.
 static func leading_slots(run: RunState) -> int:
 	return 2 if run != null and step() >= 2 and run.request_left > 0 else 1
@@ -155,12 +169,14 @@ static func leading_slots(run: RunState) -> int:
 
 ## A choice of upgrades in `run` by `rng` (Upgrades.draw with all the styles have):
 ## the teacher's perks `perks` and the open crossings in the bag, the leading
-## style's places, a due crossing's place (marked shown), `exclude` out.
+## style's places, a due crossing's place (marked shown), `exclude` and held_back out.
 static func draw_upgrades(run: RunState, rng: RandomNumberGenerator, perks: Array[StringName] = [], exclude: Array[StringName] = []) -> Array[StringName]:
 	var extras: Array[StringName] = perks.duplicate()
 	extras.append_array(open_crossings(run))
 	var due := crossing_due(run)
-	var ids := Upgrades.draw(run.upgrades, rng, extras, exclude, leading(run), leading_slots(run), due)
+	var out := exclude.duplicate()
+	out.append_array(held_back(run))
+	var ids := Upgrades.draw(run.upgrades, rng, extras, out, leading(run), leading_slots(run), due)
 	if due != &"" and ids.has(due):
 		run.crossings_shown.append(due)
 	return ids
@@ -194,13 +210,19 @@ static func label(id: StringName, run: RunState) -> String:
 	return "%s %d/%d" % [NAMES[style], taken, STEP]
 
 
-## `card` (CardChoiceScreen's dictionary) with its «style» line in `run` when it has one.
+## `card` (CardChoiceScreen's dictionary) with its «style» line in `run` when it has
+## one; «Заявка»'s line with the leading style's name (task 45.1).
 static func marked(card: Dictionary, run: RunState) -> Dictionary:
-	var text := label(StringName(card.get("id", &"")), run)
-	if text.is_empty():
+	var id := StringName(card.get("id", &""))
+	var text := label(id, run)
+	var lead := leading(run) if id == REQUEST else &""
+	if text.is_empty() and lead == &"":
 		return card
 	var out := card.duplicate()
-	out["style"] = text
+	if not text.is_empty():
+		out["style"] = text
+	if lead != &"":
+		out["line"] = NEUTRAL.request_line(NAMES[lead])
 	return out
 
 

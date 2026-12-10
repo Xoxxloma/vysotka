@@ -6,13 +6,15 @@
 ##     the modules scrapped; its fraction carried to the next, RunState.scavenger_carry).
 ##   «Заявка» - the leading style's two places in the next two choices of upgrades
 ##     and augmentations (run.request_left, Styles.leading_slots; a reroll the same choice).
+##     Task 45.1 (the author: «странная карта, будто баг»): in a choice only once a
+##     style leads, its name on the card (Styles.held_back, Styles.marked); never a gift.
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
 	{"id": &"scavenger", "title": "Трофейщик", "style": &"", "times": 1,
 		"text": "лом за комнату +20%"},
 	{"id": &"request", "title": "Заявка", "style": &"", "times": 1,
-		"text": "в двух следующих выборах — по две карты ведущего стиля"},
+		"text": "следующие 2 выбора — по 2 карты ведущего стиля"},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
@@ -33,9 +35,17 @@ static func line(id: StringName) -> String:
 		&"scavenger":
 			return "лом за комнату +%d%%" % Upgrades._percent(Upgrades.powered(&"upgrade/scavenger"))
 		&"request":
-			var choices := roundi(Upgrades.tuned(&"upgrade/request_choices"))
-			return "в %s следующих выборах — по две карты ведущего стиля" % ("двух" if choices == 2 else str(choices))
+			return request_line()
 	return ""
+
+
+## «Заявка»'s line: in a choice `style` the leading style's name («стиля «Ловкач»»,
+## task 45.1); "" the catalog's, «ведущего стиля».
+static func request_line(style: String = "") -> String:
+	var choices := roundi(Upgrades.tuned(&"upgrade/request_choices"))
+	var few := choices % 10 >= 2 and choices % 10 <= 4 and not (choices % 100 >= 12 and choices % 100 <= 14)
+	var next := "следующий выбор" if choices == 1 else "следующие %d %s" % [choices, "выбора" if few else "выборов"]
+	return "%s — по 2 карты %s" % [next, "стиля «%s»" % style if not style.is_empty() else "ведущего стиля"]
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value).
