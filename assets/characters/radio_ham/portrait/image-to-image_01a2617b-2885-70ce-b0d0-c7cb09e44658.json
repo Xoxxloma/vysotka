@@ -1,0 +1,16 @@
+{
+  "id": "01a2617b-2885-70ce-b0d0-c7cb09e44658",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the character: keep this exact character design unchanged - face, hair, clothes, implants and colors. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. The character is an amateur radio operator. Expression: absorbed, a little absent-minded, kind. Make a portrait: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Lighting: warm light from an incandescent lamp to one side, soft warm glow on the face, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931793198,
+  "started_at": 1796931793217,
+  "finished_at": 1796931814339,
+  "expires_at": 1797191014339,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617b-2885-70ce-b0d0-c7cb09e44658_0.png?Expires=1797191014&Signature=kQyl1bdE80wPqbLB4K1AbphBmxMhm~ilT9EUmLIjJ4C~eAirNTXvgCZukq7gt5pfLS1l8vXawpYNbF37hdM7D7Vd2Is1R4P4TdPaPzewQXNjjpXcHnhamuI9~AmPAznFJWHLXw0RJ8xNdJnL-4oK0n5sMWcPv5lXubBanAbjbM8koGgp7W5jAJDZBSTZgX3Z~sJc89WpVbnD1w-EnJhynDgSU9AJdB0VYldhXoe4-utzXkihYPQU3TSrhVIpaVfOhD1AWc~-r288IS7MxtPF6TzdeUa2suQraI9IblkQg6MA7dPq1eNHnuyvE2mQEPxXU8TwVD0tNeMtFEzweG6K0w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

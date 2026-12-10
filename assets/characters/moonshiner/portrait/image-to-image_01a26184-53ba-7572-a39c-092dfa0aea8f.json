@@ -1,0 +1,16 @@
+{
+  "id": "01a26184-53ba-7572-a39c-092dfa0aea8f",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, headwear, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. He is bald on top with a thin fringe of white hair, a short white beard, a round mechanical eye implant. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: sly, knowing half-smile. Lighting: warm soft light from one side, no colored rim light, no glowing outline, no lamp in the frame. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing behind the character. No red color anywhere. No text, no letters, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796932393660,
+  "started_at": 1796932393683,
+  "finished_at": 1796932410287,
+  "expires_at": 1797191610287,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26184-53ba-7572-a39c-092dfa0aea8f_0.png?Expires=1797191610&Signature=oS~-gUTx4r3EnVK~BISnbXGj65m0vvL1jVAR5u9jImotk549244q3DVhESEtU04JbD6-vp5lpjocZXWPqlFZKtd9TQ7HxCUWVa2N2pWrtA~ssebI3rhPXXWK2fkHGhrEe5u48wr5ibQIolgs9-6d7MrWrRt45xAXmA8OfdumVn9mOQoSyutL-1wgC3iD7AwjC5gbCQiK5t5UcR8n3-9nvN~F2~d3Rs2liKo08MzVJTzX6pFt9IJJ1yECw2E-6fFdR4jgcb3VjrsvvPm8bzJbROb0zA-OQqXAWMAazpklaWHkbgaoZDI7G-3QH3P2CaMBq0jJl5RDgD5h7IbjOnTWqg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a26181-c24d-75e7-8269-a4c5f3f0a3f1",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact cat as a dialogue portrait, very close to this image: the same fat round tabby cat sitting on the floor, the same pose, the same real cat proportions - a big round body, short neck, small head, short front legs - the same face, eyes, stripes, the knitted sweater, the vest and the collar with the small transmitter. Do not make him humanlike: no shoulders, no human torso, no human pose. Frame: the sitting cat from just above the ears down to the front paws, the cat fills most of the square frame, seen slightly from above as in the original. Warm soft light from one side. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796932225567,
+  "started_at": 1796932225662,
+  "finished_at": 1796932246716,
+  "expires_at": 1797191446716,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26181-c24d-75e7-8269-a4c5f3f0a3f1_0.png?Expires=1797191446&Signature=C2Y3lARgAZdbOrFjUGIn5D~EzppwUU8d1OgZ1AUkS18x6w7FUsktwoiH7Anzu5ABYRy6MAys71gAHUvSIQvhjoIASUkFVjT8gGNMXINMZDGmGYa6Qnb8Y1VymJmimUPq68zndZ6rvtQ2ydP~4neQ2jPSyHCSCrfBTN1k5vai5f-uKs~qYoLhKnFoxSOexfOg1QLj~hfLD2dkgYv~vwaRBXZuCmvHdSpXrq0kgOrxcFcLkuM7LRRIwg3s5esuTGwxIe4SqaHQDpoiD-xbKcKEEwMOnO7RuLmpjgb7TkTT9y8Zx1tGsWneAXalmSG2D9GkkoekdAksjXdX69C5SlSxFw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

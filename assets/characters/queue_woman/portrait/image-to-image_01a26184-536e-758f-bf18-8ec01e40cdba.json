@@ -1,0 +1,16 @@
+{
+  "id": "01a26184-536e-758f-bf18-8ec01e40cdba",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, headwear, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: tired, impatient, lips pressed. Lighting: cold dim grey-blue light from above, no colored rim light, no glowing outline, no lamp in the frame. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing behind the character. No red color anywhere. No text, no letters, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796932393311,
+  "started_at": 1796932393471,
+  "finished_at": 1796932408150,
+  "expires_at": 1797191608150,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26184-536e-758f-bf18-8ec01e40cdba_0.png?Expires=1797191608&Signature=X4Sd32vSnaqIPmNekbYn6HfuoM4GwvgxRYPJZ4vghUbdIRepoOF0GHL8-lPaYAI0X0i53cJCiZ77uFPoBaZx~YVvrq~xrZnlwntrq5me0GRCdhk8poDFd7QgARL38zP4YneccbhJslC1AJhY1kSsaqk6Ig7OtKEi-IKM7lYErGLfEDQoKysox0xkqiTtHUKH0R6UI5ducafGGK1rm5zqqHg1EWhjS3sIP7s-8iBvKK6hjcQfuyQ8T3WhjRXYheUeTDVQ9~Llj0ilOHTlEYp271~EsigtCs-8G7n63CCtyRdl0sojQ3GF07aPlK0AU3xGX75xERduX~2GygexLzDBLw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

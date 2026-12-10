@@ -1,0 +1,16 @@
+{
+  "id": "01a2617b-283e-7079-8f03-cd1e8ea5221f",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the character: keep this exact character design unchanged - face, hair, clothes, implants and colors. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. The character is an old moonshiner from a communal kitchen. Expression: sly, knowing half-smile. Make a portrait: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Lighting: warm light from an incandescent lamp to one side, soft warm glow on the face, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931792692,
+  "started_at": 1796931792749,
+  "finished_at": 1796931811535,
+  "expires_at": 1797191011535,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617b-283e-7079-8f03-cd1e8ea5221f_0.png?Expires=1797191011&Signature=EYTSXJYOGqvpnKH7~LXJrpds26lIdM1HzMJtcVGI~Q-KikZO59zCw8fFBQ3OCbakahVUArTzeQqL95fVI3gtrmbnCuu7Gs~yIX8hq6y1zmOqPFGRZm6Mq2TQoqgfxY8-zFerj-uehG2HWeMQjOhbTiMRj27dTH9~wNFnyToPIufdf5RUkavRlTaH0T8gurb8Vowl3Ziv18l7Xp87vaxx4UdJ4d~pwY7y~91pi-SI9UB1CD3mCAr8TfAgYQQKd3nenP-4PmXmTfT9u8YlM-dKcjzPFrCehlXn2JZ5UQt2CMtwmTc6AdJvcCNxqTzpEzLbEUSntbcNJW9vUg2bxVNsng__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

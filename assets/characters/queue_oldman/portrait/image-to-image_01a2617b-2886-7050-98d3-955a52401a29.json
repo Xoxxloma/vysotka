@@ -1,0 +1,16 @@
+{
+  "id": "01a2617b-2886-7050-98d3-955a52401a29",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the character: keep this exact character design unchanged - face, hair, clothes, implants and colors. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. The character is an old man, the last in a ration queue. Expression: grumpy, suspicious squint. Make a portrait: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Lighting: cold dim light from a bare fluorescent tube above, cool grey-blue tones, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931793425,
+  "started_at": 1796931793439,
+  "finished_at": 1796931818674,
+  "expires_at": 1797191018674,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617b-2886-7050-98d3-955a52401a29_0.png?Expires=1797191018&Signature=bzq0fcPzUkcljaYfGvEXTZa~6~W1JL1VsVpek63-Bk5gXpvVzNtJUJEQ6GDAVZgVIedn1M-ccJw6dZwfrjXf6tXoieI~fW8h-Ck8bu-CJwCvEhkLwHS0vvXsxpdqnJmMs6wg~YFC2Bnc3R2RLJrbr5fPCo0eAu5Yms1g47gAeAHTCaizq3wpb7DC8ZwowHjxDyIfi624Bneybaa7XfNcv3b0pmw-P5QU2pSAyIE1OnBYn81AfFa~yjSjYXBTE3rHCBjxOjc9jqdci3q7-D1Y2iyRgYk-lbjqwvVqiABdKv0P2jui4uzBhT9QEUrD8Fknhr6aHmRk9GYYDFETKINKFw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
