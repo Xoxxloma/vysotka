@@ -1,0 +1,16 @@
+{
+  "id": "01a260f7-26d4-7005-8f15-cc2aa071eb85",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old wooden work desk from a Soviet megablock in the year 2091: a thick dark brown wooden top, scratched, with soldering burn marks and old cup rings, four square wooden legs, a single drawer at one side, open space underneath for the knees. The top is clear except a soldering iron in a small stand and a coil of copper wire at one back corner. A grey cable taped along one leg. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796923140433,
+  "started_at": 1796923140472,
+  "finished_at": 1796923163711,
+  "expires_at": 1797182363711,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a260f7-26d4-7005-8f15-cc2aa071eb85_0.png?Expires=1797182363&Signature=IBPctr4hRFMYlUHruQzg1qHtXKYYzX404OicpX-ZQouPRNT20AKdFYFXrFUspPOKNbCPYvo~MQ86P-Fc4bn4OCDs6X6inlvhhPYX2ZXayl9dYe3ScIpL9JgcnL5VkOxfINLtwDiFBJu2Juk9Xt8Aea2-4mvGD-8-Kz0bFyieh6gZErYDxY3J5fKODPyPvu9wESzTEaR2ReDH5fCxsfagBz0E3Kd8sco75UiildmBnjHz54az21n6avcJRqr7Y4WgfxP4Tzvn0p8V1uJdcGz-YzP5IHtKTThZRlZVzSlrU733sYb2eVoxMg-Bf-uTizW4V7~1xBpM7tg6ymwVPjbikw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

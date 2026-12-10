@@ -1,0 +1,16 @@
+{
+  "id": "01a260f7-26df-7526-869c-7a2c5cada920",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A storeroom issue counter from a Soviet megablock in the year 2091: a long counter with a top of dark worn wooden planks on a grey steel frame, its front panel of scratched and dented grey steel sheet, a hinged wooden flap at one end, a cheap grey steel terminal with a small dull amber screen bolted at the other end, an old ledger book and a rubber stamp beside it. The rest of the top is clear. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796923140424,
+  "started_at": 1796923140481,
+  "finished_at": 1796923165126,
+  "expires_at": 1797182365126,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a260f7-26df-7526-869c-7a2c5cada920_0.png?Expires=1797182365&Signature=X8Rprk49mdJiJ8k7EYyZn8CvQ0Og2iOhxjA5USoy4OvMmOQFScAgDSl1ny94qTws4VaXXo-MjpzkmH9fWixidjh5tqwiqMPeM2b6tbrX9QuFZLwSuySbpU-4P1GIG3qHaWsgCKDQr8MLT1WbqIizaYVfVxyJOUGxKKPSJiI3KIf0Wmx2ry6D4mopN-JsP3lSeyfB00JQSv~cjIU3dbAPTvlNA4XSJkonzdgfSVKCAhrP93FY8T7fghQy37QXnELMVBzltUv6nGcHCtGvAzUR1lXjummFJl9dCsZl7iev7fkQeSreVbHAl6HcT5lGnHNf0re3nFmGuI85EgkfJ68n0A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

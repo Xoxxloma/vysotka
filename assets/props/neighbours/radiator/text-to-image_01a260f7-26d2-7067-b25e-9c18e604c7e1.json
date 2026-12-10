@@ -1,0 +1,16 @@
+{
+  "id": "01a260f7-26d2-7067-b25e-9c18e604c7e1",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A cast-iron ribbed heating radiator from a Soviet megablock in the year 2091: eight thick sections painted dull grey-green many times over, the paint peeling to rust in places, grey steel pipes and a valve at the ends, a small grey steel thermostat box with a dull amber dial wired to its side and patched with black tape, a faded grey cloth rag hanging over the top to dry. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796923139981,
+  "started_at": 1796923140002,
+  "finished_at": 1796923164917,
+  "expires_at": 1797182364917,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a260f7-26d2-7067-b25e-9c18e604c7e1_0.png?Expires=1797182364&Signature=AjZN5ulH1Y24EWUnQByPE5qK~9nvu8dsjcZgokyBHYfj3CcfvaWKNt~2v61-vHw9HtKNQDmG6D74xTb1zZyJiatQ2-NeYLYDQk4mGX2Az4eMPq3-hmpNTh1TOOQt-8rb86ZimB3nFhO-crHRl4J~pTiPEyUW-MhYf07-9ik-GuORflL63EvRyONz~J4hJyg7M~cDJHGRKDg2788s5prMZEdzyGFRmIw2QKkSM0nloy5Pf4bwiW2lpenmVABvED3pdIbnGHvh4nxRMBbVe6N4rEdM9krWHT7A6zbTJGiEWYfyQmpE8hhLU4oOUgrmZj0I4l46N1AfvAJmwgryrj8lnQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
