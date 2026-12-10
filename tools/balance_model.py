@@ -139,7 +139,7 @@ CARDS = {
     "chronotrail": ("L", 6, 1, [("extra", "+", 10.0 * 0.45)]),
     "recoil": ("S", 6, 1, [("dodge", "+", 0.08)]),
     "damper": ("T", 7, 2, [("", "cut", 0.23)]),          # x0.77 a take
-    "dodge": ("L", 7, 1, [("", "cut", 0.60 * 0.8 * DASH["L"])]),   # -60 % for 0.8 s after a dash, on average
+    "dodge": ("L", 7, 1, [("", "cut", 0.60 * 1.0 * DASH["L"])]),   # -60 % for 1 s after a dash, on average (f4e02139)
     "cover": ("S", 7, 1, [("", "cut", 0.40 * STYLES["S"]["far"])]),   # -40 % while far, on average
     "tumbler": ("T", 8, 1, [("stand_cut", "+", 0.20), ("stand_dmg", "=", 0.15)]),
     "hard_landing": ("L", 8, 1, [("after_dash", "+", 0.5 * 2.0)]),
