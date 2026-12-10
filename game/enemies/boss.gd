@@ -249,7 +249,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/concierge/check_windup_late": 0.6,
 	&"boss/concierge/check_min": 4.0,
 	&"boss/concierge/check_max": 6.0,
-	&"boss/concierge/check_first": 5.0,
+	&"boss/concierge/check_first": 1.0,  # §7а.12 (23b5abb3): was 5 - her first combo the round or the check
 	&"boss/concierge/check_every": 14.0,
 	&"boss/concierge/check_not_before_change": 5.0,
 	&"boss/concierge/check_stun": 2.0,
@@ -965,7 +965,7 @@ func whistle_may() -> bool:
 ## Her check of documents may come: its time, not in her turn's last seconds, room for its wave.
 func check_may() -> bool:
 	var late := _switch_left <= glitch_seconds() + tune(&"boss/concierge/check_not_before_change")
-	return _check_wait <= 0.0 and not late and roundi(tune(&"boss/creeps_max")) - _my_creeps().size() >= roundi(tune(&"boss/concierge/check_min")) and not _doors().is_empty()
+	return _check_wait <= CHECK_SLACK and not late and roundi(tune(&"boss/creeps_max")) - _my_creeps().size() >= roundi(tune(&"boss/concierge/check_min")) and not _doors().is_empty()
 
 
 func _windup(blow: StringName) -> void:
@@ -1801,6 +1801,8 @@ const COLOR_LINE := Color(0.92, 0.93, 0.95)
 const SHIELD_ALPHA := 0.22
 const LEAVE_AT := 0.8
 const LOOK_AGAIN_SEC := 0.25
+## Her check's wait counted down to its first pick (check_first = her pause) within a frame's float.
+const CHECK_SLACK := 0.01
 ## Her big blows: the pause after each is a window to punish her (§7а.2).
 const WINDOW_BLOWS: Array[StringName] = [SLAM, BOIL, MOP, COLLAPSE]
 ## §7а.6, her lines: a caption over her for LINE_SEC at her change, when she

@@ -343,3 +343,16 @@ func _hold(seconds: float, at: Vector3) -> void:
 		waited += FRAME
 		_player.global_position = at
 		_player.health.heal(1000.0)
+
+
+## §7а.12 (23b5abb3, the lead: check_first 5 -> 1): her check may come at her first
+## move after her change (her pause boss/recover) - her first combo the round or the
+## check at random, her shield in phase 1 (at 5 s her round took the check's time).
+func test_her_check_may_come_at_her_first_move() -> bool:
+	var boss := _begin()
+	await physics_frames(2)
+	boss.become(Boss.CONCIERGE)
+	boss.own_moves = false
+	await _hold(boss.tune(&"boss/recover"), AT + Vector3(0.0, 0.0, 6.5))
+	check(boss.check_may(), "§7а.12 her check may come at her first move (check_first %.1f)" % boss.tune(&"boss/concierge/check_first"))
+	return true
