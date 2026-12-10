@@ -5,7 +5,7 @@
 ##   - the islands decree/flood_islands 3-5 platforms ~2.5 x 2.5 m, stepped onto;
 ##   - «Разрядник» in this room strikes every enemy in the water too (a chain link's damage); one on an island not;
 ##   - the record: the hero's share of time on the islands, the dashes spent.
-## By F1 (decree/force 4) in tier 2's first fighting room (run/start_tier 2, the tier's plan). Read by
+## By F1 (decree/force at the flood's place in the game's order: 4, 3 since 8yap.1 took «Очередь» out) in tier 2's first fighting room (run/start_tier 2, the tier's plan). Read by
 ## game-developer-3's names: director.decree() - islands (Rect2s of the room), in_water(at), counters; the
 ## hero's get_dash_charges(); an enemy's pace(). The chain's shot stood for by its event (Events.drum_fired,
 ## outcome module, module chain) - the room's answer to it is what 8yam.9 adds.
@@ -166,7 +166,7 @@ func test_the_flood_slows_the_enemies_and_carries_the_chain() -> bool:
 ## Tier 2 with decree/force 4: up the stairs, to the first room the flood takes; the flood, or null.
 func _to_the_flood(run_seed: int) -> Object:
 	MetaStore.reach_tier(2)
-	await start_main(run_seed, KNOBS)
+	await start_main(run_seed, KNOBS.merged({&"decree/force": _force_of(&"flood")}, true))
 	no_hit_stop()
 	keyboard_device()
 	await physics_frames(5)
@@ -267,3 +267,8 @@ func _up_the_stairs() -> bool:
 		await physics_frames(1)
 	await physics_frames(3)
 	return int(director.run.room) == 1
+
+
+## F1's decree/force for `id`: its place in the game's own order (8yap.1 took «Очередь» out of it).
+static func _force_of(id: StringName) -> float:
+	return float(Decree.ORDER.find(id) + 1)

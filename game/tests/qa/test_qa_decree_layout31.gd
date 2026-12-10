@@ -27,12 +27,14 @@ const SEEDS := 150
 const FROM_SEED := 31500
 
 
-## The decrees the game has: all seven once decree/force 7 gives the seventh (8yam.12a), the first six before.
+## The decrees the game has, in the rules' order: heavy once it came (8yam.12a), «Очередь» till it went (8yap.1,
+## task 35.2) - by Decree.exists().
 func _all() -> Array[StringName]:
-	knob(&"decree/force", float(ALL.size()))
-	var seventh := Decree.forced() == ALL[-1]
-	unknob(&"decree/force")
-	return ALL.duplicate() if seventh else ALL.slice(0, ALL.size() - 1)
+	var out: Array[StringName] = []
+	for id in ALL:
+		if Decree.exists(id):
+			out.append(id)
+	return out
 
 
 ## 33.4 in the game: a decree's rooms by their type (game-developer-3's Decree.fits_room).

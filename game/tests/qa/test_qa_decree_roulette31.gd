@@ -4,7 +4,7 @@
 ##   - each shot a chamber drawn at random: the active ones and the cursed one (if open); never an empty or a
 ##     sealed one; a passive drawn - a misfire as ever; the cursed one's weight decree/roulette_cursed_weight 1
 ##     (2 - «рулетка на максимум»).
-## By F1 (decree/force 5) in tier 2's first fighting room, kept in its fight by a creep standing in its corner.
+## By F1 (decree/force at the roulette's place in the game's order: 5, 4 since 8yap.1) in tier 2's first fighting room, kept in its fight by a creep standing in its corner.
 ## The knobs' values against their bases (the decree's modifiers); a punch on a creep by the keys; the draw
 ## asked 400 times as the drum asks it before a shot (DrumController.draw(drum, rng), game-developer's):
 ## never empty, the cursed one only open, its share by its weight - 1, then 2.
@@ -170,7 +170,7 @@ func _check_draws(weight: float) -> void:
 ## creep standing in a far corner, the rest killed, no more waves); the decree, or null.
 func _to_the_decree(id: StringName, run_seed: int, extra: Dictionary = {}) -> Object:
 	MetaStore.reach_tier(2)
-	await start_main(run_seed, KNOBS.merged(extra, true))
+	await start_main(run_seed, KNOBS.merged({&"decree/force": _force_of(id)}, true).merged(extra, true))
 	no_hit_stop()
 	keyboard_device()
 	await physics_frames(5)
@@ -249,3 +249,8 @@ func _loop_shot() -> bool:
 	while fired.size() <= count and clock.now < until:
 		await physics_frames(1)
 	return fired.size() > count
+
+
+## F1's decree/force for `id`: its place in the game's own order (8yap.1 took «Очередь» out of it).
+static func _force_of(id: StringName) -> float:
+	return float(Decree.ORDER.find(id) + 1)

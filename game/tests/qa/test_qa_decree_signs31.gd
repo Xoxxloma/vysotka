@@ -41,12 +41,12 @@ func _stubs() -> void:
 		Decree.scripts[id] = stub
 
 
-## 8yam.3 and 5: the queue forced (decree/force 3) in room 1 - the board's line, the plate 3 s, the mark by the
+## 8yam.3 and 5: «Уплотнение» forced (decree/force 2; the queue of before went with 8yap.1) in room 1 - the board's line, the plate 3 s, the mark by the
 ## wave counter while the fight goes on and none once cleared, no red; the room's record keeps it.
 func test_a_decree_announces_itself_and_is_recorded() -> bool:
 	_stubs()
 	# The tier's plan (run/structure 1): a decree takes an ordinary fighting room of it.
-	await start_main(31301, KNOBS.merged({&"decree/force": 3.0, &"run/structure": 1.0}, true))
+	await start_main(31301, KNOBS.merged({&"decree/force": float(Decree.ORDER.find(&"crowding") + 1), &"run/structure": 1.0}, true))
 	no_hit_stop()
 	await physics_frames(3)
 	var hud: Node = overlay.get(&"decree_hud")
@@ -68,9 +68,9 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 	while (hud == null or String(hud.call(&"plate_text")).is_empty()) and clock.now < until:
 		await physics_frames(1)
 	var began := clock.now
-	check_eq(StringName(director.call(&"decree_id")), &"queue", "control: the queue in a fighting room (decree/force 3), room %d" % int(director.run.room))
-	var name := ui_text(&"DECREE_QUEUE_NAME")
-	var rule := ui_text(&"DECREE_QUEUE_RULE")
+	check_eq(StringName(director.call(&"decree_id")), &"crowding", "control: «Уплотнение» in a fighting room (decree/force 2), room %d" % int(director.run.room))
+	var name := ui_text(&"DECREE_CROWDING_NAME")
+	var rule := ui_text(&"DECREE_CROWDING_RULE")
 	if hud != null:
 		var plate := String(hud.call(&"plate_text"))
 		check(plate.contains(name) and plate.contains(rule), "§8ям.3 the plate: its name and rule: «%s»" % plate.replace("\n", " / "))
@@ -78,7 +78,7 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 	# The boards' line.
 	var lines: Array[String] = []
 	for n in range(1, 6):
-		var key := "DECREE_QUEUE_BOARD_%d" % n
+		var key := "DECREE_CROWDING_BOARD_%d" % n
 		if ui_text(StringName(key)) != key:
 			lines.append(ui_text(StringName(key)))
 	var boards := 0
@@ -111,7 +111,7 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 	check(not logged.is_empty(), "control: room 1 in the run's log")
 	if not logged.is_empty():
 		var last: Dictionary = logged[-1]
-		check_eq(String(last.get("decree", "-")), "queue", "§8ям.5 the run's log: the room's decree")
+		check_eq(String(last.get("decree", "-")), "crowding", "§8ям.5 the run's log: the room's decree")
 		check(last.get("decree_stats") is Dictionary, "§8ям.5 the run's log: its counters")
 	# The playtest record's fields (playtest_export.gd - the lead: game-developer-3 puts them in with «Очередь»).
 	var record: Dictionary = PlaytestExport.summary(snapshot)
@@ -119,7 +119,7 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 	check(not rooms.is_empty(), "control: room 1 in the playtest record")
 	if not rooms.is_empty():
 		var room: Dictionary = rooms[-1]
-		check_eq(String(room.get("decree", "-")), "queue", "§8ям.5 the playtest record (playtest_*.json): the room's decree")
+		check_eq(String(room.get("decree", "-")), "crowding", "§8ям.5 the playtest record (playtest_*.json): the room's decree")
 		check(room.get("decree_stats") is Dictionary, "§8ям.5 the playtest record: the decree's counters")
 	Decree.scripts.clear()
 	await finish()

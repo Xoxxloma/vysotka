@@ -7,7 +7,7 @@
 ##     the floor under him heats - a spot from a dark amber to the danger's red, a haze;
 ##   - the enemies untouched;
 ##   - the record: the harm of standing.
-## By F1 (decree/force 6) in tier 2's first fighting room, the room kept in its fight by a creep standing in its
+## By F1 (decree/force at the jog's place in the game's order: 6, 5 since 8yap.1) in tier 2's first fighting room, the room kept in its fight by a creep standing in its
 ## corner (the decree ends with the room). Read by game-developer's names: the harm's hits tagged `jog`, the
 ## decree's JogHeat spot, its counters' idle_damage.
 extends "res://tests/qa/qa_base.gd"
@@ -252,7 +252,7 @@ func _drop_pickups() -> void:
 ## fight on (a creep standing in a far corner, the rest killed, no more waves); the decree, or null.
 func _to_the_decree(id: StringName, run_seed: int) -> Object:
 	MetaStore.reach_tier(2)
-	await start_main(run_seed, KNOBS)
+	await start_main(run_seed, KNOBS.merged({&"decree/force": _force_of(&"jog")}, true))
 	no_hit_stop()
 	keyboard_device()
 	await physics_frames(5)
@@ -320,3 +320,8 @@ func _up_the_stairs() -> bool:
 ## Where the way to the decree is (the check's log): the room, its type, decree, the director's state, a pause.
 func _note(what: String) -> void:
 	print("NOTE %s %s: room %s %s, decree %s, state %d, paused %s, t %.1f" % [get_script().resource_path.get_file(), what, room_label(), director.call(&"room_type") if director != null else "?", director.call(&"decree_id") if director != null else "?", int(director.state) if director != null else -1, tree.paused, clock.now if clock != null else -1.0])
+
+
+## F1's decree/force for `id`: its place in the game's own order (8yap.1 took «Очередь» out of it).
+static func _force_of(id: StringName) -> float:
+	return float(Decree.ORDER.find(id) + 1)

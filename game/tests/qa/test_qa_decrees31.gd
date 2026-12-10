@@ -47,21 +47,25 @@ func test_the_decrees_knobs_order_and_tiers() -> bool:
 	return true
 
 
-## The decrees the game has: all seven once decree/force 7 gives the seventh (8yam.12a), the first six before.
+## The decrees the game has, in the rules' order: heavy once it came (8yam.12a), «Очередь» till it went (8yap.1,
+## task 35.2) - by Decree.exists().
 func _order() -> Array[StringName]:
-	knob(&"decree/force", float(ORDER.size()))
-	var seventh := Decree.forced() == ORDER[-1]
-	unknob(&"decree/force")
-	return ORDER.duplicate() if seventh else ORDER.slice(0, ORDER.size() - 1)
+	var out: Array[StringName] = []
+	for id in ORDER:
+		if Decree.exists(id):
+			out.append(id)
+	return out
 
 
 func test_the_decrees_strings() -> bool:
-	for n in _order().size():
-		var decree := ORDER[n]
+	var order := _order()
+	for n in order.size():
+		var decree := order[n]
 		var part := String(decree).to_upper()
 		var name := ui_text(StringName("DECREE_%s_NAME" % part))
 		var rule := ui_text(StringName("DECREE_%s_RULE" % part))
-		check_eq(name.to_lower(), NAMES[n].to_lower(), "§8ям.3 DECREE_%s_NAME «%s»" % [part, NAMES[n]])
+		var named: String = NAMES[ORDER.find(decree)]
+		check_eq(name.to_lower(), named.to_lower(), "§8ям.3 DECREE_%s_NAME «%s»" % [part, named])
 		check(not rule.is_empty() and rule != "DECREE_%s_RULE" % part and not rule.contains("\n"), "§8ям.3 DECREE_%s_RULE one line: «%s»" % [part, rule])
 		var boards := 0
 		for k in range(1, 6):
@@ -69,7 +73,8 @@ func test_the_decrees_strings() -> bool:
 			if ui_text(StringName(key)) != key and not ui_text(StringName(key)).is_empty():
 				boards += 1
 		check(boards >= 2 and boards <= 3, "§8ям.3 %s: 2-3 board lines, %d" % [decree, boards])
-	for pattern: String in ["QUEUE_WAIT_%d", "QUEUE_NEXT_%d"]:
+	# The queue's own lines while it is in the game (8yap.1 took it out).
+	for pattern: String in (["QUEUE_WAIT_%d", "QUEUE_NEXT_%d"] if Decree.exists(&"queue") else []):
 		var key := pattern % 1
 		check(ui_text(StringName(key)) != key and not ui_text(StringName(key)).is_empty(), "§8ям.8 %s in the table" % key)
 	return true
