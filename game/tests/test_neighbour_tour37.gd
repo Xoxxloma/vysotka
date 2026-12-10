@@ -3,8 +3,9 @@
 ## tier 1's five in tier 1's vestibule, tier 2's four and the stray thing in tier
 ## 2's checkpoint, then the same again; no enemy in any. The first lap each
 ## neighbour's meeting talk whatever his save's mark, a greeting on the laps after.
-## The hero never dies there, psychosis stops short of the breakdown; event/tour 0
-## (TestCase's pin) the plan as before and the game's own rules.
+## The hero never dies there, psychosis stops short of the breakdown; the foreman's
+## competition its prize after his line, no rival. event/tour 0 (TestCase's pin)
+## the plan as before and the game's own rules.
 extends TestCase
 
 const SOURCE := &"test_neighbour_tour37"
@@ -166,6 +167,39 @@ func test_on_the_tour_no_death_no_breakdown() -> bool:
 	check(not PsychosisLoop.breaking(tree), "the tour's deal: no breakdown")
 	_close()
 	check_eq(Psychosis.ceiling, Psychosis.MAX, "the tour's ceiling gone with its director")
+	return true
+
+
+func test_the_foreman_s_competition_its_prize_with_no_rival() -> bool:
+	await _run(1.0, 3775)
+	(_director.get(&"_f1_part") as Node).call(&"start_tour", 2, 1)
+	await physics_frames(4)
+	check_eq(StringName(_director.room_info().get("event", &"")), ResidentEvents.FOREMAN, "control: the foreman's room")
+	var offered: Array[StringName] = []
+	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	var scrap := _director.run.scrap
+	await _opening()
+	check(_director.choose_event(&"opt_1"), "control: the competition taken")
+	var talk := _director.resident_talk()
+	if talk != null:
+		talk.end()
+	var rivals := 0
+	for step in 60:
+		await physics_frames(2)
+		var waves := _scene.get(&"waves") as WaveDirector
+		rivals = maxi(rivals, waves.get_enemies().size())
+		for node in tree.get_nodes_in_group(Enemy.GROUP):
+			if not EnemyWarmup.is_warmup(node):
+				rivals = maxi(rivals, 1)
+	check_eq(rivals, 0, "the tour: no shock-worker")
+	check_eq(_director.state, RunDirector.State.CHOOSE, "the tour: the prize's choice of an upgrade at once")
+	check_eq(offered.size(), Upgrades.choice_size(), "the prize's cards")
+	check(_director.run.scrap >= scrap + roundi(ResidentEvents.tuned(&"event/foreman/scrap")), "the prize's +scrap: %d from %d" % [_director.run.scrap, scrap])
+	if not offered.is_empty():
+		_director.take_upgrade(offered[0])
+	await physics_frames(2)
+	var doors := (_scene.get(&"arena") as Arena).get_doors()
+	check(not doors.is_empty() and doors[0].is_open(), "«Дальше» open after the prize")
 	return true
 
 

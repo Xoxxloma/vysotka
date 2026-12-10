@@ -293,12 +293,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			info["fists"] = gain
 			d._rewards_part._apply_reward_modifiers()
 		[ResidentEvents.FOREMAN, &"opt_1"]:
-			# §8ш.3: the competition - after his line, one on one with an elite shock-worker.
-			info["fight"] = true
-			if d._resident_talk != null and is_instance_valid(d._resident_talk):
-				d._resident_talk.finished.connect(d._start_foreman_fight, CONNECT_ONE_SHOT)
-			else:
-				d._start_foreman_fight.call_deferred()
+			_foreman_deal(info)
 		[ResidentEvents.STRAY_THING, &"opt_1"]:
 			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/psychosis"), info)
 			# §8ш.3: a note from reality (game-developer2's §8ч; §8ч.6: at the thing,
@@ -316,6 +311,21 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 		[ResidentEvents.RED_CORNER, &"opt_1"]:
 			_event_psychosis(-ResidentEvents.tuned(&"event/red_corner/psychosis"), info)
 			_event_pay_scrap(roundi(float(d.run.scrap) * ResidentEvents.tuned(&"event/red_corner/scrap_share") / 100.0), info)
+
+
+## §8ш.3: the foreman's deal - the competition after his line, one on one with an
+## elite shock-worker; on the neighbours' tour (no enemy there, the lead after the
+## author) its prize after his line, no rival.
+func _foreman_deal(info: Dictionary) -> void:
+	var then: Callable = d._start_foreman_fight
+	if NeighbourTour.lap_of(d.run.tier, d.run.room) > 0:
+		then = _foreman_prize
+	else:
+		info["fight"] = true
+	if d._resident_talk != null and is_instance_valid(d._resident_talk):
+		d._resident_talk.finished.connect(then, CONNECT_ONE_SHOT)
+	else:
+		then.call_deferred()
 
 
 ## §8ш.3: the foreman's competition - the room shut, an elite shock-worker
