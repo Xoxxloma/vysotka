@@ -91,6 +91,13 @@ const KITS: Dictionary[String, StringName] = {
 	"workbench": NONE, "blank_rack": NONE, "parts_pallet": NONE, "hand_cart": NONE, "forklift_broken": NONE,
 	"ingot_moulds": NONE, "ingot_pallet": NONE, "furnace_panel": NONE, "foundry_tools": NONE, "brick_stack": NONE,
 	"chain_hoist": NONE,
+	# Task 39.6 (§8яр.1), the neighbours' own rooms: laid to the metre at their
+	# size (each thing flush with its wall, the ways round them measured).
+	"nb_stoves": NONE, "nb_kitchen_table": NONE, "nb_kitchen_sink": NONE, "nb_laundry": NONE,
+	"nb_issue_window": NONE, "nb_stair_rail": NONE, "nb_radio_desk": NONE, "nb_cot": NONE,
+	"nb_wardrobe": NONE, "nb_window": NONE, "nb_radiator": NONE, "nb_wall_clock": NONE,
+	"nb_storeroom": NONE, "nb_store_shelves": NONE, "nb_store_counter": NONE, "nb_tribune": NONE,
+	"nb_chair_row": NONE, "nb_thing": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [

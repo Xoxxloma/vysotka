@@ -1,7 +1,7 @@
 ## The neighbours' tour (the author 10 Dec for build task-35e-tour, NeighbourTour):
 ## F1 event/tour 1 - the run is the residents' rooms alone, «Дальше» to the next:
-## tier 1's five in tier 1's vestibule, tier 2's four and the stray thing in tier
-## 2's checkpoint, then the same again; no enemy in any. The first lap each
+## tier 1's five, tier 2's four and the stray thing, each in his own room (§8яр.1,
+## task 39.6: EventRoom.room_of), then the same again; no enemy in any. The first lap each
 ## neighbour's meeting talk whatever his save's mark, a greeting on the laps after.
 ## The hero never dies there, psychosis stops short of the breakdown; the foreman's
 ## competition its prize after his line, no rival. event/tour 0 (TestCase's pin)
@@ -112,7 +112,7 @@ func test_the_tour_the_residents_alone_lap_after_lap() -> bool:
 		var where := "lap %d, tier %d, room %d" % [lap + 1, tier, room]
 		check_eq([row[0], row[1]], [tier, room], "the tour's order: %s" % where)
 		check_eq(StringName(row[2]), stops[room - 1], "the resident of %s" % where)
-		check_eq(StringName(row[3]), EventRoom.VESTIBULE if tier == 1 else EventRoom.CHECKPOINT, "the tier's own event room: %s" % where)
+		check_eq(StringName(row[3]), EventRoom.room_of(tier, stops[room - 1]), "§8яр.1 his own room: %s" % where)
 		check_eq(int(row[4]), 0, "no enemy: %s" % where)
 		check_eq(int(row[5]), RunDirector.State.CLEARED, "no fight: %s" % where)
 		check(bool(row[6]), "«Дальше» open: %s" % where)

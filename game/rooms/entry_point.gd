@@ -136,6 +136,10 @@ func _build() -> void:
 			size.y = minf(size.y, top - BREACH_UNDER_CUT)
 		else:
 			lift = clampf(top - GRATE_UNDER_CUT - size.y - 0.1, 0.0, lift)
+	# §8яр.1 (39.5): its look for QA, as a neighbour's room's way on has it (DoorLook).
+	if kind == KIND_DOOR:
+		set_meta(DoorLook.LOOK_META, "shop" if shop else MODELS[kind])
+		set_meta(DoorLook.SIZE_META, size)
 	if shop and SHOP_KINDS.has(kind):
 		_shop_opening(size)
 	elif kind == KIND_BREACH:

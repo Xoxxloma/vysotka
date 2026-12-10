@@ -1,0 +1,58 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbLaundry" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="Line" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.05, 0.0)
+prop = ""
+size = Vector3(2.4, 0.015, 0.015)
+color = Color(0.72, 0.7, 0.66, 1)
+
+[node name="HookA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.2, 1.98, 0.0)
+prop = ""
+size = Vector3(0.04, 0.1, 0.06)
+color = Color(0.3, 0.31, 0.33, 1)
+
+[node name="HookB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.2, 1.98, 0.0)
+prop = ""
+size = Vector3(0.04, 0.1, 0.06)
+color = Color(0.3, 0.31, 0.33, 1)
+
+[node name="Sheet" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.75, 1.4, 0.0)
+prop = ""
+size = Vector3(0.62, 0.65, 0.015)
+color = Color(0.8, 0.79, 0.74, 1)
+
+[node name="Shirt" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.1, 1.55, 0.0)
+prop = ""
+size = Vector3(0.42, 0.5, 0.015)
+color = Color(0.52, 0.57, 0.63, 1)
+
+[node name="Towel" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.45, 1.6, 0.0)
+prop = ""
+size = Vector3(0.42, 0.45, 0.015)
+color = Color(0.7, 0.63, 0.47, 1)
+
+[node name="Socks" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.85, 1.8, 0.0)
+prop = ""
+size = Vector3(0.18, 0.25, 0.015)
+color = Color(0.42, 0.42, 0.44, 1)

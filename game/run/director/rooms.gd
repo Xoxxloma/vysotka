@@ -275,7 +275,7 @@ func _start_tier_room() -> void:
 		if String(pick["template"]) == "": pick = {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": d.run.path}
 		d.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 	elif type == TierPlan.EVENT:  # §8яп.2 (35.3): its own small room, no fight's place (§8ш.3 was the skirmish's).
-		pick["template"] = EventRoom.template(d.run.level)
+		pick["template"] = d._events_part._event_room()
 	elif type == TierPlan.BOSS and d.on_roof():
 		# Rules §8ф.2 (task 21, idea 6): the roof.
 		pick["template"] = RoomTemplates.ROOF
@@ -298,6 +298,7 @@ func _start_tier_room() -> void:
 			pick["template"] = StringName(RoomTemplates.T2_PREFIX + String(pick["template"]))
 	# Task 13 (§8д.3-4, R-68): its assemblies by the run's picks and the room's seed.
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], d.run.assembly_picks, hash([d.run.run_seed, d.run.level, d.run.room, &"assemblies"]))
+	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1 (39.5): a second way on only before a fork.
 	# Task 13 (§8д.12): its neon by the run's path and the run's seed.
 	layout.path = d.run.path
 	layout.dress_seed = hash([d.run.run_seed, d.run.level, d.run.room, &"neon"])
@@ -442,9 +443,8 @@ func _start_tier_room() -> void:
 	else:
 		d._waves.stop()
 		d._set_state(RunDirector.State.CLEARED)
-		# §8ш.7: the room's event known as it is told (the stray thing's title).
-		if type == TierPlan.EVENT:
-			d._events_part._pick_event()
+		if type == TierPlan.EVENT and d._event_id != &"":  # §8ш.7: known as told (drawn with its room, §8яр.1).
+			d._room_info["event"] = d._event_id
 		d.room_started.emit(d._room_info.duplicate())
 		if type == TierPlan.EVENT:
 			d._events_part._start_event(layout)

@@ -109,10 +109,13 @@ const SURFACE_FACTORY := &"factory"
 ## What the doors out look like (DoorLook): EXIT_DOOR a flat's iron leaves;
 ## EXIT_GRATE a duct's steel grate (rules §8г.20: the ventilation's places, no
 ## flat's door can be there); EXIT_BLAST the shelter's blast door with the
-## crew's lock (rules §8к.5, task 16: door_blast, shut till E).
+## crew's lock (rules §8к.5, task 16: door_blast, shut till E); EXIT_ENTRANCE
+## the room's way in again (§8яр.1, task 39.5: a neighbour's room - its leaf
+## ajar as it opens, no dark).
 const EXIT_DOOR := &"door"
 const EXIT_GRATE := &"grate"
 const EXIT_BLAST := &"blast"
+const EXIT_ENTRANCE := &"entrance"
 @export var exit_look: StringName = EXIT_DOOR
 ## Rules §8г.20 (the author after task 12's playtest): the ventilation has no
 ## railings at all - not by its shaft, its holes or its ways out; its shaft is

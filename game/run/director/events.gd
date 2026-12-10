@@ -36,8 +36,17 @@ func _pick_event() -> void:
 		d._room_info["event"] = d._event_id
 
 
+## §8яр.1 (task 39.6): the event room's template - its event drawn first, the
+## room his own (EventRoom.template; the tier's old one with no event).
+func _event_room() -> StringName:
+	_pick_event()
+	return EventRoom.template(d.run.level, d._event_id)
+
+
 func _start_event(layout: RoomLayout) -> void:
 	d._open_doors()
+	# §8яр.1 (39.4): his room's things known as his.
+	EventRoom.mark_things(d._arena)
 	if d._event_id == &"":
 		return
 	var spot := _resident_spot(layout)

@@ -1,0 +1,70 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbIssueWindow" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.6, 0.5)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Below" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, -0.22)
+prop = ""
+size = Vector3(1.5, 0.95, 0.06)
+color = Color(0.4, 0.42, 0.45, 1)
+
+[node name="Counter" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.95, -0.06)
+prop = ""
+size = Vector3(1.5, 0.06, 0.38)
+color = Color(0.46, 0.4, 0.32, 1)
+
+[node name="Hatch" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.0, -0.25)
+prop = ""
+size = Vector3(1.2, 0.85, 0.02)
+glow = 0.55
+light_energy = 0.8
+light_reach = 2.2
+color = Color(0.95, 0.82, 0.6, 1)
+
+[node name="Bars" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.0, -0.23)
+prop = ""
+size = Vector3(1.2, 0.85, 0.01)
+glass = true
+color = Color(0.25, 0.26, 0.28, 1)
+
+[node name="FrameTop" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.85, -0.2)
+prop = ""
+size = Vector3(1.5, 0.12, 0.14)
+color = Color(0.3, 0.31, 0.33, 1)
+
+[node name="FrameLeft" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.7, 0.95, -0.2)
+prop = ""
+size = Vector3(0.1, 0.92, 0.14)
+color = Color(0.3, 0.31, 0.33, 1)
+
+[node name="FrameRight" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.7, 0.95, -0.2)
+prop = ""
+size = Vector3(0.1, 0.92, 0.14)
+color = Color(0.3, 0.31, 0.33, 1)
+
+[node name="Plate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.02, -0.21)
+prop = ""
+size = Vector3(0.9, 0.22, 0.03)
+color = Color(0.74, 0.71, 0.62, 1)

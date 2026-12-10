@@ -1,0 +1,45 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbStoves" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.4, 0.7)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Stove1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.36, 0.0, -0.02)
+prop = "stove_gas"
+size = Vector3(0.66, 0.9, 0.66)
+tint = Color(0.62, 0.6, 0.57, 1)
+
+[node name="Stove2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.36, 0.0, -0.02)
+prop = "stove_gas"
+size = Vector3(0.66, 0.9, 0.66)
+tint = Color(0.62, 0.6, 0.57, 1)
+
+[node name="Pot1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 0.9, -0.05)
+prop = "cookware"
+size = Vector3(0.32, 0.18, 0.3)
+break_class = &"small"
+
+[node name="Pot2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.33, 0.9, 0.02)
+prop = "cookware"
+size = Vector3(0.3, 0.16, 0.22)
+break_class = &"small"
+
+[node name="Bottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.52, 0.9, -0.2)
+prop = "bottles"
+size = Vector3(0.25, 0.28, 0.2)
+break_class = &"small"

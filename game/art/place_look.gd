@@ -290,11 +290,14 @@ static func _patch(look: Node3D, patch: Dictionary, holes: Array[Rect2] = []) ->
 	look.add_child(holder)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(rect)
-	for i in PATCH_PIECES:
-		var size := rect.size * Vector2(rng.randf_range(0.6, 1.0), rng.randf_range(0.6, 1.0))
+	# §8яр.1 (task 39.6): a whole covering (a neighbour's flat's floor) - one
+	# piece, the rect itself, wall to wall.
+	var whole := bool(patch.get("whole", false))
+	for i in 1 if whole else PATCH_PIECES:
+		var size := rect.size if whole else rect.size * Vector2(rng.randf_range(0.6, 1.0), rng.randf_range(0.6, 1.0))
 		var mesh := MeshInstance3D.new()
-		mesh.position = Vector3(rng.randf_range(-0.2, 0.2) * rect.size.x, PATCH_Y + 0.001 * i, rng.randf_range(-0.2, 0.2) * rect.size.y)
-		mesh.rotation.y = deg_to_rad(rng.randf_range(-PATCH_TURN, PATCH_TURN))
+		mesh.position = Vector3(0.0, PATCH_Y, 0.0) if whole else Vector3(rng.randf_range(-0.2, 0.2) * rect.size.x, PATCH_Y + 0.001 * i, rng.randf_range(-0.2, 0.2) * rect.size.y)
+		mesh.rotation.y = 0.0 if whole else deg_to_rad(rng.randf_range(-PATCH_TURN, PATCH_TURN))
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# Where the piece lies in the room: the holder's place and turn, then its own.
 		var to_room := Transform3D(Basis(Vector3.UP, holder.rotation.y), holder.position) * Transform3D(Basis(Vector3.UP, mesh.rotation.y), mesh.position)

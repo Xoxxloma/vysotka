@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbStoreCounter" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.2, 0.7)
+break_class = &"bearing"
+
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = ""
+size = Vector3(2.1, 0.95, 0.6)
+color = Color(0.4, 0.38, 0.35, 1)
+
+[node name="Top" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.95, 0.0)
+prop = ""
+size = Vector3(2.2, 0.05, 0.7)
+color = Color(0.46, 0.4, 0.32, 1)
+
+[node name="Cassette" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.5, 1.0, 0.0)
+prop = "pickup_cassette"
+size = Vector3(0.24, 0.1, 0.18)
+break_class = &"small"
+
+[node name="Ledger" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 1.0, 0.05)
+prop = ""
+size = Vector3(0.34, 0.04, 0.26)
+color = Color(0.36, 0.33, 0.27, 1)
