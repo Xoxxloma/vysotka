@@ -7,17 +7,17 @@
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"caliber", "title": "Калибр", "style": &"shooter", "times": 2,
+	{"id": &"caliber", "title": "Накал Корчатова", "style": &"shooter", "times": 2,
 		"text": "урон модулей барабана +20%"},
-	{"id": &"clip", "title": "Обойма", "style": &"shooter", "times": 1,
+	{"id": &"clip", "title": "Конденсатор", "style": &"shooter", "times": 1,
 		"text": "+1 заряд барабана: второй копится своей перезарядкой"},
 	{"id": &"long_range", "title": "Дальнобой", "style": &"shooter", "times": 1,
 		"text": "дальность и ширина модулей +15%"},
-	{"id": &"bolt", "title": "Разгон затвора", "style": &"shooter", "times": 1,
+	{"id": &"bolt", "title": "Барабанная дробь", "style": &"shooter", "times": 1,
 		"text": "каждый выстрел ускоряет перезарядку на 5%, до 3 раз подряд; сброс, если 8 с без выстрела"},
 	{"id": &"recoil", "title": "Отдача", "style": &"shooter", "times": 1,
 		"text": "выстрел отталкивает всех в 2 м от героя"},
-	{"id": &"cover", "title": "Укрытие", "style": &"shooter", "times": 1,
+	{"id": &"cover", "title": "Периметр", "style": &"shooter", "times": 1,
 		"text": "пока ближайший враг дальше 4 м, входящий урон −40%"},
 	{"id": &"belt", "title": "Пулемётная лента", "style": &"shooter", "times": 1, "rung": true,
 		"text": "перезарядка барабана −20%; перед каждым выстрелом барабан крутится рулеткой: стреляющие каморы и заряженная проклятая; курок и проворот не работают; психоз за выстрел ×0,4"},

@@ -65,7 +65,7 @@ func test_times_by_the_catalog() -> bool:
 		for id: StringName in wanted:
 			check_eq(Upgrades.times_of(id), wanted[id], "§8яс.10 step %d: «%s» Раз %d" % [step, Upgrades.title_of(id), wanted[id]])
 	var taken := {&"caliber": 2}
-	check(not Upgrades.candidates(taken).has(&"caliber"), "«Калибр» taken twice: no more")
+	check(not Upgrades.candidates(taken).has(&"caliber"), "«Накал Корчатова» taken twice: no more")
 	return true
 
 
@@ -83,7 +83,7 @@ func test_the_new_cards_in_the_pool_at_step_two() -> bool:
 		check(not pool.has(id), "§8яс.11 a rung never offered: %s" % id)
 	for id in StyleCards.crossings():
 		check(not pool.has(id), "§8яс.11 a crossing not before 2 + 2: %s" % id)
-	check_eq(Upgrades.card(&"caliber").get("title"), "Калибр", "its card's name")
+	check_eq(Upgrades.card(&"caliber").get("title"), "Накал Корчатова", "its card's name (the scriptwriter, task 46)")
 	return true
 
 

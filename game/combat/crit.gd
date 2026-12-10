@@ -5,7 +5,7 @@
 ## «Жёсткая посадка», «Молот»). By chance crit/chance (a share 0..1: «Глазомер», the
 ## engineer's «Прицел» add to it), or for sure - «Выпад» (StyleEffects.lunge_due: the
 ## first blow after a dash, once in style/lunge_every) and «Добивание» (crit/stunned:
-## the target stunned, any stun). A crit: its amount × crit/mult (2; «Второе дыхание»
+## the target stunned, any stun). A crit: its amount × crit/mult (2; «Болевая точка»
 ## 3), HitInfo.crit. Landed (Events.enemy_hit): its number over the target - white,
 ## «×2»/«×3», NUMBER_SEC - and Events.player_crit («Искра»); FeelDirector's hit-stop
 ## crit/stop. The fist's other mark of a hit is laid here too: «Пробой»

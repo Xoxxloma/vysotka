@@ -10,7 +10,7 @@ extends RefCounted
 const ROWS: Array[Dictionary] = [
 	{"id": &"dash_ram", "title": "Наскок", "style": &"", "times": 1, "pair": [&"heavy", &"agile"],
 		"text": "удар из рывка отбрасывает, как сильный удар: 16 м/с, во врагов и в опасности"},
-	{"id": &"armored", "title": "Броневик", "style": &"", "times": 1, "pair": [&"heavy", &"agile"],
+	{"id": &"armored", "title": "Вездеход", "style": &"", "times": 1, "pair": [&"heavy", &"agile"],
 		"text": "+1 заряд рывка и +25 к максимуму здоровья"},
 	{"id": &"spark", "title": "Искра", "style": &"", "times": 1, "pair": [&"agile", &"shooter"],
 		"text": "крит снимает 0,4 с перезарядки барабана"},
@@ -23,7 +23,7 @@ const ROWS: Array[Dictionary] = [
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
-## «Броневик»: its dash charge and health; «Искра»: the drum's seconds a crit cuts.
+## «Вездеход»: its dash charge and health; «Искра»: the drum's seconds a crit cuts.
 const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/armored_dash": 1.0,
 	&"upgrade/armored_hp": 25.0,
@@ -39,7 +39,7 @@ static func line(_id: StringName) -> String:
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value): the
 ## switches of StyleEffects («Наскок», «Искра», «Картечь», «Пробой») and the
-## crit's («Добивание»); «Броневик»'s charge and health.
+## crit's («Добивание»); «Вездеход»'s charge and health.
 static func apply(taken: Dictionary, add: Callable) -> void:
 	var has := func(id: StringName) -> bool: return int(taken.get(id, 0)) > 0
 	if has.call(&"dash_ram"):

@@ -13,14 +13,14 @@ const ROWS: Array[Dictionary] = [
 		"text": "первый удар после рывка — крит, не чаще раза в 2 с"},
 	{"id": &"dodge", "title": "Увёртка", "style": &"agile", "times": 1,
 		"text": "1 с после рывка входящий урон −60%"},
-	{"id": &"second_wind", "title": "Второе дыхание", "style": &"agile", "times": 1, "rung": true,
+	{"id": &"second_wind", "title": "Болевая точка", "style": &"agile", "times": 1, "rung": true,
 		"text": "крит — тройной урон вместо двойного"},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
 ## «Глазомер»: its share of a crit's chance (Crit: crit/chance, the two add);
 ## «Увёртка»: the incoming factor after a dash (StyleEffects: style/dodge);
-## «Второе дыхание»: a crit's multiplier (the rung: no power).
+## «Болевая точка»: a crit's multiplier (the rung: no power).
 const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/keen_eye": 0.15,
 	&"upgrade/dodge": 0.6,

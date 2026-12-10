@@ -2,7 +2,7 @@
 ## scrap for a boss's phases - each phase of the Trio or the Brigade crossed and its
 ## fall reward/scrap_boss_phase 25 (tier 2 ×t2/scrap 1.5: 38, half up), three a
 ## fight; at once and kept (the meta's scrap as it comes); the psychosis multiplier
-## and so «Навар» not on it, «Трофейщик» on it; «ЛОМ +25» as a room's; the tier's
+## and so «Навар» not on it, «Старьёвщик» on it; «ЛОМ +25» as a room's; the tier's
 ## record each payout - its room, its moment, its scrap. A leap of two phases pays
 ## both. The director with the real Trio / Brigade, the rest stand-ins.
 extends TestCase
@@ -184,6 +184,6 @@ func test_the_scavenger_on_it_its_caption_the_payout() -> bool:
 	var before := _director.run.scrap
 	boss.call(&"_enter_phase", 2)
 	await physics_frames(1)
-	check_eq(_director.run.scrap - before, 30, "§8б.17 «Трофейщик» on it: 25 + 20 %")
+	check_eq(_director.run.scrap - before, 30, "§8б.17 «Старьёвщик» on it: 25 + 20 %")
 	check(_captions.has("ЛОМ +25"), "the caption the payout's")
 	return true

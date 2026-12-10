@@ -12,7 +12,7 @@
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"second_swing", "title": "Второй замах", "style": &"heavy", "times": 1,
+	{"id": &"second_swing", "title": "Довесок", "style": &"heavy", "times": 1,
 		"text": "+1 заряд незаряженного сильного удара: второй копится своей паузой"},
 	{"id": &"hammer", "title": "Молот", "style": &"heavy", "times": 1,
 		"text": "сильный удар бьёт и всех в 3 м вокруг: 25% его урона, без отброса"},

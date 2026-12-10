@@ -356,7 +356,7 @@ func _on_boss_phase(phase: int) -> void:
 
 
 ## §8б.17: reward/scrap_boss_phase (tier 2 ×t2/scrap, half up) at once and kept if
-## he dies: «Трофейщик» on it (_add_scrap), no psychosis multiplier and so no
+## he dies: «Старьёвщик» on it (_add_scrap), no psychosis multiplier and so no
 ## «Навар»; «ЛОМ +N» as a room's scrap; Events.boss_scrap for the record.
 func _pay_scrap(at: StringName) -> void:
 	if d.run == null or d.run.tier == null or d.room_type() != TierPlan.BOSS:

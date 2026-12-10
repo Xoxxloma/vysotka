@@ -3,10 +3,10 @@
 ## on each hit of the fists, the strike out of a dash or the strong strike on each
 ## target, × crit/mult, its white number «×2»/«×3» over it, Events.player_crit; by
 ## chance («Глазомер» ×2: 45 %) or for sure («Выпад»: the first blow after a dash, once
-## in 2 s; «Добивание»: the target stunned); «Второе дыхание» ×3; no crit on an added
+## in 2 s; «Добивание»: the target stunned); «Болевая точка» ×3; no crit on an added
 ## blow («Туполин» strikes those on its dash's way with 60 % of a fist - both steps).
 ## «Увёртка» 1 s after a dash ×0.4 incoming (the lead: was 0.8); «Наскок» the strike out of a dash
-## pushes as the strong strike; «Броневик» +1 dash charge, +25 health; «Искра» a crit
+## pushes as the strong strike; «Вездеход» +1 dash charge, +25 health; «Искра» a crit
 ## cuts the drum 0.4 s; «Картечь» a shot with an enemy within 2 m - the charged strong
 ## strike's blow round the hero 3 m; «Пробой» 2 s after a shot the fist breaks
 ## armour and a shield as a shot. Lines at power 1.5 and 1 (the catalog's two columns).
@@ -178,7 +178,7 @@ func test_dodge_after_a_dash_and_the_second_wind() -> bool:
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 1.0, "§8яс.11 1 s on: as before", 0.001)
 	var creep := _creep(_player.global_position + Vector3(0.0, 0.0, -1.5))
 	await physics_frames(3)
-	check_near(await _punch(creep), 30.0, "§8яс.11 «Второе дыхание»: a crit ×3", 0.01)
+	check_near(await _punch(creep), 30.0, "§8яс.11 «Болевая точка»: a crit ×3", 0.01)
 	var numbers := _player.get_tree().get_nodes_in_group(Crit.NUMBER_GROUP)
 	check(not numbers.is_empty() and (numbers[0] as Label3D).text == "×3", "§8яс.11 its number «×3»")
 	return true
@@ -226,8 +226,8 @@ func test_dash_ram_and_armored() -> bool:
 	var charges := Tuning.f(&"player/dash_charges", 1.0)
 	var most := Tuning.f(&"player/max_hp", 100.0)
 	Upgrades.apply({&"dash_ram": 1, &"armored": 1})
-	check_near(Tuning.f(&"player/dash_charges", 1.0), charges + 1.0, "§8яс.11 «Броневик»: +1 dash charge")
-	check_near(Tuning.f(&"player/max_hp", 100.0), most + 25.0, "§8яс.11 «Броневик»: +25 health")
+	check_near(Tuning.f(&"player/dash_charges", 1.0), charges + 1.0, "§8яс.11 «Вездеход»: +1 dash charge")
+	check_near(Tuning.f(&"player/max_hp", 100.0), most + 25.0, "§8яс.11 «Вездеход»: +25 health")
 	_player.global_position = Vector3(-3.0, 0.0, 0.0)
 	await physics_frames(2)
 	await _dash()
