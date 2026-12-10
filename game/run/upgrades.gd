@@ -49,7 +49,7 @@ const ALL: Array[StringName] = [
 const NOT_OFFERED: Array[StringName] = [WINDUP]
 ## How many times a run may take each (the column «Раз»); 0: no limit.
 const TIMES: Dictionary[StringName, int] = {
-	SERUM: 0, KAREPIN: 2, SERVO: 1, SYNAPSE: 2, REFLEX: 2, THRUST: 2, TUPOLIN: 1, WINDUP: 1,
+	SERUM: 2, KAREPIN: 2, SERVO: 1, SYNAPSE: 2, REFLEX: 2, THRUST: 2, TUPOLIN: 1, WINDUP: 2,
 	HYDRAULICS: 1, TSIATIM: 2, RECUPERATOR: 1, DAMPER: 2, NANOREM: 2, N7: 2, NOBRAKES: 1,
 	CHRONOTRAIL: 1, HARD_LANDING: 1,
 }
@@ -87,11 +87,18 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/reflex": 1.2,
 	&"upgrade/thrust": 1.15,
 	&"upgrade/tupolin": 1.5,
+	## Rules §8яс (task 44.5, the catalog on both steps): «Туполинский разгон» hits all
+	## on its way for this share of a fist's blow (dev2's effect).
+	&"upgrade/tupolin_hit": 0.4,
 	## strike/windup times this: a third off (rules §8в.1).
 	&"upgrade/windup": 2.0 / 3.0,
+	## Rules §8яс (task 44.5, the catalog on both steps): «Разгон» - the recovery after
+	## the third blow of a series times this (−55 % in the game: 0.45 -> 0.20 s; dev1's effect).
+	&"upgrade/windup_recovery": 1.0 - 0.55 / 1.5,
 	## player/knockback_scale times this.
 	&"upgrade/hydraulics": 1.4,
-	&"upgrade/tsiatim": 0.8,
+	## Task 44.5 (the critic's v3 fix: the loop's 4.5 s): −20 % in the game.
+	&"upgrade/tsiatim": 0.867,
 	## Seconds more off the drum's recharge for a swing that touched anyone
 	## (the fists' charge strengthened, rules §8в.5; the loop's is game-developer2's).
 	&"upgrade/recuperator": 0.3,
@@ -134,6 +141,7 @@ const POWERED: Dictionary[StringName, Gain] = {
 	&"upgrade/serum_hp": Gain.COUNT, &"upgrade/karepin": Gain.ADD, &"upgrade/servo_range": Gain.RANGE,
 	&"upgrade/synapse": Gain.WHOLE, &"upgrade/reflex": Gain.UP, &"upgrade/thrust": Gain.UP,
 	&"upgrade/tupolin": Gain.UP, &"upgrade/windup": Gain.DOWN, &"upgrade/hydraulics": Gain.UP,
+	&"upgrade/tupolin_hit": Gain.ADD, &"upgrade/windup_recovery": Gain.DOWN,
 	&"upgrade/tsiatim": Gain.DOWN, &"upgrade/recuperator": Gain.ADD, &"upgrade/damper": Gain.DOWN,
 	&"upgrade/nanorem_rate": Gain.ADD, &"upgrade/n7": Gain.DOWN, &"upgrade/nobrakes_damage": Gain.UP,
 }
@@ -141,11 +149,13 @@ const DOWN_LEAST := 0.05
 
 
 static func tuned(key: StringName) -> float:
-	return Tuning.f(key, TUNING[key])
+	return Tuning.f(key, TUNING[key] if TUNING.has(key) else StyleCards.default_of(key))
 
 
 static func register() -> void:
 	for key: StringName in TUNING:
+		tuned(key)
+	for key in StyleCards.knobs():
 		tuned(key)
 
 
@@ -159,9 +169,11 @@ static func power() -> float:
 static func powered(key: StringName) -> float:
 	var value := tuned(key)
 	var by := power()
-	if not POWERED.has(key):
+	# §8яс (the lead): step 2's cards grow with the power as the old ones (their gains in their tables).
+	var gain: int = POWERED[key] if POWERED.has(key) else StyleCards.gain_of(key)
+	if gain < 0:
 		return value
-	match POWERED[key]:
+	match gain:
 		Gain.ADD:
 			return value * by
 		Gain.COUNT:
@@ -195,10 +207,10 @@ static func line(id: StringName) -> String:
 			return "скорость бега +%d%%" % _percent(powered(&"upgrade/thrust") - 1.0)
 		TUPOLIN:
 			var longer := powered(&"upgrade/tupolin") - 1.0
-			return "рывок на половину длиннее" if is_equal_approx(longer, 0.5) else "рывок на %d%% длиннее" % _percent(longer)
+			var dash := "рывок на половину длиннее" if is_equal_approx(longer, 0.5) else "рывок на %d%% длиннее" % _percent(longer)
+			return "%s и бьёт всех на пути: %d%% удара кулаком" % [dash, _percent(powered(&"upgrade/tupolin_hit"))]
 		WINDUP:
-			var faster := 1.0 - powered(&"upgrade/windup")
-			return "подготовка сильного удара на треть быстрее" if is_equal_approx(faster, 1.0 / 3.0) else "подготовка сильного удара на %d%% быстрее" % _percent(faster)
+			return "восстановление после третьего удара серии −%d%%" % _percent(1.0 - powered(&"upgrade/windup_recovery"))
 		HYDRAULICS:
 			# The catalog's «вдвое» of ×1.4: under the enemy's friction the way goes as its square.
 			var farther := pow(powered(&"upgrade/hydraulics"), 2.0)
@@ -225,7 +237,7 @@ static func line(id: StringName) -> String:
 			var share := DashUps.landing_share()
 			var part := "половина" if is_equal_approx(share, 0.5) else ("треть" if absf(share - 1.0 / 3.0) < 0.005 else "%d%%" % _percent(share))
 			return "в конце рывка удар по площади %s м: %s удара кулаком и отброс" % [_metres(DashUps.tuned(&"hard_landing/radius")), part]
-	return ""
+	return StyleCards.line(id)
 
 
 ## The card of `id` for CardChoiceScreen; a perk of the teacher (rules §8л.12)
@@ -233,12 +245,28 @@ static func line(id: StringName) -> String:
 static func card(id: StringName) -> Dictionary:
 	if TeacherTasks.is_perk(id):
 		return {"id": id, "kind": CardFrame.UPGRADE, "title": TeacherTasks.perk_title(id), "line": TeacherTasks.perk_line(id), "teacher": true}
-	return {"id": id, "kind": CardFrame.UPGRADE, "title": TITLES.get(id, String(id)), "line": line(id)}
+	return {"id": id, "kind": CardFrame.UPGRADE, "title": title_of(id), "line": line(id)}
 
 
 ## The title of `id`, an upgrade's or a teacher's perk's.
 static func title_of(id: StringName) -> String:
-	return TeacherTasks.perk_title(id) if TeacherTasks.is_perk(id) else TITLES.get(id, String(id))
+	if TeacherTasks.is_perk(id):
+		return TeacherTasks.perk_title(id)
+	return TITLES[id] if TITLES.has(id) else StyleCards.title(id)
+
+
+## §8яс.10: how many times a run may take `id` (0 no limit): the old cards' TIMES
+## (one on both steps), step 2's their rows'.
+static func times_of(id: StringName) -> int:
+	return TIMES[id] if TIMES.has(id) else StyleCards.times(id)
+
+
+## The upgrades a choice may hold at this step: ALL; at step 2 StyleCards' too.
+static func pool() -> Array[StringName]:
+	var out: Array[StringName] = ALL.duplicate()
+	if Styles.step() >= 2:
+		out.append_array(StyleCards.offered_ids())
+	return out
 
 
 ## What a choice may offer now (§8б.14): every upgrade («Разгон» only with the
@@ -251,11 +279,11 @@ static func candidates(taken: Dictionary, teacher_perks: Array[StringName] = [])
 	for perk in teacher_perks:
 		if int(taken.get(perk, 0)) <= 0 and not out.has(perk):
 			out.append(perk)
-	for id in ALL:
+	for id in pool():
 		if NOT_OFFERED.has(id) and not Strike.is_on():
 			continue
 		var times: int = taken.get(id, 0)
-		if TIMES[id] > 0 and times >= TIMES[id]:
+		if times_of(id) > 0 and times >= times_of(id):
 			continue
 		if id == KAREPIN and powered(&"upgrade/karepin") * float(times) >= TierRewards.punch_cap() - EPS:
 			continue
@@ -276,16 +304,25 @@ static func choice_size() -> int:
 ## cards before, §8л). Rules §8яс.4: `leading` (Styles.leading: &"" off or before the
 ## first card of a style) - one card of it first while the bag holds one, the rest
 ## as ever, it on a place of its own; &"" draws as before §8яс, roll for roll.
-static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: Array[StringName] = [], exclude: Array[StringName] = [], leading: StringName = &"") -> Array[StringName]:
+## Step 2: `slots` the leading style's places («Заявка» 2); `due` a crossing on a
+## place of its own instead of a random card (once: Styles.draw_upgrades).
+static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: Array[StringName] = [], exclude: Array[StringName] = [], leading: StringName = &"", slots: int = 1, due: StringName = &"") -> Array[StringName]:
 	var bag := candidates(taken, teacher_perks)
 	for id in exclude:
 		bag.erase(id)
-	var lead := Styles.draw_one(bag, leading, rng)
+	var placed: Array[StringName] = []
+	for slot in slots:
+		var lead := Styles.draw_one(bag, leading, rng)
+		if lead != &"":
+			placed.append(lead)
+	if due != &"" and bag.has(due):
+		bag.erase(due)
+		placed.append(due)
 	var out: Array[StringName] = []
-	while out.size() < choice_size() - (1 if lead != &"" else 0) and not bag.is_empty():
+	while out.size() < choice_size() - placed.size() and not bag.is_empty():
 		out.append(bag.pop_at(rng.randi_range(0, bag.size() - 1)))
-	if lead != &"":
-		out.insert(rng.randi_range(0, out.size()), lead)
+	for id in placed:
+		out.insert(rng.randi_range(0, out.size()), id)
 	return out
 
 
@@ -329,6 +366,8 @@ static func apply(taken: Dictionary) -> void:
 		add.call(&"chronotrail/on", Tuning.Op.SET, 1.0)
 	if times.call(HARD_LANDING) > 0:
 		add.call(&"hard_landing/on", Tuning.Op.SET, 1.0)
+	# §8яс.11: step 2's cards and rungs by their tables.
+	StyleCards.apply(taken, add)
 
 
 ## Takes the run's upgrades off the knobs (a new run).
@@ -400,11 +439,11 @@ static func fists_factors(taken: Dictionary) -> Dictionary:
 ## The upgrades taken, in the catalog's order: «Карепин» ×2 · «Синапс».
 static func list_text(taken: Dictionary) -> String:
 	var parts := PackedStringArray()
-	for id in ALL:
+	for id in ALL + StyleCards.all_ids():
 		var times: int = taken.get(id, 0)
 		if times <= 0:
 			continue
-		parts.append("«%s»%s" % [TITLES[id], " ×%d" % times if times > 1 else ""])
+		parts.append("«%s»%s" % [title_of(id), " ×%d" % times if times > 1 else ""])
 	# The teacher's perks after them (rules §8л.12), once each.
 	for perk: StringName in TeacherTasks.PERKS:
 		if int(taken.get(perk, 0)) > 0:

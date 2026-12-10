@@ -139,7 +139,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 ## shelter's door: RunDirector.run_augment_pool); empty - all of them.
 ## Rules §8яс.5: `leading` (Styles.leading) - one of it first, of those the drum
 ## may take, while there is one; &"" draws as before §8яс, roll for roll.
-static func draw_offer(drum: Drum, unseal_at: int, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = [], leading: StringName = &"") -> Array[StringName]:
+static func draw_offer(drum: Drum, unseal_at: int, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = [], leading: StringName = &"", slots: int = 1) -> Array[StringName]:
 	var held := drum.module_ids()
 	var opens := not drum.sealed or (drum.has_empty() and held.size() + 1 >= unseal_at)
 	var actives: Array[StringName] = []
@@ -155,11 +155,13 @@ static func draw_offer(drum: Drum, unseal_at: int, rng: RandomNumberGenerator, c
 	var both: Array[StringName] = []
 	both.append_array(actives)
 	both.append_array(passives)
-	var lead := Styles.draw_one(both, leading, rng) if count > 0 else &""
-	if lead != &"":
-		actives.erase(lead)
-		passives.erase(lead)
-		out.append(lead)
+	# Step 2 (§8яс, «Заявка»): `slots` places of the leading style.
+	for slot in mini(slots, count):
+		var lead := Styles.draw_one(both, leading, rng)
+		if lead != &"":
+			actives.erase(lead)
+			passives.erase(lead)
+			out.append(lead)
 	for pool: Array[StringName] in [actives, passives]:
 		if out.size() < count and not pool.is_empty():
 			out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))

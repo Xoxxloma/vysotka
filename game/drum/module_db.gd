@@ -152,6 +152,13 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 	# Rules §8яо.3 (task 34.3): Augments._on_hero_hit.
 	{"id": &"thorns", "title": "Колючка", "short": "Колючка",
 		"text": "Кто бьёт героя вблизи, получает 20 % этого урона обратно."},
+	# Rules §8яс.11 (task 44.5, step 2: the shooter's, StyleCards' shooter.gd): offered
+	# at upgrade/styles_step 2 only (passive_ids); no icon of their own till the
+	# author's art (the dial's letters), as the new cards' posters.
+	{"id": &"doubler", "title": "Дублёр", "short": "Дублёр", "step": 2,
+		"text": "Каждый четвёртый сработавший модуль повторяется вполсилы через 0,5 с."},
+	{"id": &"ricochet", "title": "Рикошет", "short": "Рикошет", "step": 2,
+		"text": "Модуль, убивший врага, повторяется вполсилы на ближайшего врага в 5 м — один раз, повтор не повторяется."},
 ]
 
 ## Rules §8щ (task 21, idea 11): the bosses' trophies (docs/catalog.md) - each
@@ -233,11 +240,13 @@ static func get_def(id: StringName) -> ModuleDef:
 	return null
 
 
-## The passive augments' ids, in the catalog's order.
+## The passive augments' ids, in the catalog's order. Rules §8яс.11: a row of step 2
+## (its "step" 2: the shooter's «Дублёр», «Рикошет») only at upgrade/styles_step 2.
 static func passive_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for row in PASSIVE_ROWS:
-		out.append(row["id"])
+		if int(row.get("step", 1)) <= Styles.step():
+			out.append(row["id"])
 	return out
 
 

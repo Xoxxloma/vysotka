@@ -324,7 +324,7 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	expect.call(Upgrades.THRUST, 1, &"player/speed", before[&"player/speed"] * 1.15)
 	expect.call(Upgrades.TUPOLIN, 1, &"player/dash_speed", before[&"player/dash_speed"] * 1.5)
 	expect.call(Upgrades.HYDRAULICS, 1, PlayerDamage.KNOCKBACK_KEY, 1.4)
-	expect.call(Upgrades.TSIATIM, 1, &"drum/cooldown", 6.0 * 0.8)
+	expect.call(Upgrades.TSIATIM, 1, &"drum/cooldown", 6.0 * 0.867)
 	expect.call(Upgrades.DAMPER, 2, &"player/damage_taken_scale", before[&"player/damage_taken_scale"] * 0.85 * 0.85)
 	expect.call(Upgrades.N7, 1, &"psychosis/gain_scale", 0.75)
 	expect.call(Upgrades.NOBRAKES, 1, PlayerDamage.SCALE_KEY, before[PlayerDamage.SCALE_KEY] * 1.35)
@@ -342,8 +342,8 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	return true
 
 
-## Rules §8б.14-15: no upgrade taken as often as it may be, none at a cap; the
-## serum always; «Разгон» never.
+## Rules §8б.14-15: no upgrade taken as often as it may be, none at a cap; «Разгон»
+## never (with the grab). Task 44.5 (the catalog): the serum's «Раз» 2, «Циатим» −13 %.
 func test_the_limits_and_the_caps_of_a_choice() -> bool:
 	Upgrades.clear()
 	_set_base(&"drum/cooldown", 6.0)
@@ -354,7 +354,8 @@ func test_the_limits_and_the_caps_of_a_choice() -> bool:
 	var full := {}
 	for id in Upgrades.ALL:
 		full[id] = 9
-	check_eq(Upgrades.candidates(full), [Upgrades.SERUM] as Array[StringName], "all taken: the serum alone, no limit")
+	check_eq(Upgrades.candidates(full), [] as Array[StringName], "all taken: none (44.5: the serum's «Раз» 2)")
+	check(Upgrades.candidates({Upgrades.SERUM: 1}).has(Upgrades.SERUM) and not Upgrades.candidates({Upgrades.SERUM: 2}).has(Upgrades.SERUM), "44.5 the serum twice")
 	check(not Upgrades.candidates({Upgrades.SERVO: 1}).has(Upgrades.SERVO), "«Раз» 1: once")
 	check(Upgrades.candidates({Upgrades.SYNAPSE: 1}).has(Upgrades.SYNAPSE) and not Upgrades.candidates({Upgrades.SYNAPSE: 2}).has(Upgrades.SYNAPSE), "«Раз» 2: twice")
 	# The fists' cap: +30 % from upgrades.
@@ -367,12 +368,13 @@ func test_the_limits_and_the_caps_of_a_choice() -> bool:
 	check(not Upgrades.candidates({Upgrades.KAREPIN: 1}).has(Upgrades.KAREPIN), "at the cap: not offered")
 	_set_base(&"reward/punch_max", 0.3)
 	# The drum's: not under 4 s from a shot to ready.
-	check(Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "6 s × 0.8 = 4.8: once more")
-	Upgrades.apply({Upgrades.TSIATIM: 2})
-	check_near(Tuning.f(&"drum/cooldown", 6.0), 4.0, "§8б.15 6 × 0.64 = 3.84 - held at 4")
-	Upgrades.clear()
 	_set_base(&"drum/cooldown", 5.0)
-	check(not Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "5 × 0.8 = 4: at the cap, not offered")
+	check(Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "5 s × 0.867 = 4.33: once more")
+	Upgrades.apply({Upgrades.TSIATIM: 2})
+	check_near(Tuning.f(&"drum/cooldown", 5.0), 4.0, "§8б.15 5 × 0.75 = 3.76 - held at 4")
+	Upgrades.clear()
+	_set_base(&"drum/cooldown", 4.6)
+	check(not Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "4.6 × 0.867 = 3.99: at the cap, not offered")
 	return true
 
 

@@ -32,10 +32,19 @@ func pinned() -> Dictionary:
 static func _ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	out.append_array(ModuleDb.AUGMENT_ACTIVES)
-	for row: Dictionary in ModuleDb.PASSIVE_ROWS:
-		out.append(StringName(row["id"]))
+	out.append_array(ModuleDb.passive_ids())
 	out.append_array([ChamberIcon.CURSED_ID, ChamberIcon.EMPTY_ID, ChamberIcon.SEALED_ID])
 	return out
+
+
+## Rules §8яс.11 (task 44.5): step 2's chambers («Дублёр», «Рикошет») no icon till the
+## author's art - the dial writes their letters (as the new cards' posters).
+func test_step_two_chambers_draw_letters() -> bool:
+	for row: Dictionary in ModuleDb.PASSIVE_ROWS:
+		if int(row.get("step", 1)) >= 2:
+			check(not ModuleDb.passive_ids().has(row["id"]), "control: not at step 1: %s" % row["id"])
+			check_eq(ChamberIcon.icon_of(ChamberIcon.PASSIVE, row["id"]), &"", "§8яс.11 %s: the letters till the author's art" % row["id"])
+	return true
 
 
 func test_every_chamber_of_the_drum_has_its_icon() -> bool:
@@ -174,8 +183,8 @@ func test_the_augment_cards_wear_them() -> bool:
 	var cards: Array[Dictionary] = []
 	for id in ModuleDb.AUGMENT_ACTIVES:
 		cards.append({"id": id, "kind": CardFrame.ACTIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
-	for row: Dictionary in ModuleDb.PASSIVE_ROWS:
-		cards.append({"id": StringName(row["id"]), "kind": CardFrame.PASSIVE, "title": row["title"], "line": "—"})
+	for id in ModuleDb.passive_ids():
+		cards.append({"id": id, "kind": CardFrame.PASSIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
 	var screen := CardChoiceScreen.new()
 	add_node(screen)
 	for start in range(0, cards.size(), 3):

@@ -57,6 +57,10 @@ const POSTER_DIR := "res://art/ui/posters/"
 const POSTER_SIZE := Vector2(256.0, 384.0)
 const POSTER_BAND := 0.16
 const CARD_SIZE_POSTER := Vector2(330.0, 600.0)
+## The effect's line under a poster: in this many lines, its font down to FONT_SMALL
+## less LINE_SHRINK (task 44: «Нанорем»'s room cap made it six at FONT_SMALL).
+const POSTER_LINES := 5
+const LINE_SHRINK := 3
 const POSTER_INK := Color(0.17, 0.12, 0.08)
 const POSTER_INK_SOFT := Color(0.33, 0.24, 0.15)
 const POSTER_NAME_FONT := 21
@@ -295,6 +299,15 @@ static func _fit_line(label: Label, width: float, most: int, least: int) -> void
 	label.add_theme_font_size_override(&"font_size", px)
 
 
+## Wrapped in `width`: its font smaller down to `least` while it takes more than `lines` lines.
+static func _fit_lines(label: Label, width: float, lines: int, most: int, least: int) -> void:
+	var font := label.get_theme_font(&"font")
+	var px := most
+	while px > least and font != null and font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_CENTER, width, px).y > font.get_height(px) * lines + 0.5:
+		px -= 1
+	label.add_theme_font_size_override(&"font_size", px)
+
+
 ## The frame of the card `index`.
 func card_frame(index: int) -> CardFrame:
 	var button := card_button(index)
@@ -418,9 +431,9 @@ func _card(index: int, card: Dictionary) -> Button:
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.custom_minimum_size.x = CARD_SIZE.x - 40.0
 	if poster != null:
-		# Slice B: under a poster (its name on it) the line smaller - «Нанорем»'s
-		# five lines in the card, the keys' line over the HUD's hints.
-		line.add_theme_font_size_override(&"font_size", UiStyle.FONT_SMALL)
+		# Slice B: under a poster (its name on it) the line smaller, in POSTER_LINES
+		# lines (task 44: «Нанорем»'s room cap); the keys' line over the HUD's hints.
+		_fit_lines(line, CARD_SIZE.x - 40.0, POSTER_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - LINE_SHRINK)
 	column.add_child(line)
 	var note_text := note_of(card)
 	# The kind's colour, lit: the muted teal of a passive one is a frame's, not a text's.

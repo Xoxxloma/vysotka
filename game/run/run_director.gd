@@ -115,6 +115,8 @@ signal hammer_settled(left: int, now: int)
 signal decree_started(id: StringName)
 ## The room's decree ended (the room left, the run over, another forced).
 signal decree_ended(id: StringName)
+## Rules §8яс.11 (step 2): `style`'s rung come by itself with its third card.
+signal style_rung(style: StringName, rung: StringName)
 
 ## PREPARE (task 6, §8а.14а): the screen before the climb, before the first room.
 ## CHOOSE (task 8, §8б.13): a screen of cards, the game standing still.

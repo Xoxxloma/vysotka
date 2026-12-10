@@ -1761,7 +1761,7 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 		var item: Dictionary = choices[index]
 		if item["kind"] == "upgrade" and str(item["taken"]) == "":
 			item["taken"] = String(id)
-			item["style"] = String(Styles.style_of(id))  # Rules §8яс.7: "" a neutral or a psychosis one.
+			item["style"] = Styles.log_style(id)  # Rules §8яс.7: "" a neutral or a psychosis one, "crossing" one.
 			item["screen_sec"] = _round(_wall_now() - _choice_since)
 			return
 
@@ -1782,7 +1782,7 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int
 		var item: Dictionary = choices[index]
 		if item["kind"] == "augment" and str(item["taken"]) == "":
 			item["taken"] = String(id) if id != &"" else "scrap"
-			item["style"] = String(Styles.style_of(id))
+			item["style"] = Styles.log_style(id)
 			item["chamber"] = chamber + 1 if chamber >= 0 else 0
 			item["replaced"] = String(replaced)
 			item["screen_sec"] = _round(_wall_now() - _choice_since)

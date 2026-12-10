@@ -256,6 +256,7 @@ Strike
 Strings
 StringsStretch
 StudioRoom
+StyleCards
 Styles
 SummaryPlate
 Support

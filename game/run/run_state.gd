@@ -30,6 +30,10 @@ var nanorem_room_at: Vector2i = Vector2i(-1, -1)
 ## boss's room (-1 before it).
 var cards_taken: Array[StringName] = []
 var cards_at_boss: int = -1
+## Step 2 (§8яс.11): the crossings given their place in a choice once; the choices
+## «Заявка» still gives two places of the leading style in.
+var crossings_shown: Array[StringName] = []
+var request_left: int = 0
 ## Rules §8м.5 (task 18): the health «Подпитка» gave back this run.
 var feed_healed: float = 0.0
 ## Task 13 (§8д.4, R-68): the assemblies the run's rooms were set with so far.

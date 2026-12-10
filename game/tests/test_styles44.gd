@@ -50,8 +50,11 @@ func test_the_leading_style_by_its_rule() -> bool:
 	return true
 
 
-## The marks as docs/catalog.md's «Стили» lists them (by the cards' titles).
+## The marks as docs/catalog.md's «Стили» lists them (by the cards' titles): the
+## catalog lists step 2's whole set (§8яс.11: its new cards and chambers, the rungs,
+## the crossings) - the game's at upgrade/styles_step 2.
 func test_the_marks_are_the_catalog_s() -> bool:
+	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
 	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
 	var start := text.find("## Стили")
 	check(start >= 0, "control: the catalog's «Стили»")
@@ -77,15 +80,34 @@ func test_the_marks_are_the_catalog_s() -> bool:
 			if titles.has(title):
 				check_eq(Styles.style_of(titles[title]), style, "§8яс.1 «%s» (%s) as the catalog marks it" % [title, titles[title]])
 				seen += 1
-	check_eq(seen, Styles.STYLE_OF.size() + _unmarked(titles), "every card in the catalog's section, the table no more")
+	check_eq(seen, titles.size(), "every card in the catalog's section, the game no more")
+	# §8яс.11: the rungs and the crossings in their lines, as StyleCards has them.
+	var rungs: Array[String] = []
+	var crossings: Array[String] = []
+	for line: String in section.split("
+"):
+		if line.begins_with("- Ступени"):
+			rungs = _quoted(line)
+			rungs.erase("Ступени стилей")  # The section's name, not a card's.
+		elif line.begins_with("- Пересечения"):
+			crossings = _quoted(line)
+			crossings.erase("Пересечения")
+	var want_rungs: Array[String] = []
+	for style: StringName in Styles.ORDER:
+		want_rungs.append(StyleCards.title(StyleCards.rung_of(style)))
+	check_eq(rungs, want_rungs, "§8яс.11 the rungs, the styles' order")
+	var want_crossings: Array[String] = []
+	for id in StyleCards.crossings():
+		want_crossings.append(StyleCards.title(id))
+	check_eq(crossings, want_crossings, "§8яс.11 the crossings")
 	return true
 
 
 ## Every card's title -> its id: the upgrades, the augmentations, the trophies, the teacher's perks.
 func _titles() -> Dictionary:
 	var out := {}
-	for id: StringName in Upgrades.TITLES:
-		out[Upgrades.TITLES[id]] = id
+	for id: StringName in Upgrades.pool():
+		out[Upgrades.title_of(id)] = id
 	for id: StringName in ModuleDb.augment_actives() + ModuleDb.passive_ids():
 		out[ModuleDb.get_def(id).title] = id
 	for row: Dictionary in ModuleDb.TROPHY_ROWS:
@@ -93,15 +115,6 @@ func _titles() -> Dictionary:
 	for id: StringName in TeacherTasks.PERKS:
 		out[TeacherTasks.perk_title(id)] = id
 	return out
-
-
-## The cards of no style (neutral, psychosis).
-func _unmarked(titles: Dictionary) -> int:
-	var count := 0
-	for title: String in titles:
-		if Styles.style_of(titles[title]) == &"":
-			count += 1
-	return count
 
 
 ## The «…» quoted in `line`.

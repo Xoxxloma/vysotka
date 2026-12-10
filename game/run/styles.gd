@@ -9,6 +9,11 @@
 ## it while the pool has one (draw_one); a card says its style and how many of it
 ## are taken, «Стрелок 2/3» («Стрелок 3» from the third: step 1 has no rung). 0:
 ## the choices as before §8яс, no marks (the tests pin it).
+## Step 2 (§8яс.10-15, `upgrade/styles_step` 2; the tests pin 1): the new cards
+## (StyleCards' tables) in the pools, a style's rung coming by itself with its third
+## card (take), the crossings in a choice of upgrades at 2 + 2 (open_crossings: once
+## on a place of their own, then in the bag; they count to no style), «Заявка» two
+## leading places in the next two choices (leading_slots).
 class_name Styles
 extends RefCounted
 
@@ -20,7 +25,10 @@ const NAMES: Dictionary[StringName, String] = {HEAVY: "Тяжеловес", AGIL
 ## The cards of a style its path counts to (its rung at step 2).
 const STEP := 3
 const KEY := &"upgrade/styles"
-const TUNING: Dictionary[StringName, float] = {KEY: 1.0}
+const STEP_KEY := &"upgrade/styles_step"
+const TUNING: Dictionary[StringName, float] = {KEY: 1.0, STEP_KEY: 1.0}
+## The record's word for a crossing taken (§8яс: it counts to no style).
+const CROSSING := &"crossing"
 
 ## The marks (docs/catalog.md, «Стили»; a3958667 with the critic's review 0fb311a1:
 ## «Помеха» the shooter's, «Манекен» the agile's, «Керогаз» the heavyweight's, «Панцирь»
@@ -48,9 +56,20 @@ static func on() -> bool:
 	return Tuning.f(KEY, TUNING[KEY]) >= 0.5
 
 
-## The style of card `id`, &"" for a neutral or a psychosis one.
+## §8яс.14: the step of the styles - 1 the marks and the choices; 2 the new cards,
+## the rungs, the crossings, no caps (TierRewards).
+static func step() -> int:
+	return 2 if Tuning.f(STEP_KEY, TUNING[STEP_KEY]) >= 1.5 else 1
+
+
+## The style of card `id`, &"" for a neutral, a psychosis one or a crossing.
 static func style_of(id: StringName) -> StringName:
-	return STYLE_OF.get(id, &"")
+	return STYLE_OF.get(id, StyleCards.style_of(id))
+
+
+## The record's style of card `id`: its style, CROSSING for a crossing, "" for none.
+static func log_style(id: StringName) -> String:
+	return String(CROSSING) if StyleCards.crossings().has(id) else String(style_of(id))
 
 
 ## The cards of each style among `ids` (all three keys).
@@ -89,9 +108,62 @@ static func leading(run: RunState) -> StringName:
 ## Card `id` chosen in `run` (an upgrade, a teacher's perk, an augmentation, a trophy):
 ## its place in the order, its style or none. §8яс.3 (0fb311a1): the drum's starting
 ## module and a gift with no choice («Фора», the queue's) none of it - not chosen.
-static func take(run: RunState, id: StringName) -> void:
-	if run != null and id != &"":
-		run.cards_taken.append(id)
+## Step 2: its table's on_take; a choice spends one of «Заявка»'s; the style's rung
+## the third card of it brings - returned (&"" none; the director grants it).
+static func take(run: RunState, id: StringName) -> StringName:
+	if run == null or id == &"":
+		return &""
+	run.cards_taken.append(id)
+	if step() < 2:
+		return &""
+	run.request_left = maxi(run.request_left - 1, 0)
+	StyleCards.on_take(run, id)
+	var style := style_of(id)
+	var rung := StyleCards.rung_of(style)
+	if style == &"" or rung == &"" or int(run.upgrades.get(rung, 0)) > 0:
+		return &""
+	return rung if int(count(run.cards_taken)[style]) >= STEP else &""
+
+
+## §8яс.11: the crossings open in `run` - two cards of each of its pair taken, not
+## taken itself; none below step 2.
+static func open_crossings(run: RunState) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if run == null or step() < 2:
+		return out
+	var counts := count(run.cards_taken)
+	for id in StyleCards.crossings():
+		var both: Array = StyleCards.pair(id)
+		if int(run.upgrades.get(id, 0)) <= 0 and int(counts.get(both[0], 0)) >= 2 and int(counts.get(both[1], 0)) >= 2:
+			out.append(id)
+	return out
+
+
+## The lead: an open crossing's place of its own - once, in the next choice of
+## upgrades (then in the bag as any); &"" none due.
+static func crossing_due(run: RunState) -> StringName:
+	for id in open_crossings(run):
+		if not run.crossings_shown.has(id):
+			return id
+	return &""
+
+
+## §8яс («Заявка», dev1's): the leading style's places in a choice - 2 while it lasts.
+static func leading_slots(run: RunState) -> int:
+	return 2 if run != null and step() >= 2 and run.request_left > 0 else 1
+
+
+## A choice of upgrades in `run` by `rng` (Upgrades.draw with all the styles have):
+## the teacher's perks `perks` and the open crossings in the bag, the leading
+## style's places, a due crossing's place (marked shown), `exclude` out.
+static func draw_upgrades(run: RunState, rng: RandomNumberGenerator, perks: Array[StringName] = [], exclude: Array[StringName] = []) -> Array[StringName]:
+	var extras: Array[StringName] = perks.duplicate()
+	extras.append_array(open_crossings(run))
+	var due := crossing_due(run)
+	var ids := Upgrades.draw(run.upgrades, rng, extras, exclude, leading(run), leading_slots(run), due)
+	if due != &"" and ids.has(due):
+		run.crossings_shown.append(due)
+	return ids
 
 
 ## §8яс.4-5: one card of `style` out of `bag` (taken out of it), drawn by `rng`;

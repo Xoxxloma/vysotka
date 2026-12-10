@@ -174,10 +174,16 @@ static func drum_cut_after(drum_cut: float, value: float, drum_cooldown: float) 
 ## the drum's floor reward/drum_cooldown_min ÷ it (2.67 s at 1.5); at power 1 the
 ## knobs (the catalog's). One measure for all who meet them: «Карепин», «Циатим-46»,
 ## «Рекуператор», the tier's rewards, «Наладчик в отгуле» (§8ш.6).
+## Rules §8яс.10 (step 2, `upgrade/styles_step` 2): no caps - each card's «Раз» is
+## its limit; the fists' cap none (INF), the drum's floor none (0).
 static func punch_cap() -> float:
+	if Styles.step() >= 2:
+		return INF
 	return maxf(tuned(&"reward/punch_max"), 0.0) * Upgrades.power()
 
 
 ## See punch_cap(); a power of 0 leaves no floor to divide by: POWER_LEAST.
 static func drum_floor() -> float:
+	if Styles.step() >= 2:
+		return 0.0
 	return maxf(tuned(&"reward/drum_cooldown_min"), 0.0) / maxf(Upgrades.power(), POWER_LEAST)
