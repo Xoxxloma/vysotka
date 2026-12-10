@@ -110,6 +110,7 @@ EventRoom
 FeelDirector
 FightCursor
 FightMetrics
+FindLook
 FireBottle
 FirePuddle
 FirstHints
