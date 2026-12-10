@@ -8,11 +8,12 @@
 - Картинка для 3D — `sheet_step1_1.png` → `sheet_step2_1.png`.
 - `model.glb` — Meshy Image to 3D, ~10 000 треугольников, поза A; `check.png`.
 - `char_rigged.glb`, `char_walk.glb` — автоскелет Meshy (рост 1.9 м); `fixed.glb` — после `fix_meshy_rig.py`, все строки «после» 0 %; `anim_check.png`.
-- В игру ещё не встроен.
+- `fixed_t40.glb` — правая кисть сжата в кулак (`tools/models/rig/fist.py`, задание 40.10: «ключ не лежит в руке»): пальцы загнуты к ладони на 65° в костяшках и на 80° в средних суставах, большой палец прежний; добавлена кость `mixamorig:RightGrip` в отверстии кулака. Игра берёт его копией `game/art/characters/foreman/fixed.glb`; `fixed.glb` здесь — исходник после `fix_meshy_rig.py`, не тронут.
+- В игре с задания 35.7 (сосед-передовик, `game/art/neighbour_look.gd`).
 
 ## Задачи
 
-- гаечный ключ — пропом в руку; хромированная рука — fix_meshy_rig --mechanical-arm Left.
+- гаечный ключ — пропом в руку (с задания 40.10 — насквозь через кулак, `game/art/fist_grip.gd`); хромированная рука — fix_meshy_rig --mechanical-arm Left.
 - Анимация стояния — клип из библиотеки Mixamo автора (MixamoClip), как у врагов.
 - Цвета: без красного, бирюзы и фиолетового; обводки нет.
 

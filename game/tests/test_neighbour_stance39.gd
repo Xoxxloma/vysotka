@@ -2,7 +2,7 @@
 ## полом и немного болтаются, те которые стоят» - a standing neighbour's ankles stay
 ## put on the floor (his clip keeps its hips' way: they walked 9 cm round still hips
 ## and rose 2.5 cm), his head sways no more than before (his stand calmed, CALM);
-## 39.1 «ключ у передовика не в руке» - the spanner's handle in his fist; the radio
+## 39.1/40.10 «ключ у передовика не в руке» - the spanner through his fist; the radio
 ## ham (the lead's (а)) seated at his room's table, on his stool, his soles on the
 ## floor, his set on the table's top before him; the fixer on the board on his
 ## crate's rim (32 cm over its planks before); §8яр.1 -
@@ -17,6 +17,8 @@ const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
 ## set kneeling, the granny holds still, the fixer sits).
 const STANDING: Array[StringName] = [ResidentEvents.MOONSHINE, ResidentEvents.QUEUE, ResidentEvents.SNITCH, ResidentEvents.FOREMAN, ResidentEvents.STOREKEEPER, ResidentEvents.RED_CORNER]
 const FEET: Array[String] = ["mixamorig_LeftFoot", "mixamorig_RightFoot"]
+## A free foot's top (the lead's [РЕШЕНИЕ] 10 Dec, 39.2; QA's test_qa_tour39 FREE_FOOT).
+const FREE_FOOT := 0.035
 
 var _scene: Node
 var _director: RunDirector
@@ -102,32 +104,78 @@ func test_standing_neighbours_ankles_stay_put_heads_calm() -> bool:
 				way = maxf(way, Vector2(p.x - mean.x, p.z - mean.z).length())
 				low = minf(low, p.y)
 				high = maxf(high, p.y)
+			# 40.8 (the author: «стоят мертво»): the calm stand's (idle_breathing) head and heels as 39.2 left
+			# them; the others' stands move him (look round, shift his weight, talk) by
+			# design - a heel off the floor within a free foot's FREE_FOOT (QA's test_qa_tour39).
+			var stand: String = NEIGHBOUR_LOOK.STANDS.get(key.get_slice("|", 0), NEIGHBOUR_LOOK.DEFAULT_CLIP)
+			var calm := stand == NEIGHBOUR_LOOK.DEFAULT_CLIP
 			if key.ends_with("Head"):
-				check(way <= 0.05, "39.2 %s sways no more than before (≤ 5 cm): %.1f cm" % [key, way * 100.0])
+				if calm:
+					check(way <= 0.05, "39.2 %s sways no more than before (≤ 5 cm): %.1f cm" % [key, way * 100.0])
 			else:
 				check(way <= 0.02, "39.2 %s stays put on the floor (≤ 2 cm): %.1f cm" % [key, way * 100.0])
-				check(high - low <= 0.01, "39.2 %s does not rise (≤ 1 cm): %.1f cm" % [key, (high - low) * 100.0])
+				var rise := 0.01 if calm else FREE_FOOT
+				check(high - low <= rise, "39.2 %s does not rise (≤ %.1f cm): %.1f cm" % [key, rise * 100.0, (high - low) * 100.0])
 	return true
 
 
-func test_the_spanner_in_the_foreman_s_fist() -> bool:
+## 40.10 (the author a second time: «ключ не лежит в руке» - 39.1 had its handle in
+## the palm's middle by an open hand): his right hand a fist in his model (its grip
+## bone in the fist's hole, tools/models/rig/fist.py), his fingers round the hole;
+## the spanner's handle through it - its axis through the grip, its top out past his
+## little finger, its body forward and down from the fist. Read as drawn (the
+## skeleton's update: his wrist bent by a modifier there).
+func test_the_spanner_through_the_foreman_s_fist() -> bool:
 	var who := await _in_the_room(ResidentEvents.FOREMAN)
 	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
 	var spanner := look.get_node_or_null(^"Held_spanner") as Node3D if look != null else null
 	check(spanner != null, "control: the foreman's spanner")
 	if spanner == null:
 		return true
-	for step in 6:
+	var grip := look.skeleton.find_bone("mixamorig_RightGrip")
+	check(grip >= 0, "40.10 his right hand closed in a fist (its grip bone)")
+	if grip < 0:
+		return true
+	_fingers_round(look, grip)
+	var drawn := [Transform3D()]
+	var read := func() -> void:
+		drawn[0] = look.skeleton.global_transform * look.skeleton.get_bone_global_pose(grip)
+	look.skeleton.skeleton_updated.connect(read)
+	for step in 4:
 		await physics_frames(10)
-		var wrist := _bone_at(look, "mixamorig_RightHand")
-		var tip := _bone_at(look, "mixamorig_RightHandMiddle4")
-		check(tip.is_finite(), "control: his middle finger's end")
-		var palm := wrist.lerp(tip, NEIGHBOUR_LOOK.FIST_PALM)
-		# Its top (its origin: hung by its top) the fist's depth above his palm's middle.
-		var top := spanner.global_position
-		check(Vector2(top.x - palm.x, top.z - palm.z).length() <= 0.01, "39.1 the handle through his palm's middle: %.1f cm off" % (Vector2(top.x - palm.x, top.z - palm.z).length() * 100.0))
-		check_near(top.y - palm.y, float(NEIGHBOUR_LOOK.FIST[&"spanner"]), "39.1 its end in his fist, not under it", 0.01)
+		var at: Transform3D = drawn[0]
+		var axis := -spanner.global_basis.y
+		var off := (at.origin - spanner.global_position) - axis * axis.dot(at.origin - spanner.global_position)
+		check(off.length() <= 0.005, "40.10 its handle through his fist's hole: %.1f cm off" % (off.length() * 100.0))
+		check_near(spanner.global_position.distance_to(at.origin), float(NEIGHBOUR_LOOK.GRIP_OUT[&"spanner"]), "40.10 its top out past his little finger", 0.01)
+		var below := rad_to_deg(asin(clampf(-axis.y, -1.0, 1.0)))
+		check(below >= 25.0 and below <= 80.0, "40.10 it hangs down from his fist: %.0f degrees below level" % below)
+		check(axis.dot(-look.global_basis.z) > 0.1, "40.10 forward of his fist, not back: %.2f" % axis.dot(-look.global_basis.z))
+	look.skeleton.skeleton_updated.disconnect(read)
 	return true
+
+
+## His model's skin round the grip's hole (its rest, his mesh as made): within
+## 4 cm of its axis, 3 cm along it, vertices on all four sides - the palm and the
+## curled fingers round it, not an open hand by it.
+func _fingers_round(look: CharacterVisual, grip: int) -> void:
+	var sides := [0, 0, 0, 0]
+	for mesh in look.body_meshes():
+		if mesh.skin == null:
+			continue
+		var bind := -1
+		for k in mesh.skin.get_bind_count():
+			if String(mesh.skin.get_bind_name(k)) == look.skeleton.get_bone_name(grip):
+				bind = k
+		if bind < 0:
+			continue
+		var to_grip := mesh.skin.get_bind_pose(bind)
+		for surface in mesh.mesh.get_surface_count():
+			for p: Vector3 in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				var q := to_grip * p
+				if absf(q.y) < 0.03 and Vector2(q.x, q.z).length() < 0.04:
+					sides[int(fposmod(atan2(q.z, q.x), TAU) / (PI * 0.5)) % 4] += 1
+	check(sides.min() >= 3, "40.10 his fingers and palm round the hole on all four sides: %s" % [sides])
 
 
 func test_the_radio_ham_sits_at_his_table() -> bool:

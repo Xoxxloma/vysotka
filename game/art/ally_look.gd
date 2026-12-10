@@ -164,7 +164,7 @@ func _take_model(scene: Node3D) -> void:
 		if hips >= 0:
 			var frame := MixamoClip.frame_of(skeleton)
 			for clip_name in library.get_animation_list():
-				_face_forward(library.get_animation(clip_name), frame, hips)
+				face_forward(library.get_animation(clip_name), skeleton, frame, hips)
 	_still_arms(library)
 	_close_seams(library, to_model)
 	animation_player.add_animation_library(LIBRARY, library)
@@ -429,7 +429,7 @@ func _seat_clips(library: AnimationLibrary) -> void:
 		if clip != library.get_animation(clip_name):
 			library.remove_animation(clip_name)
 			library.add_animation(clip_name, clip)
-		_face_forward(clip, frame, hips)
+		face_forward(clip, skeleton, frame, hips)
 		var track := _hips_track(clip)
 		if track < 0 or clip.track_get_key_count(track) == 0:
 			continue
@@ -494,19 +494,19 @@ static func _seated_part(clip: Animation, key_to_anchor: Transform3D, unit: floa
 	return out
 
 
-## Turns `clip`'s hips (their turn and their way) about the skeleton's up so that
+## Turns `clip`'s hips (their turn and their way) about `on`'s up so that
 ## on the average they face its front: a clip made facing aside (the doctor's
 ## drinking sits down turned round) faces where the figure does.
-func _face_forward(clip: Animation, frame: Basis, hips: int) -> void:
+static func face_forward(clip: Animation, on: Skeleton3D, frame: Basis, hips: int) -> void:
 	var turns := -1
 	for index in clip.get_track_count():
 		if clip.track_get_type(index) == Animation.TYPE_ROTATION_3D and String(clip.track_get_path(index).get_concatenated_subnames()) == MixamoClip.HIPS:
 			turns = index
 	if turns < 0 or clip.track_get_key_count(turns) == 0:
 		return
-	var parent := skeleton.get_bone_parent(hips)
-	var parent_basis := skeleton.get_bone_global_rest(parent).basis if parent >= 0 else Basis.IDENTITY
-	var rest_inverse := skeleton.get_bone_global_rest(hips).basis.inverse()
+	var parent := on.get_bone_parent(hips)
+	var parent_basis := on.get_bone_global_rest(parent).basis if parent >= 0 else Basis.IDENTITY
+	var rest_inverse := on.get_bone_global_rest(hips).basis.inverse()
 	var left := frame.x
 	var sum := Vector2.ZERO
 	for key in clip.track_get_key_count(turns):

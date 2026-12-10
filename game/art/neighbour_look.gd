@@ -2,8 +2,8 @@
 ## resident of an event room on his own model (assets/characters/<name>: Meshy's
 ## rig, fixed) - in his own colours (no red, teal or violet, no outline: the
 ## models' own pictures), standing on a clip of our Mixamo library borrowed onto
-## his skeleton (MixamoClip), each his own (the radio ham works his set; the
-## snitch's head turned aside: LookAside); his paint lifted LIFT over the enemies' and warm - the toon
+## his skeleton (MixamoClip), each his own (task 40.8: STANDS, now and then a
+## gesture - GESTURES); his paint lifted LIFT over the enemies' and warm - the toon
 ## keeping his picture's hues as the trio's (AllyLook.warm: the concepts' brown,
 ## beige and olive, where an enemy's turn cold grey; no lamp of theirs, no ochre)
 ## (the lead: in the tambour he reads «не враг» by his tone). No class_name:
@@ -21,9 +21,18 @@ const DEFAULT_CLIP := "idle_breathing"
 ## Our library's clips a neighbour stands on.
 const CLIP_PATHS: Dictionary[String, String] = {
 	"idle_breathing": "res://art/characters/hero/anims/mixamo/idle_breathing.fbx",
+	"idle_weight_shift": "res://art/characters/hero/anims/mixamo/idle_weight_shift.fbx",
+	"idle_look_around": "res://art/characters/hero/anims/mixamo/idle_look_around.fbx",
 	"idle_warden": "res://art/characters/boss_triple/anims/mixamo/idle_warden.fbx",
+	"talk_general": "res://art/characters/engineer/anims/mixamo/talk_general.fbx",
+	"wiping_sweat": "res://art/characters/engineer/anims/mixamo/wiping_sweat.fbx",
 	"hands_thighs": "res://art/characters/doctor/anims/mixamo/hands_thighs.fbx",
 	"typing": "res://art/characters/teacher/anims/mixamo/typing.fbx",
+}
+## Clips played with the other hand (MixamoClip.mirrored): their source clips.
+## wiping_sweat wipes with the right; those whose right hand holds a thing, the left.
+const MIRRORS: Dictionary[String, String] = {
+	"wiping_sweat_left": "wiping_sweat",
 }
 ## Seated clips: their hips' way all theirs (down onto the seat).
 const SEATED: Array[String] = ["hands_thighs", "typing"]
@@ -34,7 +43,10 @@ const SEATED: Array[String] = ["hands_thighs", "typing"]
 ## now (HIPS_ALL: his soles stay where they stand, within 1 cm); a calm stand's
 ## (CALM) moves at this share of its clip round the clip's middle pose (its weight
 ## shift's 9-10 cm at the hips 3, his head's sway no more than it was).
-const CALM: Dictionary[String, float] = {"idle_breathing": 0.3}
+## Task 40.8: the weight shift at 0.7 (in full the foreman's soles went 3.6 cm round,
+## over QA's 2 cm band); a model's own share of a clip ("model|clip"): the old man's
+## look round slid his left sole 4 cm on his proportions (the snitch's 1 cm).
+const CALM: Dictionary[String, float] = {"idle_breathing": 0.3, "idle_weight_shift": 0.7, "queue_oldman|idle_look_around": 0.6}
 ## Slice 4: the fixer off shift's own look (OffShiftLook: seated, his pack off);
 ## task 39: the radio ham's (RadioHamLook: seated at his room's table, his set on it).
 const OFF_SHIFT_LOOK := "res://art/off_shift_look.gd"
@@ -48,7 +60,12 @@ const HEIGHTS: Dictionary[String, float] = {
 	"snitch": 1.8, "radio_ham": 1.75, "granny": 1.55, "foreman": 1.9,
 	"storekeeper": 1.75, "lecturer": 1.78, "fixer": 1.8,
 }
-## A neighbour's own standing clip (DEFAULT_CLIP for the rest).
+## A neighbour's own standing clip (DEFAULT_CLIP for the rest). Task 40.8 (the
+## author on the tour: «модели стоят мертво руки по швам», «стукач ... чтобы
+## озирался по сторонам»): each his own - the queue three three of them; the
+## snitch on idle_look_around all the time (his head turned aside by a modifier
+## before); the storekeeper's arms folded by his store; the lecturer talking with
+## his hands in the red corner. Each from his own point of it (the queue never in step).
 const STANDS: Dictionary[String, String] = {
 	# Task 39: at his table, seated at work (RadioHamLook; kneeling on working_device
 	# his knee hung over the floor).
@@ -56,13 +73,34 @@ const STANDS: Dictionary[String, String] = {
 	# Her arms folded before her, the cat on them (held: STILLS).
 	"granny": "idle_warden",
 	"fixer": "hands_thighs",
+	"queue_woman": "idle_weight_shift",
+	"queue_oldman": "idle_look_around",
+	"snitch": "idle_look_around",
+	"foreman": "idle_weight_shift",
+	"storekeeper": "idle_warden",
+	"lecturer": "talk_general",
 }
-## His head turned aside over his clip (radians; LookAside): the snitch's «взгляд
-## вбок» (the doctor's look_side is a seated clip - his legs stood out in the air).
-const ASIDE: Dictionary[String, float] = {
-	"snitch": 0.75,
+## 40.8: his gestures, one now and then (GESTURE_SEC apart at random), blended in
+## and out over GESTURE_BLEND; the arm holding his thing kept still through it.
+const GESTURES: Dictionary[String, Array] = {
+	"moonshiner": ["wiping_sweat_left", "idle_look_around"],
+	"queue_woman": ["idle_look_around"],
+	"queue_man": ["idle_look_around", "wiping_sweat_left"],
+	"queue_oldman": ["wiping_sweat"],
+	"snitch": ["wiping_sweat"],
+	"foreman": ["wiping_sweat_left"],
+	"storekeeper": ["idle_look_around", "wiping_sweat"],
+	"lecturer": ["wiping_sweat"],
 }
-const LOOK_ASIDE := preload("res://art/look_aside.gd")
+const GESTURE_SEC := Vector2(6.0, 11.0)
+const GESTURE_BLEND := 0.4
+## A gesture's bones held as his stand has them (from the waist down).
+const LEGS: Array[String] = ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]
+const BACK_BONES: Array[String] = ["Spine", "Spine1", "Spine2"]
+## A stand made all from its clip but the arm that holds his thing: kept as in
+## this clip's first frame (idle_look_around swings his arms ~45-80 degrees - the
+## old man's milk can would swing with it).
+const HELD_ARM_CLIP := "idle_breathing"
 ## A stand held still at this share of its clip (a pose, not a gesture).
 const STILLS: Dictionary[String, float] = {
 	"granny": 0.3,
@@ -83,18 +121,41 @@ const HOLDS: Dictionary[String, Array] = {
 }
 ## A held thing's grip this far below the wrist (the palm), metres.
 const PALM := 0.07
-## Task 39.1 (the author on the tour: «ключ у передовика не в руке» - hung by its
-## end 7 cm straight under the wrist, it hung under his fist): a thing in his fist -
-## its grip in the palm's middle (this share of the way from the wrist to the middle
-## finger's end, the hand as the clip turns it), its top this far above the grip (the
-## fist round the handle's end, not under it), metres.
-const FIST: Dictionary[StringName, float] = {&"spanner": 0.035}
-const FIST_PALM := 0.45
+## Task 40.10 (the author on the tour, a second time after 39.1: «ключ не лежит в
+## руке» - 39.1 put its handle in the palm's middle by an open hand: Meshy's rigs
+## have no fingers to close): a thing through his fist (FistGrip), on a model
+## closed into a fist by tools/models/rig/fist.py (its <Side>Grip bone) - its top
+## this far out past his little finger, his wrist bent (at most GRIP_BEND radians)
+## till it points GRIP_AIM below level: the spanner hangs forward and down from the
+## fist (his clips hold the fist level: bent a fixed 0.6 it pointed 17 degrees down).
+const GRIP_OUT: Dictionary[StringName, float] = {&"spanner": 0.085}
+const GRIP_BEND := 1.0
+const GRIP_AIM := 0.95
+## 40.10 with the queue (the lead after the queue's frame «до»: their hands open over
+## the handles): a thing hung by its handle from his fist - upright, its handle along
+## the fist's hole (the case then along his leg, 40.9), its top this far over the hole.
+const HANG_IN_FIST: Dictionary[StringName, float] = {&"case": 0.01, &"string_bag": 0.01}
+## Its hand turned about its length at most this (radians) to lay the hole along his front.
+const HANG_TURN := 1.0
+const FIST_GRIP := preload("res://art/fist_grip.gd")
+## Task 40.11 (the author: «руки почти не касаются кота и не держат его» - it sat 7 cm
+## under her wrists' middle, her hands before it): the cat between her palms (each
+## this share of the way from her wrist to her middle finger's end), its seat
+## CAT_BELOW under the lower palm, CAT_AHEAD before their middle (its back off her belly).
+const CAT_PALM := 0.45
+const CAT_BELOW := 0.03
+const CAT_AHEAD := 0.04
 const HELD_THINGS := preload("res://art/held_things.gd")
 const GRANNY_CAT := preload("res://art/granny_cat.gd")
 
-## His held things: [thing, bones (1 or 2)].
+## His held things: [thing, bones (1 or 2), its FistGrip or null].
 var held: Array[Array] = []
+## 40.8: his gestures (names in his player), the time to the next.
+var _gestures: PackedStringArray = PackedStringArray()
+var _gesture_left: float = INF
+## Where his stand was the last frame (seconds of its clip): its new round seen.
+var _stand_at: float = 0.0
+var _rng := RandomNumberGenerator.new()
 ## His time (the cat's breath and tail by it).
 var _time: float = 0.0
 ## His stand held still (STILLS): not played on by the base's frames.
@@ -132,13 +193,8 @@ func _take_model(scene: Node3D) -> void:
 		return
 	_lift(model)
 	_hold()
-	if ASIDE.has(String(model_name)):
-		var aside := LOOK_ASIDE.new()
-		aside.name = "LookAside"
-		aside.angle = ASIDE[String(model_name)]
-		skeleton.add_child(aside)
 	var stand: String = STANDS.get(String(model_name), DEFAULT_CLIP)
-	var clip := _clip(stand)
+	var clip := _held_still(_clip(stand), stand)
 	if clip == null and stand != DEFAULT_CLIP:
 		stand = DEFAULT_CLIP
 		clip = _clip(stand)
@@ -146,11 +202,18 @@ func _take_model(scene: Node3D) -> void:
 		return
 	var library := AnimationLibrary.new()
 	library.add_animation(stand, clip)
+	for gesture: String in GESTURES.get(String(model_name), []):
+		var move := _gesture(gesture, clip)
+		if move != null:
+			library.add_animation(gesture, move)
+			_gestures.append("%s/%s" % [LIBRARY, gesture])
 	animation_player.add_animation_library(LIBRARY, library)
 	idle_animation = "%s/%s" % [LIBRARY, stand]
 	walk_animation = idle_animation
 	run_animation = idle_animation
 	_apply_movement(true)
+	_rng.seed = hash([get_instance_id(), LIBRARY])
+	_gesture_left = _rng.randf_range(GESTURE_SEC.x, GESTURE_SEC.y) if not _gestures.is_empty() else INF
 	if STILLS.has(String(model_name)):
 		# Held at its pose: played with no blend, sought there, paused (a paused
 		# blend never ends).
@@ -158,6 +221,9 @@ func _take_model(scene: Node3D) -> void:
 		animation_player.seek(clip.length * STILLS[String(model_name)], true)
 		animation_player.pause()
 		_still = true
+	else:
+		# 40.8: from his own point of his stand - the queue three never in step.
+		animation_player.seek(anim_phase * clip.length, true)
 
 
 ## Nothing played till his stand is in his player (the base plays its walk at
@@ -183,10 +249,114 @@ func _clip(clip_name: String) -> Animation:
 		clip.loop_mode = Animation.LOOP_LINEAR
 		if not SEATED.has(clip_name):
 			ArtModel.pin_hips(clip, skeleton, model, ArtModel.Pin.DRIFT)
-		if CALM.has(clip_name):
-			calm(clip, CALM[clip_name])
+			# 40.8: facing his front on the average (Mixamo made wiping_sweat 47
+			# degrees aside, idle_look_around turns his hips 75 degrees round).
+			var hips := skeleton.find_bone(MixamoClip.HIPS)
+			if hips >= 0:
+				AllyLook.face_forward(clip, skeleton, MixamoClip.frame_of(skeleton), hips)
+		var share: float = CALM.get("%s|%s" % [model_name, clip_name], CALM.get(clip_name, 1.0))
+		if share < 1.0:
+			calm(clip, share)
 	_made[key] = clip
 	return clip
+
+
+## 40.8: his stand `clip` (`clip_name`) with the arm that holds his thing as in
+## HELD_ARM_CLIP's first frame, where the stand swings it (idle_look_around); the
+## clip itself when it is that one or his hands are free.
+func _held_still(clip: Animation, clip_name: String) -> Animation:
+	if clip == null or clip_name == HELD_ARM_CLIP or SEATED.has(clip_name) or STILLS.has(String(model_name)):
+		return clip
+	var sides := _holding_sides()
+	if sides.is_empty():
+		return clip
+	var key := "%s|%s|held" % [model_name, clip_name]
+	if not _made.has(key):
+		var still := clip.duplicate(true) as Animation
+		var reference := _clip(HELD_ARM_CLIP)
+		for side in sides:
+			_keep_arm(still, reference if reference != null else clip, side)
+		_made[key] = still
+	return _made[key]
+
+
+## 40.8: gesture `gesture_name` (CLIP_PATHS', or MIRRORS' with the other hand) made
+## once for his model: played once, his body from the waist up - his hips and legs,
+## and the arm holding his thing, as in his stand `stand`'s first frame all through
+## it (his stand starts there after it): his soles stay where they stand (the
+## gestures' own stances differ - wiping_sweat's feet slid 16 cm blended in).
+func _gesture(gesture_name: String, stand: Animation) -> Animation:
+	var key := "%s|%s|gesture" % [model_name, gesture_name]
+	if _made.has(key):
+		return _made[key]
+	var source := _clip(MIRRORS.get(gesture_name, gesture_name))
+	var move: Animation = null
+	if source != null:
+		move = MixamoClip.mirrored(source, skeleton) if MIRRORS.has(gesture_name) else source.duplicate(true) as Animation
+		if MIRRORS.has(gesture_name):
+			_mirror_hips(move, source)
+		move.loop_mode = Animation.LOOP_NONE
+		for side in _holding_sides():
+			_keep_arm(move, stand, side)
+		_keep_bones(move, stand, LEGS)
+		if not _holding_sides().is_empty():
+			# His back too: the held arm rides on it (the moonshiner's jug swung 17 cm
+			# with his lean in wiping_sweat) - his free arm, his neck and head gesture.
+			_keep_bones(move, stand, BACK_BONES)
+	_made[key] = move
+	return move
+
+
+## The sides of his hands that hold a thing (HOLDS): "Left", "Right".
+func _holding_sides() -> Array[String]:
+	var sides: Array[String] = []
+	for pair: Array in HOLDS.get(String(model_name), []):
+		for side: String in (["Left", "Right"] if pair[1] == "Both" else [pair[1]]):
+			if not sides.has(side):
+				sides.append(side)
+	return sides
+
+
+## `move`'s arm of `side` (shoulder to hand) held at its turn in `reference`'s first frame.
+static func _keep_arm(move: Animation, reference: Animation, side: String) -> void:
+	var bones: Array[String] = []
+	for part: String in AllyLook.ARM_CHAIN:
+		bones.append(side + part)
+	_keep_bones(move, reference, bones)
+
+
+## `move`'s `bones` (names past the prefix) held at their turn and place in
+## `reference`'s first frame.
+static func _keep_bones(move: Animation, reference: Animation, bones: Array[String]) -> void:
+	for track in move.get_track_count():
+		var kind := move.track_get_type(track)
+		if kind != Animation.TYPE_ROTATION_3D and kind != Animation.TYPE_POSITION_3D:
+			continue
+		if not bones.has(String(move.track_get_path(track).get_concatenated_subnames()).trim_prefix(MixamoClip.BONE_PREFIX)):
+			continue
+		var from := reference.find_track(move.track_get_path(track), kind)
+		if from < 0:
+			continue
+		var value: Variant = reference.rotation_track_interpolate(from, 0.0) if kind == Animation.TYPE_ROTATION_3D else reference.position_track_interpolate(from, 0.0)
+		for k in move.track_get_key_count(track):
+			move.track_set_key_value(track, k, value)
+
+
+## MixamoClip.mirrored turns only: `source`'s hips' way (HIPS_ALL) laid on `mirror`,
+## reflected across his middle - his soles stay where they stand through it.
+func _mirror_hips(mirror: Animation, source: Animation) -> void:
+	var hips := skeleton.find_bone(MixamoClip.HIPS)
+	if hips < 0 or skeleton.get_bone_parent(hips) >= 0:
+		return
+	var left := MixamoClip.frame_of(skeleton).x
+	var flip := Basis(Vector3.RIGHT - left * 2.0 * left.x, Vector3.UP - left * 2.0 * left.y, Vector3.BACK - left * 2.0 * left.z)
+	for track in source.get_track_count():
+		if source.track_get_type(track) != Animation.TYPE_POSITION_3D or String(source.track_get_path(track).get_concatenated_subnames()) != MixamoClip.HIPS:
+			continue
+		var way := mirror.add_track(Animation.TYPE_POSITION_3D)
+		mirror.track_set_path(way, source.track_get_path(track))
+		for k in source.track_get_key_count(track):
+			mirror.position_track_insert_key(way, source.track_get_key_time(track, k), flip * (source.track_get_key_value(track, k) as Vector3))
 
 
 ## 39.2: `clip`'s every turn and way at `share` of itself round its middle pose
@@ -270,13 +440,31 @@ func _hold() -> void:
 			thing.free()
 			continue
 		add_child(thing)
-		# 39.1: a thing in the fist (FIST) - its palm's middle by the middle finger's end.
-		var tips: Array[int] = []
-		if FIST.has(pair[0]):
-			for bone in bones:
-				tips.append(skeleton.find_bone(skeleton.get_bone_name(bone) + "Middle4"))
-		held.append([thing, bones, tips, float(FIST.get(pair[0], 0.0))])
+		held.append([thing, bones, _fist(pair[0], bones, thing)])
 	_place_held()
+
+
+## 40.10: a FistGrip holding `thing` (a GRIP_OUT or HANG_IN_FIST kind) in the fist
+## of its one hand `bones` on a model with that hand's grip bone; null otherwise (it
+## hangs by the palm).
+func _fist(kind: StringName, bones: Array[int], thing: Node3D) -> SkeletonModifier3D:
+	if not (GRIP_OUT.has(kind) or HANG_IN_FIST.has(kind)) or bones.size() != 1:
+		return null
+	var grip := skeleton.find_bone(skeleton.get_bone_name(bones[0]).replace("Hand", "Grip"))
+	if grip < 0:
+		return null
+	var fist := FIST_GRIP.new()
+	fist.name = "FistGrip"
+	fist.hand = bones[0]
+	fist.grip = grip
+	fist.thing = thing
+	fist.hang = HANG_IN_FIST.has(kind)
+	fist.depth = HANG_IN_FIST[kind] if fist.hang else GRIP_OUT[kind]
+	fist.bend = HANG_TURN if fist.hang else GRIP_BEND
+	fist.aim = GRIP_AIM
+	fist.front = self
+	skeleton.add_child(fist)
+	return fist
 
 
 func _process(delta: float) -> void:
@@ -286,6 +474,31 @@ func _process(delta: float) -> void:
 	for pair: Array in held:
 		if (pair[0] as Node3D).name == &"Held_cat":
 			GRANNY_CAT.animate(pair[0], _time)
+	_next_gesture(delta)
+
+
+## 40.8: a gesture of his when its time comes and his stand starts a new round (its
+## first frame his gestures' legs: his soles do not slide into it; none during
+## another action).
+func _next_gesture(delta: float) -> void:
+	if _gestures.is_empty() or not current_action().is_empty():
+		return
+	_gesture_left -= delta
+	var at := animation_player.current_animation_position
+	var round_begun := at < _stand_at
+	_stand_at = at
+	if _gesture_left > 0.0 or not round_begun:
+		return
+	_gesture_left = _rng.randf_range(GESTURE_SEC.x, GESTURE_SEC.y)
+	blend_next(GESTURE_BLEND)
+	if play_action(_gestures[_rng.randi() % _gestures.size()]):
+		# And back to his stand as smoothly (the action's end plays it).
+		blend_next(GESTURE_BLEND)
+
+
+## His gestures (names in his player).
+func gestures() -> PackedStringArray:
+	return _gestures
 
 
 func _place_held() -> void:
@@ -293,18 +506,31 @@ func _place_held() -> void:
 		return
 	var turn := Basis(Vector3.UP, global_rotation.y)
 	for pair: Array in held:
-		var thing := pair[0] as Node3D
+		if pair[2] != null:
+			continue
+		if (pair[0] as Node3D).name == &"Held_cat":
+			_place_cat(pair[0], pair[1], turn)
+			continue
 		var grip := Vector3.ZERO
-		var tips: Array = pair[2]
-		for k in (pair[1] as Array).size():
-			var wrist := skeleton.global_transform * skeleton.get_bone_global_pose(pair[1][k]).origin
-			if k < tips.size() and int(tips[k]) >= 0:
-				var tip := skeleton.global_transform * skeleton.get_bone_global_pose(tips[k]).origin
-				grip += wrist.lerp(tip, FIST_PALM)
-			else:
-				grip += wrist + Vector3.DOWN * PALM
+		for bone: int in pair[1]:
+			grip += skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin + Vector3.DOWN * PALM
 		grip /= float((pair[1] as Array).size())
-		thing.global_transform = Transform3D(turn, grip + Vector3.UP * float(pair[3]))
+		(pair[0] as Node3D).global_transform = Transform3D(turn, grip)
+
+
+## 40.11: the cat between her palms (CAT_PALM), on them; see CAT_BELOW.
+func _place_cat(cat: Node3D, bones: Array, turn: Basis) -> void:
+	var palms: Array[Vector3] = []
+	for bone: int in bones:
+		var wrist := skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+		var tip := skeleton.find_bone(skeleton.get_bone_name(bone) + "Middle4")
+		palms.append(wrist.lerp(skeleton.global_transform * skeleton.get_bone_global_pose(tip).origin, CAT_PALM) if tip >= 0 else wrist + Vector3.DOWN * PALM)
+	var middle := Vector3.ZERO
+	var low := INF
+	for palm in palms:
+		middle += palm / float(palms.size())
+		low = minf(low, palm.y)
+	cat.global_transform = Transform3D(turn, Vector3(middle.x, low - CAT_BELOW, middle.z) + turn * Vector3.FORWARD * CAT_AHEAD)
 
 
 ## A look's own touch on its lifted paint (OffShiftLook: his picture off shift).

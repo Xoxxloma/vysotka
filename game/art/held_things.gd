@@ -95,13 +95,17 @@ static func make(kind: StringName) -> Node3D:
 ## the palm, its turn before the fit (the wrench lies along Z in Godot's axes, its
 ## open jaw at -Z: stood up along Y, the jaw down, its flat to the front)]. The
 ## string bag's lumps and spike (its side views) the top camera does not show: the
-## author chose it over its primitive by 38.9's frames (A/B).
+## author chose it over its primitive by 38.9's frames (A/B). Task 40.9 (the author:
+## «чемодан почему-то развернут параллельно передней половине тела а должен идти
+## вдоль»): the briefcase's model is broad along X, thin along Z - hung as it came,
+## its broad side faced his front; a quarter turn about up lays it along his leg.
 const MODEL_PATH := "res://art/props/held_%s/model.glb"
 const STAND_UP := Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0))
+const ALONG_LEG := Basis(Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0), Vector3(1.0, 0.0, 0.0))
 const FITS: Dictionary[StringName, Array] = {
 	&"jug": ["jug", 0.41, false, Basis.IDENTITY],
 	&"string_bag": ["string_bag", 0.36, false, Basis.IDENTITY],
-	&"case": ["briefcase", 0.42, false, Basis.IDENTITY],
+	&"case": ["briefcase", 0.42, false, ALONG_LEG],
 	&"can": ["milk_can", 0.47, false, Basis.IDENTITY],
 	&"set": ["radio_set", 0.36, true, Basis.IDENTITY],
 	&"spanner": ["wrench", 0.57, false, STAND_UP],

@@ -224,7 +224,7 @@ func test_their_things_their_own_props_with_overlays() -> bool:
 ## cut off his back and stood on the floor beside him, his visor and lamp out (no
 ## emission), his picture off shift (task 38.9: no kefir by him). And the snitch standing
 ## (slice 1 had him on the doctor's seated look_side, his legs out in the air),
-## his head turned aside over his stand (LookAside).
+## looking round (task 40.8: on idle_look_around; his head turned aside by a modifier before).
 func test_the_fixer_off_shift_seated_his_pack_beside_him() -> bool:
 	var who := await _in_the_event(&"off_shift", 2)
 	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
@@ -277,9 +277,10 @@ func test_the_snitch_stands_looking_aside() -> bool:
 	var hips: Vector3 = bone_at.call("mixamorig_Hips")
 	var foot: Vector3 = bone_at.call("mixamorig_LeftFoot")
 	check(hips.y > 0.75, "35.7 the snitch standing: his hips %.2f m up (not seated)" % hips.y)
-	check(Vector2(foot.x - hips.x, foot.z - hips.z).length() < 0.35, "35.7 his feet under him, not out before him (%.2f m)" % Vector2(foot.x - hips.x, foot.z - hips.z).length())
-	var aside := look.skeleton.get_node_or_null(^"LookAside")
-	check(aside != null and absf(float(aside.get(&"angle"))) > 0.3, "35.7 his head turned aside (LookAside)")
+	# A seated clip's legs stood out 0.5 m and more; his look round stands wide, his
+	# hips over one foot (40.8: 0.35 m read).
+	check(Vector2(foot.x - hips.x, foot.z - hips.z).length() < 0.45, "35.7 his feet under him, not out before him (%.2f m)" % Vector2(foot.x - hips.x, foot.z - hips.z).length())
+	check_eq(look.current_animation(), "neighbour/idle_look_around", "40.8 he looks round (idle_look_around)")
 	return true
 
 
@@ -319,8 +320,8 @@ static func _first_paint(root: Node3D) -> StandardMaterial3D:
 
 ## Task 38.9 (the author 10 Dec: «крупные в меши, мелкие наверное вообще убрать»):
 ## the snitch, the storekeeper and the lecturer hold nothing - no thing by them,
-## their hands hanging on idle_breathing (no clip that holds the air); the small
-## kinds no more (HeldThings.make null). The snitch still looks aside.
+## no clip that holds the air (task 40.8: each on his own stand - STANDS); the
+## small kinds no more (HeldThings.make null).
 func test_the_small_things_gone_their_hands_empty() -> bool:
 	for kind: StringName in [&"notebook", &"pencil", &"ledger", &"keys", &"pointer", &"charter", &"kefir"]:
 		var thing := HELD_THINGS.make(kind)
@@ -337,9 +338,8 @@ func test_the_small_things_gone_their_hands_empty() -> bool:
 		await physics_frames(10)
 		var things := look.find_children("Held_*", "Node3D", false, false)
 		check(things.is_empty() and (look.get(&"held") as Array).is_empty(), "38.9 %s holds nothing: %s" % [OWN[event], things])
-		check_eq(look.current_animation(), "neighbour/idle_breathing", "38.9 %s's hands hanging (idle_breathing)" % OWN[event])
-		if event == &"snitch":
-			check(look.find_children("*", "SkeletonModifier3D", true, false).size() > 0, "38.9 the snitch still looks aside")
+		var stand: String = (load(NEIGHBOUR_LOOK) as GDScript).get_script_constant_map()["STANDS"].get(OWN[event], "idle_breathing")
+		check_eq(look.current_animation(), "neighbour/%s" % stand, "40.8 %s on his own stand" % OWN[event])
 		_close()
 	return true
 
