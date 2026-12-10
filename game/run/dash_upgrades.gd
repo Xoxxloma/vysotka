@@ -14,7 +14,8 @@
 ## - «Туполинский разгон» (§8яс.11, task 44.5 - both steps; the critic's model):
 ##   while he dashes every enemy within tupolin/reach of him takes tupolin/hit of a
 ##   fist's blow once a dash (its knob the power's number, Upgrades.apply's: 0 off;
-##   no crit - an added blow), no push.
+##   no crit - an added blow), no push; a fist's blow (KIND_MELEE, Guards.FIST_TAGS:
+##   armour and a shield take it as a punch - the lead, no breach for free).
 ## The lead after 145fc2fb: upgrade/power on them too, their knobs the numbers at
 ## its default (§8ян.7: 1.5) - the dps and the share × power / 1.5 (trail_dps(),
 ## landing_share()): §8яо's at the default, ×2/3 at power 1, more as it goes up.
@@ -263,9 +264,10 @@ func _ram_through() -> void:
 		if enemy == null or _rammed.has(enemy.get_instance_id()) or enemy.health == null or enemy.health.is_dead():
 			continue
 		var to := Vector3(enemy.global_position.x, 0.0, enemy.global_position.z) - at
-		if to.length() <= enemy.body_radius + Player.BODY_RADIUS + tuned(&"tupolin/reach"):
+		if to.length() <= enemy.body_radius + Player.BODY_RADIUS + tuned(&"tupolin/reach") and enemy.hurtbox != null:
 			_rammed[enemy.get_instance_id()] = true
-			_effects.strike(enemy, share * fist, to.normalized() if to.length() > 0.01 else Vector3.ZERO, 0.0, TUPOLIN_TAG)
+			var away := to.normalized() if to.length() > 0.01 else Vector3.ZERO
+			enemy.hurtbox.take_hit(PlayerDamage.hit(share * fist, HitInfo.KIND_MELEE, _player, away, 0.0, TUPOLIN_TAG))
 
 
 ## The growing strip laid where the hero came out; its life begins.

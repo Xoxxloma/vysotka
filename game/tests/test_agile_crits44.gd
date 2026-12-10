@@ -14,6 +14,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_agile_crits44"
 const HP := 1000.0
 const PUNCH_FRAMES := 8
@@ -193,6 +194,28 @@ func test_tupolin_strikes_those_on_its_way_60_percent_no_crit() -> bool:
 	check_near(beside.health.hp, HP, "§8яс.11 one beside it nothing")
 	check(_crits.is_empty(), "§8яс.11 an added blow: no crit")
 	check_eq(Upgrades.line(Upgrades.TUPOLIN), "рывок на 75% длиннее и бьёт всех на пути: 60% удара кулаком", "its line at 1.5")
+	return true
+
+
+## The lead after e3752f4a: «Туполин»'s blow a fist's - a brute's armour takes it as a
+## punch (×0.25, counted), no breach as a shot's.
+func test_tupolin_is_a_fist_s_blow_to_armour() -> bool:
+	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
+	Guards.new_run()
+	_stage()
+	Upgrades.apply({Upgrades.TUPOLIN: 1})
+	var brute := BRUTE_SCENE.instantiate() as Enemy
+	brute.setup(null, null)
+	brute.position = Vector3(2.0, 0.0, 1.3)
+	add_node(brute)
+	var armor := (brute as Brute).armor()
+	check(armor != null and armor.is_intact(), "control: armoured")
+	var hp := brute.health.hp
+	await physics_frames(3)
+	await _dash()
+	await physics_frames(3)
+	check(armor != null and armor.is_intact() and armor.hits() == 1, "§8яс.11 «Туполин» to armour: a punch counted, not broken as by a shot")
+	check_near(hp - brute.health.hp, 6.0 * Guards.tuned(&"brute/armor_fist_scale"), "§8яс.11 and taken as a punch: 6 × 0.25", 0.01)
 	return true
 
 

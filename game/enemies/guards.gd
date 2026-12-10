@@ -45,8 +45,9 @@ const CAUSE_FISTS := &"fists"
 const CAUSE_BEHIND := &"behind"
 ## An enemy knocked into it (the shield).
 const CAUSE_KNOCKED := &"knocked"
-## The hits of the fists: the punches, the finisher, the strike out of a dash, the strong strike.
-const FIST_TAGS: Array[StringName] = [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG]
+## The hits of the fists: the punches, the finisher, the strike out of a dash, the strong strike,
+## «Туполин»'s blow on its way (dash_upgrades.gd TUPOLIN_TAG; §8яс.11, the lead: a fist's).
+const FIST_TAGS: Array[StringName] = [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG, &"tupolin"]
 
 
 ## The eye pass of task 10 (the lead): a blow of the fists a guard took says so
