@@ -287,6 +287,8 @@ const RoomsPart := preload("res://run/director/rooms.gd")
 const BossesPart := preload("res://run/director/bosses.gd")
 const F1Part := preload("res://run/director/f1.gd")
 const DoorsPart := preload("res://run/director/doors.gd")
+const FIGHT := preload("res://run/director/fight.gd")
+const ENDINGS := preload("res://run/director/endings.gd")
 const RewardsPart := preload("res://run/director/rewards.gd")
 const PurchasesPart := preload("res://run/director/purchases.gd")
 const DecreesPart := preload("res://run/director/decrees.gd")
@@ -303,6 +305,9 @@ var _purchases_part: PurchasesPart = PurchasesPart.new(self)
 var _decrees_part: DecreesPart = DecreesPart.new(self)
 var _talks_part: TalksPart = TalksPart.new(self)
 var _events_part: EventsPart = EventsPart.new(self)
+## Task 46 T4: the fight's bookkeeping and the endings (director/fight.gd, endings.gd).
+var _fight_part: FIGHT = FIGHT.new(self)
+var _endings_part: ENDINGS = ENDINGS.new(self)
 var run: RunState
 ## Seconds of fighting so far.
 var elapsed: float = 0.0
@@ -517,12 +522,12 @@ func _ready() -> void:
 	Upgrades.register()
 	MetaPerks.register()
 	TeacherTasks.register()
-	Events.player_died.connect(_on_player_died)
-	Events.enemy_died.connect(_on_enemy_died)
+	Events.player_died.connect(_endings_part._on_player_died)
+	Events.enemy_died.connect(_fight_part._on_enemy_died)
 	Events.boss_fell.connect(_on_boss_fell)
 	# Rules §8ч.2 (task 21): the core's card at its fall.
 	Events.roof_core_fell.connect(func(_info: Dictionary) -> void: Archive.open_card(&"house_core"))
-	Events.player_hit.connect(_on_player_hit)
+	Events.player_hit.connect(_fight_part._on_player_hit)
 	Events.meta_changed.connect(_on_meta_changed)
 
 
@@ -550,9 +555,9 @@ func _physics_process(delta: float) -> void:
 			_decree.tick(delta)
 		if _drum != null:
 			_psychosis_peak = maxf(_psychosis_peak, _drum.psychosis_total())
-	_update_drum()
+	_fight_part._update_drum()
 	_talks_part._tick_house_plate(delta)
-	_tick_nanorem(delta)
+	_fight_part._tick_nanorem(delta)
 
 
 ## `enemy_scenes` maps enemy roles to scenes; a role it does not name gets its DEFAULT_SCENES one.
@@ -571,8 +576,8 @@ func setup(
 	_waves.extras = func(_index: int) -> Array[PackedScene]: return PsychosisLoop.phantoms_now(get_tree()) if is_inside_tree() else ([] as Array[PackedScene])
 	# «Рекуператор» (§8б.16): a swing of the fists that touched anyone.
 	_fists = player.get_node_or_null(^"WeaponMount/Fists") as Fists if player != null else null
-	if _fists != null and not _fists.swing_resolved.is_connected(_on_swing_resolved):
-		_fists.swing_resolved.connect(_on_swing_resolved)
+	if _fists != null and not _fists.swing_resolved.is_connected(_fight_part._on_swing_resolved):
+		_fists.swing_resolved.connect(_fight_part._on_swing_resolved)
 	# Rules §8р.2 (task 21): the house answers the intruder on its boards.
 	if _voice == null:
 		_voice = HouseVoice.new()
@@ -1396,130 +1401,7 @@ func augment_due() -> bool:
 	return run != null and run.augments_taken < roundi(Tuning.f(&"aug/per_tier", 2.0))
 
 
-## Psychosis + `amount` as it is (no psychosis/gain_scale): «Без тормозов».
-func _add_psychosis_flat(amount: float) -> void:
-	if _drum == null or not _drum.has_method(&"add_psychosis"):
-		return
-	if _drum.get_method_argument_count(&"add_psychosis") >= 2:
-		_drum.call(&"add_psychosis", amount, false)
-	else:
-		_drum.call(&"add_psychosis", amount)
-
-
-## «Рекуператор» (§8б.15-16): a swing that touched anyone cuts the drum's
-## recharge, never so that it is ready sooner than TierRewards.drum_floor() after the shot
-## (§8ян.7: reward/drum_cooldown_min ÷ upgrade/power).
-func _on_swing_resolved(hits: int, _kills: int) -> void:
-	if hits <= 0 or run == null or int(run.upgrades.get(Upgrades.RECUPERATOR, 0)) <= 0:
-		return
-	if _drum != null and _drum.has_method(&"cut_cooldown"):
-		_drum.call(&"cut_cooldown", Upgrades.powered(&"upgrade/recuperator"), TierRewards.drum_floor())
-
-
-## «Нанорем» (rules §8ж.5, task 14; the heal for kills of §8б.16 is gone): taken,
-## it gives back upgrade/nanorem_rate health a second while the hero's is under
-## its threshold of the most (Upgrades.nanorem_threshold: 30 %, taken twice 50 %),
-## up to it and no further; upgrade/nanorem_pause after a hit it waits. In any
-## room of the run, never for the dead; what it gave goes to run.nanorem_healed;
-## task 44: upgrade/nanorem_room_cap a room at most (Upgrades.nanorem_heal).
-func _tick_nanorem(delta: float) -> void:
-	_nanorem_pause = maxf(_nanorem_pause - delta, 0.0)
-	if run != null and _nanorem_pause <= 0.0:
-		Upgrades.nanorem_heal(run, _player_health(), delta)
-
-
-func _on_player_hit(_hit: HitInfo) -> void:
-	_nanorem_pause = Upgrades.tuned(&"upgrade/nanorem_pause")
-
-
 # --- the drum, elites and loot ---------------------------------------------------
-
-## The drum works while there is somebody to use it on (rules, section 3.2) and
-## its keys are read while the player fights.
-func _update_drum() -> void:
-	if _drum == null or _waves == null:
-		return
-	var fighting := state == State.FIGHT
-	# §8ш.7: the foreman's duel on fists - the drum off while it lasts.
-	if _foreman_fight:
-		fighting = false
-	# Rules §8яе (the critic): in the studio the Host holds the room, not the fight -
-	# between the waves (the news) no live enemy for the drum.
-	var standing := 1 if _host_arena and host() != null and not host().is_fallen() else 0
-	_drum.combat_active = fighting and _waves.alive_count() - standing > 0
-	_drum.input_enabled = fighting and _player_acts()
-
-
-func _player_acts() -> bool:
-	if not is_instance_valid(_player):
-		return false
-	var health := _player_health()
-	if health != null and health.is_dead():
-		return false
-	var control: Variant = _player.get(&"control_enabled")
-	if control is bool and not control:
-		return false
-	return not (_player.has_method(&"is_stunned") and _player.call(&"is_stunned"))
-
-
-func _player_health() -> Health:
-	if not is_instance_valid(_player):
-		return null
-	return _player.get_node_or_null(^"Health") as Health
-
-
-func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
-	# §8ф.4: the ones the core's fall drops are no kills of the hero's.
-	if hit != null and hit.tag == HouseCore.FALL_TAG:
-		return
-	# Rules §8ч.2 (task 21): its role's card at its first switching off.
-	Archive.open_for(enemy)
-	_feed(enemy)
-	if state != State.FIGHT or run == null:
-		return
-	run.kills += 1
-	if rewards_on() and is_instance_valid(enemy) and enemy.get(&"is_elite") is bool and enemy.get(&"is_elite"):
-		# Rules §8б.7, §8б.10: the first elites of the tier give an augmentation,
-		# the ones after them an upgrade when the room is cleared.
-		if augment_due():
-			_elite_drop(enemy, hit)
-		else:
-			_bonus_upgrades += 1
-		return
-	_purchases_part._roll_loot(enemy, hit)
-
-
-## «Подпитка» (rules §8м.5, f8c3991, §8м-feed): every enemy down in the run counts, by
-## whatever - fists, drum, hazard, a kamikaze's blast; the boss is one, the
-## warden's creeps count; a phantom of psychosis is not a resident and does not.
-## Every MetaPerks.feed_every()-th heals MetaPerks.feed_heal() (no higher than
-## the most), with the flash of healing (Events.player_healed).
-func _feed(enemy: Node3D) -> void:
-	if run == null or state == State.BASEMENT or state == State.IDLE:
-		return
-	if not is_instance_valid(enemy) or Phantom.is_phantom(enemy):
-		return
-	_feed_kills += 1
-	var every := MetaPerks.feed_every()
-	if every <= 0 or _feed_kills % every != 0:
-		return
-	var health := _player_health()
-	if health == null or health.is_dead():
-		return
-	var before := health.hp
-	_heal(MetaPerks.feed_heal())
-	run.feed_healed += health.hp - before
-
-
-## The enemies down this run that «Подпитка» counts (§8м.5).
-func feed_kills() -> int:
-	return _feed_kills
-
-
-## «Броня» full (rules §8м.2): as the hero leaves the shelter and as every room starts.
-func _refill_armor() -> void:
-	if is_instance_valid(_player) and _player.has_method(&"refill_armor"):
-		_player.call(&"refill_armor")
 
 
 func _elite_drop(enemy: Node3D, hit: HitInfo) -> void:
@@ -1577,102 +1459,6 @@ func _drop_pickups() -> void:
 
 # --- the endings -------------------------------------------------------------------
 
-## Rules §8н.3: a run goes on - out of the shelter, not ended (a death, a
-## victory, quit_run()). The pause asks before leaving it for the menu; from the
-## shelter it leaves at once.
-func is_mid_run() -> bool:
-	if run == null or in_basement():
-		return false
-	return not [State.IDLE, State.DEAD, State.VICTORY, State.BASEMENT].has(state)
-
-
-## Rules §8н.3: the pause's «Выйти в меню» mid-run - the run counts as a death:
-## its modules, upgrades and psychosis go with it (the lasting rewards and the
-## purchases' knobs off now; the next run begins clean), its scrap stays (banked
-## as it came, MetaStore); no noise of death, no summary, no end screen; the
-## playtest record's outcome "quit". The caller changes the scene right after.
-## False when no run goes on (is_mid_run()).
-func quit_run() -> bool:
-	if not is_mid_run():
-		return false
-	_killer = ""
-	if _waves != null:
-		_waves.stop()
-	_close_run(false)
-	_set_state(State.DEAD)
-	run_quit.emit(summary())
-	_rewards_part._clear_reward_modifiers()
-	Upgrades.clear()
-	MetaPerks.clear()
-	return true
-
-
-## The run ends (a death, a victory, the menu): the rooms done (R-85: a death in
-## room 3 - 2), the psychosis now, and a return to the shelter counted (§8н.9).
-## Rules §8ы.5: the run's mark kept - `rooms` cleared, its scrap, the house's count.
-func _mark_run(rooms: int) -> void:
-	if run == null:
-		return
-	MetaStore.set_run_in_progress({
-		"rooms": rooms,
-		"scrap": run.scrap,
-		"house": _house.counting.duplicate(true) if _house != null else {},
-	})
-
-
-## Rules §8ы.5: the game started with a run's mark (it crashed or was shut mid-
-## run) - the run counted as left for the menu (§8н.3): its scrap stays (banked
-## as it came), no summary, story/returns +1, the last run's note, the house's
-## window its count. The mark goes first (a crash in here never counts it twice).
-## True when there was one.
-static func recover_crashed_run() -> bool:
-	var info := MetaStore.run_in_progress()
-	if info.is_empty():
-		return false
-	MetaStore.clear_run_in_progress()
-	MetaStore.add_story_return()
-	MetaStore.note_run_end("death", int(info.get("rooms", 0)), int(info.get("scrap", 0)))
-	var house: Variant = info.get("house", {})
-	if HouseMemory.enabled() and house is Dictionary and not (house as Dictionary).is_empty():
-		HouseMemory.keep_run(house as Dictionary)
-	push_warning("RunDirector: the last run was cut short (run/in_progress) - counted as left for the menu")
-	return true
-
-
-func _close_run(victory: bool) -> void:
-	# Rules §8ям: the room's decree ends with the run.
-	_end_decree()
-	# Rules §8ы.5: the run ends - its mark gone.
-	MetaStore.clear_run_in_progress()
-	# Rules §8ц.1: the run's counters kept in the house's window; the Brigade's
-	# formation if the run ends in its fight.
-	if _house != null:
-		_house.end_run()
-	for brigade in get_tree().get_nodes_in_group(Brigade.GROUP):
-		if is_instance_valid(brigade) and (brigade as Brigade).is_active():
-			_keep_brigade(brigade)
-	_rooms_done = _rooms_before_tier + maxi(run.room - (0 if victory or state != State.FIGHT else 1), 0)
-	_psychosis_at_end = _drum.psychosis_total() if _drum != null else 0.0
-	_psychosis_peak = maxf(_psychosis_peak, _psychosis_at_end)
-	MetaStore.add_story_return()
-	# Rules §8о.2 (the critic's review): what the run was, for the lines that must
-	# be true; task 27 §3: how it ended, for the three's lines (ShelterTalks).
-	MetaStore.note_run_end("victory" if victory else "death", _rooms_done, run.scrap, {
-		"killer": "" if victory else _killer_kind, "reach": _reach(), "psy": ShelterTalks.psy_of(_psychosis_peak),
-		"place": "%d:%d" % [tier_number(), run.room],
-	})
-
-
-## Task 27 §3: how far the run went - tier 2 and on "t2", the Trio's room "trio",
-## the rest of tier 1 "t1"; "" outside the tiers.
-func _reach() -> String:
-	var tier := tier_number()
-	if tier >= 2:
-		return "t2"
-	if tier == 1:
-		return "trio" if room_type() == TierPlan.BOSS else "t1"
-	return ""
-
 
 ## Rules §8н.8-12: the story's ends of a run (StoryDirector).
 func story() -> StoryDirector:
@@ -1696,59 +1482,78 @@ func hall_due() -> bool:
 	return story_on() and (_first_run or _tuned(&"story/hall_always") >= 0.5)
 
 
-func _on_player_died(hit: HitInfo) -> void:
-	if state == State.DEAD or state == State.VICTORY or run == null:
-		return
-	_killer = _killer_name(hit)
-	_killer_kind = _kind_of_killer(hit)
-	_waves.stop()
-	_close_run(false)
-	_set_state(State.DEAD)
-	run_ended.emit(summary())
-
-
-## Task 27 §3 (ShelterTalks): what killed the hero - "fall" (a pit), "breakdown"
-## (the drum's glitch), "brigade" (tier 2's boss: its chain or one of its men;
-## the author through the lead), "works" (any other enemy of tier 2 and on, the
-## lead: one condition till the author asks for each), "trio" (the boss of tier
-## 1), else the enemy's role (creep, brute, shooter...); "" with nobody to blame.
-func _kind_of_killer(hit: HitInfo) -> String:
-	if hit.tag == Player.FALL_TAG:
-		return "fall"
-	if hit.kind == HitInfo.KIND_GLITCH:
-		return "breakdown"
-	if is_instance_valid(hit.source) and (hit.source is Brigade or hit.source is BrigadeWorker or hit.source is BrigadeChain):
-		return "brigade"
-	if not is_instance_valid(hit.source) or hit.source is not Enemy:
-		return ""
-	if tier_number() >= 2:
-		return "works"
-	if hit.source is Boss:
-		return "trio"
-	return String((hit.source as Enemy).role)
-
-
-## The name of whoever landed the hit; the kind of the hit when nobody is to blame.
-func _killer_name(hit: HitInfo) -> String:
-	if is_instance_valid(hit.source):
-		var shown: Variant = hit.source.get(&"display_name")
-		if shown is String and not (shown as String).is_empty():
-			return shown
-	return String(hit.kind)
-
-
 func _set_state(new_state: State) -> void:
 	if state == new_state:
 		return
 	state = new_state
 	# The player acts in a room, fought or cleared; every screen takes control away.
 	if is_instance_valid(_player) and &"control_enabled" in _player:
-		var health := _player_health()
+		var health := _fight_part._player_health()
 		var alive := health == null or not health.is_dead()
 		# Rules §8з.3: the hero walks in the basement too; §8н.7, in the hall.
 		_player.set(&"control_enabled", alive and (state == State.FIGHT or state == State.CLEARED or state == State.BASEMENT or state == State.HALL))
 	# Rules §8к.7 (R-84): calm in the shelter - no fight there; as before in a room.
 	if is_instance_valid(_player) and &"calm" in _player:
 		_player.set(&"calm", in_basement() or state == State.HALL)
-	_update_drum()
+	_fight_part._update_drum()
 	state_changed.emit(state)
+
+
+## In director/fight.gd (task 46 T4); kept here for its callers.
+func _add_psychosis_flat(amount: float) -> void:
+	_fight_part._add_psychosis_flat(amount)
+
+
+## In director/fight.gd (task 46 T4); kept here for its callers.
+func _on_swing_resolved(hits: int, _kills: int) -> void:
+	_fight_part._on_swing_resolved(hits, _kills)
+
+
+## In director/fight.gd (task 46 T4); kept here for its callers.
+func _player_health() -> Health:
+	return _fight_part._player_health()
+
+
+## In director/fight.gd (task 46 T4); kept here for its callers.
+func _refill_armor() -> void:
+	_fight_part._refill_armor()
+
+
+## In director/fight.gd (task 46 T4); kept here for its callers.
+func _update_drum() -> void:
+	_fight_part._update_drum()
+
+
+## In director/fight.gd (task 46 T4); kept here for its callers.
+func feed_kills() -> int:
+	return _fight_part.feed_kills()
+
+
+## In director/endings.gd (task 46 T4); kept here for its callers.
+func _close_run(victory: bool) -> void:
+	_endings_part._close_run(victory)
+
+
+## In director/endings.gd (task 46 T4); kept here for its callers.
+func _mark_run(rooms: int) -> void:
+	_endings_part._mark_run(rooms)
+
+
+## In director/endings.gd (task 46 T4); kept here for its callers.
+func is_mid_run() -> bool:
+	return _endings_part.is_mid_run()
+
+
+## In director/endings.gd (task 46 T4); kept here for its callers.
+func quit_run() -> bool:
+	return _endings_part.quit_run()
+
+
+## In director/endings.gd (task 46 T4); kept here for its callers.
+static func recover_crashed_run() -> bool:
+	return ENDINGS.recover_crashed_run()
+
+
+## In director/endings.gd (task 46 T4); kept here for its callers.
+func _killer_name(hit: HitInfo) -> String:
+	return _endings_part._killer_name(hit)
