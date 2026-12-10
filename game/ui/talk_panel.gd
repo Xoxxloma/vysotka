@@ -140,6 +140,25 @@ func show_speaker(who: StringName, title: String, text: String, shown: int, keys
 	_keys.text = keys
 
 
+## The neighbours' talk (the author 10 Dec, 407cb2ac; ResidentTalk): `speaker_who`'s
+## line - his portrait on the left, bright (talk while typing, calm after), the
+## hero's calm on the right, dimmed; the hero's (`hero_speaks`) - his bright on the
+## right, `listener`'s calm and dimmed on the left, the plate on his side, as the
+## three's in the basement. A neighbour with no portrait (the stray thing): as
+## show_speaker - the plate alone, the window's whole width.
+func show_voice(listener: StringName, speaker_who: StringName, hero_speaks: bool, title: String, text: String, shown: int, title_color: Color) -> void:
+	show_speaker(listener if hero_speaks else speaker_who, title, text, shown, "", title_color)
+	if not hero_speaks or _ally_picture.texture == null:
+		return
+	var typing := shown >= 0 and shown < text.length()
+	_ally_picture.texture = Dialogues.portrait(listener, Dialogues.CALM)
+	_hero_picture.texture = Dialogues.portrait(Dialogues.HERO, Dialogues.TALK if typing else Dialogues.CALM)
+	_ally_frame.modulate = DIMMED
+	_hero_frame.modulate = Color.WHITE
+	_plate.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
 func close() -> void:
 	visible = false
 	_answers.visible = false

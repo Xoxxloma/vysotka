@@ -45,10 +45,32 @@ const KNOB := &"event/meeting_talks"
 const AUTO := 0
 const TALK := 1
 const GREET := 2
+## The neighbours' portraits in the dialogue window (the author 10 Dec, 407cb2ac:
+## res://art/portraits/<who>/portrait_calm.png, one each): each event's own voice,
+## NAME; the queue's other two by their voices («Крайний», NAME, the old man). The
+## foreman's «pacesetter»: «foreman» is the Brigade's brigadier's (BrigadeIntro.WHO, no portrait).
+const PORTRAITS: Dictionary[StringName, StringName] = {
+	ResidentEvents.MOONSHINE: &"moonshiner", ResidentEvents.QUEUE: &"queue_oldman",
+	ResidentEvents.SNITCH: &"snitch", ResidentEvents.RADIO: &"radio_ham",
+	ResidentEvents.GRANNY: &"granny", ResidentEvents.FOREMAN: &"pacesetter",
+	ResidentEvents.STOREKEEPER: &"storekeeper", ResidentEvents.RED_CORNER: &"lecturer",
+	ResidentEvents.OFF_SHIFT: &"fixer",
+}
+const VOICES: Dictionary[String, StringName] = {WOMAN: &"queue_woman", MAN: &"queue_man"}
 
 
 static func is_neighbour(id: StringName) -> bool:
 	return TALKS.has(id)
+
+
+## Whose portrait says `speaker`'s line of `id` (NAME, WOMAN, MAN; HERO the hero's):
+## &"" for a neighbour with none (the stray thing).
+static func portrait_of(id: StringName, speaker: String = NAME) -> StringName:
+	if speaker == HERO:
+		return Dialogues.HERO
+	if VOICES.has(speaker):
+		return VOICES[speaker]
+	return PORTRAITS.get(id, &"")
 
 
 ## His record in the save's [talks].
@@ -74,7 +96,7 @@ static func greet_speakers(id: StringName) -> Array:
 	return out
 
 
-## The lines before `id`'s deal, each {text, name, hero} - the last of his meeting
+## The lines before `id`'s deal, each {text, name, hero, who (his portrait)} - the last of his meeting
 ## talk with heard: true; `rng` draws the greeting. A neighbour without his talk in
 ## the strings says his LINE_1 as before. `meeting` (AUTO, TALK, GREET) as above.
 static func opening(id: StringName, rng: RandomNumberGenerator, meeting: int = AUTO) -> Array[Dictionary]:
@@ -134,4 +156,4 @@ static func _has(id: StringName, part: String) -> bool:
 static func _line(id: StringName, part: String, speaker: String) -> Dictionary:
 	var hero := speaker == HERO
 	var name := Strings.of(HERO_NAME) if hero else Strings.of(ResidentEvents.key(id, speaker))
-	return {"text": Strings.of(ResidentEvents.key(id, part)), "name": name, "hero": hero}
+	return {"text": Strings.of(ResidentEvents.key(id, part)), "name": name, "hero": hero, "who": portrait_of(id, speaker)}

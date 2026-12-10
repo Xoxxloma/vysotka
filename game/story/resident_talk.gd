@@ -1,12 +1,14 @@
 ## Rules §8ш.2 (task 21, idea 10): a resident's talk - his name on the plate of
-## the dialogue window, no portrait (TalkPanel.show_speaker with a speaker who
-## has none), his 1-2 lines typed one after another: E the rest of a line, then
+## the dialogue window (TalkPanel.show_voice), his 1-2 lines typed one after another: E the rest of a line, then
 ## the next; after the last, lines_done (the director offers the deals). The
 ## line after a deal (after()): shown till E or AFTER_SEC, then finished. While
 ## it lasts the hero has no control. Task 37.1 (start_lines, NeighbourTalks): a
-## speaker a line - the neighbour's, the queue's three, the hero's on his teal plate
-## (no portrait: the neighbours have none); talk_heard once E passes the line of
-## `heard_at` (the meeting talk's last).
+## speaker a line - the neighbour's, the queue's three, the hero's on his teal plate;
+## talk_heard once E passes the line of `heard_at` (the meeting talk's last). The
+## neighbours' portraits (the author 10 Dec, 407cb2ac): each line's speaker's
+## (`whos`, NeighbourTalks.portrait_of) bright on the left, the hero's dimmed on the
+## right - his line his bright and the neighbour's (`portrait`) dimmed, as the three's
+## in the basement; one with no portrait (the stray thing) as before, a plate alone.
 class_name ResidentTalk
 extends Node
 
@@ -14,7 +16,6 @@ signal lines_done
 signal finished
 signal talk_heard
 
-const WHO := &"resident"
 const CHARS_PER_SEC := 60.0
 const AFTER_SEC := 3.0
 ## The resident's voice: plain grey letters (his light is out).
@@ -25,6 +26,10 @@ var lines: Array[String] = []
 ## Task 37.1: each line's speaker's plate ("" for `title`) and the hero's lines.
 var names: Array[String] = []
 var heroes: Array[bool] = []
+## The neighbour's portrait (NeighbourTalks.portrait_of; &"" none) - his lines'
+## speaker when `whos` says nobody, the listener of the hero's - and each line's.
+var portrait: StringName = &""
+var whos: Array[StringName] = []
 ## The line whose passing makes the talk heard (-1: none).
 var heard_at: int = -1
 var index: int = 0
@@ -41,6 +46,7 @@ func start(p_title: String, p_lines: Array[String], player: Node) -> void:
 	lines = p_lines
 	names.clear()
 	heroes.clear()
+	whos.clear()
 	heard_at = -1
 	_player = player
 	index = 0
@@ -62,9 +68,11 @@ func start_lines(p_title: String, entries: Array[Dictionary], player: Node) -> v
 	var texts: Array[String] = []
 	var speakers: Array[String] = []
 	var hero_lines: Array[bool] = []
+	var voices: Array[StringName] = []
 	var last_heard := -1
 	for k in entries.size():
 		texts.append(String(entries[k].get("text", "")))
+		voices.append(StringName(entries[k].get("who", &"")))
 		speakers.append(String(entries[k].get("name", "")))
 		hero_lines.append(bool(entries[k].get("hero", false)))
 		if bool(entries[k].get("heard", false)):
@@ -72,6 +80,7 @@ func start_lines(p_title: String, entries: Array[Dictionary], player: Node) -> v
 	start(p_title, texts, player)
 	names = speakers
 	heroes = hero_lines
+	whos = voices
 	heard_at = last_heard
 	if _running:
 		_show()
@@ -81,6 +90,7 @@ func start_lines(p_title: String, entries: Array[Dictionary], player: Node) -> v
 func after(text: String) -> void:
 	names.clear()
 	heroes.clear()
+	whos.clear()
 	heard_at = -1
 	lines = [text] as Array[String]
 	index = 0
@@ -161,10 +171,15 @@ func hero_speaks() -> bool:
 	return index < heroes.size() and heroes[index]
 
 
+## Whose portrait says the line now: its own, else the neighbour's.
+func voice() -> StringName:
+	return whos[index] if index < whos.size() and whos[index] != &"" else portrait
+
+
 func _show() -> void:
 	var color := Palette.HERO if hero_speaks() else VOICE
 	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
-		(panel as TalkPanel).show_speaker(WHO, speaker(), line(), int(_typed) if is_typing() else -1, "", color)
+		(panel as TalkPanel).show_voice(portrait, voice(), hero_speaks(), speaker(), line(), int(_typed) if is_typing() else -1, color)
 
 
 func _close() -> void:

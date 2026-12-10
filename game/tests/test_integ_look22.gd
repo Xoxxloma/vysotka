@@ -130,10 +130,12 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	var ally_frame := panel.find_child("AllyFrame", true, false) as Control
 	var hero_frame := panel.find_child("HeroFrame", true, false) as Control
 	var column := panel.find_child("Text", true, false) as Control
-	check(not ally_frame.visible, "§8у.7 no picture of his, no frame")
-	check(not hero_frame.visible, "(2) no hero's frame either")
-	var box := panel.box_rect()
-	check(column.get_global_rect().size.x > box.size.x * 0.9, "(2) the name and the line the whole width: %s in %s" % [column.get_global_rect(), box])
+	# The neighbours' portraits (the author 10 Dec, 407cb2ac): his on the left, the hero's
+	# dimmed on the right; a speaker with none (the stray thing) the plate alone - (2),
+	# test_neighbour_portraits.
+	check(ally_frame.visible and String(panel.portraits()["ally"]).contains("/moonshiner/"), "his portrait on the left: %s" % panel.portraits()["ally"])
+	check(hero_frame.visible and not bool(panel.portraits()["hero_bright"]), "the hero's on the right, dimmed")
+	check(column.get_global_rect().size.x > 0.0, "control: the text column")
 	# Through his lines to the deals, then «Уйти».
 	for line in 4:
 		var talk := _director.resident_talk()

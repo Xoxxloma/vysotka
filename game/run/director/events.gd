@@ -124,6 +124,8 @@ func _on_resident_talk() -> void:
 		d._resident_talk.lines_done.connect(d._offer_event)
 		d._resident_talk.talk_heard.connect(func() -> void: NeighbourTalks.set_heard(id))
 	var title := Strings.of(ResidentEvents.key(id, "NAME", d._event_stray))
+	# The neighbours' portraits (the author 10 Dec): his; the stray thing has none.
+	d._resident_talk.portrait = NeighbourTalks.portrait_of(id)
 	if NeighbourTalks.is_neighbour(id):
 		var meeting := NeighbourTour.meeting_of(d.run.tier, d.run.room)
 		d._resident_talk.start_lines(title, NeighbourTalks.opening(id, d.run.rng(RunDirector.STREAM_TIER + 17), meeting), d._player)
