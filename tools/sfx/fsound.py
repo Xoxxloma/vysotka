@@ -62,6 +62,9 @@ SPEC = {
     "armor_dull": (["metal armor hit dull", "punch metal plate", "metal plate hit"], (0.1, 3.0), "dull powerless clang"),
     "metal_break": (["metal break crack", "metal snap break", "metal crack"], (0.1, 4.0), "metal cracking"),
     "metal_debris": (["metal debris scatter", "metal pieces drop", "metal debris fall"], (0.2, 5.0), "plates fly off ringing"),
+    # Task 35.6 (rules 8ya-p.5): the shooter's fire bottle breaking - its glass, its fire.
+    "glass_break": (["glass bottle break", "bottle smash", "glass shatter"], (0.2, 3.0), "a bottle smashing on concrete"),
+    "fire_whoosh": (["fire whoosh", "flame whoosh", "fire burst", "fireball"], (0.3, 4.0), "fire catching with a whoosh"),
 }
 
 FIELDS = "id,name,tags,description,license,duration,username,avg_rating,num_ratings,num_downloads,previews,ac_analysis,samplerate,channels"

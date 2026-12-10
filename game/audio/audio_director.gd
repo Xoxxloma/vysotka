@@ -159,6 +159,7 @@ func _ready() -> void:
 	# Rules §8ял.2 (task 31.1): the hero in a welder's beam sizzles where he stands.
 	Events.welder_burned.connect(_on_welder_burned)
 	Events.kamikaze_blasted.connect(_on_kamikaze_blasted)
+	Events.bottle_broke.connect(_on_bottle_broke)
 	Events.guard_broken.connect(_on_guard_broken)
 	# Rules §8яд (task 25, section 6): the rest's drain - a sigh (silent till its file, §13.9).
 	Events.psychosis_drained.connect(_play_file.bind(&"rest_sigh").unbind(2))
@@ -356,6 +357,11 @@ func _on_welder_burned(at: Vector3) -> void:
 ## Task 33.12a (rules §8ян.11): a kamikaze's blast where it blew.
 func _on_kamikaze_blasted(at: Vector3) -> void:
 	files.play(&"kamikaze_blast", at)
+
+
+## Task 35.6 (rules §8яп.5): a shooter's bottle broke where it landed.
+func _on_bottle_broke(at: Vector3) -> void:
+	files.play(&"bottle_break", at)
 
 
 func _on_guard_broken(enemy: Node3D, guard: StringName, _cause: StringName) -> void:

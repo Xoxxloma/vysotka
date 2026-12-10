@@ -74,6 +74,8 @@ func _ready() -> void:
 	fire.material_override = _material
 	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(fire)
+	# §8яп.5 (35.6): flames and smoke over it all its time (they go with it).
+	FireBottle.BOTTLE_LOOK.flames(self, centre, radius, Shooter.tuned(&"shooter/puddle_sec"))
 
 
 func _physics_process(delta: float) -> void:

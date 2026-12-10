@@ -87,6 +87,8 @@ signal shooter_burst(shooter: Node3D)
 signal welder_burned(at: Vector3)
 ## Task 33.12a (rules §8ян.11): a kamikaze blew at `at` - its own blast's sound.
 signal kamikaze_blasted(at: Vector3)
+## Task 35.6 (rules §8яп.5): a shooter's fire bottle broke at `at` - its glass, its fire's whoosh.
+signal bottle_broke(at: Vector3)
 ## Task 10 (rules §8в.13-14, the drum's loop): a guard of `enemy` broke, never to
 ## come back. `guard`: &"armor" (the brute's) or &"shield" (an elite's); `cause`:
 ## &"shot" (a shot of the drum), &"hazard" (knocked into one by the hero),
