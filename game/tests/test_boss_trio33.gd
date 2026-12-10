@@ -146,13 +146,15 @@ func test_a_chunk_crumbles_after_2_s() -> bool:
 
 
 ## The cook's boiling water leaves puddles of 1.5 m, their steam spread over
-## them and as thick a square metre as over the old 1.0 m ones.
+## them and as thick a square metre as over the old 1.0 m ones (§7а.12: thrown,
+## they fall `boil_warn` after her throw).
 func test_the_boiling_puddles_are_1_5_m() -> bool:
 	var boss: Boss = await _begin()
 	_player.global_position = AT + Vector3(0.0, 0.0, boss.body_radius + 1.2)
 	boss.become(Boss.COOK)
+	boss.own_moves = false
 	boss.perform(Boss.BOIL)
-	await _run(boss.tune(&"boss/cook/boil_windup") + 0.05)
+	await _run(boss.tune(&"boss/cook/boil_windup") + boss.tune(&"boss/cook/boil_warn") + 0.05)
 	var puddles := WaterPuddle.all(boss)
 	check(not puddles.is_empty(), "control: her puddles")
 	for puddle in puddles:
@@ -254,6 +256,8 @@ func test_the_blow_from_above_lands_with_the_ladle() -> bool:
 	var hero := AT + Vector3(0.0, 0.0, boss.body_radius + 1.2)
 	_player.global_position = hero
 	boss.become(Boss.COOK)
+	# Her blow from above alone (§7а.12: no move of her own after it).
+	boss.own_moves = false
 	await physics_frames(3)
 	var tool := _ladle(boss)
 	check(tool != null and not _corners(tool).is_empty(), "control: her ladle in her hand")
@@ -290,6 +294,8 @@ func test_the_blow_from_above_lands_with_the_ladle() -> bool:
 	var stuck := boss.tune(&"boss/cook/slam_stuck")
 	await _run(stuck * 0.5)
 	check_near(rad_to_deg(boss.look.slam_turn()), BossLook.SLAM_TURN_DEG, "still turned in the stuck window", 1.0)
+	# Her move after the window turns her model back (§7а.12: her own moves on again).
+	boss.own_moves = true
 	await _run(stuck * 0.5 + BossLook.SLAM_TURN_SEC + 0.1)
 	check_near(boss.look.slam_turn(), 0.0, "33.10b back as the window ends", 0.001)
 	check_near(boss.look.model.rotation.y, PI, "its model as it was", 0.001)

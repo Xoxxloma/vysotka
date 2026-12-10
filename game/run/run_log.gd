@@ -2134,8 +2134,7 @@ func _resolve_item(module_id: StringName, action: StringName, chamber: int) -> v
 		item["outcome"] = "scrap"
 
 
-## The boss of the tier in the room: her personality changes counted, and the
-## signals of the record of task 7 (§7а.11) where she has them.
+## The tier's boss in the room: her changes counted, her record's signals (§7а.11), her combos' tally (§7а.12).
 func _find_boss() -> void:
 	if not is_instance_valid(_waves) or not _waves.has_method(&"get_enemies"):
 		return
@@ -2143,6 +2142,7 @@ func _find_boss() -> void:
 		if is_instance_valid(enemy) and enemy.has_signal(&"persona_changed"):
 			_boss = enemy
 			_tier["boss"]["first_persona"] = str(enemy.get(&"persona"))
+			_tier["boss"]["combos"] = enemy.get(&"combos").tally if enemy.get(&"combos") != null else {}
 			enemy.connect(&"persona_changed", _on_persona_changed)
 			var hooks := {
 				&"phase_changed": _on_boss_phase, &"turn_ended": _on_boss_turn,

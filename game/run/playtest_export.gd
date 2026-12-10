@@ -53,7 +53,7 @@
 ##     damage}, shield {raised, wave, thrown, change}, windows {opened, used, hits,
 ##     damage, by_attack}, hastened (the drum's stuns that brought a change
 ##     nearer), attempt (her fights so far, every launch), won_on_attempt (0: not
-##     won)}.
+##     won), combos (§7а.12: {name: {started, finished, hero_damage}, singles: {count, hero_damage}})}.
 class_name PlaytestExport
 extends RefCounted
 
@@ -235,8 +235,8 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 			"shield": _shield(boss.get("shield", {})),
 			"windows": boss.get("windows", {"opened": 0, "used": 0, "hits": 0, "damage": 0.0, "by_attack": {}}),
 			"hastened": int(boss.get("hastened", 0)),
-			"attempt": int(boss.get("attempt", 0)),
-			"won_on_attempt": int(boss.get("won_on_attempt", 0)),
+			"attempt": int(boss.get("attempt", 0)), "won_on_attempt": int(boss.get("won_on_attempt", 0)),
+			"combos": boss.get("combos", {}),
 		},
 	}
 

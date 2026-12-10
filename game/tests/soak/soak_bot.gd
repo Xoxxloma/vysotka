@@ -1176,7 +1176,9 @@ func _see_piston(step: float, brute: Brute) -> void:
 
 
 ## The shooters' fire (D-040) as circles to keep out of: where a bottle lands,
-## seen REACTION_SEC after it left the hand, and every burning puddle (now).
+## seen REACTION_SEC after it left the hand, and every burning puddle (now); the
+## cook's boiling water (§7а.12) as the fire - its drop's red circle seen
+## REACTION_SEC after it showed, her boiling puddles (now).
 func _see_fire(player: Node3D) -> void:
 	var flight := Shooter.tuned(&"shooter/bottle_flight")
 	for node in player.get_tree().get_nodes_in_group(FireBottle.GROUP):
@@ -1190,6 +1192,20 @@ func _see_fire(player: Node3D) -> void:
 		if puddle == null or puddle.is_queued_for_deletion():
 			continue
 		_circles.append(Vector3(puddle.centre.x, puddle.centre.z, puddle.radius + SLAM_MARGIN))
+		_circles_left.append(0.0)
+	for node in player.get_tree().get_nodes_in_group(Boss.BOILING.DROP_GROUP):
+		var boss := node.get(&"boss") as Boss
+		var left := float(node.get(&"left"))
+		if not is_instance_valid(boss) or left > boss.tune(&"boss/cook/boil_warn") - REACTION_SEC:
+			continue
+		var spot: Vector3 = node.get(&"spot")
+		_circles.append(Vector3(spot.x, spot.z, boss.tune(&"boss/cook/boil_puddle_radius") + SLAM_MARGIN))
+		_circles_left.append(left)
+	for node in player.get_tree().get_nodes_in_group(WaterPuddle.GROUP):
+		var water := node as WaterPuddle
+		if water == null or water.is_queued_for_deletion() or water.is_wet() or water.source is not Boss:
+			continue
+		_circles.append(Vector3(water.centre.x, water.centre.z, water.radius + SLAM_MARGIN))
 		_circles_left.append(0.0)
 
 

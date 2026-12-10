@@ -212,7 +212,7 @@ func test_the_radio_ham_sits_at_his_table() -> bool:
 
 
 ## The highest drawn face under `at` (the floor plan) no higher than `ceiling`:
-## a primitive's box top over it, a model's vertices within 0.12 m of it; `skip`'s
+## a primitive's box top over it, a model's triangles by a ray down; `skip`'s
 ## meshes not counted.
 func _face_under(at: Vector3, ceiling: float, skip: Node) -> float:
 	var face := -INF

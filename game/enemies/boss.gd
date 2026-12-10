@@ -23,8 +23,8 @@
 ## stun her: it takes `boss/stun_cut` off the time to her next change, once a
 ## turn, never in phase 1 (a body thrown at her stops on her and only hurts).
 ##
-## Her blows (§7а.4), each with its red telegraph on the floor and a pause after
-## it (`boss/recover_*`); hitting her in her windup does not break it:
+## Her blows (§7а.4), each with its red telegraph on the floor, in combos of 2-3
+## with one window at the end (§7а.12, BossCombos); hitting her in her windup does not break it:
 ## - the cook: boiling water in a cone; a fan of knives; a hazard near the hero
 ##   set off (it goes off as when broken, §2а);
 ## - the cleaner: a wide sweep of the mop round her; water spilt in puddles; a
@@ -44,10 +44,9 @@ signal shield_raised
 signal shield_broken(cause: StringName)
 ## Her line over her head (§7а.6): `text`, for LINE_SEC.
 signal line_said(text: String)
-## A window to punish her opens after a big blow (§7а.2), `seconds` long: the
-## ladle stuck after the blow from above, the pause after the boiling water and
-## the sweep, the fall of the collapse, the stun after a crash or a broken
-## shield (the playtest's record, §7а.11).
+## A window to punish her opens (§7а.2), `seconds` long: a combo's end (`attack`
+## its name, §7а.12), a single blow's pause after it, the stun after a crash or a
+## broken shield (the playtest's record, §7а.11).
 signal window_opened(attack: StringName, seconds: float)
 ## The drum's stun brought her change `seconds` nearer (§7а.5).
 signal change_hastened(seconds: float)
@@ -116,6 +115,8 @@ const MOP_TAG := &"mop"
 const WET_TAG := &"wet"
 const CHARGE_TAG := &"charge"
 const TENANT_META := &"tenant"
+const COMBO_RUN := preload("res://enemies/boss_combos.gd")
+const BOILING := preload("res://enemies/boss_boil.gd")
 
 const TUNING: Dictionary[StringName, float] = {
 	&"boss/hp": 3000.0,
@@ -139,8 +140,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## Task 7 (§7а.3-4), the cook - quick, presses close: her speed a share of
 	## the hero's walk; the ladle's series (3-4 blows in an arc before her) and its
 	## blow from above (a circle before her; the ladle stuck in the floor after:
-	## the window); boiling water round her (360 degrees) and its puddles that burn
-	## who steps in; the fan of knives.
+	## the window); the boiling water (BossBoil's knobs) and the fan of knives.
 	&"boss/cook/speed": 1.0,
 	&"boss/cook/ladle_hits_min": 3.0,
 	&"boss/cook/ladle_hits_max": 4.0,
@@ -158,16 +158,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cook/slam_damage": 12.0,
 	&"boss/cook/slam_radius": 1.2,
 	&"boss/cook/slam_stuck": 1.0,
-	&"boss/cook/boil_windup": 0.5,
-	&"boss/cook/boil_radius": 2.5,
-	&"boss/cook/boil_damage": 12.0,
-	&"boss/cook/boil_recover": 0.6,
-	&"boss/cook/boil_puddles_min": 3.0,
-	&"boss/cook/boil_puddles_max": 4.0,
-	&"boss/cook/boil_puddle_radius": 1.5,  # §8ян.8 (33.10): was 1.0
-	&"boss/cook/boil_puddle_sec": 3.0,
-	&"boss/cook/boil_puddle_damage": 8.0,
-	&"boss/cook/boil_puddle_every": 0.5,
 	&"boss/cook/knives_windup": 0.5,
 	&"boss/cook/knives_count": 7.0,
 	&"boss/cook/knives_fan": 70.0,
@@ -326,8 +316,6 @@ const EYE_LIGHT_REACH := 1.2
 ## The finale: how fast she is dragged to the chute, how long she sinks.
 const FALL_SPEED := 7.0
 const SINK_SEC := 0.8
-## She comes this near the hero for a blow at hand.
-const NEAR_SHARE := 0.8
 ## The tenants come in this long (EntryPoint's walk in).
 const TENANT_ENTRY_SEC := 1.2
 const COLOR_GLITCH := Palette.GLITCH
@@ -410,8 +398,11 @@ var _aim: Vector3 = Vector3.FORWARD
 var _combo_left: int = 0
 ## The length of the windup now (her telegraph grows over it).
 var _windup_len: float = 1.0
-## Where the boiling puddles fall, chosen at the windup.
-var _boil_spots: Array[Vector3] = []
+## §7а.12: her combos (BossCombos); false - no move of her own, perform() only (a
+## test's); a way her next windup aims along (a combo's lead or turn), once.
+var combos := COMBO_RUN.new()
+var own_moves: bool = true
+var aim_way: Vector3 = Vector3.ZERO
 ## The cleaner: the chunks still to fall ({at, aimed, delay}); her charges left
 ## in this general cleaning, who her charge has hit, when to play its loop
 ## again; the hero slowed by her wet zones.
@@ -434,6 +425,7 @@ var _word: Label3D
 var _hud: Node
 const BAR_NAME := &"NAME_TRIO"
 var _rng := RandomNumberGenerator.new()
+static var _all_tuning: Dictionary[StringName, float] = {}
 ## True until her first blow or change: seed_with() may still pick her first persona.
 var _fresh: bool = true
 ## The model's look (BossLook) when the art is there; null: the stand-in.
@@ -474,6 +466,7 @@ func _ready() -> void:
 	health.pre_hit = _pre_hit
 	# Never the clock: a run and a test replay (seed_with gives her the run's).
 	_rng.seed = DEFAULT_SEED
+	own_moves = tune(&"boss/own_moves") > 0.5
 	var mesh := get_node_or_null(^"Visual/Mesh") as MeshInstance3D
 	if mesh != null and mesh.mesh != null:
 		_body_material = (mesh.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() if mesh.mesh.surface_get_material(0) != null else StandardMaterial3D.new()
@@ -540,8 +533,12 @@ func _hide_bar() -> void:
 		_hud.call(&"set_boss_bar", "", -1.0)
 
 
+## Her knobs with her combos' and her boiling water's (§7а.12).
 func _tuning() -> Dictionary[StringName, float]:
-	return TUNING
+	if _all_tuning.is_empty():
+		for part: Dictionary in [TUNING, COMBO_RUN.TUNING, BOILING.TUNING]:
+			_all_tuning.merge(part)
+	return _all_tuning
 
 
 func _max_hp() -> float:
@@ -770,6 +767,8 @@ func _tick(delta: float) -> void:
 	_tick_hold(delta)
 	_tick_falls(delta)
 	_tick_wet()
+	for wait: StringName in [&"_keys_wait", &"_whistle_wait", &"_check_wait"]:
+		set(wait, float(get(wait)) - delta)
 	match state:
 		State.FALLING:
 			_tick_fall(delta)
@@ -807,22 +806,18 @@ func _tick(delta: float) -> void:
 			if persona == CONCIERGE:
 				_tick_concierge(delta)
 			if _state_left <= 0.0:
-				attack = _choose()
-				if attack == &"":
-					# Nothing now (the concierge waits her keys out): look again soon.
-					_enter(State.RECOVERY, LOOK_AGAIN_SEC)
-				else:
-					_enter(State.CHASE, 0.0)
+				_next_move()
 		State.CHASE:
-			if _in_reach(attack):
+			# §7а.12: the cook's walk to the hero after her window, close_sec at most.
+			if _state_left <= 0.0 or distance_to_target() <= tune(&"boss/cook/ladle_range") + body_radius:
 				stop()
-				_windup(attack)
+				_enter(State.RECOVERY, 0.0)
 			else:
 				walk_to(target.global_position, _walk_speed() * pace(), delta)
 				if move_velocity.length_squared() > 0.0001:
 					face(move_velocity)
 		State.WINDUP:
-			if attack == LADLE and _step_left > 0.0:
+			if _step_left > 0.0:
 				_tick_step(delta)
 			else:
 				stop()
@@ -870,6 +865,7 @@ func _become(next: StringName, reason: StringName) -> void:
 
 func _glitch(reason: StringName, to: StringName = &"") -> void:
 	_fresh = false
+	combos.cut(self)
 	_dazed_left = 0.0
 	_dry()
 	if persona == CONCIERGE:
@@ -925,61 +921,57 @@ func _paint(glitching: bool) -> void:
 		_word.text = tr(&"BOSS_GLITCH") if glitching else (tr(TITLES[persona]) if TITLES.has(persona) else "")
 
 
-# --- her choice of blow -------------------------------------------------------
+# --- her moves (§7а.12: BossCombos) ---------------------------------------------
 
-func _choose() -> StringName:
-	var distance := distance_to_target()
-	match persona:
-		COOK:
-			# Presses close: the ladle most, the boiling water when the hero is near,
-			# the knives when he keeps away.
-			if distance > tune(&"boss/cook/boil_radius") + 3.0 and _rng.randf() < 0.6:
-				return KNIVES
-			var roll := _rng.randf()
-			if roll < 0.55:
-				return LADLE
-			return BOIL if roll < 0.85 else KNIVES
-		CLEANER:
-			# Rare and strong: the sweep when he is near, the collapse to reach
-			# him wherever he is, the charge across the room.
-			var roll := _rng.randf()
-			if distance <= tune(&"boss/cleaner/sweep_radius") + 1.0:
-				return MOP if roll < 0.55 else (COLLAPSE if roll < 0.8 else CHARGE)
-			return COLLAPSE if roll < 0.5 else CHARGE
-		_:
-			# She fights with creeps: her whistle first, then her check; her keys
-			# when they may fly; under her shield she does nothing but stand.
-			if shielded:
-				return &""
-			var mine := _my_creeps().size()
-			var room := roundi(tune(&"boss/creeps_max")) - mine
-			if _whistle_wait <= 0.0 and room > 0 and not _doors().is_empty():
-				return WHISTLE
-			var late := _switch_left <= glitch_seconds() + tune(&"boss/concierge/check_not_before_change")
-			if _check_wait <= 0.0 and not late and room >= roundi(tune(&"boss/concierge/check_min")) and not _doors().is_empty():
-				return CHECK
-			if _keys_wait <= 0.0 and not _keys_out and distance <= tune(&"boss/concierge/keys_reach") + 2.0:
-				return KEYS
-			return &""
-	return KNIVES
+func _next_move() -> void:
+	var move: Dictionary = combos.next(self) if own_moves else {"wait": LOOK_AGAIN_SEC}
+	if move.has("walk"):
+		_enter(State.CHASE, move["walk"])
+	elif not move.has("blow"):
+		_enter(State.RECOVERY, move.get("wait", LOOK_AGAIN_SEC))
+	else:
+		attack = move["blow"]
+		aim_way = move.get("aim", Vector3.ZERO)
+		_windup(attack)
+		if float(move.get("step", 0.0)) > 0.0:
+			_ladle_step(_windup_len, move["step"])
 
 
-func _in_reach(blow: StringName) -> bool:
-	match blow:
-		LADLE:
-			return distance_to_target() <= tune(&"boss/cook/ladle_range") * NEAR_SHARE + body_radius
-		BOIL:
-			return distance_to_target() <= tune(&"boss/cook/boil_radius") * NEAR_SHARE
-		MOP:
-			return distance_to_target() <= tune(&"boss/cleaner/sweep_radius") * NEAR_SHARE
-		KEYS:
-			return distance_to_target() <= tune(&"boss/concierge/keys_reach")
-	return true
+func rng() -> RandomNumberGenerator:
+	return _rng
+
+
+## The way to where the hero will be in `seconds` (his walk now), flat.
+func lead_aim(seconds: float) -> Vector3:
+	var ahead := target.global_position + ((target as CharacterBody3D).velocity * seconds if target is CharacterBody3D else Vector3.ZERO)
+	var to := flat(ahead) - flat(global_position)
+	return to.normalized() if to.length() > 0.1 else direction_to_target()
+
+
+func keys_out() -> bool:
+	return _keys_out
+
+
+## Her keys may fly (§7а.12: never with `keys_crowd` of her creeps out); the first
+## of a combo after her pause between keys; within their reach and two steps.
+func keys_may(second: bool) -> bool:
+	return not _keys_out and (second or _keys_wait <= 0.0) and _my_creeps().size() < roundi(tune(&"boss/concierge/keys_crowd")) and distance_to_target() <= tune(&"boss/concierge/keys_reach") + 2.0
+
+
+func whistle_may() -> bool:
+	return _whistle_wait <= 0.0 and roundi(tune(&"boss/creeps_max")) > _my_creeps().size() and not _doors().is_empty()
+
+
+## Her check of documents may come: its time, not in her turn's last seconds, room for its wave.
+func check_may() -> bool:
+	var late := _switch_left <= glitch_seconds() + tune(&"boss/concierge/check_not_before_change")
+	return _check_wait <= 0.0 and not late and roundi(tune(&"boss/creeps_max")) - _my_creeps().size() >= roundi(tune(&"boss/concierge/check_min")) and not _doors().is_empty()
 
 
 func _windup(blow: StringName) -> void:
 	_fresh = false
-	_aim = direction_to_target()
+	_aim = aim_way if aim_way != Vector3.ZERO else direction_to_target()
+	aim_way = Vector3.ZERO
 	face(_aim)
 	var seconds := 1.0
 	match blow:
@@ -993,7 +985,6 @@ func _windup(blow: StringName) -> void:
 		SLAM:
 			seconds = tune(&"boss/cook/slam_windup")
 		BOIL:
-			_boil_spots = _boil_puddle_spots()
 			seconds = tune(&"boss/cook/boil_windup")
 		KNIVES:
 			seconds = tune(&"boss/cook/knives_windup")
@@ -1021,7 +1012,7 @@ func _windup(blow: StringName) -> void:
 		_hold_loose(&"", false)
 	# 33.10b: the blow from above lands with its ladle on the floor in her circle (BossLook.play_slam).
 	if blow == SLAM and look != null:
-		look.play_slam(CLIPS[blow], seconds, tune(&"boss/cook/slam_stuck"))
+		look.play_slam(CLIPS[blow], seconds, tune(&"boss/combo_window") if not combos.combo.is_empty() else tune(&"boss/cook/slam_stuck"))
 	elif CLIPS.has(blow):
 		_clip(CLIPS[blow], seconds + 0.4)
 
@@ -1033,8 +1024,6 @@ func _draw_windup() -> void:
 			telegraph.show_polygon(_ladle_outline(), Telegraph.ALPHA_ZONE)
 		SLAM:
 			telegraph.show_circle(_slam_centre(), tune(&"boss/cook/slam_radius"), 0.0)
-		BOIL:
-			telegraph.show_circle(here, tune(&"boss/cook/boil_radius"), 0.0)
 		KNIVES:
 			var starts := PackedVector3Array()
 			var ends := PackedVector3Array()
@@ -1071,7 +1060,8 @@ func _strike(blow: StringName) -> void:
 			# The ladle stuck in the floor: the window.
 			recover = tune(&"boss/cook/slam_stuck")
 		BOIL:
-			_boil()
+			# §7а.12: thrown under the hero and on his way, not round her (BossBoil).
+			BOILING.throw(self, BOILING.spots(self, _rng))
 			recover = tune(&"boss/cook/boil_recover")
 		KNIVES:
 			_throw_knives()
@@ -1097,9 +1087,7 @@ func _strike(blow: StringName) -> void:
 			say(Strings.of(LINE_CALL))
 			recover = KEYS_RECOVER
 	attack = &""
-	_enter(State.RECOVERY, recover * rest_scale())
-	if WINDOW_BLOWS.has(blow):
-		window_opened.emit(blow, recover * rest_scale())
+	_enter(State.RECOVERY, combos.after(self, blow, recover * rest_scale()))
 
 
 # --- the cook -------------------------------------------------------------------
@@ -1133,13 +1121,14 @@ func _windup_share() -> float:
 
 
 ## Task 25, section 7: each blow of the series a step of `boss/cook/ladle_step`
-## on to the hero over its windup - never into him (LADLE_STEP_GAP past bodies).
-func _ladle_step(seconds: float) -> void:
+## (a combo's first blow `length`, §7а.12) on to the hero over its windup - never
+## into him (LADLE_STEP_GAP past bodies).
+func _ladle_step(seconds: float, length: float = -1.0) -> void:
 	if not has_live_target():
 		_step_left = 0.0
 		return
 	var room_left := distance_to_target() - body_radius - Player.BODY_RADIUS - LADLE_STEP_GAP
-	_step_left = clampf(minf(tune(&"boss/cook/ladle_step"), room_left), 0.0, 10.0)
+	_step_left = clampf(minf(tune(&"boss/cook/ladle_step") if length < 0.0 else length, room_left), 0.0, 10.0)
 	_step_speed = _step_left / maxf(seconds, 0.05)
 
 
@@ -1174,49 +1163,6 @@ func _slam_hit() -> void:
 	for found in player_hurtboxes_near(centre, tune(&"boss/cook/slam_radius")):
 		var to := flat(found.global_position) - centre
 		found.take_hit(HitInfo.make(tune(&"boss/cook/slam_damage"), HitInfo.KIND_MELEE, self, to.normalized() if to.length() > 0.01 else _aim, 0.0, SLAM_TAG))
-
-
-## The boiling water round her (360 degrees), on the hero and on whoever else
-## is in it; then its puddles where they were chosen.
-func _boil() -> void:
-	var here := flat(global_position)
-	var radius := tune(&"boss/cook/boil_radius") + body_radius
-	for found in player_hurtboxes_near(here, radius):
-		var to := flat(found.global_position) - here
-		found.take_hit(HitInfo.make(tune(&"boss/cook/boil_damage"), HitInfo.KIND_AREA, self, to.normalized() if to.length() > 0.01 else _aim, 0.0, BOIL_TAG))
-	for other in enemies_in(Telegraph.circle_points(here, radius), here + Vector3(0.0, EYE_HEIGHT, 0.0)):
-		other.hurtbox.take_hit(HitInfo.make(tune(&"boss/cook/boil_damage"), HitInfo.KIND_AREA, self, _aim, 0.0, BOIL_TAG))
-	var room := Rivet.room_of(self)
-	for spot in _boil_spots:
-		var puddle := WaterPuddle.new().setup(self, spot, tune(&"boss/cook/boil_puddle_radius"), tune(&"boss/cook/boil_puddle_sec"))
-		puddle.burns(tune(&"boss/cook/boil_puddle_damage"), tune(&"boss/cook/boil_puddle_every"), BOIL_PUDDLE_TAG)
-		(room if room != null else get_parent()).add_child(puddle)
-
-
-## 3-4 spots for the boiling puddles round her, on free floor of the room,
-## apart from each other.
-func _boil_puddle_spots() -> Array[Vector3]:
-	var out: Array[Vector3] = []
-	var wanted := _rng.randi_range(roundi(tune(&"boss/cook/boil_puddles_min")), roundi(tune(&"boss/cook/boil_puddles_max")))
-	var radius := tune(&"boss/cook/boil_puddle_radius")
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
-	var here := flat(global_position)
-	var start := _rng.randf() * TAU
-	for tries in 24:
-		if out.size() >= wanted:
-			break
-		var angle := start + TAU * float(tries) / maxf(float(wanted), 1.0) + _rng.randf_range(-0.4, 0.4)
-		var spot := here + Vector3(cos(angle), 0.0, sin(angle)) * _rng.randf_range(1.6, tune(&"boss/cook/boil_radius") + 1.2)
-		if arena != null and arena.layout != null:
-			var local := arena.to_local(spot)
-			if not arena.layout.is_free(Vector2(local.x, local.z), radius * 0.5):
-				continue
-		var apart := true
-		for other in out:
-			apart = apart and other.distance_to(spot) >= radius * 1.6
-		if apart:
-			out.append(spot)
-	return out
 
 
 func _knife_directions() -> Array[Vector3]:
@@ -1317,8 +1263,9 @@ func _dry_oldest(keep: int) -> void:
 		(wet[i] as WaterPuddle).queue_free()
 
 
-## Her wet zones go at her change (§7а.5) and when she falls.
+## Her wet zones go at her change (§7а.5) and when she falls; her boiling water too (§7а.12).
 func _dry() -> void:
+	BOILING.clear(self)
 	for puddle in WaterPuddle.all(self):
 		if puddle.source == self and puddle.is_wet():
 			puddle.queue_free()
@@ -1528,14 +1475,13 @@ func _slip() -> void:
 	_charges_left -= 1
 	if _charges_left > 0:
 		attack = CHARGE
-		_aim = direction_to_target()
+		aim_way = lead_aim(tune(&"boss/cleaner/charge_lead")) if not combos.combo.is_empty() else Vector3.ZERO
 		_windup(CHARGE)
 		return
 	_charges_left = 0
 	attack = &""
 	slipped.emit()
-	_enter(State.RECOVERY, tune(&"boss/cleaner/slip_open"))
-	window_opened.emit(CHARGE, tune(&"boss/cleaner/slip_open"))
+	_enter(State.RECOVERY, combos.after_run(self, false, tune(&"boss/cleaner/slip_open")))
 
 
 ## She hits a wall, a column or a chunk: in phases 2-3 she turns and charges
@@ -1547,16 +1493,15 @@ func _crash() -> void:
 	_charges_left -= 1
 	if _charges_left > 0:
 		attack = CHARGE
-		_aim = direction_to_target()
+		aim_way = lead_aim(tune(&"boss/cleaner/charge_lead")) if not combos.combo.is_empty() else Vector3.ZERO
 		_windup(CHARGE)
 		return
 	_charges_left = 0
 	attack = &""
 	crashed.emit()
 	_clip(CLIP_SHOCK, tune(&"boss/cleaner/charge_stun"))
-	_enter(State.RECOVERY, tune(&"boss/cleaner/charge_stun"))
+	_enter(State.RECOVERY, combos.after_run(self, true, tune(&"boss/cleaner/charge_stun")))
 	_dazed_left = tune(&"boss/cleaner/charge_stun")
-	window_opened.emit(CHARGE, tune(&"boss/cleaner/charge_stun"))
 
 
 # --- the concierge --------------------------------------------------------------
@@ -1586,13 +1531,10 @@ func _my_creeps() -> Array[Enemy]:
 	return out
 
 
-## Each tick while she is the concierge: her waits run down, she keeps 6-8 m
-## off the hero (but under her shield: she stands), her shield checks its wave
-## and the creeps flung into her.
+## Each tick of her pause while she is the concierge: she keeps 6-8 m off the hero
+## (but under her shield: she stands), her shield checks its wave and the creeps
+## flung into her. Her waits run down in every tick (_tick: in her combos too, §7а.12).
 func _tick_concierge(delta: float) -> void:
-	_keys_wait -= delta
-	_whistle_wait -= delta
-	_check_wait -= delta
 	if shielded:
 		_tick_shield()
 		return
