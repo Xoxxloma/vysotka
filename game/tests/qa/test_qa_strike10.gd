@@ -1,13 +1,14 @@
 ## Acceptance, rules 8c.1-2 and 8c.4 (task 10, D-045; 823cab3, 58b3cbc, 3ab9ddb,
 ## df8b51d, fb3dfe3): the strong strike instead of the grab.
 ## 1: RMB; the hero stands `strike/windup` 0.25 s, a blow on him breaks it off;
-##    «Разгон» cuts it by a third. Arc 110 deg, 2.4 m to the body, everyone in it;
+##    «Разгон» cut it by a third before §8яс (now the finisher's pause). Arc 110 deg, 2.4 m to the body, everyone in it;
 ##    20 and 16 m/s; the brute pushed x0.5 (8 m/s), the finisher still x0.25.
 ## 2 (fb3dfe3, R-47): with `grab/enabled` 0 outside preset 7 the strike is whole
 ##    (20, 16 m/s), not tied to the drum (F fires it, the fists do not charge it),
 ##    and waits `strike/uncharged_cooldown` 1.2 s.
 ## 4 (R-46): the sign at the boss's door says «отбрось в неё крипа» when there is a
-##    strike; «Разгон» is offered then and only then (R-47).
+##    strike; «Разгон» was offered then and only then (R-47) - §8яс: always, and it cuts the
+##    finisher's pause, not the windup.
 ## The uncharged strike of the loop (x0.6) and the shot with the blow are rules
 ## 8c.2, 5-8 at preset 7: test_qa_loop10.
 ##
@@ -188,12 +189,14 @@ func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
 	return true
 
 
-## 1: «Разгон» - the windup two thirds (0.167 s); offered only with the strike (R-47).
-func test_razgon_cuts_the_windup_by_a_third_and_comes_only_with_the_strike() -> bool:
+## 1 with §8яс (step 2 of the styles, on both steps - the lead 10 Dec): «Разгон» no longer cuts the strike's windup
+## (its 0.25 s as without it; the finisher's pause it cuts now: test_qa_upgrades); offered with the strike and with
+## the grab alike (R-47 gone: the fists' series is always there).
+func test_razgon_leaves_the_windup_and_comes_with_the_strike_and_the_grab() -> bool:
 	var up := global_script(&"Upgrades")
 	await _setup(10102, {&"creep/hp": 500.0})
-	check((up.call(&"candidates", {}) as Array).has(&"windup"), "§8c.1/R-47 with the strike «Разгон» is offered")
-	up.call(&"apply", {&"windup": 1})
+	check((up.call(&"candidates", {}) as Array).has(&"windup"), "§8яс with the strike «Разгон» is offered")
+	up.call(&"apply", {&"windup": 2})
 	await physics_frames(2)
 	var strike := _strike_node()
 	var bag := await _enemy(&"creep", _ahead(1.5, 0.0))
@@ -210,12 +213,12 @@ func test_razgon_cuts_the_windup_by_a_third_and_comes_only_with_the_strike() -> 
 	var hits := _strike_hits(bag)
 	check_eq(hits.size(), 1, "control: the blow lands")
 	if not hits.is_empty():
-		check_near(float(hits[0]["t"]) - began, WINDUP * 2.0 / 3.0, "§8c.1 «Разгон»: the windup a third shorter, 0.167 s", 2.0 * TICK)
+		check_near(float(hits[0]["t"]) - began, WINDUP, "§8яс «Разгон» twice: the strike's windup 0.25 s as without it", 2.0 * TICK)
 	up.call(&"clear")
 	await finish()
-	# With the grab: no strike, no «Разгон» (8b.12).
+	# With the grab: «Разгон» offered too.
 	await start_main(10103, {&"drum/preset": 1.0})
-	check(not (up.call(&"candidates", {}) as Array).has(&"windup"), "§8b.12/R-47 with the grab «Разгон» is not offered")
+	check((up.call(&"candidates", {}) as Array).has(&"windup"), "§8яс with the grab «Разгон» is offered (R-47 gone)")
 	await finish()
 	return true
 

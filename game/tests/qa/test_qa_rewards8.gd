@@ -27,10 +27,10 @@ const QUIET := {
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
 }
 ## Every upgrade at its «Раз» but the serum and «Без тормозов» (rules 8b.16): a
-## choice then offers just those two.
+## choice then offers just those two. «Разгон» among them since §8яс (offered with the grab too, «Раз» 2).
 const ALL_BUT_SERUM_AND_NOBRAKES := {
 	&"karepin": 2, &"servo": 1, &"synapse": 2, &"reflex": 2, &"thrust": 2, &"tupolin": 1,
-	&"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1, &"n7": 2,
+	&"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1, &"n7": 2, &"windup": 2,
 }
 
 

@@ -9,7 +9,8 @@
 ## / 1.2; «Тяга Кораблева» the run x 1.15; «Туполинский разгон» the dash x 1.5 (5.25
 ## m in the dash's time, 0.2 s by rules 8g.13); «Гидравлика» the hero's push x 1.4; «Циатим-46» the drum's cooldown
 ## x 0.867 (§8яс, on both steps of the styles - the lead 10 Dec; x 0.8 before); «Демпфер» what he takes x 0.85; «Препарат Н-7» the gains of psychosis x
-## 0.75; «Без тормозов» damage x 1.35 and gains x 1.25. 12: «Разгон» never offered.
+## 0.75; «Без тормозов» damage x 1.35 and gains x 1.25. 12: «Разгон» never offered - §8яс (on both steps): it cuts
+## the finisher's pause by 37 % (x 0.63 at the power 1) and may come in any choice.
 ##
 ## The code (game-developer's slice 8.1): Upgrades (candidates, draw, apply, clear) -
 ## the run's upgrades as knob modifiers. The director's part (the serum's heal, the
@@ -44,6 +45,8 @@ const DASH := 3.5
 const RANGE := 2.2
 const INTERVAL := 0.28
 const FINISHER_PAUSE := 0.45
+## «Разгон» (§8яс, on both steps): the finisher's pause x 0.63 a card at the power 1 (−37 %; −55 % in the game).
+const RAZGON := 0.63
 const COOLDOWN := 6.0
 ## «Циатим-46» a card at the power 1 (§8яс, on both steps; 0.8 before).
 const TSIATIM := 0.867
@@ -220,24 +223,23 @@ func test_the_fists_of_karepin_and_nobrakes_and_the_cap() -> bool:
 	return true
 
 
-## 14, 12: what a choice may offer - all but «Разгон»; none taken «Раз» times; the
+## 14, 12: what a choice may offer - all («Разгон» too since §8яс); none taken «Раз» times; the
 ## serum always; «Циатим-46» not when it reached the 4 s; a draw: three different.
 func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool:
 	await _setup(8310)
 	var times_now := _times()
 	var all: Array[String] = []
 	for id: StringName in times_now:
-		if id != &"windup":
-			all.append(String(id))
+		all.append(String(id))
 	all.sort()
 	var offered: Array[String] = []
 	for id in _candidates({}):
 		offered.append(String(id))
 	offered.sort()
-	check_eq(offered, all, "§8b.14/12 at the start every upgrade but «Разгон» may come")
+	check_eq(offered, all, "§8b.14 x §8яс at the start every upgrade may come, «Разгон» too")
 	for id: StringName in times_now:
 		var times: int = times_now[id]
-		if id == &"windup" or times == 0:
+		if times == 0:
 			continue
 		check(not _candidates({id: times}).has(id), "§8b.14 «%s» taken %d times (its «Раз») is not offered" % [id, times])
 		if times > 1:
@@ -256,7 +258,7 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 	knob(&"reward/drum_cooldown_min", 5.3)
 	check(not _candidates({&"tsiatim": 1}).has(&"tsiatim"), "§8b.14 «Циатим-46» at the cap of the drum is not offered")
 	unknob(&"reward/drum_cooldown_min")
-	# The draws: three different of what may come, never «Разгон».
+	# The draws: three different of what may come.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8311
 	var states: Array[Dictionary] = [{}, {&"karepin": 2, &"servo": 1, &"tupolin": 1}, {&"serum": 3, &"nobrakes": 1, &"n7": 2, &"damper": 1}]
@@ -268,11 +270,11 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 		var distinct: Dictionary = {}
 		for id in drawn:
 			distinct[id] = true
-		if drawn.size() != 3 or distinct.size() != 3 or drawn.has(&"windup") or drawn.any(func(id: StringName) -> bool: return not may.has(id)):
+		if drawn.size() != 3 or distinct.size() != 3 or drawn.any(func(id: StringName) -> bool: return not may.has(id)):
 			bad += 1
 			if bad <= 3:
 				failures.append("§8b.14 a draw for %s: %s" % [taken, drawn])
-	check_eq(bad, 0, "§8b.14 200 draws: three different, all of what may come, no «Разгон»")
+	check_eq(bad, 0, "§8b.14 200 draws: three different, all of what may come")
 	await finish()
 	return true
 
@@ -308,6 +310,25 @@ func test_reach_tempo_run_and_dash() -> bool:
 	for gap: float in gaps[1]:
 		check_near(gap, FINISHER_PAUSE / 1.2, "§8b.16 «Рефлекс Палова»: after the finisher 0.375 s", 1.5 * TICK)
 	_clear()
+	await finish()
+	return true
+
+
+## §8яс (step 2 of the styles, on both steps - the lead 10 Dec; code b3e908d2): «Разгон» cuts the pause after the
+## series' third punch - 0.45 x 0.63 = 0.28 s, twice 0.18 s; the series' own interval as it was.
+func test_razgon_cuts_the_finisher_s_pause() -> bool:
+	await _setup(8350)
+	for row: Array in [[{&"windup": 1}, FINISHER_PAUSE * RAZGON, "once: 0.45 x 0.63 = 0.28 s"],
+			[{&"windup": 2}, FINISHER_PAUSE * RAZGON * RAZGON, "twice: 0.45 x 0.63² = 0.18 s"]]:
+		_apply(row[0])
+		await game_seconds(0.5)
+		var gaps := await _hammered_gaps()
+		check(gaps[0].size() >= 3 and gaps[1].size() >= 1, "control: punches and finishers thrown: %s" % [gaps])
+		for gap: float in gaps[0]:
+			check_near(gap, INTERVAL, "§8яс «Разгон» %s: a series' punches 0.28 s apart as before" % row[2], 2.0 * TICK)
+		for gap: float in gaps[1]:
+			check_near(gap, float(row[1]), "§8яс «Разгон» %s after the finisher" % row[2], 2.0 * TICK)
+		_clear()
 	await finish()
 	return true
 
