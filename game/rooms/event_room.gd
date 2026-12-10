@@ -49,7 +49,6 @@ const HALL_WALLS: Array = [
 	[&"wall_notice", Vector2(-2.2, -2.48), 0.0],
 	[&"electrical", Vector2(2.2, -2.48), 0.0],
 	[&"upravdom_eye", Vector2(-3.23, -1.6), -90.0],
-	[&"wall_pipes", Vector2(3.23, 1.6), 90.0],
 ]
 ## Tier 2's checkpoint: the turnstiles' row against the west wall's south end,
 ## across the way in (the way past it 3.4 m), the punch clock by the east wall.

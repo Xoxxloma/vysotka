@@ -68,6 +68,31 @@ func test_the_two_rooms() -> bool:
 	return true
 
 
+## The lead on the final frames: past its south-east wall an orange figure - the
+## room's ad hologram (PosterLook.hologram_spot), its presenter over the walls'
+## cut, seen by the nearer camera. None in the event room, whatever its chance;
+## a flat's room has its spot (the control).
+func test_no_hologram_in_it() -> bool:
+	_knob(Hologram.CHANCE_KEY, 1.0)
+	for id: StringName in EventRoom.IDS:
+		var arena := Arena.new()
+		arena.layout = RoomTemplates.make(id)
+		add_node(arena)
+		await physics_frames(2)
+		check(PosterLook.hologram_spot(arena.layout).is_empty(), "§8яп.2 %s: no ad hologram" % id)
+		check(arena.find_children("*", "Hologram", true, false).is_empty(), "%s: none built" % id)
+		arena.queue_free()
+		await physics_frames(1)
+	var spots := 0
+	for seed in 6:
+		var layout := RoomTemplates.make(&"kitchen_v2", false, null, seed)
+		layout.dress_seed = seed
+		if not PosterLook.hologram_spot(layout).is_empty():
+			spots += 1
+	check(spots > 0, "control: a flat's room has its spot at chance 1 (%d of 6)" % spots)
+	return true
+
+
 func test_a_run_s_event_room_is_it() -> bool:
 	_knob(&"tier/event_rooms", 1.0)
 	for tier: int in [1, 2]:
