@@ -67,23 +67,66 @@ func test_the_ration_of_an_upgrade() -> bool:
 
 ## Build task-35b's bots: a find gone with pictures asked of the loader's threads and
 ## not taken left 6 objects at the game's end. Gone, it takes them: none left asked.
+## The threads forced (headless asks none): one picture, gone the same frame - the
+## main thread waits in the taking, makes no texture while the thread loads.
 func test_its_pictures_taken_when_gone() -> bool:
 	var holder := add_node(Node3D.new()) as Node3D
 	var holo: Node3D = FindLook.HOLO.new()
 	var shows: Array[String] = []
 	var tints: Array[Color] = []
 	FindLook.upgrade_shows(null, shows, tints)
-	holo.set(&"shows", shows)
-	holo.set(&"tints", tints)
+	var unloaded := shows.filter(func(path: String) -> bool: return not ResourceLoader.has_cached(path))
+	check(not unloaded.is_empty(), "control: a picture not loaded yet: %d of %d" % [unloaded.size(), shows.size()])
+	if unloaded.is_empty():
+		return true
+	holo.set(&"shows", [unloaded[0]] as Array[String])
+	holo.set(&"tints", [tints[0]] as Array[Color])
+	# Its static `threaded` through the script as a resource (the class's own set() is not static).
+	var holo_script: Script = FindLook.HOLO
+	var before: Variant = holo_script.get(&"threaded")
+	holo_script.set(&"threaded", true)
+	check(holo_script.get(&"threaded") == true, "control: the threads forced")
 	holder.add_child(holo)
-	await physics_frames(1)
 	var asked: Array[String] = holo.call(&"asked")
-	check(shows.size() >= 3 and not asked.is_empty(), "control: its pictures asked of the loader's threads: %d of %d" % [asked.size(), shows.size()])
+	check_eq(asked.size(), 1, "control: its picture asked of the loader's threads")
 	holder.remove_child(holo)
+	holo_script.set(&"threaded", before)
 	check((holo.call(&"asked") as Array).is_empty(), "gone, none left asked")
 	for path in asked:
 		check_eq(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "%s taken" % path.get_file())
 	holo.free()
+	return true
+
+
+## The critic's gate on e4319abc: «Parameter "t" is null» as a ration's model was
+## made while the ration before it had its posters loading in the loader's threads
+## (the dummy renderer's textures are not safe across threads). Headless three
+## rations laid at once (as a room's rewards) ask none of the threads; their
+## pictures still shown - loaded on the main thread as each comes up.
+func test_headless_its_pictures_never_asked_of_the_threads() -> bool:
+	check_eq(DisplayServer.get_name(), "headless", "control: headless")
+	var holder := add_node(Node3D.new()) as Node3D
+	var holos: Array[Node3D] = []
+	for i in 3:
+		var pickup := UpgradePickup.new()
+		pickup.position = Vector3(i * 2.0, 0.0, 0.0)
+		holder.add_child(pickup)
+		holos.append(pickup.find_child("Holo", true, false) as Node3D)
+	check(holos.all(func(holo: Node3D) -> bool: return holo != null), "control: three holograms")
+	if not holos.all(func(holo: Node3D) -> bool: return holo != null):
+		return true
+	var asked := 0
+	var pending := 0
+	for holo in holos:
+		asked += (holo.call(&"asked") as Array).size()
+		for path: String in holo.get(&"shows"):
+			if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				pending += 1
+	check_eq(asked, 0, "headless: no picture asked of the loader's threads")
+	check_eq(pending, 0, "none of their pictures in the threads")
+	await seconds(FindLook.HOLO.EVERY + 0.3)
+	for holo in holos:
+		check(holo.call(&"shown_texture") != null, "its poster shown all the same")
 	return true
 
 

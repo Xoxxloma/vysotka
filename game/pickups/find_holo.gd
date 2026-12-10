@@ -3,8 +3,9 @@
 ## (a whole turn showed its edge from above), going through `shows` (pictures by
 ## path, each its tint) one every EVERY seconds. Each picture loaded off the main
 ## thread and kept (engineering §7: no load in a fight's frame); none shown till one
-## is in - its frame alone. The cassette's core (`core`) takes the colour of the card
-## shown (the author: teal an active one, dim white a passive one). A show beginning
+## is in - its frame alone; headless on the main thread as it is shown (`threaded`).
+## The cassette's core (`core`) takes the colour of the card shown (the author:
+## teal an active one, dim white a passive one). A show beginning
 ## with TEXT is a name, written (the trophies have no icon). The card's picture in
 ## one colour (find_holo.gdshader: its brightness in its tint - a poster's own red
 ## never in the world, red is the enemies'), turning about its own upright (about
@@ -45,6 +46,14 @@ var _textures: Dictionary[String, Texture2D] = {}
 ## 6 objects leaked at exit).
 var _asked: Array[String] = []
 
+## The pictures asked of the loader's threads. Never headless (the tests, the
+## gate): there the dummy renderer's textures are not safe across threads - a
+## texture made on the main thread while a thread loaded a poster failed
+## («Parameter "t" is null», the critic's gate on e4319abc: a ration's model made
+## as the ration before it asked its posters); there each picture is loaded on
+## the main thread as it is shown, as PropPreload asks nothing headless.
+static var threaded := DisplayServer.get_name() != "headless"
+
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -64,6 +73,8 @@ func _ready() -> void:
 	_caption.position = Vector3(0.0, 0.0, 0.01)
 	add_child(_caption)
 	_fit(Vector2(2.0, 3.0))
+	if not threaded:
+		return
 	for path in shows:
 		if not path.begins_with(TEXT):
 			_texture(path)
@@ -148,7 +159,7 @@ func _next() -> void:
 func _texture(path: String) -> Texture2D:
 	if _textures.has(path):
 		return _textures[path]
-	if ResourceLoader.has_cached(path):
+	if ResourceLoader.has_cached(path) or not threaded:
 		_textures[path] = load(path) as Texture2D
 		return _textures[path]
 	match ResourceLoader.load_threaded_get_status(path):
