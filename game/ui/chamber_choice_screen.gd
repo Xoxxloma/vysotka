@@ -1,10 +1,11 @@
 ## The choice of a chamber on the drum's circle (rules §8б.9, task 8): the
 ## augmentation chosen on its card goes into a chamber the player points at -
 ## an empty one while there is one, else any but the cursed one, the one it
-## replaces going to scrap. The circle as the drum widget draws it, large: the
-## frames of the chambers by their kind (CardFrame), the number of each and its
-## short name; the chambers the augmentation may go into ringed, the rest dim.
-## The game stands still.
+## replaces going to scrap. The circle as the HUD's dial draws it, large (rules
+## §8як.8, task 43: DialChamber - its chambers, colours and the hammer's halo; the
+## frames of the cards' kinds before), the number of each and its short name; the
+## chambers the augmentation may go into ringed, the rest dim; its category the
+## card's. The game stands still.
 ##
 ## Keys: 1-7 a chamber; the arrows (a gamepad's stick) and Enter (its confirm)
 ## too; Esc back to the cards when the owner allows it; Space does nothing
@@ -35,8 +36,8 @@ const COLOR_DIM := Color(0.0, 0.0, 0.0, 0.45)
 ## The room between a chamber's edge and its label.
 const NAME_GAP := 10.0
 const COLOR_ALLOWED := Color(1.0, 1.0, 1.0)
-const COLOR_EMPTY := Color(0.42, 0.45, 0.5)
-const COLOR_LOCK := Palette.GLITCH_PALE
+## Task 43: the HUD dial's chamber, drawn large.
+const DialChamber := preload("res://ui/dial_chamber.gd")
 
 var _drum: Drum
 var _id: StringName = &""
@@ -206,16 +207,10 @@ func name_of(chamber: int) -> String:
 	return "%d · %s" % [chamber + 1, what]
 
 
-## The frame of a chamber of the rewards' drum (as the widget draws it):
-## CardFrame.ACTIVE, PASSIVE, ELITE (a trophy, §8щ.4), CURSED, or &"empty" / &"sealed".
-static func frame_kind(drum: Drum, chamber: int) -> StringName:
-	if chamber == drum.black_chamber():
-		return &"sealed" if drum.sealed else CardFrame.CURSED
-	if ModuleDb.is_trophy(drum.module_at(chamber)):
-		return CardFrame.ELITE
-	if drum.is_passive_chamber(chamber):
-		return CardFrame.PASSIVE
-	return CardFrame.ACTIVE if drum.module_at(chamber) != ModuleDb.NONE else &"empty"
+## What `chamber` of `drum` is drawn as here and on the reorder - the HUD dial's
+## kind (task 43, §8як.8: DialChamber; a trophy's its chamber's, the gear its card's).
+static func look_of(drum: Drum, chamber: int) -> StringName:
+	return DialChamber.kind_of(drum, chamber)
 
 
 ## The centre of `chamber` in the circle's own space: the first at twelve
@@ -239,21 +234,10 @@ func chamber_at(point: Vector2) -> int:
 func draw_circle_on(canvas: Control) -> void:
 	if _drum == null:
 		return
-	var middle := canvas.size * 0.5
-	canvas.draw_arc(middle, CIRCLE_RADIUS + CHAMBER_RADIUS + 18.0, 0.0, TAU, 96, Color(Palette.HERO, 0.5), 4.0, true)
+	DialChamber.draw_ring(canvas, canvas.size * 0.5, CIRCLE_RADIUS + CHAMBER_RADIUS + 18.0)
 	for chamber in _drum.chamber_count():
 		var at := chamber_centre(chamber)
-		var kind := frame_kind(_drum, chamber)
-		match kind:
-			&"empty":
-				canvas.draw_circle(at, CHAMBER_RADIUS, COLOR_EMPTY)
-			&"sealed":
-				CardFrame.draw_frame(canvas, CardFrame.CURSED, at, CHAMBER_RADIUS)
-				var body := Rect2(at + Vector2(-0.42, -0.05) * CHAMBER_RADIUS, Vector2(0.84, 0.62) * CHAMBER_RADIUS)
-				canvas.draw_rect(body, COLOR_LOCK)
-				canvas.draw_arc(at + Vector2(0.0, -0.05) * CHAMBER_RADIUS, 0.28 * CHAMBER_RADIUS, PI, TAU, 16, COLOR_LOCK, 5.0, true)
-			_:
-				CardFrame.draw_frame(canvas, kind, at, CHAMBER_RADIUS)
+		DialChamber.draw(canvas, _drum, chamber, at, CHAMBER_RADIUS, chamber == _drum.hammer)
 		if _allowed.has(chamber):
 			var width := 6.0 if chamber == _selected else 3.0
 			canvas.draw_arc(at, CHAMBER_RADIUS + 7.0, 0.0, TAU, 48, COLOR_ALLOWED, width, true)

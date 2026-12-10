@@ -106,8 +106,10 @@ static func _catalog_line(title: String) -> String:
 func test_a_trophy_s_chamber_its_frame_and_its_misfire() -> bool:
 	_stage([&"counter_plan", &"ram_drive"])
 	var drum := _controller.drum
-	check_eq(ChamberChoiceScreen.frame_kind(drum, 1), CardFrame.ELITE, "§8щ.4 the passive trophy's chamber: the gear")
-	check_eq(ChamberChoiceScreen.frame_kind(drum, 2), CardFrame.ELITE, "the active one's too")
+	# §8як.8 (task 43): the screens' drum as the HUD's dial - a trophy's chamber its
+	# kind's (the gear of §8щ.4 its card's), its letters for an icon.
+	check_eq(ChamberChoiceScreen.look_of(drum, 1), &"passive", "§8як.8 the passive trophy's chamber as the dial's: a hexagon")
+	check_eq(ChamberChoiceScreen.look_of(drum, 2), &"active", "the active one's a teal disc")
 	check(drum.is_passive_chamber(1) and not drum.is_passive_chamber(2), "§8щ.1 the passive one's chamber misfires, the active one's fires")
 	check_eq(Psychosis.base([&"counter_plan"] as Array[StringName]), Psychosis.base([&"kinetic"] as Array[StringName]), "the psychosis base: as an augment")
 	return true
