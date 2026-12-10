@@ -11,7 +11,7 @@
 ## stands its 4 s, then breaks up (FADE_SEC), and each enemy it held has the hero
 ## again. The bosses (the Trio, the Brigade's workers, the roof's core and
 ## antennas, the Host) never see it; their retinue does. One that the hero is not
-## the target of (the Queue's takers, the leaving, the released) is let be.
+## the target of is let be.
 class_name Decoy
 extends Node3D
 

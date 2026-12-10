@@ -100,25 +100,17 @@ var _beat_left: float = 0.0
 ## the ones sent through a way in also {way, due}: they step in at `due` on the room clock.
 var _pending: Array[Dictionary] = []
 ## §8ян.2, 33.1: the room's enemies out of its count but still in it - the switched-off
-## fused (§8т.7), the queue's released (§8ям.8): children of this director, they
-## outlived their room (the fused in the rest) - stop() frees them.
+## fused (§8т.7): children of this director, they outlived their room (the fused in
+## the rest) - stop() frees them.
 var _out_of_count: Array[Node3D] = []
 ## Seconds since start(): the clock of the ways in, which a new wave does not reset.
 var _room_time: float = 0.0
-## Rules §8ям.8 (task 31, the decrees): a decree's say over the next wave -
-## `next_gate.call(index) -> bool`, false holds wave `index` back however it
-## would come (its share, the one before dead, the timeout): the queue's
-## looped waves wait for its circle clear of enemies. Never asked for the
-## first wave; stop() forgets it.
-var next_gate: Callable = Callable()
 ## Rules §8ям.7 (task 31.12b, QA on 4fa7801): a decree's say over the room's
 ## clear - `clear_gate.call() -> bool`, false keeps the room fighting with its
 ## last wave down (the crowding's tenants still to come: sent after the clear
 ## they never came in). Those sent come out of the ways meanwhile, as any;
 ## stop() forgets it.
 var clear_gate: Callable = Callable()
-## 31.13f: the meta of an enemy out of the room's count (release, is_released).
-const RELEASED_META := &"released_from_room"
 ## Rules §8ям.9 (task 31.14): a decree's own spawn points (the flood's by its
 ## islands) for the waves that do not come in by the ways (from_world false);
 ## empty - the room's. stop() forgets them.
@@ -189,7 +181,6 @@ func stop() -> void:
 	wave_index = -1
 	wave_count = 0
 	last_start_reason = &""
-	next_gate = Callable()
 	clear_gate = Callable()
 	spawn_points = []
 
@@ -214,11 +205,11 @@ func advance(delta: float) -> void:
 				if is_last:
 					if _clear_open():
 						_begin_clear_beat()
-				elif _gate_open(wave_index + 1):
+				else:
 					_begin_wave(wave_index + 1, REASON_CLEARED)
-			elif not is_last and _thinned_enough() and _gate_open(wave_index + 1):
+			elif not is_last and _thinned_enough():
 				_begin_wave(wave_index + 1, REASON_SHARE)
-			elif not is_last and _wave_time >= _timeout() and _gate_open(wave_index + 1):
+			elif not is_last and _wave_time >= _timeout():
 				_begin_wave(wave_index + 1, REASON_TIMEOUT)
 		State.CLEAR_BEAT:
 			_beat_left -= delta
@@ -289,49 +280,9 @@ func _power_off_the_rest() -> void:
 		_out_of_count.append(enemy)
 
 
-## Rules §8ям.8 (task 31): wave `wave` after the room's last - the room goes on
-## till it is down too (the queue's looped waves).
-func add_wave(wave: WaveDef) -> void:
-	if wave == null:
-		return
-	_waves.append(wave)
-	wave_count = _waves.size()
-
-
 ## The room's wave `index` (from 0), null past them.
 func wave_def(index: int) -> WaveDef:
 	return _waves[index] if index >= 0 and index < _waves.size() else null
-
-
-## Rules §8ям.8: `enemy` out of the room's count, left where it is - not freed,
-## nothing emitted (the queue's enemies leave by the doors, no kill of theirs).
-func release(enemy: Node3D) -> void:
-	_alive.erase(enemy)
-	_wave_members.erase(enemy)
-	if is_instance_valid(enemy):
-		_out_of_count.append(enemy)
-	# 31.13f (game-developer-3's find in the Queue): marked - a blow of its that
-	# lands after (a leap in the air, a lit fuse) hurts no one.
-	if is_instance_valid(enemy):
-		enemy.set_meta(RELEASED_META, true)
-
-
-## 31.13f: `enemy` out of a room's count (release): leaving, it hurts no one.
-static func is_released(enemy: Node) -> bool:
-	return enemy != null and bool(enemy.get_meta(RELEASED_META, false))
-
-
-## Rules §8ям.8: no wave more - the one under way the room's last, none on
-## its way in (the queue came: the room clears once its enemies are gone).
-func finish_now() -> void:
-	_pending.clear()
-	if wave_index >= 0 and wave_index < _waves.size() - 1:
-		_waves.resize(wave_index + 1)
-	wave_count = _waves.size()
-
-
-func _gate_open(index: int) -> bool:
-	return not next_gate.is_valid() or bool(next_gate.call(index))
 
 
 func _clear_open() -> bool:

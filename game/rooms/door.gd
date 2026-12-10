@@ -180,7 +180,7 @@ func is_locked() -> bool:
 ## §8л («Разведка путей»): the rooms of this way under its hint, in order -
 ## `types` TierPlan's room types; empty clears the line.
 ## Rules §8ям.2: `decrees` (the rooms' decrees, &"" none; as many as `types`)
-## name theirs - «стычка · бой (Очередь) · элитка».
+## name theirs - «стычка · бой (Капремонт) · элитка».
 func set_scout(types: Array, decrees: Array = []) -> void:
 	var words := PackedStringArray()
 	for index in types.size():

@@ -1,6 +1,6 @@
 ## Rules §8ям.12а (the author, 9 Dec: «добавить ещё одну комнату — тяжёлое
 ## решение, все враги громилы, на оба уровня»): «Тяжёлое решение» (heavy,
-## decree/force 7, tier 1 on). The same room of the same seed plain and with
+## decree/force 6 - §8яп.1: «Очередь» gone -, tier 1 on). The same room of the same seed plain and with
 ## the decree: each wave as max(2, round(N / decree/heavy_weight 3)) heavies of
 ## its tier - tier 1's brutes, tier 2's loaders - as many elite as the wave's
 ## elite; in the room every enemy that comes is one of them, no fused stands on
@@ -85,8 +85,8 @@ static func _elites(wave: Array) -> int:
 	return wave.filter(func(enemy: Dictionary) -> bool: return bool(enemy.get("elite", false))).size()
 
 
-func test_the_seventh_heavy_from_tier_1() -> bool:
-	check_eq(Decree.ORDER.find(Decree.HEAVY), 6, "§8ям.12а the seventh (decree/force 7)")
+func test_the_sixth_heavy_from_tier_1() -> bool:
+	check_eq(Decree.ORDER.find(Decree.HEAVY), 5, "§8ям.12а the last, the sixth (decree/force 6; §8яп.1 no queue)")
 	check(Decree.opens_on(Decree.HEAVY, 1) and Decree.exists(Decree.HEAVY), "§8ям.12а heavy from tier 1, its script there")
 	check_near(float(HEAVY.KNOBS[&"decree/heavy_weight"]), 3.0, "§8ям.12а decree/heavy_weight 3 by default")
 	check_eq(HEAVY.heavy_of(1), LevelTable.BRUTE, "§8ям.12а tier 1's heavy the brute")
@@ -147,7 +147,7 @@ func test_the_room_only_heavies_and_it_clears() -> bool:
 			Tuning.remove_modifiers(SOURCE)
 			Tiers.clear_numbers()
 			await physics_frames(2)
-		var decree := await _room(seed, tier, 7.0, tier >= 2)
+		var decree := await _room(seed, tier, float(Decree.ORDER.find(Decree.HEAVY) + 1), tier >= 2)
 		check(decree != null and decree.id == Decree.HEAVY, "control: tier %d the heavy decree in its room" % tier)
 		if decree == null:
 			_drop_scene()

@@ -2,7 +2,7 @@
 ## `decree/per_tier` 2 decrees when its ordinary fighting rooms allow, never two
 ## rooms in a row, never the tier's first fighting room, only on a skirmish, a
 ## fight or a horde, only the decrees open on the tier (tier 1: capital,
-## crowding, queue), none twice on a path; by the run's seed (the same seed, the
+## crowding, heavy - §8яп.1: «Очередь» gone), none twice on a path; by the run's seed (the same seed, the
 ## same layout); a fork's edit fixed so all of it still holds (paths_of walks
 ## every way through the tier). A test decree stands for each of the six.
 extends TestCase
@@ -170,7 +170,7 @@ func test_tier_1_has_its_three_only() -> bool:
 		var plan := TierPlan.build(31300 + n, 1)
 		plan.lay_decrees(31300 + n)
 		for id in plan.decrees():
-			check([Decree.CAPITAL, Decree.CROWDING, Decree.QUEUE, Decree.HEAVY].has(id), "§8ям tier 1: capital, crowding, queue, heavy (§8ям.12а) - not %s" % id)
+			check([Decree.CAPITAL, Decree.CROWDING, Decree.HEAVY].has(id), "§8ям tier 1: capital, crowding, heavy (§8ям.12а; §8яп.1 no queue) - not %s" % id)
 	return true
 
 
@@ -200,12 +200,12 @@ func test_none_when_off_or_with_no_scripts() -> bool:
 			check_eq(room["decree"], &"", "decree/enabled 0 (TestCase): none laid")
 	_knob(&"decree/enabled", 1.0)
 	Decree.scripts.clear()
-	Decree.scripts[Decree.QUEUE] = PROBE
+	Decree.scripts[Decree.CROWDING] = PROBE
 	var only := TierPlan.build(31501, 1)
 	only.lay_decrees(31501)
 	for id in only.decrees():
-		check(id == Decree.QUEUE or Decree.exists(id), "only the decrees whose scripts are there: %s" % id)
-	check(only.decrees().count(Decree.QUEUE) <= 1, "the queue once on a path")
+		check(id == Decree.CROWDING or Decree.exists(id), "only the decrees whose scripts are there: %s" % id)
+	check(only.decrees().count(Decree.CROWDING) <= 1, "the crowding once on a path")
 	return true
 
 

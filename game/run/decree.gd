@@ -2,7 +2,8 @@
 ## fighting room with a condition. The Housekeeper sets it on the boards as the
 ## hero comes in, and it changes how the fight goes, not what it gives.
 ##
-## The base of the seven. Each decree is its own script at
+## The base of the six (§8яп.1, task 35.2: «Очередь» gone - the author: «бесполезная
+## комната»). Each decree is its own script at
 ## res://run/decrees/<id>.gd (SCRIPT_PATH), `extends Decree`, no class_name of
 ## its own. A decree whose script is not there yet is never laid or started
 ## (exists()). The director (RunDirector) makes it at a room's start and calls,
@@ -16,7 +17,7 @@
 ##   tree, under the room's geometry);
 ## - tick(delta): every physics frame of the fight (the director's FIGHT);
 ## - holds_clear(): asked when the room's waves are all down - true keeps the
-##   room fighting (Очередь) till the decree calls release();
+##   room fighting till the decree calls release() (none of the six does);
 ## - cleared(): the fight over, the doors open;
 ## - end(): the room left (the next one, the run's end, the room rebuilt). The
 ##   base takes the decree's knob modifiers (modify()) and its nodes (own())
@@ -24,7 +25,7 @@
 ## record() is what the playtest record keeps of it (§8ям.5): its id and
 ## `counters`.
 ##
-## F1 (§8ям.4): `decree/force` 1-7 - that decree in every fighting room from
+## F1 (§8ям.4): `decree/force` 1-6 - that decree in every fighting room from
 ## now on, the room under way too (shape() is not called for a room already
 ## built, nor templates()); `decree/enabled` 0 - none laid by the plan (the
 ## tests' default, TestCase); `decree/per_tier` - how many the plan lays on any
@@ -34,17 +35,16 @@ extends Node
 
 const CAPITAL := &"capital"
 const CROWDING := &"crowding"
-const QUEUE := &"queue"
 const FLOOD := &"flood"
 const ROULETTE := &"roulette"
 const JOG := &"jog"
 ## §8ям.12а (the author, 9 Dec: «добавить ещё одну комнату — тяжёлое решение»).
 const HEAVY := &"heavy"
 ## §8ям.4: the order of `decree/force` (1 the first) - the order of §8ям.6-12а.
-const ORDER: Array[StringName] = [CAPITAL, CROWDING, QUEUE, FLOOD, ROULETTE, JOG, HEAVY]
+const ORDER: Array[StringName] = [CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY]
 ## The table of tasks/31 (and §8ям.12а): the tier each one is open from.
 const FROM_TIER: Dictionary[StringName, int] = {
-	CAPITAL: 1, CROWDING: 1, QUEUE: 1, FLOOD: 2, ROULETTE: 2, JOG: 2, HEAVY: 1,
+	CAPITAL: 1, CROWDING: 1, FLOOD: 2, ROULETTE: 2, JOG: 2, HEAVY: 1,
 }
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
 ## rest, an event, a boss, the stairs or the vents' own rules.
@@ -73,7 +73,7 @@ const GROUP := &"decrees"
 const TUNING: Dictionary[StringName, float] = {
 	## 0: the plan lays none (the tests' default); F1's force still works.
 	&"decree/enabled": 1.0,
-	## 1-7: that decree (ORDER) in every fighting room from now on, this one too; 0 none.
+	## 1-6: that decree (ORDER) in every fighting room from now on, this one too; 0 none.
 	&"decree/force": 0.0,
 	## §8ям.1: decrees on any path through a tier.
 	&"decree/per_tier": 2.0,
@@ -132,7 +132,7 @@ static func enabled() -> bool:
 	return tuned(&"decree/enabled") >= 0.5
 
 
-## F1's decree (`decree/force` 1-7), &"" for none.
+## F1's decree (`decree/force` 1-6), &"" for none.
 static func forced() -> StringName:
 	var index := roundi(tuned(&"decree/force"))
 	return ORDER[index - 1] if index >= 1 and index <= ORDER.size() else &""
@@ -193,7 +193,7 @@ static func make(decree: StringName) -> Decree:
 	return made
 
 
-## The part of the strings' keys: CAPITAL, CROWDING, QUEUE, FLOOD, ROULETTE, JOG, HEAVY.
+## The part of the strings' keys: CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY.
 static func key_part(decree: StringName) -> String:
 	return String(decree).to_upper()
 
@@ -236,7 +236,7 @@ static func board_line(decree: StringName, rng: RandomNumberGenerator) -> String
 
 
 ## Keys `pattern` % N (one "%d" in it), N from 1 while the strings table has it
-## (Strings.of gives the key itself for none) - QUEUE_WAIT_%d and the like.
+## (Strings.of gives the key itself for none) - DECREE_<ID>_BOARD_%d and the like.
 static func numbered_keys(pattern: StringName, most: int = BOARD_MAX) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for n in range(1, most + 1):

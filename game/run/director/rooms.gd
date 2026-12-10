@@ -192,8 +192,8 @@ func _rest() -> void:
 func _on_room_cleared() -> void:
 	if d.state != RunDirector.State.FIGHT:
 		return
-	# Rules §8ям (task 31): a decree that holds the room (Очередь) lets it go
-	# itself (decree_released); the others hear the fight is over.
+	# Rules §8ям (task 31): a decree that holds the room lets it go itself
+	# (decree_released); the others hear the fight is over.
 	if is_instance_valid(d._decree) and d._decree.is_begun():
 		if d._decree.holds_clear():
 			return
@@ -679,8 +679,8 @@ func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, a
 ## tier 2 of a met role only; the vents' of tier 1's), the late specials, the
 ## table (TierPlan.waves_of); on tier 2 but the vents with its workers and the
 ## roles of `roles` (_workshop_roles) - the director's and the tests' (the
-## guarantee's 500 seeds) one way. `density`: the room's decree's (§8ям.8, the
-## Queue's x1.5), times tier 2's late one; its compose() last (§8ям.12а).
+## guarantee's 500 seeds) one way. `density`: the room's decree's
+## (Decree.wave_density), times tier 2's late one; its compose() last (§8ям.12а).
 func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary, density: float = 1.0) -> Array:
 	var workers := not roles.is_empty()
 	var elite_role := Workforce.elite_role(second, d.run.met_roles, rng, type == TierPlan.ELITE) if workers else TierPlan.elite_role(second, rng, mini(d.run.level, 1))

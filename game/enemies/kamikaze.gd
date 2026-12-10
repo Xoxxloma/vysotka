@@ -160,11 +160,6 @@ func _blast() -> void:
 	var centre := flat(global_position)
 	var radius := tune(&"kamikaze/blast_radius")
 	BlastFx.play(self, centre, radius)
-	# 31.13f: lit as the room let it go (the Queue's «СЛЕДУЮЩИЙ») - it blows on
-	# its way out (seen and heard), harming no one.
-	if WaveDirector.is_released(self):
-		Events.camera_shake_requested.emit(BLAST_SHAKE)
-		return
 	var outline := blast_outline(centre, radius)
 	for found in player_hurtboxes_near(centre, radius):
 		if has_clear_line(found.global_position):

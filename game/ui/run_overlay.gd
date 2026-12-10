@@ -896,7 +896,7 @@ func _on_doors_opened(_kinds: Array) -> void:
 	for node in get_tree().get_nodes_in_group(Door.GROUP):
 		var door := node as Door
 		if door != null and door.is_path() and not door.is_queued_for_deletion():
-			# §8ям.2: a room's decree by its name - «бой (Очередь)».
+			# §8ям.2: a room's decree by its name - «бой (Капремонт)».
 			door.set_scout(_director.scouted_rooms(door.kind), _director.scouted_decrees(door.kind))
 
 

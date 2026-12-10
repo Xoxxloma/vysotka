@@ -616,41 +616,10 @@ var _director: RunDirector
 var _jog_side: float = 1.0
 
 
-## Task 31 (QA's full check on 07b3068: the bot stood out of the Queue's circle
-## while its waves came round - «not finished in 180 s»; the critic's patch):
-## the room's decree if it is `id`, null otherwise.
+## Task 31 (rules §8ям): the room's decree if it is `id`, null otherwise.
 func _decree_now(id: StringName) -> Decree:
 	var now: Decree = _director.decree() if is_instance_valid(_director) else null
 	return now if now != null and now.id == id else null
-
-
-## §8ям.8: the Queue not come yet - its circle's middle (the bot out of it),
-## Vector3.INF with no queue to hold or the bot in its circle already.
-func _queue_goal(player: Node3D) -> Vector3:
-	var queue := _decree_now(Decree.QUEUE)
-	if queue == null or bool(queue.get(&"done")):
-		return Vector3.INF
-	var centre: Vector3 = queue.get(&"centre")
-	if not centre.is_finite() or bool(queue.call(&"in_circle", player)):
-		return Vector3.INF
-	return centre
-
-
-## True while the Queue has not come (its circle there to be held). With no
-## wave coming round (31.13d/e, decree/queue_loop 0) only once all are down:
-## before that a fight as anywhere - the ranged never come into reach of one
-## standing in the circle, and «all down» never came (soak of 31.13d, seed 2, room 2.7).
-func _queue_on() -> bool:
-	var queue := _decree_now(Decree.QUEUE)
-	if queue == null or bool(queue.get(&"done")) or not (queue.get(&"centre") as Vector3).is_finite():
-		return false
-	return not queue.has_method(&"loops") or bool(queue.call(&"loops")) or bool(queue.call(&"all_down"))
-
-
-## True while the Queue's circle is to be held: the bot in it stands there.
-func _holding_queue(player: Node3D) -> bool:
-	var queue := _decree_now(Decree.QUEUE)
-	return queue != null and not bool(queue.get(&"done")) and bool(queue.call(&"in_circle", player))
 
 
 func _fight(
@@ -680,12 +649,7 @@ func _fight(
 	var drum_ready := drum != null and drum.is_enabled() and drum.combat_active and drum.is_ready()
 	_set_action(&"drum_fire", drum_ready and frame % 2 == 0)
 	var away := _danger(step, player, arena, waves)
-	# §8ям.8: the Queue not come - its circle held, no dodge or step out to meet
-	# a creep (each took him out and the progress melted: soak6 of e8cddbb, its
-	# most 4.4 s of 30; a dodge only round the circle took him out as well).
-	if _queue_on():
-		away = Vector3.ZERO
-	if _meet != null and not _queue_on():
+	if _meet != null:
 		# A creep winding up within reach of a few steps: up to it and punch, which breaks the lunge.
 		_meet_creep(frame, player, arena, _meet)
 		return
@@ -702,11 +666,6 @@ func _fight(
 	if target == null:
 		_set_action(&"punch", false)
 		_set_action(&"grab", false)
-		# §8ям.8: no enemy - to the Queue's circle all the same (its progress is his).
-		var queue_goal := _queue_goal(player)
-		if queue_goal.is_finite():
-			_set_move(_keep_out(player, _next_step(player, arena, _route(arena, player.global_position, queue_goal))))
-			return
 		# §8ям.11: never idle in «Бег трусцой» - a pace to and fro.
 		if _decree_now(Decree.JOG) != null:
 			if frame % 45 == 0:
@@ -723,13 +682,6 @@ func _fight(
 	var move := Vector3.ZERO
 	if not in_reach:
 		move = _keep_out(player, _next_step(player, arena, _route(arena, player.global_position, target.global_position)))
-	# §8ям.8: the Queue's circle held - to it while out of it; in it he stands and
-	# punches whoever comes, chasing nobody out of it.
-	var queue_goal := _queue_goal(player) if _queue_on() else Vector3.INF
-	if queue_goal.is_finite():
-		move = _keep_out(player, _next_step(player, arena, _route(arena, player.global_position, queue_goal)))
-	elif not in_reach and _queue_on() and _holding_queue(player):
-		move = Vector3.ZERO
 	_set_move(move)
 	# Whoever the grab would take now is taken, unless it is a brute (it would be
 	# refused); anybody else in reach, and everybody on a seed without the grab, is punched.

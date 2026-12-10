@@ -88,15 +88,18 @@ func test_the_knobs_and_their_defaults() -> bool:
 
 
 func test_the_six_their_order_and_tiers() -> bool:
-	check_eq(Decree.ORDER, [Decree.CAPITAL, Decree.CROWDING, Decree.QUEUE, Decree.FLOOD, Decree.ROULETTE, Decree.JOG, Decree.HEAVY] as Array[StringName], "§8ям.4 force's order - §8ям.6-12а")
-	var from := {Decree.CAPITAL: 1, Decree.CROWDING: 1, Decree.QUEUE: 1, Decree.FLOOD: 2, Decree.ROULETTE: 2, Decree.JOG: 2, Decree.HEAVY: 1}
+	check_eq(Decree.ORDER, [Decree.CAPITAL, Decree.CROWDING, Decree.FLOOD, Decree.ROULETTE, Decree.JOG, Decree.HEAVY] as Array[StringName], "§8ям.4 force's order - §8ям.6-12а")
+	# §8яп.1 (task 35.2, the author: «удалить Очередь - бесполезная комната»): gone.
+	check(not Decree.ORDER.has(&"queue") and not Decree.FROM_TIER.has(&"queue") and not Decree.exists(&"queue"), "§8яп.1 «Очередь» in no list, its script gone")
+	check_eq(Strings.of(&"DECREE_QUEUE_NAME"), "DECREE_QUEUE_NAME", "§8яп.1 its strings gone")
+	var from := {Decree.CAPITAL: 1, Decree.CROWDING: 1, Decree.FLOOD: 2, Decree.ROULETTE: 2, Decree.JOG: 2, Decree.HEAVY: 1}
 	for id: StringName in from:
 		check_eq(Decree.FROM_TIER[id], from[id], "the table of tasks/31: %s from tier %d" % [id, from[id]])
 		check(not Decree.opens_on(id, from[id] - 1), "%s shut below" % id)
 		check(Decree.opens_on(id, from[id]) and Decree.opens_on(id, 3), "%s open from it on" % id)
 	for index in range(0, 9):
 		_knob(&"decree/force", float(index))
-		var wanted := Decree.ORDER[index - 1] if index >= 1 and index <= 7 else &""
+		var wanted := Decree.ORDER[index - 1] if index >= 1 and index <= Decree.ORDER.size() else &""
 		check_eq(Decree.forced(), wanted, "decree/force %d" % index)
 		Tuning.remove_modifiers(SOURCE)
 	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]:
@@ -119,8 +122,6 @@ func test_the_strings_keys() -> bool:
 		check(boards.size() >= 2, "%s: 2-3 board lines (%d)" % [id, boards.size()])
 		for n in boards.size():
 			check_eq(boards[n], StringName("DECREE_%s_BOARD_%d" % [part, n + 1]), "%s's board line %d" % [id, n + 1])
-	check_eq(Decree.numbered_keys(&"QUEUE_WAIT_%d").size(), 3, "§8ям.8 the queue's waiting lines")
-	check_eq(Decree.numbered_keys(&"QUEUE_NEXT_%d").size(), 2, "its «next» lines")
 	return true
 
 
@@ -133,8 +134,8 @@ func test_the_plans_rooms_have_the_field() -> bool:
 	var plan := TierPlan.new()
 	plan.rooms.append({"type": TierPlan.FIGHT, "second_half": false, "fork_after": false, "ordinal": 1})
 	check_eq(plan.decree_of(1), &"", "a room made elsewhere, no key: none")
-	plan.rooms[0]["decree"] = Decree.QUEUE
-	check_eq(plan.decree_of(1), Decree.QUEUE, "the field read")
+	plan.rooms[0]["decree"] = Decree.CROWDING
+	check_eq(plan.decree_of(1), Decree.CROWDING, "the field read")
 	check_eq(plan.decree_of(0), &"", "out of the plan: none")
 	check_eq(plan.decree_of(2), &"", "past it: none")
 	plan.apply_edit({"path": TierPlan.STAIRS, "edit": TierPlan.EDIT_ADD, "index": 0, "count": 1})
@@ -163,21 +164,21 @@ func test_a_decrees_own_places() -> bool:
 
 
 func test_the_director_calls_the_hooks_in_order() -> bool:
-	await _run([Decree.QUEUE])
-	_knob(&"decree/force", 3.0)
+	await _run([Decree.CROWDING])
+	_knob(&"decree/force", _force(Decree.CROWDING))
 	var room := _room_of(Decree.ROOM_TYPES)
 	check(room > 0, "a fighting room in the tier")
 	await _enter(room)
 	var decree := _director.decree()
-	check(decree != null, "§8ям.4 force 3: the room's decree")
+	check(decree != null, "§8ям.4 force 2: the room's decree")
 	if decree == null:
 		return true
-	check_eq(decree.id, Decree.QUEUE, "the queue")
-	check_eq(_director.decree_id(), Decree.QUEUE, "its id")
+	check_eq(decree.id, Decree.CROWDING, "the crowding (the probe for it)")
+	check_eq(_director.decree_id(), Decree.CROWDING, "its id")
 	check_eq(decree.get(&"calls"), [&"templates", &"shape", &"begin", &"tick"] as Array[StringName], "templates, shape, begin, then the ticks")
 	check(float(decree.get(&"ticked")) > 0.0, "ticked in the fight")
-	check_eq(_started, [Decree.QUEUE] as Array[StringName], "decree_started once")
-	check(not _infos.is_empty() and _infos[-1].get("decree", &"") == Decree.QUEUE, "the room's info says it")
+	check_eq(_started, [Decree.CROWDING] as Array[StringName], "decree_started once")
+	check(not _infos.is_empty() and _infos[-1].get("decree", &"") == Decree.CROWDING, "the room's info says it")
 	check_eq(Tuning.f(PROBE.KNOB, 2.0), 7.0, "its knob while it lasts")
 	var marker: Node3D = decree.get(&"marker")
 	check(is_instance_valid(marker) and marker.is_inside_tree(), "its node in the room")
@@ -196,15 +197,15 @@ func test_the_director_calls_the_hooks_in_order() -> bool:
 	check(calls.has(&"end"), "end() as the room is left")
 	check_eq(Tuning.f(PROBE.KNOB, 2.0), 2.0, "its knob back")
 	check(not is_instance_valid(marker) or not marker.is_inside_tree(), "its node gone")
-	check_eq(_ended, [Decree.QUEUE] as Array[StringName], "decree_ended once")
-	check_eq(started, [Decree.QUEUE] as Array[StringName], "no other started")
+	check_eq(_ended, [Decree.CROWDING] as Array[StringName], "decree_ended once")
+	check_eq(started, [Decree.CROWDING] as Array[StringName], "no other started")
 	check(_director.decree() == null, "the next room none (force 0, the plan's none)")
 	return true
 
 
 func test_it_holds_the_rooms_clear_till_released() -> bool:
-	await _run([Decree.QUEUE])
-	_knob(&"decree/force", 3.0)
+	await _run([Decree.CROWDING])
+	_knob(&"decree/force", _force(Decree.CROWDING))
 	await _enter(_room_of(Decree.ROOM_TYPES))
 	var decree := _director.decree()
 	check(decree != null, "the decree")
@@ -212,7 +213,7 @@ func test_it_holds_the_rooms_clear_till_released() -> bool:
 		return true
 	decree.set(&"hold", true)
 	_director.call(&"_on_room_cleared")
-	check_eq(_director.state, RunDirector.State.FIGHT, "§8ям.8 held: still fighting")
+	check_eq(_director.state, RunDirector.State.FIGHT, "held: still fighting")
 	check(not decree.get(&"calls").has(&"cleared"), "not told")
 	decree.release()
 	check_eq(_director.state, RunDirector.State.FIGHT, "release while it still holds: nothing")
@@ -224,53 +225,53 @@ func test_it_holds_the_rooms_clear_till_released() -> bool:
 
 
 func test_f1_force_starts_one_in_the_fight() -> bool:
-	await _run([Decree.QUEUE, Decree.JOG])
+	await _run([Decree.CROWDING, Decree.JOG])
 	await _enter(_room_of(Decree.ROOM_TYPES))
 	check(_director.decree() == null, "force 0, the plan's none: no decree")
-	_knob(&"decree/force", 6.0)
+	_knob(&"decree/force", _force(Decree.JOG))
 	await physics_frames(2)
 	var jog := _director.decree()
-	check(jog != null and jog.id == Decree.JOG, "§8ям.4 force 6 in the fight under way: the jog")
+	check(jog != null and jog.id == Decree.JOG, "§8ям.4 force 5 in the fight under way: the jog")
 	if jog == null:
 		return true
 	var jog_calls: Array = jog.get(&"calls")
 	check_eq(jog_calls, [&"begin", &"tick"] as Array[StringName], "begun in the built room - no places, no shape")
 	Tuning.remove_modifiers(SOURCE)
-	_knob(&"decree/force", 3.0)
+	_knob(&"decree/force", _force(Decree.CROWDING))
 	await physics_frames(2)
 	check(jog_calls.has(&"end"), "the jog ended")
-	check(_director.decree() != null and _director.decree_id() == Decree.QUEUE, "the queue in its place")
-	check_eq(_started, [Decree.JOG, Decree.QUEUE] as Array[StringName], "each started once")
+	check(_director.decree() != null and _director.decree_id() == Decree.CROWDING, "the crowding in its place")
+	check_eq(_started, [Decree.JOG, Decree.CROWDING] as Array[StringName], "each started once")
 	check_eq(_ended, [Decree.JOG] as Array[StringName], "the jog's end told")
 	Tuning.remove_modifiers(SOURCE)
-	check_eq(_director.decree_id(), Decree.QUEUE, "force back to 0: the room keeps it")
+	check_eq(_director.decree_id(), Decree.CROWDING, "force back to 0: the room keeps it")
 	return true
 
 
 func test_the_plans_decree_and_the_switch() -> bool:
-	await _run([Decree.QUEUE])
+	await _run([Decree.CROWDING])
 	var room := _room_of(Decree.ROOM_TYPES)
-	_director.run.tier.rooms[room - 1]["decree"] = Decree.QUEUE
+	_director.run.tier.rooms[room - 1]["decree"] = Decree.CROWDING
 	await _enter(room)
 	check(_director.decree() == null, "decree/enabled 0: the plan's decree not laid")
 	_knob(&"decree/enabled", 1.0)
 	await _enter(room)
-	check(_director.decree() != null and _director.decree_id() == Decree.QUEUE, "decree/enabled 1: the plan's decree")
+	check(_director.decree() != null and _director.decree_id() == Decree.CROWDING, "decree/enabled 1: the plan's decree")
 	var elite := _room_of([TierPlan.ELITE])
 	if elite > 0:
-		_director.run.tier.rooms[elite - 1]["decree"] = Decree.QUEUE
+		_director.run.tier.rooms[elite - 1]["decree"] = Decree.CROWDING
 		await _enter(elite)
 		check(_director.decree() == null, "§8ям.1 never in an elite room")
 	var rest := _room_of([TierPlan.REST])
 	if rest > 0:
-		_knob(&"decree/force", 3.0)
+		_knob(&"decree/force", _force(Decree.CROWDING))
 		await _enter(rest)
 		check(_director.decree() == null, "a rest: not even by force")
 	return true
 
 
 func test_its_own_places_through_the_director() -> bool:
-	await _run([Decree.QUEUE])
+	await _run([Decree.CROWDING])
 	var room := _room_of(Decree.ROOM_TYPES)
 	var place := &""
 	for path: StringName in TierPlan.PATHS:
@@ -280,8 +281,13 @@ func test_its_own_places_through_the_director() -> bool:
 				place = template
 	check(place != &"", "a place not had yet")
 	PROBE.next_places = [place] as Array[StringName]
-	_knob(&"decree/force", 3.0)
+	_knob(&"decree/force", _force(Decree.CROWDING))
 	await _enter(room)
 	check(not _infos.is_empty() and _infos[-1].get("template", &"") == place, "§8ям its templates() picked: %s" % (_infos[-1].get("template", &"") if not _infos.is_empty() else &"-"))
 	check(not _infos.is_empty() and _infos[-1].get("path", &"") == _director.run.path, "the path the player chose")
 	return true
+
+
+## F1's number of `id` (§8ям.4: its place in Decree.ORDER, from 1).
+static func _force(id: StringName) -> float:
+	return float(Decree.ORDER.find(id) + 1)

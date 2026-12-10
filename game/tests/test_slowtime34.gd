@@ -376,7 +376,7 @@ func test_the_world_grey_the_hero_in_colour() -> bool:
 ## section): the decrees tick in the director's step, their world's time through
 ## WorldTime - «Капремонт»'s crack runs out x0.05 in the slow (its enemies walk
 ## off it x0.05) and falls in the time it had left after. («Уплотнение»'s
-## tenants, «Очередь»'s leaving ones: test_world_time_coverage34.)
+## tenants: test_world_time_coverage34.)
 func test_the_capital_s_crack() -> bool:
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CAPITAL) + 1))
 	for knob: StringName in [&"run/tiers", &"run/start_tier", &"decree/capital_group", &"decree/capital_gap"]:

@@ -34,11 +34,10 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-# Rules 8yam.6-11, 12a, in the order of decree/force 1-7.
+# Rules 8yam.6-11, 12a, in the order of decree/force 1-6 (8ya-p.1: «Очередь» gone).
 DECREES = [
     ("capital", "Капремонт"),
     ("crowding", "Уплотнение"),
-    ("queue", "Очередь"),
     ("flood", "Затопление"),
     ("roulette", "Русская рулетка"),
     ("jog", "Бег трусцой"),
@@ -259,12 +258,12 @@ def self_test() -> int:
     records = [
         {"rooms": [
             room(1, "stairway", 5.0), room(1, "skirmish", 40.0, ""), room(1, "fight", 60.0, ""), room(1, "rest", 4.0),
-            room(1, "fight", 90.0, "queue", damage=30.0, decree_stats={"queue_sec": 50.0, "held_sec": 12.0}),
+            room(1, "fight", 90.0, "crowding", damage=30.0, decree_stats={"moved_in": 5.0, "held_sec": 12.0}),
             room(1, "elite", 80.0, "capital"),  # an elite is never counted
             room(1, "horde", 100.0, ""),
         ]},
         {"rooms": [
-            room(1, "fight", 80.0, ""), room(1, "skirmish", 50.0, "queue", decree_stats={"queue_sec": 30.0}),
+            room(1, "fight", 80.0, ""), room(1, "skirmish", 50.0, "crowding", decree_stats={"moved_in": 3.0}),
             room(1, "fight", 0.0, "capital", died=True, damage=100.0),
             {"level": 1, "tier_type": "fight", "time_sec": 20.0, "finished": False, "died_here": False, "decree": "jog"},  # quit
         ]},
@@ -281,13 +280,13 @@ def self_test() -> int:
     t1 = summary["tiers"][1]
     expect("files", summary["files"], 4)
     expect("records with the field", summary["runs_with_field"], 3)
-    expect("tier 1 groups", list(t1), ["", "capital", "queue"])
+    expect("tier 1 groups", list(t1), ["", "capital", "crowding"])
     expect("plain rooms", t1[""]["rooms"], 4)
     expect("plain median", t1[""]["time_median"], 70.0)
-    expect("queue rooms", t1["queue"]["rooms"], 2)
+    expect("crowding rooms", t1["crowding"]["rooms"], 2)
     # 90 against the fights' median 70 (60, 80); 50 against the skirmishes' 40.
-    expect("queue against plain", t1["queue"]["time_vs_plain"], round(statistics.median([90.0 / 70.0, 50.0 / 40.0]), 3))
-    expect("queue counters", t1["queue"]["counters"], {"queue_sec": 80.0, "held_sec": 12.0})
+    expect("crowding against plain", t1["crowding"]["time_vs_plain"], round(statistics.median([90.0 / 70.0, 50.0 / 40.0]), 3))
+    expect("crowding counters", t1["crowding"]["counters"], {"moved_in": 8.0, "held_sec": 12.0})
     expect("capital: one died, the elite not counted", (t1["capital"]["rooms"], t1["capital"]["deaths"], t1["capital"]["cleared"]), (1, 1, 0))
     expect("capital deaths per 10", t1["capital"]["deaths_per_10"], 10.0)
     expect("the quit room not counted", "jog" in t1, False)
@@ -296,7 +295,7 @@ def self_test() -> int:
     expect("flood against the hordes", t2["flood"]["time_vs_plain"], round(120.0 / 110.0, 3))
     expect("flood top-level counter", t2["flood"]["counters"], {"falls": 3.0})
     text = markdown(summary)
-    for needle in ("## Ярус 1", "Очередь", "Капремонт", "Затопление", "обычные боевые"):
+    for needle in ("## Ярус 1", "Уплотнение", "Капремонт", "Затопление", "обычные боевые"):
         if needle not in text:
             problems.append(f"markdown without {needle!r}")
     sys.stdout.reconfigure(encoding="utf-8")

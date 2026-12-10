@@ -1,7 +1,7 @@
 ## Task 31.10, the decrees on the screen (rules §8ям.2-3, 5): the six signs
 ## (vector lines, the Housekeeper's amber, no red) on a door's sign - a fork's
 ## way: its stretch's decrees as the path makes it, the one door on: the next
-## room's; «Разведка путей» names a room's decree («бой (Очередь)»); as one
+## room's; «Разведка путей» names a room's decree («бой (Уплотнение)»); as one
 ## begins, the room's boards say its line (DECREE_<ID>_BOARD_<N>) and a plate
 ## at the top shows its name and rule for 5 s (33.9), then its sign and name by the
 ## wave counter while the fight lasts - all inside 1600x900; the playtest
@@ -89,9 +89,9 @@ func test_the_door_sign() -> bool:
 	add_node(door)
 	await physics_frames(1)
 	door.open(Door.KIND_STAIRS, "лестница")
-	door.set_decrees([Decree.QUEUE, Decree.FLOOD] as Array[StringName])
+	door.set_decrees([Decree.CROWDING, Decree.FLOOD] as Array[StringName])
 	await frames(2)
-	check_eq(door.get_decrees(), [Decree.QUEUE, Decree.FLOOD] as Array[StringName], "§8ям.2 two decrees behind it")
+	check_eq(door.get_decrees(), [Decree.CROWDING, Decree.FLOOD] as Array[StringName], "§8ям.2 two decrees behind it")
 	var signs := door.find_children("Decree_*", "Sprite3D", false, false)
 	check_eq(signs.size(), 2, "their signs")
 	for node in signs:
@@ -106,11 +106,11 @@ func test_the_door_sign() -> bool:
 	door.close()
 	await frames(1)
 	check(door.get_decrees().is_empty(), "closed: none")
-	door.set_scout([TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE], [&"", Decree.QUEUE, &""])
+	door.set_scout([TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE], [&"", Decree.CROWDING, &""])
 	door.open(Door.KIND_STAIRS, "лестница")
-	door.set_scout([TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE], [&"", Decree.QUEUE, &""])
+	door.set_scout([TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE], [&"", Decree.CROWDING, &""])
 	var words := door.get_scout()
-	check_eq(words, "%s · %s (%s) · %s" % [TierPlan.title_of(TierPlan.SKIRMISH), TierPlan.title_of(TierPlan.FIGHT), Decree.name_of(Decree.QUEUE), TierPlan.title_of(TierPlan.ELITE)], "§8ям.2 «стычка · бой (Очередь) · элитка»")
+	check_eq(words, "%s · %s (%s) · %s" % [TierPlan.title_of(TierPlan.SKIRMISH), TierPlan.title_of(TierPlan.FIGHT), Decree.name_of(Decree.CROWDING), TierPlan.title_of(TierPlan.ELITE)], "§8ям.2 «стычка · бой (Уплотнение) · элитка»")
 	door.set_scout([TierPlan.SKIRMISH, TierPlan.FIGHT])
 	check_eq(door.get_scout(), "%s · %s" % [TierPlan.title_of(TierPlan.SKIRMISH), TierPlan.title_of(TierPlan.FIGHT)], "no decrees: as before")
 	return true
@@ -143,12 +143,12 @@ func test_the_plate_and_the_mark() -> bool:
 		check(rect.size.y >= DECREE_HUD.ICON and DECREE_HUD.ICON >= 96.0, "33.9 %s: the plate larger - its sign %.0f px, the plate %.0f high" % [id, DECREE_HUD.ICON, rect.size.y])
 		check_eq(plate_hud.call(&"mark_text"), "", "%s: no mark while the plate shows" % id)
 	check_near(DECREE_HUD.PLATE_SEC, 5.0, "33.9 the plate 5 s")
-	plate_hud.call(&"begin", Decree.QUEUE)
+	plate_hud.call(&"begin", Decree.CROWDING)
 	await seconds(3.5)
 	check(plate_hud.call(&"plate_text") != "", "33.9 the plate still up at 3.5 s")
 	await seconds(DECREE_HUD.PLATE_SEC - 3.5 + 0.3)
 	check_eq(plate_hud.call(&"plate_text"), "", "§8ям.3 the plate gone after 5 s")
-	check_eq(plate_hud.call(&"mark_text"), Decree.name_of(Decree.QUEUE), "its sign and name by the wave counter")
+	check_eq(plate_hud.call(&"mark_text"), Decree.name_of(Decree.CROWDING), "its sign and name by the wave counter")
 	# 33.9: its sign pulses its first 2 s - larger than itself some of them - then still.
 	check(bool(plate_hud.call(&"mark_pulsing")), "33.9 the mark's sign pulsing as it first shows")
 	var mark_sign := (plate_hud.call(&"mark") as Control).get_child(0) as Control
@@ -178,13 +178,13 @@ func test_in_the_game() -> bool:
 	for index in _director.run.tier.size():
 		if room == 0 and Decree.fits(_director.run.tier.type_of(index + 1)) and index > 0:
 			room = index + 1
-	_knob(&"decree/force", 3.0)
+	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
 	_director.run.room = room
 	_director.call(&"_start_tier_room")
 	await physics_frames(3)
-	check_eq(_director.decree_id(), Decree.QUEUE, "control: the queue forced")
+	check_eq(_director.decree_id(), Decree.CROWDING, "control: the crowding forced")
 	var lines: Array[String] = []
-	for key in Decree.board_keys(Decree.QUEUE):
+	for key in Decree.board_keys(Decree.CROWDING):
 		lines.append(Strings.of(key))
 	var said := 0
 	var boards := 0
@@ -197,14 +197,14 @@ func test_in_the_game() -> bool:
 		check_eq(said, boards, "§8ям.3 the room's boards say one of its lines (%d boards)" % boards)
 	var overlay: RunOverlay = _scene.get(&"overlay")
 	check(overlay.decree_hud != null, "the overlay's decree plate")
-	check(String(overlay.decree_hud.call(&"plate_text")).contains(Decree.name_of(Decree.QUEUE)), "§8ям.3 its plate as it begins")
+	check(String(overlay.decree_hud.call(&"plate_text")).contains(Decree.name_of(Decree.CROWDING)), "§8ям.3 its plate as it begins")
 	var run_log: RunLog = _scene.get(&"run_log")
 	var record: Dictionary = run_log.call(&"_room_record", false)
-	check_eq(record.get("decree", "-"), "queue", "§8ям.5 the record's decree")
+	check_eq(record.get("decree", "-"), "crowding", "§8ям.5 the record's decree")
 	check_eq((record.get("decree_stats", {}) as Dictionary).get("begun", -1.0), 1.0, "its counters")
 	# QA's find on 3181178: the playtest file's room keeps them (tools/decree_report.py).
 	var exported := PlaytestExport.room_summary(record)
-	check_eq(exported.get("decree", "-"), "queue", "§8ям.5 the playtest file's decree")
+	check_eq(exported.get("decree", "-"), "crowding", "§8ям.5 the playtest file's decree")
 	check_eq((exported.get("decree_stats", {}) as Dictionary).get("begun", -1.0), 1.0, "and its counters")
 	_director.call(&"_on_room_cleared")
 	await frames(2)
@@ -234,7 +234,7 @@ func test_the_doors_say_what_is_behind() -> bool:
 		if before == 0 and index + 1 < fork and Decree.fits(tier.type_of(index + 2)):
 			before = index + 1
 	if before > 0:
-		tier.rooms[before]["decree"] = Decree.QUEUE
+		tier.rooms[before]["decree"] = Decree.CROWDING
 		_director.run.room = before
 		_director.call(&"_start_tier_room")
 		await physics_frames(2)
@@ -243,7 +243,7 @@ func test_the_doors_say_what_is_behind() -> bool:
 		var shown: Array[StringName] = []
 		for door in (_scene.get(&"arena") as Arena).get_doors():
 			shown.append_array(door.get_decrees())
-		check(shown.has(Decree.QUEUE), "§8ям.2 the one door on: the next room's decree (%s)" % [shown])
+		check(shown.has(Decree.CROWDING), "§8ям.2 the one door on: the next room's decree (%s)" % [shown])
 	# The fork: each way's door its stretch's decrees, as the director says.
 	_director.run.room = fork
 	_director.call(&"_start_tier_room")
@@ -285,7 +285,7 @@ func test_the_plate_before_a_hint() -> bool:
 	await frames(3)
 	check_eq(hints.current, FirstHints.MISFIRE, "control: its card up")
 	var overlay: RunOverlay = _scene.get(&"overlay")
-	_knob(&"decree/force", 3.0)
+	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
 	await frames(2)
 	check(String(overlay.decree_hud.call(&"plate_text")) != "", "control: the plate up")
 	var overlaps := 0
@@ -317,17 +317,17 @@ func test_the_pause_shows_the_decree_rule() -> bool:
 	for index in _director.run.tier.size():
 		if room == 0 and Decree.fits(_director.run.tier.type_of(index + 1)) and index > 0:
 			room = index + 1
-	_knob(&"decree/force", 3.0)
+	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
 	_director.run.room = room
 	_director.call(&"_start_tier_room")
 	await physics_frames(3)
-	check_eq(_director.decree_id(), Decree.QUEUE, "control: the queue forced")
+	check_eq(_director.decree_id(), Decree.CROWDING, "control: the crowding forced")
 	var pause := _scene.get_node(^"PauseOverlay") as PauseOverlay
 	pause.set_paused(true)
 	await frames(2)
 	var text := pause.get_decree_text()
-	check(text.contains(Decree.name_of(Decree.QUEUE)), "31.10b the pause: the decree's name (%s)" % text)
-	check(text.contains(Decree.rule_of(Decree.QUEUE)), "31.10b the pause: its rule DECREE_QUEUE_RULE (%s)" % text)
+	check(text.contains(Decree.name_of(Decree.CROWDING)), "31.10b the pause: the decree's name (%s)" % text)
+	check(text.contains(Decree.rule_of(Decree.CROWDING)), "31.10b the pause: its rule DECREE_CROWDING_RULE (%s)" % text)
 	var panel := pause.find_child("Decree", true, false) as Control
 	check(panel != null and panel.is_visible_in_tree(), "31.10b its panel shown")
 	if panel != null:
