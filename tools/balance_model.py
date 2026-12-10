@@ -194,7 +194,7 @@ SHOP = dict(NEUTRAL, **{
 UNLOCKS = {"kerosene": ("T", 150, 1), "decoy": ("L", 150, 1), "discharger": ("S", 410, 2)}
 
 # --- the economy (44.4: the author's scrap a run by where it ended) -----------------------
-INCOME = {"t1_death": 60, "trio_loss": 125, "t2_death": 215, "brigade_loss": 290}
+INCOME = {"t1_death": 60, "trio_loss": 161, "t2_death": 290, "brigade_loss": 403}  # §8б.17 boss phases (58177954): +36 a lost Trio (his phases 2-3), +75 a won one, +38 a lost Brigade
 PATH = ["t1_death", "t1_death", "trio_loss", "trio_loss", "t2_death", "t2_death", "t2_death",
         "brigade_loss", "brigade_loss", "brigade_loss", "brigade_loss", "brigade_loss", "brigade_loss"]
 MILESTONES = [(3, "дойти до Трёхликой", 4, "rooms"), (5, "победить Трёхликую", 6, "trio"),
