@@ -67,6 +67,7 @@
 extends RefCounted
 
 const MOVE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
+const SOAK_STYLES := preload("res://tests/soak/soak_styles.gd")
 ## Rules §8ф.3: the seconds of the core's beam's sweep ahead it keeps out of.
 const BEAM_AHEAD := 1.0
 const PULSE_ACTIONS: Array[StringName] = [&"punch", &"dash", &"drum_fire", &"interact", &"grab"]
@@ -195,6 +196,10 @@ var _shots_total: int = 0
 var _pickups_total: int = 0
 ## Rules §8б.13: the upgrades the bot took (the first card each time).
 var _upgrades_taken: int = 0
+## §8яс.15 (task 44.5): the styles it leads with, a run each by turns (soak.gd
+## style=heavy,agile,shooter: SOAK_STYLES' order of the cards); none - the first card.
+var lead_styles: Array[StringName] = []
+var _style: StringName = &""
 ## Rules §8б.7: the containers of augmentations it opened.
 var _augments_taken: int = 0
 ## Instance id of a brute -> game seconds it has been telegraphing its slam.
@@ -278,11 +283,14 @@ func run(
 	for index in order.size():
 		var run_seed := order[index]
 		var healed := index >= raw_seeds.size()
+		_style = lead_styles[index % lead_styles.size()] if not lead_styles.is_empty() else &""
 		main_script.set(&"pending_seed", run_seed)
 		var scene := main_scene.instantiate()
 		tree.root.add_child(scene)
 		tree.current_scene = scene
 		await _play(scene, run_seed, healed)
+		if _style != &"":
+			print(SOAK_STYLES.report(scene, run_seed, _style))
 		_release_all()
 		if index == order.size() - 1 and healed and _failures.is_empty():
 			scene = await _restart_from_end_screen(scene, run_seed)
@@ -519,11 +527,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 					_director = director
 					_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
 			RunDirector.State.CLEARED, RunDirector.State.BASEMENT, RunDirector.State.HALL:
-				# Rules §8з (task 15): the run begins in the basement - the bot buys
-				# nothing and leaves by its door: up to it and E (§8к.5). The hall (§8н.7):
-				# its way on once open - till then it stands.
-				room_time += step
-				_leave(frame, player, arena, director, run_seed)
+				room_time += _walk_out(frame, player, arena, director, run_seed, step)
 			RunDirector.State.INSTALL:
 				_release_all()
 				_answer_install(director, drum)
@@ -534,12 +538,12 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			RunDirector.State.CHOOSE:
 				# Rules §8б.13: the choice of an upgrade - the first card.
 				_release_all()
-				var offered := director.offered_upgrades()
+				var offered := SOAK_STYLES.by_style(director.offered_upgrades(), _style)
 				if not offered.is_empty():
 					director.take_upgrade(offered[0])
 					_upgrades_taken += 1
 				# Rules §8б.7-9: an augmentation - the first card into its first chamber.
-				var augments := director.offered_augments()
+				var augments := SOAK_STYLES.by_style(director.offered_augments(), _style)
 				if not augments.is_empty():
 					var chambers := director.augment_chambers(augments[0])
 					if chambers.is_empty() or not director.take_augment(augments[0], chambers[0]):
@@ -573,7 +577,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	elif healed and not outcome.begins_with("stuck"):
 		_failures.append("seed %d: the healed bot %s" % [run_seed, outcome])
 	print("seed %d (%s, %s): %s, rooms %d, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, grabs %d, throws %d, strikes %d, shots %d %s, modules %s, doors %s, scrap %d" % [
-		run_seed, mode, "strike" if _striker() else ("grab" if _grabber(run_seed) else "fists"), outcome, rooms_done, run_time, longest_room, longest,
+		run_seed, mode, ("%s " % _style if _style != &"" else "") + ("strike" if _striker() else ("grab" if _grabber(run_seed) else "fists")), outcome, rooms_done, run_time, longest_room, longest,
 		_hits, _hits_by, _falls, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _grabs, _throws, _strikes, _sum(_shots), _shots,
 		_resolved, _doors, director.run.scrap,
 	])
@@ -748,6 +752,18 @@ func _throw_direction(player: Node3D, arena: Arena, waves: WaveDirector, held: N
 	if best != Vector3.ZERO:
 		return best
 	return _flat(held.global_position - player.global_position) if is_instance_valid(held) else Vector3.FORWARD
+
+
+## Rules §8з (task 15): the basement - the bot buys nothing and leaves by its door
+## (up to it and E, §8к.5); the hall (§8н.7) once open. Polish backlog 27 (dev1): a
+## story's film (the tree paused) is waited out - no room's time, no being stuck.
+func _walk_out(frame: int, player: Node3D, arena: Arena, director: RunDirector, run_seed: int, step: float) -> float:
+	var story := _tree.get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+	if story != null and story.in_film():
+		_release_all()
+		return 0.0
+	_leave(frame, player, arena, director, run_seed)
+	return step
 
 
 ## A cleared room: the module that lies there first, then a door.

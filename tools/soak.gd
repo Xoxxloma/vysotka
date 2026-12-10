@@ -1,11 +1,12 @@
 # Soak run: a simple bot plays whole runs of the real main scene, both levels,
 # through real input. See game/tests/soak/soak_bot.gd.
 #
-#   godot --headless --path game --fixed-fps 60 --script <abs>/tools/soak.gd -- seeds=1,2 [raw=3] [room_limit=180] [tune=drum/cooldown:6,...]
+#   godot --headless --path game --fixed-fps 60 --script <abs>/tools/soak.gd -- seeds=1,2 [raw=3] [room_limit=180] [tune=drum/cooldown:6,...] [style=heavy,agile,shooter]
 #
 # seeds: runs in which the bot is healed every tick; each must be won.
 # raw:   runs without healing; how far the bot gets is printed, a death is no failure.
 # tune:  knobs set before the first run, as key:value pairs (what the F1 panel would set).
+# style: rules §8яс.15 - the style the bot leads with, a run each by turns (raw seeds first).
 #
 # Ends with "SOAK DONE ..." (exit 0) or "SOAK FAILED ..." (exit 1).
 #
@@ -20,6 +21,7 @@ func _initialize() -> void:
 	var raw_seeds: Array[int] = []
 	var room_limit := 180.0
 	var tuned: Dictionary[StringName, float] = {}
+	var styles: Array[StringName] = []
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("seeds="):
 			seeds = _numbers(argument.trim_prefix("seeds="))
@@ -27,6 +29,9 @@ func _initialize() -> void:
 			raw_seeds = _numbers(argument.trim_prefix("raw="))
 		elif argument.begins_with("room_limit="):
 			room_limit = float(argument.trim_prefix("room_limit="))
+		elif argument.begins_with("style="):
+			for style in argument.trim_prefix("style=").split(",", false):
+				styles.append(StringName(style))
 		elif argument.begins_with("tune="):
 			for pair in argument.trim_prefix("tune=").split(",", false):
 				var parts := pair.split(":")
@@ -44,6 +49,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var bot: Object = bot_script.new()
+	bot.set(&"lead_styles", styles)
 	var ok: bool = await bot.call(&"run", self, seeds, raw_seeds, room_limit, tuned)
 	quit(0 if ok else 1)
 
