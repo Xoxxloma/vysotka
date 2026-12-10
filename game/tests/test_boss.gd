@@ -618,14 +618,14 @@ func test_her_head_drum_turns_to_the_new_face_and_the_tool_changes_hands() -> bo
 	for name: String in ["Tool_Ladle", "Tool_Mop", "Tool_Keys"]:
 		check(boss.find_child(name, true, false) != null, "her %s" % name)
 	var first := boss.persona
-	check_near(wrapf(boss.drum_angle() - boss._face_turn(first), -PI, PI), 0.0, "the face of %s forward" % first, 0.01)
+	check_near(wrapf(boss.drum_angle() - boss._figure._face_turn(first), -PI, PI), 0.0, "the face of %s forward" % first, 0.01)
 	check(boss.tool_in_hand(first), "its tool in her hand")
 	await _run(0.5)
 	_hit(boss, boss.health.max_hp * 0.26)
 	await _run(boss.glitch_seconds() + 0.4)
 	var now := boss.persona
 	check(now != first, "control: another persona")
-	check_near(wrapf(boss.drum_angle() - boss._face_turn(now), -PI, PI), 0.0, "§7а.6 the drum turned to the face of %s" % now, 0.01)
+	check_near(wrapf(boss.drum_angle() - boss._figure._face_turn(now), -PI, PI), 0.0, "§7а.6 the drum turned to the face of %s" % now, 0.01)
 	check(boss.tool_in_hand(now), "§7а.6 its tool in her hand now")
 	check(not boss.tool_in_hand(first), "the old one put away")
 	_end()
@@ -722,7 +722,7 @@ func test_the_three_phases() -> bool:
 		_player.health.heal(1000.0)
 		widest = maxf(widest, absf(boss.drum_angle() - from))
 	check(widest > TAU, "§7а.7 phase 3: the drum spins over a turn: %.0f degrees" % rad_to_deg(widest))
-	check_near(wrapf(boss.drum_angle() - boss._face_turn(boss.persona), -PI, PI), 0.0, "and clicks onto the new face", 0.01)
+	check_near(wrapf(boss.drum_angle() - boss._figure._face_turn(boss.persona), -PI, PI), 0.0, "and clicks onto the new face", 0.01)
 	check(boss.windup_left() == 0.0, "§7а.5 no blow at once after the change")
 	await _run(0.2)
 	check(boss.switch_left() >= 10.0 - 0.5 and boss.switch_left() <= 12.0, "§7а.5 phase 3 every 10-12 s: %.1f" % boss.switch_left())
