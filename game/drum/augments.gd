@@ -24,7 +24,8 @@
 ##   projectiles, no zones on the floor) that came during the i-frames of a
 ##   dash stuns its striker;
 ## - «Колючка» (§8яо.3): a blow on the hero from close by - its striker takes
-##   `thorns/share` 20 % of it back (no projectiles, no beams).
+##   `thorns/share` 20 % of it back (no projectiles, no beams); three teal thorns
+##   shoot from the hero through it (task 38.3, drum/thorns_look.gd).
 class_name Augments
 extends Node
 
@@ -59,6 +60,8 @@ const RANGED_TAGS: Array[StringName] = [
 ## §8яо.3: the beams and the rest at a distance «Колючка» never answers.
 const BEAM_TAGS: Array[StringName] = [Welder.BEAM_TAG, RoofBeam.TAG, BrigadeBillet.TAG, BrigadeChain.TAG, CopyPool.TAG]
 const THORNS := &"thorns"
+## §8яо.3 (task 38.3): the sign of its answer, laid under the hero's effects.
+const THORNS_LOOK := preload("res://drum/thorns_look.gd")
 
 const KINETIC := &"kinetic"
 const NOZZLE := &"nozzle"
@@ -85,6 +88,9 @@ var _five_year_left: float = 0.0
 var _five_year_stacks: int = 0
 ## «Чапаев»: instance id of an enemy in flight -> the ids it has knocked down.
 var _flights: Dictionary[int, Dictionary] = {}
+var _thorns_look: THORNS_LOOK
+## «Колючка» in the drum at the last look (its sign warm as the drum takes it).
+var _thorns_held := false
 
 
 func _ready() -> void:
@@ -119,6 +125,9 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	Events.player_dashed.connect(_on_dashed)
 	Events.door_taken.connect(_on_door)
 	Events.enemy_died.connect(_on_enemy_died)
+	_thorns_look = THORNS_LOOK.lay(effects if effects != null else self)
+	Events.tier_room_started.connect(_on_room_for_thorns)
+	Events.drum_changed.connect(_warm_thorns)
 
 
 ## The three augments of a choice (rules §8б.8): different, none the drum
@@ -335,7 +344,26 @@ func _on_hero_hit(hit: HitInfo) -> void:
 		return
 	var back := hit.amount * tune(&"thorns/share")
 	if back > 0.0:
+		# Where it stood and its size: a blow back that kills may take it.
+		var at := striker.global_position
+		var radius := striker.body_radius
 		striker.hurtbox.take_hit(HitInfo.make(back, HitInfo.KIND_AREA, _player, Vector3(gap.x, 0.0, gap.y).normalized(), 0.0, THORNS))
+		if is_instance_valid(_thorns_look):
+			_thorns_look.shoot(_player.global_position, at, radius)
+
+
+## §8яо.3 (task 38.3): a room starts - the thorns' sign warm in it while the drum holds «Колючка».
+func _on_room_for_thorns(_info: Dictionary) -> void:
+	_thorns_held = false
+	_warm_thorns.call_deferred()
+
+
+## The thorns' sign drawn once, clear, as the drum comes to hold «Колючка» (engineering §7).
+func _warm_thorns() -> void:
+	var held := has(THORNS)
+	if held and not _thorns_held and is_instance_valid(_thorns_look) and is_instance_valid(_player):
+		_thorns_look.warm(_player)
+	_thorns_held = held
 
 
 func _on_module_cast(_id: StringName) -> void:
