@@ -793,7 +793,7 @@ func _blast(id: StringName, radius: float, damage: float, knockback: float) -> v
 
 
 ## A flight along the aim: everyone the player passes within half the lane's
-## width is hurt once and thrown forward and aside.
+## width is hurt once and thrown forward and aside; over a hole as a dash (41).
 func _ram() -> void:
 	_drop_grab()
 	_ram_direction = _aim()
@@ -806,7 +806,7 @@ func _ram() -> void:
 		_ram_trace.queue_free()
 	_ram_trace = _strip(_ram_start, _ram_start, _tune(&"mod/ram_width"), Palette.HERO, 0.0)
 	if _player.has_method(&"launch"):
-		_player.call(&"launch", _ram_direction, _tune(&"mod/ram_distance"), _ram_left)
+		_player.call(&"launch", _ram_direction, _tune(&"mod/ram_distance"), _ram_left, true)
 	else:
 		push_warning("ModuleEffects: the player has no launch(), the ram stays in place")
 	_sweep_ram()

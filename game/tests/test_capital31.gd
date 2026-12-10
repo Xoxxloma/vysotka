@@ -162,7 +162,8 @@ func test_a_fall_its_warning_its_pit() -> bool:
 	check_near(float(frames) / 60.0, 0.6, "§8ям.6 it falls decree/capital_warn after its warning", 0.05)
 	check(arena.layout.drops.has(rect), "§8ям.6 fallen, a pit: a flung enemy falls there")
 	check(not arena.layout.blocks.has(rect), "control: its block become a drop")
-	check(arena.find_child("CapitalEdge%d" % index, true, false) != null and arena.find_child("CapitalRail%d" % index, true, false) != null, "§8ям.6 its edge a wall to the hero, a rail to the walkers")
+	check(arena.find_child("CapitalRail%d" % index, true, false) != null, "§8ям.6 a rail to the walkers, the hero too")
+	check(arena.find_child("CapitalEdge%d" % index, true, false) == null, "§2.13 (task 41) no wall of the hero's own over it: a dash carries him over")
 	var pit := arena.find_child("CapitalPit%d" % index, true, false)
 	check(pit != null and (pit.get_node(^"Well") as MeshInstance3D).material_override is ShaderMaterial, "§8ям.6 its look the shaft of a floor down (no black hole)")
 	check_eq(int(decree.counters.get("sections", 0.0)), 1, "§8ям.5 the record counts it")
@@ -344,12 +345,13 @@ func test_a_fall_takes_a_line_the_room_comes_in_part_fallen() -> bool:
 
 ## 31.11e (the critic's T0 on 0e899af, seed 2, room 1.6 capital_flat_mirrored:
 ## 276 644 falls of 25 in 300 s - his safe point left inside a section that
-## fell, each fall put him back over the pit): §8ям.6 the hero never falls - its
-## edge a wall to him, set out beside a section falling under him. By its own
-## knobs: with the start's sections down as he comes in; on a line as it falls;
-## by the edge of a section that falls with his safe point on it (the critic's
-## loop: red on 0e899af); knocked back at a pit's edge - no fall, on the floor.
-func test_the_hero_never_takes_a_fall() -> bool:
+## fell, each fall put him back over the pit): §8ям.6 a section's fall never drops
+## the hero - set out beside a section falling under him. By its own knobs: with
+## the start's sections down as he comes in; on a line as it falls; by the edge of
+## a section that falls with his safe point on it (the critic's loop: red on
+## 0e899af). Task 41 (§2.13; its edge a wall to him before): knocked back over a
+## pit, the push ending over it - one fall, back on the floor, no loop.
+func test_its_falls_never_drop_him_a_push_ending_over_one_does() -> bool:
 	_knob(&"decree/capital_period", 120.0)
 	_knob(&"decree/capital_period_spread", 0.0)
 	_knob(&"decree/capital_first", -1.0)
@@ -395,24 +397,34 @@ func test_the_hero_never_takes_a_fall() -> bool:
 	await physics_frames(30)
 	check_eq(int(falls[0]), 0, "§8ям.6 (31.11e) no fall by the edge of a section down with his safe point on it")
 	check(not arena.over_pit(hero.global_position, Player.BODY_RADIUS - Player.OVER_EDGE), "§8ям.6 on the floor: %s" % hero.global_position)
-	# Knocked back at a pit's edge.
+	# Knocked back over a pit (task 41): the push as fast as ends it over the pit's
+	# middle (his push ends at his walk + PUSH_MARGIN, his friction slowing it).
 	if not is_instance_valid(decree):
 		return true
 	var by_pit := _stale_safe_point_spot(decree, arena, true)
+	check(not by_pit.is_empty(), "control: a fallen section with a standing neighbour")
 	if not by_pit.is_empty():
 		hero.teleport(by_pit[1])
 		await physics_frames(3)
-		hero.apply_knockback(by_pit[2] * 25.0)
+		var out_of_it: Vector2 = by_pit[3]
+		var wide := (sections[by_pit[0]] as Rect2).size.dot(out_of_it.abs())
+		var ends := float(Player.TUNING_DEFAULTS[&"player/speed"]) + Player.PUSH_MARGIN
+		var speed := sqrt(2.0 * float(Player.TUNING_DEFAULTS[&"player/friction"]) * (1.5 + wide * 0.5) + ends * ends)
+		hero.apply_knockback(by_pit[2] * speed)
 		await physics_frames(40)
-		check_eq(int(falls[0]), 0, "§8ям.6 (31.11e) no fall knocked back at a pit's edge")
-		check(not arena.over_pit(hero.global_position, Player.BODY_RADIUS - Player.OVER_EDGE), "§8ям.6 its edge a wall to him: %s" % hero.global_position)
+		check_eq(int(falls[0]), 1, "§2.13 (task 41) knocked %.1f m/s back over a pit %.1f m wide, the push ending over it: he falls" % [speed, wide])
+		check(not arena.over_pit(hero.global_position, Player.BODY_RADIUS), "§2.13 back on the floor: %s" % hero.global_position)
+		var spot: Vector3 = by_pit[1]
+		check(Vector2(hero.global_position.x - spot.x, hero.global_position.z - spot.z).length() <= 1.55, "§2.13 back on his last safe point, on the way he was knocked (from %s): %s" % [spot, hero.global_position])
+		await physics_frames(60)
+		check_eq(int(falls[0]), 1, "§8ям.6 (31.11e) once: no loop of falls")
 	return true
 
 
 ## A section with a neighbour on the floor (31.11e's test): [its index, a spot
 ## on the neighbour 0.2 m past their joint (his body over its edge)]; `fallen`
 ## true: a fallen one's - [index, a spot 1.5 m out on a standing neighbour, the
-## way back to the pit] - [] none.
+## way back to the pit] - [] none; last, the way out of it (room space).
 func _stale_safe_point_spot(decree: Decree, arena: Arena, fallen: bool = false) -> Array:
 	var sections: Array = decree.get(&"sections")
 	var down: Array = decree.get(&"fallen")
@@ -431,11 +443,15 @@ func _stale_safe_point_spot(decree: Decree, arena: Arena, fallen: bool = false) 
 			if not fallen and not bool(decree.call(&"_keeps_floor_joined", a)):
 				continue
 			var back := arena.to_global(Vector3(-way.x, 0.0, -way.y)) - arena.to_global(Vector3.ZERO)
-			return [a, world, back.normalized()]
+			return [a, world, back.normalized(), way]
 	return []
 
 
-func test_the_hero_never_falls() -> bool:
+## §8ям.6: the hero on a section as it falls set out beside it, alive; walking at
+## its pit its rail holds him; task 41 (§2.13; its edge a wall to him before): a
+## dash at it is not stopped at its edge - it carries him in, and he falls as it
+## ends there (or carries him over, on the floor past it).
+func test_on_it_set_out_walking_held_a_dash_carried_in() -> bool:
 	_quick()
 	await _run(1)
 	var decree := await _fight()
@@ -454,17 +470,38 @@ func test_the_hero_never_falls() -> bool:
 	var at := arena.to_local(hero.global_position)
 	check(not rect.has_point(Vector2(at.x, at.z)), "§8ям.6 the hero on it as it falls set out beside it: %s" % at)
 	check(not hero.health.is_dead(), "§8ям.6 he never falls")
-	# A dash at it from beside: its edge a wall to him.
+	var falls := [0]
+	var on_fell := func(_from: Vector3) -> void: falls[0] = int(falls[0]) + 1
+	Events.player_fell.connect(on_fell)
+	# Walking at it (at his walk, no push): its rail holds him.
 	var way := Vector3(rect.get_center().x - at.x, 0.0, rect.get_center().y - at.z).normalized()
+	var world_way := (arena.to_global(way) - arena.to_global(Vector3.ZERO)).normalized()
 	var inside := 0
 	for frame in 40:
-		hero.velocity = way * 17.5
-		hero.move_and_slide()
+		hero.velocity = world_way * float(Player.TUNING_DEFAULTS[&"player/speed"])
+		await physics_frames(1)
 		var now := arena.to_local(hero.global_position)
 		if rect.grow(-0.05).has_point(Vector2(now.x, now.z)):
 			inside += 1
-		await physics_frames(1)
-	check_eq(inside, 0, "§8ям.6 run or dash at it, its edge holds him")
+	check_eq(inside, 0, "§2.13 walking at it, its rail holds him")
+	check_eq(int(falls[0]), 0, "§2.13 walking, no fall")
+	# A dash at it from its edge: carried in past the edge, down as it ends there.
+	await physics_frames(2)
+	var from := hero.global_position
+	var ended := [Vector3.INF]
+	var on_ended := func() -> void: ended[0] = hero.global_position
+	Events.player_dash_ended.connect(on_ended)
+	check(hero.dash_toward(world_way), "control: a dash")
+	await physics_frames(int(ceil(hero.dash_duration() * 60.0)) + 4)
+	Events.player_dash_ended.disconnect(on_ended)
+	Events.player_fell.disconnect(on_fell)
+	var end: Vector3 = ended[0]
+	check(end.is_finite(), "control: the dash ended")
+	if end.is_finite():
+		# From the rail (his centre his radius off the edge) his centre past the edge.
+		check((end - from).length() > Player.BODY_RADIUS + 0.3, "§2.13 (task 41) the dash not stopped at the edge: %.2f m, it ended at %s" % [(end - from).length(), arena.to_local(end)])
+		check_eq(int(falls[0]), 1 if arena.over_pit(end) else 0, "§2.13 down as it ended over the pit, carried over as it ended past it")
+		check(not arena.over_pit(hero.global_position, Player.BODY_RADIUS - Player.OVER_EDGE), "§2.13 on the floor after: %s" % hero.global_position)
 	return true
 
 

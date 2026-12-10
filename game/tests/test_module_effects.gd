@@ -675,6 +675,90 @@ func test_a_dead_player_casts_nothing() -> bool:
 	return true
 
 
+## Task 41 (rules §2.13, the lead's [РЕШЕНИЕ]: the ram a dash along the aim): a
+## room of 20 x 20 m round the player with the shaft 3 m across on the ram's 7 m.
+func _shaft_room(shaft: Rect2) -> Arena:
+	var layout := RoomLayout.new()
+	layout.id = &"ram_shaft_room"
+	layout.size = Vector2(20.0, 20.0)
+	layout.player_spawn = Vector2(0.0, 8.0)
+	layout.shaft = shaft
+	var arena := Arena.new()
+	arena.layout = layout
+	add_node(arena)
+	return arena
+
+
+## Task 41: the ram ending on the floor past the shaft (z -4 to -1) carried him
+## over it - no fall, its 7 m flown, the one past the shaft in its lane struck.
+func test_ram_ending_past_a_hole_carries_him_over() -> bool:
+	var arena := _shaft_room(Rect2(-1.5, -4.0, 3.0, 3.0))
+	_stage()
+	var past := _dummy(Vector3(0.3, 0.0, -5.5))
+	var fell: Array[Vector3] = []
+	var on_fell := func(at: Vector3) -> void: fell.append(at)
+	Events.player_fell.connect(on_fell)
+	await physics_frames(2)
+	var hp := _player.health.hp
+	_effects.cast(&"ram")
+	await physics_frames(24)
+	Events.player_fell.disconnect(on_fell)
+	check(not _effects.is_ramming(), "the ram is over")
+	check(fell.is_empty(), "§2.13 (task 41) ended past the shaft: no fall")
+	check_near(_player.global_position.z, -7.0, "carried over it, 7 m along the aim", 0.05)
+	check(not arena.over_pit(_player.global_position, Player.BODY_RADIUS), "on the floor past it: %s" % _player.global_position)
+	check_near(_player.health.hp, hp, "no damage", 0.01)
+	check_near(_lost(past), 30.0, "its lane past the shaft struck")
+	_finish()
+	return true
+
+
+## Task 41: the ram ending over the shaft (z -8.5 to -5.5) - he falls as it ends,
+## where it ended: 25, back on the floor by its edge; the same stopped over it by
+## the wall (the shaft at the room's wall, z -10 to -7).
+func test_ram_ending_over_a_hole_drops_him() -> bool:
+	for shaft: Rect2 in [Rect2(-1.5, -8.5, 3.0, 3.0), Rect2(-1.5, -10.0, 3.0, 3.0)]:
+		var arena := _shaft_room(shaft)
+		_stage()
+		if shaft.position.y < -9.0:
+			# 3.4 m nearer the wall: its 7 m run into it over the shaft.
+			_player.teleport(Vector3(0.0, 0.0, -3.4))
+		var fell: Array[Vector3] = []
+		var fell_tick := [-1]
+		var on_fell := func(at: Vector3) -> void:
+			fell.append(at)
+			fell_tick[0] = Engine.get_physics_frames()
+		var landed_tick := [-1]
+		var watch := func() -> void:
+			if landed_tick[0] < 0 and not _player.is_launching():
+				landed_tick[0] = Engine.get_physics_frames()
+		Events.player_fell.connect(on_fell)
+		await physics_frames(2)
+		var hp := _player.health.hp
+		_effects.cast(&"ram")
+		await physics_frames(1)
+		tree.physics_frame.connect(watch)
+		await physics_frames(24)
+		tree.physics_frame.disconnect(watch)
+		Events.player_fell.disconnect(on_fell)
+		var label := "the shaft z %.1f..%.1f" % [shaft.position.y, shaft.end.y]
+		check_eq(fell.size(), 1, "§2.13 (task 41) %s: the ram ended over it, he falls" % label)
+		check_near(hp - _player.health.hp, 25.0, "%s: 25 damage, its i-frames notwithstanding" % label, 0.01)
+		if fell.size() == 1:
+			check(arena.over_pit(fell[0]), "%s: down where it ended: %s" % [label, fell[0]])
+			if shaft.position.y < -9.0:
+				check(fell[0].z < -9.5, "%s: the wall stopped it over the shaft: %s" % [label, fell[0]])
+			# The tick its flight ended (physics_frame comes before the tick's nodes: the next one's).
+			check_eq(landed_tick[0] - 1, fell_tick[0], "%s: down on the tick its flight ended" % label)
+		check(not arena.over_pit(_player.global_position, Player.BODY_RADIUS), "%s: back on the floor by its edge: %s" % [label, _player.global_position])
+		check(_player.global_position.z > shaft.end.y, "%s: this side of it: %s" % [label, _player.global_position])
+		_finish()
+		for node: Node in [arena, _player, _controller, _effects]:
+			node.queue_free()
+		await physics_frames(2)
+	return true
+
+
 func cleanup() -> void:
 	super.cleanup()
 	# After the nodes are queued away: no overlay of this test starts a run for it.

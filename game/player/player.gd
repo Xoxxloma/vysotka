@@ -18,9 +18,11 @@
 ##
 ## The fall (rules §2.13, D-040): walking, the edge of the shaft and of a chute
 ## hatch holds the player (their `rail`); a dash, or a push faster than the
-## walk, carries him over it, and when his centre is over the pit he falls:
-## `hero/fall_damage` and back on the last safe point by the edge
-## (Events.player_fell).
+## walk, carries him over it, and as it ends with his centre over the pit (or
+## stopped over it by a wall) he falls: `hero/fall_damage` and back on the last
+## safe point by the edge (Events.player_fell). One that ends on the floor past
+## it carried him over (task 41, the author: «рывком нельзя его перепрыгнуть»;
+## _carried).
 class_name Player
 extends CharacterBody3D
 
@@ -463,27 +465,45 @@ func _is_pushed() -> bool:
 	return _flat(velocity).length() > walk + PUSH_MARGIN
 
 
-## Over a pit, he falls; clear of them all, the place is safe.
+## Over a pit, he falls - once nothing carries him (task 41); clear of them all,
+## the place is safe.
 func _check_fall() -> void:
 	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
 	if arena == null:
 		return
 	if arena.over_pit(global_position):
-		_fall(arena)
+		if not _carried():
+			_fall(arena)
 	elif not arena.over_pit(global_position, BODY_RADIUS + SAFE_MARGIN):
 		_safe_point = _flat(global_position)
 	elif _wedged(arena):
-		# Carried part way over and left there, his centre short of the pit: no
-		# fall, the edge takes him back to where he stood clear of it (31.11e:
-		# its floor there still - Arena.safe_back).
-		global_position = arena.safe_back(_safe_point, BODY_RADIUS)
+		# Carried part way over and left there, his centre on the floor: no fall,
+		# the edge sets him on the free floor nearest him - his side of it (task
+		# 41: a dash over the shaft that landed by its far edge was taken back
+		# over it to where he stood before it); none, back to where he stood
+		# clear of it (31.11e: its floor there still - Arena.safe_back).
+		var out := _nearest_free_round(_flat(global_position), arena)
+		if out.is_finite():
+			_safe_point = out
+		else:
+			out = arena.safe_back(_safe_point, BODY_RADIUS)
+		global_position = Vector3(out.x, FLOOR_Y, out.z)
 		velocity = Vector3.ZERO
 		reset_physics_interpolation()
 
 
+## Task 41 (rules §2.13): a dash, a flight or a push carries him now - over a
+## pit he does not fall yet. A push here is faster than his full walk: the run a
+## dash leaves him at is none, whatever slows his walk (a grab, a puddle).
+func _carried() -> bool:
+	if _dashing or _launching:
+		return true
+	return _flat(velocity).length() > _tuned(&"player/speed") + PUSH_MARGIN
+
+
 ## Out of the dash and the push, his body OVER_EDGE or deeper over a pit.
 func _wedged(arena: Arena) -> bool:
-	if _dashing or _is_pushed() or _safe_point == Vector3.INF:
+	if _carried() or _safe_point == Vector3.INF:
 		return false
 	return arena.over_pit(global_position, BODY_RADIUS - OVER_EDGE)
 
@@ -585,7 +605,9 @@ func get_casing() -> int:
 ## A flight of `distance` metres in `duration` seconds along `direction` that the
 ## player does not steer and nothing hurts. The body passes through enemies and
 ## stops at `world` and at the `rail` of the shaft; after it the player stands.
-func launch(direction: Vector3, distance: float, duration: float) -> void:
+## `over_pits` (the ram, task 41: a dash along the aim, §2.13's [РЕШЕНИЕ]): it
+## passes the rail as a dash - ended over a pit he falls, past it he was carried.
+func launch(direction: Vector3, distance: float, duration: float, over_pits: bool = false) -> void:
 	var along := _flat(direction)
 	if health.is_dead() or along.length() < 0.001 or distance <= 0.0 or duration <= 0.0:
 		return
@@ -600,7 +622,7 @@ func launch(direction: Vector3, distance: float, duration: float) -> void:
 	_launch_invulnerable = true
 	_launch_invuln_ending = false
 	collision_layer = 0
-	collision_mask = Layers.WORLD | Layers.RAIL | Layers.EDGE
+	collision_mask = Layers.WORLD | Layers.EDGE | (0 if over_pits else Layers.RAIL)
 	_refresh_invulnerability()
 
 

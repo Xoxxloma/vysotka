@@ -20,9 +20,11 @@
 ## a piece of the floor off the doors is never picked.
 ##
 ## Fallen, it is a pit as the shaft (§2.13): a flung or thrown enemy falls and
-## dies (the layout's drops: Enemy's own fall), one on it as it falls too; the
-## hero never - its edge a wall to him (Layers.EDGE), the walking enemies held by
-## its rail (Layers.RAIL); the hero on it as it falls set out beside it. Its
+## dies (the layout's drops: Enemy's own fall), one on it as it falls too; its
+## rail (Layers.RAIL) holds whoever walks, the hero too, and the hero falls as at
+## the shaft (task 41, §2.13: a dash or a push that ends over it; one that ends on
+## the floor past it carries him over - its edge a wall to him before, Layers.EDGE,
+## no dash got over it); the hero on it as it falls set out beside it. Its
 ## look the shaft of a floor down - the slab's broken edge, its walls, the floor
 ## below (CapitalPit's shader), no black hole.
 ## The record (§8ям.5): `sections`, `fell` (enemies down its pits), `edge_damage`
@@ -692,8 +694,8 @@ func _fall_group(group: Array[int], quiet: bool = false) -> void:
 	for index in group:
 		fallen[index] = true
 		whole = whole.merge(sections[index])
-	# The hero on it, or his body over its edge: set out beside it (its edge a
-	# wall to him), never over another pit (31.11e).
+	# The hero on it, or his body over its edge: set out beside it (its rail
+	# holds him there), never over another pit (31.11e).
 	if is_instance_valid(player) and whole.grow(HERO_BODY).has_point(_local(player.global_position)):
 		var world := _hero_out(whole)
 		if player.has_method(&"teleport"):
@@ -723,7 +725,8 @@ func _hero_out(whole: Rect2) -> Vector3:
 
 
 ## Section `index` a pit: the enemies on it go down with it, the flung fall
-## (drops), nobody walks in (rail), never the hero (edge); its look.
+## (drops), nobody walks in (rail), the hero carried over it or down as at the
+## shaft (task 41); its look.
 func _pit(index: int, quiet: bool) -> void:
 	var rect := sections[index]
 	if not quiet:
@@ -789,18 +792,18 @@ func _empty_at_start(rect: Rect2) -> bool:
 
 
 func _bodies(rect: Rect2, index: int) -> void:
-	for pair: Array in [[Layers.RAIL, "CapitalRail%d"], [Layers.EDGE, "CapitalEdge%d"]]:
-		var body := StaticBody3D.new()
-		body.name = String(pair[1]) % index
-		body.collision_layer = int(pair[0])
-		body.collision_mask = 0
-		body.position = Vector3(rect.get_center().x, BODY_HIGH * 0.5, rect.get_center().y)
-		var shape := BoxShape3D.new()
-		shape.size = Vector3(rect.size.x, BODY_HIGH, rect.size.y)
-		var collision := CollisionShape3D.new()
-		collision.shape = shape
-		body.add_child(collision)
-		own(body)
+	# Its rail alone (task 41): the hero's dash and push take it off his mask.
+	var body := StaticBody3D.new()
+	body.name = "CapitalRail%d" % index
+	body.collision_layer = Layers.RAIL
+	body.collision_mask = 0
+	body.position = Vector3(rect.get_center().x, BODY_HIGH * 0.5, rect.get_center().y)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(rect.size.x, BODY_HIGH, rect.size.y)
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	body.add_child(collision)
+	own(body)
 
 
 func _block(rect: Rect2) -> void:
