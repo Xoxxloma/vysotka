@@ -32,9 +32,9 @@
 ## the right; an unread one marked by a dot (and its tab), read as it is shown -
 ## archive_read() tells the owner.
 ##
-## §8м.1 (task 18): the engineer's 17 rows and the doctor's 9 (MetaPerks.ROWS:
+## §8м.1 (task 18; §8л.15, task 44.6: 21, the lead's «Б») the engineer's rows and the doctor's 9 (MetaPerks.ROWS:
 ## at once, tier 2, tiers 3-4) on 1280 × 720 - the 1600 × 900 of the canvas -
-## with no scrolling: one table still, its rows denser (ROW_HEIGHT), a line
+## with no scrolling: one table still, its rows denser (ROW_HEIGHT 28), a line
 ## each; up and down the only way to go, as with a gamepad's cross.
 class_name PerkShopScreen
 extends Control
@@ -143,7 +143,7 @@ const COLOR_DONE := Palette.GREEN
 const COLOR_ROW := Color(1.0, 1.0, 1.0, 0.035)
 const COLOR_ROW_FOCUS := Color(0.8, 0.63, 0.28, 0.12)
 
-## One width for the three: the engineer's seventeen rows (§8м.1) fit a 900 px
+## One width for the three: the engineer's twenty-one rows (§8м.1, §8л.15) fit a 900 px
 ## screen a line each, the lock's «откроется после победы над Трёхликой» a line too.
 const WIDTH := 1560.0
 const PADDING := 24
@@ -153,10 +153,10 @@ const PADDING := 24
 const SCREEN_MARGIN := 10.0
 const MIN_LIST := 120.0
 const STICK_SCROLL := 900.0
-const ROW_HEIGHT := 34.0
+const ROW_HEIGHT := 28.0
 const ROW_GAP := 2
-## The space above and below a row's words, inside its height.
-const ROW_INSET := 3
+## The space above and below a row's words, inside its height (§8л.15: none - the label's own leading).
+const ROW_INSET := 0
 ## Between the head, its rule, the list and the keys.
 const BLOCK_GAP := 8
 ## The columns of a row: its name, its next step's effect, its steps, its price,

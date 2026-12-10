@@ -171,14 +171,14 @@ func test_the_teachers_tasks_and_pages() -> bool:
 	return true
 
 
-## §8м.1 (task 18): the engineer's 17 rows and the doctor's 9 - MetaPerks' own,
+## §8м.1 (task 18; §8л.15, task 44.6: 21): the engineer's 21 rows and the doctor's 9 - MetaPerks' own,
 ## with tier 2 shut and open (the locks' words, the prices) - on 1280 x 720, the
 ## canvas's 1600 x 900 (canvas_items, expand): the panel on it, a line a row (no
 ## effect wrapped), each row's words inside the panel; no scrolling anywhere.
 func test_it_fits_the_screen() -> bool:
 	var screen := _screen()
 	await frames(1)
-	var counts := {PerkShopScreen.ENGINEER: 17, PerkShopScreen.DOCTOR: 9, PerkShopScreen.TEACHER: 6}
+	var counts := {PerkShopScreen.ENGINEER: 21, PerkShopScreen.DOCTOR: 9, PerkShopScreen.TEACHER: 6}
 	for tier: int in [1, 2]:
 		if tier == 2:
 			MetaPerks.open_tier(2)

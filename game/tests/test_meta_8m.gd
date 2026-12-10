@@ -142,7 +142,7 @@ func test_the_effects_of_8m() -> bool:
 	MetaStore.set_steps(&"pneumo", 2)
 	MetaStore.set_steps(&"series", 1)
 	MetaPerks.apply()
-	check_near(Tuning.f(&"player/max_armor", 0.0), 45.0, "«Броня» 4: 15 + 10 + 10 + 10")
+	check_near(Tuning.f(&"player/max_armor", 0.0), 30.0, "§8л.15 «Броня» 4: 15 + 5 + 5 + 5")
 	var interval := Fists.TUNING[&"fists/interval"]
 	var recovery := Fists.TUNING[&"fists/finisher_recovery"]
 	check_near(Tuning.f(&"fists/interval", interval), interval / 1.18, "«Сервопривод» 3: the interval ÷ 1.18")

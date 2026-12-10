@@ -74,11 +74,12 @@ func test_the_reset_keeps_the_notebook() -> bool:
 	MetaStore.add_scrap(500)
 	for id: StringName in [&"health", &"fists", &"notebook", &"health"]:
 		check(MetaPerks.buy(id), "control: «%s» bought" % id)
-	check_eq(MetaStore.scrap(), 500 - 40 - 60 - 40 - 55, "control: paid")
-	check_eq(MetaPerks.spent(), 40 + 60 + 55, "spent() is what the reset gives: not the notebook's 40")
-	check_eq(MetaStore.spent(), 40 + 60 + 40 + 55, "MetaStore.spent(): all paid")
+	# §8л.15: «Кулаки» 1 for 50.
+	check_eq(MetaStore.scrap(), 500 - 40 - 50 - 40 - 55, "control: paid")
+	check_eq(MetaPerks.spent(), 40 + 50 + 55, "spent() is what the reset gives: not the notebook's 40")
+	check_eq(MetaStore.spent(), 40 + 50 + 40 + 55, "MetaStore.spent(): all paid")
 	Tuning.set_value(&"meta/health/price_1", 999.0)
-	check_eq(MetaPerks.reset(), 155, "the reset gives back 155, a price changed or not")
+	check_eq(MetaPerks.reset(), 145, "the reset gives back 145, a price changed or not")
 	check_eq(MetaStore.scrap(), 460, "the scrap less the notebook's page")
 	check_eq(MetaStore.steps(&"health"), 0, "«Здоровье» gone")
 	check_eq(MetaStore.steps(&"notebook"), 1, "the page stays open")
@@ -107,9 +108,10 @@ func test_the_rows_of_the_three() -> bool:
 	check_eq((doctor[8] as Dictionary)["tier"], 3, "«Вторая попытка»: tier 3")
 	var engineer := MetaPerks.rows(MetaPerks.ENGINEER)
 	check_eq(engineer.map(func(row: Dictionary) -> StringName: return row["id"]), [
-		&"fists", &"drive", &"cock", &"mod_arson", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo",
-		&"mod_casing", &"ratchet", &"mod_chain", &"dash_charge", &"series", &"trail",
-		&"start_pick", &"second_module"], "§8м.1 the engineer's seventeen: at once, tier 2, tiers 3-4")
+		&"fists", &"drive", &"cock", &"aim", &"calibration", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder",
+		&"long_dash", &"armor", &"servo", &"pneumo",
+		&"mod_casing", &"ratchet", &"dash_charge", &"series", &"trail", &"sight_bar",
+		&"start_pick", &"second_module"], "§8м.1, §8л.15 the engineer's twenty-one: at once, tier 2, tiers 3-4")
 	check_eq((engineer[2] as Dictionary)["line"], "перезарядка барабана −0,6 с", "«Взвод» 1: −0,6 с")
 	var teacher := MetaPerks.rows(MetaPerks.TEACHER)
 	check_eq([(teacher[0] as Dictionary)["id"], (teacher[0] as Dictionary)["steps"]], [&"notebook", 5], "the notebook: five pages in all")
@@ -123,10 +125,10 @@ func test_the_seven_rows_of_8m() -> bool:
 	MetaStore.add_scrap(5000)
 	var want := {
 		&"armor": [MetaPerks.ENGINEER, [100, 140, 270, 540], 1, "броня +15: серая полоска над здоровьем"],
-		&"servo": [MetaPerks.ENGINEER, [90, 130, 300], 1, "скорость атаки +6 %"],
-		&"pneumo": [MetaPerks.ENGINEER, [110, 160], 1, "незаряженный сильный удар: пауза −0,2 с, урон +15 %"],
+		&"servo": [MetaPerks.ENGINEER, [65, 95, 215], 1, "скорость атаки +6 %"],
+		&"pneumo": [MetaPerks.ENGINEER, [115, 170], 1, "незаряженный сильный удар: пауза −0,2 с, урон +15 %"],
 		&"reorder": [MetaPerks.ENGINEER, [140], 1, "на отдыхе переставить каморы барабана"],
-		&"series": [MetaPerks.ENGINEER, [240], 2, "третий удар серии — дугой 180°"],
+		&"series": [MetaPerks.ENGINEER, [270], 2, "третий удар серии — дугой 180°"],
 		&"trail": [MetaPerks.ENGINEER, [310], 2, "рывок оставляет шлейф: враги в нём замедлены на 1,5 с"],
 		&"feed": [MetaPerks.DOCTOR, [150, 230], 2, "каждый 15-й враг за забег — +3 здоровья"],
 	}
@@ -143,7 +145,7 @@ func test_the_seven_rows_of_8m() -> bool:
 		check_eq(row["line"], spec[3], "«%s» its line" % id)
 		for step in prices.size():
 			check_eq(MetaPerks.price_of(id, step + 1), int(prices[step]), "«%s» step %d's price" % [id, step + 1])
-	check_eq(MetaPerks.line(&"armor", 2), "броня +10: серая полоска над здоровьем", "«Броня» 2: +10")
+	check_eq(MetaPerks.line(&"armor", 2), "броня +5: серая полоска над здоровьем", "§8л.15 «Броня» 2: +5")
 	MetaPerks.open_tier(2)
 	for id: StringName in [&"series", &"trail", &"feed"]:
 		check_eq(MetaPerks.state(id), MetaPerks.BUY, "«%s» sold at tier 2" % id)
@@ -156,11 +158,11 @@ func test_the_price_scale() -> bool:
 	Tuning.set_value(&"meta/price_scale", 0.9)
 	check_eq(MetaPerks.price_of(&"health", 1), 36, "«Здоровье» 1: 40 × 0.9")
 	check_eq(MetaPerks.price_of(&"armor", 1), 90, "«Броня» 1: 100 × 0.9")
-	check_eq(MetaPerks.price_of(&"servo", 1), 81, "«Сервопривод» 1: 90 × 0.9")
+	check_eq(MetaPerks.price_of(&"servo", 1), 59, "«Сервопривод» 1: 65 × 0.9 rounded")
 	check_eq(MetaPerks.price_of(&"health", 3), 99, "«Здоровье» 3: 110 × 0.9")
 	check_eq(MetaPerks.price_of(&"rest", 1), 54, "«Отдых» 1: 60 × 0.9")
 	Tuning.set_value(&"meta/price_scale", 1.1)
-	check_eq(MetaPerks.price_of(&"rest", 2), 99, "«Отдых» 2: 90 × 1.1 rounded")
+	check_eq(MetaPerks.price_of(&"rest", 2), 143, "«Отдых» 2: 130 × 1.1")
 	Tuning.set_value(&"meta/price_scale", 0.9)
 	MetaStore.add_scrap(100)
 	check_eq((MetaPerks.rows(MetaPerks.DOCTOR)[0] as Dictionary)["price"], 36, "the row shows the scaled price")
@@ -202,14 +204,16 @@ func test_the_effects_laid_as_one_a_purchase() -> bool:
 	return true
 
 
-## §8л.10: four actives at the start (§8яо.1-2: and «Манекен», «Четвёртое
-## измерение»); the engineer's modules join; meta/perks 0 all nine.
+## §8л.10: four actives at the start (§8яо.1-2: and «Четвёртое измерение»; §8л.15:
+## «Манекен» bought now); the engineer's modules join; meta/perks 0 all nine.
 func test_the_pool_of_actives() -> bool:
-	check_eq(MetaPerks.augment_pool(), [&"wave", &"lunge", &"stun", &"heartburst", &"decoy", &"slowtime"] as Array[StringName], "six at the start")
+	check_eq(MetaPerks.augment_pool(), [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime"] as Array[StringName], "five at the start")
 	MetaStore.set_steps(&"mod_arson", 1)
 	check(MetaPerks.augment_pool().has(&"arson"), "«Керогаз» bought: in the pool")
+	MetaStore.set_steps(&"mod_decoy", 1)
+	check(MetaPerks.augment_pool().has(&"decoy"), "§8л.15 «Манекен» bought: in the pool")
 	Tuning.set_value(&"meta/enabled", 0.0)
-	check_eq(MetaPerks.augment_pool().size(), 6, "meta/enabled 0: the six")
+	check_eq(MetaPerks.augment_pool().size(), 5, "meta/enabled 0: the five")
 	Tuning.set_value(&"meta/enabled", 1.0)
 	Tuning.set_value(&"meta/perks", 0.0)
 	check_eq(MetaPerks.augment_pool().size(), 9, "meta/perks 0: all nine")

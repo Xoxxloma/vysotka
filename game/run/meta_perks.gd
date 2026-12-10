@@ -46,7 +46,7 @@ const TALK_LINE: Dictionary[StringName, String] = {
 ## 3-4 - and within that in the order of the task's tables.
 const ROWS: Dictionary[StringName, Array] = {
 	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind"],
-	ENGINEER: [&"fists", &"drive", &"cock", &"mod_arson", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_casing", &"ratchet", &"mod_chain", &"dash_charge", &"series", &"trail", &"start_pick", &"second_module"],
+	ENGINEER: [&"fists", &"drive", &"cock", &"aim", &"calibration", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"trail", &"sight_bar", &"start_pick", &"second_module"],
 	TEACHER: [&"notebook", &"scouting", &"reroll", &"head_start", &"tier_map", &"choice_four"],
 }
 ## id -> [title, kind, tier it opens on, steps sold now, steps in all, made in
@@ -70,7 +70,14 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"long_dash": ["Длинный рывок", POWER, 1, 2, 2, true],
 	&"mod_casing": ["Модуль «Панцирь»", OPTION, 2, 1, 1, true],
 	&"ratchet": ["Храповик", POWER, 2, 2, 2, true],
-	&"mod_chain": ["Модуль «Разрядник»", OPTION, 2, 1, 1, true],
+	# Rules §8л.15 (task 44.6): at once, 150 (it was tier 2, 410).
+	&"mod_chain": ["Модуль «Разрядник»", OPTION, 1, 1, 1, true],
+	# §8л.15: «Манекен» out of the start's pool, sold at once.
+	&"mod_decoy": ["Модуль «Манекен»", OPTION, 1, 1, 1, true],
+	# §8л.15: the agile's damage, the shooter's damage and reach (the critic's catalog patch).
+	&"aim": ["Прицел", POWER, 1, 3, 3, true],
+	&"calibration": ["Калибровка", POWER, 1, 3, 3, true],
+	&"sight_bar": ["Прицельная планка", POWER, 2, 1, 1, true],
 	&"dash_charge": ["Второй заряд рывка", POWER, 2, 1, 1, true],
 	# Rules §8у.13 (task 21): made with the Brigade's victory's tier 3.
 	&"start_pick": ["Стартовый выбор", OPTION, 3, 1, 1, true],
@@ -92,7 +99,7 @@ const DEFS: Dictionary[StringName, Array] = {
 ## The prices of the steps (the task's; each a knob meta/<id>/price_<n>).
 const PRICES: Dictionary[StringName, Array] = {
 	&"health": [40, 55, 110, 220, 440],
-	&"rest": [60, 90, 200],
+	&"rest": [60, 130, 280],
 	&"guard": [80, 120, 260],
 	&"stabilizer": [70, 100],
 	&"purge": [270],
@@ -100,22 +107,26 @@ const PRICES: Dictionary[StringName, Array] = {
 	&"profit": [200, 510],
 	&"second_wind": [410, 1020],
 	&"feed": [150, 230],
-	&"fists": [60, 95, 220],
+	&"fists": [50, 80, 180],
 	&"drive": [50, 75, 160],
-	&"cock": [70, 110, 250],
+	&"cock": [85, 135, 300],
 	&"mod_arson": [150],
-	&"long_dash": [120, 190],
+	&"long_dash": [65, 105],
 	&"mod_casing": [200],
 	&"ratchet": [180, 290],
-	&"mod_chain": [410],
+	&"mod_chain": [150],
+	&"mod_decoy": [150],
+	&"aim": [55, 85, 195],
+	&"calibration": [75, 125, 285],
+	&"sight_bar": [320],
 	&"dash_charge": [610],
 	&"start_pick": [820],
 	&"second_module": [2040],
 	&"armor": [100, 140, 270, 540],
-	&"servo": [90, 130, 300],
-	&"pneumo": [110, 160],
+	&"servo": [65, 95, 215],
+	&"pneumo": [115, 170],
 	&"reorder": [140],
-	&"series": [240],
+	&"series": [270],
 	&"trail": [310],
 	&"notebook": [40, 60, 130, 290, 640],
 	&"scouting": [170],
@@ -149,11 +160,22 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/long_dash/length": 0.15,
 	&"meta/ratchet/cut": 0.15,
 	&"meta/dash_charge/charges": 1.0,
-	# §8м: «Броня» the bar's points a step (+15, then +10: 45 on four).
+	# §8м: «Броня» the bar's points a step (§8л.15: +15, then +5: 30 on four).
 	&"meta/armor/points_1": 15.0,
-	&"meta/armor/points_2": 10.0,
-	&"meta/armor/points_3": 10.0,
-	&"meta/armor/points_4": 10.0,
+	&"meta/armor/points_2": 5.0,
+	&"meta/armor/points_3": 5.0,
+	&"meta/armor/points_4": 5.0,
+	# §8л.15 (task 44.6): «Прицел» the fists' crit chance a step (crit/chance, with
+	# «Глазомер»'s), «Калибровка» the modules' damage (module/damage_scale, with
+	# «Калибр»'s), «Прицельная планка» their reach and width (module/reach_scale,
+	# with «Дальнобой»'s) - shares, added; upgrade/power never grows them.
+	&"meta/aim/chance_1": 0.10,
+	&"meta/aim/chance_2": 0.05,
+	&"meta/aim/chance_3": 0.05,
+	&"meta/calibration/damage_1": 0.10,
+	&"meta/calibration/damage_2": 0.05,
+	&"meta/calibration/damage_3": 0.05,
+	&"meta/sight_bar/reach": 0.10,
 	# «Сервопривод» the fists' speed a step (their interval and the finisher's
 	# recovery ÷ 1 + it, as «Рефлекс Палова»).
 	&"meta/servo/speed": 0.06,
@@ -176,12 +198,14 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/price_scale": 1.0,
 }
 ## The active augmentations in the choice from the start of the game (§8л.10;
-## «Манекен» and «Четвёртое измерение» since §8яо: from tier 1); the other three come in as the engineer sells them.
-const POOL_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"decoy", &"slowtime"]
+## «Четвёртое измерение» since §8яо: from tier 1; §8л.15: «Манекен» bought now); the
+## others come in as the engineer sells them.
+const POOL_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime"]
 const POOL_BOUGHT: Dictionary[StringName, StringName] = {
 	&"mod_arson": &"arson",
 	&"mod_casing": &"casing",
 	&"mod_chain": &"chain",
+	&"mod_decoy": &"decoy",
 }
 ## The engineer's reset leaves these (§8л.6, the critic's review: the notebook's
 ## pages stay open - else a page bought, its tasks done, a reset gave the
@@ -208,6 +232,11 @@ const Q_STEP := &"drum/q_step_scale"
 const DASH_CHARGES := &"player/dash_charges"
 ## Rules §8м (task 18).
 const ARMOR := &"player/max_armor"
+## Rules §8л.15 (task 44.6): the knobs of the cards they add to (dev2's crit.gd,
+## dev3's modules) - shares over 0 and over 1.
+const CRIT := &"crit/chance"
+const MODULE_DAMAGE := &"module/damage_scale"
+const MODULE_REACH := &"module/reach_scale"
 const INTERVAL := &"fists/interval"
 const RECOVERY := &"fists/finisher_recovery"
 const UNCHARGED_PAUSE := &"strike/uncharged_cooldown"
@@ -406,8 +435,14 @@ static func line(id: StringName, step: int) -> String:
 			return "скорость бега +%d %%" % roundi(tuned(StringName("meta/drive/speed_%d" % at)) * 100.0)
 		&"cock":
 			return "перезарядка барабана −%s с" % _decimal(tuned(StringName("meta/cock/cut_%d" % at)))
-		&"mod_arson", &"mod_casing", &"mod_chain":
+		&"mod_arson", &"mod_casing", &"mod_chain", &"mod_decoy":
 			return "модуль в выборе аугментаций"
+		&"aim":
+			return "шанс крита кулаком +%d %%" % roundi(tuned(StringName("meta/aim/chance_%d" % at)) * 100.0)
+		&"calibration":
+			return "урон модулей барабана +%d %%" % roundi(tuned(StringName("meta/calibration/damage_%d" % at)) * 100.0)
+		&"sight_bar":
+			return "дальность и ширина модулей +%d %%" % roundi(tuned(&"meta/sight_bar/reach") * 100.0)
 		&"long_dash":
 			return "рывок длиннее на %d %%" % roundi(tuned(&"meta/long_dash/length") * 100.0)
 		&"ratchet":
@@ -528,6 +563,20 @@ static func apply() -> void:
 	if MetaStore.steps(&"series") > 0:
 		# The third punch of a series only (f8c3991); the strike out of a dash keeps fists/arc_deg.
 		add.call(FINISHER_ARC, Tuning.Op.SET, tuned(&"meta/series/arc"))
+	_apply_styles(add)
+
+
+## §8л.15 (task 44.6): «Прицел», «Калибровка», «Прицельная планка» added to the
+## cards' knobs (`add`: apply's), as «Кулаки» to «Карепин»'s.
+static func _apply_styles(add: Callable) -> void:
+	var aim := _summed(&"aim", &"meta/aim/chance_%d")
+	if aim > 0.0:
+		add.call(CRIT, Tuning.Op.ADD, aim)
+	var calibration := _summed(&"calibration", &"meta/calibration/damage_%d")
+	if calibration > 0.0:
+		add.call(MODULE_DAMAGE, Tuning.Op.ADD, calibration)
+	if steps_acting(&"sight_bar") > 0:
+		add.call(MODULE_REACH, Tuning.Op.ADD, tuned(&"meta/sight_bar/reach"))
 
 
 ## Takes the purchases off the knobs.
