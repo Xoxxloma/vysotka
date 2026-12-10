@@ -1,0 +1,173 @@
+## Task 35.8, slice 1 (tasks/35-neighbours.md «Находки на полу»; the lead's plan of
+## 10 Dec): the finds on the floor - «Паёк» an upgrade, «Кассета» an augmentation,
+## «Ящик» a boss's trophy - each its model, a soft ring of light on the floor under it
+## (amber under the ration and the case, teal under the cassette), a hologram card
+## over it going through what it may hold, facing the camera and never edge-on; the
+## cassette's core the colour of its card (teal an active one, dim white a passive
+## one). Their materials kept from the fighting room's warm-up (engineering §7).
+## Nothing of the game changes: their titles, reach, groups as before.
+extends TestCase
+
+const CAMERA_AT := Vector3(0.0, 13.0, 9.0)
+
+
+func _camera() -> Camera3D:
+	var camera := Camera3D.new()
+	add_node(camera)
+	camera.global_position = CAMERA_AT
+	camera.look_at(Vector3.ZERO, Vector3.UP)
+	camera.make_current()
+	return camera
+
+
+func _hue_near(color: Color, other: Color) -> bool:
+	return absf(color.h - other.h) < 0.03 and absf(color.s - other.s) < 0.1
+
+
+## The card's face turned from the camera at most this (cos), over its sway.
+func _faces(holo: Node3D) -> float:
+	var to := (CAMERA_AT - holo.global_position).normalized()
+	return holo.global_basis.z.normalized().dot(to)
+
+
+func test_the_ration_of_an_upgrade() -> bool:
+	_camera()
+	var holder := add_node(Node3D.new()) as Node3D
+	var pickup := UpgradePickup.new()
+	holder.add_child(pickup)
+	await physics_frames(2)
+	check(pickup.is_in_group(UpgradePickup.GROUP), "control: an upgrade as before")
+	var title := pickup.find_child("Title", true, false) as Label3D
+	check(title != null and title.text == Strings.of(UpgradePickup.TITLE), "its title as before")
+	var model := pickup.find_child("Model", true, false) as Node3D
+	check(model != null and model.get_meta(&"find", "") == "pickup_ration", "35.8 «Паёк»: its parcel")
+	check(model != null and not model.find_children("*", "MeshInstance3D", true, false).is_empty(), "control: its model drawn")
+	var light := pickup.find_child("FloorLight", true, false) as OmniLight3D
+	check(light != null and light.light_color == FindLook.AMBER, "35.8 an amber light on the floor under it")
+	var ring := pickup.find_child("FloorRing", true, false) as MeshInstance3D
+	check(ring != null and _hue_near((ring.material_override as StandardMaterial3D).albedo_color, FindLook.AMBER), "and its soft amber ring")
+	var holo := pickup.find_child("Holo", true, false) as Node3D
+	check(holo != null, "35.8 its hologram over it")
+	if holo == null:
+		return true
+	var shows: Array[String] = holo.get(&"shows")
+	check(not shows.is_empty() and shows.all(func(path: String) -> bool: return path.begins_with(CardChoiceScreen.POSTER_DIR)), "its cards the upgrades' posters: %d" % shows.size())
+	var worst := 1.0
+	var seen: Dictionary = {}
+	for i in 60:
+		await seconds(0.25)
+		worst = minf(worst, _faces(holo))
+		seen[holo.call(&"shown")] = true
+	check(worst > 0.75, "facing the camera, never edge-on: its worst turn cos %.2f" % worst)
+	seen.erase(-1)
+	check(seen.size() >= 2, "it goes through them: %d seen" % seen.size())
+	check(holo.call(&"shown_texture") != null, "control: a poster shown")
+	return true
+
+
+func test_the_cassette_of_an_augmentation() -> bool:
+	_camera()
+	var holder := add_node(Node3D.new()) as Node3D
+	var pickup := AugmentPickup.new()
+	holder.add_child(pickup)
+	await physics_frames(2)
+	var model := pickup.find_child("Model", true, false) as Node3D
+	check(model != null and model.get_meta(&"find", "") == "pickup_cassette", "35.8 «Кассета»")
+	var lights := pickup.find_children("*", "Light3D", true, false)
+	check(not lights.is_empty() and lights.all(func(light: Node) -> bool: return (light as Light3D).light_color == Palette.HERO), "its lights the hero's teal (§8b.7: into his drum)")
+	var holo := pickup.find_child("Holo", true, false) as Node3D
+	var core := pickup.find_child("Core", true, false) as MeshInstance3D
+	check(holo != null and core != null, "35.8 its hologram and its core")
+	if holo == null or core == null:
+		return true
+	var shows: Array[String] = holo.get(&"shows")
+	var tints: Array[Color] = holo.get(&"tints")
+	check(tints.has(FindLook.TEAL) and tints.has(FindLook.PASSIVE), "its cards active ones and passive ones by turns")
+	var colors: Dictionary = {}
+	for i in 40:
+		await seconds(0.25)
+		var shown: int = holo.call(&"shown")
+		if shown < 0:
+			continue
+		var color := ((core.mesh as CylinderMesh).material as StandardMaterial3D).albedo_color
+		check(color == tints[shown], "the core the colour of the card shown: %s" % shows[shown].get_file())
+		colors[color] = true
+	check(colors.has(FindLook.TEAL) and colors.has(FindLook.PASSIVE), "teal an active one's, dim white a passive one's (the author's)")
+	return true
+
+
+func test_the_case_of_a_trophy() -> bool:
+	_camera()
+	var holder := add_node(Node3D.new()) as Node3D
+	var pickup := AugmentPickup.new()
+	pickup.trophy = true
+	holder.add_child(pickup)
+	await physics_frames(2)
+	var model := pickup.find_child("Model", true, false) as Node3D
+	check(model != null and model.get_meta(&"find", "") == "pickup_case", "35.8 «Ящик»")
+	var lights := pickup.find_children("*", "Light3D", true, false)
+	check(not lights.is_empty() and lights.all(func(light: Node) -> bool: return (light as Light3D).light_color == FindLook.AMBER), "its lights amber (the author's file)")
+	check(pickup.find_child("Core", true, false) == null, "control: no cassette's core")
+	var holo := pickup.find_child("Holo", true, false) as Node3D
+	if holo == null:
+		check(false, "its hologram")
+		return true
+	var shows: Array[String] = holo.get(&"shows")
+	var names: Array[String] = []
+	for id in ModuleDb.trophies_of_tier(1):
+		names.append(ModuleDb.get_def(id).title)
+	check(not names.is_empty() and shows.size() == names.size(), "its cards its tier's trophies: %s" % [shows])
+	var written: Dictionary = {}
+	for i in 30:
+		await seconds(0.25)
+		var text: String = holo.call(&"shown_text")
+		if text != "":
+			written[text] = true
+	check(written.size() >= 2 and written.keys().all(func(text: String) -> bool: return names.has(text)), "their names written on its card (they have no icon): %s" % [written.keys()])
+	return true
+
+
+## The finds' materials kept from the fighting room's warm-up, once a game; under
+## the floor; a find built after it draws its hologram's kind kept.
+func test_warmed_at_the_room_build() -> bool:
+	FindLook.kept().clear()
+	var holder := add_node(Node3D.new()) as Node3D
+	FindLook.warm(holder, Vector3.ZERO)
+	var kept := FindLook.kept().duplicate()
+	check(kept.size() >= 2, "warmed: its materials kept: %d" % kept.size())
+	var warm := holder.find_child("FindLookWarmup", true, false) as Node3D
+	check(warm != null and warm.global_position.y < -2.0, "under the floor")
+	var models := warm.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node.has_meta(&"find")) if warm != null else []
+	check(models.size() == FindLook.MODELS.size(), "its models drawn there too: %d" % models.size())
+	FindLook.warm(holder, Vector3.ZERO)
+	check_eq(FindLook.kept().size(), kept.size(), "once a game")
+	await seconds(0.4)
+	check(holder.find_child("FindLookWarmup", true, false) == null, "gone after")
+	check_eq(FindLook.kept().size(), kept.size(), "the kept outlive it")
+	var pickup := UpgradePickup.new()
+	holder.add_child(pickup)
+	await physics_frames(2)
+	var ring := pickup.find_child("FloorRing", true, false) as MeshInstance3D
+	var first := kept[0] as StandardMaterial3D
+	var drawn := ring.material_override as StandardMaterial3D
+	check(drawn.shading_mode == first.shading_mode and drawn.blend_mode == first.blend_mode and drawn.transparency == first.transparency and drawn.cull_mode == first.cull_mode and (drawn.albedo_texture != null) == (first.albedo_texture != null), "its ring a kind kept")
+	return true
+
+
+## For game-developer2's stalls (35.7): each model alone, its longest side SIZES.
+func test_each_model_alone() -> bool:
+	for kind: FindLook.Kind in FindLook.MODELS:
+		var model := FindLook.model(kind)
+		check(model != null, "the model of %s" % FindLook.MODELS[kind])
+		if model == null:
+			continue
+		add_node(model)
+		var box := AABB()
+		var first := true
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			var each := mesh.global_transform * mesh.get_aabb()
+			box = each if first else box.merge(each)
+			first = false
+		check_near(maxf(box.size.x, box.size.z), FindLook.SIZES[kind], "%s %.2f m long" % [FindLook.MODELS[kind], FindLook.SIZES[kind]], 0.03)
+		check(absf(box.position.y) < 0.02, "standing on the floor: %.3f" % box.position.y)
+	return true

@@ -6,7 +6,12 @@
 ## in a fight «Аугментация — после боя», in a cleared room the choice of three.
 ## Gone when the player leaves the room.
 ## Rules §8щ.1 (task 21, idea 11): `trophy` - a boss's trophy where it fell (the
-## run going on): cold white (§8щ.4), «ТРОФЕЙ»; the RunDirector offers its three.
+## run going on): «ТРОФЕЙ»; the RunDirector offers its three.
+## Task 35.8, slice 1 (FindLook): its look «Кассета» - a steel cylinder, its core
+## the colour of the card its hologram shows (teal an active one, dim white a
+## passive one), a teal ring of light under it; a trophy's «Ящик» - a heavy case,
+## its lock, ring and light amber (the author's file, art-bible §2's exception), its
+## hologram its tier's trophies.
 class_name AugmentPickup
 extends Node3D
 
@@ -18,7 +23,6 @@ const REACH := 1.5
 const TITLE := &"PICKUP_AUGMENT"
 const HINT_TEXT := "E"
 const HINT_TEXT_GAMEPAD := "Y"
-const BOX_SIZE := Vector3(0.55, 0.38, 0.4)
 const SPIN := 0.8
 const BOB := 0.06
 const COLOR := Palette.HERO
@@ -27,7 +31,7 @@ const TROPHY_TITLE := &"PICKUP_TROPHY"
 ## A boss's trophy (set before add_child).
 var trophy: bool = false
 
-var _box: MeshInstance3D
+var _model: Node3D
 var _title: Label3D
 var _hint: Label3D
 var _time: float = 0.0
@@ -35,22 +39,17 @@ var _time: float = 0.0
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = CardFrame.STEEL_DARK
-	material.metallic = 0.5
-	material.roughness = 0.4
-	material.emission_enabled = true
-	material.emission = _color()
-	material.emission_energy_multiplier = 1.2
-	var mesh := BoxMesh.new()
-	mesh.size = BOX_SIZE
-	mesh.material = material
-	_box = MeshInstance3D.new()
-	_box.name = "Box"
-	_box.mesh = mesh
-	_box.position = Vector3(0.0, 0.55, 0.0)
-	_box.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(_box)
+	var shows: Array[String] = []
+	var tints: Array[Color] = []
+	var director := get_tree().get_first_node_in_group(RunDirector.GROUP)
+	if trophy:
+		FindLook.trophy_shows(director, shows, tints)
+	else:
+		FindLook.augment_shows(director, shows, tints)
+	var find := FindLook.build(self, FindLook.Kind.CASE if trophy else FindLook.Kind.CASSETTE, shows, tints)
+	_model = find.get_node_or_null(^"Model") as Node3D
+	if _model != null:
+		_model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var glow := OmniLight3D.new()
 	glow.name = "Glow"
 	glow.light_color = _color()
@@ -66,8 +65,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
-	_box.rotate(Vector3.UP, SPIN * delta)
-	_box.position.y = 0.55 + sin(_time * 2.0) * BOB
+	if _model != null:
+		_model.rotate(Vector3.UP, SPIN * delta)
+		_model.position.y = BOB + sin(_time * 2.0) * BOB
 	var near := _player_in_reach()
 	_hint.visible = near
 	if near:
@@ -76,9 +76,10 @@ func _physics_process(delta: float) -> void:
 		taken.emit(self)
 
 
-## The hero's teal; a trophy's cold white (§8щ.4).
+## The hero's teal; a trophy's amber (task 35.8: its case's lock and ring; its
+## cards keep the trophy's cold white, §8щ.4).
 func _color() -> Color:
-	return ModuleDb.TROPHY_COLOR if trophy else COLOR
+	return FindLook.AMBER if trophy else COLOR
 
 
 func is_hint_visible() -> bool:

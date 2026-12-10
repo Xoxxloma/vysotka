@@ -116,6 +116,8 @@ func _warm_enemies() -> void:
 	if not d.is_inside_tree() or d._player == null or not d._player.is_inside_tree():
 		return
 	EnemyWarmup.warm(d, _warm_scenes(), d._player.global_position)
+	# Task 35.8 (engineering §7): the finds' materials and models, once a game.
+	FindLook.warm(d, d._player.global_position)
 
 
 ## Every kind of enemy a fight warms (EnemyWarmup), the phantoms too.

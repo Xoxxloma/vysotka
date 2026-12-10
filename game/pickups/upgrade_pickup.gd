@@ -1,10 +1,13 @@
 ## An upgrade lying in a cleared room (rules §8б.13, task 8): after every second
-## cleared fighting room, at the free point nearest the room's centre. A steel
-## ring standing on its edge (the upgrade's frame of the catalog: a circle, a thin
-## steel rim, cold white) with «УЛУЧШЕНИЕ» above it; near it the key's hint;
+## cleared fighting room, at the free point nearest the room's centre. «Паёк»
+## (FindLook; a steel ring on its edge till task 35.8) with «УЛУЧШЕНИЕ» above it;
+## near it the key's hint;
 ## `interact` within REACH emits `taken`. The RunDirector opens the choice of
 ## three. Gone when the player leaves the room.
 ## No signal colour: an upgrade is cold steel, not the hero's, not an enemy's.
+## Task 35.8, slice 1: its look «Паёк» (FindLook) - a state parcel turning slowly, a
+## soft amber ring of light under it, over it an amber hologram going through the
+## posters of the upgrades the run may still draw.
 class_name UpgradePickup
 extends Node3D
 
@@ -16,46 +19,32 @@ const REACH := 1.5
 const TITLE := &"PICKUP_UPGRADE"
 const HINT_TEXT := "E"
 const HINT_TEXT_GAMEPAD := "Y"
-## Thick and lit enough to read on the dark floors of the gallery and the L
-## corridor (the review of 8.1 at 1600 x 900).
-const RING_RADIUS := 0.46
-const RING_THICKNESS := 0.12
-const SPIN := 1.1
+## Its parcel turning slowly (rad/s).
+const SPIN := 0.45
 const COLOR := CardFrame.STEEL
 
-var _ring: MeshInstance3D
+var _model: Node3D
 var _title: Label3D
 var _hint: Label3D
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = COLOR
-	material.metallic = 0.6
-	material.roughness = 0.35
-	material.emission_enabled = true
-	material.emission = COLOR
-	material.emission_energy_multiplier = 1.6
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = RING_RADIUS - RING_THICKNESS
-	mesh.outer_radius = RING_RADIUS
-	mesh.material = material
-	_ring = MeshInstance3D.new()
-	_ring.name = "Ring"
-	_ring.mesh = mesh
-	# On its edge, like a coin: the torus lies in XZ, turned up onto XY.
-	_ring.rotation = Vector3(PI * 0.5, 0.0, 0.0)
-	_ring.position = Vector3(0.0, 0.75, 0.0)
-	_ring.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(_ring)
+	var shows: Array[String] = []
+	var tints: Array[Color] = []
+	FindLook.upgrade_shows(get_tree().get_first_node_in_group(RunDirector.GROUP), shows, tints)
+	var find := FindLook.build(self, FindLook.Kind.RATION, shows, tints)
+	_model = find.get_node_or_null(^"Model") as Node3D
+	if _model != null:
+		_model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_title = _label("Title", Strings.of(TITLE), 32, 1.55, Color.WHITE)
 	_hint = _label("Hint", HINT_TEXT, 64, 2.15, COLOR)
 	_hint.visible = false
 
 
 func _physics_process(delta: float) -> void:
-	_ring.rotate(Vector3.UP, SPIN * delta)
+	if _model != null:
+		_model.rotate(Vector3.UP, SPIN * delta)
 	var near := _player_in_reach()
 	_hint.visible = near
 	if near:

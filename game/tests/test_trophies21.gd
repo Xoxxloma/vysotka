@@ -197,7 +197,9 @@ func test_the_trio_down_her_trophy_and_the_door_says_so_once() -> bool:
 	var title := trophy.find_child("Title", true, false) as Label3D
 	check(title != null and title.text == "ТРОФЕЙ", "«ТРОФЕЙ» over it")
 	var glow := trophy.find_child("Glow", true, false) as OmniLight3D
-	check(glow != null and glow.light_color == ModuleDb.TROPHY_COLOR, "§8щ.4 cold white")
+	# Task 35.8 (the author's file, the lead: amber under the ration and the case; its
+	# cards keep §8щ.4's cold white): its case's light amber.
+	check(glow != null and glow.light_color == FindLook.AMBER, "35.8 its case's light amber")
 	var door := _open_door()
 	check(door != null, "control: the door to the stairs open")
 	if door == null:
