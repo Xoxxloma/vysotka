@@ -228,6 +228,14 @@ func _run_file(path: String) -> void:
 			_failed += 1
 			for failure in test_case.failures:
 				printerr("FAIL %s: %s" % [label, failure])
+		# Task 38 (the lead after dev2's find): a test that ends with the tree paused
+		# inside a physics tick has its cleanup at the idle frame. Its unpause there
+		# let the tick's step run with the tick's flush skipped (the physics server
+		# stopped while paused): Godot Physics put each awake RigidBody3D in its state
+		# query list a second time - «p_elem->_root» once a body. The game unpauses
+		# from its UI, between the ticks.
+		if paused and Engine.is_in_physics_frame():
+			await process_frame
 		test_case.cleanup()
 		# The pins go even when a file's cleanup does not call its super (the
 		# runner names no autoload: it compiles before them).

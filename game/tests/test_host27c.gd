@@ -12,6 +12,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 
 var _scene: Node
 var _hero: Player
+var _room: Node3D
 
 
 func cleanup() -> void:
@@ -35,14 +36,27 @@ func _studio() -> RunDirector:
 	return director
 
 
+## The test's own room for its hero, Host, copies and antennas: a copy's shot
+## leaves its effects in the copy's parent (the room, in the game), so they go
+## with the test (task 38: the Impulse's floor chips left under the root flew on
+## into the next file's scene).
+func _in_room(node: Node) -> Node:
+	if _room == null or not is_instance_valid(_room):
+		_room = Node3D.new()
+		_room.name = "Room"
+		add_node(_room)
+	_room.add_child(node)
+	return node
+
+
 func _antenna(at: Vector3) -> HostAntenna:
 	if _hero == null or not is_instance_valid(_hero):
 		_hero = PLAYER_SCENE.instantiate() as Player
-		add_node(_hero)
+		_in_room(_hero)
 		_hero.global_position = Vector3(30.0, 0.0, 30.0)
 	var antenna := (load(HostAntenna.SCENE_HOST) as PackedScene).instantiate() as HostAntenna
 	antenna.setup(_hero, null)
-	add_node(antenna)
+	_in_room(antenna)
 	antenna.global_position = at
 	return antenna
 
@@ -91,7 +105,7 @@ func test_a_flung_copy_breaks_an_antenna() -> bool:
 	var antenna := _antenna(Vector3.ZERO)
 	var copy := (load(HostCopy.SCENE) as PackedScene).instantiate() as HostCopy
 	copy.setup(null, null)
-	add_node(copy)
+	_in_room(copy)
 	copy.global_position = Vector3(0.0, 0.0, 2.5)
 	await physics_frames(2)
 	copy.apply_knockback(Vector3(0.0, 0.0, -14.0))
@@ -125,19 +139,19 @@ func test_three_strong_strikes_break_it() -> bool:
 func test_the_icon_lies_only_while_an_antenna_stands() -> bool:
 	Tuning.add_modifier(SOURCE, &"host/fake_chance", Tuning.Op.SET, 1.0)
 	var player := PLAYER_SCENE.instantiate() as Player
-	add_node(player)
+	_in_room(player)
 	player.health.max_hp = 100000.0
 	player.health.hp = 100000.0
 	var host := (load(Host.SCENE) as PackedScene).instantiate() as Host
 	host.setup(null, null)
 	host.held = true
-	add_node(host)
+	_in_room(host)
 	host.global_position = Vector3(0.0, 0.0, -20.0)
 	var antenna := _antenna(Vector3(-3.0, 0.0, -2.0))
 	host.add_antenna(antenna)
 	var copy := (load(HostCopy.SCENE) as PackedScene).instantiate() as HostCopy
 	copy.setup(player, null)
-	add_node(copy)
+	_in_room(copy)
 	copy.global_position = Vector3(0.0, 0.0, -2.5)
 	var drum := CopyDrum.new()
 	drum.drum.setup_chambers([&"wave", &"chain"] as Array[StringName])

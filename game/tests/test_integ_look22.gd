@@ -150,6 +150,10 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	var cancel := InputEventAction.new()
 	cancel.action = &"ui_cancel"
 	cancel.pressed = true
+	# Between the physics ticks, as the game's input comes (task 38): its unpause
+	# inside a tick let the step run with the paused tick's flush skipped - a
+	# second add of each awake body («p_elem->_root»).
+	await frames(1)
 	screen.get_viewport().push_input(cancel)
 	for wait in 12:
 		if not panel.visible:
