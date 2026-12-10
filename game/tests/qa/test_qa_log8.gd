@@ -148,8 +148,25 @@ func test_the_record_of_the_choices_the_forks_and_the_fists_at_the_boss() -> boo
 	return true
 
 
+## The hero `far` m off `boss` in the room: the way from her to him, else the first of eight ways that keeps him in
+## the room and off its pits.
+func _off_from(boss: Node3D, far: float) -> void:
+	var from := flat(boss.global_position)
+	var ways: Array[Vector3] = [flat(player.global_position - boss.global_position).normalized()]
+	for i in 8:
+		ways.append(Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0))
+	for way in ways:
+		if way.length() < 0.5:
+			continue
+		var at := from + way * far
+		var local := arena.to_local(at)
+		if arena.get_bounds().grow(-1.0).has_point(Vector2(local.x, local.z)) and not arena.over_pit(at, 0.6) and not player.body_blocked_at(at):
+			place_player(at)
+			return
+
+
 ## 7a.3 (33613db): with two «Тяга Кораблева» the hero runs 7 x 1.3225, the boss walks
-## as fast as without.
+## as fast as without. Her walk by §7а.12 (44.3): the cook's after her combo's window.
 func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 	var speeds: Array[float] = []
 	for thrust in [0, 2]:
@@ -174,13 +191,28 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 			await finish()
 			_drop_test_meta()
 			return true
+		# §7а.12 (44.3, c8e7c285): she walks (CHASE) only as the cook after her combo's window, up to
+		# boss/cook/close_sec; each window the hero stands off 8 m for her to walk to him.
 		var chase := int((boss.get_script().get_script_constant_map().get("State", {}) as Dictionary).get("CHASE", -1))
+		var windows := [0]
+		var on_window := func(_blow: StringName, _open: float) -> void: windows[0] = int(windows[0]) + 1
+		boss.connect(&"window_opened", on_window)
+		var seen := 0
 		var top := 0.0
-		until = clock.now + 3.0
-		while clock.now < until:
+		var walked := 0
+		until = clock.now + 30.0
+		while clock.now < until and walked < 20 and is_instance_valid(boss):
 			await physics_frames(1)
+			if int(windows[0]) > seen:
+				seen = int(windows[0])
+				_off_from(boss, 8.0)
 			if int(boss.get(&"state")) == chase:
-				top = maxf(top, Vector2(boss.velocity.x, boss.velocity.z).length())
+				var pace := Vector2(boss.velocity.x, boss.velocity.z).length()
+				if pace > 0.1:
+					walked += 1
+				top = maxf(top, pace)
+		if is_instance_valid(boss) and boss.is_connected(&"window_opened", on_window):
+			boss.disconnect(&"window_opened", on_window)
 		speeds.append(top)
 		global_script(&"Upgrades").call(&"clear")
 		await finish()

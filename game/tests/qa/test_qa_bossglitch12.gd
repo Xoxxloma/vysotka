@@ -279,7 +279,9 @@ func test_the_change_is_a_glitch_in_every_phase() -> bool:
 ## pieces of 2-3 frames - not stand still while the steps back stop at the clip's
 ## second 0.
 func test_caught_at_her_clips_start_she_jerks_all_the_same() -> bool:
-	var look := await _setup(12803, {&"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0})
+	# Her own moves off (boss/own_moves 0, 44.3 c8e7c285: it was boss/cook/speed 0, and her combos' steps and
+	# blows now break the stutter off): she stands in her pause, her clip caught at its start.
+	var look := await _setup(12803, {&"boss/switch_sec_1": 1000.0, &"boss/own_moves": 0.0})
 	if look == null:
 		check(false, "control: her look")
 		await finish()
