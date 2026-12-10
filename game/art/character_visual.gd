@@ -175,6 +175,8 @@ var ground_lift: float = 0.0
 ## The lift of each clip measured (idle, walk, run -> metres).
 var ground_lifts: Dictionary = {}
 static var _lifts: Dictionary = {}
+## The spot's pictures by colour and glow (_spot_texture), shared by every body.
+static var _spot_textures: Dictionary = {}
 const GROUND_LIFT_SPEED := 0.5
 const GROUND_SAMPLES := 12
 ## The lift's limits: a model off by more is wrong some other way.
@@ -867,6 +869,15 @@ func _build_spot() -> void:
 
 
 static func _spot_texture(color: Color, glow: bool = false) -> GradientTexture2D:
+	# The lead after dev2's find on task-34 (a wave walking in): one pair a colour,
+	# not two new pictures a body (each made and sent to the card in its frame).
+	var key := "%s|%s" % [color.to_html(), glow]
+	if not _spot_textures.has(key):
+		_spot_textures[key] = _new_spot_texture(color, glow)
+	return _spot_textures[key]
+
+
+static func _new_spot_texture(color: Color, glow: bool) -> GradientTexture2D:
 	var gradient := Gradient.new()
 	gradient.set_offset(0, 0.0)
 	gradient.set_color(0, Color(color, 1.0))
