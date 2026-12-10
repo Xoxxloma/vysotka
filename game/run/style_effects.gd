@@ -3,7 +3,7 @@
 ## tables agile.gd and crossings.gd lay them; 0 or 1 - off):
 ## - «Выпад» style/lunge: lunge_due() - the first blow after a dash (its start), once
 ##   in style/lunge_every 2 s at the soonest; Crit asks it, a blow's targets one blow;
-## - «Увёртка» style/dodge (the factor, 1 off): style/dodge_sec 0.8 after a dash's end
+## - «Увёртка» style/dodge (the factor, 1 off): style/dodge_sec 1 after a dash's end
 ##   player/damage_taken_scale × it (a modifier of its own while it lasts);
 ## - «Искра» style/spark (seconds): a crit that landed cuts the drum's recharge that
 ##   much (DrumController.cut_cooldown, as «Рекуператор»);
@@ -22,7 +22,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"style/lunge": 0.0,
 	&"style/lunge_every": 2.0,
 	&"style/dodge": 1.0,
-	&"style/dodge_sec": 0.8,
+	## The lead after the critic's count with the boss's scrap: 1 s (was 0.8).
+	&"style/dodge_sec": 1.0,
 	&"style/spark": 0.0,
 	&"style/buckshot": 0.0,
 	&"style/buckshot_near": 2.0,

@@ -12,7 +12,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"opening", "title": "Выпад", "style": &"agile", "times": 1,
 		"text": "первый удар после рывка — крит, не чаще раза в 2 с"},
 	{"id": &"dodge", "title": "Увёртка", "style": &"agile", "times": 1,
-		"text": "0,8 с после рывка входящий урон −60%"},
+		"text": "1 с после рывка входящий урон −60%"},
 	{"id": &"second_wind", "title": "Второе дыхание", "style": &"agile", "times": 1, "rung": true,
 		"text": "крит — тройной урон вместо двойного"},
 ]
@@ -40,7 +40,7 @@ static func line(id: StringName) -> String:
 		&"opening":
 			return "первый удар после рывка — крит, не чаще раза в %s с" % _seconds(Tuning.f(&"style/lunge_every", 2.0))
 		&"dodge":
-			return "%s с после рывка входящий урон −%d%%" % [_seconds(Tuning.f(&"style/dodge_sec", 0.8)), roundi(snappedf((1.0 - Upgrades.powered(&"upgrade/dodge")) * 100.0, 0.001))]
+			return "%s с после рывка входящий урон −%d%%" % [_seconds(Tuning.f(&"style/dodge_sec", 1.0)), roundi(snappedf((1.0 - Upgrades.powered(&"upgrade/dodge")) * 100.0, 0.001))]
 	return ""
 
 
