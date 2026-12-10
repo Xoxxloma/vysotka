@@ -8,8 +8,6 @@ const CAPTION_REST_HEAL := &"RUN_CAPTION_REST_HEAL"
 const CAPTION_REST_BOTH := &"RUN_CAPTION_REST_BOTH"
 const CAPTION_REST_PLAIN := &"RUN_CAPTION_REST_PLAIN"
 const WAVE_THINNING := preload("res://run/wave_thinning.gd")
-## dev2's find on task-34 (a wave walking in, 20-190 ms): each kind made once as the room is built.
-const ENEMY_WARM := preload("res://run/enemy_warm.gd")
 
 var d: RunDirector
 
@@ -370,9 +368,9 @@ func _start_tier_room() -> void:
 	else:
 		d._room_waves = []
 	var waves := _make_waves(d._room_waves, rules, false)
-	if TierPlan.FIGHTING.has(type): ENEMY_WARM.warm(waves, d)  # The first of each kind here, not in the fight.
 	for wave in waves:
-		if TierPlan.FIGHTING.has(type) or stand_in or roof:  # §8в.15: the next wave no later than tier/wave_timeout after this one.
+		# Rules §8в.15: the next wave no later than `tier/wave_timeout` after this one came.
+		if TierPlan.FIGHTING.has(type) or stand_in or roof:
 			wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
 		# The boss stands at her arena's spawn point (game-developer2); the rest
 		# come in by the ways in of the room (tier 2's stand-in's horde too).
