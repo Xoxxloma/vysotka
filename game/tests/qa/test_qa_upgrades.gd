@@ -154,14 +154,17 @@ func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 		var line := plain(String(card.get("line", "")))
 		if catalog.has(title):
 			check_eq(line, plain(String(catalog[title])), "§8b.16 «%s»: the catalog's line of effect" % title)
-	# Step 2: the whole table, the step's pool by its names. Their lines by the power (the catalog's column at the
-	# power 1) once their owners' effects are in (game-developer-3: the framework e5434572 lays the game's column).
+	# Step 2: the whole table, the step's pool - each card by its name and its line at the power 1 (the catalog's
+	# column «Эффект (сила 1)»; the cards' lines by their knobs x the power since b3e908d2, e3752f4a, 9c8f375d).
 	knob(&"upgrade/styles_step", 2.0)
 	var pool: Array = _up().call(&"pool")
 	check_eq(pool.size(), whole.size(), "§8яс.11 at step 2 the pool is the catalog's whole table (%d)" % whole.size())
 	for id: StringName in pool:
-		var title := String((_up().call(&"card", id) as Dictionary).get("title", ""))
+		var card: Dictionary = _up().call(&"card", id)
+		var title := String(card.get("title", ""))
 		check(whole.has(title), "§8яс.11 «%s» (%s) of step 2's pool is a name of the catalog" % [title, id])
+		if whole.has(title):
+			check_eq(plain(String(card.get("line", ""))), plain(String(whole[title])), "§8яс.11 «%s»: the catalog's line of effect at step 2" % title)
 	unknob(&"upgrade/styles_step")
 	await finish()
 	return true
