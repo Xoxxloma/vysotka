@@ -64,8 +64,8 @@ func test_each_place_is_a_fight_room_as_the_rules_ask() -> bool:
 			check(layout.entry_points.size() >= 3, "%s: 3 ways in or more: %d" % [label, layout.entry_points.size()])
 			check(_open_middle(layout), "%s: an open middle for dodging" % label)
 			check(layout.has_shaft(), "%s: the lift shaft" % label)
-			# §8г.3: no patches under the islands; the litter and the stains stay.
-			check(layout.floor_patches.is_empty() and not layout.decals.is_empty(), "%s: §8г.3 no patches, the floor's litter" % label)
+			# §8г.3 (the author, 11 Dec: the worn floor's patches on the open floor): none under a thing; the litter stays.
+			check(_patches_open(layout) and not layout.decals.is_empty(), "%s: §8г.3 no patch under a thing, the floor's litter" % label)
 			var landmark := false
 			for index in layout.obstacles.size():
 				if String(layout.obstacle_kind(index)).contains(LANDMARKS[id]):
@@ -134,8 +134,8 @@ func test_the_variants_of_the_corridor() -> bool:
 					if layout.is_free(Vector2(x, y), 2.5):
 						open = true
 			check(open, "%s: an open part to dodge in" % label)
-			# §8г.3: no patches under the islands (test_islands holds the rest of them).
-			check(layout.floor_patches.is_empty(), "%s: §8г.3 no patches" % label)
+			# §8г.3: no patch under a thing (test_islands holds the rest of them).
+			check(_patches_open(layout), "%s: §8г.3 no patch under a thing" % label)
 			var nav := RoomNav.new(layout)
 			for spawn in layout.enemy_spawns:
 				var route := nav.find_path(Vector3(spawn.x, 0.0, spawn.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y))
@@ -192,3 +192,10 @@ func test_a_place_is_dressed_without_plinths_and_with_its_floor() -> bool:
 		if String(arena.layout.obstacle_kind(index)).begins_with(ObstacleLook.THINGS_PREFIX):
 			check(holder != null and holder.get_node_or_null(^"Plinth") == null, "obstacle %d: a thing, no plinth" % index)
 	return true
+
+
+## §8г.3: every patch of the worn floor (FloorWear) on open floor, its reach free.
+func _patches_open(layout: RoomLayout) -> bool:
+	return layout.floor_patches.all(func(patch: Dictionary) -> bool:
+		var rect: Rect2 = patch["rect"]
+		return layout.is_free(rect.get_center(), rect.size.length() * RoomTemplates.FLOOR_WEAR.REACH))

@@ -42,7 +42,7 @@ const AGAINST := 0.5
 const DEPTH_MAX := 4.0
 const DEPTH_STRIP := 0.5
 ## The wall kits that are no neon: they keep their piece of the wall.
-const NOT_NEON: Array[String] = ["wall_kitchen", "wall_pipes", "wall_portraits", "wall_stand", "electrical"]
+const NOT_NEON: Array[String] = ["wall_kitchen", "wall_pipes", "wall_portraits", "wall_stand", "electrical", "wall_pipes_run", "wall_shelf_high"]
 ## The bodies a wall is hidden behind where they stand against it.
 const WALLS_OF: Array[StringName] = [RoomTemplates.PILLAR, CorridorTemplate.WALL, PlaceRooms.DUCT, PlaceRooms.DUCT_WALL]
 ## A sign hangs this high (NeonLook.SIGN_HEIGHT): a ray of the camera coming

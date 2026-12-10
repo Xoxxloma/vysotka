@@ -32,7 +32,7 @@ const KITS: Dictionary[String, StringName] = {
 	"scattered_chairs": FURNITURE, "shards": NONE, "sink": FURNITURE, "stage": NONE,
 	"stove_island": APPLIANCE, "threshold": JUNK, "upravdom_eye": APPLIANCE,
 	"upravdom_terminal": APPLIANCE, "wall_cables": NONE, "wall_kitchen": FURNITURE,
-	"wall_neon": APPLIANCE, "wall_notice": APPLIANCE, "wall_pipes": NONE,
+	"wall_neon": APPLIANCE, "wall_notice": APPLIANCE, "wall_pipes": NONE, "wall_pipes_run": NONE, "wall_shelf_high": FURNITURE, "wall_pipes_top": NONE,
 	"wall_portraits": FURNITURE, "wall_stand": FURNITURE,
 	# Task 13 (§8д.1), the assemblies: they grow whole, as a kit on the floor.
 	"kitchen_pots": APPLIANCE, "kitchen_sink": FURNITURE, "kitchen_stove_row": APPLIANCE,
@@ -102,7 +102,7 @@ const KITS: Dictionary[String, StringName] = {
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [
 	"electrical", "upravdom_eye", "upravdom_terminal", "wall_cables", "wall_kitchen",
-	"wall_neon", "wall_notice", "wall_pipes", "wall_portraits", "wall_stand",
+	"wall_neon", "wall_notice", "wall_pipes", "wall_portraits", "wall_stand", "wall_pipes_run", "wall_shelf_high", "wall_pipes_top",
 ]
 ## The category of each model a room puts by itself (an obstacle "props:", a
 ## decor "model", a hazard's). A model not here is NONE.

@@ -60,6 +60,10 @@ const IDS: Array[StringName] = [
 ]
 ## Task 6 (rules §8а): the boss's arena and the room of rest of the tier.
 const TIER_BOSS := PlaceRooms.BOSS
+## The author (11 Dec, the polish backlog): tier 1's places - the wall kits along
+## the walls the camera sees, the tiled floor's patches and litter (make).
+const WALL_DRESS := preload("res://rooms/wall_dress.gd")
+const FLOOR_WEAR := preload("res://rooms/floor_wear.gd")
 ## Rules §8з (task 15): the basement, where a run begins (Basement).
 const BASEMENT := Basement.ID
 ## Rules §8н.7 (task 19): the hall between the shelter and room 1 (Lobby).
@@ -193,6 +197,9 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 	var passport := PlaceRooms.passport(id)
 	layout.themes.assign(passport.get("themes", []))
 	Assemblies.dress(layout, layout.id, picks, seed)
+	# The author (11 Dec, the polish backlog): tier 1's walls fuller, its tiled floor worn.
+	WALL_DRESS.dress(layout, id, seed)
+	FLOOR_WEAR.lay(layout, id, seed)
 	layout.mounts = RoomMounts.of(layout)
 	return layout
 
