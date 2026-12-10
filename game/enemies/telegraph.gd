@@ -44,6 +44,9 @@ var _shape: ImmediateMesh
 ## the shader of their kind went with a wave's last and was compiled anew by the
 ## next wave's first creep (its telegraph built in its _ready).
 static var _material: StandardMaterial3D
+## The same for an enemy's spawn mark (Enemy.spawn_in): its material by its colour,
+## made once - each spawn's own before, its kind's shader went with a wave's last.
+static var _marks: Dictionary[Color, StandardMaterial3D] = {}
 
 
 func _init() -> void:
@@ -70,6 +73,19 @@ static func shared_material() -> StandardMaterial3D:
 		# §8як.11: behind a column it shows through it (SeeThrough: paler, its rim red).
 		_material.next_pass = SeeThrough.zone_pass()
 	return _material
+
+
+## A spawn mark's material of `colour`: unshaded, see-through, made once, kept.
+static func mark_material(colour: Color) -> StandardMaterial3D:
+	if not _marks.has(colour):
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = colour
+		# §8як.11: an enemy coming behind a column - its mark seen through it.
+		SeeThrough.show_through(material, colour)
+		_marks[colour] = material
+	return _marks[colour]
 
 
 func clear() -> void:

@@ -27,6 +27,15 @@ func test_a_wave_s_bodies_share_their_materials_and_keep_them() -> bool:
 		"the flash's": [first.get(&"_flash_material"), second.get(&"_flash_material")],
 		"the danger red's": [first.get(&"_danger_material"), second.get(&"_danger_material")],
 	}
+	# The polish tail's second step: their spawn marks (spawn_in) one material too.
+	first.spawn_in(1.0)
+	second.spawn_in(1.0)
+	var marks: Array = [first.find_child("SpawnMark", true, false), second.find_child("SpawnMark", true, false)]
+	if marks[0] != null and marks[1] != null:
+		pairs["the spawn mark's"] = [((marks[0] as MeshInstance3D).mesh as PrimitiveMesh).material, ((marks[1] as MeshInstance3D).mesh as PrimitiveMesh).material]
+	else:
+		check(false, "control: their spawn marks")
+	marks.clear()
 	var looks: Array = [first.find_child("Look", true, false), second.find_child("Look", true, false)]
 	if looks[0] != null and looks[1] != null and (looks[0] as CharacterVisual).has_model():
 		pairs["the look's flash"] = [looks[0].get(&"_flash_material"), looks[1].get(&"_flash_material")]

@@ -499,13 +499,8 @@ func spawn_in(duration: float) -> void:
 	disc.top_radius = body_radius + SPAWN_MARK_MARGIN
 	disc.bottom_radius = body_radius + SPAWN_MARK_MARGIN
 	disc.height = 0.02
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = SPAWN_MARK_COLOR
-	# §8як.11: an enemy coming behind a column - its mark seen through it.
-	SeeThrough.show_through(material, SPAWN_MARK_COLOR)
-	disc.material = material
+	# One for all, kept (Telegraph.mark_material: the polish tail, §7); seen through a column.
+	disc.material = Telegraph.mark_material(SPAWN_MARK_COLOR)
 	_spawn_mark = MeshInstance3D.new()
 	_spawn_mark.name = "SpawnMark"
 	_spawn_mark.mesh = disc
