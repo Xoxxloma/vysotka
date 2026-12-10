@@ -127,6 +127,11 @@ func _ready() -> void:
 	super._ready()
 	if health == null:
 		return
+	# Task 35.6 (engineering §7): its bottle's look made once at its warm-up build,
+	# the room's - its materials kept (BottleLook.warm); deferred: EnemyWarmup puts
+	# it under the floor after its _ready.
+	if EnemyWarmup.is_warmup(self):
+		Callable(FireBottle.BOTTLE_LOOK, &"warm").call_deferred(self)
 	telegraph = make_telegraph()
 	# Its cover broken: to the next one (task 5 §3).
 	Events.obstacle_broken.connect(_on_obstacle_broken)

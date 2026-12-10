@@ -35,6 +35,87 @@ func _danger(color: Color) -> bool:
 	return (color.h <= 0.16 or color.h >= 0.97) and color.s >= 0.5
 
 
+## A material's kind: what makes its shader (a StandardMaterial3D's modes and
+## flags; a ShaderMaterial's shader).
+func _kind(material: Material) -> String:
+	if material is ShaderMaterial:
+		return "shader %d" % (material as ShaderMaterial).shader.get_instance_id()
+	var base := material as BaseMaterial3D
+	if base == null:
+		return material.get_class()
+	return var_to_str([base.get_class(), base.transparency, base.shading_mode, base.blend_mode, base.cull_mode, base.depth_draw_mode, base.billboard_mode, base.billboard_keep_scale, base.vertex_color_use_as_albedo, base.albedo_texture != null, base.proximity_fade_enabled, base.disable_receive_shadows, base.emission_enabled, base.no_depth_test, base.texture_filter])
+
+
+## Task 35.6 in a window (engineering §7; the bench of 10 Dec: each throw 18 ms of
+## CPU, a landing 22-62 ms): a StandardMaterial3D's shader goes with the last
+## material of its kind, and a bottle's trail and puddle went with it. The
+## shooter's warm-up build (the room's, under the floor) makes its look once and
+## keeps one material of each kind for the whole game: a bottle's trail, landing
+## and puddle made after it draw only kinds kept; the kept outlive the warm-up.
+func test_its_materials_kept_from_the_warmup() -> bool:
+	var look := FireBottle.BOTTLE_LOOK
+	look.kept().clear()
+	var arena := Arena.new()
+	arena.layout = RoomTemplates.make(&"pillars")
+	add_node(arena)
+	await physics_frames(2)
+	# As EnemyWarmup builds it: marked, stopped, put under the floor after its _ready.
+	var shooter := (load("res://enemies/shooter.tscn") as PackedScene).instantiate() as Node3D
+	shooter.set_meta(EnemyWarmup.WARMUP_META, true)
+	shooter.process_mode = Node.PROCESS_MODE_DISABLED
+	arena.add_child(shooter)
+	shooter.global_position = Vector3(0.0, -EnemyWarmup.DEPTH, 0.0)
+	await physics_frames(2)
+	var kept := look.kept().duplicate()
+	check(kept.size() >= 4, "the shooter's warm-up build keeps its bottle's materials: %d" % kept.size())
+	var parts := shooter.find_child("BottleLookWarmup", true, false) as Node3D
+	check(parts != null, "control: its look made at the warm-up")
+	if parts != null:
+		var highest := -INF
+		var which := ""
+		for node in parts.find_children("*", "VisualInstance3D", true, false):
+			if (node as Node3D).is_visible_in_tree() and (node as Node3D).global_position.y > highest:
+				highest = (node as Node3D).global_position.y
+				which = String(parts.get_path_to(node))
+		check(highest < -1.0, "under the floor, out of sight: its highest %s at %.2f m" % [which, highest])
+		for node in parts.find_children("*", "Light3D", true, false):
+			check(not (node as Light3D).visible, "its light off: %s" % node.name)
+	shooter.free()
+	await physics_frames(2)
+	check_eq(look.kept().size(), kept.size(), "the kept outlive the warm-up")
+	# Once a game: a second warm-up keeps no more.
+	var again := (load("res://enemies/shooter.tscn") as PackedScene).instantiate() as Node3D
+	again.set_meta(EnemyWarmup.WARMUP_META, true)
+	again.process_mode = Node.PROCESS_MODE_DISABLED
+	arena.add_child(again)
+	again.global_position = Vector3(0.0, -EnemyWarmup.DEPTH, 0.0)
+	await physics_frames(2)
+	check(again.find_child("BottleLookWarmup", true, false) == null and look.kept().size() == kept.size(), "once a game")
+	again.free()
+	# A real bottle's look after it: every material a kind kept.
+	var kinds := {}
+	for material: Material in kept:
+		kinds[_kind(material)] = true
+	var holder := Node3D.new()
+	arena.add_child(holder)
+	var at := Vector3(3.0, 0.0, 2.0)
+	var glass := Node3D.new()
+	holder.add_child(glass)
+	look.trail(glass)
+	look.landing(holder, at, 1.2, 1.0)
+	look.flames(holder, at, 1.2, 1.0)
+	var puddle := Node3D.new()
+	holder.add_child(puddle)
+	look.fuel(puddle, at, _circle(at, 1.2), 1.2, 0.03)
+	var seen := 0
+	for node in holder.find_children("*", "", true, false):
+		for material in look.materials_of(node):
+			seen += 1
+			check(kinds.has(_kind(material)), "%s draws a kind kept: %s" % [node.name, _kind(material)])
+	check(seen >= 6, "control: a bottle's look draws its materials: %d" % seen)
+	return true
+
+
 func test_in_flight_as_it_breaks_and_over_its_puddle() -> bool:
 	var arena := Arena.new()
 	arena.layout = RoomTemplates.make(&"pillars")

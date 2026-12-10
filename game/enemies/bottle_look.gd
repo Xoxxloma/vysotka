@@ -48,6 +48,16 @@ const SPARK_SPEED := 4.5
 const SPARK_LIFE := 0.7
 
 static var _tongue: ImageTexture
+## Task 35.6 in a window (engineering §7; the bench of 10 Dec: each throw 18 ms of
+## CPU, a landing 22-62 ms - none before it): a StandardMaterial3D's shader goes
+## with the last material of its kind and compiles again with the next, and its
+## trail's and its puddle's went with each bottle. One material of each kind its
+## look makes - its trail, its landing, its puddle - kept for the whole game, made
+## once at the shooter's warm-up build under the floor (warm, EnemyWarmup: the
+## room's build, not its fight); its textures made there too.
+static var _kept: Array[Material] = []
+## The warm-up's puddle: its radius (m).
+const WARM_RADIUS := 1.0
 
 
 ## The danger's fire, root to tip: hot orange, red, a dark smoky red, gone.
@@ -111,7 +121,94 @@ static func trail(glass: Node3D) -> void:
 ## It breaks at `at` (its circle `radius`), under `parent` (the room's): the flash,
 ## the fireball, the scorch, its sound.
 static func landing(parent: Node, at: Vector3, radius: float, puddle_sec: float) -> void:
-	var floor_at := Vector3(at.x, 0.0, at.z)
+	_landing_look(parent, Vector3(at.x, 0.0, at.z), radius, puddle_sec)
+	Events.bottle_broke.emit(Vector3(at.x, 0.0, at.z))
+
+
+## The materials a bottle's look keeps (warm).
+static func kept() -> Array[Material]:
+	return _kept
+
+
+## Makes a bottle's whole look once under `holder` (a warm-up's build under the
+## floor, gone with it), lights off, its sound not played, and keeps one material of
+## each kind it made for the whole game (_kept), each compiled (get_rid) and drawn
+## on a small quad there. Once a game: nothing after the first.
+static func warm(holder: Variant) -> void:
+	if not _kept.is_empty() or not is_instance_valid(holder) or not (holder is Node3D) or not (holder as Node3D).is_inside_tree():
+		return
+	_warm(holder as Node3D)
+
+
+static func _warm(holder: Node3D) -> void:
+	var at := holder.global_position
+	var parts := Node3D.new()
+	parts.name = "BottleLookWarmup"
+	parts.top_level = true
+	holder.add_child(parts)
+	parts.global_transform = Transform3D.IDENTITY
+	var glass := Node3D.new()
+	parts.add_child(glass)
+	glass.global_position = at
+	trail(glass)
+	_landing_look(parts, at, WARM_RADIUS, 1.0)
+	flames(parts, at, WARM_RADIUS, 1.0)
+	var puddle := Node3D.new()
+	parts.add_child(puddle)
+	var outline := PackedVector3Array()
+	for i in 12:
+		outline.append(at + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 12.0) * WARM_RADIUS)
+	fuel(puddle, at, outline, WARM_RADIUS, at.y + 0.03)
+	# ChamberFx puts its fireball, scorch, flash and flames at heights of their own
+	# (the floor's), each its own top level: all of it down, as deep as the warm-up.
+	var down := Vector3(0.0, minf(at.y, 0.0) - 1.0, 0.0)
+	parts.global_position = down
+	for node in parts.find_children("*", "Node3D", true, false):
+		if (node as Node3D).top_level:
+			(node as Node3D).global_position += down
+	for node in parts.find_children("*", "", true, false):
+		if node is Light3D:
+			(node as Light3D).visible = false
+		for material in materials_of(node):
+			if not _kept.has(material):
+				_kept.append(material)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.05, 0.05)
+	for material in _kept:
+		var _shader := material.get_rid()
+		var shown := MeshInstance3D.new()
+		shown.mesh = quad
+		shown.material_override = material
+		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parts.add_child(shown)
+		shown.global_position = at
+
+
+## The materials `node` draws with: its override and overlay, its mesh's (a mesh
+## instance's or a particles').
+static func materials_of(node: Node) -> Array[Material]:
+	var out: Array[Material] = []
+	var mesh: Mesh = null
+	if node is GeometryInstance3D:
+		var geometry := node as GeometryInstance3D
+		for material: Material in [geometry.material_override, geometry.material_overlay]:
+			if material != null:
+				out.append(material)
+	if node is MeshInstance3D:
+		mesh = (node as MeshInstance3D).mesh
+	elif node is CPUParticles3D:
+		mesh = (node as CPUParticles3D).mesh
+	if mesh != null:
+		for surface in mesh.get_surface_count():
+			var material := mesh.surface_get_material(surface)
+			if material != null:
+				out.append(material)
+	return out
+
+
+## The flash, the fireball, the burning glass and the scorch of a bottle breaking at
+## `floor_at` (landing without its sound).
+static func _landing_look(parent: Node, floor_at: Vector3, radius: float, puddle_sec: float) -> void:
 	ChamberFx.flash(parent, floor_at, FLASH, FLASH_ENERGY, FLASH_SEC, radius * 2.0)
 	var ball := ChamberFx.fireball(parent, floor_at, radius * BALL_SHARE)
 	var fire := ball.get_node_or_null(^"Ball") as MeshInstance3D
@@ -125,7 +222,6 @@ static func landing(parent: Node, at: Vector3, radius: float, puddle_sec: float)
 	sparks.name = "FxBottleSparks"
 	sparks.color_ramp = fire_ramp()
 	ChamberFx.floor_mark(parent, floor_at, radius * SCORCH_SHARE, puddle_sec + SCORCH_AFTER, "FxBottleScorch", ChamberFx.scorch_texture())
-	Events.bottle_broke.emit(floor_at)
 
 
 ## Flames and smoke over a puddle of `radius` at `at` for `seconds`, under `parent`
