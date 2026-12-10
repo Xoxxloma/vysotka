@@ -65,6 +65,28 @@ func test_the_ration_of_an_upgrade() -> bool:
 	return true
 
 
+## Build task-35b's bots: a find gone with pictures asked of the loader's threads and
+## not taken left 6 objects at the game's end. Gone, it takes them: none left asked.
+func test_its_pictures_taken_when_gone() -> bool:
+	var holder := add_node(Node3D.new()) as Node3D
+	var holo: Node3D = FindLook.HOLO.new()
+	var shows: Array[String] = []
+	var tints: Array[Color] = []
+	FindLook.upgrade_shows(null, shows, tints)
+	holo.set(&"shows", shows)
+	holo.set(&"tints", tints)
+	holder.add_child(holo)
+	await physics_frames(1)
+	var asked: Array[String] = holo.call(&"asked")
+	check(shows.size() >= 3 and not asked.is_empty(), "control: its pictures asked of the loader's threads: %d of %d" % [asked.size(), shows.size()])
+	holder.remove_child(holo)
+	check((holo.call(&"asked") as Array).is_empty(), "gone, none left asked")
+	for path in asked:
+		check_eq(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "%s taken" % path.get_file())
+	holo.free()
+	return true
+
+
 func test_the_cassette_of_an_augmentation() -> bool:
 	_camera()
 	var holder := add_node(Node3D.new()) as Node3D

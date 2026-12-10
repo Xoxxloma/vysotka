@@ -40,6 +40,10 @@ var _index := -1
 var _left := 0.0
 var _time := 0.0
 var _textures: Dictionary[String, Texture2D] = {}
+## Pictures asked of the loader's threads and not taken yet: taken as it goes (a
+## task never taken held its picture past the game's end - build task-35b's bots,
+## 6 objects leaked at exit).
+var _asked: Array[String] = []
 
 
 func _ready() -> void:
@@ -63,6 +67,18 @@ func _ready() -> void:
 	for path in shows:
 		if not path.begins_with(TEXT):
 			_texture(path)
+
+
+func _exit_tree() -> void:
+	for path in _asked:
+		if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			var _taken := ResourceLoader.load_threaded_get(path)
+	_asked.clear()
+
+
+## The pictures asked of the loader and not taken yet (tests).
+func asked() -> Array[String]:
+	return _asked.duplicate()
 
 
 func _process(delta: float) -> void:
@@ -138,10 +154,13 @@ func _texture(path: String) -> Texture2D:
 	match ResourceLoader.load_threaded_get_status(path):
 		ResourceLoader.THREAD_LOAD_LOADED:
 			_textures[path] = ResourceLoader.load_threaded_get(path) as Texture2D
+			_asked.erase(path)
 			return _textures[path]
 		ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			_asked.erase(path)
 			if ResourceLoader.exists(path):
 				ResourceLoader.load_threaded_request(path, "Texture2D")
+				_asked.append(path)
 	return null
 
 
