@@ -161,7 +161,36 @@ func test_the_radio_ham_sits_at_his_table() -> bool:
 		desk = float(layout.get_meta(Resident.DESK_META))
 		check_near(float(look.get(&"desk_top")), desk, "39 his table's top his room's (desk_top)", 0.001)
 	check_near(set_box.position.y, desk, "39 his set on the table's top", 0.01)
+	# The table's drawn face under it (a model's top is no table's face: 6bbfd660's
+	# cloth lay at 0.617 under a 0.70 box - its dishes).
+	var face := _face_under(set_box.get_center(), set_box.position.y + 0.05, look)
+	check_near(face, set_box.position.y, "39 the table's drawn face under his set (not under the air)", 0.02)
 	return true
+
+
+## The highest drawn face under `at` (the floor plan) no higher than `ceiling`:
+## a primitive's box top over it, a model's vertices within 0.12 m of it; `skip`'s
+## meshes not counted.
+func _face_under(at: Vector3, ceiling: float, skip: Node) -> float:
+	var face := -INF
+	for node in (_scene.get(&"arena") as Node).find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if skip.is_ancestor_of(mesh) or mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var box := mesh.global_transform * mesh.get_aabb()
+		if box.position.x > at.x or box.end.x < at.x or box.position.z > at.z or box.end.z < at.z:
+			continue
+		if mesh.mesh is PrimitiveMesh:
+			if box.end.y <= ceiling:
+				face = maxf(face, box.end.y)
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var vertices: PackedVector3Array = mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			for v in vertices:
+				var w := mesh.global_transform * v
+				if w.y <= ceiling and Vector2(w.x - at.x, w.z - at.z).length() <= 0.12:
+					face = maxf(face, w.y)
+	return face
 
 
 ## The meshes under `node`, one world box.
