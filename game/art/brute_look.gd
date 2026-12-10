@@ -94,6 +94,16 @@ static var _grab: Animation
 static var _grab_catch: float = -1.0
 static var _grab_slam: float = -1.0
 static var _grab_windup: Animation
+## Task 35 (dev3's wave-entry frame, the first brutes' batch ~15 ms): his own
+## clips held once a process (one import of the model for every wearer - each
+## body clamped them again, a no-op that walked every key), by their ids.
+static var _wrists_held: Dictionary = {}
+## The steam's puff, paint and fade made once a process and kept: a body's own
+## (a new particle material each) went with the last brute of a wave and its
+## shader was compiled anew at the next (33.11e: 16-35 ms in a window).
+static var _steam_mesh: QuadMesh
+static var _steam_paint: StandardMaterial3D
+static var _steam_fade: Gradient
 
 var mode: Mode = Mode.MOVE
 ## The pose shown now (see NEUTRAL).
@@ -133,7 +143,11 @@ func _ready() -> void:
 func _hold_left_wrist() -> void:
 	for clip_name in OWN_HELD:
 		if animation_player.has_animation(clip_name):
-			MixamoClip.clamp_bend(animation_player.get_animation(clip_name), skeleton, LEFT_HAND, WRIST_MAX)
+			var clip := animation_player.get_animation(clip_name)
+			if _wrists_held.has(clip.get_instance_id()):
+				continue
+			MixamoClip.clamp_bend(clip, skeleton, LEFT_HAND, WRIST_MAX)
+			_wrists_held[clip.get_instance_id()] = true
 
 
 ## The modifier that raises the arms; null without a model.
@@ -250,10 +264,14 @@ func _add_steam() -> void:
 	grow.add_point(Vector2(0.0, 0.5))
 	grow.add_point(Vector2(1.0, 1.8))
 	_steam.scale_amount_curve = grow
-	_steam.mesh = ChamberFx._soft_puff(0.4)
-	_steam.material_override = ChamberFx._soft_particles()
+	if _steam_mesh == null:
+		_steam_mesh = ChamberFx._soft_puff(0.4)
+		_steam_paint = ChamberFx._soft_particles()
+		_steam_fade = ChamberFx._fading(STEAM_COLOR)
+	_steam.mesh = _steam_mesh
+	_steam.material_override = _steam_paint
 	_steam.color = STEAM_COLOR
-	_steam.color_ramp = ChamberFx._fading(STEAM_COLOR)
+	_steam.color_ramp = _steam_fade
 	holder.add_child(_steam)
 
 
