@@ -3,20 +3,27 @@
 ## rig, fixed) - in his own colours (no red, teal or violet, no outline: the
 ## models' own pictures), standing on a clip of our Mixamo library borrowed onto
 ## his skeleton (MixamoClip), each his own (the snitch looks aside, the radio ham
-## works his set); his paint lifted LIFT over the enemies' (the lead: in the
-## tambour he reads «не враг» by his tone). No class_name:
+## works his set); his paint lifted LIFT over the enemies' and warm - the toon
+## keeping his picture's hues as the trio's (AllyLook.warm: the concepts' brown,
+## beige and olive, where an enemy's turn cold grey; no lamp of theirs, no ochre)
+## (the lead: in the tambour he reads «не враг» by his tone). No class_name:
 ## preload("res://art/neighbour_look.gd").
 extends CharacterVisual
 
 const LIBRARY := &"neighbour"
-## His paint's lift (the toon's albedo times it): lighter than the enemies' tone.
-const LIFT := 1.6
+## His paint's lift (the toon's albedo times it): lighter than the enemies' tone,
+## warm (Meshy's pictures came out near grey - saturation ~0.13 - where the
+## concepts are brown, beige and olive; the tambour's light is cold).
+const LIFT := Color(1.3, 1.18, 1.02)
+## The cat's (its grey tabby fur pale under the people's lift).
+const CAT_LIFT := Color(1.0, 0.95, 0.9)
 const DEFAULT_CLIP := "idle_breathing"
 ## Our library's clips a neighbour stands on.
 const CLIP_PATHS: Dictionary[String, String] = {
 	"idle_breathing": "res://art/characters/hero/anims/mixamo/idle_breathing.fbx",
 	"look_side": "res://art/characters/doctor/anims/mixamo/look_side.fbx",
 	"working_device": "res://art/characters/engineer/anims/mixamo/working_device.fbx",
+	"idle_warden": "res://art/characters/boss_triple/anims/mixamo/idle_warden.fbx",
 }
 ## The neighbours' models and their heights (their notes: Meshy's rig's), metres.
 const HEIGHTS: Dictionary[String, float] = {
@@ -28,7 +35,39 @@ const HEIGHTS: Dictionary[String, float] = {
 const STANDS: Dictionary[String, String] = {
 	"snitch": "look_side",
 	"radio_ham": "working_device",
+	# Her arms folded before her, the cat on them (held: STILLS).
+	"granny": "idle_warden",
 }
+## A stand held still at this share of its clip (a pose, not a gesture).
+const STILLS: Dictionary[String, float] = {
+	"granny": 0.3,
+}
+
+## Slice 2: what each holds (HeldThings' kinds) - [kind, hand]: "Left", "Right"
+## or "Both" (between his hands).
+const HOLDS: Dictionary[String, Array] = {
+	"moonshiner": [[&"jug", "Right"]],
+	"queue_woman": [[&"string_bag", "Left"]],
+	"queue_man": [[&"case", "Right"]],
+	"queue_oldman": [[&"can", "Left"]],
+	"snitch": [[&"notebook", "Left"], [&"pencil", "Right"]],
+	"radio_ham": [[&"set", "Both"]],
+	"foreman": [[&"spanner", "Right"]],
+	"storekeeper": [[&"ledger", "Left"], [&"keys", "Right"]],
+	"lecturer": [[&"pointer", "Right"], [&"charter", "Left"]],
+	"granny": [[&"cat", "Both"]],
+}
+## A held thing's grip this far below the wrist (the palm), metres.
+const PALM := 0.07
+const HELD_THINGS := preload("res://art/held_things.gd")
+const GRANNY_CAT := preload("res://art/granny_cat.gd")
+
+## His held things: [thing, bones (1 or 2)].
+var held: Array[Array] = []
+## His time (the cat's breath and tail by it).
+var _time: float = 0.0
+## His stand held still (STILLS): not played on by the base's frames.
+var _still: bool = false
 
 ## The clips made, by model and clip (each skeleton's rest its own).
 static var _made: Dictionary = {}
@@ -60,7 +99,8 @@ func _take_model(scene: Node3D) -> void:
 	super._take_model(scene)
 	if not has_model() or skeleton == null or animation_player == null:
 		return
-	_lift()
+	_lift(model)
+	_hold()
 	var stand: String = STANDS.get(String(model_name), DEFAULT_CLIP)
 	var clip := _clip(stand)
 	if clip == null and stand != DEFAULT_CLIP:
@@ -75,12 +115,19 @@ func _take_model(scene: Node3D) -> void:
 	walk_animation = idle_animation
 	run_animation = idle_animation
 	_apply_movement(true)
+	if STILLS.has(String(model_name)):
+		# Held at its pose: played with no blend, sought there, paused (a paused
+		# blend never ends).
+		animation_player.play(idle_animation, 0.0)
+		animation_player.seek(clip.length * STILLS[String(model_name)], true)
+		animation_player.pause()
+		_still = true
 
 
 ## Nothing played till his stand is in his player (the base plays its walk at
 ## its model's taking, before his clip is made).
 func _apply_movement(force: bool) -> void:
-	if animation_player != null and not animation_player.has_animation(idle_animation):
+	if _still or (animation_player != null and not animation_player.has_animation(idle_animation)):
 		return
 	super._apply_movement(force)
 
@@ -103,23 +150,77 @@ func _clip(clip_name: String) -> Animation:
 	return clip
 
 
-## His paint lifted LIFT: each mesh one lifted copy of its material, kept as the
-## meshes' own (ArtToon makes it toon now and through the scene's mode switches).
-func _lift() -> void:
-	for node in model.find_children("*", "MeshInstance3D", true, false):
+## The paint under `root` lifted LIFT (his model, his cat): each mesh one lifted
+## copy of its material, kept as the meshes' own (ArtToon makes it toon now and
+## through the scene's mode switches), warm.
+func _lift(root: Node3D, tint: Color = LIFT) -> void:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null or mesh.mesh.get_surface_count() == 0:
 			continue
 		var source := mesh.mesh.surface_get_material(0) as BaseMaterial3D
 		if source == null:
 			continue
-		if not _lifted.has(source):
+		var key := [source, tint]
+		if not _lifted.has(key):
 			var lifted := source.duplicate() as BaseMaterial3D
 			# Not the source's toon (ArtToon keeps it in the material's metadata).
-			for key in lifted.get_meta_list():
-				lifted.remove_meta(key)
-			lifted.albedo_color = Color(source.albedo_color.r * LIFT, source.albedo_color.g * LIFT, source.albedo_color.b * LIFT, source.albedo_color.a)
-			_lifted[source] = lifted
-		mesh.material_override = _lifted[source]
-		mesh.set_meta(ArtToon.META_OVERRIDE, _lifted[source])
-	ArtToon.apply(model, ArtToon.mode)
+			for meta in lifted.get_meta_list():
+				lifted.remove_meta(meta)
+			lifted.albedo_color = Color(source.albedo_color.r * tint.r, source.albedo_color.g * tint.g, source.albedo_color.b * tint.b, source.albedo_color.a)
+			_lifted[key] = lifted
+		mesh.material_override = _lifted[key]
+		mesh.set_meta(ArtToon.META_OVERRIDE, _lifted[key])
+		# The first toon's surfaces off (AllyLook.warm warms a surface's toon first,
+		# hidden under the override).
+		for surface in mesh.get_surface_override_material_count():
+			mesh.set_surface_override_material(surface, null)
+	# Warm after every apply (a mode's change makes his toons anew).
+	root.set_meta(ArtToon.META_AFTER, Callable(AllyLook, &"warm"))
+	ArtToon.apply(root, ArtToon.mode)
+
+
+## Slice 2: his things in his hands (HOLDS) - each by its hand's palm, upright,
+## his way (each frame: _process), not on the bone's own axes (Meshy's rigs each
+## their own).
+func _hold() -> void:
+	for pair: Array in HOLDS.get(String(model_name), []):
+		var thing := GRANNY_CAT.make() if pair[0] == &"cat" else HELD_THINGS.make(pair[0])
+		if thing == null:
+			continue
+		if pair[0] == &"cat":
+			ArtToon.attach(thing)
+			_lift(thing, CAT_LIFT)
+		var bones: Array[int] = []
+		for side: String in (["Left", "Right"] if pair[1] == "Both" else [pair[1]]):
+			var bone := skeleton.find_bone("mixamorig_%sHand" % side)
+			if bone >= 0:
+				bones.append(bone)
+		if bones.is_empty():
+			thing.free()
+			continue
+		add_child(thing)
+		held.append([thing, bones])
+	_place_held()
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	_place_held()
+	_time += delta
+	for pair: Array in held:
+		if (pair[0] as Node3D).name == &"Held_cat":
+			GRANNY_CAT.animate(pair[0], _time)
+
+
+func _place_held() -> void:
+	if held.is_empty() or skeleton == null:
+		return
+	var turn := Basis(Vector3.UP, global_rotation.y)
+	for pair: Array in held:
+		var thing := pair[0] as Node3D
+		var grip := Vector3.ZERO
+		for bone: int in pair[1]:
+			grip += skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+		grip /= float((pair[1] as Array).size())
+		thing.global_transform = Transform3D(turn, grip + Vector3.DOWN * PALM)

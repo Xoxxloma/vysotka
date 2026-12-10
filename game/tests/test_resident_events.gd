@@ -144,12 +144,18 @@ func test_the_event_room_no_fight_its_door_open_the_resident_in_his_own_picture(
 		var mesh := node as MeshInstance3D
 		if mesh.get_parent() != null and mesh.get_parent().name == "Thing":
 			continue
+		# Task 35.7: the things in his hands (HeldThings) their own paints.
+		var in_hand := false
+		for up in [mesh.get_parent(), mesh.get_parent().get_parent() if mesh.get_parent() != null else null]:
+			in_hand = in_hand or (up != null and String(up.name).begins_with("Held_"))
+		if in_hand:
+			continue
 		var toon := mesh.material_override as ShaderMaterial
 		check(toon != null or ArtToon.mode == ArtToon.Mode.OFF, "§8ш.7 a toon material")
 		if toon != null:
 			# Task 35.7 (the lead: §8ш.7's grey off): his own picture, lifted over the enemies'.
 			var colour: Color = toon.get_shader_parameter(&"albedo_color")
-			check(colour.r > 1.2 and absf(colour.r - colour.g) < 0.05, "35.7 his paint lifted: %s" % colour)
+			check(colour.r > 1.2 and colour.r > colour.b, "35.7 his paint lifted, warm: %s" % colour)
 			check(bool(toon.get_shader_parameter(&"use_texture")), "35.7 his own picture")
 	return true
 
