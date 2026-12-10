@@ -8,7 +8,7 @@
 ## «Синапс» +1 dash; «Рефлекс Палова» the series' interval and the finisher's pause
 ## / 1.2; «Тяга Кораблева» the run x 1.15; «Туполинский разгон» the dash x 1.5 (5.25
 ## m in the dash's time, 0.2 s by rules 8g.13); «Гидравлика» the hero's push x 1.4; «Циатим-46» the drum's cooldown
-## x 0.8; «Демпфер» what he takes x 0.85; «Препарат Н-7» the gains of psychosis x
+## x 0.867 (§8яс, on both steps of the styles - the lead 10 Dec; x 0.8 before); «Демпфер» what he takes x 0.85; «Препарат Н-7» the gains of psychosis x
 ## 0.75; «Без тормозов» damage x 1.35 and gains x 1.25. 12: «Разгон» never offered.
 ##
 ## The code (game-developer's slice 8.1): Upgrades (candidates, draw, apply, clear) -
@@ -18,10 +18,11 @@
 ## PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-## The column «Раз» of rules 8b.16 (0: no limit).
+## The column «Раз» of rules 8b.16 (0: no limit); §8яс (on both steps): «Сыворотка» 2 (no limit before),
+## «Разгон» 2 (1 before).
 const TIMES := {
-	&"serum": 0, &"karepin": 2, &"servo": 1, &"synapse": 2, &"reflex": 2, &"thrust": 2, &"tupolin": 1,
-	&"windup": 1, &"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1,
+	&"serum": 2, &"karepin": 2, &"servo": 1, &"synapse": 2, &"reflex": 2, &"thrust": 2, &"tupolin": 1,
+	&"windup": 2, &"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1,
 	&"n7": 2, &"nobrakes": 1,
 }
 
@@ -44,6 +45,8 @@ const RANGE := 2.2
 const INTERVAL := 0.28
 const FINISHER_PAUSE := 0.45
 const COOLDOWN := 6.0
+## «Циатим-46» a card at the power 1 (§8яс, on both steps; 0.8 before).
+const TSIATIM := 0.867
 ## The creep's body (its capsule, 0.4 m): the fists reach the body, rules 2.1.
 const CREEP_RADIUS := 0.4
 
@@ -94,6 +97,30 @@ static func catalog_upgrades() -> Dictionary:
 	return out
 
 
+## The catalog's cards of step 2 of the styles (§8яс.11): the «…» of the first sentence of its paragraph «Карты
+## шага 2» in «Улучшения» (the next names the old cards changed on both steps).
+static func catalog_step2() -> Array[String]:
+	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
+	var out: Array[String] = []
+	var inside := false
+	for line in text.split("\n"):
+		if line.begins_with("## "):
+			inside = line.strip_edges() == "## Улучшения"
+			continue
+		if not inside or not line.begins_with("Карты шага 2"):
+			continue
+		var stop := line.find(". ")
+		var sentence := line.substr(0, stop) if stop > 0 else line
+		var at := sentence.find("«")
+		while at >= 0:
+			var close := sentence.find("»", at)
+			if close < 0:
+				break
+			out.append(sentence.substr(at + 1, close - at - 1))
+			at = sentence.find("«", close)
+	return out
+
+
 ## An effect line as the catalog and a card may write it alike: the footnote star, a
 ## capital first letter, a final full stop and a space before «%» set aside.
 static func plain(line: String) -> String:
@@ -101,10 +128,18 @@ static func plain(line: String) -> String:
 	return out.substr(0, 1).to_lower() + out.substr(1)
 
 
-## 16: each upgrade's card - the catalog's name and its line of effect.
+## 16: each upgrade's card - the catalog's name and its line of effect. §8яс (the lead): at step 1 of the styles
+## the catalog's table but its paragraph «Карты шага 2»; at step 2 (upgrade/styles_step 2) the whole table, each
+## card of the step's pool (Upgrades.pool) by its title and line.
 func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 	await _setup(8340)
-	var catalog := catalog_upgrades()
+	var whole := catalog_upgrades()
+	var step2 := catalog_step2()
+	check(not step2.is_empty(), "control: the catalog's paragraph «Карты шага 2»: %s" % [step2])
+	var catalog := whole.duplicate()
+	for title in step2:
+		check(whole.has(title), "control: «%s» of «Карты шага 2» in the table" % title)
+		catalog.erase(title)
 	var times_now := _times()
 	check_eq(catalog.size(), times_now.size(), "control: the catalog lists %d upgrades" % times_now.size())
 	var titles: Array = []
@@ -116,6 +151,15 @@ func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 		var line := plain(String(card.get("line", "")))
 		if catalog.has(title):
 			check_eq(line, plain(String(catalog[title])), "§8b.16 «%s»: the catalog's line of effect" % title)
+	# Step 2: the whole table, the step's pool by its names. Their lines by the power (the catalog's column at the
+	# power 1) once their owners' effects are in (game-developer-3: the framework e5434572 lays the game's column).
+	knob(&"upgrade/styles_step", 2.0)
+	var pool: Array = _up().call(&"pool")
+	check_eq(pool.size(), whole.size(), "§8яс.11 at step 2 the pool is the catalog's whole table (%d)" % whole.size())
+	for id: StringName in pool:
+		var title := String((_up().call(&"card", id) as Dictionary).get("title", ""))
+		check(whole.has(title), "§8яс.11 «%s» (%s) of step 2's pool is a name of the catalog" % [title, id])
+	unknob(&"upgrade/styles_step")
 	await finish()
 	return true
 
@@ -198,7 +242,6 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 		check(not _candidates({id: times}).has(id), "§8b.14 «%s» taken %d times (its «Раз») is not offered" % [id, times])
 		if times > 1:
 			check(_candidates({id: times - 1}).has(id), "§8b.14 «%s» taken %d times may come again" % [id, times - 1])
-	check(_candidates({&"serum": 40}).has(&"serum"), "§8b.16 the serum has no limit: offered after 40")
 	# «Раз» alone, the caps out of the way: «Карепин» x2 and «Циатим-46» x2 reach
 	# their caps exactly, which would hide their limit of 2.
 	knob(&"reward/punch_max", 1.0)
@@ -208,9 +251,9 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 		check(not _candidates({id: 2}).has(id), "§8b.14 «%s» twice (its «Раз») is not offered, the caps away" % id)
 	unknob(&"reward/punch_max")
 	unknob(&"reward/drum_cooldown_min")
-	# «Циатим-46» at the cap: with the floor at 5 s one makes 6 s into 4.8, under it.
-	check(_candidates({&"tsiatim": 1}).has(&"tsiatim"), "control: one «Циатим-46» (4.8 s) leaves room for the second")
-	knob(&"reward/drum_cooldown_min", 5.0)
+	# «Циатим-46» at the cap: with the floor at 5.3 s one makes 6 s into 5.2, under it.
+	check(_candidates({&"tsiatim": 1}).has(&"tsiatim"), "control: one «Циатим-46» (5.2 s) leaves room for the second")
+	knob(&"reward/drum_cooldown_min", 5.3)
 	check(not _candidates({&"tsiatim": 1}).has(&"tsiatim"), "§8b.14 «Циатим-46» at the cap of the drum is not offered")
 	unknob(&"reward/drum_cooldown_min")
 	# The draws: three different of what may come, never «Разгон».
@@ -341,11 +384,11 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	check_near(await _finisher_push(), 12.0, "control: a finisher pushes 12 m/s", 0.01)
 	_apply({&"hydraulics": 1})
 	check_near(await _finisher_push(), 16.8, "§8b.16 «Гидравлика»: 12 x 1.4 = 16.8 m/s - with the friction 1.96 times as far", 0.01)
-	# «Циатим-46»: 6 s x 0.8; twice 3.84 - the cap holds 4 s.
+	# «Циатим-46»: 6 s x 0.867; twice 4.51, over the cap's 4 s (§8яс: 3.84 held at 4 before).
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
-	for row: Array in [[{}, COOLDOWN, "control: a shot's cooldown 6 s"], [{&"tsiatim": 1}, 4.8, "§8b.16 «Циатим-46»: 6 x 0.8 = 4.8 s"],
-			[{&"tsiatim": 2}, 4.0, "§8b.15 «Циатим-46» twice: 3.84 held at 4 s"]]:
+	for row: Array in [[{}, COOLDOWN, "control: a shot's cooldown 6 s"], [{&"tsiatim": 1}, COOLDOWN * TSIATIM, "§8b.16 «Циатим-46»: 6 x 0.867 = 5.2 s"],
+			[{&"tsiatim": 2}, COOLDOWN * TSIATIM * TSIATIM, "§8b.15 «Циатим-46» twice: 4.51, over the cap's 4 s"]]:
 		_apply(row[0])
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
