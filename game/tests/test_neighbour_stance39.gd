@@ -145,7 +145,9 @@ func test_his_room_says_where_he_faces_and_his_things_stand() -> bool:
 	check(thing != null, "control: the queue's thing")
 	if thing != null:
 		check(thing.global_position.is_equal_approx(Vector3(-2.5, 0.0, 1.0)), "§8яр.1 his thing at his room's spot: %s" % thing.global_position)
-		check_near(thing.rotation.y, deg_to_rad(-90.0), "§8яр.1 its turn the room's", 0.001)
+		# A kit's yaw (ObstacleLook: turned by its minus) - -90 faces east, +X.
+		var front := thing.global_basis * Vector3.BACK
+		check(front.dot(Vector3.RIGHT) > 0.99, "§8яр.1 its turn the room's, a kit's: yaw -90 faces east: %s" % front)
 		check(thing.is_in_group(Resident.THINGS_GROUP), "39.4 his thing in neighbour_things")
 	var ahead := -(who.get_node(^"Look") as Node3D).global_basis.z
 	var want := Vector3(3.0 - 1.5, 0.0, -2.0 + 1.5).normalized()

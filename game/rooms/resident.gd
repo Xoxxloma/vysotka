@@ -37,8 +37,9 @@ const THING_SIDE := 0.9
 const COMPANION_STEP := 0.85
 ## Task 39 (§8яр.1, each neighbour a room of his own, game-developer's): his room's
 ## say in its layout's meta, in the room's floor (Vector2): the point he faces
-## (none: the hero's way in), his thing's spot and turn (degrees, a kit's yaw: 0
-## to +Z; Vector2.INF - the room's own, none of his), the second thing's, those
+## (none: the hero's way in), his thing's spot and turn (degrees, a kit's yaw turned
+## by its minus as ObstacleLook's: 0 faces +Z, -90 east; Vector2.INF - the room's
+## own, none of his), the second thing's, those
 ## with him (in line to the point he faces, each facing it). None: as before.
 const FACE_META := &"resident_face"
 const THING_META := &"thing_spot"
@@ -164,7 +165,7 @@ func _add_thing(at: Vector3) -> void:
 		_thing = null
 		return
 	_thing.position = Vector3(spot.x, position.y, spot.y)
-	_thing.rotation.y = deg_to_rad(float(_room_meta(THING_YAW_META, 0.0)))
+	_thing.rotation.y = deg_to_rad(-float(_room_meta(THING_YAW_META, 0.0)))
 	add_sibling.call_deferred(_thing)
 	# Task 35.7: the epoch's overlays on it; a second thing beyond it.
 	Overlays.dress_thing(_thing, ResidentEvents.THING_OVERLAYS.get(id, []), hash([id, &"overlays"]), 2)
@@ -176,7 +177,7 @@ func _add_thing(at: Vector3) -> void:
 			_beside.name = "Beside"
 			_beside.add_to_group(THINGS_GROUP)
 			_beside.position = Vector3(beside_spot.x, position.y, beside_spot.y)
-			_beside.rotation.y = deg_to_rad(float(_room_meta(BESIDE_YAW_META, 0.0)))
+			_beside.rotation.y = deg_to_rad(-float(_room_meta(BESIDE_YAW_META, 0.0)))
 			add_sibling.call_deferred(_beside)
 
 
