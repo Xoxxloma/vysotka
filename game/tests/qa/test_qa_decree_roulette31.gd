@@ -2,12 +2,13 @@
 ##   - the drum reloads twice as fast (decree/roulette_reload 0.5 of the time); the fists' blows (the series and
 ##     the strong blow) half as strong (decree/roulette_fists 0.5); the throws and the dash's strike as ever;
 ##   - each shot a chamber drawn at random: the active ones and the cursed one (if open); never an empty or a
-##     sealed one; a passive drawn - a misfire as ever; the cursed one's weight decree/roulette_cursed_weight 1
-##     (2 - «рулетка на максимум»).
+##     sealed one; never a passive one (38.2, the author 10 Dec, question 50: «только стреляющие»); the cursed
+##     one's weight decree/roulette_cursed_weight 1 (2 - «рулетка на максимум»).
 ## By F1 (decree/force at the roulette's place in the game's order: 5, 4 since 8yap.1) in tier 2's first fighting room, kept in its fight by a creep standing in its corner.
 ## The knobs' values against their bases (the decree's modifiers); a punch on a creep by the keys; the draw
 ## asked 400 times as the drum asks it before a shot (DrumController.draw(drum, rng), game-developer's):
-## never empty, the cursed one only open, its share by its weight - 1, then 2.
+## never empty (no module - the old drum's empty module chambers too), never passive, the cursed one only open,
+## its share among the firing ones by its weight - 1, then 2 (game-developer's 38.2 patch, r38c).
 extends "res://tests/qa/qa_base.gd"
 
 const HALF := 0.5
@@ -55,6 +56,14 @@ func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
 		# As the room found it (the cursed one empty at a run's start: an empty chamber, never drawn), then with
 		# a glitch loaded in it (open and charged: drawn by its weight) - the lead after the step-1 red.
 		var inner: Drum = drum.drum
+		# A passive put into an empty module chamber (38.2: never drawn - the room's drum has none of its own).
+		var passive_at := -1
+		for chamber in inner.chamber_count():
+			if passive_at < 0 and chamber != inner.black_chamber() and inner.module_at(chamber) == ModuleDb.NONE:
+				passive_at = chamber
+		if passive_at >= 0 and not ModuleDb.passive_ids().is_empty():
+			drum.install(passive_at, ModuleDb.passive_ids()[0])
+		check(passive_at >= 0 and inner.is_passive_chamber(passive_at), "control: a passive in an empty chamber for 38.2's draws")
 		for loaded_glitch: bool in [false, true]:
 			if loaded_glitch:
 				if inner.sealed:
@@ -146,24 +155,28 @@ func _check_draws(weight: float) -> void:
 	var open := inner.glitch_loaded and not inner.sealed
 	var loaded := 0
 	for chamber in inner.chamber_count():
-		if chamber != black and not inner.is_empty_chamber(chamber):
+		if chamber != black and inner.module_at(chamber) != ModuleDb.NONE and not inner.is_passive_chamber(chamber):
 			loaded += 1
 	var empties := 0
 	var cursed := 0
+	var passives := 0
 	for n in DRAWS:
 		var chamber := int(drum.draw.call(inner, rng))
 		if chamber == black:
 			cursed += 1
-		elif chamber < 0 or chamber >= inner.chamber_count() or inner.is_empty_chamber(chamber):
+		elif chamber < 0 or chamber >= inner.chamber_count() or inner.module_at(chamber) == ModuleDb.NONE:
 			empties += 1
+		elif inner.is_passive_chamber(chamber):
+			passives += 1
 	check(empties == 0, "§8ям.10 (weight %.0f) never an empty chamber: %d of %d" % [weight, empties, DRAWS])
+	check(passives == 0, "38.2 (weight %.0f) never a passive chamber: %d of %d" % [weight, passives, DRAWS])
 	if not open:
 		check(cursed == 0, "§8ям.10 (weight %.0f) the cursed chamber not open - never drawn: %d" % [weight, cursed])
 	else:
 		var want := weight / (float(loaded) + weight)
 		var share := float(cursed) / float(DRAWS)
 		check(absf(share - want) <= 0.06, "§8ям.10 the cursed one's weight %.0f: %.2f of the draws (%d loaded: %.2f)" % [weight, share, loaded, want])
-	print("NOTE §8ям.10 weight %.0f: %d loaded, cursed open %s, drawn %d of %d" % [weight, loaded, open, cursed, DRAWS])
+	print("NOTE §8ям.10 weight %.0f: %d loaded, cursed open %s, drawn %d of %d, passives drawn %d" % [weight, loaded, open, cursed, DRAWS, passives])
 
 
 ## Tier 2 with decree/force: up the stairs, to the first room `id` takes, the room quiet but its fight on (a
