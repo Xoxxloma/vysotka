@@ -50,6 +50,20 @@ func _start_event(layout: RoomLayout) -> void:
 	d._arena.add_child(d._resident)
 	d._resident.face(Vector3(layout.player_spawn.x - spot.x, 0.0, layout.player_spawn.y - spot.y))
 	d._resident.talk_asked.connect(d._on_resident_talk)
+	if d._event_id == ResidentEvents.STRAY_THING:
+		_stray_board()
+
+
+## Task 37.1 (§8ш.7): the stray thing's room - one of the Housekeeper's board lines
+## (NeighbourTalks.stray_board_line) first on the room's boards as it is entered.
+func _stray_board() -> void:
+	var text := NeighbourTalks.stray_board_line(d.run.rng(RunDirector.STREAM_TIER + 16))
+	if text.is_empty():
+		return
+	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
+		if d._arena.is_ancestor_of(board) and board is LedBoard:
+			(board as LedBoard).queue.push_front(text)
+	d._room_info["stray_board"] = text
 
 
 ## A point of free floor near the room's middle, a body and his thing wide; the
@@ -80,16 +94,24 @@ func _drop_resident() -> void:
 	d._event_id = &""
 
 
-## E by him: his lines, then the deals.
+## E by him: his lines, then the deals. Task 37.1: a neighbour's - his meeting talk
+## the first time of all the runs (heard once its last line passed), a greeting
+## after (NeighbourTalks); the stray thing's its lines as before.
 func _on_resident_talk() -> void:
 	if d.resident() == null or d.resident().talked or d.resident_talk() != null:
 		return
+	var id := d._event_id
 	if d._resident_talk == null or not is_instance_valid(d._resident_talk):
 		d._resident_talk = ResidentTalk.new()
 		d._resident_talk.name = "ResidentTalk"
 		d.add_child(d._resident_talk)
 		d._resident_talk.lines_done.connect(d._offer_event)
-	d._resident_talk.start(Strings.of(ResidentEvents.key(d._event_id, "NAME", d._event_stray)), ResidentEvents.lines(d._event_id, d._event_stray), d._player)
+		d._resident_talk.talk_heard.connect(func() -> void: NeighbourTalks.set_heard(id))
+	var title := Strings.of(ResidentEvents.key(id, "NAME", d._event_stray))
+	if NeighbourTalks.is_neighbour(id):
+		d._resident_talk.start_lines(title, NeighbourTalks.opening(id, d.run.rng(RunDirector.STREAM_TIER + 17)), d._player)
+	else:
+		d._resident_talk.start(title, ResidentEvents.lines(id, d._event_stray), d._player)
 
 
 ## §8ш.3 with §8ш.6: the rows of the event of the room - [{id, text, on}] (its

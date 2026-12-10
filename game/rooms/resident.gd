@@ -213,6 +213,9 @@ func face(direction: Vector3) -> void:
 		with_him.position = spot
 		var toward := thing_at - spot
 		with_him.face(toward.normalized() if toward.length() > 0.05 else ahead)
+		# Task 37.1: the event's name over the companion it is (ResidentEvents.NAMED).
+		if _name != null and String(with_him.name) == "With_%s" % ResidentEvents.NAMED.get(id, ""):
+			_name.position = spot + Vector3(0.0, NAME_HEIGHT, 0.0)
 
 
 ## `at` (his own space) free floor a body wide, off the others' spots and the doorways.

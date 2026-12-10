@@ -41,6 +41,11 @@ const MODELS: Dictionary[StringName, String] = {
 const COMPANIONS: Dictionary[StringName, Array] = {
 	QUEUE: ["queue_man", "queue_oldman"],
 }
+## Task 37.1: the companion the event's name is (its plate over him, not the
+## resident): the queue's «Крайний» the old man with the can - he sells the place.
+const NAMED: Dictionary[StringName, String] = {
+	QUEUE: "queue_oldman",
+}
 ## The thing each stands by (a prop of the house): [prop, size]. Task 35.7
 ## (slice 3, the author's picks): the moonshine's still, the radio ham's mast,
 ## the foreman's tribune, the red corner's stand - their own props.
@@ -104,6 +109,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"event/off_shift/hp": 20.0,
 	&"event/off_shift/fists": 10.0,
 	&"event/stray_thing/psychosis": 10.0,
+	## Task 37.1 (NeighbourTalks): 1 - a neighbour's first meeting of all the runs
+	## his meeting talk; 0 - his greeting at once (TestCase 0).
+	&"event/meeting_talks": 1.0,
 }
 
 

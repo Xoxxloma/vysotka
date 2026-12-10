@@ -179,6 +179,7 @@ ModuleDb
 ModuleDef
 ModuleEffects
 ModulePickup
+NeighbourTalks
 NeonGlow
 NeonKits
 NeonLook

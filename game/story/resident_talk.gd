@@ -3,12 +3,16 @@
 ## has none), his 1-2 lines typed one after another: E the rest of a line, then
 ## the next; after the last, lines_done (the director offers the deals). The
 ## line after a deal (after()): shown till E or AFTER_SEC, then finished. While
-## it lasts the hero has no control.
+## it lasts the hero has no control. Task 37.1 (start_lines, NeighbourTalks): a
+## speaker a line - the neighbour's, the queue's three, the hero's on his teal plate
+## (no portrait: the neighbours have none); talk_heard once E passes the line of
+## `heard_at` (the meeting talk's last).
 class_name ResidentTalk
 extends Node
 
 signal lines_done
 signal finished
+signal talk_heard
 
 const WHO := &"resident"
 const CHARS_PER_SEC := 60.0
@@ -18,6 +22,11 @@ const VOICE := Color(0.78, 0.8, 0.84)
 
 var title: String = ""
 var lines: Array[String] = []
+## Task 37.1: each line's speaker's plate ("" for `title`) and the hero's lines.
+var names: Array[String] = []
+var heroes: Array[bool] = []
+## The line whose passing makes the talk heard (-1: none).
+var heard_at: int = -1
 var index: int = 0
 var _player: Node
 var _typed: float = 0.0
@@ -30,6 +39,9 @@ var _waiting: bool = false
 func start(p_title: String, p_lines: Array[String], player: Node) -> void:
 	title = p_title
 	lines = p_lines
+	names.clear()
+	heroes.clear()
+	heard_at = -1
 	_player = player
 	index = 0
 	_typed = 0.0
@@ -44,8 +56,32 @@ func start(p_title: String, p_lines: Array[String], player: Node) -> void:
 	_show()
 
 
+## Task 37.1: `entries` ({text, name, hero, heard}: NeighbourTalks.opening) said in
+## turn, each by its speaker; then as start().
+func start_lines(p_title: String, entries: Array[Dictionary], player: Node) -> void:
+	var texts: Array[String] = []
+	var speakers: Array[String] = []
+	var hero_lines: Array[bool] = []
+	var last_heard := -1
+	for k in entries.size():
+		texts.append(String(entries[k].get("text", "")))
+		speakers.append(String(entries[k].get("name", "")))
+		hero_lines.append(bool(entries[k].get("hero", false)))
+		if bool(entries[k].get("heard", false)):
+			last_heard = k
+	start(p_title, texts, player)
+	names = speakers
+	heroes = hero_lines
+	heard_at = last_heard
+	if _running:
+		_show()
+
+
 ## The line after a deal: shown, then finished.
 func after(text: String) -> void:
+	names.clear()
+	heroes.clear()
+	heard_at = -1
 	lines = [text] as Array[String]
 	index = 0
 	_typed = 0.0
@@ -103,6 +139,9 @@ func _process(delta: float) -> void:
 		return
 	index += 1
 	_typed = 0.0
+	if heard_at >= 0 and index > heard_at:
+		heard_at = -1
+		talk_heard.emit()
 	if index >= lines.size():
 		_lines_over()
 
@@ -112,9 +151,20 @@ func _lines_over() -> void:
 	lines_done.emit()
 
 
+## The speaker of the line now: his plate's name.
+func speaker() -> String:
+	return names[index] if index < names.size() and not names[index].is_empty() else title
+
+
+## True when the line now is the hero's.
+func hero_speaks() -> bool:
+	return index < heroes.size() and heroes[index]
+
+
 func _show() -> void:
+	var color := Palette.HERO if hero_speaks() else VOICE
 	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
-		(panel as TalkPanel).show_speaker(WHO, title, line(), int(_typed) if is_typing() else -1, "", VOICE)
+		(panel as TalkPanel).show_speaker(WHO, speaker(), line(), int(_typed) if is_typing() else -1, "", color)
 
 
 func _close() -> void:

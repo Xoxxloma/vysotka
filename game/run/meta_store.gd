@@ -526,7 +526,8 @@ const REACHES: Array[String] = ["t1", "trio", "t2"]
 
 
 ## Task 27 §3: F1 «сбросить услышанное» - what the three have said forgotten
-## (the section [talks]: the first meeting, the lines and talks heard).
+## (the section [talks]: the first meeting, the lines and talks heard); task 37.1:
+## the neighbours' meeting talks and greetings too (NeighbourTalks).
 static func reset_talks() -> void:
 	var config := _read()
 	if config.has_section(TALKS_SECTION):

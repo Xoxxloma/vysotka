@@ -67,7 +67,7 @@ const NOTE_DASH_CHECK_BUSY := "автотест рывка уже идёт"
 ## he comes in, the three speak by it); what the three have said forgotten.
 const TALK_TITLE := "Разговоры"
 const TALK_ENTER_TEXT := "в убежище с условием"
-const TALK_RESET_TEXT := "сбросить услышанное"
+const TALK_RESET_TEXT := "сбросить услышанное (трое и соседи)"
 const TALK_CONDITIONS: Array = [
 	[&"first", "первая встреча"], [&"after1", "после прорыва 1"], [&"after2", "после прорыва 2"],
 	[&"after3", "после прорыва 3"], [&"after4", "после прорыва 4"], [&"record", "рекорд"],
@@ -80,7 +80,8 @@ const TALK_CONDITIONS: Array = [
 ]
 ## The knobs a host turns most, by group, in this order: [group, [[key, caption], ...]].
 const MAIN_KEYS: Array = [
-	["Разговоры", [[&"talk/hero_answers", "Рыжий отвечает (1 да, 0 нет)"]]],
+	["Разговоры", [[&"talk/hero_answers", "Рыжий отвечает (1 да, 0 нет)"],
+		[&"event/meeting_talks", "соседи: разговор при первой встрече (0 — сразу приветствие)"]]],
 	["Громила", [
 		[&"brute/speed", "скорость"], [&"brute/slam_close", "круг вблизи (0 выкл.)"],
 		[&"brute/telegraph", "круг: замах"], [&"brute/recovery", "круг: пауза"],
