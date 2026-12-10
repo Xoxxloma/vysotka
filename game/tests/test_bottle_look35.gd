@@ -29,9 +29,10 @@ func _circle(at: Vector3, radius: float) -> PackedVector3Array:
 	return out
 
 
-## A tone's hue as the fire's: red-orange (0-0.11), well saturated.
+## A tone's hue as the enemy's fire: warm - red to yellow-orange (0-0.16) - and well
+## saturated (never «Керогаз»'s white-yellow).
 func _danger(color: Color) -> bool:
-	return (color.h <= 0.11 or color.h >= 0.97) and color.s >= 0.5
+	return (color.h <= 0.16 or color.h >= 0.97) and color.s >= 0.5
 
 
 func test_in_flight_as_it_breaks_and_over_its_puddle() -> bool:
@@ -73,8 +74,17 @@ func test_in_flight_as_it_breaks_and_over_its_puddle() -> bool:
 		check(fuel != null and fuel.shader == ChamberFx.FLAME_POOL, "§7а its fill burning fuel (the flame's shader), no red fill")
 		if fuel != null:
 			var body: Color = fuel.get_shader_parameter(&"flame_color")
-			check(body.h >= 0.05 and body.h <= 0.12 and body.v < 0.8, "§7а the fuel dark orange, not the danger's red: %s" % body)
+			check(body.h >= 0.05 and body.h <= 0.12 and body.s >= 0.6, "§7а the fuel orange, not the danger's red: %s" % body)
 		check(puddle.get_node_or_null(^"Rim") != null, "§7а a thin ring where it burns")
+		# The lead on 52cfadb9's frames: soft tongues (a sprite narrowing to its tip),
+		# yellow-orange at the root; the fuel's light on the floor.
+		if flames != null:
+			var sprite := flames.material_override as StandardMaterial3D
+			check(sprite != null and sprite.albedo_texture != null and sprite.billboard_mode == BaseMaterial3D.BILLBOARD_PARTICLES and sprite.billboard_keep_scale, "the tongues soft sprites facing the camera, their scale kept")
+			var root := flames.color_ramp.get_color(0)
+			check(root.h >= 0.08 and root.h <= 0.16 and root.v >= 0.95 and root.s >= 0.5, "their root bright yellow-orange: %s" % root)
+		var light := puddle.get_node_or_null(^"FuelLight") as OmniLight3D
+		check(light != null and light.light_energy > 1.0, "the fuel's warm light on the floor")
 	# The control: «Керогаз»'s flames (the hero's) white-yellow as they were.
 	var hero_fire := ChamberFx.flames(arena, Vector3.ZERO, 1.5, 1.0).get_node(^"Flames") as CPUParticles3D
 	check(not _danger(hero_fire.color_ramp.get_color(0)), "control: «Керогаз»'s fire not the danger's: %s" % hero_fire.color_ramp.get_color(0))

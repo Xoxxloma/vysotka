@@ -26,18 +26,28 @@ const SCORCH_AFTER := 4.0
 ## The puddle's flames over this share of its circle, denser and taller than
 ## «Керогаз»'s (the whole of it alight).
 const FLAMES_SHARE := 0.9
-const FLAMES := 190
-const TONGUE := Vector2(0.09, 0.8)
+const FLAMES := 170
+## The lead on 52cfadb9's frames (the tongues pale beige oblongs, not fire): each a
+## soft tongue - a camera-facing sprite narrowing to its tip, no straight edge
+## (tongue_texture) - this wide and tall; yellow-orange at its root, orange above,
+## bright (TONGUE_RAMP).
+const TONGUE := Vector2(0.42, 0.75)
 ## Its fuel: dark orange, a hot orange core (flame_pool.gdshader); its rim a thin
 ## warm ring where it burns.
-const FUEL_BODY := Color(0.66, 0.3, 0.06)
-const FUEL_CORE := Color(1.0, 0.58, 0.2)
+const FUEL_BODY := Color(0.9, 0.42, 0.08)
+const FUEL_CORE := Color(1.0, 0.74, 0.32)
+## Its light on the floor: warm, flickering with it.
+const FUEL_LIGHT := Color(1.0, 0.55, 0.2)
+const FUEL_LIGHT_ENERGY := 2.6
+const FUEL_LIGHT_UP := 0.7
 const RIM_COLOR := Color(1.0, 0.5, 0.12, 0.75)
 const RIM_WIDTH := 0.06
 ## The burning glass flung as it breaks.
 const SPARKS := 26
 const SPARK_SPEED := 4.5
 const SPARK_LIFE := 0.7
+
+static var _tongue: ImageTexture
 
 
 ## The danger's fire, root to tip: hot orange, red, a dark smoky red, gone.
@@ -124,13 +134,72 @@ static func flames(parent: Node, at: Vector3, radius: float, seconds: float) -> 
 	var holder := ChamberFx.flames(parent, at, radius * FLAMES_SHARE, seconds)
 	var fire := holder.get_node_or_null(^"Flames") as CPUParticles3D
 	if fire != null:
-		fire.color_ramp = fire_ramp()
+		fire.color_ramp = tongue_ramp()
 		fire.amount = FLAMES
-		fire.mesh = ChamberFx._tongue(TONGUE.x, TONGUE.y)
+		var quad := QuadMesh.new()
+		quad.size = TONGUE
+		quad.center_offset = Vector3(0.0, TONGUE.y * 0.5, 0.0)
+		fire.mesh = quad
+		fire.material_override = tongue_material()
 	var smoke := holder.get_node_or_null(^"Smoke") as CPUParticles3D
 	if smoke != null:
 		smoke.amount = 34
 	return holder
+
+
+## The puddle's tongues' colour, root to tip: bright yellow-orange, orange, a
+## dark red-orange fading out.
+static func tongue_ramp() -> Gradient:
+	var ramp := Gradient.new()
+	# Added over each other: their alpha low, or many grow white.
+	ramp.set_color(0, Color(1.0, 0.8, 0.3, 0.6))
+	ramp.set_color(1, Color(0.55, 0.14, 0.04, 0.0))
+	ramp.add_point(0.45, Color(1.0, 0.48, 0.1, 0.5))
+	ramp.add_point(0.8, Color(0.85, 0.26, 0.05, 0.22))
+	return ramp
+
+
+## A tongue sprite: facing the camera (its scale kept: the particles' own), added
+## (it glows), its colour the particle's, its shape tongue_texture's.
+static func tongue_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.vertex_color_use_as_albedo = true
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.billboard_keep_scale = true
+	material.albedo_texture = tongue_texture()
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+
+## A flame's tongue, white on clear: wide and soft at its root, narrowing to its
+## tip, its edges soft - made once (a texture a puddle would cost a frame).
+static func tongue_texture() -> ImageTexture:
+	if _tongue != null:
+		return _tongue
+	var size := Vector2i(32, 64)
+	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	for y in size.y:
+		var up := 1.0 - float(y) / float(size.y - 1)
+		var half := lerpf(0.48, 0.04, pow(up, 1.15))
+		var fade := smoothstep(0.0, 0.14, up) * (1.0 - smoothstep(0.7, 1.0, up))
+		for x in size.x:
+			var across := absf(float(x) / float(size.x - 1) - 0.5)
+			var alpha := (1.0 - smoothstep(half * 0.35, half, across)) * fade
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	_tongue = ImageTexture.create_from_image(image)
+	return _tongue
+
+
+## The puddle's fire flickering (0..1): its fuel's fade, its light.
+static func flicker(puddle: Node3D, material: ShaderMaterial, share: float) -> void:
+	if material != null:
+		material.set_shader_parameter(&"fade", lerpf(0.8, 1.0, share))
+	var light := puddle.get_node_or_null(^"FuelLight") as OmniLight3D
+	if light != null:
+		light.light_energy = FUEL_LIGHT_ENERGY * lerpf(0.75, 1.0, share)
 
 
 ## The puddle's fuel burning over `outline` (round `centre`, `radius`) under
@@ -179,4 +248,12 @@ static func fuel(puddle: Node3D, centre: Vector3, outline: PackedVector3Array, r
 	rim.material_override = rim_material
 	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	puddle.add_child(rim)
+	var light := OmniLight3D.new()
+	light.name = "FuelLight"
+	light.light_color = FUEL_LIGHT
+	light.light_energy = FUEL_LIGHT_ENERGY
+	light.omni_range = radius * 2.2
+	light.shadow_enabled = false
+	light.position = Vector3(centre.x, floor_y + FUEL_LIGHT_UP, centre.z)
+	puddle.add_child(light)
 	return material

@@ -16,8 +16,6 @@ const FLOOR_Y := 0.03
 const EYE_HEIGHT := 1.0
 const MAX_VICTIMS := 32
 ## The fire is a danger: the red of danger, a little warmer, flickering.
-## Its fuel's flicker: the flame shader's fade between this and 1.
-const FADE_LOW := 0.8
 const FLICKER_HZ := 6.0
 const TIME_EPSILON := 0.00001
 
@@ -75,7 +73,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var flicker := 0.5 + 0.5 * sin(_elapsed * TAU * FLICKER_HZ)
-	_material.set_shader_parameter(&"fade", lerpf(FADE_LOW, 1.0, flicker))
+	FireBottle.BOTTLE_LOOK.flicker(self, _material, flicker)
 
 
 ## Seconds the puddle has burned.
