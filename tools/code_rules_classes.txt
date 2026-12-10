@@ -245,6 +245,7 @@ ShiftBoard
 Shock
 ShockLook
 Shooter
+ShooterEffects
 ShooterLook
 ShootingRange
 ShotCaption

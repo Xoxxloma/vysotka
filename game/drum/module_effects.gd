@@ -775,7 +775,7 @@ func _arena() -> Arena:
 
 
 func _preset_tune(key: StringName) -> float:
-	return Tuning.f(key, PRESET_TUNING[key])
+	return Tuning.f(key, PRESET_TUNING[key]) * ShooterEffects.reach_of(key)  # §8яс.11: «Дальнобой»'s metres
 
 
 # --- the modules ---------------------------------------------------------------
@@ -1515,7 +1515,7 @@ func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float,
 	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox
 	if hurtbox == null:
 		return false
-	amount *= _cast_scale
+	amount *= _cast_scale * ShooterEffects.damage_scale(tag)  # §8яс.11: «Калибр», the shop's
 	# Rules §8ц.3 (task 21): the house's guard against this module.
 	if HouseGuard.against(enemy, tag):
 		match tag:
@@ -1563,7 +1563,7 @@ func _aim() -> Vector3:
 
 
 func _tune(key: StringName) -> float:
-	return Tuning.f(key, TUNING[key])
+	return Tuning.f(key, TUNING[key]) * ShooterEffects.reach_of(key)  # §8яс.11: «Дальнобой»'s metres
 
 
 static func _flat(point: Vector3) -> Vector3:

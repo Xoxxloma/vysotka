@@ -405,7 +405,7 @@ func charge_by_fists(hits: int) -> float:
 ## it `drum/skip_lock` (skip_locked). Not with one chamber to stand on: nothing,
 ## no pause.
 func loop_skip() -> bool:
-	if not is_loop() or not can_act() or drum.loaded_chambers().size() <= 1:
+	if not is_loop() or not can_act() or drum.loaded_chambers().size() <= 1 or ShooterEffects.q_blocked():  # §8яс.12: «Лента» no Q
 		return _deny()
 	var passive := drum.is_passive_chamber(drum.shot_chamber(true))
 	var result := drum.step(true)

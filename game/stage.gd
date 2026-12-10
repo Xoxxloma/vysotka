@@ -28,6 +28,7 @@ class DrumRig:
 	var psychosis: PsychosisLoop
 	## Rules §8яо.4-5 (task 34): the run's dash upgrades (dash_upgrades.gd).
 	var dash_ups: Node3D
+	var shooter: ShooterEffects
 
 
 ## Where the camera focus may travel so the view never shows the void outside the
@@ -91,6 +92,11 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	var style := STYLE_EFFECTS.new()
 	style.call(&"setup", player, rig.effects, rig.drum)
 	parent.add_child(style)
+	# Rules §8яс.11-12 (task 44.5, step 2): the shooter's cards and chambers in the fight.
+	rig.shooter = ShooterEffects.new()
+	rig.shooter.name = "ShooterEffects"
+	parent.add_child(rig.shooter)
+	rig.shooter.setup(rig.drum, rig.effects, player)
 	# Rules §3а: the drum on the hero's forearm turns with every shot.
 	if player != null:
 		DrumArm.attach(player, rig.drum)
