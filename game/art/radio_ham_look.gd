@@ -49,7 +49,23 @@ func _seat_me() -> void:
 		add_child(seat)
 	radio = HELD_THINGS.make(SET_KIND)
 	if radio != null:
+		as_prop(radio)
 		add_child(radio)
 		# Its bottom on the table's top (made held by its middle: its origin its centre).
 		var box := HELD_THINGS._bounds(radio, Transform3D.IDENTITY)
 		radio.position = Vector3(under.x, desk_top - box.position.y, under.z - SET_AHEAD)
+
+
+## Task 40.12 (the author on the second tour: «обводка приемника очень черная и
+## выделяется»): his set on the table is a prop of his room, as the scope beside it
+## on the desk (KitItem's) - its model's own paint lifted as every prop's
+## (PropLight.lift), its shadow on the table, no toon. A held thing's toon is the
+## figures' (ArtToon's INK): an ink line round it 2 px wide, and its sides turned
+## from the top camera inked black too - on a dark set, a black block; no prop of
+## the room wears either. Out of ArtToon's group: a mode's switch would ink it anew.
+static func as_prop(thing: Node3D) -> void:
+	ArtToon.apply(thing, ArtToon.Mode.OFF)
+	thing.remove_from_group(ArtToon.GROUP)
+	PropLight.lift(thing)
+	for node in thing.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

@@ -441,7 +441,8 @@ func test_the_big_ones_on_the_lead_s_models() -> bool:
 		check(points > 0, "control: %s's picture read" % kind)
 		for name: String in signals:
 			check(float(signals[name]) <= points * 0.0005, "38.9 %s's picture no %s: %d of %d points" % [kind, name, signals[name], points])
-	for pair: Array in [[&"moonshine", "jug"], [&"queue", "string_bag"], [&"radio", "set"]]:
+	# The radio ham's set on his table, a prop of his room (40.12: test_radio_set40).
+	for pair: Array in [[&"moonshine", "jug"], [&"queue", "string_bag"]]:
 		var who := await _in_the_event(pair[0], 1)
 		var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
 		var thing := look.get_node_or_null(NodePath("Held_%s" % pair[1])) as Node3D if look != null else null
