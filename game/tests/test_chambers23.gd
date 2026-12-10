@@ -630,17 +630,24 @@ func test_the_lunge_s_trail_and_landing_white() -> bool:
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -4.0))
 	await physics_frames(3)
 	_effects.cast(&"lunge")
-	# Every frame for a second: the trail as it flies, the ring as it lands.
+	# Every frame for a second: the trail as it flies, the ring as it lands. Their
+	# own traces only: other looks lie under the effects too (the thorns' sign
+	# warm, teal at alpha 0 - task 38.3).
 	var all: Array[Color] = []
 	var trail_seen := false
 	var ring_seen := false
 	for frame in 60:
 		await physics_frames(1)
 		for node in _effects.find_children("*", "MeshInstance3D", true, false):
-			var mesh := (node as MeshInstance3D).mesh
-			trail_seen = trail_seen or mesh is BoxMesh
-			ring_seen = ring_seen or mesh is TorusMesh
-		all.append_array(_colours(_effects))
+			var trace := node as ModuleEffects.Trace
+			if trace == null:
+				continue
+			var trail := trace.mesh is BoxMesh
+			var ring := trace.mesh is TorusMesh
+			trail_seen = trail_seen or trail
+			ring_seen = ring_seen or ring
+			if trail or ring:
+				all.append_array(_colours(trace))
 	check(trail_seen, "§8яд.5в «Стриж»: its trail")
 	check(ring_seen, "and its landing ring")
 	check(not all.is_empty() and all.all(_mono) and not all.any(_teal), "§8яд.5в white, no teal: %s" % [all.slice(0, 6)])
