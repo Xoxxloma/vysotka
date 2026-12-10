@@ -279,12 +279,17 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int) -> Array[LedBoard
 		board.position = spots[index]["at"]
 		# Task 28: tier 2's workshops' boards in the plan board's model.
 		board.plan_case = layout.surface == RoomLayout.SURFACE_FACTORY
+		# §8яр.1 (40.1): its pool in a neighbour's small room a share, as the centre lamps.
+		board.pool_share = EventRoom.light_share(layout)
 		look.add_child(board)
 		boards.append(board)
 	return boards
 
 ## Its length (1.5-3 m).
 var length: float = 2.4
+## §8яр.1 (task 40.1): its pool's share of POOL_ENERGY - in a neighbour's room
+## of 6.5 x 5 m its pool was a seventh of the floor's light (EventRoom.light_share).
+var pool_share: float = 1.0
 ## Tier 2's workshops: its case the plan board's model (PLAN_MODEL).
 var plan_case: bool = false
 ## Its case's scale on the plan board's file (PLAN_SCALE; No. 51's ShiftBoard its own).
@@ -373,7 +378,7 @@ func _ready() -> void:
 	pool = SpotLight3D.new()
 	pool.name = "Pool"
 	pool.light_color = NeonLook.AMBER
-	pool.light_energy = POOL_ENERGY
+	pool.light_energy = POOL_ENERGY * pool_share
 	# From under it out from the wall, near straight down: its pool on the floor.
 	pool.spot_range = 5.0
 	pool.spot_angle = 55.0
@@ -625,7 +630,7 @@ func _process(delta: float) -> void:
 	_react_left = maxf(_react_left - delta, 0.0)
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	if pool != null:
-		pool.light_energy = POOL_ENERGY * (3.0 if _flash_left > 0.0 else 1.0)
+		pool.light_energy = POOL_ENERGY * pool_share * (3.0 if _flash_left > 0.0 else 1.0)
 	if still:
 		if _still_runs:
 			# Plan 26, А8: wider than the board - round and round, the same line.

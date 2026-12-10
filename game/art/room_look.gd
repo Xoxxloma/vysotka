@@ -33,6 +33,10 @@ const COLOR_BROKEN_TILE := Color(0.42, 0.43, 0.46)
 ## The near (south) wall is a low curb. Lighter than every character, as the
 ## floor and the walls are (art bible, section 2.3; rules §10.8).
 const COLOR_CURB := Color(0.42, 0.45, 0.52)
+## §8яр.1 (40.13): an event room's curb this high (_curb) - the way in's door whole over it.
+const LOW_CURB := 0.03
+## §8яр.1 (40.7): the floor's look cut round a room's well (no class: FloorWell).
+const FLOOR_WELL := preload("res://art/floor_well.gd")
 ## The tint the pictures of the floor and the walls are laid in: cold grey-blue,
 ## the tone of the world (rules §10.8).
 const COLOR_COLD_TINT := Color(0.86, 0.9, 1.0)
@@ -285,10 +289,9 @@ static func _dress(arena: Arena) -> void:
 	# Task 30.13 (b): the classic hall's far wall double height.
 	if ClassicHall.on(layout):
 		ClassicHall.raise_north(look, geometry, layout)
-	var curb := StandardMaterial3D.new()
-	curb.albedo_color = COLOR_CURB
-	curb.roughness = 0.6
-	_paint(geometry, &"WallSouth", curb)
+	_curb(geometry, layout)
+	# §8яр.1 (40.7): a neighbour's room's well - the floor's look cut round it.
+	FLOOR_WELL.dress(layout, geometry, look)
 	# The two plain lamps of the grey room give way to the neon tubes.
 	for accent: StringName in [&"AccentWest", &"AccentEast"]:
 		var lamp := geometry.get_node_or_null(NodePath(String(accent)))
@@ -339,7 +342,8 @@ static func _centre_lamps(look: Node3D, layout: RoomLayout) -> void:
 		var lamp := SpotLight3D.new()
 		lamp.name = "CentreLamp%d" % index
 		lamp.light_color = CENTRE_LAMP_COLOR
-		TunedLight.tune(lamp, CENTRE_LAMP_KEY, CENTRE_LAMP_ENERGY, 1.0).set_share(VENT_CENTRE_LAMP if layout.themes.has(&"vent") else 1.0)
+		# §8яр.1 (40.1): in a neighbour's small room all three over it - a share of them.
+		TunedLight.tune(lamp, CENTRE_LAMP_KEY, CENTRE_LAMP_ENERGY, 1.0).set_share(VENT_CENTRE_LAMP if layout.themes.has(&"vent") else EventRoom.light_share(layout))
 		# No highlight: on the ducts' glossy floor it burnt a white blot (the lead).
 		lamp.light_specular = 0.1
 		lamp.spot_range = CENTRE_LAMP_REACH
@@ -559,6 +563,28 @@ static func _paint(geometry: Node3D, block_name: StringName, material: Material)
 		return
 	for node in block.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).material_override = material
+
+
+## The near wall's curb (Arena.NEAR_WALL_VISUAL_HEIGHT, its wall's 1 m deep).
+## §8яр.1 (task 40.13, the author on the snitch's room: «внизу серая полоса,
+## которая прячет половину двери»): in an event room, the camera near
+## (EventRoom.camera_share), its light top was a band across the frame's foot, the
+## way in's door cut by it - there the curb LOW_CURB high and the house's cut
+## beyond it (COLOR_CUT): the room's floor ends in the dark, the door whole on it.
+static func _curb(geometry: Node3D, layout: RoomLayout) -> void:
+	var curb := StandardMaterial3D.new()
+	curb.albedo_color = COLOR_CURB
+	curb.roughness = 0.6
+	var wall := geometry.get_node_or_null(^"WallSouth")
+	if wall != null and EventRoom.IDS.has(layout.id):
+		curb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		curb.albedo_color = COLOR_CUT
+		for node in wall.find_children("*", "MeshInstance3D", false, false):
+			var box := (node as MeshInstance3D).mesh as BoxMesh
+			if box != null:
+				box.size.y = LOW_CURB
+				(node as MeshInstance3D).position.y = -Arena.WALL_HEIGHT * 0.5 + LOW_CURB * 0.5
+	_paint(geometry, &"WallSouth", curb)
 
 
 ## A thin dark slab on the top of `wall`, the cut of the masonry.

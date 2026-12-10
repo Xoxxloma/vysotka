@@ -36,34 +36,37 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"beside": [Vector2(-1.93, -2.22), 0.0, Vector2(0.54, 0.54)],
 		"lamp": Vector2(-1.3, -0.8), "light": "warm",
 	},
-	# The queue - the corridor to the issue window: the hatch in the north wall,
-	# the rations stacked by it, the three in line to it.
+	# The queue - the corridor to the issue window: the hatch in the north wall
+	# (task 40.2: its piece of wall, the lead's Meshy prop; the sign on its face over
+	# the hatch), the rations stacked by it, the three in line to it.
 	&"event_queue": {
 		"event": &"queue", "floor": "",
-		"kits": [["nb_issue_window", Vector2(-1.75, -2.25), 0.0]],
+		"kits": [["nb_issue_window", Vector2(-1.75, -2.32), 0.0]],
 		"walls": [["wall_notice", Vector2(-3.23, 0.3), -90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"stencils": [[&"ROOM_ISSUE_WINDOW", Vector2(-1.75, -2.425), 2.22, 0.12], [&"ROOM_ISSUE_LIST", Vector2(-1.75, -2.425), 2.06, 0.09]],
+		"stencils": [[&"ROOM_ISSUE_WINDOW", Vector2(-1.75, -2.1), 2.0, 0.12], [&"ROOM_ISSUE_LIST", Vector2(-1.75, -2.1), 1.85, 0.085]],
 		"resident": Vector2(-1.75, -1.45), "face": Vector2(-1.75, -2.3),
 		"companions": [Vector2(-1.75, -0.6), Vector2(-1.75, 0.25)],
 		"thing": [Vector2(-2.96, -1.95), -90.0, Vector2(1.0, 0.55)],
 		"lamp": Vector2(-1.75, -1.2), "light": "cold",
 	},
 	# The snitch - the landing (the stairs his by character): the mailboxes with
-	# the pneumatic post, his shelf, the flight down behind its rail.
+	# the pneumatic post, his shelf, the flight down (task 40.7: the lead's Meshy
+	# flight, its landing flush with the floor, the floor cut round it - FloorWell).
 	&"event_snitch": {
 		"event": &"snitch", "floor": "",
-		"kits": [["hall_mail", Vector2(-2.08, -2.045), 0.0], ["nb_stair_rail", Vector2(-2.875, 0.9), -90.0]],
+		"kits": [["hall_mail", Vector2(-2.08, -2.045), 0.0], ["nb_stair_rail", Vector2(-2.58, 0.9), -90.0]],
 		"walls": [["electrical", Vector2(3.23, -2.1), 90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-2.1, -1.0),
+		"resident": Vector2(-2.1, -1.0), "meta": {&"floor_well": Rect2(-3.25, -0.4, 1.34, 2.6)},
 		"thing": [Vector2(-3.1, -1.05), -90.0, Vector2(0.8, 0.25)],
 		"lamp": Vector2(-1.3, -0.8), "light": "cold",
 	},
 	# The radio ham - his room: the mast by the window it goes out of, his desk
-	# with the oscilloscope, his cot; he sits at the desk (the lead via dev2: his
-	# spot 0.30 m off its front edge, facing the wall, its top 0.70 m).
+	# with the oscilloscope, his bed; he sits at the desk (the lead via dev2: his
+	# spot 0.30 m off its front edge, facing the wall, its top 0.70 m - task 40.5:
+	# the lead's Meshy desk, its top's face at 0.70).
 	&"event_radio": {
 		"event": &"radio", "floor": "parquet",
-		"kits": [["nb_radio_desk", Vector2(-2.85, -0.475), -90.0], ["nb_cot", Vector2(-2.85, 1.325), -90.0]],
+		"kits": [["nb_radio_desk", Vector2(-2.75, -0.475), -90.0], ["nb_cot", Vector2(-2.8, 1.325), -90.0]],
 		"walls": [["nb_window_mast", Vector2(-2.3, -2.49), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
 		"resident": Vector2(-2.175, -0.475), "face": Vector2(-3.0, -0.475), "meta": {&"desk_top": 0.7},
 		"thing": [Vector2(-2.3, -1.9), 0.0, Vector2(1.8, 1.2)],
@@ -73,7 +76,7 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 	# radiator under it, the clock, the portraits over her bed.
 	&"event_granny": {
 		"event": &"granny", "floor": "parquet",
-		"kits": [["nb_wardrobe", Vector2(-2.725, -2.15), 0.0], ["nb_cot", Vector2(-2.85, -0.775), -90.0]],
+		"kits": [["nb_wardrobe", Vector2(-2.725, -2.15), 0.0], ["nb_cot", Vector2(-2.8, -0.775), -90.0]],
 		"walls": [["nb_window", Vector2(-0.9, -2.49), 0.0], ["nb_radiator", Vector2(-0.9, -2.49), 0.0], ["nb_wall_clock", Vector2(-1.9, -2.49), 0.0], ["wall_portraits", Vector2(-3.23, -0.775), -90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
 		"resident": Vector2(-1.45, -1.35),
 		"thing": [Vector2(-1.9, -2.2), 0.0, Vector2(0.45, 0.5)],
@@ -97,11 +100,11 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"thing": [Vector2(-1.6, -2.15), 0.0, Vector2(0.6, 0.6)],
 		"lamp": Vector2(-1.3, -0.8), "light": "cold", "enemy": Vector2(2.2, -0.3),
 	},
-	# The storekeeper - the storeroom: the racks, the counter from the wall, his
-	# cassettes on their shelf behind him.
+	# The storekeeper - the storeroom: the racks, the counter from the wall (task
+	# 40.6: the lead's Meshy counter, 2.8 m), his cassettes on their shelf behind him.
 	&"t2_event_storekeeper": {
 		"event": &"storekeeper",
-		"kits": [["nb_store_shelves", Vector2(-2.05, -2.25), 0.0], ["nb_store_counter", Vector2(-2.15, -0.6), 0.0]],
+		"kits": [["nb_store_shelves", Vector2(-2.05, -2.25), 0.0], ["nb_store_counter", Vector2(-1.85, -0.6), 0.0]],
 		"walls": [["loudspeaker", Vector2(3.23, -2.1), 90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
 		"resident": Vector2(-1.9, -1.5),
 		"thing": [Vector2(-3.04, -1.45), -90.0, Vector2(0.95, 0.42)],

@@ -17,7 +17,14 @@ extends RefCounted
 ## §8яп.2 (the lead on its first frames: «маленькую, как тамбур», not a tiny box
 ## in the dark): the camera's share of its distance in this room - the room in the
 ## frame with room to spare (CameraRig.near); 1 elsewhere.
-const TUNING: Dictionary[StringName, float] = {&"room/event_camera_fit": 0.55}
+## §8яр.1 (task 40.1, the author on the second tour: «все без исключения комнаты
+## пересвечены, из-за них видна часть грехов»): its light - RoomLook's three centre
+## lamps (a hall's, 25 m across; here all three over 6.5 x 5 m: 70 % of the
+## floor's light) and the LED board's pool over its way on (LedBoard.pool_share,
+## a seventh of it) at room/event_light of theirs (light_share), its own lamp
+## (Lamp_Event) of room/event_lamp. The floor as drawn round the hero 0.32-0.45
+## (the probe's median luminance; 0.69-0.87 before), a fighting room's 0.24-0.35.
+const TUNING: Dictionary[StringName, float] = {&"room/event_camera_fit": 0.55, &"room/event_light": 0.1, &"room/event_lamp": 1.2}
 ## Its doors' signs (Door.SIGNS_META), narrow and low (a fork's three lines high
 ## met the room line at the top of the screen and faded, §10.9): the north one 1 m
 ## out of its doorway, the room's middle, the east one by its own, on the right -
@@ -96,6 +103,20 @@ static func camera_share(layout: RoomLayout) -> float:
 	return Tuning.f(&"room/event_camera_fit", TUNING[&"room/event_camera_fit"])
 
 
+## §8яр.1 (40.1): the share of RoomLook's centre lamps and the LED board's pool in
+## `layout` (this room's knob; 1 in any other).
+static func light_share(layout: RoomLayout) -> float:
+	if layout == null or not IDS.has(layout.id):
+		return 1.0
+	return Tuning.f(&"room/event_light", TUNING[&"room/event_light"])
+
+
+## §8яр.1 (40.1): its own lamp over `at`, of the room's `color`.
+static func _lamp(at: Vector2, color: String) -> Dictionary:
+	var energy := Tuning.f(&"room/event_lamp", TUNING[&"room/event_lamp"])
+	return {"kind": "lamp", "name": "Lamp_Event", "at": at, "height": 2.6, "energy": energy, "angle": 75.0, "soft": 1.5, "color": color, "bulb": true}
+
+
 ## The event room's template on tier `level`: §8яр.1 its neighbour's own room
 ## (`event`'s), the tier's old one where it has none.
 static func template(level: int, event: StringName = &"") -> StringName:
@@ -154,9 +175,7 @@ static func make(id: StringName) -> RoomLayout:
 	# The hero's way in: a door in the south wall east of him (over his spot the
 	# door's leaf hid his legs from the camera).
 	PlaceRooms._ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
-	layout.decor.append_array([
-		{"kind": "lamp", "name": "Lamp_Event", "at": Vector2(0.0, -0.4), "height": 2.6, "energy": 3.0, "angle": 75.0, "soft": 1.5, "color": "cold", "bulb": true},
-	] as Array[Dictionary])
+	layout.decor.append(_lamp(Vector2(0.0, -0.4), "cold"))
 	if shop:
 		layout.surface = RoomLayout.SURFACE_CONCRETE
 		layout.floor_tint = Workshops.FLOOR_TINT
@@ -209,7 +228,7 @@ static func _own(id: StringName) -> RoomLayout:
 	for words: Array in room.get("stencils", []):
 		layout.decor.append({"kind": "stencil", "text": Strings.of(words[0]), "at": words[1], "lift": words[2], "height": words[3]})
 	PlaceRooms._ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
-	layout.decor.append({"kind": "lamp", "name": "Lamp_Event", "at": room.get("lamp", Vector2(-1.3, -0.8)), "height": 2.6, "energy": 3.0, "angle": 75.0, "soft": 1.5, "color": room.get("light", "cold"), "bulb": true})
+	layout.decor.append(_lamp(room.get("lamp", Vector2(-1.3, -0.8)), room.get("light", "cold")))
 	layout.floor_patches = [] as Array[Dictionary]
 	if shop:
 		layout.surface = RoomLayout.SURFACE_CONCRETE
