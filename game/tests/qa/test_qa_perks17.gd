@@ -41,23 +41,27 @@ const ISOLATION := "meta_test_"
 const LAY := &"apply"
 var META_PATH: String = qa_meta_path("perks17")
 
-## The prices of each step, in order (the rules' tables).
+## The prices of each step, in order (the rules' tables; task 44.6 - the catalog of f8aafce0: «Отдых», «Кулаки»,
+## «Взвод», «Длинный рывок», «Разрядник» 150 at once; «Прицел», «Калибровка», «Манекен» new).
 const PRICES := {
 	&"health": [40, 55, 110, 220, 440],
-	&"rest": [60, 90, 200],
+	&"rest": [60, 130, 280],
 	&"guard": [80, 120, 260],
 	&"stabilizer": [70, 100, 230],
 	&"purge": [270],
 	&"threshold": [170, 410],
 	&"profit": [200, 510],
-	&"fists": [60, 95, 220],
+	&"fists": [50, 80, 180],
+	&"aim": [55, 85, 195],
+	&"calibration": [75, 125, 285],
 	&"drive": [50, 75, 160],
-	&"cock": [70, 110, 250],
+	&"cock": [85, 135, 300],
 	&"mod_arson": [150],
-	&"long_dash": [120, 190],
+	&"mod_decoy": [150],
+	&"long_dash": [65, 105],
 	&"mod_casing": [200],
 	&"ratchet": [180, 290],
-	&"mod_chain": [410],
+	&"mod_chain": [150],
 	&"dash_charge": [610],
 	&"notebook": [40, 60],
 	&"scouting": [170],
@@ -65,10 +69,11 @@ const PRICES := {
 	&"head_start": [480, 1140],
 }
 const DOCTOR: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit"]
-const ENGINEER: Array[StringName] = [&"fists", &"drive", &"cock", &"mod_arson", &"long_dash", &"mod_casing", &"ratchet", &"mod_chain", &"dash_charge"]
+const ENGINEER: Array[StringName] = [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"long_dash", &"mod_casing", &"ratchet", &"dash_charge"]
 const TEACHER: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start"]
 ## «Доступно: ярус 2».
-const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"mod_casing", &"ratchet", &"mod_chain", &"dash_charge", &"reroll", &"head_start"]
+## («Разрядник» at once since task 44.6.)
+const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"mod_casing", &"ratchet", &"dash_charge", &"reroll", &"head_start"]
 ## Tiers 3-4: seen with a lock, not sold in this pass - whose and which tier.
 const LATER := {&"second_wind": [&"doctor", 3], &"start_pick": [&"engineer", 3], &"second_module": [&"engineer", 4], &"tier_map": [&"teacher", 3], &"choice_four": [&"teacher", 3]}
 ## The effects.
@@ -105,8 +110,9 @@ const CREEP_RADIUS := 0.4
 const SHELTER_WALK := 1.75
 ## §8л.10: the pool's actives at the start and the three the engineer opens.
 ## With rules 8yao (task 34: «в выбор аугментаций - с яруса 1»): «Манекен» and «Четвёртое измерение» at the start too.
-const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"decoy", &"slowtime"]
-const OPENED_BY := {&"mod_arson": &"arson", &"mod_casing": &"casing", &"mod_chain": &"chain"}
+## Task 44.6 (§8л.15): «Манекен» (decoy) no longer at the start - bought («Модуль «Манекен»», 150).
+const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime"]
+const OPENED_BY := {&"mod_arson": &"arson", &"mod_casing": &"casing", &"mod_chain": &"chain", &"mod_decoy": &"decoy"}
 const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain", &"decoy", &"slowtime"]
 ## No harm and no bonus: the numbers are the purchases' and the upgrades' alone.
 const CALM := {
@@ -459,7 +465,7 @@ func test_the_pool_of_four_actives_at_the_start() -> bool:
 	_fresh(2000)
 	await _setup(17030)
 	var at_start := _names(_have(ACTIVES_AT_START))
-	check_eq(_run_pool(), at_start, "§8л.10/§8яо the run's pool at the start: «Импульс Гарина», «Стриж», «Помеха», «Синтез Корчатова» and task 34's")
+	check_eq(_run_pool(), at_start, "§8л.10/§8яо the run's pool at the start: «Импульс Гарина», «Стриж», «Помеха», «Синтез Корчатова» and «Четвёртое измерение» («Манекен» bought since 44.6)")
 	check_eq(_pool(), at_start, "§8л.10 so would an exit give")
 	check(_buy(&"mod_arson"), "control: «Керогаз» bought")
 	check(not _run_pool().has("arson"), "§8л.1 the run's pool fixed at its exit: «Керогаз» bought in the run not in it: %s" % [_run_pool()])

@@ -3,8 +3,8 @@
 ## «Броня», «Сервопривод», «Пневмоудар», «Перестановка», «Серия», «Шлейф», the doctor's
 ## «Подпитка» - and one multiplier of every price.
 ## 1: the rows by when they are sold - at once, tier 2, tiers 3-4 - and within that as the
-##    task's tables: the doctor's 9, the engineer's 17.
-## 2: «Броня» 15/25/35/45, full at the shelter's door and at the start of every room; a
+##    task's tables: the doctor's 9, the engineer's 21 (task 44.6, the catalog's order: the lead 10 Dec).
+## 2: «Броня» 15/20/25/30 (44.6: +15/+5/+5/+5; 15/25/35/45 before), full at the shelter's door and at the start of every room; a
 ##    blow: «Заслон», «Панцирь» whole -> «Защита», «Демпфер», «Дежурный» -> the armour -> the
 ##    health; true damage (the fall, the glitch's shock) into the armour and the health past
 ##    them all (the kamikaze's blast a blow, 7d3e70d); a blow all in the armour a blow -
@@ -39,17 +39,17 @@ var META_PATH: String = qa_meta_path("meta18")
 ## §8м.1: the rows by when they are sold, within that the task's tables.
 const DOCTOR_ROWS: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind"]
 const ENGINEER_ROWS: Array[StringName] = [
-	&"fists", &"drive", &"cock", &"mod_arson", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo",
-	&"mod_casing", &"ratchet", &"mod_chain", &"dash_charge", &"series", &"trail", &"start_pick", &"second_module",
+	&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor",
+	&"servo", &"pneumo", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail", &"start_pick", &"second_module",
 ]
 const TEACHER_ROWS: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start", &"tier_map", &"choice_four"]
 ## The seven: id -> [title, kind, prices, whose, tier it opens on].
 const SEVEN := {
 	&"armor": ["Броня", &"power", [100, 140, 270, 540], &"engineer", 1],
-	&"servo": ["Сервопривод", &"power", [90, 130, 300], &"engineer", 1],
-	&"pneumo": ["Пневмоудар", &"power", [110, 160], &"engineer", 1],
+	&"servo": ["Сервопривод", &"power", [65, 95, 215], &"engineer", 1],
+	&"pneumo": ["Пневмоудар", &"power", [115, 170], &"engineer", 1],
 	&"reorder": ["Перестановка", &"option", [140], &"engineer", 1],
-	&"series": ["Серия", &"power", [240], &"engineer", 2],
+	&"series": ["Серия", &"power", [270], &"engineer", 2],
 	&"trail": ["Шлейф", &"power", [310], &"engineer", 2],
 	&"feed": ["Подпитка", &"power", [150, 230], &"doctor", 2],
 }
@@ -58,8 +58,8 @@ const KNOBS_8M := {
 	&"meta/trail/sec": 1.5, &"meta/trail/slow": 0.5, &"meta/trail/immune": 2.0, &"meta/trail/life": 1.0,
 	&"meta/trail/width": 1.2, &"meta/feed/kills": 15.0, &"meta/feed/heal": 3.0, &"meta/price_scale": 1.0,
 }
-## 2: the armour's points a step.
-const ARMOR_STEPS := [15.0, 10.0, 10.0, 10.0]
+## 2: the armour's points a step (task 44.6: +15/+5/+5/+5; 15/10/10/10 before).
+const ARMOR_STEPS := [15.0, 5.0, 5.0, 5.0]
 ## «Защита» at three (§8л), «Демпфер» (§8б.16).
 const GUARD_3 := 0.84
 const DAMPER := 0.85
@@ -311,7 +311,7 @@ func test_the_rows_by_when_they_are_sold() -> bool:
 	_fresh()
 	_perks().call(&"register")
 	check_eq(_ids(&"doctor"), _strs(DOCTOR_ROWS), "§8м.1 the doctor's 9 rows: at once, then tier 2 with «Подпитка» last of them, then tier 3")
-	check_eq(_ids(&"engineer"), _strs(ENGINEER_ROWS), "§8м.1 the engineer's 17 rows: at once (with «Перестановка» after «Керогаз», «Броня», «Сервопривод», «Пневмоудар» after «Длинный рывок»), tier 2 (with «Серия», «Шлейф»), tiers 3-4")
+	check_eq(_ids(&"engineer"), _strs(ENGINEER_ROWS), "§8м.1 x §8л.15 the engineer's 21 rows by the catalog: at once (each style's damage after «Кулаки», the three modules, «Перестановка», «Длинный рывок», «Броня», «Сервопривод», «Пневмоудар»), tier 2 («Прицельная планка» before «Шлейф»), tiers 3-4")
 	check_eq(_ids(&"teacher"), _strs(TEACHER_ROWS), "§8м.1 the teacher's 6 as before")
 	# By when they are sold: at tier 1 no row opens before the one above it.
 	for who: StringName in [&"doctor", &"engineer", &"teacher"]:
@@ -379,7 +379,7 @@ func test_the_price_scale() -> bool:
 	edit_base(&"meta/price_scale", 0.9)
 	check_eq(_price(&"armor", 1), 90, "§8м.6 0.9: «Броня» 1 100 -> 90")
 	check_eq(int(_row(&"engineer", &"armor").get("price", -1)), 90, "§8м.6 its row shows 90")
-	check_eq(int(_row(&"engineer", &"servo").get("price", -1)), 81, "§8м.6 «Сервопривод» 90 -> 81")
+	check_eq(int(_row(&"engineer", &"servo").get("price", -1)), 59, "§8м.6 «Сервопривод» 65 -> 58.5 -> 59, rounded")
 	var scrap := MetaStore.scrap()
 	check(_buy(&"armor") and _buy(&"armor") and _buy(&"health"), "control: «Броня» 2 and «Здоровье» 1 bought")
 	check_eq(scrap - MetaStore.scrap(), 90 + 126 + 36, "§8м.6 paid 90 + 126 + 36 (140 and 40 x 0.9)")
@@ -398,7 +398,7 @@ func test_the_price_scale() -> bool:
 
 # --- 2: the armour -------------------------------------------------------------------------
 
-## 2: «Броня» 15 / 25 / 35 / 45; bought in the shelter it is full through the door; no
+## 2: «Броня» 15 / 20 / 25 / 30 (task 44.6); bought in the shelter it is full through the door; no
 ## armour with meta/enabled 0 or after the reset.
 func test_the_armour_s_steps_full_at_the_door() -> bool:
 	_fresh(2000)
@@ -565,13 +565,13 @@ func test_a_blow_all_in_the_armour_is_a_blow() -> bool:
 	var hits := player_hits.size()
 	var at := player.global_position
 	await _blow(5.0, source, Vector3.RIGHT, 6.0)
-	check_near(_armor(), 20.0, "control: the blow of 5 all in the armour of 25")
+	check_near(_armor(), _armor_total(2) - 5.0, "control: the blow of 5 all in the armour of 20")
 	check_near(player.health.hp, max_hp, "control: the health untouched")
 	check_eq(player_hits.size() - hits, 1, "§8м.2 Events.player_hit for a blow all in the armour")
 	check(strike != null and not bool(strike.call(&"is_winding_up")), "§8м.2 it breaks the strike's windup off (§8в.1)")
 	check(player.health.invulnerable, "§8м.2 the i-frames after it")
 	await _blow(5.0, source)
-	check_near(_armor(), 20.0, "§8м.2 a second blow in the i-frames does nothing")
+	check_near(_armor(), _armor_total(2) - 5.0, "§8м.2 a second blow in the i-frames does nothing")
 	await game_seconds(0.3)
 	check(flat_distance(player.global_position, at) > 0.2, "§8м.2 its push: %.2f m" % flat_distance(player.global_position, at))
 	kill(source)
@@ -820,7 +820,7 @@ func test_the_seven_off_with_meta_enabled_0_and_the_reset() -> bool:
 	await finish()
 	_fresh(0, {&"armor": 4, &"servo": 3, &"pneumo": 2, &"series": 1})
 	await _setup(18081)
-	check_near(_max_armor(), 45.0, "control: «Броня» 4 laid: 45")
+	check_near(_max_armor(), _armor_total(4), "control: «Броня» 4 laid: 30")
 	check_near(Tuning.f(&"strike/uncharged_cooldown", 0.0), 0.8, "control: «Пневмоудар» 2 laid")
 	_perks().call(&"reset")
 	await _lay()

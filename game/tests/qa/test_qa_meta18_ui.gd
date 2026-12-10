@@ -106,7 +106,7 @@ func _walk_down(screen: Node, ids: Array[StringName], step: Callable) -> Array[S
 	return seen
 
 
-## 1: the engineer's 17 rows and the doctor's 9 on one screen: the panel within the virtual
+## 1: the engineer's 21 rows (task 44.6, the catalog's order: test_qa_meta18.ENGINEER_ROWS) and the doctor's 9 on one screen: the panel within the virtual
 ## 1600x900, every row inside it, nothing scrolls (a ScrollContainer may be there, its content
 ## fitting - dd3134a); S, ↓ and the cross go down through
 ## every row open to buy in the rules' order; Enter buys «Броня».
