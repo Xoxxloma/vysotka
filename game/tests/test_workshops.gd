@@ -1,8 +1,8 @@
 ## Rules §8с.5 with §8с.12 (task 21, idea 3): the machines of the workshops.
 ## The belt carries whoever stands on it along at t2/belt_speed (the hero, an
 ## enemy), the hero's dash over it is as over the floor, nobody in the air; the
-## press strikes on its timer only - t2/press_damage to everyone in its zone (the
-## hero and the enemies), not before t2/press_warn of its red outline, a brute's
+## press strikes on its timer only - t2/press_damage to every enemy in its zone (the
+## hero none: task 44, §2.17), not before t2/press_warn of its red outline, a brute's
 ## armour broken; an enemy thrown into the zone under the outline lies there
 ## till the blow. The generator: in every second fighting room of tier 2, off
 ## the room's things, ways in and spawn points; the room's hazards 2-4 in all;
@@ -121,7 +121,7 @@ func test_the_press_strikes_everyone_in_its_zone_after_its_outline() -> bool:
 	check_eq(press.strikes, 0, "§8с.12 not before 0.8 s of outline")
 	await seconds(warn)
 	check_eq(press.strikes, 1, "the blow on its timer")
-	check_near(hero_hp - player.health.hp, 40.0, "§8с.5 the hero in the zone takes 40", 0.5)
+	check_near(hero_hp - player.health.hp, 0.0, "§2.17 (task 44: «убрать урон от окружения по ГГ») the hero in the zone not hurt", 0.01)
 	# A creep (30) dies of it and is gone.
 	check(not is_instance_valid(creep) or creep.health.is_dead() or creep.health.hp < creep_hp, "§8с.5 the enemy in the zone too")
 	check_near(outside.health.hp, outside.health.max_hp, "outside the zone nobody")

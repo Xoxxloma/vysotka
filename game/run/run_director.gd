@@ -1417,21 +1417,12 @@ func _on_swing_resolved(hits: int, _kills: int) -> void:
 ## it gives back upgrade/nanorem_rate health a second while the hero's is under
 ## its threshold of the most (Upgrades.nanorem_threshold: 30 %, taken twice 50 %),
 ## up to it and no further; upgrade/nanorem_pause after a hit it waits. In any
-## room of the run, never for the dead; what it gave goes to run.nanorem_healed.
+## room of the run, never for the dead; what it gave goes to run.nanorem_healed;
+## task 44: upgrade/nanorem_room_cap a room at most (Upgrades.nanorem_heal).
 func _tick_nanorem(delta: float) -> void:
 	_nanorem_pause = maxf(_nanorem_pause - delta, 0.0)
-	if run == null or _nanorem_pause > 0.0:
-		return
-	var threshold := Upgrades.nanorem_threshold(int(run.upgrades.get(Upgrades.NANOREM, 0)))
-	var health := _player_health()
-	if threshold <= 0.0 or health == null or health.is_dead():
-		return
-	var cap := health.max_hp * threshold
-	if health.hp >= cap:
-		return
-	var before := health.hp
-	health.heal(minf(Upgrades.powered(&"upgrade/nanorem_rate") * delta, cap - health.hp))
-	run.nanorem_healed += health.hp - before
+	if run != null and _nanorem_pause <= 0.0:
+		Upgrades.nanorem_heal(run, _player_health(), delta)
 
 
 func _on_player_hit(_hit: HitInfo) -> void:

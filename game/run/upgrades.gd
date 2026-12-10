@@ -102,8 +102,11 @@ const TUNING: Dictionary[StringName, float] = {
 	## twice: the second share) ...
 	&"upgrade/nanorem_below": 0.3,
 	&"upgrade/nanorem_below_2": 0.5,
-	## ... and not for this long after a hit.
+	## ... and not for this long after a hit ...
 	&"upgrade/nanorem_pause": 3.0,
+	## ... and no more than this a room (task 44, §8ян.7: the author's 30, not grown
+	## by upgrade/power - not in POWERED).
+	&"upgrade/nanorem_room_cap": 30.0,
 	## psychosis/gain_scale times this.
 	&"upgrade/n7": 0.75,
 	&"upgrade/nobrakes_damage": 1.35,
@@ -207,9 +210,10 @@ static func line(id: StringName) -> String:
 		DAMPER:
 			return "входящий урон −%d%%" % _percent(1.0 - powered(&"upgrade/damper"))
 		NANOREM:
-			return "восстанавливает %s здоровья в секунду, пока здоровье ниже %d%%; после удара — пауза %s с; второй раз поднимает порог до %d%%" % [
+			return "восстанавливает %s здоровья в секунду, пока здоровье ниже %d%%; после удара — пауза %s с; второй раз поднимает порог до %d%%; не больше %d здоровья за комнату" % [
 				_metres(powered(&"upgrade/nanorem_rate")), roundi(tuned(&"upgrade/nanorem_below") * 100.0),
 				_metres(tuned(&"upgrade/nanorem_pause")), roundi(tuned(&"upgrade/nanorem_below_2") * 100.0),
+				roundi(tuned(&"upgrade/nanorem_room_cap")),
 			]
 		N7:
 			return "психоз растёт на %d%% медленнее" % _percent(1.0 - powered(&"upgrade/n7"))
@@ -356,6 +360,28 @@ static func nanorem_threshold(times: int) -> float:
 	if times <= 0:
 		return 0.0
 	return tuned(&"upgrade/nanorem_below_2") if times >= 2 else tuned(&"upgrade/nanorem_below")
+
+
+## «Нанорем»'s tick on `health` (rules §8ж.5; RunDirector's past its pause after a
+## hit): upgrade/nanorem_rate a second while under its threshold, up to it; task 44
+## (§8ян.7) - upgrade/nanorem_room_cap a room at most, counted from the room's first
+## tick (run.nanorem_room, its room run.nanorem_room_at: a new level or room anew).
+static func nanorem_heal(run: RunState, health: Health, delta: float) -> void:
+	var threshold := nanorem_threshold(int(run.upgrades.get(NANOREM, 0)))
+	if threshold <= 0.0 or health == null or health.is_dead():
+		return
+	var here := Vector2i(run.level, run.room)
+	if run.nanorem_room_at != here:
+		run.nanorem_room_at = here
+		run.nanorem_room = 0.0
+	var cap := health.max_hp * threshold
+	var left := tuned(&"upgrade/nanorem_room_cap") - run.nanorem_room
+	if health.hp >= cap or left <= 0.0:
+		return
+	var before := health.hp
+	health.heal(minf(minf(powered(&"upgrade/nanorem_rate") * delta, cap - health.hp), left))
+	run.nanorem_room += health.hp - before
+	run.nanorem_healed += health.hp - before
 
 
 ## The fists from the upgrades of `taken` (§8б.24, at the door of the boss):

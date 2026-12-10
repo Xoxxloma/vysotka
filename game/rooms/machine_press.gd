@@ -209,7 +209,8 @@ func _hold_the_thrown() -> void:
 			enemy.stun(time_to_blow() + DOWN_SEC)
 
 
-## The blow: everyone in the zone t2/press_damage; a brute's armour broken.
+## The blow: everyone in the zone t2/press_damage, the hero none (task 44, §2.17);
+## a brute's armour broken.
 func _blow() -> void:
 	strikes += 1
 	_since_blow = 0.0
@@ -219,6 +220,8 @@ func _blow() -> void:
 	_sound(&"throw_hit")
 	for box in _hurtboxes():
 		var owner := box.get_parent() as Node3D
+		if owner is Player:
+			continue
 		var enemy := owner as Enemy
 		if enemy != null:
 			var armor: Variant = enemy.call(&"armor") if enemy.has_method(&"armor") else null

@@ -1,6 +1,7 @@
 ## Rules §8яа.1-6 with §8яа.8а (task 22, D-073; the lead's §8яа.5): psychosis
 ## with a floor. No base of the modules; a shot +3 (a handmade one's +5), the
-## cursed +12, a misfire 0; a phantom killed -3, never under the floor; any rest
+## cursed +12, a misfire 0; a phantom killed nothing (task 44: phantom_kill 0; the
+## knob's -3 never under the floor); any rest
 ## and the stairs to the floor; the breakdown over - to the floor, the floor +10;
 ## the tiers' floors 0/10, the roof's 20; every boss down - to the floor; a new
 ## run (a death) - the floor 0. psychosis/floor_mode 0: the old rules.
@@ -120,11 +121,16 @@ func test_the_floor_relief_rest_breakdown_boss() -> bool:
 	_stage()
 	_controller.set_psychosis_total(60.0)
 	check_near(_controller.raise_floor_to(20.0), 20.0, "control: the floor 20")
-	# A phantom killed: -3, never under the floor.
+	# A phantom killed: nothing (task 44, §8в: psychosis/phantom_kill 0 - the author:
+	# psychosis unfelt, the phantoms put it out themselves); at the knob's old -3,
+	# never under the floor.
 	var phantom := PHANTOM_SCENE.instantiate() as Node3D
 	add_node(phantom)
 	Events.enemy_died.emit(phantom, HitInfo.make(10.0, HitInfo.KIND_MELEE))
-	check_near(_total(), 57.0, "§8яа.3 a phantom killed: -3", 0.001)
+	check_near(_total(), 60.0, "§8яа.3 (task 44) a phantom killed: nothing", 0.001)
+	Tuning.add_modifier(SOURCE, &"psychosis/phantom_kill", Tuning.Op.SET, 3.0)
+	Events.enemy_died.emit(phantom, HitInfo.make(10.0, HitInfo.KIND_MELEE))
+	check_near(_total(), 57.0, "§8яа.3 at the knob's 3: -3", 0.001)
 	_controller.set_psychosis_total(21.0)
 	Events.enemy_died.emit(phantom, HitInfo.make(10.0, HitInfo.KIND_MELEE))
 	check_near(_total(), 20.0, "§8яа.3 never under the floor", 0.001)

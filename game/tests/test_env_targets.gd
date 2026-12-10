@@ -213,7 +213,9 @@ func test_a_creep_thrown_into_the_panel_is_out_and_the_panel_rests() -> bool:
 	return true
 
 
-func test_the_panel_shocks_its_neighbours_and_the_hero_right_by_it() -> bool:
+## Task 44 (§2.17, the author: «убрать урон от окружения по ГГ»): the hero right
+## by it (0.8 m) not hurt - no hit at all (no i-frames, no casing spent).
+func test_the_panel_shocks_its_neighbours_not_the_hero_right_by_it() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
 	await physics_frames(2)
@@ -222,13 +224,15 @@ func test_the_panel_shocks_its_neighbours_and_the_hero_right_by_it() -> bool:
 	_player.teleport(Vector3(-9.3, 0.0, -0.3))
 	await physics_frames(2)
 	var hp := _player.health.hp
+	var hits := _count_hero_hits()
 	await _throw(Vector3(-6.0, 0.0, 0.0), Vector3.LEFT)
 	await seconds(0.4)
 	check_eq(_took, [EnvTarget.KIND_PANEL] as Array[StringName], "control: the panel takes the thrown one")
 	check(near.is_stunned(), "§2.17 a neighbour within 2 m is stunned")
 	check(not far.is_stunned(), "one 3.2 m off is not")
 	check(not near.health.is_dead(), "and the neighbour lives")
-	check_near(hp - _player.health.hp, 10.0, "§2.17 the hero right by it (0.8 m) takes 10", 0.01)
+	check_near(hp - _player.health.hp, 0.0, "§2.17 (task 44) the hero right by it (0.8 m) not hurt", 0.01)
+	_hero_unhit(hits, "the panel")
 	await seconds(1.0)
 	check(near.is_stunned(), "§2.17 stunned 1.5 s")
 	await seconds(0.3)
@@ -245,6 +249,22 @@ func test_the_panel_shocks_its_neighbours_and_the_hero_right_by_it() -> bool:
 	check_near(_player.health.hp, hp, "the hero 2 m off it is not hurt", 0.01)
 	_end()
 	return true
+
+
+## Task 44: counts the hits on the hero from now (Events.player_hit) - [count, its call].
+func _count_hero_hits() -> Array:
+	var seen := [0]
+	var on_hit := func(_hit: HitInfo) -> void: seen[0] = int(seen[0]) + 1
+	Events.player_hit.connect(on_hit)
+	return [seen, on_hit]
+
+
+## Task 44 (§2.17): no hit on the hero since `hits` began; `casing` his casing's
+## charges he had (none spent on it).
+func _hero_unhit(hits: Array, what: String, casing: int = 0) -> void:
+	Events.player_hit.disconnect(hits[1] as Callable)
+	check_eq(int((hits[0] as Array)[0]), 0, "§2.17 (task 44) %s: no hit on the hero at all" % what)
+	check_eq(_player.get_casing(), casing, "§2.17 (task 44) %s: his casing's charges not spent" % what)
 
 
 func test_a_creep_thrown_into_the_pipe_takes_30_and_a_stun() -> bool:
@@ -288,9 +308,11 @@ func test_the_pipe_hisses_1_s_then_blows_its_jet_on_everyone_in_it() -> bool:
 	check(mark.visible, "§2.19 its line shows on the floor while it hisses")
 	await seconds(0.9)
 	check_near(_player.health.hp, hp, "the hiss hurts nobody", 0.01)
+	var hits := _count_hero_hits()
 	await seconds(1.7)
 	check(not pipe.is_jetting() and not mark.visible, "the jet is over after 1.5 s")
-	check_near(hp - _player.health.hp, 30.0, "§2.17 10 every 0.5 s for 1.5 s on the hero in it", 0.01)
+	check_near(hp - _player.health.hp, 0.0, "§2.17 (task 44) the hero in it not hurt", 0.01)
+	_hero_unhit(hits, "the jet")
 	check_near(in_jet.health.max_hp - in_jet.health.hp, 30.0, "and on an enemy in it", 0.01)
 	check_near(past.health.hp, past.health.max_hp, "not one past its 3 m", 0.01)
 	_player.teleport(Vector3(0.0, 0.0, 8.0))
@@ -314,13 +336,19 @@ func test_a_creep_thrown_into_the_barrel_blows_it_up_once() -> bool:
 	_player.teleport(Vector3(1.5, 0.0, -2.0))
 	await physics_frames(3)
 	var hp := _player.health.hp
+	_player.set_casing(1)
+	var hits := _count_hero_hits()
+	var hero_was := Enemy.flat(_player.global_position - Vector3(BARREL.x, 0.0, BARREL.y)).length()
 	var thrown := await _throw(Vector3(-3.0, 0.0, -4.0), Vector3.RIGHT)
 	await seconds(0.3)
 	check_eq(_took, [EnvTarget.KIND_BARREL] as Array[StringName], "§2.17 the thrown one sets it off")
 	check_near(thrown.health.max_hp - thrown.health.hp, 40.0, "§2.17 40 to the thrown one, no landing on top", 0.01)
 	check_near(near.health.max_hp - near.health.hp, 40.0, "to an enemy within 3 m", 0.01)
 	check_near(far.health.hp, far.health.max_hp, "not to one 4 m off", 0.01)
-	check_near(hp - _player.health.hp, 40.0, "§2.17 and to the hero within 3 m", 0.01)
+	check_near(hp - _player.health.hp, 0.0, "§2.17 (task 44) not to the hero within 3 m", 0.01)
+	_hero_unhit(hits, "the barrel", 1)
+	var hero_now := Enemy.flat(_player.global_position - Vector3(BARREL.x, 0.0, BARREL.y)).length()
+	check(hero_now > hero_was + 0.3, "§2.17 (task 44) its blast pushes him away as ever: %.2f m off it, %.2f before" % [hero_now, hero_was])
 	var pushed := Enemy.flat(near.global_position - Vector3(BARREL.x, 0.0, BARREL.y))
 	check(pushed.length() > 2.4, "§2.17 pushed away from it: %.2f m" % pushed.length())
 	check(not barrel.is_ready(), "§2.17 the barrel is gone")

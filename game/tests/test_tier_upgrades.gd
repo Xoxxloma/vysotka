@@ -470,6 +470,41 @@ func test_the_nanorem_gives_back_under_its_threshold() -> bool:
 	return true
 
 
+## Task 44 (§8ян.7, the author: «Нанорем» gave back 112 of 137 against the Trio):
+## upgrade/nanorem_room_cap 30 a room at most, not grown by upgrade/power (1.5 and
+## 2 alike), anew in the next room; its card says so.
+func test_the_nanorem_heals_30_a_room_at_most() -> bool:
+	await _build()
+	var fights: Array[int] = []
+	for room in range(1, _director.run.tier.size() + 1):
+		if _director.run.tier.type_of(room) == TierPlan.FIGHT:
+			fights.append(room)
+	check(fights.size() >= 2, "control: two fighting rooms in the tier")
+	if fights.size() < 2:
+		return true
+	check_near(Upgrades.TUNING[&"upgrade/nanorem_room_cap"], 30.0, "§8ян.7 the knob 30")
+	check(not Upgrades.POWERED.has(&"upgrade/nanorem_room_cap"), "§8ян.7 not grown by power")
+	check(Upgrades.line(Upgrades.NANOREM).ends_with("; не больше 30 здоровья за комнату"), "§8ян.7 its card: %s" % Upgrades.line(Upgrades.NANOREM))
+	# Fast, so the room's 30 comes in a second: taken twice (up to 50 %).
+	Tuning.add_modifier(SOURCE, &"upgrade/nanorem_rate", Tuning.Op.SET, 40.0)
+	for step: Array in [[fights[0], 1.5], [fights[1], 2.0]]:
+		Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, float(step[1]))
+		_director.run.room = int(step[0])
+		_director.call(&"_start_tier_room")
+		await physics_frames(3)
+		await _clear()
+		_director.run.upgrades[Upgrades.NANOREM] = 2
+		var health := _player.health
+		health.hp = health.max_hp * 0.05
+		var from := health.hp
+		var given := _director.run.nanorem_healed
+		await physics_frames(Engine.physics_ticks_per_second * 3)
+		check_near(health.hp - from, 30.0, "§8ян.7 room %d, power %.1f: 30 back, no more (under 50 %% of %.0f)" % [step[0], step[1], health.max_hp], 0.05)
+		check_near(_director.run.nanorem_healed - given, 30.0, "§8ж.6 its 30 counted", 0.05)
+		_director.run.upgrades.erase(Upgrades.NANOREM)
+	return true
+
+
 ## Task 33.8 (rules §8ян.7): upgrade/power 1.5 (its default; TestCase pins 1) on what
 ## the director does - «Рекуператор» 0.3 × 1.5 s a swing that touched anyone,
 ## «Нанорем» 1 × 1.5 health a second.

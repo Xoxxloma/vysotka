@@ -2,19 +2,21 @@
 ## all but the chute hatch (EnvTargets builds that as a pit). An enemy thrown
 ## into one, or knocked into one faster than `shaft/min_speed`, sets it off:
 ## - a switchboard on a wall: the enemy is out (a shock), the enemies within
-##   `env/panel_stun_radius` are stunned `env/panel_stun`, and the player within
-##   `env/panel_hero_reach` takes `env/panel_hero_damage`; then it rests
+##   `env/panel_stun_radius` are stunned `env/panel_stun`, and the hero's decoy
+##   within `env/panel_hero_reach` takes `env/panel_hero_damage`; then it rests
 ##   `env/recharge`;
 ## - a steam pipe on a wall: the enemy takes `env/pipe_damage` and is stunned
 ##   `env/pipe_stun`; then it rests `env/recharge`. Besides, every
 ##   `env/pipe_period` it hisses `env/pipe_hiss` (a red strip on the floor) and
 ##   blows a jet of steam `env/pipe_jet_length` along the floor for
-##   `env/pipe_jet_sec`, `env/pipe_jet_damage` every JET_TICK to everyone in it,
-##   the player too;
+##   `env/pipe_jet_sec`, `env/pipe_jet_damage` every JET_TICK to everyone in it;
 ## - a barrel standing on the floor: it explodes, `env/barrel_damage` and a push
 ##   of `env/barrel_knockback` away from it to everyone within
-##   `env/barrel_radius`, the player too; it is gone.
-## Never the brute (rules §2.17). Harmless to walk past, in nobody's way.
+##   `env/barrel_radius`; it is gone.
+## Never the brute (rules §2.17). Harmless to walk past, in nobody's way. Task 44
+## (§2.17, the author: «убрать урон от окружения по ГГ»): none of them hurts the
+## hero - the barrel's blast pushes him away as ever (no hit: no i-frames, no
+## flash, no casing spent); a fall (§2.13) is no hazard of these.
 ##
 ## It reads as the shaft does (§2.19): the shaft's white and black edge round
 ## it, and an idle effect while it works — the panel sparks, the pipe steams,
@@ -310,7 +312,8 @@ func _shock(taken: Enemy) -> void:
 		if Vector2(other.global_position.x, other.global_position.z).distance_to(here) <= radius:
 			other.stun(tuned(&"env/panel_stun"))
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX, tuned(&"env/panel_hero_reach")):
-		box.take_hit(HitInfo.make(tuned(&"env/panel_hero_damage"), HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAGS[kind]))
+		if not box.get_parent() is Player:
+			box.take_hit(HitInfo.make(tuned(&"env/panel_hero_damage"), HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAGS[kind]))
 
 
 ## The barrel blows: everyone within reach hurt and pushed away; it is gone.
@@ -325,6 +328,9 @@ func _explode(blame_kind: StringName, blame_source: Node) -> void:
 		var owner := box.get_parent() as Node3D
 		var away := Enemy.flat(owner.global_position - here)
 		var direction := away.normalized() if away.length_squared() > 0.0001 else Vector3.FORWARD
+		if owner is Player:
+			(owner as Player).apply_knockback(direction * tuned(&"env/barrel_knockback"))
+			continue
 		var hero := owner is not Enemy
 		box.take_hit(HitInfo.make(
 			tuned(&"env/barrel_damage"), HitInfo.KIND_AREA if hero else blame_kind, null if hero else blame_source,
@@ -381,7 +387,7 @@ func _blow() -> void:
 	var length := tuned(&"env/pipe_jet_length")
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX, length + 1.0):
 		var owner := box.get_parent() as Node3D
-		if owner is Enemy and not (owner as Enemy).is_active():
+		if owner is Player or (owner is Enemy and not (owner as Enemy).is_active()):
 			continue
 		var offset := Enemy.flat(owner.global_position) - start
 		var ahead := offset.dot(along)

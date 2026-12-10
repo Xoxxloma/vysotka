@@ -38,8 +38,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## §8яа.2 with §8яа.8а: a shot of an active module or a trophy, of a handmade one.
 	&"psychosis/shot": 3.0,
 	&"psychosis/shot_handmade": 5.0,
-	## §8яа.3: a phantom killed takes this off (not under the floor).
-	&"psychosis/phantom_kill": 3.0,
+	## §8яа.3: a phantom killed takes this off (not under the floor); task 44 (the
+	## author: psychosis unfelt, the phantoms put it out themselves) - none.
+	&"psychosis/phantom_kill": 0.0,
 	## §8яа.4: the breakdown over - psychosis to the floor, the floor up this.
 	&"psychosis/breakdown_floor": 10.0,
 	## §8яа.5: the tiers' floors (raised to as a tier begins) and the roof's.
