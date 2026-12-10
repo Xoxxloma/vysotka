@@ -1,9 +1,10 @@
 ## Rules §8ш.2 with the critic's §8ш.6 (task 21, idea 10): a resident of an
-## event room - an enemy's model in a neutral grey (no red spot, its eyes out:
-## the Housekeeper's light in him went out), standing by his thing. Not an
-## enemy: no hurtbox, no count; a blow does him no harm - he flinches and steps
-## back (the player is used to hitting that model). Over him «E — поговорить»
-## while the hero is near and the talk not had; E asks for it (talk_asked).
+## event room - his own model in his own colours (task 35.7, NeighbourLook; an
+## enemy's model in a neutral grey where he has none: no red spot, its eyes out),
+## standing by his thing, those with him (ResidentEvents.COMPANIONS) by him.
+## Not an enemy: no hurtbox, no count; a blow does him no harm - he flinches and
+## steps back. Over him «E — поговорить» while the hero is near and the talk not
+## had; E asks for it (talk_asked).
 class_name Resident
 extends Node3D
 
@@ -32,6 +33,9 @@ const COLOR_COLD := Color(0.75, 0.85, 1.0)
 const BODY_RADIUS := 0.4
 ## The thing by his side, this far to his right.
 const THING_SIDE := 0.9
+## Task 35.7: those with him stand this far apart, by his side first.
+const COMPANION_STEP := 0.85
+const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
 ## The models' walk and run (their enemies' scenes'; the brute's are the defaults).
 const CLIPS: Dictionary[String, Array] = {
 	"creep_blades": ["Sneaky_Walk", "Lean_Forward_Sprint"],
@@ -46,6 +50,8 @@ var hero: Node3D
 var talked: bool = false
 var flinches: int = 0
 var _look: CharacterVisual
+## Task 35.7: those with him (silent figures).
+var _companions: Array[CharacterVisual] = []
 var _hint: Label3D
 var _name: Label3D
 var _thing: Node3D
@@ -96,18 +102,26 @@ func _ready() -> void:
 		cold.position = Vector3(0.0, 1.7, 0.0)
 		add_child(cold)
 		return
-	_look = CharacterVisual.new()
+	if NEIGHBOUR_LOOK.is_neighbour(model):
+		_look = NEIGHBOUR_LOOK.make(model)
+	else:
+		_look = CharacterVisual.new()
+		_look.model_name = StringName(model)
+		_look.height = 2.3 if model == "brute" else 1.8
+		_look.spot_strength = 0.0
+		_look.spot_glow = 0.0
+		_look.turn_self = true
+		if CLIPS.has(model):
+			_look.walk_animation = CLIPS[model][0]
+			_look.run_animation = CLIPS[model][1]
+		_grey.call_deferred()
 	_look.name = "Look"
-	_look.model_name = StringName(model)
-	_look.height = 2.3 if model == "brute" else 1.8
-	_look.spot_strength = 0.0
-	_look.spot_glow = 0.0
-	_look.turn_self = true
-	if CLIPS.has(model):
-		_look.walk_animation = CLIPS[model][0]
-		_look.run_animation = CLIPS[model][1]
 	add_child(_look)
-	_grey.call_deferred()
+	for other: String in ResidentEvents.COMPANIONS.get(id, []):
+		var with_him := NEIGHBOUR_LOOK.make(other)
+		with_him.name = "With_%s" % other
+		add_child(with_him)
+		_companions.append(with_him)
 	_add_thing(Vector3(THING_SIDE, 0.0, 0.0))
 	_add_hint()
 	Events.player_swung.connect(_on_player_swung)
@@ -160,10 +174,41 @@ func _add_hint() -> void:
 	add_child(_name)
 
 
-## Looks at `direction` (flat).
+## Looks at `direction` (flat); those with him in line by his side toward his
+## thing (a queue: each faces it), on free floor off the doorways.
 func face(direction: Vector3) -> void:
-	if _look != null and direction.length_squared() > 0.0001:
-		_look.face(direction.normalized())
+	if _look == null or direction.length_squared() <= 0.0001:
+		return
+	var ahead := direction.normalized()
+	_look.face(ahead)
+	var side := ahead.cross(Vector3.UP).normalized()
+	var thing_at := Vector3(THING_SIDE, 0.0, 0.0)
+	var taken: Array[Vector3] = [Vector3.ZERO, thing_at]
+	var doorways: Array[AABB] = PlaceLook.doorways(layout) if layout != null else []
+	for k in _companions.size():
+		var with_him := _companions[k]
+		var step := COMPANION_STEP
+		var spot := -ahead * step * float(k + 1)
+		for at: Vector3 in [side * step, side * step - ahead * step, -ahead * step, side * step * 2.0, side * step * 2.0 - ahead * step, -ahead * step * 2.0, side * step + ahead * step]:
+			if _free_for(at, taken, doorways):
+				spot = at
+				break
+		taken.append(spot)
+		with_him.position = spot
+		var toward := thing_at - spot
+		with_him.face(toward.normalized() if toward.length() > 0.05 else ahead)
+
+
+## `at` (his own space) free floor a body wide, off the others' spots and the doorways.
+func _free_for(at: Vector3, taken: Array[Vector3], doorways: Array[AABB]) -> bool:
+	for other in taken:
+		if _flat(at - other).length() < BODY_RADIUS * 1.6:
+			return false
+	var world := position + at
+	for way in doorways:
+		if way.grow(BODY_RADIUS).has_point(Vector3(world.x, 0.5, world.z)):
+			return false
+	return layout == null or layout.is_free(Vector2(world.x, world.z), BODY_RADIUS)
 
 
 ## True while the hero may talk to him (near, the talk not had).

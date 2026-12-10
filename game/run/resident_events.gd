@@ -28,10 +28,16 @@ const TIERS: Dictionary[StringName, int] = {
 }
 ## The events the game carries out so far (the slices of idea 10: A, B, C).
 const READY: Array[StringName] = [MOONSHINE, RADIO, RED_CORNER, QUEUE, SNITCH, GRANNY, STOREKEEPER, OFF_SHIFT, FOREMAN, STRAY_THING]
-## Each resident's model (art/characters/<model>/fixed.glb) - an enemy's, grey.
+## Each resident's model (art/characters/<model>/fixed.glb): task 35.7, his own
+## (NeighbourLook, the author's picks); an enemy's in grey still where none is.
 const MODELS: Dictionary[StringName, String] = {
-	MOONSHINE: "creep_blades", QUEUE: "creep_blades", GRANNY: "creep_blades", RED_CORNER: "creep_blades",
-	SNITCH: "shooter", RADIO: "shooter", FOREMAN: "brute", STOREKEEPER: "brute", OFF_SHIFT: "shooter",
+	MOONSHINE: "moonshiner", QUEUE: "queue_woman", GRANNY: "granny", RED_CORNER: "lecturer",
+	SNITCH: "snitch", RADIO: "radio_ham", FOREMAN: "foreman", STOREKEEPER: "storekeeper", OFF_SHIFT: "shooter",
+}
+## Task 35.7: who stands with him, silent (the queue: three - the woman, the man
+## with his case, the old man with his can by her).
+const COMPANIONS: Dictionary[StringName, Array] = {
+	QUEUE: ["queue_man", "queue_oldman"],
 }
 ## The thing each stands by (a prop of the house): [prop, size].
 const THINGS: Dictionary[StringName, Array] = {

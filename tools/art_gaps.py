@@ -30,11 +30,6 @@ from code_rules import code_lines  # noqa: E402
 # Kit stand-ins with no model ever: KitItem draws their boxes (the roof's core's
 # eye, the stage's drapery).
 KNOWN = {("kit prop", "camera_eye"), ("kit prop", "drapery")}
-# Task 35's neighbours (bf97ead7: their fixed rigs in assets/, not wired yet): their
-# folders are named as the residents' events ids (ResidentEvents: "foreman", ...),
-# strings the code has for the events, not for these models (its MODELS: creep_blades,
-# shooter, brute). Out of this list as each is wired into game/art/characters.
-KNOWN |= {("character", "assets/characters/%s/fixed.glb" % name) for name in ("foreman", "granny", "snitch", "storekeeper")}
 # «jog»: the decree «Бег трусцой»'s id and its hits' tag (run/decree.gd JOG,
 # run/decrees/jog.gd TAG) - not the hero's Mixamo «Jogging» (assets/.../jog.fbx).
 NOT_CLIPS = {"jog"}

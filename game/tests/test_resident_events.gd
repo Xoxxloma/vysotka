@@ -1,6 +1,7 @@
 ## Rules §8ш with the critic's §8ш.6 (task 21, idea 10, slice A): the residents'
 ## event rooms. One a tier (tier/event_rooms), in place of a skirmish from room
-## 4 on; no fight, the door on open at once; the resident grey, a blow does him
+## 4 on; no fight, the door on open at once; the resident in his own picture
+## (task 35.7: his own model, lifted lighter than the enemies), a blow does him
 ## no harm (he flinches, steps back); E: his lines, his deals on a screen chosen
 ## with the keys or a gamepad, «Уйти» the last; each deal gives exactly its own
 ## and a price in health never kills; the record has the event and the choice.
@@ -122,7 +123,7 @@ func test_the_pool_is_the_tier_s_ready_events_not_met() -> bool:
 
 # --- the room ------------------------------------------------------------------------
 
-func test_the_event_room_no_fight_its_door_open_the_resident_grey() -> bool:
+func test_the_event_room_no_fight_its_door_open_the_resident_in_his_own_picture() -> bool:
 	var who := await _in_the_event(ResidentEvents.MOONSHINE, 2501)
 	check(who != null, "§8ш.2 the resident")
 	check_eq(_director.state, RunDirector.State.CLEARED, "§8ш.1 no fight")
@@ -146,9 +147,10 @@ func test_the_event_room_no_fight_its_door_open_the_resident_grey() -> bool:
 		var toon := mesh.material_override as ShaderMaterial
 		check(toon != null or ArtToon.mode == ArtToon.Mode.OFF, "§8ш.7 a toon material")
 		if toon != null:
+			# Task 35.7 (the lead: §8ш.7's grey off): his own picture, lifted over the enemies'.
 			var colour: Color = toon.get_shader_parameter(&"albedo_color")
-			check(colour.r > 0.6 and colour.r < 0.7 and absf(colour.r - colour.g) < 0.05, "§8ш.7 grey ~0.65: %s" % colour)
-			check(not bool(toon.get_shader_parameter(&"use_texture")), "§8ш.2 his eyes out: no picture")
+			check(colour.r > 1.2 and absf(colour.r - colour.g) < 0.05, "35.7 his paint lifted: %s" % colour)
+			check(bool(toon.get_shader_parameter(&"use_texture")), "35.7 his own picture")
 	return true
 
 
