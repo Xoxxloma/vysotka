@@ -181,3 +181,35 @@ func test_the_granny_s_cat_breathes_its_tail_swings() -> bool:
 	var mesh := skeleton.get_node(^"Mesh") as MeshInstance3D
 	check(mesh.skin != null and mesh.get_node(mesh.skeleton) == skeleton, "35.7 its mesh skinned on its two bones")
 	return true
+
+
+## Slice 3: the things they stand by their own props (the author's picks) - the
+## moonshine's still (his barrel beyond it), the radio ham's mast, the foreman's
+## tribune, the red corner's stand - the epoch's overlays bolted on each.
+const NEW_THINGS: Dictionary[StringName, String] = {
+	&"moonshine": "moonshine_still", &"radio": "antenna_mast", &"foreman": "foreman_tribune", &"red_corner": "red_corner_stand",
+}
+
+
+func test_their_things_their_own_props_with_overlays() -> bool:
+	for event: StringName in NEW_THINGS:
+		var tier := 1 if ResidentEvents.TIERS[event] == 1 else 2
+		var who := await _in_the_event(event, tier)
+		var thing := who.thing_node() if who != null else null
+		check(thing != null, "control: %s's thing" % event)
+		if thing == null:
+			_close()
+			continue
+		var paths: Array[String] = []
+		for node in thing.find_children("*", "Node3D", true, false):
+			if not node.scene_file_path.is_empty():
+				paths.append(node.scene_file_path)
+		var own := "res://art/props/%s/model.glb" % NEW_THINGS[event]
+		check(paths.has(own), "35.7 %s's thing its own prop %s (%s)" % [event, NEW_THINGS[event], paths])
+		var overlays := thing.find_children(Overlays.NODE_PREFIX + "*", "Node3D", true, false)
+		check(not overlays.is_empty(), "35.7 %s's %s: the epoch's overlays on it" % [event, NEW_THINGS[event]])
+		if event == &"moonshine":
+			var beside := who.get_parent().get_node_or_null(^"Beside")
+			check(beside != null and beside.find_children("*", "Node3D", true, false).any(func(n: Node) -> bool: return n.scene_file_path == "res://art/props/barrel/model.glb"), "35.7 the moonshine's barrel by his still")
+		_close()
+	return true

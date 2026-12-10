@@ -161,6 +161,17 @@ static func dress_item(item: KitItem, rng: RandomNumberGenerator) -> int:
 	return _dress_model(item, _model_of(item), TABLE.get(item.prop, []), rng, int(tuned(&"overlays/most")))
 
 
+## Task 35.7: 1 to `most` overlays from `rows` (TABLE's) on a resident's thing
+## (its node holding its model's meshes), by `seed_value` - on any tier (the
+## author: the epoch on the neighbours' old things). Returns how many.
+static func dress_thing(thing: Node3D, rows: Array, seed_value: int, most: int) -> int:
+	if tuned(&"overlays/on") < 0.5 or thing == null:
+		return 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	return _dress_model(thing, thing, rows, rng, most)
+
+
 ## The lead after db655f6: the press on its model (MachinePress) - its servo
 ## (H4) and big module (H7) on its frame, never its head: the frame is its
 ## model node once the head and the ram have left it. Always one or two.

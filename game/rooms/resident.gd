@@ -55,6 +55,8 @@ var _companions: Array[CharacterVisual] = []
 var _hint: Label3D
 var _name: Label3D
 var _thing: Node3D
+## Task 35.7: the second thing by his first (ResidentEvents.BESIDE).
+var _beside: Node3D
 var _step_left: float = 0.0
 var _step: Vector3 = Vector3.ZERO
 var _gamepad: bool = false
@@ -140,6 +142,15 @@ func _add_thing(at: Vector3) -> void:
 		return
 	_thing.position = position + at
 	add_sibling.call_deferred(_thing)
+	# Task 35.7: the epoch's overlays on it; a second thing beyond it.
+	Overlays.dress_thing(_thing, ResidentEvents.THING_OVERLAYS.get(id, []), hash([id, &"overlays"]), 2)
+	var beside: Array = ResidentEvents.BESIDE.get(id, [])
+	if beside.size() >= 2:
+		_beside = EnvTarget._model(String(beside[0]), beside[1] as Vector3)
+		if _beside != null:
+			_beside.name = "Beside"
+			_beside.position = position + at + Vector3(THING_SIDE, 0.0, 0.0)
+			add_sibling.call_deferred(_beside)
 
 
 func thing_node() -> Node3D:
@@ -149,6 +160,8 @@ func thing_node() -> Node3D:
 func _exit_tree() -> void:
 	if is_instance_valid(_thing) and _thing.get_parent() != self:
 		_thing.queue_free()
+	if is_instance_valid(_beside):
+		_beside.queue_free()
 
 
 func _add_hint() -> void:

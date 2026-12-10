@@ -39,17 +39,31 @@ const MODELS: Dictionary[StringName, String] = {
 const COMPANIONS: Dictionary[StringName, Array] = {
 	QUEUE: ["queue_man", "queue_oldman"],
 }
-## The thing each stands by (a prop of the house): [prop, size].
+## The thing each stands by (a prop of the house): [prop, size]. Task 35.7
+## (slice 3, the author's picks): the moonshine's still, the radio ham's mast,
+## the foreman's tribune, the red corner's stand - their own props.
 const THINGS: Dictionary[StringName, Array] = {
-	MOONSHINE: ["barrel", Vector3(0.51, 0.85, 0.54)],
+	MOONSHINE: ["moonshine_still", Vector3(1.0, 1.1, 0.6)],
 	QUEUE: ["cardboard_stack", Vector3(0.7, 0.8, 0.55)],
 	SNITCH: ["wall_shelf", Vector3(0.8, 0.9, 0.25)],
-	RADIO: ["radio_dish", Vector3(0.9, 0.7, 0.65)],
+	RADIO: ["antenna_mast", Vector3(1.8, 2.0, 1.2)],
 	GRANNY: ["chair", Vector3(0.45, 0.9, 0.5)],
-	FOREMAN: ["tribune", Vector3(0.6, 1.3, 0.45)],
+	FOREMAN: ["foreman_tribune", Vector3(0.6, 1.25, 0.6)],
 	STOREKEEPER: ["crate_scrap", Vector3(0.7, 0.5, 0.5)],
-	RED_CORNER: ["tribune", Vector3(0.6, 1.3, 0.45)],
+	RED_CORNER: ["red_corner_stand", Vector3(1.2, 1.8, 0.4)],
 	OFF_SHIFT: ["electrical_panel", Vector3(0.4, 0.6, 0.34)],
+}
+## Task 35.7: a second thing by the first (the moonshine's barrel by his still).
+const BESIDE: Dictionary[StringName, Array] = {
+	MOONSHINE: ["barrel", Vector3(0.51, 0.85, 0.54)],
+}
+## Task 35.7: the epoch's overlays bolted onto his thing (Overlays' kinds and
+## rows: [overlay, where, its height's band]) - the state's AI on the old iron.
+const THING_OVERLAYS: Dictionary[StringName, Array] = {
+	MOONSHINE: [["junction_box", &"sides", 0.3, 0.6], ["sensor_head", &"top", 0.0, 1.0], ["clamp_bracket", &"front", 0.2, 0.5]],
+	RADIO: [["battery_pack", &"front", 0.02, 0.25], ["relay_antenna", &"top", 0.0, 1.0]],
+	FOREMAN: [["ai_module_small", &"front", 0.45, 0.8], ["worker_port", &"sides", 0.3, 0.6]],
+	RED_CORNER: [["pass_reader", &"sides", 0.35, 0.6], ["junction_box", &"sides", 0.1, 0.3]],
 }
 ## The stray thing's three (one by the run's seed): its text key, and the prop
 ## it is (the notebook lies on a stool) - alone in the room, no one by it.
