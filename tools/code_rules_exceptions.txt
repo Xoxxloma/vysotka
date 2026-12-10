@@ -56,7 +56,7 @@ func | game/run/director/rooms.gd::_start_tier_room | game-developer2 | next pas
 func | game/run/run_director.gd::begin | game-developer2 | next pass | max 91; 91 lines after T2 (dev2), approved by the lead
 func | game/run/run_log.gd::_on_room_started | game-developer2? | next pass | max 146; line 645, 146 lines
 func | game/run/run_log.gd::_room_record | game-developer2? | next pass | max 99; line 803, 99 lines
-func | game/run/run_log.gd::setup | game-developer2? | next pass | max 83; line 296, 83 lines
+func | game/run/run_log.gd::setup | game-developer2? | next pass | max 84; line 296, 83 lines (+1: boss_scrap signal 8b.17, lead 10 Dec)
 func | game/story/comic_player.gd::_ready | game-developer2? | next pass | max 88; line 92, 88 lines
 func | game/tests/qa/qa_base.gd::start_main | game-qa-setup | next pass | max 101; line 328, 101 lines
 func | game/tests/qa/qa_room_audit.gd::room | game-qa-setup | next pass | max 81; line 71, 81 lines
