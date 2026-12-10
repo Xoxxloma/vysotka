@@ -265,15 +265,15 @@ func _start_tier_room() -> void:
 		d._decree.setup(d, d._arena, d._player, d._waves, hash([d.run.run_seed, d.run.level, d.run.room, &"decree"]))
 		decree_places = d._decree.templates(d.run.path, d.run.tier.number)
 	var met_before := true
-	# §8ш.3: an event room takes the place the skirmish would have had.
-	if TierPlan.FIGHTING.has(type) or type == TierPlan.EVENT:
+	if TierPlan.FIGHTING.has(type):
 		# Rules §8с.13 (the lead after f3c37c7): a room with no machines (the sewing
 		# hall) only on an even fighting place - the odd ones keep their machines.
 		var machines := d.run.level >= 2 and TierPlan.FIGHTING.has(type) and Workshops.machine_room(_fighting_ordinal())
 		pick = TierPlan.pick_room(d.run.path, d.run.tier_used, rng, d.run.tier.number, machines, decree_places)
-		if String(pick["template"]) == "":
-			pick = {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": d.run.path}
+		if String(pick["template"]) == "": pick = {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": d.run.path}
 		d.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
+	elif type == TierPlan.EVENT:  # §8яп.2 (35.3): its own small room, no fight's place (§8ш.3 was the skirmish's).
+		pick["template"] = EventRoom.template(d.run.level)
 	elif type == TierPlan.BOSS and d.on_roof():
 		# Rules §8ф.2 (task 21, idea 6): the roof.
 		pick["template"] = RoomTemplates.ROOF

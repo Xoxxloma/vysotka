@@ -183,6 +183,9 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 	# Rules §8яе.1 (plan 26, step 11): the Host's studio, nor it.
 	if id == StudioRoom.ID:
 		return StudioRoom.make()
+	# Rules §8яп.2 (task 35.3): a resident's event room on either tier, nor it.
+	if EventRoom.IDS.has(id):
+		return EventRoom.make(id)
 	# Rules §8с.4: a place of tier 2 - a form set as the workshops.
 	if String(id).begins_with(T2_PREFIX):
 		return Workshops.make(id, mirrored, picks, seed)

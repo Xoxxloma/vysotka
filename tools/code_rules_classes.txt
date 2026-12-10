@@ -106,6 +106,7 @@ EntryPoints
 EnvTarget
 EnvTargets
 EventChoiceScreen
+EventRoom
 FeelDirector
 FightCursor
 FightMetrics

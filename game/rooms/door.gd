@@ -68,6 +68,15 @@ const SIGN_LONG_FONT_SIZE := 36
 ## hero far south of the doors, the camera following him: the signs scroll up).
 const ROOM_LINE_SHARE := 0.065
 const SIGN_FADE_PX := 24.0
+## §8яп.2 (35.3): a room's own signs - the layout's meta, per door in order:
+## [its spot (x, up, out of the doorway), its width (m), its font size]
+## (EventRoom: the small room's two signs apart, off the resident's name).
+const SIGNS_META := &"door_signs"
+
+## This door's sign: where, how wide, how large (a room's own: SIGNS_META).
+var sign_spot := Vector3(0.0, SIGN_HEIGHT, SIGN_OUT)
+var sign_width: float = SIGN_WIDTH
+var sign_font: int = SIGN_FONT_SIZE
 ## The no-break space a dash on a sign keeps to its word with.
 const NBSP := "\u00a0"
 const COLOR_FRAME := Color(0.3, 0.32, 0.4)
@@ -135,8 +144,8 @@ func open(p_kind: StringName, label: String) -> void:
 	# A dash keeps to the word before it (the long hints of §8б.18 wrap on a narrow sign).
 	_label.text = label.replace(" — ", NBSP + "— ")
 	var long := label.contains("\n")
-	_label.font_size = SIGN_LONG_FONT_SIZE if long else SIGN_FONT_SIZE
-	_label.width = (SIGN_LONG_WIDTH if long else SIGN_WIDTH) / SIGN_PIXEL
+	_label.font_size = SIGN_LONG_FONT_SIZE if long else sign_font
+	_label.width = (SIGN_LONG_WIDTH if long else sign_width) / SIGN_PIXEL
 	var font := _label.font if _label.font != null else ThemeDB.fallback_font
 	var laid := font.get_multiline_string_size(_label.text, _label.horizontal_alignment, _label.width, _label.font_size)
 	_half_height = (laid.y + _label.outline_size * 2.0) * SIGN_PIXEL * 0.5
@@ -285,17 +294,17 @@ func _build() -> void:
 
 	_label = Label3D.new()
 	_label.name = "Label"
-	_label.font_size = SIGN_FONT_SIZE
+	_label.font_size = sign_font
 	_label.outline_size = 16
 	_label.outline_modulate = Color.BLACK
 	_label.pixel_size = SIGN_PIXEL
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.no_depth_test = true
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.width = SIGN_WIDTH / SIGN_PIXEL
+	_label.width = sign_width / SIGN_PIXEL
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_label.position = Vector3(0.0, SIGN_HEIGHT, SIGN_OUT)
+	_label.position = sign_spot
 	add_child(_label)
 
 	_scout = Label3D.new()

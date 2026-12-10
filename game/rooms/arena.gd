@@ -288,6 +288,12 @@ func _add_door(point: Vector2) -> void:
 		push_error("Arena: the door place %s of `%s` is not on a wall" % [point, layout.id])
 		return
 	var door: Door = DOOR_SCENE.instantiate()
+	# §8яп.2: the room's own sign for this door (EventRoom's), before its _ready builds it.
+	var signs: Array = layout.get_meta(Door.SIGNS_META, [])
+	if _doors.size() < signs.size():
+		door.sign_spot = signs[_doors.size()][0]
+		door.sign_width = signs[_doors.size()][1]
+		door.sign_font = signs[_doors.size()][2]
 	door.name = "Door%d" % _doors.size()
 	door.position = Vector3(point.x, 0.0, point.y)
 	# Its +Z looks into the room.

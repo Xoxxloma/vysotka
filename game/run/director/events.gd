@@ -52,8 +52,11 @@ func _start_event(layout: RoomLayout) -> void:
 	d._resident.talk_asked.connect(d._on_resident_talk)
 
 
-## A point of free floor near the room's middle, a body and his thing wide.
+## A point of free floor near the room's middle, a body and his thing wide; the
+## event room's own (§8яп.2, EventRoom.RESIDENT_META) where it has one.
 func _resident_spot(layout: RoomLayout) -> Vector2:
+	if layout.has_meta(EventRoom.RESIDENT_META):
+		return layout.get_meta(EventRoom.RESIDENT_META)
 	var aim := layout.player_spawn * 0.3
 	for ring in range(0, 16):
 		for step in 12:

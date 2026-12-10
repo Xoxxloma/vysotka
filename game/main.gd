@@ -160,8 +160,10 @@ static func _user_argument(argument_name: String, fallback: int) -> int:
 
 
 func _on_room_started(_info: Dictionary) -> void:
-	# Out of the basement: the camera at the fight's distance again (rules §8з).
+	# Out of the basement: the camera at the fight's distance again (rules §8з);
+	# §8яп.2: the event's small room nearer (EventRoom.camera_share).
 	camera_rig.close = false
+	camera_rig.near = EventRoom.camera_share(arena.layout)
 	# A rewind never leads out of the room, and its fire does not follow the player.
 	effects.reset_history()
 	effects.clear_zones()
