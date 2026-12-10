@@ -2,7 +2,7 @@
 ## made here of primitives (no Meshy): the moonshiner's jug, the queue's string
 ## bag, case and milk can, the snitch's notebook and pencil, the radio ham's set,
 ## the foreman's spanner, the storekeeper's ledger and keys, the lecturer's pointer
-## and charter. Each a node whose origin is the grip (its hand's palm), +Y up,
+## and charter, the off-shift fixer's kefir (on the floor). Each a node whose origin is the grip (its hand's palm), +Y up,
 ## its front -Z; worn hanging from the hand or held upright (NeighbourLook keeps it
 ## there each frame). Plain household tones: no red, teal or violet, no glow.
 ## No class_name: preload("res://art/held_things.gd").
@@ -95,6 +95,11 @@ static func make(kind: StringName) -> Node3D:
 		&"pointer":
 			# The lecturer's pointer by its end, down and forward.
 			_cylinder(thing, 0.008, 0.004, 0.8, Vector3(0.0, -0.36, -0.17), &"wood", Vector3(-0.45, 0.0, 0.0))
+		&"kefir":
+			# The fixer's kefir by his feet: a glass bottle, its foil cap.
+			_cylinder(thing, 0.035, 0.035, 0.18, Vector3(0.0, 0.09, 0.0), &"paper")
+			_cylinder(thing, 0.022, 0.035, 0.05, Vector3(0.0, 0.205, 0.0), &"paper")
+			_cylinder(thing, 0.023, 0.023, 0.012, Vector3(0.0, 0.235, 0.0), &"steel")
 		&"charter":
 			_box(thing, Vector3(0.2, 0.27, 0.07), Vector3(0.0, -0.08, -0.03), &"cover")
 			_box(thing, Vector3(0.19, 0.26, 0.06), Vector3(0.006, -0.08, -0.03), &"paper")

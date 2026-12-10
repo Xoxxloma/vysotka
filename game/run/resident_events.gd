@@ -29,10 +29,12 @@ const TIERS: Dictionary[StringName, int] = {
 ## The events the game carries out so far (the slices of idea 10: A, B, C).
 const READY: Array[StringName] = [MOONSHINE, RADIO, RED_CORNER, QUEUE, SNITCH, GRANNY, STOREKEEPER, OFF_SHIFT, FOREMAN, STRAY_THING]
 ## Each resident's model (art/characters/<model>/fixed.glb): task 35.7, his own
-## (NeighbourLook, the author's picks); an enemy's in grey still where none is.
+## (NeighbourLook, the author's picks; the fixer off shift the enemy's model,
+## seated, his pack beside him: OffShiftLook - his crate, his pack and his kefir
+## his things, no THINGS row).
 const MODELS: Dictionary[StringName, String] = {
 	MOONSHINE: "moonshiner", QUEUE: "queue_woman", GRANNY: "granny", RED_CORNER: "lecturer",
-	SNITCH: "snitch", RADIO: "radio_ham", FOREMAN: "foreman", STOREKEEPER: "storekeeper", OFF_SHIFT: "shooter",
+	SNITCH: "snitch", RADIO: "radio_ham", FOREMAN: "foreman", STOREKEEPER: "storekeeper", OFF_SHIFT: "fixer",
 }
 ## Task 35.7: who stands with him, silent (the queue: three - the woman, the man
 ## with his case, the old man with his can by her).
@@ -51,7 +53,6 @@ const THINGS: Dictionary[StringName, Array] = {
 	FOREMAN: ["foreman_tribune", Vector3(0.6, 1.25, 0.6)],
 	STOREKEEPER: ["crate_scrap", Vector3(0.7, 0.5, 0.5)],
 	RED_CORNER: ["red_corner_stand", Vector3(1.2, 1.8, 0.4)],
-	OFF_SHIFT: ["electrical_panel", Vector3(0.4, 0.6, 0.34)],
 }
 ## Task 35.7: a second thing by the first (the moonshine's barrel by his still).
 const BESIDE: Dictionary[StringName, Array] = {
@@ -63,7 +64,7 @@ const THING_OVERLAYS: Dictionary[StringName, Array] = {
 	MOONSHINE: [["junction_box", &"sides", 0.3, 0.6], ["sensor_head", &"top", 0.0, 1.0], ["clamp_bracket", &"front", 0.2, 0.5]],
 	RADIO: [["battery_pack", &"front", 0.02, 0.25], ["relay_antenna", &"top", 0.0, 1.0]],
 	FOREMAN: [["ai_module_small", &"front", 0.45, 0.8], ["worker_port", &"sides", 0.3, 0.6]],
-	RED_CORNER: [["pass_reader", &"sides", 0.35, 0.6], ["junction_box", &"sides", 0.1, 0.3]],
+	RED_CORNER: [["pass_reader", &"sides", 0.35, 0.6]],
 }
 ## The stray thing's three (one by the run's seed): its text key, and the prop
 ## it is (the notebook lies on a stool) - alone in the room, no one by it.

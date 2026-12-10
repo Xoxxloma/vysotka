@@ -2,8 +2,8 @@
 ## resident of an event room on his own model (assets/characters/<name>: Meshy's
 ## rig, fixed) - in his own colours (no red, teal or violet, no outline: the
 ## models' own pictures), standing on a clip of our Mixamo library borrowed onto
-## his skeleton (MixamoClip), each his own (the snitch looks aside, the radio ham
-## works his set); his paint lifted LIFT over the enemies' and warm - the toon
+## his skeleton (MixamoClip), each his own (the radio ham works his set; the
+## snitch's head turned aside: LookAside); his paint lifted LIFT over the enemies' and warm - the toon
 ## keeping his picture's hues as the trio's (AllyLook.warm: the concepts' brown,
 ## beige and olive, where an enemy's turn cold grey; no lamp of theirs, no ochre)
 ## (the lead: in the tambour he reads «не враг» by his tone). No class_name:
@@ -21,23 +21,33 @@ const DEFAULT_CLIP := "idle_breathing"
 ## Our library's clips a neighbour stands on.
 const CLIP_PATHS: Dictionary[String, String] = {
 	"idle_breathing": "res://art/characters/hero/anims/mixamo/idle_breathing.fbx",
-	"look_side": "res://art/characters/doctor/anims/mixamo/look_side.fbx",
 	"working_device": "res://art/characters/engineer/anims/mixamo/working_device.fbx",
 	"idle_warden": "res://art/characters/boss_triple/anims/mixamo/idle_warden.fbx",
+	"hands_thighs": "res://art/characters/doctor/anims/mixamo/hands_thighs.fbx",
 }
+## Seated clips: their hips' way all theirs (down onto the seat).
+const SEATED: Array[String] = ["hands_thighs"]
+## Slice 4: the fixer off shift's own look (OffShiftLook: seated, his pack off).
+const OFF_SHIFT_LOOK := "res://art/off_shift_look.gd"
 ## The neighbours' models and their heights (their notes: Meshy's rig's), metres.
 const HEIGHTS: Dictionary[String, float] = {
 	"moonshiner": 1.72, "queue_woman": 1.62, "queue_man": 1.78, "queue_oldman": 1.7,
 	"snitch": 1.8, "radio_ham": 1.75, "granny": 1.55, "foreman": 1.9,
-	"storekeeper": 1.75, "lecturer": 1.78,
+	"storekeeper": 1.75, "lecturer": 1.78, "fixer": 1.8,
 }
 ## A neighbour's own standing clip (DEFAULT_CLIP for the rest).
 const STANDS: Dictionary[String, String] = {
-	"snitch": "look_side",
 	"radio_ham": "working_device",
 	# Her arms folded before her, the cat on them (held: STILLS).
 	"granny": "idle_warden",
+	"fixer": "hands_thighs",
 }
+## His head turned aside over his clip (radians; LookAside): the snitch's «взгляд
+## вбок» (the doctor's look_side is a seated clip - his legs stood out in the air).
+const ASIDE: Dictionary[String, float] = {
+	"snitch": 0.75,
+}
+const LOOK_ASIDE := preload("res://art/look_aside.gd")
 ## A stand held still at this share of its clip (a pose, not a gesture).
 const STILLS: Dictionary[String, float] = {
 	"granny": 0.3,
@@ -82,7 +92,7 @@ static func is_neighbour(model: String) -> bool:
 
 ## A neighbour's look of `model`, standing.
 static func make(model: String) -> CharacterVisual:
-	var look: CharacterVisual = (load("res://art/neighbour_look.gd") as GDScript).new()
+	var look: CharacterVisual = (load(OFF_SHIFT_LOOK if model == "fixer" else "res://art/neighbour_look.gd") as GDScript).new()
 	look.model_name = StringName(model)
 	look.height = HEIGHTS.get(model, 1.75)
 	look.spot_strength = 0.0
@@ -101,6 +111,11 @@ func _take_model(scene: Node3D) -> void:
 		return
 	_lift(model)
 	_hold()
+	if ASIDE.has(String(model_name)):
+		var aside := LOOK_ASIDE.new()
+		aside.name = "LookAside"
+		aside.angle = ASIDE[String(model_name)]
+		skeleton.add_child(aside)
 	var stand: String = STANDS.get(String(model_name), DEFAULT_CLIP)
 	var clip := _clip(stand)
 	if clip == null and stand != DEFAULT_CLIP:
@@ -140,12 +155,14 @@ func _clip(clip_name: String) -> Animation:
 	var clip: Animation = null
 	if not path.is_empty() and ResourceLoader.exists(path):
 		var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
-		clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, MixamoClip.HIPS_NONE)
+		var hips := MixamoClip.HIPS_ALL if SEATED.has(clip_name) else MixamoClip.HIPS_NONE
+		clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, hips)
 	if clip == null:
 		push_warning("art: the neighbour %s's clip %s is missing" % [model_name, path])
 	else:
 		clip.loop_mode = Animation.LOOP_LINEAR
-		ArtModel.pin_hips(clip, skeleton, model, ArtModel.Pin.DRIFT)
+		if not SEATED.has(clip_name):
+			ArtModel.pin_hips(clip, skeleton, model, ArtModel.Pin.DRIFT)
 	_made[key] = clip
 	return clip
 
@@ -168,6 +185,7 @@ func _lift(root: Node3D, tint: Color = LIFT) -> void:
 			for meta in lifted.get_meta_list():
 				lifted.remove_meta(meta)
 			lifted.albedo_color = Color(source.albedo_color.r * tint.r, source.albedo_color.g * tint.g, source.albedo_color.b * tint.b, source.albedo_color.a)
+			_dress(lifted)
 			_lifted[key] = lifted
 		mesh.material_override = _lifted[key]
 		mesh.set_meta(ArtToon.META_OVERRIDE, _lifted[key])
@@ -224,3 +242,8 @@ func _place_held() -> void:
 			grip += skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
 		grip /= float((pair[1] as Array).size())
 		thing.global_transform = Transform3D(turn, grip + Vector3.DOWN * PALM)
+
+
+## A look's own touch on its lifted paint (OffShiftLook: his picture off shift).
+func _dress(_lifted_paint: BaseMaterial3D) -> void:
+	pass

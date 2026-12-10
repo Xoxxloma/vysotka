@@ -10,10 +10,11 @@ extends TestCase
 const SOURCE := &"test_neighbours35"
 const MAIN_SCENE := preload("res://main.tscn")
 const NEIGHBOUR_LOOK := "res://art/neighbour_look.gd"
-## Each event's neighbour (the author's picks; the fixer off shift: slice 4).
+## Each event's neighbour (the author's picks; the fixer off shift his enemy's model: slice 4).
 const OWN: Dictionary[StringName, String] = {
 	&"moonshine": "moonshiner", &"queue": "queue_woman", &"snitch": "snitch", &"radio": "radio_ham",
 	&"granny": "granny", &"foreman": "foreman", &"storekeeper": "storekeeper", &"red_corner": "lecturer",
+	&"off_shift": "fixer",
 }
 
 var _scene: Node
@@ -73,7 +74,9 @@ func test_each_resident_his_own_model_standing_lifted() -> bool:
 		var look := who.get_node_or_null(^"Look") as CharacterVisual
 		check(look != null and look.has_model(), "35.7 %s: his model drawn" % event)
 		if look != null and look.has_model():
-			check(look.get_script() != null and look.get_script().resource_path == NEIGHBOUR_LOOK, "35.7 %s: a neighbour's look" % event)
+			var script := look.get_script() as Script
+			var is_neighbours := script != null and (script.resource_path == NEIGHBOUR_LOOK or (script.get_base_script() != null and script.get_base_script().resource_path == NEIGHBOUR_LOOK))
+			check(is_neighbours, "35.7 %s: a neighbour's look" % event)
 			check(look.current_animation().begins_with("neighbour/"), "35.7 %s: standing on his clip (%s)" % [event, look.current_animation()])
 			var lifted := 0
 			var drawn := 0
@@ -212,4 +215,68 @@ func test_their_things_their_own_props_with_overlays() -> bool:
 			var beside := who.get_parent().get_node_or_null(^"Beside")
 			check(beside != null and beside.find_children("*", "Node3D", true, false).any(func(n: Node) -> bool: return n.scene_file_path == "res://art/props/barrel/model.glb"), "35.7 the moonshine's barrel by his still")
 		_close()
+	return true
+
+
+
+## Slice 4: the fixer off shift - seated on a crate fitted under his hips, his pack
+## cut off his back and stood on the floor beside him, his visor and lamp out (no
+## emission), his picture off shift, his kefir by him. And the snitch standing
+## (slice 1 had him on the doctor's seated look_side, his legs out in the air),
+## his head turned aside over his stand (LookAside).
+func test_the_fixer_off_shift_seated_his_pack_beside_him() -> bool:
+	var who := await _in_the_event(&"off_shift", 2)
+	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
+	check(look != null and look.has_model(), "control: the fixer off shift drawn")
+	if look == null or not look.has_model():
+		return true
+	check_eq(look.current_animation(), "neighbour/hands_thighs", "35.7 the fixer seated (the doctor's hands_thighs)")
+	var hips := look.skeleton.global_transform * look.skeleton.get_bone_global_pose(look.skeleton.find_bone("mixamorig_Hips")).origin
+	var seat := look.get_node_or_null(^"Seat") as Node3D
+	check(seat != null, "35.7 his crate")
+	if seat != null:
+		var top := -INF
+		for node in seat.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			top = maxf(top, (mesh.global_transform * mesh.get_aabb()).end.y)
+		check(top > hips.y - 0.25 and top < hips.y, "35.7 his crate's top under his hips: %.2f m, hips %.2f m" % [top, hips.y])
+		check(Vector2(seat.global_position.x - hips.x, seat.global_position.z - hips.z).length() < 0.2, "35.7 his crate under him")
+	var pack := look.get_node_or_null(^"Pack") as MeshInstance3D
+	check(pack != null and pack.mesh != null and pack.mesh.get_surface_count() > 0, "35.7 his pack off his back, a mesh of its own")
+	if pack != null:
+		var box := pack.global_transform * pack.get_aabb()
+		check(absf(box.position.y) < 0.05, "35.7 his pack on the floor: its bottom at %.2f m" % box.position.y)
+		check(Vector2(box.get_center().x - hips.x, box.get_center().z - hips.z).length() > 0.4, "35.7 his pack beside him, off his body")
+		check(box.size.y > 0.5, "35.7 his pack whole (%.2f m high)" % box.size.y)
+	var picture_off := 0
+	var drawn := 0
+	for mesh in look.body_meshes():
+		var toon := mesh.material_override as ShaderMaterial
+		if toon == null:
+			continue
+		drawn += 1
+		# The toon's picture may be its mipmapped copy: its source the lifted paint's.
+		var paint := mesh.get_meta(ArtToon.META_OVERRIDE) as BaseMaterial3D if mesh.has_meta(ArtToon.META_OVERRIDE) else null
+		if not bool(toon.get_shader_parameter(&"use_emission_map")) and paint != null and not paint.emission_enabled and paint.albedo_texture != null and paint.albedo_texture.resource_path.ends_with("off_shift.jpg"):
+			picture_off += 1
+	check(drawn > 0 and picture_off == drawn, "35.7 his visor and lamp out, his picture off shift (%d of %d)" % [picture_off, drawn])
+	check(look.get_node_or_null(^"Kefir") != null, "35.7 his kefir by him")
+	return true
+
+
+func test_the_snitch_stands_looking_aside() -> bool:
+	var who := await _in_the_event(&"snitch", 1)
+	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
+	check(look != null and look.has_model(), "control: the snitch drawn")
+	if look == null or not look.has_model():
+		return true
+	await physics_frames(10)
+	var bone_at := func(bone_name: String) -> Vector3:
+		return look.skeleton.global_transform * look.skeleton.get_bone_global_pose(look.skeleton.find_bone(bone_name)).origin
+	var hips: Vector3 = bone_at.call("mixamorig_Hips")
+	var foot: Vector3 = bone_at.call("mixamorig_LeftFoot")
+	check(hips.y > 0.75, "35.7 the snitch standing: his hips %.2f m up (not seated)" % hips.y)
+	check(Vector2(foot.x - hips.x, foot.z - hips.z).length() < 0.35, "35.7 his feet under him, not out before him (%.2f m)" % Vector2(foot.x - hips.x, foot.z - hips.z).length())
+	var aside := look.skeleton.get_node_or_null(^"LookAside")
+	check(aside != null and absf(float(aside.get(&"angle"))) > 0.3, "35.7 his head turned aside (LookAside)")
 	return true
