@@ -5,31 +5,67 @@
 
 [node name="NbRadioDesk" type="Node3D"]
 script = ExtResource("1_kit")
-block = Vector2(1.65, 0.85)
+block = Vector2(1.45, 0.8)
 break_class = &"bearing"
 at_wall = true
 
-[node name="Table" type="Node3D" parent="."]
+[node name="Top" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.0, 0.0, -0.02)
-prop = "table_communal"
-size = Vector3(1.6, 0.7, 0.8)
+position = Vector3(0.0, 0.66, 0.0)
+prop = ""
+size = Vector3(1.4, 0.04, 0.75)
+color = Color(0.46, 0.4, 0.32, 1)
+
+[node name="Leg0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.65, 0.0, -0.33)
+prop = ""
+size = Vector3(0.05, 0.66, 0.05)
+color = Color(0.36, 0.31, 0.25, 1)
+
+[node name="Leg1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.65, 0.0, -0.33)
+prop = ""
+size = Vector3(0.05, 0.66, 0.05)
+color = Color(0.36, 0.31, 0.25, 1)
+
+[node name="Leg2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.65, 0.0, 0.33)
+prop = ""
+size = Vector3(0.05, 0.66, 0.05)
+color = Color(0.36, 0.31, 0.25, 1)
+
+[node name="Leg3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.65, 0.0, 0.33)
+prop = ""
+size = Vector3(0.05, 0.66, 0.05)
+color = Color(0.36, 0.31, 0.25, 1)
+
+[node name="Rail" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.56, -0.34)
+prop = ""
+size = Vector3(1.3, 0.1, 0.03)
+color = Color(0.36, 0.31, 0.25, 1)
 
 [node name="Scope" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(-0.62, 0.7, -0.12)
+position = Vector3(-0.54, 0.7, -0.1)
 prop = "oscilloscope"
-size = Vector3(0.36, 0.3, 0.5)
+size = Vector3(0.26, 0.22, 0.36)
 
 [node name="Panel" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.62, 0.7, -0.22)
+position = Vector3(0.54, 0.7, -0.2)
 prop = "electrical_panel"
-size = Vector3(0.32, 0.5, 0.28)
+size = Vector3(0.24, 0.4, 0.22)
 
 [node name="Cans" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.6, 0.7, 0.18)
+position = Vector3(0.5, 0.7, 0.2)
 prop = "cans"
-size = Vector3(0.2, 0.12, 0.18)
+size = Vector3(0.16, 0.1, 0.14)
 break_class = &"small"

@@ -60,9 +60,9 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 	# spot 0.30 m off its front edge, facing the wall, its top 0.70 m).
 	&"event_radio": {
 		"event": &"radio", "floor": "parquet",
-		"kits": [["nb_radio_desk", Vector2(-2.825, -0.475), -90.0], ["nb_cot", Vector2(-2.85, 1.325), -90.0]],
+		"kits": [["nb_radio_desk", Vector2(-2.85, -0.475), -90.0], ["nb_cot", Vector2(-2.85, 1.325), -90.0]],
 		"walls": [["nb_window", Vector2(-2.3, -2.49), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-2.145, -0.475), "face": Vector2(-3.0, -0.475), "meta": {&"desk_top": 0.7},
+		"resident": Vector2(-2.175, -0.475), "face": Vector2(-3.0, -0.475), "meta": {&"desk_top": 0.7},
 		"thing": [Vector2(-2.3, -1.9), 0.0, Vector2(1.8, 1.2)],
 		"lamp": Vector2(-1.3, -0.8), "light": "warm",
 	},
