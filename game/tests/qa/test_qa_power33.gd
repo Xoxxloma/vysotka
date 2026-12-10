@@ -6,7 +6,7 @@
 ## numbers elsewhere stand - here the rule's values set. game-developer2's 33.8: the serum's +38 (whole). The caps
 ## of 8b.15 grow with the power (8yan.7's last point, the author 10 Dec, a6cd8724): the fists' cap reward/punch_max
 ## x power (+45 % at 1.5: two «Карепин» whole), the drum's floor reward/drum_cooldown_min / power (2.67 s: two
-## «Циатим» 2.94 s, the loop's x0.75 over it); one measure for all who meet them («Рекуператор» too). Measured as
+## «Циатим» 3.84 s since §8яс, the loop's x0.75 over it); one measure for all who meet them («Рекуператор» too). Measured as
 ## test_qa_upgrades does (its helpers copied: extending it would run its tests again). PENDING till the game has
 ## upgrade/power.
 extends "res://tests/qa/qa_base.gd"
@@ -20,8 +20,15 @@ const CALM := {
 	&"upgrade/power": POWER, &"drum/cooldown_scale": SCALE,
 }
 const COOLDOWN := 6.0
+## «Циатим-46» (§8яс, step 2 of the styles, on both steps - the lead 10 Dec; e5434572): 0.867 a card at the power 1
+## (−13 %), its share x1.5 in the game - 0.8005 (−20 %); twice 0.641 (before: 0.8 at the power 1, 0.7 and 0.49
+## in the game).
+const TSIATIM_AT_1 := 0.867
+const TSIATIM := 1.0 - (1.0 - TSIATIM_AT_1) * POWER
 ## The drum's floor of 8b.15 at the power 1 (reward/drum_cooldown_min).
 const FLOOR := 4.0
+## The floor raised for the caps' test: 6.6 / 1.5 = 4.4 s, between one «Циатим» (4.8) and two (3.84) at 1.5.
+const FLOOR_HIGH := 6.6
 const CREEP_RADIUS := 0.4
 
 var _ready_times: Array[float] = []
@@ -46,7 +53,7 @@ func test_the_knobs_and_the_fists() -> bool:
 	return true
 
 
-## «Гидравлика» 12 x 1.6; «Циатим-46» 6 x 0.7, twice 6 x 0.49 (over the floor 4 / 1.5); «Демпфер» 8 x 0.775;
+## «Гидравлика» 12 x 1.6; «Циатим-46» 6 x 0.8, twice 6 x 0.64 (over the floor 4 / 1.5); «Демпфер» 8 x 0.775;
 ## «Препарат Н-7» 12 x 0.625; «Без тормозов»'s price as it was (its gains x1.25 - a price, not a gain:
 ## game-developer2); «Сыворотка» +38.
 func test_push_cooldown_harm_psychosis_and_health() -> bool:
@@ -57,7 +64,8 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	for row: Array in [[{}, COOLDOWN, "control: a shot's cooldown 6 s (outside the loop: the scale untouched)"],
-			[{&"tsiatim": 1}, 4.2, "§8ян.7 «Циатим-46»: 6 x 0.7"], [{&"tsiatim": 2}, 2.94, "§8ян.7 «Циатим-46» twice: 6 x 0.49, over the floor 4 s / 1.5"]]:
+			[{&"tsiatim": 1}, COOLDOWN * TSIATIM, "§8ян.7 «Циатим-46»: 6 x 0.8 (0.867 at the power 1)"],
+			[{&"tsiatim": 2}, COOLDOWN * TSIATIM * TSIATIM, "§8ян.7 «Циатим-46» twice: 6 x 0.64, over the floor 4 s / 1.5"]]:
 		_apply(row[0])
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
@@ -90,7 +98,8 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 
 
 ## The drum's recharge in its loop (preset 7): drum/cooldown x 0.75 at a shot; at the scale 1 as it was. Two
-## «Циатим» (8yan.7's last point): 6 x 0.49 = 2.94 over the floor 4 / 1.5, the loop's x0.75 over it - about 2.2 s.
+## «Циатим» (8yan.7's last point; 0.867 a card since §8яс): 6 x 0.64 = 3.84 over the floor 4 / 1.5, the loop's
+## x0.75 over it - about 2.9 s.
 func test_the_drum_recharges_faster_in_its_loop() -> bool:
 	for scale: float in [SCALE, 1.0]:
 		if not await _setup(33803, {&"drum/preset": 7.0, &"drum/cooldown_scale": scale}):
@@ -102,8 +111,8 @@ func test_the_drum_recharges_faster_in_its_loop() -> bool:
 		check_near(drum.cooldown_total(), base * scale, "§8ян.7 in the loop a shot's recharge drum/cooldown %.2f x %.2f" % [base, scale], 0.01)
 		_apply({&"tsiatim": 2})
 		check(await _loop_shot(), "control: a shot with two «Циатим» fired")
-		check_near(drum.cooldown_total(), maxf(base * 0.49, FLOOR / POWER) * scale,
-				"§8ян.7 in the loop two «Циатим»: %.2f x 0.49 over the floor 4 / 1.5, then x %.2f" % [base, scale], 0.01)
+		check_near(drum.cooldown_total(), maxf(base * TSIATIM * TSIATIM, FLOOR / POWER) * scale,
+				"§8ян.7 in the loop two «Циатим»: %.2f x 0.64 over the floor 4 / 1.5, then x %.2f" % [base, scale], 0.01)
 		_clear()
 		kill(creep)
 		await finish()
@@ -112,10 +121,11 @@ func test_the_drum_recharges_faster_in_its_loop() -> bool:
 
 ## The caps x the power (8yan.7's last point), their knobs lowered for the upgrades to reach them: reward/punch_max
 ## 0.15 at 1.5 is +22.5 % - two «Карепин» 12.25 (11.5 at the power 1); at 0.2 (+30 %) the second still offered
-## after one (+22.5 %). The floor reward/drum_cooldown_min 4.5 at 1.5 is 3 s: one «Циатим» 4.2 and the second
-## offered (at the power 1 held at 4.5, none more), two 2.94 held at 3.
+## after one (+22.5 %). The floor reward/drum_cooldown_min 6.6 at 1.5 is 4.4 s (6.6 over the base 6 at the power
+## 1): one «Циатим» 4.8 free and the second offered, two 3.84 held at 4.4 (4.5 / 1.5 = 3 before §8яс, under two
+## of 0.867 a card).
 func test_the_caps_grow_with_the_power() -> bool:
-	if not await _setup(33804, {&"reward/punch_max": 0.15, &"reward/drum_cooldown_min": 4.5}):
+	if not await _setup(33804, {&"reward/punch_max": 0.15, &"reward/drum_cooldown_min": FLOOR_HIGH}):
 		return true
 	_apply({&"karepin": 2})
 	check_near(await _first_blow(), 12.25, "§8ян.7 the fists' cap 0.15 x 1.5: two «Карепин» 12.25, not 11.5", 0.02)
@@ -123,11 +133,11 @@ func test_the_caps_grow_with_the_power() -> bool:
 	knob(&"reward/punch_max", 0.2)
 	check(_up().call(&"candidates", {&"karepin": 1}).has(&"karepin"), "§8б.14 x §8ян.7 one «Карепин» (+22.5 %) under the cap 0.2 x 1.5: the second offered")
 	unknob(&"reward/punch_max")
-	check(_up().call(&"candidates", {&"tsiatim": 1}).has(&"tsiatim"), "§8б.14 x §8ян.7 one «Циатим» (4.2 s) over the floor 4.5 / 1.5: the second offered")
+	check(_up().call(&"candidates", {&"tsiatim": 1}).has(&"tsiatim"), "§8б.14 x §8ян.7 one «Циатим» (4.8 s) over the floor 6.6 / 1.5: the second offered")
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
-	for row: Array in [[{&"tsiatim": 1}, 4.2, "one «Циатим» 4.2 free over the floor 4.5 / 1.5 = 3 s (not held at 4.5)"],
-			[{&"tsiatim": 2}, 3.0, "two «Циатим» 2.94 held at the floor 4.5 / 1.5 = 3 s"]]:
+	for row: Array in [[{&"tsiatim": 1}, COOLDOWN * TSIATIM, "one «Циатим» 4.8 free over the floor 6.6 / 1.5 = 4.4 s (not held at 6.6)"],
+			[{&"tsiatim": 2}, FLOOR_HIGH / POWER, "two «Циатим» 3.84 held at the floor 6.6 / 1.5 = 4.4 s"]]:
 		_apply(row[0])
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
@@ -140,8 +150,8 @@ func test_the_caps_grow_with_the_power() -> bool:
 	return true
 
 
-## «Рекуператор» with two «Циатим» at 1.5 (the recharge 2.94): swings over three cut it to the floor - the drum ready
-## 4 / 1.5 = 2.67 s after the shot, not at 2.94, not at the old 4 (8yan.7's last point; the power 1:
+## «Рекуператор» with two «Циатим» at 1.5 (the recharge 3.84): swings over three cut it to the floor - the drum ready
+## 4 / 1.5 = 2.67 s after the shot, not at 3.84, not at the old 4 (8yan.7's last point; the power 1:
 ## test_qa_rewards8). Brutes for bags (a finisher hardly moves them), after the shot's wave; a creep far off keeps
 ## the fight on.
 func test_the_recuperator_meets_the_floor_over_the_power() -> bool:
@@ -161,7 +171,7 @@ func test_the_recuperator_meets_the_floor_over_the_power() -> bool:
 	await tap(&"drum_fire")
 	var shot_at := clock.now
 	await physics_frames(1)
-	check_near(drum.cooldown_total(), 2.94, "§8ян.7 two «Циатим» at 1.5: the recharge 6 x 0.49, over the floor", 0.001)
+	check_near(drum.cooldown_total(), COOLDOWN * TSIATIM * TSIATIM, "§8ян.7 two «Циатим» at 1.5: the recharge 6 x 0.64, over the floor", 0.001)
 	var bags: Array[Enemy] = []
 	for offset in [-1.2, 0.0, 1.2]:
 		bags.append(await _enemy(&"brute", player.global_position + ahead * 1.6 + side * offset))

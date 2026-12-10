@@ -52,8 +52,12 @@ func _cleanup() -> void:
 # --- 1: the marks ---------------------------------------------------------------------------------------------
 
 ## 1: the catalog's «Стили» - each name a card, each card's style the catalog's; every card of the game in it once.
+## At step 2 of the styles (§8яс.11, e5434572; the lead): the catalog lists its cards too - the step's pool of
+## upgrades and of passives; its rungs and crossings stand apart in their own lines («- Ступени …», «- Пересечения
+## …», not «- **»).
 func test_the_marks_are_the_catalog_s() -> bool:
 	await _start(44501)
+	knob(&"upgrade/styles_step", 2.0)
 	var titles := _titles()
 	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
 	var start := text.find("\n## Стили")
@@ -90,11 +94,12 @@ func test_the_marks_are_the_catalog_s() -> bool:
 	return true
 
 
-## Every card's title -> its id: the upgrades, the augmentations, the trophies, the teacher's perks.
+## Every card's title -> its id: the upgrades of the step's pool, the augmentations, the trophies, the teacher's
+## perks.
 func _titles() -> Dictionary:
 	var out := {}
-	for id: StringName in Upgrades.TITLES:
-		out[String(Upgrades.TITLES[id])] = id
+	for id: StringName in Upgrades.pool():
+		out[String(Upgrades.title_of(id))] = id
 	for id: StringName in ModuleDb.augment_actives() + ModuleDb.passive_ids():
 		out[String(ModuleDb.get_def(id).title)] = id
 	for row: Dictionary in ModuleDb.TROPHY_ROWS:

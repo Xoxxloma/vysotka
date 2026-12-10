@@ -37,6 +37,10 @@ const CHARGE := 0.4
 const WINDUP := 0.25
 const UNCHARGED_COOLDOWN := 1.2
 const Q_RECHARGE := 5.0
+## «Циатим-46» a card at the power 1 (§8яс, on both steps; 0.8 before).
+const TSIATIM := 0.867
+## The floor of 8b.15 raised for its test: two «Циатим» of 0.867 make 6 x 0.75 = 4.51, over the game's 4 s.
+const FLOOR_RAISED := 5.0
 const SKIP_LOCK := 0.35
 ## Rules 3a, the wave of the presets: 25 to everyone within 5 m.
 const WAVE_DAMAGE := 25.0
@@ -305,22 +309,23 @@ func test_the_fists_charge_0_4_a_swing_that_hit() -> bool:
 	return true
 
 
-## 5 (8b.15): two «Циатим» - the base 3.84 floored at 4.0; the fists go under it
-## (one swing: 3.6); «Рекуператор» 0.3 more a swing (0.7).
+## 5 (8b.15): two «Циатим» - the base floored (reward/drum_cooldown_min raised to 5 s: two «Циатим» of 0.867
+## make 4.51, over the game's 4 - §8яс; 3.84 floored at 4.0 before); the fists go under it (one swing: 4.6);
+## «Рекуператор» 0.3 more a swing (0.7).
 func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bool:
 	var up := global_script(&"Upgrades")
-	await _setup(10203)
+	await _setup(10203, {&"reward/drum_cooldown_min": FLOOR_RAISED})
 	up.call(&"apply", {&"tsiatim": 2})
 	var bag := await _enemy(&"creep", _ahead(1.5))
 	drum.install(2, &"chain")
 	await physics_frames(2)
 	var shot_at := await _q()
-	check_near(float(drum.cooldown_left()) + (clock.now - shot_at), 4.0, "§8b.15/§8c.5 two «Циатим»: 6 x 0.64 = 3.84, floored at 4.0", 3.0 * TICK)
+	check_near(float(drum.cooldown_left()) + (clock.now - shot_at), FLOOR_RAISED, "§8b.15/§8c.5 two «Циатим»: 6 x 0.75 = 4.51, floored at the floor 5.0", 3.0 * TICK)
 	await _reset(bag, _ahead(1.5))
 	var taken := await _taken_by(func() -> void:
 		await tap(&"punch")
 		await game_seconds(0.2))
-	check_near(taken, CHARGE, "§8c.5 the fists go under the floor: 4.0 - 0.4 = 3.6", 2.0 * TICK)
+	check_near(taken, CHARGE, "§8c.5 the fists go under the floor: 5.0 - 0.4 = 4.6", 2.0 * TICK)
 	up.call(&"clear")
 	up.call(&"apply", {&"recuperator": 1})
 	director.run.upgrades[&"recuperator"] = 1
@@ -507,7 +512,7 @@ func test_q_prices() -> bool:
 	return true
 
 
-## 9 (R-49): one «Циатим» - a passive's Q 0.5 x 4.8 = 2.4 s; q_cost_mode 1 still 5 s.
+## 9 (R-49): one «Циатим» - a passive's Q 0.5 x 5.2 = 2.6 s (0.867 a card since §8яс); q_cost_mode 1 still 5 s.
 func test_tsiatim_shortens_the_passive_s_half_not_the_5_s() -> bool:
 	var up := global_script(&"Upgrades")
 	await _setup(10207)
@@ -521,7 +526,7 @@ func test_tsiatim_shortens_the_passive_s_half_not_the_5_s() -> bool:
 	await _ready_drum()
 	await _q_and_stand()
 	var pressed := _q_at
-	check_near(float(drum.cooldown_left()) + (clock.now - pressed), 0.5 * BASE * 0.8, "§8c.9 (R-49) «Циатим»: the passive's half 0.5 x 4.8 = 2.4 s", 3.0 * TICK)
+	check_near(float(drum.cooldown_left()) + (clock.now - pressed), 0.5 * BASE * TSIATIM, "§8c.9 (R-49) «Циатим»: the passive's half 0.5 x 5.2 = 2.6 s", 3.0 * TICK)
 	knob(&"drum/q_cost_mode", 1.0)
 	await _ready_drum()
 	check_eq(_hammer(), 2, "control: the chain (3) under the hammer")

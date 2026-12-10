@@ -4,8 +4,8 @@
 ## 1: the steps are the hero's base, a source of its own (`meta`) under the run's
 ##    upgrades, laid at the exit from the shelter (bought there - this run; the health
 ##    then full at the new max); the fists' cap of +30 % counts «Карепин» only («Кулаки»
-##    past it); «Взвод» outside the floor of «Циатим»: (6 - «Взвод») x 0.8^«Циатимы», then
-##    (6 - «Взвод») x 2/3 at least.
+##    past it); «Взвод» outside the floor of «Циатим»: (6 - «Взвод») x 0.867^«Циатимы» (0.8
+##    before §8яс), then (6 - «Взвод») x the floor's share at least (2/3 in the game).
 ## 1а: the steps of one purchase add up, one modifier: «Защита» x0.84 at three, «Привод»
 ##    x1.12, «Длинный рывок» x1.30 at two, «Храповик» x0.7 at two, «Стабилизатор» x0.64
 ##    at three (x0.76 at two since 8ya-a.7, task 22); the fists add to «Карепин», the rest
@@ -86,15 +86,17 @@ const RATCHET := 0.15
 const THRESHOLDS := [Vector2(40, 70), Vector2(45, 75), Vector2(50, 80)]
 const PROFIT := [Vector2(1.5, 2.0), Vector2(1.75, 2.25), Vector2(2.0, 2.5)]
 ## The run's upgrades they meet (§8б.16): «Карепин» +0.15 a time under the cap +0.30,
-## «Циатим-46» x0.8, «Тяга Кораблева» x1.15, «Демпфер» x0.85, the floor 4 s.
+## «Циатим-46» x0.867 (§8яс, on both steps; x0.8 before), «Тяга Кораблева» x1.15, «Демпфер» x0.85, the floor 4 s.
 const KAREPIN := 0.15
 const PUNCH_CAP := 0.30
-const TSIATIM := 0.8
+const TSIATIM := 0.867
 const THRUST := 1.15
 const DAMPER := 0.85
 const BASE_COOLDOWN := 6.0
-## «Циатим»'s floor: 2/3 of the base with «Взвод».
-const FLOOR_SHARE := 2.0 / 3.0
+## «Циатим»'s floor: reward/drum_cooldown_min / 6 of the base with «Взвод» - raised to 5 / 6 for the floor's test
+## (§8яс: two «Циатим» of 0.867 make 0.75 and no longer reach the game's 4 / 6 = 2/3).
+const FLOOR_MIN := 5.0
+const FLOOR_SHARE := FLOOR_MIN / BASE_COOLDOWN
 ## Rules 1.1-1.2, 2.1: the hero's run, his dash, a first blow on a creep.
 const SPEED := 7.0
 const DASH := 3.5
@@ -387,22 +389,24 @@ func test_the_fists_past_karepin_s_cap() -> bool:
 
 
 ## 1 (the key rule, 9730ca5): «Взвод» outside «Циатим»'s floor - (6 - «Взвод») x
-## 0.8^«Циатимы», then (6 - «Взвод») x 2/3 at least: «Взвод» 1 and «Циатим» 1 5.4 x 0.8 =
-## 4.32 (not 6 x 0.8 - 0.6 = 4.2); «Взвод» 3 alone 4.8, with «Циатим» 3.84, twice 3.2 (not
-## 3.07, not 4); no «Взвод», «Циатим» twice 4 as before.
+## 0.867^«Циатимы», then (6 - «Взвод») x the floor's share at least. The floor raised to 5 s
+## (share 5/6: two «Циатим» x0.75 meet it): «Взвод» 1 and «Циатим» 1 5.4 x 0.867 = 4.68 (not
+## 6 x 0.867 - 0.6 = 4.6); «Взвод» 3 alone 4.8, with «Циатим» 4.16, twice 4.0 (not 3.61, not
+## 5); no «Взвод», «Циатим» twice 5 held.
 func test_vzvod_outside_tsiatim_s_floor() -> bool:
 	_fresh(1000)
 	await _setup(17020)
+	knob(&"reward/drum_cooldown_min", FLOOR_MIN)
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	check_near(await _cooldown(), BASE_COOLDOWN, "control: a shot's cooldown 6 s", 0.001)
 	_apply({&"tsiatim": 2})
-	check_near(await _cooldown(), BASE_COOLDOWN * FLOOR_SHARE, "control: no «Взвод», «Циатим» twice 3.84 held at 4 s as before", 0.001)
+	check_near(await _cooldown(), BASE_COOLDOWN * FLOOR_SHARE, "control: no «Взвод», «Циатим» twice 4.51 held at the floor 5 s", 0.001)
 	_clear()
 	await _bought(&"cock")
 	check_near(await _cooldown(), BASE_COOLDOWN - 0.6, "§8л «Взвод» 1: 5.4 s", 0.001)
 	_apply({&"tsiatim": 1})
-	check_near(await _cooldown(), (BASE_COOLDOWN - 0.6) * TSIATIM, "§8л.1 «Взвод» 1 and «Циатим» 1: 5.4 x 0.8 = 4.32 s (not 4.2)", 0.001)
+	check_near(await _cooldown(), (BASE_COOLDOWN - 0.6) * TSIATIM, "§8л.1 «Взвод» 1 and «Циатим» 1: 5.4 x 0.867 = 4.68 s (not 4.6)", 0.001)
 	_clear()
 	await _bought(&"cock")
 	check_near(await _cooldown(), BASE_COOLDOWN - 0.9, "§8л «Взвод» 2: 5.1 s", 0.001)
@@ -410,9 +414,9 @@ func test_vzvod_outside_tsiatim_s_floor() -> bool:
 	var base := BASE_COOLDOWN - 1.2
 	check_near(await _cooldown(), base, "§8л «Взвод» 3: 4.8 s", 0.001)
 	_apply({&"tsiatim": 1})
-	check_near(await _cooldown(), base * TSIATIM, "§8л.1 «Взвод» 3 and «Циатим» 1: 3.84 s, past the old 4", 0.001)
+	check_near(await _cooldown(), base * TSIATIM, "§8л.1 «Взвод» 3 and «Циатим» 1: 4.16 s, past the floor's 6 x 5/6 = 5", 0.001)
 	_apply({&"tsiatim": 2})
-	check_near(await _cooldown(), base * FLOOR_SHARE, "§8л.1 «Взвод» 3 and «Циатим» twice: 3.07 held at 2/3 of 4.8 = 3.2 s", 0.001)
+	check_near(await _cooldown(), base * FLOOR_SHARE, "§8л.1 «Взвод» 3 and «Циатим» twice: 3.61 held at 5/6 of 4.8 = 4.0 s", 0.001)
 	_clear()
 	check_near(await _cooldown(), base, "§8л.1 the upgrades off, the purchase stays: 4.8 s", 0.001)
 	kill(creep)
