@@ -81,6 +81,9 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	_blows(brute, creep)
 	var ended: Array[Dictionary] = []
 	director.run_ended.connect(func(summary: Dictionary) -> void: ended.append(summary))
+	# Task 48.5: two cards taken - a poster's twice, a style card's (a frame) once.
+	director.run.upgrades[&"serum"] = 2
+	director.run.upgrades[&"keen_eye"] = 1
 	# The last blow: the brute's piston through his health (Player -> Events.player_hit).
 	player.health.invulnerable = false
 	player.health.apply_hit(HitInfo.make(1000.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, Brute.PISTON_TAG))
@@ -91,6 +94,8 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	check_eq(ended.size(), 1, "control: the run ended")
 	if ended.is_empty():
 		return true
+	# Task 48.5: the run's cards in its summary, as taken (set before the death below).
+	check_eq(ended[0].get("cards", {}), {&"serum": 2, &"keen_eye": 1}, "48.5 the summary's cards: the run's, with their times")
 	var stats: Dictionary = ended[0].get("stats", {})
 	check(not stats.is_empty(), "§8яж.1 the summary has the results")
 	var health_damage := 8.0 + 8.0 + 20.0 + 30.0 + 10.0 + 25.0 + 12.0 + 1000.0
@@ -131,6 +136,8 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	check(text.contains(Strings.of(RunStatsView.DAMAGE_TITLE)), "§8яж.2 «Кто бил»")
 	check(text.contains(RunStatsView.who_name({"who": "pipe_jet"})) and not text.contains("pipe_jet"), "§8яж.6 the pipe by its word")
 	check(text.contains(RunStatsView.who_name({"who": RunLog.WHO_BRIGADE})) and text.contains(RunStatsView.how_name("brigade_chain") + RunStatsView.NB + "12"), "§8яж.6 «Бригада — цепь 12»")
+	check_eq(overlay.end_screen.cards_view().ids(), [&"serum", &"keen_eye"] as Array[StringName], "48.5 the run's cards on the end screen")
+	check(text.contains(Upgrades.title_of(&"serum")), "48.5 a card's name on it")
 	return true
 
 
@@ -188,6 +195,10 @@ static func long_summary() -> Dictionary:
 	return {
 		"victory": false, "level": 2, "tier": 2, "tier_name": "Цеха", "room": 5, "rooms": 7, "rooms_done": 11, "scrap": 140,
 		"psychosis": 72.0, "time_sec": 1234.0, "kills": 87, "seed": 123456, "killer": "Громила",
+		# Task 48.5: more cards than shown, long names, posters and frames.
+		"cards": {&"serum": 2, &"karepin": 1, &"servo": 1, &"keen_eye": 1, &"synapse": 1, &"tsiatim": 1, &"recuperator": 1,
+			&"dodge": 1, &"nanorem": 2, &"otlichnik": 1, &"execute": 1, &"damper": 1, &"second_wind": 1, &"chronotrail": 1,
+			&"tupolin": 1, &"hydraulics": 1},
 		"stats": {
 			"last_blow": {"who": "brute", "name": "Громила", "how": "piston"},
 			"recent": [{"who": "brute", "name": "Громила", "damage": 64.0, "hits": 3}, {"who": "press_blow", "name": "", "damage": 40.0, "hits": 1},
@@ -282,3 +293,71 @@ func test_the_words_never_break() -> bool:
 	check(shown.contains("7: "), "the misfires' count: %s" % shown.replace("\n", " | "))
 	check(not shown.contains("unknown_reason"), "a reason with no word left out")
 	return true
+
+
+## Task 48.5 (the author: «карточка, которая после игры отображается, её бы тоже в
+## общем дизайне отрисовать»): the plate and the end screen in the pause's design -
+## its plate (dark, our ochre's rim), its inks alone on every word (cream, its dim,
+## UI_HEAD; no white, no signal colour); the line's place a heading and its numbers
+## tiles; the run's cards as «Прокачка» shows them - a poster's top, a frame with a
+## letter for one without, «×N» on one taken again, the most shown and «и ещё N»;
+## no cards, no «Улучшения».
+func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
+	var plate := SummaryPlate.new()
+	add_node(plate)
+	var summary := long_summary()
+	plate.show_summary(summary)
+	await frames(2)
+	_check_design(plate.panel, "the plate")
+	check_eq(plate.label.text, "Ярус 2 · Цеха", "48.5 the line's place its heading")
+	var tiles := PackedStringArray()
+	for tile in plate.tiles.get_children():
+		tiles.append("%s %s" % [(tile.get_node(^"Word") as Label).text, (tile.get_node(^"Number") as Label).text])
+	check_eq(", ".join(tiles), "комнат 11, лом +140, психоз 72", "48.5 its numbers, a tile each")
+	check_eq(plate.text(), SummaryPlate.line_of(summary), "§8н.8 text() the line as before")
+	check_eq(plate.cards.ids().size(), 16, "48.5 all the run's cards counted")
+	check_eq(plate.cards.views().size(), SummaryPlate.CARDS_MOST, "48.5 the most shown")
+	check(plate.cards_text().ends_with(RunStatsView.fmt(RunStatsView.DAMAGE_MORE, [16 - SummaryPlate.CARDS_MOST])), "48.5 «и ещё N» for the rest: %s" % plate.cards_text())
+	var serum := plate.cards.views()[0] as Control
+	var art := serum.find_child("Art", true, false) as TextureRect
+	check(art != null and art.texture is AtlasTexture and (art.texture as AtlasTexture).atlas == CardChoiceScreen.poster_of(&"serum"), "48.5 a card with a poster: its top, as «Прокачка»")
+	var times := serum.find_child("Times", true, false) as Label
+	check(times != null and times.text == "×2", "48.5 «×2» on one taken twice")
+	check(CardChoiceScreen.poster_of(&"keen_eye") == null, "control: «keen_eye» has no poster")
+	check((plate.cards.views()[3] as Control).find_child("Frame", true, false) is CardFrame, "48.5 a card with no poster: its frame")
+	for view in plate.cards.views():
+		var name_label := view.find_child("Name", true, false) as Label
+		var font := name_label.get_theme_font(&"font")
+		var px := name_label.get_theme_font_size(&"font_size")
+		for word in name_label.text.split(" ", false):
+			check(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= name_label.size.x, "48.5 «%s» whole in its box" % word)
+	var end_screen := EndScreen.new()
+	add_node(end_screen)
+	end_screen.show_summary(summary)
+	await frames(2)
+	_check_design(end_screen.get_panel(), "the end screen")
+	check_eq(end_screen.cards_view().views().size(), EndScreen.CARDS_MOST, "48.5 the end screen's cards, the most shown")
+	# No cards: no «Улучшения».
+	summary["cards"] = {}
+	plate.show_summary(summary)
+	end_screen.show_summary(summary)
+	await frames(1)
+	check(not plate.cards.visible and plate.cards_text().is_empty() and not end_screen.cards_view().visible, "48.5 no cards, no «Улучшения»")
+	return true
+
+
+## The pause's plate and its inks on every visible word of `panel`.
+func _check_design(panel: PanelContainer, what: String) -> void:
+	var box := panel.get_theme_stylebox(&"panel") as StyleBoxFlat
+	var pause := PauseOverlay.panel_box()
+	check(box != null and box.border_color.is_equal_approx(pause.border_color) and box.bg_color.is_equal_approx(pause.bg_color), "48.5 %s: the pause's plate" % what)
+	var inks: Array[Color] = [PauseOverlay.PAPER, PauseOverlay.PAPER_DIM, PauseOverlay.INK_HEAD]
+	var words := 0
+	for node in panel.find_children("*", "Label", true, false):
+		var label := node as Label
+		if not label.is_visible_in_tree() or label.text.is_empty():
+			continue
+		words += 1
+		var ink := label.get_theme_color(&"font_color")
+		check(inks.any(func(c: Color) -> bool: return c.is_equal_approx(ink)), "48.5 %s: «%s» in the pause's inks, not %s" % [what, label.text, ink])
+	check(words > 10, "control: %s has its words (%d)" % [what, words])

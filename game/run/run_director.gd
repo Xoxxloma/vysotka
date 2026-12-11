@@ -986,6 +986,8 @@ func _summary() -> Dictionary:
 		# Rules §8с.8: the tier it ended on (0 outside a tier) and its name («Цеха»).
 		"tier": tier_number(),
 		"tier_name": Tiers.name_of(tier_number()),
+		# Task 48.5: the run's cards ({id: times}, as taken) for the end's plate and screen.
+		"cards": taken_upgrades(),
 	}
 
 

@@ -1,9 +1,21 @@
 ## Death and victory screens, built from RunDirector.summary(). The restart keys
 ## are only shown here; RunOverlay handles them.
+## Task 48.5 (the author: «карточка, которая после игры отображается, её бы тоже в
+## общем дизайне отрисовать»): drawn as the pause and its «Прокачка» - the pause's
+## dim and plate (PauseOverlay.panel_box), the title in our ochre's heavy face,
+## cream words, no white, no signal colour (a death no longer orange, a victory no
+## longer green). The run's results on the left (RunStatsView, FULL); where, the
+## killer, the time, the kills, the scrap and the seed on the right over the run's
+## cards (RunCards, as «Прокачка» shows them); the keys' row under them.
 class_name EndScreen
 extends Control
 
+const RunCards := preload("res://ui/run_cards.gd")
 const PANEL_WIDTH := 780.0
+## Task 48.5: the results' values' width, the cards' row and most.
+const VALUE_WIDTH := 540.0
+const CARD_COLUMNS := 6
+const CARDS_MOST := 12
 ## Rules §8н.13 (task 19): the texts are keys of the strings table.
 const TITLE_DEATH := &"END_DEATH"
 const TITLE_VICTORY := &"END_VICTORY"
@@ -29,6 +41,8 @@ var _title: Label
 var _stats: GridContainer
 ## Rules §8яж (A6): the run's results (RunStatsView, FULL).
 var _details: RunStatsView
+## Task 48.5: the run's cards.
+var _cards: RunCards
 
 
 ## Rules §8э.3: the keys' row.
@@ -58,11 +72,8 @@ func _fill_hints() -> void:
 func show_summary(summary: Dictionary) -> void:
 	Events.sfx.emit(&"run_end", Vector3.INF)  # Task 47.7b, No. 85.
 	var victory: bool = summary.get("victory", false)
-	var color := UiStyle.COLOR_VICTORY if victory else UiStyle.COLOR_DEATH
 	var won := TITLE_HOST if bool(summary.get("host", false)) else TITLE_PASS if bool(summary.get("pass", false)) else TITLE_VICTORY
 	_title.text = tr(won if victory else TITLE_DEATH)
-	_title.add_theme_color_override(&"font_color", color)
-	_panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(color))
 
 	for child in _stats.get_children():
 		_stats.remove_child(child)
@@ -81,8 +92,10 @@ func show_summary(summary: Dictionary) -> void:
 	_add_stat(tr(&"END_KILLS"), str(summary.get("kills", 0)))
 	_add_stat(tr(&"END_SCRAP"), str(summary.get("scrap", 0)))
 	_add_stat(tr(&"END_SEED"), str(summary.get("seed", 0)))
-	# Rules §8яж (A6): the run's results in full under them.
+	# Rules §8яж (A6): the run's results in full beside them.
 	_details.show_stats(summary, RunStatsView.Mode.FULL, false, false)
+	# Task 48.5: the run's cards under them.
+	_cards.show_cards(summary.get("cards", {}))
 	visible = true
 
 
@@ -98,6 +111,11 @@ func get_panel() -> PanelContainer:
 	return _panel
 
 
+## Task 48.5: the run's cards on it.
+func cards_view() -> RunCards:
+	return _cards
+
+
 ## All the text on the screen, for tests.
 func get_text() -> String:
 	var parts := PackedStringArray()
@@ -111,14 +129,14 @@ static func killer_text(killer: String) -> String:
 
 
 func _add_stat(caption: String, value: String) -> void:
-	_stats.add_child(UiStyle.label(caption, UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM))
-	_stats.add_child(UiStyle.label(value, UiStyle.FONT_BODY))
+	_stats.add_child(PauseOverlay.ink_label(caption, UiStyle.FONT_BODY, PauseOverlay.PAPER_DIM))
+	_stats.add_child(PauseOverlay.ink_label(value, UiStyle.FONT_BODY, PauseOverlay.PAPER))
 
 
 func _build_ui() -> void:
 	var dim := ColorRect.new()
 	dim.name = "Dim"
-	dim.color = UiStyle.COLOR_DIM
+	dim.color = Color(0.0, 0.0, 0.02, 0.75)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
@@ -132,30 +150,56 @@ func _build_ui() -> void:
 	_panel.name = "Panel"
 	_panel.custom_minimum_size.x = PANEL_WIDTH
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_theme_stylebox_override(&"panel", PauseOverlay.panel_box())
 	centre.add_child(_panel)
 
-	var margin := UiStyle.margin(32)
+	var margin := UiStyle.margin(30)
 	_panel.add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 16)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(column)
 
-	_title = UiStyle.label("", UiStyle.FONT_TITLE)
+	_title = PauseOverlay.ink_label("", UiStyle.FONT_TITLE, PauseOverlay.INK_HEAD, true)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
+	var rule := ColorRect.new()
+	rule.name = "Rule"
+	rule.color = Color(PauseOverlay.INK_HEAD, 0.35)
+	rule.custom_minimum_size.y = 2.0
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(rule)
+
+	var body := HBoxContainer.new()
+	body.name = "Body"
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_theme_constant_override(&"separation", 44)
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(body)
+
+	_details = RunStatsView.new()
+	_details.value_width = VALUE_WIDTH
+	_details.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	body.add_child(_details)
+
+	var right := VBoxContainer.new()
+	right.name = "Right"
+	right.add_theme_constant_override(&"separation", 22)
+	right.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(right)
 
 	_stats = GridContainer.new()
 	_stats.columns = 2
 	_stats.add_theme_constant_override(&"h_separation", 32)
 	_stats.add_theme_constant_override(&"v_separation", 6)
-	_stats.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_stats)
+	right.add_child(_stats)
 
-	_details = RunStatsView.new()
-	_details.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(_details)
+	_cards = RunCards.new()
+	_cards.columns = CARD_COLUMNS
+	_cards.most = CARDS_MOST
+	right.add_child(_cards)
 
 	_hints = HBoxContainer.new()
 	_hints.name = "Hints"
@@ -170,6 +214,8 @@ func _make_hint(key: String, text: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(UiStyle.chip(key, UiStyle.COLOR_TEXT, UiStyle.FONT_BODY))
-	row.add_child(UiStyle.label(text, UiStyle.FONT_BODY))
+	var chip := UiStyle.chip(key, PauseOverlay.INK_HEAD, UiStyle.FONT_BODY)
+	chip.add_theme_color_override(&"font_color", PauseOverlay.PAPER)
+	row.add_child(chip)
+	row.add_child(PauseOverlay.ink_label(text, UiStyle.FONT_BODY, PauseOverlay.PAPER))
 	return row

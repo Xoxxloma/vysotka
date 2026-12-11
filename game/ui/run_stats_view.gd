@@ -8,6 +8,8 @@
 ## WHO_SHORT worst, the shots with the misfires in one line, the psychosis.
 ## The words are keys of the strings table (STATS_*); an attack, a reason with no
 ## text there is left out (its who and number stay).
+## Task 48.5: in the pause's inks (the author: «в общем дизайне», «без белого
+## шрифта») - a caption cream dim, a value cream (PauseOverlay.PAPER_DIM, PAPER).
 class_name RunStatsView
 extends GridContainer
 
@@ -51,6 +53,9 @@ const MISFIRE_PREFIX := "STATS_MISFIRE_"
 const BROKEN_PREFIX := "STATS_BROKEN_"
 
 var mode: Mode = Mode.FULL
+## The values' column's width (px); its holder sets it before show_stats (task
+## 48.5: narrower beside the run's cards).
+var value_width: float = VALUE_WIDTH
 
 
 func _init() -> void:
@@ -226,12 +231,12 @@ static func _reasons(total: int, by: Dictionary, prefix: String) -> String:
 func _row(caption: String, value: String) -> void:
 	# The plate's rows a size smaller: it stays over the house's plate (§8яж.6).
 	var font := UiStyle.FONT_BODY if mode == Mode.FULL else UiStyle.FONT_SMALL
-	var left := UiStyle.label(caption, font, UiStyle.COLOR_TEXT_DIM)
+	var left := PauseOverlay.ink_label(caption, font, PauseOverlay.PAPER_DIM)
 	left.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	add_child(left)
-	var right := UiStyle.label(value, font)
+	var right := PauseOverlay.ink_label(value, font, PauseOverlay.PAPER)
 	right.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	right.custom_minimum_size.x = VALUE_WIDTH
+	right.custom_minimum_size.x = value_width
 	add_child(right)
 
 
