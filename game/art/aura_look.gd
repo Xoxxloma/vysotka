@@ -8,8 +8,14 @@
 ##   steady glow.
 ## - Its death (BURST_NAME "AuraBurst", in the room where it stood): the ring
 ##   torn - a red ring flung out and gone in BURST_SEC, a flash of red light.
+## - Task 48.9 (the author: the ring alone read as an attack's red floor): inside
+##   the ring its pluses (aura_pluses.gd, PLUSES.NAME, the ring's child) - thin red
+##   pluses near the floor floating up a little, on the room's floor alone; its
+##   death blows them out with the torn ring.
 class_name AuraLook
 extends RefCounted
+
+const PLUSES := preload("res://art/aura_pluses.gd")
 
 const RING_NAME := "AuraRing"
 const BURST_NAME := "AuraBurst"
@@ -136,18 +142,29 @@ static func ring_mesh(radius: float, burst: bool = false) -> MeshInstance3D:
 
 ## `healer`'s ring (RING_NAME): under it, its aura's reach (its aura_radius() -
 ## the healer's, the fused's, §8як.9); seen while it lives. An elite's thicker
-## and brighter (ELITE_WIDTH, ELITE_ALPHA).
+## and brighter (ELITE_WIDTH, ELITE_ALPHA). Task 48.9: its pluses inside it (a
+## child: seen and hidden with it), their pattern turned its own way.
 static func ring_of(healer: Enemy) -> MeshInstance3D:
 	var ring := healer.get_node_or_null(NodePath(RING_NAME)) as MeshInstance3D
 	if ring == null:
-		ring = ring_mesh(float(healer.call(&"aura_radius")))
+		var radius := float(healer.call(&"aura_radius"))
+		ring = ring_mesh(radius)
 		ring.name = RING_NAME
 		if healer.is_elite:
 			var material := ring.material_override as ShaderMaterial
 			material.set_shader_parameter(&"width_m", RING_WIDTH * ELITE_WIDTH)
 			material.set_shader_parameter(&"alpha", ELITE_ALPHA)
+		var pluses := PLUSES.new()
+		pluses.setup(radius, healer.is_elite, float(healer.get_instance_id() % 6283) * 0.001)
+		ring.add_child(pluses)
 		healer.add_child(ring)
 	return ring
+
+
+## The pluses of `owner`'s aura (its ring's), null when it has none.
+static func pluses_of(owner: Node) -> MultiMeshInstance3D:
+	var ring := owner.get_node_or_null(NodePath(RING_NAME))
+	return ring.get_node_or_null(NodePath(PLUSES.NAME)) as MultiMeshInstance3D if ring != null else null
 
 
 ## How many of a room's holes the ring is cut over (the shaft first).
@@ -161,6 +178,10 @@ static func clip(ring: MeshInstance3D, layout: RoomLayout, origin: Vector3) -> v
 	var material := ring.material_override as ShaderMaterial
 	if material == null or layout == null:
 		return
+	# Task 48.9: its pluses on the floor alone too (cut again as it moves).
+	var pluses := ring.get_node_or_null(NodePath(PLUSES.NAME))
+	if pluses != null:
+		pluses.call(&"cut", layout, origin)
 	var shift := Vector2(origin.x, origin.z)
 	var bounds := layout.bounds()
 	material.set_shader_parameter(&"floor_rect", Vector4(bounds.position.x + shift.x, bounds.position.y + shift.y, bounds.end.x + shift.x, bounds.end.y + shift.y))
@@ -186,8 +207,9 @@ static func radius_of(ring: MeshInstance3D) -> float:
 
 
 ## The aura popped at `at` (its healer's death): BURST_NAME in `room` - the ring
-## flung out and fading in BURST_SEC, a flash of red light; gone after.
-static func burst(room: Node, at: Vector3, radius: float) -> Node3D:
+## flung out and fading in BURST_SEC, a flash of red light; gone after. Task 48.9:
+## its `pluses` (pluses_of its owner; null none) blown out with it, fading as fast.
+static func burst(room: Node, at: Vector3, radius: float, pluses: MultiMeshInstance3D = null) -> Node3D:
 	var node := Node3D.new()
 	node.name = BURST_NAME
 	room.add_child(node)
@@ -207,5 +229,10 @@ static func burst(room: Node, at: Vector3, radius: float) -> Node3D:
 	tween.set_parallel(true)
 	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"burst", value), 0.001, 1.0, BURST_SEC)
 	tween.tween_property(light, ^"light_energy", 0.0, BURST_SEC)
+	if pluses != null and pluses.has_method(&"blown"):
+		var blown: MultiMeshInstance3D = pluses.call(&"blown")
+		node.add_child(blown)
+		var blow := blown.material_override as ShaderMaterial
+		tween.tween_method(func(value: float) -> void: blow.set_shader_parameter(&"burst", value), 0.001, 1.0, BURST_SEC)
 	tween.chain().tween_callback(node.queue_free)
 	return node

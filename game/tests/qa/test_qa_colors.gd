@@ -180,12 +180,12 @@ var _aura_read := false
 func _aura_codes() -> Dictionary:
 	if not _aura_read:
 		_aura_read = true
-		var path := "res://art/aura_look.gd"
-		if ResourceLoader.exists(path):
-			var consts: Dictionary = (load(path) as Script).get_script_constant_map()
-			for pair: Array in [["ring", "RING_SHADER"], ["glow", "GLOW_SHADER"]]:
-				if consts.get(pair[1]) is String:
-					_aura[pair[0]] = consts[pair[1]]
+		# Task 48.9 (game-developer-3's aura_pluses.gd): the pluses inside the ring, by their `color`.
+		for row: Array in [["ring", "aura_look", "RING_SHADER"], ["glow", "aura_look", "GLOW_SHADER"], ["pluses", "aura_pluses", "SHADER"]]:
+			var path := "res://art/%s.gd" % row[1]
+			var code: Variant = (load(path) as Script).get_script_constant_map().get(row[2]) if ResourceLoader.exists(path) else null
+			if code is String:
+				_aura[row[0]] = code
 	return _aura
 
 
@@ -1055,12 +1055,9 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 			# §8як.18 (game-developer's AuraLook): the healer's ring (its ring_color) and an enemy's glow in
 			# the aura (glow_color, a material_overlay) - red, the enemy's.
 			if xray != null and xray.shader != null:
-				var aura := _aura_codes()
-				if aura.has("ring") and xray.shader.code == String(aura["ring"]):
-					found.append(["aura ring", shader_value(xray, &"ring_color")])
-					continue
-				if aura.has("glow") and xray.shader.code == String(aura["glow"]):
-					found.append(["aura glow", shader_value(xray, &"glow_color")])
+				var part: Variant = _aura_codes().find_key(xray.shader.code)
+				if part != null:
+					found.append(["aura %s" % part, shader_value(xray, {"ring": &"ring_color", "glow": &"glow_color", "pluses": &"color"}[part])])
 					continue
 				# Tier 2's conveyors (Conveyor.RIB_SHADER): the belt and its ribs by their colours.
 				if xray.shader.code == _belt_code():

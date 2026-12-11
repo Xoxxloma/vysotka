@@ -315,7 +315,8 @@ static func pop_aura(owner: Enemy, members: Array[Enemy], reach: float) -> Array
 			popped.append(other)
 	members.clear()
 	if owner.get_parent() != null:
-		AuraLook.burst(owner.get_parent(), owner.global_position, reach)
+		# Task 48.9: its pluses blown out with the torn ring.
+		AuraLook.burst(owner.get_parent(), owner.global_position, reach, AuraLook.pluses_of(owner))
 	return popped
 
 
