@@ -312,7 +312,7 @@ func _waiting(kind: String) -> void:
 
 
 ## 1: the boards take their place's set - tier 1's rooms T1, the Trio's room BOSS1, tier 2's
-## rooms T2, its boss's room BOSS2, the menu MENU.
+## rooms T2, its boss's room BOSS2; the menu none since 47.8 (no board there).
 func test_the_boards_take_their_place_s_set() -> bool:
 	MetaStore.reach_tier(2)
 	var places := [
@@ -335,7 +335,9 @@ func test_the_boards_take_their_place_s_set() -> bool:
 		_set_of_boards(String(place[0]), false)
 		await finish()
 	var boot: Dictionary = (load("res://boot.gd") as GDScript).get_script_constant_map()
-	check_eq(String(boot.get("BOARD_SET", "")), "MENU", "§8р.1 the menu's board the MENU set")
+	# Task 47.8 (886b9f31; «Запуск, меню, пауза» p. 2, the author: «без табло вообще»): no board
+	# in the menu - its MENU lines stay in the strings, no board shows them (test_qa_menu47).
+	check(not boot.has("BOARD_SET"), "47.8 no LED board in the menu: Boot has no BOARD_SET (%s)" % [boot.get("BOARD_SET", "")])
 	return true
 
 

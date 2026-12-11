@@ -6,8 +6,9 @@
 ## 5: the warning at the first start, before the menu - the game has flashing light and
 ##    sharp visual glitches; «Продолжить» and «Настройки → Доступность» (that section,
 ##    from it the menu); shown once (a mark in settings.cfg).
-## 2: the menu Продолжить · Новая игра · Настройки · Выход over a dark screen, «ВЫСОТКА»,
-##    the Housekeeper's LED board under it with its running line. «Продолжить» only with
+## 2: the menu Продолжить · Новая игра · Настройки · Выход over its key art, alive (task 47.8,
+##    886b9f31: test_qa_menu47), «ВЫСОТКА»; no LED board (the author: «без табло вообще» -
+##    the board under the title with its running line was here till then). «Продолжить» only with
 ##    a game begun in meta.cfg (scrap over 0, a purchase or a story counter). «Новая игра»
 ##    with a save asks «Начать заново? Лом, покупки, задания и история будут сброшены»;
 ##    it resets the scrap, the purchases, the teacher's tasks, the tier reached and the
@@ -218,7 +219,7 @@ func test_the_warning_s_access_opens_the_settings() -> bool:
 
 
 ## 2: the four in order; «Продолжить» only with a game begun - scrap, a purchase (R-88:
-## a save before 8н counts); the words; the dark screen, «ВЫСОТКА», the LED board.
+## a save before 8н counts); the words; «ВЫСОТКА»; no LED board since 47.8 (886b9f31).
 func test_the_menu_and_continue_by_the_save() -> bool:
 	_clean()
 	_settings().call(&"set_flash_seen", true)
@@ -229,12 +230,10 @@ func test_the_menu_and_continue_by_the_save() -> bool:
 	for word: String in MENU_TEXTS.slice(1) + ([INTRO_TEXT] if _intro_shown() else []):
 		check(texts.has(word), "§8н.2 the menu says «%s»: %s" % [word, texts])
 	check(" ".join(visible_texts(_boot)).contains("ВЫСОТКА"), "§8н.2 the title «ВЫСОТКА»")
-	var boards := _boot.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.is_in_group(LedBoard.GROUP))
-	check(not boards.is_empty(), "§8н.2 the Housekeeper's LED board under the title")
+	# Task 47.8 («Запуск, меню, пауза» p. 2, 3467e53c; the author: «без табло вообще»): no board.
 	await game_frames_for_board()
-	if not boards.is_empty():
-		var board: Node = boards[0]
-		check(not String(board.get(&"shown")).is_empty() or not (board.get(&"queue") as Array).is_empty(), "§8н.2 its running line")
+	var boards := _boot.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.is_in_group(LedBoard.GROUP))
+	check(boards.is_empty(), "47.8 no LED board in the menu: %s" % [boards])
 	await _stop_boot()
 	for row: Array in [["scrap", 40], ["a purchase", 0]]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
