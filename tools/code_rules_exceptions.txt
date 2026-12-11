@@ -102,7 +102,6 @@ func | game/tests/test_room_look.gd::test_the_obstacles_are_junk_on_a_plinth | g
 func | game/tests/test_run_log.gd::test_run_events | game-developer2? | next pass | max 99; line 606, 99 lines
 func | game/tests/test_run_log.gd::test_shots_record_what_each_did | game-developer2? | next pass | max 84; line 1092, 84 lines
 func | game/tests/test_tier_log.gd::test_the_record_of_a_tier | game-developer2? | next pass | max 139; line 195, 139 lines
-func | game/ui/card_choice_screen.gd::_card | game-developer2? | next pass | max 93; line 355, 93 lines
 func | game/ui/debug_hud.gd::_build_ui | game-developer2? | next pass | max 213; line 655, 213 lines
 func | game/ui/install_screen.gd::_build_ui | game-developer2? | next pass | max 93; line 344, 93 lines
 func | game/ui/perk_shop_screen.gd::_build_ui | game-developer? | next pass | max 262; line 1062, 262 lines
