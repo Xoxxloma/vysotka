@@ -14,6 +14,8 @@ const SHAFT := Rect2(-1.5, -10.0, 3.0, 3.0)
 var _arena: Arena
 var _player: Player
 var _fell: Array[Vector3] = []
+## Where each fall put him back (as Events.player_fell comes: he is there by then).
+var _back: Array[Vector3] = []
 
 
 func _begin(at: Vector3, thing: Rect2) -> void:
@@ -31,6 +33,7 @@ func _begin(at: Vector3, thing: Rect2) -> void:
 	_player.position = at
 	add_node(_player)
 	_fell = []
+	_back = []
 	Events.player_fell.connect(_on_fell)
 
 
@@ -44,6 +47,7 @@ func _end() -> void:
 
 func _on_fell(at: Vector3) -> void:
 	_fell.append(at)
+	_back.append(_player.global_position)
 
 
 func _inside(thing: Rect2, at: Vector3, margin: float) -> bool:
@@ -54,12 +58,13 @@ func _inside(thing: Rect2, at: Vector3, margin: float) -> bool:
 ## machine), the hero dashing north through it to the shaft - he falls and is
 ## back on open floor, his safe point never in the thing.
 func test_a_dash_through_a_thing_into_the_shaft_leaves_no_point_in_it() -> bool:
-	for row: Array in [[0.8, -4.0], [2.4, -3.6]]:
+	# QA's machine too: 5 m wide, 2.4 deep, from 0.6 m off it.
+	for row: Array in [[0.8, -4.0, 2.0], [2.4, -3.6, 2.0], [2.4, -4.0, 5.0]]:
 		var deep: float = row[0]
-		var thing := Rect2(-1.0, -7.0, 2.0, deep)
+		var thing := Rect2(-float(row[2]) * 0.5, -7.0, float(row[2]), deep)
 		_begin(Vector3(0.0, 0.0, row[1]), thing)
 		await physics_frames(3)
-		var label := "a thing %.1f m deep" % deep
+		var label := "a thing %.1f m deep, %.0f m wide" % [deep, float(row[2])]
 		var points: Array[Vector3] = []
 		Input.action_press(&"move_up")
 		await physics_frames(1)
@@ -72,10 +77,11 @@ func test_a_dash_through_a_thing_into_the_shaft_leaves_no_point_in_it() -> bool:
 		Input.action_release(&"move_up")
 		await physics_frames(20)
 		check_eq(_fell.size(), 1, "control %s: the dash ended over the shaft, he fell" % label)
-		check(not points.any(func(point: Vector3) -> bool: return point.is_finite() and _inside(thing, point, Arena.OPEN_FLOOR_MARGIN - 0.01)), "§2.13 %s: no safe point in the thing as the dash went through it" % label)
+		check(not points.any(func(point: Vector3) -> bool: return point.is_finite() and _inside(thing, point, Player.BODY_RADIUS)), "§2.13 %s: no safe point with his body in the thing as the dash went through it" % label)
 		var at := _player.global_position
-		check(not _inside(thing, at, Player.BODY_RADIUS - 0.12), "§2.13 %s: after the fall not in the thing: %s" % [label, at])
-		check(_arena.open_floor(at), "§2.13 %s: after the fall on open floor: %s" % [label, at])
+		check(not _inside(thing, at, Player.BODY_RADIUS), "§2.13 %s: after the fall his body in nothing: %s" % [label, at])
+		if _back.size() == 1:
+			check(_arena.open_floor(_back[0]), "§2.13 %s: the fall put him on open floor: %s" % [label, _back[0]])
 		check(not _arena.over_pit(at, Player.BODY_RADIUS), "%s: clear of the shaft: %s" % [label, at])
 		_end()
 		await physics_frames(2)
@@ -90,8 +96,8 @@ func test_open_floor_and_the_way_back() -> bool:
 	_begin(Vector3(0.0, 0.0, 6.0), thing)
 	await physics_frames(2)
 	check(not _arena.open_floor(Vector3(0.0, 0.0, 0.0)), "the thing's middle: no open floor")
-	check(not _arena.open_floor(Vector3(0.0, 0.0, 2.2)), "within the margin of its edge: no")
-	check(_arena.open_floor(Vector3(0.0, 0.0, 2.5)), "beside it: open floor")
+	check(not _arena.open_floor(Vector3(0.0, 0.0, 2.3)), "his body would touch its edge: no")
+	check(_arena.open_floor(Vector3(0.0, 0.0, 2.5)), "beside it, his body clear: open floor")
 	check(not _arena.open_floor(Vector3(0.0, 0.0, -10.1)), "past the north wall's line: no")
 	var back := _arena.safe_back(Vector3(0.0, 0.0, 1.5), Player.BODY_RADIUS)
 	check(not _inside(thing, back, 0.0) and _arena.open_floor(back), "§2.13 a point in the thing: back on the open floor nearest it: %s" % back)

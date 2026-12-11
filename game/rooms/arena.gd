@@ -11,8 +11,13 @@ const WALL_THICKNESS := 1.0
 const NEAR_WALL_VISUAL_HEIGHT := 0.3
 const FLOOR_THICKNESS := 1.0
 ## Rules §2.13 (QA's soak, 11 Dec): a point is open floor while the hero's middle
-## is this far inside no body of the room (a thing a dash went through, a wall).
-const OPEN_FLOOR_MARGIN := 0.3
+## is this far off every body of the room (a thing a dash went through, a wall):
+## his body's radius (Player.BODY_RADIUS 0.4) and a hair - his body in none of
+## them (QA: at 0.3 it went 0.1 m into a machine, and by a wall the push may go in).
+const OPEN_FLOOR_MARGIN := 0.42
+## Off the room's walls less: he stands against one (his body's radius, a hair
+## of the physics' give) - past its line he is in it (the gallery's -8.2).
+const OPEN_WALL_MARGIN := 0.38
 ## The camera's room reaches this far past a near wall with a drop along it.
 const NEAR_DROP_VIEW := 3.0
 
@@ -176,14 +181,15 @@ func safe_back(safe: Vector3, radius: float) -> Vector3:
 
 
 ## Rules §2.13: true when `world_point` is on the room's open floor - the hero's
-## middle in no body of it by OPEN_FLOOR_MARGIN (a thing a dash goes through, a
-## wall, a column; a broken thing none). The hero's safe point only there (Player).
+## body in none of its things by OPEN_FLOOR_MARGIN (a thing a dash goes through, a
+## column; a broken thing none), not past its walls (OPEN_WALL_MARGIN). The
+## hero's safe point only there (Player).
 func open_floor(world_point: Vector3) -> bool:
 	if layout == null:
 		return true
 	var local := to_local(world_point)
 	var at := Vector2(local.x, local.z)
-	if not layout.bounds().grow(-OPEN_FLOOR_MARGIN).has_point(at):
+	if not layout.bounds().grow(-OPEN_WALL_MARGIN).has_point(at):
 		return false
 	for index in layout.obstacles.size():
 		if layout.obstacles[index].grow(OPEN_FLOOR_MARGIN).has_point(at) and not layout.is_broken(index):
