@@ -511,13 +511,12 @@ func _note_spot(rng: RandomNumberGenerator) -> Vector3:
 	return Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)
 
 
-## A note picked up: in the archive (unread), «Записка: <title>» for 2 s.
+## A note picked up: in the archive (unread); task 48.6 - read at once in its
+## window (RunOverlay's NoteReader on note_picked: «Записка: <title>», its text),
+## no plate of 2 s.
 func _on_note_taken(pickup: NotePickup) -> void:
 	if not is_instance_valid(pickup):
 		return
 	Archive.find_note(pickup.note)
-	var banner := d.get_tree().get_first_node_in_group(TaskBanner.GROUP) as TaskBanner
-	if banner != null:
-		banner.show_text(tr(Archive.NOTE_PICKED) % Archive.note_title(pickup.note))
 	d.note_picked.emit(pickup.note)
 	pickup.queue_free()

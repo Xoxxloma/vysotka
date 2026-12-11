@@ -3,8 +3,9 @@
 ## breakthrough 2, by psychosis (none under 40, ×1 to 70, ×2 from 70); the stray
 ## thing's touch lays a real one at once; a cleared fight room leaves one by
 ## notes/chance on the way out (2-3 m from its door, a flash and «ЗАПИСКА»), two
-## a run at most, none at the boss; picked up - in the archive, «Записка:
-## <title>». Cards: a role's at its first switching off (an elite's, a
+## a run at most, none at the boss; picked up - in the archive, read at once in
+## its window (task 48.6: note_picked, RunOverlay's NoteReader; no plate of 2 s
+## «Записка: <title>» any more). Cards: a role's at its first switching off (an elite's, a
 ## phantom's too), the stranger's open at once; «Новая игра» wipes it all.
 extends TestCase
 
@@ -179,6 +180,8 @@ func test_a_cleared_room_leaves_a_note_two_a_run_picked_up() -> bool:
 	check(pickup.find_child("Light", true, false) is OmniLight3D and (pickup.find_child("Light", true, false) as OmniLight3D).omni_range >= 2.0, "§8ч.6 its light 2-2.5 m round")
 	var banner := TaskBanner.new()
 	add_node(banner)
+	var picked: Array[int] = []
+	_director.note_picked.connect(func(note: int) -> void: picked.append(note))
 	_player.global_position = pickup.global_position
 	await physics_frames(2)
 	Input.action_press(&"interact")
@@ -187,7 +190,8 @@ func test_a_cleared_room_leaves_a_note_two_a_run_picked_up() -> bool:
 	await physics_frames(2)
 	check(Archive.notes_found().has(dropped[0]), "§8ч.1 picked up: in the archive")
 	check(not is_instance_valid(pickup) or pickup.is_queued_for_deletion(), "gone from the floor")
-	check_eq(banner.text(), "Записка: %s" % Archive.note_title(dropped[0]), "§8ч.1 «Записка: <title>»")
+	check_eq(picked, [dropped[0]] as Array[int], "48.6 note_picked: its window opens at once")
+	check(not banner.text().contains(Archive.note_title(dropped[0])), "48.6 no plate «Записка: <title>» besides it: «%s»" % banner.text())
 	check(Archive.unread() >= 1, "§8ч.3 new in the notebook")
 	# On through the rooms (notes/chance 1): the second note, then no more.
 	for room in 5:

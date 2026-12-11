@@ -100,7 +100,11 @@ var hud: GameHud
 ## Rules §8ям.3 (task 31): the decree's plate and its mark by the wave counter
 ## (res://ui/decree_hud.gd, on the HUD; made by bind()).
 var decree_hud: Control
+## Task 48.6: the note's window (NoteReader).
+var note_reader: CanvasLayer
 const DECREE_HUD := preload("res://ui/decree_hud.gd")
+## Task 48.6: a note picked up read at once (its window).
+const NOTE_READER := preload("res://ui/note_reader.gd")
 var install_screen: InstallScreen
 ## Task 6 (rules §8а.11): the install screen of a module of the tier.
 var module_choice: ModuleChoiceScreen
@@ -276,6 +280,11 @@ func bind(director: RunDirector) -> void:
 		hud.add_child(decree_hud)
 	director.decree_started.connect(decree_hud.begin)
 	director.decree_ended.connect(func(_id: StringName) -> void: decree_hud.end())
+	# Task 48.6 (the author: «если находишь записку — её можно сразу читать»).
+	if note_reader == null:
+		note_reader = NOTE_READER.new()
+		add_child(note_reader)
+	director.note_picked.connect(note_reader.open)
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
