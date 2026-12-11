@@ -5,15 +5,25 @@
 ##
 ## Keys: W/S, the arrows, a gamepad's cross or stick between the rows; E,
 ## Enter, A or a click chooses; Esc, B or Start - «Уйти».
+##
+## Task 47.2 (§8ш.3, the author: «показать после что выпало»): a card given by a
+## deal (the queue's upgrade, drawn as it is paid) shown after it (show_card) as a
+## choice of upgrades shows its cards (CardChoiceScreen.card_view), one row
+## «Забрать»; E, A, Esc or a click close it (card_closed).
 class_name EventChoiceScreen
 extends Control
 
 ## The row `id` chosen (LEAVE too); the screen is shut by then.
 signal chosen(id: StringName)
+## The card shown (show_card) closed; the screen is shut by then.
+signal card_closed
 
 const GROUP := &"event_choice"
 const KEYS := &"EVENT_KEYS"
 const KEYS_PAD := &"EVENT_KEYS_PAD"
+## Task 47.2: the row that closes a card given.
+const TAKE := &"take"
+const TAKE_KEY := &"EVENT_CARD_TAKE"
 const WIDTH := 900.0
 const ROW_HEIGHT := 46.0
 const COLOR_OFF := Color(0.5, 0.5, 0.52)
@@ -23,12 +33,18 @@ var _gamepad: bool = false
 var _title: Label
 var _list: VBoxContainer
 var _keys: Label
+## The card a deal gave, beside its row (task 47.2); hidden with none.
+var _card_slot: CenterContainer
+## True while a card given is shown (show_card), not the deals.
+var _showing: bool = false
 
 
 func _ready() -> void:
 	if name.is_empty() or name.begins_with("@"):
 		name = "EventChoiceScreen"
 	add_to_group(GROUP)
+	# §8ш.3 (task 47.2): a card a deal gave, shown after it.
+	Events.card_shown.connect(show_card)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
@@ -78,6 +94,8 @@ func open(title: String, rows: Array[Dictionary]) -> void:
 	for child in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
+	_showing = false
+	_clear_card()
 	for each: Dictionary in rows:
 		_list.add_child(_row(StringName(each["id"]), String(each["text"]), bool(each.get("on", true))))
 	_list.add_child(_row(ResidentEvents.LEAVE, Strings.of(ResidentEvents.LEAVE_KEY), true))
@@ -96,6 +114,43 @@ func row(id: StringName) -> Button:
 	return _list.get_node_or_null(NodePath("Row_%s" % id)) as Button
 
 
+## Task 47.2: card `card` given by a deal (Upgrades.card's) shown with `title`
+## till closed - its picture, name and line, one row «Забрать».
+func show_card(title: String, card: Dictionary) -> void:
+	if not visible:
+		_frozen_before = get_tree().paused
+	_showing = true
+	_title.text = title
+	for child in _list.get_children():
+		_list.remove_child(child)
+		child.queue_free()
+	_clear_card()
+	var view := CardChoiceScreen.card_view(card)
+	view.focus_mode = Control.FOCUS_NONE
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_slot.add_child(view)
+	_card_slot.visible = true
+	_list.add_child(_row(TAKE, Strings.of(TAKE_KEY), true))
+	_keys.text = UiFocus.keys_for(KEYS, _gamepad)
+	visible = true
+	get_tree().paused = true
+	_focus_first()
+
+
+## The card shown after a deal (task 47.2: only then); null with none.
+func shown_card() -> Button:
+	if not _showing or _card_slot.get_child_count() == 0:
+		return null
+	return _card_slot.get_child(0) as Button
+
+
+func _clear_card() -> void:
+	for child in _card_slot.get_children():
+		_card_slot.remove_child(child)
+		child.queue_free()
+	_card_slot.visible = false
+
+
 ## The rows' ids in order.
 func row_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
@@ -106,6 +161,12 @@ func row_ids() -> Array[StringName]:
 
 ## Chooses row `id`: chosen(), the screen shut. False when shut, no such row or grey.
 func choose(id: StringName) -> bool:
+	if visible and _showing:
+		# A card given (task 47.2): any choice, Esc too, closes it.
+		_showing = false
+		_hide()
+		card_closed.emit()
+		return true
 	var button := row(id)
 	if not visible or button == null or button.disabled:
 		return false
@@ -180,11 +241,23 @@ func _build_ui() -> void:
 	_title = UiStyle.label("", UiStyle.FONT_TITLE, UiStyle.COLOR_TEXT)
 	_title.name = "Title"
 	column.add_child(_title)
+	var body := HBoxContainer.new()
+	body.name = "Body"
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_theme_constant_override(&"separation", 16)
+	column.add_child(body)
+	_card_slot = CenterContainer.new()
+	_card_slot.name = "CardSlot"
+	_card_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_slot.visible = false
+	body.add_child(_card_slot)
 	_list = VBoxContainer.new()
 	_list.name = "Rows"
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_list.add_theme_constant_override(&"separation", 6)
-	column.add_child(_list)
+	body.add_child(_list)
 	_keys = UiStyle.label(Strings.of(KEYS), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

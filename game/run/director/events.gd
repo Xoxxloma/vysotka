@@ -263,7 +263,8 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			if not ids.is_empty():
 				d.grant_upgrade(ids[0])
 				info["upgrade"] = String(ids[0])
-				Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_UPGRADE) % Upgrades.title_of(ids[0]), RunDirector.CAPTION_KIND)
+				# §8ш.3 (47.2, the author: «показать после что выпало»): its card shown till closed.
+				Events.card_shown.emit(Strings.of(ResidentEvents.key(d._event_id, "NAME", d._event_stray)), Styles.marked(Upgrades.card(ids[0]), d.run))
 		[ResidentEvents.SNITCH, &"opt_1"]:
 			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/snitch/price")), info)
 			d.run.bare_elites += 1

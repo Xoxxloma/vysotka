@@ -133,6 +133,9 @@ signal module_resolved(module_id: StringName, action: StringName, chamber: int)
 signal caption_requested(text: String, kind: StringName)
 ## The same for `seconds` (rules §8б.3: «КАМОРА ВСКРЫТА» for 1.5 s).
 signal caption_requested_for(text: String, kind: StringName, seconds: float)
+## Rules §8ш.3 (task 47.2): a card given with no choice, shown till the player
+## closes it - `title` whose (the queue's), `card` as a choice has it (Upgrades.card).
+signal card_shown(title: String, card: Dictionary)
 ## The player walked through a door: `kind` is &"next", &"fight" or &"rest".
 signal door_taken(kind: StringName)
 ## The player was healed by the run (room cleared, new level), not by a module.

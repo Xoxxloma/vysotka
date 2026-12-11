@@ -1,6 +1,7 @@
 ## Rules §8ш.3 with the critic's §8ш.6 (task 21, idea 10, slice B): the deals
 ## with a choice or a mark - each gives exactly its own. The queue: 40 of the
-## run's scrap for a random upgrade (grey with less). The snitch: 20 for the
+## run's scrap for a random upgrade (grey with less) - task 47.2: its card shown
+## after it is paid. The snitch: 20 for the
 ## next elite with no shield; or +30 and a wave more in the next fighting room.
 ## The radio's wave: 20 health for a choice of 2 passive augmentations. The
 ## granny: 25 health for a choice of 3 upgrades. The storekeeper: an
@@ -87,6 +88,38 @@ func test_queue_40_scrap_for_a_random_upgrade_grey_with_less() -> bool:
 	for id in _director.run.upgrades:
 		now += int(_director.run.upgrades[id])
 	check_eq(now, taken + 1, "a random upgrade")
+	return true
+
+
+## Task 47.2 (§8ш.3, the author: «случайное улучшение как и было, просто ПОКАЗАТЬ
+## ПОСЛЕ что выпало»): no card before the payment - the row as it was; paid, the
+## card that came into the run shown on the screen till closed (E, A, Esc).
+func test_queue_shows_the_card_it_gave() -> bool:
+	await _deals(ResidentEvents.QUEUE, 2611)
+	var screen := (_scene.get(&"overlay") as RunOverlay).event_choice
+	var row := _row(&"opt_1")
+	check(not row.has("card") and String(row.get("text", "")).contains("случайное улучшение"), "§8ш.3 before it is paid the row as it was, no card: %s" % row.get("text", ""))
+	# The deals open on a screen of the test's own (the overlay's would leave the event).
+	var deals := EventChoiceScreen.new()
+	add_node(deals)
+	deals.open("Очередь", _director.event_rows())
+	check(deals.shown_card() == null, "47.2 no card before the payment")
+	deals.queue_free()
+	tree.paused = false
+	_director.run.scrap = 50
+	var before := _director.run.upgrades.duplicate()
+	check(_director.choose_event(&"opt_1"), "bought")
+	var given := &""
+	for id: StringName in _director.run.upgrades:
+		if int(_director.run.upgrades[id]) > int(before.get(id, 0)):
+			given = id
+	check(given != &"", "control: an upgrade came")
+	check(screen.is_open() and screen.shown_card() != null, "47.2 paid: the screen shows its card")
+	if screen.shown_card() != null:
+		var title := screen.shown_card().find_child("Title", true, false) as Label
+		check(title != null and title.text.contains(Upgrades.title_of(given)), "47.2 the card shown the one that came: %s" % (title.text if title != null else "none"))
+	check(screen.choose(ResidentEvents.LEAVE) and not screen.is_open(), "Esc closes it")
+	check(screen.shown_card() == null, "closed: no card")
 	return true
 
 
