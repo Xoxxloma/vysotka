@@ -40,11 +40,45 @@ class Recorder extends RefCounted:
 
 
 
+## The knobs a test here moves besides KNOBS (the preset's own: DrumPresets.NUMBERS).
+const MOVED: Array[StringName] = [&"drum/preset", &"drum/misfire_per_strong", &"psychosis/gain_scale"]
+
+## Their bases before the test (null: not read yet), put back by cleanup() - the
+## next files found the drum's 6 s, the cursed one's 3 and no modules from elites.
+var _bases_was: Dictionary = {}
+
+
 ## Rules §8яа (task 22): about the old model of psychosis (the base on the screen).
 func pinned() -> Dictionary:
 	return OLD_PSYCHOSIS
 
+
+func cleanup() -> void:
+	for key: StringName in _bases_was:
+		var was: Variant = _bases_was[key]
+		if was != null:
+			Tuning.set_value(key, float(was))
+		elif Tuning.has_key(key):
+			Tuning.set_value(key, Tuning.default_of(key))
+		else:
+			(Tuning.get(&"_pending") as Dictionary).erase(key)
+	_bases_was.clear()
+	super()
+
+
+## The bases of what the test will move, once a test (before its first _drum()).
+func _remember_bases() -> void:
+	if not _bases_was.is_empty():
+		return
+	var keys: Array[StringName] = []
+	keys.append_array(KNOBS.keys())
+	keys.append_array(DrumPresets.NUMBERS.keys())
+	keys.append_array(MOVED)
+	for key in keys:
+		_bases_was[key] = Tuning.base(key, 0.0) if Tuning.has_key(key) else null
+
 func _drum(preset: float, rewards: float = 1.0, seed_value: int = 1) -> DrumController:
+	_remember_bases()
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	Tuning.set_value(&"drum/preset", preset)

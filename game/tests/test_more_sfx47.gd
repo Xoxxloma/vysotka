@@ -8,6 +8,12 @@ extends TestCase
 
 const MORE := preload("res://audio/more_sfx.gd")
 const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
+const SOURCE := &"test_more_sfx47"
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	super()
 
 
 func _director() -> AudioDirector:
@@ -188,7 +194,8 @@ func test_a_broken_thing_by_what_it_is_made_of() -> bool:
 ## Task 47.7 (the author's pick): «Синтез»'s pull sounds as its core lands, 1.5 s long,
 ## and its blast comes as it ends (mod/synth_pull_sec).
 func test_the_synthesis_core_pulls_from_its_landing_into_its_blast() -> bool:
-	Tuning.set_value(&"drum/enabled", 1.0)
+	# The drum on whatever a test before left (a modifier: cleanup() takes it off).
+	Tuning.add_modifier(SOURCE, &"drum/enabled", Tuning.Op.SET, 1.0)
 	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
 	add_node(player)
 	var holder := Node.new()
@@ -213,7 +220,6 @@ func test_the_synthesis_core_pulls_from_its_landing_into_its_blast() -> bool:
 		await physics_frames(1)
 	check_near(files.clock() - landed, ModuleEffects.TUNING[&"mod/synth_pull_sec"], "the blast %.1f s after the landing: the pull's length" % ModuleEffects.TUNING[&"mod/synth_pull_sec"], 0.15)
 	check_near(ModuleEffects.TUNING[&"mod/synth_pull_sec"], 1.5, "§8яб.8 1.5 s, the file's length", 0.001)
-	Tuning.set_value(&"drum/enabled", 0.0)
 	return true
 
 

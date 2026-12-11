@@ -48,6 +48,16 @@ const CACHES: Array = [
 	["res://run/prop_preload.gd", ["_asked", "_held"]], ["res://text/dialogues.gd", ["_portraits"]],
 	["res://ui/chamber_icon.gd", ["_textures"]], ["res://ui/hud_dial.gd", ["_fonts"]],
 ]
+## The script whose NUMBERS the game writes on Tuning's bases (_game_writes).
+const GAME_WRITES_FROM := "res://drum/drum_presets.gd"
+## The drum's note of whose NUMBERS sit on Tuning (DrumController.numbers_of: a
+## drum's setup writes its preset's only when the note names another one) - put
+## back with Tuning, or a file's drum at the preset of the file before it found
+## drum/cooldown 10 where its 6 were (test_qa_loop10, 11 Dec 2026).
+const DRUM_NOTE_FROM := "res://drum/drum_controller.gd"
+const DRUM_NOTE := &"numbers_of"
+## No preset is it: the next drum's setup writes its numbers again.
+const DRUM_NOTE_NONE := -99
 ## MB each cache let go over the run ("file:var" -> MB), for the list at the end.
 var _freed: Dictionary[String, float] = {}
 var _keep_caches: bool = false
@@ -193,6 +203,102 @@ func _test_names(script: GDScript) -> PackedStringArray:
 
 
 func _run_file(path: String) -> void:
+	var tuning_was := _tuning_state()
+	await _run_tests_of(path)
+	_tuning_restore(tuning_was, path)
+
+
+## The lead's order (QA's find, 11 Dec 2026): a file that leaves Tuning's knobs
+## moved (a set_value with no way back, a modifier never taken off, the drum's
+## preset numbers) changed every file after it - test_more_sfx47 left drum/enabled
+## 0 and test_neighbour_tour37 got no psychosis. Tuning as a file found it: the
+## bases of the keys read, the values waiting for their key, the modifiers' sources.
+## The runner names no autoload (it compiles before them): by the tree.
+func _tuning_state() -> Dictionary:
+	var tuning := root.get_node_or_null(^"Tuning")
+	if tuning == null:
+		return {}
+	return {
+		"values": (tuning.get(&"_values") as Dictionary).duplicate(),
+		"pending": (tuning.get(&"_pending") as Dictionary).duplicate(),
+		"sources": _modifier_sources(tuning),
+		"drum_note": (load(DRUM_NOTE_FROM) as GDScript).get(DRUM_NOTE) if ResourceLoader.has_cached(DRUM_NOTE_FROM) else null,
+	}
+
+
+## Tuning put back as file `path` found it (`was`, _tuning_state()), a line
+## «tuning: <file> left <what>» for each thing it left moved - a print, not an
+## error: the gate stays green, the file is there to fix. A key first read in the
+## file stays read (its default_of() is not 0 again), at its default or at the value
+## that waited for it. Between the files only: within one nothing changes.
+func _tuning_restore(was: Dictionary, path: String) -> void:
+	var tuning := root.get_node_or_null(^"Tuning")
+	if tuning == null or was.is_empty():
+		return
+	var values: Dictionary = tuning.get(&"_values")
+	var defaults: Dictionary = tuning.get(&"_defaults")
+	var pending: Dictionary = tuning.get(&"_pending")
+	var was_values: Dictionary = was["values"]
+	var was_pending: Dictionary = was["pending"]
+	var left := PackedStringArray()
+	var game_writes := _game_writes()
+	for key: StringName in values.keys():
+		var back := float(was_values.get(key, was_pending.get(key, defaults.get(key, values[key]))))
+		if not is_equal_approx(float(values[key]), back):
+			if not game_writes.has(key):
+				left.append("%s %s (was %s)" % [key, values[key], back])
+			tuning.call(&"set_value", key, back)
+	for key: StringName in pending.keys():
+		if not was_pending.has(key):
+			left.append("%s %s waiting for its key (was none)" % [key, pending[key]])
+			pending.erase(key)
+		elif not is_equal_approx(float(pending[key]), float(was_pending[key])):
+			left.append("%s %s waiting for its key (was %s)" % [key, pending[key], was_pending[key]])
+			pending[key] = was_pending[key]
+	for key: StringName in was_pending:
+		if not pending.has(key) and not values.has(key):
+			pending[key] = was_pending[key]
+	var sources_was: Dictionary = was["sources"]
+	for source: StringName in _modifier_sources(tuning):
+		if not sources_was.has(source):
+			left.append("the modifiers of %s" % source)
+			tuning.call(&"remove_modifiers", source)
+	for line in left:
+		print("tuning: %s left %s" % [path.get_file(), line])
+	_drum_note_restore(was["drum_note"])
+
+
+## DrumController.numbers_of back as the file found it (`note_was`; null - its script
+## not loaded yet: no preset's numbers), with no line, as the numbers themselves.
+func _drum_note_restore(note_was: Variant) -> void:
+	if not ResourceLoader.has_cached(DRUM_NOTE_FROM):
+		return
+	var script := load(DRUM_NOTE_FROM) as GDScript
+	var back: int = DRUM_NOTE_NONE if note_was == null else int(note_was)
+	if int(script.get(DRUM_NOTE)) != back:
+		script.set(DRUM_NOTE, back)
+
+
+## The knobs the game itself writes as a drum is set up (DrumPresets.apply_numbers:
+## its NUMBERS, drum/cooldown 6 and the like) - put back with no line, no test's to
+## fix. Read only once its script is loaded (a drum was built), as CACHES.
+func _game_writes() -> Dictionary:
+	if not ResourceLoader.has_cached(GAME_WRITES_FROM):
+		return {}
+	var numbers: Variant = (load(GAME_WRITES_FROM) as GDScript).get_script_constant_map().get("NUMBERS")
+	return numbers if numbers is Dictionary else {}
+
+
+## The sources of Tuning's modifiers now (source -> true).
+static func _modifier_sources(tuning: Node) -> Dictionary:
+	var out := {}
+	for list: Array in (tuning.get(&"_modifiers") as Dictionary).values():
+		for each: Dictionary in list:
+			out[each["source"]] = true
+	return out
+
+
+func _run_tests_of(path: String) -> void:
 	var script := load(path) as GDScript
 	if script == null or not script.can_instantiate():
 		_failed += 1

@@ -135,6 +135,17 @@ func _typed(talk: ResidentTalk) -> void:
 		await physics_frames(3)
 
 
+## A key pressed and let go through the viewport, as the player does it (the
+## note's window reads events, not the polled state).
+func _event(action: StringName) -> void:
+	for pressed in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await frames(2)
+
+
 func _esc_on_the_screen() -> void:
 	var cancel := InputEventAction.new()
 	cancel.action = &"ui_cancel"
@@ -235,6 +246,16 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 		await _tap(&"interact")
 		check(not is_instance_valid(note) or note.is_queued_for_deletion() or not note.is_inside_tree(), "control: E took the note")
 		check(_director.resident_talk() == null, "§48.8 E by the note: the note, no talk")
+		# §8ч.1 (48.6): the note opens at once, the world still; E shuts it after its
+		# first moment - and that E opens no talk either.
+		var reader := (_scene.get(&"overlay") as RunOverlay).note_reader
+		check(reader != null and bool(reader.call(&"is_open")), "control: the note open (48.6)")
+		await seconds(0.4)
+		await _event(&"interact")
+		await physics_frames(4)
+		check(reader == null or not bool(reader.call(&"is_open")), "control: E shut the note")
+		check(not tree.paused, "control: the world goes on")
+		check(_director.resident_talk() == null, "§48.8 the E that shut the note opened no talk")
 		player.call(&"teleport", thing.global_position + Vector3(0.0, 0.0, 1.4))
 		await physics_frames(3)
 	check(hint != null and hint.visible and hint.text.contains("осмотреть"), "§48.8 «E — осмотреть» over it still")
