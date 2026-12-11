@@ -1,5 +1,6 @@
-## Task 27 §1, §3, slice 5: the intro comic (the scriptwriter's «intro_c», the
-## author's version C - story/intro_comic on; A and B removed in task 32, T3) on
+## Task 27 §1, §3, slice 5: the intro comic (the scriptwriter's «intro_d», the
+## author's version Г of task 49.3 - story/intro_comic on; A and B removed in task
+## 32, T3; C kept till the author sees Г with its pictures) on
 ## the comics' player: a new game's first start plays it over the shelter, then
 ## the shelter comes up (the world and the interface back, the game running),
 ## seen once a save; held E skips it into the shelter too; the main menu's
@@ -27,8 +28,8 @@ func _until(done: Callable, most: float) -> bool:
 	return done.call()
 
 
-func test_the_intro_is_the_author_s_version_c() -> bool:
-	check_eq(StoryDirector.intro_id(), &"intro_c", "§1 the author's version C by default")
+func test_the_intro_is_the_author_s_version_d() -> bool:
+	check_eq(StoryDirector.intro_id(), &"intro_d", "§1 task 49.3: the author's version Г by default")
 	check(StoryDirector.intro_playable(), "its file there, the comics on")
 	var book := ComicBook.load_id(StoryDirector.intro_id())
 	check(book != null and not book.pages.is_empty(), "control: the book")
@@ -52,7 +53,7 @@ func test_a_new_game_plays_it_then_the_shelter_once() -> bool:
 	check(await _until(func() -> bool: return story.comic != null and story.comic.is_running(), 3.0), "§3 «Новая игра»: the intro plays")
 	if story.comic == null:
 		return true
-	check_eq(story.comic.book.id, &"intro_c", "the author's version C")
+	check_eq(story.comic.book.id, &"intro_d", "the author's version Г")
 	check(director.in_basement(), "over the shelter (built under it)")
 	check(tree.paused, "the game stands under it")
 	# Held E skips it (the comics' way): into the shelter.

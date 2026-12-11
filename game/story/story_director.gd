@@ -256,13 +256,13 @@ func play_breakthrough(n: int) -> void:
 
 
 ## Task 27 §1, §3 (the author): the intro comic - a new game's first start,
-## before he comes to in the shelter: the scriptwriter's C, «intro_c» - the
-## author's, a told noir story, 12 panels; story/intro_comic 0 none, else on
-## (task 32, T3: his rejected A and B, «intro» and «intro_b», removed); seen once
-## a save (the save's [story] intro_seen), again from the main menu
-## (MainMenu.press_intro).
+## before he comes to in the shelter: the scriptwriter's Г, «intro_d» (task 49.3,
+## the author: the city only, no hero on its pictures), 12 panels; story/intro_comic
+## 0 none, else on (task 32, T3: the rejected A and B removed; C, «intro_c», kept
+## till the author sees Г with its pictures); seen once a save (the save's [story]
+## intro_seen), again from the main menu (MainMenu.press_intro).
 const INTRO_KEY := &"story/intro_comic"
-const INTRO_ID := &"intro_c"
+const INTRO_ID := &"intro_d"
 const INTRO_DEFAULT := 1.0
 const INTRO_SEEN := "intro_seen"
 

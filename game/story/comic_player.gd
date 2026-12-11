@@ -47,9 +47,26 @@ const STUB_FONT := Vector2i(22, 46)
 ## Their box that much (of its smaller side) inside what the camera sees; off a
 ## caption's middle by that (PAGE's units).
 const STUB_PAD := 0.08
-const CAPTION_CLEAR := 60.0
-const CAPTION_BACK := Color(0.04, 0.04, 0.05, 0.88)
-const CAPTION_FONT := 28
+## The stand-in's words that far (PAGE's units) off a caption's box.
+const CAPTION_CLEAR := 26.0
+## Task 49.3 (the lead): a caption lies over the picture, a light one too - the
+## pause's dark see-through plate with its ochre rule, its words cream
+## (PauseOverlay); wrapped by words to CAPTION_WIDTH of its panel at most, its
+## lines evened; CAPTION_PAD round its words.
+const CAPTION_BACK := Color(UiStyle.COLOR_PANEL, 0.86)
+const CAPTION_RULE := Color(Palette.UI_HEAD, 0.7)
+const CAPTION_TEXT := PauseOverlay.PAPER
+const CAPTION_WIDTH := 0.86
+const CAPTION_PAD := 14.0
+## A caption kept that far inside what the camera sees of its panel all the
+## while it shows (caption_room: the views met at CAPTION_SAMPLES moments).
+const CAPTION_INSET := 10.0
+const CAPTION_SAMPLES := 16
+## A caption's words on the screen (px of a 1920 x 1080 one) at the camera's
+## nearest on its panel, a little larger than a subtitle: smaller on the page the nearer
+## the camera comes (CAPTION_FONT_MIN on the page at least).
+const CAPTION_FONT := 34
+const CAPTION_FONT_MIN := 12
 const SUBTITLE_FONT := 30
 
 var book: ComicBook
@@ -393,6 +410,7 @@ func _build_page(number: int) -> void:
 		rect = rect.intersection(Rect2(Vector2.ZERO, PAGE).grow(-GUTTER * 0.5))
 		var node := _panel_node(data, rect, index)
 		sheet.add_child(node)
+		_place_captions(node, data, _captions[index])
 		_fit_stub(node, data)
 		_panels.append(node)
 	view = Rect2(Vector2.ZERO, PAGE)
@@ -453,7 +471,10 @@ func _panel_node(data: Dictionary, rect: Rect2, index: int) -> Control:
 		inner.add_child(words)
 	var captions: Array = []
 	for line: Dictionary in data["lines"]:
-		captions.append(_caption(line, inner) if StringName(line["as"]) == ComicBook.AS_CAPTION else null)
+		var caption := _caption(line, inner) if StringName(line["as"]) == ComicBook.AS_CAPTION else null
+		if caption != null and captions.any(func(other: Variant) -> bool: return other != null):
+			caption.name = "Caption%d" % (captions.size() + 1)
+		captions.append(caption)
 	_captions.append(captions)
 	return node
 
@@ -506,44 +527,115 @@ func stub_box(node: Control, data: Dictionary, inner: Control) -> Rect2:
 	var seen := _nearest_view(node, data)
 	var box := Rect2(seen.position - node.position - inner.position, seen.size).intersection(Rect2(Vector2.ZERO, inner.size))
 	box = box.grow(-minf(box.size.x, box.size.y) * STUB_PAD)
-	for line: Dictionary in data["lines"]:
-		if StringName(line["as"]) != ComicBook.AS_CAPTION:
-			continue
-		var y := (line["where"] as Vector2).y * inner.size.y
-		var below := Rect2(box.position.x, maxf(box.position.y, y + CAPTION_CLEAR), box.size.x, 0.0)
+	for caption in _caption_boxes(inner):
+		var below := Rect2(box.position.x, maxf(box.position.y, caption.end.y + CAPTION_CLEAR), box.size.x, 0.0)
 		below.size.y = box.end.y - below.position.y
-		var above := Rect2(box.position.x, box.position.y, box.size.x, minf(box.end.y, y - CAPTION_CLEAR) - box.position.y)
+		var above := Rect2(box.position.x, box.position.y, box.size.x, minf(box.end.y, caption.position.y - CAPTION_CLEAR) - box.position.y)
 		var side := below if below.size.y >= above.size.y else above
 		if side.size.y >= box.size.y * 0.3:
 			box = side
 	return box
 
 
-## A caption's box on the panel at its point (its middle there, kept inside).
+## A caption's box on `inner` (hidden; laid by _place_captions once on the sheet).
 func _caption(line: Dictionary, inner: Control) -> Control:
 	var box := PanelContainer.new()
 	box.name = "Caption"
-	var style := StyleBoxFlat.new()
-	style.bg_color = CAPTION_BACK
-	style.set_content_margin_all(14.0)
+	var style := UiStyle.panel_box(CAPTION_RULE, CAPTION_BACK, 2)
+	style.set_content_margin_all(CAPTION_PAD)
 	box.add_theme_stylebox_override(&"panel", style)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var words := Label.new()
+	words.name = "Words"
 	words.text = ComicBook.text_of(str(line["key"]))
 	words.add_theme_font_size_override(&"font_size", CAPTION_FONT)
-	words.add_theme_color_override(&"font_color", STUB_TEXT)
+	words.add_theme_color_override(&"font_color", CAPTION_TEXT)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(words)
 	box.visible = false
 	inner.add_child(box)
-	# Its size is its text's (a Label never shrinks below it): placed by it.
-	box.reset_size()
-	var size := box.get_combined_minimum_size()
-	var at: Vector2 = line["where"]
-	var centre := at * inner.size
-	box.position = (centre - size * 0.5).clamp(Vector2.ZERO, (inner.size - size).max(Vector2.ZERO))
 	return box
 
+
+## Lays `node`'s captions (`boxes`, the panel's lines' order; null a subtitle's):
+## each wrapped by words to CAPTION_WIDTH of the panel and to its room at most
+## (caption_room: what the camera sees all the while it shows), its lines evened,
+## its middle at its point, the whole of it kept in the room - no move of the
+## camera cuts it.
+func _place_captions(node: Control, data: Dictionary, boxes: Array) -> void:
+	var inner := node.get_node(^"Inner") as Control
+	var lines: Array = data["lines"]
+	var font_size := maxi(roundi(CAPTION_FONT * _nearest_view(node, data).size.x / PAGE.x), CAPTION_FONT_MIN)
+	var laid: Array[Rect2] = []
+	for index in mini(lines.size(), boxes.size()):
+		var box := boxes[index] as Control
+		if box == null:
+			continue
+		var line: Dictionary = lines[index]
+		var room := caption_room(node, data, line, inner)
+		var words := box.get_node(^"Words") as Label
+		words.add_theme_font_size_override(&"font_size", font_size)
+		var one_line := words.get_theme_font(&"font").get_string_size(words.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var widest := minf(inner.size.x * CAPTION_WIDTH, room.size.x) - CAPTION_PAD * 2.0
+		if one_line > widest:
+			var count := ceili(one_line / widest)
+			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			words.custom_minimum_size.x = minf(widest, one_line / count + font_size * 2.0)
+			words.size = Vector2(words.custom_minimum_size.x, words.size.y)
+			if words.get_line_count() > count:
+				words.custom_minimum_size.x = widest
+		box.reset_size()
+		var size := box.get_combined_minimum_size()
+		box.size = size
+		var centre: Vector2 = (line["where"] as Vector2) * inner.size
+		box.position = (centre - size * 0.5).clamp(room.position, (room.end - size).max(room.position))
+		box.position = _off_laid(box.get_rect(), laid, room)
+		laid.append(box.get_rect())
+
+
+## `rect`'s place off the panel's captions `laid` before it: as it is when it meets
+## none, else under the one it meets or over it, whichever stays in `room`.
+func _off_laid(rect: Rect2, laid: Array[Rect2], room: Rect2) -> Vector2:
+	for other in laid:
+		if not other.intersects(rect):
+			continue
+		var under := Vector2(rect.position.x, other.end.y + CAPTION_PAD)
+		var over := Vector2(rect.position.x, other.position.y - CAPTION_PAD - rect.size.y)
+		if under.y + rect.size.y <= room.end.y:
+			rect.position = under
+		elif over.y >= room.position.y:
+			rect.position = over
+	return rect.position
+
+
+## What the camera sees of `node`'s panel all the while `line` shows - from its
+## moment to the panel's end, the views met at CAPTION_SAMPLES moments (a snap's
+## shake off them too) - in `inner`'s units, CAPTION_INSET inside: a caption's room.
+func caption_room(node: Control, data: Dictionary, line: Dictionary, inner: Control) -> Rect2:
+	var camera: Dictionary = data["camera"]
+	var sec := float(data["sec"])
+	var at := clampf(float(line["at"]), 0.0, sec)
+	var offset := node.position + inner.position
+	var room := Rect2(offset, inner.size)
+	var smallest := Vector2(INF, INF)
+	for step in CAPTION_SAMPLES + 1:
+		var seen := ComicBook.view_of(camera, lerpf(at, sec, float(step) / CAPTION_SAMPLES), sec, node.get_rect(), PAGE.x / PAGE.y)
+		room = room.intersection(seen)
+		smallest = smallest.min(seen.size)
+	var inset := CAPTION_INSET
+	if StringName(camera["move"]) == ComicBook.MOVE_SNAP:
+		inset += ComicBook.SHAKE * maxf(smallest.x, smallest.y)
+	return Rect2(room.position - offset, room.size).grow(-inset)
+
+
+## The captions' boxes on `inner` (laid).
+func _caption_boxes(inner: Control) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for child in inner.get_children():
+		if child is PanelContainer and String(child.name).begins_with("Caption"):
+			out.append((child as Control).get_rect())
+	return out
 
 func _fade(to: float, sec: float) -> void:
 	_dark_from = dark.color.a
