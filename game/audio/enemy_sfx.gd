@@ -187,6 +187,15 @@ const SMALL: Array[StringName] = [
 	&"brute_step", &"metal_knock", &"shock_plan", &"creep_feint", &"billet_cool", &"chunk_crumble", &"wet_steps",
 	&"shooter_reload", &"enemy_rise",
 ]
+## §13.1 (the lead, for QA's check of the files' starts): the sounds that swell to
+## their end and may begin with no attack - the Synth's pull-in, the cleaner's and
+## the loader's windups, the keys' flight, the brute's run, psychosis' breakdown, the
+## marks (every MARKS id; test_enemy_sfx47 keeps them in) and the whistle. Over the
+## three tables (SfxPlayer.entry() knows each).
+const RISING: Array[StringName] = [
+	&"synth_shot", &"cleaner_charge_windup", &"loader_aim", &"keys_flight", &"brute_charge_run", &"psy_breakdown",
+	&"enemy_rise", &"entry_knock", &"elite_spawn", &"phantom_appear", &"whistle",
+]
 
 
 ## Till its own file comes, an id sounds as another one that is there.

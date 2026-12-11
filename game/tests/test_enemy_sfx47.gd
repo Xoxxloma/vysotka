@@ -189,3 +189,16 @@ func test_any_fist_on_intact_armour_rings_the_steel_alone() -> bool:
 	after = counts.call()
 	check_eq([after[0] - before[0], after[1] - before[1]], [1, 0], "a fist on the armour: the steel")
 	return true
+
+
+## §13.1 (the lead, for QA): the rising sounds named in one list - each a known id,
+## every mark among them.
+func test_the_rising_sounds_listed() -> bool:
+	for id: StringName in SfxPlayer.ENEMY.RISING:
+		check(not SfxPlayer.entry(id).is_empty(), "`%s`: a sound of the tables" % id)
+	for id: StringName in SfxPlayer.ENEMY.SOUNDS:
+		if SfxPlayer.ENEMY.SOUNDS[id][3] == SfxPlayer.ENEMY.MARKS:
+			check(SfxPlayer.ENEMY.RISING.has(id), "the mark `%s` among the rising" % id)
+	for id: StringName in [&"synth_shot", &"psy_breakdown", &"whistle", &"keys_flight"]:
+		check(SfxPlayer.ENEMY.RISING.has(id), "`%s` rises" % id)
+	return true
