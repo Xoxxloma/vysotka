@@ -112,9 +112,13 @@ func _drop_resident() -> void:
 ## E by him: his lines, then the deals. Task 37.1: a neighbour's - his meeting talk
 ## the first time of all the runs (heard once its last line passed), a greeting
 ## after (NeighbourTalks); on the neighbours' tour by its lap (NeighbourTour.meeting_of);
-## the stray thing's its lines as before.
+## the stray thing's its lines as before. Task 48.8 (the author: «если выходишь из
+## разговора, второй раз в него зайти нельзя, это неправильно»): E by him again -
+## after «Уйти» a greeting and his deals again (not the meeting talk), after his
+## deal his short line (NeighbourTalks.again), no deals: nothing given twice.
 func _on_resident_talk() -> void:
-	if d.resident() == null or d.resident().talked or d.resident_talk() != null:
+	var who := d.resident()
+	if who == null or who.quiet or d.resident_talk() != null:
 		return
 	var id := d._event_id
 	if d._resident_talk == null or not is_instance_valid(d._resident_talk):
@@ -123,12 +127,21 @@ func _on_resident_talk() -> void:
 		d.add_child(d._resident_talk)
 		d._resident_talk.lines_done.connect(d._offer_event)
 		d._resident_talk.talk_heard.connect(func() -> void: NeighbourTalks.set_heard(id))
+	# The E that shut his talk (the deals' screen's, the line's) opens no other.
+	if d._resident_talk.closed_frame == Engine.get_process_frames():
+		return
 	var title := Strings.of(ResidentEvents.key(id, "NAME", d._event_stray))
 	# The neighbours' portraits (the author 10 Dec): his; the stray thing has none.
 	d._resident_talk.portrait = NeighbourTalks.portrait_of(id)
+	var rng := d.run.rng(RunDirector.STREAM_TIER + 17)
+	if who.deal != &"":
+		var again := NeighbourTalks.again(id, d._event_stray, rng)
+		if not again.is_empty():
+			d._resident_talk.say_again(title, again, d._player)
+		return
 	if NeighbourTalks.is_neighbour(id):
-		var meeting := NeighbourTour.meeting_of(d.run.tier, d.run.room)
-		d._resident_talk.start_lines(title, NeighbourTalks.opening(id, d.run.rng(RunDirector.STREAM_TIER + 17), meeting), d._player)
+		var meeting := NeighbourTalks.GREET if who.talked else NeighbourTour.meeting_of(d.run.tier, d.run.room)
+		d._resident_talk.start_lines(title, NeighbourTalks.opening(id, rng, meeting), d._player)
 	else:
 		d._resident_talk.start(title, ResidentEvents.lines(id, d._event_stray), d._player)
 
@@ -213,10 +226,11 @@ func _event_row(choice: StringName, numbers: Array, on: bool = true, text_key: S
 
 ## §8ш.3: the choice `choice` of the event of the room (the screen's, the bot's,
 ## a test's) - its deal done, its line after it, the record; «Уйти» leaves it.
-## False when there is no such open choice.
+## False when there is no such open choice. Task 48.8: «Уйти» leaves his deals open
+## to come back to; a deal taken is his last (Resident.deal).
 func choose_event(choice: StringName) -> bool:
 	var who := d.resident()
-	if who == null or who.talked:
+	if who == null or who.deal != &"":
 		return false
 	var row := {}
 	for each in event_rows():
@@ -225,6 +239,8 @@ func choose_event(choice: StringName) -> bool:
 	if choice != ResidentEvents.LEAVE and (row.is_empty() or not bool(row["on"])):
 		return false
 	who.talked = true
+	if choice != ResidentEvents.LEAVE:
+		who.deal = choice
 	d.run.events_met[d._event_id] = String(choice)
 	var info := {"event": String(d._event_id), "choice": String(choice), "hp_paid": 0.0, "psychosis": 0.0, "scrap": 0}
 	if choice != ResidentEvents.LEAVE:
@@ -346,6 +362,9 @@ func _start_foreman_fight() -> void:
 	if d.room_type() != TierPlan.EVENT or d.state != RunDirector.State.CLEARED or not d._enemy_scenes.has(Tiers.SHOCK):
 		return
 	d._foreman_fight = true
+	# Task 48.8: no talk with him while his man fights the hero.
+	if d.resident() != null:
+		d.resident().quiet = true
 	for door in d._arena.get_doors():
 		door.close()
 	var wave := WaveDef.new()
@@ -361,6 +380,8 @@ func _start_foreman_fight() -> void:
 ## upgrades; the doors open.
 func _foreman_prize() -> void:
 	d._foreman_fight = false
+	if d.resident() != null:
+		d.resident().quiet = false
 	var scrap := roundi(ResidentEvents.tuned(&"event/foreman/scrap"))
 	d._add_scrap(scrap)
 	d._open_doors()

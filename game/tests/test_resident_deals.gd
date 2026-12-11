@@ -241,7 +241,7 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	# The fists, near the cap: what is left of it.
 	_director.run.punch = 0.25
 	_director.run.events_met.erase(ResidentEvents.OFF_SHIFT)
-	_director.resident().talked = false
+	_director.resident().deal = &""
 	var hp := _health().hp
 	var row := _row(&"opt_2")
 	check(bool(row.get("on", false)) and String(row.get("text", "")).contains("5"), "§8ш.6 +5 %% left of the cap: %s" % row.get("text"))
@@ -249,7 +249,7 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	check_near(hp - _health().hp, 20.0, "§8ш.3 20 health", 0.01)
 	check_near(_director.run.punch_tier, 0.05, "§8ш.6 within the cap")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.3, "the fists at +30 %%", 0.001)
-	_director.resident().talked = false
+	_director.resident().deal = &""
 	_director.run.events_met.erase(ResidentEvents.OFF_SHIFT)
 	var capped := _row(&"opt_2")
 	check(not bool(capped.get("on", true)), "§8ш.6 at the cap: grey")

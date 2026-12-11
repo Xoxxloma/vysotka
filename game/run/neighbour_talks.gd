@@ -120,6 +120,23 @@ static func opening(id: StringName, rng: RandomNumberGenerator, meeting: int = A
 	return out
 
 
+## Task 48.8 (the author: «если выходишь из разговора, второй раз в него зайти
+## нельзя, это неправильно»): what `id` says when the hero comes back to him after
+## his deal - {text, name, who}: his short line again (EVENT_<ID>_AGAIN, the stray
+## thing's EVENT_STRAY_<THING>_AGAIN; the scriptwriter's), till it is written a
+## greeting of his drawn by `rng` (never «держи» again: the deal is not given twice),
+## the stray thing its LINE_1. {} with none.
+static func again(id: StringName, stray: StringName, rng: RandomNumberGenerator) -> Dictionary:
+	var key := ResidentEvents.key(id, "AGAIN", stray)
+	if Strings.of(key) != String(key):
+		return _line(id, "AGAIN", NAME) if id != ResidentEvents.STRAY_THING else {"text": Strings.of(key), "name": "", "hero": false, "who": &""}
+	if is_neighbour(id):
+		var n := draw_greet(id, rng)
+		return _line(id, "GREET_%d" % n, greet_speakers(id)[n - 1]) if n > 0 else {}
+	var first := ResidentEvents.lines(id, stray)
+	return {"text": first[0], "name": "", "hero": false, "who": &""} if not first.is_empty() else {}
+
+
 ## One of `id`'s greetings (its number), never the one said the meeting before;
 ## the save keeps it. 0 when he has none.
 static func draw_greet(id: StringName, rng: RandomNumberGenerator) -> int:

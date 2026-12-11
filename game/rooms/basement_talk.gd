@@ -91,6 +91,9 @@ var menu_focus: StringName = MENU_TALK
 var answer_focus: int = 0
 ## §8н.8: the summary plate is open, or its E (that may have shut it) is still held.
 var _plate_e: bool = false
+## Task 48.8: the talk going on ({who, id}: ShelterTalks.next_conv's; {} none) -
+## left before its last line it is not heard (ShelterTalks.unhear).
+var _conv: Dictionary = {}
 
 
 func _ready() -> void:
@@ -450,6 +453,11 @@ func end_talk() -> void:
 		return
 	var ally := _talking
 	_talking = null
+	# Task 48.8 (the author: «если выходишь из разговора, второй раз в него зайти
+	# нельзя»): a talk left before its choice opens again next «Поговорить».
+	if not _conv.is_empty() and _line < _lines.size():
+		ShelterTalks.unhear(StringName(_conv["who"]), String(_conv["id"]))
+	_conv = {}
 	_lines.clear()
 	_line = 0
 	_typed = 0.0
@@ -476,8 +484,12 @@ func _begin(ally: BasementAlly, player: Node3D, talk: bool = true) -> void:
 	# «Поговорить» his next talk (ShelterTalks.next_conv: the meeting, after a
 	# breakthrough, the open ones in turn; the return's lines are the entry's
 	# now); with none, the choice at once. His action: the choice at once.
+	_conv = {}
 	if talk:
-		_lines.assign(ShelterTalks.next_conv(ally.who).get("lines", []))
+		var conv := ShelterTalks.next_conv(ally.who)
+		_lines.assign(conv.get("lines", []))
+		if not _lines.is_empty():
+			_conv = {"who": ally.who, "id": str(conv.get("id", ""))}
 	_heard[ally.who] = true
 	_line = 0
 	_typed = 0.0

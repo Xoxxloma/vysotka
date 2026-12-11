@@ -39,6 +39,9 @@ var _after: bool = false
 var _age: float = 0.0
 var _running: bool = false
 var _waiting: bool = false
+## Task 48.8: the frame the talk was shut in (-1 never) - the E that shut it does
+## not open it again (RunDirector's EventsPart reads it).
+var closed_frame: int = -1
 
 
 func start(p_title: String, p_lines: Array[String], player: Node) -> void:
@@ -86,11 +89,13 @@ func start_lines(p_title: String, entries: Array[Dictionary], player: Node) -> v
 		_show()
 
 
-## The line after a deal: shown, then finished.
-func after(text: String) -> void:
-	names.clear()
+## The line after a deal: shown, then finished. Task 48.8: his short line when the
+## hero comes back after the deal, by `speaker` (his plate's name; "" the title's)
+## with `who`'s portrait (&"" the neighbour's).
+func after(text: String, speaker: String = "", who: StringName = &"") -> void:
+	names.assign([speaker])
 	heroes.clear()
-	whos.clear()
+	whos.assign([who])
 	heard_at = -1
 	lines = [text] as Array[String]
 	index = 0
@@ -101,6 +106,14 @@ func after(text: String) -> void:
 	_waiting = false
 	_hold_hero(true)
 	_show()
+
+
+## Task 48.8: the hero back after the deal - `line` ({text, name, who}:
+## NeighbourTalks.again) said as the line after a deal, no deals after it.
+func say_again(p_title: String, line: Dictionary, player: Node) -> void:
+	title = p_title
+	_player = player
+	after(String(line.get("text", "")), String(line.get("name", "")), StringName(line.get("who", &"")))
 
 
 ## The talk over with nothing more said (the hero left).
@@ -183,6 +196,8 @@ func _show() -> void:
 
 
 func _close() -> void:
+	if _running:
+		closed_frame = Engine.get_process_frames()
 	_running = false
 	_waiting = false
 	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):

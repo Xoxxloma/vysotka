@@ -3,8 +3,10 @@
 ## enemy's model in a neutral grey where he has none: no red spot, its eyes out),
 ## standing by his thing, those with him (ResidentEvents.COMPANIONS) by him.
 ## Not an enemy: no hurtbox, no count; a blow does him no harm - he flinches and
-## steps back. Over him «E — поговорить» while the hero is near and the talk not
-## had; E asks for it (talk_asked).
+## steps back. Over him «E — поговорить» while the hero is near; E asks for it
+## (talk_asked). Task 48.8 (the author: «если выходишь из разговора, второй раз в
+## него зайти нельзя, это неправильно»): a talk had never shuts him - E opens it
+## again, his deal taken once (`deal`); only the foreman's competition (`quiet`).
 class_name Resident
 extends Node3D
 
@@ -51,6 +53,9 @@ const COMPANIONS_META := &"companion_spots"
 const DESK_META := &"desk_top"
 ## His things (39.4: against the wall, the room's body under them; QA's measure).
 const THINGS_GROUP := &"neighbour_things"
+## Task 48.8: a thing lying in the hero's reach answers E before him (the stray
+## thing's note at its foot: E takes it and opens no talk) - its hint alone.
+const PICKUP_GROUPS: Array[StringName] = [NotePickup.GROUP, ModulePickup.GROUP, RewardPickup.GROUP, UpgradePickup.GROUP, AugmentPickup.GROUP]
 const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
 ## The models' walk and run (their enemies' scenes'; the brute's are the defaults).
 const CLIPS: Dictionary[String, Array] = {
@@ -62,8 +67,14 @@ var id: StringName = &""
 var model: String = "creep_blades"
 var thing: Array = []
 var hero: Node3D
-## The talk had (no hint, no E after it).
+## The talk had in this room, a choice made («Уйти» too) - the bot's mark of him
+## done; the hint and E stay (task 48.8).
 var talked: bool = false
+## Task 48.8: the deal he gave (its choice; &"" none, «Уйти» none) - never twice;
+## E after it his short line again, no deals.
+var deal: StringName = &""
+## Task 48.8: no hint, no E while true (the foreman's competition on).
+var quiet: bool = false
 var flinches: int = 0
 var _look: CharacterVisual
 ## Task 35.7: those with him (silent figures).
@@ -286,14 +297,14 @@ func _free_for(at: Vector3, taken: Array[Vector3], doorways: Array[AABB]) -> boo
 	return layout == null or layout.is_free(Vector2(world.x, world.z), BODY_RADIUS)
 
 
-## True while the hero may talk to him (near, the talk not had).
+## True while the hero may talk to him (near; task 48.8: had or not).
 func can_talk() -> bool:
-	return not talked and is_instance_valid(hero) and _flat(hero.global_position - global_position).length() <= TALK_REACH
+	return not quiet and is_instance_valid(hero) and _flat(hero.global_position - global_position).length() <= TALK_REACH
 
 
 ## §8ш.7: the hero near enough to see his name and the hint.
 func seen() -> bool:
-	return not talked and is_instance_valid(hero) and _flat(hero.global_position - global_position).length() <= SEEN_REACH
+	return not quiet and is_instance_valid(hero) and _flat(hero.global_position - global_position).length() <= SEEN_REACH
 
 
 func name_shown() -> bool:
@@ -313,16 +324,26 @@ func _process(delta: float) -> void:
 			_step_left = FLINCH_SEC
 	var near := can_talk()
 	var shown := seen()
+	var yields := (near or shown) and _pickup_in_reach()
 	if _hint != null:
-		_hint.visible = shown
+		_hint.visible = shown and not yields
 		if shown:
 			# §8ш.7: the stray thing is looked at, a resident talked to.
 			_hint.text = Strings.hint(&"HINT_EXAMINE" if model.is_empty() else BasementTalk.TALK_HINT, _gamepad)
 	if _name != null:
 		_name.visible = shown and not title.is_empty()
 		_name.text = title
-	if near and Input.is_action_just_pressed(&"interact"):
+	if near and not yields and Input.is_action_just_pressed(&"interact"):
 		talk_asked.emit()
+
+
+## Task 48.8: a pickup's «E — ...» shown (the hero in its reach).
+func _pickup_in_reach() -> bool:
+	for group in PICKUP_GROUPS:
+		for node in get_tree().get_nodes_in_group(group):
+			if node.has_method(&"is_hint_visible") and bool(node.call(&"is_hint_visible")):
+				return true
+	return false
 
 
 func _input(event: InputEvent) -> void:

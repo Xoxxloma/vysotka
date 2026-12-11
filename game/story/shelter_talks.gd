@@ -298,6 +298,21 @@ static func next_conv(who: StringName) -> Dictionary:
 	return {}
 
 
+## Task 48.8 (the author: «если выходишь из разговора, второй раз в него зайти
+## нельзя, это неправильно»): talk `id` of `who` (next_conv's) left before its last
+## line is not heard - the next «Поговорить» opens it again: the meeting, the talk
+## after a breakthrough, an open one (next_conv takes the first not heard in the
+## file's order: this one).
+static func unhear(who: StringName, id: String) -> void:
+	var after := id.trim_prefix("after")
+	if id == MEET_ID:
+		MetaStore.set_talk_value(who, Dialogues.HEARD_MEET, 0)
+	elif id.begins_with("after") and after.is_valid_int():
+		MetaStore.set_talk_value(who, AFTER_TALK, mini(MetaStore.talk_value(who, AFTER_TALK), int(after) - 1))
+	elif not id.is_empty() and id != "round":
+		MetaStore.set_talk_value(who, CONV_HEARD + id, 0)
+
+
 ## True when a talk's or a scene's `open` holds for `story`: reach (reached at
 ## least once: "t1" < "trio" < "t2"), breakthroughs and returns ([min, max],
 ## max -1 no top); {} at once.
