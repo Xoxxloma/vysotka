@@ -1,6 +1,8 @@
 ## The main menu (rules §8н.2, task 19): Продолжить · Новая игра · Настройки ·
-## Выход over a dark screen, «ВЫСОТКА» on top; the Housekeeper's LED board under
-## the name is Boot's (a 3D board behind this layer).
+## Выход over the key art (task 47.8: Boot's MenuBackdrop, alive), «ВЫСОТКА» on
+## top (the LED board under it gone: the author found it garish). In the pause's
+## inks (PauseOverlay: cream words, the muted ochre's focus, no white), a soft
+## shade under the buttons (they read over the art).
 ##
 ## «Продолжить» only with a save (MetaStore.has_progress()); «Новая игра» with a
 ## save asks first («Начать заново? …») and wipes it (MetaStore.new_game()), the
@@ -17,8 +19,8 @@ signal quit_requested
 
 const GROUP := &"main_menu"
 const TITLE_SIZE := 120
-## The name's top and the buttons' column (base 1600 x 900): the board sits
-## between them (Boot's camera puts it there).
+## The name's top and the buttons' column (base 1600 x 900): the key art's city
+## between them (task 47.8; the LED board stood there before).
 const TITLE_TOP := 96.0
 const BUTTONS_TOP := 470.0
 const BUTTON_SIZE := Vector2(420.0, 56.0)
@@ -26,6 +28,10 @@ const BUTTON_SIZE := Vector2(420.0, 56.0)
 const SAVE_RESTORED := &"SAVE_RESTORED"
 const SAVE_NEWER := &"SAVE_NEWER"
 const NOTE_MARGIN := 64.0
+## Task 47.8: the shade under the buttons - its box (base px) over BUTTONS_TOP, its dark.
+const SHADE_SIZE := Vector2(980.0, 520.0)
+const SHADE_ABOVE := 70.0
+const SHADE := Color(0.0, 0.0, 0.02, 0.62)
 
 var _root: Control
 var _list: VBoxContainer
@@ -240,7 +246,8 @@ func _build_ui() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
-	var title := UiStyle.label("", TITLE_SIZE, UiStyle.COLOR_TEXT)
+	_root.add_child(_shade())
+	var title := UiStyle.label("", TITLE_SIZE, PauseOverlay.PAPER)
 	title.name = "Title"
 	title.add_theme_constant_override(&"outline_size", 0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -249,7 +256,7 @@ func _build_ui() -> void:
 	title.offset_top = TITLE_TOP
 	_root.add_child(title)
 	# Rules §8х.5: «Пройдено», small, under the title after «очнуться».
-	var done := UiStyle.label(tr(&"MENU_DONE"), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+	var done := UiStyle.label(tr(&"MENU_DONE"), UiStyle.FONT_BODY, PauseOverlay.PAPER)
 	done.name = "Done"
 	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	done.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -276,7 +283,7 @@ func _build_ui() -> void:
 	_question.offset_top = BUTTONS_TOP
 	_question.visible = false
 	_root.add_child(_question)
-	var ask := UiStyle.label("", UiStyle.FONT_HEADING, UiStyle.COLOR_TEXT)
+	var ask := UiStyle.label("", UiStyle.FONT_HEADING, PauseOverlay.PAPER)
 	ask.name = "Ask"
 	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_question.add_child(ask)
@@ -289,7 +296,7 @@ func _build_ui() -> void:
 	var no := _button("No", cancel_new_game)
 	answers.add_child(yes)
 	answers.add_child(no)
-	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_keys = UiStyle.label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_keys.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -297,7 +304,7 @@ func _build_ui() -> void:
 	_keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_keys.offset_bottom = -24.0
 	_root.add_child(_keys)
-	_note = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_note = UiStyle.label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
 	_note.name = "SaveNote"
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -307,11 +314,35 @@ func _build_ui() -> void:
 	_retext()
 
 
+## Task 47.8: a soft dark under the buttons (a radial fade), the art round it.
+func _shade() -> TextureRect:
+	var gradient := Gradient.new()
+	gradient.set_color(0, SHADE)
+	gradient.set_color(1, Color(SHADE, 0.0))
+	var fade := GradientTexture2D.new()
+	fade.gradient = gradient
+	fade.fill = GradientTexture2D.FILL_RADIAL
+	fade.fill_from = Vector2(0.5, 0.5)
+	fade.fill_to = Vector2(1.0, 0.5)
+	var shade := TextureRect.new()
+	shade.name = "Shade"
+	shade.texture = fade
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	shade.offset_left = -SHADE_SIZE.x * 0.5
+	shade.offset_right = SHADE_SIZE.x * 0.5
+	shade.offset_top = BUTTONS_TOP - SHADE_ABOVE
+	shade.offset_bottom = BUTTONS_TOP - SHADE_ABOVE + SHADE_SIZE.y
+	return shade
+
+
 func _button(node_name: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.name = node_name
 	button.custom_minimum_size = BUTTON_SIZE
-	SettingsScreen.style_button(button, UiStyle.FONT_HEADING)
+	PauseOverlay.style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
 	# Rules §8э.2: the mouse never steals the focus from the stick.
 	UiFocus.hover(button)

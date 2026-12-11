@@ -4,23 +4,25 @@
 ## straight. Headless this scene goes into the game at once (the exported game's
 ## smoke waits for main's «run started»), unless a test asks for the screens.
 ##
-## Behind the menu: a dark screen and the Housekeeper's LED board (LedBoard,
-## §8е) under the game's name, its lines from the strings table. The window is put
-## as the settings say here (Settings.apply_screen(): the first start full screen).
+## Behind the menu: the key art, alive (task 47.8, MenuBackdrop: the 3D's
+## background, BG_CANVAS - the settings and the questions over it too). No LED
+## board over it any more (the author, 11 Dec: «бегущая строка выглядит в меню
+## очень аляповато»). The window is put as the settings say here
+## (Settings.apply_screen(): the first start full screen).
 class_name Boot
 extends Node3D
 
 const SCENE := "res://boot.tscn"
 const GAME_SCENE := "res://main.tscn"
-## The menu board's lines (the strings table): §8р.1 (task 21) the set MENU,
-## LED_MENU_1... (LedBoard.set_keys).
-const BOARD_SET := LedBoard.MENU
-## The camera before the board: how far, its field (the board under the name).
+## The camera of the 3D the art is the background of: how far, its field.
 const CAMERA_DISTANCE := 3.0
 const CAMERA_FOV := 40.0
-const BOARD_HEIGHT := 0.27
-const BOARD_LENGTH := 2.6
 const BACKGROUND := Color(0.008, 0.008, 0.012)
+## Task 47.8: the key art's layer, under the 3D (the environment's BG_CANVAS draws
+## the layers up to it as the background); the settings' dim over it lighter.
+const Backdrop := preload("res://ui/menu_backdrop.gd")
+const BACKDROP_LAYER := -1
+const SETTINGS_DIM := 0.6
 
 ## Headless the screens too (a test of the menu); false: straight into the game.
 static var menu_in_headless: bool = false
@@ -30,8 +32,8 @@ static var leaves: bool = true
 var warning: FlashWarning
 var menu: MainMenu
 var settings: SettingsScreen
-var board: LedBoard
 var camera: Camera3D
+var backdrop: Backdrop
 ## Task 27, §8: the way into the game from the menu (made at the first press).
 var loading: LoadingScreen
 ## Rules §8ы.5 (task 21): the launch's check of a run cut short done (once a launch).
@@ -52,6 +54,7 @@ func _ready() -> void:
 	add_child(menu)
 	settings = SettingsScreen.new()
 	add_child(settings)
+	settings.set_dim(SETTINGS_DIM)
 	menu.play_requested.connect(_on_play)
 	menu.settings_requested.connect(_on_settings)
 	menu.quit_requested.connect(_on_quit)
@@ -136,19 +139,22 @@ func _on_quit() -> void:
 
 func _build_world() -> void:
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
+	environment.background_mode = Environment.BG_CANVAS
+	environment.background_canvas_max_layer = BACKDROP_LAYER
 	environment.background_color = BACKGROUND
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color.BLACK
 	environment.ambient_light_energy = 0.0
-	# The board's lit dots bloom a little, as in the rooms.
-	environment.glow_enabled = true
-	environment.glow_intensity = 0.6
-	environment.glow_bloom = 0.05
 	var world := WorldEnvironment.new()
 	world.name = "World"
 	world.environment = environment
 	add_child(world)
+	var layer := CanvasLayer.new()
+	layer.name = "Backdrop"
+	layer.layer = BACKDROP_LAYER
+	add_child(layer)
+	backdrop = Backdrop.new()
+	layer.add_child(backdrop)
 	camera = Camera3D.new()
 	camera.name = "Camera"
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -156,11 +162,3 @@ func _build_world() -> void:
 	camera.position = Vector3(0.0, 0.0, CAMERA_DISTANCE)
 	add_child(camera)
 	camera.make_current()
-	board = LedBoard.new()
-	board.name = "LedBoard"
-	board.length = BOARD_LENGTH
-	board.seed = 47
-	board.position = Vector3(0.0, BOARD_HEIGHT, 0.0)
-	board.notices = LedBoard.set_text(BOARD_SET)
-	board.notice_set = BOARD_SET
-	add_child(board)
