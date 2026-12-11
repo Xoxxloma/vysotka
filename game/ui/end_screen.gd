@@ -56,6 +56,7 @@ func _fill_hints() -> void:
 
 ## Keys of `summary`: victory, level, room, rooms, seed, killer, time_sec, kills, scrap.
 func show_summary(summary: Dictionary) -> void:
+	Events.sfx.emit(&"run_end", Vector3.INF)  # Task 47.7b, No. 85.
 	var victory: bool = summary.get("victory", false)
 	var color := UiStyle.COLOR_VICTORY if victory else UiStyle.COLOR_DEATH
 	var won := TITLE_HOST if bool(summary.get("host", false)) else TITLE_PASS if bool(summary.get("pass", false)) else TITLE_VICTORY

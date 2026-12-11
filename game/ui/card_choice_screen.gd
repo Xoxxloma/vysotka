@@ -204,6 +204,7 @@ func cards() -> Array[Dictionary]:
 func choose(index: int) -> bool:
 	if not visible or index < 0 or index >= _cards.size():
 		return false
+	Events.sfx.emit(&"card_pick", Vector3.INF)  # Task 47.7b, No. 76.
 	var id: StringName = _cards[index].get("id", &"")
 	close()
 	chosen.emit(index, id)
@@ -368,6 +369,7 @@ func get_text() -> String:
 func _card(index: int, card: Dictionary) -> Button:
 	var button := card_view(card, index)
 	button.pressed.connect(choose.bind(index))
+	button.focus_entered.connect(func() -> void: Events.sfx.emit(&"card_hover", Vector3.INF))  # Task 47.7b, No. 75.
 	return button
 
 

@@ -169,7 +169,7 @@ func _physics_process(delta: float) -> void:
 	if is_warning():
 		if not _hissed:
 			_hissed = true
-			_sound(&"hiss")
+			_sound(&"hiss", &"press_hiss")
 		_hold_the_thrown()
 		_mark.show_polygon(zone(), Telegraph.ALPHA_ZONE)
 	if clock >= period():
@@ -217,7 +217,7 @@ func _blow() -> void:
 	_hissed = false
 	_held.clear()
 	_flying.clear()
-	_sound(&"throw_hit")
+	_sound(&"throw_hit", &"press_slam")
 	for box in _hurtboxes():
 		var owner := box.get_parent() as Node3D
 		if owner is Player:
@@ -297,7 +297,10 @@ func _blink() -> void:
 		_lamp_light.visible = on
 
 
-func _sound(sound: StringName) -> void:
+## Task 47.7b (No. 63): `file`, the press's recorded sound with it, where it stands.
+func _sound(sound: StringName, file: StringName = &"") -> void:
+	if file != &"" and is_inside_tree():
+		Events.sfx.emit(file, global_position)
 	if _audio == null or not is_instance_valid(_audio):
 		_audio = null
 		for node in get_tree().root.find_children("*", "Node", true, false):

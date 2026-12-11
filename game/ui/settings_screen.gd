@@ -653,6 +653,9 @@ func _language_page() -> VBoxContainer:
 func _on_volume(value: float, bus: StringName) -> void:
 	Settings.set_volume(bus, roundi(value))
 	_volume_labels[bus].text = "%d %%" % Settings.volume(bus)
+	# Task 47.7b (No. 87): the effects' level heard as it moves.
+	if bus == AudioBuses.SFX:
+		Events.sfx.emit(&"fist_hit", Vector3.INF)
 
 
 func _on_shake(value: float) -> void:

@@ -223,6 +223,8 @@ func pick(chamber: int) -> bool:
 	var first := _picked
 	_picked = -1
 	var done := _swap.is_valid() and bool(_swap.call(first, chamber))
+	if done:
+		Events.sfx.emit(&"chamber_swap", Vector3.INF)  # Task 47.7b, No. 49.
 	refresh()
 	return done
 

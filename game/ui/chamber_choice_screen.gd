@@ -171,6 +171,7 @@ func allowed() -> Array[int]:
 func choose(chamber: int) -> bool:
 	if not visible or not _allowed.has(chamber):
 		return false
+	Events.sfx.emit(&"chamber_pick", Vector3.INF)  # Task 47.7b, No. 50.
 	close()
 	chosen.emit(chamber)
 	return true

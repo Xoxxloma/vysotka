@@ -174,6 +174,9 @@ func _smoke(delta: float) -> void:
 	if not is_instance_valid(_controller) or not _controller.combat_active:
 		_smoke_part = 0.0
 		return
+	# Task 47.7b (No. 45): the quiet's seconds past - the break begins.
+	if before < tune(&"trophy/smoke_break/quiet") and _quiet >= tune(&"trophy/smoke_break/quiet"):
+		Events.sfx.emit(&"smoke_break", Vector3.INF)
 	# The time past the quiet's seconds heals, none before them.
 	var over := _quiet - maxf(before, tune(&"trophy/smoke_break/quiet"))
 	if over <= 0.0:
@@ -219,7 +222,10 @@ func plan() -> float:
 func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
 	if not has(COUNTER_PLAN):
 		return
+	var was := _plan
 	_plan = minf(_plan + tune(&"trophy/counter_plan/per_kill"), PLAN_FULL)
+	if was < PLAN_FULL and _plan >= PLAN_FULL:
+		Events.sfx.emit(&"plan_full", Vector3.INF)  # Task 47.7b, No. 44.
 	plan_changed.emit(_plan)
 
 
@@ -260,6 +266,7 @@ func _splash() -> void:
 	if not is_instance_valid(_player):
 		return
 	var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
+	Events.sfx.emit(&"thermo_splash", at)  # Task 47.7b, No. 42.
 	var puddle := WaterPuddle.new().setup(_player, at, tune(&"trophy/thermo_loop/radius"), tune(&"trophy/thermo_loop/sec"))
 	puddle.burns_enemies(tune(&"trophy/thermo_loop/dps") * THERMO_TICK, THERMO_TICK, THERMO_LOOP)
 	_room().add_child(puddle)
@@ -454,6 +461,7 @@ func residents() -> Array[WatchResident]:
 func _call_residents() -> void:
 	if not is_instance_valid(_player):
 		return
+	Events.sfx.emit(&"watch_call", _player.global_position)  # Task 47.7b, No. 43.
 	var here := residents()
 	var sec := tune(&"trophy/watch_code/sec")
 	for resident in here:

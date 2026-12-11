@@ -113,6 +113,7 @@ func _arson_zone(length: float, width: float, life: float, tick_damage: float, t
 		Basis.looking_at(zone.direction, Vector3.UP), zone.origin + Vector3(0.0, ModuleEffects.TRACE_HEIGHT, 0.0)
 	)
 	_zones.append(zone)
+	Events.sfx_loop.emit(&"arson_fire", zone, true)  # Task 47.7b, No. 31: it burns (gone with it).
 	# The first tick lands with the cast.
 	_burn_due(zone)
 

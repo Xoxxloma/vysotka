@@ -36,6 +36,8 @@ signal teleported
 const AIM := preload("res://player/player_aim.gd")
 const BODY := preload("res://player/player_body.gd")
 const LAUNCH := preload("res://player/player_launch.gd")
+## Task 47.7b (No. 14): a push this strong (m/s) is heard - knocked back.
+const KNOCKED_SOUND := 6.0
 const FLOOR_Y := 0.0
 ## The cursor closer than this to the player keeps the previous aim direction.
 const MIN_AIM_DISTANCE := 0.05
@@ -532,6 +534,8 @@ func apply_knockback(impulse: Vector3) -> void:
 	if _dashing or _launching or health.is_dead() or has_meta(Strike.UNPUSHABLE):
 		return
 	velocity += Vector3(impulse.x, 0.0, impulse.z)
+	if Vector2(impulse.x, impulse.z).length() >= KNOCKED_SOUND:
+		Events.sfx.emit(&"hero_knocked", Vector3.INF)  # Task 47.7b, No. 14.
 
 
 ## Instant move with no smoothing (a new room). Stops the body and

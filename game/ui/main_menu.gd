@@ -344,6 +344,9 @@ func _button(node_name: String, action: Callable) -> Button:
 	button.custom_minimum_size = BUTTON_SIZE
 	PauseOverlay.style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
+	# Task 47.7b (No. 84): its moves and its presses heard.
+	button.pressed.connect(func() -> void: Events.sfx.emit(&"menu_ok", Vector3.INF))
+	button.focus_entered.connect(func() -> void: Events.sfx.emit(&"menu_move", Vector3.INF))
 	# Rules §8э.2: the mouse never steals the focus from the stick.
 	UiFocus.hover(button)
 	return button

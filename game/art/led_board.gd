@@ -440,6 +440,8 @@ func intruder(floor: int, room: int, attempt: int = 0) -> void:
 ## the board it runs instead, round and round; a line shown again while one runs
 ## (the plan's per cent, the roof's typed signs) runs on from where it was.
 func show_still(text: String) -> void:
+	if text != shown and is_inside_tree():
+		Events.sfx.emit(&"board_tick", global_position)  # Task 47.7b, No. 74: a new line.
 	var running := still and _still_runs
 	still = true
 	shown = text

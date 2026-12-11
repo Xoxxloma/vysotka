@@ -62,6 +62,10 @@ var _splash_big: CPUParticles3D
 
 
 func begin() -> void:
+	# Task 47.7b (No. 72): the water's loop over the room while it stands (gone with the room).
+	var arena := get_tree().get_first_node_in_group(Arena.GROUP) as Node3D if is_inside_tree() else null
+	if arena != null:
+		Events.sfx_loop.emit(&"flood_loop", arena, true)
 	islands = lay_islands()
 	_draw()
 	_spawns_by_islands()

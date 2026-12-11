@@ -76,6 +76,11 @@ const LIMITS: Dictionary[StringName, int] = {
 }
 ## Task 47.7: the enemies' sounds waiting for their files (EnemySfx).
 const ENEMY := preload("res://audio/enemy_sfx.gd")
+## Task 47.7b: the hero's, the drum's, the world's, the interface's, the psychosis'
+## and the ambience's (MoreSfx).
+const MORE := preload("res://audio/more_sfx.gd")
+## §13.4 (the lead, 47.7b): a room's ambience comes in and goes out over this long.
+const AMBIENCE_FADE := 1.0
 ## Rules §13.4 (47.7, the lead): the positional voices by group - the spawns'
 ## marks, the enemies' blows, the deaths, the bosses' voices - each at most this
 ## many at once; short of voices the lowest priority gives way (_pick_voice).
@@ -146,6 +151,8 @@ var _group_of: Array[StringName] = []
 var _last_at: Dictionary[StringName, float] = {}
 ## A fight on (AudioDirector's, the drum's combat): the ambience's loops under it.
 var _fight: bool = false
+## The ambience's loops: id -> {player, fade (0..1), out (fading away)}.
+var _ambience: Dictionary[StringName, Dictionary] = {}
 
 
 func _ready() -> void:
@@ -161,10 +168,11 @@ func _ready() -> void:
 	for id: StringName in SOUNDS:
 		_streams[id] = _load(id)
 	# The enemies' sounds there are now; their knobs come with their files.
-	for id: StringName in ENEMY.SOUNDS:
-		_streams[id] = _load(id)
-		if not _streams[id].is_empty():
-			level(id)
+	for table: Dictionary in [ENEMY.SOUNDS, MORE.SOUNDS]:
+		for id: StringName in table:
+			_streams[id] = _load(id)
+			if not _streams[id].is_empty():
+				level(id)
 	for i in FLAT_VOICES:
 		var voice := AudioStreamPlayer.new()
 		voice.name = "Flat%d" % i
@@ -206,7 +214,7 @@ func _process(delta: float) -> void:
 		if _duck_left <= 0.0:
 			_apply_duck(false)
 	_follow_hero()
-	_duck_ambience()
+	_duck_ambience(real)
 
 
 func _exit_tree() -> void:
@@ -238,6 +246,9 @@ static func entry(id: StringName) -> Array:
 	if SOUNDS.has(id):
 		var own: Array = SOUNDS[id]
 		return [own[0], own[1], own[2], own[3], own[4], GROUP_OF.get(id, &""), id]
+	if MORE.SOUNDS.has(id):
+		var more: Array = MORE.SOUNDS[id]
+		return [more[0], VARIANTS_MAX, more[1], more[2], more[3], more[4], id]
 	if not ENEMY.SOUNDS.has(id):
 		return []
 	var row: Array = ENEMY.SOUNDS[id]
@@ -315,7 +326,8 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 		return false
 	# §13.4 (the author's mix): an enemy's id at once merges into one; a windup or a
 	# step far from the hero is not heard.
-	if ENEMY.SOUNDS.has(id) and _clock - _last_at.get(id, -INF) < tune(&"audio/merge_sec"):
+	var merges := ENEMY.SOUNDS.has(id) or MORE.SOUNDS.has(id)
+	if merges and _clock - _last_at.get(id, -INF) < tune(&"audio/merge_sec"):
 		return false
 	if ENEMY.WINDUP_OF.has(id) and at != Vector3.INF and at.distance_to(_listener.global_position) > tune(&"audio/far_m"):
 		return false
@@ -325,7 +337,7 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	if index < 0:
 		return false
 	_last_frame[id] = frame
-	if ENEMY.SOUNDS.has(id):
+	if merges:
 		_last_at[id] = _clock
 	var variant := _pick_variant(id, streams.size())
 	var stream: AudioStream = streams[variant]
@@ -456,13 +468,52 @@ func set_fight(on: bool) -> void:
 	_fight = on
 
 
-## The ambience's loops at their level, `audio/amb_fight_db` or `audio/amb_calm_db` under it.
-func _duck_ambience() -> void:
+## Task 47.7b (the lead): the room's ambience - `ids` loop (a variant at random each
+## time), the others go; each comes in and goes out over AMBIENCE_FADE. An id with no
+## file is left out.
+func set_ambience(ids: Array[StringName]) -> void:
+	for id in _ambience:
+		_ambience[id]["out"] = not ids.has(id)
+	for id in ids:
+		var streams := streams_of(id)
+		if _ambience.has(id) or streams.is_empty():
+			continue
+		var player := AudioStreamPlayer.new()
+		player.name = "Ambience_%s" % id
+		player.bus = entry(id)[2]
+		player.stream = _looped_stream(streams[_rng.randi_range(0, streams.size() - 1)])
+		player.volume_db = -80.0
+		add_child(player)
+		if not _silent:
+			player.play()
+		_ambience[id] = {"player": player, "fade": 0.0, "out": false}
+		_counts[id] = play_count(id) + 1
+	_duck_ambience(0.0)
+
+
+## The ambience's loops on now (fading out ones not).
+func ambience() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id in _ambience:
+		if not _ambience[id]["out"]:
+			out.append(id)
+	return out
+
+
+## The ambience's loops at their level, `audio/amb_fight_db` or `audio/amb_calm_db`
+## under it, faded in or out over AMBIENCE_FADE; one faded out goes.
+func _duck_ambience(delta: float = 0.0) -> void:
 	var dip := tune(&"audio/amb_fight_db") if _fight else tune(&"audio/amb_calm_db")
-	for loop in _loops:
-		var player := (loop["player"] as WeakRef).get_ref() as AudioStreamPlayer3D
-		if player != null and player.bus == AudioBuses.AMBIENCE:
-			player.volume_db = linear_to_db(maxf(level(loop["id"]), 0.0001)) + dip
+	for id in _ambience.keys():
+		var one: Dictionary = _ambience[id]
+		var step := delta / AMBIENCE_FADE
+		one["fade"] = clampf(float(one["fade"]) + (-step if one["out"] else step), 0.0, 1.0)
+		var player := one["player"] as AudioStreamPlayer
+		if one["out"] and float(one["fade"]) <= 0.0:
+			player.queue_free()
+			_ambience.erase(id)
+			continue
+		player.volume_db = linear_to_db(maxf(level(id), 0.0001)) + dip + linear_to_db(maxf(float(one["fade"]), 0.0001))
 
 
 func _busy(index: int) -> bool:

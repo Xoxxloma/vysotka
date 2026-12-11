@@ -119,6 +119,7 @@ func _take() -> void:
 
 ## Its 4 s over: the hero again for the ones it held; it breaks up.
 func _end() -> void:
+	Events.sfx.emit(&"decoy_end", global_position)  # Task 47.7b, No. 28.
 	_let_go()
 	if hurtbox != null:
 		hurtbox.set_deferred(&"monitorable", false)

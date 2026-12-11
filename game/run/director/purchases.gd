@@ -215,6 +215,7 @@ func reorder_done() -> int:
 ## outside the screen and when the scrap is short.
 func buy_module() -> bool:
 	if not _can_buy(&"meta/module_price") or not d.has_drum():
+		_denied(&"meta/module_price")
 		return false
 	var price := d._price(&"meta/module_price")
 	var before := MetaStore.scrap()
@@ -241,6 +242,7 @@ func buy_module() -> bool:
 ## Buys +meta/hp_bonus health for this run (meta/hp_price of the meta file's scrap).
 func buy_hp() -> bool:
 	if not _can_buy(&"meta/hp_price"):
+		_denied(&"meta/hp_price")
 		return false
 	var price := d._price(&"meta/hp_price")
 	var before := MetaStore.scrap()
@@ -265,6 +267,12 @@ func skip_shop() -> bool:
 
 ## True on the screen before the climb (or in the basement, §8з.3) with the scrap
 ## for the price of `key`, a purchase left and that thing not bought yet.
+## Task 47.7b (No. 80): a purchase refused for the scrap short.
+func _denied(key: StringName) -> void:
+	if MetaStore.scrap() < d._price(key):
+		Events.sfx.emit(&"shop_denied", Vector3.INF)
+
+
 func _can_buy(key: StringName) -> bool:
 	return (d.state == RunDirector.State.PREPARE or d.state == RunDirector.State.BASEMENT) and _buyable(key)
 

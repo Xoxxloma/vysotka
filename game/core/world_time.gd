@@ -56,7 +56,10 @@ static func end() -> void:
 
 ## The owner's tick, in the hero's own time (never slowed).
 static func tick(real_delta: float) -> void:
+	var was := _left
 	_left = maxf(_left - real_delta, 0.0)
+	if was > 0.0 and _left <= 0.0:
+		Events.sfx.emit(&"slowtime_end", Vector3.INF)  # Task 47.7b, No. 30: the world's pace back.
 	_boss_left = maxf(_boss_left - real_delta, 0.0)
 
 

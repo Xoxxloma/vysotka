@@ -303,6 +303,7 @@ func take(enemy: Enemy, blame_kind: StringName, blame_source: Node) -> bool:
 
 ## The shock round the panel: neighbours stunned, the player right by it hurt.
 func _shock(taken: Enemy) -> void:
+	Events.sfx.emit(&"panel_shock", global_position)  # Task 47.7b, No. 59.
 	var here := Vector2(global_position.x, global_position.z)
 	var radius := tuned(&"env/panel_stun_radius")
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
@@ -318,6 +319,7 @@ func _shock(taken: Enemy) -> void:
 
 ## The barrel blows: everyone within reach hurt and pushed away; it is gone.
 func _explode(blame_kind: StringName, blame_source: Node) -> void:
+	Events.sfx.emit(&"barrel_blast", global_position)  # Task 47.7b, No. 62.
 	_gone = true
 	_body.visible = false
 	if _edge != null:
@@ -346,6 +348,9 @@ func _tick_jet(delta: float) -> void:
 	if _jet_clock >= period:
 		_jet_clock -= period
 		_jet_next = hiss
+		Events.sfx.emit(&"pipe_hiss", global_position)  # Task 47.7b, No. 60: the warning.
+	if _jet_clock >= hiss and _jet_clock - delta < hiss:
+		Events.sfx.emit(&"pipe_jet", global_position)  # No. 61: the jet.
 	if _jet_clock < hiss:
 		_jet_next = hiss
 	while _jet_next <= _jet_clock + 0.00001 and _jet_next < hiss + jet - 0.00001:

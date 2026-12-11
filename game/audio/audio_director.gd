@@ -89,6 +89,7 @@ var _strike: Strike
 var _drum: DrumController
 var _effects: ModuleEffects
 
+const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
 ## Task 47.7: the hero hit by a blow of these tags - its own sound (the cleaner's charge).
 const HIT_SOUNDS: Dictionary[StringName, StringName] = {Boss.CHARGE_TAG: &"cleaner_charge_hit"}
 ## Task 47.7 (QA's list): the enemies whose body rings as metal under a blow.
@@ -116,6 +117,10 @@ func _ready() -> void:
 	files = SfxPlayer.new()
 	# Internal: the synth's voices stay the director's only children.
 	add_child(files, false, Node.INTERNAL_MODE_BACK)
+	# Task 47.7b: the hero's, the world's and the interface's sounds, the steps, the ambience.
+	var more := HERO_WORLD.new()
+	more.files = files
+	add_child(more, false, Node.INTERNAL_MODE_BACK)
 	_streams = SfxSynth.make_all()
 	for i in MAX_VOICES:
 		var voice := AudioStreamPlayer.new()
@@ -138,6 +143,11 @@ func _ready() -> void:
 	Events.room_cleared.connect(play.bind(&"room_cleared"))
 	Events.grab_started.connect(play.bind(&"grab").unbind(1))
 	Events.enemy_thrown.connect(play.bind(&"throw").unbind(1))
+	# Task 47.7b (Nos. 15, 21): the grab's, the throw's, the drum's «not ready» files.
+	Events.grab_started.connect(_play_file.bind(&"grab").unbind(1))
+	Events.enemy_thrown.connect(_play_file.bind(&"throw").unbind(1))
+	Events.grab_refused.connect(_play_file.bind(&"grab_refused").unbind(1))
+	Events.drum_denied.connect(_play_file.bind(&"drum_denied"))
 	Events.throw_hit.connect(play.bind(&"throw_hit").unbind(2))
 	Events.grab_refused.connect(play.bind(&"grab_refused").unbind(1))
 	Events.enemy_fell.connect(play.bind(&"shaft_fall").unbind(2))
@@ -315,7 +325,9 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 			_strike_on_armour += 1 if held else 0
 			return
 		if not held:
-			files.play(&"fist_hit")
+			# Task 47.7b (No. 6): the series' finishing blow its own, the fist's till its file.
+			if hit.tag != Fists.FINISHER_TAG or not files.play(&"finisher_hit"):
+				files.play(&"fist_hit")
 			# Task 47.7: a machine's body rings under it (its own knock over the fist's).
 			if is_instance_valid(enemy) and METAL_ROLES.has(_role_of(enemy)):
 				files.play(&"metal_knock", enemy.global_position)
@@ -485,6 +497,10 @@ func _bind_hero_and_drum() -> void:
 func shot_sound(module: StringName) -> StringName:
 	if is_instance_valid(_drum) and _drum.is_legacy():
 		return &"shot_wave"
+	# Task 47.7b (Nos. 22-29): the chambers' own casts once their files are there.
+	var cast: StringName = HERO_WORLD.MORE.CASTS.get(module, &"")
+	if cast != &"" and not files.streams_of(cast).is_empty():
+		return cast
 	return SHOT_SOUNDS.get(module, &"shot_wave")
 
 
@@ -511,6 +527,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 
 func _on_player_died(_hit: HitInfo) -> void:
 	play(&"player_death")
+	files.play(&"hero_death")  # Task 47.7b, No. 7.
 
 
 ## Four outcomes of a shot of the drum, four sounds.
@@ -520,6 +537,7 @@ func _on_player_stunned(_seconds: float) -> void:
 	if Engine.get_physics_frames() == _step_frame:
 		return
 	play(&"stun")
+	files.play(&"hero_stun")  # Task 47.7b, No. 11.
 
 
 func _on_drum_fired(result: Dictionary) -> void:

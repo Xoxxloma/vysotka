@@ -245,6 +245,7 @@ func _on_dashed() -> void:
 	if has(KINETIC) and is_instance_valid(_effects):
 		var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 		_effects.wave_at(at, tune(&"aug/kinetic/radius"), tune(&"aug/kinetic/damage"), tune(&"aug/kinetic/push"), KINETIC)
+		Events.sfx.emit(&"kinetic_wave", Vector3.INF)  # Task 47.7b, No. 33.
 	if has(NOZZLE):
 		# A new dash restarts the time; the boost is put on once.
 		if _nozzle_left <= 0.0:
@@ -252,6 +253,7 @@ func _on_dashed() -> void:
 			Tuning.add_modifier(NOZZLE_SOURCE, &"player/speed", Tuning.Op.MUL, boost)
 			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/interval", Tuning.Op.MUL, 1.0 / boost)
 			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / boost)
+			Events.sfx.emit(&"nozzle_boost", Vector3.INF)  # Task 47.7b, No. 34.
 		_nozzle_left = tune(&"aug/nozzle/sec")
 
 
@@ -262,6 +264,7 @@ func _on_glitch(_tier: int) -> void:
 	Tuning.remove_modifiers(BREAK_SOURCE)
 	if _break_left > 0:
 		Tuning.add_modifier(BREAK_SOURCE, FISTS_DAMAGE, Tuning.Op.MUL, tune(&"aug/neverov_break/scale"))
+		Events.sfx.emit(&"neverov_armed", Vector3.INF)  # Task 47.7b, No. 37.
 
 
 ## A swing of the fists (a punch or the strike out of a dash) has landed: its
@@ -306,6 +309,7 @@ func _fly() -> void:
 				continue
 			struck[other.get_instance_id()] = true
 			other.hurtbox.take_hit(PlayerDamage.hit(tune(&"aug/chapaev/damage"), HitInfo.KIND_THROW, _player, direction, tune(&"aug/chapaev/push"), CHAPAEV))
+			Events.sfx.emit(&"chapaev_hit", other.global_position)  # Task 47.7b, No. 35.
 			if not other.stops_thrown() and not other.health.is_dead():
 				other.stun(tune(&"aug/chapaev/down"))
 
@@ -338,6 +342,7 @@ func _on_dodged(hit: HitInfo) -> void:
 	if gap > striker.body_radius + COUNTER_REACH:
 		return
 	striker.stun(tune(&"aug/counter/stun"))
+	Events.sfx.emit(&"counter_stun", Vector3.INF)  # Task 47.7b, No. 38.
 
 
 ## Rules §8яо.3 (task 34.3, «Колючка»): a blow on the hero from close by - its
@@ -360,6 +365,7 @@ func _on_hero_hit(hit: HitInfo) -> void:
 		var at := striker.global_position
 		var radius := striker.body_radius
 		striker.hurtbox.take_hit(HitInfo.make(back, HitInfo.KIND_AREA, _player, Vector3(gap.x, 0.0, gap.y).normalized(), 0.0, THORNS))
+		Events.sfx.emit(&"thorns_hit", at)  # Task 47.7b, No. 40.
 		if is_instance_valid(_thorns_look):
 			_thorns_look.shoot(_player.global_position, at, radius)
 
@@ -382,6 +388,7 @@ func _on_module_cast(_id: StringName) -> void:
 	if not has(FIVE_YEAR):
 		return
 	_five_year_stacks = mini(_five_year_stacks + 1, maxi(roundi(tune(&"aug/five_year/max")), 1))
+	Events.sfx.emit(&"five_year_stack", Vector3.INF)  # Task 47.7b, No. 39.
 	_five_year_left = tune(&"aug/five_year/sec")
 	Tuning.remove_modifiers(FIVE_YEAR_SOURCE)
 	Tuning.add_modifier(FIVE_YEAR_SOURCE, FISTS_DAMAGE, Tuning.Op.MUL, 1.0 + tune(&"aug/five_year/bonus") * _five_year_stacks)

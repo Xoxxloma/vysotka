@@ -55,6 +55,7 @@ func _physics_process(delta: float) -> void:
 	if near:
 		_hint.text = _hint_text()
 	if near and Input.is_action_just_pressed(&"interact"):
+		Events.sfx.emit(&"scrap_pick", Vector3.INF)  # Task 47.7b, No. 16.
 		taken.emit(self)
 
 

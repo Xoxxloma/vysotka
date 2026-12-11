@@ -133,6 +133,8 @@ var _open: bool = false
 ## Rules §8ц.7 (task 21): shut with its sign shown («НА ПРОФИЛАКТИКЕ»).
 var _locked: bool = false
 var _pushed: float = 0.0
+## A push on it shut heard already (_rattle).
+var _rattled: bool = false
 var _panel: MeshInstance3D
 var _panel_material: StandardMaterial3D
 var _label: Label3D
@@ -297,8 +299,9 @@ func _show() -> void:
 	_paint()
 	if _open or _locked:
 		_fade_under_room_line()
-	# Deferred: a door may be opened from inside a physics callback.
-	_trigger.set_deferred(&"monitoring", _open)
+	# Deferred: a door may be opened from inside a physics callback. A shut one
+	# (§8ц.7) hears the hero push it (47.7b, No. 69).
+	_trigger.set_deferred(&"monitoring", _open or _locked)
 
 
 ## Its frame: round the opening (a doorway cut through the wall, §8б.19) or a
@@ -441,6 +444,9 @@ func get_sign_alpha() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	if _locked:
+		_rattle()
+		return
 	if not _open:
 		return
 	if _player_pushes_in():
@@ -453,6 +459,15 @@ func _physics_process(delta: float) -> void:
 		_pushed = 0.0
 		_show()
 		entered.emit(kind)
+
+
+## Task 47.7b (No. 69): the hero pushing a door shut for maintenance - it rattles,
+## once a push.
+func _rattle() -> void:
+	var pushing := _player_pushes_in()
+	if pushing and not _rattled:
+		Events.sfx.emit(&"door_locked", global_position)
+	_rattled = pushing
 
 
 ## True while a player stands in the doorway and steers into the wall. A player

@@ -287,6 +287,7 @@ func begin() -> void:
 	pass
 
 
+
 ## Every physics frame of the fight.
 func tick(_delta: float) -> void:
 	pass
@@ -383,6 +384,7 @@ func start() -> void:
 		return
 	_begun = true
 	add_to_group(GROUP)
+	Events.sfx.emit(&"decree_on", Vector3.INF)  # Task 47.7b, No. 71: the decree announced.
 	begin()
 
 

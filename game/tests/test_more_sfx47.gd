@@ -1,0 +1,171 @@
+## Task 47.7b (QA's list docs/tasks/47_sounds_rest.md; the lead's names): the hero's,
+## the drum's, the world's and the interface's sounds ready for their files - the
+## steps by the floor of the place, the ambience by the place with the house's hum
+## over tiers 1-2 (crossfaded, under a fight), the chambers' own casts once there,
+## the psychosis' thresholds, «Панцирь»'s blow, a broken thing by what it is made
+## of. Files not there yet stand in by the fist's in these books.
+extends TestCase
+
+const MORE := preload("res://audio/more_sfx.gd")
+const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
+
+
+func _director() -> AudioDirector:
+	var audio := AudioDirector.new()
+	add_node(audio)
+	return audio
+
+
+func _stand_in(files: SfxPlayer, ids: Array[StringName]) -> void:
+	var streams: Dictionary = files.get(&"_streams")
+	for id in ids:
+		streams[id] = files.streams_of(&"fist_hit")
+
+
+func _layout(id: StringName, surface: StringName = RoomLayout.SURFACE_TILES, path: StringName = &"") -> RoomLayout:
+	var layout := RoomLayout.new()
+	layout.id = id
+	layout.surface = surface
+	layout.path = path
+	return layout
+
+
+func test_the_steps_by_the_floor_of_the_place() -> bool:
+	var here := Vector3(0.0, 0.0, 0.0)
+	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.FLATS), here, tree.root), &"step_wood", "47.7b No. 3: the flats' parquet")
+	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.STAIRS), here, tree.root), &"step_concrete", "No. 1: the stairs' concrete")
+	check_eq(HERO_WORLD.step_of(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, TierPlan.VENT), here, tree.root), &"step_metal", "No. 2: a duct's tin")
+	check_eq(HERO_WORLD.step_of(_layout(&"t2_lathe_hall", RoomLayout.SURFACE_FACTORY), here, tree.root), &"step_grate", "No. 4: the workshops' grating")
+	check_eq(HERO_WORLD.step_of(_layout(RoofRoom.ID), here, tree.root), &"step_grate", "and the roof's")
+	check_eq(HERO_WORLD.step_of(_layout(Basement.ID, RoomLayout.SURFACE_CONCRETE), here, tree.root), &"step_concrete", "the basement's concrete")
+	# A flood's water under him (any decree that says so).
+	var wet := GDScript.new()
+	wet.source_code = "extends Node\nfunc in_water(_at: Vector3) -> bool:\n\treturn true\n"
+	wet.reload()
+	var water := Node.new()
+	water.set_script(wet)
+	water.add_to_group(Decree.GROUP)
+	add_node(water)
+	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2"), here, tree.root), &"step_water", "No. 5: in the water")
+	return true
+
+
+func test_a_step_every_0_75_m_walked() -> bool:
+	var audio := _director()
+	var hero := Node3D.new()
+	hero.add_to_group(&"player")
+	add_node(hero)
+	await frames(2)
+	var files := audio.files
+	var ids: Array[StringName] = [&"step_concrete", &"step_wood", &"step_metal", &"step_grate", &"step_water"]
+	_stand_in(files, ids)
+	var count := func() -> int:
+		var all := 0
+		for id in ids:
+			all += files.play_count(id)
+		return all
+	var before: int = count.call()
+	# 6 m/s, a run's pace: 0.1 m a frame, 3.2 m in all.
+	for i in 32:
+		hero.global_position.x += 0.1
+		await frames(1)
+	check_eq(count.call() - before, 4, "47.7b No. 1: 3.2 m walked, a step each 0.75 m")
+	before = count.call()
+	hero.global_position.x += 10.0
+	await frames(2)
+	check_eq(count.call(), before, "a teleport is no step")
+	return true
+
+
+func test_the_ambience_by_the_place() -> bool:
+	var hum := &"amb_house_hum_loop"
+	check_eq(HERO_WORLD.ambience_of(_layout(Basement.ID)), [&"amb_shelter_loop"] as Array[StringName], "47.7b the basement its own, no house")
+	check_eq(HERO_WORLD.ambience_of(_layout(RoofRoom.ID)), [&"amb_roof_loop"] as Array[StringName], "the roof")
+	check_eq(HERO_WORLD.ambience_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.FLATS)), [&"amb_flats_loop", hum] as Array[StringName], "the flats, the hum over")
+	check_eq(HERO_WORLD.ambience_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.STAIRS)), [&"amb_stairwell_loop", hum] as Array[StringName], "the stairs")
+	check_eq(HERO_WORLD.ambience_of(_layout(Stairway.ID)), [&"amb_stairwell_loop", hum] as Array[StringName], "the stairway between the tiers")
+	check_eq(HERO_WORLD.ambience_of(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, TierPlan.VENT)), [&"amb_vent_loop", hum] as Array[StringName], "the vent")
+	check_eq(HERO_WORLD.ambience_of(_layout(&"t2_lathe_hall", RoomLayout.SURFACE_FACTORY)), [&"amb_workshops_loop", hum] as Array[StringName], "tier 2's workshops")
+	check_eq(HERO_WORLD.ambience_of(_layout(&"open")), [hum] as Array[StringName], "a room of no place: the hum alone")
+	check(HERO_WORLD.ambience_of(_layout(StudioRoom.ID)).is_empty(), "the studio none")
+	return true
+
+
+func test_the_ambience_crossfades_and_dips_under_a_fight() -> bool:
+	# The player alone: AudioDirector would set the fight by the drum it has not.
+	var files := SfxPlayer.new()
+	add_node(files)
+	await frames(1)
+	_stand_in(files, [&"amb_flats_loop", &"amb_vent_loop", &"amb_house_hum_loop"])
+	files.set_ambience([&"amb_flats_loop", &"amb_house_hum_loop"] as Array[StringName])
+	await seconds(SfxPlayer.AMBIENCE_FADE + 0.2)
+	check_eq(files.ambience(), [&"amb_flats_loop", &"amb_house_hum_loop"] as Array[StringName], "47.7b the place's loop and the hum")
+	var flats := files.get_node_or_null(^"Ambience_amb_flats_loop") as AudioStreamPlayer
+	check(flats != null and flats.bus == AudioBuses.AMBIENCE, "on the ambience's bus")
+	if flats != null:
+		var calm := flats.volume_db
+		files.set_fight(true)
+		await frames(2)
+		check_near(flats.volume_db - calm, files.tune(&"audio/amb_fight_db") - files.tune(&"audio/amb_calm_db"), "§13.4 -18 dB under a fight, -10 out of it", 0.01)
+		files.set_fight(false)
+	files.set_ambience([&"amb_vent_loop", &"amb_house_hum_loop"] as Array[StringName])
+	await frames(2)
+	check(files.get_node_or_null(^"Ambience_amb_flats_loop") != null, "the old one fades out (no cut)")
+	await seconds(SfxPlayer.AMBIENCE_FADE + 0.2)
+	check(files.get_node_or_null(^"Ambience_amb_flats_loop") == null, "gone after its fade")
+	check_eq(files.ambience(), [&"amb_house_hum_loop", &"amb_vent_loop"] as Array[StringName], "the hum goes on, the vent's came in")
+	files.set_ambience([] as Array[StringName])
+	return true
+
+
+func test_the_chambers_own_casts_once_there() -> bool:
+	var audio := _director()
+	await frames(1)
+	var files := audio.files
+	if files.streams_of(&"stim_cast").is_empty():
+		check_eq(audio.shot_sound(&"stim"), &"shot_wave", "47.7b No. 23: no file yet - the wave's")
+	_stand_in(files, [&"stim_cast"])
+	check_eq(audio.shot_sound(&"stim"), &"stim_cast", "its own once there")
+	check_eq(audio.shot_sound(&"lunge"), &"lunge_shot", "control: task 23's own stay")
+	return true
+
+
+func test_the_psychosis_thresholds_and_the_casing() -> bool:
+	var audio := _director()
+	await frames(1)
+	var files := audio.files
+	_stand_in(files, [&"psy_threshold", &"casing_absorb"])
+	Events.psychosis_changed.emit(30.0, 30.0, 0.0)
+	Events.psychosis_changed.emit(45.0, 45.0, 0.0)
+	check_eq(files.play_count(&"psy_threshold"), 1, "47.7b No. 52: 40 crossed")
+	Events.psychosis_changed.emit(50.0, 50.0, 0.0)
+	check_eq(files.play_count(&"psy_threshold"), 1, "none within")
+	await seconds(files.tune(&"audio/merge_sec") + 0.05)
+	Events.psychosis_changed.emit(72.0, 72.0, 0.0)
+	check_eq(files.play_count(&"psy_threshold"), 2, "70 crossed")
+	Events.casing_changed.emit(2)
+	Events.casing_changed.emit(1)
+	check_eq(files.play_count(&"casing_absorb"), 1, "No. 19: «Панцирь» spent a charge")
+	await frames(1)
+	Events.casing_changed.emit(3)
+	check_eq(files.play_count(&"casing_absorb"), 1, "charged again: no sound")
+	return true
+
+
+func test_a_broken_thing_by_what_it_is_made_of() -> bool:
+	check_eq(MORE.break_sound("BottleRack window_glass", &"small"), &"break_glass", "47.7b No. 55: glass")
+	check_eq(MORE.break_sound("table_kitchen", &"cover"), &"break_wood", "No. 54: wood by default")
+	check_eq(MORE.break_sound("locker_metal", &"cover"), &"break_metal", "No. 56: metal")
+	check_eq(MORE.break_sound("toilet", &"small"), &"break_ceramic", "No. 57: ceramic")
+	check_eq(MORE.break_sound("whatever", &"bearing"), &"break_concrete", "No. 58: a bearing body concrete")
+	var audio := _director()
+	await frames(1)
+	var files := audio.files
+	_stand_in(files, [&"break_glass"])
+	var window := Node3D.new()
+	window.name = "Window"
+	add_node(window)
+	Events.thing_broken.emit(window, &"small", &"fist")
+	check_eq(files.play_count(&"break_glass"), 1, "a window's break: glass, where it stood")
+	check(files.last_played()["positional"], "positional")
+	return true
