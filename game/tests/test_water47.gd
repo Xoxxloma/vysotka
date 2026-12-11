@@ -56,3 +56,28 @@ func test_the_flood_the_same_water() -> bool:
 	check_near(float(material.get_shader_parameter(&"edge") if material.get_shader_parameter(&"edge") != null else 0.0), 0.0, "its whole floor: no edge", 0.001)
 	flood.free()
 	return true
+
+
+## Task 47 (a window's probe: a material kind's first draw 30-190 ms, get_rid()
+## not enough): the water and the steam drawn once a game under the floor at a
+## fighting room's build - the shared materials themselves, gone after; once.
+func test_water_and_steam_warmed_once_drawn() -> bool:
+	WaterPuddle._warmed = false
+	var parent := Node3D.new()
+	add_node(parent)
+	WaterPuddle.warm(parent, Vector3(1.0, 0.0, 2.0))
+	var holder := parent.get_node_or_null(^"WaterWarmup") as Node3D
+	check(holder != null and holder.global_position.y < -3.0, "47 drawn under the floor")
+	if holder != null:
+		var disc: MeshInstance3D = null
+		for child in holder.get_children():
+			if child is MeshInstance3D:
+				disc = child
+		var puffs := holder.get_node_or_null(^"Steam") as CPUParticles3D
+		check(disc != null and disc.material_override == WaterPuddle.water_of(&"boil"), "the water's own material")
+		check(puffs != null and puffs.emitting and puffs.material_override == WaterPuddle._steam_look, "the steam's, drawn as particles")
+	WaterPuddle.warm(parent, Vector3.ZERO)
+	check_eq(parent.get_child_count(), 1, "once a game")
+	await seconds(0.3)
+	check(not is_instance_valid(holder), "gone after")
+	return true

@@ -118,6 +118,8 @@ func _warm_enemies() -> void:
 	EnemyWarmup.warm(d, _warm_scenes(), d._player.global_position)
 	# Task 35.8 (engineering §7): the finds' materials and models, once a game.
 	FindLook.warm(d, d._player.global_position)
+	# Task 47: the water and the steam (the keys' trail the same kind), once a game.
+	WaterPuddle.warm(d, d._player.global_position)
 
 
 ## Every kind of enemy a fight warms (EnemyWarmup), the phantoms too.

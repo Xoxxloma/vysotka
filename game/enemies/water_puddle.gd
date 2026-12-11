@@ -58,6 +58,8 @@ var _ripple_time: float = 0.0
 static var _waters: Dictionary[StringName, ShaderMaterial] = {}
 static var _ripples: NoiseTexture2D
 static var _steam_look: StandardMaterial3D
+## Task 47: the water and the steam drawn once this game (warm).
+static var _warmed: bool = false
 
 
 ## Call before add_child(): a puddle of `p_radius` at `p_centre` for `seconds`.
@@ -142,6 +144,42 @@ func _process(delta: float) -> void:
 	var grown := lerpf(0.2, 0.95, share)
 	_ripple.scale = Vector3(grown, 1.0, grown)
 	(_ripple.material_override as StandardMaterial3D).albedo_color = Color(COLOR_GLINT, COLOR_GLINT.a * (1.0 - share))
+
+
+## Task 47 (engineering §7; a window's probe: a material kind's first draw cost
+## 30-190 ms, get_rid() alone did not spare it): the water (art/water.gdshader) and
+## the steam's soft puffs - the concierge's keys' trail the same kind - drawn once
+## a game under `parent` at `at` (under the floor: a fighting room's build,
+## RunDirector's warm-up), the Trio's first puddle and throw no long frame.
+static func warm(parent: Node, at: Vector3) -> void:
+	if _warmed or parent == null or not parent.is_inside_tree():
+		return
+	_warmed = true
+	var holder := Node3D.new()
+	holder.name = "WaterWarmup"
+	holder.top_level = true
+	parent.add_child(holder)
+	holder.global_position = at + Vector3(0.0, -4.0, 0.0)
+	var disc := MeshInstance3D.new()
+	var shape := CylinderMesh.new()
+	shape.top_radius = 0.05
+	shape.bottom_radius = 0.05
+	shape.height = 0.01
+	disc.mesh = shape
+	disc.material_override = water_of(&"boil")
+	holder.add_child(disc)
+	if _steam_look == null:
+		_steam_look = ChamberFx._soft_smoke()
+	# Drawn as particles are (their own way to the card), all at once.
+	var puffs := CPUParticles3D.new()
+	puffs.name = "Steam"
+	puffs.mesh = ChamberFx._soft_puff(0.05)
+	puffs.material_override = _steam_look
+	puffs.amount = 2
+	puffs.explosiveness = 1.0
+	puffs.emitting = true
+	holder.add_child(puffs)
+	parent.get_tree().create_timer(0.2, true, false, true).timeout.connect(holder.queue_free)
 
 
 ## Task 47.5: the water of `kind` (&"wet", &"boil", &"water") - the game's water
