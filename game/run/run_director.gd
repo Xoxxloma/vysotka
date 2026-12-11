@@ -891,12 +891,12 @@ func rewards_on() -> bool:
 
 
 ## The type of the room in progress in a tier (TierPlan.*; the stairs between
-## the tiers Tiers.STAIRWAY); empty on the old levels.
+## the tiers Tiers.STAIRWAY, the stash after them Tiers.STASH); empty on the old levels.
 func room_type() -> StringName:
 	if run == null or run.tier == null:
 		return &""
-	if on_stairs():
-		return Tiers.STAIRWAY
+	if run.room == 0 and [Tiers.STAIRWAY, Tiers.STASH].has(_room_info.get("type", &"")):
+		return _room_info["type"]
 	return run.tier.type_of(run.room)
 
 

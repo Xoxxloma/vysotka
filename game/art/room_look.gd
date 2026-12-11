@@ -576,7 +576,7 @@ static func _curb(geometry: Node3D, layout: RoomLayout) -> void:
 	curb.albedo_color = COLOR_CURB
 	curb.roughness = 0.6
 	var wall := geometry.get_node_or_null(^"WallSouth")
-	if wall != null and EventRoom.IDS.has(layout.id):
+	if wall != null and EventRoom.is_small(layout.id):
 		curb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		curb.albedo_color = COLOR_CUT
 		for node in wall.find_children("*", "MeshInstance3D", false, false):

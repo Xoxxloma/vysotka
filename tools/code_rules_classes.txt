@@ -253,6 +253,7 @@ ShotCaption
 SkinShell
 Stage
 Stairway
+StashRoom
 SteamJet
 StoryDirector
 Strike

@@ -96,9 +96,15 @@ const SHOP_WALLS: Array = [
 ]
 
 
+## True for a room of this size: a resident's (IDS), the stash between the tiers
+## (task 49.P3, StashRoom) - its camera, its light, no posters.
+static func is_small(id: StringName) -> bool:
+	return IDS.has(id) or StashRoom.IDS.has(id)
+
+
 ## The camera's share of its distance in `layout` (this room's knob; 1 in any other).
 static func camera_share(layout: RoomLayout) -> float:
-	if layout == null or not IDS.has(layout.id):
+	if layout == null or not is_small(layout.id):
 		return 1.0
 	return Tuning.f(&"room/event_camera_fit", TUNING[&"room/event_camera_fit"])
 
@@ -106,7 +112,7 @@ static func camera_share(layout: RoomLayout) -> float:
 ## §8яр.1 (40.1): the share of RoomLook's centre lamps and the LED board's pool in
 ## `layout` (this room's knob; 1 in any other).
 static func light_share(layout: RoomLayout) -> float:
-	if layout == null or not IDS.has(layout.id):
+	if layout == null or not is_small(layout.id):
 		return 1.0
 	return Tuning.f(&"room/event_light", TUNING[&"room/event_light"])
 

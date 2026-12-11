@@ -96,7 +96,7 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int, boards: Array[Led
 ## same every call.
 static func hologram_spot(layout: RoomLayout, boards: Array[LedBoard] = []) -> Dictionary:
 	# §8яп.2: not the event's small room either - its presenter stood over its walls' cut, seen by its nearer camera.
-	if NeonKits.rule_of(layout) != NeonKits.RULE_HOUSE or layout.id == RoomTemplates.TIER_BOSS or EventRoom.IDS.has(layout.id):
+	if NeonKits.rule_of(layout) != NeonKits.RULE_HOUSE or layout.id == RoomTemplates.TIER_BOSS or EventRoom.is_small(layout.id):
 		return {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([layout.dress_seed, "hologram"])

@@ -296,10 +296,11 @@ func take_upgrade(id: StringName) -> bool:
 
 
 ## Lays `count` upgrades at the free point of the room nearest its centre
-## (§8б.13): the centre may be a kitchen's island or a bearing cover.
-func _lay_upgrades(count: int) -> void:
+## (§8б.13): the centre may be a kitchen's island or a bearing cover. Task 49.P3:
+## nearest `centre` (the stash's card, off its medkit).
+func _lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
 	for index in count:
-		var aim := Vector2((float(index) - float(count - 1) * 0.5) * UPGRADE_APART, 0.0)
+		var aim := centre + Vector2((float(index) - float(count - 1) * 0.5) * UPGRADE_APART, 0.0)
 		var at := upgrade_spot(aim)
 		var pickup := UpgradePickup.new()
 		pickup.name = "Upgrade%d" % index

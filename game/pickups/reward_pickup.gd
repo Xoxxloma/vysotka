@@ -21,14 +21,33 @@ const COLOR := Color(0.95, 0.9, 0.78)
 ## Set before it enters the tree.
 var reward: StringName = &""
 var amount: float = 0.0
+## Task 49.P3: its title's key (`%d` its amount) in place of its reward's - the
+## stash's medkit («Аптечка +50»).
+var title_key: StringName = &""
+## Task 49.P3 (the author on the stash: «сделай такую же модель, как у карты»): an
+## upgrade's look (FindLook's ration, its ring and light, UpgradePickup's turn, title
+## and hint) in place of the pale block, its hologram card its amount («+50»).
+var parcel: bool = false
 
 var _block: MeshInstance3D
+## What turns: the block, or the parcel's model.
+var _spin: Node3D
 var _title: Label3D
 var _hint: Label3D
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	if parcel:
+		var shows: Array[String] = [FindLook.HOLO.TEXT + "+%d" % roundi(amount)]
+		var tints: Array[Color] = [FindLook.AMBER]
+		_spin = FindLook.build(self, FindLook.Kind.RATION, shows, tints).get_node_or_null(^"Model") as Node3D
+		if _spin != null:
+			_spin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		_title = _label("Title", title(), 32, 1.55, Color.WHITE)
+		_hint = _label("Hint", HINT_TEXT, 64, 2.15, UpgradePickup.COLOR)
+		_hint.visible = false
+		return
 	var material := StandardMaterial3D.new()
 	material.albedo_color = COLOR
 	material.emission_enabled = true
@@ -43,13 +62,15 @@ func _ready() -> void:
 	_block.position = Vector3(0.0, 0.5, 0.0)
 	_block.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_block)
+	_spin = _block
 	_title = _label("Title", title(), 30, 1.5, Color.WHITE)
 	_hint = _label("Hint", HINT_TEXT, 64, 2.1, COLOR)
 	_hint.visible = false
 
 
 func _physics_process(delta: float) -> void:
-	_block.rotate_y(SPIN * delta)
+	if _spin != null:
+		_spin.rotate_y((UpgradePickup.SPIN if parcel else SPIN) * delta)
 	var near := _player_in_reach()
 	_hint.visible = near
 	if near:
@@ -61,6 +82,8 @@ func _physics_process(delta: float) -> void:
 
 ## What it says above it: the reward and its number.
 func title() -> String:
+	if title_key != &"":
+		return Strings.of(title_key) % roundi(amount)
 	return TierRewards.title(reward, amount)
 
 

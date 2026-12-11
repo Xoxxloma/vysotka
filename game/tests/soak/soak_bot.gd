@@ -774,9 +774,9 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	_set_action(&"grab", false)
 	var pickups: Array[Node3D] = []
 	pickups.append_array(director.get_pickups())
-	# Rules §8б.13: the upgrades lying in the room, after the modules.
+	# 49.P3 the stash's medkit (a tier's rewards elsewhere it leaves), §8б.13 the upgrades, §8б.7 the augments' containers.
+	pickups.append_array(director.get_rewards() if director.room_type() == Tiers.STASH else [])
 	pickups.append_array(director.get_upgrade_pickups())
-	# Rules §8б.7: the containers of augmentations.
 	pickups.append_array(director.get_augment_pickups())
 	# One that the bot could not get near is left (a container over a pit).
 	pickups = pickups.filter(func(pickup: Node3D) -> bool: return not _out_of_reach.has(pickup.get_instance_id()))

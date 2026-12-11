@@ -191,6 +191,9 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 	# Rules §8яп.2 (task 35.3): a resident's event room on either tier, nor it.
 	if EventRoom.IDS.has(id):
 		return EventRoom.make(id)
+	# Task 49.P3: the stash between the tiers, nor it.
+	if StashRoom.IDS.has(id):
+		return StashRoom.make(id)
 	# Rules §8с.4: a place of tier 2 - a form set as the workshops.
 	if String(id).begins_with(T2_PREFIX):
 		return Workshops.make(id, mirrored, picks, seed, spread)

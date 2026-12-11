@@ -8,12 +8,16 @@ const START_COVER_MAX_SEC := 6.0
 ## Rules §8с.1: the sign over the door to tier 2's boss (its stand-in, till the
 ## Brigade, §8у).
 const TIER2_BOSS_SIGN := &"ROUTE_T2_BOSS"
+## Task 49.P3: the stash between the tiers - the stairs' way up leads into it.
+const StashPart := preload("res://run/director/stash.gd")
 
 var d: RunDirector
+var stash: StashPart
 
 
 func _init(director: RunDirector) -> void:
 	d = director
+	stash = StashPart.new(director)
 	name = "DoorsPart"
 
 
@@ -159,6 +163,10 @@ func _on_door_entered(kind: StringName) -> void:
 			# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
 			d._rooms_before_tier += d.run.room
 			_through_dark(d._enter_tier.bind(d.run.level + 1))
+			return
+		# Task 49.P3: the stairs' way up into the stash first; its door on to room 1.
+		if stash.due():
+			_through_dark(stash.start)
 			return
 		# The neighbours' tour: its tier's last resident behind - the next tier's first.
 		var stop := NeighbourTour.next_stop(d.run.tier, d.run.room)
