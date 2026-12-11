@@ -31,4 +31,4 @@
 
 ## Команда
 
-Над проектом работают пять сессий Claude Code: `lead` (геймдизайнер и архитектор), `game-developer`, `game-developer2`, `game-qa-setup` (тестировщик), `critic`. Роли и общие правила — `.claude/roles/`. Работу команды `lead` раздаёт этим сессиям через `SendMessage`, а не одноразовым подагентам. Открыть всех: `powershell -ExecutionPolicy Bypass -File tools\team.ps1` (первый раз — с `-New`).
+Над проектом работают шесть сессий Claude Code: `lead` (геймдизайнер и архитектор), `game-developer`, `game-developer-3`, `game-qa-setup` (тестировщик), `critic`, `scriptwriter`. Роли и общие правила — `.claude/roles/`. Работу команды `lead` раздаёт этим сессиям через `SendMessage`, а не одноразовым подагентам. Открыть всех: `powershell -ExecutionPolicy Bypass -File tools\team.ps1` (первый раз — с `-New`).

@@ -13,7 +13,7 @@
 param(
     [switch]$New,
     [switch]$WithLead,
-    [string[]]$Roles = @("game-developer", "game-developer2", "game-qa-setup", "critic", "scriptwriter"),
+    [string[]]$Roles = @("game-developer", "game-developer-3", "game-qa-setup", "critic", "scriptwriter"),
     # The same mode for every session, so messages between them are not held for approval.
     [string]$PermissionMode = "",
     # Print the commands, open nothing.

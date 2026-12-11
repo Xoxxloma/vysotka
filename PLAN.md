@@ -22,4 +22,4 @@
 
 ## Как работаем
 
-Семь сессий: `lead`, `game-developer`, `game-developer2`, `game-developer-3`, `game-qa-setup`, `critic`, `scriptwriter` (`.claude/roles/`). Перед коммитом — `tools\check.ps1 -Filter …`; одна полная проверка на пачку (QA), тесты полной проверки — частями; до трёх прогонов Godot одновременно (своя APPDATA, свободно ≥ 4 ГБ), замеры времени — на пустой машине. Автор утверждает арт и читает итог.
+Шесть сессий: `lead`, `game-developer`, `game-developer-3`, `game-qa-setup`, `critic`, `scriptwriter` (`.claude/roles/`). Перед коммитом — `tools\check.ps1 -Filter …`; одна полная проверка на пачку (QA), тесты полной проверки — частями; до трёх прогонов Godot одновременно (своя APPDATA, свободно ≥ 4 ГБ), замеры времени — на пустой машине. Автор утверждает арт и читает итог.
