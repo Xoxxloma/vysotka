@@ -1,7 +1,7 @@
-## Task 49 (the lead; the author chose the track, 0b97017b): the prologue's music -
-## game/audio/music/intro_theme.mp3, cut to the intro comic intro_d: its dark part
-## enters at 50.5 s with panel 6 (the catastrophe), its last hit on panel 12; 121.5 s,
-## once. On at full from the comic's first panel, by the comic's clock (played from it
+## Task 49 (the lead; the author chose the track, 0b97017b; its dark loop a27170e9, the
+## author: «тёмный»): the prologue's music - game/audio/music/intro_theme.mp3, cut to
+## the intro comic intro_d (panel 6, the catastrophe, at 50.5 s): its first big hit in
+## panel 6, its final hit with panel 12; 121.5 s, once. On at full from the comic's first panel, by the comic's clock (played from it
 ## again once they part by 0.1 s); held E skips the comic and takes the track out over
 ## 1.5 s; after it the basement's shelter_calm as before; the menu's theme going over
 ## 1.5 s under it as before; as loud as the menu's theme (music/intro_lufs -18).
@@ -10,10 +10,11 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
-## The track's marks (the lead's build of it): the dark part's entry, the last hit,
-## its length.
-const DARK_AT := 50.5
-const HIT_AT := 117.938
+## The track's cut (the lead's build, .logs/lead/music49/intro_theme_dark.json): panel
+## 6 at 50.5 s, its first big hit, its final hit; its length.
+const PANEL_6_AT := 50.5
+const FIRST_HIT := 50.99
+const HIT_AT := 117.5
 const LENGTH := 121.5
 ## Where they fall in the comic (its page, the panel on it): panel 6, panel 12.
 const CATASTROPHE := Vector2i(1, 2)
@@ -103,10 +104,12 @@ func test_it_starts_on_the_first_panel_and_panel_6_meets_its_dark_part() -> bool
 	if not met.has(CATASTROPHE) or not met.has(LAST):
 		return true
 	var six: float = met[CATASTROPHE]
-	check(absf(six - DARK_AT) <= SYNC, "49 panel 6 at the track's dark part %.1f s: %.2f s" % [DARK_AT, six])
+	check(absf(six - PANEL_6_AT) <= SYNC, "49 panel 6 where the track has it, %.1f s: %.2f s" % [PANEL_6_AT, six])
+	var six_sec := float((book.pages[1]["panels"] as Array)[2]["sec"])
+	check(FIRST_HIT >= six - SYNC and FIRST_HIT < six + six_sec, "49 the first big hit %.2f s on panel 6 (%.2f-%.2f s)" % [FIRST_HIT, six, six + six_sec])
 	var twelve: float = met[LAST]
 	var last_sec := float((book.pages[3]["panels"] as Array)[2]["sec"])
-	check(HIT_AT >= twelve and HIT_AT < twelve + last_sec, "49 the last hit %.2f s on panel 12 (%.2f-%.2f s)" % [HIT_AT, twelve, twelve + last_sec])
+	check(HIT_AT >= twelve - SYNC and HIT_AT < twelve + last_sec, "49 the final hit %.2f s with panel 12 (%.2f-%.2f s)" % [HIT_AT, twelve, twelve + last_sec])
 	var dark_from := twelve + last_sec + float(book.pages[3]["hold"])
 	check(absf(dark_from - LENGTH) <= SYNC, "the track over as the comic goes dark: %.2f s" % dark_from)
 	await frames(3)

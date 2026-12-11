@@ -443,7 +443,7 @@ const TARGET: Dictionary[StringName, float] = {
 }
 const MUSIC_LUFS: Dictionary[StringName, float] = {
 	&"brigade_boss": -11.1,
-	&"intro_theme": -19.1,
+	&"intro_theme": -16.0,
 	&"menu_theme": -17.5,
 	&"shelter_calm": -21.5,
 	&"tier1_fight": -13.7,
@@ -629,7 +629,7 @@ const FIGHT: Dictionary[StringName, bool] = {
 }
 const MUSIC_LOUD: Dictionary[StringName, float] = {
 	&"brigade_boss": -9.6,
-	&"intro_theme": -14.3,
+	&"intro_theme": -12.9,
 	&"menu_theme": -14.4,
 	&"shelter_calm": -19.2,
 	&"tier1_fight": -10.1,

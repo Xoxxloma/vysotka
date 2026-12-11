@@ -16,8 +16,8 @@
 ##   `music/menu_lufs` - from its own (SfxPlayer.LEVEL_TABLE.MUSIC_LUFS, measured by
 ##   tools/audio/levels.py); the «Музыка» slider over that.
 ## - Task 49 (the author chose it): a comic's own track (COMIC_TRACKS), cut to its
-##   panels - intro_theme to the prologue's intro_d: its dark part from 50.5 s with
-##   panel 6, its last hit on panel 12. Not looped, over all the rest (the menu's
+##   panels - intro_theme to the prologue's intro_d (the dark take, a27170e9): its
+##   first big hit in panel 6, its final hit with panel 12. Not looped, over all the rest (the menu's
 ##   «Вступление» too: the theme fades over MENU_OUT_SEC as it comes); on at full
 ##   from the comic's first panel by the comic's clock (ComicPlayer.clock(), played
 ##   from it again once they part by SYNC_SEC); a skip takes it out over
