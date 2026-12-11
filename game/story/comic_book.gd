@@ -20,6 +20,11 @@
 ## - a line: key (of the strings table), as (subtitle at the bottom; caption on
 ##   the panel at `where`), who (hero, teacher, engineer, doctor, house, "": the
 ##   log's, a future voice's), at (seconds into its panel), sec (0: by its length).
+## - Task 49.P2: film (a block; none: pages as ever) - played as a film (ComicFilm,
+##   story/comic_film.gd): cuts (each panel's start on the comic's clock, in their
+##   order), end (the clock's last second), dark_from (the dark half's first panel,
+##   from 1), panels (each panel's picture full screen and its move, depth, layer,
+##   glitch, sound - ComicFilm's).
 class_name ComicBook
 extends RefCounted
 
@@ -62,6 +67,8 @@ var glitch: bool = false
 var fade_color: Color = Color.BLACK
 var fade_in: float = 1.0
 var fade_out: float = 1.0
+## Task 49.P2: its film block ({} none: pages).
+var film: Dictionary = {}
 var ambience: String = ""
 ## {hold: float, panels: Array[Dictionary]} each; a panel {stub, image,
 ## camera {move, from, to, zoom}, sec, sound, lines, slot: Rect2}; a line {key,
@@ -108,6 +115,8 @@ static func from_data(data: Variant) -> ComicBook:
 	book.fade_in = maxf(float(comic.get("fade_in", 1.0)), 0.0)
 	book.fade_out = maxf(float(comic.get("fade_out", 1.0)), 0.0)
 	book.ambience = str(comic.get("ambience", ""))
+	if comic.get("film", null) is Dictionary:
+		book.film = comic["film"]
 	var raw_pages: Variant = comic.get("pages", [])
 	if raw_pages is not Array or (raw_pages as Array).is_empty():
 		book.errors.append("no pages")
@@ -241,6 +250,9 @@ static func slots_for(count: int) -> Array[Rect2]:
 ## the panels, the holds, the dark between pages: ComicPlayer.PAGE_FADE twice).
 func seconds() -> float:
 	var total := (DeathNoise.NOISE_SEC if glitch else 0.0) + fade_out
+	if not film.is_empty():
+		# Task 49.P2: a film's panels back to back, its cuts its own.
+		return total + float(film.get("end", 0.0))
 	for index in pages.size():
 		var page: Dictionary = pages[index]
 		total += float(page["hold"])

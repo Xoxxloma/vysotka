@@ -106,6 +106,9 @@ var _dark_sec: float = 0.0
 var _dark_t: float = 0.0
 var _sound: AudioStreamPlayer
 var _ambience: AudioStreamPlayer
+## Task 49.P2: a film's view (FILM), null for pages.
+var film_view: Control
+const FILM := preload("res://story/comic_film.gd")
 
 
 func _ready() -> void:
@@ -254,8 +257,11 @@ func play(comic: ComicBook) -> void:
 	else:
 		cover(comic.fade_color)
 	if not skipped and is_inside_tree():
-		_build_page(0)
-		backdrop.visible = true
+		if comic.film.is_empty():
+			_build_page(0)
+			backdrop.visible = true
+		else:
+			_film_on(comic)
 		camera_on.emit()
 		_fade(0.0, comic.fade_in)
 		_play_file(_ambience, comic.ambience)
@@ -291,9 +297,43 @@ func advance(delta: float) -> void:
 	_running = false
 
 
+## Task 49.P2: a film's steps - each panel full screen from its cut to the next
+## (the film's `cuts`, the last to its `end`), its page and place kept (the music's
+## marks by them); the fade out at the end.
+static func _film_timeline(comic: ComicBook) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var cuts: Array = comic.film.get("cuts", [])
+	var end := float(comic.film.get("end", 0.0))
+	var number := 0
+	for page_number in comic.pages.size():
+		var panels: Array = comic.pages[page_number]["panels"]
+		for panel_number in panels.size():
+			var at := float(cuts[number]) if number < cuts.size() else end
+			var next := float(cuts[number + 1]) if number + 1 < cuts.size() else end
+			out.append({"kind": &"film", "page": page_number, "panel": panel_number, "index": number, "sec": maxf(next - at, 0.0)})
+			number += 1
+	out.append({"kind": &"out", "sec": comic.fade_out})
+	return out
+
+
+## Task 49.P2: the film's view over the paper, under the dark; no bars, no page.
+func _film_on(comic: ComicBook) -> void:
+	if film_view == null:
+		film_view = FILM.new()
+		add_child(film_view)
+		move_child(film_view, dark.get_index())
+	film_view.call(&"setup", comic)
+	page_area.visible = false
+	for bar in [get_node_or_null(^"BarTop"), get_node_or_null(^"BarBottom")]:
+		if bar != null:
+			(bar as CanvasItem).visible = false
+
+
 ## The comic's steps: each panel (its page, its seconds), a page's hold, the dark
 ## between pages, the fade out at the end.
 static func _timeline(comic: ComicBook) -> Array[Dictionary]:
+	if not comic.film.is_empty():
+		return _film_timeline(comic)
 	var out: Array[Dictionary] = []
 	for page_number in comic.pages.size():
 		var page: Dictionary = comic.pages[page_number]
@@ -311,6 +351,10 @@ static func _timeline(comic: ComicBook) -> Array[Dictionary]:
 func _enter(segment: Dictionary) -> void:
 	_glide_from = view
 	match StringName(segment["kind"]):
+		&"film":
+			page_index = int(segment["page"])
+			panel_index = int(segment["panel"])
+			film_view.call(&"cut", int(segment["index"]))
 		&"panel":
 			panel_index = int(segment["panel"])
 			var panel := _panel_data()
@@ -326,6 +370,8 @@ func _enter(segment: Dictionary) -> void:
 
 func _apply(segment: Dictionary, t: float) -> void:
 	match StringName(segment["kind"]):
+		&"film":
+			film_view.call(&"show_at", t, float(segment["sec"]))
 		&"panel":
 			var panel := _panel_data()
 			var node := _panels[panel_index]
@@ -671,6 +717,8 @@ func _end() -> void:
 	dark.color = Color(0.0, 0.0, 0.0, 1.0)
 	subtitle.text = ""
 	_sound.stop()
+	if film_view != null:
+		film_view.call(&"stop")
 	_ambience.stop()
 	if is_inside_tree():
 		get_tree().paused = _was_paused

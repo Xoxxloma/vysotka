@@ -410,5 +410,290 @@
         }
       ]
     }
-  ]
+  ],
+  "film": {
+    "cuts": [
+      0.0,
+      8.1,
+      16.41,
+      24.25,
+      36.95,
+      50.5,
+      58.1,
+      67.91,
+      80.1,
+      90.71,
+      103.63,
+      117.5
+    ],
+    "end": 121.5,
+    "dark_from": 6,
+    "panels": [
+      {
+        "image": "res://art/comics/intro_d/film/1.jpg",
+        "from": [
+          0.43,
+          0.48
+        ],
+        "to": [
+          0.57,
+          0.46
+        ],
+        "zoom": [
+          1.15,
+          1.17
+        ],
+        "depth": "rows",
+        "layer": "fog",
+        "layer_amount": 0.22,
+        "fog_color": "#c9a77a"
+      },
+      {
+        "image": "res://art/comics/intro_d/film/2.jpg",
+        "from": [
+          0.5,
+          0.5
+        ],
+        "to": [
+          0.55,
+          0.6
+        ],
+        "zoom": [
+          1.04,
+          1.24
+        ],
+        "depth": "rows",
+        "layer": "dust",
+        "layer_amount": 0.6,
+        "fog_color": "#9aa0a8",
+        "sound": "res://audio/sfx/world/lift_thud_01.wav",
+        "db": -10.0
+      },
+      {
+        "image": "res://art/comics/intro_d/film/3.jpg",
+        "from": [
+          0.5,
+          0.5
+        ],
+        "to": [
+          0.33,
+          0.47
+        ],
+        "zoom": [
+          1.04,
+          1.3
+        ],
+        "depth": "radial",
+        "layer": "dust",
+        "layer_amount": 0.45,
+        "fog_color": "#9aa0a8",
+        "point": [
+          0.3,
+          0.46
+        ],
+        "sound": "res://audio/sfx/drum/charge_tick_01.wav",
+        "db": -8.0,
+        "depth_amount": 0.05
+      },
+      {
+        "image": "res://art/comics/intro_d/film/4.jpg",
+        "from": [
+          0.42,
+          0.52
+        ],
+        "to": [
+          0.58,
+          0.5
+        ],
+        "zoom": [
+          1.2,
+          1.22
+        ],
+        "depth": "rows",
+        "layer": "dust",
+        "layer_amount": 0.55,
+        "fog_color": "#9aa0a8",
+        "sound": "res://audio/sfx/world/press_slam_01.wav",
+        "db": -10.0
+      },
+      {
+        "image": "res://art/comics/intro_d/film/5.jpg",
+        "from": [
+          0.5,
+          0.52
+        ],
+        "to": [
+          0.6,
+          0.5
+        ],
+        "zoom": [
+          1.04,
+          1.25
+        ],
+        "depth": "radial",
+        "layer": "dust",
+        "layer_amount": 0.5,
+        "fog_color": "#9aa0a8",
+        "point": [
+          0.6,
+          0.52
+        ],
+        "sound": "res://audio/sfx/world/lift_hum_01.wav",
+        "db": -10.0
+      },
+      {
+        "image": "res://art/comics/intro_d/film/6.jpg",
+        "from": [
+          0.55,
+          0.45
+        ],
+        "to": [
+          0.62,
+          0.4
+        ],
+        "zoom": [
+          1.08,
+          1.3
+        ],
+        "depth": "rows",
+        "layer": "fog",
+        "layer_amount": 0.3,
+        "fog_color": "#7d8794",
+        "sound": "res://audio/sfx/world/panel_shock_01.wav",
+        "db": -4.0,
+        "glitch": 1.0,
+        "hit": 0.49
+      },
+      {
+        "image": "res://art/comics/intro_d/film/7.jpg",
+        "from": [
+          0.57,
+          0.48
+        ],
+        "to": [
+          0.43,
+          0.5
+        ],
+        "zoom": [
+          1.15,
+          1.16
+        ],
+        "depth": "rows",
+        "layer": "fog",
+        "layer_amount": 0.35,
+        "fog_color": "#7d8794",
+        "sound": "res://audio/sfx/drum/slowtime_end_01.wav",
+        "db": -8.0
+      },
+      {
+        "image": "res://art/comics/intro_d/film/8.jpg",
+        "from": [
+          0.6,
+          0.5
+        ],
+        "to": [
+          0.86,
+          0.6
+        ],
+        "zoom": [
+          1.04,
+          1.4
+        ],
+        "depth": "rows",
+        "layer": "rain",
+        "layer_amount": 0.35,
+        "fog_color": "#9aa0a8",
+        "sound": "res://audio/sfx/world/door_stairs_01.wav",
+        "db": -8.0
+      },
+      {
+        "image": "res://art/comics/intro_d/film/9.jpg",
+        "from": [
+          0.4,
+          0.45
+        ],
+        "to": [
+          0.24,
+          0.4
+        ],
+        "zoom": [
+          1.04,
+          1.4
+        ],
+        "depth": "rows",
+        "layer": "rain",
+        "layer_amount": 0.4,
+        "fog_color": "#9aa0a8",
+        "sound": "res://audio/sfx/drum/charge_tick_02.wav",
+        "db": -8.0
+      },
+      {
+        "image": "res://art/comics/intro_d/film/10.jpg",
+        "from": [
+          0.5,
+          0.2
+        ],
+        "to": [
+          0.5,
+          0.8
+        ],
+        "zoom": [
+          1.0,
+          1.0
+        ],
+        "depth": "rows",
+        "layer": "fog",
+        "layer_amount": 0.35,
+        "fog_color": "#7d8794",
+        "sound": "res://audio/sfx/world/lift_thud_01.wav",
+        "db": -8.0
+      },
+      {
+        "image": "res://art/comics/intro_d/film/11.jpg",
+        "from": [
+          0.5,
+          0.5
+        ],
+        "to": [
+          0.52,
+          0.42
+        ],
+        "zoom": [
+          1.04,
+          1.35
+        ],
+        "depth": "radial",
+        "layer": "rain",
+        "layer_amount": 0.3,
+        "fog_color": "#9aa0a8",
+        "point": [
+          0.52,
+          0.42
+        ],
+        "sound": "res://audio/sfx/world/press_slam_02.wav",
+        "db": -8.0
+      },
+      {
+        "image": "res://art/comics/intro_d/film/12.jpg",
+        "from": [
+          0.5,
+          0.56
+        ],
+        "to": [
+          0.5,
+          0.6
+        ],
+        "zoom": [
+          1.15,
+          1.2
+        ],
+        "depth": "flat",
+        "layer": "",
+        "layer_amount": 0.5,
+        "fog_color": "#9aa0a8",
+        "sound": "res://audio/sfx/world/door_wood_01.wav",
+        "db": -6.0
+      }
+    ]
+  }
 }
