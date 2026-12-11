@@ -9,6 +9,8 @@ const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_boss"
 const HERO := Vector3(0.0, 0.0, 6.0)
 const AT := Vector3(0.0, 0.0, 2.0)
+## Task 47: the keys' flight line's half width and more - its end inside its drawn box.
+const LINE_GROW := 0.15
 
 var _arena: Arena
 var _player: Player
@@ -516,6 +518,63 @@ func test_the_last_way_out_is_an_open_cell_out_of_the_square() -> bool:
 		var local := _arena.to_local(Vector3(spot.x + way.x, 0.0, spot.z + way.y))
 		check(_arena.layout.is_free(Vector2(local.x, local.z), radius), "free in the layout for her: %s" % local)
 	chunk.queue_free()
+	_end()
+	return true
+
+
+## Task 47 (§7: each blow its red telegraph; the author's fight - the keys' way back
+## unseen): in flight a live thin red line from the keys to where they go - the
+## turn out, her hand back, where she stands now even moved - paler and thinner
+## than her windup's strip; gone with the keys. They fly bigger, a red trail.
+func test_the_keys_flight_drawn_to_where_they_go() -> bool:
+	var boss := await _begin()
+	for knob: StringName in [&"boss/switch_sec_1", &"boss/concierge/check_first", &"boss/concierge/check_every",
+			&"boss/concierge/whistle_every_min", &"boss/concierge/whistle_every_max", &"boss/concierge/keys_pause_min",
+			&"boss/concierge/keys_pause_max", &"boss/concierge/keys_pause_crowd"]:
+		Tuning.add_modifier(SOURCE, knob, Tuning.Op.SET, 1000.0)
+	boss.become(Boss.CONCIERGE)
+	boss._whistle_wait = 1000.0
+	_player.global_position = AT + Vector3(0.0, 0.0, 5.0)
+	boss.perform(Boss.KEYS)
+	var keys: BossKeysThrow = null
+	var out_ends: Array[float] = []
+	var back_misses: Array[float] = []
+	var moved := false
+	var line: Telegraph = null
+	var seen := false
+	var frames := 0
+	while frames < 300:
+		await physics_frames(1)
+		frames += 1
+		_player.health.heal(1000.0)
+		var flying := _player.get_tree().get_nodes_in_group(BossKeysThrow.GROUP)
+		if flying.is_empty():
+			if seen:
+				break
+			continue
+		seen = true
+		keys = flying[0] as BossKeysThrow
+		line = keys.line()
+		if out_ends.is_empty() and back_misses.is_empty():
+			check(line.visible, "47 a line as they leave her hand")
+		var far := Vector2(keys.line_end.x, keys.line_end.z)
+		if keys._out:
+			out_ends.append(far.distance_to(Vector2(keys._turn.x, keys._turn.z)))
+		else:
+			if not moved:
+				# She steps aside as they come back: the line follows her.
+				boss.global_position += Vector3(2.5, 0.0, 0.0)
+				moved = true
+				continue
+			var her := Vector2(boss.global_position.x, boss.global_position.z)
+			back_misses.append(far.distance_to(her))
+			var drawn := line.mesh.get_aabb().grow(LINE_GROW)
+			if back_misses.size() == 2:
+				check(drawn.has_point(Vector3(her.x, Telegraph.FLOOR_Y, her.y)), "47 the line drawn to her, moved: %s" % her)
+	check(not out_ends.is_empty() and out_ends.max() < 0.01, "47 out: to their turn")
+	check(back_misses.size() >= 2 and back_misses.max() < 0.01, "47 back: to her, where she stands now (moved 2.5 m): %s" % [back_misses.slice(0, 3)])
+	check(seen and frames < 300 and not is_instance_valid(line), "47 the keys in her hand: no line")
+	check(BossKeysThrow.LINE_WIDTH < Telegraph.LINE_MAX_WIDTH and BossKeysThrow.LINE_ALPHA < Telegraph.ALPHA_ZONE, "47 thinner and paler than her windup's strip")
 	_end()
 	return true
 
