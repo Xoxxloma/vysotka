@@ -10,7 +10,7 @@ file | game/drum/drum_controller.gd | game-developer? | next pass | max 1136; 11
 file | game/drum/module_effects.gd | game-developer2? | next pass | max 1081; 1081 lines (T4: module_throws, module_flights, module_fire cut out, 32a02679, lead 11 Dec)
 file | game/enemies/boss.gd | game-developer? | next pass | max 1953; 1953 lines (T4: boss_figure.gd cut out, 34ea69ac, lead 11 Dec)
 file | game/enemies/brigade.gd | game-developer2 | next pass | max 1611; 1611 lines
-file | game/enemies/enemy.gd | game-developer? | next pass | max 2038; 2038 lines
+file | game/enemies/enemy.gd | game-developer? | next pass | max 1448; 1448 lines (T4: enemy_unstuck, enemy_steering, enemy_flight cut out, f531f80e, lead 11 Dec)
 file | game/player/player.gd | game-developer2? | next pass | max 1214; 1214 lines
 file | game/rooms/place_rooms.gd | game-developer? | next pass | max 1535; 1535 lines
 file | game/rooms/workshops.gd | game-developer2 | next pass | max 1135; 1135 lines
