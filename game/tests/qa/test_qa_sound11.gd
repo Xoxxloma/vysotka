@@ -384,7 +384,19 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 	check_eq(_count("creep_death") - deaths_now, 1, "§13.8 a creep's death: creep_death")
 	var last: Dictionary = _files().call(&"last_played")
 	check(bool(last.get("positional", false)), "§13.7 a creep's death by position")
-	# A phantom's death sounds as a creep's till priority 2 - the phantom shooter too.
+	# §13.8 (the lead, 47.7, 9dc7af0a): the shock-worker's death a creep's, creep_death.
+	var shock: Enemy = (load("res://enemies/shock.tscn") as PackedScene).instantiate()
+	shock.setup(null, arena.nav)
+	shock.position = _centre + Vector3.BACK * 4.0
+	waves.add_child(shock)
+	waves.call(&"_track", shock)
+	await physics_frames(3)
+	deaths_now = _count("creep_death")
+	kill(shock)
+	await physics_frames(2)
+	check_eq(_count("creep_death") - deaths_now, 1, "§13.8 (47.7) a shock-worker's death: creep_death")
+	# §13.8 (47.7, 9dc7af0a: priority 2's files came): a phantom's death its own, phantom_death -
+	# the phantom shooter too; not a creep's any more.
 	var phantom: Enemy = (load("res://enemies/phantom_shooter.tscn") as PackedScene).instantiate()
 	phantom.setup(null, arena.nav)
 	phantom.position = _centre + Vector3.BACK * 4.0
@@ -392,9 +404,11 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 	waves.call(&"_track", phantom)
 	await physics_frames(3)
 	deaths_now = _count("creep_death")
+	var phantoms_now := _count("phantom_death")
 	kill(phantom)
 	await physics_frames(2)
-	check_eq(_count("creep_death") - deaths_now, 1, "§13.8 a phantom's death: creep_death (till priority 2)")
+	check_eq(_count("phantom_death") - phantoms_now, 1, "§13.8 (47.7) a phantom's death: its own phantom_death")
+	check_eq(_count("creep_death") - deaths_now, 0, "§13.8 (47.7) a phantom's death no creep_death now")
 	# The shooter: one burst, one sound.
 	knob(&"shooter/rivet_damage", 0.0)
 	var shooter := await _enemy(&"shooter", _centre + Vector3.FORWARD * 8.0)
@@ -550,6 +564,53 @@ func test_the_buses_psychosis_and_the_synth_off() -> bool:
 	check_eq(buses.call(&"psychosis_effects"), [true, true, false], "§13.6 after the breakdown (70): by psychosis again")
 	var audio := main.get_node(^"AudioDirector")
 	check(not bool(audio.call(&"synth_on")), "§13.9 the synth off (audio/synth 0)")
+	await finish()
+	return true
+
+
+## 8, the row of brute_armor_hit (the lead's decision in task 47.7, d1db6a5d): any
+## blow of the fists on intact armour, the strong strike too, plays brute_armor_hit
+## alone - no fist_hit, no strike_uncharged; the strong strike never sounds twice.
+## The strike here uncharged (the drum spent first, far from the brute), so the
+## armour holds: a charged one breaks it with its shot.
+func test_the_strong_strike_on_intact_armour() -> bool:
+	await _setup(11108, {&"brute/armored_share": 1.0})
+	# The drum spent before any brute is near: it fires only with a live enemy in
+	# the fight (DrumController.can_act), so a creep stands far off, out of the
+	# shot's reach; a throw's chamber takes a second press (its aim, then the throw).
+	var decoy := await _enemy(&"creep", _centre + Vector3.LEFT * 9.0)
+	for i in 3:
+		if not drum.is_ready():
+			break
+		aim(Vector3.LEFT)
+		await tap(&"grab")
+		await game_seconds(1.3)
+	check(not drum.is_ready(), "control: the drum spent - the next strike uncharged")
+	if is_instance_valid(decoy):
+		decoy.queue_free()
+	place_player(_centre)
+	aim(Vector3.RIGHT)
+	await physics_frames(2)
+	var brute := await _enemy(&"brute", _centre + Vector3.RIGHT * 1.7)
+	var armour := brute.guard_of(BruteArmor) as BruteArmor
+	check(armour != null and armour.is_intact(), "control: the loop's brute wears intact armour")
+	var struck := [0]
+	var on_hit := func(enemy: Node3D, hit: HitInfo) -> void:
+		if enemy == brute and hit.tag == Strike.TAG:
+			struck[0] += 1
+	Events.enemy_hit.connect(on_hit)
+	var ids: Array[String] = ["brute_armor_hit", "fist_hit", "strike_uncharged"]
+	var before := {}
+	for id in ids:
+		before[id] = _count(id)
+	await tap(&"grab")
+	await game_seconds(0.5)
+	Events.enemy_hit.disconnect(on_hit)
+	check_eq(struck[0], 1, "control: the strong strike landed on the brute")
+	check(armour != null and armour.is_intact(), "control: the uncharged strike leaves the armour whole")
+	check_eq(_count("brute_armor_hit") - int(before["brute_armor_hit"]), 1, "§13.8 (47.7) the strong strike on intact armour: brute_armor_hit")
+	check_eq(_count("fist_hit") - int(before["fist_hit"]), 0, "§13.8 (47.7) the strong strike on intact armour: no fist_hit")
+	check_eq(_count("strike_uncharged") - int(before["strike_uncharged"]), 0, "§13.8 (47.7) the strong strike on intact armour: no strike_uncharged")
 	await finish()
 	return true
 
