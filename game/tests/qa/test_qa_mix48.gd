@@ -242,7 +242,8 @@ func test_the_mix_knobs() -> bool:
 	check_near(float(steps.get(&"steps/stride_run_m", -1.0)), 1.6, "§13.4 steps/stride_run_m 1.6 m", 0.0001)
 	check_near(float(steps.get(&"steps/stride_walk_m", -1.0)), 0.9, "§13.4 steps/stride_walk_m 0.9 m", 0.0001)
 	var music: Dictionary = MusicDirector.TUNING
-	check_near(float(music.get(&"music/fight_lufs", 0.0)), -23.0, "§13.4 music/fight_lufs -23", 0.0001)
+	# Task 49.P1 (the lead, the author: «музыку нужно чуть громче»): -18, was -23 (game-developer's edit).
+	check_near(float(music.get(&"music/fight_lufs", 0.0)), -18.0, "§13.4 music/fight_lufs -18 (49.P1)", 0.0001)
 	check_near(float(music.get(&"music/shelter_lufs", 0.0)), -27.0, "§13.4 music/shelter_lufs -27", 0.0001)
 	check_near(float(music.get(&"music/menu_lufs", 0.0)), -18.0, "§13.4 music/menu_lufs -18", 0.0001)
 	return true

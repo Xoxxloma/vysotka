@@ -43,6 +43,12 @@ OWN = {
     "creep_lunge": -25.0, "creep_windup": -27.0, "charge_tick": -34.0, "dash_appear": -34.0,
     "hero_heal": -22.0, "psy_threshold": -20.0, "rest_sigh": -26.0, "whistle": -16.0, "keys_flight": -20.0,
 }
+# Task 49.P1 (the author: «эффекты боя чуть тише»; the lead): the fight's sounds -
+# these classes (blows, deaths, the drum, windups, telegraphs, steps, the fight's
+# loops), not the interface's (its folder) nor the freight lift going by (the
+# place's); SfxPlayer plays them `audio/fight_db` under their level (FIGHT).
+FIGHT_CLASSES = {"big", "blows", "windups", "steps", "loops", "clicks"}
+NOT_FIGHT = {"lift_hum", "lift_pass", "lift_thud"}
 # The ambience's loops: each brought to this (integrated) before audio/amb_*_db.
 AMBIENCE_TARGET = -20.0
 # A correction past these is a file to look at, not a level to set.
@@ -205,6 +211,7 @@ def main() -> int:
         "blows_disputed": {"hero_stun", "counter_stun"},
     }
     out = []
+    fight: list[str] = []
     for sound in sorted(rows):
         folder, stem, old, row_group = rows[sound]
         files = sorted((audio / "sfx" / folder).glob("%s_0[1-6].wav" % stem))
@@ -217,6 +224,8 @@ def main() -> int:
             measured = sum(loudness(f) for f in files) / len(files)
             kind, disputed = classify(sound, row_group, groups)
             target = OWN.get(sound, TARGETS[kind])
+            if kind in FIGHT_CLASSES and folder != "ui" and sound not in NOT_FIGHT:
+                fight.append(sound)
             kind = "own" if sound in OWN else kind
         correction = target - measured
         flag = ""
@@ -245,7 +254,8 @@ def main() -> int:
             "## LEVELS: each sound's default level (linear, its `sfx/<id>` knob's default) - its",
             "## files' loudest 400 ms (LUFS-like) brought to TARGET, its class's (the ambience's",
             "## loops: integrated, before audio/amb_*_db). MUSIC_LUFS: each track's integrated",
-            "## loudness (MusicDirector brings it to music/*_lufs).",
+            "## loudness (MusicDirector brings it to music/*_lufs). FIGHT: the fight's sounds",
+            "## (task 49.P1: levels.py's FIGHT_CLASSES), played `audio/fight_db` under their level.",
             "extends RefCounted",
             "",
             "const LEVELS: Dictionary[StringName, float] = {",
@@ -260,6 +270,10 @@ def main() -> int:
         lines.append("const MUSIC_LUFS: Dictionary[StringName, float] = {")
         for name, value in music.items():
             lines.append('\t&"%s": %.1f,' % (name, value))
+        lines.append("}")
+        lines.append("const FIGHT: Dictionary[StringName, bool] = {")
+        for sound in fight:
+            lines.append('\t&"%s": true,' % sound)
         lines.append("}")
         target = audio / "sfx_levels.gd"
         with open(target, "w", encoding="utf-8", newline="") as script:

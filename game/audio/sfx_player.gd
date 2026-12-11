@@ -26,6 +26,10 @@
 ##   (audio/sfx_levels.gd, written by tools/audio/levels.py from its files'
 ##   loudness); the steps' pitch within `steps/pitch`; the hero's hurt (KEPT) never
 ##   dipped under a shot, its voice never taken by a later sound.
+## - Task 49.P1 (the author: «музыку нужно чуть громче, эффекты боя чуть тише»): the
+##   fight's sounds (LEVEL_TABLE.FIGHT: blows, deaths, the drum, windups, telegraphs,
+##   steps, the fight's loops - not the interface, the ambience, the shelter's)
+##   `audio/fight_db` under their level; the hero's hurt (KEPT) not, over the music.
 ## With the Dummy driver (headless) no voice starts, the books are kept: which
 ## voice is busy and till when (as AudioDirector does).
 class_name SfxPlayer
@@ -126,6 +130,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"audio/amb_calm_db": -17.0,
 	## Task 48.2 (the lead): a step's pitch within ±6 % (the others' audio/variant_pitch).
 	&"steps/pitch": 0.06,
+	## Task 49.P1 (the lead): the fight's sounds this much under their level (fight_db()).
+	&"audio/fight_db": -2.0,
 }
 ## Task 48.2 (tools/audio/levels.py): each sound's default level by its class.
 const LEVEL_TABLE := preload("res://audio/sfx_levels.gd")
@@ -254,6 +260,18 @@ func level(id: StringName) -> float:
 	return Tuning.f(StringName("sfx/%s" % id), float(LEVEL_TABLE.LEVELS.get(id, entry(id)[4])))
 
 
+## Task 49.P1: `id`'s step under its level (dB) - `audio/fight_db` for a fight's
+## sound (LEVEL_TABLE.FIGHT), none for the rest and for KEPT.
+func fight_db(id: StringName) -> float:
+	return tune(&"audio/fight_db") if LEVEL_TABLE.FIGHT.has(id) and not KEPT.has(id) else 0.0
+
+
+## `id` as it plays (dB), before its variant's spread and a dip: its level and its
+## fight_db().
+func heard_db(id: StringName) -> float:
+	return linear_to_db(maxf(level(id), 0.0001)) + fight_db(id)
+
+
 ## A sound's row: [group folder, variants, bus, positional, level, voice group,
 ## the id of its files] - SOUNDS' or ENEMY's (an enemy's: VARIANTS_MAX files
 ## looked for, or the files of the hero's sound it borrows); [] for none.
@@ -357,7 +375,7 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	var variant := _pick_variant(id, streams.size())
 	var stream: AudioStream = streams[variant]
 	var spread := tune(&"audio/variant_db")
-	var db := linear_to_db(gain) + _rng.randf_range(-spread, spread)
+	var db := linear_to_db(gain) + fight_db(id) + _rng.randf_range(-spread, spread)
 	var pitch := 1.0 + _rng.randf_range(-1.0, 1.0) * tune(&"steps/pitch" if String(id).begins_with("step_") else &"audio/variant_pitch")
 	_next_order += 1
 	_order[index] = _next_order
@@ -417,7 +435,7 @@ func set_loop(on: bool) -> void:
 	_loop_on = on
 	if _loop.stream == null:
 		return
-	_loop.volume_db = linear_to_db(maxf(level(LOOP), 0.0001))
+	_loop.volume_db = heard_db(LOOP)
 	if on:
 		_counts[LOOP] = play_count(LOOP) + 1
 		if not _silent:
@@ -588,7 +606,7 @@ func start_loop(id: StringName, owner: Node3D) -> bool:
 	player.name = "Loop_%s" % id
 	player.stream = _looped_stream(streams[0])
 	player.bus = entry(id)[2]
-	player.volume_db = linear_to_db(gain)
+	player.volume_db = linear_to_db(gain) + fight_db(id)
 	player.unit_size = UNIT_SIZE
 	player.max_distance = MAX_DISTANCE
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE

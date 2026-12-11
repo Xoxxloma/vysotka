@@ -11,8 +11,8 @@
 ## - The shelter (the basement) and the neighbours' rooms (a tier's event room):
 ##   shelter_calm, quiet.
 ## - Task 48.2 (the author: «настроить баланс звука музыки и эффектов»): each track
-##   brought to its kind's loudness - a fight's `music/fight_lufs` (under the blows'
-##   -19, the lead: «не душим её»), the shelter's `music/shelter_lufs`, the menu's
+##   brought to its kind's loudness - a fight's `music/fight_lufs` (49.P1: -18, the
+##   fight's sounds `audio/fight_db` under theirs), the shelter's `music/shelter_lufs`, the menu's
 ##   `music/menu_lufs` - from its own (SfxPlayer.LEVEL_TABLE.MUSIC_LUFS, measured by
 ##   tools/audio/levels.py); the «Музыка» slider over that.
 ## - Task 49 (the author chose it): a comic's own track (COMIC_TRACKS), cut to its
@@ -53,7 +53,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"music/pause_db": -12.0,
 	## The shelter's calm under the rest (the lead: «тихо»).
 	## Task 48.2 (the lead): the tracks' loudness (integrated LUFS) by kind.
-	&"music/fight_lufs": -23.0,
+	## Task 49.P1 (the author: «музыку нужно чуть громче… она задаёт ритм боя»): -18,
+	## the menu's (-23 before).
+	&"music/fight_lufs": -18.0,
 	&"music/shelter_lufs": -27.0,
 	&"music/menu_lufs": -18.0,
 	## Task 49 (the lead): the prologue's track as loud as the menu's theme.

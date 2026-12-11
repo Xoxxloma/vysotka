@@ -171,11 +171,11 @@ func test_a_track_with_no_file_is_silent_not_an_error() -> bool:
 
 
 ## Task 48.2 (the author: «настроить баланс звука музыки и эффектов»): each track at
-## its kind's loudness from its own - a fight's -23, the shelter's -27, the menu's -18
+## its kind's loudness from its own - a fight's -23 (49.P1: -18), the shelter's -27, the menu's -18
 ## (integrated LUFS) - under the blows' -19. Task 49: the prologue's as the menu's.
 func test_each_track_at_its_kind_s_loudness() -> bool:
 	var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
-	check_near(MusicDirector.tuned(&"music/fight_lufs"), -23.0, "48.2 a fight's -23 (the lead: «не душим её»)", 0.0001)
+	check_near(MusicDirector.tuned(&"music/fight_lufs"), -18.0, "49.P1 a fight's -18 (-23 before: the author never heard it)", 0.0001)
 	check_near(MusicDirector.tuned(&"music/shelter_lufs"), -27.0, "the shelter's -27", 0.0001)
 	check_near(MusicDirector.tuned(&"music/menu_lufs"), -18.0, "the menu's -18", 0.0001)
 	check_near(MusicDirector.tuned(&"music/intro_lufs"), -18.0, "49 the prologue's -18, the menu's", 0.0001)
@@ -183,7 +183,7 @@ func test_each_track_at_its_kind_s_loudness() -> bool:
 		if not MusicDirector.is_there(id):
 			continue
 		check(own.has(id), "`%s` measured (tools/audio/levels.py --write)" % id)
-		var kind := -23.0
+		var kind := -18.0
 		if id == MusicDirector.MENU or id == MusicDirector.INTRO:
 			kind = -18.0
 		elif id == MusicDirector.SHELTER:

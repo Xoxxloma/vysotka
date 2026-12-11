@@ -91,7 +91,8 @@ func test_variants_never_twice_running_and_spread() -> bool:
 		await frames(30)
 	check_eq(seen.size(), count, "all its %d variants heard" % count)
 	check(pitches.min() >= 0.95 - 0.0001 and pitches.max() <= 1.05 + 0.0001 and pitches.max() - pitches.min() > 0.03, "§13.3 pitch within ±5 %%: %.3f-%.3f" % [pitches.min(), pitches.max()])
-	var own := linear_to_db(files.level(id))
+	# Its own as it plays: its level and, a fight's sound, audio/fight_db (49.P1).
+	var own := files.heard_db(id)
 	check(dbs.min() >= own - 1.5 - 0.0001 and dbs.max() <= own + 1.5 + 0.0001 and dbs.max() - dbs.min() > 1.0, "§13.3 loudness within ±1.5 dB")
 	return true
 
