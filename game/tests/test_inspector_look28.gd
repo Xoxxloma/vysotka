@@ -108,3 +108,33 @@ func test_without_models_the_capsule_wears_the_primitives() -> bool:
 	var lenses := inspector.get_node(^"Visual").get_children().filter(func(node: Node) -> bool: return node is MeshInstance3D and (node as MeshInstance3D).mesh is CylinderMesh)
 	check_eq(lenses.size(), 2, "its loupe goggles")
 	return true
+
+
+## Polish 29 (engineering §7): its clips made once a process - the next inspector
+## wears the first one's Animation objects, the same pace and stamp; it is built in
+## a share of the first's time (35-47 ms each in a window before, each of tier 2's waves).
+func test_the_next_one_shares_the_first_s_clips() -> bool:
+	_begin()
+	var first := _inspector()
+	await frames(2)
+	var look := _look(first)
+	if look == null or not look.has_model():
+		check(not ResourceLoader.exists(ArtModel.character_path(&"inspector")), "the model's file is there: it loads")
+		return true
+	var started := Time.get_ticks_usec()
+	var second := _inspector()
+	var built_ms := float(Time.get_ticks_usec() - started) / 1000.0
+	await frames(2)
+	var other := _look(second)
+	check(other != null and other.has_model(), "control: the second on its model")
+	if other == null or not other.has_model():
+		return true
+	for clip: String in InspectorLook.CLIPS:
+		var name := "%s/%s" % [InspectorLook.LIBRARY, clip]
+		check(other.animation_player.get_animation(name) == look.animation_player.get_animation(name), "the clip %s the first one's object" % clip)
+	check(other.animation_player.get_animation_library(InspectorLook.LIBRARY) != look.animation_player.get_animation_library(InspectorLook.LIBRARY), "a library of its own")
+	check_near(other.natural_walk_speed, look.natural_walk_speed, "the same pace: %.2f" % other.natural_walk_speed)
+	check_near(other.stamp_top, look.stamp_top, "the stamp's top: %.2f" % other.stamp_top)
+	check_near(other.stamp_low, look.stamp_low, "and low: %.2f" % other.stamp_low)
+	check(built_ms < 30.0, "the second built in %.1f ms (was 35-47 in a window)" % built_ms)
+	return true

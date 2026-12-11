@@ -48,14 +48,50 @@ var stamp_top: float = -1.0
 var stamp_low: float = -1.0
 var _strike_left: float = 0.0
 
+## Polish 29 (the backlog; engineering §7): what its model makes of the clips, once a
+## process - every inspector's the same (one model, one skeleton): model's scene ->
+## {"clips": name -> Animation (put on the skeleton, hips pinned), "pace": the run's
+## planted pace (m/s at scale 1, 0 none), "stamp": [top, low]}. Built on each spawn it
+## cost 35-47 ms of the spawn's frame in a window (5 retargets from the FBX and the
+## stamp's hand sampled at 60 Hz), each of tier 2's waves.
+static var _built: Dictionary = {}
+
 
 func _take_model(scene: Node3D) -> void:
 	super._take_model(scene)
 	if not has_model() or skeleton == null or animation_player == null:
 		return
+	var built := _build(scene.scene_file_path)
+	var library := AnimationLibrary.new()
+	var clips: Dictionary = built["clips"]
+	for clip_name: String in clips:
+		library.add_animation(clip_name, clips[clip_name])
+	animation_player.add_animation_library(LIBRARY, library)
+	if library.has_animation(RUN_CLIP):
+		walk_animation = _named(RUN_CLIP)
+		run_animation = _named(RUN_CLIP)
+		var pace: float = built["pace"]
+		natural_walk_speed = (pace if pace > 0.01 else RUN_FALLBACK) * model_scale
+		natural_run_speed = natural_walk_speed
+	if library.has_animation(IDLE_CLIP):
+		idle_animation = _named(IDLE_CLIP)
+	if library.has_animation(DEATH_CLIP):
+		death_animation = _named(DEATH_CLIP)
+		# Task 30.5: from its fall to lying in t2/death_sec (the tier 1 creep's).
+		fit_death(DEATH_CLIP)
+	stamp_top = float(built["stamp"][0])
+	stamp_low = float(built["stamp"][1])
+	_apply_movement(true)
+
+
+## The clips on its skeleton, the run's pace and the stamp's moments: made by the
+## first inspector of `key`'s model, the same objects for the rest (_built).
+func _build(key: String) -> Dictionary:
+	if _built.has(key):
+		return _built[key]
 	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
 	var to_model := ArtModel.to_root(skeleton, model)
-	var library := AnimationLibrary.new()
+	var clips: Dictionary = {}
 	for clip_name: String in CLIPS:
 		var path := CLIP_DIR % [CLIPS[clip_name], clip_name]
 		if not ResourceLoader.exists(path):
@@ -67,38 +103,27 @@ func _take_model(scene: Node3D) -> void:
 		var looping := clip_name == RUN_CLIP or clip_name == IDLE_CLIP
 		clip.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
 		ArtModel.pin_hips(clip, skeleton, model, ArtModel.Pin.DRIFT)
-		library.add_animation(clip_name, clip)
-	animation_player.add_animation_library(LIBRARY, library)
-	if library.has_animation(RUN_CLIP):
-		walk_animation = _named(RUN_CLIP)
-		run_animation = _named(RUN_CLIP)
-		# Its pace measured on the clip as it plays here (MixamoClip.planted_pace,
-		# the foot flat on the floor - dev1's a56d360: 7.38 m/s at 2.7 m against his
-		# frames' 7.54; a borrowed clip has no travel of its own for
-		# ArtModel.natural_speed, dev2's dd56d71).
-		var pace := MixamoClip.planted_pace(library.get_animation(RUN_CLIP), skeleton, to_model)
-		natural_walk_speed = (pace if pace > 0.01 else RUN_FALLBACK) * model_scale
-		natural_run_speed = natural_walk_speed
-	if library.has_animation(IDLE_CLIP):
-		idle_animation = _named(IDLE_CLIP)
-	if library.has_animation(DEATH_CLIP):
-		death_animation = _named(DEATH_CLIP)
-		# Task 30.5: from its fall to lying in t2/death_sec (the tier 1 creep's).
-		fit_death(DEATH_CLIP)
-	if library.has_animation(STAMP_CLIP):
-		_find_stamp(library.get_animation(STAMP_CLIP))
-	_apply_movement(true)
+		clips[clip_name] = clip
+	# Its pace measured on the clip as it plays here (MixamoClip.planted_pace, the
+	# foot flat on the floor - dev1's a56d360: 7.38 m/s at 2.7 m against his frames'
+	# 7.54; a borrowed clip has no travel of its own for ArtModel.natural_speed,
+	# dev2's dd56d71); each body scales it by its model_scale.
+	var pace := MixamoClip.planted_pace(clips[RUN_CLIP], skeleton, to_model) if clips.has(RUN_CLIP) else 0.0
+	var stamp: Array[float] = _find_stamp(clips[STAMP_CLIP]) if clips.has(STAMP_CLIP) else [-1.0, -1.0] as Array[float]
+	_built[key] = {"clips": clips, "pace": pace, "stamp": stamp}
+	return _built[key]
 
 
 func _named(clip_name: String) -> String:
 	return "%s/%s" % [LIBRARY, clip_name]
 
 
-## The right hand's highest moment in the stamp clip, then its lowest after it.
-func _find_stamp(clip: Animation) -> void:
+## The right hand's highest moment in the stamp clip, then its lowest after it:
+## [top, low] seconds ([-1, -1] none).
+func _find_stamp(clip: Animation) -> Array[float]:
 	var hand := skeleton.find_bone(RIGHT_HAND)
 	if hand < 0:
-		return
+		return [-1.0, -1.0]
 	var steps := maxi(int(clip.length * 60.0), 2)
 	var heights: Array[float] = []
 	for i in steps + 1:
@@ -113,8 +138,8 @@ func _find_stamp(clip: Animation) -> void:
 		if heights[i] < heights[low]:
 			low = i
 	if low > top:
-		stamp_top = clip.length * top / steps
-		stamp_low = clip.length * low / steps
+		return [clip.length * top / steps, clip.length * low / steps]
+	return [-1.0, -1.0]
 
 
 func _drive(delta: float) -> void:
