@@ -204,7 +204,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 | Команда | Что делает |
 |---|---|
 | `check.ps1 [-Filter] [-SmokeFrames]` | гейт (выше) |
-| `build.ps1 [-Commit <sha>] [-Out windows] [-SkipCheck] [-SmokeFrames] [-Slice] [-AllowTodo]` | сборка под Windows; `-Commit` собирает в отдельном рабочем дереве, `-Out` — папка в `build\` |
+| `build.ps1 [-Commit <sha>] [-Out windows] [-SkipCheck] [-SmokeFrames] [-Slice] [-AllowTodo] [-Public] [-Mac]` | сборка под Windows; `-Commit` собирает в отдельном рабочем дереве, `-Out` — папка в `build\`; `-Public`/`-Mac` — сборка для людей (признак `public`: без F1 и клавиш хоста, баланс из `game/public/tuning.cfg` внутри pck, папка пользователя `Vysotka`) в `build\<Out>-public\`: zip для Windows и универсальный ad-hoc .app для Mac, в каждом «Как запустить.txt» |
 | `play.ps1 [-Seed N] [-Playground]` | запуск в окне; начать с яруса 2 или крыши — ручка `run/start_tier` (`-Level` при `run/structure` 1 не действует) |
 | `art_test.ps1` | сцена проверки арта |
 | `soak_many.ps1` / `.gd` | бот на многих сидах |
