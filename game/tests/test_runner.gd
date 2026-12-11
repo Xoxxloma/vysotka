@@ -31,6 +31,9 @@ const CACHES: Array = [
 	["res://art/art_model.gd", ["_scenes"]], ["res://art/boss_look.gd", ["_clips"]],
 	["res://art/character_visual.gd", ["_lifts", "_foot_cache"]], ["res://art/classic_hall.gd", ["_turned_made"]],
 	["res://art/creep_look.gd", ["_runs"]], ["res://art/enemy_line.gd", ["_lined"]],
+	# Polish backlog 29 (task 46): the clips made once a model.
+	["res://art/brigade_look.gd", ["_kept_clips", "_kept_paces"]], ["res://art/fused_look.gd", ["_kept_clips", "_kept_blows"]],
+	["res://art/kamikaze_look.gd", ["_kept_clips"]], ["res://art/ally_look.gd", ["_kept_clips"]], ["res://enemies/host.gd", ["_kept_clips"]],
 	["res://art/enemy_portraits.gd", ["_cache", "_distances"]], ["res://art/fixer_look.gd", ["_made"]],
 	["res://art/hero_look.gd", ["_retargeted"]], ["res://art/hologram.gd", ["_projector_picture", "_gestures", "_meshes"]],
 	["res://art/inspector_look.gd", ["_built"]], ["res://art/loader_look.gd", ["_made"]], ["res://art/neon_look.gd", ["_words"]],

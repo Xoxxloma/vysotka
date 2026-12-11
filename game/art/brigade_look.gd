@@ -72,6 +72,12 @@ func _ready() -> void:
 	super._ready()
 
 
+## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): Its clips (model's scene|clip -> Animation) and their paces (clip -> m/s at scale 1) made once a model
+## a process - every spawn retargeted them from the FBX again (its frame's cost).
+static var _kept_clips: Dictionary = {}
+static var _kept_paces: Dictionary = {}
+
+
 func _take_model(scene: Node3D) -> void:
 	super._take_model(scene)
 	if not has_model() or skeleton == null or animation_player == null:
@@ -80,16 +86,20 @@ func _take_model(scene: Node3D) -> void:
 	var to_model := ArtModel.to_root(skeleton, model)
 	var library := AnimationLibrary.new()
 	for clip_name: String in CLIPS:
-		var path := CLIP_DIR % [CLIPS[clip_name], clip_name]
-		if not ResourceLoader.exists(path):
-			push_warning("art: the Brigade's clip %s is missing" % path)
-			continue
-		var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT)
+		var key := "%s|%s" % [scene.scene_file_path, clip_name]
+		var clip: Animation = _kept_clips.get(key)
 		if clip == null:
-			continue
-		var looping := clip_name == WALK_CLIP or clip_name == RUN_CLIP or clip_name == IDLE_CLIP
-		clip.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
-		ArtModel.pin_hips(clip, skeleton, model, ArtModel.Pin.DRIFT)
+			var path := CLIP_DIR % [CLIPS[clip_name], clip_name]
+			if not ResourceLoader.exists(path):
+				push_warning("art: the Brigade's clip %s is missing" % path)
+				continue
+			clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT)
+			if clip == null:
+				continue
+			var looping := clip_name == WALK_CLIP or clip_name == RUN_CLIP or clip_name == IDLE_CLIP
+			clip.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
+			ArtModel.pin_hips(clip, skeleton, model, ArtModel.Pin.DRIFT)
+			_kept_clips[key] = clip
 		library.add_animation(clip_name, clip)
 	animation_player.add_animation_library(LIBRARY, library)
 	if library.has_animation(WALK_CLIP):
@@ -112,7 +122,9 @@ func _named(clip_name: String) -> String:
 ## A clip's own pace in the game's metres a second (its planted foot's backward
 ## speed, the model's scale counted); `fallback` scaled if it has none.
 func _pace(clip: Animation, to_model: Transform3D, fallback: float) -> float:
-	var pace := MixamoClip.planted_pace(clip, skeleton, to_model)
+	if not _kept_paces.has(clip):
+		_kept_paces[clip] = MixamoClip.planted_pace(clip, skeleton, to_model)
+	var pace: float = _kept_paces[clip]
 	return pace * model_scale if pace > 0.01 else fallback * model_scale
 
 

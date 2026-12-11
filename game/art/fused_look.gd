@@ -87,6 +87,12 @@ class Torso extends SkeletonModifier3D:
 				skeleton.set_bone_global_pose(bone, Transform3D(Basis(Quaternion(axis, bows[bone] * slump)) * pose.basis, pose.origin))
 
 
+## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): Its clips (model's scene|clip -> Animation) and the claw's blow (clip -> seconds) made once a model
+## a process - every spawn retargeted them from the FBX again (its frame's cost).
+static var _kept_clips: Dictionary = {}
+static var _kept_blows: Dictionary = {}
+
+
 func _take_model(scene: Node3D) -> void:
 	super._take_model(scene)
 	if not has_model() or skeleton == null or animation_player == null:
@@ -95,17 +101,21 @@ func _take_model(scene: Node3D) -> void:
 	var to_model := ArtModel.to_root(skeleton, model)
 	var library := AnimationLibrary.new()
 	for clip_name: String in CLIPS:
-		var path := CLIP_DIR % [CLIPS[clip_name], clip_name]
-		if not ResourceLoader.exists(path):
-			push_warning("art: the fused's clip %s is missing" % path)
-			continue
-		var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, to_model, to_skeleton)
+		var key := "%s|%s" % [scene.scene_file_path, clip_name]
+		var clip: Animation = _kept_clips.get(key)
 		if clip == null:
-			continue
-		if clip_name == CLAW_CLIP:
-			clip = MixamoClip.mirrored(clip, skeleton)
-		only_tracks(clip, TRACKS)
-		clip.loop_mode = Animation.LOOP_LINEAR if clip_name == IDLE_CLIP else Animation.LOOP_NONE
+			var path := CLIP_DIR % [CLIPS[clip_name], clip_name]
+			if not ResourceLoader.exists(path):
+				push_warning("art: the fused's clip %s is missing" % path)
+				continue
+			clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, to_model, to_skeleton)
+			if clip == null:
+				continue
+			if clip_name == CLAW_CLIP:
+				clip = MixamoClip.mirrored(clip, skeleton)
+			only_tracks(clip, TRACKS)
+			clip.loop_mode = Animation.LOOP_LINEAR if clip_name == IDLE_CLIP else Animation.LOOP_NONE
+			_kept_clips[key] = clip
 		library.add_animation(clip_name, clip)
 	animation_player.add_animation_library(LIBRARY, library)
 	if library.has_animation(IDLE_CLIP):
@@ -116,7 +126,10 @@ func _take_model(scene: Node3D) -> void:
 		death_animation = idle_animation
 		death_from = maxf(library.get_animation(IDLE_CLIP).length - SLUMP_SEC - 0.2, 0.0)
 	if library.has_animation(CLAW_CLIP):
-		claw_blow = MixamoClip.impact_of_hands(library.get_animation(CLAW_CLIP), skeleton, [CLAW_HAND] as Array[String])
+		var claw := library.get_animation(CLAW_CLIP)
+		if not _kept_blows.has(claw):
+			_kept_blows[claw] = MixamoClip.impact_of_hands(claw, skeleton, [CLAW_HAND] as Array[String])
+		claw_blow = _kept_blows[claw]
 	torso = Torso.new()
 	torso.name = "Torso"
 	torso.hips = skeleton.find_bone(MixamoClip.HIPS)

@@ -73,6 +73,7 @@ static func restore() -> bool:
 		file.store_buffer(bytes)
 		file.close()
 	DirAccess.remove_absolute(copy)
+	MetaStore.forget()
 	Events.meta_changed.emit()
 	return true
 

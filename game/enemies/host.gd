@@ -372,6 +372,11 @@ func _dress() -> void:
 	_gesture(model)
 
 
+## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): His gesture (model's scene|clip's path -> Animation) made once a model
+## a process - every spawn retargeted them from the FBX again (its frame's cost).
+static var _kept_clips: Dictionary = {}
+
+
 ## He presents: the first of the ads' presenter's gestures there is (Hologram's),
 ## round and round (no T-pose).
 func _gesture(model: Node3D) -> void:
@@ -391,10 +396,14 @@ func _gesture(model: Node3D) -> void:
 	if path.is_empty():
 		return
 	var to_skeleton := player.get_node(player.root_node).get_path_to(skeleton)
-	var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
+	var key := "%s|%s" % [model.scene_file_path, path]
+	var clip: Animation = _kept_clips.get(key)
 	if clip == null:
-		return
-	clip.loop_mode = Animation.LOOP_LINEAR
+		clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
+		if clip == null:
+			return
+		clip.loop_mode = Animation.LOOP_LINEAR
+		_kept_clips[key] = clip
 	var library := AnimationLibrary.new()
 	library.add_animation(&"present", clip)
 	player.add_animation_library(&"host", library)

@@ -52,6 +52,8 @@ func _on_player_hit(_hit: HitInfo) -> void:
 ## The drum works while there is somebody to use it on (rules, section 3.2) and
 ## its keys are read while the player fights.
 func _update_drum() -> void:
+	# Polish backlog 29: the meta's reads held for the room's fight and its clear (MetaStore.hold).
+	MetaStore.hold(d if d.state == RunDirector.State.FIGHT or d.state == RunDirector.State.CLEARED else null)
 	if d._drum == null or d._waves == null:
 		return
 	var fighting := d.state == RunDirector.State.FIGHT

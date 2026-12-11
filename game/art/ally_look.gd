@@ -221,19 +221,29 @@ static func warm(root: Node3D) -> int:
 	return count
 
 
-## The Mixamo clip of `path` put on its skeleton in `library`: its full name in
+## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): Its clips (model's scene|clip's path|hips -> Animation) made once a model
+## a process - every spawn retargeted them from the FBX again (its frame's cost).
+static var _kept_clips: Dictionary = {}
+
+
+## The Mixamo clip of `path` put on its skeleton in `library` (its own copy of the
+## one retargeted once: _seat_clips, face_forward and _close_seams change it): its full name in
 ## the AnimationPlayer ("ally/<file>"), empty without it.
 func _add_clip(library: AnimationLibrary, path: String, to_model: Transform3D, to_skeleton: NodePath) -> String:
 	var clip_name := path.get_file().get_basename()
 	if not library.has_animation(clip_name):
-		if not ResourceLoader.exists(path):
-			push_warning("art: %s has no clip %s" % [model_name, path])
-			return ""
-		var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, to_model, to_skeleton, hips_motion)
+		var key := "%s|%s|%d" % [model.scene_file_path, path, hips_motion]
+		var clip: Animation = _kept_clips.get(key)
 		if clip == null:
-			return ""
-		clip.loop_mode = Animation.LOOP_LINEAR
-		library.add_animation(clip_name, clip)
+			if not ResourceLoader.exists(path):
+				push_warning("art: %s has no clip %s" % [model_name, path])
+				return ""
+			clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, to_model, to_skeleton, hips_motion)
+			if clip == null:
+				return ""
+			clip.loop_mode = Animation.LOOP_LINEAR
+			_kept_clips[key] = clip
+		library.add_animation(clip_name, clip.duplicate(true))
 	return "%s/%s" % [LIBRARY, clip_name]
 
 

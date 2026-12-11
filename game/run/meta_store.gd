@@ -31,6 +31,17 @@ const STORY_SECTION := "story"
 
 ## Where the meta lives; a test may set its own ("" means the default of this run).
 static var path: String = ""
+## Polish backlog 29 (task 46): the file read once while a holder keeps it (hold():
+## the run's director in a fight and its cleared room) - every kill read it from
+## the disk (Archive.open_for, «Подпитка», «Шлейф» on each dash), 1.5-8 ms each.
+## Gone with any write of MetaStore's, a new file, the holder's end or its leaving
+## the tree, and when the file on the disk is not the one read (gone, or changed
+## since: its time - a test deletes or writes it past MetaStore, QA's warning);
+## with no holder every read is the disk's.
+static var _cache: ConfigFile = null
+static var _cache_file: String = ""
+static var _cache_stamp: int = -1
+static var _holder: WeakRef = null
 
 
 ## The file used now.
@@ -43,10 +54,43 @@ static func file() -> String:
 ## Rules §8ы (task 21): read and written through SaveFile - a .tmp, one .bak,
 ## the version; a newer file never written over.
 static func _read() -> ConfigFile:
-	return SaveFile.read(file())
+	if not _held():
+		_cache = null
+		return SaveFile.read(file())
+	if _cache == null or _cache_file != file() or _cache_stamp != _stamp(file()):
+		_cache = SaveFile.read(file())
+		_cache_file = file()
+		_cache_stamp = _stamp(file())
+	return _cache
+
+
+## The file's mark on the disk for the cache: its time changed, -1 with none.
+static func _stamp(at: String) -> int:
+	return FileAccess.get_modified_time(at) if FileAccess.file_exists(at) else -1
+
+
+## Backlog 29: reads kept in memory while `holder` stands in the tree (null: none,
+## every read the disk's); a new holder starts afresh.
+static func hold(holder: Node) -> void:
+	var now: Node = _holder.get_ref() as Node if _holder != null else null
+	if now == holder:
+		return
+	_holder = weakref(holder) if holder != null else null
+	_cache = null
+
+
+## Backlog 29: the file changed past MetaStore (MetaPresets.restore's bytes): read afresh.
+static func forget() -> void:
+	_cache = null
+
+
+static func _held() -> bool:
+	var node: Node = _holder.get_ref() as Node if _holder != null else null
+	return node != null and node.is_inside_tree()
 
 
 static func _write(config: ConfigFile) -> void:
+	_cache = null
 	var error := SaveFile.write(config, file())
 	# A newer file's refusal and a held .tmp (ERR_BUSY) are SaveFile's warnings.
 	if error != OK and error != ERR_UNAUTHORIZED and error != ERR_BUSY:
@@ -260,6 +304,7 @@ static func has_progress() -> bool:
 ## key to come); the settings live elsewhere and stay. §8ы: its copy and a .tmp
 ## too (no «restored» of the old game); a newer file set aside, never lost.
 static func new_game() -> void:
+	_cache = null
 	SaveFile.wipe(file())
 
 

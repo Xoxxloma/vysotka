@@ -109,6 +109,11 @@ var sparks: CPUParticles3D
 var _glow_t: float = 0.0
 
 
+## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): Its clips (model's scene|clip -> Animation) made once a model
+## a process - every spawn retargeted them from the FBX again (its frame's cost).
+static var _kept_clips: Dictionary = {}
+
+
 func _take_model(scene: Node3D) -> void:
 	# Before CharacterVisual reads its clips by name (the walk and the run of the
 	# scene are Idle till the Mixamo ones are on).
@@ -121,14 +126,18 @@ func _take_model(scene: Node3D) -> void:
 	var library := AnimationLibrary.new()
 	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
 	for clip_name: String in CLIPS:
-		var path := CLIPS[clip_name]
-		if not ResourceLoader.exists(path):
-			push_warning("art: the kamikaze has no %s (%s)" % [clip_name, path])
-			continue
-		var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
+		var key := "%s|%s" % [scene.scene_file_path, clip_name]
+		var clip: Animation = _kept_clips.get(key)
 		if clip == null:
-			continue
-		clip.loop_mode = Animation.LOOP_LINEAR if clip_name != "hurt" else Animation.LOOP_NONE
+			var path := CLIPS[clip_name]
+			if not ResourceLoader.exists(path):
+				push_warning("art: the kamikaze has no %s (%s)" % [clip_name, path])
+				continue
+			clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
+			if clip == null:
+				continue
+			clip.loop_mode = Animation.LOOP_LINEAR if clip_name != "hurt" else Animation.LOOP_NONE
+			_kept_clips[key] = clip
 		library.add_animation(clip_name, clip)
 	animation_player.add_animation_library(LIBRARY, library)
 	if animation_player.has_animation(WALK):
