@@ -169,3 +169,35 @@ func test_a_broken_thing_by_what_it_is_made_of() -> bool:
 	check_eq(files.play_count(&"break_glass"), 1, "a window's break: glass, where it stood")
 	check(files.last_played()["positional"], "positional")
 	return true
+
+
+## Task 47.7 (the author's pick): «Синтез»'s pull sounds as its core lands, 1.5 s long,
+## and its blast comes as it ends (mod/synth_pull_sec).
+func test_the_synthesis_core_pulls_from_its_landing_into_its_blast() -> bool:
+	Tuning.set_value(&"drum/enabled", 1.0)
+	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
+	add_node(player)
+	var holder := Node.new()
+	add_node(holder)
+	var rig := Stage.add_drum(holder, player)
+	var audio := _director()
+	await frames(3)
+	var files := audio.files
+	check(not files.streams_of(&"synth_shot").is_empty() and not files.streams_of(&"synth_blast").is_empty(), "control: both files there")
+	check_eq(audio.shot_sound(&"heartburst"), &"shot_wave", "its shot the wave's")
+	var pulls := files.play_count(&"synth_shot")
+	var blasts := files.play_count(&"synth_blast")
+	rig.effects.cast(&"heartburst")
+	var waited := 0
+	while files.play_count(&"synth_shot") == pulls and waited < 240:
+		await physics_frames(1)
+		waited += 1
+	check_eq(files.play_count(&"synth_shot"), pulls + 1, "the pull as the core lands")
+	check_eq(files.play_count(&"synth_blast"), blasts, "no blast yet")
+	var landed := files.clock()
+	while files.play_count(&"synth_blast") == blasts and files.clock() - landed < 3.0:
+		await physics_frames(1)
+	check_near(files.clock() - landed, ModuleEffects.TUNING[&"mod/synth_pull_sec"], "the blast %.1f s after the landing: the pull's length" % ModuleEffects.TUNING[&"mod/synth_pull_sec"], 0.15)
+	check_near(ModuleEffects.TUNING[&"mod/synth_pull_sec"], 1.5, "§8яб.8 1.5 s, the file's length", 0.001)
+	Tuning.set_value(&"drum/enabled", 0.0)
+	return true

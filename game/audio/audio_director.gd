@@ -101,7 +101,7 @@ var _strike_on_armour: int = 0
 ## Rules §8яб.8 (task 23): the chambers' own shots (module -> sound of SfxPlayer).
 const SHOT_SOUNDS: Dictionary[StringName, StringName] = {
 	&"lunge": &"lunge_shot", &"stun": &"jam_shot", &"chain": &"bolt_shot", &"casing": &"casing_shot",
-	&"heartburst": &"synth_shot", &"arson": &"canister_shot", &"ram_drive": &"ram_shot",
+	&"arson": &"canister_shot", &"ram_drive": &"ram_shot",
 	&"coupling": &"coupling_shot",
 }
 
@@ -489,6 +489,7 @@ func _bind_hero_and_drum() -> void:
 		_effects = get_tree().get_first_node_in_group(ModuleEffects.GROUP) as ModuleEffects
 		if _effects != null and not _effects.core_blasted.is_connected(_on_core_blasted):
 			_effects.core_blasted.connect(_on_core_blasted)
+			_effects.throw_landed.connect(_on_throw_landed)
 
 
 ## Rules §8яб.8 (task 23): the sound of module `module`'s shot - its own in the
@@ -502,6 +503,13 @@ func shot_sound(module: StringName) -> StringName:
 	if cast != &"" and not files.streams_of(cast).is_empty():
 		return cast
 	return SHOT_SOUNDS.get(module, &"shot_wave")
+
+
+## Task 47.7 (the author's pick): «Синтез»'s core landed - its pull, 1.5 s long, ends
+## in the blast (its shot the wave's).
+func _on_throw_landed(kind: StringName, _at: Vector3) -> void:
+	if kind == ModuleEffects.THROW_CORE:
+		files.play(&"synth_shot")
 
 
 ## Rules §8яб.8: «Синтез»'s core blasts, 1.5 s after it landed.

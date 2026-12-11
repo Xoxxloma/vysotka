@@ -27,44 +27,46 @@ class_name SfxPlayer
 extends Node
 
 const DIR := "res://audio/sfx"
-## id -> [group folder, variants, bus, positional, level (linear, the `sfx/<id>` knob's default)].
+## id -> [group folder, bus, positional, level (linear, the `sfx/<id>` knob's default)];
+## its files whatever of <id>_01.wav to _06 lie there (47.7, the lead: the author's
+## replacements came in other numbers).
 const SOUNDS: Dictionary[StringName, Array] = {
-	&"fist_swing": ["hero", 3, AudioBuses.HERO, false, 0.5],
-	&"fist_hit": ["hero", 4, AudioBuses.HERO, false, 1.0],
-	&"strike_uncharged": ["hero", 3, AudioBuses.HERO, false, 0.9],
-	&"dash": ["hero", 3, AudioBuses.HERO, false, 0.55],
+	&"fist_swing": ["hero", AudioBuses.HERO, false, 0.5],
+	&"fist_hit": ["hero", AudioBuses.HERO, false, 1.0],
+	&"strike_uncharged": ["hero", AudioBuses.HERO, false, 0.9],
+	&"dash": ["hero", AudioBuses.HERO, false, 0.55],
 	# Rules §8г.14: the click of his appearance at the dash's end.
-	&"dash_appear": ["hero", 3, AudioBuses.HERO, false, 0.55],
-	&"hurt": ["hero", 3, AudioBuses.HERO, false, 0.9],
+	&"dash_appear": ["hero", AudioBuses.HERO, false, 0.55],
+	&"hurt": ["hero", AudioBuses.HERO, false, 0.9],
 	# Quieter than the rest (§13.8).
-	&"charge_tick": ["drum", 3, AudioBuses.HERO, false, 0.3],
-	&"drum_ready": ["drum", 1, AudioBuses.HERO, false, 0.6],
-	&"shot_wave": ["drum", 2, AudioBuses.HERO, false, 1.0],
-	&"misfire": ["drum", 2, AudioBuses.HERO, false, 0.8],
-	&"q_spin": ["drum", 1, AudioBuses.HERO, false, 0.7],
-	&"cursed_next": ["drum", 1, AudioBuses.HERO, false, 0.18],
-	&"cursed_shot": ["drum", 2, AudioBuses.HERO, false, 1.0],
+	&"charge_tick": ["drum", AudioBuses.HERO, false, 0.3],
+	&"drum_ready": ["drum", AudioBuses.HERO, false, 0.6],
+	&"shot_wave": ["drum", AudioBuses.HERO, false, 1.0],
+	&"misfire": ["drum", AudioBuses.HERO, false, 0.8],
+	&"q_spin": ["drum", AudioBuses.HERO, false, 0.7],
+	&"cursed_next": ["drum", AudioBuses.HERO, false, 0.18],
+	&"cursed_shot": ["drum", AudioBuses.HERO, false, 1.0],
 	# Rules §8яб.8 (task 23): each active chamber's own shot (tools/sfx/p23_recipe.json).
-	&"lunge_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
-	&"jam_shot": ["drum", 1, AudioBuses.HERO, false, 0.8],
-	&"bolt_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
-	&"casing_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
-	&"synth_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
-	&"synth_blast": ["drum", 1, AudioBuses.HERO, false, 1.0],
-	&"canister_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
-	&"ram_shot": ["drum", 1, AudioBuses.HERO, false, 1.0],
-	&"coupling_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
-	&"spawn_mark": ["enemies", 1, AudioBuses.WORLD, true, 0.55],
-	&"creep_death": ["enemies", 4, AudioBuses.ENEMIES, true, 0.8],
-	&"shooter_burst": ["enemies", 2, AudioBuses.ENEMIES, true, 0.7],
-	&"brute_armor_hit": ["enemies", 3, AudioBuses.ENEMIES, true, 0.9],
-	&"brute_armor_break": ["enemies", 1, AudioBuses.ENEMIES, true, 1.0],
+	&"lunge_shot": ["drum", AudioBuses.HERO, false, 0.9],
+	&"jam_shot": ["drum", AudioBuses.HERO, false, 0.8],
+	&"bolt_shot": ["drum", AudioBuses.HERO, false, 0.9],
+	&"casing_shot": ["drum", AudioBuses.HERO, false, 0.9],
+	&"synth_shot": ["drum", AudioBuses.HERO, false, 0.9],
+	&"synth_blast": ["drum", AudioBuses.HERO, false, 1.0],
+	&"canister_shot": ["drum", AudioBuses.HERO, false, 0.9],
+	&"ram_shot": ["drum", AudioBuses.HERO, false, 1.0],
+	&"coupling_shot": ["drum", AudioBuses.HERO, false, 0.9],
+	&"spawn_mark": ["enemies", AudioBuses.WORLD, true, 0.55],
+	&"creep_death": ["enemies", AudioBuses.ENEMIES, true, 0.8],
+	&"shooter_burst": ["enemies", AudioBuses.ENEMIES, true, 0.7],
+	&"brute_armor_hit": ["enemies", AudioBuses.ENEMIES, true, 0.9],
+	&"brute_armor_break": ["enemies", AudioBuses.ENEMIES, true, 1.0],
 	# Rules §8ял.2 (task 31.1): the hero in a welder's beam sizzles (tools/sfx/p31_recipe.json).
-	&"welder_sizzle": ["enemies", 1, AudioBuses.ENEMIES, true, 0.6],
+	&"welder_sizzle": ["enemies", AudioBuses.ENEMIES, true, 0.6],
 	# Task 33.12a (rules §8ян.11): the kamikaze's blast, its own - not «Синтез»'s (tools/sfx/p33_recipe.json).
-	&"kamikaze_blast": ["enemies", 1, AudioBuses.ENEMIES, true, 1.0],
+	&"kamikaze_blast": ["enemies", AudioBuses.ENEMIES, true, 1.0],
 	# Task 35.6 (rules §8яп.5): the shooter's bottle - its glass, its fire's whoosh (tools/sfx/p35_recipe.json).
-	&"bottle_break": ["enemies", 1, AudioBuses.ENEMIES, true, 0.85],
+	&"bottle_break": ["enemies", AudioBuses.ENEMIES, true, 0.85],
 }
 ## Rules §13.4: at once no more than this many of a sound (47.7: the enemies'
 ## frequent ones too).
@@ -195,7 +197,7 @@ func _ready() -> void:
 		_group_of.append(&"")
 	_loop = AudioStreamPlayer.new()
 	_loop.name = "CursedNext"
-	_loop.bus = SOUNDS[LOOP][2]
+	_loop.bus = SOUNDS[LOOP][1]
 	add_child(_loop)
 	var looped := _looped(LOOP)
 	if looped != null:
@@ -245,7 +247,7 @@ func level(id: StringName) -> float:
 static func entry(id: StringName) -> Array:
 	if SOUNDS.has(id):
 		var own: Array = SOUNDS[id]
-		return [own[0], own[1], own[2], own[3], own[4], GROUP_OF.get(id, &""), id]
+		return [own[0], VARIANTS_MAX, own[1], own[2], own[3], GROUP_OF.get(id, &""), id]
 	if MORE.SOUNDS.has(id):
 		var more: Array = MORE.SOUNDS[id]
 		return [more[0], VARIANTS_MAX, more[1], more[2], more[3], more[4], id]
@@ -258,12 +260,12 @@ static func entry(id: StringName) -> Array:
 	if ENEMY.WINDUP_OF.has(id) and not entry(ENEMY.WINDUP_OF[id]).is_empty():
 		gain = float(entry(ENEMY.WINDUP_OF[id])[4]) * db_to_linear(ENEMY.WINDUP_DB)
 	if SOUNDS.has(files):
-		return [SOUNDS[files][0], SOUNDS[files][1], row[1], true, gain, row[3], files]
+		return [SOUNDS[files][0], VARIANTS_MAX, row[1], true, gain, row[3], files]
 	return ["enemies", VARIANTS_MAX, row[1], true, gain, row[3], id]
 
 
-## The files of a sound: res://audio/sfx/<group>/<id>_01.wav ... (as many as its
-## row says; an enemy's up to VARIANTS_MAX).
+## The files a sound looks for: res://audio/sfx/<group>/<id>_01.wav to _06
+## (VARIANTS_MAX); those that lie there are its variants.
 static func paths_of(id: StringName) -> PackedStringArray:
 	var out := PackedStringArray()
 	var row := entry(id)

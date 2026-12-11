@@ -8,7 +8,6 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_sound"
-const SOURCES_CSV := "assets/audio/SOURCES.csv"
 
 
 func cleanup() -> void:
@@ -24,44 +23,25 @@ func _director() -> AudioDirector:
 	return audio
 
 
-## The repository's root (game/ is res://).
-func _root() -> String:
-	return ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
-
-
+## Rules §13.1 (47.7, the lead): the generated sounds live in game/audio alone (their
+## record assets/audio/SOURCES_47*.csv); a sound's variants whatever of <id>_01 to _06
+## lie there - the author's replacements came in other numbers.
 func test_the_files_in_the_game_are_the_assets() -> bool:
-	var files := 0
 	for id: StringName in SfxPlayer.SOUNDS:
 		var paths := SfxPlayer.paths_of(id)
-		check_eq(paths.size(), int(SfxPlayer.SOUNDS[id][1]), "`%s`: its variants" % id)
+		check_eq(paths.size(), SfxPlayer.VARIANTS_MAX, "`%s`: _01 to _%02d looked for" % [id, SfxPlayer.VARIANTS_MAX])
+		var lying := 0
+		var gap := false
 		for path in paths:
-			files += 1
-			check(ResourceLoader.exists(path), "§13.1 %s in the game" % path)
-			var asset := _root().path_join(path.replace(SfxPlayer.DIR, "assets/audio"))
-			check(FileAccess.file_exists(asset), "and in assets: %s" % asset)
-			check_eq(FileAccess.get_sha256(ProjectSettings.globalize_path(path)), FileAccess.get_sha256(asset), "the lead: %s is the asset's copy" % path)
+			if ResourceLoader.exists(path):
+				lying += 1
+				gap = gap or lying < paths.find(path) + 1
+		check(lying > 0, "§13.1 `%s`: a file of it in the game" % id)
+		check(not gap, "`%s`: its files from _01 on, none missing between" % id)
 	# §8г.14 (task 12): the click of the dash's end came to the 17; §8яб.8 (task 23)
-	# the chambers' own shots, 9 more of one file each; §8ял.2 (task 31.1) the
-	# welder's sizzle, one more; §8ян.11 (task 33.12a) the kamikaze's blast, one more.
+	# the chambers' own shots, 9 more; §8ял.2 (task 31.1) the welder's sizzle;
+	# §8ян.11 (task 33.12a) the kamikaze's blast; task 35.6 the bottle.
 	check_eq(SfxPlayer.SOUNDS.size(), 18 + 9 + 1 + 1 + 1, "§13.8 the 18 sounds of priority 1, task 23's 9, task 31's sizzle, task 33's blast and task 35's bottle")
-	check_eq(files, 42 + 9 + 1 + 1 + 1, "in 54 files")
-	# Every file of priority 1 and of tasks 23, 31, 33 and 35 in SOURCES.csv has its copy, and only those.
-	var csv := FileAccess.open(_root().path_join(SOURCES_CSV), FileAccess.READ)
-	check(csv != null, "SOURCES.csv is there")
-	if csv == null:
-		return true
-	var listed := 0
-	csv.get_csv_line()
-	while not csv.eof_reached():
-		var row := csv.get_csv_line()
-		if row.size() < 3 or row[0].is_empty():
-			continue
-		if row[2] != "1" and row[2] != "23" and row[2] != "31" and row[2] != "33" and row[2] != "35":
-			continue
-		listed += 1
-		var copy := String(row[0]).replace("assets/audio", SfxPlayer.DIR)
-		check(ResourceLoader.exists(copy), "SOURCES.csv's %s has its copy in the game" % row[0])
-	check_eq(listed, files, "SOURCES.csv lists each copy")
 	return true
 
 
@@ -89,13 +69,19 @@ func test_the_buses_and_psychosis_on_them() -> bool:
 
 func test_variants_never_twice_running_and_spread() -> bool:
 	var files := _director().files
-	check(not files.streams_of(&"fist_hit").is_empty(), "control: the files are loaded")
+	# The sound of the most variants (the author's replacements come in other numbers).
+	var id := &"fist_hit"
+	for each: StringName in SfxPlayer.SOUNDS:
+		if files.streams_of(each).size() > files.streams_of(id).size():
+			id = each
+	var count := files.streams_of(id).size()
+	check(count >= 2, "control: a sound of several variants (`%s`, %d)" % [id, count])
 	var last := -1
 	var pitches: Array[float] = []
 	var dbs: Array[float] = []
 	var seen := {}
 	for i in 60:
-		check(files.play(&"fist_hit"), "played")
+		check(files.play(id), "played")
 		var played := files.last_played()
 		check(int(played["variant"]) != last, "§13.3 never the same twice running")
 		last = int(played["variant"])
@@ -103,9 +89,9 @@ func test_variants_never_twice_running_and_spread() -> bool:
 		pitches.append(float(played["pitch"]))
 		dbs.append(float(played["db"]))
 		await frames(30)
-	check_eq(seen.size(), 4, "all four variants heard")
+	check_eq(seen.size(), count, "all its %d variants heard" % count)
 	check(pitches.min() >= 0.95 - 0.0001 and pitches.max() <= 1.05 + 0.0001 and pitches.max() - pitches.min() > 0.03, "§13.3 pitch within ±5 %%: %.3f-%.3f" % [pitches.min(), pitches.max()])
-	var own := linear_to_db(files.level(&"fist_hit"))
+	var own := linear_to_db(files.level(id))
 	check(dbs.min() >= own - 1.5 - 0.0001 and dbs.max() <= own + 1.5 + 0.0001 and dbs.max() - dbs.min() > 1.0, "§13.3 loudness within ±1.5 dB")
 	return true
 
@@ -198,8 +184,9 @@ func test_the_events_of_13_8() -> bool:
 	# Rules §8яб.8 (task 23): each chamber's own shot in the loop, «Импульс» the wave's.
 	await fire.call(&"bolt_shot", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"chain"}))
 	await fire.call(&"shot_wave", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave"}))
-	for pair: Array in [[&"lunge", &"lunge_shot"], [&"stun", &"jam_shot"], [&"casing", &"casing_shot"], [&"heartburst", &"synth_shot"], [&"arson", &"canister_shot"], [&"ram_drive", &"ram_shot"], [&"coupling", &"coupling_shot"]]:
+	for pair: Array in [[&"lunge", &"lunge_shot"], [&"stun", &"jam_shot"], [&"casing", &"casing_shot"], [&"arson", &"canister_shot"], [&"ram_drive", &"ram_shot"], [&"coupling", &"coupling_shot"]]:
 		await fire.call(pair[1], func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": pair[0]}))
+	# «Синтез»'s: test_more_sfx47 (task 47.7, its pull as its core lands).
 	check_eq(audio.shot_sound(&"kinetic"), &"shot_wave", "a passive's (never fired) the wave's")
 	await fire.call(&"misfire", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "misfire_reason": Drum.REASON_PASSIVE}))
 	await fire.call(&"cursed_shot", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_GLITCH, "module": ModuleDb.NONE}))
