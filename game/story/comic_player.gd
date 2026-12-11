@@ -94,6 +94,8 @@ var _was_paused: bool = false
 var _segments: Array[Dictionary] = []
 var _segment: int = 0
 var _t: float = 0.0
+## Seconds since the first panel came (clock()); -1 before it.
+var _clock: float = -1.0
 var _panels: Array[Control] = []
 var _captions: Array[Array] = []
 var _glide_from: Rect2 = Rect2(Vector2.ZERO, PAGE)
@@ -200,6 +202,13 @@ func is_running() -> bool:
 	return _running
 
 
+## Task 49: the comic's own time - seconds since its first panel came (its
+## glitch and cover before it not counted), -1 before it; a comic's own track
+## (MusicDirector.COMIC_TRACKS) plays by it.
+func clock() -> float:
+	return _clock
+
+
 ## How far the hold to skip has come (0..1).
 func hold_share() -> float:
 	return clampf(_held / Cutscene.HOLD_SEC, 0.0, 1.0)
@@ -235,6 +244,7 @@ func play(comic: ComicBook) -> void:
 	_segments = _timeline(comic)
 	_segment = 0
 	_t = 0.0
+	_clock = -1.0
 	if comic.glitch:
 		# The game's own frame breaks up (the noise over it), then dark.
 		noise.rect.visible = true
@@ -249,6 +259,7 @@ func play(comic: ComicBook) -> void:
 		camera_on.emit()
 		_fade(0.0, comic.fade_in)
 		_play_file(_ambience, comic.ambience)
+		_clock = 0.0
 		if not _segments.is_empty():
 			_enter(_segments[0])
 		while _running and not skipped and is_inside_tree():
@@ -265,6 +276,8 @@ func advance(delta: float) -> void:
 		return
 	_fade_step(delta)
 	_t += delta
+	if _clock >= 0.0:
+		_clock += delta
 	while _segment < _segments.size():
 		var segment := _segments[_segment]
 		var sec := float(segment["sec"])

@@ -15,6 +15,14 @@
 ##   -19, the lead: «не душим её»), the shelter's `music/shelter_lufs`, the menu's
 ##   `music/menu_lufs` - from its own (SfxPlayer.LEVEL_TABLE.MUSIC_LUFS, measured by
 ##   tools/audio/levels.py); the «Музыка» slider over that.
+## - Task 49 (the author chose it): a comic's own track (COMIC_TRACKS), cut to its
+##   panels - intro_theme to the prologue's intro_d: its dark part from 50.5 s with
+##   panel 6, its last hit on panel 12. Not looped, over all the rest (the menu's
+##   «Вступление» too: the theme fades over MENU_OUT_SEC as it comes); on at full
+##   from the comic's first panel by the comic's clock (ComicPlayer.clock(), played
+##   from it again once they part by SYNC_SEC); a skip takes it out over
+##   COMIC_OUT_SEC; after it the place's own (the basement's shelter_calm). Its
+##   loudness `music/intro_lufs`, the menu's.
 ## - The pause menu: `music/pause_db` under. The drum's shot never dips it
 ##   (SfxPlayer's duck is its own voices'). Psychosis spoils it by the buses'
 ##   effects (AudioBuses.PSYCHOSIS_BUSES); its level is the «Музыка» slider (the bus's).
@@ -30,8 +38,15 @@ const FIGHT := &"tier1_fight"
 const FIGHT_2 := &"tier2_fight"
 const TRIO := &"trio_boss"
 const BRIGADE := &"brigade_boss"
-const TRACKS: Array[StringName] = [MENU, SHELTER, FIGHT, FIGHT_2, TRIO, BRIGADE]
+const INTRO := &"intro_theme"
+const TRACKS: Array[StringName] = [MENU, SHELTER, FIGHT, FIGHT_2, TRIO, BRIGADE, INTRO]
+## A comic's id -> the track cut to its panels (another comic plays under the
+## place's music, as before).
+const COMIC_TRACKS: Dictionary[StringName, StringName] = {&"intro_d": INTRO}
 const MENU_OUT_SEC := 1.5
+const COMIC_OUT_SEC := 1.5
+## A comic's track this far off its clock is played from the clock again.
+const SYNC_SEC := 0.1
 const TUNING: Dictionary[StringName, float] = {
 	&"music/fade_in": 1.5,
 	&"music/fade_out": 3.0,
@@ -41,6 +56,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"music/fight_lufs": -23.0,
 	&"music/shelter_lufs": -27.0,
 	&"music/menu_lufs": -18.0,
+	## Task 49 (the lead): the prologue's track as loud as the menu's theme.
+	&"music/intro_lufs": -18.0,
 }
 ## A fade at zero: the player's level.
 const SILENT_DB := -60.0
@@ -88,9 +105,10 @@ func _process(delta: float) -> void:
 	for id: StringName in _tracks.keys():
 		var track: Dictionary = _tracks[id]
 		var on: bool = track["on"]
-		var seconds := tuned(&"music/fade_in") if on else (MENU_OUT_SEC if id == MENU else tuned(&"music/fade_out"))
-		var step := real / maxf(seconds, 0.01)
+		var step := real / maxf(_fade_sec(id, on), 0.01)
 		var fade := clampf(float(track["fade"]) + (step if on else -step), 0.0, 1.0)
+		if on and COMIC_TRACKS.values().has(id):
+			fade = 1.0
 		track["fade"] = fade
 		var player := track["player"] as AudioStreamPlayer
 		player.volume_db = dip + level_db(id) + (linear_to_db(fade) if fade > 0.001 else SILENT_DB)
@@ -98,6 +116,16 @@ func _process(delta: float) -> void:
 			player.stop()
 			player.queue_free()
 			_tracks.erase(id)
+	_follow(comic_playing())
+
+
+## How long `id` takes to come in (`on`) or go out.
+func _fade_sec(id: StringName, on: bool) -> float:
+	if on:
+		return tuned(&"music/fade_in")
+	if id == MENU:
+		return MENU_OUT_SEC
+	return COMIC_OUT_SEC if COMIC_TRACKS.values().has(id) else tuned(&"music/fade_out")
 
 
 ## The track that should sound now (track_for() of the tree as it stands).
@@ -106,13 +134,29 @@ func wanted_track() -> StringName:
 	if in_menu:
 		_fight = false
 	var arena := get_tree().get_first_node_in_group(Arena.GROUP) as Arena
-	return track_for(in_menu, _fight, arena.layout if arena != null else null, _room)
+	var comic := comic_playing()
+	return track_for(in_menu, _fight, arena.layout if arena != null else null, _room, COMIC_TRACKS[comic.book.id] if comic != null else &"")
 
 
-## The main menu's (its settings' too) the theme; the basement the shelter's; a
-## run's fight its own (the boss's, else its tier's); a neighbour's room the
-## shelter's; &"" none. `info`: the room's (Events.tier_room_started).
-static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictionary) -> StringName:
+## Task 49: the comic playing now with its own track there (COMIC_TRACKS) - past
+## its first panel's start, not skipped; null none.
+func comic_playing() -> ComicPlayer:
+	for node in get_tree().get_nodes_in_group(ComicPlayer.GROUP):
+		var comic := node as ComicPlayer
+		if comic == null or not comic.is_running() or comic.skipped or comic.clock() < 0.0 or comic.book == null:
+			continue
+		if COMIC_TRACKS.has(comic.book.id) and is_there(COMIC_TRACKS[comic.book.id]):
+			return comic
+	return null
+
+
+## A comic's own track (`comic`, &"" none) over all; else the main menu's (its
+## settings' too) the theme; the basement the shelter's; a run's fight its own (the
+## boss's, else its tier's); a neighbour's room the shelter's; &"" none. `info`: the
+## room's (Events.tier_room_started).
+static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictionary, comic: StringName = &"") -> StringName:
+	if comic != &"":
+		return comic
 	if in_menu:
 		return MENU
 	if room != null and room.id == Basement.ID:
@@ -129,7 +173,13 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictio
 
 ## Task 48.2: `id`'s level (dB) - its kind's loudness over its own (0 when unmeasured).
 static func level_db(id: StringName) -> float:
-	var kind := &"music/menu_lufs" if id == MENU else (&"music/shelter_lufs" if id == SHELTER else &"music/fight_lufs")
+	var kind := &"music/fight_lufs"
+	if id == MENU:
+		kind = &"music/menu_lufs"
+	elif id == SHELTER:
+		kind = &"music/shelter_lufs"
+	elif id == INTRO:
+		kind = &"music/intro_lufs"
 	var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
 	return tuned(kind) - float(own[id]) if own.has(id) else 0.0
 
@@ -189,6 +239,31 @@ func _want(id: StringName, on: bool) -> void:
 	player.stream = stream
 	player.volume_db = SILENT_DB
 	add_child(player)
+	# A comic's own at full from its clock (no come-in: cut to the panels).
+	var comic: ComicPlayer = comic_playing() if COMIC_TRACKS.values().has(id) else null
 	if not _silent:
-		player.play()
-	_tracks[id] = {"player": player, "fade": 0.0, "on": true}
+		player.play(maxf(comic.clock(), 0.0) if comic != null else 0.0)
+	_tracks[id] = {"player": player, "fade": 1.0 if comic != null else 0.0, "on": true}
+
+
+## Task 49: `comic`'s track kept on its clock - played from it again once they part
+## (resync()).
+func _follow(comic: ComicPlayer) -> void:
+	if comic == null or _silent:
+		return
+	var player := player_of(COMIC_TRACKS[comic.book.id])
+	if player == null or player.stream == null:
+		return
+	var at := player.get_playback_position() + AudioServer.get_time_since_last_mix() if player.playing else -1.0
+	var from := resync(at, comic.clock(), player.stream.get_length())
+	if from >= 0.0:
+		player.play(from)
+
+
+## Where a comic's track at `at` (s; -1 stopped) plays from with its comic at `place`
+## (its clock): the clock once they part by more than SYNC_SEC (a long frame, the
+## mix stalled); -1 (as it is) within that, or past the track's `length`.
+static func resync(at: float, place: float, length: float) -> float:
+	if place >= length or absf(at - place) <= SYNC_SEC:
+		return -1.0
+	return place

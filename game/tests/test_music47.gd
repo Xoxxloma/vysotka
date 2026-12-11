@@ -25,7 +25,9 @@ func test_the_tracks_are_there_looped_on_the_music_bus() -> bool:
 		check(MusicDirector.is_there(id) or not made.has(id), "§13.11 `%s`: its MP3 (the author's pick)" % id)
 		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3 if MusicDirector.is_there(id) else null
 		if stream != null:
-			check(stream.loop, "`%s` looped (its import)" % id)
+			# Task 49: a comic's own is cut to its panels, once (test_intro_music49).
+			var once := MusicDirector.COMIC_TRACKS.values().has(id)
+			check(stream.loop != once, "`%s` %s (its import)" % [id, "once" if once else "looped"])
 			check(stream.get_length() > 60.0, "`%s` its 75 s (%.0f)" % [id, stream.get_length()])
 	return true
 
@@ -170,17 +172,22 @@ func test_a_track_with_no_file_is_silent_not_an_error() -> bool:
 
 ## Task 48.2 (the author: «настроить баланс звука музыки и эффектов»): each track at
 ## its kind's loudness from its own - a fight's -23, the shelter's -27, the menu's -18
-## (integrated LUFS) - under the blows' -19.
+## (integrated LUFS) - under the blows' -19. Task 49: the prologue's as the menu's.
 func test_each_track_at_its_kind_s_loudness() -> bool:
 	var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
 	check_near(MusicDirector.tuned(&"music/fight_lufs"), -23.0, "48.2 a fight's -23 (the lead: «не душим её»)", 0.0001)
 	check_near(MusicDirector.tuned(&"music/shelter_lufs"), -27.0, "the shelter's -27", 0.0001)
 	check_near(MusicDirector.tuned(&"music/menu_lufs"), -18.0, "the menu's -18", 0.0001)
+	check_near(MusicDirector.tuned(&"music/intro_lufs"), -18.0, "49 the prologue's -18, the menu's", 0.0001)
 	for id: StringName in MusicDirector.TRACKS:
 		if not MusicDirector.is_there(id):
 			continue
 		check(own.has(id), "`%s` measured (tools/audio/levels.py --write)" % id)
-		var kind := -18.0 if id == MusicDirector.MENU else (-27.0 if id == MusicDirector.SHELTER else -23.0)
+		var kind := -23.0
+		if id == MusicDirector.MENU or id == MusicDirector.INTRO:
+			kind = -18.0
+		elif id == MusicDirector.SHELTER:
+			kind = -27.0
 		check_near(float(own.get(id, 0.0)) + MusicDirector.level_db(id), kind, "`%s` brought to its kind's" % id, 0.01)
 	check(float(own[MusicDirector.FIGHT]) > -20.0, "control: the fight's own louder than that (%.1f)" % float(own[MusicDirector.FIGHT]))
 	return true

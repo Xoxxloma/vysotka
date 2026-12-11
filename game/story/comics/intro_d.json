@@ -68,7 +68,7 @@
             ],
             "zoom": 1.4
           },
-          "sec": 6.5,
+          "sec": 5.9,
           "lines": [
             {
               "key": "COMIC_INTRO_D_3_1",
@@ -169,7 +169,7 @@
             ],
             "zoom": 1.4
           },
-          "sec": 7.0,
+          "sec": 6.4,
           "lines": [
             {
               "key": "COMIC_INTRO_D_6_1",
@@ -270,7 +270,7 @@
             ],
             "zoom": 1.5
           },
-          "sec": 9.5,
+          "sec": 8.9,
           "lines": [
             {
               "key": "COMIC_INTRO_D_9_1",
@@ -290,7 +290,7 @@
                 0.87
               ],
               "who": "hero",
-              "at": 7.7
+              "at": 7.4
             }
           ]
         }
