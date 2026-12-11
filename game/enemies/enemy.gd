@@ -405,11 +405,11 @@ func _physics_process(delta: float) -> void:
 	if not rooted:
 		_unstuck._unstack()
 		move_and_slide()
-		# The walls win (plan 26, the lead; QA's seeds 197, 204, 102): its way out
-		# of a neighbour pressed into it is no way into a wall or a thing - out
-		# of those alone, after its move, when pressed or pushed.
+		# The walls win (plan 26; QA's seeds 197, 204, 102): out of a neighbour, never into a wall
+		# or a thing - out of those alone after its move, when pressed or pushed.
 		if _unstuck._last_separation > 0.0 or pushed != Vector3.ZERO or _unstuck._touched_a_body():
 			_unstuck._out_of_world()
+		_unstuck._unjam(delta)  # Task 48.3: a walk held by enemies' bodies passes through them.
 	_keep_on_floor()
 	_unstuck._out_of_walls()
 	# Flung into a switchboard or a pipe, it is out before it slams the wall (rules §2.17).

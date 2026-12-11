@@ -94,6 +94,8 @@ const SETTLE := 0.4
 ## A spot to step out to is kept this long at most (the target moves).
 const STEP_OUT_KEEP := 2.0
 const RETREAT_STEP := 3.0
+## Task 48.3: its way back reaches no farther than this off it - cornered, it fights.
+const CORNERED := 1.0
 const MUZZLE_FLASH_SEC := 0.07
 const COLOR_MUZZLE := Color(1.0, 0.3, 0.18)
 
@@ -393,6 +395,12 @@ func _move(delta: float) -> bool:
 	var goal := flat(global_position)
 	if _fleeing:
 		goal = _fall_back()
+		# Task 48.3 (the sweep of corridor_t): backed against a wall, its way back no
+		# way (the floor nearest it under CORNERED off) - it stands and shoots, never
+		# «falls back» on the spot for good.
+		if nav != null and flat(global_position).distance_to(_open_near(goal)) < CORNERED:
+			_fleeing = false
+			goal = flat(global_position)
 	elif _approaching:
 		goal = flat(target.global_position)
 	elif _bottle_next:
@@ -412,6 +420,12 @@ func _move(delta: float) -> bool:
 			goal = _stepping_out()
 	_walk(goal, delta)
 	return (clear or _bottle_next) and not _fleeing and not _approaching
+
+
+## Task 48.3: the open floor of its nav nearest `point` (flat).
+func _open_near(point: Vector3) -> Vector3:
+	var open := nav.nearest_open(Vector2(point.x, point.z))
+	return Vector3(open.x, 0.0, open.y)
 
 
 ## The spot it steps out to: the one it has while it still sees the target from

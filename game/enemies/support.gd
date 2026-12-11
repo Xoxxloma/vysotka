@@ -153,6 +153,24 @@ func crowd_middle() -> Vector3:
 	return spot
 
 
+## Task 48.3 (the author's run 548821, room 9 - task 42's corner again): the room
+## round `spot` when one of its crowd stands on it - their two bodies and a gap; 0
+## when none does. It stops at that one's edge: two healers walked into the wave's
+## last shooter, the middle of their crowd, and held it in a corner for good.
+func _body_round(spot: Vector3) -> float:
+	var most := 0.0
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		if node == self or node is not Enemy or node is Support:
+			continue
+		var other: Enemy = node
+		if other.health == null or other.health.is_dead() or not other._takes_space():
+			continue
+		var round := body_radius + other.body_radius + STEER_GAP
+		if flat_distance(other.global_position, spot) < round:
+			most = maxf(most, round)
+	return most
+
+
 ## Of `crowd`, those nearer to it than to each of the other `healers` (a tie its).
 func _own_share(crowd: Array[Vector3], healers: Array[Vector3]) -> Array[Vector3]:
 	if healers.is_empty():
@@ -238,7 +256,7 @@ func _tick(delta: float) -> void:
 			face(direction_to_target())
 		return
 	var spot := crowd_middle()
-	if flat_distance(spot, global_position) > ARRIVED:
+	if flat_distance(spot, global_position) > ARRIVED + _body_round(spot):
 		walk_to(spot, speed, delta)
 		_face_the_way()
 	else:

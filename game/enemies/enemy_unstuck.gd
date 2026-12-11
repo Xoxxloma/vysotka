@@ -6,6 +6,11 @@
 ## preload("res://enemies/enemy_unstuck.gd").
 extends RefCounted
 
+## Task 48.3: a walk held this long by enemies' bodies (no way on) passes through them.
+const JAM_SEC := 1.5
+## ...when it is this far or farther from its target (the crowd round the hero keeps its bodies).
+const JAM_FAR := 4.0
+
 var e: Enemy
 var _pressed_looks: int = 0
 var _press_probe: Shape3D
@@ -16,6 +21,9 @@ var _told_set_in: bool = false
 ## Its last WALL_HISTORY frames: [x, z, push, thrown, held, stunned, spawning, neighbours' press].
 var _wall_history: Array[PackedFloat32Array] = []
 var _last_separation: float = 0.0
+## Task 48.3: how long its walk has gone nowhere against an enemy's body, and where it stood.
+var _jammed: float = 0.0
+var _jam_was: Vector2 = Vector2.INF
 
 
 func _init(host: Enemy) -> void:
@@ -194,6 +202,67 @@ func _touched_a_body() -> bool:
 		if e.get_slide_collision(index).get_collider() is CharacterBody3D:
 			return true
 	return false
+
+
+## Task 48.3 (the author's run 548821, room 9, «слева вверху ОПЯТЬ застряли
+## враги» - task 42's corner): a walk that goes nowhere while enemies' bodies hold
+## it, JAM_FAR or more from its target, passes through the other enemies after
+## JAM_SEC (Enemy's squeeze, ended in _steered once it is clear of them). The
+## steering's own squeeze meets only a body that stands still; two healers walking
+## into the wave's last shooter pinned it in a corner, all three pushing for good.
+func _unjam(delta: float) -> void:
+	if e is Boss:
+		return  # Her bodies' layers are her own (the charge, the finale).
+	var here := Vector2(e.global_position.x, e.global_position.z)
+	var went := here.distance_to(_jam_was) if _jam_was.is_finite() else INF
+	_jam_was = here
+	var wants := e.move_velocity.length() * delta
+	if e._squeezing:
+		_jammed = 0.0
+		# Stopped while it passes (its walk over): out of the squeeze once clear.
+		if wants < 0.0001 and not _inside_somebody():
+			_end_squeeze()
+		return
+	if wants < 0.0001 or went >= wants * Enemy.STEER_HEADWAY or not _held_by_enemies():
+		_jammed = 0.0
+		return
+	if e.has_live_target() and e.distance_to_target() < JAM_FAR:
+		_jammed = 0.0
+		return
+	_jammed += delta
+	if _jammed < JAM_SEC:
+		return
+	_jammed = 0.0
+	e._squeezing = true
+	e.collision_layer &= ~Layers.ENEMY_BODY
+	e.collision_mask &= ~Layers.ENEMY_BODY
+	e._repath_left = 0.0
+
+
+## Task 48.3: this frame's move met an enemy's body.
+func _held_by_enemies() -> bool:
+	for index in e.get_slide_collision_count():
+		if e.get_slide_collision(index).get_collider() is Enemy:
+			return true
+	return false
+
+
+## Task 48.3: an enemy's body (one that blocks) overlaps its own, as _steered asks.
+func _inside_somebody() -> bool:
+	for node: Node in e.get_tree().get_nodes_in_group(Enemy.GROUP):
+		if node == e or node is not Enemy:
+			continue
+		var other: Enemy = node
+		if other._blocks() and Enemy.flat_distance(other.global_position, e.global_position) < e.body_radius + other.body_radius + Enemy.STEER_GAP:
+			return true
+	return false
+
+
+func _end_squeeze() -> void:
+	e._squeezing = false
+	e.collision_layer |= Layers.ENEMY_BODY
+	e.collision_mask |= Layers.ENEMY_BODY
+	e._repath_left = 0.0
 
 
 ## Plan 26 (the walls win): out of the walls and the things alone - its own
