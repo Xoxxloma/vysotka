@@ -48,6 +48,11 @@ const HEAL := Color(0.42, 0.66, 0.4)
 ## name on the talk's panel - gold is ours (art bible §2). Muted, not the
 ## orange of a warning.
 const ALLY := Color(0.8, 0.63, 0.28)
+## The interface's own headings and focus (rules §8н.3, task 47.3; the door's
+## line of where a way leads, §8б.19): a muted ochre - to the eye nearly ALLY's,
+## its saturation under the gold's band (0.53 < 0.6: hue 0.11, value 0.78), so
+## the three's gold stays theirs alone (art bible §2, §10.8).
+const UI_HEAD := Color(0.78, 0.64, 0.37)
 
 # --- the world: cold grey-blue ------------------------------------------------
 const FLOOR := Color(0.44, 0.47, 0.54)
