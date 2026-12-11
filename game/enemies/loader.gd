@@ -294,12 +294,15 @@ func _aim() -> void:
 ## in reach is struck (the ram over), its whole length run - a skid, stunned.
 func _ram(delta: float) -> void:
 	var here := flat(global_position)
-	_charge_travelled += here.distance_to(_charge_last_at)
+	var moved := here.distance_to(_charge_last_at)
+	_charge_travelled += moved
 	_charge_last_at = here
 	if _hazard_met():
 		return
 	Breakables.charge_through(self, here, body_radius + CHARGE_REACH)
 	var wall := _wall_met()
+	if not wall.is_finite() and _stalled(moved, delta):
+		wall = global_position  # Held still, none head on (Brute.STALL_SEC): a crash.
 	if wall.is_finite():
 		rams_crashed += 1
 		_crash(wall)

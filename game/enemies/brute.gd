@@ -39,6 +39,12 @@ enum State { IDLE, CHASE, TELEGRAPH, RECOVERY, PISTON, JAMMED, CHARGE_WINDUP, CH
 const STATE_SOUNDS := {State.TELEGRAPH: &"brute_slam_windup", State.JAMMED: &"brute_jammed", State.CHARGE: &"brute_charge_run"}
 ## No. 34: a heavy step every this many metres walked.
 const STEP_EVERY := 1.6
+## A run (its charge, the loader's ram) held still between things none of which
+## stands head on (a narrowing wedge: the wall check never sees a wall) is over as a
+## crash once it made less than STALL_SHARE of its way in STALL_SEC (the soak of
+## 4d21c068: a loader in CHARGE for good, the room never cleared).
+const STALL_SEC := 0.25
+const STALL_SHARE := 0.1
 
 const TUNING: Dictionary[StringName, float] = {
 	&"brute/hp": 120.0,
@@ -146,6 +152,10 @@ var _charge_last_at: Vector3 = Vector3.ZERO
 var _charge_struck: Dictionary[int, bool] = {}
 ## Task 47.7: metres walked since its last step's sound.
 var _walked: float = 0.0
+## The run's stall check: its window's seconds, the way made and the way meant.
+var _stall_time: float = 0.0
+var _stall_moved: float = 0.0
+var _stall_meant: float = 0.0
 var _charge_cooldown_left: float = 0.0
 ## The grab: which way it reaches (fixed as the windup begins), the hero held.
 var _grab_direction: Vector3 = Vector3.FORWARD
@@ -490,7 +500,7 @@ func _enter(next: State) -> void:
 			separation_enabled = false
 			# It runs through bodies: whoever is in the way is struck and thrown aside.
 			collision_mask &= ~(Layers.PLAYER_BODY | Layers.ENEMY_BODY)
-			_charge_travelled = 0.0
+			_start_run()
 			_charge_struck.clear()
 			_charge_last_at = flat(global_position)
 			face(_charge_direction)
@@ -719,6 +729,8 @@ func _run(delta: float) -> void:
 	# hazards go off; the run goes on, unstunned.
 	Breakables.charge_through(self, here, body_radius + CHARGE_REACH)
 	var wall := _wall_met()
+	if not wall.is_finite() and _stalled(moved, delta):
+		wall = global_position
 	if wall.is_finite():
 		_crash(wall)
 		return
@@ -731,6 +743,29 @@ func _run(delta: float) -> void:
 	face(_charge_direction)
 	move_velocity = _charge_direction * minf(speed, left / delta if delta > 0.0 else speed)
 	_draw_charge()
+
+
+## A run begins: its way and its stall check from nought.
+func _start_run() -> void:
+	_charge_travelled = 0.0
+	_stall_time = 0.0
+	_stall_moved = 0.0
+	_stall_meant = 0.0
+
+
+## The run's last step went `moved` of the way its speed meant (move_velocity, not
+## yet turned this tick): true once a window of STALL_SEC made under STALL_SHARE of it.
+func _stalled(moved: float, delta: float) -> bool:
+	_stall_time += delta
+	_stall_moved += moved
+	_stall_meant += flat(move_velocity).length() * delta
+	if _stall_time < STALL_SEC:
+		return false
+	var stalled := _stall_meant > 0.0 and _stall_moved < STALL_SHARE * _stall_meant
+	_stall_time = 0.0
+	_stall_moved = 0.0
+	_stall_meant = 0.0
+	return stalled
 
 
 ## Where the last step met a wall, a column or the edge of the shaft head on;
