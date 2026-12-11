@@ -50,9 +50,11 @@ func test_the_steps_by_the_floor_of_the_place() -> bool:
 	return true
 
 
-func test_a_step_every_0_75_m_walked() -> bool:
+## Task 48.2 (the author: «бег ГГ ... то ли щелчками»; it was a step every 0.75 m, 9 a
+## second at a run): a step a stride - 1.6 m at a run, 0.9 m at the shelter's walk.
+func test_a_step_a_stride_by_the_hero_s_pace() -> bool:
 	var audio := _director()
-	var hero := Node3D.new()
+	var hero := CharacterBody3D.new()
 	hero.add_to_group(&"player")
 	add_node(hero)
 	await frames(2)
@@ -64,12 +66,24 @@ func test_a_step_every_0_75_m_walked() -> bool:
 		for id in ids:
 			all += files.play_count(id)
 		return all
+	check_near(HERO_WORLD.stride_of(7.0), 1.6, "48.2 a run's stride 1.6 m", 0.001)
+	check_near(HERO_WORLD.stride_of(2.6), 0.9, "the shelter's walk 0.9 m", 0.001)
+	check(HERO_WORLD.stride_of(5.0) > 0.9 and HERO_WORLD.stride_of(5.0) < 1.6, "between them by the pace")
+	check_near(7.0 / HERO_WORLD.stride_of(7.0), 4.4, "about 4 steps a second running (were 9.3)", 0.05)
 	var before: int = count.call()
-	# 6 m/s, a run's pace: 0.1 m a frame, 3.2 m in all.
-	for i in 32:
-		hero.global_position.x += 0.1
+	# A run: 7 m/s, 0.12 m a frame, 5 m in all - 3 strides of 1.6 m.
+	hero.velocity = Vector3(7.0, 0.0, 0.0)
+	for i in 42:
+		hero.global_position.x += 0.12
 		await frames(1)
-	check_eq(count.call() - before, 4, "47.7b No. 1: 3.2 m walked, a step each 0.75 m")
+	check_eq(count.call() - before, 3, "47.7b No. 1, 48.2: 5 m run, a step each 1.6 m")
+	before = count.call()
+	# The shelter's walk: 2.6 m/s, 0.05 m a frame, 2.8 m - 3 strides of 0.9 m.
+	hero.velocity = Vector3(2.6, 0.0, 0.0)
+	for i in 56:
+		hero.global_position.x += 0.05
+		await frames(1)
+	check_eq(count.call() - before, 3, "2.8 m walked, a step each 0.9 m")
 	before = count.call()
 	hero.global_position.x += 10.0
 	await frames(2)

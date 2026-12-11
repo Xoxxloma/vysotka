@@ -16,11 +16,16 @@
 ##   (<id>_01.wav to _06); the positional voices by group (GROUPS), the frequent
 ##   never cutting the rare - the per-sound limits within them; looped sounds on
 ##   their owners (start_loop), ended by stop_loop, the owner's death or its going.
-## - The author's mix (§13.4, 47.7): a windup or a step WINDUP_DB under its blow and
+## - The author's mix (§13.4, 47.7): a windup or a step under its blow and
 ##   none farther than `audio/far_m` from the hero; an enemy's id at most once in
 ##   `audio/merge_sec` (at once they merge); short of voices the lowest priority gives
 ##   way (EnemySfx.priority_of); the ambience's loops `audio/amb_fight_db` under a
 ##   fight, `audio/amb_calm_db` out of one.
+## - Task 48.2 (the author: «звуки комнат слишком громкие», «очень много однообразных
+##   звуков по типу щелчков»): each sound's default level by its class
+##   (audio/sfx_levels.gd, written by tools/audio/levels.py from its files'
+##   loudness); the steps' pitch within `steps/pitch`; the hero's hurt (KEPT) never
+##   dipped under a shot, its voice never taken by a later sound.
 ## With the Dummy driver (headless) no voice starts, the books are kept: which
 ## voice is busy and till when (as AudioDirector does).
 class_name SfxPlayer
@@ -116,9 +121,17 @@ const TUNING: Dictionary[StringName, float] = {
 	&"audio/drum_duck_db": -9.0,
 	&"audio/merge_sec": 0.08,
 	&"audio/far_m": 12.0,
-	&"audio/amb_fight_db": -18.0,
-	&"audio/amb_calm_db": -10.0,
+	## Task 48.2 (the lead): the rooms' ambience 7 dB under what it was.
+	&"audio/amb_fight_db": -25.0,
+	&"audio/amb_calm_db": -17.0,
+	## Task 48.2 (the lead): a step's pitch within ±6 % (the others' audio/variant_pitch).
+	&"steps/pitch": 0.06,
 }
+## Task 48.2 (tools/audio/levels.py): each sound's default level by its class.
+const LEVEL_TABLE := preload("res://audio/sfx_levels.gd")
+## Task 48.2 (the lead: the author never heard his hurt): the sounds no shot dips and
+## whose voice no later sound takes.
+const KEPT: Array[StringName] = [&"hurt"]
 
 var _streams: Dictionary[StringName, Array] = {}
 var _last_variant: Dictionary[StringName, int] = {}
@@ -238,7 +251,7 @@ func tune(key: StringName) -> float:
 
 ## The level of a sound, 0-1 (`sfx/<id>`).
 func level(id: StringName) -> float:
-	return Tuning.f(StringName("sfx/%s" % id), float(entry(id)[4]))
+	return Tuning.f(StringName("sfx/%s" % id), float(LEVEL_TABLE.LEVELS.get(id, entry(id)[4])))
 
 
 ## A sound's row: [group folder, variants, bus, positional, level, voice group,
@@ -345,7 +358,7 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	var stream: AudioStream = streams[variant]
 	var spread := tune(&"audio/variant_db")
 	var db := linear_to_db(gain) + _rng.randf_range(-spread, spread)
-	var pitch := 1.0 + _rng.randf_range(-1.0, 1.0) * tune(&"audio/variant_pitch")
+	var pitch := 1.0 + _rng.randf_range(-1.0, 1.0) * tune(&"steps/pitch" if String(id).begins_with("step_") else &"audio/variant_pitch")
 	_next_order += 1
 	_order[index] = _next_order
 	_sound_of[index] = id
@@ -355,7 +368,7 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	var ducked := SHOTS.has(id)
 	if ducked:
 		_duck_left = tune(&"audio/drum_duck_sec")
-	var dip := tune(&"audio/drum_duck_db") if _duck_left > 0.0 and not ducked else 0.0
+	var dip := tune(&"audio/drum_duck_db") if _duck_left > 0.0 and not ducked and not KEPT.has(id) else 0.0
 	_counts[id] = play_count(id) + 1
 	if positional:
 		var voice := _space[index - FLAT_VOICES]
@@ -442,15 +455,17 @@ func _pick_voice(positional: bool, group: StringName = &"", priority: int = 3) -
 			if not _busy(index):
 				return index
 		return _lowest(priority, &"")
-	var from := 0
-	var to := FLAT_VOICES
-	var oldest := from
-	for index in range(from, to):
+	# A flat one: a free voice, else the oldest - not a KEPT one's while another is there.
+	var oldest := -1
+	var oldest_of_all := 0
+	for index in FLAT_VOICES:
 		if not _busy(index):
 			return index
-		if _order[index] < _order[oldest]:
+		if _order[index] < _order[oldest_of_all]:
+			oldest_of_all = index
+		if not KEPT.has(_sound_of[index]) and (oldest == -1 or _order[index] < _order[oldest]):
 			oldest = index
-	return oldest
+	return oldest if oldest != -1 else oldest_of_all
 
 
 ## The busy positional voice (of `group`, &"" any) of the lowest priority and the
@@ -530,7 +545,7 @@ func _busy(index: int) -> bool:
 func _apply_duck(on: bool) -> void:
 	var dip := tune(&"audio/drum_duck_db") if on else 0.0
 	for index in _sound_of.size():
-		if SHOTS.has(_sound_of[index]) or not _busy(index):
+		if SHOTS.has(_sound_of[index]) or KEPT.has(_sound_of[index]) or not _busy(index):
 			continue
 		var voice: Node = _flat[index] if index < FLAT_VOICES else _space[index - FLAT_VOICES]
 		voice.set(&"volume_db", _base_db[index] + dip)

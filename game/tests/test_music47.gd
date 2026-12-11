@@ -43,7 +43,7 @@ func test_the_menu_plays_its_theme_and_it_fades_as_the_game_comes() -> bool:
 	check_near(music.fade_of(MusicDirector.MENU), 0.75 / MusicDirector.tuned(&"music/fade_in"), "coming in", 0.01)
 	_step(music, 1.0)
 	check_near(music.fade_of(MusicDirector.MENU), 1.0, "full", 0.001)
-	check_near(player.volume_db, 0.0, "as made", 0.01)
+	check_near(player.volume_db, MusicDirector.level_db(MusicDirector.MENU), "at its level (48.2)", 0.01)
 	menu.queue_free()
 	await frames(1)
 	_step(music, 0.75)
@@ -110,8 +110,7 @@ func test_the_shelter_quiet_in_a_neighbour_s_room() -> bool:
 	Events.tier_room_started.emit({"level": 1, "type": TierPlan.EVENT})
 	_step(music, 2.0)
 	check_eq(music.playing(), MusicDirector.SHELTER, "§13.11 a neighbour's room: the shelter's calm")
-	check_near(MusicDirector.tuned(&"music/shelter_db"), -6.0, "quiet", 0.0001)
-	check_near(music.player_of(MusicDirector.SHELTER).volume_db, -6.0, "under the rest", 0.01)
+	check_near(music.player_of(MusicDirector.SHELTER).volume_db, MusicDirector.level_db(MusicDirector.SHELTER), "at its level (48.2)", 0.01)
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
 	check_eq(music.playing(), MusicDirector.FIGHT, "a fight there: the fight's")
@@ -127,19 +126,20 @@ func test_the_pause_dips_it_12_db_and_the_drum_s_shot_never() -> bool:
 	Events.wave_started.emit(0, 3)
 	_step(music, 2.0)
 	var player := music.player_of(MusicDirector.FIGHT)
-	check_near(player.volume_db, 0.0, "control: full", 0.01)
+	var full := MusicDirector.level_db(MusicDirector.FIGHT)
+	check_near(player.volume_db, full, "control: full", 0.01)
 	pause.set_paused(true)
 	_step(music, 0.1)
 	check_near(MusicDirector.tuned(&"music/pause_db"), -12.0, "§13.11 the pause: -12 dB", 0.0001)
-	check_near(player.volume_db, -12.0, "under the pause", 0.01)
+	check_near(player.volume_db, full - 12.0, "under the pause", 0.01)
 	check_eq(music.playing(), MusicDirector.FIGHT, "still on")
 	pause.set_paused(false)
 	_step(music, 0.1)
-	check_near(player.volume_db, 0.0, "back", 0.01)
+	check_near(player.volume_db, full, "back", 0.01)
 	check(audio.files.play(&"shot_wave"), "the drum's shot")
 	check(audio.files.is_ducking(), "control: the effects dip under it")
 	_step(music, 0.05)
-	check_near(player.volume_db, 0.0, "§13.11 the music not", 0.01)
+	check_near(player.volume_db, full, "§13.11 the music not", 0.01)
 	return true
 
 
@@ -165,4 +165,22 @@ func test_a_track_with_no_file_is_silent_not_an_error() -> bool:
 	await frames(1)
 	music.call(&"_want", &"no_such_track", true)
 	check(music.player_of(&"no_such_track") == null, "§13.11 no file: nothing, no ERROR")
+	return true
+
+
+## Task 48.2 (the author: «настроить баланс звука музыки и эффектов»): each track at
+## its kind's loudness from its own - a fight's -23, the shelter's -27, the menu's -18
+## (integrated LUFS) - under the blows' -19.
+func test_each_track_at_its_kind_s_loudness() -> bool:
+	var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
+	check_near(MusicDirector.tuned(&"music/fight_lufs"), -23.0, "48.2 a fight's -23 (the lead: «не душим её»)", 0.0001)
+	check_near(MusicDirector.tuned(&"music/shelter_lufs"), -27.0, "the shelter's -27", 0.0001)
+	check_near(MusicDirector.tuned(&"music/menu_lufs"), -18.0, "the menu's -18", 0.0001)
+	for id: StringName in MusicDirector.TRACKS:
+		if not MusicDirector.is_there(id):
+			continue
+		check(own.has(id), "`%s` measured (tools/audio/levels.py --write)" % id)
+		var kind := -18.0 if id == MusicDirector.MENU else (-27.0 if id == MusicDirector.SHELTER else -23.0)
+		check_near(float(own.get(id, 0.0)) + MusicDirector.level_db(id), kind, "`%s` brought to its kind's" % id, 0.01)
+	check(float(own[MusicDirector.FIGHT]) > -20.0, "control: the fight's own louder than that (%.1f)" % float(own[MusicDirector.FIGHT]))
 	return true

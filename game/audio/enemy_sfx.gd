@@ -163,10 +163,11 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"host_applause": [2, W, 0.8, BOSSES, ""],
 	&"host_silence": [1, W, 0.6, BOSSES, ""],
 }
-## Rules §13.4 (the author's mix, 47.7): a windup or a step sounds WINDUP_DB under
-## its blow - its level's default its blow's (the knob `sfx/<id>` moves it); and
+## Rules §13.4 (the author's mix, 47.7): a windup or a step sounds under its blow -
+## by its class's level since 48.2 (audio/sfx_levels.gd: windups -25, steps -31
+## against the blows' -19), so no more dip of its own (the lead: WINDUP_DB 0); and
 ## farther than `audio/far_m` from the hero it is not played at all.
-const WINDUP_DB := -6.0
+const WINDUP_DB := 0.0
 const WINDUP_OF: Dictionary[StringName, StringName] = {
 	&"creep_windup": &"creep_hit", &"brute_slam_windup": &"brute_slam", &"brute_piston_windup": &"brute_piston_hit",
 	&"brute_charge_windup": &"brute_charge_hit", &"brute_step": &"brute_slam", &"loader_aim": &"loader_ram",

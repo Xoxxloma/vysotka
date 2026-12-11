@@ -25,12 +25,19 @@ func _stand_in(files: SfxPlayer, ids: Array[StringName]) -> void:
 		streams[id] = files.streams_of(&"fist_hit")
 
 
+## Since 48.2 by their classes' levels (audio/sfx_levels.gd: what each is brought to),
+## no dip of their own.
 func test_a_windup_and_a_step_6_db_under_their_blow() -> bool:
+	var target: Dictionary = SfxPlayer.LEVEL_TABLE.TARGET
+	var pairs := 0
 	for id: StringName in SfxPlayer.ENEMY.WINDUP_OF:
 		var blow: StringName = SfxPlayer.ENEMY.WINDUP_OF[id]
 		check(not SfxPlayer.entry(blow).is_empty(), "control: %s's blow %s is a sound" % [id, blow])
-		var under := linear_to_db(float(SfxPlayer.entry(id)[4])) - linear_to_db(float(SfxPlayer.entry(blow)[4]))
-		check_near(under, -6.0, "§13.4 %s 6 dB under %s" % [id, blow], 0.01)
+		if target.has(id) and target.has(blow):
+			pairs += 1
+			check(float(target[id]) <= float(target[blow]) - 6.0 + 0.01, "§13.4 %s (%.0f) at least 6 dB under %s (%.0f)" % [id, target[id], blow, target[blow]])
+	check(pairs >= 10, "control: the pairs with files (%d)" % pairs)
+	check_near(SfxPlayer.ENEMY.WINDUP_DB, 0.0, "48.2 (the lead): no dip of their own", 0.0001)
 	check(SfxPlayer.ENEMY.WINDUP_OF.has(&"creep_windup") and SfxPlayer.ENEMY.WINDUP_OF.has(&"brute_step"), "control: the creep's windup, the brute's step")
 	return true
 

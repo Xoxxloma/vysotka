@@ -9,7 +9,12 @@
 ##   and the roof's core falling the same); out of a fight no music - the place's
 ##   ambience (§13.4).
 ## - The shelter (the basement) and the neighbours' rooms (a tier's event room):
-##   shelter_calm, quiet (`music/shelter_db`).
+##   shelter_calm, quiet.
+## - Task 48.2 (the author: «настроить баланс звука музыки и эффектов»): each track
+##   brought to its kind's loudness - a fight's `music/fight_lufs` (under the blows'
+##   -19, the lead: «не душим её»), the shelter's `music/shelter_lufs`, the menu's
+##   `music/menu_lufs` - from its own (SfxPlayer.LEVEL_TABLE.MUSIC_LUFS, measured by
+##   tools/audio/levels.py); the «Музыка» slider over that.
 ## - The pause menu: `music/pause_db` under. The drum's shot never dips it
 ##   (SfxPlayer's duck is its own voices'). Psychosis spoils it by the buses'
 ##   effects (AudioBuses.PSYCHOSIS_BUSES); its level is the «Музыка» slider (the bus's).
@@ -32,7 +37,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"music/fade_out": 3.0,
 	&"music/pause_db": -12.0,
 	## The shelter's calm under the rest (the lead: «тихо»).
-	&"music/shelter_db": -6.0,
+	## Task 48.2 (the lead): the tracks' loudness (integrated LUFS) by kind.
+	&"music/fight_lufs": -23.0,
+	&"music/shelter_lufs": -27.0,
+	&"music/menu_lufs": -18.0,
 }
 ## A fade at zero: the player's level.
 const SILENT_DB := -60.0
@@ -85,8 +93,7 @@ func _process(delta: float) -> void:
 		var fade := clampf(float(track["fade"]) + (step if on else -step), 0.0, 1.0)
 		track["fade"] = fade
 		var player := track["player"] as AudioStreamPlayer
-		var level := tuned(&"music/shelter_db") if id == SHELTER else 0.0
-		player.volume_db = dip + level + (linear_to_db(fade) if fade > 0.001 else SILENT_DB)
+		player.volume_db = dip + level_db(id) + (linear_to_db(fade) if fade > 0.001 else SILENT_DB)
 		if not on and fade <= 0.0:
 			player.stop()
 			player.queue_free()
@@ -118,6 +125,13 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictio
 	if info.get("type", &"") == TierPlan.BOSS and int(info.get("level", 1)) <= 1:
 		return TRIO if is_there(TRIO) else tier
 	return tier
+
+
+## Task 48.2: `id`'s level (dB) - its kind's loudness over its own (0 when unmeasured).
+static func level_db(id: StringName) -> float:
+	var kind := &"music/menu_lufs" if id == MENU else (&"music/shelter_lufs" if id == SHELTER else &"music/fight_lufs")
+	var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
+	return tuned(kind) - float(own[id]) if own.has(id) else 0.0
 
 
 ## `id`'s file is there.

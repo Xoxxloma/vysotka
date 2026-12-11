@@ -1,0 +1,272 @@
+"""Task 48.2 (the lead; rules 13.4): each sound's default level by its class.
+
+The generated files were all set to a peak of -1 dBFS, so a click, a step and a
+blast came out about as loud. Here every id's files are measured - the loudest
+400 ms, K-weighted as in LUFS (BS.1770's momentary loudness), a file shorter than
+400 ms padded with silence, the mean over its variants - and given the correction
+to its class's target: the default of its `sfx/<id>` knob (linear), F1 still
+moves it.
+
+    python tools/audio/levels.py [--root <dir with game/>] [--write] [--csv <file>]
+
+Prints the table (id, class, measured, correction, the old and the new level);
+--write writes game/audio/sfx_levels.gd (generated, LEVELS). The classes' targets
+are the lead's (docs/tasks/48_playtest_task48.md 48.2). The ambience's loops
+(amb_*) are not here: their level is the ambience's knobs (audio/amb_*_db).
+"""
+from __future__ import annotations
+
+import argparse
+import math
+import re
+import sys
+import wave
+from pathlib import Path
+
+import numpy as np
+import soundfile
+from scipy.signal import lfilter
+
+# The lead's targets, LUFS-like (momentary max).
+TARGETS = {
+    "big": -16.0,      # blasts, the bosses' blows and voices, a blow on the hero
+    "blows": -19.0,    # the hero's and the enemies' blows, deaths, the drum's shots
+    "windups": -25.0,  # windups, telegraphs, throws, whooshes
+    "ui": -26.0,       # the interface, pick-ups, the room's notices
+    "clicks": -30.0,   # the drum's clicks (charge, spin) and the marks
+    "steps": -31.0,    # steps
+    "loops": -24.0,    # a looped thing burning, humming, an aura
+}
+# The lead's own targets for some (11 Dec): the creep's lunge a whoosh, its windup the
+# most frequent windup; the clicks that came out louder; the signals that matter.
+OWN = {
+    "creep_lunge": -25.0, "creep_windup": -27.0, "charge_tick": -34.0, "dash_appear": -34.0,
+    "hero_heal": -22.0, "psy_threshold": -20.0, "rest_sigh": -26.0, "whistle": -16.0, "keys_flight": -20.0,
+}
+# The ambience's loops: each brought to this (integrated) before audio/amb_*_db.
+AMBIENCE_TARGET = -20.0
+# A correction past these is a file to look at, not a level to set.
+BOOST_MAX = 6.0
+CUT_MAX = -40.0
+WINDOW_SEC = 0.4
+HOP_SEC = 0.1
+
+ROW = re.compile(r'^\s*&"(\w+)":\s*\[(.*)\],?\s*(#.*)?$')
+
+
+def table(path: Path, name: str) -> dict[str, list[str]]:
+    """The rows of the const `name` dictionary in a GDScript file: id -> its fields."""
+    text = path.read_text(encoding="utf-8")
+    start = text.index("const %s" % name)
+    body = text[start:text.index("\n}", start)]
+    out: dict[str, list[str]] = {}
+    for line in body.splitlines()[1:]:
+        found = ROW.match(line)
+        if found:
+            out[found.group(1)] = [part.strip() for part in found.group(2).split(",")]
+    return out
+
+
+def names(path: Path, name: str) -> list[str]:
+    """The ids of a const array or of a dictionary's keys and values."""
+    text = path.read_text(encoding="utf-8")
+    start = text.index("const %s" % name)
+    end = text.index("]" if text[start:].split("=", 1)[1].strip().startswith("[") else "}", start)
+    return re.findall(r'&"(\w+)"', text[start:end])
+
+
+def k_filter(rate: int) -> tuple[tuple[np.ndarray, np.ndarray], tuple[np.ndarray, np.ndarray]]:
+    """BS.1770's K-weighting at `rate` (pyloudnorm's design)."""
+    gain, q, fc = 3.99984385397, 0.7071752369554193, 1681.9744509555319
+    a_ = 10 ** (gain / 40.0)
+    w0 = 2 * math.pi * fc / rate
+    alpha = math.sin(w0) / (2 * q)
+    cos = math.cos(w0)
+    shelf_b = np.array([a_ * ((a_ + 1) + (a_ - 1) * cos + 2 * math.sqrt(a_) * alpha),
+                        -2 * a_ * ((a_ - 1) + (a_ + 1) * cos),
+                        a_ * ((a_ + 1) + (a_ - 1) * cos - 2 * math.sqrt(a_) * alpha)])
+    shelf_a = np.array([(a_ + 1) - (a_ - 1) * cos + 2 * math.sqrt(a_) * alpha,
+                        2 * ((a_ - 1) - (a_ + 1) * cos),
+                        (a_ + 1) - (a_ - 1) * cos - 2 * math.sqrt(a_) * alpha])
+    q, fc = 0.5003270373253953, 38.13547087613982
+    w0 = 2 * math.pi * fc / rate
+    alpha = math.sin(w0) / (2 * q)
+    cos = math.cos(w0)
+    pass_b = np.array([(1 + cos) / 2, -(1 + cos), (1 + cos) / 2])
+    pass_a = np.array([1 + alpha, -2 * cos, 1 - alpha])
+    return (shelf_b / shelf_a[0], shelf_a / shelf_a[0]), (pass_b / pass_a[0], pass_a / pass_a[0])
+
+
+def loudness(path: Path) -> float:
+    """The file's loudest 400 ms, LUFS-like (K-weighted mean square, -0.691 dB)."""
+    with wave.open(str(path)) as source:
+        rate, width, channels = source.getframerate(), source.getsampwidth(), source.getnchannels()
+        raw = source.readframes(source.getnframes())
+    kinds = {1: np.uint8, 2: np.int16, 4: np.int32}
+    samples = np.frombuffer(raw, dtype=kinds[width]).astype(np.float64)
+    if width == 1:
+        samples = (samples - 128.0) / 128.0
+    else:
+        samples /= float(2 ** (8 * width - 1))
+    samples = samples.reshape(-1, channels)
+    shelf, high = k_filter(rate)
+    weighted = lfilter(high[0], high[1], lfilter(shelf[0], shelf[1], samples, axis=0), axis=0)
+    window = int(WINDOW_SEC * rate)
+    hop = int(HOP_SEC * rate)
+    if weighted.shape[0] < window:
+        weighted = np.vstack([weighted, np.zeros((window - weighted.shape[0], channels))])
+    power = (weighted ** 2).sum(axis=1)
+    sums = np.concatenate([[0.0], np.cumsum(power)])
+    starts = np.arange(0, weighted.shape[0] - window + 1, hop)
+    loudest = max(float(sums[s + window] - sums[s]) / window for s in starts)
+    return -0.691 + 10.0 * math.log10(max(loudest, 1e-12))
+
+
+def integrated(path: Path) -> float:
+    """The file's integrated loudness (BS.1770: 400 ms blocks, gated at -70 and -10)."""
+    data, rate = soundfile.read(str(path), always_2d=True)
+    shelf, high = k_filter(rate)
+    weighted = lfilter(high[0], high[1], lfilter(shelf[0], shelf[1], data, axis=0), axis=0)
+    window, hop = int(WINDOW_SEC * rate), int(HOP_SEC * rate)
+    power = (weighted ** 2).sum(axis=1)
+    sums = np.concatenate([[0.0], np.cumsum(power)])
+    blocks = np.array([(sums[s + window] - sums[s]) / window for s in range(0, max(len(power) - window, 0) + 1, hop)])
+    blocks = blocks[-0.691 + 10 * np.log10(np.maximum(blocks, 1e-12)) > -70.0]
+    if blocks.size == 0:
+        return -70.0
+    relative = -0.691 + 10 * math.log10(blocks.mean()) - 10.0
+    kept = blocks[-0.691 + 10 * np.log10(blocks) > relative]
+    return -0.691 + 10 * math.log10(kept.mean())
+
+
+def classify(sound: str, row_group: str, groups: dict[str, set[str]]) -> tuple[str, bool]:
+    """Its class and whether that was a judgement call (shown to the lead)."""
+    if sound.startswith("step_") or sound in ("brute_step", "wet_steps"):
+        return "steps", False
+    if sound in groups["clicks"]:
+        return "clicks", False
+    if row_group == "marks" or sound == "spawn_mark":
+        return "clicks", sound not in groups["enemy_marks"] and sound != "spawn_mark"
+    if row_group == "loops":
+        return "loops", True
+    # A windup is a windup, a boss's too (rules 13.4: under its blow).
+    if sound in groups["windups"] or sound.endswith(("_windup", "_aim", "_wick")):
+        return "windups", sound in groups["windups_disputed"]
+    if sound in groups["big"] or "blast" in sound or row_group == "bosses":
+        return "big", row_group == "bosses" and sound in groups["boss_soft"]
+    if sound in groups["ui"]:
+        return "ui", sound in groups["ui_disputed"]
+    if row_group in ("blows", "deaths") or sound in groups["blows"] or sound.endswith(("_shot", "_cast", "_hit", "_death")):
+        return "blows", sound in groups["blows_disputed"]
+    return "blows", True
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--csv", default="")
+    args = parser.parse_args()
+    game = Path(args.root) / "game"
+    audio = game / "audio"
+    player = audio / "sfx_player.gd"
+    more = audio / "more_sfx.gd"
+    enemy = audio / "enemy_sfx.gd"
+    rows: dict[str, tuple[str, str, float, str]] = {}  # id -> folder, stem, level, group
+    group_of = dict(re.findall(r'&"(\w+)": &"(\w+)"', player.read_text(encoding="utf-8").split("const GROUP_OF")[1].split("}")[0]))
+    for sound, fields in table(player, "SOUNDS").items():
+        rows[sound] = (fields[0].strip('"'), sound, float(fields[3]), group_of.get(sound, ""))
+    for sound, fields in table(more, "SOUNDS").items():
+        rows[sound] = (fields[0].strip('"'), sound, float(fields[3]), fields[4].strip('&"'))
+    enemy_groups = {"MARKS": "marks", "BLOWS": "blows", "DEATHS": "deaths", "BOSSES": "bosses", "LOOPS": "loops"}
+    for sound, fields in table(enemy, "SOUNDS").items():
+        stem = fields[4].strip('"') or sound
+        # A borrowed file (the Host's copy: the hero's) lies in its owner's folder.
+        folder = rows[stem][0] if stem in rows else "enemies"
+        rows[sound] = (folder, stem, float(fields[2]), enemy_groups.get(fields[3], fields[3]))
+    windup_of = names(enemy, "WINDUP_OF")[0::2]
+    groups = {
+        "clicks": {"charge_tick", "q_spin", "drum_ready", "cursed_next", "misfire", "aim_open", "drum_denied",
+                   "board_tick", "five_year_stack", "card_hover", "menu_move"},
+        "enemy_marks": {s for s, r in rows.items() if r[3] == "marks" and r[0] == "enemies"},
+        "big": set(names(enemy, "HERO_HITS")) | {"hurt", "hero_death", "hero_fall", "hero_seized", "hero_knocked",
+                                                  "psy_breakdown", "brute_armor_break"},
+        "boss_soft": {"whistle", "keys_flight", "boss_step"},
+        "windups": set(windup_of) | {"fist_swing", "copy_swing", "dash", "dash_appear", "grab", "throw", "grab_refused",
+                                     "shooter_aim", "bottle_wick", "loader_aim", "strike_broken", "slowtime_end"},
+        "windups_disputed": {"fist_swing", "dash", "dash_appear", "strike_broken", "slowtime_end"},
+        "ui": {s for s, r in rows.items() if r[0] == "ui"} | {"module_pick", "casing_absorb", "room_clear", "door_wood",
+                                                            "door_stairs", "vent_grate", "decree_on", "wave_start",
+                                                            "hero_heal", "rest_sigh", "screen_block", "module_install",
+                                                            "psy_threshold", "neverov_armed", "plan_full"},
+        "ui_disputed": {"room_clear", "wave_start", "decree_on", "hero_heal", "rest_sigh", "psy_threshold",
+                        "door_wood", "door_stairs", "vent_grate", "screen_block", "neverov_armed", "plan_full"},
+        "blows": {"fist_hit", "finisher_hit", "strike_uncharged", "hero_stun", "counter_stun"} | set(names(player, "SHOTS")),
+        "blows_disputed": {"hero_stun", "counter_stun"},
+    }
+    out = []
+    for sound in sorted(rows):
+        folder, stem, old, row_group = rows[sound]
+        files = sorted((audio / "sfx" / folder).glob("%s_0[1-6].wav" % stem))
+        if not files:
+            continue
+        if folder == "ambience":
+            measured = sum(integrated(f) for f in files) / len(files)
+            kind, disputed, target = "ambience", False, AMBIENCE_TARGET
+        else:
+            measured = sum(loudness(f) for f in files) / len(files)
+            kind, disputed = classify(sound, row_group, groups)
+            target = OWN.get(sound, TARGETS[kind])
+            kind = "own" if sound in OWN else kind
+        correction = target - measured
+        flag = ""
+        if correction > BOOST_MAX or correction < CUT_MAX:
+            flag = "FILE?"
+            correction = max(min(correction, BOOST_MAX), CUT_MAX)
+        old_db = 20.0 * math.log10(max(old, 1e-6))
+        out.append((sound, kind, disputed, len(files), measured, old_db, correction, flag, target))
+    print("%-24s %-8s %2s %3s %8s %8s %8s %8s %s" % ("id", "class", "?", "n", "loud", "old_db", "new_db", "heard", "flag"))
+    for sound, kind, disputed, count, measured, old_db, new_db, flag, _target in out:
+        print("%-24s %-8s %2s %3d %8.1f %8.1f %8.1f %8.1f %s" % (
+            sound, kind, "?" if disputed else "", count, measured, old_db, new_db, measured + new_db, flag))
+    if args.csv:
+        with open(args.csv, "w", encoding="utf-8", newline="") as sheet:
+            sheet.write("id,class,disputed,files,loudness,old_db,old_heard,new_db,new_heard,flag\n")
+            for sound, kind, disputed, count, measured, old_db, new_db, flag, _target in out:
+                sheet.write("%s,%s,%d,%d,%.1f,%.1f,%.1f,%.1f,%.1f,%s\n" % (
+                    sound, kind, disputed, count, measured, old_db, measured + old_db, new_db, measured + new_db, flag))
+    music = {path.stem: integrated(path) for path in sorted((audio / "music").glob("*.mp3"))}
+    for name, value in music.items():
+        print("music %-22s %6.1f" % (name, value))
+    if args.write:
+        lines = [
+            "## Generated by tools/audio/levels.py (task 48.2, rules §13.4) - do not edit by hand;",
+            "## rerun it after new files (test_levels48 finds an id with files and no level).",
+            "## LEVELS: each sound's default level (linear, its `sfx/<id>` knob's default) - its",
+            "## files' loudest 400 ms (LUFS-like) brought to TARGET, its class's (the ambience's",
+            "## loops: integrated, before audio/amb_*_db). MUSIC_LUFS: each track's integrated",
+            "## loudness (MusicDirector brings it to music/*_lufs).",
+            "extends RefCounted",
+            "",
+            "const LEVELS: Dictionary[StringName, float] = {",
+        ]
+        for sound, _kind, _disputed, _count, _measured, _old_db, new_db, _flag, _target in out:
+            lines.append('\t&"%s": %.3f,' % (sound, 10.0 ** (new_db / 20.0)))
+        lines.append("}")
+        lines.append("const TARGET: Dictionary[StringName, float] = {")
+        for sound, _kind, _disputed, _count, _measured, _old_db, _new_db, _flag, target in out:
+            lines.append('\t&"%s": %.1f,' % (sound, target))
+        lines.append("}")
+        lines.append("const MUSIC_LUFS: Dictionary[StringName, float] = {")
+        for name, value in music.items():
+            lines.append('\t&"%s": %.1f,' % (name, value))
+        lines.append("}")
+        target = audio / "sfx_levels.gd"
+        with open(target, "w", encoding="utf-8", newline="") as script:
+            script.write("\n".join(lines) + "\n")
+        print("wrote %s (%d levels)" % (target, len(out)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

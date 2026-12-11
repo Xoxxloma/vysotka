@@ -1,14 +1,20 @@
 ## Task 47.7b (QA's list docs/tasks/47_sounds_rest.md; the lead's names): the hero's,
 ## the world's and the interface's sounds on Events' signals; the hero's steps on the
-## floor of the place, every STEP_EVERY metres he walks; the room's ambience by its
+## floor of the place, one a stride (stride_of()); the room's ambience by its
 ## place (SfxPlayer.set_ambience). AudioDirector's child; silent where a file is not
 ## there yet (SfxPlayer).
 extends Node
 
 const MORE := preload("res://audio/more_sfx.gd")
-## No. 1: a step every this many metres the hero walks (a jump of more in a frame is
-## a teleport, no step).
-const STEP_EVERY := 0.75
+## No. 1, task 48.2 (the author: «бег ГГ ... не сильно похоже на звук бега»; it was a
+## step every 0.75 m - 9 a second at a run): a step a stride, `steps/stride_run_m` at
+## the run's speed (player/speed), `steps/stride_walk_m` at the shelter's walk
+## (hero/shelter_speed), between them by his speed - about 4 a second running, 3
+## walking. A jump of more than TELEPORT in a frame is a teleport, no step.
+const TUNING: Dictionary[StringName, float] = {
+	&"steps/stride_run_m": 1.6,
+	&"steps/stride_walk_m": 0.9,
+}
 const TELEPORT := 2.0
 ## No. 52: the psychosis' thresholds crossed upward.
 const THRESHOLDS: Array[float] = [40.0, 70.0]
@@ -148,8 +154,8 @@ func _on_door_taken(kind: StringName) -> void:
 	files.play(MORE.DOORS.get(kind, &"door_wood"))
 
 
-## No. 1-5: a step every STEP_EVERY metres the hero walks on the floor - its sound by
-## the place's floor, the water's where the flood or a wet spot holds him.
+## No. 1-5: a step a stride the hero walks on the floor - its sound by the place's
+## floor, the water's where the flood or a wet spot holds him.
 func _step(layout: RoomLayout) -> void:
 	var hero := get_tree().get_first_node_in_group(&"player") as Node3D
 	if hero == null or not hero.is_inside_tree():
@@ -161,10 +167,24 @@ func _step(layout: RoomLayout) -> void:
 		return
 	_walked += Vector2(at.x - _last_at.x, at.z - _last_at.z).length()
 	_last_at = at
-	if _walked < STEP_EVERY:
+	var body := hero as CharacterBody3D
+	if _walked < stride_of(Vector2(body.velocity.x, body.velocity.z).length() if body != null else INF):
 		return
 	_walked = 0.0
 	files.play(step_of(layout, at, self))
+
+
+## Task 48.2: the stride at `speed` (m/s): the walk's at the shelter's pace and under,
+## the run's at the run's and over, between them in proportion.
+static func stride_of(speed: float) -> float:
+	var walk := Tuning.f(&"hero/shelter_speed", Player.TUNING_DEFAULTS[&"hero/shelter_speed"])
+	var run := Tuning.f(&"player/speed", Player.TUNING_DEFAULTS[&"player/speed"])
+	var share := clampf(inverse_lerp(walk, run, speed), 0.0, 1.0) if run > walk else 1.0
+	return lerpf(tuned(&"steps/stride_walk_m"), tuned(&"steps/stride_run_m"), share)
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
 
 
 ## The step's sound on the floor of `layout` at `at`.
