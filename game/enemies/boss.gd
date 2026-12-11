@@ -830,6 +830,7 @@ func _tick(delta: float) -> void:
 
 
 func _enter(next: State, seconds: float) -> void:
+	Events.sfx_loop.emit(&"cleaner_charge_run_loop", self, next == State.CHARGE)  # Task 47.7, No. 102.
 	state = next
 	_state_left = seconds
 	if next != State.WINDUP:
@@ -903,7 +904,7 @@ func _glitch(reason: StringName, to: StringName = &"") -> void:
 	_anim_old_place = _tools[_next_persona].position
 	_anim_old_turn = _tools[_next_persona].rotation
 	_paint(true)
-	_figure._sound(&"drum_glitch")
+	_figure._sound(&"drum_glitch", &"trio_persona_change")
 	_anim_cues = 0
 	# §8г.17 (task 12): no clip of the library - the pose she was caught in
 	# sticks, the noise bursts over her to anim_shudder_end.
@@ -972,6 +973,7 @@ func check_may() -> bool:
 
 
 func _windup(blow: StringName) -> void:
+	Events.sfx.emit(&"boss_windup", global_position)  # Task 47.7, No. 85.
 	_fresh = false
 	_aim = aim_way if aim_way != Vector3.ZERO else direction_to_target()
 	aim_way = Vector3.ZERO
@@ -1048,8 +1050,7 @@ func _draw_windup() -> void:
 
 func _strike(blow: StringName) -> void:
 	var recover := tune(&"boss/recover")
-	if blow != LADLE or _combo_left <= 1:
-		_figure._voice()
+	_figure._voice(blow, blow != LADLE or _combo_left <= 1)
 	match blow:
 		LADLE:
 			_ladle_hit()
@@ -1884,7 +1885,7 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 	if look != null and _tool_place.get(persona, &"") == &"hand":
 		# The author: empty hands in the finale too.
 		_figure._put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)
-	_figure._sound(&"drum_glitch")
+	_figure._sound(&"drum_glitch", &"trash_chute_fall")
 	# No body while she is dragged to the chute: the rail round it would hold her.
 	var shape := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
 	if shape != null:

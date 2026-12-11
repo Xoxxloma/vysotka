@@ -95,6 +95,7 @@ func guard_hit(hit: HitInfo) -> bool:
 
 ## A blow of the fists taken: the band flashes, «ЩИТ» over it (the eye pass of task 10).
 func _clank() -> void:
+	Events.sfx.emit(&"shield_block", global_position)  # Task 47.7, No. 81.
 	_clank_left = Guards.FLASH_SEC
 	_material.albedo_color.a = CLANK_ALPHA
 	if not is_instance_valid(_word) and is_instance_valid(_enemy):

@@ -179,6 +179,8 @@ func _physics_process(delta: float) -> void:
 	if phase == Phase.WARN and left <= 0.0:
 		phase = Phase.FIELD
 		left = tuned(&"fixer/zone_sec")
+		# Task 47.7 (No. 72): its interference's hum while it stands (gone with it).
+		Events.sfx_loop.emit(&"fixer_zone_loop", self, true)
 		_show()
 	elif phase == Phase.FIELD and left <= 0.0:
 		cancel()

@@ -114,7 +114,14 @@ func _physics_process(delta: float) -> void:
 	var collider: Variant = hit.get("collider")
 	if collider is Hurtbox:
 		_strike(collider as Hurtbox)
+	# Task 47.7 (Nos. 52, 94): its hit - the hero, a wall, a shield (a knife its own).
+	Events.sfx.emit(_hit_sound(), hit.get("position", global_position))
 	queue_free()
+
+
+## Task 47.7: the sound of its hit.
+func _hit_sound() -> StringName:
+	return &"rivet_hit"
 
 
 ## Metres it has flown.

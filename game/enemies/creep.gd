@@ -24,6 +24,9 @@ class_name Creep
 extends Enemy
 
 enum State { IDLE, CHASE, WINDUP, LUNGE, RECOVERY, CIRCLE, FEINT }
+## Task 47.7 (QA's list Nos. 11, 12, 14; the shock worker's the same): the sounds of
+## its states as it enters them.
+const STATE_SOUNDS: Dictionary[State, StringName] = {State.WINDUP: &"creep_windup", State.LUNGE: &"creep_lunge", State.FEINT: &"creep_feint"}
 
 const TUNING: Dictionary[StringName, float] = {
 	&"creep/hp": 30.0,
@@ -213,11 +216,16 @@ func _note_cut() -> void:
 
 ## Stunned, grabbed or thrown: whatever it was doing is dropped.
 func _interrupt() -> void:
+	# Task 47.7 (No. 15): a windup or a lunge broken off.
+	if state == State.WINDUP or state == State.LUNGE:
+		Events.sfx.emit(&"creep_broken", global_position)
 	_enter(State.IDLE)
 
 
 func _enter(next: State) -> void:
 	state = next
+	if STATE_SOUNDS.has(next):
+		Events.sfx.emit(STATE_SOUNDS[next], global_position)
 	# The token is the attack's: out of the windup and the lunge it goes back.
 	if next != State.WINDUP and next != State.LUNGE:
 		AttackTokens.release(self)
@@ -372,6 +380,8 @@ func _strike() -> void:
 			continue
 		_struck.append(found)
 		found.take_hit(hit)
+		# Task 47.7 (Nos. 13, 18): its blow on the hero - the shock worker's heavier.
+		Events.sfx.emit(&"shock_hit" if role == Tiers.SHOCK else &"creep_hit", global_position)
 
 
 func _half_arc() -> float:

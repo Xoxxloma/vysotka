@@ -82,6 +82,7 @@ func light() -> void:
 		return
 	_fuse_left = maxf(tune(&"kamikaze/fuse"), 0.001)
 	state = State.LIT
+	Events.sfx.emit(&"kamikaze_fuse", global_position)  # Task 47.7, No. 48.
 	stop()
 	_draw_fuse()
 

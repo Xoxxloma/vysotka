@@ -41,6 +41,8 @@ class_name Loader
 extends Brute
 
 const ROLE := &"loader"
+## Task 47.7 (QA's list Nos. 36, 37): its aim and its ram as it enters them.
+const STATE_SOUNDS_OWN := {State.CHARGE_WINDUP: &"loader_aim", State.CHARGE: &"loader_ram"}
 const TUNING_OWN: Dictionary[StringName, float] = {
 	&"loader/hp": 120.0,
 	&"loader/speed": 6.0,
@@ -178,6 +180,11 @@ func guard_hit(hit: HitInfo) -> bool:
 ## A thrown body stops at it; in its ram the hazards take it (EnvTarget.accepts).
 func stops_thrown() -> bool:
 	return state != State.CHARGE
+
+
+## Task 47.7: its own sounds of its states (Brute's are the brute's).
+func _state_sounds() -> Dictionary:
+	return STATE_SOUNDS_OWN
 
 
 func _physics_process(delta: float) -> void:
@@ -328,6 +335,7 @@ func _strike_hero() -> bool:
 			continue
 		_charge_struck[id] = true
 		found.take_hit(_ram_hit(found.global_position))
+		Events.sfx.emit(&"loader_hit", found.global_position)  # Task 47.7, No. 38.
 		Events.camera_shake_requested.emit(CHARGE_SHAKE)
 		return true
 	return false
@@ -429,6 +437,7 @@ func _throw_down() -> void:
 	var hero := _release_hold()
 	if hero == null or not is_instance_valid(hero):
 		return
+	Events.sfx.emit(&"loader_drop", hero.global_position)  # Task 47.7, No. 41.
 	var at := flat(_toss_point())
 	hero.release_seized(at)
 	hero.hurtbox.take_hit(HitInfo.make(tune(&"loader/lift_damage"), HitInfo.KIND_AREA, self, -_grab_direction, 0.0, GRAB_TAG))
@@ -476,6 +485,7 @@ func _hazard_met() -> bool:
 
 ## Into a wall head on: the brute's crash, stunned loader/stun, open to ×2.
 func _crash(at: Vector3) -> void:
+	Events.sfx.emit(&"loader_crash", at)  # Task 47.7, No. 39.
 	stop()
 	_enter(State.IDLE)
 	DustCloud.puff(at, get_parent())
@@ -486,6 +496,7 @@ func _crash(at: Vector3) -> void:
 ## Its ram run out on the open floor (§8яв.3а): a skid and dust, stunned
 ## loader/skid 1 s, its back open - no ×2.
 func _skid() -> void:
+	Events.sfx.emit(&"loader_skid", global_position)  # Task 47.7, No. 40.
 	stop()
 	_enter(State.IDLE)
 	DustCloud.puff(global_position, get_parent())

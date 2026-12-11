@@ -123,6 +123,8 @@ func _show_growth() -> void:
 	if is_equal_approx(grown, _shown_growth):
 		return
 	_shown_growth = grown
+	# Task 47.7 (No. 19): the plan's counter ticks up.
+	Events.sfx.emit(&"shock_plan", global_position)
 	var share := growth_share()
 	_overlay.albedo_color = Color(Palette.DANGER, RED_MAX * share)
 	if visual != null:

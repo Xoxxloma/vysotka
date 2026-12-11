@@ -168,6 +168,9 @@ func _enter(next: State) -> void:
 		State.LEAP:
 			stop()
 			separation_enabled = false
+			# Task 47.7 (Nos. 44-45): the spring's launch and the whistle down from above.
+			Events.sfx.emit(&"jumper_leap", global_position)
+			Events.sfx.emit(&"jumper_fall", global_position)
 			_leap_from = flat(global_position)
 			_aim = flat(target.global_position)
 			_leap_total = maxf(tune(&"jumper/aim_follow") + tune(&"jumper/aim_lock"), 0.05)
@@ -243,6 +246,7 @@ func _draw_aim() -> void:
 ## The landing: the hero in the circle takes its blow; then the window. Its
 ## target gone mid-flight - it lands on no one.
 func _land() -> void:
+	Events.sfx.emit(&"jumper_land", global_position)  # Task 47.7, No. 46.
 	velocity = Vector3.ZERO
 	_restore_body()
 	var at := flat(global_position)

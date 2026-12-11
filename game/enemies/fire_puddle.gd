@@ -49,6 +49,12 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	top_level = true
 	global_transform = Transform3D.IDENTITY
+	# Task 47.7 (No. 57): its fire's loop where it burns (gone with it).
+	var heard := Node3D.new()
+	heard.name = "Heard"
+	add_child(heard)
+	heard.position = centre
+	Events.sfx_loop.emit(&"fire_loop", heard, true)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_next_tick = Shooter.tuned(&"shooter/puddle_tick")
 	# §7а (the lead on 35.6's frames): a lying zone in its material - burning fuel,

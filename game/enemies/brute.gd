@@ -32,6 +32,13 @@ class_name Brute
 extends Enemy
 
 enum State { IDLE, CHASE, TELEGRAPH, RECOVERY, PISTON, JAMMED, CHARGE_WINDUP, CHARGE, GRAB_WINDUP, GRAB_HOLD }
+## Task 47.7 (QA's list Nos. 21, 25, 27): the sounds of its states as it enters them
+## (the windups of the piston and the charge: Events' own, AudioDirector's); the
+## loader, its kind, says its own (_state_sounds()). Untyped: QA's knob lookup asks
+## this file's dictionaries by a knob's name.
+const STATE_SOUNDS := {State.TELEGRAPH: &"brute_slam_windup", State.JAMMED: &"brute_jammed", State.CHARGE: &"brute_charge_run"}
+## No. 34: a heavy step every this many metres walked.
+const STEP_EVERY := 1.6
 
 const TUNING: Dictionary[StringName, float] = {
 	&"brute/hp": 120.0,
@@ -137,6 +144,8 @@ var _charge_reach: float = 0.0
 var _charge_travelled: float = 0.0
 var _charge_last_at: Vector3 = Vector3.ZERO
 var _charge_struck: Dictionary[int, bool] = {}
+## Task 47.7: metres walked since its last step's sound.
+var _walked: float = 0.0
 var _charge_cooldown_left: float = 0.0
 ## The grab: which way it reaches (fixed as the windup begins), the hero held.
 var _grab_direction: Vector3 = Vector3.FORWARD
@@ -321,6 +330,11 @@ func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_charge_cooldown_left = maxf(_charge_cooldown_left - delta, 0.0)
 	super._physics_process(delta)
+	# Task 47.7 (No. 34): heard far off by its steps (the loader rolls).
+	_walked += flat(velocity).length() * delta if role == &"brute" else 0.0
+	if _walked >= STEP_EVERY:
+		_walked = 0.0
+		Events.sfx.emit(&"brute_step", global_position)
 
 
 func _tick(delta: float) -> void:
@@ -402,6 +416,7 @@ func _tick(delta: float) -> void:
 func _enter(next: State) -> void:
 	var was := state
 	state = next
+	Events.sfx.emit(_state_sounds().get(next, &""), global_position)  # Task 47.7 (&"": none).
 	if was == State.GRAB_HOLD and next != State.GRAB_HOLD:
 		# Out of the hold by any way but its slam (its target lost, a crash): a hero
 		# still in its hands is let go on the floor where he is - never left hanging
@@ -498,6 +513,7 @@ func _seize() -> bool:
 		return false
 	if not hero.seize(self, tune(&"brute/grab_hold")):
 		return false
+	Events.sfx.emit(&"brute_grab" if role == &"brute" else &"loader_lift", global_position)  # Task 47.7, Nos. 30, 41.
 	_held = hero
 	# Held in its hands, close to its chest: their bodies do not push apart.
 	add_collision_exception_with(hero)
@@ -542,6 +558,7 @@ func _throw_down() -> void:
 	var hero := _release_hold()
 	if hero == null or not is_instance_valid(hero):
 		return
+	Events.sfx.emit(&"brute_throw_down", hero.global_position)  # Task 47.7, No. 31.
 	# Where he was held down (by the clip's hands or the code's lift).
 	var at := flat(hero.global_position)
 	hero.release_seized(at)
@@ -569,7 +586,13 @@ func _draw_circle() -> void:
 	telegraph.show_blast(_slam_centre, _slam_outline, _zone(&"brute/slam_radius"), done)
 
 
+## Task 47.7: the sounds of its states by its kind (the loader's own).
+func _state_sounds() -> Dictionary:
+	return STATE_SOUNDS
+
+
 func _slam() -> void:
+	Events.sfx.emit(&"brute_slam", _slam_centre)  # Task 47.7, No. 22.
 	for found in player_hurtboxes_near(_slam_centre, _zone(&"brute/slam_radius")):
 		found.take_hit(_slam_hit(found.global_position))
 	# On the Bottom the slam hurts the brute's own as well, pushing them outward
@@ -593,6 +616,7 @@ func _draw_strip() -> void:
 ## The blow of the piston: everybody in the strip and not behind a wall, the
 ## brute's own too (rules §7), damage and a push along the strip.
 func _piston() -> void:
+	Events.sfx.emit(&"brute_piston_hit", global_position)  # Task 47.7, No. 24.
 	var length := tune(&"brute/piston_length")
 	var middle := _piston_from + _piston_direction * length * 0.5
 	var reach := Vector2(length * 0.5, _zone(&"brute/piston_width") * 0.5).length()
@@ -732,6 +756,7 @@ func _wall_met() -> Vector3:
 
 ## Into a wall: the dust, the shake, and it is stunned for brute/charge_stun.
 func _crash(at: Vector3) -> void:
+	Events.sfx.emit(&"brute_wall_crash", at)  # Task 47.7, No. 29.
 	stop()
 	_enter(State.IDLE)
 	DustCloud.puff(at, get_parent())
@@ -775,6 +800,7 @@ func _strike_around() -> void:
 ## The charge's blow on whoever stands at `at`: thrown aside, away from the
 ## line, and on along the run.
 func _charge_hit(at: Vector3) -> HitInfo:
+	Events.sfx.emit(&"brute_charge_hit", at)  # Task 47.7, No. 28.
 	var right := _charge_direction.cross(Vector3.UP)
 	var side := (flat(at) - flat(global_position)).dot(right)
 	var sign := 1.0 if side > 0.05 else (-1.0 if side < -0.05 else (1.0 if get_instance_id() % 2 == 0 else -1.0))

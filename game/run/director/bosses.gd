@@ -68,6 +68,7 @@ func _on_brigade_spawned(enemy: Node3D) -> void:
 		# Rules §8б.17 (task 44.4): its phases and its fall paid in scrap.
 		_watch_scrap(enemy)
 		(enemy as Brigade).fell.connect(_pay_scrap.bind(&"fall"))
+		SfxPlayer.ENEMY.listen_brigade(enemy)  # Task 47.7: its sounds by its signals.
 		# Rules §8у.7: its entrance as it comes in.
 		if d._tuned(&"boss2/intro") >= 0.5:
 			if d._brigade_intro != null and is_instance_valid(d._brigade_intro):

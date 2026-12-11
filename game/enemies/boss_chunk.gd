@@ -125,6 +125,7 @@ func is_lying() -> bool:
 
 
 func _land() -> void:
+	Events.sfx.emit(&"chunk_land", global_position)  # Task 47.7, No. 99.
 	_phase = Phase.LYING
 	_time = 0.0
 	_piece.position.y = 0.0
@@ -143,6 +144,7 @@ func _land() -> void:
 ## §8ян.8: its time up - no body, no block, out of the chunks; dust off it as
 ## it sinks (CRUMBLE_SEC).
 func _crumble() -> void:
+	Events.sfx.emit(&"chunk_crumble", global_position)  # Task 47.7, No. 100.
 	_phase = Phase.CRUMBLING
 	_time = 0.0
 	remove_from_group(GROUP)

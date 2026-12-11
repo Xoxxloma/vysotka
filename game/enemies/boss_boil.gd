@@ -147,6 +147,7 @@ class BoilDrop extends Node3D:
 	## Its boiling water on whoever is in its circle, then its puddle; the oldest
 	## of hers past the cap go.
 	func _splash() -> void:
+		Events.sfx.emit(&"boil_splash", spot)  # Task 47.7, No. 91.
 		var radius := boss.tune(&"boss/cook/boil_puddle_radius")
 		var damage := boss.tune(&"boss/cook/boil_damage")
 		for found in boss.player_hurtboxes_near(spot, radius):

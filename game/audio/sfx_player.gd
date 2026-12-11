@@ -10,6 +10,12 @@
 ## - The drum's shot (§13.5): the other sounds dip `audio/drum_duck_db` for
 ##   `audio/drum_duck_sec`.
 ## - The cursed chamber next (§13.8): a quiet loop while it is under the hammer.
+## - Task 47.7 (QA's list, rules §13.4 by the lead): the enemies' sounds by id
+##   (ENEMY: audio/enemy_sfx.gd) - an id whose file is not there is silent (a
+##   stand-in where the list names one), its files found as they come
+##   (<id>_01.wav to _06); the positional voices by group (GROUPS), the frequent
+##   never cutting the rare - the per-sound limits within them; looped sounds on
+##   their owners (start_loop), ended by stop_loop, the owner's death or its going.
 ## With the Dummy driver (headless) no voice starts, the books are kept: which
 ## voice is busy and till when (as AudioDirector does).
 class_name SfxPlayer
@@ -55,8 +61,30 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	# Task 35.6 (rules §8яп.5): the shooter's bottle - its glass, its fire's whoosh (tools/sfx/p35_recipe.json).
 	&"bottle_break": ["enemies", 1, AudioBuses.ENEMIES, true, 0.85],
 }
-## Rules §13.4: at once no more than this many of a sound.
-const LIMITS: Dictionary[StringName, int] = {&"creep_death": 4, &"fist_hit": 3, &"shooter_burst": 2, &"welder_sizzle": 2}
+## Rules §13.4: at once no more than this many of a sound (47.7: the enemies'
+## frequent ones too).
+const LIMITS: Dictionary[StringName, int] = {
+	&"creep_death": 4, &"fist_hit": 3, &"shooter_burst": 2, &"welder_sizzle": 2,
+	&"creep_windup": 2, &"creep_lunge": 2, &"creep_hit": 3, &"enemy_rise": 3, &"metal_knock": 2,
+	&"brute_step": 2, &"rivet_hit": 3, &"chain_lash": 2, &"wet_steps": 1, &"knife_hit": 3,
+	&"entry_knock": 2, &"phantom_appear": 2, &"enemy_stun": 3, &"copy_hit": 3,
+}
+## Task 47.7: the enemies' sounds waiting for their files (EnemySfx).
+const ENEMY := preload("res://audio/enemy_sfx.gd")
+## Rules §13.4 (47.7, the lead): the positional voices by group - the spawns'
+## marks, the enemies' blows, the deaths, the bosses' voices; a sound takes the
+## oldest of its own group's only.
+const GROUPS: Dictionary[StringName, int] = {&"marks": 4, &"blows": 10, &"deaths": 6, &"bosses": 6}
+## The positional sounds of SOUNDS by group (ENEMY's name their own).
+const GROUP_OF: Dictionary[StringName, StringName] = {
+	&"spawn_mark": &"marks", &"creep_death": &"deaths", &"brute_armor_break": &"deaths", &"kamikaze_blast": &"deaths",
+	&"shooter_burst": &"blows", &"brute_armor_hit": &"blows", &"welder_sizzle": &"blows", &"bottle_break": &"blows",
+}
+## Looped sounds at once in all, and of one id.
+const LOOP_VOICES := 8
+const LOOP_LIMIT := 2
+## An enemy's sound is looked for in this many files at most.
+const VARIANTS_MAX := 6
 ## The drum's shots: the others dip under them (§13.5).
 const SHOTS: Array[StringName] = [
 	&"shot_wave", &"cursed_shot", &"lunge_shot", &"jam_shot", &"bolt_shot", &"casing_shot",
@@ -64,7 +92,8 @@ const SHOTS: Array[StringName] = [
 ]
 const LOOP := &"cursed_next"
 const FLAT_VOICES := 12
-const SPACE_VOICES := 12
+## GROUPS' voices in all.
+const SPACE_VOICES := 26
 ## Positional voices: full within UNIT_SIZE metres of the hero, gone past MAX_DISTANCE.
 const UNIT_SIZE := 9.0
 const MAX_DISTANCE := 45.0
@@ -99,6 +128,10 @@ var _counts: Dictionary[StringName, int] = {}
 var _last_frame: Dictionary[StringName, int] = {}
 ## The last sound started: {id, variant, pitch, db, voice, positional}.
 var _last: Dictionary = {}
+## Task 47.7: each group's first positional voice (an index of all the voices).
+var _group_from: Dictionary[StringName, int] = {}
+## The looped sounds on: {id, owner (weakref), player (weakref)}.
+var _loops: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -113,6 +146,15 @@ func _ready() -> void:
 	_rng.randomize()
 	for id: StringName in SOUNDS:
 		_streams[id] = _load(id)
+	# The enemies' sounds there are now; their knobs come with their files.
+	for id: StringName in ENEMY.SOUNDS:
+		_streams[id] = _load(id)
+		if not _streams[id].is_empty():
+			level(id)
+	var from := FLAT_VOICES
+	for group: StringName in GROUPS:
+		_group_from[group] = from
+		from += GROUPS[group]
 	for i in FLAT_VOICES:
 		var voice := AudioStreamPlayer.new()
 		voice.name = "Flat%d" % i
@@ -160,6 +202,11 @@ func _exit_tree() -> void:
 	for voice in _space:
 		voice.stop()
 	_loop.stop()
+	for loop in _loops:
+		var player := (loop["player"] as WeakRef).get_ref() as Node
+		if player != null:
+			player.queue_free()
+	_loops.clear()
 
 
 func tune(key: StringName) -> float:
@@ -168,16 +215,34 @@ func tune(key: StringName) -> float:
 
 ## The level of a sound, 0-1 (`sfx/<id>`).
 func level(id: StringName) -> float:
-	return Tuning.f(StringName("sfx/%s" % id), float(SOUNDS[id][4]))
+	return Tuning.f(StringName("sfx/%s" % id), float(entry(id)[4]))
 
 
-## The files of a sound: res://audio/sfx/<group>/<id>_01.wav ... (as many as SOUNDS says).
+## A sound's row: [group folder, variants, bus, positional, level, voice group,
+## the id of its files] - SOUNDS' or ENEMY's (an enemy's: VARIANTS_MAX files
+## looked for, or the files of the hero's sound it borrows); [] for none.
+static func entry(id: StringName) -> Array:
+	if SOUNDS.has(id):
+		var own: Array = SOUNDS[id]
+		return [own[0], own[1], own[2], own[3], own[4], GROUP_OF.get(id, &""), id]
+	if not ENEMY.SOUNDS.has(id):
+		return []
+	var row: Array = ENEMY.SOUNDS[id]
+	var files := StringName(row[4]) if not String(row[4]).is_empty() else id
+	if SOUNDS.has(files):
+		return [SOUNDS[files][0], SOUNDS[files][1], row[1], true, row[2], row[3], files]
+	return ["enemies", VARIANTS_MAX, row[1], true, row[2], row[3], id]
+
+
+## The files of a sound: res://audio/sfx/<group>/<id>_01.wav ... (as many as its
+## row says; an enemy's up to VARIANTS_MAX).
 static func paths_of(id: StringName) -> PackedStringArray:
 	var out := PackedStringArray()
-	if not SOUNDS.has(id):
+	var row := entry(id)
+	if row.is_empty():
 		return out
-	for n in int(SOUNDS[id][1]):
-		out.append("%s/%s/%s_%02d.wav" % [DIR, SOUNDS[id][0], id, n + 1])
+	for n in int(row[1]):
+		out.append("%s/%s/%s_%02d.wav" % [DIR, row[0], row[6], n + 1])
 	return out
 
 
@@ -216,18 +281,20 @@ func is_loop_on() -> bool:
 
 ## Plays `id`: a variant of it, at `at` for a positional one (where it is
 ## heard from); the others dip under a shot of the drum. False when it has no
-## file, is muted or is at its limit.
+## file (its stand-in played, if it has one), is muted or is at its limit.
 func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	var streams := streams_of(id)
 	if streams.is_empty():
-		return false
+		var stand_in: StringName = ENEMY.STAND_INS.get(id, &"")
+		return play(stand_in, at) if stand_in != &"" else false
+	var row := entry(id)
 	var gain := level(id)
 	if gain <= 0.001:
 		return false
 	if LIMITS.has(id) and playing(id) >= LIMITS[id]:
 		return false
 	var frame := Engine.get_process_frames()
-	if not SOUNDS[id][3] and _last_frame.get(id, -1) == frame:
+	if not row[3] and _last_frame.get(id, -1) == frame:
 		return false
 	_last_frame[id] = frame
 	var variant := _pick_variant(id, streams.size())
@@ -235,8 +302,8 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	var spread := tune(&"audio/variant_db")
 	var db := linear_to_db(gain) + _rng.randf_range(-spread, spread)
 	var pitch := 1.0 + _rng.randf_range(-1.0, 1.0) * tune(&"audio/variant_pitch")
-	var positional: bool = SOUNDS[id][3] and at != Vector3.INF
-	var index := _pick_voice(positional)
+	var positional: bool = row[3] and at != Vector3.INF
+	var index := _pick_voice(positional, row[5])
 	_next_order += 1
 	_order[index] = _next_order
 	_sound_of[index] = id
@@ -249,7 +316,7 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	if positional:
 		var voice := _space[index - FLAT_VOICES]
 		voice.stream = stream
-		voice.bus = SOUNDS[id][2]
+		voice.bus = row[2]
 		voice.volume_db = db + dip
 		voice.pitch_scale = pitch
 		voice.global_position = at
@@ -258,7 +325,7 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	else:
 		var voice := _flat[index]
 		voice.stream = stream
-		voice.bus = SOUNDS[id][2]
+		voice.bus = row[2]
 		voice.volume_db = db + dip
 		voice.pitch_scale = pitch
 		if not _silent:
@@ -313,10 +380,15 @@ func _pick_variant(id: StringName, count: int) -> int:
 	return pick
 
 
-## A free voice of the kind, else the one started longest ago.
-func _pick_voice(positional: bool) -> int:
-	var from := FLAT_VOICES if positional else 0
-	var to := FLAT_VOICES + SPACE_VOICES if positional else FLAT_VOICES
+## A free voice of the kind (a positional one of `group`'s, the blows' by
+## default), else the one of them started longest ago.
+func _pick_voice(positional: bool, group: StringName = &"") -> int:
+	var from := 0
+	var to := FLAT_VOICES
+	if positional:
+		var own: StringName = group if GROUPS.has(group) else &"blows"
+		from = _group_from.get(own, FLAT_VOICES)
+		to = from + GROUPS[own]
 	var oldest := from
 	for index in range(from, to):
 		if not _busy(index):
@@ -366,14 +438,76 @@ func _load(id: StringName) -> Array:
 	return out
 
 
+## Task 47.7: plays `id` looped on `owner` - it follows it and goes with it; the
+## same id on the same owner once. False with no file, muted, LOOP_LIMIT of it on
+## or LOOP_VOICES in all.
+func start_loop(id: StringName, owner: Node3D) -> bool:
+	_drop_ended_loops()
+	var streams := streams_of(id)
+	if streams.is_empty() or not is_instance_valid(owner) or not owner.is_inside_tree() or looping_on(id, owner):
+		return false
+	var gain := level(id)
+	if gain <= 0.001 or looping(id) >= LOOP_LIMIT or _loops.size() >= LOOP_VOICES:
+		return false
+	var player := AudioStreamPlayer3D.new()
+	player.name = "Loop_%s" % id
+	player.stream = _looped_stream(streams[0])
+	player.bus = entry(id)[2]
+	player.volume_db = linear_to_db(gain)
+	player.unit_size = UNIT_SIZE
+	player.max_distance = MAX_DISTANCE
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	owner.add_child(player)
+	if not _silent:
+		player.play()
+	_loops.append({"id": id, "owner": weakref(owner), "player": weakref(player)})
+	_counts[id] = play_count(id) + 1
+	return true
+
+
+## Stops the loop `id` on `owner` (&"" every one of its).
+func stop_loop(id: StringName, owner: Node3D) -> void:
+	for loop in _loops:
+		if (loop["owner"] as WeakRef).get_ref() == owner and (id == &"" or loop["id"] == id):
+			var player := (loop["player"] as WeakRef).get_ref() as Node
+			if player != null:
+				player.queue_free()
+			loop["stopped"] = true
+	_drop_ended_loops()
+
+
+## The loops of `id` on now.
+func looping(id: StringName) -> int:
+	_drop_ended_loops()
+	return _loops.filter(func(loop: Dictionary) -> bool: return loop["id"] == id).size()
+
+
+## True while `id` loops on `owner`.
+func looping_on(id: StringName, owner: Node3D) -> bool:
+	_drop_ended_loops()
+	return _loops.any(func(loop: Dictionary) -> bool: return loop["id"] == id and (loop["owner"] as WeakRef).get_ref() == owner)
+
+
+## The loops whose player or owner is gone (it went with its owner) out of the books.
+func _drop_ended_loops() -> void:
+	_loops = _loops.filter(func(loop: Dictionary) -> bool:
+		var player := (loop["player"] as WeakRef).get_ref() as Node
+		return not loop.get("stopped", false) and player != null and not player.is_queued_for_deletion() and (loop["owner"] as WeakRef).get_ref() != null)
+
+
 ## The loop's stream: its file set to loop over the whole of it.
 func _looped(id: StringName) -> AudioStream:
 	var streams := streams_of(id)
 	if streams.is_empty():
 		return null
-	var wav := (streams[0] as AudioStreamWAV)
+	return _looped_stream(streams[0])
+
+
+## A copy of `stream` looped over the whole of it.
+func _looped_stream(stream: AudioStream) -> AudioStream:
+	var wav := stream as AudioStreamWAV
 	if wav == null:
-		return streams[0]
+		return stream
 	var copy := wav.duplicate() as AudioStreamWAV
 	copy.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	copy.loop_begin = 0

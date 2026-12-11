@@ -283,6 +283,8 @@ func _on_player_hit(hit: HitInfo) -> void:
 
 
 func _applause(key: StringName) -> void:
+	# Task 47.7 (No. 134): the studio's audience - its applause, its silence.
+	Events.sfx.emit(&"host_applause" if key == APPLAUSE else &"host_silence", global_position)
 	_board(StudioRoom.applause_of(_arena_node()), Strings.of(key))
 	_applause_left = tuned(&"host/applause_sec")
 

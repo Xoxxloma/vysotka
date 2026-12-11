@@ -112,11 +112,19 @@ func _ready() -> void:
 		AuraLook.clip(_ring, room.layout, room.global_position)
 
 
+## Task 47.7: its aura's loop on.
+var _aura_heard: bool = false
+
+
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	super._physics_process(delta)
 	aura_members.clear()
 	var on := has_aura()
+	# Task 47.7 (No. 75): its aura's hum while it holds.
+	if on != _aura_heard:
+		_aura_heard = on
+		Events.sfx_loop.emit(&"fused_aura_loop", self, on)
 	if on:
 		var given := Support.aura_tick(self, aura_radius(), aura_members, delta)
 		healed_total += given.x
@@ -222,9 +230,11 @@ func _tick(delta: float) -> void:
 		_zone.append(Vector2(point.x, point.z))
 	telegraph.show_polygon(outline)
 	_warn_left = tune(&"fused/warn")
+	Events.sfx.emit(&"fused_windup", global_position)  # Task 47.7, No. 76.
 
 
 func _strike() -> void:
+	Events.sfx.emit(&"fused_strike", global_position)  # Task 47.7, No. 77.
 	_warn_left = -1.0
 	telegraph.clear()
 	strikes += 1
@@ -289,6 +299,7 @@ func power_off() -> void:
 	if not powered:
 		return
 	powered = false
+	Events.sfx.emit(&"fused_death", global_position)  # Task 47.7, No. 79: its machine stalls.
 	if regroup != null:
 		regroup.cancel()
 	aura_members.clear()

@@ -221,6 +221,7 @@ func _process(delta: float) -> void:
 
 ## §8ф.3: the grey flash «НЕТ УРОНА» over it.
 func _no_damage() -> void:
+	Events.sfx.emit(&"core_no_damage", global_position)  # Task 47.7, No. 128.
 	blocked += 1
 	_shell_left = SHELL_SEC
 	if _shell != null:
@@ -237,6 +238,7 @@ func _no_damage() -> void:
 ## §8ф.3: the beam - its sweep across the hero (from his side of it), the
 ## other way each time.
 func _fire_beam() -> void:
+	Events.sfx.emit(&"core_beam_charge", global_position)  # Task 47.7, No. 125.
 	var beam := RoofBeam.new()
 	var centre := Vector3(global_position.x, 0.0, global_position.z)
 	var to_hero := Enemy.flat(target.global_position - centre) if has_live_target() else Vector3.BACK
@@ -256,6 +258,7 @@ func _rebuild() -> void:
 	_rebuild_left = -1.0
 	if _down or not raise_antenna.is_valid():
 		return
+	Events.sfx.emit(&"antenna_rise", global_position)  # Task 47.7, No. 130.
 	var spots := antenna_spots.duplicate()
 	var hero := target.global_position if has_live_target() else global_position
 	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Enemy.flat_distance(a, hero) > Enemy.flat_distance(b, hero))

@@ -94,6 +94,7 @@ func _tick(delta: float) -> void:
 
 ## A zone where the hero stands now.
 func _set_zone() -> void:
+	Events.sfx.emit(&"fixer_tune", global_position)  # Task 47.7, No. 71.
 	_period_left = tune(&"fixer/zone_period")
 	zone = FixerZone.make(target.global_position)
 	var parent := get_parent() if get_parent() != null else get_tree().current_scene
@@ -106,6 +107,7 @@ func _set_zone() -> void:
 func _on_hit_taken(hit: HitInfo) -> void:
 	if not is_setting() or hit.kind != HitInfo.KIND_MELEE:
 		return
+	Events.sfx.emit(&"fixer_cut", global_position)  # Task 47.7, No. 73.
 	zone.cancel()
 	zone = null
 	zones_broken += 1

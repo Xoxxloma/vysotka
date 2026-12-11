@@ -89,6 +89,14 @@ var _strike: Strike
 var _drum: DrumController
 var _effects: ModuleEffects
 
+## Task 47.7: the hero hit by a blow of these tags - its own sound (the cleaner's charge).
+const HIT_SOUNDS: Dictionary[StringName, StringName] = {Boss.CHARGE_TAG: &"cleaner_charge_hit"}
+## Task 47.7 (QA's list): the enemies whose body rings as metal under a blow.
+const METAL_ROLES: Array[StringName] = [&"loader", &"welder", &"inspector", &"fixer", &"brigade_worker", &"house_core", &"antenna"]
+## Task 47.7 (§13.8, the lead): the strong strike's targets of this blow whose armour
+## held - their steel rang; the strike's own sound for the rest only.
+var _strike_on_armour: int = 0
+
 ## Rules §8яб.8 (task 23): the chambers' own shots (module -> sound of SfxPlayer).
 const SHOT_SOUNDS: Dictionary[StringName, StringName] = {
 	&"lunge": &"lunge_shot", &"stun": &"jam_shot", &"chain": &"bolt_shot", &"casing": &"casing_shot",
@@ -167,6 +175,7 @@ func _ready() -> void:
 	# misfire's); a windup broken off - its own sound (silent till its file, §13.9).
 	Events.strike_refused.connect(_play_file.bind(&"misfire").unbind(1))
 	Events.strike_broken.connect(_play_file.bind(&"strike_broken").unbind(1))
+	_listen_enemies()
 
 
 ## The clock of the books; the cursed loop and psychosis on the buses (task 11).
@@ -293,15 +302,21 @@ func _pick_voice() -> int:
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if hit.kind == HitInfo.KIND_MELEE:
 		play(&"finisher_hit" if hit.tag == Fists.FINISHER_TAG or hit.tag == Strike.TAG else &"melee_hit")
-		# Task 11 (§13.8): the strong strike's sound is its own (_on_struck); a
-		# brute whose armour holds rings the steel.
-		if hit.tag == Strike.TAG:
-			return
+		# Task 11, 47.7 (§13.8): a fist on armour that holds - the strong strike's
+		# too - rings the steel and nothing else; the strong strike's other targets
+		# are its own sound (_on_struck).
 		var armour := (enemy as Enemy).guard_of(BruteArmor) as BruteArmor if is_instance_valid(enemy) and enemy is Enemy else null
-		if armour != null and armour.is_intact():
+		var held := armour != null and armour.is_intact()
+		if held:
 			files.play(&"brute_armor_hit", enemy.global_position)
-		else:
+		if hit.tag == Strike.TAG:
+			_strike_on_armour += 1 if held else 0
+			return
+		if not held:
 			files.play(&"fist_hit")
+			# Task 47.7: a machine's body rings under it (its own knock over the fist's).
+			if is_instance_valid(enemy) and METAL_ROLES.has(_role_of(enemy)):
+				files.play(&"metal_knock", enemy.global_position)
 	# §8яд.7: a drum's shot on a Brigade worker that can't be stunned now - the
 	# steel's dull clang (the shot stuns nothing there).
 	elif hit.kind == HitInfo.KIND_DRUM and is_instance_valid(enemy) and enemy is BrigadeWorker and (enemy as BrigadeWorker).clanged:
@@ -310,9 +325,15 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 
 func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
 	play(&"enemy_death")
-	# Task 11 (§13.8): a creep's death, a phantom's too till priority 2.
-	if is_instance_valid(enemy) and (enemy.get(&"role") == &"creep" or Phantom.is_phantom(enemy)):
-		files.play(&"creep_death", enemy.global_position)
+	if not is_instance_valid(enemy):
+		return
+	# Task 11, 47.7 (§13.8): each role its own death (the shock worker's the
+	# creep's); a phantom's its own, the creep's till its file comes.
+	var death: StringName = &"phantom_death" if Phantom.is_phantom(enemy) else SfxPlayer.ENEMY.DEATHS_BY_ROLE.get(_role_of(enemy), &"")
+	if death != &"":
+		files.play(death, enemy.global_position)
+	# Its loops (an aura, a beam) end with it.
+	files.stop_loop(&"", enemy)
 
 
 func _play_file(id: StringName) -> void:
@@ -328,11 +349,15 @@ func _on_dash_struck(_hits: int) -> void:
 ## misfire) its own sound; charged the fist's hit with the shot's; a module
 ## that carries the hero has its own.
 func _on_struck(hits: int, _kills: int, charged: bool, carried: bool) -> void:
+	var on_armour := _strike_on_armour
+	_strike_on_armour = 0
 	if carried:
 		return
+	# Task 47.7 (§13.8, the lead): only the steel when every target's armour held.
 	if not charged:
-		files.play(&"strike_uncharged")
-	elif hits > 0:
+		if hits == 0 or on_armour < hits:
+			files.play(&"strike_uncharged")
+	elif hits > on_armour:
 		files.play(&"fist_hit")
 
 
@@ -365,8 +390,72 @@ func _on_bottle_broke(at: Vector3) -> void:
 
 
 func _on_guard_broken(enemy: Node3D, guard: StringName, _cause: StringName) -> void:
-	if guard == Guards.ARMOR and is_instance_valid(enemy):
+	if not is_instance_valid(enemy):
+		return
+	if guard == Guards.ARMOR:
 		files.play(&"brute_armor_break", enemy.global_position)
+	# Task 47.7: an elite's shield breaks aloud (the armour's break till its own file).
+	elif guard == Guards.SHIELD:
+		files.play(&"elite_shield_break", enemy.global_position)
+
+
+## Task 47.7 (QA's list docs/tasks/47_sounds.md): the enemies' sounds by id and
+## their loops; the signals that had no file's sound.
+func _listen_enemies() -> void:
+	Events.sfx.connect(_on_sfx)
+	Events.sfx_loop.connect(_on_sfx_loop)
+	Events.wall_slammed.connect(_on_wall_slammed)
+	Events.throw_hit.connect(_on_throw_hit)
+	Events.enemy_fell.connect(_on_enemy_fell)
+	Events.entry_announced.connect(_on_entry_announced)
+	Events.elite_spawned.connect(_at_node.bind(&"elite_spawn"))
+	Events.brute_charge_windup.connect(_at_node.bind(&"brute_charge_windup"))
+	Events.brute_piston_windup.connect(_at_node.bind(&"brute_piston_windup"))
+
+
+## Task 47.7: `enemy`'s role (&"" for a thing with none: a test's stand-in).
+static func _role_of(enemy: Node) -> StringName:
+	var role: Variant = enemy.get(&"role")
+	return role if role is StringName else &""
+
+
+## Task 47.7: an enemy's sound `id` where it sounds (silent till its file).
+func _on_sfx(id: StringName, at: Vector3) -> void:
+	files.play(id, at)
+
+
+## Task 47.7: a loop on its owner on or off (`id` &"" off: all of the owner's).
+func _on_sfx_loop(id: StringName, owner: Node3D, on: bool) -> void:
+	if on:
+		files.start_loop(id, owner)
+	else:
+		files.stop_loop(id, owner)
+
+
+## Task 47.7: `id` where `node` is (a signal that names the enemy).
+func _at_node(node: Node3D, id: StringName) -> void:
+	if is_instance_valid(node):
+		files.play(id, node.global_position)
+
+
+## Task 47.7 (No. 6): an enemy thrown into a wall.
+func _on_wall_slammed(enemy: Node3D, _hit: HitInfo) -> void:
+	_at_node(enemy, &"wall_slam")
+
+
+## No. 8: a thrown enemy hit another.
+func _on_throw_hit(victim: Node3D, _thrown: Node3D) -> void:
+	_at_node(victim, &"bodies_collide")
+
+
+## No. 7: down a shaft, a hatch, an edge.
+func _on_enemy_fell(_enemy: Node3D, at: Vector3) -> void:
+	files.play(&"enemy_fall", at)
+
+
+## No. 9: the knock at the way in an enemy comes by.
+func _on_entry_announced(at: Vector3, _kind: StringName) -> void:
+	files.play(&"entry_knock", at)
 
 
 ## The hero's Strike and the drum's controller, found once they are there.
@@ -411,8 +500,11 @@ func _cursed_next() -> bool:
 	return _drum.drum.shot_chamber(_drum.skip_empty()) == _drum.drum.black_chamber()
 
 
-func _on_player_hit(_hit: HitInfo) -> void:
+func _on_player_hit(hit: HitInfo) -> void:
 	play(&"player_hit")
+	# Task 47.7 (No. 103): a blow known by its tag, where its maker stands.
+	if hit != null and HIT_SOUNDS.has(hit.tag) and is_instance_valid(hit.source) and hit.source is Node3D and (hit.source as Node3D).is_inside_tree():
+		files.play(HIT_SOUNDS[hit.tag], (hit.source as Node3D).global_position)
 
 
 func _on_player_died(_hit: HitInfo) -> void:

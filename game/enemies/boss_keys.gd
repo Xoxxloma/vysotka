@@ -104,6 +104,7 @@ func _strike() -> void:
 			continue
 		var flying := aim if _out else -aim
 		hurtbox.take_hit(HitInfo.make(damage, HitInfo.KIND_MELEE, source if is_instance_valid(source) else self, flying, 0.0, TAG))
+		Events.sfx.emit(&"keys_hit", hurtbox.global_position)  # Task 47.7, No. 107.
 		if _out:
 			_hit_out = true
 		else:

@@ -172,6 +172,12 @@ signal lift_passed(at: Vector3, up: bool)
 signal lift_clanged(at: Vector3)
 ## §8яд.4 (task 25): the strong strike's blow came out (`charged`: the drum fired with it).
 signal strike_struck(charged: bool)
+## Task 47.7 (QA's list docs/tasks/47_sounds.md): an enemy's (or its thing's) sound
+## `id` (SfxPlayer, EnemySfx) heard at `at`; silent while its file is not there.
+signal sfx(id: StringName, at: Vector3)
+## Task 47.7: a looped sound `id` on `owner` (it follows it, ends with it) - `on`
+## starts it, false stops it; the owner's death stops all of its own too.
+signal sfx_loop(id: StringName, owner: Node3D, on: bool)
 ## §8яд.5б (task 25): an aim chamber's aim - &"opened", then how it closed
 ## (Strike.AIM_THROWN, AIM_LMB, AIM_DASH, AIM_Q, AIM_LOST).
 signal throw_aim(how: StringName)

@@ -158,6 +158,7 @@ func cancel() -> void:
 func _begin(spot: Vector3) -> void:
 	_phase = Phase.DOWN
 	_left = _sink()
+	Events.sfx.emit(&"fused_regroup", _fused.global_position)  # Task 47.7, No. 78.
 	_to = spot
 	_lonely = 0.0
 	_wait = _fused.tune(&"fused/regroup_every")

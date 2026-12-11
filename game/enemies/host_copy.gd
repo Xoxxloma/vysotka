@@ -211,6 +211,7 @@ func _enter(next: State) -> void:
 			telegraph.clear()
 			separation_enabled = false
 			_ram_struck = false
+			Events.sfx.emit(&"copy_ram", global_position)  # Task 47.7, No. 133: «Таран».
 
 
 ## Stunned, grabbed or thrown: the windup, the series or the shot's warning is
@@ -231,6 +232,7 @@ func _shot_due() -> bool:
 
 ## The warning over: the chamber fires (the drum turns, the charge spent) and acts.
 func _fire_shot() -> void:
+	Events.sfx.emit(&"copy_shot", global_position)  # Task 47.7, No. 133: the hero's own shot.
 	var said := drum.fire()
 	var plan := shot if not shot.is_empty() else CopyCasts.plan(self, said)
 	telegraph.clear()
@@ -415,6 +417,7 @@ func _dodge() -> bool:
 
 ## One blow of the series: the hero's arc and reach, his damage x strength.
 func _strike_blow() -> void:
+	Events.sfx.emit(&"copy_swing", global_position)  # Task 47.7, No. 132: the hero's own swing.
 	if _blow == 0 and _windup_at >= 0.0:
 		first_blow_after = _age - _windup_at
 	_attack_direction = direction_to_target()
@@ -436,6 +439,7 @@ func _strike_blow() -> void:
 			continue
 		found.take_hit(hit)
 		blows_struck += 1
+		Events.sfx.emit(&"copy_hit", found.global_position)  # Task 47.7, No. 132.
 		# As the hero's loop: a blow that landed charges its drum.
 		if drum != null:
 			drum.charge_by_blow()

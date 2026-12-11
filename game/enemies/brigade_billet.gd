@@ -133,6 +133,9 @@ func _place_bar() -> void:
 
 
 func _land() -> void:
+	# Task 47.7 (Nos. 117-118): red-hot steel on the concrete, then its cooling ticks.
+	Events.sfx.emit(&"hot_bar_land", at)
+	Events.sfx.emit(&"billet_cool", at)
 	_landed = true
 	_telegraph.clear()
 	_bar.global_position = at + Vector3(0.0, SIZE.y * 0.5, 0.0)

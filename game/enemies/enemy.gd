@@ -607,6 +607,7 @@ func stun(seconds: float) -> void:
 	if _holder != null or _thrown or _spawn_left > 0.0:
 		return
 	_stun_left = maxf(_stun_left, seconds)
+	Events.sfx.emit(&"enemy_stun", global_position)  # Task 47.7, No. 5.
 	_interrupt()
 	stop()
 
@@ -1239,6 +1240,7 @@ func _blocks() -> bool:
 
 
 func _finish_spawn() -> void:
+	Events.sfx.emit(&"enemy_rise", global_position)  # Task 47.7, No. 2.
 	_spawn_left = 0.0
 	health.invulnerable = false
 	# 31.12e (dev3's bot, seed 31: a shock-worker in the small shop's far wall at its

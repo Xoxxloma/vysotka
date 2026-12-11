@@ -16,6 +16,11 @@ var _head_to: float = 0.0
 
 func _init(host: Boss) -> void:
 	b = host
+	# Task 47.7 (QA's list Nos. 104, 105, 110): the cleaner's charge into a wall or
+	# slipping, the concierge's shield broken - where she stands.
+	b.crashed.connect(func() -> void: Events.sfx.emit(&"cleaner_wall_crash", b.global_position))
+	b.slipped.connect(func() -> void: Events.sfx.emit(&"cleaner_slip", b.global_position))
+	b.shield_broken.connect(func(_cause: StringName) -> void: Events.sfx.emit(&"shield_break", b.global_position))
 
 
 ## The angle the drum turns to so the face of `who` looks forward: on the model
@@ -511,13 +516,32 @@ func _tick_line(delta: float) -> void:
 
 
 ## The sound of her persona now (§7а.2).
-func _voice() -> void:
+## Task 47.7 (QA's list Nos. 86, 88-90, 93, 95, 98, 101, 106, 108, 109): her
+## blow's own sound where she stands and, `say`, her persona's voice on it.
+func _voice(blow: StringName = &"", say: bool = true) -> void:
+	if BLOW_SOUNDS.has(blow):
+		Events.sfx.emit(BLOW_SOUNDS[blow], b.global_position)
+	if not say:
+		return
 	if Boss.VOICES.has(b.persona):
 		_sound(Boss.VOICES[b.persona])
+	Events.sfx.emit(StringName("boss_voice_%s" % b.persona), b.global_position)
 
 
-## A sound of the room's AudioDirector (stand-ins of sfx_synth, §7а.7).
-func _sound(sound: StringName) -> void:
+## Task 47.7: her blows' sounds (EnemySfx; the lead's names).
+const BLOW_SOUNDS: Dictionary[StringName, StringName] = {
+	Boss.LADLE: &"cook_ladle", Boss.SLAM: &"cook_ladle_slam", Boss.BOIL: &"cook_boil_throw",
+	Boss.KNIVES: &"cook_knives_throw", Boss.MOP: &"cleaner_mop_swing", Boss.COLLAPSE: &"ceiling_crack",
+	Boss.CHARGE: &"cleaner_charge_windup", Boss.KEYS: &"keys_flight", Boss.WHISTLE: &"whistle",
+	Boss.CHECK: &"docs_check",
+}
+
+
+## A sound of the room's AudioDirector (stand-ins of sfx_synth, §7а.7); `file`, a
+## recorded one of hers with it (task 47.7: the persona's change, the chute).
+func _sound(sound: StringName, file: StringName = &"") -> void:
+	if file != &"":
+		Events.sfx.emit(file, b.global_position)
 	if b._audio == null or not is_instance_valid(b._audio):
 		b._audio = null
 		for node in b.get_tree().root.find_children("*", "Node", true, false):

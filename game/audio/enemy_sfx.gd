@@ -1,0 +1,204 @@
+## Task 47.7 (QA's list docs/tasks/47_sounds.md; rules §13.4, §13.8 by the lead): the
+## enemies' sounds by id, ready for their files. A call by an id whose file is not
+## there yet is silent - no ERROR; put game/audio/sfx/enemies/<id>_01.wav (and
+## _02...) and it sounds, no code to change. SfxPlayer.SOUNDS keeps the sounds
+## whose files are in the game (§13.1, test_sound); these wait here.
+## id -> [variants, bus, level (the `sfx/<id>` knob's default once its file is
+## there), voice group (SfxPlayer.GROUPS), the files' id ("" its own)].
+## Every one positional, heard where it sounds (§13.7).
+extends RefCounted
+
+const MARKS := &"marks"
+const BLOWS := &"blows"
+const DEATHS := &"deaths"
+const BOSSES := &"bosses"
+const LOOPS := &"loops"
+const E := AudioBuses.ENEMIES
+const W := AudioBuses.WORLD
+
+const SOUNDS: Dictionary[StringName, Array] = {
+	# All enemies (Nos. 2, 4-9 of the list).
+	&"enemy_rise": [3, E, 0.6, MARKS, ""],
+	&"metal_knock": [3, E, 0.6, BLOWS, ""],
+	&"enemy_stun": [2, E, 0.7, BLOWS, ""],
+	# No. 6: till its own file, the fist's hit where the body hit the wall.
+	&"wall_slam": [3, E, 0.8, BLOWS, ""],
+	&"enemy_fall": [2, W, 0.8, DEATHS, ""],
+	&"bodies_collide": [3, E, 0.8, BLOWS, ""],
+	&"entry_knock": [2, W, 0.7, MARKS, ""],
+	# The creep (11-15) and the shock worker (18-19; its windup and lunge the creep's).
+	&"creep_windup": [3, E, 0.6, BLOWS, ""],
+	&"creep_lunge": [3, E, 0.6, BLOWS, ""],
+	&"creep_hit": [4, E, 0.8, BLOWS, ""],
+	&"creep_feint": [2, E, 0.5, BLOWS, ""],
+	&"creep_broken": [3, E, 0.6, BLOWS, ""],
+	&"shock_hit": [3, E, 0.8, BLOWS, ""],
+	&"shock_plan": [1, E, 0.5, BLOWS, ""],
+	# The brute (21-31, 34-35).
+	&"brute_slam_windup": [2, E, 0.8, BLOWS, ""],
+	&"brute_slam": [3, E, 0.9, BLOWS, ""],
+	&"brute_piston_windup": [2, E, 0.8, BLOWS, ""],
+	&"brute_piston_hit": [3, E, 0.9, BLOWS, ""],
+	&"brute_jammed": [1, E, 0.7, BLOWS, ""],
+	&"brute_charge_windup": [2, E, 0.8, BLOWS, ""],
+	&"brute_charge_run": [2, E, 0.8, BLOWS, ""],
+	&"brute_charge_hit": [2, E, 0.9, BLOWS, ""],
+	&"brute_wall_crash": [2, E, 0.9, BLOWS, ""],
+	&"brute_grab": [2, E, 0.8, BLOWS, ""],
+	&"brute_throw_down": [2, E, 0.9, BLOWS, ""],
+	&"brute_step": [4, E, 0.5, BLOWS, ""],
+	&"brute_death": [3, E, 0.9, DEATHS, ""],
+	# The loader (36-41, 43).
+	&"loader_aim": [2, E, 0.7, BLOWS, ""],
+	&"loader_ram": [2, E, 0.8, BLOWS, ""],
+	&"loader_hit": [2, E, 0.9, BLOWS, ""],
+	&"loader_crash": [2, E, 0.9, BLOWS, ""],
+	&"loader_skid": [1, E, 0.7, BLOWS, ""],
+	&"loader_lift": [2, E, 0.7, BLOWS, ""],
+	&"loader_drop": [2, E, 0.9, BLOWS, ""],
+	&"loader_death": [1, E, 0.9, DEATHS, ""],
+	# The jumper (44-47).
+	&"jumper_leap": [2, E, 0.7, BLOWS, ""],
+	&"jumper_fall": [1, E, 0.7, BLOWS, ""],
+	&"jumper_land": [3, E, 0.9, BLOWS, ""],
+	&"jumper_death": [2, E, 0.8, DEATHS, ""],
+	# The kamikaze (48).
+	&"kamikaze_fuse": [1, E, 0.8, BLOWS, ""],
+	# The shooter (50, 52-55, 57-58).
+	&"shooter_aim": [2, E, 0.6, BLOWS, ""],
+	&"rivet_hit": [3, E, 0.6, BLOWS, ""],
+	&"shooter_reload": [1, E, 0.5, BLOWS, ""],
+	&"bottle_wick": [1, E, 0.6, BLOWS, ""],
+	&"bottle_throw": [2, E, 0.6, BLOWS, ""],
+	&"fire_loop": [1, W, 0.5, LOOPS, ""],
+	&"shooter_death": [2, E, 0.8, DEATHS, ""],
+	# The welder (59-60, 62-63).
+	&"welder_ignite": [1, E, 0.7, BLOWS, ""],
+	&"welder_beam_loop": [1, E, 0.5, LOOPS, ""],
+	&"welder_cutout": [1, E, 0.6, BLOWS, ""],
+	&"welder_death": [1, E, 0.8, DEATHS, ""],
+	# The healer (64-65).
+	&"support_aura_loop": [1, E, 0.35, LOOPS, ""],
+	&"support_death": [2, E, 0.8, DEATHS, ""],
+	# The inspector (66-70).
+	&"inspector_raise": [1, E, 0.7, BLOWS, ""],
+	&"inspector_seal_fly": [1, E, 0.6, BLOWS, ""],
+	&"inspector_seal": [1, E, 0.9, BLOWS, ""],
+	&"inspector_blow": [2, E, 0.8, BLOWS, ""],
+	&"inspector_death": [1, E, 0.8, DEATHS, ""],
+	# The fixer (71-74).
+	&"fixer_tune": [1, E, 0.6, BLOWS, ""],
+	&"fixer_zone_loop": [1, W, 0.4, LOOPS, ""],
+	&"fixer_cut": [1, E, 0.6, BLOWS, ""],
+	&"fixer_death": [1, E, 0.8, DEATHS, ""],
+	# The fused (75-79).
+	&"fused_aura_loop": [1, E, 0.35, LOOPS, ""],
+	&"fused_windup": [1, E, 0.7, BLOWS, ""],
+	&"fused_strike": [2, E, 0.9, BLOWS, ""],
+	&"fused_regroup": [1, E, 0.7, BLOWS, ""],
+	&"fused_death": [1, E, 0.9, DEATHS, ""],
+	# Elites (80-82): the shield's break, till its own file, the armour's.
+	&"elite_spawn": [1, E, 0.8, MARKS, ""],
+	&"shield_block": [2, E, 0.7, BLOWS, ""],
+	&"elite_shield_break": [1, E, 0.9, DEATHS, ""],
+	# The phantom (83-84): its death, till its own file, the creep's.
+	&"phantom_appear": [2, E, 0.6, MARKS, ""],
+	&"phantom_death": [2, E, 0.8, DEATHS, ""],
+	# The Three-faced (85-111).
+	&"boss_windup": [2, E, 0.8, BOSSES, ""],
+	&"boss_voice_cook": [3, E, 0.9, BOSSES, ""],
+	&"boss_voice_cleaner": [3, E, 0.9, BOSSES, ""],
+	&"boss_voice_concierge": [3, E, 0.9, BOSSES, ""],
+	&"trio_persona_change": [2, E, 1.0, BOSSES, ""],
+	&"cook_ladle": [3, E, 0.9, BOSSES, ""],
+	&"cook_ladle_slam": [2, E, 0.9, BOSSES, ""],
+	&"cook_boil_throw": [2, E, 0.8, BOSSES, ""],
+	&"boil_splash": [3, W, 0.8, BOSSES, ""],
+	&"boil_puddle_loop": [1, W, 0.4, LOOPS, ""],
+	&"cook_knives_throw": [2, E, 0.8, BOSSES, ""],
+	&"knife_hit": [3, E, 0.7, BOSSES, ""],
+	&"cleaner_mop_swing": [3, E, 0.9, BOSSES, ""],
+	&"wet_spots_slap": [2, W, 0.7, BOSSES, ""],
+	&"wet_steps": [3, W, 0.5, BOSSES, ""],
+	&"ceiling_crack": [1, W, 0.9, BOSSES, ""],
+	&"chunk_land": [3, W, 0.9, BOSSES, ""],
+	&"chunk_crumble": [1, W, 0.6, BOSSES, ""],
+	&"cleaner_charge_windup": [1, E, 0.9, BOSSES, ""],
+	&"cleaner_charge_run_loop": [1, E, 0.7, LOOPS, ""],
+	&"cleaner_charge_hit": [2, E, 0.9, BOSSES, ""],
+	&"cleaner_wall_crash": [2, E, 0.9, BOSSES, ""],
+	&"cleaner_slip": [1, E, 0.8, BOSSES, ""],
+	&"keys_flight": [2, E, 0.8, BOSSES, ""],
+	&"keys_hit": [2, E, 0.8, BOSSES, ""],
+	&"whistle": [2, E, 0.9, BOSSES, ""],
+	&"docs_check": [1, E, 0.8, BOSSES, ""],
+	&"shield_break": [1, E, 0.9, BOSSES, ""],
+	&"trash_chute_fall": [1, E, 1.0, BOSSES, ""],
+	# The Brigade (112-119, 121-124).
+	&"brigade_regroup": [2, E, 0.8, BOSSES, ""],
+	&"chain_taut": [2, E, 0.8, BOSSES, ""],
+	&"brigade_march_loop": [1, E, 0.5, LOOPS, ""],
+	&"chain_lash": [3, E, 0.9, BOSSES, ""],
+	&"bar_toss": [2, E, 0.8, BOSSES, ""],
+	&"hot_bar_land": [3, E, 0.9, BOSSES, ""],
+	&"billet_cool": [1, W, 0.4, BOSSES, ""],
+	&"robot_power_down": [2, E, 0.8, BOSSES, ""],
+	&"shift_bell": [1, W, 0.9, BOSSES, ""],
+	&"brigade_klaxon": [1, W, 0.9, BOSSES, ""],
+	&"brigade_break": [1, E, 0.7, BOSSES, ""],
+	&"brigade_collapse": [1, E, 1.0, BOSSES, ""],
+	# The house's core on the roof (125-131).
+	&"core_beam_charge": [1, E, 0.9, BOSSES, ""],
+	&"core_beam_loop": [1, E, 0.6, LOOPS, ""],
+	&"beam_hit": [2, E, 0.8, BOSSES, ""],
+	&"core_no_damage": [2, E, 0.7, BOSSES, ""],
+	&"antenna_fall": [2, E, 0.9, BOSSES, ""],
+	&"antenna_rise": [1, E, 0.8, BOSSES, ""],
+	&"core_fall": [1, W, 1.0, BOSSES, ""],
+	# The Host's copy on tier 3 (132-134): the hero's own files, where it stands.
+	&"copy_swing": [3, E, 0.5, BOSSES, "fist_swing"],
+	&"copy_hit": [4, E, 0.9, BOSSES, "fist_hit"],
+	&"copy_shot": [2, E, 0.9, BOSSES, "shot_wave"],
+	&"copy_ram": [1, E, 0.9, BOSSES, "ram_shot"],
+	&"host_applause": [2, W, 0.8, BOSSES, ""],
+	&"host_silence": [1, W, 0.6, BOSSES, ""],
+}
+## Till its own file comes, an id sounds as another one that is there.
+const STAND_INS: Dictionary[StringName, StringName] = {
+	&"wall_slam": &"copy_hit",
+	&"elite_shield_break": &"brute_armor_break",
+	&"phantom_death": &"creep_death",
+}
+## Task 47.7 (QA's list Nos. 112-114, 116, 119, 121-124): the Brigade's moments by
+## its own signals (brigade.gd stands at its size); called as it comes into a room.
+static func listen_brigade(brigade: Node3D) -> void:
+	var at := func() -> Vector3: return brigade.global_position if is_instance_valid(brigade) else Vector3.ZERO
+	var march := func(on: bool) -> void: Events.sfx_loop.emit(&"brigade_march_loop", brigade, on)
+	brigade.connect(&"formation_started", func(_form: int) -> void:
+		march.call(false)
+		Events.sfx.emit(&"brigade_regroup", at.call()))
+	brigade.connect(&"formation_run", func(_form: int) -> void:
+		Events.sfx.emit(&"chain_taut", at.call())
+		march.call(true))
+	brigade.connect(&"formation_torn", func() -> void: march.call(false))
+	brigade.connect(&"break_started", func(_seconds: float) -> void:
+		march.call(false)
+		Events.sfx.emit(&"brigade_break", at.call()))
+	brigade.connect(&"phase_changed", func(_phase: int) -> void: Events.sfx.emit(&"brigade_klaxon", at.call()))
+	brigade.connect(&"plan_done", func() -> void: Events.sfx.emit(&"shift_bell", at.call()))
+	brigade.connect(&"threw", func(billet: Node3D) -> void: Events.sfx.emit(&"bar_toss", billet.global_position if is_instance_valid(billet) and billet.is_inside_tree() else at.call()))
+	brigade.connect(&"worker_stunned", func(worker: Node3D) -> void: Events.sfx.emit(&"robot_power_down", worker.global_position))
+	var health := brigade.get(&"health") as Node
+	if health != null:
+		health.connect(&"died", func(_hit: HitInfo) -> void:
+			march.call(false)
+			Events.sfx.emit(&"brigade_collapse", at.call()))
+
+
+## The deaths by the enemy's role (§13.8; the creep's and the phantom's in SfxPlayer.SOUNDS).
+const DEATHS_BY_ROLE: Dictionary[StringName, StringName] = {
+	&"creep": &"creep_death", &"shock": &"creep_death", &"brute": &"brute_death",
+	&"loader": &"loader_death", &"jumper": &"jumper_death", &"shooter": &"shooter_death",
+	&"welder": &"welder_death", &"support": &"support_death", &"inspector": &"inspector_death",
+	&"fixer": &"fixer_death", &"fused": &"fused_death", &"antenna": &"antenna_fall", &"house_core": &"core_fall",
+}

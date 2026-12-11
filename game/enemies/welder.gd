@@ -30,6 +30,8 @@ class_name Welder
 extends Shooter
 
 const ROLE := &"welder"
+## Task 47.7 (QA's list No. 59): its torch lit as it aims (the shooter's own are not its).
+const STATE_SOUNDS_OWN: Dictionary[State, StringName] = {State.AIM: &"welder_ignite"}
 const TUNING_OWN: Dictionary[StringName, float] = {
 	&"welder/hp": 40.0,
 	&"welder/speed": 4.5,
@@ -281,12 +283,18 @@ func _on_hit_taken(hit: HitInfo) -> void:
 	super._on_hit_taken(hit)
 	if (state == State.AIM or state == State.BURST) and BREAKING.has(hit.kind):
 		beams_broken += 1
+		Events.sfx.emit(&"welder_cutout", global_position)  # Task 47.7, No. 62.
 		_enter(State.RELOAD)
 		_stand_left = tune(&"welder/recover")
 
 
 ## Its line: red on the floor from its torch to the beam's end - §8ял.2 thick
 ## (WARN_WIDTH) and pulsing (WARN_PULSE).
+## Task 47.7: its own sounds of its states.
+func _state_sounds() -> Dictionary[State, StringName]:
+	return STATE_SOUNDS_OWN
+
+
 func _draw_line() -> void:
 	var pulse := 0.5 + 0.5 * cos(TAU * _warn_clock / WARN_PULSE)
 	telegraph.show_line(flat(muzzle()), beam_end(), WARN_WIDTH, lerpf(WARN_ALPHA.x, WARN_ALPHA.y, pulse))
@@ -434,6 +442,8 @@ func _spark_emitter(part_name: String, amount: int, lifetime: float) -> CPUParti
 
 
 func _show_beam(on: bool) -> void:
+	# Task 47.7 (No. 60): the arc's crackle while the beam stands.
+	Events.sfx_loop.emit(&"welder_beam_loop", self, on)
 	if _arc == null:
 		return
 	_arc.visible = on

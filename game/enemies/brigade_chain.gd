@@ -184,6 +184,7 @@ func _strike() -> void:
 			found.health.note_dodged(hit)
 			continue
 		found.take_hit(hit)
+		Events.sfx.emit(&"chain_lash", found.global_position)  # Task 47.7, No. 115.
 
 
 ## The point of its (flat) line nearest `point`, at the hands' height.

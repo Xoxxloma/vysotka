@@ -114,6 +114,12 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	top_level = true
 	global_position = Vector3(centre.x, FLOOR_Y, centre.z)
+	# Task 47.7 (Nos. 92, 96): the mop's wet spots slap as they spread; a hot one
+	# bubbles and steams while it lies (gone with it).
+	if is_wet():
+		Events.sfx.emit(&"wet_spots_slap", global_position)
+	elif _damage > 0.0:
+		Events.sfx_loop.emit(&"boil_puddle_loop", self, true)
 	var disc := CylinderMesh.new()
 	disc.top_radius = radius
 	disc.bottom_radius = radius

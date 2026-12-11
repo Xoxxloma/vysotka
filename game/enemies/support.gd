@@ -63,6 +63,10 @@ func _init() -> void:
 	role = &"support"
 
 
+## Task 47.7: its aura's loop started.
+var _aura_heard: bool = false
+
+
 func _ready() -> void:
 	super._ready()
 	if health == null:
@@ -248,6 +252,10 @@ func _aura_tick(delta: float) -> void:
 	aura_members.clear()
 	if health == null or health.is_dead() or not _can_act():
 		return
+	# Task 47.7 (No. 64): its aura's hum, from its first tick till it dies.
+	if not _aura_heard:
+		_aura_heard = true
+		Events.sfx_loop.emit(&"support_aura_loop", self, true)
 	var given := aura_tick(self, aura_radius(), aura_members, delta)
 	healed_total += given.x
 	held_sec += given.y

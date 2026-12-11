@@ -144,6 +144,8 @@ func _physics_process(delta: float) -> void:
 		phase = Phase.SWEEP
 		_age = 0.0
 		_telegraph.clear()
+		# Task 47.7 (No. 126): its crackle while it sweeps (gone with it).
+		Events.sfx_loop.emit(&"core_beam_loop", self, true)
 		_beam.visible = true
 	var share := clampf(_age / _sweep_sec, 0.0, 1.0)
 	_angle = start + sweep * share
@@ -200,6 +202,7 @@ func _strike(reach: float) -> void:
 		var across := _dir(_angle + PI * 0.5 * signf(sweep))
 		if box.take_hit(HitInfo.make(_damage, HitInfo.KIND_AREA, core, across, 0.0, TAG)):
 			struck.append(id)
+			Events.sfx.emit(&"beam_hit", box.global_position)  # Task 47.7, No. 127.
 
 
 static func _dir(yaw: float) -> Vector3:

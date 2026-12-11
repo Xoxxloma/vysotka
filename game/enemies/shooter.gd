@@ -37,6 +37,8 @@ class_name Shooter
 extends Enemy
 
 enum State { MOVE, AIM, BURST, WINDUP, RELOAD }
+## Task 47.7 (QA's list Nos. 50, 53, 54): the sounds of its states as it enters them.
+const STATE_SOUNDS: Dictionary[State, StringName] = {State.AIM: &"shooter_aim", State.RELOAD: &"shooter_reload", State.WINDUP: &"bottle_wick"}
 
 const TUNING: Dictionary[StringName, float] = {
 	&"shooter/hp": 40.0,
@@ -298,6 +300,8 @@ func _tick(delta: float) -> void:
 
 func _enter(next: State) -> void:
 	state = next
+	if _state_sounds().has(next):
+		Events.sfx.emit(_state_sounds()[next], global_position)
 	# The token is the attack's: out of the aim, the burst and the windup it goes back.
 	if next != State.AIM and next != State.BURST and next != State.WINDUP:
 		AttackTokens.release(self)
@@ -614,7 +618,13 @@ func _draw_bottle_line() -> void:
 
 
 ## The bottle leaves the hand for where the target will be (rules §7, D-040).
+## Task 47.7: the sounds of its states by its kind (the welder's own).
+func _state_sounds() -> Dictionary[State, StringName]:
+	return STATE_SOUNDS
+
+
 func _throw_bottle() -> FireBottle:
+	Events.sfx.emit(&"bottle_throw", global_position)  # Task 47.7, No. 55.
 	var at := bottle_target()
 	var radius := tune(&"shooter/bottle_radius")
 	var bottle := FireBottle.new().setup(

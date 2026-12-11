@@ -63,6 +63,8 @@ func _enter_tree() -> void:
 	var enemy := get_parent()
 	if enemy != null:
 		enemy.set_meta(META, true)
+		if enemy is Node3D:
+			Events.sfx.emit(&"phantom_appear", (enemy as Node3D).global_position)  # Task 47.7, No. 83.
 	add_to_group(GROUP)
 
 

@@ -497,6 +497,7 @@ func _stamp_tick(delta: float) -> void:
 
 ## §8ял.3: the seal leaves its raised hand for the hero.
 func _launch_seal() -> void:
+	Events.sfx.emit(&"inspector_seal_fly", global_position)  # Task 47.7, No. 67.
 	if _seal == null:
 		_seal = MeshInstance3D.new()
 		_seal.name = "Seal"
@@ -545,6 +546,8 @@ func _fly_seal(delta: float) -> void:
 
 
 func _end_seal() -> void:
+	if _seal_t >= 0.0 and _seal != null:
+		Events.sfx.emit(&"inspector_seal", _seal.global_position)  # Task 47.7, No. 68.
 	_seal_t = -1.0
 	if _seal != null:
 		_seal.visible = false
@@ -573,6 +576,7 @@ func _begin_blow() -> void:
 
 ## The stamp swung: inspector/blow_damage and a push to the hero in its sector.
 func _swing() -> void:
+	Events.sfx.emit(&"inspector_blow", global_position)  # Task 47.7, No. 69.
 	_blow_warn = -1.0
 	_raise(false)
 	telegraph.clear()
@@ -611,6 +615,8 @@ func _drop_attacks() -> void:
 
 
 func _raise(up: bool) -> void:
+	if up:
+		Events.sfx.emit(&"inspector_raise", global_position)  # Task 47.7, No. 66.
 	if _board != null:
 		_board.position = _board_at + (Vector3(0.0, RAISED, 0.0) if up else Vector3.ZERO)
 
