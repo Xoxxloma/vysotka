@@ -131,25 +131,19 @@ const CREEP := &"creep"
 const BRUTE := &"brute"
 const SUPPORT := &"support"
 const SHOOTER := &"shooter"
-## The scenes of the roles; setup() may replace any of them.
-const DEFAULT_SCENES: Dictionary[StringName, PackedScene] = {
-	CREEP: preload("res://enemies/creep.tscn"),
-	BRUTE: preload("res://enemies/brute.tscn"),
-	SUPPORT: preload("res://enemies/support.tscn"),
-	SHOOTER: preload("res://enemies/shooter.tscn"),
-	# Rules §8в.15 (task 10): the tier's late specials, grey capsules by §7.
-	LevelTable.JUMPER: preload("res://enemies/jumper.tscn"),
-	LevelTable.KAMIKAZE: preload("res://enemies/kamikaze.tscn"),
-	# Rules §8т (task 21, idea 4): the workshops' roles.
-	Tiers.FIXER: preload("res://enemies/fixer.tscn"),
-	Tiers.FUSED: preload("res://enemies/fused.tscn"),
-	Tiers.SHOCK: preload("res://enemies/shock.tscn"),
-	# Rules §8яв.1 (task 24): tier 2's own three.
-	Tiers.LOADER: preload("res://enemies/loader.tscn"),
-	Tiers.WELDER: preload("res://enemies/welder.tscn"),
-	Tiers.INSPECTOR: preload("res://enemies/inspector.tscn"),
+## The roles' scenes (setup() may replace any) and the pickup's by path, loaded at run time: they lead back here
+## (QA 11 Dec: creep.tscn -> enemy.gd -> strike.gd -> drum_controller.gd -> tier_plan.gd; module_pickup.gd ->
+## module_db.gd -> styles.gd), and a preload on such a cycle is an empty scene if the enemy's loads first.
+const DEFAULT_SCENE_PATHS: Dictionary[StringName, String] = {
+	CREEP: "res://enemies/creep.tscn", BRUTE: "res://enemies/brute.tscn",
+	SUPPORT: "res://enemies/support.tscn", SHOOTER: "res://enemies/shooter.tscn",
+	# Rules §8в.15 (task 10) the late specials, §8т (task 21) the workshops' roles, §8яв.1 (task 24) tier 2's three.
+	LevelTable.JUMPER: "res://enemies/jumper.tscn", LevelTable.KAMIKAZE: "res://enemies/kamikaze.tscn",
+	Tiers.FIXER: "res://enemies/fixer.tscn", Tiers.FUSED: "res://enemies/fused.tscn", Tiers.SHOCK: "res://enemies/shock.tscn",
+	Tiers.LOADER: "res://enemies/loader.tscn", Tiers.WELDER: "res://enemies/welder.tscn", Tiers.INSPECTOR: "res://enemies/inspector.tscn",
 }
-const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
+const PICKUP_PATH := "res://pickups/module_pickup.tscn"
+static var _default_scenes: Dictionary[StringName, PackedScene] = {}
 ## The two things before the climb (rules §8а.14а), by the knob of their price.
 const CLIMB_MODULE := &"module"
 const CLIMB_HP := &"hp"
@@ -560,7 +554,7 @@ func _physics_process(delta: float) -> void:
 	_fight_part._tick_nanorem(delta)
 
 
-## `enemy_scenes` maps enemy roles to scenes; a role it does not name gets its DEFAULT_SCENES one.
+## `enemy_scenes` maps enemy roles to scenes; a role it does not name gets its DEFAULT_SCENE_PATHS one.
 func setup(
 	arena: Arena, player: Node3D, waves: WaveDirector,
 	enemy_scenes: Dictionary[StringName, PackedScene] = {}
@@ -568,7 +562,11 @@ func setup(
 	_arena = arena
 	_player = player
 	_waves = waves
-	_enemy_scenes = DEFAULT_SCENES.duplicate()
+	# Loaded once a process, as their preloads were (DEFAULT_SCENE_PATHS).
+	if _default_scenes.is_empty():
+		for role: StringName in DEFAULT_SCENE_PATHS:
+			_default_scenes[role] = load(DEFAULT_SCENE_PATHS[role]) as PackedScene
+	_enemy_scenes = _default_scenes.duplicate()
 	_enemy_scenes.merge(enemy_scenes, true)
 	_waves.cleared.connect(_on_room_cleared)
 	_waves.enemy_spawned.connect(_on_wave_enemy_spawned)

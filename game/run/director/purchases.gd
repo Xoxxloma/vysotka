@@ -17,6 +17,8 @@ const ACTION_LIMIT := &"limit"
 const RIM_GAP := 0.9
 
 var d: RunDirector
+## The module's pickup, by path (RunDirector.PICKUP_PATH: a preload closed a load cycle).
+var _pickup_scene: PackedScene = load(RunDirector.PICKUP_PATH) as PackedScene
 
 
 func _init(director: RunDirector) -> void:
@@ -478,7 +480,7 @@ func _roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 		id = ModuleDb.loot_for(role if role is StringName else RunDirector.CREEP, taken, d._loot_rng)
 	if id == ModuleDb.NONE:
 		return
-	var pickup: ModulePickup = RunDirector.PICKUP_SCENE.instantiate()
+	var pickup: ModulePickup = _pickup_scene.instantiate()
 	pickup.module_id = id
 	pickup.position = d._arena.to_local(_drop_point(enemy.global_position, hit))
 	d._arena.add_child(pickup)
