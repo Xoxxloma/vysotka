@@ -9,6 +9,8 @@
 ##   twice in a row, no bars, the window shut by itself in 2.5 s; boss/intro_full 1 - the full
 ##   one always.
 ## - boss/intro 0: no entry, the fight at once (the acceptance written before).
+## - Task 47.5 (4b68ff61): a short entry begun by another head keeps phase 1 three turns, one
+##   a head (§7а.5); the record's first_persona that head, its switches her real changes (§7а.11).
 ##
 ## The code (game-developer, his names of 5 December): BossIntro (group &"boss_intros";
 ## RunDirector.boss_intro()): is_running(), full, head, step, line_key(), skipped,
@@ -315,5 +317,64 @@ func test_no_entry_with_boss_intro_0() -> bool:
 	var intro := await _to_the_boss(20231, {&"boss/intro": 0.0})
 	check(intro == null or not bool(intro.call(&"is_running")), "§8о.4 boss/intro 0: no entry")
 	check_eq(int(director.state), int(RunDirector.State.FIGHT), "§8о.4 boss/intro 0: the fight at once")
+	await _done()
+	return true
+
+
+## §7а.5 with §8о.4 and §7а.11 (task 47.5, game-developer's 4b68ff61; the lead: a return to
+## §7а.5, not a new rule; QA's find of 11 December in the critic's run 356473): a short entry
+## may begin with any head - phase 1 is still three turns, one a head, in her order from the
+## head that spoke, and phase 2 only after the third; the record's first_persona is the head
+## the fight began with (not ORDER[0], what she was before the entry), its switches her real
+## changes alone (the entry's turns of the head none), its phase-1 turns those three.
+func test_a_short_entry_with_another_head_keeps_phase_1_three_turns() -> bool:
+	_fresh_meta(true)
+	var boss: Node = null
+	var tries := 0
+	for i in 8:
+		tries += 1
+		var intro := await _to_the_boss(20241 + i, {&"boss/switch_sec_1": 3.0})
+		var waited := 0
+		while intro != null and is_instance_valid(intro) and bool(intro.call(&"is_running")) and waited < 60 * 6:
+			await physics_frames(1)
+			waited += 1
+		await physics_frames(5)
+		var her := _boss()
+		if intro != null and not bool(intro.get(&"full")) and her != null and StringName(her.get(&"persona")) != &"cook":
+			boss = her
+			break
+		await finish()
+	check(boss != null, "control: a short entry begun by another head than the cook in %d runs" % tries)
+	if boss == null:
+		await _done()
+		return true
+	var first := StringName(boss.get(&"persona"))
+	var at := Boss.ORDER.find(first)
+	var expected: Array = [first, Boss.ORDER[(at + 1) % 3], Boss.ORDER[(at + 2) % 3]]
+	# Kept apart from the record: each turn's head and the phase it began in; her real changes.
+	var turns: Array[Array] = [[first, int(boss.get(&"phase"))]]
+	var changes := [0]
+	var on_change := func(persona: StringName, reason: StringName) -> void:
+		if reason == Boss.REASON_START:
+			return
+		changes[0] += 1
+		turns.append([persona, int(boss.get(&"phase"))])
+	boss.connect(&"persona_changed", on_change)
+	var until := clock.now + 60.0
+	while clock.now < until and turns.size() < 4 and is_instance_valid(boss):
+		await physics_frames(1)
+	if is_instance_valid(boss):
+		boss.disconnect(&"persona_changed", on_change)
+	check_eq(turns.size(), 4, "control: four turns begun in 60 s: %s" % [turns])
+	var phase_1: Array = turns.filter(func(t: Array) -> bool: return int(t[1]) == 1).map(func(t: Array) -> StringName: return t[0])
+	check_eq(phase_1, expected, "§7а.5 (47.5) the short entry with «%s»: phase 1 a turn of each head, in her order from it" % first)
+	if turns.size() >= 4:
+		check_eq(int(turns[3][1]), 2, "§7а.5 (47.5) phase 2 only after the third turn: the fourth begins in phase 2")
+	# The record.
+	var record: Dictionary = (main.get(&"run_log") as RunLog).tier_snapshot().get("boss", {})
+	check_eq(String(record.get("first_persona", "")), String(first), "§7а.11 (47.5) first_persona: the head the fight began with")
+	check_eq(int(record.get("switches", -1)), int(changes[0]), "§7а.11 (47.5) switches: her real changes alone, not the entry's head")
+	var recorded: Array = (record.get("turns", []) as Array).filter(func(t: Dictionary) -> bool: return int(t.get("phase", 0)) == 1).map(func(t: Dictionary) -> String: return String(t.get("who", "")))
+	check_eq(recorded, expected.map(func(p: StringName) -> String: return String(p)), "§7а.11 (47.5) the record's turns of phase 1: the three heads from «%s»" % first)
 	await _done()
 	return true

@@ -1,6 +1,7 @@
 ## Acceptance, rules 8н.3 (task 19, D-056; 1d44c76, 81f96e9 R-87; the author's
 ## tasks/19_menu.md 1): the pause.
-## - Esc in a run and in the shelter: Продолжить · Настройки · Выйти в меню. Esc first
+## - Esc in a run and in the shelter: Продолжить · Прокачка · Управление · Настройки · Выйти в
+##   меню (task 47.3, eb61d786: «Прокачка» and «Управление» their screens - test_qa_pause47). Esc first
 ##   closes what is open (the screen of purchases, a choice, the dialogue's window); the
 ##   pause when nothing is open.
 ## - «Выйти в меню» mid-run asks «Выйти? Забег засчитается как смерть» and counts as a
@@ -11,7 +12,7 @@
 ##   (test_qa_host).
 ##
 ## The code (game-developer2, his names of 5 December): PauseOverlay buttons() (Resume,
-## Settings, ToMenu), to_menu(), is_asking(), QUESTION, confirm_to_menu(),
+## Build, Controls, Settings, ToMenu - 47.3), to_menu(), is_asking(), QUESTION, confirm_to_menu(),
 ## cancel_to_menu(), menu_requested, leaves; game-developer's RunDirector.quit_run().
 ## By name only: PENDING till `func to_menu(` is in the code.
 extends "res://tests/qa/qa_base.gd"
@@ -20,8 +21,9 @@ const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 ## The run opens in the shelter (rules 8з, as test_qa_basement15 starts it).
 const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0}
 const QUESTION := "Выйти? Забег засчитается как смерть"
-const BUTTONS: Array[String] = ["Resume", "Settings", "ToMenu"]
-const TEXTS: Array[String] = ["Продолжить", "Настройки", "Выйти в меню"]
+## Task 47.3 (the author, 11 December; eb61d786): «Прокачка» and «Управление» between them.
+const BUTTONS: Array[String] = ["Resume", "Build", "Controls", "Settings", "ToMenu"]
+const TEXTS: Array[String] = ["Продолжить", "Прокачка", "Управление", "Настройки", "Выйти в меню"]
 
 var pause: Node
 var _asked_menu: int = 0
@@ -54,7 +56,7 @@ func _names() -> Array:
 	return (pause.call(&"buttons") as Array).map(func(button: Node) -> String: return String(button.name))
 
 
-## The three, their words, in a run and in the shelter; Продолжить lets the game run.
+## The five, their words, in a run and in the shelter; Продолжить lets the game run.
 func test_the_pause_in_a_run_and_in_the_shelter() -> bool:
 	for shelter: bool in [false, true]:
 		var where := "the shelter" if shelter else "a run"
@@ -62,7 +64,7 @@ func test_the_pause_in_a_run_and_in_the_shelter() -> bool:
 		check_eq(bool(director.call(&"in_basement")) if director.has_method(&"in_basement") else false, shelter, "control: in %s" % where)
 		await press_key(KEY_ESCAPE)
 		check(_paused() and tree.paused, "§8н.3 %s: Esc pauses" % where)
-		check_eq(_names(), BUTTONS, "§8н.3 %s: Продолжить · Настройки · Выйти в меню" % where)
+		check_eq(_names(), BUTTONS, "§8н.3 (47.3) %s: Продолжить · Прокачка · Управление · Настройки · Выйти в меню" % where)
 		var texts := visible_texts(pause)
 		for word: String in TEXTS:
 			check(texts.has(word), "§8н.3 %s: the pause says «%s»: %s" % [where, word, texts])

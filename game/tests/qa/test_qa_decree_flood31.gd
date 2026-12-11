@@ -108,6 +108,9 @@ func _no_signal_in_the_flood() -> void:
 	var water := root.get_node_or_null(^"Water") as MeshInstance3D
 	check(water != null and water.material_override is ShaderMaterial, "control: the water's shader")
 	if water != null and water.material_override is ShaderMaterial:
+		# Task 47.5 (eb792b13): the game's water, the one the Trio's puddles are made of (test_qa_water47).
+		var shader := (water.material_override as ShaderMaterial).shader
+		check(shader != null and shader.resource_path == "res://art/water.gdshader", "47.5 the flood's water is res://art/water.gdshader, the Trio's puddles' too: %s" % [shader.resource_path if shader != null else "none"])
 		var tint: Variant = (water.material_override as ShaderMaterial).get_shader_parameter(&"water_color")
 		check(tint is Color, "control: the water's water_color")
 		if tint is Color:

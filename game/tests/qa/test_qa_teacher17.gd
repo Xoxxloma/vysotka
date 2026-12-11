@@ -351,26 +351,35 @@ func test_the_record_of_the_meta() -> bool:
 
 
 ## 12: the active tasks in the pause - «Задания учителя:» and a line each; none, no line.
+## Task 47.3 (eb61d786, the lead's acceptance): on the pause's «Прокачка» (its label «Tasks»
+## inside BuildScreen), not on the clean pause itself.
 func test_the_tasks_in_the_pause() -> bool:
 	for pages in [0, 1]:
 		_fresh(0, {&"notebook": pages})
 		await _setup(17160 + pages)
 		await press_key(KEY_ESCAPE)
 		await frames(3)
-		var label: Label = null
-		for node in tree.root.find_children("Tasks", "Label", true, false):
-			label = node
 		check(tree.paused, "control: the pause")
+		var pause := main.get_node(^"PauseOverlay") as PauseOverlay
+		var on_pause: Array = tree.root.find_children("Tasks", "Label", true, false).filter(func(node: Node) -> bool: return (node as Label).is_visible_in_tree())
+		check(on_pause.is_empty(), "§8н.3 (47.3) the clean pause: no tasks on it")
+		await click(pause.find_child("Build", true, false) as Button)
+		await frames(3)
+		check(pause.is_build_open(), "control: «Прокачка» open")
+		var label := pause.build_screen().find_child("Tasks", true, false) as Label
 		if pages == 0:
-			check(label == null or not label.is_visible_in_tree(), "§8л.12 no tasks, no line in the pause")
+			check(label == null or not label.is_visible_in_tree(), "§8л.12 no tasks, no line on «Прокачка»")
 		else:
-			check(label != null and label.is_visible_in_tree(), "§8л.12 the tasks in the pause")
+			check(label != null and label.is_visible_in_tree(), "§8л.12 (47.3) the tasks on the pause's «Прокачка»")
 			if label != null:
 				var lines := label.text.strip_edges().split("\n")
 				check_eq(lines[0], "Задания учителя:", "§8л.12 its head")
 				check_eq(lines.size(), 1 + ACTIVE_MOST, "§8л.12 a line each of the three: %s" % [lines])
 				for row: Array in PAGE_1:
 					check(label.text.contains(row[2]), "§8л.12 «%s» in the pause" % row[2])
+		# Esc: «Прокачка» back to the pause, then the pause off.
+		await press_key(KEY_ESCAPE)
+		await frames(3)
 		await press_key(KEY_ESCAPE)
 		await frames(3)
 		await _end()
