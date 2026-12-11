@@ -755,6 +755,33 @@ func test_the_three_phases() -> bool:
 	return true
 
 
+## §7а.5 (47.5, the critic on the author's fight: the cook gone 120 s of 171): phase 1
+## a turn of each of the three whatever head she began with - a short entrance's
+## remembered or random one (§8ц.2, §8о.4) - phase 2 after the third, not after
+## the concierge's (from the cleaner it was two turns and no cook, from the
+## concierge one).
+func test_phase_1_a_turn_each_whatever_head_began() -> bool:
+	for first: StringName in [Boss.CLEANER, Boss.CONCIERGE]:
+		var boss := await _begin()
+		Tuning.add_modifier(SOURCE, &"boss/switch_sec_1", Tuning.Op.SET, 3.0)
+		boss.become(first)
+		var phases: Array[int] = []
+		boss.phase_changed.connect(func(p: int) -> void: phases.append(p))
+		var order: Array[StringName] = [boss.persona]
+		var phase_at := []
+		for change in 3:
+			await _run(3.0 + 0.2)
+			order.append(boss.persona)
+			phase_at.append(boss.phase)
+		var label := "from the %s" % first
+		var three := order.slice(0, 3)
+		check(three.has(Boss.COOK) and three.has(Boss.CLEANER) and three.has(Boss.CONCIERGE), "§7а.5 %s: phase 1 a turn of each of the three: %s" % [label, three])
+		check_eq(phase_at.slice(0, 2), [1, 1], "%s: phase 1 through its first two changes" % label)
+		check_eq(phases, [2] as Array[int], "§7а.5 %s: phase 2 after its third turn" % label)
+		_end()
+	return true
+
+
 ## §7а.6: her lines over her head for 1.5 s - at her change, when she calls
 ## creeps, when her shield is broken, in the finale; §7а.2: each persona's sound.
 func test_her_lines_and_sounds() -> bool:

@@ -127,8 +127,17 @@ func _find_boss() -> void:
 			return
 
 
-func _on_persona_changed(_persona: StringName, _reason: StringName) -> void:
-	l._tier["boss"]["switches"] += 1
+## Her head turned as she enters (Boss.REASON_START, by its value: the record asks
+## no boss's class) - the remembered one on a short entrance (§8ц.2): the head the
+## fight begins with, no change of hers (§7а.11; QA, 47.5: _find_boss saw ORDER[0]).
+const START := &"start"
+
+
+func _on_persona_changed(persona: StringName, reason: StringName) -> void:
+	if reason == START:
+		l._tier["boss"]["first_persona"] = str(persona)
+	else:
+		l._tier["boss"]["switches"] += 1
 	# A new turn begins (her turn_ended for the one before came first): its phase.
 	_turn_phase = _phase
 	_turn_closed = false

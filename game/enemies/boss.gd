@@ -387,8 +387,8 @@ var phase: int = 1
 ## cut this turn's timer; what she took in this turn.
 var _early_done: bool = false
 var _early_low_done: bool = false
-## Rules §8в.16г: the turns of phase 2 over (phase 3 waits for the first).
-var _phase2_turns: int = 0
+var _phase1_turns: int = 0  # §7а.5 (47.5): phase 1's turns over - three, one a head, whatever head began.
+var _phase2_turns: int = 0  # Rules §8в.16г: the turns of phase 2 over (phase 3 waits for the first).
 var _stun_cut_done: bool = false
 var _turn_damage: float = 0.0
 var _glitch_len: float = ANIM_SEC
@@ -877,10 +877,10 @@ func _glitch(reason: StringName, to: StringName = &"") -> void:
 	_charges_left = 0
 	if state == State.CHARGE:
 		collision_mask |= Layers.ENEMY_BODY | Layers.PLAYER_BODY
-	# §7а.5: the change after the concierge's turn ends phase 1 - into phase 2,
-	# whatever her health (§8в.16г); a change in phase 2 ends one of its turns,
-	# and phase 3 comes with it once her health is below its threshold.
-	if phase == 1 and persona == ORDER[-1]:
+	# §7а.5 (47.5: not the concierge's turn - a short entrance begins with any head): the third turn of
+	# phase 1 over ends it, into phase 2 whatever her health (§8в.16г); in phase 2 a change ends a turn, phase 3 by her health.
+	_phase1_turns += 1 if phase == 1 else 0
+	if phase == 1 and _phase1_turns >= ORDER.size():
 		_enter_phase(2)
 	elif phase == 2:
 		_phase2_turns += 1

@@ -263,8 +263,8 @@ func test_the_record_of_a_tier() -> bool:
 			boss = enemy
 	check(boss != null, "control: the boss's stand-in came")
 	if boss != null:
-		Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_MELEE, boss))
-		Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_MELEE, boss))
+		boss.emit_signal(&"persona_changed", &"cleaner", &"start")  # 47.5: a short entrance's head, turned as she enters.
+		for blow in 2: Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_MELEE, boss))
 		boss.call(&"change_persona", &"cleaner")
 		Events.player_hit.emit(HitInfo.make(7.0, HitInfo.KIND_MELEE, boss))
 		await seconds(0.5)
@@ -315,7 +315,7 @@ func test_the_record_of_a_tier() -> bool:
 	var boss_record: Dictionary = tier.get("boss", {})
 	check_near(float(boss_record["damage_by_persona"].get("cook", 0.0)), 20.0, "the cook's blows", 0.01)
 	check_near(float(boss_record["damage_by_persona"].get("cleaner", 0.0)), 7.0, "the cleaner's", 0.01)
-	check_eq(int(boss_record.get("switches", 0)), 1, "one change of personality")
+	check_eq([int(boss_record.get("switches", 0)), str(boss_record.get("first_persona", ""))], [1, "cleaner"], "one change of personality; 47.5: her start's turn none, first_persona the head she began with")
 	check(float(boss_record.get("fight_sec", -1.0)) >= 0.4, "the fight's time: %s" % boss_record.get("fight_sec"))
 	# The record: PlaytestExport's tier summary.
 	var record := PlaytestExport.summary(snapshot)
