@@ -180,6 +180,7 @@ ModuleDb
 ModuleDef
 ModuleEffects
 ModulePickup
+MusicDirector
 NeighbourTalks
 NeighbourTour
 NeonGlow

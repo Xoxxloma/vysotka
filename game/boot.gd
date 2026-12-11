@@ -52,6 +52,7 @@ func _ready() -> void:
 	_build_world()
 	menu = MainMenu.new()
 	add_child(menu)
+	MusicDirector.ensure(get_tree())  # Rules §13.11: the menu's theme.
 	settings = SettingsScreen.new()
 	add_child(settings)
 	settings.set_dim(SETTINGS_DIM)

@@ -113,7 +113,6 @@ func _ready() -> void:
 	_silent = AudioServer.get_driver_name() == SILENT_DRIVER
 	_update_processing()
 	_ensure_bus()
-	AudioBuses.ensure()
 	files = SfxPlayer.new()
 	# Internal: the synth's voices stay the director's only children.
 	add_child(files, false, Node.INTERNAL_MODE_BACK)
@@ -291,13 +290,16 @@ func _update_processing() -> void:
 
 
 ## The bus lives in the AudioServer, so it survives scene reloads: add it once.
+## The synth's bus, the game's buses (AudioBuses) and the music (rules §13.11, 47.8:
+## one director for the game's whole run).
 func _ensure_bus() -> void:
-	if AudioServer.get_bus_index(BUS) != -1:
-		return
-	AudioServer.add_bus()
-	var index := AudioServer.bus_count - 1
-	AudioServer.set_bus_name(index, BUS)
-	AudioServer.set_bus_send(index, &"Master")
+	if AudioServer.get_bus_index(BUS) == -1:
+		AudioServer.add_bus()
+		var index := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, BUS)
+		AudioServer.set_bus_send(index, &"Master")
+	AudioBuses.ensure()
+	MusicDirector.ensure(get_tree())
 
 
 ## A silent voice if there is one, otherwise the one that has played the longest.

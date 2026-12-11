@@ -43,6 +43,10 @@ const SLOWTIME_FX := "slowtime_lowpass"
 const SLOWTIME_HZ := 700.0
 
 
+## The buses psychosis' effects stand on: the effects' and the music's (§13.6, §13.11).
+const PSYCHOSIS_BUSES: Array[StringName] = [SFX, MUSIC]
+
+
 ## Lays the buses and psychosis' effects that are missing.
 static func ensure() -> void:
 	for pair: Array in LAYOUT:
@@ -51,8 +55,11 @@ static func ensure() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 		AudioServer.set_bus_send(AudioServer.get_bus_index(bus), pair[1])
-	var sfx := AudioServer.get_bus_index(SFX)
-	if AudioServer.get_bus_effect_count(sfx) < 3:
+	# Rules §13.11 (47.8): psychosis spoils the music by the same effects (its own copies).
+	for bus_name: StringName in PSYCHOSIS_BUSES:
+		var sfx := AudioServer.get_bus_index(bus_name)
+		if AudioServer.get_bus_effect_count(sfx) >= 3:
+			continue
 		while AudioServer.get_bus_effect_count(sfx) > 0:
 			AudioServer.remove_bus_effect(sfx, 0)
 		var reverb := AudioEffectReverb.new()
@@ -71,7 +78,11 @@ static func ensure() -> void:
 ## Puts psychosis `total` (0-100) and the breakdown on SFX's effects; `time`
 ## (seconds) floats the reverb's room.
 static func apply_psychosis(total: float, breakdown: bool, time: float) -> void:
-	var sfx := AudioServer.get_bus_index(SFX)
+	for bus_name: StringName in PSYCHOSIS_BUSES:
+		_apply_psychosis(AudioServer.get_bus_index(bus_name), total, breakdown, time)
+
+
+static func _apply_psychosis(sfx: int, total: float, breakdown: bool, time: float) -> void:
 	if sfx == -1 or AudioServer.get_bus_effect_count(sfx) < 3:
 		return
 	var mid := Tuning.f(&"psychosis/glitch_mid", 40.0)
