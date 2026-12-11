@@ -2,11 +2,14 @@
 ## game/audio/music/<id>.mp3 (imported looped) on the Music bus, not positional.
 ## - The main menu and its settings (Boot's MainMenu in the tree): menu_theme;
 ##   leaving it for the game it fades out over MENU_OUT_SEC.
-## - A run: a fight - tier1_fight (tier 2's and the bosses' too till their own),
-##   coming in over `music/fade_in` as its waves start, going out over
-##   `music/fade_out` once the room is cleared (the hero's death, the next room and
-##   the roof's core falling the same); out of a fight no music - the place's
-##   ambience (§13.4); the basement none.
+## - A run: a fight - its tier's (tier1_fight; tier2_fight on tier 2 and the roof),
+##   the Triple-Faced's trio_boss, the Brigade's brigade_boss (each its tier's till
+##   its file comes), coming in over `music/fade_in` as its waves start, going out
+##   over `music/fade_out` once the room is cleared (the hero's death, the next room
+##   and the roof's core falling the same); out of a fight no music - the place's
+##   ambience (§13.4).
+## - The shelter (the basement) and the neighbours' rooms (a tier's event room):
+##   shelter_calm, quiet (`music/shelter_db`).
 ## - The pause menu: `music/pause_db` under. The drum's shot never dips it
 ##   (SfxPlayer's duck is its own voices'). Psychosis spoils it by the buses'
 ##   effects (AudioBuses.PSYCHOSIS_BUSES); its level is the «Музыка» slider (the bus's).
@@ -17,13 +20,19 @@ extends Node
 
 const DIR := "res://audio/music/%s.mp3"
 const MENU := &"menu_theme"
+const SHELTER := &"shelter_calm"
 const FIGHT := &"tier1_fight"
-const TRACKS: Array[StringName] = [MENU, FIGHT]
+const FIGHT_2 := &"tier2_fight"
+const TRIO := &"trio_boss"
+const BRIGADE := &"brigade_boss"
+const TRACKS: Array[StringName] = [MENU, SHELTER, FIGHT, FIGHT_2, TRIO, BRIGADE]
 const MENU_OUT_SEC := 1.5
 const TUNING: Dictionary[StringName, float] = {
 	&"music/fade_in": 1.5,
 	&"music/fade_out": 3.0,
 	&"music/pause_db": -12.0,
+	## The shelter's calm under the rest (the lead: «тихо»).
+	&"music/shelter_db": -6.0,
 }
 ## A fade at zero: the player's level.
 const SILENT_DB := -60.0
@@ -31,6 +40,8 @@ const SILENT_DB := -60.0
 ## The tracks sounding: id -> {player, fade (0..1), on (wanted)}.
 var _tracks: Dictionary[StringName, Dictionary] = {}
 var _fight: bool = false
+## The run's room now (Events.tier_room_started's info: its level, type, layout).
+var _room: Dictionary = {}
 var _silent: bool = false
 static var _one: MusicDirector
 
@@ -56,7 +67,7 @@ func _ready() -> void:
 	Events.wave_started.connect(_set_fight.bind(true).unbind(2))
 	Events.room_cleared.connect(_set_fight.bind(false))
 	Events.player_died.connect(_set_fight.bind(false).unbind(1))
-	Events.tier_room_started.connect(_set_fight.bind(false).unbind(1))
+	Events.tier_room_started.connect(_on_room)
 	Events.roof_core_fell.connect(_set_fight.bind(false).unbind(1))
 
 
@@ -74,7 +85,8 @@ func _process(delta: float) -> void:
 		var fade := clampf(float(track["fade"]) + (step if on else -step), 0.0, 1.0)
 		track["fade"] = fade
 		var player := track["player"] as AudioStreamPlayer
-		player.volume_db = dip + (linear_to_db(fade) if fade > 0.001 else SILENT_DB)
+		var level := tuned(&"music/shelter_db") if id == SHELTER else 0.0
+		player.volume_db = dip + level + (linear_to_db(fade) if fade > 0.001 else SILENT_DB)
 		if not on and fade <= 0.0:
 			player.stop()
 			player.queue_free()
@@ -87,17 +99,30 @@ func wanted_track() -> StringName:
 	if in_menu:
 		_fight = false
 	var arena := get_tree().get_first_node_in_group(Arena.GROUP) as Arena
-	return track_for(in_menu, _fight, arena.layout if arena != null else null)
+	return track_for(in_menu, _fight, arena.layout if arena != null else null, _room)
 
 
-## The main menu's (its settings' too) the theme; a run's fight the fight's, none
-## in the basement; &"" none.
-static func track_for(in_menu: bool, fight: bool, room: RoomLayout) -> StringName:
+## The main menu's (its settings' too) the theme; the basement the shelter's; a
+## run's fight its own (the boss's, else its tier's); a neighbour's room the
+## shelter's; &"" none. `info`: the room's (Events.tier_room_started).
+static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictionary) -> StringName:
 	if in_menu:
 		return MENU
-	if not fight or (room != null and room.id == Basement.ID):
-		return &""
-	return FIGHT
+	if room != null and room.id == Basement.ID:
+		return SHELTER
+	if not fight:
+		return SHELTER if info.get("type", &"") == TierPlan.EVENT else &""
+	var tier := FIGHT if int(info.get("level", 1)) <= 1 else FIGHT_2
+	if info.get("layout", &"") == AssemblyHall.ID:
+		return BRIGADE if is_there(BRIGADE) else tier
+	if info.get("type", &"") == TierPlan.BOSS and int(info.get("level", 1)) <= 1:
+		return TRIO if is_there(TRIO) else tier
+	return tier
+
+
+## `id`'s file is there.
+static func is_there(id: StringName) -> bool:
+	return ResourceLoader.exists(DIR % id)
 
 
 ## The pause menu stands open.
@@ -128,16 +153,20 @@ func _set_fight(on: bool) -> void:
 	_fight = on
 
 
+func _on_room(info: Dictionary) -> void:
+	_room = info
+	_fight = false
+
+
 ## `id` wanted or not: a wanted one with no player starts from silence (its file
 ## there); an unwanted one fades out.
 func _want(id: StringName, on: bool) -> void:
 	if _tracks.has(id):
 		_tracks[id]["on"] = on
 		return
-	var path := DIR % id
-	if not on or not ResourceLoader.exists(path):
+	if not on or not is_there(id):
 		return
-	var stream := load(path) as AudioStream
+	var stream := load(DIR % id) as AudioStream
 	if stream == null:
 		return
 	var player := AudioStreamPlayer.new()

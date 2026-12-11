@@ -1,8 +1,10 @@
-## Rules §13.11 (task 47.8, the author: «тема и бой звучат хорошо»): the music - the
-## menu's theme in the main menu fading as the game comes, the fight's coming in as
-## the waves start and going after the clear, none out of a fight nor in the
-## basement, 12 dB under the pause, untouched by the drum's shot, spoilt by
-## psychosis as the effects are, silent at the «Музыка» slider's 0 and with no file.
+## Rules §13.11 (task 47.8, the author: «тема и бой звучат хорошо», then the shelter's
+## and tier 2's): the music - the menu's theme in the main menu fading as the game
+## comes, the fight's coming in as the waves start and going after the clear (tier
+## 2's on tier 2, a boss's own once its file comes), none out of a fight, the
+## shelter's calm in the basement and the neighbours' rooms, 12 dB under the pause,
+## untouched by the drum's shot, spoilt by psychosis as the effects are, silent at
+## the «Музыка» slider's 0 and with no file.
 ## The director is stepped by hand (its own frames off): the fades in seconds.
 extends TestCase
 
@@ -18,9 +20,10 @@ func _step(music: MusicDirector, seconds: float) -> void:
 
 
 func test_the_tracks_are_there_looped_on_the_music_bus() -> bool:
+	var made: Array[StringName] = [MusicDirector.MENU, MusicDirector.SHELTER, MusicDirector.FIGHT, MusicDirector.FIGHT_2]
 	for id: StringName in MusicDirector.TRACKS:
-		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3
-		check(stream != null, "§13.11 `%s`: its MP3" % id)
+		check(MusicDirector.is_there(id) or not made.has(id), "§13.11 `%s`: its MP3 (the author's pick)" % id)
+		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3 if MusicDirector.is_there(id) else null
 		if stream != null:
 			check(stream.loop, "`%s` looped (its import)" % id)
 			check(stream.get_length() > 60.0, "`%s` its 75 s (%.0f)" % [id, stream.get_length()])
@@ -78,15 +81,40 @@ func test_a_fight_comes_in_with_its_waves_and_goes_after_the_clear() -> bool:
 	return true
 
 
-func test_the_basement_and_out_of_a_fight_silent() -> bool:
+func test_the_track_by_the_place() -> bool:
 	var basement := RoomLayout.new()
 	basement.id = Basement.ID
 	var hall := RoomLayout.new()
 	hall.id = &"pillar_hall_v2"
-	check_eq(MusicDirector.track_for(false, true, hall), MusicDirector.FIGHT, "control: a tier's fight")
-	check_eq(MusicDirector.track_for(false, true, basement), &"", "§13.11 the basement: none")
-	check_eq(MusicDirector.track_for(false, false, hall), &"", "out of a fight: none (the place's ambience)")
-	check_eq(MusicDirector.track_for(true, true, hall), MusicDirector.MENU, "the menu's over all")
+	var tier_1 := {"level": 1, "type": TierPlan.FIGHT, "layout": hall.id}
+	var tier_2 := {"level": 2, "type": TierPlan.FIGHT, "layout": &"t2_foundry"}
+	check_eq(MusicDirector.track_for(false, true, hall, tier_1), MusicDirector.FIGHT, "§13.11 tier 1's fight")
+	check_eq(MusicDirector.track_for(false, true, hall, tier_2), MusicDirector.FIGHT_2, "tier 2's its own")
+	check_eq(MusicDirector.track_for(false, false, hall, tier_1), &"", "out of a fight: none (the place's ambience)")
+	check_eq(MusicDirector.track_for(false, false, basement, {}), MusicDirector.SHELTER, "the basement: the shelter's calm")
+	check_eq(MusicDirector.track_for(false, false, hall, {"level": 1, "type": TierPlan.EVENT}), MusicDirector.SHELTER, "a neighbour's room the same")
+	check_eq(MusicDirector.track_for(true, true, hall, tier_1), MusicDirector.MENU, "the menu's over all")
+	# The bosses' own once their files come; till then their tier's.
+	var trio := {"level": 1, "type": TierPlan.BOSS, "layout": &"boss_hall"}
+	var brigade := {"level": 2, "type": TierPlan.BOSS, "layout": AssemblyHall.ID}
+	var stand_in := {"level": 2, "type": TierPlan.BOSS, "layout": RoomTemplates.TIER2_BOSS}
+	check_eq(MusicDirector.track_for(false, true, hall, trio), MusicDirector.TRIO if MusicDirector.is_there(MusicDirector.TRIO) else MusicDirector.FIGHT, "the Triple-Faced")
+	check_eq(MusicDirector.track_for(false, true, hall, brigade), MusicDirector.BRIGADE if MusicDirector.is_there(MusicDirector.BRIGADE) else MusicDirector.FIGHT_2, "the Brigade")
+	check_eq(MusicDirector.track_for(false, true, hall, stand_in), MusicDirector.FIGHT_2, "tier 2's stand-in: the tier's")
+	return true
+
+
+func test_the_shelter_quiet_in_a_neighbour_s_room() -> bool:
+	var music := _music()
+	await frames(1)
+	Events.tier_room_started.emit({"level": 1, "type": TierPlan.EVENT})
+	_step(music, 2.0)
+	check_eq(music.playing(), MusicDirector.SHELTER, "§13.11 a neighbour's room: the shelter's calm")
+	check_near(MusicDirector.tuned(&"music/shelter_db"), -6.0, "quiet", 0.0001)
+	check_near(music.player_of(MusicDirector.SHELTER).volume_db, -6.0, "under the rest", 0.01)
+	Events.wave_started.emit(0, 1)
+	_step(music, 0.1)
+	check_eq(music.playing(), MusicDirector.FIGHT, "a fight there: the fight's")
 	return true
 
 
@@ -135,6 +163,6 @@ func test_psychosis_spoils_it_and_the_slider_silences_it() -> bool:
 func test_a_track_with_no_file_is_silent_not_an_error() -> bool:
 	var music := _music()
 	await frames(1)
-	music.call(&"_want", &"tier2_fight", true)
-	check(music.player_of(&"tier2_fight") == null, "§13.11 no file: nothing, no ERROR")
+	music.call(&"_want", &"no_such_track", true)
+	check(music.player_of(&"no_such_track") == null, "§13.11 no file: nothing, no ERROR")
 	return true
