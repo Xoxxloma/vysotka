@@ -183,6 +183,8 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_bind_hero_and_drum()
 	files.set_loop(_cursed_next())
+	# §13.4 (the author's mix): the ambience's loops under a fight.
+	files.set_fight(is_instance_valid(_drum) and _drum.combat_active)
 	var total := _drum.psychosis_total() if is_instance_valid(_drum) and _drum.psychosis_shown() else 0.0
 	AudioBuses.apply_psychosis(total, PsychosisLoop.breaking(get_tree()), files.clock())
 

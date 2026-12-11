@@ -16,6 +16,11 @@
 ##   (<id>_01.wav to _06); the positional voices by group (GROUPS), the frequent
 ##   never cutting the rare - the per-sound limits within them; looped sounds on
 ##   their owners (start_loop), ended by stop_loop, the owner's death or its going.
+## - The author's mix (§13.4, 47.7): a windup or a step WINDUP_DB under its blow and
+##   none farther than `audio/far_m` from the hero; an enemy's id at most once in
+##   `audio/merge_sec` (at once they merge); short of voices the lowest priority gives
+##   way (EnemySfx.priority_of); the ambience's loops `audio/amb_fight_db` under a
+##   fight, `audio/amb_calm_db` out of one.
 ## With the Dummy driver (headless) no voice starts, the books are kept: which
 ## voice is busy and till when (as AudioDirector does).
 class_name SfxPlayer
@@ -72,8 +77,8 @@ const LIMITS: Dictionary[StringName, int] = {
 ## Task 47.7: the enemies' sounds waiting for their files (EnemySfx).
 const ENEMY := preload("res://audio/enemy_sfx.gd")
 ## Rules §13.4 (47.7, the lead): the positional voices by group - the spawns'
-## marks, the enemies' blows, the deaths, the bosses' voices; a sound takes the
-## oldest of its own group's only.
+## marks, the enemies' blows, the deaths, the bosses' voices - each at most this
+## many at once; short of voices the lowest priority gives way (_pick_voice).
 const GROUPS: Dictionary[StringName, int] = {&"marks": 4, &"blows": 10, &"deaths": 6, &"bosses": 6}
 ## The positional sounds of SOUNDS by group (ENEMY's name their own).
 const GROUP_OF: Dictionary[StringName, StringName] = {
@@ -102,6 +107,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"audio/variant_db": 1.5,
 	&"audio/drum_duck_sec": 0.15,
 	&"audio/drum_duck_db": -9.0,
+	&"audio/merge_sec": 0.08,
+	&"audio/far_m": 12.0,
+	&"audio/amb_fight_db": -18.0,
+	&"audio/amb_calm_db": -10.0,
 }
 
 var _streams: Dictionary[StringName, Array] = {}
@@ -128,10 +137,15 @@ var _counts: Dictionary[StringName, int] = {}
 var _last_frame: Dictionary[StringName, int] = {}
 ## The last sound started: {id, variant, pitch, db, voice, positional}.
 var _last: Dictionary = {}
-## Task 47.7: each group's first positional voice (an index of all the voices).
-var _group_from: Dictionary[StringName, int] = {}
 ## The looped sounds on: {id, owner (weakref), player (weakref)}.
 var _loops: Array[Dictionary] = []
+## Per voice: its sound's priority and voice group (§13.4, the positional ones').
+var _priority: Array[int] = []
+var _group_of: Array[StringName] = []
+## When an enemy's id last started (unscaled seconds): at once they merge.
+var _last_at: Dictionary[StringName, float] = {}
+## A fight on (AudioDirector's, the drum's combat): the ambience's loops under it.
+var _fight: bool = false
 
 
 func _ready() -> void:
@@ -151,10 +165,6 @@ func _ready() -> void:
 		_streams[id] = _load(id)
 		if not _streams[id].is_empty():
 			level(id)
-	var from := FLAT_VOICES
-	for group: StringName in GROUPS:
-		_group_from[group] = from
-		from += GROUPS[group]
 	for i in FLAT_VOICES:
 		var voice := AudioStreamPlayer.new()
 		voice.name = "Flat%d" % i
@@ -173,6 +183,8 @@ func _ready() -> void:
 		_base_db.append(0.0)
 		_ends_at.append(0.0)
 		_order.append(0)
+		_priority.append(0)
+		_group_of.append(&"")
 	_loop = AudioStreamPlayer.new()
 	_loop.name = "CursedNext"
 	_loop.bus = SOUNDS[LOOP][2]
@@ -194,6 +206,7 @@ func _process(delta: float) -> void:
 		if _duck_left <= 0.0:
 			_apply_duck(false)
 	_follow_hero()
+	_duck_ambience()
 
 
 func _exit_tree() -> void:
@@ -229,9 +242,13 @@ static func entry(id: StringName) -> Array:
 		return []
 	var row: Array = ENEMY.SOUNDS[id]
 	var files := StringName(row[4]) if not String(row[4]).is_empty() else id
+	# §13.4: a windup's or a step's level its blow's, WINDUP_DB under it.
+	var gain: float = row[2]
+	if ENEMY.WINDUP_OF.has(id) and not entry(ENEMY.WINDUP_OF[id]).is_empty():
+		gain = float(entry(ENEMY.WINDUP_OF[id])[4]) * db_to_linear(ENEMY.WINDUP_DB)
 	if SOUNDS.has(files):
-		return [SOUNDS[files][0], SOUNDS[files][1], row[1], true, row[2], row[3], files]
-	return ["enemies", VARIANTS_MAX, row[1], true, row[2], row[3], id]
+		return [SOUNDS[files][0], SOUNDS[files][1], row[1], true, gain, row[3], files]
+	return ["enemies", VARIANTS_MAX, row[1], true, gain, row[3], id]
 
 
 ## The files of a sound: res://audio/sfx/<group>/<id>_01.wav ... (as many as its
@@ -296,17 +313,30 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	var frame := Engine.get_process_frames()
 	if not row[3] and _last_frame.get(id, -1) == frame:
 		return false
+	# §13.4 (the author's mix): an enemy's id at once merges into one; a windup or a
+	# step far from the hero is not heard.
+	if ENEMY.SOUNDS.has(id) and _clock - _last_at.get(id, -INF) < tune(&"audio/merge_sec"):
+		return false
+	if ENEMY.WINDUP_OF.has(id) and at != Vector3.INF and at.distance_to(_listener.global_position) > tune(&"audio/far_m"):
+		return false
+	var positional: bool = row[3] and at != Vector3.INF
+	var priority := ENEMY.priority_of(id, row[5])
+	var index := _pick_voice(positional, row[5], priority)
+	if index < 0:
+		return false
 	_last_frame[id] = frame
+	if ENEMY.SOUNDS.has(id):
+		_last_at[id] = _clock
 	var variant := _pick_variant(id, streams.size())
 	var stream: AudioStream = streams[variant]
 	var spread := tune(&"audio/variant_db")
 	var db := linear_to_db(gain) + _rng.randf_range(-spread, spread)
 	var pitch := 1.0 + _rng.randf_range(-1.0, 1.0) * tune(&"audio/variant_pitch")
-	var positional: bool = row[3] and at != Vector3.INF
-	var index := _pick_voice(positional, row[5])
 	_next_order += 1
 	_order[index] = _next_order
 	_sound_of[index] = id
+	_priority[index] = priority
+	_group_of[index] = row[5] if GROUPS.has(row[5]) else &"blows"
 	_base_db[index] = db
 	var ducked := SHOTS.has(id)
 	if ducked:
@@ -380,15 +410,26 @@ func _pick_variant(id: StringName, count: int) -> int:
 	return pick
 
 
-## A free voice of the kind (a positional one of `group`'s, the blows' by
-## default), else the one of them started longest ago.
-func _pick_voice(positional: bool, group: StringName = &"") -> int:
-	var from := 0
-	var to := FLAT_VOICES
+## A voice for a sound: a flat one - a free one, else the one started longest ago.
+## A positional one of `group` (the blows' by default) at `priority` (§13.4): its
+## group at its GROUPS' many takes its own group's lowest and oldest, if no higher;
+## else a free voice; else the lowest and oldest of all, if no higher; -1: none,
+## the sound gives way.
+func _pick_voice(positional: bool, group: StringName = &"", priority: int = 3) -> int:
 	if positional:
 		var own: StringName = group if GROUPS.has(group) else &"blows"
-		from = _group_from.get(own, FLAT_VOICES)
-		to = from + GROUPS[own]
+		var held := 0
+		for index in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
+			if _busy(index) and _group_of[index] == own:
+				held += 1
+		if held >= GROUPS[own]:
+			return _lowest(priority, own)
+		for index in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
+			if not _busy(index):
+				return index
+		return _lowest(priority, &"")
+	var from := 0
+	var to := FLAT_VOICES
 	var oldest := from
 	for index in range(from, to):
 		if not _busy(index):
@@ -396,6 +437,32 @@ func _pick_voice(positional: bool, group: StringName = &"") -> int:
 		if _order[index] < _order[oldest]:
 			oldest = index
 	return oldest
+
+
+## The busy positional voice (of `group`, &"" any) of the lowest priority and the
+## oldest among those - if its priority is no higher than `priority`; else -1.
+func _lowest(priority: int, group: StringName) -> int:
+	var found := -1
+	for index in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
+		if not _busy(index) or (group != &"" and _group_of[index] != group):
+			continue
+		if found < 0 or _priority[index] < _priority[found] or (_priority[index] == _priority[found] and _order[index] < _order[found]):
+			found = index
+	return found if found >= 0 and _priority[found] <= priority else -1
+
+
+## §13.4: a fight on or off (AudioDirector): the ambience's loops under it.
+func set_fight(on: bool) -> void:
+	_fight = on
+
+
+## The ambience's loops at their level, `audio/amb_fight_db` or `audio/amb_calm_db` under it.
+func _duck_ambience() -> void:
+	var dip := tune(&"audio/amb_fight_db") if _fight else tune(&"audio/amb_calm_db")
+	for loop in _loops:
+		var player := (loop["player"] as WeakRef).get_ref() as AudioStreamPlayer3D
+		if player != null and player.bus == AudioBuses.AMBIENCE:
+			player.volume_db = linear_to_db(maxf(level(loop["id"]), 0.0001)) + dip
 
 
 func _busy(index: int) -> bool:

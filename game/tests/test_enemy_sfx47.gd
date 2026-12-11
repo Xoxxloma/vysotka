@@ -32,15 +32,24 @@ func _enemy(scene: PackedScene, at: Vector3) -> Enemy:
 	return enemy
 
 
+## An enemy's id with no file yet and no stand-in (&"" when every one has its files).
+func _missing(files: SfxPlayer) -> StringName:
+	for id: StringName in SfxPlayer.ENEMY.SOUNDS:
+		if files.streams_of(id).is_empty() and not SfxPlayer.ENEMY.STAND_INS.has(id):
+			return id
+	return &""
+
+
 func test_an_id_with_no_file_is_silent() -> bool:
 	var audio := _director()
 	await frames(1)
 	var files := audio.files
-	check(files.streams_of(&"creep_windup").is_empty(), "control: no file of creep_windup yet")
-	check(not files.play(&"creep_windup", Vector3.ZERO), "47.7 no file: silent")
-	check_eq(files.play_count(&"creep_windup"), 0, "nothing played")
-	Events.sfx.emit(&"creep_windup", Vector3(1.0, 0.0, 0.0))
-	check_eq(files.play_count(&"creep_windup"), 0, "by the event either (no ERROR line: the runner fails on one)")
+	var missing := _missing(files)
+	if missing != &"":
+		check(not files.play(missing, Vector3.ZERO), "47.7 %s, no file: silent" % missing)
+		check_eq(files.play_count(missing), 0, "nothing played")
+		Events.sfx.emit(missing, Vector3(1.0, 0.0, 0.0))
+		check_eq(files.play_count(missing), 0, "by the event either (no ERROR line: the runner fails on one)")
 	check(not files.play(&"no_such_sound", Vector3.ZERO), "an unknown id: silent")
 	check_eq(SfxPlayer.paths_of(&"brute_death").size(), SfxPlayer.VARIANTS_MAX, "47.7 its files looked for up to _%02d" % SfxPlayer.VARIANTS_MAX)
 	check(SfxPlayer.paths_of(&"brute_death")[0].ends_with("/enemies/brute_death_01.wav"), "in game/audio/sfx/enemies")
@@ -63,13 +72,15 @@ func test_an_elite_s_shield_breaks_aloud() -> bool:
 	var audio := _director()
 	var creep := _enemy(CREEP_SCENE, Vector3(2.0, 0.0, 0.0))
 	await frames(1)
-	var breaks := audio.files.play_count(&"brute_armor_break")
+	var own := not audio.files.streams_of(&"elite_shield_break").is_empty()
+	var heard := &"elite_shield_break" if own else &"brute_armor_break"
+	var breaks := audio.files.play_count(heard)
 	Events.guard_broken.emit(creep, Guards.SHIELD, &"shot")
-	check_eq(audio.files.play_count(&"brute_armor_break"), breaks + 1, "47.7 No. 82: the shield's break (the armour's till its own file)")
-	# A body thrown into a wall: the fist's hit where it struck, on the enemies' bus.
+	check_eq(audio.files.play_count(heard), breaks + 1, "47.7 No. 82: the shield's break (its own, else the armour's)")
+	# A body thrown into a wall: its own, else the fist's hit where it struck, on the enemies' bus.
 	Events.wall_slammed.emit(creep, HitInfo.make(1.0, HitInfo.KIND_MELEE))
 	var last := audio.files.last_played()
-	check_eq(last["id"], &"copy_hit", "47.7 No. 6: the fist's files, positional")
+	check_eq(last["id"], &"wall_slam" if not audio.files.streams_of(&"wall_slam").is_empty() else &"copy_hit", "47.7 No. 6: its sound, positional")
 	check(last["positional"], "where it hit")
 	check_eq(String((audio.files.voice(last["voice"]) as AudioStreamPlayer3D).bus), String(AudioBuses.ENEMIES), "on the enemies' bus, not the hero's")
 	return true
@@ -99,7 +110,7 @@ func test_a_loop_ends_with_its_enemy() -> bool:
 	other.queue_free()
 	await frames(2)
 	check_eq(files.looping(&"welder_sizzle"), 0, "gone with its enemy")
-	check(not files.start_loop(&"creep_windup", creep), "no file: no loop")
+	check(not files.start_loop(&"no_such_sound", creep), "no file: no loop")
 	return true
 
 

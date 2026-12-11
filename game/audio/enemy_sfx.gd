@@ -163,6 +163,32 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"host_applause": [2, W, 0.8, BOSSES, ""],
 	&"host_silence": [1, W, 0.6, BOSSES, ""],
 }
+## Rules §13.4 (the author's mix, 47.7): a windup or a step sounds WINDUP_DB under
+## its blow - its level's default its blow's (the knob `sfx/<id>` moves it); and
+## farther than `audio/far_m` from the hero it is not played at all.
+const WINDUP_DB := -6.0
+const WINDUP_OF: Dictionary[StringName, StringName] = {
+	&"creep_windup": &"creep_hit", &"brute_slam_windup": &"brute_slam", &"brute_piston_windup": &"brute_piston_hit",
+	&"brute_charge_windup": &"brute_charge_hit", &"brute_step": &"brute_slam", &"loader_aim": &"loader_ram",
+	&"jumper_leap": &"jumper_land", &"kamikaze_fuse": &"kamikaze_blast", &"shooter_aim": &"shooter_burst",
+	&"bottle_wick": &"bottle_throw", &"welder_ignite": &"welder_sizzle", &"inspector_raise": &"inspector_seal",
+	&"fused_windup": &"fused_strike", &"boss_windup": &"cook_ladle", &"cleaner_charge_windup": &"cleaner_charge_hit",
+	&"core_beam_charge": &"beam_hit",
+}
+## Rules §13.4 (the author's mix): who gives way when the voices are short - the
+## bosses' (5), the hits on the hero and the deaths (4), the enemies' blows (3), the
+## windups and the marks (2), the steps and the small things (1); the lowest goes.
+const PRIORITY_OF_GROUP: Dictionary[StringName, int] = {BOSSES: 5, DEATHS: 4, BLOWS: 3, MARKS: 2}
+const HERO_HITS: Array[StringName] = [
+	&"creep_hit", &"shock_hit", &"brute_charge_hit", &"brute_throw_down", &"loader_hit", &"loader_drop",
+	&"rivet_hit", &"inspector_seal", &"welder_sizzle", &"jumper_land",
+]
+const SMALL: Array[StringName] = [
+	&"brute_step", &"metal_knock", &"shock_plan", &"creep_feint", &"billet_cool", &"chunk_crumble", &"wet_steps",
+	&"shooter_reload", &"enemy_rise",
+]
+
+
 ## Till its own file comes, an id sounds as another one that is there.
 const STAND_INS: Dictionary[StringName, StringName] = {
 	&"wall_slam": &"copy_hit",
@@ -171,6 +197,18 @@ const STAND_INS: Dictionary[StringName, StringName] = {
 }
 ## Task 47.7 (QA's list Nos. 112-114, 116, 119, 121-124): the Brigade's moments by
 ## its own signals (brigade.gd stands at its size); called as it comes into a room.
+## Rules §13.4: the priority of sound `id` of voice group `group` (PRIORITY_OF_GROUP,
+## HERO_HITS, WINDUP_OF, SMALL).
+static func priority_of(id: StringName, group: StringName) -> int:
+	if SMALL.has(id):
+		return 1
+	if WINDUP_OF.has(id):
+		return 2
+	if HERO_HITS.has(id):
+		return 4
+	return PRIORITY_OF_GROUP.get(group, 3)
+
+
 static func listen_brigade(brigade: Node3D) -> void:
 	var at := func() -> Vector3: return brigade.global_position if is_instance_valid(brigade) else Vector3.ZERO
 	var march := func(on: bool) -> void: Events.sfx_loop.emit(&"brigade_march_loop", brigade, on)
