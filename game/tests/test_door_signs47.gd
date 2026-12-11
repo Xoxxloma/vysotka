@@ -57,8 +57,10 @@ func test_a_fork_s_sign_is_painted_on_the_floor() -> bool:
 		var icon := stencil.get_node(^"Icon") as MeshInstance3D
 		check(absf(icon.global_position.y) < 0.05, "on the floor")
 		check((icon.global_position - door.global_position).dot(door.global_basis.z) > 0.3, "before the doorway, in the room")
+		# Task 49.P4 (the author's «подсветка»): an open door's paint the interface's ochre, lit.
 		var paint := (icon.material_override as StandardMaterial3D).albedo_color
-		check(paint.is_equal_approx(STENCIL.PAINT) and not paint.is_equal_approx(Palette.WHITE), "worn ochre paint, not white")
+		var ochre := Vector2(paint.g / paint.r, paint.b / paint.r).is_equal_approx(Vector2(Palette.UI_HEAD.g / Palette.UI_HEAD.r, Palette.UI_HEAD.b / Palette.UI_HEAD.r))
+		check(ochre and not paint.is_equal_approx(Palette.WHITE), "the interface's ochre, lit - not white")
 		check(not door.is_hint_shown(), "§8б.19 the hero far off: no line")
 	check(doors[0].get_node(NodePath(STENCIL.NAME)).get_node_or_null(NodePath("Decree_%s" % Decree.CROWDING)) != null, "§8б.19 the decree on the same sign")
 	check_eq(doors[0].get_decrees(), [Decree.CROWDING] as Array[StringName], "the decree kept")
