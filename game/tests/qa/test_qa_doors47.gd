@@ -29,8 +29,9 @@ const WHITE_VALUE := 0.75
 
 
 ## Walks the tier from `run_seed` with `knobs`, calling `look` on every cleared room (its
-## index): false when the walk broke off.
-func _walk(run_seed: int, knobs: Dictionary, rooms: int, look: Callable) -> int:
+## index); stops early once `enough` (when given) says so - the walk is the full check's
+## longest (its chunk's 1500 s, batch 47). Returns the rooms looked at.
+func _walk(run_seed: int, knobs: Dictionary, rooms: int, look: Callable, enough: Callable = Callable()) -> int:
 	await start_main(run_seed, TIER.merged(knobs, true))
 	no_hit_stop()
 	var seen := 0
@@ -43,6 +44,8 @@ func _walk(run_seed: int, knobs: Dictionary, rooms: int, look: Callable) -> int:
 		seen += 1
 		await look.call(room, spawn)
 		if (director.call(&"room_info") as Dictionary).get("type") == &"rest_boss":
+			break
+		if enough.is_valid() and bool(enough.call()):
 			break
 		var kind := &""
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
@@ -176,9 +179,9 @@ func test_the_stencil_the_doorway_and_its_light() -> bool:
 			if not beyond_part and geometry.is_visible_in_tree() and geometry.get_layer_mask_value(BEYOND_LAYER):
 				lit.append(String(geometry.name))
 		check(lit.is_empty(), "§8б.19 (47.4) %s: nothing of the room on the way's layer %d (lit from beyond): %s" % [room_label(), BEYOND_LAYER, lit.slice(0, 6)])
-	await _walk(47401, {}, 8, look)
-	check(stencils[0] >= 8, "control: stencils looked at: %d" % stencils[0])
-	check(beyond[0] >= 4, "control: doorways through the wall looked at: %d" % beyond[0])
+	await _walk(47401, {}, 6, look)
+	check(stencils[0] >= 5, "control: stencils looked at: %d" % stencils[0])
+	check(beyond[0] >= 3, "control: doorways through the wall looked at: %d" % beyond[0])
 	await finish()
 	return true
 
@@ -224,10 +227,22 @@ func test_the_fork_doors_take_turns_on_the_walls() -> bool:
 					check(walls[i] != entry, "§8б.19 (47.4) %s: a side door never on the wall of the way in (%s): %s" % [room_label(), entry, walls])
 			if spread:
 				check(walls.has(far), "§8б.19 (47.4) %s: spread, door 0 stays on the far wall (%s): %s" % [room_label(), far, walls])
-		for run_seed: int in [47411, 47412]:
-			await _walk(run_seed, {&"fork/spread": 1.0 if spread_on else 0.0}, 14, look)
+		# Short walks (the full check's chunk, batch 47): off - one seed till two forks; on - seeds
+		# till two forks taking part and one of them spread (a seed's tier may hold but one taking
+		# part, its turn together: 47411's).
+		var enough := func() -> bool:
+			if not spread_on:
+				return forks.size() >= 2
+			var taking := forks.filter(func(f: Array) -> bool: return bool(f[1]))
+			return taking.size() >= 2 and taking.any(func(f: Array) -> bool: return bool(f[2]))
+		for run_seed: int in ([47412, 47413, 47414, 47411] if spread_on else [47411]):
+			await _walk(run_seed, {&"fork/spread": 1.0 if spread_on else 0.0}, 14, look, enough)
 			await finish()
-		check(forks.size() >= 3, "control: forks seen with fork/spread %d: %d" % [1 if spread_on else 0, forks.size()])
+			if bool(enough.call()):
+				break
+		check(forks.size() >= 2, "control: forks seen with fork/spread %d: %d" % [1 if spread_on else 0, forks.size()])
+		if spread_on:
+			check(forks.filter(func(f: Array) -> bool: return bool(f[1])).size() >= 2, "control: forks taking part seen: %s" % [forks])
 		if not spread_on:
 			var off := forks.filter(func(f: Array) -> bool: return bool(f[2]))
 			check(off.is_empty(), "§8б.19 (47.4) fork/spread 0: every fork on the far wall: %s" % [off])

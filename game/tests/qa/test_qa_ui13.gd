@@ -3,7 +3,8 @@
 ## defaults, no knob of the test.
 ## 20: no «захват / бросок», no bar «ЗАХВАТ», no «осечка N %» (a misfire is only the
 ##     passive chamber's, seen by it, rules 8b.20); RMB «сильный удар / выстрел» (the
-##     pad: RT), Q «провернуть камору» (LB). The same in the pause.
+##     pad: RT), Q «провернуть камору» (LB). The same in the pause - on its «Управление»
+##     since task 47.3 (eb61d786: the pause itself its buttons alone).
 ## 21: the drum's loop is the code's default: drum/preset 7, grab/enabled 0,
 ##     run/rewards 1.
 ## The interface's code is awaited by the rules' own words, «провернуть камору».
@@ -77,7 +78,15 @@ func test_the_hints_name_no_grab_and_no_misfire_share() -> bool:
 		var menu := _open_menu()
 		check(menu != null, "control: the pause is open (%s)" % device)
 		if menu != null:
-			_judge("\n".join(visible_texts(menu)), pad, "the pause, %s" % device)
+			# Task 47.3 (eb61d786, §8н.3): the controls on the pause's «Управление».
+			menu.open_controls()
+			await frames(3)
+			check(menu.is_controls_open(), "control: «Управление» open (%s)" % device)
+			# Its words «key — action» (get_controls_text, the screen's own: a key on its plate
+			# beside its action).
+			_judge(menu.get_controls_text(), pad, "the pause's «Управление», %s" % device)
+			menu.controls_screen().close()
+			await frames(2)
 		if pad:
 			await press_pad(JOY_BUTTON_START)
 		else:

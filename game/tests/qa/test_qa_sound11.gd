@@ -1,9 +1,11 @@
 ## Acceptance, rules 13 (task 11, D-046; 1927e1f, the files 9ad0591, the code
 ## 22edce6): the recorded sounds of priority 1. Headless the voices keep their
 ## books (the Dummy driver): the tests check what plays, not how it sounds.
-## 1, 8, 10: the files of the table of 13.8, each WAV 48 kHz mono, its peak at
-##    -1 dBFS, its attack in the first frame, each in SOURCES.csv, CC0; the four to
-##    be generated marked as stand-ins.
+## 1, 8 (13.1 of 3304c221, task 47.7: the generated sounds): every sound file of the game in
+##    game/audio/sfx, as many variants as files (_01-_06), each WAV 48 kHz mono 16 bit, its
+##    peak at -1 dBFS, its attack in the first frame (not a loop's nor a rising one's); a
+##    generated one in SOURCES_47*.csv with no copy in assets/audio, a Freesound recording
+##    kept in SOURCES.csv, CC0. The 18 of the table of 13.8 each a file at least.
 ## 8, 9: each event of the table plays its sound; an event with no file is silent.
 ## 3: a variant never twice in a row, pitch +-5 %, level +-1.5 dB. 4: at most 4 creep
 ## deaths, 3 fist hits, 2 bursts at once. 5: a hit's sound in the hit's frame; a
@@ -17,7 +19,8 @@
 ## `audio/variant_pitch`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-## The table of 13.8: the file's name -> [its group, its variants].
+## The table of 13.8: the file's name -> [its group, its variants as task 11 made them; since
+## 3304c221 a sound has as many as its files].
 const TABLE: Dictionary[String, Array] = {
 	"fist_swing": ["hero", 3], "fist_hit": ["hero", 4], "strike_uncharged": ["hero", 3],
 	"dash": ["hero", 3], "hurt": ["hero", 3],
@@ -30,8 +33,10 @@ const TABLE: Dictionary[String, Array] = {
 ## of his reappearing (the dash's own sound the electric tear of the vanish). Switched on
 ## game-developer's line in sfx_player.gd: with it 18 sounds and 42 files.
 const APPEAR := "dash_appear"
-## 13.10: the four the task bids generate, stand-ins for now.
-const GENERATED: Array[String] = ["drum_ready", "cursed_next", "cursed_shot", "spawn_mark"]
+## 13.1 (3304c221): the sounds rising to their end, no attack in the first frame asked - the
+## lead's list of 29be3478 (synth_shot drawn backwards into its blast, the windups, the aim,
+## the keys' flight, the charge's run, the breakdown); the code's RISING when it has one.
+const RISING: Array[StringName] = [&"synth_shot", &"cleaner_charge_windup", &"loader_aim", &"keys_flight", &"brute_charge_run", &"psy_breakdown"]
 ## 13.7: the enemies', the hazards' and the breaking's sounds by position.
 const POSITIONAL: Array[String] = ["spawn_mark", "creep_death", "shooter_burst", "brute_armor_hit", "brute_armor_break"]
 const LOOP := {
@@ -172,55 +177,113 @@ static func _wav(path: String) -> Dictionary:
 	return out
 
 
-## 1, 8, 10: the files of the table, their format, peak and attack; SOURCES.csv.
-func test_the_files_of_priority_1() -> bool:
+## 1, 8 with 3304c221 (task 47.7, the generated sounds; the lead): every sound file of the
+## game - game/audio/sfx/<group>/<id>_<nn>.wav, the groups hero, drum, enemies, world, ui,
+## psychosis, ambience; an id's files _01 to _NN, none missing, six at most; the player plays
+## as many variants as there are files (§13.3), the 18 of §13.8 each one at least. Each WAV
+## 48 kHz, mono, 16 bit, its peak at -1 dBFS; its attack in the first frame but a loop's and a
+## rising one's (a windup's hum, a mark, a whistle: EnemySfx's LOOPS and MARKS, the cursed
+## chamber's loop, «whistle» ids, RISING). Each recorded: a generated one in assets/audio/SOURCES_47*.csv
+## (its prompt) and no copy of it in assets/audio; a Freesound recording kept (brute_armor_break)
+## in SOURCES.csv, CC0.
+func test_the_sound_files_by_13_1() -> bool:
 	var root := _root()
-	var listed := {}
-	var csv := FileAccess.open(root.path_join("assets/audio/SOURCES.csv"), FileAccess.READ)
-	check(csv != null, "§13.1 assets/audio/SOURCES.csv is there")
-	if csv != null:
+	var generated := {}
+	var recorded := {}
+	var sources := DirAccess.get_files_at(root.path_join("assets/audio"))
+	check(Array(sources).any(func(f: String) -> bool: return f.begins_with("SOURCES_47") and f.ends_with(".csv")), "§13.1 (3304c221) assets/audio/SOURCES_47*.csv is there")
+	for name: String in sources:
+		if not name.ends_with(".csv"):
+			continue
+		var csv := FileAccess.open(root.path_join("assets/audio").path_join(name), FileAccess.READ)
+		if csv == null:
+			continue
 		var head := csv.get_csv_line()
 		var license := head.find("license")
-		var note := head.find("note")
+		var prompt := head.find("prompt")
 		while not csv.eof_reached():
 			var row := csv.get_csv_line()
-			if row.size() > maxi(license, note) and not row[0].is_empty():
-				listed[row[0]] = [row[license], row[note]]
+			if row.is_empty() or row[0].is_empty():
+				continue
+			if name.begins_with("SOURCES_47"):
+				generated[row[0]] = row[prompt] if prompt >= 0 and row.size() > prompt else ""
+			elif license >= 0 and row.size() > license:
+				recorded[row[0].trim_prefix("assets/audio/")] = row[license]
+	var groups := ["hero", "drum", "enemies", "world", "ui", "psychosis", "ambience"]
+	var counts := {}
 	var files := 0
-	var table := _table()
-	for name: String in table:
-		var group: String = table[name][0]
-		var count: int = table[name][1]
-		for n in range(1, count + 2):
-			var rel := "assets/audio/%s/%s_%02d.wav" % [group, name, n]
-			var there := FileAccess.file_exists(root.path_join(rel))
-			if n > count:
-				check(not there, "§13.8 %s has %d variants, no %s" % [name, count, rel])
+	var sfx := root.path_join("game/audio/sfx")
+	for group: String in DirAccess.get_directories_at(sfx):
+		check(groups.has(group), "§13.1 (3304c221) a group of the rule: %s" % group)
+		for file: String in DirAccess.get_files_at(sfx.path_join(group)):
+			if not file.ends_with(".wav"):
 				continue
-			check(there, "§13.8 %s is there" % rel)
-			if not there:
+			var cut := file.get_basename().rfind("_")
+			var id := file.get_basename().left(cut)
+			var nn := file.get_basename().substr(cut + 1)
+			check(cut > 0 and nn.is_valid_int() and nn.length() == 2, "§13.1 %s/%s is <id>_<nn>.wav" % [group, file])
+			if not nn.is_valid_int():
 				continue
+			var key := "%s/%s" % [group, id]
+			if not counts.has(key):
+				counts[key] = []
+			(counts[key] as Array).append(int(nn))
 			files += 1
-			var wav := _wav(root.path_join(rel))
-			check_eq(int(wav["rate"]), 48000, "§13.1 %s: 48 kHz" % rel)
-			check_eq(int(wav["channels"]), 1, "§13.1 %s: mono" % rel)
-			var peak_db := linear_to_db(maxf(float(wav["peak"]), 0.000001))
-			check_near(peak_db, -1.0, "§13.1 %s: the peak at -1 dBFS" % rel, 0.2)
-			# The task: the silence before the attack cut, the sound starts in the first frame
-			# (the lead's recipe: from the first sample within 40 dB of the peak). The loop
-			# of the cursed chamber has no attack.
-			if name != "cursed_next":
+			var rel := "%s/%s" % [group, file]
+			var wav := _wav(sfx.path_join(rel))
+			check(int(wav["rate"]) == 48000 and int(wav["channels"]) == 1 and int(wav["bits"]) == 16, "§13.1 %s: 48 kHz mono 16 bit (%d Hz, %d ch, %d bit)" % [rel, wav["rate"], wav["channels"], wav["bits"]])
+			check_near(linear_to_db(maxf(float(wav["peak"]), 0.000001)), -1.0, "§13.1 %s: the peak at -1 dBFS" % rel, 0.2)
+			if not _rising_or_loop(StringName(id)):
 				check(float(wav["lead"]) >= 0.0 and float(wav["lead"]) < 1.0 / 60.0, "§13.1 %s: it starts in the first frame (%.1f ms of silence)" % [rel, float(wav["lead"]) * 1000.0])
-			check(listed.has(rel), "§13.1 %s has its line in SOURCES.csv" % rel)
-			if listed.has(rel):
-				check(String(listed[rel][0]).begins_with("CC0"), "§13.10 %s: CC0 (%s)" % [rel, listed[rel][0]])
-				if GENERATED.has(name):
-					check(String(listed[rel][1]).contains("stand-in"), "§13.10 %s: marked a stand-in for the generated sound" % rel)
-	if table.has(APPEAR):
-		check_eq(files, 42, "§13.8/§8g.14 the 42 files of the 18 sounds")
-	else:
-		check_eq(files, 39, "§13.8 the 39 files of the 17 sounds")
+			if generated.has(rel):
+				check(not String(generated[rel]).is_empty(), "§13.1 %s: its prompt in SOURCES_47" % rel)
+				# A copy is the same bytes: an old recording left under its name is no copy of it.
+				var copy := root.path_join("assets/audio").path_join(rel)
+				check(not (FileAccess.file_exists(copy) and FileAccess.get_file_as_bytes(copy) == FileAccess.get_file_as_bytes(sfx.path_join(rel))), "§13.1 (3304c221) %s generated: no copy in assets/audio" % rel)
+			else:
+				check(recorded.has(rel), "§13.1 %s recorded: in SOURCES_47*.csv or, a Freesound recording, SOURCES.csv" % rel)
+				if recorded.has(rel):
+					check(String(recorded[rel]).begins_with("CC0"), "§13.10 %s: a recording CC0 (%s)" % [rel, recorded[rel]])
+	check(files > 0, "control: the sound files read: %d" % files)
+	# The game's own player (a live SfxPlayer): the variants it loads for a sound.
+	var player := SfxPlayer.new()
+	tree.root.add_child(player)
+	await frames(1)
+	for key: String in counts:
+		var numbers: Array = counts[key]
+		numbers.sort()
+		var whole := numbers.size() <= 6 and numbers == range(1, numbers.size() + 1)
+		check(whole, "§13.1 (3304c221) %s: its files _01.._NN, none missing, six at most: %s" % [key, numbers])
+		var id := StringName(key.get_slice("/", 1))
+		# Every table the player knows (its own, the second list's, the enemies'), a sound of its own files.
+		var row := SfxPlayer.entry(id)
+		check(not row.is_empty(), "not in the rules: %s - a file of a sound the game has no id for" % key)
+		if not row.is_empty() and StringName(row[6]) == id:
+			check_eq(player.streams_of(id).size(), numbers.size(), "§13.1, §13.3 %s: the player takes as many variants as files" % key)
+	player.queue_free()
+	await frames(1)
+	for name: String in _table():
+		var key := "%s/%s" % [_table()[name][0], name]
+		check(counts.has(key), "§13.8 %s: a file at least" % key)
 	return true
+
+
+## A loop's or a rising sound's id - no attack in the first frame asked (§13.1 of 3304c221).
+static func _rising_or_loop(id: StringName) -> bool:
+	if id == &"cursed_next" or String(id).ends_with("_loop") or String(id).contains("whistle"):
+		return true
+	# The rising ones the lead named (29be3478), or the code's own list once it holds one.
+	for path: String in ["res://audio/sfx_player.gd", "res://audio/enemy_sfx.gd"]:
+		var listed: Variant = (load(path) as Script).get_script_constant_map().get("RISING", null)
+		if listed is Array and (listed as Array).has(id):
+			return true
+	if RISING.has(id):
+		return true
+	var table: Dictionary = (load("res://audio/enemy_sfx.gd") as Script).get_script_constant_map().get("SOUNDS", {})
+	if not table.has(id):
+		return false
+	var group: StringName = (table[id] as Array)[3]
+	return group == &"loops" or group == &"marks"
 
 
 ## 8: the hero's and the drum's events in the loop play their sounds.
@@ -471,7 +534,10 @@ func test_the_variants() -> bool:
 		check(absf(db - level_db) <= 1.5 + 0.0001 or absf(db) <= 1.5 + 0.0001, "§13.3 level within 1.5 dB: %.2f (its level %.2f)" % [db, level_db])
 		check(not bool(last.get("positional", true)), "§13.7 the hero's sound not by position")
 		await physics_frames(1)
-	check_eq(seen.size(), 4, "§13.3 all four variants of fist_hit come")
+	# §13.1 of 3304c221: as many variants as there are files (3-4 after the author's remake).
+	var count := (files.call(&"streams_of", &"fist_hit") as Array).size()
+	check(count >= 2, "control: fist_hit has variants: %d" % count)
+	check_eq(seen.size(), count, "§13.3 all %d variants of fist_hit come" % count)
 	check(pitches.size() > 10, "§13.3 the pitch spreads")
 	await finish()
 	return true
