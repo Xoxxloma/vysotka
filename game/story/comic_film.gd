@@ -123,6 +123,9 @@ var _picture: ColorRect
 var _words: Label
 var _hit: AudioStreamPlayer
 var _textures: Array[Texture2D] = []
+## The picture's size (px) now: kept here, never read back from the shader (a picture not loaded
+## leaves it unset there).
+var _picture_px: Vector2 = Vector2(1536.0, 864.0)
 var _shake_seed: float = 0.0
 ## Its hit (the sound, the flash, the shake) come: not yet till its `hit`.
 var _hit_done: bool = true
@@ -189,7 +192,8 @@ func cut(number: int) -> void:
 	var texture: Texture2D = _textures[number] if number < _textures.size() else null
 	material.set_shader_parameter(&"picture", texture)
 	if texture != null:
-		material.set_shader_parameter(&"picture_px", Vector2(texture.get_width(), texture.get_height()))
+		_picture_px = Vector2(texture.get_width(), texture.get_height())
+	material.set_shader_parameter(&"picture_px", _picture_px)
 	material.set_shader_parameter(&"depth_kind", DEPTHS.get(str(_part.get("depth", "flat")), 0))
 	material.set_shader_parameter(&"point", _vec(_part.get("point", null), Vector2(0.5, 0.5)))
 	material.set_shader_parameter(&"layer", LAYERS.get(str(_part.get("layer", "")), 0))
@@ -237,7 +241,7 @@ func show_at(t: float, sec: float) -> void:
 		var left := 1.0 - since / SHAKE_SEC
 		centre += Vector2(sin(since * 71.0 + _shake_seed), cos(since * 53.0 + _shake_seed * 0.7)) * SHAKE * left * left
 	material.set_shader_parameter(&"zoom", zoom)
-	material.set_shader_parameter(&"centre", _clamped(centre, zoom, material))
+	material.set_shader_parameter(&"centre", _clamped(centre, zoom))
 	var depth := float(_part.get("depth_amount", DEPTH))
 	material.set_shader_parameter(&"shift", (_vec(_part.get("to", null), Vector2(0.5, 0.5)) - _vec(_part.get("from", null), Vector2(0.5, 0.5))) * depth * 4.0 * (eased - 0.5))
 	material.set_shader_parameter(&"dolly", depth * 2.0 * eased if str(_part.get("depth", "")) == "radial" else 0.0)
@@ -291,11 +295,10 @@ func stop() -> void:
 
 
 ## The view's centre kept inside the picture at `zoom`.
-func _clamped(centre: Vector2, zoom: float, material: ShaderMaterial) -> Vector2:
+func _clamped(centre: Vector2, zoom: float) -> Vector2:
 	var screen := size if size.x > 0.0 and size.y > 0.0 else Vector2(1600.0, 900.0)
-	var picture: Vector2 = material.get_shader_parameter(&"picture_px")
 	var screen_aspect := screen.x / screen.y
-	var picture_aspect := picture.x / maxf(picture.y, 1.0)
+	var picture_aspect := _picture_px.x / maxf(_picture_px.y, 1.0)
 	var span := Vector2(screen_aspect / picture_aspect, 1.0) if picture_aspect > screen_aspect else Vector2(1.0, picture_aspect / screen_aspect)
 	var half := span / zoom * 0.5
 	return centre.clamp(half, Vector2.ONE - half)

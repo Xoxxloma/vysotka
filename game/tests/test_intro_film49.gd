@@ -151,3 +151,24 @@ func test_a_hit_on_a_cut_and_the_others_as_pages() -> bool:
 		check(pages.film_view == null and not pages.page_panels().is_empty(), "%s as pages still" % id)
 		pages.skipped = true
 	return true
+
+
+## The smoke run's red (game-developer, .logs/check-25456): a film whose picture does not load
+## (not imported yet) plays on, dark, with no error.
+func test_a_picture_missing_plays_on() -> bool:
+	var book := ComicBook.load_id(ID)
+	check(book != null and not book.film.is_empty(), "control: the film")
+	if book == null or book.film.is_empty():
+		return true
+	var film: Dictionary = book.film.duplicate(true)
+	for part: Dictionary in film["panels"]:
+		part["image"] = "res://no_such_film/1.jpg"
+	book.film = film
+	var comic := add_node(ComicPlayer.new()) as ComicPlayer
+	comic.play(book)
+	_to(comic, float(film["cuts"][1]) + 0.5)
+	check_eq(int(_film(comic).get(&"index")), 1, "on to Г.2 with no picture, dark")
+	var centre: Vector2 = _look(comic).get_shader_parameter(&"centre")
+	check(centre.x >= 0.0 and centre.x <= 1.0 and centre.y >= 0.0 and centre.y <= 1.0, "its view kept in the frame: %s" % centre)
+	comic.skipped = true
+	return true
