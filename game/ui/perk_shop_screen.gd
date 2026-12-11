@@ -122,9 +122,9 @@ const ARCHIVE_COLUMN_GAP := 16
 const ARCHIVE_GAP := 40
 const ARCHIVE_TEXT_WIDTH := WIDTH - PADDING * 2.0 - ARCHIVE_ITEM_WIDTH * 2.0 - ARCHIVE_COLUMN_GAP - ARCHIVE_GAP
 const DOT_RADIUS := 5.0
-## Task 27, §9: the card's picture - this big, on this dark plate; a card not met
-## yet its picture darkened to this (a silhouette, no detail).
-const PICTURE_SIZE := Vector2(240.0, 240.0)
+## Task 27, §9: the card's picture - this big (3:4, the concepts' own), on this
+## dark plate; a card not met yet its picture darkened to this (a silhouette, no detail).
+const PICTURE_SIZE := Vector2(240.0, 320.0)
 const PICTURE_PLATE := Color(0.11, 0.12, 0.15, 1.0)
 const PICTURE_EDGE := Color(0.27, 0.31, 0.37)
 const SILHOUETTE := Color(0.0, 0.0, 0.0)
@@ -793,8 +793,8 @@ func _show_item(id: String) -> void:
 		return
 
 
-## §9: a card's picture (EnemyPortraits: rendered the first time), a silhouette
-## for one not met; no picture on the notes' tab.
+## §9: a card's picture (EnemyPortraits: its concept once met, else rendered the
+## first time), a silhouette for one not met; no picture on the notes' tab.
 func _show_picture(id: String, met: bool) -> void:
 	_archive_picture.visible = _tab == TAB_CARDS
 	_portrait.texture = null
@@ -803,9 +803,10 @@ func _show_picture(id: String, met: bool) -> void:
 	_picture_plate.border_color = Palette.DANGER if met and EnemyPortraits.red_rim(StringName(id)) else PICTURE_EDGE
 	if _tab != TAB_CARDS:
 		return
-	EnemyPortraits.request(StringName(id), self, func(picture: Texture2D) -> void:
+	var shown := func(picture: Texture2D) -> void:
 		if _shown_item == id and is_instance_valid(_portrait):
-			_portrait.texture = picture)
+			_portrait.texture = picture
+	EnemyPortraits.request(StringName(id), self, shown, met)
 
 
 ## The rim of the shown card's plate.

@@ -1,9 +1,14 @@
-## Task 27, §9: the card index's pictures - each card's enemy rendered from its own
-## scene (res://enemies/<role>.tscn, or SCENES), so a new enemy with a card gets
-## its picture by itself: in a SubViewport of its own world, three quarters from
-## above (YAW_DEG round, PITCH_DEG high), one light, a clear background (the card
-## lays it on its dark plate), standing in its rest - its look's idle clip at
-## POSE_SEC - as the game draws it (its toon, its red where an enemy wears red).
+## Task 27, §9: the card index's pictures. A card met shows the concept its model
+## was generated from (CONCEPTS, made by tools/art/enemy_cards.py; the author, 11
+## Dec: the concepts read better than the models); a card not met, or one with no
+## concept (the house's core), the enemy rendered from its own scene - a darkened
+## concept on the dark plate is a dark box, the render's clear ground keeps a
+## silhouette. The render from res://enemies/<role>.tscn, or SCENES, so a new
+## enemy with a card gets its picture by itself: in a SubViewport of its own
+## world, three quarters from above (YAW_DEG round, PITCH_DEG high), one light, a
+## clear background (the card lays it on its dark plate), standing in its rest -
+## its look's idle clip at POSE_SEC - as the game draws it (its toon, its red
+## where an enemy wears red).
 ## Made the first time a card shows it, kept for the run of the game; none
 ## headless (nothing is drawn). The body never lives: its processing off, out of
 ## every group, marked a warm-up's build (EnemyWarmup.WARMUP_META: no health bar).
@@ -21,6 +26,7 @@ const SCENES: Dictionary[StringName, String] = {
 	&"brigade": "res://enemies/brigade_worker.tscn",
 }
 const ENEMIES_DIR := "res://enemies/%s.tscn"
+const CONCEPTS := "res://art/enemy_cards/%s.png"
 ## Drawn at another's scale (its camera as far as that one's ended), centred by its
 ## own pixels: the elite at the brute's, bigger by its own size (the lead).
 const SCALE_OF: Dictionary[StringName, StringName] = {&"elite": &"brute"}
@@ -75,9 +81,20 @@ static func cached(role: StringName) -> Texture2D:
 	return _cache.get(role)
 
 
-## Calls `done` with `role`'s picture - at once when it was made, else once it is
-## (rendered under `host`), with null when there is none (headless, no scene).
-static func request(role: StringName, host: Node, done: Callable) -> void:
+## The concept a met card of `role` shows (null: none, its render shown).
+static func concept(role: StringName) -> Texture2D:
+	var path := CONCEPTS % role
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+## Calls `done` with `role`'s picture - for a card `met`, its concept at once when it
+## has one; else its render: at once when it was made, else once it is (rendered
+## under `host`), with null when there is none (headless, no scene).
+static func request(role: StringName, host: Node, done: Callable, met: bool = false) -> void:
+	var drawn := concept(role) if met else null
+	if drawn != null:
+		done.call(drawn)
+		return
 	if _cache.has(role):
 		done.call(_cache[role])
 		return
