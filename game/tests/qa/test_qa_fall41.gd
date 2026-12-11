@@ -227,6 +227,72 @@ func _capital_pits(run_seed: int) -> Array[Rect2]:
 	return pits
 
 
+# --- the return after a fall (the loop soak's red on f0cf2e2f; game-developer's ceb6fc66) ------------------------
+
+## The hero's place at each fall, taken as Events.player_fell comes (before any push out of a body): what he
+## stood in then.
+var _put_in: Array[String] = []
+
+
+func _on_fell_where(_at: Vector3) -> void:
+	var blocker: Node = player.blocking_body(player.global_position)
+	_put_in.append(String(blocker.name) if blocker != null else "")
+
+
+## §2.13 with §8ял.4: a dash through a thing at the shaft's edge (the dash passes it) that ends over the shaft:
+## the fall puts him back on open floor, never inside the thing - his safe point never taken inside a body while
+## he passes it. (On f0cf2e2f it was: in a gallery the push out of a landing at a wall left him in the wall, the
+## room unfinished.) A cover 0.8 m and a machine 2.4 m deep, a room laid by hand.
+func test_a_fall_after_a_dash_through_a_thing_puts_him_on_open_floor() -> bool:
+	await _setup(4114)
+	for enemy in waves.get_enemies():
+		kill(enemy)
+	await physics_frames(5)
+	Events.player_fell.connect(_on_fell_where)
+	for row: Array in [[Rect2(-1.5, 0.0, 3.0, 0.8), RoomLayout.BREAK_COVER, "a cover 0.8 m"], [Rect2(-2.5, 0.0, 5.0, 2.4), RoomLayout.BREAK_BEARING, "a machine 2.4 m"]]:
+		var layout := RoomLayout.new()
+		layout.id = &"qa_fall_back"
+		layout.size = Vector2(24.0, 16.0)
+		layout.player_spawn = Vector2(0.0, 3.0)
+		var rects: Array[Rect2] = [row[0]]
+		var kinds: Array[StringName] = [&""]
+		var breaks: Array[StringName] = [row[1]]
+		layout.obstacles = rects
+		layout.obstacle_kinds = kinds
+		layout.obstacle_breaks = breaks
+		layout.shaft = Rect2(-1.5, -3.0, 3.0, 3.0)
+		place_player(arena.to_global(Vector3(0.0, 0.0, 3.0)))
+		await physics_frames(1)
+		arena.build(layout)
+		await physics_frames(3)
+		place_player(arena.to_global(Vector3(0.0, 0.0, 3.0)))
+		await game_seconds(1.5)
+		_put_in.clear()
+		var before := falls.size()
+		var safe_inside := 0
+		aim(Vector3.FORWARD)
+		await physics_frames(1)
+		Input.action_press(&"dash")
+		for i in 40:
+			await physics_frames(1)
+			if i == 2:
+				Input.action_release(&"dash")
+			var safe: Vector3 = player.call(&"safe_point")
+			if safe != Vector3.INF and player.blocking_body(safe) != null:
+				safe_inside += 1
+			if falls.size() > before and not player.is_dashing():
+				break
+		Input.action_release(&"dash")
+		await physics_frames(3)
+		check_eq(falls.size() - before, 1, "control (%s): the dash through it ended over the shaft - a fall" % row[2])
+		check_eq(safe_inside, 0, "§2.13 (%s): no safe point taken inside it as he passed" % row[2])
+		check(not _put_in.is_empty() and _put_in.all(func(n: String) -> bool: return n.is_empty()), "§2.13 (%s): the fall puts him on open floor, in nothing: %s" % [row[2], _put_in])
+		check(player.blocking_body(player.global_position) == null, "§2.13 (%s): and he stands free after it" % row[2])
+	Events.player_fell.disconnect(_on_fell_where)
+	await finish()
+	return true
+
+
 # --- the dashes -----------------------------------------------------------------------------------------------
 
 ## The short dash along `line` ends over the pit: one fall, 25, back by its near edge.
