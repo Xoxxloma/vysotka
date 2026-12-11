@@ -61,7 +61,9 @@ func _layouts(knobs: Dictionary) -> Dictionary:
 
 ## 1: at props/scale 1.3 every prop's footprint is 1.3 times the one at 1.0, each
 ## side; the walls, columns, ducts, doors, the room and the litter (decals, floor
-## patches) the same.
+## patches) the same. The floor's wear of tier 1's tiled places (the author 11 Dec,
+## RoomTemplates.FLOOR_WEAR) lies on the open floor, which moves as the props grow:
+## its patches by its bounds at both scales - none grown (_check_patches).
 func test_the_props_grow_1_3_and_nothing_else() -> bool:
 	await start_main(12101)
 	await stage()
@@ -69,6 +71,8 @@ func test_the_props_grow_1_3_and_nothing_else() -> bool:
 	var grown := _layouts({&"props/scale": 1.3})
 	var props := 0
 	var others := 0
+	var worn := 0
+	var sensitive := false
 	for id: StringName in base:
 		var a: RoomLayout = base[id]
 		var b: RoomLayout = grown[id]
@@ -89,7 +93,12 @@ func test_the_props_grow_1_3_and_nothing_else() -> bool:
 		var decals_a: Array = a.get(&"decals") if a.get(&"decals") != null else []
 		var decals_b: Array = b.get(&"decals") if b.get(&"decals") != null else []
 		check_eq(decals_b, decals_a, "§8g.1 %s: the stains (decals) keep their size" % id)
-		check_eq(b.floor_patches, a.floor_patches, "§8g.1 %s: the floor's patches the same" % id)
+		if RoomTemplates.FLOOR_WEAR.applies(a, id):
+			worn += 1
+			sensitive = _check_patches(id, a, b) or sensitive
+		else:
+			check_eq(b.floor_patches, a.floor_patches, "§8g.1 %s: the floor's patches the same" % id)
+	check(worn > 0 and sensitive, "control: places with the floor's wear %d, a patch at 1.0 over its bound / 1.3 (x1.3 would break it)" % worn)
 	# §8д.1: an assembly's sizes after the props' scale - its footprint 1.3 times.
 	for name: String in _assembly_names():
 		knob(&"props/scale", 1.0)
@@ -104,6 +113,27 @@ func test_the_props_grow_1_3_and_nothing_else() -> bool:
 	check(others >= 10, "control: walls and columns compared: %d" % others)
 	await finish()
 	return true
+
+
+## The floor's wear of place `id` at 1.0 (`a`) and 1.3 (`b`): at both, no more than its PATCHES_MAX patches, each
+## within its PATCH_SIZE_MAX and of a surface the place's passport names - none grown x1.3 with the props; true
+## when a patch at 1.0 is over PATCH_SIZE_MAX / 1.3 on a side (a growth would show).
+func _check_patches(id: StringName, a: RoomLayout, b: RoomLayout) -> bool:
+	var wear: Script = RoomTemplates.FLOOR_WEAR
+	var most: int = wear.PATCHES_MAX
+	var size_max: Vector2 = wear.PATCH_SIZE_MAX
+	var surfaces: Array = PlaceRooms.passport(id).get("patches", [])
+	var sensitive := false
+	for row: Array in [[a, "1.0"], [b, "1.3"]]:
+		var patches: Array[Dictionary] = (row[0] as RoomLayout).floor_patches
+		check(patches.size() <= most, "§8g.1 %s at %s: %d floor patches, at most %d" % [id, row[1], patches.size(), most])
+		for patch: Dictionary in patches:
+			var size: Vector2 = (patch.get("rect", Rect2()) as Rect2).size
+			check(size.x <= size_max.x + 0.01 and size.y <= size_max.y + 0.01, "§8g.1 %s at %s: a floor patch within %s, not grown: %s" % [id, row[1], size_max, size])
+			check(surfaces.has(String(patch.get("surface", ""))), "§8g.1 %s: the patch's surface %s of its passport %s" % [id, patch.get("surface", ""), surfaces])
+			if row[1] == "1.0" and (size.x > size_max.x / 1.3 or size.y > size_max.y / 1.3):
+				sensitive = true
+	return sensitive
 
 
 ## 1: the hero and the enemies keep their bodies at 1.3.
