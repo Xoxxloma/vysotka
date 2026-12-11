@@ -25,6 +25,8 @@ func cleanup() -> void:
 		Input.action_release(action)
 	tree.paused = false
 	Dialogues.reload()
+	# The story's knob off (test_without_the_story_no_entry_lines) goes with the test.
+	Tuning.remove_modifiers(&"test_shelter_entry27")
 	super.cleanup()
 
 

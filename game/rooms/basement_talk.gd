@@ -89,6 +89,8 @@ var _entry_wait: float = -1.0
 ## Task 27 §2: the menu's item E picks; the hero's answer E picks.
 var menu_focus: StringName = MENU_TALK
 var answer_focus: int = 0
+## §8н.8: the summary plate is open, or its E (that may have shut it) is still held.
+var _plate_e: bool = false
 
 
 func _ready() -> void:
@@ -354,6 +356,7 @@ func _ally_of(who: StringName) -> BasementAlly:
 
 
 func _physics_process(_delta: float) -> void:
+	var plate_e := _plate_takes_e()
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
 	_exit_hinted = false
 	if talking_ally() == null:
@@ -398,7 +401,7 @@ func _physics_process(_delta: float) -> void:
 	elif near != null and (Input.is_action_just_pressed(&"ui_up") or Input.is_action_just_pressed(&"ui_down")):
 		menu_focus = items[(items.find(menu_focus) + 1) % items.size()]
 	_show_reach(near, player)
-	if not Input.is_action_just_pressed(&"interact"):
+	if not Input.is_action_just_pressed(&"interact") or plate_e:
 		return
 	if _exit_hinted:
 		if not _exit_asked:
@@ -414,6 +417,21 @@ func _physics_process(_delta: float) -> void:
 ## §8к.5: «E — выйти» lit by the way out (§8ц.8: the house's plate shows then).
 func is_exit_hinted() -> bool:
 	return _exit_hinted
+
+
+## §8н.8 with §8яж.4: the summary plate over the shelter shuts on E («{interact} —
+## дальше»), and that press is the plate's: no talk, no way out, no entry line by
+## it. Up from the doctor's chair (moving never shuts the plate) he is still in the
+## doctor's reach: the one E shut the plate and opened the talk that holds him (task
+## 48.1, with _free). True while the plate is open and till its E is let go - the
+## plate reads E in _process, after or before this tick by the frame rate.
+func _plate_takes_e() -> bool:
+	var story := get_tree().get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+	if story != null and story.plate != null and story.plate.is_open():
+		_plate_e = true
+	elif _plate_e and not Input.is_action_pressed(&"interact"):
+		_plate_e = false
+	return _plate_e
 
 
 ## Esc or B ends a talk before the pause takes the key.
@@ -510,9 +528,16 @@ func _nearest(player: Node3D) -> BasementAlly:
 	return best
 
 
-## True for a hero who has his control (not mid-dash, not stunned, not held).
+## True for a hero who has his control (not mid-dash, not stunned, not held) and
+## is up. §8н.8: coming to in the doctor's chair he is in the doctor's reach, and
+## the E that turned the entry lines (Task 27 §2: no one in reach) opened the
+## doctor's talk, whose world pause held him (the author on build task-48, after
+## «Продолжить»: «я очнулся в убежище, и почему я не могу двигаться?»). Seated,
+## nobody's in his reach; his first move gets him up (Player.stand).
 func _free(player: Node3D) -> bool:
 	if player.has_method(&"has_control") and not player.call(&"has_control"):
+		return false
+	if player.has_method(&"is_seated") and player.call(&"is_seated"):
 		return false
 	var control: Variant = player.get(&"control_enabled")
 	return not (control is bool and not control)
