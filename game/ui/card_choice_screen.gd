@@ -253,7 +253,7 @@ func card_poster(index: int) -> TextureRect:
 
 
 ## Slice B: a poster with `title` and `slogan` set in its cream band.
-func _poster(texture: Texture2D, title_text: String, slogan_text: String) -> TextureRect:
+static func _poster(texture: Texture2D, title_text: String, slogan_text: String) -> TextureRect:
 	var art := TextureRect.new()
 	art.name = "Poster"
 	art.texture = texture
@@ -366,12 +366,20 @@ func get_text() -> String:
 
 
 func _card(index: int, card: Dictionary) -> Button:
+	var button := card_view(card, index)
+	button.pressed.connect(choose.bind(index))
+	return button
+
+
+## Card `card` as a choice shows it (its poster or frame, its name, its line, its
+## notes) - the choice's own (`index` its key's number) or another screen's (-1:
+## no key; task 47.2, the card a deal gave shown after it, EventChoiceScreen).
+static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var kind: StringName = card.get("kind", CardFrame.UPGRADE)
 	var button := Button.new()
-	button.name = "Card%d" % (index + 1)
+	button.name = "Card%d" % (index + 1) if index >= 0 else "Card"
 	button.custom_minimum_size = CARD_SIZE
 	button.focus_mode = Control.FOCUS_ALL
-	button.pressed.connect(choose.bind(index))
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	column.offset_left = CARD_MARGIN
@@ -383,12 +391,51 @@ func _card(index: int, card: Dictionary) -> Button:
 	button.add_child(column)
 	var key := UiStyle.label(str(index + 1), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	key.name = "Key"
+	key.visible = index >= 0
 	column.add_child(key)
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(holder)
 	var id := StringName(card.get("id", &""))
 	var poster := poster_of(id) if kind == CardFrame.UPGRADE else null
+	_card_art(button, column, holder, card, kind, id, poster)
+	var line := UiStyle.label(typeset(str(card.get("line", ""))), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+	line.name = "Line"
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size.x = CARD_SIZE.x - 40.0
+	if poster != null:
+		# Slice B: under a poster (its name on it) the line smaller, in POSTER_LINES
+		# lines (task 44: «Нанорем»'s room cap); the keys' line over the HUD's hints.
+		_fit_lines(line, CARD_SIZE.x - 40.0, POSTER_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - LINE_SHRINK)
+	column.add_child(line)
+	var note_text := note_of(card)
+	# The kind's colour, lit: the muted teal of a passive one is a frame's, not a text's.
+	# A teacher's perk (§8л.12): the ochre of our own.
+	var note_color := CardFrame.color_of(kind).lightened(0.3) if kind != CardFrame.UPGRADE else UiStyle.COLOR_TEXT_DIM
+	if card.get("teacher", false):
+		note_color = Palette.ALLY
+	var note := UiStyle.label(typeset(note_text), UiStyle.FONT_SMALL, note_color)
+	note.name = "Note"
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = CARD_SIZE.x - 40.0
+	note.visible = not note_text.is_empty()
+	column.add_child(note)
+	# Rules §8ц.8 (task 21): the house's guard against the card's module - grey.
+	var guard := str(card.get("guard", ""))
+	if not guard.is_empty():
+		var grey := UiStyle.label(typeset(guard), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+		grey.name = "HouseGuard"
+		grey.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grey.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		grey.custom_minimum_size.x = CARD_SIZE.x - 40.0
+		column.add_child(grey)
+	return button
+
+## card_view's picture: an upgrade's poster (its name and slogan on it), or the
+## kind's frame with the name in it (an augmentation's icon, its name under).
+static func _card_art(button: Button, column: VBoxContainer, holder: CenterContainer, card: Dictionary, kind: StringName, id: StringName, poster: Texture2D) -> void:
 	if poster != null:
 		# Task 30, slice B: the upgrade's poster, its name and its slogan in its
 		# cream band; its line of effect under it as ever.
@@ -425,39 +472,6 @@ func _card(index: int, card: Dictionary) -> Button:
 			title.size = Vector2(name_width, EMBLEM_SIZE * 0.6)
 			title.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - title.size) * 0.5
 			frame.add_child(title)
-	var line := UiStyle.label(typeset(str(card.get("line", ""))), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
-	line.name = "Line"
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.custom_minimum_size.x = CARD_SIZE.x - 40.0
-	if poster != null:
-		# Slice B: under a poster (its name on it) the line smaller, in POSTER_LINES
-		# lines (task 44: «Нанорем»'s room cap); the keys' line over the HUD's hints.
-		_fit_lines(line, CARD_SIZE.x - 40.0, POSTER_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - LINE_SHRINK)
-	column.add_child(line)
-	var note_text := note_of(card)
-	# The kind's colour, lit: the muted teal of a passive one is a frame's, not a text's.
-	# A teacher's perk (§8л.12): the ochre of our own.
-	var note_color := CardFrame.color_of(kind).lightened(0.3) if kind != CardFrame.UPGRADE else UiStyle.COLOR_TEXT_DIM
-	if card.get("teacher", false):
-		note_color = Palette.ALLY
-	var note := UiStyle.label(typeset(note_text), UiStyle.FONT_SMALL, note_color)
-	note.name = "Note"
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.x = CARD_SIZE.x - 40.0
-	note.visible = not note_text.is_empty()
-	column.add_child(note)
-	# Rules §8ц.8 (task 21): the house's guard against the card's module - grey.
-	var guard := str(card.get("guard", ""))
-	if not guard.is_empty():
-		var grey := UiStyle.label(typeset(guard), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
-		grey.name = "HouseGuard"
-		grey.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		grey.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		grey.custom_minimum_size.x = CARD_SIZE.x - 40.0
-		column.add_child(grey)
-	return button
 
 
 ## Rules §8яс.2 (task 44.5): the card's style and the path to it («Стрелок 2/3»,
