@@ -112,6 +112,26 @@ func _shown_labels() -> Array[String]:
 	return out
 
 
+## §8б.19 (task 47.4, 79a70d09): a door's line shows only with the hero at its door, so the
+## world's labels back means: the hero at the nearest open door, its line comes up (a second
+## at most); false with no open door or no line - the door named in the failure.
+func _a_door_s_line_back() -> bool:
+	var near: Door = null
+	for door in arena.get_doors():
+		if door.is_open() and not door.is_locked() and (near == null or flat_distance(player.global_position, door.get_entry_point()) < flat_distance(player.global_position, near.get_entry_point())):
+			near = door
+	if near == null:
+		failures.append("§8b.21 no open door in the cleared room")
+		return false
+	place_player(near.get_entry_point() + near.global_basis.z.normalized() * 0.3)
+	var until := clock.now + 1.0
+	while clock.now < until and not near.is_hint_shown():
+		await physics_frames(1)
+	if not near.is_hint_shown():
+		failures.append("§8b.21 the hero at the %s door %s: its line hidden (label visible %s, alpha %.2f)" % [near.kind, near.name, (near.get_node(^"Label") as Label3D).visible, (near.get_node(^"Label") as Label3D).modulate.a])
+	return near.is_hint_shown() and not _shown_labels().is_empty()
+
+
 ## Rules 8b.21 (the lead): a screen of choice up - no label of the world, no caption
 ## of the HUD standing under it.
 func _world_quiet() -> bool:
@@ -234,7 +254,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	check_eq(drum.drum.module_at(2), id, "§8b.9 %s goes into chamber 3" % id)
 	check(director.state == _state("CLEARED") and not tree.paused, "§8b.9 then the game goes on")
 	check(_containers().is_empty(), "§8b.7 the container is gone")
-	check(not _shown_labels().is_empty(), "§8b.21 (the lead) the screens closed: the labels of the world back: %s" % [_shown_labels()])
+	check(await _a_door_s_line_back(), "§8b.21 (the lead) the screens closed: the labels of the world back - the hero at a door, its line (§8б.19): %s" % [_shown_labels()])
 	check_eq(int(director.run.augments_taken), 1, "§8b.7 one of the tier's two spent")
 	# 24: the record.
 	var record: Array = (_tier_record().get("choices", []) as Array).filter(func(c: Dictionary) -> bool: return c.get("kind") == "augment")
