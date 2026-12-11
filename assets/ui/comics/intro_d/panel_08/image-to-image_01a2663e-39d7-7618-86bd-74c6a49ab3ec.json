@@ -1,0 +1,16 @@
+{
+  "id": "01a2663e-39d7-7618-86bd-74c6a49ab3ec",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The attached image is a style reference only. Match its painting technique, level of detail, rendering, light, fog, atmosphere and colour handling. Do not copy its composition, viewpoint, skyline, roof, towers, holograms or searchlights: paint a completely new picture of this scene. The entrance checkpoint of a Stalinist skyscraper at night: heavy old doors with a small blank number plate, a grey steel turnstile with a dim amber card reader, a commandant's glass booth with a single desk lamp and a thick open ledger whose pages show only faint ruled lines. Behind the turnstile a quiet queue of residents in worn coats holds ration cards, seen from the side and from behind, faces in shadow, lit only by the lamp. Wet floor, cold darkness. Keep it as dark as the reference: night, deep black shadows, fog, little light. Keep the upper-left area and the lower-right corner of the frame calm and low in detail (plain sky, haze, ceiling, floor or dark wall): captions will be laid over them later. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011685211,
+  "started_at": 1797011685225,
+  "finished_at": 1797011704633,
+  "expires_at": 1797270904633,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2663e-39d7-7618-86bd-74c6a49ab3ec_0.png?Expires=1797270904&Signature=LjqNxeKzjjWa17x-EHlwq~IhJOhMyL6rUkt45zqznb94JnoIB86UZ6aHwMozWsN8CCNACjJsyeB0cQUUnSi8UAxPWmKyw1hG4qHBzdsVxi~C3w~HvVNX54jCa5qjsLRz3s4UnrrRodx8M2DGpyqc4L9T0DxtOi5Vx4RH5dUFqpP6ptfCLjBrYmSurnn9fTpUifGolMeHj-OJpibQPSx4CdhbL~BDH1jihuyddT0~ICV8Nb2SLHWz02DX7NW5X0ISu0PizpLC2BvOBmblSxkVicaH-n6EhHFHxSjxWygHNhWr3TYp7pY86ePiVXiOjORmVz7yCCkEuzi4jXwt~zTlLw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a2663e-39ad-7335-9c8c-898e26423255",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The attached image is a style reference only. Match its painting technique, level of detail, rendering, light, fog, atmosphere and colour handling. Do not copy its composition, viewpoint, skyline, roof, towers, holograms or searchlights: paint a completely new picture of this scene. A panorama from very high above over a Soviet megacity being built, at golden hour: rows of finished monumental Stalinist skyscrapers with stepped tiers and spires stretch to the horizon in warm haze, their facades carrying heavy amber screens, antenna masts and cable bundles strung between the towers. In the foreground, in the left third, a half-built skyscraper of the same design stands in scaffolding, with two tower cranes over it and white floodlights just switched on over the site. The horizon sits a little above the middle of the frame. The spires end in plain metal needles: no stars, no beacons, no lights on the cranes. No people visible. Unlike the reference, this scene is lighter and hopeful: soft golden-hour light in pale gold and warm ivory, warm haze, cool grey-blue shadows. The picture will be cropped to a very wide strip through its middle: keep the whole subject inside the middle half of the height. Keep the upper-left area of the frame calm and low in detail (plain sky, haze, ceiling or dark wall): a caption will be laid over it later. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011685555,
+  "started_at": 1797011685568,
+  "finished_at": 1797011703110,
+  "expires_at": 1797270903110,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2663e-39ad-7335-9c8c-898e26423255_0.png?Expires=1797270903&Signature=NhmEYrDghH66TWe7k6xw1sXYBZVcBbIOdcomOJ6aOnTPRGD8LoR0fMUibBsLhG~ItuYZcEs4u6LXhT9nW~Mhs~zF~GGVjlt8pHIt~FOvaJuUJdZQFBIzdM877TyPqjkyDWmoaYE8N0--nGKB8a-IeWuzGnYifHKXhN9LJSO6GSvm4P2spaEanuJ6OvjK6pIx~-MAA0u1xE3huQJuNXVwvp0A0OhdujHQqI88rwC6iNx22IlpId6vgqmhQnZzrINGrjw6WDpxR2uo4TBnSykR7hfGT1b0DhypKxoGJxPny2DYdlkdTxHEuoamIDgoRLkUF54nu7qhanRYtevEwQdjKw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

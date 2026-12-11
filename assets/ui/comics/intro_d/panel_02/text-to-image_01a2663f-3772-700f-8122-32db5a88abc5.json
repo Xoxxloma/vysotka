@@ -1,0 +1,16 @@
+{
+  "id": "01a2663f-3772-700f-8122-32db5a88abc5",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A vast communal dining hall on a lower floor of a Stalinist skyscraper, early evening, warm and busy: long tables in rows, hundreds of residents in work clothes eating at the same time, seen from behind and from a distance, no one singled out, nobody looks at the viewer. On the far wall a monumental mosaic of builders and workers in muted grey, brown and cream tiles. Tall windows full of golden evening light, a big round clock with plain tick marks and no numerals above the grey steel serving counter, small amber indicator lamps on the counter, grey steel cable trays and ventilation ducts under the stucco ceiling. Keep the upper-left area of the frame calm and low in detail (plain sky, haze, ceiling or dark wall): a caption will be laid over it later. Style: cinematic painted illustration, high detail, the same graphic noir rendering with poster cyberpunk forms, but lighter and hopeful: soft golden-hour light in pale gold and warm ivory, warm haze and light fog, cool grey-blue shadows, clean polished stone; the Soviet-designed AGI-era technology glows warm amber. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011748989,
+  "started_at": 1797011748997,
+  "finished_at": 1797011772476,
+  "expires_at": 1797270972476,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2663f-3772-700f-8122-32db5a88abc5_0.png?Expires=1797270972&Signature=IwPAuuwGmixsFQqI1vvPOuNzpylXSDlMNuBUy1ULWDeWgKzsMUShkk1G8U-rdLWuRTtQ3JjuytGdE1uWF~0N~ueT4~j56UPG7TV5~zTeAKCAh2y7hcVYghh5fdveQGwOr11xwQ7KHw7v-~RCVI0Q4vC59zNhFjzloEVV7gaMQWJb0t2IbUvG1zf82AsJvTx0lt3Rt7SWazY7u9W3Ys559XY9DBeJMSrGcnRnjVM82Z6JdCof2qMDgeHrahwe~CA3rG93RMeeS6w175C6mpi068ugzxy4sd8ZH5J8ACO1liesK3SdQa-8WefZiHgfxNK0ebynO27CddwmuoItHhNpqw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

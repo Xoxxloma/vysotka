@@ -1,0 +1,16 @@
+{
+  "id": "01a2663f-a417-7347-93fe-9dc1eddae436",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A factory floor inside a Stalinist skyscraper, seen from a high angle: a stucco cornice under a low ceiling, long rows of heavy machine tools, and at every machine a worker standing still with a cable running from the back of the head into the machine. Standardized Soviet computing modules with blank stencilled plates and amber indicator lamps hang above the rows. The workers are small and identical, in grey work coats, seen from behind. Bright even daylight from tall windows along one side: clean, orderly and efficient, with a quiet unease. The picture will be cropped to a very wide strip through its middle: keep the whole subject inside the middle half of the height. Keep the upper-left area and the lower-right corner of the frame calm and low in detail (plain sky, haze, ceiling, floor or dark wall): captions will be laid over them later. Style: cinematic painted illustration, high detail, the same graphic noir rendering with poster cyberpunk forms, but lighter and hopeful: soft golden-hour light in pale gold and warm ivory, warm haze and light fog, cool grey-blue shadows, clean polished stone; the Soviet-designed AGI-era technology glows warm amber. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011776786,
+  "started_at": 1797011776798,
+  "finished_at": 1797011800135,
+  "expires_at": 1797271000135,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2663f-a417-7347-93fe-9dc1eddae436_0.png?Expires=1797271000&Signature=DxWSqIrCa6OfEUJhWUqTeQr-7lnou4bismvagiWQ4UuXaHzsHDYuYG2VSegtkWxzZKzk0WdcicojKlEBPHyv48I7VVekAGTkmNOK0FZX7x-3a90WfB8NyR3Srp9sBxeSz9gMy-i7EHu9P6hmdEX4fhXO1ti6G2z2l~49z0ypft3Kqunls1UdqFk18-KzVf9IZ8YrZOLVaoskYJVOtIJSTSyP17TyJh0s5N0WO-Ue6z-MjpmhIO56mb3XrdD0EfDXAzeyE5XlfHbe16GI4wRui~GfRnA8lXdvDkxLIhUohaQEdsCq2RZBZMXniaDv0lgCE72abIj-xZCzRYghSLIG4Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

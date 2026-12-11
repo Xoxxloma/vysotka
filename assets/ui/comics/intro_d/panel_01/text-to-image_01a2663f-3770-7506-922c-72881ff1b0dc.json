@@ -1,0 +1,16 @@
+{
+  "id": "01a2663f-3770-7506-922c-72881ff1b0dc",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A panorama from very high above over a Soviet megacity being built, at golden hour: rows of finished monumental Stalinist skyscrapers with stepped tiers and spires stretch to the horizon in warm haze, their facades carrying heavy amber screens, antenna masts and cable bundles strung between the towers. In the foreground, in the left third, a half-built skyscraper of the same design stands in scaffolding, with two tower cranes over it and white floodlights just switched on over the site. The horizon sits a little above the middle of the frame. The spires end in plain metal needles: no stars, no beacons, no lights on the cranes. No people visible. The picture will be cropped to a very wide strip through its middle: keep the whole subject inside the middle half of the height. Keep the upper-left area of the frame calm and low in detail (plain sky, haze, ceiling or dark wall): a caption will be laid over it later. Style: cinematic painted illustration, high detail, the same graphic noir rendering with poster cyberpunk forms, but lighter and hopeful: soft golden-hour light in pale gold and warm ivory, warm haze and light fog, cool grey-blue shadows, clean polished stone; the Soviet-designed AGI-era technology glows warm amber. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011748745,
+  "started_at": 1797011748754,
+  "finished_at": 1797011771081,
+  "expires_at": 1797270971081,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2663f-3770-7506-922c-72881ff1b0dc_0.png?Expires=1797270971&Signature=U1bSbX4GhLf3hl6kU9bnXr868U5-KBaScys7YBCFIRI~nTM2eGAJzOfJAJRfa1klnmGt9oDssIPL6uOmobXPa4cfu2byEwXhv~xPU7xeJDxeROXVtYySJmzjfy-DaoN6Pak1Rax2mefArjJkolaksbLCaeR2rLuligw6YcICr5nURoW2LiVGa46RqTVd~g2G8xYRuoa7daVKpNo0c9NtFmnzFHQfX1exjXyD9HtmECbQ~cB5I2UXEE8f2ftX7CXLE9Npt3WB0-Tyk2SBiUPoihl9zN2WR0qfVsz2IozDb6Y4F2QD2M66vfUFXz0KSEpfDerUr5o65CUyukR~Kvn1bw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

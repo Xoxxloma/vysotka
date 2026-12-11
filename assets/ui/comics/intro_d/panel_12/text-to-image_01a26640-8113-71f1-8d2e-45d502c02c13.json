@@ -1,0 +1,16 @@
+{
+  "id": "01a26640-8113-71f1-8d2e-45d502c02c13",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "Almost total darkness, the black of a basement, with only a faint thin line of light along the bottom edge, like the gap under a door. Nothing else in the frame. Keep the upper-left area of the frame calm and low in detail (plain sky, haze, ceiling or dark wall): a caption will be laid over it later. Style: cinematic painted illustration, high detail, dark graphic noir with poster cyberpunk forms: cold near-monochrome grey-blue palette, wet dark stone, deep black shadows, fog and night rain. The only colour is the dim amber glow of old Soviet-designed AGI-era technology: screens, neon strips, indicator lamps. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011833304,
+  "started_at": 1797011833318,
+  "finished_at": 1797011853442,
+  "expires_at": 1797271053442,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26640-8113-71f1-8d2e-45d502c02c13_0.png?Expires=1797271053&Signature=ByI2A3ir2v0a43pa8Om8cLhuLcVSDjrtQcSTn9Ur3rzDfSVnkmhinu8QXsiOpuKU3qTObZ7py5DSlpyouD6UKEDnHCfUWjMQFKAtFKQaP41cLFqoEY-5dSIcCx-RSI~T0-WRMWgUxm4PBPmCXr8sFGjxsC2mOie2EgyGuBQmR5lPhq30ApbOUpi8dpqNqp1a-EpndhRdN8DE25xfz-ti7B-XJYO59ARJMMzJdy0hp~FB~WbE2I2C7sFTu1o0wHOzz3aU8MRsMrtv6EnchRUsfIZdNHL2bPYHOvF3ZRes0pDBgAqkhiLOeRUoQ0HrwqA4Igzxgvk0utfgBTXPX4bVxw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

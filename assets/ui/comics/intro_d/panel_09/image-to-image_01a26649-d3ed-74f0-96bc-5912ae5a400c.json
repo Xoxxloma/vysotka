@@ -1,0 +1,16 @@
+{
+  "id": "01a26649-d3ed-74f0-96bc-5912ae5a400c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image exactly as it is: the man in the foreground with his pose, face, hands, jacket, the taped implant at his temple and its sparks; the alley walls, the streetlight, the buildings, the towers, the bridge, the lights, the signs, the rain, the colours, the camera and the framing. Change only one thing: remove the crowd of people walking in the street behind him, so the street no longer looks busy. The street behind him is empty, nobody there. Add nothing else. No red anywhere, no teal or cyan, no violet or purple. No hero, no hooded figure, no mechanical arms. No readable text, no letters, no numbers, no logos.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797012446198,
+  "started_at": 1797012446207,
+  "finished_at": 1797012460439,
+  "expires_at": 1797271660439,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26649-d3ed-74f0-96bc-5912ae5a400c_0.png?Expires=1797271660&Signature=otZ-Q8IUEgcrrA9fJDK6K9GGS79mmM82AYAHd3Gns7zxd6jSb-Rdcuq2pPr0u~I8rFXG9jeBGJ7rMyrzY9z~YRSaVRJZPxU75MdoVQMGupfBxdCnqZewVIHLF5KtLhzRHV6WoAkAz-gqwIog99Xlr7hcomOrhNigLoAMQqvD1lWryRMqGmiqSn04aMYjdqY6OhuJwcMseSulysB7d5AmQTVbKZDTeH-iAG7hv87qzIAtaJRkHONqeTGHUdKILkPz-f8yGi7x5s~C~0pPwFT2q9cRJBPMTkOBd0tx7mrJF4Ym3zWoJ0KQcGumlqMPl3ND8nu-GyPc~5MGJaaVBL00fw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

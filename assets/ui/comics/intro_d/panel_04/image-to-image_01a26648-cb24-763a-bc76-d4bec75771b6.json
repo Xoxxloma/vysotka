@@ -1,0 +1,16 @@
+{
+  "id": "01a26648-cb24-763a-bc76-d4bec75771b6",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image's composition, camera, framing and every building, object and figure exactly as they are; add no new people or objects. Change only the light and the colour grading: make it much less bright. A flat overcast sky with soft diffuse light, no direct sun, no sun disc, no sunbeams, no lens glare. Muted, hazy, desaturated warm grey and faded gold tones, no glowing gold, no blown-out highlights; the amber lamps and screens stay small and dim. It should feel like a worn, faded memory of a good era, still lighter and warmer than a night scene, with a slightly soft painted look. No red anywhere, no teal or cyan, no violet or purple. No hero, no hooded figure, no mechanical arms. No readable text, no letters, no numbers, no logos.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797012378142,
+  "started_at": 1797012378147,
+  "finished_at": 1797012394027,
+  "expires_at": 1797271594027,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26648-cb24-763a-bc76-d4bec75771b6_0.png?Expires=1797271594&Signature=SVURTGL6gP1P4JM1eD1mJP3GRKa-H4mEjIZxBMRFYjMXH7xWUTRE~kawUWNHxllzEgHMAdU1n7EEis5-M-3REsyY4vsrdU13xSRrLAls-XpaGknInlbomR50hx~fU0bOehJDOnpme-ky-QglSddq2sBTPXyAMBH4wzAegPaf~XMoz10d9q~P9goW3hpVhc9ZwDz374PgNMkFXB-cdmGp8DbUr7gbKRphOn3D2NyGVIKCdpOO-3Kb-dlJZgC8qL5XMic07DAwZ-6OiFCYcs~Oh83BiqQduUV8Rplewdn6IiPReMwvGOVUNvL9xCGBBiRSKYtSlzrMLhRwClGNrIbRYQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

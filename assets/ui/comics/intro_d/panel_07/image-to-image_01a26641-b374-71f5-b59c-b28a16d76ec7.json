@@ -1,0 +1,16 @@
+{
+  "id": "01a26641-b374-71f5-b59c-b28a16d76ec7",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep exactly the viewpoint, framing, horizon line and the layout of every tower of the first image: the same city seen from the same place, years later. Change it like this: the half-built skyscraper in the left foreground is now finished in the same Stalinist design, with a stepped top and a spire, and the scaffolding, the cranes and the floodlights are gone. It is night and the whole city is dead and completely dark: not a single lit window, every facade screen black and dead, dead cable bundles hanging between the towers, the river black, only the silhouettes of the towers and spires against a slightly lighter fog-grey night sky. No warm light anywhere, no sun. The second image is a style reference only, for the dark night palette and rendering: cold near-monochrome grey-blue, wet dark stone, deep black shadows, fog. Do not copy its composition or its towers. Keep the upper-left area and the lower-right corner of the frame calm and low in detail (plain sky, haze, ceiling, floor or dark wall): captions will be laid over them later. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011913573,
+  "started_at": 1797011913587,
+  "finished_at": 1797011932287,
+  "expires_at": 1797271132287,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26641-b374-71f5-b59c-b28a16d76ec7_0.png?Expires=1797271132&Signature=mkR7RLEy1frVBZ96wrlTOjJOYjDD7CJ1yIMw1MUECUU7zQhRSIR212hLU1XCLtit~R3JhNBZHEZRZqtk3Ooyw-dFWr2hBb1tYyaAH~~QmkNgAUHQXQsdm2rhTG5giCvREP-Pw7A~5-ETd545~VO-~l1mjBft9SEblUpdftQnx5vuEhiSLl~VmBe4H7fsI~uLOLdmjxJXv9erSZLo3H~Dz3uVI6ACh38RaCoRd17LeszZwoED1fFUGL4MWqx3KzXkRJi~1Q5zc2LgJeuTiw1DY7pcrp4zhqvZY9~~sm5VSTxG-xokXnjQAyXEDiPCk7RuVbeHbgo78Mjau1sHO95s4w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

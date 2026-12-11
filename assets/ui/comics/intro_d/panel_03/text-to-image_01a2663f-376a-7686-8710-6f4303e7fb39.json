@@ -1,0 +1,16 @@
+{
+  "id": "01a2663f-376a-7686-8710-6f4303e7fb39",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A long residential corridor inside a Stalinist skyscraper in its good years: identical apartment doors with small blank number plates recede to a vanishing point, each with a small grey steel card reader and a tiny amber light beside it; pneumatic mail tubes of grey steel run along the wall, a bundle of cables runs along the ceiling, every other ceiling lamp is out. Worn polished parquet, clean painted walls, warm late-afternoon light from a window at the far end. No people. Keep the upper-left area of the frame calm and low in detail (plain sky, haze, ceiling or dark wall): a caption will be laid over it later. Style: cinematic painted illustration, high detail, the same graphic noir rendering with poster cyberpunk forms, but lighter and hopeful: soft golden-hour light in pale gold and warm ivory, warm haze and light fog, cool grey-blue shadows, clean polished stone; the Soviet-designed AGI-era technology glows warm amber. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011749002,
+  "started_at": 1797011749014,
+  "finished_at": 1797011770451,
+  "expires_at": 1797270970451,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2663f-376a-7686-8710-6f4303e7fb39_0.png?Expires=1797270970&Signature=kunfmYSrtReha06NpqyckGirHtM7lGeQAspgGg3rlFVeNBS3vA8fN7C4-d05lNbXQfbrCGOmtcn3aHQwe7cHkeoEcqMX29f8cL0V~k1308-H0tHT4bX1FLFl7R6Od9PGYq0TYlD5ITBWFyszQBmneGYqQjnUK84EWh-PJyComcVuecif97ICHB8WLsF8pfubrUvJEZ-nc73pYLl35EoC5evKutZ8WZEOlk0flQAZlP-AYutM8orF9B6VIdqPcgsjEa3vBaWnG2bZl9JXUQPHTkake5atzmUSJ6Bb4b~digiJSoRevPCXdWWR0HQkMkmIz61KSS~as3NTcqXYX7Pl3g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
