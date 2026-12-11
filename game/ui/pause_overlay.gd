@@ -37,11 +37,12 @@ const ControlsScreen := preload("res://ui/pause_controls_screen.gd")
 const TASK_LINE := "• %s"
 ## Task 47.3 (the author: «без белого шрифта»): the pause's inks - a cream for the
 ## words (the posters' paper: Palette's pale yellow into its white), its dim, and
-## our ochre (Palette.ALLY: gold is ours) for the headings and the focus. No
-## signal colour.
+## the interface's muted ochre for the headings, the focus and the leading style
+## (Palette.UI_HEAD; QA's find: not the allies' gold, the three's alone, §8н.3).
+## No signal colour.
 const PAPER := Color(0.92, 0.89, 0.76)
 const PAPER_DIM := Color(0.66, 0.63, 0.55)
-const INK_HEAD := Palette.ALLY
+const INK_HEAD := Palette.UI_HEAD
 ## Control groups (control_groups): moving, the fight, the drum, the pause's own.
 const GROUP_MOVE := &"move"
 const GROUP_FIGHT := &"fight"

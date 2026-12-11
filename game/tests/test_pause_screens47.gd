@@ -279,5 +279,13 @@ func test_no_white_words() -> bool:
 		check(not red and not teal and not violet, "«%s» of no signal: %s" % [label.text.left(30), colour])
 	for button: Button in pause.buttons():
 		check(button.get_theme_color(&"font_color") == PauseOverlay.PAPER, "«%s» in cream" % button.text)
+	# §8н.3 (QA's find): the headings, the focus and the panels' rim the muted ochre,
+	# out of the allies' gold band (test_qa_colors: hue 0.10-0.145, s and v 0.6 up).
+	var inks: Array[Color] = [PauseOverlay.INK_HEAD, (pause.buttons()[0].get_theme_stylebox(&"focus") as StyleBoxFlat).border_color,
+		PauseOverlay.panel_box().border_color, (pause.get_node(^"Dim/Centre/Menu/Title") as Label).get_theme_color(&"font_color")]
+	for ink in inks:
+		var gold := ink.a >= 0.15 and ink.h >= 0.1 and ink.h <= 0.145 and ink.s >= 0.6 and ink.v >= 0.6
+		check(not gold, "§8н.3 not the allies' gold: %s (h %.3f s %.2f v %.2f)" % [ink, ink.h, ink.s, ink.v])
+	check_eq(PauseOverlay.INK_HEAD, Palette.UI_HEAD, "the interface's ochre")
 	pause.set_paused(false)
 	return true
