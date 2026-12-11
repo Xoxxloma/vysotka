@@ -33,7 +33,7 @@ const CACHES: Array = [
 	["res://art/creep_look.gd", ["_runs"]], ["res://art/enemy_line.gd", ["_lined"]],
 	["res://art/enemy_portraits.gd", ["_cache", "_distances"]], ["res://art/fixer_look.gd", ["_made"]],
 	["res://art/hero_look.gd", ["_retargeted"]], ["res://art/hologram.gd", ["_projector_picture", "_gestures", "_meshes"]],
-	["res://art/loader_look.gd", ["_made"]], ["res://art/neon_look.gd", ["_words"]],
+	["res://art/inspector_look.gd", ["_built"]], ["res://art/loader_look.gd", ["_made"]], ["res://art/neon_look.gd", ["_words"]],
 	["res://art/obstacle_look.gd", ["_plinths", "_scenes", "_bounds"]], ["res://art/overlays.gd", ["_shapes"]],
 	["res://art/plan_screen.gd", ["_pictures"]], ["res://art/poster_look.gd", ["_pictures", "_baked"]],
 	["res://art/prop_light.gd", ["_lifted", "_dimmed"]], ["res://art/roof_look.gd", ["_windows"]],
