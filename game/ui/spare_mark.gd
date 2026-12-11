@@ -1,4 +1,4 @@
-## Rules §8яс.11 (task 44.5, step 2; the lead): «Обойма»'s mark on the drum widget -
+## Rules §8яс.11 (task 44.5, step 2; the lead): «Конденсатор»'s mark on the drum widget -
 ## a small «×2» in its top right corner while the spare charge is ready (ShooterEffects:
 ## one charge and the spare; «×3» with two); none without a spare. Neutral: the
 ## widget's own words' colour, no signal colour.

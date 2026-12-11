@@ -234,7 +234,7 @@ func _ready() -> void:
 	_plan.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_plan.visible = false
 	add_child(_plan)
-	add_child(preload("res://ui/spare_mark.gd").new())  # §8яс.11: «Обойма»'s «×2» while its spare is ready.
+	add_child(preload("res://ui/spare_mark.gd").new())  # §8яс.11: «Конденсатор»'s «×2» while its spare is ready.
 	resized.connect(_layout)
 	Events.drum_changed.connect(refresh)
 	Events.drum_ready.connect(_on_drum_ready)

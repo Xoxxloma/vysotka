@@ -1,16 +1,16 @@
 ## Rules §8яс.11-12 (task 44.5, step 2; docs/catalog.md; the lead's answers): the
 ## shooter's cards and chambers in the fight. The cards set their flags and scales
 ## (run/cards/shooter.gd, Upgrades.apply); this reads them:
-## - «Калибр», «Дальнобой»: the modules' blows (damage_scale, ModuleEffects._strike)
+## - «Накал Корчатова», «Дальнобой»: the modules' blows (damage_scale, ModuleEffects._strike)
 ##   and their metres (reach_of, ModuleEffects' knobs) - module/damage_scale,
 ##   module/reach_scale, the shop's purchases on them too;
-## - «Разгон затвора»: each shot - the next recharges ×upgrade/bolt, up to
+## - «Барабанная дробь»: each shot - the next recharges ×upgrade/bolt, up to
 ##   bolt/stacks in a row; none for bolt/reset_sec - back to none;
 ## - «Отдача»: a shot (a module's, the cursed one's) pushes all within recoil/radius
 ##   of the hero at recoil/speed;
-## - «Укрытие»: the hero takes ×upgrade/cover while the nearest enemy is past
+## - «Периметр»: the hero takes ×upgrade/cover while the nearest enemy is past
 ##   cover/distance;
-## - «Обойма»: clip/spare charges over the drum's own - a shot with one held is
+## - «Конденсатор»: clip/spare charges over the drum's own - a shot with one held is
 ##   ready again at once; they fill one by one, each the shot's recharge, while
 ##   the drum is ready («больше залп, темп тот же»);
 ## - «Пулемётная лента» (the rung): the drum a roulette (the decree's draw, §8ям.10),
@@ -30,7 +30,7 @@ const SOURCE_BOLT := &"shooter_bolt"
 const SOURCE_COVER := &"shooter_cover"
 const DOUBLER := &"doubler"
 const RICOCHET := &"ricochet"
-## The ricochet's blow: no module's (no «Калибр» on it, no ricochet of it).
+## The ricochet's blow: no module's (no «Накал Корчатова» on it, no ricochet of it).
 const RICOCHET_TAG := &"ricochet"
 ## The modules' metres «Дальнобой» lengthens: reaches, ranges, radii, widths (no angle).
 const REACH_KEYS: Dictionary[StringName, bool] = {
@@ -48,7 +48,7 @@ const FLAGS_SEC := 0.25
 const COVER_SEC := 0.1
 const RICOCHET_SEC := 0.15
 
-## The blows «Калибр» strengthens: the modules' and the trophies' ids.
+## The blows «Накал Корчатова» strengthens: the modules' and the trophies' ids.
 static var _module_tags: Dictionary = {}
 
 var _controller: DrumController
@@ -75,7 +75,7 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, SHOOTER.TUNING[key])
 
 
-## «Калибр» and the shop's: a blow tagged `tag` times module/damage_scale - a
+## «Накал Корчатова» and the shop's: a blow tagged `tag` times module/damage_scale - a
 ## module's or a trophy's; never the cursed discharge, a passive's, the ricochet's.
 static func damage_scale(tag: StringName) -> float:
 	var scale := tuned(SHOOTER.DAMAGE_KEY)
@@ -204,7 +204,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 				_spare_left = total
 
 
-## «Разгон затвора»: `stacks` shots in a row - the drum's recharge ×upgrade/bolt each.
+## «Барабанная дробь»: `stacks` shots in a row - the drum's recharge ×upgrade/bolt each.
 func _set_bolt(stacks: int) -> void:
 	_bolt_stacks = stacks
 	_bolt_idle = 0.0
@@ -213,7 +213,7 @@ func _set_bolt(stacks: int) -> void:
 		Tuning.add_modifier(SOURCE_BOLT, &"drum/cooldown", Tuning.Op.MUL, pow(Upgrades.powered(&"upgrade/bolt"), stacks))
 
 
-## «Обойма»: a spare charge fills while the drum is ready, in a fight, not jammed.
+## «Конденсатор»: a spare charge fills while the drum is ready, in a fight, not jammed.
 func _fill_spare(delta: float) -> void:
 	if not is_instance_valid(_controller) or not _controller.combat_active or _controller.is_jammed():
 		return
@@ -242,7 +242,7 @@ func _recoil() -> void:
 		enemy.call(&"apply_knockback", way * tuned(&"recoil/speed"))
 
 
-## «Укрытие»: the nearest enemy past cover/distance (none: far).
+## «Периметр»: the nearest enemy past cover/distance (none: far).
 func _far() -> bool:
 	if not is_instance_valid(_effects) or not is_instance_valid(_player):
 		return false

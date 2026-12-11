@@ -95,8 +95,8 @@ static func line(id: StringName) -> String:
 	return ""
 
 
-## Its cards' modifiers (Upgrades.apply's `add`): «Калибр» and «Дальнобой» on the
-## modules' scales, the flags, «Обойма»'s charges; «Лента» (the rung) the drum's
+## Its cards' modifiers (Upgrades.apply's `add`): «Накал Корчатова» and «Дальнобой» on the
+## modules' scales, the flags, «Конденсатор»'s charges; «Лента» (the rung) the drum's
 ## recharge and a shot's psychosis (§8яс.12; with «Рулетка» the recharges multiply).
 static func apply(taken: Dictionary, add: Callable) -> void:
 	var caliber := int(taken.get(&"caliber", 0))

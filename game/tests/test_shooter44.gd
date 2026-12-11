@@ -1,8 +1,8 @@
 ## Rules §8яс.11-12 (task 44.5, step 2; docs/catalog.md, the lead's answers): the
-## shooter's cards and chambers by their lines - «Калибр» the modules' blows +20 %,
-## «Дальнобой» their metres +15 %, «Разгон затвора» −5 % a shot up to 3, reset after
-## 8 s, «Отдача» a push of 8 m/s within 2 m, «Укрытие» −40 % while the nearest enemy
-## is past 4 m, «Обойма» a second charge filling by its own recharge, «Пулемётная
+## shooter's cards and chambers by their lines - «Накал Корчатова» the modules' blows +15 %,
+## «Дальнобой» their metres +15 %, «Барабанная дробь» −5 % a shot up to 3, reset after
+## 8 s, «Отдача» a push of 8 m/s within 2 m, «Периметр» −40 % while the nearest enemy
+## is past 4 m, «Конденсатор» a second charge filling by its own recharge, «Пулемётная
 ## лента» the roulette with no Q, the recharge ×0.8 and a shot's psychosis ×0.4,
 ## «Дублёр» every 4th module again at half 0.5 s on, «Рикошет» a module's kill on
 ## the nearest within 5 m at half, once; their cards as the catalog at power 1.5 and 1.
@@ -142,7 +142,7 @@ func test_the_rig_has_it() -> bool:
 	return true
 
 
-## «Калибр»: +15 % (power 1.5, matrix 3.1) on a module's blow, twice +30 %; the cursed discharge as ever.
+## «Накал Корчатова»: +15 % (power 1.5, matrix 3.1) on a module's blow, twice +30 %; the cursed discharge as ever.
 func test_caliber_strengthens_the_modules() -> bool:
 	_stage()
 	var one := _dummy(Vector3(0.0, 0.0, -3.0))
@@ -155,14 +155,14 @@ func test_caliber_strengthens_the_modules() -> bool:
 	_cards({&"caliber": 1})
 	one.health.reset()
 	_effects.cast(&"wave")
-	check_near(_lost(one), wave * 1.15, "§8яс.11 «Калибр»: ×1.15")
+	check_near(_lost(one), wave * 1.15, "§8яс.11 «Накал Корчатова»: ×1.15")
 	_cards({&"caliber": 2})
 	one.health.reset()
 	_effects.cast(&"wave")
 	check_near(_lost(one), wave * 1.3, "«Раз» 2: +30 %")
 	one.health.reset()
 	_effects.cast_cursed(1.0)
-	check_near(_lost(one), cursed, "the cursed discharge: no module's, no «Калибр»")
+	check_near(_lost(one), cursed, "the cursed discharge: no module's, no «Накал Корчатова»")
 	check_near(ShooterEffects.damage_scale(&"hard_landing"), 1.0, "a dash upgrade's blow: none")
 	return true
 
@@ -186,7 +186,7 @@ func test_long_range_lengthens_the_modules() -> bool:
 	return true
 
 
-## «Разгон затвора»: each shot the next recharge ×0.95, up to 3; 8 s with none - as before.
+## «Барабанная дробь»: each shot the next recharge ×0.95, up to 3; 8 s with none - as before.
 func test_bolt_speeds_the_recharge() -> bool:
 	_stage()
 	_cards({&"bolt": 1})
@@ -227,7 +227,7 @@ func test_recoil_pushes_the_near_ones() -> bool:
 	return true
 
 
-## «Укрытие»: the hero takes ×0.6 while the nearest enemy is past 4 m, as ever by one.
+## «Периметр»: the hero takes ×0.6 while the nearest enemy is past 4 m, as ever by one.
 func test_cover_while_they_are_far() -> bool:
 	_stage()
 	var enemy := _dummy(Vector3(0.0, 0.0, -5.0))
@@ -247,7 +247,7 @@ func test_cover_while_they_are_far() -> bool:
 	return true
 
 
-## «Обойма»: two shots in a row; the spare fills by the shot's recharge while the
+## «Конденсатор»: two shots in a row; the spare fills by the shot's recharge while the
 ## drum is ready - «больше залп, темп тот же».
 func test_clip_a_second_charge() -> bool:
 	_stage()
@@ -271,7 +271,7 @@ func test_clip_a_second_charge() -> bool:
 	return true
 
 
-## «Обойма»'s mark (the lead): «×2» in the drum widget's corner while the spare is
+## «Конденсатор»'s mark (the lead): «×2» in the drum widget's corner while the spare is
 ## ready, the widget's words' colour; none once it is spent.
 func test_clip_mark_on_the_widget() -> bool:
 	_stage()
@@ -378,8 +378,8 @@ func test_the_cards_as_the_catalog() -> bool:
 
 
 ## The matrix's most (§8яс.15): the loop's (6 s − «Взвод» 1.2) × 0.75 = 3.6 s with the
-## shooter's every recharge card - two «Циатим», «Лента», «Разгон затвора» at its 3 -
-## no sooner than 0.9 s; his own defence («Укрытие», two «Демпфер») no less than −66 %.
+## shooter's every recharge card - two «Циатим», «Лента», «Барабанная дробь» at its 3 -
+## no sooner than 0.9 s; his own defence («Периметр», two «Демпфер») no less than −66 %.
 func test_the_most_of_the_style() -> bool:
 	_stage()
 	var base := Tuning.f(&"drum/cooldown", 10.0)
