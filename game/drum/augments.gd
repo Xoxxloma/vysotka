@@ -325,6 +325,7 @@ func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
 	var health := _player.get_node_or_null(^"Health") as Health
 	if health != null:
 		health.heal(tune(&"aug/utilizer/heal"))
+		Events.sfx.emit(&"hero_heal", Vector3.INF)  # Task 47.7b, No. 36.
 
 
 ## «Встречный»: a blow from close by went through the i-frames of a dash.

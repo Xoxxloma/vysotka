@@ -286,6 +286,7 @@ func _tick_repeats(delta: float) -> void:
 			var before := _effects.next_scale
 			_effects.next_scale = maxf(tuned(&"doubler/scale"), 0.0)
 			_effects.cast(repeat["id"])
+			Events.module_echoed.emit(repeat["id"])  # Task 47.7b, No. 41.
 			_effects.next_scale = before
 
 
@@ -300,6 +301,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	var next := _nearest(enemy)
 	if next != null:
 		_ricochet.call_deferred(_flat(enemy.global_position), next, hit.amount * maxf(tuned(&"ricochet/scale"), 0.0))
+		Events.module_echoed.emit(hit.tag)  # Task 47.7b, No. 41.
 
 
 func _nearest(dead: Node3D) -> Node3D:

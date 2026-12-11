@@ -425,12 +425,18 @@ func _listen_enemies() -> void:
 	Events.elite_spawned.connect(_at_node.bind(&"elite_spawn"))
 	Events.brute_charge_windup.connect(_at_node.bind(&"brute_charge_windup"))
 	Events.brute_piston_windup.connect(_at_node.bind(&"brute_piston_windup"))
+	Events.module_echoed.connect(_on_module_echoed)
 
 
 ## Task 47.7: `enemy`'s role (&"" for a thing with none: a test's stand-in).
 static func _role_of(enemy: Node) -> StringName:
 	var role: Variant = enemy.get(&"role")
 	return role if role is StringName else &""
+
+
+## Task 47.7b (No. 41): a module repeated - its own shot again.
+func _on_module_echoed(module: StringName) -> void:
+	files.play(shot_sound(module))
 
 
 ## Task 47.7: an enemy's sound `id` where it sounds (silent till its file).

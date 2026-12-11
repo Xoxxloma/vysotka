@@ -201,3 +201,19 @@ func test_the_synthesis_core_pulls_from_its_landing_into_its_blast() -> bool:
 	check_near(ModuleEffects.TUNING[&"mod/synth_pull_sec"], 1.5, "§8яб.8 1.5 s, the file's length", 0.001)
 	Tuning.set_value(&"drum/enabled", 0.0)
 	return true
+
+
+## Task 47.7b (Nos. 36, 41): «Утилизатор»'s heal and a module repeated by «Дублёр» or
+## «Рикошет» heard.
+func test_the_utilizer_heals_aloud_and_an_echo_shoots_again() -> bool:
+	var audio := _director()
+	await frames(1)
+	var files := audio.files
+	_stand_in(files, [&"hero_heal"])
+	var heals := files.play_count(&"hero_heal")
+	Events.sfx.emit(&"hero_heal", Vector3.INF)
+	check_eq(files.play_count(&"hero_heal"), heals + 1, "control: the heal's sound by its event")
+	var shots := files.play_count(&"lunge_shot")
+	Events.module_echoed.emit(&"lunge")
+	check_eq(files.play_count(&"lunge_shot"), shots + 1, "47.7b No. 41: the echo shoots «Выпад»'s own again")
+	return true
