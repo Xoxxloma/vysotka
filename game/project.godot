@@ -12,6 +12,8 @@ config_version=5
 
 config/name="Высотка"
 run/main_scene="res://boot.tscn"
+config/use_custom_user_dir.public=true
+config/custom_user_dir_name.public="Vysotka"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]

@@ -7,7 +7,8 @@
 ## Command line (after `--`): seed=123456 starts that run; level=2 starts it on
 ## the second level (the knob `run/start_level`).
 ## F6 (`range_toggle`) leaves the run for the shooting range (range.tscn); F6
-## there comes back to a new run.
+## there comes back to a new run. The build for people (Tuning.public_build)
+## has neither the F1 panel nor the host's keys.
 extends Node3D
 
 const RANGE_SCENE := "res://range.tscn"
@@ -38,9 +39,7 @@ func _ready() -> void:
 	RunLog.restore_player_label()
 	Stage.add_lighting(self)
 
-	hud = DebugHud.new()
-	hud.name = "DebugHud"
-	add_child(hud)
+	hud = _add_host_panel()
 	overlay = RunOverlay.new()
 	overlay.name = "RunOverlay"
 	add_child(overlay)
@@ -112,6 +111,16 @@ func _ready() -> void:
 	# In the log on purpose: a bug report with this line can be replayed.
 	print("run started: seed=%d" % run_seed)
 	director.begin(run_seed)
+
+
+## The host's F1 panel; none in the build for people (task 49.P5): null.
+func _add_host_panel() -> DebugHud:
+	if Tuning.public_build:
+		return null
+	var panel := DebugHud.new()
+	panel.name = "DebugHud"
+	add_child(panel)
+	return panel
 
 
 func _unhandled_input(event: InputEvent) -> void:

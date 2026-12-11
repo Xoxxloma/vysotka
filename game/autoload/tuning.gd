@@ -17,6 +17,10 @@
 ## the file, or from set_value()) waits in a pending list and never becomes
 ## the key's default. Headless runs (the gate, tests) touch no file unless a
 ## path is given explicitly.
+##
+## The build for people (`public_build`, task 49.P5) has no file of its own: it
+## takes the author's balance from PUBLIC_CONFIG inside the game, and the game's
+## own files (run logs) go to the player's user folder.
 extends Node
 
 signal registered(key: StringName)
@@ -30,6 +34,13 @@ enum Op { ADD, MUL, SET }
 
 const CONFIG_FILE := "tuning.cfg"
 const CONFIG_SECTION := "tuning"
+## The author's balance of the build for people: the [tuning] of his tuning.cfg.
+const PUBLIC_CONFIG := "res://public/tuning.cfg"
+
+## The build for people: the export's feature `public` (tools\build.ps1 -Public,
+## -Mac). No host's keys or F1 panel, the balance from PUBLIC_CONFIG, the files
+## in the user folder. A test may set it.
+static var public_build: bool = OS.has_feature("public")
 
 ## The file save_config() writes and reset_config() removes. Empty: no file
 ## (headless runs). Set at start; a test may point it at a temporary folder.
@@ -45,9 +56,20 @@ var _pending: Dictionary[StringName, float] = {}
 
 
 func _ready() -> void:
-	if DisplayServer.get_name() != "headless":
+	if public_build:
+		load_public()
+	elif DisplayServer.get_name() != "headless":
 		config_path = default_config_path()
 		load_config(config_path)
+
+
+## The build for people: the author's balance, and no file to write. Its line
+## in the log names what was taken and the user folder (the build's check reads it).
+func load_public() -> int:
+	config_path = ""
+	var taken := load_config(PUBLIC_CONFIG)
+	print("public build: %d values of %s, user folder %s" % [taken, PUBLIC_CONFIG, storage_dir().get_file()])
+	return taken
 
 
 ## Effective value: the base (default or HUD edit) with modifiers applied.
@@ -127,8 +149,11 @@ static func default_config_path() -> String:
 	return storage_dir().path_join(CONFIG_FILE)
 
 
-## The folder of the files the game writes by itself (settings, run logs).
+## The folder of the files the game writes by itself (settings, run logs). The
+## build for people: the user folder (a Mac app's own folder is no place to write).
 static func storage_dir() -> String:
+	if public_build:
+		return OS.get_user_data_dir()
 	if OS.has_feature("template"):
 		return OS.get_executable_path().get_base_dir()
 	return ProjectSettings.globalize_path("res://").path_join("../.logs").simplify_path()

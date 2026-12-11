@@ -573,16 +573,18 @@ func reset_controls() -> void:
 	controls_changed.emit()
 
 
-## The project's keys; in the slice build without the host's.
+## The project's keys; in the slice build and the build for people (task 49.P5)
+## without the host's.
 func _load_keys() -> void:
 	InputMap.load_from_project_settings()
-	if OS.has_feature("slice"):
+	if OS.has_feature("slice") or Tuning.public_build:
 		strip_host_keys()
 
 
 ## The host's actions (SLICE_STRIPPED) lose their events: no F1, F2-F4, F6 or
-## Backspace - the slice build's start (§8н.15б). The next load of the keys
-## (reload(), reset_controls()) brings them back outside the slice.
+## Backspace - the slice build's start (§8н.15б), the build for people's too.
+## The next load of the keys (reload(), reset_controls()) brings them back
+## outside those builds.
 static func strip_host_keys() -> void:
 	for action in SLICE_STRIPPED:
 		if InputMap.has_action(action):
