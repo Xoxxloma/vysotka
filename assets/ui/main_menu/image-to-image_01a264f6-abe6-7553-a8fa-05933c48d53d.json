@@ -1,0 +1,16 @@
+{
+  "id": "01a264f6-abe6-7553-a8fa-05933c48d53d",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image exactly as it is: the same night city of Stalinist high-rises in fog, searchlight beams, amber holograms on the facades, rain, the empty wet roof edge, composition, framing and colours. Remove the glowing amber ring, the camera-eye, from the top of the spire of the central tower completely: the spire ends in a plain dark metal needle like the other spires, with no light, no ring and no glow around it. No eyes or glowing rings on any tower. Nothing else changes, no people, no text, no red.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796990218469,
+  "started_at": 1796990218478,
+  "finished_at": 1796990237977,
+  "expires_at": 1797249437977,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a264f6-abe6-7553-a8fa-05933c48d53d_0.png?Expires=1797249437&Signature=UC3O~6C0qyFpF7aQUblPLducl4srpc5WaF8kv13JjSzbe1l8yht-9iMWyt2okBvVRNLoK0aGb9Sz4ihhVTEz~NC8X2mYGJemayuc40nRUZ95bDGhSshcgw-ZIZdW7VHYw9PCQNqO~WUs2pK6-OqptJV~nIEXRo4w6--WYNHFmx~AvyqVSIn3yqf1AIrcb4BNum80xUnpR85ZQ8W4Sk8mVPGVIoacPc4K8tn60yNYREvOaxJCi4tigIzU1ML2WmYKyJgc0ufPfjiN~MKz-T6HOLy2gF65aQcgvipPN-Zvflxht1Mx-rbk6~~8FsPBj6dLMw4MXVNHh07Vkz97k25oxQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

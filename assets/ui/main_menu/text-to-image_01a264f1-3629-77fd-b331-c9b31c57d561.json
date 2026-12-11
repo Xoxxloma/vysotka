@@ -1,0 +1,16 @@
+{
+  "id": "01a264f1-3629-77fd-b331-c9b31c57d561",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A colossal ruined Stalinist high-rise of the year 2091 seen from the flooded street at its base, looking up: 1950s moldings, columns and coats of arms, thick cables and pipes bolted over cracked marble, dark windows with a few amber-lit ones, amber neon signs and a long amber LED ticker band across the facade, a single amber camera-eye glowing on the spire in low clouds. At the bottom, small in the frame, a lone hooded man with a heavy mechanical arm stands in the rain looking up, outlined in thin teal light. Dark graphic noir key art with poster cyberpunk forms: cold near-monochrome grey-blue palette, wet dark stone, deep black shadows, fog and night rain. The only colours are signals: the dim amber glow of old Soviet-designed AGI-era technology (screens, neon signs, holograms, indicator lamps) and one small human figure with a thin glowing teal outline. No red anywhere, no violet, no readable text or letters, no logos. Cinematic wide composition, painted illustration, high detail, calm empty dark area in the upper third for the game title.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796989859614,
+  "started_at": 1796989859654,
+  "finished_at": 1796989884807,
+  "expires_at": 1797249084807,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a264f1-3629-77fd-b331-c9b31c57d561_0.png?Expires=1797249084&Signature=d4IDp0xGLvgRG7RuLg~UUGXIdP5n1k4Ls6G46JYG8QpDsmE3pzIsOATBBPMcfpos~zurk3K5grUPRnBtFargheKBgicr8QXzUaOcUdxK2mZpHD9MCwwn3-MwzRIVsj719VJKShEvdtXU06jEb346vh8ug1Lxtv3G-5xNL6MFUign6~zuKGDGcYuTz84GQmYUqrKCZRFUM79nHvIwRijlctKLZ0VpMUuQADayI92NUZP9REz2EOW95Tt~hLR1OYBUKoOz7KQQYvo-fdqDgOX80LfBuOOQS49HaFPOws2fzA4cg03FYzwE7BoeFIdBzF0~RLu90VRblsmO5uiHk4z1YQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

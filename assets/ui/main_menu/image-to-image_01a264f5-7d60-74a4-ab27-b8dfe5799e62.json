@@ -1,0 +1,16 @@
+{
+  "id": "01a264f5-7d60-74a4-ab27-b8dfe5799e62",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image exactly as it is: the same night city of Stalinist high-rises in fog, the central tower with the amber camera-eye on its spire, searchlight beams, amber holograms, rain, composition, framing and colours. Remove the person standing on the roof in the lower left completely: in his place there is only the empty wet roof edge and the fog and city behind it, continued naturally. No people anywhere. Nothing else changes, no new objects, no text, no red.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796990141178,
+  "started_at": 1796990141187,
+  "finished_at": 1796990159732,
+  "expires_at": 1797249359732,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a264f5-7d60-74a4-ab27-b8dfe5799e62_0.png?Expires=1797249359&Signature=YdgZmhl9~GdNKDriIXKG38kmubdB-8Ora5UIWmknKkUTWnnlskvK-9XHtBeZoKRd587tUxuovafyHJ2PeHyfoDgZijB-5YYXJrCRNxJFcOGxLgPZwES2gn~WRR2gN7IG9M5vLiSJpEtYSQ9BmyZNou1g~0wlWN4dtUjZSxvc8wYXzhA-ZwYIgxIWyTWKx9qCHOjmH8SI4jEr9NFCj7dSV5hTDu9dbtKxS0QQY9ep2jrYLfmPTDCyt5VplZWdvd6ov5aaWzfMhChKhm2qrOekj~HNtjqR0G7eOvKVD8XxBCxzec-ohScwll7Mwq-nRBimkNvI-DoFg3~yfuhmGgsfhw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

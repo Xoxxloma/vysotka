@@ -1,0 +1,16 @@
+{
+  "id": "01a264f1-9fbc-763a-a56b-d2cb9c7a9067",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "Night skyline of a post-catastrophe Soviet megacity of 2091, dozens of Stalinist high-rises fading into fog; in the centre the tallest one, its spire crowned by an amber camera-eye; slow searchlight beams in the fog, amber neon and holographic notices on the facades. In the foreground, on the wet edge of a lower roof, a small hooded man with a heavy mechanical arm seen from behind, outlined in thin teal light. Dark graphic noir key art with poster cyberpunk forms: cold near-monochrome grey-blue palette, wet dark stone, deep black shadows, fog and night rain. The only colours are signals: the dim amber glow of old Soviet-designed AGI-era technology (screens, neon signs, holograms, indicator lamps) and one small human figure with a thin glowing teal outline. No red anywhere, no violet, no readable text or letters, no logos. Cinematic wide composition, painted illustration, high detail, calm empty dark area in the upper third for the game title.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796989886599,
+  "started_at": 1796989886606,
+  "finished_at": 1796989908199,
+  "expires_at": 1797249108199,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a264f1-9fbc-763a-a56b-d2cb9c7a9067_0.png?Expires=1797249108&Signature=imaYy1uphY1q~9WQKiq4ght44Xz4hZXXZrmZkFBA05rfs73JnPnjgxei3a8qYVZKfgVMvH4dFDEO4UGevGN5xrubD0ktnqMHCW~NdCIvDYe~WK4PQrRbnX8RQNcAWjZu2Hc6WqHxI2otfpoJFrScXty51eft5jueIXB3vS9UW5PA89wdXhMeKe55A1lFNyelcD2sW-lYJVfSTqx61gf28jb1aMXBTQG2gZsUdWQIUGTxe0xfl9ZIeJKSfZsqxG-~BlZNQyPfP1FguUiOm6Yq3YTmu-YcwWBdtaEg8CaXsEKHFPIluB~UQLrKixDbS0l5TPjsU1b5HLn59ZCNTuyVfg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
