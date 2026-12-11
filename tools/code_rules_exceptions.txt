@@ -8,9 +8,9 @@ file | game/art/place_look.gd | game-developer2? | next pass | max 1450; 1450 li
 file | game/drum/chamber_fx.gd | game-developer2? | next pass | max 1308; 1308 lines
 file | game/drum/drum_controller.gd | game-developer? | next pass | max 1136; 1136 lines
 file | game/drum/module_effects.gd | game-developer2? | next pass | max 1081; 1081 lines (T4: module_throws, module_flights, module_fire cut out, 32a02679, lead 11 Dec)
-file | game/enemies/boss.gd | game-developer? | next pass | max 1953; 1953 lines (T4: boss_figure.gd cut out, 34ea69ac, lead 11 Dec)
+file | game/enemies/boss.gd | game-developer? | next pass | max 1954; 1954 lines (T4: boss_figure.gd cut out, 34ea69ac; +1 the windup sound, 47.7, lead 11 Dec)
 file | game/enemies/brigade.gd | game-developer2 | next pass | max 1611; 1611 lines
-file | game/enemies/enemy.gd | game-developer? | next pass | max 1448; 1448 lines (T4: enemy_unstuck, enemy_steering, enemy_flight cut out, f531f80e, lead 11 Dec)
+file | game/enemies/enemy.gd | game-developer? | next pass | max 1450; 1450 lines (T4: enemy_unstuck, enemy_steering, enemy_flight cut out, f531f80e; +2 rise and stun sounds, 47.7, lead 11 Dec)
 file | game/rooms/place_rooms.gd | game-developer? | next pass | max 1535; 1535 lines
 file | game/rooms/workshops.gd | game-developer2 | next pass | max 1135; 1135 lines
 file | game/run/run_director.gd | game-developer2 | next pass | max 1559; 1559 lines (T4: director/fight.gd and director/endings.gd cut out, c4af257f, lead 11 Dec)
@@ -35,7 +35,7 @@ func | game/art/shaft_look.gd::_furnace | game-developer2? | next pass | max 90;
 func | game/art_test/art_flat.gd::_hole | lead? | next pass | max 92; line 449, 92 lines
 func | game/audio/sfx_synth.gd::render | game-developer2? | next pass | max 158; line 32, 158 lines
 func | game/enemies/brigade.gd::_lay_ring | game-developer2 | next pass | max 88; line 860, 88 lines
-func | game/enemies/brute.gd::_enter | game-developer2? | next pass | max 82; line 389, 82 lines
+func | game/enemies/brute.gd::_enter | game-developer2? | next pass | max 83; line 389, 83 lines (+1 the state sound, 47.7)
 func | game/enemies/enemy.gd::_steered | game-developer? | next pass | max 90; line 999, 90 lines
 func | game/rooms/env_target.gd::_build | game-developer2? | next pass | max 83; line 426, 83 lines
 func | game/rooms/env_targets.gd::_hatch_lid | game-developer2? | next pass | max 85; line 629, 85 lines
