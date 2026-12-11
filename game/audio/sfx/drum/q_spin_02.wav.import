@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bnfooeuuimlee"
-path="res://.godot/imported/dash_03.wav-dd8013dc94989f53feac37e9ea00b8d9.sample"
+uid="uid://cckbl7124fqyk"
+path="res://.godot/imported/q_spin_02.wav-d27131253b1fc85a1e0f8e9f1b3d1f87.sample"
 
 [deps]
 
-source_file="res://audio/sfx/hero/dash_03.wav"
-dest_files=["res://.godot/imported/dash_03.wav-dd8013dc94989f53feac37e9ea00b8d9.sample"]
+source_file="res://audio/sfx/drum/q_spin_02.wav"
+dest_files=["res://.godot/imported/q_spin_02.wav-d27131253b1fc85a1e0f8e9f1b3d1f87.sample"]
 
 [params]
 
