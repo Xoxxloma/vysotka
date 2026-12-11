@@ -116,6 +116,7 @@ func _ready() -> void:
 	files = SfxPlayer.new()
 	# Internal: the synth's voices stay the director's only children.
 	add_child(files, false, Node.INTERNAL_MODE_BACK)
+	files.kept_played.connect(_on_kept_played)
 	# Task 47.7b: the hero's, the world's and the interface's sounds, the steps, the ambience.
 	var more := HERO_WORLD.new()
 	more.files = files
@@ -300,6 +301,12 @@ func _ensure_bus() -> void:
 		AudioServer.set_bus_send(index, &"Master")
 	AudioBuses.ensure()
 	MusicDirector.ensure(get_tree())
+
+
+## Task 49.P1: the music dips under the hero's hurt (SfxPlayer.kept_played).
+func _on_kept_played(_id: StringName, seconds: float) -> void:
+	if is_inside_tree():
+		MusicDirector.ensure(get_tree()).duck(seconds)
 
 
 ## A silent voice if there is one, otherwise the one that has played the longest.

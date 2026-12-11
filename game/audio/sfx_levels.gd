@@ -5,6 +5,8 @@
 ## loops: integrated, before audio/amb_*_db). MUSIC_LUFS: each track's integrated
 ## loudness (MusicDirector brings it to music/*_lufs). FIGHT: the fight's sounds
 ## (task 49.P1: levels.py's FIGHT_CLASSES), played `audio/fight_db` under their level.
+## MUSIC_LOUD: each track's loud tenth (the 90th percentile of its 100 ms blocks);
+## CUE_PEAK: a cue's loudest 100 ms (its files' mean) - the music dips under it.
 extends RefCounted
 
 const LEVELS: Dictionary[StringName, float] = {
@@ -624,4 +626,16 @@ const FIGHT: Dictionary[StringName, bool] = {
 	&"wet_spots_slap": true,
 	&"wet_steps": true,
 	&"whistle": true,
+}
+const MUSIC_LOUD: Dictionary[StringName, float] = {
+	&"brigade_boss": -9.6,
+	&"intro_theme": -14.3,
+	&"menu_theme": -14.4,
+	&"shelter_calm": -19.2,
+	&"tier1_fight": -10.1,
+	&"tier2_fight": -11.8,
+	&"trio_boss": -10.8,
+}
+const CUE_PEAK: Dictionary[StringName, float] = {
+	&"hurt": -16.8,
 }

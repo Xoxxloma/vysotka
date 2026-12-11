@@ -94,3 +94,84 @@ func test_the_fight_s_music_at_the_menu_s_loudness() -> bool:
 	var target: Dictionary = SfxPlayer.LEVEL_TABLE.TARGET
 	check(float(target[&"hurt"]) > MusicDirector.tuned(&"music/fight_lufs"), "hurt's -16 over the music's -18")
 	return true
+
+
+func _music() -> MusicDirector:
+	var music := add_node(MusicDirector.new()) as MusicDirector
+	music.set_process(false)
+	return music
+
+
+func _step(music: MusicDirector, seconds: float) -> void:
+	music.call(&"_process", seconds)
+
+
+## The lead (49.P1, the author: he never heard the blows on him): the music 6 dB lower
+## while hurt sounds, softly in and out.
+func test_the_music_dips_6_db_under_hurt_softly() -> bool:
+	check_near(MusicDirector.tuned(&"music/hurt_duck_db"), -6.0, "49.P1 music/hurt_duck_db -6", 0.0001)
+	var music := _music()
+	await frames(1)
+	Events.wave_started.emit(0, 3)
+	_step(music, 2.0)
+	var player := music.player_of(MusicDirector.FIGHT)
+	check(player != null, "control: the fight's music on")
+	if player == null:
+		return true
+	var full := player.volume_db
+	music.duck(0.6)
+	_step(music, 1.0 / 60.0)
+	var first := player.volume_db - full
+	check(first < -0.5 and first > -6.0, "49.P1 in softly: %.1f dB after a frame" % first)
+	_step(music, MusicDirector.DUCK_IN_SEC)
+	check_near(player.volume_db - full, -6.0, "6 dB under within %.2f s (hurt's loudest in its first 0.1 s)" % MusicDirector.DUCK_IN_SEC, 0.01)
+	_step(music, 0.5)
+	check_near(player.volume_db - full, -6.0, "held while it sounds", 0.01)
+	_step(music, 0.1 + MusicDirector.DUCK_OUT_SEC * 0.5)
+	var half := player.volume_db - full
+	check(half < -1.5 and half > -4.5, "out softly: %.1f dB halfway" % half)
+	_step(music, MusicDirector.DUCK_OUT_SEC)
+	check_near(player.volume_db, full, "back", 0.01)
+	music.duck(0.3)
+	_step(music, 0.2)
+	music.duck(0.3)
+	_step(music, 0.25)
+	check_near(music.duck_db(), -6.0, "a hurt during it holds it, no pumping", 0.01)
+	return true
+
+
+func test_hurt_sets_it_off() -> bool:
+	var audio := _director()
+	await frames(1)
+	var heard: Array = []
+	audio.files.kept_played.connect(func(id: StringName, seconds: float) -> void: heard.append([id, seconds]))
+	check(audio.files.play(&"hurt"), "control: hurt played")
+	check_eq(heard.size(), 1, "49.P1 hurt names its length")
+	if heard.size() == 1:
+		check(float(heard[0][1]) > 0.4 and float(heard[0][1]) < 0.8, "its length %.2f s" % float(heard[0][1]))
+	check(audio.files.play(&"fist_hit"), "control: a blow played")
+	check_eq(heard.size(), 1, "a blow dips nothing")
+	await frames(3)
+	check(MusicDirector.ensure(tree).duck_db() < -1.0, "49.P1 the game's music dips: %.1f dB" % MusicDirector.ensure(tree).duck_db())
+	return true
+
+
+## Hurt's loudest 100 ms (its level on) against each fight track's loud tenth at -18 with
+## the dip: ~7 dB over it, as before 49.P1 (measured by tools/audio/levels.py).
+func test_hurt_7_db_over_the_fight_s_loud_part() -> bool:
+	var table := SfxPlayer.LEVEL_TABLE
+	check(table.CUE_PEAK.has(&"hurt"), "control: hurt measured")
+	if not table.CUE_PEAK.has(&"hurt"):
+		return true
+	var audio := _director()
+	await frames(1)
+	var hurt := float(table.CUE_PEAK[&"hurt"]) + audio.files.heard_db(&"hurt")
+	for id: StringName in [MusicDirector.FIGHT, MusicDirector.FIGHT_2, MusicDirector.TRIO, MusicDirector.BRIGADE]:
+		if not table.MUSIC_LOUD.has(id):
+			continue
+		var loud := float(table.MUSIC_LOUD[id]) + MusicDirector.level_db(id)
+		var over := hurt - (loud + MusicDirector.tuned(&"music/hurt_duck_db"))
+		check(over >= 7.0, "49.P1 hurt %.1f dB over `%s`'s loud tenth with the dip" % [over, id])
+		if id == MusicDirector.FIGHT:
+			check(hurt - loud < 7.0, "control: without it %.1f dB (the dip makes it)" % (hurt - loud))
+	return true

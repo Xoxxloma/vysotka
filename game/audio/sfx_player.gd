@@ -35,6 +35,10 @@
 class_name SfxPlayer
 extends Node
 
+## Task 49.P1: a KEPT sound (the hero's hurt) started, `seconds` long - the music dips
+## under it (AudioDirector -> MusicDirector.duck).
+signal kept_played(id: StringName, seconds: float)
+
 const DIR := "res://audio/sfx"
 ## id -> [group folder, bus, positional, level (linear, the `sfx/<id>` knob's default)];
 ## its files whatever of <id>_01.wav to _06 lie there (47.7, the lead: the author's
@@ -409,6 +413,8 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	_last = {"id": id, "variant": variant, "pitch": pitch, "db": db, "voice": index, "positional": positional}
 	if ducked:
 		_apply_duck(true)
+	if KEPT.has(id):
+		kept_played.emit(id, stream.get_length() / pitch)
 	return true
 
 

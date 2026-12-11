@@ -23,6 +23,10 @@
 ##   from it again once they part by SYNC_SEC); a skip takes it out over
 ##   COMIC_OUT_SEC; after it the place's own (the basement's shelter_calm). Its
 ##   loudness `music/intro_lufs`, the menu's.
+## - Task 49.P1 (the author: he never heard the blows on the hero): under the hero's
+##   hurt (SfxPlayer.kept_played) the music `music/hurt_duck_db` lower while it sounds -
+##   down over DUCK_IN_SEC (its loudest is in its first 0.1 s), back over DUCK_OUT_SEC
+##   after it (no pumping); hurt ~7 dB over the fight's loud tenth.
 ## - The pause menu: `music/pause_db` under. The drum's shot never dips it
 ##   (SfxPlayer's duck is its own voices'). Psychosis spoils it by the buses'
 ##   effects (AudioBuses.PSYCHOSIS_BUSES); its level is the «Музыка» slider (the bus's).
@@ -47,6 +51,9 @@ const MENU_OUT_SEC := 1.5
 const COMIC_OUT_SEC := 1.5
 ## A comic's track this far off its clock is played from the clock again.
 const SYNC_SEC := 0.1
+## Task 49.P1: the dip under hurt comes in and goes out over these.
+const DUCK_IN_SEC := 0.03
+const DUCK_OUT_SEC := 0.5
 const TUNING: Dictionary[StringName, float] = {
 	&"music/fade_in": 1.5,
 	&"music/fade_out": 3.0,
@@ -60,6 +67,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"music/menu_lufs": -18.0,
 	## Task 49 (the lead): the prologue's track as loud as the menu's theme.
 	&"music/intro_lufs": -18.0,
+	## Task 49.P1 (the lead): the music this much lower while the hero's hurt sounds.
+	&"music/hurt_duck_db": -6.0,
 }
 ## A fade at zero: the player's level.
 const SILENT_DB := -60.0
@@ -70,6 +79,9 @@ var _fight: bool = false
 ## The run's room now (Events.tier_room_started's info: its level, type, layout).
 var _room: Dictionary = {}
 var _silent: bool = false
+## The dip under hurt: seconds it still holds, how far in it is (0..1).
+var _duck_hold: float = 0.0
+var _duck: float = 0.0
 static var _one: MusicDirector
 
 
@@ -103,7 +115,8 @@ func _process(delta: float) -> void:
 	var wanted := wanted_track()
 	for id in TRACKS:
 		_want(id, id == wanted)
-	var dip := tuned(&"music/pause_db") if is_paused() else 0.0
+	_step_duck(real)
+	var dip := (tuned(&"music/pause_db") if is_paused() else 0.0) + duck_db()
 	for id: StringName in _tracks.keys():
 		var track: Dictionary = _tracks[id]
 		var on: bool = track["on"]
@@ -119,6 +132,27 @@ func _process(delta: float) -> void:
 			player.queue_free()
 			_tracks.erase(id)
 	_follow(comic_playing())
+
+
+## Task 49.P1: the music dips under a cue `seconds` long (the hero's hurt) - held
+## so long, a cue during it holds it longer.
+func duck(seconds: float) -> void:
+	_duck_hold = maxf(_duck_hold, seconds)
+
+
+## The dip under hurt now (dB, 0 none).
+func duck_db() -> float:
+	return tuned(&"music/hurt_duck_db") * _duck
+
+
+## The dip `real` seconds on: in while it holds, out with the time past that.
+func _step_duck(real: float) -> void:
+	var held := minf(real, _duck_hold)
+	if held > 0.0:
+		_duck = minf(_duck + held / DUCK_IN_SEC, 1.0)
+		_duck_hold -= held
+	if real > held:
+		_duck = maxf(_duck - (real - held) / DUCK_OUT_SEC, 0.0)
 
 
 ## How long `id` takes to come in (`on`) or go out.
