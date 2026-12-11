@@ -1,0 +1,556 @@
+## Task 47.3 (the author, 11 Dec: «показывать текущую прокачку, какие карточки уже
+## есть в наличии… оформить карточки красиво (благо у нас уже почти все
+## отрисованы)»; design.md §8б.22, §8н.3): the pause's «Прокачка».
+## - On top the styles' paths (Styles: the cards of each taken, «Стрелок 2/3»,
+##   the leading one lit; its rung's name once the rung is taken).
+## - The run's upgrades as cards in the catalog's order (Upgrades.list_text's):
+##   an upgrade's poster (its art over the band, CardChoiceScreen's posters), a
+##   card with none its frame with its name's first letter; «×N» on one taken
+##   again; its name under it.
+## - The drum: its chambers in order, each its module's icon as on the HUD's dial
+##   (ChamberIcon: an active one the hero's teal, the cursed one violet).
+## - The teacher's tasks under way (§8л.12), in our ochre.
+## The card or chamber in focus is shown large on the right as the choice of cards
+## shows it - its poster with its name and slogan, or its frame - with its line of
+## effect. Cream and ochre, no white (the author: «без белого шрифта»). Esc or B
+## back to the pause; the mouse and the stick by focus. taken_text() is the
+## screen's words for the tests, as the pause's list was (§8б.22).
+extends Control
+
+## Closed: back to the pause's menu.
+signal closed
+
+const TITLE_KEY := &"BUILD_TITLE"
+const UPGRADES_KEY := &"BUILD_UPGRADES"
+const DRUM_KEY := &"BUILD_DRUM"
+const NONE_KEY := &"BUILD_NONE"
+const RUNG_KEY := &"BUILD_RUNG"
+const KEYS_KEY := &"BUILD_KEYS"
+const BACK_KEY := &"SET_BACK"
+const TASKS_KEY := &"PAUSE_TASKS_TITLE"
+const CHAMBER_WORDS: Dictionary[StringName, StringName] = {
+	ChamberIcon.EMPTY: &"BUILD_CHAMBER_EMPTY", ChamberIcon.CURSED: &"BUILD_CHAMBER_CURSED",
+	ChamberIcon.SEALED: &"BUILD_CHAMBER_SEALED",
+}
+const TIMES := "×%d"
+const MARGIN := Vector2(40.0, 30.0)
+const PAD := 24
+## A small card: its art's box (a poster's top over its band: 2:3 less the band),
+## its frame's size, its name's lines.
+const ART_SIZE := Vector2(110.0, 138.0)
+const FRAME_SIZE := 96.0
+const NAME_LINES := 2
+const CARD_GAP := 12
+const GRID_ROWS := 2
+const CARD_COLUMNS := 8
+## A drum's chamber: its icon, its cell's width.
+const CHAMBER_ICON := 56.0
+const CHAMBER_WIDTH := 100.0
+## The card in focus: its column's width, a frame's size, its line's most lines.
+const DETAIL_WIDTH := 330.0
+const DETAIL_FRAME := 190.0
+const DETAIL_LINES := 6
+
+## What is shown, in order: each {"what": "upgrade" | "chamber", "id", "times"
+## (upgrades), "kind" (ChamberIcon's, chambers), "card" (CardChoiceScreen's
+## dictionary), "poster" (a texture or null)}.
+var _items: Array[Dictionary] = []
+var _buttons: Array[Button] = []
+var _augments: Array[String] = []
+var _shown := -1
+var _styles: HBoxContainer
+var _grid: GridContainer
+var _scroll: ScrollContainer
+var _none: Label
+var _drum_title: Label
+var _drum: HBoxContainer
+var _tasks: Label
+var _detail: VBoxContainer
+var _keys: Label
+var _back: Button
+
+
+func _ready() -> void:
+	name = "BuildScreen"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+	_build_ui()
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: _keys.text = UiFocus.keys(KEYS_KEY))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause")):
+		get_viewport().set_input_as_handled()
+		close()
+
+
+## Fills the screen from the run's `director` (its run and taken_upgrades; null
+## or a stand-in: nothing taken) and its `drum` (null: no drum shown).
+func refresh(director: Node, drum: DrumController) -> void:
+	_items.clear()
+	_augments.clear()
+	_shown = -1
+	var run: RunState = director.get(&"run") as RunState if director != null and &"run" in director else null
+	var taken: Dictionary = {}
+	if director != null and director.has_method(&"taken_upgrades"):
+		taken = director.call(&"taken_upgrades")
+	elif run != null:
+		taken = run.upgrades
+	for id in _upgrade_order(taken):
+		var card := Upgrades.card(id)
+		_items.append({"what": &"upgrade", "id": id, "times": int(taken[id]), "card": card, "poster": CardChoiceScreen.poster_of(id)})
+	var shows_drum := drum != null and drum.is_enabled()
+	if shows_drum:
+		for chamber in drum.drum.chamber_count():
+			var kind := chamber_kind(drum.drum, chamber)
+			var id := drum.drum.module_at(chamber)
+			_items.append({"what": &"chamber", "id": id, "kind": kind, "card": _module_card(id, kind), "poster": null})
+			var def := ModuleDb.get_def(id)
+			if drum.rewards() and def != null:
+				_augments.append("«%s»%s" % [def.title, Strings.of(&"RUN_TAKEN_PASSIVE") if def.passive else ""])
+	_fill_styles(run)
+	_fill_cards()
+	_drum_title.visible = shows_drum
+	_drum.visible = shows_drum
+	_tasks.text = PauseOverlay.tasks_text(TeacherTasks.active())
+	_tasks.visible = not _tasks.text.is_empty()
+	_show_detail(-1)
+
+
+func open() -> void:
+	_keys.text = UiFocus.keys(KEYS_KEY)
+	visible = true
+	var first := _buttons[0] if not _buttons.is_empty() else _back
+	first.grab_focus()
+	if not _buttons.is_empty():
+		_show_detail(0)
+
+
+func close() -> void:
+	if not visible:
+		return
+	visible = false
+	closed.emit()
+
+
+func is_open() -> bool:
+	return visible
+
+
+## The screen's words as the pause's list said them (§8б.22): «Улучшения: «Карепин»
+## ×2 · «Синапс»», «Аугментации: …» (the rewards' drum's modules); "" for none.
+func taken_text() -> String:
+	var names := PackedStringArray()
+	for item in _items:
+		if item["what"] == &"upgrade":
+			var times := int(item["times"])
+			names.append("«%s»%s" % [item["card"]["title"], " " + TIMES % times if times > 1 else ""])
+	var lines := PackedStringArray()
+	if not names.is_empty():
+		lines.append(Strings.of(&"RUN_TAKEN_UPGRADES") % " · ".join(names))
+	if not _augments.is_empty():
+		lines.append(Strings.of(&"RUN_TAKEN_AUGMENTS") % " · ".join(_augments))
+	return "\n".join(lines)
+
+
+## The upgrades shown as cards, in order.
+func card_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for item in _items:
+		if item["what"] == &"upgrade":
+			out.append(item["id"])
+	return out
+
+
+## The card of upgrade `id` (null: none shown).
+func card_button(id: StringName) -> Button:
+	for index in _items.size():
+		if _items[index]["what"] == &"upgrade" and _items[index]["id"] == id:
+			return _buttons[index]
+	return null
+
+
+## The poster texture card `id` shows (null: its frame).
+func card_poster(id: StringName) -> Texture2D:
+	var button := card_button(id)
+	var art := button.find_child("Art", true, false) as TextureRect if button != null else null
+	return (art.texture as AtlasTexture).atlas if art != null and art.texture is AtlasTexture else null
+
+
+## The drum's chambers shown: [kind, module id] each, in order.
+func chambers() -> Array[Array]:
+	var out: Array[Array] = []
+	for item in _items:
+		if item["what"] == &"chamber":
+			out.append([item["kind"], item["id"]])
+	return out
+
+
+## The item shown large ("" none): its id.
+func shown_id() -> StringName:
+	return _items[_shown]["id"] if _shown >= 0 else &""
+
+
+## All the words on the screen (for tests).
+func get_text() -> String:
+	var parts := PackedStringArray()
+	for node in find_children("*", "Label", true, false):
+		if (node as Label).is_visible_in_tree():
+			parts.append((node as Label).text)
+	return "\n".join(parts)
+
+
+## What a chamber of `drum` is drawn as (DrumWidget.dial_kind's way).
+static func chamber_kind(drum: Drum, chamber: int) -> StringName:
+	if chamber == drum.black_chamber():
+		return ChamberIcon.SEALED if drum.sealed else ChamberIcon.CURSED
+	if drum.module_at(chamber) == ModuleDb.NONE:
+		return ChamberIcon.EMPTY
+	return ChamberIcon.PASSIVE if drum.is_passive_chamber(chamber) else ChamberIcon.ACTIVE
+
+
+## The ids of `taken` (times > 0) in the catalog's order, the teacher's perks last
+## (Upgrades.list_text's).
+static func _upgrade_order(taken: Dictionary) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in Upgrades.ALL + StyleCards.all_ids() + TeacherTasks.PERKS.keys():
+		if int(taken.get(id, 0)) > 0 and not out.has(id):
+			out.append(id)
+	return out
+
+
+## A chamber's card for the large view: its module's (as the augments' choice
+## shows it) or the chamber's own words.
+static func _module_card(id: StringName, kind: StringName) -> Dictionary:
+	var def := ModuleDb.get_def(id)
+	if def == null:
+		var frame := CardFrame.CURSED if kind != ChamberIcon.EMPTY else CardFrame.UPGRADE
+		return {"id": id, "kind": frame, "title": Strings.of(CHAMBER_WORDS.get(kind, CHAMBER_WORDS[ChamberIcon.EMPTY])), "line": "", "note": ""}
+	var frame_kind := CardFrame.PASSIVE if def.passive else CardFrame.ACTIVE
+	if ModuleDb.is_trophy(id):
+		frame_kind = CardFrame.ELITE
+	return {"id": id, "kind": frame_kind, "title": def.title, "line": ModuleDb.augment_line(id)}
+
+
+func _fill_styles(run: RunState) -> void:
+	for child in _styles.get_children():
+		_styles.remove_child(child)
+		child.queue_free()
+	_styles.visible = run != null and Styles.on()
+	if not _styles.visible:
+		return
+	var counts := Styles.count(run.cards_taken)
+	var lead := Styles.leading(run)
+	for style in Styles.ORDER:
+		var taken := int(counts.get(style, 0))
+		var text := "%s %d" % [Styles.NAMES[style], taken] if taken >= Styles.STEP else "%s %d/%d" % [Styles.NAMES[style], taken, Styles.STEP]
+		var rung := StyleCards.rung_of(style) if Styles.step() >= 2 else &""
+		if rung != &"" and int(run.upgrades.get(rung, 0)) > 0:
+			text += "  ·  " + Strings.of(RUNG_KEY) % Upgrades.title_of(rung)
+		var lit := style == lead
+		var plate := PanelContainer.new()
+		plate.name = "Style_%s" % style
+		plate.add_theme_stylebox_override(&"panel", UiStyle.chip_box(PauseOverlay.INK_HEAD if lit else PauseOverlay.PAPER_DIM))
+		plate.add_child(PauseOverlay.ink_label(text, UiStyle.FONT_BODY, PauseOverlay.PAPER if lit else PauseOverlay.PAPER_DIM))
+		_styles.add_child(plate)
+
+
+func _fill_cards() -> void:
+	for container: Container in [_grid, _drum]:
+		for child in container.get_children():
+			container.remove_child(child)
+			child.queue_free()
+	_buttons.clear()
+	for index in _items.size():
+		var item := _items[index]
+		var button := _small_card(item) if item["what"] == &"upgrade" else _chamber_cell(item)
+		button.focus_entered.connect(_show_detail.bind(index))
+		UiFocus.hover(button)
+		(_grid if item["what"] == &"upgrade" else _drum).add_child(button)
+		_buttons.append(button)
+	_none.visible = card_ids().is_empty()
+	_scroll.visible = not _none.visible
+
+
+## A small card: its art (a poster's top, or a frame with its name's first
+## letter), «×N», its name under it.
+func _small_card(item: Dictionary) -> Button:
+	var button := _card_button("Card_%s" % item["id"], Vector2(ART_SIZE.x, ART_SIZE.y + 50.0))
+	var column := button.get_child(0) as VBoxContainer
+	var art_box := Control.new()
+	art_box.custom_minimum_size = ART_SIZE
+	art_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(art_box)
+	var poster: Texture2D = item["poster"]
+	if poster != null:
+		var top := AtlasTexture.new()
+		top.atlas = poster
+		top.region = Rect2(0.0, 0.0, poster.get_width(), poster.get_height() * (1.0 - CardChoiceScreen.POSTER_BAND))
+		var art := TextureRect.new()
+		art.name = "Art"
+		art.texture = top
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art_box.add_child(art)
+	else:
+		var title := String(item["card"]["title"])
+		art_box.add_child(_frame(item["card"]["kind"], FRAME_SIZE, ART_SIZE, title.left(1).to_upper()))
+	var times := int(item["times"])
+	if times > 1:
+		var chip := UiStyle.chip(TIMES % times, PauseOverlay.INK_HEAD)
+		chip.name = "Times"
+		chip.add_theme_color_override(&"font_color", PauseOverlay.PAPER)
+		# On a poster's light: its plate dark, solid.
+		var plate := UiStyle.chip_box(PauseOverlay.INK_HEAD)
+		plate.bg_color = Color(UiStyle.COLOR_PANEL, 0.92)
+		chip.add_theme_stylebox_override(&"normal", plate)
+		chip.position = Vector2(ART_SIZE.x - 46.0, 4.0)
+		art_box.add_child(chip)
+	var name_label := PauseOverlay.ink_label(String(item["card"]["title"]), UiStyle.FONT_SMALL - 2, PauseOverlay.PAPER)
+	name_label.name = "Name"
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.max_lines_visible = NAME_LINES
+	name_label.custom_minimum_size.x = ART_SIZE.x
+	column.add_child(name_label)
+	return button
+
+
+## A chamber of the drum: its icon as the dial draws it, its module's name.
+func _chamber_cell(item: Dictionary) -> Button:
+	var button := _card_button("Chamber_%d" % _drum.get_child_count(), Vector2(CHAMBER_WIDTH, CHAMBER_ICON + 52.0))
+	var column := button.get_child(0) as VBoxContainer
+	var holder := CenterContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.custom_minimum_size = Vector2(CHAMBER_WIDTH, CHAMBER_ICON + 6.0)
+	column.add_child(holder)
+	var icon := ChamberIcon.new()
+	icon.name = "Icon"
+	icon.kind = item["kind"]
+	icon.id = ChamberIcon.icon_of(item["kind"], item["id"])
+	icon.small = true
+	icon.glow = 0.4
+	icon.custom_minimum_size = Vector2.ONE * CHAMBER_ICON
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(icon)
+	var def := ModuleDb.get_def(item["id"])
+	var words := PauseOverlay.ink_label(def.title if def != null else "", UiStyle.FONT_SMALL - 3, PauseOverlay.PAPER)
+	words.name = "Name"
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.max_lines_visible = NAME_LINES
+	words.custom_minimum_size.x = CHAMBER_WIDTH - 8.0
+	column.add_child(words)
+	return button
+
+
+func _card_button(node_name: String, size_px: Vector2) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.custom_minimum_size = size_px + Vector2(8.0, 8.0)
+	button.focus_mode = Control.FOCUS_ALL
+	var plain := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.0), 0)
+	var lit := UiStyle.panel_box(PauseOverlay.INK_HEAD, Color(PauseOverlay.INK_HEAD, 0.12), 2)
+	for state: StringName in [&"normal", &"hover", &"disabled"]:
+		button.add_theme_stylebox_override(state, plain)
+	for state: StringName in [&"focus", &"pressed", &"hover_pressed"]:
+		button.add_theme_stylebox_override(state, lit)
+	var column := VBoxContainer.new()
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.offset_left = 4.0
+	column.offset_top = 4.0
+	column.offset_right = -4.0
+	column.offset_bottom = -4.0
+	column.add_theme_constant_override(&"separation", 4)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(column)
+	return button
+
+
+## A card's frame (CardFrame) of `kind`, `side` px, centred in `box`, `letters` in it.
+func _frame(kind: StringName, side: float, box: Vector2, letters: String) -> CardFrame:
+	var frame := CardFrame.new()
+	frame.name = "Frame"
+	frame.kind = kind
+	frame.size = Vector2.ONE * side
+	frame.position = (box - frame.size) * 0.5
+	if not letters.is_empty():
+		var mark := PauseOverlay.ink_label(letters, roundi(side * 0.42), PauseOverlay.PAPER, true)
+		mark.name = "Mark"
+		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		mark.size = frame.size
+		frame.add_child(mark)
+	return frame
+
+
+## The item `index` large on the right (-1: none).
+func _show_detail(index: int) -> void:
+	_shown = index
+	for child in _detail.get_children():
+		_detail.remove_child(child)
+		child.queue_free()
+	if index < 0 or index >= _items.size():
+		return
+	var item := _items[index]
+	var card: Dictionary = item["card"]
+	var holder := CenterContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.add_child(holder)
+	var poster: Texture2D = item["poster"]
+	if poster != null:
+		holder.add_child(CardChoiceScreen._poster(poster, CardChoiceScreen.TITLE_FORMAT % card["title"], CardChoiceScreen.slogan_of(item["id"])))
+	else:
+		var box := Control.new()
+		box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(box)
+		var frame := _frame(card["kind"], DETAIL_FRAME, box.custom_minimum_size, "")
+		box.add_child(frame)
+		if item["what"] == &"upgrade":
+			# As the choice of cards: an upgrade with no poster its name in its frame.
+			var inside := PauseOverlay.ink_label(CardChoiceScreen.TITLE_FORMAT % card["title"], UiStyle.FONT_BODY, PauseOverlay.PAPER)
+			inside.name = "Title"
+			inside.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			inside.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			inside.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			CardChoiceScreen.fit_words(inside, CardChoiceScreen.NAME_WIDTH)
+			inside.size = Vector2(CardChoiceScreen.NAME_WIDTH, DETAIL_FRAME * 0.6)
+			inside.position = (frame.size - inside.size) * 0.5
+			frame.add_child(inside)
+		else:
+			# A chamber: its icon in the frame; a module's name under it in «», an
+			# empty or a cursed one's words plain.
+			var kind: StringName = item["kind"]
+			var icon_id := ChamberIcon.icon_of(kind, item["id"])
+			if icon_id != &"":
+				var icon := ChamberIcon.new()
+				icon.kind = kind
+				icon.id = icon_id
+				icon.glow = 0.5
+				icon.size = Vector2.ONE * DETAIL_FRAME * CardChoiceScreen.ICON_SHARE
+				icon.position = (frame.size - icon.size) * 0.5
+				frame.add_child(icon)
+			var named := ModuleDb.get_def(item["id"]) != null
+			_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if named else String(card["title"]), UiStyle.FONT_HEADING - 4, PauseOverlay.INK_HEAD))
+	var line := _words(CardChoiceScreen.typeset(str(card.get("line", ""))), UiStyle.FONT_SMALL, PauseOverlay.PAPER)
+	line.name = "Line"
+	CardChoiceScreen._fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
+	_detail.add_child(line)
+	var note := CardChoiceScreen.note_of(card) if item["what"] == &"chamber" or card.get("teacher", false) else ""
+	var style := Styles.style_of(item["id"])
+	var under := PackedStringArray()
+	if not note.is_empty():
+		under.append(note)
+	if Styles.on() and style != &"":
+		under.append(Styles.NAMES[style])
+	if int(item.get("times", 0)) > 1:
+		under.append(TIMES % int(item["times"]))
+	if not under.is_empty():
+		_detail.add_child(_words("  ·  ".join(under), UiStyle.FONT_SMALL, Palette.ALLY if card.get("teacher", false) else PauseOverlay.PAPER_DIM))
+
+
+func _words(text: String, font_size: int, color: Color) -> Label:
+	var label := PauseOverlay.ink_label(text, font_size, color)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = DETAIL_WIDTH
+	label.visible = not text.is_empty()
+	return label
+
+
+func _heading(key: StringName) -> Label:
+	return PauseOverlay.ink_label(Strings.of(key), UiStyle.FONT_BODY + 2, PauseOverlay.INK_HEAD)
+
+
+func _build_ui() -> void:
+	var panel := PanelContainer.new()
+	panel.name = "Panel"
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.offset_left = MARGIN.x
+	panel.offset_top = MARGIN.y
+	panel.offset_right = -MARGIN.x
+	panel.offset_bottom = -MARGIN.y
+	panel.add_theme_stylebox_override(&"panel", PauseOverlay.panel_box())
+	add_child(panel)
+	var margin := UiStyle.margin(PAD)
+	panel.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override(&"separation", 14)
+	margin.add_child(column)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override(&"separation", 28)
+	column.add_child(head)
+	head.add_child(PauseOverlay.ink_label(Strings.of(TITLE_KEY), UiStyle.FONT_HEADING + 8, PauseOverlay.INK_HEAD, true))
+	_styles = HBoxContainer.new()
+	_styles.name = "Styles"
+	_styles.add_theme_constant_override(&"separation", 12)
+	_styles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_styles)
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override(&"separation", 30)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(body)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override(&"separation", 10)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(left)
+	left.add_child(_heading(UPGRADES_KEY))
+	_none = PauseOverlay.ink_label(Strings.of(NONE_KEY), UiStyle.FONT_BODY, PauseOverlay.PAPER_DIM)
+	_none.name = "None"
+	left.add_child(_none)
+	_scroll = ScrollContainer.new()
+	_scroll.name = "Cards"
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	_scroll.custom_minimum_size.y = GRID_ROWS * (ART_SIZE.y + 58.0) + CARD_GAP
+	left.add_child(_scroll)
+	_grid = GridContainer.new()
+	_grid.name = "Grid"
+	_grid.columns = CARD_COLUMNS
+	_grid.add_theme_constant_override(&"h_separation", CARD_GAP)
+	_grid.add_theme_constant_override(&"v_separation", CARD_GAP)
+	_scroll.add_child(_grid)
+	_drum_title = _heading(DRUM_KEY)
+	left.add_child(_drum_title)
+	_drum = HBoxContainer.new()
+	_drum.name = "Drum"
+	_drum.add_theme_constant_override(&"separation", 10)
+	left.add_child(_drum)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override(&"separation", 18)
+	right.custom_minimum_size.x = DETAIL_WIDTH
+	body.add_child(right)
+	_detail = VBoxContainer.new()
+	_detail.name = "Detail"
+	_detail.add_theme_constant_override(&"separation", 10)
+	right.add_child(_detail)
+	_tasks = PauseOverlay.ink_label("", UiStyle.FONT_SMALL, Palette.ALLY)
+	_tasks.name = "Tasks"
+	_tasks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tasks.custom_minimum_size.x = DETAIL_WIDTH
+	right.add_child(_tasks)
+	column.add_child(_bottom_row())
+
+
+## «Назад» for the mouse and the keys' line.
+func _bottom_row() -> HBoxContainer:
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override(&"separation", 24)
+	_back = Button.new()
+	_back.name = "Back"
+	_back.text = Strings.of(BACK_KEY)
+	_back.custom_minimum_size = Vector2(200.0, 46.0)
+	PauseOverlay.style_button(_back, UiStyle.FONT_BODY + 2)
+	_back.pressed.connect(close)
+	UiFocus.hover(_back)
+	bottom.add_child(_back)
+	_keys = PauseOverlay.ink_label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+	_keys.name = "Keys"
+	_keys.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(_keys)
+	return bottom

@@ -612,6 +612,13 @@ func test_the_pause_lists_the_upgrades_taken() -> bool:
 	_director.run.upgrades = {Upgrades.SYNAPSE: 1, Upgrades.KAREPIN: 2} as Dictionary[StringName, int]
 	pause.set_paused(true)
 	check_eq(pause.get_taken_text(), "Улучшения: «Карепин» ×2 · «Синапс»\nАугментации: «Импульс Гарина»", "§8б.22 in the catalog's order, the times")
+	# Task 47.3: «Прокачка» shows them as cards, the drum's chambers with their modules.
+	var build := pause.build_screen()
+	check_eq(build.card_ids(), [Upgrades.KAREPIN, Upgrades.SYNAPSE] as Array[StringName], "§8б.22 the cards: %s" % [build.card_ids()])
+	var wave := _drum.drum.module_ids()
+	check(not wave.is_empty() and build.chambers().any(func(chamber: Array) -> bool: return chamber[1] == wave[0]),
+		"the drum's module in its chamber: %s" % [build.chambers()])
+	check_eq(build.chambers().size(), _drum.drum.chamber_count(), "every chamber")
 	pause.set_paused(false)
 	return true
 
