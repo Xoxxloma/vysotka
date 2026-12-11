@@ -41,6 +41,14 @@ const SHAFT_LIFT := 0.02
 ## cycle is an empty scene if the door loads first (tools/scene_cycles.py).
 const DOOR_PATH := "res://rooms/door.tscn"
 static var _door_scene: PackedScene
+const WALL_HOLES := preload("res://rooms/wall_holes.gd")
+## Rules §8б.19 (47.4): the walls a doorway is cut through - its inward normal: [the
+## wall, its turn from the wall's own frame (WALL_HOLES), along the wall by x or by -y/+y].
+const CUT_WALLS: Dictionary[Vector2, Array] = {
+	Vector2(0.0, 1.0): [&"WallNorth", 0.0, Vector2(1.0, 0.0)],
+	Vector2(1.0, 0.0): [&"WallWest", PI * 0.5, Vector2(0.0, -1.0)],
+	Vector2(-1.0, 0.0): [&"WallEast", -PI * 0.5, Vector2(0.0, 1.0)],
+}
 
 @export var layout: RoomLayout
 
@@ -49,6 +57,8 @@ var nav: RoomNav
 
 var _geometry: Node3D
 var _doors: Array[Door] = []
+## The door places whose doorways are cut through the wall (_cut_doorways).
+var _through: Array[Vector2] = []
 
 
 func _ready() -> void:
@@ -99,6 +109,7 @@ func build(new_layout: RoomLayout) -> void:
 		Vector3(t, WALL_HEIGHT, layout.size.y), COLOR_WALL)
 	_add_block("WallEast", Vector3(half.x + t * 0.5, WALL_HEIGHT * 0.5, 0.0),
 		Vector3(t, WALL_HEIGHT, layout.size.y), COLOR_WALL)
+	_cut_doorways()
 
 	for i in layout.obstacles.size():
 		var rect := layout.obstacles[i]
@@ -315,6 +326,32 @@ func _add_block(
 	body.add_child(mesh_instance)
 
 
+## Rules §8б.19 (task 47.4, the author: «двери… просто чёрные дыры»): a room whose
+## doors are a flat's (RoomLayout.EXIT_DOOR) has its doorways cut through the look
+## of its far and side walls - an open door shows the way beyond it (DoorLook); the
+## walls' bodies stay whole. The near wall is a curb: nothing to cut.
+func _cut_doorways() -> void:
+	_through.clear()
+	if layout.exit_look != RoomLayout.EXIT_DOOR:
+		return
+	for normal: Vector2 in CUT_WALLS:
+		var holes: Array[Vector2] = []
+		for point in layout.doors:
+			if layout.inward_normal(point).is_equal_approx(normal):
+				holes.append(Vector2(point.dot(CUT_WALLS[normal][2]), Door.WIDTH))
+				_through.append(point)
+		var wall := _geometry.get_node_or_null(NodePath(String(CUT_WALLS[normal][0])))
+		if holes.is_empty() or wall == null:
+			continue
+		var size := ((wall.get_child(0) as CollisionShape3D).shape as BoxShape3D).size
+		var shown := wall.get_child(1) as MeshInstance3D
+		var material := (shown.mesh as BoxMesh).material
+		var along_x := is_zero_approx(CUT_WALLS[normal][1])
+		shown.mesh = WALL_HOLES.mesh(size if along_x else Vector3(size.z, size.y, size.x), holes, Door.HEIGHT)
+		shown.mesh.surface_set_material(0, material)
+		shown.rotation.y = CUT_WALLS[normal][1]
+
+
 ## A closed door on the inner face of the wall under `point`, looking into the room.
 func _add_door(point: Vector2) -> void:
 	var normal := layout.inward_normal(point)
@@ -331,6 +368,7 @@ func _add_door(point: Vector2) -> void:
 		door.sign_width = signs[_doors.size()][1]
 		door.sign_font = signs[_doors.size()][2]
 	door.name = "Door%d" % _doors.size()
+	door.through = _through.has(point)
 	door.position = Vector3(point.x, 0.0, point.y)
 	# Its +Z looks into the room.
 	door.rotation.y = atan2(normal.x, normal.y)

@@ -63,6 +63,7 @@ const TIER_BOSS := PlaceRooms.BOSS
 ## The author (11 Dec, the polish backlog): tier 1's places - the wall kits along
 ## the walls the camera sees, the tiled floor's patches and litter (make).
 const WALL_DRESS := preload("res://rooms/wall_dress.gd")
+const DOOR_SPREAD := preload("res://rooms/door_spread.gd")
 const FLOOR_WEAR := preload("res://rooms/floor_wear.gd")
 ## Rules §8з (task 15): the basement, where a run begins (Basement).
 const BASEMENT := Basement.ID
@@ -167,7 +168,7 @@ static func can_mirror(id: StringName) -> bool:
 ## assemblies by `seed` and the run's `picks` (§8д.3-4, R-68: Assemblies.dress;
 ## none: the run's first room), the mounts of its walls for the neon and the
 ## hologram (RoomMounts) after them.
-static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = null, seed: int = 0) -> RoomLayout:
+static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = null, seed: int = 0, spread: bool = false) -> RoomLayout:
 	# Rules §8з (task 15): the basement is no place of the house - no passport, no
 	# assemblies, no mounts for the house's neon and hologram.
 	if id == Basement.ID:
@@ -192,16 +193,28 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 		return EventRoom.make(id)
 	# Rules §8с.4: a place of tier 2 - a form set as the workshops.
 	if String(id).begins_with(T2_PREFIX):
-		return Workshops.make(id, mirrored, picks, seed)
+		return Workshops.make(id, mirrored, picks, seed, spread)
 	var layout := _made(id, mirrored)
 	var passport := PlaceRooms.passport(id)
 	layout.themes.assign(passport.get("themes", []))
+	spread_doors(layout, spread)
 	Assemblies.dress(layout, layout.id, picks, seed)
 	# The author (11 Dec, the polish backlog): tier 1's walls fuller, its tiled floor worn.
 	WALL_DRESS.dress(layout, id, seed)
 	FLOOR_WEAR.lay(layout, id, seed)
 	layout.mounts = RoomMounts.of(layout)
 	return layout
+
+
+## Rules §8б.19 (47.4): a room that may spread its fork learns its side places
+## (DOOR_SPREAD); `spread`, its doors 1 and 2 go there - before its assemblies, its
+## walls' dress and its mounts, which keep off the doors it is built with.
+static func spread_doors(layout: RoomLayout, spread: bool) -> void:
+	if not DOOR_SPREAD.takes_part(layout):
+		return
+	layout.side_doors = DOOR_SPREAD.side_places(layout)
+	if spread:
+		DOOR_SPREAD.spread(layout)
 
 
 static func _made(id: StringName, mirrored: bool) -> RoomLayout:

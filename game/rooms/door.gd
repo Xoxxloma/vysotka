@@ -2,7 +2,12 @@
 ## while the room is fought; open(kind, label) lights it up and the player leaves
 ## by walking into it: `entered(kind)` is emitted once.
 ##
-## The sign stands SIGN_OUT in front of the doorway, SIGN_HEIGHT up, wrapped to
+## Rules §8б.19 (task 47.4, the author: «подписи стремные… без белого шрифта»;
+## «мне нравится трафарет на полу»): its sign is painted on the floor before it
+## (DoorStencil: the way's pictogram and word, the decrees beside them); what the
+## way gives is its line, shown while the hero is at the door (HINT_NEAR of its
+## entry point), in the interface's muted ochre (Palette.UI_HEAD) - no white sign over a door.
+## The line stands SIGN_OUT in front of the doorway, SIGN_HEIGHT up, wrapped to
 ## SIGN_WIDTH, in the door's colour. Above the door, or on it, it went under the
 ## room line of the interface: the camera keeps the far wall at the top edge of
 ## the screen once the player walks up to the doors.
@@ -93,18 +98,36 @@ const COLOR_SCOUT := Palette.ALLY
 ## hint's foot and between two of them, m.
 const DECREE_SIZE := 0.62
 const DECREE_GAP := 0.1
-## Neutral, as everything in a room that is not a character or a danger: the
-## sign says where a door leads; the rest is told by green, never by a signal colour.
+## The interface's muted ochre (Palette.UI_HEAD, rules §8н.3, §8б.19: no white; gold
+## is the three's in the basement and the elite's): the line says where a door leads;
+## the rest is told by green, never by a signal colour.
 const COLORS: Dictionary[StringName, Color] = {
-	KIND_NEXT: Palette.WHITE,
-	KIND_FIGHT: Palette.WHITE,
+	KIND_NEXT: Palette.UI_HEAD,
+	KIND_FIGHT: Palette.UI_HEAD,
 	KIND_REST: Palette.GREEN,
-	KIND_STAIRS: Palette.WHITE,
-	KIND_VENT: Palette.WHITE,
-	KIND_FLATS: Palette.WHITE,
+	KIND_STAIRS: Palette.UI_HEAD,
+	KIND_VENT: Palette.UI_HEAD,
+	KIND_FLATS: Palette.UI_HEAD,
 }
+## §8б.19: the line shows while the hero is this near the door's entry point, coming
+## in over the HINT_FADE metres before it.
+const HINT_NEAR := 2.2
+const HINT_FADE := 0.4
+## The sign of a way shut for maintenance (§8ц.7): its pictogram crossed.
+const SIGN_LOCKED := &"locked"
+## Tier 2's ways by the paths' kinds, and the boss's door: their own pictograms.
+const SIGN_WORKSHOP := &"workshop"
+const SIGN_STORE := &"store"
+const SIGN_BOSS := &"boss"
+const STENCIL := preload("res://rooms/door_stencil.gd")
 
 var kind: StringName = &""
+## §8б.19: the pictogram painted before it (open()'s `sign`, else its kind).
+var _sign: StringName = &""
+var _stencil: STENCIL
+## Rules §8б.19 (47.4): its doorway is cut through the wall (Arena, before it is
+## built) - its frame a frame round the opening, what is beyond shown when open (DoorLook).
+var through: bool = false
 
 var _open: bool = false
 ## Rules §8ц.7 (task 21): shut with its sign shown («НА ПРОФИЛАКТИКЕ»).
@@ -121,7 +144,6 @@ var _scout_text: String = ""
 ## Rules §8ям.2 (task 31): the decrees of the way behind it - their signs under
 ## its hint, the Housekeeper's amber, side by side (set_decrees).
 var _decree_ids: Array[StringName] = []
-var _decree_signs: Array[Sprite3D] = []
 ## Half the sign's height, m: its text laid out by its font, wrapped to its width
 ## (open() measures it; the fade of §10.9 takes its top from it).
 var _half_height: float = 0.0
@@ -134,9 +156,11 @@ func _ready() -> void:
 	_show()
 
 
-## Opens the doorway: `p_kind` says where it leads, `label` is written above it.
-func open(p_kind: StringName, label: String) -> void:
+## Opens the doorway: `p_kind` says where it leads, `label` is its line; `sign` the
+## pictogram painted before it (§8б.19; its kind's by default).
+func open(p_kind: StringName, label: String, sign: StringName = &"") -> void:
 	kind = p_kind
+	_sign = sign if sign != &"" else p_kind
 	_open = true
 	_locked = false
 	_pushed = 0.0
@@ -157,6 +181,7 @@ func open(p_kind: StringName, label: String) -> void:
 func close() -> void:
 	_open = false
 	_locked = false
+	_sign = &""
 	_scout_text = ""
 	set_decrees([])
 	_show()
@@ -168,6 +193,7 @@ func lock(p_kind: StringName, label: String) -> void:
 	open(p_kind, label)
 	_open = false
 	_locked = true
+	_paint()
 	_label.modulate = COLOR_LOCKED
 	_show()
 	_label.modulate = COLOR_LOCKED
@@ -194,34 +220,41 @@ func set_scout(types: Array, decrees: Array = []) -> void:
 	_show()
 
 
-## Rules §8ям.2: the decrees of the way behind it, their signs under its hint
-## (none: no sign). Cleared by open() and close().
+## Rules §8ям.2: the decrees of the way behind it, their signs painted beside its
+## pictogram (§8б.19; none: no sign). Cleared by open() and close().
 func set_decrees(ids: Array) -> void:
-	for plate in _decree_signs:
-		if is_instance_valid(plate):
-			plate.queue_free()
-	_decree_signs.clear()
 	_decree_ids.clear()
 	for id: StringName in ids:
-		var texture := Decree.icon(id)
-		if texture == null:
-			continue
-		_decree_ids.append(id)
-		var plate := Sprite3D.new()
-		plate.name = "Decree_%s" % id
-		plate.texture = texture
-		plate.pixel_size = DECREE_SIZE / float(maxi(texture.get_width(), 1))
-		plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		plate.no_depth_test = true
-		plate.shaded = false
-		plate.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		plate.modulate = Decree.AMBER
-		plate.render_priority = 1
-		plate.position = _label.position
-		add_child(plate)
-		_decree_signs.append(plate)
+		if Decree.icon(id) != null:
+			_decree_ids.append(id)
 	if is_inside_tree():
 		_show()
+
+
+## §8б.19: the pictogram the floor before it is painted with - its way's (stairs,
+## vent, flats, tier 2's workshop and store), next, rest, fight, boss; SIGN_LOCKED
+## shut for maintenance; &"" none.
+func get_sign() -> StringName:
+	if _locked:
+		return SIGN_LOCKED
+	return _sign if _open else &""
+
+
+## §8б.19: true while its line shows (open or shut for maintenance, the hero at it).
+func is_hint_shown() -> bool:
+	return _label.visible and _label.modulate.a > 0.01
+
+
+## The painted sign: its pictogram, its word (the line's head: «Лестница» of
+## «Лестница: …», «БОСС» of the boss's), the decrees; hidden with none.
+func _paint() -> void:
+	if not (_open or _locked) or _sign == &"":
+		_stencil.visible = false
+		return
+	var head := _text.split("\n")[0].split(":")[0].strip_edges().to_upper()
+	var small := not sign_spot.is_equal_approx(Vector3(0.0, SIGN_HEIGHT, SIGN_OUT))
+	var aside := STENCIL.LEAF_SIDE if _sign == KIND_FLATS and not through else 0.0
+	_stencil.paint(String(_sign if not _locked else kind), head, _decree_ids, STENCIL.SMALL if small else STENCIL.SIZE, _locked, aside)
 
 
 ## The decrees whose signs are over it now (an open door's).
@@ -256,30 +289,50 @@ func _show() -> void:
 	var color: Color = COLORS.get(kind, COLORS[KIND_NEXT]) if _open else COLOR_CLOSED
 	# A way of the building opens dark: the stairs, the vent, the flat beyond it.
 	_panel_material.albedo_color = COLOR_WAY if _open and PATHS.has(kind) else color
-	_label.visible = _open or _locked
+	_label.visible = (_open or _locked) and _near() > 0.0
 	_label.modulate = color
 	_label.outline_modulate = Color.BLACK
 	_scout.text = _scout_text
 	_scout.visible = _open and not _scout_text.is_empty()
-	for plate in _decree_signs:
-		plate.visible = _open
-	if _open:
+	_paint()
+	if _open or _locked:
 		_fade_under_room_line()
 	# Deferred: a door may be opened from inside a physics callback.
 	_trigger.set_deferred(&"monitoring", _open)
 
 
-func _build() -> void:
+## Its frame: round the opening (a doorway cut through the wall, §8б.19) or a
+## plain block behind the panel.
+func _build_frame() -> void:
 	var frame_material := StandardMaterial3D.new()
 	frame_material.albedo_color = COLOR_FRAME
-	var frame_mesh := BoxMesh.new()
-	frame_mesh.size = Vector3(WIDTH + 0.4, HEIGHT + 0.2, 0.12)
-	frame_mesh.material = frame_material
-	var frame := MeshInstance3D.new()
+	var frame: Node3D
+	if through:
+		# Round the opening: its two jambs and its head, the way beyond seen between them.
+		frame = Node3D.new()
+		for part: Array in [[Vector3(0.2, HEIGHT + 0.2, 0.12), Vector3(-(WIDTH + 0.2) * 0.5, (HEIGHT + 0.2) * 0.5, 0.06)],
+				[Vector3(0.2, HEIGHT + 0.2, 0.12), Vector3((WIDTH + 0.2) * 0.5, (HEIGHT + 0.2) * 0.5, 0.06)],
+				[Vector3(WIDTH, 0.2, 0.12), Vector3(0.0, HEIGHT + 0.1, 0.06)]]:
+			var bar_mesh := BoxMesh.new()
+			bar_mesh.size = part[0]
+			bar_mesh.material = frame_material
+			var bar := MeshInstance3D.new()
+			bar.mesh = bar_mesh
+			bar.position = part[1]
+			frame.add_child(bar)
+	else:
+		var frame_mesh := BoxMesh.new()
+		frame_mesh.size = Vector3(WIDTH + 0.4, HEIGHT + 0.2, 0.12)
+		frame_mesh.material = frame_material
+		frame = MeshInstance3D.new()
+		(frame as MeshInstance3D).mesh = frame_mesh
+		frame.position = Vector3(0.0, (HEIGHT + 0.2) * 0.5, 0.06)
 	frame.name = "Frame"
-	frame.mesh = frame_mesh
-	frame.position = Vector3(0.0, (HEIGHT + 0.2) * 0.5, 0.06)
 	add_child(frame)
+
+
+func _build() -> void:
+	_build_frame()
 
 	_panel_material = StandardMaterial3D.new()
 	_panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -324,6 +377,11 @@ func _build() -> void:
 	_scout.visible = false
 	add_child(_scout)
 
+	_stencil = STENCIL.new()
+	_stencil.name = STENCIL.NAME
+	_stencil.visible = false
+	add_child(_stencil)
+
 	_trigger = Area3D.new()
 	_trigger.name = "Trigger"
 	_trigger.collision_layer = Layers.PICKUP
@@ -340,8 +398,19 @@ func _build() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _open:
+	if _open or _locked:
+		_label.visible = _near() > 0.0
 		_fade_under_room_line()
+
+
+## §8б.19: 1 with the hero within HINT_NEAR of the entry point, 0 past HINT_FADE more.
+func _near() -> float:
+	var hero := get_tree().get_first_node_in_group(&"player") as Node3D if is_inside_tree() else null
+	if hero == null:
+		return 0.0
+	var away := get_entry_point() - hero.global_position
+	away.y = 0.0
+	return clampf((HINT_NEAR + HINT_FADE - away.length()) / HINT_FADE, 0.0, 1.0)
 
 
 ## The sign's alpha by where its top is on the screen (§10.9): 0 at the room
@@ -354,27 +423,14 @@ func _fade_under_room_line() -> void:
 		if not camera.is_position_behind(top):
 			var line := get_viewport().get_visible_rect().size.y * ROOM_LINE_SHARE
 			alpha = clampf((camera.unproject_position(top).y - line) / SIGN_FADE_PX, 0.0, 1.0)
-	if not is_equal_approx(_label.modulate.a, alpha):
-		_label.modulate.a = alpha
-		_label.outline_modulate.a = alpha
-	# §8ям.2: the decrees' signs right under the hint on the screen, side by side
-	# (the camera's up and right), as faded as it - over it they fell under the
-	# room line's band at the top (the lead's frames of 31.10).
-	var signs_drop := 0.0
-	if not _decree_signs.is_empty():
-		var up := camera.global_basis.y if camera != null else Vector3.UP
-		var right := camera.global_basis.x if camera != null else Vector3.RIGHT
-		signs_drop = DECREE_SIZE + DECREE_GAP
-		var over := _label.global_position - up * (_half_height + DECREE_GAP + DECREE_SIZE * 0.5)
-		var count := _decree_signs.size()
-		for index in count:
-			var plate := _decree_signs[index]
-			plate.global_position = over + right * (float(index) - float(count - 1) * 0.5) * (DECREE_SIZE + DECREE_GAP)
-			plate.modulate.a = alpha
+	var line_alpha := alpha * _near()
+	if not is_equal_approx(_label.modulate.a, line_alpha):
+		_label.modulate.a = line_alpha
+		_label.outline_modulate.a = line_alpha
 	if _scout.visible:
-		# §8л: right under the hint on the screen (the camera's up), as faded as it.
+		# §8л: right under the line on the screen (the camera's up), as faded as the room line asks.
 		var down := camera.global_basis.y if camera != null else Vector3.UP
-		_scout.global_position = _label.global_position - down * (_half_height + SCOUT_GAP + signs_drop)
+		_scout.global_position = _label.global_position - down * (_half_height + SCOUT_GAP)
 		_scout.modulate.a = alpha
 		_scout.outline_modulate.a = alpha
 

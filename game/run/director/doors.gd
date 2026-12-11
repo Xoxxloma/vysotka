@@ -65,8 +65,10 @@ func _open_doors() -> void:
 	var doors := d._arena.get_doors()
 	var kinds: Array[StringName] = [Door.KIND_NEXT]
 	var labels: Array[String] = [Strings.of(RunDirector.LABEL_NEXT)]
+	var boss := false
 	if d.run.tier != null:
 		if d.run.tier.type_of(d.run.room + 1) == TierPlan.BOSS:
+			boss = true
 			# Rules §8а.12: the sign over the door to the boss, her three lines;
 			# §8с.1: tier 2's, its stand-in's.
 			labels = [TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN)) if d.run.level < 2 else Strings.of(TIER2_BOSS_SIGN)]
@@ -91,7 +93,7 @@ func _open_doors() -> void:
 		var door := doors[index]
 		if not door.entered.is_connected(d._on_door_entered):
 			door.entered.connect(d._on_door_entered)
-		door.open(kinds[index], labels[index])
+		door.open(kinds[index], labels[index], Door.SIGN_BOSS if boss else sign_of(kinds[index]))
 		# Rules §8ям.2 (task 31): the decrees of the way behind it, on its sign.
 		door.set_decrees(d.door_decrees(kinds[index]))
 	# §8ц.7: the tier's favourite path shut at the first fork it is offered at.
@@ -100,11 +102,19 @@ func _open_doors() -> void:
 	d.doors_opened.emit(kinds)
 
 
+## Rules §8б.19 (47.4): the pictogram painted before a door of `kind` - tier 2's
+## ways their own (the workshop, the store; the cable tunnel the vent's), else its kind.
+func sign_of(kind: StringName) -> StringName:
+	if d.run != null and d.run.level >= 2:
+		return {Door.KIND_STAIRS: Door.SIGN_WORKSHOP, Door.KIND_FLATS: Door.SIGN_STORE}.get(kind, kind)
+	return kind
+
+
 ## The door of `kind` that let nobody through open again, its words kept.
 func _reopen_door(kind: StringName) -> void:
 	for door in d._arena.get_doors():
 		if door.kind == kind and not door.is_open() and not door.is_locked():
-			door.open(kind, door.get_label())
+			door.open(kind, door.get_label(), sign_of(kind))
 			return
 
 

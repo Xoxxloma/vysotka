@@ -34,6 +34,9 @@ const PIT_FURNACE := &"furnace"
 ## Places of the doors: points on the inner face of the far wall. A single door
 ## stands on the first one; two doors take the first two.
 @export var doors: PackedVector2Array = PackedVector2Array()
+## Rules §8б.19 (47.4): where doors 1 and 2 go when the fork is spread - on the side
+## walls (DoorSpread; none, one or two); RoomTemplates.make(..., spread) moves them.
+@export var side_doors: PackedVector2Array = PackedVector2Array()
 ## The surroundings to throw enemies into (task 2, A2.2; rules §2.16-19; laid
 ## by EnvTargets). Chute hatches in the floor at a wall: like the shaft, nobody
 ## walks into one, routes and spawn points keep off it, and a thrown or flung

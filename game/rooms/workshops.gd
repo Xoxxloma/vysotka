@@ -117,18 +117,18 @@ const LINE_MIN := 1.5
 ## Rules §8с.4: tier 2's place `id` (RoomTemplates.T2_PREFIX + a form): the
 ## form (WorkshopRooms' own or tier 1's) set as the workshops (redress), its
 ## places set with their assemblies by the run's `picks` and `seed`, its mounts.
-static func make(id: StringName, mirrored: bool, picks: AssemblyPicks, seed: int) -> RoomLayout:
+static func make(id: StringName, mirrored: bool, picks: AssemblyPicks, seed: int, spread: bool = false) -> RoomLayout:
 	var form := RoomTemplates.form_of(id)
 	var layout: RoomLayout = WorkshopRooms.make(form, mirrored) if WorkshopRooms.IDS.has(form) else RoomTemplates._made(form, mirrored)
 	layout.id = StringName(RoomTemplates.T2_PREFIX + String(layout.id))
 	redress(layout, form)
+	RoomTemplates.spread_doors(layout, spread)
 	Assemblies.dress(layout, layout.id, picks, seed)
 	layout.mounts = RoomMounts.of(layout)
 	# Tier-2 props, batch C (No. 57): a sand box against a wall - before the
 	# proxies (they took the shaft room's last wall), after all the rest.
 	sand_box(layout, form, seed)
-	# Task 28 §5: the meat proxies - after the hazards, the assemblies and the
-	# mounts (each as it was), by a seed of their own.
+	# Task 28 §5: the meat proxies - after the hazards, the assemblies and the mounts (each as it was), by a seed of their own.
 	MeatProxies.place(layout, form, seed)
 	# Task 31.9b (rules §8ял.9): the floor in order - no tier 1's dirt and rubble.
 	WORKSHOP_FLOOR.tidy(layout)

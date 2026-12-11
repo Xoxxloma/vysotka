@@ -246,6 +246,20 @@ func _heal(amount: float) -> void:
 		Events.player_healed.emit(health.hp - before)
 
 
+## Rules §8б.19 (47.4): the room in progress comes before a fork whose doors are
+## spread over its walls - the tier's forks take turns (RoomTemplates.DOOR_SPREAD),
+## the first of them by the run's seed and the tier.
+func fork_spread() -> bool:
+	var rooms: Array = d.run.tier.rooms
+	if d.run.room < 1 or d.run.room > rooms.size() or not bool(rooms[d.run.room - 1].get("fork_after", false)):
+		return false
+	var ordinal := 0
+	for index in d.run.room - 1:
+		if bool(rooms[index].get("fork_after", false)):
+			ordinal += 1
+	return RoomTemplates.DOOR_SPREAD.spread_at(ordinal, absi(hash([d.run.run_seed, d.run.level, &"fork_spread"])) % 2)
+
+
 func _start_tier_room() -> void:
 	# What the room before left lying is gone with it.
 	d._drop_rewards()
@@ -299,7 +313,7 @@ func _start_tier_room() -> void:
 		if d.run.level >= 2:
 			pick["template"] = StringName(RoomTemplates.T2_PREFIX + String(pick["template"]))
 	# Task 13 (§8д.3-4, R-68): its assemblies by the run's picks and the room's seed.
-	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], d.run.assembly_picks, hash([d.run.run_seed, d.run.level, d.run.room, &"assemblies"]))
+	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], d.run.assembly_picks, hash([d.run.run_seed, d.run.level, d.run.room, &"assemblies"]), fork_spread())
 	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1 (39.5): a second way on only before a fork.
 	# Task 13 (§8д.12): its neon by the run's path and the run's seed.
 	layout.path = d.run.path

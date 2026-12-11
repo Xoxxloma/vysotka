@@ -349,8 +349,10 @@ func test_the_doors_are_iron_leaves_until_they_open() -> bool:
 	await frames(2)
 	var opened := doors[0].get_node(NodePath(DoorLook.NAME)) as DoorLook
 	check(not opened.is_shut(), "open: the leaves are gone")
-	check((doors[0].get_node(^"Label") as Label3D).visible, "and the sign shows")
-	check((doors[0].get_node(^"Panel") as MeshInstance3D).visible, "over the lit doorway")
+	# Rules §8б.19 (47.4): the sign painted on the floor; a doorway cut through the
+	# wall shows its way beyond, the door's panel off it.
+	check_eq(doors[0].get_sign(), Door.KIND_REST, "and the sign shows")
+	check((doors[0].get_node(^"Panel") as MeshInstance3D).visible != (doors[0].through and opened.shows_beyond()), "over the lit doorway, or its way beyond")
 	doors[0].close()
 	await frames(2)
 	check(opened.is_shut(), "closed again: the leaves are back")

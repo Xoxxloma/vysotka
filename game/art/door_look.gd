@@ -36,6 +36,10 @@ var _leaves: Node3D
 var _dark: MeshInstance3D
 ## Task 6 (§8а.5): what is beyond a doorway of the tier's ways up, by its kind.
 var _ways: Dictionary[StringName, Node3D] = {}
+## Rules §8б.19 (47.4): a doorway cut through the wall (Door.through) - the way
+## beyond it by the door's kind (BEYOND), made at its first opening.
+const BEYOND := preload("res://art/door_beyond.gd")
+var _beyond: Dictionary[StringName, Node3D] = {}
 
 const STEP_COUNT := 7
 const STEP_RISE := 0.2
@@ -450,6 +454,9 @@ func _update() -> void:
 		_leaves.rotation.x = -deg_to_rad(GRATE_OPEN_DEG) if door.is_open() else 0.0
 	else:
 		_leaves.visible = not door.is_open()
+	if door.through and not _grate:
+		_show_beyond()
+		return
 	if _dark != null:
 		# §8г.20 (Q-28): a duct's grate opens on the duct's dark wherever it
 		# leads - its sign says where; no way of the building beyond it.
@@ -462,6 +469,28 @@ func _update() -> void:
 		var way := _way(door.kind)
 		_ways[door.kind] = way
 		add_child(way)
+
+
+## §8б.19: an open doorway through the wall shows its way beyond (BEYOND), not the
+## dark nor the door's panel; shut, the leaves (or the panel) fill it again.
+func _show_beyond() -> void:
+	var open := door.is_open()
+	var panel := door.get_node_or_null(^"Panel") as Node3D
+	if panel != null:
+		panel.visible = not open
+	if _dark != null:
+		_dark.visible = false
+	var shown := door.kind if open else &""
+	if open and not _beyond.has(shown):
+		_beyond[shown] = BEYOND.build(shown)
+		add_child(_beyond[shown])
+	for kind in _beyond:
+		_beyond[kind].visible = kind == shown
+
+
+## True while the way beyond an open doorway through the wall is shown (§8б.19).
+func shows_beyond() -> bool:
+	return is_instance_valid(door) and door.is_open() and _beyond.has(door.kind) and _beyond[door.kind].visible
 
 
 ## The part of the building beyond a doorway of the way `kind` (§8а.5), in the

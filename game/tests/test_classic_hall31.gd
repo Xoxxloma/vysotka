@@ -178,7 +178,8 @@ func test_tier_2_doors_the_workshops() -> bool:
 			check(look.is_shut(), "%s: shut, its leaves in the doorway" % id)
 			door.open(Door.KIND_FIGHT, "БОЙ")
 			await physics_frames(1)
-			check(not look.is_shut() and look.is_dark(), "§8ял.9 %s: open, its leaves gone, the doorway dark" % id)
+			# §8б.19 (47.4): a doorway cut through the wall shows its way beyond, not the dark.
+			check(not look.is_shut() and (look.is_dark() or look.shows_beyond()), "§8ял.9 %s: open, its leaves gone, the doorway dark" % id)
 			check((look.find_child("ShopFrame", true, false) as Node3D).is_visible_in_tree(), "§8ял.9 %s: its frame and transom stay" % id)
 		# Its ways in of a door's kind: a workshop's door too (task 31.9).
 		for node in arena.get_tree().get_nodes_in_group(EntryPoint.GROUP):

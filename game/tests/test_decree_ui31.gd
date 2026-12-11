@@ -92,13 +92,15 @@ func test_the_door_sign() -> bool:
 	door.set_decrees([Decree.CROWDING, Decree.FLOOD] as Array[StringName])
 	await frames(2)
 	check_eq(door.get_decrees(), [Decree.CROWDING, Decree.FLOOD] as Array[StringName], "§8ям.2 two decrees behind it")
-	var signs := door.find_children("Decree_*", "Sprite3D", false, false)
+	# Rules §8б.19 (47.4): painted on the door's sign on the floor (DoorStencil).
+	var signs := door.find_children("Decree_*", "MeshInstance3D", true, false)
 	check_eq(signs.size(), 2, "their signs")
 	for node in signs:
-		var plate := node as Sprite3D
-		check(plate.visible, "%s shown" % plate.name)
-		check(plate.modulate.r == Decree.AMBER.r and plate.modulate.g == Decree.AMBER.g, "%s amber" % plate.name)
-		check(plate.texture != null, "%s its sign" % plate.name)
+		var plate := node as MeshInstance3D
+		var paint := plate.material_override as StandardMaterial3D
+		check(plate.is_visible_in_tree(), "%s shown" % plate.name)
+		check(paint.albedo_color.r == Decree.AMBER.r and paint.albedo_color.g == Decree.AMBER.g, "%s amber" % plate.name)
+		check(paint.albedo_texture != null, "%s its sign" % plate.name)
 	door.open(Door.KIND_NEXT, "дальше")
 	await frames(1)
 	check(door.get_decrees().is_empty(), "opened again: none till told")
