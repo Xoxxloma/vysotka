@@ -37,7 +37,10 @@ const RAIL_WIDTH := 0.25
 const RAIL_VISUAL_HEIGHT := 0.12
 const RAIL_STRIPE := 0.5
 const SHAFT_LIFT := 0.02
-const DOOR_SCENE := preload("res://rooms/door.tscn")
+## The door by path, loaded once a process: door.gd -> player.gd -> this file, and a preload on that
+## cycle is an empty scene if the door loads first (tools/scene_cycles.py).
+const DOOR_PATH := "res://rooms/door.tscn"
+static var _door_scene: PackedScene
 
 @export var layout: RoomLayout
 
@@ -318,7 +321,9 @@ func _add_door(point: Vector2) -> void:
 	if normal == Vector2.ZERO:
 		push_error("Arena: the door place %s of `%s` is not on a wall" % [point, layout.id])
 		return
-	var door: Door = DOOR_SCENE.instantiate()
+	if _door_scene == null:
+		_door_scene = load(DOOR_PATH) as PackedScene
+	var door: Door = _door_scene.instantiate()
 	# §8яп.2: the room's own sign for this door (EventRoom's), before its _ready builds it.
 	var signs: Array = layout.get_meta(Door.SIGNS_META, [])
 	if _doors.size() < signs.size():
