@@ -26,7 +26,7 @@ const CREEP_RADIUS := 0.4
 ## The catalog at the power 1 (8b.16, §8яс): «Карепин» +15 %, «Циатим» x0.867.
 const KAREPIN := 0.15
 const TSIATIM_AT_1 := 0.867
-## In the game (the power 1.5): «Циатим» x0.8005, «Лента» x0.8 (§8яс.12, not by the power), «Разгон затвора»
+## In the game (the power 1.5): «Циатим» x0.8005, «Лента» x0.8 (§8яс.12, not by the power), «Барабанная дробь»
 ## -5 % a shot up to 3, «Рекуператор» +0.45 s a hit; «Взвод» 3 -1.2 s; the drum's base 6 s, the loop's x0.75.
 const TSIATIM := 1.0 - (1.0 - TSIATIM_AT_1) * 1.5
 const BELT := 0.8
@@ -40,7 +40,7 @@ const RECUPERATOR := 0.45
 const SHOOTER_HITS := 0.7
 const SHOT_LEAST := 0.9
 ## §8яс.15: incoming damage in the own style not under -66 %; the matrix's three windows (in the game): «Демпфер»
-## x0.775², «Неваляшка» x0.8, «Защита» 3 x0.84; «Увёртка» x0.4; «Укрытие» x0.6.
+## x0.775², «Неваляшка» x0.8, «Защита» 3 x0.84; «Увёртка» x0.4; «Периметр» x0.6.
 const MOST_CUT := 66
 const DAMPER := 0.775
 const TUMBLER := 0.8
@@ -223,7 +223,7 @@ func test_a_crossing_at_2_and_2_once_in_the_choice() -> bool:
 # --- 15: the maximal builds ------------------------------------------------------------------------------
 
 ## The shooter bought out and full (§8яс.15, the matrix): «Взвод» 3, «Сервопривод» 3, two «Циатим», «Лента»,
-## «Разгон затвора», «Рекуператор» at the power 1.5 in the loop - the recharge (6 - 1.2) x 0.75 x 0.8² x 0.8 x
+## «Барабанная дробь», «Рекуператор» at the power 1.5 in the loop - the recharge (6 - 1.2) x 0.75 x 0.8² x 0.8 x
 ## 0.95³ = 1.58 s by the shots, a hit's charge 0.4 + 0.45; his shot by the matrix's hits (0.7 x his tempo) no
 ## oftener than once in 0.9 s.
 func test_the_shooter_s_shot_no_oftener_than_0_9_s() -> bool:
