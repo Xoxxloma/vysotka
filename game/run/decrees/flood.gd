@@ -364,28 +364,9 @@ func _splashes(amount: int, speed: float, life: float) -> CPUParticles3D:
 	return particles
 
 
+## The water (art/water.gdshader, task 47.5: one with the Triple-Faced's puddles;
+## loaded with the game, no shader made at the decree's start).
 func _water_material() -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode blend_mix, cull_disabled, depth_draw_opaque;
-uniform vec4 water_color : source_color;
-uniform sampler2D ripples : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform float scale = 0.18;
-uniform float speed = 0.05;
-void fragment() {
-	vec2 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz * scale;
-	vec3 a = texture(ripples, at + vec2(TIME * speed, TIME * speed * 0.6)).rgb;
-	vec3 b = texture(ripples, at * 1.7 - vec2(TIME * speed * 0.7, -TIME * speed)).rgb;
-	ALBEDO = water_color.rgb;
-	ALPHA = water_color.a;
-	NORMAL_MAP = normalize(mix(a, b, 0.5));
-	NORMAL_MAP_DEPTH = 0.6;
-	ROUGHNESS = 0.12;
-	SPECULAR = 0.7;
-	METALLIC = 0.0;
-}
-"""
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.04
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -397,7 +378,7 @@ void fragment() {
 	texture.bump_strength = 6.0
 	texture.noise = noise
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = WaterPuddle.WATER
 	material.set_shader_parameter(&"water_color", WATER_COLOR)
 	material.set_shader_parameter(&"ripples", texture)
 	return material

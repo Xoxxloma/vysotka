@@ -13,12 +13,26 @@ const COLOR_WATER := Color(0.3, 0.34, 0.38, 0.6)
 ## Wet (the cleaner's zones, §7а.4): the shine of a wet floor, not blue - light
 ## glints round its edge and a slow ripple over it, so it reads as lying water,
 ## not as a shadow of what is about to fall.
-const COLOR_WET := Color(0.1, 0.105, 0.11, 0.5)
+const COLOR_WET := Color(0.16, 0.17, 0.18, 0.6)
 const COLOR_GLINT := Color(0.82, 0.83, 0.85, 0.55)
 const RIPPLE_SEC := 1.6
 ## Boiling: paler water, and the steam off it.
-const COLOR_BOIL := Color(0.62, 0.62, 0.6, 0.6)
-const COLOR_STEAM := Color(0.88, 0.89, 0.9, 0.6)
+## Task 47.5 (the author: «некоторые пятна… просто белые круги; у нас есть же
+## структура воды»): every puddle the game's water (art/water.gdshader, the
+## flood's: ripples and glints), its edge soft - one material a kind, made once;
+## the boiling one murky, not the pale disc it was.
+const COLOR_BOIL := Color(0.43, 0.43, 0.41, 0.74)
+const WATER := preload("res://art/water.gdshader")
+## A puddle's soft edge: this share of its radius fades (art/water.gdshader).
+const EDGE := 0.18
+## 47.5: the steam ragged wisps over the water - the drum's soft puffs (ChamberFx:
+## lumpy-edged, turned, growing); at 0.6 its balls read from above as flat white
+## circles (the author's «просто белые круги»).
+const COLOR_STEAM := Color(0.88, 0.89, 0.9, 0.4)
+## The wet zone's edge: its glint ring this wide, its ripple's (47.5: «обводку
+## можно делать не такой жирной»).
+const GLINT_WIDTH := 0.035
+const RIPPLE_WIDTH := 0.022
 ## The steam by its size (§8ян.8, task 33.10: the cook's puddles 1.5 m - the
 ## steam as thick over them): puffs a square metre, never fewer than STEAM_LEAST.
 const STEAM_PER_M2 := 4.5
@@ -40,6 +54,10 @@ var _next: float = 0.0
 var _slow: float = 1.0
 var _ripple: MeshInstance3D
 var _ripple_time: float = 0.0
+## The water of each kind (wet, boiling, plain): one material each, made once.
+static var _waters: Dictionary[StringName, ShaderMaterial] = {}
+static var _ripples: NoiseTexture2D
+static var _steam_look: StandardMaterial3D
 
 
 ## Call before add_child(): a puddle of `p_radius` at `p_centre` for `seconds`.
@@ -94,33 +112,23 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	top_level = true
 	global_position = Vector3(centre.x, FLOOR_Y, centre.z)
-	var water := StandardMaterial3D.new()
-	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.albedo_color = COLOR_WATER
-	if is_wet():
-		water.albedo_color = COLOR_WET
-		water.roughness = 0.02
-		water.metallic = 0.3
-	elif _damage > 0.0:
-		water.albedo_color = COLOR_BOIL
-	water.roughness = 0.05
-	water.metallic_specular = 0.8
 	var disc := CylinderMesh.new()
 	disc.top_radius = radius
 	disc.bottom_radius = radius
 	disc.height = 0.01
 	disc.radial_segments = 32
-	disc.material = water
 	var mesh := MeshInstance3D.new()
 	mesh.name = "Water"
 	mesh.mesh = disc
+	mesh.material_override = water_of(&"wet" if is_wet() else (&"boil" if _damage > 0.0 else &"water"))
+	mesh.set_instance_shader_parameter(&"puddle_radius", radius)
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh)
 	if _damage > 0.0 and not is_wet():
 		add_child(_steam())
 	if is_wet():
-		add_child(_ring("Glint", radius, 0.07, COLOR_GLINT))
-		_ripple = _ring("Ripple", radius, 0.04, COLOR_GLINT)
+		add_child(_ring("Glint", radius, GLINT_WIDTH, COLOR_GLINT))
+		_ripple = _ring("Ripple", radius, RIPPLE_WIDTH, COLOR_GLINT)
 		add_child(_ripple)
 
 
@@ -134,6 +142,37 @@ func _process(delta: float) -> void:
 	var grown := lerpf(0.2, 0.95, share)
 	_ripple.scale = Vector3(grown, 1.0, grown)
 	(_ripple.material_override as StandardMaterial3D).albedo_color = Color(COLOR_GLINT, COLOR_GLINT.a * (1.0 - share))
+
+
+## Task 47.5: the water of `kind` (&"wet", &"boil", &"water") - the game's water
+## (art/water.gdshader) in its colour, its edge soft; one a kind, shared.
+static func water_of(kind: StringName) -> ShaderMaterial:
+	if _waters.has(kind):
+		return _waters[kind]
+	if _ripples == null:
+		# The flood's ripples (§8ям.9): a seamless noise as a normal map.
+		var noise := FastNoiseLite.new()
+		noise.frequency = 0.04
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_ripples = NoiseTexture2D.new()
+		_ripples.width = 256
+		_ripples.height = 256
+		_ripples.seamless = true
+		_ripples.as_normal_map = true
+		_ripples.bump_strength = 6.0
+		_ripples.noise = noise
+	var water := ShaderMaterial.new()
+	water.shader = WATER
+	water.set_shader_parameter(&"water_color", {&"wet": COLOR_WET, &"boil": COLOR_BOIL}.get(kind, COLOR_WATER))
+	water.set_shader_parameter(&"ripples", _ripples)
+	water.set_shader_parameter(&"edge", EDGE)
+	# A puddle's ripples finer than the flood's floor (a few metres across), deeper
+	# and their glints sharper - a small disc reads as water by them.
+	water.set_shader_parameter(&"scale", 0.45)
+	water.set_shader_parameter(&"normal_depth", 1.4)
+	water.set_shader_parameter(&"roughness", 0.04)
+	_waters[kind] = water
+	return water
 
 
 ## A thin light ring of `ring_radius`, `width` wide, on the water.
@@ -201,19 +240,20 @@ func _hurtboxes_in() -> Array[Hurtbox]:
 
 ## The steam and the bubbles off boiling water: pale puffs rising from all of it.
 func _steam() -> CPUParticles3D:
-	var puff := SphereMesh.new()
-	puff.radius = 0.14
-	puff.height = 0.2
-	puff.radial_segments = 8
-	puff.rings = 4
-	var white := StandardMaterial3D.new()
-	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	white.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	white.vertex_color_use_as_albedo = true
-	puff.material = white
+	# 47.5: the drum's soft puffs turned to the camera (one material for all).
+	if _steam_look == null:
+		_steam_look = ChamberFx._soft_smoke()
 	var steam := CPUParticles3D.new()
 	steam.name = "Steam"
-	steam.mesh = puff
+	steam.mesh = ChamberFx._soft_puff(0.42)
+	steam.material_override = _steam_look
+	steam.angle_max = 180.0
+	steam.angular_velocity_min = -40.0
+	steam.angular_velocity_max = 40.0
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.6))
+	grow.add_point(Vector2(1.0, 1.5))
+	steam.scale_amount_curve = grow
 	steam.amount = maxi(STEAM_LEAST, roundi(STEAM_PER_M2 * PI * radius * radius))
 	steam.lifetime = 0.9
 	# Born just over the water, in a flat layer: none under its surface.
@@ -225,8 +265,8 @@ func _steam() -> CPUParticles3D:
 	steam.gravity = Vector3(0.0, 0.6, 0.0)
 	steam.initial_velocity_min = 0.4
 	steam.initial_velocity_max = 0.9
-	steam.scale_amount_min = 0.7
-	steam.scale_amount_max = 1.5
+	steam.scale_amount_min = 0.6
+	steam.scale_amount_max = 1.2
 	var fade := Gradient.new()
 	fade.set_color(0, COLOR_STEAM)
 	fade.set_color(1, Color(COLOR_STEAM, 0.0))
