@@ -1,488 +1,494 @@
-file,source,prompt,date,task
-enemies/antenna_fall_01.wav,ElevenLabs Sound Effects v3 (generated),"Radio mast toppling, metal lattice crash and sparking, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/antenna_fall_02.wav,ElevenLabs Sound Effects v3 (generated),"Radio mast toppling, metal lattice crash and sparking, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/antenna_fall_03.wav,ElevenLabs Sound Effects v3 (generated),"Radio mast toppling, metal lattice crash and sparking, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/antenna_rise_01.wav,ElevenLabs Sound Effects v3 (generated),"Hydraulic lift raising a metal mast, extending clanks, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/antenna_rise_02.wav,ElevenLabs Sound Effects v3 (generated),"Hydraulic lift raising a metal mast, extending clanks, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/antenna_rise_03.wav,ElevenLabs Sound Effects v3 (generated),"Hydraulic lift raising a metal mast, extending clanks, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/bar_toss_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy steel bar tossed through the air, low whoosh, no impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/bar_toss_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy steel bar tossed through the air, low whoosh, no impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/bar_toss_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy steel bar tossed through the air, low whoosh, no impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/beam_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"Electric burn zap on a body, short crackle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/beam_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"Electric burn zap on a body, short crackle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/beam_hit_03.wav,ElevenLabs Sound Effects v3 (generated),"Electric burn zap on a body, short crackle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/bodies_collide_01.wav,ElevenLabs Sound Effects v3 (generated),"Two heavy bodies colliding, dull meaty thump with metal rattle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/bodies_collide_02.wav,ElevenLabs Sound Effects v3 (generated),"Two heavy bodies colliding, dull meaty thump with metal rattle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/bodies_collide_03.wav,ElevenLabs Sound Effects v3 (generated),"Two heavy bodies colliding, dull meaty thump with metal rattle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/boil_puddle_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Low bubbling and steam hiss of a hot water puddle, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/boil_puddle_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Low bubbling and steam hiss of a hot water puddle, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/boil_puddle_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Low bubbling and steam hiss of a hot water puddle, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/boil_splash_01.wav,ElevenLabs Sound Effects v3 (generated),"Hot water splashing onto concrete with a sharp sizzle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/boil_splash_02.wav,ElevenLabs Sound Effects v3 (generated),"Hot water splashing onto concrete with a sharp sizzle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/bottle_throw_01.wav,ElevenLabs Sound Effects v3 (generated),"Glass bottle thrown, short spinning whoosh, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/bottle_throw_02.wav,ElevenLabs Sound Effects v3 (generated),"Glass bottle thrown, short spinning whoosh, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/bottle_throw_03.wav,ElevenLabs Sound Effects v3 (generated),"Glass bottle thrown, short spinning whoosh, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_collapse_01.wav,ElevenLabs Sound Effects v3 (generated),"Five heavy robots collapsing, chain clattering to the floor, motors powering down, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_collapse_02.wav,ElevenLabs Sound Effects v3 (generated),"Five heavy robots collapsing, chain clattering to the floor, motors powering down, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_collapse_03.wav,ElevenLabs Sound Effects v3 (generated),"Five heavy robots collapsing, chain clattering to the floor, motors powering down, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_klaxon_01.wav,ElevenLabs Sound Effects v3 (generated),"Short factory klaxon blast, deep, industrial, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_klaxon_02.wav,ElevenLabs Sound Effects v3 (generated),"Short factory klaxon blast, deep, industrial, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_klaxon_03.wav,ElevenLabs Sound Effects v3 (generated),"Short factory klaxon blast, deep, industrial, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_march_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Taut chain dragging and five heavy robots marching in step, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_march_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Taut chain dragging and five heavy robots marching in step, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_march_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Taut chain dragging and five heavy robots marching in step, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_regroup_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy chain rattling as robots regroup, metal footsteps, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_regroup_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy chain rattling as robots regroup, metal footsteps, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brigade_regroup_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy chain rattling as robots regroup, metal footsteps, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_charge_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body ram impact, metal against flesh, deep low thump, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_charge_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body ram impact, metal against flesh, deep low thump, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_charge_hit_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body ram impact, metal against flesh, deep low thump, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_charge_run_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy metal-shod footsteps charging fast on concrete, thundering, accelerating, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_charge_run_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy metal-shod footsteps charging fast on concrete, thundering, accelerating, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_charge_run_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy metal-shod footsteps charging fast on concrete, thundering, accelerating, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_charge_windup_01.wav,ElevenLabs Sound Effects v3 (generated),"Steam piston hiss and a heavy engine revving up, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_charge_windup_02.wav,ElevenLabs Sound Effects v3 (generated),"Steam piston hiss and a heavy engine revving up, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_death_01.wav,ElevenLabs Sound Effects v3 (generated),"trial round, accepted by the author",2026-12-11,task 47.7
-enemies/brute_death_02.wav,ElevenLabs Sound Effects v3 (generated),"trial round, accepted by the author",2026-12-11,task 47.7
-enemies/brute_death_03.wav,ElevenLabs Sound Effects v3 (generated),"trial round, accepted by the author",2026-12-11,task 47.7
-enemies/brute_grab_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy hydraulic clamp grabbing, metal jaws closing with a strain, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_grab_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy hydraulic clamp grabbing, metal jaws closing with a strain, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_jammed_01.wav,ElevenLabs Sound Effects v3 (generated),"Jammed hydraulic piston, stuttering hiss and grinding clunk, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_jammed_02.wav,ElevenLabs Sound Effects v3 (generated),"Jammed hydraulic piston, stuttering hiss and grinding clunk, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_jammed_03.wav,ElevenLabs Sound Effects v3 (generated),"Jammed hydraulic piston, stuttering hiss and grinding clunk, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_piston_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"trial round, accepted by the author",2026-12-11,task 47.7
-enemies/brute_piston_windup_01.wav,ElevenLabs Sound Effects v3 (generated),"trial round, accepted by the author",2026-12-11,task 47.7
-enemies/brute_slam_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy ground slam on concrete, deep low thud, short rumble and debris rattle, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_slam_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy ground slam on concrete, deep low thud, short rumble and debris rattle, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_slam_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy ground slam on concrete, deep low thud, short rumble and debris rattle, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_slam_windup_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy hydraulic pressure building up, deep rising mechanical groan, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_slam_windup_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy hydraulic pressure building up, deep rising mechanical groan, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_slam_windup_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy hydraulic pressure building up, deep rising mechanical groan, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_step_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy slow footsteps of a big machine-man, metal-shod boots on concrete, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_step_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy slow footsteps of a big machine-man, metal-shod boots on concrete, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_step_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy slow footsteps of a big machine-man, metal-shod boots on concrete, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_throw_down_01.wav,ElevenLabs Sound Effects v3 (generated),"Body slammed onto a concrete floor, heavy low thud and crunch, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_throw_down_02.wav,ElevenLabs Sound Effects v3 (generated),"Body slammed onto a concrete floor, heavy low thud and crunch, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_wall_crash_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body slamming into a concrete wall, deep thud, dull metal frame crunch, dust trickling, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/brute_wall_crash_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body slamming into a concrete wall, deep thud, dull metal frame crunch, dust trickling, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/ceiling_crack_01.wav,ElevenLabs Sound Effects v3 (generated),"Ceiling cracking, plaster dust trickling down, ominous creak, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/ceiling_crack_02.wav,ElevenLabs Sound Effects v3 (generated),"Ceiling cracking, plaster dust trickling down, ominous creak, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/chain_lash_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy chain lash, metal whip crack on a body, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/chain_lash_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy chain lash, metal whip crack on a body, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/chain_taut_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy chain snapping taut, links clanking, tension creak, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/chain_taut_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy chain snapping taut, links clanking, tension creak, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/chain_taut_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy chain snapping taut, links clanking, tension creak, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/chunk_land_01.wav,ElevenLabs Sound Effects v3 (generated),"Chunk of concrete and plaster falling onto the floor, heavy dull thud, debris scatter, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/chunk_land_02.wav,ElevenLabs Sound Effects v3 (generated),"Chunk of concrete and plaster falling onto the floor, heavy dull thud, debris scatter, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/chunk_land_03.wav,ElevenLabs Sound Effects v3 (generated),"Chunk of concrete and plaster falling onto the floor, heavy dull thud, debris scatter, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_charge_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body ram impact, dull low thump, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_charge_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body ram impact, dull low thump, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_charge_hit_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body ram impact, dull low thump, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_charge_run_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy running footsteps with a rattling metal bucket, fast, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_charge_run_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy running footsteps with a rattling metal bucket, fast, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_charge_run_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy running footsteps with a rattling metal bucket, fast, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_charge_windup_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy figure bracing to charge, creak and engine rev, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_charge_windup_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy figure bracing to charge, creak and engine rev, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_charge_windup_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy figure bracing to charge, creak and engine rev, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_mop_swing_01.wav,ElevenLabs Sound Effects v3 (generated),"trial round, accepted by the author",2026-12-11,task 47.7
-enemies/cleaner_mop_swing_02.wav,ElevenLabs Sound Effects v3 (generated),"trial round, accepted by the author",2026-12-11,task 47.7
-enemies/cleaner_mop_swing_03.wav,ElevenLabs Sound Effects v3 (generated),"trial round, accepted by the author",2026-12-11,task 47.7
-enemies/cleaner_slip_01.wav,ElevenLabs Sound Effects v3 (generated),"Wet skid on a tiled floor, squeak and splash, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_slip_02.wav,ElevenLabs Sound Effects v3 (generated),"Wet skid on a tiled floor, squeak and splash, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_slip_03.wav,ElevenLabs Sound Effects v3 (generated),"Wet skid on a tiled floor, squeak and splash, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_wall_crash_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body hitting a concrete wall, dull thud, metal bucket clattering, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_wall_crash_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body hitting a concrete wall, dull thud, metal bucket clattering, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cleaner_wall_crash_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body hitting a concrete wall, dull thud, metal bucket clattering, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cook_boil_throw_01.wav,ElevenLabs Sound Effects v3 (generated),"Bucket of water thrown hard, wet splashing whoosh, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cook_boil_throw_02.wav,ElevenLabs Sound Effects v3 (generated),"Bucket of water thrown hard, wet splashing whoosh, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cook_knives_throw_01.wav,ElevenLabs Sound Effects v3 (generated),"Fan of kitchen knives thrown, quick overlapping whooshes, no impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cook_knives_throw_02.wav,ElevenLabs Sound Effects v3 (generated),"Fan of kitchen knives thrown, quick overlapping whooshes, no impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cook_knives_throw_03.wav,ElevenLabs Sound Effects v3 (generated),"Fan of kitchen knives thrown, quick overlapping whooshes, no impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cook_ladle_01.wav,ElevenLabs Sound Effects v3 (generated),"Metal ladle strike, hollow pot clang, kitchen steel, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cook_ladle_02.wav,ElevenLabs Sound Effects v3 (generated),"Metal ladle strike, hollow pot clang, kitchen steel, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cook_ladle_03.wav,ElevenLabs Sound Effects v3 (generated),"Metal ladle strike, hollow pot clang, kitchen steel, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cook_ladle_slam_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy steel ladle slammed into a concrete floor, metal ring and low thud, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cook_ladle_slam_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy steel ladle slammed into a concrete floor, metal ring and low thud, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/cook_ladle_slam_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy steel ladle slammed into a concrete floor, metal ring and low thud, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_beam_charge_01.wav,ElevenLabs Sound Effects v3 (generated),"Rising high voltage charge whine, analog capacitor, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_beam_charge_02.wav,ElevenLabs Sound Effects v3 (generated),"Rising high voltage charge whine, analog capacitor, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_beam_charge_03.wav,ElevenLabs Sound Effects v3 (generated),"Rising high voltage charge whine, analog capacitor, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_beam_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Intense crackling energy beam sweeping, high voltage buzz, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_beam_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Intense crackling energy beam sweeping, high voltage buzz, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_beam_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Intense crackling energy beam sweeping, high voltage buzz, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_fall_01.wav,ElevenLabs Sound Effects v3 (generated),"Massive power down, transformers dying, electric hum winding down to silence, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_fall_02.wav,ElevenLabs Sound Effects v3 (generated),"Massive power down, transformers dying, electric hum winding down to silence, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_fall_03.wav,ElevenLabs Sound Effects v3 (generated),"Massive power down, transformers dying, electric hum winding down to silence, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_no_damage_01.wav,ElevenLabs Sound Effects v3 (generated),"Dull muffled clank against a force field, no damage, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_no_damage_02.wav,ElevenLabs Sound Effects v3 (generated),"Dull muffled clank against a force field, no damage, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/core_no_damage_03.wav,ElevenLabs Sound Effects v3 (generated),"Dull muffled clank against a force field, no damage, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/creep_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"A single punch landing hard on a body, dull fleshy slap and a small metallic knuckle tick, one hit only, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/creep_lunge_01.wav,ElevenLabs Sound Effects v3 (generated),"Quick light whoosh of a body lunging forward, cloth flap, very short, no impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/creep_lunge_02.wav,ElevenLabs Sound Effects v3 (generated),"Quick light whoosh of a body lunging forward, cloth flap, very short, no impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/creep_windup_01.wav,ElevenLabs Sound Effects v3 (generated),"Short gritty scrape of a boot bracing on concrete, cloth rustle and a quiet metallic tick of blades, no whine, no squeal, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/creep_windup_02.wav,ElevenLabs Sound Effects v3 (generated),"Short gritty scrape of a boot bracing on concrete, cloth rustle and a quiet metallic tick of blades, no whine, no squeal, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/creep_windup_03.wav,ElevenLabs Sound Effects v3 (generated),"Short gritty scrape of a boot bracing on concrete, cloth rustle and a quiet metallic tick of blades, no whine, no squeal, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/docs_check_01.wav,ElevenLabs Sound Effects v3 (generated),"Paper rustle and a heavy rubber stamp thump, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/docs_check_02.wav,ElevenLabs Sound Effects v3 (generated),"Paper rustle and a heavy rubber stamp thump, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/docs_check_03.wav,ElevenLabs Sound Effects v3 (generated),"Paper rustle and a heavy rubber stamp thump, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/elite_shield_break_01.wav,ElevenLabs Sound Effects v3 (generated),"Metal energy shield shattering, crack and scattering shards, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/elite_shield_break_02.wav,ElevenLabs Sound Effects v3 (generated),"Metal energy shield shattering, crack and scattering shards, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/elite_shield_break_03.wav,ElevenLabs Sound Effects v3 (generated),"Metal energy shield shattering, crack and scattering shards, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/elite_spawn_01.wav,ElevenLabs Sound Effects v3 (generated),"Deep low impact hit with a short engine roar, ominous, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/elite_spawn_02.wav,ElevenLabs Sound Effects v3 (generated),"Deep low impact hit with a short engine roar, ominous, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/elite_spawn_03.wav,ElevenLabs Sound Effects v3 (generated),"Deep low impact hit with a short engine roar, ominous, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/enemy_fall_01.wav,ElevenLabs Sound Effects v3 (generated),"Body falling down a deep shaft, rush of air then a distant heavy thud, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/enemy_fall_02.wav,ElevenLabs Sound Effects v3 (generated),"Body falling down a deep shaft, rush of air then a distant heavy thud, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/enemy_fall_03.wav,ElevenLabs Sound Effects v3 (generated),"Body falling down a deep shaft, rush of air then a distant heavy thud, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/entry_knock_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy knock on a metal door from the other side, two dull bangs, muffled, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/entry_knock_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy knock on a metal door from the other side, two dull bangs, muffled, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fire_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Small fire burning on a concrete floor, crackling flames, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fire_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Small fire burning on a concrete floor, crackling flames, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fire_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Small fire burning on a concrete floor, crackling flames, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fixer_death_01.wav,ElevenLabs Sound Effects v3 (generated),"Metal antennas clattering down, short electric crackle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fixer_death_02.wav,ElevenLabs Sound Effects v3 (generated),"Metal antennas clattering down, short electric crackle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fixer_death_03.wav,ElevenLabs Sound Effects v3 (generated),"Metal antennas clattering down, short electric crackle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fixer_tune_01.wav,ElevenLabs Sound Effects v3 (generated),"Radio tuning static sweep, rising interference crackle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fixer_tune_02.wav,ElevenLabs Sound Effects v3 (generated),"Radio tuning static sweep, rising interference crackle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fixer_tune_03.wav,ElevenLabs Sound Effects v3 (generated),"Radio tuning static sweep, rising interference crackle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fixer_zone_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Low radio interference hum with faint static, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fixer_zone_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Low radio interference hum with faint static, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fixer_zone_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Low radio interference hum with faint static, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_aura_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Low heavy industrial hum, machine and body fused, throbbing, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_aura_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Low heavy industrial hum, machine and body fused, throbbing, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_aura_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Low heavy industrial hum, machine and body fused, throbbing, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_death_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy machine powering off, hum dropping out, final metal clunk, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_death_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy machine powering off, hum dropping out, final metal clunk, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_death_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy machine powering off, hum dropping out, final metal clunk, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_strike_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy machine arm sweep, whoosh and metal impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_strike_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy machine arm sweep, whoosh and metal impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_strike_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy machine arm sweep, whoosh and metal impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_windup_01.wav,ElevenLabs Sound Effects v3 (generated),"Strained mechanical groan of a machine arm winding up, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_windup_02.wav,ElevenLabs Sound Effects v3 (generated),"Strained mechanical groan of a machine arm winding up, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/fused_windup_03.wav,ElevenLabs Sound Effects v3 (generated),"Strained mechanical groan of a machine arm winding up, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/hot_bar_land_01.wav,ElevenLabs Sound Effects v3 (generated),"Red-hot steel bar thudding onto concrete, clang and sizzle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/hot_bar_land_02.wav,ElevenLabs Sound Effects v3 (generated),"Red-hot steel bar thudding onto concrete, clang and sizzle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/hot_bar_land_03.wav,ElevenLabs Sound Effects v3 (generated),"Red-hot steel bar thudding onto concrete, clang and sizzle, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_blow_01.wav,ElevenLabs Sound Effects v3 (generated),"Long metal arm swing, heavy whoosh and dull impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_blow_02.wav,ElevenLabs Sound Effects v3 (generated),"Long metal arm swing, heavy whoosh and dull impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_blow_03.wav,ElevenLabs Sound Effects v3 (generated),"Long metal arm swing, heavy whoosh and dull impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_death_01.wav,ElevenLabs Sound Effects v3 (generated),"Tall metal figure collapsing, joints clattering, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_death_02.wav,ElevenLabs Sound Effects v3 (generated),"Tall metal figure collapsing, joints clattering, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_death_03.wav,ElevenLabs Sound Effects v3 (generated),"Tall metal figure collapsing, joints clattering, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_raise_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy rubber stamp mechanism cocking, spring click, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_raise_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy rubber stamp mechanism cocking, spring click, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_raise_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy rubber stamp mechanism cocking, spring click, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_seal_01.wav,ElevenLabs Sound Effects v3 (generated),"Loud rubber stamp thump on paper with a short reject buzzer, analog, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_seal_02.wav,ElevenLabs Sound Effects v3 (generated),"Loud rubber stamp thump on paper with a short reject buzzer, analog, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_seal_03.wav,ElevenLabs Sound Effects v3 (generated),"Loud rubber stamp thump on paper with a short reject buzzer, analog, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_seal_fly_01.wav,ElevenLabs Sound Effects v3 (generated),"Short sharp whoosh of a small flying object, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_seal_fly_02.wav,ElevenLabs Sound Effects v3 (generated),"Short sharp whoosh of a small flying object, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/inspector_seal_fly_03.wav,ElevenLabs Sound Effects v3 (generated),"Short sharp whoosh of a small flying object, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/jumper_death_01.wav,ElevenLabs Sound Effects v3 (generated),"Light body falling, loose springs rattling, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/jumper_death_02.wav,ElevenLabs Sound Effects v3 (generated),"Light body falling, loose springs rattling, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/jumper_death_03.wav,ElevenLabs Sound Effects v3 (generated),"Light body falling, loose springs rattling, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/jumper_fall_01.wav,ElevenLabs Sound Effects v3 (generated),"Descending whistle of a heavy body falling from above, growing louder, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/jumper_fall_02.wav,ElevenLabs Sound Effects v3 (generated),"Descending whistle of a heavy body falling from above, growing louder, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/jumper_fall_03.wav,ElevenLabs Sound Effects v3 (generated),"Descending whistle of a heavy body falling from above, growing louder, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/jumper_land_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy landing impact on concrete, thud with metal crunch, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/jumper_land_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy landing impact on concrete, thud with metal crunch, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/jumper_leap_01.wav,ElevenLabs Sound Effects v3 (generated),"Springy launch, metal spring twang and rising whoosh, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/jumper_leap_02.wav,ElevenLabs Sound Effects v3 (generated),"Springy launch, metal spring twang and rising whoosh, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/jumper_leap_03.wav,ElevenLabs Sound Effects v3 (generated),"Springy launch, metal spring twang and rising whoosh, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/kamikaze_fuse_01.wav,ElevenLabs Sound Effects v3 (generated),"Relay clicking faster and faster, mechanical timer ticking, analog, no beeps, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/kamikaze_fuse_02.wav,ElevenLabs Sound Effects v3 (generated),"Relay clicking faster and faster, mechanical timer ticking, analog, no beeps, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/kamikaze_fuse_03.wav,ElevenLabs Sound Effects v3 (generated),"Relay clicking faster and faster, mechanical timer ticking, analog, no beeps, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/keys_flight_01.wav,ElevenLabs Sound Effects v3 (generated),"Big bunch of keys spinning through the air, jingling whoosh, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/keys_flight_02.wav,ElevenLabs Sound Effects v3 (generated),"Big bunch of keys spinning through the air, jingling whoosh, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/keys_flight_03.wav,ElevenLabs Sound Effects v3 (generated),"Big bunch of keys spinning through the air, jingling whoosh, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/keys_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy bunch of keys smacking a body, metal jingle hit, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/keys_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy bunch of keys smacking a body, metal jingle hit, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/knife_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"A kitchen knife stabbing into a wooden wall, sharp thunk and a short metallic ting, one hit only, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/knife_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"A kitchen knife stabbing into a wooden wall, sharp thunk and a short metallic ting, one hit only, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/knife_hit_03.wav,ElevenLabs Sound Effects v3 (generated),"A kitchen knife stabbing into a wooden wall, sharp thunk and a short metallic ting, one hit only, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_aim_01.wav,ElevenLabs Sound Effects v3 (generated),"Electric forklift motor spooling up, rising whine with a heavy clunk, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_aim_02.wav,ElevenLabs Sound Effects v3 (generated),"Electric forklift motor spooling up, rising whine with a heavy clunk, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_aim_03.wav,ElevenLabs Sound Effects v3 (generated),"Electric forklift motor spooling up, rising whine with a heavy clunk, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_crash_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy forklift crashing head-on into concrete, metal crunch and dust, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_crash_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy forklift crashing head-on into concrete, metal crunch and dust, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_crash_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy forklift crashing head-on into concrete, metal crunch and dust, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_death_01.wav,ElevenLabs Sound Effects v3 (generated),"Electric machine dying, motor whine winding down, heavy metal settling, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_death_02.wav,ElevenLabs Sound Effects v3 (generated),"Electric machine dying, motor whine winding down, heavy metal settling, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_death_03.wav,ElevenLabs Sound Effects v3 (generated),"Electric machine dying, motor whine winding down, heavy metal settling, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"Steel forks slamming into a body, heavy metal impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"Steel forks slamming into a body, heavy metal impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_hit_03.wav,ElevenLabs Sound Effects v3 (generated),"Steel forks slamming into a body, heavy metal impact, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_lift_01.wav,ElevenLabs Sound Effects v3 (generated),"Hydraulic forks lifting with a whine, then a body dropped hard on concrete, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_lift_02.wav,ElevenLabs Sound Effects v3 (generated),"Hydraulic forks lifting with a whine, then a body dropped hard on concrete, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_lift_03.wav,ElevenLabs Sound Effects v3 (generated),"Hydraulic forks lifting with a whine, then a body dropped hard on concrete, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_ram_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy forklift ramming forward, electric motor roar and rattling steel forks, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_ram_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy forklift ramming forward, electric motor roar and rattling steel forks, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_ram_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy forklift ramming forward, electric motor roar and rattling steel forks, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_skid_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy machine skidding to a stop, rubber squeal and metal scrape, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_skid_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy machine skidding to a stop, rubber squeal and metal scrape, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/loader_skid_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy machine skidding to a stop, rubber squeal and metal scrape, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/phantom_appear_01.wav,ElevenLabs Sound Effects v3 (generated),"Ghostly whisper dissolving into digital glitch crackle, short, eerie, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/phantom_appear_02.wav,ElevenLabs Sound Effects v3 (generated),"Ghostly whisper dissolving into digital glitch crackle, short, eerie, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/phantom_appear_03.wav,ElevenLabs Sound Effects v3 (generated),"Ghostly whisper dissolving into digital glitch crackle, short, eerie, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/phantom_death_01.wav,ElevenLabs Sound Effects v3 (generated),"Body falling apart into digital static noise, glitch fade out, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/phantom_death_02.wav,ElevenLabs Sound Effects v3 (generated),"Body falling apart into digital static noise, glitch fade out, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/phantom_death_03.wav,ElevenLabs Sound Effects v3 (generated),"Body falling apart into digital static noise, glitch fade out, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/rivet_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"A single small steel rivet striking concrete hard, sharp metallic ping and tick, one hit only, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/rivet_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"A single small steel rivet striking concrete hard, sharp metallic ping and tick, one hit only, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/rivet_hit_03.wav,ElevenLabs Sound Effects v3 (generated),"A single small steel rivet striking concrete hard, sharp metallic ping and tick, one hit only, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/robot_power_down_01.wav,ElevenLabs Sound Effects v3 (generated),"Robot powering down with a stutter, servo whine dropping, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/robot_power_down_02.wav,ElevenLabs Sound Effects v3 (generated),"Robot powering down with a stutter, servo whine dropping, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/robot_power_down_03.wav,ElevenLabs Sound Effects v3 (generated),"Robot powering down with a stutter, servo whine dropping, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shield_block_01.wav,ElevenLabs Sound Effects v3 (generated),"Punch hitting a metal energy shield, bright clang with a hum, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shield_block_02.wav,ElevenLabs Sound Effects v3 (generated),"Punch hitting a metal energy shield, bright clang with a hum, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shield_block_03.wav,ElevenLabs Sound Effects v3 (generated),"Punch hitting a metal energy shield, bright clang with a hum, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shield_break_01.wav,ElevenLabs Sound Effects v3 (generated),"Amber energy shield shattering, glassy crack and electric hum dropping out, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shield_break_02.wav,ElevenLabs Sound Effects v3 (generated),"Amber energy shield shattering, glassy crack and electric hum dropping out, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shield_break_03.wav,ElevenLabs Sound Effects v3 (generated),"Amber energy shield shattering, glassy crack and electric hum dropping out, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shift_bell_01.wav,ElevenLabs Sound Effects v3 (generated),"Old factory shift bell ringing, analog, short, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shift_bell_02.wav,ElevenLabs Sound Effects v3 (generated),"Old factory shift bell ringing, analog, short, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shift_bell_03.wav,ElevenLabs Sound Effects v3 (generated),"Old factory shift bell ringing, analog, short, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shock_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavier punch to the body with a short electric motor whirr, metallic, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shock_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavier punch to the body with a short electric motor whirr, metallic, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shooter_aim_01.wav,ElevenLabs Sound Effects v3 (generated),"Pneumatic rivet gun pressurizing, short compressor whine and click, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shooter_aim_02.wav,ElevenLabs Sound Effects v3 (generated),"Pneumatic rivet gun pressurizing, short compressor whine and click, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shooter_aim_03.wav,ElevenLabs Sound Effects v3 (generated),"Pneumatic rivet gun pressurizing, short compressor whine and click, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shooter_death_01.wav,ElevenLabs Sound Effects v3 (generated),"Body falling, a metal rivet gun clattering on the floor, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shooter_death_02.wav,ElevenLabs Sound Effects v3 (generated),"Body falling, a metal rivet gun clattering on the floor, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/shooter_death_03.wav,ElevenLabs Sound Effects v3 (generated),"Body falling, a metal rivet gun clattering on the floor, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/support_aura_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Soft steady electric hum of a medical device, warm, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/support_aura_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Soft steady electric hum of a medical device, warm, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/support_aura_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Soft steady electric hum of a medical device, warm, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/support_death_01.wav,ElevenLabs Sound Effects v3 (generated),"Electric hum cut off by a sharp pop and a short static burst, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/support_death_02.wav,ElevenLabs Sound Effects v3 (generated),"Electric hum cut off by a sharp pop and a short static burst, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/support_death_03.wav,ElevenLabs Sound Effects v3 (generated),"Electric hum cut off by a sharp pop and a short static burst, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/trash_chute_fall_01.wav,ElevenLabs Sound Effects v3 (generated),"Body tumbling down a metal trash chute, rumbling clatter fading away, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/trash_chute_fall_02.wav,ElevenLabs Sound Effects v3 (generated),"Body tumbling down a metal trash chute, rumbling clatter fading away, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/trash_chute_fall_03.wav,ElevenLabs Sound Effects v3 (generated),"Body tumbling down a metal trash chute, rumbling clatter fading away, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/trio_persona_change_01.wav,ElevenLabs Sound Effects v3 (generated),"trial round, accepted by the author",2026-12-11,task 47.7
-enemies/trio_persona_change_02.wav,ElevenLabs Sound Effects v3 (generated),"trial round, accepted by the author",2026-12-11,task 47.7
-enemies/wall_slam_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body slammed into a concrete wall, deep thud with crunch, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/wall_slam_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body slammed into a concrete wall, deep thud with crunch, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/wall_slam_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy body slammed into a concrete wall, deep thud with crunch, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/welder_beam_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Electric arc welding crackle and buzz, steady, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/welder_beam_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Electric arc welding crackle and buzz, steady, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/welder_beam_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Electric arc welding crackle and buzz, steady, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/welder_death_01.wav,ElevenLabs Sound Effects v3 (generated),"Body falling, gas cylinder hissing out, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/welder_death_02.wav,ElevenLabs Sound Effects v3 (generated),"Body falling, gas cylinder hissing out, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/welder_ignite_01.wav,ElevenLabs Sound Effects v3 (generated),"Welding torch ignition, gas pop and rising hiss, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/welder_ignite_02.wav,ElevenLabs Sound Effects v3 (generated),"Welding torch ignition, gas pop and rising hiss, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/welder_ignite_03.wav,ElevenLabs Sound Effects v3 (generated),"Welding torch ignition, gas pop and rising hiss, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/wet_spots_slap_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy wet mop swung hard through the air, swoosh with water spray flicking off (reads as a wet slap)",2026-12-11,task 47.7
-enemies/wet_spots_slap_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy wet mop swung hard through the air, swoosh with water spray flicking off (reads as a wet slap)",2026-12-11,task 47.7
-enemies/wet_steps_01.wav,ElevenLabs Sound Effects v3 (generated),"Footsteps in a shallow puddle, splashing, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/wet_steps_02.wav,ElevenLabs Sound Effects v3 (generated),"Footsteps in a shallow puddle, splashing, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/wet_steps_03.wav,ElevenLabs Sound Effects v3 (generated),"Footsteps in a shallow puddle, splashing, dry close-mic, no music, no voice",2026-12-11,task 47.7
-enemies/whistle_01.wav,ElevenLabs Sound Effects v3 (generated),"Sharp shrill referee whistle, one long blast, dry close-mic, no music",2026-12-11,task 47.7
-enemies/whistle_02.wav,ElevenLabs Sound Effects v3 (generated),"Sharp shrill referee whistle, one long blast, dry close-mic, no music",2026-12-11,task 47.7
-enemies/whistle_03.wav,ElevenLabs Sound Effects v3 (generated),"Sharp shrill referee whistle, one long blast, dry close-mic, no music",2026-12-11,task 47.7
-ambience/amb_flats_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Old apartment heard through the wall, muffled radio, refrigerator hum, ticking clock, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_flats_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Old apartment heard through the wall, muffled radio, refrigerator hum, ticking clock, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_flats_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Old apartment heard through the wall, muffled radio, refrigerator hum, ticking clock, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_house_hum_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Low constant electrical transformer hum with occasional distant relay clicks, old concrete building infrastructure, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_house_hum_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Low constant electrical transformer hum with occasional distant relay clicks, old concrete building infrastructure, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_house_hum_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Low constant electrical transformer hum with occasional distant relay clicks, old concrete building infrastructure, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_roof_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Night wind on a high rooftop, gusts, distant city hum, cables humming, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_roof_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Night wind on a high rooftop, gusts, distant city hum, cables humming, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_roof_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Night wind on a high rooftop, gusts, distant city hum, cables humming, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_shelter_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Quiet basement shelter room tone, low electrical hum, slow water dripping, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_shelter_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Quiet basement shelter room tone, low electrical hum, slow water dripping, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_shelter_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Quiet basement shelter room tone, low electrical hum, slow water dripping, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_stairwell_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Large concrete stairwell room tone, cold draft, distant muffled footsteps and a faraway door, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_stairwell_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Large concrete stairwell room tone, cold draft, distant muffled footsteps and a faraway door, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_stairwell_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Large concrete stairwell room tone, cold draft, distant muffled footsteps and a faraway door, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_vent_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Inside a metal ventilation duct, steady low air flow hum and faint fan vibration, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_vent_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Inside a metal ventilation duct, steady low air flow hum and faint fan vibration, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_vent_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Inside a metal ventilation duct, steady low air flow hum and faint fan vibration, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_workshops_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Distant factory floor, heavy machines thumping slowly, hiss of steam, far away metal clangs, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_workshops_loop_02.wav,ElevenLabs Sound Effects v3 (generated),"Distant factory floor, heavy machines thumping slowly, hiss of steam, far away metal clangs, seamless loop, no music, no voice",2026-12-11,task 47.7
-ambience/amb_workshops_loop_03.wav,ElevenLabs Sound Effects v3 (generated),"Distant factory floor, heavy machines thumping slowly, hiss of steam, far away metal clangs, seamless loop, no music, no voice",2026-12-11,task 47.7
-hero/hero_death_01.wav,ElevenLabs Sound Effects v3 (generated),"Body collapsing to the floor, a heavy metal prosthetic arm clanging on concrete, no glass, no music, no voice",2026-12-11,task 47.7
-hero/hero_death_02.wav,ElevenLabs Sound Effects v3 (generated),"Body collapsing to the floor, a heavy metal prosthetic arm clanging on concrete, no glass, no music, no voice",2026-12-11,task 47.7
-hero/hero_death_03.wav,ElevenLabs Sound Effects v3 (generated),"Body collapsing to the floor, a heavy metal prosthetic arm clanging on concrete, no glass, no music, no voice",2026-12-11,task 47.7
-hero/hero_heal_01.wav,ElevenLabs Sound Effects v3 (generated),"Medical auto-injector hiss, short pressurized injection, then a quiet relieved exhale, dry close-mic, no music, no words",2026-12-11,task 47.7
-hero/hero_heal_02.wav,ElevenLabs Sound Effects v3 (generated),"Medical auto-injector hiss, short pressurized injection, then a quiet relieved exhale, dry close-mic, no music, no words",2026-12-11,task 47.7
-hero/hero_heal_03.wav,ElevenLabs Sound Effects v3 (generated),"Medical auto-injector hiss, short pressurized injection, then a quiet relieved exhale, dry close-mic, no music, no words",2026-12-11,task 47.7
-psychosis/psy_breakdown_01.wav,ElevenLabs Sound Effects v3 (generated),"Rising overwhelming low drone, everything becomes muffled as if underwater, high pitched ringing, no music, no voice",2026-12-11,task 47.7
-psychosis/psy_breakdown_02.wav,ElevenLabs Sound Effects v3 (generated),"Rising overwhelming low drone, everything becomes muffled as if underwater, high pitched ringing, no music, no voice",2026-12-11,task 47.7
-psychosis/psy_breakdown_03.wav,ElevenLabs Sound Effects v3 (generated),"Rising overwhelming low drone, everything becomes muffled as if underwater, high pitched ringing, no music, no voice",2026-12-11,task 47.7
-psychosis/psy_threshold_01.wav,ElevenLabs Sound Effects v3 (generated),"Sudden muffled audio dropout followed by a deep low thud, disorienting, short, no music, no voice",2026-12-11,task 47.7
-psychosis/psy_threshold_02.wav,ElevenLabs Sound Effects v3 (generated),"Sudden muffled audio dropout followed by a deep low thud, disorienting, short, no music, no voice",2026-12-11,task 47.7
-psychosis/psy_threshold_03.wav,ElevenLabs Sound Effects v3 (generated),"Sudden muffled audio dropout followed by a deep low thud, disorienting, short, no music, no voice",2026-12-11,task 47.7
-hero/fist_swing_01.wav,ElevenLabs Sound Effects v3 (generated),"Short heavy whoosh of an iron fist swinging through the air, no impact, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-hero/fist_swing_02.wav,ElevenLabs Sound Effects v3 (generated),"Short heavy whoosh of an iron fist swinging through the air, no impact, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-hero/fist_swing_03.wav,ElevenLabs Sound Effects v3 (generated),"Short heavy whoosh of an iron fist swinging through the air, no impact, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-hero/strike_uncharged_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy iron fist strike with a pneumatic piston exhale and a solid body impact, one hit only, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-hero/strike_uncharged_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy iron fist strike with a pneumatic piston exhale and a solid body impact, one hit only, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-hero/dash_01.wav,ElevenLabs Sound Effects v3 (generated),"Short electric snap and crackle, a body vanishing in a burst of static, very short, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-hero/dash_02.wav,ElevenLabs Sound Effects v3 (generated),"Short electric snap and crackle, a body vanishing in a burst of static, very short, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-hero/dash_appear_01.wav,ElevenLabs Sound Effects v3 (generated),"Short electric click and a soft static pop, a body reappearing, very short, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-hero/dash_appear_02.wav,ElevenLabs Sound Effects v3 (generated),"Short electric click and a soft static pop, a body reappearing, very short, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-hero/dash_appear_03.wav,ElevenLabs Sound Effects v3 (generated),"Short electric click and a soft static pop, a body reappearing, very short, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/charge_tick_01.wav,ElevenLabs Sound Effects v3 (generated),"Quiet single ratchet click of a revolver cylinder, short, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/charge_tick_02.wav,ElevenLabs Sound Effects v3 (generated),"Quiet single ratchet click of a revolver cylinder, short, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/drum_ready_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy revolver hammer cocking, then a short low electric charge hum ending abruptly, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/shot_wave_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy mechanical cylinder clunk followed by a deep low shockwave boom, gritty analog, not cartoonish, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/shot_wave_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy mechanical cylinder clunk followed by a deep low shockwave boom, gritty analog, not cartoonish, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/misfire_01.wav,ElevenLabs Sound Effects v3 (generated),"Dry empty click of a revolver misfire, no echo, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/misfire_02.wav,ElevenLabs Sound Effects v3 (generated),"Dry empty click of a revolver misfire, no echo, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/q_spin_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy ratchet spinning a revolver cylinder one full turn, mechanical clicks, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/q_spin_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy ratchet spinning a revolver cylinder one full turn, mechanical clicks, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/cursed_shot_01.wav,ElevenLabs Sound Effects v3 (generated),"Revolver mechanism clunk, then a distorted heavy energy blast with a warped pitch-bending tail, analog glitch, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/synth_blast_01.wav,ElevenLabs Sound Effects v3 (generated),"Deep interior explosion, heavy low boom and rumble, debris settling, not cartoonish, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/canister_shot_01.wav,ElevenLabs Sound Effects v3 (generated),"Burst of flammable liquid igniting, fire whoosh and a low flame roar, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/canister_shot_02.wav,ElevenLabs Sound Effects v3 (generated),"Burst of flammable liquid igniting, fire whoosh and a low flame roar, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/bottle_break_01.wav,ElevenLabs Sound Effects v3 (generated),"Glass bottle smashing on concrete, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/lunge_shot_01.wav,ElevenLabs Sound Effects v3 (generated),"Rising whoosh of a body launched forward, ending in a heavy punch impact, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/jam_shot_01.wav,ElevenLabs Sound Effects v3 (generated),"Harsh burst of radio static and electrical interference with a sharp electric pop, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/bolt_shot_01.wav,ElevenLabs Sound Effects v3 (generated),"Chain lightning, crackling electric arcs jumping quickly between targets, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/casing_shot_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy metal plates clanking shut around a body and a low steady force field hum, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/ram_shot_01.wav,ElevenLabs Sound Effects v3 (generated),"Hydraulic ram punch launching forward, heavy pneumatic thrust and a metal impact, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/coupling_shot_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy metal coupling clanking shut with a short electric surge, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/spawn_mark_01.wav,ElevenLabs Sound Effects v3 (generated),"Rising electrical hum from under the floor, analog transformer buzz building up, ends abruptly, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/spawn_mark_02.wav,ElevenLabs Sound Effects v3 (generated),"Rising electrical hum from under the floor, analog transformer buzz building up, ends abruptly, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/creep_death_01.wav,ElevenLabs Sound Effects v3 (generated),"Bone crunch and a light body dropping onto concrete, short, no voice, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/creep_death_02.wav,ElevenLabs Sound Effects v3 (generated),"Bone crunch and a light body dropping onto concrete, short, no voice, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/creep_death_03.wav,ElevenLabs Sound Effects v3 (generated),"Bone crunch and a light body dropping onto concrete, short, no voice, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/creep_death_04.wav,ElevenLabs Sound Effects v3 (generated),"Bone crunch and a light body dropping onto concrete, short, no voice, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/brute_armor_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"Fist hitting a thick steel armor plate, dull useless clang, one hit only, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/brute_armor_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"Fist hitting a thick steel armor plate, dull useless clang, one hit only, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/welder_sizzle_01.wav,ElevenLabs Sound Effects v3 (generated),"Hot welding arc sizzling on metal, crackling burn, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/welder_sizzle_02.wav,ElevenLabs Sound Effects v3 (generated),"Hot welding arc sizzling on metal, crackling burn, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/kamikaze_blast_01.wav,ElevenLabs Sound Effects v3 (generated),"Short powerful explosion in a concrete room, deep boom and debris, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-enemies/kamikaze_blast_02.wav,ElevenLabs Sound Effects v3 (generated),"Short powerful explosion in a concrete room, deep boom and debris, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-drum/cursed_next_01.wav,ElevenLabs Sound Effects v3 (generated),"Low distorted ominous drone, subtle detuned hum, unsettling, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7c
-hero/hurt_01.wav,"ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath",fist_hit thud + implant_crackle + breath_teeth/winded/gasp,2026-12-11,task 47.7c
-hero/hurt_02.wav,"ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath",fist_hit thud + implant_crackle + breath_teeth/winded/gasp,2026-12-11,task 47.7c
-hero/hurt_03.wav,"ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath",fist_hit thud + implant_crackle + breath_teeth/winded/gasp,2026-12-11,task 47.7c
-hero/hurt_04.wav,"ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath",fist_hit thud + implant_crackle + breath_teeth/winded/gasp,2026-12-11,task 47.7c
-hero/hurt_05.wav,"ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath",fist_hit thud + implant_crackle + breath_teeth/winded/gasp,2026-12-11,task 47.7c
-hero/hurt_06.wav,"ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath",fist_hit thud + implant_crackle + breath_teeth/winded/gasp,2026-12-11,task 47.7c
-drum/synth_shot_01.wav,"ElevenLabs Sound Effects v3 (generated), edited","reversed: Powerful vacuum implosion, air, dust and debris sucked inward toward one point (played in reverse, 1.5 s, into the blast)",2026-12-11,task 47.7c
-drum/synth_shot_02.wav,"ElevenLabs Sound Effects v3 (generated), edited","same, take 2",2026-12-11,task 47.7c
-drum/synth_shot_03.wav,"ElevenLabs Sound Effects v3 (generated), edited","same, take 3",2026-12-11,task 47.7c
-enemies/shooter_burst_01.wav,"ElevenLabs Sound Effects v3 (generated), edited","built from six single shots 0.15 s apart: A single pneumatic rivet gun shot, sharp compressed-air bang with a metallic snap",2026-12-11,task 47.7c
-enemies/shooter_burst_02.wav,"ElevenLabs Sound Effects v3 (generated), edited","same, burst 2",2026-12-11,task 47.7c
-enemies/shooter_burst_03.wav,"ElevenLabs Sound Effects v3 (generated), edited","same, burst 3",2026-12-11,task 47.7c
-hero/step_concrete_01.wav,ElevenLabs Sound Effects v3 (generated),"Single heavy boot footstep on bare concrete, gritty, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_concrete_02.wav,ElevenLabs Sound Effects v3 (generated),"Single heavy boot footstep on bare concrete, gritty, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_concrete_03.wav,ElevenLabs Sound Effects v3 (generated),"Single heavy boot footstep on bare concrete, gritty, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_metal_01.wav,ElevenLabs Sound Effects v3 (generated),"Single boot footstep on thin sheet metal duct floor, hollow, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_metal_02.wav,ElevenLabs Sound Effects v3 (generated),"Single boot footstep on thin sheet metal duct floor, hollow, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_metal_03.wav,ElevenLabs Sound Effects v3 (generated),"Single boot footstep on thin sheet metal duct floor, hollow, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_wood_01.wav,ElevenLabs Sound Effects v3 (generated),"Single boot footstep on old creaky parquet floor, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_wood_02.wav,ElevenLabs Sound Effects v3 (generated),"Single boot footstep on old creaky parquet floor, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_wood_03.wav,ElevenLabs Sound Effects v3 (generated),"Single boot footstep on old creaky parquet floor, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_grate_01.wav,ElevenLabs Sound Effects v3 (generated),"Single boot footstep on steel grating, light metallic ring, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_grate_02.wav,ElevenLabs Sound Effects v3 (generated),"Single boot footstep on steel grating, light metallic ring, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_grate_03.wav,ElevenLabs Sound Effects v3 (generated),"Single boot footstep on steel grating, light metallic ring, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_water_01.wav,ElevenLabs Sound Effects v3 (generated),"Single boot step splashing in shallow water on concrete, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_water_02.wav,ElevenLabs Sound Effects v3 (generated),"Single boot step splashing in shallow water on concrete, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/step_water_03.wav,ElevenLabs Sound Effects v3 (generated),"Single boot step splashing in shallow water on concrete, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/finisher_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy iron fist final blow to a body, deep thud with bone crunch, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/finisher_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy iron fist final blow to a body, deep thud with bone crunch, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/finisher_hit_03.wav,ElevenLabs Sound Effects v3 (generated),"Heavy iron fist final blow to a body, deep thud with bone crunch, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/rest_sigh_01.wav,ElevenLabs Sound Effects v3 (generated),"Long calm relieved exhale with a fading low hum, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/hero_fall_01.wav,ElevenLabs Sound Effects v3 (generated),"Body falling down a shaft, rush of air then a heavy distant thud, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/hero_stun_01.wav,ElevenLabs Sound Effects v3 (generated),"Short electric buzz of a servo arm glitching with ringing in the ears, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/hero_stun_02.wav,ElevenLabs Sound Effects v3 (generated),"Short electric buzz of a servo arm glitching with ringing in the ears, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/hero_seized_01.wav,ElevenLabs Sound Effects v3 (generated),"Body grabbed by a hydraulic clamp, cloth and metal squeeze, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/strike_broken_01.wav,ElevenLabs Sound Effects v3 (generated),"Pneumatic piston cut short with a sputtering hiss, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/strike_broken_02.wav,ElevenLabs Sound Effects v3 (generated),"Pneumatic piston cut short with a sputtering hiss, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/scrap_pick_01.wav,ElevenLabs Sound Effects v3 (generated),"Handful of scrap metal pieces dropped into a canvas bag, metallic clinks, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/scrap_pick_02.wav,ElevenLabs Sound Effects v3 (generated),"Handful of scrap metal pieces dropped into a canvas bag, metallic clinks, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/note_pick_01.wav,ElevenLabs Sound Effects v3 (generated),"Folded paper note picked up, crisp paper rustle, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/note_pick_02.wav,ElevenLabs Sound Effects v3 (generated),"Folded paper note picked up, crisp paper rustle, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/module_pick_01.wav,ElevenLabs Sound Effects v3 (generated),"Small metal module picked up, latch click and short electric hum, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/module_pick_02.wav,ElevenLabs Sound Effects v3 (generated),"Small metal module picked up, latch click and short electric hum, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/casing_absorb_01.wav,ElevenLabs Sound Effects v3 (generated),"Blow absorbed by metal armor plates, dull clank with a low force field hum, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/casing_absorb_02.wav,ElevenLabs Sound Effects v3 (generated),"Blow absorbed by metal armor plates, dull clank with a low force field hum, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/casing_absorb_03.wav,ElevenLabs Sound Effects v3 (generated),"Blow absorbed by metal armor plates, dull clank with a low force field hum, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/screen_block_01.wav,ElevenLabs Sound Effects v3 (generated),"Punch stopped by an energy screen, bright clang with the hum cutting out, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-hero/screen_block_02.wav,ElevenLabs Sound Effects v3 (generated),"Punch stopped by an energy screen, bright clang with the hum cutting out, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/drum_denied_01.wav,ElevenLabs Sound Effects v3 (generated),"Dry ratchet click of an unready revolver cylinder, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/drum_denied_02.wav,ElevenLabs Sound Effects v3 (generated),"Dry ratchet click of an unready revolver cylinder, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/ram_cast_01.wav,ElevenLabs Sound Effects v3 (generated),"Hydraulic launch thrust with a roaring rush of air, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/ram_cast_02.wav,ElevenLabs Sound Effects v3 (generated),"Hydraulic launch thrust with a roaring rush of air, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/uppercut_cast_01.wav,ElevenLabs Sound Effects v3 (generated),"Rising heavy uppercut whoosh with a body launched upward, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/uppercut_cast_02.wav,ElevenLabs Sound Effects v3 (generated),"Rising heavy uppercut whoosh with a body launched upward, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/rage_cast_01.wav,ElevenLabs Sound Effects v3 (generated),"Servo motors spinning up to overdrive, mechanical roar, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/rewind_cast_01.wav,ElevenLabs Sound Effects v3 (generated),"Magnetic tape rewinding fast with a reel stop click, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/decoy_cast_01.wav,ElevenLabs Sound Effects v3 (generated),"Old film projector lamp buzzing on with a soft electric flicker, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/slowtime_cast_01.wav,ElevenLabs Sound Effects v3 (generated),"Tape slowing down, pitch sliding deep, time stretching, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/slowtime_end_01.wav,ElevenLabs Sound Effects v3 (generated),"Tape speeding back up to normal, pitch rising, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/arson_fire_01.wav,ElevenLabs Sound Effects v3 (generated),"Kerosene fire burning on a concrete floor, crackling flames, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/kinetic_wave_01.wav,ElevenLabs Sound Effects v3 (generated),"Low concussive air shockwave thump, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/kinetic_wave_02.wav,ElevenLabs Sound Effects v3 (generated),"Low concussive air shockwave thump, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/chapaev_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"Two heavy bodies colliding, dull meaty thump, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/chapaev_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"Two heavy bodies colliding, dull meaty thump, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/chapaev_hit_03.wav,ElevenLabs Sound Effects v3 (generated),"Two heavy bodies colliding, dull meaty thump, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/neverov_armed_01.wav,ElevenLabs Sound Effects v3 (generated),"Distorted low electric charge humming up in a metal arm, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/counter_stun_01.wav,ElevenLabs Sound Effects v3 (generated),"Sharp electric pop of a stun discharge, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/counter_stun_02.wav,ElevenLabs Sound Effects v3 (generated),"Sharp electric pop of a stun discharge, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/thorns_hit_01.wav,ElevenLabs Sound Effects v3 (generated),"Short electric zap of metal spikes, biting crackle, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/thorns_hit_02.wav,ElevenLabs Sound Effects v3 (generated),"Short electric zap of metal spikes, biting crackle, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/thermo_splash_01.wav,ElevenLabs Sound Effects v3 (generated),"Hot water splash with a sharp sizzle, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/thermo_splash_02.wav,ElevenLabs Sound Effects v3 (generated),"Hot water splash with a sharp sizzle, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/watch_call_01.wav,ElevenLabs Sound Effects v3 (generated),"Short brass whistle blow from a building warden, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/plan_full_01.wav,ElevenLabs Sound Effects v3 (generated),"Old factory bell ring, short, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/cursed_unseal_01.wav,ElevenLabs Sound Effects v3 (generated),"Metal seal snapping open with a warped distorted hum, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/module_install_01.wav,ElevenLabs Sound Effects v3 (generated),"Metal latch locking a module into a revolver chamber, short hum, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-drum/module_install_02.wav,ElevenLabs Sound Effects v3 (generated),"Metal latch locking a module into a revolver chamber, short hum, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/module_scrap_01.wav,ElevenLabs Sound Effects v3 (generated),"Small metal part tossed onto a scrap pile, clatter, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/module_scrap_02.wav,ElevenLabs Sound Effects v3 (generated),"Small metal part tossed onto a scrap pile, clatter, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/chamber_swap_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy ratchet turning a revolver cylinder one step, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/chamber_swap_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy ratchet turning a revolver cylinder one step, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/chamber_pick_01.wav,ElevenLabs Sound Effects v3 (generated),"Detent click of a revolver chamber locking, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/chamber_pick_02.wav,ElevenLabs Sound Effects v3 (generated),"Detent click of a revolver chamber locking, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_wood_01.wav,ElevenLabs Sound Effects v3 (generated),"Wooden furniture smashing, splintering planks, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_wood_02.wav,ElevenLabs Sound Effects v3 (generated),"Wooden furniture smashing, splintering planks, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_wood_03.wav,ElevenLabs Sound Effects v3 (generated),"Wooden furniture smashing, splintering planks, no glass, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_glass_01.wav,ElevenLabs Sound Effects v3 (generated),"Glass bottles and jars shattering, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_glass_02.wav,ElevenLabs Sound Effects v3 (generated),"Glass bottles and jars shattering, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_glass_03.wav,ElevenLabs Sound Effects v3 (generated),"Glass bottles and jars shattering, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_metal_01.wav,ElevenLabs Sound Effects v3 (generated),"Metal bucket and pipe knocked over, clanging, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_metal_02.wav,ElevenLabs Sound Effects v3 (generated),"Metal bucket and pipe knocked over, clanging, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_metal_03.wav,ElevenLabs Sound Effects v3 (generated),"Metal bucket and pipe knocked over, clanging, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_ceramic_01.wav,ElevenLabs Sound Effects v3 (generated),"Ceramic plates and a sink breaking, scattering shards, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_ceramic_02.wav,ElevenLabs Sound Effects v3 (generated),"Ceramic plates and a sink breaking, scattering shards, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_ceramic_03.wav,ElevenLabs Sound Effects v3 (generated),"Ceramic plates and a sink breaking, scattering shards, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_concrete_01.wav,ElevenLabs Sound Effects v3 (generated),"Concrete slab breaking, deep low dull thud with rubble, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/break_concrete_02.wav,ElevenLabs Sound Effects v3 (generated),"Concrete slab breaking, deep low dull thud with rubble, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/panel_shock_01.wav,ElevenLabs Sound Effects v3 (generated),"Electrical panel short circuit, loud spark zap, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/pipe_hiss_01.wav,ElevenLabs Sound Effects v3 (generated),"Steam pipe hissing louder, pressure building, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/pipe_jet_01.wav,ElevenLabs Sound Effects v3 (generated),"Violent steam jet blasting from a broken pipe, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/pipe_jet_02.wav,ElevenLabs Sound Effects v3 (generated),"Violent steam jet blasting from a broken pipe, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/barrel_blast_01.wav,ElevenLabs Sound Effects v3 (generated),"Gas cylinder explosion in a concrete room, deep blast with metal debris, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/barrel_blast_02.wav,ElevenLabs Sound Effects v3 (generated),"Gas cylinder explosion in a concrete room, deep blast with metal debris, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/press_hiss_01.wav,ElevenLabs Sound Effects v3 (generated),"Industrial hydraulic press hiss / heavy press plate slamming down, metal impact, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/press_hiss_02.wav,ElevenLabs Sound Effects v3 (generated),"Industrial hydraulic press hiss / heavy press plate slamming down, metal impact, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/press_slam_01.wav,ElevenLabs Sound Effects v3 (generated),"Industrial hydraulic press hiss / heavy press plate slamming down, metal impact, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/press_slam_02.wav,ElevenLabs Sound Effects v3 (generated),"Industrial hydraulic press hiss / heavy press plate slamming down, metal impact, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/room_clear_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy door locks releasing with a metal clunk, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/door_wood_01.wav,ElevenLabs Sound Effects v3 (generated),"Old wooden door creaking open, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/door_wood_02.wav,ElevenLabs Sound Effects v3 (generated),"Old wooden door creaking open, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/door_stairs_01.wav,ElevenLabs Sound Effects v3 (generated),"Footsteps climbing concrete stairs in a stairwell, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/vent_grate_01.wav,ElevenLabs Sound Effects v3 (generated),"Metal vent grate pulled off, rattling clank, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/lift_hum_01.wav,ElevenLabs Sound Effects v3 (generated),"Freight elevator motor hum / elevator cage passing with a metal clang / cable joint thud, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/lift_pass_01.wav,ElevenLabs Sound Effects v3 (generated),"Freight elevator motor hum / elevator cage passing with a metal clang / cable joint thud, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/lift_thud_01.wav,ElevenLabs Sound Effects v3 (generated),"Freight elevator motor hum / elevator cage passing with a metal clang / cable joint thud, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/decree_on_01.wav,ElevenLabs Sound Effects v3 (generated),"Old soviet wall radio switching on with static hiss, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/flood_loop_01.wav,ElevenLabs Sound Effects v3 (generated),"Shallow flood water lapping in a room, seamless loop, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-world/wave_start_01.wav,ElevenLabs Sound Effects v3 (generated),"Short analog alarm buzzer, relay click, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/card_hover_01.wav,ElevenLabs Sound Effects v3 (generated),"Small toggle switch click, quiet, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/card_pick_01.wav,ElevenLabs Sound Effects v3 (generated),"Heavy relay click with a short electric hum, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/card_pick_02.wav,ElevenLabs Sound Effects v3 (generated),"Heavy relay click with a short electric hum, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/shop_buy_01.wav,ElevenLabs Sound Effects v3 (generated),"Wooden abacus beads clacking with a stamp thump, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/shop_buy_02.wav,ElevenLabs Sound Effects v3 (generated),"Wooden abacus beads clacking with a stamp thump, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/shop_denied_01.wav,ElevenLabs Sound Effects v3 (generated),"Dull rejected button click, low buzz, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/notebook_page_01.wav,ElevenLabs Sound Effects v3 (generated),"Notebook page turning, paper, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/notebook_page_02.wav,ElevenLabs Sound Effects v3 (generated),"Notebook page turning, paper, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/task_done_01.wav,ElevenLabs Sound Effects v3 (generated),"Short old school bell ring, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/menu_move_01.wav,ElevenLabs Sound Effects v3 (generated),"Small toggle switch click / heavy toggle switch thrown, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/menu_ok_01.wav,ElevenLabs Sound Effects v3 (generated),"Small toggle switch click / heavy toggle switch thrown, one sound only, dry close-mic, no music, no voice",2026-12-11,task 47.7b
-ui/run_end_01.wav,ElevenLabs Sound Effects v3 (generated),"Old radio switching off with a fading tone, dry close-mic, no music, no voice",2026-12-11,task 47.7b
+"file","source","prompt","date","task"
+"enemies/antenna_fall_01.wav","ElevenLabs Sound Effects v3 (generated)","Radio mast toppling, metal lattice crash and sparking, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/antenna_fall_02.wav","ElevenLabs Sound Effects v3 (generated)","Radio mast toppling, metal lattice crash and sparking, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/antenna_fall_03.wav","ElevenLabs Sound Effects v3 (generated)","Radio mast toppling, metal lattice crash and sparking, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/antenna_rise_01.wav","ElevenLabs Sound Effects v3 (generated)","Hydraulic lift raising a metal mast, extending clanks, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/antenna_rise_02.wav","ElevenLabs Sound Effects v3 (generated)","Hydraulic lift raising a metal mast, extending clanks, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/antenna_rise_03.wav","ElevenLabs Sound Effects v3 (generated)","Hydraulic lift raising a metal mast, extending clanks, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/bar_toss_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy steel bar tossed through the air, low whoosh, no impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/bar_toss_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy steel bar tossed through the air, low whoosh, no impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/bar_toss_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy steel bar tossed through the air, low whoosh, no impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/beam_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","Electric burn zap on a body, short crackle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/beam_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","Electric burn zap on a body, short crackle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/beam_hit_03.wav","ElevenLabs Sound Effects v3 (generated)","Electric burn zap on a body, short crackle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/bodies_collide_01.wav","ElevenLabs Sound Effects v3 (generated)","Two heavy bodies colliding, dull meaty thump with metal rattle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/bodies_collide_02.wav","ElevenLabs Sound Effects v3 (generated)","Two heavy bodies colliding, dull meaty thump with metal rattle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/bodies_collide_03.wav","ElevenLabs Sound Effects v3 (generated)","Two heavy bodies colliding, dull meaty thump with metal rattle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/boil_puddle_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Low bubbling and steam hiss of a hot water puddle, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/boil_puddle_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Low bubbling and steam hiss of a hot water puddle, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/boil_puddle_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Low bubbling and steam hiss of a hot water puddle, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/boil_splash_01.wav","ElevenLabs Sound Effects v3 (generated)","Hot water splashing onto concrete with a sharp sizzle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/boil_splash_02.wav","ElevenLabs Sound Effects v3 (generated)","Hot water splashing onto concrete with a sharp sizzle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/bottle_throw_01.wav","ElevenLabs Sound Effects v3 (generated)","Glass bottle thrown, short spinning whoosh, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/bottle_throw_02.wav","ElevenLabs Sound Effects v3 (generated)","Glass bottle thrown, short spinning whoosh, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/bottle_throw_03.wav","ElevenLabs Sound Effects v3 (generated)","Glass bottle thrown, short spinning whoosh, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_collapse_01.wav","ElevenLabs Sound Effects v3 (generated)","Five heavy robots collapsing, chain clattering to the floor, motors powering down, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_collapse_02.wav","ElevenLabs Sound Effects v3 (generated)","Five heavy robots collapsing, chain clattering to the floor, motors powering down, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_collapse_03.wav","ElevenLabs Sound Effects v3 (generated)","Five heavy robots collapsing, chain clattering to the floor, motors powering down, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_klaxon_01.wav","ElevenLabs Sound Effects v3 (generated)","Short factory klaxon blast, deep, industrial, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_klaxon_02.wav","ElevenLabs Sound Effects v3 (generated)","Short factory klaxon blast, deep, industrial, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_klaxon_03.wav","ElevenLabs Sound Effects v3 (generated)","Short factory klaxon blast, deep, industrial, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_march_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Taut chain dragging and five heavy robots marching in step, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_march_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Taut chain dragging and five heavy robots marching in step, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_march_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Taut chain dragging and five heavy robots marching in step, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_regroup_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy chain rattling as robots regroup, metal footsteps, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_regroup_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy chain rattling as robots regroup, metal footsteps, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brigade_regroup_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy chain rattling as robots regroup, metal footsteps, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_charge_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body ram impact, metal against flesh, deep low thump, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_charge_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body ram impact, metal against flesh, deep low thump, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_charge_hit_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body ram impact, metal against flesh, deep low thump, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_charge_run_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy metal-shod footsteps charging fast on concrete, thundering, accelerating, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_charge_run_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy metal-shod footsteps charging fast on concrete, thundering, accelerating, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_charge_run_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy metal-shod footsteps charging fast on concrete, thundering, accelerating, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_charge_windup_01.wav","ElevenLabs Sound Effects v3 (generated)","Steam piston hiss and a heavy engine revving up, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_charge_windup_02.wav","ElevenLabs Sound Effects v3 (generated)","Steam piston hiss and a heavy engine revving up, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_death_01.wav","ElevenLabs Sound Effects v3 (generated)","trial round, accepted by the author","2026-12-11","task 47.7"
+"enemies/brute_death_02.wav","ElevenLabs Sound Effects v3 (generated)","trial round, accepted by the author","2026-12-11","task 47.7"
+"enemies/brute_death_03.wav","ElevenLabs Sound Effects v3 (generated)","trial round, accepted by the author","2026-12-11","task 47.7"
+"enemies/brute_grab_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy hydraulic clamp grabbing, metal jaws closing with a strain, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_grab_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy hydraulic clamp grabbing, metal jaws closing with a strain, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_jammed_01.wav","ElevenLabs Sound Effects v3 (generated)","Jammed hydraulic piston, stuttering hiss and grinding clunk, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_jammed_02.wav","ElevenLabs Sound Effects v3 (generated)","Jammed hydraulic piston, stuttering hiss and grinding clunk, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_jammed_03.wav","ElevenLabs Sound Effects v3 (generated)","Jammed hydraulic piston, stuttering hiss and grinding clunk, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_piston_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","trial round, accepted by the author","2026-12-11","task 47.7"
+"enemies/brute_piston_windup_01.wav","ElevenLabs Sound Effects v3 (generated)","trial round, accepted by the author","2026-12-11","task 47.7"
+"enemies/brute_slam_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy ground slam on concrete, deep low thud, short rumble and debris rattle, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_slam_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy ground slam on concrete, deep low thud, short rumble and debris rattle, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_slam_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy ground slam on concrete, deep low thud, short rumble and debris rattle, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_slam_windup_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy hydraulic pressure building up, deep rising mechanical groan, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_slam_windup_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy hydraulic pressure building up, deep rising mechanical groan, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_slam_windup_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy hydraulic pressure building up, deep rising mechanical groan, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_step_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy slow footsteps of a big machine-man, metal-shod boots on concrete, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_step_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy slow footsteps of a big machine-man, metal-shod boots on concrete, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_step_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy slow footsteps of a big machine-man, metal-shod boots on concrete, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_throw_down_01.wav","ElevenLabs Sound Effects v3 (generated)","Body slammed onto a concrete floor, heavy low thud and crunch, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_throw_down_02.wav","ElevenLabs Sound Effects v3 (generated)","Body slammed onto a concrete floor, heavy low thud and crunch, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_wall_crash_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body slamming into a concrete wall, deep thud, dull metal frame crunch, dust trickling, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/brute_wall_crash_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body slamming into a concrete wall, deep thud, dull metal frame crunch, dust trickling, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/ceiling_crack_01.wav","ElevenLabs Sound Effects v3 (generated)","Ceiling cracking, plaster dust trickling down, ominous creak, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/ceiling_crack_02.wav","ElevenLabs Sound Effects v3 (generated)","Ceiling cracking, plaster dust trickling down, ominous creak, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/chain_lash_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy chain lash, metal whip crack on a body, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/chain_lash_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy chain lash, metal whip crack on a body, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/chain_taut_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy chain snapping taut, links clanking, tension creak, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/chain_taut_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy chain snapping taut, links clanking, tension creak, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/chain_taut_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy chain snapping taut, links clanking, tension creak, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/chunk_land_01.wav","ElevenLabs Sound Effects v3 (generated)","Chunk of concrete and plaster falling onto the floor, heavy dull thud, debris scatter, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/chunk_land_02.wav","ElevenLabs Sound Effects v3 (generated)","Chunk of concrete and plaster falling onto the floor, heavy dull thud, debris scatter, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/chunk_land_03.wav","ElevenLabs Sound Effects v3 (generated)","Chunk of concrete and plaster falling onto the floor, heavy dull thud, debris scatter, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_charge_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body ram impact, dull low thump, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_charge_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body ram impact, dull low thump, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_charge_hit_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body ram impact, dull low thump, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_charge_run_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy running footsteps with a rattling metal bucket, fast, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_charge_run_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy running footsteps with a rattling metal bucket, fast, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_charge_run_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy running footsteps with a rattling metal bucket, fast, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_charge_windup_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy figure bracing to charge, creak and engine rev, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_charge_windup_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy figure bracing to charge, creak and engine rev, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_charge_windup_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy figure bracing to charge, creak and engine rev, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_mop_swing_01.wav","ElevenLabs Sound Effects v3 (generated)","trial round, accepted by the author","2026-12-11","task 47.7"
+"enemies/cleaner_mop_swing_02.wav","ElevenLabs Sound Effects v3 (generated)","trial round, accepted by the author","2026-12-11","task 47.7"
+"enemies/cleaner_mop_swing_03.wav","ElevenLabs Sound Effects v3 (generated)","trial round, accepted by the author","2026-12-11","task 47.7"
+"enemies/cleaner_slip_01.wav","ElevenLabs Sound Effects v3 (generated)","Wet skid on a tiled floor, squeak and splash, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_slip_02.wav","ElevenLabs Sound Effects v3 (generated)","Wet skid on a tiled floor, squeak and splash, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_slip_03.wav","ElevenLabs Sound Effects v3 (generated)","Wet skid on a tiled floor, squeak and splash, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_wall_crash_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body hitting a concrete wall, dull thud, metal bucket clattering, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_wall_crash_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body hitting a concrete wall, dull thud, metal bucket clattering, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cleaner_wall_crash_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body hitting a concrete wall, dull thud, metal bucket clattering, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cook_boil_throw_01.wav","ElevenLabs Sound Effects v3 (generated)","Bucket of water thrown hard, wet splashing whoosh, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cook_boil_throw_02.wav","ElevenLabs Sound Effects v3 (generated)","Bucket of water thrown hard, wet splashing whoosh, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cook_knives_throw_01.wav","ElevenLabs Sound Effects v3 (generated)","Fan of kitchen knives thrown, quick overlapping whooshes, no impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cook_knives_throw_02.wav","ElevenLabs Sound Effects v3 (generated)","Fan of kitchen knives thrown, quick overlapping whooshes, no impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cook_knives_throw_03.wav","ElevenLabs Sound Effects v3 (generated)","Fan of kitchen knives thrown, quick overlapping whooshes, no impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cook_ladle_01.wav","ElevenLabs Sound Effects v3 (generated)","Metal ladle strike, hollow pot clang, kitchen steel, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cook_ladle_02.wav","ElevenLabs Sound Effects v3 (generated)","Metal ladle strike, hollow pot clang, kitchen steel, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cook_ladle_03.wav","ElevenLabs Sound Effects v3 (generated)","Metal ladle strike, hollow pot clang, kitchen steel, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cook_ladle_slam_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy steel ladle slammed into a concrete floor, metal ring and low thud, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cook_ladle_slam_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy steel ladle slammed into a concrete floor, metal ring and low thud, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/cook_ladle_slam_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy steel ladle slammed into a concrete floor, metal ring and low thud, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_beam_charge_01.wav","ElevenLabs Sound Effects v3 (generated)","Rising high voltage charge whine, analog capacitor, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_beam_charge_02.wav","ElevenLabs Sound Effects v3 (generated)","Rising high voltage charge whine, analog capacitor, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_beam_charge_03.wav","ElevenLabs Sound Effects v3 (generated)","Rising high voltage charge whine, analog capacitor, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_beam_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Intense crackling energy beam sweeping, high voltage buzz, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_beam_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Intense crackling energy beam sweeping, high voltage buzz, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_beam_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Intense crackling energy beam sweeping, high voltage buzz, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_fall_01.wav","ElevenLabs Sound Effects v3 (generated)","Massive power down, transformers dying, electric hum winding down to silence, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_fall_02.wav","ElevenLabs Sound Effects v3 (generated)","Massive power down, transformers dying, electric hum winding down to silence, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_fall_03.wav","ElevenLabs Sound Effects v3 (generated)","Massive power down, transformers dying, electric hum winding down to silence, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_no_damage_01.wav","ElevenLabs Sound Effects v3 (generated)","Dull muffled clank against a force field, no damage, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_no_damage_02.wav","ElevenLabs Sound Effects v3 (generated)","Dull muffled clank against a force field, no damage, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/core_no_damage_03.wav","ElevenLabs Sound Effects v3 (generated)","Dull muffled clank against a force field, no damage, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/creep_windup_01.wav","ElevenLabs Sound Effects v3 (generated)","Short gritty scrape of a boot bracing on concrete, cloth rustle and a quiet metallic tick of blades, no whine, no squeal, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/creep_windup_02.wav","ElevenLabs Sound Effects v3 (generated)","Short gritty scrape of a boot bracing on concrete, cloth rustle and a quiet metallic tick of blades, no whine, no squeal, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/creep_windup_03.wav","ElevenLabs Sound Effects v3 (generated)","Short gritty scrape of a boot bracing on concrete, cloth rustle and a quiet metallic tick of blades, no whine, no squeal, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/docs_check_01.wav","ElevenLabs Sound Effects v3 (generated)","Paper rustle and a heavy rubber stamp thump, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/docs_check_02.wav","ElevenLabs Sound Effects v3 (generated)","Paper rustle and a heavy rubber stamp thump, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/docs_check_03.wav","ElevenLabs Sound Effects v3 (generated)","Paper rustle and a heavy rubber stamp thump, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/elite_shield_break_01.wav","ElevenLabs Sound Effects v3 (generated)","Metal energy shield shattering, crack and scattering shards, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/elite_shield_break_02.wav","ElevenLabs Sound Effects v3 (generated)","Metal energy shield shattering, crack and scattering shards, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/elite_shield_break_03.wav","ElevenLabs Sound Effects v3 (generated)","Metal energy shield shattering, crack and scattering shards, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/elite_spawn_01.wav","ElevenLabs Sound Effects v3 (generated)","Deep low impact hit with a short engine roar, ominous, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/elite_spawn_02.wav","ElevenLabs Sound Effects v3 (generated)","Deep low impact hit with a short engine roar, ominous, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/elite_spawn_03.wav","ElevenLabs Sound Effects v3 (generated)","Deep low impact hit with a short engine roar, ominous, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/enemy_fall_01.wav","ElevenLabs Sound Effects v3 (generated)","Body falling down a deep shaft, rush of air then a distant heavy thud, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/enemy_fall_02.wav","ElevenLabs Sound Effects v3 (generated)","Body falling down a deep shaft, rush of air then a distant heavy thud, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/enemy_fall_03.wav","ElevenLabs Sound Effects v3 (generated)","Body falling down a deep shaft, rush of air then a distant heavy thud, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/entry_knock_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy knock on a metal door from the other side, two dull bangs, muffled, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/entry_knock_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy knock on a metal door from the other side, two dull bangs, muffled, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fire_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Small fire burning on a concrete floor, crackling flames, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fire_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Small fire burning on a concrete floor, crackling flames, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fire_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Small fire burning on a concrete floor, crackling flames, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fixer_death_01.wav","ElevenLabs Sound Effects v3 (generated)","Metal antennas clattering down, short electric crackle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fixer_death_02.wav","ElevenLabs Sound Effects v3 (generated)","Metal antennas clattering down, short electric crackle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fixer_death_03.wav","ElevenLabs Sound Effects v3 (generated)","Metal antennas clattering down, short electric crackle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fixer_tune_01.wav","ElevenLabs Sound Effects v3 (generated)","Radio tuning static sweep, rising interference crackle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fixer_tune_02.wav","ElevenLabs Sound Effects v3 (generated)","Radio tuning static sweep, rising interference crackle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fixer_tune_03.wav","ElevenLabs Sound Effects v3 (generated)","Radio tuning static sweep, rising interference crackle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fixer_zone_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Low radio interference hum with faint static, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fixer_zone_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Low radio interference hum with faint static, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fixer_zone_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Low radio interference hum with faint static, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_aura_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Low heavy industrial hum, machine and body fused, throbbing, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_aura_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Low heavy industrial hum, machine and body fused, throbbing, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_aura_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Low heavy industrial hum, machine and body fused, throbbing, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_death_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy machine powering off, hum dropping out, final metal clunk, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_death_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy machine powering off, hum dropping out, final metal clunk, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_death_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy machine powering off, hum dropping out, final metal clunk, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_strike_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy machine arm sweep, whoosh and metal impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_strike_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy machine arm sweep, whoosh and metal impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_strike_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy machine arm sweep, whoosh and metal impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_windup_01.wav","ElevenLabs Sound Effects v3 (generated)","Strained mechanical groan of a machine arm winding up, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_windup_02.wav","ElevenLabs Sound Effects v3 (generated)","Strained mechanical groan of a machine arm winding up, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/fused_windup_03.wav","ElevenLabs Sound Effects v3 (generated)","Strained mechanical groan of a machine arm winding up, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/hot_bar_land_01.wav","ElevenLabs Sound Effects v3 (generated)","Red-hot steel bar thudding onto concrete, clang and sizzle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/hot_bar_land_02.wav","ElevenLabs Sound Effects v3 (generated)","Red-hot steel bar thudding onto concrete, clang and sizzle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/hot_bar_land_03.wav","ElevenLabs Sound Effects v3 (generated)","Red-hot steel bar thudding onto concrete, clang and sizzle, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_blow_01.wav","ElevenLabs Sound Effects v3 (generated)","Long metal arm swing, heavy whoosh and dull impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_blow_02.wav","ElevenLabs Sound Effects v3 (generated)","Long metal arm swing, heavy whoosh and dull impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_blow_03.wav","ElevenLabs Sound Effects v3 (generated)","Long metal arm swing, heavy whoosh and dull impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_death_01.wav","ElevenLabs Sound Effects v3 (generated)","Tall metal figure collapsing, joints clattering, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_death_02.wav","ElevenLabs Sound Effects v3 (generated)","Tall metal figure collapsing, joints clattering, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_death_03.wav","ElevenLabs Sound Effects v3 (generated)","Tall metal figure collapsing, joints clattering, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_raise_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy rubber stamp mechanism cocking, spring click, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_raise_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy rubber stamp mechanism cocking, spring click, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_raise_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy rubber stamp mechanism cocking, spring click, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_seal_01.wav","ElevenLabs Sound Effects v3 (generated)","Loud rubber stamp thump on paper with a short reject buzzer, analog, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_seal_02.wav","ElevenLabs Sound Effects v3 (generated)","Loud rubber stamp thump on paper with a short reject buzzer, analog, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_seal_03.wav","ElevenLabs Sound Effects v3 (generated)","Loud rubber stamp thump on paper with a short reject buzzer, analog, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_seal_fly_01.wav","ElevenLabs Sound Effects v3 (generated)","Short sharp whoosh of a small flying object, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_seal_fly_02.wav","ElevenLabs Sound Effects v3 (generated)","Short sharp whoosh of a small flying object, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/inspector_seal_fly_03.wav","ElevenLabs Sound Effects v3 (generated)","Short sharp whoosh of a small flying object, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/jumper_death_01.wav","ElevenLabs Sound Effects v3 (generated)","Light body falling, loose springs rattling, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/jumper_death_02.wav","ElevenLabs Sound Effects v3 (generated)","Light body falling, loose springs rattling, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/jumper_death_03.wav","ElevenLabs Sound Effects v3 (generated)","Light body falling, loose springs rattling, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/jumper_fall_01.wav","ElevenLabs Sound Effects v3 (generated)","Descending whistle of a heavy body falling from above, growing louder, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/jumper_fall_02.wav","ElevenLabs Sound Effects v3 (generated)","Descending whistle of a heavy body falling from above, growing louder, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/jumper_fall_03.wav","ElevenLabs Sound Effects v3 (generated)","Descending whistle of a heavy body falling from above, growing louder, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/jumper_land_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy landing impact on concrete, thud with metal crunch, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/jumper_land_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy landing impact on concrete, thud with metal crunch, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/jumper_leap_01.wav","ElevenLabs Sound Effects v3 (generated)","Springy launch, metal spring twang and rising whoosh, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/jumper_leap_02.wav","ElevenLabs Sound Effects v3 (generated)","Springy launch, metal spring twang and rising whoosh, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/jumper_leap_03.wav","ElevenLabs Sound Effects v3 (generated)","Springy launch, metal spring twang and rising whoosh, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/kamikaze_fuse_01.wav","ElevenLabs Sound Effects v3 (generated)","Relay clicking faster and faster, mechanical timer ticking, analog, no beeps, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/kamikaze_fuse_02.wav","ElevenLabs Sound Effects v3 (generated)","Relay clicking faster and faster, mechanical timer ticking, analog, no beeps, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/kamikaze_fuse_03.wav","ElevenLabs Sound Effects v3 (generated)","Relay clicking faster and faster, mechanical timer ticking, analog, no beeps, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/keys_flight_01.wav","ElevenLabs Sound Effects v3 (generated)","Big bunch of keys spinning through the air, jingling whoosh, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/keys_flight_02.wav","ElevenLabs Sound Effects v3 (generated)","Big bunch of keys spinning through the air, jingling whoosh, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/keys_flight_03.wav","ElevenLabs Sound Effects v3 (generated)","Big bunch of keys spinning through the air, jingling whoosh, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/keys_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy bunch of keys smacking a body, metal jingle hit, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/keys_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy bunch of keys smacking a body, metal jingle hit, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/knife_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","A kitchen knife stabbing into a wooden wall, sharp thunk and a short metallic ting, one hit only, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/knife_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","A kitchen knife stabbing into a wooden wall, sharp thunk and a short metallic ting, one hit only, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/knife_hit_03.wav","ElevenLabs Sound Effects v3 (generated)","A kitchen knife stabbing into a wooden wall, sharp thunk and a short metallic ting, one hit only, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_aim_01.wav","ElevenLabs Sound Effects v3 (generated)","Electric forklift motor spooling up, rising whine with a heavy clunk, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_aim_02.wav","ElevenLabs Sound Effects v3 (generated)","Electric forklift motor spooling up, rising whine with a heavy clunk, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_aim_03.wav","ElevenLabs Sound Effects v3 (generated)","Electric forklift motor spooling up, rising whine with a heavy clunk, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_crash_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy forklift crashing head-on into concrete, metal crunch and dust, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_crash_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy forklift crashing head-on into concrete, metal crunch and dust, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_crash_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy forklift crashing head-on into concrete, metal crunch and dust, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_death_01.wav","ElevenLabs Sound Effects v3 (generated)","Electric machine dying, motor whine winding down, heavy metal settling, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_death_02.wav","ElevenLabs Sound Effects v3 (generated)","Electric machine dying, motor whine winding down, heavy metal settling, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_death_03.wav","ElevenLabs Sound Effects v3 (generated)","Electric machine dying, motor whine winding down, heavy metal settling, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","Steel forks slamming into a body, heavy metal impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","Steel forks slamming into a body, heavy metal impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_hit_03.wav","ElevenLabs Sound Effects v3 (generated)","Steel forks slamming into a body, heavy metal impact, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_lift_01.wav","ElevenLabs Sound Effects v3 (generated)","Hydraulic forks lifting with a whine, then a body dropped hard on concrete, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_lift_02.wav","ElevenLabs Sound Effects v3 (generated)","Hydraulic forks lifting with a whine, then a body dropped hard on concrete, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_lift_03.wav","ElevenLabs Sound Effects v3 (generated)","Hydraulic forks lifting with a whine, then a body dropped hard on concrete, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_ram_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy forklift ramming forward, electric motor roar and rattling steel forks, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_ram_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy forklift ramming forward, electric motor roar and rattling steel forks, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_ram_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy forklift ramming forward, electric motor roar and rattling steel forks, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_skid_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy machine skidding to a stop, rubber squeal and metal scrape, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_skid_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy machine skidding to a stop, rubber squeal and metal scrape, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/loader_skid_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy machine skidding to a stop, rubber squeal and metal scrape, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/phantom_appear_01.wav","ElevenLabs Sound Effects v3 (generated)","Ghostly whisper dissolving into digital glitch crackle, short, eerie, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/phantom_appear_02.wav","ElevenLabs Sound Effects v3 (generated)","Ghostly whisper dissolving into digital glitch crackle, short, eerie, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/phantom_appear_03.wav","ElevenLabs Sound Effects v3 (generated)","Ghostly whisper dissolving into digital glitch crackle, short, eerie, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/phantom_death_01.wav","ElevenLabs Sound Effects v3 (generated)","Body falling apart into digital static noise, glitch fade out, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/phantom_death_02.wav","ElevenLabs Sound Effects v3 (generated)","Body falling apart into digital static noise, glitch fade out, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/phantom_death_03.wav","ElevenLabs Sound Effects v3 (generated)","Body falling apart into digital static noise, glitch fade out, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/rivet_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","A single small steel rivet striking concrete hard, sharp metallic ping and tick, one hit only, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/rivet_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","A single small steel rivet striking concrete hard, sharp metallic ping and tick, one hit only, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/rivet_hit_03.wav","ElevenLabs Sound Effects v3 (generated)","A single small steel rivet striking concrete hard, sharp metallic ping and tick, one hit only, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/robot_power_down_01.wav","ElevenLabs Sound Effects v3 (generated)","Robot powering down with a stutter, servo whine dropping, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/robot_power_down_02.wav","ElevenLabs Sound Effects v3 (generated)","Robot powering down with a stutter, servo whine dropping, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/robot_power_down_03.wav","ElevenLabs Sound Effects v3 (generated)","Robot powering down with a stutter, servo whine dropping, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shield_block_01.wav","ElevenLabs Sound Effects v3 (generated)","Punch hitting a metal energy shield, bright clang with a hum, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shield_block_02.wav","ElevenLabs Sound Effects v3 (generated)","Punch hitting a metal energy shield, bright clang with a hum, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shield_block_03.wav","ElevenLabs Sound Effects v3 (generated)","Punch hitting a metal energy shield, bright clang with a hum, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shield_break_01.wav","ElevenLabs Sound Effects v3 (generated)","Amber energy shield shattering, glassy crack and electric hum dropping out, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shield_break_02.wav","ElevenLabs Sound Effects v3 (generated)","Amber energy shield shattering, glassy crack and electric hum dropping out, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shield_break_03.wav","ElevenLabs Sound Effects v3 (generated)","Amber energy shield shattering, glassy crack and electric hum dropping out, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shift_bell_01.wav","ElevenLabs Sound Effects v3 (generated)","Old factory shift bell ringing, analog, short, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shift_bell_02.wav","ElevenLabs Sound Effects v3 (generated)","Old factory shift bell ringing, analog, short, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shift_bell_03.wav","ElevenLabs Sound Effects v3 (generated)","Old factory shift bell ringing, analog, short, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shock_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavier punch to the body with a short electric motor whirr, metallic, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shock_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavier punch to the body with a short electric motor whirr, metallic, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shooter_aim_01.wav","ElevenLabs Sound Effects v3 (generated)","Pneumatic rivet gun pressurizing, short compressor whine and click, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shooter_aim_02.wav","ElevenLabs Sound Effects v3 (generated)","Pneumatic rivet gun pressurizing, short compressor whine and click, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shooter_aim_03.wav","ElevenLabs Sound Effects v3 (generated)","Pneumatic rivet gun pressurizing, short compressor whine and click, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shooter_death_01.wav","ElevenLabs Sound Effects v3 (generated)","Body falling, a metal rivet gun clattering on the floor, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shooter_death_02.wav","ElevenLabs Sound Effects v3 (generated)","Body falling, a metal rivet gun clattering on the floor, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/shooter_death_03.wav","ElevenLabs Sound Effects v3 (generated)","Body falling, a metal rivet gun clattering on the floor, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/support_aura_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Soft steady electric hum of a medical device, warm, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/support_aura_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Soft steady electric hum of a medical device, warm, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/support_aura_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Soft steady electric hum of a medical device, warm, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/support_death_01.wav","ElevenLabs Sound Effects v3 (generated)","Electric hum cut off by a sharp pop and a short static burst, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/support_death_02.wav","ElevenLabs Sound Effects v3 (generated)","Electric hum cut off by a sharp pop and a short static burst, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/support_death_03.wav","ElevenLabs Sound Effects v3 (generated)","Electric hum cut off by a sharp pop and a short static burst, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/trash_chute_fall_01.wav","ElevenLabs Sound Effects v3 (generated)","Body tumbling down a metal trash chute, rumbling clatter fading away, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/trash_chute_fall_02.wav","ElevenLabs Sound Effects v3 (generated)","Body tumbling down a metal trash chute, rumbling clatter fading away, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/trash_chute_fall_03.wav","ElevenLabs Sound Effects v3 (generated)","Body tumbling down a metal trash chute, rumbling clatter fading away, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/trio_persona_change_01.wav","ElevenLabs Sound Effects v3 (generated)","trial round, accepted by the author","2026-12-11","task 47.7"
+"enemies/trio_persona_change_02.wav","ElevenLabs Sound Effects v3 (generated)","trial round, accepted by the author","2026-12-11","task 47.7"
+"enemies/wall_slam_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body slammed into a concrete wall, deep thud with crunch, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/wall_slam_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body slammed into a concrete wall, deep thud with crunch, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/wall_slam_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy body slammed into a concrete wall, deep thud with crunch, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/welder_beam_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Electric arc welding crackle and buzz, steady, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/welder_beam_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Electric arc welding crackle and buzz, steady, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/welder_beam_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Electric arc welding crackle and buzz, steady, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/welder_death_01.wav","ElevenLabs Sound Effects v3 (generated)","Body falling, gas cylinder hissing out, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/welder_death_02.wav","ElevenLabs Sound Effects v3 (generated)","Body falling, gas cylinder hissing out, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/welder_ignite_01.wav","ElevenLabs Sound Effects v3 (generated)","Welding torch ignition, gas pop and rising hiss, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/welder_ignite_02.wav","ElevenLabs Sound Effects v3 (generated)","Welding torch ignition, gas pop and rising hiss, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/welder_ignite_03.wav","ElevenLabs Sound Effects v3 (generated)","Welding torch ignition, gas pop and rising hiss, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/wet_spots_slap_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy wet mop swung hard through the air, swoosh with water spray flicking off (reads as a wet slap)","2026-12-11","task 47.7"
+"enemies/wet_spots_slap_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy wet mop swung hard through the air, swoosh with water spray flicking off (reads as a wet slap)","2026-12-11","task 47.7"
+"enemies/wet_steps_01.wav","ElevenLabs Sound Effects v3 (generated)","Footsteps in a shallow puddle, splashing, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/wet_steps_02.wav","ElevenLabs Sound Effects v3 (generated)","Footsteps in a shallow puddle, splashing, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/wet_steps_03.wav","ElevenLabs Sound Effects v3 (generated)","Footsteps in a shallow puddle, splashing, dry close-mic, no music, no voice","2026-12-11","task 47.7"
+"enemies/whistle_01.wav","ElevenLabs Sound Effects v3 (generated)","Sharp shrill referee whistle, one long blast, dry close-mic, no music","2026-12-11","task 47.7"
+"enemies/whistle_02.wav","ElevenLabs Sound Effects v3 (generated)","Sharp shrill referee whistle, one long blast, dry close-mic, no music","2026-12-11","task 47.7"
+"enemies/whistle_03.wav","ElevenLabs Sound Effects v3 (generated)","Sharp shrill referee whistle, one long blast, dry close-mic, no music","2026-12-11","task 47.7"
+"ambience/amb_flats_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Old apartment heard through the wall, muffled radio, refrigerator hum, ticking clock, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_flats_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Old apartment heard through the wall, muffled radio, refrigerator hum, ticking clock, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_flats_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Old apartment heard through the wall, muffled radio, refrigerator hum, ticking clock, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_house_hum_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Low constant electrical transformer hum with occasional distant relay clicks, old concrete building infrastructure, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_house_hum_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Low constant electrical transformer hum with occasional distant relay clicks, old concrete building infrastructure, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_house_hum_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Low constant electrical transformer hum with occasional distant relay clicks, old concrete building infrastructure, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_roof_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Night wind on a high rooftop, gusts, distant city hum, cables humming, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_roof_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Night wind on a high rooftop, gusts, distant city hum, cables humming, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_roof_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Night wind on a high rooftop, gusts, distant city hum, cables humming, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_shelter_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Quiet basement shelter room tone, low electrical hum, slow water dripping, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_shelter_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Quiet basement shelter room tone, low electrical hum, slow water dripping, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_shelter_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Quiet basement shelter room tone, low electrical hum, slow water dripping, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_stairwell_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Large concrete stairwell room tone, cold draft, distant muffled footsteps and a faraway door, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_stairwell_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Large concrete stairwell room tone, cold draft, distant muffled footsteps and a faraway door, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_stairwell_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Large concrete stairwell room tone, cold draft, distant muffled footsteps and a faraway door, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_vent_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Inside a metal ventilation duct, steady low air flow hum and faint fan vibration, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_vent_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Inside a metal ventilation duct, steady low air flow hum and faint fan vibration, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_vent_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Inside a metal ventilation duct, steady low air flow hum and faint fan vibration, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_workshops_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Distant factory floor, heavy machines thumping slowly, hiss of steam, far away metal clangs, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_workshops_loop_02.wav","ElevenLabs Sound Effects v3 (generated)","Distant factory floor, heavy machines thumping slowly, hiss of steam, far away metal clangs, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"ambience/amb_workshops_loop_03.wav","ElevenLabs Sound Effects v3 (generated)","Distant factory floor, heavy machines thumping slowly, hiss of steam, far away metal clangs, seamless loop, no music, no voice","2026-12-11","task 47.7"
+"hero/hero_death_01.wav","ElevenLabs Sound Effects v3 (generated)","Body collapsing to the floor, a heavy metal prosthetic arm clanging on concrete, no glass, no music, no voice","2026-12-11","task 47.7"
+"hero/hero_death_02.wav","ElevenLabs Sound Effects v3 (generated)","Body collapsing to the floor, a heavy metal prosthetic arm clanging on concrete, no glass, no music, no voice","2026-12-11","task 47.7"
+"hero/hero_death_03.wav","ElevenLabs Sound Effects v3 (generated)","Body collapsing to the floor, a heavy metal prosthetic arm clanging on concrete, no glass, no music, no voice","2026-12-11","task 47.7"
+"hero/hero_heal_01.wav","ElevenLabs Sound Effects v3 (generated)","Medical auto-injector hiss, short pressurized injection, then a quiet relieved exhale, dry close-mic, no music, no words","2026-12-11","task 47.7"
+"hero/hero_heal_02.wav","ElevenLabs Sound Effects v3 (generated)","Medical auto-injector hiss, short pressurized injection, then a quiet relieved exhale, dry close-mic, no music, no words","2026-12-11","task 47.7"
+"hero/hero_heal_03.wav","ElevenLabs Sound Effects v3 (generated)","Medical auto-injector hiss, short pressurized injection, then a quiet relieved exhale, dry close-mic, no music, no words","2026-12-11","task 47.7"
+"psychosis/psy_breakdown_01.wav","ElevenLabs Sound Effects v3 (generated)","Rising overwhelming low drone, everything becomes muffled as if underwater, high pitched ringing, no music, no voice","2026-12-11","task 47.7"
+"psychosis/psy_breakdown_02.wav","ElevenLabs Sound Effects v3 (generated)","Rising overwhelming low drone, everything becomes muffled as if underwater, high pitched ringing, no music, no voice","2026-12-11","task 47.7"
+"psychosis/psy_breakdown_03.wav","ElevenLabs Sound Effects v3 (generated)","Rising overwhelming low drone, everything becomes muffled as if underwater, high pitched ringing, no music, no voice","2026-12-11","task 47.7"
+"psychosis/psy_threshold_01.wav","ElevenLabs Sound Effects v3 (generated)","Sudden muffled audio dropout followed by a deep low thud, disorienting, short, no music, no voice","2026-12-11","task 47.7"
+"psychosis/psy_threshold_02.wav","ElevenLabs Sound Effects v3 (generated)","Sudden muffled audio dropout followed by a deep low thud, disorienting, short, no music, no voice","2026-12-11","task 47.7"
+"psychosis/psy_threshold_03.wav","ElevenLabs Sound Effects v3 (generated)","Sudden muffled audio dropout followed by a deep low thud, disorienting, short, no music, no voice","2026-12-11","task 47.7"
+"hero/fist_swing_01.wav","ElevenLabs Sound Effects v3 (generated)","Short heavy whoosh of an iron fist swinging through the air, no impact, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"hero/fist_swing_02.wav","ElevenLabs Sound Effects v3 (generated)","Short heavy whoosh of an iron fist swinging through the air, no impact, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"hero/fist_swing_03.wav","ElevenLabs Sound Effects v3 (generated)","Short heavy whoosh of an iron fist swinging through the air, no impact, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"hero/strike_uncharged_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy iron fist strike with a pneumatic piston exhale and a solid body impact, one hit only, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"hero/strike_uncharged_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy iron fist strike with a pneumatic piston exhale and a solid body impact, one hit only, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"hero/dash_01.wav","ElevenLabs Sound Effects v3 (generated)","Short electric snap and crackle, a body vanishing in a burst of static, very short, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"hero/dash_02.wav","ElevenLabs Sound Effects v3 (generated)","Short electric snap and crackle, a body vanishing in a burst of static, very short, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"hero/dash_appear_01.wav","ElevenLabs Sound Effects v3 (generated)","Short electric click and a soft static pop, a body reappearing, very short, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"hero/dash_appear_02.wav","ElevenLabs Sound Effects v3 (generated)","Short electric click and a soft static pop, a body reappearing, very short, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"hero/dash_appear_03.wav","ElevenLabs Sound Effects v3 (generated)","Short electric click and a soft static pop, a body reappearing, very short, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/charge_tick_01.wav","ElevenLabs Sound Effects v3 (generated)","Quiet single ratchet click of a revolver cylinder, short, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/charge_tick_02.wav","ElevenLabs Sound Effects v3 (generated)","Quiet single ratchet click of a revolver cylinder, short, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/drum_ready_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy revolver hammer cocking, then a short low electric charge hum ending abruptly, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/shot_wave_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy mechanical cylinder clunk followed by a deep low shockwave boom, gritty analog, not cartoonish, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/shot_wave_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy mechanical cylinder clunk followed by a deep low shockwave boom, gritty analog, not cartoonish, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/misfire_01.wav","ElevenLabs Sound Effects v3 (generated)","Dry empty click of a revolver misfire, no echo, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/misfire_02.wav","ElevenLabs Sound Effects v3 (generated)","Dry empty click of a revolver misfire, no echo, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/q_spin_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy ratchet spinning a revolver cylinder one full turn, mechanical clicks, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/q_spin_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy ratchet spinning a revolver cylinder one full turn, mechanical clicks, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/cursed_shot_01.wav","ElevenLabs Sound Effects v3 (generated)","Revolver mechanism clunk, then a distorted heavy energy blast with a warped pitch-bending tail, analog glitch, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/synth_blast_01.wav","ElevenLabs Sound Effects v3 (generated)","Deep interior explosion, heavy low boom and rumble, debris settling, not cartoonish, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/canister_shot_01.wav","ElevenLabs Sound Effects v3 (generated)","Burst of flammable liquid igniting, fire whoosh and a low flame roar, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/canister_shot_02.wav","ElevenLabs Sound Effects v3 (generated)","Burst of flammable liquid igniting, fire whoosh and a low flame roar, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/bottle_break_01.wav","ElevenLabs Sound Effects v3 (generated)","Glass bottle smashing on concrete, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/lunge_shot_01.wav","ElevenLabs Sound Effects v3 (generated)","Rising whoosh of a body launched forward, ending in a heavy punch impact, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/jam_shot_01.wav","ElevenLabs Sound Effects v3 (generated)","Harsh burst of radio static and electrical interference with a sharp electric pop, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/bolt_shot_01.wav","ElevenLabs Sound Effects v3 (generated)","Chain lightning, crackling electric arcs jumping quickly between targets, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/casing_shot_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy metal plates clanking shut around a body and a low steady force field hum, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/ram_shot_01.wav","ElevenLabs Sound Effects v3 (generated)","Hydraulic ram punch launching forward, heavy pneumatic thrust and a metal impact, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/coupling_shot_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy metal coupling clanking shut with a short electric surge, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/spawn_mark_01.wav","ElevenLabs Sound Effects v3 (generated)","Rising electrical hum from under the floor, analog transformer buzz building up, ends abruptly, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/spawn_mark_02.wav","ElevenLabs Sound Effects v3 (generated)","Rising electrical hum from under the floor, analog transformer buzz building up, ends abruptly, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/creep_death_01.wav","ElevenLabs Sound Effects v3 (generated)","Bone crunch and a light body dropping onto concrete, short, no voice, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/creep_death_02.wav","ElevenLabs Sound Effects v3 (generated)","Bone crunch and a light body dropping onto concrete, short, no voice, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/creep_death_03.wav","ElevenLabs Sound Effects v3 (generated)","Bone crunch and a light body dropping onto concrete, short, no voice, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/creep_death_04.wav","ElevenLabs Sound Effects v3 (generated)","Bone crunch and a light body dropping onto concrete, short, no voice, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/brute_armor_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","Fist hitting a thick steel armor plate, dull useless clang, one hit only, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/brute_armor_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","Fist hitting a thick steel armor plate, dull useless clang, one hit only, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/welder_sizzle_01.wav","ElevenLabs Sound Effects v3 (generated)","Hot welding arc sizzling on metal, crackling burn, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/welder_sizzle_02.wav","ElevenLabs Sound Effects v3 (generated)","Hot welding arc sizzling on metal, crackling burn, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/kamikaze_blast_01.wav","ElevenLabs Sound Effects v3 (generated)","Short powerful explosion in a concrete room, deep boom and debris, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"enemies/kamikaze_blast_02.wav","ElevenLabs Sound Effects v3 (generated)","Short powerful explosion in a concrete room, deep boom and debris, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"drum/cursed_next_01.wav","ElevenLabs Sound Effects v3 (generated)","Low distorted ominous drone, subtle detuned hum, unsettling, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7c"
+"hero/hurt_01.wav","ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath","fist_hit thud + implant_crackle + breath_teeth/winded/gasp","2026-12-11","task 47.7c"
+"hero/hurt_02.wav","ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath","fist_hit thud + implant_crackle + breath_teeth/winded/gasp","2026-12-11","task 47.7c"
+"hero/hurt_03.wav","ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath","fist_hit thud + implant_crackle + breath_teeth/winded/gasp","2026-12-11","task 47.7c"
+"hero/hurt_04.wav","ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath","fist_hit thud + implant_crackle + breath_teeth/winded/gasp","2026-12-11","task 47.7c"
+"hero/hurt_05.wav","ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath","fist_hit thud + implant_crackle + breath_teeth/winded/gasp","2026-12-11","task 47.7c"
+"hero/hurt_06.wav","ElevenLabs Sound Effects v3 (generated), layered: punch thud + implant crackle + breath","fist_hit thud + implant_crackle + breath_teeth/winded/gasp","2026-12-11","task 47.7c"
+"drum/synth_shot_01.wav","ElevenLabs Sound Effects v3 (generated), edited","reversed: Powerful vacuum implosion, air, dust and debris sucked inward toward one point (played in reverse, 1.5 s, into the blast)","2026-12-11","task 47.7c"
+"drum/synth_shot_02.wav","ElevenLabs Sound Effects v3 (generated), edited","same, take 2","2026-12-11","task 47.7c"
+"drum/synth_shot_03.wav","ElevenLabs Sound Effects v3 (generated), edited","same, take 3","2026-12-11","task 47.7c"
+"enemies/shooter_burst_01.wav","ElevenLabs Sound Effects v3 (generated), edited","built from six single shots 0.15 s apart: A single pneumatic rivet gun shot, sharp compressed-air bang with a metallic snap","2026-12-11","task 47.7c"
+"enemies/shooter_burst_02.wav","ElevenLabs Sound Effects v3 (generated), edited","same, burst 2","2026-12-11","task 47.7c"
+"enemies/shooter_burst_03.wav","ElevenLabs Sound Effects v3 (generated), edited","same, burst 3","2026-12-11","task 47.7c"
+"hero/finisher_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy iron fist final blow to a body, deep thud with bone crunch, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/finisher_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy iron fist final blow to a body, deep thud with bone crunch, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/finisher_hit_03.wav","ElevenLabs Sound Effects v3 (generated)","Heavy iron fist final blow to a body, deep thud with bone crunch, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/rest_sigh_01.wav","ElevenLabs Sound Effects v3 (generated)","Long calm relieved exhale with a fading low hum, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/hero_fall_01.wav","ElevenLabs Sound Effects v3 (generated)","Body falling down a shaft, rush of air then a heavy distant thud, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/hero_stun_01.wav","ElevenLabs Sound Effects v3 (generated)","Short electric buzz of a servo arm glitching with ringing in the ears, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/hero_stun_02.wav","ElevenLabs Sound Effects v3 (generated)","Short electric buzz of a servo arm glitching with ringing in the ears, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/hero_seized_01.wav","ElevenLabs Sound Effects v3 (generated)","Body grabbed by a hydraulic clamp, cloth and metal squeeze, short, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/strike_broken_01.wav","ElevenLabs Sound Effects v3 (generated)","Pneumatic piston cut short with a sputtering hiss, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/strike_broken_02.wav","ElevenLabs Sound Effects v3 (generated)","Pneumatic piston cut short with a sputtering hiss, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/scrap_pick_01.wav","ElevenLabs Sound Effects v3 (generated)","Handful of scrap metal pieces dropped into a canvas bag, metallic clinks, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/scrap_pick_02.wav","ElevenLabs Sound Effects v3 (generated)","Handful of scrap metal pieces dropped into a canvas bag, metallic clinks, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/note_pick_01.wav","ElevenLabs Sound Effects v3 (generated)","Folded paper note picked up, crisp paper rustle, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/note_pick_02.wav","ElevenLabs Sound Effects v3 (generated)","Folded paper note picked up, crisp paper rustle, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/module_pick_01.wav","ElevenLabs Sound Effects v3 (generated)","Small metal module picked up, latch click and short electric hum, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/module_pick_02.wav","ElevenLabs Sound Effects v3 (generated)","Small metal module picked up, latch click and short electric hum, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/casing_absorb_01.wav","ElevenLabs Sound Effects v3 (generated)","Blow absorbed by metal armor plates, dull clank with a low force field hum, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/casing_absorb_02.wav","ElevenLabs Sound Effects v3 (generated)","Blow absorbed by metal armor plates, dull clank with a low force field hum, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/casing_absorb_03.wav","ElevenLabs Sound Effects v3 (generated)","Blow absorbed by metal armor plates, dull clank with a low force field hum, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/screen_block_01.wav","ElevenLabs Sound Effects v3 (generated)","Punch stopped by an energy screen, bright clang with the hum cutting out, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/screen_block_02.wav","ElevenLabs Sound Effects v3 (generated)","Punch stopped by an energy screen, bright clang with the hum cutting out, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/drum_denied_01.wav","ElevenLabs Sound Effects v3 (generated)","Dry ratchet click of an unready revolver cylinder, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/drum_denied_02.wav","ElevenLabs Sound Effects v3 (generated)","Dry ratchet click of an unready revolver cylinder, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/ram_cast_01.wav","ElevenLabs Sound Effects v3 (generated)","Hydraulic launch thrust with a roaring rush of air, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/ram_cast_02.wav","ElevenLabs Sound Effects v3 (generated)","Hydraulic launch thrust with a roaring rush of air, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/uppercut_cast_01.wav","ElevenLabs Sound Effects v3 (generated)","Rising heavy uppercut whoosh with a body launched upward, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/uppercut_cast_02.wav","ElevenLabs Sound Effects v3 (generated)","Rising heavy uppercut whoosh with a body launched upward, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/rage_cast_01.wav","ElevenLabs Sound Effects v3 (generated)","Servo motors spinning up to overdrive, mechanical roar, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/rewind_cast_01.wav","ElevenLabs Sound Effects v3 (generated)","Magnetic tape rewinding fast with a reel stop click, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/decoy_cast_01.wav","ElevenLabs Sound Effects v3 (generated)","Old film projector lamp buzzing on with a soft electric flicker, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/slowtime_cast_01.wav","ElevenLabs Sound Effects v3 (generated)","Tape slowing down, pitch sliding deep, time stretching, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/slowtime_end_01.wav","ElevenLabs Sound Effects v3 (generated)","Tape speeding back up to normal, pitch rising, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/arson_fire_01.wav","ElevenLabs Sound Effects v3 (generated)","Kerosene fire burning on a concrete floor, crackling flames, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/kinetic_wave_01.wav","ElevenLabs Sound Effects v3 (generated)","Low concussive air shockwave thump, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/kinetic_wave_02.wav","ElevenLabs Sound Effects v3 (generated)","Low concussive air shockwave thump, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/chapaev_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","Two heavy bodies colliding, dull meaty thump, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/chapaev_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","Two heavy bodies colliding, dull meaty thump, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/chapaev_hit_03.wav","ElevenLabs Sound Effects v3 (generated)","Two heavy bodies colliding, dull meaty thump, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/neverov_armed_01.wav","ElevenLabs Sound Effects v3 (generated)","Distorted low electric charge humming up in a metal arm, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/counter_stun_01.wav","ElevenLabs Sound Effects v3 (generated)","Sharp electric pop of a stun discharge, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/counter_stun_02.wav","ElevenLabs Sound Effects v3 (generated)","Sharp electric pop of a stun discharge, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/thorns_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","Short electric zap of metal spikes, biting crackle, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/thorns_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","Short electric zap of metal spikes, biting crackle, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/thermo_splash_01.wav","ElevenLabs Sound Effects v3 (generated)","Hot water splash with a sharp sizzle, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/thermo_splash_02.wav","ElevenLabs Sound Effects v3 (generated)","Hot water splash with a sharp sizzle, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/watch_call_01.wav","ElevenLabs Sound Effects v3 (generated)","Short brass whistle blow from a building warden, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/plan_full_01.wav","ElevenLabs Sound Effects v3 (generated)","Old factory bell ring, short, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/cursed_unseal_01.wav","ElevenLabs Sound Effects v3 (generated)","Metal seal snapping open with a warped distorted hum, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/module_install_01.wav","ElevenLabs Sound Effects v3 (generated)","Metal latch locking a module into a revolver chamber, short hum, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"drum/module_install_02.wav","ElevenLabs Sound Effects v3 (generated)","Metal latch locking a module into a revolver chamber, short hum, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/module_scrap_01.wav","ElevenLabs Sound Effects v3 (generated)","Small metal part tossed onto a scrap pile, clatter, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/module_scrap_02.wav","ElevenLabs Sound Effects v3 (generated)","Small metal part tossed onto a scrap pile, clatter, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/chamber_swap_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy ratchet turning a revolver cylinder one step, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/chamber_swap_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy ratchet turning a revolver cylinder one step, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/chamber_pick_01.wav","ElevenLabs Sound Effects v3 (generated)","Detent click of a revolver chamber locking, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/chamber_pick_02.wav","ElevenLabs Sound Effects v3 (generated)","Detent click of a revolver chamber locking, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_wood_01.wav","ElevenLabs Sound Effects v3 (generated)","Wooden furniture smashing, splintering planks, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_wood_02.wav","ElevenLabs Sound Effects v3 (generated)","Wooden furniture smashing, splintering planks, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_wood_03.wav","ElevenLabs Sound Effects v3 (generated)","Wooden furniture smashing, splintering planks, no glass, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_glass_01.wav","ElevenLabs Sound Effects v3 (generated)","Glass bottles and jars shattering, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_glass_02.wav","ElevenLabs Sound Effects v3 (generated)","Glass bottles and jars shattering, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_glass_03.wav","ElevenLabs Sound Effects v3 (generated)","Glass bottles and jars shattering, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_metal_01.wav","ElevenLabs Sound Effects v3 (generated)","Metal bucket and pipe knocked over, clanging, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_metal_02.wav","ElevenLabs Sound Effects v3 (generated)","Metal bucket and pipe knocked over, clanging, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_metal_03.wav","ElevenLabs Sound Effects v3 (generated)","Metal bucket and pipe knocked over, clanging, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_ceramic_01.wav","ElevenLabs Sound Effects v3 (generated)","Ceramic plates and a sink breaking, scattering shards, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_ceramic_02.wav","ElevenLabs Sound Effects v3 (generated)","Ceramic plates and a sink breaking, scattering shards, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_ceramic_03.wav","ElevenLabs Sound Effects v3 (generated)","Ceramic plates and a sink breaking, scattering shards, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_concrete_01.wav","ElevenLabs Sound Effects v3 (generated)","Concrete slab breaking, deep low dull thud with rubble, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/break_concrete_02.wav","ElevenLabs Sound Effects v3 (generated)","Concrete slab breaking, deep low dull thud with rubble, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/panel_shock_01.wav","ElevenLabs Sound Effects v3 (generated)","Electrical panel short circuit, loud spark zap, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/pipe_hiss_01.wav","ElevenLabs Sound Effects v3 (generated)","Steam pipe hissing louder, pressure building, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/pipe_jet_01.wav","ElevenLabs Sound Effects v3 (generated)","Violent steam jet blasting from a broken pipe, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/pipe_jet_02.wav","ElevenLabs Sound Effects v3 (generated)","Violent steam jet blasting from a broken pipe, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/barrel_blast_01.wav","ElevenLabs Sound Effects v3 (generated)","Gas cylinder explosion in a concrete room, deep blast with metal debris, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/barrel_blast_02.wav","ElevenLabs Sound Effects v3 (generated)","Gas cylinder explosion in a concrete room, deep blast with metal debris, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/press_hiss_01.wav","ElevenLabs Sound Effects v3 (generated)","Industrial hydraulic press hiss / heavy press plate slamming down, metal impact, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/press_hiss_02.wav","ElevenLabs Sound Effects v3 (generated)","Industrial hydraulic press hiss / heavy press plate slamming down, metal impact, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/press_slam_01.wav","ElevenLabs Sound Effects v3 (generated)","Industrial hydraulic press hiss / heavy press plate slamming down, metal impact, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/press_slam_02.wav","ElevenLabs Sound Effects v3 (generated)","Industrial hydraulic press hiss / heavy press plate slamming down, metal impact, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/room_clear_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy door locks releasing with a metal clunk, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/door_wood_01.wav","ElevenLabs Sound Effects v3 (generated)","Old wooden door creaking open, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/door_wood_02.wav","ElevenLabs Sound Effects v3 (generated)","Old wooden door creaking open, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/door_stairs_01.wav","ElevenLabs Sound Effects v3 (generated)","Footsteps climbing concrete stairs in a stairwell, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/vent_grate_01.wav","ElevenLabs Sound Effects v3 (generated)","Metal vent grate pulled off, rattling clank, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/lift_hum_01.wav","ElevenLabs Sound Effects v3 (generated)","Freight elevator motor hum / elevator cage passing with a metal clang / cable joint thud, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/lift_pass_01.wav","ElevenLabs Sound Effects v3 (generated)","Freight elevator motor hum / elevator cage passing with a metal clang / cable joint thud, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/lift_thud_01.wav","ElevenLabs Sound Effects v3 (generated)","Freight elevator motor hum / elevator cage passing with a metal clang / cable joint thud, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/decree_on_01.wav","ElevenLabs Sound Effects v3 (generated)","Old soviet wall radio switching on with static hiss, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/flood_loop_01.wav","ElevenLabs Sound Effects v3 (generated)","Shallow flood water lapping in a room, seamless loop, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"world/wave_start_01.wav","ElevenLabs Sound Effects v3 (generated)","Short analog alarm buzzer, relay click, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/card_hover_01.wav","ElevenLabs Sound Effects v3 (generated)","Small toggle switch click, quiet, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/card_pick_01.wav","ElevenLabs Sound Effects v3 (generated)","Heavy relay click with a short electric hum, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/card_pick_02.wav","ElevenLabs Sound Effects v3 (generated)","Heavy relay click with a short electric hum, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/shop_buy_01.wav","ElevenLabs Sound Effects v3 (generated)","Wooden abacus beads clacking with a stamp thump, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/shop_buy_02.wav","ElevenLabs Sound Effects v3 (generated)","Wooden abacus beads clacking with a stamp thump, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/shop_denied_01.wav","ElevenLabs Sound Effects v3 (generated)","Dull rejected button click, low buzz, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/notebook_page_01.wav","ElevenLabs Sound Effects v3 (generated)","Notebook page turning, paper, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/notebook_page_02.wav","ElevenLabs Sound Effects v3 (generated)","Notebook page turning, paper, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/task_done_01.wav","ElevenLabs Sound Effects v3 (generated)","Short old school bell ring, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/menu_move_01.wav","ElevenLabs Sound Effects v3 (generated)","Small toggle switch click / heavy toggle switch thrown, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/menu_ok_01.wav","ElevenLabs Sound Effects v3 (generated)","Small toggle switch click / heavy toggle switch thrown, one sound only, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"ui/run_end_01.wav","ElevenLabs Sound Effects v3 (generated)","Old radio switching off with a fading tone, dry close-mic, no music, no voice","2026-12-11","task 47.7b"
+"hero/step_concrete_01.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep of a boot on bare concrete, weighty heel strike with a short gritty scuff and a little cloth rustle, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_concrete_02.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep of a boot on bare concrete, weighty heel strike with a short gritty scuff and a little cloth rustle, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_metal_01.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on a thin sheet metal duct floor, hollow muffled thump with a short tinny resonance, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_metal_02.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on a thin sheet metal duct floor, hollow muffled thump with a short tinny resonance, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_metal_03.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on a thin sheet metal duct floor, hollow muffled thump with a short tinny resonance, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_metal_04.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on a thin sheet metal duct floor, hollow muffled thump with a short tinny resonance, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_wood_01.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on old wooden parquet, dull thud with a soft board creak, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_wood_02.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on old wooden parquet, dull thud with a soft board creak, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_wood_03.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on old wooden parquet, dull thud with a soft board creak, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_wood_04.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on old wooden parquet, dull thud with a soft board creak, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_grate_01.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on a steel floor grating, solid metallic thump with a brief rattle of the grate, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_grate_02.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on a steel floor grating, solid metallic thump with a brief rattle of the grate, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_grate_03.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on a steel floor grating, solid metallic thump with a brief rattle of the grate, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_grate_04.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep on a steel floor grating, solid metallic thump with a brief rattle of the grate, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_water_01.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep splashing in a shallow puddle on concrete, wet slap and a small splash, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"hero/step_water_02.wav","ElevenLabs Sound Effects v3 (generated)","A single heavy running footstep splashing in a shallow puddle on concrete, wet slap and a small splash, one step only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"enemies/creep_hit_01.wav","ElevenLabs Sound Effects v3 (generated)","A wiry cyborg's bladed fist striking a man's body, a fleshy slap with a sharp short metal scrape of blades, one hit only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"enemies/creep_hit_02.wav","ElevenLabs Sound Effects v3 (generated)","A wiry cyborg's bladed fist striking a man's body, a fleshy slap with a sharp short metal scrape of blades, one hit only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"enemies/creep_hit_03.wav","ElevenLabs Sound Effects v3 (generated)","A wiry cyborg's bladed fist striking a man's body, a fleshy slap with a sharp short metal scrape of blades, one hit only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"enemies/creep_hit_04.wav","ElevenLabs Sound Effects v3 (generated)","A wiry cyborg's bladed fist striking a man's body, a fleshy slap with a sharp short metal scrape of blades, one hit only, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"enemies/creep_lunge_01.wav","ElevenLabs Sound Effects v3 (generated)","A quick light whoosh of a wiry body lunging forward with a short swish of metal blades through the air, no impact, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"enemies/creep_lunge_02.wav","ElevenLabs Sound Effects v3 (generated)","A quick light whoosh of a wiry body lunging forward with a short swish of metal blades through the air, no impact, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"enemies/creep_lunge_03.wav","ElevenLabs Sound Effects v3 (generated)","A quick light whoosh of a wiry body lunging forward with a short swish of metal blades through the air, no impact, dry close-mic, no music, no voice","2026-12-11","task 48.2"
+"enemies/creep_lunge_04.wav","ElevenLabs Sound Effects v3 (generated)","A quick light whoosh of a wiry body lunging forward with a short swish of metal blades through the air, no impact, dry close-mic, no music, no voice","2026-12-11","task 48.2"
