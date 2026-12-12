@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 ## Правила работы в общем дереве
 
-Все сессии пишут в одну рабочую папку и одну ветку — сейчас `experimental`. Роли и общие правила — `.claude/roles/` (`_common.md` — слоты Godot, память, порядок проверок).
+Ведущий и его агенты пишут в одну рабочую папку и одну ветку — сейчас `experimental`. Роли агентов — `.claude/agents/`, общие правила — `.claude/roles/_common.md` (прогоны Godot, отчёты, порядок проверок).
 
 1. **Свои файлы.** У задачи — список файлов-владений. Нужна правка чужого файла — пиши ведущему.
 2. **Общие файлы** правит ведущий или тот, кому он их отдал: `game/project.godot`, `game/main.*`, `game/autoload/*`, `game/core/*`, `game/tests/test_runner.gd`, `game/tests/test_case.gd`, `tools/*`, `docs/*` (кроме `docs/qa/*`), `PLAN.md`.
@@ -214,7 +214,6 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 | `gen_input_map.gd` | карта ввода в `project.godot` |
 | `summarize_runs.py`, `playtests_to_csv.py` | сводки логов забегов и плейтестов |
 | `sfx/fsound.py` | синтез звуков по рецептам |
-| `team.ps1 [-New] [-WithLead] [-Roles] [-PermissionMode] [-DryRun]` | команда из сессий Claude Code во вкладках Windows Terminal |
 
 ## Тесты
 

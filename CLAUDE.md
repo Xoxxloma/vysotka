@@ -31,4 +31,4 @@
 
 ## Команда
 
-Над проектом работают шесть сессий Claude Code: `lead` (геймдизайнер и архитектор), `game-developer`, `game-developer-3`, `game-qa-setup` (тестировщик), `critic`, `scriptwriter`. Роли и общие правила — `.claude/roles/`. Работу команды `lead` раздаёт этим сессиям через `SendMessage`, а не одноразовым подагентам. Открыть всех: `powershell -ExecutionPolicy Bypass -File tools\team.ps1` (первый раз — с `-New`).
+Команда — ведущий `lead` (геймдизайнер и архитектор; главная сессия, говорит с автором) и пять агентов, которых `lead` запускает инструментом Agent на каждую задачу: `game-developer`, `game-developer-3`, `game-qa-setup` (тестировщик), `critic`, `scriptwriter`. Роли агентов — `.claude/agents/`, общие правила — `.claude/roles/_common.md`, роль ведущего — `.claude/roles/lead.md`. Соседних сессий с 12 декабря 2026 нет.
