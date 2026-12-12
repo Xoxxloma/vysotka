@@ -22,11 +22,11 @@
 
 ## Как работаем
 
-Ведущий `lead` и пять агентов (`.claude/agents/`: `game-developer`, `game-developer-3`, `game-qa-setup`, `critic`, `scriptwriter`), с 12 декабря 2026 вместо соседних сессий. Перед коммитом — `tools\check.ps1 -Filter …`; одна полная проверка на пачку (QA), тесты полной проверки — частями; до четырёх прогонов Godot одновременно (своя APPDATA, свободно ≥ 6 ГБ), замеры времени — на пустой машине. Автор утверждает арт и читает итог.
+Ведущий `lead` и пять агентов (`.claude/agents/`: `game-developer`, `game-developer-3`, `game-qa-setup`, `critic`, `scriptwriter`), с 12 декабря 2026 вместо соседних сессий. Перед коммитом — `tools\check.ps1 -Filter …`; полной проверки нет (автор, 12 декабря: «проверяй только часть») — QA принимает пачку фильтром; до четырёх прогонов Godot одновременно (своя APPDATA, свободно ≥ 6 ГБ), замеры времени — на пустой машине. Автор утверждает арт и читает итог.
 
 ## Открыто (12 декабря 2026)
 
-- **Приёмка QA, ждёт времени, когда автор не играет:** полная проверка `check.ps1 -Chunks 4` на HEAD и черновики `.logs/game-qa-setup/drafts489/` (pluses48, mix48, rewards — правка rewards уже лежит незакоммиченной в `game/tests/qa/test_qa_rewards.gd`, та же, что в черновике) и `.logs/game-qa-setup/drafts49p/` (film49, doors49, intro27). Задания — `docs/tasks/48_playtest_task48.md` (48.9), `docs/tasks/49_playtest_task49.md` (49.P1–P4).
+- **Приёмка QA (идёт 12 декабря, фильтром):** черновики `.logs/game-qa-setup/drafts489/` (pluses48, mix48, rewards — правка rewards уже лежит незакоммиченной в `game/tests/qa/test_qa_rewards.gd`, та же, что в черновике) и `.logs/game-qa-setup/drafts49p/` (film49, doors49, intro27). Задания — `docs/tasks/48_playtest_task48.md` (48.9), `docs/tasks/49_playtest_task49.md` (49.P1–P4).
 - **Задание 50** (`docs/tasks/50_psych_overclock.md`): четвёртый стиль — Псих, разогнанные импланты вместо проклятой каморы, выстрел на Q, редкость улучшений, дальнобойные каморы; одна сборка в конце пакета. Баланс — критик (`.logs/critic/t50/`).
 - **Долги документов** (ведущий): 15 расхождений документов с кодом — `.logs/critic/overview/mismatches.md` (таблица `## Numbers` и §9 управления в design.md устарели, в GDD нет D-079…D-082, имя яруса 1 «Коммуналки» / «Дно» — вопрос автору). Обзор для стороннего читателя — `docs/game_overview.md`.
 - **Ждёт решения автора:** герб на кадре 5 пролога; генерация звуков склеек пролога (суббас, обесточка, щелчок реле, треск) и трёх немых id (`enemy_rise`, `enemy_stun`, `creep_broken`); своя иконка игры.
