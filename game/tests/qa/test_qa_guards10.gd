@@ -144,26 +144,26 @@ func _armor(brute: Node) -> Node:
 	return brute.call(&"armor") if brute.has_method(&"armor") else null
 
 
-## Turns the hammer to the chamber of `module` (the loop's drum of step 3: the
-## wave, the lunge, the stun, the chain, the arson, the casing) by Q, then charges it.
+## Puts the hammer on the chamber of `module` (the loop's drum of step 3: the wave, the lunge,
+## the stun, the chain, the arson, the casing), then charges it (Q fires a random chamber since
+## §8яу.12, task 50: it no longer steps).
 func _to_module(module: StringName) -> bool:
-	for k in 8:
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		await physics_frames(1)
-		if drum.drum.module_at(drum.drum.shot_chamber(true)) == module:
-			return true
-		await tap(&"drum_click")
-		await game_seconds(0.45)
-	return false
+	for chamber in drum.drum.chamber_count():
+		if drum.drum.module_at(chamber) == module:
+			drum.drum.hammer = chamber
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	await physics_frames(1)
+	return drum.drum.module_at(drum.drum.shot_chamber(true)) == module
 
 
-## The drum out of charge: Q with two chambers loaded (8c.9), its pause waited out.
+## The drum out of charge with no shot (Q's step is gone, §8яу.14: its shot would break the armour):
+## a long recharge started, as a shot starts it.
 func _uncharge() -> void:
 	if not drum.is_ready():
 		return
-	await tap(&"drum_click")
-	await game_seconds(0.45)
+	drum.call(&"_start_cooldown", 600.0)
+	await physics_frames(1)
 
 
 ## 13: armoured, a punch 10 -> 2.5, the uncharged strike 12 -> 3; a push into a wall

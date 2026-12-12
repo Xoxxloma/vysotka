@@ -2,7 +2,8 @@
 ## signal colours. Red is the enemies and danger only, muted teal the hero only,
 ## violet the glitch and psychosis only; gold no one wears since task 6 (D-043: the elite is red). The world is cold grey-blue and its
 ## floor and walls are lighter than the characters; a module's category is a
-## letter and a neutral rim; the black chamber differs in shape too.
+## letter and a neutral rim. §8яу.1, 6 (task 50): no black (cursed) chamber - an overclocked one wears
+## violet («перепрошитый»: its edge on the widget, its mark, the fist).
 ##
 ## What is checked is the colour each thing is given on the real scene: the
 ## albedo and emission of materials, the vertex colours of meshes that paint with
@@ -27,9 +28,10 @@ const SIGNALS: Array[StringName] = [RED, TEAL, VIOLET, GOLD]
 const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
 	RED: [&"enemy", &"elite", &"health", &"danger", &"caption:elite"],
 	# Task 25 §2 (8ya-d.1, game-developer's 3f95581): the next chamber's mark over the hero - its
-	# family's colour: the hero's teal, the technics' amber (no signal), the cursed one's violet.
-	TEAL: [&"hero", &"hero_effect", &"drum", &"dash", &"grab", &"caption:module", &"chamber_mark"],
-	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch", &"screen", &"chamber_mark"],
+	# family's colour: the hero's teal, the technics' amber (no signal), an overclocked one's violet
+	# (§8яу.6; the cursed one's before §8яу.1).
+	TEAL: [&"hero", &"hero_effect", &"drum", &"drum_overclock", &"dash", &"grab", &"caption:module", &"chamber_mark"],
+	VIOLET: [&"drum_overclock", &"psychosis", &"glitch", &"caption:glitch", &"screen", &"chamber_mark"],
 	# §8и.6 (the lead, 3529ab5): the warm ochre is the sign of our own - the gold band,
 	# the elite's before 1 December, is the three allies' now (all they wear and their
 	# lamps; §8к.6, task 16: no outline any more, the warm of their clothes); nobody
@@ -288,7 +290,7 @@ func test_the_presets_chambers_effects_are_monochrome() -> bool:
 		await game_seconds(float(row[1]))
 		await physics_frames(3)
 		var seen := _scan("the presets' %s" % id)
-		var colours := _colours(seen, effects, "")
+		var colours := _effect_colours(seen)
 		check(not colours.is_empty(), "control: «%s»'s effects seen" % id)
 		check(not colours.any(func(c: Color) -> bool: return signal_of(c) == TEAL), "§8яд.5в «%s»'s effects carry no teal: %s" % [id, colours.filter(func(c: Color) -> bool: return signal_of(c) == TEAL).slice(0, 3)])
 		var amber := colours.filter(func(c: Color) -> bool: return _amber(c))
@@ -301,7 +303,8 @@ func test_the_presets_chambers_effects_are_monochrome() -> bool:
 
 ## Rules 8ya-d.5v, the rest of the chambers (game-developer-3): «Стриж» (8f5e018), «Помеха», «Разрядник», «Панцирь»,
 ## «Керогаз» (its canister's landing and its fire), «Таран-привод», «Сцепка» - no teal, no amber, no
-## red (violet stays the cursed one's alone). The presets' drum, two creeps to chain.
+## red, no violet (an overclock's and a discharge's, §8яу.6, 18-19). The presets' drum, two creeps to
+## chain. «Рельса» and «Гарпун» are amber by §8яу.32 - left out of the scan (REACH_AMBER).
 func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
@@ -321,7 +324,7 @@ func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
 		await game_seconds(float(row[1]))
 		await physics_frames(3)
 		var seen := _scan("the presets' %s" % id)
-		var colours := _colours(seen, effects, "")
+		var colours := _effect_colours(seen)
 		check(not colours.is_empty(), "control: «%s»'s effects seen" % id)
 		for wrong: StringName in [TEAL, RED, VIOLET]:
 			var found := colours.filter(func(c: Color) -> bool: return signal_of(c) == wrong)
@@ -334,6 +337,28 @@ func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
 	return true
 
 
+## §8яу.32 (task 50): «Рельса» and «Гарпун» - amber by the rule (their effects' holders, the warm-up's
+## too: drum/rail_look.gd, harpoon_look.gd, reach_fx.gd) - not the monochrome of §8яд.5в's chambers.
+const REACH_AMBER: Array[String] = ["FxRail", "FxRailPierce", "FxHarpoon", "ReachFxWarmup"]
+
+
+## The colours seen under the hero's effects, «Рельса»'s and «Гарпун»'s left out (REACH_AMBER).
+func _effect_colours(found: Array[Dictionary]) -> Array[Color]:
+	var out: Array[Color] = []
+	for sample in found:
+		var node: Node = sample["node"]
+		if node == null or not is_instance_valid(effects) or not (node == effects or effects.is_ancestor_of(node)):
+			continue
+		var walker := node
+		var reach := false
+		while walker != null and walker != effects:
+			reach = reach or REACH_AMBER.has(String(walker.name))
+			walker = walker.get_parent()
+		if not reach:
+			out.append(sample["color"])
+	return out
+
+
 func _owners_scene(models: float) -> void:
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
@@ -341,7 +366,6 @@ func _owners_scene(models: float) -> void:
 		&"art/models": models,
 		&"drum/mode": 1.0, &"loot/module_chance": 1.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 		&"creep/hp": 500.0, &"brute/hp": 2000.0,
-		&"psychosis/black_recharge_low": 100000.0, &"psychosis/black_recharge_high": 100000.0,
 		# The brute winds up its circle, not the piston (the piston's strip: test_qa_piston).
 		&"brute/piston_range_max": 0.0,
 	})
@@ -417,10 +441,10 @@ func _owners_scene(models: float) -> void:
 	else:
 		check_eq(_signals(fight, widget, "Chamber0", "panel border") + _signals(fight, widget, "Chamber0/", "font"), [] as Array[StringName],
 			"§10.8 the category of a module is a letter and a rim of a neutral colour")
-	check_eq(_signals(fight, widget, "Chamber6", "panel bg"), [VIOLET] as Array[StringName], "§10.8 the black chamber is violet")
-	check(_corners(widget, 6) != _corners(widget, 0), "§10.8 the black chamber differs from the others in shape too: corners %s against %s" % [_corners(widget, 6), _corners(widget, 0)])
-	check_eq(signal_of(widget.black_color()), VIOLET, "§10.8 the black chamber as the widget draws it is violet")
-	check_eq(signal_of(DrumWidget.COLOR_RECHARGE), VIOLET, "§10.8 the arc of the black chamber's recharge is violet")
+	# §8яу.1: no black chamber - six chambers, none violet while none is overclocked.
+	check_eq(drum.drum.chamber_count(), 6, "§8яу.1 the drum's six chambers")
+	for chamber in drum.drum.chamber_count():
+		check(not _signals(fight, widget, "Chamber%d" % chamber, "panel bg").has(VIOLET), "§8яу.1 chamber %d is no violet (no cursed one)" % (chamber + 1))
 	check(not [RED, VIOLET].has(signal_of(DrumWidget.COLOR_RING)), "§10.8 the cooldown ring of the drum is no red or violet")
 	# §8як.8: the psychosis an arc the panel draws (its scale's ColorRects hidden) - the colour it draws in.
 	check_eq(signal_of(overlay.hud.psychosis_bar.fill_color()), VIOLET, "§10.8, §8як.8 the psychosis' colour (its arc) violet")
@@ -495,21 +519,18 @@ func _owners_scene(models: float) -> void:
 	var misfire := _scan("the caption of a misfire")
 	check(not _signals(misfire, overlay.hud.shot_caption, "").has(TEAL) and not _signals(misfire, overlay.hud.shot_caption, "").has(RED),
 		"§10.8 «ОСЕЧКА» wears no signal of the hero or of danger")
-	drum.advance(20.0)
-	drum.drum.load_glitch()
+	# §8яу.6: an overclocked chamber marked on the widget (its violet edge drawn by the widget itself).
+	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
 	await frames(2)
-	_scan("a glitch in the black chamber")
-	drum.drum.hammer = Drum.BLACK
+	if widget.has_method(&"is_overclocked"):
+		check(bool(widget.call(&"is_overclocked", 2)), "§8яу.6 the widget marks the overclocked chamber (3)")
+	_scan("an overclocked chamber")
+	drum.advance(20.0)
+	drum.drum.hammer = 2
 	await tap(&"drum_fire")
 	await frames(2)
-	var glitch := _scan("a glitch fired")
-	check(has_caption("СБОЙ", &"glitch"), "control: the glitch was fired")
-	check(_signals(glitch, overlay.hud.shot_caption, "").has(VIOLET), "§10.8 the caption «СБОЙ» is violet")
-	check(overlay.hud.blind_overlay.visible, "control: the screen is dark (blindness at psychosis 9)")
-	var dark := _colours(glitch, overlay.hud.blind_overlay, "", "rect")
-	check(not dark.is_empty() and dark[0].h >= 0.68 and dark[0].h <= 0.9 and dark[0].s > 0.35,
-		"§10.8 the dark of the glitch is violet (a very dark violet: %s)" % [dark])
-	check_eq(signal_of(widget.glow_color()), VIOLET, "§10.8 the chamber that fired a glitch lights up violet")
+	_scan("an overclocked shot")
+	check(not has_caption("СБОЙ", &"glitch"), "§8яу.1 an overclocked shot is no glitch: no «СБОЙ»")
 	# A module lying, the install screen, the pause, the end screen.
 	await game_seconds(1.5)
 	var elite := spawn(&"brute", player.global_position + Vector3(0.0, 0.0, 1.2), false, true)
@@ -1462,10 +1483,6 @@ func owner_of(node: Node) -> StringName:
 		for group: StringName in ALLY_GROUPS:
 			if walker.is_in_group(group):
 				return &"ally"
-		# The drum on the hero's forearm (rules 3a, 0d5d4fd): its black chamber, the
-		# cursed one of the presets («седьмая камора, фиолетовая»), as on the HUD.
-		if String(walker.name) == "Chamber%d" % Drum.BLACK and walker.get_parent() != null and walker.get_parent().get_parent() is DrumArm:
-			return &"drum_black"
 		if walker == player:
 			return &"hero"
 		# Rules 8н.15 (task 19, a329569): the hero's portrait in the dialogue's window - its
@@ -1480,18 +1497,19 @@ func owner_of(node: Node) -> StringName:
 			return &"hero_effect"
 		if overlay != null:
 			var hud := overlay.hud
-			if walker == hud.drum_widget.chamber_node(Drum.BLACK):
-				return &"drum_black"
+			# §8яу.6: an overclocked chamber of the widget - its module's teal and the overclock's violet edge.
+			if hud.drum_widget.has_method(&"is_overclocked") and is_instance_valid(drum):
+				for chamber in drum.drum.chamber_count():
+					if walker == hud.drum_widget.chamber_node(chamber) and bool(hud.drum_widget.call(&"is_overclocked", chamber)):
+						return &"drum_overclock"
 			if walker == hud.drum_widget:
 				return &"drum"
 			if walker.get_parent() != null and String(walker.name).begins_with("Chamber") and overlay.install_screen.is_ancestor_of(walker):
 				return &"drum"
 			if walker == hud.psychosis_bar:
 				return &"psychosis"
-			if walker == hud.blind_overlay:
-				return &"glitch"
-			# The flash and warp of the cursed chamber (rules 3a): the glitch's.
-			if walker is CursedFlash:
+			# The flash and warp of a discharge (the cursed chamber's before §8яу.1): the glitch's.
+			if walker.get_script() != null and (walker.get_script() as Script).get_global_name() == &"CursedFlash":
 				return &"glitch"
 			if walker == hud.shot_caption:
 				return StringName("caption:%s" % hud.shot_caption.shown_kind())

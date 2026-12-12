@@ -5,8 +5,8 @@
 ## term, does not stack. «Чапаев»: an enemy the hero pushed faster than 6 m/s knocks
 ## down whom it hits - 25, a push of 8 m/s, down 1 s; each once a flight; the brute
 ## not knocked down. «Утилизатор»: a kill by the surroundings where the hero sent
-## the enemy heals 5 (the shaft too). «Срыв Неверова»: after a shot of the cursed
-## chamber the next 3 swings double, no term. «Встречный»: a blow from close that
+## the enemy heals 5 (the shaft too). «Срыв Неверова» («Эффект Неверова», §8яу.19, task 50):
+## after an overclocked shot the next 3 swings double, no term; not oftener than once in 15 s. «Встречный»: a blow from close that
 ## would hit the hero in the dash's i-frames stuns that enemy 1.5 s (the brute too);
 ## not shots, not zones. «Заслон»: the first blow on the hero in each fighting room
 ## absorbed whole with the casing's 0.6 s. «Пятилетка»: each shot of an active
@@ -134,6 +134,7 @@ func test_the_knobs_of_the_passives() -> bool:
 			[&"aug/nozzle/sec", 2.0], [&"aug/nozzle/boost", 0.3], [&"aug/chapaev/min_speed", 6.0],
 			[&"aug/chapaev/damage", 25.0], [&"aug/chapaev/push", 8.0], [&"aug/chapaev/down", 1.0],
 			[&"aug/utilizer/heal", 5.0], [&"aug/neverov_break/blows", 3.0], [&"aug/neverov_break/scale", 2.0],
+			[&"aug/neverov_break/cooldown", 15.0],
 			[&"aug/counter/stun", 1.5], [&"aug/five_year/bonus", 0.1], [&"aug/five_year/sec", 4.0], [&"aug/five_year/max", 3.0]]:
 		check_near(Tuning.default_of(row[0]), float(row[1]), "§8b.11 %s is %s" % [row[0], row[1]])
 	await _done()
@@ -287,22 +288,27 @@ func test_utilizer_heals_5_for_a_kill_by_the_shaft() -> bool:
 	return true
 
 
-## «Срыв Неверова»: after the cursed chamber's shot three swings double (20 each, 10 s
-## later still), the fourth 10.
-func test_neverov_break_three_double_swings_after_the_cursed_shot() -> bool:
+## «Срыв Неверова» as §8яу.19 (task 50) has it: after an overclocked shot three swings double (20 each,
+## 10 s later still), the fourth 10; a plain shot starts nothing; another overclocked shot within 15 s of
+## the last start starts nothing, one after 15 s does again.
+func test_neverov_break_three_double_swings_after_an_overclocked_shot() -> bool:
 	await _setup(8505, &"neverov_break")
-	drum.install(2, &"stun")
+	drum.install(2, &"stun", true)
 	var bag := await _enemy(&"brute", player.global_position + _inward() * 1.7)
 	var spot := bag.global_position
 	await game_seconds(0.7)
-	check_near(await _punch_at(bag), 10.0, "control: a first blow 10 before the cursed shot")
-	var glitched := false
-	for i in 5:
-		var shot := await _shoot()
-		if shot.get("outcome") == Drum.OUT_GLITCH:
-			glitched = true
-			break
-	check(glitched, "control: the cursed chamber fired (three augments unsealed it)")
+	check_near(await _punch_at(bag), 10.0, "control: a first blow 10 before the overclocked shot")
+	drum.drum.hammer = 0
+	var plain := await _shoot()
+	check(plain.get("module") == &"wave" and not bool(plain.get("overclocked", true)), "control: a plain shot (the wave)")
+	await game_seconds(0.7)
+	bag.global_position = spot
+	bag.clear_knockback()
+	check_near(await _punch_at(bag), 10.0, "§8яу.19 after a plain shot: 10")
+	drum.drum.hammer = 2
+	var hot := await _shoot()
+	var began := clock.now
+	check(hot.get("module") == &"stun" and bool(hot.get("overclocked", false)), "control: the overclocked «Помеха» fired: %s" % [hot])
 	await game_seconds(10.0)
 	bag.global_position = spot
 	bag.clear_knockback()
@@ -310,7 +316,23 @@ func test_neverov_break_three_double_swings_after_the_cursed_shot() -> bool:
 	for i in 4:
 		await game_seconds(0.7)
 		blows.append(await _punch_at(bag))
-	check_eq(blows, [20.0, 20.0, 20.0, 10.0] as Array[float], "§8b.11 «Срыв Неверова»: three swings double, no term (10 s later), then 10")
+	check_eq(blows, [20.0, 20.0, 20.0, 10.0] as Array[float], "§8яу.19 «Эффект Неверова»: three swings double, no term (10 s later), then 10")
+	# Within 15 s of the start: another overclocked shot starts nothing.
+	drum.drum.hammer = 2
+	await _shoot()
+	check(clock.now - began < 15.0, "control: %.1f s after the start" % (clock.now - began))
+	await game_seconds(0.7)
+	bag.global_position = spot
+	bag.clear_knockback()
+	check_near(await _punch_at(bag), 10.0, "§8яу.19 not oftener than once in 15 s: 10")
+	# After 15 s: again.
+	await game_seconds(maxf(15.5 - (clock.now - began), 0.1))
+	drum.drum.hammer = 2
+	await _shoot()
+	await game_seconds(0.7)
+	bag.global_position = spot
+	bag.clear_knockback()
+	check_near(await _punch_at(bag), 20.0, "§8яу.19 an overclocked shot past the 15 s: double again")
 	kill(bag)
 	await _done()
 	return true
@@ -403,9 +425,8 @@ func _a_door() -> StringName:
 ## «Пятилетка»: each wave +10 % for 4 s - 11, 12, 13, then 13 (three at most); a
 ## passive's misfire adds nothing; the last shot renews all; 4 s after it 10.
 func test_five_year_plus_10_a_shot_up_to_3_for_4_s() -> bool:
-	# The seal at 3 (2 since task 32 T1: the cursed one would be open with the wave and the passive, its glitch
-	# shot in the sequence - the unseal's own test's case, not this one's).
-	await _setup(8508, &"five_year", {&"drum/cursed_unseal": 3.0})
+	# §8яу.1: no cursed chamber in the sequence any more - the wave and «Пятилетка» in turn.
+	await _setup(8508, &"five_year")
 	var bag := await _enemy(&"brute", player.global_position + _inward() * 1.7)
 	var spot := bag.global_position
 	await game_seconds(0.7)

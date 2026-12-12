@@ -1,9 +1,9 @@
 ## Acceptance, rules 8c.11-12 and 8c.17 (task 10, D-045; e4492c4, 3ab9ddb, df8b51d
-## R-51, c52b3f3, 699355e): the cursed chamber and psychosis in the drum's loop.
-## 11: the cursed shot - a blast round the hero, 8 m to the enemy's centre, 80 and a
-##     push of 18 m/s (the brute x0.25), x `drum/cursed_power` on damage and push,
-##     not the radius; the hero unhurt; then +12 psychosis and the blindness 1 s at
-##     any psychosis - no shock, no rage; «СБОЙ · слепота».
+## R-51, c52b3f3, 699355e): psychosis in the drum's loop. §8яу (task 50): no cursed chamber
+## (8c.11's blast, its +12 and its blindness gone, the seal and drum/unseal_bought too) -
+## psychosis by choice: an overclocked shot +10, an overclocked passive's misfire +10, a
+## plain shot or misfire 0 (§8яу.4, 7); the module bought before the climb never overclocked
+## (§8яу.5).
 ## 12: phantoms by psychosis as a wave comes - none below 40, 1-2 at 40-69, 3-4 at
 ##     70+ (at most one a shooter, half the waves), during a breakdown as at 70+; a
 ##     phantom a real enemy, counted in the wave, glowing violet; the screen's
@@ -11,9 +11,10 @@
 ##     half over the world, under the HUD, the phantoms unlit, then 70; no bonus of
 ##     psychosis with the config; a rest in the middle halves what is piled up, the
 ##     one before the boss keeps it, her death clears it; the scrap of a room cleared
-##     at 40+ x1.5 and 70+ x2, rounded half up, «ЛОМ ×2: +20».
-## 17: the record - swings that hit, shots, cursed shots and skips, the phantoms
-##     killed, the breakdowns, psychosis every 5 s, health at the tier's exit.
+##     at 40+ x1.25 and 70+ x1.5 (§8яу.10; x1.5 and x2 before), rounded half up, «ЛОМ ×1,5: +15».
+## 17 with §8яу.33: the record - swings that hit, shots (by strike and by Q), the overclocked
+##     ones, the phantoms killed, the breakdowns, psychosis over the floor, psychosis every 5 s,
+##     health at the tier's exit.
 ##
 ## The code (game-developer2's 63f504c): PsychosisLoop, Phantom, DrumController
 ## set_psychosis_total(), psychosis_total(), RunLog. Until the code holds
@@ -22,7 +23,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"drum/cursed_unseal": 2.0, &"wave/spawn_telegraph": 0.0,
+	&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 100000.0,
 	&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
@@ -147,15 +148,12 @@ func _ready_drum() -> void:
 	await physics_frames(1)
 
 
-## The hammer to the chamber `chamber` (0-based) by Q, the drum charged after.
+## The hammer put on the chamber `chamber` (0-based), the drum charged (Q draws at random since
+## §8яу.12: it no longer steps).
 func _to_chamber(chamber: int) -> bool:
-	for k in 8:
-		await _ready_drum()
-		if drum.drum.shot_chamber(true) == chamber:
-			return true
-		await tap(&"drum_click")
-		await game_seconds(0.45)
-	return false
+	drum.drum.hammer = chamber
+	await _ready_drum()
+	return drum.drum.shot_chamber(true) == chamber
 
 
 ## Whether the camera's frame shows a body standing at `at` (its middle, ~1 m up).
@@ -182,72 +180,58 @@ func _out_of_frame() -> Vector3:
 	return best
 
 
-## 11 as rules 8ya-b.3 changed it (task 23, game-developer2's 4e28155): the cursed chamber -
-## every enemy in the camera's frame struck by a discharge, 80 (x power), no push (a discharge,
-## not a blast); one out of the frame untouched; the brute 80 too; the hero unhurt; +12; the
-## blindness 1 s and no shock and no rage at psychosis 10, 50 and 80; «СБОЙ · слепота»; power 2 -
-## 160. (8c.11's blast - 80 within 8 m, a push of 18 - is gone from the loop.)
-func test_the_cursed_blast_80_within_8_m_then_12_and_the_blindness() -> bool:
-	for row: Array in [[10.0, 1.0], [50.0, 1.0], [80.0, 2.0]]:
-		await _setup(10501, {&"drum/cursed_power": row[1]})
-		var near := await _enemy(&"creep", _centre + Vector3.BACK * 7.8)
-		var far := await _enemy(&"creep", _centre + Vector3.FORWARD * 8.3)
-		var brute := await _enemy(&"brute", _centre + Vector3.LEFT * 5.0)
-		var hidden_at := _out_of_frame()
-		var hidden: Enemy = null
-		if hidden_at.is_finite():
-			hidden = await _enemy(&"creep", hidden_at)
-		drum.install(1, &"kinetic")
-		await physics_frames(2)
-		# The wave and «Кинетик» are 2: the cursed chamber unsealed (R-53).
-		check(await _to_chamber(6), "control: the cursed chamber (7) under the hammer")
-		var places := {near: _centre + Vector3.BACK * 7.8, far: _centre + Vector3.FORWARD * 8.3, brute: _centre + Vector3.LEFT * 5.0}
-		if hidden != null:
-			places[hidden] = hidden_at
-		for enemy: Enemy in places:
-			enemy.clear_knockback()
-			enemy.global_position = places[enemy]
-		drum.call(&"set_psychosis_total", float(row[0]))
-		await _ready_drum()
+## §8яу.4, 7 (task 50): the charged strike's shots - a plain active one (the wave) 0, an overclocked
+## active one («Разрядник») +10, a plain passive's misfire («Кинетик») 0, an overclocked passive's
+## misfire («Пятилетка») +10; Q's shot of an overclocked one +10 too; the fists 0.
+func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
+	await _setup(10501)
+	var bag := await _enemy(&"creep", _centre + Vector3.RIGHT * 1.5)
+	drum.install(1, &"chain", true)
+	drum.install(2, &"kinetic")
+	drum.install(3, &"five_year", true)
+	await physics_frames(2)
+	check(drum.drum.is_overclocked_chamber(1) and drum.drum.is_overclocked_chamber(3) and not drum.drum.is_overclocked_chamber(2), "control: «Разрядник» and «Пятилетка» overclocked, «Кинетик» plain")
+	check_near(Tuning.default_of(&"psychosis/overclock_shot"), 10.0, "§8яу.4 psychosis/overclock_shot 10", 0.0001)
+	for row: Array in [[0, 0.0, "the wave, plain"], [1, 10.0, "«Разрядник» overclocked"], [2, 0.0, "«Кинетик»'s misfire, plain"], [3, 10.0, "«Пятилетка»'s misfire, overclocked"]]:
+		check(await _to_chamber(int(row[0])), "control: chamber %d under the hammer" % (int(row[0]) + 1))
+		bag.global_position = _centre + Vector3.RIGHT * 1.5
+		bag.clear_knockback()
 		place_player(_centre)
 		aim(Vector3.RIGHT)
-		await physics_frames(2)
-		for enemy: Enemy in [near, far, brute]:
-			check(_in_frame(enemy.global_position), "control: %s in the frame" % enemy.name)
-		if hidden != null:
-			check(not _in_frame(hidden.global_position), "control: a creep out of the frame at %s" % hidden.global_position)
+		await physics_frames(1)
 		var before := float(drum.call(&"psychosis_total"))
-		var hp := player.health.hp
-		var heard := captions.size()
-		var blind_from := blinds.size()
-		var near_from := near.global_position
+		var shots := fired.size()
 		await tap(&"grab")
-		await game_seconds(0.4)
-		var power: float = row[1]
-		for enemy: Enemy in [near, far, brute]:
-			var struck := hits_on(enemy).filter(func(h: Dictionary) -> bool: return h["kind"] == HitInfo.KIND_DRUM)
-			check(not struck.is_empty() and is_equal_approx(float(struck[0]["amount"]), 80.0 * power), "§8яб.3 %s on the screen takes %.0f: %s" % [enemy.name, 80.0 * power, struck.map(func(h: Dictionary) -> float: return h["amount"])])
-			if not struck.is_empty():
-				check_near(float(struck[0]["knockback"]), 0.0, "§8яб.3 a discharge, no push", 0.001)
-		if hidden != null:
-			check(hits_on(hidden).filter(func(h: Dictionary) -> bool: return h["kind"] == HitInfo.KIND_DRUM).is_empty(), "§8яб.3 a creep out of the frame untouched")
-		else:
-			print("NOTE §8яб.3 the whole room in the frame: none out of it to check")
-		check(flat_distance(near.global_position, near_from) < 0.3, "§8яб.3 the creep not flung: %.2f m" % flat_distance(near.global_position, near_from))
-		check_near(player.health.hp, hp, "§8c.11 the hero is not hurt by his blast, nor shocked (psychosis %.0f)" % row[0], 0.001)
-		check_near(float(drum.call(&"psychosis_total")) - before, 12.0, "§8c.11 +12 psychosis (psychosis/per_glitch)", 0.001)
-		check_eq(blinds.size() - blind_from, 1, "§8c.11 the blindness at psychosis %.0f" % row[0])
-		if blinds.size() > blind_from:
-			check_near(blinds[blind_from], 1.0, "§8c.11 for 1 s", 0.001)
-		var said := false
-		for i in range(heard, captions.size()):
-			said = said or captions[i].begins_with("СБОЙ · слепота")
-		check(said, "§8c.11/§10.5 «СБОЙ · слепота»: %s" % [captions.slice(heard)])
-		var raged := false
-		for enemy in [near, far, brute]:
-			raged = raged or (enemy.has_method(&"is_enraged") and bool(enemy.call(&"is_enraged")))
-		check(not raged, "§8c.11 no rage of the enemies at psychosis %.0f" % row[0])
-		await finish()
+		await game_seconds(0.5)
+		check_eq(fired.size() - shots, 1, "control: the strike fired chamber %d" % (int(row[0]) + 1))
+		if fired.size() > shots:
+			check_eq(bool(fired[shots].get("overclocked", false)), float(row[1]) > 0.0, "§8яу.33 the shot says overclocked or not: %s" % row[2])
+		check_near(float(drum.call(&"psychosis_total")) - before, float(row[1]), "§8яу.4, 7 %s: +%.0f" % [row[2], float(row[1])], 0.001)
+		await game_seconds(1.3)
+	# The fists: none.
+	var calm := float(drum.call(&"psychosis_total"))
+	for i in 3:
+		bag.global_position = _centre + Vector3.RIGHT * 1.5
+		bag.clear_knockback()
+		place_player(_centre)
+		await tap(&"punch")
+		await game_seconds(0.35)
+	check_near(float(drum.call(&"psychosis_total")), calm, "§8яу.7 no psychosis from the fists", 0.001)
+	# Q drawing an overclocked one: +10 as well.
+	var by_q := false
+	for i in 20:
+		await _ready_drum()
+		var before := float(drum.call(&"psychosis_total"))
+		var shots := fired.size()
+		await tap(&"drum_click")
+		await game_seconds(0.45)
+		if fired.size() > shots and bool(fired[shots].get("overclocked", false)):
+			by_q = true
+			check_eq(fired[shots].get("via"), &"q", "control: Q's shot")
+			check_near(float(drum.call(&"psychosis_total")) - before, 10.0, "§8яу.12 Q's overclocked shot +10 (%s)" % fired[shots].get("module"), 0.001)
+			break
+	check(by_q, "control: Q drew an overclocked one in 20 presses")
+	await finish()
 	return true
 
 
@@ -383,14 +367,14 @@ func test_a_phantom_is_a_real_enemy_counted_in_its_wave() -> bool:
 	return true
 
 
-## 12: the breakdown at 100 by a cursed shot at 95 - 5 s of a violet fill at half
-## over the world and under the HUD, then psychosis 70.
+## 12: the breakdown at 100 by an overclocked shot at 95 (§8яу.4: +10; the cursed one's before
+## §8яу.1) - 5 s of a violet fill at half over the world and under the HUD, then psychosis 70.
 func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
 	await _setup(10571)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
-	drum.install(1, &"kinetic")
+	drum.install(1, &"chain", true)
 	await physics_frames(2)
-	check(await _to_chamber(6), "control: the cursed chamber under the hammer")
+	check(await _to_chamber(1), "control: the overclocked «Разрядник» under the hammer")
 	drum.call(&"set_psychosis_total", 95.0)
 	await _ready_drum()
 	var loop := _loop()
@@ -402,7 +386,7 @@ func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
 		if loop != null and bool(loop.call(&"is_breaking")):
 			began = clock.now
 			break
-	check(began > 0.0, "§8c.12 the cursed shot at 95 brings psychosis to 100: the breakdown")
+	check(began > 0.0, "§8c.12, §8яу.4 the overclocked shot at 95 brings psychosis to 100: the breakdown")
 	if began > 0.0:
 		var fill: ColorRect = loop.call(&"get_fill")
 		check(fill != null and fill.is_visible_in_tree(), "§8c.12 the violet fill is on")
@@ -474,8 +458,8 @@ func _accumulated() -> float:
 	return float(drum.psychosis.accumulated)
 
 
-## 12, R-51, 17: a walk of the tier - the scrap of a fight cleared at 45 is x1.5
-## («ЛОМ ×1,5: +15»), at 75 x2 («ЛОМ ×2: +20»), a skirmish x1.5 is 8; the rest in
+## 12, R-51, 17 with §8яу.10 (task 50): a walk of the tier - the scrap of a fight cleared at 45 is
+## x1.25 («ЛОМ ×1,25: +13»), at 75 x1.5 («ЛОМ ×1,5: +15»), a skirmish x1.25 is 6; the rest in
 ## the middle halves what is piled up, the base kept; the rest before the boss
 ## keeps it; the record of the tier writes psychosis every 5 s.
 func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
@@ -503,15 +487,15 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 				await physics_frames(1)
 			var base := {&"skirmish": 5, &"fight": 10, &"horde": 15, &"elite": 20}
 			if base.has(type):
-				var factor := 1.5 if level < 70.0 else 2.0
+				var factor := 1.25 if level < 70.0 else 1.5
 				var wanted := int(floor(float(base[type]) * factor + 0.5))
 				await physics_frames(3)
-				check_eq(director.run.scrap - scrap, wanted, "§8c.12 (R-51) a %s cleared at psychosis %.0f: %d x %s = %d" % [type, level, base[type], factor, wanted])
+				check_eq(director.run.scrap - scrap, wanted, "§8яу.10 (R-51) a %s cleared at psychosis %.0f: %d x %s = %d" % [type, level, base[type], factor, wanted])
 				var said := ""
 				for i in range(heard, captions.size()):
 					if captions[i].begins_with("ЛОМ"):
 						said = captions[i].get_slice("|", 0)
-				var factor_text := "1,5" if factor < 2.0 else "2"
+				var factor_text := "1,25" if factor < 1.4 else "1,5"
 				check_eq(said, "ЛОМ ×%s: +%d" % [factor_text, wanted], "§8c.12 (3ab9ddb) the caption of the clearing")
 				if type == &"fight":
 					fights += 1
@@ -571,9 +555,9 @@ func test_her_death_clears_psychosis_and_the_record_takes_the_exit() -> bool:
 	return true
 
 
-## 17: the room's record - 3 swings that hit (a miss not), 2 shots of the loop, a
-## cursed shot, a phantom killed, a breakdown; the tier's loop counts, the cursed
-## skipped by Q counted.
+## 17 with §8яу.33: the room's record - 3 swings that hit (a miss not), 2 shots of the loop by the
+## strike, an overclocked one by Q, a phantom killed, a breakdown; psychosis over the floor; the shots'
+## keys; the tier's loop counts; no cursed counts any more (§8яу.1).
 func test_the_record_of_the_loop() -> bool:
 	await _setup(10576)
 	var log := main.get(&"run_log") as RunLog
@@ -594,20 +578,28 @@ func test_the_record_of_the_loop() -> bool:
 		await _ready_drum()
 		await tap(&"grab")
 		await game_seconds(1.4)
-	drum.install(1, &"kinetic")
+	# The wave alone and an overclocked «Кинетик»: Q draws one of the two - pressed till it drew «Кинетик».
+	drum.install(1, &"kinetic", true)
 	await physics_frames(2)
-	check(await _to_chamber(6), "control: the cursed chamber under the hammer")
-	await tap(&"drum_click")
-	await game_seconds(0.5)
-	check(await _to_chamber(6), "control: the cursed chamber under the hammer again")
-	drum.call(&"set_psychosis_total", 95.0)
-	await tap(&"grab")
+	var hot_by_q := 0
+	var plain_by_q := 0
+	for i in 12:
+		await _ready_drum()
+		var shots := fired.size()
+		await tap(&"drum_click")
+		await game_seconds(0.5)
+		if fired.size() > shots:
+			if bool(fired[shots].get("overclocked", false)):
+				hot_by_q += 1
+				break
+			plain_by_q += 1
+	check_eq(hot_by_q, 1, "control: Q drew the overclocked «Кинетик» (%d plain draws before)" % plain_by_q)
+	drum.call(&"set_psychosis_total", 100.0)
 	await game_seconds(6.0)
 	var phantom: Enemy = null
-	var scenes: Array = _loop().call(&"phantom_scenes") if _loop() != null else []
 	drum.call(&"set_psychosis_total", 45.0)
 	await physics_frames(1)
-	scenes = _loop().call(&"phantom_scenes")
+	var scenes: Array = _loop().call(&"phantom_scenes") if _loop() != null else []
 	if not scenes.is_empty():
 		phantom = (scenes[0] as PackedScene).instantiate() as Enemy
 		phantom.setup(null, arena.nav)
@@ -620,14 +612,21 @@ func test_the_record_of_the_loop() -> bool:
 	var rooms: Array = log.snapshot().get("rooms", [])
 	var room: Dictionary = rooms[-1] if not rooms.is_empty() else {}
 	check_eq(int(room.get("swings_hit", -1)), 3, "§8c.17 swings that hit: 3 (the miss not, the strikes not)")
-	check_eq(int(room.get("loop_shots", -1)), 3, "§8c.17 the loop's shots: the two waves and the cursed")
-	check_eq(int(room.get("cursed_shots", -1)), 1, "§8c.17 cursed shots: 1")
+	# The waves of the strikes and the waves Q drew (a misfire of «Кинетик» is no loop shot).
+	check_eq(int(room.get("loop_shots", -1)), 2 + plain_by_q, "§8c.17, §8яу.33 the loop's shots: the strikes' two and Q's waves (%d)" % plain_by_q)
+	check_eq(int(room.get("overclocked_shots", -1)), 1, "§8яу.33 the overclocked ones: «Кинетик»'s misfire by Q")
 	check_eq(int(room.get("breakdowns", -1)), 1, "§8c.17 breakdowns: 1")
+	check_eq(int(room.get("breakdown_shots", -1)), 0, "§8яу.33 shots in a breakdown: 0 (break_silent 1)")
+	check(room.has("psychosis_over_floor_avg"), "§8яу.33 the room's psychosis over the floor (its mean)")
+	check(not room.has("cursed_shots") and not room.has("q_off_cursed"), "§8яу.1 no cursed counts in the record")
 	if phantom != null:
 		check_eq(int(room.get("phantoms_killed", -1)), 1, "§8c.17 phantoms killed: 1")
+	var vias: Array = (room.get("shots", []) as Array).map(func(s: Dictionary) -> String: return String(s.get("via", "")))
+	check_eq(vias.count("strike"), 2, "§8яу.33 two shots by the strike: %s" % [vias])
+	check_eq(vias.count("q"), 1 + plain_by_q, "§8яу.33 Q's shots by Q: %s" % [vias])
 	var tier: Dictionary = log.tier_snapshot().get("loop", {})
-	check_eq(int(tier.get("cursed_skips", -1)), 1, "§8c.17 the cursed skipped by Q: 1")
-	check_eq(int(tier.get("cursed_shots", -1)), 1, "§8c.17 the tier's cursed shots: 1")
+	check(not tier.has("cursed_skips") and not tier.has("cursed_shots"), "§8яу.1 the tier's loop: no cursed counts")
+	check_eq(int(tier.get("overclocked_shots", -1)), 1, "§8яу.33 the tier's overclocked shots: 1")
 	check_eq(int(tier.get("swings_hit", -1)), 3, "§8c.17 the tier's swings that hit: 3")
 	await finish()
 	return true
@@ -647,31 +646,24 @@ func _drop_test_meta() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 
 
-## 11 (c52b3f3, R-53): the module bought before the climb counts towards the unseal
-## only with `drum/unseal_bought` 1 (the default, 8b.3): the wave and it are 2 -
-## unsealed at once; with 0 (task-10.cfg) - still sealed, the first augment opens it.
-func test_the_bought_module_unseals_only_with_unseal_bought() -> bool:
-	for counts: float in [1.0, 0.0]:
-		_use_test_meta(100)
-		await start_main(10577, LOOP.merged({&"meta/shop": 1.0, &"drum/unseal_bought": counts}, true))
-		no_hit_stop()
+## §8яу.5 (task 50): the module bought before the climb is never overclocked - not even with every
+## card of a choice overclocked (aug/overclock_t1 1). (The seal it counted for is gone, §8яу.1.)
+func test_the_bought_module_is_never_overclocked() -> bool:
+	_use_test_meta(100)
+	await start_main(10577, LOOP.merged({&"meta/shop": 1.0, &"aug/overclock_t1": 1.0, &"aug/overclock_t2": 1.0}, true))
+	no_hit_stop()
+	await physics_frames(3)
+	check(bool(director.call(&"buy_module")), "control: a module bought before the climb")
+	await physics_frames(3)
+	if overlay.chambers.is_open():
+		await press_key(KEY_2)
 		await physics_frames(3)
-		check(bool(director.call(&"buy_module")), "control: a module bought before the climb")
-		await physics_frames(3)
-		if overlay.chambers.is_open():
-			await press_key(KEY_2)
-			await physics_frames(3)
-		check_eq(drum.drum.module_ids().size(), 2, "control: the wave and the bought module in the drum")
-		if counts > 0.5:
-			check(not bool(drum.drum.sealed), "§8b.3/§8c.11 unseal_bought 1: the wave and the bought one are 2 - unsealed")
-		else:
-			check(bool(drum.drum.sealed), "§8c.11 (c52b3f3) unseal_bought 0: the bought one does not count - sealed")
-			drum.install(2, &"kinetic")
-			await physics_frames(1)
-			check(not bool(drum.drum.sealed), "§8c.11 the first augment opens it (the wave and it are 2)")
-			check_eq(overlay.hud.shot_caption.shown_text(), "КАМОРА ВСКРЫТА", "§8b.3 «КАМОРА ВСКРЫТА»")
-		await finish()
-		_drop_test_meta()
+	var ids: Array[StringName] = drum.drum.module_ids()
+	check_eq(ids.size(), 2, "control: the wave and the bought module in the drum: %s" % [ids])
+	for id in ids:
+		check(not drum.drum.is_overclocked(id) or ModuleDb.always_overclocked(id), "§8яу.5 %s: the start's and the bought one plain" % id)
+	await finish()
+	_drop_test_meta()
 	return true
 
 

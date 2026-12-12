@@ -1017,6 +1017,9 @@ func test_no_fight_in_the_shelter() -> bool:
 	await start_main(16106, IN)
 	await physics_frames(10)
 	var events: Array[String] = []
+	# §8яу.1 (task 50): no glitch, no cursed shot to listen for - every shot is drum_fired's.
+	var on_shot := func(result: Dictionary) -> void: events.append("shot %s" % result.get("outcome", &""))
+	Events.drum_fired.connect(on_shot)
 	var fists := player.get_node_or_null(^"WeaponMount/Fists") as Fists
 	var strike := player.get_node_or_null(^"WeaponMount/Strike") as Strike
 	check(fists != null, "control: the fists")
@@ -1028,8 +1031,6 @@ func test_no_fight_in_the_shelter() -> bool:
 	var drum: DrumController = main.get(&"drum")
 	if drum != null:
 		drum.module_cast.connect(func(id: StringName) -> void: events.append("module %s" % id))
-		drum.glitch_cast.connect(func(tier: int) -> void: events.append("glitch %d" % tier))
-		drum.cursed_cast.connect(func(_p: float) -> void: events.append("cursed"))
 		drum.skip_locked.connect(func(_s: float) -> void: events.append("skip"))
 		drum.started.connect(func() -> void: events.append("drum started"))
 	var spot := _open_spot(1.5, 2.5)
@@ -1072,6 +1073,7 @@ func test_no_fight_in_the_shelter() -> bool:
 		dashed = dashed or player.is_dashing()
 		await physics_frames(1)
 	check(dashed, "control (R-84): in room 1 the dash dashes (%.1f m)" % flat_distance(player.global_position, at))
+	Events.drum_fired.disconnect(on_shot)
 	await finish()
 	return true
 

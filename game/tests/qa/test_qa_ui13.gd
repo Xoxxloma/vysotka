@@ -3,7 +3,8 @@
 ## defaults, no knob of the test.
 ## 20: no «захват / бросок», no bar «ЗАХВАТ», no «осечка N %» (a misfire is only the
 ##     passive chamber's, seen by it, rules 8b.20); RMB «сильный удар / выстрел» (the
-##     pad: RT), Q «провернуть камору» (LB). The same in the pause - on its «Управление»
+##     pad: RT), Q «случайный выстрел» (LB; «провернуть камору» before task 50: §8яу.12 and the
+##     names' table of tasks/50_psych_overclock.md). The same in the pause - on its «Управление»
 ##     since task 47.3 (eb61d786: the pause itself its buttons alone).
 ## 21: the drum's loop is the code's default: drum/preset 7, grab/enabled 0,
 ##     run/rewards 1.
@@ -13,8 +14,8 @@ extends "res://tests/qa/qa_base.gd"
 ## The keyboard's and the pad's words of 20.
 const STRIKE_KEYS := "ПКМ — сильный удар / выстрел"
 const STRIKE_PAD := "RT — сильный удар / выстрел"
-const SPIN_KEYS := "Q — провернуть камору"
-const SPIN_PAD := "LB — провернуть камору"
+const SPIN_KEYS := "Q — случайный выстрел"
+const SPIN_PAD := "LB — случайный выстрел"
 
 ## «осечка 0 %», «осечка 43 %»: a share of misfire, whatever the number.
 var _misfire_share := RegEx.create_from_string("осечк\\S*\\s*\\d+\\s*%")

@@ -119,7 +119,9 @@ func test_a_module_installs_at_once_after_the_fight_and_the_rest_only_heals() ->
 			check(tree.paused, "§8a.11 the game waits on it")
 			var id: StringName = director.call(&"offered_module")
 			if installs == 0:
-				check(not bool(director.call(&"install_carried", id, Drum.BLACK)), "§8a.11 the cursed chamber cannot be replaced")
+				# §8яу.1, R-89: no cursed chamber in the old drum either - six chambers, none past them.
+				check_eq(drum.drum.chamber_count(), 6, "§8яу.1 the old drum's six chambers")
+				check(not bool(director.call(&"install_carried", id, 6)), "§8a.11 no chamber 7 to install into")
 				check(bool(director.call(&"install_carried", id, 1)), "§8a.11 into chamber 1")
 				await physics_frames(2)
 				check_eq(drum.drum.module_at(1), id, "§8a.11 it replaces what chamber 1 held")

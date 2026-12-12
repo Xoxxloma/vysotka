@@ -6,8 +6,9 @@
 ##    its perk for good, in the upgrades' pool from the next run (the run's pool fixed at
 ##    the exit), «перк учителя» on its card; a page of lore at the teacher.
 ##    Page 1: «Пробей броню громилы выстрелом барабана» (a shot, not a hazard) -
-##    «Отличник»; «Выстрели проклятой каморой» - «Конспект»; «Дойди до порога психоза 40» -
-##    a page of lore only.
+##    «Отличник»; §8яу.23 (task 50): «Выстрели перепрошитой каморой» - «Конспект» (after an
+##    overclocked shot the enemies within 5 m slowed by half for 3 s); «Поставь перепрошитый
+##    модуль» - a page of lore only; page 2's test «Зачисти три комнаты подряд на психозе 70+».
 ## 13: «Отличник» - the shot that broke a brute's armour charges the drum at once;
 ##    «Дежурный» - the first 10 s of each fight room the harm -50 %.
 ## 8: meta/enabled 0 - no teacher's perks in the choice.
@@ -34,13 +35,13 @@ var META_PATH: String = qa_meta_path("teacher17")
 ## The rules' pages: [id, kind, text, perk id].
 const PAGE_1 := [
 	[&"lesson_armor", "урок", "Пробей броню громилы выстрелом барабана", &"otlichnik"],
-	[&"lesson_cursed", "урок", "Выстрели проклятой каморой", &"konspekt"],
-	[&"lesson_psy40", "урок", "Дойди до порога психоза 40", &""],
+	[&"lesson_cursed", "урок", "Выстрели перепрошитой каморой", &"konspekt"],
+	[&"lesson_psy40", "урок", "Поставь перепрошитый модуль", &""],
 ]
 const PAGE_2 := [
 	[&"drill_hazards", "упражнение", "Отбрось трёх врагов в опасность за одну комнату", &"shpargalka"],
 	[&"drill_vent", "упражнение", "Пройди вентиляцию без урона", &"dezhurny"],
-	[&"test_boss70", "контрольная", "Дойди до босса с психозом 70+", &"peremena"],
+	[&"test_boss70", "контрольная", "Зачисти три комнаты подряд на психозе 70+", &"peremena"],
 ]
 const ACTIVE_MOST := 3
 const SHOWN_SEC := 2.0
@@ -145,17 +146,52 @@ func _inward() -> Vector3:
 	return to.normalized() if to.length() > 0.5 else Vector3.FORWARD
 
 
-## One cursed shot (the chamber unsealed by two modules): true when it glitched.
-func _cursed_shot() -> bool:
-	for i in 7:
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		var count := fired.size()
-		await tap(&"drum_fire")
-		await physics_frames(2)
-		if fired.size() > count and fired[count].get("outcome") == Drum.OUT_GLITCH:
-			return true
-	return false
+## One shot of the overclocked chamber `chamber` by F (§8яу.23: the lesson's shot): true when it fired
+## overclocked.
+func _overclocked_shot(chamber: int) -> bool:
+	drum.drum.hammer = chamber
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	var count := fired.size()
+	await tap(&"drum_fire")
+	await physics_frames(2)
+	return fired.size() > count and fired[count].get("outcome") == Drum.OUT_MODULE and bool(fired[count].get("overclocked", false))
+
+
+## §8яу.23: «Поставь перепрошитый модуль» by the game's own way - an elite's container in a cleared room,
+## E, the first card (every card overclocked: aug/overclock_t1 1), an empty chamber. The augment taken.
+func _take_an_overclocked_augment(run_seed: int) -> StringName:
+	if not Events.is_connected(&"teacher_task_done", _on_task_done):
+		Events.connect(&"teacher_task_done", _on_task_done)
+	await start_main(run_seed, CALM.merged({&"aug/overclock_t1": 1.0}, true))
+	no_hit_stop()
+	await physics_frames(10)
+	var elite := spawn(&"creep", player.global_position + _inward() * 2.0, false, true)
+	var until := clock.now + 1.5
+	while not elite.is_active() and clock.now < until:
+		await physics_frames(1)
+	kill(elite)
+	await physics_frames(3)
+	await clear_room(120.0)
+	await physics_frames(5)
+	var boxes: Array = director.call(&"get_augment_pickups")
+	if boxes.is_empty():
+		return &""
+	var box: Node3D = boxes[0]
+	place_player(box.global_position + Vector3(0.6, 0.0, 0.0))
+	await physics_frames(2)
+	await tap(&"interact")
+	await physics_frames(3)
+	await press_key(KEY_1)
+	await physics_frames(3)
+	var id: StringName = &""
+	if overlay.chambers.is_open():
+		id = overlay.chambers.augment()
+		var allowed: Array[int] = overlay.chambers.allowed()
+		if not allowed.is_empty():
+			await press_key([KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6][allowed[0]])
+			await physics_frames(3)
+	return id
 
 
 # --- 12: the notebook ----------------------------------------------------------------------
@@ -188,10 +224,10 @@ func test_the_notebook_s_pages_and_their_tasks() -> bool:
 	return true
 
 
-## 12, 1 (9730ca5): the cursed shot and psychosis 40 - each done once, its line «ЗАДАНИЕ
-## УЧИТЕЛЯ: «…» — выполнено» shown 2 s, written to meta.cfg at once; the next of page 2
-## active; «Конспект» not in this run's pool, in the next one's, «перк учителя» on its
-## card; meta/enabled 0 - none.
+## 12, 1 (9730ca5) with §8яу.23 (task 50): an overclocked shot (a plain one not) and an overclocked
+## module put in - each done once, its line «ЗАДАНИЕ УЧИТЕЛЯ: «…» — выполнено» shown 2 s, written to
+## meta.cfg at once; the next of page 2 active; «Конспект» not in this run's pool, in the next one's,
+## «перк учителя» on its card, its slow within 5 m after an overclocked shot; meta/enabled 0 - none.
 func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	_fresh(200, {&"notebook": 2})
 	await _setup(17110)
@@ -200,11 +236,18 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	drum.install(1, &"lunge")
-	drum.install(2, &"stun")
-	check(await _cursed_shot(), "control: the cursed chamber fired")
+	drum.install(2, &"stun", true)
+	drum.drum.hammer = 1
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	await tap(&"drum_fire")
 	await physics_frames(2)
-	check(_done.has(&"lesson_cursed"), "§8л.12 «Выстрели проклятой каморой» done: %s" % [_done])
-	var line := "ЗАДАНИЕ УЧИТЕЛЯ: «Выстрели проклятой каморой» — выполнено"
+	check(not _done.has(&"lesson_cursed"), "§8яу.23 a plain shot («Стриж»): not the lesson")
+	await game_seconds(0.5)
+	check(await _overclocked_shot(2), "control: the overclocked «Помеха» fired")
+	await physics_frames(2)
+	check(_done.has(&"lesson_cursed"), "§8яу.23 «Выстрели перепрошитой каморой» done: %s" % [_done])
+	var line := "ЗАДАНИЕ УЧИТЕЛЯ: «Выстрели перепрошитой каморой» — выполнено"
 	check(_said(line), "§8л.12 «%s»" % line)
 	check(_strs(_done_for_good()).has("lesson_cursed"), "§8л.12 written to meta.cfg at once")
 	await game_seconds(SHOWN_SEC + 0.5)
@@ -212,14 +255,16 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	check_eq(_state(&"lesson_cursed"), "done", "§8л.12 its state")
 	check_eq(_state(&"drill_hazards"), "active", "§8л.12 page 2's first active in its place")
 	check(not _strs(director.call(&"run_teacher_perks")).has("konspekt"), "§8л.12 «Конспект» not in this run's pool")
-	# Psychosis 40: three more cursed shots of 12.
-	for i in 3:
-		await game_seconds(0.5)
-		await _cursed_shot()
-	check(drum.psychosis_accumulated() >= 40.0, "control: psychosis 40 reached: %.0f" % drum.psychosis_accumulated())
-	check(_done.has(&"lesson_psy40"), "§8л.12 «Дойди до порога психоза 40» done")
+	await game_seconds(0.5)
+	await _overclocked_shot(2)
 	check_eq(_done.count(&"lesson_cursed"), 1, "§8л.12 a task done once")
+	check(not _done.has(&"lesson_psy40"), "§8яу.23 «Поставь перепрошитый модуль» not by a shot")
 	kill(creep)
+	await _end()
+	# «Поставь перепрошитый модуль»: an overclocked augment taken from a container.
+	var taken := await _take_an_overclocked_augment(17113)
+	check(taken != &"" and drum.drum.is_overclocked(taken), "control: an overclocked augment put in: %s" % taken)
+	check(_done.has(&"lesson_psy40"), "§8яу.23 «Поставь перепрошитый модуль» done: %s" % [_done])
 	await _end()
 	# The next run: «Конспект» in the pool, a teacher's perk; no perk of the lesson of 40.
 	await _setup(17111)
@@ -230,6 +275,19 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	check(bool(card.get("teacher", false)), "§8л.12 its card «перк учителя»: %s" % [card])
 	var offer: Array = PERKS._global(&"Upgrades").call(&"candidates", {}, director.call(&"run_teacher_perks"))
 	check(offer.has(&"konspekt"), "§8л.12 the choice may offer it")
+	# §8яу.23 «Конспект» taken: after an overclocked shot those within 5 m slowed (by half, 3 s), one at 6 m not.
+	director.grant_upgrade(&"konspekt")
+	var near := spawn(&"creep", player.global_position + _inward() * 4.5)
+	var far := spawn(&"creep", player.global_position - _inward() * 6.0)
+	await game_seconds(1.6)
+	near.global_position = player.global_position + _inward() * 4.5
+	far.global_position = player.global_position - _inward() * 6.0
+	drum.install(2, &"casing", true)
+	await physics_frames(2)
+	check(await _overclocked_shot(2), "control: the overclocked «Панцирь» fired (no damage, no push)")
+	await physics_frames(2)
+	check(near.is_slowed(), "§8яу.23 «Конспект»: 4.5 m off - slowed")
+	check(not far.is_slowed(), "§8яу.23 «Конспект»: 6 m off - not")
 	await _end()
 	await _setup(17112, {&"meta/enabled": 0.0})
 	check(_strs(director.call(&"run_teacher_perks")).is_empty(), "§8л.8 meta/enabled 0: no teacher's perks in the choice")

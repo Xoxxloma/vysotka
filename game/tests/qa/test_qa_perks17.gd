@@ -60,7 +60,8 @@ const PRICES := {
 	&"mod_decoy": [150],
 	&"long_dash": [65, 105],
 	&"mod_casing": [200],
-	&"ratchet": [180, 290],
+	## §8яу.16 (task 50): one step, 180 (180 / 290 before).
+	&"ratchet": [180],
 	&"mod_chain": [150],
 	&"dash_charge": [610],
 	&"notebook": [40, 60],
@@ -85,11 +86,14 @@ const FISTS := [0.10, 0.05, 0.05]
 const DRIVE := [0.06, 0.03, 0.03]
 const COCK := [0.6, 0.3, 0.3]
 const LONG_DASH := 0.15
-const RATCHET := 0.15
+## §8яу.16: «Храповик» - a misfire through Q half the charge (drum/q_misfire_cost 0.5).
+const Q_MISFIRE_COST := 0.5
 ## «Порог»: the levels of §8в.12 (psychosis/glitch_mid, glitch_high) - the phantoms, the
 ## screen's glitches, the bar and the scrap's multipliers - move as one.
 const THRESHOLDS := [Vector2(40, 70), Vector2(45, 75), Vector2(50, 80)]
-const PROFIT := [Vector2(1.5, 2.0), Vector2(1.75, 2.25), Vector2(2.0, 2.5)]
+## §8яу.10 (task 50): the scrap by psychosis x1.25 / x1.5, «Навар» x1.4 / x1.8 and x1.5 / x2
+## (x1.5 / x2, x1.75 / x2.25, x2 / x2.5 before).
+const PROFIT := [Vector2(1.25, 1.5), Vector2(1.4, 1.8), Vector2(1.5, 2.0)]
 ## The run's upgrades they meet (§8б.16): «Карепин» +0.15 a time under the cap +0.30,
 ## «Циатим-46» x0.867 (§8яс, on both steps; x0.8 before), «Тяга Кораблева» x1.15, «Демпфер» x0.85, the floor 4 s.
 const KAREPIN := 0.15
@@ -320,20 +324,20 @@ func _harm(source: Node3D) -> float:
 	return took
 
 
-## The psychosis a cursed shot brings (the chamber unsealed by two modules, as
-## test_qa_upgrades), -1 when no glitch came.
-func _glitch_psychosis() -> float:
+## The psychosis an overclocked shot brings (§8яу.4: the cursed shot's before §8яу.1) - the
+## overclocked chamber `chamber` fired by F; -1 when it did not fire.
+func _overclocked_psychosis(chamber: int) -> float:
 	var before := drum.psychosis_accumulated()
-	for i in 6:
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		var count := fired.size()
-		await tap(&"drum_fire")
-		await physics_frames(2)
-		if fired.size() > count and fired[count].get("outcome") == Drum.OUT_GLITCH:
-			var got := drum.psychosis_accumulated() - before
-			await game_seconds(1.2)
-			return got
+	drum.drum.hammer = chamber
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	var count := fired.size()
+	await tap(&"drum_fire")
+	await physics_frames(2)
+	if fired.size() > count and bool(fired[count].get("overclocked", false)):
+		var got := drum.psychosis_accumulated() - before
+		await game_seconds(1.2)
+		return got
 	return -1.0
 
 
@@ -620,10 +624,10 @@ func test_the_reset_gives_back_what_was_spent() -> bool:
 # --- the doctor's and the engineer's effects -----------------------------------------------
 
 ## The doctor: «Здоровье» +10 a step; «Защита» -8/-4/-4 % (x0.84 at three), with «Демпфер»
-## multiplied; «Отдых» +10 heal a step; «Стабилизатор» the cursed shot's psychosis -12 % a
-## step (x0.64 at three); at tier 2 «Сброс» 2/3, «Порог» the levels of psychosis 45/75 and
+## multiplied; «Отдых» +10 heal a step; «Стабилизатор» - in the old model (floor_mode 0,
+## LEGACY_22) an overclocked shot's psychosis -12 % a step (the cursed shot's before §8яу.1); at tier 2 «Сброс» 2/3, «Порог» the levels of psychosis 45/75 and
 ## 50/80 (psychosis/glitch_mid, glitch_high: the phantoms, the glitches, the bar and the
-## scrap as one), «Навар» the scrap's multipliers +0.25.
+## scrap as one), «Навар» the scrap's multipliers x1.4 / x1.8, x1.5 / x2 (§8яу.10).
 func test_the_doctor_s_steps() -> bool:
 	_fresh(20000)
 	_perks().call(&"open_tier", 2)
@@ -661,17 +665,16 @@ func test_the_doctor_s_steps() -> bool:
 		var want: Vector2 = PROFIT[i]
 		check_near(Tuning.f(&"scrap/psychosis_40", 0.0), want.x, "§8л «Навар» %d: the scrap x%.2f at the first level" % [i, want.x])
 		check_near(Tuning.f(&"scrap/psychosis_70", 0.0), want.y, "§8л «Навар» %d: x%.2f at the second" % [i, want.y])
-	# «Стабилизатор»: the cursed shot's psychosis x0.88 a step - the old model's (psychosis/floor_mode
-	# 0, LEGACY_22); 8ya-a.7 cut it to 2 steps (its new effect, the ampoule's floor +4/+3, is
-	# task 22's acceptance's).
-	drum.install(1, &"lunge")
-	drum.install(2, &"stun")
-	var glitch := await _glitch_psychosis()
-	check(glitch > 0.0, "control: a cursed shot brings psychosis: %.1f" % glitch)
+	# «Стабилизатор»: in the old model (psychosis/floor_mode 0, LEGACY_22) the psychosis of an overclocked
+	# shot x0.88 a step (§8яу.1: the cursed shot it cut is gone; game-developer's e3eb534b); 8ya-a.7 cut it to
+	# 2 steps (its new effect, the ampoule's floor +4/+3, is task 22's acceptance's).
+	drum.install(2, &"stun", true)
+	var hot := await _overclocked_psychosis(2)
+	check_near(hot, 10.0, "§8яу.4 control: an overclocked shot brings 10", 0.01)
 	for i in _prices(&"stabilizer").size():
 		await _bought(&"stabilizer")
 		var share := 1.0 - STABILIZER * (i + 1)
-		check_near(await _glitch_psychosis(), glitch * share, "§8л.1а «Стабилизатор» %d: the cursed shot's psychosis x%.2f" % [i + 1, share], 0.01)
+		check_near(await _overclocked_psychosis(2), hot * share, "§8л.1а «Стабилизатор» %d: an overclocked shot's psychosis x%.2f" % [i + 1, share], 0.01)
 	kill(source)
 	await finish()
 	_gone()
@@ -679,8 +682,8 @@ func test_the_doctor_s_steps() -> bool:
 
 
 ## The engineer: «Привод» +6/+3/+3 % (x1.12), with «Тяга» multiplied, the shelter's walk as
-## it was; «Длинный рывок» +15 % a step (x1.30 at two); «Храповик» the cost of Q -15 % a
-## step (x0.7 at two); «Второй заряд рывка» +1, with two «Синапс» 4.
+## it was; «Длинный рывок» +15 % a step (x1.30 at two); «Храповик» (§8яу.16, task 50) one step - a
+## misfire through Q half the charge (drum/ratchet 1, drum/q_misfire_cost 0.5); «Второй заряд рывка» +1, with two «Синапс» 4.
 func test_the_engineer_s_steps() -> bool:
 	_fresh(20000)
 	_perks().call(&"open_tier", 2)
@@ -696,10 +699,11 @@ func test_the_engineer_s_steps() -> bool:
 	for i in 2:
 		await _bought(&"long_dash")
 		check_near(await _dash_length(), DASH * (1.0 + LONG_DASH * (i + 1)), "§8л.1а «Длинный рывок» %d: x%.2f" % [i + 1, 1.0 + LONG_DASH * (i + 1)], 0.15)
-	check_near(Tuning.f(&"drum/q_step_scale", 1.0), 1.0, "control: Q's cost as it is")
-	for i in 2:
-		await _bought(&"ratchet")
-		check_near(Tuning.f(&"drum/q_step_scale", 1.0), 1.0 - RATCHET * (i + 1), "§8л.1а «Храповик» %d: Q's cost x%.2f" % [i + 1, 1.0 - RATCHET * (i + 1)])
+	check_near(Tuning.f(&"drum/ratchet", 0.0), 0.0, "control: no «Храповик» yet")
+	check_near(Tuning.f(&"drum/q_misfire_cost", 0.0), Q_MISFIRE_COST, "§8яу.16 drum/q_misfire_cost 0.5")
+	await _bought(&"ratchet")
+	check_near(Tuning.f(&"drum/ratchet", 0.0), 1.0, "§8яу.16 «Храповик» bought: on (drum/ratchet 1)")
+	check(not _buy(&"ratchet"), "§8яу.16 «Храповик» has one step, no second")
 	var charges := Tuning.f(&"player/dash_charges", 0.0)
 	await _bought(&"dash_charge")
 	check_near(Tuning.f(&"player/dash_charges", 0.0) - charges, 1.0, "§8л «Второй заряд рывка»: +1")

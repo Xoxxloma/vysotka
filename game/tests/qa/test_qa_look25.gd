@@ -28,11 +28,10 @@ extends "res://tests/qa/qa_base.gd"
 const THIN_PX := 3.0
 const THIN_RING := 0.1
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-## task-10.cfg's drum (loop10's): the loop, the rewards' drum, the cursed chamber unsealed by two
-## modules put in.
+## task-10.cfg's drum (loop10's): the loop, the rewards' drum (§8яу.1: no cursed chamber).
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"drum/cursed_unseal": 2.0,
+	&"psychosis/bonus_max": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
@@ -135,11 +134,9 @@ func _by_type() -> bool:
 
 
 ## The dot's colour by the chamber under the hammer: by its type (question 44) or by 8ya-d.1's
-## family - teal, amber, violet (the cursed), grey (passive, empty).
+## family - teal, amber, grey (passive, empty); §8яу.1: no cursed one's violet.
 func _family(chamber: int) -> StringName:
 	var cylinder: Drum = drum.drum
-	if chamber == cylinder.black_chamber():
-		return &"violet"
 	var id := cylinder.module_at(chamber)
 	if cylinder.is_passive_chamber(chamber) or cylinder.is_empty_chamber(chamber) or id == ModuleDb.NONE:
 		return &"grey"
@@ -179,9 +176,10 @@ func _not_red(state: Dictionary, where: String) -> void:
 
 ## Section 11 with 8ya-d.5b, 5g, 7: form 2 in a fight - the ring the hero's teal, bright and glowing
 ## charged (8ya-d.7, the lead's reading in 3ca6768: as the fist - a misfire ahead never: dim, no
-## glow), dim recharging; violet with the cursed one; the dot by the family, grey and hollow
-## before a misfire. Round the drum by Q: «Импульс» (teal), «Кинетик» (passive), «Разрядник»
-## (amber), the cursed one (unsealed by the two put in, loop10's way).
+## glow), dim recharging; the dot by the family, grey and hollow before a misfire. «Импульс» (teal),
+## «Кинетик» (passive), «Разрядник» (amber) under the hammer in turn (put there: Q draws at random
+## since §8яу.12), each charged, then Q and its recharge. §8яу.1, 6 (task 50): no cursed one - an
+## overclocked one next turns the ring violet, as the fist, its dot its own colour.
 func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 	await _setup(25111)
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
@@ -192,20 +190,16 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 	var bright_v := -1.0
 	var misfire_v: Array[float] = []
 	var resting_v: Array[float] = []
-	for k in 8:
+	for chamber: int in [0, 1, 2, 0, 1, 2]:
+		drum.drum.hammer = chamber
 		await _charge()
-		var chamber: int = drum.drum.shot_chamber(true)
 		var family := _family(chamber)
 		var state := _cursor_now()
 		check_eq(state.get("kind"), FightCursor.Kind.RETICLE, "§8яд.5г in a fight with the mouse: form 2 (chamber %d)" % chamber)
 		_not_red(state, "chamber %d charged" % chamber)
 		var ring: Color = state.get("ring", Color())
 		var dot: Variant = state.get("dot")
-		if family == &"violet":
-			check_eq(_hue_family(ring), &"violet", "§8яд.5б the cursed one next: the ring violet %s" % ring)
-			check(dot is Color and _hue_family(dot) == &"violet", "§8яд.5б the cursed one next: the dot violet %s" % [dot])
-			check(bool(state.get("glow", false)), "§8яд.5б charged, the cursed one next: the ring glows")
-		elif family == &"grey":
+		if family == &"grey":
 			check_eq(_hue_family(ring), &"teal", "§8яд.5б the ring always teal (chamber %d, a misfire ahead): %s" % [chamber, ring])
 			check(not bool(state.get("glow", true)), "§8яд.7 a misfire ahead: no glow, as the fist (chamber %d)" % chamber)
 			misfire_v.append(ring.v)
@@ -219,9 +213,9 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 		met[family] = true
 		await tap(&"drum_click")
 		await game_seconds(0.5)
-		# Recharging (Q's recharge): no glow, still the hero's teal (or violet).
+		# Recharging (Q's shot spent the charge): no glow, still the hero's teal.
 		state = _cursor_now()
-		if not drum.is_ready() and _family(drum.drum.shot_chamber(true)) != &"violet":
+		if not drum.is_ready() and not drum.drum.is_overclocked_chamber(drum.drum.shot_chamber(true)):
 			var dim: Color = state.get("ring", Color())
 			check(not bool(state.get("glow", true)), "§8яд.5б recharging: no glow")
 			check_eq(_hue_family(dim), &"teal", "§8яд.5б recharging: the ring teal %s" % dim)
@@ -229,10 +223,21 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 			_not_red(state, "recharging")
 	check(bright_v > 0.0 and not resting_v.is_empty() and resting_v.max() < bright_v - 0.1, "§8яд.5б recharging the ring dimmer than charged: %s against %.2f" % [resting_v, bright_v])
 	check(not misfire_v.is_empty() and misfire_v.max() < bright_v - 0.1, "§8яд.7 a misfire ahead the ring dimmer than charged: %s against %.2f" % [misfire_v, bright_v])
-	for family: StringName in ([&"teal", &"grey", &"violet"] if _by_type() else [&"teal", &"grey", &"amber", &"violet"]):
+	for family: StringName in ([&"teal", &"grey"] if _by_type() else [&"teal", &"grey", &"amber"]):
 		check(met.has(family), "control: a %s chamber met round the drum: %s" % [family, met.keys()])
+	# §8яу.6: «Разрядник» overclocked next, charged - the ring violet (as the fist), glowing; the dot its own.
+	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
+	drum.drum.hammer = 2
+	await _charge()
+	var hot := _cursor_now()
+	_not_red(hot, "an overclocked one charged")
+	check_eq(_hue_family(hot.get("ring", Color())), &"violet", "§8яу.6 an overclocked one next: the ring violet %s" % [hot.get("ring")])
+	check(bool(hot.get("glow", false)), "§8яу.6 charged, an overclocked one next: the ring glows")
+	var hot_dot: Variant = hot.get("dot")
+	check(hot_dot is Color and _hue_family(hot_dot) == _family(2), "§8яу.6 its dot its own colour (%s): %s" % [_family(2), hot_dot])
 	await _teardown()
 	return true
+
 
 ## Section 11 with 8ya-d.5g: an aim chamber's aim open - form 3 at the white circle's centre (the
 ## throw's point, on the screen); LMB closes the aim - form 2 again.

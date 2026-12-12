@@ -206,7 +206,7 @@ func test_the_elite_s_container_over_a_full_drum_leaves_the_game_running() -> bo
 	keyboard_device()
 	await physics_frames(10)
 	for chamber in drum.drum.chamber_count():
-		if chamber != drum.drum.black_chamber() and drum.drum.module_at(chamber) == ModuleDb.NONE:
+		if drum.drum.module_at(chamber) == ModuleDb.NONE:
 			var id := _augment_for([chamber] as Array[int])
 			if id != &"":
 				drum.install(chamber, id)
@@ -240,7 +240,7 @@ func test_the_elite_s_container_over_a_full_drum_leaves_the_game_running() -> bo
 	await frames(2)
 	check(overlay.chambers.is_open(), "control: the circle up")
 	var ringed: Array[int] = overlay.chambers.allowed() if overlay.chambers.is_open() else ([] as Array[int])
-	check(not ringed.is_empty() and not ringed.has(drum.drum.black_chamber()), "§8б.9 a full drum: the circle rings chambers, not the cursed one: %s" % [ringed])
+	check_eq(ringed, [0, 1, 2, 3, 4, 5] as Array[int], "§8б.9 with §8яу.1 a full drum: the circle rings any of the six (no cursed one): %s" % [ringed])
 	if ringed.is_empty():
 		await _end_elite()
 		return true
@@ -423,11 +423,11 @@ func _scrap_shown() -> bool:
 	return extra != null and extra.is_visible_in_tree()
 
 
-## The drum's empty chambers (0-based), the cursed one not.
+## The drum's empty chambers (0-based; §8яу.1: no cursed one).
 func _empty_chambers() -> Array[int]:
 	var out: Array[int] = []
 	for chamber in drum.drum.chamber_count():
-		if chamber != drum.drum.black_chamber() and drum.drum.module_at(chamber) == ModuleDb.NONE:
+		if drum.drum.module_at(chamber) == ModuleDb.NONE:
 			out.append(chamber)
 	return out
 

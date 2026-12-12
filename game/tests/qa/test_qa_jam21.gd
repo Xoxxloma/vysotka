@@ -1,19 +1,20 @@
 ## Acceptance, rules 8t.8 (the author's own rule, the lead's 5eee5d8; game-developer's 63154bd): the
 ## fixer's field jams the drum.
 ## 8: the hero in a fixer's field (after its 0.5 s warning) - no recharge, neither by the time nor
-##    by the fists; a shot a misfire, its charge spent (the cursed chamber too: no glitch, no
-##    psychosis); out of the field the recharge goes on where it stood. The warning jams nothing.
+##    by the fists; a shot a misfire, its charge spent (an overclocked active one too: no shot, no
+##    psychosis - the lead's R-91, task 50); out of the field the recharge goes on where it stood.
+##    The warning jams nothing.
 ## Mutations (the lead): the drum recharging in the field; a shot in the field firing; the jam in
 ## the warning (before the field).
 ## The loop's drum (task-10.cfg's: preset 7, the rewards), the zone the game's own (FixerZone.make,
 ## its warning, its field) at the hero. The code by name: DrumController (cooldown_left, is_ready,
-## advance, is_jammed), Drum (hammer, black_chamber, glitch_loaded, chamber_info), FixerZone
+## advance, is_jammed), Drum (hammer, chamber_info, overclock), FixerZone
 ## (make, is_warning, is_field), psychosis_accumulated.
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"drum/cursed_unseal": 2.0,
+	&"psychosis/bonus_max": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
@@ -122,7 +123,7 @@ func _strike_hits(enemy: Node3D, from: int = 0) -> Array[Dictionary]:
 	return out
 
 
-## Q with the drum charged: its recharge begins (8c.9, q_cost_mode 0) - 6 s.
+## Q with the drum charged: its shot spends the charge (§8яу.12) - the recharge 6 s.
 func _q() -> void:
 	await _ready_drum()
 	await tap(&"drum_click")
@@ -225,21 +226,27 @@ func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 	return true
 
 
-## 8: the cursed chamber in the field - a misfire too: no glitch, no psychosis; its glitch
-## stays loaded.
-func test_the_cursed_chamber_in_the_field_misfires_without_psychosis() -> bool:
+## 8 with §8яу.4 and the lead's R-91 (task 50): an overclocked active chamber in the field - a misfire
+## too: no shot, so no +10 of psychosis; the charge spent. Out of the field the same chamber's shot
+## gives its +10 (the control).
+func test_an_overclocked_chamber_in_the_field_misfires_without_psychosis() -> bool:
 	await _setup(22303)
-	# The wave and «Кинетик» unseal the cursed chamber (drum/cursed_unseal 2).
-	drum.install(1, &"kinetic")
+	drum.install(1, &"chain", true)
 	# A live enemy: the drum acts in a fight only.
 	var _bag := await _enemy(&"creep", _ahead(1.5))
 	await physics_frames(2)
-	var black := int(drum.drum.black_chamber())
-	check(black >= 0 and not bool(drum.drum.is_skipped(black)), "control: the cursed chamber open: %d" % black)
-	drum.drum.load_glitch()
-	drum.drum.hammer = black
+	check(bool(drum.drum.is_overclocked_chamber(1)), "control: «Разрядник» (2) overclocked")
+	# Out of the field its shot gives +10 (§8яу.4).
+	drum.drum.hammer = 1
 	await _ready_drum()
-	check_eq(int(drum.drum.shot_chamber(true)), black, "control: the cursed chamber under the hammer")
+	var before := float(drum.psychosis_accumulated())
+	await tap(&"grab")
+	await game_seconds(WINDUP + 0.3)
+	check_near(float(drum.psychosis_accumulated()) - before, 10.0, "control (§8яу.4): out of the field the overclocked shot +10", 0.001)
+	await game_seconds(1.3)
+	drum.drum.hammer = 1
+	await _ready_drum()
+	check_eq(int(drum.drum.shot_chamber(true)), 1, "control: the overclocked chamber under the hammer")
 	var zone := await _zone_here()
 	check(await _until_field(zone), "control: the zone's field on, the hero in it")
 	var psychosis := float(drum.psychosis_accumulated())
@@ -247,11 +254,11 @@ func test_the_cursed_chamber_in_the_field_misfires_without_psychosis() -> bool:
 	await tap(&"grab")
 	await game_seconds(WINDUP + 0.3)
 	if fired.size() > shots:
-		check_eq((fired[shots] as Dictionary).get("outcome"), Drum.OUT_MISFIRE, "§8т.8 the cursed chamber in the field misfires: %s" % [fired[shots]])
+		check_eq((fired[shots] as Dictionary).get("outcome"), Drum.OUT_MISFIRE, "§8т.8 the overclocked chamber in the field misfires: %s" % [fired[shots]])
 	else:
 		check(false, "control: the strike acted the drum")
-	check_near(float(drum.psychosis_accumulated()), psychosis, "§8т.8 no psychosis from it", 0.001)
-	check(bool(drum.drum.glitch_loaded), "§8т.8 its glitch stays loaded")
+	check_near(float(drum.psychosis_accumulated()), psychosis, "§8яу.4, R-91 no psychosis from it: no shot", 0.001)
 	check(not drum.is_ready(), "§8т.8 the charge spent")
+	await finish()
 	await finish()
 	return true

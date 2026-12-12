@@ -160,6 +160,83 @@ func test_the_breakdown_to_the_floor_and_the_floor_plus_10() -> bool:
 	return true
 
 
+## §8яу.8 (task 50, the author: «давай для теста оставим 50»): the floor's cap psychosis/floor_max 50 - the
+## breakdown's +10 from a floor of 45 stops at 50; the ampoule's +5 from 48 stops at 50; from 50 nothing more.
+func test_the_floor_never_over_50() -> bool:
+	await _setup(22205, {&"psychosis/ampoules": 3.0})
+	var _bag := spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
+	await game_seconds(0.4)
+	check_near(Tuning.default_of(&"psychosis/floor_max"), 50.0, "§8яу.8 psychosis/floor_max 50", 0.0001)
+	await _psy(45.0, 100.0)
+	await game_seconds(BREAKDOWN_SEC + 0.7)
+	check_near(_floor(), 50.0, "§8яу.8 the breakdown from a floor of 45: 50, not 55", 0.001)
+	check_near(_total(), 50.0, "§8яа.4 psychosis to the floor (50)", 0.001)
+	await finish()
+	await _setup(22206, {&"psychosis/ampoules": 3.0})
+	_bag = spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
+	await game_seconds(0.4)
+	await _psy(48.0, 70.0)
+	await _prick()
+	check_near(_floor(), 50.0, "§8яу.8 the ampoule from a floor of 48: 50, not 53", 0.001)
+	await game_seconds(0.8)
+	drum.call(&"set_psychosis_total", 70.0)
+	await physics_frames(2)
+	await _prick()
+	check_near(_floor(), 50.0, "§8яу.8 from 50 the ampoule lifts it no more", 0.001)
+	await finish()
+	return true
+
+
+## §8яу.9 (task 50, the author: «ок»): psychosis/break_silent 1 - in the breakdown's 5 s the drum is
+## silent: RMB charged strikes uncharged (12), nothing fired; Q does nothing; the recharge stands (by
+## the time and by the fists). After it the drum works again.
+func test_the_drum_silent_in_a_breakdown() -> bool:
+	await _setup(22207)
+	var bag := spawn(&"creep", _centre + Vector3(1.6, 0.0, 0.0))
+	await game_seconds(0.4)
+	check_near(Tuning.default_of(&"psychosis/break_silent"), 1.0, "§8яу.9 psychosis/break_silent 1", 0.0001)
+	# Charged, then the breakdown.
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	drum.call(&"set_psychosis_total", 100.0)
+	await physics_frames(3)
+	var loop := tree.get_first_node_in_group(&"psychosis_loop")
+	check(loop != null and bool(loop.call(&"is_breaking")), "control: the breakdown")
+	var shots := fired.size()
+	bag.global_position = _centre + Vector3(1.6, 0.0, 0.0)
+	bag.clear_knockback()
+	place_player(_centre)
+	aim(Vector3.RIGHT)
+	var from := enemy_hits.size()
+	await tap(&"grab")
+	await game_seconds(0.5)
+	check_eq(fired.size(), shots, "§8яу.9 in the breakdown the charged RMB fires nothing")
+	var blows := hits_on(bag, from).filter(func(h: Dictionary) -> bool: return h["tag"] == &"strike")
+	check(blows.size() == 1 and is_equal_approx(float(blows[0]["amount"]), 12.0), "§8яу.9 its strike uncharged: 12 - %s" % [blows.map(func(h: Dictionary) -> float: return h["amount"])])
+	await game_seconds(1.3)
+	await tap(&"drum_click")
+	await physics_frames(2)
+	check_eq(fired.size(), shots, "§8яу.9 Q does nothing in the breakdown")
+	# The recharge stands: a long one begun, the time and a punch that hits take nothing off it.
+	drum.call(&"_start_cooldown", 6.0)
+	var left := float(drum.cooldown_left())
+	bag.global_position = _centre + Vector3(1.6, 0.0, 0.0)
+	bag.clear_knockback()
+	place_player(_centre)
+	await tap(&"punch")
+	await game_seconds(1.0)
+	check(loop != null and bool(loop.call(&"is_breaking")), "control: still in the breakdown")
+	check_near(float(drum.cooldown_left()), left, "§8яу.9 the charge does not grow in the breakdown (time nor fists)", 0.001)
+	# After it: the recharge runs again.
+	while loop != null and bool(loop.call(&"is_breaking")):
+		await physics_frames(1)
+	var after := float(drum.cooldown_left())
+	await game_seconds(1.0)
+	check(float(drum.cooldown_left()) < after - 0.9, "§8яу.9 after the breakdown the drum recharges again: %.2f -> %.2f" % [after, float(drum.cooldown_left())])
+	await finish()
+	return true
+
+
 ## (c) 3 with task 44 (e2adc21b, the author: «психоз не чувствовался: фантомы гасили его сами»): a phantom
 ## killed takes no psychosis off - 30 stays 30. The knob psychosis/phantom_kill lives on: at its old 3, 21 over a
 ## floor of 20 goes to 20, not 18.

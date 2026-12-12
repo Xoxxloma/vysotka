@@ -3,9 +3,10 @@
 ## one chamber in 0.12 s at every F and Q, 2-3 turns in 0.5 s at a spin; the
 ## circle on the screen (the HUD's drum widget) turns the same - the chamber under
 ## the hammer always at the top; sounds: a click (a turn, Q), a shot, a dry
-## misfire (short), a glitch - each its own; a shot - a hit-stop of 0.06 s and a
-## camera shake; a misfire - no hit-stop; the cursed chamber - a violet flash at
-## the edges 0.25 s and a warp of the screen 0.3 s.
+## misfire (short) - each its own; a shot - a hit-stop of 0.06 s and a camera shake;
+## a misfire - no hit-stop. §8яу.1 (task 50): no cursed chamber - no glitch's sound,
+## its flash and warp gone with it (the discharge's look is slice 2's: §8яу.18-19); six
+## chambers on the arm and the circle.
 ## §8к.11 (the author by the build task-16b, 5 December; the lead's b4a0fdc): the drum on
 ## the arm a bracelet, not a glowing disc wider than the shoulder - everywhere, the fight's
 ## rooms and the shelter.
@@ -54,13 +55,6 @@ func _arm() -> DrumArm:
 
 func _widget() -> Node:
 	return overlay.hud.drum_widget
-
-
-func _flash() -> CursedFlash:
-	for node in overlay.find_children("*", "", true, false):
-		if node is CursedFlash:
-			return node
-	return null
 
 
 ## Presses `action` until the drum takes it (F waits out a lunge's flight and
@@ -126,8 +120,8 @@ func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_f_and_q
 	if arm == null:
 		await finish()
 		return true
-	check_eq(arm.chamber_count(), 7, "§3a step 3: the drum on the arm has 7 chambers")
-	check_eq(int(_widget().call(&"chamber_count")), 7, "§3a and so has the circle")
+	check_eq(arm.chamber_count(), 6, "§3a with §8яу.1: step 3's drum on the arm has 6 chambers")
+	check_eq(int(_widget().call(&"chamber_count")), 6, "§3a and so has the circle")
 	for action: StringName in [&"drum_fire", &"drum_click", &"drum_fire"]:
 		var turn := await _turn_after(action)
 		var name := "F" if action == &"drum_fire" else "Q"
@@ -153,7 +147,7 @@ func test_a_spin_turns_the_drum_2_to_3_times_in_0_5_s() -> bool:
 	var turn := await _turn_after(&"drum_spin")
 	check_eq((turn["record"] as Dictionary).get("outcome", &""), &"spin", "control: the drum took R")
 	for what: String in ["arm", "circle"]:
-		var turns := float(turn[what]) / 7.0
+		var turns := float(turn[what]) / 6.0
 		check(turns >= 2.0 - 0.01 and turns <= 3.0 + 0.01, "§3a at a spin the %s turns 2-3 times: %.2f" % [what, turns])
 		check(float(turn[what + "_took"]) <= 0.5 + 3.0 * TICK and float(turn[what + "_took"]) > 0.3, "§3a in 0.5 s: %.2f s" % float(turn[what + "_took"]))
 	await game_seconds(0.3)
@@ -313,53 +307,14 @@ func test_the_drum_on_the_arm_a_bracelet_everywhere() -> bool:
 	return true
 
 
-## The cursed chamber: a violet flash at the edges 0.25 s, a warp of the screen 0.3 s.
-func test_the_cursed_chamber_flashes_violet_0_25_s_and_warps_0_3_s() -> bool:
-	await _setup(4905, 3)
-	var flash := _flash()
-	check(flash != null, "§3a the run has the cursed flash (CursedFlash)")
-	if flash == null:
-		await finish()
-		return true
-	for i in 6:
-		await _press(&"drum_fire")
-		await game_seconds(0.4)
-	check(not flash.is_flashing(), "control: no flash before the cursed chamber")
-	var record := await _press(&"drum_fire")
-	var at := clock.now - 2.0 * TICK
-	check_eq(record.get("outcome", &""), Drum.OUT_GLITCH, "control: the seventh chamber of step 3 glitches")
-	var edge_end := -1.0
-	var warp_end := -1.0
-	var edge_seen := false
-	var warp_seen := false
-	while clock.now - at < 1.0 and (edge_end < 0.0 or warp_end < 0.0):
-		edge_seen = edge_seen or flash.edge_strength() > 0.0
-		warp_seen = warp_seen or flash.warp_strength() > 0.0
-		if edge_seen and edge_end < 0.0 and flash.edge_strength() <= 0.0:
-			edge_end = clock.now - at
-		if warp_seen and warp_end < 0.0 and flash.warp_strength() <= 0.0:
-			warp_end = clock.now - at
-		await physics_frames(1)
-	check(edge_seen and warp_seen, "§3a the cursed shot flashes the edges and warps the screen")
-	check_near(edge_end, 0.25, "§3a the edges flash 0.25 s", 3.0 * TICK)
-	check_near(warp_end, 0.3, "§3a the screen warps 0.3 s", 3.0 * TICK)
-	await finish()
-	return true
-
-
-## Four sounds, each its own: the click (Q), the shot, the dry misfire (short),
-## the glitch.
-func test_click_shot_misfire_and_glitch_sound_each_its_own() -> bool:
+## Three sounds, each its own: the click (Q), the shot, the dry misfire (short); §8яу.1: no
+## glitch's.
+func test_click_shot_and_misfire_sound_each_its_own() -> bool:
 	var heard: Dictionary = {}
 	await _setup(4906, 3)
 	heard["shot"] = await _sounds_of(&"drum_fire")
 	await game_seconds(0.8)
 	heard["click"] = await _sounds_of(&"drum_click")
-	for i in 4:
-		await _sounds_of(&"drum_fire")
-		await game_seconds(0.4)
-	heard["glitch"] = await _sounds_of(&"drum_fire")
-	check_eq(fired[-1].get("outcome", &"") if not fired.is_empty() else &"", Drum.OUT_GLITCH, "control: the seventh chamber of step 3 is the cursed one")
 	var audio: Node = main.get_node(^"AudioDirector")
 	var streams: Dictionary = audio.get(&"_streams")
 	await finish()
@@ -372,15 +327,15 @@ func test_click_shot_misfire_and_glitch_sound_each_its_own() -> bool:
 			break
 	await finish()
 	var names: Array[StringName] = []
-	for key: String in ["click", "shot", "misfire", "glitch"]:
+	for key: String in ["click", "shot", "misfire"]:
 		var sounds: Array = heard.get(key, [])
 		check(not sounds.is_empty(), "§3a the %s has a sound" % key)
 		for sound: StringName in sounds:
 			if not names.has(sound):
 				names.append(sound)
-	check(names.size() >= 4, "§3a the click, the shot, the misfire and the glitch sound each its own: %s" % [heard])
-	for key: String in ["click", "shot", "misfire", "glitch"]:
-		for other: String in ["click", "shot", "misfire", "glitch"]:
+	check(names.size() >= 3, "§3a the click, the shot and the misfire sound each its own: %s" % [heard])
+	for key: String in ["click", "shot", "misfire"]:
+		for other: String in ["click", "shot", "misfire"]:
 			if key < other and heard.has(key) and heard.has(other):
 				check(heard[key] != heard[other], "§3a the %s does not sound as the %s: %s" % [key, other, heard[key]])
 	var misfire: Array = heard.get("misfire", [])

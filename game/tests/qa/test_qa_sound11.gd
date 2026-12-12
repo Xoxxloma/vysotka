@@ -43,7 +43,7 @@ const RISING: Array[StringName] = [&"synth_shot", &"cleaner_charge_windup", &"lo
 const POSITIONAL: Array[String] = ["spawn_mark", "creep_death", "shooter_burst", "brute_armor_hit", "brute_armor_break"]
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"drum/cursed_unseal": 2.0, &"wave/spawn_telegraph": 0.0,
+	&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 100000.0,
 	&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
@@ -377,9 +377,10 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	return true
 
 
-## 8: a passive's misfire (misfire and the strike after it), Q, the cursed chamber's
-## loop under the hammer and its shot.
-func test_the_misfire_q_and_the_cursed_chamber() -> bool:
+## 8: a passive's misfire (misfire and the strike after it); §8яу.12 (task 50): Q spins and fires -
+## q_spin with its shot's own sound (the wave's shot_wave, «Кинетик»'s misfire); §8яу.1: no cursed
+## chamber, no cursed_next under the hammer (its loop gone from the player, e3eb534b).
+func test_the_misfire_and_q() -> bool:
 	await _setup(11102)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	drum.install(1, &"kinetic")
@@ -395,34 +396,33 @@ func test_the_misfire_q_and_the_cursed_chamber() -> bool:
 	await game_seconds(0.5)
 	check_eq(_count("misfire") - misfire, 1, "§13.8 the passive's misfire: misfire")
 	check_eq(_count("strike_uncharged") - uncharged, 1, "§13.8 the strike after the misfire: strike_uncharged")
-	# The wave and «Кинетик» unseal the cursed chamber: it is next; the misfire's 1.2 s waited.
 	await game_seconds(1.3)
-	await _ready_drum()
-	check_eq(drum.drum.shot_chamber(true), 6, "control: the cursed chamber under the hammer")
-	await physics_frames(3)
-	check(bool(_files().call(&"is_loop_on")), "§13.8 the cursed chamber under the hammer: cursed_next on, looped")
-	var cursed := _count("cursed_shot")
-	await tap(&"grab")
-	await game_seconds(0.5)
-	check_eq(_count("cursed_shot") - cursed, 1, "§13.8 the cursed shot: cursed_shot")
-	check(not bool(_files().call(&"is_loop_on")), "§13.8 cursed_next off at the shot")
-	# On to the cursed chamber again by Q (q_spin each), then turned past by Q: off at the turn.
-	var spins := _count("q_spin")
-	for k in 4:
+	# Q: each press its spin and its shot's sound; both chambers drawn in the end.
+	var drawn := {}
+	for k in 12:
 		await _ready_drum()
-		if drum.drum.shot_chamber(true) == 6:
-			break
+		await physics_frames(3)
+		var next_loops := _count("cursed_next")
+		var spins := _count("q_spin")
+		var waves_heard := _count("shot_wave")
+		var misfires := _count("misfire")
+		var shots := fired.size()
 		await tap(&"drum_click")
 		await game_seconds(0.5)
-	check(_count("q_spin") - spins >= 1, "§13.8 Q: q_spin")
-	await _ready_drum()
-	await physics_frames(3)
-	check(bool(_files().call(&"is_loop_on")), "control: cursed_next on again")
-	spins = _count("q_spin")
-	await tap(&"drum_click")
-	await physics_frames(3)
-	check_eq(_count("q_spin") - spins, 1, "§13.8 Q: q_spin")
-	check(not bool(_files().call(&"is_loop_on")), "§13.8 cursed_next off at the turn")
+		if fired.size() == shots:
+			check(false, "control: Q fired a chamber")
+			break
+		var id := StringName(fired[shots].get("module", &""))
+		drawn[id] = true
+		check_eq(_count("q_spin") - spins, 1, "§13.8, §8яу.12 Q: q_spin (drew %s)" % id)
+		check_eq(_count("cursed_next") - next_loops, 0, "§8яу.1 no cursed chamber: no cursed_next")
+		if id == &"wave":
+			check_eq(_count("shot_wave") - waves_heard, 1, "§8яу.12 Q's shot of the wave: shot_wave")
+		else:
+			check_eq(_count("misfire") - misfires, 1, "§8яу.12 Q's draw of «Кинетик»: misfire")
+		if drawn.size() == 2:
+			break
+	check_eq(drawn.size(), 2, "control: Q drew both chambers: %s" % [drawn.keys()])
 	await finish()
 	return true
 

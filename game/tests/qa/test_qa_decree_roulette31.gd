@@ -1,14 +1,14 @@
 ## Acceptance, rules 8yam.10 (task 31, «Русская рулетка», from tier 2; game-developer's f7ba05f):
 ##   - the drum reloads twice as fast (decree/roulette_reload 0.5 of the time); the fists' blows (the series and
 ##     the strong blow) half as strong (decree/roulette_fists 0.5); the throws and the dash's strike as ever;
-##   - each shot a chamber drawn at random: the active ones and the cursed one (if open); never an empty or a
-##     sealed one; never a passive one (38.2, the author 10 Dec, question 50: «только стреляющие»); the cursed
-##     one's weight decree/roulette_cursed_weight 1 (2 - «рулетка на максимум»).
+##   - each shot a chamber drawn at random: the active ones; never an empty one; never a passive one (38.2, the
+##     author 10 Dec, question 50: «только стреляющие»); §8яу.1 (task 50): an overclocked one's weight
+##     decree/roulette_overclock_weight 1 (2 - «рулетка на максимум»), in place of the cursed one's.
 ## By F1 (decree/force at the roulette's place in the game's order: 5, 4 since 8yap.1) in tier 2's first fighting room, kept in its fight by a creep standing in its corner.
 ## The knobs' values against their bases (the decree's modifiers); a punch on a creep by the keys; the draw
 ## asked 400 times as the drum asks it before a shot (DrumController.draw(drum, rng), game-developer's):
-## never empty (no module - the old drum's empty module chambers too), never passive, the cursed one only open,
-## its share among the firing ones by its weight - 1, then 2 (game-developer's 38.2 patch, r38c).
+## never empty (no module - the old drum's empty module chambers too), never passive, an overclocked one's share
+## among the firing ones by its weight - 1, then 2 (§8яу.1; game-developer's 38.2 patch, r38c).
 extends "res://tests/qa/qa_base.gd"
 
 const HALF := 0.5
@@ -53,34 +53,35 @@ func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
 	# The draw as the drum asks it.
 	check(drum != null and drum.draw.is_valid(), "§8ям.10 a shot's chamber drawn (the drum's draw set)")
 	if drum != null and drum.draw.is_valid():
-		# As the room found it (the cursed one empty at a run's start: an empty chamber, never drawn), then with
-		# a glitch loaded in it (open and charged: drawn by its weight) - the lead after the step-1 red.
+		# As the room found it (none overclocked), then with an active overclocked (§8яу.1: drawn by its weight).
 		var inner: Drum = drum.drum
 		# A passive put into an empty module chamber (38.2: never drawn - the room's drum has none of its own).
 		var passive_at := -1
 		for chamber in inner.chamber_count():
-			if passive_at < 0 and chamber != inner.black_chamber() and inner.module_at(chamber) == ModuleDb.NONE:
+			if passive_at < 0 and inner.module_at(chamber) == ModuleDb.NONE:
 				passive_at = chamber
 		if passive_at >= 0 and not ModuleDb.passive_ids().is_empty():
 			drum.install(passive_at, ModuleDb.passive_ids()[0])
 		check(passive_at >= 0 and inner.is_passive_chamber(passive_at), "control: a passive in an empty chamber for 38.2's draws")
-		for loaded_glitch: bool in [false, true]:
-			if loaded_glitch:
-				if inner.sealed:
-					check(false, "control: the cursed chamber unsealed for its weight's draws")
-					break
-				inner.load_glitch()
-			check_eq(inner.glitch_loaded, loaded_glitch, "control: the cursed chamber %s" % ("charged" if loaded_glitch else "empty"))
+		for hot: bool in [false, true]:
+			if hot:
+				var active := -1
+				for chamber in inner.chamber_count():
+					if active < 0 and inner.module_at(chamber) != ModuleDb.NONE and not inner.is_passive_chamber(chamber) \
+							and not ModuleDb.is_trophy(inner.module_at(chamber)):
+						active = chamber
+				check(active >= 0 and inner.overclock(inner.module_at(active)), "control: an active chamber overclocked for its weight's draws")
 			for weight: float in [1.0, 2.0]:
-				knob(&"decree/roulette_cursed_weight", weight)
+				knob(&"decree/roulette_overclock_weight", weight)
 				_check_draws(weight)
-		unknob(&"decree/roulette_cursed_weight")
+		check_near(Tuning.default_of(&"decree/roulette_overclock_weight"), 1.0, "§8яу.1 decree/roulette_overclock_weight 1", 0.0001)
+		unknob(&"decree/roulette_overclock_weight")
 	await finish()
 	return true
 
 
-## DRAWS draws: never an empty chamber; the cursed one only when it is open (loaded, not sealed); its share
-## weight / (the loaded chambers + weight).
+## DRAWS draws: never an empty chamber, never a passive one; an overclocked one's share weight / (the other
+## firing chambers + weight); with none overclocked the weight changes nothing.
 ## Task 33.9 (docs/tasks/33_playtest_9dec.md, the author on build task-31: «постановление заметнее»): on «Русская
 ## рулетка» over the hero the decree's drum sign with a big «?», amber and bright all the fight - while the drum
 ## recharges too (not only at a shot); a shot's drawn chamber shown as before, then the sign again. Read off
@@ -151,32 +152,32 @@ func _check_draws(weight: float) -> void:
 	var inner: Drum = drum.drum
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31010 + int(weight)
-	var black := inner.black_chamber()
-	var open := inner.glitch_loaded and not inner.sealed
+	var hot := -1
 	var loaded := 0
 	for chamber in inner.chamber_count():
-		if chamber != black and inner.module_at(chamber) != ModuleDb.NONE and not inner.is_passive_chamber(chamber):
-			loaded += 1
+		if inner.module_at(chamber) != ModuleDb.NONE and not inner.is_passive_chamber(chamber):
+			if inner.is_overclocked_chamber(chamber):
+				hot = chamber
+			else:
+				loaded += 1
 	var empties := 0
-	var cursed := 0
+	var drawn_hot := 0
 	var passives := 0
 	for n in DRAWS:
 		var chamber := int(drum.draw.call(inner, rng))
-		if chamber == black:
-			cursed += 1
-		elif chamber < 0 or chamber >= inner.chamber_count() or inner.module_at(chamber) == ModuleDb.NONE:
+		if chamber < 0 or chamber >= inner.chamber_count() or inner.module_at(chamber) == ModuleDb.NONE:
 			empties += 1
 		elif inner.is_passive_chamber(chamber):
 			passives += 1
+		elif chamber == hot:
+			drawn_hot += 1
 	check(empties == 0, "§8ям.10 (weight %.0f) never an empty chamber: %d of %d" % [weight, empties, DRAWS])
 	check(passives == 0, "38.2 (weight %.0f) never a passive chamber: %d of %d" % [weight, passives, DRAWS])
-	if not open:
-		check(cursed == 0, "§8ям.10 (weight %.0f) the cursed chamber not open - never drawn: %d" % [weight, cursed])
-	else:
+	if hot >= 0:
 		var want := weight / (float(loaded) + weight)
-		var share := float(cursed) / float(DRAWS)
-		check(absf(share - want) <= 0.06, "§8ям.10 the cursed one's weight %.0f: %.2f of the draws (%d loaded: %.2f)" % [weight, share, loaded, want])
-	print("NOTE §8ям.10 weight %.0f: %d loaded, cursed open %s, drawn %d of %d, passives drawn %d" % [weight, loaded, open, cursed, DRAWS, passives])
+		var share := float(drawn_hot) / float(DRAWS)
+		check(absf(share - want) <= 0.06, "§8яу.1 the overclocked one's weight %.0f: %.2f of the draws (%d others: %.2f)" % [weight, share, loaded, want])
+	print("NOTE §8яу.1 weight %.0f: %d plain firing, overclocked %d, drawn %d of %d, passives drawn %d" % [weight, loaded, hot, drawn_hot, DRAWS, passives])
 
 
 ## Tier 2 with decree/force: up the stairs, to the first room `id` takes, the room quiet but its fight on (a

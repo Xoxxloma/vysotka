@@ -226,11 +226,9 @@ func _by_type() -> bool:
 
 
 ## The colour of the next chamber's mark: by its type (question 44) or by 8ya-d.1's family -
-## &"teal", &"amber", &"violet", &"grey".
+## &"teal", &"amber", &"grey" (§8яу.1: no cursed one's violet).
 func _family(chamber: int) -> StringName:
 	var cylinder: Drum = drum.drum
-	if chamber == cylinder.black_chamber():
-		return &"violet"
 	var id := cylinder.module_at(chamber)
 	if cylinder.is_passive_chamber(chamber) or cylinder.is_empty_chamber(chamber) or id == ModuleDb.NONE:
 		return &"grey"
@@ -259,6 +257,19 @@ static func _family_of_color(color: Color) -> StringName:
 	return &"other"
 
 
+## The hammer one loaded chamber on, no shot: Q draws at random since §8яу.12 (task 50), so the
+## turn round the drum is by hand.
+func _turn() -> void:
+	var cylinder: Drum = drum.drum
+	var from := cylinder.shot_chamber(true)
+	for i in range(1, cylinder.chamber_count() + 1):
+		var next := (from + i) % cylinder.chamber_count()
+		if cylinder.module_at(next) != ModuleDb.NONE:
+			cylinder.hammer = next
+			break
+	await physics_frames(2)
+
+
 ## Charged, on the next chamber: the drum's pause waited out.
 func _charge() -> void:
 	if not drum.is_ready():
@@ -278,10 +289,11 @@ func _mark() -> Dictionary:
 
 
 ## «значок следующей каморы над героем»; «Осечку видно заранее (серый значок ...) и в момент
-## («ОСЕЧКА» ...)»: Q round the drum - each chamber under the hammer its mark over his head in its
+## («ОСЕЧКА» ...)»: round the drum - each chamber under the hammer its mark over his head in its
 ## family's colour, its own (three modules - three marks), a passive one grey and crossed;
 ## bright when charged, dim while recharging. A charged strike on a module: its name beside him;
-## on a passive or empty one: «ОСЕЧКА».
+## on a passive or empty one: «ОСЕЧКА». §8яу.6 with the lead's R-90 (task 50): an overclocked
+## chamber's mark wears the overclock's violet edge (a plain one none).
 func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	await _setup(25103)
 	var bag := await _a_creep(_centre + Vector3(1.6, 0.0, 0.0))
@@ -319,8 +331,9 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			if marks.has(text) and marks[text] != id:
 				check(false, "§8яд.1 each chamber its own mark: %s and %s both «%s»" % [marks[text], id, text])
 			marks[text] = id
-		await tap(&"drum_click")
-		await game_seconds(0.45)
+		if shown.has("edge"):
+			check(not bool(shown["edge"]), "§8яу.6 a plain chamber's mark: no overclock's edge (chamber %d)" % chamber)
+		await _turn()
 	for family: StringName in ([&"teal", &"grey"] if _by_type() else [&"teal", &"amber", &"grey"]):
 		check(families.has(family), "control: a %s chamber met round the drum: %s" % [family, families.keys()])
 	check(marks.size() >= 3, "control: three modules' marks seen: %s" % [marks])
@@ -335,8 +348,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			amber_seen = not shown.is_empty() and _family_of_color(shown["color"]) == &"amber"
 			check(amber_seen, "question 44 (chamber/mark_colors 1) «Керогаз»'s mark in its family's amber: %s" % [shown.get("color")])
 			break
-		await tap(&"drum_click")
-		await game_seconds(0.45)
+		await _turn()
 	check(amber_seen, "control: «Керогаз» under the hammer with the families on")
 	unknob(&"chamber/mark_colors")
 	# The shot on a module (a teal one: the amber «Керогаз» aims first, §8яд.2): its name beside
@@ -366,8 +378,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			# Past the strike's own pause (R-48, 1.2 s): the next press is a strike, not a click.
 			await game_seconds(0.5)
 			break
-		await tap(&"drum_click")
-		await game_seconds(0.45)
+		await _turn()
 	check(fired_name, "control: a shot on a module")
 	# The misfire: a passive or empty chamber under the hammer, charged - «ОСЕЧКА».
 	var misfired := false
@@ -385,8 +396,20 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			misfired = true
 			check(_said(from).has(MISFIRE), "§8яд §3 at the misfire «%s» beside him: %s" % [MISFIRE, _said(from)])
 			break
-		await tap(&"drum_click")
-		await game_seconds(0.45)
+		await _turn()
 	check(misfired, "control: a strike on a passive or empty chamber")
+	# §8яу.6, R-90: «Стриж» and «Кинетик» overclocked - their marks with the violet edge. The mark's edge is
+	# game-developer-3's (game/ui, slice 2's batch): PENDING till the mark reports it (`edge`).
+	await game_seconds(1.3)
+	if not _mark().has("edge"):
+		pending("§8яу.6, R-90 the overclock's edge on the mark over him: awaits ChamberMark.shown's `edge` (game-developer-3)")
+		await finish()
+		return true
+	for row: Array in [[1, &"lunge"], [3, &"kinetic"]]:
+		check(drum.drum.overclock(row[1]), "control: %s overclocked" % row[1])
+		drum.drum.hammer = int(row[0])
+		await _charge()
+		var hot := _mark()
+		check(not hot.is_empty() and bool(hot.get("visible", false)) and bool(hot.get("edge", false)), "§8яу.6, R-90 the overclocked %s's mark over him: the violet edge - %s" % [row[1], hot])
 	await finish()
 	return true

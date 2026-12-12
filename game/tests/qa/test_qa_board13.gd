@@ -12,7 +12,8 @@
 ##    the eye stays in every room; no boards in the net of ducts and the vent chamber,
 ##    one on the tech floor; no red pool on the floor.
 ## Art bible §2: at the hero's glitch the room's screens ripple violet for a moment -
-## the boards too (game-developer).
+## the boards too (game-developer); §8яу.1 (task 50): no glitch of the hero any more - a
+## shot leaves the boards whole.
 ## The floor lighter than the characters in every room (R-76): by frames,
 ## frame_floor13.gd (a rendered run, not this suite).
 ##
@@ -348,42 +349,30 @@ func test_psychosis_40_breaks_the_line() -> bool:
 	return true
 
 
-## Art bible §2 (the boards with the screens, game-developer): at the hero's glitch fired
-## through F every board in the room breaks up violet for a moment; not before it, not at
-## a shot that is no glitch; whole again within 1 s.
-func test_the_heros_glitch_ripples_the_boards_for_a_moment() -> bool:
+## Art bible §2 (the boards with the screens, game-developer) with §8яу.1 (task 50): the glitch the
+## boards broke up at is gone with the cursed chamber - a shot through F leaves every board whole.
+func test_the_boards_stay_whole_at_a_shot() -> bool:
 	await start_main(13406, {&"drum/mode": 1.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
 	no_hit_stop()
 	await stage()
 	await _build(&"corridor_l", false)
 	var boards := _boards()
 	check(not boards.is_empty(), "control: corridor_l has boards")
-	for board: Node3D in boards:
-		check(not _glitching(board), "art bible §2: %s whole before the glitch" % board.name)
 	var open: Vector2 = arena.nav.nearest_open(Vector2.ZERO)
 	place_player(Vector3(open.x, 0.0, open.y))
 	aim(Vector3.RIGHT)
 	spawn(&"creep", Vector3(open.x + 4.0, 0.0, open.y))
 	await physics_frames(2)
-	drum.drum.hammer = 4
-	await tap(&"drum_fire")
-	await physics_frames(2)
-	check(not fired.is_empty() and fired[fired.size() - 1].get("outcome", &"") != Drum.OUT_GLITCH, "control: a module shot")
-	for board: Node3D in boards:
-		check(not _glitching(board), "art bible §2: %s whole at a shot that is no glitch" % board.name)
-	drum.advance(drum.cooldown_left() + 0.001)
-	drum.drum.load_glitch()
-	drum.drum.hammer = Drum.BLACK
-	if not drum.is_ready():
-		drum.advance(drum.cooldown_left() + 0.001)
-	await tap(&"drum_fire")
-	await physics_frames(2)
-	check(not drum.drum.glitch_loaded, "control: the glitch fired")
-	for board: Node3D in boards:
-		check(_glitching(board), "art bible §2: at the hero's glitch %s breaks up violet" % board.name)
-	await game_seconds(1.0)
-	for board: Node3D in boards:
-		check(is_instance_valid(board) and not _glitching(board), "art bible §2: %s whole again within 1 s (a moment)" % board.name)
+	for chamber: int in [4, 5]:
+		drum.drum.hammer = chamber
+		if not drum.is_ready():
+			drum.advance(drum.cooldown_left() + 0.001)
+		var shots := fired.size()
+		await tap(&"drum_fire")
+		await physics_frames(2)
+		check_eq(fired.size() - shots, 1, "control: chamber %d fired" % (chamber + 1))
+		for board: Node3D in boards:
+			check(not _glitching(board), "art bible §2, §8яу.1: %s whole at a shot (chamber %d)" % [board.name, chamber + 1])
 	await finish()
 	return true
 

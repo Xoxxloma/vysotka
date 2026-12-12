@@ -4,22 +4,20 @@
 ## (`run/structure` 1) with the presets 3 («Шаг 3») and 4 («Наган 4А»); at 0-2, 4B
 ## and 6, with `run/rewards` 0 and in the two levels of section 8 the drum of 3a.
 ## 1: a chamber is active (a module fires), passive (a misfire «ОСЕЧКА · «Имя»», the
-## whole cooldown, the drum turns on), empty (skipped) or the cursed one (3a.6).
+## whole cooldown, the drum turns on) or empty (skipped); §8яу.1 (task 50): no cursed one -
+## six chambers, no seal, no «КАМОРА ВСКРЫТА» (3 gone).
 ## 2: a run starts with the wave in chamber 1, the rest empty, no tax.
-## 3: the cursed chamber sealed - no shot, skipped - till 3 augments are in the drum
-## (`drum/cursed_unseal`), then «КАМОРА ВСКРЫТА» for 1.5 s.
-## 4: step 3 - Q with a passive or the unsealed cursed chamber under the hammer costs
-## half the cooldown (`drum/passive_skip_cost` 0.5), with an active one nothing; one
-## chamber the hammer can stand on - Q does nothing, no pause; 4A - the dry click
-## costs the whole cooldown as before.
+## 4 as §8яу.12-14 changed it: step 3's Q - the drum spins and fires a loaded chamber
+## drawn evenly (an active its shot, a passive its misfire), for the charge, the hero
+## held 0.35 s; one loaded chamber - Q fires it; 4A - the dry click costs the whole
+## cooldown as before.
 ## 5: the next chamber seen always, after a spin of 4A too; a spin lands evenly on
-## the loaded chambers (active, passive, the unsealed cursed one).
-## 6: a passive augment is 3 of the psychosis base.
+## the loaded chambers (active, passive).
+## 6: a passive augment is 3 of the psychosis base (the old base, qa_base LEGACY_22).
 ##
 ## The code (game-developer2's slice 8.2): DrumController rewards(), install(),
 ## step(), spin(), hammer_visible(); Drum chamber_info(), module_ids(); the
-## passives' ids (ModuleDb.passive_ids). Until the code holds `drum/cursed_unseal`,
-## PENDING.
+## passives' ids (ModuleDb.passive_ids).
 extends "res://tests/qa/qa_base.gd"
 
 const STEP_3 := 3
@@ -72,8 +70,8 @@ func _shoot() -> Dictionary:
 	return {}
 
 
-## What a shot fired: the module; "cursed" for a glitch; "passive:<id>" for a passive
-## chamber's misfire; "empty", "cursed_misfire" or "misfire" for the others.
+## What a shot fired: the module; "passive:<id>" for a passive chamber's misfire;
+## "empty" or "misfire" for the others.
 static func what(shot: Dictionary) -> StringName:
 	if shot.is_empty():
 		return &"nothing"
@@ -81,16 +79,12 @@ static func what(shot: Dictionary) -> StringName:
 	match shot.get("outcome", &""):
 		Drum.OUT_MODULE:
 			return module
-		Drum.OUT_GLITCH:
-			return &"cursed"
 		Drum.OUT_MISFIRE:
 			match String(shot.get("misfire_reason", "")):
 				"passive":
 					return StringName("passive:" + String(module))
 				Drum.REASON_EMPTY:
 					return &"empty"
-				Drum.REASON_BLACK_EMPTY:
-					return &"cursed_misfire"
 			return &"misfire"
 	return StringName(shot.get("outcome", &""))
 
@@ -144,8 +138,8 @@ func test_the_playtest_configs_arm_8b() -> bool:
 	return true
 
 
-## 2, 1: the wave in chamber 1, chambers 2-6 empty, 7 the cursed one sealed; the
-## empty and the sealed ones skipped - every shot is the wave; no misfire, no glitch.
+## 2, 1: the wave in chamber 1, chambers 2-6 empty (§8яу.1: six chambers, no cursed one);
+## the empty ones skipped - every shot is the wave; no misfire.
 func test_a_run_starts_with_the_wave_alone_and_the_rest_is_skipped() -> bool:
 	for preset in [STEP_3, NAGAN]:
 		await _setup(8140 + preset, preset)
@@ -153,7 +147,7 @@ func test_a_run_starts_with_the_wave_alone_and_the_rest_is_skipped() -> bool:
 		check_eq(info["module"], &"wave", "§8b.2 preset %d: chamber 1 holds the wave («Импульс Гарина»)" % preset)
 		for chamber in range(1, 6):
 			check_eq(drum.drum.chamber_info(chamber)["content"], Drum.HOLDS_EMPTY, "§8b.2 preset %d: chamber %d is empty" % [preset, chamber + 1])
-		check_eq(drum.drum.black_chamber(), 6, "§8b.1 preset %d: chamber 7 is the cursed one" % preset)
+		check_eq(drum.drum.chamber_count(), 6, "§8яу.1 preset %d: six chambers, no seventh cursed one" % preset)
 		var before := drum.psychosis_accumulated()
 		var seen: Array[StringName] = []
 		for i in 9:
@@ -161,31 +155,38 @@ func test_a_run_starts_with_the_wave_alone_and_the_rest_is_skipped() -> bool:
 		var wanted: Array[StringName] = []
 		wanted.resize(9)
 		wanted.fill(&"wave")
-		check_eq(seen, wanted, "§8b.1-3 preset %d: the empty chambers and the sealed one are skipped - the wave every shot" % preset)
-		check_near(drum.psychosis_accumulated(), before, "§8b.3 preset %d: the sealed chamber never glitches" % preset)
+		check_eq(seen, wanted, "§8b.1 preset %d: the empty chambers are skipped - the wave every shot" % preset)
+		check_near(drum.psychosis_accumulated(), before, "§8яу.7 preset %d: clean shots add no psychosis" % preset)
 		check_near(drum.cooldown_left(), COOLDOWN, "§3a.1 preset %d: a shot's cooldown 6 s" % preset, 3.0 * TICK)
 		await finish()
 	return true
 
 
-## 4: in step 3 with one chamber the hammer can stand on, Q does nothing: no turn,
-## no cooldown, no pause, no «ПРОПУСК».
-func test_q_with_one_loaded_chamber_does_nothing() -> bool:
+## 4 as §8яу.12 has it: step 3 with one loaded chamber - Q fires it (the wave), for the charge
+## (6 s), the hero held 0.35 s; no «ПРОПУСК» (it was: Q does nothing, 33613db).
+func test_q_with_one_loaded_chamber_fires_it() -> bool:
 	await _setup(8150, STEP_3)
 	_ready_drum()
-	var at := player.global_position
-	var steps_before := fired.filter(func(f: Dictionary) -> bool: return f.get("outcome") == Drum.OUT_STEP).size()
+	var shots := fired.size()
 	var captions_before := captions.size()
+	var at := player.global_position
 	await tap(&"drum_click")
+	var pressed := clock.now - TICK
 	var inward := _inward()
 	hold(move_action(inward))
-	await game_seconds(0.2)
+	await game_seconds(0.25)
+	var held := flat_distance(player.global_position, at)
+	await game_seconds(0.3)
 	release(move_action(inward))
-	check(drum.is_ready(), "§8b.4 (33613db) one chamber: Q spends no cooldown")
-	check_eq(fired.filter(func(f: Dictionary) -> bool: return f.get("outcome") == Drum.OUT_STEP).size(), steps_before, "§8b.4 one chamber: Q turns nothing")
-	check(flat_distance(player.global_position, at) > 0.5, "§8b.4 one chamber: no pause of 0.35 s - the hero walks at once (%.2f m in 0.2 s)" % flat_distance(player.global_position, at))
-	check(not has_caption("ПРОПУСК", &"", captions_before), "§8b.4 one chamber: no «ПРОПУСК»")
-	check_eq(what(await _shoot()), &"wave", "control: the wave fires next")
+	check_eq(fired.size() - shots, 1, "§8яу.12 one loaded chamber: Q fires it")
+	if fired.size() > shots:
+		check_eq(what(fired[shots]), &"wave", "§8яу.12 the wave")
+		check_eq(fired[shots].get("via"), &"q", "§8яу.33 the shot's record says Q")
+	check_near(drum.cooldown_left() + (clock.now - pressed), COOLDOWN, "§8яу.12 the charge spent: the cooldown 6 s", 3.0 * TICK)
+	check(held < 0.05, "§8яу.12 the hero held 0.35 s after Q (%.2f m in 0.25 s)" % held)
+	check(flat_distance(player.global_position, at) > 0.3, "§8яу.12 then walks")
+	check(not has_caption("ПРОПУСК", &"", captions_before), "§8яу.14 no step, no «ПРОПУСК»")
+	check(has_caption(TITLES[&"wave"], &"", captions_before), "§8яу.12 the caption names the wave")
 	await finish()
 	return true
 
@@ -194,9 +195,7 @@ func test_q_with_one_loaded_chamber_does_nothing() -> bool:
 ## cooldown, nothing hit, no psychosis; the drum turns on to the next loaded chamber.
 func test_a_passive_chamber_misfires_by_name_with_the_whole_cooldown() -> bool:
 	for preset in [STEP_3, NAGAN]:
-		# The seal by its knob at 3 (task 32 T1 makes its default 2: with two augments the cursed one would be open
-		# and the hammer stop on it - another rule's case, the unseal's own test's).
-		await _setup(8160 + preset, preset, {&"drum/cursed_unseal": 3.0})
+		await _setup(8160 + preset, preset)
 		drum.install(2, &"kinetic")
 		check_eq(what(await _shoot()), &"wave", "control: the wave first")
 		# A creep right by the hero: a shot of anything would reach it.
@@ -211,67 +210,58 @@ func test_a_passive_chamber_misfires_by_name_with_the_whole_cooldown() -> bool:
 		check_near(overlay.hud.shot_caption.time_left() + since, 1.0, "§10.5 for 1 s from the shot", 2.0 * TICK + 0.001)
 		check_near(drum.cooldown_left(), COOLDOWN, "§8b.1 preset %d: the whole cooldown" % preset, 3.0 * TICK)
 		check(hits_on(near, hits_before).is_empty(), "§8b.1 preset %d: the misfire hits nothing" % preset)
-		check_near(drum.psychosis_accumulated(), psychosis, "§8b.1 preset %d: nor adds psychosis" % preset)
-		check_eq(what(await _shoot()), &"wave", "§8b.1 preset %d: the drum turned on - over the empty and the sealed ones to the wave" % preset)
+		check_near(drum.psychosis_accumulated(), psychosis, "§8b.1, §8яу.4 preset %d: nor adds psychosis (a plain passive)" % preset)
+		check_eq(what(await _shoot()), &"wave", "§8b.1 preset %d: the drum turned on - over the empty ones to the wave" % preset)
 		await finish()
 	return true
 
 
-## 3: sealed with 1 and 2 augments; the third (a passive one counts) unseals it -
-## «КАМОРА ВСКРЫТА» for 1.5 s; then it fires a glitch of 3a.6 (+12).
-
-
-func test_the_cursed_chamber_unseals_with_the_third_augment() -> bool:
-	await _setup(8170, STEP_3, {&"drum/cursed_unseal": 3.0})
-	# Its default by the rule: 2 (8b.3 as task 32 T1 has it, the author's balance 8в.11; 3 before).
-	check_near(Tuning.default_of(&"drum/cursed_unseal"), 2.0, "§8b.3 drum/cursed_unseal's default is 2")
-	# The seal itself with the knob at 3 (the test's): sealed with 1 and 2 augments, the third unseals it.
-	drum.install(1, &"lunge")
-	var seen: Array[StringName] = []
-	for i in 5:
-		seen.append(what(await _shoot()))
-	check_eq(seen, [&"wave", &"lunge", &"wave", &"lunge", &"wave"] as Array[StringName], "§8b.3 two augments: still sealed, never fired")
-	await game_seconds(1.2)
-	drum.install(4, &"kinetic")
-	await physics_frames(1)
-	check_eq(overlay.hud.shot_caption.shown_text(), "КАМОРА ВСКРЫТА", "§8b.3 the third (a passive one) unseals it: «КАМОРА ВСКРЫТА»")
-	check_near(overlay.hud.shot_caption.time_left(), 1.5, "§8b.3 for 1.5 s", 2.0 * TICK + 0.001)
-	# The hammer is past the wave now (chamber 2, the lunge).
-	seen = []
-	var psychosis := drum.psychosis_accumulated()
-	for i in 4:
-		seen.append(what(await _shoot()))
-	check_eq(seen, [&"lunge", &"passive:kinetic", &"cursed", &"wave"] as Array[StringName], "§8b.3 unsealed: the cursed chamber fires by the preset")
-	check_near(drum.psychosis_accumulated() - psychosis, 12.0, "§3a.6 its glitch: +12 psychosis", 0.001)
-	await finish()
-	return true
-
-
-## 4: step 3 - Q with an active one free; with a passive one or the unsealed cursed
-## one half the cooldown (3 s), the hero held 0.35 s; 4A - the dry click 6 s always.
-func test_q_of_step_3_prices_a_passive_and_the_cursed_half_the_cooldown() -> bool:
+## 4 as §8яу.12-14 changed it: step 3's Q - a loaded chamber drawn evenly (the wave and three
+## passives: 3000 presses, each a quarter, ±3 points as §8яу.34 asks at 6000 - 3.8 sd here); an
+## active fires its module, a passive misfires; each the charge (6 s - a passive's too, no
+## «Храповик»); the hammer past the drawn one. 4A: the dry click 6 s always, as before.
+func test_q_of_step_3_fires_a_loaded_chamber_drawn_evenly_for_the_charge() -> bool:
 	await _setup(8180, STEP_3)
-	check_near(Tuning.default_of(&"drum/passive_skip_cost"), 0.5, "§8b.4 drum/passive_skip_cost is 0.5")
-	drum.install(1, &"lunge")
-	drum.install(2, &"kinetic")
-	# The hammer on the wave: wave -> lunge -> kinetic -> cursed -> wave.
-	for row: Array in [[&"wave", 0.0], [&"lunge", 0.0], [&"kinetic", COOLDOWN * 0.5], [&"cursed", COOLDOWN * 0.5]]:
+	drum.install(1, &"kinetic")
+	drum.install(2, &"five_year")
+	drum.install(3, &"screen")
+	await physics_frames(2)
+	_ready_drum()
+	var shots := fired.size()
+	var at := player.global_position
+	await tap(&"drum_click")
+	var pressed := clock.now - TICK
+	check_eq(fired.size() - shots, 1, "§8яу.12 Q by the key fires one chamber")
+	if fired.size() > shots:
+		var shot: Dictionary = fired[shots]
+		check_near(drum.cooldown_left() + (clock.now - pressed), COOLDOWN, "§8яу.12 Q with %s: the charge spent, 6 s" % what(shot), 3.0 * TICK)
+		check_eq(drum.drum.hammer, (int(shot["chamber"]) + 1) % 4, "§8яу.12 the hammer past the drawn chamber")
+	var inward := _inward()
+	hold(move_action(inward))
+	await game_seconds(0.25)
+	check(flat_distance(player.global_position, at) < 0.05, "§8яу.12 the hero is held 0.35 s")
+	await game_seconds(0.3)
+	release(move_action(inward))
+	check(flat_distance(player.global_position, at) > 0.3, "§8яу.12 then walks")
+	# 3000 presses straight.
+	var counts: Dictionary = {}
+	var cost_passive := true
+	for i in 3000:
 		_ready_drum()
-		await tap(&"drum_click")
-		# Still before the walk: the lock began with Q.
-		var at := player.global_position
-		var label := "§8b.4 step 3: Q with %s under the hammer" % row[0]
-		check_near(drum.cooldown_left(), float(row[1]), label + " costs %.1f s" % float(row[1]), 3.0 * TICK)
-		var inward := _inward()
-		hold(move_action(inward))
-		await game_seconds(0.25)
-		check(flat_distance(player.global_position, at) < 0.05, label + ": the hero is held 0.35 s")
-		await game_seconds(0.3)
-		release(move_action(inward))
-		check(flat_distance(player.global_position, at) > 0.3, label + ": then walks")
-		# Standing still again before the next Q.
-		await game_seconds(0.3)
-	check_eq(what(await _shoot()), &"wave", "§8b.4 four steps went round to the wave")
+		var before := fired.size()
+		drum.dry_click()
+		if fired.size() == before:
+			failures.append("control: Q of a ready drum fired nothing")
+			break
+		var seen := what(fired[before])
+		counts[seen] = int(counts.get(seen, 0)) + 1
+		if seen.begins_with("passive:"):
+			cost_passive = cost_passive and is_equal_approx(drum.cooldown_left(), COOLDOWN)
+	for id: StringName in [&"wave", &"passive:kinetic", &"passive:five_year", &"passive:screen"]:
+		var share := float(counts.get(id, 0)) / 3000.0
+		check(absf(share - 0.25) <= 0.03, "§8яу.12, 34 Q draws %s a quarter of the time ±3 points: %.3f (%s)" % [id, share, counts])
+	check_eq(counts.keys().size(), 4, "§8яу.12 only the loaded chambers come up: %s" % [counts])
+	check(cost_passive, "§8яу.12, 16 a passive's misfire through Q costs the whole charge without «Храповик»")
 	await finish()
 	await _setup(8181, NAGAN)
 	drum.install(1, &"kinetic")
@@ -284,7 +274,7 @@ func test_q_of_step_3_prices_a_passive_and_the_cursed_half_the_cooldown() -> boo
 
 
 ## 5: the next chamber is seen always, in 4A after a spin too; a spin lands evenly
-## on the loaded chambers - never on an empty one or the sealed one.
+## on the loaded chambers - never on an empty one.
 func test_the_next_chamber_is_seen_and_a_spin_lands_evenly_on_the_loaded() -> bool:
 	for preset in [STEP_3, NAGAN]:
 		await _setup(8190 + preset, preset)
@@ -292,8 +282,8 @@ func test_the_next_chamber_is_seen_and_a_spin_lands_evenly_on_the_loaded() -> bo
 		await _shoot()
 		check(drum.hammer_visible(), "§8b.5 preset %d: and after a shot" % preset)
 		await finish()
-	# Three loaded, the cursed one kept sealed: {wave 1, kinetic 3, lunge 5}.
-	await _setup(8195, NAGAN, {&"drum/cursed_unseal": 4.0})
+	# Three loaded: {wave 1, kinetic 3, lunge 5}.
+	await _setup(8195, NAGAN)
 	drum.install(2, &"kinetic")
 	drum.install(4, &"lunge")
 	_ready_drum()
@@ -303,11 +293,11 @@ func test_the_next_chamber_is_seen_and_a_spin_lands_evenly_on_the_loaded() -> bo
 	var counts := _spins(300)
 	check_eq(_sorted_keys(counts), [0, 2, 4] as Array[int], "§8b.5 a spin lands on the loaded chambers only: %s" % [counts])
 	check(_chi_square(counts, [0, 2, 4], 300) < 13.82, "§8b.5 evenly on the three (χ² < 13.82, p > 0.001): %s" % [counts])
-	# The fourth unseals the cursed one: it joins the draw.
+	# A fourth joins the draw (§8яу.1: no cursed chamber to unseal any more).
 	drum.install(5, &"stun")
 	counts = _spins(400)
-	check_eq(_sorted_keys(counts), [0, 2, 4, 5, 6] as Array[int], "§8b.5 the unsealed cursed one joins the draw: %s" % [counts])
-	check(_chi_square(counts, [0, 2, 4, 5, 6], 400) < 18.47, "§8b.5 evenly on the five (χ² < 18.47, p > 0.001): %s" % [counts])
+	check_eq(_sorted_keys(counts), [0, 2, 4, 5] as Array[int], "§8b.5 the fourth joins the draw: %s" % [counts])
+	check(_chi_square(counts, [0, 2, 4, 5], 400) < 16.27, "§8b.5 evenly on the four (χ² < 16.27, p > 0.001): %s" % [counts])
 	await finish()
 	return true
 
@@ -352,7 +342,7 @@ func test_a_passive_counts_3_in_the_psychosis_base() -> bool:
 	for row: Array in [[1, &"kinetic", 6.0], [2, &"arson", 14.0], [3, &"heartburst", 22.0], [4, &"lunge", 25.0], [5, &"stun", 28.0]]:
 		drum.install(int(row[0]), row[1])
 		check_near(drum.psychosis_base(), float(row[2]), "§8b.6 + %s: %.0f" % [row[1], float(row[2])])
-	# Full: a replacement anywhere but the cursed one.
+	# Full (six chambers, §8яу.1): a replacement anywhere.
 	drum.install(1, &"chain")
 	check_near(drum.psychosis_base(), 28.0, "§8b.6 «Кинетик» (3) replaced by the chain (3): 28")
 	drum.install(2, &"casing")

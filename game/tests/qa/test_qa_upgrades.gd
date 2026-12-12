@@ -427,28 +427,20 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 		await physics_frames(1)
 		check_near(hp - player.health.hp, float(row[1]), "§8b.16 «Демпфер» %s: a blow of 8 takes %.2f" % [row[0], float(row[1])], 0.01)
 		await game_seconds(0.7)
-	# «Препарат Н-7» and «Без тормозов»: the cursed chamber's +12 (unsealed by three).
+	# The psychosis of a shot: §8яу.1, 4 (task 50) - no cursed chamber's +12; an overclocked shot +10.
+	# «Препарат Н-7» and «Без тормозов» are reworked by §8яу.18 (slice 2: their own acceptance then).
 	_apply({})
-	drum.install(1, &"lunge")
-	drum.install(2, &"stun")
-	for row: Array in [[{}, 12.0, "control: a glitch +12"], [{&"n7": 1}, 9.0, "§8b.16 «Препарат Н-7»: 12 x 0.75 = 9"],
-			[{&"n7": 2}, 6.75, "§8b.16 «Препарат Н-7» twice: 12 x 0.5625 = 6.75"],
-			[{&"nobrakes": 1}, 15.0, "§8b.16 «Без тормозов»: 12 x 1.25 = 15"]]:
-		_apply(row[0])
-		var before := drum.psychosis_accumulated()
-		var glitched := false
-		for i in 5:
-			if not drum.is_ready():
-				drum.advance(drum.cooldown_left() + 0.001)
-			var count := fired.size()
-			await tap(&"drum_fire")
-			await physics_frames(2)
-			if fired.size() > count and fired[count].get("outcome") == Drum.OUT_GLITCH:
-				glitched = true
-				break
-		check(glitched, "control: the cursed chamber fired")
-		check_near(drum.psychosis_accumulated() - before, float(row[1]), String(row[2]), 0.001)
-		await game_seconds(1.2)
+	drum.install(2, &"stun", true)
+	drum.drum.hammer = 2
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	var before := drum.psychosis_accumulated()
+	var count := fired.size()
+	await tap(&"drum_fire")
+	await physics_frames(2)
+	check(fired.size() > count and bool(fired[count].get("overclocked", false)), "control: the overclocked «Помеха» fired")
+	check_near(drum.psychosis_accumulated() - before, 10.0, "§8яу.4 an overclocked shot +10", 0.001)
+	await game_seconds(1.2)
 	# «Сыворотка Неверова»: the max health +25 a time (the heal is the director's).
 	_apply({})
 	var max_hp := player.health.max_hp

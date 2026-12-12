@@ -39,7 +39,7 @@ const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
 ## written before runs without - the grab on, the bonus of psychosis 0.5.
 const LEGACY_8D: Dictionary[StringName, float] = {&"grab/enabled": 1.0, &"psychosis/bonus_max": 0.5}
 ## Rules 8ya-a.1-5 (task 22, D-073): the psychosis with its floor by default - no base from the
-## modules, +3 a shot, rests and bosses down to the floor. The acceptance written before runs on
+## modules, rests and bosses down to the floor (a clean shot +3 before §8яу.7, task 50: none now). The acceptance written before runs on
 ## the old model whole (game-developer: psychosis/floor_mode 0 - rest_share, breakdown_after, the
 ## last boss's nought) and the old base 3 / 8 (its own knobs, 0 at any floor_mode); the tests of
 ## 8ya-a name them. Pinned once the code has the floor's knob.
@@ -79,9 +79,7 @@ const RULES: Dictionary[StringName, float] = {
 	## 3 and 8 before 8ya-a.1 (task 22): 0 with the floor (test_qa_numbers reads RULES_22).
 	&"psychosis/base_normal": 3.0,
 	&"psychosis/base_handmade": 8.0,
-	&"psychosis/per_glitch": 12.0,
-	&"psychosis/black_recharge_low": 30.0,
-	&"psychosis/black_recharge_high": 8.0,
+	## §8яу.1 (task 50): no cursed chamber - psychosis/per_glitch and black_recharge_low/high gone.
 	&"psychosis/glitch_mid": 40.0,
 	&"psychosis/glitch_high": 70.0,
 	## Rules 8d.21 and the Numbers table (task 13, fed4dcc): 0 by default (0.5 the old
@@ -135,12 +133,8 @@ const RULES: Dictionary[StringName, float] = {
 	&"enemy/knockback_friction": 30.0,
 	&"drum/spin_cooldown": 3.0,
 	&"psychosis/start_accumulated": 0.0,
-	&"glitch/blind_sec": 1.0,
-	&"glitch/shock_damage": 10.0,
-	&"glitch/shock_stun": 0.5,
-	&"glitch/enrage_sec": 5.0,
-	&"glitch/enrage_speed": 1.5,
-	&"glitch/enrage_recovery": 0.6,
+	## §8яу.1: no blindness after the cursed shot (glitch/blind_sec gone).
+	## §8яу.1 (task 50): the glitches' shock and rage gone with them (glitch/shock_*, glitch/enrage_*).
 	&"creep/hp": 30.0,
 	&"creep/speed": 6.6,
 	&"creep/damage": 8.0,
@@ -198,7 +192,7 @@ const RULES: Dictionary[StringName, float] = {
 	&"mod/heartburst_radius": 7.0,
 	&"mod/heartburst_damage": 60.0,
 	&"mod/heartburst_knockback": 16.0,
-	&"mod/heartburst_psychosis": 10.0,
+	## §8яу.3 (task 50): «Синтез» overclocked always - its +10 is psychosis/overclock_shot's (mod/heartburst_psychosis gone).
 	&"mod/rage_sec": 5.0,
 	&"mod/rage_scale": 2.0,
 	&"mod/rage_psychosis": 6.0,
@@ -270,7 +264,9 @@ var director: RunDirector
 var waves: WaveDirector
 var drum: DrumController
 var effects: ModuleEffects
-var glitches: Glitches
+## The drum's glitches (§6) - nothing fires one since §8яу.1 (task 50); a Node, not its class, so this
+## base compiles once the class is gone.
+var glitches: Node
 var arena: Arena
 var overlay: RunOverlay
 var clock: GameClock
@@ -294,7 +290,6 @@ var throw_hits: Array = []
 var doors_taken: PackedStringArray = []
 var healed: PackedFloat64Array = []
 var resolved: PackedStringArray = []
-var blinds: PackedFloat64Array = []
 var elites_spawned: Array = []
 
 var _base_saved: Dictionary[StringName, float] = {}
@@ -320,6 +315,24 @@ var legacy_waves := true
 var code_defaults := false
 ## Rules 8л.4 (task 17): start_main() runs the test on meta/perks 0 - all as before 8л.
 var legacy_perks := false
+
+
+## Augments.draw_offer called by its parameters' names, whatever their order: task 50's shim (its
+## second parameter, the cursed chamber's unseal count) gone or not. `named`: drum, rng, count,
+## active_pool, leading, slots, overclock_chance, overclocked (all of them, typed as the method takes).
+static func draw_offer(named: Dictionary) -> Array[StringName]:
+	var script := load("res://drum/augments.gd") as GDScript
+	var args: Array = []
+	for method: Dictionary in script.get_script_method_list():
+		if String(method["name"]) != "draw_offer":
+			continue
+		for param: Dictionary in method["args"]:
+			# A parameter not named here is the old unseal count: no seal any more (§8яу.1).
+			args.append(named.get(String(param["name"]), 0))
+		break
+	var out: Array[StringName] = []
+	out.assign(script.callv(&"draw_offer", args))
+	return out
 
 
 # --- the scene ---------------------------------------------------------------------
@@ -991,7 +1004,6 @@ func _listen() -> void:
 	doors_taken = PackedStringArray()
 	healed = PackedFloat64Array()
 	resolved = PackedStringArray()
-	blinds = PackedFloat64Array()
 	elites_spawned = []
 	if _listening:
 		return
@@ -1010,7 +1022,6 @@ func _listen() -> void:
 	Events.door_taken.connect(_on_door_taken)
 	Events.player_healed.connect(_on_healed)
 	Events.module_resolved.connect(_on_resolved)
-	Events.blind_requested.connect(_on_blind)
 	Events.elite_spawned.connect(_on_elite)
 
 
@@ -1032,7 +1043,6 @@ func _unlisten() -> void:
 	Events.door_taken.disconnect(_on_door_taken)
 	Events.player_healed.disconnect(_on_healed)
 	Events.module_resolved.disconnect(_on_resolved)
-	Events.blind_requested.disconnect(_on_blind)
 	Events.elite_spawned.disconnect(_on_elite)
 
 
@@ -1100,10 +1110,6 @@ func _on_healed(amount: float) -> void:
 
 func _on_resolved(id: StringName, action: StringName, chamber: int) -> void:
 	resolved.append("%s:%s:%d" % [id, action, chamber])
-
-
-func _on_blind(seconds: float) -> void:
-	blinds.append(seconds)
 
 
 func _on_elite(enemy: Node3D) -> void:

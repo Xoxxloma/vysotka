@@ -79,13 +79,12 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 		await physics_frames(1)
 		check_near(hp - player.health.hp, float(row[1]), "§8ян.7 «Демпфер»: a blow of 8 takes 8 x 0.775", 0.01)
 		await game_seconds(0.7)
+	# §8яу.1, 4 (task 50): the psychosis of a shot - no cursed chamber's +12; an overclocked shot +10 (no power
+	# on it). «Препарат Н-7» and «Без тормозов» by the power are reworked by §8яу.18 (slice 2: their acceptance then).
 	_apply({})
-	drum.install(1, &"lunge")
-	drum.install(2, &"stun")
-	for row: Array in [[{&"n7": 1}, 7.5, "§8ян.7 «Препарат Н-7»: 12 x 0.625"], [{&"nobrakes": 1}, 15.0, "§8ян.7 «Без тормозов»'s price as it was: 12 x 1.25"]]:
-		_apply(row[0])
-		check_near(await _glitch_gain(), float(row[1]), String(row[2]), 0.001)
-		await game_seconds(1.2)
+	drum.install(2, &"stun", true)
+	check_near(await _overclocked_gain(2), 10.0, "§8яу.4 an overclocked shot +10, whatever the power", 0.001)
+	await game_seconds(1.2)
 	_apply({})
 	var max_hp := player.health.max_hp
 	_apply({&"serum": 1})
@@ -256,18 +255,18 @@ func _clear() -> void:
 	_up().call(&"clear")
 
 
-## The cursed chamber's gain of psychosis at its shot (fired till it comes, at most 5).
-func _glitch_gain() -> float:
+## The psychosis the overclocked chamber `chamber` brings, fired by F (§8яу.4).
+func _overclocked_gain(chamber: int) -> float:
 	var before := drum.psychosis_accumulated()
-	for i in 5:
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		var count := fired.size()
-		await tap(&"drum_fire")
-		await physics_frames(2)
-		if fired.size() > count and fired[count].get("outcome") == Drum.OUT_GLITCH:
-			return drum.psychosis_accumulated() - before
-	check(false, "control: the cursed chamber fired")
+	drum.drum.hammer = chamber
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	var count := fired.size()
+	await tap(&"drum_fire")
+	await physics_frames(2)
+	if fired.size() > count and bool(fired[count].get("overclocked", false)):
+		return drum.psychosis_accumulated() - before
+	check(false, "control: the overclocked chamber fired")
 	return -1.0
 
 

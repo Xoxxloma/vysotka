@@ -1,22 +1,22 @@
 ## Acceptance, rules 3a (cf008ce, 151644a after the critic, 1f58d9b R-31): the
 ## drum presets of the autonomous run 1. `drum/preset` 0-6: 0 no drum; 1 step 1 -
 ## 3 chambers (wave, lunge, stun) in order, no Q/R; 2 step 2 - the same with Q;
-## 3 step 3 - 7 chambers (wave, lunge, stun, chain, arson, casing, cursed) in
-## order with Q; 4 4A revolver - step 3, Q a dry click spending the whole
-## cooldown, R a spin; 5 4B random - any of the seven, no Q/R, no highlight; 6 the
-## concept - wave, lunge, empty, stun, empty, heartburst, cursed, at random, the
-## tax of the strong. In 1-6: a cooldown of 6 s after any shot. Q of steps 2-3:
-## only with the drum ready, one chamber on without a shot, no cooldown spent,
-## the hero held 0.35 s (no walk, punch or dash). R (4A): a random chamber, the
-## highlight off till the next F or Q, F/Q/R off 1.5 s. The cursed chamber (3-4B)
-## always a glitch, +12 psychosis; no misfires in 1-4B; psychosis only with the
-## cursed chamber (3-6); drum/empty_mode 0 by default; no modules from elites.
+## 3 step 3 - 6 chambers (wave, lunge, stun, chain, arson, casing) in order
+## with Q; 4 4A revolver - step 3, Q a dry click spending the whole cooldown, R a
+## spin; 5 4B random - any of the six, no Q/R, no highlight; 6 the concept -
+## wave, lunge, empty, stun, empty, heartburst, at random, the tax of the strong.
+## §8яу.1 (task 50) with the lead's R-89: no cursed chamber in any preset. In
+## 1-6: a cooldown of 6 s after any shot. Q of steps 2-3: only with the drum
+## ready, one chamber on without a shot, no cooldown spent, the hero held 0.35 s (no walk, punch or dash). R (4A): a random chamber, the
+## highlight off till the next F or Q, F/Q/R off 1.5 s. No misfires in 1-4B; the
+## psychosis scale in 3-6 (§3а.9), a clean shot no psychosis (§8яу.7);
+## drum/empty_mode 0 by default; no modules from elites.
 ## Until the code holds `drum/preset`, each test says PENDING (qa_base.awaits).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const STEP_1_2: Array[StringName] = [&"wave", &"lunge", &"stun"]
-const STEP_3: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"cursed"]
+const STEP_3: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing"]
 ## The lunge flies at once here: these tests count chambers, and F waits out a
 ## flight (rules 3a's lunge has its own suite).
 const CALM := {
@@ -55,9 +55,8 @@ func _shoot() -> Dictionary:
 	return {}
 
 
-## What a shot fired: the module; "cursed" for a glitch; "empty" for an empty
-## chamber's misfire; "cursed_misfire" for the cursed chamber with no glitch
-## loaded (the concept, rules 5.5); "misfire" for the tax's (a module there).
+## What a shot fired: the module; "empty" for an empty chamber's misfire;
+## "misfire" for the tax's (a module there).
 static func what(shot: Dictionary) -> StringName:
 	if shot.is_empty():
 		return &"nothing"
@@ -65,14 +64,9 @@ static func what(shot: Dictionary) -> StringName:
 	match shot.get("outcome", &""):
 		Drum.OUT_MODULE:
 			return module
-		Drum.OUT_GLITCH:
-			return &"cursed"
 		Drum.OUT_MISFIRE:
-			match shot.get("misfire_reason", ""):
-				Drum.REASON_EMPTY:
-					return &"empty"
-				Drum.REASON_BLACK_EMPTY:
-					return &"cursed_misfire"
+			if shot.get("misfire_reason", "") == Drum.REASON_EMPTY:
+				return &"empty"
 			return &"misfire"
 	return StringName(shot.get("outcome", &""))
 
@@ -193,19 +187,20 @@ func test_4a_q_spends_the_cooldown_and_r_spins() -> bool:
 	return true
 
 
-## 4B: any of the seven at random; Q and R do nothing; no highlight; the cursed
-## chamber always a glitch; no misfires.
-func test_4b_fires_any_of_seven_at_random_without_q_r_or_highlight() -> bool:
+## 4B: any of the six at random (§8яу.1: no cursed one); Q and R do nothing; no
+## highlight; no misfires.
+func test_4b_fires_any_of_six_at_random_without_q_r_or_highlight() -> bool:
 	await _setup(4640, 5)
 	check(not drum.hammer_visible(), "§3a.5 4B: the next chamber is not highlighted")
-	# 245 shots: 35 a chamber, sd 5.5; below 19 is 3 sd off.
+	# 210 shots: 35 a chamber, sd 5.4; below 19 is 3 sd off.
 	var counts: Dictionary = {}
-	for i in 245:
+	for i in 210:
 		var shot := what(await _shoot())
 		counts[shot] = int(counts.get(shot, 0)) + 1
 	for id in STEP_3:
-		check(int(counts.get(id, 0)) >= 19, "§3a.5 4B: %s comes about 1 in 7: %d of 245 (%s)" % [id, counts.get(id, 0), counts])
-	check(not counts.has(&"misfire") and not counts.has(&"empty"), "§3a.8 4B: no misfires, the cursed chamber always a glitch: %s" % [counts])
+		check(int(counts.get(id, 0)) >= 19, "§3a.5 4B: %s comes about 1 in 6: %d of 210 (%s)" % [id, counts.get(id, 0), counts])
+	check_eq(counts.keys().size(), STEP_3.size(), "§8яу.1 4B: the six modules and nothing else (no cursed chamber): %s" % [counts])
+	check(not counts.has(&"misfire") and not counts.has(&"empty"), "§3a.8 4B: no misfires: %s" % [counts])
 	_ready_drum()
 	var hammer := drum.drum.hammer
 	await tap(&"drum_click")
@@ -215,18 +210,16 @@ func test_4b_fires_any_of_seven_at_random_without_q_r_or_highlight() -> bool:
 	return true
 
 
-## The cursed chamber (3-4B): always a glitch, +12 psychosis, then the cooldown of
-## 6 s; psychosis only where the cursed chamber is (hidden and 0 in steps 1-2).
-func test_the_cursed_chamber_always_glitches_and_psychosis_lives_only_with_it() -> bool:
+## §3а.9 with §8яу.1, 7 (task 50): the psychosis scale where psychosis lives (3-6), hidden
+## and 0 in steps 1-2; a clean shot adds no psychosis (the cursed chamber that gave it is gone).
+func test_the_psychosis_scale_in_3_to_6_and_a_clean_shot_adds_none() -> bool:
 	for preset in [3, 4]:
 		await _setup(4650 + preset, preset)
-		for i in 6:
-			await _shoot()
-		var before := drum.psychosis_accumulated()
-		var shot := await _shoot()
-		check_eq(what(shot), &"cursed", "§3a.6 preset %d: the seventh chamber is the cursed one, a glitch" % preset)
-		check_near(drum.psychosis_accumulated() - before, 12.0, "§3a.6 preset %d: +12 psychosis" % preset, 0.001)
-		check_near(drum.cooldown_left(), 6.0, "§3a.1 preset %d: a cooldown of 6 s after the cursed shot too" % preset, 3.0 * TICK)
+		var before := drum.psychosis_total()
+		for i in 7:
+			check(not (await _shoot()).is_empty(), "control: preset %d shot %d" % [preset, i + 1])
+		check_near(drum.psychosis_total(), before, "§8яу.7 preset %d: seven clean shots, no psychosis" % preset, 0.001)
+		check_near(drum.cooldown_left(), 6.0, "§3a.1 preset %d: a cooldown of 6 s after a shot" % preset, 3.0 * TICK)
 		check(overlay.hud.psychosis_bar.is_visible_in_tree(), "§3a.9 preset %d: the psychosis scale is shown" % preset)
 		await finish()
 	for preset in [1, 2]:
@@ -251,13 +244,13 @@ func test_misfires_only_in_the_concept_and_its_empty_chambers() -> bool:
 				misfires += 1
 		check_eq(misfires, 0, "§3a.8 preset %d: no misfires" % preset)
 		await finish()
-	# 105 shots: 30 empty (2 in 7), about 15 of the tax (20 % of the loaded 5 in 7).
+	# 105 shots: 35 empty (2 in 6), the tax's misfires among the loaded 4 in 6 (§8яу.1: no cursed one).
 	await _setup(4675, 6, {&"drum/empty_mode": 0.0})
 	var counts: Dictionary = {}
 	for i in 105:
 		var shot := what(await _shoot())
 		counts[shot] = int(counts.get(shot, 0)) + 1
-	check(int(counts.get(&"empty", 0)) > 15, "§3a.7 empty_mode 0: the empty chambers misfire (2 in 7): %s" % [counts])
+	check(int(counts.get(&"empty", 0)) > 15, "§3a.7 empty_mode 0: the empty chambers misfire (2 in 6): %s" % [counts])
 	check(int(counts.get(&"misfire", 0)) > 4, "§3a.8 the concept: the tax of the strong (20 %%) misfires too: %s" % [counts])
 	check(not counts.has(&"nothing"), "control: every F of the concept gave a shot: %s" % [counts])
 	for id: StringName in [&"chain", &"arson", &"casing"]:
@@ -308,12 +301,10 @@ func test_a_preset_puts_its_numbers_and_minus_1_puts_back_the_knobs_own() -> boo
 	return true
 
 
-## «Концепт целиком» (9281b53): any of the seven at random; Q and R do nothing;
-## no highlight; the psychosis scale shown; the cursed chamber glitches only
-## with its glitch recharged (rules 5.5), otherwise it misfires.
-func test_the_concept_q_r_off_and_its_cursed_chamber_by_the_recharge() -> bool:
-	var never := {&"psychosis/black_recharge_low": 100000.0, &"psychosis/black_recharge_high": 100000.0}
-	await _setup(4696, 6, never)
+## «Концепт целиком» (9281b53): any of its six at random (§8яу.1, R-89: no cursed one); Q and R
+## do nothing; no highlight; the psychosis scale shown.
+func test_the_concept_q_r_off_no_highlight_and_its_scale() -> bool:
+	await _setup(4696, 6)
 	check(not drum.hammer_visible(), "§3a.5 the concept: the next chamber is not highlighted")
 	check(overlay.hud.psychosis_bar.is_visible_in_tree(), "§3a.9 the concept: the psychosis scale is shown")
 	_ready_drum()
@@ -326,15 +317,10 @@ func test_the_concept_q_r_off_and_its_cursed_chamber_by_the_recharge() -> bool:
 	for i in 70:
 		var shot := what(await _shoot())
 		counts[shot] = int(counts.get(shot, 0)) + 1
-	check(int(counts.get(&"cursed", 0)) <= 1, "§5.5 no recharge, no glitch: the cursed chamber glitches once at most: %s" % [counts])
-	check(int(counts.get(&"cursed_misfire", 0)) >= 3, "§5.5 the cursed chamber with no glitch misfires: %s" % [counts])
-	await finish()
-	var soon := {&"psychosis/black_recharge_low": 0.01, &"psychosis/black_recharge_high": 0.01}
-	await _setup(4697, 6, soon)
-	counts = {}
-	for i in 70:
-		var shot := what(await _shoot())
-		counts[shot] = int(counts.get(shot, 0)) + 1
-	check(int(counts.get(&"cursed", 0)) >= 3 and not counts.has(&"cursed_misfire"), "§5.5 recharged each time, the cursed chamber always glitches: %s" % [counts])
+	check(not counts.has(&"nothing"), "control: every F of the concept gave a shot: %s" % [counts])
+	for id: StringName in [&"wave", &"lunge", &"stun", &"heartburst"]:
+		check(int(counts.get(id, 0)) >= 3, "§3a the concept fires its %s: %s" % [id, counts])
+	check(not counts.has(&"cursed") and counts.keys().all(func(k: StringName) -> bool: return [&"wave", &"lunge", &"stun", &"heartburst", &"empty", &"misfire"].has(k)),
+		"§8яу.1 the concept: its chambers and nothing else: %s" % [counts])
 	await finish()
 	return true

@@ -63,9 +63,8 @@ const ARMOR_STEPS := [15.0, 5.0, 5.0, 5.0]
 ## «Защита» at three (§8л), «Демпфер» (§8б.16).
 const GUARD_3 := 0.84
 const DAMPER := 0.85
-## True damage: the fall (§2.13), the glitch's shock (§8в); the kamikaze's blast (§7), a blow.
+## True damage: the fall (§2.13); the kamikaze's blast (§7), a blow (the glitch's shock gone, §8яу.1).
 const FALL := 25.0
-const SHOCK := 10.0
 const BLAST := 30.0
 ## «Сервопривод» a step; «Рефлекс Палова» a take; the fists' interval and the finisher's
 ## recovery (rules 2.4).
@@ -104,7 +103,7 @@ const CALM := {
 ## The drum's loop (preset 7, R-46), as test_qa_loop10.
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"drum/cursed_unseal": 2.0, &"meta/perks": 1.0,
+	&"psychosis/bonus_max": 0.0, &"meta/perks": 1.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
@@ -515,9 +514,9 @@ func _blast() -> void:
 	await physics_frames(2)
 
 
-## 2: true damage - the fall (25) and the glitch's shock (10) - into the armour, then the
-## health, past «Защита» and «Панцирь»: «Броня» 1, «Защита» 3: the fall 15 the armour,
-## 10 the health (not 25 x 0.84 = 21: 6); the shock 10 the armour; the casing kept.
+## 2: true damage - the fall (25) - into the armour, then the health, past «Защита» and
+## «Панцирь»: «Броня» 1, «Защита» 3: the fall 15 the armour, 10 the health (not 25 x 0.84 =
+## 21: 6); the casing kept. (The glitch's shock of 10 is gone with the cursed chamber, §8яу.1.)
 func test_true_damage_into_the_armour_past_the_scales() -> bool:
 	_fresh(0, {&"armor": 1, &"guard": 3})
 	await _setup(18020)
@@ -528,11 +527,6 @@ func test_true_damage_into_the_armour_past_the_scales() -> bool:
 	check_near(_armor(), 0.0, "§8м.2 the fall 25 into the armour: 15", 0.01)
 	check_near(player.health.hp, max_hp - (FALL - 15.0), "§8м.2 the rest 10 into the health: past «Защита» (25 x 0.84 would leave 6)", 0.01)
 	player.health.hp = max_hp
-	await _refill()
-	glitches.call(&"_shock")
-	await physics_frames(2)
-	check_near(_armor(), 15.0 - SHOCK, "§8м.2 the glitch's shock 10 into the armour, whole: 5 left", 0.01)
-	check_near(player.health.hp, max_hp, "§8м.2 the health untouched")
 	await game_seconds(1.0)
 	await _refill()
 	player.set_casing(1)

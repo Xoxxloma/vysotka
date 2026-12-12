@@ -8,8 +8,6 @@ const EXACT := {
 	&"psychosis/bonus_max": 0.0,
 	&"drum/mode": 1.0,
 	&"drum/misfire_per_strong": 0.0,
-	&"psychosis/black_recharge_low": 100000.0,
-	&"psychosis/black_recharge_high": 100000.0,
 }
 
 

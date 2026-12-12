@@ -328,13 +328,14 @@ func test_a_choice_of_upgrades_holds_the_leading_style_on_a_place_of_its_own() -
 ## 5: a choice of augmentations holds one of the leading style while one fits the drum, on a place of its own.
 func test_a_choice_of_augments_holds_the_leading_style_on_a_place_of_its_own() -> bool:
 	await _start(44505)
-	var unseal: int = drum.unseal_at()
 	for style: StringName in [&"heavy", &"agile", &"shooter"]:
 		var places := {}
 		for n in DRAWS:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 44505 + n
-			var ids := Augments.draw_offer(drum.drum, unseal, rng, 3, [], style)
+			# §8яу.1 (task 50): no seal to pass - the draw by its parameters' names (qa_base.draw_offer).
+			var ids := draw_offer({"drum": drum.drum, "rng": rng, "count": 3, "active_pool": [] as Array[StringName],
+				"leading": style, "slots": 1, "overclock_chance": 0.0, "overclocked": [] as Array[StringName]})
 			var at := -1
 			for i in ids.size():
 				if at < 0 and Styles.style_of(ids[i]) == style:

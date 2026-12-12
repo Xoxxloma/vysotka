@@ -6,8 +6,8 @@
 ## 2: «Броня»'s grey bar (Palette.GREY) right over the health's, a point as wide as a point
 ##    of health, with its number; none without the armour.
 ## 3: «Перестановка» in a rest - «E — переставить каморы»; E: the drum on the screen, the
-##    game paused; a chamber, then another - they swap what they hold; the cursed one not
-##    picked and in its place; the hammer in its place - what came under it fires next; an
+##    game paused; a chamber, then another - they swap what they hold (§8яу.1, task 50: no
+##    cursed one - any of the six); the hammer in its place - what came under it fires next; an
 ##    empty one under it at the close - on to the next loaded, free, no pause; with
 ##    «Перемена» E asks which; the record of each swap.
 ##
@@ -259,29 +259,28 @@ func _next_door() -> Door:
 	return null
 
 
-## The first loaded chamber after `from` round the drum: a module or a passive in it, or the
-## cursed one unsealed.
+## The first loaded chamber after `from` round the drum: a module or a passive in it (§8яу.1: no
+## cursed one).
 func _next_loaded(from: int) -> int:
 	var model: Drum = drum.drum
 	var count: int = model.chamber_count()
 	for i in range(1, count + 1):
 		var chamber := (from + i) % count
-		var loaded := not model.sealed if chamber == model.black_chamber() else model.module_at(chamber) != ModuleDb.NONE
-		if loaded:
+		if model.module_at(chamber) != ModuleDb.NONE:
 			return chamber
 	return -1
 
 
-## The key of chamber `chamber` (from 0): 1-7 of the top row.
+## The key of chamber `chamber` (from 0): 1-6 of the top row.
 static func _key(chamber: int) -> Key:
-	var keys: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
+	var keys: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 	return keys[clampi(chamber, 0, keys.size() - 1)]
 
 
 ## 3: in a rest with «Перестановка» and «Перемена»: «E — обменять улучшение или переставить
 ## каморы»; E asks which («Обменять улучшение», «Переставить каморы»); the drum's screen,
-## the game paused; a chamber by its key, then another - they swap; the cursed one not
-## picked, in its place; the hammer in its place, what came under it the next shot; an
+## the game paused; a chamber by its key, then another - they swap (any of the six: §8яу.1, no
+## cursed one); the hammer in its place, what came under it the next shot; an
 ## empty one under it at Esc - on to the next loaded, free; the record of each; in the
 ## rest before the boss the hint again.
 func test_reorder_in_a_rest() -> bool:
@@ -320,25 +319,20 @@ func test_reorder_in_a_rest() -> bool:
 	check(tree.paused, "§8м.3 the game paused")
 	var model: Drum = drum.drum
 	var hammer := model.hammer
-	var black := model.black_chamber()
+	check_eq(model.chamber_count(), 6, "§8яу.1 six chambers to reorder")
 	var held: Array[StringName] = []
 	for c in model.chamber_count():
 		held.append(model.module_at(c))
 	var loaded := -1
 	var empty := -1
 	for c in model.chamber_count():
-		if c == hammer or c == black:
+		if c == hammer:
 			continue
 		if held[c] != ModuleDb.NONE and loaded < 0:
 			loaded = c
 		if held[c] == ModuleDb.NONE and empty < 0:
 			empty = c
 	check(held[hammer] != ModuleDb.NONE and loaded >= 0 and empty >= 0, "control: a module under the hammer, another loaded, an empty one: %s, hammer %d" % [held, hammer])
-	# The cursed one.
-	check(not bool(screen.call(&"can_pick", black)), "§8м.3 the cursed chamber not to be picked")
-	await press_key(_key(black))
-	await frames(2)
-	check_eq(int(screen.call(&"picked")), -1, "§8м.3 its key picks nothing")
 	# The hammer's and a loaded one, by their keys.
 	await press_key(_key(hammer))
 	await frames(2)
@@ -349,7 +343,6 @@ func test_reorder_in_a_rest() -> bool:
 	check_eq(model.module_at(loaded), held[hammer], "§8м.3 and «%s» in chamber %d" % [held[hammer], loaded + 1])
 	check_eq(model.hammer, hammer, "§8м.3 the hammer in its place")
 	check_eq(model.shot_chamber(true), hammer, "§8м.3 what came under it fires next")
-	check_eq(model.black_chamber(), black, "§8м.3 the cursed chamber in its place")
 	var swaps := _events("reorder")
 	check(not swaps.is_empty(), "§8м.3 the swap in the record")
 	if not swaps.is_empty():

@@ -1,14 +1,17 @@
-## Acceptance, rules section 3: the drum in a fight, "Рулетка" and "Наган".
+## Acceptance, rules section 3: the drum in a fight, "Рулетка" and "Наган". Rules §8яу.1 (task 50)
+## with the lead's R-89: no cursed chamber in any preset, the old drum (-1) too - six chambers, no
+## glitch, no black chamber's recharge.
 extends "res://tests/qa/qa_base.gd"
 
 ## The hero and a lone enemy far from him: the room has somebody alive, and no
 ## module reaches him (the chain reaches 7 m, the heartburst 7 m).
 const HERO := Vector3(-8.0, 0.0, 5.0)
 const KEEPER := Vector3(10.0, 0.0, 5.0)
-## Rules 3.1: the filling order and the chamber (1..7) each starting module goes to.
+## Rules 3.1: the filling order and the chamber (1..6) each starting module goes to.
 const STARTERS: Array[StringName] = [&"wave", &"chain", &"stim", &"casing", &"ram"]
 const STARTER_CHAMBERS: Array[int] = [1, 3, 5, 2, 4]
-const NO_GLITCH := {&"psychosis/black_recharge_low": 100000.0, &"psychosis/black_recharge_high": 100000.0}
+## §8яу.1, R-89: the old drum's chambers.
+const CHAMBERS := 6
 
 var keeper: Enemy
 
@@ -23,7 +26,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await physics_frames(2)
 
 
-## Rules numbering 1..7 of what the drum holds.
+## Rules numbering 1..6 of what the drum holds.
 func _chambers() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for chamber in 6:
@@ -31,15 +34,14 @@ func _chambers() -> Array[StringName]:
 	return out
 
 
-func test_seven_chambers_filled_by_drum_start_modules_in_the_rules_order() -> bool:
+func test_six_chambers_filled_by_drum_start_modules_in_the_rules_order() -> bool:
 	for count: int in [3, 5, 1]:
 		await _setup(1500 + count, {&"drum/start_modules": float(count)})
 		var wanted: Array[StringName] = [&"", &"", &"", &"", &"", &""]
 		for i in count:
 			wanted[STARTER_CHAMBERS[i] - 1] = STARTERS[i]
 		check_eq(_chambers(), wanted, "§3.1 drum/start_modules %d fills chambers 1-6 as the rules say" % count)
-		check(not drum.drum.glitch_loaded, "§3.1/§5.5 the black chamber (7) starts empty")
-		check_eq(Drum.CHAMBERS, 7, "§3.1 seven chambers")
+		check_eq(drum.drum.chamber_count(), CHAMBERS, "§3.1 with §8яу.1 (R-89): six chambers, no seventh cursed one")
 		await finish()
 	return true
 
@@ -58,11 +60,9 @@ func test_drum_works_only_while_enemies_live_spawn_marks_included() -> bool:
 	# The room is emptied.
 	await stage()
 	var cooldown := drum.cooldown_left()
-	var recharge := drum.recharge_left()
-	check(cooldown > 0.0 and recharge > 0.0, "control: the cooldown and the recharge are running")
+	check(cooldown > 0.0, "control: the cooldown is running")
 	await game_seconds(2.0)
 	check_near(drum.cooldown_left(), cooldown, "§3.2 without enemies the cooldown stands")
-	check_near(drum.recharge_left(), recharge, "§3.2 and the black chamber recharge stands")
 	check(overlay.hud.drum_widget.is_dimmed(), "§3.2 the widget is dimmed")
 	# Ready, but nobody to shoot at: F, Q and R do nothing.
 	knob(&"drum/cooldown", 0.0)
@@ -75,11 +75,15 @@ func test_drum_works_only_while_enemies_live_spawn_marks_included() -> bool:
 	check_eq(fired.size(), 1, "§3.2 F and Q do nothing without enemies")
 	check_eq(spun, 0, "§3.2 R does nothing without enemies")
 	check_eq(drum.drum.hammer, hammer, "§3.2 the hammer does not move")
-	# An enemy appears: the timers go on.
+	# An enemy appears: the cooldown goes on (the black chamber's recharge is gone, §8яу.1).
 	unknob(&"drum/cooldown")
+	drum.drum.hammer = 0
 	spawn(&"creep", KEEPER)
+	await physics_frames(2)
+	await _hammer(&"drum_fire", 1.0)
+	var running := drum.cooldown_left()
 	await game_seconds(1.0)
-	check(drum.recharge_left() < recharge - 0.9, "§3.2 with an enemy the recharge runs again")
+	check(running > 0.0 and drum.cooldown_left() < running - 0.9, "§3.2 with an enemy the cooldown runs: %.2f -> %.2f" % [running, drum.cooldown_left()])
 	await finish()
 	return true
 
@@ -149,39 +153,26 @@ func test_f_acts_at_once_then_10_s_of_cooldown_after_a_module_a_misfire_and_a_cl
 
 
 func test_revolver_fires_chamber_after_chamber_and_goes_round() -> bool:
-	var knobs := NO_GLITCH.duplicate()
-	knobs[&"drum/mode"] = 1.0
-	knobs[&"drum/cooldown"] = 0.2
-	await _setup(1512, knobs)
+	await _setup(1512, {&"drum/mode": 1.0, &"drum/cooldown": 0.2})
 	check_eq(drum.drum.hammer, 0, "§3.10 the hammer starts on chamber 1")
-	# Rules 3.1 and 3.4: 1 wave, 2 empty, 3 chain, 4 empty, 5 stim, 6 empty, 7 black (no glitch), 1 again.
+	# Rules 3.1 and 3.4 (six chambers, §8яу.1): 1 wave, 2 empty, 3 chain, 4 empty, 5 stim, 6 empty, 1 again, 2.
 	var wanted: Array[StringName] = [
 		Drum.OUT_MODULE, Drum.OUT_MISFIRE, Drum.OUT_MODULE, Drum.OUT_MISFIRE,
-		Drum.OUT_MODULE, Drum.OUT_MISFIRE, Drum.OUT_MISFIRE, Drum.OUT_MODULE,
+		Drum.OUT_MODULE, Drum.OUT_MISFIRE, Drum.OUT_MODULE, Drum.OUT_MISFIRE,
 	]
 	for i in wanted.size():
 		await _hammer(&"drum_fire", 1.0)
 	check_eq(fired.size(), 8, "control: eight shots")
 	for i in mini(fired.size(), 8):
-		check_eq(fired[i]["chamber"], i % 7, "§3.10 shot %d is chamber %d" % [i + 1, i % 7 + 1])
-		check_eq(fired[i]["outcome"], wanted[i], "§3.4 shot %d (chamber %d)" % [i + 1, i % 7 + 1])
+		check_eq(fired[i]["chamber"], i % CHAMBERS, "§3.10 shot %d is chamber %d" % [i + 1, i % CHAMBERS + 1])
+		check_eq(fired[i]["outcome"], wanted[i], "§3.4 shot %d (chamber %d)" % [i + 1, i % CHAMBERS + 1])
 	check(has_caption(TITLES[&"chain"], &"module") and has_caption(TITLES[&"stim"], &"module"), "§3.5/§8b.23 the captions name the modules")
-	# The black chamber with a glitch: the glitch fires.
-	drum.drum.load_glitch()
-	for i in (Drum.BLACK - drum.drum.hammer + 7) % 7:
-		await _hammer(&"drum_click", 1.0)
-	check_eq(drum.drum.hammer, Drum.BLACK, "control: clicks bring the hammer to chamber 7")
-	check(drum.drum.glitch_loaded, "control: the glitch is loaded")
+	# A dry click on a loaded chamber: «ПРОПУСК», the hammer one on.
+	drum.drum.hammer = 0
 	await _hammer(&"drum_click", 1.0)
-	check(drum.drum.glitch_loaded, "§3.12 a click on the black chamber leaves the glitch in it")
 	check_eq(fired[fired.size() - 1]["outcome"], Drum.OUT_SKIP, "§3.12 the click is a skip")
 	check(has_caption("ПРОПУСК", &"skip"), "§3.12 the caption says «ПРОПУСК»")
-	for i in 6:
-		await _hammer(&"drum_click", 1.0)
-	await _hammer(&"drum_fire", 1.0)
-	check_eq(fired[fired.size() - 1]["outcome"], Drum.OUT_GLITCH, "§3.4 the black chamber with a glitch fires the glitch")
-	check(has_caption("СБОЙ", &"glitch"), "§6 the caption says «СБОЙ»")
-	check(not drum.drum.glitch_loaded, "§5.5 the glitch is spent")
+	check_eq(drum.drum.hammer, 1, "§3.10 the click turned the drum by one")
 	await finish()
 	return true
 
@@ -209,17 +200,17 @@ func test_spin_needs_a_ready_drum_and_locks_f_q_r_for_3_s() -> bool:
 	return true
 
 
-func test_spin_lands_on_any_of_seven_chambers() -> bool:
-	await _setup(1514, NO_GLITCH.merged({&"drum/mode": 1.0}))
-	var counts: Array[int] = [0, 0, 0, 0, 0, 0, 0]
-	var spins := 700
+func test_spin_lands_on_any_of_six_chambers() -> bool:
+	await _setup(1514, {&"drum/mode": 1.0})
+	var counts: Array[int] = [0, 0, 0, 0, 0, 0]
+	var spins := 600
 	for i in spins:
 		drum.advance(3.5)
 		drum.spin()
 		counts[drum.drum.hammer] += 1
-	# 100 expected per chamber, sigma about 9.3.
-	for chamber in 7:
-		check(counts[chamber] >= 70 and counts[chamber] <= 130, "§3.11 the spin lands on chamber %d about 1/7 of the time: %d of %d" % [chamber + 1, counts[chamber], spins])
+	# 100 expected per chamber, sigma about 9.1.
+	for chamber in CHAMBERS:
+		check(counts[chamber] >= 70 and counts[chamber] <= 130, "§3.11 (§8яу.1) the spin lands on chamber %d about 1/6 of the time: %d of %d" % [chamber + 1, counts[chamber], spins])
 	await finish()
 	return true
 
@@ -247,7 +238,7 @@ func test_dry_click_needs_a_ready_drum_and_skips_without_effect() -> bool:
 
 
 func test_peek_shows_the_hammer_and_a_spin_hides_it_until_the_next_f_or_q() -> bool:
-	var knobs := NO_GLITCH.merged({&"drum/mode": 1.0, &"drum/peek": 1.0, &"drum/cooldown": 0.2, &"drum/spin_cooldown": 0.2})
+	var knobs := {&"drum/mode": 1.0, &"drum/peek": 1.0, &"drum/cooldown": 0.2, &"drum/spin_cooldown": 0.2}
 	await _setup(1516, knobs)
 	var widget := overlay.hud.drum_widget
 	check_eq(widget.highlighted_chamber(), 0, "§3.13 with peeking the chamber under the hammer (1) is lit")
@@ -259,7 +250,7 @@ func test_peek_shows_the_hammer_and_a_spin_hides_it_until_the_next_f_or_q() -> b
 	check_eq(widget.highlighted_chamber(), -1, "§3.13 and stays out")
 	var hammer := drum.drum.hammer
 	await _hammer(&"drum_click", 1.0)
-	check_eq(widget.highlighted_chamber(), (hammer + 1) % 7, "§3.13 Q brings it back on the chamber under the hammer")
+	check_eq(widget.highlighted_chamber(), (hammer + 1) % CHAMBERS, "§3.13 Q brings it back on the chamber under the hammer")
 	await _hammer(&"drum_spin", 1.0)
 	await _hammer(&"drum_fire", 1.0)
 	check(widget.highlighted_chamber() >= 0, "§3.13 F brings it back too")
@@ -274,15 +265,15 @@ func test_peek_shows_the_hammer_and_a_spin_hides_it_until_the_next_f_or_q() -> b
 	return true
 
 
-func test_roulette_fires_any_of_seven_chambers_evenly_and_ignores_q_and_r() -> bool:
-	await _setup(1517, NO_GLITCH)
+func test_roulette_fires_any_of_six_chambers_evenly_and_ignores_q_and_r() -> bool:
+	await _setup(1517)
 	for action: StringName in [&"drum_click", &"drum_spin"]:
 		await tap(action)
 		await physics_frames(1)
 	check_eq(fired.size(), 0, "§3.9 Q does nothing in the roulette")
 	check_eq(spun, 0, "§3.9 R does nothing in the roulette")
-	var counts: Array[int] = [0, 0, 0, 0, 0, 0, 0]
-	var shots := 1400
+	var counts: Array[int] = [0, 0, 0, 0, 0, 0]
+	var shots := 1200
 	for i in shots:
 		drum.advance(10.0)
 		drum.fire()
@@ -290,58 +281,33 @@ func test_roulette_fires_any_of_seven_chambers_evenly_and_ignores_q_and_r() -> b
 		counts[shot["chamber"]] += 1
 	check_eq(fired.size(), shots, "control: every shot fired")
 	# 200 expected per chamber, sigma about 13.
-	for chamber in 7:
-		check(counts[chamber] >= 155 and counts[chamber] <= 245, "§3.9 chamber %d comes up about 1/7 of the time: %d of %d" % [chamber + 1, counts[chamber], shots])
+	for chamber in CHAMBERS:
+		check(counts[chamber] >= 155 and counts[chamber] <= 245, "§3.9 (§8яу.1) chamber %d comes up about 1/6 of the time: %d of %d" % [chamber + 1, counts[chamber], shots])
 	await finish()
 	return true
 
 
-func test_misfire_tax_is_10_percent_per_strong_module_and_spares_the_black_chamber() -> bool:
-	await _setup(1518, NO_GLITCH)
-	# Three strong modules into the empty chambers 2, 4 and 6: the tax is 30 %.
+func test_misfire_tax_is_10_percent_per_strong_module() -> bool:
+	await _setup(1518)
+	# Three strong modules into the empty chambers 2, 4 and 6: the tax is 30 % (§8яу.1: no black chamber left).
 	drum.install(1, &"uppercut")
 	drum.install(3, &"rage")
 	drum.install(5, &"rewind")
-	var shots := 1400
+	var shots := 1200
 	for i in shots:
 		drum.advance(10.0)
 		drum.fire()
-	var loaded := 0
 	var misfired := 0
-	var black := 0
-	var black_misfired := 0
 	for shot in fired:
-		if shot["chamber"] == Drum.BLACK:
-			black += 1
-			if shot["outcome"] == Drum.OUT_MISFIRE:
-				black_misfired += 1
-		else:
-			loaded += 1
-			if shot["outcome"] == Drum.OUT_MISFIRE:
-				misfired += 1
-	var share := float(misfired) / maxf(loaded, 1.0)
-	# About 1200 loaded shots: 30 % +- 3 sigma (1.3 %).
-	check(share > 0.26 and share < 0.34, "§3.6 three strong modules: a loaded chamber misfires 30 %% of the time, got %.3f of %d" % [share, loaded])
-	check_eq(black_misfired, black, "§3.4 the black chamber without a glitch always misfires")
-	await finish()
-	# Four strong modules (40 %): the black chamber with a glitch never misfires.
-	await _setup(1519, NO_GLITCH.merged({&"drum/mode": 1.0}))
-	drum.install(1, &"uppercut")
-	drum.install(3, &"rage")
-	drum.install(5, &"rewind")
-	drum.install(4, &"heartburst")
-	var glitches_fired := 0
-	for i in 30:
-		drum.advance(10.0)
-		drum.drum.load_glitch()
-		drum.drum.hammer = Drum.BLACK
-		drum.fire()
-		if fired[fired.size() - 1]["outcome"] == Drum.OUT_GLITCH:
-			glitches_fired += 1
-	check_eq(glitches_fired, 30, "§3.6 the tax never touches the black chamber: 30 glitches out of 30 at a 40 % tax")
+		if shot["outcome"] == Drum.OUT_MISFIRE:
+			misfired += 1
+	var share := float(misfired) / maxf(fired.size(), 1.0)
+	# 1200 loaded shots: 30 % +- 3 sigma (1.3 %).
+	check_eq(fired.size(), shots, "control: every shot fired")
+	check(share > 0.26 and share < 0.34, "§3.6 three strong modules: a loaded chamber misfires 30 %% of the time, got %.3f of %d" % [share, fired.size()])
 	await finish()
 	# Ordinary modules only: no tax at all.
-	await _setup(1520, NO_GLITCH)
+	await _setup(1520)
 	for i in 700:
 		drum.advance(10.0)
 		drum.fire()
@@ -355,7 +321,7 @@ func test_misfire_tax_is_10_percent_per_strong_module_and_spares_the_black_chamb
 
 
 func test_modules_are_never_spent_and_fire_without_a_target() -> bool:
-	await _setup(1521, NO_GLITCH.merged({&"drum/mode": 1.0}))
+	await _setup(1521, {&"drum/mode": 1.0})
 	var before := _chambers()
 	# The chain with nobody within 7 m, the stimulator at full health.
 	drum.drum.hammer = 2

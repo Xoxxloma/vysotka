@@ -1,11 +1,11 @@
 ## Acceptance, rules 8b.20 (task 8, D-044; fc37dc9, R-40) and the mark of «Заслон»
 ## (8b.11): the drum widget of the rewards.
 ## 20: an active chamber - the turquoise circle with rivets, a passive one - the muted
-## nut, an empty one grey, the cursed one a purple circle with a crack, sealed - with
-## a lock; on a chamber the first three letters of the name; the chamber under the
-## hammer on top, ringed white; in the centre «дальше: «Имя»» (the full short name),
-## «дальше: осечка» or, the unsealed cursed one next, «дальше: сбой». 11: «Заслон»
-## armed - its mark by the health.
+## nut, an empty one grey; on a chamber the first three letters of the name; the chamber
+## under the hammer on top, ringed white; in the centre «дальше: «Имя»» (the full short
+## name) or «дальше: осечка». §8яу.1, 6 (task 50): no cursed chamber (its purple circle,
+## its lock, «дальше: сбой» gone) - six chambers; an overclocked one wears the violet
+## edge. 11: «Заслон» armed - its mark by the health.
 ##
 ## The code (game-developer2's part D, c743e17): DrumWidget frame_of(), chamber_text(),
 ## next_text(), highlighted_chamber(), black_color(), chamber_color(); the HUD's
@@ -82,14 +82,12 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 		await finish()
 		_drop_test_meta()
 		return true
-	# The start: the wave, five empty, the cursed one sealed.
+	# The start: the wave, five empty (§8яу.1: no seventh, cursed one).
+	check_eq(drum.drum.chamber_count(), 6, "§8яу.1 six chambers")
 	check_eq(widget.call(&"frame_of", 0), CardFrame.ACTIVE, "§8b.20 chamber 1, the wave: the active frame")
 	for chamber in range(1, 6):
 		check_eq(widget.call(&"frame_of", chamber), &"empty", "§8b.20 chamber %d: empty" % (chamber + 1))
-	check_eq(widget.call(&"frame_of", 6), &"sealed", "§8b.20 chamber 7: the cursed one with a lock")
 	check_eq(String(widget.call(&"chamber_text", 0)).to_lower(), ModuleDb.get_def(&"wave").title.left(3).to_lower(), "§8b.20 (fc37dc9) on the wave's chamber the first three letters of «%s»" % ModuleDb.get_def(&"wave").title)
-	var black: Color = widget.call(&"black_color")
-	check(black.h > 0.70 and black.h < 0.92, "§8b.20/§10.8 the cursed chamber is purple: hue %.2f" % black.h)
 	var empty: Color = widget.call(&"chamber_color", 3)
 	check(empty.s < 0.25, "§8b.20 an empty chamber is grey: saturation %.2f" % empty.s)
 	var loaded: Color = widget.call(&"chamber_color", 0)
@@ -102,14 +100,28 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	await physics_frames(2)
 	check_eq(widget.call(&"frame_of", 1), CardFrame.PASSIVE, "§8b.20 «Кинетик»: the passive frame (the nut)")
 	check_eq(String(widget.call(&"chamber_text", 1)).to_lower(), "кин", "§8b.20 on its chamber «КИН»")
-	check_eq(widget.call(&"frame_of", 6), CardFrame.CURSED, "§8b.20 three augmentations: the cursed chamber without its lock")
 	await _shoot()
 	check_eq(_next(widget), "дальше: осечка", "§8b.20 the passive next: «дальше: осечка»")
 	check_eq(int(widget.call(&"highlighted_chamber")), 1, "§8b.20 the passive's chamber is ringed")
 	await _shoot()
 	check(_names(widget, &"lunge"), "§8b.20 the lunge next: «дальше: «%s»»: «%s»" % [ModuleDb.get_def(&"lunge").title, _next(widget)])
 	await _shoot()
-	check_eq(_next(widget), "дальше: сбой", "§8b.20 (R-40) the unsealed cursed chamber next: «дальше: сбой»")
+	check(_names(widget, &"wave"), "§8яу.1 after the lunge the wave again (no cursed one, no «дальше: сбой»): «%s»" % _next(widget))
+	# §8яу.6: the lunge overclocked - its chamber wears the overclock's edge, the others not; the edge violet.
+	# The widget's edge is game-developer-3's (game/ui, slice 2's batch): PENDING till the widget says it.
+	if not widget.has_method(&"is_overclocked"):
+		pending("§8яу.6 the overclock's edge on the widget: awaits DrumWidget.is_overclocked (game-developer-3)")
+		await finish()
+		_drop_test_meta()
+		return true
+	for chamber in 6:
+		check(not bool(widget.call(&"is_overclocked", chamber)), "control: chamber %d plain before" % (chamber + 1))
+	check(drum.drum.overclock(&"lunge"), "control: «Стриж» overclocked")
+	await physics_frames(2)
+	check(bool(widget.call(&"is_overclocked", 2)), "§8яу.6 the overclocked chamber (3) wears the edge")
+	check(not bool(widget.call(&"is_overclocked", 1)) and not bool(widget.call(&"is_overclocked", 0)), "§8яу.6 the plain ones not")
+	var edge: Variant = (load("res://ui/overclock_look.gd") as Script).get_script_constant_map().get("COLOR")
+	check(edge is Color and (edge as Color).h >= 0.68 and (edge as Color).h <= 0.9 and (edge as Color).s >= 0.35, "§8яу.6 the edge violet: %s" % [edge])
 	await finish()
 	_drop_test_meta()
 	return true

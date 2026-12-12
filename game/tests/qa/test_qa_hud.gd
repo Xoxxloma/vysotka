@@ -4,7 +4,6 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-8.0, 0.0, 5.0)
 const KEEPER := Vector3(10.0, 0.0, 5.0)
-const NO_GLITCH := {&"psychosis/black_recharge_low": 100000.0, &"psychosis/black_recharge_high": 100000.0}
 
 var widget: DrumWidget
 var shakes: PackedFloat64Array = []
@@ -27,7 +26,7 @@ func _text() -> String:
 ", " · ")
 
 
-## Fires the chamber `chamber` (0..6) of the revolver with F, the drum made ready first.
+## Fires the chamber `chamber` (0..5) of the revolver with F, the drum made ready first.
 func _fire_chamber(chamber: int) -> void:
 	drum.drum.hammer = chamber
 	if not drum.is_ready():
@@ -35,50 +34,39 @@ func _fire_chamber(chamber: int) -> void:
 	await tap(&"drum_fire")
 
 
+## §10.3 as §8яу.1 (task 50) leaves it: no glitch, no «сбой M %» - the misfire's share alone, one line,
+## in the circle; the old drum's six chambers.
 func test_the_number_in_the_centre_of_the_drum() -> bool:
-	await _setup(2301, NO_GLITCH)
-	# Roulette, the starting drum: chambers 2, 4, 6 and the empty black one misfire.
-	check_eq(_text(), "осечка %d %% · сбой %d %%" % [roundi(400.0 / 7.0), 0], "§10.3 roulette: «осечка 57 % · сбой 0 %»")
-	# Rules 10.3 (Q-4 of the second pass, decided: the rules took the game's look):
-	# in the centre of the drum, two lines, «осечка N %» and «сбой M %».
+	await _setup(2301)
+	# Roulette, the starting drum: chambers 2, 4, 6 misfire (3 of 6).
+	check_eq(_text(), "осечка %d %%" % roundi(300.0 / 6.0), "§10.3, §8яу.1 roulette: «осечка 50 %», no glitch's share")
 	var label := widget.get_misfire_label()
-	check(label.text.contains("
-") and not label.text.contains(" · "), "§10.3 the number is two lines, «осечка N %» over «сбой M %»")
+	check(not label.text.contains("\n") and not label.text.contains("сбой"), "§8яу.1 one line, no «сбой»: %s" % label.text.c_escape())
 	var circle_bottom := widget.get_global_rect().position.y + widget.circle_center().y + widget.circle_radius()
 	check(label.get_global_rect().end.y <= circle_bottom + 1.0, "§10.3 the number stands inside the circle of the chambers")
-	drum.drum.load_glitch()
-	check_eq(_text(), "осечка %d %% · сбой %d %%" % [roundi(300.0 / 7.0), roundi(100.0 / 7.0)], "§10.3 a glitch loaded: «осечка 43 % · сбой 14 %»")
 	# Two strong modules: a 20 % tax on the five loaded chambers.
 	drum.install(1, &"uppercut")
 	drum.install(3, &"rage")
-	var share := (1.0 + 5.0 * 0.2) / 7.0
-	check_eq(_text(), "осечка %d %% · сбой %d %%" % [roundi(share * 100.0), roundi(100.0 / 7.0)], "§10.3 with the tax of two strong modules")
+	var share := (1.0 + 5.0 * 0.2) / 6.0
+	check_eq(_text(), "осечка %d %%" % roundi(share * 100.0), "§10.3 with the tax of two strong modules")
 	# The revolver without peeking: the same share; with it, the truth under the hammer.
 	knob(&"drum/mode", 1.0)
-	check(_text().begins_with("осечка") and _text().contains("сбой"), "§10.3 the revolver without peeking keeps the share: %s" % _text())
+	check_eq(_text(), "осечка %d %%" % roundi(share * 100.0), "§10.3 the revolver without peeking keeps the share")
 	knob(&"drum/peek", 1.0)
-	var wanted: Dictionary[int, String] = {0: "осечка 20 %", 5: "осечка 100 %", 6: "СБОЙ"}
+	var wanted: Dictionary[int, String] = {0: "осечка 20 %", 5: "осечка 100 %"}
 	for chamber: int in wanted:
 		drum.drum.hammer = chamber
 		check_eq(_text(), wanted[chamber], "§10.3 peeking, chamber %d under the hammer: «%s»" % [chamber + 1, wanted[chamber]])
-	drum.drum.glitch_loaded = false
-	drum.drum.hammer = 6
-	check_eq(_text(), "осечка 100 %", "§10.3 peeking, the black chamber without a glitch: «осечка 100 %»")
 	drum.drum.hammer = 0
 	await tap(&"drum_spin")
-	check(_text().contains("сбой"), "§10.3/§3.13 after a spin the hammer is hidden: the share again: %s" % _text())
+	check_eq(_text(), "осечка %d %%" % roundi(share * 100.0), "§10.3/§3.13 after a spin the hammer is hidden: the share again")
 	await finish()
 	return true
 
 
-func test_the_black_chamber_arc_and_the_flash_of_the_chamber_that_fired() -> bool:
-	await _setup(2302, {&"drum/mode": 1.0, &"psychosis/black_recharge_low": 4.0, &"psychosis/black_recharge_high": 4.0})
-	var before := widget.recharge_fill()
-	await game_seconds(2.0)
-	var middle := widget.recharge_fill()
-	check(middle > before and middle < 1.0, "§10.3 the arc of the black chamber grows with its recharge: %.2f -> %.2f" % [before, middle])
-	await game_seconds(2.2)
-	check_near(widget.recharge_fill(), 1.0, "§10.3 and is full when the glitch is in")
+## §10.3: the chamber that fired lights up for 0.5 s (the black chamber's arc gone with it, §8яу.1).
+func test_the_flash_of_the_chamber_that_fired() -> bool:
+	await _setup(2302, {&"drum/mode": 1.0})
 	await _fire_chamber(2)
 	check_eq(widget.glowing_chamber(), 2, "§10.3 the chamber that fired lights up")
 	await game_seconds(0.4)
@@ -90,7 +78,7 @@ func test_the_black_chamber_arc_and_the_flash_of_the_chamber_that_fired() -> boo
 
 
 func test_shot_captions_word_for_word() -> bool:
-	await _setup(2303, NO_GLITCH.merged({&"drum/mode": 1.0}))
+	await _setup(2303, {&"drum/mode": 1.0})
 	var caption := overlay.hud.shot_caption
 	await _fire_chamber(0)
 	check_eq(caption.shown_text(), TITLES[&"wave"], "§10.5/§8b.23 a module: its name")
@@ -99,8 +87,8 @@ func test_shot_captions_word_for_word() -> bool:
 	check(not caption.is_showing(), "§10.5 gone after 1 s")
 	await _fire_chamber(1)
 	check_eq(caption.shown_text(), "ОСЕЧКА · пусто", "§10.5 an empty chamber: «ОСЕЧКА · пусто»")
-	await _fire_chamber(6)
-	check_eq(caption.shown_text(), "ОСЕЧКА · пусто", "§10.5 the black chamber without a glitch: «ОСЕЧКА · пусто»")
+	await _fire_chamber(5)
+	check_eq(caption.shown_text(), "ОСЕЧКА · пусто", "§10.5 the sixth, empty: «ОСЕЧКА · пусто» (§8яу.1: no seventh)")
 	drum.install(1, &"rage")
 	knob(&"drum/misfire_per_strong", 1.0)
 	await _fire_chamber(0)
@@ -110,13 +98,13 @@ func test_shot_captions_word_for_word() -> bool:
 	drum.advance(drum.cooldown_left() + 0.001)
 	await tap(&"drum_click")
 	check_eq(caption.shown_text(), "ПРОПУСК", "§10.5 a dry click: «ПРОПУСК»")
+	# §8яу.1: no glitch's captions («СБОЙ · …») any more - an overclocked chamber's shot says its module.
+	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
+	# No tax of «Ярость» on it: the shot itself, not a misfire.
+	knob(&"drum/misfire_per_strong", 0.0)
+	await _fire_chamber(2)
+	check_eq(caption.shown_text(), TITLES[&"chain"], "§10.5, §8яу.1 an overclocked shot: the module's name, no «СБОЙ»")
 	await finish()
-	for row: Array in [[0.0, "СБОЙ · слепота"], [31.0, "СБОЙ · ток"], [61.0, "СБОЙ · ток + ярость"]]:
-		await _setup(2304, {&"drum/mode": 1.0, &"psychosis/start_accumulated": row[0]})
-		drum.drum.load_glitch()
-		await _fire_chamber(6)
-		check_eq(overlay.hud.shot_caption.shown_text(), row[1], "§10.5 a glitch at psychosis %d: «%s»" % [9 + int(row[0]), row[1]])
-		await finish()
 	return true
 
 
@@ -262,10 +250,10 @@ func test_the_end_screen_counts_the_fight_and_waits_before_the_gamepad() -> bool
 
 
 ## Rules 10.1-10.2: a loaded chamber shows its letters and the colour of its
-## category, an empty one is grey; the black chamber pulses only with a glitch in
-## it; the cooldown ring fills up to ready, then a flash and a short sound.
-func test_the_drum_widget_shows_categories_pulses_and_fills_its_ring() -> bool:
-	await _setup(2311, NO_GLITCH.merged({&"drum/mode": 1.0}))
+## category, an empty one is grey; no black chamber to pulse (§8яу.1, task 50); the
+## cooldown ring fills up to ready, then a flash and a short sound.
+func test_the_drum_widget_shows_categories_and_fills_its_ring() -> bool:
+	await _setup(2311, {&"drum/mode": 1.0})
 	var audio := main.get_node(^"AudioDirector") as AudioDirector
 	# Chambers 1 (the wave, impact), 3 (the chain, elemental), 5 (the stimulator, body).
 	var rims: Array[Color] = []
@@ -288,17 +276,8 @@ func test_the_drum_widget_shows_categories_pulses_and_fills_its_ring() -> bool:
 		check(empty.v <= 0.25 and empty_box.border_color.v > empty.v, "§8як.8 an empty chamber dark, its rim lighter: %s / %s" % [empty, empty_box.border_color])
 	else:
 		check(empty.s < 0.2, "§10.1 an empty chamber is grey: %s" % empty)
-	# The black chamber pulses only with a glitch in it.
-	var calm := widget.black_color()
-	await frames(9)
-	check(not widget.is_black_pulsing() and widget.black_color() == calm, "§10.1 the black chamber without a glitch does not pulse")
-	drum.drum.load_glitch()
-	var colours: Array[Color] = []
-	for i in 4:
-		await frames(5)
-		colours.append(widget.black_color())
-	check(widget.is_black_pulsing() and colours[0] != colours[1] and colours[1] != colours[2], "§10.1 with a glitch in it, it pulses: %s" % [colours])
-	drum.drum.glitch_loaded = false
+	# §8яу.1: no black chamber to pulse - six chambers.
+	check_eq(drum.drum.chamber_count(), 6, "§8яу.1 the widget's drum: six chambers")
 	# The ring.
 	await tap(&"drum_fire")
 	await physics_frames(1)
@@ -340,7 +319,7 @@ func _shake_of(job: Callable) -> float:
 	return most
 
 
-func test_feel_events_go_out_for_blows_throws_shots_glitches_and_deaths() -> bool:
+func test_feel_events_go_out_for_blows_throws_shots_and_deaths() -> bool:
 	await _setup(2309, {&"creep/hp": 500.0, &"drum/mode": 1.0})
 	Events.camera_shake_requested.connect(_on_shake)
 	knob(&"feel/hit_stop_scale", 0.05)
@@ -358,9 +337,7 @@ func test_feel_events_go_out_for_blows_throws_shots_glitches_and_deaths() -> boo
 	await game_seconds(0.6)
 	var shot := await _shake_of(_wave_shot)
 	check(shot > 0.0, "§11 a drum shot shakes")
-	drum.drum.load_glitch()
-	var glitch := await _shake_of(_black_shot)
-	check(glitch > 0.0, "§11 a glitch shakes")
+	# §8яу.1: no glitch to shake any more (rules 11 named it).
 	await game_seconds(0.7)
 	var thrown := spawn(&"creep", Vector3(-1.6, 0.0, 2.0))
 	bag.global_position = Vector3(1.5, 0.0, 2.0)
@@ -384,12 +361,6 @@ func _punch() -> void:
 
 func _wave_shot() -> void:
 	drum.drum.hammer = 0
-	await tap(&"drum_fire")
-
-
-func _black_shot() -> void:
-	drum.advance(drum.cooldown_left() + 0.001)
-	drum.drum.hammer = 6
 	await tap(&"drum_fire")
 
 

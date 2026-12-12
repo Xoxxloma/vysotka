@@ -7,8 +7,9 @@
 ## 3. the second RMB - the throw at the point: the chamber fired, the throw lands there, no fist
 ##    (8ya-d.2: the throw alone; 5a: the hero's clip synth_throw); «Синтез» from the throw: the
 ##    blast's 5 m circle on the floor and its timer ring, gone at the blast;
-## 4. LMB, the dash cancel it - the charge kept; Q (5b, de63b62) closes it and turns the chamber as
-##    usual, at Q's own cost;
+## 4. LMB, the dash cancel it - the charge kept; Q (5b, de63b62) closes it and does what Q does, at
+##    Q's own cost - since §8яу.12-13 (task 50) its random shot (an aim chamber drawn goes at the
+##    cursor at once);
 ## 5. not charged - RMB is the plain uncharged strong strike, no aim;
 ## 6. the pad: the trigger aims, the right stick leads the circle, the trigger again throws;
 ## the circle thin white (8ya-d.5v); the room's record counts the aims and their ends (5b).
@@ -143,19 +144,16 @@ func _charge() -> void:
 	await physics_frames(3)
 
 
-## Q round the drum till `id` is under the hammer, charged; on the way, every throw chamber met
-## under the hammer charged is checked for no circle and no aim (§2.1).
+## The hammer put on `id`'s chamber, charged (Q draws at random since §8яу.12: it no longer steps);
+## the throw chamber under the hammer charged is checked for no circle and no aim (§2.1).
 func _to(id: StringName) -> bool:
-	for k in 9:
-		await _charge()
-		var under := drum.drum.module_at(drum.drum.shot_chamber(true))
-		if ModuleEffects.THROWN_MODULES.has(under) or under == &"heartburst" or under == &"arson":
-			check(not effects.is_marker_shown(), "§2.1 «%s» under the hammer, charged: no circle yet" % under)
-			check(_strike == null or not _strike.is_aiming(), "§2.1 «%s» under the hammer: no aim yet" % under)
-		if under == id:
-			return true
-		await tap(&"drum_click")
-		await game_seconds(0.45)
+	for chamber in drum.drum.chamber_count():
+		if drum.drum.module_at(chamber) == id:
+			drum.drum.hammer = chamber
+			await _charge()
+			check(not effects.is_marker_shown(), "§2.1 «%s» under the hammer, charged: no circle yet" % id)
+			check(_strike == null or not _strike.is_aiming(), "§2.1 «%s» under the hammer: no aim yet" % id)
+			return drum.drum.module_at(drum.drum.shot_chamber(true)) == id
 	return false
 
 
@@ -238,6 +236,8 @@ func test_the_first_rmb_aims_the_second_throws_at_the_mouse() -> bool:
 	await physics_frames(2)
 	check(_strike.is_aiming(), "§2.2 the first RMB: the aim open")
 	check(effects.is_marker_shown(), "§2.2 the circle shown")
+	# The cursor put over the target again with the camera as it stands now (it eases after the hero).
+	await _mouse_over(target)
 	check(flat_distance(effects.marker_point(), target) <= 0.5, "§2.2 the circle under the cursor: %.2f m off" % flat_distance(effects.marker_point(), target))
 	check(not effects.is_marker_jammed(), "§8яд.5в out of a fixer's field: not the grey «ПОМЕХИ»")
 	var colors := _marker_colors()
@@ -334,16 +334,9 @@ func test_lmb_dash_and_q_cancel_the_charge_kept_uncharged_a_strike() -> bool:
 		check_eq(_thrown(&"arson"), shots, "§2.4 %s: «Керогаз» not thrown" % row[1])
 		check_eq(_aims_of(_room_record(), row[1]), 1, "§8яд.5б the record: closed by %s" % row[1])
 		await game_seconds(0.8)
-	# §8яд.5б (de63b62): Q with the aim open closes it and turns the chamber as Q does, at Q's own
-	# cost (no free turn). A plain Q off «Керогаз» first: its cost.
-	check(await _to(&"arson"), "control: «Керогаз» under the hammer for a plain Q")
-	var hammer := int(drum.drum.shot_chamber(true))
-	await tap(&"drum_click")
-	await physics_frames(2)
-	var plain_cost := float(drum.cooldown_total())
-	var plain_to := int(drum.drum.shot_chamber(true))
-	check(plain_to != hammer, "control: a plain Q turns the drum")
-	await game_seconds(0.8)
+	# §8яд.5б (de63b62) with §8яу.12-13: Q with the aim open closes it and does what Q does - its
+	# random shot among the loaded (the wave, «Керогаз»), at the charge's cost (no free turn); «Керогаз»
+	# drawn goes at once, at the cursor.
 	check(await _to(&"arson"), "control: «Керогаз» under the hammer again")
 	place_player(_centre)
 	aim(Vector3.RIGHT)
@@ -352,15 +345,23 @@ func test_lmb_dash_and_q_cancel_the_charge_kept_uncharged_a_strike() -> bool:
 	await tap(&"grab")
 	await physics_frames(2)
 	check(_strike.is_aiming(), "control: the aim open before Q")
+	var shots := fired.size()
 	await tap(&"drum_click")
 	await physics_frames(2)
 	check(not _strike.is_aiming(), "§8яд.5б Q closes the aim")
 	check(not effects.is_marker_shown(), "§8яд.5б the circle gone after Q")
-	check_eq(_thrown(&"arson"), thrown, "§8яд.5б Q: «Керогаз» not thrown")
-	check_eq(int(drum.drum.shot_chamber(true)), plain_to, "§8яд.5б Q turns the chamber as usual")
-	check_near(float(drum.cooldown_total()), plain_cost, "§8яд.5б at Q's own cost (a plain Q's %.2f s), no free turn" % plain_cost, 0.01)
+	check_eq(fired.size() - shots, 1, "§8яу.12 Q fires a loaded chamber")
+	var drawn: StringName = StringName(fired[shots].get("module", &"")) if fired.size() > shots else &""
+	if fired.size() > shots:
+		check_eq(fired[shots].get("via"), &"q", "§8яу.33 the shot's record says Q")
+		check(drawn == &"wave" or drawn == &"arson", "§8яу.12 the drawn one is a loaded chamber: %s" % drawn)
+	check_eq(_thrown(&"arson") - thrown, 1 if drawn == &"arson" else 0, "§8яу.13 «Керогаз» goes only when Q drew it (drew %s)" % drawn)
+	check(not drum.is_ready() and float(drum.cooldown_total()) > 0.0, "§8яд.5б at Q's own cost - the charge spent, no free turn")
 	await game_seconds(0.5)
-	check_eq(_aims_of(_room_record(), "q"), 1, "§8яд.5б the record: closed by q")
+	check_eq(_aims_of(_room_record(), "q"), 1, "§8яд.5б the record: closed by q: %s (drew %s)" % [_room_record().get("aims"), drawn])
+	if drawn == &"arson":
+		# Its fire (3 s, rules 3a) out before the plain strike's blow is counted.
+		await game_seconds(3.0)
 	# Not charged, «Керогаз» under the hammer: the plain strike.
 	check(await _to(&"arson"), "control: «Керогаз» under the hammer again")
 	drum.call(&"_start_cooldown", 60.0)
