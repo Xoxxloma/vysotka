@@ -161,7 +161,8 @@
 
 ## Хвосты пакета (ведущий)
 
-- После коммита game-developer-3 (мёртвый вид проклятой) сценарист удаляет ключи `CHAMBER_CURSED/SEALED`, `BUILD_CHAMBER_*`, `SHOT_UNSEALED`, `SHOT_GLITCH*`, `STATS_SHOT_CURSED`, а также `END_KILLER_GLITCH` и `STATS_WHO_GLITCH`: сбоев барабана больше нет (строки — 6033800f).
+- Мёртвые строки (game-developer-3 убрал их чтение в c1d9080d) — сценарист удаляет: `DRUM_GLITCH_SHARE_TEXT`, `DRUM_GLITCH_TEXT`, `DRUM_NEXT_GLITCH_TEXT`, `CHAMBER_CURSED/SEALED`, `BUILD_CHAMBER_CURSED/SEALED`, `SHOT_UNSEALED`, `SHOT_GLITCH*`. `BUILD_CHAMBER_EMPTY` остаётся. `STATS_SHOT_CURSED`, `STATS_WHO_GLITCH`, `END_KILLER_GLITCH` — после того как game-developer уберёт `HitInfo.KIND_GLITCH` и `WHO_GLITCH` (слайс 2).
+- Прокладки интерфейса для тестов QA (`CardFrame.CURSED`, `DrumWidget.COLOR_RECHARGE`, `black_color`, `is_black_pulsing`, `recharge_fill`) game-developer-3 убирает после переноса `test_qa_widget8`, `test_qa_colors`, `test_qa_hud`.
 - После переноса тестов QA game-developer убирает прокладки в `Drum` и `DrumController` (список — в отчёте слайса 1).
 - QA после слайса 2 переносит `styles44`, `upgrades`, `power33` и прочие тесты слайса 2, в том числе имена стилей «Проныра» и «Любитель хрома».
 - `docs/game_overview.md` обновить по пакету, когда он ляжет.
