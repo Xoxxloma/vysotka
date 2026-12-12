@@ -429,12 +429,15 @@ func _on_room_for_thorns(_info: Dictionary) -> void:
 	_warm_thorns.call_deferred()
 
 
-## The thorns' sign drawn once, clear, as the drum comes to hold «Колючка» (engineering §7).
+## The thorns' sign drawn once, clear, as the drum comes to hold «Колючка» (engineering §7);
+## §8яу.32: the long-range two's look (reach_fx.gd, once a game) as it holds either.
 func _warm_thorns() -> void:
 	var held := has(THORNS)
 	if held and not _thorns_held and is_instance_valid(_thorns_look) and is_instance_valid(_player):
 		_thorns_look.warm(_player)
 	_thorns_held = held
+	if (has(&"rail") or has(&"harpoon")) and is_instance_valid(_effects) and _effects.is_inside_tree():
+		ModuleEffects.REACH_CASTS.RAIL_LOOK.warm(_effects)
 
 
 func _on_module_cast(_id: StringName) -> void:

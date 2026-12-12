@@ -23,6 +23,9 @@ const KNOBS: Dictionary[StringName, float] = {
 }
 ## The old drum's modules and the trophies: no art, their letters.
 const LETTERS_ONLY: Array[StringName] = [&"ram", &"uppercut", &"stim", &"rage", &"rewind", &"thermo_loop", &"coupling"]
+## Task 50 (§8яу.32): the new chambers' icons are game-developer-3's to draw - their
+## letters till then (ChamberIcon's fallback).
+const AWAITING_ART: Array[StringName] = [&"rail", &"harpoon"]
 
 
 func pinned() -> Dictionary:
@@ -49,8 +52,11 @@ func test_step_two_chambers_draw_letters() -> bool:
 
 func test_every_chamber_of_the_drum_has_its_icon() -> bool:
 	var ids := _ids()
-	check_eq(ids.size(), 9 + 9 + 3, "control: nine actives, nine passives (§8яо: «Манекен», «Четвёртое измерение», «Колючка»), three specials")
+	check_eq(ids.size(), 11 + 9 + 3, "control: eleven actives (§8яу.32: «Гиперболоид», «Гарпун»), nine passives (§8яо: «Манекен», «Четвёртое измерение», «Колючка»), three specials")
 	for id in ids:
+		if AWAITING_ART.has(id):
+			check(not ChamberIcon.has_icon(id) or ChamberIcon.texture_of(id, false) != null, "%s: its letters till its art" % id)
+			continue
 		check(ChamberIcon.texture_of(id, false) != null, "task 30: %s's icon" % id)
 		check(ChamberIcon.texture_of(id, true) != null, "task 30: %s's small icon (the same vector)" % id)
 		check(FileAccess.file_exists(ChamberIcon.DIR + String(id) + ".svg"), "task 30: %s's vector (SVG)" % id)
@@ -180,7 +186,8 @@ func test_the_drum_wears_its_icons() -> bool:
 func test_the_augment_cards_wear_them() -> bool:
 	var cards: Array[Dictionary] = []
 	for id in ModuleDb.AUGMENT_ACTIVES:
-		cards.append({"id": id, "kind": CardFrame.ACTIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
+		if not AWAITING_ART.has(id):
+			cards.append({"id": id, "kind": CardFrame.ACTIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
 	for id in ModuleDb.passive_ids():
 		cards.append({"id": id, "kind": CardFrame.PASSIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
 	var screen := CardChoiceScreen.new()

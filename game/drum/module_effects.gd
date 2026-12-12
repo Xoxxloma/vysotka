@@ -145,6 +145,7 @@ const POINT_BLANK := 0.05
 ## Rules §8яу.2-3 (task 50): the overclock's numbers; the screen's discharge (§8яб.3).
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const DISCHARGE := preload("res://drum/screen_discharge.gd")
+const REACH_CASTS := preload("res://drum/reach_casts.gd")  # §8яу.32: «Гиперболоид», «Гарпун»
 ## Rules §8яб: what is thrown; the modules thrown at the aim (the marker of the
 ## landing while one is under the hammer); the height a body is seen on screen
 ## by; a throw lands this short of a wall on its way; a group round the nearest
@@ -314,6 +315,7 @@ func _ready() -> void:
 		_tune(key)
 	for key: StringName in PRESET_TUNING:
 		_preset_tune(key)
+	REACH_CASTS.register()
 	Events.player_died.connect(_on_player_died)
 
 
@@ -368,6 +370,7 @@ func cast(id: StringName) -> void:
 
 func _cast_module(id: StringName) -> void:
 	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)  # Task 5 (rules §2а): it breaks the small things by him.
+	if REACH_CASTS.cast(self, id): return
 	if _preset_numbers():
 		match id:
 			&"wave":

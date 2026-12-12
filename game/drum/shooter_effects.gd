@@ -45,6 +45,9 @@ const REACH_KEYS: Dictionary[StringName, bool] = {
 	&"module/chain/jump_range": true, &"module/lunge/range": true, &"module/lunge/cone_range": true,
 	&"module/lunge/splash_radius": true, &"module/stun/range": true, &"module/arson/length": true,
 	&"module/arson/width": true,
+	# §8яу.32 (task 50): «Гиперболоид»'s beam and «Гарпун»'s hook and its splash.
+	&"module/rail/length": true, &"module/rail/width": true, &"module/harpoon/reach": true,
+	&"module/harpoon/width": true, &"module/harpoon/splash_radius": true,
 }
 ## The flags read this often in the fight (the cards change between rooms).
 const FLAGS_SEC := 0.25

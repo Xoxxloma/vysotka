@@ -205,7 +205,8 @@ const TUNING: Dictionary[StringName, float] = {
 ## The active augmentations in the choice from the start of the game (§8л.10;
 ## «Четвёртое измерение» since §8яо: from tier 1; §8л.15: «Манекен» bought now); the
 ## others come in as the engineer sells them.
-const POOL_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime"]
+## §8яу.32 (task 50): «Гиперболоид» and «Гарпун» from tier 1 too.
+const POOL_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
 const POOL_BOUGHT: Dictionary[StringName, StringName] = {
 	&"mod_arson": &"arson",
 	&"mod_casing": &"casing",

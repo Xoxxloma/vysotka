@@ -127,6 +127,18 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"strong": true, "handmade": false,
 		"text": "3 с всё вокруг медленнее на 95 %: враги, снаряды, лучи, опасности. Герой — как был; босс — 1.5 с.",
 	},
+	# Rules §8яу.32 (task 50): the long-range two (drum/reach_casts.gd), amber - the
+	# technics' (reach_fx.gd); the author's names (task 50, «Имена»).
+	{
+		"id": &"rail", "title": "Гиперболоид", "short": "Гиперболоид", "category": IMPACT,
+		"strong": false, "handmade": false,
+		"text": "Луч по прицелу на 18 м сквозь всех и сквозь стены: 40 каждому на линии.",
+	},
+	{
+		"id": &"harpoon", "title": "Гарпун", "short": "Гарпун", "category": IMPACT,
+		"strong": false, "handmade": false,
+		"text": "Крюк по прицелу до 14 м: первого врага на линии — 30 и к герою, оглушён 1,5 с; у героя — 15 и отброс всем в 2 м.",
+	},
 ]
 
 ## The passive augments (rules §8б.11, the catalog): each takes a chamber, its
@@ -184,7 +196,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 const TROPHY_BOSSES: Dictionary[int, StringName] = {1: &"trio", 2: &"brigade"}
 
 ## The active augments (rules §8б.8): the modules a choice of an augment offers.
-const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime"]
+const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime", &"rail", &"harpoon"]
 
 ## The line of an active augment's card (the catalog's effect, rules §8б
 ## preamble and §8б.21; QA's Q-22): not the module's text of §4, which the
@@ -199,6 +211,8 @@ const AUGMENT_LINES: Dictionary[StringName, String] = {
 	&"casing": "Поглощает следующие удары по герою.",
 	&"decoy": "Серая проекция героя в точку прицела: 4 с враги в 8 м бьют её, а не его.",
 	&"slowtime": "3 с всё вокруг медленнее на 95 %, герой — как был; босс — 1.5 с.",
+	&"rail": "Луч по прицелу на 18 м сквозь всех и сквозь стены: 40 каждому на линии.",
+	&"harpoon": "Крюк по прицелу до 14 м: первого врага на линии — 30 и к герою, оглушён 1,5 с; у героя — 15 и отброс всем в 2 м.",
 }
 
 ## Rules §8яу.3 (task 50): overclocked always - their +10 psychosis a shot is

@@ -41,7 +41,7 @@ const CROSSING := &"crossing"
 const STYLE_OF: Dictionary[StringName, StringName] = {
 	# Тяжеловес: upgrades, augmentations, trophies, the teacher's perk.
 	&"karepin": HEAVY, &"windup": HEAVY, &"hydraulics": HEAVY, &"damper": HEAVY,
-	&"wave": HEAVY, &"arson": HEAVY, &"chapaev": HEAVY, &"utilizer": HEAVY, &"thorns": HEAVY,
+	&"wave": HEAVY, &"arson": HEAVY, &"harpoon": HEAVY, &"chapaev": HEAVY, &"utilizer": HEAVY, &"thorns": HEAVY,
 	&"thermo_loop": HEAVY, &"ram_drive": HEAVY, &"smoke_break": HEAVY,
 	&"shpargalka": HEAVY,
 	# Ловкач.
@@ -49,7 +49,7 @@ const STYLE_OF: Dictionary[StringName, StringName] = {
 	&"lunge": AGILE, &"decoy": AGILE, &"kinetic": AGILE, &"nozzle": AGILE, &"counter": AGILE,
 	# Стрелок.
 	&"tsiatim": SHOOTER, &"recuperator": SHOOTER,
-	&"chain": SHOOTER, &"stun": SHOOTER, &"five_year": SHOOTER,
+	&"chain": SHOOTER, &"stun": SHOOTER, &"rail": SHOOTER, &"five_year": SHOOTER,
 	&"watch_code": SHOOTER, &"coupling": SHOOTER, &"counter_plan": SHOOTER,
 	&"otlichnik": SHOOTER,
 }

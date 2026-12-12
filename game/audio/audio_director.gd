@@ -103,6 +103,8 @@ const SHOT_SOUNDS: Dictionary[StringName, StringName] = {
 	&"lunge": &"lunge_shot", &"stun": &"jam_shot", &"chain": &"bolt_shot", &"casing": &"casing_shot",
 	&"arson": &"canister_shot", &"ram_drive": &"ram_shot",
 	&"coupling": &"coupling_shot",
+	# §8яу.32 (task 50): till their own sounds are made, the chain's and the lunge's.
+	&"rail": &"bolt_shot", &"harpoon": &"lunge_shot",
 }
 
 

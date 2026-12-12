@@ -1,0 +1,160 @@
+## Rules §8яу.32 (task 50, slice 2): the long-range chambers. «Гиперболоид» (`rail`):
+## a beam along the aim, 18 m and 1.2 m wide, through every enemy and every wall,
+## 40 to each on the line, no push; overclocked 60, 22.5 m, 1.5 m. «Гарпун»
+## (`harpoon`): a hook up to 14 m, the first enemy on its line 30 and pulled to 1.5 m
+## before the hero, stunned 1.5 s there, 15 and a push to all within 2 m; a wall
+## stops it; those no core draws are not pulled (the damage, a stun of 0.5 s).
+## Both in the choice from tier 1; the shooter's and the heavyweight's.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const FUSED_SCENE := preload("res://enemies/fused.tscn")
+const AHEAD := Vector3(0.0, 0.0, -1.0)
+const SOURCE := &"test_reach50"
+
+var _player: Player
+var _controller: DrumController
+var _effects: ModuleEffects
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	super.cleanup()
+
+
+func _stage() -> void:
+	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
+	_player = PLAYER_SCENE.instantiate() as Player
+	add_node(_player)
+	_player.set_aim_override(AHEAD)
+	_controller = DrumController.new()
+	add_node(_controller)
+	_effects = ModuleEffects.new()
+	add_node(_effects)
+	_effects.setup(_controller, _player)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	_controller.setup(rng)
+	_controller.combat_active = true
+
+
+func _enemy(at: Vector3, scene: PackedScene = CREEP_SCENE, hp: float = 1000.0) -> Enemy:
+	var enemy := scene.instantiate() as Enemy
+	enemy.setup(null, null)
+	enemy.position = at
+	add_node(enemy)
+	enemy.health.max_hp = hp
+	enemy.health.reset()
+	return enemy
+
+
+func _wall(at: Vector3, size: Vector3) -> StaticBody3D:
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	wall.add_child(shape)
+	add_node(wall)
+	wall.global_position = at
+	return wall
+
+
+func _lost(enemy: Enemy) -> float:
+	return enemy.health.max_hp - enemy.health.hp
+
+
+func test_the_two_in_the_tables() -> bool:
+	for id: StringName in [&"rail", &"harpoon"]:
+		check(ModuleDb.augment_actives().has(id), "§8яу.32 `%s` an active augmentation" % id)
+		check(MetaPerks.POOL_START.has(id), "§8яу.32 `%s` in the choice from tier 1" % id)
+		check(not ModuleDb.get_def(id).passive, "`%s` fires" % id)
+	check_eq(ModuleDb.get_def(&"rail").title, "Гиперболоид", "the author's name (task 50, «Имена»)")
+	check_eq(ModuleDb.get_def(&"harpoon").title, "Гарпун", "and the hook's")
+	check_eq(Styles.style_of(&"rail"), Styles.SHOOTER, "§8яу.32 the beam the shooter's")
+	check_eq(Styles.style_of(&"harpoon"), Styles.HEAVY, "the hook the heavyweight's")
+	var knobs := {&"module/rail/length": 18.0, &"module/rail/width": 1.2, &"module/rail/damage": 40.0,
+		&"module/harpoon/reach": 14.0, &"module/harpoon/damage": 30.0, &"module/harpoon/pull_speed": 24.0,
+		&"module/harpoon/stun": 1.5, &"module/harpoon/splash": 15.0, &"module/harpoon/splash_radius": 2.0}
+	ModuleEffects.REACH_CASTS.register()
+	for key: StringName in knobs:
+		check_near(Tuning.default_of(key), knobs[key], "§8яу.32 `%s`" % key)
+	return true
+
+
+func test_the_beam_through_all_and_the_walls() -> bool:
+	_stage()
+	var near := _enemy(Vector3(0.0, 0.0, -4.0))
+	var behind_wall := _enemy(Vector3(0.3, 0.0, -10.0))
+	var far := _enemy(Vector3(-0.4, 0.0, -17.0))
+	var aside := _enemy(Vector3(2.5, 0.0, -8.0))
+	var beyond := _enemy(Vector3(0.0, 0.0, -21.0))
+	var back := _enemy(Vector3(0.0, 0.0, 4.0))
+	_wall(Vector3(0.0, 1.0, -7.0), Vector3(6.0, 2.0, 0.5))
+	await physics_frames(2)
+	_effects.cast(&"rail")
+	for enemy: Enemy in [near, behind_wall, far]:
+		check_near(_lost(enemy), 40.0, "§8яу.32 40 to each on the line, the wall no shelter: %s" % enemy.position)
+	for enemy: Enemy in [aside, beyond, back]:
+		check_near(_lost(enemy), 0.0, "off the line, past 18 m or behind him: nothing (%s)" % enemy.position)
+	await physics_frames(3)
+	check(near.global_position.distance_to(Vector3(0.0, 0.0, -4.0)) < 0.2, "§8яу.32 no push")
+	return true
+
+
+func test_the_beam_overclocked() -> bool:
+	_stage()
+	var at_20 := _enemy(Vector3(0.0, 0.0, -20.0))
+	var wide := _enemy(Vector3(1.05, 0.0, -6.0))
+	await physics_frames(2)
+	_controller.casting_overclocked = true
+	_effects.cast(&"rail")
+	_controller.casting_overclocked = false
+	check_near(_lost(at_20), 60.0, "§8яу.32 overclocked: 60, and 22.5 m long")
+	check_near(_lost(wide), 60.0, "1.5 m wide: one 1.05 m off the line in its band")
+	_effects.cast(&"rail")
+	check_near(_lost(at_20), 60.0, "plain: 18 m, it is past")
+	check_near(_lost(wide), 60.0, "and 1.2 m wide: out of it")
+	return true
+
+
+func test_the_hook_pulls_the_first_on_its_line() -> bool:
+	_stage()
+	var first := _enemy(Vector3(0.0, 0.0, -9.0))
+	var second := _enemy(Vector3(0.2, 0.0, -12.0))
+	var by_him := _enemy(Vector3(1.0, 0.0, -2.6))
+	await physics_frames(2)
+	_effects.cast(&"harpoon")
+	await seconds(0.25)
+	check_near(_lost(first), 30.0, "§8яу.32 the first on the line: 30 as the hook bites")
+	check_near(_lost(second), 0.0, "the one behind it: nothing")
+	await seconds(0.6)
+	var off := Vector2(first.global_position.x, first.global_position.z).length()
+	check(off <= 1.5 + 0.35, "§8яу.32 pulled to 1.5 m before him: %.2f m" % off)
+	check(first.is_stunned(), "§8яу.32 stunned there")
+	check_near(_lost(by_him), 15.0, "§8яу.32 one within 2 m of where it came: 15")
+	await seconds(1.0)
+	check(first.is_stunned(), "still stunned at ~1.4 s")
+	return true
+
+
+func test_a_wall_stops_the_hook_and_the_fused_stays() -> bool:
+	_stage()
+	var walled := _enemy(Vector3(0.0, 0.0, -9.0))
+	_wall(Vector3(0.0, 1.0, -5.0), Vector3(6.0, 2.0, 0.5))
+	await physics_frames(2)
+	_effects.cast(&"harpoon")
+	await seconds(0.6)
+	check_near(_lost(walled), 0.0, "§8яу.32 a wall stops the hook")
+	check(walled.global_position.distance_to(Vector3(0.0, 0.0, -9.0)) < 0.3, "nobody pulled")
+	var fused := _enemy(Vector3(5.0, 0.0, -2.0), FUSED_SCENE)
+	_player.set_aim_override(Vector3(5.0, 0.0, -2.0).normalized())
+	await physics_frames(2)
+	var from := fused.global_position
+	_effects.cast(&"harpoon")
+	await seconds(0.4)
+	check_near(_lost(fused), 30.0, "§8яу.32 the fused takes the hook's 30")
+	check(fused.global_position.distance_to(from) < 0.3, "§8яу.32 and is not pulled")
+	return true

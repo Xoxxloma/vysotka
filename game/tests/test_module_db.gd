@@ -153,8 +153,9 @@ func test_the_augments_by_the_catalog() -> bool:
 		&"stun": ["Помеха", "Помеха"], &"heartburst": ["Синтез Корчатова", "Синтез"],
 		&"chain": ["Разрядник", "Разрядник"], &"arson": ["Керогаз", "Керогаз"],
 		&"casing": ["Панцирь", "Панцирь"], &"decoy": ["Манекен", "Манекен"], &"slowtime": ["Четвёртое измерение", "Измерение"],
+		&"rail": ["Гиперболоид", "Гиперболоид"], &"harpoon": ["Гарпун", "Гарпун"],
 	}
-	check_eq(ModuleDb.augment_actives().size(), 9, "§8б.8 seven active augments, §8яо.1-2 «Манекен» and «Четвёртое измерение» the eighth and ninth")
+	check_eq(ModuleDb.augment_actives().size(), 11, "§8б.8 seven active augments, §8яо.1-2 «Манекен» and «Четвёртое измерение», §8яу.32 «Гиперболоид» and «Гарпун»")
 	for id: StringName in actives:
 		var def := ModuleDb.get_def(id)
 		check(ModuleDb.augment_actives().has(id), "`%s` is an active augment" % id)
