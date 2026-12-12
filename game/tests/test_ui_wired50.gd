@@ -55,6 +55,7 @@ func pin() -> void:
 
 
 func cleanup() -> void:
+	Upgrades.clear()
 	if _words != null:
 		TranslationServer.remove_translation(_words)
 		_words = null
@@ -308,4 +309,42 @@ func test_the_controls_hint_steps_aside_for_the_choice() -> bool:
 	overlay.cards.close()
 	await frames(2)
 	check(overlay.hud.is_controls_hint_visible(), "the choice gone: the hint back")
+	return true
+
+
+## §8яу.28 «Модернизация» on «Перемена»'s list: taken with the card, the director's
+## refine_due opens it (once the choice has shut) with the cards it may raise, each
+## with its stamps; no way out but a pick; the pick raises the card a rarity step.
+func test_refine_opens_on_the_swap_list_with_stamps() -> bool:
+	var overlay := RunOverlay.new()
+	add_node(overlay)
+	var director := RunDirector.new()
+	add_node(director)
+	overlay.bind(director)
+	director.run = RunState.new()
+	director.run.upgrades = {&"karepin": 1, &"synapse": 1}
+	director.run.refine_due = true
+	Upgrades.apply(director.run.upgrades, director.run.rarities)
+	director.refine_due.emit()
+	await frames(2)
+	var swap := overlay.swap_screen
+	check(swap.is_refining(), "«Модернизация»: the list open in its mode")
+	check_eq(swap.ids(), [&"karepin"] as Array[StringName], "only the cards it may raise (not «Синапс», §8яу.26)")
+	var row := swap.row(&"karepin")
+	var stamps := row.find_child("Stamps", true, false) if row != null else null
+	check(stamps != null and int(stamps.call(&"count")) == 1, "its row the common card's stamp")
+	check(swap.find_child("Title", true, false).text == Upgrades.title_of(&"refine"), "the card's name over it")
+	var keys := String((swap.get(&"_keys") as Label).text)
+	check(keys == UiFocus.keys_for(&"MENU_KEYS", false) or keys == UiFocus.keys_for(&"MENU_KEYS", true), "its keys a pick's, no «отмена»: %s" % keys)
+	var escape := InputEventAction.new()
+	escape.action = &"ui_cancel"
+	escape.pressed = true
+	Input.parse_input_event(escape)
+	await frames(2)
+	check(swap.is_refining(), "no way out but a pick")
+	check(swap.choose(&"karepin"), "picked")
+	await frames(1)
+	check_eq(Upgrades.rarity_of(&"karepin"), 1, "«Карепин» a step up: «отлаженная»")
+	check(not director.run.refine_due and not swap.is_open(), "«Модернизация» spent, the list shut")
+	check(not tree.paused, "the game goes on")
 	return true
