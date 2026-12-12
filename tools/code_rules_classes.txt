@@ -24,7 +24,6 @@ BasementLines
 BasementTalk
 BeforeClimbScreen
 BeforeTheJob
-BlindOverlay
 Boot
 Boss
 BossChunk
