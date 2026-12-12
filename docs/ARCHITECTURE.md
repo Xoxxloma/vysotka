@@ -83,7 +83,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - `Health` — единственное место, где меняется здоровье, и **броня** (`armor`, `max_armor`, `refill_armor`, сигнал `armor_changed`; удар, целиком принятый бронёй, всё равно «прошёл»). `Health.dodged` / `note_dodged` — уклонения.
 - `Health.pre_hit: Callable(hit) -> bool` — перехват владельца до урона: меняет `hit.amount` или возвращает `false`. Пользуются: герой (`player/damage_taken_scale`, «Кожух»), Boss, HouseCore, RoofAntenna, враги со стражами (`BruteArmor`, `EliteShield` через `_guard_hit`); контролёр ОТК на время штампа подменяет перехват героя. При `true_damage` перехват не зовётся.
 - Бригада сводит удары по рабочим в одно здоровье корня, один раз за действие.
-- Прямые `Health.apply_hit` вне атак: `Glitches`, `RunDirector` (зачистка крыши, цена сделки жильца).
+- Прямые `Health.apply_hit` вне атак: `RunDirector` (зачистка крыши, цена сделки жильца).
 - Отброс применяет жертва: слушает свой `Health.damaged` и зовёт `apply_knockback(hit.direction * hit.knockback)`.
 - Кто убил — последний `HitInfo` в `Events.enemy_died`: `kind` — источник для лога, `tag == &"shaft"` — смерть в шахте; падения в люки, провалы и щели крыши — через `Arena.drop_at`.
 
@@ -175,9 +175,9 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 Узлы:
 
-- `DrumController` — барабан и психоз в бою: `fire`, `spin`, `install`, `use_ampoule`, `raise_floor_to`, `shot_caption`, `is_jammed` (помехи наладчика); сигналы `module_cast`, `glitch_cast`, `cursed_cast`, `charged`.
+- `DrumController` — барабан и психоз в бою: `fire`, `spin`, `install`, `use_ampoule`, `raise_floor_to`, `shot_caption`, `is_jammed` (помехи наладчика); сигналы `module_cast`, `charged`.
 - `ModuleEffects` — действия камор (§8яб): броски, прицел по двум ПКМ, свои клипы героя; `ChamberFx` — частицы (монохром, §8яд.5в).
-- `DrumLoop`, `PsychosisLoop` (фантомы, сбои экрана, срыв), `Glitches`, `Augments`, `Trophies`, `DrumArm` / `DrumTurn` (рука и барабан на модели), `WatchResident`, `WetFloor`.
+- `DrumLoop`, `PsychosisLoop` (фантомы, сбои экрана, срыв), `Augments`, `Trophies`, `DrumArm` / `DrumTurn` (рука и барабан на модели), `WatchResident`, `WetFloor`.
 
 ## Сюжет (`game/story/`)
 
