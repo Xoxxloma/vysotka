@@ -234,10 +234,8 @@ func test_the_first_rmb_aims_the_second_throws_at_the_mouse() -> bool:
 	var from := enemy_hits.size()
 	await tap(&"grab")
 	await physics_frames(2)
-	check(_strike.is_aiming(), "§2.2 the first RMB: the aim open")
-	check(effects.is_marker_shown(), "§2.2 the circle shown")
-	# The cursor put over the target again with the camera as it stands now (it eases after the hero).
-	await _mouse_over(target)
+	check(_strike.is_aiming() and effects.is_marker_shown(), "§2.2 the first RMB: the aim open, the circle shown")
+	await _mouse_over(target)  # Over the target again with the camera as it stands now (it eases after him).
 	check(flat_distance(effects.marker_point(), target) <= 0.5, "§2.2 the circle under the cursor: %.2f m off" % flat_distance(effects.marker_point(), target))
 	check(not effects.is_marker_jammed(), "§8яд.5в out of a fixer's field: not the grey «ПОМЕХИ»")
 	var colors := _marker_colors()

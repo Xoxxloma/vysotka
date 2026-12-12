@@ -292,8 +292,7 @@ func _mark() -> Dictionary:
 ## («ОСЕЧКА» ...)»: round the drum - each chamber under the hammer its mark over his head in its
 ## family's colour, its own (three modules - three marks), a passive one grey and crossed;
 ## bright when charged, dim while recharging. A charged strike on a module: its name beside him;
-## on a passive or empty one: «ОСЕЧКА». §8яу.6 with the lead's R-90 (task 50): an overclocked
-## chamber's mark wears the overclock's violet edge (a plain one none).
+## on a passive or empty one: «ОСЕЧКА».
 func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	await _setup(25103)
 	var bag := await _a_creep(_centre + Vector3(1.6, 0.0, 0.0))
@@ -331,8 +330,6 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			if marks.has(text) and marks[text] != id:
 				check(false, "§8яд.1 each chamber its own mark: %s and %s both «%s»" % [marks[text], id, text])
 			marks[text] = id
-		if shown.has("edge"):
-			check(not bool(shown["edge"]), "§8яу.6 a plain chamber's mark: no overclock's edge (chamber %d)" % chamber)
 		await _turn()
 	for family: StringName in ([&"teal", &"grey"] if _by_type() else [&"teal", &"amber", &"grey"]):
 		check(families.has(family), "control: a %s chamber met round the drum: %s" % [family, families.keys()])
@@ -398,18 +395,27 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			break
 		await _turn()
 	check(misfired, "control: a strike on a passive or empty chamber")
-	# §8яу.6, R-90: «Стриж» and «Кинетик» overclocked - their marks with the violet edge. The mark's edge is
-	# game-developer-3's (game/ui, slice 2's batch): PENDING till the mark reports it (`edge`).
-	await game_seconds(1.3)
-	if not _mark().has("edge"):
-		pending("§8яу.6, R-90 the overclock's edge on the mark over him: awaits ChamberMark.shown's `edge` (game-developer-3)")
-		await finish()
-		return true
-	for row: Array in [[1, &"lunge"], [3, &"kinetic"]]:
-		check(drum.drum.overclock(row[1]), "control: %s overclocked" % row[1])
+	await finish()
+	return true
+
+
+
+## §8яу.6 with the lead's R-90 (task 50): the mark over him of an overclocked chamber wears the overclock's
+## violet edge - an active one's («Стриж») and a passive one's («Кинетик»); a plain one's none.
+func test_an_overclocked_chamber_s_mark_wears_its_edge() -> bool:
+	await _setup(25104)
+	var _bag := await _a_creep(_centre + Vector3(1.6, 0.0, 0.0))
+	await game_seconds(0.4)
+	for row: Array in [[1, &"lunge"], [2, &"kinetic"]]:
+		drum.install(int(row[0]), row[1])
+	await physics_frames(2)
+	for row: Array in [[0, &"wave", false], [1, &"lunge", true], [2, &"kinetic", true]]:
+		if bool(row[2]):
+			check(drum.drum.overclock(row[1]), "control: %s overclocked" % row[1])
 		drum.drum.hammer = int(row[0])
 		await _charge()
-		var hot := _mark()
-		check(not hot.is_empty() and bool(hot.get("visible", false)) and bool(hot.get("edge", false)), "§8яу.6, R-90 the overclocked %s's mark over him: the violet edge - %s" % [row[1], hot])
+		var shown := _mark()
+		check(not shown.is_empty() and bool(shown.get("visible", false)), "control: the mark of %s over him" % row[1])
+		check_eq(bool(shown.get("edge", false)), bool(row[2]), "§8яу.6, R-90 %s's mark: the overclock's edge %s - %s" % [row[1], row[2], shown])
 	await finish()
 	return true

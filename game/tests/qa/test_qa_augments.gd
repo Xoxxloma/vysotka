@@ -17,8 +17,10 @@
 ## The code (game-developer2's part E, c683c2d): RunDirector get_augment_pickups(),
 ## offered_augments(), augment_chambers(), run.augments_taken; AugmentPickup; the
 ## overlay's cards (CardChoiceScreen) and chambers (ChamberChoiceScreen);
-## Augments.draw_offer (by qa_base.draw_offer: its parameters by name); RunLog.
+## Augments.draw_offer (by qa_offer.gd: its parameters by name); RunLog.
 extends "res://tests/qa/qa_base.gd"
+
+const OFFER := preload("res://tests/qa/qa_offer.gd")
 
 var META_PATH: String = qa_meta_path("augments")
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
@@ -424,7 +426,7 @@ func test_a_choice_of_augmentations() -> bool:
 		var bare := 0
 		for i in 300:
 			var hot: Array[StringName] = []
-			var offer: Array = draw_offer({"drum": held, "rng": rng, "count": 3, "active_pool": [] as Array[StringName],
+			var offer: Array = OFFER.draw({"drum": held, "rng": rng, "count": 3, "active_pool": [] as Array[StringName],
 				"leading": &"", "slots": 1, "overclock_chance": float(row[2]), "overclocked": hot})
 			var distinct := {}
 			for id in offer:

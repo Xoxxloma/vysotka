@@ -228,7 +228,7 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 
 
 ## 16 with task 25 §6: the serum - 50/100 to 75/125 (+25 to the max, those 25 full; R-44's
-## 100/125 before); «Без тормозов» - psychosis +15 at once.
+## 100/125 before); «Без тормозов» - §8яу.18 (task 50): no psychosis at once any more (it was +15).
 ## Every other upgrade at its «Раз»: the choice offers just these two.
 func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 	_use_test_meta()
@@ -267,7 +267,7 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 			else:
 				var psychosis := drum.psychosis_accumulated()
 				await _pick(&"nobrakes")
-				check_near(drum.psychosis_accumulated() - psychosis, 15.0, "§8b.16 «Без тормозов»: psychosis +15 at once", 0.001)
+				check_near(drum.psychosis_accumulated() - psychosis, 0.0, "§8яу.18 «Без тормозов»: no psychosis at once (+15 before)", 0.001)
 			choices += 1
 		if choices >= 2:
 			break

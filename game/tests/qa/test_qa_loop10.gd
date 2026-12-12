@@ -452,10 +452,8 @@ func _q_and_stand() -> float:
 	return moved_at - _q_at if moved_at > 0.0 else 1.0
 
 
-## §8яу.12-14, 16 (task 50): Q of the loop. Uncharged - nothing, no pause. One loaded chamber (the
-## wave) - Q fires it: no strong blow, the recharge 6 s the fists charge, the pause 0.35 s. Two
-## more loaded - Q fires one of them drawn at random, the hammer past it; a passive's misfire the
-## whole charge, with «Храповик» (`drum/ratchet` 1) half of it. Nobody alive - nothing.
+## §8яу.12-14 (task 50): Q of the loop. Uncharged - nothing, no pause. One loaded chamber (the wave) -
+## Q fires it: no strong blow, the recharge 6 s the fists charge, the pause 0.35 s. Nobody alive - nothing.
 func test_q_fires_a_loaded_chamber_for_the_charge() -> bool:
 	await _setup(10206)
 	var bag := await _enemy(&"creep", _ahead(1.5))
@@ -485,7 +483,26 @@ func test_q_fires_a_loaded_chamber_for_the_charge() -> bool:
 		await game_seconds(0.2))
 	check_eq(hits_on(bag, from).size(), 1, "control: the punch landed")
 	check_near(taken, CHARGE, "§8c.5 the fists charge Q's recharge", 2.0 * TICK)
-	# Three loaded: the wave, «Кинетик», «Разрядник» - each drawn, the hammer past it.
+	# Nobody alive: Q does nothing.
+	for enemy in waves.get_enemies():
+		if is_instance_valid(enemy) and not (enemy as Enemy).health.is_dead():
+			kill(enemy)
+	await game_seconds(0.5)
+	await _ready_drum()
+	shots = fired.size()
+	await tap(&"drum_click")
+	await physics_frames(2)
+	check_eq(fired.size(), shots, "§8яу.12 (§3.2) nobody alive: Q does nothing")
+	await finish()
+	return true
+
+
+## §8яу.12, 16: three loaded (the wave, «Кинетик», «Разрядник») - Q fires one of them drawn at random, the
+## hammer past it; a passive's misfire the whole charge, with «Храповик» (`drum/ratchet` 1) half of it.
+func test_q_draws_among_the_loaded_and_the_ratchet_halves_a_misfire() -> bool:
+	await _setup(10210)
+	await _enemy(&"creep", _ahead(6.0))
+	var shots := 0
 	drum.install(1, &"kinetic")
 	drum.install(2, &"chain")
 	await physics_frames(2)
@@ -531,16 +548,6 @@ func test_q_fires_a_loaded_chamber_for_the_charge() -> bool:
 			break
 	check(half and whole, "§8яу.16 «Храповик»: Q's misfire 3 s, Q's shot 6 s (half %s, whole %s)" % [half, whole])
 	unknob(&"drum/ratchet")
-	# Nobody alive: Q does nothing.
-	for enemy in waves.get_enemies():
-		if is_instance_valid(enemy) and not (enemy as Enemy).health.is_dead():
-			kill(enemy)
-	await game_seconds(0.5)
-	await _ready_drum()
-	shots = fired.size()
-	await tap(&"drum_click")
-	await physics_frames(2)
-	check_eq(fired.size(), shots, "§8яу.12 (§3.2) nobody alive: Q does nothing")
 	await finish()
 	return true
 

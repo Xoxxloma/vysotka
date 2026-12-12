@@ -1,7 +1,9 @@
 ## Acceptance, rules 8yas (task 44.5, step 1; the marks a3958667 and 0fb311a1, docs/catalog.md «Стили»;
 ## code 85a95b56):
 ##   1. every upgrade, augmentation, trophy and teacher's perk has its style as the catalog's «Стили» marks it -
-##      Тяжеловес, Ловкач or Стрелок; the neutral and the psychosis ones none;
+##      Тяжеловес, Проныра («Ловкач» of the rules), Стрелок or, with §8яу.17 (task 50), Любитель хрома («Псих»
+##      of the rules: «Без тормозов», «Препарат Н-7», «Синтез Корчатова», «Эффект Неверова», «Конспект» and the
+##      style's own cards among them); the neutral ones none;
 ##   2. the card says its style and how many of it are taken: «Стрелок 2/3», from the third «Стрелок 3»;
 ##   3. the leading style - the most cards taken (upgrades and augmentations together); a tie to the one taken
 ##      last; none before the first; the drum's starting module and a gift with no choice not counted;
@@ -14,6 +16,8 @@
 ## Augments.draw_offer (their `leading`), the card's «style», the log's choices[].style and result.styles.
 extends "res://tests/qa/qa_base.gd"
 
+const OFFER := preload("res://tests/qa/qa_offer.gd")
+
 ## A run with its rewards (the drum's loop as the game comes; with the old drum, -1, no room pays), no harm;
 ## an upgrade after every fighting room (reward/upgrade_every 1: three choices in three rooms).
 const RUN := {
@@ -22,9 +26,11 @@ const RUN := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0,
 	&"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
 }
-## The catalog's names of the styles (§8яс.1) and its lists of none.
-const CATALOG_STYLES := {"Тяжеловес": &"heavy", "Ловкач": &"agile", "Стрелок": &"shooter"}
-const CATALOG_NONE: Array[String] = ["Нейтральные", "Психоз"]
+## The catalog's names of the styles (§8яс.1; the player's names by task 50's «Имена стилей») and its list of none.
+const CATALOG_STYLES := {"Тяжеловес": &"heavy", "Проныра": &"agile", "Стрелок": &"shooter", "Любитель хрома": &"psych"}
+const CATALOG_NONE: Array[String] = ["Нейтральные"]
+## §8яу.17: the four styles.
+const STYLES: Array[StringName] = [&"heavy", &"agile", &"shooter", &"psych"]
 const STEP := 3
 ## Draws of the 4-5 checks (each its own seed).
 const DRAWS := 60
@@ -86,9 +92,9 @@ func test_the_marks_are_the_catalog_s() -> bool:
 				check_eq(Styles.style_of(titles[title]), style, "§8яс.1 «%s» (%s): the catalog's style" % [title, titles[title]])
 	for title: String in titles:
 		check(named.has(title), "§8яс.1 the card «%s» (%s) is in the catalog's «Стили»" % [title, titles[title]])
-	# The psychosis cards (§8яс.1 names them) none.
-	for title: String in ["Без тормозов", "Препарат Н-7", "Срыв Неверова", "Синтез Корчатова"]:
-		check(titles.has(title) and Styles.style_of(titles[title]) == &"", "§8яс.1 the psychosis card «%s» has no style" % title)
+	# §8яу.17 (task 50; §8яс.1 had them of no style): the psychosis cards wear the mark of «Псих».
+	for title: String in ["Без тормозов", "Препарат Н-7", "Эффект Неверова", "Синтез Корчатова", "Конспект"]:
+		check(titles.has(title) and Styles.style_of(titles[title]) == &"psych", "§8яу.17 the psychosis card «%s» is the psych's" % title)
 	await finish()
 	_cleanup()
 	return true
@@ -206,7 +212,7 @@ func _check_record(run: RunState, taken: Array[StringName]) -> void:
 	log.flush()
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(log.file_path())) if FileAccess.file_exists(log.file_path()) else null
 	var styles: Dictionary = (data as Dictionary).get("result", {}).get("styles", {}) if data is Dictionary else {}
-	var counts := {&"heavy": 0, &"agile": 0, &"shooter": 0}
+	var counts := {&"heavy": 0, &"agile": 0, &"shooter": 0, &"psych": 0}
 	for id in run.cards_taken:
 		var style := Styles.style_of(id)
 		if style != &"":
@@ -274,7 +280,10 @@ func test_the_leading_style_by_its_rule() -> bool:
 		[[&"reflex", &"karepin"], &"heavy"],
 		[[&"reflex", &"karepin", &"synapse"], &"agile"],
 		[[&"reflex", &"karepin", &"synapse", &"tsiatim", &"chain"], &"shooter"],
-		[[&"serum", &"nobrakes"], &""],
+		# §8яу.17: «Без тормозов» the psych's now (none before).
+		[[&"serum", &"nobrakes"], &"psych"],
+		[[&"tsiatim", &"n7"], &"psych"],
+		[[&"serum", &"scavenger"], &""],
 		[[&"tsiatim", &"serum"], &"shooter"],
 	]
 	for row: Array in rows:
@@ -294,7 +303,7 @@ func test_the_leading_style_by_its_rule() -> bool:
 ## 6: at upgrade/styles 0 the draw as before, roll for roll.
 func test_a_choice_of_upgrades_holds_the_leading_style_on_a_place_of_its_own() -> bool:
 	await _start(44504)
-	for style: StringName in [&"heavy", &"agile", &"shooter"]:
+	for style: StringName in STYLES:
 		var places := {}
 		for n in DRAWS:
 			var rng := RandomNumberGenerator.new()
@@ -328,13 +337,13 @@ func test_a_choice_of_upgrades_holds_the_leading_style_on_a_place_of_its_own() -
 ## 5: a choice of augmentations holds one of the leading style while one fits the drum, on a place of its own.
 func test_a_choice_of_augments_holds_the_leading_style_on_a_place_of_its_own() -> bool:
 	await _start(44505)
-	for style: StringName in [&"heavy", &"agile", &"shooter"]:
+	for style: StringName in STYLES:
 		var places := {}
 		for n in DRAWS:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 44505 + n
-			# §8яу.1 (task 50): no seal to pass - the draw by its parameters' names (qa_base.draw_offer).
-			var ids := draw_offer({"drum": drum.drum, "rng": rng, "count": 3, "active_pool": [] as Array[StringName],
+			# §8яу.1 (task 50): no seal to pass - the draw by its parameters' names (qa_offer.gd).
+			var ids := OFFER.draw({"drum": drum.drum, "rng": rng, "count": 3, "active_pool": [] as Array[StringName],
 				"leading": style, "slots": 1, "overclock_chance": 0.0, "overclocked": [] as Array[StringName]})
 			var at := -1
 			for i in ids.size():

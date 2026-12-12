@@ -220,6 +220,8 @@ func test_fight_counters_of_a_room() -> bool:
 	check_near(room.get("self_damage", 0.0), 0.0, "§8яу.1 no glitch's shock: no self-damage")
 	check(not room.has("glitches_by_tier") and not room.has("glitches"), "§8яу.1 no glitches in the record: %s" % [room.keys().filter(func(k: String) -> bool: return k.begins_with("glitch"))])
 	check_eq(room.get("overclocked_shots"), 1.0, "§8яу.33 the overclocked shot counted")
+	var last: Dictionary = (room.get("shots", [{}]) as Array)[-1]
+	check(last.get("overclocked") == true and last.get("via") == "f" and last.has("reach"), "§8яу.33 a shot says overclocked, its key and its reach: %s" % [last])
 	check_near(room.get("psychosis_peak", 0.0), 50.0, "§12.3, §8яу.4 the peak psychosis (40 + 10 of the overclocked shot)", 0.01)
 	var average: float = room.get("psychosis_avg", 0.0)
 	check(average >= 40.0 and average <= 50.0, "§12.3 the average psychosis lies between: %.2f" % average)
@@ -283,8 +285,6 @@ func test_drum_records_of_a_room() -> bool:
 		check_eq(shot.get("outcome"), wanted[i][2], label + ": its outcome")
 		check_eq(shot.get("misfire_reason"), wanted[i][3], label + ": why it misfired")
 		check(shot.has("t") and shot.has("wall_time"), label + ": its game and wall time")
-		# §8яу.33 (task 50): overclocked or not, by which key (F here), the farthest target struck.
-		check(shot.get("overclocked") == false and shot.get("via") == "f" and shot.has("reach"), label + ": overclocked, via, reach: %s" % [[shot.get("overclocked"), shot.get("via"), shot.get("reach")]])
 	if shots.size() == wanted.size():
 		check_eq(shots[0].get("targets"), 2.0, "§12.3 the wave touched two enemies")
 		check_eq(shots[0].get("kills"), float(_deaths_of(HitInfo.KIND_DRUM)), "§12.3 and the kills it made (%d)" % _deaths_of(HitInfo.KIND_DRUM))

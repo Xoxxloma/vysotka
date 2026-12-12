@@ -264,8 +264,7 @@ var director: RunDirector
 var waves: WaveDirector
 var drum: DrumController
 var effects: ModuleEffects
-## The drum's glitches (§6) - nothing fires one since §8яу.1 (task 50); a Node, not its class, so this
-## base compiles once the class is gone.
+## The drum's glitches (§6): none since §8яу.1 (task 50) - a Node, so this base compiles without the class.
 var glitches: Node
 var arena: Arena
 var overlay: RunOverlay
@@ -315,24 +314,6 @@ var legacy_waves := true
 var code_defaults := false
 ## Rules 8л.4 (task 17): start_main() runs the test on meta/perks 0 - all as before 8л.
 var legacy_perks := false
-
-
-## Augments.draw_offer called by its parameters' names, whatever their order: task 50's shim (its
-## second parameter, the cursed chamber's unseal count) gone or not. `named`: drum, rng, count,
-## active_pool, leading, slots, overclock_chance, overclocked (all of them, typed as the method takes).
-static func draw_offer(named: Dictionary) -> Array[StringName]:
-	var script := load("res://drum/augments.gd") as GDScript
-	var args: Array = []
-	for method: Dictionary in script.get_script_method_list():
-		if String(method["name"]) != "draw_offer":
-			continue
-		for param: Dictionary in method["args"]:
-			# A parameter not named here is the old unseal count: no seal any more (§8яу.1).
-			args.append(named.get(String(param["name"]), 0))
-		break
-	var out: Array[StringName] = []
-	out.assign(script.callv(&"draw_offer", args))
-	return out
 
 
 # --- the scene ---------------------------------------------------------------------

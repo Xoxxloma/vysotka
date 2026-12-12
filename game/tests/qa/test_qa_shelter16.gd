@@ -1017,7 +1017,6 @@ func test_no_fight_in_the_shelter() -> bool:
 	await start_main(16106, IN)
 	await physics_frames(10)
 	var events: Array[String] = []
-	# §8яу.1 (task 50): no glitch, no cursed shot to listen for - every shot is drum_fired's.
 	var on_shot := func(result: Dictionary) -> void: events.append("shot %s" % result.get("outcome", &""))
 	Events.drum_fired.connect(on_shot)
 	var fists := player.get_node_or_null(^"WeaponMount/Fists") as Fists
@@ -1030,7 +1029,6 @@ func test_no_fight_in_the_shelter() -> bool:
 		strike.struck.connect(func(_h: int, _k: int, _c: bool, _r: bool) -> void: events.append("struck"))
 	var drum: DrumController = main.get(&"drum")
 	if drum != null:
-		drum.module_cast.connect(func(id: StringName) -> void: events.append("module %s" % id))
 		drum.skip_locked.connect(func(_s: float) -> void: events.append("skip"))
 		drum.started.connect(func() -> void: events.append("drum started"))
 	var spot := _open_spot(1.5, 2.5)

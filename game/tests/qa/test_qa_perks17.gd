@@ -115,9 +115,12 @@ const SHELTER_WALK := 1.75
 ## §8л.10: the pool's actives at the start and the three the engineer opens.
 ## With rules 8yao (task 34: «в выбор аугментаций - с яруса 1»): «Манекен» and «Четвёртое измерение» at the start too.
 ## Task 44.6 (§8л.15): «Манекен» (decoy) no longer at the start - bought («Модуль «Манекен»», 150).
-const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime"]
-const OPENED_BY := {&"mod_arson": &"arson", &"mod_casing": &"casing", &"mod_chain": &"chain", &"mod_decoy": &"decoy"}
-const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain", &"decoy", &"slowtime"]
+## §8яу.32 (task 50): «Гиперболоид» (rail) and «Гарпун» (harpoon) in the choice from tier 1 - at the start too; §8яу.21:
+## «Белый шум» bought («Модуль «Белый шум»», 150).
+const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
+const OPENED_BY := {&"mod_arson": &"arson", &"mod_casing": &"casing", &"mod_chain": &"chain", &"mod_decoy": &"decoy", &"mod_white_noise": &"white_noise"}
+const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain", &"decoy", &"slowtime",
+	&"rail", &"harpoon", &"white_noise"]
 ## No harm and no bonus: the numbers are the purchases' and the upgrades' alone.
 const CALM := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
@@ -469,7 +472,7 @@ func test_the_pool_of_four_actives_at_the_start() -> bool:
 	_fresh(2000)
 	await _setup(17030)
 	var at_start := _names(_have(ACTIVES_AT_START))
-	check_eq(_run_pool(), at_start, "§8л.10/§8яо the run's pool at the start: «Импульс Гарина», «Стриж», «Помеха», «Синтез Корчатова» and «Четвёртое измерение» («Манекен» bought since 44.6)")
+	check_eq(_run_pool(), at_start, "§8л.10/§8яо/§8яу.32 the run's pool at the start: «Импульс Гарина», «Стриж», «Помеха», «Синтез Корчатова», «Четвёртое измерение», «Гиперболоид», «Гарпун» («Манекен» bought since 44.6)")
 	check_eq(_pool(), at_start, "§8л.10 so would an exit give")
 	check(_buy(&"mod_arson"), "control: «Керогаз» bought")
 	check(not _run_pool().has("arson"), "§8л.1 the run's pool fixed at its exit: «Керогаз» bought in the run not in it: %s" % [_run_pool()])

@@ -8,8 +8,8 @@
 ## «Синапс» +1 dash; «Рефлекс Палова» the series' interval and the finisher's pause
 ## / 1.2; «Тяга Кораблева» the run x 1.15; «Туполинский разгон» the dash x 1.5 (5.25
 ## m in the dash's time, 0.2 s by rules 8g.13); «Гидравлика» the hero's push x 1.4; «Циатим-46» the drum's cooldown
-## x 0.867 (§8яс, on both steps of the styles - the lead 10 Dec; x 0.8 before); «Демпфер» what he takes x 0.85; «Препарат Н-7» the gains of psychosis x
-## 0.75; «Без тормозов» damage x 1.35 and gains x 1.25. 12: «Разгон» never offered - §8яс (on both steps): it cuts
+## x 0.867 (§8яс, on both steps of the styles - the lead 10 Dec; x 0.8 before); «Демпфер» what he takes x 0.85; «Препарат Н-7» and «Без
+## тормозов» by the psychosis over the floor since §8яу.18 (task 50). 12: «Разгон» never offered - §8яс (on both steps): it cuts
 ## the finisher's pause by 37 % (x 0.63 at the power 1) and may come in any choice.
 ##
 ## The code (game-developer's slice 8.1): Upgrades (candidates, draw, apply, clear) -
@@ -20,11 +20,11 @@
 extends "res://tests/qa/qa_base.gd"
 
 ## The column «Раз» of rules 8b.16 (0: no limit); §8яс (on both steps): «Сыворотка» 2 (no limit before),
-## «Разгон» 2 (1 before).
+## «Разгон» 2 (1 before); §8яу.18 (task 50): «Без тормозов» 2 (1 before).
 const TIMES := {
 	&"serum": 2, &"karepin": 2, &"servo": 1, &"synapse": 2, &"reflex": 2, &"thrust": 2, &"tupolin": 1,
 	&"windup": 2, &"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1,
-	&"n7": 2, &"nobrakes": 1,
+	&"n7": 2, &"nobrakes": 2,
 }
 
 
@@ -203,16 +203,24 @@ func _first_blow(body: float = 1.0) -> float:
 	return float(got[0]["amount"]) if not got.is_empty() else -1.0
 
 
-## 15, 16: «Карепин» +15 % a time, «Без тормозов» x 1.35 past the cap; the cap of
-## +30 % holds the sum and stops the offer.
+## 15, 16: «Карепин» +15 % a time; the cap of +30 % holds the sum and stops the offer. §8яу.18 (task 50):
+## «Без тормозов» (it was x 1.35 past the cap) +0.5 % a card for each unit of psychosis over the floor at the
+## power 1 (+3 % each 4 in the game's 1.5; upgrade/nobrakes_per 0.005): at 40 over it 10 -> 12, two 14.
 func test_the_fists_of_karepin_and_nobrakes_and_the_cap() -> bool:
 	await _setup(8301)
 	check_near(await _first_blow(), 10.0, "control: a first blow is 10")
 	for row: Array in [[{&"karepin": 1}, 11.5, "«Карепин»: 10 x 1.15"], [{&"karepin": 2}, 13.0, "«Карепин» twice: 10 x 1.3 (the cap)"],
-			[{&"karepin": 2, &"nobrakes": 1}, 17.55, "«Без тормозов» outside the cap: 10 x 1.3 x 1.35"],
 			[{&"reflex": 2}, 10.0, "«Рефлекс Палова» adds no damage"]]:
 		_apply(row[0])
 		check_near(await _first_blow(), float(row[1]), "§8b.15-16 %s" % row[2], 0.01)
+	_clear()
+	check_near(Tuning.default_of(&"upgrade/nobrakes_per"), 0.005, "§8яу.18 upgrade/nobrakes_per 0.005", 0.00001)
+	for row: Array in [[1, 40.0], [2, 40.0], [1, 20.0]]:
+		_apply({&"nobrakes": row[0]})
+		drum.call(&"set_psychosis_total", drum.psychosis_floor() + float(row[1]))
+		await physics_frames(3)
+		var over := drum.psychosis_over_floor()
+		check_near(await _first_blow(), 10.0 * (1.0 + 0.005 * over * float(row[0])), "§8яу.18 «Без тормозов» x%d at %.0f over the floor" % [row[0], over], 0.01)
 	_clear()
 	check_near(await _first_blow(), 10.0, "control: the upgrades taken off, 10 again")
 	await finish()

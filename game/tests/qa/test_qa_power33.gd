@@ -35,17 +35,25 @@ var _ready_times: Array[float] = []
 
 
 ## The two knobs as the game has them (F1), and the fists: «Карепин» 10 x (1 + 0.15 x 1.5); twice +45 % whole -
-## the cap +30 % x 1.5 (8yan.7's last point); «Без тормозов» past the cap x (1 + 0.35 x 1.5).
+## the cap +30 % x 1.5 (8yan.7's last point); «Без тормозов» (§8яу.18, task 50) +3 % in the game for each 4 of
+## psychosis over the floor (upgrade/nobrakes_per 0.005 x 1.5): at 40 over it 10 x 1.3, at 0 nothing.
 func test_the_knobs_and_the_fists() -> bool:
 	if not await _setup(33801):
 		return true
 	check_near(Tuning.default_of(&"upgrade/power"), POWER, "§8ян.7 upgrade/power 1.5 in the game", 0.001)
 	check_near(Tuning.default_of(&"drum/cooldown_scale"), SCALE, "§8ян.7 drum/cooldown_scale 0.75 in the game", 0.001)
 	check_near(await _first_blow(), 10.0, "control: a first blow is 10")
-	for row: Array in [[{&"karepin": 1}, 12.25, "«Карепин»: 10 x 1.225"], [{&"karepin": 2}, 14.5, "«Карепин» twice: +45 % whole, the cap +30 % x 1.5"],
-			[{&"karepin": 1, &"nobrakes": 1}, 12.25 * 1.525, "«Без тормозов» past the cap: 12.25 x 1.525"]]:
+	for row: Array in [[{&"karepin": 1}, 12.25, "«Карепин»: 10 x 1.225"], [{&"karepin": 2}, 14.5, "«Карепин» twice: +45 % whole, the cap +30 % x 1.5"]]:
 		_apply(row[0])
 		check_near(await _first_blow(), float(row[1]), "§8ян.7 %s" % row[2], 0.02)
+	_clear()
+	# Over the floor as the drum has it (0 asked: the old model's base of the modules stays over it).
+	for asked: float in [0.0, 40.0]:
+		_apply({&"nobrakes": 1})
+		drum.call(&"set_psychosis_total", drum.psychosis_floor() + asked)
+		await physics_frames(3)
+		var over := drum.psychosis_over_floor()
+		check_near(await _first_blow(), 10.0 * (1.0 + 0.03 / 4.0 * over), "§8яу.18 «Без тормозов» at %.0f over the floor: +3 %% each 4" % over, 0.02)
 	_clear()
 	var card: Dictionary = _up().call(&"card", &"karepin")
 	check(String(card.get("line", "")).contains("23"), "§8ян.7 «Карепин»'s card by the knob (+22.5 %% as 23): «%s»" % card.get("line", ""))

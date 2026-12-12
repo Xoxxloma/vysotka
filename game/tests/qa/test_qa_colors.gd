@@ -290,7 +290,7 @@ func test_the_presets_chambers_effects_are_monochrome() -> bool:
 		await game_seconds(float(row[1]))
 		await physics_frames(3)
 		var seen := _scan("the presets' %s" % id)
-		var colours := _effect_colours(seen)
+		var colours := REACH.effect_colours(seen, effects)
 		check(not colours.is_empty(), "control: «%s»'s effects seen" % id)
 		check(not colours.any(func(c: Color) -> bool: return signal_of(c) == TEAL), "§8яд.5в «%s»'s effects carry no teal: %s" % [id, colours.filter(func(c: Color) -> bool: return signal_of(c) == TEAL).slice(0, 3)])
 		var amber := colours.filter(func(c: Color) -> bool: return _amber(c))
@@ -324,7 +324,7 @@ func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
 		await game_seconds(float(row[1]))
 		await physics_frames(3)
 		var seen := _scan("the presets' %s" % id)
-		var colours := _effect_colours(seen)
+		var colours := REACH.effect_colours(seen, effects)
 		check(not colours.is_empty(), "control: «%s»'s effects seen" % id)
 		for wrong: StringName in [TEAL, RED, VIOLET]:
 			var found := colours.filter(func(c: Color) -> bool: return signal_of(c) == wrong)
@@ -337,26 +337,8 @@ func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
 	return true
 
 
-## §8яу.32 (task 50): «Рельса» and «Гарпун» - amber by the rule (their effects' holders, the warm-up's
-## too: drum/rail_look.gd, harpoon_look.gd, reach_fx.gd) - not the monochrome of §8яд.5в's chambers.
-const REACH_AMBER: Array[String] = ["FxRail", "FxRailPierce", "FxHarpoon", "ReachFxWarmup"]
-
-
-## The colours seen under the hero's effects, «Рельса»'s and «Гарпун»'s left out (REACH_AMBER).
-func _effect_colours(found: Array[Dictionary]) -> Array[Color]:
-	var out: Array[Color] = []
-	for sample in found:
-		var node: Node = sample["node"]
-		if node == null or not is_instance_valid(effects) or not (node == effects or effects.is_ancestor_of(node)):
-			continue
-		var walker := node
-		var reach := false
-		while walker != null and walker != effects:
-			reach = reach or REACH_AMBER.has(String(walker.name))
-			walker = walker.get_parent()
-		if not reach:
-			out.append(sample["color"])
-	return out
+## §8яу.32 (task 50): «Гиперболоид» and «Гарпун» amber by the rule - left out of the monochrome (qa_reach.gd).
+const REACH := preload("res://tests/qa/qa_reach.gd")
 
 
 func _owners_scene(models: float) -> void:
