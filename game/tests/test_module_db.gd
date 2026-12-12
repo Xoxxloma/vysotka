@@ -164,7 +164,7 @@ func test_the_augments_by_the_catalog() -> bool:
 			check_eq(def.short, actives[id][1], "§8б.20 `%s` short" % id)
 	var passives: Dictionary[StringName, String] = {
 		&"kinetic": "Кинетик", &"nozzle": "Сопло Кораблева", &"chapaev": "Чапаев",
-		&"utilizer": "Утилизатор", &"neverov_break": "Срыв Неверова", &"counter": "Встречный",
+		&"utilizer": "Утилизатор", &"neverov_break": "Эффект Неверова", &"counter": "Встречный",
 		&"screen": "Заслон", &"five_year": "Пятилетка", &"thorns": "Колючка",
 	}
 	var expected: Array[StringName] = []
@@ -187,7 +187,7 @@ func test_the_augments_by_the_catalog() -> bool:
 	var lines: Dictionary[StringName, String] = {
 		&"wave": "волна вокруг героя, отбрасывает толпу", &"lunge": "бросок к цели с ударом — против стрелков и хилеров",
 		&"stun": "оглушение конусом: глушит импланты врагов, сбивает замах громилы",
-		&"heartburst": "ядро в точку прицела: 1.5 с стягивает врагов, потом взрыв; +10 психоза", &"chain": "молния по цепочке до 5 врагов, оглушает",
+		&"heartburst": "ядро в точку прицела: 1.5 с стягивает врагов, потом взрыв; перепрошит всегда: +10 психоза", &"chain": "молния по цепочке до 5 врагов, оглушает",
 		&"arson": "канистра в точку прицела: лужа огня на 4 с, враги догорают", &"casing": "поглощает следующие удары по герою",
 	}
 	for id: StringName in lines:

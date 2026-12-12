@@ -13,7 +13,6 @@
 ##   fixer's field, «ПОМЕХИ»), «Сцепка» (pulls him 3 m to it, no stun),
 ##   «Апперкот» (a shove), «Стриж» (it rams at him along a red lane, as a loader).
 ## - MISFIRE: a passive, an empty chamber, «Перемотка» - its icon grey and crossed, nothing.
-## - CURSED: a violet flash, it stands host/cursed_stand 1.5 s (a window against it).
 class_name CopyCasts
 extends RefCounted
 
@@ -21,7 +20,6 @@ const ZONE := &"zone"
 const SELF := &"self"
 const CONTROL := &"control"
 const MISFIRE := &"misfire"
-const CURSED := &"cursed"
 const ZONE_MODULES: Array[StringName] = [&"wave", &"chain", &"arson", &"heartburst", &"ram_drive"]
 const SELF_MODULES: Array[StringName] = [&"casing", &"stim", &"rage"]
 const CONTROL_MODULES: Array[StringName] = [&"stun", &"coupling", &"uppercut", &"lunge"]
@@ -43,8 +41,6 @@ static func number(key: StringName, fallback: float) -> float:
 ## The class of `said` (CopyDrum.next()/fire()).
 static func class_of(said: Dictionary) -> StringName:
 	match said.get("kind", CopyDrum.MISFIRE):
-		CopyDrum.CURSED:
-			return CURSED
 		CopyDrum.MISFIRE:
 			return MISFIRE
 	var module: StringName = said.get("module", ModuleDb.NONE)
@@ -114,10 +110,6 @@ static func cast(copy: HostCopy, shot: Dictionary) -> bool:
 	var at: Vector3 = shot["at"]
 	var dir: Vector3 = shot["dir"]
 	match shot["class"]:
-		CURSED:
-			ChamberFx.flash(parent, copy.global_position + Vector3.UP, Palette.GLITCH, 4.0, 0.4)
-			copy.flash_glitch()
-			return false
 		MISFIRE:
 			return false
 		SELF:

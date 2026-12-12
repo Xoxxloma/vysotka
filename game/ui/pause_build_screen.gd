@@ -204,8 +204,6 @@ func get_text() -> String:
 
 ## What a chamber of `drum` is drawn as (DrumWidget.dial_kind's way).
 static func chamber_kind(drum: Drum, chamber: int) -> StringName:
-	if chamber == drum.black_chamber():
-		return ChamberIcon.SEALED if drum.sealed else ChamberIcon.CURSED
 	if drum.module_at(chamber) == ModuleDb.NONE:
 		return ChamberIcon.EMPTY
 	return ChamberIcon.PASSIVE if drum.is_passive_chamber(chamber) else ChamberIcon.ACTIVE

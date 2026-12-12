@@ -382,8 +382,8 @@ func _drop_allies() -> void:
 	d._allies.clear()
 
 
-## Its choice: the run's pool of actives as the meta gives it (never the cursed
-## one), «Импульс Гарина» first; none the drum holds already.
+## Its choice: the run's pool of actives as the meta gives it, «Импульс Гарина»
+## first; none the drum holds already.
 func start_pick_pool() -> Array[StringName]:
 	var out: Array[StringName] = [RunDirector.IMPULSE]
 	var held: Array[StringName] = d._drum.drum.module_ids() if d._drum != null else ([] as Array[StringName])
@@ -423,7 +423,7 @@ func _impulse_chamber() -> int:
 	for chamber in d._drum.drum.chamber_count():
 		if d._drum.drum.module_at(chamber) == RunDirector.IMPULSE:
 			return chamber
-		if first < 0 and chamber != d._drum.drum.black_chamber():
+		if first < 0:
 			first = chamber
 	return first
 

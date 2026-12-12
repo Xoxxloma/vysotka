@@ -1,6 +1,6 @@
 ## The install screen of the tier (rules §8а.11, task 6; the author's review): a
 ## module picked up in a cleared room, or bought before the climb, goes into a
-## chamber (any but the cursed one, in place of what is there) or to scrap
+## chamber (any, in place of what is there) or to scrap
 ## (+reward/module_scrap) at once. The install screen of rules §8 (InstallScreen,
 ## kept as it is) made over: the module shown as there, with as many chambers as
 ## the drum has; the three lines about the boss once the player has met her
@@ -14,7 +14,7 @@ class_name ModuleChoiceScreen
 extends InstallScreen
 
 const CHOICE_TITLE := &"MODULE_CHOICE_TITLE"
-## Rules §8а.11 (the author's review): any chamber but the cursed one, in place
+## Rules §8а.11 (the author's review): any chamber, in place
 ## of what is there, or scrap.
 const CHOICE_LIMIT_TEXT := &"MODULE_CHOICE_LIMIT"
 ## Rules §8а.12: the three personalities of the boss, word for word (after task 7, 145c5dd).

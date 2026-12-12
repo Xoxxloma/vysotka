@@ -132,6 +132,4 @@ func test_the_interface_keeps_red_for_danger_and_violet_for_psychosis() -> bool:
 	for colour: Color in [DrumWidget.COLOR_RING, HudDial.COLOR_DASH, HudDial.COLOR_HEALTH, HudDial.COLOR_ARMOR]:
 		check(not _is_red(colour) and not _is_violet(colour), "§8як.8 no red, no violet in the panel: %s" % colour)
 	check(_is_violet(DrumWidget.COLOR_RECHARGE), "the recharge of the black chamber is violet")
-	check(BlindOverlay.COLOR_DARK.b > BlindOverlay.COLOR_DARK.g and BlindOverlay.COLOR_DARK.r > BlindOverlay.COLOR_DARK.g,
-		"the dark of a glitch has violet in it")
 	return true

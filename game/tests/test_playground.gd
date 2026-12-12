@@ -76,7 +76,7 @@ func test_the_drum_works_there_with_its_widget_and_its_knobs() -> bool:
 	check_near(overlay.hud.psychosis_bar.shown_total(), drum.psychosis_total(), "the psychosis scale shows its psychosis")
 	# The knobs of the run are in the F1 panel, and they work.
 	for key: StringName in [
-		&"drum/cooldown", &"drum/mode", &"psychosis/bonus_max", &"glitch/blind_sec", &"mod/wave_radius",
+		&"drum/cooldown", &"drum/mode", &"psychosis/bonus_max", &"glitch/shock_damage", &"mod/wave_radius",
 		&"fists/damage", &"grab/range", &"throw/damage", &"creep/hp", &"brute/hp", &"support/hp",
 		&"feel/punch_stop", &"wave/spawn_telegraph", HUNT_KEY,
 	]:

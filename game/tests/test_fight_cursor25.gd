@@ -1,7 +1,7 @@
 ## Rules §8яд section 11 with §8яд.5б and §8яд.5г (task 25; the author: «прицел 2
 ## / прицел форма 3 / все средние»): the game's own cursor. In a fight with the
 ## mouse the open ring (form 2): teal, dim recharging, bright with a glow
-## charged, violet for the cursed chamber; its dot the next chamber's family
+## charged, violet for an overclocked chamber (§8яу.6); its dot the next chamber's family
 ## colour, grey and hollow for a misfire ahead. The aim open: form 3. No hero,
 ## a pause, the shelter: the arrow. The gamepad: none. Its size: three steps,
 ## medium by default.
@@ -42,7 +42,6 @@ func _stage(ids: Array[StringName]) -> void:
 	DrumController.numbers_of = -99
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"drum/cursed_unseal", Tuning.Op.SET, 2.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	var holder := Node.new()
@@ -105,9 +104,10 @@ func test_the_open_ring_by_the_drum() -> bool:
 	check_eq(_cursor.shown.get("dot"), Palette.HERO, "§8яд.5б «Разрядник» next: by type, the hero's teal")
 	check_eq(_cursor.shown.get("icon"), &"chain", "task 30: its icon by the ring")
 	_controller.advance(_controller.cooldown_left() + 0.01)
-	_controller.drum.hammer = _controller.drum.black_chamber()
+	_controller.drum.overclock(&"chain")
 	await physics_frames(1)
-	check_eq(_cursor.shown.get("ring"), FightCursor.VIOLET_BRIGHT, "§8яд.5б the cursed one next: the ring violet")
+	check_eq(_cursor.shown.get("ring"), FightCursor.VIOLET_BRIGHT, "§8яу.6 an overclocked one next: the ring violet")
+	check_eq(_cursor.shown.get("dot"), Palette.HERO, "its dot its type's still")
 	_controller.combat_active = false
 	await physics_frames(1)
 	check(_cursor.shown.get("dot") == null and _cursor.shown.get("kind") == FightCursor.Kind.RETICLE, "no fight in the room: the ring, no dot")

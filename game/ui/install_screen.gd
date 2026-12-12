@@ -234,11 +234,11 @@ static func traits_text(def: ModuleDef) -> String:
 		parts.append(Strings.of(STRONG_TEXT) % roundi(tax * 100.0))
 	if def.handmade:
 		parts.append(Strings.of(HANDMADE_TEXT))
-	# Rules §8яа.8а (task 22): with the floor no base - an active one's psychosis a
-	# shot (+3, a handmade one's +5); a passive one's misfire adds none: no line.
+	# Rules §8яа.8а (task 22) with §8яу.7 (task 50): with the floor no base and a
+	# plain shot no psychosis - only one overclocked always («Синтез») says its own.
 	if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
-		if not def.passive:
-			parts.append(Strings.of(SHOT_PSY_TEXT) % roundi(DrumController.shot_psychosis(def.id)))
+		if ModuleDb.always_overclocked(def.id):
+			parts.append(Strings.of(SHOT_PSY_TEXT) % roundi(PsychosisLoop.tuned(&"psychosis/overclock_shot")))
 		return "  ·  ".join(parts)
 	var ids: Array[StringName] = [def.id]
 	parts.append(Strings.of(GAIN_TEXT) % roundi(Psychosis.base(ids)))

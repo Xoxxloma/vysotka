@@ -8,22 +8,28 @@
 ## tasks, lore); a node of it in a run (RunDirector's) counts the active tasks
 ## and does what the perks taken in the run do:
 ##   - «Отличник»: a shot that broke a brute's armour charges the drum at once;
-##   - «Конспект»: after the cursed shot the enemies within its blast walk
-##     `perk/teacher/konspekt_slow` as fast for `perk/teacher/konspekt_sec`;
+##   - «Конспект» (§8яу.23): after an overclocked chamber's shot the enemies
+##     within `perk/teacher/notes_radius` walk `perk/teacher/konspekt_slow` as
+##     fast for `perk/teacher/konspekt_sec`;
 ##   - «Шпаргалка»: an enemy the hero sent into the room's danger or a pit (as
 ##     «Утилизатор» counts it) gives a charge of the dash back;
 ##   - «Дежурный»: the first `perk/teacher/dezhurny_sec` of every fighting room
 ##     the damage taken times 1 − `perk/teacher/dezhurny_cut`;
 ##   - «Перемена»: the swap in a rest room is RunDirector's (swap_upgrade).
-## §8л-tasks
+## §8л-tasks. Rules §8яу.23 (task 50): no cursed chamber - the lesson «Выстрели
+## перепрошитой каморой», «Поставь перепрошитый модуль» for «Дойди до порога
+## психоза 40», the test «Зачисти три комнаты подряд на психозе 70+»; their ids
+## as they were, so what a save holds done stays done.
 class_name TeacherTasks
 extends Node
 
 const LESSON_ARMOR := &"lesson_armor"
+## §8яу.23: «Выстрели перепрошитой каморой», «Поставь перепрошитый модуль» (their old ids).
 const LESSON_CURSED := &"lesson_cursed"
 const LESSON_PSY40 := &"lesson_psy40"
 const DRILL_HAZARDS := &"drill_hazards"
 const DRILL_VENT := &"drill_vent"
+## §8яу.23: «Зачисти три комнаты подряд на психозе 70+» (its old id).
 const TEST_BOSS70 := &"test_boss70"
 
 const OTLICHNIK := &"otlichnik"
@@ -39,16 +45,16 @@ const TEST := "контрольная"
 ## The tasks of pages 1-2 in order (§8л.12): {id, page, kind, text, perk}.
 const TASKS: Array[Dictionary] = [
 	{"id": LESSON_ARMOR, "page": 1, "kind": LESSON, "text": "Пробей броню громилы выстрелом барабана", "perk": OTLICHNIK},
-	{"id": LESSON_CURSED, "page": 1, "kind": LESSON, "text": "Выстрели проклятой каморой", "perk": KONSPEKT},
-	{"id": LESSON_PSY40, "page": 1, "kind": LESSON, "text": "Дойди до порога психоза 40", "perk": &""},
+	{"id": LESSON_CURSED, "page": 1, "kind": LESSON, "text": "Выстрели перепрошитой каморой", "perk": KONSPEKT},
+	{"id": LESSON_PSY40, "page": 1, "kind": LESSON, "text": "Поставь перепрошитый модуль", "perk": &""},
 	{"id": DRILL_HAZARDS, "page": 2, "kind": DRILL, "text": "Отбрось трёх врагов в опасность за одну комнату", "perk": SHPARGALKA},
 	{"id": DRILL_VENT, "page": 2, "kind": DRILL, "text": "Пройди вентиляцию без урона", "perk": DEZHURNY},
-	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "text": "Дойди до босса с психозом 70+", "perk": PEREMENA},
+	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "text": "Зачисти три комнаты подряд на психозе 70+", "perk": PEREMENA},
 ]
 ## The perks (working names, §8л.13): title and the line of its card.
 const PERKS: Dictionary[StringName, Array] = {
 	OTLICHNIK: ["Отличник", "выстрел, сломавший броню громилы, сразу заряжает барабан"],
-	KONSPEKT: ["Конспект", "после проклятого выстрела враги вокруг замедлены вдвое на 3 с"],
+	KONSPEKT: ["Конспект", "после перепрошитого выстрела враги в 5 м замедлены вдвое на 3 с"],
 	SHPARGALKA: ["Шпаргалка", "враг, отброшенный в опасность, возвращает заряд рывка"],
 	DEZHURNY: ["Дежурный", "первые 10 с каждой боевой комнаты входящий урон −50 %"],
 	PEREMENA: ["Перемена", "на отдыхе — обменять одно улучшение на выбор из трёх"],
@@ -58,15 +64,17 @@ const PAGES_ALL := 5
 const PAGES_SOLD := 2
 ## The tasks of a page.
 const PER_PAGE := 3
-## Rules §8л.12: the lesson's psychosis and the test's, whatever «Порог» moves.
-const PSY_LESSON := 40.0
+## Rules §8яу.23: the test's psychosis (whatever «Порог» moves) and its rooms in a row.
 const PSY_TEST := 70.0
+const TEST_ROOMS := 3
 ## The hazards' task: different enemies in one fighting room.
 const HAZARDS_NEEDED := 3
 const TUNING: Dictionary[StringName, float] = {
 	&"notebook/active": 3.0,
 	&"perk/teacher/konspekt_sec": 3.0,
 	&"perk/teacher/konspekt_slow": 0.5,
+	## §8яу.23: «Конспект»'s reach round the hero (the cursed one's blast was mod/cursed_radius).
+	&"perk/teacher/notes_radius": 5.0,
 	&"perk/teacher/shpargalka_charges": 1.0,
 	&"perk/teacher/dezhurny_sec": 10.0,
 	&"perk/teacher/dezhurny_cut": 0.5,
@@ -102,6 +110,8 @@ var _dezhurny_left: float = 0.0
 ## Seconds of the game in the room so far, and whether it is a fighting one.
 var _room_sec: float = 0.0
 var _in_fight_room: bool = false
+## §8яу.23: the fighting rooms cleared in a row at psychosis 70+.
+var _hot_rooms: int = 0
 
 
 static func tuned(key: StringName) -> float:
@@ -236,7 +246,6 @@ func _ready() -> void:
 	Events.guard_broken.connect(_on_guard_broken)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.enemy_died.connect(_on_enemy_died)
-	Events.psychosis_changed.connect(_on_psychosis_changed)
 	Events.tier_room_started.connect(_on_room_started)
 	Events.room_cleared.connect(_on_room_cleared)
 
@@ -253,6 +262,8 @@ func _physics_process(delta: float) -> void:
 func setup(director: RunDirector, player: Node3D) -> void:
 	_director = director
 	_player = player
+	if director != null and not director.augment_taken.is_connected(_on_augment_taken):
+		director.augment_taken.connect(_on_augment_taken)
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if _health != null and not _health.changed.is_connected(_on_health_changed):
 		_health.changed.connect(_on_health_changed)
@@ -273,6 +284,7 @@ func reset() -> void:
 	_vent_left.clear()
 	_vent_clean = false
 	_dezhurny_left = 0.0
+	_hot_rooms = 0
 	Tuning.remove_modifiers(DEZHURNY_SOURCE)
 	_hp_seen = _health.hp if _health != null else -1.0
 
@@ -323,14 +335,15 @@ func _on_guard_broken(_enemy: Node3D, guard: StringName, cause: StringName) -> v
 		_controller.cut_cooldown(INF, 0.0)
 
 
-## The cursed chamber fired (the loop's strike or F of the presets before it).
+## §8яу.23: an overclocked chamber's shot (a module's; the strike, Q or F) - the
+## lesson; «Конспект» slows those within perk/teacher/notes_radius.
 func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") != Drum.OUT_GLITCH:
+	if result.get("outcome", &"") != Drum.OUT_MODULE or not bool(result.get("overclocked", false)):
 		return
 	_done(LESSON_CURSED)
 	if not _has(KONSPEKT) or not is_instance_valid(_player) or not is_inside_tree():
 		return
-	var radius := Tuning.f(&"mod/cursed_radius", ModuleEffects.TUNING[&"mod/cursed_radius"])
+	var radius := tuned(&"perk/teacher/notes_radius")
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
 		if enemy == null or enemy.is_queued_for_deletion() or enemy.health == null or enemy.health.is_dead():
@@ -340,8 +353,10 @@ func _on_drum_fired(result: Dictionary) -> void:
 			enemy.slow(tuned(&"perk/teacher/konspekt_sec"), tuned(&"perk/teacher/konspekt_slow"))
 
 
-func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> void:
-	if total >= PSY_LESSON - 0.001:
+## §8яу.23: «Поставь перепрошитый модуль» - an augment taken into the drum overclocked
+## («Синтез», overclocked always, too).
+func _on_augment_taken(id: StringName, _offered: Array[StringName], _chamber: int, _replaced: StringName) -> void:
+	if id != &"" and is_instance_valid(_controller) and _controller.drum.is_overclocked(id):
 		_done(LESSON_PSY40)
 
 
@@ -366,9 +381,6 @@ func _on_room_started(info: Dictionary) -> void:
 	_hazard_ids.clear()
 	_room_sec = 0.0
 	_in_fight_room = bool(info.get("fight", false))
-	var type: StringName = info.get("type", &"")
-	if type == TierPlan.BOSS and is_instance_valid(_controller) and _controller.psychosis_total() >= PSY_TEST - 0.001:
-		_done(TEST_BOSS70)
 	Tuning.remove_modifiers(DEZHURNY_SOURCE)
 	_dezhurny_left = 0.0
 	_start_dezhurny()
@@ -424,6 +436,7 @@ func _segment_start(room: int) -> int:
 
 
 func _on_room_cleared() -> void:
+	_count_hot_room()
 	if _director == null or _director.run == null or _vent_segment < 0:
 		return
 	_vent_left.erase(_director.run.room)
@@ -431,6 +444,17 @@ func _on_room_cleared() -> void:
 		if _vent_clean:
 			_done(DRILL_VENT)
 		_vent_segment = -1
+
+
+## §8яу.23 (the lead: «Дойди до босса с психозом 70+» cannot be done under the
+## floor's cap of 50): a fighting room cleared at psychosis 70+ counts, one under
+## it starts the count anew; TEST_ROOMS in a row - the test.
+func _count_hot_room() -> void:
+	if not _in_fight_room or not is_instance_valid(_controller):
+		return
+	_hot_rooms = _hot_rooms + 1 if _controller.psychosis_total() >= PSY_TEST - 0.001 else 0
+	if _hot_rooms >= TEST_ROOMS:
+		_done(TEST_BOSS70)
 
 
 func _on_health_changed(hp: float, _max_hp: float) -> void:

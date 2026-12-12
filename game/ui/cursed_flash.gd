@@ -1,7 +1,8 @@
-## The cursed chamber fired (rules §3а «Ощущение выстрела»): a violet flash at the
-## edges of the screen for EDGE_SEC and a short warp of the screen for WARP_SEC
-## (a wave, and a violet and a white ghost of the frame shifted aside — no red or
-## blue fringe), before the glitch takes over.
+## A discharge over the whole screen (ModuleEffects.discharge_screen; the cursed
+## chamber's shot before §8яу.1, rules §3а «Ощущение выстрела»): a violet flash at
+## the edges of the screen for EDGE_SEC and a short warp of the screen for
+## WARP_SEC (a wave, and a violet and a white ghost of the frame shifted aside —
+## no red or blue fringe). The name stays till QA's tests move (task 50).
 ## Violet: the colour of a glitch (art bible, §2). Nothing is drawn otherwise.
 ## Rules §8яб.3 (the lead's reading for game-developer2): it obeys the screen's
 ## glitches of the settings (§8н.4, `psychosis/screen_glitch`) - «полные» (1) as
@@ -64,7 +65,7 @@ func _ready() -> void:
 	_rect.material = _material
 	_rect.visible = false
 	add_child(_rect)
-	Events.drum_fired.connect(_on_drum_fired)
+	add_to_group(ModuleEffects.SCREEN_FLASH)
 
 
 func _process(delta: float) -> void:
@@ -81,8 +82,7 @@ func advance(delta: float) -> void:
 	_show()
 
 
-## The flash now, as from the cursed chamber - at the glitches' strength; none
-## with them off.
+## The flash now, as of a discharge - at the glitches' strength; none with them off.
 func flash() -> void:
 	_scale = minf(glitch_scale(), 1.0)
 	if _scale <= 0.0:
@@ -120,7 +120,3 @@ func _show() -> void:
 	_material.set_shader_parameter(&"warp", warp_strength())
 	_material.set_shader_parameter(&"clock", _clock)
 
-
-func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") == Drum.OUT_GLITCH:
-		flash()

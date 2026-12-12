@@ -14,7 +14,7 @@ const STEP_2 := 2
 const STEP_3 := 3
 ## 4А: the revolver of the brief.
 const REVOLVER := 4
-## 4Б: any of the seven at random.
+## 4Б: any chamber at random.
 const RANDOM := 5
 const CONCEPT := 6
 ## Task 10 (rules §8в): the loop - the fists charge the drum, the strong strike
@@ -23,16 +23,15 @@ const LOOP := 7
 const FIRST := NONE
 const LAST := LOOP
 
-## What a chamber of a preset holds besides a module.
+## What a chamber of a preset holds besides a module (§8яу.1: no cursed one).
 const EMPTY := &"empty"
-const CURSED := &"cursed"
 
 ## What Q does: nothing, a step one chamber on (no cooldown), the revolver's dry click.
 const Q_NONE := &""
 const Q_STEP := &"step"
 const Q_DRY_CLICK := &"dry_click"
-## The loop's Q (rules §8в.9): the chamber under the hammer turned past, unfired,
-## for a recharge of its own.
+## The loop's Q (rules §8яу.12, task 50): the drum spins and fires a loaded
+## chamber drawn at random (DrumController.spin_shot).
 const Q_LOOP := &"loop"
 
 const NAMES: Dictionary[int, String] = {
@@ -56,21 +55,20 @@ const NUMBERS: Dictionary[StringName, float] = {
 	&"loot/module_chance": 0.0,
 }
 
-## The drum of the rewards (rules §8б.2): the wave in chamber 1, five empty,
-## the cursed one (sealed at the start, §8б.3).
-const REWARDS_CHAMBERS: Array[StringName] = [&"wave", EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, CURSED]
+## The drum of the rewards (rules §8б.2, §8яу.1): the wave in chamber 1, five empty.
+const REWARDS_CHAMBERS: Array[StringName] = [&"wave", EMPTY, EMPTY, EMPTY, EMPTY, EMPTY]
 
 ## Task 33.8 (rules §8ян.7; the author on build task-31d: «…и снижать кд барабана»):
 ## the loop's recharge `drum/cooldown` × this as each one begins (DrumController._tune)
 ## - the shot of the strong strike, Q, a jammed misfire; outside the cap of §8б.15,
-## as the fists' charge; its Q's own `drum/q_recharge` and the other presets as they are.
+## as the fists' charge; the other presets as they are.
 const COOLDOWN_SCALE := &"drum/cooldown_scale"
 const COOLDOWN_SCALE_DEFAULT := 0.75
 const COOLDOWN_SCALE_LEAST := 0.05
 
 const STEP_1_2: Array[StringName] = [&"wave", &"lunge", &"stun"]
-const STEP_3_UP: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", CURSED]
-const CONCEPT_CHAMBERS: Array[StringName] = [&"wave", &"lunge", EMPTY, &"stun", EMPTY, &"heartburst", CURSED]
+const STEP_3_UP: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing"]
+const CONCEPT_CHAMBERS: Array[StringName] = [&"wave", &"lunge", EMPTY, &"stun", EMPTY, &"heartburst"]
 
 
 ## `drum/preset` as a preset number (an unknown one is step 1).
@@ -83,13 +81,13 @@ static func title(preset: int) -> String:
 	return NAMES.get(preset, "?")
 
 
-## The chambers in order: a module id, EMPTY or CURSED. Empty for none and the old drum.
+## The chambers in order: a module id or EMPTY. Empty for none and the old drum.
 static func chambers(preset: int) -> Array[StringName]:
 	match preset:
 		STEP_1, STEP_2:
 			return STEP_1_2.duplicate()
 		STEP_3, REVOLVER, RANDOM, LOOP:
-			# The loop without the rewards (`run/rewards` 0): step 3's seven.
+			# The loop without the rewards (`run/rewards` 0): step 3's six.
 			return STEP_3_UP.duplicate()
 		CONCEPT:
 			return CONCEPT_CHAMBERS.duplicate()
@@ -128,13 +126,14 @@ static func misfires(preset: int) -> bool:
 
 
 ## The rewards of task 8 (rules §8б, `run/rewards`) work with these: the next
-## chamber is seen and there are seven chambers; the loop of task 10 too (§8в).
+## chamber is seen and there are six chambers; the loop of task 10 too (§8в).
 static func takes_rewards(preset: int) -> bool:
 	return preset == STEP_3 or preset == REVOLVER or preset == LOOP
 
 
-## The cursed chamber, and with it psychosis (3-6, the loop).
-static func has_cursed(preset: int) -> bool:
+## Psychosis lives in these (3-6, the loop: rules §3а.9, where the cursed
+## chamber was before §8яу.1).
+static func has_psychosis(preset: int) -> bool:
 	return (preset >= STEP_3 and preset <= CONCEPT) or preset == LOOP
 
 
@@ -165,8 +164,3 @@ static func apply_numbers(preset: int) -> void:
 			continue
 		Tuning.set_value(key, value)
 
-
-## The concept's cursed chamber holds a glitch only after its recharge (§5.5);
-## in 3-4Б it fires one always (`drum/cursed_always`).
-static func cursed_by_recharge(preset: int) -> bool:
-	return preset == CONCEPT

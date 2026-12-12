@@ -1,10 +1,9 @@
 extends TestCase
-## The drum model against docs/features/drum-brawl/design.md, sections 3 and 10.3.
-## Chambers are 0..6 in code and 1..7 in the rules; the black one is 6.
+## The drum model against docs/features/drum-brawl/design.md, sections 3 and 10.3,
+## with §8яу.1 (task 50): no black chamber - six, 0..5 in code and 1..6 in the rules.
 
 const ROULETTE := 0  # `drum/mode` = 0
 const REVOLVER := 1  # `drum/mode` = 1
-const BLACK := 6
 ## Section 3.6: 10 % per strong module.
 const TAX := 0.1
 ## Roulette shots per seed: 10000 expected per chamber, one standard deviation is about 93.
@@ -30,10 +29,9 @@ func _chambers(drum: Drum) -> Array[StringName]:
 	return out
 
 
-func test_seven_chambers_and_knob_defaults() -> bool:
-	check_eq(Drum.CHAMBERS, 7, "seven chambers")
-	check_eq(Drum.MODULE_CHAMBERS, 6, "six of them take modules")
-	check_eq(Drum.BLACK, BLACK, "the seventh is the black one")
+func test_six_chambers_and_knob_defaults() -> bool:
+	check_eq(Drum.CHAMBERS, 6, "§8яу.1 six chambers")
+	check_eq(Drum.MODULE_CHAMBERS, 6, "all six take modules")
 	check_eq(Drum.MODE_ROULETTE, ROULETTE, "roulette is mode 0")
 	check_eq(Drum.MODE_REVOLVER, REVOLVER, "revolver is mode 1")
 	check_near(Drum.DEFAULTS[&"drum/start_modules"], 3.0, "drum/start_modules default")
@@ -57,11 +55,10 @@ func test_starting_drum() -> bool:
 		check_eq(_chambers(drum), want, "chambers with %d starting modules" % count)
 		check_eq(drum.module_ids().size(), count, "%d modules installed" % count)
 		check_eq(drum.hammer, 0, "the hammer starts on chamber 1")
-		check(not drum.glitch_loaded, "the run starts with an empty black chamber")
 		check_eq(drum.strong_count(), 0, "no strong module among the starters")
 	var three: Array[StringName] = [&"wave", &"chain", &"stim"]
 	check_eq(_drum(3).module_ids(), three, "module_ids() goes in chamber order, without gaps")
-	check_eq(_drum(3).module_at(BLACK), &"", "the black chamber holds no module")
+	check_eq(_drum(3).module_at(6), &"", "no chamber past the sixth")
 	return true
 
 
@@ -69,35 +66,33 @@ func test_setup_starts_over() -> bool:
 	var drum := _drum(5)
 	var rng := _rng(3)
 	drum.install(5, &"rage")
-	drum.load_glitch()
 	drum.fire(REVOLVER, rng, TAX)
 	drum.spin(rng)
 	drum.setup(1)
 	var want: Array[StringName] = [&"wave"]
 	check_eq(drum.module_ids(), want, "only the wave is left")
 	check_eq(drum.hammer, 0, "the hammer is back on chamber 1")
-	check(not drum.glitch_loaded, "the glitch is gone")
 	check(not drum.highlight_hidden, "the highlight is back")
 	return true
 
 
-func test_roulette_is_even_over_seven_chambers() -> bool:
+func test_roulette_is_even_over_six_chambers() -> bool:
 	var drum := _drum(3)
-	var content: Array[StringName] = [&"wave", &"", &"chain", &"", &"stim", &"", &""]
+	var content: Array[StringName] = [&"wave", &"", &"chain", &"", &"stim", &""]
 	for seed_value: int in [1, 20261129, 987654321]:
 		var rng := _rng(seed_value)
-		var counts: Array[int] = [0, 0, 0, 0, 0, 0, 0]
+		var counts: Array[int] = [0, 0, 0, 0, 0, 0]
 		var wrong := 0
 		for i in SHOTS:
 			var shot := drum.fire(ROULETTE, rng, TAX)
 			var chamber: int = shot["chamber"]
 			counts[chamber] += 1
-			# No strong module and no glitch: a module always fires, the rest misfires.
+			# No strong module: a module always fires, the rest misfires.
 			var outcome := &"misfire" if content[chamber] == &"" else &"module"
 			if shot["outcome"] != outcome or shot["module"] != content[chamber]:
 				wrong += 1
-		var expected := SHOTS / 7.0
-		for chamber in 7:
+		var expected := SHOTS / 6.0
+		for chamber in 6:
 			check(absf(counts[chamber] - expected) < expected * 0.05,
 				"seed %d: chamber %d came up %d times, expected about %d"
 				% [seed_value, chamber + 1, counts[chamber], roundi(expected)])
@@ -123,21 +118,21 @@ func test_roulette_repeats_with_the_seed() -> bool:
 func test_revolver_goes_round_in_order() -> bool:
 	var drum := _drum(3)
 	var rng := _rng(5)
-	# Two full turns: every shot, a misfire too, moves the drum by one; 7 is followed by 1.
-	var content: Array[StringName] = [&"wave", &"", &"chain", &"", &"stim", &"", &""]
-	for shot_index in 14:
-		var chamber := shot_index % 7
+	# Two full turns: every shot, a misfire too, moves the drum by one; 6 is followed by 1.
+	var content: Array[StringName] = [&"wave", &"", &"chain", &"", &"stim", &""]
+	for shot_index in 12:
+		var chamber := shot_index % 6
 		check_eq(drum.hammer, chamber, "shot %d: the hammer is on chamber %d" % [shot_index + 1, chamber + 1])
 		var shot := drum.fire(REVOLVER, rng, TAX)
 		check_eq(shot["chamber"], chamber, "shot %d fired the chamber under the hammer" % (shot_index + 1))
 		check_eq(shot["module"], content[chamber], "shot %d: the module of that chamber" % (shot_index + 1))
 		check_eq(shot["outcome"], &"misfire" if content[chamber] == &"" else &"module",
 			"shot %d outcome" % (shot_index + 1))
-	check_eq(drum.hammer, 0, "after 14 shots the hammer is on chamber 1 again")
+	check_eq(drum.hammer, 0, "after 12 shots the hammer is on chamber 1 again")
 	return true
 
 
-func test_empty_and_black_chambers_misfire() -> bool:
+func test_empty_chambers_misfire() -> bool:
 	var drum := _drum(1)
 	var rng := _rng(6)
 	drum.hammer = 1
@@ -145,63 +140,9 @@ func test_empty_and_black_chambers_misfire() -> bool:
 	check_eq(empty["outcome"], &"misfire", "an empty chamber is a misfire even without the tax")
 	check_eq(empty["module"], &"", "nothing was in it")
 	check_eq(drum.hammer, 2, "the drum turned after the misfire")
-	drum.hammer = BLACK
-	var black := drum.fire(REVOLVER, rng, 0.0)
-	check_eq(black["outcome"], &"misfire", "the black chamber without a glitch is a misfire")
-	check_eq(black["chamber"], BLACK, "it was the black chamber")
-	check_eq(drum.hammer, 0, "after the black chamber comes chamber 1")
-	return true
-
-
-func test_glitch_fires_once() -> bool:
-	var drum := _drum(3)
-	var rng := _rng(7)
-	check(drum.load_glitch(), "a glitch goes into the empty black chamber")
-	check(drum.glitch_loaded, "the glitch is loaded")
-	check_eq(drum.under_hammer()["content"], &"module", "the hammer is still on the wave")
-	drum.hammer = BLACK
-	check_eq(drum.under_hammer()["content"], &"glitch", "the black chamber shows the glitch")
-	var shot := drum.fire(REVOLVER, rng, TAX)
-	check_eq(shot["outcome"], &"glitch", "the black chamber with a glitch glitches")
-	check_eq(shot["chamber"], BLACK, "from the black chamber")
-	check_eq(shot["module"], &"", "a glitch is not a module")
-	check(not drum.glitch_loaded, "the glitch is spent")
-	drum.hammer = BLACK
-	check_eq(drum.under_hammer()["content"], &"black", "the black chamber is empty again")
-	check_eq(drum.fire(REVOLVER, rng, TAX)["outcome"], &"misfire", "the next black shot is a misfire")
-	return true
-
-
-func test_one_glitch_at_most() -> bool:
-	var drum := _drum(3)
-	var rng := _rng(8)
-	check(drum.load_glitch(), "the first glitch is loaded")
-	check(not drum.load_glitch(), "a second one is refused")
-	check(not drum.load_glitch(), "and a third")
-	var glitches := 0
-	for i in 21:
-		if drum.fire(REVOLVER, rng, 0.0)["outcome"] == &"glitch":
-			glitches += 1
-	check_eq(glitches, 1, "three turns of the drum gave one glitch")
-	check(drum.load_glitch(), "after it fired a new one can be loaded")
-	return true
-
-
-func test_roulette_spends_the_glitch_too() -> bool:
-	var drum := _drum(3)
-	var rng := _rng(9)
-	drum.load_glitch()
-	var glitches := 0
-	var black_misfires_before_glitch := 0
-	for i in 500:
-		var shot := drum.fire(ROULETTE, rng, TAX)
-		if shot["outcome"] == &"glitch":
-			glitches += 1
-			check_eq(shot["chamber"], BLACK, "the glitch came from the black chamber")
-		elif shot["chamber"] == BLACK and glitches == 0:
-			black_misfires_before_glitch += 1
-	check_eq(glitches, 1, "one loaded glitch fires once in 500 shots")
-	check_eq(black_misfires_before_glitch, 0, "the first black shot was the glitch")
+	drum.hammer = 5
+	drum.fire(REVOLVER, rng, 0.0)
+	check_eq(drum.hammer, 0, "after the sixth chamber comes chamber 1")
 	return true
 
 
@@ -222,8 +163,8 @@ func test_strong_modules_tax_loaded_chambers() -> bool:
 	for i in SHOTS:
 		var shot := drum.fire(ROULETTE, rng, TAX)
 		var chamber: int = shot["chamber"]
-		if chamber == 5 or chamber == BLACK:
-			# The empty chamber and the black one do not depend on the tax.
+		if chamber == 5:
+			# The empty chamber does not depend on the tax.
 			if shot["outcome"] != &"misfire":
 				wrong += 1
 			continue
@@ -250,34 +191,6 @@ func test_no_tax_without_strong_modules() -> bool:
 	return true
 
 
-func test_tax_does_not_touch_the_black_chamber() -> bool:
-	var drum := _drum(5)
-	var rng := _rng(12)
-	drum.install(5, &"rewind")
-	# One strong module at 100 % per strong: every loaded chamber misfires.
-	for i in 6:
-		var shot := drum.fire(REVOLVER, rng, 1.0)
-		check_eq(shot["outcome"], &"misfire", "chamber %d misfires under a full tax" % (i + 1))
-		check(shot["module"] != &"", "chamber %d was loaded" % (i + 1))
-	drum.load_glitch()
-	check_eq(drum.hammer, BLACK, "the hammer reached the black chamber")
-	check_eq(drum.fire(REVOLVER, rng, 1.0)["outcome"], &"glitch", "the glitch fires whatever the tax")
-	# And statistically, at the default tax with four strong modules (40 %).
-	drum = _drum(1)
-	drum.install(1, &"uppercut")
-	drum.install(2, &"rage")
-	drum.install(3, &"rewind")
-	drum.install(4, &"heartburst")
-	var glitches := 0
-	for i in 2000:
-		drum.load_glitch()
-		drum.hammer = BLACK
-		if drum.fire(REVOLVER, rng, TAX)["outcome"] == &"glitch":
-			glitches += 1
-	check_eq(glitches, 2000, "2000 loaded glitches, 2000 glitches")
-	return true
-
-
 func test_dry_click_skips_and_turns() -> bool:
 	var drum := _drum(3)
 	var click := drum.dry_click()
@@ -299,41 +212,19 @@ func test_dry_click_skips_and_turns() -> bool:
 	return true
 
 
-func test_glitch_stays_after_a_dry_click() -> bool:
-	var drum := _drum(3)
-	var rng := _rng(14)
-	drum.load_glitch()
-	drum.hammer = BLACK
-	var click := drum.dry_click()
-	check_eq(click["outcome"], &"skip", "the black chamber was skipped")
-	check_eq(click["chamber"], BLACK, "it was the black chamber")
-	check_eq(click["content"], &"glitch", "with the glitch under the hammer")
-	check(drum.glitch_loaded, "the glitch is still there")
-	check_eq(drum.hammer, 0, "after chamber 7 comes chamber 1")
-	for i in 6:
-		check(drum.fire(REVOLVER, rng, 0.0)["outcome"] != &"glitch", "chamber %d is not the glitch" % (i + 1))
-	check_eq(drum.fire(REVOLVER, rng, 0.0)["outcome"], &"glitch", "a turn later the glitch fires")
-	drum.hammer = BLACK
-	check_eq(drum.dry_click()["content"], &"black", "a click on the empty black chamber")
-	check(not drum.glitch_loaded, "does not load anything")
-	return true
-
-
 func test_spin_lands_anywhere_and_hides_the_highlight() -> bool:
 	var drum := _drum(3)
-	drum.load_glitch()
 	var rng := _rng(15)
-	var counts: Array[int] = [0, 0, 0, 0, 0, 0, 0]
-	var spins := 14000
+	var counts: Array[int] = [0, 0, 0, 0, 0, 0]
+	var spins := 12000
 	for i in spins:
 		drum.spin(rng)
 		counts[drum.hammer] += 1
-	var expected := spins / 7.0
-	for chamber in 7:
+	var expected := spins / 6.0
+	for chamber in 6:
 		check(absf(counts[chamber] - expected) < expected * 0.1,
 			"spin landed on chamber %d %d times, expected about %d"
 			% [chamber + 1, counts[chamber], roundi(expected)])
-	check(drum.glitch_loaded, "spinning does not spend the glitch")
 	var want: Array[StringName] = [&"wave", &"chain", &"stim"]
 	check_eq(drum.module_ids(), want, "spinning does not touch the modules")
 	return true
@@ -370,7 +261,7 @@ func test_shot_after_spin_fires_the_chamber_under_the_hammer() -> bool:
 		var landed := drum.hammer
 		var shot := drum.fire(REVOLVER, rng, 0.0)
 		check_eq(shot["chamber"], landed, "spin %d: the shot comes from where the hammer landed" % i)
-		check_eq(drum.hammer, (landed + 1) % 7, "spin %d: then the drum turns by one" % i)
+		check_eq(drum.hammer, (landed + 1) % 6, "spin %d: then the drum turns by one" % i)
 	return true
 
 
@@ -394,31 +285,25 @@ func test_install_only_into_six_module_chambers() -> bool:
 	var drum := _drum(3)
 	for chamber in 6:
 		check(drum.can_install(chamber, &"rage"), "chamber %d takes a module" % (chamber + 1))
-	check(not drum.can_install(BLACK, &"rage"), "the black chamber takes no module")
 	check(not drum.can_install(-1, &"rage"), "no chamber before the first")
-	check(not drum.can_install(7, &"rage"), "no chamber after the seventh")
+	check(not drum.can_install(6, &"rage"), "no chamber after the sixth")
 	check(not drum.can_install(1, &"no_such_module"), "an unknown module is refused")
 	check(not drum.can_install(1, &""), "the empty id is refused")
 	check(not drum.can_install(1, &"wave"), "a module already in the drum is refused")
 	return true
 
 
-func test_misfire_share_over_seven_chambers() -> bool:
-	# Section 10.3: empty chambers, the empty black one, and the tax on loaded ones.
+func test_misfire_share_over_six_chambers() -> bool:
+	# Section 10.3 with §8яу.1: empty chambers and the tax on loaded ones.
 	var drum := _drum(3)
-	check_near(drum.misfire_share(TAX), 4.0 / 7.0, "3 starters: 3 empty + black of 7")
-	check_near(_drum(1).misfire_share(TAX), 6.0 / 7.0, "1 starter: 5 empty + black")
-	check_near(_drum(5).misfire_share(TAX), 2.0 / 7.0, "5 starters: 1 empty + black")
-	drum.load_glitch()
-	check_near(drum.misfire_share(TAX), 3.0 / 7.0, "a loaded glitch is not a misfire")
+	check_near(drum.misfire_share(TAX), 3.0 / 6.0, "3 starters: 3 empty of 6")
+	check_near(_drum(1).misfire_share(TAX), 5.0 / 6.0, "1 starter: 5 empty")
+	check_near(_drum(5).misfire_share(TAX), 1.0 / 6.0, "5 starters: 1 empty")
 	drum.install(1, &"uppercut")
-	check_near(drum.misfire_share(TAX), (2.0 + 4 * 0.1) / 7.0, "one strong: 2 empty + 4 loaded at 10 %")
+	check_near(drum.misfire_share(TAX), (2.0 + 4 * 0.1) / 6.0, "one strong: 2 empty + 4 loaded at 10 %")
 	drum.install(3, &"heartburst")
 	drum.install(5, &"rewind")
-	check_near(drum.misfire_share(TAX), (6 * 0.3) / 7.0, "full drum, three strong, glitch loaded")
-	drum.hammer = BLACK
-	drum.fire(REVOLVER, _rng(18), TAX)
-	check_near(drum.misfire_share(TAX), (1.0 + 6 * 0.3) / 7.0, "the same after the glitch fired")
+	check_near(drum.misfire_share(TAX), (6 * 0.3) / 6.0, "full drum, three strong")
 	return true
 
 
@@ -443,29 +328,18 @@ func test_forecast_tells_the_truth_under_a_visible_hammer() -> bool:
 	var seen := drum.forecast(REVOLVER, true, TAX)
 	check(seen["exact"], "revolver with peeking: the truth about the chamber")
 	check_eq(seen["chamber"], 0, "about chamber 1")
-	check(not seen["glitch"], "the wave is not a glitch")
 	check_near(seen["chance"], 0.1, "a loaded chamber: the tax")
 	drum.hammer = 3
 	seen = drum.forecast(REVOLVER, true, TAX)
 	check_near(seen["chance"], 1.0, "an empty chamber: 100 %")
-	check(not seen["glitch"], "an empty chamber is not a glitch")
-	drum.hammer = BLACK
-	seen = drum.forecast(REVOLVER, true, TAX)
-	check_near(seen["chance"], 1.0, "the black chamber without a glitch: 100 %")
-	check(not seen["glitch"], "no glitch in it")
-	drum.load_glitch()
-	seen = drum.forecast(REVOLVER, true, TAX)
-	check(seen["exact"] and seen["glitch"], "the black chamber with a glitch: the glitch")
-	check_near(seen["chance"], 0.0, "a glitch is not a misfire")
-	# Hidden hammer: the share over seven chambers.
+	# Hidden hammer: the share over six chambers.
 	var share := drum.misfire_share(TAX)
 	for hidden: Dictionary in [
 		drum.forecast(ROULETTE, true, TAX), drum.forecast(ROULETTE, false, TAX),
 		drum.forecast(REVOLVER, false, TAX),
 	]:
 		check(not hidden["exact"], "no peeking or roulette: only the share")
-		check(not hidden["glitch"], "the share never says glitch")
-		check_near(hidden["chance"], share, "the share over seven chambers")
+		check_near(hidden["chance"], share, "the share over six chambers")
 	drum.spin(rng)
 	seen = drum.forecast(REVOLVER, true, TAX)
 	check(not seen["exact"], "after a spin the widget knows only the share")

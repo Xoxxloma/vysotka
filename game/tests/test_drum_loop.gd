@@ -1,10 +1,11 @@
 ## The loop of task 10 (rules §8в.5-11, DrumPresets.LOOP): no F, no R; the
 ## fists charge the drum (a swing that hit -0.4 s, no 4 s floor, «Рекуператор»
 ## too); the strong strike fires the chamber under the hammer through
-## DrumController.strike_shot() - a module, the cursed blast (8 m, 80, 18 m/s,
-## +12 psychosis, the blindness at any psychosis) or a passive's misfire that
-## spends the charge; Q only charged, its price by the chamber and the mode;
-## the fists glow by what the strike will do. The rewards' drum (`run/rewards`
+## DrumController.strike_shot() - a module or a passive's misfire that spends
+## the charge; Q (§8яу.12-16, task 50) only charged: the drum spins and fires a
+## loaded chamber drawn at random, its price the charge («Храповик»: a misfire
+## half); an overclocked chamber (§8яу.3-4) ×1.5 damage, ×1.25 area, +10
+## psychosis, a plain one none; the fists glow by what the strike will do. The rewards' drum (`run/rewards`
 ## 1) as Stage.add_drum lays it; time moved with advance().
 extends TestCase
 
@@ -20,8 +21,6 @@ var _loop: DrumLoop
 var _fired: Array[Dictionary] = []
 var _captions: Array[String] = []
 var _modules: Array[StringName] = []
-var _glitches: Array[int] = []
-var _cursed: Array[float] = []
 
 
 func cleanup() -> void:
@@ -47,7 +46,6 @@ func _stage(ids: Array[StringName] = [], preset: float = 7.0) -> void:
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/gain_scale", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, COOLDOWN)
-	Tuning.add_modifier(SOURCE, &"drum/cursed_unseal", Tuning.Op.SET, 2.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -65,15 +63,11 @@ func _stage(ids: Array[StringName] = [], preset: float = 7.0) -> void:
 	_fired.clear()
 	_captions.clear()
 	_modules.clear()
-	_glitches.clear()
-	_cursed.clear()
 	if not Events.drum_fired.is_connected(_on_fired):
 		Events.drum_fired.connect(_on_fired)
 	if not Events.caption_requested.is_connected(_on_caption):
 		Events.caption_requested.connect(_on_caption)
 	_controller.module_cast.connect(func(id: StringName) -> void: _modules.append(id))
-	_controller.glitch_cast.connect(func(tier: int) -> void: _glitches.append(tier))
-	_controller.cursed_cast.connect(func(power: float) -> void: _cursed.append(power))
 
 
 func _on_fired(result: Dictionary) -> void:
@@ -103,17 +97,16 @@ func test_the_loop_is_preset_7() -> bool:
 	check_eq(DrumPresets.title(DrumPresets.LOOP), "Петля", "«Петля»")
 	check_eq(DrumPresets.LAST, DrumPresets.LOOP, "the last of the F1 buttons")
 	check(DrumPresets.takes_rewards(DrumPresets.LOOP), "§8в with the rewards of §8б")
-	check(DrumPresets.has_cursed(DrumPresets.LOOP) and DrumPresets.highlights(DrumPresets.LOOP), "§8в.7 the cursed chamber; the next one seen")
+	check(DrumPresets.has_psychosis(DrumPresets.LOOP) and DrumPresets.highlights(DrumPresets.LOOP), "§8в.7 psychosis; the next one seen")
 	check(not DrumPresets.can_spin(DrumPresets.LOOP) and DrumPresets.q_mode(DrumPresets.LOOP) == DrumPresets.Q_LOOP, "§8в.6 no R; Q its own")
 	check_eq(Tuning.default_of(&"drum/preset") if Tuning.has_key(&"drum/preset") else DrumController.TUNING[&"drum/preset"], 7.0, "§8д.21 the code's default is the loop")
-	for key: StringName in [&"drum/charge_per_hit", &"drum/q_cost_mode", &"drum/q_recharge", &"drum/cursed_power"]:
+	for key: StringName in [&"drum/charge_per_hit", &"drum/q_misfire_cost", &"drum/ratchet"]:
 		check(DrumController.TUNING.has(key), "F1 knob `%s`" % key)
 	check_near(DrumController.TUNING[&"drum/charge_per_hit"], 0.4, "§8в.5 0.4 s a swing", 0.0001)
-	check_near(DrumController.TUNING[&"drum/q_cost_mode"], 0.0, "§8в.9 Q's price by default: the cooldown", 0.0001)
-	check_near(DrumController.TUNING[&"drum/q_recharge"], 5.0, "§8в.9 its self-charge 5 s", 0.0001)
-	check_near(DrumController.TUNING[&"drum/cursed_power"], 1.0, "§8в.11 power 1", 0.0001)
-	check_near(ModuleEffects.TUNING[&"mod/cursed_radius"], 8.0, "§8в.11 8 m", 0.0001)
-	check_near(ModuleEffects.TUNING[&"mod/cursed_damage"], 80.0, "§8в.11 80", 0.0001)
+	check_near(DrumController.TUNING[&"drum/q_misfire_cost"], 0.5, "§8яу.16 «Храповик»: a misfire through Q half a charge", 0.0001)
+	check_near(DrumController.TUNING[&"drum/ratchet"], 0.0, "§8яу.16 off till bought", 0.0001)
+	for gone: StringName in [&"mod/cursed_radius", &"mod/cursed_damage"]:
+		check(not ModuleEffects.TUNING.has(gone), "§8яу.1 no %s" % gone)
 	return true
 
 
@@ -175,86 +168,143 @@ func test_a_passive_s_misfire_spends_the_charge() -> bool:
 	check_eq(shot, {"charged": false, "carries": false, "outcome": DrumController.STRIKE_MISFIRE, "module": &"kinetic"}, "§8в.8 a misfire: the strike uncharged")
 	check(_captions.has("ОСЕЧКА · «Кинетик»"), "«ОСЕЧКА · «Кинетик»»")
 	check_near(_controller.cooldown_left(), COOLDOWN, "§8в.8 the charge spent: the cooldown again", 0.001)
-	check_eq(_controller.drum.shot_chamber(true), _controller.drum.black_chamber(), "the drum turned on (the cursed one open at 2)")
+	check_eq(_controller.drum.shot_chamber(true), 0, "the drum turned on, round to the wave (§8яу.1: no cursed one)")
 	check_eq(_modules.size(), 1, "nothing fired")
 	return true
 
 
-func test_q_only_charged_its_price_by_the_chamber_and_the_mode() -> bool:
-	_stage([&"kinetic", &"stun"])
+## Rules §8яу.12 (task 50): Q, charged - the drum spins (Events.drum_spun) and
+## fires a loaded chamber drawn at random: a module its shot, no strong blow; a
+## passive one its misfire; the charge spent (the cooldown again); the hammer
+## past the one drawn; the hero held 0.35 s. Uncharged or with no live enemies
+## nothing, no pause.
+func test_q_spins_and_fires_a_chamber_drawn_at_random() -> bool:
+	_stage([&"kinetic", &"chain"])
 	var locks: Array[float] = []
+	var spins := [0]
 	_controller.skip_locked.connect(func(seconds: float) -> void: locks.append(seconds))
-	_controller.strike_shot()
-	check(not _controller.dry_click(), "§8в.9 Q only charged")
+	Events.drum_spun.connect(func() -> void: spins[0] += 1, CONNECT_ONE_SHOT)
+	check(_controller.dry_click(), "§8яу.12 Q charged: it acts")
+	check_eq(_fired.size(), 1, "one shot told")
+	var shot: Dictionary = _fired.back()
+	check_eq(shot.get("via", &""), DrumController.VIA_Q, "§8яу.33 the shot by Q")
+	check([0, 1, 2].has(int(shot["chamber"])), "a loaded chamber drawn: %d" % int(shot["chamber"]))
+	var outcome: StringName = shot["outcome"]
+	if int(shot["chamber"]) == 1:
+		check_eq([outcome, shot["misfire_reason"]], [Drum.OUT_MISFIRE, Drum.REASON_PASSIVE], "§8яу.12 the passive one: its misfire")
+	else:
+		check_eq(outcome, Drum.OUT_MODULE, "§8яу.12 an active one: its shot")
+	check_eq(_controller.drum.hammer, (int(shot["chamber"]) + 1) % 3 if int(shot["chamber"]) < 2 else 0, "§8яу.12 the hammer past the one drawn")
+	check_near(_controller.cooldown_left(), COOLDOWN, "§8яу.12 the charge spent, as by the strike", 0.001)
+	check_eq(spins[0], 1, "§8яу.12 the drum spun")
+	check_eq(locks, [0.35] as Array[float], "§8яу.12 the hero held drum/skip_lock 0.35 s")
+	check(not _controller.dry_click(), "§8яу.12 Q only charged")
 	_charge()
-	# The hammer on «Кинетик»: half the cooldown, charged by the fists.
-	check(_controller.dry_click(), "§8в.9 Q off a passive")
-	check_near(_controller.cooldown_left(), COOLDOWN * 0.5, "§8в.9 half the cooldown", 0.001)
-	check_eq(_controller.drum.shot_chamber(true), 2, "turned past it unfired")
-	check_near(_controller.charge_by_fists(1), 0.4, "the fists charge it", 0.0001)
-	_charge()
-	# Mode 0: off a module, the cooldown the fists charge.
-	check(_controller.dry_click(), "Q off «Помеха»")
-	check_near(_controller.cooldown_left(), COOLDOWN, "§8в.9 mode 0: the cooldown", 0.001)
-	check_near(_controller.charge_by_fists(1), 0.4, "the fists charge it", 0.0001)
-	_charge()
-	Tuning.add_modifier(SOURCE, &"drum/q_cost_mode", Tuning.Op.SET, 1.0)
-	_controller.drum.hammer = 0
-	check(_controller.dry_click(), "Q off the wave")
-	check_near(_controller.cooldown_left(), 5.0, "§8в.9 mode 1: 5 s by itself", 0.001)
-	check(_controller.is_self_charging(), "it charges by itself")
-	check_near(_controller.charge_by_fists(1), 0.0, "§8в.9 the fists do not speed it", 0.0001)
-	check_near(_controller.cut_cooldown(0.3, 4.0), 0.0, "nor «Рекуператор»", 0.0001)
-	var skips := _fired.filter(func(result: Dictionary) -> bool: return result["outcome"] == Drum.OUT_STEP)
-	check_eq(skips.size(), 3, "each Q told (the log's skips)")
-	check_eq(locks, [0.35, 0.35, 0.35] as Array[float], "df8b51d: the hero busy 0.35 s each")
+	_controller.combat_active = false
+	check(not _controller.dry_click() and locks.size() == 1, "§8яу.12 no live enemies: nothing, no pause")
 	return true
 
 
-func test_q_does_nothing_with_one_chamber() -> bool:
-	_stage()
-	var locks: Array[float] = []
-	_controller.skip_locked.connect(func(seconds: float) -> void: locks.append(seconds))
-	check(not _controller.dry_click(), "§8б.4 one chamber to stand on: no Q")
-	check(locks.is_empty(), "df8b51d: no pause")
-	check(_controller.is_ready(), "the charge kept")
+## Rules §8яу.12, §8яу.34: on 6000 presses each loaded chamber comes within ±3 % of
+## an equal share - the passive one too; the empty ones never.
+func test_q_draws_the_loaded_chambers_alike() -> bool:
+	Tuning.set_value(&"drum/enabled", 1.0)
+	Tuning.set_value(&"drum/preset", 7.0)
+	DrumController.numbers_of = -99
+	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
+	var controller := DrumController.new()
+	add_node(controller)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5006
+	controller.setup(rng)
+	controller.combat_active = true
+	controller.install(2, &"kinetic")
+	controller.install(4, &"chain")
+	var counts := {}
+	var seen: Array[Dictionary] = []
+	var keep := func(result: Dictionary) -> void: seen.append(result)
+	Events.drum_fired.connect(keep)
+	for i in 6000:
+		controller.advance(controller.cooldown_left() + 0.01)
+		controller.dry_click()
+	Events.drum_fired.disconnect(keep)
+	for result in seen:
+		counts[int(result["chamber"])] = int(counts.get(int(result["chamber"]), 0)) + 1
+	check_eq(seen.size(), 6000, "each press a shot")
+	check_eq(counts.keys().size(), 3, "§8яу.12 only the loaded ones: %s" % [counts])
+	for chamber: int in [0, 2, 4]:
+		check_near(float(counts.get(chamber, 0)) / 6000.0, 1.0 / 3.0, "§8яу.34 chamber %d a third, ±3 %%" % (chamber + 1), 0.03)
 	return true
 
 
-func test_the_cursed_chamber_opens_at_2_and_blasts() -> bool:
+## Rules §8яу.12: one loaded chamber - Q fires it (no step without a shot, §8яу.14).
+func test_q_with_one_chamber_fires_it() -> bool:
 	_stage()
-	check(_controller.drum.sealed, "§8б.3 sealed with the wave alone")
-	_controller.install(1, &"stun")
-	check(not _controller.drum.sealed, "§8в.11 opened at 2 augments in the drum (the wave and one: the knob 2 of task-10.cfg)")
-	var near := _creep(Vector3(0.0, 0.0, -5.0))
-	var far := _creep(Vector3(0.0, 0.0, -9.0))
+	var locks: Array[float] = []
+	_controller.skip_locked.connect(func(seconds: float) -> void: locks.append(seconds))
+	check(_controller.dry_click(), "§8яу.12 one chamber: Q fires it")
+	check_eq(_modules, [&"wave"] as Array[StringName], "the wave")
+	check_eq(locks, [0.35] as Array[float], "the hero held")
+	return true
+
+
+## Rules §8яу.16 (task 50): «Храповик» - a misfire through Q half a charge; a shot
+## through Q the whole one, and without it a misfire the whole one too.
+func test_the_ratchet_halves_q_s_misfire() -> bool:
+	_stage([&"kinetic"])
+	_controller.install(2, &"chain")
+	var costs := {}
+	for ratchet: float in [0.0, 1.0]:
+		Tuning.add_modifier(SOURCE, &"drum/ratchet", Tuning.Op.SET, ratchet)
+		for i in 40:
+			_charge()
+			_controller.dry_click()
+			var shot: Dictionary = _fired.back()
+			var key := "%d:%s" % [int(ratchet), "misfire" if shot["outcome"] == Drum.OUT_MISFIRE else String(shot["module"])]
+			costs[key] = _controller.cooldown_left()
+		Tuning.remove_modifiers(SOURCE)
+		_stage([&"kinetic"])
+		_controller.install(2, &"chain")
+	check_near(float(costs.get("0:misfire", -1.0)), COOLDOWN, "§8яу.16 without it a misfire through Q: the whole charge", 0.001)
+	check_near(float(costs.get("1:misfire", -1.0)), COOLDOWN * 0.5, "§8яу.16 with «Храповик»: half", 0.001)
+	check_near(float(costs.get("1:chain", -1.0)), COOLDOWN, "§8яу.16 a shot through Q the whole one still", 0.001)
+	return true
+
+
+## Rules §8яу.3-4, §8яу.7 (task 50): a plain chamber's shot adds no psychosis; an
+## overclocked one's +10, its damage ×1.5 and its area ×1.25 («Импульс»: 25 in
+## 5 m -> 37.5 in 6.25 m); an overclocked passive one's misfire +10, a plain one's 0.
+func test_an_overclocked_shot_stronger_and_dearer() -> bool:
+	_stage([&"kinetic"])
+	var near := _creep(Vector3(0.0, 0.0, -4.0))
+	var far := _creep(Vector3(0.0, 0.0, -5.8))
 	await physics_frames(2)
-	_controller.drum.hammer = _controller.drum.black_chamber()
-	var before := _controller.psychosis_total()
-	var shot := _controller.strike_shot()
-	check_eq(shot, {"charged": true, "carries": false, "outcome": DrumController.STRIKE_CURSED, "module": ModuleDb.NONE}, "§8в.11 the cursed shot")
-	check_near(_controller.psychosis_total() - before, 12.0, "§8в.11 +12 psychosis", 0.001)
-	check_eq(_glitches, [Glitches.TIER_BLIND] as Array[int], "§8в.11 the blindness")
-	check_eq(_cursed, [1.0] as Array[float], "the discharge at power 1")
-	# Rules §8яб.3 (task 23): every enemy in the frame (here no camera: all), 80, no push.
-	check_near(near.health.max_hp - near.health.hp, 80.0, "§8яб.3 80 at every enemy", 0.01)
-	check_near(far.health.max_hp - far.health.hp, 80.0, "§8яб.3 9 m off too: no radius", 0.01)
-	check(near.knockback_velocity().length() < 0.01, "§8яб.3 no push: a discharge, not a blast")
-	# Whatever psychosis is, the glitch is the blindness (§6 off in the loop).
-	_controller.add_psychosis(70.0, false)
-	_charge()
-	_controller.drum.hammer = _controller.drum.black_chamber()
-	Tuning.add_modifier(SOURCE, &"drum/cursed_power", Tuning.Op.SET, 2.0)
-	near.health.reset()
+	var hp := near.health.hp
 	_controller.strike_shot()
-	check_eq(_glitches, [Glitches.TIER_BLIND, Glitches.TIER_BLIND] as Array[int], "§8в.11 at 70+ still the blindness")
-	check_near(near.health.max_hp - near.health.hp, 160.0, "drum/cursed_power 2: 160", 0.01)
+	check_near(_controller.psychosis_total(), 0.0, "§8яу.7 a plain shot: no psychosis", 0.001)
+	check_near(hp - near.health.hp, 25.0, "control: «Импульс» plain 25", 0.01)
+	check_near(far.health.hp, far.health.max_hp, "control: 5.8 m off - out of its 5 m", 0.01)
+	_charge()
+	check_eq(_controller.strike_shot()["outcome"], DrumController.STRIKE_MISFIRE, "control: «Кинетик» misfires")
+	check_near(_controller.psychosis_total(), 0.0, "§8яу.4 a plain passive's misfire: none", 0.001)
+	check(_controller.drum.overclock(&"wave") and _controller.drum.overclock(&"kinetic"), "both overclocked now")
+	near.health.reset()
+	_charge()
+	_controller.strike_shot()
+	check_near(_controller.psychosis_total(), 10.0, "§8яу.4 an overclocked shot +10", 0.001)
+	check_near(near.health.max_hp - near.health.hp, 37.5, "§8яу.3 damage ×1.5: 37.5", 0.01)
+	check(far.health.hp < far.health.max_hp, "§8яу.3 area ×1.25: 6.25 m - 5.8 m off struck")
+	check_eq(_fired.back().get("overclocked", false), true, "§8яу.33 the shot told overclocked")
+	_charge()
+	_controller.strike_shot()
+	check_near(_controller.psychosis_total(), 20.0, "§8яу.4 an overclocked passive's misfire +10", 0.001)
 	return true
 
 
 ## §8в.10 with §8яд.1 (task 25): the fists glow in the next chamber's family's
 ## colour - «Импульс» teal, «Разрядник» amber - dim while the drum recharges;
-## a passive next never lights them; the cursed one violet; no fight, no glow.
+## a passive next never lights them; an overclocked one violet (§8яу.6); no fight, no glow.
 func test_the_fists_glow_by_what_the_strike_does() -> bool:
 	_stage([&"kinetic", &"chain"])
 	await physics_frames(2)
@@ -279,9 +329,10 @@ func test_the_fists_glow_by_what_the_strike_does() -> bool:
 	_controller.drum.hammer = posmod(chain + 1, _controller.drum.chamber_count())
 	if _controller.drum.module_at(_controller.drum.hammer) == &"kinetic":
 		check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "§8яд charged, a passive next: never lit")
-	_controller.drum.hammer = _controller.drum.black_chamber()
-	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.CURSED, "§8в.10 the cursed one")
-	check_eq(DrumLoop.glow_color(_controller), ChamberMark.VIOLET, "violet")
+	_controller.drum.overclock(&"chain")
+	_controller.drum.hammer = chain
+	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.OVERCLOCKED, "§8яу.6 an overclocked one next, charged")
+	check_eq(DrumLoop.glow_color(_controller), Palette.GLITCH, "§8яу.6 violet")
 	_controller.combat_active = false
 	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "no fight: no glow")
 	return true

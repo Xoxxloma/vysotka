@@ -1,16 +1,17 @@
 ## Performs a glitch of the drum: takes DrumController.glitch_cast and punishes
 ## the player by the tier the controller chose (psychosis at the moment of the shot).
-##   0 - blindness: the screen goes dark;
+##   0 - nothing (§8яу.1, task 50: the blindness is gone with the cursed chamber);
 ##   1 - a shock: exact damage past every defence that never kills, and a stun;
 ##   2 - the shock, and every enemy in the room is enraged.
-## Rules: docs/features/drum-brawl/design.md, section 6.
+## Rules: docs/features/drum-brawl/design.md, section 6. Since §8яу.1 no black
+## chamber fires a glitch: nothing emits glitch_cast - the node waits for the
+## lead's word (Stage.add_drum makes it) to go.
 class_name Glitches
 extends Node
 
 ## Keys this script owns. What the rage does to enemies (`glitch/enrage_speed`,
 ## `glitch/enrage_recovery`) belongs to Enemy.
 const TUNING: Dictionary[StringName, float] = {
-	&"glitch/blind_sec": 1.0,
 	&"glitch/shock_damage": 10.0,
 	&"glitch/shock_stun": 0.5,
 	&"glitch/enrage_sec": 5.0,
@@ -48,7 +49,6 @@ func setup(controller: DrumController, player: Node3D) -> void:
 ## Performs the glitch of `tier` now.
 func cast(tier: int) -> void:
 	if tier <= TIER_BLIND:
-		Events.blind_requested.emit(_tune(&"glitch/blind_sec"))
 		return
 	_shock()
 	if tier >= TIER_ENRAGE:

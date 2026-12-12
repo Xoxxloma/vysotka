@@ -1,11 +1,11 @@
 extends TestCase
-## The drum controller against docs/features/drum-brawl/design.md, sections 3, 5.5 and 6.
+## The drum controller against docs/features/drum-brawl/design.md, sections 3 and 5
+## (§8яу.1, task 50: no black chamber, its glitch and recharge).
 ## Time is moved with advance(), so nothing here depends on frames except the
 ## tests of the keys and of the pause.
 
 const ROULETTE := 0.0
 const REVOLVER := 1.0
-const BLACK := 6
 ## Section 3.3 and 3.11.
 ## The drum as it was (Q-15: the knobs' defaults; the presets put 6 and 1.5).
 const COOLDOWN := 10.0
@@ -48,7 +48,6 @@ class Recorder extends RefCounted:
 		Events.drum_changed.connect(_on_changed)
 		Events.psychosis_changed.connect(_on_psychosis)
 		controller.module_cast.connect(_on_module)
-		controller.glitch_cast.connect(_on_glitch)
 
 	func _on_fired(result: Dictionary) -> void:
 		fired.append(result)
@@ -119,7 +118,7 @@ func _fight(mode: float = ROULETTE, peek: bool = false, seed_value: int = 1) -> 
 	return controller
 
 
-## Enough fight time for the black chamber to load and the cooldown to end.
+## Enough fight time for the cooldown to end.
 func _wait_for_glitch(controller: DrumController) -> void:
 	controller.advance(40.0)
 
@@ -154,7 +153,8 @@ func test_knobs_are_registered_with_the_rules_numbers() -> bool:
 	]:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
 		check_near(Tuning.default_of(key), KNOBS[key], "`%s` default" % key)
-	check(Tuning.has_key(&"psychosis/per_glitch"), "the psychosis knobs are registered too")
+	check(Tuning.has_key(&"psychosis/glitch_mid"), "the psychosis knobs are registered too")
+	check(Tuning.has_key(&"overclock/damage"), "§8яу.3 the overclock's too")
 	_reset_knobs()
 	return true
 
@@ -167,7 +167,6 @@ func test_setup_starts_a_run() -> bool:
 	controller.setup(_rng(1))
 	var starters: Array[StringName] = [&"wave", &"chain", &"stim"]
 	check_eq(controller.drum.module_ids(), starters, "the starting drum")
-	check(not controller.drum.glitch_loaded, "the run starts with an empty black chamber")
 	check_near(controller.psychosis_total(), 9.0, "psychosis starts at the base of 9")
 	check_near(controller.psychosis_base(), 9.0, "base 9")
 	check_near(controller.psychosis_accumulated(), 0.0, "nothing accumulated")
@@ -226,26 +225,6 @@ func test_cooldown_after_a_misfire() -> bool:
 	check_eq(recorder.modules.size(), 0, "no module_cast on a misfire")
 	check_eq(recorder.tiers.size(), 0, "no glitch_cast on a misfire")
 	_check_cooldown(controller, recorder, COOLDOWN, "misfire")
-	_reset_knobs()
-	return true
-
-
-func test_cooldown_after_a_glitch() -> bool:
-	var controller := _fight(REVOLVER)
-	_wait_for_glitch(controller)
-	check(controller.drum.glitch_loaded, "the glitch is in the black chamber")
-	var recorder := Recorder.new(controller)
-	controller.drum.hammer = BLACK
-	check(controller.fire(), "the black chamber fires")
-	check_eq(recorder.fired[0]["outcome"], &"glitch", "a glitch")
-	check_eq(recorder.fired[0]["chamber"], BLACK, "from the black chamber")
-	check_eq(recorder.fired[0]["tier"], 0, "tier 0 at psychosis 9")
-	check_eq(recorder.captions, [["СБОЙ · слепота", &"glitch"]], "the caption says what the glitch of psychosis 9 does")
-	var tiers: Array[int] = [0]
-	check_eq(recorder.tiers, tiers, "glitch_cast(0) for Glitches")
-	check_eq(recorder.modules.size(), 0, "no module_cast on a glitch")
-	check(not controller.drum.glitch_loaded, "the glitch is spent")
-	_check_cooldown(controller, recorder, COOLDOWN, "glitch")
 	_reset_knobs()
 	return true
 
@@ -383,114 +362,13 @@ func test_timers_stand_without_enemies() -> bool:
 	var controller := _fight(REVOLVER)
 	var recorder := Recorder.new(controller)
 	controller.fire()
-	var recharge := controller.recharge_left()
 	controller.combat_active = false
 	controller.advance(100.0)
 	check_near(controller.cooldown_left(), COOLDOWN, "the cooldown stands in an empty room")
-	check_near(controller.recharge_left(), recharge, "the black chamber recharge stands too")
-	check(not controller.drum.glitch_loaded, "no glitch appeared")
 	check_eq(recorder.ready, 0, "the drum did not become ready")
 	controller.combat_active = true
 	controller.advance(4.0)
 	check_near(controller.cooldown_left(), COOLDOWN - 4.0, "with enemies the cooldown runs")
-	check_near(controller.recharge_left(), recharge - 4.0, "and the recharge")
-	_reset_knobs()
-	return true
-
-
-func test_black_chamber_recharge_from_the_start_of_the_run() -> bool:
-	# Section 5.5: 30 s at 0, 8 s at 100, linear; psychosis 9 at the start: 28.02 s.
-	var controller := _fight(REVOLVER)
-	var recorder := Recorder.new(controller)
-	check_near(controller.recharge_total(), 28.02, "28.02 s at the starting psychosis of 9")
-	# Psychosis grows right away: the running recharge keeps its time.
-	controller.add_psychosis(91.0)
-	check_near(controller.psychosis_total(), 100.0, "psychosis is 100 now")
-	controller.advance(27.9)
-	check(not controller.drum.glitch_loaded, "no glitch at 27.9 s")
-	var changed := recorder.changed
-	controller.advance(0.2)
-	check(controller.drum.glitch_loaded, "the glitch appears at 28.02 s")
-	check_eq(recorder.changed, changed + 1, "the widget is told")
-	check_near(controller.recharge_left(), 0.0, "nothing left to recharge")
-	controller.advance(200.0)
-	check(controller.drum.glitch_loaded, "the glitch waits")
-	check_near(controller.recharge_left(), 0.0, "and no second one is on its way")
-	_reset_knobs()
-	return true
-
-
-func test_recharge_after_a_glitch_goes_by_psychosis_then() -> bool:
-	var controller := _fight(REVOLVER)
-	_wait_for_glitch(controller)
-	controller.add_psychosis(29.0)
-	check_near(controller.psychosis_total(), 38.0, "psychosis 38 before the glitch")
-	controller.drum.hammer = BLACK
-	controller.fire()
-	# The glitch added 12: the recharge starts at 50, the middle of the scale.
-	check_near(controller.psychosis_total(), 50.0, "psychosis 50 after the glitch")
-	check_near(controller.recharge_total(), 19.0, "19 s at psychosis 50")
-	check_near(controller.recharge_left(), 19.0, "the recharge has just started")
-	controller.relieve_rest()
-	check_near(controller.psychosis_total(), 25.0, "psychosis fell to 25")
-	controller.advance(18.9)
-	check(not controller.drum.glitch_loaded, "no glitch at 18.9 s")
-	controller.advance(0.2)
-	check(controller.drum.glitch_loaded, "the glitch is back at 19 s, whatever psychosis did meanwhile")
-	_reset_knobs()
-	return true
-
-
-func test_recharge_is_8_seconds_at_full_psychosis() -> bool:
-	var controller := _fight(REVOLVER)
-	_wait_for_glitch(controller)
-	controller.add_psychosis(91.0)
-	controller.drum.hammer = BLACK
-	controller.fire()
-	check_near(controller.psychosis_total(), 100.0, "psychosis 100")
-	check_near(controller.recharge_total(), 8.0, "8 s at 100")
-	controller.advance(7.9)
-	check(not controller.drum.glitch_loaded, "no glitch at 7.9 s")
-	controller.advance(0.2)
-	check(controller.drum.glitch_loaded, "the glitch is back at 8 s")
-	_reset_knobs()
-	return true
-
-
-func test_dry_click_keeps_the_glitch_and_the_recharge() -> bool:
-	var controller := _fight(REVOLVER)
-	_wait_for_glitch(controller)
-	controller.drum.hammer = BLACK
-	var recorder := Recorder.new(controller)
-	check(controller.dry_click(), "the black chamber is skipped")
-	check_eq(recorder.fired[0]["content"], &"glitch", "the glitch was under the hammer")
-	check(controller.drum.glitch_loaded, "the glitch stays")
-	check_near(controller.recharge_left(), 0.0, "no new recharge")
-	check_near(controller.psychosis_total(), 9.0, "a skipped glitch adds no psychosis")
-	check_eq(recorder.tiers.size(), 0, "and casts nothing")
-	_reset_knobs()
-	return true
-
-
-func test_tier_is_taken_before_the_glitch_adds_psychosis() -> bool:
-	# Start at 9 + 25 = 34. Glitches come at 34, 46, 58, 70: tiers 0, 1, 1, 2.
-	var controller := _controller(REVOLVER)
-	Tuning.set_value(&"psychosis/start_accumulated", 25.0)
-	controller.setup(_rng(1))
-	controller.combat_active = true
-	var recorder := Recorder.new(controller)
-	check_near(controller.psychosis_total(), 34.0, "the session starts at 34")
-	var before: Array[float] = [34.0, 46.0, 58.0, 70.0]
-	var expected: Array[int] = [0, 1, 1, 2]
-	for i in expected.size():
-		_wait_for_glitch(controller)
-		check_near(controller.psychosis_total(), before[i], "glitch %d comes at psychosis %s" % [i + 1, before[i]])
-		controller.drum.hammer = BLACK
-		check(controller.fire(), "glitch %d fires" % (i + 1))
-		check_eq(recorder.fired[i]["outcome"], &"glitch", "shot %d is a glitch" % (i + 1))
-		check_eq(recorder.fired[i]["tier"], expected[i], "glitch %d: the tier in Events.drum_fired" % (i + 1))
-		check_near(controller.psychosis_total(), before[i] + 12.0, "glitch %d adds 12 afterwards" % (i + 1))
-	check_eq(recorder.tiers, expected, "glitch_cast carried the same tiers")
 	_reset_knobs()
 	return true
 
@@ -513,18 +391,6 @@ func test_psychosis_modifiers_on_both_keys() -> bool:
 	check_near(controller.psychosis_total(), 83.0, "a handmade module adds 8 to the base")
 	check_near(Tuning.f(DAMAGE_KEY, 1.0), 1.415, "damage follows the install")
 	check_near(PlayerDamage.scale(), 1.415, "and it is what the player's hits are scaled by")
-	_reset_knobs()
-	return true
-
-
-func test_glitch_changes_the_modifiers() -> bool:
-	var controller := _fight(REVOLVER)
-	_wait_for_glitch(controller)
-	controller.drum.hammer = BLACK
-	controller.fire()
-	check_near(controller.psychosis_total(), 21.0, "9 + 12 after the glitch")
-	check_near(Tuning.f(DAMAGE_KEY, 1.0), 1.105, "damage x1.105 at 21")
-	check_near(Tuning.f(DAMAGE_TAKEN_KEY, 1.0), 1.0 / 1.105, "incoming / 1.105 at 21")
 	_reset_knobs()
 	return true
 
@@ -566,7 +432,7 @@ func test_install_refits_psychosis() -> bool:
 	controller.add_psychosis(500.0)
 	var recorder := Recorder.new(controller)
 	check(controller.can_install(1, &"heartburst"), "an empty chamber takes the module")
-	check(not controller.can_install(BLACK, &"heartburst"), "the black chamber does not")
+	check(not controller.can_install(6, &"heartburst"), "§8яу.1 no seventh chamber")
 	check(not controller.can_install(1, &"wave"), "a module already in the drum is refused")
 	check_eq(controller.install(1, &"heartburst"), &"", "an empty chamber gives nothing back")
 	check_near(controller.psychosis_base(), 17.0, "the base is 17 at once")
@@ -603,10 +469,6 @@ func test_drum_switched_off() -> bool:
 	check(not Tuning.has_modifiers(DAMAGE_KEY), "no modifier on the damage key")
 	check(not Tuning.has_modifiers(DAMAGE_TAKEN_KEY), "no modifier on the incoming damage key")
 	check_near(Tuning.f(DAMAGE_KEY, 1.0), 1.0, "plain damage")
-	var recharge := controller.recharge_left()
-	controller.advance(100.0)
-	check_near(controller.recharge_left(), recharge, "the black chamber does not recharge")
-	check(not controller.drum.glitch_loaded, "no glitch appears")
 	_reset_knobs()
 	return true
 
@@ -671,7 +533,7 @@ func test_misfire_tax_knob_reaches_the_drum() -> bool:
 func test_forecast_follows_mode_and_peek() -> bool:
 	var controller := _fight(ROULETTE)
 	check(not controller.forecast()["exact"], "roulette: only the share")
-	check_near(controller.forecast()["chance"], 4.0 / 7.0, "3 empty + the black one of 7")
+	check_near(controller.forecast()["chance"], 3.0 / 6.0, "§8яу.1 3 empty of 6")
 	Tuning.set_value(&"drum/mode", REVOLVER)
 	check(not controller.forecast()["exact"], "revolver without peeking: still the share")
 	check(not controller.hammer_visible(), "and no hammer")
@@ -737,18 +599,12 @@ func test_node_stands_while_the_tree_is_paused() -> bool:
 	return true
 
 
-func test_captions_say_why_a_shot_misfired_and_what_a_glitch_does() -> bool:
+func test_captions_say_why_a_shot_misfired() -> bool:
 	# Rules, section 10.5.
 	check_eq(DrumController.shot_caption({"outcome": &"misfire", "module": &"", "chamber": 1}),
 		"ОСЕЧКА · пусто", "an empty chamber")
-	check_eq(DrumController.shot_caption({"outcome": &"misfire", "module": &"", "chamber": BLACK}),
-		"ОСЕЧКА · пусто", "the black chamber with no glitch is empty too")
 	check_eq(DrumController.shot_caption({"outcome": &"misfire", "module": &"rage", "chamber": 3}),
 		"ОСЕЧКА · Ярость", "the tax names the module that misfired")
-	var names: Array[String] = ["СБОЙ · слепота", "СБОЙ · ток", "СБОЙ · ток + ярость"]
-	for tier in 3:
-		check_eq(DrumController.shot_caption({"outcome": &"glitch", "module": &"", "chamber": BLACK, "tier": tier}),
-			names[tier], "a glitch of tier %d" % tier)
 	check_eq(DrumController.shot_caption({"outcome": &"module", "module": &"chain", "chamber": 2}),
 		"Разрядник", "a module that went off is named")
 	# A real misfire by the tax: 100 % for one strong module.
@@ -759,13 +615,6 @@ func test_captions_say_why_a_shot_misfired_and_what_a_glitch_does() -> bool:
 	controller.drum.hammer = 1
 	check(controller.fire(), "the uppercut is fired")
 	check_eq(recorder.captions, [["ОСЕЧКА · Апперкот", &"misfire"]], "and misfires by the tax")
-	# A real glitch at psychosis 9 + 61 = 70: shock and enraged enemies.
-	controller.advance(COOLDOWN + 0.1)
-	controller.add_psychosis(61.0)
-	_wait_for_glitch(controller)
-	controller.drum.hammer = BLACK
-	check(controller.fire(), "the black chamber fires")
-	check_eq(recorder.captions[1], ["СБОЙ · ток + ярость", &"glitch"], "the glitch of psychosis 70")
 	_reset_knobs()
 	return true
 

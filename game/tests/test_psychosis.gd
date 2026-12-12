@@ -1,5 +1,6 @@
 extends TestCase
-## The psychosis model against docs/features/drum-brawl/design.md, sections 5 and 6.
+## The psychosis model against docs/features/drum-brawl/design.md, section 5 (§8яу.1:
+## no glitches of a black chamber, their tiers and recharge).
 ## Numbers are the starting values of the rules; the tests run on default Tuning.
 
 const NO_MODULES: Array[StringName] = []
@@ -33,9 +34,6 @@ func test_knob_defaults_are_the_rules_numbers() -> bool:
 		# §8яа.1 (task 22): no base of the modules - psychosis is the shots'.
 		&"psychosis/base_normal": 0.0,
 		&"psychosis/base_handmade": 0.0,
-		&"psychosis/per_glitch": 12.0,
-		&"psychosis/black_recharge_low": 30.0,
-		&"psychosis/black_recharge_high": 8.0,
 		&"psychosis/glitch_mid": 40.0,
 		&"psychosis/glitch_high": 70.0,
 		# Rules §8д.21, Numbers (fed4dcc): 0 with the loop; 0.5 stays the old presets'.
@@ -97,25 +95,15 @@ func test_total_is_base_plus_accumulated() -> bool:
 	return true
 
 
-func test_every_glitch_adds_12() -> bool:
-	var psychosis := Psychosis.new()
-	psychosis.setup(STARTERS)
-	check_near(psychosis.add_glitch(STARTERS), 12.0, "a glitch adds 12")
-	check_near(psychosis.add_glitch(STARTERS), 12.0, "and the next one 12 more")
-	check_near(psychosis.accumulated, 24.0, "24 accumulated")
-	check_near(psychosis.total(STARTERS), 33.0, "9 + 24")
-	return true
-
-
 func test_accumulated_stops_at_100_minus_base() -> bool:
 	var psychosis := Psychosis.new()
 	psychosis.setup(STARTERS)
 	check_near(Psychosis.accumulated_cap(STARTERS), 91.0, "the cap with a base of 9")
 	var added := 0.0
 	for i in 7:
-		added += psychosis.add_glitch(STARTERS)
-	check_near(psychosis.accumulated, 84.0, "seven glitches fit: 84")
-	check_near(psychosis.add_glitch(STARTERS), 7.0, "the eighth adds only what is left")
+		added += psychosis.add(12.0, STARTERS)
+	check_near(psychosis.accumulated, 84.0, "seven twelves fit: 84")
+	check_near(psychosis.add(12.0, STARTERS), 7.0, "the eighth adds only what is left")
 	check_near(psychosis.accumulated, 91.0, "accumulated stops at 100 - 9")
 	check_near(psychosis.total(STARTERS), 100.0, "psychosis is 100")
 	check_near(psychosis.add(50.0, STARTERS), 0.0, "nothing more fits")
@@ -195,41 +183,3 @@ func test_damage_scales() -> bool:
 	return true
 
 
-func test_glitch_tiers() -> bool:
-	check_eq(_at(0.0).tier(NO_MODULES), 0, "0: blindness")
-	check_eq(_at(39.0).tier(NO_MODULES), 0, "39: still blindness")
-	check_eq(_at(40.0).tier(NO_MODULES), 1, "40: shock")
-	check_eq(_at(69.0).tier(NO_MODULES), 1, "69: still shock")
-	check_eq(_at(70.0).tier(NO_MODULES), 2, "70: shock and enraged enemies")
-	check_eq(_at(100.0).tier(NO_MODULES), 2, "100: the same")
-	# The base counts: 9 + 31 = 40.
-	var psychosis := Psychosis.new()
-	psychosis.setup(STARTERS)
-	psychosis.add(30.0, STARTERS)
-	check_eq(psychosis.tier(STARTERS), 0, "9 + 30 = 39 is the low tier")
-	psychosis.add(1.0, STARTERS)
-	check_eq(psychosis.tier(STARTERS), 1, "9 + 31 = 40 is the middle tier")
-	return true
-
-
-func test_tier_is_taken_before_the_glitch_adds() -> bool:
-	# Section 6: severity by psychosis at the moment of the shot, +12 after.
-	var psychosis := _at(30.0)
-	check_eq(psychosis.tier(NO_MODULES), 0, "the glitch at 30 is the mild one")
-	psychosis.add_glitch(NO_MODULES)
-	check_eq(psychosis.tier(NO_MODULES), 1, "and the next one, at 42, is the shock")
-	return true
-
-
-func test_black_chamber_recharge_time() -> bool:
-	check_near(_at(0.0).recharge_time(NO_MODULES), 30.0, "30 s at 0")
-	check_near(_at(100.0).recharge_time(NO_MODULES), 8.0, "8 s at 100")
-	check_near(_at(50.0).recharge_time(NO_MODULES), 19.0, "19 s in the middle")
-	check_near(_at(25.0).recharge_time(NO_MODULES), 24.5, "24.5 s at 25")
-	check_near(_at(75.0).recharge_time(NO_MODULES), 13.5, "13.5 s at 75")
-	var psychosis := Psychosis.new()
-	psychosis.setup(STARTERS)
-	check_near(psychosis.recharge_time(STARTERS), 30.0 - 22.0 * 0.09, "28.02 s at the starting 9")
-	psychosis.add(500.0, STARTERS)
-	check_near(psychosis.recharge_time(STARTERS), 8.0, "8 s with the scale full")
-	return true

@@ -5,8 +5,7 @@
 ## bottom right (PsychosisArc) - and a plate of numbers under it (the health, the
 ## armour, the dashes, the psychosis, the ampoules); the casing's marks and the
 ## other marks right of the plate. The room line at the top centre, the controls
-## hint, the dark of the blindness glitch over all of it and the shot caption over
-## the dark. It shows what it is told through its methods (RunOverlay feeds it
+## hint and the shot caption over all of it (§8яу.1: no blindness's dark). It shows what it is told through its methods (RunOverlay feeds it
 ## from game events); only the charging dash's share is read each frame.
 ## Rules §8к.8 (task 16): in the shelter none of the game's interface - no
 ## health, dash, psychosis, drum or controls hint (set_shelter); the room line
@@ -87,7 +86,6 @@ const CARRIED_TITLE := &"HUD_CARRIED"
 var drum_widget: DrumWidget
 var psychosis_bar: PsychosisBar
 var shot_caption: ShotCaption
-var blind_overlay: BlindOverlay
 
 var _health_bar: ProgressBar
 ## Rules §8як.8 (task 27, hud_B4): the dial, its dash arcs, the plate's cells.
@@ -785,12 +783,8 @@ func _build_drum() -> void:
 	rows.add_child(drum_widget)
 
 
-## Last children, so they draw over the rest: the dark hides the HUD too, and
-## the caption stays readable in the dark (a glitch always says that it is one).
+## The last child, so it draws over the rest: the shot's caption.
 func _build_glitch_layers() -> void:
-	blind_overlay = BlindOverlay.new()
-	blind_overlay.name = "BlindOverlay"
-	add_child(blind_overlay)
 	shot_caption = ShotCaption.new()
 	shot_caption.name = "ShotCaption"
 	add_child(shot_caption)

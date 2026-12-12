@@ -96,7 +96,6 @@ func _dummy(at: Vector3) -> Dummy:
 func test_knobs_are_the_numbers_of_the_rules() -> bool:
 	_stage()
 	var rules: Dictionary[StringName, float] = {
-		&"glitch/blind_sec": 1.0,
 		&"glitch/shock_damage": 10.0,
 		&"glitch/shock_stun": 0.5,
 		&"glitch/enrage_sec": 5.0,
@@ -108,12 +107,12 @@ func test_knobs_are_the_numbers_of_the_rules() -> bool:
 	return true
 
 
-func test_low_tier_is_blindness_for_a_second() -> bool:
+## §8яу.1 (task 50): the blindness is gone with the cursed chamber - tier 0 does nothing.
+func test_low_tier_is_no_blindness_any_more() -> bool:
 	_stage()
 	var enemy := _dummy(Vector3(0.0, 0.0, -3.0))
 	_glitches.cast(0)
-	var one_second: Array[float] = [1.0]
-	check_eq(_blinds, one_second, "the screen is asked to go dark for 1 s")
+	check(_blinds.is_empty(), "§8яу.1 no dark asked")
 	check_near(_player.health.hp, 100.0, "blindness does not hurt")
 	check(not _player.is_stunned(), "nor stun")
 	check_eq(_player_hits.size(), 0, "the player was not hit")
@@ -238,52 +237,6 @@ func test_a_dead_player_is_not_shocked() -> bool:
 	check_eq(_player_hits.size(), 0, "no hit on a dead player")
 	check_eq(_stuns.size(), 0, "no stun either")
 	check(enemy.is_enraged(), "the enemies are enraged all the same")
-	_finish()
-	return true
-
-
-func test_glitch_from_the_drum_at_low_psychosis_blinds() -> bool:
-	_stage(true)
-	var overlay := BlindOverlay.new()
-	add_node(overlay)
-	Tuning.set_value(&"drum/mode", 1.0)
-	_controller.advance(40.0)
-	check(_controller.drum.glitch_loaded, "a glitch is in the black chamber")
-	_controller.drum.hammer = BLACK
-	check(_controller.fire(), "the black chamber fires")
-	var one_second: Array[float] = [1.0]
-	check_eq(_blinds, one_second, "psychosis 9: blindness")
-	check(overlay.visible, "the screen is dark")
-	check_near(_player.health.hp, 100.0, "no damage")
-	check_near(_controller.psychosis_total(), 21.0, "+12 psychosis")
-	overlay.advance(1.1)
-	check(not overlay.visible, "the dark is gone after 1 s")
-	_finish()
-	return true
-
-
-func test_glitch_from_the_drum_follows_psychosis() -> bool:
-	_stage(true)
-	var enemy := _dummy(Vector3(0.0, 0.0, -3.0))
-	Tuning.set_value(&"drum/mode", 1.0)
-	# 9 + 36 = 45: the middle tier.
-	_controller.add_psychosis(36.0)
-	_controller.advance(40.0)
-	_controller.drum.hammer = BLACK
-	_controller.fire()
-	check_near(_player.health.hp, 90.0, "psychosis 45: the shock")
-	check(_player.is_stunned(), "and the stun")
-	check(not enemy.is_enraged(), "enemies stay calm")
-	check_eq(_blinds.size(), 0, "no blindness")
-	check_near(_controller.psychosis_total(), 57.0, "+12 psychosis")
-	# 57 + 13 = 70: the high tier.
-	_controller.add_psychosis(13.0)
-	_controller.advance(40.0)
-	_controller.drum.hammer = BLACK
-	_controller.fire()
-	check_near(_player.health.hp, 80.0, "psychosis 70: the shock again")
-	check(enemy.is_enraged(), "and the enemies are enraged")
-	check_near(_controller.psychosis_total(), 82.0, "+12 psychosis")
 	_finish()
 	return true
 

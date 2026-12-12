@@ -35,7 +35,7 @@ const PRESET_KEY := &"drum/preset"
 ## Events.guard_broken: which guard, and what broke it.
 const ARMOR := &"armor"
 const SHIELD := &"shield"
-## A shot of the drum touched it (a module's damage, push or stun; the cursed blast).
+## A shot of the drum touched it (a module's damage, push or stun; a screen's discharge).
 const CAUSE_SHOT := &"shot"
 ## Knocked by the hero into a hazard, an edge or a pit (the armour).
 const CAUSE_HAZARD := &"hazard"

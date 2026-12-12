@@ -35,8 +35,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"host/copy_speed": 5.0,
 	## After its dash it stands this long (the hero's window).
 	&"host/copy_dash_window": 1.0,
-	## §8яе.3: its cursed shot - its own glitch: it stands this long (a window against it).
-	&"host/cursed_stand": 1.5,
 	## §8яе.4-5 (slice C): the lie's chance while an antenna stands; the strong strikes an antenna takes.
 	&"host/fake_chance": 0.35,
 	&"host/antenna_hits": 3.0,

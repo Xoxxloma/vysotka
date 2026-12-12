@@ -152,7 +152,7 @@ func test_the_drum_wears_its_icons() -> bool:
 		check(letters.text.is_empty(), "%s: no letters under its icon" % look)
 		check(not widget.chamber_text(0).is_empty(), "control: its letters still known")
 		check_eq(widget.chamber_icon(1), ChamberIcon.EMPTY_ID, "%s: an empty one's dashed circle" % look)
-		check_eq(widget.chamber_icon(6), ChamberIcon.SEALED_ID, "%s: the sealed one's padlock" % look)
+		check_eq(widget.chamber_count(), 6, "§8яу.1 %s: six chambers, no cursed one" % look)
 		widget.queue_free()
 		await frames(1)
 	var widget := DrumWidget.new()
@@ -167,13 +167,11 @@ func test_the_drum_wears_its_icons() -> bool:
 	await frames(1)
 	check_eq(widget.chamber_icon(1), &"kinetic", "task 30: a passive one's icon")
 	check_eq(widget.dial_kind(1), ChamberIcon.PASSIVE, "control: passive")
-	check_eq(widget.chamber_icon(6), ChamberIcon.CURSED_ID, "task 30: opened - the broken gear")
 	check_eq(widget.chamber_icon(3), &"", "a trophy keeps its letters")
 	var trophy_letters := widget.chamber_node(3).get_node(^"Letters") as Label
 	check(not trophy_letters.text.is_empty(), "the trophy's letters shown")
 	widget.advance(0.5)
 	await frames(1)
-	check(true, "the cursed one's flicker drawn")
 	_after()
 	return true
 

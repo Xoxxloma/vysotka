@@ -188,11 +188,10 @@ func _ready() -> void:
 	_listen_enemies()
 
 
-## The clock of the books; the cursed loop and psychosis on the buses (task 11).
+## The clock of the books; psychosis on the buses (task 11).
 func _process(delta: float) -> void:
 	_clock += delta
 	_bind_hero_and_drum()
-	files.set_loop(_cursed_next())
 	# §13.4 (the author's mix): the ambience's loops under a fight.
 	files.set_fight(is_instance_valid(_drum) and _drum.combat_active)
 	var total := _drum.psychosis_total() if is_instance_valid(_drum) and _drum.psychosis_shown() else 0.0
@@ -505,6 +504,8 @@ func _bind_hero_and_drum() -> void:
 		if _effects != null and not _effects.core_blasted.is_connected(_on_core_blasted):
 			_effects.core_blasted.connect(_on_core_blasted)
 			_effects.throw_landed.connect(_on_throw_landed)
+			# Rules §8яб.3 (§8яу.18-19): a screen's discharge - the cursed shot's sound, as it was.
+			_effects.screen_discharged.connect(files.play.bind(&"cursed_shot", Vector3.INF))
 
 
 ## Rules §8яб.8 (task 23): the sound of module `module`'s shot - its own in the
@@ -532,15 +533,6 @@ func _on_core_blasted(_at: Vector3) -> void:
 	files.play(&"synth_blast")
 
 
-## Rules §13.8: the cursed chamber is under the hammer, open, in a fight.
-func _cursed_next() -> bool:
-	if not is_instance_valid(_drum) or not _drum.is_enabled() or not _drum.combat_active:
-		return false
-	if not DrumPresets.has_cursed(_drum.preset()) or _drum.is_legacy() or _drum.drum.sealed:
-		return false
-	return _drum.drum.shot_chamber(_drum.skip_empty()) == _drum.drum.black_chamber()
-
-
 func _on_player_hit(hit: HitInfo) -> void:
 	play(&"player_hit")
 	# Task 47.7 (No. 103): a blow known by its tag, where its maker stands.
@@ -566,6 +558,9 @@ func _on_player_stunned(_seconds: float) -> void:
 func _on_drum_fired(result: Dictionary) -> void:
 	if result.get("outcome", &"") == &"step":
 		_step_frame = Engine.get_physics_frames()
+	# §8яу.12 (task 50): Q spins the drum before its shot - Q's sound with the shot's.
+	if result.get("via", &"") == DrumController.VIA_Q:
+		files.play(&"q_spin")
 	match result.get("outcome", &""):
 		&"module":
 			play(&"drum_module")
@@ -573,9 +568,6 @@ func _on_drum_fired(result: Dictionary) -> void:
 		&"misfire":
 			play(&"drum_misfire")
 			files.play(&"misfire")
-		&"glitch":
-			play(&"drum_glitch")
-			files.play(&"cursed_shot")
 		&"skip", &"step":
 			play(&"drum_skip")
 			files.play(&"q_spin")

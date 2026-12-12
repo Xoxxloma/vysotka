@@ -2,8 +2,8 @@
 ## ячейку - там рисуется старый барабан со старым виженом»; the lead's [РЕШЕНИЕ]):
 ## the drum on the choice of a chamber and on the reorder drawn as the HUD's dial -
 ## each chamber the kind the dial draws it as (DialChamber.kind_of against
-## DrumWidget.dial_kind of the same drum: active, passive, empty, the cursed one
-## sealed and open), in the dial's colours; both screens drawn with it, open.
+## DrumWidget.dial_kind of the same drum: active, passive, empty; §8яу.1 no cursed
+## one), in the dial's colours; both screens drawn with it, open.
 extends TestCase
 
 const DIAL := preload("res://ui/dial_chamber.gd")
@@ -12,8 +12,6 @@ const KNOBS: Dictionary[StringName, float] = {
 	&"drum/cooldown": 6.0,
 	&"drum/enabled": 1.0,
 	&"drum/empty_mode": 0.0,
-	&"drum/cursed_always": 1.0,
-	&"drum/cursed_unseal": 3.0,
 	&"drum/misfire_per_strong": 0.0,
 	&"psychosis/start_accumulated": 0.0,
 }
@@ -67,11 +65,11 @@ func test_the_screens_chambers_are_the_dial_s() -> bool:
 	controller.install(1, &"kinetic")
 	_as_the_dial(controller, widget, seen, "a passive one in 2")
 	controller.install(2, &"chain")
-	_as_the_dial(controller, widget, seen, "three in: the cursed one open")
+	_as_the_dial(controller, widget, seen, "three in")
 	# A trophy (§8щ.4): its chamber's kind, the gear its card's - the frames' drum had it.
 	controller.install(3, &"counter_plan")
 	_as_the_dial(controller, widget, seen, "a passive trophy in 4")
-	for kind: StringName in [&"active", &"passive", &"empty", &"sealed", &"cursed"]:
+	for kind: StringName in [&"active", &"passive", &"empty"]:
 		check(int(seen.get(kind, 0)) > 0, "control: a chamber %s seen" % kind)
 	# The dial's colours, not the cards' frames.
 	check_eq(DrumWidget.DIAL_ACTIVE, Color("#2e7875"), "§8як.8 an active chamber #2E7875")

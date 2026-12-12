@@ -81,11 +81,15 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 			return
 
 
-## Rules §8б.7-9: the container opened - the augmentations offered, in which room.
+## Rules §8б.7-9: the container opened - the augmentations offered, in which room;
+## §8яу.33 (task 50): those of them overclocked.
 func _on_augment_offered(ids: Array[StringName]) -> void:
 	if l._tier.is_empty():
 		return
-	(l._tier["choices"] as Array).append(_choice_item("augment", ids))
+	var item := _choice_item("augment", ids)
+	var hot: Variant = l._director.call(&"offered_overclocked") if l._director != null and l._director.has_method(&"offered_overclocked") else []
+	item["overclocked"] = (hot as Array).map(func(id: Variant) -> String: return String(id))
+	(l._tier["choices"] as Array).append(item)
 	l._choice_since = l._wall_now()
 
 

@@ -4,6 +4,8 @@ extends Node
 
 ## §8ш.2: the resident stands on free floor this wide round him.
 const RESIDENT_CLEAR := 1.0
+## Rules §8яу.5 (task 50): the cards of a deal's augmentations overclocked by its chance.
+const OVERCLOCK := preload("res://drum/overclock.gd")
 ## §8ш.7: the stray thing's line after its leak.
 const STRAY_AFTER_SEC := 0.5
 
@@ -297,7 +299,9 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			var ids: Array[StringName] = []
 			while ids.size() < roundi(ResidentEvents.tuned(&"event/radio/wave_choice")) and not passives.is_empty():
 				ids.append(passives.pop_at(rng.randi_range(0, passives.size() - 1)))
-			_offer_event_augments(ids, false)
+			# §8яу.5: a choice of augmentations - each card overclocked by the chance.
+			var chance := d._rewards_part.overclock_chance()
+			_offer_event_augments(ids, false, OVERCLOCK.roll(ids, chance, rng) if chance > 0.0 else ([] as Array[StringName]))
 		[ResidentEvents.GRANNY, &"opt_1"]:
 			_event_pay_hp(ResidentEvents.tuned(&"event/granny/hp"), info)
 			var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks)
@@ -308,9 +312,10 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 				d.get_tree().paused = true
 				d.upgrade_offered.emit(ids.duplicate())
 		[ResidentEvents.STOREKEEPER, &"opt_1"]:
-			var ids := Augments.draw_offer(d._drum.drum, d._drum.unseal_at(), d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run))
+			var hot: Array[StringName] = []
+			var ids := Augments.draw_offer(d._drum.drum, 0, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), d._rewards_part.overclock_chance(), hot)
 			d._augments_drawn += 1
-			_offer_event_augments(ids, true)
+			_offer_event_augments(ids, true, hot)
 		[ResidentEvents.OFF_SHIFT, &"opt_1"]:
 			d._reorder_free = true
 			d.reorder_offered.emit()
@@ -396,12 +401,14 @@ func _foreman_prize() -> void:
 
 
 ## §8ш.3: a choice of augmentations `ids` from a deal (the radio's, the
-## storekeeper's - `swap`: into a chamber holding one, nothing for the old one).
-func _offer_event_augments(ids: Array[StringName], swap: bool) -> void:
+## storekeeper's - `swap`: into a chamber holding one, nothing for the old one);
+## `hot` those of it drawn overclocked (§8яу.5).
+func _offer_event_augments(ids: Array[StringName], swap: bool, hot: Array[StringName]) -> void:
 	if ids.is_empty() or d._drum == null:
 		return
 	d._augment_swap = swap
 	d._augment_offer = ids
+	d._augment_overclocked = hot
 	d._set_state(RunDirector.State.CHOOSE)
 	d.get_tree().paused = true
 	d.augment_offered.emit(ids.duplicate())

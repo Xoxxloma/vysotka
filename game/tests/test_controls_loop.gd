@@ -1,6 +1,6 @@
 ## Rules §8д.20-21 (task 13): the drum's loop is the code's default - the game with
 ## no config (the author's frames, the editor) names its controls as his build:
-## «ПКМ — сильный удар / выстрел» (RT), «Q — провернуть камору» (LB); no grab, no
+## «ПКМ — сильный удар / выстрел» (RT), «Q — случайный выстрел» (LB; §8яу.12, the author's name, task 50); no grab, no
 ## F, no R, no «ЗАХВАТ» bar, no «осечка N %». No pins here: the code's defaults.
 extends TestCase
 
@@ -25,7 +25,7 @@ func test_the_pause_names_the_loop_s_controls() -> bool:
 		var button := "RT" if gamepad else "ПКМ"
 		var turn := "LB" if gamepad else "Q"
 		check(text.contains("%s — сильный удар / выстрел" % button), "§8д.20 the pause: %s — сильный удар / выстрел\n%s" % [button, text])
-		check(text.contains("%s — провернуть камору" % turn), "§8д.20 the pause: %s — провернуть камору" % turn)
+		check(text.contains("%s — случайный выстрел" % turn), "§8д.20 the pause: %s — случайный выстрел" % turn)
 		check(not text.contains("захват"), "no grab in the pause")
 		check(not text.contains("выстрел барабана") and not text.contains("прокрутка"), "no F, no R in the loop")
 	return true
@@ -44,7 +44,7 @@ func test_the_hud_of_the_game_names_the_loop_s_controls() -> bool:
 		return true
 	var text := hud.get_controls_text()
 	check(text.contains("ПКМ — сильный удар / выстрел"), "§8д.20 the HUD: ПКМ — сильный удар / выстрел\n%s" % text)
-	check(text.contains("Q — провернуть камору"), "§8д.20 the HUD: Q — провернуть камору")
+	check(text.contains("Q — случайный выстрел"), "§8д.20 the HUD: Q — случайный выстрел")
 	check(not text.contains("захват") and not text.contains("F —"), "no grab, no F")
 	check(hud.get_grab_readiness() < 0.0, "§8д.20 no «ЗАХВАТ» bar")
 	var widget := main.find_child("DrumWidget", true, false) as DrumWidget

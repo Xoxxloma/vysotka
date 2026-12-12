@@ -22,6 +22,8 @@ const CAPTION_AUGMENT_SCRAP := &"RUN_CAPTION_AUGMENT_SCRAP"
 const CAPTION_RUNG := &"RUN_CAPTION_RUNG"
 ## Rules §8щ: a trophy put in; the door out with the trophy still lying (once).
 const CAPTION_TROPHY := &"RUN_CAPTION_TROPHY"
+## Rules §8яу.2-5 (task 50): the overclock's chance of a card.
+const OVERCLOCK := preload("res://drum/overclock.gd")
 
 var d: RunDirector
 
@@ -209,7 +211,8 @@ func tier_scrap(value: float) -> float:
 func _give_scaled_scrap(scrap: int, scale: float) -> void:
 	var amount := floori(float(scrap) * scale + 0.5)
 	d._add_scrap(amount)
-	var times := ("%.1f" % scale).trim_suffix(".0").replace(".", ",")
+	# §8яу.10: two places for ×1,25 (1,5 and 2 as they were).
+	var times := ("%.2f" % scale).rstrip("0").trim_suffix(".").replace(".", ",")
 	Events.caption_requested.emit(Strings.of(CAPTION_SCRAP_SCALED) % [times, amount], RunDirector.CAPTION_KIND)
 	Events.reward_taken.emit(TierRewards.SCRAP, float(amount))
 
@@ -411,8 +414,28 @@ func offered_augments() -> Array[StringName]:
 	return out
 
 
+## Rules §8яу.5 (task 50): those of the offer drawn overclocked (CHOOSE); empty outside it.
+func offered_overclocked() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if d.state == RunDirector.State.CHOOSE:
+		out.append_array(d._augment_overclocked.filter(func(id: StringName) -> bool: return d._augment_offer.has(id)))
+	return out
+
+
+## Rules §8яу.5: the chance a card of an augmentation's choice in the room now comes
+## overclocked - by the tier, more in a risky room (Overclock.chance): the flats'
+## extra elite (TierPlan's edit: an elite room by the flats' path) or a decree's room.
+func overclock_chance() -> float:
+	var risky := d.decree_id() != &""
+	if d.run != null and d.run.tier != null and d.run.room >= 1 and d.run.room <= d.run.tier.rooms.size():
+		var room: Dictionary = d.run.tier.rooms[d.run.room - 1]
+		risky = risky or (room.get("type", &"") == TierPlan.ELITE and String(room.get("by_path", "")) == String(TierPlan.FLATS))
+		risky = risky or StringName(room.get("decree", &"")) != &""
+	return OVERCLOCK.chance(d.run.level if d.run != null else 1, risky)
+
+
 ## The chambers `id` may go into now (§8б.9): an empty one while there is one,
-## else any but the cursed one. The storekeeper's exchange (§8ш.3): only a
+## else any. The storekeeper's exchange (§8ш.3): only a
 ## chamber holding an augmentation, empty ones left or not (Drum.can_exchange).
 ## The circle's screen shows these (RunOverlay._open_chambers).
 func augment_chambers(id: StringName) -> Array[int]:
@@ -437,7 +460,9 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	if d.state != RunDirector.State.CHOOSE or not d._augment_offer.has(id) or not augment_chambers(id).has(chamber):
 		return false
 	var offered := d._augment_offer.duplicate()
-	var replaced := d._drum.exchange(chamber, id) if d._augment_swap else d._drum.install(chamber, id)
+	# §8яу.2: an overclocked card goes into the chamber overclocked.
+	var hot := d._augment_overclocked.has(id)
+	var replaced := d._drum.exchange(chamber, id, hot) if d._augment_swap else d._drum.install(chamber, id, hot)
 	var rung := Styles.take(d.run, id)
 	# §8ш.3: the storekeeper's exchange - the old one his, no scrap for it.
 	if replaced != ModuleDb.NONE and not d._augment_swap:
@@ -502,13 +527,16 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 			return
 		d._augment_choosing = pickup
 		d._augment_offer = trophies
+		# §8яу.5: a boss's trophies never overclocked.
+		d._augment_overclocked = [] as Array[StringName]
 		d._set_state(RunDirector.State.CHOOSE)
 		d.get_tree().paused = true
 		d.augment_offered.emit(trophies.duplicate())
 		return
 	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
-	var ids := Augments.draw_offer(d._drum.drum, d._drum.unseal_at(),
-		d.run.rng(RunDirector.STREAM_AUGMENT + d._augments_drawn), 3, d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run))
+	var hot: Array[StringName] = []
+	var ids := Augments.draw_offer(d._drum.drum, 0, d.run.rng(RunDirector.STREAM_AUGMENT + d._augments_drawn), 3,
+		d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), overclock_chance(), hot)
 	d._augments_drawn += 1
 	count_augment_taken()
 	if ids.is_empty():
@@ -517,6 +545,7 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		return
 	d._augment_choosing = pickup
 	d._augment_offer = ids
+	d._augment_overclocked = hot
 	d._set_state(RunDirector.State.CHOOSE)
 	d.get_tree().paused = true
 	d.augment_offered.emit(ids.duplicate())
@@ -524,6 +553,7 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 
 func _end_augment_choice() -> void:
 	d._augment_offer.clear()
+	d._augment_overclocked.clear()
 	d._augment_swap = false
 	if is_instance_valid(d._augment_choosing):
 		d._augment_pickups.erase(d._augment_choosing)
@@ -541,3 +571,4 @@ func _drop_augments() -> void:
 	d._augment_pickups.clear()
 	d._augment_choosing = null
 	d._augment_offer.clear()
+	d._augment_overclocked.clear()

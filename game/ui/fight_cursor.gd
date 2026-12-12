@@ -146,9 +146,11 @@ func state_now() -> Dictionary:
 	state["glow"] = charged
 	if not next.is_empty():
 		state["icon"] = next.get("icon", &"")
-		if next["cursed"]:
+		# §8яу.6 (task 50): an overclocked chamber next - the ring violet, as the
+		# fist; its dot its own (its type's or family's).
+		if next.get("overclocked", false):
 			state["ring"] = VIOLET_BRIGHT if charged else VIOLET
-			state["dot"] = VIOLET
+			state["dot"] = next["color"]
 		else:
 			state["ring"] = TEAL_BRIGHT if charged else TEAL_REST
 			state["dot"] = GREY if next["crossed"] else next["color"]

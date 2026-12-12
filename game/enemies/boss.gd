@@ -121,7 +121,7 @@ const BOILING := preload("res://enemies/boss_boil.gd")
 const FIGURE := preload("res://enemies/boss_figure.gd")
 
 const TUNING: Dictionary[StringName, float] = {
-	&"boss/hp": 3000.0,
+	&"boss/hp": 2700.0,  # Rules §8яу.11 (task 50): her share of the cursed chamber's damage off (was 3000).
 	&"boss/speed": 3.2,
 	## Task 7, the phases: where 2 and 3 begin (a share of her health); her change
 	## every so many seconds in each (in 3 from min to max); the glitch of a change,

@@ -118,7 +118,6 @@ func test_knobs_are_the_numbers_of_the_rules() -> bool:
 		&"mod/arson_tick_damage": 3.0, &"mod/arson_tick_sec": 0.25,
 		&"mod/stim_heal": 30.0, &"mod/casing_hits": 2.0,
 		&"mod/heartburst_radius": 7.0, &"mod/heartburst_damage": 60.0, &"mod/heartburst_knockback": 16.0,
-		&"mod/heartburst_psychosis": 10.0,
 		&"mod/rage_sec": 5.0, &"mod/rage_scale": 2.0, &"mod/rage_psychosis": 6.0,
 		&"mod/rewind_sec": 3.0,
 	}
@@ -186,14 +185,15 @@ func test_heartburst_is_a_bigger_wave_that_costs_psychosis() -> bool:
 	return true
 
 
-func test_heartburst_adds_10_psychosis_after_the_blast() -> bool:
+## §8яу.3 (task 50): «Синтез» is overclocked always - its +10 is its shot's (the
+## drum's, test_drum_presets, test_overclock50); the cast alone adds none.
+func test_heartburst_s_cast_adds_no_psychosis() -> bool:
 	_stage(true)
 	var near := _dummy(Vector3(0.0, 0.0, -2.0), TOUGH)
 	check_near(_controller.psychosis_total(), 9.0, "psychosis 9 before the cast")
 	_effects.cast(&"heartburst")
-	check_near(_controller.psychosis_accumulated(), 10.0, "+10 accumulated psychosis")
-	check_near(_controller.psychosis_total(), 19.0, "psychosis 19 after it")
-	# The blast is paid for afterwards: it hits with the bonus of 9, not of 19.
+	check(not Tuning.has_key(&"mod/heartburst_psychosis"), "§8яу.3 no knob of its own")
+	check_near(_controller.psychosis_accumulated(), 0.0, "§8яу.3 the cast alone: none")
 	check_near(_lost(near), 60.0 * 1.045, "60 damage with the 4.5 % bonus of psychosis 9", 0.01)
 	_finish()
 	return true

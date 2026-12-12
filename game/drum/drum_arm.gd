@@ -25,7 +25,6 @@ const CHAMBER_SINK := 0.006
 ## A lit rim at the chamber under the hammer side: the drum reads at a glance.
 const COLOR_BODY := Palette.HERO
 const COLOR_CHAMBER := Color(0.04, 0.06, 0.07)
-const COLOR_CURSED := Palette.GLITCH
 ## Rules §8яд (task 25, section 3): a misfire - the drum jerks idle on his arm,
 ## JERK_SEC, a kick of JERK m along it and back.
 const JERK_SEC := 0.18
@@ -35,7 +34,7 @@ const MODEL_WAIT_FRAMES := 30
 ## The author's knobs (F1 «Главное» -> Барабан): from the game's camera the drum
 ## reads as a bracelet. drum/arm_scale: its size (1 as it is); drum/arm_glow: its
 ## chambers lit teal while the drum is ready, dark through its recharge (0 never,
-## 1 full; the cursed one keeps its violet).
+## 1 full).
 const TUNING: Dictionary[StringName, float] = {
 	&"drum/arm_scale": 1.0,
 	&"drum/arm_glow": 0.0,
@@ -133,13 +132,12 @@ func is_lit() -> bool:
 	return _lit_now
 
 
-## The chambers' material: lit or dark; the cursed one keeps its own.
+## The chambers' material: lit or dark (§8яу.1: no cursed one keeping its violet).
 func _light_chambers() -> void:
 	if not is_instance_valid(_controller):
 		return
 	for i in _chambers.size():
-		if i != _controller.drum.black_chamber():
-			_chambers[i].material_override = _lit if _lit_now else _dark
+		_chambers[i].material_override = _lit if _lit_now else _dark
 
 
 ## The bone the drum sits on; empty while it hangs on a hero with no model.
@@ -206,8 +204,7 @@ func _build_chambers(count: int) -> void:
 		var mesh := MeshInstance3D.new()
 		mesh.name = "Chamber%d" % i
 		mesh.mesh = dot
-		var cursed := i == _controller.drum.black_chamber()
-		mesh.material_override = _material(COLOR_CURSED, 1.2) if cursed else (_lit if _lit_now else _dark)
+		mesh.material_override = _lit if _lit_now else _dark
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var angle := TAU * i / count
 		mesh.position = Vector3(sin(angle), 0.0, cos(angle)) * (RADIUS - CHAMBER_SINK)

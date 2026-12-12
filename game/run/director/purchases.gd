@@ -167,8 +167,8 @@ func swap_upgrade(id: StringName) -> bool:
 
 
 ## «Перестановка» (§8м.3, game-developer2's): in a rest room (and the one before
-## the boss), the room open, with the purchase acting - the drum's chambers but
-## the cursed one may trade places, as many times as the player likes.
+## the boss), the room open, with the purchase acting - the drum's chambers may
+## trade places, as many times as the player likes.
 func reorder_open() -> bool:
 	if d.run == null or d.run.tier == null or d.state != RunDirector.State.CLEARED or d._drum == null:
 		return false
@@ -233,8 +233,6 @@ func buy_module() -> bool:
 	# Its install screen before the first room: once it is answered, the screen
 	# again with a purchase left (§8в.16в), else the first room.
 	d.run.carried = [id] as Array[StringName]
-	# Rules §8в.16в: with `drum/unseal_bought` 0 it opens no cursed chamber.
-	d._drum.note_bought(id)
 	_offer_install(RunDirector.State.BASEMENT if d.state == RunDirector.State.BASEMENT else RunDirector.State.PREPARE)
 	return true
 
@@ -391,8 +389,8 @@ func tier_module(rng: RandomNumberGenerator, exclude: Array[StringName] = []) ->
 	return free[rng.randi_range(0, free.size() - 1)] if not free.is_empty() else ModuleDb.NONE
 
 
-## Puts the module on offer into `chamber` (rules §8а.11: any but the cursed
-## one, in place of what is there). False (nothing changes) outside the screen,
+## Puts the module on offer into `chamber` (rules §8а.11: any, in place of what
+## is there; never overclocked, §8яу.5). False (nothing changes) outside the screen,
 ## for another module and a chamber the drum does not take it in.
 func install_carried(module_id: StringName, chamber: int) -> bool:
 	if d._start_pick_open:

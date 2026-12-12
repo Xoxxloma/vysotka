@@ -206,7 +206,7 @@ static func shots_text(stats: Dictionary) -> String:
 	return SEP.join(parts)
 
 
-## A module's short name; the cursed one's word for "".
+## A module's short name; for "" (a record before §8яу.1: the cursed one's shot) its old word.
 static func module_name(module: String) -> String:
 	if module.is_empty():
 		return Strings.of(SHOT_CURSED)

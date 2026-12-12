@@ -337,8 +337,7 @@ var _trophy_told: bool = false
 var _roof_held: bool = false
 var _roof_end: StringName = &""
 var _roof_ticket: int = 0
-## Rules §8ш (task 21): the room's resident, his talk, his event, the stray
-## thing's (its text) of the room.
+## Rules §8ш (task 21): the room's resident, his talk, his event, the stray thing's (its text) of the room.
 var _resident: Resident
 var _resident_talk: ResidentTalk
 var _event_id: StringName = &""
@@ -408,24 +407,20 @@ func house_answers() -> Array[String]:
 
 ## §8ш: the event the next event room has (the tests, the author's F1); drawn when "".
 var next_event: StringName = &""
-## §8ш.3: the off-shift's reorder open in his room (free, till its screen shuts);
-## the storekeeper's exchange (the augmentation goes into a chamber holding one).
+## §8ш.3: the off-shift's reorder open in his room (free, till its screen shuts); the storekeeper's exchange (into a chamber holding one).
 var _reorder_free: bool = false
 var _augment_swap: bool = false
 ## §8ш.3: the foreman's competition on in his room.
 var _foreman_fight: bool = false
-## §8ф.5: the roof's entrance, its waves waiting for its end, the fight begun
-## (the core and the antennas in the room's count).
+## §8ф.5: the roof's entrance, its waves waiting for its end, the fight begun (the core and the antennas counted).
 var _roof_intro: RoofIntro
 var _roof_waves_due: Array[WaveDef] = []
 var _roof_live: bool = false
-## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made
-## this run, the door it waits at.
+## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made this run, the door it waits at.
 var _start_pick_open: bool = false
 var _start_picked: bool = false
-var _start_pick_door: StringName = &"" 
-## The waves of the room in progress as LevelTable.room() made them: each a list
-## of {role, elite}. Empty in a rest room.
+var _start_pick_door: StringName = &""
+## The waves of the room in progress as LevelTable.room() made them: each a list of {role, elite}. Empty in a rest room.
 var _room_waves: Array = []
 var _loot_rng: RandomNumberGenerator
 ## Modules lying in the room.
@@ -440,16 +435,16 @@ var _allies: Array[BasementAlly] = []
 var _talk: BasementTalk
 ## The things of the room's choice (rules §8а.9).
 var _rewards: Array[RewardPickup] = []
-## Task 8 (rules §8б.13): the upgrades lying in the room, the one whose choice is
-## open and what it offers, the choices drawn in this room so far, and the elites
-## of the room past the augmentations of the tier (each an upgrade more, §8б.10).
+## Task 8 (rules §8б.13): the upgrades lying in the room, the one whose choice is open and what it offers,
+## the choices drawn in this room so far, and the elites of the room past the augmentations of the tier (§8б.10).
 var _upgrade_pickups: Array[UpgradePickup] = []
 var _choosing: UpgradePickup
 var _upgrade_offer: Array[StringName] = []
-## Rules §8б.7: the containers of augmentations lying in the room.
+## Rules §8б.7: the containers of augmentations lying in the room; the offer, its cards drawn overclocked (§8яу.5).
 var _augment_pickups: Array[AugmentPickup] = []
 var _augment_choosing: AugmentPickup
 var _augment_offer: Array[StringName] = []
+var _augment_overclocked: Array[StringName] = []
 var _augments_drawn: int = 0
 var _upgrades_drawn: int = 0
 var _bonus_upgrades: int = 0
@@ -1418,6 +1413,11 @@ func get_augment_pickups() -> Array[AugmentPickup]:
 
 func offered_augments() -> Array[StringName]:
 	return _rewards_part.offered_augments()
+
+
+## Rules §8яу.5-6 (task 50): the augmentations on offer drawn overclocked (their cards violet).
+func offered_overclocked() -> Array[StringName]:
+	return _rewards_part.offered_overclocked()
 
 
 func augment_chambers(id: StringName) -> Array[int]:

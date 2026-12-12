@@ -1,7 +1,7 @@
 ## The augmentations of a tier (task 8, rules §8б.7-9, §8б.17, §8б.21): the
 ## container of the first two elites, E after the fight, the choice of three
-## (an active and a passive one at least, «Срыв Неверова» only with the cursed
-## chamber open or opening), the chamber on the drum's circle, a replaced one
+## (an active and a passive one at least, «Эффект Неверова» only with an
+## overclocked chamber or this choice giving one, §8яу.19), the chamber on the drum's circle, a replaced one
 ## and «В ЛОМ» for scrap, a container left behind not spent; the module bought
 ## before the climb on the same circle. The director with stand-in enemies, as
 ## test_tier_upgrades has it.
@@ -173,7 +173,7 @@ func test_a_full_drum_replaces_for_scrap_and_into_scrap_for_all_three() -> bool:
 	await _open()
 	var ids: Array[StringName] = _director.offered_augments()
 	var allowed := _director.augment_chambers(ids[0])
-	check_eq(allowed, [0, 1, 2, 3, 4, 5] as Array[int], "§8б.9 any but the cursed one")
+	check_eq(allowed, [0, 1, 2, 3, 4, 5] as Array[int], "§8б.9 any (§8яу.1: six, no cursed one)")
 	check(_director.take_augment(ids[0], 2), "into chamber 3, over the stun")
 	check_eq(_director.run.scrap - scrap, roundi(TierRewards.tuned(&"reward/module_scrap")), "§8б.9 the replaced one: scrap +5")
 	if not _taken.is_empty():
@@ -193,6 +193,37 @@ func test_a_full_drum_replaces_for_scrap_and_into_scrap_for_all_three() -> bool:
 	return true
 
 
+## Rules §8яу.5 (task 50): an elite's choice - each card overclocked by the tier's
+## chance (pinned to 1 and to 0 here), the director says which (offered_overclocked);
+## taken, it goes into its chamber overclocked; a plain one plain.
+func test_an_elite_s_cards_overclocked_by_the_chance() -> bool:
+	await _build()
+	Tuning.add_modifier(SOURCE, &"aug/overclock_t1", Tuning.Op.SET, 1.0)
+	await _enter(TierPlan.ELITE)
+	await _kill()
+	await _open()
+	var ids: Array[StringName] = _director.offered_augments()
+	var hot: Array[StringName] = _director.offered_overclocked()
+	var drawn := ids.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id))
+	check_eq(hot.size(), drawn.size(), "§8яу.5 at chance 1 every card overclocked: %s / %s" % [hot, ids])
+	if not hot.is_empty():
+		check(_director.take_augment(hot[0], 1), "control: taken into chamber 2")
+		check(_drum.drum.is_overclocked(hot[0]), "§8яу.2 it is there overclocked")
+	check(_director.offered_overclocked().is_empty(), "the choice over: none on offer")
+	Tuning.add_modifier(SOURCE, &"aug/overclock_t1", Tuning.Op.SET, 0.0)
+	_director.run.augments_taken = 0
+	await _enter(TierPlan.ELITE)
+	await _kill()
+	await _open()
+	check(_director.offered_overclocked().is_empty(), "§8яу.5 at chance 0 none")
+	ids = _director.offered_augments()
+	var plain := ids.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id))
+	if not plain.is_empty():
+		check(_director.take_augment(plain[0], 2), "control: taken into chamber 3")
+		check(not _drum.drum.is_overclocked(plain[0]), "§8яу.2 a plain one plain")
+	return true
+
+
 func test_a_container_left_behind_is_gone_and_not_spent() -> bool:
 	await _build()
 	await _enter(TierPlan.ELITE)
@@ -205,34 +236,46 @@ func test_a_container_left_behind_is_gone_and_not_spent() -> bool:
 	return true
 
 
-## Rules §8б.8 (33613db): «Срыв Неверова» is offered only when the cursed
-## chamber is open or this choice opens it.
-func test_neverov_s_break_only_with_the_cursed_chamber_open_or_opening() -> bool:
+## Rules §8яу.19 (task 50): «Эффект Неверова» is offered only when the drum holds
+## an overclocked chamber («Синтез» is one) or this choice gives one.
+func test_neverov_s_break_only_with_an_overclocked_chamber() -> bool:
 	var drum := Drum.new()
 	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
-	var seen := {"one": false, "two": false, "open": false}
-	for seed_value in 300:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed_value
-		seen["one"] = seen["one"] or Augments.draw_offer(drum, 3, rng).has(&"neverov_break")
 	drum.install(1, &"chain")
+	var seen := {"plain": false, "chance": false, "held": false, "synth": false}
+	var gave := true
 	for seed_value in 300:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
-		seen["two"] = seen["two"] or Augments.draw_offer(drum, 3, rng).has(&"neverov_break")
-	drum.sealed = false
+		seen["plain"] = seen["plain"] or Augments.draw_offer(drum, 0, rng).has(&"neverov_break")
+		rng.seed = seed_value
+		var hot: Array[StringName] = []
+		var offer := Augments.draw_offer(drum, 0, rng, 3, [], &"", 1, 0.35, hot)
+		if offer.has(&"neverov_break"):
+			seen["chance"] = true
+			gave = gave and (not hot.is_empty() or offer.has(&"heartburst"))
+	check(not seen["plain"], "§8яу.19 no overclocked chamber, none to come: never")
+	check(seen["chance"], "§8яу.19 a choice that may give one: offered")
+	check(gave, "§8яу.19 offered only with a card of it overclocked or «Синтез»")
+	drum.overclock(&"chain")
 	for seed_value in 300:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
-		seen["open"] = seen["open"] or Augments.draw_offer(drum, 3, rng).has(&"neverov_break")
-	check(not seen["one"], "§8б.8 one augment, sealed: never")
-	check(seen["two"], "§8б.8 the choice that opens it (the third): offered")
-	check(seen["open"], "§8б.8 open: offered")
+		seen["held"] = seen["held"] or Augments.draw_offer(drum, 0, rng).has(&"neverov_break")
+	check(seen["held"], "§8яу.19 an overclocked chamber in the drum: offered")
+	var synth := Drum.new()
+	synth.setup_augments(DrumPresets.REWARDS_CHAMBERS)
+	synth.install(1, &"heartburst")
+	for seed_value in 300:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		seen["synth"] = seen["synth"] or Augments.draw_offer(synth, 0, rng).has(&"neverov_break")
+	check(seen["synth"], "§8яу.19 «Синтез» in the drum (overclocked always): offered")
 	# Pools dry: whatever is left.
 	var full := Drum.new()
 	full.setup_augments(DrumPresets.REWARDS_CHAMBERS)
 	var rng := RandomNumberGenerator.new()
-	var offer := Augments.draw_offer(full, 3, rng)
+	var offer := Augments.draw_offer(full, 0, rng)
 	check_eq(offer.size(), 3, "three")
 	return true
 
@@ -337,11 +380,10 @@ func test_the_log_and_the_pause_of_the_augmentations() -> bool:
 	_director.scrap_augments()
 	choices = log.tier_snapshot()["choices"]
 	check_eq((choices.back() as Dictionary).get("taken"), "scrap", "§8б.24 «В ЛОМ»: scrap")
-	# The drum's events of a room: a passive misfire, Q off a passive one and off the cursed one, R.
+	# The drum's events of a room: a passive misfire, Q off a passive one (a step), R.
 	await _enter(TierPlan.FIGHT)
 	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": passive, "chamber": 1, "misfire_reason": Drum.REASON_PASSIVE})
 	Events.drum_fired.emit({"outcome": Drum.OUT_STEP, "module": passive, "chamber": 1, "content": Drum.HOLDS_MODULE})
-	Events.drum_fired.emit({"outcome": Drum.OUT_STEP, "module": ModuleDb.NONE, "chamber": 6, "content": Drum.HOLDS_GLITCH})
 	_drum.last_spin = {"chamber": 1, "content": Drum.HOLDS_MODULE, "module": passive}
 	_drum.drum.hammer = 0
 	Events.drum_spun.emit()
@@ -350,11 +392,10 @@ func test_the_log_and_the_pause_of_the_augmentations() -> bool:
 	Events.drum_spun.emit()
 	var raw: Dictionary = log.get(&"_room")
 	var record: Dictionary = log.call(&"_room_record", false)
-	for key: String in ["passive_misfires", "q_off_passive", "q_off_cursed", "r_off_passive"]:
+	for key: String in ["passive_misfires", "q_off_passive", "r_off_passive"]:
 		check_eq(int(record.get(key, -1)), 1, "§8б.24 the room's record has `%s`" % key)
 	check_eq(int(raw.get("passive_misfires", -1)), 1, "§8б.24 a passive misfire")
 	check_eq(int(raw.get("q_off_passive", -1)), 1, "§8б.24 Q off a passive one")
-	check_eq(int(raw.get("q_off_cursed", -1)), 1, "§8б.24 (the lead) Q off the cursed one")
 	check_eq(int(raw.get("r_off_passive", -1)), 1, "§8б.24 R off a passive one; R-45: not the one back on it")
 	check_eq(RunLog.misfire_reason({"outcome": Drum.OUT_MISFIRE, "module": passive, "chamber": 1, "misfire_reason": "passive"}), "passive", "the reason «passive»")
 	return true

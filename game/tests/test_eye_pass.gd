@@ -33,31 +33,6 @@ func _scene() -> void:
 	await physics_frames(2)
 
 
-func test_the_blindness_dark_with_the_hero_through() -> bool:
-	await _scene()
-	var layer := CanvasLayer.new()
-	add_node(layer)
-	var overlay := BlindOverlay.new()
-	layer.add_child(overlay)
-	await frames(2)
-	check_near(Tuning.f(BlindOverlay.ALPHA_KEY, -1.0), 0.85, "§8в.16г glitch/blind_alpha 0.85", 0.0001)
-	overlay.blind(1.0)
-	await frames(2)
-	check(overlay.visible, "dark")
-	check_near(overlay.color.a, 0.85, "0.85 dark, not near black", 0.001)
-	check(overlay.color.h >= 0.68 and overlay.color.h <= 0.9, "still the violet of a glitch")
-	var hole := overlay.hole()
-	var hero_on := _camera.unproject_position(_player.global_position + Vector3.UP * 0.8)
-	var scale := overlay.size / overlay.get_viewport().get_visible_rect().size
-	check((hole["at"] as Vector2).distance_to(hero_on * scale) < 2.0, "§8в.16г the hole over the hero: %s / %s" % [hole["at"], hero_on * scale])
-	check(float(hole["radius"]) > 10.0, "a hole of %.0f px: he and his spot show" % float(hole["radius"]))
-	_player.global_position = Vector3(3.0, 0.0, 1.0)
-	await frames(2)
-	var moved := overlay.hole()
-	check((moved["at"] as Vector2).distance_to(hole["at"]) > 10.0, "it follows him")
-	return true
-
-
 func test_the_fists_halo_and_its_flare() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/preset", 7.0)

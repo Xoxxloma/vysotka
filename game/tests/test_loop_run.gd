@@ -1,9 +1,8 @@
 ## The loop's psychosis in a tier's run (task 10, rules §8в.12, §8в.16в,
 ## §8в.17): the phantoms come with a wave by psychosis as it comes and count in
-## it; the scrap of a room cleared at 40+ / 70+ x1.5 / x2 with its caption; the
-## rest in the middle half, before the boss nothing; the boss dead - 0; the
-## bought module opens no cursed chamber with `drum/unseal_bought` 0; and the
-## record - swings that hit, the loop's shots, the cursed ones and their skips,
+## it; the scrap of a room cleared at 40+ / 70+ x1.25 / x1.5 (§8яу.10) with its caption; the
+## rest in the middle half, before the boss nothing; the boss dead - 0; and the
+## record - swings that hit, the loop's shots, the overclocked ones (§8яу.33),
 ## phantoms killed, breakdowns, psychosis every 5 s, the health at the exit.
 ## The director with stand-in enemies, as test_tier_augments has it.
 extends TestCase
@@ -60,7 +59,6 @@ func _build(shop: bool = false) -> void:
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0 if shop else 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"drum/cursed_unseal", Tuning.Op.SET, 2.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
@@ -151,16 +149,17 @@ func test_the_scrap_by_psychosis_as_the_room_is_cleared() -> bool:
 	_drum.set_psychosis_total(75.0)
 	await _kill()
 	var base := TierRewards.scrap_for(TierPlan.FIGHT)
-	check_eq(_director.run.scrap - before, base * 2, "§8в.12 70+ x2: %d" % (_director.run.scrap - before))
-	check(_captions.has("ЛОМ ×2: +%d" % (base * 2)), "3ab9ddb «ЛОМ ×2: +%d»: %s" % [base * 2, _captions])
+	var seventy := floori(base * 1.5 + 0.5)
+	check_eq(_director.run.scrap - before, seventy, "§8яу.10 70+ x1.5: %d" % (_director.run.scrap - before))
+	check(_captions.has("ЛОМ ×1,5: +%d" % seventy), "3ab9ddb «ЛОМ ×1,5: +%d»: %s" % [seventy, _captions])
 	await _enter(TierPlan.SKIRMISH)
 	before = _director.run.scrap
 	_drum.set_psychosis_total(45.0)
 	await _kill()
 	var skirmish := TierRewards.scrap_for(TierPlan.SKIRMISH)
-	var half_up := floori(skirmish * 1.5 + 0.5)
-	check_eq(_director.run.scrap - before, half_up, "§8в.12 40+ x1.5, half up (R-51): %d" % half_up)
-	check(_captions.has("ЛОМ ×1,5: +%d" % half_up), "«ЛОМ ×1,5: +%d»" % half_up)
+	var half_up := floori(skirmish * 1.25 + 0.5)
+	check_eq(_director.run.scrap - before, half_up, "§8яу.10 40+ x1.25, half up (R-51): %d" % half_up)
+	check(_captions.has("ЛОМ ×1,25: +%d" % half_up), "«ЛОМ ×1,25: +%d»" % half_up)
 	await _enter(TierPlan.FIGHT)
 	before = _director.run.scrap
 	_drum.set_psychosis_total(20.0)
@@ -189,25 +188,6 @@ func test_the_rests_and_the_boss() -> bool:
 	return true
 
 
-func test_the_bought_module_opens_no_cursed_chamber() -> bool:
-	Tuning.add_modifier(SOURCE, &"drum/unseal_bought", Tuning.Op.SET, 0.0)
-	MetaStore.path = META
-	DirAccess.remove_absolute(META)
-	MetaStore.add_scrap(500)
-	await _build(true)
-	MetaStore.add_scrap(500)
-	if _director.state != RunDirector.State.PREPARE:
-		check(false, "control: the screen before the climb (state %d)" % _director.state)
-		return true
-	check(_director.buy_module(), "control: a module bought")
-	var bought: StringName = _director.run.carried[0] if not _director.run.carried.is_empty() else ModuleDb.NONE
-	check(_director.install_carried(bought, 1), "into chamber 2")
-	check(_drum.drum.sealed, "§8в.16в unseal_bought 0: the wave and the bought one - sealed at 2")
-	check_eq(_drum.unseal_count(), 1, "only the wave counts")
-	check_eq(_drum.unseal_at(), 3, "the offers know it opens at 3 modules")
-	return true
-
-
 func test_the_loop_s_record() -> bool:
 	await _build()
 	var log := RunLog.new()
@@ -222,9 +202,10 @@ func test_the_loop_s_record() -> bool:
 	log.call(&"_on_swing_resolved", 0, 0)
 	log.call(&"_on_swing_resolved", 1, 1)
 	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0})
-	Events.drum_fired.emit({"outcome": Drum.OUT_GLITCH, "module": ModuleDb.NONE, "chamber": 6, "tier": 0})
+	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"chain", "chamber": 2, "overclocked": true, "via": DrumController.VIA_Q})
+	_drum.last_spin = {"chamber": 2, "content": Drum.HOLDS_MODULE, "module": &"chain", "via": DrumController.VIA_Q}
+	Events.drum_spun.emit()
 	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "chamber": 1, "misfire_reason": Drum.REASON_PASSIVE})
-	Events.drum_fired.emit({"outcome": Drum.OUT_STEP, "module": ModuleDb.NONE, "chamber": 6, "content": Drum.HOLDS_GLITCH})
 	var phantom := _waves.get_enemies().filter(func(enemy: Node3D) -> bool: return Phantom.is_phantom(enemy))
 	check(not phantom.is_empty(), "control: a phantom at 50")
 	if not phantom.is_empty():
@@ -235,14 +216,15 @@ func test_the_loop_s_record() -> bool:
 		log.advance(0.25)
 	var record: Dictionary = log.call(&"_room_record", false)
 	check_eq(int(record.get("swings_hit", -1)), 2, "§8в.17 swings that hit (a swing of three is one, a miss none)")
-	check_eq(int(record.get("loop_shots", -1)), 2, "§8в.17 the shots: a module and the cursed one, not the misfire")
-	check_eq(int(record.get("cursed_shots", -1)), 1, "§8в.17 the cursed shots")
+	check_eq(int(record.get("loop_shots", -1)), 2, "§8в.17 the shots: two modules, not the misfire")
+	check_eq(int(record.get("overclocked_shots", -1)), 1, "§8яу.33 the overclocked shots")
+	check_eq(int(record.get("spins", -1)), 0, "§8яу.12 Q's spin is its shot's, not an R")
 	check_eq(int(record.get("misfires", -1)), 1, "the misfire apart")
 	check_eq(int(record.get("phantoms_killed", -1)), 1 if not phantom.is_empty() else 0, "§8в.17 phantoms killed")
 	check_eq(int(record.get("breakdowns", -1)), 1, "§8в.17 the breakdowns")
 	var tier: Dictionary = log.tier_snapshot()
 	var loop: Dictionary = tier.get("loop", {})
-	check_eq(loop, {"swings_hit": 2, "shots": 2, "cursed_shots": 1, "cursed_skips": 1, "phantoms_killed": 1 if not phantom.is_empty() else 0, "breakdowns": 1}, "§8в.17 the tier's counts")
+	check_eq(loop, {"swings_hit": 2, "shots": 2, "overclocked_shots": 1, "phantoms_killed": 1 if not phantom.is_empty() else 0, "breakdowns": 1}, "§8в.17, §8яу.33 the tier's counts")
 	var curve: Array = tier.get("psychosis_curve", [])
 	check(curve.size() >= 3, "§8в.17 psychosis every 5 s: %d samples" % curve.size())
 	for i in range(1, curve.size()):

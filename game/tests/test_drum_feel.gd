@@ -22,7 +22,7 @@ func cleanup() -> void:
 
 func _stage(preset: int) -> void:
 	# The knobs of §3а at their defaults, whatever a test before left.
-	for key: StringName in [&"drum/cooldown", &"drum/spin_cooldown", &"drum/skip_lock", &"drum/cursed_always", &"drum/empty_mode", &"drum/misfire_per_strong", &"drum/mode", &"drum/peek"]:
+	for key: StringName in [&"drum/cooldown", &"drum/spin_cooldown", &"drum/skip_lock", &"drum/empty_mode", &"drum/misfire_per_strong", &"drum/mode", &"drum/peek"]:
 		Tuning.set_value(key, DrumController.TUNING[key] if DrumController.TUNING.has(key) else Drum.DEFAULTS[key])
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/preset", float(preset))
@@ -116,7 +116,7 @@ func test_a_spin_turns_the_circle_twice_and_on() -> bool:
 	check(widget.is_turning(), "still turning at 0.25 s")
 	await seconds(0.3)
 	check(not widget.is_turning(), "done by 0.5 s")
-	check(widget.turned() - before >= 14.0, "two whole turns at least: %.1f chambers" % (widget.turned() - before))
+	check(widget.turned() - before >= 2.0 * _controller.drum.chamber_count(), "two whole turns at least: %.1f chambers" % (widget.turned() - before))
 	check_eq(_top(widget), _controller.drum.hammer, "and the hammer's chamber at the top")
 	return true
 
@@ -149,9 +149,8 @@ func test_the_drum_on_the_forearm_turns_with_the_shots() -> bool:
 	return true
 
 
-## A drum of another size (a preset's three, the old drum's seven): the chambers
-## on the forearm built anew under their own names, Chamber0.., the cursed one
-## violet (found by its name). QA: the old ones, queued, kept the names to the
+## A drum of another size (a preset's three, the old drum's six, §8яу.1): the
+## chambers on the forearm built anew under their own names, Chamber0.. QA: the old ones, queued, kept the names to the
 ## frame's end and the new ones got made-up names.
 func test_the_drum_on_the_forearm_rebuilds_its_chambers_by_name() -> bool:
 	_stage(1)
@@ -161,17 +160,14 @@ func test_the_drum_on_the_forearm_rebuilds_its_chambers_by_name() -> bool:
 	check_eq(arm.chamber_count(), 3, "control: the preset's three chambers")
 	_controller.drum.setup(0)
 	Events.drum_changed.emit()
-	check_eq(arm.chamber_count(), 7, "control: the old drum's seven")
-	for i in 7:
+	check_eq(arm.chamber_count(), 6, "control: the old drum's six")
+	for i in 6:
 		var now := barrel.get_node_or_null(NodePath("Chamber%d" % i))
 		check(now != null and not now.is_queued_for_deletion(), "Chamber%d by its name at once, a new one" % i)
 	await frames(2)
-	check_eq(barrel.get_child_count(), 8, "the body and seven chambers, the three gone")
-	for i in 7:
+	check_eq(barrel.get_child_count(), 7, "the body and six chambers, the three gone")
+	for i in 6:
 		check(barrel.get_node_or_null(NodePath("Chamber%d" % i)) != null, "Chamber%d by its name" % i)
-	var cursed := barrel.get_node_or_null(NodePath("Chamber%d" % Drum.BLACK)) as MeshInstance3D
-	var violet: StandardMaterial3D = cursed.material_override as StandardMaterial3D if cursed != null else null
-	check(violet != null and violet.albedo_color.is_equal_approx(Palette.GLITCH), "the cursed one violet")
 	return true
 
 
@@ -197,13 +193,14 @@ func test_a_shot_stops_the_frame_and_shakes_a_misfire_does_not() -> bool:
 	return true
 
 
-func test_the_cursed_chamber_flashes_violet_and_warps_the_screen() -> bool:
+## §3а «Ощущение выстрела» (the cursed chamber's before §8яу.1; a screen's discharge now).
+func test_a_discharge_flashes_violet_and_warps_the_screen() -> bool:
 	var flash := CursedFlash.new()
 	add_node(flash)
 	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0})
 	check(not flash.is_flashing(), "a module: nothing")
-	Events.drum_fired.emit({"outcome": Drum.OUT_GLITCH, "module": &"", "chamber": 6, "tier": 0})
-	check(flash.is_flashing(), "the cursed chamber: the flash")
+	tree.call_group(ModuleEffects.SCREEN_FLASH, &"flash")
+	check(flash.is_flashing(), "a discharge: the flash")
 	check_near(flash.edge_strength(), 1.0, "violet edges at full")
 	check_near(flash.warp_strength(), 1.0, "the warp at full")
 	flash.advance(0.26)
@@ -215,8 +212,8 @@ func test_the_cursed_chamber_flashes_violet_and_warps_the_screen() -> bool:
 	return true
 
 
-func test_the_click_the_shot_the_dry_misfire_and_the_glitch_sound_their_own() -> bool:
-	var names: Array[StringName] = [&"drum_skip", &"drum_module", &"drum_misfire", &"drum_glitch"]
+func test_the_click_the_shot_and_the_dry_misfire_sound_their_own() -> bool:
+	var names: Array[StringName] = [&"drum_skip", &"drum_module", &"drum_misfire"]
 	var rendered: Array = []
 	for sound in names:
 		var samples := SfxSynth.render(sound)
@@ -233,7 +230,6 @@ func test_the_click_the_shot_the_dry_misfire_and_the_glitch_sound_their_own() ->
 	Events.drum_fired.emit({"outcome": Drum.OUT_STEP, "module": &"", "chamber": 0})
 	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 1})
 	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"", "chamber": 2})
-	Events.drum_fired.emit({"outcome": Drum.OUT_GLITCH, "module": &"", "chamber": 6})
 	for sound in names:
 		check_eq(audio.play_count(sound), 1, "`%s` played once" % sound)
 	return true
@@ -241,16 +237,14 @@ func test_the_click_the_shot_the_dry_misfire_and_the_glitch_sound_their_own() ->
 
 ## The author's knobs for the drum on the forearm (F1 «Главное» -> Барабан; from
 ## the game's camera it read as a bracelet): drum/arm_scale its size, drum/arm_glow
-## its chambers lit teal while the drum is ready and dark through its recharge,
-## the cursed one violet still. At their defaults (1, 0) it is as it was.
+## its chambers lit teal while the drum is ready and dark through its recharge.
+## At their defaults (1, 0) it is as it was.
 func test_the_drum_on_the_forearm_grows_and_lights_by_its_knobs() -> bool:
 	_stage(3)
 	var arm := DrumArm.attach(_player, _controller)
 	await frames(3)
 	var barrel := arm.get_node(^"Barrel") as Node3D
-	var black := _controller.drum.black_chamber()
-	var plain := 0 if black != 0 else 1
-	var chamber := barrel.get_node(NodePath("Chamber%d" % plain)) as MeshInstance3D
+	var chamber := barrel.get_node(NodePath("Chamber0")) as MeshInstance3D
 	_ready_now()
 	await frames(2)
 	check_near(Tuning.f(&"drum/arm_scale", -1.0), 1.0, "its size: 1 by default")
@@ -267,10 +261,6 @@ func test_the_drum_on_the_forearm_grows_and_lights_by_its_knobs() -> bool:
 	var lit := chamber.material_override as StandardMaterial3D
 	check(lit != null and lit.emission_enabled and lit.emission_energy_multiplier >= DrumArm.LIT_ENERGY - 0.01, "its chambers glow")
 	check(lit != null and lit.emission.is_equal_approx(Palette.HERO) and lit.albedo_color.is_equal_approx(Palette.HERO), "in his teal")
-	if black >= 0:
-		var cursed := barrel.get_node(NodePath("Chamber%d" % black)) as MeshInstance3D
-		var violet := cursed.material_override as StandardMaterial3D
-		check(violet != null and violet.albedo_color.is_equal_approx(Palette.GLITCH), "the cursed one violet still")
 	_controller.fire()
 	await frames(2)
 	check(not _controller.is_ready(), "control: the drum recharges")

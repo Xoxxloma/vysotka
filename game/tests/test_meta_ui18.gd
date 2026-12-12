@@ -26,8 +26,8 @@ func _key(code: Key) -> void:
 		await frames(1)
 
 
-## The loop's drum: «Импульс» in 1, «Стриж» in 2, «Помеха» in 4, the rest empty,
-## the cursed one 7th.
+## The loop's drum: «Импульс» in 1, «Стриж» in 2, «Помеха» in 4, the rest empty
+## (§8яу.1: six, no cursed one).
 func _drum() -> Drum:
 	var drum := Drum.new()
 	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
@@ -68,20 +68,19 @@ func test_the_armour_bar_over_the_health() -> bool:
 
 # --- §8м.3 «Перестановка» ---------------------------------------------------------------
 
-func test_two_chambers_swapped_the_cursed_one_and_the_hammer_stay() -> bool:
+func test_two_chambers_swapped_and_the_hammer_stays() -> bool:
 	var drum := _drum()
 	drum.hammer = 1
-	check(not drum.can_reorder(drum.black_chamber()), "§8м.3 the cursed chamber is not moved")
-	check(drum.can_reorder(0) and drum.can_reorder(5), "the six others are")
+	check(not drum.can_reorder(6), "§8яу.1 no seventh chamber")
+	check(drum.can_reorder(0) and drum.can_reorder(5), "the six are")
 	check(drum.swap_chambers(1, 3), "two swapped")
 	check_eq(drum.module_at(1), &"stun", "«Помеха» in 2 now")
 	check_eq(drum.module_at(3), &"lunge", "«Стриж» in 4")
 	check_eq(drum.hammer, 1, "§8м.3 the hammer stays: what came under it fires next")
 	check(drum.swap_chambers(0, 5), "a module with an empty one")
 	check(drum.is_empty_chamber(0) and drum.module_at(5) == &"wave", "«Импульс» in 6, 1 empty")
-	check(not drum.swap_chambers(2, 6), "§8м.3 never with the cursed one")
+	check(not drum.swap_chambers(2, 6), "§8м.3 never with one outside the drum")
 	check(not drum.swap_chambers(2, 2), "nor with itself")
-	check_eq(drum.black_chamber(), 6, "the cursed one where it was")
 	# The hammer on an empty chamber goes on to the next loaded one, free.
 	drum.hammer = 0
 	check_eq(drum.settle_hammer(), 0, "§8м.3 off the empty 1st")
@@ -103,26 +102,26 @@ func test_the_circle_by_the_keys() -> bool:
 	await frames(1)
 	check(screen.is_open() and tree.paused, "§8м.3 open, the game paused")
 	check_eq(screen.name_of(1), "2 · %s" % ModuleDb.get_def(&"lunge").short, "a chamber's number and name")
-	check_eq(screen.name_of(6), "7 · запечатана", "the cursed one (sealed in this drum)")
+	check_eq(screen.name_of(5), "6 · %s" % tr(&"CHAMBER_EMPTY"), "§8яу.1 the sixth, empty, the last")
 	await _key(KEY_2)
 	check_eq(screen.picked(), 1, "§8м.3 2: the first chamber marked")
 	await _key(KEY_7)
-	check_eq(screen.picked(), 1, "§8м.3 7 (the cursed): nothing")
-	check(not screen.pick(6), "the cursed one is not picked")
+	check_eq(screen.picked(), 1, "§8яу.1 7: no such chamber, nothing")
+	check(not screen.pick(6), "nothing outside the drum is picked")
 	await _key(KEY_SPACE)
 	check(screen.is_open() and screen.picked() == 1, "Space: nothing (the dash by reflex)")
 	await _key(KEY_4)
 	check_eq(swaps, [Vector2i(1, 3)] as Array[Vector2i], "§8м.3 4: the two swapped, through the owner")
 	check(screen.picked() == -1 and drum.module_at(1) == &"stun", "the mark off, the drum swapped")
 	check(screen.get_text().contains("2 · %s" % ModuleDb.get_def(&"stun").short), "the names anew")
-	# The cursor: the arrows round the circle over the cursed one; Enter picks.
+	# The cursor: the arrows round the circle; Enter picks.
 	await _key(KEY_1)
 	check_eq(screen.picked(), 0, "1 marked")
 	await _key(KEY_ESCAPE)
 	check(screen.is_open() and screen.picked() == -1, "§8м.3 Esc: the mark off, still open")
 	var at := screen.cursor()
 	await _key(KEY_LEFT)
-	check_eq(screen.cursor(), 5 if at == 0 else at - 1, "← back round the circle, over the cursed 7th")
+	check_eq(screen.cursor(), 5 if at == 0 else at - 1, "← back round the circle")
 	await _key(KEY_ENTER)
 	check_eq(screen.picked(), screen.cursor(), "Enter: the chamber under the cursor marked")
 	await _key(KEY_ESCAPE)

@@ -229,17 +229,14 @@ func pick(chamber: int) -> bool:
 	return done
 
 
-## The number and the short name a chamber shows: «3 · Импульс», «7 · проклятая».
+## The number and the short name a chamber shows: «3 · Импульс», «4 · пусто».
 func name_of(chamber: int) -> String:
 	if _drum == null:
 		return ""
 	var what := tr(&"CHAMBER_EMPTY")
-	if chamber == _drum.black_chamber():
-		what = tr(&"CHAMBER_SEALED" if _drum.sealed else &"CHAMBER_CURSED")
-	else:
-		var def := ModuleDb.get_def(_drum.module_at(chamber))
-		if def != null:
-			what = def.short
+	var def := ModuleDb.get_def(_drum.module_at(chamber))
+	if def != null:
+		what = def.short
 	return "%d · %s" % [chamber + 1, what]
 
 

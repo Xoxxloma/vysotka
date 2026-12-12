@@ -108,7 +108,8 @@ func _throw(kind: StringName, flight: float) -> void:
 	body.top_level = true
 	b.add_child(body)
 	body.global_position = from + Vector3(0.0, ModuleEffects.LINE_HEIGHT, 0.0)
-	var record := {"kind": kind, "from": from, "to": to, "age": 0.0, "flight": maxf(flight, 0.05), "node": body, "scale": b._cast_scale}
+	# §8яу.3: an overclocked cast's scale and metres go with the thing thrown.
+	var record := {"kind": kind, "from": from, "to": to, "age": 0.0, "flight": maxf(flight, 0.05), "node": body, "scale": b._cast_scale, "reach": b._cast_reach}
 	# §8яд section 2 (task 25): a delayed effect shows its point and time from the
 	# throw - the core's blast circle and its timer, white (§8яд.5в).
 	if kind == ModuleEffects.THROW_CORE:
@@ -138,13 +139,20 @@ func _advance_throws(delta: float) -> void:
 ## A throw down: the core starts drawing (its node left on the floor), the
 ## canister breaks into its pool.
 func _land(throw: Dictionary) -> void:
+	var reach_before := b._cast_reach
+	b._cast_reach = float(throw.get("reach", 1.0))
+	_land_at(throw)
+	b._cast_reach = reach_before
+
+
+func _land_at(throw: Dictionary) -> void:
 	var at: Vector3 = throw["to"]
 	var node: Variant = throw["node"]
 	b.throw_landed.emit(throw["kind"], at)
 	if throw["kind"] == ModuleEffects.THROW_CORE:
 		if is_instance_valid(node):
 			(node as Node3D).global_position = at + Vector3(0.0, 0.22, 0.0)
-		_cores.append({"at": at, "left": b._tune(&"mod/synth_pull_sec"), "scale": throw["scale"], "node": node, "timer": throw.get("timer")})
+		_cores.append({"at": at, "left": b._tune(&"mod/synth_pull_sec"), "scale": throw["scale"], "reach": throw.get("reach", 1.0), "node": node, "timer": throw.get("timer")})
 		b._ring(at, b._tune(&"mod/synth_pull_radius"), ChamberFx.FLASH_WHITE, ModuleEffects.TRACE_SEC, 1.0)
 		# Rules §8яб.8, §8яд.5в: white streaks drawn into the core while it pulls.
 		ChamberFx.funnel(b, at, b._tune(&"mod/synth_pull_radius"), b._tune(&"mod/synth_pull_sec"))
@@ -165,27 +173,34 @@ func _land(throw: Dictionary) -> void:
 func _advance_cores(delta: float) -> void:
 	for index in range(_cores.size() - 1, -1, -1):
 		var core := _cores[index]
-		core["left"] = float(core["left"]) - delta
-		var at: Vector3 = core["at"]
-		if float(core["left"]) > 0.0:
-			_draw_to(at)
-			_pulse(core)
-			continue
-		_cores.remove_at(index)
-		var node: Variant = core["node"]
-		if is_instance_valid(node):
-			(node as Node).queue_free()
-		# §8яд: its timer goes with it.
-		var timer: Variant = core.get("timer")
-		if is_instance_valid(timer):
-			(timer as Node).queue_free()
-		var before := b._cast_scale
-		b._cast_scale = float(core["scale"])
-		_blast_at(at, &"heartburst", b._tune(&"mod/synth_radius"), b._tune(&"mod/synth_damage"), b._tune(&"mod/synth_knockback"))
-		b._cast_scale = before
-		# Rules §8яд.5в (task 25): its blast - a mini atomic one, white and grey.
-		ChamberFx.synth_blast(b, at, b._tune(&"mod/synth_radius"))
-		b.core_blasted.emit(at)
+		var reach_before := b._cast_reach
+		b._cast_reach = float(core.get("reach", 1.0))
+		_advance_core(index, core, delta)
+		b._cast_reach = reach_before
+
+
+func _advance_core(index: int, core: Dictionary, delta: float) -> void:
+	core["left"] = float(core["left"]) - delta
+	var at: Vector3 = core["at"]
+	if float(core["left"]) > 0.0:
+		_draw_to(at)
+		_pulse(core)
+		return
+	_cores.remove_at(index)
+	var node: Variant = core["node"]
+	if is_instance_valid(node):
+		(node as Node).queue_free()
+	# §8яд: its timer goes with it.
+	var timer: Variant = core.get("timer")
+	if is_instance_valid(timer):
+		(timer as Node).queue_free()
+	var before := b._cast_scale
+	b._cast_scale = float(core["scale"])
+	_blast_at(at, &"heartburst", b._tune(&"mod/synth_radius"), b._tune(&"mod/synth_damage"), b._tune(&"mod/synth_knockback"))
+	b._cast_scale = before
+	# Rules §8яд.5в (task 25): its blast - a mini atomic one, white and grey.
+	ChamberFx.synth_blast(b, at, b._tune(&"mod/synth_radius"))
+	b.core_blasted.emit(at)
 
 
 func _draw_to(at: Vector3) -> void:

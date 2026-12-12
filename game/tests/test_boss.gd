@@ -71,9 +71,9 @@ func _run(seconds: float, hold_hero: bool = true) -> void:
 
 func test_her_numbers_are_the_rules() -> bool:
 	var boss := await _begin()
-	# Task 32, T1: §8в.16б's 3000 the code's default (was 1500, §7а.1's first playtest).
-	check_eq(boss.tune(&"boss/hp"), 3000.0, "§8в.16б 3000 health")
-	check_eq(boss.health.max_hp, 3000.0, "and she has it")
+	# §8яу.11 (task 50): 2700 the code's default (task 32: 3000; was 1500, §7а.1's first playtest).
+	check_eq(boss.tune(&"boss/hp"), 2700.0, "§8яу.11 2700 health")
+	check_eq(boss.health.max_hp, 2700.0, "and she has it")
 	check_eq(boss.tune(&"boss/phase_1_early"), 0.75, "§7а.5 phase 1: an early change at 75 %")
 	check_eq(boss.tune(&"boss/phase_3_from"), 0.35, "§7а.5 phase 3 below 35 %")
 	check_eq(boss.tune(&"boss/switch_sec_1"), 15.0, "§7а.5 phase 1, a turn of 15 s")
@@ -658,7 +658,7 @@ func test_at_0_she_falls_down_the_chute_and_is_gone() -> bool:
 	var fell := [0]
 	boss.fell.connect(func() -> void: fell[0] += 1)
 	await _run(0.5)
-	# Past her health (task 32 T1: 3000 by default; was 2000 of 1500).
+	# Past her health (§8яу.11: 2700 by default; task 32: 3000).
 	_hit(boss, boss.health.max_hp + 500.0)
 	check(not boss.health.is_dead(), "§7а.5 at 0 % she does not die")
 	check(boss.is_falling(), "she falls")

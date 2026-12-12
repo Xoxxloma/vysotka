@@ -195,10 +195,11 @@ func test_brawl_events_play_their_sounds() -> bool:
 	return true
 
 
-func test_drum_events_play_four_different_sounds() -> bool:
+## §8яу.1 (task 50): no glitch of a shot any more - three outcomes, three sounds.
+func test_drum_events_play_three_different_sounds() -> bool:
 	var audio := _audio()
 	var by_outcome: Dictionary[StringName, StringName] = {
-		&"module": &"drum_module", &"misfire": &"drum_misfire", &"glitch": &"drum_glitch", &"skip": &"drum_skip",
+		&"module": &"drum_module", &"misfire": &"drum_misfire", &"skip": &"drum_skip",
 	}
 	for outcome: StringName in by_outcome:
 		Events.drum_fired.emit({"outcome": outcome, "module": &"", "chamber": 0})

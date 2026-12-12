@@ -222,8 +222,7 @@ func _interrupt() -> void:
 	_enter(State.CHASE)
 
 
-## Its drum charged and the hero within the shot's reach (a self one, a misfire,
-## the cursed one: anywhere).
+## Its drum charged and the hero within the shot's reach (a self one, a misfire: anywhere).
 func _shot_due() -> bool:
 	if drum == null or not drum.is_charged():
 		return false
@@ -245,11 +244,6 @@ func _fire_shot() -> void:
 	shot = {}
 	decide_lie()
 	if state == State.RAM:
-		return
-	if plan["class"] == CopyCasts.CURSED:
-		# Its own glitch: it stands - the hero's window.
-		_enter(State.WINDOW)
-		_state_left = Host.tuned(&"host/cursed_stand")
 		return
 	_enter(State.RECOVERY)
 
@@ -312,7 +306,7 @@ func decide_lie() -> void:
 	var truth: StringName = drum.next()["module"]
 	var others: Array[StringName] = []
 	for id in drum.layout():
-		if id != DrumPresets.EMPTY and id != DrumPresets.CURSED and id != truth and not others.has(id):
+		if id != DrumPresets.EMPTY and id != truth and not others.has(id):
 			others.append(id)
 	if others.is_empty():
 		return
@@ -337,7 +331,7 @@ func _unmask_lie() -> void:
 		ChamberFx.jagged(get_parent(), nearest.global_position + RoofAntenna.LIGHT_AT, global_position + Vector3(0.0, ChamberMark.HEIGHT, 0.0), Palette.GLITCH, 0.4)
 
 
-## A violet glow of its own glitch (the cursed shot, «Ярость»): a glitch's colour.
+## A violet glow of its own glitch («Ярость»): a glitch's colour.
 func flash_glitch() -> void:
 	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
 	if look != null:

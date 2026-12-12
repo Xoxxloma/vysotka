@@ -35,9 +35,16 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8яа (task 22): psychosis with a floor (1); 0 the old rules - the
 	## rest's share, 70 after the breakdown, nought after the last boss, no floor.
 	&"psychosis/floor_mode": 1.0,
-	## §8яа.2 with §8яа.8а: a shot of an active module or a trophy, of a handmade one.
-	&"psychosis/shot": 3.0,
-	&"psychosis/shot_handmade": 5.0,
+	## Rules §8яу.4, §8яу.7 (task 50, the author: «чистые выстрелы не дают психоз»):
+	## an overclocked chamber's shot (a passive one's misfire too) adds this; a
+	## plain one's nothing (psychosis/shot 3, shot_handmade 5 gone).
+	&"psychosis/overclock_shot": 10.0,
+	## §8яу.8 (the author: «давай для теста оставим 50»): the breakdown's and the
+	## ampoule's rise of the floor never over this.
+	&"psychosis/floor_max": 50.0,
+	## §8яу.9 (the author: «ок»): 1 - the drum silent in a breakdown, neither
+	## charged nor fired (DrumController.is_silenced); 0 - as before.
+	&"psychosis/break_silent": 1.0,
 	## §8яа.3: a phantom killed takes this off (not under the floor); task 44 (the
 	## author: psychosis unfelt, the phantoms put it out themselves) - none.
 	&"psychosis/phantom_kill": 0.0,
@@ -59,8 +66,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psychosis/rest_share": 0.5,
 	## The screen's glitches: 1 as the rules say, 0 none, more stronger.
 	&"psychosis/screen_glitch": 1.0,
-	&"scrap/psychosis_40": 1.5,
-	&"scrap/psychosis_70": 2.0,
+	## §8яу.10 (the author: «снижай»): 1.25 and 1.5 (were 1.5 and 2).
+	&"scrap/psychosis_40": 1.25,
+	&"scrap/psychosis_70": 1.5,
 }
 ## The thresholds are psychosis' own (40, 70: Psychosis.DEFAULTS) and its top.
 const MID_KEY := &"psychosis/glitch_mid"
@@ -89,8 +97,9 @@ const STRIPES_MAX := 8
 ## more; weak (0.5) - the fill half as strong.
 const FRAME_WIDTH := 10
 const FRAME_ALPHA := 0.85
-## Rules §8яб.3, §8яб.8 (task 23, game-developer2's): the cursed shot tears the
-## screen this long - a burst of the strong glitch's torn stripes; with the
+## Rules §8яб.3, §8яб.8 (task 23, game-developer2's): a discharge over the whole
+## screen (ModuleEffects.discharge_screen - the cursed shot's before §8яу.1) tears
+## the screen this long - a burst of the strong glitch's torn stripes; with the
 ## screen's glitches off, the still violet frame as long instead (no flicker).
 const TEAR_SEC := 0.35
 
@@ -152,13 +161,9 @@ func _ready() -> void:
 
 ## Whose psychosis this is.
 func setup(controller: DrumController) -> void:
-	if is_instance_valid(_controller) and _controller.cursed_cast.is_connected(_on_cursed_cast):
-		_controller.cursed_cast.disconnect(_on_cursed_cast)
 	_controller = controller
 	if controller != null and not controller.started.is_connected(_on_started):
 		controller.started.connect(_on_started)
-	if controller != null:
-		controller.cursed_cast.connect(_on_cursed_cast)
 	if not Events.psychosis_changed.is_connected(_on_psychosis_changed):
 		Events.psychosis_changed.connect(_on_psychosis_changed)
 
@@ -317,17 +322,14 @@ func burst(level: int) -> void:
 	_start_burst(clampi(level, 0, 2))
 
 
-## §8яа.3: a phantom killed - `psychosis/phantom_kill` off, not under the floor;
-## §8яб.7а (the critic): one the cursed chamber killed takes nothing.
-func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
-	if hit != null and hit.tag == ModuleEffects.CURSED_TAG:
-		return
+## §8яа.3: a phantom killed - `psychosis/phantom_kill` off, not under the floor.
+func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
 	if Phantom.is_phantom(enemy) and is_instance_valid(_controller) and _controller.floor_on():
 		_controller.relieve_psychosis(tune(&"psychosis/phantom_kill"))
 
 
-## Rules §8яб.3: the cursed shot's tear of the screen, `seconds` long - the
-## strong burst's torn stripes at the glitches' strength; with them off
+## Rules §8яб.3: a discharge's tear of the screen (ModuleEffects.discharge_screen),
+## `seconds` long - the strong burst's torn stripes at the glitches' strength; with them off
 ## (`psychosis/screen_glitch` 0), the still violet frame round the edge.
 func tear(seconds: float = TEAR_SEC) -> void:
 	if strength() > 0.0:
@@ -341,10 +343,6 @@ func tear(seconds: float = TEAR_SEC) -> void:
 ## The frame of a tear with the glitches off is shown (tests).
 func is_tear_framed() -> bool:
 	return _tear_left > 0.0 and _frame.visible
-
-
-func _on_cursed_cast(_power: float) -> void:
-	tear()
 
 
 func _on_started() -> void:

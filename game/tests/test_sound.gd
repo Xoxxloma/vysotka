@@ -190,8 +190,9 @@ func test_the_events_of_13_8() -> bool:
 	# «Синтез»'s: test_more_sfx47 (task 47.7, its pull as its core lands).
 	check_eq(audio.shot_sound(&"kinetic"), &"shot_wave", "a passive's (never fired) the wave's")
 	await fire.call(&"misfire", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "misfire_reason": Drum.REASON_PASSIVE}))
-	await fire.call(&"cursed_shot", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_GLITCH, "module": ModuleDb.NONE}))
+	await fire.call(&"cursed_shot", func() -> void: rig.effects.screen_discharged.emit())  # §8яб.3: a screen's discharge as the cursed shot's was.
 	await fire.call(&"q_spin", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_STEP, "module": ModuleDb.NONE}))
+	await fire.call(&"q_spin", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "misfire_reason": Drum.REASON_PASSIVE, "via": DrumController.VIA_Q}))  # §8яу.12: Q's shot - its spin's sound too.
 	await fire.call(&"charge_tick", func() -> void: rig.drum.charged.emit(0.4))
 	var creep := CREEP_SCENE.instantiate() as Enemy
 	creep.setup(null, null)
@@ -231,40 +232,6 @@ func test_the_events_of_13_8() -> bool:
 	await frames(1)
 	check_eq(files.play_count(&"brute_armor_hit"), 1, "§13.8 a fist on the armoured brute: the steel")
 	check_eq(files.play_count(&"fist_hit"), fists, "not the fist's hit")
-	return true
-
-
-func test_the_cursed_loop_while_it_is_under_the_hammer() -> bool:
-	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"drum/cursed_unseal", Tuning.Op.SET, 2.0)
-	var player := PLAYER_SCENE.instantiate() as Player
-	add_node(player)
-	var holder := Node.new()
-	add_node(holder)
-	var rig := Stage.add_drum(holder, player)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	rig.drum.setup(rng)
-	rig.drum.combat_active = true
-	var audio := _director()
-	await frames(2)
-	check(not audio.files.is_loop_on(), "sealed: no loop")
-	rig.drum.install(1, &"stun")
-	rig.drum.drum.hammer = rig.drum.drum.black_chamber()
-	await frames(2)
-	check(audio.files.is_loop_on(), "§13.8 the cursed one under the hammer: its quiet loop")
-	rig.drum.strike_shot()
-	await frames(2)
-	check(not audio.files.is_loop_on(), "gone at the shot (the drum turned on)")
-	rig.drum.drum.hammer = rig.drum.drum.black_chamber()
-	await frames(2)
-	check(audio.files.is_loop_on(), "on again")
-	rig.drum.combat_active = false
-	await frames(2)
-	check(not audio.files.is_loop_on(), "no fight: quiet")
 	return true
 
 

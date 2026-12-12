@@ -15,7 +15,7 @@
 ##     drum_kill_share (0..1; -1 with no kills), misfire_share (the drum's
 ##     misfires of its shots, 0..1; -1 with no shots), died_here,
 ##     uses {punch, grab, throw, throw_at_enemy, throw_into_hazard, dash, dash_strike},
-##     drum {shots, by_module {id: count}, misfires, cursed, steps (Q of steps 2-3:
+##     drum {shots, by_module {id: count}, misfires, overclocked (§8яу.33), steps (Q of steps 2-3:
 ##       a turn, no shot), skips (the dry click of 4A), spins, wasted},
 ##     brute {hits_by {circle, piston, charge, grab, other}, damage_by {same}},
 ##     breaks {by_class {small, cover, hazard}, by_cause {hit, throw, dash, charge, knock, module},
@@ -68,7 +68,7 @@ const SOURCES: Array[String] = ["punch", "throw", "drum", "other"]
 const KILLS: Array[String] = ["punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "drum", "friendly", "other"]
 const BRUTE_ATTACKS: Array[String] = ["circle", "piston", "charge", "grab", "other"]
 const USES: Array[String] = ["punch", "grab", "throw", "throw_at_enemy", "throw_into_hazard", "dash", "dash_strike"]
-const DRUM_COUNTS: Array[String] = ["shots", "misfires", "cursed", "steps", "skips", "spins", "wasted"]
+const DRUM_COUNTS: Array[String] = ["shots", "misfires", "overclocked", "steps", "skips", "spins", "wasted"]
 ## Task 5 §2a: what breaks things.
 const BREAK_CLASSES: Array[String] = ["small", "cover", "hazard"]
 const BREAK_CAUSES: Array[String] = ["hit", "throw", "dash", "charge", "knock", "module"]
@@ -343,7 +343,7 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"shots": shots.size(),
 		"by_module": by_module,
 		"misfires": int(room.get("misfires", 0)),
-		"cursed": int(room.get("glitches", 0)),
+		"overclocked": int(room.get("overclocked_shots", 0)),
 		"steps": int(room.get("steps", 0)),
 		"skips": int(room.get("clicks", 0)),
 		"spins": int(room.get("spins", 0)),

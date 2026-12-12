@@ -26,8 +26,7 @@ var _casing: int = -1
 var _psychosis: float = 0.0
 ## The room whose ambience sounds (its layout's instance).
 var _room: int = 0
-## Nos. 46, 53: the drum's cursed chamber sealed, the psychosis breaking down - as last seen.
-var _sealed: bool = false
+## No. 53: the psychosis breaking down - as last seen (No. 46's unsealing gone, §8яу.1).
 var _breaking: bool = false
 
 
@@ -69,13 +68,8 @@ func _process(_delta: float) -> void:
 	_watch_drum()
 
 
-## No. 46: the cursed chamber unsealed; No. 53: the psychosis broke down.
+## No. 53: the psychosis broke down.
 func _watch_drum() -> void:
-	var drum := get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
-	var sealed := drum != null and drum.drum != null and drum.drum.sealed
-	if _sealed and not sealed and drum != null:
-		files.play(&"cursed_unseal")
-	_sealed = sealed
 	var breaking := PsychosisLoop.breaking(get_tree())
 	if breaking and not _breaking:
 		files.play(&"psy_breakdown")

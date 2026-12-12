@@ -133,8 +133,10 @@ func test_the_doctor_stabilizer_and_purge() -> bool:
 func test_the_install_screen_s_shot_line() -> bool:
 	var ram := InstallScreen.traits_text(ModuleDb.get_def(&"ram"))
 	var chain := InstallScreen.traits_text(ModuleDb.get_def(&"chain"))
-	check(ram.contains(Strings.of(&"INSTALL_SHOT_PSY") % 5), "§8яа.8а a handmade one: +5 a shot: %s" % ram)
-	check(chain.contains(Strings.of(&"INSTALL_SHOT_PSY") % 3), "an active one: +3: %s" % chain)
+	var synth := InstallScreen.traits_text(ModuleDb.get_def(&"heartburst"))
+	var line := Strings.of(&"INSTALL_SHOT_PSY").get_slice("%", 0)
+	check(not ram.contains(line) and not chain.contains(line), "§8яу.7 a plain shot no psychosis: no line (%s / %s)" % [ram, chain])
+	check(synth.contains(Strings.of(&"INSTALL_SHOT_PSY") % 10), "§8яу.3 «Синтез», overclocked always: +10 a shot: %s" % synth)
 	check(not ram.contains(Strings.of(&"INSTALL_GAIN").get_slice("%", 0)), "no base line")
 	for id in ModuleDb.ids():
 		var def := ModuleDb.get_def(id)

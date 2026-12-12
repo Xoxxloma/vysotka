@@ -504,7 +504,7 @@ func test_the_words_follow_the_button() -> bool:
 	# §8в.6, 9 (game-developer2's): the loop has no F and no R.
 	var loop_hint := GameHud.controls_text(true, false, false, true, true)
 	# §8д.20 (task 13): Q turns the chamber on.
-	check(loop_hint.contains("Q — провернуть камору  ·  E — подобрать") and not loop_hint.contains("F —") and not loop_hint.contains("R —"), "the loop's line: %s" % loop_hint)
-	check(GameHud.controls_text(true, false, true, true, true).contains("LB — провернуть камору  ·  Y — подобрать"), "a gamepad's")
+	check(loop_hint.contains("Q — случайный выстрел  ·  E — подобрать") and not loop_hint.contains("F —") and not loop_hint.contains("R —"), "the loop's line: %s" % loop_hint)
+	check(GameHud.controls_text(true, false, true, true, true).contains("LB — случайный выстрел  ·  Y — подобрать"), "a gamepad's")
 	_end()
 	return true

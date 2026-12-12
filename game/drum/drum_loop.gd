@@ -2,7 +2,8 @@
 ## fists that hit someone (a strike out of a dash too) charges the drum
 ## (DrumController.charge_by_fists), and the fists show the charge. Rules §8яд.1
 ## (the author's task 25, «в той же палитре»): in the next chamber's family's
-## colour (ChamberMark.family_color: teal, amber; violet the cursed one), dim
+## colour (ChamberMark.family_color: teal, amber; violet an overclocked one,
+## §8яу.6 - the author: «да»), dim
 ## while the drum recharges, bright and flaring with the cock's sound once
 ## charged; a passive or an empty chamber next never lights them (a misfire
 ## ahead: ChamberMark's crossed mark says it). Brighter than task 10's (the
@@ -13,7 +14,7 @@ extends Node
 
 ## What the fists show (glow_of); DIM (§8яд.1): the family's colour, recharging.
 ## PASSIVE no longer shown (§8яд: a passive or empty chamber never lights them).
-enum Glow { NONE, CHARGED, CURSED, PASSIVE, DIM }
+enum Glow { NONE, CHARGED, OVERCLOCKED, PASSIVE, DIM }
 
 ## Rules §8в.10 (the critic's review): charged with a passive under the hammer -
 ## «ready, but a misfire», grey steel, not the dark of «not ready».
@@ -153,7 +154,7 @@ func _process(delta: float) -> void:
 
 
 ## What the fists show now (§8яд.1): CHARGED - the strike fires a module;
-## CURSED - it fires the cursed chamber; DIM - one of them next, the drum
+## OVERCLOCKED (§8яу.6) - it fires an overclocked one; DIM - one of them next, the drum
 ## recharging; NONE - out of the loop or a fight, or a passive or an empty
 ## chamber next (never lit).
 ## §8ям.10: the fists' glow while a roulette's draw hides the next chamber (no signal colour).
@@ -166,7 +167,7 @@ static func glow_of(controller: DrumController) -> Glow:
 		return Glow.NONE
 	if not controller.can_act():
 		return Glow.DIM
-	return Glow.CURSED if next["cursed"] else Glow.CHARGED
+	return Glow.OVERCLOCKED if bool(next.get("overclocked", false)) else Glow.CHARGED
 
 
 ## The colour the fists glow in now: the next chamber's family's (§8яд.1).
@@ -177,7 +178,10 @@ static func glow_color(controller: DrumController) -> Color:
 		return DRAWN_GLOW
 	# Task 30 (question 44): the fist glows in §8яд.1's family colours whatever
 	# chamber/mark_colors says - the shots' palette, as ChamberFx's.
-	if not next.is_empty() and not next["crossed"] and not next["cursed"]:
+	# §8яу.6: an overclocked one next - violet (the glitch's and psychosis' colour).
+	if not next.is_empty() and not next["crossed"] and bool(next.get("overclocked", false)):
+		return Palette.GLITCH
+	if not next.is_empty() and not next["crossed"]:
 		return ChamberMark.family_color(StringName(next.get("module", &"")))
 	return next.get("color", Color(0.0, 0.0, 0.0, 0.0))
 
@@ -187,7 +191,7 @@ static func color_of(glow: Glow) -> Color:
 	match glow:
 		Glow.CHARGED:
 			return Palette.HERO
-		Glow.CURSED:
+		Glow.OVERCLOCKED:
 			return Palette.GLITCH
 		Glow.PASSIVE:
 			return COLOR_STEEL

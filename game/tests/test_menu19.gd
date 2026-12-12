@@ -12,8 +12,8 @@ extends TestCase
 ## grab's words go through Strike.controls() as they did.
 const OLD_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — захват / бросок  ·  пробел — рывок"
 const OLD_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — захват / бросок  ·  A — рывок"
-const OLD_LOOP := "Q — провернуть камору  ·  E — подобрать  ·  Esc — пауза"
-const OLD_LOOP_PAD := "LB — провернуть камору  ·  Y — подобрать  ·  Start — пауза"
+const OLD_LOOP := "Q — случайный выстрел  ·  E — подобрать  ·  Esc — пауза"
+const OLD_LOOP_PAD := "LB — случайный выстрел  ·  Y — подобрать  ·  Start — пауза"
 const OLD_PAUSE_FIGHT := "ЛКМ — удар        ПКМ — захват / бросок        пробел — рывок"
 
 
@@ -202,7 +202,7 @@ func test_the_hints_name_the_keys_bound_and_are_the_old_text_at_the_defaults() -
 	check_eq(Settings.hint("{interact} — подобрать", false), "E — подобрать", "§8н.15б {interact}")
 	check_eq(Settings.hint("{interact} — подобрать", true), "Y — подобрать", "by the device")
 	var pause := PauseOverlay.controls_text(true, false)
-	var drum_line := "Q — провернуть камору        E — подобрать" if Guards.loop_on() else "F — выстрел барабана        E — подобрать модуль"
+	var drum_line := "Q — случайный выстрел        E — подобрать" if Guards.loop_on() else "F — выстрел барабана        E — подобрать модуль"
 	for line: String in ["WASD — движение        мышь — прицел", Strike.controls(OLD_PAUSE_FIGHT), drum_line]:
 		check(pause.contains(line), "the pause's controls as they were: %s" % line)
 	Settings.rebind(&"interact", _key_event(KEY_G))

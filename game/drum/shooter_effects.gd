@@ -6,24 +6,27 @@
 ##   module/reach_scale, the shop's purchases on them too;
 ## - «Барабанная дробь»: each shot - the next recharges ×upgrade/bolt, up to
 ##   bolt/stacks in a row; none for bolt/reset_sec - back to none;
-## - «Отдача»: a shot (a module's, the cursed one's) pushes all within recoil/radius
+## - «Отдача»: a shot (a module's) pushes all within recoil/radius
 ##   of the hero at recoil/speed;
 ## - «Периметр»: the hero takes ×upgrade/cover while the nearest enemy is past
 ##   cover/distance;
 ## - «Конденсатор»: clip/spare charges over the drum's own - a shot with one held is
 ##   ready again at once; they fill one by one, each the shot's recharge, while
 ##   the drum is ready («больше залп, темп тот же»);
-## - «Пулемётная лента» (the rung): the drum a roulette (the decree's draw, §8ям.10),
-##   no Q (q_blocked: DrumController.loop_skip);
-## - «Дублёр» (a chamber): every doubler/every module fired (no misfire, no cursed
-##   one, no trophy) cast again at doubler/scale doubler/delay later;
+## - «Пулемётная лента» (the rung, §8яу.15): the strike and Q a roulette of the
+##   firing chambers, the overclocked ones in it, never a passive one (the
+##   decree's draw, §8ям.10, DrumController.draw);
+## - «Дублёр» (a chamber): every doubler/every module fired (no misfire, no
+##   trophy) cast again at doubler/scale doubler/delay later;
 ## - «Рикошет» (a chamber): a module's blow that killed - the nearest other enemy
 ##   within ricochet/radius struck for ricochet/scale of it, once (its own kill no more).
+## Rules §8яу.3: an overclocked «Дублёр» or «Рикошет» - its scale ×overclock/passive.
 class_name ShooterEffects
 extends Node
 
 const SHOOTER := preload("res://run/cards/shooter.gd")
 const ROULETTE := preload("res://run/decrees/roulette.gd")
+const OVERCLOCK := preload("res://drum/overclock.gd")
 ## The drum widget's «×2» finds it (SpareMark).
 const GROUP := &"shooter_effects"
 const SOURCE_BOLT := &"shooter_bolt"
@@ -76,7 +79,7 @@ static func tuned(key: StringName) -> float:
 
 
 ## «Накал Корчатова» and the shop's: a blow tagged `tag` times module/damage_scale - a
-## module's or a trophy's; never the cursed discharge, a passive's, the ricochet's.
+## module's or a trophy's; never a screen's discharge, a passive's, the ricochet's.
 static func damage_scale(tag: StringName) -> float:
 	var scale := tuned(SHOOTER.DAMAGE_KEY)
 	if is_equal_approx(scale, 1.0):
@@ -84,7 +87,7 @@ static func damage_scale(tag: StringName) -> float:
 	return maxf(scale, 0.0) if is_module_tag(tag) else 1.0
 
 
-## A blow of a module's or a trophy's (its id the tag): not the cursed discharge's,
+## A blow of a module's or a trophy's (its id the tag): not a screen's discharge,
 ## a passive's, a dash upgrade's.
 static func is_module_tag(tag: StringName) -> bool:
 	if _module_tags.is_empty():
@@ -96,11 +99,6 @@ static func is_module_tag(tag: StringName) -> bool:
 ## «Дальнобой»: a module's knob `key` in metres times module/reach_scale; any other 1.
 static func reach_of(key: StringName) -> float:
 	return maxf(tuned(SHOOTER.REACH_KEY), 0.0) if REACH_KEYS.has(key) else 1.0
-
-
-## «Пулемётная лента»: no Q (DrumController.loop_skip).
-static func q_blocked() -> bool:
-	return tuned(&"belt/on") >= 0.5
 
 
 func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -> void:
@@ -188,7 +186,7 @@ func _on_started() -> void:
 
 func _on_drum_fired(result: Dictionary) -> void:
 	var outcome := StringName(result.get("outcome", &""))
-	if not [Drum.OUT_MODULE, Drum.OUT_GLITCH, Drum.OUT_MISFIRE].has(outcome):
+	if not [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(outcome):
 		return
 	_read_flags()
 	if _bolt_on:
@@ -215,7 +213,7 @@ func _set_bolt(stacks: int) -> void:
 
 ## «Конденсатор»: a spare charge fills while the drum is ready, in a fight, not jammed.
 func _fill_spare(delta: float) -> void:
-	if not is_instance_valid(_controller) or not _controller.combat_active or _controller.is_jammed():
+	if not is_instance_valid(_controller) or not _controller.combat_active or _controller.is_jammed() or _controller.is_silenced():
 		return
 	if _controller.cooldown_left() > 0.0:
 		return
@@ -263,11 +261,17 @@ func _set_cover(on: bool) -> void:
 		Tuning.add_modifier(SOURCE_COVER, &"player/damage_taken_scale", Tuning.Op.MUL, maxf(Upgrades.powered(&"upgrade/cover"), 0.0))
 
 
+## §8яу.3: passive `id`'s scale ×overclock/passive while the drum holds it overclocked.
+func _boost(id: StringName) -> float:
+	var on := is_instance_valid(_controller) and _controller.drum.is_overclocked(id)
+	return OVERCLOCK.scale(&"overclock/passive", id) if on else 1.0
+
+
 func _holds(id: StringName) -> bool:
 	return is_instance_valid(_controller) and _controller.rewards() and _controller.drum.module_ids().has(id)
 
 
-## «Дублёр»: a module fired (DrumController.module_cast: no misfire, no cursed one).
+## «Дублёр»: a module fired (DrumController.module_cast: no misfire).
 func _on_module_cast(id: StringName) -> void:
 	if not _holds(DOUBLER) or ModuleDb.is_trophy(id):
 		return
@@ -284,7 +288,7 @@ func _tick_repeats(delta: float) -> void:
 		_repeats.erase(repeat)
 		if is_instance_valid(_effects):
 			var before := _effects.next_scale
-			_effects.next_scale = maxf(tuned(&"doubler/scale"), 0.0)
+			_effects.next_scale = maxf(tuned(&"doubler/scale"), 0.0) * _boost(DOUBLER)
 			_effects.cast(repeat["id"])
 			Events.module_echoed.emit(repeat["id"])  # Task 47.7b, No. 41.
 			_effects.next_scale = before
@@ -300,7 +304,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	var next := _nearest(enemy)
 	if next != null:
-		_ricochet.call_deferred(_flat(enemy.global_position), next, hit.amount * maxf(tuned(&"ricochet/scale"), 0.0))
+		_ricochet.call_deferred(_flat(enemy.global_position), next, hit.amount * maxf(tuned(&"ricochet/scale"), 0.0) * _boost(RICOCHET))
 		Events.module_echoed.emit(hit.tag)  # Task 47.7b, No. 41.
 
 

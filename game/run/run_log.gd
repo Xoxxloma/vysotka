@@ -70,7 +70,6 @@ const ATTACK_BY_HAZARD: Dictionary[StringName, String] = {
 const SHAFT_TAG := &"shaft"
 const MODE_NAMES: Array[String] = ["roulette", "revolver"]
 ## Glitch tiers (rules, section 6): below 40, 40-69, 70 and above.
-const TIER_NAMES: Array[String] = ["low", "mid", "high"]
 ## The settings' screen glitches in the header (Settings.GLITCH_FULL, _WEAK, _OFF).
 const GLITCH_NAMES: Array[String] = ["full", "weak", "off"]
 ## Door kinds that are a choice of the player (Events.door_taken).
@@ -157,6 +156,8 @@ var _room_clock: float = 0.0
 var _wall_start: float = 0.0
 var _room_wall_start: float = 0.0
 var _psychosis_sum: float = 0.0
+## §8яу.33 (task 50): psychosis over the floor through the room, the time's sum.
+var _over_floor_sum: float = 0.0
 ## Seconds the drum has been able to fire since its last action; in the whole
 ## room; and the part of the latter that ended in a shot.
 var _ready_time: float = 0.0
@@ -262,6 +263,7 @@ func advance(delta: float) -> void:
 	var psychosis := _psychosis()
 	_sample_psychosis(psychosis)
 	_psychosis_sum += psychosis * delta
+	_over_floor_sum += (_drum.psychosis_over_floor() if is_instance_valid(_drum) else 0.0) * delta
 	_room["psychosis_peak"] = maxf(_room["psychosis_peak"], psychosis)
 	if is_instance_valid(_drum) and _drum.can_act():
 		_ready_time += delta
@@ -397,10 +399,11 @@ func file_path() -> String:
 ##     damage_taken_by / hits_taken_by {creep_lunge, brute_circle, brute_piston,
 ##       brute_charge (D-040), shooter_rivet, other, and any other "<role>_<tag>"} (D-038, E; the shooter's rivets D-039),
 ##     psychosis_avg (over game time), psychosis_peak,
-##     shots [{t, wall_time, chamber, module, outcome ("module" / "misfire" /
-##       "glitch"), misfire_reason ("empty" / "black_empty" / "tax" / ""),
-##       targets, damage, kills, wasted}],
-##     misfires, glitches, glitches_by_tier {low, mid, high}, clicks, spins,
+##     shots [{t, wall_time, chamber, module, outcome ("module" / "misfire"),
+##       misfire_reason ("empty" / "tax" / "passive" / "jammed" / ""), overclocked,
+##       via ("strike" / "q" / "f"), reach (m: the farthest struck), targets,
+##       damage, kills, wasted}] (§8яу.33; no glitches since §8яу.1),
+##     misfires, clicks, spins, psychosis_over_floor_avg, overclocked_shots, breakdown_shots,
 ##     clicks_under_hammer / spins_under_hammer [{chamber, content, module}],
 ##     fire_delays_sec [...] (ready with enemies -> the shot),
 ##     drum_ready_unused_sec (ready with enemies, no shot followed),
@@ -646,6 +649,7 @@ func _on_room_started(info: Dictionary) -> void:
 	_room_clock = 0.0
 	_room_wall_start = _wall_now()
 	_psychosis_sum = 0.0
+	_over_floor_sum = 0.0
 	_ready_time = 0.0
 	_ready_total = 0.0
 	_ready_shot = 0.0
@@ -723,15 +727,14 @@ func _on_room_started(info: Dictionary) -> void:
 		"psychosis_peak": _psychosis(),
 		"shots": [],
 		"misfires": 0,
-		"glitches_by_tier": _by_tier(),
 		"clicks": 0,
 		"spins": 0,
 		# Rules §8б.24 (task 8): misfires of a passive augment's chamber; Q (a step
-		# or the 4A click) that took the hammer off a passive one or the cursed
-		# one; R that took it off a passive one.
+		# or the 4A click) that took the hammer off a passive one; R that took it
+		# off a passive one; §8яу.33 the shots in a breakdown (0 with break_silent 1).
 		"passive_misfires": 0,
 		"q_off_passive": 0,
-		"q_off_cursed": 0,
+		"breakdown_shots": 0,
 		"r_off_passive": 0,
 		"clicks_under_hammer": [],
 		"spins_under_hammer": [],
@@ -750,11 +753,11 @@ func _on_room_started(info: Dictionary) -> void:
 		# the brute's armour by a shot or a hazard, an elite's shield.
 		"guards_broken": [],
 		# Task 10 (rules §8в.17, game-developer2): the loop - swings of the fists
-		# that hit, the charged strikes that fired (a module or the cursed one),
-		# the cursed ones, the phantoms killed, the breakdowns.
+		# that hit, the charged strikes and Q's shots that fired a module, §8яу.33
+		# the overclocked ones (a passive's misfire too), the phantoms, the breakdowns.
 		"swings_hit": 0,
 		"loop_shots": 0,
-		"cursed_shots": 0,
+		"overclocked_shots": 0,
 		"phantoms_killed": 0,
 		"breakdowns": 0,
 		# Rules §8ж.6 (task 14): the hero's health as he came in and its most, the
@@ -787,10 +790,6 @@ func _room_record(finished: bool) -> Dictionary:
 	var dealt := {}
 	for source: String in damage:
 		dealt[source] = _round(damage[source])
-	var tiers: Dictionary = _room["glitches_by_tier"]
-	var glitches := 0
-	for tier: String in tiers:
-		glitches += tiers[tier]
 	var shots: Array[Dictionary] = []
 	for shot: Dictionary in _room["shots"]:
 		shots.append(_shot_record(shot))
@@ -836,15 +835,13 @@ func _room_record(finished: bool) -> Dictionary:
 		"psychosis_peak_since_rest": _round(maxf(_peak_since_rest, _room["psychosis_peak"])),
 		"shots": shots,
 		"misfires": _room["misfires"],
-		"glitches": glitches,
-		"glitches_by_tier": tiers.duplicate(),
 		"clicks": _room["clicks"],
 		# Q of steps 2 and 3 of the rules 3a: a turn with no shot (the 4A dry click is `clicks`).
 		"steps": int(_room.get("steps", 0)),
 		"spins": _room["spins"],
 		"passive_misfires": int(_room.get("passive_misfires", 0)),
 		"q_off_passive": int(_room.get("q_off_passive", 0)),
-		"q_off_cursed": int(_room.get("q_off_cursed", 0)),
+		"psychosis_over_floor_avg": _round(_over_floor_sum / _room_clock if _room_clock > 0.0 else 0.0),
 		"r_off_passive": int(_room.get("r_off_passive", 0)),
 		"clicks_under_hammer": (_room["clicks_under_hammer"] as Array).duplicate(true),
 		"spins_under_hammer": (_room["spins_under_hammer"] as Array).duplicate(true),
@@ -864,7 +861,7 @@ func _room_record(finished: bool) -> Dictionary:
 		"misfires_by_reason": _misfires_by_reason(),
 		"shots_by_module": _shots_by_module(),
 		"loop_shots": int(_room.get("loop_shots", 0)),
-		"cursed_shots": int(_room.get("cursed_shots", 0)),
+		"overclocked_shots": int(_room.get("overclocked_shots", 0)), "breakdown_shots": int(_room.get("breakdown_shots", 0)),
 		"phantoms_killed": int(_room.get("phantoms_killed", 0)),
 		"breakdowns": int(_room.get("breakdowns", 0)),
 		# Rules §8ж.6: the health as he came in and as he left (now, in the room
@@ -919,6 +916,8 @@ func _shot_record(shot: Dictionary) -> Dictionary:
 		"module": String(module),
 		"outcome": String(shot["outcome"]),
 		"misfire_reason": shot["misfire_reason"],
+		# §8яу.33: overclocked, by which key (strike, q, f), the farthest target struck (m).
+		"overclocked": shot.get("overclocked", false), "via": shot.get("via", ""), "reach": _round(float(shot.get("reach", 0.0))),
 		"targets": targets,
 		"damage": _round(shot["damage"]),
 		"kills": shot["kills"],
@@ -1122,7 +1121,7 @@ func _name_role(enemy: Node) -> void:
 ##     shock of a glitch ("glitch"), nobody to blame ("other"); `name` the role's
 ##     display_name ("" for the others); `how` its attack's part of the log's
 ##     "<role>_<attack>";
-##   shots {module: n} (the chambers' shots that went off; "" the cursed one's),
+##   shots {module: n} (the chambers' shots that went off),
 ##     shots_total; misfires {reason: n}, misfires_total; broken {reason: n} (the
 ##     strong strike's windup broken off), broken_total; psychosis_peak (the run's
 ##     highest), psychosis_floor (its floor as it ended);
@@ -1159,8 +1158,6 @@ func end_stats() -> Dictionary:
 			if outcome == String(Drum.OUT_MODULE):
 				var module := String(shot.get("module", ""))
 				shots[module] = int(shots.get(module, 0)) + 1
-			elif outcome == String(Drum.OUT_GLITCH):
-				shots[""] = int(shots.get("", 0)) + 1
 			elif outcome == String(Drum.OUT_MISFIRE):
 				var reason := String(shot.get("misfire_reason", ""))
 				misfires[reason] = int(misfires.get(reason, 0)) + 1
@@ -1310,7 +1307,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if hit.kind == HitInfo.KIND_DRUM:
 		var index: int = _last_shot_of.get(hit.tag, -1)
 		if index >= 0:
-			_credit_hit(index, id, hit.amount)
+			_credit_hit(index, id, hit.amount, enemy.global_position if is_instance_valid(enemy) else Vector3.INF)
 			_enemy_shot[id] = index
 	elif hit.kind == HitInfo.KIND_MELEE and _raging():
 		_credit_hit(_last_shot_of.get(RAGE, -1), id, hit.amount)
@@ -1457,7 +1454,7 @@ func _misfires_by_reason() -> Dictionary:
 	return out
 
 
-## §8яд.4: the room's shots by their chamber's module ("" the cursed one's).
+## §8яд.4: the room's shots by their chamber's module.
 func _shots_by_module() -> Dictionary:
 	var out := {}
 	for shot: Dictionary in _room.get("shots", []):
@@ -1505,16 +1502,16 @@ func _on_drum_fired(result: Dictionary) -> void:
 		_room["misfires"] += 1
 		if misfire_reason(result) == Drum.REASON_PASSIVE:
 			_room["passive_misfires"] = int(_room.get("passive_misfires", 0)) + 1
-	elif outcome == Drum.OUT_GLITCH:
-		var tier := clampi(result.get("tier", 0), 0, TIER_NAMES.size() - 1)
-		_room["glitches_by_tier"][TIER_NAMES[tier]] += 1
-	if is_instance_valid(_drum) and _drum.is_loop() and (outcome == Drum.OUT_MODULE or outcome == Drum.OUT_GLITCH):
-		# Rules §8в.17: a charged strike that fired; the cursed ones apart.
+	if is_instance_valid(_drum) and _drum.is_loop() and outcome == Drum.OUT_MODULE:
+		# Rules §8в.17: a charged strike (or Q) that fired.
 		_room["loop_shots"] = int(_room.get("loop_shots", 0)) + 1
 		_add_to_loop(&"shots", 1)
-		if outcome == Drum.OUT_GLITCH:
-			_room["cursed_shots"] = int(_room.get("cursed_shots", 0)) + 1
-			_add_to_loop(&"cursed_shots", 1)
+	# §8яу.33: the overclocked ones apart (the tier's too), those in a breakdown.
+	if bool(result.get("overclocked", false)):
+		_room["overclocked_shots"] = int(_room.get("overclocked_shots", 0)) + 1
+		_add_to_loop(&"overclocked_shots", 1)
+	if is_inside_tree() and PsychosisLoop.breaking(get_tree()):
+		_room["breakdown_shots"] = int(_room.get("breakdown_shots", 0)) + 1
 	# The time the drum stood ready with enemies before this shot.
 	_room["fire_delays_sec"].append(_round(_ready_time))
 	_ready_shot += _ready_time
@@ -1527,6 +1524,8 @@ func _on_drum_fired(result: Dictionary) -> void:
 		"module": module,
 		"outcome": outcome,
 		"misfire_reason": misfire_reason(result),
+		"overclocked": bool(result.get("overclocked", false)), "via": String(result.get("via", &"")),
+		"from": _player.global_position if is_instance_valid(_player) else Vector3.INF, "reach": 0.0,
 		"targets": {},
 		"damage": 0.0,
 		"kills": 0,
@@ -1538,7 +1537,8 @@ func _on_drum_fired(result: Dictionary) -> void:
 
 
 func _on_drum_spun() -> void:
-	if _room.is_empty():
+	# §8яу.12: Q's spin is its shot's (told by drum_fired, `via` q), not an R.
+	if _room.is_empty() or (is_instance_valid(_drum) and _drum.last_spin.get("via", &"") == DrumController.VIA_Q):
 		return
 	_room["spins"] += 1
 	var left: Dictionary = _drum.last_spin if is_instance_valid(_drum) else {}
@@ -1553,15 +1553,10 @@ func _on_drum_spun() -> void:
 
 
 ## Rules §8б.24 (the lead's item 6): Q that took the hammer off a passive
-## augment's chamber or off the cursed one.
+## augment's chamber.
 func _count_q_off(result: Dictionary) -> void:
 	if ModuleDb.is_passive(result.get("module", ModuleDb.NONE)):
 		_room["q_off_passive"] = int(_room.get("q_off_passive", 0)) + 1
-	var content: StringName = result.get("content", &"")
-	if content == Drum.HOLDS_GLITCH or content == Drum.HOLDS_BLACK:
-		_room["q_off_cursed"] = int(_room.get("q_off_cursed", 0)) + 1
-		# Rules §8в.17: the cursed one skipped through Q, the tier's count.
-		_add_to_loop(&"cursed_skips", 1)
 
 
 ## Rules §8в.17: a swing of the fists that hit anyone - the room's and the tier's.
@@ -1701,11 +1696,11 @@ func _new_tier() -> Dictionary:
 		# {"armor": {"shot": n, "hazard": n}, "shield": {...}}.
 		"guards": {},
 		# Rules §8в.17 (task 10, game-developer2): the loop's tier - swings of the
-		# fists that hit, charged strikes that fired, the cursed ones, the cursed
-		# one skipped through Q, phantoms killed, breakdowns; psychosis every
+		# fists that hit, charged strikes and Q's shots that fired, the overclocked
+		# ones (§8яу.33), phantoms killed, breakdowns; psychosis every
 		# PSYCHOSIS_EVERY s of the game [[t, psychosis]]; the hero's health as he
 		# leaves the tier (-1 till then).
-		"loop": {"swings_hit": 0, "shots": 0, "cursed_shots": 0, "cursed_skips": 0, "phantoms_killed": 0, "breakdowns": 0},
+		"loop": {"swings_hit": 0, "shots": 0, "overclocked_shots": 0, "phantoms_killed": 0, "breakdowns": 0},
 		"psychosis_curve": [],
 		"hp_exit": -1.0,
 		# Rules §8ж.6 (task 14): the kills of the tier, all and by role (as the
@@ -1788,14 +1783,12 @@ static func misfire_reason(result: Dictionary) -> String:
 	var given: String = str(result.get("misfire_reason", ""))
 	if given != "":
 		return given
-	if result.get("chamber", -1) == Drum.BLACK:
-		return "black_empty"
 	if result.get("module", ModuleDb.NONE) == ModuleDb.NONE:
 		return "empty"
 	return "tax"
 
 
-## The drum's chambers now: {"active": n, "passive": n} (the cursed one not counted).
+## The drum's chambers now: {"active": n, "passive": n}.
 func _chambers_now() -> Dictionary:
 	var out := {"active": 0, "passive": 0}
 	if not is_instance_valid(_drum):
@@ -1820,13 +1813,17 @@ func _useless_now(module: StringName) -> bool:
 	return false
 
 
-func _credit_hit(index: int, enemy_id: int, amount: float) -> void:
+func _credit_hit(index: int, enemy_id: int, amount: float, at: Vector3 = Vector3.INF) -> void:
 	var shots: Array = _room["shots"]
 	if index < 0 or index >= shots.size():
 		return
 	var shot: Dictionary = shots[index]
 	(shot["targets"] as Dictionary)[enemy_id] = true
 	shot["damage"] += amount
+	# §8яу.33: the farthest target struck, from where the hero stood as it fired.
+	var from: Vector3 = shot.get("from", Vector3.INF)
+	if at != Vector3.INF and from != Vector3.INF:
+		shot["reach"] = maxf(float(shot.get("reach", 0.0)), Vector2(at.x - from.x, at.z - from.z).length())
 
 
 func _credit_kill(index: int) -> void:
@@ -1906,13 +1903,6 @@ func _source(hit: HitInfo) -> String:
 
 static func _by_source() -> Dictionary:
 	return {"punch": 0, "throw": 0, "drum": 0, SOURCE_ENVIRONMENT: 0, SOURCE_OTHER: 0}
-
-
-static func _by_tier() -> Dictionary:
-	var tiers := {}
-	for tier in TIER_NAMES:
-		tiers[tier] = 0
-	return tiers
 
 
 static func _by_presence() -> Dictionary:

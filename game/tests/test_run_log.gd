@@ -503,20 +503,14 @@ func test_drum_counters_and_what_was_under_the_hammer() -> bool:
 	# A spin from chamber 4 (empty).
 	_controller.spin()
 	_controller.advance(3.1)
-	# By now a glitch is loaded: skip it once, then fire it.
-	_controller.drum.hammer = BLACK
+	# §8яу.1: no black chamber - the last click skips the empty sixth.
+	_controller.drum.hammer = 5
 	_controller.dry_click()
-	_controller.advance(10.1)
-	_controller.drum.hammer = BLACK
-	_controller.fire()
 	_director.enter(1, 2, &"fight")
 	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
-	check_eq((room.get("shots", []) as Array).size(), 3, "three shots: a module, a misfire, a glitch")
+	check_eq((room.get("shots", []) as Array).size(), 2, "two shots: a module, a misfire")
 	check_near(_number(room.get("misfires")), 1.0, "one misfire")
-	check_near(_number(room.get("glitches")), 1.0, "one glitch")
-	var tiers: Dictionary = room.get("glitches_by_tier", {})
-	check_near(_number(tiers.get("low")), 1.0, "of the low tier: psychosis 9 is below 40")
-	check_near(_number(tiers.get("mid")) + _number(tiers.get("high")), 0.0, "none of the others")
+	check(not room.has("glitches_by_tier"), "§8яу.1 no glitches' tiers")
 	check_near(_number(room.get("clicks")), 2.0, "two dry clicks")
 	check_near(_number(room.get("spins")), 1.0, "one spin")
 	var clicks: Array = room.get("clicks_under_hammer", [])
@@ -527,8 +521,8 @@ func test_drum_counters_and_what_was_under_the_hammer() -> bool:
 		check_eq(first.get("content"), "module", "a module")
 		check_eq(first.get("module"), "chain", "the chain")
 		var second: Dictionary = clicks[1]
-		check_near(_number(second.get("chamber")), 7.0, "the second skipped the black chamber")
-		check_eq(second.get("content"), "glitch", "with a glitch in it")
+		check_near(_number(second.get("chamber")), 6.0, "the second skipped chamber 6")
+		check_eq(second.get("content"), "empty", "an empty one")
 	var spins: Array = room.get("spins_under_hammer", [])
 	check_eq(spins.size(), 1, "what was under the hammer at the spin")
 	if spins.size() == 1:
@@ -908,29 +902,37 @@ func test_numbers_are_plain_json_numbers() -> bool:
 	return true
 
 
-func test_glitches_are_filed_by_tier() -> bool:
+## Rules §8яу.33 (task 50): a shot's overclock, its key and its reach (the farthest
+## struck, from where he stood); the room's psychosis over the floor through it,
+## its overclocked shots and those in a breakdown.
+func test_the_overclock_s_fields() -> bool:
 	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
-	# Rules, section 6: below 40, 40-69, 70 and above. 9 + 35 = 44 is the middle.
-	_controller.add_psychosis(35.0)
-	_controller.advance(60.0)
-	_controller.drum.hammer = BLACK
+	_controller.install(1, &"uppercut", true)
+	_controller.drum.hammer = 1
+	Tuning.set_value(&"drum/misfire_per_strong", 0.0)
+	_player.global_position = Vector3.ZERO
 	_controller.fire()
-	# The glitch adds 12: 56. Then 14 more: 70, the high tier.
-	_controller.add_psychosis(14.0)
-	_controller.advance(60.0)
-	_controller.drum.hammer = BLACK
-	_controller.fire()
+	var near := Node3D.new()
+	var far := Node3D.new()
+	add_node(near)
+	add_node(far)
+	near.global_position = Vector3(2.0, 0.0, 0.0)
+	far.global_position = Vector3(0.0, 0.0, -3.5)
+	Events.enemy_hit.emit(near, _hit(10.0, HitInfo.KIND_DRUM, &"uppercut"))
+	Events.enemy_hit.emit(far, _hit(10.0, HitInfo.KIND_DRUM, &"uppercut"))
+	_log.advance(4.0)
 	_director.enter(1, 2, &"fight")
 	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
-	check_near(_number(room.get("glitches")), 2.0, "two glitches")
-	var tiers: Dictionary = room.get("glitches_by_tier", {})
-	check_near(_number(tiers.get("low")), 0.0, "none below 40")
-	check_near(_number(tiers.get("mid")), 1.0, "one at 44")
-	check_near(_number(tiers.get("high")), 1.0, "one at 70")
+	var shot: Dictionary = (room.get("shots", []) as Array)[0] if not (room.get("shots", []) as Array).is_empty() else {}
+	check_eq([shot.get("overclocked"), shot.get("via")], [true, "f"], "§8яу.33 the shot overclocked, by F: %s" % [shot])
+	check_near(_number(shot.get("reach")), 3.5, "§8яу.33 the farthest struck 3.5 m off")
+	check_near(_number(room.get("overclocked_shots")), 1.0, "§8яу.33 one overclocked shot in the room")
+	check_near(_number(room.get("breakdown_shots")), 0.0, "none in a breakdown")
+	check_near(_number(room.get("psychosis_over_floor_avg")), _controller.psychosis_total(), "§8яу.33 over the floor (none out of the loop): psychosis", 0.05)
 	_finish()
 	return true
 
@@ -1095,7 +1097,6 @@ func test_shots_record_what_each_did() -> bool:
 	_begin()
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
-	_controller.drum.glitch_loaded = false
 	_log.advance(2.0)
 	_wall = 1003.5
 	# 1. Chamber 1, the wave: two enemies hit, one killed, the other knocked down the shaft.
@@ -1121,21 +1122,12 @@ func test_shots_record_what_each_did() -> bool:
 	_controller.fire()
 	_controller.advance(10.1)
 	Tuning.set_value(&"drum/misfire_per_strong", 0.0)
-	# 5. Chamber 5, the stim, at full health.
-	_controller.fire()
-	_controller.advance(10.1)
-	# 6. The black chamber with no glitch; 7. with one.
-	_controller.drum.hammer = BLACK
-	_controller.drum.glitch_loaded = false
-	_controller.fire()
-	_controller.advance(10.1)
-	_controller.drum.hammer = BLACK
-	_controller.drum.glitch_loaded = true
+	# 5. Chamber 5, the stim, at full health (§8яу.1: no black chamber after).
 	_controller.fire()
 	_director.enter(1, 2, &"fight")
 	var shots: Array = ((_read().get("rooms", []) as Array)[0] as Dictionary).get("shots", [])
-	check_eq(shots.size(), 7, "seven shots")
-	if shots.size() != 7:
+	check_eq(shots.size(), 5, "five shots")
+	if shots.size() != 5:
 		_finish()
 		return true
 	var wave: Dictionary = shots[0]
@@ -1149,6 +1141,7 @@ func test_shots_record_what_each_did() -> bool:
 	check_near(_number(wave.get("damage")), 62.7, "for 62.7")
 	check_near(_number(wave.get("kills")), 2.0, "and killed both, the fall down the shaft included")
 	check_eq(wave.get("wasted"), false, "not wasted")
+	check_eq([wave.get("overclocked"), wave.get("via")], [false, "f"], "§8яу.33 plain, by F")
 	var empty: Dictionary = shots[1]
 	check_eq(empty.get("outcome"), "misfire", "chamber 2 misfired")
 	check_eq(empty.get("misfire_reason"), "empty", "because it was empty")
@@ -1165,12 +1158,6 @@ func test_shots_record_what_each_did() -> bool:
 	var stim: Dictionary = shots[4]
 	check_eq(stim.get("module"), "stim", "the stim")
 	check_eq(stim.get("wasted"), true, "at full health it is wasted")
-	var black: Dictionary = shots[5]
-	check_near(_number(black.get("chamber")), 7.0, "the black chamber is 7")
-	check_eq(black.get("misfire_reason"), "black_empty", "with no glitch in it")
-	var glitch: Dictionary = shots[6]
-	check_eq(glitch.get("outcome"), "glitch", "then a glitch")
-	check_eq(glitch.get("misfire_reason"), "", "which is no misfire")
 	_finish()
 	return true
 

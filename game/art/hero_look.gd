@@ -213,7 +213,7 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 ## «Стриж» and «Сцепка» keep the strike's, as before. Played as the strike's:
 ## its blow on the strike's, its tail no longer.
 const CAST_MOVES: Dictionary[StringName, StringName] = {
-	&"wave": &"cast_wave", &"cursed": &"cast_cursed", &"stun": &"cast_stun", &"chain": &"cast_chain",
+	&"wave": &"cast_wave", &"white_noise": &"cast_cursed", &"stun": &"cast_stun", &"chain": &"cast_chain",
 	&"casing": &"cast_casing", &"heartburst": &"cast_heartburst", &"arson": &"cast_arson",
 	&"ram_drive": &"cast_ram_drive",
 }
@@ -223,7 +223,8 @@ const CAST_MOVES: Dictionary[StringName, StringName] = {
 ## hand out 0.45-0.62 m at the blow), so they are mirrored (MixamoClip.mirrored).
 const CAST_MIRRORED: Array[StringName] = [&"cast_stun", &"cast_chain", &"cast_casing", &"cast_heartburst", &"cast_arson", &"cast_ram_drive"]
 ## A cast's blow: the left hand furthest out ahead (the mirrored ones, the drum's
-## arm); both hands out ahead together (the cursed one's area cast); both hands
+## arm); both hands out ahead together (an area cast: the cursed one's before
+## §8яу.1, «Белый шум»'s, §8яу.19); both hands
 ## lowest (the fists into the floor of «Импульс»).
 const CAST_BOTH_AHEAD: Array[StringName] = [&"cast_cursed"]
 const CAST_LOW: Array[StringName] = [&"cast_wave"]

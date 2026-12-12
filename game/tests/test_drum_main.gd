@@ -110,7 +110,7 @@ func test_hud_shows_the_drum_only_when_it_is_bound() -> bool:
 	add_node(overlay)
 	var hud := overlay.hud
 	check(hud.drum_widget != null and hud.psychosis_bar != null, "the HUD has the drum and the psychosis scale")
-	check(hud.shot_caption != null and hud.blind_overlay != null, "the caption and the dark")
+	check(hud.shot_caption != null, "the caption (§8яу.1: no blindness's dark)")
 	check(not hud.drum_widget.visible, "no drum is drawn before a controller is bound")
 	check(not hud.psychosis_bar.visible, "nor the scale")
 	var controller := _started_controller()
@@ -146,7 +146,6 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 		hud.set_install_used(true)
 		hud.set_controls_hint_visible(true)
 		Events.caption_requested.emit("Разрядник", &"module")
-		Events.blind_requested.emit(1.0)
 		await frames(3)  # containers sort a frame later
 		for line in _off_screen(hud, screen):
 			failures.append("HUD off-screen at %s: %s" % [ui_size, line])
@@ -168,16 +167,11 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 		for other: Rect2 in [hint, room_line]:
 			check(not resources.intersects(other), "the panel covers nothing at %s: %s" % [ui_size, other])
 			check(not drum.intersects(other), "the drum covers nothing at %s: %s" % [ui_size, other])
-		# The dark covers the whole screen and the caption is drawn over it.
-		check(hud.blind_overlay.visible, "the dark is on at %s" % ui_size)
-		check(hud.blind_overlay.get_global_rect().grow(0.5).encloses(screen), "and covers the screen at %s" % ui_size)
+		# The caption is drawn over the HUD.
 		check(hud.shot_caption.is_showing(), "the caption is shown at %s" % ui_size)
-		check(hud.shot_caption.get_index() > hud.blind_overlay.get_index(), "over the dark at %s" % ui_size)
-		check(hud.blind_overlay.get_index() > hud.get_node(^"Resources").get_index(), "the dark is over the health bar at %s" % ui_size)
-		check(hud.blind_overlay.get_index() > hud.get_node(^"Drum").get_index(), "and over the drum at %s" % ui_size)
+		check(hud.shot_caption.get_index() > hud.get_node(^"Resources").get_index(), "over the health bar at %s" % ui_size)
 		check_near(hud.shot_caption.get_label().get_global_rect().get_center().x, ui_size.x * 0.5,
 			"the caption is centred at %s" % ui_size, 1.0)
-		hud.blind_overlay.advance(2.0)
 		hud.shot_caption.advance(2.0)
 	_finish()
 	return true
@@ -190,7 +184,6 @@ func test_hud_never_blocks_the_mouse_with_the_drum() -> bool:
 	add_node(overlay)
 	overlay.bind_drum(_started_controller())
 	overlay.hud.set_casing(2)
-	Events.blind_requested.emit(1.0)
 	Events.caption_requested.emit("СБОЙ", &"glitch")
 	for node in overlay.hud.find_children("*", "Control", true, false):
 		check_eq((node as Control).mouse_filter, Control.MOUSE_FILTER_IGNORE, "%s ignores the mouse" % node.name)
@@ -246,11 +239,10 @@ func test_main_scene_has_a_working_drum() -> bool:
 	check_eq(drum.drum.module_ids(), starters, "the run starts with the starting drum")
 	check_near(drum.psychosis_total(), 9.0, "and psychosis 9")
 	check(drum.is_ready(), "the drum is ready")
-	check(not drum.drum.glitch_loaded, "the black chamber is empty")
 	check_near(Tuning.f(DAMAGE_KEY, 1.0), 1.045, "the psychosis bonus is on the player's damage")
 	check(overlay.hud.drum_widget.visible, "the drum is on the HUD")
 	check_eq(overlay.hud.drum_widget.chamber_text(0), "УВ", "with the wave in chamber 1")
-	check_eq(overlay.hud.drum_widget.misfire_text(), "осечка 57 % · сбой 0 %", "and the chances of the next shot")
+	check_eq(overlay.hud.drum_widget.misfire_text(), "осечка 50 %", "and the chances of the next shot (§8яу.1: 3 empty of 6)")
 	check(overlay.hud.psychosis_bar.visible, "the psychosis scale is on the HUD")
 	check_eq(overlay.hud.psychosis_bar.get_bonus_label().text, "урон и защита +4.5 %", "with the bonus")
 	check_eq(waves.alive_count(), 3, "three enemies in the room")
@@ -319,27 +311,6 @@ func test_f_is_not_read_from_a_dead_or_stunned_player() -> bool:
 	check(not drum.input_enabled, "a dead player's keys are not read")
 	await _press(&"drum_fire")
 	check_eq(_fired.size(), 0, "a dead player does not fire")
-	_finish()
-	return true
-
-
-func test_a_glitch_in_the_main_scene_darkens_the_screen() -> bool:
-	_legacy_set()
-	var scene := _main(4245)
-	Tuning.set_value(&"drum/mode", 1.0)
-	await physics_frames(3)
-	var drum: DrumController = scene.get(&"drum")
-	var overlay: RunOverlay = scene.get(&"overlay")
-	var player: Player = scene.get(&"player")
-	drum.advance(40.0)
-	check(drum.drum.glitch_loaded, "a glitch is loaded after 40 s of fight")
-	check(overlay.hud.drum_widget.is_black_pulsing(), "the black chamber pulses")
-	drum.drum.hammer = 6
-	check(drum.fire(), "the black chamber fires")
-	check(overlay.hud.blind_overlay.visible, "psychosis 9: the screen goes dark")
-	check_eq(overlay.hud.shot_caption.shown_text(), "СБОЙ · слепота", "the caption says it is a glitch and what it does")
-	check_near(overlay.hud.psychosis_bar.shown_total(), 21.0, "the scale shows +12")
-	check_near(player.health.hp, 100.0, "blindness does not hurt")
 	_finish()
 	return true
 

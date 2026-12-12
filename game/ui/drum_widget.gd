@@ -553,8 +553,6 @@ func frame_of(chamber: int) -> StringName:
 	if not is_instance_valid(_controller):
 		return &"empty"
 	var drum := _controller.drum
-	if chamber == drum.black_chamber():
-		return &"sealed" if drum.sealed else CardFrame.CURSED
 	if ModuleDb.is_trophy(drum.module_at(chamber)):
 		return CardFrame.ELITE
 	if drum.is_passive_chamber(chamber):
@@ -562,9 +560,10 @@ func frame_of(chamber: int) -> StringName:
 	return CardFrame.ACTIVE if drum.module_at(chamber) != ModuleDb.NONE else &"empty"
 
 
-## True while a glitch sits in the black chamber: it pulses.
+## True while a glitch sits in the black chamber: it pulses. Never since §8яу.1
+## (task 50: no black chamber; its drawing is game-developer-3's to clear).
 func is_black_pulsing() -> bool:
-	return is_instance_valid(_controller) and _controller.drum.glitch_loaded
+	return false
 
 
 ## True while the drum cannot be used for lack of enemies.
@@ -599,13 +598,8 @@ func misfire_text() -> String:
 	if is_framed():
 		return next_text()
 	var forecast := _controller.forecast()
-	var chance: float = forecast["chance"]
-	if forecast["exact"]:
-		return Strings.of(GLITCH_TEXT) if forecast["glitch"] else Strings.of(MISFIRE_TEXT) % roundi(chance * 100.0)
-	var glitch: float = forecast.get("glitch_chance", 0.0)
-	return "%s%s%s" % [
-		Strings.of(MISFIRE_TEXT) % roundi(chance * 100.0), FORECAST_SEPARATOR, Strings.of(GLITCH_SHARE_TEXT) % roundi(glitch * 100.0),
-	]
+	# §8яу.1 (task 50): no glitch's share any more - the misfire's alone.
+	return Strings.of(MISFIRE_TEXT) % roundi(float(forecast["chance"]) * 100.0)
 
 
 ## Rules §8б.20: what the next shot of the rewards' drum is - «дальше: «Имя»»
@@ -614,8 +608,6 @@ func misfire_text() -> String:
 func next_text() -> String:
 	var drum := _controller.drum
 	var next := drum.shot_chamber(_controller.skip_empty())
-	if next == drum.black_chamber():
-		return Strings.of(NEXT_GLITCH_TEXT)
 	if drum.is_passive_chamber(next):
 		return Strings.of(NEXT_MISFIRE_TEXT)
 	var def := ModuleDb.get_def(drum.module_at(next))
@@ -634,13 +626,9 @@ func glow_color() -> Color:
 
 ## How far the black chamber has recharged: 0 right after a glitch went off, 1
 ## when a glitch is loaded (or nothing has started the recharge yet).
+## Always 1 since §8яу.1 (task 50: no black chamber, no recharge).
 func recharge_fill() -> float:
-	if not is_instance_valid(_controller) or _controller.drum.glitch_loaded:
-		return 1.0
-	var total := _controller.recharge_total()
-	if total <= 0.0:
-		return 1.0
-	return clampf(1.0 - _controller.recharge_left() / total, 0.0, 1.0)
+	return 1.0
 
 
 func get_misfire_label() -> Label:
@@ -696,8 +684,6 @@ func dial_kind(chamber: int) -> StringName:
 	if not is_instance_valid(_controller):
 		return &"empty"
 	var drum := _controller.drum
-	if chamber == drum.black_chamber():
-		return &"sealed" if drum.sealed else &"cursed"
 	if drum.module_at(chamber) == ModuleDb.NONE:
 		return &"empty"
 	if drum.is_passive_chamber(chamber):
@@ -922,11 +908,9 @@ func _top_now() -> int:
 	return _controller.drum.hammer
 
 
-## The black (cursed) chamber of the drum shown; -1: none.
+## The black (cursed) chamber of the drum shown: none since §8яу.1 (task 50), -1.
 func _black() -> int:
-	if not is_instance_valid(_controller):
-		return Drum.BLACK
-	return _controller.drum.black_chamber()
+	return -1
 
 
 func _rim_color(chamber: int) -> Color:

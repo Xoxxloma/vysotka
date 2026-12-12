@@ -20,7 +20,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"cover", "title": "Периметр", "style": &"shooter", "times": 1,
 		"text": "пока ближайший враг дальше 4 м, входящий урон −40%"},
 	{"id": &"belt", "title": "Пулемётная лента", "style": &"shooter", "times": 1, "rung": true,
-		"text": "перезарядка барабана −20%; перед каждым выстрелом барабан крутится рулеткой: стреляющие каморы и заряженная проклятая; курок и проворот не работают; психоз за выстрел ×0,4"},
+		"text": "перезарядка барабана −10%; перед каждым выстрелом барабан крутится рулеткой по стреляющим каморам, перепрошитые в ней есть, пассивные не выпадают; курок не работает"},
 ]
 ## Its chambers (ModuleDb's PASSIVE_ROWS, "step" 2): their style.
 const AUGMENTS: Dictionary[StringName, StringName] = {&"doubler": &"shooter", &"ricochet": &"shooter"}
@@ -49,9 +49,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"cover/on": 0.0,
 	&"cover/distance": 4.0,
 	&"belt/on": 0.0,
-	&"belt/reload": 0.8,
-	&"belt/psychosis": 0.4,
-	## «Дублёр»: every this many modules fired (the lead: misfires and the cursed not),
+	## §8яу.15 (task 50): ×0.9 (was ×0.8; its psychosis ×0.4 gone with the clean shots' psychosis).
+	&"belt/reload": 0.9,
+	## «Дублёр»: every this many modules fired (the lead: misfires not),
 	## at this share, this late.
 	&"doubler/every": 4.0,
 	&"doubler/scale": 0.5,
@@ -90,14 +90,14 @@ static func line(id: StringName) -> String:
 			return "пока ближайший враг дальше %s м, входящий урон −%d%%" % [
 				Upgrades._metres(Upgrades.tuned(&"cover/distance")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/cover"))]
 		&"belt":
-			return ("перезарядка барабана −%d%%; перед каждым выстрелом барабан крутится рулеткой: стреляющие каморы и заряженная проклятая; курок и проворот не работают; психоз за выстрел ×%s"
-				% [Upgrades._percent(1.0 - Upgrades.tuned(&"belt/reload")), Upgrades._metres(Upgrades.tuned(&"belt/psychosis"))])
+			return ("перезарядка барабана −%d%%; перед каждым выстрелом барабан крутится рулеткой по стреляющим каморам, перепрошитые в ней есть, пассивные не выпадают; курок не работает"
+				% Upgrades._percent(1.0 - Upgrades.tuned(&"belt/reload")))
 	return ""
 
 
 ## Its cards' modifiers (Upgrades.apply's `add`): «Накал Корчатова» and «Дальнобой» on the
 ## modules' scales, the flags, «Конденсатор»'s charges; «Лента» (the rung) the drum's
-## recharge and a shot's psychosis (§8яс.12; with «Рулетка» the recharges multiply).
+## recharge (§8яу.15; with «Рулетка» the recharges multiply).
 static func apply(taken: Dictionary, add: Callable) -> void:
 	var caliber := int(taken.get(&"caliber", 0))
 	if caliber > 0:
@@ -114,8 +114,6 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 	if int(taken.get(&"belt", 0)) > 0:
 		add.call(&"belt/on", Tuning.Op.SET, 1.0)
 		add.call(&"drum/cooldown", Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/reload"), 0.0))
-		for key: StringName in [&"psychosis/shot", &"psychosis/shot_handmade"]:
-			add.call(key, Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/psychosis"), 0.0))
 
 
 ## What a card does to the run as it is taken (Styles.take, step 2): nothing of these.

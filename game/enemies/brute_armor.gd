@@ -2,7 +2,7 @@
 ## while it holds, the fists (the punches and the strong strike) deal it
 ## `brute/armor_fist_scale` of their damage. It breaks, never to come back:
 ## - by a shot of the drum that touched the brute (its damage, push or stun;
-##   the cursed blast) - CAUSE_SHOT;
+##   a screen's discharge) - CAUSE_SHOT;
 ## - by a hazard the hero knocked it into (CAUSE_HAZARD): it touches a
 ##   switchboard, a pipe, a barrel or a gas cylinder (as they touch a body,
 ##   EnvTarget.touches) or the point of its body along the push is over the

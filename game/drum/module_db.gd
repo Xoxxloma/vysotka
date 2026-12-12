@@ -141,8 +141,8 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 		"text": "Отброшенный враг сбивает тех, в кого врезался."},
 	{"id": &"utilizer", "title": "Утилизатор", "short": "Утилизатор",
 		"text": "Убийство отбрасыванием в опасность лечит на 5."},
-	{"id": &"neverov_break", "title": "Срыв Неверова", "short": "Срыв",
-		"text": "После выстрела из проклятой каморы следующие 3 удара — двойной урон."},
+	{"id": &"neverov_break", "title": "Эффект Неверова", "short": "Неверов",
+		"text": "После перепрошитого выстрела следующие 3 удара — двойной урон, не чаще раза в 15 с."},
 	{"id": &"counter", "title": "Встречный", "short": "Встречный",
 		"text": "Рывок сквозь атаку врага в последний момент оглушает его."},
 	{"id": &"screen", "title": "Заслон", "short": "Заслон",
@@ -193,13 +193,17 @@ const AUGMENT_LINES: Dictionary[StringName, String] = {
 	&"wave": "Волна вокруг героя, отбрасывает толпу.",
 	&"lunge": "Бросок к цели с ударом — против стрелков и хилеров.",
 	&"stun": "Оглушение конусом: глушит импланты врагов, сбивает замах громилы.",
-	&"heartburst": "Ядро в точку прицела: 1.5 с стягивает врагов, потом взрыв; +10 психоза.",
+	&"heartburst": "Ядро в точку прицела: 1.5 с стягивает врагов, потом взрыв; перепрошит всегда: +10 психоза.",
 	&"chain": "Молния по цепочке до 5 врагов, оглушает.",
 	&"arson": "Канистра в точку прицела: лужа огня на 4 с, враги догорают.",
 	&"casing": "Поглощает следующие удары по герою.",
 	&"decoy": "Серая проекция героя в точку прицела: 4 с враги в 8 м бьют её, а не его.",
 	&"slowtime": "3 с всё вокруг медленнее на 95 %, герой — как был; босс — 1.5 с.",
 }
+
+## Rules §8яу.3 (task 50): overclocked always - their +10 psychosis a shot is
+## the overclock; their numbers their own (no ×1.5), never drawn overclocked.
+const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst"]
 
 ## The order in which the starting drum is filled (section 3.1).
 const STARTER_ORDER: Array[StringName] = [&"wave", &"chain", &"stim", &"casing", &"ram"]
@@ -295,6 +299,11 @@ static func augment_line(id: StringName) -> String:
 		return AUGMENT_LINES[id]
 	var def := get_def(id)
 	return def.text if def != null else ""
+
+
+## Rules §8яу.3: true for a module overclocked always (ALWAYS_OVERCLOCKED).
+static func always_overclocked(id: StringName) -> bool:
+	return ALWAYS_OVERCLOCKED.has(id)
 
 
 static func starter_order() -> Array[StringName]:

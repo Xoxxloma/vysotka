@@ -13,7 +13,7 @@
 class_name RoomFade
 extends CanvasLayer
 
-## Over the HUD (50) and the cursed flash (60), under the pause (90) and F1 (100).
+## Over the HUD (50) and the discharge's flash (60, CursedFlash), under the pause (90) and F1 (100).
 const LAYER := 80
 ## The new room's frames drawn in the full dark after its build's own.
 const DRAWN_FRAMES := 2

@@ -4,7 +4,8 @@
 ## it or over; raise_floor(), to_floor()).
 ## A model without nodes or time. It holds no reference to the drum: every
 ## question takes the installed module ids (Drum.module_ids()).
-## Rules: docs/features/drum-brawl/design.md, sections 5 and 6.
+## Rules: docs/features/drum-brawl/design.md, sections 5 and 6; §8яу.1 (task 50):
+## no glitches of a black chamber any more - psychosis grows by the overclocked shots.
 class_name Psychosis
 extends RefCounted
 
@@ -18,9 +19,6 @@ const DEFAULTS: Dictionary[StringName, float] = {
 	## Rules §8яа.1 (task 22): no base of the modules - psychosis is the shots'.
 	&"psychosis/base_normal": 0.0,
 	&"psychosis/base_handmade": 0.0,
-	&"psychosis/per_glitch": 12.0,
-	&"psychosis/black_recharge_low": 30.0,
-	&"psychosis/black_recharge_high": 8.0,
 	&"psychosis/glitch_mid": 40.0,
 	&"psychosis/glitch_high": 70.0,
 	## Rules §8д.21 (task 13, the author's decision): no bonus of psychosis by default.
@@ -28,11 +26,11 @@ const DEFAULTS: Dictionary[StringName, float] = {
 	&"psychosis/start_accumulated": 0.0,
 	&"rest/psychosis_relief": 25.0,
 	## Task 8 (rules §8б.16, game-developer's upgrades «Препарат Н-7» x0.75 and
-	## «Без тормозов» x1.25): what add() and add_glitch() put on the accumulated.
+	## «Без тормозов» x1.25): what add() puts on the accumulated.
 	&"psychosis/gain_scale": 1.0,
 }
 
-## The part of psychosis that glitches and mad modules add and a rest room takes
+## The part of psychosis that the shots and mad modules add and a rest room takes
 ## away. Never below 0 and never above MAX minus the base. Change it through
 ## setup(), add(), relieve() and fit().
 var accumulated: float = 0.0
@@ -90,12 +88,6 @@ func add(amount: float, module_ids: Array[StringName], scaled: bool = true) -> f
 	return accumulated - before
 
 
-## What every glitch adds (`psychosis/per_glitch`). Pick the glitch tier first:
-## its severity goes by psychosis at the moment of the shot.
-func add_glitch(module_ids: Array[StringName]) -> float:
-	return add(_t(&"psychosis/per_glitch"), module_ids)
-
-
 ## Takes accumulated psychosis away, not below zero. Returns how much was taken.
 func relieve(amount: float) -> float:
 	var before := accumulated
@@ -134,26 +126,6 @@ func damage_scale(module_ids: Array[StringName]) -> float:
 ## Damage the hero takes is multiplied by this.
 func damage_taken_scale(module_ids: Array[StringName]) -> float:
 	return 1.0 / (1.0 + bonus(module_ids))
-
-
-## How hard a glitch hits now: 0 below `psychosis/glitch_mid`, 1 from it,
-## 2 from `psychosis/glitch_high`.
-func tier(module_ids: Array[StringName]) -> int:
-	var value := total(module_ids)
-	if value >= _t(&"psychosis/glitch_high"):
-		return 2
-	if value >= _t(&"psychosis/glitch_mid"):
-		return 1
-	return 0
-
-
-## How long the black chamber takes to load a glitch when the recharge starts
-## now: `psychosis/black_recharge_low` at 0, `..._high` at MAX, linear between.
-func recharge_time(module_ids: Array[StringName]) -> float:
-	return lerpf(
-		_t(&"psychosis/black_recharge_low"), _t(&"psychosis/black_recharge_high"),
-		total(module_ids) / MAX
-	)
 
 
 static func _t(key: StringName) -> float:

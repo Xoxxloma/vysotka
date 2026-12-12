@@ -169,6 +169,7 @@ func _arrive() -> void:
 		fx._strike(enemy, fx._preset_tune(&"module/lunge/splash_damage"), away, fx._preset_tune(&"module/lunge/splash_knockback"), &"lunge")
 	fx._ring(here, radius, ChamberFx.FLASH_WHITE, ModuleEffects.TRACE_SEC, 0.4)
 	fx._cast_scale = 1.0
+	fx._cast_reach = 1.0
 
 
 ## A flight along the aim: everyone the player passes within half the lane's
@@ -202,6 +203,7 @@ func _advance_ram(delta: float) -> void:
 		return
 	fx._ram_flying = false
 	fx._cast_scale = 1.0
+	fx._cast_reach = 1.0
 	if is_instance_valid(_ram_trace):
 		# The lane stays for a moment after the flight, then fades like any trace.
 		_ram_trace.begin(_ram_trace.mesh, Color(Palette.HERO, ModuleEffects.TRACE_ALPHA), ModuleEffects.TRACE_SEC)

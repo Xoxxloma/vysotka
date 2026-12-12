@@ -9,7 +9,8 @@
 ##   listener on the hero turned as the camera looks.
 ## - The drum's shot (§13.5): the other sounds dip `audio/drum_duck_db` for
 ##   `audio/drum_duck_sec`.
-## - The cursed chamber next (§13.8): a quiet loop while it is under the hammer.
+## - The cursed chamber next (§13.8) had a quiet loop: gone with it (§8яу.1, task
+##   50); its files (cursed_next) and the unsealing's (cursed_unseal) unplayed.
 ## - Task 47.7 (QA's list, rules §13.4 by the lead): the enemies' sounds by id
 ##   (ENEMY: audio/enemy_sfx.gd) - an id whose file is not there is silent (a
 ##   stand-in where the list names one), its files found as they come
@@ -115,7 +116,6 @@ const SHOTS: Array[StringName] = [
 	&"shot_wave", &"cursed_shot", &"lunge_shot", &"jam_shot", &"bolt_shot", &"casing_shot",
 	&"synth_shot", &"synth_blast", &"canister_shot", &"ram_shot", &"coupling_shot",
 ]
-const LOOP := &"cursed_next"
 const FLAT_VOICES := 12
 ## GROUPS' voices in all.
 const SPACE_VOICES := 26
@@ -154,8 +154,6 @@ var _base_db: Array[float] = []
 var _ends_at: Array[float] = []
 var _order: Array[int] = []
 var _next_order: int = 0
-var _loop: AudioStreamPlayer
-var _loop_on: bool = false
 var _listener: AudioListener3D
 var _silent: bool = false
 ## Unscaled seconds (a hit-stop slows the game's time, not the sound's).
@@ -218,13 +216,6 @@ func _ready() -> void:
 		_order.append(0)
 		_priority.append(0)
 		_group_of.append(&"")
-	_loop = AudioStreamPlayer.new()
-	_loop.name = "CursedNext"
-	_loop.bus = SOUNDS[LOOP][1]
-	add_child(_loop)
-	var looped := _looped(LOOP)
-	if looped != null:
-		_loop.stream = looped
 	_listener = AudioListener3D.new()
 	_listener.name = "Listener"
 	add_child(_listener)
@@ -247,7 +238,6 @@ func _exit_tree() -> void:
 		voice.stop()
 	for voice in _space:
 		voice.stop()
-	_loop.stop()
 	for loop in _loops:
 		var player := (loop["player"] as WeakRef).get_ref() as Node
 		if player != null:
@@ -340,10 +330,6 @@ func is_ducking() -> bool:
 	return _duck_left > 0.0
 
 
-func is_loop_on() -> bool:
-	return _loop_on
-
-
 ## Plays `id`: a variant of it, at `at` for a positional one (where it is
 ## heard from); the others dip under a shot of the drum. False when it has no
 ## file (its stand-in played, if it has one), is muted or is at its limit.
@@ -431,23 +417,6 @@ func voice(index: int) -> Node:
 
 func listener() -> AudioListener3D:
 	return _listener
-
-
-## The cursed chamber's quiet loop, on while `on` (§13.8: it stops at the shot
-## or the turn of the drum).
-func set_loop(on: bool) -> void:
-	if on == _loop_on:
-		return
-	_loop_on = on
-	if _loop.stream == null:
-		return
-	_loop.volume_db = heard_db(LOOP)
-	if on:
-		_counts[LOOP] = play_count(LOOP) + 1
-		if not _silent:
-			_loop.play()
-	else:
-		_loop.stop()
 
 
 func _pick_variant(id: StringName, count: int) -> int:

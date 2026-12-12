@@ -148,8 +148,9 @@ func test_the_drum_grey_with_its_word_in_the_field() -> bool:
 
 ## Rules §8яд.7 (the critic's check of tier 2): in the field the shot ahead is
 ## said a misfire - the mark over him grey and crossed, the fist dark, the
-## cursor dim with a grey hollow dot (the charge would go for nothing); the
-## cursed one under the hammer grey too (no glitch there). Out of it as before.
+## cursor dim with a grey hollow dot (the charge would go for nothing); an
+## overclocked one under the hammer grey too (§8яу.6: no violet, nothing fires).
+## Out of it as before.
 func test_the_misfire_ahead_shown_in_the_field() -> bool:
 	_stage()
 	var device := Settings.last_device
@@ -168,23 +169,21 @@ func test_the_misfire_ahead_shown_in_the_field() -> bool:
 	await frames(2)
 	check(_controller.is_jammed() and _controller.can_act(), "control: jammed, the charge still there")
 	next = ChamberMark.next_of(_controller)
-	check(next.get("crossed", false) and next.get("color") == ChamberMark.GREY and not next.get("cursed", true), "§8яд.7 the mark ahead: grey, crossed: %s" % [next])
+	check(next.get("crossed", false) and next.get("color") == ChamberMark.GREY and not next.get("overclocked", true), "§8яд.7 the mark ahead: grey, crossed: %s" % [next])
 	var mark := _player.get_node_or_null(ChamberMark.NODE_NAME) as ChamberMark
 	check(mark != null and mark.shown.get("crossed", false) and mark.shown.get("color") == ChamberMark.GREY, "§8яд.7 the mark over him crossed: %s" % [mark.shown if mark != null else {}])
 	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "§8яд.7 the fist dark")
 	check(not cursor.shown.get("glow", true) and cursor.shown.get("ring") == FightCursor.TEAL_REST, "§8яд.7 the cursor dim, no glow")
 	check(cursor.shown.get("hollow", false) and cursor.shown.get("dot") == FightCursor.GREY, "§8яд.7 its dot grey, hollow")
 	var drum := _controller.drum
-	drum.sealed = false
-	drum.glitch_loaded = true
-	drum.hammer = drum.black_chamber()
+	drum.overclock(drum.module_at(drum.shot_chamber(true)))
 	next = ChamberMark.next_of(_controller)
-	check(next.get("crossed", false) and next.get("color") == ChamberMark.GREY and not next.get("cursed", true), "§8яд.7 the cursed one ahead in the field: grey, crossed, no violet: %s" % [next])
+	check(next.get("crossed", false) and next.get("color") == ChamberMark.GREY and not next.get("overclocked", true), "§8яд.7 an overclocked one ahead in the field: grey, crossed, no violet: %s" % [next])
 	zone.cancel()
 	await physics_frames(2)
 	await frames(2)
 	check(not _controller.is_jammed(), "control: out of it")
 	next = ChamberMark.next_of(_controller)
-	check(not next.get("crossed", true) and next.get("cursed", false), "out of it the cursed one's violet again: %s" % [next])
+	check(not next.get("crossed", true) and next.get("overclocked", false), "§8яу.6 out of it the overclocked one again: %s" % [next])
 	Settings.last_device = device
 	return true

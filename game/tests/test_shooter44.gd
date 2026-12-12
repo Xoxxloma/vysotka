@@ -12,6 +12,7 @@ const SOURCE := &"test_shooter44"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const ROULETTE := preload("res://run/decrees/roulette.gd")
+const SHOOTER_CARDS := preload("res://run/cards/shooter.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const TOUGH := 1000.0
 const KNOBS: Dictionary[StringName, float] = {
@@ -142,7 +143,7 @@ func test_the_rig_has_it() -> bool:
 	return true
 
 
-## «Накал Корчатова»: +15 % (power 1.5, matrix 3.1) on a module's blow, twice +30 %; the cursed discharge as ever.
+## «Накал Корчатова»: +15 % (power 1.5, matrix 3.1) on a module's blow, twice +30 %; a screen's discharge as ever.
 func test_caliber_strengthens_the_modules() -> bool:
 	_stage()
 	var one := _dummy(Vector3(0.0, 0.0, -3.0))
@@ -150,7 +151,7 @@ func test_caliber_strengthens_the_modules() -> bool:
 	var wave := _lost(one)
 	check(wave > 0.0, "control: the wave's blow %.2f (the started drum's psychosis on it)" % wave)
 	one.health.reset()
-	_effects.cast_cursed(1.0)
+	_effects.discharge_screen(40.0, &"discharge")
 	var cursed := _lost(one)
 	_cards({&"caliber": 1})
 	one.health.reset()
@@ -161,8 +162,8 @@ func test_caliber_strengthens_the_modules() -> bool:
 	_effects.cast(&"wave")
 	check_near(_lost(one), wave * 1.3, "«Раз» 2: +30 %")
 	one.health.reset()
-	_effects.cast_cursed(1.0)
-	check_near(_lost(one), cursed, "the cursed discharge: no module's, no «Накал Корчатова»")
+	_effects.discharge_screen(40.0, &"discharge")
+	check_near(_lost(one), cursed, "a screen's discharge: no module's, no «Накал Корчатова»")
 	check_near(ShooterEffects.damage_scale(&"hard_landing"), 1.0, "a dash upgrade's blow: none")
 	return true
 
@@ -296,21 +297,32 @@ func test_clip_mark_on_the_widget() -> bool:
 	return true
 
 
-## «Пулемётная лента»: the drum a roulette (its «?»), no Q, the recharge ×0.8 (with
-## «Рулетка» the two multiply), a shot's psychosis ×0.4.
+## «Пулемётная лента» (§8яу.15, task 50): the drum a roulette (its «?») for the
+## strike and Q alike - the firing chambers, the overclocked ones in it, never a
+## passive one; the recharge ×0.9 (with «Рулетка» the two multiply).
 func test_belt_the_roulette() -> bool:
-	_stage()
+	_loop_stage(&"kinetic")
 	var cooldown := Tuning.f(&"drum/cooldown", 10.0)
-	var shot := DrumController.shot_psychosis(&"wave")
-	check(not ShooterEffects.q_blocked(), "control: no belt, Q")
 	_cards({&"belt": 1})
 	_shooter.advance(0.3)
-	check(_controller.is_drawn(), "§8яс.12 the drum a roulette")
-	check(ShooterEffects.q_blocked(), "§8яс.12 no Q")
-	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.8, "the recharge ×0.8")
-	check_near(DrumController.shot_psychosis(&"wave"), shot * 0.4, "a shot's psychosis ×0.4")
+	check(_controller.is_drawn(), "§8яу.15 the drum a roulette")
+	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.9, "§8яу.15 the recharge ×0.9")
+	check(not Upgrades.TUNING.has(&"belt/psychosis") and not SHOOTER_CARDS.TUNING.has(&"belt/psychosis"), "§8яу.15 its psychosis ×0.4 gone")
+	_controller.install(2, &"chain")
+	var seen := {}
+	for i in 60:
+		_controller.advance(_controller.cooldown_left() + 0.01)
+		var heard: Array[Dictionary] = []
+		var listen := func(result: Dictionary) -> void: heard.append(result)
+		Events.drum_fired.connect(listen)
+		check(_controller.dry_click(), "§8яу.15 Q acts with «Лента»")
+		Events.drum_fired.disconnect(listen)
+		if not heard.is_empty():
+			seen[int(heard[0]["chamber"])] = true
+	check(not seen.keys().any(func(chamber: int) -> bool: return _controller.drum.is_passive_chamber(chamber)), "§8яу.15 Q never draws the passive one: %s" % [seen])
+	check(seen.has(0) and seen.has(2), "§8яу.15 Q draws the firing ones: %s" % [seen])
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.MUL, ROULETTE.own_tuned(&"decree/roulette_reload"))
-	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.8 * 0.5, "the lead: with «Рулетка» the recharges multiply")
+	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.9 * 0.5, "the lead: with «Рулетка» the recharges multiply")
 	_controller.draw = Callable()
 	_shooter.advance(0.3)
 	check(_controller.is_drawn(), "the decree's end took its draw: the belt's back")

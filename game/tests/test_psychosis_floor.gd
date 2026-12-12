@@ -1,6 +1,8 @@
 ## Rules §8яа.1-6 with §8яа.8а (task 22, D-073; the lead's §8яа.5): psychosis
-## with a floor. No base of the modules; a shot +3 (a handmade one's +5), the
-## cursed +12, a misfire 0; a phantom killed nothing (task 44: phantom_kill 0; the
+## with a floor. No base of the modules; §8яу.4, §8яу.7 (task 50): a plain shot
+## nothing (the handmade one's too), an overclocked one +10 («Синтез» always), an
+## overclocked passive's misfire +10, a plain one's 0; §8яу.8 the floor never over
+## 50 by a breakdown or an ampoule; a phantom killed nothing (task 44: phantom_kill 0; the
 ## knob's -3 never under the floor); any rest
 ## and the stairs to the floor; the breakdown over - to the floor, the floor +10;
 ## the tiers' floors 0/10, the roof's 20; every boss down - to the floor; a new
@@ -71,49 +73,58 @@ func _shoot(id: StringName) -> Dictionary:
 	return _shoot_at(1)
 
 
-func test_no_base_and_the_shots_grow_it() -> bool:
+func test_no_base_and_only_overclocked_shots_grow_it() -> bool:
 	_stage()
 	_controller.install(2, &"chain")
 	_controller.install(3, &"ram")
 	check_eq(_controller.drum.module_at(3), &"ram", "control: «Таран» in chamber 3")
 	check_near(_total(), 0.0, "§8яа.1 no base of the modules: 0 with two installed", 0.001)
-	var before := _total()
 	var out := _shoot_at(2)
-	if out["outcome"] == DrumController.STRIKE_SHOT:
-		check_near(_total() - before, 3.0, "§8яа.2 a shot +3", 0.001)
-	else:
-		check(false, "control: the shot fired (%s)" % out["outcome"])
-	before = _total()
-	out = _shoot_at(3)
-	if out["outcome"] == DrumController.STRIKE_SHOT:
-		check_near(_total() - before, 5.0, "§8яа.8а a handmade one's +5", 0.001)
+	check_eq(out["outcome"], DrumController.STRIKE_SHOT, "control: the shot fired")
+	check_near(_total(), 0.0, "§8яу.7 a plain shot: nothing", 0.001)
+	_shoot_at(3)
+	check_near(_total(), 0.0, "§8яу.7 a handmade one's plain shot: nothing too", 0.001)
+	_controller.drum.overclock(&"chain")
+	out = _shoot_at(2)
+	check_eq(out["outcome"], DrumController.STRIKE_SHOT, "control: the overclocked one fired")
+	check_near(_total(), PsychosisLoop.tuned(&"psychosis/overclock_shot"), "§8яу.4 an overclocked shot +10", 0.001)
+	check_near(PsychosisLoop.TUNING[&"psychosis/overclock_shot"], 10.0, "§8яу.4 its knob 10", 0.0001)
+	var before := _total()
+	out = _shoot(&"heartburst")
+	check_eq(out["outcome"], DrumController.STRIKE_SHOT, "control: «Синтез» fired")
+	check(_controller.drum.is_overclocked(&"heartburst"), "§8яу.3 «Синтез» overclocked always")
+	check_near(_total() - before, 10.0, "§8яу.3 «Синтез» +10 (its overclock), once", 0.001)
 	return true
 
 
-func test_the_cursed_twelve_and_a_misfire_nought() -> bool:
+func test_a_passive_s_misfire_only_overclocked() -> bool:
 	_stage()
-	var drum := _controller.drum
-	drum.sealed = false
-	drum.glitch_loaded = true
-	drum.hammer = drum.black_chamber()
 	var before := _total()
-	_controller.set(&"_cooldown_left", 0.0)
-	var out := _controller.strike_shot()
-	check_eq(out["outcome"], DrumController.STRIKE_CURSED, "control: the cursed shot")
-	check_near(_total() - before, 12.0, "§8яа.2 the cursed +12", 0.001)
-	_controller.relieve_psychosis(100.0)
-	# A passive chamber: a misfire, nothing.
-	var passive := StringName()
-	for id in ModuleDb.ids():
-		var def := ModuleDb.get_def(id)
-		if def != null and def.passive:
-			passive = id
-			break
-	if passive != &"":
-		before = _total()
-		out = _shoot(passive)
-		check_eq(out["outcome"], DrumController.STRIKE_MISFIRE, "control: a passive misfire")
-		check_near(_total(), before, "§8яа.2 a misfire: 0", 0.001)
+	var out := _shoot(&"kinetic")
+	check_eq(out["outcome"], DrumController.STRIKE_MISFIRE, "control: a passive misfire")
+	check_near(_total(), before, "§8яу.4 a plain passive's misfire: 0", 0.001)
+	_controller.drum.overclock(&"kinetic")
+	out = _shoot_at(1)
+	check_eq(out["outcome"], DrumController.STRIKE_MISFIRE, "control: the overclocked one misfires too")
+	check_near(_total() - before, 10.0, "§8яу.4 an overclocked passive's misfire +10", 0.001)
+	return true
+
+
+## Rules §8яу.8 (the author: «давай для теста оставим 50»): a breakdown and an
+## ampoule never lift the floor over `psychosis/floor_max` 50.
+func test_the_floor_never_over_50() -> bool:
+	_stage()
+	check_near(PsychosisLoop.TUNING[&"psychosis/floor_max"], 50.0, "§8яу.8 its knob 50")
+	_controller.raise_floor_to(45.0)
+	_controller.set_psychosis_total(100.0)
+	check_near(_controller.after_breakdown(), 5.0, "§8яу.8 the breakdown lifts it 5, to 50", 0.001)
+	check_near(_controller.psychosis_floor(), 50.0, "§8яу.8 the floor 50, not 55")
+	_controller.after_breakdown()
+	check_near(_controller.psychosis_floor(), 50.0, "§8яу.8 a breakdown at 50: stays 50")
+	_controller.set_psychosis_total(80.0)
+	check(_controller.use_ampoule(), "control: the ampoule pricked")
+	check_near(_controller.psychosis_floor(), 50.0, "§8яу.8 the ampoule at 50: stays 50")
+	check_near(_total(), 50.0, "psychosis to the floor", 0.001)
 	return true
 
 
@@ -134,9 +145,6 @@ func test_the_floor_relief_rest_breakdown_boss() -> bool:
 	_controller.set_psychosis_total(21.0)
 	Events.enemy_died.emit(phantom, HitInfo.make(10.0, HitInfo.KIND_MELEE))
 	check_near(_total(), 20.0, "§8яа.3 never under the floor", 0.001)
-	_controller.set_psychosis_total(50.0)
-	Events.enemy_died.emit(phantom, HitInfo.make(10.0, HitInfo.KIND_DRUM, null, Vector3.ZERO, 0.0, ModuleEffects.CURSED_TAG))
-	check_near(_total(), 50.0, "§8яб.7а a phantom the cursed chamber killed: nothing", 0.001)
 	# Any rest, the one before the boss too, and the boss: to the floor.
 	_controller.set_psychosis_total(70.0)
 	_controller.relieve_rest(false)

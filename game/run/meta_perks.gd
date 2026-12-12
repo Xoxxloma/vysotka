@@ -69,7 +69,8 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"mod_arson": ["Модуль «Керогаз»", OPTION, 1, 1, 1, true],
 	&"long_dash": ["Длинный рывок", POWER, 1, 2, 2, true],
 	&"mod_casing": ["Модуль «Панцирь»", OPTION, 2, 1, 1, true],
-	&"ratchet": ["Храповик", POWER, 2, 2, 2, true],
+	# Rules §8яу.16 (task 50): one step - a misfire through Q half a charge.
+	&"ratchet": ["Храповик", POWER, 2, 1, 1, true],
 	# Rules §8л.15 (task 44.6): at once, 150 (it was tier 2, 410).
 	&"mod_chain": ["Модуль «Разрядник»", OPTION, 1, 1, 1, true],
 	# §8л.15: «Манекен» out of the start's pool, sold at once.
@@ -113,7 +114,7 @@ const PRICES: Dictionary[StringName, Array] = {
 	&"mod_arson": [150],
 	&"long_dash": [65, 105],
 	&"mod_casing": [200],
-	&"ratchet": [180, 290],
+	&"ratchet": [180],
 	&"mod_chain": [150],
 	&"mod_decoy": [150],
 	&"aim": [55, 85, 195],
@@ -147,7 +148,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/stabilizer/cut": 0.12,
 	&"meta/purge/share": 2.0 / 3.0,
 	&"meta/threshold/shift": 5.0,
-	&"meta/profit/scale": 0.25,
+	# Rules §8яу.10 (task 50): «Навар» on the scrap's 40+ and 70+ multipliers a step
+	# (1.25 and 1.5 -> ×1.4 and ×1.8, then ×1.5 and ×2).
+	&"meta/profit/add40_1": 0.15,
+	&"meta/profit/add40_2": 0.1,
+	&"meta/profit/add70_1": 0.3,
+	&"meta/profit/add70_2": 0.2,
 	&"meta/fists/damage_1": 0.10,
 	&"meta/fists/damage_2": 0.05,
 	&"meta/fists/damage_3": 0.05,
@@ -158,7 +164,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/cock/cut_2": 0.3,
 	&"meta/cock/cut_3": 0.3,
 	&"meta/long_dash/length": 0.15,
-	&"meta/ratchet/cut": 0.15,
 	&"meta/dash_charge/charges": 1.0,
 	# §8м: «Броня» the bar's points a step (§8л.15: +15, then +5: 30 on four).
 	&"meta/armor/points_1": 15.0,
@@ -215,7 +220,8 @@ const KEPT_BY_RESET: Array[StringName] = [&"notebook"]
 const MAX_HP := &"player/max_hp"
 const REST_HEAL := &"tier/rest_heal"
 const TAKEN := &"player/damage_taken_scale"
-const PER_GLITCH := &"psychosis/per_glitch"
+## The old rules (psychosis/floor_mode 0): «Стабилизатор» cuts an overclocked shot's psychosis.
+const OVERCLOCK_SHOT := &"psychosis/overclock_shot"
 const REST_SHARE := &"psychosis/rest_share"
 ## Rules §8яа.7 (task 22): the doctor's «Стабилизатор» and «Сброс» with the floor.
 const AMPOULE_FLOOR := &"psychosis/ampoule_floor"
@@ -228,7 +234,8 @@ const FISTS := &"fists/damage_scale"
 const SPEED := &"player/speed"
 const DRUM := &"drum/cooldown"
 const DASH_SPEED := &"player/dash_speed"
-const Q_STEP := &"drum/q_step_scale"
+## Rules §8яу.16: «Храповик» on (DrumController: a misfire through Q drum/q_misfire_cost of a charge).
+const RATCHET := &"drum/ratchet"
 const DASH_CHARGES := &"player/dash_charges"
 ## Rules §8м (task 18).
 const ARMOR := &"player/max_armor"
@@ -414,7 +421,7 @@ static func line(id: StringName, step: int) -> String:
 			if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
 				var full := roundi(PsychosisLoop.TUNING[&"psychosis/ampoule_floor"])
 				return "ампула поднимает дно на %d, а не на %d" % [full - at, full]
-			return "психоз проклятого выстрела −%d %%" % roundi(tuned(&"meta/stabilizer/cut") * 100.0)
+			return "психоз перепрошитого выстрела −%d %%" % roundi(tuned(&"meta/stabilizer/cut") * 100.0)
 		&"purge":
 			if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
 				return "+%d ампула на забег" % 1
@@ -423,8 +430,9 @@ static func line(id: StringName, step: int) -> String:
 			var shift := tuned(&"meta/threshold/shift") * at
 			return "пороги психоза +%d: фантомы и глюки с %d и %d" % [roundi(tuned(&"meta/threshold/shift")), roundi(MID_DEFAULT + shift), roundi(HIGH_DEFAULT + shift)]
 		&"profit":
-			var more := tuned(&"meta/profit/scale") * at
-			return "лом за психоз ×%s и ×%s" % [_decimal(1.5 + more), _decimal(2.0 + more)]
+			var forty: float = PsychosisLoop.TUNING[SCRAP_40] + _steps_sum("meta/profit/add40_%d", at)
+			var seventy: float = PsychosisLoop.TUNING[SCRAP_70] + _steps_sum("meta/profit/add70_%d", at)
+			return "лом за психоз ×%s и ×%s" % [_decimal(forty), _decimal(seventy)]
 		&"second_wind":
 			return "раз за забег при 0 здоровья встать с %d %%" % (30 if at == 1 else 50)
 		&"feed":
@@ -446,7 +454,8 @@ static func line(id: StringName, step: int) -> String:
 		&"long_dash":
 			return "рывок длиннее на %d %%" % roundi(tuned(&"meta/long_dash/length") * 100.0)
 		&"ratchet":
-			return "поворот каморы через Q на %d %% дешевле" % roundi(tuned(&"meta/ratchet/cut") * 100.0)
+			var cost := Tuning.f(&"drum/q_misfire_cost", DrumController.TUNING[&"drum/q_misfire_cost"])
+			return "осечка через Q стоит %s заряда" % ("половину" if is_equal_approx(cost, 0.5) else "%d %%" % roundi(cost * 100.0))
 		&"dash_charge":
 			return "+%d заряд рывка" % roundi(tuned(&"meta/dash_charge/charges"))
 		&"start_pick":
@@ -507,8 +516,8 @@ static func apply() -> void:
 			# Rules §8яа.7 (task 22): the ampoule lifts the floor one less a step.
 			add.call(AMPOULE_FLOOR, Tuning.Op.ADD, -float(stabilizer))
 		else:
-			# 9730ca5: a share of the cursed shot's psychosis, whatever the config's.
-			add.call(PER_GLITCH, Tuning.Op.MUL, maxf(1.0 - tuned(&"meta/stabilizer/cut") * stabilizer, 0.0))
+			# 9730ca5 (the cursed shot's before §8яу.1): a share of an overclocked shot's psychosis.
+			add.call(OVERCLOCK_SHOT, Tuning.Op.MUL, maxf(1.0 - tuned(&"meta/stabilizer/cut") * stabilizer, 0.0))
 	if MetaStore.steps(&"purge") > 0:
 		if floored:
 			# §8яа.7: one more ampoule a run.
@@ -523,8 +532,8 @@ static func apply() -> void:
 		add.call(GLITCH_HIGH, Tuning.Op.ADD, shift)
 	var profit := MetaStore.steps(&"profit")
 	if profit > 0:
-		add.call(SCRAP_40, Tuning.Op.ADD, tuned(&"meta/profit/scale") * profit)
-		add.call(SCRAP_70, Tuning.Op.ADD, tuned(&"meta/profit/scale") * profit)
+		add.call(SCRAP_40, Tuning.Op.ADD, _summed(&"profit", "meta/profit/add40_%d"))
+		add.call(SCRAP_70, Tuning.Op.ADD, _summed(&"profit", "meta/profit/add70_%d"))
 	var fists := _summed(&"fists", &"meta/fists/damage_%d")
 	if fists > 0.0:
 		# Outside the cap of «Карепин» (§8л.1): added to the scale, as the upgrade is.
@@ -538,9 +547,8 @@ static func apply() -> void:
 	var dash := MetaStore.steps(&"long_dash")
 	if dash > 0:
 		add.call(DASH_SPEED, Tuning.Op.MUL, 1.0 + tuned(&"meta/long_dash/length") * dash)
-	var ratchet := MetaStore.steps(&"ratchet")
-	if ratchet > 0:
-		add.call(Q_STEP, Tuning.Op.MUL, maxf(1.0 - tuned(&"meta/ratchet/cut") * ratchet, 0.0))
+	if MetaStore.steps(&"ratchet") > 0:
+		add.call(RATCHET, Tuning.Op.SET, 1.0)
 	var charges := MetaStore.steps(&"dash_charge")
 	if charges > 0:
 		add.call(DASH_CHARGES, Tuning.Op.ADD, tuned(&"meta/dash_charge/charges") * charges)
@@ -585,6 +593,14 @@ static func clear() -> void:
 
 
 ## The sum of the steps of `id` bought (the knobs `pattern` % step), acting now.
+## The knobs `pattern` of steps 1..`at` added (a step's line, §8яу.10).
+static func _steps_sum(pattern: String, at: int) -> float:
+	var total := 0.0
+	for step in range(1, at + 1):
+		total += tuned(StringName(pattern % step))
+	return total
+
+
 static func _summed(id: StringName, pattern: String) -> float:
 	var total := 0.0
 	for step in range(1, steps_acting(id) + 1):

@@ -18,8 +18,8 @@
 class_name ModuleEffects
 extends Node
 
-## Rules §8яб.3 (task 23): the cursed shot's discharge struck (the screen's tears follow it).
-signal cursed_discharged
+## Rules §8яб.3 (task 23): a discharge over the whole screen struck (discharge_screen).
+signal screen_discharged
 ## Rules §8яб.2, §8яб.4: a thrown thing landed (THROW_*) at `at`.
 signal throw_landed(kind: StringName, at: Vector3)
 ## Rules §8яб.8: «Синтез»'s core blasts at `at` (its sound, AudioDirector).
@@ -54,13 +54,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/heartburst_radius": 7.0,
 	&"mod/heartburst_damage": 60.0,
 	&"mod/heartburst_knockback": 16.0,
-	&"mod/heartburst_psychosis": 10.0,
-	## Rules §8в.11: the loop's cursed shot - a blast round the hero, the
-	## strongest of the drum (over «Синтез Корчатова»: 7 m, 60, 16); damage times
-	## `drum/cursed_power`. §8яб.3 made it a discharge with no push (task 32, T3:
-	## its unread mod/cursed_knockback 18 removed).
-	&"mod/cursed_radius": 8.0,
-	&"mod/cursed_damage": 80.0,
 	&"mod/rage_sec": 5.0,
 	&"mod/rage_scale": 2.0,
 	&"mod/rage_psychosis": 6.0,
@@ -149,8 +142,9 @@ const GRAB_PATH := ^"WeaponMount/Grab"
 const GRAB_BROKEN := &"broken"
 ## Closer than this a target has no usable direction.
 const POINT_BLANK := 0.05
-## HitInfo.tag of the loop's cursed blast (rules §8в.11).
-const CURSED_TAG := &"cursed"
+## Rules §8яу.2-3 (task 50): the overclock's numbers; the screen's discharge (§8яб.3).
+const OVERCLOCK := preload("res://drum/overclock.gd")
+const DISCHARGE := preload("res://drum/screen_discharge.gd")
 ## Rules §8яб: what is thrown; the modules thrown at the aim (the marker of the
 ## landing while one is under the hammer); the height a body is seen on screen
 ## by; a throw lands this short of a wall on its way; a group round the nearest
@@ -163,6 +157,8 @@ const WALL_SHORT := 0.4
 const GROUP_REACH := 2.5
 ## The hero's effects (AudioDirector: «Синтез»'s blast).
 const GROUP := &"module_effects"
+## The screen's violet flash of a discharge (CursedFlash joins it).
+const SCREEN_FLASH := &"screen_flash"
 ## Task 46 T4: the thrown modules and the aim's marker (drum/module_throws.gd).
 const THROWS := preload("res://drum/module_throws.gd")
 ## Task 46 T4: the ram and the lunge, the modules that carry him (drum/module_flights.gd).
@@ -184,8 +180,8 @@ const STRIKE_PATH := ^"WeaponMount/Strike"
 const RAM_GRACE_SEC := 0.05
 ## Rules §8яб.5 (task 23): «Таран-привод»'s swing (Trophies.ram_swing).
 const RAM_DRIVE_TAG := &"ram_drive"
-## Rules §8яб.8: the cursed one's discharges stay this long.
-const CURSED_BOLT_SEC := 0.3
+## Rules §8яб.8: a screen discharge's bolts stay this long.
+const DISCHARGE_BOLT_SEC := 0.3
 
 ## Floor traces: seconds on screen, height above the floor, thickness.
 const TRACE_SEC := 0.35
@@ -289,6 +285,10 @@ var _clock: float = 0.0
 ## times as strong; read as it is cast (cast_scale() for its hits), then 1 again.
 var next_scale: float = 1.0
 var _cast_scale: float = 1.0
+## Rules §8яу.3: the cast's metres (reach keys) ×overclock/area while an
+## overclocked one is cast, kept as _cast_scale is; its time knobs longer.
+var _cast_reach: float = 1.0
+var _cast_overclocked: bool = false
 ## The scale of the shot last cast, kept (Trophies' own shots read it after the cast).
 var _shot_scale: float = 1.0
 ## Where the player was and with how much health, one entry per advance(); the
@@ -336,8 +336,6 @@ func setup(controller: DrumController, player: Node3D) -> void:
 		_controller.skip_locked.disconnect(_on_skip_locked)
 	if is_instance_valid(_controller) and _controller.injected.is_connected(_on_skip_locked):
 		_controller.injected.disconnect(_on_skip_locked)
-	if is_instance_valid(_controller) and _controller.cursed_cast.is_connected(cast_cursed):
-		_controller.cursed_cast.disconnect(cast_cursed)
 	_controller = controller
 	_player = player
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
@@ -345,22 +343,27 @@ func setup(controller: DrumController, player: Node3D) -> void:
 		controller.module_cast.connect(cast)
 		controller.skip_locked.connect(_on_skip_locked)
 		controller.injected.connect(_on_skip_locked)  # Rules §8яа.3 (task 22): the ampoule's prick holds the hero as Q does.
-		controller.cursed_cast.connect(cast_cursed)
 		(load("res://drum/slowtime_watch.gd") as GDScript).call(&"watch", self, controller, player)  # §8яо.2 (task 35): warm before its first shot.
 	reset_history()
 
 
-## Performs module `id` now. A module without a target still goes off.
+## Performs module `id` now. A module without a target still goes off; one of
+## an overclocked chamber (DrumController.casting_overclocked, §8яу.3) its damage
+## ×overclock/damage, its metres ×overclock/area, its time ×overclock/duration.
 func cast(id: StringName) -> void:
-	_cast_scale = next_scale
-	_shot_scale = next_scale
+	_cast_overclocked = is_instance_valid(_controller) and _controller.casting_overclocked and not ModuleDb.always_overclocked(id)
+	_cast_scale = next_scale * (OVERCLOCK.scale(&"overclock/damage", id) if _cast_overclocked else 1.0)
+	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if _cast_overclocked else 1.0
+	_shot_scale = _cast_scale
 	next_scale = 1.0
 	# Rules §8щ: a boss's active trophy is Trophies' own.
 	if _player_alive() and not ModuleDb.is_trophy(id):
 		_cast_module(id)
+	_cast_overclocked = false
 	# The scale is the shot's own: its flight's while it flies, its zone's (set as it is laid).
 	if not _ram_flying and not _lunge_flying:
 		_cast_scale = 1.0
+		_cast_reach = 1.0
 
 
 func _cast_module(id: StringName) -> void:
@@ -377,8 +380,9 @@ func _cast_module(id: StringName) -> void:
 				_stun_cone()
 				return
 			&"chain":
+				var count := roundi(_preset_tune(&"module/chain/targets"))
 				_chain_with(
-					roundi(_preset_tune(&"module/chain/targets")), _preset_tune(&"module/chain/damage"),
+					OVERCLOCK.targets(count, id) if _cast_overclocked else count, _preset_tune(&"module/chain/damage"),
 					_preset_tune(&"module/chain/first_range"), _preset_tune(&"module/chain/jump_range"),
 					_preset_tune(&"module/chain/stun")
 				)
@@ -388,17 +392,18 @@ func _cast_module(id: StringName) -> void:
 				return
 			&"heartburst":  # Rules §8яб.2: «Синтез»'s core thrown to the aim - it draws, then blasts.
 				_throws_part._throw(THROW_CORE, _tune(&"mod/synth_flight"))
-				_add_psychosis(_tune(&"mod/heartburst_psychosis"))
 				return
 			&"decoy":  # Rules §8яо.1 (task 34.1): the hero's grey projection at the aim.
-				Decoy.place(self, _player, _throws_part.throw_point())
+				var at := _throws_part.throw_point()
+				OVERCLOCK.longer(_cast_overclocked, [&"decoy/sec"], func() -> void: Decoy.place(self, _player, at))
 				return
 			&"slowtime":  # Rules §8яо.2 (task 34.2): the world 95 % slower 3 s, he as ever (WorldTime).
-				(load("res://drum/slowtime.gd") as GDScript).call(&"start", _player)
+				OVERCLOCK.longer(_cast_overclocked, [&"slowtime/sec", &"slowtime/boss_sec"], func() -> void: (load("res://drum/slowtime.gd") as GDScript).call(&"start", _player))
 				return
 			&"casing":
 				if _player.has_method(&"set_casing"):
-					_player.call(&"set_casing", roundi(_preset_tune(&"module/casing/hits")))
+					var hits := roundi(_preset_tune(&"module/casing/hits"))
+					_player.call(&"set_casing", OVERCLOCK.charges(hits, id) if _cast_overclocked else hits)
 				# Rules §8яб.8 with §8яд.5в: steel plates round him, one shattering with each blow taken.
 				ChamberFx.plates(self, _player)
 				return
@@ -410,7 +415,6 @@ func _cast_module(id: StringName) -> void:
 				id, _tune(&"mod/heartburst_radius"), _tune(&"mod/heartburst_damage"),
 				_tune(&"mod/heartburst_knockback")
 			)
-			_add_psychosis(_tune(&"mod/heartburst_psychosis"))
 		&"ram":
 			_flights._ram()
 		&"uppercut":
@@ -436,22 +440,10 @@ func _cast_module(id: StringName) -> void:
 			push_error("ModuleEffects: no effect for module `%s`" % id)
 
 
-## The loop's cursed shot (rules §8в.11): the blast round the hero -
-## everyone within `mod/cursed_radius` hurt and thrown away, damage and push
-## times `power`; its ring violet (the glitch's colour).
-func cast_cursed(power: float) -> void:
-	_cast_scale = 1.0
-	if not _player_alive():
-		return
-	# Rules §8яб.3 (task 23): a glitch over the whole screen - every enemy in the
-	# camera's frame struck by a violet discharge from the hero, `mod/cursed_damage`
-	# (×power), no push: a discharge, not a blast; walls stop none of it.
-	var from := _flat(_player.global_position)
-	for enemy in on_screen():
-		_strike(enemy, _tune(&"mod/cursed_damage") * power, Vector3.ZERO, 0.0, CURSED_TAG)
-		# Rules §8яб.8: a violet discharge from the hero to each - a glitch's (QA: glitch_fx).
-		ChamberFx.jagged(self, from, _flat(enemy.global_position), Palette.GLITCH, CURSED_BOLT_SEC, 2, BOLT_HEIGHT, 0, ChamberFx.GLITCH_GROUP)
-	cursed_discharged.emit()
+## Rules §8яб.3 (§8яу.18-19: «Срыв по заказу», «Белый шум»): every enemy on
+## screen struck by a violet discharge, `damage` tagged `tag` (drum/screen_discharge.gd).
+func discharge_screen(damage: float, tag: StringName) -> void:
+	DISCHARGE.strike(self, damage, tag)
 
 
 ## Rules §8яб.3: the enemies a strike may reach that the camera's frame shows
@@ -603,7 +595,7 @@ func _arena() -> Arena:
 
 
 func _preset_tune(key: StringName) -> float:
-	return Tuning.f(key, PRESET_TUNING[key]) * ShooterEffects.reach_of(key)  # §8яс.11: «Дальнобой»'s metres
+	return Tuning.f(key, PRESET_TUNING[key]) * ShooterEffects.reach_of(key) * _reach(key)  # §8яс.11: «Дальнобой»'s metres
 
 
 # --- the modules ---------------------------------------------------------------
@@ -842,7 +834,12 @@ func _aim() -> Vector3:
 
 
 func _tune(key: StringName) -> float:
-	return Tuning.f(key, TUNING[key]) * ShooterEffects.reach_of(key)  # §8яс.11: «Дальнобой»'s metres
+	return Tuning.f(key, TUNING[key]) * ShooterEffects.reach_of(key) * _reach(key)  # §8яс.11: «Дальнобой»'s metres
+
+
+## §8яу.3: an overclocked cast's metres (the reach keys «Дальнобой» lengthens) ×overclock/area.
+func _reach(key: StringName) -> float:
+	return _cast_reach if ShooterEffects.REACH_KEYS.has(key) else 1.0
 
 
 static func _flat(point: Vector3) -> Vector3:

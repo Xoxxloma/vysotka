@@ -158,7 +158,7 @@ func refresh() -> void:
 	if not is_node_ready():
 		return
 	if is_instance_valid(_controller):
-		# Rules §3а.9: no scale in the presets without a cursed chamber.
+		# Rules §3а.9: no scale in the presets without psychosis (DrumPresets.has_psychosis).
 		visible = _controller.is_enabled() and _controller.psychosis_shown()
 		_total = _controller.psychosis_total()
 		# §8яа.1: with the floor its mark and sign are the floor's.

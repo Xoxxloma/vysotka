@@ -2,8 +2,8 @@
 ## §8яд.5б: what the strong strike fires next, over the hero's head - the next
 ## chamber's letters (the drum widget's), no frame, in its family's colour:
 ## teal - «Импульс», «Стриж», «Помеха», «Сцепка»; amber - «Синтез», «Керогаз»,
-## «Разрядник», «Панцирь», «Таран-привод» and every other active one; violet -
-## the cursed chamber. Dim while the drum recharges, bright once charged. A
+## «Разрядник», «Панцирь», «Таран-привод» and every other active one (§8яу.1: no
+## cursed chamber; an overclocked one says so - `overclocked`). Dim while the drum recharges, bright once charged. A
 ## passive or an empty chamber next (a misfire ahead): grey letters with a
 ## crossed hammer - a stroke across them. A press refused in the strike's
 ## pause blinks it grey (Events.strike_refused). Shown in a fight of the
@@ -13,7 +13,7 @@
 ## the chamber's icon (ChamberIcon, the drum's own) instead of its letters - the
 ## letters only for a module with none; its colour by the chamber's type at
 ## `chamber/mark_colors` 0 (the default: an active one teal, a misfire ahead
-## grey and crossed, the cursed one violet), by §8яд.1's families at 1 (teal or
+## grey and crossed), by §8яд.1's families at 1 (teal or
 ## amber). The shots' effects keep their families either way (ChamberFx).
 ##
 ## It also says what came out of a shot beside the hero (HeroCaption, one
@@ -47,8 +47,6 @@ const DRAWN_TEXT := "?"
 const DRAWN_ICON_HEIGHT := 0.62
 const DRAWN_FONT := 64
 const DRAWN_MARK := Color(1.0, 1.0, 1.0)
-## The cursed chamber has no module's letters: its sign (violet).
-const CURSED_TEXT := "!!!"
 ## Task 30 (question 44): the mark's and the cursor's colours - 0 by the
 ## chamber's type (the author's task 30), 1 by §8яд.1's families.
 const TUNING: Dictionary[StringName, float] = {&"chamber/mark_colors": 0.0}
@@ -114,12 +112,13 @@ static func active_color(id: StringName) -> Color:
 	return family_color(id) if by_family() else TEAL
 
 
-## What the next shot is: {color, crossed (a misfire ahead), letters, cursed,
-## icon (task 30), module};
+## What the next shot is: {color, crossed (a misfire ahead), letters,
+## overclocked (§8яу.6: an active overclocked chamber - the fist violet), icon
+## (task 30), module};
 ## empty out of a fight of the loop. §8яд.7 (the critic's check of tier 2): in a
 ## fixer's field (controller.is_jammed()) the shot is a misfire whatever is under
-## the hammer (§8т.8) - so said ahead: grey, crossed, never the cursed one's
-## violet (no glitch there either); the fist dark (DrumLoop.glow_of), the
+## the hammer (§8т.8) - so said ahead: grey, crossed, never overclocked (no
+## psychosis there either); the fist dark (DrumLoop.glow_of), the
 ## cursor as the fist (FightCursor).
 ## §8ям.10 («Русская рулетка»): the chamber drawn at the shot - not known
 ## before: a grey «?» (DRAWN_TEXT); the drawn one shown NAME_SEC as it fires.
@@ -127,7 +126,7 @@ static func next_of(controller: DrumController) -> Dictionary:
 	if not is_instance_valid(controller) or not controller.is_loop() or not controller.combat_active:
 		return {}
 	if controller.is_drawn():
-		return {"color": GREY, "crossed": false, "letters": DRAWN_TEXT, "cursed": false, "icon": &"", "module": ModuleDb.NONE, "drawn": true}
+		return {"color": GREY, "crossed": false, "letters": DRAWN_TEXT, "overclocked": false, "icon": &"", "module": ModuleDb.NONE, "drawn": true}
 	return of_chamber(controller, controller.drum.shot_chamber(true))
 
 
@@ -137,17 +136,12 @@ static func of_chamber(controller: DrumController, chamber: int) -> Dictionary:
 	var id := drum.module_at(chamber)
 	var empty := drum.is_empty_chamber(chamber) or id == ModuleDb.NONE
 	var kind := ChamberIcon.PASSIVE if drum.is_passive_chamber(chamber) else (ChamberIcon.EMPTY if empty else ChamberIcon.ACTIVE)
-	if chamber == drum.black_chamber():
-		kind = ChamberIcon.CURSED
 	var icon := ChamberIcon.icon_of(kind, id) if not ModuleDb.is_trophy(id) else &""
 	if controller.is_jammed():
-		var letters := CURSED_TEXT if chamber == drum.black_chamber() else _letters(id)
-		return {"color": GREY, "crossed": true, "letters": letters, "cursed": false, "jammed": true, "icon": icon, "module": id}
-	if chamber == drum.black_chamber():
-		return {"color": VIOLET, "crossed": false, "letters": "", "cursed": true, "icon": icon, "module": id}
+		return {"color": GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "jammed": true, "icon": icon, "module": id}
 	if drum.is_passive_chamber(chamber) or empty:
-		return {"color": GREY, "crossed": true, "letters": _letters(id), "cursed": false, "icon": icon, "module": id}
-	return {"color": active_color(id), "crossed": false, "letters": _letters(id), "cursed": false, "icon": icon, "module": id}
+		return {"color": GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "icon": icon, "module": id}
+	return {"color": active_color(id), "crossed": false, "letters": _letters(id), "overclocked": drum.is_overclocked_chamber(chamber), "icon": icon, "module": id}
 
 
 static func _letters(id: StringName) -> String:
@@ -240,15 +234,14 @@ func _show() -> void:
 	if _blink_left > 0.0:
 		color = GREY
 	var alpha := 1.0 if bright and _blink_left <= 0.0 else DIM
-	var letters := CURSED_TEXT if next["cursed"] else String(next["letters"])
+	var letters := String(next["letters"])
 	# Task 30: its icon, the letters only with none.
 	var texture := ChamberIcon.texture_of(StringName(next.get("icon", &"")), true)
 	_icon.texture = texture
 	_icon.visible = texture != null
 	if texture != null:
 		_icon.pixel_size = ICON_HEIGHT / float(texture.get_height())
-		var flicker := ChamberIcon.flicker(_clock) if next["cursed"] else 1.0
-		_icon.modulate = Color(color, alpha * flicker)
+		_icon.modulate = Color(color, alpha)
 	_label.text = "" if texture != null else letters
 	_label.modulate = Color(color, alpha)
 	_stroke.visible = next["crossed"]

@@ -131,7 +131,9 @@ func test_synth_s_core_draws_then_blasts_at_the_aim() -> bool:
 	return true
 
 
-func test_the_cursed_one_strikes_everyone_in_the_frame_none_off_it() -> bool:
+## Rules §8яб.3 (the cursed shot's before §8яу.1; kept for «Срыв по заказу» and
+## «Белый шум», §8яу.18-19): a screen's discharge strikes everyone in the frame.
+func test_a_screen_s_discharge_strikes_everyone_in_the_frame_none_off_it() -> bool:
 	_stage([])
 	var camera := Camera3D.new()
 	camera.fov = 50.0
@@ -143,12 +145,12 @@ func test_the_cursed_one_strikes_everyone_in_the_frame_none_off_it() -> bool:
 	var off := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, 60.0))
 	await physics_frames(3)
 	var discharged := [0]
-	_effects.cursed_discharged.connect(func() -> void: discharged[0] += 1)
-	_effects.cast_cursed(1.0)
+	_effects.screen_discharged.connect(func() -> void: discharged[0] += 1)
+	_effects.discharge_screen(80.0, &"discharge")
 	await physics_frames(1)
 	check_eq(discharged[0], 1, "control: discharged")
 	for enemy: Enemy in [seen, seen_far]:
-		check_near(1000.0 - enemy.health.hp, 80.0, "§8яб.3 every enemy in the frame: 80", 0.01)
+		check_near(1000.0 - enemy.health.hp, 80.0, "§8яб.3 every enemy in the frame: its damage", 0.01)
 		check(enemy.knockback_velocity().length() < 0.01, "§8яб.3 no push: a discharge")
 	check_near(off.health.hp, 1000.0, "§8яб.3 none off the frame")
 	return true
@@ -448,12 +450,12 @@ func test_synth_s_and_the_canister_s_looks() -> bool:
 	return true
 
 
-func test_the_cursed_one_s_violet_discharges_and_the_tear() -> bool:
+func test_a_screen_s_discharge_violet_and_its_tear() -> bool:
 	_stage([])
 	var creep := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, -2.0))
 	await physics_frames(3)
 	check(_psychosis != null, "control: the loop's psychosis")
-	_controller.cursed_cast.emit(1.0)
+	_effects.discharge_screen(10.0, &"discharge")
 	await frames(1)
 	var bolts := _fx("FxBolt*")
 	check_eq(bolts.size(), 1, "§8яб.8 a violet discharge to the creep")
@@ -471,7 +473,7 @@ func test_the_cursed_one_s_violet_discharges_and_the_tear() -> bool:
 	check(not _psychosis.is_bursting(), "a moment")
 	# The screen's glitches off (§8н.4): a still violet frame, no stripes.
 	_knob(&"psychosis/screen_glitch", 0.0)
-	_controller.cursed_cast.emit(1.0)
+	_effects.discharge_screen(10.0, &"discharge")
 	await frames(1)
 	check(_psychosis.is_tear_framed(), "§8яб.3 glitches off: the violet frame")
 	check_eq(_psychosis.stripes_shown(), 0, "no stripes")
@@ -597,19 +599,20 @@ func test_the_strong_strike_that_fires_a_chamber_plays_its_clip() -> bool:
 	return true
 
 
-## Rules §8яб.3 (the lead's reading): the cursed shot's flash (CursedFlash, §3а)
-## obeys the screen's glitches - full as it was, weak half, off none.
-func test_the_cursed_flash_obeys_the_screen_glitches() -> bool:
+## Rules §8яб.3 (the lead's reading): a discharge's flash (CursedFlash, §3а - the
+## cursed shot's before §8яу.1) obeys the screen's glitches - full as it was, weak
+## half, off none.
+func test_the_discharge_s_flash_obeys_the_screen_glitches() -> bool:
 	var flash := CursedFlash.new()
 	add_node(flash)
-	var cursed := {"outcome": Drum.OUT_GLITCH, "module": &"", "chamber": 6, "tier": 0}
-	Events.drum_fired.emit(cursed)
+	var cursed := func() -> void: tree.call_group(ModuleEffects.SCREEN_FLASH, &"flash")
+	cursed.call()
 	check_near(flash.edge_strength(), 1.0, "«полные»: the edges at full")
 	check_near(flash.warp_strength(), 1.0, "and the warp")
 	flash.advance(0.31)
 	check(not flash.is_flashing(), "control: over")
 	_knob(&"psychosis/screen_glitch", 0.5)
-	Events.drum_fired.emit(cursed)
+	cursed.call()
 	check_near(flash.edge_strength(), 0.5, "«слабые»: the edges half")
 	check_near(flash.warp_strength(), 0.5, "the warp half")
 	flash.advance(0.26)
@@ -618,7 +621,7 @@ func test_the_cursed_flash_obeys_the_screen_glitches() -> bool:
 	flash.advance(0.05)
 	Tuning.remove_modifiers(SOURCE)
 	_knob(&"psychosis/screen_glitch", 0.0)
-	Events.drum_fired.emit(cursed)
+	cursed.call()
 	check(not flash.is_flashing(), "«выкл»: no warp, no flicker")
 	check_near(flash.warp_strength(), 0.0, "none")
 	return true

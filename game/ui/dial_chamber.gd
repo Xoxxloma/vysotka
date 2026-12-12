@@ -20,8 +20,6 @@ const RING_ALPHA := 0.45
 ## What `chamber` of `drum` is drawn as - DrumWidget.dial_kind's names: &"active",
 ## &"passive", &"empty", &"cursed" or &"sealed".
 static func kind_of(drum: Drum, chamber: int) -> StringName:
-	if chamber == drum.black_chamber():
-		return &"sealed" if drum.sealed else &"cursed"
 	if drum.module_at(chamber) == ModuleDb.NONE:
 		return &"empty"
 	if drum.is_passive_chamber(chamber):
