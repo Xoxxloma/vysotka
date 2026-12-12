@@ -128,8 +128,6 @@ func _on_player_died(hit: HitInfo) -> void:
 func _kind_of_killer(hit: HitInfo) -> String:
 	if hit.tag == Player.FALL_TAG:
 		return "fall"
-	if hit.kind == HitInfo.KIND_GLITCH:
-		return "breakdown"
 	if is_instance_valid(hit.source) and (hit.source is Brigade or hit.source is BrigadeWorker or hit.source is BrigadeChain):
 		return "brigade"
 	if not is_instance_valid(hit.source) or hit.source is not Enemy:

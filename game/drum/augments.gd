@@ -414,7 +414,7 @@ func _on_dodged(hit: HitInfo) -> void:
 	var striker := hit.source as Enemy
 	if striker == null or striker.health == null or striker.health.is_dead() or RANGED_TAGS.has(hit.tag):
 		return
-	if EnvTarget.is_env_tag(hit.tag) or hit.kind == HitInfo.KIND_GLITCH or hit.kind == HitInfo.KIND_DRUM:
+	if EnvTarget.is_env_tag(hit.tag) or hit.kind == HitInfo.KIND_DRUM:
 		return
 	var gap := Vector2(striker.global_position.x - _player.global_position.x, striker.global_position.z - _player.global_position.z).length()
 	if gap > striker.body_radius + COUNTER_REACH:
@@ -432,7 +432,7 @@ func _on_hero_hit(hit: HitInfo) -> void:
 	var striker := hit.source as Enemy
 	if striker == null or striker.hurtbox == null or striker.health == null or striker.health.is_dead():
 		return
-	if RANGED_TAGS.has(hit.tag) or BEAM_TAGS.has(hit.tag) or EnvTarget.is_env_tag(hit.tag) or hit.kind == HitInfo.KIND_GLITCH or hit.kind == HitInfo.KIND_DRUM:
+	if RANGED_TAGS.has(hit.tag) or BEAM_TAGS.has(hit.tag) or EnvTarget.is_env_tag(hit.tag) or hit.kind == HitInfo.KIND_DRUM:
 		return
 	var gap := Vector2(striker.global_position.x - _player.global_position.x, striker.global_position.z - _player.global_position.z)
 	if gap.length() > striker.body_radius + COUNTER_REACH:

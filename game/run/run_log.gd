@@ -218,7 +218,7 @@ var _died_wall: float = 0.0
 ## «who hit» names them (a rivet's shooter may be gone by then).
 var _role_names: Dictionary[String, String] = {}
 ## §8яж.6 (the critic's): the last blow that took his health (an attack of the
-## log, WHO_GLITCH for the shock of a glitch) and the hits of the last RECENT_SEC
+## log) and the hits of the last RECENT_SEC
 ## of game time [{t, attack, amount}] - «Добил» and the last seconds' damage.
 var _last_blow: String = ""
 var _recent: Array[Dictionary] = []
@@ -395,7 +395,7 @@ func file_path() -> String:
 ##     presses {punch, grab, dash, drum_fire, drum_click, drum_spin} (every press),
 ##     grabs, grab_misses, grab_refused, throws, throw_hits,
 ##     dash_strikes (strikes out of a dash, D-038), dash_strike_hits (enemies they hit),
-##     damage_taken, hits_taken (enemies), self_damage (the shock of a glitch),
+##     damage_taken, hits_taken (enemies),
 ##     damage_taken_by / hits_taken_by {creep_lunge, brute_circle, brute_piston,
 ##       brute_charge (D-040), shooter_rivet, other, and any other "<role>_<tag>"} (D-038, E; the shooter's rivets D-039),
 ##     psychosis_avg (over game time), psychosis_peak,
@@ -723,7 +723,6 @@ func _on_room_started(info: Dictionary) -> void:
 		"decree_stats": {},
 		"damage_taken_by": _by_attack(0.0),
 		"hits_taken_by": _by_attack(0),
-		"self_damage": 0.0,
 		"psychosis_peak": _psychosis(),
 		"shots": [],
 		"misfires": 0,
@@ -827,7 +826,6 @@ func _room_record(finished: bool) -> Dictionary:
 		"hits_taken": _room["hits_taken"],
 		"damage_taken_by": _rounded(_room["damage_taken_by"]),
 		"hits_taken_by": (_room["hits_taken_by"] as Dictionary).duplicate(),
-		"self_damage": _round(_room["self_damage"]),
 		"psychosis_avg": _round(average),
 		"psychosis_peak": _round(_room["psychosis_peak"]),
 		# Rules §8яа.8а (task 22): the floor, the peak since the last rest.
@@ -1113,12 +1111,12 @@ func _name_role(enemy: Node) -> void:
 
 ## Rules §8яж (A6, the author's plan 26): the run's results - one sum of the
 ## rooms' records (the finished ones and the one in progress), no count of its own:
-##   damage_total (the health's and the shock of a glitch), hits_total;
+##   damage_total (the health's), hits_total;
 ##   who [{who, name, damage, hits, attacks [{how, damage, hits}]}] - worst first,
 ##     each one's attacks worst first; `who` a role ("brute"), the Brigade
 ##     ("brigade", its chain "brigade_chain"), or a thing that is no enemy: one of
-##     the room's hazards or the fall ("pipe_jet", "press_blow", "fall" ...), the
-##     shock of a glitch ("glitch"), nobody to blame ("other"); `name` the role's
+##     the room's hazards or the fall ("pipe_jet", "press_blow", "fall" ...),
+##     nobody to blame ("other"); `name` the role's
 ##     display_name ("" for the others); `how` its attack's part of the log's
 ##     "<role>_<attack>";
 ##   shots {module: n} (the chambers' shots that went off),
@@ -1149,10 +1147,6 @@ func end_stats() -> Dictionary:
 			_add_who(by_who, parts[0], parts[1], float(damage[attack]), int(hits.get(attack, 0)))
 			total += float(damage[attack])
 			hits_total += int(hits.get(attack, 0))
-		var self_damage := float(room.get("self_damage", 0.0))
-		if self_damage > 0.0:
-			_add_who(by_who, WHO_GLITCH, "", self_damage, 0)
-			total += self_damage
 		for shot: Dictionary in room.get("shots", []):
 			var outcome := String(shot.get("outcome", ""))
 			if outcome == String(Drum.OUT_MODULE):
@@ -1227,8 +1221,7 @@ static func attack_parts(attack: String) -> Array[String]:
 	return [attack.substr(0, cut), attack.substr(cut + 1)]
 
 
-## Rules §8яж: the summary's who for the shock of a glitch (self_damage), for the Brigade (its chain).
-const WHO_GLITCH := "glitch"
+## Rules §8яж: the summary's who for the Brigade (its chain).
 const WHO_BRIGADE := "brigade"
 ## The roles whose names hold "_" (attack_parts cuts the longest one off).
 const WHO_ROLES: Array[String] = ["house_core", "brigade_worker", "roof_antenna"]
@@ -1323,11 +1316,6 @@ func _on_player_hit(hit: HitInfo) -> void:
 	var armor := clampf(hit.armor_taken, 0.0, hit.amount)
 	var amount := hit.amount - armor
 	_room["armor_damage"] = float(_room.get("armor_damage", 0.0)) + armor
-	if hit.kind == HitInfo.KIND_GLITCH:
-		# The shock of a glitch: the player did it to himself.
-		_room["self_damage"] += amount
-		_remember_blow(WHO_GLITCH, amount)
-		return
 	_remember_blow(attack_of(hit), amount)
 	_room["damage_taken"] += amount
 	_room["hits_taken"] += 1

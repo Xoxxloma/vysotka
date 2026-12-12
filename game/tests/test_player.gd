@@ -702,7 +702,7 @@ func test_true_damage_ignores_the_damage_taken_scale() -> bool:
 	var player := _spawn()
 	await physics_frames(2)
 	Tuning.add_modifier(&"test", &"player/damage_taken_scale", Tuning.Op.MUL, 0.5)
-	var shock := HitInfo.make(10.0, HitInfo.KIND_GLITCH)
+	var shock := HitInfo.make(10.0, HitInfo.KIND_AREA)
 	shock.true_damage = true
 	shock.non_lethal = true
 	check(player.hurtbox.take_hit(shock), "the shock lands")

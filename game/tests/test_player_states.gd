@@ -203,7 +203,7 @@ func test_true_damage_goes_past_the_casing() -> bool:
 	var player := _spawn()
 	await physics_frames(2)
 	player.set_casing(2)
-	var shock := HitInfo.make(10.0, HitInfo.KIND_GLITCH)
+	var shock := HitInfo.make(10.0, HitInfo.KIND_AREA)
 	shock.true_damage = true
 	shock.non_lethal = true
 	check(player.hurtbox.take_hit(shock), "the shock of a glitch lands")

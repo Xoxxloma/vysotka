@@ -38,12 +38,10 @@ const TIME := &"STATS_TIME"
 const ROOMS := &"STATS_ROOMS"
 const KILLS := &"STATS_KILLS"
 const SHOTS := &"STATS_SHOTS"
-const SHOT_CURSED := &"STATS_SHOT_CURSED"
 const MISFIRES := &"STATS_MISFIRES"
 const BROKEN := &"STATS_BROKEN"
 const PSYCHOSIS_PEAK := &"STATS_PSYCHOSIS_PEAK"
 const PSYCHOSIS_FLOOR := &"STATS_PSYCHOSIS_FLOOR"
-const WHO_GLITCH := &"STATS_WHO_GLITCH"
 const WHO_OTHER := &"STATS_WHO_OTHER"
 const WHO_BRIGADE := &"STATS_WHO_BRIGADE"
 ## An attack's, a thing's word: this prefix and its name in capitals
@@ -144,8 +142,6 @@ static func who_name(entry: Dictionary) -> String:
 	if not name.is_empty():
 		return name
 	var who := String(entry.get("who", ""))
-	if who == RunLog.WHO_GLITCH:
-		return Strings.of(WHO_GLITCH)
 	if who == RunLog.WHO_BRIGADE:
 		return Strings.of(WHO_BRIGADE)
 	if who == RunLog.ATTACK_OTHER or who.is_empty():
@@ -206,10 +202,8 @@ static func shots_text(stats: Dictionary) -> String:
 	return SEP.join(parts)
 
 
-## A module's short name; for "" (a record before §8яу.1: the cursed one's shot) its old word.
+## A module's short name (an unknown one, an old record's, as it is written).
 static func module_name(module: String) -> String:
-	if module.is_empty():
-		return Strings.of(SHOT_CURSED)
 	if not ModuleDb.has(StringName(module)):
 		return module
 	var def := ModuleDb.get_def(StringName(module))

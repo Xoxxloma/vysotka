@@ -59,7 +59,6 @@ func _blows(brute: Enemy, creep: Enemy) -> void:
 	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[EnvTarget.KIND_PIPE]))
 	Events.player_hit.emit(HitInfo.make(25.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Player.FALL_TAG))
 	Events.player_hit.emit(HitInfo.make(12.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, BrigadeChain.TAG))
-	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_GLITCH, null, Vector3.ZERO, 0.0, &"shock"))
 
 
 func _who(stats: Dictionary, who: String) -> Dictionary:
@@ -99,13 +98,13 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	var stats: Dictionary = ended[0].get("stats", {})
 	check(not stats.is_empty(), "§8яж.1 the summary has the results")
 	var health_damage := 8.0 + 8.0 + 20.0 + 30.0 + 10.0 + 25.0 + 12.0 + 1000.0
-	# The log's own numbers: the rooms' damage_taken and self_damage.
+	# The log's own numbers: the rooms' damage_taken.
 	var rooms: Array = run_log.snapshot().get("rooms", [])
 	var logged := 0.0
 	for room: Dictionary in rooms:
-		logged += float(room.get("damage_taken", 0.0)) + float(room.get("self_damage", 0.0))
+		logged += float(room.get("damage_taken", 0.0))
 	check_near(float(stats.get("damage_total", -1.0)), logged, "§8яж.1 all of it is the log's own sum", 0.05)
-	check(float(stats.get("damage_total", 0.0)) >= health_damage + 5.0, "control: every blow counted: %s" % stats.get("damage_total"))
+	check(float(stats.get("damage_total", 0.0)) >= health_damage, "control: every blow counted: %s" % stats.get("damage_total"))
 	var hurt: Dictionary = _who(stats, "brute")
 	check_eq(String(hurt.get("name", "")), "Громила", "§8яж.1 the enemy by its own name")
 	check_eq((stats.get("who", [{}]) as Array)[0].get("who"), "brute", "§8яж.2 the worst first")
@@ -115,8 +114,8 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 		check(float(entry["damage"]) > 0.0 or int(entry["hits"]) > 0, "no row of nothing: %s" % [entry])
 	var lunges: Dictionary = _who(stats, "creep")
 	check(not lunges.is_empty() and int(lunges["hits"]) == 2 and is_equal_approx(float(lunges["damage"]), 16.0), "§8яж.1 the creep: 2 lunges, 16: %s" % [lunges])
-	# §8яж.6: the hazards, the fall, the chain and the glitch - rows of their own.
-	for thing: String in ["pipe_jet", "fall", RunLog.WHO_BRIGADE, RunLog.WHO_GLITCH]:
+	# §8яж.6: the hazards, the fall, the chain - rows of their own (§8яу.1: no glitch's).
+	for thing: String in ["pipe_jet", "fall", RunLog.WHO_BRIGADE]:
 		check(not _who(stats, thing).is_empty(), "§8яж.6 «%s» a row of its own" % thing)
 	check_eq(stats.get("last_blow", {}), {"who": "brute", "name": "Громила", "how": "piston"}, "§8яж.6 «Добил»: the brute's piston")
 	var recent: Array = stats.get("recent", [])
@@ -158,9 +157,9 @@ func test_the_shelter_plate_short_and_held_till_e() -> bool:
 				{"who": "brute", "name": "Громила", "damage": 50.0, "hits": 2, "attacks": [{"how": "piston", "damage": 20.0, "hits": 1}, {"how": "charge", "damage": 30.0, "hits": 1}]},
 				{"who": "press_blow", "name": "", "damage": 30.0, "hits": 1, "attacks": []},
 				{"who": "creep", "name": "Крип", "damage": 24.0, "hits": 3, "attacks": [{"how": "lunge", "damage": 24.0, "hits": 3}]},
-				{"who": RunLog.WHO_GLITCH, "name": "", "damage": 16.0, "hits": 0, "attacks": []},
+				{"who": "fall", "name": "", "damage": 16.0, "hits": 1, "attacks": []},
 			],
-			"shots": {"wave": 5, "": 1}, "shots_total": 6, "misfires": {"empty": 2}, "misfires_total": 2,
+			"shots": {"wave": 5, "chain": 1}, "shots_total": 6, "misfires": {"empty": 2}, "misfires_total": 2,
 			"broken": {"hit": 1}, "broken_total": 1, "psychosis_peak": 86.0, "psychosis_floor": 20.0,
 		},
 	}
@@ -170,8 +169,8 @@ func test_the_shelter_plate_short_and_held_till_e() -> bool:
 	check(text.begins_with(Strings.of(RunStatsView.KILLED_BY)), "§8яж.6 «Добил» first: %s" % text.replace("\n", " | "))
 	check(text.contains("Громила — поршень"), "§8яж.6 who and how")
 	check(text.contains(RunStatsView.who_name({"who": "press_blow"}) + ": 30"), "§8яж.6 the press a row of its own: %s" % text.replace("\n", " | "))
-	check(not text.contains(Strings.of(&"STATS_WHO_GLITCH") + ":"), "§8яж.6 only the three worst on the plate")
-	check(text.contains(RunStatsView.module_name("wave") + RunStatsView.NB + "×5") and text.contains(Strings.of(&"STATS_SHOT_CURSED") + RunStatsView.NB + "×1"), "§8яж.6 the shots by chamber")
+	check(not text.contains(RunStatsView.who_name({"who": "fall"}) + ":"), "§8яж.6 only the three worst on the plate")
+	check(text.contains(RunStatsView.module_name("wave") + RunStatsView.NB + "×5") and text.contains(RunStatsView.module_name("chain") + RunStatsView.NB + "×1"), "§8яж.6 the shots by chamber")
 	check(text.contains(RunStatsView.misfires_inline(2)), "§8яж.6 the misfires in the shots' line")
 	check(text.contains(Strings.of(RunStatsView.PSYCHOSIS_PEAK) + ": 86") and text.contains(Strings.of(RunStatsView.PSYCHOSIS_FLOOR) + ": 20"), "§8яж the psychosis' peak and floor")
 	check(not text.contains(Strings.of(RunStatsView.BROKEN)), "§8яж.6 the broken strikes in the full list only")

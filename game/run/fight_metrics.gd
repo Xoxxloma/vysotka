@@ -403,7 +403,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 	_losses.append(Vector2(clock, maxf(hit.amount - hit.armor_taken, 0.0)))
 	while not _losses.is_empty() and _losses[0].x < clock - LOSS_WINDOW_SEC:
 		_losses.pop_front()
-	if _room.is_empty() or hit.kind == HitInfo.KIND_GLITCH:
+	if _room.is_empty():
 		return
 	if hit.tag == Rivet.TAG:
 		_room["shooters"]["rivets_hero"] += 1

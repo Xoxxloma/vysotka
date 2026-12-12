@@ -427,10 +427,9 @@ func test_who_hit_the_hero() -> bool:
 	# A rivet: whether or not its shooter is still alive (D-039).
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, shooter, Vector3.ZERO, 0.0, Rivet.TAG))
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG))
-	# Nobody to blame; an attack the log has no name for; the shock of a glitch is apart.
+	# Nobody to blame; an attack the log has no name for.
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_AREA))
 	Events.player_hit.emit(HitInfo.make(4.0, HitInfo.KIND_MELEE, creep, Vector3.ZERO, 0.0, &"spin"))
-	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_GLITCH, null, Vector3.ZERO, 0.0, &"shock"))
 	_director.enter(1, 3, &"fight")
 	var rooms: Array = _read().get("rooms", [])
 	check_eq(rooms.size(), 2, "the finished room and the new one")
@@ -448,7 +447,7 @@ func test_who_hit_the_hero() -> bool:
 	for attack: String in expected:
 		check_near(_number(damage.get(attack)), expected[attack][0], "damage by %s" % attack)
 		check_near(_number(hits.get(attack)), expected[attack][1], "hits by %s" % attack)
-	check_eq(damage.size(), expected.size(), "nothing else: the shock of a glitch is self_damage: %s" % damage)
+	check_eq(damage.size(), expected.size(), "nothing else: %s" % damage)
 	var total := 0.0
 	for attack: String in damage:
 		total += _number(damage[attack])
@@ -1225,22 +1224,6 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 		check_eq((shots[2] as Dictionary).get("wasted"), true, "a rage with no hit under it is wasted")
 	check_near(_number(room.get("kills_under_rage")), 2.0, "two kills under the rage in the room")
 	check_near(_number((room.get("kills", {}) as Dictionary).get("punch")), 3.0, "of three punch kills")
-	_finish()
-	return true
-
-
-func test_the_shock_of_a_glitch_is_self_damage() -> bool:
-	_legacy_set()
-	_stage()
-	_begin()
-	_director.enter(1, 1, &"fight")
-	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_GLITCH, null, Vector3.ZERO, 0.0, &"shock"))
-	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
-	_director.enter(1, 2, &"fight")
-	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
-	check_near(_number(room.get("self_damage")), 10.0, "the shock is self damage")
-	check_near(_number(room.get("damage_taken")), 8.0, "only the creep's blow is damage taken")
-	check_near(_number(room.get("hits_taken")), 1.0, "in one hit")
 	_finish()
 	return true
 

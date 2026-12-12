@@ -31,7 +31,6 @@ const KILLER_NAMES: Dictionary[String, StringName] = {
 	"melee": &"END_KILLER_MELEE",
 	"throw": &"END_KILLER_THROW",
 	"drum": &"END_KILLER_DRUM",
-	"glitch": &"END_KILLER_GLITCH",
 	"contact": &"END_KILLER_MELEE",
 	"area": &"END_KILLER_AREA",
 }

@@ -311,13 +311,15 @@ static func _line(id: StringName) -> String:
 
 ## The card of `id` for CardChoiceScreen; a perk of the teacher (rules §8л.12)
 ## is marked "teacher": true.
-## §8яу.25: its `rarity` (0 common, 1 «отлаженная», 2 «эталонная») - the open
-## choice's level while one is open and holds it, else the taken one's - and its word.
+## §8яу.25: its `rarity` (0 common, 1 «отлаженная», 2 «эталонная»; -1 a card with
+## none - a teacher's perk, a rung, a crossing, §8яу.26's: game-developer-3's stamps)
+## - the open choice's level while one is open and holds it, else the taken one's -
+## and its word.
 static func card(id: StringName) -> Dictionary:
 	if TeacherTasks.is_perk(id):
-		return {"id": id, "kind": CardFrame.UPGRADE, "title": TeacherTasks.perk_title(id), "line": TeacherTasks.perk_line(id), "teacher": true, "rarity": 0}
+		return {"id": id, "kind": CardFrame.UPGRADE, "title": TeacherTasks.perk_title(id), "line": TeacherTasks.perk_line(id), "teacher": true, "rarity": -1, "rarity_word": ""}
 	var level := offered_level(id) if _offered.has(id) else rarity_of(id)
-	return {"id": id, "kind": CardFrame.UPGRADE, "title": title_of(id), "line": line(id, level), "rarity": level, "rarity_word": RARITY.word(level)}
+	return {"id": id, "kind": CardFrame.UPGRADE, "title": title_of(id), "line": line(id, level), "rarity": level if RARITY.has_rarity(id) else -1, "rarity_word": RARITY.word(level)}
 
 
 ## The title of `id`, an upgrade's or a teacher's perk's.

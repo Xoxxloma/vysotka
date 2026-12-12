@@ -158,13 +158,12 @@ func test_how_the_heros_damage_bunches_up() -> bool:
 	for at: float in [0.0, 0.1, 0.1, 0.1, 1.0]:
 		_wait(at)
 		Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
-	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_GLITCH))
 	var room := _metrics.room_record()
 	check_eq(room["hits_together"], {"1": 2, "2": 1, "3+": 2}, "alone, with one more within 0.3 s, with two or more")
 	# At 0.3 s the first hit is 0.3 s old: out of the window.
 	check_eq(room["hits_together_max"], 3, "at most three within 0.3 s")
 	var death := _metrics.death_record()
-	check_near(death["hp_lost_3s"], 50.0, "the last 3 s took 5 x 8 and the shock of 10 from the health")
+	check_near(death["hp_lost_3s"], 40.0, "the last 3 s took 5 x 8 from the health")
 	_wait(3.0)
 	check_near(_metrics.death_record()["hp_lost_3s"], 0.0, "3 s later none of it counts")
 	return true

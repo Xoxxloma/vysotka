@@ -37,6 +37,8 @@ func test_a_card_says_its_level() -> bool:
 	var card := Upgrades.card(&"karepin")
 	check_eq([card.get("rarity"), card.get("rarity_word"), card.get("line")], [2, "эталонная", "урон удара +45%"], "§8яу.29 the offered card: its level, word, line")
 	Upgrades.offer_rarity({})
+	check_eq(Upgrades.card(&"karepin").get("rarity"), 0, "a common card: 0")
+	check_eq([Upgrades.card(&"synapse").get("rarity"), Upgrades.card(TeacherTasks.KONSPEKT).get("rarity")], [-1, -1], "§8яу.26 one with none (a perk too): -1 (game-developer-3's stamps)")
 	Upgrades.apply({&"caliber": 2}, {&"caliber": [0, 2]})
 	check_eq(Upgrades.rarity_of(&"caliber"), 2, "the taken one's: its best copy")
 	check_near(Tuning.f(&"module/damage_scale", 1.0), 1.0 + 0.15 + 0.3, "§8яу.25 the copies' gains added («Накал Корчатова» +15 %, +30 %)", 0.001)

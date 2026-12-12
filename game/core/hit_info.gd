@@ -8,8 +8,6 @@ const KIND_MELEE := &"melee"
 const KIND_THROW := &"throw"
 ## The effect of a drum module.
 const KIND_DRUM := &"drum"
-## A glitch of the drum hurting the player.
-const KIND_GLITCH := &"glitch"
 ## Enemy attacks: a blow that touches (the creep's lunge) and a blow over an area (the brute's slam).
 const KIND_CONTACT := &"contact"
 const KIND_AREA := &"area"

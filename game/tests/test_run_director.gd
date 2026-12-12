@@ -642,8 +642,8 @@ func test_player_death_ends_the_run_where_it_happened() -> bool:
 	check(not _drum.input_enabled, "and the drum does not listen to him")
 	_waves.cleared.emit()
 	check_eq(_director.state, RunDirector.State.DEAD, "a dead run is never won")
-	var nameless := HitInfo.make(999.0, HitInfo.KIND_GLITCH)
-	check_eq(_director._killer_name(nameless), "glitch", "nobody to blame: the kind of the hit")
+	var nameless := HitInfo.make(999.0, HitInfo.KIND_AREA)
+	check_eq(_director._killer_name(nameless), "area", "nobody to blame: the kind of the hit")
 	_teardown()
 	return true
 
