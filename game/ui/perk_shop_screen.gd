@@ -35,7 +35,8 @@
 ## §8м.1 (task 18; §8л.15, task 44.6: 21, the lead's «Б») the engineer's rows and the doctor's 9 (MetaPerks.ROWS:
 ## at once, tier 2, tiers 3-4) on 1280 × 720 - the 1600 × 900 of the canvas -
 ## with no scrolling: one table still, its rows denser (ROW_HEIGHT 28), a line
-## each; up and down the only way to go, as with a gamepad's cross.
+## each; up and down the only way to go, as with a gamepad's cross. Task 50 (§8яу.21:
+## 25 rows): a row 25 px, 1 apart, all its words FONT_SMALL; the name, gaps smaller.
 class_name PerkShopScreen
 extends Control
 
@@ -146,19 +147,21 @@ const COLOR_ROW_FOCUS := Color(0.8, 0.63, 0.28, 0.12)
 ## One width for the three: the engineer's twenty-one rows (§8м.1, §8л.15) fit a 900 px
 ## screen a line each, the lock's «откроется после победы над Трёхликой» a line too.
 const WIDTH := 1560.0
-const PADDING := 24
+const PADDING := 16
 ## Plan 26, А8: the panel within the screen, this much off its top and foot; a
 ## list taller than that scrolls (the focus followed, the wheel, the right stick
 ## STICK_SCROLL px a second).
 const SCREEN_MARGIN := 10.0
 const MIN_LIST := 120.0
 const STICK_SCROLL := 900.0
-const ROW_HEIGHT := 28.0
-const ROW_GAP := 2
+const ROW_HEIGHT := 25.0
+const ROW_GAP := 1
 ## The space above and below a row's words, inside its height (§8л.15: none - the label's own leading).
 const ROW_INSET := 0
-## Between the head, its rule, the list and the keys.
-const BLOCK_GAP := 8
+## Between the head, its rule, the list and the keys (task 50: 4, was 8).
+const BLOCK_GAP := 4
+## The ally's name over his rows (task 50: was FONT_TITLE).
+const NAME_FONT := UiStyle.FONT_HEADING + 8
 ## The columns of a row: its name, its next step's effect, its steps, its price,
 ## its state. §8м.1: the effect a line wide for «Шлейф»'s and «Пневмоудар»'s,
 ## the state for «откроется после победы над Трёхликой» with its lock.
@@ -882,7 +885,7 @@ func _row(id: StringName, info: Dictionary) -> MarginContainer:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_theme_constant_override(&"separation", COLUMN_GAP)
 	inset.add_child(line)
-	var title := _cell(str(info.get("title", "")), UiStyle.FONT_BODY, COLOR_LOCKED if locked else UiStyle.COLOR_TEXT, COLUMNS[0])
+	var title := _cell(str(info.get("title", "")), UiStyle.FONT_SMALL, COLOR_LOCKED if locked else UiStyle.COLOR_TEXT, COLUMNS[0])
 	title.name = "Title"
 	line.add_child(title)
 	var effect := _cell(CardChoiceScreen.typeset(str(info.get("line", ""))), UiStyle.FONT_SMALL, COLOR_LOCKED if locked else UiStyle.COLOR_TEXT_DIM, COLUMNS[1])
@@ -899,7 +902,7 @@ func _row(id: StringName, info: Dictionary) -> MarginContainer:
 	var price_text := ""
 	if state != STATE_DONE and state != STATE_SOON and int(info.get("price", 0)) > 0:
 		price_text = Strings.of(PRICE_TEXT) % int(info["price"])
-	var price := _cell(price_text, UiStyle.FONT_BODY, COLOR_LOCKED if locked or state == STATE_SHORT else UiStyle.COLOR_TEXT, COLUMNS[3])
+	var price := _cell(price_text, UiStyle.FONT_SMALL, COLOR_LOCKED if locked or state == STATE_SHORT else UiStyle.COLOR_TEXT, COLUMNS[3])
 	price.name = "Price"
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	line.add_child(price)
@@ -1084,7 +1087,7 @@ func _build_ui() -> void:
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_theme_constant_override(&"separation", 18)
 	column.add_child(head)
-	_name = UiStyle.label("", UiStyle.FONT_TITLE, COLOR_OURS)
+	_name = UiStyle.label("", NAME_FONT, COLOR_OURS)
 	_name.name = "Name"
 	head.add_child(_name)
 	_subtitle = UiStyle.label("", UiStyle.FONT_HEADING, UiStyle.COLOR_TEXT_DIM)

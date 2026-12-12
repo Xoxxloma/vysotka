@@ -176,6 +176,10 @@ func test_the_teachers_tasks_and_pages() -> bool:
 ## canvas's 1600 x 900 (canvas_items, expand): the panel on it, a line a row (no
 ## effect wrapped), each row's words inside the panel; no scrolling anywhere.
 func test_it_fits_the_screen() -> bool:
+	# On the game's 1600 x 900 (the runner's window is 1600 x 1600: a list that would
+	# scroll in the game did not here - task 50's 25 rows).
+	var was := tree.root.size
+	tree.root.size = Vector2i(1600, 900)
 	var screen := _screen()
 	await frames(1)
 	var counts := {PerkShopScreen.ENGINEER: 25, PerkShopScreen.DOCTOR: 9, PerkShopScreen.TEACHER: 6}
@@ -200,6 +204,7 @@ func test_it_fits_the_screen() -> bool:
 			# Plan 26, А8 (the lead): a list scrolls only with longer words (StringsStretch) - as written nothing does.
 			check(not screen.list_scrolls(), "§8м.1 nothing scrolls")
 			screen.close()
+	tree.root.size = was
 	return true
 
 
