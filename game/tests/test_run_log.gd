@@ -1567,7 +1567,6 @@ func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
 	_begin()
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
-	_controller.drum.glitch_loaded = false
 	_log.advance(1.0)
 	Events.strike_struck.emit(true)
 	Events.strike_struck.emit(false)

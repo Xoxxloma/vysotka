@@ -234,7 +234,6 @@ func test_storekeeper_over_a_full_drum_ends_the_choice() -> bool:
 	check(not allowed.is_empty(), "a chamber to give up")
 	for chamber in allowed:
 		check(held.has(chamber), "only an augmentation's chamber: %d (%s)" % [chamber, _drum().drum.module_at(chamber)])
-	check(not allowed.has(_drum().drum.black_chamber()), "never the cursed one")
 	if allowed.is_empty():
 		return true
 	# The first ringed one, as Enter on the circle takes it.
@@ -307,7 +306,6 @@ func _radio(full: bool) -> void:
 	var allowed := _card(id)
 	check(not allowed.is_empty(), "%s: a chamber" % label)
 	check_eq(allowed, _director.augment_chambers(id), "%s: the circle's chambers the director's" % label)
-	check(not allowed.has(_drum().drum.black_chamber()), "%s: never the cursed one" % label)
 	if not allowed.is_empty():
 		_overlay().chambers.choose(allowed[allowed.size() - 1])
 		check_eq(_drum().drum.module_at(allowed[allowed.size() - 1]), id, "%s: in" % label)
@@ -338,7 +336,7 @@ func test_elite_augment_over_a_full_drum_through_the_screens() -> bool:
 	_check_scrap_kept("the elite's augmentation")
 	var allowed := _card(offered[0])
 	check_eq(allowed, _director.augment_chambers(offered[0]), "the circle's chambers the director's")
-	check(not allowed.is_empty() and not allowed.has(_drum().drum.black_chamber()), "any but the cursed one: %s" % [allowed])
+	check(not allowed.is_empty(), "any chamber of the drum: %s" % [allowed])
 	var scrap := _director.run.scrap
 	if not allowed.is_empty():
 		_overlay().chambers.choose(allowed[0])

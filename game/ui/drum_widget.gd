@@ -874,20 +874,3 @@ func _on_drum_fired(result: Dictionary) -> void:
 	_shot_left = SHOT_FLASH_SEC
 	_shot_color = ShotCaption.color_of(result.get("outcome", &""))
 	queue_redraw()
-
-
-# --- shims: QA's test_qa_hud and test_qa_colors read these of the cursed chamber
-# (gone by §8яу.1, task 50); nothing draws them. Out with those tests' lines.
-const COLOR_RECHARGE := Color(Palette.GLITCH, 0.85)
-
-
-func black_color() -> Color:
-	return Palette.GLITCH_DEEP
-
-
-func is_black_pulsing() -> bool:
-	return false
-
-
-func recharge_fill() -> float:
-	return 1.0

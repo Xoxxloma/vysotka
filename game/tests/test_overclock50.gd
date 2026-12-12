@@ -140,10 +140,10 @@ func test_the_cards_drawn_overclocked_by_the_chance() -> bool:
 	a.seed = 77
 	b.seed = 77
 	var none: Array[StringName] = []
-	check_eq(Augments.draw_offer(drum, 0, a, 3, [], &"", 1, 0.0, none), Augments.draw_offer(drum, 0, b), "at 0 the draw as before")
+	check_eq(Augments.draw_offer(drum, a, 3, [], &"", 1, 0.0, none), Augments.draw_offer(drum, b), "at 0 the draw as before")
 	check(none.is_empty(), "at 0 none overclocked")
 	var all: Array[StringName] = []
-	var offer := Augments.draw_offer(drum, 0, a, 3, [], &"", 1, 1.0, all)
+	var offer := Augments.draw_offer(drum, a, 3, [], &"", 1, 1.0, all)
 	check_eq(all.size(), offer.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id)).size(), "at 1 every card overclocked: %s / %s" % [all, offer])
 	return true
 

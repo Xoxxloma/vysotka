@@ -37,7 +37,6 @@ class Recorder extends RefCounted:
 	## (total, base, accumulated) of every Events.psychosis_changed.
 	var psychosis: Array[Vector3] = []
 	var modules: Array[StringName] = []
-	var tiers: Array[int] = []
 
 	func _init(controller: DrumController) -> void:
 		Events.drum_fired.connect(_on_fired)
@@ -72,9 +71,6 @@ class Recorder extends RefCounted:
 
 	func _on_module(id: StringName) -> void:
 		modules.append(id)
-
-	func _on_glitch(tier: int) -> void:
-		tiers.append(tier)
 
 
 ## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
@@ -208,7 +204,6 @@ func test_cooldown_after_a_module_shot() -> bool:
 	check(not recorder.fired[0].has("tier"), "no tier on a module shot")
 	var wave: Array[StringName] = [&"wave"]
 	check_eq(recorder.modules, wave, "module_cast(wave) for ModuleEffects")
-	check_eq(recorder.tiers.size(), 0, "no glitch_cast")
 	check_eq(recorder.captions, [["Импульс Гарина", &"module"]], "the caption is the module's name")
 	_check_cooldown(controller, recorder, COOLDOWN, "module")
 	_reset_knobs()
@@ -223,7 +218,6 @@ func test_cooldown_after_a_misfire() -> bool:
 	check_eq(recorder.fired[0]["outcome"], &"misfire", "a misfire")
 	check_eq(recorder.captions, [["ОСЕЧКА · пусто", &"misfire"]], "the caption says the chamber was empty")
 	check_eq(recorder.modules.size(), 0, "no module_cast on a misfire")
-	check_eq(recorder.tiers.size(), 0, "no glitch_cast on a misfire")
 	_check_cooldown(controller, recorder, COOLDOWN, "misfire")
 	_reset_knobs()
 	return true

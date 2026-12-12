@@ -998,23 +998,3 @@ func _tune(key: StringName) -> float:
 
 func _drum_tune(key: StringName) -> float:
 	return Tuning.f(key, Drum.DEFAULTS[key])
-
-
-# --- QA's acceptance before §8яу (task 50): kept only so its tests compile till
-# QA moves them; nothing in the game emits or reads these. Remove with QA's rewrite. ---
-
-## The black chamber's glitch and the cursed shot: never emitted (§8яу.1).
-@warning_ignore("unused_signal")
-signal glitch_cast(tier: int)
-@warning_ignore("unused_signal")
-signal cursed_cast(power: float)
-
-
-## No black chamber's recharge (§8яу.1): 0.
-func recharge_left() -> float:
-	return 0.0
-
-
-## No cursed chamber to unseal (§8яу.1): 0.
-func unseal_at() -> int:
-	return 0

@@ -511,22 +511,3 @@ func _next_chamber(chamber: int, skip_empty: bool) -> int:
 			return next
 		next = (next + 1) % count
 	return chamber
-
-
-# --- QA's acceptance before §8яу (task 50): kept only so its tests compile till
-# QA moves them; nothing in the game reads these. Remove with QA's rewrite. ---
-
-## The black chamber of the drum before §8яу: there is none (-1 out of every drum).
-const BLACK := -1
-const REASON_BLACK_EMPTY := "black_empty"
-## No glitch is ever loaded, no chamber sealed (§8яу.1).
-var glitch_loaded: bool = false
-var sealed: bool = false
-
-
-func black_chamber() -> int:
-	return BLACK
-
-
-func load_glitch() -> bool:
-	return false

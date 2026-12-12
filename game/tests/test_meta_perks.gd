@@ -226,7 +226,7 @@ func test_the_pool_of_actives() -> bool:
 	var rng := RandomNumberGenerator.new()
 	for i in 30:
 		rng.seed = i
-		for id in Augments.draw_offer(drum, 3, rng, 3, [&"wave", &"lunge", &"stun", &"heartburst"] as Array[StringName]):
+		for id in Augments.draw_offer(drum, rng, 3, [&"wave", &"lunge", &"stun", &"heartburst"] as Array[StringName]):
 			check(not [&"arson", &"casing", &"chain"].has(id), "a draw from the pool of four: no %s" % id)
 	return true
 

@@ -314,7 +314,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 				d.upgrade_offered.emit(ids.duplicate())
 		[ResidentEvents.STOREKEEPER, &"opt_1"]:
 			var hot: Array[StringName] = []
-			var ids := Augments.draw_offer(d._drum.drum, 0, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), d._rewards_part.overclock_chance(), hot)
+			var ids := Augments.draw_offer(d._drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), d._rewards_part.overclock_chance(), hot)
 			d._augments_drawn += 1
 			_offer_event_augments(ids, true, hot)
 		[ResidentEvents.OFF_SHIFT, &"opt_1"]:

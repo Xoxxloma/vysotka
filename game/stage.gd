@@ -22,8 +22,6 @@ class DrumRig:
 	extends RefCounted
 	var drum: DrumController
 	var effects: ModuleEffects
-	## §8яу.1 (task 50): none - main.gd still reads the field; it goes with QA's Glitches.
-	var glitches: Glitches
 	var augments: Augments
 	var trophies: Trophies
 	var loop: DrumLoop

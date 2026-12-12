@@ -162,9 +162,8 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 ## (Overclock.roll; none drawn at 0), the ids so appended to `overclocked`.
 ## §8яу.19: «Эффект Неверова» only when the drum holds an overclocked chamber
 ## («Синтез» is one) or this choice gives one - a card of it overclocked or
-## «Синтез»; else another passive in its place. `_unseal_at` is read no more
-## (the cursed chamber's, §8яу.1), kept for the callers.
-static func draw_offer(drum: Drum, _unseal_at: int, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = [], leading: StringName = &"", slots: int = 1, overclock_chance: float = 0.0, overclocked: Array[StringName] = []) -> Array[StringName]:
+## «Синтез»; else another passive in its place.
+static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = [], leading: StringName = &"", slots: int = 1, overclock_chance: float = 0.0, overclocked: Array[StringName] = []) -> Array[StringName]:
 	var held := drum.module_ids()
 	var opens := held.any(func(id: StringName) -> bool: return drum.is_overclocked(id))
 	var actives: Array[StringName] = []

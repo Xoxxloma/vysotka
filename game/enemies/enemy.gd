@@ -633,12 +633,6 @@ func is_walking_off() -> bool:
 	return _walk_off_goal != Vector3.INF
 
 
-## §8яу.1 (task 50): no glitch enrages an enemy any more (the lead: Stage makes no
-## Glitches). QA's tests still call this (typed) - false always; it goes with them.
-func is_enraged() -> bool:
-	return false
-
-
 ## For `seconds` the enemy walks `scale` as fast (rules §8л.13, «Конспект»).
 ## A second call keeps the longer time and the slower walk.
 func slow(seconds: float, scale: float) -> void:

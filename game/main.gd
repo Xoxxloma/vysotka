@@ -28,7 +28,6 @@ var waves: WaveDirector
 var director: RunDirector
 var drum: DrumController
 var effects: ModuleEffects
-var glitches: Glitches
 var hud: DebugHud
 var overlay: RunOverlay
 var run_log: RunLog
@@ -77,7 +76,6 @@ func _ready() -> void:
 	var rig := Stage.add_drum(self, player)
 	drum = rig.drum
 	effects = rig.effects
-	glitches = rig.glitches
 	director.bind_drum(drum)
 
 	director.room_started.connect(_on_room_started)

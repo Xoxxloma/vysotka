@@ -118,8 +118,3 @@ static func _gear(centre: Vector2, radius: float) -> PackedVector2Array:
 		for part: Array in [[-0.5, 0.86], [-0.3, 1.0], [0.3, 1.0], [0.5, 0.86]]:
 			points.append(centre + Vector2.from_angle(at + step * 0.5 * float(part[0])) * radius * float(part[1]))
 	return points
-
-
-## Shim: QA's test_qa_widget8 reads it (the cursed chamber's frame, gone by
-## §8яу.1); out with that test's line. Nothing draws it.
-const CURSED := &"cursed"

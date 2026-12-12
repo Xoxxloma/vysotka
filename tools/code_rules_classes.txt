@@ -126,7 +126,6 @@ FreightLift
 Fused
 FusedLook
 GameHud
-Glitches
 Grab
 Guards
 HallBoard

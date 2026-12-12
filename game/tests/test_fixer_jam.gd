@@ -1,7 +1,7 @@
 ## Rules §8т.8 (task 21, the author, 6 December): the fixer's zone jams the drum.
 ## While the hero stands in its field (after its warning): no recharge - neither
 ## by the time nor by the fists; a shot a misfire (the strike uncharged, the
-## charge spent, «ОСЕЧКА · помехи»; the cursed chamber too, no psychosis); out of
+## charge spent, «ОСЕЧКА · помехи»); out of
 ## the field the recharge goes on where it stood; the warning jams nothing; only
 ## the fixer touches the drum. Seen: the drum's circle grey, «ПОМЕХИ» in it.
 extends TestCase
@@ -89,24 +89,6 @@ func test_the_field_jams_the_drum_the_warning_does_not() -> bool:
 	check(resumed <= left and resumed > left - 0.2, "§8т.8 out of the field: on from where it stood: %.3f of %.3f" % [resumed, left])
 	_controller.advance(1.0)
 	check_near(_controller.cooldown_left(), resumed - 1.0, "and the recharge goes on", 0.001)
-	return true
-
-
-func test_the_cursed_chamber_misfires_too_no_psychosis() -> bool:
-	_stage()
-	var zone := _zone()
-	await seconds(FixerZone.tuned(&"fixer/zone_warn") + 0.2)
-	check(_controller.is_jammed(), "control: jammed")
-	var drum := _controller.drum
-	drum.sealed = false
-	drum.glitch_loaded = true
-	drum.hammer = drum.black_chamber()
-	var psychosis := _controller.psychosis_total()
-	var out := _controller.strike_shot()
-	check_eq(out["outcome"], DrumController.STRIKE_MISFIRE, "§8т.8 the cursed chamber misfires too")
-	check_near(_controller.psychosis_total(), psychosis, "no psychosis from it", 0.001)
-	check(drum.glitch_loaded, "its glitch still loaded")
-	zone.cancel()
 	return true
 
 

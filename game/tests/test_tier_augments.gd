@@ -247,10 +247,10 @@ func test_neverov_s_break_only_with_an_overclocked_chamber() -> bool:
 	for seed_value in 300:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
-		seen["plain"] = seen["plain"] or Augments.draw_offer(drum, 0, rng).has(&"neverov_break")
+		seen["plain"] = seen["plain"] or Augments.draw_offer(drum, rng).has(&"neverov_break")
 		rng.seed = seed_value
 		var hot: Array[StringName] = []
-		var offer := Augments.draw_offer(drum, 0, rng, 3, [], &"", 1, 0.35, hot)
+		var offer := Augments.draw_offer(drum, rng, 3, [], &"", 1, 0.35, hot)
 		if offer.has(&"neverov_break"):
 			seen["chance"] = true
 			gave = gave and (not hot.is_empty() or offer.any(func(id: StringName) -> bool: return ModuleDb.always_overclocked(id)))
@@ -261,7 +261,7 @@ func test_neverov_s_break_only_with_an_overclocked_chamber() -> bool:
 	for seed_value in 300:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
-		seen["held"] = seen["held"] or Augments.draw_offer(drum, 0, rng).has(&"neverov_break")
+		seen["held"] = seen["held"] or Augments.draw_offer(drum, rng).has(&"neverov_break")
 	check(seen["held"], "§8яу.19 an overclocked chamber in the drum: offered")
 	var synth := Drum.new()
 	synth.setup_augments(DrumPresets.REWARDS_CHAMBERS)
@@ -269,13 +269,13 @@ func test_neverov_s_break_only_with_an_overclocked_chamber() -> bool:
 	for seed_value in 300:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
-		seen["synth"] = seen["synth"] or Augments.draw_offer(synth, 0, rng).has(&"neverov_break")
+		seen["synth"] = seen["synth"] or Augments.draw_offer(synth, rng).has(&"neverov_break")
 	check(seen["synth"], "§8яу.19 «Синтез» in the drum (overclocked always): offered")
 	# Pools dry: whatever is left.
 	var full := Drum.new()
 	full.setup_augments(DrumPresets.REWARDS_CHAMBERS)
 	var rng := RandomNumberGenerator.new()
-	var offer := Augments.draw_offer(full, 0, rng)
+	var offer := Augments.draw_offer(full, rng)
 	check_eq(offer.size(), 3, "three")
 	return true
 

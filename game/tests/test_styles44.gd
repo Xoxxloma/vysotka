@@ -178,14 +178,14 @@ func test_a_choice_of_augments_holds_the_leading_style() -> bool:
 	for style: StringName in Styles.ORDER:
 		var missing := 0
 		for seed_value in SEEDS:
-			var ids := Augments.draw_offer(drum, 3, _rng(seed_value), 3, [], style)
+			var ids := Augments.draw_offer(drum, _rng(seed_value), 3, [], style)
 			check_eq(ids.size(), 3, "control: three")
 			if not ids.any(func(id: StringName) -> bool: return Styles.style_of(id) == style):
 				missing += 1
 			check(ids.any(func(id: StringName) -> bool: return not ModuleDb.is_passive(id)) and ids.any(func(id: StringName) -> bool: return ModuleDb.is_passive(id)), "§8б.8 still an active and a passive: %s" % [ids])
 		check_eq(missing, 0, "§8яс.5 every choice of %d holds an augmentation of %s" % [SEEDS, style])
 	for seed_value in SEEDS:
-		check_eq(Augments.draw_offer(drum, 3, _rng(seed_value)), Augments.draw_offer(drum, 3, _rng(seed_value), 3, [], &""), "§8яс.6 no leading style: as before")
+		check_eq(Augments.draw_offer(drum, _rng(seed_value)), Augments.draw_offer(drum, _rng(seed_value), 3, [], &""), "§8яс.6 no leading style: as before")
 	return true
 
 

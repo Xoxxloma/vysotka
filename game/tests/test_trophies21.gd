@@ -78,7 +78,7 @@ func test_the_six_by_the_catalog() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	for i in 200:
-		for id in Augments.draw_offer(_controller.drum, 4, rng):
+		for id in Augments.draw_offer(_controller.drum, rng):
 			check(not ModuleDb.is_trophy(id), "§8щ.1 an elite's offer has no trophy: %s" % id)
 	# A gear in cold white: no signal's colour.
 	var white := CardFrame.color_of(CardFrame.ELITE)
