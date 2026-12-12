@@ -122,7 +122,8 @@ func test_the_interface_keeps_red_for_danger_and_violet_for_psychosis() -> bool:
 	check(_is_teal(UiStyle.COLOR_DASH), "the dash pips are the hero's")
 	for colour: Color in [PsychosisBar.COLOR_LOW, PsychosisBar.COLOR_MID, PsychosisBar.COLOR_HIGH]:
 		check(_is_violet(colour), "psychosis is violet at every height: %s" % colour)
-	check(_is_violet(DrumWidget.COLOR_BLACK) and _is_violet(DrumWidget.COLOR_GLITCH), "the black chamber and its glitch are violet")
+	# §8яу.6 (task 50; §8яу.1: no black chamber): a «перепрошитый» chamber's edge violet.
+	check(_is_violet(preload("res://ui/overclock_look.gd").COLOR), "the overclock's edge is violet")
 	check(_is_teal(DrumWidget.COLOR_LOADED), "loaded chambers are the hero's")
 	# Rules §8як.8 (task 27, hud_B4): the recharge ring pale (#D3F4EF), the dashes cold blue
 	# (#7FA9FF), the health the hero's teal - none red or violet.
@@ -131,5 +132,4 @@ func test_the_interface_keeps_red_for_danger_and_violet_for_psychosis() -> bool:
 	check(_is_teal(HudDial.COLOR_HEALTH), "§8як.8 the health the hero's teal")
 	for colour: Color in [DrumWidget.COLOR_RING, HudDial.COLOR_DASH, HudDial.COLOR_HEALTH, HudDial.COLOR_ARMOR]:
 		check(not _is_red(colour) and not _is_violet(colour), "§8як.8 no red, no violet in the panel: %s" % colour)
-	check(_is_violet(DrumWidget.COLOR_RECHARGE), "the recharge of the black chamber is violet")
 	return true

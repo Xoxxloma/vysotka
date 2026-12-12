@@ -14,6 +14,14 @@
 ## scriptwriter's, UPGRADE_<ID>_SLOGAN in strings.csv) set in that band, its
 ## line of effect under the poster.
 ##
+## Task 50: a «перепрошитый» augmentation's card ("overclocked": true, §8яу.6) is
+## rimmed violet, its frame wears the overclock's toothed ring and a pale violet
+## line says its price («перепрошит: +10 психоза за выстрел» / «… за осечку»); an
+## upgrade's rarity ("rarity" 0/1/2, §8яу.29; 0 while none is given, NONE -1 for a
+## card without one) is a row under its name - the OTK stamps (one, two, three) and
+## the tier's word («отлаженная», «эталонная»; the ordinary none). A teacher's
+## perk has no rarity (§8яу.26).
+##
 ## Keys: 1-N a card, X the extra answer; Space and Esc do nothing (§10.7: the
 ## dash by reflex; the choice is to be made) - but Esc (a pad's B) declines when
 ## the owner lets it (open's `can_leave`: the storekeeper's exchange, §8ш.3,
@@ -43,7 +51,15 @@ const KEYS_EXTRA_TEXT := "  ·  X — %s"
 const KEYS_LEAVE_TEXT := &"CARD_KEYS_LEAVE"
 ## Tall enough for the longest card: five lines of effect («Рекуператор»), or two
 ## of effect and two of the kind under them («Встречный»), and a margin below.
-const CARD_SIZE := Vector2(330.0, 500.0)
+## Task 50: 600 (was 500) - a «перепрошитый» augmentation's price under its kind's
+## note, the longest style's path under it (test_ui_wired50 fits every card); no
+## taller than a poster's card, so the screen is no taller than it was.
+const CARD_SIZE := Vector2(330.0, 600.0)
+## The gap between a card's lines (was 12: task 50's rarity row and price fit in).
+const CARD_GAP := 8
+## A card with no poster: its line in this many lines, its font down from
+## FONT_BODY to FONT_SMALL less LINE_SHRINK («Гарпун»'s, «Пулемётная лента»'s).
+const FRAME_LINES := 4
 const CARD_MARGIN := 16.0
 const CARD_MARGIN_BOTTOM := 28.0
 const EMBLEM_SIZE := 200.0
@@ -54,7 +70,9 @@ const ICON_SHARE := 0.56
 ## band's inks (a dark brown on the cream: no red) and type sizes; the name's
 ## size down to POSTER_NAME_MIN to fit.
 const POSTER_DIR := "res://art/ui/posters/"
-const POSTER_SIZE := Vector2(256.0, 384.0)
+## Task 50: 240 x 360 (was 256 x 384) - the rarity's row under it in the card's
+## old 600, the screen no taller (its keys' line over the HUD's hints).
+const POSTER_SIZE := Vector2(240.0, 360.0)
 const POSTER_BAND := 0.16
 const CARD_SIZE_POSTER := Vector2(330.0, 600.0)
 ## The effect's line under a poster: in this many lines, its font down to FONT_SMALL
@@ -77,6 +95,15 @@ const NAME_FONT_MIN := 13
 const NBSP := "\u00a0"
 ## A word this short at the end of a line keeps to the word before it («лечение на 10»).
 const SHORT_LAST := 3
+## Task 50: the overclock's marks (§8яу.6) and the rarity's stamps (§8яу.29); the
+## rarity's words by tier (the scriptwriter's keys; the ordinary has none), the
+## gap between the stamps and the word.
+const OVERCLOCK := preload("res://ui/overclock_look.gd")
+const STAMPS := preload("res://ui/rarity_stamps.gd")
+const RARITY_KEYS: Array[StringName] = [&"", &"RARITY_1", &"RARITY_2"]
+const RARITY_GAP := 8
+## The stamps on a card against the component's own size.
+const CARD_STAMPS := 0.85
 const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
 const CARD_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5]
 const EXTRA_KEY := KEY_X
@@ -388,7 +415,7 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	column.offset_right = -CARD_MARGIN
 	column.offset_top = CARD_MARGIN
 	column.offset_bottom = -CARD_MARGIN_BOTTOM
-	column.add_theme_constant_override(&"separation", 12)
+	column.add_theme_constant_override(&"separation", CARD_GAP)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(column)
 	var key := UiStyle.label(str(index + 1), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
@@ -401,6 +428,10 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var id := StringName(card.get("id", &""))
 	var poster := poster_of(id) if kind == CardFrame.UPGRADE else null
 	_card_art(button, column, holder, card, kind, id, poster)
+	# §8яу.29: the rarity under the name (the poster's band, the frame's inside).
+	var tier := rarity_of(card)
+	if tier != STAMPS.NONE:
+		column.add_child(rarity_row(tier, STAMPS.INK_LIGHT, CARD_STAMPS))
 	var line := UiStyle.label(typeset(str(card.get("line", ""))), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
 	line.name = "Line"
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -410,6 +441,8 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 		# Slice B: under a poster (its name on it) the line smaller, in POSTER_LINES
 		# lines (task 44: «Нанорем»'s room cap); the keys' line over the HUD's hints.
 		_fit_lines(line, CARD_SIZE.x - 40.0, POSTER_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - LINE_SHRINK)
+	else:
+		_fit_lines(line, CARD_SIZE.x - 40.0, FRAME_LINES, UiStyle.FONT_BODY, UiStyle.FONT_SMALL - LINE_SHRINK)
 	column.add_child(line)
 	var note_text := note_of(card)
 	# The kind's colour, lit: the muted teal of a passive one is a frame's, not a text's.
@@ -424,6 +457,8 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	note.custom_minimum_size.x = CARD_SIZE.x - 40.0
 	note.visible = not note_text.is_empty()
 	column.add_child(note)
+	if bool(card.get("overclocked", false)) and (kind == CardFrame.ACTIVE or kind == CardFrame.PASSIVE):
+		_overclocked(button, column, kind == CardFrame.PASSIVE)
 	# Rules §8ц.8 (task 21): the house's guard against the card's module - grey.
 	var guard := str(card.get("guard", ""))
 	if not guard.is_empty():
@@ -434,6 +469,62 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 		grey.custom_minimum_size.x = CARD_SIZE.x - 40.0
 		column.add_child(grey)
 	return button
+
+
+## §8яу.6: a «перепрошитый» augmentation's card - rimmed violet, its frame's
+## toothed ring, its price's line in pale violet.
+static func _overclocked(button: Button, column: VBoxContainer, passive: bool) -> void:
+	OVERCLOCK.style_card(button)
+	var frame := button.find_child("Frame", true, false) as CardFrame
+	if frame != null:
+		frame.overclocked = true
+	var text := OVERCLOCK.note(passive)
+	var tag := UiStyle.label(typeset(text), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
+	tag.name = "Overclock"
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tag.custom_minimum_size.x = CARD_SIZE.x - CARD_MARGIN * 2.0
+	tag.visible = not text.is_empty()
+	column.add_child(tag)
+
+
+## §8яу.29: the tier `card` shows - its "rarity" (0 while none is given); NONE for
+## an augmentation, a trophy and a teacher's perk (§8яу.26).
+static func rarity_of(card: Dictionary) -> int:
+	if card.get("kind", CardFrame.UPGRADE) != CardFrame.UPGRADE or card.get("teacher", false):
+		return STAMPS.NONE
+	return clampi(int(card.get("rarity", STAMPS.ORDINARY)), STAMPS.NONE, STAMPS.SPECIAL)
+
+
+## The word of `tier` («отлаженная», «эталонная»); "" for the ordinary one and
+## while the table has no words.
+static func rarity_word(tier: int) -> String:
+	if tier <= STAMPS.ORDINARY or tier >= RARITY_KEYS.size():
+		return ""
+	var text := Strings.of(RARITY_KEYS[tier])
+	return "" if text == String(RARITY_KEYS[tier]) else text
+
+
+## The rarity's row: the stamps of `tier` in `ink`, the tier's word after them.
+static func rarity_row(tier: int, ink: int = STAMPS.INK_LIGHT, stamp_scale: float = 1.0, font_size: int = UiStyle.FONT_SMALL) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "Rarity"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", RARITY_GAP)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stamps := STAMPS.new() as Control
+	stamps.name = "Stamps"
+	stamps.set(&"ink", ink)
+	stamps.set(&"stamp_scale", stamp_scale)
+	stamps.set(&"tier", tier)
+	row.add_child(stamps)
+	var word := UiStyle.label(rarity_word(tier), font_size, UiStyle.COLOR_TEXT_DIM)
+	word.name = "Word"
+	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	word.visible = not word.text.is_empty()
+	row.add_child(word)
+	return row
+
 
 ## card_view's picture: an upgrade's poster (its name and slogan on it), or the
 ## kind's frame with the name in it (an augmentation's icon, its name under).
@@ -489,9 +580,12 @@ func _with_style(button: Button, card: Dictionary) -> Button:
 	style.name = "Style"
 	style.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(style)
-	# Under the emblem (the key, its holder; a frame's title under them when it has an icon).
-	var title := column.get_node_or_null(^"Title")
-	column.move_child(style, title.get_index() + 1 if title != null else 2)
+	# Under the emblem (the key, its holder; a frame's title under them when it
+	# has an icon; §8яу.29 the rarity's row under the name first).
+	var above := column.get_node_or_null(^"Rarity")
+	if above == null:
+		above = column.get_node_or_null(^"Title")
+	column.move_child(style, above.get_index() + 1 if above != null else 2)
 	return button
 
 

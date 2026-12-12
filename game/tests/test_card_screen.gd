@@ -66,10 +66,10 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 
 
 ## The frames' colours (the catalog: amber and red never): the upgrade steel,
-## the active teal of the hero, the passive teal muted, the cursed violet.
+## the active teal of the hero, the passive teal muted (§8яу.1: no cursed frame;
+## violet is the overclock's ring, §8яу.6 - test_ui_wired50).
 func test_the_frames_wear_the_colours_of_their_kinds() -> bool:
 	check_eq(CardFrame.color_of(CardFrame.ACTIVE), Palette.HERO, "active: the hero's teal")
-	check_eq(CardFrame.color_of(CardFrame.CURSED), Palette.GLITCH, "cursed: violet")
 	check(CardFrame.color_of(CardFrame.PASSIVE) != Palette.HERO and CardFrame.color_of(CardFrame.PASSIVE).v < Palette.HERO.v, "passive: the teal muted")
 	for kind in CardFrame.KINDS:
 		var color := CardFrame.color_of(kind)

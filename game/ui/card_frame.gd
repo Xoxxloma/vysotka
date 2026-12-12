@@ -5,12 +5,14 @@
 ## - an active augmentation: a circle, a thick teal rim with rivets;
 ## - a passive one: a hexagon like a nut, muted teal;
 ## - an elite one (a boss's trophy, §8щ.4): a gear of eight teeth, cold white
-##   (old power, torn out of the house), a double rim;
-## - the cursed chamber: a violet circle with a crack.
+##   (old power, torn out of the house), a double rim.
+## §8яу.1 (task 50): no cursed chamber, no violet circle with a crack. §8яу.6: a
+## «перепрошитый» (overclocked) augmentation's frame - `overclocked` - wears the
+## overclock's toothed violet ring round it (overclock_look.gd).
 ## Inside it the owner puts the symbol - an augmentation's icon (ChamberIcon, task
 ## 30: the cards and the chambers'), else the name. Teal is the hero's (his drum's
-## chambers), violet the glitch's; amber and red never - the house manager and the
-## enemies.
+## chambers), violet the overclock's; amber and red never - the house manager and
+## the enemies.
 ## The static draw_frame() serves any CanvasItem (the drum widget's chambers too).
 class_name CardFrame
 extends Control
@@ -19,8 +21,8 @@ const UPGRADE := &"upgrade"
 const ACTIVE := &"active"
 const PASSIVE := &"passive"
 const ELITE := &"elite"
-const CURSED := &"cursed"
-const KINDS: Array[StringName] = [UPGRADE, ACTIVE, PASSIVE, ELITE, CURSED]
+const KINDS: Array[StringName] = [UPGRADE, ACTIVE, PASSIVE, ELITE]
+const OVERCLOCK := preload("res://ui/overclock_look.gd")
 
 ## Cold white on dark steel: the upgrade's rim and the fill of every frame.
 const STEEL := Color(0.8, 0.85, 0.92)
@@ -37,6 +39,11 @@ var kind: StringName = UPGRADE:
 	set(value):
 		kind = value
 		queue_redraw()
+## §8яу.6: a «перепрошитый» augmentation's - its violet toothed ring round it.
+var overclocked: bool = false:
+	set(value):
+		overclocked = value
+		queue_redraw()
 
 
 func _ready() -> void:
@@ -45,7 +52,10 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	draw_frame(self, kind, size * 0.5, minf(size.x, size.y) * 0.5 - 2.0)
+	var radius := minf(size.x, size.y) * 0.5 - 2.0
+	draw_frame(self, kind, size * 0.5, radius)
+	if overclocked:
+		OVERCLOCK.draw_frame_edge(self, size * 0.5, radius)
 
 
 ## The colour that says `kind` (its rim).
@@ -57,8 +67,6 @@ static func color_of(frame_kind: StringName) -> Color:
 			return PASSIVE_COLOR
 		ELITE:
 			return ELITE_COLOR
-		CURSED:
-			return Palette.GLITCH
 	return STEEL
 
 
@@ -89,9 +97,6 @@ static func draw_frame(canvas: CanvasItem, frame_kind: StringName, centre: Vecto
 					for index in RIVETS:
 						var angle := TAU * float(index) / float(RIVETS)
 						canvas.draw_circle(centre + Vector2.from_angle(angle) * (radius - width * 0.5), width * 0.3, STEEL_DARK)
-				CURSED:
-					canvas.draw_arc(centre, radius - 2.0, 0.0, TAU, ARC_POINTS, color, maxf(radius * 0.06, 3.0), true)
-					canvas.draw_polyline(_crack(centre, radius), color, maxf(radius * 0.04, 2.0), true)
 				_:
 					canvas.draw_arc(centre, radius - 1.5, 0.0, TAU, ARC_POINTS, color, maxf(radius * 0.025, 2.0), true)
 
@@ -115,9 +120,6 @@ static func _gear(centre: Vector2, radius: float) -> PackedVector2Array:
 	return points
 
 
-## The crack across the cursed circle: from the rim at the top left to the middle and on.
-static func _crack(centre: Vector2, radius: float) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for offset: Vector2 in [Vector2(-0.55, -0.8), Vector2(-0.15, -0.3), Vector2(-0.3, 0.05), Vector2(0.15, 0.35), Vector2(0.05, 0.75)]:
-		points.append(centre + offset * radius)
-	return points
+## Shim: QA's test_qa_widget8 reads it (the cursed chamber's frame, gone by
+## §8яу.1); out with that test's line. Nothing draws it.
+const CURSED := &"cursed"

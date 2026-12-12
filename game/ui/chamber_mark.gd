@@ -3,8 +3,12 @@
 ## chamber's letters (the drum widget's), no frame, in its family's colour:
 ## teal - «Импульс», «Стриж», «Помеха», «Сцепка»; amber - «Синтез», «Керогаз»,
 ## «Разрядник», «Панцирь», «Таран-привод» and every other active one (§8яу.1: no
-## cursed chamber; an overclocked one says so - `overclocked`). Dim while the drum recharges, bright once charged. A
-## passive or an empty chamber next (a misfire ahead): grey letters with a
+## cursed chamber; an overclocked one says so - `overclocked`). Dim while the drum
+## recharges, bright once charged. §8яу.6 with the lead's R-90: a «перепрошитый»
+## chamber next - active, or a passive one whose misfire costs psychosis - wears
+## the overclock's violet toothed edge round its mark (`edge`; none in a fixer's
+## field: no psychosis there). A passive or an empty chamber next (a misfire
+## ahead): grey letters with a
 ## crossed hammer - a stroke across them. A press refused in the strike's
 ## pause blinks it grey (Events.strike_refused). Shown in a fight of the
 ## drum's loop only.
@@ -61,10 +65,13 @@ const GREY := Palette.GREY
 const TEAL_FAMILY: Array[StringName] = [&"wave", &"lunge", &"stun", &"coupling"]
 ## The letters of a chamber, as many as the widget's framed ones.
 const LETTERS := 3
+## §8яу.6: the overclock's edge round the icon (its picture, its colour).
+const OVERCLOCK := preload("res://ui/overclock_look.gd")
 
 var _controller: DrumController
 var _label: Label3D
 var _icon: Sprite3D
+var _edge: Sprite3D
 var _clock: float = 0.0
 var _stroke: MeshInstance3D
 var _stroke_material: StandardMaterial3D
@@ -73,7 +80,8 @@ var _blink_left: float = 0.0
 var _fired: Dictionary = {}
 var _fired_left: float = 0.0
 ## What it shows now (tests): {text (the chamber's letters, drawn only with no
-## icon), icon (ChamberIcon's id; &"" none), color, bright, crossed, visible}.
+## icon), icon (ChamberIcon's id; &"" none), color, bright, crossed, edge (the
+## overclock's), visible}.
 var shown: Dictionary = {}
 
 
@@ -113,8 +121,9 @@ static func active_color(id: StringName) -> Color:
 
 
 ## What the next shot is: {color, crossed (a misfire ahead), letters,
-## overclocked (§8яу.6: an active overclocked chamber - the fist violet), icon
-## (task 30), module};
+## overclocked (§8яу.6: an active overclocked chamber - the fist violet), edge
+## (§8яу.6, R-90: the chamber «перепрошитый» and its shot or misfire costs
+## psychosis - the mark's violet edge), icon (task 30), module};
 ## empty out of a fight of the loop. §8яд.7 (the critic's check of tier 2): in a
 ## fixer's field (controller.is_jammed()) the shot is a misfire whatever is under
 ## the hammer (§8т.8) - so said ahead: grey, crossed, never overclocked (no
@@ -126,7 +135,7 @@ static func next_of(controller: DrumController) -> Dictionary:
 	if not is_instance_valid(controller) or not controller.is_loop() or not controller.combat_active:
 		return {}
 	if controller.is_drawn():
-		return {"color": GREY, "crossed": false, "letters": DRAWN_TEXT, "overclocked": false, "icon": &"", "module": ModuleDb.NONE, "drawn": true}
+		return {"color": GREY, "crossed": false, "letters": DRAWN_TEXT, "overclocked": false, "edge": false, "icon": &"", "module": ModuleDb.NONE, "drawn": true}
 	return of_chamber(controller, controller.drum.shot_chamber(true))
 
 
@@ -138,10 +147,11 @@ static func of_chamber(controller: DrumController, chamber: int) -> Dictionary:
 	var kind := ChamberIcon.PASSIVE if drum.is_passive_chamber(chamber) else (ChamberIcon.EMPTY if empty else ChamberIcon.ACTIVE)
 	var icon := ChamberIcon.icon_of(kind, id) if not ModuleDb.is_trophy(id) else &""
 	if controller.is_jammed():
-		return {"color": GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "jammed": true, "icon": icon, "module": id}
+		return {"color": GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "edge": false, "jammed": true, "icon": icon, "module": id}
+	var hot := drum.is_overclocked_chamber(chamber)
 	if drum.is_passive_chamber(chamber) or empty:
-		return {"color": GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "icon": icon, "module": id}
-	return {"color": active_color(id), "crossed": false, "letters": _letters(id), "overclocked": drum.is_overclocked_chamber(chamber), "icon": icon, "module": id}
+		return {"color": GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "edge": hot, "icon": icon, "module": id}
+	return {"color": active_color(id), "crossed": false, "letters": _letters(id), "overclocked": hot, "edge": hot, "icon": icon, "module": id}
 
 
 static func _letters(id: StringName) -> String:
@@ -166,6 +176,18 @@ func _ready() -> void:
 	# 33.9: over the fight's smoke and sparks (the transparent ones drawn after it otherwise).
 	_icon.render_priority = 2
 	add_child(_icon)
+	# §8яу.6: under the icon, over the smoke as it is.
+	_edge = Sprite3D.new()
+	_edge.name = "Overclock"
+	_edge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_edge.no_depth_test = true
+	_edge.shaded = false
+	_edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_edge.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_edge.texture = load(OVERCLOCK.EDGE_PICTURE) as Texture2D
+	_edge.render_priority = 1
+	_edge.visible = false
+	add_child(_edge)
 	_label = Label3D.new()
 	_label.name = "Letters"
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -246,7 +268,19 @@ func _show() -> void:
 	_label.modulate = Color(color, alpha)
 	_stroke.visible = next["crossed"]
 	_stroke_material.albedo_color = Color(GREY, 0.9)
-	shown = {"visible": true, "text": letters, "icon": StringName(next.get("icon", &"")) if texture != null else &"", "color": color, "bright": bright, "crossed": next["crossed"]}
+	var edge := bool(next.get("edge", false))
+	_show_edge(edge, alpha)
+	shown = {"visible": true, "text": letters, "icon": StringName(next.get("icon", &"")) if texture != null else &"", "color": color, "bright": bright, "crossed": next["crossed"], "edge": edge}
+
+
+## §8яу.6: the overclock's violet toothed ring round the mark - the icon's size
+## inside its rim - as bright as the mark.
+func _show_edge(on: bool, alpha: float) -> void:
+	_edge.visible = on and _edge.texture != null
+	if not _edge.visible:
+		return
+	_edge.pixel_size = ICON_HEIGHT / OVERCLOCK.EDGE_PICTURE_INNER / float(_edge.texture.get_height())
+	_edge.modulate = Color(OVERCLOCK.COLOR, alpha)
 
 
 ## 33.9: the roulette's sign with a large «?» over him, bright all the fight
@@ -263,7 +297,8 @@ func _show_drawn() -> void:
 	_label.font_size = DRAWN_FONT
 	_label.modulate = Color(DRAWN_MARK, alpha)
 	_stroke.visible = false
-	shown = {"visible": true, "text": DRAWN_TEXT, "icon": &"", "sign": Decree.ROULETTE if texture != null else &"", "color": Decree.AMBER, "bright": alpha >= 1.0, "crossed": false}
+	_show_edge(false, alpha)
+	shown = {"visible": true, "text": DRAWN_TEXT, "icon": &"", "sign": Decree.ROULETTE if texture != null else &"", "color": Decree.AMBER, "bright": alpha >= 1.0, "crossed": false, "edge": false}
 
 
 ## A press of the ampoule that pricked nothing: why, beside him (§8яд, section 4).

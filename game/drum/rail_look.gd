@@ -1,11 +1,12 @@
 ## Rules §8яу.32 (task 50; the critic's 50b, the author: «сразу делай», «ок 40»):
-## «Рельса» seen. The shot is a beam from the hero along his aim, 18 m
-## (`module/rail/length`) and 1.2 m wide (`module/rail/width`), through every enemy
-## and every wall, at once; its trace on the floor 0.35 s. Here only its look: a
-## thin amber beam with a bright white-hot core, sparks thrown off all along it,
-## the beam's light lying on the floor over its hit width, a flash at the hero's
-## hand; the core gone in a blink, the glow and the trace fading out in TRACE_SEC
-## (the afterglow). pierce(): a burst of sparks and a flare where it went through
+## «Гиперболоид» (`rail`; the rules' working name «Рельса») seen. The shot is
+## a beam from the hero along his aim, 18 m (`module/rail/length`) and 1.2 m
+## wide (`module/rail/width`), through every enemy and every wall, at once;
+## its trace on the floor 0.35 s. Here only its look: a thin amber beam with a
+## bright white-hot core, sparks thrown off all along it, the beam's light
+## lying on the floor over its hit width, a flash at the hero's hand; the core
+## gone in a blink, the glow and the trace fading out in TRACE_SEC (the
+## afterglow). pierce(): a burst of sparks and a flare where it went through
 ## an enemy. Its amber and its kinds of material - reach_fx.gd.
 ##
 ## game-developer's mechanics (task 50, slice 2) call spawn() as the shot strikes:

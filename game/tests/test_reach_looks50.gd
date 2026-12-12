@@ -1,6 +1,7 @@
 ## Rules §8яу.32 (task 50; the critic's 50b, the author: «сразу делай»): the looks of
 ## the two long-range chambers, before their mechanics (game-developer's slice 2).
-## «Рельса»: a thin amber beam with a bright core and sparks along its line, up to
+## «Гиперболоид» (`rail`, the rules' «Рельса»): a thin amber beam with a bright
+## core and sparks along its line, up to
 ## 18 m, 1.2 m wide, at once, its trace on the floor 0.35 s. «Гарпун»: an amber
 ## cable with a hook - it flies to a point up to 14 m off, holds on and is seen
 ## while it pulls the enemy to the hero, then it is gone. Amber is the technics'

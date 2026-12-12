@@ -8,7 +8,11 @@
 ##   card with none its frame with its name's first letter; «×N» on one taken
 ##   again; its name under it.
 ## - The drum: its chambers in order, each its module's icon as on the HUD's dial
-##   (ChamberIcon: an active one the hero's teal, the cursed one violet).
+##   (ChamberIcon: an active one the hero's teal); a «перепрошитый» one the
+##   overclock's violet toothed edge (§8яу.6), its large view the card's.
+## - Task 50 (§8яу.29): each upgrade's rarity - the OTK stamps on its small card,
+##   the stamps and the word under its name in the large view (Upgrades.rarity_of;
+##   the ordinary one while the run has none).
 ## - The teacher's tasks under way (§8л.12), in our ochre.
 ## The card or chamber in focus is shown large on the right as the choice of cards
 ## shows it - its poster with its name and slogan, or its frame - with its line of
@@ -28,10 +32,12 @@ const RUNG_KEY := &"BUILD_RUNG"
 const KEYS_KEY := &"BUILD_KEYS"
 const BACK_KEY := &"SET_BACK"
 const TASKS_KEY := &"PAUSE_TASKS_TITLE"
-const CHAMBER_WORDS: Dictionary[StringName, StringName] = {
-	ChamberIcon.EMPTY: &"BUILD_CHAMBER_EMPTY", ChamberIcon.CURSED: &"BUILD_CHAMBER_CURSED",
-	ChamberIcon.SEALED: &"BUILD_CHAMBER_SEALED",
-}
+const EMPTY_KEY := &"BUILD_CHAMBER_EMPTY"
+const OVERCLOCK := preload("res://ui/overclock_look.gd")
+const STAMPS := preload("res://ui/rarity_stamps.gd")
+## A small card's stamps: their size against the choice's, their plate's inset.
+const SMALL_STAMPS := 0.6
+const STAMPS_INSET := 4.0
 const TIMES := "×%d"
 const MARGIN := Vector2(40.0, 30.0)
 const PAD := 24
@@ -53,7 +59,8 @@ const DETAIL_LINES := 6
 
 ## What is shown, in order: each {"what": "upgrade" | "chamber", "id", "times"
 ## (upgrades), "kind" (ChamberIcon's, chambers), "card" (CardChoiceScreen's
-## dictionary), "poster" (a texture or null)}.
+## dictionary: an upgrade's "rarity", a chamber's "overclocked"), "poster" (a
+## texture or null)}.
 var _items: Array[Dictionary] = []
 var _buttons: Array[Button] = []
 var _augments: Array[String] = []
@@ -100,13 +107,16 @@ func refresh(director: Node, drum: DrumController) -> void:
 		taken = run.upgrades
 	for id in _upgrade_order(taken):
 		var card := Upgrades.card(id)
+		card["rarity"] = taken_rarity(id)
 		_items.append({"what": &"upgrade", "id": id, "times": int(taken[id]), "card": card, "poster": CardChoiceScreen.poster_of(id)})
 	var shows_drum := drum != null and drum.is_enabled()
 	if shows_drum:
 		for chamber in drum.drum.chamber_count():
 			var kind := chamber_kind(drum.drum, chamber)
 			var id := drum.drum.module_at(chamber)
-			_items.append({"what": &"chamber", "id": id, "kind": kind, "card": _module_card(id, kind), "poster": null})
+			var card := _module_card(id, kind)
+			card["overclocked"] = drum.drum.is_overclocked_chamber(chamber)
+			_items.append({"what": &"chamber", "id": id, "kind": kind, "card": card, "poster": null})
 			var def := ModuleDb.get_def(id)
 			if drum.rewards() and def != null:
 				_augments.append("«%s»%s" % [def.title, Strings.of(&"RUN_TAKEN_PASSIVE") if def.passive else ""])
@@ -209,6 +219,16 @@ static func chamber_kind(drum: Drum, chamber: int) -> StringName:
 	return ChamberIcon.PASSIVE if drum.is_passive_chamber(chamber) else ChamberIcon.ACTIVE
 
 
+## §8яу.29: the rarity of upgrade `id` the run took (Upgrades.rarity_of, game-
+## developer's slice 2); the ordinary one while there is none to ask.
+static func taken_rarity(id: StringName) -> int:
+	var upgrades := load("res://run/upgrades.gd") as GDScript
+	for method in upgrades.get_script_method_list():
+		if method["name"] == "rarity_of":
+			return int(upgrades.call(&"rarity_of", id))
+	return STAMPS.ORDINARY
+
+
 ## The ids of `taken` (times > 0) in the catalog's order, the teacher's perks last
 ## (Upgrades.list_text's).
 static func _upgrade_order(taken: Dictionary) -> Array[StringName]:
@@ -224,8 +244,7 @@ static func _upgrade_order(taken: Dictionary) -> Array[StringName]:
 static func _module_card(id: StringName, kind: StringName) -> Dictionary:
 	var def := ModuleDb.get_def(id)
 	if def == null:
-		var frame := CardFrame.CURSED if kind != ChamberIcon.EMPTY else CardFrame.UPGRADE
-		return {"id": id, "kind": frame, "title": Strings.of(CHAMBER_WORDS.get(kind, CHAMBER_WORDS[ChamberIcon.EMPTY])), "line": "", "note": ""}
+		return {"id": id, "kind": CardFrame.UPGRADE, "title": Strings.of(EMPTY_KEY), "line": "", "note": ""}
 	var frame_kind := CardFrame.PASSIVE if def.passive else CardFrame.ACTIVE
 	if ModuleDb.is_trophy(id):
 		frame_kind = CardFrame.ELITE
@@ -308,6 +327,7 @@ func _small_card(item: Dictionary) -> Button:
 		chip.add_theme_stylebox_override(&"normal", plate)
 		chip.position = Vector2(ART_SIZE.x - 46.0, 4.0)
 		art_box.add_child(chip)
+	_small_stamps(art_box, CardChoiceScreen.rarity_of(item["card"]))
 	var name_label := PauseOverlay.ink_label(String(item["card"]["title"]), UiStyle.FONT_SMALL - 2, PauseOverlay.PAPER)
 	name_label.name = "Name"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -316,6 +336,28 @@ func _small_card(item: Dictionary) -> Button:
 	name_label.custom_minimum_size.x = ART_SIZE.x
 	column.add_child(name_label)
 	return button
+
+
+## §8яу.29: the stamps of `tier` on a small card's art, at its foot on a dark
+## plate (the poster's light under them); none for NONE.
+func _small_stamps(art_box: Control, tier: int) -> void:
+	if tier == STAMPS.NONE:
+		return
+	var plate := PanelContainer.new()
+	plate.name = "Rarity"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := UiStyle.chip_box(PauseOverlay.PAPER_DIM)
+	box.bg_color = Color(UiStyle.COLOR_PANEL, 0.88)
+	box.set_content_margin_all(1.0)
+	plate.add_theme_stylebox_override(&"panel", box)
+	var stamps := STAMPS.new() as Control
+	stamps.name = "Stamps"
+	stamps.set(&"stamp_scale", SMALL_STAMPS)
+	stamps.set(&"tier", tier)
+	plate.add_child(stamps)
+	art_box.add_child(plate)
+	plate.reset_size()
+	plate.position = Vector2(STAMPS_INSET, ART_SIZE.y - plate.get_combined_minimum_size().y - STAMPS_INSET)
 
 
 ## A chamber of the drum: its icon as the dial draws it, its module's name.
@@ -335,6 +377,12 @@ func _chamber_cell(item: Dictionary) -> Button:
 	icon.custom_minimum_size = Vector2.ONE * CHAMBER_ICON
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(icon)
+	if bool(item["card"].get("overclocked", false)):
+		# §8яу.6: a «перепрошитый» one's violet toothed edge round its icon.
+		var edge := OVERCLOCK.Edge.new()
+		edge.name = "Overclock"
+		edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon.add_child(edge)
 	var def := ModuleDb.get_def(item["id"])
 	var words := PauseOverlay.ink_label(def.title if def != null else "", UiStyle.FONT_SMALL - 3, PauseOverlay.PAPER)
 	words.name = "Name"
@@ -342,6 +390,8 @@ func _chamber_cell(item: Dictionary) -> Button:
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.max_lines_visible = NAME_LINES
 	words.custom_minimum_size.x = CHAMBER_WIDTH - 8.0
+	# No word broken (task 50: «Гиперболоид» was «Гиперболои / д»): its letters smaller.
+	CardChoiceScreen.fit_words(words, CHAMBER_WIDTH - 12.0)
 	column.add_child(words)
 	return button
 
@@ -402,12 +452,14 @@ func _show_detail(index: int) -> void:
 	var poster: Texture2D = item["poster"]
 	if poster != null:
 		holder.add_child(CardChoiceScreen._poster(poster, CardChoiceScreen.TITLE_FORMAT % card["title"], CardChoiceScreen.slogan_of(item["id"])))
+		_detail_rarity(card)
 	else:
 		var box := Control.new()
 		box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(box)
 		var frame := _frame(card["kind"], DETAIL_FRAME, box.custom_minimum_size, "")
+		frame.overclocked = bool(card.get("overclocked", false))
 		box.add_child(frame)
 		if item["what"] == &"upgrade":
 			# As the choice of cards: an upgrade with no poster its name in its frame.
@@ -420,9 +472,10 @@ func _show_detail(index: int) -> void:
 			inside.size = Vector2(CardChoiceScreen.NAME_WIDTH, DETAIL_FRAME * 0.6)
 			inside.position = (frame.size - inside.size) * 0.5
 			frame.add_child(inside)
+			_detail_rarity(card)
 		else:
 			# A chamber: its icon in the frame; a module's name under it in «», an
-			# empty or a cursed one's words plain.
+			# empty one's words plain.
 			var kind: StringName = item["kind"]
 			var icon_id := ChamberIcon.icon_of(kind, item["id"])
 			if icon_id != &"":
@@ -440,6 +493,11 @@ func _show_detail(index: int) -> void:
 	CardChoiceScreen._fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
 	_detail.add_child(line)
 	var note := CardChoiceScreen.note_of(card) if item["what"] == &"chamber" or card.get("teacher", false) else ""
+	if bool(card.get("overclocked", false)):
+		# §8яу.6: «перепрошит: …» under it, as on the card it came on.
+		var tag := _words(CardChoiceScreen.typeset(OVERCLOCK.note(card.get("kind", &"") == CardFrame.PASSIVE)), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
+		tag.name = "Overclock"
+		_detail.add_child(tag)
 	var style := Styles.style_of(item["id"])
 	var under := PackedStringArray()
 	if not note.is_empty():
@@ -450,6 +508,13 @@ func _show_detail(index: int) -> void:
 		under.append(TIMES % int(item["times"]))
 	if not under.is_empty():
 		_detail.add_child(_words("  ·  ".join(under), UiStyle.FONT_SMALL, Palette.ALLY if card.get("teacher", false) else PauseOverlay.PAPER_DIM))
+
+
+## §8яу.29: under an upgrade's name in the large view, its stamps and its word.
+func _detail_rarity(card: Dictionary) -> void:
+	var tier := CardChoiceScreen.rarity_of(card)
+	if tier != STAMPS.NONE:
+		_detail.add_child(CardChoiceScreen.rarity_row(tier))
 
 
 func _words(text: String, font_size: int, color: Color) -> Label:

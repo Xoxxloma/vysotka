@@ -243,11 +243,8 @@ func _draw_icon_badge(state: Dictionary) -> void:
 	var s: float = state["scale"]
 	var at: Vector2 = state["at"] + ICON_OFF * s
 	var colour: Color = state["dot"]
-	var cursed: bool = state.get("icon", &"") == ChamberIcon.CURSED_ID
 	if bool(state.get("hollow", false)):
 		colour.a *= ICON_DIM
-	if cursed:
-		colour.a *= ChamberIcon.flicker(Time.get_ticks_msec() * 0.001)
 	ChamberIcon.draw_icon(_canvas, texture, at, ICON_SIZE * s * 1.25, Color(EDGE, colour.a * 0.8))
 	ChamberIcon.draw_icon(_canvas, texture, at, ICON_SIZE * s, colour)
 

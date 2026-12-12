@@ -4,13 +4,15 @@
 ## the screens that show the drum large - the choice of a chamber
 ## (ChamberChoiceScreen) and the reorder (ChamberReorderScreen). An active one a
 ## teal disc rimmed teal, a passive one a hexagon, an empty one a smaller dark disc,
-## the cursed one a rounded violet square (a lock when sealed), its icon over it (a
-## trophy its letters); the one under the hammer its halo. Its colours DrumWidget's
-## DIAL_*, its rims and halo scaled from the dial's chamber of DIAL_RADIUS. The
-## category is its card's (§8як.8), not the drum's.
+## its icon over it (a trophy its letters); the one under the hammer its halo; a
+## «перепрошитый» one (§8яу.6) the overclock's violet toothed edge. Its colours
+## DrumWidget's DIAL_*, its rims and halo scaled from the dial's chamber of
+## DIAL_RADIUS. The category is its card's (§8як.8), not the drum's. §8яу.1: no
+## cursed chamber, no lock.
 ## No class_name: preload("res://ui/dial_chamber.gd").
 extends RefCounted
 
+const OVERCLOCK := preload("res://ui/overclock_look.gd")
 ## The dial's chamber's radius its rims and halo are measured on (hud_B4's 15 px).
 const DIAL_RADIUS := 15.0
 ## The ring's share of the dial's pale (the screens' chambers' names cross it).
@@ -18,7 +20,7 @@ const RING_ALPHA := 0.45
 
 
 ## What `chamber` of `drum` is drawn as - DrumWidget.dial_kind's names: &"active",
-## &"passive", &"empty", &"cursed" or &"sealed".
+## &"passive" or &"empty".
 static func kind_of(drum: Drum, chamber: int) -> StringName:
 	if drum.module_at(chamber) == ModuleDb.NONE:
 		return &"empty"
@@ -46,7 +48,7 @@ static func draw(canvas: CanvasItem, drum: Drum, chamber: int, centre: Vector2, 
 			_disc(canvas, centre, r, DrumWidget.DIAL_ACTIVE, DrumWidget.DIAL_TEAL, 2.0 * s)
 		&"empty":
 			_disc(canvas, centre, r * 0.86, DrumWidget.DIAL_EMPTY, DrumWidget.DIAL_EMPTY_RIM, s)
-		&"passive":
+		_:
 			var points := PackedVector2Array()
 			for i in 6:
 				var angle := deg_to_rad(60.0 * i + 30.0)
@@ -54,23 +56,15 @@ static func draw(canvas: CanvasItem, drum: Drum, chamber: int, centre: Vector2, 
 			canvas.draw_colored_polygon(points, DrumWidget.DIAL_PASSIVE)
 			points.append(points[0])
 			canvas.draw_polyline(points, DrumWidget.DIAL_PASSIVE_RIM, 1.6 * s, true)
-		_:
-			var box := StyleBoxFlat.new()
-			box.bg_color = DrumWidget.DIAL_CURSED
-			box.border_color = DrumWidget.DIAL_CURSED_RIM
-			box.set_border_width_all(maxi(roundi(2.0 * s), 1))
-			box.set_corner_radius_all(maxi(roundi(3.0 * s), 1))
-			box.anti_aliasing = true
-			canvas.draw_style_box(box, Rect2(centre - Vector2.ONE * r * 0.9, Vector2.ONE * r * 1.8))
+	if drum.is_overclocked_chamber(chamber):
+		OVERCLOCK.draw_edge(canvas, centre, r)
 	var module := drum.module_at(chamber)
 	if ModuleDb.is_trophy(module):
 		_letters(canvas, module, centre, r, kind == &"passive")
 		return
-	var special := kind == &"empty" or kind == &"sealed"
-	var size := 2.0 * r * (DrumWidget.ICON_SHARE_SPECIAL if special else DrumWidget.ICON_SHARE)
+	var size := 2.0 * r * (DrumWidget.ICON_SHARE_SPECIAL if kind == &"empty" else DrumWidget.ICON_SHARE)
 	var glow := DrumWidget.ICON_GLOW_HAMMER if hammer else DrumWidget.ICON_GLOW
-	if not ChamberIcon.draw_chamber(canvas, kind, module, centre, size, 0.0, glow, kind == &"active") and kind == &"sealed":
-		_lock(canvas, centre + Vector2(0.0, s), r / 9.0)
+	ChamberIcon.draw_chamber(canvas, kind, module, centre, size, glow, kind == &"active")
 
 
 ## A disc of `fill` rimmed `rim` `width` inside its edge (a panel's border).
@@ -88,14 +82,3 @@ static func _letters(canvas: CanvasItem, module: StringName, centre: Vector2, r:
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var at := centre + Vector2(-width * 0.5, (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5)
 	canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, DrumWidget.DIAL_PASSIVE_TEXT if passive else DrumWidget.DIAL_TEXT)
-
-
-## The dial's lock (DrumWidget's): a body 8 x 6 and its shackle, pale violet.
-static func _lock(canvas: CanvasItem, at: Vector2, s: float) -> void:
-	var body := StyleBoxFlat.new()
-	body.bg_color = DrumWidget.DIAL_CURSED_RIM
-	body.set_corner_radius_all(maxi(roundi(s), 1))
-	canvas.draw_style_box(body, Rect2(at + Vector2(-4.0, -1.0) * s, Vector2(8.0, 6.0) * s))
-	canvas.draw_arc(at + Vector2(0.0, -3.0) * s, 2.6 * s, PI, TAU, 16, DrumWidget.DIAL_CURSED_RIM, 1.4 * s, true)
-	for x: float in [-2.6, 2.6]:
-		canvas.draw_line(at + Vector2(x, -3.0) * s, at + Vector2(x, -1.0) * s, DrumWidget.DIAL_CURSED_RIM, 1.4 * s, true)

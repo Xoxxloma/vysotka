@@ -170,7 +170,7 @@ func test_every_module_has_its_own_letters_and_every_category_a_colour() -> bool
 		check(not seen.has(letters), "`%s`: letters `%s` are not used twice" % [id, letters])
 		seen.append(letters)
 	var colors: Array[Color] = [
-		DrumWidget.COLOR_EMPTY, DrumWidget.COLOR_LOADED, DrumWidget.COLOR_BLACK, DrumWidget.COLOR_GLITCH,
+		DrumWidget.COLOR_EMPTY, DrumWidget.COLOR_LOADED,
 	]
 	for category in ModuleDb.CATEGORIES:
 		check(DrumWidget.CATEGORY_COLORS.has(category), "category `%s` has a colour" % category)

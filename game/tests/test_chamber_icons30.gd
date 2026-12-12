@@ -1,10 +1,11 @@
 ## Task 30 (the author's tasks/30_perks.md, «Карточки»; the lead's slice A): the
-## drum's chamber icons - every active and passive augment and the cursed, the
-## empty and the sealed chamber an icon (tools/art/chamber_icons.py: its SVG,
-## its PNG and the small one), white lines the engine colours by type: active
-## teal, passive dim white, cursed violet; no red, no violet but the cursed
-## one's and the lock's. On the dial's and the rewards' drums instead of the
-## letters (a trophy, a module of the old drum keep theirs), on an augment's card.
+## drum's chamber icons - every active and passive augment and the empty chamber
+## an icon (tools/art/chamber_icons.py: its SVG, its PNG and the small one), white
+## lines the engine colours by type: active teal, passive dim white; no red, no
+## violet. §8яу.1 (task 50): no cursed chamber, no sealed one - their icons gone;
+## task 50's new chambers (§8яу.19, 32) have theirs. On the dial's and the rewards'
+## drums instead of the letters (a trophy, a module of the old drum keep theirs),
+## on an augment's card.
 extends TestCase
 
 const STEP_3 := 3.0
@@ -21,6 +22,10 @@ const KNOBS: Dictionary[StringName, float] = {
 	&"psychosis/start_accumulated": 0.0,
 	&"psychosis/gain_scale": 1.0,
 }
+## Task 50 (§8яу.19, 32): «Гиперболоид», «Гарпун», «Белый шум», «Инжектор»,
+## «Обратная связь» - their icons drawn by hand in the same vector (7b28fe3f); the
+## two passives of step 2 not among the drum's ids at step 1.
+const TASK_50: Array[StringName] = [&"rail", &"harpoon", &"white_noise", &"vent", &"whisper"]
 ## The old drum's modules and the trophies: no art, their letters.
 const LETTERS_ONLY: Array[StringName] = [&"ram", &"uppercut", &"stim", &"rage", &"rewind", &"thermo_loop", &"coupling"]
 
@@ -33,7 +38,10 @@ static func _ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	out.append_array(ModuleDb.AUGMENT_ACTIVES)
 	out.append_array(ModuleDb.passive_ids())
-	out.append_array([ChamberIcon.CURSED_ID, ChamberIcon.EMPTY_ID, ChamberIcon.SEALED_ID])
+	out.append(ChamberIcon.EMPTY_ID)
+	for id in TASK_50:
+		if not out.has(id):
+			out.append(id)
 	return out
 
 
@@ -51,13 +59,15 @@ func test_step_two_chambers_draw_letters() -> bool:
 
 func test_every_chamber_of_the_drum_has_its_icon() -> bool:
 	var ids := _ids()
-	check_eq(ids.size(), 12 + 9 + 3, "control: twelve actives (§8яу.32: «Гиперболоид», «Гарпун»; §8яу.19 «Белый шум»), nine passives (§8яо: «Манекен», «Четвёртое измерение», «Колючка»), three specials")
+	check_eq(ids.size(), 12 + 9 + 1 + 2, "control: twelve actives (§8яу.32: «Гиперболоид», «Гарпун»; §8яу.19 «Белый шум»), nine passives (§8яо: «Манекен», «Четвёртое измерение», «Колючка»), the empty one (§8яу.1: no cursed, no sealed), step 2's «Инжектор» and «Обратная связь»")
 	for id in ids:
 		check(ChamberIcon.texture_of(id, false) != null, "task 30: %s's icon" % id)
 		check(ChamberIcon.texture_of(id, true) != null, "task 30: %s's small icon (the same vector)" % id)
 		check(FileAccess.file_exists(ChamberIcon.DIR + String(id) + ".svg"), "task 30: %s's vector (SVG)" % id)
 	for id in LETTERS_ONLY:
 		check(not ChamberIcon.has_icon(id), "%s: no art yet, its letters" % id)
+	for gone: String in ["cursed", "sealed"]:
+		check(not FileAccess.file_exists(ChamberIcon.DIR + gone + ".png"), "§8яу.1: no %s chamber, no icon of it" % gone)
 	return true
 
 
@@ -102,8 +112,6 @@ func test_the_colours_by_type() -> bool:
 	check(absf(ChamberIcon.color_of(ChamberIcon.ACTIVE, true).h - Palette.HERO.h) < 0.06, "on a teal disc a pale teal")
 	var passive := ChamberIcon.color_of(ChamberIcon.PASSIVE)
 	check(passive.s < 0.1 and passive.v > 0.8 and passive.a < 0.9, "task 30: passive - dim white: %s" % passive)
-	var cursed := ChamberIcon.color_of(ChamberIcon.CURSED)
-	check(cursed.h > 0.7 and cursed.h < 0.85 and cursed.s > 0.3, "task 30: cursed - violet: %s" % cursed)
 	for kind: StringName in [ChamberIcon.ACTIVE, ChamberIcon.PASSIVE, ChamberIcon.EMPTY]:
 		for on_teal: bool in [false, true]:
 			var color := ChamberIcon.color_of(kind, on_teal)
@@ -112,10 +120,6 @@ func test_the_colours_by_type() -> bool:
 			check(not red and not violet, "task 30: %s no red, no violet: %s" % [kind, color])
 		check(ChamberIcon.glow_of(kind) != Palette.GLITCH and ChamberIcon.glow_of(kind) != Palette.DANGER, "%s's glow no violet, no red" % kind)
 	check_eq(ChamberIcon.glow_of(ChamberIcon.PASSIVE).a, 0.0, "a passive one no glow")
-	for t: float in [0.0, 0.13, 0.4, 1.7]:
-		var flicker := ChamberIcon.flicker(t)
-		check(flicker >= ChamberIcon.FLICKER_LOW - 0.001 and flicker <= 1.0, "the cursed one's flicker subtle: %.2f" % flicker)
-		check(absf(rad_to_deg(ChamberIcon.rock(t))) <= ChamberIcon.ROCK_DEG + 0.001, "its rock a few degrees")
 	return true
 
 

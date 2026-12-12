@@ -1,9 +1,12 @@
-## The drum on the HUD: seven chambers on a circle, the cooldown ring around
-## them, the chances of the next shot in the middle ("осечка 43 % · сбой 14 %")
-## and the "install spent" mark below. The chamber that just fired flashes in the
-## colour of what it did; a thin arc by the black chamber fills while its glitch
-## recharges. It reads the DrumController given to bind() and redraws on
-## Events.drum_changed; the rings, the flash and the pulse move every frame.
+## The drum on the HUD: its chambers on a circle, the cooldown ring around
+## them, the chance of the next shot in the middle ("осечка 43 %") and the
+## "install spent" mark below. The chamber that just fired flashes in the
+## colour of what it did. §8яу.1 (task 50): no cursed (black) chamber - its
+## square, lock, glitch's pulse and recharge arc gone; §8яу.6: a «перепрошитый»
+## (overclocked) chamber wears the overclock's violet toothed edge (out of a
+## fixer's field: there it adds no psychosis). It reads the DrumController
+## given to bind() and redraws on Events.drum_changed; the rings and the flash
+## move every frame.
 ## Everything is laid out from the control's own `size`.
 ## Rules: docs/features/drum-brawl/design.md, sections 10.1-10.3.
 ##
@@ -12,35 +15,29 @@
 ## pixels the dial's, its ring 78, the chambers 15 on a ring of 56): an active
 ## chamber a teal disc #2E7875 rimmed #52C7C2, its letters white bold 0.72 of
 ## its radius; a passive one a hexagon #173638 rimmed #3E8C88, its letters
-## #8FD3CF; an empty one a dark disc #252B33 rimmed #6B7380; the cursed one a
-## rounded square #381461 rimmed #C79EFF, its lock when sealed; the one under the
+## #8FD3CF; an empty one a dark disc #252B33 rimmed #6B7380; the one under the
 ## hammer a halo 5 out; in the middle «дальше» 8.5 grey and the name 12 bold
 ## #BFEDEA, no quotes (the chances, out of the rewards' drum, 8 under it). The
 ## other drums (the install's, the shelter's screens) as they were.
 ##
 ## The drum of the rewards (task 8, rules §8б.20; DrumController.rewards()):
 ## the frames are drawn by the code (CardFrame.draw_frame) - an active chamber
-## a teal circle with rivets, a passive one a muted teal nut, an empty one grey,
-## the cursed one a violet circle with a crack, a lock on it while sealed; on a
-## chamber the first letters of its short name; in the middle, instead of the
-## chances, what the next shot is: «дальше: «Имя»», «дальше: осечка» or
-## «дальше: сбой».
+## a teal circle with rivets, a passive one a muted teal nut, an empty one grey;
+## on a chamber the first letters of its short name; in the middle, instead of
+## the chances, what the next shot is: «дальше: «Имя»» or «дальше: осечка».
 ##
 ## Task 30 (the author's tasks/30_perks.md; the lead's slice A): on the dial's
 ## and the rewards' drums each chamber wears its icon (ChamberIcon) instead of
 ## its letters - an active one's in pale teal on its teal disc, a passive one's
-## dim white on its nut, the cursed one's violet broken gear flickering and
-## rocking, an empty one's dashed circle, the sealed one's padlock; the one
-## under the hammer glows brighter. A module with no icon (the old drum's, a
+## dim white on its nut, an empty one's dashed circle; the one under the
+## hammer glows brighter. A module with no icon (the old drum's, a
 ## trophy) keeps its letters; chamber_text() says the letters still.
 class_name DrumWidget
 extends Control
 
 ## Art bible, section 2: the chambers are the hero's, so a loaded one is his
 ## teal; its category is told by the colour of its letters and of a thin rim
-## (ModuleDb.CATEGORY_COLORS, neutral colours). An empty one is grey. The black
-## chamber is violet and square, the others round: it differs in shape too, for
-## players who do not tell colours apart; a glitch in it pulses towards hot violet.
+## (ModuleDb.CATEGORY_COLORS, neutral colours). An empty one is grey.
 const CATEGORY_COLORS := ModuleDb.CATEGORY_COLORS
 ## One or two letters on a chamber by module id.
 const ICONS: Dictionary[StringName, String] = {
@@ -60,9 +57,6 @@ const ICONS: Dictionary[StringName, String] = {
 const COLOR_EMPTY := Color(0.42, 0.45, 0.5)
 ## Palette.HERO, dimmed so the letters read on it.
 const COLOR_LOADED := Color(0.18, 0.47, 0.46)
-const COLOR_BLACK := Palette.GLITCH_DEEP
-const COLOR_BLACK_RIM := Palette.GLITCH_PALE
-const COLOR_GLITCH := Palette.GLITCH_HOT
 const COLOR_RIM := Color(0.0, 0.0, 0.0, 0.7)
 const COLOR_HAMMER := Color(1.0, 1.0, 1.0)
 const COLOR_RING_BACK := Color(0.55, 0.62, 0.72, 0.3)
@@ -70,28 +64,25 @@ const COLOR_RING_BACK := Color(0.55, 0.62, 0.72, 0.3)
 ## health's teal in the same dial (HudDial.COLOR_RING).
 const COLOR_RING := HudDial.COLOR_RING
 const COLOR_RING_FLASH := Color(1.0, 1.0, 1.0)
-const COLOR_RECHARGE := Color(Palette.GLITCH, 0.85)
+## §8яу.6 (task 50): the overclock's edge (drawn on a chamber's panel, or round
+## a rewards' frame).
+const OVERCLOCK := preload("res://ui/overclock_look.gd")
 
 ## The chances of the next shot (section 10.3): over the whole drum, or the
 ## truth about the chamber under a visible hammer.
 const MISFIRE_TEXT := &"DRUM_MISFIRE_TEXT"
-const GLITCH_SHARE_TEXT := &"DRUM_GLITCH_SHARE_TEXT"
 const FORECAST_SEPARATOR := " · "
-const GLITCH_TEXT := &"DRUM_GLITCH_TEXT"
 const INSTALL_USED_TEXT := &"DRUM_INSTALL_USED_TEXT"
 const PLAN_TEXT := &"DRUM_TROPHY_PLAN"
 ## Rules §8б.20: the middle of the rewards' drum.
 const NEXT_TEXT := &"DRUM_NEXT_TEXT"
 const NEXT_MISFIRE_TEXT := &"DRUM_NEXT_MISFIRE_TEXT"
-const NEXT_GLITCH_TEXT := &"DRUM_NEXT_GLITCH_TEXT"
 ## Letters of a short name on a chamber of the rewards' drum.
 const SHORT_LETTERS := 3
 ## The size of those letters, a share of the chamber's width.
 const LETTERS_SHARE := 0.4
-## The lock of the sealed chamber.
-const COLOR_LOCK := Palette.GLITCH_PALE
 ## Rules §8т.8 (task 21): the drum jammed in a fixer's field - its circle grey
-## (not violet: no glitch, no psychosis), «ПОМЕХИ» in its middle.
+## (not violet: no psychosis), «ПОМЕХИ» in its middle.
 const COLOR_JAMMED := Color(0.42, 0.43, 0.46)
 const COLOR_JAMMED_RIM := Color(0.6, 0.61, 0.64)
 const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
@@ -106,11 +97,8 @@ const DIM_ALPHA := 0.35
 const FLASH_SEC := 0.25
 ## How long the chamber that fired glows in the colour of its outcome.
 const SHOT_FLASH_SEC := 0.5
-## Shares of the chamber's diameter: the glow around it, the recharge arc.
+## A share of the chamber's diameter: the glow around it.
 const SHOT_GLOW_SHARE := 0.85
-const RECHARGE_ARC_SHARE := 0.68
-const RECHARGE_ARC_WIDTH := 3.0
-const PULSE_HZ := 2.0
 ## Shares of the circle radius.
 const ORBIT_SHARE := 0.62
 const CHAMBER_SHARE := 0.4
@@ -124,7 +112,7 @@ const RING_WIDTH_SHARE := 0.06
 ## The mark wraps to two lines in the narrower widget (after 0d5d4fd).
 const MARK_SHARE := 0.22
 ## Task 30: an icon's size, a share of its chamber's diameter (the empty one's
-## dashed circle, the sealed one's lock a little larger: the chamber is theirs).
+## dashed circle a little larger: the chamber is its own).
 const ICON_SHARE := 0.66
 const ICON_SHARE_SPECIAL := 0.78
 ## Its glow under the hammer and elsewhere.
@@ -141,8 +129,6 @@ const DIAL_PASSIVE_RIM := Color("#3e8c88")
 const DIAL_PASSIVE_TEXT := Color("#8fd3cf")
 const DIAL_EMPTY := Color("#252b33")
 const DIAL_EMPTY_RIM := Color("#6b7380")
-const DIAL_CURSED := Color("#381461")
-const DIAL_CURSED_RIM := Color("#c79eff")
 const DIAL_TEXT := Color("#ebedf2")
 const DIAL_WORD := Color("#99a1ad")
 const DIAL_NAME := Color("#bfedea")
@@ -160,7 +146,6 @@ var _plan: Label
 var _trophies: Trophies
 var _install_used: bool = false
 var _flash_left: float = 0.0
-var _pulse: float = 0.0
 var _center: Vector2 = Vector2.ZERO
 var _radius: float = 0.0
 var _dot: float = 0.0
@@ -182,8 +167,6 @@ var _laid_framed: bool = false
 var _was_jammed: bool = false
 ## The side of the middle's square as _layout() lays it.
 var _misfire_side: float = 0.0
-## Task 30: the icons' own time (the cursed one's flicker and rock).
-var _icon_clock: float = 0.0
 
 
 func _init() -> void:
@@ -204,7 +187,7 @@ func _ready() -> void:
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_theme_stylebox_override(&"panel", box)
 		add_child(panel)
-		# §8як.8: the dial's passive hexagon and the sealed one's lock on the chamber itself.
+		# §8як.8: the dial's passive hexagon on the chamber itself; §8яу.6 the overclock's edge.
 		panel.draw.connect(_draw_chamber.bind(chamber))
 		var letters := UiStyle.label("", UiStyle.FONT_SMALL)
 		letters.name = "Letters"
@@ -255,19 +238,10 @@ func bind(controller: DrumController) -> void:
 		refresh()
 
 
-## Moves the ready flash, the glow of the chamber that fired and the glitch
-## pulse by `delta` seconds.
+## Moves the ready flash and the glow of the chamber that fired by `delta` seconds.
 func advance(delta: float) -> void:
-	_icon_clock += delta
-	var cursed := _black()
-	if dial_look and cursed >= 0 and cursed < _chambers.size() and dial_kind(cursed) == ChamberIcon.CURSED:
-		_chambers[cursed].queue_redraw()
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_shot_left = maxf(_shot_left - delta, 0.0)
-	var black := _black()
-	if is_black_pulsing() and black >= 0 and black < _boxes.size() and not is_framed():
-		_pulse += delta
-		_boxes[black].bg_color = black_color()
 	if _turner.advance(delta):
 		_place_chambers()
 	if is_jammed() != _was_jammed:
@@ -336,7 +310,7 @@ func refresh() -> void:
 		var under_hammer := chamber == hammer
 		if dial_look:
 			# §8як.8: the mock-up's chamber in its panel's style (the colours read
-			# off it as before); the hexagon and the lock drawn on it (_draw_chamber).
+			# off it as before); the hexagon drawn on it (_draw_chamber).
 			_dial_box(box, chamber)
 			_chambers[chamber].queue_redraw()
 			var passive := dial_kind(chamber) == &"passive"
@@ -360,8 +334,8 @@ func refresh() -> void:
 			_letters[chamber].remove_theme_font_size_override(&"font_size")
 		# Task 30: an icon instead of the letters (the dial's and the rewards' drums).
 		_letters[chamber].text = "" if chamber_icon(chamber) != &"" else chamber_text(chamber)
-	if not is_black_pulsing():
-		_pulse = 0.0
+		# §8яу.6: its edge on its panel (the old drum's and the dial's).
+		_chambers[chamber].queue_redraw()
 	# One line in the rules, two lines in the middle of the drum.
 	_misfire.text = misfire_text().replace(FORECAST_SEPARATOR, "\n")
 	# §8як.8: the middle's lines drawn as the mock-up's (_draw_dial_middle); the label kept, unseen.
@@ -443,28 +417,27 @@ func middle_font_size() -> int:
 
 
 ## The fill colour of a chamber now: the hero's teal with a module in it, grey
-## when empty, the black one deep violet, moving towards hot violet and back
-## while a glitch is loaded.
+## when empty.
 func chamber_color(chamber: int) -> Color:
 	if is_jammed():
 		return COLOR_JAMMED
-	if chamber == _black():
-		return black_color()
 	return COLOR_LOADED if _category_of(chamber) != &"" else COLOR_EMPTY
 
 
 ## The colour of the category of the module in a chamber (its letters and rim);
-## white for an empty chamber and the black one.
+## white for an empty chamber.
 func category_color(chamber: int) -> Color:
 	if is_jammed():
 		return COLOR_JAMMED_RIM
-	var category := _category_of(chamber) if chamber != _black() else &""
-	return CATEGORY_COLORS.get(category, UiStyle.COLOR_TEXT)
+	return CATEGORY_COLORS.get(_category_of(chamber), UiStyle.COLOR_TEXT)
 
 
-## True for the round chambers; the black one is square.
-func is_round(chamber: int) -> bool:
-	return chamber != _black()
+## §8яу.6: `chamber` wears the overclock's edge now - «перепрошитый», and out of
+## a fixer's field (there its shot is a misfire with no psychosis, §8т.8).
+func is_overclocked(chamber: int) -> bool:
+	if not is_instance_valid(_controller) or is_jammed() or chamber < 0 or chamber >= _shown_count():
+		return false
+	return _controller.drum.is_overclocked_chamber(chamber)
 
 
 ## How many chambers the drum shows: 3 or 7 for a preset, 7 for the old drum.
@@ -472,16 +445,8 @@ func chamber_count() -> int:
 	return _shown_count()
 
 
-func black_color() -> Color:
-	if is_jammed():
-		return COLOR_JAMMED
-	if not is_black_pulsing():
-		return COLOR_BLACK
-	return COLOR_BLACK.lerp(COLOR_GLITCH, 0.5 - 0.5 * cos(_pulse * TAU * PULSE_HZ))
-
-
-## The letters on a chamber: the module's icon, nothing for an empty or the
-## black one; in the rewards' drum the first letters of the short name (§8б.20).
+## The letters on a chamber: the module's icon, nothing for an empty one; in
+## the rewards' drum the first letters of the short name (§8б.20).
 func chamber_text(chamber: int) -> String:
 	if not is_instance_valid(_controller):
 		return ""
@@ -498,7 +463,7 @@ func chamber_text(chamber: int) -> String:
 
 
 ## Task 30: the icon a chamber wears (ChamberIcon's id: the module's, or
-## &"cursed", &"empty", &"sealed"); &"" for the letters (the old look, a
+## &"empty"); &"" for the letters (the old look, a
 ## module with no icon, a trophy).
 func chamber_icon(chamber: int) -> StringName:
 	if not is_instance_valid(_controller) or not (dial_look or is_framed()):
@@ -517,14 +482,13 @@ func _draw_icon_of(canvas: CanvasItem, chamber: int, centre: Vector2, diameter: 
 	if chamber_icon(chamber) == &"":
 		return false
 	var kind := dial_kind(chamber)
-	var special := kind == ChamberIcon.EMPTY or kind == ChamberIcon.SEALED
-	var size := diameter * (ICON_SHARE_SPECIAL if special else ICON_SHARE)
+	var size := diameter * (ICON_SHARE_SPECIAL if kind == ChamberIcon.EMPTY else ICON_SHARE)
 	if is_jammed():
 		var texture := ChamberIcon.texture_of(chamber_icon(chamber), true)
 		ChamberIcon.draw_icon(canvas, texture, centre, size, COLOR_JAMMED_RIM)
 		return texture != null
 	var glow := ICON_GLOW_HAMMER if chamber == highlighted_chamber() else ICON_GLOW
-	return ChamberIcon.draw_chamber(canvas, kind, _controller.drum.module_at(chamber), centre, size, _icon_clock, glow, on_teal)
+	return ChamberIcon.draw_chamber(canvas, kind, _controller.drum.module_at(chamber), centre, size, glow, on_teal)
 
 
 ## The chamber node, for layout checks: 0..6.
@@ -548,7 +512,7 @@ func is_framed() -> bool:
 
 
 ## The frame of a chamber of the rewards' drum: CardFrame.ACTIVE, PASSIVE,
-## ELITE (a boss's trophy, §8щ.4: a gear in cold white), CURSED, or &"empty" / &"sealed" (the cursed one with a lock).
+## ELITE (a boss's trophy, §8щ.4: a gear in cold white) or &"empty".
 func frame_of(chamber: int) -> StringName:
 	if not is_instance_valid(_controller):
 		return &"empty"
@@ -558,12 +522,6 @@ func frame_of(chamber: int) -> StringName:
 	if drum.is_passive_chamber(chamber):
 		return CardFrame.PASSIVE
 	return CardFrame.ACTIVE if drum.module_at(chamber) != ModuleDb.NONE else &"empty"
-
-
-## True while a glitch sits in the black chamber: it pulses. Never since §8яу.1
-## (task 50: no black chamber; its drawing is game-developer-3's to clear).
-func is_black_pulsing() -> bool:
-	return false
 
 
 ## True while the drum cannot be used for lack of enemies.
@@ -586,10 +544,9 @@ func is_flashing() -> bool:
 	return _flash_left > 0.0
 
 
-## The chances of the next shot as the widget writes them: "осечка 43 % · сбой
-## 14 %" over the whole drum (the glitch: a shot into the black chamber with a
-## glitch in it); under a visible hammer the truth about that chamber:
-## "осечка 100 %", "осечка 10 %" or "СБОЙ".
+## The chance of the next shot as the widget writes it: "осечка 43 %" over the
+## whole drum; under a visible hammer the truth about that chamber: "осечка
+## 100 %" or "осечка 10 %".
 func misfire_text() -> String:
 	if not is_instance_valid(_controller):
 		return ""
@@ -603,8 +560,7 @@ func misfire_text() -> String:
 
 
 ## Rules §8б.20: what the next shot of the rewards' drum is - «дальше: «Имя»»
-## (the short name), «дальше: осечка» (a passive one), «дальше: сбой» (the
-## opened cursed one).
+## (the short name) or «дальше: осечка» (a passive one).
 func next_text() -> String:
 	var drum := _controller.drum
 	var next := drum.shot_chamber(_controller.skip_empty())
@@ -622,13 +578,6 @@ func glowing_chamber() -> int:
 ## The colour of that glow: the colour of the outcome, as the caption has it.
 func glow_color() -> Color:
 	return _shot_color
-
-
-## How far the black chamber has recharged: 0 right after a glitch went off, 1
-## when a glitch is loaded (or nothing has started the recharge yet).
-## Always 1 since §8яу.1 (task 50: no black chamber, no recharge).
-func recharge_fill() -> float:
-	return 1.0
 
 
 func get_misfire_label() -> Label:
@@ -660,13 +609,6 @@ func _draw() -> void:
 		_draw_dial()
 	elif is_framed():
 		_draw_frames()
-	# The recharge of the black chamber: a thin arc that closes when the glitch is in.
-	var recharge := recharge_fill()
-	var black := _black()
-	if recharge < 1.0 and black >= 0 and black < _chamber_centers.size():
-		var at := _chamber_centers[black]
-		draw_arc(at, _dot * RECHARGE_ARC_SHARE, -PI / 2.0, -PI / 2.0 + TAU * recharge, 32,
-			COLOR_JAMMED_RIM if is_jammed() else COLOR_RECHARGE, RECHARGE_ARC_WIDTH, true)
 	var ring_radius := _radius * RING_SHARE
 	var width := maxf(_radius * RING_WIDTH_SHARE, 2.0)
 	draw_arc(_center, ring_radius, 0.0, TAU, 64, COLOR_RING_BACK, width, true)
@@ -678,8 +620,8 @@ func _draw() -> void:
 		draw_arc(_center, ring_radius, -PI / 2.0, -PI / 2.0 + TAU * fill, 64, color, line, true)
 
 
-## §8як.8: what a chamber is drawn as in the dial: &"active", &"passive",
-## &"empty", &"cursed" or &"sealed" (the cursed one with its lock).
+## §8як.8: what a chamber is drawn as in the dial: &"active", &"passive" or
+## &"empty".
 func dial_kind(chamber: int) -> StringName:
 	if not is_instance_valid(_controller):
 		return &"empty"
@@ -698,15 +640,12 @@ func _draw_dial() -> void:
 	var hammer := highlighted_chamber()
 	if hammer >= 0 and hammer < mini(_shown_count(), _chamber_centers.size()):
 		draw_arc(_chamber_centers[hammer], r + 5.0 * r / 15.0, 0.0, TAU, 40, Color(DIAL_TEAL, 0.45), 2.0, true)
-	var black := _black()
-	if is_black_pulsing() and black >= 0 and black < _boxes.size():
-		_boxes[black].bg_color = black_color()
 	_draw_dial_middle()
 
 
 ## §8як.8: a chamber's panel style as the mock-up's chamber: an active one a teal
-## disc rimmed teal, an empty one a smaller dark disc, the cursed one a rounded
-## square a little inside its panel, the passive one bare (its hexagon drawn).
+## disc rimmed teal, an empty one a smaller dark disc, the passive one bare (its
+## hexagon drawn).
 func _dial_box(box: StyleBoxFlat, chamber: int) -> void:
 	var r := _dot * 0.5
 	var jammed := is_jammed()
@@ -723,51 +662,34 @@ func _dial_box(box: StyleBoxFlat, chamber: int) -> void:
 			box.set_border_width_all(1)
 			box.set_expand_margin_all(-r * 0.14)
 			box.set_corner_radius_all(ceili(r * 0.86))
-		&"passive":
+		_:
 			box.bg_color = Color.TRANSPARENT
 			box.set_border_width_all(0)
-		_:
-			box.bg_color = COLOR_JAMMED if jammed else (black_color() if is_black_pulsing() else DIAL_CURSED)
-			box.border_color = COLOR_JAMMED_RIM if jammed else DIAL_CURSED_RIM
-			box.set_border_width_all(2)
-			box.set_expand_margin_all(-r * 0.1)
-			box.set_corner_radius_all(3)
 
 
-## §8як.8: drawn on a chamber's panel - the passive one's hexagon, the sealed one's lock.
+## Drawn on a chamber's panel: the dial's passive hexagon and icon (§8як.8);
+## the overclock's edge (§8яу.6) on the dial's and the old drum's (the rewards'
+## drum draws it round its frame, _draw_frames).
 func _draw_chamber(chamber: int) -> void:
-	if not dial_look or chamber >= _chambers.size():
+	if chamber >= _chambers.size() or (is_framed() and not dial_look):
 		return
 	var panel := _chambers[chamber]
 	var at := panel.size * 0.5
 	var r := minf(panel.size.x, panel.size.y) * 0.5
-	match dial_kind(chamber):
-		&"passive":
-			var jammed := is_jammed()
-			var points := PackedVector2Array()
-			for i in 6:
-				var angle := deg_to_rad(60.0 * i + 30.0)
-				points.append(at + Vector2(cos(angle), sin(angle)) * r)
-			panel.draw_colored_polygon(points, COLOR_JAMMED if jammed else DIAL_PASSIVE)
-			points.append(points[0])
-			panel.draw_polyline(points, COLOR_JAMMED_RIM if jammed else DIAL_PASSIVE_RIM, 1.6, true)
-		&"sealed":
-			if not _draw_icon_of(panel, chamber, at, r * 2.0, false):
-				_draw_dial_lock(panel, at + Vector2(0.0, 1.0), r / 9.0)
-			return
-	# Task 30: its icon over its disc, its nut, its square.
-	_draw_icon_of(panel, chamber, at, r * 2.0, dial_kind(chamber) == &"active")
-
-
-## The mock-up's lock: a body 8 x 6 (radius 1) and its shackle, pale violet.
-func _draw_dial_lock(item: CanvasItem, at: Vector2, s: float) -> void:
-	var body := StyleBoxFlat.new()
-	body.bg_color = DIAL_CURSED_RIM
-	body.set_corner_radius_all(maxi(roundi(s), 1))
-	item.draw_style_box(body, Rect2(at + Vector2(-4.0, -1.0) * s, Vector2(8.0, 6.0) * s))
-	item.draw_arc(at + Vector2(0.0, -3.0) * s, 2.6 * s, PI, TAU, 16, DIAL_CURSED_RIM, 1.4 * s, true)
-	item.draw_line(at + Vector2(-2.6, -3.0) * s, at + Vector2(-2.6, -1.0) * s, DIAL_CURSED_RIM, 1.4 * s, true)
-	item.draw_line(at + Vector2(2.6, -3.0) * s, at + Vector2(2.6, -1.0) * s, DIAL_CURSED_RIM, 1.4 * s, true)
+	if dial_look and dial_kind(chamber) == &"passive":
+		var jammed := is_jammed()
+		var points := PackedVector2Array()
+		for i in 6:
+			var angle := deg_to_rad(60.0 * i + 30.0)
+			points.append(at + Vector2(cos(angle), sin(angle)) * r)
+		panel.draw_colored_polygon(points, COLOR_JAMMED if jammed else DIAL_PASSIVE)
+		points.append(points[0])
+		panel.draw_polyline(points, COLOR_JAMMED_RIM if jammed else DIAL_PASSIVE_RIM, 1.6, true)
+	if is_overclocked(chamber):
+		OVERCLOCK.draw_edge(panel, at, r)
+	if dial_look:
+		# Task 30: its icon over its disc, its nut.
+		_draw_icon_of(panel, chamber, at, r * 2.0, dial_kind(chamber) == &"active")
 
 
 ## The middle as the mock-up's: «дальше» over the next's name (the rewards'
@@ -813,22 +735,13 @@ func _draw_frames() -> void:
 			&"empty":
 				draw_circle(at, half, COLOR_EMPTY)
 				draw_arc(at, half - 1.0, 0.0, TAU, 32, COLOR_RIM, 2.0, true)
-			&"sealed":
-				CardFrame.draw_frame(self, CardFrame.CURSED, at, half)
-				if not _draw_icon_of(self, chamber, at, half * 2.0, false):
-					_draw_lock(at, half)
-				continue
 			_:
 				CardFrame.draw_frame(self, frame, at, half)
+		# §8яу.6: a «перепрошитый» one's toothed ring round its frame.
+		if is_overclocked(chamber):
+			OVERCLOCK.draw_frame_edge(self, at, half)
 		# Task 30: its icon in its frame.
 		_draw_icon_of(self, chamber, at, half * 2.0, false)
-
-
-## A padlock over the sealed chamber: a body and its shackle.
-func _draw_lock(at: Vector2, half: float) -> void:
-	var body := Rect2(at + Vector2(-0.42, -0.05) * half, Vector2(0.84, 0.62) * half)
-	draw_rect(body, COLOR_LOCK)
-	draw_arc(at + Vector2(0.0, -0.05) * half, 0.28 * half, PI, TAU, 16, COLOR_LOCK, maxf(half * 0.12, 2.0), true)
 
 
 func _layout() -> void:
@@ -876,7 +789,7 @@ func _place_chambers() -> void:
 		_chamber_centers.append(_center + Vector2(cos(angle), sin(angle)) * orbit)
 		panel.position = _chamber_centers[chamber] - Vector2(dot, dot) / 2.0
 		panel.size = Vector2(dot, dot)
-		_boxes[chamber].set_corner_radius_all(ceili(dot / 2.0) if is_round(chamber) or is_framed() else 0)
+		_boxes[chamber].set_corner_radius_all(ceili(dot / 2.0))
 
 
 ## The chambers shown: the bound drum's count, 7 before one is bound.
@@ -908,22 +821,15 @@ func _top_now() -> int:
 	return _controller.drum.hammer
 
 
-## The black (cursed) chamber of the drum shown: none since §8яу.1 (task 50), -1.
-func _black() -> int:
-	return -1
-
-
 func _rim_color(chamber: int) -> Color:
 	if is_jammed():
 		return COLOR_JAMMED_RIM
-	if chamber == _black():
-		return COLOR_BLACK_RIM
 	return category_color(chamber) if _category_of(chamber) != &"" else COLOR_RIM
 
 
 ## The category of the module in a chamber; empty when there is none.
 func _category_of(chamber: int) -> StringName:
-	if chamber == _black() or not is_instance_valid(_controller):
+	if not is_instance_valid(_controller):
 		return &""
 	var def := ModuleDb.get_def(_controller.drum.module_at(chamber))
 	return def.category if def != null else &""
@@ -968,3 +874,20 @@ func _on_drum_fired(result: Dictionary) -> void:
 	_shot_left = SHOT_FLASH_SEC
 	_shot_color = ShotCaption.color_of(result.get("outcome", &""))
 	queue_redraw()
+
+
+# --- shims: QA's test_qa_hud and test_qa_colors read these of the cursed chamber
+# (gone by §8яу.1, task 50); nothing draws them. Out with those tests' lines.
+const COLOR_RECHARGE := Color(Palette.GLITCH, 0.85)
+
+
+func black_color() -> Color:
+	return Palette.GLITCH_DEEP
+
+
+func is_black_pulsing() -> bool:
+	return false
+
+
+func recharge_fill() -> float:
+	return 1.0

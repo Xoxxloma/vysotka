@@ -1,6 +1,6 @@
 ## Rules §8яу.32 (task 50; the critic's 50b, the author: «сразу делай»): the look the
-## two long-range chambers share - «Рельса» (rail_look.gd) and «Гарпун»
-## (harpoon_look.gd). Their colour is amber, the technics' (art bible §2.7; the
+## two long-range chambers share - «Гиперболоид» (rail_look.gd; «Рельса» in
+## the rules) and «Гарпун» (harpoon_look.gd). Their colour is amber, the technics' (art bible §2.7; the
 ## amber family of §8яб.8): the author took it on the critic's sketch («тонкий
 ## янтарный луч с ярким ядром», «янтарный трос с крюком» - «сразу делай»), so
 ## §8яд.5в's monochrome stays the other chambers'. The amber sits under the three's

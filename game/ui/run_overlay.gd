@@ -607,6 +607,8 @@ func _on_card_chosen(_index: int, id: StringName) -> void:
 func _on_augment_offered(ids: Array[StringName]) -> void:
 	var shown: Array[Dictionary] = []
 	var trophies := false
+	# §8яу.5-6 (task 50): the cards drawn «перепрошитыми» - violet.
+	var hot: Array[StringName] = _director.offered_overclocked() if _director != null else ([] as Array[StringName])
 	for id in ids:
 		var def := ModuleDb.get_def(id)
 		var passive := def != null and def.passive
@@ -615,6 +617,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 			"title": def.title if def != null else String(id), "line": ModuleDb.augment_line(id),
 			# Rules §8ц.8: the house's guard against this module - a grey line.
 			"guard": install_screen.guard_line(id) if install_screen != null else "",
+			"overclocked": hot.has(id),
 		}
 		# Rules §8щ.4: a boss's trophy - its gear in cold white, «трофей · …».
 		if ModuleDb.is_trophy(id):
