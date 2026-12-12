@@ -1,15 +1,24 @@
-"""Balance model of «Высотка» (tasks 44.4-44.6): the run's cards, the shelter's shop and the
+"""Balance model of «Высотка» (tasks 44.4-44.6, 50): the run's cards, the shelter's shop and the
 scrap economy in one table, to turn the difficulty curve with one script.
 
-Run:  .venv/Scripts/python.exe -I tools/balance_model.py [roles|shop|milestones|walls|all] [--current]
-      --current: the shop as docs/catalog.md has it now; else the critic's 44.6 proposal.
+Run:  .venv/Scripts/python.exe -X utf8 -I tools/balance_model.py
+          [roles|shop|milestones|walls|q|psychosis|overclock|rarity|all] [--current] [--before50]
+      --current: the shop as docs/catalog.md had it before 44.6; else the critic's 44.6 proposal.
+      --before50: the milestones as before task 50 (the cursed chamber, no rarity, three styles' scrap).
 
 What it is: a plain model, not a simulation. A card's or a purchase's worth is its gain in a
 style's damage a second times its gain in effective health («сила» = DPS x EHP), against the
 hero with nothing, in a fight built from the author's logs (task 44, .logs/lead/t44). Every
 number is a named constant with its source; the assumptions (how often a style dashes, how
 long it stands, ...) are in STYLES. Card numbers are «в игре» (upgrade/power 1.5).
+
+Task 50 (design §8яу; the critic's .logs/critic/t50, t50b): the fourth style «Псих» (his cards read
+psychosis over the floor, PO), overclocked implants (damage x1.5, area x1.25, +10 psychosis a shot),
+no cursed chamber, Q (a spin that fires a random loaded chamber), the floor's cap 50, «in a
+breakdown the drum is silent», rarity of upgrades (x1 / x1.5 / x2, soft ladders for roles 2 and 7).
+Psychosis through a tier is a small simulation (psychosis_run); the rest stays the plain model.
 """
+import random
 import sys
 
 # --- the game (code) -----------------------------------------------------------------
@@ -33,7 +42,26 @@ STYLES = {
     "T": dict(name="Тяжеловес", h=1.0, dash=1 / 3.5, strike=1 / 3.0, hits=2.5, stand=0.5, far=0.0),
     "L": dict(name="Ловкач", h=1.0, dash=1 / 2.5, strike=1 / 6.0, hits=1.5, stand=0.1, far=0.0),
     "S": dict(name="Стрелок", h=0.7, dash=1 / 3.5, strike=1 / 6.0, hits=1.5, stand=0.2, far=0.5),
+    "P": dict(name="Псих", h=1.0, dash=1 / 3.0, strike=1 / 4.0, hits=2.0, stand=0.3, far=0.0),   # task 50
 }
+
+# --- task 50 (design §8яу; .logs/critic/t50/50_balance.md) -------------------------------
+PO = 30.0              # psychosis over the floor the Psych's cards read (t50 psy_sim: 25-33 tier 1, 15-26 tier 2)
+RUNG_X = 1.3           # «Белая горячка» (psy/rung): the Psych's cards read it x1.3
+BREAK_EVERY = 60.0     # the Psych's breakdown every 60 s of fight (35-120 s by pace)
+SCREEN = 5.0           # enemies on screen at a breakdown («Срыв по заказу»)
+OC_DMG, OC_AREA = 1.5, 1.25           # overclock/damage, overclock/area
+OC_SHOT = 10.0         # psychosis/overclock_shot
+FLOOR_MAX = 50.0       # psychosis/floor_max (the author: 50 for a test)
+BREAK_SEC = 5.0        # psychosis/breakdown_sec; with psychosis/break_silent 1 the drum is silent that long
+SCRAP_PSY = (1.0, 1.25, 1.5)          # the room's scrap at 0-39 / 40-69 / 70+ (scrap/psychosis_40, _70; were 1.5, 2)
+E40, E70 = 0.13, 0.35  # extra enemies (phantoms) at 40-69 and 70+ (his rooms, t50 runs_phantoms)
+PSY_BANDS = {1: (0.61, 0.29, 0.11), 2: (0.25, 0.43, 0.32)}   # the Psych's fight at 0-39 / 40-69 / 70+ by tier:
+                                      # psychosis_table, the author's pace x1.5, 2 of 3 overclocked, no ampoule
+NO_CURSED = {"rooms": 0.15, "trio": 0.12, "brigade": 0.12}   # the cursed shot's share of his power (t50 runs_cursed)
+SCRAP_PSY_SHARE = {1: 0.15, 2: 0.20}  # the psychosis multiplier's share of his room scrap: gone for a clean style
+TRIO_HP = 2700.0 / 3000.0             # boss/hp 3000 -> 2700
+AUTHOR_SHOT = (18.9, 28.4)            # his shot every N s in rooms / at bosses (t50 runs_pace)
 
 
 def fresh(style):
@@ -146,12 +174,67 @@ CARDS = {
     "recuperator": ("S", 8, 1, [("charge", "+", 0.45)]),
     "heavy_hand": ("T", 0, 1, [("third_x", "=", 2.0)]),
     "second_wind": ("L", 0, 1, [("crit_x", "=", 3.0)]),
-    "belt": ("S", 0, 1, [("drum_k", "*", 0.8)]),
+    # task 50: belt/reload 0.8 -> 0.9; passives never drawn - +18 % shots a charge against Q and RMB on a
+    # drum of the author's mix (t50 q_drum: AAP +20 %, AAAPP +22 % over the hybrid), counted as drum_bank
+    "belt": ("S", 0, 1, [("drum_k", "*", 0.9), ("drum_bank", "+", 0.18)]),
     "serum": ("N", "N", 2, [("hp", "+", 38.0)]),
     "nanorem": ("N", "N", 2, [("heal", "+", 30.0)]),
     "thrust": ("N", "N", 2, [("dodge", "+", 0.03)]),
 }
 STEP_AT = 3   # the step comes with the third card of a style
+
+
+def psych_cards(po=PO, brk=BREAK_EVERY):
+    """Task 50, §8яу.18: the Psych's 8 upgrades and his rung at psychosis over the floor `po`, a
+    breakdown every `brk` s of fight (t50 50_balance.md, finding 16)."""
+    share40 = 0.6         # his fight at 40+ (psy_sim, his style rides high)
+    return {
+        "nobrakes2": ("P", 1, 2, [("fist_dmg", "+", 0.03 / 4 * po)]),                 # «Без тормозов»: +3 % a 4 over
+        "n7": ("P", 2, 2, [("tempo", "*", 1 + 0.01 * po)]),                           # «Препарат Н-7»: +1 % a 1 over
+        "overload": ("P", 3, 2, [("drum_targets", "*", 1 + (OC_DMG * OC_AREA - 1) / 3)]),   # «Перегрузка»: 1 of 3 overclocked
+        "sweep": ("P", 4, 1, [("fist_targets", "*", 1 + 0.016 * po)]),               # «Размах»: reach and arc
+        "comedown": ("P", 5, 1, [("fist_dmg", "+", 1.0 * 6 / (brk + 5)), ("", "cut", 0.5 * 6 / (brk + 5))]),   # «Отходняк»
+        "haze": ("P", 6, 1, [("dodge", "+", 0.13 * share40)]),                         # «Морок»
+        "numb": ("P", 7, 1, [("", "cut", min(0.03 / 4 * po, 0.6))]),                  # «Не чувствует боли»
+        "on_demand": ("P", 8, 1, [("extra", "+", 100 * SCREEN / max(brk + 5, 30.0 + 5))]),   # «Срыв по заказу», once in 30 s
+        "white_heat": ("P", 0, 1, []),                                                 # «Белая горячка»: RUNG_X on the cards above
+    }
+
+
+CARDS.update(psych_cards())
+RUNGS = {"T": "heavy_hand", "L": "second_wind", "S": "belt", "P": "white_heat"}
+
+# --- rarity (task 50, §8яу.25-27) -----------------------------------------------------------
+NO_RARITY = {"synapse", "clip", "second_swing", "heavy_hand", "second_wind", "belt", "white_heat", "overload",
+             "opening", "tsiatim", "bolt", "recuperator"}       # whole numbers, «always a crit», the rungs, the Стрелок's drum pace
+SOFT = {7: {1.0: 1.0, 1.5: 1.15, 2.0: 1.25}, 2: {1.0: 1.0, 1.5: 1.25, 2.0: 1.5}}   # defence (the -66 % rule), pace
+RARITY_W = {1: {1.0: 0.80, 1.5: 0.17, 2.0: 0.03}, 2: {1.0: 0.60, 1.5: 0.30, 2.0: 0.10}}   # upgrade/rarity weights by tier
+
+
+def rarity_k(card, level):
+    """level 1 / 1.5 / 2 (common, rare, special) -> what the card's gain is multiplied by."""
+    if card in NO_RARITY or card not in CARDS:
+        return 1.0
+    role = CARDS[card][1]
+    return SOFT[role][level] if role in SOFT else level
+
+
+def expected_k(card, tier):
+    return sum(w * rarity_k(card, lv) for lv, w in RARITY_W[tier].items())
+
+
+def scaled(effects, k):
+    out = []
+    for key, op, v in effects:
+        if op == "+":
+            out.append((key, op, v * k))
+        elif op == "*":
+            out.append((key, op, 1 + (v - 1) * k))
+        elif op == "cut":
+            out.append((key, op, min(v * k, 0.9)))
+        else:
+            out.append((key, op, v))
+    return out
 
 # --- the shop -------------------------------------------------------------------------
 # id: (style, role, tier, [(price, effects), ...]). SHOP_CURRENT is docs/catalog.md now; SHOP is the
@@ -190,8 +273,13 @@ SHOP = dict(NEUTRAL, **{
     "series": ("T", "охват", 2, _steps([270], [[("third_targets", "*", 180 / 110)]])),
     "long_dash": ("L", "охват", 1, _steps([65, 105], [[("dodge", "+", 0.03)]] * 2)),
     "sight": ("S", "охват", 2, _steps([320], [[("drum_targets", "*", 1.10 ** 2)]])),
+    # task 50, §8яу.21: the Psych's lines read psychosis over the floor; at PO 30 equal to the others' by role
+    "neuro": ("P", "урон", 1, _steps([50, 80, 180], [[("fist_dmg", "+", PO / 3 / 100)], [("fist_dmg", "+", PO / 6 / 100)],
+                                                      [("fist_dmg", "+", PO / 6 / 100)]])),
+    "stimulant": ("P", "темп", 1, _steps([65, 95, 215], [[("tempo", "*", 1 + PO / 5 / 100)]] * 3)),
+    "frenzy": ("P", "охват", 2, _steps([165], [[("third_targets", "*", 1 + 0.6 * (180 / 110 - 1))]])),
 })
-UNLOCKS = {"kerosene": ("T", 150, 1), "decoy": ("L", 150, 1), "discharger": ("S", 410, 2)}
+UNLOCKS = {"kerosene": ("T", 150, 1), "decoy": ("L", 150, 1), "discharger": ("S", 410, 2), "white_noise": ("P", 150, 1)}
 
 # --- the economy (44.4: the author's scrap a run by where it ended) -----------------------
 INCOME = {"t1_death": 60, "trio_loss": 161, "t2_death": 290, "brigade_loss": 403}  # §8б.17 boss phases (58177954): +36 a lost Trio (his phases 2-3), +75 a won one, +38 a lost Brigade
@@ -225,7 +313,7 @@ def buy_meta(style, scrap, tier_open):
     while True:
         best = None
         for k, (st, role, tier, steps) in SHOP.items():
-            if tier > tier_open or owned[k] >= len(steps):
+            if tier > tier_open or owned[k] >= len(steps) or (st == "P" and style != "P"):   # psychosis over the floor: only his
                 continue
             price, eff = steps[owned[k]]
             if price > scrap:
@@ -246,6 +334,7 @@ PRIORITY = {
     "T": ["karepin", "damper", "windup", "hammer", "karepin", "damper", "tumbler", "windup", "payback", "second_swing", "hydraulics"],
     "L": ["keen_eye", "reflex", "opening", "dodge", "keen_eye", "tupolin", "reflex", "dodge", "hard_landing", "synapse", "chronotrail", "synapse"],
     "S": ["tsiatim", "caliber", "recuperator", "cover", "tsiatim", "long_range", "caliber", "bolt", "cover", "clip", "recoil"],
+    "P": ["nobrakes2", "overload", "numb", "n7", "nobrakes2", "on_demand", "n7", "overload", "sweep", "comedown", "haze"],
 }
 
 
@@ -266,14 +355,18 @@ def style_cards(style, picks):
         out.append(queue.pop(0))
         n_style += 1
         if n_style == STEP_AT:
-            out.append({"T": "heavy_hand", "L": "second_wind", "S": "belt"}[style])
+            out.append(RUNGS[style])
     return out
 
 
-def card_effects(cards):
+def card_effects(cards, rarity=False):
+    """The cards' effects; with «Белая горячка» the Psych's cards read psychosis over the floor x RUNG_X;
+    rarity: each card x its expected rarity by the tier of its pick (picks 1-6 on tier 1)."""
+    psych = psych_cards(PO * RUNG_X) if "white_heat" in cards else {}
     eff = []
-    for k in cards:
-        eff += CARDS[k][3]
+    for i, k in enumerate(cards):
+        e = psych[k][3] if k in psych else CARDS[k][3]
+        eff += scaled(e, expected_k(k, 1 if i < 6 else 2)) if rarity else e
     return eff
 
 
@@ -295,6 +388,8 @@ def shop_table():
     rows = {}
     for k, (st, role, tier, steps) in SHOP.items():
         styles = [st] if st in STYLES else list(STYLES)
+        if st == "N":
+            styles = [x for x in STYLES if x != "P"] + ["P"]
         price = sum(p for p, _ in steps)
         eff = [e for _, effs in steps for e in effs]
         for s in styles:
@@ -304,13 +399,41 @@ def shop_table():
         print(f"  {st} {role:9} {items[0][1]:12} {items[0][3]:5} лома | {cells}")
 
 
+BEFORE50 = False     # --before50: the cursed chamber still in, no rarity, the old scrap
+
+
+def income(style, run):
+    """Task 50: scrap before `run` - a clean style loses the psychosis multiplier's share of the room
+    scrap (SCRAP_PSY_SHARE), the Psych gets his own (PSY_BANDS x SCRAP_PSY). Boss phases stay."""
+    if BEFORE50:
+        return scrap_before(run)
+    boss = {"t1_death": 0, "trio_loss": 36, "t2_death": 75, "brigade_loss": 75 + 38}
+    total = 0.0
+    for o in (PATH + ["brigade_loss"] * 40)[:run - 1]:
+        tier = 2 if o in ("t2_death", "brigade_loss") else 1
+        clean = (INCOME[o] - boss[o]) * (1 - SCRAP_PSY_SHARE[tier])
+        mult = sum(b * m for b, m in zip(PSY_BANDS[tier], SCRAP_PSY)) if style == "P" else 1.0
+        total += boss[o] + clean * mult
+    return total
+
+
 def style_power(style, run, picks, profile):
-    owned, meta = buy_meta(style, scrap_before(run), 2 if run > TRIO_WON_BY else 1)
-    return power(apply(fresh(style), meta + card_effects(style_cards(style, picks))), profile)
+    owned, meta = buy_meta(style, income(style, run), 2 if run > TRIO_WON_BY else 1)
+    p = power(apply(fresh(style), meta + card_effects(style_cards(style, picks), rarity=not BEFORE50)), profile)
+    if BEFORE50:
+        return p
+    p /= 1 + NO_CURSED[profile]                       # the cursed chamber is gone (§8яу.1)
+    if profile == "trio":
+        p /= TRIO_HP                                   # boss/hp 2700: the wall is 10 % lower
+    if style == "P":
+        bands = PSY_BANDS[1 if picks <= 6 else 2]
+        p /= 1 + E40 * bands[1] + E70 * bands[2]        # the price of his bands: phantoms
+    return p
 
 
 def milestones_table():
-    print("Вехи: сила стиля (мета по выгоде, карты ведущего стиля) против стены среднего игрока")
+    print("Вехи: сила стиля (мета по выгоде, карты ведущего стиля) против стены среднего игрока"
+          + (" — до задания 50" if BEFORE50 else " — пакет 50: без проклятой, редкость, Трёхликая 2700, лом за психоз только у Психа"))
     walls = author_walls(quiet=True)
     for run, wall, picks, profile in MILESTONES:
         powers = [style_power(s, run, picks, profile) for s in STYLES]
@@ -320,8 +443,175 @@ def milestones_table():
         first = [next((r for r in range(1, 30) if style_power(s, r, picks, profile) >= need), 99) for s in STYLES]
         lo, hi = TARGETS[wall]
         cells = " ".join(f"{s} {p:5.2f}" for s, p in zip(STYLES, powers))
-        print(f"  забег {run:2} · {wall:18} · лом {scrap_before(run):4} · {cells} · разброс ±{spread:4.1f} % · стена {need:4.2f}"
+        print(f"  забег {run:2} · {wall:18} · лом {income('T', run):4.0f} · {cells} · разброс ±{spread:4.1f} % · стена {need:4.2f}"
               f" · первый забег {'/'.join(map(str, first))} (цель {lo}-{hi})")
+
+
+# --- task 50: Q, psychosis through a tier, overclock, rarity -------------------------------
+def drum_shots(drum, strategy, charges=40000, seed=7):
+    """Shots, overclocked shots and misfires a charge (§8яу.12). drum: A active, O overclocked,
+    P passive. rmb - RMB in order; q - Q only (a random loaded chamber); hybrid - RMB on a firing
+    chamber, Q on a passive; belt - «Лента» (a random firing chamber, RMB or Q)."""
+    rng = random.Random(seed)
+    n, hammer = len(drum), 0
+    shots = oc = mis = strikes = 0
+    for _ in range(charges):
+        firing = drum[hammer] in "AO"
+        if strategy == "rmb" or (strategy == "hybrid" and firing):
+            pick = hammer
+            strikes += 1
+        elif strategy == "belt":
+            pick = rng.choice([i for i, c in enumerate(drum) if c in "AO"])
+            strikes += 1
+        else:
+            pick = rng.randrange(n)
+        if drum[pick] in "AO":
+            shots += 1
+            oc += drum[pick] == "O"
+        else:
+            mis += 1
+        hammer = (pick + 1) % n
+    return dict(shots=shots / charges, oc=oc / charges, mis=mis / charges, strikes=strikes / charges)
+
+
+def q_table():
+    print("Q (§8яу.12): выстрелов на заряд и урон заряда (выстрел 75, сильный удар с зарядом 30, после осечки 18)")
+    for drum in ("AAP", "AP", "AAAPP", "AAPPP", "AOP", "AAOPP"):
+        cells = []
+        for strat in ("rmb", "q", "hybrid", "belt"):
+            r = drum_shots(drum, strat)
+            fire_strikes = r["strikes"] - (r["mis"] if strat == "rmb" else 0)
+            dmg = r["shots"] * SHOT_DMG * SHOT_TARGETS + fire_strikes * 30 + (r["mis"] * 18 if strat == "rmb" else 0)
+            cells.append(f"{strat} {r['shots']:.2f} · {dmg:3.0f}")
+        print(f"  {drum:6} " + " | ".join(cells))
+
+
+def psychosis_run(tier, every, f, policy="guard70", floor=0.0, floor_max=FLOOR_MAX, seed=1):
+    """Psychosis through a tier (§8яу.4, .8, .9): 4 rooms, a rest, 4 rooms, a rest, the boss; a shot
+    every `every` = (rooms, boss) s, overclocked with probability f, +OC_SHOT; at 100 a breakdown
+    (BREAK_SEC, then to the floor, floor +10 no higher than floor_max); policy guard70 - the ampoule
+    at 70 (floor +5), ride - none. Out: time at 0-39/40-69/70+ (a breakdown counts as 70+), breakdowns,
+    the floor, psychosis over the floor on average, the rooms' scrap multiplier, fight seconds."""
+    rng = random.Random(seed)
+    room_sec, boss_sec = (34.0, 110.0) if tier == 1 else (62.0, 150.0)     # his rooms and boss fights (t50 psy_sim)
+    dt = 0.25
+    floor = max(floor, 0.0 if tier == 1 else 10.0)
+    psy, ampoules, brk_left = floor, 1, 0.0
+    band, over, total, breaks, scrap = [0.0, 0.0, 0.0], 0.0, 0.0, 0, []
+    for part in ["room"] * 4 + ["rest"] + ["room"] * 4 + ["rest", "boss"]:
+        if part == "rest":
+            psy = floor
+            continue
+        rate = 1.0 / (every[0] if part == "room" else every[1])
+        t = 0.0
+        while t < (room_sec if part == "room" else boss_sec):
+            if brk_left > 0:
+                brk_left -= dt
+                psy = floor if brk_left <= 0 else psy
+            else:
+                if rng.random() < rate * dt and rng.random() < f:
+                    psy = min(psy + OC_SHOT, 100.0)
+                if psy >= 70 and policy == "guard70" and ampoules > 0:
+                    ampoules, floor = ampoules - 1, max(floor, min(floor_max, floor + 5))
+                    psy = floor
+                elif psy >= 100:
+                    breaks, floor, brk_left = breaks + 1, max(floor, min(floor_max, floor + 10)), BREAK_SEC
+            band[2 if brk_left > 0 or psy >= 70 else (1 if psy >= 40 else 0)] += dt
+            over += 0.0 if brk_left > 0 else max(psy - floor, 0.0) * dt
+            total += dt
+            t += dt
+        if part == "room":
+            scrap.append(SCRAP_PSY[2 if psy >= 70 else (1 if psy >= 40 else 0)])
+    return dict(band=[b / total for b in band], breaks=breaks, floor=floor, over=over / total,
+                scrap=sum(scrap) / len(scrap), fight=total)
+
+
+def psychosis_avg(tier, every, f, policy="guard70", floor=0.0, floor_max=FLOOR_MAX, runs=80):
+    acc = dict(band=[0.0, 0.0, 0.0], breaks=0.0, floor=0.0, over=0.0, scrap=0.0, fight=0.0)
+    for seed in range(runs):
+        r = psychosis_run(tier, every, f, policy, floor, floor_max, seed)
+        acc["band"] = [a + b / runs for a, b in zip(acc["band"], r["band"])]
+        for k in ("breaks", "floor", "over", "scrap", "fight"):
+            acc[k] += r[k] / runs
+    return acc
+
+
+def psychosis_table():
+    print(f"Психоз по ярусам (§8яу): +{OC_SHOT:.0f} за разогнанный выстрел, потолок дна {FLOOR_MAX:.0f}; доля боя 0-39/40-69/70+, срывов, дно, над дном, лом комнат")
+    model = {1: (3.0, 2.6), 2: (2.2, 2.0)}
+    author = {1: (AUTHOR_SHOT[0] / 1.5, AUTHOR_SHOT[1] / 1.5), 2: (AUTHOR_SHOT[0] / 1.5, AUTHOR_SHOT[1] / 1.5)}
+    for pace, every in (("модель", model), ("автор ×1,5", author)):
+        for f, fname in ((1 / 3, "1 из 3"), (2 / 3, "2 из 3"), (1.0, "все")):
+            for policy in ("guard70", "ride"):
+                a1 = psychosis_avg(1, every[1], f, policy)
+                a2 = psychosis_avg(2, every[2], f, policy, floor=a1["floor"])
+                cells = []
+                for a in (a1, a2):
+                    b = a["band"]
+                    cells.append(f"{100*b[0]:3.0f}/{100*b[1]:3.0f}/{100*b[2]:3.0f} % · срывов {a['breaks']:4.1f} · дно {a['floor']:4.1f}"
+                                 f" · над дном {a['over']:4.1f} · лом ×{a['scrap']:.2f}")
+                print(f"  {pace:10} {fname:6} {policy:7} | я1 {cells[0]} | я2 {cells[1]}")
+
+
+def drum_share(style, picks):
+    s = apply(fresh(style), card_effects(style_cards(style, picks)))
+    t, _ = drum_interval(s)
+    drum = SHOT_DMG * s["drum_targets"] * (1 + s["drum_dmg"]) * (1 + s["drum_bank"]) / t
+    return drum / dps(s), t
+
+
+def overclock_table():
+    """§8яу.3-9: overclock without the Psych's cards - its gain against the price of psychosis (more
+    enemies), and with the rule «in a breakdown the drum is silent» (§8яу.9)."""
+    oc_m = OC_DMG * OC_AREA
+    print(f"Разгон без карт Психа (выстрел ×{oc_m:.2f}, +{OC_SHOT:.0f} психоза): сила против той же сборки; [в срыве барабан молчит]")
+    for pace in ("модель", "автор ×1,5"):
+        for f, fname in ((1 / 3, "1 из 3"), (2 / 3, "2 из 3"), (1.0, "все")):
+            cells = {1: [], 2: []}
+            floor = {}
+            for st in ("T", "L", "S"):
+                for tier, picks in ((1, 6), (2, 10)):
+                    share, t = drum_share(st, picks)
+                    spc = 1.0 if st == "S" and picks >= 4 else 0.83
+                    if pace == "модель":
+                        every = (t / spc, t / spc * 1.15)
+                    else:
+                        every = (AUTHOR_SHOT[0] / 1.5 * t / 3.0, AUTHOR_SHOT[1] / 1.5 * t / 3.0)
+                        share *= 0.42       # his drum: 16 % of damage against the model's ~38 %
+                    a = psychosis_avg(tier, every, f, floor=floor.get(st, 0.0), runs=40)
+                    floor[st] = a["floor"]
+                    cost = 1 + E40 * a["band"][1] + E70 * a["band"][2]
+                    brk = a["breaks"] * BREAK_SEC / a["fight"]
+                    gain = 1 + share * (oc_m - 1) * f
+                    silent = (1 + share * ((oc_m - 1) * f - brk * (1 + (oc_m - 1) * f))) / cost
+                    cells[tier].append(f"{st} {100*(gain/cost-1):+5.1f} % [{100*(silent-1):+5.1f} %]")
+            for tier in (1, 2):
+                print(f"  {pace:10} {fname:6} ярус {tier}: " + " | ".join(cells[tier]))
+
+
+def psych_table():
+    print("Псих (§8яу.18): вклад карты при психозе над дном 15 / 30 / 45 и срыве раз в 22 / 60 / 120 с, %")
+    for k in ("nobrakes2", "n7", "overload", "sweep", "comedown", "haze", "numb", "on_demand"):
+        cells = [f"{100*value('P', psych_cards(po, brk)[k][3]):5.1f}" for po, brk in ((15, 22), (30, 60), (45, 120))]
+        print(f"  роль {CARDS[k][1]} {k:10} " + " / ".join(cells))
+    three = ["nobrakes2", "numb", "n7"]
+    p0 = power(apply(fresh("P"), card_effects(three)))
+    p1 = power(apply(fresh("P"), card_effects(three + ["white_heat"])))
+    print(f"  ступень «Белая горячка» ×{RUNG_X}: +{100*(p1/p0-1):.1f} % к трём картам стиля")
+
+
+def rarity_table():
+    print("Редкость (§8яу.25-27): ожидаемый множитель карты по ярусу; предел выстрела Стрелка и защиты")
+    for tier in (1, 2):
+        print(f"  ярус {tier}: обычная карта ×{expected_k('karepin', tier):.3f}, темп ×{expected_k('reflex', tier):.3f}, защита ×{expected_k('damper', tier):.3f}")
+    full = ["tsiatim", "caliber", "recuperator", "belt", "tsiatim", "long_range", "caliber", "bolt", "cover", "clip", "recoil"]
+    for lv in (1.0, 1.5, 2.0):
+        eff = []
+        for k in full:
+            eff += scaled(CARDS[k][3], rarity_k(k, lv))
+        t, _ = drum_interval(apply(fresh("S"), [("drum_add", "+", -1.2)] + eff))
+        taken = (1 - min(0.23 * rarity_k("damper", lv), 0.9)) ** 2 * 0.84 * 0.8
+        print(f"  все карты уровня ×{lv}: выстрел Стрелка раз в {t:.2f} с (правило ≥0,9 с); «Демпфер» ×2 с метой и «Неваляшкой» — входящий ×{taken:.2f} (правило ≥×0,34)")
 
 
 def author_walls(quiet=False):
@@ -349,6 +639,9 @@ if __name__ == "__main__":
         SHOP.clear()
         SHOP.update(SHOP_CURRENT)
         sys.argv.remove("--current")
+    if "--before50" in sys.argv:
+        BEFORE50 = True
+        sys.argv.remove("--before50")
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     if what in ("roles", "all"):
         roles_table()
@@ -358,3 +651,13 @@ if __name__ == "__main__":
         author_walls()
     if what in ("milestones", "all"):
         milestones_table()
+    if what in ("q", "all"):
+        q_table()
+    if what in ("psychosis", "all"):
+        psychosis_table()
+    if what in ("overclock", "all"):
+        overclock_table()
+    if what in ("psych", "all"):
+        psych_table()
+    if what in ("rarity", "all"):
+        rarity_table()
