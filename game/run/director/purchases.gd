@@ -75,7 +75,8 @@ func grant_upgrade(id: StringName) -> void:
 	if d.run == null:
 		return
 	d.run.upgrades[id] = int(d.run.upgrades.get(id, 0)) + 1
-	Upgrades.apply(d.run.upgrades)
+	d._rewards_part.add_rarity(id, Upgrades.RARITY.COMMON)  # §8яу.27: a gift with no choice, common.
+	Upgrades.apply(d.run.upgrades, d.run.rarities)
 	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
 	if id == &"overload" and is_instance_valid(d._drum):
 		Upgrades.PSYCH_CARDS.overload(d._drum.drum)
@@ -113,6 +114,7 @@ func reroll_upgrades() -> bool:
 		return false
 	d._rerolls_used += 1
 	d._upgrade_offer = ids
+	d._rewards_part.roll_rarity(ids)
 	d.upgrades_rerolled.emit(before, ids.duplicate(), d.rerolls_left())
 	d.upgrade_offered.emit(ids.duplicate())
 	return true
@@ -150,7 +152,10 @@ func swap_upgrade(id: StringName) -> bool:
 		d.run.upgrades[id] = times
 	else:
 		d.run.upgrades.erase(id)
-	Upgrades.apply(d.run.upgrades)
+	var levels: Array = d.run.rarities.get(id, [])
+	if not levels.is_empty():
+		levels.pop_back()
+	Upgrades.apply(d.run.upgrades, d.run.rarities)
 	d._swap_used = true
 	var given: Array[StringName] = [id]
 	var ids := Styles.draw_upgrades(d.run, d.run.rng(STREAM_SWAP + d.run.room), d._run_perks, given)
@@ -159,10 +164,49 @@ func swap_upgrade(id: StringName) -> bool:
 		return true
 	d._choosing = null
 	d._upgrade_offer = ids
+	d._rewards_part.roll_rarity(ids)
 	d._set_state(RunDirector.State.CHOOSE)
 	d.get_tree().paused = true
 	d.upgrade_offered.emit(ids.duplicate())
 	return true
+
+
+## «Модернизация» (§8яу.28): the taken cards it may raise now - one of a rarity with
+## a copy under «эталонная»; none when it is not due (RunState.refine_due).
+func refine_choices() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if d.run == null or not d.run.refine_due:
+		return out
+	for id: StringName in d.run.upgrades:
+		if int(d.run.upgrades[id]) > 0 and Upgrades.RARITY.has_rarity(id) and _lowest(id) < Upgrades.RARITY.SPECIAL:
+			out.append(id)
+	return out
+
+
+## Raises a copy of `id` (its lowest) a rarity step, «Модернизация» spent. False -
+## nothing changes - when it is not one of refine_choices().
+func refine_upgrade(id: StringName) -> bool:
+	if not refine_choices().has(id):
+		return false
+	var levels: Array = d.run.rarities.get(id, [])
+	while levels.size() < int(d.run.upgrades[id]):
+		levels.push_front(Upgrades.RARITY.COMMON)
+	var at := levels.find(_lowest(id))
+	levels[at] = int(levels[at]) + 1
+	d.run.rarities[id] = levels
+	d.run.refine_due = false
+	Upgrades.apply(d.run.upgrades, d.run.rarities)
+	return true
+
+
+func _lowest(id: StringName) -> int:
+	var levels: Array = d.run.rarities.get(id, [])
+	if levels.size() < int(d.run.upgrades.get(id, 0)):
+		return Upgrades.RARITY.COMMON
+	var low := Upgrades.RARITY.SPECIAL
+	for level: int in levels:
+		low = mini(low, level)
+	return low
 
 
 ## «Перестановка» (§8м.3, game-developer2's): in a rest room (and the one before

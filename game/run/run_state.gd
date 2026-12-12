@@ -54,6 +54,10 @@ var carried: Array[StringName] = []
 ## the tier cleared (an upgrade after every second), the augmentations of the
 ## elites taken (their containers opened, «В ЛОМ» too: §8б.7).
 var upgrades: Dictionary[StringName, int] = {}
+## Rules §8яу.25 (task 50): each taken copy's rarity, in order (id -> [0, 1, 2 ...]);
+## §8яу.28 «Модернизация» taken, its raise not given yet.
+var rarities: Dictionary = {}
+var refine_due: bool = false
 var fighting_cleared: int = 0
 var augments_taken: int = 0
 ## Rules §8т.4 (task 21): the workshops' roles the run has met (Tiers.NEW_ROLES:

@@ -15,6 +15,11 @@ const ROWS: Array[Dictionary] = [
 		"text": "лом за комнату +20%"},
 	{"id": &"request", "title": "Заявка", "style": &"", "times": 1,
 		"text": "следующие 2 выбора — по 2 карты ведущего стиля"},
+	# Rules §8яу.28 (task 50; the author's name for «Доработка»): one taken card a
+	# rarity step up, picked on the taken cards' screen as «Перемена»'s (the director's
+	# refine_choices / refine_upgrade; no rarity of its own).
+	{"id": &"refine", "title": "Модернизация", "style": &"", "times": 1,
+		"text": "одна взятая карта — на ступень редкости выше"},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).

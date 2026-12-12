@@ -104,6 +104,8 @@ signal head_start_given(ids: Array[StringName])
 signal upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], left: int)
 ## «Перемена» (§8л.13): an upgrade given up in a rest room for a choice of three.
 signal upgrade_swapped(id: StringName)
+## «Модернизация» (§8яу.28) taken: a taken card to raise (refine_choices, refine_upgrade).
+signal refine_due
 ## «Перестановка» (§8м.3): chambers `a` and `b` (0-based) traded what they held -
 ## `held_a` was in `a`, `held_b` in `b` (a module or augment id, &"" for nothing).
 signal chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName)
@@ -805,16 +807,19 @@ func is_rest_room() -> bool:
 	return _doors_part.is_rest_room()
 
 
-func swap_open() -> bool:
-	return _purchases_part.swap_open()
+func swap_open() -> bool: return _purchases_part.swap_open()
 
 
-func swap_choices() -> Array[StringName]:
-	return _purchases_part.swap_choices()
+func swap_choices() -> Array[StringName]: return _purchases_part.swap_choices()
 
 
-func swap_upgrade(id: StringName) -> bool:
-	return _purchases_part.swap_upgrade(id)
+func swap_upgrade(id: StringName) -> bool: return _purchases_part.swap_upgrade(id)
+
+
+func refine_choices() -> Array[StringName]: return _purchases_part.refine_choices()
+
+
+func refine_upgrade(id: StringName) -> bool: return _purchases_part.refine_upgrade(id)
 
 
 func reorder_open() -> bool:
@@ -1363,24 +1368,19 @@ func get_upgrade_pickups() -> Array[UpgradePickup]:
 	return _rewards_part.get_upgrade_pickups()
 
 
-func offered_upgrades() -> Array[StringName]:
-	return _rewards_part.offered_upgrades()
+func offered_upgrades() -> Array[StringName]: return _rewards_part.offered_upgrades()
 
 
-func taken_upgrades() -> Dictionary[StringName, int]:
-	return _rewards_part.taken_upgrades()
+func taken_upgrades() -> Dictionary[StringName, int]: return _rewards_part.taken_upgrades()
 
 
-func taken_text() -> String:
-	return _rewards_part.taken_text()
+func taken_text() -> String: return _rewards_part.taken_text()
 
 
-func take_upgrade(id: StringName) -> bool:
-	return _rewards_part.take_upgrade(id)
+func take_upgrade(id: StringName) -> bool: return _rewards_part.take_upgrade(id)
 
 
-func upgrade_spot(aim: Vector2) -> Vector2:
-	return _rewards_part.upgrade_spot(aim)
+func upgrade_spot(aim: Vector2) -> Vector2: return _rewards_part.upgrade_spot(aim)
 
 
 static func _seen(layout: RoomLayout, point: Vector2) -> bool:

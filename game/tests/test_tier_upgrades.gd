@@ -661,3 +661,33 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 		if node != boss and node.has_meta(Boss.TENANT_META):
 			node.queue_free()
 	return true
+
+
+## Rules §8яу.25-28 (task 50): a card taken at its offered rarity (RunState.rarities,
+## the gain on its knob); «Модернизация» raises a taken card a step on its screen
+## (refine_choices, refine_upgrade - the director's), once.
+func test_the_rarity_taken_and_the_refine() -> bool:
+	await _build()
+	_director.run.fighting_cleared = 1
+	await _enter(TierPlan.FIGHT)
+	await _clear()
+	var before := Tuning.f(&"fists/damage_scale", 1.0)
+	Upgrades.offer_rarity({Upgrades.KAREPIN: 1})
+	_director.set(&"_upgrade_offer", [Upgrades.KAREPIN] as Array[StringName])
+	_director.call(&"_set_state", RunDirector.State.CHOOSE)
+	check(_director.take_upgrade(Upgrades.KAREPIN), "control: «Карепин» taken")
+	check_eq(_director.run.rarities.get(Upgrades.KAREPIN), [1], "§8яу.25 taken «отлаженный»")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0) - before, 0.15 * 1.5, "its gain ×1.5 (power 1)", 0.001)
+	check(_director.refine_choices().is_empty(), "no «Модернизация» yet: nothing to raise")
+	var due := [0]
+	_director.refine_due.connect(func() -> void: due[0] += 1)
+	_director.set(&"_upgrade_offer", [&"refine"] as Array[StringName])
+	_director.call(&"_set_state", RunDirector.State.CHOOSE)
+	check(_director.take_upgrade(&"refine"), "control: «Модернизация» taken")
+	check_eq(due[0], 1, "§8яу.28 its screen due")
+	check_eq(_director.refine_choices(), [Upgrades.KAREPIN] as Array[StringName], "the taken cards of a rarity («Модернизация» itself none)")
+	check(_director.refine_upgrade(Upgrades.KAREPIN), "raised")
+	check_eq(_director.run.rarities.get(Upgrades.KAREPIN), [2], "§8яу.28 a step up: «эталонный»")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0) - before, 0.15 * 2.0, "its gain ×2", 0.001)
+	check(_director.refine_choices().is_empty() and not _director.refine_upgrade(Upgrades.KAREPIN), "once")
+	return true

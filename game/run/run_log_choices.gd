@@ -65,7 +65,9 @@ func _on_reward_taken(reward: StringName, amount: float) -> void:
 func _on_upgrade_offered(ids: Array[StringName]) -> void:
 	if l._tier.is_empty():
 		return
-	(l._tier["choices"] as Array).append(_choice_item("upgrade", ids))
+	var item := _choice_item("upgrade", ids)
+	item["rarity"] = ids.map(func(id: StringName) -> int: return Upgrades.offered_level(id))  # §8яу.33: each card's.
+	(l._tier["choices"] as Array).append(item)
 	l._choice_since = l._wall_now()
 
 

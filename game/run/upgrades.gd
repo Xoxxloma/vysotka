@@ -42,6 +42,10 @@ const CHRONOTRAIL := &"chronotrail"
 const HARD_LANDING := &"hard_landing"
 const DashUps := preload("res://run/dash_upgrades.gd")
 const PSYCH_CARDS := preload("res://run/cards/psych.gd")
+## Rules §8яу.25-30 (task 50): the cards' rarity (run/rarity.gd) - its factor on a
+## card's own knobs in powered(), the taken copies' (apply's `rarities`) or the
+## offered card's (line(), card() while a choice is open: offer_rarity()).
+const RARITY := preload("res://run/rarity.gd")
 ## In the order of the catalog.
 const ALL: Array[StringName] = [
 	SERUM, KAREPIN, SERVO, SYNAPSE, REFLEX, THRUST, TUPOLIN, WINDUP, HYDRAULICS,
@@ -145,6 +149,14 @@ const POWERED: Dictionary[StringName, Gain] = {
 	&"upgrade/nanorem_rate": Gain.ADD, &"upgrade/n7_per": Gain.ADD, &"upgrade/nobrakes_per": Gain.ADD,
 }
 const DOWN_LEAST := 0.05
+## Rarity: the taken copies' levels (id -> Array of ints) apply() was given; the open
+## choice's levels (id -> int); the card a line is written for and its level.
+static var _taken_levels: Dictionary = {}
+static var _offered: Dictionary = {}
+static var _line_id: StringName = &""
+static var _line_level: int = -1
+## A knob's card (its id: «upgrade/<id>…»), found once.
+static var _owners: Dictionary = {}
 
 
 static func tuned(key: StringName) -> float:
@@ -156,6 +168,7 @@ static func register() -> void:
 		tuned(key)
 	for key in StyleCards.knobs():
 		tuned(key)
+	RARITY.register()
 
 
 ## Task 33.8: upgrade/power now, never under 0.
@@ -167,7 +180,7 @@ static func power() -> float:
 ## there as it is tuned.
 static func powered(key: StringName) -> float:
 	var value := tuned(key)
-	var by := power()
+	var by := power() * rarity_factor(owner_of(key))
 	# §8яс (the lead): step 2's cards grow with the power as the old ones (their gains in their tables).
 	var gain: int = POWERED[key] if POWERED.has(key) else StyleCards.gain_of(key)
 	if gain < 0:
@@ -187,9 +200,66 @@ static func powered(key: StringName) -> float:
 	return base + (value - base) * by
 
 
+## §8яу.25: the card whose own knob `key` is (upgrade/<id> or upgrade/<id>_…), &"" none.
+static func owner_of(key: StringName) -> StringName:
+	if _owners.has(key):
+		return _owners[key]
+	var rest := String(key).trim_prefix("upgrade/")
+	var found := &""
+	for id: StringName in ALL + StyleCards.all_ids():
+		if (rest == String(id) or rest.begins_with(String(id) + "_")) and String(id).length() > String(found).length():
+			found = id
+	_owners[key] = found
+	return found
+
+
+## §8яу.25: the rarity's factor on card `id`'s gain now - the line's level while one
+## is written, else the taken copies' mean (1 with none).
+static func rarity_factor(id: StringName) -> float:
+	if id == &"":
+		return 1.0
+	if id == _line_id and _line_level >= 0:
+		return RARITY.factor(id, _line_level)
+	var levels: Array = _taken_levels.get(id, [])
+	if levels.is_empty():
+		return 1.0
+	var total := 0.0
+	for level: int in levels:
+		total += RARITY.factor(id, level)
+	return total / levels.size()
+
+
+## §8яу.25 (game-developer-3's contract): the level of a taken card `id` - its best copy's.
+static func rarity_of(id: StringName) -> int:
+	var best := RARITY.COMMON
+	for level: int in _taken_levels.get(id, []):
+		best = maxi(best, level)
+	return best
+
+
+## The open choice's levels (id -> 0, 1, 2; the director's as it offers); {} none open.
+static func offer_rarity(levels: Dictionary) -> void:
+	_offered = levels.duplicate()
+
+
+static func offered_level(id: StringName) -> int:
+	return int(_offered.get(id, RARITY.COMMON))
+
+
+## The line of `id` on its card at rarity `level` (-1: as it is taken).
+static func line(id: StringName, level: int = -1) -> String:
+	var before := [_line_id, _line_level]
+	_line_id = id
+	_line_level = level
+	var text := _line(id)
+	_line_id = before[0]
+	_line_level = before[1]
+	return text
+
+
 ## The line of `id` on its card, with the numbers of the knobs (the catalog's at
 ## their defaults and upgrade/power 1; task 33.8: by the power).
-static func line(id: StringName) -> String:
+static func _line(id: StringName) -> String:
 	match id:
 		SERUM:
 			# §8яд (task 25, section 6): one rule - +25 to the maximum, those 25 full at once.
@@ -241,10 +311,13 @@ static func line(id: StringName) -> String:
 
 ## The card of `id` for CardChoiceScreen; a perk of the teacher (rules §8л.12)
 ## is marked "teacher": true.
+## §8яу.25: its `rarity` (0 common, 1 «отлаженная», 2 «эталонная») - the open
+## choice's level while one is open and holds it, else the taken one's - and its word.
 static func card(id: StringName) -> Dictionary:
 	if TeacherTasks.is_perk(id):
-		return {"id": id, "kind": CardFrame.UPGRADE, "title": TeacherTasks.perk_title(id), "line": TeacherTasks.perk_line(id), "teacher": true}
-	return {"id": id, "kind": CardFrame.UPGRADE, "title": title_of(id), "line": line(id)}
+		return {"id": id, "kind": CardFrame.UPGRADE, "title": TeacherTasks.perk_title(id), "line": TeacherTasks.perk_line(id), "teacher": true, "rarity": 0}
+	var level := offered_level(id) if _offered.has(id) else rarity_of(id)
+	return {"id": id, "kind": CardFrame.UPGRADE, "title": title_of(id), "line": line(id, level), "rarity": level, "rarity_word": RARITY.word(level)}
 
 
 ## The title of `id`, an upgrade's or a teacher's perk's.
@@ -324,9 +397,11 @@ static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: A
 	return out
 
 
-## Lays the modifiers of `taken` (id -> times) on the knobs, the ones before gone.
-static func apply(taken: Dictionary) -> void:
+## Lays the modifiers of `taken` (id -> times) on the knobs, the ones before gone;
+## §8яу.25 `rarities` (id -> each copy's level; RunState.rarities) on their gains.
+static func apply(taken: Dictionary, rarities: Dictionary = {}) -> void:
 	clear()
+	_taken_levels = rarities.duplicate(true)
 	var times := func(id: StringName) -> int: return int(taken.get(id, 0))
 	var add := func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(SOURCE, key, op, value)
 	if times.call(SERUM) > 0:
@@ -373,6 +448,8 @@ static func apply(taken: Dictionary) -> void:
 ## Takes the run's upgrades off the knobs (a new run).
 static func clear() -> void:
 	Tuning.remove_modifiers(SOURCE)
+	_taken_levels = {}
+	_offered = {}
 
 
 ## The fists' damage from `times` «Карепин», a share: never past the cap (§8б.15,

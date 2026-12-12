@@ -308,6 +308,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			d._upgrades_drawn += 1
 			if not ids.is_empty():
 				d._upgrade_offer = ids
+				d._rewards_part.roll_rarity(ids)
 				d._set_state(RunDirector.State.CHOOSE)
 				d.get_tree().paused = true
 				d.upgrade_offered.emit(ids.duplicate())
@@ -395,6 +396,7 @@ func _foreman_prize() -> void:
 	d._upgrades_drawn += 1
 	if not ids.is_empty():
 		d._upgrade_offer = ids
+		d._rewards_part.roll_rarity(ids)
 		d._set_state(RunDirector.State.CHOOSE)
 		d.get_tree().paused = true
 		d.upgrade_offered.emit(ids.duplicate())

@@ -47,7 +47,7 @@ const TALK_LINE: Dictionary[StringName, String] = {
 const ROWS: Dictionary[StringName, Array] = {
 	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind"],
 	ENGINEER: [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold", &"start_pick", &"second_module"],
-	TEACHER: [&"notebook", &"scouting", &"reroll", &"head_start", &"tier_map", &"choice_four"],
+	TEACHER: [&"notebook", &"scouting", &"reroll", &"head_start", &"blat", &"tier_map", &"choice_four"],
 }
 ## id -> [title, kind, tier it opens on, steps sold now, steps in all, made in
 ## this pass]. The notebook sells 2 pages of 5 (§8л: pages 3-5 later); the rows
@@ -99,6 +99,9 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"scouting": ["Разведка путей", OPTION, 1, 1, 1, true],
 	&"reroll": ["Переброс", POWER, 2, 2, 2, true],
 	&"head_start": ["Фора", POWER, 2, 2, 2, true],
+	# Rules §8яу.28 (task 50; the author's name for «Блат»): a rare card in a choice
+	# rarity/blat_step more a step (run/rarity.gd).
+	&"blat": ["Допуск", POWER, 2, 2, 2, true],
 	&"tier_map": ["Карта яруса", OPTION, 3, 1, 1, false],
 	# Rules §8у.13 (task 21): made with the Brigade's victory's tier 3.
 	&"choice_four": ["Выбор из четырёх", POWER, 3, 1, 1, true],
@@ -143,6 +146,7 @@ const PRICES: Dictionary[StringName, Array] = {
 	&"scouting": [170],
 	&"reroll": [270, 680],
 	&"head_start": [480, 1140],
+	&"blat": [90, 190],
 	&"tier_map": [540],
 	&"choice_four": [1020],
 }
@@ -522,6 +526,8 @@ static func _psych_line(id: StringName, at: int) -> String:
 			return "скорость атаки +%s %% за %s психоза над дном" % [_decimal(tuned(&"meta/clock/speed") * 100.0), Upgrades.PSYCH_CARDS.units_word(roundi(tuned(&"meta/clock/units")))]
 		&"unfold":
 			return "на психозе %d и выше третий удар серии — дугой %d°" % [roundi(tuned(&"meta/unfold/from")), roundi(tuned(&"meta/unfold/arc"))]
+		&"blat":
+			return "%s карта в выборе %s+%d %%" % [Upgrades.RARITY.word(Upgrades.RARITY.RARE), "ещё " if at > 1 else "", roundi(Upgrades.RARITY.tuned(&"rarity/blat_step") * 100.0)]
 	return ""
 
 
