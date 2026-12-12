@@ -5,7 +5,7 @@
 ## None for the whole things, the sure crits, the shooter's drum pace, the scrap's
 ## lever, «Модернизация», the rungs, the crossings, the teacher's perks (NONE).
 ## The chance by the tier (t1 80/17/3 %, t2 60/30/10 %), a step up in a risky room
-## (rarity/risk_step), a boss's victory's choice at least rare; «Допуск» (the
+## (rarity/risk_step), the stash's card (§8с.14, after a boss) at least rare; «Допуск» (the
 ## teacher's, rarity/blat_step a step) moves that much from common to rare. Gifts
 ## with no choice («Фора», the queue's) common. The words are the scriptwriter's
 ## (strings.csv RARITY_1, RARITY_2; the author's names, task 50).

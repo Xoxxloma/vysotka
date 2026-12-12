@@ -171,6 +171,11 @@ func test_one_card_the_choice_of_three() -> bool:
 	check_eq(_director.state, RunDirector.State.CHOOSE, "the choice open")
 	if offered.is_empty():
 		return true
+	# §8яу.27 (task 50; the lead: the choice after a boss is the stash's card): none under «отлаженная».
+	for id in offered:
+		var card := Upgrades.card(id)
+		check(int(card["rarity"]) == -1 or int(card["rarity"]) >= 1, "§8яу.27 «%s» in the stash: rare at least (%d)" % [card["title"], card["rarity"]])
+	check(offered.any(func(id: StringName) -> bool: return int(Upgrades.card(id)["rarity"]) >= 1), "control: a card of a rarity on it")
 	check(_director.take_upgrade(offered[0]), "one taken")
 	await physics_frames(1)
 	check_eq(_director.state, RunDirector.State.CLEARED, "back in the stash")
