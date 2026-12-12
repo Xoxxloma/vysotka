@@ -97,7 +97,8 @@ func test_the_styles_know_the_new_cards() -> bool:
 	check_eq(StyleCards.rung_of(Styles.HEAVY), &"heavy_hand", "the heavyweight's rung")
 	check_eq(StyleCards.rung_of(Styles.AGILE), &"second_wind", "the agile's")
 	check_eq(StyleCards.rung_of(Styles.SHOOTER), &"belt", "the shooter's")
-	check_eq(StyleCards.crossings().size(), 6, "§8яс.11 six crossings")
+	check_eq(StyleCards.rung_of(Styles.PSYCH), &"resonance", "§8яу.18 the fourth's")
+	check_eq(StyleCards.crossings().size(), 12, "§8яс.11 six crossings, §8яу.20 six more with the fourth style")
 	return true
 
 

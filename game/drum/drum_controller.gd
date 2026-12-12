@@ -91,6 +91,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## a misfire through Q costs this share of the charge.
 	&"drum/q_misfire_cost": 0.5,
 	&"drum/ratchet": 0.0,
+	## §8яу.20 (task 50, «Шунт»: the crossing sets it): in a breakdown the drum fires,
+	## charging at half the pace (time, fists).
+	&"drum/overheat": 0.0,
 }
 
 ## What strike_shot() says happened (rules §8в.6-8): a module fired, a passive's
@@ -416,7 +419,12 @@ func is_jammed() -> bool:
 ## (the strike uncharged, Q nothing); 0 - as before §8яу.
 func is_silenced() -> bool:
 	return is_loop() and is_inside_tree() and PsychosisLoop.tuned(&"psychosis/break_silent") >= 0.5 \
-			and PsychosisLoop.breaking(get_tree())
+			and PsychosisLoop.breaking(get_tree()) and not _overheat()
+
+
+## «Шунт» (§8яу.20): its half pace now - a breakdown with drum/overheat on.
+func _overheat() -> bool:
+	return _tune(&"drum/overheat") >= 0.5 and is_inside_tree() and PsychosisLoop.breaking(get_tree())
 
 
 ## Moves the cooldown by `delta` seconds. Does nothing without live enemies,
@@ -426,6 +434,8 @@ func advance(delta: float) -> void:
 		return
 	if is_jammed() or is_silenced():
 		return
+	if _overheat():
+		delta *= 0.5
 	if _cooldown_left > 0.0:
 		_cooldown_gone += delta
 		_cooldown_left = maxf(_cooldown_left - delta, 0.0)
@@ -612,6 +622,8 @@ func cut_cooldown(seconds: float, earliest: float) -> float:
 	# §8яу.9: neither in a breakdown's silence.
 	if _cooldown_left <= 0.0 or seconds <= 0.0 or is_jammed() or is_silenced():
 		return 0.0
+	if _overheat():
+		seconds *= 0.5
 	if is_loop():
 		earliest = 0.0
 	var floor_left := maxf(earliest - _cooldown_gone, 0.0)

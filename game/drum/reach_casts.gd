@@ -19,6 +19,9 @@
 ## cone (ModuleEffects.throw_point, §8яб.7а). Overclocked (§8яу.3): the cast's damage
 ## ×1.5 (ModuleEffects._strike), the metres - the reach keys (ShooterEffects.REACH_KEYS,
 ## «Дальнобой»'s too) - ×1.25, the stun ×overclock/duration.
+## §8яу.19: «Белый шум» (`white_noise`, the fourth style's, overclocked always) is
+## routed here too - a violet discharge on every enemy on screen, mod/white_noise_damage
+## each, no push (ModuleEffects.discharge_screen: the cursed shot's of §8яб.3).
 ## No class_name: preload("res://drum/reach_casts.gd").
 extends RefCounted
 
@@ -27,7 +30,8 @@ const HARPOON_LOOK := preload("res://drum/harpoon_look.gd")
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const RAIL := &"rail"
 const HARPOON := &"harpoon"
-const IDS: Array[StringName] = [RAIL, HARPOON]
+const WHITE_NOISE := &"white_noise"
+const IDS: Array[StringName] = [RAIL, HARPOON, WHITE_NOISE]
 const TUNING: Dictionary[StringName, float] = {
 	&"module/rail/length": 18.0,
 	&"module/rail/width": 1.2,
@@ -42,6 +46,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/harpoon/splash_radius": 2.0,
 	&"module/harpoon/splash_push": 10.0,
 	&"module/harpoon/held_stun": 0.5,
+	## §8яу.19 (the critic's 50b: 15, was 30).
+	&"mod/white_noise_damage": 15.0,
 }
 ## A brute and a loader come at this share of the pull's speed.
 const HEAVY_PULL := 0.5
@@ -69,6 +75,8 @@ static func cast(fx: ModuleEffects, id: StringName) -> bool:
 			_rail(fx)
 		HARPOON:
 			_harpoon(fx)
+		WHITE_NOISE:
+			fx.discharge_screen(Tuning.f(&"mod/white_noise_damage", TUNING[&"mod/white_noise_damage"]), WHITE_NOISE)
 		_:
 			return false
 	return true

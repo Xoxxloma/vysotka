@@ -566,7 +566,9 @@ func _on_drum_fired(result: Dictionary) -> void:
 	match result.get("outcome", &""):
 		&"module":
 			play(&"drum_module")
-			files.play(shot_sound(result.get("module", ModuleDb.NONE)))
+			# §8яу.19: «Белый шум»'s discharge sounds by itself (screen_discharged: the cursed shot's).
+			if result.get("module", ModuleDb.NONE) != &"white_noise":
+				files.play(shot_sound(result.get("module", ModuleDb.NONE)))
 		&"misfire":
 			play(&"drum_misfire")
 			files.play(&"misfire")

@@ -2,8 +2,9 @@
 ## choice of three after every second cleared fighting room. Each is laid as
 ## modifiers of the knobs (Tuning.add_modifier, source SOURCE), all of them anew
 ## from what the run has taken (apply); the run director does the rest - the
-## serum's heal, the psychosis of «Без тормозов», the recuperator, the nanorem
-## (its heal under a threshold, rules §8ж.5).
+## serum's heal, the recuperator, the nanorem (its heal under a threshold, rules
+## §8ж.5). §8яу.18 (task 50): «Без тормозов» and «Препарат Н-7» the fourth style's -
+## their rates a unit of psychosis over the floor (PsychEffects lays them live).
 ## Names and lines: docs/catalog.md («Улучшения»); numbers: knobs upgrade/*.
 ##
 ## The caps (§8б.15): the fists' damage from upgrades not over TierRewards.punch_cap();
@@ -40,6 +41,7 @@ const NOBRAKES := &"nobrakes"
 const CHRONOTRAIL := &"chronotrail"
 const HARD_LANDING := &"hard_landing"
 const DashUps := preload("res://run/dash_upgrades.gd")
+const PSYCH_CARDS := preload("res://run/cards/psych.gd")
 ## In the order of the catalog.
 const ALL: Array[StringName] = [
 	SERUM, KAREPIN, SERVO, SYNAPSE, REFLEX, THRUST, TUPOLIN, WINDUP, HYDRAULICS,
@@ -51,7 +53,7 @@ const NOT_OFFERED: Array[StringName] = []
 ## How many times a run may take each (the column «Раз»); 0: no limit.
 const TIMES: Dictionary[StringName, int] = {
 	SERUM: 2, KAREPIN: 2, SERVO: 1, SYNAPSE: 2, REFLEX: 2, THRUST: 2, TUPOLIN: 1, WINDUP: 2,
-	HYDRAULICS: 1, TSIATIM: 2, RECUPERATOR: 1, DAMPER: 2, NANOREM: 2, N7: 2, NOBRAKES: 1,
+	HYDRAULICS: 1, TSIATIM: 2, RECUPERATOR: 1, DAMPER: 2, NANOREM: 2, N7: 2, NOBRAKES: 2,
 	CHRONOTRAIL: 1, HARD_LANDING: 1,
 }
 const TITLES: Dictionary[StringName, String] = {
@@ -113,11 +115,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## ... and no more than this a room (task 44, §8ян.7: the author's 30, not grown
 	## by upgrade/power - not in POWERED).
 	&"upgrade/nanorem_room_cap": 30.0,
-	## psychosis/gain_scale times this.
-	&"upgrade/n7": 0.75,
-	&"upgrade/nobrakes_damage": 1.35,
-	&"upgrade/nobrakes_psychosis": 15.0,
-	&"upgrade/nobrakes_gain": 1.25,
+	## §8яу.18 (task 50): the fists' damage a unit of psychosis over the floor (+3 % for 4 in the game) ...
+	&"upgrade/nobrakes_per": 0.005,
+	## ... and their speed (+1 % a unit in the game).
+	&"upgrade/n7_per": 0.00667,
 }
 ## The modifiers of the run's upgrades are this source's.
 const SOURCE := &"upgrades"
@@ -125,7 +126,6 @@ const SOURCE := &"upgrades"
 const CHOICE := 3
 const DRUM_KEY := &"drum/cooldown"
 const KNOCKBACK_KEY := &"player/knockback_scale"
-const GAIN_KEY := &"psychosis/gain_scale"
 const EPS := 0.0001
 ## Task 33.8: how upgrade/power takes each knob's gain (at 1.5) - ADD the number ×
 ## power (+0.15 → +0.225); COUNT the same, rounded (+25 health → +38); WHOLE the same,
@@ -142,7 +142,7 @@ const POWERED: Dictionary[StringName, Gain] = {
 	&"upgrade/tupolin": Gain.UP, &"upgrade/hydraulics": Gain.UP,
 	&"upgrade/tupolin_hit": Gain.ADD, &"upgrade/windup_recovery": Gain.DOWN,
 	&"upgrade/tsiatim": Gain.DOWN, &"upgrade/recuperator": Gain.ADD, &"upgrade/damper": Gain.DOWN,
-	&"upgrade/nanorem_rate": Gain.ADD, &"upgrade/n7": Gain.DOWN, &"upgrade/nobrakes_damage": Gain.UP,
+	&"upgrade/nanorem_rate": Gain.ADD, &"upgrade/n7_per": Gain.ADD, &"upgrade/nobrakes_per": Gain.ADD,
 }
 const DOWN_LEAST := 0.05
 
@@ -227,9 +227,9 @@ static func line(id: StringName) -> String:
 				roundi(tuned(&"upgrade/nanorem_room_cap")),
 			]
 		N7:
-			return "психоз растёт на %d%% медленнее" % _percent(1.0 - powered(&"upgrade/n7"))
+			return "скорость атаки +%s" % PSYCH_CARDS.per_units(powered(&"upgrade/n7_per"), 1)
 		NOBRAKES:
-			return "урон +%d%%, но психоз +%d сразу и растёт быстрее" % [_percent(powered(&"upgrade/nobrakes_damage") - 1.0), roundi(tuned(&"upgrade/nobrakes_psychosis"))]
+			return "урон кулака +%s" % PSYCH_CARDS.per_units(powered(&"upgrade/nobrakes_per"), 4)
 		CHRONOTRAIL:
 			return "за рывком на %s с — полоса искажённого времени: %d урона в секунду тем, кто в ней" % [_metres(DashUps.tuned(&"chronotrail/sec")), roundi(DashUps.trail_dps())]
 		HARD_LANDING:
@@ -356,12 +356,11 @@ static func apply(taken: Dictionary) -> void:
 		add.call(DRUM_KEY, Tuning.Op.MUL, drum_factor(times.call(TSIATIM)))
 	if times.call(DAMPER) > 0:
 		add.call(&"player/damage_taken_scale", Tuning.Op.MUL, pow(powered(&"upgrade/damper"), times.call(DAMPER)))
-	var gain := pow(powered(&"upgrade/n7"), times.call(N7))
+	# §8яу.18: the fourth style's two - rates a unit over the floor (PsychEffects).
 	if times.call(NOBRAKES) > 0:
-		add.call(PlayerDamage.SCALE_KEY, Tuning.Op.MUL, powered(&"upgrade/nobrakes_damage"))
-		gain *= tuned(&"upgrade/nobrakes_gain")
-	if times.call(N7) > 0 or times.call(NOBRAKES) > 0:
-		add.call(GAIN_KEY, Tuning.Op.MUL, gain)
+		add.call(&"psy/fists_per", Tuning.Op.ADD, powered(&"upgrade/nobrakes_per") * times.call(NOBRAKES))
+	if times.call(N7) > 0:
+		add.call(&"psy/tempo_per", Tuning.Op.ADD, powered(&"upgrade/n7_per") * times.call(N7))
 	# §8яо.4-5 (task 34): the dash's two act by their switches (dash_upgrades.gd).
 	if times.call(CHRONOTRAIL) > 0:
 		add.call(&"chronotrail/on", Tuning.Op.SET, 1.0)

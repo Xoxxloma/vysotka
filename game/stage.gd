@@ -14,6 +14,7 @@ const COLOR_AMBIENT := Color(0.42, 0.46, 0.54)
 ## Task 34 (rules §8яо.4-5): the run's dash upgrades.
 const DASH_UPGRADES := preload("res://run/dash_upgrades.gd")
 const STYLE_EFFECTS := preload("res://run/style_effects.gd")
+const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
 
 
 ## The drum of a scene: the controller and the two nodes that perform what it fires.
@@ -89,6 +90,11 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	var style := STYLE_EFFECTS.new()
 	style.call(&"setup", player, rig.effects, rig.drum)
 	parent.add_child(style)
+	# Rules §8яу.17-21 (task 50): the fourth style's (psych_effects.gd).
+	var psych := PSYCH_EFFECTS.new()
+	psych.name = "PsychEffects"
+	psych.call(&"setup", player, rig.effects, rig.drum)
+	parent.add_child(psych)
 	# Rules §8яс.11-12 (task 44.5, step 2): the shooter's cards and chambers in the fight.
 	rig.shooter = ShooterEffects.new()
 	rig.shooter.name = "ShooterEffects"

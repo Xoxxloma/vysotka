@@ -178,7 +178,7 @@ func test_the_teachers_tasks_and_pages() -> bool:
 func test_it_fits_the_screen() -> bool:
 	var screen := _screen()
 	await frames(1)
-	var counts := {PerkShopScreen.ENGINEER: 21, PerkShopScreen.DOCTOR: 9, PerkShopScreen.TEACHER: 6}
+	var counts := {PerkShopScreen.ENGINEER: 25, PerkShopScreen.DOCTOR: 9, PerkShopScreen.TEACHER: 6}
 	for tier: int in [1, 2]:
 		if tier == 2:
 			MetaPerks.open_tier(2)

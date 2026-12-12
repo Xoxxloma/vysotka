@@ -1,0 +1,211 @@
+## Rules §8яу.17-21 (task 50, slice 2): the fourth style's effects in the fight
+## («Любитель хрома», `psych`) - the cards' knobs (cards/psych.gd, Upgrades' «Без
+## тормозов» and «Препарат Н-7», the crossings') and the engineer's three
+## (MetaPerks: «Усилитель», «Тактовая частота», «Развёртка»), read by their knobs:
+## - live, by the psychosis over the floor (DrumController.psychosis_over_floor; the
+##   cards' ×psy/rung_scale - «Резонанс» - the shop's and the crossings' not): the
+##   fists' damage (psy/fists_per, psy/shop_fists_per), their speed (psy/tempo_per,
+##   psy/shop_tempo_per), the fists' reach and arc (psy/reach_per), the damage taken
+##   (psy/taken_per, never past numb/max), the crit chance (psy/crit_per); «Развёртка»
+##   the third blow's arc at psychosis meta/unfold/from and over. Modifiers of LIVE,
+##   laid anew only when a number changes;
+## - «Аварийный режим»: comedown/sec after a breakdown or an ampoule's prick the
+##   fists +psy/comedown_fists, the damage taken ×psy/comedown_taken;
+## - «Под напряжением»: at psychosis haze/from and over an enemy that hit the hero
+##   stunned psy/haze_stun s, once in haze/every s;
+## - «Замыкание»: a breakdown strikes every enemy on screen for psy/on_demand, once
+##   in on_demand/every s (ModuleEffects.discharge_screen);
+## - «Центрифуга»: a breakdown pushes all within straitjacket/radius at
+##   straitjacket/speed as the strong strike;
+## - «Вечный двигатель»: at psychosis mania/from and over a dash gives its charge back,
+##   once in mania/every s.
+## («Инерция» is Strike's, «Шунт» DrumController's, «Эксцентрик» the belt's draw.)
+## Its clock the game's. Stage.add_drum lays it beside the drum.
+## No class_name: preload("res://run/psych_effects.gd").
+extends Node3D
+
+const TUNING: Dictionary[StringName, float] = {
+	&"psy/fists_per": 0.0,
+	&"psy/tempo_per": 0.0,
+	&"psy/reach_per": 0.0,
+	&"psy/taken_per": 0.0,
+	&"psy/crit_per": 0.0,
+	&"psy/rung_scale": 1.0,
+	&"psy/shop_fists_per": 0.0,
+	&"psy/shop_tempo_per": 0.0,
+	&"psy/unfold": 0.0,
+	&"psy/comedown_fists": 0.0,
+	&"psy/comedown_taken": 1.0,
+	&"psy/haze_stun": 0.0,
+	&"psy/on_demand": 0.0,
+	&"psy/straitjacket": 0.0,
+	&"psy/mania": 0.0,
+	&"straitjacket/radius": 5.0,
+	&"straitjacket/speed": 16.0,
+	&"mania/from": 70.0,
+	&"mania/every": 3.0,
+}
+const LIVE := &"psych_live"
+const ON_DEMAND_TAG := &"on_demand"
+const FISTS := &"fists/damage_scale"
+const TAKEN := &"player/damage_taken_scale"
+
+var _player: Node3D
+var _effects: ModuleEffects
+var _drum: DrumController
+var _clock: float = 0.0
+var _comedown_until: float = -INF
+var _haze_ready: float = -INF
+var _demand_ready: float = -INF
+var _mania_ready: float = -INF
+## The numbers laid now (LIVE's): laid anew when one changes.
+var _laid: PackedFloat64Array = PackedFloat64Array()
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
+
+
+## The hero, the drum's effects, the drum.
+func setup(player: Node3D, effects: ModuleEffects, drum: DrumController) -> void:
+	_player = player
+	_effects = effects
+	_drum = drum
+	register()
+	Events.player_hit.connect(_on_player_hit)
+	Events.player_dashed.connect(_on_dashed)
+	if drum != null:
+		drum.ampoule_used.connect(_on_ampoule)
+		drum.started.connect(_on_started)
+
+
+func _ready() -> void:
+	call_deferred(&"_hook_breakdowns")
+
+
+## The breakdown's signals are the PsychosisLoop's (it comes with the drum).
+func _hook_breakdowns() -> void:
+	var loop := PsychosisLoop.of(get_tree()) if is_inside_tree() else null
+	if loop != null and not loop.breakdown_started.is_connected(_on_breakdown):
+		loop.breakdown_started.connect(_on_breakdown)
+
+
+func _exit_tree() -> void:
+	Tuning.remove_modifiers(LIVE)
+
+
+func _on_started() -> void:
+	_comedown_until = -INF
+	_haze_ready = -INF
+	_demand_ready = -INF
+	_mania_ready = -INF
+	_hook_breakdowns()
+
+
+func _physics_process(delta: float) -> void:
+	_clock += delta
+	_lay()
+
+
+## The psychosis over the floor now (0 with no drum of the loop).
+func over_floor() -> float:
+	return maxf(_drum.psychosis_over_floor(), 0.0) if is_instance_valid(_drum) else 0.0
+
+
+func psychosis() -> float:
+	return _drum.psychosis_total() if is_instance_valid(_drum) else 0.0
+
+
+func comedown_on() -> bool:
+	return _clock < _comedown_until
+
+
+## The live numbers: fists' damage added, the tempo's factor, the reach's, the damage
+## taken's, the crit added, the third blow's arc (0 none).
+func numbers() -> PackedFloat64Array:
+	var over := over_floor()
+	var cards := over * maxf(tuned(&"psy/rung_scale"), 0.0)
+	var fists := tuned(&"psy/fists_per") * cards + tuned(&"psy/shop_fists_per") * over
+	var taken := 1.0 - minf(tuned(&"psy/taken_per") * cards, Upgrades.tuned(&"numb/max"))
+	if comedown_on():
+		fists += tuned(&"psy/comedown_fists")
+		taken *= tuned(&"psy/comedown_taken")
+	var tempo := 1.0 + tuned(&"psy/tempo_per") * cards + tuned(&"psy/shop_tempo_per") * over
+	var reach := 1.0 + tuned(&"psy/reach_per") * cards
+	var unfold := tuned(&"psy/unfold") >= 0.5 and psychosis() >= MetaPerks.tuned(&"meta/unfold/from")
+	return PackedFloat64Array([fists, tempo, reach, taken, tuned(&"psy/crit_per") * over, MetaPerks.tuned(&"meta/unfold/arc") if unfold else 0.0])
+
+
+## LIVE's modifiers anew when a number changed.
+func _lay() -> void:
+	var now := numbers()
+	if now == _laid:
+		return
+	_laid = now
+	Tuning.remove_modifiers(LIVE)
+	if now[0] != 0.0:
+		Tuning.add_modifier(LIVE, FISTS, Tuning.Op.ADD, now[0])
+	if now[1] != 1.0:
+		Tuning.add_modifier(LIVE, &"fists/interval", Tuning.Op.MUL, 1.0 / maxf(now[1], 0.01))
+		Tuning.add_modifier(LIVE, &"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / maxf(now[1], 0.01))
+	if now[2] != 1.0:
+		for key: StringName in [&"fists/range", &"fists/arc_deg", &"fists/finisher_arc_deg"]:
+			Tuning.add_modifier(LIVE, key, Tuning.Op.MUL, now[2])
+	if now[3] != 1.0:
+		Tuning.add_modifier(LIVE, TAKEN, Tuning.Op.MUL, maxf(now[3], 0.0))
+	if now[4] != 0.0:
+		Tuning.add_modifier(LIVE, &"crit/chance", Tuning.Op.ADD, now[4])
+	if now[5] > 0.0:
+		Tuning.add_modifier(LIVE, &"fists/finisher_arc_deg", Tuning.Op.SET, now[5])
+
+
+func _on_ampoule() -> void:
+	_comedown()
+
+
+## A breakdown: «Аварийный режим» from now, «Замыкание»'s discharge, «Центрифуга»'s push.
+func _on_breakdown() -> void:
+	_comedown()
+	var damage := tuned(&"psy/on_demand")
+	if damage > 0.0 and _clock >= _demand_ready and is_instance_valid(_effects):
+		_demand_ready = _clock + Upgrades.tuned(&"on_demand/every")
+		_effects.discharge_screen(damage, ON_DEMAND_TAG)
+	if tuned(&"psy/straitjacket") >= 0.5 and is_instance_valid(_effects) and is_instance_valid(_player):
+		var from := ModuleEffects._flat(_player.global_position)
+		for enemy in _effects.targets():
+			var away := ModuleEffects._flat(enemy.global_position) - from
+			if away.length() > tuned(&"straitjacket/radius") or not enemy.has_method(&"strike_push"):
+				continue
+			var way := away.normalized() if away.length() > 0.05 else Vector3.FORWARD
+			enemy.call(&"strike_push", way * tuned(&"straitjacket/speed"), _player)
+
+
+func _comedown() -> void:
+	if tuned(&"psy/comedown_fists") > 0.0 or tuned(&"psy/comedown_taken") < 1.0:
+		_comedown_until = _clock + Upgrades.tuned(&"comedown/sec")
+
+
+## «Под напряжением»: the enemy that hit him, stunned.
+func _on_player_hit(hit: HitInfo) -> void:
+	var stun := tuned(&"psy/haze_stun")
+	if stun <= 0.0 or hit == null or _clock < _haze_ready or psychosis() < Upgrades.tuned(&"haze/from"):
+		return
+	var enemy := hit.source as Node3D
+	if enemy == null or not is_instance_valid(enemy) or not enemy.is_in_group(ModuleEffects.ENEMY_GROUP) or not is_instance_valid(_effects):
+		return
+	_haze_ready = _clock + Upgrades.tuned(&"haze/every")
+	_effects._stun(enemy, stun)
+
+
+## «Вечный двигатель»: the dash's charge back.
+func _on_dashed() -> void:
+	if tuned(&"psy/mania") < 0.5 or _clock < _mania_ready or psychosis() < tuned(&"mania/from"):
+		return
+	if is_instance_valid(_player) and _player.has_method(&"give_dash_charges"):
+		_mania_ready = _clock + tuned(&"mania/every")
+		_player.call(&"give_dash_charges", 1)

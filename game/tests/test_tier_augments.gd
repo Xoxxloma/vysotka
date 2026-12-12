@@ -253,10 +253,10 @@ func test_neverov_s_break_only_with_an_overclocked_chamber() -> bool:
 		var offer := Augments.draw_offer(drum, 0, rng, 3, [], &"", 1, 0.35, hot)
 		if offer.has(&"neverov_break"):
 			seen["chance"] = true
-			gave = gave and (not hot.is_empty() or offer.has(&"heartburst"))
+			gave = gave and (not hot.is_empty() or offer.any(func(id: StringName) -> bool: return ModuleDb.always_overclocked(id)))
 	check(not seen["plain"], "§8яу.19 no overclocked chamber, none to come: never")
 	check(seen["chance"], "§8яу.19 a choice that may give one: offered")
-	check(gave, "§8яу.19 offered only with a card of it overclocked or «Синтез»")
+	check(gave, "§8яу.19 offered only with a card of it overclocked, «Синтез» or «Белый шум»")
 	drum.overclock(&"chain")
 	for seed_value in 300:
 		var rng := RandomNumberGenerator.new()

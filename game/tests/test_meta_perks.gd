@@ -109,9 +109,9 @@ func test_the_rows_of_the_three() -> bool:
 	var engineer := MetaPerks.rows(MetaPerks.ENGINEER)
 	check_eq(engineer.map(func(row: Dictionary) -> StringName: return row["id"]), [
 		&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder",
-		&"long_dash", &"armor", &"servo", &"pneumo",
-		&"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail",
-		&"start_pick", &"second_module"], "§8м.1, §8л.15 the engineer's twenty-one in the catalog's order: at once, tier 2, tiers 3-4")
+		&"long_dash", &"armor", &"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock",
+		&"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold",
+		&"start_pick", &"second_module"], "§8м.1, §8л.15, §8яу.21 the engineer's twenty-five in the catalog's order: at once, tier 2, tiers 3-4")
 	check_eq((engineer[4] as Dictionary)["line"], "перезарядка барабана −0,6 с", "«Взвод» 1: −0,6 с")
 	var teacher := MetaPerks.rows(MetaPerks.TEACHER)
 	check_eq([(teacher[0] as Dictionary)["id"], (teacher[0] as Dictionary)["steps"]], [&"notebook", 5], "the notebook: five pages in all")
@@ -220,7 +220,7 @@ func test_the_pool_of_actives() -> bool:
 	check_eq(MetaPerks.augment_pool().size(), 7, "meta/enabled 0: the seven")
 	Tuning.set_value(&"meta/enabled", 1.0)
 	Tuning.set_value(&"meta/perks", 0.0)
-	check_eq(MetaPerks.augment_pool().size(), 11, "meta/perks 0: all eleven")
+	check_eq(MetaPerks.augment_pool().size(), 12, "meta/perks 0: all twelve (§8яу.19: «Белый шум»)")
 	var drum := Drum.new()
 	drum.setup(0)
 	var rng := RandomNumberGenerator.new()

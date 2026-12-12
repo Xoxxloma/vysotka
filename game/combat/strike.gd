@@ -96,6 +96,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## the arc's takes this share of the blow's damage, no push; 0 - none.
 	&"strike/hammer": 0.0,
 	&"strike/hammer_radius": 3.0,
+	## §8яу.20 (task 50, «Инерция»: the crossing sets it): from this psychosis on no blow
+	## on the hero breaks the windup off; 0 off.
+	&"strike/berserk": 0.0,
+	&"strike/berserk_from": 70.0,
 }
 ## «Неваляшка» (player/tumbler.gd): the hero's meta while he stands - no push
 ## moves him (Player.apply_knockback), none breaks the windup off (BREAK_TAGS' do).
@@ -455,7 +459,7 @@ func _break_off(reason: StringName) -> void:
 ## A blow that knocks the hero down breaks the windup off (rules §8в.1 with
 ## §8яд.5б); a lighter one hurts him and the windup goes on.
 func _on_owner_damaged(hit: HitInfo) -> void:
-	if not breaks(hit):
+	if not breaks(hit) or _unbroken():
 		return
 	# §8яс.11 («Неваляшка», the lead): standing, no push moves him and none breaks
 	# it off; the heavy blows of BREAK_TAGS (the press, the mop, the chunks) still do.
@@ -463,6 +467,12 @@ func _on_owner_damaged(hit: HitInfo) -> void:
 	if not tagged and is_instance_valid(aimer) and aimer.has_meta(UNPUSHABLE):
 		return
 	_break_off(BREAK_HIT)
+
+
+## «Инерция» (§8яу.20): at psychosis strike/berserk_from and over no hit breaks the windup.
+func _unbroken() -> bool:
+	var drum := _drum() as DrumController
+	return tune(&"strike/berserk") >= 0.5 and drum != null and drum.psychosis_total() >= tune(&"strike/berserk_from")
 
 
 ## Open after an enemy broke free of the hands (Player.open_for): no strike.

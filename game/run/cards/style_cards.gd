@@ -27,6 +27,7 @@ const TABLES: Array[GDScript] = [
 	preload("res://run/cards/shooter.gd"),
 	preload("res://run/cards/neutral.gd"),
 	preload("res://run/cards/crossings.gd"),
+	preload("res://run/cards/psych.gd"),
 ]
 
 static var _rows: Dictionary = {}

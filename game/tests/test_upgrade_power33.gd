@@ -16,6 +16,7 @@ const POWER := &"upgrade/power"
 const SCALE := &"drum/cooldown_scale"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const COOLDOWN := 6.0
+const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
 
 var _bases: Dictionary = {}
 
@@ -55,8 +56,9 @@ func _rows() -> Array[Array]:
 		# Task 44.5 (the critic's v3 fix: the loop's 4.5 s): −20 % in the game.
 		[Upgrades.TSIATIM, &"drum/cooldown", DrumController.TUNING[&"drum/cooldown"], "mul", 1.0 - 0.133 * 1.5, 0.867],
 		[Upgrades.DAMPER, &"player/damage_taken_scale", Player.TUNING_DEFAULTS[&"player/damage_taken_scale"], "mul", 0.775, 0.85],
-		[Upgrades.N7, &"psychosis/gain_scale", Psychosis.DEFAULTS[&"psychosis/gain_scale"], "mul", 0.625, 0.75],
-		[Upgrades.NOBRAKES, PlayerDamage.SCALE_KEY, PlayerDamage.SCALE_DEFAULT, "mul", 1.525, 1.35],
+		# §8яу.18 (task 50): the fourth style's two - their rates a unit over the floor (PsychEffects).
+		[Upgrades.N7, &"psy/tempo_per", PSYCH_EFFECTS.TUNING[&"psy/tempo_per"], "add", 0.01, 0.00667],
+		[Upgrades.NOBRAKES, &"psy/fists_per", PSYCH_EFFECTS.TUNING[&"psy/fists_per"], "add", 0.0075, 0.005],
 	]
 
 
@@ -97,8 +99,8 @@ func test_the_cards_say_the_powered_numbers() -> bool:
 		Upgrades.RECUPERATOR: "усиливает зарядку кулаками: ещё −0,45 с за взмах с попаданием",
 		Upgrades.DAMPER: "входящий урон −23%",
 		Upgrades.NANOREM: "восстанавливает 1,5 здоровья в секунду, пока здоровье ниже 30%; после удара — пауза 3 с; второй раз поднимает порог до 50%; не больше 30 здоровья за комнату",
-		Upgrades.N7: "психоз растёт на 38% медленнее",
-		Upgrades.NOBRAKES: "урон +53%, но психоз +15 сразу и растёт быстрее",
+		Upgrades.N7: "скорость атаки +1% за каждую единицу психоза над дном",
+		Upgrades.NOBRAKES: "урон кулака +3% за каждые 4 единицы психоза над дном",
 		# Task 34's two: no gain of theirs under the power (their numbers §8яо.4-5's).
 		Upgrades.CHRONOTRAIL: "за рывком на 3 с — полоса искажённого времени: 10 урона в секунду тем, кто в ней",
 		Upgrades.HARD_LANDING: "в конце рывка удар по площади 2,5 м: половина удара кулаком и отброс",

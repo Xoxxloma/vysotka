@@ -288,8 +288,10 @@ func _knob_of(id: StringName) -> StringName:
 			return &"drum/cooldown"
 		Upgrades.DAMPER:
 			return &"player/damage_taken_scale"
-		Upgrades.N7, Upgrades.NOBRAKES:
-			return &"psychosis/gain_scale"
+		Upgrades.N7:
+			return &"psy/tempo_per"
+		Upgrades.NOBRAKES:
+			return &"psy/fists_per"
 	return StringName("upgrade/" + String(id))
 
 
@@ -300,13 +302,13 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	var keys: Array[StringName] = [
 		&"player/max_hp", &"fists/damage_scale", &"fists/range", &"player/dash_charges", &"fists/interval",
 		&"fists/finisher_recovery", &"player/speed", &"player/dash_speed", PlayerDamage.KNOCKBACK_KEY, &"drum/cooldown",
-		&"player/damage_taken_scale", &"psychosis/gain_scale", PlayerDamage.SCALE_KEY,
+		&"player/damage_taken_scale", &"psychosis/gain_scale", PlayerDamage.SCALE_KEY, &"psy/tempo_per", &"psy/fists_per",
 	]
 	var defaults: Dictionary[StringName, float] = {
 		&"fists/damage_scale": 1.0, &"fists/range": 2.2, &"fists/interval": 0.28, &"fists/finisher_recovery": 0.45,
 		&"player/speed": 7.0, &"player/dash_speed": 17.5, &"player/max_hp": 100.0, &"player/dash_charges": 1.0,
 		&"player/damage_taken_scale": 1.0, &"psychosis/gain_scale": 1.0, PlayerDamage.KNOCKBACK_KEY: 1.0,
-		PlayerDamage.SCALE_KEY: 1.0, &"drum/cooldown": 6.0,
+		PlayerDamage.SCALE_KEY: 1.0, &"drum/cooldown": 6.0, &"psy/tempo_per": 0.0, &"psy/fists_per": 0.0,
 	}
 	var before: Dictionary = {}
 	for key in keys:
@@ -326,11 +328,13 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	expect.call(Upgrades.HYDRAULICS, 1, PlayerDamage.KNOCKBACK_KEY, 1.4)
 	expect.call(Upgrades.TSIATIM, 1, &"drum/cooldown", 6.0 * 0.867)
 	expect.call(Upgrades.DAMPER, 2, &"player/damage_taken_scale", before[&"player/damage_taken_scale"] * 0.85 * 0.85)
-	expect.call(Upgrades.N7, 1, &"psychosis/gain_scale", 0.75)
-	expect.call(Upgrades.NOBRAKES, 1, PlayerDamage.SCALE_KEY, before[PlayerDamage.SCALE_KEY] * 1.35)
-	expect.call(Upgrades.NOBRAKES, 1, &"psychosis/gain_scale", 1.25)
-	Upgrades.apply({Upgrades.N7: 2, Upgrades.NOBRAKES: 1})
-	check_near(Tuning.f(&"psychosis/gain_scale", 1.0), 0.75 * 0.75 * 1.25, "Н-7 ×2 and «Без тормозов»: the gains together")
+	# §8яу.18 (task 50): the fourth style's two - rates a unit of psychosis over the floor.
+	expect.call(Upgrades.N7, 1, &"psy/tempo_per", 0.00667)
+	expect.call(Upgrades.NOBRAKES, 1, &"psy/fists_per", 0.005)
+	expect.call(Upgrades.NOBRAKES, 1, &"psychosis/gain_scale", 1.0)
+	Upgrades.apply({Upgrades.N7: 2, Upgrades.NOBRAKES: 2})
+	check_near(Tuning.f(&"psy/tempo_per", 0.0), 2.0 * 0.00667, "§8яу.18 Н-7 ×2: the rates added")
+	check_near(Tuning.f(&"psy/fists_per", 0.0), 2.0 * 0.005, "«Без тормозов» ×2 (Раз 2 since §8яу.18)")
 	Upgrades.clear()
 	for key in keys:
 		check_near(Tuning.f(key, defaults[key]), before[key], "clear(): %s as it was" % key)
@@ -403,7 +407,7 @@ func test_the_recuperator_cuts_the_recharge_never_under_four_seconds() -> bool:
 
 
 ## Rules §8б.16: the serum - +25 to the most and a heal of 25; «Без тормозов» -
-## psychosis +15 at once, as it is («Нанорем»: its own test, §8ж.5).
+## since §8яу.18 no psychosis at once («Нанорем»: its own test, §8ж.5).
 func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	await _build()
 	_director.run.fighting_cleared = 1
@@ -421,7 +425,7 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	_director.set(&"_upgrade_offer", [Upgrades.NOBRAKES] as Array[StringName])
 	_director.call(&"_set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(Upgrades.NOBRAKES), "«Без тормозов»")
-	check_near(_drum.psychosis_accumulated() - before, 15.0, "psychosis +15 at once, its own ×1.25 not on it")
+	check_near(_drum.psychosis_accumulated() - before, 0.0, "§8яу.18 no psychosis at once (the +15 gone)")
 	return true
 
 

@@ -46,7 +46,7 @@ const TALK_LINE: Dictionary[StringName, String] = {
 ## 3-4 - and within that in the order of the task's tables.
 const ROWS: Dictionary[StringName, Array] = {
 	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind"],
-	ENGINEER: [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail", &"start_pick", &"second_module"],
+	ENGINEER: [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold", &"start_pick", &"second_module"],
 	TEACHER: [&"notebook", &"scouting", &"reroll", &"head_start", &"tier_map", &"choice_four"],
 }
 ## id -> [title, kind, tier it opens on, steps sold now, steps in all, made in
@@ -75,6 +75,12 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"mod_chain": ["Модуль «Разрядник»", OPTION, 1, 1, 1, true],
 	# §8л.15: «Манекен» out of the start's pool, sold at once.
 	&"mod_decoy": ["Модуль «Манекен»", OPTION, 1, 1, 1, true],
+	# Rules §8яу.21 (task 50): the fourth style's - its chamber, its damage, its tempo,
+	# its reach (tier 2); the author's names (task 50, «Имена»).
+	&"mod_white_noise": ["Модуль «Белый шум»", OPTION, 1, 1, 1, true],
+	&"booster": ["Усилитель", POWER, 1, 3, 3, true],
+	&"clock": ["Тактовая частота", POWER, 1, 3, 3, true],
+	&"unfold": ["Развёртка", POWER, 2, 1, 1, true],
 	# §8л.15: the agile's damage, the shooter's damage and reach (the critic's catalog patch).
 	&"aim": ["Прицел", POWER, 1, 3, 3, true],
 	&"calibration": ["Калибровка", POWER, 1, 3, 3, true],
@@ -117,6 +123,10 @@ const PRICES: Dictionary[StringName, Array] = {
 	&"ratchet": [180],
 	&"mod_chain": [150],
 	&"mod_decoy": [150],
+	&"mod_white_noise": [150],
+	&"booster": [50, 80, 180],
+	&"clock": [65, 95, 215],
+	&"unfold": [165],
 	&"aim": [55, 85, 195],
 	&"calibration": [75, 125, 285],
 	&"sight_bar": [320],
@@ -189,6 +199,18 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/pneumo/damage": 0.15,
 	# «Серия» the third punch's arc, degrees.
 	&"meta/series/arc": 180.0,
+	# §8яу.21 (task 50): «Усилитель» the fists' damage a step for every meta/booster/units
+	# of psychosis over the floor; «Тактовая частота» their speed a step for every
+	# meta/clock/units; «Развёртка» the third blow's arc from psychosis meta/unfold/from
+	# (PsychEffects lays them live).
+	&"meta/booster/damage_1": 0.01,
+	&"meta/booster/damage_2": 0.005,
+	&"meta/booster/damage_3": 0.005,
+	&"meta/booster/units": 3.0,
+	&"meta/clock/speed": 0.01,
+	&"meta/clock/units": 5.0,
+	&"meta/unfold/from": 40.0,
+	&"meta/unfold/arc": 180.0,
 	# «Шлейф» (game-developer2's): the slow's seconds and scale, the seconds after
 	# it an enemy takes no new strip (f8c3991), the strip's life, s, and width, m.
 	&"meta/trail/sec": 1.5,
@@ -212,6 +234,7 @@ const POOL_BOUGHT: Dictionary[StringName, StringName] = {
 	&"mod_casing": &"casing",
 	&"mod_chain": &"chain",
 	&"mod_decoy": &"decoy",
+	&"mod_white_noise": &"white_noise",
 }
 ## The engineer's reset leaves these (§8л.6, the critic's review: the notebook's
 ## pages stay open - else a page bought, its tasks done, a reset gave the
@@ -444,7 +467,7 @@ static func line(id: StringName, step: int) -> String:
 			return "скорость бега +%d %%" % roundi(tuned(StringName("meta/drive/speed_%d" % at)) * 100.0)
 		&"cock":
 			return "перезарядка барабана −%s с" % _decimal(tuned(StringName("meta/cock/cut_%d" % at)))
-		&"mod_arson", &"mod_casing", &"mod_chain", &"mod_decoy":
+		&"mod_arson", &"mod_casing", &"mod_chain", &"mod_decoy", &"mod_white_noise":
 			return "модуль в выборе аугментаций"
 		&"aim":
 			return "шанс крита кулаком +%d %%" % roundi(tuned(StringName("meta/aim/chance_%d" % at)) * 100.0)
@@ -487,6 +510,18 @@ static func line(id: StringName, step: int) -> String:
 			return "в начале яруса видна вся его схема"
 		&"choice_four":
 			return "выбор улучшения из 4, а не из 3"
+	return _psych_line(id, at)
+
+
+## §8яу.21 (task 50): the fourth style's three, by the psychosis over the floor.
+static func _psych_line(id: StringName, at: int) -> String:
+	match id:
+		&"booster":
+			return "урон кулаков +%s %% за %s психоза над дном" % [_decimal(tuned(StringName("meta/booster/damage_%d" % at)) * 100.0), Upgrades.PSYCH_CARDS.units_word(roundi(tuned(&"meta/booster/units")))]
+		&"clock":
+			return "скорость атаки +%s %% за %s психоза над дном" % [_decimal(tuned(&"meta/clock/speed") * 100.0), Upgrades.PSYCH_CARDS.units_word(roundi(tuned(&"meta/clock/units")))]
+		&"unfold":
+			return "на психозе %d и выше третий удар серии — дугой %d°" % [roundi(tuned(&"meta/unfold/from")), roundi(tuned(&"meta/unfold/arc"))]
 	return ""
 
 
@@ -586,6 +621,14 @@ static func _apply_styles(add: Callable) -> void:
 		add.call(MODULE_DAMAGE, Tuning.Op.ADD, calibration)
 	if steps_acting(&"sight_bar") > 0:
 		add.call(MODULE_REACH, Tuning.Op.ADD, tuned(&"meta/sight_bar/reach"))
+	# §8яу.21: the fourth style's, rates a unit over the floor for PsychEffects.
+	var booster := _summed(&"booster", &"meta/booster/damage_%d")
+	if booster > 0.0:
+		add.call(&"psy/shop_fists_per", Tuning.Op.ADD, booster / maxf(tuned(&"meta/booster/units"), 1.0))
+	if steps_acting(&"clock") > 0:
+		add.call(&"psy/shop_tempo_per", Tuning.Op.ADD, steps_acting(&"clock") * tuned(&"meta/clock/speed") / maxf(tuned(&"meta/clock/units"), 1.0))
+	if steps_acting(&"unfold") > 0:
+		add.call(&"psy/unfold", Tuning.Op.SET, 1.0)
 
 
 ## Takes the purchases off the knobs.

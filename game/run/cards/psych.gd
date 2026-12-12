@@ -1,0 +1,137 @@
+## Rules §8яу.17-18 (task 50, slice 2; docs/catalog.md, the author's names - task 50,
+## «Имена»): the fourth style's step-2 cards (`psych`, «Любитель хрома» - Styles.NAMES)
+## and its rung. The contract: StyleCards. Its strength is the psychosis over the
+## floor (DrumController.psychosis_over_floor: 0 after a rest and a breakdown);
+## the cards lay knobs PsychEffects reads in the fight (run/psych_effects.gd), the
+## old «Без тормозов» and «Препарат Н-7» too (Upgrades, reworked here by §8яу.18).
+## «Перепрошивка» acts as it is taken (overload(): the director's take_upgrade).
+extends RefCounted
+
+const PSYCH := &"psych"
+const ROWS: Array[Dictionary] = [
+	{"id": &"overload", "title": "Перепрошивка", "style": PSYCH, "times": 2,
+		"text": "модуль под курком становится перепрошитым"},
+	{"id": &"sweep", "title": "Амплитуда", "style": PSYCH, "times": 1,
+		"text": "дальность и дуга удара кулаком +1% за каждую единицу психоза над дном"},
+	{"id": &"comedown", "title": "Аварийный режим", "style": PSYCH, "times": 1,
+		"text": "6 с после срыва или укола ампулы урон кулака +100%, входящий урон −50%"},
+	{"id": &"haze", "title": "Под напряжением", "style": PSYCH, "times": 1,
+		"text": "на психозе 40 и выше враг, ударивший героя, оглушён на 1 с, не чаще раза в 3 с"},
+	{"id": &"numb", "title": "Нейроблок", "style": PSYCH, "times": 1,
+		"text": "входящий урон −3% за каждые 4 единицы психоза над дном, не больше −60%"},
+	{"id": &"on_demand", "title": "Замыкание", "style": PSYCH, "times": 1,
+		"text": "срыв бьёт каждого врага на экране на 100, не чаще раза в 30 с"},
+	{"id": &"resonance", "title": "Резонанс", "style": PSYCH, "times": 1, "rung": true,
+		"text": "карты Любителя хрома считают психоз над дном ×1,3"},
+]
+## Its knobs at upgrade/power 1 (the catalog's «сила 1»: the rules' number ÷ 1.5 by
+## the gain, POWERED); the thresholds, the seconds and the rung's ×1.3 never grow.
+const TUNING: Dictionary[StringName, float] = {
+	&"upgrade/sweep_per": 0.00667,
+	&"upgrade/comedown_fists": 0.667,
+	&"upgrade/comedown_taken": 0.667,
+	&"comedown/sec": 6.0,
+	&"upgrade/haze_stun": 0.667,
+	&"haze/from": 40.0,
+	&"haze/every": 3.0,
+	&"upgrade/numb_per": 0.005,
+	&"numb/max": 0.6,
+	&"upgrade/on_demand": 66.7,
+	&"on_demand/every": 30.0,
+	&"psy/rung": 1.3,
+}
+const POWERED: Dictionary[StringName, int] = {
+	&"upgrade/sweep_per": Upgrades.Gain.ADD, &"upgrade/comedown_fists": Upgrades.Gain.ADD,
+	&"upgrade/comedown_taken": Upgrades.Gain.DOWN, &"upgrade/haze_stun": Upgrades.Gain.ADD,
+	&"upgrade/numb_per": Upgrades.Gain.ADD, &"upgrade/on_demand": Upgrades.Gain.COUNT,
+}
+## The share a unit over the floor reads as a whole percent within this.
+const WHOLE := 0.02
+
+
+## The card's line by its knobs (the catalog's word for word: at power 1.5 its «в
+## игре», at 1 its «сила 1»).
+static func line(id: StringName) -> String:
+	match id:
+		&"sweep":
+			return "дальность и дуга удара кулаком +%s" % per_units(Upgrades.powered(&"upgrade/sweep_per"), 1)
+		&"comedown":
+			return "%s с после срыва или укола ампулы урон кулака +%d%%, входящий урон −%d%%" % [
+				_seconds(Upgrades.tuned(&"comedown/sec")), Upgrades._percent(Upgrades.powered(&"upgrade/comedown_fists")),
+				Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/comedown_taken"))]
+		&"haze":
+			return "на психозе %d и выше враг, ударивший героя, оглушён на %s с, не чаще раза в %s с" % [
+				roundi(Upgrades.tuned(&"haze/from")), _seconds(Upgrades.powered(&"upgrade/haze_stun")), _seconds(Upgrades.tuned(&"haze/every"))]
+		&"numb":
+			return "входящий урон −%s, не больше −%d%%" % [per_units(Upgrades.powered(&"upgrade/numb_per"), 4), Upgrades._percent(Upgrades.tuned(&"numb/max"))]
+		&"on_demand":
+			return "срыв бьёт каждого врага на экране на %d, не чаще раза в %s с" % [roundi(Upgrades.powered(&"upgrade/on_demand")), _seconds(Upgrades.tuned(&"on_demand/every"))]
+		&"resonance":
+			return "карты %s считают психоз над дном ×%s" % [Styles.GENITIVE[PSYCH], _seconds(Upgrades.tuned(&"psy/rung"))]
+	return ""
+
+
+## «+3% за каждые 4 единицы психоза над дном» of a share `rate` a unit: by `base`
+## units when that gives a whole percent, else by the fewest that do.
+static func per_units(rate: float, base: int) -> String:
+	var units := base
+	if absf(rate * units * 100.0 - roundf(rate * units * 100.0)) > WHOLE:
+		for each in range(1, 11):
+			if absf(rate * each * 100.0 - roundf(rate * each * 100.0)) <= WHOLE:
+				units = each
+				break
+	return "%d%% за %s психоза над дном" % [roundi(rate * units * 100.0), units_word(units)]
+
+
+static func units_word(units: int) -> String:
+	if units == 1:
+		return "каждую единицу"
+	if units % 10 >= 2 and units % 10 <= 4 and (units % 100 < 12 or units % 100 > 14):
+		return "каждые %d единицы" % units
+	return "каждые %d единиц" % units
+
+
+static func _seconds(value: float) -> String:
+	return str(snappedf(value, 0.1)).trim_suffix(".0").replace(".", ",")
+
+
+## Its cards' knobs for PsychEffects (Upgrades.apply's `add`): the rates a unit over
+## the floor, the switches with their numbers; the rung's factor.
+static func apply(taken: Dictionary, add: Callable) -> void:
+	var has := func(id: StringName) -> bool: return int(taken.get(id, 0)) > 0
+	if has.call(&"sweep"):
+		add.call(&"psy/reach_per", Tuning.Op.ADD, Upgrades.powered(&"upgrade/sweep_per"))
+	if has.call(&"comedown"):
+		add.call(&"psy/comedown_fists", Tuning.Op.SET, Upgrades.powered(&"upgrade/comedown_fists"))
+		add.call(&"psy/comedown_taken", Tuning.Op.SET, Upgrades.powered(&"upgrade/comedown_taken"))
+	if has.call(&"haze"):
+		add.call(&"psy/haze_stun", Tuning.Op.SET, Upgrades.powered(&"upgrade/haze_stun"))
+	if has.call(&"numb"):
+		add.call(&"psy/taken_per", Tuning.Op.ADD, Upgrades.powered(&"upgrade/numb_per"))
+	if has.call(&"on_demand"):
+		add.call(&"psy/on_demand", Tuning.Op.SET, Upgrades.powered(&"upgrade/on_demand"))
+	if has.call(&"resonance"):
+		add.call(&"psy/rung_scale", Tuning.Op.SET, Upgrades.tuned(&"psy/rung"))
+
+
+## What a card does to the run as it is taken (Styles.take): «Перепрошивка» needs
+## the drum - the director's take_upgrade calls overload().
+static func on_take(_run: RunState, _id: StringName) -> void:
+	pass
+
+
+## «Перепрошивка» (§8яу.18, role 3): the module under the hammer overclocked; if it
+## already is, or the chamber is empty, the nearest plain one on the hammer's way
+## (no trophy, none overclocked always). The chamber it overclocked, -1 none.
+static func overload(drum: Drum) -> int:
+	if drum == null:
+		return -1
+	var count := drum.chamber_count()
+	for step in count:
+		var chamber := (drum.hammer + step) % count
+		var id := drum.module_at(chamber)
+		if id == ModuleDb.NONE or ModuleDb.is_trophy(id) or ModuleDb.always_overclocked(id) or drum.is_overclocked(id):
+			continue
+		if drum.overclock(id):
+			return chamber
+	return -1

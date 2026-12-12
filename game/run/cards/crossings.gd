@@ -20,6 +20,19 @@ const ROWS: Array[Dictionary] = [
 		"text": "выстрел в упор, до 2 м, ещё и бьёт по кругу 3 м вокруг героя: урон и отброс заряженного сильного удара"},
 	{"id": &"breach", "title": "Пробой", "style": &"", "times": 1, "pair": [&"heavy", &"shooter"],
 		"text": "2 с после выстрела удар кулаком бьёт броню и щит, как выстрел"},
+	# Rules §8яу.20 (task 50): the fourth style's six (the author's names; PsychEffects acts).
+	{"id": &"berserk", "title": "Инерция", "style": &"", "times": 1, "pair": [&"heavy", &"psych"],
+		"text": "на психозе 70 и выше удар по герою не срывает замах сильного удара"},
+	{"id": &"straitjacket", "title": "Центрифуга", "style": &"", "times": 1, "pair": [&"heavy", &"psych"],
+		"text": "срыв отбрасывает всех в 5 м на 16 м/с — во врагов и в опасности"},
+	{"id": &"tremor", "title": "Тремор", "style": &"", "times": 1, "pair": [&"agile", &"psych"],
+		"text": "шанс крита кулаком +1% за каждые 4 единицы психоза над дном"},
+	{"id": &"mania", "title": "Вечный двигатель", "style": &"", "times": 1, "pair": [&"agile", &"psych"],
+		"text": "на психозе 70 и выше рывок не тратит заряд, не чаще раза в 3 с"},
+	{"id": &"overheat", "title": "Шунт", "style": &"", "times": 1, "pair": [&"shooter", &"psych"],
+		"text": "в срыве барабан стреляет, но заряжается вдвое медленнее"},
+	{"id": &"double_count", "title": "Эксцентрик", "style": &"", "times": 1, "pair": [&"shooter", &"psych"],
+		"text": "на «Пулемётной ленте» перепрошитые каморы выпадают вдвое чаще"},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
@@ -28,6 +41,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/armored_dash": 1.0,
 	&"upgrade/armored_hp": 25.0,
 	&"upgrade/spark": 0.4,
+	## «Тремор» (§8яу.20): the crit chance a unit over the floor (+1 % for 4).
+	&"upgrade/tremor": 0.0025,
+	## «Эксцентрик»: the overclocked chambers' weight in the belt's draw × this.
+	&"upgrade/double_count": 2.0,
 }
 const POWERED: Dictionary[StringName, int] = {}
 
@@ -55,6 +72,15 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"style/buckshot", Tuning.Op.SET, 1.0)
 	if has.call(&"breach"):
 		add.call(&"style/breach", Tuning.Op.SET, 1.0)
+	# §8яу.20: the fourth style's - switches (PsychEffects', Strike's, the drum's); «Эксцентрик» the draw's weight.
+	var switches := {&"berserk": &"strike/berserk", &"straitjacket": &"psy/straitjacket", &"mania": &"psy/mania", &"overheat": &"drum/overheat"}
+	for id: StringName in switches:
+		if has.call(id):
+			add.call(switches[id], Tuning.Op.SET, 1.0)
+	if has.call(&"tremor"):
+		add.call(&"psy/crit_per", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/tremor"))
+	if has.call(&"double_count"):
+		add.call(&"decree/roulette_overclock_weight", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/double_count"))
 
 
 ## What a card does to the run as it is taken (Styles.take, step 2).

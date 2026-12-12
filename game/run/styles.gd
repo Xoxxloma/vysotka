@@ -1,8 +1,10 @@
 ## Rules §8яс (task 44.5, step 1; the author 10 Dec: «нужно думать над типичными
 ## стилями»; docs/tasks/44_styles.md, the matrix 44_matrix.html): the styles of the
-## run's cards - Тяжеловес, Ловкач, Стрелок. Each upgrade, augmentation, trophy and
-## teacher's perk carries its style mark as data here (STYLE_OF - docs/catalog.md's
-## «Стили» word for word; the neutral and the psychosis ones none). The cards taken
+## run's cards - Тяжеловес, Ловкач, Стрелок and (§8яу.17, task 50) Псих; the player's
+## names the author's (task 50, «Имена стилей»): NAMES, one place. Each upgrade,
+## augmentation, trophy and teacher's perk carries its style mark as data here
+## (STYLE_OF - docs/catalog.md's «Стили» word for word; the neutral ones none; the
+## psychosis ones Псих's since §8яу.17). The cards taken
 ## (RunState.cards_taken, in order) make the leading style: most of them, a tie to
 ## the one taken last, none before the first. With `upgrade/styles` 1 every choice
 ## of upgrades and of augmentations (not the boss's container) holds one card of
@@ -20,8 +22,13 @@ extends RefCounted
 const HEAVY := &"heavy"
 const AGILE := &"agile"
 const SHOOTER := &"shooter"
-const ORDER: Array[StringName] = [HEAVY, AGILE, SHOOTER]
-const NAMES: Dictionary[StringName, String] = {HEAVY: "Тяжеловес", AGILE: "Ловкач", SHOOTER: "Стрелок"}
+## Rules §8яу.17 (task 50): the fourth, its strength the psychosis over the floor.
+const PSYCH := &"psych"
+const ORDER: Array[StringName] = [HEAVY, AGILE, SHOOTER, PSYCH]
+## The player's names (the author, task 50: «Тяжеловес / Проныра / Стрелок / Любитель
+## хрома»; the codes and the rules' working words stay) and their genitive (a rung's line).
+const NAMES: Dictionary[StringName, String] = {HEAVY: "Тяжеловес", AGILE: "Проныра", SHOOTER: "Стрелок", PSYCH: "Любитель хрома"}
+const GENITIVE: Dictionary[StringName, String] = {HEAVY: "Тяжеловеса", AGILE: "Проныры", SHOOTER: "Стрелка", PSYCH: "Любителя хрома"}
 ## «Заявка» (cards/neutral.gd, dev1's): two places of the leading style in the next choices.
 const REQUEST := &"request"
 const NEUTRAL := preload("res://run/cards/neutral.gd")
@@ -36,8 +43,7 @@ const CROSSING := &"crossing"
 ## The marks (docs/catalog.md, «Стили»; a3958667 with the critic's review 0fb311a1:
 ## «Помеха» the shooter's, «Манекен» the agile's, «Керогаз» the heavyweight's, «Панцирь»
 ## neutral). Not here: the neutral ones (serum, thrust, nanorem, servo; casing,
-## slowtime, screen; dezhurny, peremena) and the psychosis ones (nobrakes, n7,
-## heartburst, neverov_break; konspekt).
+## slowtime, screen; dezhurny, peremena). §8яу.17: the psychosis ones Псих's.
 const STYLE_OF: Dictionary[StringName, StringName] = {
 	# Тяжеловес: upgrades, augmentations, trophies, the teacher's perk.
 	&"karepin": HEAVY, &"windup": HEAVY, &"hydraulics": HEAVY, &"damper": HEAVY,
@@ -52,6 +58,10 @@ const STYLE_OF: Dictionary[StringName, StringName] = {
 	&"chain": SHOOTER, &"stun": SHOOTER, &"rail": SHOOTER, &"five_year": SHOOTER,
 	&"watch_code": SHOOTER, &"coupling": SHOOTER, &"counter_plan": SHOOTER,
 	&"otlichnik": SHOOTER,
+	# Псих (§8яу.17, 19): the old psychosis cards, its augmentations, the teacher's perk.
+	&"nobrakes": PSYCH, &"n7": PSYCH,
+	&"heartburst": PSYCH, &"white_noise": PSYCH, &"neverov_break": PSYCH, &"vent": PSYCH, &"whisper": PSYCH,
+	&"konspekt": PSYCH,
 }
 
 
@@ -65,7 +75,7 @@ static func step() -> int:
 	return 2 if Tuning.f(STEP_KEY, TUNING[STEP_KEY]) >= 1.5 else 1
 
 
-## The style of card `id`, &"" for a neutral, a psychosis one or a crossing.
+## The style of card `id`, &"" for a neutral one or a crossing.
 static func style_of(id: StringName) -> StringName:
 	return STYLE_OF.get(id, StyleCards.style_of(id))
 
@@ -75,9 +85,9 @@ static func log_style(id: StringName) -> String:
 	return String(CROSSING) if StyleCards.crossings().has(id) else String(style_of(id))
 
 
-## The cards of each style among `ids` (all three keys).
+## The cards of each style among `ids` (all four keys).
 static func count(ids: Array[StringName]) -> Dictionary:
-	var out := {HEAVY: 0, AGILE: 0, SHOOTER: 0}
+	var out := {HEAVY: 0, AGILE: 0, SHOOTER: 0, PSYCH: 0}
 	for id in ids:
 		var style := style_of(id)
 		if style != &"":

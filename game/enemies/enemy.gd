@@ -793,6 +793,15 @@ func apply_knockback(impulse: Vector3) -> void:
 	_strike_push = false
 
 
+## A push as the strong strike's, no damage (§8яу.20, «Центрифуга»: into enemies and
+## hazards, «отброшен»), blamed on `source`.
+func strike_push(impulse: Vector3, source: Node) -> void:
+	_push(impulse, _strike_knockback_scale())
+	_strike_push = true
+	_push_kind = HitInfo.KIND_MELEE
+	_push_source = source
+
+
 ## A push in m/s scaled by `scale` (apply_knockback; the strong strike's own, §8в.1).
 func _push(impulse: Vector3, scale: float) -> void:
 	if _holder != null or _thrown:

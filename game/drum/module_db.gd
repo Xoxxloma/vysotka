@@ -139,6 +139,13 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"strong": false, "handmade": false,
 		"text": "Крюк по прицелу до 14 м: первого врага на линии — 30 и к герою, оглушён 1,5 с; у героя — 15 и отброс всем в 2 м.",
 	},
+	# Rules §8яу.19 (task 50): the fourth style's chamber, bought from the engineer; its
+	# discharge the cursed shot's was (ModuleEffects.discharge_screen).
+	{
+		"id": &"white_noise", "title": "Белый шум", "short": "Шум", "category": MAD,
+		"strong": false, "handmade": false,
+		"text": "Фиолетовый разряд по каждому врагу на экране: 15; перепрошит всегда: +10 психоза.",
+	},
 ]
 
 ## The passive augments (rules §8б.11, the catalog): each takes a chamber, its
@@ -171,6 +178,11 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 		"text": "Каждый четвёртый сработавший модуль повторяется вполсилы через 0,5 с."},
 	{"id": &"ricochet", "title": "Рикошет", "short": "Рикошет", "step": 2,
 		"text": "Модуль, убивший врага, повторяется вполсилы на ближайшего врага в 5 м — один раз, повтор не повторяется."},
+	# Rules §8яу.19 (task 50): the fourth style's two (Augments), step 2 as its cards.
+	{"id": &"vent", "title": "Инжектор", "short": "Инжектор", "step": 2,
+		"text": "Укол ампулы без уязвимости; дно от ампулы +3 (обычно +5)."},
+	{"id": &"whisper", "title": "Обратная связь", "short": "Связь", "step": 2,
+		"text": "Фантом, убитый героем, — +3 психоза."},
 ]
 
 ## Rules §8щ (task 21, idea 11): the bosses' trophies (docs/catalog.md) - each
@@ -196,7 +208,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 const TROPHY_BOSSES: Dictionary[int, StringName] = {1: &"trio", 2: &"brigade"}
 
 ## The active augments (rules §8б.8): the modules a choice of an augment offers.
-const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime", &"rail", &"harpoon"]
+const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime", &"rail", &"harpoon", &"white_noise"]
 
 ## The line of an active augment's card (the catalog's effect, rules §8б
 ## preamble and §8б.21; QA's Q-22): not the module's text of §4, which the
@@ -213,11 +225,12 @@ const AUGMENT_LINES: Dictionary[StringName, String] = {
 	&"slowtime": "3 с всё вокруг медленнее на 95 %, герой — как был; босс — 1.5 с.",
 	&"rail": "Луч по прицелу на 18 м сквозь всех и сквозь стены: 40 каждому на линии.",
 	&"harpoon": "Крюк по прицелу до 14 м: первого врага на линии — 30 и к герою, оглушён 1,5 с; у героя — 15 и отброс всем в 2 м.",
+	&"white_noise": "Фиолетовый разряд по каждому врагу на экране: 15; перепрошит всегда: +10 психоза.",
 }
 
 ## Rules §8яу.3 (task 50): overclocked always - their +10 psychosis a shot is
 ## the overclock; their numbers their own (no ×1.5), never drawn overclocked.
-const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst"]
+const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst", &"white_noise"]
 
 ## The order in which the starting drum is filled (section 3.1).
 const STARTER_ORDER: Array[StringName] = [&"wave", &"chain", &"stim", &"casing", &"ram"]

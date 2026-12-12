@@ -156,7 +156,7 @@ func test_the_build_shows_the_styles_paths() -> bool:
 	pause.open_build()
 	await frames(1)
 	var words := pause.build_screen().get_text()
-	check(words.contains("Тяжеловес 2/3") and words.contains("Ловкач 1/3") and words.contains("Стрелок 0/3"), "§8яс.2 each style's path: %s" % words)
+	check(words.contains("Тяжеловес 2/3") and words.contains("Проныра 1/3") and words.contains("Стрелок 0/3") and words.contains("Любитель хрома 0/3"), "§8яс.2, §8яу.17 each style's path: %s" % words)
 	Tuning.add_modifier(&"test", Styles.KEY, Tuning.Op.SET, 0.0)
 	pause.set_paused(false)
 	pause.set_paused(true)

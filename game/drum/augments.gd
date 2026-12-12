@@ -54,6 +54,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/counter/stun": 1.5,
 	# Rules §8яо.3 (task 34.3): «Колючка»'s share of a blow from close by, back.
 	&"thorns/share": 0.2,
+	# Rules §8яу.19 (task 50): «Инжектор» - the prick's floor rise this (the ampoule's
+	# own psychosis/ampoule_floor 5), no 0.5 s of the hero's prick; «Обратная связь» -
+	# a phantom the hero killed, this much psychosis.
+	&"aug/vent/floor": 3.0,
+	&"aug/whisper/psychosis": 3.0,
 }
 
 ## «Встречный»: a blow counts from a striker this far beyond its body.
@@ -66,6 +71,9 @@ const RANGED_TAGS: Array[StringName] = [
 ## §8яо.3: the beams and the rest at a distance «Колючка» never answers.
 const BEAM_TAGS: Array[StringName] = [Welder.BEAM_TAG, RoofBeam.TAG, BrigadeBillet.TAG, BrigadeChain.TAG, CopyPool.TAG]
 const THORNS := &"thorns"
+const VENT := &"vent"
+const WHISPER := &"whisper"
+const VENT_SOURCE := &"aug_vent"
 ## §8яо.3 (task 38.3): the sign of its answer, laid under the hero's effects.
 const THORNS_LOOK := preload("res://drum/thorns_look.gd")
 
@@ -140,6 +148,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	_thorns_look = THORNS_LOOK.lay(effects if effects != null else self)
 	Events.tier_room_started.connect(_on_room_for_thorns)
 	Events.drum_changed.connect(_warm_thorns)
+	Events.drum_changed.connect(_refresh_vent)
 
 
 ## The three augments of a choice (rules §8б.8): different, none the drum
@@ -258,11 +267,24 @@ func _clear() -> void:
 	Tuning.remove_modifiers(NOZZLE_SOURCE)
 	Tuning.remove_modifiers(BREAK_SOURCE)
 	Tuning.remove_modifiers(FIVE_YEAR_SOURCE)
+	Tuning.remove_modifiers(VENT_SOURCE)
 
 
 func _on_run_started() -> void:
 	_clear()
 	_arm_screen()
+	_refresh_vent()
+
+
+## «Инжектор» (§8яу.19): while the drum holds it, the prick does not stop the hero and
+## raises the floor by aug/vent/floor (overclocked: its cut of the rise ×1.5).
+func _refresh_vent() -> void:
+	Tuning.remove_modifiers(VENT_SOURCE)
+	if not has(VENT):
+		return
+	Tuning.add_modifier(VENT_SOURCE, &"psychosis/ampoule_sec", Tuning.Op.SET, 0.0)
+	var cut := (tune(&"aug/vent/floor") - PsychosisLoop.TUNING[&"psychosis/ampoule_floor"]) * boost(VENT)
+	Tuning.add_modifier(VENT_SOURCE, &"psychosis/ampoule_floor", Tuning.Op.ADD, cut)
 
 
 func _on_door(_kind: StringName) -> void:
@@ -367,7 +389,10 @@ func _fly() -> void:
 
 
 ## «Утилизатор»: the room's danger took an enemy the hero sent there.
-func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+	# «Обратная связь» (§8яу.19): a phantom the hero killed - its psychosis.
+	if has(WHISPER) and hit != null and hit.source == _player and is_instance_valid(enemy) and Phantom.is_phantom(enemy):
+		_controller.add_psychosis(tune(&"aug/whisper/psychosis") * boost(WHISPER))
 	if not has(UTILIZER) or not is_instance_valid(_player) or hit == null:
 		return
 	if hit.tag != Enemy.SHAFT_TAG and not EnvTarget.is_env_tag(hit.tag):

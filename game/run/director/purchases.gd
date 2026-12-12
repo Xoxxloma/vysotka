@@ -70,16 +70,15 @@ func lay_meta() -> void:
 
 
 ## Gives the run upgrade `id` with no choice («Фора»; the tests): on the knobs,
-## the serum's heal and the psychosis of «Без тормозов» as a choice gives them.
+## the serum's heal as a choice gives it; «Перепрошивка» its overclock (§8яу.18).
 func grant_upgrade(id: StringName) -> void:
 	if d.run == null:
 		return
 	d.run.upgrades[id] = int(d.run.upgrades.get(id, 0)) + 1
 	Upgrades.apply(d.run.upgrades)
 	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
-	match id:
-		Upgrades.NOBRAKES:
-			d._add_psychosis_flat(Upgrades.tuned(&"upgrade/nobrakes_psychosis"))
+	if id == &"overload" and is_instance_valid(d._drum):
+		Upgrades.PSYCH_CARDS.overload(d._drum.drum)
 	if d._teacher != null:
 		d._teacher.on_upgrade_taken(id)
 

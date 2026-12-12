@@ -35,7 +35,8 @@ func test_the_knob_and_its_pin() -> bool:
 func test_the_leading_style_by_its_rule() -> bool:
 	var cases: Array = [
 		[[], &"", "none before the first"],
-		[[&"serum", &"nobrakes"], &"", "a neutral and a psychosis card lead nothing"],
+		[[&"serum"], &"", "a neutral card leads nothing"],
+		[[&"serum", &"nobrakes"], Styles.PSYCH, "§8яу.17 a psychosis card the fourth style's"],
 		[[&"karepin"], Styles.HEAVY, "one heavyweight's"],
 		[[&"karepin", &"reflex"], Styles.AGILE, "a tie: the one taken last"],
 		[[&"reflex", &"karepin"], Styles.HEAVY, "a tie the other way"],
@@ -63,7 +64,7 @@ func test_the_marks_are_the_catalog_s() -> bool:
 	var end := text.find("\n## ", start + 4)
 	var section := text.substr(start, (end - start) if end > 0 else -1)
 	var titles := _titles()
-	var wanted := {Styles.HEAVY: "**Тяжеловес:**", Styles.AGILE: "**Ловкач:**", Styles.SHOOTER: "**Стрелок:**", &"": "**Нейтральные, без метки:**"}
+	var wanted := {Styles.HEAVY: "**Тяжеловес:**", Styles.AGILE: "**Проныра:**", Styles.SHOOTER: "**Стрелок:**", Styles.PSYCH: "**Любитель хрома:**", &"": "**Нейтральные, без метки:**"}
 	var psychosis := "**Психоз, без метки:**"
 	var seen := 0
 	for line: String in section.split("\n"):
@@ -195,7 +196,7 @@ func test_the_card_says_its_style_and_the_path() -> bool:
 	_styles(true)
 	check_eq(Styles.label(Upgrades.TSIATIM, run), "Стрелок 0/3", "§8яс.2 none taken yet")
 	check_eq(Styles.label(Upgrades.SERUM, run), "", "a neutral card: no mark")
-	check_eq(Styles.label(Upgrades.NOBRAKES, run), "", "a psychosis card: no mark")
+	check_eq(Styles.label(Upgrades.NOBRAKES, run), "Любитель хрома 0/3", "§8яу.17 a psychosis card: the fourth style's mark")
 	for id: StringName in [&"chain", Upgrades.RECUPERATOR]:
 		Styles.take(run, id)
 	check_eq(Styles.label(Upgrades.TSIATIM, run), "Стрелок 2/3", "§8яс.2 two taken")
