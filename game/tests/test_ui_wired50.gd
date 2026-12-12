@@ -142,10 +142,13 @@ func test_the_rarity_under_an_upgrade_s_name() -> bool:
 		check_eq(int(rarity.get_node(^"Stamps").call(&"count")), int(row[1]), "tier %d: its stamps" % row[0])
 		var word := rarity.get_node(^"Word") as Label
 		check_eq(word.text if word.visible else "", row[2], "tier %d: its word" % row[0])
-	var given_none := Upgrades.card(&"synapse")
+	# A common card (Upgrades.card: rarity 0; -1 is one with none, §8яу.26 - below).
+	var given_none := Upgrades.card(&"karepin")
 	var plain := add_node(CardChoiceScreen.card_view(given_none, 0)) as Button
 	var stamps := plain.find_child("Stamps", true, false)
-	check(stamps != null and int(stamps.call(&"count")) == 1, "no rarity given yet: the ordinary one's stamp")
+	check(stamps != null and int(stamps.call(&"count")) == 1, "a common card: the ordinary one's stamp")
+	var without := add_node(CardChoiceScreen.card_view(Upgrades.card(&"synapse"), 0)) as Button
+	check(without.find_child("Rarity", true, false) == null, "«Синапс», a card with no rarity (§8яу.26): no row")
 	var perk := add_node(CardChoiceScreen.card_view(Upgrades.card(TeacherTasks.PERKS.keys()[0]), 0)) as Button
 	check(perk.find_child("Rarity", true, false) == null, "a teacher's perk: no rarity (§8яу.26)")
 	var none := _upgrade(&"synapse", STAMPS.NONE)
@@ -240,8 +243,8 @@ func _hero_of(_drum_of: DrumController) -> Node3D:
 	return null
 
 
-## The pause's «Прокачка»: each card its stamps (the ordinary one's while the run
-## has none), the one in focus its row under its name; a «перепрошитый» chamber its
+## The pause's «Прокачка»: each card its stamps (a card without rarity none,
+## §8яу.26), the one in focus its row under its name; a «перепрошитый» chamber its
 ## violet edge; no chamber's name broken mid-word («Гиперболоид»). The styles'
 ## paths keep within the screen with the longest name.
 func test_the_build_shows_rarity_and_the_overclock() -> bool:
@@ -254,12 +257,13 @@ func test_the_build_shows_rarity_and_the_overclock() -> bool:
 	build.call(&"refresh", director, drum)
 	build.call(&"open")
 	await frames(2)
-	for id: StringName in [&"karepin", &"synapse"]:
-		var card := build.call(&"card_button", id) as Button
-		var plate := card.find_child("Rarity", true, false) as Control if card != null else null
-		check(plate != null and int(plate.find_child("Stamps", true, false).call(&"count")) == 1, "%s: the ordinary one's stamp" % id)
-		if plate != null:
-			check(Rect2(Vector2.ZERO, plate.get_parent_control().size).encloses(Rect2(plate.position, plate.size)), "%s: its stamps on its art" % id)
+	var card := build.call(&"card_button", &"karepin") as Button
+	var stamped := card.find_child("Rarity", true, false) as Control if card != null else null
+	check(stamped != null and int(stamped.find_child("Stamps", true, false).call(&"count")) == 1, "«Карепин» taken common: the ordinary one's stamp")
+	if stamped != null:
+		check(Rect2(Vector2.ZERO, stamped.get_parent_control().size).encloses(Rect2(stamped.position, stamped.size)), "its stamps on its art")
+	var synapse := build.call(&"card_button", &"synapse") as Button
+	check(synapse != null and synapse.find_child("Rarity", true, false) == null, "«Синапс» (§8яу.26): no stamps")
 	var detail := build.find_child("Detail", true, false) as Control
 	check(detail.find_child("Rarity", true, false) != null, "the card in focus: its stamps under its name")
 	var edges := build.find_children("Overclock", "", true, false)
@@ -283,4 +287,25 @@ func test_the_build_shows_rarity_and_the_overclock() -> bool:
 	var head := styles.get_parent_control()
 	var room := float(SCREEN.x) - BUILD.MARGIN.x * 2.0 - BUILD.PAD * 2.0
 	check(head.get_combined_minimum_size().x <= room, "the styles' paths keep within the screen: %.0f of %.0f px" % [head.get_combined_minimum_size().x, room])
+	return true
+
+
+## Task 50 (the lead on p2_cards_overclock): the choice's keys' line sits where the
+## HUD's controls hint is in rooms 1-2 - the hint goes while the cards are up and
+## comes back as they go.
+func test_the_controls_hint_steps_aside_for_the_choice() -> bool:
+	var overlay := RunOverlay.new()
+	add_node(overlay)
+	await frames(1)
+	overlay.set(&"_rooms_entered", 1)
+	overlay.hud.set_controls_hint_visible(true)
+	await frames(2)
+	check(overlay.hud.is_controls_hint_visible(), "control: the hint in room 1")
+	var three: Array[Dictionary] = [_upgrade(&"karepin", 0), _upgrade(&"synapse", 1), _upgrade(&"reflex", 2)]
+	overlay.cards.open("—", three, "Перебросить (1)")
+	await frames(2)
+	check(not overlay.hud.is_controls_hint_visible(), "under the choice: no hint")
+	overlay.cards.close()
+	await frames(2)
+	check(overlay.hud.is_controls_hint_visible(), "the choice gone: the hint back")
 	return true

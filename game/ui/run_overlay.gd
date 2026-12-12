@@ -147,6 +147,8 @@ var _covered: bool = false
 var _gamepad: bool = false
 
 var _director: RunDirector
+## Task 50: the controls hint taken off under the choice of cards (_refresh_cover).
+var _hint_under_cards: bool = false
 ## Rooms of this run entered so far: the controls are shown in the first
 ## HINT_ROOMS of them, whole (D-037: the author never found the grab when the
 ## hint went away with the first wave).
@@ -822,6 +824,11 @@ func _refresh_rest_hint() -> void:
 ## not seen: their alpha 0, their state as it is (a talk still on, a caption
 ## still timed - the game stands still under the screen anyway).
 func _refresh_cover() -> void:
+	# Task 50: the choice of cards' keys' line sits where the controls hint is
+	# (rooms 1-2): the hint off while the cards are up, back as they go.
+	if cards.is_open() != _hint_under_cards:
+		_hint_under_cards = cards.is_open()
+		hud.set_controls_hint_visible(not _hint_under_cards and _rooms_entered <= HINT_ROOMS)
 	var covered := perk_shop.is_open() or swap_screen.is_open() or rest_choice.is_open() or reorder.is_open() or event_choice.is_open()
 	if covered == _covered:
 		return

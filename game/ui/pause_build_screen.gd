@@ -11,8 +11,8 @@
 ##   (ChamberIcon: an active one the hero's teal); a «перепрошитый» one the
 ##   overclock's violet toothed edge (§8яу.6), its large view the card's.
 ## - Task 50 (§8яу.29): each upgrade's rarity - the OTK stamps on its small card,
-##   the stamps and the word under its name in the large view (Upgrades.rarity_of;
-##   the ordinary one while the run has none).
+##   the stamps and the word under its name in the large view (Upgrades.card's
+##   "rarity": the taken one's best; none for a card without, §8яу.26).
 ## - The teacher's tasks under way (§8л.12), in our ochre.
 ## The card or chamber in focus is shown large on the right as the choice of cards
 ## shows it - its poster with its name and slogan, or its frame - with its line of
@@ -107,7 +107,6 @@ func refresh(director: Node, drum: DrumController) -> void:
 		taken = run.upgrades
 	for id in _upgrade_order(taken):
 		var card := Upgrades.card(id)
-		card["rarity"] = taken_rarity(id)
 		_items.append({"what": &"upgrade", "id": id, "times": int(taken[id]), "card": card, "poster": CardChoiceScreen.poster_of(id)})
 	var shows_drum := drum != null and drum.is_enabled()
 	if shows_drum:
@@ -217,16 +216,6 @@ static func chamber_kind(drum: Drum, chamber: int) -> StringName:
 	if drum.module_at(chamber) == ModuleDb.NONE:
 		return ChamberIcon.EMPTY
 	return ChamberIcon.PASSIVE if drum.is_passive_chamber(chamber) else ChamberIcon.ACTIVE
-
-
-## §8яу.29: the rarity of upgrade `id` the run took (Upgrades.rarity_of, game-
-## developer's slice 2); the ordinary one while there is none to ask.
-static func taken_rarity(id: StringName) -> int:
-	var upgrades := load("res://run/upgrades.gd") as GDScript
-	for method in upgrades.get_script_method_list():
-		if method["name"] == "rarity_of":
-			return int(upgrades.call(&"rarity_of", id))
-	return STAMPS.ORDINARY
 
 
 ## The ids of `taken` (times > 0) in the catalog's order, the teacher's perks last

@@ -10,9 +10,10 @@ of assets/perks - not the highest number: some second passes were kept):
      (neverov_break's grey) - small specks dropped;
   2. their centre lines (a skeleton), traced into polylines, short spurs pruned,
      simplified; a filled blob (the atom's nucleus, the jammer's spark) a dot;
-  3. all of it fitted, centred, into one box; stroked at one width;
-  4. the cursed gear: its fragments no bigger than a tooth, 6-8 of them flying
-     out of the gap between its halves (the task says so).
+  3. all of it fitted, centred, into one box; stroked at one width.
+Task 50 (rules 8yau.1): no cursed chamber, no sealed one - their icons and the
+cursed gear's fragments gone. The package's new chambers are drawn by hand in this
+vector: tools/art/new_icons.py (it imports this file's writers).
 Out: game/art/ui/chambers/<module id>.svg and .png (white on transparent,
 SIZE px, drawn from the same vector, supersampled) and <id>_small.png (the same
 vector at SMALL_SIZE with a thicker line, for the drum's circle, over the hero
@@ -39,14 +40,14 @@ FROM_CARDS = {
     "casing": "casing", "korchatov": "heartburst", "kinetic": "kinetic",
     "chapaev": "chapaev", "recycler": "utilizer", "neverov_break": "neverov_break",
     "counter": "counter", "barrier": "screen", "five_year": "five_year",
-    "empty": "empty", "sealed": "sealed",
+    "empty": "empty",
     # Task 34 (rules §8яо): the author's picks of 9 Dec.
     "decoy": "decoy", "thorns": "thorns",
     # Task 34.2 (rules §8яо.2): «Четвёртое измерение», the author's pick of 9 Dec.
     "slowtime": "slowtime",
 }
 # The author's own three (picks.json's cards by these names).
-FROM_AUTHOR = ("wave", "nozzle", "cursed")
+FROM_AUTHOR = ("wave", "nozzle")
 PICKS = os.path.join(ROOT, "assets", "perks", "picks.json")
 # The box every icon is fitted into (its longer side), the line's width - both
 # of the canvas; the PNG's size and its supersampling.
@@ -79,15 +80,6 @@ DOT_MOST = 0.12
 OUTLINE = {"lunge", "heartburst", "chapaev"}
 # The polylines' simplification (source pixels).
 TOLERANCE = 1.6
-# The cursed gear: its fragments (the parts but the two largest) - how many in
-# all, their size against a tooth.
-FRAGMENTS = 7
-TOOTH = 0.17
-RIM = 0.8
-# How far they fly: from the gear's middle, of its radius.
-FLY = (1.0, 1.32)
-# Their fan round each of the source's bearings (degrees between neighbours).
-SPREAD = 26.0
 
 
 def source_of(name):
@@ -370,70 +362,6 @@ def fitted(vector):
     }
 
 
-def gear_fragments(vector, mask):
-    """The cursed gear: its two halves kept; its fragments (the other parts)
-    shrunk to a tooth and multiplied to FRAGMENTS, flying out of the gap - up
-    and down from between the halves."""
-    labels, count = ndimage.label(mask)
-    sizes = ndimage.sum(mask, labels, range(1, count + 1))
-    order = np.argsort(sizes)[::-1]
-    halves = [labels == order[0] + 1, labels == order[1] + 1]
-    boxes = [np.argwhere(h) for h in halves]
-    # A fragment: a part out at the gear's rim or past it (its middle farther
-    # than RIM of the gear's radius from its middle); an inner arc of a half is
-    # the gear's own.
-    both = np.vstack(boxes)
-    middle = ((both[:, 0].min() + both[:, 0].max()) / 2.0, (both[:, 1].min() + both[:, 1].max()) / 2.0)
-    radius = max(np.ptp(both[:, 0]), np.ptp(both[:, 1])) / 2.0
-
-    def inside(part):
-        ys, xs = np.nonzero(part)
-        return math.hypot(ys.mean() - middle[0], xs.mean() - middle[1]) < RIM * radius
-    pieces = [labels == i + 1 for i in order[2:] if sizes[i] >= SPECK and not inside(labels == i + 1)]
-    gear_span = max(np.ptp(b[:, 1]) for b in boxes)
-    # The gap: between the halves' facing edges, at their middle height.
-    left, right = sorted(boxes, key=lambda b: b[:, 1].mean())
-    gap = ((left[:, 1].max() + right[:, 1].min()) / 2.0, (left[:, 0].mean() + right[:, 0].mean()) / 2.0)
-    keep = lambda line: not any(piece[int(round(y)), int(round(x))] for piece in pieces for x, y in line[:: max(1, len(line) // 4)] if 0 <= int(round(y)) < mask.shape[0] and 0 <= int(round(x)) < mask.shape[1])
-    lines = [line for line in vector["lines"] if keep(line)]
-    shapes = []
-    for piece in pieces:
-        sub = vector_of(piece)
-        ys, xs = np.nonzero(piece)
-        centre = (xs.mean(), ys.mean())
-        shapes.append([[(x - centre[0], y - centre[1]) for x, y in line] for line in sub["lines"]])
-    if not shapes:
-        return vector
-    tooth = TOOTH * gear_span
-    # Each shape at a tooth's size.
-    normal = []
-    for shape in shapes:
-        pts = [p for line in shape for p in line]
-        span = max(max(p[0] for p in pts) - min(p[0] for p in pts), max(p[1] for p in pts) - min(p[1] for p in pts), 1.0)
-        k = tooth / span
-        normal.append([[(x * k, y * k) for x, y in line] for line in shape])
-    # The ways they fly: the source's own fragments' bearings from the gear's
-    # middle (out of the gap, up one side and down the other), each fan spread.
-    bearings = []
-    for piece in pieces:
-        ys, xs = np.nonzero(piece)
-        bearings.append(math.atan2(ys.mean() - middle[0], xs.mean() - middle[1]))
-    rng = np.random.default_rng(30)
-    out = list(lines)
-    for i in range(FRAGMENTS):
-        base = bearings[i % len(bearings)]
-        round_index = i // len(bearings)
-        angle = base + math.radians((round_index - 1) * SPREAD + rng.uniform(-5.0, 5.0))
-        reach = radius * (FLY[0] + (FLY[1] - FLY[0]) * rng.uniform(0.0, 1.0))
-        at = (middle[1] + math.cos(angle) * reach, middle[0] + math.sin(angle) * reach)
-        shape = normal[i % len(normal)]
-        turn = rng.uniform(0.0, math.tau)
-        size = rng.uniform(0.7, 1.0)
-        c, s = math.cos(turn) * size, math.sin(turn) * size
-        out += [[(at[0] + x * c - y * s, at[1] + x * s + y * c) for x, y in line] for line in shape]
-    return {"lines": out, "dots": vector["dots"], "half": vector["half"]}
-
-
 def outline_of(mask, width):
     """The source's own outline (OUTLINE icons): the lines' raster fitted into
     the box, its stroke grown or thinned to `width` (of the canvas), traced
@@ -530,8 +458,6 @@ def main():
             vector = {"half": 0.0}
         else:
             vector = vector_of(mask)
-            if module == "cursed":
-                vector = gear_fragments(vector, mask)
             icon = fitted(vector)
             small = icon
         with open(os.path.join(OUT, module + ".svg"), "w", encoding="utf-8", newline="\n") as f:

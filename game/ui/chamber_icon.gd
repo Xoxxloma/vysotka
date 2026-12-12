@@ -10,7 +10,7 @@
 ## §8яу.1 (task 50): no cursed chamber - its broken gear and the sealed one's
 ## padlock gone with it. Task 50's chambers (§8яу.19, 32: «Гиперболоид» `rail`,
 ## «Гарпун», «Белый шум», «Инжектор» `vent`, «Обратная связь» `whisper`) drawn
-## by hand in the same vector (.logs/game-developer-3/t50/icons/new_icons.py).
+## by hand in the same vector (tools/art/new_icons.py).
 ## No red ever; teal only for the hero's own. The same icon on the drum's
 ## circle (DrumWidget), over the hero (ChamberMark), on the cursor
 ## (FightCursor) and on an augment's card (CardChoiceScreen). The modules of the
