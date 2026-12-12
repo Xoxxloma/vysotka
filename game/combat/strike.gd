@@ -336,12 +336,13 @@ func _throw() -> void:
 	struck.emit(0, 0, bool(shot.get("charged", false)), false)
 
 
-## Q turned the drum (a skip or a step) while the aim was open: it closes
-## the aim at once, counted as Q's (§8яд.5б; Q costs what it always does - the
-## lead, task 25) - not lost when Q's lock or its recharge follows.
+## Q turned the drum (a skip, a step or - §8яу.12, task 50 - its random shot) while
+## the aim was open: it closes the aim at once, counted as Q's (§8яд.5б; Q costs
+## what it always does - the lead, task 25) - not lost when Q's lock or its
+## recharge follows.
 func _on_drum_turned(result: Dictionary) -> void:
 	var outcome := StringName(result.get("outcome", &""))
-	if outcome == Drum.OUT_SKIP or outcome == Drum.OUT_STEP:
+	if outcome == Drum.OUT_SKIP or outcome == Drum.OUT_STEP or StringName(result.get("via", &"")) == DrumController.VIA_Q:
 		_close_aim(AIM_Q)
 
 

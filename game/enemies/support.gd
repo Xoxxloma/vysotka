@@ -246,8 +246,8 @@ func _tick(delta: float) -> void:
 		stop()
 		return
 	var speed := tune(&"support/speed") * pace()
-	# §8яз (task 42): left alone, as enraged - up to the hero.
-	if is_enraged() or not has_company():
+	# §8яз (task 42): left alone - up to the hero.
+	if not has_company():
 		if distance_to_target() > CLOSE_UP:
 			walk_to(target.global_position, speed, delta)
 			_face_the_way()

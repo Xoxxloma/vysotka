@@ -131,9 +131,9 @@ func test_lmb_dash_and_q_close_it_the_charge_kept() -> bool:
 	check(_controller.dry_click(), "control: Q spun the drum and fired")
 	await physics_frames(2)
 	check(not _strike.is_aiming(), "§8яд.5б Q closes it")
-	# §8яу.12 (task 50): Q's shot spends the charge - Strike counts the close «lost» till
-	# its _on_drum_turned also reads a Q's shot (`via` q: game/combat, the lead's word).
-	check_eq(int(_strike.aims_closed.get(Strike.AIM_Q, 0)) + int(_strike.aims_closed.get(Strike.AIM_LOST, 0)), 1, "closed once")
+	# §8яу.12 (task 50): Q's shot spends the charge - still Q's close, not lost.
+	check_eq(int(_strike.aims_closed.get(Strike.AIM_Q, 0)), 1, "by Q, not lost (its lock, its recharge)")
+	check_eq(int(_strike.aims_closed.get(Strike.AIM_LOST, 0)), 0, "none lost")
 	return true
 
 

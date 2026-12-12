@@ -28,10 +28,11 @@ const SITUATIONS := ["fight", "horde", "horde_psy75", "boss", "shelter", "worksh
 ## its first frame, the shelter, the hall and the rooms by the bot, till ROUTE_END
 ## begins; every frame counted, each room's start with what PropPreload holds.
 const ROUTE_END := "1.3"
-## Plan 26, А7: the worst cases' casts, one every CAST_EVERY s in turn (&"cursed":
-## the cursed chamber's blast), all their zones and flights over each other.
+## Plan 26, А7: the worst cases' casts, one every CAST_EVERY s in turn (&"discharge":
+## a screen's discharge, §8яу.19 - the cursed chamber's blast was), all their zones
+## and flights over each other.
 const WORST := ["worst", "brigade_worst"]
-const CASTS: Array[StringName] = [&"wave", &"arson", &"heartburst", &"chain", &"stun", &"casing", &"uppercut", &"stim", &"lunge", &"ram", &"cursed"]
+const CASTS: Array[StringName] = [&"wave", &"arson", &"heartburst", &"chain", &"stun", &"casing", &"uppercut", &"stim", &"lunge", &"ram", &"discharge"]
 const CAST_EVERY := 0.35
 ## The first wall seconds after the fight begins are not counted (the room's
 ## first frames build things once).
@@ -346,8 +347,8 @@ func _worsen(waves: Node) -> void:
 	_cast_left = CAST_EVERY
 	var id: StringName = CASTS[_casts % CASTS.size()]
 	_casts += 1
-	if id == &"cursed":
-		effects.call(&"cast_cursed", 1.0)
+	if id == &"discharge":
+		effects.call(&"discharge_screen", 80.0, &"bench")
 	else:
 		effects.call(&"cast", id)
 

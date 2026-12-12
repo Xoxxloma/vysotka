@@ -231,10 +231,10 @@ func test_main_scene_has_a_working_drum() -> bool:
 	await physics_frames(3)
 	var drum: DrumController = scene.get(&"drum")
 	var effects: ModuleEffects = scene.get(&"effects")
-	var glitches: Glitches = scene.get(&"glitches")
 	var overlay: RunOverlay = scene.get(&"overlay")
 	var waves: WaveDirector = scene.get(&"waves")
-	check(drum != null and effects != null and glitches != null, "main has the drum, the effects and the glitches")
+	check(drum != null and effects != null, "main has the drum and the effects")
+	check(scene.get(&"glitches") == null, "§8яу.1 and no glitches")
 	var starters: Array[StringName] = [&"wave", &"chain", &"stim"]
 	check_eq(drum.drum.module_ids(), starters, "the run starts with the starting drum")
 	check_near(drum.psychosis_total(), 9.0, "and psychosis 9")

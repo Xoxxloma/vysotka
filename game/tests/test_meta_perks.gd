@@ -249,7 +249,7 @@ func test_the_notebook() -> bool:
 	return true
 
 
-## «Конспект»: the enemy walks half as fast for its seconds; with the glitch's rage both.
+## «Конспект»: the enemy walks half as fast for its seconds.
 func test_an_enemy_slowed() -> bool:
 	var dummy := DUMMY_SCENE.instantiate() as Dummy
 	dummy.respawn = false
@@ -259,11 +259,9 @@ func test_an_enemy_slowed() -> bool:
 	dummy.slow(0.2, 0.5)
 	check(dummy.is_slowed(), "slowed")
 	check_near(dummy.pace(), 0.5, "half as fast")
-	dummy.enrage(1.0)
-	check_near(dummy.pace(), 1.5 * 0.5, "enraged too: both")
 	await physics_frames(18)
 	check(not dummy.is_slowed(), "after 0.2 s no more")
-	check_near(dummy.pace(), 1.5, "the rage alone")
+	check_near(dummy.pace(), 1.0, "its pace again")
 	return true
 
 

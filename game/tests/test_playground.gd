@@ -69,14 +69,14 @@ func test_the_drum_works_there_with_its_widget_and_its_knobs() -> bool:
 	check(drum.is_ready(), "it is ready at the start")
 	check(not drum.drum.module_ids().is_empty(), "the starting modules are loaded")
 	check(scene.get_node_or_null(^"ModuleEffects") is ModuleEffects, "module effects perform what it fires")
-	check(scene.get_node_or_null(^"Glitches") is Glitches, "glitches perform what it fires")
+	check(scene.get_node_or_null(^"Glitches") == null, "§8яу.1 no glitches any more")
 	var widget := overlay.hud.drum_widget
 	check(widget.visible and not widget.chamber_text(0).is_empty(), "the widget shows this drum")
 	check(not widget.is_dimmed(), "and is not dimmed")
 	check_near(overlay.hud.psychosis_bar.shown_total(), drum.psychosis_total(), "the psychosis scale shows its psychosis")
 	# The knobs of the run are in the F1 panel, and they work.
 	for key: StringName in [
-		&"drum/cooldown", &"drum/mode", &"psychosis/bonus_max", &"glitch/shock_damage", &"mod/wave_radius",
+		&"drum/cooldown", &"drum/mode", &"psychosis/bonus_max", &"psychosis/overclock_shot", &"mod/wave_radius",
 		&"fists/damage", &"grab/range", &"throw/damage", &"creep/hp", &"brute/hp", &"support/hp",
 		&"feel/punch_stop", &"wave/spawn_telegraph", HUNT_KEY,
 	]:

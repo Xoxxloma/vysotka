@@ -433,13 +433,6 @@ func _tick(delta: float) -> void:
 		_begin_blow()
 		return
 	var speed := tune(&"support/speed") * pace()
-	if is_enraged():
-		if distance_to_target() > CLOSE_UP:
-			walk_to(target.global_position, speed, delta)
-			_face_the_way()
-		else:
-			stop()
-		return
 	# §8ял.1: no waiting behind a cover - its stamp needs the line.
 	var sees := _sees_from(global_position)
 	if press_for_sight(sees, true, delta) and not sees:

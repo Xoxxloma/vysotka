@@ -9,7 +9,7 @@ again after every room and when the run ends. On Windows that folder is
 Writes, into --out (default: the folder read):
   playtest_rooms.csv — one row per room: who, which drum preset, the room, time, damage,
                        kills and the drum's share of them, what the hero used, the drum's
-                       shots by module, misfires, cursed shots, Q and R, shots into the void,
+                       shots by module, misfires, overclocked shots (task 50), Q and R, shots into the void,
                        the brute's hits on the hero by attack;
   playtest_runs.csv  — one row per run: the same numbers summed over its rooms, how it ended
                        and what killed the hero.
@@ -28,7 +28,7 @@ from pathlib import Path
 
 MODULES = ["wave", "lunge", "stun", "chain", "arson", "casing", "heartburst", "ram", "uppercut", "stim", "rage", "rewind"]
 USES = ["punch", "grab", "throw", "throw_at_enemy", "throw_into_hazard", "dash", "dash_strike"]
-DRUM = ["shots", "misfires", "cursed", "steps", "skips", "spins", "wasted"]
+DRUM = ["shots", "misfires", "overclocked", "steps", "skips", "spins", "wasted"]
 KILLS = ["punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "drum", "friendly", "other"]
 BRUTE = ["circle", "piston", "charge", "grab", "other"]
 # Task 5: what broke things (game/run/playtest_export.gd, breaks).

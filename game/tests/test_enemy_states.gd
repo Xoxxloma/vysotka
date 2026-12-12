@@ -1,4 +1,4 @@
-## What other systems do to any enemy: stun, enrage, elite.
+## What other systems do to any enemy: stun, elite (§8яу.1, task 50: no glitch enrages).
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -176,62 +176,6 @@ func test_punch_staggers_a_creep_in_its_windup_only() -> bool:
 	brute.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE))
 	check(not brute.is_stunned(), "punches never stun a brute")
 	check_eq(brute.state, Brute.State.TELEGRAPH, "its slam goes on")
-	return true
-
-
-func test_enrage_speeds_up_the_walk_for_its_time() -> bool:
-	# The walk is measured: the brute walks from afar, no charge (D-040).
-	Tuning.add_modifier(&"test_enemy_states", &"brute/charge_length", Tuning.Op.SET, 0.0)
-	var target := _target(Vector3(0.0, 0.0, -60.0))
-	var calm := _spawn(CREEP_SCENE, Vector3(-10.0, 0.0, 0.0), target)
-	var angry := _spawn(CREEP_SCENE, Vector3(10.0, 0.0, 0.0), target)
-	var brute := _spawn(BRUTE_SCENE, Vector3(30.0, 0.0, 0.0), target)
-	check(not angry.is_enraged(), "calm at first")
-	angry.enrage(5.0)
-	brute.enrage(5.0)
-	check(angry.is_enraged(), "enraged")
-	await seconds(0.3)
-	var calm_from := calm.global_position
-	var angry_from := angry.global_position
-	var brute_from := brute.global_position
-	await seconds(1.0)
-	# Rules: creep/speed (6.6 m/s since D-038) and brute/speed (6 since task 4), times 1.5 when a glitch enrages them.
-	var creep_speed := Tuning.f(&"creep/speed", 0.0)
-	var brute_speed := Tuning.f(&"brute/speed", 0.0)
-	check_near(creep_speed, 6.6, "the creep's speed of the rules")
-	check_near(brute_speed, 6.0, "the brute's (task 4: 0.9 of a creep's)")
-	check_near(Enemy.flat_distance(calm.global_position, calm_from), creep_speed, "a calm creep runs creep/speed metres in a second", 0.3)
-	check_near(Enemy.flat_distance(angry.global_position, angry_from), creep_speed * 1.5, "an enraged one half as far again", 0.45)
-	check_near(Enemy.flat_distance(brute.global_position, brute_from), brute_speed * 1.5, "and an enraged brute", 0.4)
-	await seconds(4.0)
-	check(not angry.is_enraged(), "the rage of 5 s is over")
-	angry_from = angry.global_position
-	await seconds(1.0)
-	check_near(Enemy.flat_distance(angry.global_position, angry_from), creep_speed, "and the creep runs at creep/speed again", 0.3)
-	angry.enrage(1.0)
-	angry.enrage(0.2)
-	await seconds(0.5)
-	check(angry.is_enraged(), "a second call keeps the longer time")
-	return true
-
-
-func test_enraged_enemies_rest_less_after_an_attack() -> bool:
-	var target := _target(Vector3(0.0, 0.0, -1.9))
-	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, target) as Creep
-	creep.enrage(5.0)
-	check(await _wait_until(func() -> bool: return creep.state == Creep.State.RECOVERY, 60), "the first attack is done")
-	# Rules: a creep stands creep/recovery (0.4 s since D-038) after its attack,
-	# times 0.6 when enraged: 0.24 s.
-	var rest := Tuning.f(&"creep/recovery", 0.0) * 0.6
-	check_near(rest, 0.24, "an enraged creep rests 0.24 s")
-	await seconds(rest - 0.06)
-	check_eq(creep.state, Creep.State.RECOVERY, "still resting just before it")
-	await seconds(0.12)
-	check(creep.state != Creep.State.RECOVERY, "back in the fight right after, not at creep/recovery")
-	check_near(creep.rest_scale(), 0.6, "glitch/enrage_recovery")
-	check_near(creep.pace(), 1.5, "glitch/enrage_speed")
-	check_near(Tuning.default_of(&"glitch/enrage_speed"), 1.5, "default of glitch/enrage_speed")
-	check_near(Tuning.default_of(&"glitch/enrage_recovery"), 0.6, "default of glitch/enrage_recovery")
 	return true
 
 

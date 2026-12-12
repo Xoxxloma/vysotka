@@ -21,6 +21,7 @@ class DrumRig:
 	extends RefCounted
 	var drum: DrumController
 	var effects: ModuleEffects
+	## §8яу.1 (task 50): none - main.gd still reads the field; it goes with QA's Glitches.
 	var glitches: Glitches
 	var augments: Augments
 	var trophies: Trophies
@@ -49,7 +50,7 @@ static func camera_bounds(room: Rect2) -> Rect2:
 
 
 ## Adds the drum to `parent`, after its other children: the DrumController, then
-## ModuleEffects and Glitches, both bound to it and to `player`. Nothing is started:
+## ModuleEffects, bound to it and to `player` (§8яу.1: no Glitches). Nothing is started:
 ## whoever owns the run gives the controller its generator (DrumController.setup)
 ## and says when there is a fight (`combat_active`, `input_enabled`). The widget
 ## and the psychosis scale are the interface's: RunOverlay.bind_drum().
@@ -62,10 +63,6 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	rig.effects.name = "ModuleEffects"
 	parent.add_child(rig.effects)
 	rig.effects.setup(rig.drum, player)
-	rig.glitches = Glitches.new()
-	rig.glitches.name = "Glitches"
-	parent.add_child(rig.glitches)
-	rig.glitches.setup(rig.drum, player)
 	# Task 8 (rules §8б.11): the passive augments of the rewards' drum.
 	rig.augments = Augments.new()
 	rig.augments.name = "Augments"

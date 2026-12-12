@@ -1,6 +1,6 @@
 ## Base of every enemy: body layers, Health + Hurtbox children, spawn mark,
 ## target and route following, separation, knockback, hit flash and the global Events.
-## It also owns what the player can do to any enemy: stun, enrage, being held,
+## It also owns what the player can do to any enemy: stun, slow, being held,
 ## thrown and falling down the lift shaft.
 ##
 ## Wave spawner contract:
@@ -148,9 +148,6 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"enemy/knockback_friction": 30.0,
 	&"enemy/separation_radius": 1.3,
 	&"enemy/separation_speed": 3.0,
-	## A glitch of the drum enrages every enemy: walking speed and pauses after attacks.
-	&"glitch/enrage_speed": 1.5,
-	&"glitch/enrage_recovery": 0.6,
 	&"throw/damage": 25.0,
 	&"throw/distance": 6.0,
 	&"throw/speed": 18.0,
@@ -239,7 +236,6 @@ var _path_index: int = 0
 var _path_goal: Vector3 = Vector3.INF
 var _repath_left: float = 0.0
 var _stun_left: float = 0.0
-var _enrage_left: float = 0.0
 ## Rules §8як.18: in a healer's aura this long more - each healer's tick that
 ## covers it sets it again (AURA_HOLD): one aura or two the same (a time, no count).
 var _aura_left: float = 0.0
@@ -365,7 +361,6 @@ func _physics_process(delta: float) -> void:
 		else:
 			_show_spawn_progress()
 		return
-	_enrage_left = maxf(_enrage_left - delta, 0.0)
 	_slow_left = maxf(_slow_left - delta, 0.0)
 	_tick_aura(delta)
 	_freeze_left = maxf(_freeze_left - delta, 0.0)
@@ -638,16 +633,10 @@ func is_walking_off() -> bool:
 	return _walk_off_goal != Vector3.INF
 
 
-## For `seconds` the enemy walks `glitch/enrage_speed` times faster and rests
-## `glitch/enrage_recovery` of the usual time after an attack. A second call keeps
-## the longer time.
-func enrage(seconds: float) -> void:
-	if seconds > 0.0:
-		_enrage_left = maxf(_enrage_left, seconds)
-
-
+## §8яу.1 (task 50): no glitch enrages an enemy any more (the lead: Stage makes no
+## Glitches). QA's tests still call this (typed) - false always; it goes with them.
 func is_enraged() -> bool:
-	return _enrage_left > 0.0
+	return false
 
 
 ## For `seconds` the enemy walks `scale` as fast (rules §8л.13, «Конспект»).
@@ -663,20 +652,18 @@ func is_slowed() -> bool:
 	return _slow_left > 0.0
 
 
-## Multiplier of the walking speed: more than 1 while enraged or raged in a
-## healer's aura (§8як.18: ×(1 + support/aura_rage)), less while slowed.
+## Multiplier of the walking speed: more than 1 while raged in a healer's aura
+## (§8як.18: ×(1 + support/aura_rage)), less while slowed.
 func pace() -> float:
-	var enraged := tune(&"glitch/enrage_speed") if is_enraged() else 1.0
 	var raged := 1.0 + aura_rage() if in_aura() else 1.0
-	return enraged * raged * (_slow_scale if is_slowed() else 1.0) * floor_pace
+	return raged * (_slow_scale if is_slowed() else 1.0) * floor_pace
 
 
-## Multiplier of the pause after an attack: less than 1 while enraged, and in a
-## healer's aura (§8як.18: its attacks ×(1 + support/aura_rage) as often - the
-## pauses between them, never a windup: the telegraphs read as ever).
+## Multiplier of the pause after an attack: less than 1 in a healer's aura
+## (§8як.18: its attacks ×(1 + support/aura_rage) as often - the pauses between
+## them, never a windup: the telegraphs read as ever).
 func rest_scale() -> float:
-	var enraged := tune(&"glitch/enrage_recovery") if is_enraged() else 1.0
-	return enraged / (1.0 + aura_rage() if in_aura() else 1.0)
+	return 1.0 / (1.0 + aura_rage() if in_aura() else 1.0)
 
 
 # --- a healer's aura (rules §8як.18) -------------------------------------------
