@@ -40,8 +40,9 @@ func test_the_files_in_the_game_are_the_assets() -> bool:
 		check(not gap, "`%s`: its files from _01 on, none missing between" % id)
 	# §8г.14 (task 12): the click of the dash's end came to the 17; §8яб.8 (task 23)
 	# the chambers' own shots, 9 more; §8ял.2 (task 31.1) the welder's sizzle;
-	# §8ян.11 (task 33.12a) the kamikaze's blast; task 35.6 the bottle.
-	check_eq(SfxPlayer.SOUNDS.size(), 18 + 9 + 1 + 1 + 1, "§13.8 the 18 sounds of priority 1, task 23's 9, task 31's sizzle, task 33's blast and task 35's bottle")
+	# §8ян.11 (task 33.12a) the kamikaze's blast; task 35.6 the bottle; §8яу.32 (task 50)
+	# the long-range chambers' three (the beam, the hook's shot and its pull).
+	check_eq(SfxPlayer.SOUNDS.size(), 18 + 9 + 1 + 1 + 1 + 3, "§13.8 the 18 sounds of priority 1, task 23's 9, task 31's sizzle, task 33's blast, task 35's bottle and task 50's 3")
 	return true
 
 

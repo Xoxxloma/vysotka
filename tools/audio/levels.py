@@ -226,7 +226,8 @@ def main() -> int:
                                                             "psy_threshold", "neverov_armed", "plan_full"},
         "ui_disputed": {"room_clear", "wave_start", "decree_on", "hero_heal", "rest_sigh", "psy_threshold",
                         "door_wood", "door_stairs", "vent_grate", "screen_block", "neverov_armed", "plan_full"},
-        "blows": {"fist_hit", "finisher_hit", "strike_uncharged", "hero_stun", "counter_stun"} | set(names(player, "SHOTS")),
+        # harpoon_pull (task 50): the second part of «Гарпун»'s shot - a shot's class.
+        "blows": {"fist_hit", "finisher_hit", "strike_uncharged", "hero_stun", "counter_stun", "harpoon_pull"} | set(names(player, "SHOTS")),
         "blows_disputed": {"hero_stun", "counter_stun"},
     }
     out = []

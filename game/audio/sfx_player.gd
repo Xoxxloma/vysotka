@@ -70,6 +70,11 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"canister_shot": ["drum", AudioBuses.HERO, false, 0.9],
 	&"ram_shot": ["drum", AudioBuses.HERO, false, 1.0],
 	&"coupling_shot": ["drum", AudioBuses.HERO, false, 0.9],
+	# Rules §8яу.32 (task 50): «Гиперболоид»'s beam; «Гарпун»'s shot, and its cable taut and reeled in
+	# as the hook pulls (drum/reach_casts.gd).
+	&"rail_shot": ["drum", AudioBuses.HERO, false, 0.9],
+	&"harpoon_shot": ["drum", AudioBuses.HERO, false, 0.9],
+	&"harpoon_pull": ["drum", AudioBuses.HERO, false, 0.9],
 	&"spawn_mark": ["enemies", AudioBuses.WORLD, true, 0.55],
 	&"creep_death": ["enemies", AudioBuses.ENEMIES, true, 0.8],
 	&"shooter_burst": ["enemies", AudioBuses.ENEMIES, true, 0.7],
@@ -115,6 +120,7 @@ const VARIANTS_MAX := 6
 const SHOTS: Array[StringName] = [
 	&"shot_wave", &"cursed_shot", &"lunge_shot", &"jam_shot", &"bolt_shot", &"casing_shot",
 	&"synth_shot", &"synth_blast", &"canister_shot", &"ram_shot", &"coupling_shot",
+	&"rail_shot", &"harpoon_shot", &"harpoon_pull",
 ]
 const FLAT_VOICES := 12
 ## GROUPS' voices in all.

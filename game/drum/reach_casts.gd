@@ -56,6 +56,9 @@ const HEAVY_PULL := 0.5
 const PULL_SLACK := 1.0
 ## Within this of its stop the pull is over.
 const ARRIVED := 0.1
+## The hook bit and pulls: its cable taut and reeled in (SfxPlayer; the shots' own -
+## AudioDirector.SHOT_SOUNDS).
+const PULL_SOUND := &"harpoon_pull"
 
 
 static func register() -> void:
@@ -215,6 +218,7 @@ class Pull:
 			_end()
 			return
 		_pulling = true
+		Events.sfx.emit(PULL_SOUND, Vector3.INF)
 		var way := ModuleEffects._flat(enemy.global_position).distance_to(ModuleEffects._flat(fx._player.global_position))
 		_left = way / maxf(_speed(), 0.1) + PULL_SLACK
 
