@@ -136,6 +136,8 @@ func test_a_cleared_fight_lays_a_choice_and_one_taken_ends_it() -> bool:
 				check_near(player.health.hp - hp, minf(30.0, max_hp - hp), "§8a.9 heals 30")
 	if Events.has_signal(&"reward_taken"):
 		Events.disconnect(&"reward_taken", _on_taken)
+	# The reward taken stays on the knobs till a new run (source tier_rewards): not into the next file.
+	Tuning.remove_modifiers(&"tier_rewards")
 	await finish()
 	return true
 

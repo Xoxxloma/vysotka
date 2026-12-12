@@ -33,6 +33,8 @@ const TABLE: Dictionary[String, Array] = {
 ## of his reappearing (the dash's own sound the electric tear of the vanish). Switched on
 ## game-developer's line in sfx_player.gd: with it 18 sounds and 42 files.
 const APPEAR := "dash_appear"
+## §13.4 (49.P1): the fight's sounds 2 dB under their level.
+const FIGHT_DB := -2.0
 ## 13.1 (3304c221): the sounds rising to their end, no attack in the first frame asked - the
 ## lead's list of 29be3478 (synth_shot drawn backwards into its blast, the windups, the aim,
 ## the keys' flight, the charge's run, the breakdown); the code's RISING when it has one.
@@ -506,6 +508,8 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 
 ## 3: 100 plays of fist_hit - never the same variant twice in a row, all four, pitch
 ## 0.95-1.05, level +-1.5 dB, a spread. 7: the hero's sounds not by position.
+## §13.4 (49.P1, 26a63dfe; code 0c1f51fb): a fist's blow is a fight's sound - it plays 2 dB under
+## its level (`audio/fight_db` -2); the spread +-1.5 dB round that.
 func test_the_variants() -> bool:
 	await _setup(11104)
 	var files := _files()
@@ -531,7 +535,7 @@ func test_the_variants() -> bool:
 		check(pitch >= 0.95 - 0.0001 and pitch <= 1.05 + 0.0001, "§13.3 pitch within 5 %%: %.3f" % pitch)
 		pitches[snappedf(pitch, 0.001)] = true
 		var db := float(last.get("db", 0.0))
-		check(absf(db - level_db) <= 1.5 + 0.0001 or absf(db) <= 1.5 + 0.0001, "§13.3 level within 1.5 dB: %.2f (its level %.2f)" % [db, level_db])
+		check(absf(db - level_db - FIGHT_DB) <= 1.5 + 0.0001 or absf(db - FIGHT_DB) <= 1.5 + 0.0001, "§13.3 level within 1.5 dB of its level %.2f, 2 dB under it in a fight (§13.4, 49.P1): %.2f" % [level_db, db])
 		check(not bool(last.get("positional", true)), "§13.7 the hero's sound not by position")
 		await physics_frames(1)
 	# §13.1 of 3304c221: as many variants as there are files (3-4 after the author's remake).

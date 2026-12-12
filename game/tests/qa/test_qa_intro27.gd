@@ -11,14 +11,16 @@ extends "res://tests/qa/qa_base.gd"
 
 const COMICS := "res://story/comics/%s.json"
 ## Rules 8як.10 (7c6bbbf, the author's pick; the task's 6-9 on 2-3 were the old storyboard): variant C,
-## intro_c (story/intro_comic 1), 12 panels on 4 pages, ~1.5 min, one caption a panel of 1-2 long
-## phrases.
-const VARIANTS: Array[String] = ["intro_c"]
+## intro_c, 12 panels on 4 pages, ~1.5 min, one caption a panel of 1-2 long phrases. Task 49 (8885b38d,
+## the author: the city only): variant Г, intro_d, the one played (story/intro_comic 1) - 12 panels on
+## 4 pages, ~2 min; 49.P2 (a40279a2): played as a film, its end 121.5 s on the comic's clock.
+const VARIANTS: Array[String] = ["intro_d"]
 const PANELS := Vector2i(12, 12)
 const PAGES := Vector2i(4, 4)
 const CAPTIONS_MAX := 2
-## ~1.5 min: the panels' seconds together.
-const LENGTH := Vector2(75.0, 110.0)
+## ~2 min: the panels' seconds together; the film's end.
+const LENGTH := Vector2(100.0, 140.0)
+const FILM_END := 121.5
 ## A new game with the story on, the comics on, the run opening in the basement (the knob at its default).
 const NEW_GAME := {&"story/intro": 1.0, &"story/comics": 1.0, &"run/basement": 1.0, &"run/structure": 1.0, &"run/end_screen": 0.0}
 ## The comics' skip held (Cutscene.HOLD_SEC 1 s) and a little more.
@@ -55,8 +57,8 @@ func _meta_done() -> void:
 	MetaStore.path = ""
 
 
-## §1: each variant 6-9 panels on 2-3 pages, at most two captions a panel, a grey panel's text
-## while there is no art, every caption's key in strings.csv with its Russian.
+## §1: the intro 12 panels on 4 pages (§8як.10), at most two captions a panel, a grey panel's text
+## while there is no art, every caption's key in strings.csv with its Russian; ~2 min, its film too.
 func test_the_intro_6_to_9_panels_on_2_to_3_pages() -> bool:
 	var strings := _strings()
 	for id in VARIANTS:
@@ -82,7 +84,9 @@ func test_the_intro_6_to_9_panels_on_2_to_3_pages() -> bool:
 				check(captions <= CAPTIONS_MAX, "§1 %s: one or two captions a panel: %d" % [id, captions])
 		check(pages.size() >= PAGES.x and pages.size() <= PAGES.y, "§8як.10 %s: 4 pages: %d" % [id, pages.size()])
 		check(panels >= PANELS.x and panels <= PANELS.y, "§8як.10 %s: 12 panels: %d" % [id, panels])
-		check(seconds >= LENGTH.x and seconds <= LENGTH.y, "§8як.10 %s: ~1.5 min: %.1f s" % [id, seconds])
+		check(seconds >= LENGTH.x and seconds <= LENGTH.y, "§8як.10 %s: ~2 min: %.1f s" % [id, seconds])
+		var film: Variant = (parsed as Dictionary).get("film", null)
+		check(film is Dictionary and is_equal_approx(float((film as Dictionary).get("end", 0.0)), FILM_END), "§8як.10 (49.P2) %s: a film to %.1f s: %s" % [id, FILM_END, (film as Dictionary).get("end", "none") if film is Dictionary else "no film"])
 	return true
 
 

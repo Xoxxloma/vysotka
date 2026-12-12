@@ -12,8 +12,14 @@
 ##   blow's sound; never dipped under a drum's shot, its voice never taken.
 ## - The hero's step a stride: 1.6 m at a run, 0.9 m at the shelter's walk; its pitch within ±6 %.
 ## - The places' loops (files at -20): -17 dB out of a fight, -25 dB in one.
-## - The music to its kind's loudness: a fight -23, the shelter -27, the menu -18 LUFS (knobs here; its
-##   fades and places: test_qa_music47).
+## - The music to its kind's loudness: a fight -18 (49.P1; -23 before), the shelter -27, the menu -18 LUFS
+##   (its fades and places: test_qa_music47).
+## - Task 49.P1 (26a63dfe; the author: «музыку нужно чуть громче, эффекты боя чуть тише»; code 0c1f51fb):
+##   the fight's sounds 2 dB under their class (`audio/fight_db` -2) - blows and deaths, the drum's shots
+##   and clicks, windups and telegraphs, spawn marks, steps, fires and auras; not the interface, pick-ups
+##   and purchases, the rest and the heal, the psychosis' signals, doors and «room clear», the lift, the
+##   places' loops; `hurt` not shifted - it dips the music `music/hurt_duck_db` -6 while it sounds (soft in
+##   and out), ~7 dB over the fight track's loud part.
 ## - Kept from 47.7: an enemy's id at most once in 0.08 s; no windup or step farther than 12 m; short of
 ##   voices the lowest priority gives way.
 ## Read by the code's names: SfxPlayer (TUNING, KEPT, SHOTS, FLAT_VOICES, GROUPS, entry, level, play,
@@ -145,7 +151,7 @@ static func _k_filter(rate: float) -> Array:
 
 
 ## A file's loudest 400 ms, LUFS-like: K-weighted mean square over the channels' sum, -0.691 dB.
-static func _loudness(path: String) -> float:
+static func _loudness(path: String, window_sec: float = WINDOW_SEC) -> float:
 	var wav := _read_wav(path)
 	if wav.is_empty():
 		return NAN
@@ -176,8 +182,8 @@ static func _loudness(path: String) -> float:
 				samples[i] = y
 		for i in count:
 			power[i] += samples[i] * samples[i]
-	var window := int(WINDOW_SEC * rate)
-	var hop := int(HOP_SEC * rate)
+	var window := int(window_sec * rate)
+	var hop := int(minf(HOP_SEC, window_sec * 0.25) * rate)
 	if count < window:
 		power.resize(window)
 		count = window
@@ -194,11 +200,11 @@ static func _loudness(path: String) -> float:
 
 
 ## The id's files measured, the mean of its variants (dB), NAN with none read.
-func _measured(id: StringName) -> float:
+func _measured(id: StringName, window_sec: float = WINDOW_SEC) -> float:
 	var total := 0.0
 	var read := 0
 	for stream: AudioStream in files.streams_of(id):
-		var value := _loudness(stream.resource_path)
+		var value := _loudness(stream.resource_path, window_sec)
 		if not is_nan(value):
 			total += value
 			read += 1
@@ -246,6 +252,8 @@ func test_the_mix_knobs() -> bool:
 	check_near(float(music.get(&"music/fight_lufs", 0.0)), -18.0, "§13.4 music/fight_lufs -18 (49.P1)", 0.0001)
 	check_near(float(music.get(&"music/shelter_lufs", 0.0)), -27.0, "§13.4 music/shelter_lufs -27", 0.0001)
 	check_near(float(music.get(&"music/menu_lufs", 0.0)), -18.0, "§13.4 music/menu_lufs -18", 0.0001)
+	check_near(float(tuning.get(&"audio/fight_db", 0.0)), -2.0, "§13.4 (49.P1) audio/fight_db -2 dB", 0.0001)
+	check_near(float(music.get(&"music/hurt_duck_db", 0.0)), -6.0, "§13.4 (49.P1) music/hurt_duck_db -6 dB", 0.0001)
 	return true
 
 
@@ -533,5 +541,214 @@ func test_the_ambience_under_a_fight_and_calm() -> bool:
 	amb = files.get_node_or_null(NodePath("Ambience_%s" % id)) as AudioStreamPlayer
 	if amb != null:
 		check_near(amb.volume_db - level_db, -17.0, "§13.4 %s out of a fight: 17 dB under its level" % id, 0.3)
+	await finish()
+	return true
+
+
+## 49.P1 (§13.4, 26a63dfe): 1 - a fight's sound by the rule (blows and deaths, the drum's shots and
+## clicks, windups and telegraphs, spawn marks, steps, fires and auras); 0 - one the rule keeps at its
+## class (hurt; the interface, pick-ups and purchases, the rest and the heal, the psychosis' signals,
+## doors and «room clear», the lift, the places' loops); -1 - one the rule does not name plainly.
+static func _fight_by_rule(id: StringName) -> int:
+	var name := String(id)
+	if id in [&"hurt", &"hero_heal", &"rest_sigh", &"psy_threshold", &"room_clear", &"shop_buy", &"shop_denied"]:
+		return 0
+	for head: String in ["amb_", "door_", "lift_", "menu_", "card_"]:
+		if name.begins_with(head):
+			return 0
+	if name.ends_with("_pick"):
+		return 0
+	# The keys' flight shares its class with the psychosis' threshold: not plain either way.
+	if id == &"keys_flight":
+		return -1
+	if not is_nan(_rule_target(id)) or name.begins_with("drum_"):
+		return 1
+	if ENEMY.SOUNDS.has(id) and String(ENEMY.SOUNDS[id][3]) == "marks":
+		return 1
+	return -1
+
+
+## The voice of `id` played now by the player of the game's sounds, its volume over its level (dB);
+## NAN when it did not play (voices busy: tried again after 0.3 s).
+func _shift_of(id: StringName) -> float:
+	while files.is_ducking():
+		await physics_frames(1)
+	var at := player.global_position
+	var played := files.play(id, at)
+	if not played:
+		await game_seconds(0.3)
+		played = files.play(id, at)
+	var got := files.last_played()
+	if not played or got.get("id") != id:
+		return NAN
+	var voice := files.voice(int(got["voice"]))
+	return float(voice.get(&"volume_db")) - linear_to_db(maxf(files.level(id), 1e-6))
+
+
+## 10 (49.P1): every sound the rule names plainly, played as the game plays it - a fight's 2 dB under
+## its level (its class), the rest at it; hurt at it.
+func test_the_fight_s_sounds_two_db_under_their_class_the_rest_at_it() -> bool:
+	await _setup(49101, {&"audio/variant_db": 0.0})
+	await stage()
+	var ids: Array[StringName] = []
+	for id: StringName in SfxPlayer.SOUNDS.keys() + MORE.SOUNDS.keys() + ENEMY.SOUNDS.keys():
+		if not ids.has(id) and _fight_by_rule(id) >= 0 and _has_files(id) and not String(id).begins_with("amb_"):
+			ids.append(id)
+	var fights := ids.filter(func(id: StringName) -> bool: return _fight_by_rule(id) == 1).size()
+	check(fights >= 60 and ids.size() - fights >= 10, "control: the rule's fight sounds %d, the rest %d" % [fights, ids.size() - fights])
+	check(ids.has(&"hurt") and ids.has(&"fist_hit"), "control: hurt and fist_hit among them")
+	var off: Array[String] = []
+	var unplayed: Array[String] = []
+	for id in ids:
+		var shift: float = await _shift_of(id)
+		await physics_frames(1)
+		if is_nan(shift):
+			unplayed.append(String(id))
+			continue
+		var want := -2.0 if _fight_by_rule(id) == 1 else 0.0
+		if absf(shift - want) > 0.01:
+			off.append("%s %+.2f dB (not %+.0f)" % [id, shift, want])
+	print("NOTE 49.P1 played %d of %d; not played: %s" % [ids.size() - unplayed.size(), ids.size(), unplayed])
+	check(unplayed.size() <= float(ids.size()) * 0.05, "control: nearly all played: %d not" % unplayed.size())
+	check(off.is_empty(), "§13.4 (49.P1) a fight's sound 2 dB under its class, the rest and hurt at theirs: %s" % [off])
+	await finish()
+	return true
+
+
+## 11 (49.P1): a fight's loop as the game starts it - a healer's aura hum - 2 dB under its level; the
+## fight's track at -18 LUFS (from its own, the levels' table).
+func test_a_fight_s_loop_two_db_under_and_its_music_at_minus_18() -> bool:
+	await _setup(49102, {&"run/structure": 1.0})
+	var music := tree.root.get_node_or_null(^"MusicDirector") as MusicDirector
+	var until := clock.now + 5.0
+	while music != null and clock.now < until and (music.playing() == &"" or music.fade_of(music.playing()) < 0.99):
+		await physics_frames(1)
+	# The track comes with the room; the fight with its first wave out of the spawn marks.
+	until = clock.now + 5.0
+	while clock.now < until and not bool(drum.combat_active):
+		await physics_frames(1)
+	var track := music.playing() if music != null else &""
+	var plays := music.player_of(track) if track != &"" else null
+	check(plays != null and bool(drum.combat_active), "control: a fight and its track (%s)" % track)
+	if plays != null:
+		var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
+		check(own.has(track), "control: %s's loudness measured" % track)
+		var want := -18.0 - float(own.get(track, -18.0))
+		check_near(plays.volume_db - linear_to_db(maxf(music.fade_of(track), 0.0001)), want, "§13.4 (49.P1) %s at -18 LUFS: %+.1f dB" % [track, want], 0.3)
+	await stage()
+	var healer := spawn(&"support", player.global_position + Vector3(3.0, 0.0, 0.0))
+	until = clock.now + 2.0
+	var hum: AudioStreamPlayer3D = null
+	while clock.now < until and hum == null:
+		await physics_frames(1)
+		hum = healer.find_child("Loop_support_aura_loop", true, false) as AudioStreamPlayer3D
+	check(hum != null, "control: the healer's aura hums (Loop_support_aura_loop)")
+	if hum != null:
+		var level_db := linear_to_db(maxf(files.level(&"support_aura_loop"), 1e-6))
+		check_near(hum.volume_db - level_db, -2.0, "§13.4 (49.P1) an aura's loop 2 dB under its level", 0.01)
+	await finish()
+	return true
+
+
+## The music's level now over its own (dB): `track`'s player less its fade; NAN when it does not sound.
+static func _music_db(music: MusicDirector, track: StringName) -> float:
+	var plays := music.player_of(track)
+	return plays.volume_db - linear_to_db(maxf(music.fade_of(track), 0.0001)) if plays != null else NAN
+
+
+## Two blows on the hero, the second `second` s after the first: the music's dip (dB, its level less
+## `base`) each frame after the first for 2.2 s - [[seconds after the first, dip], ...].
+func _dips_after_two_blows(music: MusicDirector, track: StringName, base: float, second: float) -> Array:
+	var out: Array = []
+	var start := clock.now
+	player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE))
+	var struck := false
+	while clock.now < start + 2.2:
+		await physics_frames(1)
+		if not struck and clock.now - start >= second:
+			struck = true
+			player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE))
+		out.append([clock.now - start, _music_db(music, track) - base])
+	return out
+
+
+## 12 (49.P1): the hero's hurt dips the fight's music 6 dB while it sounds - in over 0.03 s, held its
+## length, out over 0.5 s after it; a second blow during the dip holds it longer.
+func test_hurt_dips_the_fight_s_music_6_db_while_it_sounds() -> bool:
+	await _setup(49103, {&"run/structure": 1.0, &"audio/variant_pitch": 0.0})
+	var music := tree.root.get_node_or_null(^"MusicDirector") as MusicDirector
+	var until := clock.now + 5.0
+	while music != null and clock.now < until and (music.playing() == &"" or music.fade_of(music.playing()) < 0.999):
+		await physics_frames(1)
+	var track := music.playing() if music != null else &""
+	var lengths: Array = files.streams_of(&"hurt").map(func(s: AudioStream) -> float: return s.get_length())
+	check(track != &"" and not lengths.is_empty(), "control: a fight's track full (%s), hurt's files" % track)
+	if track == &"" or lengths.is_empty():
+		await finish()
+		return true
+	await stage()
+	var base := _music_db(music, track)
+	var hits := player_hits.size()
+	var hurts := files.play_count(&"hurt")
+	var short: float = lengths.min()
+	var dips := await _dips_after_two_blows(music, track, base, short * 0.8)
+	check(player_hits.size() - hits == 2 and files.play_count(&"hurt") - hurts == 2, "control: two blows, two hurts")
+	var first: float = dips[0][1]
+	var full_at := INF
+	var held_to := -INF
+	for row: Array in dips:
+		if row[1] <= -5.9:
+			full_at = minf(full_at, row[0])
+			held_to = maxf(held_to, row[0])
+	print("NOTE 49.P1 the dip: first frame %.2f dB, full at %.3f s, held to %.3f s (hurt %.3f-%.3f s)" % [first, full_at, held_to, short, lengths.max()])
+	check(first < -0.1 and first > -5.9, "§13.4 (49.P1) in soft, not at once: the first frame %.2f dB" % first)
+	check(full_at <= 0.06, "§13.4 (49.P1) -6 dB within 0.03 s: full at %.3f s" % full_at)
+	var gaps := dips.filter(func(row: Array) -> bool: return row[0] >= full_at and row[0] <= held_to and row[1] > -5.9)
+	check(gaps.is_empty(), "§13.4 (49.P1) held all along: %s" % [gaps])
+	# The second blow at 0.8 of the shortest: held to its end - past where the first's would have let go.
+	check(held_to >= short * 1.8 - 0.03 and held_to <= short * 0.8 + float(lengths.max()) + 0.03, "§13.4 (49.P1) a blow during it holds it: to %.3f s" % held_to)
+	_check_the_dip_out(dips, held_to)
+	await finish()
+	return true
+
+
+## The dip out over 0.5 s from `held_to`: halfway (-3) at 0.25 s, none at 0.5, no frame's step past 0.5 dB.
+func _check_the_dip_out(dips: Array, held_to: float) -> void:
+	var half := NAN
+	var gone_at := INF
+	var step := 0.0
+	var last := -6.0
+	for row: Array in dips:
+		if row[0] <= held_to:
+			continue
+		step = maxf(step, absf(row[1] - last))
+		last = row[1]
+		if is_nan(half) and row[0] >= held_to + 0.25:
+			half = row[1]
+		if row[1] >= -0.05:
+			gone_at = minf(gone_at, row[0])
+	check(not is_nan(half) and absf(half + 3.0) <= 0.4, "§13.4 (49.P1) out over 0.5 s: halfway %.2f dB" % half)
+	check(absf(gone_at - held_to - 0.5) <= 0.05, "§13.4 (49.P1) gone 0.5 s after: %.3f s" % (gone_at - held_to))
+	check(step <= 0.5, "§13.4 (49.P1) out soft: a frame's step %.2f dB at most" % step)
+	check(absf(float(dips[-1][1])) <= 0.05, "§13.4 (49.P1) back to its level: %.2f dB" % float(dips[-1][1]))
+
+
+## 13 (49.P1): hurt (its loudest 100 ms, measured here, at its level) over each fight track's loud
+## tenth (the levels' table: an mp3 is not read here) at -18 LUFS with the dip: 8-10 dB.
+func test_hurt_8_to_10_db_over_the_fight_s_loud_part() -> bool:
+	await _setup(49104)
+	var peak := _measured(&"hurt", 0.1) + linear_to_db(maxf(files.level(&"hurt"), 1e-6))
+	var loud: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LOUD
+	var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
+	var over: Array[String] = []
+	for track: StringName in [&"tier1_fight", &"tier2_fight", &"trio_boss", &"brigade_boss"]:
+		check(loud.has(track) and own.has(track), "control: %s measured" % track)
+		if not loud.has(track) or not own.has(track):
+			continue
+		var heard := float(loud[track]) + (-18.0 - float(own[track])) + float(MusicDirector.TUNING[&"music/hurt_duck_db"])
+		var margin := peak - heard
+		over.append("%s %+.1f" % [track, margin])
+		check(margin >= 7.5 and margin <= 10.5, "§13.4 (49.P1) hurt 8-10 dB over %s's loud part with the dip: %+.1f" % [track, margin])
+	print("NOTE 49.P1 hurt at its level %.1f dB (loudest 100 ms); over the fight's loud parts: %s" % [peak, over])
 	await finish()
 	return true
