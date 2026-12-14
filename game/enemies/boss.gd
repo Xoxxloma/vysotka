@@ -60,7 +60,8 @@ signal phase_changed(phase: int)
 ## A turn of `who` is over: what she took in it (the playtest's record, §7а.11).
 signal turn_ended(who: StringName, damage: float)
 
-enum State { IDLE, CHASE, WINDUP, RECOVERY, GLITCH, FALLING, CHARGE }
+## LUNGE: the cook's «Выпад» (§8яц.6, BossCook; her walk to the hero gone with it).
+enum State { IDLE, LUNGE, WINDUP, RECOVERY, GLITCH, FALLING, CHARGE }
 
 const ROLE := &"boss"
 const COOK := &"cook"
@@ -75,6 +76,7 @@ const KNIVES := &"knives"
 ## from above (SLAM) - the ladle sticks in the floor.
 const LADLE := &"ladle"
 const SLAM := &"slam"
+const LUNGE := &"lunge"
 ## Task 7, the cleaner: the sweep of the mop round her (wet zones after it),
 ## the collapse of the ceiling, the general cleaning (a charge across the room).
 const MOP := &"mop"
@@ -120,6 +122,9 @@ const BOILING := preload("res://enemies/boss_boil.gd")
 ## Task 46 T4: her figure - head-drum, tools, animation, lines, voice (boss_figure.gd).
 const FIGURE := preload("res://enemies/boss_figure.gd")
 const DEATH := preload("res://enemies/boss_death.gd")
+const COOK_MOVES := preload("res://enemies/boss_cook.gd")
+const GUARDS := preload("res://enemies/boss_guards.gd")
+const RUNS := preload("res://enemies/boss_runs.gd")
 
 const TUNING: Dictionary[StringName, float] = {
 	&"boss/hp": 2700.0,  # Rules §8яу.11 (task 50): her share of the cursed chamber's damage off (was 3000).
@@ -214,10 +219,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/charge_push": 10.0,
 	&"boss/cleaner/charge_stun": 2.0,
 	&"boss/cleaner/charge_max_sec": 4.0,
-	## Task 25, section 7: her run no longer than 8 m - short of a wall she slips
-	## to a stop at its end (its last SLIP_SLIDE_SEC slowing) and is open 1 s.
+	## Task 25, section 7: her run no longer than 8 m - short of a wall she slips to a stop at its end
+	## (its last SLIP_SLIDE_SEC slowing); §8яц.7: then turns to him (red strip, turn_windup) and runs
+	## again - charge_turns runs a cleaning at most, the first counted; stunned charge_stun after the last.
 	&"boss/cleaner/charge_reach": 8.0,
-	&"boss/cleaner/slip_open": 1.0,
+	&"boss/cleaner/turn_windup": 0.5,
+	&"boss/cleaner/charge_turns": 4.0,
 	## Task 7 (§7а.3-4), the concierge - the most dangerous, fights with creeps:
 	## her walk 0.8 of the hero's, keeping 6-8 m off him; the keys thrown like a
 	## boomerang (not oftener than every 10 s while 4 of her creeps or more are
@@ -292,7 +299,7 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## The clips of the model for her blows and her change (assets/characters/boss_triple/notes.md).
 const CLIPS: Dictionary[StringName, String] = {
-	LADLE: "extra2/Right_Hand_Sword_Slash", SLAM: "Heavy_Hammer_Swing", BOIL: "Axe_Spin_Attack",
+	LADLE: "extra2/Right_Hand_Sword_Slash", SLAM: "Heavy_Hammer_Swing", BOIL: "Axe_Spin_Attack", LUNGE: "extra3/Armature|Standard_Forward_Charge|baselayer",
 	KNIVES: "Crouch_Pull_and_Throw",
 	MOP: "Axe_Spin_Attack", COLLAPSE: "Heavy_Hammer_Swing", CHARGE: "extra3/Armature|Standard_Forward_Charge|baselayer",
 	KEYS: "Over_Shoulder_Throw", WHISTLE: "Zombie_Scream", CHECK: "Zombie_Scream",
@@ -403,22 +410,19 @@ var _windup_len: float = 1.0
 var combos := COMBO_RUN.new()
 var own_moves: bool = true
 var aim_way: Vector3 = Vector3.ZERO
-## The cleaner: the chunks still to fall ({at, aimed, delay}); her charges left
-## in this general cleaning, who her charge has hit, when to play its loop
-## again; the hero slowed by her wet zones.
+## The cleaner: the chunks still to fall ({at, aimed, delay}); her general cleaning's
+## runs (boss_runs.gd); the hero slowed by her wet zones.
 var _falls: Array[Dictionary] = []
-var _charges_left: int = 0
-var _charge_hit: Dictionary[int, bool] = {}
-var _charge_clip_left: float = 0.0
-var _charge_time: float = 0.0
-## Where this run of hers began (the reach counted from it).
-var _charge_from: Vector3 = Vector3.ZERO
+var _runs: RUNS = RUNS.new(self)
 ## What is left of the ladle's step in this windup (m) and its speed.
 var _step_left: float = 0.0
 var _step_speed: float = 0.0
 var _slowing: bool = false
 ## Task 54: her death where she stands (boss_death.gd).
 var _death: DEATH = DEATH.new(self)
+## §8яц.6, §8яц.8 (task 59): the cook's «Выпад» and yank; the concierge's guards in her round's window.
+var _cook: COOK_MOVES = COOK_MOVES.new(self)
+var _guards: GUARDS = GUARDS.new(self)
 var _body_material: StandardMaterial3D
 var _word: Label3D
 ## §8яд: the HUD her bar is told to (GameHud; none in a test without one).
@@ -538,7 +542,7 @@ func _hide_bar() -> void:
 ## Her knobs with her combos' and her boiling water's (§7а.12).
 func _tuning() -> Dictionary[StringName, float]:
 	if _all_tuning.is_empty():
-		for part: Dictionary in [TUNING, COMBO_RUN.TUNING, BOILING.TUNING]:
+		for part: Dictionary in [TUNING, COMBO_RUN.TUNING, BOILING.TUNING, COOK_MOVES.TUNING, GUARDS.TUNING]:
 			_all_tuning.merge(part)
 	return _all_tuning
 
@@ -762,6 +766,7 @@ func _tick(delta: float) -> void:
 		return
 	_state_left -= delta
 	_tick_leaving(delta)
+	_guards.tick(delta)
 	_figure._tick_line(delta)
 	_dazed_left = maxf(_dazed_left - delta, 0.0)
 	_figure._fly_tools(delta)
@@ -774,13 +779,15 @@ func _tick(delta: float) -> void:
 		State.FALLING:
 			_tick_fall(delta)
 			return
-		State.CHARGE:
-			# Her turn's time runs in a charge too: a change cuts the charge off.
+		State.CHARGE, State.LUNGE:
+			# Her turn's time runs in a charge (a lunge) too: a change cuts it off.
 			_switch_left -= delta
 			if _switch_left <= glitch_seconds():
 				_glitch(REASON_TIMER)
-				return
-			_tick_charge(delta)
+			elif state == State.LUNGE:
+				_cook.tick_lunge(delta)
+			else:
+				_runs.tick(delta)
 			return
 		State.GLITCH:
 			stop()
@@ -806,17 +813,9 @@ func _tick(delta: float) -> void:
 			face(direction_to_target())
 			if persona == CONCIERGE:
 				_tick_concierge(delta)
-			if _state_left <= 0.0:
+			_cook.tick_yank(delta)
+			if _state_left <= 0.0 and not _cook.yanking():
 				_next_move()
-		State.CHASE:
-			# §7а.12: the cook's walk to the hero after her window, close_sec at most.
-			if _state_left <= 0.0 or distance_to_target() <= tune(&"boss/cook/ladle_range") + body_radius:
-				stop()
-				_enter(State.RECOVERY, 0.0)
-			else:
-				walk_to(target.global_position, _walk_speed() * pace(), delta)
-				if move_velocity.length_squared() > 0.0001:
-					face(move_velocity)
 		State.WINDUP:
 			if _step_left > 0.0:
 				_tick_step(delta)
@@ -829,6 +828,7 @@ func _tick(delta: float) -> void:
 
 func _enter(next: State, seconds: float) -> void:
 	Events.sfx_loop.emit(&"cleaner_charge_run_loop", self, next == State.CHARGE)  # Task 47.7, No. 102.
+	_cook.cancel()
 	state = next
 	_state_left = seconds
 	if next != State.WINDUP:
@@ -873,9 +873,9 @@ func _glitch(reason: StringName, to: StringName = &"") -> void:
 	if persona == CONCIERGE:
 		_break_shield(&"change")
 		_send_away()
-	_charges_left = 0
-	if state == State.CHARGE:
-		collision_mask |= Layers.ENEMY_BODY | Layers.PLAYER_BODY
+	_runs.cut()
+	if state == State.LUNGE:
+		_cook.body_back()
 	# §7а.5 (47.5: not the concierge's turn - a short entrance begins with any head): the third turn of
 	# phase 1 over ends it, into phase 2 whatever her health (§8в.16г); in phase 2 a change ends a turn, phase 3 by her health.
 	_phase1_turns += 1 if phase == 1 else 0
@@ -927,9 +927,7 @@ func _paint(glitching: bool) -> void:
 
 func _next_move() -> void:
 	var move: Dictionary = combos.next(self) if own_moves else {"wait": LOOK_AGAIN_SEC}
-	if move.has("walk"):
-		_enter(State.CHASE, move["walk"])
-	elif not move.has("blow"):
+	if not move.has("blow"):
 		_enter(State.RECOVERY, move.get("wait", LOOK_AGAIN_SEC))
 	else:
 		attack = move["blow"]
@@ -987,6 +985,9 @@ func _windup(blow: StringName) -> void:
 			_ladle_step(seconds)
 		SLAM:
 			seconds = tune(&"boss/cook/slam_windup")
+			_ladle_step(seconds, _cook.slam_step())  # §8яц.6: in its reach and a step of the series.
+		LUNGE:
+			seconds = tune(&"boss/cook/lunge_windup")
 		BOIL:
 			seconds = tune(&"boss/cook/boil_windup")
 		KNIVES:
@@ -996,12 +997,7 @@ func _windup(blow: StringName) -> void:
 		COLLAPSE:
 			seconds = _windup_knob(&"boss/cleaner/collapse_windup")
 		CHARGE:
-			if _charges_left <= 0:
-				_charges_left = 2 if phase >= 2 else 1
-				seconds = _windup_knob(&"boss/cleaner/charge_windup")
-			else:
-				# The second charge of phases 2-3: a short turn to the hero.
-				seconds = tune(&"boss/cleaner/charge_rewindup")
+			seconds = _runs.windup_sec()  # §8яц.7: a cleaning's first run, or a run again (a turn, after a crash).
 		KEYS:
 			seconds = _windup_knob(&"boss/concierge/keys_windup")
 		WHISTLE:
@@ -1040,7 +1036,9 @@ func _draw_windup() -> void:
 		COLLAPSE:
 			telegraph.show_circle(here, body_radius + 0.8, _windup_share())
 		CHARGE:
-			telegraph.show_line(here, _charge_end(), body_radius * 2.0, Telegraph.ALPHA_ZONE)
+			telegraph.show_line(here, _runs.end_point(), body_radius * 2.0, Telegraph.ALPHA_ZONE)
+		LUNGE:
+			_cook.draw_lunge()
 		KEYS:
 			# Out and back along her aim: red, it is about to strike.
 			telegraph.show_line(here, here + _aim * tune(&"boss/concierge/keys_reach"), 0.9, Telegraph.ALPHA_ZONE)
@@ -1053,14 +1051,17 @@ func _strike(blow: StringName) -> void:
 		LADLE:
 			_ladle_hit()
 			_combo_left -= 1
-			# The series goes on, then the blow from above: no pause between.
-			attack = LADLE if _combo_left > 0 else SLAM
+			# The series goes on, then its end by where he is (§8яц.6): no pause between.
+			attack = LADLE if _combo_left > 0 else _cook.series_end()
 			_windup(attack)
 			return
 		SLAM:
 			_slam_hit()
-			# The ladle stuck in the floor: the window.
+			# The ladle stuck in the floor: the window (§8яц.6: its yank in it, below).
 			recover = tune(&"boss/cook/slam_stuck")
+		LUNGE:
+			_cook.start_lunge()
+			return
 		BOIL:
 			# §7а.12: thrown under the hero and on his way, not round her (BossBoil).
 			BOILING.throw(self, BOILING.spots(self, _rng))
@@ -1075,7 +1076,7 @@ func _strike(blow: StringName) -> void:
 			# Open while it falls (§7а.4): her pause lasts the fall.
 			recover = _collapse()
 		CHARGE:
-			_start_charge()
+			_runs.start()
 			return
 		KEYS:
 			_throw_keys()
@@ -1090,6 +1091,8 @@ func _strike(blow: StringName) -> void:
 			recover = KEYS_RECOVER
 	attack = &""
 	_enter(State.RECOVERY, combos.after(self, blow, recover * rest_scale()))
+	if blow == SLAM:
+		_cook.arm_yank()
 
 
 # --- the cook -------------------------------------------------------------------
@@ -1389,68 +1392,6 @@ func _tick_falls(delta: float) -> void:
 		(room if room != null else get_parent()).add_child(chunk)
 
 
-## Where her charge would end: the first wall, column or chunk along her aim -
-## no further than `boss/cleaner/charge_reach` (task 25, section 7).
-func _charge_end() -> Vector3:
-	var reach := minf(CHARGE_REACH, tune(&"boss/cleaner/charge_reach"))
-	var from := flat(global_position) + Vector3(0.0, 0.5, 0.0)
-	var query := PhysicsRayQueryParameters3D.create(from, from + _aim * (reach + body_radius), Layers.WORLD | Layers.RAIL)
-	query.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return flat(from + _aim * reach)
-	return flat(hit["position"] as Vector3) - _aim * body_radius
-
-
-## The general cleaning (§7а.4): she runs straight on at its speed through the
-## hero and the creeps (each hit once, pushed off), till she crashes.
-func _start_charge() -> void:
-	_charge_hit.clear()
-	_charge_time = 0.0
-	_charge_clip_left = 0.0
-	_charge_from = flat(global_position)
-	collision_mask &= ~(Layers.ENEMY_BODY | Layers.PLAYER_BODY)
-	_enter(State.CHARGE, tune(&"boss/cleaner/charge_max_sec"))
-
-
-func _tick_charge(delta: float) -> void:
-	# Task 25, section 7: no further than the reach - its last stretch a slip, her
-	# speed falling evenly to a stop at its end (v = v0 * sqrt(left / slide)).
-	var speed := tune(&"boss/cleaner/charge_speed")
-	var left := tune(&"boss/cleaner/charge_reach") - flat(global_position).distance_to(_charge_from)
-	var slide := speed * SLIP_SLIDE_SEC * 0.5
-	if left < slide:
-		speed *= sqrt(maxf(left, 0.0) / maxf(slide, 0.01))
-		if speed < SLIP_STOP_SPEED or left <= SLIP_STOP_LEFT:
-			_slip()
-			return
-	move_velocity = _aim * speed
-	face(_aim)
-	_charge_clip_left -= delta
-	if _charge_clip_left <= 0.0:
-		_charge_clip_left = CHARGE_CLIP_SEC
-		_figure._clip(CLIPS[CHARGE], CHARGE_CLIP_SEC)
-	var here := flat(global_position)
-	var reach := body_radius + 0.4
-	for found in player_hurtboxes_near(here, reach):
-		var id := found.get_instance_id()
-		if _charge_hit.has(id):
-			continue
-		_charge_hit[id] = true
-		found.take_hit(HitInfo.make(tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, self, _off_path(found.global_position), tune(&"boss/cleaner/charge_push"), CHARGE_TAG))
-	for other in enemies_in(Telegraph.circle_points(here, reach), here + Vector3(0.0, EYE_HEIGHT, 0.0)):
-		var id := other.get_instance_id()
-		if _charge_hit.has(id):
-			continue
-		_charge_hit[id] = true
-		other.hurtbox.take_hit(HitInfo.make(tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, self, _off_path(other.global_position), tune(&"boss/cleaner/charge_push"), CHARGE_TAG))
-	_charge_time += delta
-	# A crash is a wall, a column or a chunk met ahead in this run, not what a
-	# step before it touched.
-	if (_charge_time > CHARGE_SETTLE and _hit_ahead()) or _state_left <= 0.0:
-		_crash()
-
-
 ## True when her last step met something ahead of her run.
 func _hit_ahead() -> bool:
 	for i in get_slide_collision_count():
@@ -1466,44 +1407,6 @@ func _off_path(point: Vector3) -> Vector3:
 	var to := flat(point) - flat(global_position)
 	var side := to - _aim * to.dot(_aim)
 	return (side.normalized() + _aim * 0.5).normalized() if side.length() > 0.05 else _aim
-
-
-## Task 25, section 7: her run's reach ended short of a wall - she slipped to a
-## stop: in phases 2-3 she turns and charges once more (as after a crash), then
-## she stands open `boss/cleaner/slip_open` (not stunned: no shock, no daze).
-func _slip() -> void:
-	stop()
-	collision_mask |= Layers.ENEMY_BODY | Layers.PLAYER_BODY
-	_charges_left -= 1
-	if _charges_left > 0:
-		attack = CHARGE
-		aim_way = lead_aim(tune(&"boss/cleaner/charge_lead")) if not combos.combo.is_empty() else Vector3.ZERO
-		_windup(CHARGE)
-		return
-	_charges_left = 0
-	attack = &""
-	slipped.emit()
-	_enter(State.RECOVERY, combos.after_run(self, false, tune(&"boss/cleaner/slip_open")))
-
-
-## She hits a wall, a column or a chunk: in phases 2-3 she turns and charges
-## once more, then she is stunned (§7а.4: the window).
-func _crash() -> void:
-	stop()
-	collision_mask |= Layers.ENEMY_BODY | Layers.PLAYER_BODY
-	Events.camera_shake_requested.emit(CRASH_SHAKE)
-	_charges_left -= 1
-	if _charges_left > 0:
-		attack = CHARGE
-		aim_way = lead_aim(tune(&"boss/cleaner/charge_lead")) if not combos.combo.is_empty() else Vector3.ZERO
-		_windup(CHARGE)
-		return
-	_charges_left = 0
-	attack = &""
-	crashed.emit()
-	_figure._clip(CLIP_SHOCK, tune(&"boss/cleaner/charge_stun"))
-	_enter(State.RECOVERY, combos.after_run(self, true, tune(&"boss/cleaner/charge_stun")))
-	_dazed_left = tune(&"boss/cleaner/charge_stun")
 
 
 # --- the concierge --------------------------------------------------------------
@@ -1806,7 +1709,7 @@ const LOOK_AGAIN_SEC := 0.25
 ## Her check's wait counted down to its first pick (check_first = her pause) within a frame's float.
 const CHECK_SLACK := 0.01
 ## Her big blows: the pause after each is a window to punish her (§7а.2).
-const WINDOW_BLOWS: Array[StringName] = [SLAM, BOIL, MOP, COLLAPSE]
+const WINDOW_BLOWS: Array[StringName] = [SLAM, BOIL, MOP, COLLAPSE, LUNGE]
 ## §7а.6, her lines: a caption over her for LINE_SEC at her change, when she
 ## calls creeps, when her shield is broken, in the finale. Stand-ins till the
 ## texts come with the story (the author's three, the rest mine).

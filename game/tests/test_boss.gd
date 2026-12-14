@@ -335,21 +335,21 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	check(boss.state == Boss.State.RECOVERY and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s after it")
 	await _run(2.5)
 	boss.phase = 2
-	boss.set(&"_charges_left", 0)  # As a change into phase 2 leaves it (no charge of phase 1's AI armed); a fresh turn.
+	boss._runs.charges_left = 0  # As a change into phase 2 leaves it (no charge of phase 1's AI armed); a fresh turn.
 	boss.become(Boss.CLEANER)
 	boss.global_position = AT
 	crashes[0] = 0
 	charges = 0
 	boss.perform(Boss.CHARGE)
 	waited = 0.0
-	while waited < 8.0 and crashes[0] == 0:
+	while waited < 8.0 and crashes[0] == 0 and not boss.is_stunned():
 		await physics_frames(1)
 		waited += 1.0 / 60.0
 		_player.health.heal(1000.0)
 		if boss.state == Boss.State.CHARGE and not charging:
 			charges += 1
 		charging = boss.state == Boss.State.CHARGE
-	check_eq(charges, 2, "§7а.4 phases 2-3: two charges in a row")
+	check(charges >= 2 and charges <= roundi(boss.tune(&"boss/cleaner/charge_turns")), "§7а.4 phases 2-3: a charge again after her first crash, 4 at most; till a stun (§8яц.7): %d" % charges)
 	_end()
 	return true
 

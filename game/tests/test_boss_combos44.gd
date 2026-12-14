@@ -2,7 +2,7 @@
 ## бригады это выглядит как монолитная»; «кипяток прямо вокруг неё не даёт
 ## подойти... нужно расплёскивать по карте»): the Triple-Faced's combos - each
 ## combo's blows in their order, no pause inside longer than `boss/combo_gap`, one
-## window at its end; the cook's walk after it no longer than `boss/cook/close_sec`;
+## window at its end; §8яц.6 (task 59): no walk of the cook's after it - her next combo within combo_gap;
 ## a combo begins where she stands, «near» only within reach and a step; no single
 ## blow in phase 1, never two running after; her change cuts a combo off; the
 ## boiling water thrown under the hero and along his way, 6 s, no more than 8, none
@@ -57,9 +57,9 @@ func cleanup() -> void:
 
 ## Her moves over `seconds`, the hero held `away` m before her (from her start):
 ## windups [{t, attack, combo, gap (from her last blow's end)}], windows [{t,
-## attack, seconds}], her walk's seconds in a row at most.
+## attack, seconds}].
 func _watch(boss: Boss, seconds: float, away: float) -> Dictionary:
-	var out := {"windups": [], "windows": [], "walk": 0.0}
+	var out := {"windups": [], "windows": []}
 	var t := [0.0]
 	var on_window := func(attack: StringName, open: float) -> void:
 		(out["windows"] as Array).append({"t": t[0], "attack": attack, "seconds": open})
@@ -67,7 +67,6 @@ func _watch(boss: Boss, seconds: float, away: float) -> Dictionary:
 	var hero := Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, away)
 	var last_left := 0.0
 	var free_since := 0.0
-	var walking := 0.0
 	while t[0] < seconds:
 		await physics_frames(1)
 		t[0] += FRAME
@@ -77,10 +76,8 @@ func _watch(boss: Boss, seconds: float, away: float) -> Dictionary:
 		if left > last_left + 0.01:
 			(out["windups"] as Array).append({"t": t[0], "attack": boss.attack, "combo": boss.combos.combo.get("name", &""), "gap": t[0] - free_since})
 		last_left = left
-		if boss.state == Boss.State.WINDUP or boss.state == Boss.State.CHARGE:
+		if boss.state == Boss.State.WINDUP or boss.state == Boss.State.CHARGE or boss.state == Boss.State.LUNGE:
 			free_since = t[0]
-		walking = walking + FRAME if boss.state == Boss.State.CHASE else 0.0
-		out["walk"] = maxf(float(out["walk"]), walking)
 	boss.window_opened.disconnect(on_window)
 	return out
 
@@ -139,7 +136,7 @@ func _window_of(seen: Dictionary, combo: StringName) -> Dictionary:
 	return {}
 
 
-func test_the_cook_s_combos_in_order_one_window_then_her_walk() -> bool:
+func test_the_cook_s_combos_in_order_one_window_then_the_next() -> bool:
 	var boss := _begin()
 	await physics_frames(2)
 	boss.become(Boss.COOK)
@@ -154,15 +151,14 @@ func test_the_cook_s_combos_in_order_one_window_then_her_walk() -> bool:
 	check(seen["windows"].size() == 1, "§7а.12 no window inside it: %s" % [seen["windows"]])
 	var row: Dictionary = boss.combos.tally.get("under_hand", {})
 	check(int(row.get("started", 0)) >= 1 and int(row.get("finished", 0)) >= 1, "§7а.11 its record: started, ended in its window: %s" % [row])
-	check(float(seen["walk"]) <= boss.tune(&"boss/cook/close_sec") + FRAME * 2.0, "§7а.12 her walk after it %.2f s at most %.1f" % [seen["walk"], boss.tune(&"boss/cook/close_sec")])
 	for windup: Dictionary in seen["windups"]:
 		if float(windup["t"]) > float(window.get("t", INF)):
-			check(float(windup["gap"]) <= boss.tune(&"boss/combo_window") + boss.tune(&"boss/cook/close_sec") + 0.1, "§7а.12 the next combo after the window and her walk: %.2f s" % windup["gap"])
+			check(float(windup["gap"]) <= boss.tune(&"boss/combo_window") + boss.tune(&"boss/combo_gap") + FRAME * 3.0, "§8яц.6 the next combo after the window, no walk: %.2f s" % windup["gap"])
 			break
-	# Far (over 4 m): «serve» - the knives, the boiling water where he went (no second knives in phase 1).
+	# Far (§8яц.6: over 7 m): «serve» - the knives, the boiling water where he went (no second knives in phase 1).
 	await _force(boss, Boss.COOK, &"serve")
 	boss.global_position = AT
-	seen = await _watch(boss, 3.5, 7.0)
+	seen = await _watch(boss, 3.5, 8.0)
 	order = _attacks(seen, &"serve")
 	check(order == ([Boss.KNIVES, Boss.BOIL] as Array[StringName]), "§7а.12 «Подача» in phase 1: knives, boiling water: %s" % [order])
 	_gaps(boss, seen, &"serve", &"boss/combo_gap")

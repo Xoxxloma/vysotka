@@ -5,8 +5,10 @@
 ## `boss/combo_window` open (not stunned) - or the stun of a crashed run or a broken
 ## shield where the combo ends in one. No walk to reach before a blow: a combo
 ## begins where she stands, «near» only when the hero is within its first blow's
-## reach and a step of `boss/combo_step` (taken over that windup); the cook walks
-## to him `boss/cook/close_sec` at most after her window. Which combo - at random
+## reach and a step of `boss/combo_step` (taken over that windup). §8яц.6 (task 59):
+## no walk of the cook's after her window - the hero within `boss/cook/near` gets
+## «Под руку», within `boss/cook/lunge_len` the same begun with «Выпад», further
+## «Подача»; her series ends by where he is (boss_cook.gd). Which combo - at random
 ## of those the distance allows, never the same twice running; between combos a
 ## single blow of hers by `boss/single_chance`, never two running, none in phase 1.
 ## Her change cuts a combo off. Each combo's record (§7а.11): started, ended in its
@@ -21,7 +23,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/combo_window": 2.0,
 	&"boss/combo_step": 1.5,
 	&"boss/single_chance": 0.3,
-	&"boss/cook/close_sec": 1.0,
 	&"boss/cook/near": 4.0,
 	&"boss/cleaner/charge_lead": 0.4,
 	&"boss/concierge/keys_second_angle": 30.0,
@@ -36,14 +37,16 @@ const KNIVES_LATE := &"knives_late"
 const CHARGE_LEAD := &"charge_lead"
 const KEYS_SECOND := &"keys_second"
 const WHISTLE_IF := &"whistle_if"
+## §8яц.6: «Выпад» first when the hero is over `boss/cook/near` off her.
+const LUNGE_IF := &"lunge_if"
 ## §7а.12's table: each persona's combos - its name (the record's, the window's),
-## «near» (the hero within its first melee blow's reach and a step), «far» (only
-## over `boss/cook/near` off her), «late» (phases 2-3), «check» (when her check of
-## documents may come), its steps in order. The ladle is its series and the blow
-## from above (the Boss chains them).
+## «near» (the hero within its first melee blow's reach and a step; with «lunge»
+## within `boss/cook/lunge_len`), «far» (only over `boss/cook/lunge_len` off her),
+## «late» (phases 2-3), «check» (when her check of documents may come), its steps in
+## order. The ladle is its series and its end (the Boss chains them, §8яц.6).
 const COMBOS: Dictionary[StringName, Array] = {
 	&"cook": [
-		{"name": &"under_hand", "near": true, "blows": [&"boil", &"ladle"]},
+		{"name": &"under_hand", "near": true, "lunge": true, "blows": [LUNGE_IF, &"boil", &"ladle"]},
 		{"name": &"serve", "far": true, "blows": [&"knives", &"boil", KNIVES_LATE]},
 	],
 	&"cleaner": [
@@ -61,12 +64,11 @@ const LOOK_AGAIN := 0.1
 const SINGLES := &"singles"
 
 ## The combo running ({} none), its next step; the last combo begun, whether the
-## last move was a single blow; the cook has walked since her window.
+## last move was a single blow.
 var combo: Dictionary = {}
 var step: int = 0
 var last_name: StringName = &""
 var last_single: bool = false
-var walked: bool = true
 ## A single blow running (its window is its own).
 var single: bool = false
 ## Waiting for her shield's fate (the «check» combo's end).
@@ -77,7 +79,7 @@ var _hero_hp: float = -1.0
 
 
 ## Her next move in her pause: {"blow", "step" (m), "aim" (a way, or none)}, or
-## {"walk": seconds} (the cook's walk to the hero), or {"wait": seconds}.
+## {"wait": seconds}.
 func next(boss: Boss) -> Dictionary:
 	if shield_wait:
 		if boss.shielded:
@@ -86,9 +88,6 @@ func next(boss: Boss) -> Dictionary:
 		_end(boss, true)
 	if not combo.is_empty():
 		return _next_step(boss)
-	if boss.persona == Boss.COOK and not walked:
-		walked = true
-		return {"walk": boss.tune(&"boss/cook/close_sec")}
 	if boss.phase >= 2 and not last_single and boss.rng().randf() < boss.tune(&"boss/single_chance"):
 		var blow := _single(boss)
 		if blow != &"":
@@ -107,14 +106,15 @@ func next(boss: Boss) -> Dictionary:
 	_count(pick["name"], "started")
 	_hero_hp = _hero(boss)
 	var move := _next_step(boss)
-	if bool(pick.get("near", false)) and move.has("blow"):
+	if bool(pick.get("near", false)) and move.has("blow") and move["blow"] != Boss.LUNGE:
 		move["step"] = _step(boss, _melee_of(pick))
 	return move
 
 
 ## The pause after `blow` (its own `pause` a single's or none of a combo's): inside
-## a combo combo_gap; at its end combo_window, its window opened then (none where
-## a stun of its end is the window). A single opens its old window.
+## a combo combo_gap; at its end combo_window (§8яц.6: «Выпад»'s own `pause`), its
+## window opened then (none where a stun of its end is the window). A single opens
+## its old window.
 func after(boss: Boss, blow: StringName, pause: float) -> float:
 	if single or combo.is_empty():
 		single = false
@@ -128,7 +128,7 @@ func after(boss: Boss, blow: StringName, pause: float) -> float:
 		return LOOK_AGAIN
 	if _more(boss):
 		return boss.tune(&"boss/combo_gap_late") if boss.phase >= 2 else boss.tune(&"boss/combo_gap")
-	return _window(boss)
+	return _window(boss, pause if blow == Boss.LUNGE else -1.0)
 
 
 ## A run's end (Boss._slip / _crash), its last: a crash's stun `open` is the
@@ -153,15 +153,13 @@ func cut(boss: Boss) -> void:
 		_end(boss, false)
 	single = false
 	shield_wait = false
-	walked = true
 
 
-func _window(boss: Boss) -> float:
-	var open := boss.tune(&"boss/combo_window")
+## The combo's window, `open` long (below 0: combo_window).
+func _window(boss: Boss, open: float = -1.0) -> float:
+	open = boss.tune(&"boss/combo_window") if open < 0.0 else open
 	boss.window_opened.emit(StringName(combo["name"]), open)
 	_end(boss, true)
-	if boss.persona == Boss.COOK:
-		walked = false
 	return open
 
 
@@ -183,6 +181,9 @@ func _next_step(boss: Boss) -> Dictionary:
 			KNIVES_LATE:
 				if boss.phase >= 2:
 					return {"blow": Boss.KNIVES}
+			LUNGE_IF:
+				if boss.distance_to_target() > boss.tune(&"boss/cook/near"):
+					return {"blow": Boss.LUNGE}
 			CHARGE_LEAD:
 				return {"blow": Boss.CHARGE, "aim": boss.lead_aim(boss.tune(&"boss/cleaner/charge_lead"))}
 			KEYS_SECOND:
@@ -226,9 +227,10 @@ func _pick(boss: Boss) -> Dictionary:
 	for one: Dictionary in COMBOS.get(boss.persona, []):
 		if bool(one.get("late", false)) and boss.phase < 2:
 			continue
-		if bool(one.get("near", false)) and distance > _reach(boss, _melee_of(one)) + boss.tune(&"boss/combo_step"):
+		var near := boss.tune(&"boss/cook/lunge_len") if bool(one.get("lunge", false)) else _reach(boss, _melee_of(one)) + boss.tune(&"boss/combo_step")
+		if bool(one.get("near", false)) and distance > near:
 			continue
-		if bool(one.get("far", false)) and distance <= boss.tune(&"boss/cook/near"):
+		if bool(one.get("far", false)) and distance <= boss.tune(&"boss/cook/lunge_len"):
 			continue
 		if bool(one.get("check", false)) and not boss.check_may():
 			continue
@@ -301,6 +303,12 @@ func _second_keys(boss: Boss) -> Vector3:
 	var left := to.rotated(Vector3.UP, turn)
 	var right := to.rotated(Vector3.UP, -turn)
 	return left if left.dot(ahead) >= right.dot(ahead) else right
+
+
+## §8яц.6-8's record (§7а.11): `row` of the tally -> {field: a count, or a «*damage» sum}.
+func note(row: String, field: String, amount: float = 1.0) -> void:
+	var fields: Dictionary = tally.get_or_add(row, {})
+	fields[field] = snappedf(float(fields.get(field, 0.0)) + amount, 0.1) if field.ends_with("damage") else int(fields.get(field, 0)) + int(amount)
 
 
 func _count(name: StringName, field: String, amount: float = 1.0) -> void:
