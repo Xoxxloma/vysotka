@@ -3,7 +3,7 @@
 ## hero stood. First its telegraph, `fixer/zone_warn` 0.5 s: the red outline and
 ## fill of every telegraph (danger is red). Then the field for `fixer/zone_sec`
 ## 5 s: its red outline and a dark grey haze inside (not violet: violet is the
-## psychosis's alone) - the hero in it walks `fixer/slow` 40 % slower (a Tuning
+## psychosis's alone) - the hero in it walks `fixer/slow` 30 % slower (a Tuning
 ## modifier on player/speed while he is in any field; his dash is the dash's
 ## own speed, as ever). cancel() takes it away (a blow on its fixer in the warning).
 ## §8т.8 (the critic's play review, game-developer2's): the field reads unlike a

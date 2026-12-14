@@ -3,7 +3,7 @@
 ## shooter does, and never strikes. Every `fixer/zone_period` 7 s it sets a
 ## zone of interference (FixerZone) where the hero stands: its telegraph
 ## `fixer/zone_warn` 0.5 s, then the field `fixer/zone_sec` 5 s slowing his walk
-## `fixer/slow` 40 % inside; one zone of a fixer at a time. A blow of the hero's
+## `fixer/slow` 30 % inside (task 51: 40 before); one zone of a fixer at a time. A blow of the hero's
 ## in the telegraph breaks the setting, as a punch breaks the healer's beam
 ## (§7): the zone gone, the fixer stunned `fixer/interrupt_stun`, its period
 ## from the start. Health `fixer/hp` 60.
@@ -25,7 +25,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fixer/zone_radius": 3.0,
 	&"fixer/zone_warn": 0.5,
 	&"fixer/zone_sec": 5.0,
-	&"fixer/slow": 0.4,
+	&"fixer/slow": 0.3,
 	&"fixer/interrupt_stun": 0.5,
 	## The first zone this long after it came (not the whole period).
 	&"fixer/first_zone": 3.0,

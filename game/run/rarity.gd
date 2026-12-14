@@ -30,8 +30,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"rarity/risk_step": 1.0,
 	&"rarity/blat_step": 0.05,
 }
-## Role 2 (the pace) and role 7 (the defence): the soft ladders.
-const PACE: Array[StringName] = [&"windup", &"reflex", &"n7"]
+## Role 2 (the pace) and role 7 (the defence): the soft ladders. Task 51: «Тяга»
+## (the run's speed) on the pace's too - +15 % / +19 % / +22.5 % at the power 1.5.
+const PACE: Array[StringName] = [&"windup", &"reflex", &"n7", &"thrust"]
 const DEFENCE: Array[StringName] = [&"damper", &"dodge", &"cover", &"numb"]
 ## §8яу.26: no rarity (and the dash's two - no gain of theirs grows: §8яо.4-5).
 const NONE: Array[StringName] = [

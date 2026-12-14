@@ -1,5 +1,5 @@
 ## Rules §8т with the critic's §8т.7 (task 21, idea 4): the workshops' enemies.
-## The fixer's zone slows the hero's walk 40 % inside only, never his dash; a
+## The fixer's zone slows the hero's walk 30 % (task 51; 40 before) inside only, never his dash; a
 ## blow in its telegraph breaks the setting. The fused is never pushed nor
 ## grabbed, strikes his sector only after its telegraph, takes a thrown enemy's
 ## blow twice, switches off once the room's last wave is down. The shock-worker
@@ -62,14 +62,14 @@ func test_the_zone_slows_the_walk_inside_only_never_the_dash() -> bool:
 	check_near(Tuning.f(&"player/speed", 7.0), walk, "no slow in the telegraph")
 	await seconds(FixerZone.tuned(&"fixer/zone_warn") + 0.1)
 	check(zone.is_field(), "§8т.7 the field after 0.5 s")
-	check_near(Tuning.f(&"player/speed", 7.0), walk * 0.6, "§8т.1 the walk 40 % slower inside")
+	check_near(Tuning.f(&"player/speed", 7.0), walk * 0.7, "§8т.1 (task 51) the walk 30 % slower inside")
 	check_near(Tuning.f(&"player/dash_speed", 17.5), dash, "§8т.1 the dash as ever")
 	player.teleport(Vector3(4.0, 0.0, 0.0))
 	await physics_frames(3)
 	check_near(Tuning.f(&"player/speed", 7.0), walk, "outside: as ever")
 	player.teleport(Vector3(1.0, 0.0, 1.0))
 	await physics_frames(3)
-	check_near(Tuning.f(&"player/speed", 7.0), walk * 0.6, "inside again")
+	check_near(Tuning.f(&"player/speed", 7.0), walk * 0.7, "inside again")
 	zone.cancel()
 	await physics_frames(2)
 	check_near(Tuning.f(&"player/speed", 7.0), walk, "the zone gone: as ever")

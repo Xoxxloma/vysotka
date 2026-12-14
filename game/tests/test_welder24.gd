@@ -1,6 +1,6 @@
 ## Rules §8яв.1 (the author's task 24, D-075) with the critic's §8яв.3а: the
 ## welder. Its first beam 2 s after it comes; a red line 0.6 s, then the beam
-## 2 s - 20 a second to the hero in it, turning at him no faster than 45° a
+## 2 s - 16 a second (task 51; 20 before) to the hero in it, turning at him no faster than 45° a
 ## second, 7 m or to the first cover; it runs through enemies hurting none; a
 ## blow of the hero's breaks it (it stands 1 s); it keeps 4-6.5 m and backs off
 ## nearer than 3 m. §8ял.2 (task 31): 2 s between beams (test_welder31 its look).
@@ -73,7 +73,7 @@ func _cover(at: Vector3, size: Vector3) -> StaticBody3D:
 func test_the_numbers_are_the_rules() -> bool:
 	var numbers := {
 		&"welder/warn": 0.6, &"welder/beam_sec": 2.0, &"welder/turn": 45.0, &"welder/reach": 7.0,
-		&"welder/damage": 20.0, &"welder/recover": 1.0, &"welder/keep_min": 4.0, &"welder/keep_max": 6.5,
+		&"welder/damage": 16.0, &"welder/recover": 1.0, &"welder/keep_min": 4.0, &"welder/keep_max": 6.5,
 		&"welder/flee": 3.0, &"welder/first": 2.0, &"welder/cooldown": 2.0,
 	}
 	for key: StringName in numbers:
@@ -100,13 +100,13 @@ func test_its_first_beam_2_s_after_it_comes_its_line_0_6_s_before() -> bool:
 	return true
 
 
-func test_20_a_second_to_the_hero_in_it() -> bool:
+func test_16_a_second_to_the_hero_in_it() -> bool:
 	_begin(Vector3(0.0, 0.0, 0.0))
 	var welder := _welder(Vector3(0.0, 0.0, 5.0))
 	check(await _until(func() -> bool: return welder.is_beaming(), 4.0), "control: its beam")
 	var hp := _player.health.hp
 	await seconds(1.0)
-	check_near(hp - _player.health.hp, 20.0, "§8яв.1 20 a second", 2.5)
+	check_near(hp - _player.health.hp, 16.0, "§8яв.1 (task 51) 16 a second", 2.0)
 	check(await _until(func() -> bool: return not welder.is_beaming(), 1.5), "§8яв.1 2 s of it")
 	return true
 

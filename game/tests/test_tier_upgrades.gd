@@ -323,7 +323,7 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	expect.call(Upgrades.SYNAPSE, 2, &"player/dash_charges", before[&"player/dash_charges"] + 2.0)
 	expect.call(Upgrades.REFLEX, 1, &"fists/interval", before[&"fists/interval"] / 1.2)
 	expect.call(Upgrades.REFLEX, 2, &"fists/finisher_recovery", before[&"fists/finisher_recovery"] / 1.44)
-	expect.call(Upgrades.THRUST, 1, &"player/speed", before[&"player/speed"] * 1.15)
+	expect.call(Upgrades.THRUST, 1, &"player/speed", before[&"player/speed"] * 1.1)  # Task 51: upgrade/thrust 1.1 (1.15 before).
 	expect.call(Upgrades.TUPOLIN, 1, &"player/dash_speed", before[&"player/dash_speed"] * 1.5)
 	expect.call(Upgrades.HYDRAULICS, 1, PlayerDamage.KNOCKBACK_KEY, 1.4)
 	expect.call(Upgrades.TSIATIM, 1, &"drum/cooldown", 6.0 * 0.867)
@@ -654,7 +654,7 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 	var walk: float = boss.call(&"_walk_speed")
 	var hero_speed := Tuning.f(&"player/speed", 7.0)
 	Upgrades.apply({Upgrades.THRUST: 2})
-	check_near(Tuning.f(&"player/speed", 7.0), hero_speed * 1.15 * 1.15, "control: «Тяга» ×2 on the hero")
+	check_near(Tuning.f(&"player/speed", 7.0), hero_speed * 1.1 * 1.1, "control: «Тяга» ×2 on the hero")
 	check_near(boss.call(&"_walk_speed"), walk, "§7а.3 her walk as it was")
 	Upgrades.clear()
 	for node in tree.get_nodes_in_group(Enemy.GROUP):

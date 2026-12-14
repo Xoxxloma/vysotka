@@ -1,7 +1,7 @@
 ## Acceptance, rules 8t with the critic's 8t.7 (task 21, idea 4, D-061; game-developer's
 ## f04f035): the workshops' enemies.
 ## 1 with 7: the fixer - a zone where the hero stands, 3 m round, lit 0.5 s (red, a danger), then
-##    a field 5 s: the hero 40 % slower in it and only in it; the dash not slowed; a punch on
+##    a field 5 s: the hero 30 % slower (task 51; 40 before) in it and only in it; the dash not slowed; a punch on
 ##    the fixer while it sets the zone breaks it; one zone a fixer.
 ## 2 with 7: the fused - never moved by a knock-back (nor grabbed), 140 health; strikes its
 ##    sector after a 0.9 s windup, 25 a blow, every 3 s.
@@ -22,7 +22,7 @@ const SHOCK := "res://enemies/shock.tscn"
 const ZONE_RADIUS := 3.0
 const ZONE_WARN := 0.5
 const ZONE_SEC := 5.0
-const SLOW := 0.4
+const SLOW := 0.3
 const FUSED_HP := 140.0
 const FUSED_HP_HEALER := 100.0
 const FUSED_AURA := 9.0
@@ -86,7 +86,7 @@ func _walk_speed(at: Vector3, toward: Vector3) -> float:
 	return went / (12.0 * TICK)
 
 
-## 1: the fixer's zone - lit 0.5 s, a field 5 s, 3 m round; the hero 40 % slower inside, not at
+## 1: the fixer's zone - lit 0.5 s, a field 5 s, 3 m round; the hero 30 % slower inside, not at
 ## 3.3 m from its middle; the dash in it not slowed (M1).
 func test_the_fixer_s_zone_slows_inside_its_3_m_only() -> bool:
 	await start_main(21701, PLAIN)
@@ -119,7 +119,7 @@ func test_the_fixer_s_zone_slows_inside_its_3_m_only() -> bool:
 	var at_edge := await _walk_speed(middle + Vector3(-(ZONE_RADIUS - 0.4), 0.0, 0.0), Vector3.BACK)
 	var past := await _walk_speed(middle + Vector3(-(ZONE_RADIUS + 0.4), 0.0, 0.0), Vector3.BACK)
 	check(free_speed > 3.0, "control: the hero walks: %.2f m/s" % free_speed)
-	check_near(inside / free_speed, 1.0 - SLOW, "§8т.1 in the field 40 %% slower: %.2f of %.2f m/s" % [inside, free_speed], 0.05)
+	check_near(inside / free_speed, 1.0 - SLOW, "§8т.1 (task 51) in the field 30 %% slower: %.2f of %.2f m/s" % [inside, free_speed], 0.05)
 	check_near(at_edge / free_speed, 1.0 - SLOW, "§8т.7 2.6 m from its middle (inside its 3 m) slower: %.2f m/s" % at_edge, 0.05)
 	check_near(past / free_speed, 1.0, "§8т.1, §8т.7 (M1) 3.4 m from its middle (outside its 3 m) not slowed: %.2f m/s" % past, 0.05)
 	# The dash in the field as anywhere - toward the room's middle (the hero came in at a wall).

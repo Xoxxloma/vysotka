@@ -92,7 +92,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/synapse": 1.0,
 	## fists/interval and fists/finisher_recovery divided by this.
 	&"upgrade/reflex": 1.2,
-	&"upgrade/thrust": 1.15,
+	## Task 51 (the author on build task-50: «перк на +34% скорости бега слишком жёсткий»): 1.15 before.
+	&"upgrade/thrust": 1.1,
 	&"upgrade/tupolin": 1.5,
 	## Rules §8яс (task 44.5, the catalog on both steps): «Туполинский разгон» hits all
 	## on its way for this share of a fist's blow (dev2's effect).

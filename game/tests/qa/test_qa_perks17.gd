@@ -95,11 +95,11 @@ const THRESHOLDS := [Vector2(40, 70), Vector2(45, 75), Vector2(50, 80)]
 ## (x1.5 / x2, x1.75 / x2.25, x2 / x2.5 before).
 const PROFIT := [Vector2(1.25, 1.5), Vector2(1.4, 1.8), Vector2(1.5, 2.0)]
 ## The run's upgrades they meet (§8б.16): «Карепин» +0.15 a time under the cap +0.30,
-## «Циатим-46» x0.867 (§8яс, on both steps; x0.8 before), «Тяга Кораблева» x1.15, «Демпфер» x0.85, the floor 4 s.
+## «Циатим-46» x0.867 (§8яс, on both steps; x0.8 before), «Тяга Кораблева» x1.1 (task 51; x1.15 before), «Демпфер» x0.85, the floor 4 s.
 const KAREPIN := 0.15
 const PUNCH_CAP := 0.30
 const TSIATIM := 0.867
-const THRUST := 1.15
+const THRUST := 1.1
 const DAMPER := 0.85
 const BASE_COOLDOWN := 6.0
 ## «Циатим»'s floor: reward/drum_cooldown_min / 6 of the base with «Взвод» - raised to 5 / 6 for the floor's test
@@ -696,7 +696,7 @@ func test_the_engineer_s_steps() -> bool:
 		await _bought(&"drive")
 		check_near(await _run_speed(), SPEED * (1.0 + _sum(DRIVE, i + 1)), "§8л.1а «Привод» %d: x%.2f" % [i + 1, 1.0 + _sum(DRIVE, i + 1)], 0.15)
 	_apply({&"thrust": 1})
-	check_near(await _run_speed(), SPEED * 1.12 * THRUST, "§8л.1а «Привод» 3 x «Тяга»: 7 x 1.12 x 1.15 = 9.02", 0.2)
+	check_near(await _run_speed(), SPEED * 1.12 * THRUST, "§8л.1а «Привод» 3 x «Тяга»: 7 x 1.12 x 1.1 = 8.62", 0.2)
 	_clear()
 	check_near(await _dash_length(), DASH, "control: a dash 3.5 m", 0.15)
 	for i in 2:

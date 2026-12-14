@@ -8,8 +8,8 @@
 ## turning at the hero no faster than `welder/turn` 45° a second (a step aside
 ## or a dash gets out), `welder/reach` 7 m long or to the first cover (a wall, a
 ## column, a machine, a crate: the world's bodies); the hero within
-## `welder/width` 0.6 m of its axis takes `welder/damage` 20 a second (ticks of
-## BEAM_TICK). It runs through enemies and hurts none of them. A blow of the
+## `welder/width` 0.6 m of its axis takes `welder/damage` 16 a second (ticks of
+## BEAM_TICK; task 51, the author on build task-50: «очень много сносят» - 20 before). It runs through enemies and hurts none of them. A blow of the
 ## hero's that reaches it - fists, the strong strike, a throw, a drum's shot -
 ## breaks the line or the beam: it stands `welder/recover` 1 s. The first beam
 ## `welder/first` 2 s after it comes, then `welder/cooldown` 3 s between them.
@@ -44,7 +44,7 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"welder/turn": 45.0,
 	&"welder/reach": 7.0,
 	&"welder/width": 0.6,
-	&"welder/damage": 20.0,
+	&"welder/damage": 16.0,
 	&"welder/recover": 1.0,
 	&"welder/cooldown": 2.0,
 	&"welder/scorch_sec": 2.0,

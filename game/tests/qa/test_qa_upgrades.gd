@@ -6,7 +6,7 @@
 ## тормозов» and «Рефлекс Палова» outside the cap of damage. 16: «Сыворотка
 ## Неверова» max health +25; «Карепин» fists +0.15; «Сервошарнир» reach 2.8 m;
 ## «Синапс» +1 dash; «Рефлекс Палова» the series' interval and the finisher's pause
-## / 1.2; «Тяга Кораблева» the run x 1.15; «Туполинский разгон» the dash x 1.5 (5.25
+## / 1.2; «Тяга Кораблева» the run x 1.1 (task 51; x 1.15 before); «Туполинский разгон» the dash x 1.5 (5.25
 ## m in the dash's time, 0.2 s by rules 8g.13); «Гидравлика» the hero's push x 1.4; «Циатим-46» the drum's cooldown
 ## x 0.867 (§8яс, on both steps of the styles - the lead 10 Dec; x 0.8 before); «Демпфер» what he takes x 0.85; «Препарат Н-7» and «Без
 ## тормозов» by the psychosis over the floor since §8яу.18 (task 50). 12: «Разгон» never offered - §8яс (on both steps): it cuts
@@ -301,7 +301,7 @@ func test_reach_tempo_run_and_dash() -> bool:
 	_apply({&"servo": 1, &"reflex": 1, &"thrust": 1, &"tupolin": 1, &"synapse": 1})
 	check(await _first_blow(2.7) > 0.0, "§8b.16 «Сервошарнир»: the fists reach a body 2.7 m off")
 	check(await _first_blow(3.0) < 0.0, "§8b.16 «Сервошарнир»: not 3.0 m (2.8)")
-	check_near(await _run_speed(), SPEED * 1.15, "§8b.16 «Тяга Кораблева»: 8.05 m/s", 0.15)
+	check_near(await _run_speed(), SPEED * 1.1, "§8b.16 «Тяга Кораблева»: 7.7 m/s", 0.15)
 	check_near(await _dash_length(), DASH * 1.5, "§8b.16 «Туполинский разгон»: a dash of 5.25 m", 0.15)
 	# «Синапс»: a second dash right after the first.
 	await game_seconds(1.0)

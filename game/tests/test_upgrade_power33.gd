@@ -48,7 +48,7 @@ func _rows() -> Array[Array]:
 		[Upgrades.SERVO, &"fists/range", Fists.TUNING[&"fists/range"], "set", 3.1, 2.8],
 		[Upgrades.SYNAPSE, &"player/dash_charges", Player.TUNING_DEFAULTS[&"player/dash_charges"], "add", 1.0, 1.0],
 		[Upgrades.REFLEX, &"fists/interval", Fists.TUNING[&"fists/interval"], "mul", 1.0 / 1.3, 1.0 / 1.2],
-		[Upgrades.THRUST, &"player/speed", Player.TUNING_DEFAULTS[&"player/speed"], "mul", 1.225, 1.15],
+		[Upgrades.THRUST, &"player/speed", Player.TUNING_DEFAULTS[&"player/speed"], "mul", 1.15, 1.1],
 		[Upgrades.TUPOLIN, &"player/dash_speed", Player.TUNING_DEFAULTS[&"player/dash_speed"], "mul", 1.75, 1.5],
 		# Task 44.5 (both steps): «Разгон» the third punch's recovery, −55 % in the game (0.45 -> 0.20 s).
 		[Upgrades.WINDUP, &"fists/finisher_recovery", Fists.TUNING[&"fists/finisher_recovery"], "mul", 1.0 - 0.55, 1.0 - 0.55 / 1.5],
@@ -90,7 +90,8 @@ func test_the_cards_say_the_powered_numbers() -> bool:
 		Upgrades.SERVO: "дальность удара 3,1 м вместо 2,2",
 		Upgrades.SYNAPSE: "+1 заряд рывка",
 		Upgrades.REFLEX: "скорость атаки +30%",
-		Upgrades.THRUST: "скорость бега +23%",
+		# Task 51: upgrade/thrust 1.1 (1.15 before).
+		Upgrades.THRUST: "скорость бега +15%",
 		# Task 44.5 (the catalog, both steps): the dash hits on its way; «Разгон» the third blow's recovery.
 		Upgrades.TUPOLIN: "рывок на 75% длиннее и бьёт всех на пути: 60% удара кулаком",
 		Upgrades.WINDUP: "восстановление после третьего удара серии −55%",

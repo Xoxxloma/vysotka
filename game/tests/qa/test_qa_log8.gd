@@ -165,7 +165,7 @@ func _off_from(boss: Node3D, far: float) -> void:
 			return
 
 
-## 7a.3 (33613db): with two «Тяга Кораблева» the hero runs 7 x 1.3225, the boss walks
+## 7a.3 (33613db): with two «Тяга Кораблева» the hero runs 7 x 1.21 (task 51: «Тяга» x1.1; x1.15 before), the boss walks
 ## as fast as without. Her walk by §7а.12 (44.3): the cook's after her combo's window.
 func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 	var speeds: Array[float] = []
@@ -178,7 +178,7 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 		no_hit_stop()
 		if thrust > 0:
 			global_script(&"Upgrades").call(&"apply", {&"thrust": thrust})
-			check_near(Tuning.f(&"player/speed", 7.0), 7.0 * 1.15 * 1.15, "control: two «Тяга» - the hero 9.26 m/s", 0.01)
+			check_near(Tuning.f(&"player/speed", 7.0), 7.0 * 1.1 * 1.1, "control: two «Тяга» - the hero 8.47 m/s", 0.01)
 		var boss: Enemy = null
 		var until := clock.now + 6.0
 		while boss == null and clock.now < until:

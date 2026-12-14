@@ -20,6 +20,7 @@ func test_the_factors_and_the_ladders() -> bool:
 	check_eq([RARITY.factor(&"damper", 1), RARITY.factor(&"damper", 2)], [1.15, 1.25], "§8яу.25 the defence's soft ladder")
 	check_eq([RARITY.factor(&"numb", 2), RARITY.factor(&"dodge", 1), RARITY.factor(&"cover", 1)], [1.25, 1.15, 1.15], "the defence of role 7")
 	check_eq([RARITY.factor(&"reflex", 1), RARITY.factor(&"windup", 2), RARITY.factor(&"n7", 2)], [1.25, 1.5, 1.5], "the pace of role 2")
+	check_eq([RARITY.factor(&"thrust", 1), RARITY.factor(&"thrust", 2)], [1.25, 1.5], "task 51: «Тяга» on the pace's ladder")
 	for id: StringName in [&"synapse", &"second_swing", &"clip", &"request", &"overload", &"opening", &"tsiatim", &"bolt", &"recuperator", &"scavenger", &"refine"]:
 		check(not RARITY.has_rarity(id), "§8яу.26 `%s` no rarity" % id)
 	for id: StringName in [&"belt", &"dash_ram", &"tremor", &"konspekt"]:
@@ -33,6 +34,12 @@ func test_a_card_says_its_level() -> bool:
 	check_eq(Upgrades.line(&"karepin", 1), "урон удара +34%", "§8яу.25 «отлаженная»: the gain ×1.5")
 	check_eq(Upgrades.line(&"karepin", 2), "урон удара +45%", "«эталонная»: ×2")
 	check_eq(Upgrades.line(&"damper", 2), "входящий урон −28%", "the defence ×1.25")
+	# Task 51 (the author: «перк на +34% скорости бега слишком жёсткий»): upgrade/thrust 1.1, the pace's ladder.
+	check_eq([Upgrades.line(&"thrust", 0), Upgrades.line(&"thrust", 1), Upgrades.line(&"thrust", 2)],
+		["скорость бега +15%", "скорость бега +19%", "скорость бега +23%"], "task 51 «Тяга»: +15 / +19 / +22.5 % (the card rounds)")
+	Upgrades.apply({&"thrust": 1}, {&"thrust": [2]})
+	check_near(Tuning.f(&"player/speed", 7.0) / Tuning.base(&"player/speed", 7.0), 1.225, "task 51 «эталонная Тяга»: the run ×1.225", 0.0005)
+	Upgrades.clear()
 	Upgrades.offer_rarity({&"karepin": 2})
 	var card := Upgrades.card(&"karepin")
 	check_eq([card.get("rarity"), card.get("rarity_word"), card.get("line")], [2, "эталонная", "урон удара +45%"], "§8яу.29 the offered card: its level, word, line")
