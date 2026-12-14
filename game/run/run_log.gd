@@ -22,6 +22,7 @@ const META_PRESETS := preload("res://run/meta_presets.gd")  # Task 36.1 (no clas
 const RUN_SUMMARY := preload("res://run/run_summary.gd")  # the run's summary.
 const BOSSES := preload("res://run/run_log_bosses.gd")  # Task 46 T4: the bosses' record,
 const CHOICES := preload("res://run/run_log_choices.gd")  # the tier's choices'.
+const LADDER := preload("res://run/run_log_ladder.gd")  # Task 58 (§8яу.46): the psychosis ladder's.
 const FILE_NAME := "run_%s_seed%d%s.json"
 const BUILD_FOLDER := "logs"
 const SOURCE_FOLDER := "runs"
@@ -124,6 +125,7 @@ var _director: Node
 ## Task 46 T4: its parts - the record of the tiers' bosses, of the tier's choices.
 var _bosses: BOSSES = BOSSES.new(self)
 var _choices: CHOICES = CHOICES.new(self)
+var _ladder: LADDER = LADDER.new(self)
 var _drum: DrumController
 var _health: Health
 var _player: Node3D
@@ -254,6 +256,7 @@ func advance(delta: float) -> void:
 	if _room.is_empty():
 		return
 	_room_clock += delta
+	_ladder.tick(delta)
 	if not _tier.is_empty() and _room.get("tier_type", "") == String(TierPlan.BOSS) and not is_instance_valid(_bosses._boss):
 		_bosses._find_boss()
 	if _bosses._brigade_since >= 0.0 and not is_instance_valid(_bosses._brigade):
@@ -637,6 +640,7 @@ func _on_room_started(info: Dictionary) -> void:
 		_begin_run()
 	_close_room()
 	_metrics.begin_room("%d·%d %s" % [info.get("level", 1), info.get("room", 1), template_of(info)])
+	_ladder.begin_room()
 	var level: int = info.get("level", 1)
 	if level != _level:
 		_drops_on_level = 0
@@ -878,7 +882,7 @@ func _room_record(finished: bool) -> Dictionary:
 		# Rules §8ям.5 (task 31): its decree and the decree's counters (tools/decree_report.py).
 		"decree": String(_room.get("decree", "")), "soft": int(_room.get("soft", 0)), "music": String(_room.get("music", "")), "music_at": float(_room.get("music_at", -1.0)),
 		"decree_stats": _decree_stats(),
-	}.merged(_metrics.room_record())
+	}.merged(_metrics.room_record()).merged(_ladder.room_record())
 
 
 ## §8ям.5: a decree began in the room in progress (as it came in, or by F1):
@@ -1011,6 +1015,7 @@ func _end(outcome: String, summary: Dictionary) -> void:
 		_result["restarted"] = false
 		_died_wall = _wall_now()
 	_result.merge(_metrics.run_record())
+	_result.merge(_ladder.run_record())
 	_result["stats"] = end_stats()  # Rules §8яж (A6): the results the end screens show, the same sum.
 	var host := host_record()  # Rules §8яе.8: the Host's arena's record as it ended.
 	if not host.is_empty():
