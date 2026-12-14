@@ -82,9 +82,17 @@ func test_the_flood_slows_and_holds_the_dashes() -> bool:
 				await physics_frames(20)
 				release(way)
 			check(player.get_dash_charges() < player.get_max_dash_charges(), "control: charges spent before the island: %d" % player.get_dash_charges())
+			var spent := player.get_dash_charges()
 			place_player(arena.to_global(Vector3(island.get_center().x, 0.0, island.get_center().y)))
 			await physics_frames(2)
-			check_eq(player.get_dash_charges(), player.get_max_dash_charges(), "§8ям.9 stepped onto an island: all the charges full at once")
+			# Task 51 (the lead on the author's build task-50): the island's refill behind decree/flood_island_refill,
+			# 0 by default - on an island the dashes come back at their usual pace (1: all at once, the rule before).
+			if game_knob(&"decree/flood_island_refill") >= 0.5:
+				check_eq(player.get_dash_charges(), player.get_max_dash_charges(), "§8ям.9 stepped onto an island: all the charges full at once")
+			else:
+				check_eq(player.get_dash_charges(), spent, "§8ям.9 (task 51) stepped onto an island: no charge at once")
+				await game_seconds(game_knob(&"player/dash_cooldown") * (player.get_max_dash_charges() - spent) + 0.3)
+				check_eq(player.get_dash_charges(), player.get_max_dash_charges(), "§8ям.9 (task 51) on an island the dashes back at their usual pace")
 		else:
 			place_player(arena.to_global(Vector3(island.get_center().x, 0.0, island.get_center().y)))
 			await game_seconds(1.5)

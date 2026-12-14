@@ -55,7 +55,7 @@ func _ready() -> void:
 	Events.door_taken.connect(_on_door_taken)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if files == null or not is_inside_tree():
 		return
 	var arena := get_tree().get_first_node_in_group(Arena.GROUP) as Arena
@@ -64,7 +64,7 @@ func _process(_delta: float) -> void:
 	if room != _room:
 		_room = room
 		files.set_ambience(ambience_of(layout))
-	_step(layout)
+	_step(layout, delta)
 	_watch_drum()
 
 
@@ -149,8 +149,11 @@ func _on_door_taken(kind: StringName) -> void:
 
 
 ## No. 1-5: a step a stride the hero walks on the floor - its sound by the place's
-## floor, the water's where the flood or a wet spot holds him.
-func _step(layout: RoomLayout) -> void:
+## floor, the water's where the flood or a wet spot holds him. Task 51.5 (the
+## author: «звук бега ... по движущимся лентам на заводе»; the lead: a belt sounds
+## as the workshop's floor): on a belt only his own walk is a stride (his speed,
+## not what the belt carries him - a hero standing on it stepped at its 4 m/s).
+func _step(layout: RoomLayout, delta: float = 0.0) -> void:
 	var hero := get_tree().get_first_node_in_group(&"player") as Node3D
 	if hero == null or not hero.is_inside_tree():
 		_last_at = Vector3.INF
@@ -159,9 +162,12 @@ func _step(layout: RoomLayout) -> void:
 	if _last_at == Vector3.INF or at.distance_to(_last_at) > TELEPORT or (hero.has_method(&"is_dashing") and bool(hero.call(&"is_dashing"))) or absf(at.y) > 0.3:
 		_last_at = at
 		return
-	_walked += Vector2(at.x - _last_at.x, at.z - _last_at.z).length()
+	var moved := Vector2(at.x - _last_at.x, at.z - _last_at.z).length()
 	_last_at = at
 	var body := hero as CharacterBody3D
+	if body != null and on_belt(self, at):
+		moved = minf(moved, Vector2(body.velocity.x, body.velocity.z).length() * delta)
+	_walked += moved
 	if _walked < stride_of(Vector2(body.velocity.x, body.velocity.z).length() if body != null else INF):
 		return
 	_walked = 0.0
@@ -179,6 +185,14 @@ static func stride_of(speed: float) -> float:
 
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
+
+
+## True where a belt of the room carries what stands at `at` (Conveyor.carries_at).
+static func on_belt(near: Node, at: Vector3) -> bool:
+	for belt in near.get_tree().get_nodes_in_group(Conveyor.GROUP):
+		if belt is Conveyor and (belt as Conveyor).carries_at(at):
+			return true
+	return false
 
 
 ## The step's sound on the floor of `layout` at `at`.

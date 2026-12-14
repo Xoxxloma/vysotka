@@ -2,7 +2,8 @@
 ## islands (~2.5 m, clear of things and pits, apart); in the water the run of
 ## the hero and of the enemies ×`decree/flood_slow` 0.8; his dashes come back
 ## at `decree/flood_water_recharge` 0.25 of their pace there, and an island
-## fills them all at once (31.14b, the author on question 45); «Разрядник»
+## fills them all at once (31.14b, the author on question 45) - since task 51
+## only with `decree/flood_island_refill` 1 (0 by default: test_flood51); «Разрядник»
 ## hits every enemy in the water as well; part of the waves come in by the
 ## islands; the record keeps his share of time on the islands, his dashes and
 ## the charges the islands gave back. Off as it ends.
@@ -194,9 +195,11 @@ func test_the_water_slows_the_run() -> bool:
 
 ## 31.14b (rules §8ям.9, the author on question 45: «на свой вкус»): in the
 ## water a charge comes back at ×0.25 of its pace; on an island all of them
-## full within a tick; the room over, at the usual pace again.
+## full within a tick; the room over, at the usual pace again. Task 51: the
+## island's refill behind `decree/flood_island_refill` (1 here; 0 the default).
 func test_the_water_recharges_at_a_quarter_an_island_fills_at_once() -> bool:
 	_knob(&"player/dash_charges", 2.0)
+	_knob(&"decree/flood_island_refill", 1.0)
 	var decree := await _flood_room()
 	check(decree != null and decree.id == Decree.FLOOD, "control: the flood")
 	if decree == null:

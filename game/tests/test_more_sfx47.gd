@@ -97,6 +97,48 @@ func test_a_step_a_stride_by_the_hero_s_pace() -> bool:
 	return true
 
 
+## Task 51.5 (the author on build task-50: «звук бега ... по движущимся лентам на
+## заводе»; the lead: a belt sounds as the workshop's floor): on a belt a stride is
+## his own walk alone - carried standing he makes no step (red before: a step each
+## 1.6 m the belt took him), walking along it his steps as on the floor.
+func test_a_belt_s_carry_is_no_step() -> bool:
+	var audio := _director()
+	var room := Node3D.new()
+	add_node(room)
+	var belt := Conveyor.new().setup(Rect2(-20.0, -1.0, 40.0, 2.0), Vector2.RIGHT)
+	room.add_child(belt)
+	var hero := CharacterBody3D.new()
+	hero.add_to_group(&"player")
+	add_node(hero)
+	hero.global_position = Vector3(-15.0, 0.0, 0.0)
+	await frames(2)
+	var files := audio.files
+	var ids: Array[StringName] = [&"step_concrete", &"step_wood", &"step_metal", &"step_grate", &"step_water"]
+	_stand_in(files, ids)
+	var count := func() -> int:
+		var all := 0
+		for id in ids:
+			all += files.play_count(id)
+		return all
+	check(HERO_WORLD.on_belt(audio, hero.global_position), "control: he stands on the belt")
+	check(not HERO_WORLD.on_belt(audio, Vector3(0.0, 0.0, 5.0)), "control: the floor beside it is no belt")
+	var before: int = count.call()
+	# Standing, carried 4 m/s for 5 m: no stride of his.
+	hero.velocity = Vector3.ZERO
+	for i in 75:
+		hero.global_position.x += 4.0 / 60.0
+		await frames(1)
+	check_eq(count.call() - before, 0, "51.5 carried standing: no step (%d)" % (count.call() - before))
+	before = count.call()
+	# Running 7 m/s along it (11 m/s over the ground) for 1 s: his 7 m - 4 strides of 1.6 m, not 6.
+	hero.velocity = Vector3(7.0, 0.0, 0.0)
+	for i in 60:
+		hero.global_position.x += 11.0 / 60.0
+		await frames(1)
+	check_eq(count.call() - before, 4, "51.5 running along the belt: the steps of his own 7 m")
+	return true
+
+
 func test_the_ambience_by_the_place() -> bool:
 	var hum := &"amb_house_hum_loop"
 	check_eq(HERO_WORLD.ambience_of(_layout(Basement.ID)), [&"amb_shelter_loop"] as Array[StringName], "47.7b the basement its own, no house")

@@ -3,7 +3,13 @@
 ## hero and of the enemies `decree/flood_slow` 0.8 in it ([РЕШЕНИЕ] of the
 ## lead: one water for all). His dashes (31.14b, the author on question 45 -
 ## «на свой вкус»): in the water they come back at `decree/flood_water_recharge`
-## 0.25 of their pace; on an island, not dashing, all of them full at once.
+## 0.25 of their pace; on an island at their usual pace (task 51, the lead on the
+## author's build task-50: the islands' refill - all of them full at once, not
+## dashing - behind `decree/flood_island_refill`, 0 by default; 1 the rule before).
+## The water stands while the room does: past the fight (the director's tick
+## over) the hero's part goes on (_physics_process) - his run, his dashes' pace,
+## the dashes counted; before task 51 his last state in the fight stayed on him
+## till the next room and the record's `dashes` missed the ones after the fight.
 ## The islands - `decree/flood_islands` (3-5 by the room's draw) decks ~2.5 m
 ## square of ready props (crates, pallets, tables) standing out of the water,
 ## walked onto; the enemies go there too, part of the waves
@@ -11,13 +17,15 @@
 ## every enemy in the water as well (a link of its chain's damage). The water a
 ## plane with a shader (ripples, glints), splashes under his feet as he runs
 ## and from his dash; dark and murky - no teal, no red.
-## The record: `island_share` (his time on the islands), `dashes`, `refills`
-## (the charges an island gave back).
+## The record: `island_share` (his time on the islands in the fight), `dashes`
+## (all of the room's), `refills` (the charges an island gave back: the knob's).
 extends Decree
 
 const KNOBS := {
 	&"decree/flood_slow": 0.8,
 	&"decree/flood_water_recharge": 0.25,
+	## Task 51: 1 - stepped onto an island, all his dashes full at once (the rule before).
+	&"decree/flood_island_refill": 0.0,
 	&"decree/flood_islands": 4.0,
 	&"decree/flood_spawn_near": 0.5,
 }
@@ -59,15 +67,20 @@ var _was_dashing: bool = false
 var _splash_in: float = 0.0
 var _splash_small: CPUParticles3D
 var _splash_big: CPUParticles3D
+## The water's node (Arena/Geometry/Flood): its loop's owner.
+var _root: Node3D
 
 
 func begin() -> void:
-	# Task 47.7b (No. 72): the water's loop over the room while it stands (gone with the room).
-	var arena := get_tree().get_first_node_in_group(Arena.GROUP) as Node3D if is_inside_tree() else null
-	if arena != null:
-		Events.sfx_loop.emit(&"flood_loop", arena, true)
 	islands = lay_islands()
 	_draw()
+	# Task 47.7b (No. 72): the water's loop over the room while it stands. Task 51.5
+	# (the author on build task-50: «в комнатах соседей почему-то звук бега как по
+	# воде, так же по движущимся лентам на заводе»): on the water's own node, gone
+	# with it at end() - on the arena (the run's one, only its Geometry rebuilt) it
+	# lapped on in every room after the flood's till the run's end.
+	if is_instance_valid(_root) and _root.is_inside_tree():
+		Events.sfx_loop.emit(&"flood_loop", _root, true)
 	_spawns_by_islands()
 	if not Events.drum_fired.is_connected(_on_drum_fired):
 		Events.drum_fired.connect(_on_drum_fired)
@@ -78,8 +91,22 @@ func begin() -> void:
 
 func tick(delta: float) -> void:
 	_time += delta
+	if not _wade(delta):
+		_dry_time += delta
+	counters["island_share"] = _dry_time / maxf(_time, 0.001)
+
+
+## Task 51: the fight over (the director ticks no more), the water still stands.
+func _physics_process(delta: float) -> void:
+	if is_begun() and is_instance_valid(director) and director.state != RunDirector.State.FIGHT:
+		_wade(delta)
+
+
+## One frame of the water: the hero slower and his dashes slow to come back in it
+## (on an island as ever), the enemies in the same water, his splashes and his
+## dashes counted. True while he is in the water.
+func _wade(delta: float) -> bool:
 	var slow := knob(&"decree/flood_slow")
-	# The hero: slower and his dashes slow to come back in the water.
 	var hero_wet := is_instance_valid(player) and in_water(player.global_position)
 	if hero_wet != _hero_wet:
 		_hero_wet = hero_wet
@@ -88,11 +115,8 @@ func tick(delta: float) -> void:
 			Tuning.add_modifier(HERO_SOURCE, &"player/speed", Tuning.Op.MUL, slow)
 	if is_instance_valid(player) and &"dash_recharge_rate" in player:
 		player.set(&"dash_recharge_rate", knob(&"decree/flood_water_recharge") if hero_wet else 1.0)
-	if is_instance_valid(player) and not hero_wet:
+	if is_instance_valid(player) and not hero_wet and knob(&"decree/flood_island_refill") >= 0.5:
 		_refill()
-	if not hero_wet:
-		_dry_time += delta
-	counters["island_share"] = _dry_time / maxf(_time, 0.001)
 	# The enemies: the same water.
 	if is_instance_valid(waves):
 		for node in waves.get_enemies():
@@ -100,9 +124,12 @@ func tick(delta: float) -> void:
 			if enemy != null and is_instance_valid(enemy) and &"floor_pace" in enemy:
 				enemy.set(&"floor_pace", slow if in_water(enemy.global_position) else 1.0)
 	_splash(delta, hero_wet)
+	return hero_wet
 
 
 func end() -> void:
+	if is_instance_valid(_root):
+		Events.sfx_loop.emit(&"flood_loop", _root, false)
 	Tuning.remove_modifiers(HERO_SOURCE)
 	if is_instance_valid(player) and &"dash_recharge_rate" in player:
 		player.set(&"dash_recharge_rate", 1.0)
@@ -125,8 +152,8 @@ func in_water(at: Vector3) -> bool:
 	return true
 
 
-## On an island (31.14b): all his dashes full at once - not mid-dash (a dash
-## over a deck is no step onto it).
+## On an island with `decree/flood_island_refill` 1 (31.14b; off since task 51):
+## all his dashes full at once - not mid-dash (a dash over a deck is no step onto it).
 func _refill() -> void:
 	if not player.has_method(&"give_dash_charges") or not player.has_method(&"get_max_dash_charges"):
 		return
@@ -280,6 +307,7 @@ func _draw() -> void:
 	var root := Node3D.new()
 	root.name = "Flood"
 	own(root)
+	_root = root
 	var bounds := arena.layout.bounds()
 	var water := MeshInstance3D.new()
 	water.name = "Water"
