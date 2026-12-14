@@ -30,6 +30,9 @@
 ## - Task 52 (the author: «хочу разнообразить музыку»): a tier's fight - one of its
 ##   three tracks (MusicVariants: the tier's first, `_industrial`, `_synth`), the one
 ##   the room's info names (`music`); a boss's, the roof's and the stand-in's as they were.
+##   Point 2 (the author: «чтобы музыка не становилась 30 секундным однотонным куском в
+##   каждой комнате»): it goes on from where its track stopped in the fight before -
+##   the second the room's info names (`music_at`, MusicEntry), coming in as before.
 ## - The pause menu: `music/pause_db` under. The drum's shot never dips it
 ##   (SfxPlayer's duck is its own voices'). Psychosis spoils it by the buses'
 ##   effects (AudioBuses.PSYCHOSIS_BUSES); its level is the «Музыка» slider (the bus's).
@@ -76,7 +79,8 @@ const TUNING: Dictionary[StringName, float] = {
 ## A fade at zero: the player's level.
 const SILENT_DB := -60.0
 
-## The tracks sounding: id -> {player, fade (0..1), on (wanted)}.
+## The tracks sounding: id -> {player, fade (0..1), on (wanted), from (the second it
+## began at), at (its place now, s)}.
 var _tracks: Dictionary[StringName, Dictionary] = {}
 var _fight: bool = false
 ## The run's room now (Events.tier_room_started's info: its level, type, layout).
@@ -139,6 +143,7 @@ func _process(delta: float) -> void:
 		track["fade"] = fade
 		var player := track["player"] as AudioStreamPlayer
 		player.volume_db = dip + level_db(id) + (linear_to_db(fade) if fade > 0.001 else SILENT_DB)
+		_move(id, track, real)
 		if not on and fade <= 0.0:
 			player.stop()
 			player.queue_free()
@@ -238,6 +243,35 @@ static func is_there(id: StringName) -> bool:
 	return ResourceLoader.exists(DIR % id)
 
 
+## Task 52: `id`'s place `real` seconds on - the player's own when it sounds, else
+## counted (no sound device); a tier's fight track's kept for its next room (MusicEntry).
+func _move(id: StringName, track: Dictionary, real: float) -> void:
+	var player := track["player"] as AudioStreamPlayer
+	var length := player.stream.get_length() if player.stream != null else 0.0
+	var at := float(track["at"]) + real
+	if not _silent and player.playing:
+		at = player.get_playback_position() + AudioServer.get_time_since_last_mix()
+	track["at"] = fposmod(at, length) if length > 0.0 else at
+	if MusicEntry.follows(id):
+		MusicEntry.keep(id, track["at"], length, real)
+
+
+## Task 52: the second `id` begins at now - the room's (`music_at`) for the track the
+## room names, a fight of its tier; else the start (a boss's, the roof's, the rest).
+func entry_of(id: StringName) -> float:
+	var at := float(_room.get("music_at", -1.0))
+	return at if at > 0.0 and _room.get("music", &"") == id else 0.0
+
+
+## The second `id` began at (-1 when it does not sound) and its place now.
+func began_at(id: StringName) -> float:
+	return float(_tracks[id]["from"]) if _tracks.has(id) else -1.0
+
+
+func place_of(id: StringName) -> float:
+	return float(_tracks[id]["at"]) if _tracks.has(id) else -1.0
+
+
 ## The pause menu stands open.
 func is_paused() -> bool:
 	var pause := get_tree().get_first_node_in_group(PauseOverlay.GROUP) as PauseOverlay
@@ -290,9 +324,10 @@ func _want(id: StringName, on: bool) -> void:
 	add_child(player)
 	# A comic's own at full from its clock (no come-in: cut to the panels).
 	var comic: ComicPlayer = comic_playing() if COMIC_TRACKS.values().has(id) else null
+	var from := maxf(comic.clock(), 0.0) if comic != null else entry_of(id)
 	if not _silent:
-		player.play(maxf(comic.clock(), 0.0) if comic != null else 0.0)
-	_tracks[id] = {"player": player, "fade": 1.0 if comic != null else 0.0, "on": true}
+		player.play(from)
+	_tracks[id] = {"player": player, "fade": 1.0 if comic != null else 0.0, "on": true, "from": from, "at": from}
 
 
 ## Task 49: `comic`'s track kept on its clock - played from it again once they part
