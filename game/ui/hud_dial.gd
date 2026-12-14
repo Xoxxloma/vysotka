@@ -163,11 +163,31 @@ static func tick(item: CanvasItem, center: Vector2, inner: float, outer: float, 
 ## Rules §8як.8: the health - an arc on the left filled from its foot, marks at
 ## every 10 %; its colours its styles' (the "fill" teal, red when low; the
 ## "background"'s border red with the inspector's mark, §8яв.3а).
+## §8яф.14 «Перекур» (task 58): what the hits owe him (Trophies.owed()) a pale
+## stretch of the arc past his health, breathing while its 4 s run, fading in the
+## last OWED_FADE of them; given back, that stretch flares (OWED_FLARE_SEC) as the
+## health fills it.
 class HealthArc:
 	extends ProgressBar
 
+	## The owed stretch's opacity (its fill's colour), its breath (Hz), its fading (s).
+	const OWED_ALPHA := 0.52
+	const OWED_BREATH := 0.14
+	const OWED_HZ := 2.0
+	const OWED_FADE := 0.6
+	const OWED_FLARE_SEC := 0.5
+	const OWED_FLARE := Color(0.92, 1.0, 0.98)
+
 	var fill_box := StyleBoxFlat.new()
 	var back_box := StyleBoxFlat.new()
+	## «Перекур»: health owed now and the seconds its last hit has left; the stretch
+	## given back last ([from, to] in health) and its flare's time left.
+	var owed: float = 0.0
+	var owed_left: float = 0.0
+	var returned := Vector2.ZERO
+	var _flare_left: float = 0.0
+	var _age: float = 0.0
+	var _trophies: Trophies
 
 	func _init() -> void:
 		show_percentage = false
@@ -185,9 +205,40 @@ class HealthArc:
 		value_changed.connect(func(_value: float) -> void: queue_redraw())
 		changed.connect(queue_redraw)
 		resized.connect(queue_redraw)
+		Events.trophy_worked.connect(_on_trophy_worked)
 
 	func lit_share() -> float:
 		return clampf(value / max_value, 0.0, 1.0) if max_value > 0.0 else 0.0
+
+	## The owed stretch's share of the arc past the health (0 none owed).
+	func owed_share() -> float:
+		if max_value <= 0.0 or owed <= 0.0:
+			return 0.0
+		return clampf(owed / max_value, 0.0, 1.0 - lit_share())
+
+	## 1..0 while the stretch given back flares; 0 at rest.
+	func flare() -> float:
+		return _flare_left / OWED_FLARE_SEC
+
+	func _process(delta: float) -> void:
+		_age += delta
+		_flare_left = maxf(_flare_left - delta, 0.0)
+		if not is_instance_valid(_trophies):
+			_trophies = get_tree().get_first_node_in_group(Trophies.GROUP) as Trophies if is_inside_tree() else null
+		var now := _trophies.owed() if is_instance_valid(_trophies) else 0.0
+		var left := _trophies.owed_left() if is_instance_valid(_trophies) else 0.0
+		if now > 0.0 or owed > 0.0 or _flare_left > 0.0:
+			queue_redraw()
+		owed = now
+		owed_left = left
+
+	## «Перекур» gave health back: the stretch it filled flares.
+	func _on_trophy_worked(id: StringName, what: StringName, amount: float) -> void:
+		if id != Trophies.SMOKE_BREAK or what != Trophies.HEALED or amount <= 0.0:
+			return
+		returned = Vector2(maxf(value - amount, 0.0), value)
+		_flare_left = OWED_FLARE_SEC
+		queue_redraw()
 
 	func _draw() -> void:
 		var k := HudDial.unit(self)
@@ -197,6 +248,15 @@ class HealthArc:
 		var span := HEALTH_TO - HEALTH_FROM
 		HudDial.band(self, center, radius, width, HEALTH_FROM, HEALTH_TO, back_box.bg_color)
 		HudDial.band(self, center, radius, width, HEALTH_FROM, HEALTH_FROM + span * lit_share(), fill_box.bg_color)
+		var lit := HEALTH_FROM + span * lit_share()
+		if owed_share() > 0.0:
+			var fading := clampf(owed_left / OWED_FADE, 0.0, 1.0)
+			var alpha := (OWED_ALPHA + OWED_BREATH * sin(_age * TAU * OWED_HZ)) * fading
+			HudDial.band(self, center, radius, width, lit, lit + span * owed_share(), Color(fill_box.bg_color, alpha))
+		if _flare_left > 0.0 and max_value > 0.0:
+			var from := HEALTH_FROM + span * clampf(returned.x / max_value, 0.0, 1.0)
+			var to := HEALTH_FROM + span * clampf(returned.y / max_value, 0.0, 1.0)
+			HudDial.band(self, center, radius, width * (1.0 + 0.4 * flare()), from, to, Color(OWED_FLARE, 0.9 * flare()))
 		for i in range(1, 10):
 			HudDial.tick(self, center, HEALTH_MARK_IN * k, HEALTH_MARK_OUT * k, HEALTH_FROM + span * i / 10.0, COLOR_HEALTH_MARK, 1.5)
 		# §8яв.3а: the inspector's mark - the arc edged red.

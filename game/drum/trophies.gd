@@ -42,8 +42,9 @@
 ##   for `sec` s - a new dash through it: `sec` again. While two or more are
 ##   coupled, `share` of every blow of the hero's on one of them (any: fists, a
 ##   shot, a puddle, a resident) is dealt among the other coupled ones in equal
-##   parts - no push, no crit, never shared on (its tag COUPLING). Links of the
-##   chain are seen between the coupled;
+##   parts - no push, no crit, never shared on (its tag COUPLING). Seen by
+##   CouplingLook (task 58): links of the chain between the coupled, a cuff of links
+##   round each, a flare on each a share landed on;
 ## - «Встречный план» (the Brigade's; a kill by a shot): an enemy whose last blow
 ##   was a module's of the drum, its repeat («Дублёр», «Рикошет») or a resident's
 ##   (by_shot) adds `per_kill` to the plan - the fists, puddles, hazards, walls
@@ -159,15 +160,8 @@ const PLAN_FULL := 100.0
 const THERMO_TICK := 0.5
 ## «Термоконтур»'s modifier of the crit's chance: this and the node's id (one a node).
 const CRIT_SOURCE := "trophy_thermo:%d"
-## The lead's look of «Сцепка»'s chain (task 23), kept for the links between the
-## coupled: thick enough to read from the camera (the Brigade's links are 0.22
-## across), a glow round each pulsing (GLOW_HZ; §8яд.5в: steel and a cold white
-## sheen, no teal).
-const CHAIN_THICK := 0.16
-const CHAIN_GLOW := 0.36
-## §8яд.5в: the cold white sheen stronger than the teal's was (0.3) - the steel reads by it.
-const GLOW_ALPHA := 0.5
-const GLOW_HZ := 9.0
+## «Сцепка»'s look (task 58): its links, cuffs and flares.
+const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 ## «Код вахты»: a resident comes this far from the hero - to his side, the next
 ## to his other side, the next ones round him (RESIDENT_PLACES places, by turn).
 const RESIDENT_SIDE := 1.2
@@ -190,14 +184,11 @@ var _called: int = 0
 var _call_sound_left: float = 0.0
 ## «Сцепка»: the coupled [{"id" (the enemy's instance id), "left"}], the oldest
 ## first; whom the dash under way has touched already (instance id -> true); its
-## blow being shared now (no blow of the sharing is shared on); the links seen,
-## their glow (one for all: it pulses) and its age.
+## blow being shared now (no blow of the sharing is shared on); its look.
 var _held: Array[Dictionary] = []
 var _touched: Dictionary[int, bool] = {}
 var _sharing: bool = false
-var _links: Array[MeshInstance3D] = []
-var _link_glow: StandardMaterial3D
-var _link_age: float = 0.0
+var _chain: Node
 ## «Рассинхрон»: who is out of sync and which shots were overclocked; the blows it
 ## adds, waiting for the next step [{"id" (the enemy's instance id), "amount"}] - a
 ## blow on an enemy is never dealt from inside that enemy's own hit.
@@ -209,6 +200,9 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	for key: StringName in TUNING:
 		tune(key)
+	_chain = COUPLING_LOOK.new()
+	add_child(_chain)
+	shared.connect(func(_from: Node3D, to: Array[Node3D], _each: float) -> void: _chain.call(&"flare", to))
 
 
 func _exit_tree() -> void:
@@ -348,6 +342,14 @@ func owed() -> float:
 	for entry in _owed:
 		all += float(entry["amount"])
 	return all
+
+
+## Task 58 (its look on the health bar): the seconds the last owed hit has left (0 none owed).
+func owed_left() -> float:
+	var most := 0.0
+	for entry in _owed:
+		most = maxf(most, float(entry["left"]))
+	return most
 
 
 ## True while the fight goes on - the room has live enemies (DrumController.combat_active:
@@ -602,7 +604,7 @@ static func _coupled_node(id: int) -> Node3D:
 ## The coupled ones' time; his dash under way couples those his body touches; the links.
 func _advance_coupling(delta: float) -> void:
 	if not has(COUPLING):
-		if not _held.is_empty() or not _links.is_empty():
+		if not _held.is_empty():
 			_uncouple()
 		_touched.clear()
 		return
@@ -614,7 +616,6 @@ func _advance_coupling(delta: float) -> void:
 		_couple_touched()
 	else:
 		_touched.clear()
-	_link_age += delta
 	_show_links()
 
 
@@ -692,56 +693,18 @@ func _uncouple() -> void:
 	_show_links()
 
 
-## The links: one between each coupled one and the next (none for one alone), at
-## the hands' height, following them - under the hero's effects, not the room;
-## thick, a glow round each (§8яд.5в, task 25: steel, a cold white sheen, no teal).
+## Its look (CouplingLook): the coupled ones, the oldest first, and the share of
+## each one's time left - under the hero's effects, not the room.
 func _show_links() -> void:
-	var ends := coupled()
-	var wanted := maxi(ends.size() - 1, 0)
-	while _links.size() > wanted:
-		var spare: MeshInstance3D = _links.pop_back()
-		if is_instance_valid(spare):
-			spare.queue_free()
-	if wanted == 0 or not is_inside_tree():
+	if _chain == null:
 		return
-	if _link_glow == null:
-		_link_glow = StandardMaterial3D.new()
-		_link_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_link_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_link_glow.albedo_color = Color(ChamberFx.STATIC, GLOW_ALPHA * (0.65 + 0.35 * sin(_link_age * TAU * GLOW_HZ)))
-	while _links.size() < wanted:
-		_links.append(_link(_links.size() + 1))
-	for index in wanted:
-		var from := Enemy.flat(ends[index].global_position) + Vector3.UP * BrigadeChain.HAND_HEIGHT
-		var to := Enemy.flat(ends[index + 1].global_position) + Vector3.UP * BrigadeChain.HAND_HEIGHT
-		var length := maxf(from.distance_to(to), 0.05)
-		var way := to - from if from.distance_to(to) > 0.05 else Vector3.FORWARD
-		if is_instance_valid(_links[index]):
-			_links[index].global_transform = Transform3D(Basis.looking_at(way, Vector3.UP).scaled_local(Vector3(1.0, 1.0, length)), (from + to) * 0.5)
-
-
-## A link of the chain: a unit long (stretched between its two), its glow round it.
-func _link(number: int) -> MeshInstance3D:
-	var box := BoxMesh.new()
-	box.size = Vector3(CHAIN_THICK, CHAIN_THICK, 1.0)
-	box.material = ChamberFx._steel_material()
-	var link := MeshInstance3D.new()
-	link.name = "Coupling%d" % number
-	link.mesh = box
-	link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	link.top_level = true
-	link.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var halo := BoxMesh.new()
-	halo.size = Vector3(CHAIN_GLOW, CHAIN_GLOW, 1.0)
-	halo.material = _link_glow
-	var around := MeshInstance3D.new()
-	around.name = "Glow"
-	around.mesh = halo
-	around.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	link.add_child(around)
+	var ends := coupled()
+	var lefts: Array[float] = []
+	var sec := maxf(tune(&"trophy/coupling/sec"), 0.001)
+	for enemy in ends:
+		lefts.append(clampf(coupled_left(enemy) / sec, 0.0, 1.0))
 	var holder: Node = _effects if is_instance_valid(_effects) else _room()
-	holder.add_child(link)
-	return link
+	_chain.call(&"sync", ends, lefts, holder if is_inside_tree() else null)
 
 
 # --- «Рассинхрон» ------------------------------------------------------------------
@@ -771,6 +734,8 @@ func _desync_hit(enemy: Node3D, hit: HitInfo) -> void:
 		var sec := tune(&"trophy/desync/sec")
 		if _desync.mark(enemy, sec):
 			Events.trophy_worked.emit(DESYNC, PROC, 1.0)
+			# Task 58: its glitch's sound, the robot's stutter (several at once merge: SfxPlayer).
+			Events.sfx.emit(&"desync_hit", Enemy.flat(enemy.global_position))
 			desynced_one.emit(enemy, sec)
 
 
@@ -814,6 +779,8 @@ func _throw_billet(enemy: Node3D, hit: HitInfo) -> void:
 	var billet := HotBillet.new().setup(_player, from, target.global_position, tune(&"trophy/hot_shop/flight"),
 		tune(&"trophy/hot_shop/radius"), tune(&"trophy/hot_shop/damage"), tune(&"trophy/hot_shop/push"))
 	_room().add_child(billet)
+	# Task 58: the throw's sound, the Brigade's billet's toss (its landing hot_bar_land).
+	Events.sfx.emit(&"hot_shop_throw", from)
 	Events.trophy_worked.emit(HOT_SHOP, PROC, 1.0)
 	billet_thrown.emit(billet)
 

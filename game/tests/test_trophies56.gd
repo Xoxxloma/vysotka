@@ -333,7 +333,7 @@ func test_hot_shop_a_phantom_the_hero_killed_throws_a_billet_at_the_nearest_real
 	check(billet.find_children("*", "Telegraph", true, false).is_empty() and billet.find_child("Telegraph", true, false) == null, "§8яф.18 the hero's billet: no red circle on the floor")
 	var bar := billet.find_child("Bar", true, false) as MeshInstance3D
 	var glow := bar.material_override as StandardMaterial3D if bar != null else null
-	check(glow != null and glow.albedo_color == BrigadeBillet.HOT, "hot steel, as the Brigade's bar")
+	check(glow != null and glow.albedo_color == HotBillet.HOT and HotBillet.HOT != BrigadeBillet.HOT, "hot steel - white-hot, his own, not the Brigade's orange (task 58; test_trophy_look58)")
 	check(_took(target, &"hot_shop").is_empty(), "control: on its way - nothing yet")
 	await seconds(0.7)
 	check(billet.is_landed(), "§8яф.18 0.6 s on its way")

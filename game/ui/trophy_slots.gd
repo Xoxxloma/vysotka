@@ -8,10 +8,10 @@
 ##    slot across it;
 ##  - EMPTY (the boss is there, no trophy taken): a dark socket, a thin pale rim;
 ##  - HELD: its trophy's icon (art/ui/trophies/<id>: tools/art/trophy_icons.py) in
-##    the trophies' cold white, a whole rim;
-##  - WAITING («Таран-привод»'s and «Сцепка»'s pause): the icon and the rim dim,
-##    the socket filling from its foot by `ready`;
-##  - PLAN («Встречный план»): filling by the plan's per cent, bright when full.
+##    the trophies' cold white, a whole rim (§8яф.17: no trophy has a pause of its
+##    own - `ready` is always 1, the waiting state task 55 drew is gone, task 58);
+##  - PLAN («Встречный план»): filling by the plan's per cent, bright when full (over
+##    100 % too: the plan has no top, its words under the row say how much).
 ## A trophy that went off flashes its slot (`flash` 1 → 0). Cold white and grey
 ## alone: no red (the enemies'), no teal (the hero's), no violet (the glitch's), no
 ## gold (the three's).
@@ -25,9 +25,8 @@ const SLOT_SUFFIX := "_slot"
 const LOCKED := &"locked"
 const EMPTY := &"empty"
 const HELD := &"held"
-const WAITING := &"waiting"
 const PLAN := &"plan"
-const STATES: Array[StringName] = [LOCKED, EMPTY, HELD, WAITING, PLAN]
+const STATES: Array[StringName] = [LOCKED, EMPTY, HELD, PLAN]
 ## The trophies' cold white (their card's gear, ModuleDb.TROPHY_COLOR); a closed
 ## slot's dull grey - its plate and its rim; an open one's dark socket.
 const COLOR := ModuleDb.TROPHY_COLOR
@@ -35,11 +34,10 @@ const COLOR_LOCKED := Color(0.34, 0.355, 0.385)
 const COLOR_LOCKED_PLATE := Color(0.17, 0.18, 0.21)
 const COLOR_SOCKET := Color(0.07, 0.08, 0.095)
 const COLOR_FLASH := Color(1.0, 1.0, 1.0)
-## The rim's share of white: an empty slot's, a waiting one's; a waiting one's icon;
-## the filling; a full plan's filling.
+## The rim's share of white: an empty slot's; a filling plan's icon; the filling; a
+## full plan's filling.
 const RIM_EMPTY := 0.55
-const RIM_WAITING := 0.65
-const ICON_WAITING := 0.5
+const ICON_DIM := 0.5
 const FILL := 0.26
 const FILL_FULL := 0.42
 ## Shares of the slot's side: its corners, its rim, its icon, the flash's halo.
@@ -65,17 +63,15 @@ static func state_of(info: Dictionary) -> StringName:
 		return EMPTY
 	if float(info.get("plan", -1.0)) >= 0.0:
 		return PLAN
-	return WAITING if float(info.get("ready", 1.0)) < 0.999 else HELD
+	return HELD
 
 
-## How full the socket is drawn, 0..1: a pause's share gone, the plan's per cent; 1
-## for a trophy with neither, 0 for a slot with none.
+## How full the socket is drawn, 0..1: the plan's per cent (full from 100 on); 1 for
+## another trophy, 0 for a slot with none.
 static func fill_of(info: Dictionary) -> float:
 	match state_of(info):
 		PLAN:
 			return clampf(float(info.get("plan", 0.0)) / PLAN_FULL, 0.0, 1.0)
-		WAITING:
-			return clampf(float(info.get("ready", 1.0)), 0.0, 1.0)
 		HELD:
 			return 1.0
 	return 0.0
@@ -94,8 +90,6 @@ static func rim_of(state: StringName) -> Color:
 			return COLOR_LOCKED
 		EMPTY:
 			return Color(COLOR, RIM_EMPTY)
-		WAITING:
-			return Color(COLOR, RIM_WAITING)
 	return COLOR
 
 
@@ -164,16 +158,16 @@ static func draw(canvas: CanvasItem, rect: Rect2, info: Dictionary, flash: float
 		canvas.draw_line(middle - Vector2(side * 0.22, 0.0), middle + Vector2(side * 0.22, 0.0), COLOR_LOCKED, maxf(side * 0.11, 1.0), true)
 		return
 	var fill := fill_of(info)
-	if (state == WAITING or state == PLAN) and fill > 0.0:
+	if state == PLAN and fill > 0.0:
 		var inner := rect.grow(-rim)
 		var full := state == PLAN and fill >= 0.999
 		var height := inner.size.y * fill
 		canvas.draw_rect(Rect2(inner.position.x, inner.end.y - height, inner.size.x, height), Color(COLOR, FILL_FULL if full else FILL))
 	var texture := texture_of(icon_of(info), suffix)
 	if texture != null:
-		var dim := state == WAITING or (state == PLAN and fill < 0.999)
+		var dim := state == PLAN and fill < 0.999
 		var size := side * ICON
-		canvas.draw_texture_rect(texture, Rect2(rect.get_center() - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(COLOR, ICON_WAITING if dim else 1.0))
+		canvas.draw_texture_rect(texture, Rect2(rect.get_center() - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(COLOR, ICON_DIM if dim else 1.0))
 	if flash > 0.0:
 		_plate(canvas, rect, Color(COLOR_FLASH, 0.8 * flash), Color.TRANSPARENT, 0.0, side)
 

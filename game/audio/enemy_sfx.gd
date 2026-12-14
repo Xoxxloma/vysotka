@@ -165,6 +165,11 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"copy_ram": [1, E, 0.9, BOSSES, "ram_shot"],
 	&"host_applause": [2, W, 0.8, BOSSES, ""],
 	&"host_silence": [1, W, 0.6, BOSSES, ""],
+	# Task 58 (the bosses' fourth trophies, from the sounds there are - no new files): «Горячий
+	# цех»'s billet thrown, the Brigade's billet's toss (its landing hot_bar_land); «Рассинхрон»
+	# putting an enemy out of sync, the stunned worker's stutter. The hero's: the world's bus.
+	&"hot_shop_throw": [3, W, 0.8, BLOWS, "bar_toss"],
+	&"desync_hit": [2, W, 0.8, BLOWS, "robot_power_down"],
 }
 ## Rules §13.4 (the author's mix, 47.7): a windup or a step sounds under its blow -
 ## by its class's level since 48.2 (audio/sfx_levels.gd: windups -25, steps -31

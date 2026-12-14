@@ -36,7 +36,7 @@
 ## Rules §8яф.2-6 (task 55; the author: «посередине барабана сделать … отсеки под
 ## … перка от боссов (вне камор)», «4 слота»): on the dial's drum of the rewards
 ## the bosses' trophies' four slots - a row of square sockets in the middle, under
-## the next chamber's name (TrophySlots: closed, empty, held, waiting, the plan),
+## the next chamber's name (TrophySlots: closed, empty, held, the plan),
 ## read each frame from DrumController.trophy_slot; «ПЛАН N %» under the row; a
 ## trophy that went off (Events.trophy_worked) flashes its slot.
 class_name DrumWidget
@@ -318,7 +318,7 @@ func trophy_slot_info(index: int) -> Dictionary:
 	return _slots[index] if index >= 0 and index < _slots.size() else {}
 
 
-## What slot `index` is drawn as: TrophySlots.LOCKED, EMPTY, HELD, WAITING or PLAN.
+## What slot `index` is drawn as: TrophySlots.LOCKED, EMPTY, HELD or PLAN.
 func trophy_slot_state(index: int) -> StringName:
 	return TROPHY.state_of(trophy_slot_info(index))
 
@@ -328,7 +328,7 @@ func trophy_slot_icon(index: int) -> StringName:
 	return TROPHY.icon_of(trophy_slot_info(index))
 
 
-## How full slot `index` is drawn, 0..1 (a pause's share gone, the plan's per cent).
+## How full slot `index` is drawn, 0..1 (the plan's per cent).
 func trophy_slot_fill(index: int) -> float:
 	return TROPHY.fill_of(trophy_slot_info(index))
 

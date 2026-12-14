@@ -1,7 +1,7 @@
 ## Rules §8яф.6 (task 55; the author: «посередине барабана сделать … отсеки под …
 ## перка от боссов (вне камор)», «4 слота»): what a trophy's slot is drawn as by
-## what DrumController.trophy_slot says of it (closed, empty, held, waiting, the
-## plan), each of the six trophies its icon (tools/art/trophy_icons.py: white lines,
+## what DrumController.trophy_slot says of it (closed, empty, held, the plan; no
+## waiting one since task 56: no trophy has a pause of its own, task 58), each of the six trophies its icon (tools/art/trophy_icons.py: white lines,
 ## the colour the engine's), and the slots' colours - the trophies' cold white and
 ## a dull grey, none of the signal colours (art bible §2: no red, teal, violet) and
 ## no gold (the three's).
@@ -18,34 +18,34 @@ func test_a_slot_s_state_by_what_the_controller_says() -> bool:
 	check_eq(TROPHY.state_of(_slot(&"", true)), TROPHY.LOCKED, "§8яф.3 no boss of that tier yet: closed")
 	check_eq(TROPHY.state_of(_slot(&"")), TROPHY.EMPTY, "the boss is there, no trophy taken: empty")
 	check_eq(TROPHY.state_of(_slot(&"thermo_loop")), TROPHY.HELD, "taken, no pause: held")
-	check_eq(TROPHY.state_of(_slot(&"ram_drive", false, 0.25)), TROPHY.WAITING, "§8яф.6 «Таран-привод» in its pause: waiting")
-	check_eq(TROPHY.state_of(_slot(&"ram_drive", false, 1.0)), TROPHY.HELD, "its pause over: held")
+	check_eq(TROPHY.state_of(_slot(&"ram_drive", false, 1.0)), TROPHY.HELD, "§8яф.17 «Таран-привод»: no pause of its own, held")
+	check(not TROPHY.STATES.has(&"waiting"), "§8яф.17 no waiting state left (task 58): %s" % [TROPHY.STATES])
 	check_eq(TROPHY.state_of(_slot(&"counter_plan", false, 1.0, 0.0)), TROPHY.PLAN, "«Встречный план»: the plan, from 0 %")
 	check_eq(TROPHY.state_of({}), TROPHY.LOCKED, "nothing said: a closed one")
 	# What is drawn in it.
 	check_eq(TROPHY.icon_of(_slot(&"", true)), &"", "a closed slot: no icon")
 	check_eq(TROPHY.icon_of(_slot(&"")), &"", "an empty one: none")
-	check_eq(TROPHY.icon_of(_slot(&"coupling", false, 0.5)), &"coupling", "a waiting one: its trophy's icon still")
+	check_eq(TROPHY.icon_of(_slot(&"coupling")), &"coupling", "«Сцепка» held: its icon")
 	check_eq(TROPHY.icon_of(_slot(&"watch_code")), &"watch_code", "a held one: its trophy's")
-	check_near(TROPHY.fill_of(_slot(&"coupling", false, 0.5)), 0.5, "§8яф.6 the pause's share gone fills it")
+	check_near(TROPHY.fill_of(_slot(&"coupling")), 1.0, "§8яф.17 a held one: whole")
 	check_near(TROPHY.fill_of(_slot(&"counter_plan", false, 1.0, 70.0)), 0.7, "the plan's per cent fills it")
 	check_near(TROPHY.fill_of(_slot(&"counter_plan", false, 1.0, 100.0)), 1.0, "a full plan: full")
+	check_near(TROPHY.fill_of(_slot(&"counter_plan", false, 1.0, 240.0)), 1.0, "§8яф.14 a plan over 100: full, no more")
 	check_near(TROPHY.fill_of(_slot(&"")), 0.0, "an empty one: nothing")
 	return true
 
 
 ## The states read apart without the icon: a closed one a grey plate, an empty one
-## a dark socket with a faint rim, a held one a whole white rim, a waiting one dim.
+## a dark socket with a faint rim, a held one a whole white rim.
 func test_the_states_read_apart() -> bool:
 	var locked := TROPHY.rim_of(TROPHY.LOCKED)
 	var empty := TROPHY.rim_of(TROPHY.EMPTY)
 	var held := TROPHY.rim_of(TROPHY.HELD)
-	var waiting := TROPHY.rim_of(TROPHY.WAITING)
 	check(locked.s < 0.15 and locked.a >= 1.0, "§8яф.3 a closed slot: dull grey, solid: %s" % locked)
 	check(Palette.luminance(TROPHY.COLOR_LOCKED_PLATE) > Palette.luminance(TROPHY.COLOR_SOCKET) + 0.08, "its plate lighter than an open socket: a blank, not a hole")
 	check_eq(Color(held, 1.0), ModuleDb.TROPHY_COLOR, "a held one: the trophies' cold white")
-	check(held.a >= 1.0 and waiting.a < held.a and empty.a < waiting.a and empty.a >= 0.5, "the rim: held whole, waiting dimmer, empty fainter still - and seen on the dial's dark: %.2f" % empty.a)
-	check(TROPHY.ICON_WAITING < 0.6, "a waiting one's icon dim")
+	check(held.a >= 1.0 and empty.a < held.a and empty.a >= 0.5, "the rim: held whole, empty fainter - and seen on the dial's dark: %.2f" % empty.a)
+	check(TROPHY.ICON_DIM < 0.6, "a filling plan's icon dim")
 	check(TROPHY.FILL_FULL > TROPHY.FILL, "a full plan brighter than a filling one")
 	return true
 

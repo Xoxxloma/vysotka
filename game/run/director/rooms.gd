@@ -8,6 +8,8 @@ const CAPTION_REST_HEAL := &"RUN_CAPTION_REST_HEAL"
 const CAPTION_REST_BOTH := &"RUN_CAPTION_REST_BOTH"
 const CAPTION_REST_PLAIN := &"RUN_CAPTION_REST_PLAIN"
 const WAVE_THINNING := preload("res://run/wave_thinning.gd")
+## Task 58: «Сцепка»'s look, warmed with the room (engineering §7).
+const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 
 var d: RunDirector
 
@@ -120,6 +122,10 @@ func _warm_enemies() -> void:
 	FindLook.warm(d, d._player.global_position)
 	# Task 47: the water and the steam (the keys' trail the same kind), once a game.
 	WaterPuddle.warm(d, d._player.global_position)
+	# Task 58: the trophies' «Сцепка» chain, «Горячий цех» billet, «Таран-привод»'s wet floor, once a game.
+	COUPLING_LOOK.warm(d, d._player.global_position)
+	HotBillet.warm(d, d._player.global_position)
+	WetFloor.warm(d, d._player.global_position)
 
 
 ## Every kind of enemy a fight warms (EnemyWarmup), the phantoms too.
