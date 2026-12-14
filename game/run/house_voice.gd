@@ -5,7 +5,8 @@
 ## waiting one's place):
 ## - DAMAGE: the 3rd thing broken in the room («порча общего имущества»);
 ## - ELITE: an elite down («передовик выбыл»);
-## - UNSTABLE / CRITICAL: psychosis over 40 / 70 the first time in the run (the
+## - UNSTABLE / CRITICAL: psychosis over 40 / 70 (with the ladder critical from its
+##   step 60, «Порог» in it - §8яу.41) the first time in the run (the
 ##   word «психоз» never on a board: «нарушение режима», «нестабильный посторонний»);
 ## - CLEAN: a fight's room cleared, the hero not hurt in it;
 ## - LOW: the hero down to 25 % of his health.
@@ -22,9 +23,11 @@ const CLEAN := &"CLEAN"
 const LOW := &"LOW"
 ## The things broken in a room that make the house speak.
 const BROKEN := 3
-## Psychosis (0..100) over these: unstable, critical.
+## Psychosis (0..100) over these: unstable, critical (`psychosis/ladder` 0; with
+## the ladder critical comes with its «Подмена», is_over).
 const UNSTABLE_AT := 40.0
 const CRITICAL_AT := 70.0
+const LADDER := preload("res://drum/psychosis_ladder.gd")
 ## The hero's health share at or under which: low.
 const LOW_SHARE := 0.25
 
@@ -110,11 +113,19 @@ func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
 
 
 func _on_psychosis(total: float, _base: float, _accumulated: float) -> void:
-	for pair: Array in [[UNSTABLE, UNSTABLE_AT], [CRITICAL, CRITICAL_AT]]:
-		var kind: StringName = pair[0]
-		if total > float(pair[1]) and not _over.has(kind):
+	for kind: StringName in [UNSTABLE, CRITICAL]:
+		if is_over(kind, total) and not _over.has(kind):
 			_over[kind] = true
 			react(kind)
+
+
+## Psychosis `total` is past `kind`'s mark: UNSTABLE over 40; CRITICAL over 70, with
+## the ladder (§8яу.41: the mark 70 gone to 60) from «Подмена» on - its threshold,
+## «Порог» in it, as the step itself counts it.
+static func is_over(kind: StringName, total: float) -> bool:
+	if kind == CRITICAL and LADDER.on():
+		return LADDER.step_of(total) >= LADDER.SWAP
+	return total > (CRITICAL_AT if kind == CRITICAL else UNSTABLE_AT)
 
 
 func _on_health(hp: float, max_hp: float) -> void:
