@@ -14,9 +14,9 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
 uniform bool ring = false;
-uniform float width = 0.42;
-uniform float pitch = 0.3;
-uniform float stroke = 0.07;
+uniform float width = 0.3;
+uniform float pitch = 0.22;
+uniform float stroke = 0.05;
 uniform float ink = 0.04;
 uniform vec4 steel : source_color = vec4(0.66, 0.68, 0.72, 1.0);
 uniform vec4 sheen : source_color = vec4(0.93, 0.95, 1.0, 1.0);

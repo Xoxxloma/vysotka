@@ -21,20 +21,26 @@ extends Node
 const SHADER := preload("res://drum/fx/coupling_chain.gdshader")
 const LINK_PREFIX := "Coupling"
 const CUFF_PREFIX := "ChainCuff"
-## The links' height over the floor (m): about a body's waist.
-const LINK_HEIGHT := 0.9
-## A cuff: its plane just over the floor; its ring this far out of the body (m).
+## The links' height over the floor (m): below a body's waist (task 58, the author
+## on the sheet: «цепь очень большая - ее уменьшить бы процентов на 25-30»: all of
+## the chain about 28 % smaller - 0.9 -> 0.65).
+const LINK_HEIGHT := 0.65
+## A cuff: its plane just over the floor; its ring this far out of the body (m) -
+## the ring's middle 0.72 of what it was round a body of 0.4 (0.72 -> 0.52).
 const CUFF_Y := 0.05
-const CUFF_OUT := 0.32
+const CUFF_OUT := 0.12
 ## Its colours (set on both materials; the shader's defaults the same): lit grey
 ## steel, the cold white sheen down its middle, the dark ink round it.
 const STEEL := Color(0.66, 0.68, 0.72)
 const SHEEN := Color(0.93, 0.95, 1.0)
 const INK := Color(0.035, 0.04, 0.055)
-## A link's width across, its steel line in it (m): thick enough to read from the
-## camera (the old box was 0.16 and read near invisible; the Brigade's links 0.22).
-const WIDTH := 0.42
-const STROKE := 0.07
+## A link's width across, its steel line in it, one link's length (m): thick enough
+## to read from the camera (the old box was 0.16 and read near invisible; the
+## Brigade's links 0.22); 0.42 / 0.07 / 0.3 made about 28 % smaller by the author's
+## word (the dark ink round the steel as it was).
+const WIDTH := 0.3
+const STROKE := 0.05
+const PITCH := 0.22
 ## The flare of a share (s); its sparks.
 const SURGE_SEC := 0.35
 const SPARKS := 7
@@ -81,6 +87,7 @@ static func _material(ring: bool) -> ShaderMaterial:
 	material.set_shader_parameter(&"ink_color", INK)
 	material.set_shader_parameter(&"width", WIDTH)
 	material.set_shader_parameter(&"stroke", STROKE)
+	material.set_shader_parameter(&"pitch", PITCH)
 	return material
 
 

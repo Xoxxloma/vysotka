@@ -150,7 +150,10 @@ func test_coupling_one_alone_wears_a_cuff_two_a_link_between_them() -> bool:
 		var link := links[0] as MeshInstance3D
 		var middle := (Enemy.flat(first.global_position) + Enemy.flat(second.global_position)) * 0.5
 		check(Enemy.flat_distance(link.global_position, middle) < 0.05, "the link between them: %s, their middle %s" % [link.global_position, middle])
-		check(link.global_position.y > 0.5 and link.global_position.y < 1.4, "at a body's waist: %.2f m" % link.global_position.y)
+		# The author on the sheet: «цепь очень большая - ее уменьшить бы процентов на 25-30» (0.9 m, 0.42 m before).
+		check(link.global_position.y > 0.55 and link.global_position.y < 0.75, "low, about 0.65 m: %.2f m" % link.global_position.y)
+		var wide := float((link.material_override as ShaderMaterial).get_shader_parameter(&"width"))
+		check(wide > 0.26 and wide < 0.34, "about 0.3 m across, a quarter and more under the 0.42 the author found too big: %.2f" % wide)
 		check(link.material_override == CHAIN.link_material(), "the links' one material")
 	# The trophy gone: all gone.
 	Events.door_taken.emit(Door.KIND_NEXT)
