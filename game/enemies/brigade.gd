@@ -13,7 +13,8 @@
 ## - RING: round the hero, RING_FROM metres, closing to RING_TO in RING_SEC;
 ## - STAR: the foreman walks to the arena's middle (its circle on the floor the
 ##   telegraph), the four on STAR_RADIUS chains round him at t2boss/star_turn;
-##   the foreman takes ×1.5 in it.
+##   the foreman takes ×1.5 in it; §8яц.2 (task 59): as it runs (t2boss/star_sec)
+##   he walks at the hero, t2boss/star_walk × its pace.
 ## Between them a BREAK (break_sec by the phase): they stand, the chain slack,
 ## ×1.25 taken. The phases by the bar: 100-66 % line and ring, 66-33 % the star
 ## too (break 2 s), 33-0 % one after another at random never the same twice
@@ -27,38 +28,18 @@
 ## (_open: inside the walls, out of the room's things by their nearest side) -
 ## the line goes along a wall, the ring flattens on it.
 ##
-## §8ял.8 (task 31, the author on task-30: «медленный, особо ничего не делает;
-## ускорять минимум раза в три; круговая атака должна цеплять почти всё
-## помещение; 40 % времени стоит в углу»):
-## - one knob t2boss/speed (3) on all its moves - the gathering walk, the line, the
-##   ring's closing, the star's turn (pace()); the break t2boss/break_sec 1 s (the
-##   phases 1 / 0.75 / 0.5 s);
-## - the corner (seed 920475's cause): the ring's middle was kept 3 m off the walls,
-##   its places behind a hero at a wall or in a corner - a worker pushed into him and
-##   the four waited GATHER_MOST (6 s) beside him. Now the ring is laid from the hero
-##   to the walls (_lay_ring: its five ways spread over the open ones), a gathering
-##   runs once nobody gets nearer its place (GATHER_STALL), and a formation is torn
-##   only by stuns within it (two stunned in the break no longer tear the next one
-##   at once: a second break);
-## - the ring over the hall: it closes from its farthest place to RING_TO at
-##   t2boss/ring_close × pace, each place on the open floor; its chains as long as their
-##   places apart; the squeeze strikes the hero in it or, pressed to the walls,
-##   within RING_TO of its middle;
-## - the billets: the hero farther than t2boss/throw_from from every worker - the
-##   next of them throws a hot billet on an arc at his spot (BrigadeBillet: its red
-##   circle t2boss/throw_radius, t2boss/throw_warn till it lands; t2boss/throw_damage
-##   and a push), one each t2boss/throw_period for the Brigade, none in a break.
-##
-## §8ял.8, task 31.8b (the author on 1dc062a's GIFs: «сжимаются кольцом медленно;
-## слева направо и справа налево тоже медленно; стрельба тоже слишком медленная;
-## это должна быть напряжённая схватка»; the lead, the critic): each move its own
-## knob (TUNING: its number at the default t2boss/speed, the Brigade's pace
-## ×speed/3); a formation's warning (its gathering, the star's circle) never
-## shorter than its t2boss/*_warn_min, not cut by the pace (gathered sooner, they
-## stand by it); the billets thrown in a formation too by a worker with no taut
-## chain in its hands (the line's two ends; the ring's and the star's when their
-## chain slackens); the Stakhanovites at every t2boss/extras_every 2nd break.
-## Task 33.3: after every 2-3 formations the long break (brigade_long_break.gd).
+## §8ял.8 (task 31: «медленный… ускорять минимум раза в три… 40 % времени стоит в
+## углу»; 31.8b: «это должна быть напряжённая схватка»): one knob t2boss/speed on
+## all its moves (pace()), each move its own knob at it; the phases' breaks
+## t2boss/break_sec 1 / 0.75 / 0.5 s; a formation's warning never shorter than its
+## t2boss/*_warn_min; the ring laid from the hero to the walls (_lay_ring), closing
+## to RING_TO, its squeeze striking the hero in it; a gathering runs once nobody
+## gets nearer its place (GATHER_STALL); a formation torn only by stuns within it;
+## the billets (BrigadeBillet; §8яц.9: the shooter's bottle and its fire) at a hero
+## farther than t2boss/throw_from, by workers with no taut chain, none in a break;
+## the Stakhanovites at every t2boss/extras_every-th break of phases 2-3.
+## §8яц.1 (task 59, in place of 33.3's long break): after N formations by the
+## phase the overheat (its child Overheat, brigade_long_break.gd).
 class_name Brigade
 extends Node3D
 
@@ -83,6 +64,8 @@ signal formation_torn
 signal line_said(text: String)
 ## §8у.8: its fall played through (the chain burst, they down, «ПЛАН СОРВАН»).
 signal fell
+## §8яц.1: its overheat begun (`seconds` long).
+signal overheat_started(seconds: float)
 
 enum Form { BREAK, LINE, RING, STAR }
 
@@ -118,6 +101,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/ring_close": 7.0,
 	&"t2boss/ring_hold": 0.3,
 	&"t2boss/star_turn": 240.0,
+	# §8яц.2 (task 59): the star's run (s, was STAR_SEC 6) and the foreman's walk at
+	# the hero in it (m/s × its pace).
+	&"t2boss/star_sec": 4.0,
+	&"t2boss/star_walk": 3.5,
 	&"t2boss/gather_speed": 18.0,
 	# The critic: a formation's warning in seconds, never cut by its pace.
 	&"t2boss/line_warn_min": 0.5,
@@ -227,9 +214,8 @@ const RING_KEEP := 0.6
 ## A ring's chain no shorter than this (two bodies side by side and room).
 const RING_LINK_MIN := 1.6
 ## STAR (§8у.13: radius 5 m, through the columns): its turn a second (rad),
-## its run's length.
+## its run's length (t2boss/star_sec).
 const STAR_RADIUS := 5.0
-const STAR_SEC := 6.0
 ## Phases 2-3: the Stakhanovites a break lets in.
 const BREAK_EXTRAS := 2
 ## §8ял.8: a billet leaves a worker's hand this high; a second one at once
@@ -337,9 +323,9 @@ var throws: int = 0
 var _warn_left: float = 0.0
 ## 31.8b: the breaks of phases 2-3 so far (Stakhanovites at every extras_every-th).
 var _late_breaks: int = 0
-## Task 33.3: the long break after every 2-3 formations (its seconds by after()).
-const LongBreak := preload("res://enemies/brigade_long_break.gd")
-var long_break: LongBreak = LongBreak.new()
+## §8яц.1: the overheat after N formations (its seconds by after()).
+const Overheat := preload("res://enemies/brigade_long_break.gd")
+var overheat: Overheat
 
 
 static func tuned(key: StringName) -> float:
@@ -388,6 +374,8 @@ func _ready() -> void:
 		worker.health.damaged.connect(_on_worker_hit.bind(worker))
 		workers.append(worker)
 	_link(Form.LINE)
+	overheat = Overheat.new()
+	add_child(overheat)
 	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
 	_tell_bar()
 	Events.player_hit.connect(_on_player_hit)
@@ -429,7 +417,6 @@ func _tell_bar() -> void:
 ## lines) from `value` - the run's (RunDirector), the same seed the same fight.
 func seed_rng(value: int) -> void:
 	_rng.seed = value
-	long_break.reseed(value)
 
 
 ## The spawner's (WaveDirector): the hero it is after and the room's way-finding.
@@ -558,7 +545,7 @@ func _physics_process(delta: float) -> void:
 		_torn_now = true
 		torn += 1
 		formation_torn.emit()
-		_begin_break(long_break.after(_break_sec()))
+		_begin_break(overheat.after(_break_sec()))
 	match form:
 		Form.BREAK:
 			_left -= delta
@@ -649,10 +636,15 @@ func _begin_break(seconds: float) -> void:
 		worker.speed = 0.0
 		worker.look_at_way = _toward_hero(worker.global_position)
 	break_started.emit(seconds)
-	# The first break (as it comes in) says nothing.
-	if _said_any_break:
+	# The first break (as it comes in) says nothing; §8яц.1: the overheat its own.
+	if _said_any_break and not overheat.active:
 		say_one(BREAK_LINES)
 	_said_any_break = true
+	# §8яц.1: the overheat - its look, line, board, sound; no Stakhanovites in it.
+	if overheat.active:
+		overheat.begin(seconds)
+		overheat_started.emit(seconds)
+		return
 	# 31.8b (the lead): at every extras_every-th break of phases 2-3.
 	if phase >= 2 and call_in.is_valid():
 		_late_breaks += 1
@@ -695,7 +687,7 @@ func _gather(delta: float) -> void:
 			Form.RING:
 				_left = squeeze_in() + tuned(&"t2boss/ring_hold")
 			Form.STAR:
-				_left = STAR_SEC
+				_left = tuned(&"t2boss/star_sec")
 		formation_run.emit(form)
 
 
@@ -707,7 +699,7 @@ func _run(delta: float) -> void:
 			if _past_wall(_line_at, _line_way):
 				_passes += 1
 				if _passes >= maxi(roundi(tuned(&"t2boss/line_passes")), 1):
-					_begin_break(long_break.after(_break_sec()))
+					_begin_break(overheat.after(_break_sec()))
 					return
 				_line_way = -_line_way
 			_drive(tuned(&"t2boss/line_speed") * pace())
@@ -725,16 +717,23 @@ func _run(delta: float) -> void:
 			if _squeezed:
 				_left -= delta
 				if _left <= 0.0:
-					_begin_break(long_break.after(_break_sec()))
+					_begin_break(overheat.after(_break_sec()))
 					return
 			else:
 				_left = squeeze_in() + tuned(&"t2boss/ring_hold")
 		Form.STAR:
 			_left -= delta
 			_turn = wrapf(_turn + star_turn() * step, 0.0, TAU)
+			# §8яц.2: its middle walks at the hero (off the walls by half its radius).
+			_middle = _open_point(_clamped(_middle.move_toward(_hero_flat(), tuned(&"t2boss/star_walk") * step), STAR_RADIUS))
+			# A spoke drawn in by a wall or a thing: as long as its places apart (or its
+			# span, never stretched past it) - taut, it bites.
+			var spots := _places()
+			for chain in chains:
+				chain.length = clampf(maxf(_flat(spots[FOREMAN_AT]).distance_to(_flat(spots[workers.find(chain.b)])), chain.span()), RING_LINK_MIN, STAR_RADIUS)
 			_drive(star_turn() * STAR_RADIUS * pace() * 1.5)
 			if _left <= 0.0:
-				_begin_break(long_break.after(_break_sec()))
+				_begin_break(overheat.after(_break_sec()))
 				return
 	if form == Form.RING:
 		_ring_lengths(_places())
@@ -1311,7 +1310,7 @@ func _on_worker_hit(hit: HitInfo, worker: BrigadeWorker) -> void:
 ## the star (§8у.3).
 func takes(worker: BrigadeWorker) -> float:
 	if form == Form.BREAK:
-		return BREAK_TAKES
+		return overheat.takes() if overheat.active else BREAK_TAKES
 	if form == Form.STAR and worker == foreman():
 		return STAR_FOREMAN_TAKES
 	return 1.0

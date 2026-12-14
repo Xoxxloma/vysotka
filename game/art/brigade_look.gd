@@ -14,10 +14,13 @@
 ## a56d360: within 1 % of his frames on these clips; a borrowed clip has no travel
 ## of its own for ArtModel.natural_speed, dd56d71). The visor's place on each
 ## model (VISOR) for the worker's visor quad (§8яд.7: dark while it can't be stunned).
+## Rules §8яц.1 (task 59): its heat (set_heat, the Brigade's overheat) - white
+## steam off its back, more with each formation done; in the overheat dense, and it
+## sags (a frame of its death_knee held, its arms down) till the wake.
 class_name BrigadeLook
 extends CharacterVisual
 
-enum Mode { MOVE, STUN }
+enum Mode { MOVE, STUN, SAG }
 
 const LIBRARY := &"brigade"
 const CLIP_DIR := "res://art/characters/%s/anims/mixamo/%s.fbx"
@@ -53,6 +56,18 @@ const RUN_FROM := 1.5
 const RUN_FALLBACK := 3.0
 const STUN_SEC := 0.45
 const HURT_BY := 0.6
+## §8яц.1: the steam - white (no signal colour), off its back this high (share of
+## its height) and this far behind (m); its puffs at no heat and at full; the sag a
+## frame of death_knee (this share of it: knees bent, arms down).
+const STEAM := Color(0.93, 0.95, 0.97, 0.6)
+const STEAM_AT := Vector2(0.72, 0.28)
+const STEAM_PUFF := Vector2(0.35, 0.9)
+const STEAM_AMOUNT := 18
+const SAG_AT := 0.3
+static var _steam_material: StandardMaterial3D
+var _steam: CPUParticles3D
+var _heat: float = 0.0
+var _sag: bool = false
 
 var mode: Mode = Mode.MOVE
 
@@ -140,13 +155,64 @@ func visor_size() -> Vector3:
 func _drive(delta: float) -> void:
 	var worker := host as Enemy
 	if worker != null and has_model():
-		var next := Mode.STUN if worker.is_stunned() else Mode.MOVE
+		var next := Mode.STUN if worker.is_stunned() else (Mode.SAG if _sag else Mode.MOVE)
 		if next != mode:
 			mode = next
 			if mode == Mode.STUN:
 				var hurt := _named(HURT_CLIP)
 				if animation_player.has_animation(hurt):
 					play_action(hurt, STUN_SEC, 0.0, animation_player.get_animation(hurt).length * HURT_BY, INF)
+			elif mode == Mode.SAG and animation_player.has_animation(death_animation):
+				hold_pose(death_animation, animation_player.get_animation(death_animation).length * SAG_AT)
 			else:
 				end_action()
 	super._drive(delta)
+
+
+## §8яц.1: its heat 0..1 (the steam off its back; none at 0) and whether it sags.
+func set_heat(level: float, sag: bool) -> void:
+	_sag = sag
+	if not has_model() or (is_equal_approx(level, _heat) and _steam != null):
+		return
+	_heat = level
+	if _steam == null:
+		_steam = _make_steam()
+	_steam.emitting = level > 0.01
+	var puff := lerpf(STEAM_PUFF.x, STEAM_PUFF.y, clampf(level, 0.0, 1.0))
+	_steam.scale_amount_min = puff * 0.7
+	_steam.scale_amount_max = puff * 1.3
+	_steam.initial_velocity_max = 0.6 + 1.2 * level
+	_steam.color = Color(1.0, 1.0, 1.0, lerpf(0.35, 1.0, clampf(level, 0.0, 1.0)))
+
+
+## Its heat now and its steam (tests, the probe).
+func heat() -> float:
+	return _heat if _steam != null and _steam.emitting else 0.0
+
+
+func is_sagging() -> bool:
+	return mode == Mode.SAG
+
+
+func _make_steam() -> CPUParticles3D:
+	if _steam_material == null:
+		_steam_material = ChamberFx._soft_smoke()
+	var steam := CPUParticles3D.new()
+	steam.name = "Steam"
+	steam.amount = STEAM_AMOUNT
+	steam.lifetime = 0.9
+	steam.local_coords = false
+	steam.emitting = false
+	steam.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	steam.emission_sphere_radius = 0.12
+	steam.direction = Vector3(0.0, 1.0, 0.5)
+	steam.spread = 20.0
+	steam.initial_velocity_min = 0.4
+	steam.gravity = Vector3(0.0, 0.8, 0.0)
+	steam.angle_max = 180.0
+	steam.mesh = ChamberFx._soft_puff(0.5)
+	steam.material_override = _steam_material
+	steam.color_ramp = ChamberFx._fading(STEAM)
+	steam.position = Vector3(0.0, height * STEAM_AT.x, STEAM_AT.y)
+	add_child(steam)
+	return steam

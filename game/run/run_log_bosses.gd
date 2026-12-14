@@ -81,6 +81,8 @@ func _find_brigade() -> void:
 			_brigade.plan_changed.connect(func(_percent: float) -> void: l._tier["boss2"]["plan_peak"] = snappedf(_brigade.plan_peak, 0.1))
 			_brigade.plan_done.connect(func() -> void: l._tier["boss2"]["rushes"] = int(l._tier["boss2"]["rushes"]) + 1)
 			_brigade.formation_torn.connect(func() -> void: l._tier["boss2"]["torn"] = int(l._tier["boss2"]["torn"]) + 1)
+			# §8яц.1: its overheats' record, as each ends (and at its fall).
+			_brigade.overheat.ended.connect(func() -> void: l._tier["boss2"]["overheat"] = _brigade.overheat.record())
 			_brigade.health.died.connect(_on_brigade_down)
 			return
 
@@ -103,6 +105,7 @@ func _on_brigade_down(_hit: HitInfo) -> void:
 		return
 	_close_brigade_phase()
 	l._tier["boss2"]["fight_sec"] = snappedf(l._clock - _brigade_since, 0.1)
+	l._tier["boss2"]["overheat"] = _brigade.overheat.record()
 	l._tier["boss2"]["won"] = true
 
 

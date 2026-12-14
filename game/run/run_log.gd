@@ -49,8 +49,8 @@ const ATTACKS: Array[String] = [
 	"shock_lunge", "fused_arm",
 	# Rules §8ф.3 (task 21): the Housekeeper's core's beam.
 	"house_core_beam",
-	# Rules §8у.14 (task 21): the Brigade's chain; §8ял.8 (task 31): its billets.
-	"brigade_chain", "brigade_billet", "other",
+	# Rules §8у.14 (task 21): the Brigade's chain; §8ял.8 (task 31): its billets; §8яц.9: their fire.
+	"brigade_chain", "brigade_billet", "brigade_fire", "other",
 ]
 const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Brute.CHARGE_TAG: "charge", Rivet.TAG: "rivet"}
 const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle", &"shock": "lunge", &"fused": "arm", &"house_core": "beam"}
@@ -1369,16 +1369,16 @@ func _remember_blow(attack: String, amount: float) -> void:
 ## Who hit the hero and with what: "<role>_<attack>" (ATTACKS), "other" when
 ## no enemy is to blame.
 static func attack_of(hit: HitInfo) -> String:
-	if ATTACK_BY_SHOOTER_TAG.has(hit.tag):
+	if ATTACK_BY_SHOOTER_TAG.has(hit.tag) and not (is_instance_valid(hit.source) and hit.source is Brigade):
 		return ATTACK_BY_SHOOTER_TAG[hit.tag]
 	if hit.tag == Player.FALL_TAG:
 		return "fall"
 	# §8у.14: the Brigade's chain (its source the Brigade, no Enemy of a role).
 	if hit.tag == BrigadeChain.TAG:
 		return "brigade_chain"
-	# §8ял.8: its billets (their source the Brigade too).
-	if hit.tag == BrigadeBillet.TAG:
-		return "brigade_billet"
+	# §8ял.8: its billets (their source the Brigade too); §8яц.9 (task 59): their fire.
+	if hit.tag == BrigadeBillet.TAG or hit.tag == FirePuddle.FIRE_TAG:
+		return "brigade_billet" if hit.tag == BrigadeBillet.TAG else "brigade_fire"
 	var hazard: Variant = EnvTarget.TAGS.find_key(hit.tag)
 	if hazard != null:
 		return ATTACK_BY_HAZARD.get(hazard, ATTACK_OTHER)
@@ -1730,10 +1730,10 @@ func _new_tier() -> Dictionary:
 		},
 		# Rules §8у.11 (task 21): the Brigade's fight - its seconds and its phases',
 		# the plan's top, «досрочно» times, the hero's damage by its chain and the
-		# rest, the formations torn by two stunned.
+		# rest, the formations torn by two stunned; §8яц.1 its overheats (Overheat.record).
 		"boss2": {
 			"fight_sec": -1.0, "phase_sec": {}, "phase_reached": 1, "plan_peak": 0.0,
-			"rushes": 0, "hero_damage": {"chain": 0.0, "other": 0.0}, "torn": 0, "won": false,
+			"rushes": 0, "hero_damage": {"chain": 0.0, "other": 0.0}, "torn": 0, "won": false, "overheat": {},
 		},
 		# Rules §8ф (task 21, idea 6): the roof's fight - its seconds (the entrance
 		# in them), when the core first stood open, the antennas broken and risen

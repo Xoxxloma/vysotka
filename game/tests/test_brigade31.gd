@@ -581,6 +581,63 @@ func test_one_throw_a_period_a_pair_from_phase_2_by_free_hands() -> bool:
 	return true
 
 
+## §8яц.2 (task 59.7, the author: «у бригады крутилка бесполезная ты просто встаешь
+## в сторонку и бьешь их»; his pick - it walks at the hero): its run t2boss/star_sec
+## 4 s; the foreman walks at the standing hero; the hero standing in the middle or
+## by the long wall is either struck by its chain or never within the fist's reach
+## (2.2 m) of a worker; the hall's corners noted (open: a question to the lead).
+## Red on f9a63fd2: the star stood in
+## the middle 6 s, by the wall a hero 6 m off hit them every 0.4 s untouched.
+func test_the_star_walks_at_the_hero() -> bool:
+	var brigade := await _enter()
+	check(brigade != null, "control: the Brigade in the hall")
+	if brigade == null:
+		return true
+	_box.health.invulnerable = false
+	check(is_equal_approx(Brigade.tuned(&"t2boss/star_sec"), 4.0), "§8яц.2 t2boss/star_sec 4")
+	for spot: Vector3 in CORNERS:
+		var open := spot.x == 0.0
+		brigade.next_override = Brigade.Form.STAR
+		brigade.phase = 2
+		brigade.call(&"_begin_break", 0.05)
+		_put_hero(spot)
+		var ran := false
+		for step in 600:
+			_put_hero(spot)
+			await physics_frames(1)
+			if brigade.form == Brigade.Form.STAR and brigade.running:
+				ran = true
+				break
+		check(ran, "control: the star runs (hero at %s)" % spot)
+		if not ran:
+			continue
+		var hero := _flat(_arena.global_position + spot)
+		check_near(brigade.time_left(), 4.0, "§8яц.2 its run t2boss/star_sec 4 s", 0.05)
+		var start := _flat(brigade.middle()).distance_to(hero)
+		_hits.clear()
+		var reach := false
+		var frames := 0
+		while brigade.form == Brigade.Form.STAR and frames < 400:
+			_put_hero(spot)
+			for worker in brigade.workers:
+				reach = reach or _flat(worker.global_position).distance_to(hero) <= 2.2
+			await physics_frames(1)
+			frames += 1
+		var end := _flat(brigade.middle()).distance_to(hero)
+		var struck := _hits.any(func(hit: HitInfo) -> bool: return hit.tag == BrigadeChain.TAG)
+		if open:
+			check(struck or not reach, "§8яц.2 hero at %s: struck by its chain, or never in a fist's reach of a worker (struck %s, reach %s)" % [spot, struck, reach])
+		else:
+			# Task 59 (the lead's question): in the hall's corners the middle stops 2.5 m
+			# off the walls, 1.3-1.6 m from him, its spokes at him drawn in by the
+			# corner's things to 0.4-0.6 m - the foreman in his reach, no bite.
+			print("NOTE §8яц.2 a corner %s: struck %s, in reach %s, the middle %.1f m from him" % [spot, struck, reach, end])
+		if start > 1.0:
+			check(end < start - 1.0, "§8яц.2 hero at %s: the star walked at him: %.1f m -> %.1f m" % [spot, start, end])
+	brigade.next_override = Brigade.Form.BREAK
+	return true
+
+
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tiers.clear_numbers()
