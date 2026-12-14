@@ -30,7 +30,17 @@
 ## the lead); the charge gone or the
 ## chamber no more a throw closes it too. Not charged, a press is the plain
 ## uncharged strike. The pad: its trigger the same button, the right stick the
-## aim. Then the blow: every enemy within `strike/range` of the arc
+## aim. Task 51.8 (the author: «при нажатии первый раз появляется вектор и при
+## нажатии второй раз по текущему вектору стреляет перк»): the chambers with a
+## direction (ModuleDb.DIRECTED: «Гиперболоид», «Гарпун», «Стриж», «Помеха»,
+## «Таран-привод», «Сцепка») aim the same way while `strike/aim_directed` is 1 -
+## the first press opens the aim (the shot's own shape on the floor,
+## drum/aim_shape.gd), the second is the press of before: the windup, the fist's
+## blow and the shot with it, along the aim then (is_aimed() till the blow: the
+## shape stays through the windup); the aim closes as the windup begins (counted
+## as thrown). A press refused or lost in the buffer leaves it open. Under a
+## roulette's draw (the chamber not known) no aim of theirs: at once, as with
+## the knob 0. Then the blow: every enemy within `strike/range` of the arc
 ## `strike/arc_deg` in front of the aim, measured to its body as the fists'
 ## punch is, takes `strike/damage` and a push of `strike/knockback` (a brute
 ## `strike/brute_knockback_scale` of it, Enemy._strike_knockback_scale). The
@@ -100,6 +110,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## on the hero breaks the windup off; 0 off.
 	&"strike/berserk": 0.0,
 	&"strike/berserk_from": 70.0,
+	## Task 51.8: 1 - a chamber with a direction (ModuleDb.DIRECTED) under the hammer
+	## aims first, as a throw does; 0 - it fires with the one press (build task-50).
+	&"strike/aim_directed": 1.0,
 }
 ## «Неваляшка» (player/tumbler.gd): the hero's meta while he stands - no push
 ## moves him (Player.apply_knockback), none breaks the windup off (BREAK_TAGS' do).
@@ -164,6 +177,8 @@ var refusals: int = 0
 var dash_cancels: int = 0
 ## §8яд: the aim of a throw chamber open.
 var _aiming: bool = false
+## Task 51.8: the windup under way (and its shot) came out of an open aim.
+var _aimed: bool = false
 ## Aims opened, and how they closed (how -> n).
 var aims: int = 0
 var aims_closed: Dictionary[StringName, int] = {}
@@ -246,6 +261,10 @@ func is_ready() -> bool:
 func try_strike() -> bool:
 	if not is_ready():
 		return false
+	# Task 51.8: a directed chamber's second press - the aim closes as its windup
+	# begins (before windup_started: the hero's clip is the strike's, not a throw's).
+	_aimed = _aiming
+	_close_aim(AIM_THROWN)
 	_winding = true
 	_windup_left = windup()
 	windup_started.emit()
@@ -262,11 +281,13 @@ func press() -> void:
 		return
 	presses += 1
 	# §8яд: the second press with the aim open throws; the first, charged with a
-	# throw under the hammer, opens it - no blow either time.
+	# throw under the hammer, opens it - no blow either time. Task 51.8: a directed
+	# chamber's second press goes on as the press of before (try_strike closes the aim).
 	if _aiming:
-		_throw()
-		return
-	if is_on() and not _winding and not owner_is_dashing() and _aim_due():
+		if not ModuleDb.DIRECTED.has(_aim_module()):
+			_throw()
+			return
+	elif is_on() and not _winding and not owner_is_dashing() and _aim_due():
 		_open_aim()
 		return
 	if is_on() and charges_left() <= 0 and _cooldown_left > _buffer_sec():
@@ -292,25 +313,50 @@ func is_aiming() -> bool:
 	return _aiming
 
 
+## Task 51.8: true from the second press of a directed chamber's aim till its blow
+## (or its windup broken off, cancelled): the shot comes out of an open aim.
+func is_aimed() -> bool:
+	return _aimed
+
+
+## Task 51.8: `id` under the hammer takes an aim first - a throw always, a chamber
+## with a direction while `strike/aim_directed` is 1.
+static func takes_aim(id: StringName) -> bool:
+	if ModuleEffects.THROWN_MODULES.has(id):
+		return true
+	return ModuleDb.DIRECTED.has(id) and Tuning.f(&"strike/aim_directed", TUNING[&"strike/aim_directed"]) >= 0.5
+
+
 ## The drum's controller in the scene (DRUM_GROUP); null with none.
 func _drum() -> Node:
 	return get_tree().get_first_node_in_group(DRUM_GROUP) if is_inside_tree() else null
 
 
 ## §8яд: a press now would open the aim - the loop's drum charged (with live
-## enemies) and a throw under its hammer.
+## enemies) and a throw (task 51.8: or a chamber with a direction) under its hammer.
 func _aim_due() -> bool:
+	return _aim_module() != ModuleDb.NONE
+
+
+## The chamber under the hammer a press now would aim; ModuleDb.NONE: none (not
+## the loop, not charged, no aim of its kind - or, a directed one, a roulette's
+## draw on: the chamber is not known before the shot, its shape would lie).
+func _aim_module() -> StringName:
 	if not Guards.loop_on():
-		return false
+		return ModuleDb.NONE
 	var drum := _drum() as DrumController
 	if drum == null or not drum.can_act():
-		return false
-	var chamber := drum.drum.shot_chamber(drum.skip_empty())
-	return ModuleEffects.THROWN_MODULES.has(drum.drum.module_at(chamber))
+		return ModuleDb.NONE
+	var module := drum.drum.module_at(drum.drum.shot_chamber(drum.skip_empty()))
+	if not takes_aim(module) or (ModuleDb.DIRECTED.has(module) and drum.is_drawn()):
+		return ModuleDb.NONE
+	return module
 
 
 func _open_aim() -> void:
 	_aiming = true
+	# No earlier press waits in the buffer to fire it unasked.
+	_buffer_left = 0.0
 	aims += 1
 	aim_opened.emit()
 	Events.throw_aim.emit(&"opened")
@@ -336,7 +382,9 @@ func _throw() -> void:
 		_close_aim(AIM_LOST)
 		return
 	_close_aim(AIM_THROWN)
+	_aimed = true
 	var shot := _ask_drum()
+	_aimed = false
 	struck.emit(0, 0, bool(shot.get("charged", false)), false)
 
 
@@ -386,6 +434,7 @@ func _use() -> bool:
 ## Disabled (a screen, death): the windup is dropped quietly, no blow; an aim closed.
 func _cancel() -> void:
 	_close_aim(AIM_LOST)
+	_aimed = false
 	if not _winding:
 		return
 	_winding = false
@@ -412,6 +461,7 @@ func _advance(delta: float) -> void:
 		# dash to end, then the blow comes out.
 		_winding = false
 		_windup_left = 0.0
+		_aimed = false
 		dash_cancels += 1
 		_buffer_left = maxf(_buffer_sec(), MIN_BUFFER_SEC)
 		return
@@ -448,6 +498,7 @@ func _break_off(reason: StringName) -> void:
 		return
 	_winding = false
 	_windup_left = 0.0
+	_aimed = false
 	broken_by[reason] = int(broken_by.get(reason, 0)) + 1
 	broken_off.emit()
 	broken.emit(reason)
@@ -502,10 +553,12 @@ func _blow() -> void:
 	_winding = false
 	_windup_left = 0.0
 	if owner_is_dead():
+		_aimed = false
 		return
 	blows += 1
 	var loop := Guards.loop_on()
 	var shot := _ask_drum() if loop else WHOLE
+	_aimed = false
 	var charged := bool(shot.get("charged", false))
 	# §8яд.4 (task 25): the record counts the blows that came out.
 	Events.strike_struck.emit(charged)

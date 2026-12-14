@@ -282,7 +282,7 @@ func _look() -> void:
 		var ready := drum.is_ready()
 		if ready:
 			notice(DRUM_FULL)
-			if ModuleEffects.THROWN_MODULES.has(drum.shot_under_hammer()):
+			if Strike.takes_aim(drum.shot_under_hammer()):  # Task 51.8: a directed chamber aims first too.
 				notice(AIM_CHAMBER)
 		if drum.can_use_ampoule():
 			notice(AMPOULE)

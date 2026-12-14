@@ -351,6 +351,10 @@ func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
 		var plates_on: Array = armor.call(&"plates") if armor != null else []
 		var model_before := _model_of(brute)
 		await tap(&"grab")
+		if module == &"stun":
+			# Task 51.8: «Помеха» has a direction - the first press opened its aim, the second fires.
+			await physics_frames(1)
+			await tap(&"grab")
 		await game_seconds(0.6)
 		check(fired.size() > shots and fired[-1].get("module") == module, "control: «%s» fired with the strike" % module)
 		if module == &"wave":

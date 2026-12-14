@@ -30,17 +30,10 @@ func _init(host: ModuleEffects) -> void:
 func _lunge() -> void:
 	fx._drop_grab()
 	var from := ModuleEffects._flat(fx._player.global_position)
-	var target := lunge_target_from(from, fx._aim())
-	var direction := fx._aim()
-	var distance := 0.0
-	if target != null:
-		var offset := ModuleEffects._flat(target.global_position) - from
-		if offset.length() >= ModuleEffects.POINT_BLANK:
-			direction = offset.normalized()
-		var body: float = target.get(&"body_radius") if target.get(&"body_radius") != null else ModuleEffects.PLAYER_RADIUS
-		distance = maxf(offset.length() - body - ModuleEffects.PLAYER_RADIUS - ModuleEffects.LUNGE_GAP, 0.0)
-	else:
-		distance = _clear_run(from, direction, fx._preset_tune(&"module/lunge/blind_distance"))
+	var run := lunge_run(from, fx._aim())
+	var target: Node3D = run["target"]
+	var direction: Vector3 = run["direction"]
+	var distance: float = run["distance"]
 	_lunge_target = target
 	_lunge_start = from
 	_lunge_left = distance / maxf(fx._preset_tune(&"module/lunge/speed"), 0.1)
@@ -53,6 +46,24 @@ func _lunge() -> void:
 		fx._player.call(&"launch", direction, distance, _lunge_left)
 	if _lunge_left <= 0.0:
 		_arrive()
+
+
+## Where the lunge from `from` with the aim `aim` goes - {target (null: a blind
+## flight along the aim), direction, distance}: the flight's own, and its aim's
+## line (task 51.8, drum/aim_shape.gd).
+func lunge_run(from: Vector3, aim: Vector3) -> Dictionary:
+	var target := lunge_target_from(from, aim)
+	var direction := aim
+	var distance := 0.0
+	if target != null:
+		var offset := ModuleEffects._flat(target.global_position) - from
+		if offset.length() >= ModuleEffects.POINT_BLANK:
+			direction = offset.normalized()
+		var body: float = target.get(&"body_radius") if target.get(&"body_radius") != null else ModuleEffects.PLAYER_RADIUS
+		distance = maxf(offset.length() - body - ModuleEffects.PLAYER_RADIUS - ModuleEffects.LUNGE_GAP, 0.0)
+	else:
+		distance = _clear_run(from, direction, fx._preset_tune(&"module/lunge/blind_distance"))
+	return {"target": target, "direction": direction, "distance": distance}
 
 
 ## Who the lunge from `from` would fly to with the aim `aim`; null: nobody.

@@ -304,17 +304,7 @@ func _couple() -> void:
 		way.y = 0.0
 		if way.length() > 0.01:
 			aim = way.normalized()
-	var lane: Array = []
-	for enemy in _effects.targets():
-		var offset := Enemy.flat(enemy.global_position) - here
-		var along := offset.dot(aim)
-		var aside := (offset - aim * along).length()
-		if along > 0.0 and along <= tune(&"trophy/coupling/length") and aside <= tune(&"trophy/coupling/width") * 0.5:
-			lane.append([along, enemy])
-	lane.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
-	var targets: Array[Node3D] = []
-	for entry: Array in lane.slice(0, maxi(roundi(tune(&"trophy/coupling/targets")), 1)):
-		targets.append(entry[1] as Node3D)
+	var targets := coupled(here, aim)
 	var points: Array[Vector3] = [here]
 	# What each point is on: the hero, the ones it holds (the links follow them).
 	var ends: Array = [_player]
@@ -339,6 +329,26 @@ func _couple() -> void:
 		enemy.call(&"apply_knockback", to.normalized() * speed)
 	_pulls.append({"targets": targets, "left": tune(&"trophy/coupling/hit_sec"), "scale": _effects.shot_scale(), "middle": middle})
 	_chain(points, ends, maxf(CHAIN_SEC, tune(&"trophy/coupling/hit_sec")))
+
+
+## «Сцепка»: whom its chain from `here` along `aim` takes - the enemies in the lane
+## `length` x `width` ahead, the nearest first, `targets` at most (the shot's own,
+## and its aim's lines: task 51.8, drum/aim_shape.gd).
+func coupled(here: Vector3, aim: Vector3) -> Array[Node3D]:
+	var lane: Array = []
+	var targets: Array[Node3D] = []
+	if not is_instance_valid(_effects):
+		return targets
+	for enemy in _effects.targets():
+		var offset := Enemy.flat(enemy.global_position) - here
+		var along := offset.dot(aim)
+		var aside := (offset - aim * along).length()
+		if along > 0.0 and along <= tune(&"trophy/coupling/length") and aside <= tune(&"trophy/coupling/width") * 0.5:
+			lane.append([along, enemy])
+	lane.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for entry: Array in lane.slice(0, maxi(roundi(tune(&"trophy/coupling/targets")), 1)):
+		targets.append(entry[1] as Node3D)
+	return targets
 
 
 ## The pulls come together: each hit and stunned.

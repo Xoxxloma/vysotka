@@ -916,6 +916,7 @@ func _shot_record(shot: Dictionary) -> Dictionary:
 		"misfire_reason": shot["misfire_reason"],
 		# §8яу.33: overclocked, by which key (strike, q, f), the farthest target struck (m).
 		"overclocked": shot.get("overclocked", false), "via": shot.get("via", ""), "reach": _round(float(shot.get("reach", 0.0))),
+		"aimed": shot.get("aimed", false),  # Task 51.8: it came out of an open aim (a throw's, a directed chamber's).
 		"targets": targets,
 		"damage": _round(shot["damage"]),
 		"kills": shot["kills"],
@@ -1513,6 +1514,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 		"outcome": outcome,
 		"misfire_reason": misfire_reason(result),
 		"overclocked": bool(result.get("overclocked", false)), "via": String(result.get("via", &"")),
+		"aimed": _aimed_now(),
 		"from": _player.global_position if is_instance_valid(_player) else Vector3.INF, "reach": 0.0,
 		"targets": {},
 		"damage": 0.0,
@@ -1522,6 +1524,12 @@ func _on_drum_fired(result: Dictionary) -> void:
 	})
 	if outcome == Drum.OUT_MODULE:
 		_last_shot_of[module] = shots.size() - 1
+
+
+## Task 51.8: the shot being fired comes out of the hero's open aim (Strike.is_aimed).
+func _aimed_now() -> bool:
+	var strike := _player.get_node_or_null(ModuleEffects.STRIKE_PATH) as Strike if is_instance_valid(_player) else null
+	return strike != null and strike.is_aimed()
 
 
 func _on_drum_spun() -> void:

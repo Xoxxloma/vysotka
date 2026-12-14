@@ -232,6 +232,12 @@ const AUGMENT_LINES: Dictionary[StringName, String] = {
 ## the overclock; their numbers their own (no ×1.5), never drawn overclocked.
 const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst", &"white_noise"]
 
+## Task 51.8 (the author: «при нажатии первый раз появляется вектор и при нажатии второй раз по
+## текущему вектору стреляет перк»): the chambers with a direction - the first press of the strong
+## strike opens their aim (Strike, `strike/aim_directed`), the shot's own shape on the floor
+## (drum/aim_shape.gd); the second strikes and fires. Those with none fire at once.
+const DIRECTED: Array[StringName] = [&"rail", &"harpoon", &"lunge", &"stun", &"ram_drive", &"coupling"]
+
 ## The order in which the starting drum is filled (section 3.1).
 const STARTER_ORDER: Array[StringName] = [&"wave", &"chain", &"stim", &"casing", &"ram"]
 
