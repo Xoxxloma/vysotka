@@ -3,7 +3,8 @@
 ## LEVELS: each sound's default level (linear, its `sfx/<id>` knob's default) - its
 ## files' loudest 400 ms (LUFS-like) brought to TARGET, its class's (the ambience's
 ## loops: integrated, before audio/amb_*_db). MUSIC_LUFS: each track's integrated
-## loudness (MusicDirector brings it to music/*_lufs). FIGHT: the fight's sounds
+## loudness (MusicDirector brings it to music/*_lufs; task 52: a punchy track's - its
+## loud tenth less levels.py's MUSIC_CREST_MAX, when that is more). FIGHT: the fight's sounds
 ## (task 49.P1: levels.py's FIGHT_CLASSES), played `audio/fight_db` under their level.
 ## MUSIC_LOUD: each track's loud tenth (the 90th percentile of its 100 ms blocks);
 ## CUE_PEAK: a cue's loudest 100 ms (its files' mean) - the music dips under it.
@@ -453,7 +454,11 @@ const MUSIC_LUFS: Dictionary[StringName, float] = {
 	&"menu_theme": -17.5,
 	&"shelter_calm": -21.5,
 	&"tier1_fight": -13.7,
+	&"tier1_fight_industrial": -11.1,
+	&"tier1_fight_synth": -12.6,
 	&"tier2_fight": -14.6,
+	&"tier2_fight_industrial": -9.8,
+	&"tier2_fight_synth": -12.5,
 	&"trio_boss": -12.4,
 }
 const FIGHT: Dictionary[StringName, bool] = {
@@ -642,7 +647,11 @@ const MUSIC_LOUD: Dictionary[StringName, float] = {
 	&"menu_theme": -14.4,
 	&"shelter_calm": -19.2,
 	&"tier1_fight": -10.1,
+	&"tier1_fight_industrial": -9.1,
+	&"tier1_fight_synth": -8.9,
 	&"tier2_fight": -11.8,
+	&"tier2_fight_industrial": -8.5,
+	&"tier2_fight_synth": -10.6,
 	&"trio_boss": -10.8,
 }
 const CUE_PEAK: Dictionary[StringName, float] = {

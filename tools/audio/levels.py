@@ -52,6 +52,12 @@ NOT_FIGHT = {"lift_hum", "lift_pass", "lift_thud"}
 # Task 49.P1: the cues the music dips under (MusicDirector, music/hurt_duck_db) - their
 # loudest 100 ms (CUE_PEAK) against each track's loud tenth (MUSIC_LOUD).
 CUES = {"hurt": "hero"}
+# Task 52 (a tier's fight variants): a track is levelled by its integrated loudness
+# while its loud tenth (MUSIC_LOUD) stands no more than this over it - a sparse,
+# punchy one (tier1_fight_synth: 5.4) by its loud tenth less this, or its hits would
+# stand over the fight's loud part the cues are set against (hurt, rules 13.4). The
+# tracks before the task: 3.6 at most (tier1_fight), none moved.
+MUSIC_CREST_MAX = 3.7
 # The ambience's loops: each brought to this (integrated) before audio/amb_*_db.
 AMBIENCE_TARGET = -20.0
 # A correction past these is a file to look at, not a level to set.
@@ -267,7 +273,10 @@ def main() -> int:
     music = {path.stem: integrated(path) for path in sorted((audio / "music").glob("*.mp3"))}
     music_loud = {path.stem: float(np.percentile(short_blocks(path), 90)) for path in sorted((audio / "music").glob("*.mp3"))}
     for name, value in music.items():
-        print("music %-22s %6.1f  loud tenth (100 ms) %6.1f" % (name, value, music_loud[name]))
+        levelled = max(value, music_loud[name] - MUSIC_CREST_MAX)
+        print("music %-22s %6.1f  loud tenth (100 ms) %6.1f%s" % (
+            name, value, music_loud[name], "  levelled by the loud tenth: %.1f" % levelled if levelled > value else ""))
+        music[name] = levelled
     cue_peak = {}
     for cue, folder in CUES.items():
         files = sorted((audio / "sfx" / folder).glob("%s_0[1-6].wav" % cue))
@@ -281,7 +290,8 @@ def main() -> int:
             "## LEVELS: each sound's default level (linear, its `sfx/<id>` knob's default) - its",
             "## files' loudest 400 ms (LUFS-like) brought to TARGET, its class's (the ambience's",
             "## loops: integrated, before audio/amb_*_db). MUSIC_LUFS: each track's integrated",
-            "## loudness (MusicDirector brings it to music/*_lufs). FIGHT: the fight's sounds",
+            "## loudness (MusicDirector brings it to music/*_lufs; task 52: a punchy track's - its",
+            "## loud tenth less levels.py's MUSIC_CREST_MAX, when that is more). FIGHT: the fight's sounds",
             "## (task 49.P1: levels.py's FIGHT_CLASSES), played `audio/fight_db` under their level.",
             "## MUSIC_LOUD: each track's loud tenth (the 90th percentile of its 100 ms blocks);",
             "## CUE_PEAK: a cue's loudest 100 ms (its files' mean) - the music dips under it.",
