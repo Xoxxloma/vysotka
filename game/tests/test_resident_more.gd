@@ -124,6 +124,8 @@ func test_the_foreman_s_competition_and_its_prize() -> bool:
 	check(rival != null and rival.is_elite, "§8ш.3 one elite shock-worker")
 	var offered: Array[StringName] = []
 	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	if rival is Shock:
+		await _the_norm(rival as Shock)
 	var augments := _director.run.augments_taken
 	check(_director.rewards_on() and _director.augment_due(), "control: an elite of the tier would drop an augmentation here")
 	if rival != null:
@@ -155,6 +157,47 @@ func test_the_foreman_s_competition_and_its_prize() -> bool:
 	tree.paused = false
 	return true
 
+
+
+## §8яц.3 (task 59.1, the author: «элитный враг в одиночку слишком просто»; his pick
+## «Норма»): the competition's man - health ×3 over the elite's (420 by the
+## rules' 140), a shield in front always: a blow from the front takes nothing, from
+## behind it breaks it and lands; 4 s on it stands again; his plan a step every
+## 1.5 s (not shock/step_sec 4) up to +60 %. An elite of another room as it was.
+## Red on f9a63fd2: 140 health, a shield by elite/shield_share, a step every 4 s.
+func _the_norm(rival: Shock) -> void:
+	var expected := float(rival.call(&"_max_hp")) * rival.tune(&"elite/hp_scale") * 3.0
+	check_near(rival.health.max_hp, expected, "§8яц.3 his health ×3 over the elite's: %.0f" % rival.health.max_hp, 0.5)
+	check_near(rival.health.hp, rival.health.max_hp, "full")
+	var shield: EliteShield = null
+	for holder: Node in [rival.visual, rival]:
+		if holder != null and shield == null:
+			shield = holder.get_node_or_null(^"Shield") as EliteShield
+	check(shield != null and shield.is_intact(), "§8яц.3 a shield in front always")
+	if shield == null:
+		return
+	var hero := _scene.get(&"player") as Node3D
+	var front := HitInfo.make(10.0, HitInfo.KIND_MELEE, hero, -rival.facing)
+	hero.global_position = rival.global_position + rival.facing * 1.5
+	var hp := rival.health.hp
+	rival.health.apply_hit(front)
+	check_near(rival.health.hp, hp, "§8яц.3 a blow from the front: nothing", 0.01)
+	check(shield.is_intact(), "the shield stands")
+	hero.global_position = rival.global_position - rival.facing * 1.5
+	rival.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, hero, rival.facing))
+	check(not shield.is_intact(), "§8яц.3 a blow from behind breaks it")
+	check(rival.health.hp < hp, "and lands")
+	hero.global_position = rival.global_position + Vector3(8.0, 0.0, 0.0)
+	await seconds(3.8)
+	check(not shield.is_intact(), "§8яц.3 not before 4 s")
+	await seconds(0.4)
+	check(shield.is_intact() and shield.is_shown(), "§8яц.3 4 s on it stands again")
+	check_near(rival.growth(), minf(floorf(rival.lived / 1.5) * 0.1, 0.6), "§8яц.3 his plan +10 %% every 1.5 s: lived %.1f s" % rival.lived, 0.001)
+	check(rival.growth() >= 0.2, "§8яц.3 the plan grown in ~4 s by 1.5 s steps: %.1f" % rival.growth())
+	var other := Shock.new()
+	other.lived = 3.9
+	check_near(other.growth(), 0.0, "§8яц.3 another room's shock-worker: shock/step_sec 4 as it was")
+	other.free()
 
 func test_the_stray_thing_after_breakthrough_two() -> bool:
 	check(not ResidentEvents.pool(1, {}, 1).has(ResidentEvents.STRAY_THING), "§8ш.5 not at breakthrough 1")

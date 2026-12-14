@@ -7,6 +7,8 @@
 ## - by a blow of the fists from outside the arc (CAUSE_BEHIND; that blow lands);
 ## - by an enemy knocked into the elite faster than `elite/shield_break_speed`
 ##   (CAUSE_KNOCKED), as the concierge's (§7а.4).
+## §8яц.3 (task 59, the foreman's «Норма»): with `regrow_sec` set it stands again
+## that long after it broke, as it first stood.
 ##
 ## Seen as the concierge's shield (amber, see-through), but a band in front only.
 class_name EliteShield
@@ -31,6 +33,9 @@ var _fade_left: float = 0.0
 var _clank_left: float = 0.0
 var _word: Label3D
 var _word_left: float = 0.0
+## §8яц.3: seconds after a break it stands again (0 or less: never) and those left.
+var regrow_sec: float = -1.0
+var _regrow_left: float = -1.0
 
 
 ## Puts a shield on `enemy` (in its _ready, its Health there).
@@ -122,13 +127,18 @@ func break_now(cause: StringName) -> void:
 		return
 	_intact = false
 	_fade_left = FADE_SEC
+	_regrow_left = regrow_sec
 	if is_instance_valid(_word):
 		_word.visible = false
 	_word_left = 0.0
 	Events.guard_broken.emit(_enemy, Guards.SHIELD, cause)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if not _intact and _regrow_left > 0.0:
+		_regrow_left -= WorldTime.delta(self, delta)
+		if _regrow_left <= 0.0:
+			_stand_again()
 	if _intact and is_instance_valid(_enemy) and _enemy.is_active() and _knocked_into():
 		break_now(Guards.CAUSE_KNOCKED)
 
@@ -148,6 +158,15 @@ func _process(delta: float) -> void:
 	_material.albedo_color.a = Boss.SHIELD_ALPHA * _fade_left / FADE_SEC
 	if _fade_left <= 0.0:
 		_band.visible = false
+
+
+## §8яц.3: it stands again as it first stood (the band, no word).
+func _stand_again() -> void:
+	_intact = true
+	_fade_left = 0.0
+	_regrow_left = -1.0
+	_material.albedo_color.a = Boss.SHIELD_ALPHA
+	_band.visible = true
 
 
 ## Where a blow comes from: its source, or against its way.

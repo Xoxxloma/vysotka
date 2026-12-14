@@ -30,6 +30,9 @@ const RED_MAX := 0.45
 
 ## Seconds of its life so far (its growth's clock).
 var lived: float = 0.0
+## §8яц.3 (task 59, the foreman's «Норма»): this one's own step of growth (s);
+## 0 or less - `shock/step_sec`'s.
+var step_sec: float = -1.0
 var _overlay: StandardMaterial3D
 var _plan: Label3D
 var _base_scale: float = 1.0
@@ -102,8 +105,8 @@ func tune(key: StringName) -> float:
 
 ## Its growth now: `shock/step` for every `shock/step_sec` of its life, up to `shock/cap`.
 func growth() -> float:
-	var step_sec := maxf(Tuning.f(&"shock/step_sec", TUNING_OWN[&"shock/step_sec"]), 0.1)
-	var steps := floorf(lived / step_sec)
+	var each := step_sec if step_sec > 0.0 else Tuning.f(&"shock/step_sec", TUNING_OWN[&"shock/step_sec"])
+	var steps := floorf(lived / maxf(each, 0.1))
 	return minf(steps * Tuning.f(&"shock/step", TUNING_OWN[&"shock/step"]), Tuning.f(&"shock/cap", TUNING_OWN[&"shock/cap"]))
 
 

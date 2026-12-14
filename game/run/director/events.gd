@@ -10,6 +10,9 @@ const OVERCLOCK := preload("res://drum/overclock.gd")
 const STRAY_AFTER_SEC := 0.5
 
 var d: RunDirector
+## §8яц.3: the foreman's «Норма» on his man this competition (its record).
+const FOREMAN_NORM := preload("res://run/foreman_norm.gd")
+var _norm: RefCounted
 
 
 func _init(director: RunDirector) -> void:
@@ -375,8 +378,10 @@ func _start_foreman_fight() -> void:
 		door.close()
 	var wave := WaveDef.new()
 	wave.add(d._enemy_scenes[Tiers.SHOCK], 1, 1)
-	# §8ш.7: the elite keeps its shield (no snitch's word on it).
+	# §8ш.7: the elite keeps its shield (no snitch's word on it); §8яц.3: «Норма» on him.
 	d._waves.bare_elites = 0
+	_norm = FOREMAN_NORM.new()
+	d._waves.enemy_spawned.connect(func(enemy: Node3D) -> void: _norm.call(&"apply", enemy), CONNECT_ONE_SHOT)
 	d._set_state(RunDirector.State.FIGHT)
 	d._waves.start([wave] as Array[WaveDef], d._arena, d._player, d.run.rng(RunDirector.STREAM_SPAWNS + 7))
 	d._update_drum()
@@ -391,7 +396,12 @@ func _foreman_prize() -> void:
 	var scrap := roundi(ResidentEvents.tuned(&"event/foreman/scrap"))
 	d._add_scrap(scrap)
 	d._open_doors()
-	d.event_done.emit({"event": String(ResidentEvents.FOREMAN), "choice": "won", "hp_paid": 0.0, "psychosis": 0.0, "scrap": scrap})
+	var info := {"event": String(ResidentEvents.FOREMAN), "choice": "won", "hp_paid": 0.0, "psychosis": 0.0, "scrap": scrap}
+	# §8яц.3: the fight's seconds, his blows and damage, his shield broken.
+	if _norm != null:
+		info.merge(_norm.call(&"record"))
+		_norm = null
+	d.event_done.emit(info)
 	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks)
 	d._upgrades_drawn += 1
 	if not ids.is_empty():
