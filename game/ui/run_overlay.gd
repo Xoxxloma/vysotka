@@ -805,13 +805,15 @@ func _on_meta_changed() -> void:
 
 
 ## Rules §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint while the
-## director offers either and no screen or pause is over the room.
+## director offers either and no screen or pause is over the room. Task 51: not
+## where E is another's (RestChoiceScreen.e_taken: the stairs' way up, a thing).
 func _refresh_rest_hint() -> void:
 	var swap := _director != null and _director.swap_open()
 	var shuffle := _director != null and _director.reorder_open()
 	var shown := (swap or shuffle) and not swap_screen.is_open() and not reorder.is_open() \
 		and not rest_choice.is_open() and not cards.is_open() and not chambers.is_open() \
-		and not end_screen.is_open() and not PauseOverlay.is_menu_open(get_tree())
+		and not end_screen.is_open() and not PauseOverlay.is_menu_open(get_tree()) \
+		and not RestChoiceScreen.e_taken(get_tree())
 	if shown:
 		if swap and shuffle:
 			_rest_hint.text = Strings.hint(REST_BOTH_HINT, _gamepad)

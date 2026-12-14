@@ -527,7 +527,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 					_director = director
 					_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
 			RunDirector.State.CLEARED, RunDirector.State.BASEMENT, RunDirector.State.HALL:
-				room_time += _walk_out(frame, player, arena, director, run_seed, step)
+				room_time += step if SOAK_STYLES.shut_note(_tree, frame) else _walk_out(frame, player, arena, director, run_seed, step)
 			RunDirector.State.INSTALL:
 				_release_all()
 				_answer_install(director, drum)

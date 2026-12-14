@@ -60,3 +60,19 @@ static func report(scene: Node, run_seed: int, style: StringName) -> String:
 		run_seed, style, outcome, reached, roundi(float(room.get("hp_enter", 0.0))), taken,
 		int(boss.get("phase_reached", 0)), roundi(float(room.get("duration_sec", 0.0))), roundi(hurt), director.run.cards_taken,
 	]
+
+
+## Task 51 (seeds 1, 2 in one process: the second run stood in room 2.0 for ever): a
+## note the bot's E picked up beside another thing opens its window (task 48.6: the
+## game stands under it) - shut by E's event, as a key's (the window reads no polled
+## action, the bot's E never reached it). True while the window is open.
+static func shut_note(tree: SceneTree, frame: int) -> bool:
+	var overlay := tree.root.find_child("RunOverlay", true, false) as RunOverlay
+	if overlay == null or overlay.note_reader == null or not bool(overlay.note_reader.call(&"is_open")):
+		return false
+	if frame % 30 < 2:
+		var event := InputEventAction.new()
+		event.action = &"interact"
+		event.pressed = frame % 30 == 0
+		Input.parse_input_event(event)
+	return true

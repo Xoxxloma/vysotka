@@ -26,6 +26,9 @@ const KEYS_PAD := &"REST_KEYS_PAD"
 const WIDTH := 820.0
 const ROW_HEIGHT := 46.0
 
+## The things on the floor E takes, by their groups (their hints lit in reach).
+const E_THINGS: Array[StringName] = [&"upgrade_pickups", &"augment_pickups", &"module_pickups", &"reward_pickups", &"note_pickups"]
+
 var _frozen_before: bool = false
 var _gamepad: bool = false
 var _list: VBoxContainer
@@ -65,6 +68,24 @@ func _input(event: InputEvent) -> void:
 		var index := rows.find(get_viewport().gui_get_focus_owner())
 		var step := -1 if key.physical_keycode == KEY_W else 1
 		(rows[clampi(index + step, 0, rows.size() - 1) if index >= 0 else 0] as Control).grab_focus()
+
+
+## Task 51 (the soak, seeds 1 and 2 in one process: the bot stood on tier 2's stairs
+## for ever; a player would too): true while E in the hero's reach is another's -
+## the stairs' way up («E — выйти», BasementTalk) or a thing on the floor with its
+## hint lit (a card, a container, a module, a reward, a note). The rest's E
+## («Перемена», «Перестановка») is not asked there: on the stairs - a rest room
+## whose way on is E - it opened the rest's screen in place of the way up, each
+## press again («Перестановка» never spent), and over a card in place of its choice.
+static func e_taken(tree: SceneTree) -> bool:
+	var talk := tree.get_first_node_in_group(BasementTalk.GROUP) as BasementTalk
+	if talk != null and talk.is_exit_hinted():
+		return true
+	for group in E_THINGS:
+		for node in tree.get_nodes_in_group(group):
+			if node.has_method(&"is_hint_visible") and bool(node.call(&"is_hint_visible")):
+				return true
+	return false
 
 
 func open() -> void:

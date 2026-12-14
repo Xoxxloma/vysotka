@@ -620,9 +620,16 @@ func _remove_pickup(pickup: ModulePickup) -> void:
 		pickup.queue_free()
 
 
-## The player leaves the room: what lies there is gone, and not as scrap.
+## The player leaves the room: what lies there is gone, and not as scrap. Task 51
+## (rules §8ч.1; the soak's stop on the stairs): a note not picked up too - on the
+## run's arena, taken away by nothing, it lay on in every room after its own (on
+## the stairs within E's reach of their way up).
 func _drop_pickups() -> void:
 	for pickup in get_pickups():
 		Events.module_resolved.emit(pickup.module_id, ACTION_LEAVE, -1)
 		pickup.queue_free()
 	d._pickups.clear()
+	if d._arena != null and d.is_inside_tree():
+		for note in d.get_tree().get_nodes_in_group(NotePickup.GROUP):
+			if d._arena.is_ancestor_of(note):
+				note.queue_free()
