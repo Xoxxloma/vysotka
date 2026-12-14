@@ -3,13 +3,20 @@
 ## him, unbitten): while the star runs, the foreman shoves a hero nearer him than
 ## t2boss/star_push_from straight away from him - a push as the chain's knockback
 ## (t2boss/chain_knockback), no damage, once in PUSH_SEC at most. The workers and
-## the star's middle stay where they are. The Brigade's child "StarPush".
+## the star's middle stay where they are. The lead (the corners): a wall or a thing
+## on that way nearer than REACH - along it instead, to the side with more free
+## floor (its tangent from where the way hits it). The Brigade's child "StarPush".
 extends Node
 
 const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/star_push_from": 2.2,
 }
 const PUSH_SEC := 0.5
+## How far a shove carries him (m, the chain's knockback slowing): a wall nearer
+## turns it along; the free floor each side looked for this far.
+const REACH := 1.5
+const LOOK := 4.0
+const EYE := 1.0
 
 var brigade: Brigade
 ## The shoves so far (tests, the record).
@@ -40,4 +47,36 @@ func _physics_process(delta: float) -> void:
 		return
 	_left = PUSH_SEC
 	pushes += 1
-	hero.call(&"apply_knockback", (away.normalized() if away.length() > 0.01 else Vector3.BACK) * Brigade.tuned(&"t2boss/chain_knockback"))
+	var way := away.normalized() if away.length() > 0.01 else Vector3.BACK
+	hero.call(&"apply_knockback", _along_walls(hero.global_position, way) * Brigade.tuned(&"t2boss/chain_knockback"))
+
+
+## `way` from `at`, or - a wall or a thing on it nearer than REACH - its tangent there,
+## to the side with the more free floor.
+func _along_walls(at: Vector3, way: Vector3) -> Vector3:
+	var hit := _ray(at, way, REACH)
+	if hit.is_empty():
+		return way
+	var normal := Vector3((hit["normal"] as Vector3).x, 0.0, (hit["normal"] as Vector3).z).normalized()
+	var side := normal.cross(Vector3.UP).normalized()
+	if side.length_squared() < 0.001:
+		return way
+	var ahead := way - normal * way.dot(normal)
+	var free := [_free(at, side), _free(at, -side)]
+	# Head-on: the freer side; aslant: its own side unless the other is clearly freer.
+	if ahead.length() > 0.2 and float(free[0 if ahead.dot(side) > 0.0 else 1]) >= REACH:
+		return (side if ahead.dot(side) > 0.0 else -side)
+	return side if float(free[0]) >= float(free[1]) else -side
+
+
+func _free(at: Vector3, way: Vector3) -> float:
+	var hit := _ray(at, way, LOOK)
+	return LOOK if hit.is_empty() else Vector2(at.x, at.z).distance_to(Vector2((hit["position"] as Vector3).x, (hit["position"] as Vector3).z))
+
+
+func _ray(at: Vector3, way: Vector3, length: float) -> Dictionary:
+	if not is_inside_tree():
+		return {}
+	var from := Vector3(at.x, EYE, at.z)
+	var query := PhysicsRayQueryParameters3D.create(from, from + way * length, Layers.WORLD)
+	return brigade.get_world_3d().direct_space_state.intersect_ray(query)

@@ -30,9 +30,11 @@ const CORNERS: Array[Vector3] = [
 ]
 const HERO_RADIUS := 0.4
 const BRIGADE_STAR_PUSH := preload("res://enemies/brigade_star_push.gd")
-## §8яц.2: the corners where the hero, shoved straight from the foreman, is pinned
-## by the walls (a question to the lead) - noted, not checked.
-const STAR_PINNED: Array[Vector3] = [Vector3(9.5, 0.0, -6.5), Vector3(-9.8, 0.0, -5.5)]
+## §8яц.2: the spots noted, not checked. (-9.8, -5.5), the west wall's corner by its
+## things: shoved along the wall into the corner's niche, 2.5-3 m from the foreman,
+## his spoke there drawn in to ~2 m by the things - the tip worker 1.0-1.5 m from
+## him, the spokes' tips passing him one after another ~1 s unbitten.
+const STAR_PINNED: Array[Vector3] = [Vector3(-9.8, 0.0, -5.5)]
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -617,7 +619,7 @@ func test_the_star_walks_at_the_hero() -> bool:
 		var struck: bool = round_of["struck"]
 		var stood: float = round_of["stood"]
 		if spot in STAR_PINNED:
-			print("NOTE §8яц.2 hero at %s pinned by the walls: struck %s, stood %.2f s in reach, shoved %d" % [spot, struck, stood, int(round_of["pushed"])])
+			print("NOTE §8яц.2 hero at %s (STAR_PINNED): struck %s, stood %.2f s in reach, shoved %d" % [spot, struck, stood, int(round_of["pushed"])])
 		else:
 			check(struck or stood < BRIGADE_STAR_PUSH.PUSH_SEC + 0.2, "§8яц.2 hero at %s: struck by its chain, or never standing in a fist's reach of a worker (struck %s, stood %.2f s)" % [spot, struck, stood])
 		if float(round_of["start"]) > 2.5:
