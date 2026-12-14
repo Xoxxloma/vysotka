@@ -65,6 +65,10 @@ const BEACON_GLOW := 4.0
 ## A hazard's beacon on the wall over it; a gas cylinder's on its top; a
 ## hole's on a post at its corner.
 const GAS_BEACON_HEIGHT := 1.75
+## The beacons standing on a thing that can go (a gas cylinder), and how near the
+## thing's place (flat, m) such a beacon is its own.
+const ON_THING := &"beacons_on_things"
+const ON_THING_REACH := 0.5
 const POST_HEIGHT := 0.9
 ## The letters, a stroke font in a box 1 wide (Ж, Ы, Д wider) and 1.4 high:
 ## each letter its polylines.
@@ -369,10 +373,32 @@ static func beacons(layout: RoomLayout, look: Node3D) -> int:
 		var inward := layout.inward_normal(at)
 		placed += _put(look, beacon(BEACON_HEIGHT), at, inward)
 	for at in layout.gas:
-		placed += _put(look, beacon(GAS_BEACON_HEIGHT), at, Vector2(0.0, 1.0))
+		var on_gas := beacon(GAS_BEACON_HEIGHT)
+		# It stands on the cylinder: gone with it (drop_beacons).
+		on_gas.add_to_group(ON_THING)
+		placed += _put(look, on_gas, at, Vector2(0.0, 1.0))
 	for rect in layout.hatches:
 		placed += _put(look, beacon(POST_HEIGHT), rect.position, Vector2(0.0, 1.0))
 	return placed
+
+
+## Task 51.6 (the author on build task-50: «после взрыва красная точка над ним
+## остаётся»): the thing at `at` (world) is gone - a blown gas cylinder - and the
+## beacons that stood on it (ON_THING, within ON_THING_REACH of it, flat) go with
+## it. `node`: any node of the scene. Returns how many went.
+static func drop_beacons(node: Node, at: Vector3) -> int:
+	if node == null or not node.is_inside_tree():
+		return 0
+	var gone := 0
+	for found in node.get_tree().get_nodes_in_group(ON_THING):
+		var lamp := found as Node3D
+		if lamp == null or lamp.is_queued_for_deletion() or not lamp.is_inside_tree():
+			continue
+		if Vector2(lamp.global_position.x - at.x, lamp.global_position.z - at.z).length() <= ON_THING_REACH:
+			lamp.visible = false
+			lamp.queue_free()
+			gone += 1
+	return gone
 
 
 static func _put(look: Node3D, node: Node3D, at: Vector2, inward: Vector2) -> int:

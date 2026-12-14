@@ -72,6 +72,8 @@ const PUFF_SEC := 1.4
 const PUFF_RISE := 1.2
 const BURST_SEC := 0.35
 const MAX_VICTIMS := 32
+## Task 51.6: how a barrel's blast looks and what it leaves (barrel_blast.gd).
+const BLAST := preload("res://rooms/barrel_blast.gd")
 
 var kind: StringName = KIND_PANEL
 ## The model it wears instead of its kind's own (the kitchen's gas cylinder); "": its kind's.
@@ -133,6 +135,9 @@ func _ready() -> void:
 	# The pipes of a room do not all blow at once.
 	_jet_clock = _rng.randf_range(0.0, tuned(&"env/pipe_period"))
 	_build()
+	if kind == KIND_BARREL:
+		# Engineering §7: its blast's materials made as the room is built, not in the fight.
+		BLAST.warm(self)
 
 
 func _process(delta: float) -> void:
@@ -280,8 +285,10 @@ func take(enemy: Enemy, blame_kind: StringName, blame_source: Node) -> bool:
 		return false
 	# Its flight ends here: what the hazard does comes instead of the landing.
 	enemy.end_flight()
-	_burst_left = BURST_SEC
-	_burst.visible = true
+	if kind != KIND_BARREL:
+		# A barrel's blast is its own look (BLAST), no puff.
+		_burst_left = BURST_SEC
+		_burst.visible = true
 	Events.env_took.emit(enemy, kind)
 	match kind:
 		KIND_PANEL:
@@ -324,6 +331,13 @@ func _explode(blame_kind: StringName, blame_source: Node) -> void:
 	_body.visible = false
 	if _edge != null:
 		_edge.visible = false
+	# Task 51.6 (the author: «после взрыва красная точка над ним остаётся»): nothing
+	# of it stays in the air - its fuse's glow out now, the red beacon that stood on
+	# it (NeonLook's, the room's look's own node) gone with it; then its blast.
+	for spark in _sparks:
+		spark.visible = false
+	NeonLook.drop_beacons(self, global_position)
+	BLAST.play(self, tuned(&"env/barrel_radius"), _size)
 	var here := global_position
 	var radius := tuned(&"env/barrel_radius")
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX, radius):
