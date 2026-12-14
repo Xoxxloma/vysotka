@@ -96,6 +96,10 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	d.run.kills += 1
 	if d.rewards_on() and is_instance_valid(enemy) and enemy.get(&"is_elite") is bool and enemy.get(&"is_elite"):
+		# §8ш.3 (task 59.2, the author: «с него падает и карточка и аугментация»): the
+		# foreman's man gives his event's prize alone (EventsPart._foreman_prize).
+		if d._foreman_fight:
+			return
 		# Rules §8б.7, §8б.10: the first elites of the tier give an augmentation,
 		# the ones after them an upgrade when the room is cleared.
 		if d.augment_due():
@@ -133,7 +137,8 @@ func feed_kills() -> int:
 	return d._feed_kills
 
 
-## «Броня» full (rules §8м.2): as the hero leaves the shelter and as every room starts.
+## «Броня» full (rules §8м.2): as the hero leaves the shelter and as a rest starts
+## (task 59.6, RoomsPart._start_room).
 func _refill_armor() -> void:
 	if is_instance_valid(d._player) and d._player.has_method(&"refill_armor"):
 		d._player.call(&"refill_armor")

@@ -124,6 +124,8 @@ func test_the_foreman_s_competition_and_its_prize() -> bool:
 	check(rival != null and rival.is_elite, "§8ш.3 one elite shock-worker")
 	var offered: Array[StringName] = []
 	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	var augments := _director.run.augments_taken
+	check(_director.rewards_on() and _director.augment_due(), "control: an elite of the tier would drop an augmentation here")
 	if rival != null:
 		# Past its shield (an elite of the loop may have one).
 		var blow := HitInfo.make(99999.0, HitInfo.KIND_MELEE, _scene.get(&"player"))
@@ -136,6 +138,10 @@ func test_the_foreman_s_competition_and_its_prize() -> bool:
 	check_eq(_director.state, RunDirector.State.CHOOSE, "§8ш.3 won: the choice of an upgrade")
 	check_eq(offered.size(), Upgrades.choice_size(), "its cards")
 	check(_director.run.scrap >= scrap + 40, "§8ш.3 +40 scrap: %d from %d" % [_director.run.scrap, scrap])
+	# Task 59.2 (the author: «с него падает и карточка и аугментация»): his prize alone -
+	# no augmentation of an elite (red on 4376aab2: fight.gd's _on_enemy_died dropped one).
+	check(_director.get_augment_pickups().is_empty(), "59.2 §8ш.3 no augmentation off the foreman's man: %d" % _director.get_augment_pickups().size())
+	check_eq(_director.run.augments_taken, augments, "59.2 no elite's augmentation counted")
 	if not offered.is_empty():
 		_director.take_upgrade(offered[0])
 	await physics_frames(2)
