@@ -9,7 +9,7 @@
 ##   again; its name under it.
 ## - The drum: its chambers in order, each its module's icon as on the HUD's dial
 ##   (ChamberIcon: an active one the hero's teal); a «перепрошитый» one the
-##   overclock's violet toothed edge (§8яу.6), its large view the card's.
+##   overclock's toothed edge of static (§8яу.6), its large view the card's.
 ## - Task 50 (§8яу.29): each upgrade's rarity - the OTK stamps on its small card,
 ##   the stamps and the word under its name in the large view (Upgrades.card's
 ##   "rarity": the taken one's best; none for a card without, §8яу.26).
@@ -448,7 +448,7 @@ func _chamber_cell(item: Dictionary) -> Button:
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(icon)
 	if bool(item["card"].get("overclocked", false)):
-		# §8яу.6: a «перепрошитый» one's violet toothed edge round its icon.
+		# §8яу.6: a «перепрошитый» one's toothed edge of static round its icon.
 		var edge := OVERCLOCK.Edge.new()
 		edge.name = "Overclock"
 		edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

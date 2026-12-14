@@ -1,5 +1,5 @@
 ## A model's meshes drawn once more in a material of their own: a phantom's
-## violet rim (§8в.12), the steel sheen of the brute's armour (§8г.8). Each copy
+## static (§8в.12), the steel sheen of the brute's armour (§8г.8). Each copy
 ## stands beside its mesh, skinned to the same skeleton, so it moves with the
 ## model and needs nothing of CharacterVisual (its overlay is the hit's flash).
 ## The copies are marked: a second pass, and the copies of another kind, skip them.

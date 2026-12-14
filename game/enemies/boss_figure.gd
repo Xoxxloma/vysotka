@@ -368,7 +368,7 @@ func _turn_head(who: StringName, at_once: bool) -> void:
 
 ## §7а.7, the change of persona `t` seconds into the glitch:
 ## - to anim_shudder_end the drum shudders on its place (+-anim_shudder_deg,
-##   anim_shudder_count times), the old eyes blink out, violet sparks on her
+##   anim_shudder_count times), the old eyes blink out, white sparks of the glitch on her
 ##   body, she bends; a crackle;
 ## - to anim_turn_end it turns 120 degrees past to anim_overshoot_deg and back,
 ##   slowing at the end, all eyes dark, the old tool goes where the new one was;
@@ -552,7 +552,7 @@ func _sound(sound: StringName, file: StringName = &"") -> void:
 		(b._audio as AudioDirector).play(sound)
 
 
-## Violet sparks on her body alone (§7а.3).
+## The glitch's white sparks on her body alone (§7а.3; task 57, were violet).
 func _sparks_on(on: bool) -> void:
 	if b._sparks == null:
 		b._sparks = CPUParticles3D.new()

@@ -4,8 +4,8 @@
 ## its edge a neon tube of cold white, alive: it flickers in bursts, now and then
 ## goes out for a second, one stretch of it dead. The box on brackets off the
 ## wall, tilted back to the camera. Its light a pool on the floor, blinking with
-## the tube. At psychosis 40+ (and at the hero's glitch) a violet ripple runs
-## over it, as over the screens. Built facing +Z, its back to the wall at z 0,
+## the tube. At psychosis 40+ (and at the hero's glitch) a ripple of static runs
+## over it, as over the screens (task 57; was violet). Built facing +Z, its back to the wall at z 0,
 ## its middle at its origin's height.
 ##
 ## Rules §8н.4 (task 19): the neon's flicker off (`light/flicker` 0, the
@@ -32,7 +32,7 @@ const STRETCHES := 8
 const BACKLIGHT := 1.05
 const POOL_ENERGY := 9.0
 const POOL_ANGLE := 58.0
-## A violet ripple at 40+ every this many seconds (40+, 70+), this long; at the
+## A ripple of static at 40+ every this many seconds (40+, 70+), this long; at the
 ## hero's glitch this long.
 const RIPPLE_EVERY: Array[Vector2] = [Vector2.ZERO, Vector2(2.0, 5.0), Vector2(0.8, 2.2)]
 const RIPPLE_SEC := 0.18
@@ -41,18 +41,20 @@ const STEEL := Color(0.14, 0.15, 0.15)
 ## A dead stretch: dark glass.
 const DARK_GLASS := Color(0.05, 0.055, 0.065)
 
+const STATIC := preload("res://art/static_look.gd")
 const PICTURE_CODE := """
 shader_type spatial;
 render_mode cull_back, specular_schlick_ggx;
 uniform sampler2D picture : source_color, filter_linear_mipmap;
 uniform float backlight = 1.0;
 uniform float glitch = 0.0;
-uniform vec4 violet : source_color = vec4(0.66, 0.36, 1.0, 1.0);
+uniform vec4 glitch_tint : source_color = vec4(0.9, 0.93, 0.98, 1.0);
 uniform float seed = 0.0;
 float hash(float n) { return fract(sin(n + seed) * 43758.5453); }
+""" + STATIC.GLSL + """
 void fragment() {
 	vec2 uv = UV;
-	// A violet ripple: its lines torn aside.
+	// A ripple of static: its lines torn aside.
 	uv.x += (hash(floor(uv.y * 48.0) + floor(TIME * 30.0)) - 0.5) * 0.035 * glitch;
 	vec3 print = texture(picture, uv).rgb;
 	// The print's red stays muted under the light, as on paper: the stand's dull
@@ -62,7 +64,8 @@ void fragment() {
 	float grey = dot(print, vec3(0.3, 0.55, 0.15));
 	ALBEDO = print * 0.5;
 	ROUGHNESS = 0.55;
-	EMISSION = mix(shine * backlight, violet.rgb * grey * 1.6, 0.75 * glitch);
+	float grain = static_world(static_grain(FRAGCOORD.xy * (900.0 / VIEWPORT_SIZE.y) / 2.0, TIME, 1.0), 1.0);
+	EMISSION = mix(shine * backlight, glitch_tint.rgb * grain * (0.4 + 1.2 * grey), 0.75 * glitch);
 }
 """
 
@@ -154,7 +157,7 @@ func _build() -> void:
 	picture.shader = _picture_shader
 	picture.set_shader_parameter(&"picture", texture)
 	picture.set_shader_parameter(&"backlight", BACKLIGHT)
-	picture.set_shader_parameter(&"violet", Palette.GLITCH)
+	picture.set_shader_parameter(&"glitch_tint", Palette.GLITCH)
 	picture.set_shader_parameter(&"seed", float(seed % 89))
 	face.material_override = picture
 	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -252,8 +255,8 @@ func _process(delta: float) -> void:
 	picture.set_shader_parameter(&"glitch", 1.0 if _ripple_left > 0.0 else 0.0)
 
 
-## True while it shows a violet ripple.
-func is_violet() -> bool:
+## True while it shows a ripple of static.
+func is_glitched() -> bool:
 	return _ripple_left > 0.0
 
 

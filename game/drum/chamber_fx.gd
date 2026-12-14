@@ -4,12 +4,12 @@
 ## colour, the flame's uniforms a white-yellow heat). Task 23 coloured them in the
 ## signals' colours; §8яд.5в (task 25, below) took the hero's teal and the
 ## technics' amber out of every one: white, grey, steel and a white-yellow heat,
-## violet only the glitch's (VIOLET, its nodes in GLITCH_GROUP). TEAL and AMBER
+## the glitch's white only the glitch's (GLITCH, task 57; nodes in GLITCH_GROUP). TEAL and AMBER
 ## stay for the old drum's traces (preset -1, ModuleEffects).
 ##
 ##   «Импульс»  - shock(): the air bent along a ring past the wave's, dust() round the feet;
 ##   «Синтез»   - funnel(): sparks drawn to the core while it pulls; flash() and shock() at its blast;
-##   cursed     - jagged() violet discharges, the screen's tear (PsychosisLoop.tear);
+##   cursed     - jagged() white discharges of the glitch, the screen's tear (PsychosisLoop.tear);
 ##   «Помеха»   - radio_arcs(): broken arcs of interference running out along the cone, static over it;
 ##   «Керогаз»  - canister_burst() as it lands; flame_disc() (flame on noise) and flames() with smoke over its pool;
 ##   «Таран»    - swing(): the wet sheen of the swing, splash() off the wet floor;
@@ -19,12 +19,12 @@
 ## §8яд.5в (task 25, the author: «там вообще не должно быть бирюзового цвета героя
 ## или оранжевого»): every chamber's effect in the art bible's monochrome - white
 ## light and sparks, grey dust and smoke, dark steel, a white-yellow heat at most;
-## violet only the cursed one's. «Импульс» and «Синтез» game-developer2's
+## the glitch's only the cursed one's. «Импульс» and «Синтез» game-developer2's
 ## (4a7b866), the rest game-developer-3's.
 class_name ChamberFx
 extends RefCounted
 
-## QA's colours: violet under the hero's effects only in this group (a glitch's).
+## QA's colours: the glitch's under the hero's effects only in this group.
 const GLITCH_GROUP := &"glitch_fx"
 const AIR_SHOCK := preload("res://drum/fx/air_shock.gdshader")
 const FLAME_POOL := preload("res://drum/fx/flame_pool.gdshader")
@@ -36,7 +36,7 @@ const AMBER_CORE := Color(1.0, 0.7, 0.4)
 ## «Керогаз»'s spilt oil under its flame: dark and neutral (§8яд.5в: no amber
 ## brown), never a red of danger.
 const OIL := Color(0.085, 0.08, 0.075)
-const VIOLET := Palette.GLITCH
+const GLITCH := Palette.GLITCH
 const DUST := Color(0.55, 0.55, 0.56, 0.7)
 const SMOKE := Color(0.26, 0.26, 0.28, 0.55)
 const GLINT := Color(0.86, 0.87, 0.9, 0.8)

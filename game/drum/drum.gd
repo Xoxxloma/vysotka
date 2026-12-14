@@ -42,7 +42,7 @@ const OUT_MISFIRE := &"misfire"
 const OUT_SKIP := &"skip"
 ## Q of steps 2 and 3: the drum turned one chamber, nothing fired.
 const OUT_STEP := &"step"
-## The violet kind of a caption (psychosis' words: the breakdown, the ampoule).
+## The glitch's kind of a caption (the static's cold white) (psychosis' words: the breakdown, the ampoule).
 ## A shot's outcome before §8яу.1 (the cursed chamber's glitch): the art's
 ## "hero's glitch" still listens for it on Events.drum_fired, which no shot sends now.
 const OUT_GLITCH := &"glitch"

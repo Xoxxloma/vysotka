@@ -8,7 +8,7 @@
 ##   he stood - no pull).
 ## - SELF: «Панцирь» (plates on it: the next hits taken whole), «Стимулятор» (heals
 ##   the share of its health the hero's heals of his), «Ярость» (its blows harder a
-##   while; a violet glow - a glitch's).
+##   while; a white glow - a glitch's).
 ## - CONTROL (never takes the hero's control): «Помеха» (his drum jammed 3 s, as a
 ##   fixer's field, «ПОМЕХИ»), «Апперкот» (a shove), «Стриж» (it rams at him along
 ##   a red lane, as a loader).

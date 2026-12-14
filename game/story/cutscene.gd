@@ -6,7 +6,7 @@
 ## - "fade": the screen to dark "to" (0..1) over "sec" - "color" its colour
 ##   (§8х.5: the wake comes out of white; black without it);
 ## - "clip": actor "actor" (a name of `actors`) plays "clip" (its AnimationPlayer's);
-## - "glitch": the violet break-up of DeathNoise for "sec" - a plain fade with the
+## - "glitch": the break-up into static of DeathNoise for "sec" - a plain fade with the
 ##   setting «сбои экрана: выкл» (§8н.15б);
 ## - "call": the set's "call" (a Callable: a light changed, a figure's action)
 ##   at once, then "sec" (§8х.2, task 21). A skip leaves the rest uncalled.

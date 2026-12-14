@@ -8,10 +8,10 @@
 ##   (old power, torn out of the house), a double rim.
 ## §8яу.1 (task 50): no cursed chamber, no violet circle with a crack. §8яу.6: a
 ## «перепрошитый» (overclocked) augmentation's frame - `overclocked` - wears the
-## overclock's toothed violet ring round it (overclock_look.gd).
+## overclock's toothed ring of static round it (overclock_look.gd).
 ## Inside it the owner puts the symbol - an augmentation's icon (ChamberIcon, task
 ## 30: the cards and the chambers'), else the name. Teal is the hero's (his drum's
-## chambers), violet the overclock's; amber and red never - the house manager and
+## chambers), static the overclock's; amber and red never - the house manager and
 ## the enemies.
 ## The static draw_frame() serves any CanvasItem (the drum widget's chambers too).
 class_name CardFrame
@@ -39,7 +39,7 @@ var kind: StringName = UPGRADE:
 	set(value):
 		kind = value
 		queue_redraw()
-## §8яу.6: a «перепрошитый» augmentation's - its violet toothed ring round it.
+## §8яу.6: a «перепрошитый» augmentation's - its toothed ring of static round it.
 var overclocked: bool = false:
 	set(value):
 		overclocked = value

@@ -8,8 +8,8 @@
 ##   near; radial: far at its `point`), and a layer of fog, dust or rain over it moving faster.
 ## - Film: grain, a vignette, a flicker of the light; stronger from `dark_from` on (the dark half).
 ## - The catastrophe's panel (`glitch`): the frame torn in bands from its cut (the music's build
-##   broken off), its colours split with the glitch's violet (the bible: violet is the glitch's
-##   alone); on its `hit` (seconds in: the music's first big hit) a white flash, a shake, its sound.
+##   broken off), its colours split, its torn bands running with the glitch's black-and-white
+##   static (task 57; was violet: the bible - static is the glitch's alone); on its `hit` (seconds in: the music's first big hit) a white flash, a shake, its sound.
 ## - Its captions as subtitles at the bottom, word by word (REVEAL_CPS), no plate: cream
 ##   (PauseOverlay.PAPER) with a dark shadow, wrapped to CAPTION_WIDTH of the screen.
 ## - A hit in the sound on a cut (its panel's `sound`, `db`).
@@ -57,7 +57,7 @@ uniform float flicker = 0.03;
 uniform float vignette = 0.5;
 uniform float glitch = 0.0;
 uniform float flash = 0.0;
-uniform vec4 glitch_color : source_color = vec4(0.62, 0.3, 0.95, 1.0);
+uniform vec4 glitch_color : source_color = vec4(0.9, 0.93, 0.98, 1.0);
 uniform float lift = 1.0;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -89,7 +89,9 @@ void fragment() {
 	uv.x += (hash(vec2(band, tick)) - 0.5) * 0.14 * torn;
 	float split = 0.007 * glitch + 0.004 * torn;
 	vec3 col = vec3(texture(picture, uv + vec2(split, 0.0)).r, texture(picture, uv).g, texture(picture, uv - vec2(split, 0.0)).b);
-	col = mix(col, col * glitch_color.rgb * 1.6, torn * 0.6);
+	// Task 57: a torn band runs with black-and-white static (was tinted violet).
+	float speck = hash(floor(FRAGCOORD.xy / 2.0) + vec2(tick * 1.7, tick));
+	col = mix(col, glitch_color.rgb * speck, torn * 0.6);
 	// The layer over it, moving on its own.
 	vec2 s = UV * vec2(screen_aspect, 1.0);
 	if (layer == 1) {

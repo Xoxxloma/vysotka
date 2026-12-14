@@ -2,7 +2,8 @@
 ## wired (part 2). The rarity: the works' quality stamps, ОТК - one, two or three
 ## impressions by the card's name for the ordinary, the rare and the special one,
 ## white or grey, of no signal's colour (the author: «можно значком»; the lead's
-## [РЕШЕНИЕ]). The overclock: violet (the author: «да»), on the chamber's edge on the
+## [РЕШЕНИЕ]). The overclock: the glitch's static in a white contour (task 57; was
+## violet, the author's «да» of task 50), on the chamber's edge on the
 ## widget and on the choice's card - and a shape of its own besides the colour
 ## (art bible §2.6).
 extends TestCase
@@ -10,6 +11,7 @@ extends TestCase
 const STAMPS := preload("res://ui/rarity_stamps.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const COLOURS := "res://tests/qa/test_qa_colors.gd"
+const STATIC := preload("res://art/static_look.gd")
 const BASE := Vector2i(1600, 900)
 
 var _was_size: Vector2i = Vector2i.ZERO
@@ -56,7 +58,7 @@ func test_the_stamps_count_the_rarity() -> bool:
 	return true
 
 
-## §8яу.29: white or grey - no violet (the glitch's, the overclock's), gold (the
+## §8яу.29: white or grey - no static (the glitch's, the overclock's), no violet, gold (the
 ## three's), red (the enemies') or teal (the hero's); white reads on the card's dark,
 ## grey on the poster's cream band.
 func test_the_stamps_are_white_or_grey() -> bool:
@@ -86,19 +88,23 @@ func test_three_stamps_fit_by_the_name_on_a_card() -> bool:
 	return true
 
 
-## §8яу.6: the overclock's colour is violet - the glitch's and psychosis's.
-func test_the_overclock_is_violet() -> bool:
-	for color: Color in [OVERCLOCK.COLOR, OVERCLOCK.COLOR_PALE, OVERCLOCK.NOTE_COLOR]:
-		check_eq(_signal(color), &"violet", "the overclock's colour is violet: %s" % color)
+## §8яу.6, task 57: the overclock wears the glitch's and psychosis' look - static in a
+## steady white contour, its words a cold white.
+func test_the_overclock_is_static() -> bool:
+	check_eq(OVERCLOCK.COLOR, STATIC.KEY, "the overclock's edge is static")
+	for color: Color in [OVERCLOCK.COLOR_PALE, OVERCLOCK.NOTE_COLOR]:
+		check_eq(color, Palette.GLITCH_PALE, "its words and thin lines the static's cold white: %s" % color)
+		check_eq(_signal(color), &"", "no signal's hue: %s" % color)
 	var box := OVERCLOCK.card_box(null) as StyleBoxFlat
-	check_eq(_signal(box.border_color), &"violet", "the overclocked card's rim is violet")
+	check_eq(box.border_color, STATIC.KEY, "the overclocked card's rim is static")
 	check(box.border_width_left >= 2, "a rim to read: %d px" % box.border_width_left)
 	var button := Button.new()
 	add_node(button)
 	OVERCLOCK.style_card(button)
+	check(STATIC.wears(button), "the card's canvas turns its key into static")
 	for state: StringName in [&"normal", &"hover", &"pressed"]:
 		var rim := button.get_theme_stylebox(state) as StyleBoxFlat
-		check(rim != null and _signal(rim.border_color) == &"violet", "the card rimmed violet when %s" % state)
+		check(rim != null and rim.border_color == STATIC.KEY, "the card rimmed with static when %s" % state)
 	return true
 
 

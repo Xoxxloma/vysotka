@@ -7,8 +7,9 @@
 ##     (phantom_scenes; Phantom);
 ##   - the screen's glitches: none below 40, light at 40-69 (thin stripes, the
 ##     HUD trembling), stronger at 70 and over;
-##   - the breakdown at 100: `psychosis/breakdown_sec` of a violet fill at half
-##     over the world, under the HUD, the phantoms glowing no more; psychosis
+##   - the breakdown at 100: `psychosis/breakdown_sec` of a fill of static at
+##     half over the world (calmer than the HUD's: StaticLook.breakdown_material;
+##     task 57, was violet), under the HUD, the phantoms glowing no more; psychosis
 ##     `psychosis/breakdown_after` after it;
 ##   - the scrap of a room cleared at 40+ times `scrap/psychosis_40`, at 70+
 ##     `scrap/psychosis_70` (scrap_scale, by psychosis as it is cleared).
@@ -92,16 +93,18 @@ const STRIPE_ALPHA: Array[float] = [0.0, 0.35, 0.5]
 const JITTER_PX: Array[float] = [0.0, 3.0, 8.0]
 const STRIPES_MAX := 8
 ## Rules §8н.15б (task 19): with the screen's glitches off (the settings'
-## `psychosis/screen_glitch` 0) the breakdown is a still violet frame round the
-## screen's edge instead of the fill - the player knows the phantoms glow no
-## more; weak (0.5) - the fill half as strong.
+## `psychosis/screen_glitch` 0) the breakdown is a still frame round the screen's
+## edge instead of the fill (the static's steady white, task 57: no grain, no
+## flicker) - the player knows the phantoms glow no more; weak (0.5) - the fill
+## half as strong. The stripes of a burst are static too (the HUD's).
 const FRAME_WIDTH := 10
 const FRAME_ALPHA := 0.85
 ## Rules §8яб.3, §8яб.8 (task 23, game-developer2's): a discharge over the whole
 ## screen (ModuleEffects.discharge_screen - the cursed shot's before §8яу.1) tears
 ## the screen this long - a burst of the strong glitch's torn stripes; with the
-## screen's glitches off, the still violet frame as long instead (no flicker).
+## screen's glitches off, the still white frame as long instead (no flicker).
 const TEAR_SEC := 0.35
+const STATIC := preload("res://art/static_look.gd")
 
 var _controller: DrumController
 var _rng := RandomNumberGenerator.new()
@@ -133,7 +136,8 @@ func _ready() -> void:
 	add_child(_layer)
 	_fill = ColorRect.new()
 	_fill.name = "Breakdown"
-	_fill.color = Color(Palette.GLITCH, FILL_ALPHA)
+	_fill.color = Color(STATIC.KEY, FILL_ALPHA)
+	_fill.material = STATIC.breakdown_material()
 	_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fill.visible = false
@@ -154,6 +158,7 @@ func _ready() -> void:
 		stripe.name = "Stripe%d" % i
 		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stripe.visible = false
+		stripe.material = STATIC.ui_material()
 		_layer.add_child(stripe)
 		_stripes.append(stripe)
 	_look_rng.randomize()
@@ -279,7 +284,7 @@ func breakdowns() -> int:
 	return _breakdowns
 
 
-## The violet fill of the breakdown over the world.
+## The breakdown's fill of static over the world.
 func get_fill() -> ColorRect:
 	return _fill
 
@@ -293,7 +298,7 @@ func get_frame() -> Panel:
 ## knob (up to 1), or the frame when the knob is 0.
 func _show_breakdown(on: bool) -> void:
 	var knob := maxf(tune(&"psychosis/screen_glitch"), 0.0)
-	_fill.color = Color(Palette.GLITCH, FILL_ALPHA * minf(knob, 1.0))
+	_fill.color = Color(STATIC.KEY, FILL_ALPHA * minf(knob, 1.0))
 	_fill.visible = on and knob > 0.0
 	_frame.visible = on and knob <= 0.0
 
@@ -330,7 +335,7 @@ func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
 
 ## Rules §8яб.3: a discharge's tear of the screen (ModuleEffects.discharge_screen),
 ## `seconds` long - the strong burst's torn stripes at the glitches' strength; with them off
-## (`psychosis/screen_glitch` 0), the still violet frame round the edge.
+## (`psychosis/screen_glitch` 0), the still white frame round the edge.
 func tear(seconds: float = TEAR_SEC) -> void:
 	if strength() > 0.0:
 		_start_burst(2)
@@ -427,8 +432,9 @@ func _start_burst(level: int) -> void:
 		var shift := _look_rng.randf_range(-0.1, 0.1) * screen.x * float(level - 1)
 		stripe.position = Vector2(shift, _look_rng.randf_range(0.0, screen.y - height))
 		stripe.size = Vector2(screen.x, height)
-		var hue := Palette.GLITCH if _look_rng.randf() < 0.6 else Palette.GLITCH_PALE
-		stripe.color = Color(hue, clampf(STRIPE_ALPHA[level] * power, 0.0, 1.0))
+		# Task 57: a stripe of static (was violet or pale violet), dimmer or brighter.
+		var light := 1.0 if _look_rng.randf() < 0.6 else 0.7
+		stripe.color = Color(STATIC.KEY * light, clampf(STRIPE_ALPHA[level] * power, 0.0, 1.0))
 
 
 func _end_burst() -> void:

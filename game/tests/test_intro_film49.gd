@@ -86,7 +86,7 @@ func test_the_catastrophe_torn_flashed_and_shaken() -> bool:
 	_to(comic, at + 0.05)
 	var look := _look(comic)
 	check(float(look.get_shader_parameter(&"glitch")) > 0.1 and float(look.get_shader_parameter(&"flash")) == 0.0, "Г.6, the catastrophe: torn from its cut, in the music's silence")
-	check((look.get_shader_parameter(&"glitch_color") as Color).is_equal_approx(Palette.GLITCH), "its violet the glitch's (the bible)")
+	check((look.get_shader_parameter(&"glitch_color") as Color).is_equal_approx(Palette.GLITCH), "its glitch's colour the glitch's (the bible; task 57: white)")
 	var hit := at + float(book.film["panels"][CATASTROPHE].get("hit", 0.0))
 	check_near(hit, FIRST_HIT, "its hit on the music's first big hit", 0.05)
 	_to(comic, hit + 0.05)

@@ -13,7 +13,7 @@
 ##   (red on the floor is an enemy's telegraph).
 ## Each sign and poster lights the wall about it with a short light, no
 ## shadow, too short to reach the floor (amber lives on the walls, art bible
-## §2.7). On psychosis 40+ half of them (by their place) break into violet
+## §2.7). On psychosis 40+ half of them (by their place) break into static
 ## ripples now and then; at the hero's glitch all of them at once (NeonGlow).
 ##
 ## The first look was game-developer2's (4194d5f); the tubes, the halo, the
@@ -109,21 +109,23 @@ const GLYPHS: Dictionary = {
 }
 ## Two lines of a sign (a "\n" in its text): the second this far under the first.
 const SIGN_LINE := 0.8
+const STATIC := preload("res://art/static_look.gd")
 const POSTER_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
 uniform vec4 tint : source_color = vec4(0.82, 0.9, 1.0, 1.0);
-uniform vec4 glitch_tint : source_color = vec4(0.66, 0.36, 1.0, 1.0);
-uniform float violet = 0.0;
+uniform vec4 glitch_tint : source_color = vec4(0.9, 0.93, 0.98, 1.0);
+uniform float glitched = 0.0;
 uniform float seed = 0.0;
 uniform float glow = 2.0;
 float ring(vec2 p, float r, float w) { return smoothstep(w, 0.0, abs(length(p) - r)); }
 float hash(float n) { return fract(sin(n) * 43758.5453); }
+""" + STATIC.GLSL + """
 void fragment() {
 	vec2 uv = UV;
 	float t = TIME + seed * 7.0;
 	float torn = step(0.93, hash(floor(t * 3.0) + seed)) * step(0.6, hash(floor(uv.y * 24.0) + floor(t * 20.0)));
-	uv.x += torn * 0.05 + violet * 0.03 * sin(uv.y * 80.0 + t * 30.0);
+	uv.x += torn * 0.05 + glitched * 0.03 * sin(uv.y * 80.0 + t * 30.0);
 	vec2 e = (uv - vec2(0.5, 0.3)) * vec2(1.0, 1.36);
 	float angle = atan(e.y, e.x);
 	float rays = smoothstep(0.82, 1.0, cos(angle * 12.0)) * step(0.11, length(e)) * step(length(e), 0.19);
@@ -135,7 +137,9 @@ void fragment() {
 	float frame = 1.0 - step(0.02, uv.x) * step(uv.x, 0.98) * step(0.02, uv.y) * step(uv.y, 0.98);
 	float scan = 0.72 + 0.28 * sin(uv.y * 240.0 - t * 6.0);
 	float flicker = 0.82 + 0.18 * step(0.4, hash(floor(t * 13.0) + seed));
-	vec3 colour = mix(tint.rgb, glitch_tint.rgb, violet);
+	// Task 57: the glitch is static (black-and-white grain), not violet.
+	float grain = static_world(static_grain(FRAGCOORD.xy * (900.0 / VIEWPORT_SIZE.y) / 2.0, TIME, 1.0), 1.0);
+	vec3 colour = mix(tint.rgb, glitch_tint.rgb * grain, glitched);
 	ALBEDO = colour * (picture * 0.9 + frame * 0.6 + 0.06) * scan * flicker * glow;
 }
 """

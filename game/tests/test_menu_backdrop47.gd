@@ -101,7 +101,8 @@ func test_the_ripple_only_with_the_screen_glitches() -> bool:
 
 
 ## Art bible §2: the art (as the game loads it, the file the import takes) and the
-## shader's own tints wear no signal: no teal, red or violet, no allies' gold.
+## shader's own tints wear no signal: no teal, red or violet (task 57: violet nobody's,
+## the ripple static), no allies' gold.
 func test_the_art_wears_no_signal() -> bool:
 	var image := Image.new()
 	check_eq(image.load_png_from_buffer(FileAccess.get_file_as_bytes(Backdrop.ART)), OK, "control: the art read")

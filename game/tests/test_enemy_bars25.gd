@@ -132,8 +132,9 @@ func test_red_dim_when_full_and_the_white_trail() -> bool:
 	return true
 
 
-## A phantom's bar violet while it glows; red as it stops (a breakdown).
-func test_a_phantom_s_bar_is_violet_while_it_glows() -> bool:
+## A phantom's bar the glitch's white while it glows (task 57; was violet); red as it
+## stops (a breakdown).
+func test_a_phantom_s_bar_is_the_glitch_s_while_it_glows() -> bool:
 	_begin()
 	var phantom := Phantom.scene(false).instantiate() as Enemy
 	phantom.setup(null, null)
@@ -146,7 +147,7 @@ func test_a_phantom_s_bar_is_violet_while_it_glows() -> bool:
 	if bar == null or glow == null:
 		return true
 	check(glow.is_glowing(), "control: it glows")
-	check_eq(bar.shown()["color"], Palette.GLITCH, "section 10: a phantom's violet")
+	check_eq(bar.shown()["color"], Palette.GLITCH, "section 10: a phantom's - the glitch's white")
 	glow.set_process(false)
 	glow.call(&"_show", false)
 	await frames(2)

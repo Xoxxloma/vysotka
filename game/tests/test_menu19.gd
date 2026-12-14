@@ -513,7 +513,7 @@ func test_the_breakdowns_screen_by_the_glitches() -> bool:
 	check_near(loop.get_fill().color.a, PsychosisLoop.FILL_ALPHA * 0.5, "§8н.15а weak: half as strong")
 	Settings.set_glitches(Settings.GLITCH_OFF)
 	loop.call(&"_show_breakdown", true)
-	check(not loop.get_fill().visible and loop.get_frame().visible, "§8н.15б off: the still violet frame")
+	check(not loop.get_fill().visible and loop.get_frame().visible, "§8н.15б off: the still white frame")
 	loop.call(&"_show_breakdown", false)
 	check(not loop.get_fill().visible and not loop.get_frame().visible, "the breakdown over: nothing")
 	return true

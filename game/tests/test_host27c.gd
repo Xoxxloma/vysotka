@@ -166,7 +166,7 @@ func test_the_icon_lies_only_while_an_antenna_stands() -> bool:
 	await physics_frames(2)
 	check(copy.state == HostCopy.State.WARN, "control: its warning")
 	check(copy.lie.is_empty() and copy.lies_told == 1, "§8яе.4 switched to the truth")
-	check_eq(copy.mark().get("color"), Palette.GLITCH, "with a glitch's violet")
+	check_eq(copy.mark().get("color"), Palette.GLITCH, "with a glitch's white (task 57)")
 	check_eq(String(copy.shot.get("module")), "wave", "the red form true: «Импульс»")
 	for i in 60:
 		if not copy.fired.is_empty():

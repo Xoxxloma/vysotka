@@ -370,19 +370,21 @@ func test_psychosis_bar_scale_and_marks() -> bool:
 	return true
 
 
-func test_psychosis_bar_colour_tells_the_glitch_tier() -> bool:
+## Task 57: the tier is told by the static's grain (harsher and faster as psychosis
+## grows), its fill the static at every height (was a violet's shade a tier).
+func test_psychosis_bar_static_tells_the_glitch_tier() -> bool:
+	var static_look := preload("res://art/static_look.gd")
 	var controller := _fight()
 	var bar := _bar(controller)
-	var low := bar.get_fill().color
+	controller.add_psychosis(39.0 - controller.psychosis_total())
+	var low: float = static_look.power()
+	check_eq(bar.get_fill().color, static_look.KEY, "39: the static")
+	controller.add_psychosis(1.0)
+	var mid: float = static_look.power()
+	check(mid > low, "40 makes the grain harsher: %.2f > %.2f" % [mid, low])
 	controller.add_psychosis(30.0)
-	check_eq(bar.get_fill().color, low, "39 is still the calm colour")
-	controller.add_psychosis(1.0)
-	var mid := bar.get_fill().color
-	check(mid != low, "40 changes the colour")
-	controller.add_psychosis(29.0)
-	check_eq(bar.get_fill().color, mid, "69 is still the middle colour")
-	controller.add_psychosis(1.0)
-	check(bar.get_fill().color != mid and bar.get_fill().color != low, "70 changes it again")
+	check(static_look.power() > mid, "70 harsher again")
+	check_eq(bar.get_fill().color, static_look.KEY, "70: still the static, no colour of its own")
 	_reset_knobs()
 	return true
 

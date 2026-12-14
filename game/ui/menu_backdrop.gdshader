@@ -2,7 +2,7 @@
 // the holograms' neon hums and now and then fails (each its own rhythm), windows
 // and lamps go out and on, the searchlights' beams sway about their feet, two
 // layers of thin slanted rain, three of drifting fog, drones' lights, a slow
-// push of the camera and, rarely, a short violet ripple. Everything a function of
+// push of the camera and, rarely, a short ripple of static (task 57; was violet). Everything a function of
 // `t` (ui/menu_backdrop.gd's clock): no loop point. The masks: tools/art/menu_keyart.py.
 shader_type canvas_item;
 
@@ -109,7 +109,7 @@ void fragment() {
 	float zoom = zoom_base + zoom_amount * (0.5 - 0.5 * cos(TAU_ * t / zoom_period));
 	vec2 uv = (UV - 0.5) / zoom + 0.5;
 	uv.x += drift * sin(TAU_ * t / (zoom_period * 1.37));
-	// The ripple: a short violet wave across the picture.
+	// The ripple: a short wave of static across the picture.
 	float wave = ripple_strength * step(0.0, ripple_age) * (1.0 - smoothstep(0.0, ripple_sec, ripple_age));
 	uv.x += wave * 0.0012 * sin(uv.y * 160.0 + t * 55.0);
 	vec3 col = texture(TEXTURE, uv).rgb;
@@ -160,7 +160,8 @@ void fragment() {
 	vec2 a2 = mix(vec2(-0.04, 0.41), vec2(1.04, 0.36), k2) * art_size;
 	drone += light_dot(px, a1, 1.8, 6.0) * strobe + light_dot(px, a2, 1.6, 5.0) * strobe * 0.8;
 	col += drone_tint * drone * 0.55;
-	// The ripple's violet.
-	col = mix(col, col * vec3(0.88, 0.76, 1.12) + vec3(0.04, 0.0, 0.07), wave * 0.4);
+	// The ripple's static: the picture's light in black-and-white grain (task 57).
+	float speck = hash(floor(FRAGCOORD.xy / 2.0) + vec2(floor(TIME * 26.0), 0.0));
+	col = mix(col, vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))) * (0.55 + 0.9 * speck), wave * 0.4);
 	COLOR = vec4(col, 1.0);
 }

@@ -5,7 +5,7 @@
 ## (ChamberChoiceScreen) and the reorder (ChamberReorderScreen). An active one a
 ## teal disc rimmed teal, a passive one a hexagon, an empty one a smaller dark disc,
 ## its icon over it; the one under the hammer its halo; a
-## «перепрошитый» one (§8яу.6) the overclock's violet toothed edge. Its colours
+## «перепрошитый» one (§8яу.6) the overclock's toothed edge of static. Its colours
 ## DrumWidget's DIAL_*, its rims and halo scaled from the dial's chamber of
 ## DIAL_RADIUS. The category is its card's (§8як.8), not the drum's. §8яу.1: no
 ## cursed chamber, no lock.

@@ -158,7 +158,7 @@ const WALL_SHORT := 0.4
 const GROUP_REACH := 2.5
 ## The hero's effects (AudioDirector: «Синтез»'s blast).
 const GROUP := &"module_effects"
-## The screen's violet flash of a discharge (CursedFlash joins it).
+## The screen's flash of static of a discharge (CursedFlash joins it).
 const SCREEN_FLASH := &"screen_flash"
 ## Task 46 T4: the thrown modules and the aim's marker (drum/module_throws.gd).
 const THROWS := preload("res://drum/module_throws.gd")
@@ -441,7 +441,7 @@ func _cast_module(id: StringName) -> void:
 
 
 ## Rules §8яб.3 (§8яу.18-19: «Срыв по заказу», «Белый шум»): every enemy on
-## screen struck by a violet discharge, `damage` tagged `tag` (drum/screen_discharge.gd).
+## screen struck by a white discharge of the glitch, `damage` tagged `tag` (drum/screen_discharge.gd).
 func discharge_screen(damage: float, tag: StringName) -> void:
 	DISCHARGE.strike(self, damage, tag)
 

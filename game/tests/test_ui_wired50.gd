@@ -1,8 +1,8 @@
 ## Task 50, part 2 (rules §8яу.6, §8яу.29; the author's names, task 50 «Имена»): the
 ## interface's marks on the game's own screens. A «перепрошитый» (overclocked)
-## augmentation: its card rimmed violet with the overclock's toothed ring round its
+## augmentation: its card rimmed with static (task 57; was violet) with the overclock's toothed ring round its
 ## frame and «перепрошит: +10 психоза за выстрел» (a passive one's «… за осечку»)
-## under it; its chamber's violet edge on the drum widget, over the hero when it is
+## under it; its chamber's edge of static on the drum widget, over the hero when it is
 ## next (the lead's R-90: an active one, or a passive one whose misfire costs
 ## psychosis), on the pause's «Прокачка». An upgrade's rarity: under its name the
 ## OTK stamps (one, two, three) and the word («отлаженная», «эталонная»; the
@@ -106,26 +106,27 @@ func _augment(id: StringName, overclocked: bool) -> Dictionary:
 		"line": ModuleDb.augment_line(id), "overclocked": overclocked}
 
 
-## §8яу.6: a «перепрошитый» augmentation's card - violet rim, the toothed ring
+## §8яу.6: a «перепрошитый» augmentation's card - a rim of static (task 57), the toothed ring
 ## round its frame, its price under it (a passive one's for its misfire); a plain
 ## one none of it.
-func test_an_overclocked_card_is_violet_and_says_its_price() -> bool:
+func test_an_overclocked_card_is_static_and_says_its_price() -> bool:
 	for row: Array in [[&"chain", WORDS[&"OVERCLOCK_TAG_SHOT"]], [&"kinetic", WORDS[&"OVERCLOCK_TAG_MISFIRE"]]]:
 		var hot := add_node(CardChoiceScreen.card_view(_augment(row[0], true), 0)) as Button
 		var rim := hot.get_theme_stylebox(&"normal") as StyleBoxFlat
-		check(rim != null and _signal(rim.border_color) == &"violet" and rim.border_width_left >= 2, "%s: the card rimmed violet" % row[0])
+		check(rim != null and rim.border_color == preload("res://art/static_look.gd").KEY and rim.border_width_left >= 2, "%s: the card rimmed with static" % row[0])
+		check(preload("res://art/static_look.gd").wears(hot), "%s: its canvas turns the key into static" % row[0])
 		var frame := hot.find_child("Frame", true, false) as CardFrame
 		check(frame != null and frame.overclocked, "%s: the toothed ring round its frame" % row[0])
 		var tag := hot.find_child("Overclock", true, false) as Label
 		check(tag != null and tag.visible and tag.text == CardChoiceScreen.typeset(row[1]), "%s: «%s» under it: %s" % [row[0], row[1], tag.text if tag != null else "none"])
 		if tag != null:
-			check_eq(_signal(tag.get_theme_color(&"font_color")), &"violet", "%s: its price in violet" % row[0])
+			check_eq(tag.get_theme_color(&"font_color"), Palette.GLITCH_PALE, "%s: its price in the static's cold white" % row[0])
 		var plain := add_node(CardChoiceScreen.card_view(_augment(row[0], false), 1)) as Button
 		check(plain.find_child("Overclock", true, false) == null, "%s plain: no price" % row[0])
 		var frame_plain := plain.find_child("Frame", true, false) as CardFrame
 		check(frame_plain != null and not frame_plain.overclocked, "%s plain: no ring" % row[0])
 		var box := plain.get_theme_stylebox(&"normal") as StyleBoxFlat
-		check(box == null or _signal(box.border_color) != &"violet", "%s plain: no violet rim" % row[0])
+		check(box == null or box.border_color != preload("res://art/static_look.gd").KEY, "%s plain: no rim of static" % row[0])
 	return true
 
 
@@ -234,7 +235,7 @@ func test_the_widget_and_the_mark_edge_an_overclocked_chamber() -> bool:
 	if mark != null:
 		check(bool(mark.shown.get("edge", false)), "the mark over him shows it: %s" % [mark.shown])
 		var ring := mark.get_node_or_null(^"Overclock") as Sprite3D
-		check(ring != null and ring.visible and _signal(ring.modulate) == &"violet", "its ring violet")
+		check(ring != null and ring.visible and ring.material_override == preload("res://art/static_look.gd").picture_material(ring.texture), "its ring in the world's static")
 		drum.drum.hammer = 3
 		await frames(2)
 		check(not bool(mark.shown.get("edge", true)) and not ring.visible, "a plain chamber next: no ring")
@@ -250,7 +251,7 @@ func _hero_of(_drum_of: DrumController) -> Node3D:
 
 ## The pause's «Прокачка»: each card its stamps (a card without rarity none,
 ## §8яу.26), the one in focus its row under its name; a «перепрошитый» chamber its
-## violet edge; no chamber's name broken mid-word («Гиперболоид»). The styles'
+## edge of static; no chamber's name broken mid-word («Гиперболоид»). The styles'
 ## paths keep within the screen with the longest name.
 func test_the_build_shows_rarity_and_the_overclock() -> bool:
 	var drum := _drum([[&"chain", true], [&"rail", false]])

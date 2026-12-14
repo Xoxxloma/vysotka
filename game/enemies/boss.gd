@@ -17,7 +17,7 @@
 ## than the end of the first turn of phase 2 (rules §8в.16г: with the loop a
 ## turn takes up to 1300, and phase 2 was gone). Phase 3: a turn of
 ## `boss/switch_sec_3_min`-`_max`, her first blow `boss/after_change_3` after a
-## change at the soonest. Before a change, the violet glitch of psychosis, on
+## change at the soonest. Before a change, the glitch of psychosis (its static), on
 ## her body alone: for `boss/glitch_sec_<phase>` she is stunned and takes
 ## `boss/glitch_damage` times the damage. A stun of the hero's drum does not
 ## stun her: it takes `boss/stun_cut` off the time to her next change, once a
@@ -474,7 +474,7 @@ func _ready() -> void:
 		_body_material = (mesh.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() if mesh.mesh.surface_get_material(0) != null else StandardMaterial3D.new()
 		mesh.material_override = _body_material
 		# After a hit flash Enemy puts back the material it found at its _ready:
-		# hers, so her paint (and the glitch's violet) stays.
+		# hers, so her paint (and the glitch's static) stays.
 		_normal_material = _body_material
 	_word = Label3D.new()
 	_word.name = "Word"
@@ -912,7 +912,7 @@ func _glitch(reason: StringName, to: StringName = &"") -> void:
 	glitch_started.emit()
 
 
-## Violet on her body alone in the glitch (§7а.3), the enemy's red else.
+## The glitch's white on her body alone in the glitch (§7а.3; task 57, was violet), the enemy's red else.
 func _paint(glitching: bool) -> void:
 	if _body_material != null:
 		_body_material.emission_enabled = true
@@ -1826,9 +1826,9 @@ const VOICES: Dictionary[StringName, StringName] = {
 const SHIELD_META := &"boss_shield"
 const LEAVING_META := &"boss_leaving"
 const SPARK_SIZE := 0.07
-## The violet over the model in the glitch: her body still seen through it.
-## The violet over the model in the glitch flickers between these (the lead's
-## viewer: stronger, the drum and its faces went one violet blot).
+## The static over the model in the glitch: her body still seen through it.
+## The static over the model in the glitch flickers between these (the lead's
+## viewer: stronger, the drum and its faces went one blot).
 const GLITCH_ALPHA := 0.2
 const GLITCH_FLICKER := 0.1
 const PLACE_BELT := Vector3(-0.75, 1.1, 0.0)

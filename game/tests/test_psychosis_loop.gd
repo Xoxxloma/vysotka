@@ -1,7 +1,7 @@
 ## Psychosis in the drum's loop (task 10, rules §8в.12, §8в.16в): phantoms by
 ## psychosis as a wave comes (1-2 at 40-69, 3-4 at 70+, one a shooter at 0.5),
-## a real enemy glowing violet, not glowing in a breakdown; the breakdown at 100
-## (5 s, the violet fill at half under the HUD, psychosis 70 after); the
+## a real enemy wearing the static (task 57; was a violet glow), not glowing in a breakdown; the breakdown at 100
+## (5 s, the fill of static at half under the HUD, psychosis 70 after); the
 ## screen's glitches by level; no bonus; the rest's half, nothing before the
 ## boss, 0 after her; the scrap x1.25 / x1.5 (§8яу.10); the drum silent in a
 ## breakdown (§8яу.9); the scale's signs. The rig as Stage.add_drum lays it.
@@ -114,7 +114,7 @@ func test_no_phantoms_out_of_the_loop() -> bool:
 	return true
 
 
-func test_a_phantom_is_an_enemy_glowing_violet_but_in_the_breakdown() -> bool:
+func test_a_phantom_is_an_enemy_in_static_but_in_the_breakdown() -> bool:
 	_stage()
 	for path: String in [Phantom.SCENE_CREEP, Phantom.SCENE_SHOOTER]:
 		var enemy := (load(path) as PackedScene).instantiate() as Enemy
@@ -135,7 +135,7 @@ func test_a_phantom_is_an_enemy_glowing_violet_but_in_the_breakdown() -> bool:
 			check_eq(rims.size(), own.size(), "a rim over each mesh of the model")
 			check(rims.all(func(rim: MeshInstance3D) -> bool: return rim.skin != null or rim.mesh != null), "skinned as the model")
 		var glow := rims[0].material_override as ShaderMaterial if not rims.is_empty() else null
-		check(glow != null and glow.get_shader_parameter(&"glow") == Palette.GLITCH, "violet: psychosis' colour")
+		check(glow != null and glow == preload("res://art/static_look.gd").phantom_material(), "task 57: psychosis' static")
 		enemy.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, _player))
 		check_near(enemy.health.max_hp - enemy.health.hp, 5.0, "takes damage", 0.01)
 	var one := _player.get_tree().get_nodes_in_group(Phantom.GROUP)[0] as Phantom
@@ -163,8 +163,8 @@ func test_the_breakdown_at_100() -> bool:
 	check(not _psychosis.is_breaking(), "99: not yet")
 	_controller.add_psychosis(5.0, false)
 	check(_psychosis.is_breaking() and started[0] == 1, "§8в.12 at 100 the breakdown")
-	check(_psychosis.get_fill().visible, "the violet fill")
-	check_eq(_psychosis.get_fill().color, Color(Palette.GLITCH, 0.5), "§8в.12 violet at half")
+	check(_psychosis.get_fill().visible, "the fill of static")
+	check_eq(_psychosis.get_fill().color, Color(preload("res://art/static_look.gd").KEY, 0.5), "§8в.12 static at half (task 57)")
 	var layer := _psychosis.get_fill().get_parent() as CanvasLayer
 	check(layer != null and layer.layer < 50, "§8в.12 over the world, under the HUD (RunOverlay 50): %d" % (layer.layer if layer != null else -1))
 	_controller.add_psychosis(10.0, false)

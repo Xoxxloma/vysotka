@@ -615,7 +615,7 @@ func _on_card_chosen(_index: int, id: StringName) -> void:
 func _on_augment_offered(ids: Array[StringName]) -> void:
 	var shown: Array[Dictionary] = []
 	var trophies := false
-	# §8яу.5-6 (task 50): the cards drawn «перепрошитыми» - violet.
+	# §8яу.5-6 (task 50): the cards drawn «перепрошитыми» - rimmed with static.
 	var hot: Array[StringName] = _director.offered_overclocked() if _director != null else ([] as Array[StringName])
 	for id in ids:
 		var def := ModuleDb.get_def(id)

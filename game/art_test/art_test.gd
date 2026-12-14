@@ -286,7 +286,7 @@ func set_highlight(mode: StringName) -> bool:
 	return true
 
 
-## The hero's drum glitched: every monitor of the room runs a violet ripple.
+## The hero's drum glitched: every monitor of the room runs a ripple of static.
 func glitch_monitors() -> void:
 	get_tree().call_group(ArtMonitor.GROUP, &"glitch")
 

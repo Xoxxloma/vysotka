@@ -50,7 +50,7 @@ func test_a_beacon_by_each_hazard_and_no_light() -> bool:
 
 
 ## Art bible §2 (the lead after 4194d5f): at the hero's glitch the room's
-## screens ripple violet - the Housekeeper's LED boards (§8е.1) now.
+## screens ripple with static (task 57; was violet) - the Housekeeper's LED boards (§8е.1) now.
 func test_the_housekeepers_boards_ripple_at_the_heros_glitch() -> bool:
 	var arena := Arena.new()
 	arena.layout = RoomTemplates.make(&"corridor_l", false)
@@ -79,7 +79,7 @@ func test_the_ventilation_cables_and_beacons_only() -> bool:
 	return true
 
 
-func test_psychosis_ripples_half_of_them_violet() -> bool:
+func test_psychosis_ripples_half_of_them_with_static() -> bool:
 	var glitching := 0
 	var steady := 0
 	for seed in 8:
@@ -88,14 +88,14 @@ func test_psychosis_ripples_half_of_them_violet() -> bool:
 		var seen := false
 		for i in 120:
 			sign.advance(0.1, 0)
-			seen = seen or sign.is_violet()
-		check(not seen, "below 40: never violet")
+			seen = seen or sign.is_glitched()
+		check(not seen, "below 40: never a glitch")
 		for i in 200:
 			sign.advance(0.1, 1)
-			seen = seen or sign.is_violet()
+			seen = seen or sign.is_glitched()
 		if sign.glitches():
 			glitching += 1
-			check(seen, "§8г.19 at 40+ it ripples violet")
+			check(seen, "§8г.19 at 40+ it ripples with static")
 		else:
 			steady += 1
 			check(not seen, "the other half stays")
@@ -104,7 +104,7 @@ func test_psychosis_ripples_half_of_them_violet() -> bool:
 	add_node(poster)
 	for i in 200:
 		poster.advance(0.1, 2)
-		if poster.is_violet():
-			check(is_equal_approx(float(poster.picture.get_shader_parameter(&"violet")), 1.0), "the poster's picture goes violet")
+		if poster.is_glitched():
+			check(is_equal_approx(float(poster.picture.get_shader_parameter(&"glitched")), 1.0), "the poster's picture goes to static")
 			break
 	return true

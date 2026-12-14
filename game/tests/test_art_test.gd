@@ -351,7 +351,7 @@ func test_the_monitor_turns_its_pictures_and_a_glitch_ripples_it() -> bool:
 		check_near(screen.call(&"noise_amount"), 0.0, "which passes")
 	check_near(screen.call(&"glitch_amount"), 0.0, "no ripple without a glitch")
 	scene.call(&"glitch_monitors")
-	check_near(screen.call(&"glitch_amount"), 1.0, "G: every monitor goes violet")
+	check_near(screen.call(&"glitch_amount"), 1.0, "G: every monitor ripples with static")
 	screen.call(&"advance", ArtMonitor.GLITCH_SEC * 0.5)
 	check(screen.call(&"glitch_amount") > 0.3, "for a moment")
 	screen.call(&"advance", ArtMonitor.GLITCH_SEC)

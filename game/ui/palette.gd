@@ -3,8 +3,11 @@
 ## so the world, the characters and the interface cannot drift apart.
 ##
 ## Red is the enemies and danger only, muted teal the hero only (his body, his
-## marks, his effects, the chambers of his drum), violet the glitch and
-## psychosis only. Nothing else wears these three. Gold (ALLY's ochre) is ours
+## marks, his effects, the chambers of his drum). The glitch and psychosis wear
+## static - running black-and-white grain in a steady thin white contour (task
+## 57, the author's variant D; art/static_look.gd), its lines and words a steady
+## cold white (GLITCH*). Nothing else wears red, teal or static; violet nobody
+## (it was psychosis' till 14 December 2026: «выбивается из общей палитры»). Gold (ALLY's ochre) is ours
 ## - the allies' (art bible §2, from 4 December); the elite is more red, no colour
 ## of its own. Everything else that needs a colour takes a neutral one: orange,
 ## pale yellow, green, white or grey. The world is cold grey-blue, and its floor
@@ -28,11 +31,15 @@ const CREEP := Color(0.6, 0.08, 0.07)
 const BRUTE := Color(0.34, 0.04, 0.05)
 const SUPPORT := Color(0.66, 0.24, 0.22)
 
-# --- the glitch and psychosis: violet ---------------------------------------
-const GLITCH := Color(0.66, 0.36, 1.0)
-const GLITCH_DEEP := Color(0.22, 0.08, 0.38)
-const GLITCH_PALE := Color(0.78, 0.62, 1.0)
-const GLITCH_HOT := Color(0.86, 0.3, 1.0)
+# --- the glitch and psychosis: static in a white contour (task 57) -----------
+## Its contour, its lines (a bolt, a ring, a thin edge): the static's white.
+const GLITCH := Color(0.9, 0.93, 0.98)
+## Its black: the dark under its lines, the grain's dark.
+const GLITCH_DEEP := Color(0.025, 0.03, 0.045)
+## Its words and numbers: a steady cold white.
+const GLITCH_PALE := Color(0.84, 0.89, 0.97)
+## Its hottest: a spark, a flash.
+const GLITCH_HOT := Color(1.0, 1.0, 1.0)
 
 # --- neutral signs ------------------------------------------------------------
 const ORANGE := Color(1.0, 0.58, 0.2)

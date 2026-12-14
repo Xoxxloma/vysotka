@@ -23,7 +23,7 @@
 ## walls' mounts, clear of the boards and of each other.
 ##
 ## The code (game-developer): LightPoster (res://art/light_poster.gd; its Box, Picture,
-## Stretch<n> of tube and halo with `lit`, its Pool; dead_stretch, is_violet(),
+## Stretch<n> of tube and halo with `lit`, its Pool; dead_stretch, is_glitched(),
 ## level_override), PosterLook (PaperPoster<n>, hologram_spot, HOLOGRAM_AD), Hologram
 ## (res://art/hologram.gd). By path and name only. Till HOLOGRAM_AD is on, the
 ## hologram's own tests PENDING.
@@ -504,15 +504,15 @@ func test_psychosis_40_ripples_the_lit_poster() -> bool:
 			await finish()
 			continue
 		drum.call(&"set_psychosis_total", total)
-		var violet := 0
+		var glitched := 0
 		for t in 900:
 			await physics_frames(1)
-			if is_instance_valid(poster) and bool(poster.call(&"is_violet")):
-				violet += 1
+			if is_instance_valid(poster) and bool(poster.call(&"is_glitched")):
+				glitched += 1
 		if total < 40.0:
-			check_eq(violet, 0, "§8е.6в psychosis %.0f: no violet on the lit poster" % total)
+			check_eq(glitched, 0, "§8е.6в psychosis %.0f: no static on the lit poster" % total)
 		else:
-			check(violet > 0, "§8е.6в psychosis %.0f: the lit poster ripples violet now and then" % total)
+			check(glitched > 0, "§8е.6в psychosis %.0f: the lit poster ripples with static now and then (task 57; was violet)" % total)
 		await finish()
 	return true
 

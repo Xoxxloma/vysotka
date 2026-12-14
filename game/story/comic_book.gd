@@ -5,7 +5,7 @@
 ## story/comics). The format (fields the loader does not know are passed over):
 ## - the comic: id (the scene's: BeforeTheJob.ID, BreakthroughScenes' JOB, VAN,
 ##   TIME, WakeScene.WAKE_ID, &"stay"), glitch (the victory's frame breaking up
-##   first, DeathNoise's violet), fade_color ("black" / "white": what it comes
+##   first, DeathNoise's static), fade_color ("black" / "white": what it comes
 ##   out of; it always ends in black), fade_in, fade_out, ambience (a looped
 ##   sound's file, "" none), pages;
 ## - a page: panels, hold (seconds at its end: the camera back on the whole page);

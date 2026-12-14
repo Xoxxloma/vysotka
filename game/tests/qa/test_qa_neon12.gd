@@ -14,7 +14,7 @@
 ##     glow in the environment.
 ##
 ## The code (game-developer2): NeonLook (sign, poster, beacon, beacons; AMBER, COLD),
-## NeonGlow (glitches(), is_violet(), advance(delta, level)), nodes NeonSign*,
+## NeonGlow (glitches(), is_glitched(), advance(delta, level)), nodes NeonSign*,
 ## NeonPoster*, Beacon*, the light WallLight; decor "sign" {text, at, yaw}, "poster".
 ##
 ## Task 13b (§8е, D-049; R-76, 5722f1c): the author turned the old neon down - the
@@ -206,8 +206,9 @@ func test_the_walls_lit_the_floor_not_a_beacon_by_each_hazard() -> bool:
 
 
 
-## True while a violet overlay lies over a mesh of the node: a shader's colour
-## parameter or a material's albedo or emission of the violet signal.
+## True while the glitch's overlay lies over a mesh of the node: a shader's colour
+## parameter or a material's albedo or emission the glitch's (task 57: its static's
+## white, Palette.GLITCH; was the violet signal).
 static func _rippling(node: Node) -> bool:
 	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
 	if node is MeshInstance3D:
@@ -223,7 +224,7 @@ static func _rippling(node: Node) -> bool:
 				var value: Variant = (overlay as ShaderMaterial).get_shader_parameter(uniform["name"])
 				if value is Color:
 					colors.append(value)
-		if colors.any(func(c: Color) -> bool: return COLORS.signal_of(c) == COLORS.VIOLET):
+		if colors.any(func(c: Color) -> bool: return Color(c, 1.0).is_equal_approx(Palette.GLITCH)):
 			return true
 	return false
 

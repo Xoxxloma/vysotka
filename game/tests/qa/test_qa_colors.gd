@@ -31,7 +31,7 @@ const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
 	# family's colour: the hero's teal, the technics' amber (no signal), an overclocked one's violet
 	# (§8яу.6; the cursed one's before §8яу.1).
 	TEAL: [&"hero", &"hero_effect", &"drum", &"drum_overclock", &"dash", &"grab", &"caption:module", &"chamber_mark"],
-	VIOLET: [&"drum_overclock", &"psychosis", &"glitch", &"caption:glitch", &"screen", &"chamber_mark"],
+	VIOLET: [],  # Task 57 (the author's variant D): the glitch is static, no hue; violet nobody's.
 	# §8и.6 (the lead, 3529ab5): the warm ochre is the sign of our own - the gold band,
 	# the elite's before 1 December, is the three allies' now (all they wear and their
 	# lamps; §8к.6, task 16: no outline any more, the warm of their clothes); nobody
@@ -431,7 +431,7 @@ func _owners_scene(models: float) -> void:
 		check(not _signals(fight, widget, "Chamber%d" % chamber, "panel bg").has(VIOLET), "§8яу.1 chamber %d is no violet (no cursed one)" % (chamber + 1))
 	check(not [RED, VIOLET].has(signal_of(DrumWidget.COLOR_RING)), "§10.8 the cooldown ring of the drum is no red or violet")
 	# §8як.8: the psychosis an arc the panel draws (its scale's ColorRects hidden) - the colour it draws in.
-	check_eq(signal_of(overlay.hud.psychosis_bar.fill_color()), VIOLET, "§10.8, §8як.8 the psychosis' colour (its arc) violet")
+	check(overlay.hud.psychosis_bar.fill_color() == preload("res://art/static_look.gd").KEY and preload("res://art/static_look.gd").wears(overlay.hud.psychosis_bar), "§10.8, §8як.8, task 57: the psychosis' arc static")
 	check(not _signals(fight, overlay.hud.get_health_bar(), "").has(RED), "§10.8 full health is not red")
 	# The world: cold grey-blue, floor and walls lighter than every character's body
 	# (the body is the tone of a character; the small white visor of a creep is a detail).
@@ -1185,7 +1185,7 @@ func _neon_colours(material: Material, found: Array[Array]) -> bool:
 	if not _neon_shader_codes().has(shader_material.shader.code):
 		return false
 	var glitch_on := false
-	for key: StringName in [&"violet", &"glitch"]:
+	for key: StringName in [&"glitched", &"glitch"]:
 		var switch: Variant = shader_value(shader_material, key)
 		if (switch is float or switch is int) and float(switch) > 0.5:
 			glitch_on = true
@@ -1195,7 +1195,7 @@ func _neon_colours(material: Material, found: Array[Array]) -> bool:
 		var value: Variant = shader_value(shader_material, StringName(name))
 		if not value is Color:
 			continue
-		if name.contains("glitch") or name == "violet":
+		if name.contains("glitch"):
 			if glitch_on:
 				found.append(["shader glitch", value])
 				tint_found = true

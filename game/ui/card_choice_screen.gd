@@ -16,7 +16,7 @@
 ## line of effect under the poster.
 ##
 ## Task 50: a «перепрошитый» augmentation's card ("overclocked": true, §8яу.6) is
-## rimmed violet, its frame wears the overclock's toothed ring and a pale violet
+## rimmed with static, its frame wears the overclock's toothed ring and a cold white
 ## line says its price («перепрошит: +10 психоза за выстрел» / «… за осечку»); an
 ## upgrade's rarity ("rarity" 0/1/2, §8яу.29; 0 while none is given, NONE -1 for a
 ## card without one) is a row under its name - the OTK stamps (one, two, three) and
@@ -476,8 +476,8 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	return button
 
 
-## §8яу.6: a «перепрошитый» augmentation's card - rimmed violet, its frame's
-## toothed ring, its price's line in pale violet.
+## §8яу.6: a «перепрошитый» augmentation's card - rimmed with static (task 57;
+## was violet), its frame's toothed ring, its price's line in cold white.
 static func _overclocked(button: Button, column: VBoxContainer, passive: bool) -> void:
 	OVERCLOCK.style_card(button)
 	var frame := button.find_child("Frame", true, false) as CardFrame

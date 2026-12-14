@@ -5,7 +5,7 @@
 ##
 ## - In a fight with the mouse - form 2: an open ring of four arcs, a tick in
 ##   each gap, a dot in the middle. The ring teal - dim while the drum
-##   recharges, bright with a glow once charged; violet when the next chamber is
+##   recharges, bright with a glow once charged; the static's white (task 57; was violet) when the next chamber is
 ##   the cursed one. The dot the next chamber's family colour (teal, amber;
 ##   grey and hollow for a passive or an empty one: a misfire ahead); none out
 ##   of the drum's loop or a fight.
@@ -42,8 +42,10 @@ const LAYER := 120
 const SCALES: Array[float] = [0.85, 1.0, 1.3]
 const TEAL_REST := Color(0.2, 0.55, 0.54)
 const TEAL_BRIGHT := Color(0.69, 1.0, 0.98)
-const VIOLET := Palette.GLITCH
-const VIOLET_BRIGHT := Palette.GLITCH_PALE
+## §8яу.6, task 57: an overclocked chamber next - the glitch's white (a thin line
+## of static is all contour), bright when charged.
+const GLITCH := Palette.GLITCH_PALE
+const GLITCH_BRIGHT := Palette.GLITCH_HOT
 const GREY := Palette.GREY
 const EDGE := Color(0.02, 0.03, 0.04, 0.95)
 const ARROW_FILL := Color(0.07, 0.24, 0.24)
@@ -146,10 +148,10 @@ func state_now() -> Dictionary:
 	state["glow"] = charged
 	if not next.is_empty():
 		state["icon"] = next.get("icon", &"")
-		# §8яу.6 (task 50): an overclocked chamber next - the ring violet, as the
+		# §8яу.6 (task 50): an overclocked chamber next - the ring the glitch's white, as the
 		# fist; its dot its own (its type's or family's).
 		if next.get("overclocked", false):
-			state["ring"] = VIOLET_BRIGHT if charged else VIOLET
+			state["ring"] = GLITCH_BRIGHT if charged else GLITCH
 			state["dot"] = next["color"]
 		else:
 			state["ring"] = TEAL_BRIGHT if charged else TEAL_REST

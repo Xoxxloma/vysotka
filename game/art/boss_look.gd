@@ -2,7 +2,7 @@
 ## assets/characters/boss_triple, notes.md «Правки по замечаниям автора»): the
 ## model on her capsule, its clips (fixed.glb and the libraries of EXTRAS), her
 ## head-drum turned about its own axis over the animation (drum_angle), her
-## upper arms spread off her body (arm_spread), the violet noise of the glitch
+## upper arms spread off her body (arm_spread), the black-and-white static of the glitch (task 57; was violet)
 ## over her (glitch_alpha) and her pose stuck in it (stutter(), §8г.17), the
 ## places on her body her tools and eyes hang from
 ## (attachment()), and where a tool sits in her fist or in its place
@@ -59,7 +59,9 @@ const TOOL_LENGTH: Dictionary[StringName, float] = {&"keys": 0.45, &"ladle": 0.6
 ## of our own broke the fingers, notes.md «Кулаки из хвата анимации»).
 const FIST_FROM := "Heavy_Hammer_Swing"
 const FIST_AT := 0.0
-const COLOR_GLITCH := Color(0.62, 0.3, 0.95)
+## Task 57: the glitch's white - her noise black-and-white static (was violet).
+const COLOR_GLITCH := Palette.GLITCH
+const COLOR_GLITCH_DARK := Palette.GLITCH_DEEP
 ## Rules §8г.22 (task 12, the author: «кухарке / вахтёрше / уборщице под каждый
 ## стиль свой»): each persona her own walk - the cook heavy and rough, the
 ## cleaner quick short steps, the concierge shuffling (and standing as an old
@@ -114,7 +116,7 @@ static var _clips: Dictionary = {}
 ## Rules §8г.17 (task 12): her change of persona is a glitch, no clip of the
 ## library - the pose she was caught in sticks and jumps back and forth by
 ## chunks of STUTTER_FRAMES_MIN..MAX frames, as a video that hangs (the clip's
-## seconds off where she stuck: STUTTER_STEPS); violet noise on her body alone
+## seconds off where she stuck: STUTTER_STEPS); static on her body alone
 ## (NOISE_SHADER over her while glitch_alpha is on: blocks of pixels, scan bands,
 ## the bands torn sideways). The lead: it pulses - NOISE_BURST of her body in a
 ## burst (the start, each click of the drum, the reboot: noise_burst()),
@@ -154,7 +156,8 @@ const HEAD_DROP := 0.05
 const NOISE_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
-uniform vec4 color : source_color = vec4(0.62, 0.3, 0.95, 1.0);
+uniform vec4 color : source_color = vec4(0.9, 0.93, 0.98, 1.0);
+uniform vec4 dark : source_color = vec4(0.025, 0.03, 0.045, 1.0);
 // The share of the body the noise covers; above head_y (the world) half of it.
 uniform float strength = 0.0;
 uniform float head_y = 1000.0;
@@ -175,7 +178,9 @@ void fragment() {
 	vec2 block = floor(FRAGCOORD.xy / 8.0);
 	float lit = step(1.0 - here, hash(block + floor(TIME * 20.0)));
 	float scan = step(0.5, fract(FRAGCOORD.y / 4.0));
-	ALBEDO = color.rgb * (1.1 + 0.9 * lit);
+	// Task 57: each lit block black or white by its grain (static, not violet).
+	float grain = hash(floor(FRAGCOORD.xy / 2.0) + floor(TIME * 26.0) * 1.31);
+	ALBEDO = mix(dark.rgb, color.rgb * 1.1, step(0.45, grain));
 	ALPHA = clamp(here * 0.12 * scan + lit * 0.8, 0.0, 0.9);
 }
 """
@@ -189,7 +194,7 @@ var arm_spread: float = 1.0
 var guard_wrist: bool = false
 ## Which tool lies in each place on her back (&"": free).
 var _back: Array[StringName] = [&"", &"", &""]
-## The violet over her body, 0..1 (0: none).
+## The static over her body, 0..1 (0: none).
 var glitch_alpha: float = 0.0
 
 var _places: Dictionary[StringName, BoneAttachment3D] = {}
@@ -269,9 +274,11 @@ func _ready() -> void:
 	_glitch_material = ShaderMaterial.new()
 	_glitch_material.shader = noise
 	_glitch_material.set_shader_parameter(&"color", COLOR_GLITCH)
+	_glitch_material.set_shader_parameter(&"dark", COLOR_GLITCH_DARK)
 	_tool_noise = ShaderMaterial.new()
 	_tool_noise.shader = noise
 	_tool_noise.set_shader_parameter(&"color", COLOR_GLITCH)
+	_tool_noise.set_shader_parameter(&"dark", COLOR_GLITCH_DARK)
 	_tool_noise.set_shader_parameter(&"strength", 1.0)
 
 
@@ -462,7 +469,7 @@ func stuck_pose() -> Array:
 	return [_stuck_clip, _stuck_at]
 
 
-## §8г.17: `tool` goes or comes wrapped in the violet noise for TOOL_NOISE_SEC.
+## §8г.17: `tool` goes or comes wrapped in the static for TOOL_NOISE_SEC.
 func noise_tool(tool: Node3D) -> void:
 	if tool == null or not has_model():
 		return
@@ -731,7 +738,7 @@ func rim_flash() -> ShaderMaterial:
 	return _rim_flash
 
 
-## The hit's flash first, then the violet of the glitch.
+## The hit's flash first, then the static of the glitch.
 func _wanted_overlay() -> Material:
 	var wanted := super._wanted_overlay()
 	if wanted != null or glitch_alpha <= 0.0 or _glitch_material == null:

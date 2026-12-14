@@ -62,7 +62,7 @@ func _noise(look: BossLook) -> float:
 			continue
 		var color: Variant = overlay.get_shader_parameter(&"color")
 		var strength := float(overlay.get_shader_parameter(&"strength")) if overlay.get_shader_parameter(&"strength") != null else 0.0
-		if color is Color and COLORS.signal_of(color) == COLORS.VIOLET:
+		if color is Color and (color as Color).is_equal_approx(Palette.GLITCH):
 			strongest = maxf(strongest, strength)
 	return strongest
 
@@ -230,7 +230,7 @@ func _check_glitch(seen: Dictionary, span: float, label: String) -> void:
 		_check_drawn(seen, label)
 	# The reboot: the stutter ends 1.4/1.75 of the way in (1.4 s in phase 1).
 	check_near(float(seen["stutter_end"]), span * 1.4 / 1.75, "§8g.17 %s: the reboot at 1.4 of 1.75" % label, 3.0 * TICK)
-	check(float(seen["noise_in"]) > 0.2, "§8g.17 %s: violet noise on her body: %.2f" % [label, seen["noise_in"]])
+	check(float(seen["noise_in"]) > 0.2, "§8g.17 %s: the glitch's static on her body: %.2f" % [label, seen["noise_in"]])
 	check(float(seen["noise_after"]) >= 0.0 and float(seen["noise_after"]) < 0.05, "§8g.17 %s: the noise gone after (-1: the next switch came at once): %.2f" % [label, seen["noise_after"]])
 
 

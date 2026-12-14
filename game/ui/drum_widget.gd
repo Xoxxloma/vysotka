@@ -3,7 +3,7 @@
 ## "install spent" mark below. The chamber that just fired flashes in the
 ## colour of what it did. §8яу.1 (task 50): no cursed (black) chamber - its
 ## square, lock, glitch's pulse and recharge arc gone; §8яу.6: a «перепрошитый»
-## (overclocked) chamber wears the overclock's violet toothed edge (out of a
+## (overclocked) chamber wears the overclock's toothed edge of static (out of a
 ## fixer's field: there it adds no psychosis). It reads the DrumController
 ## given to bind() and redraws on Events.drum_changed; the rings and the flash
 ## move every frame.
@@ -803,7 +803,7 @@ func _draw_dial_middle() -> void:
 		return
 	var lines := misfire_text().split(FORECAST_SEPARATOR)
 	for i in lines.size():
-		_dial_line(lines[i], (12.0 + 11.0 * i) * k - 14.0 * k, 8.0 * k, font, DIAL_WORD if i == 0 else HudDial.COLOR_VIOLET_PALE)
+		_dial_line(lines[i], (12.0 + 11.0 * i) * k - 14.0 * k, 8.0 * k, font, DIAL_WORD if i == 0 else HudDial.COLOR_PSY_WORD)
 
 
 ## A line of the middle, centred, its baseline `down` from the circle's centre.

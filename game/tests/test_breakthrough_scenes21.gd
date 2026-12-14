@@ -115,7 +115,7 @@ func test_the_job_s_spark_his_fall_their_lean() -> bool:
 	if hero == null or hero.look == null or not hero.look.has_model():
 		return true
 	scene.spark()
-	check(scene.spark_light != null and scene.spark_light.light_color == Palette.GLITCH, "§8х.2 his drum sparks violet (the glitch's)")
+	check(scene.spark_light != null and scene.spark_light.light_color == Palette.GLITCH, "§8х.2 his drum sparks the glitch's white (task 57)")
 	scene.act(&"hero", JobScene.FALL)
 	check_eq(hero.look.current_action(), "%s/%s" % [AllyLook.LIBRARY, JobScene.FALL], "§8х.2 he falls")
 	await seconds(0.5)

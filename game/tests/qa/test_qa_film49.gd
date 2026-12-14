@@ -84,7 +84,7 @@ func _shot(comic: ComicPlayer, film: Control) -> Dictionary:
 		"zoom": _f(look, &"zoom"), "centre": _v(look, &"centre"), "shift": _v(look, &"shift"), "dolly": _f(look, &"dolly"),
 		"layer": int(_f(look, &"layer")), "amount": _f(look, &"layer_amount"), "fog": look.get_shader_parameter(&"fog_color"),
 		"grain": _f(look, &"grain"), "flicker": _f(look, &"flicker"), "vignette": _f(look, &"vignette"),
-		"glitch": _f(look, &"glitch"), "flash": _f(look, &"flash"), "violet": look.get_shader_parameter(&"glitch_color"),
+		"glitch": _f(look, &"glitch"), "flash": _f(look, &"flash"), "glitch_colour": look.get_shader_parameter(&"glitch_color"),
 		"text": words.text, "shown": words.visible_characters, "subtitle": comic.subtitle.visible and not comic.subtitle.text.is_empty(),
 		"hit": hit.stream.resource_path if hit.stream != null else "", "on": hit.playing,
 		"dark": comic.dark.color.a, "page": comic.page_area.visible or not comic.page_panels().is_empty(), "bars": bars,
@@ -177,7 +177,7 @@ func _check_layers_and_film(film: Control, shots: Array[Dictionary]) -> void:
 			check(moved > 0.001, "§8як.10 (49.P2) Г.%d the frame shifted by its depth: %.4f" % [index + 1, moved])
 		var colour: Variant = first["fog"]
 		if colour is Color:
-			check(COLORS.signal_of(colour) == &"", "§8як.10 (49.P2) Г.%d its layer's colour no signal (violet the glitch's alone): %s" % [index + 1, (colour as Color).to_html(false)])
+			check(COLORS.signal_of(colour) == &"", "§8як.10 (49.P2) Г.%d its layer's colour no signal (static the glitch's alone): %s" % [index + 1, (colour as Color).to_html(false)])
 		var grain := Vector3(float(first["grain"]), float(first["flicker"]), float(first["vignette"]))
 		check(grain.x > 0.0 and grain.y > 0.0 and grain.z > 0.0, "§8як.10 (49.P2) Г.%d film: grain, flicker, vignette %s" % [index + 1, grain])
 		if index < CATASTROPHE:
@@ -235,7 +235,7 @@ func _check_the_catastrophe(shots: Array[Dictionary]) -> void:
 				still = maxf(still, (Vector2(shot["centre"]) - Vector2(shots[k - 1]["centre"])).length())
 		if c >= HIT and c < HIT + 0.5 and k > 0:
 			shaken = maxf(shaken, (Vector2(shot["centre"]) - Vector2(shots[k - 1]["centre"])).length())
-	check(torn_elsewhere == 0, "§8як.10 (49.P2) violet only as the glitch: torn in no other panel (%d frames)" % torn_elsewhere)
+	check(torn_elsewhere == 0, "§8як.10 (49.P2) the glitch only as the glitch: torn in no other panel (%d frames)" % torn_elsewhere)
 	check(silent_tear, "§8як.10 (49.P2) Г.6 from 50.5: torn in the silence - no flash, no hit before 50.99")
 	var on_hit := shots.filter(func(shot: Dictionary) -> bool: return float(shot["c"]) >= HIT - 0.002)
 	check(not on_hit.is_empty(), "control: the film past 50.99")
@@ -248,8 +248,8 @@ func _check_the_catastrophe(shots: Array[Dictionary]) -> void:
 	check(shaken > maxf(still, 0.0005) * 4.0, "§8як.10 (49.P2) on the hit 50.99: the frame shaken (%.4f a frame, before %.4f)" % [shaken, still])
 	var flashing := shots.filter(func(shot: Dictionary) -> bool: return float(shot["flash"]) > 0.0 and (float(shot["c"]) < HIT - 0.002 or float(shot["c"]) > HIT + 0.5))
 	check(flashing.is_empty(), "§8як.10 (49.P2) the flash on the hit alone: %d frames off it" % flashing.size())
-	var violet: Variant = first["violet"]
-	check(violet is Color and (violet as Color).is_equal_approx(Palette.GLITCH) and COLORS.signal_of(violet) == COLORS.VIOLET, "§8як.10 (49.P2) its violet the glitch's (Palette.GLITCH): %s" % [violet])
+	var glitch: Variant = first["glitch_colour"]
+	check(glitch is Color and (glitch as Color).is_equal_approx(Palette.GLITCH) and COLORS.signal_of(glitch) == &"", "§8як.10 (49.P2), task 57: its tear the glitch's static (Palette.GLITCH, no hue): %s" % [glitch])
 
 
 ## A sound hit at shot `k`: the player's sound changed, or played anew.

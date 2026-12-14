@@ -8,7 +8,7 @@
 ## armour four steel plates outside the health arc's start (as long as the armour
 ## is in the health's measure), the dashes short arcs top right (cold blue
 ## #7FA9FF, the charging one filling), the psychosis an arc bottom right with its
-## thresholds marked (violet; PsychosisArc).
+## thresholds marked (static in a white contour, task 57; PsychosisArc).
 ##
 ## This control is the dial's disc, its edge and the hammer's mark; its parts are
 ## their own controls laid over it, each the dial's square: HealthArc and
@@ -45,15 +45,18 @@ const COLOR_ARMOR_BACK := Color(0.79, 0.82, 0.87, 0.18)
 const COLOR_DASH := Color("#7fa9ff")
 const COLOR_DASH_BACK := Color(COLOR_DASH, 0.25)
 const COLOR_DASH_CHARGING := Color(COLOR_DASH, 0.6)
-const COLOR_PSY_BACK := Color("#381461")
-const COLOR_PSY_MARK := Color("#c79eff")
+## Task 57: the psychosis' track dark and colourless, its marks the static's
+## white over a dark stroke (they read over the grain), its words cold white.
+const COLOR_PSY_BACK := Color("#1d2026")
+const COLOR_PSY_MARK := Palette.GLITCH
+const COLOR_PSY_MARK_EDGE := Palette.GLITCH_DEEP
 ## The drum's recharge ring (DrumWidget.COLOR_RING), the hammer's mark.
 const COLOR_RING := Color("#d3f4ef")
 const COLOR_HAMMER := Color("#ebedf2")
-## The plate's words and numbers (the mock-up's GREY, the armour's steel, the violet's pale).
+## The plate's words and numbers (the mock-up's GREY, the armour's steel, the
+## psychosis' cold white - task 57's, was the violet's pale).
 const COLOR_WORD := Color("#99a1ad")
-const COLOR_VIOLET_PALE := Color("#c79eff")
-const COLOR_VIOLET := Color("#a85cff")
+const COLOR_PSY_WORD := Palette.GLITCH_PALE
 
 ## Arcs: radius and width in the mock-up's pixels (the dial's radius 128).
 const HEALTH_FROM := 195.0

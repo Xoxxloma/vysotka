@@ -2,7 +2,7 @@
 ## of a real tower at night, of ready props: a wardrobe, portraits, a chandelier,
 ## a carpet (a primitive's), the safe (teacher_cabinet, a stand-in). The hero
 ## knelt at the safe, the doctor at the door, the engineer at the panel
-## (electrical_panel). His drum sparks violet (the glitch's colour), he falls;
+## (electrical_panel). His drum sparks white static (the glitch's look, task 57; was violet), he falls;
 ## «Обнаружен посторонний» (SCENE_JOB_LINE: the flat's alarm, no voice). In the
 ## dark the doctor and the engineer lean to him. No car (no headlights here),
 ## no signal of the house, no red; warm is the reality (the chandelier).
@@ -192,8 +192,8 @@ func steps() -> Array[Dictionary]:
 	] as Array[Dictionary]
 
 
-## His drum sparks: a violet discharge at the bracelet (the glitch's colour) -
-## its light flickering, sparks flying, the band violet a moment.
+## His drum sparks: a white discharge at the bracelet (the glitch's: task 57,
+## was violet) - its light flickering, sparks flying, the band white a moment.
 func spark() -> void:
 	var hero := actors.get(&"hero") as Node3D
 	if hero == null:

@@ -666,11 +666,11 @@ func test_the_fists_glow_by_the_charge_and_the_chamber() -> bool:
 	glow = _glow()
 	var plain: Color = glow.get("color", Color())
 	check(bool(glow.get("shown", false)) and plain.h >= 0.05 and plain.h <= 0.11 and not _close(plain, Palette.GLITCH), "control: charged, the plain «Разрядник» next - amber %s" % [plain])
-	# §8яу.6: the same chamber overclocked - violet.
+	# §8яу.6: the same chamber overclocked - the glitch's (task 57: its white, the ball static).
 	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
 	await physics_frames(3)
 	check_eq(_hammer(), 2, "control: the overclocked «Разрядник» (3) under the hammer")
 	glow = _glow()
-	check(bool(glow.get("shown", false)) and _close(glow.get("color", Color()), Palette.GLITCH), "§8яу.6 charged, an overclocked one under the hammer: violet %s" % [glow.get("color")])
+	check(bool(glow.get("shown", false)) and _close(glow.get("color", Color()), Palette.GLITCH), "§8яу.6 charged, an overclocked one under the hammer: the glitch's %s" % [glow.get("color")])
 	await finish()
 	return true

@@ -361,7 +361,7 @@ func test_the_wake_s_comic_out_of_the_roof_s_white() -> bool:
 	await frames(2)
 	check_eq(started, [WakeScene.WAKE_ID] as Array[StringName], "the wake")
 	check(story.comic != null and story.comic.dark.color.r > 0.99 and story.comic.dark.color.a > 0.8, "out of white")
-	check(not story.comic.noise.is_playing(), "no violet: no glitch")
+	check(not story.comic.noise.is_playing(), "no static: no glitch")
 	await _skip_while(func() -> bool: return not done[0])
 	check(done[0], "played")
 	return true
@@ -392,9 +392,9 @@ func test_the_game_s_comics_read_clean() -> bool:
 			var image := str(panel["image"])
 			check(image.is_empty() or ResourceLoader.exists(image), "%s: its picture there: %s" % [id, image])
 		if BREAKTHROUGHS.has(id):
-			check(book.glitch and book.fade_color == Color.BLACK, "%s: out of the violet break-up" % id)
+			check(book.glitch and book.fade_color == Color.BLACK, "%s: out of the break-up into static" % id)
 		elif id == WakeScene.WAKE_ID:
-			check(not book.glitch and book.fade_color == Color.WHITE, "wake: out of white, no violet")
+			check(not book.glitch and book.fade_color == Color.WHITE, "wake: out of white, no static")
 	print("    comics read: %d" % read)
 	return true
 

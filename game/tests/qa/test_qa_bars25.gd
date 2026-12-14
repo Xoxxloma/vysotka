@@ -248,8 +248,8 @@ func test_a_bar_over_each_enemy_by_its_type() -> bool:
 	return true
 
 
-## 2: a phantom's bar violet while it glows.
-func test_a_phantom_s_bar_violet() -> bool:
+## 2: a phantom's bar the glitch's (task 57: its white, was violet) while it glows.
+func test_a_phantom_s_bar_the_glitch_s() -> bool:
 	await _setup(25302, {&"creep/hp": 5000.0})
 	var phantom := await _spawn_path(Phantom.SCENE_CREEP, _centre + Vector3(3.0, 0.0, -2.0))
 	var real := await _enemy(&"creep", _centre + Vector3(-3.0, 0.0, -2.0))
@@ -259,7 +259,7 @@ func test_a_phantom_s_bar_violet() -> bool:
 	var bar := EnemyHealthBar.of(phantom)
 	check(bar != null and bool(bar.shown()["shown"]), "§10 a phantom's bar shown")
 	if bar != null:
-		check_eq(_signal(_fill_color(bar)), &"violet", "§10 a phantom's bar violet: %s" % _fill_color(bar))
+		check(Color(_fill_color(bar), 1.0).is_equal_approx(Palette.GLITCH), "§10, task 57: a phantom's bar the glitch's white: %s" % _fill_color(bar))
 	var real_bar := EnemyHealthBar.of(real)
 	check(real_bar != null and _signal(_fill_color(real_bar)) == &"red", "§10 a real creep's beside it red")
 	await _teardown()

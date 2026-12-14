@@ -313,8 +313,8 @@ func decide_lie() -> void:
 	lie = {"kind": CopyDrum.SHOT, "module": others[_lie_rng.randi_range(0, others.size() - 1)]}
 
 
-## §8яе.4: its warning begins - a lie switches to the truth with a glitch's violet,
-## a violet line from the nearest standing antenna to it (where the lie came from).
+## §8яе.4: its warning begins - a lie switches to the truth with a glitch's white,
+## a white line of the glitch from the nearest standing antenna to it (where the lie came from).
 func _unmask_lie() -> void:
 	_lied_now = not lie.is_empty()
 	if not _lied_now:
@@ -331,7 +331,7 @@ func _unmask_lie() -> void:
 		ChamberFx.jagged(get_parent(), nearest.global_position + RoofAntenna.LIGHT_AT, global_position + Vector3(0.0, ChamberMark.HEIGHT, 0.0), Palette.GLITCH, 0.4)
 
 
-## A violet glow of its own glitch («Ярость»): a glitch's colour.
+## A white glow of its own glitch («Ярость»): a glitch's colour.
 func flash_glitch() -> void:
 	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
 	if look != null:
@@ -355,7 +355,7 @@ func _build_mark() -> void:
 
 
 ## What its icon shows now: {text, color} ({} hidden: no drum); the lie while it
-## stands (§8яе.4), a glitch's violet as it switches to the truth.
+## stands (§8яе.4), a glitch's white as it switches to the truth.
 func mark() -> Dictionary:
 	if drum == null:
 		return {}

@@ -343,8 +343,8 @@ func test_psychosis_40_breaks_the_line() -> bool:
 				check_eq(int(broken.get(board, 0)), 0, "§8е.1 psychosis %.0f: %s's line whole" % [total, board.name])
 			else:
 				check(int(broken.get(board, 0)) > 0, "§8е.1 psychosis %.0f: %s's line breaks up" % [total, board.name])
-				var violet: Variant = _material_of(board).get_shader_parameter(&"violet") if _material_of(board) != null else null
-				check(violet is Color and COLORS.signal_of(violet) == COLORS.VIOLET, "§8е.1 psychosis %.0f: %s's broken dots violet: %s" % [total, board.name, violet])
+				var glitch: Variant = _material_of(board).get_shader_parameter(&"glitch_tint") if _material_of(board) != null else null
+				check(glitch is Color and (glitch as Color).is_equal_approx(Palette.GLITCH), "§8е.1, task 57 psychosis %.0f: %s's broken dots the glitch's static: %s" % [total, board.name, glitch])
 		await finish()
 	return true
 

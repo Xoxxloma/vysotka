@@ -332,7 +332,7 @@ func test_the_fists_glow_by_what_the_strike_does() -> bool:
 	_controller.drum.overclock(&"chain")
 	_controller.drum.hammer = chain
 	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.OVERCLOCKED, "§8яу.6 an overclocked one next, charged")
-	check_eq(DrumLoop.glow_color(_controller), Palette.GLITCH, "§8яу.6 violet")
+	check_eq(DrumLoop.glow_color(_controller), Palette.GLITCH, "§8яу.6, task 57: the glitch's white (its ball static)")
 	_controller.combat_active = false
 	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "no fight: no glow")
 	return true

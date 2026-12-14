@@ -21,7 +21,7 @@ const KEEP_OFF := 0.12
 const BOSS_WORD := ^"Word"
 const HERO_GROUP := &"player"
 
-## A module is the hero's teal, a glitch violet, a misfire and a skip grey,
+## A module is the hero's teal, a glitch the static's cold white (task 57; was violet), a misfire and a skip grey,
 ## the caption of an elite the danger's red (more red: gold is ours (the allies', art bible §2, from 4 December), the elite more red), a note of the run white (art bible, section 2).
 const COLOR_BY_KIND: Dictionary[StringName, Color] = {
 	&"module": Palette.HERO,

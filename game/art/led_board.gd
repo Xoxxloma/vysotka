@@ -7,7 +7,7 @@
 ## long in a black case with a rim; read by its motion, not its size. CHARS_PER_SEC
 ## (2-3 a second), an empty run between messages. The Housekeeper's notices; the
 ## reaction to the hero first in the queue when he comes in (intruder()). At
-## psychosis 40+ the line breaks up: its signs scatter, violet dots flash. Its
+## psychosis 40+ the line breaks up: its signs scatter, dots of static flash (task 57; were violet). Its
 ## light: an amber pool on the floor before it. Built facing +Z, its middle at its
 ## origin.
 ##
@@ -101,13 +101,14 @@ const PLAN_PANEL := Rect2(-0.369, -0.058, 0.794, 0.315)
 const PLAN_FRONT := 0.154
 const PLAN_BACK := -0.145
 const OVER_DOOR_LENGTH := 2.4
-## Art bible §2: at the hero's glitch the room's screens ripple violet - its line
+## Art bible §2: at the hero's glitch the room's screens ripple with static - its line
 ## breaks up this long.
 const HERO_GLITCH_SEC := 0.35
 ## The second board no nearer the first than this; its wall at least this long.
 const APART := 3.0
 const SECOND_WALL := 1.8
 
+const STATIC := preload("res://art/static_look.gd")
 const BOARD_CODE := """
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
@@ -118,7 +119,7 @@ uniform float cols = 96.0;
 uniform float rows = 9.0;
 uniform float margin = 1.0;
 uniform vec4 amber : source_color = vec4(1.0, 0.62, 0.25, 1.0);
-uniform vec4 violet : source_color = vec4(0.66, 0.36, 1.0, 1.0);
+uniform vec4 glitch_tint : source_color = vec4(0.9, 0.93, 0.98, 1.0);
 uniform vec4 backing : source_color = vec4(0.045, 0.04, 0.038, 1.0);
 uniform vec4 led_off : source_color = vec4(0.022, 0.02, 0.019, 1.0);
 uniform float glitch = 0.0;
@@ -126,6 +127,7 @@ uniform float flicker_col = 17.0;
 uniform float flicker = 1.0;
 uniform float seed = 0.0;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed * 1.37) * 43758.5453); }
+""" + STATIC.GLSL + """
 void fragment() {
 	vec2 grid = vec2(cols, rows);
 	vec2 cell = floor(UV * grid);
@@ -153,8 +155,9 @@ void fragment() {
 	}
 	vec3 tint = amber.rgb;
 	if (glitch > 0.0 && hash(cell + vec2(floor(TIME * 14.0), 0.0)) < 0.025 * glitch) {
-		lit = 1.0;
-		tint = violet.rgb;
+		// Task 57: a dot of static - white, dim or dark by the grain (was violet).
+		lit = static_hash(vec3(cell, floor(TIME * 26.0)));
+		tint = glitch_tint.rgb;
 	}
 	float disc = 1.0 - smoothstep(0.3, 0.37, d);
 	float halo = exp(-d * d * 12.0);
@@ -365,7 +368,7 @@ func _ready() -> void:
 	material.set_shader_parameter(&"rows", float(rows))
 	material.set_shader_parameter(&"margin", float(margin))
 	material.set_shader_parameter(&"amber", NeonLook.AMBER)
-	material.set_shader_parameter(&"violet", Palette.GLITCH)
+	material.set_shader_parameter(&"glitch_tint", Palette.GLITCH)
 	material.set_shader_parameter(&"seed", float(seed % 101))
 	material.set_shader_parameter(&"flicker_col", float(_rng.randi_range(4, columns - 5)))
 	var screen := MeshInstance3D.new()

@@ -12,8 +12,8 @@
 ##     changes every 6-8 s; no collision. holo/chance 0.6.
 ## 18, 22 (R-67): 40+ - his body still, his head on the hero (within 25° after 0.5 s
 ##     while the hero is within ±60° of his face) - on the drawn skeleton; 70+ and the
-##     break (100) - a violet glitch every 1-2 s, some letters of the slogan turned to
-##     signs of the glitch; under 40 nothing of it, under 70 no violet.
+##     break (100) - a glitch of static (task 57; was violet) every 1-2 s, some letters of the slogan turned to
+##     signs of the glitch; under 40 nothing of it, under 70 no static.
 ## The gestures' round of 4-6 s waits for the author's figure (a stand-in's clip now).
 ## The code (game-developer): Hologram (res://art/hologram.gd; slogan Label3D,
 ## material, skeleton, is_glitching()), PsychosisLoop's level by the drum's psychosis.
@@ -130,9 +130,9 @@ static func _materials_of(holo: Node3D) -> Array[ShaderMaterial]:
 
 
 ## What it lives through for `seconds`: {"texts": [[t, text]], "glitches": [start t],
-## "violet": bool ever, "glitched": [[shown, plain]]}.
+## "static": bool ever, "glitched": [[shown, plain]]}.
 func _watch(holo: Node3D, seconds: float) -> Dictionary:
-	var out := {"texts": [], "glitches": [], "violet": false, "glitched": []}
+	var out := {"texts": [], "glitches": [], "static": false, "glitched": []}
 	var was_glitching := false
 	var plain := ""
 	var until := clock.now + seconds
@@ -149,12 +149,12 @@ func _watch(holo: Node3D, seconds: float) -> Dictionary:
 				plain = text
 		elif not text.is_empty():
 			(out["glitched"] as Array).append([text, plain])
-		if COLORS.signal_of(_slogan_colour(holo)) == COLORS.VIOLET:
-			out["violet"] = true
+		if _slogan_colour(holo).is_equal_approx(Palette.GLITCH):
+			out["static"] = true
 		for material in _materials_of(holo):
-			var violet: Variant = material.get_shader_parameter(&"violet")
-			if violet != null and float(violet) > 0.5:
-				out["violet"] = true
+			var glitched: Variant = material.get_shader_parameter(&"glitched")
+			if glitched != null and float(glitched) > 0.5:
+				out["static"] = true
 	return out
 
 
@@ -329,7 +329,7 @@ static func _bones_height(skeleton: Skeleton3D) -> float:
 
 
 ## 16, 18: under 40 - its slogan every 6-8 s, one of the six, another each time; a
-## short glitch every 5-10 s, never violet; its head stays.
+## short glitch every 5-10 s, never the static; its head stays.
 ## 15 (R-72, the author: «он рябит, потом появляются очки, потом снова он»): the cycle -
 ## the presenter 4-6 s, a ripple 0.5 s, the glasses 3-4 s, a ripple 0.5 s, the presenter
 ## again; the presenter shown in his phase and the glasses not, the glasses in theirs and
@@ -450,7 +450,7 @@ func test_under_40_its_slogans_change_every_6_to_8_s_and_it_glitches_every_5_to_
 	var glitch_gaps := _gaps(glitches)
 	check(glitch_gaps.size() >= 3, "control: it glitched: %d" % glitches.size())
 	check(glitch_gaps.all(func(g: float) -> bool: return g >= 5.0 - 2.0 * TICK and g <= 10.5), "§8d.16 a glitch every 5-10 s: %s" % [glitch_gaps])
-	check(not bool(seen["violet"]), "§8d.18 under 40 never violet")
+	check(not bool(seen["static"]), "§8d.18 under 40 never the static")
 	check((seen["glitched"] as Array).is_empty(), "§8d.18 under 40 its slogan whole: %s" % [(seen["glitched"] as Array).slice(0, 2)])
 	# The head stays on its neck with the hero 60° aside.
 	var straight: float = await _head_on_neck(holo)
@@ -514,7 +514,7 @@ static func _most_turned(a: Array[Quaternion], b: Array[Quaternion]) -> float:
 
 
 ## 18, 22 (R-67): 40+ - his body still, his head on the hero within 25° after 0.5 s
-## while he is within ±60° of the face; no violet under 70.
+## while he is within ±60° of the face; no static under 70.
 func test_at_40_his_body_stills_and_his_head_follows_the_hero() -> bool:
 	var holo := await _setup(13503, 0.0)
 	# Control: under 40 his body moves.
@@ -549,15 +549,15 @@ func test_at_40_his_body_stills_and_his_head_follows_the_hero() -> bool:
 		var line := "§8d.22 (R-67) at 40+ his face on the hero %+.0f° aside within 25°: %+.1f°" % [degrees, facing]
 		check(absf(angle_difference(deg_to_rad(facing), deg_to_rad(degrees))) <= deg_to_rad(25.0), line)
 	var seen := await _watch(holo, 12.0)
-	check(not bool(seen["violet"]), "§8d.18 at 40+ (under 70) no violet")
+	check(not bool(seen["static"]), "§8d.18 at 40+ (under 70) no static")
 	check((seen["glitched"] as Array).is_empty(), "§8d.18 at 40+ (under 70) its slogan whole")
 	await finish()
 	return true
 
 
-## 18: 70+ and the break (100) - a violet glitch every 1-2 s; in it some letters of
+## 18: 70+ and the break (100) - a glitch of static every 1-2 s; in it some letters of
 ## the slogan turned to signs, not all, the rest its own.
-func test_at_70_and_100_it_glitches_violet_every_1_to_2_s_its_slogan_torn() -> bool:
+func test_at_70_and_100_it_glitches_to_static_every_1_to_2_s_its_slogan_torn() -> bool:
 	for psychosis: float in [75.0, 100.0]:
 		var holo := await _setup(13504, psychosis)
 		await game_seconds(0.5)
@@ -565,7 +565,7 @@ func test_at_70_and_100_it_glitches_violet_every_1_to_2_s_its_slogan_torn() -> b
 		var gaps := _gaps(seen["glitches"])
 		check(gaps.size() >= 5, "control: %.0f: it glitched: %d" % [psychosis, gaps.size()])
 		check(gaps.all(func(g: float) -> bool: return g >= 1.0 - 2.0 * TICK and g <= 2.5), "§8d.18 %.0f: a glitch every 1-2 s: %s" % [psychosis, gaps])
-		check(bool(seen["violet"]), "§8d.18 %.0f: its glitch violet" % psychosis)
+		check(bool(seen["static"]), "§8d.18 %.0f: its glitch the static" % psychosis)
 		var torn: Array = seen["glitched"]
 		check(not torn.is_empty(), "§8d.18 %.0f: its slogan torn in its glitch" % psychosis)
 		for row: Array in torn.slice(0, 20):

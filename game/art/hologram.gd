@@ -15,7 +15,7 @@
 ## its letters thick and echoed in layers deeper and dimmer, under his shader.
 ##
 ## Psychosis (§8д.18): 40+ its round stops on the presenter - he freezes and his
-## head follows the hero while he is in the room; 70+ (and the break) his violet glitch comes every 1-2 s and some
+## head follows the hero while he is in the room; 70+ (and the break) his glitch of static (task 57; was violet) comes every 1-2 s and some
 ## letters of the slogan turn to the glitch's signs.
 ##
 ## R-73: its slogan's panel leaned back to the camera SLOGAN_LEAN_DEG (a standing
@@ -156,20 +156,21 @@ const PROJECTOR_AMBER_HUE := 0.08
 const PROJECTOR_PIXELS := 256
 static var _projector_picture: Dictionary[Texture2D, Texture2D] = {}
 
+const STATIC := preload("res://art/static_look.gd")
 const HOLO_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_back, depth_draw_never, shadows_disabled;
 uniform vec4 tint : source_color = vec4(0.82, 0.9, 1.0, 1.0);
 uniform vec4 glow_tint : source_color = vec4(0.7, 0.84, 1.0, 1.0);
-uniform vec4 glitch_tint : source_color = vec4(0.66, 0.36, 1.0, 1.0);
+uniform vec4 glitch_tint : source_color = vec4(0.9, 0.93, 0.98, 1.0);
 uniform float alpha = 0.5;
 uniform float layer = 1.0;
 uniform float torn = 0.0;
-uniform float violet = 0.0;
+uniform float glitched = 0.0;
 uniform float seed = 0.0;
 uniform float flickers = 1.0;
 varying vec3 world;
-float hash(float n) { return fract(sin(n) * 43758.5453); }
+float hash(float n) { return fract(sin(n) * 43758.5453); } """ + STATIC.GLSL + """
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// Torn on a glitch: horizontal bands, each shifted aside.
@@ -186,7 +187,7 @@ void fragment() {
 	float flicker = mix(1.0, 0.8 + 0.2 * hash(floor(TIME * 13.0) + seed), flickers);
 	// His rim glowing, his middle clearer.
 	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.0);
-	vec3 colour = mix(mix(tint.rgb, glow_tint.rgb, rim), glitch_tint.rgb, violet);
+	vec3 colour = mix(mix(tint.rgb, glow_tint.rgb, rim), glitch_tint.rgb * static_world(static_grain(FRAGCOORD.xy * (450.0 / VIEWPORT_SIZE.y), TIME, 1.0), 1.0), glitched);
 	ALBEDO = colour * (1.0 + rim * 1.6 + line * 1.2 + torn * 0.6) * flicker;
 	float gaps = torn * step(0.7, hash(floor(world.y * 5.0) * 7.31 + floor(TIME * 20.0)));
 	float a = alpha * (0.6 * band * fine + 0.9 * rim + 0.5 * line);
@@ -198,15 +199,15 @@ const BEAM_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 uniform vec4 tint : source_color = vec4(0.7, 0.84, 1.0, 1.0);
-uniform vec4 glitch_tint : source_color = vec4(0.66, 0.36, 1.0, 1.0);
+uniform vec4 glitch_tint : source_color = vec4(0.9, 0.93, 0.98, 1.0);
 uniform float strength = 0.5;
 uniform float height = 3.0;
 uniform float torn = 0.0;
-uniform float violet = 0.0;
+uniform float glitched = 0.0;
 uniform float flickers = 1.0;
 varying float up;
 varying float wy;
-float hash(float n) { return fract(sin(n) * 43758.5453); }
+float hash(float n) { return fract(sin(n) * 43758.5453); } """ + STATIC.GLSL + """
 void vertex() {
 	up = clamp(VERTEX.y / height + 0.5, 0.0, 1.0);
 	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
@@ -218,7 +219,7 @@ void fragment() {
 	float phase = fract(wy * 2.5 - TIME * 1.1);
 	float stripes = 0.65 + 0.35 * smoothstep(0.3, 0.45, phase) * (1.0 - smoothstep(0.55, 0.7, phase));
 	float flicker = mix(1.0, 0.85 + 0.15 * hash(floor(TIME * 13.0)), flickers);
-	vec3 colour = mix(tint.rgb, glitch_tint.rgb, violet);
+	vec3 colour = mix(tint.rgb, glitch_tint.rgb * static_world(static_grain(FRAGCOORD.xy * (450.0 / VIEWPORT_SIZE.y), TIME, 1.0), 1.0), glitched);
 	ALBEDO = colour * strength * fade * edge * stripes * flicker * (1.0 - 0.6 * torn);
 }
 """
@@ -257,8 +258,7 @@ var slogan: Node3D
 var beam: MeshInstance3D
 ## His figure's material (its `alpha` the see-through, §8д.16).
 var material: ShaderMaterial
-## All its hologram materials (his, his slogan's layers', the beam's): glitch and
-## violet set on each.
+## All its hologram materials (his, his slogan's layers', the beam's): `torn`, `glitched` set on each.
 var materials: Array[ShaderMaterial] = []
 var _text: TextMesh
 ## The slogan's layers (all on _text) and its own mesh for a torn slogan.
@@ -1067,7 +1067,7 @@ func slogan_text() -> String:
 	return _text.text if _text != null else ""
 
 
-## Its slogan's colour now: amber (R-72), violet on a glitch at 70+.
+## Its slogan's colour now: amber (R-72), the static's white on a glitch at 70+.
 func slogan_colour() -> Color:
 	return _slogan_colour
 
@@ -1090,7 +1090,7 @@ static func glitched(text: String, rng: RandomNumberGenerator) -> String:
 
 func _tick_glitch(delta: float, level: int) -> void:
 	var every := GLITCH_EVERY_HIGH if level >= 2 else GLITCH_EVERY
-	# §8д.18: at 70+ its violet glitch every 1-2 s from the change on, not after the calm wait.
+	# §8д.18: at 70+ its glitch of static every 1-2 s from the change on, not after the calm wait.
 	if level != _glitch_level:
 		_glitch_level = level
 		_glitch_wait = minf(_glitch_wait, _rng.randf_range(every.x, every.y))
@@ -1102,14 +1102,14 @@ func _tick_glitch(delta: float, level: int) -> void:
 			_glitch_wait = _rng.randf_range(every.x, every.y)
 			_glitch_left = GLITCH_SEC
 	var on := _glitch_left > 0.0
-	var violet := on and level >= 2
+	var glitched := on and level >= 2
 	var torn := on or is_rippling()
 	var flickers := 1.0 if Tuning.f(FLICKER_KEY, 1.0) >= 0.5 else 0.0
 	for made in materials:
 		made.set_shader_parameter(&"torn", 1.0 if torn else 0.0)
 		made.set_shader_parameter(&"flickers", flickers)
-		made.set_shader_parameter(&"violet", 1.0 if violet else 0.0)
-	_slogan_colour = Palette.GLITCH if violet else TINT
+		made.set_shader_parameter(&"glitched", 1.0 if glitched else 0.0)
+	_slogan_colour = Palette.GLITCH if glitched else TINT
 
 
 ## R-71: a slight shake of the projection.

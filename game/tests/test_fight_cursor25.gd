@@ -106,7 +106,7 @@ func test_the_open_ring_by_the_drum() -> bool:
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	_controller.drum.overclock(&"chain")
 	await physics_frames(1)
-	check_eq(_cursor.shown.get("ring"), FightCursor.VIOLET_BRIGHT, "§8яу.6 an overclocked one next: the ring violet")
+	check_eq(_cursor.shown.get("ring"), FightCursor.GLITCH_BRIGHT, "§8яу.6 an overclocked one next: the ring the glitch's white (task 57)")
 	check_eq(_cursor.shown.get("dot"), Palette.HERO, "its dot its type's still")
 	_controller.combat_active = false
 	await physics_frames(1)

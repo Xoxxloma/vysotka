@@ -207,7 +207,7 @@ func test_the_lit_poster_in_the_rooms_glows() -> bool:
 	check(poster.is_in_group(NeonGlow.SCREENS_GROUP), "R-77 it breaks up with the screens at 40+")
 	poster.level_override = 1
 	await frames(2)
-	check(poster.is_violet(), "R-77 violet ripple at 40+")
+	check(poster.is_glitched(), "R-77 a ripple of static at 40+")
 	return true
 
 

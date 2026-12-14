@@ -341,8 +341,9 @@ static func _teal(colour: Color) -> bool:
 	return absf(colour.h - Palette.HERO.h) < 0.03 and colour.s > 0.3
 
 
-static func _violet(colour: Color) -> bool:
-	return colour.h > 0.7 and colour.h < 0.85 and colour.s > 0.3
+## Task 57: the glitch's white (its static's contour), no hue.
+static func _glitch_white(colour: Color) -> bool:
+	return Color(colour, 1.0).is_equal_approx(Palette.GLITCH) or (colour.s < 0.1 and colour.v > 0.85)
 
 
 ## §8яд.5в: the art bible's monochrome - white, grey, steel, a white-yellow heat at
@@ -469,7 +470,7 @@ func test_synth_s_and_the_canister_s_looks() -> bool:
 	return true
 
 
-func test_a_screen_s_discharge_violet_and_its_tear() -> bool:
+func test_a_screen_s_discharge_the_glitch_s_and_its_tear() -> bool:
 	_stage([])
 	var creep := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, -2.0))
 	await physics_frames(3)
@@ -477,11 +478,11 @@ func test_a_screen_s_discharge_violet_and_its_tear() -> bool:
 	_effects.discharge_screen(10.0, &"discharge")
 	await frames(1)
 	var bolts := _fx("FxBolt*")
-	check_eq(bolts.size(), 1, "§8яб.8 a violet discharge to the creep")
+	check_eq(bolts.size(), 1, "§8яб.8 a discharge of the glitch to the creep")
 	if not bolts.is_empty():
 		check(bolts[0].is_in_group(ChamberFx.GLITCH_GROUP), "the glitch's (QA: glitch_fx)")
 		var colours := _colours(bolts[0])
-		check(not colours.is_empty() and colours.all(_violet), "violet: %s" % [colours])
+		check(not colours.is_empty() and colours.all(_glitch_white), "task 57: the glitch's white: %s" % [colours])
 		for piece in bolts[0].get_children():
 			check(piece.is_in_group(ChamberFx.GLITCH_GROUP), "its pieces too")
 	if _psychosis == null:
@@ -490,11 +491,11 @@ func test_a_screen_s_discharge_violet_and_its_tear() -> bool:
 	check(_psychosis.stripes_shown() > 0, "its stripes")
 	await seconds(0.6)
 	check(not _psychosis.is_bursting(), "a moment")
-	# The screen's glitches off (§8н.4): a still violet frame, no stripes.
+	# The screen's glitches off (§8н.4): a still white frame, no stripes.
 	_knob(&"psychosis/screen_glitch", 0.0)
 	_effects.discharge_screen(10.0, &"discharge")
 	await frames(1)
-	check(_psychosis.is_tear_framed(), "§8яб.3 glitches off: the violet frame")
+	check(_psychosis.is_tear_framed(), "§8яб.3 glitches off: the still white frame")
 	check_eq(_psychosis.stripes_shown(), 0, "no stripes")
 	await seconds(0.5)
 	check(not _psychosis.get_frame().visible, "for a moment")
@@ -696,12 +697,18 @@ func test_coupling_s_chain_is_steel() -> bool:
 	var links := _effects.find_children("Coupling*", "MeshInstance3D", false, false)
 	check_eq(links.size(), 1, "§8яф.14 «Сцепка»'s chain under the hero's effects: a link between the two coupled")
 	for link in links:
-		var colours := _colours(link)
-		check(not colours.is_empty() and colours.all(_mono) and not colours.any(_teal), "§8яд.5в steel, no teal: %s" % [colours])
+		# Task 58 (the author: «цепи … не видно вообще»): links drawn by a shader - its colours its parameters.
+		var look := (link as MeshInstance3D).material_override as ShaderMaterial
+		var colours: Array[Color] = []
+		if look != null:
+			for key: StringName in [&"steel", &"sheen", &"ink_color"]:
+				if look.get_shader_parameter(key) is Color:
+					colours.append(look.get_shader_parameter(key))
+		check(colours.size() == 3 and colours.all(_mono) and not colours.any(_teal), "§8яд.5в steel, no teal: %s" % [colours])
 		# The lead (task 23's summary): it read near invisible from the camera.
-		var box := (link as MeshInstance3D).mesh as BoxMesh
-		check(box != null and box.size.x >= 0.15, "thick, as the Brigade's: %.2f m" % (box.size.x if box != null else 0.0))
-		check(link.get_node_or_null(^"Glow") != null, "a cold white glow round it")
+		var wide := float(look.get_shader_parameter(&"width")) if look != null else 0.0
+		check(wide >= 0.22, "thicker than the Brigade's links: %.2f m" % wide)
+		check(colours.size() == 3 and Palette.luminance(colours[1]) > 0.8, "a cold white sheen down it")
 	if links.is_empty():
 		return true
 	# One of the two moved (a push): the link follows both.

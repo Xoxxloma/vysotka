@@ -231,7 +231,7 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 	await _charge()
 	var hot := _cursor_now()
 	_not_red(hot, "an overclocked one charged")
-	check_eq(_hue_family(hot.get("ring", Color())), &"violet", "§8яу.6 an overclocked one next: the ring violet %s" % [hot.get("ring")])
+	check(Color(hot.get("ring", Color())).s < 0.1 and Color(hot.get("ring", Color())).v > 0.85, "§8яу.6, task 57: an overclocked one next: the ring the glitch's white %s" % [hot.get("ring")])
 	check(bool(hot.get("glow", false)), "§8яу.6 charged, an overclocked one next: the ring glows")
 	var hot_dot: Variant = hot.get("dot")
 	check(hot_dot is Color and _hue_family(hot_dot) == _family(2), "§8яу.6 its dot its own colour (%s): %s" % [_family(2), hot_dot])

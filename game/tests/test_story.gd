@@ -1,7 +1,7 @@
 ## Rules §8н.7-9, 15а-б (task 19): a new game's story. story/intro 1 and a clean
 ## meta file: the shelter empty (no three, no talk), its door to the hall; the
 ## hall's board runs its goal line first, the way on shut till it has passed
-## once; then room 1. A death: the violet noise, a return counted, the shelter
+## once; then room 1. A death: the noise of static, a return counted, the shelter
 ## with the three and the summary over it (no end screen); quit_run() a return
 ## too. R-88: progress from before §8н counts as come back. story/intro 0: the
 ## three from the first start, no hall.
@@ -119,7 +119,7 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	await physics_frames(2)
 	check_eq(director.state, RunDirector.State.DEAD, "control: dead")
 	var story := director.story()
-	check(story.noise.is_playing(), "§8н.8 the violet noise")
+	check(story.noise.is_playing(), "§8н.8 the noise of static")
 	check(not (_scene.get(&"overlay") as RunOverlay).end_screen.visible, "§8н.8 no end screen")
 	await seconds(DeathNoise.NOISE_SEC + 0.3)
 	check_eq(_restarts.size(), 1, "§8н.8 then back to the shelter (a new run)")

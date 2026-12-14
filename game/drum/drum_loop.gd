@@ -2,13 +2,15 @@
 ## fists that hit someone (a strike out of a dash too) charges the drum
 ## (DrumController.charge_by_fists), and the fists show the charge. Rules §8яд.1
 ## (the author's task 25, «в той же палитре»): in the next chamber's family's
-## colour (ChamberMark.family_color: teal, amber; violet an overclocked one,
-## §8яу.6 - the author: «да»), dim
+## colour (ChamberMark.family_color: teal, amber; an overclocked one, §8яу.6, in
+## the glitch's static - its ball static in a white contour, its halo and light
+## the static's white: task 57, was violet), dim
 ## while the drum recharges, bright and flaring with the cock's sound once
 ## charged; a passive or an empty chamber next never lights them (a misfire
 ## ahead: ChamberMark's crossed mark says it). Brighter than task 10's (the
 ## author: «заметно ярче»). Out of the loop it does nothing and nothing glows;
-## it puts ChamberMark over the hero.
+## it puts ChamberMark over the hero, and the look of «Рассинхрон» (desync_look.gd)
+## beside itself.
 class_name DrumLoop
 extends Node
 
@@ -47,6 +49,9 @@ const FLARE_SEC := 0.3
 ## Frames to wait for the hero's model before the glow goes on his fists.
 const MODEL_WAIT_FRAMES := 30
 const FISTS_PATH := ^"WeaponMount/Fists"
+const STATIC := preload("res://art/static_look.gd")
+## «Рассинхрон» (§8яф.18): the enemies out of sync wear the glitch's static.
+const DESYNC_LOOK := preload("res://drum/desync_look.gd")
 
 var _controller: DrumController
 var _player: Node3D
@@ -61,6 +66,7 @@ var _waited: int = 0
 var _shown: int = -1
 var _shown_color: Color = Color(0.0, 0.0, 0.0, 0.0)
 var _mark: ChamberMark
+var _desync_look: Node
 
 
 ## The loop of `controller` on `player`: his fists charge it and glow.
@@ -151,6 +157,8 @@ func _process(delta: float) -> void:
 	# §8яд: what fires next over his head, once the drum is the loop's.
 	if _mark == null and is_instance_valid(_player) and is_instance_valid(_controller) and _controller.is_loop():
 		_mark = ChamberMark.attach(_controller, _player)
+	if _desync_look == null and is_instance_valid(_controller) and _controller.is_loop():
+		_desync_look = DESYNC_LOOK.attach(self, _controller)
 
 
 ## What the fists show now (§8яд.1): CHARGED - the strike fires a module;
@@ -178,7 +186,7 @@ static func glow_color(controller: DrumController) -> Color:
 		return DRAWN_GLOW
 	# Task 30 (question 44): the fist glows in §8яд.1's family colours whatever
 	# chamber/mark_colors says - the shots' palette, as ChamberFx's.
-	# §8яу.6: an overclocked one next - violet (the glitch's and psychosis' colour).
+	# §8яу.6: an overclocked one next - the glitch's white (its ball static, task 57).
 	if not next.is_empty() and not next["crossed"] and bool(next.get("overclocked", false)):
 		return Palette.GLITCH
 	if not next.is_empty() and not next["crossed"]:
@@ -218,6 +226,9 @@ func _show(glow: Glow, color: Color) -> void:
 		if not is_instance_valid(_glows[i]):
 			continue
 		_glows[i].visible = glow != Glow.NONE
+		var ball := _glows[i].get_node_or_null(^"Ball") as MeshInstance3D
+		if ball != null:
+			ball.material_override = STATIC.body_material() if glow == Glow.OVERCLOCKED else null
 		_materials[i].albedo_color = Color(color.lerp(Color.WHITE, CORE_LIGHTEN), 0.85 * share)
 		_materials[i].emission_energy_multiplier = GLOW_ENERGY * share
 		if i < _halo_materials.size():

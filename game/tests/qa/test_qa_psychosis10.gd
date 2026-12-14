@@ -333,7 +333,7 @@ func test_a_phantom_is_a_real_enemy_counted_in_its_wave() -> bool:
 			break
 		var phantom: Enemy = phantoms[0]
 		var ghost := _phantom_node(phantom)
-		check(ghost != null and bool(ghost.call(&"is_glowing")), "§8c.12 the phantom's body glows violet")
+		check(ghost != null and bool(ghost.call(&"is_glowing")), "§8c.12 the phantom's body in the glitch's static (task 57)")
 		check(ghost != null and not (ghost.call(&"rims") as Array).is_empty(), "§8c.12 red rims as an enemy's")
 		# It strikes: the hero by it, nothing else near.
 		for enemy in _live():
@@ -389,10 +389,10 @@ func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
 	check(began > 0.0, "§8c.12, §8яу.4 the overclocked shot at 95 brings psychosis to 100: the breakdown")
 	if began > 0.0:
 		var fill: ColorRect = loop.call(&"get_fill")
-		check(fill != null and fill.is_visible_in_tree(), "§8c.12 the violet fill is on")
+		check(fill != null and fill.is_visible_in_tree(), "§8c.12 the fill of static is on")
 		if fill != null:
 			check_near(fill.color.a, 0.5, "§8c.12 (df8b51d) a fill at half over the world", 0.02)
-			check(fill.color.b > fill.color.g and fill.color.r > fill.color.g, "§8c.12 the fill is violet: %s" % fill.color)
+			check(Color(fill.color, 1.0) == preload("res://art/static_look.gd").KEY and fill.material == preload("res://art/static_look.gd").breakdown_material(), "§8c.12, task 57: the fill is the calm static: %s" % fill.color)
 			var layer := fill.get_parent() as CanvasLayer
 			var hud_layer: int = int(overlay.get(&"layer")) if overlay is CanvasLayer else 50
 			check(layer != null and layer.layer < int(hud_layer), "§8c.12 the HUD over the fill (%s under %s)" % [layer.layer if layer != null else -1, hud_layer])

@@ -1,5 +1,5 @@
 ## Rules §8н.7-12 (task 19): the story's run ends. RunDirector makes it (setup).
-## With run/end_screen 0, at the run's end (run_ended): a death - the violet noise
+## With run/end_screen 0, at the run's end (run_ended): a death - the noise of static
 ## (DeathNoise) and back in the shelter with the summary over it (SummaryPlate);
 ## a victory the same, the first one (no breakthrough yet) after the scene
 ## «Перед делом» (breakthroughs 1; in the slice build its end card and the menu
@@ -372,7 +372,7 @@ func _on_run_ended(summary: Dictionary) -> void:
 			await play_comic(STAY_ID)
 			if not is_inside_tree():
 				return
-			# Down the hatch: the dark, no violet noise (no death), the shelter
+			# Down the hatch: the dark, no noise of static (no death), the shelter
 			# - the three's `stay` first (Dialogues), the summary over it.
 			noise.rect.visible = true
 			noise.material.set_shader_parameter(&"dark", 1.0)

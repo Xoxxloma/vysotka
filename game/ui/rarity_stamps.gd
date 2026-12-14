@@ -2,7 +2,7 @@
 ## upgrade's rarity as the works' quality stamps, ОТК, by its name - one, two or
 ## three impressions for the ordinary, the rare and the special one (tier 0, 1, 2),
 ## white on the card's dark or grey on the poster's cream band. No colour of a
-## signal: violet is the glitch's, psychosis's and the overclock's, gold the
+## signal: static is the glitch's, psychosis's and the overclock's, gold the
 ## three's, red the enemies', teal the hero's. A card with no rarity (§8яу.26):
 ## tier NONE, nothing drawn, no room taken.
 ## Each impression: a rounded box with a double rim and «ОТК» in it, stamped a

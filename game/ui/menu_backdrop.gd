@@ -3,7 +3,7 @@
 ## alive (ui/menu_backdrop.gdshader) - its holograms' neon flickers, each its own
 ## rhythm, failing now and then for a moment; windows and lamps go out and on; the
 ## searchlights sway; rain, fog, drones' lights, a slow push of the camera; a short
-## violet ripple once in RIPPLE_EVERY seconds. The settings hold: «мерцание неона»
+## ripple of static (task 57; was violet) once in RIPPLE_EVERY seconds. The settings hold: «мерцание неона»
 ## off - the neon and the drones' lights steady; «сбои экрана» weak - the ripple
 ## at WEAK, off - none. Filling the screen (its aspect kept: the art cut, never
 ## stretched); Boot draws it as the 3D's background (BG_CANVAS), the board before it.

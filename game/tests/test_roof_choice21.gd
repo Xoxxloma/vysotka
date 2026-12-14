@@ -4,7 +4,7 @@
 ## parapet's gap, a path to it), south the hatch (its lid open, the basement's
 ## light and the three's shapes in it, a path). Near each its prompt; a touch of
 ## E lights its path only, held 1.5 s it decides: «в свет» - the screen white,
-## the wake, the credits, the ending wake; «вниз» - the dark (no violet noise),
+## the wake, the credits, the ending wake; «вниз» - the dark (no noise of static),
 ## the shelter, the ending stay.
 extends TestCase
 
@@ -168,7 +168,7 @@ func test_down_the_hatch_the_dark_the_shelter_the_ending() -> bool:
 	await physics_frames(3)
 	check_eq(MetaStore.ending(), MetaStore.ENDING_STAY, "§8х.6 the ending saved: stay")
 	check(not _ended.is_empty() and _director.roof_end() == RoofChoice.STAY, "§8х.6 the run won by the choice")
-	check(story.noise.rect.visible and is_equal_approx(float(story.noise.material.get_shader_parameter(&"amount")), 0.0), "§8х.6 the dark, no violet noise (no death)")
+	check(story.noise.rect.visible and is_equal_approx(float(story.noise.material.get_shader_parameter(&"amount")), 0.0), "§8х.6 the dark, no noise of static (no death)")
 	check(not StoryDirector.pending_summary.is_empty(), "back in the shelter with the summary over it")
 	check_eq(StoryDirector.next_pass(), StoryDirector.PASS_NONE, "§8х.6 no light any more, no breakthroughs")
 	StoryDirector.pending_summary = {}

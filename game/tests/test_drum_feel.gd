@@ -194,21 +194,21 @@ func test_a_shot_stops_the_frame_and_shakes_a_misfire_does_not() -> bool:
 
 
 ## §3а «Ощущение выстрела» (the cursed chamber's before §8яу.1; a screen's discharge now).
-func test_a_discharge_flashes_violet_and_warps_the_screen() -> bool:
+func test_a_discharge_flashes_static_and_warps_the_screen() -> bool:
 	var flash := CursedFlash.new()
 	add_node(flash)
 	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0})
 	check(not flash.is_flashing(), "a module: nothing")
 	tree.call_group(ModuleEffects.SCREEN_FLASH, &"flash")
 	check(flash.is_flashing(), "a discharge: the flash")
-	check_near(flash.edge_strength(), 1.0, "violet edges at full")
+	check_near(flash.edge_strength(), 1.0, "the edges' static at full")
 	check_near(flash.warp_strength(), 1.0, "the warp at full")
 	flash.advance(0.26)
 	check_near(flash.edge_strength(), 0.0, "the edges gone after 0.25 s")
 	check(flash.warp_strength() > 0.0, "the warp still on")
 	flash.advance(0.05)
 	check(not flash.is_flashing(), "gone after 0.3 s")
-	check(CursedFlash.COLOR_EDGE == Palette.GLITCH, "violet: the colour of a glitch")
+	check(CursedFlash.COLOR_EDGE == Palette.GLITCH, "task 57: the static's white, the glitch's")
 	return true
 
 

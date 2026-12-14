@@ -20,7 +20,7 @@
 ## ×1.5 (ModuleEffects._strike), the metres - the reach keys (ShooterEffects.REACH_KEYS,
 ## «Дальнобой»'s too) - ×1.25, the stun ×overclock/duration.
 ## §8яу.19: «Белый шум» (`white_noise`, the fourth style's, overclocked always) is
-## routed here too - a violet discharge on every enemy on screen, mod/white_noise_damage
+## routed here too - a white discharge of the glitch on every enemy on screen, mod/white_noise_damage
 ## each, no push (ModuleEffects.discharge_screen: the cursed shot's of §8яб.3).
 ## No class_name: preload("res://drum/reach_casts.gd").
 extends RefCounted

@@ -27,6 +27,8 @@ const COLOR_FLOOR_FILL := Color(0.0, 0.0, 0.02, 0.45)
 ## Rules §8яа.3 (task 22): «АМПУЛА ×N» under the bar with its key by the device,
 ## grey when it may not be pricked; the hold's ring by it.
 const AMPOULE_TEXT := &"PSY_AMPOULE"
+## Task 57: psychosis is static (art/static_look.gd), not violet.
+const STATIC := preload("res://art/static_look.gd")
 const AMPOULE_HINT := &"HINT_AMPOULE"
 const COLOR_AMPOULE := Palette.GLITCH_PALE
 const COLOR_AMPOULE_OFF := Color(0.55, 0.57, 0.6)
@@ -55,11 +57,12 @@ class HoldRing:
 const TICK_FONT := 14
 
 const COLOR_BACK := Color(0.55, 0.62, 0.72, 0.25)
-## Psychosis is violet at every height (art bible, section 2): darker below the
-## first threshold, hotter past the second. Never red: red is the enemies.
-const COLOR_LOW := Color(0.5, 0.34, 0.8)
-const COLOR_MID := Palette.GLITCH
-const COLOR_HIGH := Palette.GLITCH_HOT
+## Task 57 (art bible §2): psychosis is static at every height - its grain
+## harsher and faster as it grows (STATIC.set_power), never a colour of its own.
+## Never red: red is the enemies.
+const COLOR_FILL := STATIC.KEY
+## The thresholds' signs: the static's cold white.
+const COLOR_SIGN := Palette.GLITCH_PALE
 const COLOR_THRESHOLD := Color(1.0, 1.0, 1.0, 0.9)
 const COLOR_BASE := Palette.GLITCH_PALE
 
@@ -106,10 +109,13 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	# Task 57: what it draws in the static's key is static (its fill, its arc).
+	STATIC.wear(self)
 	# First, so everything of the block draws over it.
 	_backing = _rect("Backing", COLOR_BACKING)
 	_back = _rect("Back", COLOR_BACK)
-	_fill = _rect("Fill", COLOR_LOW)
+	_fill = _rect("Fill", COLOR_FILL)
+	_fill.use_parent_material = true
 	_floor_fill = _rect("FloorFill", COLOR_FLOOR_FILL)
 	_ampoule = UiStyle.label("", UiStyle.FONT_SMALL, COLOR_AMPOULE)
 	_ampoule.name = "Ampoule"
@@ -135,10 +141,10 @@ func _ready() -> void:
 	_bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_bonus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_bonus)
-	_mid_label = _tick_label("MidLabel", tr(MID_TEXT), COLOR_MID)
-	_high_label = _tick_label("HighLabel", tr(HIGH_TEXT), COLOR_HIGH)
+	_mid_label = _tick_label("MidLabel", tr(MID_TEXT), COLOR_SIGN)
+	_high_label = _tick_label("HighLabel", tr(HIGH_TEXT), COLOR_SIGN)
 	_base_label = _tick_label("BaseLabel", tr(BASE_TEXT), COLOR_BASE)
-	_top_label = _tick_label("TopLabel", tr(LOOP_TOP_TEXT), COLOR_HIGH)
+	_top_label = _tick_label("TopLabel", tr(LOOP_TOP_TEXT), COLOR_SIGN)
 	resized.connect(_layout)
 	Events.psychosis_changed.connect(_on_psychosis_changed)
 	Events.psychosis_drained.connect(_on_drained)
@@ -176,6 +182,7 @@ func refresh() -> void:
 	_top_mark.visible = _loop
 	_top_label.visible = _loop
 	_fill.color = fill_color()
+	STATIC.set_power(_total)
 	_layout()
 
 
@@ -251,13 +258,9 @@ func bonus_label_text() -> String:
 	return tr(BONUS_LABEL_TEXT) % bonus_text()
 
 
-## The colour of the fill tells the glitch tier: calm, shock, shock with enraged enemies.
+## Task 57: the static's key at every height (the grain's power tells the tier).
 func fill_color() -> Color:
-	if _total >= _threshold(&"psychosis/glitch_high"):
-		return COLOR_HIGH
-	if _total >= _threshold(&"psychosis/glitch_mid"):
-		return COLOR_MID
-	return COLOR_LOW
+	return COLOR_FILL
 
 
 func get_back() -> ColorRect:

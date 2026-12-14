@@ -132,7 +132,7 @@ func is_lit() -> bool:
 	return _lit_now
 
 
-## The chambers' material: lit or dark (§8яу.1: no cursed one keeping its violet).
+## The chambers' material: lit or dark (§8яу.1: no cursed one keeping its glitch's look).
 func _light_chambers() -> void:
 	if not is_instance_valid(_controller):
 		return

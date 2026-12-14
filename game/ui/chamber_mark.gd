@@ -6,7 +6,8 @@
 ## cursed chamber; an overclocked one says so - `overclocked`). Dim while the drum
 ## recharges, bright once charged. §8яу.6 with the lead's R-90: a «перепрошитый»
 ## chamber next - active, or a passive one whose misfire costs psychosis - wears
-## the overclock's violet toothed edge round its mark (`edge`; none in a fixer's
+## the overclock's toothed edge round its mark - static in a white contour, a dark
+## rim outside (task 57; was violet) - (`edge`; none in a fixer's
 ## field: no psychosis there). A passive or an empty chamber next (a misfire
 ## ahead): grey letters with a
 ## crossed hammer - a stroke across them. A press refused in the strike's
@@ -59,7 +60,8 @@ const ICON_HEIGHT := 0.46
 ## The families' colours (§8яд.1: the shots' palette of task 23).
 const TEAL := Palette.HERO
 const AMBER := Palette.ORANGE
-const VIOLET := Palette.GLITCH
+## Task 57: the overclock's edge in the world's static (StaticLook.picture_material).
+const STATIC := preload("res://art/static_look.gd")
 const GREY := Palette.GREY
 ## The teal family; every other active one is amber's.
 const TEAL_FAMILY: Array[StringName] = [&"wave", &"lunge", &"stun"]
@@ -121,9 +123,9 @@ static func active_color(id: StringName) -> Color:
 
 
 ## What the next shot is: {color, crossed (a misfire ahead), letters,
-## overclocked (§8яу.6: an active overclocked chamber - the fist violet), edge
+## overclocked (§8яу.6: an active overclocked chamber - the fist in static), edge
 ## (§8яу.6, R-90: the chamber «перепрошитый» and its shot or misfire costs
-## psychosis - the mark's violet edge), icon (task 30), module};
+## psychosis - the mark's edge of static), icon (task 30), module};
 ## empty out of a fight of the loop. §8яд.7 (the critic's check of tier 2): in a
 ## fixer's field (controller.is_jammed()) the shot is a misfire whatever is under
 ## the hammer (§8т.8) - so said ahead: grey, crossed, never overclocked (no
@@ -185,6 +187,8 @@ func _ready() -> void:
 	_edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_edge.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_edge.texture = load(OVERCLOCK.EDGE_PICTURE) as Texture2D
+	# Task 57: its shape in static, a white contour, a dark rim (the world's static).
+	_edge.material_override = STATIC.picture_material(_edge.texture)
 	_edge.render_priority = 1
 	_edge.visible = false
 	add_child(_edge)
@@ -217,6 +221,9 @@ func _ready() -> void:
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.strike_refused.connect(_on_refused)
 	Events.psychosis_drained.connect(_on_drained)
+	# Task 57: the run's statics made now, not in its first fight (engineering.md §7).
+	var pictures: Array[Texture2D] = [_edge.texture]
+	STATIC.warm(self, global_position + Vector3(0.0, -6.0, 0.0), pictures)
 	_show()
 
 
@@ -273,14 +280,14 @@ func _show() -> void:
 	shown = {"visible": true, "text": letters, "icon": StringName(next.get("icon", &"")) if texture != null else &"", "color": color, "bright": bright, "crossed": next["crossed"], "edge": edge}
 
 
-## §8яу.6: the overclock's violet toothed ring round the mark - the icon's size
+## §8яу.6: the overclock's toothed ring of static round the mark - the icon's size
 ## inside its rim - as bright as the mark.
 func _show_edge(on: bool, alpha: float) -> void:
 	_edge.visible = on and _edge.texture != null
 	if not _edge.visible:
 		return
 	_edge.pixel_size = ICON_HEIGHT / OVERCLOCK.EDGE_PICTURE_INNER / float(_edge.texture.get_height())
-	_edge.modulate = Color(OVERCLOCK.COLOR, alpha)
+	_edge.modulate = Color(1.0, 1.0, 1.0, alpha)
 
 
 ## 33.9: the roulette's sign with a large «?» over him, bright all the fight

@@ -121,7 +121,7 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	check(bool(widget.call(&"is_overclocked", 2)), "§8яу.6 the overclocked chamber (3) wears the edge")
 	check(not bool(widget.call(&"is_overclocked", 1)) and not bool(widget.call(&"is_overclocked", 0)), "§8яу.6 the plain ones not")
 	var edge: Variant = (load("res://ui/overclock_look.gd") as Script).get_script_constant_map().get("COLOR")
-	check(edge is Color and (edge as Color).h >= 0.68 and (edge as Color).h <= 0.9 and (edge as Color).s >= 0.35, "§8яу.6 the edge violet: %s" % [edge])
+	check(edge is Color and (edge as Color) == preload("res://art/static_look.gd").KEY, "§8яу.6, task 57: the edge static: %s" % [edge])
 	await finish()
 	_drop_test_meta()
 	return true
