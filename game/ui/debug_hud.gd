@@ -159,8 +159,8 @@ const MAIN_KEYS: Array = [
 		[&"meta/feed/kills", "подпитка: каждый N-й враг"], [&"meta/feed/heal", "подпитка: здоровья за ступень"],
 		[&"notebook/active", "тетрадь: заданий активно"],
 		[&"perk/teacher/konspekt_sec", "конспект: секунд"], [&"perk/teacher/konspekt_slow", "конспект: скорость ×"],
-		[&"perk/teacher/shpargalka_charges", "шпаргалка: зарядов"],
-		[&"perk/teacher/dezhurny_sec", "дежурный: секунд"], [&"perk/teacher/dezhurny_cut", "дежурный: доля урона"],
+		[&"perk/teacher/shpargalka_charges", "техника безопасности: зарядов"],
+		[&"perk/teacher/dezhurny_sec", "разминка: секунд"], [&"perk/teacher/dezhurny_cut", "разминка: доля урона"],
 	]],
 	["Мета: цены", [
 		[&"meta/health/price_1", "здоровье 1"], [&"meta/health/price_2", "здоровье 2"], [&"meta/health/price_3", "здоровье 3"],
