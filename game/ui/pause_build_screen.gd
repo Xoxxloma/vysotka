@@ -17,6 +17,12 @@
 ##   own - the four slots (TrophySlots: its trophy's icon, an empty socket, a closed
 ##   plate), never among the chambers; a held one's large view its card's gear.
 ## - The teacher's tasks under way (§8л.12), in our ochre.
+## - Task 58 (§8яу.44): the psychosis ladder's steps under the drum - its title, the
+##   four steps two a row (PsychosisLadder.table_lines(): each with its threshold,
+##   «Порог»'s shift in it) and its note; the steps acting now in the paper's cream,
+##   the ones ahead dim. Only with the ladder on and psychosis on the HUD; with it
+##   the cards' grid shows STEPS_GRID_ROWS row (the rest by its scroll, as the
+##   focus goes): the screen keeps to 1600 x 900.
 ## The card or chamber in focus is shown large on the right as the choice of cards
 ## shows it - its poster with its name and slogan, or its frame - with its line of
 ## effect. Cream and ochre, no white (the author: «без белого шрифта»). Esc or B
@@ -58,6 +64,11 @@ const STAMPS := preload("res://ui/rarity_stamps.gd")
 ## A small card's stamps: their size against the choice's, their plate's inset.
 const SMALL_STAMPS := 0.6
 const STAMPS_INSET := 4.0
+## Task 58: the ladder's table (its words the ladder's: drum/psychosis_ladder.gd).
+const LADDER := preload("res://drum/psychosis_ladder.gd")
+const STEP_COLUMNS := 2
+const STEP_FONT := UiStyle.FONT_SMALL - 3
+const STEPS_GRID_ROWS := 1
 const TIMES := "×%d"
 const MARGIN := Vector2(40.0, 30.0)
 const PAD := 24
@@ -107,6 +118,10 @@ var _tasks: Label
 var _detail: VBoxContainer
 var _keys: Label
 var _back: Button
+var _steps_box: VBoxContainer
+var _steps_title: Label
+var _steps: GridContainer
+var _steps_note: Label
 
 
 func _ready() -> void:
@@ -166,6 +181,7 @@ func refresh(director: Node, drum: DrumController) -> void:
 	_slots_box.visible = shows_slots
 	_tasks.text = PauseOverlay.tasks_text(TeacherTasks.active())
 	_tasks.visible = not _tasks.text.is_empty()
+	_fill_steps(drum)
 	_show_detail(-1)
 
 
@@ -722,6 +738,7 @@ func _build_ui() -> void:
 	_grid.add_theme_constant_override(&"v_separation", CARD_GAP)
 	_scroll.add_child(_grid)
 	left.add_child(_drum_band())
+	left.add_child(_steps_band())
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override(&"separation", 18)
 	right.custom_minimum_size.x = DETAIL_WIDTH
@@ -762,6 +779,62 @@ func _drum_band() -> HBoxContainer:
 	_slots.add_theme_constant_override(&"separation", 6)
 	_slots_box.add_child(_slots)
 	return band
+
+
+## Task 58: the ladder's steps - their title, a grid of the four, the note.
+func _steps_band() -> VBoxContainer:
+	_steps_box = VBoxContainer.new()
+	_steps_box.name = "Steps"
+	_steps_box.add_theme_constant_override(&"separation", 6)
+	_steps_box.visible = false
+	_steps_title = PauseOverlay.ink_label("", UiStyle.FONT_BODY + 2, PauseOverlay.INK_HEAD)
+	_steps_box.add_child(_steps_title)
+	_steps = GridContainer.new()
+	_steps.columns = STEP_COLUMNS
+	_steps.add_theme_constant_override(&"h_separation", 24)
+	_steps.add_theme_constant_override(&"v_separation", 6)
+	_steps_box.add_child(_steps)
+	_steps_note = PauseOverlay.ink_label("", STEP_FONT, PauseOverlay.PAPER_DIM)
+	_steps_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_steps_box.add_child(_steps_note)
+	return _steps_box
+
+
+## The table's lines now, title first, note last ([]: no ladder, or psychosis not shown).
+func step_lines() -> Array[String]:
+	var out: Array[String] = []
+	if _steps_box == null or not _steps_box.visible:
+		return out
+	out.append(_steps_title.text)
+	for row in _steps.get_children():
+		out.append((row as Label).text)
+	out.append(_steps_note.text)
+	return out
+
+
+## The table filled: the ladder's lines, the steps acting now bright.
+func _fill_steps(drum: DrumController) -> void:
+	for row in _steps.get_children():
+		_steps.remove_child(row)
+		row.queue_free()
+	var ladder := PsychosisBar.ladder_of(get_tree()) if is_inside_tree() else null
+	var shown := drum != null and drum.is_enabled() and drum.psychosis_shown() and PsychosisBar.ladder_on(ladder)
+	_steps_box.visible = shown
+	_scroll.custom_minimum_size.y = (STEPS_GRID_ROWS if shown else GRID_ROWS) * (ART_SIZE.y + 58.0) + CARD_GAP
+	if not shown:
+		return
+	var lines: Array[String] = LADDER.table_lines()
+	var acting := PsychosisBar.step_of(ladder)
+	_steps_title.text = lines[0]
+	_steps_note.text = lines[-1] if lines.size() > 2 else ""
+	for i in range(1, lines.size() - 1):
+		var row := PauseOverlay.ink_label(lines[i], STEP_FONT, PauseOverlay.PAPER if i <= acting else PauseOverlay.PAPER_DIM)
+		row.name = "Step%d" % i
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.custom_minimum_size.x = 200.0
+		_steps.add_child(row)
 
 
 ## «Назад» for the mouse and the keys' line.

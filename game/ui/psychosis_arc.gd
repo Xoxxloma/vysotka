@@ -7,6 +7,9 @@
 ## number (a steady cold white) and the ampoule - the mock-up's glass (a rounded
 ## white outline, static in its lower half) and «×N» after it, all grey when none
 ## may be pricked.
+## Task 58 (rules §8яу.44): with the psychosis ladder its four steps' marks in place
+## of the thresholds (no mark at 70), the passed ones lit (_draw_step); it keeps the
+## ladder's looks in the world (the false zones' contour, the edges' dark, the swap).
 ## Everything else is PsychosisBar's: what is shown, its numbers, the bonus line
 ## out of the loop, the events it listens to; its horizontal bar, marks and signs
 ## hidden here, and its readiness ring (the glass's colour says it).
@@ -25,6 +28,17 @@ const AMPOULE_S := 0.85
 const GLASS_LINE := 1.6
 const PSY_X := 168.0
 const CAPTION_UP := 13.0
+## Task 58 (rules §8яу.44): the ladder's four marks - a passed one the static's
+## white with a halo, longer by STEP_LIT_OVER each way; one ahead a dim grey.
+const STEP_LIT_OVER := 3.0
+const STEP_HALO := Color(Palette.GLITCH, 0.3)
+const STEP_HALO_WIDTH := 7.0
+const STEP_DIM := Color(0.4, 0.43, 0.48)
+## The ladder's looks in the world (task 58): they ride with the dial, the one
+## piece of the game's HUD every run has; each finds the ladder itself.
+const LIE_LOOK := preload("res://art/lie_look.gd")
+const EDGE_DARK := preload("res://ui/edge_dark.gd")
+const SWAP_LOOK := preload("res://art/swap_look.gd")
 
 var _small_caption: Label
 ## The ampoule's anchor in this control's space.
@@ -49,6 +63,8 @@ func _ready() -> void:
 	_caption.add_theme_color_override(&"font_color", HudDial.COLOR_PSY_WORD)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_ampoule.add_theme_font_size_override(&"font_size", roundi(12.0 * AMPOULE_S))
+	for look: Node in [LIE_LOOK.new(), EDGE_DARK.new(), SWAP_LOOK.new()]:
+		add_child(look)
 	_layout()
 
 
@@ -101,12 +117,34 @@ func _draw() -> void:
 		HudDial.band(self, center, radius, width, HudDial.PSY_FROM, HudDial.PSY_FROM + span * clampf(_base / SCALE_MAX, 0.0, 1.0), COLOR_FLOOR_FILL)
 	var lit := clampf(drawn_total() / SCALE_MAX, 0.0, 1.0)
 	HudDial.band(self, center, radius, width, HudDial.PSY_FROM, HudDial.PSY_FROM + span * lit, fill_color())
-	for value in [_threshold(&"psychosis/glitch_mid"), _threshold(&"psychosis/glitch_high")]:
-		var angle := HudDial.PSY_FROM + span * clampf(value / SCALE_MAX, 0.0, 1.0)
-		HudDial.tick(self, center, (HudDial.PSY_MARK_IN - 1.0) * k, (HudDial.PSY_MARK_OUT + 1.0) * k, angle, HudDial.COLOR_PSY_MARK_EDGE, 3.6)
-		HudDial.tick(self, center, HudDial.PSY_MARK_IN * k, HudDial.PSY_MARK_OUT * k, angle, HudDial.COLOR_PSY_MARK, 1.6)
+	var steps := ladder_marks()
+	if steps.is_empty():
+		for value in [_threshold(&"psychosis/glitch_mid"), _threshold(&"psychosis/glitch_high")]:
+			var angle := HudDial.PSY_FROM + span * clampf(value / SCALE_MAX, 0.0, 1.0)
+			HudDial.tick(self, center, (HudDial.PSY_MARK_IN - 1.0) * k, (HudDial.PSY_MARK_OUT + 1.0) * k, angle, HudDial.COLOR_PSY_MARK_EDGE, 3.6)
+			HudDial.tick(self, center, HudDial.PSY_MARK_IN * k, HudDial.PSY_MARK_OUT * k, angle, HudDial.COLOR_PSY_MARK, 1.6)
+	else:
+		var passed := ladder_step()
+		for i in steps.size():
+			_draw_step(center, k, HudDial.PSY_FROM + span * clampf(steps[i] / SCALE_MAX, 0.0, 1.0), i < passed)
 	if _ampoule.visible:
 		_draw_ampoule()
+
+
+## Task 58 (rules §8яу.44): a step's mark across the arc - a passed one lit (the
+## static's white, longer, a halo round it), one ahead dim.
+func _draw_step(center: Vector2, k: float, angle: float, lit: bool) -> void:
+	var inner := HudDial.PSY_MARK_IN * k
+	var outer := HudDial.PSY_MARK_OUT * k
+	if lit:
+		HudDial.tick(self, center, inner - STEP_LIT_OVER * k, outer + STEP_LIT_OVER * k, angle, STEP_HALO, STEP_HALO_WIDTH * k)
+	HudDial.tick(self, center, inner - k, outer + k + (STEP_LIT_OVER * k if lit else 0.0), angle, HudDial.COLOR_PSY_MARK_EDGE, 3.6)
+	HudDial.tick(self, center, inner, outer + (STEP_LIT_OVER * k if lit else 0.0), angle, HudDial.COLOR_PSY_MARK if lit else STEP_DIM, 2.2 if lit else 1.4)
+
+
+## The four marks' look: what the steps passed show (task 58).
+func step_lit(index: int) -> bool:
+	return index < ladder_step() and not ladder_marks().is_empty()
 
 
 ## The mock-up's ampoule at its anchor: the glass's rounded outline (the static's

@@ -40,6 +40,15 @@ const COLOR_BACKING := Color(0.0, 0.0, 0.0, 0.5)
 const BACKING_PAD := 8.0
 ## Rules §8яд (task 25, section 6): a rest's drain to the floor drawn this long.
 const DRAIN_SEC := 1.0
+## Task 58 (rules §8яу.36, 44): the psychosis ladder - the game's node in
+## LADDER_GROUP (step() 0..4, step_changed(step, previous), swap_started(room)).
+## Its four thresholds are the knobs STEP_KEYS, their defaults the ladder's
+## («Порог» moves all four); `psychosis/ladder` 0 - no ladder, the scale as
+## before task 58. Looked for every LADDER_LOOK_SEC (it may come after the HUD).
+const LADDER_GROUP := &"psychosis_ladder"
+const LADDER_KEY := &"psychosis/ladder"
+const STEP_KEYS: Array[StringName] = [&"psychosis/step_noise", &"psychosis/step_double", &"psychosis/step_swap", &"psychosis/step_lie"]
+const LADDER_LOOK_SEC := 0.5
 
 
 ## The hold's ring: the share of the hold, drawn as an arc.
@@ -99,6 +108,8 @@ var _base: float = 0.0
 ## §8яд: a rest's drain drawn - from what, how long still.
 var _drain_from: float = 0.0
 var _drain_left: float = 0.0
+var _ladder: Node
+var _ladder_wait: float = 0.0
 
 
 func _init() -> void:
@@ -198,6 +209,10 @@ func _show_ampoule() -> void:
 
 
 func _process(delta: float) -> void:
+	_ladder_wait -= delta
+	if _ladder_wait <= 0.0:
+		_ladder_wait = LADDER_LOOK_SEC
+		ladder()
 	if _drain_left > 0.0:
 		_drain_left = maxf(_drain_left - delta, 0.0)
 		_caption.text = "%s %s" % [tr(CAPTION), VALUE_TEXT % roundi(drawn_total())]
@@ -401,4 +416,76 @@ func _threshold(key: StringName) -> float:
 func _on_psychosis_changed(total: float, base: float, _accumulated: float) -> void:
 	_total = total
 	_base = base
+	refresh()
+
+
+# --- the ladder (task 58) ---------------------------------------------------
+
+## The ladder's node in `tree` (null: none).
+static func ladder_of(tree: SceneTree) -> Node:
+	if tree == null:
+		return null
+	var node := tree.get_first_node_in_group(LADDER_GROUP)
+	return node if node != null and node.has_method(&"step") else null
+
+
+## True when the ladder `node` stands and `psychosis/ladder` is on.
+static func ladder_on(node: Node) -> bool:
+	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
+		return false
+	if node.has_method(&"on"):
+		return bool(node.call(&"on"))
+	return not Tuning.has_key(LADDER_KEY) or Tuning.f(LADDER_KEY, Tuning.default_of(LADDER_KEY)) > 0.5
+
+
+## The step the ladder `node` stands on, 0..4 (0: none, or no ladder).
+static func step_of(node: Node) -> int:
+	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
+		return 0
+	# Read first: the ladder's reading registers its knobs.
+	var step := clampi(int(node.call(&"step")), 0, STEP_KEYS.size())
+	return step if ladder_on(node) else 0
+
+
+## The four thresholds now («Порог»'s shift in them): the ladder's own when it
+## gives them (thresholds()), else its knobs; [] until it has read them.
+static func step_values(node: Node = null) -> Array[float]:
+	var out: Array[float] = []
+	if node != null and is_instance_valid(node) and node.has_method(&"thresholds"):
+		out.assign(node.call(&"thresholds"))
+		return out
+	for key in STEP_KEYS:
+		if not Tuning.has_key(key):
+			return []
+		out.append(Tuning.f(key, Tuning.default_of(key)))
+	return out
+
+
+## The ladder shown (looked up anew when the one known is gone).
+func ladder() -> Node:
+	if _ladder != null and is_instance_valid(_ladder) and _ladder.is_inside_tree():
+		return _ladder
+	_ladder = ladder_of(get_tree()) if is_inside_tree() else null
+	if _ladder != null and _ladder.has_signal(&"step_changed") and not _ladder.is_connected(&"step_changed", _on_step_changed):
+		_ladder.connect(&"step_changed", _on_step_changed)
+		refresh.call_deferred()
+	return _ladder
+
+
+## The step the scale shows, 0..4.
+func ladder_step() -> int:
+	return step_of(ladder())
+
+
+## The ladder's four marks on the scale ([]: no ladder - the marks as before it).
+func ladder_marks() -> Array[float]:
+	var node := ladder()
+	step_of(node)
+	if ladder_on(node):
+		return step_values(node)
+	var none: Array[float] = []
+	return none
+
+
+func _on_step_changed(_step: int, _previous: int) -> void:
 	refresh()
