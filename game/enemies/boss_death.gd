@@ -14,7 +14,8 @@
 ## room as her body (leave_body: under the arena's Geometry - it goes with the room, as
 ## a puddle of fire does), she herself gone as every dead enemy. Nothing of hers pushes
 ## or hurts from her last blow on (Boss._begin_fall: her blows and chunks off, her wet
-## zones and boiling water dried, her body's shape off).
+## zones and boiling water dried, her body's shape off; her creeps gone with it -
+## dismiss_creeps). Her hips on the floor: the shake and the thud of it (LAND_SOUND).
 ## Her trophy (§8щ.1) lies by her body, not in it: trophy_spot.
 ## No class_name: preload("res://enemies/boss_death.gd").
 extends RefCounted
@@ -54,6 +55,10 @@ const HERO_UNDER := 3.0
 ## the shake of it (her collapse's is 0.45, her crash's 0.35).
 const LANDS_AT := 0.62
 const LAND_SHAKE := 0.2
+## The thud of her body on the floor, at that moment (task 54's tail, the lead; no
+## sound of the chute she no longer goes down). EnemySfx's id: the files of a heavy
+## body slammed into concrete (wall_slam), at a boss's level.
+const LAND_SOUND := &"trio_body_fall"
 
 var b: Boss
 ## Where her face looks as she falls (flat, unit); zero before her last blow.
@@ -71,8 +76,9 @@ func _init(host: Boss) -> void:
 	b = host
 
 
-## Her last blow: the heading of her fall chosen.
+## Her last blow: her creeps gone, the heading of her fall chosen.
 func begin() -> void:
+	dismiss_creeps()
 	_from = b.facing
 	var wish := _from
 	if b.has_live_target():
@@ -115,6 +121,19 @@ func _free_front(wish: Vector3) -> Vector3:
 	return best
 
 
+## Task 54's tail (the lead): with her last blow her creeps hurt no more - her
+## whistle's and her check's, the phantoms come with them, the ones going out at her
+## change. Gone the way they went when she was down (the director's _drop_strays:
+## freed - no death of theirs, so no kill of the hero's in the run's record, no
+## body); stilled first: a creep ticked later in this very tick lands no blow.
+func dismiss_creeps() -> void:
+	for node in b.get_tree().get_nodes_in_group(Enemy.GROUP):
+		if node == b or not node.has_meta(Boss.TENANT_META) or node.is_queued_for_deletion():
+			continue
+		node.set_physics_process(false)
+		node.queue_free()
+
+
 ## Through the finale's glitch, `share` of it over: she turns to her fall's heading.
 func turn(share: float) -> void:
 	if front == Vector3.ZERO or _from == Vector3.ZERO:
@@ -138,6 +157,7 @@ func tick(delta: float) -> bool:
 	if not _landed and share >= LANDS_AT:
 		_landed = true
 		Events.camera_shake_requested.emit(LAND_SHAKE)
+		Events.sfx.emit(LAND_SOUND, b.global_position)
 	down = share >= 1.0
 	return down
 

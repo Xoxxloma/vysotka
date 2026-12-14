@@ -274,7 +274,8 @@ func heard_db(id: StringName) -> float:
 
 ## A sound's row: [group folder, variants, bus, positional, level, voice group,
 ## the id of its files] - SOUNDS' or ENEMY's (an enemy's: VARIANTS_MAX files
-## looked for, or the files of the hero's sound it borrows); [] for none.
+## looked for, or the files of the sound it borrows - the hero's or, task 54,
+## another enemy's); [] for none.
 static func entry(id: StringName) -> Array:
 	if SOUNDS.has(id):
 		var own: Array = SOUNDS[id]
@@ -292,7 +293,7 @@ static func entry(id: StringName) -> Array:
 		gain = float(entry(ENEMY.WINDUP_OF[id])[4]) * db_to_linear(ENEMY.WINDUP_DB)
 	if SOUNDS.has(files):
 		return [SOUNDS[files][0], VARIANTS_MAX, row[1], true, gain, row[3], files]
-	return ["enemies", VARIANTS_MAX, row[1], true, gain, row[3], id]
+	return ["enemies", VARIANTS_MAX, row[1], true, gain, row[3], files if ENEMY.SOUNDS.has(files) else id]
 
 
 ## The files a sound looks for: res://audio/sfx/<group>/<id>_01.wav to _06

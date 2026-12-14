@@ -1882,7 +1882,7 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 	if look != null and _tool_place.get(persona, &"") == &"hand":
 		# The author: empty hands in the finale too.
 		_figure._put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)
-	_figure._sound(&"drum_glitch", &"trash_chute_fall")
+	_figure._sound(&"drum_glitch")
 	# No body from her last blow on: nothing of hers stands in the hero's way.
 	var shape := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
 	if shape != null:

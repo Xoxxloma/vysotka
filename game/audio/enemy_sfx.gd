@@ -134,6 +134,9 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"docs_check": [1, E, 0.8, BOSSES, ""],
 	&"shield_break": [1, E, 0.9, BOSSES, ""],
 	&"trash_chute_fall": [1, E, 1.0, BOSSES, ""],
+	# Task 54's tail: her body on the floor - the files of a body slammed into concrete
+	# (wall_slam's), at a boss's level; its own file once made: the last column "".
+	&"trio_body_fall": [3, E, 1.0, BOSSES, "wall_slam"],
 	# The Brigade (112-119, 121-124).
 	&"brigade_regroup": [2, E, 0.8, BOSSES, ""],
 	&"chain_taut": [2, E, 0.8, BOSSES, ""],
