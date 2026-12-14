@@ -28,8 +28,8 @@ const SIGNALS: Array[StringName] = [RED, TEAL, VIOLET, GOLD]
 const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
 	RED: [&"enemy", &"elite", &"health", &"danger", &"caption:elite"],
 	# Task 25 §2 (8ya-d.1, game-developer's 3f95581): the next chamber's mark over the hero - its
-	# family's colour: the hero's teal, the technics' amber (no signal), an overclocked one's violet
-	# (§8яу.6; the cursed one's before §8яу.1).
+	# family's colour: the hero's teal, the technics' amber (no signal); an overclocked one's edge the
+	# glitch's static (§8яу.6 with task 57; violet before 14 Dec).
 	TEAL: [&"hero", &"hero_effect", &"drum", &"drum_overclock", &"dash", &"grab", &"caption:module", &"chamber_mark"],
 	VIOLET: [],  # Task 57 (the author's variant D): the glitch is static, no hue; violet nobody's.
 	# §8и.6 (the lead, 3529ab5): the warm ochre is the sign of our own - the gold band,
@@ -246,7 +246,7 @@ static func signal_of(color: Color) -> StringName:
 ## Rules 8як.8 (the author's hud_B4): the panel's own colours, drawn on its arcs (no node to read -
 ## by game-developer-3's constants in ui/hud_dial.gd): health the hero's teal, the dashes a cold blue
 ## #7FA9FF (not the health's), the drum's recharge ring a light #D3F4EF, the armour steel (no signal),
-## the psychosis violet; no red in the circle, its edge or the arcs' backs.
+## the psychosis static (task 57; violet before); no red in the circle, its edge or the arcs' backs.
 func test_the_panel_s_colours_by_8yak8() -> bool:
 	var dial: Dictionary = (load("res://ui/hud_dial.gd") as Script).get_script_constant_map()
 	check(dial.has("COLOR_DASH") and (dial["COLOR_DASH"] as Color).is_equal_approx(Color("#7fa9ff")), "§8як.8 the dashes #7FA9FF: %s" % [dial.get("COLOR_DASH")])
