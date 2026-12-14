@@ -187,25 +187,31 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 
 ## Rules §8щ (task 21, idea 11) with §8яф (task 55; §8яф.12-17, task 56: the five
 ## but «Код вахты» by its rule - the critic's lines of §8яф.14, «Термоконтур»'s with
-## the author's crit chance): the bosses' trophies
-## (docs/catalog.md, its lines word for word) - all six passive (is_passive), each
-## in its boss's slot of the drum outside the chambers (Drum.take_trophy), at work
-## while it is there (Trophies); none fires, none misfires. Never in an elite's
-## offer or the loot; a boss's three after its fall (trophies_of_tier), one taken.
+## the author's crit chance and his puddle's division; §8яф.18: a fourth trophy a
+## boss, «Рассинхрон» and «Горячий цех», both the fourth style's branch): the
+## bosses' trophies (docs/catalog.md, its lines word for word) - all passive
+## (is_passive), each in its boss's slot of the drum outside the chambers
+## (Drum.take_trophy), at work while it is there (Trophies); none fires, none
+## misfires. Never in an elite's offer or the loot; a boss's four after its fall
+## (trophies_of_tier: all four shown, the author's word), one taken.
 ## "boss": whose - TROPHY_BOSSES by the tier.
 const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"thermo_loop", "title": "Термоконтур", "short": "Термоконтур", "boss": &"trio",
-		"text": "Крит кулаком плещет кипятком под врагом: лужа 3 с жжёт всех в ней на 30 % урона этого удара. Шанс крита кулаком +5 %."},
+		"text": "Крит кулаком плещет кипятком под врагом: лужа за 3 с жжёт на 30 % урона этого удара, поровну на всех в ней. Шанс крита кулаком +5 %."},
 	{"id": &"ram_drive", "title": "Таран-привод", "short": "Таран-привод", "boss": &"trio",
 		"text": "Каждый сильный удар идёт широким махом: дальним в дуге — 50 % урона и полный отброс. Пол в дуге 5 с мокрый: отброс по нему в полтора раза дальше."},
 	{"id": &"watch_code", "title": "Код вахты", "short": "Вахта", "boss": &"trio",
 		"text": "Каждый выстрел барабана зовёт ещё одного жильца: каждый 5 с дерётся за героя."},
+	{"id": &"desync", "title": "Рассинхрон", "short": "Рассинхрон", "boss": &"trio",
+		"text": "Перепрошитый выстрел сбивает врагов, которых задел: 6 с они получают на 25 % больше урона."},
 	{"id": &"coupling", "title": "Сцепка", "short": "Сцепка", "boss": &"brigade",
 		"text": "Рывок сквозь врага цепляет его на 4 с. 25 % урона по сцепленному делится между остальными в сцепке."},
 	{"id": &"counter_plan", "title": "Встречный план", "short": "План", "boss": &"brigade",
 		"text": "Каждый враг, убитый выстрелом барабана, — 10 % плана. Выстрел тратит 100 % плана: он без перезарядки и с двойным уроном. Сверх 100 % план копится дальше."},
 	{"id": &"smoke_break", "title": "Перекур", "short": "Перекур", "boss": &"brigade",
 		"text": "В бою: если в 4 с после удара по герою ближе 4 м не осталось врагов, 25 % урона этого удара возвращается. После боя не лечит."},
+	{"id": &"hot_shop", "title": "Горячий цех", "short": "Цех", "boss": &"brigade",
+		"text": "Фантом, убитый героем, бросает раскалённую заготовку в ближайшего врага: 70 урона и отброс всем в 2 м."},
 ]
 ## The boss of a tier whose trophies its fall gives (§8щ.1); its tier less one is
 ## its slot of the drum (§8яф.2: tiers 3 and 4 have no boss yet - their slots closed).

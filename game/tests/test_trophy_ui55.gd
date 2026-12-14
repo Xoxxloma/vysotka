@@ -229,6 +229,11 @@ func test_a_trophy_s_card_wears_its_icon() -> bool:
 	for index in shown.size():
 		var button := cards.card_button(index)
 		var icon := button.find_child("TrophyIcon", true, false) as TextureRect
+		# Task 56 (§8яф.18): her fourth («Рассинхрон») has no icon yet - its name in its gear.
+		if not TROPHY.has_icon(shown[index]["id"]):
+			var named := button.find_child("Title", true, false) as Label
+			check(icon == null and named != null and named.get_parent() is CardFrame, "%s's card: no icon yet - its name in its gear" % shown[index]["id"])
+			continue
 		check(icon != null and icon.texture == TROPHY.texture_of(shown[index]["id"], ""), "%s's card: its icon" % shown[index]["id"])
 		if icon == null:
 			continue

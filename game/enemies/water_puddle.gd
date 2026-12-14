@@ -3,7 +3,10 @@
 ## it every so often and steams (§7а.2: steam and bubbling, not red; red is for
 ## what is about to strike). The colour of dull water: no signal colour (§10.8).
 ## Rules §8щ.2 (task 21, «Термоконтур»): the hero's boiling water - one that
-## burns the enemies in it, never him (burns_enemies).
+## burns the enemies in it, never him (burns_enemies). Task 56 (§8яф.13, the
+## author: «дели урон лужи в секунду на всех врагов в луже и все»): his puddle
+## deals its damage of a tick once, in equal parts among those standing in it then
+## (divided()); hers burns each whole, as ever.
 class_name WaterPuddle
 extends Node3D
 
@@ -49,6 +52,8 @@ var _every: float = 0.5
 var _tag: StringName = &""
 ## Whose hurtboxes it burns: the hero's (hers), the enemies' (his trophy's).
 var _mask: int = Layers.PLAYER_HURTBOX
+## Its damage of a tick is one portion for all it burns then (§8яф.13); false: each whole.
+var _divided: bool = false
 var _next: float = 0.0
 ## A wet zone slows whoever walks in it to this share (1: no slow).
 var _slow: float = 1.0
@@ -86,6 +91,14 @@ func burns(damage: float, every: float, tag: StringName) -> WaterPuddle:
 func burns_enemies(damage: float, every: float, tag: StringName) -> WaterPuddle:
 	burns(damage, every, tag)
 	_mask = Layers.ENEMY_HURTBOX
+	return self
+
+
+## Call before add_child(): its `damage` of a tick is dealt once, in equal parts
+## among the living it burns then - one in it takes it all, five a fifth each
+## (§8яф.13); a tick with nobody in it is lost.
+func divided() -> WaterPuddle:
+	_divided = true
 	return self
 
 
@@ -251,13 +264,19 @@ func _physics_process(delta: float) -> void:
 	if _next > 0.0:
 		return
 	var burnt := false
-	for hurtbox in _hurtboxes_in():
+	var boxes := _hurtboxes_in()
+	var damage := _damage
+	if _divided:
+		# One portion for all the living in it now (a dead one's hurtbox takes no part).
+		boxes = boxes.filter(func(box: Hurtbox) -> bool: return box.health != null and not box.health.is_dead())
+		damage = _damage / float(maxi(boxes.size(), 1))
+	for hurtbox in boxes:
 		var to := Vector3(hurtbox.global_position.x - centre.x, 0.0, hurtbox.global_position.z - centre.z)
 		var away := to.normalized() if to.length() > 0.01 else Vector3.FORWARD
 		if burns_enemies_only():
-			hurtbox.take_hit(PlayerDamage.hit(_damage, HitInfo.KIND_AREA, source, away, 0.0, _tag))
+			hurtbox.take_hit(PlayerDamage.hit(damage, HitInfo.KIND_AREA, source, away, 0.0, _tag))
 		else:
-			hurtbox.take_hit(HitInfo.make(_damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away, 0.0, _tag))
+			hurtbox.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away, 0.0, _tag))
 		burnt = true
 	if burnt:
 		_next = _every

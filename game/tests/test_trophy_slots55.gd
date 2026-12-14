@@ -88,8 +88,8 @@ func test_a_trophy_stands_in_its_boss_s_slot_not_in_a_chamber() -> bool:
 func test_one_trophy_a_boss_none_replaced() -> bool:
 	_stage()
 	check_eq(_controller.take_trophy(&"thermo_loop"), 0, "control: the Trio's first")
-	for id: StringName in [&"ram_drive", &"watch_code", &"thermo_loop"]:
-		check_eq(_controller.take_trophy(id), -1, "§8яф.3 one trophy a boss: %s refused" % id)
+	for id: StringName in [&"ram_drive", &"watch_code", &"desync", &"thermo_loop"]:
+		check_eq(_controller.take_trophy(id), -1, "§8яф.3 one trophy a boss (of her four, §8яф.18): %s refused" % id)
 	check_eq(_controller.trophy_slots()[0], &"thermo_loop", "none replaced")
 	check_eq(_changes, 2, "a refusal changes nothing")
 	check_eq(_controller.take_trophy(&"wave"), -1, "an augmentation is no trophy")

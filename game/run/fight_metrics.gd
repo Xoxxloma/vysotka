@@ -47,7 +47,8 @@
 ## {damage (what its things dealt: Trophies.of_hit - the puddles, the residents,
 ## the sweep's blows on the far ones, «Сцепка»'s shares), procs (times it went
 ## off, Events.trophy_worked: a puddle, a sweep, a call, an enemy coupled, a plan's
-## shot, a hit «Перекур» gave back), healed, lost (hits «Перекур» owed for that ran
+## shot, a hit «Перекур» gave back, an enemy «Рассинхрон» put out of sync, a billet
+## of «Горячий цех»'s), healed, lost (hits «Перекур» owed for that ran
 ## out with an enemy near)}}; and what the critic's model of task 56 assumes, kept
 ## whatever the slots hold: crits (the hero's crits that landed, Events.player_crit)
 ## and dash_through (enemies his dashes' body touched, one a dash each:

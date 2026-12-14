@@ -141,6 +141,7 @@ Hologram
 Host
 HostAntenna
 HostCopy
+HotBillet
 HouseCore
 HouseGuard
 HouseMemory
@@ -275,6 +276,7 @@ TierRewards
 Tiers
 TimeScene
 Trophies
+TrophyDesync
 TunedLight
 UiFocus
 UiStyle

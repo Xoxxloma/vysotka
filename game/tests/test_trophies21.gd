@@ -1,16 +1,18 @@
 ## Rules §8щ (task 21, idea 11) as §8яф (task 55) and §8яф.12-17 (task 56) left
-## them: the bosses' trophies. The six by the catalog (a boss's three by the tier;
-## all passive; never an elite's offer; a gear in cold white on the cards); a boss
-## down and the run going on - its container «ТРОФЕЙ» where it fell, the door saying
-## «Трофей не взят» once, E - its three, the one taken into its boss's slot of the
-## drum with no chamber chosen (one a boss); none at the run's last boss.
+## them: the bosses' trophies. The eight by the catalog (a boss's four by the tier,
+## §8яф.18: one a style's branch; all passive; never an elite's offer; a gear in
+## cold white on the cards); a boss down and the run going on - its container
+## «ТРОФЕЙ» where it fell, the door saying «Трофей не взят» once, E - its four (the
+## author: «все четыре»), the one taken into its boss's slot of the drum with no
+## chamber chosen (one a boss); none at the run's last boss.
 ## «Перекур» (a quarter of a hit back once nobody is within 4 m inside 4 s),
 ## «Встречный план» (10 an enemy a shot or a resident killed, no top; a shot at 100
 ## and over - no cooldown, twice as strong, 100 off the plan), «Термоконтур» (a crit:
 ## a puddle under the enemy), «Сцепка» (a dash through enemies couples them, a blow
 ## on one shared), «Код вахты» (a shot calls a resident for 5 s, they add up). What
 ## they inherit of the hero's build, the numbers and the record: test_trophies55.gd;
-## the slots: test_trophy_slots55.gd.
+## the fourth ones («Рассинхрон», «Горячий цех») and the divided puddle:
+## test_trophies56.gd; the slots: test_trophy_slots55.gd.
 extends TestCase
 
 const SOURCE := &"test_trophies21"
@@ -59,14 +61,17 @@ func _knob(key: StringName, value: float) -> void:
 
 # --- the six -----------------------------------------------------------------------
 
-func test_the_six_by_the_catalog() -> bool:
-	check_eq(ModuleDb.trophy_ids(&"trio"), [&"thermo_loop", &"ram_drive", &"watch_code"] as Array[StringName], "§8щ.2 the Trio's three")
-	check_eq(ModuleDb.trophy_ids(&"brigade"), [&"coupling", &"counter_plan", &"smoke_break"] as Array[StringName], "§8щ.3 the Brigade's three")
+func test_the_eight_by_the_catalog() -> bool:
+	check_eq(ModuleDb.trophy_ids(&"trio"), [&"thermo_loop", &"ram_drive", &"watch_code", &"desync"] as Array[StringName], "§8яф.18 the Trio's four")
+	check_eq(ModuleDb.trophy_ids(&"brigade"), [&"coupling", &"counter_plan", &"smoke_break", &"hot_shop"] as Array[StringName], "§8яф.18 the Brigade's four")
+	check_eq(ModuleDb.trophy_slot(&"desync"), 0, "§8яф.18 the Trio's fourth: her slot, the first")
+	check_eq(ModuleDb.trophy_slot(&"hot_shop"), 1, "§8яф.18 the Brigade's fourth: its slot, the second")
 	check_eq(ModuleDb.trophies_of_tier(1), ModuleDb.trophy_ids(&"trio"), "tier 1's boss: the Trio's")
 	check_eq(ModuleDb.trophies_of_tier(2), ModuleDb.trophy_ids(&"brigade"), "tier 2's: the Brigade's")
 	check(ModuleDb.trophies_of_tier(3).is_empty(), "the roof's: none")
-	var titles := {&"thermo_loop": "Термоконтур", &"ram_drive": "Таран-привод", &"watch_code": "Код вахты",
-		&"coupling": "Сцепка", &"counter_plan": "Встречный план", &"smoke_break": "Перекур"}
+	var titles := {&"thermo_loop": "Термоконтур", &"ram_drive": "Таран-привод", &"watch_code": "Код вахты", &"desync": "Рассинхрон",
+		&"coupling": "Сцепка", &"counter_plan": "Встречный план", &"smoke_break": "Перекур", &"hot_shop": "Горячий цех"}
+	check_eq(ModuleDb.TROPHY_ROWS.size(), titles.size(), "eight trophies in all")
 	for id: StringName in titles:
 		var def := ModuleDb.get_def(id)
 		check(def != null and ModuleDb.has(id) and ModuleDb.is_trophy(id), "%s known" % id)
@@ -74,7 +79,7 @@ func test_the_six_by_the_catalog() -> bool:
 			continue
 		check_eq(def.title, titles[id], "§8щ the catalog's name")
 		check_eq(def.category, ModuleDb.TROPHY, "a trophy's category")
-		check(ModuleDb.is_passive(id) and def.passive, "§8яф.4 all six passive: %s" % id)
+		check(ModuleDb.is_passive(id) and def.passive, "§8яф.4 all passive: %s" % id)
 		check(not ModuleDb.DIRECTED.has(id), "§8яф.4 no aim of its own: %s" % id)
 		check(not ModuleDb.passive_ids().has(id) and not ModuleDb.augment_actives().has(id) and not ModuleDb.ids().has(id), "not an elite's augment, not loot: %s" % id)
 		check(not def.text.is_empty(), "its line")
@@ -241,7 +246,7 @@ func test_the_trio_down_her_trophy_and_the_door_says_so_once() -> bool:
 	return true
 
 
-func test_her_three_then_her_slot_no_chamber() -> bool:
+func test_her_four_then_her_slot_no_chamber() -> bool:
 	_with_record = true
 	await _build()
 	var held := _drum.drum.module_ids()
@@ -257,7 +262,8 @@ func test_her_three_then_her_slot_no_chamber() -> bool:
 	check_eq(_offers.size(), 1, "one offer")
 	if _offers.is_empty():
 		return true
-	check_eq(_offers[0], ModuleDb.trophy_ids(&"trio"), "§8щ.2 her three")
+	check_eq(_offers[0], ModuleDb.trophy_ids(&"trio"), "§8яф.19 her four, all of them offered")
+	check_eq((_offers[0] as Array).size(), 4, "§8яф.19 (the author: «все четыре») four in the choice")
 	check(_director.augment_chambers(&"watch_code").is_empty(), "§8яф.2 no chamber to choose for a trophy")
 	var cards_before := _director.run.cards_taken.size()
 	check(_director.take_augment(&"watch_code", -1), "§8яф.2 taken with no chamber")
@@ -282,7 +288,7 @@ func test_her_three_then_her_slot_no_chamber() -> bool:
 	return true
 
 
-func test_the_brigade_s_three_on_tier_2() -> bool:
+func test_the_brigade_s_trophy_on_tier_2() -> bool:
 	await _build(2, true)
 	await _boss_down(2)
 	check_eq(_director.state, RunDirector.State.CLEARED, "control: the run goes on to the roof")
@@ -292,7 +298,7 @@ func test_the_brigade_s_three_on_tier_2() -> bool:
 		return true
 	trophy.taken.emit(trophy)
 	await physics_frames(1)
-	check(not _offers.is_empty() and _offers[0] == ModuleDb.trophy_ids(&"brigade"), "§8щ.3 the Brigade's three: %s" % [_offers])
+	check(not _offers.is_empty() and _offers[0] == ModuleDb.trophy_ids(&"brigade"), "§8яф.19 the Brigade's four: %s" % [_offers])
 	check(_director.scrap_augments(), "«В ЛОМ» as for an augmentation")
 	check_eq(_drum.trophy_slots(), [&"", &"", &"", &""] as Array[StringName], "scrapped: no slot taken")
 	return true

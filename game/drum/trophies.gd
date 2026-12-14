@@ -15,9 +15,12 @@
 ##   hero's (Events.player_crit: a punch, a strike out of a dash, the strong
 ##   strike - never a resident's) leaves boiling water under the one it hit - a
 ##   puddle of `radius` for `sec` (WaterPuddle.burns_enemies, steam, no red) that
-##   burns each enemy in it, over its whole time, `share` of that blow's damage
-##   (HitInfo.amount: all the blow carried is in it already, the hero's damage
-##   scale too - not laid twice); never the hero. A crit on two: two puddles.
+##   gives, over its whole time, `share` of that blow's damage (HitInfo.amount:
+##   all the blow carried is in it already, the hero's damage scale too - not
+##   laid twice) - each tick's part in equal parts among the enemies standing in
+##   it then (the author: «дели урон лужи в секунду на всех врагов в луже»: one
+##   takes it all, five a fifth each; WaterPuddle.divided); never the hero. A
+##   crit on two: two puddles, each its own portion.
 ##   While it sits in its slot the fists' crit chance is `crit` higher (the
 ##   author: «свой шанс крита … может +5%»), added as «Глазомер» adds its own;
 ## - «Таран-привод» (her cleaner's; the strong strike): every strong strike,
@@ -54,10 +57,21 @@
 ##   author, 14 Dec: «как только бой закончился хил не работает»): the last enemy's
 ##   death gives nothing back, and what is still owed as the room is cleared is
 ##   lost. Each hit its own time and share; no store, no rate.
+## - «Рассинхрон» (the Trio's fourth, §8яф.18; the overclocked shot): an enemy
+##   a blow of an overclocked shot hits (TrophyDesync.is_hot) is out of sync for
+##   `sec` s - again: its `sec` again, no stronger. Every blow of the hero's on
+##   one out of sync adds `amp` of itself as a blow of its own (tag DESYNC, no
+##   push, no crit; dealt at the next step, never added to or shared on);
+## - «Горячий цех» (the Brigade's fourth, §8яф.18; the phantoms): a phantom the
+##   hero killed throws a hot billet (HotBillet) at the nearest real enemy within
+##   `reach` m of it - `damage` × the fists' damage and a push of `push` to all
+##   within `radius` of where it lands, `flight` s on its way; nobody in reach,
+##   no billet.
 ## The record (§8яф.11, §8яф.17): Events.trophy_worked - PROC each time one goes
 ## off (a puddle, a sweep, a call, an enemy coupled, a plan's shot, a hit given
-## back), HEALED the health «Перекур» gave back, LOST a hit of its that ran out;
-## its blows are known by their tag (or HitInfo.trophy).
+## back, an enemy put out of sync, a billet thrown), HEALED the health «Перекур»
+## gave back, LOST a hit of its that ran out; its blows are known by their tag
+## (or HitInfo.trophy).
 class_name Trophies
 extends Node
 
@@ -69,6 +83,11 @@ signal coupled_one(enemy: Node3D, seconds: float)
 ## «Сцепка» (for its look): a blow on the coupled `from` was shared - `each` of
 ## damage to every one of `to` (the other coupled ones it landed on).
 signal shared(from: Node3D, to: Array[Node3D], each: float)
+## «Рассинхрон» (for its look): `enemy` put out of sync for `seconds` (one not out
+## before; desynced() and desynced_left() say them all, a longer time too).
+signal desynced_one(enemy: Node3D, seconds: float)
+## «Горячий цех» (for its look): a phantom's billet thrown (HotBillet: from, at, flight).
+signal billet_thrown(billet: HotBillet)
 
 const GROUP := &"trophies"
 const TUNING: Dictionary[StringName, float] = {
@@ -109,6 +128,16 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/smoke_break/away": 4.0,
 	&"trophy/counter_plan/per_kill": 10.0,
 	&"trophy/counter_plan/scale": 2.0,
+	## §8яф.18: out of sync this long (s); a blow of the hero's on one out of sync this share stronger.
+	&"trophy/desync/sec": 6.0,
+	&"trophy/desync/amp": 0.25,
+	## §8яф.18: a phantom's billet - its damage (× the fists'), all within `radius` m of
+	## its spot, at an enemy within `reach` m of the phantom, a push (m/s), `flight` s on its way.
+	&"trophy/hot_shop/damage": 70.0,
+	&"trophy/hot_shop/radius": 2.0,
+	&"trophy/hot_shop/reach": 8.0,
+	&"trophy/hot_shop/push": 8.0,
+	&"trophy/hot_shop/flight": 0.6,
 }
 
 const THERMO_LOOP := &"thermo_loop"
@@ -117,6 +146,8 @@ const WATCH_CODE := &"watch_code"
 const COUPLING := &"coupling"
 const COUNTER_PLAN := &"counter_plan"
 const SMOKE_BREAK := &"smoke_break"
+const DESYNC := &"desync"
+const HOT_SHOP := &"hot_shop"
 ## What Events.trophy_worked says of a trophy: it went off; it healed; a hit
 ## «Перекур» owed him ran out unpaid.
 const PROC := &"proc"
@@ -167,6 +198,11 @@ var _sharing: bool = false
 var _links: Array[MeshInstance3D] = []
 var _link_glow: StandardMaterial3D
 var _link_age: float = 0.0
+## «Рассинхрон»: who is out of sync and which shots were overclocked; the blows it
+## adds, waiting for the next step [{"id" (the enemy's instance id), "amount"}] - a
+## blow on an enemy is never dealt from inside that enemy's own hit.
+var _desync := TrophyDesync.new()
+var _added: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -253,6 +289,7 @@ func advance(delta: float) -> void:
 	_call_sound_left = maxf(_call_sound_left - delta, 0.0)
 	_smoke(delta)
 	_advance_coupling(delta)
+	_advance_desync(delta)
 
 
 # --- what a trophy's thing inherits (§8яф.8) ---------------------------------------
@@ -373,6 +410,8 @@ func _on_door(_kind: StringName) -> void:
 	_dismiss()
 	_owed.clear()
 	_uncouple()
+	_desync.clear()
+	_added.clear()
 
 
 ## The room is cleared - the fight is over: what the hits still owed him is lost
@@ -402,7 +441,8 @@ static func by_shot(hit: HitInfo) -> bool:
 	return ShooterEffects.is_module_tag(hit.tag) and not ModuleDb.is_trophy(hit.tag)
 
 
-func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+	_throw_billet(enemy, hit)
 	if not has(COUNTER_PLAN) or not by_shot(hit):
 		return
 	var was := _plan
@@ -416,6 +456,7 @@ func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
 ## The shot (before its module goes off): the plan at 100 or over - no cooldown,
 ## the module `scale` times as strong; 100 off the plan, the rest kept.
 func _on_drum_fired(result: Dictionary) -> void:
+	_desync.shot(result)
 	if not has(COUNTER_PLAN) or _plan < PLAN_FULL - 0.001:
 		return
 	if result.get("outcome", &"") != Drum.OUT_MODULE:
@@ -435,6 +476,8 @@ func _on_run_started() -> void:
 	_call_sound_left = 0.0
 	_owed.clear()
 	_uncouple()
+	_desync.clear()
+	_added.clear()
 	_plan = 0.0
 	_sync_crit()
 	plan_changed.emit(plan())
@@ -466,8 +509,9 @@ func _on_player_crit(enemy: Node3D, hit: HitInfo) -> void:
 	_splash(Enemy.flat(enemy.global_position), hit.amount)
 
 
-## Boiling water at `at`: a puddle burning each enemy in it, over its whole time,
-## `share` of the blow of `amount` that splashed it. The puddle strikes through
+## Boiling water at `at`: a puddle giving, over its whole time, `share` of the blow
+## of `amount` that splashed it - each tick's part divided among the enemies in it
+## then (the author: «дели урон лужи в секунду на всех врагов в луже»). It strikes through
 ## PlayerDamage, the blow's amount has the hero's damage scale in it already - it
 ## is taken out here, not laid twice.
 func _splash(at: Vector3, amount: float) -> void:
@@ -478,7 +522,7 @@ func _splash(at: Vector3, amount: float) -> void:
 	var tick := maxf(tune(&"trophy/thermo_loop/share"), 0.0) * amount * minf(THERMO_TICK / sec, 1.0) / scale
 	Events.sfx.emit(&"thermo_splash", at)  # Task 47.7b, No. 42.
 	var puddle := WaterPuddle.new().setup(_player, at, tune(&"trophy/thermo_loop/radius"), sec)
-	puddle.burns_enemies(tick, THERMO_TICK, THERMO_LOOP)
+	puddle.burns_enemies(tick, THERMO_TICK, THERMO_LOOP).divided()
 	_room().add_child(puddle)
 	Events.trophy_worked.emit(THERMO_LOOP, PROC, 1.0)
 
@@ -604,13 +648,23 @@ func _couple_touched() -> void:
 		coupled_one.emit(enemy, sec)
 
 
-## A blow landed on an enemy: the hero's on a coupled one - `share` of it among the
-## other coupled ones in equal parts, as his blow with no push and no crit; what
-## is shared is never shared on (its tag, and _sharing while it is dealt).
+## A blow landed on an enemy. The hero's (not one a trophy added: «Сцепка»'s share,
+## «Рассинхрон»'s added blow are never added to nor shared on): «Рассинхрон» adds
+## to it on one out of sync and puts one an overclocked shot hit out of sync;
+## «Сцепка» shares it from a coupled one.
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
-	if _sharing or hit == null or hit.tag == COUPLING or _held.size() < 2 or not has(COUPLING):
+	if _sharing or hit == null or hit.tag == COUPLING or hit.tag == DESYNC:
 		return
-	if not is_instance_valid(_player) or hit.source != _player:
+	if not is_instance_valid(_player) or hit.source != _player or not is_instance_valid(enemy):
+		return
+	_desync_hit(enemy, hit)
+	_share(enemy, hit)
+
+
+## «Сцепка»: `share` of the hero's blow `hit` on the coupled `enemy` among the other
+## coupled ones in equal parts, as his blow with no push and no crit.
+func _share(enemy: Node3D, hit: HitInfo) -> void:
+	if _held.size() < 2 or not has(COUPLING):
 		return
 	var others := coupled()
 	if not others.has(enemy):
@@ -688,6 +742,80 @@ func _link(number: int) -> MeshInstance3D:
 	var holder: Node = _effects if is_instance_valid(_effects) else _room()
 	holder.add_child(link)
 	return link
+
+
+# --- «Рассинхрон» ------------------------------------------------------------------
+
+## The enemies out of sync now.
+func desynced() -> Array[Node3D]:
+	return _desync.all()
+
+
+## Seconds `enemy` stays out of sync (0: it is not).
+func desynced_left(enemy: Node3D) -> float:
+	return _desync.left(enemy)
+
+
+## The hero's blow `hit` landed on `enemy`: one out of sync already - `amp` of the
+## blow more, kept for the next step (a blow dealt from inside the enemy's own hit
+## would end its death twice); a blow of an overclocked shot's - out of sync for
+## `sec` from now (the blow that puts it out is not itself the stronger for it).
+func _desync_hit(enemy: Node3D, hit: HitInfo) -> void:
+	if not has(DESYNC):
+		return
+	if _desync.is_out(enemy):
+		var more := maxf(tune(&"trophy/desync/amp"), 0.0) * hit.amount
+		if more > 0.0:
+			_added.append({"id": enemy.get_instance_id(), "amount": more})
+	if _desync.is_hot(hit):
+		var sec := tune(&"trophy/desync/sec")
+		if _desync.mark(enemy, sec):
+			Events.trophy_worked.emit(DESYNC, PROC, 1.0)
+			desynced_one.emit(enemy, sec)
+
+
+## The blows «Рассинхрон» added since the last step, dealt (the amount has the
+## hero's damage scale in it: not laid twice); the ones out of sync, their time.
+func _advance_desync(delta: float) -> void:
+	var added := _added
+	_added = []
+	for entry in added:
+		var enemy := TrophyDesync.alive_of(int(entry["id"]))
+		var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox if enemy != null else null
+		if hurtbox != null:
+			hurtbox.take_hit(HitInfo.make(float(entry["amount"]), HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, DESYNC))
+	_desync.advance(delta)
+	if not has(DESYNC) and not _desync.all().is_empty():
+		_desync.clear()
+
+
+# --- «Горячий цех» -----------------------------------------------------------------
+
+## An enemy died: a phantom the hero killed (his blow the last: the fists, a shot,
+## a resident, a puddle, a billet) throws a hot billet at the nearest real enemy
+## within `reach` m of it; none there - no billet.
+func _throw_billet(enemy: Node3D, hit: HitInfo) -> void:
+	if hit == null or not is_instance_valid(enemy) or not Phantom.is_phantom(enemy) or not has(HOT_SHOP):
+		return
+	if not is_instance_valid(_player) or hit.source != _player or not is_instance_valid(_effects):
+		return
+	var from := Enemy.flat(enemy.global_position)
+	var best := tune(&"trophy/hot_shop/reach")
+	var target: Node3D = null
+	for other in _effects.targets():
+		if other == enemy or Phantom.is_phantom(other):
+			continue
+		var distance := Enemy.flat_distance(other.global_position, from)
+		if distance <= best:
+			best = distance
+			target = other
+	if target == null:
+		return
+	var billet := HotBillet.new().setup(_player, from, target.global_position, tune(&"trophy/hot_shop/flight"),
+		tune(&"trophy/hot_shop/radius"), tune(&"trophy/hot_shop/damage"), tune(&"trophy/hot_shop/push"))
+	_room().add_child(billet)
+	Events.trophy_worked.emit(HOT_SHOP, PROC, 1.0)
+	billet_thrown.emit(billet)
 
 
 # --- «Код вахты» ----------------------------------------------------------------

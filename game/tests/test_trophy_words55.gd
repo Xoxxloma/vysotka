@@ -1,6 +1,7 @@
 ## Task 55, the final pass (the scriptwriter's lines, 14 Dec) with task 56 (§8яф.14:
 ## the critic's lines of the five but «Код вахты», «Термоконтур»'s with the author's
-## crit chance, «Перекур»'s with his «только в бою»): the six trophies' cards say
+## crit chance and his divided puddle, «Перекур»'s with his «только в бою»; §8яф.18:
+## the two fourth ones, the critic's lines): the trophies' cards say
 ## their lines word for word, and docs/catalog.md says the same (its tables' way: the
 ## first letter small, no last full stop); the numbers in a line are its knobs'
 ## defaults (§8яф.7: a knob moved - the line and the catalog with it); per cents the
@@ -8,16 +9,18 @@
 extends TestCase
 
 const LINES: Dictionary[StringName, String] = {
-	&"thermo_loop": "Крит кулаком плещет кипятком под врагом: лужа 3 с жжёт всех в ней на 30 % урона этого удара. Шанс крита кулаком +5 %.",
+	&"thermo_loop": "Крит кулаком плещет кипятком под врагом: лужа за 3 с жжёт на 30 % урона этого удара, поровну на всех в ней. Шанс крита кулаком +5 %.",
 	&"ram_drive": "Каждый сильный удар идёт широким махом: дальним в дуге — 50 % урона и полный отброс. Пол в дуге 5 с мокрый: отброс по нему в полтора раза дальше.",
 	&"watch_code": "Каждый выстрел барабана зовёт ещё одного жильца: каждый 5 с дерётся за героя.",
+	&"desync": "Перепрошитый выстрел сбивает врагов, которых задел: 6 с они получают на 25 % больше урона.",
 	&"coupling": "Рывок сквозь врага цепляет его на 4 с. 25 % урона по сцепленному делится между остальными в сцепке.",
 	&"counter_plan": "Каждый враг, убитый выстрелом барабана, — 10 % плана. Выстрел тратит 100 % плана: он без перезарядки и с двойным уроном. Сверх 100 % план копится дальше.",
 	&"smoke_break": "В бою: если в 4 с после удара по герою ближе 4 м не осталось врагов, 25 % урона этого удара возвращается. После боя не лечит.",
+	&"hot_shop": "Фантом, убитый героем, бросает раскалённую заготовку в ближайшего врага: 70 урона и отброс всем в 2 м.",
 }
 ## What a line says in numbers: [the words in it, the knob, the knob's value they stand for].
 const NUMBERS: Array[Array] = [
-	[&"thermo_loop", "лужа 3 с", &"trophy/thermo_loop/sec", 3.0],
+	[&"thermo_loop", "лужа за 3 с", &"trophy/thermo_loop/sec", 3.0],
 	[&"thermo_loop", "на 30 % урона", &"trophy/thermo_loop/share", 0.3],
 	[&"thermo_loop", "крита кулаком +5 %", &"trophy/thermo_loop/crit", 0.05],
 	[&"ram_drive", "— 50 % урона", &"trophy/ram/far", 0.5],
@@ -31,11 +34,16 @@ const NUMBERS: Array[Array] = [
 	[&"smoke_break", "в 4 с после удара", &"trophy/smoke_break/window", 4.0],
 	[&"smoke_break", "ближе 4 м", &"trophy/smoke_break/away", 4.0],
 	[&"smoke_break", "25 % урона", &"trophy/smoke_break/back", 0.25],
+	[&"desync", "6 с они получают", &"trophy/desync/sec", 6.0],
+	[&"desync", "на 25 % больше", &"trophy/desync/amp", 0.25],
+	[&"hot_shop", "70 урона", &"trophy/hot_shop/damage", 70.0],
+	[&"hot_shop", "всем в 2 м", &"trophy/hot_shop/radius", 2.0],
 ]
 
 
-func test_the_six_cards_say_the_scriptwriter_s_lines() -> bool:
-	check_eq(ModuleDb.TROPHY_ROWS.size(), LINES.size(), "six trophies, a line each")
+func test_the_cards_say_their_lines() -> bool:
+	check_eq(ModuleDb.TROPHY_ROWS.size(), LINES.size(), "eight trophies, a line each")
+	check_eq(LINES.size(), 8, "§8яф.18 four a boss")
 	for id: StringName in LINES:
 		var def := ModuleDb.get_def(id)
 		check(def != null, "%s known" % id)

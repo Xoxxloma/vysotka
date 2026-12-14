@@ -5,8 +5,9 @@
 ## slots, each by an action a branch pays for, with no timer and no cap of its own -
 ## «Таран-привод» (every strong strike a sweep: those the strike's own arc takes the
 ## blow whole, the far ones half of it and its whole push; its floor wet), «Термоконтур»
-## (a crit leaves a puddle under the one it hit burning 30 % of that blow; no crit, no
-## puddle; +5 % to the crit's chance while in its slot - the author's word), «Код вахты»
+## (a crit leaves a puddle under the one it hit burning 30 % of that blow among those
+## in it; no crit, no puddle; +5 % to the crit's chance while in its slot - the
+## author's word; the puddle's division: test_trophies56), «Код вахты»
 ## (one resident a shot, they add up; a resident's blow inherits the fists', his crit,
 ## the modules' damage, the shot's strength - x2 at most), «Сцепка» (a dash through an
 ## enemy couples it 4 s; a quarter of a blow on a coupled one divided among the
@@ -316,11 +317,11 @@ func test_thermo_loop_a_crit_leaves_a_puddle_under_the_enemy_burning_a_share_of_
 	var burnt := 0.0
 	for amount in _took(struck, &"thermo_loop"):
 		burnt += amount
-	check_near(burnt, 6.0, "§8яф.13 over its 3 s the one in it burns 30 %% of that blow: 20 -> 6 (%s)" % [_took(struck, &"thermo_loop")], 0.01)
 	var beside_burnt := 0.0
 	for amount in _took(beside, &"thermo_loop"):
 		beside_burnt += amount
-	check_near(beside_burnt, 6.0, "§8яф.13 everybody standing in it burns the same", 0.01)
+	check_near(burnt + beside_burnt, 6.0, "§8яф.13 over its 3 s the puddle gives 30 %% of that blow: 20 -> 6 (%s)" % [_took(struck, &"thermo_loop")], 0.01)
+	check_near(beside_burnt, burnt, "§8яф.21 (the author) in equal parts among those standing in it", 0.01)
 	check(_took(away, &"thermo_loop").is_empty(), "one outside it: nothing")
 	check_near(health.hp, hero_hp, "never the hero standing in it")
 	check(_puddles().is_empty(), "§8яф.13 gone after 3 s - and its burns, no crits, left no puddle of their own")

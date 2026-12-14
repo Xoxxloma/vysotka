@@ -51,10 +51,15 @@ func test_the_states_read_apart() -> bool:
 
 
 func test_every_trophy_has_its_icon() -> bool:
+	# Task 56 (§8яф.18): the bosses' fourth trophies have no icon yet - their names in the
+	# gear till game-developer-3 draws them (the lead's word); then they join the rest here.
+	var no_icon_yet: Array[StringName] = [&"desync", &"hot_shop"]
 	var ids: Array[StringName] = []
 	for row: Dictionary in ModuleDb.TROPHY_ROWS:
-		ids.append(row["id"])
-	check_eq(ids.size(), 6, "control: six trophies")
+		if not no_icon_yet.has(row["id"]):
+			ids.append(row["id"])
+	check_eq(ids.size(), 6, "control: six trophies with their icons")
+	check_eq(ModuleDb.TROPHY_ROWS.size(), ids.size() + no_icon_yet.size(), "control: eight in all")
 	for id in ids:
 		for suffix: String in ["", TROPHY.SMALL_SUFFIX, TROPHY.SLOT_SUFFIX]:
 			check(TROPHY.texture_of(id, suffix) != null, "task 55: %s's icon «%s»" % [id, suffix])
