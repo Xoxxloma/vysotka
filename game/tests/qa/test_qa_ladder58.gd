@@ -355,10 +355,9 @@ func test_threshold_twice_moves_all_four_steps_the_marks_and_the_table() -> bool
 			check(row.begins_with("%d · %s" % [moved[i], names[i]]), "§8л «Порог» 2, §8яу.44: the table's step %d at %d: «%s»" % [i + 1, moved[i], row.get_slice("\n", 0)])
 		var lie := String(lines[4])
 		check(lie.contains("каждый четвёртый убитый оставляет фантома") and lie.contains("белом шуме"), "§8яу.40 the table's «Ложь»: «%s»" % lie)
-		# ДЕФЕКТ Q-37 (cbba7e29, the scriptwriter's PSY_TABLE_LIE): the table says the screen's edges darken;
-		# §8яу.40 (the author, 14 December, c463024b): static on the edges, no dark. Pinned as it is; once the
-		# line says static, flip this check.
-		check(lie.contains("края экрана темнеют"), "ДЕФЕКТ Q-37: the table's «Ложь» still says «края экрана темнеют» (§8яу.40: помехи по краям): «%s»" % lie)
+		# §8яу.40 (the author, 14 December, c463024b): static on the screen's edges, no dark. Q-37 closed by
+		# 31a28504 (the line said «края экрана темнеют», cbba7e29).
+		check(lie.contains("по краям экрана помехи") and not lie.contains("темне"), "§8яу.40 (Q-37) the table's «Ложь»: static on the edges, no dark: «%s»" % lie)
 		check(String(lines[5]).contains("Ступени копятся"), "§8яу.36 the table's note: the steps pile up")
 	await press_key(KEY_ESCAPE)
 	await frames(2)
