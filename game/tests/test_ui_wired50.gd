@@ -12,6 +12,7 @@ extends TestCase
 
 const SCREEN := Vector2i(1600, 900)
 const STAMPS := preload("res://ui/rarity_stamps.gd")
+const RARITY := preload("res://run/rarity.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const BUILD := preload("res://ui/pause_build_screen.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -159,7 +160,10 @@ func test_the_rarity_under_an_upgrade_s_name() -> bool:
 
 
 ## The words of every card within its own box, at 1600 x 900: every upgrade at its
-## highest rarity (a style's card with the longest style's path), every
+## highest rarity - one that has a rarity (§8яу.26: a rung, a crossing and the
+## whole-thing cards have none; task 53: with its poster a rung's long line and a
+## rarity's row it never wears do not fit together) - a style's card with the
+## longest style's path, every
 ## augmentation «перепрошитый» with it (slice 2 marks augmentations too) - shown
 ## three at a time, as the choice
 ## shows them, an extra answer under them; the screen no taller than before task 50
@@ -168,7 +172,7 @@ func test_every_card_keeps_its_marks_within_itself() -> bool:
 	var screen := add_node(CardChoiceScreen.new()) as CardChoiceScreen
 	var cards: Array[Dictionary] = []
 	for id in Upgrades.ALL + StyleCards.all_ids():
-		var card := _upgrade(id, STAMPS.SPECIAL)
+		var card := _upgrade(id, STAMPS.SPECIAL if RARITY.has_rarity(id) else STAMPS.NONE)
 		if Styles.style_of(id) != &"":
 			card["style"] = LONGEST_STYLE
 		cards.append(card)

@@ -31,7 +31,7 @@ const ROWS: Array[Dictionary] = [
 		"text": "на психозе 70 и выше рывок не тратит заряд, не чаще раза в 3 с"},
 	{"id": &"overheat", "title": "Шунт", "style": &"", "times": 1, "pair": [&"shooter", &"psych"],
 		"text": "в срыве барабан стреляет, но заряжается вдвое медленнее"},
-	{"id": &"double_count", "title": "Эксцентрик", "style": &"", "times": 1, "pair": [&"shooter", &"psych"],
+	{"id": &"double_count", "title": "Больше хрома", "style": &"", "times": 1, "pair": [&"shooter", &"psych"],
 		"text": "на «Пулемётной ленте» перепрошитые каморы выпадают вдвое чаще"},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
@@ -43,7 +43,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/spark": 0.4,
 	## «Тремор» (§8яу.20): the crit chance a unit over the floor (+1 % for 4).
 	&"upgrade/tremor": 0.0025,
-	## «Эксцентрик»: the overclocked chambers' weight in the belt's draw × this.
+	## «Больше хрома» (task 53: «Эксцентрик» renamed, the author's word): the
+	## overclocked chambers' weight in the belt's draw × this.
 	&"upgrade/double_count": 2.0,
 }
 const POWERED: Dictionary[StringName, int] = {}
@@ -72,7 +73,7 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"style/buckshot", Tuning.Op.SET, 1.0)
 	if has.call(&"breach"):
 		add.call(&"style/breach", Tuning.Op.SET, 1.0)
-	# §8яу.20: the fourth style's - switches (PsychEffects', Strike's, the drum's); «Эксцентрик» the draw's weight.
+	# §8яу.20: the fourth style's - switches (PsychEffects', Strike's, the drum's); «Больше хрома» the draw's weight.
 	var switches := {&"berserk": &"strike/berserk", &"straitjacket": &"psy/straitjacket", &"mania": &"psy/mania", &"overheat": &"drum/overheat"}
 	for id: StringName in switches:
 		if has.call(id):

@@ -76,6 +76,10 @@ static func _cards(with_poster: bool, count: int) -> Array[StringName]:
 static func _sixteen() -> Array[StringName]:
 	var out: Array[StringName] = _cards(true, 8)
 	out.append_array(_cards(false, 16 - out.size()))
+	# Task 53: every card of the catalog has its poster - the rest with posters too.
+	for id: StringName in PAUSE47._cards():
+		if out.size() < 16 and not out.has(id):
+			out.append(id)
 	return out
 
 
@@ -239,6 +243,9 @@ func test_the_plate_after_a_death_in_the_pause_s_design() -> bool:
 	check(await _out_of_the_shelter(), "control: out of the shelter, room 1")
 	var poster: Array[StringName] = _cards(true, 1)
 	var bare: Array[StringName] = _cards(false, 1)
+	# Task 53: every card of the catalog has its poster - the one without is an id outside the posters.
+	if bare.is_empty():
+		bare = [&"qa_bare_card"]
 	check(poster.size() == 1 and bare.size() == 1, "control: a card with a poster and one without in the catalog")
 	var taken := {}
 	if poster.size() == 1 and bare.size() == 1:

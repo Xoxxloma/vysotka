@@ -8,6 +8,12 @@ own band is fitted to the box over the band by cover: scaled to fill it, the
 excess cut evenly (a few per cent at most). Out: game/art/ui/posters/<upgrade
 id>.jpg (JPEG, quality QUALITY: the build's size).
 
+Task 53 (docs/tasks/53_posters.md): 43 more, of two shapes - 896x1200 (its sides
+cut, 4-9 %) and 768x1376 (narrower than the box: its top and bottom cut, about a
+fifth; the author: keep the pictures as they are). Where the even cut would go
+through the hero's head or the card's main thing the window is moved for that
+card (SHIFT); nothing is stretched.
+
   .venv/Scripts/python.exe tools/art/upgrade_posters.py [--out <dir>] [--sheet <out.jpg>]
 """
 import json
@@ -30,6 +36,23 @@ BAND_SPREAD = 9.0
 BAND_LIGHT = 175.0
 # Rows of art in a row that end the band going up (a speck in the band is no art).
 BAND_BREAK = 4
+# Task 53: the cut's window moved for an upgrade - (x, y), each a share of the
+# spare from -1 (the window at the art's left / top edge) through 0 (the even cut)
+# to 1 (at its right / bottom edge).
+SHIFT = {
+    # 768x1376, the top and the bottom cut:
+    "on_demand": (0.0, -0.8),  # his hair whole
+    "overheat": (0.0, -0.7),  # the lamp over him whole, the cable's loop too
+    "dash_ram": (0.0, 0.95),  # his feet and the robot's on the ground, the robot's head whole
+    "konspekt": (0.0, 1.0),  # the desk and the notebook
+    "armored": (0.0, 0.15),  # the chrome feet on the rubble, his hair whole
+    # 896x1200, the sides cut:
+    "dezhurny": (-0.8, 0.0),  # the fist on the expander's left handle
+    "buckshot": (-0.5, 0.0),  # the sowing hand's fingers, the chrome hand too
+    "cover": (1.0, 0.0),  # the bolts off the shield
+    "resonance": (1.0, 0.0),  # the cracking bulb (its right edge the picture's own)
+    "double_count": (1.0, 0.0),  # the cabinet's right wall
+}
 
 
 def band_top(image):
@@ -52,7 +75,7 @@ def band_top(image):
     return top
 
 
-def poster_of(path):
+def poster_of(path, shift=(0.0, 0.0)):
     image = Image.open(path).convert("RGB")
     top = band_top(image)
     pixels = np.asarray(image)
@@ -62,8 +85,8 @@ def poster_of(path):
     box = (SIZE[0], int(round(SIZE[1] * (1.0 - BAND))))
     k = max(box[0] / art.width, box[1] / art.height)
     scaled = art.resize((int(round(art.width * k)), int(round(art.height * k))), Image.LANCZOS)
-    left = (scaled.width - box[0]) // 2
-    upper = (scaled.height - box[1]) // 2
+    left = int((scaled.width - box[0]) * (1.0 + shift[0]) / 2.0)
+    upper = int((scaled.height - box[1]) * (1.0 + shift[1]) / 2.0)
     fitted = scaled.crop((left, upper, left + box[0], upper + box[1]))
     out = Image.new("RGB", SIZE, cream)
     out.paste(fitted, (0, 0))
@@ -81,10 +104,10 @@ def main():
     made = []
     for name, rel in picks.items():
         upgrade = IDS.get(name, name)
-        poster, info = poster_of(os.path.join(ROOT, "assets", "perks", rel))
+        poster, info = poster_of(os.path.join(ROOT, "assets", "perks", rel), SHIFT.get(upgrade, (0.0, 0.0)))
         poster.save(os.path.join(OUT, upgrade + ".jpg"), quality=QUALITY, optimize=True)
         made.append(upgrade)
-        print("POSTER %-12s from %-58s its band %.0f %%, cut %.1f %%, cream %s" % (upgrade, rel, 100 * info["band"], 100 * info["cut"], info["cream"]))
+        print("POSTER %-12s from %-58s its band %.0f %%, cut %.1f %%, cream %s%s" % (upgrade, rel, 100 * info["band"], 100 * info["cut"], info["cream"], ", moved %s" % (SHIFT[upgrade],) if upgrade in SHIFT else ""))
     if "--sheet" in sys.argv:
         out = sys.argv[sys.argv.index("--sheet") + 1]
         w, h = 192, 288

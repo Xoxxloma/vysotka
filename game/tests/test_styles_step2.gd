@@ -245,10 +245,10 @@ func test_the_new_cards_as_the_catalog() -> bool:
 	return true
 
 
-## §8яс (the lead: «карты без постера, пока автор не сыграет»): each step-2 card of a
-## choice (a rung never in one: its caption) its frame - its name and its line, whole
-## on the card, at 1600 x 900.
-func test_the_new_cards_without_posters_fit() -> bool:
+## §8яс, task 53 (the author took the 43 posters: «оставить так и вносить в игру»):
+## each step-2 card of a choice (a rung never in one: its caption) its poster - its
+## name and its line, whole on the card, at 1600 x 900.
+func test_the_new_cards_with_their_posters_fit() -> bool:
 	_step(2)
 	var root := tree.root
 	var before := root.size
@@ -268,7 +268,7 @@ func test_the_new_cards_without_posters_fit() -> bool:
 		await frames(3)
 		for index in some.size():
 			var button := screen.card_button(index)
-			check(screen.card_poster(index) == null, "no poster till the author plays: %s" % some[index])
+			check(screen.card_poster(index) != null and screen.card_frame(index) == null, "task 53: its poster, no frame: %s" % some[index])
 			check(view.encloses(button.get_global_rect()), "%s's card on the screen: %s" % [some[index], button.get_global_rect()])
 			var title := Upgrades.title_of(some[index])
 			check(_texts(button).any(func(text: String) -> bool: return text.contains(title)), "%s: its name «%s» on the card" % [some[index], title])

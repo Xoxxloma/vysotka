@@ -46,6 +46,11 @@ const PAD := 24
 const ART_SIZE := Vector2(110.0, 138.0)
 const FRAME_SIZE := 96.0
 const NAME_LINES := 2
+## Task 53: no word of a small card's name wider than its box less this - a wider
+## one's letters smaller («Техника безопасности»: 112 px of 110 at the name's size
+## was broken in the middle and its end cut by NAME_LINES); the names that fitted
+## keep their size.
+const NAME_SLACK := 1.0
 const CARD_GAP := 12
 const GRID_ROWS := 2
 const CARD_COLUMNS := 8
@@ -323,6 +328,7 @@ func _small_card(item: Dictionary) -> Button:
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.max_lines_visible = NAME_LINES
 	name_label.custom_minimum_size.x = ART_SIZE.x
+	CardChoiceScreen.fit_words(name_label, ART_SIZE.x - NAME_SLACK)
 	column.add_child(name_label)
 	return button
 

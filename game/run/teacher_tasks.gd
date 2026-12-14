@@ -11,10 +11,12 @@
 ##   - «Конспект» (§8яу.23): after an overclocked chamber's shot the enemies
 ##     within `perk/teacher/notes_radius` walk `perk/teacher/konspekt_slow` as
 ##     fast for `perk/teacher/konspekt_sec`;
-##   - «Шпаргалка»: an enemy the hero sent into the room's danger or a pit (as
-##     «Утилизатор» counts it) gives a charge of the dash back;
-##   - «Дежурный»: the first `perk/teacher/dezhurny_sec` of every fighting room
-##     the damage taken times 1 − `perk/teacher/dezhurny_cut`;
+##   - «Техника безопасности» (`shpargalka`; task 53: «Шпаргалка» renamed, the
+##     author's word): an enemy the hero sent into the room's danger or a pit
+##     (as «Утилизатор» counts it) gives a charge of the dash back;
+##   - «Разминка» (`dezhurny`; task 53: «Дежурный» renamed): the first
+##     `perk/teacher/dezhurny_sec` of every fighting room the damage taken times
+##     1 − `perk/teacher/dezhurny_cut`;
 ##   - «Перемена»: the swap in a rest room is RunDirector's (swap_upgrade).
 ## §8л-tasks. Rules §8яу.23 (task 50): no cursed chamber - the lesson «Выстрели
 ## перепрошитой каморой», «Поставь перепрошитый модуль» for «Дойди до порога
@@ -55,8 +57,8 @@ const TASKS: Array[Dictionary] = [
 const PERKS: Dictionary[StringName, Array] = {
 	OTLICHNIK: ["Отличник", "выстрел, сломавший броню громилы, сразу заряжает барабан"],
 	KONSPEKT: ["Конспект", "после перепрошитого выстрела враги в 5 м замедлены вдвое на 3 с"],
-	SHPARGALKA: ["Шпаргалка", "враг, отброшенный в опасность, возвращает заряд рывка"],
-	DEZHURNY: ["Дежурный", "первые 10 с каждой боевой комнаты входящий урон −50 %"],
+	SHPARGALKA: ["Техника безопасности", "враг, отброшенный в опасность, возвращает заряд рывка"],
+	DEZHURNY: ["Разминка", "первые 10 с каждой боевой комнаты входящий урон −50 %"],
 	PEREMENA: ["Перемена", "на отдыхе — обменять одно улучшение на выбор из трёх"],
 }
 ## The pages there are (§8л: 3-5 later) and those sold now.
@@ -79,7 +81,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"perk/teacher/dezhurny_sec": 10.0,
 	&"perk/teacher/dezhurny_cut": 0.5,
 }
-## «Дежурный»'s modifier.
+## «Разминка»'s modifier.
 const DEZHURNY_SOURCE := &"perk_dezhurny"
 ## The lore page of each task (a stub, as the lines are, §8и.4).
 ## A page of lore whose words are not in the strings table yet (the fallback).
@@ -299,7 +301,7 @@ func counted() -> Array[StringName]:
 	return _active.duplicate()
 
 
-## Moves the room's time and «Дежурный» on by `delta` seconds of the game.
+## Moves the room's time and «Разминка» on by `delta` seconds of the game.
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
@@ -361,7 +363,7 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], _chamber: in
 
 
 ## «Утилизатор»'s count (§8б.11): the room's danger or a pit took an enemy the
-## hero sent there - the hazards' task, «Шпаргалка». Not a kamikaze's blast,
+## hero sent there - the hazards' task, «Техника безопасности». Not a kamikaze's blast,
 ## not a push of someone else's.
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	if hit == null or not is_instance_valid(_player) or enemy == null:
@@ -387,7 +389,7 @@ func _on_room_started(info: Dictionary) -> void:
 	_track_vent(info)
 
 
-## «Дежурный» in a fighting room: the cut for what is left of its first seconds.
+## «Разминка» in a fighting room: the cut for what is left of its first seconds.
 func _start_dezhurny() -> void:
 	if not _in_fight_room or not _has(DEZHURNY):
 		return

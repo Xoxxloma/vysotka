@@ -2,7 +2,7 @@
 ## steps and scrap paid, buying a step at a time for its price, the engineer's
 ## reset (the notebook kept), the rows of the three, the effects laid as one
 ## modifier a purchase, the pool of the active augmentations, the teacher's
-## notebook, its perks in the choice; «Конспект»'s slow, «Шпаргалка»'s charge.
+## notebook, its perks in the choice; «Конспект»'s slow, «Техника безопасности»'s charge.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -265,7 +265,7 @@ func test_an_enemy_slowed() -> bool:
 	return true
 
 
-## «Шпаргалка»: a charge of the dash back, never past the most.
+## «Техника безопасности» (`shpargalka`): a charge of the dash back, never past the most.
 func test_a_dash_charge_given_back() -> bool:
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)

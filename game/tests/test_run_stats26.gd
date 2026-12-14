@@ -80,7 +80,7 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	_blows(brute, creep)
 	var ended: Array[Dictionary] = []
 	director.run_ended.connect(func(summary: Dictionary) -> void: ended.append(summary))
-	# Task 48.5: two cards taken - a poster's twice, a style card's (a frame) once.
+	# Task 48.5: two cards taken - one twice, a style card's once (task 53: its poster too).
 	director.run.upgrades[&"serum"] = 2
 	director.run.upgrades[&"keen_eye"] = 1
 	# The last blow: the brute's piston through his health (Player -> Events.player_hit).
@@ -194,7 +194,7 @@ static func long_summary() -> Dictionary:
 	return {
 		"victory": false, "level": 2, "tier": 2, "tier_name": "Цеха", "room": 5, "rooms": 7, "rooms_done": 11, "scrap": 140,
 		"psychosis": 72.0, "time_sec": 1234.0, "kills": 87, "seed": 123456, "killer": "Громила",
-		# Task 48.5: more cards than shown, long names, posters and frames.
+		# Task 48.5: more cards than shown, long names (task 53: every card its poster).
 		"cards": {&"serum": 2, &"karepin": 1, &"servo": 1, &"keen_eye": 1, &"synapse": 1, &"tsiatim": 1, &"recuperator": 1,
 			&"dodge": 1, &"nanorem": 2, &"otlichnik": 1, &"execute": 1, &"damper": 1, &"second_wind": 1, &"chronotrail": 1,
 			&"tupolin": 1, &"hydraulics": 1},
@@ -322,8 +322,15 @@ func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 	check(art != null and art.texture is AtlasTexture and (art.texture as AtlasTexture).atlas == CardChoiceScreen.poster_of(&"serum"), "48.5 a card with a poster: its top, as «Прокачка»")
 	var times := serum.find_child("Times", true, false) as Label
 	check(times != null and times.text == "×2", "48.5 «×2» on one taken twice")
-	check(CardChoiceScreen.poster_of(&"keen_eye") == null, "control: «keen_eye» has no poster")
-	check((plate.cards.views()[3] as Control).find_child("Frame", true, false) is CardFrame, "48.5 a card with no poster: its frame")
+	# Task 53: a style's card has its poster now («Глазомер») - its top as well; the
+	# frame is a card's with no picture (none in the catalog: an id outside it).
+	var eye := (plate.cards.views()[3] as Control).find_child("Art", true, false) as TextureRect
+	check(eye != null and eye.texture is AtlasTexture and (eye.texture as AtlasTexture).atlas == CardChoiceScreen.poster_of(&"keen_eye"), "task 53: a style's card («Глазомер») its poster's top")
+	check((plate.cards.views()[3] as Control).find_child("Frame", true, false) == null, "task 53: and no frame on it")
+	check(CardChoiceScreen.poster_of(&"no_poster_card") == null, "control: a card outside the posters")
+	var bare := (plate.cards.get_script() as GDScript).call(&"card_view", &"no_poster_card", 1) as Control
+	add_node(bare)
+	check(bare.find_child("Frame", true, false) is CardFrame and bare.find_child("Art", true, false) == null, "48.5 a card with no poster: its frame")
 	for view in plate.cards.views():
 		var name_label := view.find_child("Name", true, false) as Label
 		var font := name_label.get_theme_font(&"font")

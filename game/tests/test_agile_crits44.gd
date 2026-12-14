@@ -5,7 +5,7 @@
 ## chance («Глазомер» ×2: 45 %) or for sure («Выпад»: the first blow after a dash, once
 ## in 2 s; «Добивание»: the target stunned); «Болевая точка» ×3; no crit on an added
 ## blow («Туполин» strikes those on its dash's way with 60 % of a fist - both steps).
-## «Увёртка» 1 s after a dash ×0.4 incoming (the lead: was 0.8); «Наскок» the strike out of a dash
+## «Уклон» (`dodge`, «Увёртка» till task 53) 1 s after a dash ×0.4 incoming (the lead: was 0.8); «Наскок» the strike out of a dash
 ## pushes as the strong strike; «Вездеход» +1 dash charge, +25 health; «Искра» a crit
 ## cuts the drum 0.4 s; «Картечь» a shot with an enemy within 2 m - the charged strong
 ## strike's blow round the hero 3 m; «Пробой» 2 s after a shot the fist breaks
@@ -129,10 +129,10 @@ func test_keen_eye_twice_45_percent_its_lines() -> bool:
 	check_near(Crit.tuned(&"crit/chance"), 0.45, "§8яс.11 «Глазомер» twice: 22.5 % each, they add", 0.0001)
 	check_eq(StyleCards.line(&"keen_eye"), "шанс крита кулаком 23%, крит — двойной урон", "the catalog's line at power 1.5")
 	check_eq(StyleCards.line(&"opening"), "первый удар после рывка — крит, не чаще раза в 2 с", "«Выпад»'s line")
-	check_eq(StyleCards.line(&"dodge"), "1 с после рывка входящий урон −60%", "«Увёртка»'s line at 1.5")
+	check_eq(StyleCards.line(&"dodge"), "1 с после рывка входящий урон −60%", "«Уклон»'s line at 1.5")
 	Tuning.set_value(Upgrades.POWER, 1.0)
 	check_eq(StyleCards.line(&"keen_eye"), "шанс крита кулаком 15%, крит — двойной урон", "the catalog's line at power 1")
-	check_eq(StyleCards.line(&"dodge"), "1 с после рывка входящий урон −40%", "«Увёртка»'s line at 1")
+	check_eq(StyleCards.line(&"dodge"), "1 с после рывка входящий урон −40%", "«Уклон»'s line at 1")
 	return true
 
 
@@ -171,7 +171,7 @@ func test_dodge_after_a_dash_and_the_second_wind() -> bool:
 	await physics_frames(2)
 	await _dash()
 	await physics_frames(2)
-	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 0.4, "§8яс.11 «Увёртка»: after the dash ×0.4 (−60 %)", 0.001)
+	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 0.4, "§8яс.11 «Уклон»: after the dash ×0.4 (−60 %)", 0.001)
 	await seconds(0.9)
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 0.4, "§8яс.11 0.9 s on: still (1 s, the lead)", 0.001)
 	await seconds(0.2)

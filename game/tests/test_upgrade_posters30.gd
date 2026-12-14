@@ -6,7 +6,9 @@
 ## all of it fits at 1600 x 900.
 extends TestCase
 
-const SLOGAN_MOST := 24
+## Task 53: 29 (was 24) - the author's own «Одной ногой здесь, другой там» («Синапс»), one
+## line of the band at the slogan's least size (the width is checked below).
+const SLOGAN_MOST := 29
 ## Where the HUD's hints' line starts, a share of the height (1600 x 900).
 const HINTS_FROM := 0.915
 

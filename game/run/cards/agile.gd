@@ -11,7 +11,7 @@ const ROWS: Array[Dictionary] = [
 		"text": "шанс крита кулаком 23%, крит — двойной урон"},
 	{"id": &"opening", "title": "Выпад", "style": &"agile", "times": 1,
 		"text": "первый удар после рывка — крит, не чаще раза в 2 с"},
-	{"id": &"dodge", "title": "Увёртка", "style": &"agile", "times": 1,
+	{"id": &"dodge", "title": "Уклон", "style": &"agile", "times": 1,
 		"text": "1 с после рывка входящий урон −60%"},
 	{"id": &"second_wind", "title": "Болевая точка", "style": &"agile", "times": 1, "rung": true,
 		"text": "крит — тройной урон вместо двойного"},
@@ -19,7 +19,8 @@ const ROWS: Array[Dictionary] = [
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
 ## «Глазомер»: its share of a crit's chance (Crit: crit/chance, the two add);
-## «Увёртка»: the incoming factor after a dash (StyleEffects: style/dodge);
+## «Уклон» (`dodge`; task 53: «Увёртка» renamed, the author's word): the incoming
+## factor after a dash (StyleEffects: style/dodge);
 ## «Болевая точка»: a crit's multiplier (the rung: no power).
 const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/keen_eye": 0.15,
@@ -50,7 +51,7 @@ static func _seconds(value: float) -> String:
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value): the
-## crit's (Crit), «Выпад»'s and «Увёртка»'s switches (StyleEffects).
+## crit's (Crit), «Выпад»'s and «Уклон»'s switches (StyleEffects).
 static func apply(taken: Dictionary, add: Callable) -> void:
 	var keen := int(taken.get(&"keen_eye", 0))
 	if keen > 0:

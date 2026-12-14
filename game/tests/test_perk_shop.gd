@@ -155,7 +155,7 @@ func test_the_teachers_tasks_and_pages() -> bool:
 		"rows": [_row("notebook", 2, 5, 0, PerkShopScreen.STATE_SOON)],
 		"tasks": [
 			{"id": &"armor", "kind": "урок", "text": "Пробей броню громилы выстрелом барабана", "perk": "Отличник", "state": PerkShopScreen.TASK_DONE},
-			{"id": &"vent", "kind": "упражнение", "text": "Пройди вентиляцию без урона", "perk": "Дежурный", "state": PerkShopScreen.TASK_QUEUED},
+			{"id": &"vent", "kind": "упражнение", "text": "Пройди вентиляцию без урона", "perk": "Разминка", "state": PerkShopScreen.TASK_QUEUED},
 		],
 		"pages": [{"id": &"armor", "title": "Страница 1", "text": "Текст страницы."}]})
 	await frames(1)
