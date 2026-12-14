@@ -349,7 +349,7 @@ func test_before_the_roof_too() -> bool:
 ## 7: `stash/on` 0 - the stairs' way up to the tier's room 1 at once; the rule's numbers the defaults.
 func test_off_the_stairs_lead_to_room_1() -> bool:
 	await _start(49307, {&"stash/on": 0.0})
-	check_near(Tuning.default_of(&"stash/on"), 1.0, "§8с.14 the stash on by default (stash/on 1)")
+	check_near(Tuning.default_of(&"stash/on"), 0.0, "§8с.14 (task 51: the author - «схрон как бы и не нужен») the stash off by default (stash/on 0)")
 	check_near(Tuning.default_of(&"stash/heal"), HEAL, "§8с.14 stash/heal 50")
 	check(await _up_the_stairs(), "control: out of the stairs")
 	check(_type() != STASH and int(director.run.level) == 2 and int(director.run.room) == 1, "§8с.14 stash/on 0: the stairs to room 1: %s %s" % [room_label(), _type()])

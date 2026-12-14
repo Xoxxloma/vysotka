@@ -510,6 +510,11 @@ func _enter_tier(tier: int, at_boss: bool = false) -> void:
 	_start_stairs()
 
 
+## Task 51.7: the stairs' card - on the open floor before the turnstiles' gate, on
+## the hero's way from the way in, out of E's reach of the way up.
+const STAIRS_CARD := Vector2(1.5, 1.2)
+
+
 ## Rules §8с.2: the stairs between the tiers (Stairway) - room 0 of tier 2, no
 ## fight; a rest as the one in the middle of the tier (§8м: «Перестановка»,
 ## «Перемена»; psychosis -½) healing t2/stair_heal (§8с.12); the way up shut,
@@ -555,6 +560,9 @@ func _start_stairs() -> void:
 	# As the middle rest (§8с.2): the loop's psychosis -rest_share.
 	var taken := d._drum.relieve_rest(false) if d._drum != null else 0.0
 	_rest_caption(_heal_told(Tiers.tuned(&"t2/stair_heal")), taken)
+	# Task 51.7: no stash (stash/on 0) - its card, the choice of three after a boss, lies here.
+	if not d._doors_part.stash.on() and d.rewards_on():
+		d._rewards_part._lay_upgrades(1, STAIRS_CARD)
 	# The way up, shut: E at it (the shelter's way out, BasementTalk with nobody to talk to).
 	d._talks_part._drop_allies()
 	d._talk = BasementTalk.new()

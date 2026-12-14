@@ -448,14 +448,15 @@ func risky_room() -> bool:
 
 ## §8яу.27: the open choice's rarity, each card's (Upgrades.offer_rarity): by the
 ## tier, a step up in a risky room, at least rare in the stash (§8с.14: the card
-## after a boss's victory, between the tiers - the lead); «Допуск»'s steps.
+## after a boss's victory, between the tiers - the lead) and on the stairs (task
+## 51.7: the same card with no stash); «Допуск»'s steps.
 func roll_rarity(ids: Array[StringName]) -> void:
 	var levels := {}
 	if d.run == null:
 		Upgrades.offer_rarity(levels)
 		return
 	var rng := d.run.rng(RunDirector.STREAM_UPGRADE + 500 + d._upgrades_drawn + d._rerolls_used * 7)
-	var stash := d.room_type() == Tiers.STASH
+	var stash := [Tiers.STASH, Tiers.STAIRWAY].has(d.room_type())
 	for id in ids:
 		levels[id] = Upgrades.RARITY.roll(id, d.run.level, risky_room(), rng, MetaPerks.steps_acting(&"blat"), Upgrades.RARITY.RARE if stash else Upgrades.RARITY.COMMON)
 	Upgrades.offer_rarity(levels)

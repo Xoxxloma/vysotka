@@ -8,24 +8,38 @@
 ## reward). Both left behind are gone with the room. `stash/on` 0: none (TestCase's,
 ## the old tests' way up as before). In it RunDirector.room_type() is Tiers.STASH.
 ## DoorsPart's (its `stash`), the director's state on `d.`.
+## Task 51.7 (the author on build task-50, told the stairs' +50 and the stash's +50
+## both come after a boss: «тогда схрон как бы и не нужен, я думал что там сразу
+## новый уровень»): `stash/on` 0 by default - one room between the tiers, the
+## stairs; no medkit; the card (the choice of three, at least «отлаженная») lies on
+## the stairs (RoomsPart._start_stairs). 1 brings the stash back, its card in it
+## and none on the stairs.
 extends RefCounted
 
-const TUNING: Dictionary[StringName, float] = {&"stash/on": 1.0, &"stash/heal": 50.0}
+const TUNING: Dictionary[StringName, float] = {&"stash/on": 0.0, &"stash/heal": 50.0}
 
 var d: RunDirector
 
 
 func _init(director: RunDirector) -> void:
 	d = director
+	# Its knobs known from the run's first frame (F1: stash/on 1 before the stairs).
+	for key: StringName in TUNING:
+		tuned(key)
 
 
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
+## True with the stash between the tiers (`stash/on`).
+static func on() -> bool:
+	return tuned(&"stash/on") >= 0.5
+
+
 ## True when the way up out of the stairs leads into the stash first.
 func due() -> bool:
-	return tuned(&"stash/on") >= 0.5 and d.on_stairs()
+	return on() and d.on_stairs()
 
 
 ## Into the stash (in the door's dark): its room, the medkit and the card, its door on.
