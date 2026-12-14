@@ -36,6 +36,11 @@ const TUNING: Dictionary[StringName, float] = {
 }
 const LUNGE_TAG := &"lunge"
 const YANK_TAG := &"yank"
+## Their sounds (task 59, from the files there are: audio/enemy_sfx.gd): «Выпад» a
+## whoosh as she flies, a body's ram on whom she hits; the ladle torn out of the floor.
+const LUNGE_SOUND := &"cook_lunge"
+const LUNGE_HIT_SOUND := &"cook_lunge_hit"
+const YANK_SOUND := &"cook_yank"
 ## The tally's rows (BossCombos.note).
 const ENDS := "series_end"
 const LUNGE_ROW := "lunge"
@@ -128,8 +133,8 @@ func start_lunge() -> void:
 	_landed = false
 	b.collision_mask &= ~THROUGH
 	b.collision_layer &= ~Layers.ENEMY_BODY
-	Events.sfx.emit(&"cook_ladle", b.global_position)
-	b._figure._clip(Boss.CLIPS[Boss.LUNGE], _length / maxf(b.tune(&"boss/cook/lunge_speed"), 0.1) + 0.3)
+	Events.sfx.emit(LUNGE_SOUND, b.global_position)
+	b._figure.lunge(_length / maxf(b.tune(&"boss/cook/lunge_speed"), 0.1))
 	b.combos.note(LUNGE_ROW, "count")
 	b._enter(Boss.State.LUNGE, _length / maxf(b.tune(&"boss/cook/lunge_speed"), 0.1) + LUNGE_SLACK)
 
@@ -157,6 +162,7 @@ func _strike_on(here: Vector3) -> void:
 		var blow := HitInfo.make(b.tune(&"boss/cook/lunge_damage"), HitInfo.KIND_MELEE, b, b._off_path(found.global_position), b.tune(&"boss/cook/lunge_push"), LUNGE_TAG)
 		if found.take_hit(blow):
 			_landed = true
+			Events.sfx.emit(LUNGE_HIT_SOUND, found.global_position)
 			b.combos.note(LUNGE_ROW, "hero_damage", blow.amount)
 	for other in b.enemies_in(Telegraph.circle_points(here, half + b.body_radius * 0.5), here + Vector3(0.0, Enemy.EYE_HEIGHT, 0.0)):
 		var id := other.get_instance_id()
@@ -232,7 +238,7 @@ func _yank_outline() -> PackedVector3Array:
 func _yank_hit() -> void:
 	var here := Enemy.flat(b.global_position)
 	var half := deg_to_rad(b.tune(&"boss/cook/yank_arc") * 0.5)
-	Events.sfx.emit(&"cook_ladle", b.global_position)
+	Events.sfx.emit(YANK_SOUND, b.global_position)
 	b.combos.note(YANK_ROW, "count")
 	for found in b.player_hurtboxes_near(here, b.tune(&"boss/cook/yank_range") + b.body_radius):
 		var to := Enemy.flat(found.global_position) - here

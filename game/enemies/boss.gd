@@ -299,7 +299,7 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## The clips of the model for her blows and her change (assets/characters/boss_triple/notes.md).
 const CLIPS: Dictionary[StringName, String] = {
-	LADLE: "extra2/Right_Hand_Sword_Slash", SLAM: "Heavy_Hammer_Swing", BOIL: "Axe_Spin_Attack", LUNGE: "extra3/Armature|Standard_Forward_Charge|baselayer",
+	LADLE: "extra2/Right_Hand_Sword_Slash", SLAM: "Heavy_Hammer_Swing", BOIL: "Axe_Spin_Attack", LUNGE: BossLook.LUNGE_CLIP,
 	KNIVES: "Crouch_Pull_and_Throw",
 	MOP: "Axe_Spin_Attack", COLLAPSE: "Heavy_Hammer_Swing", CHARGE: "extra3/Armature|Standard_Forward_Charge|baselayer",
 	KEYS: "Over_Shoulder_Throw", WHISTLE: "Zombie_Scream", CHECK: "Zombie_Scream",

@@ -112,6 +112,12 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"trio_persona_change": [2, E, 1.0, BOSSES, ""],
 	&"cook_ladle": [3, E, 0.9, BOSSES, ""],
 	&"cook_ladle_slam": [2, E, 0.9, BOSSES, ""],
+	# Task 59 (from the sounds there are - no new files): «Выпад» a body's whoosh (the
+	# creep's lunge's) as she flies and a body's ram (the brute's charge's) on whom she
+	# hits; the ladle torn out of the floor - concrete breaking (the chunk's landing).
+	&"cook_lunge": [4, E, 0.9, BLOWS, "creep_lunge"],
+	&"cook_lunge_hit": [3, E, 0.9, BOSSES, "brute_charge_hit"],
+	&"cook_yank": [3, E, 0.9, BOSSES, "chunk_land"],
 	&"cook_boil_throw": [2, E, 0.8, BOSSES, ""],
 	&"boil_splash": [3, W, 0.8, BOSSES, ""],
 	&"boil_puddle_loop": [1, W, 0.4, LOOPS, ""],

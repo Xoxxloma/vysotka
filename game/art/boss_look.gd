@@ -110,8 +110,23 @@ const DEATH_WINDOW := Vector2(0.3, 1.75)
 ## Her arms' spread off her body goes in this long as she falls: about her own
 ## front it would lift both arms off the floor she lies on.
 const DEATH_ARMS_SEC := 0.4
+## Task 59 (rules §8яц.6, the author: «не хватает … наскока на гг»): the cook's
+## «Выпад» her own clip, no more the cleaner's run - LUNGE_SOURCE of LUNGE_FILE put
+## on her skeleton by MixamoClip (its hips' rise kept, the game carries her), read
+## past the cache as the death's; a blow of the left mirrored onto her right, the
+## ladle's. Its draw (LUNGE_DRAW of the way to its blow: the hand furthest back)
+## over her windup, held; the rest to the blow over her flight; the blow held
+## LUNGE_HOLD into her window. Of five clips tried on her figure in her room
+## (.logs/game-developer-3/t59-polish) the shock worker's long jab: the ladle drawn
+## up by her head, thrust at him as she lands (the others: a thrust low at her
+## feet, a slash that spins her, a blow from above as her other one, an elbow).
+const LUNGE_FILE := "res://art/characters/shock/anims/mixamo/lead_jab_long.fbx"
+const LUNGE_SOURCE := ""
+const LUNGE_CLIP := "mixamo/lunge"
+const LUNGE_DRAW := 0.66
+const LUNGE_HOLD := 0.45
 ## The clips put on her skeleton once a process: "walk_<persona>" -> [Animation,
-## its natural speed in the model's units a second].
+## its natural speed in the model's units a second]; "lunge" -> [Animation, its blow].
 static var _clips: Dictionary = {}
 ## Rules §8г.17 (task 12): her change of persona is a glitch, no clip of the
 ## library - the pose she was caught in sticks and jumps back and forth by
@@ -331,6 +346,12 @@ func _load_walks() -> void:
 			_clips["death"] = [death, 0.0]
 	if _clips.has("death"):
 		library.add_animation("death", _clips["death"][0])
+	if not _clips.has("lunge"):
+		var lunge := _lunge_clip(to_model, to_skeleton)
+		if not lunge.is_empty():
+			_clips["lunge"] = lunge
+	if _clips.has("lunge"):
+		library.add_animation("lunge", _clips["lunge"][0])
 	if not library.get_animation_list().is_empty():
 		animation_player.add_animation_library(MIXAMO_LIBRARY, library)
 
@@ -362,6 +383,55 @@ func _death_clip(to_model: Transform3D, to_skeleton: NodePath) -> Animation:
 			var at: Vector3 = space * (clip.track_get_key_value(track, key) as Vector3)
 			clip.track_set_key_value(track, key, space.affine_inverse() * (at - off))
 	return clip
+
+
+## Task 59: «Выпад»'s clip on her skeleton and its blow (the second her right hand
+## is furthest out before her); empty without the file.
+func _lunge_clip(to_model: Transform3D, to_skeleton: NodePath) -> Array:
+	if not ResourceLoader.exists(LUNGE_FILE):
+		return []
+	var scene := ResourceLoader.load(LUNGE_FILE, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	var clip := MixamoClip.retarget(scene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT, LUNGE_SOURCE)
+	if clip == null:
+		return []
+	var hands: Array[String] = ["LeftHand"]
+	var left := MixamoClip.impact_of_hands(clip, skeleton, hands)
+	hands = ["RightHand"]
+	if _reach_at(clip, left, "LeftHand") > _reach_at(clip, MixamoClip.impact_of_hands(clip, skeleton, hands), "RightHand"):
+		clip = MixamoClip.mirrored(clip, skeleton)
+	clip.loop_mode = Animation.LOOP_NONE
+	return [clip, MixamoClip.impact_of_hands(clip, skeleton, hands)]
+
+
+## How far `hand` of `clip` is out before her chest at `second` (her skeleton's frame).
+func _reach_at(clip: Animation, second: float, hand: String) -> float:
+	var pose := MixamoClip.pose_at(clip, skeleton, second)
+	var chest := skeleton.find_bone(MixamoClip.BONE_PREFIX + MixamoClip.CHEST)
+	var bone := skeleton.find_bone(MixamoClip.BONE_PREFIX + hand)
+	if chest < 0 or bone < 0 or not pose.has(chest) or not pose.has(bone):
+		return 0.0
+	var front := MixamoClip.frame_of(skeleton) * Vector3.BACK
+	return ((pose[bone] as Transform3D).origin - (pose[chest] as Transform3D).origin).dot(front)
+
+
+## Task 59: «Выпад»'s blow (seconds of its clip; 0 without it).
+func lunge_blow() -> float:
+	return float(_clips["lunge"][1]) if _clips.has("lunge") else 0.0
+
+
+## «Выпад»'s windup: its clip drawn back over `seconds`, held LUNGE_HOLD past it
+## (her flight takes it on). False without it.
+func play_lunge_draw(seconds: float) -> bool:
+	if not _clips.has("lunge"):
+		return false
+	return play_action(LUNGE_CLIP, seconds, 0.0, lunge_blow() * LUNGE_DRAW, LUNGE_HOLD)
+
+
+## «Выпад»'s flight: from its draw to its blow in `seconds`, the blow held LUNGE_HOLD.
+func play_lunge(seconds: float) -> bool:
+	if not _clips.has("lunge"):
+		return false
+	return play_action(LUNGE_CLIP, seconds, lunge_blow() * LUNGE_DRAW, lunge_blow(), LUNGE_HOLD)
 
 
 ## Task 54: her death - DEATH_WINDOW of its clip in `seconds`, its last pose

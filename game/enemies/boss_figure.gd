@@ -317,10 +317,19 @@ func _anim_k() -> float:
 	return b._glitch_len / Boss.ANIM_SEC
 
 
-## Plays her clip `clip` over `seconds` on the model.
+## Plays her clip `clip` over `seconds` on the model; «Выпад»'s windup draws its
+## own clip back over the windup (task 59, BossLook.play_lunge_draw).
 func _clip(clip: String, seconds: float) -> void:
 	if b.look != null:
+		if clip == Boss.CLIPS[Boss.LUNGE] and b.state == Boss.State.WINDUP and b.look.play_lunge_draw(b._windup_len):
+			return
 		b.look.play_action(clip, seconds)
+
+
+## Task 59: «Выпад»'s flight on the model - its clip to its blow in `seconds`.
+func lunge(seconds: float) -> void:
+	if b.look != null and not b.look.play_lunge(seconds):
+		b.look.play_action(Boss.CLIPS[Boss.LUNGE], seconds + 0.3)
 
 
 ## The tool of `who` in her hand, the other two at her belt and on her back.
