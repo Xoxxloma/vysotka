@@ -21,6 +21,9 @@
 ##   once in mania/every s.
 ## («Инерция» is Strike's, «Шунт» DrumController's, «Эксцентрик» the belt's draw.)
 ## Its clock the game's. Stage.add_drum lays it beside the drum.
+## §8яу.45 (task 58): with the psychosis ladder on, the eight cards' numbers ×
+## `ladder/psych_cards` (card_scale(): the rates, «Аварийный режим», «Под напряжением»,
+## «Замыкание»; the shop's, the crossings' and the rung's not).
 ## No class_name: preload("res://run/psych_effects.gd").
 extends Node3D
 
@@ -42,7 +45,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psy/mania": 0.0,
 	&"straitjacket/radius": 5.0,
 	&"straitjacket/speed": 16.0,
-	&"mania/from": 70.0,
+	## §8яу.41 (task 58): the mark 70 gone - «Вечный двигатель» from 60.
+	&"mania/from": 60.0,
 	&"mania/every": 3.0,
 }
 const LIVE := &"psych_live"
@@ -60,6 +64,7 @@ var _demand_ready: float = -INF
 var _mania_ready: float = -INF
 ## The numbers laid now (LIVE's): laid anew when one changes.
 var _laid: PackedFloat64Array = PackedFloat64Array()
+const LADDER := preload("res://drum/psychosis_ladder.gd")
 
 
 static func tuned(key: StringName) -> float:
@@ -125,16 +130,21 @@ func comedown_on() -> bool:
 	return _clock < _comedown_until
 
 
+## §8яу.45: the Psych's cards' numbers × this - `ladder/psych_cards` with the ladder on.
+static func card_scale() -> float:
+	return maxf(LADDER.tuned(&"ladder/psych_cards"), 0.0) if LADDER.on() else 1.0
+
+
 ## The live numbers: fists' damage added, the tempo's factor, the reach's, the damage
 ## taken's, the crit added, the third blow's arc (0 none).
 func numbers() -> PackedFloat64Array:
 	var over := over_floor()
-	var cards := over * maxf(tuned(&"psy/rung_scale"), 0.0)
+	var cards := over * maxf(tuned(&"psy/rung_scale"), 0.0) * card_scale()
 	var fists := tuned(&"psy/fists_per") * cards + tuned(&"psy/shop_fists_per") * over
 	var taken := 1.0 - minf(tuned(&"psy/taken_per") * cards, Upgrades.tuned(&"numb/max"))
 	if comedown_on():
-		fists += tuned(&"psy/comedown_fists")
-		taken *= tuned(&"psy/comedown_taken")
+		fists += tuned(&"psy/comedown_fists") * card_scale()
+		taken *= maxf(1.0 - (1.0 - tuned(&"psy/comedown_taken")) * card_scale(), 0.0)
 	var tempo := 1.0 + tuned(&"psy/tempo_per") * cards + tuned(&"psy/shop_tempo_per") * over
 	var reach := 1.0 + tuned(&"psy/reach_per") * cards
 	var unfold := tuned(&"psy/unfold") >= 0.5 and psychosis() >= MetaPerks.tuned(&"meta/unfold/from")
@@ -171,7 +181,7 @@ func _on_ampoule() -> void:
 ## A breakdown: «Аварийный режим» from now, «Замыкание»'s discharge, «Центрифуга»'s push.
 func _on_breakdown() -> void:
 	_comedown()
-	var damage := tuned(&"psy/on_demand")
+	var damage := tuned(&"psy/on_demand") * card_scale()
 	if damage > 0.0 and _clock >= _demand_ready and is_instance_valid(_effects):
 		_demand_ready = _clock + Upgrades.tuned(&"on_demand/every")
 		_effects.discharge_screen(damage, ON_DEMAND_TAG)
@@ -192,7 +202,7 @@ func _comedown() -> void:
 
 ## «Под напряжением»: the enemy that hit him, stunned.
 func _on_player_hit(hit: HitInfo) -> void:
-	var stun := tuned(&"psy/haze_stun")
+	var stun := tuned(&"psy/haze_stun") * card_scale()
 	if stun <= 0.0 or hit == null or _clock < _haze_ready or psychosis() < Upgrades.tuned(&"haze/from"):
 		return
 	var enemy := hit.source as Node3D

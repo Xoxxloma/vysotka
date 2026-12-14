@@ -153,7 +153,9 @@ func pin() -> void:
 	# as before; its test names it (test_stash49).
 	# Task 52: a tier's fight plays its first track (music/variants 0), not one of its
 	# three by the seed; its test names 1 (test_music52).
-	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0, &"drum/cooldown_scale": 1.0, &"fused/regroup_sec": 0.0, &"wave/count_scale": 1.0, &"event/meeting_talks": 0.0, &"event/tour": 0.0, &"upgrade/styles": 0.0, &"upgrade/styles_step": 1.0, &"tier/soft_rooms": 0.0, &"stash/on": 0.0, &"music/variants": 0.0}
+	# Task 58: no psychosis ladder (psychosis/ladder 0) - psychosis as before it (the
+	# phantoms 3-4 at 70, the glitches and the scrap by 40 and 70); its tests name 1.
+	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0, &"drum/cooldown_scale": 1.0, &"fused/regroup_sec": 0.0, &"wave/count_scale": 1.0, &"event/meeting_talks": 0.0, &"event/tour": 0.0, &"upgrade/styles": 0.0, &"upgrade/styles_step": 1.0, &"tier/soft_rooms": 0.0, &"stash/on": 0.0, &"music/variants": 0.0, &"psychosis/ladder": 0.0}
 	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:

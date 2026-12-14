@@ -59,8 +59,7 @@ func _at(total: float) -> void:
 func test_the_knobs_are_the_rules() -> bool:
 	var knobs := {
 		&"psychosis/phantoms_40_min": 1.0, &"psychosis/phantoms_40_max": 2.0,
-		&"psychosis/phantoms_70_min": 3.0, &"psychosis/phantoms_70_max": 4.0,
-		&"psychosis/phantom_shooter": 0.5, &"psychosis/breakdown_sec": 5.0,
+		&"psychosis/breakdown_sec": 5.0,
 		&"psychosis/breakdown_after": 70.0, &"psychosis/rest_share": 0.5,
 		# §8яу.10 (the author: «снижай»), §8яу.4, §8яу.8, §8яу.9.
 		&"scrap/psychosis_40": 1.25, &"scrap/psychosis_70": 1.5, &"psychosis/overclock_shot": 10.0,
@@ -68,6 +67,9 @@ func test_the_knobs_are_the_rules() -> bool:
 	}
 	for key: StringName in knobs:
 		check_near(PsychosisLoop.TUNING[key], knobs[key], "§8в.12, §8яу `%s`" % key, 0.0001)
+	# §8яу.41 (task 58): the mark 70's knobs gone; the old rules' 3-4 and a shooter at a half kept.
+	check_eq(PsychosisLoop.OLD_PHANTOMS_70, Vector2i(3, 4), "§8в.12 ladder 0: 3-4 at 70+")
+	check_near(PsychosisLoop.OLD_SHOOTER, 0.5, "§8в.12 ladder 0: a shooter at a half")
 	for gone: StringName in [&"psychosis/shot", &"psychosis/shot_handmade"]:
 		check(not PsychosisLoop.TUNING.has(gone), "§8яу.7 no %s: plain shots no psychosis" % gone)
 	for gone: StringName in [&"psychosis/per_glitch", &"psychosis/black_recharge_low", &"psychosis/black_recharge_high"]:

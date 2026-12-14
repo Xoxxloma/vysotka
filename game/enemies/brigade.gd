@@ -779,7 +779,7 @@ func _squeeze() -> void:
 		if not Geometry2D.is_point_in_polygon(at, pentagon) and not (fanned and at.distance_to(middle) <= RING_TO):
 			continue
 		var away := Vector3(at.x - middle.x, 0.0, at.y - middle.y)
-		var hit := HitInfo.make(tuned(&"t2boss/chain_damage"), HitInfo.KIND_CONTACT, self, away.normalized() if away.length() > 0.01 else Vector3.BACK, tuned(&"t2boss/chain_knockback"), BrigadeChain.TAG)
+		var hit := HitInfo.make(tuned(&"t2boss/chain_damage") * Enemy.damage_scale_of(null), HitInfo.KIND_CONTACT, self, away.normalized() if away.length() > 0.01 else Vector3.BACK, tuned(&"t2boss/chain_knockback"), BrigadeChain.TAG)
 		if found.health != null and found.health.invulnerable:
 			found.health.note_dodged(hit)
 			continue
@@ -1069,7 +1069,7 @@ func nearest_to_hero() -> float:
 ## `worker` throws a billet from its hand at the floor at `at` (its red circle
 ## there till it lands).
 func throw_billet(worker: BrigadeWorker, at: Vector3) -> BrigadeBillet:
-	var billet := BrigadeBillet.new().setup(self, worker.global_position + Vector3(0.0, THROW_HAND, 0.0), _flat(at), tuned(&"t2boss/throw_warn"), tuned(&"t2boss/throw_radius"), tuned(&"t2boss/throw_damage"), tuned(&"t2boss/throw_knockback"))
+	var billet := BrigadeBillet.new().setup(self, worker.global_position + Vector3(0.0, THROW_HAND, 0.0), _flat(at), tuned(&"t2boss/throw_warn"), tuned(&"t2boss/throw_radius"), tuned(&"t2boss/throw_damage") * Enemy.damage_scale_of(null), tuned(&"t2boss/throw_knockback"))
 	billet.thrower = worker
 	add_child(billet)
 	throws += 1
@@ -1217,7 +1217,7 @@ func _chain(from: BrigadeWorker, to: BrigadeWorker, length: float) -> BrigadeCha
 	chain.a = from
 	chain.b = to
 	chain.length = length
-	chain.damage = tuned(&"t2boss/chain_damage")
+	chain.damage = tuned(&"t2boss/chain_damage") * Enemy.damage_scale_of(null)
 	chain.knockback = tuned(&"t2boss/chain_knockback")
 	chain.source = self
 	add_child(chain)

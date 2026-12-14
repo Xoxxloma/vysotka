@@ -85,17 +85,17 @@ static func apply_psychosis(total: float, breakdown: bool, time: float) -> void:
 static func _apply_psychosis(sfx: int, total: float, breakdown: bool, time: float) -> void:
 	if sfx == -1 or AudioServer.get_bus_effect_count(sfx) < 3:
 		return
-	var mid := Tuning.f(&"psychosis/glitch_mid", 40.0)
-	var high := Tuning.f(&"psychosis/glitch_high", 70.0)
+	# Task 58: the levels by 40 and 70, with the ladder by «Двоение» and «Подмена» (§8яу.39).
+	var level := PsychosisLoop.level_of(total)
 	var reverb := AudioServer.get_bus_effect(sfx, FX_REVERB) as AudioEffectReverb
-	var reverb_on := total >= mid
+	var reverb_on := level >= 1
 	AudioServer.set_bus_effect_enabled(sfx, FX_REVERB, reverb_on)
 	if reverb_on:
 		reverb.wet = clampf(tuned(&"audio/psy_reverb_wet"), 0.0, 1.0)
 		var swing := clampf(tuned(&"audio/psy_reverb_float"), 0.0, 0.45)
 		reverb.room_size = clampf(REVERB_ROOM + swing * sin(TAU * time / REVERB_FLOAT_SEC), 0.0, 1.0)
 	var chorus := AudioServer.get_bus_effect(sfx, FX_CHORUS) as AudioEffectChorus
-	var chorus_on := total >= high
+	var chorus_on := level >= 2
 	AudioServer.set_bus_effect_enabled(sfx, FX_CHORUS, chorus_on)
 	if chorus_on:
 		chorus.wet = clampf(tuned(&"audio/psy_chorus_wet"), 0.0, 1.0)

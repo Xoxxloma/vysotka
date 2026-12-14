@@ -111,8 +111,12 @@ func _on_throw_aim(how: StringName) -> void:
 		files.play(&"aim_open")
 
 
-## No. 52: the psychosis crossed 40 or 70 upward.
+## No. 52: the psychosis crossed 40 or 70 upward; with the ladder (§8яу.44, task 58)
+## its steps up and down are its own (psychosis_ladder.gd: Events.sfx).
 func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> void:
+	if PsychosisLoop.LADDER.on():
+		_psychosis = total
+		return
 	for threshold in THRESHOLDS:
 		if _psychosis < threshold and total >= threshold:
 			files.play(&"psy_threshold")

@@ -17,6 +17,8 @@ class_name Enemy
 extends CharacterBody3D
 
 const GROUP := &"enemies"
+## Rules §8яу.38-42 (task 58): the psychosis ladder's say over the walk, the pauses, the damage.
+const LADDER := preload("res://drum/psychosis_ladder.gd")
 ## Task 46 T4: the body kept out of walls, pits' edges and other bodies (enemies/enemy_unstuck.gd).
 const UNSTUCK := preload("res://enemies/enemy_unstuck.gd")
 ## Task 46 T4: the route and the sight's search (enemies/enemy_steering.gd).
@@ -647,17 +649,17 @@ func is_slowed() -> bool:
 
 
 ## Multiplier of the walking speed: more than 1 while raged in a healer's aura
-## (§8як.18: ×(1 + support/aura_rage)), less while slowed.
+## (§8як.18: ×(1 + support/aura_rage)), less while slowed; «Резвые» (§8яу.38).
 func pace() -> float:
 	var raged := 1.0 + aura_rage() if in_aura() else 1.0
-	return raged * (_slow_scale if is_slowed() else 1.0) * floor_pace
+	return raged * (_slow_scale if is_slowed() else 1.0) * floor_pace * LADDER.haste_of(self)
 
 
 ## Multiplier of the pause after an attack: less than 1 in a healer's aura
 ## (§8як.18: its attacks ×(1 + support/aura_rage) as often - the pauses between
-## them, never a windup: the telegraphs read as ever).
+## them, never a windup: the telegraphs read as ever); «Без передышки» (§8яу.40).
 func rest_scale() -> float:
-	return 1.0 / (1.0 + aura_rage() if in_aura() else 1.0)
+	return LADDER.rest_of(self) / (1.0 + aura_rage() if in_aura() else 1.0)
 
 
 # --- a healer's aura (rules §8як.18) -------------------------------------------
@@ -863,19 +865,21 @@ func tune(key: StringName) -> float:
 	var own := _tuning()
 	var value := Tuning.f(key, own[key]) if own.has(key) else Tuning.f(key, BASE_TUNING[key])
 	# Rules §7 (task 6): an elite hits elite/damage_scale times as hard - every
-	# damage of its own role's (creep/damage, brute/piston_damage, shooter/rivet_damage ...).
-	if is_elite and role != &"" and String(key).begins_with(String(role) + "/") and String(key).contains("damage"):
-		value *= Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"])
+	# damage of its own role's (creep/damage, brute/piston_damage, shooter/rivet_damage ...);
+	# «Злые» (§8яу.39) every enemy's, a boss's too.
+	if role != &"" and String(key).begins_with(String(role) + "/") and LADDER.is_dealt(key):
+		value *= LADDER.angry() * (Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"]) if is_elite else 1.0)
 	return value
 
 
 ## How much harder `source` hits: elite/damage_scale for an elite enemy, else 1
-## (for what an enemy leaves behind: the shooter's bottle and its fire).
+## (for what an enemy leaves behind: the shooter's bottle and its fire); «Злые»
+## (§8яу.39) on any enemy's, and the Brigade's (null `source`: the ladder's alone).
 static func damage_scale_of(source: Node) -> float:
 	var enemy := source as Enemy
 	if enemy == null or not is_instance_valid(enemy) or not enemy.is_elite:
-		return 1.0
-	return Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"])
+		return LADDER.angry()
+	return LADDER.angry() * Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"])
 
 
 ## Rules §8яз (the night bot's seed 50: the inspector kept 8-10 m from the hero

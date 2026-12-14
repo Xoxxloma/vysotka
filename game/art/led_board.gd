@@ -109,6 +109,8 @@ const APART := 3.0
 const SECOND_WALL := 1.8
 
 const STATIC := preload("res://art/static_look.gd")
+## Rules §8яу.37 (task 58): «Шум» of the psychosis ladder.
+const LADDER := preload("res://drum/psychosis_ladder.gd")
 const BOARD_CODE := """
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
@@ -332,6 +334,12 @@ var still: bool = false
 ## round and round, the same line (a still one stands only where it fits).
 var _still_runs: bool = false
 var _flash_left: float = 0.0
+## §8яу.37 «Шум»: its lines changed while the noise is on; the false line's
+## seconds left and the true line that comes back after it.
+var _noise_changes: int = 0
+var _noise_lines: int = 0
+var _noise_left: float = 0.0
+var _noise_true: String = ""
 
 
 func _ready() -> void:
@@ -596,6 +604,7 @@ func _next() -> void:
 		else:
 			shown = notices[_notice]
 			_notice = (_notice + 1) % notices.size()
+	shown = _noisy(shown)
 	var made := message_image(shown)
 	_message_cols = made[1]
 	material.set_shader_parameter(&"message", ImageTexture.create_from_image(made[0]))
@@ -631,7 +640,44 @@ func _leak() -> String:
 	return Strings.of(open[_rng.randi_range(0, open.size() - 1)])
 
 
+## §8яу.37 «Шум» (psychosis 20+, the ladder's): each line stutters once
+## (PsychosisLadder.stutter); every `ladder/noise_every`-th a false line of
+## LED_PSY_* stands in for `ladder/noise_sec` s, the true one back after it.
+func _noisy(text: String) -> String:
+	_noise_left = 0.0
+	if not LADDER.noise_on():
+		return text
+	_noise_changes += 1
+	var true_line := LADDER.stutter(text)
+	if _noise_changes % maxi(roundi(LADDER.tuned(&"ladder/noise_every")), 1) != 0:
+		return true_line
+	_noise_true = true_line
+	_noise_left = maxf(LADDER.tuned(&"ladder/noise_sec"), 0.0)
+	_noise_lines += 1
+	return LADDER.noise_line(notice_set, _noise_lines - 1)
+
+
+## §8яу.37: true while a false line stands in.
+func is_noise_shown() -> bool:
+	return _noise_left > 0.0
+
+
+func _tick_noise(delta: float) -> void:
+	if _noise_left <= 0.0:
+		return
+	_noise_left -= delta
+	if _noise_left > 0.0 or still or material == null:
+		return
+	# The true line where the false one was, running on from where it is.
+	shown = _noise_true
+	var made := message_image(shown)
+	_message_cols = made[1]
+	material.set_shader_parameter(&"message", ImageTexture.create_from_image(made[0]))
+	material.set_shader_parameter(&"message_cols", float(_message_cols))
+
+
 func _process(delta: float) -> void:
+	_tick_noise(delta)
 	_react_left = maxf(_react_left - delta, 0.0)
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	if pool != null:

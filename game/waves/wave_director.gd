@@ -23,6 +23,9 @@ signal cleared
 ## log's first brute, rules §8ж.6).
 signal enemy_spawned(enemy: Node3D)
 
+## Rules §8яу.40 (task 58): the ladder finds the room's waves by it (spawn_at).
+const GROUP := &"wave_directors"
+
 enum State { IDLE, FIGHTING, CLEAR_BEAT, CLEARED, TARGET_DEAD }
 
 ## The one place where the defaults of the wave Tuning keys live.
@@ -123,6 +126,7 @@ var _low_since: float = -1.0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING_DEFAULTS:
 		_tuned(key)
@@ -240,6 +244,13 @@ func adopt(enemy: Node3D) -> void:
 		return
 	_track(enemy)
 	enemy_spawned.emit(enemy)
+
+
+## Rules §8яу.40 (task 58, «Без передышки»): `scene` stands up at `at` (as a
+## wave's under its mark) and the room waits for it - only while the room fights
+## (not in its clear beat). The enemy, or null.
+func spawn_at(scene: PackedScene, at: Vector3) -> Node3D:
+	return _spawn_enemy(scene, at, false) if _state == State.FIGHTING and _arena != null else null
 
 
 ## Rules §8у.13 (the Brigade's breaks, game-developer2): `scenes` sent in now
