@@ -8,7 +8,8 @@
 ##    Page 1: «Пробей броню громилы выстрелом барабана» (a shot, not a hazard) -
 ##    «Отличник»; §8яу.23 (task 50): «Выстрели перепрошитой каморой» - «Конспект» (after an
 ##    overclocked shot the enemies within 5 m slowed by half for 3 s); «Поставь перепрошитый
-##    модуль» - a page of lore only; page 2's test «Зачисти три комнаты подряд на психозе 70+».
+##    модуль» - a page of lore only; page 2's test «Зачисти три комнаты подряд на психозе 60+» (§8яу.41,
+##    batch 58: the mark 70 gone, the test at 60; its id test_boss70 as it was).
 ## 13: «Отличник» - the shot that broke a brute's armour charges the drum at once;
 ##    «Дежурный» - the first 10 s of each fight room the harm -50 %.
 ## 8: meta/enabled 0 - no teacher's perks in the choice.
@@ -41,7 +42,7 @@ const PAGE_1 := [
 const PAGE_2 := [
 	[&"drill_hazards", "упражнение", "Отбрось трёх врагов в опасность за одну комнату", &"shpargalka"],
 	[&"drill_vent", "упражнение", "Пройди вентиляцию без урона", &"dezhurny"],
-	[&"test_boss70", "контрольная", "Зачисти три комнаты подряд на психозе 70+", &"peremena"],
+	[&"test_boss70", "контрольная", "Зачисти три комнаты подряд на психозе 60+", &"peremena"],
 ]
 const ACTIVE_MOST := 3
 const SHOWN_SEC := 2.0

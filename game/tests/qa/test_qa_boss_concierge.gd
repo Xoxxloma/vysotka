@@ -302,14 +302,14 @@ func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -
 
 
 ## Rules 8c.12 (3ab9ddb): in the loop at psychosis 75 her whistle brings phantoms
-## within her limit of creeps (`boss/creeps_max`; 6 here, and 4 phantoms a whistle,
-## so a whistle of 4-5 always meets it); the wave of her shield («проверка
-## документов») never has one.
+## within her limit of creeps (`boss/creeps_max`; 6 here); the wave of her shield
+## («проверка документов») never has one. On `psychosis/ladder` 0 (TestCase's pin): the
+## phantoms of 70+ the old rules' 3-4 a whistle, their knobs gone (§8яу.41, batch 58).
 func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> bool:
 	# Her first combo «Обход» with its whistle (as in test_her_crowd_and_her_keys): her check held off for
 	# her crowd's 15 s, then let come (her next combo «Проверка», never «Обход» twice running).
 	await _concierge(7107, 1000.0, {&"drum/preset": 7.0, &"grab/enabled": 0.0, &"boss/creeps_max": 6.0,
-		&"psychosis/phantoms_70_min": 4.0, &"psychosis/phantoms_70_max": 4.0, &"boss/concierge/check_first": NO_CHECK})
+		&"boss/concierge/check_first": NO_CHECK})
 	drum.call(&"set_psychosis_total", 75.0)
 	var shield := _meta("SHIELD_META")
 	var seen: Dictionary = {}
