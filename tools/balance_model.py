@@ -17,7 +17,12 @@ psychosis over the floor, PO), overclocked implants (damage x1.5, area x1.25, +1
 no cursed chamber, Q (a spin that fires a random loaded chamber), the floor's cap 50, «in a
 breakdown the drum is silent», rarity of upgrades (x1 / x1.5 / x2, soft ladders for roles 2 and 7).
 Psychosis through a tier is a small simulation (psychosis_run); the rest stays the plain model.
+
+Task 51 (design §8яс.11а; the critic's .logs/critic/t51): «Торсион» (torsion) in place of «Довесок» (second_swing) -
+the strong strike gains damage while it is not used. At the author's pace (a strong strike every 12.5 s in
+the rooms) it is worth about 6 % of his damage, «Довесок» was 0.4 %; the model's pace is torsion()'s.
 """
+import math
 import random
 import sys
 
@@ -62,6 +67,9 @@ NO_CURSED = {"rooms": 0.15, "trio": 0.12, "brigade": 0.12}   # the cursed shot's
 SCRAP_PSY_SHARE = {1: 0.15, 2: 0.20}  # the psychosis multiplier's share of his room scrap: gone for a clean style
 TRIO_HP = 2700.0 / 3000.0             # boss/hp 3000 -> 2700
 AUTHOR_SHOT = (18.9, 28.4)            # his shot every N s in rooms / at bosses (t50 runs_pace)
+# --- task 51 (design §8яс.11а; .logs/critic/t51/model_variants.py) --------------------------
+TORSION_CAP, TORSION_SEC = 1.0, 4.0   # upgrade/torsion 0.667 x the power 1.5; upgrade/torsion_sec
+BLOW_DMG = 20.0                       # strike/damage: the charged strike's own blow (not in dps(): see torsion())
 
 
 def fresh(style):
@@ -144,6 +152,17 @@ def power(s, profile="rooms"):
     return dps(s) / dps(base) * ehp(s, profile) / ehp(base, profile)
 
 
+def torsion(style="T"):
+    """«Торсион» (task 51) at the model's pace: the style's strong strike comes every `gap` s (an uncharged
+    one at STYLES' rate and a charged one a shot), the gaps random - the mean share of the cap a blow carries.
+    The charged strike's own blow is not in dps(), so its gain goes in as `extra` (against a base with that
+    blow in the card is 9.8 %, not 11.7 %). Slower than a strike every TORSION_SEC the blow is full."""
+    t, _ = drum_interval(fresh(style))
+    gap = 1.0 / (STYLES[style]["strike"] + 1.0 / t)
+    share = TORSION_CAP * gap / TORSION_SEC * (1.0 - math.exp(-TORSION_SEC / gap))
+    return [("strike_dmg", "+", share), ("extra", "+", BLOW_DMG / t * FIST_TARGETS * share)]
+
+
 # --- the cards (matrix v3 with the critic's correction on the 4.5 s drum) -----------------
 # id: (style, role, times, effects). Role 0 = step, "X" = crossing, "N" = neutral.
 DASH = {k: STYLES[k]["dash"] for k in STYLES}
@@ -154,7 +173,7 @@ CARDS = {
     "windup": ("T", 2, 2, [("finisher", "*", 0.45)]),
     "reflex": ("L", 2, 2, [("tempo", "*", 1.3)]),
     "tsiatim": ("S", 2, 2, [("drum_k", "*", 0.80)]),
-    "second_swing": ("T", 3, 1, [("strike_k", "*", 1.3)]),
+    "torsion": ("T", 3, 1, torsion()),             # task 51: was second_swing «Довесок», strike_k x1.3 (3.8 %)
     "synapse": ("L", 3, 2, [("dodge", "+", 0.09)]),
     "clip": ("S", 3, 1, [("drum_bank", "+", 0.10)]),
     "hammer": ("T", 4, 1, [("strike_aoe", "+", 0.25 * 3)]),
@@ -205,7 +224,7 @@ CARDS.update(psych_cards())
 RUNGS = {"T": "heavy_hand", "L": "second_wind", "S": "belt", "P": "white_heat"}
 
 # --- rarity (task 50, §8яу.25-27) -----------------------------------------------------------
-NO_RARITY = {"synapse", "clip", "second_swing", "heavy_hand", "second_wind", "belt", "white_heat", "overload",
+NO_RARITY = {"synapse", "clip", "heavy_hand", "second_wind", "belt", "white_heat", "overload",
              "opening", "tsiatim", "bolt", "recuperator"}       # whole numbers, «always a crit», the rungs, the Стрелок's drum pace
 SOFT = {7: {1.0: 1.0, 1.5: 1.15, 2.0: 1.25}, 2: {1.0: 1.0, 1.5: 1.25, 2.0: 1.5}}   # defence (the -66 % rule), pace
 RARITY_W = {1: {1.0: 0.80, 1.5: 0.17, 2.0: 0.03}, 2: {1.0: 0.60, 1.5: 0.30, 2.0: 0.10}}   # upgrade/rarity weights by tier
@@ -331,7 +350,7 @@ def buy_meta(style, scrap, tier_open):
 
 # The order a player of the style takes its cards: its signature first (assumption, by the matrix).
 PRIORITY = {
-    "T": ["karepin", "damper", "windup", "hammer", "karepin", "damper", "tumbler", "windup", "payback", "second_swing", "hydraulics"],
+    "T": ["karepin", "damper", "windup", "hammer", "karepin", "damper", "tumbler", "windup", "payback", "torsion", "hydraulics"],
     "L": ["keen_eye", "reflex", "opening", "dodge", "keen_eye", "tupolin", "reflex", "dodge", "hard_landing", "synapse", "chronotrail", "synapse"],
     "S": ["tsiatim", "caliber", "recuperator", "cover", "tsiatim", "long_range", "caliber", "bolt", "cover", "clip", "recoil"],
     "P": ["nobrakes2", "overload", "numb", "n7", "nobrakes2", "on_demand", "n7", "overload", "sweep", "comedown", "haze"],

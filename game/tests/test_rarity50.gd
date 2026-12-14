@@ -21,7 +21,8 @@ func test_the_factors_and_the_ladders() -> bool:
 	check_eq([RARITY.factor(&"numb", 2), RARITY.factor(&"dodge", 1), RARITY.factor(&"cover", 1)], [1.25, 1.15, 1.15], "the defence of role 7")
 	check_eq([RARITY.factor(&"reflex", 1), RARITY.factor(&"windup", 2), RARITY.factor(&"n7", 2)], [1.25, 1.5, 1.5], "the pace of role 2")
 	check_eq([RARITY.factor(&"thrust", 1), RARITY.factor(&"thrust", 2)], [1.25, 1.5], "task 51: «Тяга» on the pace's ladder")
-	for id: StringName in [&"synapse", &"second_swing", &"clip", &"request", &"overload", &"opening", &"tsiatim", &"bolt", &"recuperator", &"scavenger", &"refine"]:
+	check_eq([RARITY.factor(&"torsion", 1), RARITY.factor(&"torsion", 2)], [1.5, 2.0], "task 51 (§8яс.11а): «Торсион», in «Довесок»'s place, has a rarity - ×1.5 / ×2")
+	for id: StringName in [&"synapse", &"clip", &"request", &"overload", &"opening", &"tsiatim", &"bolt", &"recuperator", &"scavenger", &"refine"]:
 		check(not RARITY.has_rarity(id), "§8яу.26 `%s` no rarity" % id)
 	for id: StringName in [&"belt", &"dash_ram", &"tremor", &"konspekt"]:
 		check(not RARITY.has_rarity(id), "§8яу.26 no rung, crossing or perk: `%s`" % id)
@@ -39,6 +40,14 @@ func test_a_card_says_its_level() -> bool:
 		["скорость бега +15%", "скорость бега +19%", "скорость бега +23%"], "task 51 «Тяга»: +15 / +19 / +22.5 % (the card rounds)")
 	Upgrades.apply({&"thrust": 1}, {&"thrust": [2]})
 	check_near(Tuning.f(&"player/speed", 7.0) / Tuning.base(&"player/speed", 7.0), 1.225, "task 51 «эталонная Тяга»: the run ×1.225", 0.0005)
+	Upgrades.clear()
+	check_eq([Upgrades.line(&"torsion", 0), Upgrades.line(&"torsion", 1), Upgrades.line(&"torsion", 2)], [
+		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +100% урона",
+		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +150% урона",
+		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +200% урона"], "task 51 «Торсион»: +100 / +150 / +200 %, its 4 s the same")
+	Upgrades.apply({&"torsion": 1}, {&"torsion": [1]})
+	check_near(Tuning.f(&"strike/torsion", 0.0), 1.5, "«отлаженный Торсион»: the strike's gain +150 %", 0.001)
+	check_near(Tuning.f(&"strike/torsion_sec", 0.0), 4.0, "over the same 4 s")
 	Upgrades.clear()
 	Upgrades.offer_rarity({&"karepin": 2})
 	var card := Upgrades.card(&"karepin")

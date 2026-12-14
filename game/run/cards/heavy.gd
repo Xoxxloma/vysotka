@@ -3,7 +3,8 @@
 ## The contract: StyleCards. The rung ("rung": true): never offered, it comes with
 ## the style's third card; the power never grows it (the catalog).
 ## Their effects live in their systems, which read the knobs apply() lays (0 off):
-##   «Довесок» - Strike's charges of the uncharged strike (`strike/uncharged_charges`);
+##   «Торсион» (§8яс.11а, task 51: in place of «Довесок») - Strike's gain of the blow by the
+##     time since the last one (`strike/torsion`, `strike/torsion_sec`);
 ##   «Молот» - Strike's ring round the hero (`strike/hammer`, `strike/hammer_radius`);
 ##   «Ответка» - Fists' blows after a hit on the hero (`fists/payback`, `fists/payback_blows`);
 ##   «Неваляшка» - the hero's Tumbler (player/tumbler.gd, `player/tumbler`);
@@ -12,8 +13,8 @@
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"second_swing", "title": "Довесок", "style": &"heavy", "times": 1,
-		"text": "+1 заряд незаряженного сильного удара: второй копится своей паузой"},
+	{"id": &"torsion", "title": "Торсион", "style": &"heavy", "times": 1,
+		"text": "чем дольше без сильного удара, тем он тяжелее: за 4 с — до +100% урона"},
 	{"id": &"hammer", "title": "Молот", "style": &"heavy", "times": 1,
 		"text": "сильный удар бьёт и всех в 3 м вокруг: 25% его урона, без отброса"},
 	{"id": &"payback", "title": "Ответка", "style": &"heavy", "times": 1,
@@ -26,8 +27,10 @@ const ROWS: Array[Dictionary] = [
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows, seconds, metres - none, or WHOLE).
 const TUNING: Dictionary[StringName, float] = {
-	## «Довесок»: charges of the uncharged strong strike more.
-	&"upgrade/second_swing": 1.0,
+	## «Торсион»: the strong strike's damage more at the most (+100 % in the game) ...
+	&"upgrade/torsion": 1.0 / 1.5,
+	## ... once this long has gone by since the last one, s (no power, no rarity on it).
+	&"upgrade/torsion_sec": 4.0,
 	## «Молот»: the share of the strike's own damage the ring takes (25 % in the game) ...
 	&"upgrade/hammer": 0.25 / 1.5,
 	## ... and its radius round the hero, m.
@@ -46,7 +49,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/heavy_hand": 2.0,
 }
 const POWERED: Dictionary[StringName, int] = {
-	&"upgrade/second_swing": Upgrades.Gain.WHOLE,
+	&"upgrade/torsion": Upgrades.Gain.ADD,
 	&"upgrade/hammer": Upgrades.Gain.ADD,
 	&"upgrade/payback": Upgrades.Gain.ADD,
 	&"upgrade/tumbler_taken": Upgrades.Gain.DOWN,
@@ -57,8 +60,8 @@ const POWERED: Dictionary[StringName, int] = {
 ## The card's line by its knobs: the catalog's «в игре» at power 1.5, «сила 1» at 1.
 static func line(id: StringName) -> String:
 	match id:
-		&"second_swing":
-			return "+%d заряд незаряженного сильного удара: второй копится своей паузой" % roundi(Upgrades.powered(&"upgrade/second_swing"))
+		&"torsion":
+			return "чем дольше без сильного удара, тем он тяжелее: за %s с — до +%d%% урона" % [Upgrades._metres(Upgrades.tuned(&"upgrade/torsion_sec")), Upgrades._percent(Upgrades.powered(&"upgrade/torsion"))]
 		&"hammer":
 			return "сильный удар бьёт и всех в %s м вокруг: %d%% его урона, без отброса" % [Upgrades._metres(Upgrades.tuned(&"upgrade/hammer_radius")), Upgrades._percent(Upgrades.powered(&"upgrade/hammer"))]
 		&"payback":
@@ -74,8 +77,9 @@ static func line(id: StringName) -> String:
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value).
 static func apply(taken: Dictionary, add: Callable) -> void:
 	var times := func(id: StringName) -> int: return int(taken.get(id, 0))
-	if times.call(&"second_swing") > 0:
-		add.call(&"strike/uncharged_charges", Tuning.Op.ADD, Upgrades.powered(&"upgrade/second_swing") * times.call(&"second_swing"))
+	if times.call(&"torsion") > 0:
+		add.call(&"strike/torsion", Tuning.Op.SET, Upgrades.powered(&"upgrade/torsion"))
+		add.call(&"strike/torsion_sec", Tuning.Op.SET, Upgrades.tuned(&"upgrade/torsion_sec"))
 	if times.call(&"hammer") > 0:
 		add.call(&"strike/hammer", Tuning.Op.SET, Upgrades.powered(&"upgrade/hammer"))
 		add.call(&"strike/hammer_radius", Tuning.Op.SET, Upgrades.tuned(&"upgrade/hammer_radius"))

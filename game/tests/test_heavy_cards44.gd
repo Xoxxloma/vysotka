@@ -2,7 +2,8 @@
 ## catalog's step-2 table, the lead's answers): the heavyweight's cards and the
 ## neutral two (run/cards/heavy.gd, neutral.gd - dev1's) - each by its line:
 ##   the cards' lines at power 1.5 and 1 (the catalog's two columns);
-##   «Довесок»: two uncharged strikes in a row, the second's charge back after its own pause;
+##   «Торсион» (§8яс.11а, task 51: in «Довесок»'s place; its rule whole - test_torsion51): the
+##     uncharged strike heavier by the time since the last one, no second one in the pause;
 ##   «Молот»: everyone within 3 m round him but the arc's takes its share of the blow, no push;
 ##   «Ответка»: a hit on him - the next 4 swings (landed or not) +its share; a new hit 4 again; his own not;
 ##   «Неваляшка»: still 0.5 s - no push moves him or breaks his windup (the heavy tags do),
@@ -20,7 +21,7 @@ const SOURCE := &"test_heavy_cards44"
 const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"dash", &"punch", &"grab"]
 ## The catalog's lines: [at power 1.5 (the game), at power 1].
 const LINES: Dictionary[StringName, Array] = {
-	&"second_swing": ["+1 заряд незаряженного сильного удара: второй копится своей паузой", "+1 заряд незаряженного сильного удара: второй копится своей паузой"],
+	&"torsion": ["чем дольше без сильного удара, тем он тяжелее: за 4 с — до +100% урона", "чем дольше без сильного удара, тем он тяжелее: за 4 с — до +67% урона"],
 	&"hammer": ["сильный удар бьёт и всех в 3 м вокруг: 25% его урона, без отброса", "сильный удар бьёт и всех в 3 м вокруг: 17% его урона, без отброса"],
 	&"payback": ["после удара по герою следующие 4 удара кулаком +100%", "после удара по герою следующие 4 удара кулаком +67%"],
 	&"tumbler": ["стоит на месте 0,5 с — его не толкнуть, входящий урон −20%, урон кулака +15%", "стоит на месте 0,5 с — его не толкнуть, входящий урон −13%, урон кулака +10%"],
@@ -93,29 +94,30 @@ func test_the_cards_lines_at_both_powers() -> bool:
 				check_eq(Upgrades.line(id), str(StyleCards.row(id).get("text", "")), "and its row's text")
 		Tuning.remove_modifiers(SOURCE)
 	check(StyleCards.is_rung(&"heavy_hand") and StyleCards.style_of(&"heavy_hand") == Styles.HEAVY, "«Тяжёлая рука» the heavyweight's rung")
-	for id: StringName in [&"second_swing", &"hammer", &"payback", &"tumbler"]:
+	for id: StringName in [&"torsion", &"hammer", &"payback", &"tumbler"]:
 		check_eq(StyleCards.style_of(id), Styles.HEAVY, "«%s» the heavyweight's" % StyleCards.title(id))
 		check_eq(StyleCards.times(id), 1, "«%s» once a run" % StyleCards.title(id))
 	return true
 
 
-func test_second_swing_two_uncharged_strikes_in_a_row() -> bool:
+func test_torsion_the_strike_heavier_by_the_time() -> bool:
 	_begin()
-	await physics_frames(2)
-	check_eq(_strike.charges_left(), 1, "control: one charge without the card")
-	Upgrades.apply({&"second_swing": 1})
-	check_eq(_strike.charges_left(), 2, "«Довесок»: two")
+	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
+	var creep := _enemy(Vector3(0.0, 0.0, -1.5))
+	await physics_frames(3)
+	Upgrades.apply({&"torsion": 1})
+	var blow := Strike.TUNING[&"strike/damage"] * Strike.TUNING[&"strike/uncharged_scale"]
 	check(_strike.try_strike(), "the first")
 	await seconds(_strike.windup() + 0.05)
-	check(_strike.try_strike(), "§8яс.11 the second at once")
-	await seconds(_strike.windup() + 0.05)
-	check_eq(_strike.charges_left(), 0, "both spent")
-	check(not _strike.try_strike(), "no third")
-	# The first's pause (1.2 s from its blow) gives one back; the second's runs after it.
-	await seconds(1.2 - (_strike.windup() + 0.05) + 0.05)
-	check_eq(_strike.charges_left(), 1, "one back after its pause")
+	check_near(_lost(creep), blow * 2.0, "§8яс.11а «Торсион»: no strong strike before it - +100 % (12 -> 24)", 0.01)
+	check(not _strike.try_strike(), "«Довесок» gone: no second uncharged strike in its pause")
+	# As soon as the pause (1.2 s) lets him, the windup 0.25 s on: 1.5 s of 4 since the blow.
 	await seconds(1.2)
-	check_eq(_strike.charges_left(), 2, "the other after its own")
+	var before := _lost(creep)
+	check(_strike.try_strike(), "the second after the pause")
+	await seconds(_strike.windup() + 0.05)
+	check_near(_lost(creep) - before, blow * (1.0 + 1.5 / 4.0), "the next as soon as it may: +38 % (16.5)", 0.3)
 	return true
 
 

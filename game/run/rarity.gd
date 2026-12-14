@@ -35,8 +35,9 @@ const TUNING: Dictionary[StringName, float] = {
 const PACE: Array[StringName] = [&"windup", &"reflex", &"n7", &"thrust"]
 const DEFENCE: Array[StringName] = [&"damper", &"dodge", &"cover", &"numb"]
 ## §8яу.26: no rarity (and the dash's two - no gain of theirs grows: §8яо.4-5).
+## Task 51 (§8яс.11а): «Торсион», in «Довесок»'s place, has one.
 const NONE: Array[StringName] = [
-	&"synapse", &"second_swing", &"clip", &"request", &"overload", &"opening", &"execute",
+	&"synapse", &"clip", &"request", &"overload", &"opening", &"execute",
 	&"tsiatim", &"bolt", &"recuperator", &"scavenger", &"refine", &"chronotrail", &"hard_landing",
 ]
 

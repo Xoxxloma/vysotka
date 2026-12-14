@@ -57,6 +57,15 @@
 ## drum is not asked: the blow is whole, with `strike/uncharged_cooldown` after
 ## it (nothing else holds it).
 ##
+## «Торсион» (§8яс.11а, task 51; in place of «Довесок»'s second charge): with
+## `strike/torsion` over 0 the blow's damage in the arc, charged or not, grows by
+## it × the share of `strike/torsion_sec` gone by since his last strong strike
+## that came out (a misfire's too) - whole in a fresh room; the blow spends it
+## all. A throw, a carry («Стриж»), Q's shot, a windup broken off or cancelled by
+## a dash spend none. The push, the shot, «Молот»'s ring (the lead: its share is
+## of the blow without the gain) and «Картечь» are as they were. Its sign is on
+## the blow alone (TORSION_SIGN): the arc held twice as long, a crit's hit-stop.
+##
 ## Its hits are the fists' (HitInfo.KIND_MELEE, `fists/damage_scale` and the
 ## player's scales), tagged TAG. It does not charge the drum: that is a swing of
 ## the fists (rules §8в.5).
@@ -98,10 +107,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"strike/buffer": 0.2,
 	## §8яд.5б (the critic): a blow on the hero breaks the windup off from this push on (m/s).
 	&"strike/break_push": 6.0,
-	## §8яс.11 (task 44.5, «Довесок»): the uncharged strike's charges - each
-	## spent one comes back after `strike/uncharged_cooldown`, one at a time (the
-	## pace the same, a second blow at once).
-	&"strike/uncharged_charges": 1.0,
+	## §8яс.11а (task 51, «Торсион»; the card lays both): the blow's damage more by
+	## this share once `strike/torsion_sec` have gone by since his last strong strike
+	## that came out - grown evenly from 0, spent whole by the blow; 0 - none.
+	&"strike/torsion": 0.0,
+	&"strike/torsion_sec": 4.0,
 	## §8яс.11 («Молот»): every enemy within `strike/hammer_radius` round the hero but
 	## the arc's takes this share of the blow's damage, no push; 0 - none.
 	&"strike/hammer": 0.0,
@@ -151,6 +161,10 @@ const DRUM_GROUP := DrumController.GROUP
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 12
 const ARC_FLASH_SEC := 0.12
+## §8яс.11а («Торсион»'s sign): a blow with this share of its gain and over - the
+## arc held this many times longer, a crit's hit-stop (`crit/stop`) when it lands.
+const TORSION_SIGN := 0.5
+const TORSION_ARC := 2.0
 ## The blow is the hero's: his teal, the edge of its reach only (§8г.15).
 const ARC_COLOR := Color(Palette.HERO, ARC_ALPHA)
 const POINT_BLANK := 0.05
@@ -158,15 +172,20 @@ const POINT_BLANK := 0.05
 var _winding: bool = false
 var _windup_left: float = 0.0
 var _cooldown_left: float = 0.0
-## «Довесок»: the uncharged strike's charges spent, coming back one at a
-## time, each after `_cooldown_left` (the pause) runs out.
-var _spent: int = 0
+## «Торсион» (§8яс.11а): seconds since his last strong strike that came out, on
+## the pause's clock; INF - none yet in this room (the gain whole).
+var _since_blow: float = INF
+## The share of «Торсион»'s gain (0..1) the blow now coming out carries - the
+## record reads it at Events.strike_struck; -1: no card, or no blow of the fist.
+var torsion_blow: float = -1.0
 ## The hurtboxes the last arc struck («Молот»'s ring spares them).
 var _arc_struck: Array[Hurtbox] = []
 var _arc: MeshInstance3D
 var _arc_mesh: ImmediateMesh
 ## Unscaled seconds since the arc was shown: a hit-stop does not hold it.
 var _arc_age: float = 0.0
+## Seconds the arc shown now stays («Торсион»'s sign: longer).
+var _arc_sec: float = ARC_FLASH_SEC
 var _owner_health: Health
 ## The record's counts (§8яд.4): presses of its button, blows that came out,
 ## windups broken off (reason -> n), presses refused in the pause, windups a dash cancelled.
@@ -215,9 +234,13 @@ func _ready() -> void:
 		_owner_health = aimer.get_node_or_null(^"Health") as Health
 		if _owner_health != null:
 			_owner_health.damaged.connect(_on_owner_damaged)
+	# §8яс.11а: the hero comes into a room - «Торсион»'s gain whole.
+	Events.tier_room_started.connect(_on_room_started)
 
 
 func _exit_tree() -> void:
+	if Events.tier_room_started.is_connected(_on_room_started):
+		Events.tier_room_started.disconnect(_on_room_started)
 	if _owner_health != null and is_instance_valid(_owner_health) and _owner_health.damaged.is_connected(_on_owner_damaged):
 		_owner_health.damaged.disconnect(_on_owner_damaged)
 
@@ -232,15 +255,16 @@ func windup_left() -> float:
 	return _windup_left if _winding else 0.0
 
 
-## Seconds of the uncharged strike's pause left: 0 while a charge is left
-## («Довесок»), else till the next one comes back.
+## Seconds of the uncharged strike's pause left.
 func cooldown_left() -> float:
-	return 0.0 if charges_left() > 0 else _cooldown_left
+	return _cooldown_left
 
 
-## «Довесок» (§8яс.11): the uncharged strike's charges left now.
-func charges_left() -> int:
-	return maxi(roundi(tune(&"strike/uncharged_charges")), 1) - _spent
+## «Торсион» (§8яс.11а): the share (0..1) of its gain a strong strike now would
+## carry - 0 right after one, 1 from `strike/torsion_sec` on (and in a fresh room).
+func torsion_share() -> float:
+	var sec := tune(&"strike/torsion_sec")
+	return 1.0 if sec <= 0.0 else clampf(_since_blow / sec, 0.0, 1.0)
 
 
 ## The windup now (`strike/windup`).
@@ -250,7 +274,7 @@ func windup() -> float:
 
 ## A press now would start a strike.
 func is_ready() -> bool:
-	if not is_on() or _winding or charges_left() <= 0:
+	if not is_on() or _winding or _cooldown_left > 0.0:
 		return false
 	if owner_is_dashing() or not owner_in_control() or _owner_open() or _finisher_locked():
 		return false
@@ -290,7 +314,7 @@ func press() -> void:
 	elif is_on() and not _winding and not owner_is_dashing() and _aim_due():
 		_open_aim()
 		return
-	if is_on() and charges_left() <= 0 and _cooldown_left > _buffer_sec():
+	if is_on() and _cooldown_left > _buffer_sec():
 		refusals += 1
 		refused.emit(REFUSE_PAUSE)
 		Events.strike_refused.emit(REFUSE_PAUSE)
@@ -443,11 +467,12 @@ func _cancel() -> void:
 
 
 func _advance(delta: float) -> void:
-	_refill(delta)
+	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	_since_blow += delta
 	_advance_aim()
 	if _arc.visible:
 		_arc_age += unscaled(delta)
-		var left := arc_left(_arc_age, ARC_FLASH_SEC)
+		var left := arc_left(_arc_age, _arc_sec)
 		var fading := _arc.material_override as StandardMaterial3D
 		fading.albedo_color = Color(ARC_COLOR, ARC_COLOR.a * left)
 		_arc.visible = left > 0.0
@@ -473,23 +498,9 @@ func _advance(delta: float) -> void:
 		_blow()
 
 
-## The uncharged strike's pause runs; at its end a spent charge comes back, and
-## the next one's pause begins while one is still spent («Довесок»).
-func _refill(delta: float) -> void:
-	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
-	_spent = mini(_spent, maxi(roundi(tune(&"strike/uncharged_charges")), 1))
-	if _spent > 0 and _cooldown_left <= 0.0:
-		_spent -= 1
-		if _spent > 0:
-			_cooldown_left = maxf(tune(&"strike/uncharged_cooldown"), 0.0)
-
-
-## An uncharged (or, outside the loop, a whole) blow spends a charge: its pause
-## starts unless one already runs for a charge spent before.
-func _spend() -> void:
-	if _spent <= 0:
-		_cooldown_left = maxf(tune(&"strike/uncharged_cooldown"), 0.0)
-	_spent += 1
+## A room of the tier begins: no strong strike in it yet («Торсион» whole).
+func _on_room_started(_info: Dictionary) -> void:
+	_since_blow = INF
 
 
 ## Broken off by `reason`: no blow, the sound and «СОРВАН» beside him (§8яд).
@@ -560,20 +571,32 @@ func _blow() -> void:
 	var shot := _ask_drum() if loop else WHOLE
 	_aimed = false
 	var charged := bool(shot.get("charged", false))
+	var carried := bool(shot.get("carries", false))
+	# §8яс.11а («Торсион»): what this blow of the fist carries of its gain (a carry: no blow, none spent).
+	var gain := maxf(tune(&"strike/torsion"), 0.0)
+	torsion_blow = torsion_share() if gain > 0.0 and not carried else -1.0
 	# §8яд.4 (task 25): the record counts the blows that came out.
 	Events.strike_struck.emit(charged)
-	if bool(shot.get("carries", false)):
+	if carried:
 		struck.emit(0, 0, charged, true)
 		return
 	var scale := 1.0 if charged else maxf(tune(&"strike/uncharged_scale"), 0.0)
 	# Uncharged, or whole outside the loop where no drum's recharge holds it.
 	if not charged or not loop:
-		_spend()
+		_cooldown_left = maxf(tune(&"strike/uncharged_cooldown"), 0.0)
 	var damage := tune(&"strike/damage") * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"]) * scale
 	if not charged:
 		damage *= maxf(tune(&"strike/uncharged_damage_scale"), 0.0)
-	var landed := _hit_arc(aim_direction(), damage, tune(&"strike/knockback") * scale)
-	# §8яс.11 («Молот»): the ring round him - its share of this blow's damage, no push.
+	# The blow, charged or not, spends the gain whole; its push as ever.
+	var share := maxf(torsion_blow, 0.0)
+	var heavy := gain > 0.0 and share >= TORSION_SIGN
+	_since_blow = 0.0
+	_arc_sec = ARC_FLASH_SEC * (TORSION_ARC if heavy else 1.0)
+	var landed := _hit_arc(aim_direction(), damage * (1.0 + gain * share), tune(&"strike/knockback") * scale)
+	if heavy and landed.x > 0:
+		Events.hit_stop_requested.emit(Crit.tuned(&"crit/stop"))
+	# §8яс.11 («Молот»): the ring round him - its share of this blow's damage, no push;
+	# §8яс.11а (the lead): of the blow without «Торсион»'s gain.
 	if tune(&"strike/hammer") > 0.0:
 		landed += _hit_ring(aim_direction(), damage * tune(&"strike/hammer"))
 	struck.emit(landed.x, landed.y, charged, false)
