@@ -455,8 +455,7 @@ static func line(id: StringName, step: int) -> String:
 				return "+%d ампула на забег" % 1
 			return "отдых снимает %s психоза, а не половину" % ("две трети" if is_equal_approx(tuned(&"meta/purge/share"), 2.0 / 3.0) else "%d %%" % roundi(tuned(&"meta/purge/share") * 100.0))
 		&"threshold":
-			var shift := tuned(&"meta/threshold/shift") * at
-			return "пороги психоза +%d: фантомы и глюки с %d и %d" % [roundi(tuned(&"meta/threshold/shift")), roundi(MID_DEFAULT + shift), roundi(HIGH_DEFAULT + shift)]
+			return _threshold_line(at)
 		&"profit":
 			var forty: float = PsychosisLoop.TUNING[SCRAP_40] + _steps_sum("meta/profit/add40_%d", at)
 			var seventy: float = PsychosisLoop.TUNING[SCRAP_70] + _steps_sum("meta/profit/add70_%d", at)
@@ -515,6 +514,19 @@ static func line(id: StringName, step: int) -> String:
 		&"choice_four":
 			return "выбор улучшения из 4, а не из 3"
 	return _psych_line(id, at)
+
+
+## «Порог»'s line of step `at`: with the ladder (§8яу.36) its four steps, all
+## moved; `psychosis/ladder` 0 - the two levels of §8в.12.
+static func _threshold_line(at: int) -> String:
+	var each := roundi(tuned(&"meta/threshold/shift"))
+	var shift := tuned(&"meta/threshold/shift") * at
+	if PsychosisLoop.LADDER.on():
+		var marks := PackedStringArray()
+		for key: StringName in PsychosisLoop.LADDER.STEP_KEYS:
+			marks.append(str(roundi(PsychosisLoop.LADDER.tuned(key) + shift)))
+		return "пороги психоза +%d: ступени с %s и %s" % [each, ", ".join(marks.slice(0, 3)), marks[3]]
+	return "пороги психоза +%d: фантомы и глюки с %d и %d" % [each, roundi(MID_DEFAULT + shift), roundi(HIGH_DEFAULT + shift)]
 
 
 ## §8яу.21 (task 50): the fourth style's three, by the psychosis over the floor.
