@@ -206,7 +206,8 @@ func name_of(chamber: int) -> String:
 
 
 ## What `chamber` of `drum` is drawn as here and on the reorder - the HUD dial's
-## kind (task 43, §8як.8: DialChamber; a trophy's its chamber's, the gear its card's).
+## kind (task 43, §8як.8: DialChamber). No chamber holds a trophy (§8яф.2, task 55:
+## a boss's trophy stands in its slot outside the chambers, never on this circle).
 static func look_of(drum: Drum, chamber: int) -> StringName:
 	return DialChamber.kind_of(drum, chamber)
 

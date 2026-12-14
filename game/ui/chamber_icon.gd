@@ -14,7 +14,8 @@
 ## No red ever; teal only for the hero's own. The same icon on the drum's
 ## circle (DrumWidget), over the hero (ChamberMark), on the cursor
 ## (FightCursor) and on an augment's card (CardChoiceScreen). The modules of the
-## old drum and the bosses' trophies have none: their letters stay.
+## old drum have none: their letters stay. A boss's trophy is no chamber's (§8яф.2,
+## task 55): its icon is its slot's (TrophySlots, art/ui/trophies).
 ##
 ## As a Control it draws the icon `id` of type `kind` in its box (an augment's
 ## card); the static draw_icon() serves any CanvasItem.
@@ -59,7 +60,7 @@ var glow: float = 0.6
 
 
 ## The icon's texture of `icon_id`; null when there is none (a module of the old
-## drum, a trophy).
+## drum; a trophy's is TrophySlots.texture_of).
 static func texture_of(icon_id: StringName, small_one: bool = true) -> Texture2D:
 	if icon_id == &"":
 		return null

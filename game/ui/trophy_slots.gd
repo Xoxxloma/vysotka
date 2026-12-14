@@ -50,10 +50,8 @@ const HALO := 0.22
 ## How long a slot flashes as its trophy goes off (s).
 const FLASH_SEC := 0.35
 const PLAN_FULL := 100.0
-## The slots' heading on the screens: the scriptwriter's «Трофеи» once the table
-## has it, till then the trophies' choice's («Трофей»).
+## The slots' heading on the screens: the scriptwriter's «Трофеи».
 const HEAD_KEY := &"BUILD_TROPHIES"
-const HEAD_KEY_OLD := &"OVERLAY_TROPHY_TITLE"
 
 static var _textures: Dictionary = {}
 static var _box: StyleBoxFlat
@@ -128,8 +126,7 @@ static func row(top: Vector2, side: float, gap: float, count: int = Drum.TROPHY_
 
 ## The slots' heading («Трофеи»).
 static func heading() -> String:
-	var word := Strings.of(HEAD_KEY)
-	return word if word != String(HEAD_KEY) else Strings.of(HEAD_KEY_OLD)
+	return Strings.of(HEAD_KEY)
 
 
 ## The run's summary for its end's plate and screen (RunCards): "trophies" - the

@@ -288,3 +288,116 @@ func test_the_summary_shows_the_run_s_trophies() -> bool:
 	check(view.get_combined_minimum_size().y <= plain.y + 4.0, "the trophies add no height to the plate: %.0f against %.0f" % [view.get_combined_minimum_size().y, plain.y])
 	check(String(view.call(&"get_text")).contains("«Карепин»") and String(view.call(&"get_text")).contains("«Встречный план»"), "the cards and the trophies both said")
 	return true
+
+
+## The final pass (the scriptwriter: the names' line reached the plate's edge at «Код
+## вахты» · «Перекур»): the longest pair, «Таран-привод» · «Встречный план», keeps
+## to the names' box - both names whole, in two lines, the row no taller and the
+## shelter's plate and the end screen on the screen at 1600 x 900.
+func test_the_summary_s_longest_names_keep_to_their_box() -> bool:
+	_root_size = tree.root.size
+	tree.root.size = Vector2i(1600, 900)
+	var view := RUN_CARDS.new() as Control
+	add_node(view)
+	await frames(1)
+	var cards := {&"karepin": 2, &"reflex": 1, &"synapse": 1}
+	view.call(&"show_cards", cards, [])
+	await frames(2)
+	var plain := view.get_combined_minimum_size()
+	var longest: Array[StringName] = [&"ram_drive", &"counter_plan", &"", &""]
+	view.call(&"show_cards", cards, longest)
+	await frames(2)
+	var names := view.find_child("Names", true, false) as Label
+	var box := view.find_child("NamesBox", true, false) as Control
+	check(names != null and box != null, "the names beside the sockets")
+	if names == null or box == null:
+		return true
+	check(names.text.contains("«Таран-привод»") and names.text.contains("«Встречный план»"), "both names whole, none shortened: %s" % names.text)
+	check_eq(names.text.split("\n").size(), 2, "the longest pair in two lines")
+	check(names.text.split("\n")[0].ends_with("·"), "the dot kept at the first line's end: %s" % names.text.split("\n")[0])
+	check(box.custom_minimum_size.x <= RUN_CARDS.NAMES_WIDTH + 0.5, "no wider than the names' box: %.0f of %.0f px" % [box.custom_minimum_size.x, RUN_CARDS.NAMES_WIDTH])
+	check(names.get_theme_font_size(&"font_size") >= RUN_CARDS.NAME_FONT_MIN, "its letters no smaller than a card's name's smallest: %d" % names.get_theme_font_size(&"font_size"))
+	check(view.get_combined_minimum_size().y <= plain.y + 4.0, "two lines add no height to the plate: %.0f against %.0f" % [view.get_combined_minimum_size().y, plain.y])
+	var row := view.find_child("Trophies", true, false) as Control
+	# The two lines on the sockets' row: centred on it, their letters' pitch a line's (the
+	# label's own box is taller by its font's line gap, which is empty).
+	check(absf(names.get_global_rect().get_center().y - row.get_global_rect().get_center().y) <= 1.5, "the two lines centred on the sockets' row: %s in %s" % [names.get_global_rect(), row.get_global_rect()])
+	var pitch := names.get_line_height() + names.get_theme_constant(&"line_spacing")
+	var px := names.get_theme_font_size(&"font_size")
+	check(pitch >= px and pitch + px <= row.get_global_rect().size.y + 4.0, "two lines of %d px letters %d px apart on a row %.0f px tall" % [px, pitch, row.get_global_rect().size.y])
+	check(names.get_global_rect().size.x <= RUN_CARDS.NAMES_WIDTH + 8.0, "the words themselves inside the box: %.0f px" % names.get_global_rect().size.x)
+	# A pair that fits stays one line in the cards' names' letters.
+	view.call(&"show_cards", cards, [&"thermo_loop", &"coupling", &"", &""] as Array[StringName])
+	await frames(2)
+	names = view.find_child("Names", true, false) as Label
+	check_eq(names.text, "«Термоконтур» · «Сцепка»", "a short pair: one line")
+	check_eq(view.call(&"trophies_text"), "«Термоконтур» · «Сцепка»", "the words for the screens' text one line always")
+	# On the shelter's plate and the end screen, with the longest results and cards.
+	var summary: Dictionary = preload("res://tests/test_run_stats26.gd").long_summary()
+	summary["trophies"] = longest
+	var plate := SummaryPlate.new()
+	add_node(plate)
+	plate.show_summary(summary)
+	await frames(3)
+	var screen := plate.panel.get_viewport_rect().size
+	var rect := plate.panel.get_global_rect()
+	check(rect.position.x >= 0.0 and rect.end.x <= screen.x and rect.end.y < screen.y * GameHud.HOUSE_LOW, "§8яж.6 the plate with the longest names on the screen, over the house's: %s of %s" % [rect, screen])
+	var on_plate := plate.panel.find_child("NamesBox", true, false) as Control
+	check(on_plate != null and rect.grow(1.0).encloses(on_plate.get_global_rect()), "the names on the plate")
+	plate.panel.visible = false
+	# Few cards: the names' row is the widest thing in the right column.
+	summary["cards"] = {&"karepin": 1}
+	var end_screen := EndScreen.new()
+	add_node(end_screen)
+	end_screen.show_summary(summary)
+	await frames(3)
+	var panel := end_screen.get_panel().get_global_rect()
+	check(panel.position.x >= 0.0 and panel.end.x <= screen.x and panel.end.y <= screen.y, "the end screen with the longest names on the screen: %s of %s" % [panel, screen])
+	var on_end := end_screen.find_child("NamesBox", true, false) as Control
+	check(on_end != null and panel.grow(1.0).encloses(on_end.get_global_rect()), "the names on the end screen's plate")
+	var label := on_end.get_child(0) as Label
+	check(label.get_global_rect().end.x <= panel.end.x - 20.0, "the names clear of the plate's edge: end %.0f, the plate's %.0f" % [label.get_global_rect().end.x, panel.end.x])
+	return true
+
+
+## The final pass: the slots' heading is the scriptwriter's «Трофеи»; an empty and a
+## closed slot's words («пусто», «закрыто») and a slot's title («Отсек яруса N») fit
+## «Прокачка» at 1600 x 900.
+func test_the_build_s_slots_words_fit() -> bool:
+	_root_size = tree.root.size
+	tree.root.size = Vector2i(1600, 900)
+	check_eq(TROPHY.heading(), "Трофеи", "the heading: the strings' BUILD_TROPHIES")
+	await _stage()
+	_say([_slot(&"ram_drive", &"trio"), _slot(&"", &"brigade"), _slot(&"", &""), _slot(&"", &"")])
+	var screen := BUILD.new() as Control
+	add_node(screen)
+	await frames(1)
+	screen.call(&"refresh", null, _controller)
+	screen.call(&"open")
+	await frames(3)
+	var want := ["Таран-привод", "пусто", "закрыто", "закрыто"]
+	var cell_width := BUILD.SLOT_WIDTH
+	for index in Drum.TROPHY_SLOTS:
+		var cell := screen.find_child("Slot_%d" % index, true, false) as Button
+		check(cell != null, "slot %d's cell" % (index + 1))
+		if cell == null:
+			continue
+		var word := cell.find_child("Name", true, false) as Label
+		check_eq(word.text, want[index], "slot %d's word" % (index + 1))
+		var font := word.get_theme_font(&"font")
+		var px := word.get_theme_font_size(&"font_size")
+		for part in word.text.replace("-", "- ").split(" ", false):
+			check(font.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= cell_width - 4.0, "«%s» inside its cell (%d px letters)" % [part, px])
+		check(cell.get_global_rect().grow(1.0).encloses(word.get_global_rect()), "slot %d's word on its cell: %s in %s" % [index + 1, word.get_global_rect(), cell.get_global_rect()])
+		cell.grab_focus()
+		await frames(2)
+		var text := String(screen.call(&"get_text"))
+		if index == 0:
+			check(text.contains("«Таран-привод»") and text.contains("сильный удар идёт широким махом"), "its card large: its name and its line")
+		else:
+			check(text.contains("Отсек яруса %d" % (index + 1)), "slot %d large: «Отсек яруса %d»" % [index + 1, index + 1])
+			check(text.contains("Сейчас пуст." if index == 1 else "Пока закрыт."), "and what it waits for")
+	var panel := screen.find_child("Panel", true, false) as Control
+	var detail := screen.find_child("Line", true, false) as Control
+	check(detail == null or panel.get_global_rect().grow(1.0).encloses(detail.get_global_rect()), "the large view's line on the screen's plate")
+	return true

@@ -10,12 +10,22 @@
 ## Task 55 (§8яф.6): the bosses' trophies' four slots as the run ended (the
 ## summary's "trophies": the slots' ids) - a group of their own on the heading's
 ## line, at its right (the plate no taller: it stands over «Дом помнит»), the held
-## ones' names beside the sockets; none while no trophy was taken.
+## ones' names beside the sockets; none while no trophy was taken. The names keep
+## to a box NAMES_WIDTH wide (the final pass: «Код вахты» · «Перекур» reached the
+## plate's edge, «Таран-привод» · «Встречный план» is a third longer): one line
+## while it fits, else packed in lines of smaller letters (names_lines), a name
+## never cut nor shortened; the row as tall as its sockets whatever the lines.
 extends VBoxContainer
 
 const TROPHY := preload("res://ui/trophy_slots.gd")
 ## A slot's socket in the row.
 const SLOT_SIDE := 28.0
+## The trophies' names' box (px): a line of them no wider; in more lines than one
+## their letters NAMES_FONT_LINES, the lines this much closer.
+const NAMES_WIDTH := 190.0
+const NAMES_FONT_LINES := UiStyle.FONT_SMALL - 5
+const NAMES_LINE_GAP := -4
+const NAMES_SEP := " · "
 
 const HEAD_KEY := &"BUILD_UPGRADES"
 const TIMES := "×%d"
@@ -125,10 +135,68 @@ func _show_trophies(trophies: Array) -> void:
 		view.custom_minimum_size = Vector2.ONE * SLOT_SIDE
 		view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_slots.add_child(view)
+	_slots.add_child(_names_view())
+
+
+## The held trophies' names beside the sockets: a box as tall as a socket (the row
+## no taller for two lines), the words centred on it - one line of NAME_FONT while
+## it fits NAMES_WIDTH, else names_lines' in NAMES_FONT_LINES.
+func _names_view() -> Control:
 	var names := PauseOverlay.ink_label(trophies_text(), NAME_FONT, PauseOverlay.PAPER)
 	names.name = "Names"
-	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_slots.add_child(names)
+	var font := names.get_theme_font(&"font")
+	if font == null:
+		font = ThemeDB.fallback_font
+	var width := font.get_string_size(names.text, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT).x
+	if width > NAMES_WIDTH:
+		var titles := PackedStringArray()
+		for id in _slot_ids:
+			titles.append("«%s»" % ModuleDb.get_def(id).title)
+		var px := NAMES_FONT_LINES
+		var lines := names_lines(titles, font, px, NAMES_WIDTH)
+		# A name wider than the box by itself: its letters smaller, never below the cards' smallest.
+		while px > NAME_FONT_MIN and _widest(lines, font, px) > NAMES_WIDTH:
+			px -= 1
+			lines = names_lines(titles, font, px, NAMES_WIDTH)
+		names.text = "\n".join(lines)
+		names.add_theme_font_size_override(&"font_size", px)
+		names.add_theme_constant_override(&"line_spacing", NAMES_LINE_GAP)
+		width = _widest(lines, font, px)
+	# The words' own height never the row's: centred on a box a socket tall.
+	var box := Control.new()
+	box.name = "NamesBox"
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.custom_minimum_size = Vector2(ceilf(width), SLOT_SIDE)
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.add_child(names)
+	names.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	names.grow_vertical = Control.GROW_DIRECTION_BOTH
+	names.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return box
+
+
+## `titles` packed in lines no wider than `width` in letters of `px`: «A» · «B» on a
+## line while both fit, the separator kept at the line's end; a name is never cut.
+static func names_lines(titles: PackedStringArray, font: Font, px: int, width: float) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var line := ""
+	for index in titles.size():
+		var word := titles[index] + (NAMES_SEP.rstrip(" ") if index < titles.size() - 1 else "")
+		var longer := word if line.is_empty() else line + " " + word
+		if not line.is_empty() and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+			lines.append(line)
+			longer = word
+		line = longer
+	if not line.is_empty():
+		lines.append(line)
+	return lines
+
+
+static func _widest(lines: PackedStringArray, font: Font, px: int) -> float:
+	var most := 0.0
+	for line in lines:
+		most = maxf(most, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	return most
 
 
 ## The trophies shown, tier 1's boss's first (tests).

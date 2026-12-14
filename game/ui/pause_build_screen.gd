@@ -36,11 +36,10 @@ const KEYS_KEY := &"BUILD_KEYS"
 const BACK_KEY := &"SET_BACK"
 const TASKS_KEY := &"PAUSE_TASKS_TITLE"
 const EMPTY_KEY := &"BUILD_CHAMBER_EMPTY"
-## Task 55: the trophies' slots - their heading, an empty and a closed one's word
-## under it, their large view's title (with the tier's %d) and line; a trophy's
-## note. The scriptwriter's keys: till the table has them the heading is the
-## trophies' choice's («Трофей», TrophySlots.heading) and the rest is not said
-## (the sockets tell it).
+## Task 55: the trophies' slots - their heading («Трофеи», TrophySlots.heading),
+## an empty and a closed one's word under its socket («пусто», «закрыто»), their
+## large view's title («Отсек яруса %d») and line; a trophy's note. The
+## scriptwriter's keys of the strings' table.
 const SLOT_EMPTY_KEY := &"BUILD_SLOT_EMPTY"
 const SLOT_LOCKED_KEY := &"BUILD_SLOT_LOCKED"
 const SLOT_TITLE_KEY := &"BUILD_SLOT_TITLE"
@@ -78,6 +77,9 @@ const CARD_COLUMNS := 8
 ## A drum's chamber: its icon, its cell's width.
 const CHAMBER_ICON := 56.0
 const CHAMBER_WIDTH := 100.0
+## A chamber's and a slot's cell: its icon, the gap and a name of two lines clear of the
+## focus's rim (the final pass of task 55: «привод» stood on the rim at 52).
+const CELL_HEIGHT := CHAMBER_ICON + 60.0
 ## The card in focus: its column's width, a frame's size, its line's most lines.
 const DETAIL_WIDTH := 330.0
 const DETAIL_FRAME := 190.0
@@ -280,14 +282,13 @@ static func _upgrade_order(taken: Dictionary) -> Array[StringName]:
 
 
 ## A chamber's card for the large view: its module's (as the augments' choice
-## shows it) or the chamber's own words.
+## shows it) or the chamber's own words. No chamber holds a trophy (§8яф.2: its
+## card is its slot's, _slot_item).
 static func _module_card(id: StringName, kind: StringName) -> Dictionary:
 	var def := ModuleDb.get_def(id)
 	if def == null:
 		return {"id": id, "kind": CardFrame.UPGRADE, "title": Strings.of(EMPTY_KEY), "line": "", "note": ""}
 	var frame_kind := CardFrame.PASSIVE if def.passive else CardFrame.ACTIVE
-	if ModuleDb.is_trophy(id):
-		frame_kind = CardFrame.ELITE
 	return {"id": id, "kind": frame_kind, "title": def.title, "line": ModuleDb.augment_line(id)}
 
 
@@ -431,7 +432,7 @@ func _small_stamps(art_box: Control, tier: int) -> void:
 
 ## A chamber of the drum: its icon as the dial draws it, its module's name.
 func _chamber_cell(item: Dictionary) -> Button:
-	var button := _card_button("Chamber_%d" % _drum.get_child_count(), Vector2(CHAMBER_WIDTH, CHAMBER_ICON + 52.0))
+	var button := _card_button("Chamber_%d" % _drum.get_child_count(), Vector2(CHAMBER_WIDTH, CELL_HEIGHT))
 	var column := button.get_child(0) as VBoxContainer
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -468,7 +469,7 @@ func _chamber_cell(item: Dictionary) -> Button:
 ## Task 55: a trophy's slot - its socket as the HUD's drum draws it, its trophy's
 ## name under it (an empty or a closed one's word, dim).
 func _slot_cell(item: Dictionary) -> Button:
-	var button := _card_button("Slot_%d" % int(item["slot"]), Vector2(SLOT_WIDTH, CHAMBER_ICON + 52.0))
+	var button := _card_button("Slot_%d" % int(item["slot"]), Vector2(SLOT_WIDTH, CELL_HEIGHT))
 	var column := button.get_child(0) as VBoxContainer
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
