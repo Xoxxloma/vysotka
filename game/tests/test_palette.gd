@@ -133,3 +133,22 @@ func test_the_interface_keeps_red_for_danger_and_violet_for_psychosis() -> bool:
 	for colour: Color in [DrumWidget.COLOR_RING, HudDial.COLOR_DASH, HudDial.COLOR_HEALTH, HudDial.COLOR_ARMOR]:
 		check(not _is_red(colour) and not _is_violet(colour), "§8як.8 no red, no violet in the panel: %s" % colour)
 	return true
+
+
+## Task 55 (rules §8яф.6): the bosses' trophies' slots on the drum, in «Прокачка» and
+## on the run's summary - the trophies' cold white and a dull grey: none of the three
+## signals, and no gold (the three's).
+func test_the_trophies_slots_wear_no_signal_colour() -> bool:
+	var slots := preload("res://ui/trophy_slots.gd")
+	var colours: Dictionary[String, Color] = {
+		"the trophies' white": slots.COLOR, "a closed slot's rim": slots.COLOR_LOCKED, "a closed slot's plate": slots.COLOR_LOCKED_PLATE,
+		"an open socket": slots.COLOR_SOCKET, "the flash": slots.COLOR_FLASH,
+	}
+	for state: StringName in slots.STATES:
+		colours["the rim of a slot %s" % state] = slots.rim_of(state)
+	for what: String in colours:
+		var colour := colours[what]
+		check(not _is_signal(colour), "%s is no signal colour: %s" % [what, colour])
+		check(not (colour.r > 0.6 and colour.g > 0.45 and colour.b < 0.3), "%s is not gold: %s" % [what, colour])
+	check_eq(slots.COLOR, ModuleDb.TROPHY_COLOR, "a held slot: the trophies' cold white, as their card's gear")
+	return true

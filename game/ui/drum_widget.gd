@@ -32,6 +32,13 @@
 ## dim white on its nut, an empty one's dashed circle; the one under the
 ## hammer glows brighter. A module with no icon (the old drum's, a
 ## trophy) keeps its letters; chamber_text() says the letters still.
+##
+## Rules §8яф.2-6 (task 55; the author: «посередине барабана сделать … отсеки под
+## … перка от боссов (вне камор)», «4 слота»): on the dial's drum of the rewards
+## the bosses' trophies' four slots - a row of square sockets in the middle, under
+## the next chamber's name (TrophySlots: closed, empty, held, waiting, the plan),
+## read each frame from DrumController.trophy_slot; «ПЛАН N %» under the row; a
+## trophy that went off (Events.trophy_worked) flashes its slot.
 class_name DrumWidget
 extends Control
 
@@ -67,6 +74,18 @@ const COLOR_RING_FLASH := Color(1.0, 1.0, 1.0)
 ## §8яу.6 (task 50): the overclock's edge (drawn on a chamber's panel, or round
 ## a rewards' frame).
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
+## §8яф.6 (task 55): the trophies' slots - their look; in the dial's pixels (its
+## radius DIAL_UNIT) the row's top under the centre, a slot's side, the gap, the
+## plan's line under the row (its baseline, its letters).
+const TROPHY := preload("res://ui/trophy_slots.gd")
+const DIAL_UNIT := 82.1
+const SLOT_TOP := 4.5
+const SLOT_SIDE := 15.0
+const SLOT_GAP := 2.2
+const SLOT_PLAN_BASE := 30.0
+const SLOT_PLAN_FONT := 7.6
+## Events.trophy_worked's `what` of a trophy going off (Trophies.PROC).
+const TROPHY_PROC := &"proc"
 
 ## The chances of the next shot (section 10.3): over the whole drum, or the
 ## truth about the chamber under a visible hammer.
@@ -141,9 +160,13 @@ var _boxes: Array[StyleBoxFlat] = []
 var _letters: Array[Label] = []
 var _misfire: Label
 var _mark: Label
-## Rules §8щ.3 («Встречный план»): the plan under the circle, the trophies' white.
+## Rules §8щ.3 («Встречный план»): the plan under the circle, the trophies' white
+## (the dial's: under the slots' row, _draw_trophy_slots).
 var _plan: Label
-var _trophies: Trophies
+## §8яф.6: the four slots as read this frame (DrumController.trophy_slot), how long
+## each still flashes (s).
+var _slots: Array[Dictionary] = []
+var _slot_flash: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _install_used: bool = false
 var _flash_left: float = 0.0
 var _center: Vector2 = Vector2.ZERO
@@ -223,6 +246,10 @@ func _ready() -> void:
 	Events.drum_ready.connect(_on_drum_ready)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_spun.connect(_on_drum_spun)
+	Events.trophy_slots_changed.connect(refresh)
+	# The trophies' own slice of task 55 says so (by its name: one commit apart).
+	if Events.has_signal(&"trophy_worked"):
+		Events.connect(&"trophy_worked", _on_trophy_worked)
 	_layout()
 	refresh()
 
@@ -247,6 +274,9 @@ func advance(delta: float) -> void:
 	if is_jammed() != _was_jammed:
 		_was_jammed = is_jammed()
 		refresh()
+	for index in _slot_flash.size():
+		_slot_flash[index] = maxf(_slot_flash[index] - delta, 0.0)
+	_read_slots()
 	_show_plan()
 	queue_redraw()
 
@@ -256,19 +286,91 @@ func is_jammed() -> bool:
 	return is_instance_valid(_controller) and _controller.is_jammed()
 
 
-## §8щ.3: «ПЛАН N %» while the drum holds «Встречный план» (Trophies.plan());
-## brighter when full - the next shot is the plan's.
+## §8щ.3: «ПЛАН N %» while a slot holds «Встречный план» (its slot's `plan`);
+## brighter when full - the next shot is the plan's. On the dial it is drawn under
+## the slots' row (the label kept, unseen).
 func _show_plan() -> void:
 	if _plan == null:
 		return
-	if not is_instance_valid(_trophies):
-		_trophies = get_tree().get_first_node_in_group(Trophies.GROUP) as Trophies if is_inside_tree() else null
-	var plan := _trophies.plan() if is_instance_valid(_trophies) else -1.0
+	var plan := -1.0
+	for info in _slots:
+		plan = maxf(plan, float(info.get("plan", -1.0)))
+	if plan < 0.0 and is_inside_tree():
+		# Till the trophies' own slice of task 55: one still in a chamber (Trophies.plan()).
+		var trophies := get_tree().get_first_node_in_group(Trophies.GROUP) as Trophies
+		plan = trophies.plan() if trophies != null else -1.0
 	_plan.visible = plan >= 0.0 and not _install_used
+	_plan.self_modulate.a = 0.0 if dial_look else 1.0
 	if not _plan.visible:
 		return
 	_plan.text = Strings.of(PLAN_TEXT) % roundi(plan)
-	_plan.modulate.a = 1.0 if plan >= Trophies.PLAN_FULL - 0.001 else 0.75
+	_plan.modulate.a = 1.0 if plan >= TROPHY.PLAN_FULL - 0.001 else 0.75
+
+
+## §8яф.6: the four slots as the controller says them now.
+func _read_slots() -> void:
+	_slots.clear()
+	if not is_instance_valid(_controller):
+		return
+	for index in Drum.TROPHY_SLOTS:
+		_slots.append(_controller.trophy_slot(index))
+
+
+## §8яф.6: the slots are shown - the dial's drum of the rewards (the game's HUD).
+func trophy_slots_shown() -> bool:
+	return dial_look and is_framed() and _radius > 0.0
+
+
+## What slot `index` says now (DrumController.trophy_slot's dictionary; {} none).
+func trophy_slot_info(index: int) -> Dictionary:
+	return _slots[index] if index >= 0 and index < _slots.size() else {}
+
+
+## What slot `index` is drawn as: TrophySlots.LOCKED, EMPTY, HELD, WAITING or PLAN.
+func trophy_slot_state(index: int) -> StringName:
+	return TROPHY.state_of(trophy_slot_info(index))
+
+
+## The trophy whose icon slot `index` wears; &"" for a closed or an empty one.
+func trophy_slot_icon(index: int) -> StringName:
+	return TROPHY.icon_of(trophy_slot_info(index))
+
+
+## How full slot `index` is drawn, 0..1 (a pause's share gone, the plan's per cent).
+func trophy_slot_fill(index: int) -> float:
+	return TROPHY.fill_of(trophy_slot_info(index))
+
+
+## 1..0 while slot `index` flashes (its trophy went off); 0 at rest.
+func trophy_slot_flash(index: int) -> float:
+	return _slot_flash[index] / TROPHY.FLASH_SEC if index >= 0 and index < _slot_flash.size() else 0.0
+
+
+## Slot `index`'s square in the widget (the first on the left: tier 1's boss's).
+func trophy_slot_rect(index: int) -> Rect2:
+	var unit := _radius / DIAL_UNIT
+	var rects := TROPHY.row(_center + Vector2(0.0, SLOT_TOP * unit), SLOT_SIDE * unit, SLOT_GAP * unit)
+	return rects[index] if index >= 0 and index < rects.size() else Rect2()
+
+
+## §8яф.6: the row of slots in the dial's middle, «ПЛАН N %» under it.
+func _draw_trophy_slots() -> void:
+	if not trophy_slots_shown():
+		return
+	for index in _slots.size():
+		TROPHY.draw(self, trophy_slot_rect(index), _slots[index], trophy_slot_flash(index))
+	if not plan_text().is_empty():
+		var unit := _radius / DIAL_UNIT
+		_dial_line(plan_text(), SLOT_PLAN_BASE * unit, SLOT_PLAN_FONT * unit, HudDial.plate_font(false, false), Color(TROPHY.COLOR, _plan.modulate.a))
+
+
+## A trophy went off (Events.trophy_worked): its slot flashes.
+func _on_trophy_worked(id: StringName, what: StringName, _amount: float) -> void:
+	if what != TROPHY_PROC:
+		return
+	for index in _slots.size():
+		if StringName(_slots[index].get("id", &"")) == id and index < _slot_flash.size():
+			_slot_flash[index] = TROPHY.FLASH_SEC
 
 
 ## The plan's words now; "" while none is shown.
@@ -294,6 +396,7 @@ func refresh() -> void:
 	visible = _controller.is_enabled()
 	modulate.a = DIM_ALPHA if is_dimmed() else 1.0
 	var hammer := highlighted_chamber()
+	_read_slots()
 	if is_framed() != _laid_framed:
 		_laid_framed = is_framed()
 		_layout()
@@ -641,6 +744,7 @@ func _draw_dial() -> void:
 	if hammer >= 0 and hammer < mini(_shown_count(), _chamber_centers.size()):
 		draw_arc(_chamber_centers[hammer], r + 5.0 * r / 15.0, 0.0, TAU, 40, Color(DIAL_TEAL, 0.45), 2.0, true)
 	_draw_dial_middle()
+	_draw_trophy_slots()
 
 
 ## §8як.8: a chamber's panel style as the mock-up's chamber: an active one a teal

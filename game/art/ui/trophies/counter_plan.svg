@@ -1,11 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
 <g fill="none" stroke="#ffffff" stroke-width="7.68" stroke-linecap="round" stroke-linejoin="round">
-<polyline points="25.60,213.33 230.40,213.33"/>
-<polyline points="45.10,213.33 45.10,154.82 84.11,154.82 84.11,213.33"/>
-<polyline points="103.62,213.33 103.62,120.69 142.63,120.69 142.63,213.33"/>
-<polyline points="162.13,213.33 162.13,42.67 201.14,42.67 201.14,213.33"/>
-<polyline points="25.60,91.43 54.86,91.43"/>
-<polyline points="84.11,91.43 113.37,91.43"/>
-<polyline points="215.77,91.43 230.40,91.43"/>
+<polyline points="25.60,223.09 230.40,223.09"/>
+<polyline points="64.61,223.09 64.61,159.70"/>
+<polyline points="128.00,223.09 128.00,115.81"/>
+<polyline points="191.39,223.09 191.39,32.91"/>
+<polyline points="30.48,76.80 64.61,76.80"/>
+<polyline points="98.74,76.80 132.88,76.80"/>
 </g>
 </svg>

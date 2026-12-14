@@ -360,6 +360,8 @@ func _on_run_ended(summary: Dictionary) -> void:
 	if not story_ending() or bool(summary.get("host", false)):
 		return
 	var ending := summary.duplicate()
+	# Task 55: the trophies' slots as the run ended, for the plate (the reload empties the drum).
+	preload("res://ui/trophy_slots.gd").into_summary(ending, get_tree())
 	# §8х.5-6 (slice C): the roof's choice ended the run.
 	match _director.roof_end():
 		RoofChoice.WAKE:

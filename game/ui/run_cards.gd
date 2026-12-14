@@ -7,7 +7,15 @@
 ## mouse. From the summary's "cards" ({id: times}, RunDirector.summary(), in the
 ## order taken); the first `most` shown, «и ещё N» for the rest beside «Улучшения»;
 ## hidden with none.
+## Task 55 (§8яф.6): the bosses' trophies' four slots as the run ended (the
+## summary's "trophies": the slots' ids) - a group of their own on the heading's
+## line, at its right (the plate no taller: it stands over «Дом помнит»), the held
+## ones' names beside the sockets; none while no trophy was taken.
 extends VBoxContainer
+
+const TROPHY := preload("res://ui/trophy_slots.gd")
+## A slot's socket in the row.
+const SLOT_SIDE := 28.0
 
 const HEAD_KEY := &"BUILD_UPGRADES"
 const TIMES := "×%d"
@@ -34,6 +42,8 @@ var _head: Label
 var _grid: GridContainer
 var _more: Label
 var _ids: Array[StringName] = []
+var _slots: HBoxContainer
+var _slot_ids: Array[StringName] = []
 
 
 func _init() -> void:
@@ -52,6 +62,15 @@ func _init() -> void:
 	_more.name = "More"
 	_more.size_flags_vertical = Control.SIZE_SHRINK_END
 	top.add_child(_more)
+	var gap := Control.new()
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(gap)
+	_slots = HBoxContainer.new()
+	_slots.name = "Trophies"
+	_slots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slots.add_theme_constant_override(&"separation", 6)
+	top.add_child(_slots)
 	_grid = GridContainer.new()
 	_grid.name = "Grid"
 	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -61,8 +80,10 @@ func _init() -> void:
 	visible = false
 
 
-## Fills it from `cards` ({id: times}); hidden with none.
-func show_cards(cards: Dictionary) -> void:
+## Fills it from `cards` ({id: times}) and `trophies` (the four slots' ids, &"" an
+## empty one); hidden with neither.
+func show_cards(cards: Dictionary, trophies: Array = []) -> void:
+	_show_trophies(trophies)
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
@@ -78,7 +99,49 @@ func show_cards(cards: Dictionary) -> void:
 	var rest := _ids.size() - mini(_ids.size(), most)
 	_more.text = RunStatsView.fmt(RunStatsView.DAMAGE_MORE, [rest]) if rest > 0 else ""
 	_more.visible = rest > 0
-	visible = not _ids.is_empty()
+	_head.visible = not _ids.is_empty()
+	visible = not _ids.is_empty() or _slots.visible
+
+
+## Task 55: the trophies' group - «Трофеи», the four sockets, the held ones' names.
+func _show_trophies(trophies: Array) -> void:
+	for child in _slots.get_children():
+		_slots.remove_child(child)
+		child.queue_free()
+	_slot_ids.clear()
+	for id: Variant in trophies:
+		if ModuleDb.is_trophy(StringName(id)):
+			_slot_ids.append(StringName(id))
+	_slots.visible = not _slot_ids.is_empty()
+	if not _slots.visible:
+		return
+	var head := PauseOverlay.ink_label(TROPHY.heading(), UiStyle.FONT_BODY, PauseOverlay.INK_HEAD)
+	head.name = "Head"
+	_slots.add_child(head)
+	for index in Drum.TROPHY_SLOTS:
+		var view := TROPHY.View.new()
+		view.name = "Slot_%d" % index
+		view.info = TROPHY.info_of(trophies, index)
+		view.custom_minimum_size = Vector2.ONE * SLOT_SIDE
+		view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_slots.add_child(view)
+	var names := PauseOverlay.ink_label(trophies_text(), NAME_FONT, PauseOverlay.PAPER)
+	names.name = "Names"
+	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_slots.add_child(names)
+
+
+## The trophies shown, tier 1's boss's first (tests).
+func trophies() -> Array[StringName]:
+	return _slot_ids.duplicate()
+
+
+## «Код вахты» · «Перекур» - the held trophies' names; "" none.
+func trophies_text() -> String:
+	var names := PackedStringArray()
+	for id in _slot_ids:
+		names.append("«%s»" % ModuleDb.get_def(id).title)
+	return " · ".join(names)
 
 
 ## The cards' ids, all of them, in order (tests).
@@ -95,11 +158,15 @@ func views() -> Array[Node]:
 func get_text() -> String:
 	if not visible:
 		return ""
-	var names := PackedStringArray()
-	for view in _grid.get_children():
-		names.append(String(view.get_meta(&"words", "")))
-	var line := "%s: %s" % [_head.text, " · ".join(names)]
-	return line + (" · " + _more.text if _more.visible else "")
+	var lines := PackedStringArray()
+	if not _ids.is_empty():
+		var names := PackedStringArray()
+		for view in _grid.get_children():
+			names.append(String(view.get_meta(&"words", "")))
+		lines.append("%s: %s" % [_head.text, " · ".join(names)] + (" · " + _more.text if _more.visible else ""))
+	if not _slot_ids.is_empty():
+		lines.append("%s: %s" % [TROPHY.heading(), trophies_text()])
+	return "\n".join(lines)
 
 
 ## A card as «Прокачка» draws it, small: its art (a poster's top, or a frame with

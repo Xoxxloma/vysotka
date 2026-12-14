@@ -37,8 +37,8 @@ const COLOR_SOCKET := Color(0.07, 0.08, 0.095)
 const COLOR_FLASH := Color(1.0, 1.0, 1.0)
 ## The rim's share of white: an empty slot's, a waiting one's; a waiting one's icon;
 ## the filling; a full plan's filling.
-const RIM_EMPTY := 0.42
-const RIM_WAITING := 0.5
+const RIM_EMPTY := 0.55
+const RIM_WAITING := 0.65
 const ICON_WAITING := 0.5
 const FILL := 0.26
 const FILL_FULL := 0.42
@@ -50,6 +50,10 @@ const HALO := 0.22
 ## How long a slot flashes as its trophy goes off (s).
 const FLASH_SEC := 0.35
 const PLAN_FULL := 100.0
+## The slots' heading on the screens: the scriptwriter's «Трофеи» once the table
+## has it, till then the trophies' choice's («Трофей»).
+const HEAD_KEY := &"BUILD_TROPHIES"
+const HEAD_KEY_OLD := &"OVERLAY_TROPHY_TITLE"
 
 static var _textures: Dictionary = {}
 static var _box: StyleBoxFlat
@@ -120,6 +124,30 @@ static func row(top: Vector2, side: float, gap: float, count: int = Drum.TROPHY_
 	for index in count:
 		out.append(Rect2(top.x - width * 0.5 + (side + gap) * index, top.y, side, side))
 	return out
+
+
+## The slots' heading («Трофеи»).
+static func heading() -> String:
+	var word := Strings.of(HEAD_KEY)
+	return word if word != String(HEAD_KEY) else Strings.of(HEAD_KEY_OLD)
+
+
+## The run's summary for its end's plate and screen (RunCards): "trophies" - the
+## four slots' ids as the run ended, read off the drum (kept when said already).
+static func into_summary(summary: Dictionary, tree: SceneTree) -> void:
+	if summary.has("trophies") or tree == null:
+		return
+	var controller := tree.get_first_node_in_group(DrumController.GROUP) as DrumController
+	if controller != null and controller.rewards():
+		summary["trophies"] = controller.trophy_slots()
+
+
+## Slot `index` of a summary's "trophies" as DrumController.trophy_slot says one, at
+## rest: its trophy, or empty, or closed (no boss of that tier yet).
+static func info_of(ids: Array, index: int) -> Dictionary:
+	var id := StringName(ids[index]) if index >= 0 and index < ids.size() else &""
+	var boss := ModuleDb.slot_boss(index)
+	return {"id": id, "boss": boss, "locked": boss == &"" and id == &"", "ready": 1.0, "plan": -1.0}
 
 
 ## Draws the slot `info` on `canvas` in `rect` (a square); `flash` 1..0 - its trophy

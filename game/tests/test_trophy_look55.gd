@@ -44,7 +44,7 @@ func test_the_states_read_apart() -> bool:
 	check(locked.s < 0.15 and locked.a >= 1.0, "§8яф.3 a closed slot: dull grey, solid: %s" % locked)
 	check(Palette.luminance(TROPHY.COLOR_LOCKED_PLATE) > Palette.luminance(TROPHY.COLOR_SOCKET) + 0.08, "its plate lighter than an open socket: a blank, not a hole")
 	check_eq(Color(held, 1.0), ModuleDb.TROPHY_COLOR, "a held one: the trophies' cold white")
-	check(held.a >= 1.0 and empty.a < 0.5 and waiting.a < held.a and waiting.a > empty.a, "the rim: held whole, waiting dimmer, empty faint")
+	check(held.a >= 1.0 and waiting.a < held.a and empty.a < waiting.a and empty.a >= 0.5, "the rim: held whole, waiting dimmer, empty fainter still - and seen on the dial's dark: %.2f" % empty.a)
 	check(TROPHY.ICON_WAITING < 0.6, "a waiting one's icon dim")
 	check(TROPHY.FILL_FULL > TROPHY.FILL, "a full plan brighter than a filling one")
 	return true

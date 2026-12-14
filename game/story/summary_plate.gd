@@ -170,7 +170,7 @@ func show_summary(summary: Dictionary) -> void:
 	label.text = String(parts[0])
 	_fill_tiles(parts[1])
 	# §8яж: the results under it, short; with them it waits for the player.
-	cards.show_cards(summary.get("cards", {}))
+	cards.show_cards(summary.get("cards", {}), summary.get("trophies", []))
 	stats.value_width = VALUE_WIDTH_CARDS if cards.visible else RunStatsView.VALUE_WIDTH
 	stats.show_stats(summary, RunStatsView.Mode.SHORT)
 	_held = stats.visible

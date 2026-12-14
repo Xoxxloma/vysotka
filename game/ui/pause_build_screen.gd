@@ -13,6 +13,9 @@
 ## - Task 50 (§8яу.29): each upgrade's rarity - the OTK stamps on its small card,
 ##   the stamps and the word under its name in the large view (Upgrades.card's
 ##   "rarity": the taken one's best; none for a card without, §8яу.26).
+## - Task 55 (§8яф.2, 6): the bosses' trophies beside the drum, a group of their
+##   own - the four slots (TrophySlots: its trophy's icon, an empty socket, a closed
+##   plate), never among the chambers; a held one's large view its card's gear.
 ## - The teacher's tasks under way (§8л.12), in our ochre.
 ## The card or chamber in focus is shown large on the right as the choice of cards
 ## shows it - its poster with its name and slogan, or its frame - with its line of
@@ -33,6 +36,24 @@ const KEYS_KEY := &"BUILD_KEYS"
 const BACK_KEY := &"SET_BACK"
 const TASKS_KEY := &"PAUSE_TASKS_TITLE"
 const EMPTY_KEY := &"BUILD_CHAMBER_EMPTY"
+## Task 55: the trophies' slots - their heading, an empty and a closed one's word
+## under it, their large view's title (with the tier's %d) and line; a trophy's
+## note. The scriptwriter's keys: till the table has them the heading is the
+## trophies' choice's («Трофей», TrophySlots.heading) and the rest is not said
+## (the sockets tell it).
+const SLOT_EMPTY_KEY := &"BUILD_SLOT_EMPTY"
+const SLOT_LOCKED_KEY := &"BUILD_SLOT_LOCKED"
+const SLOT_TITLE_KEY := &"BUILD_SLOT_TITLE"
+const SLOT_EMPTY_LINE_KEY := &"BUILD_SLOT_EMPTY_LINE"
+const SLOT_LOCKED_LINE_KEY := &"BUILD_SLOT_LOCKED_LINE"
+const TROPHY_NOTE_KEY := &"CARD_TROPHY_PASSIVE"
+const TROPHY := preload("res://ui/trophy_slots.gd")
+## A slot: its socket, its cell's width, its name's smallest letters; the gap
+## between the drum and the slots.
+const SLOT_ICON := 48.0
+const SLOT_WIDTH := 84.0
+const SLOT_FONT_MIN := 11
+const SLOTS_GAP := 16
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const STAMPS := preload("res://ui/rarity_stamps.gd")
 ## A small card's stamps: their size against the choice's, their plate's inset.
@@ -62,13 +83,15 @@ const DETAIL_WIDTH := 330.0
 const DETAIL_FRAME := 190.0
 const DETAIL_LINES := 6
 
-## What is shown, in order: each {"what": "upgrade" | "chamber", "id", "times"
-## (upgrades), "kind" (ChamberIcon's, chambers), "card" (CardChoiceScreen's
+## What is shown, in order: each {"what": "upgrade" | "chamber" | "slot", "id",
+## "times" (upgrades), "kind" (ChamberIcon's, chambers), "card" (CardChoiceScreen's
 ## dictionary: an upgrade's "rarity", a chamber's "overclocked"), "poster" (a
-## texture or null)}.
+## texture or null), "info" and "slot" (slots: DrumController.trophy_slot's
+## dictionary, its number from 0)}.
 var _items: Array[Dictionary] = []
 var _buttons: Array[Button] = []
 var _augments: Array[String] = []
+var _trophies: Array[String] = []
 var _shown := -1
 var _styles: HBoxContainer
 var _grid: GridContainer
@@ -76,6 +99,8 @@ var _scroll: ScrollContainer
 var _none: Label
 var _drum_title: Label
 var _drum: HBoxContainer
+var _slots_box: VBoxContainer
+var _slots: HBoxContainer
 var _tasks: Label
 var _detail: VBoxContainer
 var _keys: Label
@@ -103,6 +128,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func refresh(director: Node, drum: DrumController) -> void:
 	_items.clear()
 	_augments.clear()
+	_trophies.clear()
 	_shown = -1
 	var run: RunState = director.get(&"run") as RunState if director != null and &"run" in director else null
 	var taken: Dictionary = {}
@@ -124,10 +150,18 @@ func refresh(director: Node, drum: DrumController) -> void:
 			var def := ModuleDb.get_def(id)
 			if drum.rewards() and def != null:
 				_augments.append("«%s»%s" % [def.title, Strings.of(&"RUN_TAKEN_PASSIVE") if def.passive else ""])
+	var shows_slots := shows_drum and drum.rewards()
+	if shows_slots:
+		for index in drum.trophy_slots().size():
+			_items.append(_slot_item(drum.trophy_slot(index), index))
+			var trophy := ModuleDb.get_def(_items[-1]["id"])
+			if trophy != null:
+				_trophies.append("«%s»" % trophy.title)
 	_fill_styles(run)
 	_fill_cards()
 	_drum_title.visible = shows_drum
 	_drum.visible = shows_drum
+	_slots_box.visible = shows_slots
 	_tasks.text = PauseOverlay.tasks_text(TeacherTasks.active())
 	_tasks.visible = not _tasks.text.is_empty()
 	_show_detail(-1)
@@ -166,6 +200,8 @@ func taken_text() -> String:
 		lines.append(Strings.of(&"RUN_TAKEN_UPGRADES") % " · ".join(names))
 	if not _augments.is_empty():
 		lines.append(Strings.of(&"RUN_TAKEN_AUGMENTS") % " · ".join(_augments))
+	if not _trophies.is_empty():
+		lines.append("%s: %s" % [TROPHY.heading(), " · ".join(_trophies)])
 	return "\n".join(lines)
 
 
@@ -199,6 +235,16 @@ func chambers() -> Array[Array]:
 	for item in _items:
 		if item["what"] == &"chamber":
 			out.append([item["kind"], item["id"]])
+	return out
+
+
+## Task 55: the trophies' slots shown: [TrophySlots' state, trophy id] each, tier
+## 1's boss's first.
+func slots() -> Array[Array]:
+	var out: Array[Array] = []
+	for item in _items:
+		if item["what"] == &"slot":
+			out.append([TROPHY.state_of(item["info"]), item["id"]])
 	return out
 
 
@@ -268,18 +314,46 @@ func _fill_styles(run: RunState) -> void:
 		_styles.add_child(plate)
 
 
+## Task 55: slot `index` as an item - at rest (the pause stands the game still: no
+## pause's filling), a held one's card its trophy's.
+static func _slot_item(info: Dictionary, index: int) -> Dictionary:
+	var shown := info.duplicate()
+	shown["ready"] = 1.0
+	var id := StringName(shown.get("id", &""))
+	var def := ModuleDb.get_def(id)
+	var title := RunStatsView.word_of(SLOT_TITLE_KEY)
+	var card := {"id": id, "kind": CardFrame.ELITE, "title": title % (index + 1) if title.contains("%d") else title, "line": "", "note": ""}
+	if def != null:
+		card["title"] = def.title
+		card["line"] = ModuleDb.augment_line(id)
+		card["note"] = Strings.of(TROPHY_NOTE_KEY)
+	else:
+		card["line"] = RunStatsView.word_of(SLOT_LOCKED_LINE_KEY if bool(shown.get("locked", true)) else SLOT_EMPTY_LINE_KEY)
+	return {"what": &"slot", "id": id, "slot": index, "info": shown, "card": card, "poster": null}
+
+
 func _fill_cards() -> void:
-	for container: Container in [_grid, _drum]:
+	for container: Container in [_grid, _drum, _slots]:
 		for child in container.get_children():
 			container.remove_child(child)
 			child.queue_free()
 	_buttons.clear()
 	for index in _items.size():
 		var item := _items[index]
-		var button := _small_card(item) if item["what"] == &"upgrade" else _chamber_cell(item)
+		var button: Button
+		var holder: Container = _grid
+		match item["what"]:
+			&"upgrade":
+				button = _small_card(item)
+			&"slot":
+				button = _slot_cell(item)
+				holder = _slots
+			_:
+				button = _chamber_cell(item)
+				holder = _drum
 		button.focus_entered.connect(_show_detail.bind(index))
 		UiFocus.hover(button)
-		(_grid if item["what"] == &"upgrade" else _drum).add_child(button)
+		holder.add_child(button)
 		_buttons.append(button)
 	_none.visible = card_ids().is_empty()
 	_scroll.visible = not _none.visible
@@ -391,6 +465,76 @@ func _chamber_cell(item: Dictionary) -> Button:
 	return button
 
 
+## Task 55: a trophy's slot - its socket as the HUD's drum draws it, its trophy's
+## name under it (an empty or a closed one's word, dim).
+func _slot_cell(item: Dictionary) -> Button:
+	var button := _card_button("Slot_%d" % int(item["slot"]), Vector2(SLOT_WIDTH, CHAMBER_ICON + 52.0))
+	var column := button.get_child(0) as VBoxContainer
+	var holder := CenterContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.custom_minimum_size = Vector2(SLOT_WIDTH, CHAMBER_ICON + 6.0)
+	column.add_child(holder)
+	var view := TROPHY.View.new()
+	view.name = "Socket"
+	view.info = item["info"]
+	view.custom_minimum_size = Vector2.ONE * SLOT_ICON
+	holder.add_child(view)
+	var def := ModuleDb.get_def(item["id"])
+	var text := def.title if def != null else RunStatsView.word_of(SLOT_LOCKED_KEY if TROPHY.state_of(item["info"]) == TROPHY.LOCKED else SLOT_EMPTY_KEY)
+	var words := PauseOverlay.ink_label(text, UiStyle.FONT_SMALL - 3, PauseOverlay.PAPER if def != null else PauseOverlay.PAPER_DIM)
+	words.name = "Name"
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.max_lines_visible = NAME_LINES
+	words.custom_minimum_size.x = SLOT_WIDTH - 4.0
+	fit_slot_name(words, SLOT_WIDTH - 8.0)
+	column.add_child(words)
+	return button
+
+
+## No word of a slot's name wider than `width`: its letters smaller, down to
+## SLOT_FONT_MIN («Термоконтур» in a slot's narrow cell).
+static func fit_slot_name(label: Label, width: float) -> void:
+	var font := label.get_theme_font(&"font")
+	var size := label.get_theme_font_size(&"font_size")
+	for word in label.text.replace("-", "- ").split(" ", false):
+		while size > SLOT_FONT_MIN and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+			size -= 1
+	label.add_theme_font_size_override(&"font_size", size)
+
+
+## Task 55: a slot large - a held one its trophy's card (the gear, its icon in it,
+## its name, its line, its note); an empty or a closed one its socket, its tier,
+## what it waits for.
+func _show_slot(item: Dictionary) -> void:
+	var card: Dictionary = item["card"]
+	var holder := CenterContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.add_child(holder)
+	var art := TROPHY.texture_of(item["id"], "")
+	var held := ModuleDb.get_def(item["id"]) != null
+	if held:
+		var box := Control.new()
+		box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(box)
+		var frame := _frame(CardFrame.ELITE, DETAIL_FRAME, box.custom_minimum_size, "")
+		box.add_child(frame)
+		if art != null:
+			frame.add_child(CardChoiceScreen.trophy_icon(art, DETAIL_FRAME))
+	else:
+		var view := TROPHY.View.new()
+		view.info = item["info"]
+		view.custom_minimum_size = Vector2.ONE * DETAIL_FRAME * 0.6
+		holder.add_child(view)
+	_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if held else String(card["title"]), UiStyle.FONT_HEADING - 4, PauseOverlay.INK_HEAD))
+	var line := _words(CardChoiceScreen.typeset(str(card.get("line", ""))), UiStyle.FONT_SMALL, PauseOverlay.PAPER)
+	line.name = "Line"
+	CardChoiceScreen._fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
+	_detail.add_child(line)
+	_detail.add_child(_words(str(card.get("note", "")), UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM))
+
+
 func _card_button(node_name: String, size_px: Vector2) -> Button:
 	var button := Button.new()
 	button.name = node_name
@@ -440,6 +584,9 @@ func _show_detail(index: int) -> void:
 	if index < 0 or index >= _items.size():
 		return
 	var item := _items[index]
+	if item["what"] == &"slot":
+		_show_slot(item)
+		return
 	var card: Dictionary = item["card"]
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -573,12 +720,7 @@ func _build_ui() -> void:
 	_grid.add_theme_constant_override(&"h_separation", CARD_GAP)
 	_grid.add_theme_constant_override(&"v_separation", CARD_GAP)
 	_scroll.add_child(_grid)
-	_drum_title = _heading(DRUM_KEY)
-	left.add_child(_drum_title)
-	_drum = HBoxContainer.new()
-	_drum.name = "Drum"
-	_drum.add_theme_constant_override(&"separation", 10)
-	left.add_child(_drum)
+	left.add_child(_drum_band())
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override(&"separation", 18)
 	right.custom_minimum_size.x = DETAIL_WIDTH
@@ -593,6 +735,32 @@ func _build_ui() -> void:
 	_tasks.custom_minimum_size.x = DETAIL_WIDTH
 	right.add_child(_tasks)
 	column.add_child(_bottom_row())
+
+
+## The drum's chambers and, beside them, a group of their own, the trophies' slots (task 55).
+func _drum_band() -> HBoxContainer:
+	var band := HBoxContainer.new()
+	band.name = "DrumBand"
+	band.add_theme_constant_override(&"separation", SLOTS_GAP)
+	var drum_box := VBoxContainer.new()
+	drum_box.add_theme_constant_override(&"separation", 10)
+	band.add_child(drum_box)
+	_drum_title = _heading(DRUM_KEY)
+	drum_box.add_child(_drum_title)
+	_drum = HBoxContainer.new()
+	_drum.name = "Drum"
+	_drum.add_theme_constant_override(&"separation", 10)
+	drum_box.add_child(_drum)
+	_slots_box = VBoxContainer.new()
+	_slots_box.name = "Trophies"
+	_slots_box.add_theme_constant_override(&"separation", 10)
+	band.add_child(_slots_box)
+	_slots_box.add_child(PauseOverlay.ink_label(TROPHY.heading(), UiStyle.FONT_BODY + 2, PauseOverlay.INK_HEAD))
+	_slots = HBoxContainer.new()
+	_slots.name = "Slots"
+	_slots.add_theme_constant_override(&"separation", 6)
+	_slots_box.add_child(_slots)
+	return band
 
 
 ## «Назад» for the mouse and the keys' line.

@@ -94,7 +94,9 @@ func show_summary(summary: Dictionary) -> void:
 	# Rules §8яж (A6): the run's results in full beside them.
 	_details.show_stats(summary, RunStatsView.Mode.FULL, false, false)
 	# Task 48.5: the run's cards under them.
-	_cards.show_cards(summary.get("cards", {}))
+	# Task 55: the trophies' slots as the run ended, read off the drum.
+	preload("res://ui/trophy_slots.gd").into_summary(summary, get_tree())
+	_cards.show_cards(summary.get("cards", {}), summary.get("trophies", []))
 	visible = true
 
 

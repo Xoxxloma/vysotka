@@ -8,7 +8,8 @@
 ## Task 30 (the author's tasks/30_perks.md; the lead's slice A): an
 ## augmentation with its icon (ChamberIcon, the drum's own) wears it in its
 ## frame - an active one's teal, a passive one's dim white - and its name under
-## the frame; a trophy keeps its name inside. Slice B: an upgrade is its poster
+## the frame; a trophy wears its own icon in its gear (task 55: its slot's on the
+## drum, TrophySlots), its name under it. Slice B: an upgrade is its poster
 ## (tools/art/upgrade_posters.py: art/ui/posters/<id>.jpg, 2:3, a plain cream
 ## band POSTER_BAND of it at the bottom) with its name and its slogan (the
 ## scriptwriter's, UPGRADE_<ID>_SLOGAN in strings.csv) set in that band, its
@@ -99,6 +100,10 @@ const SHORT_LAST := 3
 ## rarity's words by tier (the scriptwriter's keys; the ordinary has none), the
 ## gap between the stamps and the word.
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
+## Task 55 (§8яф.6): a trophy's icon in its card's gear - inside the gear's inner
+## ring (0.7 of the frame), a share of the frame.
+const TROPHY := preload("res://ui/trophy_slots.gd")
+const TROPHY_ICON_SHARE := 0.46
 const STAMPS := preload("res://ui/rarity_stamps.gd")
 const RARITY_KEYS: Array[StringName] = [&"", &"RARITY_1", &"RARITY_2"]
 const RARITY_GAP := 8
@@ -545,11 +550,18 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var name_width := NAME_WIDTH_GEAR if kind == CardFrame.ELITE else NAME_WIDTH
+		var trophy_art := TROPHY.texture_of(id, "") if kind == CardFrame.ELITE else null
+		var name_width := NAME_WIDTH_GEAR if kind == CardFrame.ELITE and trophy_art == null else NAME_WIDTH
 		fit_words(title, name_width)
 		title.custom_minimum_size.x = name_width
 		var augment := kind == CardFrame.ACTIVE or kind == CardFrame.PASSIVE
-		if augment and ChamberIcon.has_icon(id):
+		if trophy_art != null:
+			# Task 55: the trophy's icon in its gear, cold white - the one its slot
+			# of the drum will wear; its name under the gear.
+			frame.add_child(trophy_icon(trophy_art, EMBLEM_SIZE))
+			title.custom_minimum_size.x = CARD_SIZE.x - 40.0
+			column.add_child(title)
+		elif augment and ChamberIcon.has_icon(id):
 			# Task 30: its icon in the frame, its name under it.
 			var icon := ChamberIcon.new()
 			icon.name = "Icon"
@@ -565,6 +577,21 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 			title.size = Vector2(name_width, EMBLEM_SIZE * 0.6)
 			title.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - title.size) * 0.5
 			frame.add_child(title)
+
+
+## Task 55: a trophy's picture `art` for a gear `frame_side` across, centred in it,
+## in the trophies' cold white (the pause's «Прокачка» shows it the same).
+static func trophy_icon(art: Texture2D, frame_side: float) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.name = "TrophyIcon"
+	icon.texture = art
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.modulate = CardFrame.ELITE_COLOR
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.size = Vector2.ONE * frame_side * TROPHY_ICON_SHARE
+	icon.position = (Vector2.ONE * frame_side - icon.size) * 0.5
+	return icon
 
 
 ## Rules §8яс.2 (task 44.5): the card's style and the path to it («Стрелок 2/3»,

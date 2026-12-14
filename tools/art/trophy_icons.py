@@ -70,18 +70,14 @@ def thermo_loop():
 
 
 def ram_drive():
-    """«Таран-привод» (the cleaner's): a wide sweep - its arc, the arm from its
-    pivot, the arrow of the way it goes."""
-    sweep = arc(50, 12, 68, 12, 168, 40)
-    end = math.radians(52)
-    head = (50 + 68 * math.cos(end), 12 + 68 * math.sin(end))
-    tip = sweep[-1]
+    """«Таран-привод» (the cleaner's): her mop aslant - its handle, its wide head,
+    the stroke of its sweep on the floor."""
     lines = [
-        sweep,
-        [(50, 12), head],
-        [(tip[0] + 2, tip[1] + 20), tip, (tip[0] + 19, tip[1] + 6)],
+        [(86, 8), (44, 56)],
+        [(26, 52), (62, 72), (50, 92), (8, 70), (26, 52)],
+        [(62, 96), (90, 86), (96, 66)],
     ]
-    return {"lines": lines, "dots": [(50, 12, 6)]}
+    return {"lines": lines, "dots": []}
 
 
 def watch_code():
@@ -101,13 +97,11 @@ def coupling():
 
 
 def counter_plan():
-    """«Встречный план» (the Brigade's board): three columns, the third over the
-    plan's dashed line."""
-    lines = [[(8, 84), (92, 84)]]
-    for x, top in ((16, 60), (40, 46), (64, 14)):
-        lines.append([(x, 84), (x, top), (x + 16, top), (x + 16, 84)])
-    for x in (8, 32, 86):
-        lines.append([(x, 34), (x + 6 if x == 86 else x + 12, 34)])
+    """«Встречный план» (the Brigade's board): three columns rising, the third over
+    the plan's dashed line."""
+    lines = [[(8, 88), (92, 88)], [(24, 88), (24, 62)], [(50, 88), (50, 44)], [(76, 88), (76, 10)]]
+    for x in (10, 38):
+        lines.append([(x, 28), (x + 14, 28)])
     return {"lines": lines, "dots": []}
 
 
