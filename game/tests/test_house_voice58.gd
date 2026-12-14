@@ -1,6 +1,7 @@
 ## Rules §8яу.41 (task 58, stage 2): the mark 70 gone to 60 - the house's
-## «критический» reaction (§8р.2) comes with the ladder's «Подмена» at 60, «Порог»
-## moving it as it moves the step; `psychosis/ladder` 0 - over 70 as before. And
+## «нестабильный» and «критический» reactions (§8р.2) come with the ladder's «Двоение»
+## at 40 and «Подмена» at 60, «Порог» moving them as it moves the steps;
+## `psychosis/ladder` 0 - over 40 and over 70 as before. And
 ## «Порог»'s line (§8яу.36: it moves all four steps) says the ladder's steps, as
 ## docs/catalog.md's row says it, word for word; ladder 0 - the old two levels.
 extends TestCase
@@ -77,7 +78,8 @@ func test_critical_with_the_ladder_at_60() -> bool:
 	check(voice != null, "control: the director's voice")
 	if voice == null:
 		return true
-	check_eq(_at(voice, 45.0), [HouseVoice.UNSTABLE] as Array[StringName], "§8р.2 over 40: unstable")
+	check(_at(voice, 39.0).is_empty(), "§8яу.41 39: not unstable yet")
+	check_eq(_at(voice, 40.0), [HouseVoice.UNSTABLE] as Array[StringName], "§8яу.41 at 40 («Двоение»): unstable")
 	check_eq(_at(voice, 59.0), [HouseVoice.UNSTABLE] as Array[StringName], "§8яу.41 59: not critical yet")
 	check_eq(_at(voice, 60.0), [HouseVoice.UNSTABLE, HouseVoice.CRITICAL] as Array[StringName], "§8яу.41 at 60 («Подмена»): critical")
 	_at(voice, 30.0)
@@ -95,6 +97,8 @@ func test_the_threshold_perk_moves_critical() -> bool:
 	if voice == null:
 		check(false, "control: the director's voice")
 		return true
+	check(_at(voice, 40.0 + shift - 1.0).is_empty(), "«Порог»: under «Двоение» moved (%.0f) not unstable" % (40.0 + shift))
+	check_eq(_at(voice, 40.0 + shift), [HouseVoice.UNSTABLE] as Array[StringName], "«Порог»: at «Двоение» moved, unstable")
 	check(not _at(voice, 60.0 + shift - 1.0).has(HouseVoice.CRITICAL), "«Порог»: under «Подмена» moved (%.0f) not critical" % (60.0 + shift))
 	check(_at(voice, 60.0 + shift).has(HouseVoice.CRITICAL), "«Порог»: at «Подмена» moved, critical")
 	return true
@@ -107,6 +111,8 @@ func test_no_ladder_critical_over_70() -> bool:
 	if voice == null:
 		check(false, "control: the director's voice")
 		return true
+	check(_at(voice, 40.0).is_empty(), "`psychosis/ladder` 0: 40 is not over 40")
+	check_eq(_at(voice, 41.0), [HouseVoice.UNSTABLE] as Array[StringName], "over 40: unstable, as before task 58")
 	check(not _at(voice, 65.0).has(HouseVoice.CRITICAL), "`psychosis/ladder` 0: 65 not critical")
 	check(not _at(voice, 70.0).has(HouseVoice.CRITICAL), "and 70 is not over 70")
 	check(_at(voice, 71.0).has(HouseVoice.CRITICAL), "over 70: critical, as before task 58")

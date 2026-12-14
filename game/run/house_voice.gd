@@ -5,8 +5,8 @@
 ## waiting one's place):
 ## - DAMAGE: the 3rd thing broken in the room («порча общего имущества»);
 ## - ELITE: an elite down («передовик выбыл»);
-## - UNSTABLE / CRITICAL: psychosis over 40 / 70 (with the ladder critical from its
-##   step 60, «Порог» in it - §8яу.41) the first time in the run (the
+## - UNSTABLE / CRITICAL: psychosis over 40 / 70 (with the ladder from its steps
+##   40 and 60, «Порог» in them - §8яу.41) the first time in the run (the
 ##   word «психоз» never on a board: «нарушение режима», «нестабильный посторонний»);
 ## - CLEAN: a fight's room cleared, the hero not hurt in it;
 ## - LOW: the hero down to 25 % of his health.
@@ -24,7 +24,7 @@ const LOW := &"LOW"
 ## The things broken in a room that make the house speak.
 const BROKEN := 3
 ## Psychosis (0..100) over these: unstable, critical (`psychosis/ladder` 0; with
-## the ladder critical comes with its «Подмена», is_over).
+## the ladder they come with its «Двоение» and «Подмена», is_over).
 const UNSTABLE_AT := 40.0
 const CRITICAL_AT := 70.0
 const LADDER := preload("res://drum/psychosis_ladder.gd")
@@ -119,12 +119,12 @@ func _on_psychosis(total: float, _base: float, _accumulated: float) -> void:
 			react(kind)
 
 
-## Psychosis `total` is past `kind`'s mark: UNSTABLE over 40; CRITICAL over 70, with
-## the ladder (§8яу.41: the mark 70 gone to 60) from «Подмена» on - its threshold,
-## «Порог» in it, as the step itself counts it.
+## Psychosis `total` is past `kind`'s mark: UNSTABLE over 40, CRITICAL over 70; with
+## the ladder (§8яу.41: the mark 70 gone to 60) UNSTABLE from «Двоение» on, CRITICAL
+## from «Подмена» on - their thresholds, «Порог» in them, as the steps count them.
 static func is_over(kind: StringName, total: float) -> bool:
-	if kind == CRITICAL and LADDER.on():
-		return LADDER.step_of(total) >= LADDER.SWAP
+	if LADDER.on():
+		return LADDER.step_of(total) >= (LADDER.SWAP if kind == CRITICAL else LADDER.DOUBLE)
 	return total > (CRITICAL_AT if kind == CRITICAL else UNSTABLE_AT)
 
 
