@@ -121,7 +121,7 @@ func test_the_queue_three_in_line_by_their_goods() -> bool:
 
 
 ## Slice 2: what each holds (NeighbourLook.HOLDS: the jug, the string bag, the
-## case, the can, the set, the spanner, the cat; task 38.9 took the small ones) -
+## case, the can, the set, the cat; task 38.9 took the small ones, 59.3 the spanner) -
 ## by his hand's palm, his way; their paints no signal (no red, teal, violet, no
 ## ochre of ours).
 func test_each_holds_his_things_by_his_hand() -> bool:
@@ -321,14 +321,15 @@ static func _first_paint(root: Node3D) -> StandardMaterial3D:
 ## Task 38.9 (the author 10 Dec: «крупные в меши, мелкие наверное вообще убрать»):
 ## the snitch, the storekeeper and the lecturer hold nothing - no thing by them,
 ## no clip that holds the air (task 40.8: each on his own stand - STANDS); the
-## small kinds no more (HeldThings.make null).
+## small kinds no more (HeldThings.make null). Task 59.3 (the author: «для
+## передовика проще убрать ключ из руки»): the foreman too, the spanner no more.
 func test_the_small_things_gone_their_hands_empty() -> bool:
-	for kind: StringName in [&"notebook", &"pencil", &"ledger", &"keys", &"pointer", &"charter", &"kefir"]:
+	for kind: StringName in [&"notebook", &"pencil", &"ledger", &"keys", &"pointer", &"charter", &"kefir", &"spanner"]:
 		var thing := HELD_THINGS.make(kind)
 		check(thing == null, "38.9 no %s made" % kind)
 		if thing != null:
 			thing.free()
-	for event: StringName in [&"snitch", &"storekeeper", &"red_corner"]:
+	for event: StringName in [&"snitch", &"storekeeper", &"red_corner", &"foreman"]:
 		var who := await _in_the_event(event, 1 if ResidentEvents.TIERS[event] == 1 else 2)
 		var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
 		check(look != null and look.has_model(), "control: %s drawn" % event)
@@ -351,7 +352,7 @@ func test_the_small_things_gone_their_hands_empty() -> bool:
 ## its copy in the game.
 func test_a_big_thing_takes_its_model_when_there() -> bool:
 	var fits := HELD_THINGS.FITS
-	check_eq(fits.keys().map(func(kind: StringName) -> String: return String(kind)), ["jug", "string_bag", "case", "can", "set", "spanner"], "38.9 the big ones, each with a model (FITS)")
+	check_eq(fits.keys().map(func(kind: StringName) -> String: return String(kind)), ["jug", "string_bag", "case", "can", "set"], "38.9 the big ones, each with a model (FITS)")
 	HELD_THINGS.models[&"jug"] = "res://art/nowhere/model.glb"
 	var plain := HELD_THINGS.make(&"jug")
 	HELD_THINGS.models.erase(&"jug")
@@ -391,9 +392,9 @@ func test_a_big_thing_takes_its_model_when_there() -> bool:
 
 
 ## Task 38.9 (the lead's models, 870ab88b; the string bag's the author's pick by the
-## A/B frames): the jug, the string bag, the case, the milk can, the set and the
-## spanner on their models - each its longest side the primitive's, hung by its top
-## (the set held by its middle; the spanner stood up along Y), no point of its
+## A/B frames): the jug, the string bag, the case, the milk can and the set on
+## their models (59.3: the spanner gone) - each its longest side the primitive's,
+## hung by its top (the set held by its middle), no point of its
 ## picture red, teal or violet past QA's specks. In the tambour each in his hand on
 ## the primitives' toon, its ink round it (the neighbours' warm toon drew them white,
 ## no edge, from the top camera).
@@ -415,8 +416,6 @@ func test_the_big_ones_on_the_lead_s_models() -> bool:
 			check(box.get_center().length() < 0.01, "38.9 %s held by its middle" % kind)
 		else:
 			check_near(box.end.y, 0.0, "38.9 %s hung by its top" % kind, 0.01)
-		if kind == &"spanner":
-			check(box.size.y >= box.size.x and box.size.y >= box.size.z, "38.9 the spanner stood up along Y: %s" % box.size)
 		var signals := {"red": 0, "teal": 0, "violet": 0}
 		var points := 0
 		for node in meshes:

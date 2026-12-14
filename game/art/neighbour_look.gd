@@ -15,6 +15,18 @@ const LIBRARY := &"neighbour"
 ## warm (Meshy's pictures came out near grey - saturation ~0.13 - where the
 ## concepts are brown, beige and olive; the tambour's light is cold).
 const LIFT := Color(1.3, 1.18, 1.02)
+## Task 59.3 (the author on the foreman's model in the game: «кривая и игрушечная,
+## имплант рука выглядит как непойми что а сам он больше напоминает куклу»; the
+## frames of 15 Dec): under LIFT and the warm toon his steel implant came out the
+## ivory of his skin, his overalls orange - one warm doll. His own lift (OWN_LIFTS:
+## still over the enemies' tone, barely warm) and his toon's grey, key light and
+## flatten over AllyLook.WARM_TOON's (OWN_TOONS): the implant reads light steel,
+## none of his skin's tone, the overalls the concept's dark brown, more of his
+## picture's shading kept.
+const OWN_LIFTS: Dictionary[String, Color] = {"foreman": Color(1.24, 1.2, 1.14)}
+const OWN_TOONS: Dictionary[String, Dictionary] = {
+	"foreman": {&"grey_tint": Color(1.0, 1.0, 1.0), &"key_color": Color(0.96, 0.96, 0.96), &"flatten": 0.35},
+}
 ## The cat's (its grey tabby fur pale under the people's lift).
 const CAT_LIFT := Color(1.0, 0.95, 0.9)
 const DEFAULT_CLIP := "idle_breathing"
@@ -88,7 +100,8 @@ const GESTURES: Dictionary[String, Array] = {
 	"queue_man": ["idle_look_around", "wiping_sweat_left"],
 	"queue_oldman": ["wiping_sweat"],
 	"snitch": ["wiping_sweat"],
-	"foreman": ["wiping_sweat_left"],
+	# 59.3: his right hand free (no spanner), the right one wipes.
+	"foreman": ["wiping_sweat"],
 	"storekeeper": ["idle_look_around", "wiping_sweat"],
 	"lecturer": ["wiping_sweat"],
 }
@@ -111,29 +124,22 @@ const STILLS: Dictionary[String, float] = {
 ## мелкие наверное вообще убрать»): the big ones only - the snitch's notebook and
 ## pencil, the storekeeper's ledger and keys, the lecturer's pointer and charter
 ## gone; the three stand on idle_breathing, their hands hanging empty, holding nothing.
+## Task 59.3 (the author: «для передовика проще убрать ключ из руки»): the foreman's
+## spanner gone, his right hand open (his model without the fist, 59.3's v2).
 const HOLDS: Dictionary[String, Array] = {
 	"moonshiner": [[&"jug", "Right"]],
 	"queue_woman": [[&"string_bag", "Left"]],
 	"queue_man": [[&"case", "Right"]],
 	"queue_oldman": [[&"can", "Left"]],
-	"foreman": [[&"spanner", "Right"]],
 	"granny": [[&"cat", "Both"]],
 }
 ## A held thing's grip this far below the wrist (the palm), metres.
 const PALM := 0.07
-## Task 40.10 (the author on the tour, a second time after 39.1: «ключ не лежит в
-## руке» - 39.1 put its handle in the palm's middle by an open hand: Meshy's rigs
-## have no fingers to close): a thing through his fist (FistGrip), on a model
-## closed into a fist by tools/models/rig/fist.py (its <Side>Grip bone) - its top
-## this far out past his little finger, his wrist bent (at most GRIP_BEND radians)
-## till it points GRIP_AIM below level: the spanner hangs forward and down from the
-## fist (his clips hold the fist level: bent a fixed 0.6 it pointed 17 degrees down).
-const GRIP_OUT: Dictionary[StringName, float] = {&"spanner": 0.085}
-const GRIP_BEND := 1.0
-const GRIP_AIM := 0.95
-## 40.10 with the queue (the lead after the queue's frame «до»: their hands open over
-## the handles): a thing hung by its handle from his fist - upright, its handle along
-## the fist's hole (the case then along his leg, 40.9), its top this far over the hole.
+## Task 40.10 with the queue (the lead after the queue's frame «до»: their hands open
+## over the handles; Meshy's rigs have no fingers: a model closed into a fist by
+## tools/models/rig/fist.py, its <Side>Grip bone): a thing hung by its handle from
+## his fist (FistGrip) - upright, its handle along the fist's hole (the case then
+## along his leg, 40.9), its top this far over the hole.
 const HANG_IN_FIST: Dictionary[StringName, float] = {&"case": 0.01, &"string_bag": 0.01}
 ## Its hand turned about its length at most this (radians) to lay the hole along his front.
 const HANG_TURN := 1.0
@@ -200,7 +206,7 @@ func _take_model(scene: Node3D) -> void:
 	super._take_model(scene)
 	if not has_model() or skeleton == null or animation_player == null:
 		return
-	_lift(model)
+	_lift(model, OWN_LIFTS.get(String(model_name), LIFT))
 	_hold()
 	var stand: String = STANDS.get(String(model_name), DEFAULT_CLIP)
 	var clip := _held_still(_clip(stand), stand)
@@ -426,9 +432,28 @@ func _lift(root: Node3D, tint: Color = LIFT) -> void:
 		# hidden under the override).
 		for surface in mesh.get_surface_override_material_count():
 			mesh.set_surface_override_material(surface, null)
-	# Warm after every apply (a mode's change makes his toons anew).
-	root.set_meta(ArtToon.META_AFTER, Callable(AllyLook, &"warm"))
+	# Warm after every apply (a mode's change makes his toons anew); his own toon
+	# over it (OWN_TOONS, his model only).
+	var after := Callable(AllyLook, &"warm")
+	if root == model and OWN_TOONS.has(String(model_name)):
+		after = _own_toon.bind(OWN_TOONS[String(model_name)])
+	root.set_meta(ArtToon.META_AFTER, after)
 	ArtToon.apply(root, ArtToon.mode)
+
+
+## 59.3: AllyLook.warm on `root`'s toons, then `params` over WARM_TOON's (OWN_TOONS).
+static func _own_toon(root: Node3D, params: Dictionary) -> int:
+	var count := AllyLook.warm(root)
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var toons: Array[ShaderMaterial] = [mesh.material_override as ShaderMaterial]
+		for surface in mesh.get_surface_override_material_count():
+			toons.append(mesh.get_surface_override_material(surface) as ShaderMaterial)
+		for toon in toons:
+			if toon != null and toon.shader == ArtToon.TOON_SHADER:
+				for key: StringName in params:
+					toon.set_shader_parameter(key, params[key])
+	return count
 
 
 ## Slice 2: his things in his hands (HOLDS) - each by its hand's palm, upright,
@@ -455,11 +480,11 @@ func _hold() -> void:
 	_place_held()
 
 
-## 40.10: a FistGrip holding `thing` (a GRIP_OUT or HANG_IN_FIST kind) in the fist
+## 40.10: a FistGrip holding `thing` (a HANG_IN_FIST kind) in the fist
 ## of its one hand `bones` on a model with that hand's grip bone; null otherwise (it
 ## hangs by the palm).
 func _fist(kind: StringName, bones: Array[int], thing: Node3D) -> SkeletonModifier3D:
-	if not (GRIP_OUT.has(kind) or HANG_IN_FIST.has(kind)) or bones.size() != 1:
+	if not HANG_IN_FIST.has(kind) or bones.size() != 1:
 		return null
 	var grip := skeleton.find_bone(skeleton.get_bone_name(bones[0]).replace("Hand", "Grip"))
 	if grip < 0:
@@ -469,10 +494,8 @@ func _fist(kind: StringName, bones: Array[int], thing: Node3D) -> SkeletonModifi
 	fist.hand = bones[0]
 	fist.grip = grip
 	fist.thing = thing
-	fist.hang = HANG_IN_FIST.has(kind)
-	fist.depth = HANG_IN_FIST[kind] if fist.hang else GRIP_OUT[kind]
-	fist.bend = HANG_TURN if fist.hang else GRIP_BEND
-	fist.aim = GRIP_AIM
+	fist.depth = HANG_IN_FIST[kind]
+	fist.bend = HANG_TURN
 	fist.front = self
 	skeleton.add_child(fist)
 	return fist

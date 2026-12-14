@@ -2,7 +2,7 @@
 ## полом и немного болтаются, те которые стоят» - a standing neighbour's ankles stay
 ## put on the floor (his clip keeps its hips' way: they walked 9 cm round still hips
 ## and rose 2.5 cm), his head sways no more than before (his stand calmed, CALM);
-## 39.1/40.10 «ключ у передовика не в руке» - the spanner through his fist; the radio
+## 59.3 the foreman empty-handed in his own tone (the spanner gone); the radio
 ## ham (the lead's (а)) seated at his room's table, on his stool, his soles on the
 ## floor, his set on the table's top before him; the fixer on the board on his
 ## crate's rim (32 cm over its planks before); §8яр.1 -
@@ -119,63 +119,38 @@ func test_standing_neighbours_ankles_stay_put_heads_calm() -> bool:
 	return true
 
 
-## 40.10 (the author a second time: «ключ не лежит в руке» - 39.1 had its handle in
-## the palm's middle by an open hand): his right hand a fist in his model (its grip
-## bone in the fist's hole, tools/models/rig/fist.py), his fingers round the hole;
-## the spanner's handle through it - its axis through the grip, its top out past his
-## little finger, its body forward and down from the fist. Read as drawn (the
-## skeleton's update: his wrist bent by a modifier there).
-func test_the_spanner_through_the_foreman_s_fist() -> bool:
+## 59.3 (the author: «для передовика проще убрать ключ из руки»; on his model in
+## the game: «имплант рука выглядит как непойми что а сам он больше напоминает
+## куклу»): the foreman holds nothing - no thing by him, no fist's modifier on his
+## skeleton, his right hand open (no grip bone of a fist); his paint his own
+## (NeighbourLook.OWN_LIFTS, OWN_TOONS): still lifted over the enemies' tone, barely
+## warm (the warm lift drew his steel implant the ivory of his skin), his toon's grey
+## and key light neutral.
+func test_the_foreman_empty_handed_in_his_own_tone() -> bool:
 	var who := await _in_the_room(ResidentEvents.FOREMAN)
 	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
-	var spanner := look.get_node_or_null(^"Held_spanner") as Node3D if look != null else null
-	check(spanner != null, "control: the foreman's spanner")
-	if spanner == null:
+	check(look != null and look.has_model(), "control: the foreman drawn")
+	if look == null or not look.has_model():
 		return true
-	var grip := look.skeleton.find_bone("mixamorig_RightGrip")
-	check(grip >= 0, "40.10 his right hand closed in a fist (its grip bone)")
-	if grip < 0:
-		return true
-	_fingers_round(look, grip)
-	var drawn := [Transform3D()]
-	var read := func() -> void:
-		drawn[0] = look.skeleton.global_transform * look.skeleton.get_bone_global_pose(grip)
-	look.skeleton.skeleton_updated.connect(read)
-	for step in 4:
-		await physics_frames(10)
-		var at: Transform3D = drawn[0]
-		var axis := -spanner.global_basis.y
-		var off := (at.origin - spanner.global_position) - axis * axis.dot(at.origin - spanner.global_position)
-		check(off.length() <= 0.005, "40.10 its handle through his fist's hole: %.1f cm off" % (off.length() * 100.0))
-		check_near(spanner.global_position.distance_to(at.origin), float(NEIGHBOUR_LOOK.GRIP_OUT[&"spanner"]), "40.10 its top out past his little finger", 0.01)
-		var below := rad_to_deg(asin(clampf(-axis.y, -1.0, 1.0)))
-		check(below >= 25.0 and below <= 80.0, "40.10 it hangs down from his fist: %.0f degrees below level" % below)
-		check(axis.dot(-look.global_basis.z) > 0.1, "40.10 forward of his fist, not back: %.2f" % axis.dot(-look.global_basis.z))
-	look.skeleton.skeleton_updated.disconnect(read)
-	return true
-
-
-## His model's skin round the grip's hole (its rest, his mesh as made): within
-## 4 cm of its axis, 3 cm along it, vertices on all four sides - the palm and the
-## curled fingers round it, not an open hand by it.
-func _fingers_round(look: CharacterVisual, grip: int) -> void:
-	var sides := [0, 0, 0, 0]
+	await physics_frames(10)
+	var things := look.find_children("Held_*", "Node3D", false, false)
+	check(things.is_empty() and (look.get(&"held") as Array).is_empty(), "59.3 he holds nothing: %s" % [things])
+	check(look.skeleton.find_children("*", "SkeletonModifier3D", false, false).filter(func(m: Node) -> bool: return m.name == &"FistGrip").is_empty(), "59.3 no fist's grip on his skeleton")
+	check(look.skeleton.find_bone("mixamorig_RightGrip") < 0, "59.3 his right hand open (no fist's grip bone)")
+	var toons := 0
 	for mesh in look.body_meshes():
-		if mesh.skin == null:
+		var toon := mesh.material_override as ShaderMaterial
+		if toon == null:
 			continue
-		var bind := -1
-		for k in mesh.skin.get_bind_count():
-			if String(mesh.skin.get_bind_name(k)) == look.skeleton.get_bone_name(grip):
-				bind = k
-		if bind < 0:
-			continue
-		var to_grip := mesh.skin.get_bind_pose(bind)
-		for surface in mesh.mesh.get_surface_count():
-			for p: Vector3 in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
-				var q := to_grip * p
-				if absf(q.y) < 0.03 and Vector2(q.x, q.z).length() < 0.04:
-					sides[int(fposmod(atan2(q.z, q.x), TAU) / (PI * 0.5)) % 4] += 1
-	check(sides.min() >= 3, "40.10 his fingers and palm round the hole on all four sides: %s" % [sides])
+		toons += 1
+		var colour: Color = toon.get_shader_parameter(&"albedo_color")
+		check(colour.r > 1.15 and colour.g > 1.15 and colour.b > 1.1, "59.3 his paint still lifted: %s" % colour)
+		check(colour.r / colour.b <= 1.1, "59.3 barely warm (red over blue %.2f; LIFT's 1.27 drew his steel ivory)" % (colour.r / colour.b))
+		var grey: Color = toon.get_shader_parameter(&"grey_tint")
+		var key: Color = toon.get_shader_parameter(&"key_color")
+		check(absf(grey.r - grey.b) < 0.02 and absf(key.r - key.b) < 0.02, "59.3 his toon's grey and key light neutral: %s, %s" % [grey, key])
+	check(toons > 0, "control: his toons")
+	return true
 
 
 func test_the_radio_ham_sits_at_his_table() -> bool:
