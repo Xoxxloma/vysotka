@@ -1,4 +1,5 @@
-"""Task 55 (rules §8яф.6): the icons of the six bosses' trophies, drawn by hand in
+"""Task 55 (rules §8яф.6): the icons of the bosses' trophies (task 58: the fourth
+ones too, «Рассинхрон» and «Горячий цех», §8яф.18), drawn by hand in
 the vector of tools/art/chamber_icons.py (its fitted / svg_of / png_of, as
 tools/art/new_icons.py draws the chambers' new ones): white lines on transparent,
 the colour the engine's (the trophies' cold white). For each trophy <id>.svg,
@@ -115,8 +116,39 @@ def smoke_break():
     return {"lines": lines, "dots": []}
 
 
+def desync():
+    """«Рассинхрон» (the Trio's: her faces switched, the click of the change): a face
+    cut across - its lower half thrown aside out of step with the upper, a torn line
+    each side of the cut."""
+    upper = arc(42, 52, 30, 180, 360, 30) + [(72, 52), (12, 52)]
+    lower = arc(58, 58, 30, 0, 180, 30) + [(28, 58), (88, 58)]
+    lines = [
+        upper,
+        lower,
+        [(4, 40), (18, 40)],
+        [(82, 70), (96, 70)],
+    ]
+    return {"lines": lines, "dots": [(32, 38, 4.0), (52, 38, 4.0)]}
+
+
+def hot_shop():
+    """«Горячий цех» (the Brigade's hot billets): a billet thrown - a bar aslant, the
+    lines of its flight behind it, the heat over it."""
+    bar = [(30, 54), (82, 30), (94, 48), (42, 72), (30, 54)]
+    lines = [
+        bar,
+        [(4, 50), (24, 50)],
+        [(10, 64), (30, 64)],
+        [(2, 78), (24, 78)],
+        curve([(52, 36), (48, 24), (56, 14), (52, 4)]),
+        curve([(68, 28), (64, 18), (72, 8)]),
+    ]
+    return {"lines": lines, "dots": []}
+
+
 ICONS = (("thermo_loop", thermo_loop), ("ram_drive", ram_drive), ("watch_code", watch_code),
-         ("coupling", coupling), ("counter_plan", counter_plan), ("smoke_break", smoke_break))
+         ("coupling", coupling), ("counter_plan", counter_plan), ("smoke_break", smoke_break),
+         ("desync", desync), ("hot_shop", hot_shop))
 
 
 def main():
