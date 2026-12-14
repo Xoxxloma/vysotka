@@ -284,9 +284,9 @@ func take_upgrade(id: StringName) -> bool:
 	# On player/max_hp: the hero follows it and heals by the gain (the serum's +25).
 	Upgrades.apply(d.run.upgrades, d.run.rarities)
 	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
-	# §8яу.18: «Перепрошивка» overclocks the module under the hammer as it is taken.
-	if id == &"overload" and is_instance_valid(d._drum):
-		Upgrades.PSYCH_CARDS.overload(d._drum.drum)
+	# §8яу.18: «Перепрошивка» overclocks the module under the hammer as it is taken; §8яц.4 the first psych card with no source too.
+	if is_instance_valid(d._drum):
+		Upgrades.PSYCH_CARDS.on_drum(d.run, id, d._drum.drum)
 	if d._teacher != null:
 		d._teacher.on_upgrade_taken(id)
 	d._upgrade_offer.clear()

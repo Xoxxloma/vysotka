@@ -4,7 +4,8 @@
 ## floor (DrumController.psychosis_over_floor: 0 after a rest and a breakdown);
 ## the cards lay knobs PsychEffects reads in the fight (run/psych_effects.gd), the
 ## old «Без тормозов» and «Препарат Н-7» too (Upgrades, reworked here by §8яу.18).
-## «Перепрошивка» acts as it is taken (overload(): the director's take_upgrade).
+## «Перепрошивка» acts as it is taken (overload(): the director's take_upgrade), and so
+## does the run's first card of the style with no source of psychosis (on_drum(), §8яц.4).
 extends RefCounted
 
 const PSYCH := &"psych"
@@ -118,6 +119,37 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 ## the drum - the director's take_upgrade calls overload().
 static func on_take(_run: RunState, _id: StringName) -> void:
 	pass
+
+
+## What card `id` taken in `run` does to the drum (the director's take_upgrade and
+## grant_upgrade): «Перепрошивка» its overload(); §8яц.4 (task 59.5, the author: «первая
+## карта перепрошивает») - the run's first card of the style, with no source of
+## psychosis in the drum (no overclocked augmentation in a chamber), the same: it
+## works at once, never empty at psychosis 0. The chamber overclocked, -1 none.
+static func on_drum(run: RunState, id: StringName, drum: Drum) -> int:
+	if id == &"overload" or (first_of_style(run, id) and not has_source(drum)):
+		return overload(drum)
+	return -1
+
+
+## True when `id` is a card of the style and the only one `run` holds (taken already).
+static func first_of_style(run: RunState, id: StringName) -> bool:
+	if run == null or Styles.style_of(id) != PSYCH:
+		return false
+	var held := 0
+	for taken in run.upgrades:
+		held += int(run.upgrades[taken]) if Styles.style_of(StringName(taken)) == PSYCH else 0
+	return held == 1
+
+
+## A source of psychosis in `drum`: an overclocked augmentation in a chamber (§8яу.2-3).
+static func has_source(drum: Drum) -> bool:
+	if drum == null:
+		return false
+	for chamber in drum.chamber_count():
+		if drum.is_overclocked_chamber(chamber):
+			return true
+	return false
 
 
 ## «Перепрошивка» (§8яу.18, role 3): the module under the hammer overclocked; if it
