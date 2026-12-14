@@ -9,7 +9,7 @@
 ## may be pricked.
 ## Task 58 (rules §8яу.44): with the psychosis ladder its four steps' marks in place
 ## of the thresholds (no mark at 70), the passed ones lit (_draw_step); it keeps the
-## ladder's looks in the world (the false zones' contour, the edges' dark, the swap).
+## ladder's looks in the world (the false zones' contour, the edges' static, the swap).
 ## Everything else is PsychosisBar's: what is shown, its numbers, the bonus line
 ## out of the loop, the events it listens to; its horizontal bar, marks and signs
 ## hidden here, and its readiness ring (the glass's colour says it).
@@ -37,7 +37,7 @@ const STEP_DIM := Color(0.4, 0.43, 0.48)
 ## The ladder's looks in the world (task 58): they ride with the dial, the one
 ## piece of the game's HUD every run has; each finds the ladder itself.
 const LIE_LOOK := preload("res://art/lie_look.gd")
-const EDGE_DARK := preload("res://ui/edge_dark.gd")
+const EDGE_NOISE := preload("res://ui/edge_noise.gd")
 const SWAP_LOOK := preload("res://art/swap_look.gd")
 
 var _small_caption: Label
@@ -63,7 +63,7 @@ func _ready() -> void:
 	_caption.add_theme_color_override(&"font_color", HudDial.COLOR_PSY_WORD)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_ampoule.add_theme_font_size_override(&"font_size", roundi(12.0 * AMPOULE_S))
-	for look: Node in [LIE_LOOK.new(), EDGE_DARK.new(), SWAP_LOOK.new()]:
+	for look: Node in [LIE_LOOK.new(), EDGE_NOISE.new(), SWAP_LOOK.new()]:
 		add_child(look)
 	_layout()
 

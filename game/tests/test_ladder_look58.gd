@@ -8,15 +8,16 @@
 ##   ladder (`psychosis/ladder` 0) the arc as before task 58.
 ## - §8яу.40: a false zone's contour - the glitch's static between white lines
 ##   outside its red rim, a dark backing under it; still dashes with the screen's
-##   glitches off. The screen's edges dark on 80+, `ladder/vignette` 0.12 of the
-##   width, drawn before the enemies' red outlines and zones.
+##   glitches off. Static on the screen's edges on 80+ (the author: «там просто
+##   нужны помехи»), `ladder/vignette` 0.12 of the width, drawn before the enemies'
+##   red outlines and zones; a still white frame with the glitches off.
 ## - §8яу.39: «Подмена» on swap_started - the posters and the boards changed, the
 ##   walls' hue shifted, the lamps blinking (dimmed by half and steady with the
 ##   flicker off); nothing that collides moves; all back below 60.
 extends TestCase
 
 const LIE_LOOK := preload("res://art/lie_look.gd")
-const EDGE_DARK := preload("res://ui/edge_dark.gd")
+const EDGE_NOISE := preload("res://ui/edge_noise.gd")
 const SWAP_LOOK := preload("res://art/swap_look.gd")
 const STATIC := preload("res://art/static_look.gd")
 const SOURCE := &"test_ladder_look58"
@@ -189,23 +190,33 @@ class OutlineZone:
 	var life: float = 3.0
 
 
-func test_the_edges_darken_on_80_and_go_on_less() -> bool:
-	var dark := EDGE_DARK.new() as MeshInstance3D
-	add_node(dark)
+func test_the_edges_take_static_on_80_and_go_on_less() -> bool:
+	var edges := EDGE_NOISE.new() as MeshInstance3D
+	add_node(edges)
 	var ladder := _ladder(65.0)
-	await seconds(EDGE_DARK.LOOK_SEC + EDGE_DARK.FADE_SEC + 0.2)
-	check(not dark.call(&"is_dark"), "60+: the edges as they are")
+	await seconds(EDGE_NOISE.LOOK_SEC + EDGE_NOISE.FADE_SEC + 0.2)
+	check(not edges.call(&"is_on"), "60+: the edges as they are")
 	ladder.set_psychosis(85.0)
-	await seconds(EDGE_DARK.FADE_SEC + 0.2)
-	check(dark.call(&"is_dark") and is_equal_approx(float(dark.get(&"strength")), 1.0), "§8яу.40: 80+ - the edges dark")
-	check_near(EDGE_DARK.width(), 0.12, "`ladder/vignette` 0.12 of the screen's width")
-	var material := dark.material_override as ShaderMaterial
+	await seconds(EDGE_NOISE.FADE_SEC + 0.2)
+	check(edges.call(&"is_on") and is_equal_approx(float(edges.get(&"strength")), 1.0), "§8яу.40: 80+ - static on the edges")
+	check_near(EDGE_NOISE.width(), 0.12, "`ladder/vignette` 0.12 of the screen's width")
+	var material := edges.material_override as ShaderMaterial
 	check_near(float(material.get_shader_parameter(&"width")), 0.12, "the band drawn that wide")
+	check_eq(Color(material.get_shader_parameter(&"white")), STATIC.WHITE, "task 57's static: its white")
+	check_eq(Color(material.get_shader_parameter(&"black")), STATIC.BLACK, "and its black")
+	check_near(float(material.get_shader_parameter(&"power")), STATIC.power(), "its grain the psychosis' power")
+	check(float(material.get_shader_parameter(&"edge_cover")) >= 0.8, "dense at the edge: seen on light tiles and dark floors")
+	check_near(float(material.get_shader_parameter(&"still")), 0.0, "the screen's glitches on: it runs")
 	check(material.render_priority < EnemyLine.LINE_PRIORITY and material.render_priority < Telegraph.shared_material().render_priority,
-			"the enemies' red outlines and zones drawn over the dark")
+			"the enemies' red outlines and zones drawn over it")
+	Tuning.add_modifier(SOURCE, EDGE_NOISE.GLITCH_KEY, Tuning.Op.SET, 0.0)
+	await frames(2)
+	check_near(float(material.get_shader_parameter(&"still")), 1.0, "§8н.15б: the glitches off - the still frame")
+	check_near(float(material.get_shader_parameter(&"frame_px")), float(PsychosisLoop.FRAME_WIDTH), "the breakdown's frame width")
+	Tuning.remove_modifiers(SOURCE)
 	ladder.set_psychosis(70.0)
-	await seconds(EDGE_DARK.FADE_SEC + 0.2)
-	check(not dark.call(&"is_dark"), "below 80 again: the edges clear")
+	await seconds(EDGE_NOISE.FADE_SEC + 0.2)
+	check(not edges.call(&"is_on"), "below 80 again: the edges clear")
 	return true
 
 
