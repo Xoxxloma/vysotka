@@ -1123,6 +1123,9 @@ def pair56(a, b, p, m, together=True):
 
 
 if __name__ == "__main__":
+    # The tables are Russian with arrows and dashes: a piped stdout on Windows is cp1251 and has no «→» (task 56).
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     if "--current" in sys.argv:
         SHOP.clear()
         SHOP.update(SHOP_CURRENT)
