@@ -135,13 +135,37 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	Events.drum_fired.connect(_on_drum_fired)
 
 
-## True while the rewards' drum holds the trophy `id`.
+## True while the rewards' drum holds the trophy `id`: in its boss's slot (§8яф.2,
+## task 55) - or, till the trophies' own slice of the task, in a chamber.
 func has(id: StringName) -> bool:
-	return is_instance_valid(_controller) and _controller.rewards() and _controller.drum.module_ids().has(id)
+	return is_instance_valid(_controller) and _controller.rewards() and (_controller.drum.has_trophy(id) or _controller.drum.module_ids().has(id))
 
 
 func tune(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
+
+
+## Rules §8яф.6 (task 55): slot `index` of `controller`'s drum for the widget -
+## {id (&"" an empty one), boss (whose slot: &"trio", &"brigade"; &"" none yet),
+## locked (the game has no boss of that tier yet), ready (0..1 till its trophy
+## may go off again; 1 with no pause of its own), plan (0..100 «Встречный
+## план»'s, else -1)}. An index outside the slots: an empty locked one.
+static func slot_info(controller: DrumController, index: int) -> Dictionary:
+	var slots: Array[StringName] = controller.trophy_slots() if is_instance_valid(controller) else ([] as Array[StringName])
+	var id: StringName = slots[index] if index >= 0 and index < slots.size() else ModuleDb.NONE
+	var boss := ModuleDb.slot_boss(index) if index >= 0 and index < slots.size() else &""
+	var out := {"id": id, "boss": boss, "locked": boss == &"", "ready": 1.0, "plan": -1.0}
+	var trophies := controller.get_tree().get_first_node_in_group(GROUP) as Trophies if is_instance_valid(controller) and controller.is_inside_tree() else null
+	if trophies != null and id != ModuleDb.NONE:
+		out["ready"] = trophies.ready_share(id)
+		out["plan"] = trophies.plan() if id == COUNTER_PLAN else -1.0
+	return out
+
+
+## §8яф.6: 0..1 till trophy `id` may go off again («Таран-привод»'s and «Сцепка»'s
+## pause); 1 for one with no pause.
+func ready_share(_id: StringName) -> float:
+	return 1.0
 
 
 ## One step of game time: «Перекур»'s quiet and its heal, «Сцепка»'s pull.

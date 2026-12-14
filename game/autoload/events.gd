@@ -111,6 +111,9 @@ signal drum_ready
 signal drum_denied
 ## Chambers, the glitch, the hammer, the install mark or the active state changed: redraw.
 signal drum_changed
+## Rules §8яф (task 55): the trophies' slots changed - a trophy went into its
+## boss's slot, or a new run emptied the four (DrumController.trophy_slots).
+signal trophy_slots_changed
 signal psychosis_changed(total: float, base: float, accumulated: float)
 ## A glitch darkens the screen for `seconds`.
 signal blind_requested(seconds: float)

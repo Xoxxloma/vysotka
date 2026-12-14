@@ -17,11 +17,19 @@
 ## with equal chance; installs go into an empty chamber while there is one.
 ## Rules §8яу.2-3: an augment is installed plain or overclocked (is_overclocked);
 ## «Синтез Корчатова» is overclocked always (ModuleDb.always_overclocked).
+##
+## The bosses' trophies (rules §8яф, task 55): TROPHY_SLOTS slots outside the
+## chambers, one a boss of tiers 1-4 (ModuleDb.trophy_slot) - a trophy stands in
+## its boss's slot (take_trophy), never replaced, moved or overclocked;
+## module_ids() does not hold it. A new drum (setup, setup_chambers) has them empty.
 class_name Drum
 extends RefCounted
 
 const CHAMBERS := 6
 const MODULE_CHAMBERS := 6
+## Rules §8яф.2-3 (task 55, the author: «можно сделать 4 слота под 4 улучшения в
+## целом»): the trophies' slots - one a boss of tiers 1-4.
+const TROPHY_SLOTS := 4
 
 ## Values of `drum/mode`.
 const MODE_ROULETTE := 0
@@ -71,11 +79,15 @@ var _modules: Array[StringName] = []
 var _layout: Array[StringName] = []
 ## Rules §8яу.2: the augments installed overclocked (an id is once in a drum).
 var _overclocked: Array[StringName] = []
+## Rules §8яф.2: the trophies' slots (TROPHY_SLOTS), ModuleDb.NONE an empty one.
+var _trophies: Array[StringName] = []
 
 
 func _init() -> void:
 	_modules.resize(MODULE_CHAMBERS)
 	_modules.fill(ModuleDb.NONE)
+	_trophies.resize(TROPHY_SLOTS)
+	_trophies.fill(ModuleDb.NONE)
 
 
 ## A fresh drum for a new run: `start_modules` starting modules (0..5), the hammer
@@ -84,6 +96,7 @@ func setup(start_modules: int) -> void:
 	_layout.clear()
 	_modules.fill(ModuleDb.NONE)
 	_overclocked.clear()
+	_trophies.fill(ModuleDb.NONE)
 	hammer = 0
 	highlight_hidden = false
 	augments = false
@@ -99,6 +112,7 @@ func setup_chambers(layout: Array[StringName]) -> void:
 	_layout = layout.duplicate()
 	_modules.fill(ModuleDb.NONE)
 	_overclocked.clear()
+	_trophies.fill(ModuleDb.NONE)
 	hammer = 0
 	highlight_hidden = false
 	augments = false
@@ -134,6 +148,33 @@ func is_skipped(chamber: int) -> bool:
 func is_passive_chamber(chamber: int) -> bool:
 	var id := module_at(chamber)
 	return id != ModuleDb.NONE and ModuleDb.is_passive(id)
+
+
+## Rules §8яф.2 (task 55): the trophies' slots in order, ModuleDb.NONE an empty
+## one (a copy: TROPHY_SLOTS long).
+func trophy_slots() -> Array[StringName]:
+	return _trophies.duplicate()
+
+
+## True while a slot holds trophy `id`.
+func has_trophy(id: StringName) -> bool:
+	return id != ModuleDb.NONE and _trophies.has(id)
+
+
+## Rules §8яф.2-3: trophy `id` may go into its boss's slot now - a trophy, its
+## slot one of the drum's and empty (one trophy a boss, none replaced).
+func can_take_trophy(id: StringName) -> bool:
+	var slot := ModuleDb.trophy_slot(id)
+	return slot >= 0 and slot < TROPHY_SLOTS and _trophies[slot] == ModuleDb.NONE
+
+
+## Trophy `id` into its boss's slot. The slot; -1, nothing changed, when it may not.
+func take_trophy(id: StringName) -> int:
+	if not can_take_trophy(id):
+		return -1
+	var slot := ModuleDb.trophy_slot(id)
+	_trophies[slot] = id
+	return slot
 
 
 ## Rules §8яу.2-3: augment `id` of this drum is overclocked - installed so, or

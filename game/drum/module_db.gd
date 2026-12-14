@@ -320,6 +320,22 @@ static func trophies_of_tier(level: int) -> Array[StringName]:
 	return trophy_ids(TROPHY_BOSSES.get(level, &""))
 
 
+## Rules §8яф.2-3 (task 55): the slot of the drum trophy `id` stands in - its
+## boss's, tier 1's the first (0); -1 for no trophy.
+static func trophy_slot(id: StringName) -> int:
+	for row in TROPHY_ROWS:
+		if row["id"] == id:
+			var tier: Variant = TROPHY_BOSSES.find_key(row["boss"])
+			return int(tier) - 1 if tier != null else -1
+	return -1
+
+
+## The boss whose trophy slot `slot` takes; &"" while the game has no boss of
+## that tier yet (the slot is closed).
+static func slot_boss(slot: int) -> StringName:
+	return TROPHY_BOSSES.get(slot + 1, &"")
+
+
 ## The active augments' ids (rules §8б.8).
 static func augment_actives() -> Array[StringName]:
 	return AUGMENT_ACTIVES.duplicate()

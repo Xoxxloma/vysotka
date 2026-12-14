@@ -238,6 +238,7 @@ func setup(rng: RandomNumberGenerator) -> void:
 	_sent_psychosis = []
 	_refresh_psychosis()
 	Events.drum_changed.emit()
+	Events.trophy_slots_changed.emit()
 	started.emit()
 
 
@@ -577,6 +578,26 @@ func exchange(chamber: int, id: StringName, overclocked: bool = false) -> String
 	Events.drum_changed.emit()
 	_refresh_psychosis()
 	return given
+
+
+## Rules §8яф.2 (task 55): the bosses' trophies - four slots outside the chambers,
+## one a boss of tiers 1-4; &"" an empty one (Drum.trophy_slots).
+func trophy_slots() -> Array[StringName]:
+	return drum.trophy_slots()
+
+
+## §8яф.6: slot `index` for the widget - {id, boss, locked, ready, plan} (Trophies.slot_info).
+func trophy_slot(index: int) -> Dictionary:
+	return Trophies.slot_info(self, index)
+
+
+## §8яф.2: trophy `id` into its boss's slot (no chamber, nothing replaced). The slot, -1 when it may not.
+func take_trophy(id: StringName) -> int:
+	var slot := drum.take_trophy(id)
+	if slot >= 0:
+		Events.trophy_slots_changed.emit()
+		Events.drum_changed.emit()
+	return slot
 
 
 ## «Перестановка» (rules §8м.3, game-developer2's): `a` and `b` trade what they
