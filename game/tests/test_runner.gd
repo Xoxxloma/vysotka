@@ -34,6 +34,8 @@ const CACHES: Array = [
 	# Polish backlog 29 (task 46): the clips made once a model.
 	["res://art/brigade_look.gd", ["_kept_clips", "_kept_paces"]], ["res://art/fused_look.gd", ["_kept_clips", "_kept_blows"]],
 	["res://art/kamikaze_look.gd", ["_kept_clips"]], ["res://art/ally_look.gd", ["_kept_clips"]], ["res://enemies/host.gd", ["_kept_clips"]],
+	# Task 59.8: the shooter's throw on the Brigade's workers.
+	["res://enemies/brigade_worker.gd", ["_kept_throws"]],
 	["res://art/enemy_portraits.gd", ["_cache", "_distances"]], ["res://art/fixer_look.gd", ["_made"]],
 	["res://art/hero_look.gd", ["_retargeted"]], ["res://art/hologram.gd", ["_projector_picture", "_gestures", "_meshes"]],
 	["res://art/inspector_look.gd", ["_built"]], ["res://art/loader_look.gd", ["_made"]], ["res://art/neon_look.gd", ["_words"]],
