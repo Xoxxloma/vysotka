@@ -20,7 +20,7 @@
 ##   - «Перемена»: the swap in a rest room is RunDirector's (swap_upgrade).
 ## §8л-tasks. Rules §8яу.23 (task 50): no cursed chamber - the lesson «Выстрели
 ## перепрошитой каморой», «Поставь перепрошитый модуль» for «Дойди до порога
-## психоза 40», the test «Зачисти три комнаты подряд на психозе 70+»; their ids
+## психоза 40», the test «Зачисти три комнаты подряд на психозе 60+»; their ids
 ## as they were, so what a save holds done stays done.
 class_name TeacherTasks
 extends Node
@@ -31,7 +31,7 @@ const LESSON_CURSED := &"lesson_cursed"
 const LESSON_PSY40 := &"lesson_psy40"
 const DRILL_HAZARDS := &"drill_hazards"
 const DRILL_VENT := &"drill_vent"
-## §8яу.23: «Зачисти три комнаты подряд на психозе 70+» (its old id).
+## §8яу.23: «Зачисти три комнаты подряд на психозе 60+» (its old id, of 70+).
 const TEST_BOSS70 := &"test_boss70"
 
 const OTLICHNIK := &"otlichnik"
@@ -51,7 +51,7 @@ const TASKS: Array[Dictionary] = [
 	{"id": LESSON_PSY40, "page": 1, "kind": LESSON, "text": "Поставь перепрошитый модуль", "perk": &""},
 	{"id": DRILL_HAZARDS, "page": 2, "kind": DRILL, "text": "Отбрось трёх врагов в опасность за одну комнату", "perk": SHPARGALKA},
 	{"id": DRILL_VENT, "page": 2, "kind": DRILL, "text": "Пройди вентиляцию без урона", "perk": DEZHURNY},
-	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "text": "Зачисти три комнаты подряд на психозе 70+", "perk": PEREMENA},
+	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "text": "Зачисти три комнаты подряд на психозе 60+", "perk": PEREMENA},
 ]
 ## The perks (working names, §8л.13): title and the line of its card.
 const PERKS: Dictionary[StringName, Array] = {
@@ -67,7 +67,7 @@ const PAGES_SOLD := 2
 ## The tasks of a page.
 const PER_PAGE := 3
 ## Rules §8яу.23: the test's psychosis (whatever «Порог» moves) and its rooms in a row.
-const PSY_TEST := 70.0
+const PSY_TEST := 60.0
 const TEST_ROOMS := 3
 ## The hazards' task: different enemies in one fighting room.
 const HAZARDS_NEEDED := 3
@@ -112,7 +112,7 @@ var _dezhurny_left: float = 0.0
 ## Seconds of the game in the room so far, and whether it is a fighting one.
 var _room_sec: float = 0.0
 var _in_fight_room: bool = false
-## §8яу.23: the fighting rooms cleared in a row at psychosis 70+.
+## §8яу.23: the fighting rooms cleared in a row at psychosis 60+ (§8яу.41, task 58: was 70+).
 var _hot_rooms: int = 0
 
 
@@ -449,7 +449,7 @@ func _on_room_cleared() -> void:
 
 
 ## §8яу.23 (the lead: «Дойди до босса с психозом 70+» cannot be done under the
-## floor's cap of 50): a fighting room cleared at psychosis 70+ counts, one under
+## floor's cap of 50): a fighting room cleared at psychosis PSY_TEST+ counts, one under
 ## it starts the count anew; TEST_ROOMS in a row - the test.
 func _count_hot_room() -> void:
 	if not _in_fight_room or not is_instance_valid(_controller):

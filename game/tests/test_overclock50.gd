@@ -237,7 +237,7 @@ func test_overclocked_passives() -> bool:
 
 ## §8яу.23 (task 50): «Выстрели перепрошитой каморой» - an overclocked shot (a plain
 ## one nothing); «Конспект» slows those within 5 m; «Поставь перепрошитый модуль» -
-## an augment taken overclocked; «Зачисти три комнаты подряд на психозе 70+».
+## an augment taken overclocked; «Зачисти три комнаты подряд на психозе 60+» (§8яу.41).
 func test_the_teacher_s_lessons() -> bool:
 	_stage([&"chain"])
 	MetaStore.set_steps(&"notebook", 2)
@@ -251,7 +251,7 @@ func test_the_teacher_s_lessons() -> bool:
 	teacher.set(&"_active", [TeacherTasks.LESSON_CURSED, TeacherTasks.LESSON_PSY40, TeacherTasks.TEST_BOSS70] as Array[StringName])
 	check_eq(TeacherTasks.task(TeacherTasks.LESSON_CURSED)["text"], "Выстрели перепрошитой каморой", "§8яу.23 the lesson's words")
 	check_eq(TeacherTasks.task(TeacherTasks.LESSON_PSY40)["text"], "Поставь перепрошитый модуль", "§8яу.23 the second's")
-	check_eq(TeacherTasks.task(TeacherTasks.TEST_BOSS70)["text"], "Зачисти три комнаты подряд на психозе 70+", "§8яу.23 the test's")
+	check_eq(TeacherTasks.task(TeacherTasks.TEST_BOSS70)["text"], "Зачисти три комнаты подряд на психозе 60+", "§8яу.41 the test's (was 70+)")
 	var near := _creep(Vector3(0.0, 0.0, -4.5))
 	var far := _creep(Vector3(0.0, 0.0, -6.0))
 	await physics_frames(2)
@@ -267,20 +267,20 @@ func test_the_teacher_s_lessons() -> bool:
 	director.augment_taken.emit(&"chain", [] as Array[StringName], 2, &"")
 	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "§8яу.23 an overclocked augment taken: done")
 	Events.tier_room_started.emit({"fight": true, "type": TierPlan.FIGHT})
-	_controller.set_psychosis_total(75.0)
+	_controller.set_psychosis_total(65.0)
 	for room in 2:
 		Events.room_cleared.emit()
 		Events.tier_room_started.emit({"fight": true, "type": TierPlan.FIGHT})
-	check(not MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "two rooms at 70+: not yet")
-	_controller.set_psychosis_total(60.0)
+	check(not MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "two rooms at 60+: not yet")
+	_controller.set_psychosis_total(55.0)
 	Events.room_cleared.emit()
 	_controller.set_psychosis_total(80.0)
 	for room in 2:
 		Events.tier_room_started.emit({"fight": true, "type": TierPlan.FIGHT})
 		Events.room_cleared.emit()
-	check(not MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "one under 70 between: counted anew")
+	check(not MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "one under 60 between: counted anew")
 	Events.tier_room_started.emit({"fight": true, "type": TierPlan.FIGHT})
 	Events.room_cleared.emit()
-	check(MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "§8яу.23 three rooms in a row at 70+: done")
+	check(MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "§8яу.41 three rooms in a row at 60+: done")
 	director.free()
 	return true

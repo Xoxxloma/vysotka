@@ -129,9 +129,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"strike/hammer": 0.0,
 	&"strike/hammer_radius": 3.0,
 	## §8яу.20 (task 50, «Инерция»: the crossing sets it): from this psychosis on no blow
-	## on the hero breaks the windup off; 0 off.
+	## on the hero breaks the windup off; 0 off. §8яу.41 (task 58): the mark 70 gone - 60.
 	&"strike/berserk": 0.0,
-	&"strike/berserk_from": 70.0,
+	&"strike/berserk_from": 60.0,
 	## Task 51.8: 1 - a chamber with a direction (ModuleDb.DIRECTED) under the hammer
 	## aims first, as a throw does; 0 - it fires with the one press (build task-50).
 	&"strike/aim_directed": 1.0,
