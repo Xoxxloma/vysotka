@@ -1,16 +1,16 @@
-## Rules §8щ (task 21, idea 11) as §8яф (task 55) left them: the bosses' trophies.
-## The six by the catalog (a boss's three by the tier; all passive; never an
-## elite's offer; a gear in cold white on the cards); a boss down and the run going
-## on - its container «ТРОФЕЙ» where it fell, the door saying «Трофей не взят»
-## once, E - its three, the one taken into its boss's slot of the drum with no
-## chamber chosen (one a boss); none at the run's last boss.
-## «Перекур» (2 s with no damage taken in a fight, hitting allowed - 3 a second, a
-## fifth of his health from a rest to a rest), «Встречный план» (10 a switching
-## off; full - a shot with no cooldown, twice as strong), «Термоконтур» (every
-## fourth hitting swing a puddle), «Сцепка» (his dash throws the chain, once in
-## 6 s), «Код вахты» (a shot calls a resident for 5 s, they add up). What they inherit of
-## the hero's build, the pauses and the record: test_trophies55.gd; the slots:
-## test_trophy_slots55.gd.
+## Rules §8щ (task 21, idea 11) as §8яф (task 55) and §8яф.12-17 (task 56) left
+## them: the bosses' trophies. The six by the catalog (a boss's three by the tier;
+## all passive; never an elite's offer; a gear in cold white on the cards); a boss
+## down and the run going on - its container «ТРОФЕЙ» where it fell, the door saying
+## «Трофей не взят» once, E - its three, the one taken into its boss's slot of the
+## drum with no chamber chosen (one a boss); none at the run's last boss.
+## «Перекур» (a quarter of a hit back once nobody is within 4 m inside 4 s),
+## «Встречный план» (10 an enemy a shot or a resident killed, no top; a shot at 100
+## and over - no cooldown, twice as strong, 100 off the plan), «Термоконтур» (a crit:
+## a puddle under the enemy), «Сцепка» (a dash through enemies couples them, a blow
+## on one shared), «Код вахты» (a shot calls a resident for 5 s, they add up). What
+## they inherit of the hero's build, the numbers and the record: test_trophies55.gd;
+## the slots: test_trophy_slots55.gd.
 extends TestCase
 
 const SOURCE := &"test_trophies21"
@@ -391,79 +391,141 @@ func _creep(at: Vector3, hp: float = 1000.0) -> Enemy:
 	return enemy
 
 
-func test_smoke_break_two_quiet_seconds_three_a_second_a_fifth_from_rest_to_rest() -> bool:
+func test_smoke_break_a_quarter_of_a_hit_back_once_he_is_alone() -> bool:
 	_stage([&"smoke_break"])
 	var health := _player.get_node(^"Health") as Health
-	var most := health.max_hp * 0.2
-	health.hp = 20.0
-	_trophies.advance(1.5)
-	check_near(health.hp, 20.0, "§8щ.3 under 2 s quiet: nothing")
-	_trophies.advance(0.5)
-	_trophies.advance(1.0)
-	check_near(health.hp, 23.0, "§8щ.3 2 s quiet: 3 a second", 0.01)
-	health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE))
-	var hurt := health.hp
-	_trophies.advance(1.9)
-	check_near(health.hp, hurt, "damage taken: the quiet begins again")
+	var creep := _creep(Vector3(2.0, 0.0, 0.0))
+	creep.set_physics_process(false)
+	await physics_frames(3)
+	health.hp = 60.0
+	_trophies.advance(5.0)
+	check_near(health.hp, 60.0, "§8яф.13 no hit taken: nothing to give back - no rate, no store")
+	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_CONTACT, creep))
+	_trophies.advance(2.0)
+	check_near(health.hp, 40.0, "§8яф.13 an enemy within 4 m: nothing yet")
+	# §8щ.6: hitting allowed - and it is how he gets alone.
+	creep.global_position = Vector3(4.4, 0.0, 0.0)
 	_trophies.advance(0.1)
-	for i in 30:
-		_trophies.advance(1.0)
-	check_near(_trophies.smoked(), most, "§8яф.7 a fifth of his most health (%.0f) from a rest to a rest" % most, 0.01)
-	var capped := health.hp
-	_trophies.advance(5.0)
-	check_near(health.hp, capped, "no more till a rest")
-	Events.door_taken.emit(Door.KIND_NEXT)
+	check_near(health.hp, 45.0, "§8яф.13 nobody within 4 m inside the 4 s: a quarter of the hit back", 0.01)
 	_trophies.advance(6.0)
-	check_near(health.hp, capped, "§8яф.7 a door gives none of it back: the next room heals nothing")
-	_controller.relieve_rest()
-	_trophies.advance(3.0)
-	check(health.hp > capped, "§8яф.7 a rest: the store whole again")
-	check_near(_trophies.smoked(), health.hp - capped, "counted from the rest")
+	check_near(health.hp, 45.0, "once: no more of it")
+	# The 4 s over with an enemy near: lost. A door takes what is owed with it.
+	creep.global_position = Vector3(2.0, 0.0, 0.0)
+	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_CONTACT, creep))
+	_trophies.advance(4.1)
+	creep.global_position = Vector3(8.0, 0.0, 0.0)
+	_trophies.advance(0.1)
+	check_near(health.hp, 25.0, "§8яф.13 an enemy near all the 4 s: nothing back")
+	creep.global_position = Vector3(2.0, 0.0, 0.0)
+	health.apply_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
+	Events.door_taken.emit(Door.KIND_NEXT)
+	creep.global_position = Vector3(8.0, 0.0, 0.0)
+	_trophies.advance(0.1)
+	check_near(health.hp, 17.0, "a door: the last room's hit is owed for no longer")
+	# The author, 14 Dec: in a fight only.
+	health.apply_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
 	_controller.combat_active = false
-	var calm := health.hp
-	_trophies.advance(5.0)
-	check_near(health.hp, calm, "no fight: no break to take")
+	_trophies.advance(1.0)
+	check_near(health.hp, 9.0, "«как только бой закончился хил не работает»: no fight, nothing back")
 	return true
 
 
-func test_smoke_break_hitting_allowed() -> bool:
-	_stage([&"smoke_break"])
-	var health := _player.get_node(^"Health") as Health
-	health.hp = 20.0
-	_trophies.advance(1.8)
-	var fists := _player.get_node(^"WeaponMount/Fists") as Fists
-	fists.swing_resolved.emit(1, 0)
-	_trophies.advance(1.2)
-	check_near(health.hp, 23.0, "§8щ.6 hitting allowed: 2 s with no damage heal on", 0.01)
-	return true
+## A hit of the hero's that kills, as `kind` tagged `tag`.
+func _kill(enemy: Enemy, kind: StringName, tag: StringName = &"") -> void:
+	enemy.hurtbox.take_hit(PlayerDamage.hit(100000.0, kind, _player, Vector3.RIGHT, 0.0, tag))
 
 
-func test_counter_plan_ten_a_switching_off_full_a_free_double_shot() -> bool:
+## An enemy a module's blow switched off, as the bus says it (no body: the plan reads the blow).
+func _shot_kill(tag: StringName = &"wave") -> void:
+	Events.enemy_died.emit(null, HitInfo.make(50.0, HitInfo.KIND_DRUM, _player, Vector3.RIGHT, 0.0, tag))
+
+
+func test_counter_plan_counts_those_a_shot_killed_and_not_the_fists() -> bool:
 	_stage([&"counter_plan"])
 	check_near(_trophies.plan(), 0.0, "control: the plan at 0")
-	for i in 9:
-		Events.enemy_died.emit(null, null)
-	check_near(_trophies.plan(), 90.0, "§8яф.7 10 a switching off")
-	check_near(float(_controller.trophy_slot(1)["plan"]), 90.0, "§8яф.6 the slot says the plan")
+	var by_fist := _creep(Vector3(6.0, 0.0, 0.0))
+	var by_strike := _creep(Vector3(7.0, 0.0, 0.0))
+	var by_puddle := _creep(Vector3(8.0, 0.0, 0.0))
+	var by_passive := _creep(Vector3(9.0, 0.0, 0.0))
+	var by_share := _creep(Vector3(10.0, 0.0, 0.0))
+	var by_module := _creep(Vector3(6.0, 0.0, 2.0))
+	var by_ricochet := _creep(Vector3(7.0, 0.0, 2.0))
+	var by_resident := _creep(Vector3(8.0, 0.0, 2.0))
+	await physics_frames(2)
+	_kill(by_fist, HitInfo.KIND_MELEE)
+	_kill(by_strike, HitInfo.KIND_MELEE, Strike.TAG)
+	_kill(by_puddle, HitInfo.KIND_AREA, &"thermo_loop")
+	_kill(by_passive, HitInfo.KIND_DRUM, &"kinetic")
+	_kill(by_share, HitInfo.KIND_DRUM, &"coupling")
 	Events.enemy_died.emit(null, null)
-	Events.enemy_died.emit(null, null)
-	check_near(_trophies.plan(), 100.0, "to 100, no further")
+	check(by_fist.health.is_dead() and by_share.health.is_dead(), "control: they are dead")
+	check_near(_trophies.plan(), 0.0, "§8яф.14 killed by the fists, the strong strike, a puddle, a passive's, «Сцепка»'s share, nobody's blow: no plan")
+	_kill(by_module, HitInfo.KIND_DRUM, &"wave")
+	check_near(_trophies.plan(), 10.0, "§8яф.13 killed by a module's blow: 10 %% of the plan")
+	_kill(by_ricochet, HitInfo.KIND_DRUM, ShooterEffects.RICOCHET_TAG)
+	check_near(_trophies.plan(), 20.0, "§8яф.13 by its repeat («Рикошет»): 10 more")
+	_kill(by_resident, HitInfo.KIND_DRUM, WatchResident.TAG)
+	check_near(_trophies.plan(), 30.0, "§8яф.13 by a resident of «Код вахты»: 10 more")
+	check_near(float(_controller.trophy_slot(1)["plan"]), 30.0, "§8яф.6 the slot says the plan")
+	return true
+
+
+func test_counter_plan_a_resident_s_kill_comes_as_watch_code_s() -> bool:
+	_stage([&"watch_code"])
+	_stage_trophy(&"counter_plan")
+	# Past the wave (4.5 m), near enough for the resident; weak enough for its first blow.
+	var creep := _creep(Vector3(6.0, 0.0, 0.0), 3.0)
+	creep.set_physics_process(false)
+	var deaths: Array[StringName] = []
+	var on_died := func(enemy: Node3D, hit: HitInfo) -> void:
+		if enemy == creep and hit != null:
+			deaths.append(hit.tag)
+	Events.enemy_died.connect(on_died)
+	await physics_frames(3)
+	_fire(0)
+	for step in 240:
+		await physics_frames(1)
+		if not deaths.is_empty():
+			break
+	Events.enemy_died.disconnect(on_died)
+	check_eq(deaths, [&"watch_code"] as Array[StringName], "a resident's kill is told as «Код вахты»'s (Events.enemy_died)")
+	check_near(_trophies.plan(), 10.0, "§8яф.13 and fills the plan")
+	return true
+
+
+func test_counter_plan_no_top_a_shot_spends_a_hundred_two_free_shots_at_240() -> bool:
+	_stage([&"counter_plan"])
+	var full: Array[StringName] = []
+	var on_sfx := func(id: StringName, _at: Vector3) -> void:
+		if id == &"plan_full":
+			full.append(id)
+	Events.sfx.connect(on_sfx)
+	for i in 24:
+		_shot_kill()
+	Events.sfx.disconnect(on_sfx)
+	check_near(_trophies.plan(), 240.0, "§8яф.13 the plan has no top: 24 killed by shots - 240 %%")
+	check_near(float(_controller.trophy_slot(1)["plan"]), 240.0, "§8яф.14 the slot says it over 100 too")
+	check_eq(full.size(), 2, "its sound as each hundred is passed")
 	var near := _creep(Vector3(1.5, 0.0, 0.0))
+	near.set_physics_process(false)
 	await physics_frames(2)
 	# The wave sits in chamber 1: the drum turned back to it and fired.
-	_controller.drum.hammer = 0
-	_controller.advance(_controller.cooldown_left() + 0.01)
-	check(_controller.fire(), "control: the wave fired")
-	var plan_hit := 1000.0 - near.health.hp
-	check_near(_controller.cooldown_left(), 0.0, "§8щ.3 full: no cooldown")
-	check_near(_trophies.plan(), 0.0, "the plan back to 0")
-	near.health.reset()
-	_controller.drum.hammer = 0
-	check(_controller.fire(), "control: fired again at once")
-	var plain_hit := 1000.0 - near.health.hp
-	check(plain_hit > 0.0, "control: the wave hit")
-	check_near(plan_hit, plain_hit * 2.0, "§8щ.3 the plan's shot twice as strong", 0.01)
-	check(_controller.cooldown_left() > 5.0, "the next one costs its cooldown")
+	var shots: Array[float] = []
+	for shot in 3:
+		near.health.reset()
+		_controller.drum.hammer = 0
+		if shot == 0:
+			_controller.advance(_controller.cooldown_left() + 0.01)
+		check(_controller.fire(), "control: the wave fired (shot %d) - no cooldown in its way" % (shot + 1))
+		shots.append(1000.0 - near.health.hp)
+		if shot < 2:
+			check_near(_controller.cooldown_left(), 0.0, "§8яф.13 a plan's shot: no cooldown (shot %d)" % (shot + 1))
+			check_near(_trophies.plan(), 140.0 - 100.0 * shot, "§8яф.13 a shot takes 100 off the plan, the rest kept")
+	check(shots[2] > 0.0, "control: the wave hit")
+	check_near(shots[0], shots[2] * 2.0, "§8яф.13 the first plan's shot twice as strong", 0.01)
+	check_near(shots[1], shots[2] * 2.0, "§8яф.17 240 %%: the second free shot in a row, twice as strong too", 0.01)
+	check_near(_trophies.plan(), 40.0, "the third is a plain one: the plan under 100 stays")
+	check(_controller.cooldown_left() > 5.0, "and costs its cooldown")
 	return true
 
 
@@ -478,9 +540,13 @@ func test_counter_plan_on_the_drum_s_circle() -> bool:
 	await frames(1)
 	check_eq(widget.plan_text(), "ПЛАН 0 %", "§8щ.3 the plan by the drum")
 	for i in 7:
-		Events.enemy_died.emit(null, null)
+		_shot_kill()
 	await frames(1)
 	check_eq(widget.plan_text(), "ПЛАН 70 %", "its share")
+	for i in 17:
+		_shot_kill()
+	await frames(1)
+	check_eq(widget.plan_text(), "ПЛАН 240 %", "§8яф.14 the board says the plan over 100 too")
 	return true
 
 
@@ -493,60 +559,65 @@ func _fire(chamber: int) -> void:
 	check(_controller.fire(), "control: chamber %d fired" % (chamber + 1))
 
 
-func test_thermo_loop_every_fourth_hit_boils_the_enemies_not_the_hero() -> bool:
+func test_thermo_loop_a_crit_boils_the_enemies_not_the_hero() -> bool:
 	_stage([&"thermo_loop"])
 	var creep := _creep(Vector3(1.0, 0.0, 0.0))
+	creep.set_physics_process(false)
 	await physics_frames(2)
-	var fists := _player.get_node(^"WeaponMount/Fists") as Fists
 	var health := _player.get_node(^"Health") as Health
 	var hero_hp := health.hp
-	for i in 3:
-		fists.swing_resolved.emit(1, 0)
-	fists.swing_resolved.emit(0, 0)
-	check(tree.get_nodes_in_group(WaterPuddle.GROUP).is_empty(), "§8щ.2 three hits and a miss: no water yet")
-	fists.swing_resolved.emit(1, 0)
-	var puddles := tree.get_nodes_in_group(WaterPuddle.GROUP)
-	check_eq(puddles.size(), 1, "§8щ.2 the fourth hit: boiling water round the hero")
+	# The fists' blows as they deal them (Crit.apply): none a crit - no water.
+	_knob(&"crit/chance", 0.0)
+	for i in 4:
+		var plain := PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0)
+		Crit.apply(plain, creep.hurtbox)
+		creep.hurtbox.take_hit(plain)
+	check(tree.get_nodes_in_group(WaterPuddle.GROUP).is_empty(), "§8яф.13 four hits and no crit: no water (the fourth hit's puddle is no more)")
+	_knob(&"crit/chance", 1.0)
+	var crit := PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0)
+	Crit.apply(crit, creep.hurtbox)
+	creep.hurtbox.take_hit(crit)
+	var puddles := WaterPuddle.all(_player)
+	check_eq(puddles.size(), 1, "§8яф.13 a crit: boiling water under the enemy")
 	if puddles.is_empty():
 		return true
-	var puddle := puddles[0] as WaterPuddle
+	var puddle := puddles[0]
 	check(puddle.burns_enemies_only(), "it burns the enemies, not the hero")
-	check_near(puddle.radius, 2.0, "§8щ.2 2 m round him")
+	check_near(puddle.radius, 1.5, "§8яф.13 1.5 m")
 	check(puddle.find_child("Steam", true, false) != null, "with steam (not red)")
-	await seconds(1.05)
-	var burnt := 1000.0 - creep.health.hp
-	check(burnt >= 8.0 - 0.01 and burnt <= 12.0 + 0.01, "§8щ.2 8 a second to the enemy in it: %.1f in 1 s" % burnt)
+	var before := creep.health.hp
+	await seconds(3.2)
+	check_near(before - creep.health.hp, 6.0, "§8яф.13 30 %% of the crit's 20 over its 3 s", 0.01)
 	check_near(health.hp, hero_hp, "never the hero standing in it")
-	await seconds(2.2)
-	check(tree.get_nodes_in_group(WaterPuddle.GROUP).is_empty(), "§8щ.2 gone after 3 s")
+	check(WaterPuddle.all(_player).is_empty(), "§8щ.2 gone after 3 s")
 	return true
 
 
-func test_coupling_his_dash_pulls_three_in_its_lane_together() -> bool:
+func test_coupling_his_dash_couples_those_it_passes_through() -> bool:
 	_stage([&"coupling"])
-	var near := _creep(Vector3(0.0, 0.0, -3.0))
-	var mid := _creep(Vector3(1.0, 0.0, -5.0))
-	var far := _creep(Vector3(-1.0, 0.0, -7.0))
-	var fourth := _creep(Vector3(0.0, 0.0, -8.5))
-	var aside := _creep(Vector3(4.0, 0.0, -4.0))
-	var beyond := _creep(Vector3(0.0, 0.0, -12.0))
+	var near := _creep(Vector3(0.0, 0.0, -1.6))
+	var mid := _creep(Vector3(0.7, 0.0, -2.6))
+	var aside := _creep(Vector3(4.0, 0.0, -2.0))
+	var beyond := _creep(Vector3(0.0, 0.0, -9.0))
+	for creep: Enemy in [near, mid, aside, beyond]:
+		creep.set_physics_process(false)
 	await physics_frames(3)
-	var spread := near.global_position.distance_to(far.global_position)
-	check_eq(_trophies.pulls(), 0, "control: no chain before his dash")
-	check(_player.dash_toward(AHEAD), "control: his dash along the lane")
-	check_eq(_trophies.pulls(), 1, "§8яф.7 his dash throws the chain")
-	var links := tree.root.find_children("Coupling*", "MeshInstance3D", true, false)
-	check_eq(links.size(), 3, "its chain from the hero through the three")
-	await seconds(0.45)
-	for creep: Enemy in [near, mid, far]:
-		check_near(1000.0 - creep.health.hp, 15.0, "§8яф.7 the three in the lane: collided, 15", 0.01)
-		check(creep.is_stunned(), "§8щ.3 and stunned")
-	check(near.global_position.distance_to(far.global_position) < spread - 1.0, "§8щ.3 pulled together: %.1f -> %.1f m" % [spread, near.global_position.distance_to(far.global_position)])
-	for creep: Enemy in [fourth, aside, beyond]:
-		check_near(creep.health.hp, 1000.0, "the fourth in the lane, one aside, one beyond: untouched")
-	await seconds(1.0)
-	check(not near.is_stunned(), "§8щ.3 1 s stunned")
-	check(tree.root.find_children("Coupling*", "MeshInstance3D", true, false).is_empty(), "the chain gone")
+	check(_trophies.coupled().is_empty(), "control: nobody coupled before his dash")
+	check(_player.dash_toward(AHEAD), "control: his dash through the two")
+	await seconds(0.3)
+	var held := _trophies.coupled()
+	check(held.has(near) and held.has(mid), "§8яф.13 those his dash passed through are coupled")
+	check(not held.has(aside) and not held.has(beyond), "one aside, one beyond his dash: not")
+	check_eq(tree.root.find_children("Coupling*", "MeshInstance3D", true, false).size(), 1, "§8яф.14 a link of the chain between the two")
+	for creep: Enemy in [near, mid, aside, beyond]:
+		check_near(creep.health.hp, 1000.0, "§8яф.14 no blow of the chain's, no pull")
+		check(not creep.is_stunned(), "§8яф.14 and no stun")
+	near.hurtbox.take_hit(PlayerDamage.hit(40.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0))
+	check_near(1000.0 - mid.health.hp, 10.0, "§8яф.13 a blow on one: a quarter of it to the other", 0.01)
+	check_near(aside.health.hp, 1000.0, "the one not coupled: nothing")
+	_trophies.advance(4.1)
+	check(_trophies.coupled().is_empty(), "§8яф.13 4 s, then free")
+	check(tree.root.find_children("Coupling*", "MeshInstance3D", true, false).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion()).is_empty(), "the chain gone")
 	return true
 
 

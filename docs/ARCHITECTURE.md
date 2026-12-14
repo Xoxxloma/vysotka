@@ -175,9 +175,9 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 Узлы:
 
-- `DrumController` — барабан и психоз в бою: `fire`, `spin`, `install`, `use_ampoule`, `raise_floor_to`, `shot_caption`, `is_jammed` (помехи наладчика); отсеки трофеев для интерфейса — `trophy_slots()`, `trophy_slot(index)` {`id`, `boss`, `locked`, `ready`, `plan`}, `take_trophy`; сигналы `module_cast`, `charged`, `rested` (отдых), в `Events` — `trophy_slots_changed`.
+- `DrumController` — барабан и психоз в бою: `fire`, `spin`, `install`, `use_ampoule`, `raise_floor_to`, `shot_caption`, `is_jammed` (помехи наладчика); отсеки трофеев для интерфейса — `trophy_slots()`, `trophy_slot(index)` {`id`, `boss`, `locked`, `ready`, `plan`}, `take_trophy`; `ready` с задания 56 всегда 1 (пауз у трофеев нет), `plan` — от 0 без верхней границы; сигналы `module_cast`, `charged`, в `Events` — `trophy_slots_changed`.
 - `ModuleEffects` — действия камор (§8яб): броски, прицел по двум ПКМ, свои клипы героя; `ChamberFx` — частицы (монохром, §8яд.5в).
-- `DrumLoop`, `PsychosisLoop` (фантомы, сбои экрана, срыв), `Augments`, `Trophies` (шесть пассивных трофеев из отсеков, §8яф: мах сильного удара через `Strike.sweep_of`, цепь от рывка, жильцы, лужи; запись — `Events.trophy_worked`), `DrumArm` / `DrumTurn` (рука и барабан на модели), `WatchResident`, `WetFloor`.
+- `DrumLoop`, `PsychosisLoop` (фантомы, сбои экрана, срыв), `Augments`, `Trophies` (шесть пассивных трофеев из отсеков, §8яф и §8яф.12–17: мах сильного удара через `Strike.sweep_of`, лужа от крита по `Events.player_crit`, сцепка врагов рывком, жильцы, план, возврат «Перекура»; для вида сцепки — `coupled()`, `coupled_left(enemy)`, сигналы `coupled_one(enemy, seconds)` и `shared(from, to, each)`, для полоски здоровья — `owed()`; запись — `Events.trophy_worked`: `proc`, `healed`, `lost`), `DrumArm` / `DrumTurn` (рука и барабан на модели), `WatchResident`, `WetFloor`.
 
 ## Сюжет (`game/story/`)
 

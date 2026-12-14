@@ -185,7 +185,9 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 		"text": "Фантом, убитый героем, — +3 психоза."},
 ]
 
-## Rules §8щ (task 21, idea 11) with §8яф (task 55): the bosses' trophies
+## Rules §8щ (task 21, idea 11) with §8яф (task 55; §8яф.12-17, task 56: the five
+## but «Код вахты» by its rule - the critic's lines of §8яф.14, «Термоконтур»'s with
+## the author's crit chance): the bosses' trophies
 ## (docs/catalog.md, its lines word for word) - all six passive (is_passive), each
 ## in its boss's slot of the drum outside the chambers (Drum.take_trophy), at work
 ## while it is there (Trophies); none fires, none misfires. Never in an elite's
@@ -193,17 +195,17 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 ## "boss": whose - TROPHY_BOSSES by the tier.
 const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"thermo_loop", "title": "Термоконтур", "short": "Термоконтур", "boss": &"trio",
-		"text": "Каждое четвёртое попадание кулаком плещет кипятком вокруг: лужа 3 с жжёт врагов."},
+		"text": "Крит кулаком плещет кипятком под врагом: лужа 3 с жжёт всех в ней на 30 % урона этого удара. Шанс крита кулаком +5 %."},
 	{"id": &"ram_drive", "title": "Таран-привод", "short": "Таран-привод", "boss": &"trio",
-		"text": "Раз в 4 с сильный удар идёт широким махом: всем в дуге +50 % урона и отброс. Пол в дуге 5 с мокрый: отброс по нему в полтора раза дальше."},
+		"text": "Каждый сильный удар идёт широким махом: дальним в дуге — 50 % урона и полный отброс. Пол в дуге 5 с мокрый: отброс по нему в полтора раза дальше."},
 	{"id": &"watch_code", "title": "Код вахты", "short": "Вахта", "boss": &"trio",
 		"text": "Каждый выстрел барабана зовёт ещё одного жильца: каждый 5 с дерётся за героя."},
 	{"id": &"coupling", "title": "Сцепка", "short": "Сцепка", "boss": &"brigade",
-		"text": "Раз в 6 с рывок бросает цепь вперёд: до трёх врагов на пути стягивает в кучу, бьёт и оглушает на 1 с."},
+		"text": "Рывок сквозь врага цепляет его на 4 с. 25 % урона по сцепленному делится между остальными в сцепке."},
 	{"id": &"counter_plan", "title": "Встречный план", "short": "План", "boss": &"brigade",
-		"text": "Каждый убитый враг — 10 % плана. При 100 % следующий выстрел без перезарядки и с двойным уроном."},
+		"text": "Каждый враг, убитый выстрелом барабана, — 10 % плана. Выстрел тратит 100 % плана: он без перезарядки и с двойным уроном. Сверх 100 % план копится дальше."},
 	{"id": &"smoke_break", "title": "Перекур", "short": "Перекур", "boss": &"brigade",
-		"text": "В бою, если героя 2 с не били, он лечится: 3 здоровья в секунду. От отдыха до отдыха — до 20 % здоровья."},
+		"text": "В бою: если в 4 с после удара по герою ближе 4 м не осталось врагов, 25 % урона этого удара возвращается. После боя не лечит."},
 ]
 ## The boss of a tier whose trophies its fall gives (§8щ.1); its tier less one is
 ## its slot of the drum (§8яф.2: tiers 3 and 4 have no boss yet - their slots closed).

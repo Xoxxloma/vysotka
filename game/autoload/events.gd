@@ -114,9 +114,10 @@ signal drum_changed
 ## Rules §8яф (task 55): the trophies' slots changed - a trophy went into its
 ## boss's slot, or a new run emptied the four (DrumController.trophy_slots).
 signal trophy_slots_changed
-## Rules §8яф.11 (task 55, the record): trophy `id` worked - `what` &"proc" (it went
-## off: a puddle, a sweep, a call, a chain, a full plan's shot, a break begun) or
-## &"healed" (`amount` of health; «Перекур»). Its damage is told by its hits.
+## Rules §8яф.11 (task 55, the record) with §8яф.17 (task 56): trophy `id` worked -
+## `what` &"proc" (it went off: a puddle, a sweep, a call, an enemy coupled, a plan's
+## shot, a hit «Перекур» gave back), &"healed" (`amount` of health; «Перекур») or
+## &"lost" (a hit «Перекур» owed for ran out). Its damage is told by its hits.
 signal trophy_worked(id: StringName, what: StringName, amount: float)
 signal psychosis_changed(total: float, base: float, accumulated: float)
 ## A glitch darkens the screen for `seconds`.

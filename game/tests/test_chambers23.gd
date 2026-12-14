@@ -237,11 +237,13 @@ func test_ram_drive_s_swing_and_its_wet_floor() -> bool:
 	for old in tree.get_nodes_in_group(WetFloor.GROUP):
 		old.free()
 	_stage([&"ram_drive"])
-	var struck := _enemy(CREEP_SCENE, Vector3(0.6, 0.0, -2.5))
+	var struck := _enemy(CREEP_SCENE, Vector3(0.6, 0.0, -3.3))
+	# It stands where it is till the blow (a creep walks to the hero: inside 2.4 m it is a near one).
+	struck.set_physics_process(false)
 	var behind := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, 3.0))
 	await physics_frames(3)
 	await _strong_strike()
-	check_near(1000.0 - struck.health.hp, 30.0, "§8яф.7 the sweep: the strong strike's 20 x1.5", 0.01)
+	check_near(1000.0 - struck.health.hp, 10.0, "§8яф.13 the sweep: one past the strike's own 2.4 m - half the strong strike's 20", 0.01)
 	check(struck.knockback_velocity().length() > 3.0, "and the strike's push")
 	check_near(behind.health.hp, 1000.0, "none behind the hero")
 	var wets := tree.get_nodes_in_group(WetFloor.GROUP)
@@ -684,13 +686,15 @@ func test_the_lunge_s_trail_and_landing_white() -> bool:
 
 func test_coupling_s_chain_is_steel() -> bool:
 	_stage([&"coupling"])
-	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
-	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -7.0))
+	var near := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.6))
+	var far := _enemy(CREEP_SCENE, Vector3(0.6, 0.0, -2.8))
+	near.set_physics_process(false)
+	far.set_physics_process(false)
 	await physics_frames(3)
-	check(_player.dash_toward(AHEAD), "control: his dash throws the chain (§8яф.7)")
-	await physics_frames(1)
+	check(_player.dash_toward(AHEAD), "control: his dash through the two couples them (§8яф.13)")
+	await seconds(0.3)
 	var links := _effects.find_children("Coupling*", "MeshInstance3D", false, false)
-	check_eq(links.size(), 2, "§8яб.8 «Сцепка»'s chain under the hero's effects: hero - near - far")
+	check_eq(links.size(), 1, "§8яф.14 «Сцепка»'s chain under the hero's effects: a link between the two coupled")
 	for link in links:
 		var colours := _colours(link)
 		check(not colours.is_empty() and colours.all(_mono) and not colours.any(_teal), "§8яд.5в steel, no teal: %s" % [colours])
@@ -700,9 +704,10 @@ func test_coupling_s_chain_is_steel() -> bool:
 		check(link.get_node_or_null(^"Glow") != null, "a cold white glow round it")
 	if links.is_empty():
 		return true
-	# The hero dashing on and the near one pulled to the middle: the hero's link follows both.
+	# One of the two moved (a push): the link follows both.
 	var first := links[0] as Node3D
 	var was := first.global_transform.basis.z.length()
-	await seconds(0.2)
-	check(is_instance_valid(first) and absf(first.global_transform.basis.z.length() - was) > 0.3, "the links follow the ones held: %.2f -> %.2f m" % [was, first.global_transform.basis.z.length() if is_instance_valid(first) else 0.0])
+	far.global_position += Vector3(0.0, 0.0, -2.0)
+	await physics_frames(2)
+	check(is_instance_valid(first) and absf(first.global_transform.basis.z.length() - was) > 0.3, "the link follows the ones coupled: %.2f -> %.2f m" % [was, first.global_transform.basis.z.length() if is_instance_valid(first) else 0.0])
 	return true

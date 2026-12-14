@@ -2,9 +2,9 @@
 ## перка от боссов (вне камор)», «можно сделать 4 слота под 4 улучшения в целом»):
 ## the bosses' trophies' slots on the screens. The HUD's drum shows four in its
 ## middle, outside the chambers' ring and under the next chamber's name, each as
-## DrumController.trophy_slot says it - closed, empty, held (its trophy's icon),
-## waiting (its pause's share), the plan (its per cent, «ПЛАН N %» kept); a trophy
-## going off flashes its slot. A trophy's card wears its icon in its gear; the
+## DrumController.trophy_slot says it - closed, empty, held (its trophy's icon), the
+## plan (its per cent, «ПЛАН N %» kept, over 100 too); no trophy has a pause of its
+## own since task 56 (§8яф.17: `ready` 1 always); a trophy going off flashes its slot. A trophy's card wears its icon in its gear; the
 ## pause's «Прокачка» and the run's summary show the slots as a group of their
 ## own, never among the chambers. The slots' look: test_trophy_look55.
 extends TestCase
@@ -94,15 +94,42 @@ func test_the_widget_shows_four_slots_as_the_controller_says_them() -> bool:
 	check_eq(_widget.trophy_slot_icon(0), &"thermo_loop", "a held slot wears its own trophy's icon")
 	check(TROPHY.texture_of(_widget.trophy_slot_icon(0)) != null, "and the icon is drawn")
 	check_eq(_widget.trophy_slot_state(1), TROPHY.EMPTY, "the Brigade's still empty")
-	# §8яф.6: the pause of «Таран-привод» and «Сцепка» is seen.
-	_say([_slot(&"ram_drive", &"trio", 0.25), _slot(&"coupling", &"brigade", 0.0), _slot(&"", &""), _slot(&"", &"")])
-	check_eq(_widget.trophy_slot_state(0), TROPHY.WAITING, "«Таран-привод» a quarter into its pause: waiting")
-	check_near(_widget.trophy_slot_fill(0), 0.25, "its socket a quarter full")
-	check_eq(_widget.trophy_slot_icon(0), &"ram_drive", "its icon stays")
-	check_eq(_widget.trophy_slot_state(1), TROPHY.WAITING, "«Сцепка» just thrown: waiting")
-	check_near(_widget.trophy_slot_fill(1), 0.0, "its socket empty of the filling")
+	# §8яф.17 (task 56): «Таран-привод» and «Сцепка» have no pause - `ready` 1, held, full.
 	_say([_slot(&"ram_drive", &"trio", 1.0), _slot(&"coupling", &"brigade", 1.0), _slot(&"", &""), _slot(&"", &"")])
-	check_eq(_states().slice(0, 2), [TROPHY.HELD, TROPHY.HELD] as Array[StringName], "the pauses over: both ready")
+	check_eq(_states().slice(0, 2), [TROPHY.HELD, TROPHY.HELD] as Array[StringName], "«Таран-привод» and «Сцепка»: held, never waiting")
+	check_near(_widget.trophy_slot_fill(0), 1.0, "«Таран-привод»'s socket full")
+	check_near(_widget.trophy_slot_fill(1), 1.0, "«Сцепка»'s socket full")
+	check_eq(_widget.trophy_slot_icon(0), &"ram_drive", "its icon")
+	return true
+
+
+## §8яф.17 (task 56): what the game's own controller says of a slot - `ready` 1 for
+## every trophy, before it went off and after.
+func test_the_controller_says_every_slot_ready() -> bool:
+	Tuning.set_value(&"drum/enabled", 1.0)
+	Tuning.set_value(&"drum/preset", float(DrumPresets.STEP_3))
+	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
+	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
+	add_node(player)
+	var holder := Node.new()
+	add_node(holder)
+	var rig := Stage.add_drum(holder, player)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 56
+	rig.drum.setup(rng)
+	rig.drum.combat_active = true
+	for pair: Array in [[&"ram_drive", &"coupling"], [&"thermo_loop", &"smoke_break"], [&"watch_code", &"counter_plan"]]:
+		rig.drum.setup(rng)
+		for id: StringName in pair:
+			check(rig.drum.take_trophy(id) >= 0, "control: %s into its slot" % id)
+		for id: StringName in pair:
+			Events.trophy_worked.emit(id, Trophies.PROC, 1.0)
+		rig.trophies.advance(0.1)
+		for index in 2:
+			var info := rig.drum.trophy_slot(index)
+			check_eq(info["id"], pair[index], "control: slot %d holds %s" % [index + 1, pair[index]])
+			check_near(float(info["ready"]), 1.0, "§8яф.17 %s: `ready` 1 - no pause of its own" % pair[index])
+			check_eq(TROPHY.state_of(info), TROPHY.PLAN if pair[index] == &"counter_plan" else TROPHY.HELD, "%s drawn held (the plan: as the plan)" % pair[index])
 	return true
 
 
@@ -116,6 +143,10 @@ func test_the_plan_s_slot_fills_and_its_words_stay() -> bool:
 	_say([_slot(&"watch_code", &"trio"), _slot(&"counter_plan", &"brigade", 1.0, 100.0), _slot(&"", &""), _slot(&"", &"")])
 	check_near(_widget.trophy_slot_fill(1), 1.0, "a full plan: full")
 	check_eq(_widget.plan_text(), "ПЛАН 100 %", "and said")
+	# §8яф.14 (task 56): the plan has no top - the board says it over 100, the socket stays full.
+	_say([_slot(&"watch_code", &"trio"), _slot(&"counter_plan", &"brigade", 1.0, 240.0), _slot(&"", &""), _slot(&"", &"")])
+	check_near(_widget.trophy_slot_fill(1), 1.0, "over 100: full, no more")
+	check_eq(_widget.plan_text(), "ПЛАН 240 %", "§8яф.14 «ПЛАН 240 %»")
 	# §8яф.6: what the middle said before is still said.
 	check(_widget.misfire_text().begins_with(Strings.of(DrumWidget.NEXT_TEXT).get_slice("%", 0)) or _widget.misfire_text() == Strings.of(DrumWidget.NEXT_MISFIRE_TEXT), "«дальше: …» still in the middle: %s" % _widget.misfire_text())
 	check_near(_widget.ring_fill(), 1.0, "the drum's charge ring still its own")

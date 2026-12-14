@@ -66,13 +66,15 @@
 ## of the blow without the gain) and «Картечь» are as they were. Its sign is on
 ## the blow alone (TORSION_SIGN): the arc held twice as long, a crit's hit-stop.
 ##
-## «Таран-привод» (§8яф.7, task 55; Trophies sets sweep_of): asked as a windup
-## begins - while its pause is over the blow goes as a sweep: the trophy's reach
-## and arc in place of the strike's, each one in it the blow's damage («Торсион»'s
-## gain with it) × its scale and the blow's own push (sweeping, before the hits:
-## the trophy wets the floor). Charged or not, out of an aim too; a carry, a throw
-## and a windup broken off or cancelled sweep nothing and spend none of its pause.
-## «Молот»'s ring is of the blow without the sweep's scale.
+## «Таран-привод» (§8яф.7, task 55, with §8яф.13, task 56; Trophies sets
+## sweep_of): asked as a windup begins - with the trophy in its slot every blow
+## goes as a sweep: the trophy's reach and arc in place of the strike's. Those the
+## strike's own arc and reach take get the blow whole («Торсион»'s gain with it),
+## no mark of the trophy on it; the others in the sweep the blow × its `far` and
+## the blow's whole push, marked the trophy's (sweeping, before the hits: the
+## trophy wets the floor). Charged or not, out of an aim too; a carry, a throw and
+## a windup broken off or cancelled sweep nothing. «Молот»'s ring takes those the
+## sweep did not.
 ##
 ## Its hits are the fists' (HitInfo.KIND_MELEE, `fists/damage_scale` and the
 ## player's scales), tagged TAG. It does not charge the drum: that is a swing of
@@ -211,7 +213,7 @@ var _aimed: bool = false
 ## Aims opened, and how they closed (how -> n).
 var aims: int = 0
 var aims_closed: Dictionary[StringName, int] = {}
-## §8яф.7 («Таран-привод»): () -> {reach, arc_deg, scale, trophy} - the sweep a blow
+## §8яф.13 («Таран-привод»): () -> {reach, arc_deg, far, trophy} - the sweep a blow
 ## whose windup begins now goes as; {} none. The windup's own, kept till its blow.
 var sweep_of: Callable = Callable()
 var _sweep: Dictionary = {}
@@ -617,7 +619,7 @@ func _blow() -> void:
 	var heavy := gain > 0.0 and share >= TORSION_SIGN
 	_since_blow = 0.0
 	_arc_sec = ARC_FLASH_SEC * (TORSION_ARC if heavy else 1.0)
-	# §8яф.7: a sweep - the trophy's reach and arc, the blow's damage × its scale, the blow's push.
+	# §8яф.13: a sweep - the trophy's reach and arc; the blow whole on those its own arc takes, × `far` on the rest.
 	if not sweep.is_empty():
 		sweeping.emit(aim_direction())
 	var landed := _hit_arc(aim_direction(), damage * (1.0 + gain * share), tune(&"strike/knockback") * scale, sweep)
@@ -631,41 +633,32 @@ func _blow() -> void:
 
 
 ## Damages every enemy Hurtbox in the strike's arc along `aim`, once each, as
-## the fists' punch does; with `sweep` (§8яф.7) in its reach and arc, `damage` ×
-## its scale, the hits marked its trophy's. Returns (hits, kills).
+## the fists' punch does. With `sweep` (§8яф.13) in its reach and arc: those the
+## strike's own arc and reach take - the blow whole, as with no sweep; the others
+## `damage` × its `far` and the whole push, marked its trophy's. Returns (hits, kills).
 func _hit_arc(aim: Vector3, damage: float, knockback: float, sweep: Dictionary = {}) -> Vector2i:
 	var origin := attack_origin()
+	var own_half := deg_to_rad(tune(&"strike/arc_deg")) * 0.5
 	var reach := float(sweep.get("reach", tune(&"strike/range")))
-	var half_arc := deg_to_rad(float(sweep.get("arc_deg", tune(&"strike/arc_deg")))) * 0.5
-	damage *= maxf(float(sweep.get("scale", 1.0)), 0.0)
+	var half_arc := deg_to_rad(float(sweep["arc_deg"])) * 0.5 if sweep.has("arc_deg") else own_half
 	if reach <= 0.0:
 		return Vector2i.ZERO
 	_show_arc(origin, aim, reach, half_arc)
-	var shape := SphereShape3D.new()
-	shape.radius = reach
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = shape
-	query.transform = Transform3D(Basis.IDENTITY, origin)
-	query.collision_mask = Layers.ENEMY_HURTBOX
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
 	var space := get_world_3d().direct_space_state
+	# Whom the strike's own reach takes: in a sweep the blow whole for them.
+	var near: Array[Hurtbox] = _boxes_within(origin, tune(&"strike/range")) if not sweep.is_empty() else ([] as Array[Hurtbox])
 	var struck_boxes: Array[Hurtbox] = []
 	var hits := 0
 	var kills := 0
-	for result: Dictionary in space.intersect_shape(query, MAX_TARGETS):
-		var collider: Variant = result.get("collider")
-		if collider is not Hurtbox:
-			continue
-		var hurtbox: Hurtbox = collider
-		if struck_boxes.has(hurtbox):
-			continue
+	for hurtbox in _boxes_within(origin, reach):
 		var to_target := hurtbox.global_position - origin
 		to_target.y = 0.0
 		var push := aim
+		var off := 0.0
 		if to_target.length() > POINT_BLANK:
 			push = to_target.normalized()
-			if aim.angle_to(push) > half_arc:
+			off = aim.angle_to(push)
+			if off > half_arc:
 				continue
 		struck_boxes.append(hurtbox)
 		var wall := PhysicsRayQueryParameters3D.create(
@@ -673,8 +666,10 @@ func _hit_arc(aim: Vector3, damage: float, knockback: float, sweep: Dictionary =
 		)
 		if not space.intersect_ray(wall).is_empty():
 			continue
-		var hit := PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, knockback, TAG)
-		hit.trophy = StringName(sweep.get("trophy", &""))
+		var far := not sweep.is_empty() and not (near.has(hurtbox) and off <= own_half)
+		var hit := PlayerDamage.hit(damage * (maxf(float(sweep.get("far", 1.0)), 0.0) if far else 1.0), HitInfo.KIND_MELEE, attacker(), push, knockback, TAG)
+		# §8яф.14: the record gives the trophy what it added - the blows on the far ones.
+		hit.trophy = StringName(sweep.get("trophy", &"")) if far else &""
 		Crit.apply(hit, hurtbox)
 		if hurtbox.take_hit(hit):
 			hits += 1
@@ -684,6 +679,26 @@ func _hit_arc(aim: Vector3, damage: float, knockback: float, sweep: Dictionary =
 	# Rules §2а: a heavy blow, as the third of a series - a cover breaks too.
 	Breakables.strike_arc(self, origin, aim, reach, half_arc, true)
 	return Vector2i(hits, kills)
+
+
+## The enemies' hurtboxes within `reach` of `origin` (a sphere), once each.
+func _boxes_within(origin: Vector3, reach: float) -> Array[Hurtbox]:
+	var out: Array[Hurtbox] = []
+	if reach <= 0.0:
+		return out
+	var shape := SphereShape3D.new()
+	shape.radius = reach
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis.IDENTITY, origin)
+	query.collision_mask = Layers.ENEMY_HURTBOX
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, MAX_TARGETS):
+		var hurtbox := result.get("collider") as Hurtbox
+		if hurtbox != null and not out.has(hurtbox):
+			out.append(hurtbox)
+	return out
 
 
 ## §8яс.11 («Молот»; the lead: round the hero, a share of the blow's own damage

@@ -42,10 +42,16 @@
 ##     (at an obstacle of the room, not its walls nor the corridor's, which are
 ##     obstacles of the kind CorridorTemplate.WALL), crashes_lured (of them, the
 ##     hero stood within LURE_RADIUS of that very obstacle as the windup began)}.
-## Task 55 (rules §8яф.11), per room as well: trophy_slots (the drum's four slots
-## as the room began, "" an empty one) and trophies {id: {damage (what its things
-## dealt: Trophies.of_hit - the puddles, the residents, the chain's blow, the
-## sweep's blows whole), procs (times it went off, Events.trophy_worked), healed}}.
+## Task 55 (rules §8яф.11) with task 56 (§8яф.17), per room as well: trophy_slots
+## (the drum's four slots as the room began, "" an empty one) and trophies {id:
+## {damage (what its things dealt: Trophies.of_hit - the puddles, the residents,
+## the sweep's blows on the far ones, «Сцепка»'s shares), procs (times it went
+## off, Events.trophy_worked: a puddle, a sweep, a call, an enemy coupled, a plan's
+## shot, a hit «Перекур» gave back), healed, lost (hits «Перекур» owed for that ran
+## out with an enemy near)}}; and what the critic's model of task 56 assumes, kept
+## whatever the slots hold: crits (the hero's crits that landed, Events.player_crit)
+## and dash_through (enemies his dashes' body touched, one a dash each:
+## Trophies.dash_touches, «Сцепка»'s own measure).
 ## Death: enemies_within_3m, hp_lost_3s. Run: first_use_sec {grab, throw,
 ## throw_env, shield, dash_strike}: seconds from the start of the run to the
 ## first time; -1: never. first_throw_into_sec / first_throw_into_room {panel,
@@ -120,6 +126,8 @@ var _lure_obstacle: Dictionary[int, int] = {}
 ## _room["fused"] by instance id; the clock as the room began.
 var _fused_entry: Dictionary[int, Dictionary] = {}
 var _room_from: float = 0.0
+## Task 56: whom the dash under way has passed through already (instance id -> true).
+var _dash_passed: Dictionary[int, bool] = {}
 
 
 func attach(player: Node3D) -> void:
@@ -185,7 +193,11 @@ func begin_room(label: String = "") -> void:
 		# §8яф.11 (task 55): the trophies' slots as the room began; what each did here.
 		"trophy_slots": _trophy_slots(),
 		"trophies": {},
+		# §8яф.17 (task 56): the hero's crits that landed; enemies his dashes passed through.
+		"crits": 0,
+		"dash_through": 0,
 	}
+	_dash_passed.clear()
 	_fused_entry.clear()
 	_room_from = clock
 	_streak_first = -1.0
@@ -212,6 +224,7 @@ func tick(delta: float, fighting: bool) -> void:
 	var enemies := _enemies_on_their_feet()
 	for enemy in enemies:
 		_see(enemy)
+	_count_dash_through(enemies)
 	if not fighting:
 		return
 	for enemy in enemies:
@@ -351,6 +364,7 @@ func _connections() -> Array:
 		[Events.enemy_thrown, _on_thrown], [Events.drum_fired, _on_drum_fired],
 		[Events.env_took, _on_env_took],
 		[Events.enemy_hit, _on_trophy_hit], [Events.trophy_worked, _on_trophy_worked],
+		[Events.player_crit, _on_player_crit],
 	]
 
 
@@ -367,7 +381,7 @@ func _trophy_slots() -> Array[String]:
 func _trophy_entry(id: StringName) -> Dictionary:
 	var all: Dictionary = _room["trophies"]
 	if not all.has(String(id)):
-		all[String(id)] = {"damage": 0.0, "procs": 0, "healed": 0.0}
+		all[String(id)] = {"damage": 0.0, "procs": 0, "healed": 0.0, "lost": 0}
 	return all[String(id)]
 
 
@@ -382,10 +396,33 @@ func _on_trophy_hit(_enemy: Node3D, hit: HitInfo) -> void:
 func _on_trophy_worked(id: StringName, what: StringName, amount: float) -> void:
 	if _room.is_empty() or id == &"":
 		return
-	if what == Trophies.HEALED:
-		_trophy_entry(id)["healed"] += amount
-	else:
-		_trophy_entry(id)["procs"] += 1
+	match what:
+		Trophies.HEALED:
+			_trophy_entry(id)["healed"] += amount
+		Trophies.LOST:
+			_trophy_entry(id)["lost"] += 1
+		_:
+			_trophy_entry(id)["procs"] += 1
+
+
+## §8яф.17 (task 56): a crit of the hero's landed.
+func _on_player_crit(_enemy: Node3D, _hit: HitInfo) -> void:
+	if not _room.is_empty():
+		_room["crits"] = int(_room["crits"]) + 1
+
+
+## §8яф.17 (task 56): while he dashes, each enemy his body touches - once a dash -
+## is one passed through (the critic's model: 0.3 a dash of the author's).
+func _count_dash_through(enemies: Array[Enemy]) -> void:
+	if not is_instance_valid(_player) or not _player.has_method(&"is_dashing") or not _player.call(&"is_dashing"):
+		_dash_passed.clear()
+		return
+	var reach := Tuning.f(&"trophy/coupling/reach", Trophies.TUNING[&"trophy/coupling/reach"])
+	for enemy in enemies:
+		var id := enemy.get_instance_id()
+		if not _dash_passed.has(id) and Trophies.dash_touches(_player, enemy, reach):
+			_dash_passed[id] = true
+			_room["dash_through"] = int(_room["dash_through"]) + 1
 
 
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
@@ -471,6 +508,7 @@ func _on_swung() -> void:
 
 func _on_dashed() -> void:
 	_act("dash")
+	_dash_passed.clear()
 
 
 func _on_dash_struck(_hits: int) -> void:

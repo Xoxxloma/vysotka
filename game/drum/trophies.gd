@@ -1,62 +1,86 @@
-## Rules §8яф (task 55; §8щ, task 21, before it): the bosses' trophies at work
-## (ModuleDb.TROPHY_ROWS) - each while its boss's slot of the rewards' drum holds
-## it (has(); Drum.trophy_slots: four slots outside the chambers). All six are
-## passive: none fires, none misfires, none is aimed. What a trophy makes strikes
-## as the hero does and takes his multipliers as it strikes (§8яф.8, the author:
-## «урон который повышает героя распространяется и на призванного крипа»).
+## Rules §8яф (task 55; §8щ, task 21, before it) with §8яф.12-17 (task 56): the
+## bosses' trophies at work (ModuleDb.TROPHY_ROWS) - each while its boss's slot of
+## the rewards' drum holds it (has(); Drum.trophy_slots: four slots outside the
+## chambers). All six are passive: none fires, none misfires, none is aimed.
+## Task 56 (the author of «Код вахты»: «понизить до 1 союзника но убрать потолок»;
+## of the other five: «будто бы они вообще никакой связи с нашими ветками прокачек
+## не имеют»): each goes off by an action a branch of the build pays for, one small
+## thing a time, with no timer and no cap of its own - the action is its limit.
 ## Numbers are knobs `trophy/<id>/...`. Bound by Stage.add_drum to the drum, its
 ## effects and the hero, like Augments; time moves through advance(), which
 ## _physics_process calls, so it stands while the tree is paused. In the group
 ## GROUP: the drum's widget reads a slot through DrumController.trophy_slot.
 ##
-## - «Термоконтур» (the Trio's cook's): every `every`-th swing of the fists that
-##   hits splashes boiling water round the hero - a puddle of `radius` for `sec`
-##   (WaterPuddle.burns_enemies, steam, no red) burning the enemies in it `dps`
-##   a second × the fists' damage scale as it splashed, × the crit's when a hit
-##   of that swing was a crit; never the hero;
-## - «Таран-привод» (her cleaner's): no oftener than once in `every` s the strong
-##   strike, charged or not, goes as a sweep (Strike.sweep_of) - `arc_deg` and
-##   `reach`, each one in it the blow's damage × `scale` and the blow's push - its
-##   floor wet `wet_sec` (WetFloor: a push over it slides half as far again,
-##   `wet_friction`); the pause begins as the sweep comes out;
-## - «Код вахты» (her watchwoman's; the author, 14 Dec: «понизить до 1 союзника
-##   но убрать потолок»): every module's shot of the drum (not a misfire) calls
-##   `count` resident (WatchResident) by the hero for `sec` s - they add up: those
-##   standing keep their own time and strength, no cap on how many, each a place
-##   of its own of RESIDENT_PLACES (place_side); the call's sound no oftener than
-##   `call_sound_every`; a blow of
-##   `damage` each `hit_every` s at the nearest enemy, never the hero - × the
-##   modules' damage, the fists', a crit by his chance and the strength of the
-##   shot that called it, `most` times at most (resident_scale); gone at a door;
-## - «Сцепка» (the Brigade's): no oftener than once in `every` s his dash throws a
-##   chain on up to `targets` enemies in the lane `length` x `width` along it from
-##   where it began (the nearest first; none there: no chain, no pause), pulled
-##   to their middle - after `hit_sec` each takes `damage` × the fists' damage, a
-##   crit by his chance, and is stunned `stun` s;
-## - «Перекур» (the Brigade's): in a fight, `quiet` seconds with no damage taken
-##   (§8щ.6: hitting allowed) and the hero heals `heal` a second - `rest_most` of
-##   his most health from a rest to a rest (DrumController.rested: a rest, the
-##   stairs, the rest before a boss; a door gives none of it back);
-## - «Встречный план» (the Brigade's): every enemy switched off adds `per_kill`
-##   to the plan (to 100); full, the next module's shot costs no cooldown and
-##   hurts `scale` times (ModuleEffects.next_scale), the plan back to 0.
-## The record (§8яф.11): Events.trophy_worked - each time one goes off, each
-## point «Перекур» heals; its blows are known by their tag (or HitInfo.trophy).
+## - «Термоконтур» (the Trio's cook's; the branch: the crit): every crit of the
+##   hero's (Events.player_crit: a punch, a strike out of a dash, the strong
+##   strike - never a resident's) leaves boiling water under the one it hit - a
+##   puddle of `radius` for `sec` (WaterPuddle.burns_enemies, steam, no red) that
+##   burns each enemy in it, over its whole time, `share` of that blow's damage
+##   (HitInfo.amount: all the blow carried is in it already, the hero's damage
+##   scale too - not laid twice); never the hero. A crit on two: two puddles.
+##   While it sits in its slot the fists' crit chance is `crit` higher (the
+##   author: «свой шанс крита … может +5%»), added as «Глазомер» adds its own;
+## - «Таран-привод» (her cleaner's; the strong strike): every strong strike,
+##   charged or not, goes as a sweep (Strike.sweep_of) - `arc_deg` and `reach`.
+##   Those the strike's own arc and reach take get the blow whole, as without the
+##   trophy; the others in the sweep `far` of it and its whole push, marked the
+##   trophy's (HitInfo.trophy). Its floor wet `wet_sec` (WetFloor: a push over it
+##   slides half as far again, `wet_friction`);
+## - «Код вахты» (her watchwoman's; the shot): every module's shot of the drum
+##   (not a misfire) calls `count` resident (WatchResident) by the hero for `sec`
+##   s - they add up: those standing keep their own time and strength, no cap on
+##   how many, each a place of its own of RESIDENT_PLACES (place_side); the
+##   call's sound no oftener than `call_sound_every`; a blow of `damage` each
+##   `hit_every` s at the nearest enemy, never the hero - × the modules' damage,
+##   the fists', a crit by his chance and the strength of the shot that called
+##   it, `most` times at most (resident_scale); gone at a door;
+## - «Сцепка» (the Brigade's; the dash): while he dashes, every enemy his body
+##   touches (within `reach` of the two bodies, as «Туполин» strikes) is coupled
+##   for `sec` s - a new dash through it: `sec` again. While two or more are
+##   coupled, `share` of every blow of the hero's on one of them (any: fists, a
+##   shot, a puddle, a resident) is dealt among the other coupled ones in equal
+##   parts - no push, no crit, never shared on (its tag COUPLING). Links of the
+##   chain are seen between the coupled;
+## - «Встречный план» (the Brigade's; a kill by a shot): an enemy whose last blow
+##   was a module's of the drum, its repeat («Дублёр», «Рикошет») or a resident's
+##   (by_shot) adds `per_kill` to the plan - the fists, puddles, hazards, walls
+##   and their own add nothing. The plan has no top: at 100 and over a module's
+##   shot costs no cooldown, hurts `scale` times (ModuleEffects.next_scale) and
+##   takes 100 off it;
+## - «Перекур» (the Brigade's; getting away): a hit that took his health owes him
+##   `back` of what it took (not the armour's part) for `window` s - once, inside
+##   them, the fight goes on (live enemies in the room) and none of them stands
+##   within `away` m of him, he heals it; else it is lost. In a fight only (the
+##   author, 14 Dec: «как только бой закончился хил не работает»): the last enemy's
+##   death gives nothing back, and what is still owed as the room is cleared is
+##   lost. Each hit its own time and share; no store, no rate.
+## The record (§8яф.11, §8яф.17): Events.trophy_worked - PROC each time one goes
+## off (a puddle, a sweep, a call, an enemy coupled, a plan's shot, a hit given
+## back), HEALED the health «Перекур» gave back, LOST a hit of its that ran out;
+## its blows are known by their tag (or HitInfo.trophy).
 class_name Trophies
 extends Node
 
-## The plan changed (0..100); -1: no «Встречный план» in the slots.
+## The plan changed (0 and up, no top); -1: no «Встречный план» in the slots.
 signal plan_changed(plan: float)
+## «Сцепка» (for its look): `enemy` coupled for `seconds` - a new one, or one held
+## already whose time began again (coupled() and coupled_left() say them all).
+signal coupled_one(enemy: Node3D, seconds: float)
+## «Сцепка» (for its look): a blow on the coupled `from` was shared - `each` of
+## damage to every one of `to` (the other coupled ones it landed on).
+signal shared(from: Node3D, to: Array[Node3D], each: float)
 
 const GROUP := &"trophies"
 const TUNING: Dictionary[StringName, float] = {
-	&"trophy/thermo_loop/every": 4.0,
-	&"trophy/thermo_loop/radius": 2.0,
+	## §8яф.13: a crit's puddle burns each one in it this share of the crit's blow, over its `sec`.
+	&"trophy/thermo_loop/share": 0.3,
+	&"trophy/thermo_loop/radius": 1.5,
 	&"trophy/thermo_loop/sec": 3.0,
-	&"trophy/thermo_loop/dps": 8.0,
-	## §8яф.7: the sweep no oftener than this (s), the blow's damage in it times `scale`.
-	&"trophy/ram/every": 4.0,
-	&"trophy/ram/scale": 1.5,
+	## The author, 14 Dec («свой шанс крита … главное не переборщить, может +5%»): the
+	## fists' crit chance this much higher while the trophy sits in its slot.
+	&"trophy/thermo_loop/crit": 0.05,
+	## §8яф.13: the sweep's blow on those the strike's own arc would not reach - this share of it.
+	&"trophy/ram/far": 0.5,
 	&"trophy/ram/arc_deg": 140.0,
 	&"trophy/ram/reach": 4.0,
 	&"trophy/ram/wet_sec": 5.0,
@@ -73,18 +97,16 @@ const TUNING: Dictionary[StringName, float] = {
 	## Task 55 (the lead: a call's sound on every shot of a fast drum): the call sounds
 	## no oftener than this (s); the residents come on every shot all the same.
 	&"trophy/watch_code/call_sound_every": 1.5,
-	## §8яф.7: the chain no oftener than this (s).
-	&"trophy/coupling/every": 6.0,
-	&"trophy/coupling/targets": 3.0,
-	&"trophy/coupling/length": 9.0,
-	&"trophy/coupling/width": 3.0,
-	&"trophy/coupling/hit_sec": 0.3,
-	&"trophy/coupling/damage": 15.0,
-	&"trophy/coupling/stun": 1.0,
-	&"trophy/smoke_break/quiet": 2.0,
-	&"trophy/smoke_break/heal": 3.0,
-	## §8яф.7: healed from a rest to a rest - this share of his most health at most.
-	&"trophy/smoke_break/rest_most": 0.2,
+	## §8яф.13: coupled this long (s); this share of a blow on a coupled one among the
+	## others; his dash touches a body within this of the two bodies (m; «Туполин»'s).
+	&"trophy/coupling/sec": 4.0,
+	&"trophy/coupling/share": 0.25,
+	&"trophy/coupling/reach": 0.5,
+	## §8яф.13: this share of the health a hit took comes back - once, within `window`
+	## s of it, no enemy is left within `away` m of him.
+	&"trophy/smoke_break/back": 0.25,
+	&"trophy/smoke_break/window": 4.0,
+	&"trophy/smoke_break/away": 4.0,
 	&"trophy/counter_plan/per_kill": 10.0,
 	&"trophy/counter_plan/scale": 2.0,
 }
@@ -95,20 +117,21 @@ const WATCH_CODE := &"watch_code"
 const COUPLING := &"coupling"
 const COUNTER_PLAN := &"counter_plan"
 const SMOKE_BREAK := &"smoke_break"
-## What Events.trophy_worked says of a trophy: it went off; it healed.
+## What Events.trophy_worked says of a trophy: it went off; it healed; a hit
+## «Перекур» owed him ran out unpaid.
 const PROC := &"proc"
 const HEALED := &"healed"
-## The plan's full.
+const LOST := &"lost"
+## A plan's shot costs this much of the plan.
 const PLAN_FULL := 100.0
-## «Термоконтур»'s puddle burns this often (its dps in steps).
+## «Термоконтур»'s puddle burns this often (its share of the blow in steps).
 const THERMO_TICK := 0.5
-## «Сцепка»: the pull no faster than this; its chain seen this long, this thick.
-const COUPLING_PULL_MOST := 20.0
-const CHAIN_SEC := 0.4
-## The lead's look of «Сцепка»'s chain (task 23): thick enough to read from the
-## camera (the Brigade's links are 0.22 across), a glow round it pulsing while it
-## pulls (GLOW_HZ; §8яд.5в: steel and a cold white sheen, no teal), the links
-## following the ones it holds.
+## «Термоконтур»'s modifier of the crit's chance: this and the node's id (one a node).
+const CRIT_SOURCE := "trophy_thermo:%d"
+## The lead's look of «Сцепка»'s chain (task 23), kept for the links between the
+## coupled: thick enough to read from the camera (the Brigade's links are 0.22
+## across), a glow round each pulsing (GLOW_HZ; §8яд.5в: steel and a cold white
+## sheen, no teal).
 const CHAIN_THICK := 0.16
 const CHAIN_GLOW := 0.36
 ## §8яд.5в: the cold white sheen stronger than the teal's was (0.3) - the steel reads by it.
@@ -123,34 +146,37 @@ var _controller: DrumController
 var _effects: ModuleEffects
 var _player: Node3D
 var _health: Health
-var _fists: Fists
 var _strike: Strike
-## «Перекур»: seconds since the last damage taken; healed since the last rest;
-## the heal's part not given yet (whole points only).
-var _quiet: float = 0.0
-var _smoked: float = 0.0
-var _smoke_part: float = 0.0
-## «Встречный план»: 0..100.
+## «Перекур»: what the hits still owe him [{"amount", "left"}].
+var _owed: Array[Dictionary] = []
+## «Встречный план»: 0 and up.
 var _plan: float = 0.0
-## «Термоконтур»: the swings that hit, counted; a hit of the swing now resolving was a crit.
-var _hits: int = 0
-var _swing_crit: bool = false
-## §8яф.7: seconds till «Таран-привод»'s next sweep, till «Сцепка»'s next chain.
-var _ram_left: float = 0.0
-var _coupling_left: float = 0.0
+## «Термоконтур»: what it adds to the crit's chance now (its modifier's value; 0 none).
+var _crit_added: float = 0.0
 ## «Код вахты»: the residents called this run (their names, their places by turn);
 ## seconds till a call may sound again.
 var _called: int = 0
 var _call_sound_left: float = 0.0
-## «Сцепка»: the chains pulling now [{"targets", "left", "middle"}]; the links seen [{"node", "left"}].
-var _pulls: Array[Dictionary] = []
-var _links: Array[Dictionary] = []
+## «Сцепка»: the coupled [{"id" (the enemy's instance id), "left"}], the oldest
+## first; whom the dash under way has touched already (instance id -> true); its
+## blow being shared now (no blow of the sharing is shared on); the links seen,
+## their glow (one for all: it pulses) and its age.
+var _held: Array[Dictionary] = []
+var _touched: Dictionary[int, bool] = {}
+var _sharing: bool = false
+var _links: Array[MeshInstance3D] = []
+var _link_glow: StandardMaterial3D
+var _link_age: float = 0.0
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
 	for key: StringName in TUNING:
 		tune(key)
+
+
+func _exit_tree() -> void:
+	Tuning.remove_modifiers(_crit_source())
 
 
 func _physics_process(delta: float) -> void:
@@ -162,16 +188,11 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	_controller = controller
 	_effects = effects
 	_player = player
-	_fists = player.get_node_or_null(^"WeaponMount/Fists") as Fists if player != null else null
 	_strike = player.get_node_or_null(^"WeaponMount/Strike") as Strike if player != null else null
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if controller != null:
 		controller.started.connect(_on_run_started)
 		controller.module_cast.connect(_on_module_cast)
-		controller.rested.connect(_on_rest)
-	if _fists != null:
-		_fists.hit_landed.connect(_on_fist_landed)
-		_fists.swing_resolved.connect(_on_swing_resolved)
 	if _strike != null:
 		_strike.sweep_of = _ram_sweep
 		_strike.sweeping.connect(_on_sweeping)
@@ -179,8 +200,12 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 		_health.damaged.connect(_on_damaged)
 	Events.door_taken.connect(_on_door)
 	Events.enemy_died.connect(_on_enemy_died)
+	Events.enemy_hit.connect(_on_enemy_hit)
+	Events.player_crit.connect(_on_player_crit)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.player_dashed.connect(_on_dashed)
+	Events.room_cleared.connect(_on_room_cleared)
+	Events.trophy_slots_changed.connect(_sync_crit)
 
 
 ## True while the rewards' drum holds the trophy `id` in its boss's slot (§8яф.2).
@@ -192,20 +217,19 @@ func tune(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## Rules §8яф.6 (task 55): slot `index` of `controller`'s drum for the widget -
-## {id (&"" an empty one), boss (whose slot: &"trio", &"brigade"; &"" none yet),
-## locked (the game has no boss of that tier yet), ready (0..1 till its trophy
-## may go off again; 1 with no pause of its own), plan (0..100 «Встречный
-## план»'s, else -1)}. An index outside the slots: an empty locked one.
+## Rules §8яф.6 (task 55) with §8яф.17 (task 56): slot `index` of `controller`'s
+## drum for the widget - {id (&"" an empty one), boss (whose slot: &"trio",
+## &"brigade"; &"" none yet), locked (the game has no boss of that tier yet), ready
+## (1: no trophy has a pause of its own now), plan (0 and up, no top, «Встречный
+## план»'s; else -1)}. An index outside the slots: an empty locked one.
 static func slot_info(controller: DrumController, index: int) -> Dictionary:
 	var slots: Array[StringName] = controller.trophy_slots() if is_instance_valid(controller) else ([] as Array[StringName])
 	var id: StringName = slots[index] if index >= 0 and index < slots.size() else ModuleDb.NONE
 	var boss := ModuleDb.slot_boss(index) if index >= 0 and index < slots.size() else &""
 	var out := {"id": id, "boss": boss, "locked": boss == &"", "ready": 1.0, "plan": -1.0}
 	var trophies := of(controller)
-	if trophies != null and id != ModuleDb.NONE:
-		out["ready"] = trophies.ready_share(id)
-		out["plan"] = trophies.plan() if id == COUNTER_PLAN else -1.0
+	if trophies != null and id == COUNTER_PLAN:
+		out["plan"] = trophies.plan()
 	return out
 
 
@@ -220,30 +244,15 @@ static func of(controller: DrumController) -> Trophies:
 	return null
 
 
-## §8яф.6: 0..1 till trophy `id` may go off again («Таран-привод»'s and «Сцепка»'s
-## pause: 0 as it went off, 1 ready); 1 for one with no pause.
-func ready_share(id: StringName) -> float:
-	match id:
-		RAM_DRIVE:
-			return _share_gone(_ram_left, tune(&"trophy/ram/every"))
-		COUPLING:
-			return _share_gone(_coupling_left, tune(&"trophy/coupling/every"))
-	return 1.0
-
-
-static func _share_gone(left: float, whole: float) -> float:
-	return 1.0 if whole <= 0.0 else clampf(1.0 - left / whole, 0.0, 1.0)
-
-
-## One step of game time: the pauses, «Перекур»'s quiet and its heal, «Сцепка»'s pull.
+## One step of game time: «Термоконтур»'s chance, the call's sound, «Перекур»'s
+## hits owed, «Сцепка»'s coupled and its links.
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
-	_ram_left = maxf(_ram_left - delta, 0.0)
-	_coupling_left = maxf(_coupling_left - delta, 0.0)
+	_sync_crit()
 	_call_sound_left = maxf(_call_sound_left - delta, 0.0)
 	_smoke(delta)
-	_advance_pulls(delta)
+	_advance_coupling(delta)
 
 
 # --- what a trophy's thing inherits (§8яф.8) ---------------------------------------
@@ -285,7 +294,7 @@ static func blow(hero: Node, enemy: Node3D, amount: float, direction: Vector3, k
 
 
 ## §8яф.11 (the record): the trophy whose thing dealt `hit` - by its mark (the
-## sweep's blows are the strong strike's own) or its tag; &"" none.
+## sweep's blows on the far ones are the strong strike's own) or its tag; &"" none.
 static func of_hit(hit: HitInfo) -> StringName:
 	if hit == null:
 		return &""
@@ -296,91 +305,116 @@ static func of_hit(hit: HitInfo) -> StringName:
 
 # --- «Перекур» -------------------------------------------------------------------
 
-## Healed by «Перекур» since the last rest.
-func smoked() -> float:
-	return _smoked
+## What the hits owe him now: the health that comes back if he gets away in time.
+func owed() -> float:
+	var all := 0.0
+	for entry in _owed:
+		all += float(entry["amount"])
+	return all
 
 
-## Seconds of quiet now (no damage taken).
-func quiet() -> float:
-	return _quiet
-
-
-## What «Перекур» may heal from a rest to a rest: `rest_most` of his most health.
-func smoke_most() -> float:
-	return maxf(tune(&"trophy/smoke_break/rest_most"), 0.0) * (_health.max_hp if _health != null else 0.0)
-
-
-func _smoke(delta: float) -> void:
-	var before := _quiet
-	_quiet += delta
-	if not has(SMOKE_BREAK) or _health == null or _health.is_dead():
-		_smoke_part = 0.0
-		return
-	# In a fight only: a break from it (a cleared room asks no break).
+## True while the fight goes on - the room has live enemies (DrumController.combat_active:
+## the director's; this very step too: one alive, past its spawn) - and none of
+## them stands within `away` m of the hero. Never after the last one's death.
+func alone() -> bool:
+	if not is_instance_valid(_player) or not is_instance_valid(_effects):
+		return false
 	if not is_instance_valid(_controller) or not _controller.combat_active:
-		_smoke_part = 0.0
-		return
-	# Task 47.7b (No. 45): the quiet's seconds past - the break begins.
-	if before < tune(&"trophy/smoke_break/quiet") and _quiet >= tune(&"trophy/smoke_break/quiet"):
-		Events.sfx.emit(&"smoke_break", Vector3.INF)
-		Events.trophy_worked.emit(SMOKE_BREAK, PROC, 1.0)
-	# The time past the quiet's seconds heals, none before them.
-	var over := _quiet - maxf(before, tune(&"trophy/smoke_break/quiet"))
-	if over <= 0.0:
-		return
-	var left := smoke_most() - _smoked
-	if left <= 0.0 or _health.hp >= _health.max_hp:
-		return
-	_smoke_part += tune(&"trophy/smoke_break/heal") * over
-	var whole := minf(floorf(_smoke_part), left)
-	if whole < 1.0:
-		return
-	_smoke_part -= whole
-	var hp_before := _health.hp
-	_health.heal(whole)
-	_smoked += _health.hp - hp_before
-	if _health.hp > hp_before:
-		Events.trophy_worked.emit(SMOKE_BREAK, HEALED, _health.hp - hp_before)
+		return false
+	var enemies := _effects.targets()
+	var away := tune(&"trophy/smoke_break/away")
+	for enemy in enemies:
+		if Enemy.flat_distance(enemy.global_position, _player.global_position) < away:
+			return false
+	return not enemies.is_empty()
 
 
-func _on_damaged(_hit: HitInfo) -> void:
-	_quiet = 0.0
+## A hit took his health: `back` of what it took (the armour's part aside) is owed
+## him for `window` s.
+func _on_damaged(hit: HitInfo) -> void:
+	if hit == null or not has(SMOKE_BREAK):
+		return
+	var back := maxf(hit.amount - hit.armor_taken, 0.0) * maxf(tune(&"trophy/smoke_break/back"), 0.0)
+	if back > 0.0:
+		_owed.append({"amount": back, "left": maxf(tune(&"trophy/smoke_break/window"), 0.0)})
 
 
-## A door: the residents stay behind; the quiet begins again. «Перекур»'s store is
-## a rest's to give back, not a door's (§8яф.7).
+## Asked every step while a hit owes him: the fight on and nobody within `away` m
+## (alone(): a dash, a push, a neighbour's death with others still alive - whatever
+## cleared the place) - all owed comes back; a hit whose `window` ran out first is lost.
+func _smoke(delta: float) -> void:
+	if _owed.is_empty():
+		return
+	if not has(SMOKE_BREAK) or _health == null or _health.is_dead():
+		_owed.clear()
+		return
+	if alone():
+		var back := owed()
+		var hits := _owed.size()
+		_owed.clear()
+		var before := _health.hp
+		_health.heal(back)
+		Events.sfx.emit(&"smoke_break", Vector3.INF)  # Task 47.7b, No. 45.
+		for i in hits:
+			Events.trophy_worked.emit(SMOKE_BREAK, PROC, 1.0)
+		if _health.hp > before:
+			Events.trophy_worked.emit(SMOKE_BREAK, HEALED, _health.hp - before)
+		return
+	for index in range(_owed.size() - 1, -1, -1):
+		_owed[index]["left"] = float(_owed[index]["left"]) - delta
+		if float(_owed[index]["left"]) <= 0.0:
+			_owed.remove_at(index)
+			Events.trophy_worked.emit(SMOKE_BREAK, LOST, 1.0)
+
+
+## A door: the residents stay behind, the coupled too; what the last room's hits
+## owed him is gone with it.
 func _on_door(_kind: StringName) -> void:
 	_dismiss()
-	_smoke_part = 0.0
-	_quiet = 0.0
+	_owed.clear()
+	_uncouple()
 
 
-## A rest (a rest room, the stairs, the rest before a boss): «Перекур»'s store whole again.
-func _on_rest() -> void:
-	_smoked = 0.0
-	_smoke_part = 0.0
+## The room is cleared - the fight is over: what the hits still owed him is lost
+## (the author: «как только бой закончился хил не работает»).
+func _on_room_cleared() -> void:
+	for i in _owed.size():
+		Events.trophy_worked.emit(SMOKE_BREAK, LOST, 1.0)
+	_owed.clear()
 
 
 # --- «Встречный план» -----------------------------------------------------------
 
-## The plan (0..100); -1 while no slot holds «Встречный план».
+## The plan (0 and up: it has no top); -1 while no slot holds «Встречный план».
 func plan() -> float:
 	return _plan if has(COUNTER_PLAN) else -1.0
 
 
-func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
-	if not has(COUNTER_PLAN):
+## §8яф.14: true for a last blow that fills the plan - a module's of the drum, its
+## repeat («Дублёр» casts the module again; «Рикошет»'s own tag) or a resident's
+## of «Код вахты». Not the fists, the strong strike, a puddle, a passive's, a
+## hazard's, a wall's, another enemy's.
+static func by_shot(hit: HitInfo) -> bool:
+	if hit == null or hit.kind != HitInfo.KIND_DRUM:
+		return false
+	if hit.tag == WATCH_CODE or hit.tag == ShooterEffects.RICOCHET_TAG:
+		return true
+	return ShooterEffects.is_module_tag(hit.tag) and not ModuleDb.is_trophy(hit.tag)
+
+
+func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
+	if not has(COUNTER_PLAN) or not by_shot(hit):
 		return
 	var was := _plan
-	_plan = minf(_plan + tune(&"trophy/counter_plan/per_kill"), PLAN_FULL)
-	if was < PLAN_FULL and _plan >= PLAN_FULL:
+	_plan += maxf(tune(&"trophy/counter_plan/per_kill"), 0.0)
+	# Another shot of the plan's is there (a hundred passed).
+	if floorf((_plan + 0.001) / PLAN_FULL) > floorf((was + 0.001) / PLAN_FULL):
 		Events.sfx.emit(&"plan_full", Vector3.INF)  # Task 47.7b, No. 44.
 	plan_changed.emit(_plan)
 
 
-## The shot (before its module goes off): the plan full - no cooldown, the
-## module `scale` times as strong; the plan back to 0.
+## The shot (before its module goes off): the plan at 100 or over - no cooldown,
+## the module `scale` times as strong; 100 off the plan, the rest kept.
 func _on_drum_fired(result: Dictionary) -> void:
 	if not has(COUNTER_PLAN) or _plan < PLAN_FULL - 0.001:
 		return
@@ -390,7 +424,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 		_effects.next_scale = maxf(tune(&"trophy/counter_plan/scale"), 0.0)
 	if is_instance_valid(_controller):
 		_controller.cut_cooldown(_controller.cooldown_left(), 0.0)
-	_plan = 0.0
+	_plan = maxf(_plan - PLAN_FULL, 0.0)
 	Events.trophy_worked.emit(COUNTER_PLAN, PROC, 1.0)
 	plan_changed.emit(_plan)
 
@@ -398,45 +432,53 @@ func _on_drum_fired(result: Dictionary) -> void:
 func _on_run_started() -> void:
 	_dismiss()
 	_called = 0
-	_hits = 0
-	_swing_crit = false
-	_pulls.clear()
-	_ram_left = 0.0
-	_coupling_left = 0.0
 	_call_sound_left = 0.0
-	_quiet = 0.0
-	_smoked = 0.0
-	_smoke_part = 0.0
+	_owed.clear()
+	_uncouple()
 	_plan = 0.0
+	_sync_crit()
 	plan_changed.emit(plan())
 
 
 # --- «Термоконтур» ---------------------------------------------------------------
 
-## A hit of the swing now resolving landed (before swing_resolved): a crit is remembered.
-func _on_fist_landed(_hurtbox: Hurtbox, hit: HitInfo) -> void:
-	if hit != null and hit.crit:
-		_swing_crit = true
+func _crit_source() -> StringName:
+	return StringName(CRIT_SOURCE % get_instance_id())
 
 
-func _on_swing_resolved(hits: int, _kills: int) -> void:
-	var crit := _swing_crit
-	_swing_crit = false
-	if hits > 0 and has(THERMO_LOOP):
-		_hits += 1
-		if _hits % maxi(roundi(tune(&"trophy/thermo_loop/every")), 1) == 0:
-			_splash(maxf(Crit.tuned(&"crit/mult"), 1.0) if crit else 1.0)
-
-
-## Boiling water round the hero: a puddle burning the enemies in it with the
-## strength of the fist that splashed it (its scale now, `crit` its crit's).
-func _splash(crit: float = 1.0) -> void:
-	if not is_instance_valid(_player):
+## While «Термоконтур» sits in its slot the fists' crit chance is `crit` higher: a
+## modifier on `crit/chance`, added to it as «Глазомер»'s and «Прицел»'s are.
+func _sync_crit() -> void:
+	var want := maxf(tune(&"trophy/thermo_loop/crit"), 0.0) if has(THERMO_LOOP) else 0.0
+	if is_equal_approx(want, _crit_added):
 		return
-	var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
+	Tuning.remove_modifiers(_crit_source())
+	_crit_added = want
+	if want > 0.0:
+		Tuning.add_modifier(_crit_source(), &"crit/chance", Tuning.Op.ADD, want)
+
+
+## A crit of the hero's landed on `enemy` (Crit: never a resident's, never a
+## puddle's own burn): boiling water under it.
+func _on_player_crit(enemy: Node3D, hit: HitInfo) -> void:
+	if hit == null or not is_instance_valid(enemy) or not has(THERMO_LOOP):
+		return
+	_splash(Enemy.flat(enemy.global_position), hit.amount)
+
+
+## Boiling water at `at`: a puddle burning each enemy in it, over its whole time,
+## `share` of the blow of `amount` that splashed it. The puddle strikes through
+## PlayerDamage, the blow's amount has the hero's damage scale in it already - it
+## is taken out here, not laid twice.
+func _splash(at: Vector3, amount: float) -> void:
+	var sec := tune(&"trophy/thermo_loop/sec")
+	var scale := PlayerDamage.scale()
+	if amount <= 0.0 or sec <= 0.0 or scale <= 0.0:
+		return
+	var tick := maxf(tune(&"trophy/thermo_loop/share"), 0.0) * amount * minf(THERMO_TICK / sec, 1.0) / scale
 	Events.sfx.emit(&"thermo_splash", at)  # Task 47.7b, No. 42.
-	var puddle := WaterPuddle.new().setup(_player, at, tune(&"trophy/thermo_loop/radius"), tune(&"trophy/thermo_loop/sec"))
-	puddle.burns_enemies(tune(&"trophy/thermo_loop/dps") * THERMO_TICK * fist_scale() * crit, THERMO_TICK, THERMO_LOOP)
+	var puddle := WaterPuddle.new().setup(_player, at, tune(&"trophy/thermo_loop/radius"), sec)
+	puddle.burns_enemies(tick, THERMO_TICK, THERMO_LOOP)
 	_room().add_child(puddle)
 	Events.trophy_worked.emit(THERMO_LOOP, PROC, 1.0)
 
@@ -452,17 +494,16 @@ func _room() -> Node:
 # --- «Таран-привод» ----------------------------------------------------------------
 
 ## Strike.sweep_of, asked as a windup begins: the sweep its blow goes as - {} with
-## no «Таран-привод» in the slots or its pause still on.
+## no «Таран-привод» in the slots. Every strong strike: no pause of its own.
 func _ram_sweep() -> Dictionary:
-	if not has(RAM_DRIVE) or _ram_left > 0.0:
+	if not has(RAM_DRIVE):
 		return {}
-	return {"reach": tune(&"trophy/ram/reach"), "arc_deg": tune(&"trophy/ram/arc_deg"), "scale": tune(&"trophy/ram/scale"), "trophy": RAM_DRIVE}
+	return {"reach": tune(&"trophy/ram/reach"), "arc_deg": tune(&"trophy/ram/arc_deg"), "far": tune(&"trophy/ram/far"), "trophy": RAM_DRIVE}
 
 
-## The sweep comes out along `aim` (before its hits): the pause begins, its floor
-## wet, its look (§8яб.8 with §8яд.5в: a wide grey-white wet sheen, splashes, mist).
+## The sweep comes out along `aim` (before its hits): its floor wet, its look
+## (§8яб.8 with §8яд.5в: a wide grey-white wet sheen, splashes, mist).
 func _on_sweeping(aim: Vector3) -> void:
-	_ram_left = maxf(tune(&"trophy/ram/every"), 0.0)
 	if not is_instance_valid(_player):
 		return
 	var centre := Enemy.flat(_player.global_position)
@@ -478,175 +519,175 @@ func _on_sweeping(aim: Vector3) -> void:
 
 # --- «Сцепка» ----------------------------------------------------------------------
 
-## His dash begins: «Сцепка»'s chain along it from where he stands - with its
-## pause over and somebody in the lane (else no chain, the pause not begun).
-func _on_dashed() -> void:
-	if not has(COUPLING) or _coupling_left > 0.0 or not is_instance_valid(_player):
-		return
-	var way := Vector3.FORWARD
-	if _player.has_method(&"dash_direction"):
-		var dash: Vector3 = _player.call(&"dash_direction")
-		dash.y = 0.0
-		if dash.length() > 0.01:
-			way = dash.normalized()
-	if _couple(Enemy.flat(_player.global_position), way):
-		_coupling_left = maxf(tune(&"trophy/coupling/every"), 0.0)
-		Events.sfx.emit(&"coupling_shot", Enemy.flat(_player.global_position))
-		Events.trophy_worked.emit(COUPLING, PROC, 1.0)
-
-
-## «Сцепка»: the enemies in the lane from `here` along `aim` (the nearest first,
-## `targets` at most) pulled to their middle; its chain from the hero through
-## them. False - nothing thrown - with nobody in the lane.
-func _couple(here: Vector3, aim: Vector3) -> bool:
-	var targets := coupled(here, aim)
-	if targets.is_empty():
+## True when the hero's body touches `enemy`'s in a dash: their middles within
+## the two bodies and `reach` (flat) - as «Туполин» strikes (DashUpgrades).
+static func dash_touches(hero: Node3D, enemy: Node3D, reach: float) -> bool:
+	if not is_instance_valid(hero) or not is_instance_valid(enemy):
 		return false
-	var points: Array[Vector3] = [here]
-	# What each point is on: the hero, the ones it holds (the links follow them).
-	var ends: Array = [_player]
-	var middle := Vector3.ZERO
-	for enemy in targets:
-		middle += Enemy.flat(enemy.global_position)
-		points.append(Enemy.flat(enemy.global_position))
-		ends.append(enemy)
-	middle /= float(targets.size())
-	for enemy in targets:
-		var to := middle - Enemy.flat(enemy.global_position)
-		if to.length() < 0.05 or not enemy.has_method(&"apply_knockback"):
-			continue
-		# Fast enough to reach the middle as the push wears off: v² = 2·f·d.
-		var friction := (enemy as Enemy).tune(&"enemy/knockback_friction") if enemy is Enemy else 20.0
-		var speed := minf(sqrt(2.0 * maxf(friction, 1.0) * to.length()), COUPLING_PULL_MOST)
-		enemy.call(&"apply_knockback", to.normalized() * speed)
-	_pulls.append({"targets": targets, "left": tune(&"trophy/coupling/hit_sec"), "middle": middle})
-	_chain(points, ends, maxf(CHAIN_SEC, tune(&"trophy/coupling/hit_sec")))
-	return true
+	var body := (enemy as Enemy).body_radius if enemy is Enemy else Player.BODY_RADIUS
+	return Enemy.flat_distance(hero.global_position, enemy.global_position) <= body + Player.BODY_RADIUS + reach
 
 
-## «Сцепка»: whom its chain from `here` along `aim` takes - the enemies in the lane
-## `length` x `width` ahead, the nearest first, `targets` at most.
-func coupled(here: Vector3, aim: Vector3) -> Array[Node3D]:
-	var lane: Array = []
-	var targets: Array[Node3D] = []
+## The enemies coupled now (alive, in the room), the oldest first.
+func coupled() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for entry in _held:
+		var enemy := _coupled_node(int(entry["id"]))
+		if enemy != null:
+			out.append(enemy)
+	return out
+
+
+## Seconds `enemy` stays coupled (0: it is not).
+func coupled_left(enemy: Node3D) -> float:
+	for entry in _held:
+		if is_instance_valid(enemy) and int(entry["id"]) == enemy.get_instance_id():
+			return maxf(float(entry["left"]), 0.0)
+	return 0.0
+
+
+## The coupled one of instance `id` still there to hold: alive and in the tree; null gone.
+static func _coupled_node(id: int) -> Node3D:
+	var enemy := instance_from_id(id) as Node3D
+	if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or not enemy.is_inside_tree():
+		return null
+	var health := enemy.get_node_or_null(^"Health") as Health
+	return null if health != null and health.is_dead() else enemy
+
+
+## The coupled ones' time; his dash under way couples those his body touches; the links.
+func _advance_coupling(delta: float) -> void:
+	if not has(COUPLING):
+		if not _held.is_empty() or not _links.is_empty():
+			_uncouple()
+		_touched.clear()
+		return
+	for index in range(_held.size() - 1, -1, -1):
+		_held[index]["left"] = float(_held[index]["left"]) - delta
+		if float(_held[index]["left"]) <= 0.0 or _coupled_node(int(_held[index]["id"])) == null:
+			_held.remove_at(index)
+	if is_instance_valid(_player) and _player.has_method(&"is_dashing") and _player.call(&"is_dashing"):
+		_couple_touched()
+	else:
+		_touched.clear()
+	_link_age += delta
+	_show_links()
+
+
+## A dash begins: whom the last one touched may be touched - coupled `sec` - again.
+func _on_dashed() -> void:
+	_touched.clear()
+
+
+## His dash under way: every enemy his body touches, not yet touched in this dash,
+## coupled `sec` (one coupled already: `sec` again). The chain's sound once a dash.
+func _couple_touched() -> void:
 	if not is_instance_valid(_effects):
-		return targets
+		return
+	var reach := tune(&"trophy/coupling/reach")
 	for enemy in _effects.targets():
-		var offset := Enemy.flat(enemy.global_position) - here
-		var along := offset.dot(aim)
-		var aside := (offset - aim * along).length()
-		if along > 0.0 and along <= tune(&"trophy/coupling/length") and aside <= tune(&"trophy/coupling/width") * 0.5:
-			lane.append([along, enemy])
-	lane.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
-	for entry: Array in lane.slice(0, maxi(roundi(tune(&"trophy/coupling/targets")), 1)):
-		targets.append(entry[1] as Node3D)
-	return targets
-
-
-## The pulls come together: each hit - the fists' damage and a crit by his chance,
-## as the blow lands (§8яф.8) - and stunned.
-func _advance_pulls(delta: float) -> void:
-	for index in range(_pulls.size() - 1, -1, -1):
-		var pull := _pulls[index]
-		pull["left"] = float(pull["left"]) - delta
-		if float(pull["left"]) > 0.0:
+		var id := enemy.get_instance_id()
+		if _touched.has(id) or not dash_touches(_player, enemy, reach):
 			continue
-		_pulls.remove_at(index)
-		if not is_instance_valid(_effects):
-			continue
-		var alive := _effects.targets()
-		# Untyped: one killed since the throw is a freed instance, and a typed
-		# loop variable refuses it before is_instance_valid could ask.
-		for target: Variant in pull["targets"]:
-			if not is_instance_valid(target):
-				continue
-			var enemy := target as Node3D
-			if enemy == null or not alive.has(enemy):
-				continue
-			var middle: Vector3 = pull["middle"]
-			var way := middle - Enemy.flat(enemy.global_position)
-			var crit := crit_roll()
-			blow(_player, enemy, tune(&"trophy/coupling/damage") * fist_scale() * crit, way.normalized() if way.length() > 0.05 else Vector3.FORWARD, 0.0, COUPLING, crit)
-			if is_instance_valid(enemy) and enemy.has_method(&"stun"):
-				enemy.call(&"stun", tune(&"trophy/coupling/stun"))
-	for index in range(_links.size() - 1, -1, -1):
-		var link := _links[index]
-		link["left"] = float(link["left"]) - delta
-		link["age"] = float(link["age"]) + delta
-		var node: Variant = link["node"]
-		if float(link["left"]) <= 0.0:
-			if is_instance_valid(node):
-				(node as Node).queue_free()
-			_links.remove_at(index)
-			continue
-		if is_instance_valid(node):
-			_place_link(link)
+		if _touched.is_empty():
+			Events.sfx.emit(&"coupling_shot", Enemy.flat(_player.global_position))
+		_touched[id] = true
+		var sec := maxf(tune(&"trophy/coupling/sec"), 0.0)
+		var known := false
+		for entry in _held:
+			if int(entry["id"]) == id:
+				entry["left"] = sec
+				known = true
+		if not known:
+			_held.append({"id": id, "left": sec})
+		Events.trophy_worked.emit(COUPLING, PROC, 1.0)
+		coupled_one.emit(enemy, sec)
 
 
-## A link between its two ends now (an end gone: where it was), its glow pulsing.
-func _place_link(link: Dictionary) -> void:
-	var node := link["node"] as MeshInstance3D
-	for side: String in ["from", "to"]:
-		var end: Variant = link[side + "_node"]
-		if is_instance_valid(end) and end is Node3D:
-			link[side] = Enemy.flat((end as Node3D).global_position) + Vector3.UP * BrigadeChain.HAND_HEIGHT
-	var from: Vector3 = link["from"]
-	var to: Vector3 = link["to"]
-	var length := maxf(from.distance_to(to), 0.05)
-	var up := Vector3.UP if absf((to - from).normalized().dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
-	node.global_transform = Transform3D(Basis.looking_at(to - from if length > 0.05 else Vector3.FORWARD, up).scaled_local(Vector3(1.0, 1.0, length)), (from + to) * 0.5)
-	var glow := link["glow"] as StandardMaterial3D
-	glow.albedo_color.a = GLOW_ALPHA * (0.65 + 0.35 * sin(float(link["age"]) * TAU * GLOW_HZ))
+## A blow landed on an enemy: the hero's on a coupled one - `share` of it among the
+## other coupled ones in equal parts, as his blow with no push and no crit; what
+## is shared is never shared on (its tag, and _sharing while it is dealt).
+func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+	if _sharing or hit == null or hit.tag == COUPLING or _held.size() < 2 or not has(COUPLING):
+		return
+	if not is_instance_valid(_player) or hit.source != _player:
+		return
+	var others := coupled()
+	if not others.has(enemy):
+		return
+	others.erase(enemy)
+	var each := maxf(tune(&"trophy/coupling/share"), 0.0) * hit.amount / float(maxi(others.size(), 1))
+	if others.is_empty() or each <= 0.0:
+		return
+	_sharing = true
+	var took: Array[Node3D] = []
+	for other in others:
+		var hurtbox := other.get_node_or_null(^"Hurtbox") as Hurtbox
+		# The blow's amount has the hero's damage scale in it: not laid twice.
+		if hurtbox != null and hurtbox.take_hit(HitInfo.make(each, HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, COUPLING)):
+			took.append(other)
+	_sharing = false
+	if not took.is_empty():
+		shared.emit(enemy, took, each)
 
 
-## The chain: links from point to point at the hands' height, `seconds` (the
-## pull's) - under the hero's effects, not the room; thick, a glow round each
-## (its own material: it pulses), following the hero and the ones held (`ends`:
-## a node or null per point). §8яд.5в (task 25, the author: no hero's teal in
-## the chambers' effects): steel (ChamberFx's), its glow a cold white sheen.
-func _chain(points: Array[Vector3], ends: Array = [], seconds: float = CHAIN_SEC) -> void:
-	var material := ChamberFx._steel_material()
-	for index in range(1, points.size()):
-		var from := points[index - 1] + Vector3.UP * BrigadeChain.HAND_HEIGHT
-		var to := points[index] + Vector3.UP * BrigadeChain.HAND_HEIGHT
-		if from.distance_to(to) < 0.05:
-			continue
-		# A unit long, stretched to its length (it follows the ones held).
-		var box := BoxMesh.new()
-		box.size = Vector3(CHAIN_THICK, CHAIN_THICK, 1.0)
-		box.material = material
-		var link := MeshInstance3D.new()
-		link.name = "Coupling%d" % index
-		link.mesh = box
-		link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		link.top_level = true
-		link.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		var glow := StandardMaterial3D.new()
-		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		glow.albedo_color = Color(ChamberFx.STATIC, GLOW_ALPHA)
-		var halo := BoxMesh.new()
-		halo.size = Vector3(CHAIN_GLOW, CHAIN_GLOW, 1.0)
-		halo.material = glow
-		var around := MeshInstance3D.new()
-		around.name = "Glow"
-		around.mesh = halo
-		around.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		link.add_child(around)
-		var holder: Node = _effects if is_instance_valid(_effects) else _room()
-		holder.add_child(link)
-		var entry := {
-			"node": link, "left": seconds, "age": 0.0, "glow": glow, "from": from, "to": to,
-			"from_node": ends[index - 1] if index - 1 < ends.size() else null,
-			"to_node": ends[index] if index < ends.size() else null,
-		}
-		_place_link(entry)
-		_links.append(entry)
+## Nobody coupled, no link (a door, a new run, the trophy gone).
+func _uncouple() -> void:
+	_held.clear()
+	_touched.clear()
+	_show_links()
 
 
-## The chains pulling now (tests).
-func pulls() -> int:
-	return _pulls.size()
+## The links: one between each coupled one and the next (none for one alone), at
+## the hands' height, following them - under the hero's effects, not the room;
+## thick, a glow round each (§8яд.5в, task 25: steel, a cold white sheen, no teal).
+func _show_links() -> void:
+	var ends := coupled()
+	var wanted := maxi(ends.size() - 1, 0)
+	while _links.size() > wanted:
+		var spare: MeshInstance3D = _links.pop_back()
+		if is_instance_valid(spare):
+			spare.queue_free()
+	if wanted == 0 or not is_inside_tree():
+		return
+	if _link_glow == null:
+		_link_glow = StandardMaterial3D.new()
+		_link_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_link_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_link_glow.albedo_color = Color(ChamberFx.STATIC, GLOW_ALPHA * (0.65 + 0.35 * sin(_link_age * TAU * GLOW_HZ)))
+	while _links.size() < wanted:
+		_links.append(_link(_links.size() + 1))
+	for index in wanted:
+		var from := Enemy.flat(ends[index].global_position) + Vector3.UP * BrigadeChain.HAND_HEIGHT
+		var to := Enemy.flat(ends[index + 1].global_position) + Vector3.UP * BrigadeChain.HAND_HEIGHT
+		var length := maxf(from.distance_to(to), 0.05)
+		var way := to - from if from.distance_to(to) > 0.05 else Vector3.FORWARD
+		if is_instance_valid(_links[index]):
+			_links[index].global_transform = Transform3D(Basis.looking_at(way, Vector3.UP).scaled_local(Vector3(1.0, 1.0, length)), (from + to) * 0.5)
+
+
+## A link of the chain: a unit long (stretched between its two), its glow round it.
+func _link(number: int) -> MeshInstance3D:
+	var box := BoxMesh.new()
+	box.size = Vector3(CHAIN_THICK, CHAIN_THICK, 1.0)
+	box.material = ChamberFx._steel_material()
+	var link := MeshInstance3D.new()
+	link.name = "Coupling%d" % number
+	link.mesh = box
+	link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	link.top_level = true
+	link.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var halo := BoxMesh.new()
+	halo.size = Vector3(CHAIN_GLOW, CHAIN_GLOW, 1.0)
+	halo.material = _link_glow
+	var around := MeshInstance3D.new()
+	around.name = "Glow"
+	around.mesh = halo
+	around.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	link.add_child(around)
+	var holder: Node = _effects if is_instance_valid(_effects) else _room()
+	holder.add_child(link)
+	return link
 
 
 # --- «Код вахты» ----------------------------------------------------------------

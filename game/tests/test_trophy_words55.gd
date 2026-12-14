@@ -1,35 +1,36 @@
-## Task 55, the final pass (the scriptwriter's lines, 14 Dec): the six trophies'
-## cards say what the lead's task gives, word for word, and docs/catalog.md says the
-## same (its tables' way: the first letter small, no last full stop); the numbers in
-## a line are its knobs' defaults (§8яф.7: a knob moved - the line and the catalog
-## with it); per cents the game's way, a space before the sign.
+## Task 55, the final pass (the scriptwriter's lines, 14 Dec) with task 56 (§8яф.14:
+## the critic's lines of the five but «Код вахты», «Термоконтур»'s with the author's
+## crit chance, «Перекур»'s with his «только в бою»): the six trophies' cards say
+## their lines word for word, and docs/catalog.md says the same (its tables' way: the
+## first letter small, no last full stop); the numbers in a line are its knobs'
+## defaults (§8яф.7: a knob moved - the line and the catalog with it); per cents the
+## game's way, a space before the sign.
 extends TestCase
 
 const LINES: Dictionary[StringName, String] = {
-	&"thermo_loop": "Каждое четвёртое попадание кулаком плещет кипятком вокруг: лужа 3 с жжёт врагов.",
-	&"ram_drive": "Раз в 4 с сильный удар идёт широким махом: всем в дуге +50 % урона и отброс. Пол в дуге 5 с мокрый: отброс по нему в полтора раза дальше.",
+	&"thermo_loop": "Крит кулаком плещет кипятком под врагом: лужа 3 с жжёт всех в ней на 30 % урона этого удара. Шанс крита кулаком +5 %.",
+	&"ram_drive": "Каждый сильный удар идёт широким махом: дальним в дуге — 50 % урона и полный отброс. Пол в дуге 5 с мокрый: отброс по нему в полтора раза дальше.",
 	&"watch_code": "Каждый выстрел барабана зовёт ещё одного жильца: каждый 5 с дерётся за героя.",
-	&"coupling": "Раз в 6 с рывок бросает цепь вперёд: до трёх врагов на пути стягивает в кучу, бьёт и оглушает на 1 с.",
-	&"counter_plan": "Каждый убитый враг — 10 % плана. При 100 % следующий выстрел без перезарядки и с двойным уроном.",
-	&"smoke_break": "В бою, если героя 2 с не били, он лечится: 3 здоровья в секунду. От отдыха до отдыха — до 20 % здоровья.",
+	&"coupling": "Рывок сквозь врага цепляет его на 4 с. 25 % урона по сцепленному делится между остальными в сцепке.",
+	&"counter_plan": "Каждый враг, убитый выстрелом барабана, — 10 % плана. Выстрел тратит 100 % плана: он без перезарядки и с двойным уроном. Сверх 100 % план копится дальше.",
+	&"smoke_break": "В бою: если в 4 с после удара по герою ближе 4 м не осталось врагов, 25 % урона этого удара возвращается. После боя не лечит.",
 }
 ## What a line says in numbers: [the words in it, the knob, the knob's value they stand for].
 const NUMBERS: Array[Array] = [
-	[&"thermo_loop", "четвёртое попадание", &"trophy/thermo_loop/every", 4.0],
 	[&"thermo_loop", "лужа 3 с", &"trophy/thermo_loop/sec", 3.0],
-	[&"ram_drive", "Раз в 4 с", &"trophy/ram/every", 4.0],
-	[&"ram_drive", "+50 % урона", &"trophy/ram/scale", 1.5],
+	[&"thermo_loop", "на 30 % урона", &"trophy/thermo_loop/share", 0.3],
+	[&"thermo_loop", "крита кулаком +5 %", &"trophy/thermo_loop/crit", 0.05],
+	[&"ram_drive", "— 50 % урона", &"trophy/ram/far", 0.5],
 	[&"ram_drive", "5 с мокрый", &"trophy/ram/wet_sec", 5.0],
 	[&"watch_code", "ещё одного жильца", &"trophy/watch_code/count", 1.0],
 	[&"watch_code", "каждый 5 с", &"trophy/watch_code/sec", 5.0],
-	[&"coupling", "Раз в 6 с", &"trophy/coupling/every", 6.0],
-	[&"coupling", "до трёх врагов", &"trophy/coupling/targets", 3.0],
-	[&"coupling", "оглушает на 1 с", &"trophy/coupling/stun", 1.0],
+	[&"coupling", "на 4 с", &"trophy/coupling/sec", 4.0],
+	[&"coupling", "25 % урона", &"trophy/coupling/share", 0.25],
 	[&"counter_plan", "— 10 % плана", &"trophy/counter_plan/per_kill", 10.0],
 	[&"counter_plan", "двойным уроном", &"trophy/counter_plan/scale", 2.0],
-	[&"smoke_break", "2 с не били", &"trophy/smoke_break/quiet", 2.0],
-	[&"smoke_break", "3 здоровья в секунду", &"trophy/smoke_break/heal", 3.0],
-	[&"smoke_break", "до 20 % здоровья", &"trophy/smoke_break/rest_most", 0.2],
+	[&"smoke_break", "в 4 с после удара", &"trophy/smoke_break/window", 4.0],
+	[&"smoke_break", "ближе 4 м", &"trophy/smoke_break/away", 4.0],
+	[&"smoke_break", "25 % урона", &"trophy/smoke_break/back", 0.25],
 ]
 
 
@@ -72,13 +73,14 @@ func test_per_cents_with_a_space() -> bool:
 	var glued := RegEx.create_from_string("\\d%")
 	for id: StringName in LINES:
 		check(glued.search(ModuleDb.get_def(id).text) == null, "no «N%%» without a space in %s's line" % id)
-	check(LINES[&"ram_drive"].contains("+50 %") and LINES[&"counter_plan"].contains("10 %") and LINES[&"counter_plan"].contains("100 %") and LINES[&"smoke_break"].contains("20 %"), "the lines' per cents")
+	check(LINES[&"ram_drive"].contains("50 %") and LINES[&"counter_plan"].contains("10 %") and LINES[&"counter_plan"].contains("100 %") and LINES[&"smoke_break"].contains("25 %") and LINES[&"thermo_loop"].contains("+5 %"), "the lines' per cents")
 	return true
 
 
-## «Встречный план»'s line says «убитый враг»: the plan grows by an enemy's death
-## and by nothing else - a hit, a stun, a strike broken off add nothing.
-func test_the_plan_counts_enemies_killed_and_nothing_else() -> bool:
+## «Встречный план»'s line says «враг, убитый выстрелом барабана» (§8яф.13): the plan
+## grows by the death of an enemy a module's blow killed and by nothing else - a hit,
+## a stun, one killed by the fists add nothing.
+func test_the_plan_counts_enemies_a_shot_killed_and_nothing_else() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/preset", 7.0)
 	DrumController.numbers_of = -99
@@ -104,8 +106,17 @@ func test_the_plan_counts_enemies_killed_and_nothing_else() -> bool:
 	await physics_frames(2)
 	check_near(rig.trophies.plan(), 0.0, "a hit and a stun: no plan")
 	creep.hurtbox.take_hit(PlayerDamage.hit(100000.0, HitInfo.KIND_MELEE, player, Vector3.RIGHT, 0.0))
+	check(creep.health.is_dead(), "control: the fists killed it")
 	await physics_frames(2)
-	check_near(rig.trophies.plan(), 10.0, "an enemy killed: 10 % of the plan")
+	check_near(rig.trophies.plan(), 0.0, "§8яф.14 an enemy the fists killed: no plan")
+	var shot := (load("res://enemies/creep.tscn") as PackedScene).instantiate() as Enemy
+	shot.setup(null, null)
+	shot.position = Vector3(-6.0, 0.0, 0.0)
+	add_node(shot)
+	await physics_frames(2)
+	shot.hurtbox.take_hit(PlayerDamage.hit(100000.0, HitInfo.KIND_DRUM, player, Vector3.LEFT, 0.0, &"wave"))
+	await physics_frames(2)
+	check_near(rig.trophies.plan(), 10.0, "an enemy a shot of the drum killed: 10 % of the plan")
 	return true
 
 
