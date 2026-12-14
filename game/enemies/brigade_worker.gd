@@ -7,8 +7,17 @@
 ## own: the Brigade walks it to its place in the formation (`goal` at `speed`).
 ## Its own health a sink - every hit on it goes to the Brigade's one bar (Brigade).
 ## Not grabbed (on the chain), a thrown one stops on it (§8у.13: and stuns it).
+## Task 59.8: its throw of a bottle (BrigadeBillet) the shooter's clip
+## (ShooterLook's Crouch_Pull_and_Throw, its arm up and through) on its skeleton.
 class_name BrigadeWorker
 extends Enemy
+
+## Task 59.8 (the author: «можно брать ту же анимацию что у дальнего боя»): the
+## shooter's throw - its model's own clip, put on a worker's skeleton once a model.
+const THROW_MODEL := &"shooter"
+const THROW_LIBRARY := &"brigade_throw"
+const THROW_NAME := "brigade_throw/" + ShooterLook.THROW
+static var _kept_throws: Dictionary = {}
 
 const SCENE := "res://enemies/brigade_worker.tscn"
 const ROLE := &"brigade_worker"
@@ -74,6 +83,7 @@ func _ready() -> void:
 	_size_body()
 	_dress_visor()
 	_dress_board()
+	_dress_throw()
 
 
 func _max_hp() -> float:
@@ -189,6 +199,42 @@ func fall_down() -> void:
 	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
 	if look != null and look.has_model() and not look.death_animation.is_empty():
 		look.call(&"play_action", look.death_animation)
+
+
+## Task 59.8: the bottle leaves its hand - the shooter's throw through (its arm up
+## to through in ShooterLook.THROW_SEC, as the shooter's bottle leaves its hand).
+## False with no model or no clip.
+func play_throw() -> bool:
+	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
+	if look == null or not look.has_model() or is_stunned():
+		return false
+	return look.play_action(THROW_NAME, ShooterLook.THROW_SEC, ShooterLook.ARM_UP, ShooterLook.THROWN_BY)
+
+
+## The shooter's throw on its look's skeleton (made once a model a process).
+func _dress_throw() -> void:
+	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
+	if look == null or not look.has_model() or look.skeleton == null or look.animation_player == null:
+		return
+	if look.animation_player.has_animation_library(THROW_LIBRARY):
+		return
+	var clip: Animation = _kept_throws.get(look.model_name)
+	if clip == null:
+		var path := ArtModel.character_path(THROW_MODEL)
+		if not ResourceLoader.exists(path):
+			return
+		var player := look.animation_player
+		var to_skeleton := player.get_node(player.root_node).get_path_to(look.skeleton)
+		clip = MixamoClip.retarget(load(path) as PackedScene, look.skeleton, ArtModel.to_root(look.skeleton, look.model), to_skeleton, MixamoClip.HIPS_HEIGHT, ShooterLook.THROW)
+		if clip == null:
+			push_warning("art: the shooter's throw %s did not go on the Brigade's %s" % [ShooterLook.THROW, look.model_name])
+			return
+		clip.loop_mode = Animation.LOOP_NONE
+		ArtModel.pin_hips(clip, look.skeleton, look.model, ArtModel.Pin.DRIFT)
+		_kept_throws[look.model_name] = clip
+	var library := AnimationLibrary.new()
+	library.add_animation(ShooterLook.THROW, clip)
+	look.animation_player.add_animation_library(THROW_LIBRARY, library)
 
 
 ## Its body's health topped up again (after a hit the Brigade took).

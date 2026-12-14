@@ -11,7 +11,8 @@
 ## - the billets: the hero farther than t2boss/throw_from from every worker - a
 ##   billet at his spot, its red circle t2boss/throw_radius t2boss/throw_warn before
 ##   it lands, t2boss/throw_damage and a push; one each t2boss/throw_period; none
-##   in a break, none with a worker near him, none through a dash; lying, harmless.
+##   in a break, none with a worker near him, none through a dash; task 59.8: the
+##   shooter's bottle on the shooter's throw, its fire where it breaks (the hero's alone).
 extends TestCase
 
 const SOURCE := &"test_brigade31"
@@ -430,15 +431,93 @@ func test_the_billets_at_a_far_hero() -> bool:
 	var blow: Array = _hits.filter(func(hit: HitInfo) -> bool: return hit.tag == BrigadeBillet.TAG)
 	check(not blow.is_empty() and is_equal_approx((blow[0] as HitInfo).knockback, Brigade.tuned(&"t2boss/throw_knockback")), "§8ял.8 and a push")
 	check(not circle.visible, "its circle gone as it lands")
-	# Lying it is harmless: the hero on it, then it goes after COOL_SEC.
-	hp = _box.health.hp
+	# Task 59.8: broken, its fire burns where it fell - the shooter's (shooter/puddle_*),
+	# on the hero alone; the bottle's node goes at once.
+	var fire := billet.fire()
+	check(fire != null and fire.is_inside_tree(), "59.8 its fire on the floor where it broke")
+	if fire == null:
+		return true
+	check(_flat(fire.centre).distance_to(_flat(billet.at)) < 0.01 and is_equal_approx(fire.radius, billet.radius), "59.8 the fire its circle: %.2f m" % fire.radius)
+	check(fire.covers(billet.at), "59.8 its spot in the fire")
 	brigade.next_override = Brigade.Form.BREAK
-	brigade.call(&"_begin_break", 5.0)
+	brigade.call(&"_begin_break", 8.0)
 	_put_hero(Vector3(billet.at.x - _arena.global_position.x, 0.0, billet.at.z - _arena.global_position.z))
-	await seconds(0.5)
-	check_near(_box.health.hp, hp, "§8ял.8 lying it is harmless", 0.01)
-	await seconds(BrigadeBillet.COOL_SEC)
-	check(not is_instance_valid(billet), "§8ял.8 cooled, it goes")
+	_hits.clear()
+	await seconds(BrigadeBillet.LINGER_SEC + 0.1)
+	check(not is_instance_valid(billet), "59.8 the bottle's node gone %.1f s after it broke" % BrigadeBillet.LINGER_SEC)
+	await seconds(1.0)
+	var burns: Array = _hits.filter(func(hit: HitInfo) -> bool: return hit.tag == FirePuddle.FIRE_TAG)
+	var tick := Shooter.tuned(&"shooter/puddle_tick")
+	check(burns.size() >= 2, "59.8 the hero in its fire burns every shooter/puddle_tick %.1f s: %d burns in 1.6 s" % [tick, burns.size()])
+	for hit: HitInfo in burns:
+		check_near(hit.amount, Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(null), "59.8 a burn shooter/puddle_damage", 0.01)
+	check(_hits.all(func(hit: HitInfo) -> bool: return hit.tag != BrigadeBillet.TAG), "59.8 broken, the bottle itself strikes no more")
+	await seconds(Shooter.tuned(&"shooter/puddle_sec"))
+	check(not is_instance_valid(fire) or fire.is_out(), "59.8 out after shooter/puddle_sec %.0f s" % Shooter.tuned(&"shooter/puddle_sec"))
+	return true
+
+
+## Task 59.8 (the author on build task-58: «блоки что они бросают непохожи ни на
+## гранаты ни на что / можно брать ту же анимацию что у дальнего боя - они бросают
+## гранату и горит огонь»): the worker throws with the shooter's clip, the shooter's
+## bottle flies (its model, the burning rag), it breaks with the shooter's burst.
+## Red on 4376aab2: a steel bar, no clip, no fire.
+func test_the_billet_is_the_shooter_s_bottle_and_throw() -> bool:
+	var brigade := await _enter()
+	check(brigade != null, "control: the Brigade in the hall")
+	if brigade == null:
+		return true
+	_box.health.invulnerable = true
+	brigade.next_override = Brigade.Form.STAR
+	brigade.phase = 1
+	brigade.call(&"_begin_break", 0.05)
+	var spot := Vector3(-9.5, 0.0, 6.8)
+	_put_hero(spot)
+	var broke: Array[Vector3] = []
+	var on_broke := func(at: Vector3) -> void: broke.append(at)
+	Events.bottle_broke.connect(on_broke)
+	var first: Array = await _billets(brigade, 3.0, func() -> void: _put_hero(spot), true)
+	check(not first.is_empty(), "control: a bottle thrown at the far hero")
+	if first.is_empty():
+		Events.bottle_broke.disconnect(on_broke)
+		return true
+	var billet := first[0][0] as BrigadeBillet
+	var worker := billet.thrower as BrigadeWorker
+	var look := worker.visual.get_node_or_null(^"Look") as CharacterVisual if worker != null and worker.visual != null else null
+	check(look != null and look.has_model(), "control: the worker's model")
+	if look != null and look.has_model():
+		check(look.animation_player.has_animation(BrigadeWorker.THROW_NAME), "59.8 the shooter's throw on the worker's skeleton")
+		check_eq(look.current_action(), BrigadeWorker.THROW_NAME, "59.8 it throws with the shooter's clip")
+	var glass := billet.bottle()
+	check(glass != null, "59.8 a bottle in flight")
+	if glass != null:
+		check(glass.get_node_or_null(^"Rag") != null and glass.get_node_or_null(^"RagFire") != null and glass.get_node_or_null(^"Trail") != null, "59.8 its rag burning, its smoke trailing (BottleLook.trail)")
+		var bar_left := glass.find_children("*", "MeshInstance3D", true, false).filter(func(mesh: MeshInstance3D) -> bool: return mesh.mesh is BoxMesh and (mesh.mesh as BoxMesh).size.is_equal_approx(BrigadeBillet.SIZE))
+		check(bar_left.is_empty(), "59.8 no steel bar")
+	var flew := 0
+	while is_instance_valid(billet) and not billet.is_landed() and flew < 120:
+		_put_hero(spot)
+		await physics_frames(1)
+		flew += 1
+	check(not broke.is_empty() and _flat(broke[0]).distance_to(_flat(billet.at)) < 0.01, "59.8 it breaks as the shooter's bottle where it lands (Events.bottle_broke)")
+	check(billet.bottle() == null, "59.8 the bottle gone as it breaks")
+	Events.bottle_broke.disconnect(on_broke)
+	# Its fire under a worker standing (a break): the hero's alone, the Brigade's bar whole
+	# (the shooter's fire burns enemies too while enemy/friendly_fire is on).
+	brigade.next_override = Brigade.Form.BREAK
+	brigade.call(&"_begin_break", 8.0)
+	await physics_frames(2)
+	var under := brigade.workers[0]
+	var round_it := under.blast_outline(under.global_position, 1.5)
+	var fire := BrigadeBillet.FIRE.new().setup(brigade, under.global_position, round_it, 1.5, FirePuddle.room_of(brigade)) as FirePuddle
+	brigade.add_child(fire)
+	var bar := brigade.health.hp
+	await seconds(1.2)
+	check(fire.covers(under.global_position), "control: the worker in the fire")
+	check_near(brigade.health.hp, bar, "59.8 its fire burns no worker: the Brigade's bar whole", 0.01)
+	fire.queue_free()
+	_box.health.invulnerable = false
+	brigade.next_override = Brigade.Form.BREAK
 	return true
 
 

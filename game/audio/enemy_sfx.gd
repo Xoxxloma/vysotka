@@ -242,7 +242,8 @@ static func listen_brigade(brigade: Node3D) -> void:
 		Events.sfx.emit(&"brigade_break", at.call()))
 	brigade.connect(&"phase_changed", func(_phase: int) -> void: Events.sfx.emit(&"brigade_klaxon", at.call()))
 	brigade.connect(&"plan_done", func() -> void: Events.sfx.emit(&"shift_bell", at.call()))
-	brigade.connect(&"threw", func(billet: Node3D) -> void: Events.sfx.emit(&"bar_toss", billet.global_position if is_instance_valid(billet) and billet.is_inside_tree() else at.call()))
+	# Task 59.8: its bottle thrown as the shooter's (its break - Events.bottle_broke).
+	brigade.connect(&"threw", func(billet: Node3D) -> void: Events.sfx.emit(&"bottle_throw", billet.global_position if is_instance_valid(billet) and billet.is_inside_tree() else at.call()))
 	brigade.connect(&"worker_stunned", func(worker: Node3D) -> void: Events.sfx.emit(&"robot_power_down", worker.global_position))
 	var health := brigade.get(&"health") as Node
 	if health != null:
