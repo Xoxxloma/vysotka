@@ -26,8 +26,9 @@ const KNOBS: Dictionary[StringName, float] = {
 ## «Обратная связь» - their icons drawn by hand in the same vector (7b28fe3f); the
 ## two passives of step 2 not among the drum's ids at step 1.
 const TASK_50: Array[StringName] = [&"rail", &"harpoon", &"white_noise", &"vent", &"whisper"]
-## The old drum's modules and the trophies: no art, their letters.
-const LETTERS_ONLY: Array[StringName] = [&"ram", &"uppercut", &"stim", &"rage", &"rewind", &"thermo_loop", &"coupling"]
+## The old drum's modules: no art, their letters (the trophies stand in no chamber
+## since §8яф.2, task 55: their slots' look is its own).
+const LETTERS_ONLY: Array[StringName] = [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]
 
 
 func pinned() -> Dictionary:
@@ -168,14 +169,12 @@ func test_the_drum_wears_its_icons() -> bool:
 	widget.bind(controller)
 	controller.install(1, &"kinetic")
 	controller.install(2, &"chain")
-	controller.install(3, &"thermo_loop")
+	check(not controller.can_install(3, &"thermo_loop") and controller.take_trophy(&"thermo_loop") == 0, "§8яф.2 a trophy into its slot, no chamber")
 	widget.refresh()
 	await frames(1)
 	check_eq(widget.chamber_icon(1), &"kinetic", "task 30: a passive one's icon")
 	check_eq(widget.dial_kind(1), ChamberIcon.PASSIVE, "control: passive")
-	check_eq(widget.chamber_icon(3), &"", "a trophy keeps its letters")
-	var trophy_letters := widget.chamber_node(3).get_node(^"Letters") as Label
-	check(not trophy_letters.text.is_empty(), "the trophy's letters shown")
+	check_eq(widget.chamber_icon(3), ChamberIcon.EMPTY_ID, "§8яф.2 a trophy taken: chamber 4 empty still")
 	widget.advance(0.5)
 	await frames(1)
 	_after()

@@ -66,9 +66,9 @@ func test_the_screens_chambers_are_the_dial_s() -> bool:
 	_as_the_dial(controller, widget, seen, "a passive one in 2")
 	controller.install(2, &"chain")
 	_as_the_dial(controller, widget, seen, "three in")
-	# A trophy (§8щ.4): its chamber's kind, the gear its card's - the frames' drum had it.
-	controller.install(3, &"counter_plan")
-	_as_the_dial(controller, widget, seen, "a passive trophy in 4")
+	# A trophy (§8яф.2, task 55): in its slot, no chamber - the chambers as they were.
+	check(controller.take_trophy(&"counter_plan") == 1, "control: a trophy into its slot")
+	_as_the_dial(controller, widget, seen, "a trophy in its slot")
 	for kind: StringName in [&"active", &"passive", &"empty"]:
 		check(int(seen.get(kind, 0)) > 0, "control: a chamber %s seen" % kind)
 	# The dial's colours, not the cards' frames.

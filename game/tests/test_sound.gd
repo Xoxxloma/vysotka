@@ -186,7 +186,7 @@ func test_the_events_of_13_8() -> bool:
 	# Rules §8яб.8 (task 23): each chamber's own shot in the loop, «Импульс» the wave's.
 	await fire.call(&"bolt_shot", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"chain"}))
 	await fire.call(&"shot_wave", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave"}))
-	for pair: Array in [[&"lunge", &"lunge_shot"], [&"stun", &"jam_shot"], [&"casing", &"casing_shot"], [&"arson", &"canister_shot"], [&"ram_drive", &"ram_shot"], [&"coupling", &"coupling_shot"]]:
+	for pair: Array in [[&"lunge", &"lunge_shot"], [&"stun", &"jam_shot"], [&"casing", &"casing_shot"], [&"arson", &"canister_shot"]]:
 		await fire.call(pair[1], func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": pair[0]}))
 	# «Синтез»'s: test_more_sfx47 (task 47.7, its pull as its core lands).
 	check_eq(audio.shot_sound(&"kinetic"), &"shot_wave", "a passive's (never fired) the wave's")

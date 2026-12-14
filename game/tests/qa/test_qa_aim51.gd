@@ -4,9 +4,10 @@
 ## второй раз по текущему вектору стреляет перк / если действие конусом то появляется конус и тд и тп».
 ## In the real game (main.tscn, the drum's loop), by real presses:
 ## 1. the first RMB with the drum charged and a directed chamber under the hammer - «Гиперболоид»,
-##    «Гарпун», «Стриж», «Помеха», «Таран-привод», «Сцепка» - opens the aim: no blow, no shot, the charge
+##    «Гарпун», «Стриж», «Помеха» (rules §8яф.4, task 55: «Таран-привод» and «Сцепка» are passive
+##    trophies now, no shot and no aim) - opens the aim: no blow, no shot, the charge
 ##    kept, the hero walks; on the floor the shot's own shape (a strip for the beam and the hook, a cone
-##    for «Помеха» and «Таран-привод», a line for «Стриж» and «Сцепка»), white, turning with his aim;
+##    for «Помеха», a line for «Стриж»), white, turning with his aim;
 ## 2. the second RMB fires along the aim as it is then, with the strong strike's fist (the throws'
 ##    second press has no fist); the aim closes as its windup begins (the record's `thrown`), the shape
 ##    stays till the blow; the shot's record says `aimed`;
@@ -21,7 +22,7 @@ extends "res://tests/qa/qa_fight51.gd"
 
 const DIRECTED := {
 	&"rail": &"strip", &"harpoon": &"strip", &"lunge": &"lines",
-	&"stun": &"cone", &"ram_drive": &"cone", &"coupling": &"lines",
+	&"stun": &"cone",
 }
 const RAIL_LENGTH := 18.0
 const RAIL_WIDTH := 1.2
@@ -141,7 +142,7 @@ func test_the_first_rmb_aims_the_second_strikes_and_fires_along_the_cursor() -> 
 	return true
 
 
-## 1, 3: each of the six directed chambers - the first RMB opens the aim with the shot's own kind of
+## 1, 3: each of the directed chambers - the first RMB opens the aim with the shot's own kind of
 ## shape, nothing fired; LMB (and for the first the dash) closes it, the charge kept. «Гарпун»: its
 ## strip 1 m wide, no longer than 14 m, ending at the first wall on its way.
 func test_each_directed_chamber_aims_with_its_own_shape() -> bool:

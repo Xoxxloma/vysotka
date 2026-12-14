@@ -8,11 +8,10 @@
 ##   - «Гарпун» (`harpoon`): the hook's strip, its width, up to the first wall;
 ##   - «Стриж» (`lunge`): a line to where he lands (by his target, or the blind flight's
 ##     end) and the ring of his landing's splash there;
-##   - «Помеха» (`stun`), «Таран-привод» (`ram_drive`): their cone;
-##   - «Сцепка» (`coupling`): the chain's line through those it takes (three at most; with
-##     none, the lane's length ahead).
+##   - «Помеха» (`stun`): its cone.
+## (§8яф.4, task 55: the bosses' trophies fire nothing and have no aim.)
 ## The metres are read by the shot's own functions and knobs (ReachCasts.tuned, hook_reach,
-## ModuleEffects._preset_tune, the flights' lunge_run, Trophies.coupled and TUNING) - no
+## ModuleEffects._preset_tune, the flights' lunge_run) - no
 ## number copied here - with the cast's reach of a reflashed chamber (overclock/area) set
 ## while they are read: the shape never lies. White as the throw's circle; grey with
 ## «ПОМЕХИ» in a fixer's field (the shot a misfire there). No red, teal, violet or gold.
@@ -166,29 +165,7 @@ func _measure(id: StringName, from: Vector3) -> Dictionary:
 		&"stun":
 			return {"kind": CONE, "from": from, "aim": fx._aim(), "reach": fx._preset_tune(&"module/stun/range"),
 				"half": deg_to_rad(fx._preset_tune(&"module/stun/cone_deg")) * 0.5}
-		Trophies.RAM_DRIVE:
-			return {"kind": CONE, "from": from, "aim": fx._aim(), "reach": _trophy(&"trophy/ram/reach"),
-				"half": deg_to_rad(_trophy(&"trophy/ram/arc_deg")) * 0.5}
-		Trophies.COUPLING:
-			return _coupling(from, fx._aim())
 	return {}
-
-
-func _coupling(from: Vector3, aim: Vector3) -> Dictionary:
-	var trophies := fx.get_tree().get_first_node_in_group(Trophies.GROUP) as Trophies if fx.is_inside_tree() else null
-	var taken: Array[Node3D] = []
-	if trophies != null:
-		taken = trophies.coupled(from, aim)
-	var points: Array[Vector3] = [from]
-	for enemy in taken:
-		points.append(ModuleEffects._flat(enemy.global_position))
-	if taken.is_empty():
-		points.append(from + aim * _trophy(&"trophy/coupling/length"))
-	return {"kind": LINES, "from": from, "aim": aim, "points": points, "ring": 0.0, "targets": taken}
-
-
-func _trophy(key: StringName) -> float:
-	return Tuning.f(key, Trophies.TUNING[key])
 
 
 ## The directed chamber whose shape is due now; ModuleDb.NONE: none.

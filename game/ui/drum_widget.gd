@@ -84,8 +84,6 @@ const SLOT_SIDE := 15.0
 const SLOT_GAP := 2.2
 const SLOT_PLAN_BASE := 30.0
 const SLOT_PLAN_FONT := 7.6
-## Events.trophy_worked's `what` of a trophy going off (Trophies.PROC).
-const TROPHY_PROC := &"proc"
 
 ## The chances of the next shot (section 10.3): over the whole drum, or the
 ## truth about the chamber under a visible hammer.
@@ -247,9 +245,7 @@ func _ready() -> void:
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_spun.connect(_on_drum_spun)
 	Events.trophy_slots_changed.connect(refresh)
-	# The trophies' own slice of task 55 says so (by its name: one commit apart).
-	if Events.has_signal(&"trophy_worked"):
-		Events.connect(&"trophy_worked", _on_trophy_worked)
+	Events.trophy_worked.connect(_on_trophy_worked)
 	_layout()
 	refresh()
 
@@ -295,10 +291,6 @@ func _show_plan() -> void:
 	var plan := -1.0
 	for info in _slots:
 		plan = maxf(plan, float(info.get("plan", -1.0)))
-	if plan < 0.0 and is_inside_tree():
-		# Till the trophies' own slice of task 55: one still in a chamber (Trophies.plan()).
-		var trophies := get_tree().get_first_node_in_group(Trophies.GROUP) as Trophies
-		plan = trophies.plan() if trophies != null else -1.0
 	_plan.visible = plan >= 0.0 and not _install_used
 	_plan.self_modulate.a = 0.0 if dial_look else 1.0
 	if not _plan.visible:
@@ -366,7 +358,7 @@ func _draw_trophy_slots() -> void:
 
 ## A trophy went off (Events.trophy_worked): its slot flashes.
 func _on_trophy_worked(id: StringName, what: StringName, _amount: float) -> void:
-	if what != TROPHY_PROC:
+	if what != Trophies.PROC:
 		return
 	for index in _slots.size():
 		if StringName(_slots[index].get("id", &"")) == id and index < _slot_flash.size():
@@ -566,17 +558,13 @@ func chamber_text(chamber: int) -> String:
 
 
 ## Task 30: the icon a chamber wears (ChamberIcon's id: the module's, or
-## &"empty"); &"" for the letters (the old look, a
-## module with no icon, a trophy).
+## &"empty"); &"" for the letters (the old look, a module with no icon).
 func chamber_icon(chamber: int) -> StringName:
 	if not is_instance_valid(_controller) or not (dial_look or is_framed()):
 		return &""
 	if chamber < 0 or chamber >= _shown_count():
 		return &""
-	var kind := dial_kind(chamber)
-	if ModuleDb.is_trophy(_controller.drum.module_at(chamber)):
-		return &""
-	return ChamberIcon.icon_of(kind, _controller.drum.module_at(chamber))
+	return ChamberIcon.icon_of(dial_kind(chamber), _controller.drum.module_at(chamber))
 
 
 ## Task 30: the icon of `chamber` on `canvas` at `centre`, its chamber `diameter`
@@ -614,14 +602,12 @@ func is_framed() -> bool:
 	return is_instance_valid(_controller) and _controller.rewards()
 
 
-## The frame of a chamber of the rewards' drum: CardFrame.ACTIVE, PASSIVE,
-## ELITE (a boss's trophy, §8щ.4: a gear in cold white) or &"empty".
+## The frame of a chamber of the rewards' drum: CardFrame.ACTIVE, PASSIVE or
+## &"empty" (a boss's trophy stands in no chamber: §8яф.2, task 55).
 func frame_of(chamber: int) -> StringName:
 	if not is_instance_valid(_controller):
 		return &"empty"
 	var drum := _controller.drum
-	if ModuleDb.is_trophy(drum.module_at(chamber)):
-		return CardFrame.ELITE
 	if drum.is_passive_chamber(chamber):
 		return CardFrame.PASSIVE
 	return CardFrame.ACTIVE if drum.module_at(chamber) != ModuleDb.NONE else &"empty"

@@ -395,9 +395,9 @@ func test_the_chamber_mark_over_him_and_what_a_shot_says() -> bool:
 
 
 func test_the_families_colours() -> bool:
-	for id: StringName in [&"wave", &"lunge", &"stun", &"coupling"]:
+	for id: StringName in [&"wave", &"lunge", &"stun"]:
 		check_eq(ChamberMark.family_color(id), ChamberMark.TEAL, "§8яд.1 %s teal" % id)
-	for id: StringName in [&"heartburst", &"arson", &"chain", &"casing", &"ram_drive"]:
+	for id: StringName in [&"heartburst", &"arson", &"chain", &"casing"]:
 		check_eq(ChamberMark.family_color(id), ChamberMark.AMBER, "§8яд.1 %s amber" % id)
 	check_eq(String(ModuleDb.get_def(&"ram_drive").short), "Таран-привод", "the scriptwriter: «Таран-привод», not «Таран» twice")
 	return true

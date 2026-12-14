@@ -210,13 +210,14 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 }
 ## Rules §8яб.7 (task 23): the strong strike that fires a chamber plays its
 ## clip (the lead's table) - module (DrumController.shot_under_hammer) -> move;
-## «Стриж» and «Сцепка» keep the strike's, as before. Played as the strike's:
-## its blow on the strike's, its tail no longer.
+## «Стриж» keeps the strike's, as before. Played as the strike's: its blow on the
+## strike's, its tail no longer. SWEEP_MOVE (§8яф.7, task 55): a strong strike that
+## goes as «Таран-привод»'s sweep (Strike.is_sweeping) plays its swing, whatever fires.
 const CAST_MOVES: Dictionary[StringName, StringName] = {
 	&"wave": &"cast_wave", &"white_noise": &"cast_cursed", &"stun": &"cast_stun", &"chain": &"cast_chain",
 	&"casing": &"cast_casing", &"heartburst": &"cast_heartburst", &"arson": &"cast_arson",
-	&"ram_drive": &"cast_ram_drive",
 }
+const SWEEP_MOVE := &"cast_ram_drive"
 ## The README of the clips: «the arm with the drum by the clip; a clip that
 ## casts with the other hand - mirror it». The drum is on his left forearm
 ## (DrumArm); these cast or throw with the right (measured on him: the right
@@ -713,7 +714,7 @@ func _load_mixamo() -> void:
 			if BLOWS.has(move):
 				var reach := UPPERCUT_REACH.normalized() if move == STRIKE_UPPERCUT else Vector3.BACK
 				hit = MixamoClip.impact_of(clip, skeleton, move == DASH_STRIKE_MOVE, reach)
-			elif CAST_MOVES.values().has(move):
+			elif CAST_MOVES.values().has(move) or move == SWEEP_MOVE:
 				if CAST_MIRRORED.has(move):
 					clip = MixamoClip.mirrored(clip, skeleton)
 				hit = _cast_impact(move, clip)
@@ -1195,8 +1196,8 @@ func _on_strike_windup() -> void:
 		return
 	_drop_dash_pose()
 	face(_strike.aim_direction())
-	# Rules §8яб.7 (task 23): a strike that fires a chamber plays its clip.
-	var cast := cast_move()
+	# Rules §8яб.7 (task 23): a strike that fires a chamber plays its clip; §8яф.7: a sweep its swing.
+	var cast := SWEEP_MOVE if _strike.is_sweeping() and _impacts.has(SWEEP_MOVE) else cast_move()
 	_play_move(cast if cast != &"" else STRIKE, _strike.windup() + STRIKE_BLOW_SEC, _strike.windup())
 
 

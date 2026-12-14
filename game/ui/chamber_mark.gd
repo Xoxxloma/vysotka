@@ -62,7 +62,7 @@ const AMBER := Palette.ORANGE
 const VIOLET := Palette.GLITCH
 const GREY := Palette.GREY
 ## The teal family; every other active one is amber's.
-const TEAL_FAMILY: Array[StringName] = [&"wave", &"lunge", &"stun", &"coupling"]
+const TEAL_FAMILY: Array[StringName] = [&"wave", &"lunge", &"stun"]
 ## The letters of a chamber, as many as the widget's framed ones.
 const LETTERS := 3
 ## §8яу.6: the overclock's edge round the icon (its picture, its colour).
@@ -145,7 +145,7 @@ static func of_chamber(controller: DrumController, chamber: int) -> Dictionary:
 	var id := drum.module_at(chamber)
 	var empty := drum.is_empty_chamber(chamber) or id == ModuleDb.NONE
 	var kind := ChamberIcon.PASSIVE if drum.is_passive_chamber(chamber) else (ChamberIcon.EMPTY if empty else ChamberIcon.ACTIVE)
-	var icon := ChamberIcon.icon_of(kind, id) if not ModuleDb.is_trophy(id) else &""
+	var icon := ChamberIcon.icon_of(kind, id)
 	if controller.is_jammed():
 		return {"color": GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "edge": false, "jammed": true, "icon": icon, "module": id}
 	var hot := drum.is_overclocked_chamber(chamber)

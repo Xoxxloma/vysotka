@@ -179,8 +179,6 @@ const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
 const STRIKE_PATH := ^"WeaponMount/Strike"
 ## The ram keeps sweeping this long after its time is up: the flight ends on a tick.
 const RAM_GRACE_SEC := 0.05
-## Rules §8яб.5 (task 23): «Таран-привод»'s swing (Trophies.ram_swing).
-const RAM_DRIVE_TAG := &"ram_drive"
 ## Rules §8яб.8: a screen discharge's bolts stay this long.
 const DISCHARGE_BOLT_SEC := 0.3
 
@@ -290,7 +288,7 @@ var _cast_scale: float = 1.0
 ## overclocked one is cast, kept as _cast_scale is; its time knobs longer.
 var _cast_reach: float = 1.0
 var _cast_overclocked: bool = false
-## The scale of the shot last cast, kept (Trophies' own shots read it after the cast).
+## The scale of the shot last cast, kept (Trophies reads it after the cast: «Код вахты»).
 var _shot_scale: float = 1.0
 ## Where the player was and with how much health, one entry per advance(); the
 ## first entry is the one a rewind returns to.
@@ -358,8 +356,7 @@ func cast(id: StringName) -> void:
 	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if _cast_overclocked else 1.0
 	_shot_scale = _cast_scale
 	next_scale = 1.0
-	# Rules §8щ: a boss's active trophy is Trophies' own.
-	if _player_alive() and not ModuleDb.is_trophy(id):
+	if _player_alive():
 		_cast_module(id)
 	_cast_overclocked = false
 	# The scale is the shot's own: its flight's while it flies, its zone's (set as it is laid).
@@ -769,7 +766,7 @@ func cast_scale() -> float:
 	return _cast_scale
 
 
-## The scale of the last shot, kept past its cast (Trophies: «Сцепка»'s blow, the ram's).
+## The scale of the last shot, kept past its cast (Trophies: «Код вахты»'s residents strike with it).
 func shot_scale() -> float:
 	return _shot_scale
 
@@ -779,7 +776,7 @@ func targets() -> Array[Node3D]:
 	return _targets()
 
 
-## A blow of a trophy's (Trophies) as a module's: the house's guard, the hero's damage.
+## A blow as a module's for the drum's other parts (the dash's trail): the house's guard, the hero's damage.
 func strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
 	return _strike(enemy, amount, direction, knockback, tag)
 
@@ -1044,11 +1041,6 @@ func is_marker_shown() -> bool:
 ## Where the outline stands (tests).
 func marker_point() -> Vector3:
 	return _throws_part.marker_point()
-
-
-## Rules §8яб.5 (task 23): «Таран-привод» - a wide swing before the hero (module_flights.gd).
-func ram_swing(arc_deg: float, reach: float, damage: float, knockback: float, wet_sec: float, scale: float = 1.0, wet_friction: float = WetFloor.FRICTION) -> void:
-	_flights.ram_swing(arc_deg, reach, damage, knockback, wet_sec, scale, wet_friction)
 
 
 ## Who the lunge from `from` would fly to with the aim `aim`; null: nobody.

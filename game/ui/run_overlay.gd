@@ -73,8 +73,7 @@ const AUGMENT_TITLE := &"OVERLAY_AUGMENT_TITLE"
 const AUGMENT_SCRAP_TEXT := &"OVERLAY_AUGMENT_SCRAP"
 ## Rules §8щ (task 21, idea 11): a boss's trophies - their title, their cards' notes.
 const TROPHY_TITLE := &"OVERLAY_TROPHY_TITLE"
-const TROPHY_NOTE_ACTIVE := &"CARD_TROPHY_ACTIVE"
-const TROPHY_NOTE_PASSIVE := &"CARD_TROPHY_PASSIVE"
+const TROPHY_NOTE := &"CARD_TROPHY_PASSIVE"
 ## Rules §8б.13: the heading of the upgrades' cards.
 const UPGRADE_TITLE := &"OVERLAY_UPGRADE_TITLE"
 ## Rules §8л («Переброс»): the reroll under the upgrades' cards, the run's left in it.
@@ -598,12 +597,16 @@ func _on_upgrade_offered(ids: Array[StringName]) -> void:
 
 
 ## A card chosen: the upgrade, when the director's choice is about it; an
-## augmentation goes on to its chamber on the circle (§8б.21).
+## augmentation goes on to its chamber on the circle (§8б.21); a boss's trophy
+## into its slot at once, no chamber to choose (§8яф.2, task 55).
 func _on_card_chosen(_index: int, id: StringName) -> void:
 	if _director == null:
 		return
 	if _director.offered_upgrades().has(id):
 		_director.take_upgrade(id)
+	elif _director.offered_augments().has(id) and ModuleDb.is_trophy(id):
+		if not _director.take_augment(id, -1):
+			_on_augment_offered(_director.offered_augments())
 	elif _director.offered_augments().has(id):
 		_open_chambers(id, true)
 
@@ -628,7 +631,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 		if ModuleDb.is_trophy(id):
 			trophies = true
 			card["kind"] = CardFrame.ELITE
-			card["note"] = Strings.of(TROPHY_NOTE_PASSIVE if passive else TROPHY_NOTE_ACTIVE)
+			card["note"] = Strings.of(TROPHY_NOTE)
 		shown.append(Styles.marked(card, _director.run if _director != null else null))
 	var title := Strings.of(TROPHY_TITLE if trophies else AUGMENT_TITLE)
 	# §8ш.3 (the lead, task 30.1): the storekeeper's exchange - no «В ЛОМ» (a

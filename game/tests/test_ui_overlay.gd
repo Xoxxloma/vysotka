@@ -150,9 +150,10 @@ func test_death_and_victory_screens() -> bool:
 	check(text.contains("123456") and text.contains("1:05"), "victory shows seed and time")
 
 	var nameless := _summary(false)
-	nameless["killer"] = "glitch"
+	# §8яу.1 (task 50, bafc2a81): no glitch's hit any more - a kind that is left.
+	nameless["killer"] = "area"
 	director.run_ended.emit(nameless)
-	check(overlay.end_screen.get_text().contains("сбой"), "a hit kind is translated")
+	check(overlay.end_screen.get_text().contains("удар по площади"), "a hit kind is translated")
 	check_eq(EndScreen.killer_text("area"), "удар по площади", "the kinds of enemy attacks have names")
 	check_eq(EndScreen.killer_text(""), "неизвестно", "and so has nobody at all")
 

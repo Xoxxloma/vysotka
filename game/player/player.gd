@@ -434,6 +434,11 @@ func dash_duration() -> float:
 	return _tuned(&"player/dash_duration")
 
 
+## The way of his dash - the one under way, else his last (flat, a unit).
+func dash_direction() -> Vector3:
+	return _dash_direction
+
+
 func get_dash_charges() -> int:
 	return _dash_charges
 

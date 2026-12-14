@@ -96,7 +96,8 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 
 
 ## The augmentation taken (§8б.24): into which chamber (1..7), over what, the
-## screen's seconds; "scrap" for «В ЛОМ».
+## screen's seconds; "scrap" for «В ЛОМ». A boss's trophy (§8яф.11, task 55): its
+## "slot" (1..4) in place of "chamber" - it stands in no chamber.
 func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int, replaced: StringName) -> void:
 	var choices: Array = l._tier.get("choices", [])
 	for index in range(choices.size() - 1, -1, -1):
@@ -105,6 +106,9 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int
 			item["taken"] = String(id) if id != &"" else "scrap"
 			item["style"] = Styles.log_style(id)
 			item["chamber"] = chamber + 1 if chamber >= 0 else 0
+			if ModuleDb.is_trophy(id):
+				item.erase("chamber")
+				item["slot"] = ModuleDb.trophy_slot(id) + 1
 			item["replaced"] = String(replaced)
 			item["screen_sec"] = RunLog._round(l._wall_now() - l._choice_since)
 			return

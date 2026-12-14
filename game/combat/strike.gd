@@ -32,8 +32,8 @@
 ## uncharged strike. The pad: its trigger the same button, the right stick the
 ## aim. Task 51.8 (the author: «при нажатии первый раз появляется вектор и при
 ## нажатии второй раз по текущему вектору стреляет перк»): the chambers with a
-## direction (ModuleDb.DIRECTED: «Гиперболоид», «Гарпун», «Стриж», «Помеха»,
-## «Таран-привод», «Сцепка») aim the same way while `strike/aim_directed` is 1 -
+## direction (ModuleDb.DIRECTED: «Гиперболоид», «Гарпун», «Стриж», «Помеха»)
+## aim the same way while `strike/aim_directed` is 1 -
 ## the first press opens the aim (the shot's own shape on the floor,
 ## drum/aim_shape.gd), the second is the press of before: the windup, the fist's
 ## blow and the shot with it, along the aim then (is_aimed() till the blow: the
@@ -66,6 +66,14 @@
 ## of the blow without the gain) and «Картечь» are as they were. Its sign is on
 ## the blow alone (TORSION_SIGN): the arc held twice as long, a crit's hit-stop.
 ##
+## «Таран-привод» (§8яф.7, task 55; Trophies sets sweep_of): asked as a windup
+## begins - while its pause is over the blow goes as a sweep: the trophy's reach
+## and arc in place of the strike's, each one in it the blow's damage («Торсион»'s
+## gain with it) × its scale and the blow's own push (sweeping, before the hits:
+## the trophy wets the floor). Charged or not, out of an aim too; a carry, a throw
+## and a windup broken off or cancelled sweep nothing and spend none of its pause.
+## «Молот»'s ring is of the blow without the sweep's scale.
+##
 ## Its hits are the fists' (HitInfo.KIND_MELEE, `fists/damage_scale` and the
 ## player's scales), tagged TAG. It does not charge the drum: that is a swing of
 ## the fists (rules §8в.5).
@@ -86,6 +94,8 @@ signal aim_opened
 signal aim_closed(how: StringName)
 ## The blow landed (`carried`: a carrying module struck instead, `hits` 0).
 signal struck(hits: int, kills: int, charged: bool, carried: bool)
+## §8яф.7: the blow now coming out goes as a sweep along `aim` (before its hits).
+signal sweeping(aim: Vector3)
 
 const TUNING: Dictionary[StringName, float] = {
 	## Seconds the hero stands before the blow (no card cuts it since §8яс: «Разгон» the third punch's now).
@@ -201,6 +211,10 @@ var _aimed: bool = false
 ## Aims opened, and how they closed (how -> n).
 var aims: int = 0
 var aims_closed: Dictionary[StringName, int] = {}
+## §8яф.7 («Таран-привод»): () -> {reach, arc_deg, scale, trophy} - the sweep a blow
+## whose windup begins now goes as; {} none. The windup's own, kept till its blow.
+var sweep_of: Callable = Callable()
+var _sweep: Dictionary = {}
 
 
 ## The grab's button is the strike's: `grab/enabled` 0, or the drum's loop
@@ -291,6 +305,7 @@ func try_strike() -> bool:
 	_close_aim(AIM_THROWN)
 	_winding = true
 	_windup_left = windup()
+	_sweep = sweep_of.call() if sweep_of.is_valid() else {}
 	windup_started.emit()
 	if _windup_left <= 0.0:
 		_blow()
@@ -341,6 +356,11 @@ func is_aiming() -> bool:
 ## (or its windup broken off, cancelled): the shot comes out of an open aim.
 func is_aimed() -> bool:
 	return _aimed
+
+
+## §8яф.7: the windup under way ends in a sweep («Таран-привод»; the hero's clip its own).
+func is_sweeping() -> bool:
+	return _winding and not _sweep.is_empty()
 
 
 ## Task 51.8: `id` under the hammer takes an aim first - a throw always, a chamber
@@ -459,6 +479,7 @@ func _use() -> bool:
 func _cancel() -> void:
 	_close_aim(AIM_LOST)
 	_aimed = false
+	_sweep = {}
 	if not _winding:
 		return
 	_winding = false
@@ -487,6 +508,7 @@ func _advance(delta: float) -> void:
 		_winding = false
 		_windup_left = 0.0
 		_aimed = false
+		_sweep = {}
 		dash_cancels += 1
 		_buffer_left = maxf(_buffer_sec(), MIN_BUFFER_SEC)
 		return
@@ -510,6 +532,7 @@ func _break_off(reason: StringName) -> void:
 	_winding = false
 	_windup_left = 0.0
 	_aimed = false
+	_sweep = {}
 	broken_by[reason] = int(broken_by.get(reason, 0)) + 1
 	broken_off.emit()
 	broken.emit(reason)
@@ -563,6 +586,8 @@ func _ask_drum() -> Dictionary:
 func _blow() -> void:
 	_winding = false
 	_windup_left = 0.0
+	var sweep := _sweep
+	_sweep = {}
 	if owner_is_dead():
 		_aimed = false
 		return
@@ -592,7 +617,10 @@ func _blow() -> void:
 	var heavy := gain > 0.0 and share >= TORSION_SIGN
 	_since_blow = 0.0
 	_arc_sec = ARC_FLASH_SEC * (TORSION_ARC if heavy else 1.0)
-	var landed := _hit_arc(aim_direction(), damage * (1.0 + gain * share), tune(&"strike/knockback") * scale)
+	# §8яф.7: a sweep - the trophy's reach and arc, the blow's damage × its scale, the blow's push.
+	if not sweep.is_empty():
+		sweeping.emit(aim_direction())
+	var landed := _hit_arc(aim_direction(), damage * (1.0 + gain * share), tune(&"strike/knockback") * scale, sweep)
 	if heavy and landed.x > 0:
 		Events.hit_stop_requested.emit(Crit.tuned(&"crit/stop"))
 	# §8яс.11 («Молот»): the ring round him - its share of this blow's damage, no push;
@@ -603,11 +631,13 @@ func _blow() -> void:
 
 
 ## Damages every enemy Hurtbox in the strike's arc along `aim`, once each, as
-## the fists' punch does. Returns (hits, kills).
-func _hit_arc(aim: Vector3, damage: float, knockback: float) -> Vector2i:
+## the fists' punch does; with `sweep` (§8яф.7) in its reach and arc, `damage` ×
+## its scale, the hits marked its trophy's. Returns (hits, kills).
+func _hit_arc(aim: Vector3, damage: float, knockback: float, sweep: Dictionary = {}) -> Vector2i:
 	var origin := attack_origin()
-	var reach := tune(&"strike/range")
-	var half_arc := deg_to_rad(tune(&"strike/arc_deg")) * 0.5
+	var reach := float(sweep.get("reach", tune(&"strike/range")))
+	var half_arc := deg_to_rad(float(sweep.get("arc_deg", tune(&"strike/arc_deg")))) * 0.5
+	damage *= maxf(float(sweep.get("scale", 1.0)), 0.0)
 	if reach <= 0.0:
 		return Vector2i.ZERO
 	_show_arc(origin, aim, reach, half_arc)
@@ -644,6 +674,7 @@ func _hit_arc(aim: Vector3, damage: float, knockback: float) -> Vector2i:
 		if not space.intersect_ray(wall).is_empty():
 			continue
 		var hit := PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, knockback, TAG)
+		hit.trophy = StringName(sweep.get("trophy", &""))
 		Crit.apply(hit, hurtbox)
 		if hurtbox.take_hit(hit):
 			hits += 1

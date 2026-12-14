@@ -164,17 +164,8 @@ func test_control_shots_never_take_his_control() -> bool:
 	check(not _player.is_stunned(), "no stun: his control kept")
 	await seconds(CopyCasts.JAM_SEC + 0.2)
 	check(not FixerZone.jammed_by_copy(), "3 s, then free")
-	# The first pair gone: its copy would stand between him and the next one.
-	jammer.queue_free()
-	_player.queue_free()
-	await physics_frames(2)
-	var puller := _copy([&"coupling"] as Array[StringName], 5.0)
-	var from := puller.global_position.distance_to(_player.global_position)
-	await _until_fired(puller)
-	await physics_frames(20)
-	check(not _player.is_stunned(), "«Сцепка»: no stun")
-	check(not puller.fired.is_empty() and bool(puller.fired[0]["inside"]), "control: «Сцепка» fired, the hero on its line: %s" % [puller.fired])
-	check(puller.global_position.distance_to(_player.global_position) < from - 1.0, "«Сцепка»: pulled to it (%.2f -> %.2f m)" % [from, puller.global_position.distance_to(_player.global_position)])
+	# Rules §8яф.2 (task 55): the bosses' trophies stand in the hero's slots, not in his
+	# chambers - a copy's drum has no «Сцепка» to pull him with (its pull went with it).
 	return true
 
 

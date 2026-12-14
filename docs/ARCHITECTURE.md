@@ -168,16 +168,16 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 В коде «модуль», в тексте для игрока — «камора». Модели без узлов и без времени, тестируются напрямую:
 
-- `ModuleDb` / `ModuleDef` — 26 камор (обычные, пассивные, трофеи): `get_def`, `ids`, `is_passive`, `is_trophy`, `loot_for`; у `ModuleDef` — `passive`, `short`.
-- `Drum` — 7 камор (0..6, чёрная — 6): `setup`, `setup_chambers`, `setup_augments`, `fire`, `fire_chamber`, `step`, `spin`, `install`, `swap_chambers`, `settle_hammer`, `forecast`. Исходы: `module`, `misfire`, `glitch`, `skip`, `step`.
+- `ModuleDb` / `ModuleDef` — 26 камор (обычные, пассивные) и шесть трофеев боссов (§8яф: все пассивные, стоят в отсеках вне камор): `get_def`, `ids`, `is_passive`, `is_trophy`, `trophy_slot`, `slot_boss`, `loot_for`; у `ModuleDef` — `passive`, `short`.
+- `Drum` — 7 камор (0..6, чёрная — 6): `setup`, `setup_chambers`, `setup_augments`, `fire`, `fire_chamber`, `step`, `spin`, `install`, `swap_chambers`, `settle_hammer`, `forecast`; четыре отсека трофеев вне камор и вне `module_ids()` — `trophy_slots`, `has_trophy`, `take_trophy` (отсек своего босса, замены нет). Исходы: `module`, `misfire`, `glitch`, `skip`, `step`.
 - `Psychosis` — `setup`, `fit`, `total`, `add`, `add_glitch`, `relieve`, `to_floor`, `raise_floor_to` (дно, §8яа), `damage_scale`, `tier`.
 - `DrumPresets` — пресеты барабана F1; по умолчанию `drum/preset` 7 — **петля**: кулаки заряжают, сильный удар стреляет.
 
 Узлы:
 
-- `DrumController` — барабан и психоз в бою: `fire`, `spin`, `install`, `use_ampoule`, `raise_floor_to`, `shot_caption`, `is_jammed` (помехи наладчика); сигналы `module_cast`, `charged`.
+- `DrumController` — барабан и психоз в бою: `fire`, `spin`, `install`, `use_ampoule`, `raise_floor_to`, `shot_caption`, `is_jammed` (помехи наладчика); отсеки трофеев для интерфейса — `trophy_slots()`, `trophy_slot(index)` {`id`, `boss`, `locked`, `ready`, `plan`}, `take_trophy`; сигналы `module_cast`, `charged`, `rested` (отдых), в `Events` — `trophy_slots_changed`.
 - `ModuleEffects` — действия камор (§8яб): броски, прицел по двум ПКМ, свои клипы героя; `ChamberFx` — частицы (монохром, §8яд.5в).
-- `DrumLoop`, `PsychosisLoop` (фантомы, сбои экрана, срыв), `Augments`, `Trophies`, `DrumArm` / `DrumTurn` (рука и барабан на модели), `WatchResident`, `WetFloor`.
+- `DrumLoop`, `PsychosisLoop` (фантомы, сбои экрана, срыв), `Augments`, `Trophies` (шесть пассивных трофеев из отсеков, §8яф: мах сильного удара через `Strike.sweep_of`, цепь от рывка, жильцы, лужи; запись — `Events.trophy_worked`), `DrumArm` / `DrumTurn` (рука и барабан на модели), `WatchResident`, `WetFloor`.
 
 ## Сюжет (`game/story/`)
 

@@ -2,7 +2,7 @@
 scrap economy in one table, to turn the difficulty curve with one script.
 
 Run:  .venv/Scripts/python.exe -X utf8 -I tools/balance_model.py
-          [roles|shop|milestones|walls|q|psychosis|overclock|rarity|all] [--current] [--before50]
+          [roles|shop|milestones|walls|q|psychosis|overclock|rarity|trophies|all] [--current] [--before50]
       --current: the shop as docs/catalog.md had it before 44.6; else the critic's 44.6 proposal.
       --before50: the milestones as before task 50 (the cursed chamber, no rarity, three styles' scrap).
 
@@ -21,6 +21,10 @@ Psychosis through a tier is a small simulation (psychosis_run); the rest stays t
 Task 51 (design §8яс.11а; the critic's .logs/critic/t51): «Торсион» (torsion) in place of «Довесок» (second_swing) -
 the strong strike gains damage while it is not used. At the author's pace (a strong strike every 12.5 s in
 the rooms) it is worth about 6 % of his damage, «Довесок» was 0.4 %; the model's pace is torsion()'s.
+
+Task 55 (design §8яф; the critic's .logs/critic/t55): the bosses' trophies - trophies_table(): what each of the six
+gives at the author's pace and the model's, as a chamber's (now) and as a slot's with the hero's multipliers inherited
+(the proposal), the ceiling in a full build, the price of a chamber. Not in the milestones: the walls are his without them.
 """
 import math
 import random
@@ -653,6 +657,164 @@ def author_walls(quiet=False):
     return walls
 
 
+# --- task 55: the bosses' trophies (design §8яф; the critic's .logs/critic/t55) ---------------------
+# What a trophy gives by a pace: damage a second, the share of incoming damage it cuts, health a fight -
+# and that as the build's power. rules "now": a chamber's trophy (§8щ, tasks 21-23); "t55": a slot's
+# (four slots in the drum's middle, no chamber, all six passive), its things inheriting the hero's
+# multipliers. The author's pace by the part of the run - .logs/critic/t55/runs_trophy.py (his logs since
+# 7 Dec): hitting swings a second, a shot / a strong strike / a dash every N s, the charged share of his
+# strikes, enemies switched off a second, his damage a second and a shot. "shooter2" - his run of 14 Dec
+# as a Стрелок with «Лента» and «Код вахты» (tier 2's rooms, the residents' damage out of his own). The roof
+# he never fought on record: his tier-2 rooms' pace on the bots' roof of 6 Dec (190 s, 62 switched off).
+AUTHOR = {
+    "rooms2": dict(swings=0.72, shot=24.5, strike=17.3, charged=0.57, dash=6.2, kills=0.35, dps=34.6, shot_dmg=146.0, boss=False, bound=False),
+    "shooter2": dict(swings=0.79, shot=9.0, strike=17.3, charged=0.62, dash=6.2, kills=0.45, dps=27.7, shot_dmg=82.0, boss=False, bound=False),
+    "brigade": dict(swings=1.17, shot=45.5, strike=13.8, charged=0.43, dash=3.7, kills=0.07, dps=36.2, shot_dmg=59.0, boss=True, bound=False),
+    "roof": dict(swings=0.72, shot=24.5, strike=17.3, charged=0.57, dash=6.2, kills=0.33, dps=34.6, shot_dmg=146.0, boss=False, bound=False),
+}
+BARE = dict(fist=1.0, crit=1.0, drum=1.0, strike=1.0, oc=0.0, hp=HP0)
+HIS = dict(fist=1.1, crit=1.15, drum=1.325, strike=1.0, oc=0.0, hp=150.0)   # 14 Dec: «Кулаки» 1, «Прицел» 2, «Калибровка» 1 + an отлаженный «Накал», health 150
+KILL_HP = 99.0             # his damage a switched-off enemy on tier 2 (34.6 a second / 0.35)
+KILL_MOST = 0.6            # the waves bring no more to switch off a second (the bots' roof: 90 in 149 s)
+PUDDLE_TARGETS, PUDDLE_STAY = 2.0, 0.6   # enemies in a puddle of 2 m and the share of its 3 s they stand in it: his run of
+                                         # 10 Dec with «Термоконтур» - «other» 11 a second less the enemies' own 3 = 8, here 8.4
+RESIDENT_CONTACT = 0.8     # the share of its life a resident is at a target: 14 Dec - 13.0 a second of 26.5 at a shot every 9 s
+SWEEP_TARGETS = SHOT_TARGETS   # enemies in the ram's arc of 140 deg x 4 m (the wave's); the strike's own arc - FIST_TARGETS
+ALIVE = 6.0                # enemies alive at once in a room (a stun of one is 1/ALIVE of the incoming damage)
+FIRING = 3                 # firing chambers of the drum an active trophy stands among
+WET_DODGE = 0.04           # the wet floor's worth while it lies: half of «Гидравлика»'s (an assumption)
+TROPHY = {                 # trophy/* knobs: "now" - game/drum/trophies.gd; "t55" - the critic's proposal (§8яф)
+    "now": dict(thermo_dps=8.0, watch_dmg=10.0, watch_sec=8.0, ram_dmg=30.0, coupling_dmg=20.0, plan_kill=0.07, smoke=30.0),
+    "t55": dict(thermo_dps=8.0, watch_dmg=6.0, watch_sec=5.0, watch_most=2.0, ram_every=4.0, ram_scale=1.5,
+                coupling_every=6.0, coupling_dmg=15.0, plan_kill=0.10, smoke_share=0.2),
+}
+TROPHIES = ["thermo_loop", "ram_drive", "watch_code", "coupling", "counter_plan", "smoke_break"]
+TROPHY_NAMES = {"thermo_loop": "Термоконтур", "ram_drive": "Таран-привод", "watch_code": "Код вахты", "coupling": "Сцепка",
+                "counter_plan": "Встречный план", "smoke_break": "Перекур"}
+
+
+def model_pace(s, boss=False):
+    """The model's pace of the build `s` in the same words as AUTHOR's."""
+    st = STYLES[s["style"]]
+    t, h = drum_interval(s)
+    rate = st["strike"] * s["strike_k"] + 1.0 / t
+    d = dps(s)
+    shot = SHOT_DMG * s["drum_targets"] * (1 + s["drum_dmg"]) * (1 + s["drum_bank"])
+    return dict(swings=h, shot=t, strike=1.0 / rate, charged=1.0 / t / rate, dash=1.0 / st["dash"], kills=min(d / KILL_HP, KILL_MOST),
+                dps=d, shot_dmg=shot, boss=boss, bound=True)
+
+
+def mults(s, oc=0.0):
+    """What the trophies' things inherit of the build `s`: the fists' damage, the crit's mean gain, the modules'
+    damage, the strong strike's («Торсион» at the model's pace, «Пневмоудар»), the overclocked share of his shots."""
+    return dict(fist=1 + s["fist_dmg"], crit=1 + min(s["crit"], 1.0) * (s["crit_x"] - 1), drum=1 + s["drum_dmg"],
+                strike=1 + s["strike_dmg"], oc=oc, hp=HP0 + s["hp"])
+
+
+def trophy(tid, rules, p, m):
+    """Trophy `tid` by `rules` at the pace `p` with the multipliers `m` -> (damage a second, the share of incoming
+    damage cut, health a fight). An active one of "now" - over an ordinary chamber in its place."""
+    k = TROPHY[rules]
+    new = rules == "t55"
+    crowd = 1.0 if p["boss"] else 3.0
+    if tid == "thermo_loop":       # every 4th hitting swing a puddle: 3 s; t55 - it burns as the fist that splashed it (its scale, its crit)
+        per = k["thermo_dps"] * 3.0 * (1.0 if p["boss"] else PUDDLE_TARGETS) * PUDDLE_STAY
+        return p["swings"] / 4.0 * per * (m["fist"] * m["crit"] if new else 1.0), 0.0, 0.0
+    if tid == "watch_code":        # a shot calls two for watch_sec, a blow a second each; now - «Накал» only (ModuleEffects.strike)
+        up = 1.0 - math.exp(-k["watch_sec"] / p["shot"])
+        scale = min(m["fist"] * m["crit"] * m["drum"] * (1 + (OC_DMG - 1) * m["oc"]), k["watch_most"]) if new else m["drum"]
+        return 2 * k["watch_dmg"] * up * RESIDENT_CONTACT * scale, 0.0, 0.0
+    if tid == "ram_drive":
+        if not new:                # a chamber's shot of 30 in the arc at half a cooldown
+            own = k["ram_dmg"] * crowd * m["drum"]
+            return _active_gain(own, p), 0.0, 0.0
+        rate = 1.0 / (k["ram_every"] + p["strike"])       # the first strong strike after ram_every
+        blow = (BLOW_DMG * p["charged"] + STRIKE_DMG * (1 - p["charged"])) * m["fist"] * m["crit"] * m["strike"]
+        more = k["ram_scale"] * (1.0 if p["boss"] else SWEEP_TARGETS) - (1.0 if p["boss"] else FIST_TARGETS)
+        return rate * blow * more, WET_DODGE * min(1.0, 5.0 * rate) * (0.0 if p["boss"] else 1.0), 0.0
+    if tid == "coupling":
+        stunned = 0.0 if p["boss"] else 3.0               # enemy-seconds of stun a throw
+        if not new:                # a chamber's shot: 20 each of three and a stun of 1 s, half a cooldown
+            period = (FIRING - 0.5 if p["bound"] else FIRING) * p["shot"]
+            return _active_gain(k["coupling_dmg"] * crowd * m["drum"], p), stunned / ALIVE / period, 0.0
+        rate = 1.0 / (k["coupling_every"] + p["dash"])    # the first dash after coupling_every; the blow - the dash strike's
+        return rate * k["coupling_dmg"] * crowd * m["fist"] * m["crit"], stunned / ALIVE * rate, 0.0
+    if tid == "counter_plan":      # a full plan: the next shot twice as strong and free (a charge back: a second shot where the pace is the cooldown's)
+        shot = p["shot_dmg"] * (1 + (OC_DMG * OC_AREA - 1) * m["oc"])
+        return p["kills"] * k["plan_kill"] * shot * (2.0 if p["bound"] else 1.0), 0.0, 0.0
+    if tid == "smoke_break":       # 2 s with no damage taken - 3 health a second, to its most a fight (he reaches it: a hit every 11 s)
+        return 0.0, 0.0, k["smoke_share"] * m["hp"] if new else k["smoke"]
+    raise KeyError(tid)
+
+
+def _active_gain(own, p):
+    """An active trophy's shot of `own` at half a cooldown among FIRING chambers, over an ordinary shot in its place."""
+    usual = p["shot_dmg"]
+    if p["bound"]:
+        return ((FIRING - 1) * usual + own) / ((FIRING - 0.5) * p["shot"]) - usual / p["shot"]
+    return (own - usual) / (FIRING * p["shot"])
+
+
+def trophy_power(tid, rules, p, m):
+    d, cut, heal = trophy(tid, rules, p, m)
+    return (1 + d / p["dps"]) / (1 - cut) * (1 + heal / m["hp"]) - 1
+
+
+def charge_damage(drum, strategy):
+    """A charge's damage of `drum` (q_table's numbers: a shot 75, the strong strike with a charge 30, after a misfire 18)."""
+    r = drum_shots(drum, strategy, charges=20000)
+    strikes = r["strikes"] - (r["mis"] if strategy == "rmb" else 0)
+    return r["shots"] * SHOT_DMG * SHOT_TARGETS + strikes * 30 + (r["mis"] * 18 if strategy == "rmb" else 0)
+
+
+def full_build(style, level=2.0):
+    """Every card of the style at its «Раз», its rung, the rarity `level` (2 - эталонная): the ceiling."""
+    cards = []
+    for k in dict.fromkeys(PRIORITY[style]):
+        cards += [k] * CARDS[k][2]
+    cards.append(RUNGS[style])
+    psych = psych_cards(PO * RUNG_X) if style == "P" else {}
+    eff = []
+    for k in cards:
+        eff += scaled(psych[k][3] if k in psych else CARDS[k][3], rarity_k(k, level))
+    return apply(fresh(style), eff)
+
+
+def trophies_table():
+    print("Трофеи боссов (задание 55): прибавка к силе сборки, %  — сейчас (камора) → предложение (отсек, наследование)")
+    print("  темп автора: комнаты яруса 2 без карт / его сборка 14 декабря (Стрелок с «Лентой») / Бригада / крыша (его темп комнат, бой ботов)")
+    for tid in TROPHIES:
+        cells = []
+        for name, pace, m in (("ярус 2", "rooms2", BARE), ("14 дек", "shooter2", HIS), ("Бригада", "brigade", BARE), ("крыша", "roof", BARE)):
+            if (tid in TROPHIES[3:]) != (name == "крыша"):
+                continue             # the Brigade's trophies work on the roof only; the Trio's - shown before it
+            cells.append(f"{name} {100*trophy_power(tid, 'now', AUTHOR[pace], m):5.1f} → {100*trophy_power(tid, 't55', AUTHOR[pace], m):5.1f}")
+        print(f"  {TROPHY_NAMES[tid]:15} | " + " | ".join(cells))
+    print("  темп модели: сборка стиля из 6 карт (трофеи Трёхликой, ярус 2) и из 10 (трофеи Бригады, крыша); у Психа треть выстрелов перепрошита")
+    for tid in TROPHIES:
+        picks = 10 if tid in TROPHIES[3:] else 6
+        cells = []
+        for st in STYLES:
+            s = apply(fresh(st), card_effects(style_cards(st, picks)))
+            p, m = model_pace(s), mults(s, 1 / 3 if st == "P" else 0.0)
+            cells.append(f"{st} {100*trophy_power(tid, 'now', p, m):5.1f} → {100*trophy_power(tid, 't55', p, m):5.1f}")
+        print(f"  {TROPHY_NAMES[tid]:15} | " + " | ".join(cells))
+    print("  потолок: все карты стиля со ступенью, эталонная редкость (×2), темп модели — предложение; у Психа все выстрелы перепрошиты")
+    for tid in TROPHIES:
+        cells = []
+        for st in STYLES:
+            s = full_build(st)
+            cells.append(f"{st} {100*trophy_power(tid, 't55', model_pace(s), mults(s, 1.0 if st == 'P' else 0.0)):5.1f}")
+        print(f"  {TROPHY_NAMES[tid]:15} | " + " | ".join(cells))
+    print("  цена каморы сегодня (трофей в барабане ААП): урон заряда с пассивным трофеем / с активным — против барабана без него (отсек)")
+    for strat in ("rmb", "q", "hybrid", "belt"):
+        base = charge_damage("AAP", strat)
+        print(f"    {strat:6} пассивный {100*(charge_damage('AAPP', strat)/base-1):+5.1f} %   активный {100*(charge_damage('AAAP', strat)/base-1):+5.1f} %")
+    for st in STYLES:
+        share, _ = drum_share(st, 6)
+        print(f"    {st}: барабан — {100*share:2.0f} % урона сборки из 6 карт; пассивный трофей в каморе на ПКМ стоит {100*share*(charge_damage('AAPP', 'rmb')/charge_damage('AAP', 'rmb')-1):+5.1f} % урона")
+
+
 if __name__ == "__main__":
     if "--current" in sys.argv:
         SHOP.clear()
@@ -680,3 +842,5 @@ if __name__ == "__main__":
         psych_table()
     if what in ("rarity", "all"):
         rarity_table()
+    if what in ("trophies", "all"):
+        trophies_table()

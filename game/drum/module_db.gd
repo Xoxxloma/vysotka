@@ -185,26 +185,28 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 		"text": "Фантом, убитый героем, — +3 психоза."},
 ]
 
-## Rules §8щ (task 21, idea 11): the bosses' trophies (docs/catalog.md) - each
-## takes a chamber like an augment: an active one fires (its effect: Trophies),
-## a passive one works while it is there and misfires (is_passive). Never in an
-## elite's offer or the loot; a boss's three after its fall (trophies_of_tier).
+## Rules §8щ (task 21, idea 11) with §8яф (task 55): the bosses' trophies
+## (docs/catalog.md, its lines word for word) - all six passive (is_passive), each
+## in its boss's slot of the drum outside the chambers (Drum.take_trophy), at work
+## while it is there (Trophies); none fires, none misfires. Never in an elite's
+## offer or the loot; a boss's three after its fall (trophies_of_tier), one taken.
 ## "boss": whose - TROPHY_BOSSES by the tier.
 const TROPHY_ROWS: Array[Dictionary] = [
-	{"id": &"thermo_loop", "title": "Термоконтур", "short": "Термоконтур", "boss": &"trio", "passive": true,
+	{"id": &"thermo_loop", "title": "Термоконтур", "short": "Термоконтур", "boss": &"trio",
 		"text": "Каждый четвёртый удар кулаком плещет кипятком вокруг: лужи на 3 с жгут врагов."},
-	{"id": &"ram_drive", "title": "Таран-привод", "short": "Таран-привод", "boss": &"trio", "passive": false,
-		"text": "Широкий мах с отбросом; пол перед героем 5 с мокрый — отброшенные по нему улетают в полтора раза дальше."},
-	{"id": &"watch_code", "title": "Код вахты", "short": "Вахта", "boss": &"trio", "passive": true,
-		"text": "Каждый выстрел барабана зовёт двух жильцов: 8 с они дерутся за героя."},
-	{"id": &"coupling", "title": "Сцепка", "short": "Сцепка", "boss": &"brigade", "passive": false,
-		"text": "Выстрел бросает цепь на трёх врагов в линию перед героем и стягивает их в точку: сталкиваются, оглушение 1 с."},
-	{"id": &"counter_plan", "title": "Встречный план", "short": "План", "boss": &"brigade", "passive": true,
-		"text": "Каждое отключение — 7 % плана; на 100 % следующий выстрел без перезарядки и с двойным уроном."},
-	{"id": &"smoke_break", "title": "Перекур", "short": "Перекур", "boss": &"brigade", "passive": true,
-		"text": "2 с без урона — 3 здоровья в секунду, до 30 за комнату."},
+	{"id": &"ram_drive", "title": "Таран-привод", "short": "Таран-привод", "boss": &"trio",
+		"text": "Раз в 4 с сильный удар идёт широким махом: всем в дуге — полтора урона удара и отброс; пол в дуге 5 с мокрый — отброшенные по нему улетают в полтора раза дальше."},
+	{"id": &"watch_code", "title": "Код вахты", "short": "Вахта", "boss": &"trio",
+		"text": "Каждый выстрел барабана зовёт двух жильцов: 5 с они дерутся за героя."},
+	{"id": &"coupling", "title": "Сцепка", "short": "Сцепка", "boss": &"brigade",
+		"text": "Раз в 6 с рывок бросает цепь на трёх врагов на его пути и стягивает их в точку: сталкиваются, оглушение 1 с."},
+	{"id": &"counter_plan", "title": "Встречный план", "short": "План", "boss": &"brigade",
+		"text": "Каждое отключение — 10 % плана; на 100 % следующий выстрел без перезарядки и с двойным уроном."},
+	{"id": &"smoke_break", "title": "Перекур", "short": "Перекур", "boss": &"brigade",
+		"text": "2 с без урона — 3 здоровья в секунду, от отдыха до отдыха — до пятой части здоровья."},
 ]
-## The boss of a tier whose trophies its fall gives (§8щ.1).
+## The boss of a tier whose trophies its fall gives (§8щ.1); its tier less one is
+## its slot of the drum (§8яф.2: tiers 3 and 4 have no boss yet - their slots closed).
 const TROPHY_BOSSES: Dictionary[int, StringName] = {1: &"trio", 2: &"brigade"}
 
 ## The active augments (rules §8б.8): the modules a choice of an augment offers.
@@ -236,7 +238,7 @@ const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst", &"white_noise"]
 ## текущему вектору стреляет перк»): the chambers with a direction - the first press of the strong
 ## strike opens their aim (Strike, `strike/aim_directed`), the shot's own shape on the floor
 ## (drum/aim_shape.gd); the second strikes and fires. Those with none fire at once.
-const DIRECTED: Array[StringName] = [&"rail", &"harpoon", &"lunge", &"stun", &"ram_drive", &"coupling"]
+const DIRECTED: Array[StringName] = [&"rail", &"harpoon", &"lunge", &"stun"]
 
 ## The order in which the starting drum is filled (section 3.1).
 const STARTER_ORDER: Array[StringName] = [&"wave", &"chain", &"stim", &"casing", &"ram"]
@@ -287,15 +289,9 @@ static func passive_ids() -> Array[StringName]:
 	return out
 
 
-## True for a passive augment's id - and a passive trophy's (§8щ.1: it
-## misfires too).
+## True for a passive augment's id - and a boss's trophy's (§8яф.4: all six passive).
 static func is_passive(id: StringName) -> bool:
-	if passive_ids().has(id):
-		return true
-	for row in TROPHY_ROWS:
-		if row["id"] == id:
-			return bool(row["passive"])
-	return false
+	return passive_ids().has(id) or is_trophy(id)
 
 
 ## Rules §8щ: true for a boss's trophy.
@@ -416,7 +412,7 @@ static func _from_trophy_row(row: Dictionary) -> ModuleDef:
 	def.strong = false
 	def.handmade = false
 	def.text = row["text"]
-	def.passive = bool(row["passive"])
+	def.passive = true
 	def.short = row.get("short", row["title"])
 	return def
 

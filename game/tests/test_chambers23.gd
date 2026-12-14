@@ -42,7 +42,8 @@ func _knob(key: StringName, value: float) -> void:
 
 
 ## The hero at the origin aiming at -Z (the mouse's point 5 m ahead); the
-## rewards' drum of preset 3 with `ids` in chambers 2, 3 ...; in a fight.
+## rewards' drum of preset 3 with `ids` in chambers 2, 3 ... (a boss's trophy in
+## its slot, §8яф.2); in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/preset", 3.0)
@@ -65,8 +66,22 @@ func _stage(ids: Array[StringName]) -> void:
 	rng.seed = 5
 	_controller.setup(rng)
 	_controller.combat_active = true
-	for i in ids.size():
-		_controller.install(i + 1, ids[i])
+	var chamber := 1
+	for id in ids:
+		if ModuleDb.is_trophy(id):
+			check(_controller.take_trophy(id) >= 0, "control: %s into its slot" % id)
+		else:
+			_controller.install(chamber, id)
+			chamber += 1
+
+
+## §8яф.7 (task 55): a strong strike now - its windup, its blow («Таран-привод» in
+## its slot: a sweep). The grab's button the strike's.
+func _strong_strike() -> void:
+	_knob(&"grab/enabled", 0.0)
+	var strike := _player.get_node(^"WeaponMount/Strike") as Strike
+	check(strike.try_strike(), "control: the strong strike begins")
+	await seconds(strike.windup() + 0.1)
 
 
 func _enemy(scene: PackedScene, at: Vector3, hp: float = 1000.0) -> Enemy:
@@ -218,14 +233,16 @@ func test_the_landing_s_outline_while_the_throw_is_under_the_hammer() -> bool:
 
 
 func test_ram_drive_s_swing_and_its_wet_floor() -> bool:
+	# A wet floor a test before left lying (the hero's parent is the root here) is not this one's.
+	for old in tree.get_nodes_in_group(WetFloor.GROUP):
+		old.free()
 	_stage([&"ram_drive"])
 	var struck := _enemy(CREEP_SCENE, Vector3(0.6, 0.0, -2.5))
 	var behind := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, 3.0))
 	await physics_frames(3)
-	_fire(1)
-	await physics_frames(1)
-	check_near(1000.0 - struck.health.hp, 30.0, "§8яб.5 the swing: 30", 0.01)
-	check(struck.knockback_velocity().length() > 3.0, "and a push")
+	await _strong_strike()
+	check_near(1000.0 - struck.health.hp, 30.0, "§8яф.7 the sweep: the strong strike's 20 x1.5", 0.01)
+	check(struck.knockback_velocity().length() > 3.0, "and the strike's push")
 	check_near(behind.health.hp, 1000.0, "none behind the hero")
 	var wets := tree.get_nodes_in_group(WetFloor.GROUP)
 	check_eq(wets.size(), 1, "§8яб.5 its floor wet")
@@ -245,7 +262,7 @@ func test_ram_drive_s_swing_and_its_wet_floor() -> bool:
 	var slid := _flat(on.global_position - from_on).length()
 	var walked := _flat(dry.global_position - from_dry).length()
 	check(walked > 0.5 and slid / walked > 1.3 and slid / walked < 1.7, "§8яб.5 slides half as far again: %.2f vs %.2f m" % [slid, walked])
-	await seconds(4.2)
+	await seconds(4.0)
 	check(tree.get_nodes_in_group(WetFloor.GROUP).is_empty(), "§8яб.5 dry after 5 s")
 	return true
 
@@ -389,9 +406,9 @@ func test_each_chamber_s_own_look_in_its_colour() -> bool:
 		_player.set_casing(0)
 		await frames(2)
 		check(not is_instance_valid(set_of) or set_of.is_queued_for_deletion(), "gone with the last")
-	# «Таран»: the swing and its splashes - §8яд.5в a wet sheen, mist.
-	_fire(1)
-	await frames(1)
+	# «Таран»: the swing and its splashes - §8яд.5в a wet sheen, mist (§8яф.7: his
+	# strong strike's sweep).
+	await _strong_strike()
 	var swing := _fx("FxSwing*")
 	check_eq(swing.size(), 1, "§8яб.8 «Таран»: its swing")
 	if not swing.is_empty():
@@ -539,8 +556,11 @@ func test_the_chambers_clips_are_on_the_hero() -> bool:
 	check(look != null and look.has_model(), "control: the hero's model with the clips there")
 	if look == null or not look.has_model():
 		return true
-	for module: StringName in HeroLook.CAST_MOVES:
-		var move: StringName = HeroLook.CAST_MOVES[module]
+	var moves := HeroLook.CAST_MOVES.duplicate()
+	# §8яф.7 (task 55): «Таран-привод»'s swing is the sweep's, no chamber's.
+	moves[&"ram_drive"] = HeroLook.SWEEP_MOVE
+	for module: StringName in moves:
+		var move: StringName = moves[module]
 		var clip := "%s/%s" % [HeroLook.MIXAMO_LIBRARY, move]
 		check(look.animation_player.has_animation(clip), "§8яб.7 «%s»: its clip %s" % [module, clip])
 		if not look.animation_player.has_animation(clip):
@@ -596,6 +616,11 @@ func test_the_strong_strike_that_fires_a_chamber_plays_its_clip() -> bool:
 	check_eq(_controller.shot_under_hammer(), ModuleDb.NONE, "no fight: nothing fires")
 	look.call(&"_on_strike_windup")
 	check_eq(look.current_action(), "%s/strike" % HeroLook.MIXAMO_LIBRARY, "an uncharged strike: the strike's")
+	# §8яф.7 (task 55): a strike that goes as «Таран-привод»'s sweep plays its swing.
+	check(_controller.take_trophy(&"ram_drive") == 0, "control: «Таран-привод» in its slot")
+	var strike := _player.get_node(^"WeaponMount/Strike") as Strike
+	check(strike.try_strike() and strike.is_sweeping(), "control: a windup of a sweep")
+	check_eq(look.current_action(), "%s/%s" % [HeroLook.MIXAMO_LIBRARY, HeroLook.SWEEP_MOVE], "§8яф.7 a sweep: the swing's clip")
 	return true
 
 
@@ -662,7 +687,7 @@ func test_coupling_s_chain_is_steel() -> bool:
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -7.0))
 	await physics_frames(3)
-	_fire(1)
+	check(_player.dash_toward(AHEAD), "control: his dash throws the chain (§8яф.7)")
 	await physics_frames(1)
 	var links := _effects.find_children("Coupling*", "MeshInstance3D", false, false)
 	check_eq(links.size(), 2, "§8яб.8 «Сцепка»'s chain under the hero's effects: hero - near - far")
@@ -675,9 +700,9 @@ func test_coupling_s_chain_is_steel() -> bool:
 		check(link.get_node_or_null(^"Glow") != null, "a cold white glow round it")
 	if links.is_empty():
 		return true
-	# The near one pulled on to the middle: the hero's link follows it, longer.
+	# The hero dashing on and the near one pulled to the middle: the hero's link follows both.
 	var first := links[0] as Node3D
 	var was := first.global_transform.basis.z.length()
 	await seconds(0.2)
-	check(is_instance_valid(first) and first.global_transform.basis.z.length() > was + 0.3, "the links follow the ones held: %.2f -> %.2f m" % [was, first.global_transform.basis.z.length() if is_instance_valid(first) else 0.0])
+	check(is_instance_valid(first) and absf(first.global_transform.basis.z.length() - was) > 0.3, "the links follow the ones held: %.2f -> %.2f m" % [was, first.global_transform.basis.z.length() if is_instance_valid(first) else 0.0])
 	return true

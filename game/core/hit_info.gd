@@ -35,6 +35,9 @@ var crit: bool = false
 var as_shot: bool = false
 ## «Наскок» (§8яс.11): a strike out of a dash that pushes as the strong strike (Enemy.is_knocked).
 var strike_push: bool = false
+## Rules §8яф.11 (task 55, the record): the boss's trophy whose blow this is when its
+## tag does not say («Таран-привод»'s sweep is the strong strike's own); &"" none.
+var trophy: StringName = &""
 
 
 static func make(

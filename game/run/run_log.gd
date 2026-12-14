@@ -418,7 +418,9 @@ func file_path() -> String:
 ##     kills_by_role {creep, shooter, brute, support, kamikaze, jumper, boss,
 ##     elite_<role>, phantom}, nanorem_healed (what «Нанорем» gave back here);
 ##     and of task 18 (rules §8м.2, 5): armor_damage (what the armour took here;
-##     damage_taken and the rest are the health's), feed_healed («Подпитка»)}]
+##     damage_taken and the rest are the health's), feed_healed («Подпитка»);
+##     and of task 55 (rules §8яф.11, FightMetrics): trophy_slots (the four slots as
+##     he came in, "" an empty one), trophies {id: {damage, procs, healed}}}]
 ##   tier (task 6, rules §8а): time_sec, forks, rewards, ... and of task 14
 ##     (§8ж.6): kills_total, kills_by_role, first_brute_room (0: none yet),
 ##     first_brute_sec (-1), nanorem_healed; of task 18 feed_healed and at the

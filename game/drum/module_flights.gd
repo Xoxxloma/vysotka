@@ -246,31 +246,3 @@ func _sweep_ram() -> void:
 	_ram_from = here
 	if is_instance_valid(_ram_trace):
 		fx._place_strip(_ram_trace, _ram_start, here, fx._tune(&"mod/ram_width"))
-
-
-## Rules §8яб.5 (task 23): «Таран-привод» - a wide swing before the hero (its arc
-## `arc_deg` and `reach`): everyone in it struck `damage` (×`scale`) and thrown
-## `knockback` away; the floor of the swing wet `wet_sec` (WetFloor: a push over
-## it slides half as far again).
-func ram_swing(arc_deg: float, reach: float, damage: float, knockback: float, wet_sec: float, scale: float = 1.0, wet_friction: float = WetFloor.FRICTION) -> void:
-	if not fx._player_alive():
-		return
-	var centre := ModuleEffects._flat(fx._player.global_position)
-	var aim := fx._aim()
-	var half := deg_to_rad(arc_deg) * 0.5
-	var wet := WetFloor.new().setup(centre, aim, reach, arc_deg, wet_sec, wet_friction)
-	var room := fx.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
-	(room if room != null else fx).add_child(wet)
-	for enemy in fx._targets():
-		var offset := ModuleEffects._flat(enemy.global_position) - centre
-		var body: Variant = enemy.get(&"body_radius")
-		if offset.length() > reach + (float(body) if body != null else 0.4):
-			continue
-		if offset.length() > ModuleEffects.POINT_BLANK and aim.angle_to(offset.normalized()) > half:
-			continue
-		var away := offset.normalized() if offset.length() > ModuleEffects.POINT_BLANK else aim
-		fx._strike(enemy, damage * scale, away, knockback, ModuleEffects.RAM_DRIVE_TAG)
-	# Rules §8яб.8 with §8яд.5в: a wide grey-white wet sheen, splashes and mist
-	# off the wet floor.
-	ChamberFx.swing(fx, centre, aim, reach, half)
-	ChamberFx.splash(fx, centre, aim, reach)

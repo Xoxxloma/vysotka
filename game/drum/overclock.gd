@@ -80,12 +80,13 @@ static func chance(tier: int, risky: bool) -> float:
 
 
 ## §8яу.5: the cards of `ids` drawn overclocked, each with `chance` (one roll a
-## card, in order); a trophy and one overclocked always never.
+## card, in order); one overclocked always never (a boss's trophy is no card of
+## these: §8яф.2, its slot is no chamber).
 static func roll(ids: Array[StringName], chance_now: float, rng: RandomNumberGenerator) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id in ids:
 		var roll_now := rng.randf()
-		if ModuleDb.is_trophy(id) or ModuleDb.always_overclocked(id):
+		if ModuleDb.always_overclocked(id):
 			continue
 		if roll_now < chance_now:
 			out.append(id)

@@ -20,8 +20,9 @@
 ##
 ## The bosses' trophies (rules §8яф, task 55): TROPHY_SLOTS slots outside the
 ## chambers, one a boss of tiers 1-4 (ModuleDb.trophy_slot) - a trophy stands in
-## its boss's slot (take_trophy), never replaced, moved or overclocked;
-## module_ids() does not hold it. A new drum (setup, setup_chambers) has them empty.
+## its boss's slot (take_trophy), never in a chamber (can_install), never
+## replaced, moved or overclocked; module_ids() does not hold it. A new drum
+## (setup, setup_chambers) has them empty.
 class_name Drum
 extends RefCounted
 
@@ -191,9 +192,9 @@ func is_overclocked_chamber(chamber: int) -> bool:
 
 
 ## Rules §8яу.2: augment `id` of the drum overclocked from now (a trophy never,
-## §8яу.5). False when the drum lacks it or it is overclocked already.
+## §8яу.5: no chamber holds one). False when the drum lacks it or it is overclocked already.
 func overclock(id: StringName) -> bool:
-	if is_overclocked(id) or not module_ids().has(id) or ModuleDb.is_trophy(id):
+	if is_overclocked(id) or not module_ids().has(id):
 		return false
 	_overclocked.append(id)
 	return true
@@ -331,8 +332,10 @@ func spin(rng: RandomNumberGenerator) -> Dictionary:
 
 
 ## True when `id` may go into `chamber`: a chamber of the drum, a known module,
-## not in the drum yet.
+## not in the drum yet; never a boss's trophy (§8яф.2: its slot, take_trophy).
 func can_install(chamber: int, id: StringName) -> bool:
+	if ModuleDb.is_trophy(id):
+		return false
 	if is_preset_drum():
 		# Task 6 (rules §8а.12-13): a preset's drum takes a module into any chamber,
 		# in place of what is there; never one it has.
@@ -369,7 +372,7 @@ func install(chamber: int, id: StringName, overclocked: bool = false) -> StringN
 ## this: the old one is given up (task 30.1 - with an empty chamber left the
 ## exchange had no chamber at all and the game stood paused).
 func can_exchange(chamber: int, id: StringName) -> bool:
-	if not is_preset_drum() or chamber < 0 or chamber >= _layout.size():
+	if not is_preset_drum() or chamber < 0 or chamber >= _layout.size() or ModuleDb.is_trophy(id):
 		return false
 	return _layout[chamber] != DrumPresets.EMPTY and ModuleDb.has(id) and not _layout.has(id)
 
@@ -394,7 +397,7 @@ func exchange(chamber: int, id: StringName, overclocked: bool = false) -> String
 ## (§8б.9's empty chambers first do not bind it); never a module the drum has;
 ## never overclocked (§8яу.5). True when done.
 func replace_start(chamber: int, id: StringName) -> bool:
-	if not ModuleDb.has(id) or chamber < 0 or chamber >= chamber_count():
+	if not ModuleDb.has(id) or ModuleDb.is_trophy(id) or chamber < 0 or chamber >= chamber_count():
 		return false
 	var held := module_at(chamber)
 	if is_preset_drum():

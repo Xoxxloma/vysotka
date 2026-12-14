@@ -47,6 +47,8 @@ signal skip_locked(seconds: float)
 signal started
 ## Rules §8в.5, task 11 (§13.8 «зарядка»): the fists cut `seconds` off the loop's cooldown.
 signal charged(seconds: float)
+## A rest - a rest room, the stairs, the rest before a boss (§8яф.7: «Перекур»'s store back).
+signal rested
 
 ## The group of the drum's controller: game-developer's Strike finds it there.
 const GROUP := &"drum_controller"
@@ -109,7 +111,7 @@ const VIA_F := &"f"
 ## stands for the strike's.
 const CARRIERS: Array[StringName] = [&"lunge", &"ram"]
 ## Rules §8яб.7а: the setups - they lay a thing for the next shot to use.
-const SETUP_MODULES: Array[StringName] = [&"coupling", &"stun", &"ram_drive", &"arson"]
+const SETUP_MODULES: Array[StringName] = [&"stun", &"arson"]
 
 ## The knob of task 8 (game-developer's TierRewards registers it; rules §8б).
 const REWARDS_KEY := &"run/rewards"
@@ -673,6 +675,7 @@ func relieve(amount: float) -> float:
 ## (`psychosis/rest_share`, the base kept), the rest before the boss
 ## (`before_boss`) nothing. Returns what was taken.
 func relieve_rest(before_boss: bool = false) -> float:
+	rested.emit()
 	if not _psychosis_on():
 		return 0.0
 	var taken := 0.0

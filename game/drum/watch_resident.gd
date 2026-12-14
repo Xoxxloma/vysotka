@@ -1,10 +1,14 @@
-## Rules §8щ.2 (task 21, idea 11; the lead's reading 6): «Код вахты»'s resident -
-## one of the two a drum's shot calls for `life` seconds to fight for the hero.
+## Rules §8щ.2 (task 21, idea 11; the lead's reading 6) with §8яф.7-8 (task 55):
+## «Код вахты»'s resident - one of the two a drum's shot calls for `life` seconds
+## to fight for the hero.
 ## The creep's model (creep_blades) in the warm toon of the three (AllyLook.warm)
 ## with a rim of our ochre (Palette.ALLY: an ally's, never the enemies' red),
 ## no spot under its feet. A simple mind: to the nearest enemy, a blow of
-## `damage` every `hit_every` s within REACH of its body (ModuleEffects.strike:
-## the hero's damage) - no attack tokens, none at the hero ever. It has no
+## `damage` every `hit_every` s within REACH of its body - the hero's blow
+## (Trophies.blow), inheriting as it lands the modules' damage, the fists', a
+## crit by his chance and the strength of the shot that called it (`called`),
+## together trophy/watch_code/most at most (Trophies.resident_scale) - no attack
+## tokens, none at the hero ever. It has no
 ## hurtbox: no enemy strikes it, no enemy aims at it; walls stop it, bodies
 ## do not. With no enemy it keeps by the hero.
 class_name WatchResident
@@ -26,9 +30,12 @@ const TAG := &"watch_code"
 const RIM_COLOR := Palette.ALLY
 const RIM_PX := 3.0
 
-var life: float = 8.0
-var damage: float = 10.0
+var life: float = 5.0
+var damage: float = 6.0
 var hit_every: float = 1.0
+## §8яф.8: the strength of the shot that called it last (1 a plain one; an
+## overclocked one's, «Встречный план»'s more).
+var called: float = 1.0
 var hero: Node3D
 var effects: ModuleEffects
 var look: CharacterVisual
@@ -138,6 +145,7 @@ func _nearest(here: Vector3) -> Node3D:
 func _strike(target: Node3D, to: Vector3) -> void:
 	_hit_left = hit_every
 	_blows += 1
-	effects.strike(target, damage, to.normalized() if to.length() > 0.01 else Vector3.FORWARD, 2.0, TAG)
+	var crit := Trophies.crit_roll()
+	Trophies.blow(hero, target, damage * Trophies.resident_scale(called, crit), to.normalized() if to.length() > 0.01 else Vector3.FORWARD, 2.0, TAG, crit)
 	if look != null:
 		look.play_action(ATTACK, ATTACK_SEC)

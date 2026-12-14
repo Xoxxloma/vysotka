@@ -2,7 +2,8 @@
 ## стилями»; docs/tasks/44_styles.md, the matrix 44_matrix.html): the styles of the
 ## run's cards - Тяжеловес, Ловкач, Стрелок and (§8яу.17, task 50) Псих; the player's
 ## names the author's (task 50, «Имена стилей»): NAMES, one place. Each upgrade,
-## augmentation, trophy and teacher's perk carries its style mark as data here
+## augmentation and teacher's perk carries its style mark as data here (a boss's
+## trophy none since §8яф.5, task 55: it counts to no style and brings no rung)
 ## (STYLE_OF - docs/catalog.md's «Стили» word for word; the neutral ones none; the
 ## psychosis ones Псих's since §8яу.17). The cards taken
 ## (RunState.cards_taken, in order) make the leading style: most of them, a tie to
@@ -45,10 +46,9 @@ const CROSSING := &"crossing"
 ## neutral). Not here: the neutral ones (serum, thrust, nanorem, servo; casing,
 ## slowtime, screen; dezhurny, peremena). §8яу.17: the psychosis ones Псих's.
 const STYLE_OF: Dictionary[StringName, StringName] = {
-	# Тяжеловес: upgrades, augmentations, trophies, the teacher's perk.
+	# Тяжеловес: upgrades, augmentations, the teacher's perk.
 	&"karepin": HEAVY, &"windup": HEAVY, &"hydraulics": HEAVY, &"damper": HEAVY,
 	&"wave": HEAVY, &"arson": HEAVY, &"harpoon": HEAVY, &"chapaev": HEAVY, &"utilizer": HEAVY, &"thorns": HEAVY,
-	&"thermo_loop": HEAVY, &"ram_drive": HEAVY, &"smoke_break": HEAVY,
 	&"shpargalka": HEAVY,
 	# Ловкач.
 	&"reflex": AGILE, &"synapse": AGILE, &"tupolin": AGILE, &"chronotrail": AGILE, &"hard_landing": AGILE,
@@ -56,7 +56,6 @@ const STYLE_OF: Dictionary[StringName, StringName] = {
 	# Стрелок.
 	&"tsiatim": SHOOTER, &"recuperator": SHOOTER,
 	&"chain": SHOOTER, &"stun": SHOOTER, &"rail": SHOOTER, &"five_year": SHOOTER,
-	&"watch_code": SHOOTER, &"coupling": SHOOTER, &"counter_plan": SHOOTER,
 	&"otlichnik": SHOOTER,
 	# Псих (§8яу.17, 19): the old psychosis cards, its augmentations, the teacher's perk.
 	&"nobrakes": PSYCH, &"n7": PSYCH,
@@ -118,7 +117,8 @@ static func leading(run: RunState) -> StringName:
 	return leading_of(run.cards_taken)
 
 
-## Card `id` chosen in `run` (an upgrade, a teacher's perk, an augmentation, a trophy):
+## Card `id` chosen in `run` (an upgrade, a teacher's perk, an augmentation; a boss's
+## trophy is no card of the styles, §8яф.5 - the director does not call this for one):
 ## its place in the order, its style or none. §8яс.3 (0fb311a1): the drum's starting
 ## module and a gift with no choice («Фора», the queue's) none of it - not chosen.
 ## Step 2: its table's on_take; a choice spends one of «Заявка»'s; the style's rung

@@ -4,7 +4,7 @@
 ## the screens that show the drum large - the choice of a chamber
 ## (ChamberChoiceScreen) and the reorder (ChamberReorderScreen). An active one a
 ## teal disc rimmed teal, a passive one a hexagon, an empty one a smaller dark disc,
-## its icon over it (a trophy its letters); the one under the hammer its halo; a
+## its icon over it; the one under the hammer its halo; a
 ## «перепрошитый» one (§8яу.6) the overclock's violet toothed edge. Its colours
 ## DrumWidget's DIAL_*, its rims and halo scaled from the dial's chamber of
 ## DIAL_RADIUS. The category is its card's (§8як.8), not the drum's. §8яу.1: no
@@ -59,9 +59,6 @@ static func draw(canvas: CanvasItem, drum: Drum, chamber: int, centre: Vector2, 
 	if drum.is_overclocked_chamber(chamber):
 		OVERCLOCK.draw_edge(canvas, centre, r)
 	var module := drum.module_at(chamber)
-	if ModuleDb.is_trophy(module):
-		_letters(canvas, module, centre, r, kind == &"passive")
-		return
 	var size := 2.0 * r * (DrumWidget.ICON_SHARE_SPECIAL if kind == &"empty" else DrumWidget.ICON_SHARE)
 	var glow := DrumWidget.ICON_GLOW_HAMMER if hammer else DrumWidget.ICON_GLOW
 	ChamberIcon.draw_chamber(canvas, kind, module, centre, size, glow, kind == &"active")
@@ -73,12 +70,3 @@ static func _disc(canvas: CanvasItem, centre: Vector2, r: float, fill: Color, ri
 	canvas.draw_circle(centre, maxf(r - width, 0.0), fill, true, -1.0, true)
 
 
-## A trophy's chamber (no icon, §8щ.4): its short name's letters, as the dial's.
-static func _letters(canvas: CanvasItem, module: StringName, centre: Vector2, r: float, passive: bool) -> void:
-	var def := ModuleDb.get_def(module)
-	var text := def.short.left(DrumWidget.SHORT_LETTERS).to_upper() if def != null else "?"
-	var font := HudDial.plate_font(true, false)
-	var font_size := maxi(roundi(r * (0.62 if passive else 0.72)), 6)
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var at := centre + Vector2(-width * 0.5, (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5)
-	canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, DrumWidget.DIAL_PASSIVE_TEXT if passive else DrumWidget.DIAL_TEXT)

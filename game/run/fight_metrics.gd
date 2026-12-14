@@ -42,6 +42,10 @@
 ##     (at an obstacle of the room, not its walls nor the corridor's, which are
 ##     obstacles of the kind CorridorTemplate.WALL), crashes_lured (of them, the
 ##     hero stood within LURE_RADIUS of that very obstacle as the windup began)}.
+## Task 55 (rules §8яф.11), per room as well: trophy_slots (the drum's four slots
+## as the room began, "" an empty one) and trophies {id: {damage (what its things
+## dealt: Trophies.of_hit - the puddles, the residents, the chain's blow, the
+## sweep's blows whole), procs (times it went off, Events.trophy_worked), healed}}.
 ## Death: enemies_within_3m, hp_lost_3s. Run: first_use_sec {grab, throw,
 ## throw_env, shield, dash_strike}: seconds from the start of the run to the
 ## first time; -1: never. first_throw_into_sec / first_throw_into_room {panel,
@@ -178,6 +182,9 @@ func begin_room(label: String = "") -> void:
 		# §8ян.3, task 33.6: each fused where he first stood (x, z), the second of the room he
 		# died in (-1: alive), his moves nearer the fight (33.2, FusedRegroup).
 		"fused": [],
+		# §8яф.11 (task 55): the trophies' slots as the room began; what each did here.
+		"trophy_slots": _trophy_slots(),
+		"trophies": {},
 	}
 	_fused_entry.clear()
 	_room_from = clock
@@ -254,6 +261,9 @@ func room_record() -> Dictionary:
 	sorted.sort()
 	var waiting := _waiting_samples.duplicate()
 	waiting.sort()
+	for id: String in out["trophies"]:
+		out["trophies"][id]["damage"] = _round(out["trophies"][id]["damage"])
+		out["trophies"][id]["healed"] = _round(out["trophies"][id]["healed"])
 	out["flow"] = {
 		"alive_median": 0.0 if sorted.is_empty() else _round(_median(sorted)),
 		"alive_max": 0 if sorted.is_empty() else sorted[-1],
@@ -340,7 +350,42 @@ func _connections() -> Array:
 		[Events.grab_started, _on_grab_started], [Events.grab_ended, _on_grab_ended],
 		[Events.enemy_thrown, _on_thrown], [Events.drum_fired, _on_drum_fired],
 		[Events.env_took, _on_env_took],
+		[Events.enemy_hit, _on_trophy_hit], [Events.trophy_worked, _on_trophy_worked],
 	]
+
+
+## §8яф.11: the drum's four trophy slots now ("" an empty one; none with no drum).
+func _trophy_slots() -> Array[String]:
+	var out: Array[String] = []
+	var drum := _player.get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController if is_instance_valid(_player) and _player.is_inside_tree() else null
+	for id in (drum.trophy_slots() if drum != null else ([] as Array[StringName])):
+		out.append(String(id))
+	return out
+
+
+## The room's entry of trophy `id` (made at its first word).
+func _trophy_entry(id: StringName) -> Dictionary:
+	var all: Dictionary = _room["trophies"]
+	if not all.has(String(id)):
+		all[String(id)] = {"damage": 0.0, "procs": 0, "healed": 0.0}
+	return all[String(id)]
+
+
+## §8яф.11: a hit of a trophy's thing landed - its damage the trophy's.
+func _on_trophy_hit(_enemy: Node3D, hit: HitInfo) -> void:
+	var id := Trophies.of_hit(hit)
+	if _room.is_empty() or id == &"":
+		return
+	_trophy_entry(id)["damage"] += hit.amount
+
+
+func _on_trophy_worked(id: StringName, what: StringName, amount: float) -> void:
+	if _room.is_empty() or id == &"":
+		return
+	if what == Trophies.HEALED:
+		_trophy_entry(id)["healed"] += amount
+	else:
+		_trophy_entry(id)["procs"] += 1
 
 
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:

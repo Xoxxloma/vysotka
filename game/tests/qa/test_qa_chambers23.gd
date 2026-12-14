@@ -4,12 +4,13 @@
 ##    drawn half as hard; bosses, the Brigade's workers, the fused, the antennas and the core never.
 ## 6: the throw's point - the mouse's, 10 m at most.
 ## 5: «Таран-привод»'s wet floor - a body pushed over it slides half as far again (x1/0.67).
-## 7a: after a setup chamber (the coupling, the stun, the ram, the arson) the recharge is half.
+## 7a: after a setup chamber (the stun, the arson; rules §8яф.4, task 55: the coupling and the ram are
+##    passive trophies now, no shot of theirs) the recharge is half.
 ## (3, the cursed chamber's discharge: test_qa_psychosis10; 4, the canister's pool:
 ## test_qa_modules_3a.)
 ## Mutations (the lead): (e) «Синтез» drawing a boss or a Brigade worker; (g) the canister landing
 ## beyond 10 m; (h) the wet floor not lengthening the push; (i) drum/setup_cooldown not applied.
-## The code by name: ModuleEffects (cast, throw_landed, cores, drawn, ram_swing), Enemy
+## The code by name: ModuleEffects (cast, throw_landed, cores, drawn), DrumController.take_trophy, Enemy
 ## (knockback_velocity, apply_knockback), DrumController (cooldown_total, install), boss.tscn,
 ## brigade_worker.tscn.
 extends "res://tests/qa/qa_base.gd"
@@ -230,9 +231,13 @@ func _slide(enemy: Enemy, dir: Vector3, speed: float) -> float:
 ## (h) 5: «Таран-привод»'s swing (140°, 4 m) wets its sector 5 s: a creep pushed 8 m/s over it
 ## slides half as far again as one pushed on the dry floor behind the hero.
 func test_the_wet_floor_lengthens_a_push_half_as_far_again() -> bool:
-	await _setup(23103, PRESETS, 4.5)
-	effects.call(&"ram_swing", 140.0, 4.0, 30.0, 12.0, 5.0)
-	await physics_frames(2)
+	# Rules §8яф.7 (task 55): «Таран-привод» is a passive trophy - its sweep is the strong strike's
+	# (the rewards' drum of the loop: a trophy works from its slot there).
+	await _setup(23103, LOOP, 4.5)
+	check(int(drum.call(&"take_trophy", &"ram_drive")) == 0, "control: «Таран-привод» in its slot")
+	await tap(&"grab")
+	await game_seconds(0.5)
+	check_eq(tree.get_nodes_in_group(&"wet_floors").size(), 1, "§8яф.7 the strong strike went as its sweep: the floor wet")
 	var wet := await _spawn_path(CREEP, _centre + Vector3(0.8, 0.0, 0.0))
 	var dry := await _spawn_path(CREEP, _centre + Vector3(-1.0, 0.0, 2.5))
 	var on_wet := await _slide(wet, Vector3.RIGHT, 8.0)

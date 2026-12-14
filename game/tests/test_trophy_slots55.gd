@@ -97,6 +97,17 @@ func test_one_trophy_a_boss_none_replaced() -> bool:
 	return true
 
 
+func test_no_chamber_takes_a_trophy() -> bool:
+	_stage()
+	var drum := _controller.drum
+	for id: StringName in [&"thermo_loop", &"ram_drive", &"watch_code", &"coupling", &"counter_plan", &"smoke_break"]:
+		for chamber in drum.chamber_count():
+			check(not drum.can_install(chamber, id), "§8яф.2 no chamber takes %s (chamber %d)" % [id, chamber + 1])
+		check(not drum.can_exchange(0, id), "nor the storekeeper's exchange: %s" % id)
+		check(not drum.replace_start(0, id), "nor the run's starting chamber: %s" % id)
+	return true
+
+
 func test_a_new_run_begins_with_empty_slots() -> bool:
 	_stage()
 	_controller.take_trophy(&"ram_drive")

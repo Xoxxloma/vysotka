@@ -122,7 +122,7 @@ static func on_take(_run: RunState, _id: StringName) -> void:
 
 ## «Перепрошивка» (§8яу.18, role 3): the module under the hammer overclocked; if it
 ## already is, or the chamber is empty, the nearest plain one on the hammer's way
-## (no trophy, none overclocked always). The chamber it overclocked, -1 none.
+## (none overclocked always). The chamber it overclocked, -1 none.
 static func overload(drum: Drum) -> int:
 	if drum == null:
 		return -1
@@ -130,7 +130,7 @@ static func overload(drum: Drum) -> int:
 	for step in count:
 		var chamber := (drum.hammer + step) % count
 		var id := drum.module_at(chamber)
-		if id == ModuleDb.NONE or ModuleDb.is_trophy(id) or ModuleDb.always_overclocked(id) or drum.is_overclocked(id):
+		if id == ModuleDb.NONE or ModuleDb.always_overclocked(id) or drum.is_overclocked(id):
 			continue
 		if drum.overclock(id):
 			return chamber

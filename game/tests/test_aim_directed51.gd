@@ -1,7 +1,8 @@
 ## Task 51.8 (the author: «при нажатии первый раз появляется вектор и при нажатии
 ## второй раз по текущему вектору стреляет перк / если действие конусом то появляется
 ## конус»; the lead's rule, docs/tasks/51_playtest_task50.md, point 8): the chambers with
-## a direction - «Гиперболоид», «Гарпун», «Стриж», «Помеха», «Таран-привод», «Сцепка» -
+## a direction - «Гиперболоид», «Гарпун», «Стриж», «Помеха» (§8яф.4, task 55: the
+## bosses' trophies «Таран-привод» and «Сцепка» are passive now - no shot, no aim) -
 ## aim as the throws do. The first press of the strong strike with the drum charged
 ## opens the aim: no blow, no shot, the shot's own shape on the floor in its own
 ## metres (a reflashed chamber's with its area ×1.25). The second is the press of
@@ -24,9 +25,6 @@ const HARPOON_REACH := 14.0
 const HARPOON_WIDTH := 1.0
 const STUN_RANGE := 7.0
 const STUN_CONE_DEG := 90.0
-const RAM_REACH := 4.0
-const RAM_ARC_DEG := 140.0
-const COUPLING_LENGTH := 9.0
 const LUNGE_SPLASH := 2.0
 const AREA := 1.25
 ## The strike's windup (0.25 s) and a little more.
@@ -187,8 +185,10 @@ func test_the_knob_and_the_list() -> bool:
 	await physics_frames(2)
 	check_near(Tuning.default_of(&"strike/aim_directed"), 1.0, "the rule: `strike/aim_directed` 1")
 	check(Tuning.keys().has(&"strike/aim_directed"), "the knob listed in F1 (registered as the hero stands)")
-	for id: StringName in [&"rail", &"harpoon", &"lunge", &"stun", &"ram_drive", &"coupling"]:
+	for id: StringName in [&"rail", &"harpoon", &"lunge", &"stun"]:
 		check(Strike.takes_aim(id), "the rule: `%s` aims first" % id)
+	for id: StringName in [&"ram_drive", &"coupling"]:
+		check(not Strike.takes_aim(id), "§8яф.4 a boss's trophy fires nothing: `%s` has no aim" % id)
 	for id: StringName in [&"heartburst", &"arson", &"decoy"]:
 		check(Strike.takes_aim(id), "§8яд: the throw `%s` as before" % id)
 	for id: StringName in [&"wave", &"casing", &"slowtime", &"white_noise", &"chain"]:
@@ -406,52 +406,6 @@ func test_the_stun_s_cone_is_its_cone() -> bool:
 	return true
 
 
-## «Таран-привод»: its cone - 4 m and 140° (a trophy: never reflashed).
-func test_the_ram_drive_s_cone_is_its_swing() -> bool:
-	_stage(&"ram_drive")
-	var in_swing := _enemy(AHEAD.rotated(Vector3.UP, deg_to_rad(60.0)) * 3.0)
-	var behind := _enemy(AHEAD.rotated(Vector3.UP, deg_to_rad(100.0)) * 3.0)
-	var far := _enemy(AHEAD * 6.5)
-	await physics_frames(3)
-	await _open()
-	var shape := _shape()
-	check_eq(shape.get("kind", &""), AIM_SHAPE.CONE, "a cone")
-	check_near(float(shape.get("reach", 0.0)), RAM_REACH, "the swing's reach", 0.01)
-	check_near(rad_to_deg(float(shape.get("half", 0.0))) * 2.0, RAM_ARC_DEG, "the swing's arc", 0.01)
-	await _fire()
-	check(_lost(in_swing) >= 30.0, "one inside the cone struck by the swing (%.1f)" % _lost(in_swing))
-	check_near(_lost(behind), 0.0, "one behind its side not")
-	check_near(_lost(far), 0.0, "one past its rim not")
-	return true
-
-
-## «Сцепка»: its line from him through those the chain takes - three at most, the
-## nearest in its lane; with none in the lane the lane's length ahead.
-func test_the_coupling_s_line_runs_through_the_three_it_takes() -> bool:
-	_stage(&"coupling")
-	await physics_frames(3)
-	await _open()
-	var empty := _shape()
-	check_eq(empty.get("kind", &""), AIM_SHAPE.LINES, "a line")
-	var ahead: Array = empty.get("points", [])
-	check(ahead.size() == 2 and (ahead[1] as Vector3).distance_to(AHEAD * COUPLING_LENGTH) < 0.01, "nobody in the lane: its 9 m ahead: %s" % [ahead])
-	var taken: Array[Enemy] = [_enemy(AHEAD * 3.0), _enemy(AHEAD * 5.0 + RIGHT * 1.0), _enemy(AHEAD * 7.0 - RIGHT * 1.0)]
-	var fourth := _enemy(AHEAD * 8.5)
-	var aside := _enemy(AHEAD * 4.0 + RIGHT * 3.0)
-	await physics_frames(3)
-	var points: Array = _shape().get("points", [])
-	check_eq(points.size(), 4, "from him through three: %s" % [points])
-	for index in mini(points.size() - 1, taken.size()):
-		check((points[index + 1] as Vector3).distance_to(Enemy.flat(taken[index].global_position)) < 0.05, "the line's point %d at the one it takes" % (index + 1))
-	await _fire()
-	await seconds(0.5)
-	for enemy in taken:
-		check(_lost(enemy) >= 20.0, "one on the line struck by the chain (%.1f)" % _lost(enemy))
-	check_near(_lost(fourth), 0.0, "the fourth in the lane, off the line: nothing")
-	check_near(_lost(aside), 0.0, "one beside the lane: nothing")
-	return true
-
-
 ## «Стриж»: a line to where he lands by his target, the ring of the landing's splash
 ## there (2 m, a reflashed one's 2.5); nobody to fly to - the blind flight's end.
 func test_the_lunge_s_line_ends_where_he_lands() -> bool:
@@ -559,7 +513,7 @@ func test_a_bot_s_presses_fire_it() -> bool:
 ## engineering.md §7.3: the shape is measured and drawn anew every tick while the aim
 ## is open - with a room's dozen enemies it takes a small share of a frame.
 func test_the_shape_s_tick_is_cheap() -> bool:
-	for id: StringName in [&"lunge", &"coupling", &"stun", &"harpoon"]:
+	for id: StringName in [&"lunge", &"stun", &"harpoon"]:
 		_stage(id)
 		for index in 12:
 			_enemy(AHEAD.rotated(Vector3.UP, deg_to_rad(-55.0 + 10.0 * index)) * (3.0 + 0.5 * index))

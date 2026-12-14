@@ -315,7 +315,9 @@ func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
 	var _two := spawn(&"creep", player.global_position + Vector3(3.5, 0.0, 1.0))
 	aim(Vector3.RIGHT)
 	await game_seconds(0.5)
-	var rows: Array = [[&"stun", 0.25], [&"chain", 0.15], [&"casing", 0.3], [&"arson", 1.2], [&"ram_drive", 0.2], [&"coupling", 0.3]]
+	# Rules §8яф.4 (task 55): «Таран-привод» and «Сцепка» are passive trophies now - no cast of theirs
+	# (the sweep's and the chain's colours: the developers' test_chambers23).
+	var rows: Array = [[&"stun", 0.25], [&"chain", 0.15], [&"casing", 0.3], [&"arson", 1.2]]
 	# «Стриж»'s trail and landing ring white too (game-developer-3's 8f5e018).
 	rows.push_front([&"lunge", 0.15])
 	for row: Array in rows:

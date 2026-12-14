@@ -421,7 +421,8 @@ func _drop_strays() -> void:
 ## trophy (AugmentPickup.trophy, cold white, «ТРОФЕЙ») where it fell: the Trio's
 ## by her body (task 54: Boss.trophy_spot), the Brigade's by its foreman; on a spot
 ## of free floor the camera sees, off the machines (upgrade_spot). E - one of
-## its three (ModuleDb.trophies_of_tier), then its chamber, as an augmentation.
+## its three (ModuleDb.trophies_of_tier) into its boss's slot of the drum, no
+## chamber chosen (§8яф.2, task 55).
 func _drop_trophy() -> void:
 	d._trophy_told = false
 	var fell := d._boss_fell_at

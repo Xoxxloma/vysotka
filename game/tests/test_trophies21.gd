@@ -1,11 +1,16 @@
-## Rules §8щ (task 21, idea 11): the bosses' trophies. Slice A: the six by the
-## catalog (a boss's three by the tier; a passive one misfires; never an elite's
-## offer; a gear in cold white on the cards and the circle); a boss down and the
-## run going on - its container «ТРОФЕЙ» where it fell, the door saying «Трофей не
-## взят» once, E - its three, then its chamber; none at the run's last boss.
-## «Перекур» (2 s with no damage taken in a fight, hitting allowed - 3 a second,
-## 30 a room) and «Встречный план» (7 a switching off; full - a shot with no
-## cooldown, twice as strong) - §8щ.6.
+## Rules §8щ (task 21, idea 11) as §8яф (task 55) left them: the bosses' trophies.
+## The six by the catalog (a boss's three by the tier; all passive; never an
+## elite's offer; a gear in cold white on the cards); a boss down and the run going
+## on - its container «ТРОФЕЙ» where it fell, the door saying «Трофей не взят»
+## once, E - its three, the one taken into its boss's slot of the drum with no
+## chamber chosen (one a boss); none at the run's last boss.
+## «Перекур» (2 s with no damage taken in a fight, hitting allowed - 3 a second, a
+## fifth of his health from a rest to a rest), «Встречный план» (10 a switching
+## off; full - a shot with no cooldown, twice as strong), «Термоконтур» (every
+## fourth hitting swing a puddle), «Сцепка» (his dash throws the chain, once in
+## 6 s), «Код вахты» (a shot calls two residents for 5 s). What they inherit of
+## the hero's build, the pauses and the record: test_trophies55.gd; the slots:
+## test_trophy_slots55.gd.
 extends TestCase
 
 const SOURCE := &"test_trophies21"
@@ -27,11 +32,15 @@ var _player: Player
 var _controller: DrumController
 var _trophies: Trophies
 var _effects: ModuleEffects
+## _build(): a run's record beside the director when asked for (before the run begins).
+var _with_record: bool = false
+var _record: RunLog
 
 
 func cleanup() -> void:
 	super.cleanup()
 	tree.paused = false
+	_with_record = false
 	Tuning.remove_modifiers(SOURCE)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
@@ -58,8 +67,6 @@ func test_the_six_by_the_catalog() -> bool:
 	check(ModuleDb.trophies_of_tier(3).is_empty(), "the roof's: none")
 	var titles := {&"thermo_loop": "Термоконтур", &"ram_drive": "Таран-привод", &"watch_code": "Код вахты",
 		&"coupling": "Сцепка", &"counter_plan": "Встречный план", &"smoke_break": "Перекур"}
-	var passive := {&"thermo_loop": true, &"ram_drive": false, &"watch_code": true,
-		&"coupling": false, &"counter_plan": true, &"smoke_break": true}
 	for id: StringName in titles:
 		var def := ModuleDb.get_def(id)
 		check(def != null and ModuleDb.has(id) and ModuleDb.is_trophy(id), "%s known" % id)
@@ -67,7 +74,8 @@ func test_the_six_by_the_catalog() -> bool:
 			continue
 		check_eq(def.title, titles[id], "§8щ the catalog's name")
 		check_eq(def.category, ModuleDb.TROPHY, "a trophy's category")
-		check_eq(ModuleDb.is_passive(id), bool(passive[id]), "§8щ.1 %s: %s" % [id, "passive - a misfire" if passive[id] else "active - it fires"])
+		check(ModuleDb.is_passive(id) and def.passive, "§8яф.4 all six passive: %s" % id)
+		check(not ModuleDb.DIRECTED.has(id), "§8яф.4 no aim of its own: %s" % id)
 		check(not ModuleDb.passive_ids().has(id) and not ModuleDb.augment_actives().has(id) and not ModuleDb.ids().has(id), "not an elite's augment, not loot: %s" % id)
 		check(not def.text.is_empty(), "its line")
 		var line := def.text.trim_suffix(".")
@@ -103,15 +111,27 @@ static func _catalog_line(title: String) -> String:
 	return ""
 
 
-func test_a_trophy_s_chamber_its_frame_and_its_misfire() -> bool:
-	_stage([&"counter_plan", &"ram_drive"])
+func test_a_trophy_takes_no_chamber_and_misfires_nothing() -> bool:
+	_stage([])
 	var drum := _controller.drum
-	# §8як.8 (task 43): the screens' drum as the HUD's dial - a trophy's chamber its
-	# kind's (the gear of §8щ.4 its card's), its letters for an icon.
-	check_eq(ChamberChoiceScreen.look_of(drum, 1), &"passive", "§8як.8 the passive trophy's chamber as the dial's: a hexagon")
-	check_eq(ChamberChoiceScreen.look_of(drum, 2), &"active", "the active one's a teal disc")
-	check(drum.is_passive_chamber(1) and not drum.is_passive_chamber(2), "§8щ.1 the passive one's chamber misfires, the active one's fires")
-	check_eq(Psychosis.base([&"counter_plan"] as Array[StringName]), Psychosis.base([&"kinetic"] as Array[StringName]), "the psychosis base: as an augment")
+	var held := drum.module_ids()
+	var base := _controller.psychosis_base()
+	_stage_trophy(&"counter_plan")
+	_stage_trophy(&"ram_drive")
+	check_eq(drum.module_ids(), held, "§8яф.2 the chambers as they were: a trophy takes none")
+	for chamber in drum.chamber_count():
+		check(not ModuleDb.is_trophy(drum.module_at(chamber)), "no chamber holds a trophy (chamber %d)" % (chamber + 1))
+	check(_trophies.has(&"counter_plan") and _trophies.has(&"ram_drive"), "both at work from their slots")
+	check_near(_controller.psychosis_base(), base, "no chamber: nothing added to the psychosis' base")
+	# §8яф.4: «Таран-привод» fires nothing - every shot of the drum is a chamber's.
+	var fired: Array = []
+	var on_fired := func(result: Dictionary) -> void: fired.append(result.get("module", &""))
+	Events.drum_fired.connect(on_fired)
+	for i in 6:
+		_controller.advance(_controller.cooldown_left() + 0.01)
+		_controller.fire()
+	Events.drum_fired.disconnect(on_fired)
+	check(not fired.is_empty() and not fired.has(&"ram_drive") and not fired.has(&"counter_plan"), "§8яф.4 no shot and no misfire of a trophy's: %s" % [fired])
 	return true
 
 
@@ -157,6 +177,10 @@ func _build(tiers: int = 2, roof: bool = false) -> void:
 	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: _offers.append(ids))
 	if not Events.caption_requested.is_connected(_on_caption):
 		Events.caption_requested.connect(_on_caption)
+	if _with_record:
+		_record = RunLog.new()
+		add_node(_record)
+		_record.setup(_director, _drum, _hero, _waves)
 	_director.begin(8011)
 	await physics_frames(3)
 
@@ -217,8 +241,10 @@ func test_the_trio_down_her_trophy_and_the_door_says_so_once() -> bool:
 	return true
 
 
-func test_her_three_then_the_chamber() -> bool:
+func test_her_three_then_her_slot_no_chamber() -> bool:
+	_with_record = true
 	await _build()
+	var held := _drum.drum.module_ids()
 	await _boss_down(1)
 	var trophy := _director.trophy_pickup()
 	check(trophy != null, "control: her trophy")
@@ -232,12 +258,22 @@ func test_her_three_then_the_chamber() -> bool:
 	if _offers.is_empty():
 		return true
 	check_eq(_offers[0], ModuleDb.trophy_ids(&"trio"), "§8щ.2 her three")
-	var chambers := _director.augment_chambers(&"watch_code")
-	check(not chambers.is_empty(), "a chamber for it")
-	check(_director.take_augment(&"watch_code", chambers[0]), "§8щ.1 then its chamber")
-	check(_drum.drum.module_ids().has(&"watch_code"), "in the drum")
+	check(_director.augment_chambers(&"watch_code").is_empty(), "§8яф.2 no chamber to choose for a trophy")
+	var cards_before := _director.run.cards_taken.size()
+	check(_director.take_augment(&"watch_code", -1), "§8яф.2 taken with no chamber")
+	check_eq(_drum.trophy_slots(), [&"watch_code", &"", &"", &""] as Array[StringName], "§8яф.2 in the Trio's slot - tier 1's, the first")
+	check_eq(_drum.drum.module_ids(), held, "the drum of six does not hold it: its chambers as they were")
+	check_eq(_director.run.cards_taken.size(), cards_before, "§8яф.5 no card of a style: it counts to none")
 	check(_captions.has("ТРОФЕЙ: «Код вахты»"), "«ТРОФЕЙ: «Код вахты»»: %s" % [_captions])
+	check_eq(_director.state, RunDirector.State.CLEARED, "no chamber's choice after it: the room goes on")
 	check(_director.trophy_pickup() == null and not tree.paused, "taken: gone, the game on")
+	# §8яф.11: the record - its slot in place of a chamber.
+	var choices: Array = _record.tier_snapshot().get("choices", [])
+	check(not choices.is_empty() and str(choices[-1].get("taken", "")) == "watch_code", "the record: the trophy's choice: %s" % [choices])
+	if not choices.is_empty():
+		check_eq(int(choices[-1].get("slot", 0)), 1, "§8яф.11 the record says its slot (from 1)")
+		check(not (choices[-1] as Dictionary).has("chamber"), "and no chamber")
+		check_eq(str(choices[-1].get("style", "?")), "", "no style in the record")
 	var door := _open_door()
 	if door != null:
 		door.entered.emit(door.kind)
@@ -258,6 +294,39 @@ func test_the_brigade_s_three_on_tier_2() -> bool:
 	await physics_frames(1)
 	check(not _offers.is_empty() and _offers[0] == ModuleDb.trophy_ids(&"brigade"), "§8щ.3 the Brigade's three: %s" % [_offers])
 	check(_director.scrap_augments(), "«В ЛОМ» as for an augmentation")
+	check_eq(_drum.trophy_slots(), [&"", &"", &"", &""] as Array[StringName], "scrapped: no slot taken")
+	return true
+
+
+func test_the_brigade_s_trophy_in_the_second_slot_beside_the_trio_s() -> bool:
+	await _build(2, true)
+	check_eq(_drum.take_trophy(&"thermo_loop"), 0, "control: the Trio's taken on tier 1")
+	await _boss_down(2)
+	var trophy := _director.trophy_pickup()
+	check(trophy != null, "control: the Brigade's trophy")
+	if trophy == null:
+		return true
+	trophy.taken.emit(trophy)
+	await physics_frames(1)
+	check(_director.take_augment(&"smoke_break", -1), "§8яф.2 the Brigade's taken")
+	check_eq(_drum.trophy_slots(), [&"thermo_loop", &"smoke_break", &"", &""] as Array[StringName], "§8яф.2 tier 2's boss: the second slot, the Trio's kept")
+	return true
+
+
+func test_one_trophy_a_boss_a_taken_slot_offers_nothing() -> bool:
+	await _build(2, true)
+	check_eq(_drum.take_trophy(&"coupling"), 1, "control: the Brigade's slot taken already")
+	await _boss_down(2)
+	var trophy := _director.trophy_pickup()
+	check(trophy != null, "control: its trophy lies")
+	if trophy == null:
+		return true
+	trophy.taken.emit(trophy)
+	await physics_frames(2)
+	check(_offers.is_empty(), "§8яф.3 one trophy a boss: nothing offered")
+	check(_director.state == RunDirector.State.CLEARED and not tree.paused, "the room goes on")
+	check(_director.trophy_pickup() == null, "the case gone")
+	check_eq(_drum.trophy_slots()[1], &"coupling", "none replaced")
 	return true
 
 
@@ -276,7 +345,8 @@ func test_none_at_the_run_s_last_boss_nor_with_the_knob_off() -> bool:
 # --- «Перекур», «Встречный план» -------------------------------------------------
 
 ## The hero at the origin aiming at -Z; the rewards' drum (as Stage.add_drum lays
-## it) with `ids` put into chambers 2, 3 ...; in a fight.
+## it) with `ids` - an augmentation into chambers 2, 3 ..., a boss's trophy into
+## its slot (§8яф.2); in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/preset", 3.0)
@@ -298,8 +368,17 @@ func _stage(ids: Array[StringName]) -> void:
 	rng.seed = 5
 	_controller.setup(rng)
 	_controller.combat_active = true
-	for i in ids.size():
-		_controller.install(i + 1, ids[i])
+	var chamber := 1
+	for id in ids:
+		if ModuleDb.is_trophy(id):
+			_stage_trophy(id)
+		else:
+			_controller.install(chamber, id)
+			chamber += 1
+
+
+func _stage_trophy(id: StringName) -> void:
+	check(_controller.take_trophy(id) >= 0, "control: %s into its slot" % id)
 
 
 func _creep(at: Vector3, hp: float = 1000.0) -> Enemy:
@@ -312,9 +391,10 @@ func _creep(at: Vector3, hp: float = 1000.0) -> Enemy:
 	return enemy
 
 
-func test_smoke_break_two_quiet_seconds_three_a_second_thirty_a_room() -> bool:
+func test_smoke_break_two_quiet_seconds_three_a_second_a_fifth_from_rest_to_rest() -> bool:
 	_stage([&"smoke_break"])
 	var health := _player.get_node(^"Health") as Health
+	var most := health.max_hp * 0.2
 	health.hp = 20.0
 	_trophies.advance(1.5)
 	check_near(health.hp, 20.0, "§8щ.3 under 2 s quiet: nothing")
@@ -328,13 +408,17 @@ func test_smoke_break_two_quiet_seconds_three_a_second_thirty_a_room() -> bool:
 	_trophies.advance(0.1)
 	for i in 30:
 		_trophies.advance(1.0)
-	check_near(_trophies.smoked(), 30.0, "§8щ.3 30 a room at most", 0.01)
+	check_near(_trophies.smoked(), most, "§8яф.7 a fifth of his most health (%.0f) from a rest to a rest" % most, 0.01)
 	var capped := health.hp
 	_trophies.advance(5.0)
-	check_near(health.hp, capped, "no more this room")
+	check_near(health.hp, capped, "no more till a rest")
 	Events.door_taken.emit(Door.KIND_NEXT)
+	_trophies.advance(6.0)
+	check_near(health.hp, capped, "§8яф.7 a door gives none of it back: the next room heals nothing")
+	_controller.relieve_rest()
 	_trophies.advance(3.0)
-	check(health.hp > capped, "a new room: again")
+	check(health.hp > capped, "§8яф.7 a rest: the store whole again")
+	check_near(_trophies.smoked(), health.hp - capped, "counted from the rest")
 	_controller.combat_active = false
 	var calm := health.hp
 	_trophies.advance(5.0)
@@ -354,14 +438,16 @@ func test_smoke_break_hitting_allowed() -> bool:
 	return true
 
 
-func test_counter_plan_seven_a_switching_off_full_a_free_double_shot() -> bool:
+func test_counter_plan_ten_a_switching_off_full_a_free_double_shot() -> bool:
 	_stage([&"counter_plan"])
 	check_near(_trophies.plan(), 0.0, "control: the plan at 0")
-	for i in 14:
+	for i in 9:
 		Events.enemy_died.emit(null, null)
-	check_near(_trophies.plan(), 98.0, "§8щ.6 7 a switching off")
+	check_near(_trophies.plan(), 90.0, "§8яф.7 10 a switching off")
+	check_near(float(_controller.trophy_slot(1)["plan"]), 90.0, "§8яф.6 the slot says the plan")
 	Events.enemy_died.emit(null, null)
-	check_near(_trophies.plan(), 100.0, "to 100")
+	Events.enemy_died.emit(null, null)
+	check_near(_trophies.plan(), 100.0, "to 100, no further")
 	var near := _creep(Vector3(1.5, 0.0, 0.0))
 	await physics_frames(2)
 	# The wave sits in chamber 1: the drum turned back to it and fired.
@@ -387,18 +473,18 @@ func test_counter_plan_on_the_drum_s_circle() -> bool:
 	add_node(widget)
 	widget.bind(_controller)
 	await frames(2)
-	check_eq(widget.plan_text(), "", "no «Встречный план» in the drum: no plan")
-	_controller.install(2, &"counter_plan")
+	check_eq(widget.plan_text(), "", "no «Встречный план» in the slots: no plan")
+	_stage_trophy(&"counter_plan")
 	await frames(1)
 	check_eq(widget.plan_text(), "ПЛАН 0 %", "§8щ.3 the plan by the drum")
-	for i in 10:
+	for i in 7:
 		Events.enemy_died.emit(null, null)
 	await frames(1)
 	check_eq(widget.plan_text(), "ПЛАН 70 %", "its share")
 	return true
 
 
-# --- slice B: «Термоконтур», «Таран-привод», «Сцепка» -----------------------------
+# --- slice B: «Термоконтур», «Сцепка» ----------------------------------------------
 
 ## Fires the drum's chamber `chamber` now (the hammer turned to it, the cooldown past).
 func _fire(chamber: int) -> void:
@@ -436,7 +522,7 @@ func test_thermo_loop_every_fourth_hit_boils_the_enemies_not_the_hero() -> bool:
 	return true
 
 
-func test_coupling_pulls_three_in_the_lane_together() -> bool:
+func test_coupling_his_dash_pulls_three_in_its_lane_together() -> bool:
 	_stage([&"coupling"])
 	var near := _creep(Vector3(0.0, 0.0, -3.0))
 	var mid := _creep(Vector3(1.0, 0.0, -5.0))
@@ -446,13 +532,14 @@ func test_coupling_pulls_three_in_the_lane_together() -> bool:
 	var beyond := _creep(Vector3(0.0, 0.0, -12.0))
 	await physics_frames(3)
 	var spread := near.global_position.distance_to(far.global_position)
-	_fire(1)
-	check_eq(_trophies.pulls(), 1, "§8щ.3 the chain thrown")
+	check_eq(_trophies.pulls(), 0, "control: no chain before his dash")
+	check(_player.dash_toward(AHEAD), "control: his dash along the lane")
+	check_eq(_trophies.pulls(), 1, "§8яф.7 his dash throws the chain")
 	var links := tree.root.find_children("Coupling*", "MeshInstance3D", true, false)
 	check_eq(links.size(), 3, "its chain from the hero through the three")
 	await seconds(0.45)
 	for creep: Enemy in [near, mid, far]:
-		check_near(1000.0 - creep.health.hp, 20.0, "§8щ.3 the three in the lane: collided, 20", 0.01)
+		check_near(1000.0 - creep.health.hp, 15.0, "§8яф.7 the three in the lane: collided, 15", 0.01)
 		check(creep.is_stunned(), "§8щ.3 and stunned")
 	check(near.global_position.distance_to(far.global_position) < spread - 1.0, "§8щ.3 pulled together: %.1f -> %.1f m" % [spread, near.global_position.distance_to(far.global_position)])
 	for creep: Enemy in [fourth, aside, beyond]:
@@ -471,9 +558,7 @@ func test_watch_code_two_residents_fight_for_the_hero() -> bool:
 	var health := _player.get_node(^"Health") as Health
 	await physics_frames(3)
 	var hero_hp := health.hp
-	_fire(1)
-	await physics_frames(1)
-	check(_trophies.residents().is_empty(), "§8щ.2 its own chamber misfires: nobody called")
+	check(_trophies.residents().is_empty(), "control: nobody before a shot")
 	_fire(0)
 	await physics_frames(1)
 	var residents := _trophies.residents()
@@ -493,20 +578,21 @@ func test_watch_code_two_residents_fight_for_the_hero() -> bool:
 						rimmed += 1
 			check(rimmed > 0, "its rim on its materials")
 	await seconds(4.0)
-	check(1000.0 - creep.health.hp >= 20.0, "§8щ.2 they fight the nearest enemy: %.0f" % (1000.0 - creep.health.hp))
+	check(1000.0 - creep.health.hp >= 12.0, "§8щ.2 they fight the nearest enemy: %.0f" % (1000.0 - creep.health.hp))
 	check_near(health.hp, hero_hp, "§8щ.2 never the hero")
 	var blows := 0
 	for resident in _trophies.residents():
 		blows += resident.blows()
-	check(blows >= 2, "blows of 10: %d" % blows)
+	check(blows >= 2, "blows of 6: %d" % blows)
+	check_near(fmod(1000.0 - creep.health.hp, 6.0), 0.0, "§8яф.7 each blow 6 with nothing to inherit: %.0f" % (1000.0 - creep.health.hp), 0.01)
 	_fire(0)
 	await physics_frames(1)
 	residents = _trophies.residents()
 	check_eq(residents.size(), 2, "§8щ.2 no more than two at once")
 	for resident in residents:
-		check(resident.life > 7.9, "a new shot: their time again")
-	await seconds(8.2)
-	check(_trophies.residents().is_empty(), "§8щ.2 8 s, then gone")
+		check(resident.life > 4.9, "a new shot: their time again")
+	await seconds(5.2)
+	check(_trophies.residents().is_empty(), "§8яф.7 5 s, then gone")
 	_fire(0)
 	await physics_frames(1)
 	check_eq(_trophies.residents().size(), 2, "called again")

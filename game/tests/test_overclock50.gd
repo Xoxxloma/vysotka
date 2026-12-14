@@ -105,8 +105,9 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	drum.install(3, &"heartburst")
 	check(drum.is_overclocked(&"heartburst"), "§8яу.3 «Синтез» overclocked always")
 	check(not drum.overclock(&"heartburst"), "nothing to overclock in it")
-	drum.install(4, &"coupling")
-	check(not drum.overclock(&"coupling"), "§8яу.5 a trophy never")
+	# §8яу.5 with §8яф.2 (task 55): a trophy stands in its slot, no chamber - nothing to overclock.
+	check_eq(drum.take_trophy(&"coupling"), 1, "control: a trophy in its slot")
+	check(not drum.overclock(&"coupling") and not drum.is_overclocked(&"coupling"), "§8яу.5 a trophy never")
 	drum.install(5, &"kinetic", true)
 	check_eq(drum.exchange(2, &"lunge"), &"chain", "control: the exchange gave «Разрядник» up")
 	check(not drum.is_overclocked_chamber(2) and not drum.is_overclocked(&"chain"), "the one in its place plain, the flag gone")
@@ -119,7 +120,8 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	return true
 
 
-## §8яу.5: each card overclocked with its chance; a trophy and «Синтез» never; at 0 none, the draw's numbers untouched.
+## §8яу.5: each card overclocked with its chance; one overclocked always never (a trophy is no card of
+## these since §8яф.2: its offer is never rolled - test_trophies21); at 0 none, the draw's numbers untouched.
 func test_the_cards_drawn_overclocked_by_the_chance() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5005
@@ -128,11 +130,11 @@ func test_the_cards_drawn_overclocked_by_the_chance() -> bool:
 	for i in 4000:
 		hot += OVERCLOCK.roll(cards, 0.2, rng).size()
 	check_near(float(hot) / 12000.0, 0.2, "§8яу.5 a card overclocked at 0.2", 0.02)
-	var never: Array[StringName] = [&"heartburst", &"coupling"]
+	var never: Array[StringName] = [&"heartburst", &"white_noise"]
 	var any := 0
 	for i in 500:
 		any += OVERCLOCK.roll(never, 1.0, rng).size()
-	check_eq(any, 0, "§8яу.3, §8яу.5 «Синтез» and a trophy never")
+	check_eq(any, 0, "§8яу.3 «Синтез» and «Белый шум» (overclocked always) never")
 	var drum := Drum.new()
 	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
 	var a := RandomNumberGenerator.new()

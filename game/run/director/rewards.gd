@@ -490,8 +490,11 @@ func augment_chambers(id: StringName) -> Array[int]:
 
 ## Puts the augmentation on offer `id` into `chamber` (§8б.9); what it replaces
 ## goes to scrap (+reward/module_scrap). False (nothing changes) outside the
-## choice, for one not on offer and a chamber it may not go into.
+## choice, for one not on offer and a chamber it may not go into. A boss's trophy
+## (§8яф.2) goes into its slot whatever `chamber` says (_take_trophy).
 func take_augment(id: StringName, chamber: int) -> bool:
+	if d.state == RunDirector.State.CHOOSE and d._augment_offer.has(id) and ModuleDb.is_trophy(id):
+		return _take_trophy(id)
 	if d.state != RunDirector.State.CHOOSE or not d._augment_offer.has(id) or not augment_chambers(id).has(chamber):
 		return false
 	var offered := d._augment_offer.duplicate()
@@ -503,11 +506,25 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	if replaced != ModuleDb.NONE and not d._augment_swap:
 		d._add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
 	var def := ModuleDb.get_def(id)
-	var caption := CAPTION_TROPHY if ModuleDb.is_trophy(id) else CAPTION_AUGMENT
-	Events.caption_requested.emit(Strings.of(caption) % (def.title if def != null else String(id)), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT) % (def.title if def != null else String(id)), RunDirector.CAPTION_KIND)
 	_grant_rung(rung)
 	_end_augment_choice()
 	d.augment_taken.emit(id, offered, chamber, replaced)
+	return true
+
+
+## Rules §8яф.2-5 (task 55): the boss's trophy on offer `id` into its boss's slot of
+## the drum (DrumController.take_trophy) - no chamber chosen, nothing replaced, no
+## style's card (it counts to no style and brings no rung). augment_taken with no
+## chamber (-1). False, nothing changed, when its slot may not take it.
+func _take_trophy(id: StringName) -> bool:
+	var offered := d._augment_offer.duplicate()
+	if d._drum == null or d._drum.take_trophy(id) < 0:
+		return false
+	var def := ModuleDb.get_def(id)
+	Events.caption_requested.emit(Strings.of(CAPTION_TROPHY) % (def.title if def != null else String(id)), RunDirector.CAPTION_KIND)
+	_end_augment_choice()
+	d.augment_taken.emit(id, offered, -1, ModuleDb.NONE)
 	return true
 
 
@@ -548,13 +565,12 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		return
 	if d.state != RunDirector.State.CLEARED or d._drum == null:
 		return
-	# Rules §8щ.1: a boss's trophy - its three (none the drum holds), no tier's
-	# augmentation spent.
+	# Rules §8щ.1: a boss's trophy - its three, no tier's augmentation spent;
+	# §8яф.3: none while its boss's slot of the drum is taken (one trophy a boss).
 	if pickup.trophy:
-		var held := d._drum.drum.module_ids()
 		var trophies: Array[StringName] = []
 		for id in ModuleDb.trophies_of_tier(d.run.level):
-			if not held.has(id):
+			if d._drum.drum.can_take_trophy(id):
 				trophies.append(id)
 		if trophies.is_empty():
 			d._augment_pickups.erase(pickup)

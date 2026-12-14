@@ -16,8 +16,8 @@
 ## - «Пулемётная лента» (the rung, §8яу.15): the strike and Q a roulette of the
 ##   firing chambers, the overclocked ones in it, never a passive one (the
 ##   decree's draw, §8ям.10, DrumController.draw);
-## - «Дублёр» (a chamber): every doubler/every module fired (no misfire, no
-##   trophy) cast again at doubler/scale doubler/delay later;
+## - «Дублёр» (a chamber): every doubler/every module fired (no misfire) cast
+##   again at doubler/scale doubler/delay later;
 ## - «Рикошет» (a chamber): a module's blow that killed - the nearest other enemy
 ##   within ricochet/radius struck for ricochet/scale of it, once (its own kill no more).
 ## Rules §8яу.3: an overclocked «Дублёр» or «Рикошет» - its scale ×overclock/passive.
@@ -82,7 +82,8 @@ static func tuned(key: StringName) -> float:
 
 
 ## «Накал Корчатова» and the shop's: a blow tagged `tag` times module/damage_scale - a
-## module's or a trophy's; never a screen's discharge, a passive's, the ricochet's.
+## module's (of the trophies' things «Код вахты»'s residents take it, Trophies.resident_scale,
+## §8яф.8); never a screen's discharge, a passive's, the ricochet's.
 static func damage_scale(tag: StringName) -> float:
 	var scale := tuned(SHOOTER.DAMAGE_KEY)
 	if is_equal_approx(scale, 1.0):
@@ -276,7 +277,7 @@ func _holds(id: StringName) -> bool:
 
 ## «Дублёр»: a module fired (DrumController.module_cast: no misfire).
 func _on_module_cast(id: StringName) -> void:
-	if not _holds(DOUBLER) or ModuleDb.is_trophy(id):
+	if not _holds(DOUBLER):
 		return
 	_fired_modules += 1
 	if _fired_modules % maxi(roundi(tuned(&"doubler/every")), 1) == 0:
