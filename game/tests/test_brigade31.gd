@@ -29,6 +29,10 @@ const CORNERS: Array[Vector3] = [
 	Vector3(0.0, 0.0, 6.8), Vector3(-9.8, 0.0, -5.5), Vector3(0.0, 0.0, 0.0),
 ]
 const HERO_RADIUS := 0.4
+const BRIGADE_STAR_PUSH := preload("res://enemies/brigade_star_push.gd")
+## §8яц.2: the corners where the hero, shoved straight from the foreman, is pinned
+## by the walls (a question to the lead) - noted, not checked.
+const STAR_PINNED: Array[Vector3] = [Vector3(9.5, 0.0, -6.5), Vector3(-9.8, 0.0, -5.5)]
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -583,9 +587,10 @@ func test_one_throw_a_period_a_pair_from_phase_2_by_free_hands() -> bool:
 
 ## §8яц.2 (task 59.7, the author: «у бригады крутилка бесполезная ты просто встаешь
 ## в сторонку и бьешь их»; his pick - it walks at the hero): its run t2boss/star_sec
-## 4 s; the foreman walks at the standing hero; the hero standing in the middle or
-## by the long wall is either struck by its chain or never within the fist's reach
-## (2.2 m) of a worker; the hall's corners noted (open: a question to the lead).
+## 4 s; the foreman walks at the hero and shoves him off nearer 2.2 m (the lead,
+## t2boss/star_push_from: the hall's corners, its spokes drawn in by the things);
+## the hero in the middle, by the long wall, in a corner is either struck by its
+## chain or never stands in the fist's reach (2.2 m) of a worker (STAR_PINNED noted).
 ## Red on f9a63fd2: the star stood in
 ## the middle 6 s, by the wall a hero 6 m off hit them every 0.4 s untouched.
 func test_the_star_walks_at_the_hero() -> bool:
@@ -595,47 +600,71 @@ func test_the_star_walks_at_the_hero() -> bool:
 		return true
 	_box.health.invulnerable = false
 	check(is_equal_approx(Brigade.tuned(&"t2boss/star_sec"), 4.0), "§8яц.2 t2boss/star_sec 4")
+	# The hero a body the star's shove moves (as the player's apply_knockback), slowing,
+	# stopped by the walls.
+	var body := GDScript.new()
+	body.source_code = "extends CharacterBody3D\nvar pushed := 0\nfunc apply_knockback(impulse: Vector3) -> void:\n\tvelocity += Vector3(impulse.x, 0.0, impulse.z)\n\tpushed += 1\nfunc _physics_process(delta: float) -> void:\n\tvelocity = velocity.move_toward(Vector3.ZERO, 30.0 * delta)\n\tmove_and_slide()\n"
+	body.reload()
+	_hero.set_script(body)
+	_hero.set_physics_process(true)
+	_hero.collision_mask = Layers.WORLD
+	var pushed := 0
 	for spot: Vector3 in CORNERS:
-		var open := spot.x == 0.0
-		brigade.next_override = Brigade.Form.STAR
-		brigade.phase = 2
-		brigade.call(&"_begin_break", 0.05)
-		_put_hero(spot)
-		var ran := false
-		for step in 600:
-			_put_hero(spot)
-			await physics_frames(1)
-			if brigade.form == Brigade.Form.STAR and brigade.running:
-				ran = true
-				break
-		check(ran, "control: the star runs (hero at %s)" % spot)
-		if not ran:
+		var round_of: Dictionary = await _star_round(brigade, spot)
+		if round_of.is_empty():
 			continue
-		var hero := _flat(_arena.global_position + spot)
-		check_near(brigade.time_left(), 4.0, "§8яц.2 its run t2boss/star_sec 4 s", 0.05)
-		var start := _flat(brigade.middle()).distance_to(hero)
-		_hits.clear()
-		var reach := false
-		var frames := 0
-		while brigade.form == Brigade.Form.STAR and frames < 400:
-			_put_hero(spot)
-			for worker in brigade.workers:
-				reach = reach or _flat(worker.global_position).distance_to(hero) <= 2.2
-			await physics_frames(1)
-			frames += 1
-		var end := _flat(brigade.middle()).distance_to(hero)
-		var struck := _hits.any(func(hit: HitInfo) -> bool: return hit.tag == BrigadeChain.TAG)
-		if open:
-			check(struck or not reach, "§8яц.2 hero at %s: struck by its chain, or never in a fist's reach of a worker (struck %s, reach %s)" % [spot, struck, reach])
+		pushed += int(round_of["pushed"])
+		var struck: bool = round_of["struck"]
+		var stood: float = round_of["stood"]
+		if spot in STAR_PINNED:
+			print("NOTE §8яц.2 hero at %s pinned by the walls: struck %s, stood %.2f s in reach, shoved %d" % [spot, struck, stood, int(round_of["pushed"])])
 		else:
-			# Task 59 (the lead's question): in the hall's corners the middle stops 2.5 m
-			# off the walls, 1.3-1.6 m from him, its spokes at him drawn in by the
-			# corner's things to 0.4-0.6 m - the foreman in his reach, no bite.
-			print("NOTE §8яц.2 a corner %s: struck %s, in reach %s, the middle %.1f m from him" % [spot, struck, reach, end])
-		if start > 1.0:
-			check(end < start - 1.0, "§8яц.2 hero at %s: the star walked at him: %.1f m -> %.1f m" % [spot, start, end])
+			check(struck or stood < BRIGADE_STAR_PUSH.PUSH_SEC + 0.2, "§8яц.2 hero at %s: struck by its chain, or never standing in a fist's reach of a worker (struck %s, stood %.2f s)" % [spot, struck, stood])
+		if float(round_of["start"]) > 2.5:
+			check(float(round_of["end"]) < float(round_of["start"]) - 1.0, "§8яц.2 hero at %s: the star walked at him: %.1f m -> %.1f m" % [spot, round_of["start"], round_of["end"]])
+	check(pushed > 0, "§8яц.2 the foreman shoved the hero nearer t2boss/star_push_from 2.2 (%d)" % pushed)
 	brigade.next_override = Brigade.Form.BREAK
 	return true
+
+
+## One star with the hero put at `spot` as it runs, then left to the shoves:
+## {start, end (the middle from him), struck, stood (the longest he stood within a
+## worker's 2.2 m), pushed}; {} when no star ran.
+func _star_round(brigade: Brigade, spot: Vector3) -> Dictionary:
+	brigade.next_override = Brigade.Form.STAR
+	brigade.phase = 2
+	brigade.call(&"_begin_break", 0.05)
+	var ran := false
+	for step in 600:
+		_put_hero(spot)
+		await physics_frames(1)
+		if brigade.form == Brigade.Form.STAR and brigade.running:
+			ran = true
+			break
+	check(ran, "control: the star runs (hero at %s)" % spot)
+	if not ran:
+		return {}
+	check_near(brigade.time_left(), 4.0, "§8яц.2 its run t2boss/star_sec 4 s", 0.05)
+	var start := _flat(brigade.middle()).distance_to(_flat(_hero.global_position))
+	var shoves := int(_hero.get(&"pushed"))
+	_hits.clear()
+	var near_for := 0.0
+	var stood := 0.0
+	var frames := 0
+	while brigade.form == Brigade.Form.STAR and frames < 400:
+		var hero := _flat(_hero.global_position)
+		var near := false
+		for worker in brigade.workers:
+			near = near or _flat(worker.global_position).distance_to(hero) <= 2.2
+		near_for = near_for + 1.0 / 60.0 if near else 0.0
+		stood = maxf(stood, near_for)
+		await physics_frames(1)
+		frames += 1
+	return {
+		"start": start, "end": _flat(brigade.middle()).distance_to(_flat(_hero.global_position)), "stood": stood,
+		"struck": _hits.any(func(hit: HitInfo) -> bool: return hit.tag == BrigadeChain.TAG),
+		"pushed": int(_hero.get(&"pushed")) - shoves,
+	}
 
 
 func cleanup() -> void:

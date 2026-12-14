@@ -11,8 +11,8 @@
 ## one). After it the count from nought.
 ## Seen: N white marks under the HUD's «ПЛАН» (OverheatMarks), lit as formations
 ## end; more steam off their backs with each (BrigadeLook.set_heat); in it dense
-## steam, they sag, the foreman's line BOSS2_OVERHEAT_<n> (the scriptwriter's, none
-## yet - nothing said), «ПЕРЕГРЕВ» on the wall's board; the last
+## steam, they sag, the foreman's line BOSS2_OVERHEAT_<n> (the scriptwriter's,
+## 032683f6), «ПЕРЕГРЕВ» on the wall's board; the last
 ## t2boss/overheat_wake the steam cut and they straighten. A hiss as it begins, a
 ## clank as it ends. Its record (§8яц.1): record().
 ## The Brigade's child "Overheat": it asks after() at each formation's end.
@@ -111,7 +111,8 @@ func waking() -> bool:
 ## Its break begun (Brigade._begin_break): the board, the line, the hiss.
 func begin(seconds: float) -> void:
 	began.emit(seconds)
-	Events.sfx.emit(START_SOUND, brigade.global_position if brigade.foreman() == null else brigade.foreman().global_position)
+	var boss := brigade.foreman()
+	Events.sfx.emit(START_SOUND, boss.global_position if is_instance_valid(boss) else brigade.global_position)
 	brigade.say_one(LINES)
 	brigade.show_on_wall(Strings.of(BOARD_TEXT), seconds, true)
 
@@ -128,7 +129,8 @@ func _physics_process(delta: float) -> void:
 
 func _end() -> void:
 	active = false
-	Events.sfx.emit(END_SOUND, brigade.foreman().global_position if brigade.foreman() != null else brigade.global_position)
+	var boss := brigade.foreman()
+	Events.sfx.emit(END_SOUND, boss.global_position if is_instance_valid(boss) else brigade.global_position)
 	ended.emit()
 
 
@@ -137,6 +139,8 @@ func _show() -> void:
 	var heat := 1.0 if active else float(done) / float(need())
 	var sag := active and not waking()
 	for worker in brigade.workers:
+		if not is_instance_valid(worker):
+			continue
 		var look := worker.visual.get_node_or_null(^"Look") as BrigadeLook if worker.visual != null else null
 		if look != null:
 			look.set_heat(0.0 if active and not sag else heat, sag)

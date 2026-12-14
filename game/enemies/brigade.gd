@@ -13,8 +13,8 @@
 ## - RING: round the hero, RING_FROM metres, closing to RING_TO in RING_SEC;
 ## - STAR: the foreman walks to the arena's middle (its circle on the floor the
 ##   telegraph), the four on STAR_RADIUS chains round him at t2boss/star_turn;
-##   the foreman takes ×1.5 in it; §8яц.2 (task 59): as it runs (t2boss/star_sec)
-##   he walks at the hero, t2boss/star_walk × its pace.
+##   the foreman takes ×1.5 in it; §8яц.2 (task 59): as it runs (t2boss/star_sec) he
+##   walks at the hero (t2boss/star_walk × pace), shoves him off (StarPush).
 ## Between them a BREAK (break_sec by the phase): they stand, the chain slack,
 ## ×1.25 taken. The phases by the bar: 100-66 % line and ring, 66-33 % the star
 ## too (break 2 s), 33-0 % one after another at random never the same twice
@@ -38,8 +38,7 @@
 ## the billets (BrigadeBillet; §8яц.9: the shooter's bottle and its fire) at a hero
 ## farther than t2boss/throw_from, by workers with no taut chain, none in a break;
 ## the Stakhanovites at every t2boss/extras_every-th break of phases 2-3.
-## §8яц.1 (task 59, in place of 33.3's long break): after N formations by the
-## phase the overheat (its child Overheat, brigade_long_break.gd).
+## §8яц.1 (task 59): after N formations the overheat (its child Overheat).
 class_name Brigade
 extends Node3D
 
@@ -323,8 +322,9 @@ var throws: int = 0
 var _warn_left: float = 0.0
 ## 31.8b: the breaks of phases 2-3 so far (Stakhanovites at every extras_every-th).
 var _late_breaks: int = 0
-## §8яц.1: the overheat after N formations (its seconds by after()).
+## §8яц.1: the overheat after N formations (its seconds by after()); §8яц.2 the star's shove.
 const Overheat := preload("res://enemies/brigade_long_break.gd")
+const StarPush := preload("res://enemies/brigade_star_push.gd")
 var overheat: Overheat
 
 
@@ -376,6 +376,7 @@ func _ready() -> void:
 	_link(Form.LINE)
 	overheat = Overheat.new()
 	add_child(overheat)
+	add_child(StarPush.new())
 	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
 	_tell_bar()
 	Events.player_hit.connect(_on_player_hit)
