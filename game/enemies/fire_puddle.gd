@@ -4,6 +4,9 @@
 ## `enemy/friendly_fire` is on, the enemies too, its own shooter as well. The
 ## puddle is the circle of the bottle's mark, cut where walls stand; it goes out
 ## with the room it burns in (outside a room, with its shooter).
+## Task 51.6: how it looks is FireLook's (fire_look.gd). Its time over, it burns
+## no more and is no puddle (out of GROUP, covers() false, its loop silent); its
+## node stays the moment its look dies out (embers, smoke), then goes.
 class_name FirePuddle
 extends Node3D
 
@@ -15,9 +18,9 @@ const FLOOR_Y := 0.03
 ## Eye height of the query for those it burns, as for every enemy blow.
 const EYE_HEIGHT := 1.0
 const MAX_VICTIMS := 32
-## The fire is a danger: the red of danger, a little warmer, flickering.
-const FLICKER_HZ := 6.0
 const TIME_EPSILON := 0.00001
+## Its look: the fuel on the floor, the tongues over it, its dying out.
+const FIRE_LOOK := preload("res://enemies/fire_look.gd")
 
 var centre: Vector3 = Vector3.ZERO
 ## Where the puddle ends in each direction, in order around the centre.
@@ -29,7 +32,9 @@ var source: Node
 var _elapsed: float = 0.0
 var _next_tick: float = 0.0
 var _room: WeakRef
-var _material: ShaderMaterial
+var _look: Node3D
+var _heard: Node3D
+var _out: bool = false
 
 
 ## Call before add_child(): a puddle of `p_radius` at `p_centre` that fills
@@ -50,24 +55,29 @@ func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	# Task 47.7 (No. 57): its fire's loop where it burns (gone with it).
-	var heard := Node3D.new()
-	heard.name = "Heard"
-	add_child(heard)
-	heard.position = centre
-	Events.sfx_loop.emit(&"fire_loop", heard, true)
+	_heard = Node3D.new()
+	_heard.name = "Heard"
+	add_child(_heard)
+	_heard.position = centre
+	Events.sfx_loop.emit(&"fire_loop", _heard, true)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_next_tick = Shooter.tuned(&"shooter/puddle_tick")
-	# §7а (the lead on 35.6's frames): a lying zone in its material - burning fuel,
-	# a thin warm ring where it burns - not a red fill (BottleLook.fuel).
-	_material = FireBottle.BOTTLE_LOOK.fuel(self, centre, outline, radius, FLOOR_Y)
-	# §8яп.5 (35.6): flames and smoke over it all its time (they go with it).
-	FireBottle.BOTTLE_LOOK.flames(self, centre, radius, Shooter.tuned(&"shooter/puddle_sec"))
+	# §7а (the lead on 35.6's frames): a lying zone in its material, not a red
+	# fill; task 51.6: burning fuel over the zone's own shape, tongues standing
+	# over it, embers and smoke (FireLook) - all its time, then dying out.
+	_look = FIRE_LOOK.new().setup(centre, outline, radius, FLOOR_Y)
+	add_child(_look)
 
 
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _room_is_gone():
 		queue_free()
+		return
+	if _out:
+		# Burnt out: only its look dying; gone with it.
+		if not is_instance_valid(_look) or _look.is_queued_for_deletion():
+			queue_free()
 		return
 	_elapsed += delta
 	var duration := Shooter.tuned(&"shooter/puddle_sec")
@@ -76,10 +86,10 @@ func _physics_process(delta: float) -> void:
 		burn()
 		_next_tick += tick
 	if _elapsed >= duration - TIME_EPSILON:
-		queue_free()
+		_go_out()
 		return
-	var flicker := 0.5 + 0.5 * sin(_elapsed * TAU * FLICKER_HZ)
-	FireBottle.BOTTLE_LOOK.flicker(self, _material, flicker)
+	if is_instance_valid(_look):
+		_look.call(&"burn_left", duration - _elapsed)
 
 
 ## Seconds the puddle has burned.
@@ -87,8 +97,34 @@ func elapsed() -> float:
 	return _elapsed
 
 
+## True once its time is over: it burns nobody, only its look dies out.
+func is_out() -> bool:
+	return _out
+
+
+## Its look (FireLook); null once it is gone.
+func look() -> Node3D:
+	return _look if is_instance_valid(_look) else null
+
+
+## Its time is over: no puddle any more - out of its group, silent, its look
+## dying out (then its node goes).
+func _go_out() -> void:
+	_out = true
+	remove_from_group(GROUP)
+	name = "FireOut"
+	if is_instance_valid(_heard):
+		Events.sfx_loop.emit(&"fire_loop", _heard, false)
+	if is_instance_valid(_look):
+		_look.call(&"go_out")
+	else:
+		queue_free()
+
+
 ## True when `point` (flat) is in the fire.
 func covers(point: Vector3) -> bool:
+	if _out:
+		return false
 	var polygon := PackedVector2Array()
 	for at in outline:
 		polygon.append(Vector2(at.x, at.z))
@@ -97,6 +133,8 @@ func covers(point: Vector3) -> bool:
 
 ## One tick of the fire on everyone in it (rules §7: its own too).
 func burn() -> void:
+	if _out:
+		return
 	var by: Node = source if is_instance_valid(source) else null
 	for box in victims(get_world_3d(), centre, radius, outline):
 		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, FIRE_TAG))

@@ -1,14 +1,16 @@
 ## Rules §8яп.5, task 35.6 (the author: «гранаты, которые бросают крипы, — это
 ## просто красные круги без анимаций; нужно сделать красиво, как со взрывом
 ## смертника»): the shooter's fire bottle seen. In flight its rag burning and a
-## smoke trail behind it; as it breaks (BottleBurst: the glass's shards) a warm
-## flash, a small fireball (the kamikaze's, smaller), a scorch left on the floor;
-## over its puddle flames and smoke all its time. Its fire the danger's
-## red-orange - never «Керогаз»'s white-yellow (the hero's, §8яд.5в). The lead on
-## its frames (§7а, the critic: «красным — только удар, который вот-вот придёт;
-## лежащие зоны — материалом»): the puddle burning fuel (fuel()), a thin ring where
-## it burns - no red fill; the fireball 0.7 of its circle, burning glass flung. Its sound:
-## Events.bottle_broke (the glass's ring, the fire's whoosh). Nothing of the
+## smoke trail behind it; as it breaks (BottleBurst: the glass's shards, a short
+## glare) a warm flash on the floor, burning fuel splashed out over its circle,
+## burning glass flung, a scorch left on the floor; over its puddle the fire
+## (FireLook). Its fire the danger's red-orange - never «Керогаз»'s white-yellow
+## (the hero's, §8яд.5в). Task 51.6 (the author on build task-50: «огонь от бомбы
+## дальнобойника крайне кривой и нереалистичный»): no fireball rising over it (a
+## ball floating up off the floor, a second ball inside BottleBurst's) - a bottle
+## of fuel splashes: the fuel runs out from where it broke and flares up
+## (FireLook's first moment), drops of it fly out and land inside the circle. Its
+## sound: Events.bottle_broke (the glass's ring, the fire's whoosh). Nothing of the
 ## gameplay: the circle, the blow and the puddle's ticks as they were.
 extends RefCounted
 
@@ -16,38 +18,25 @@ extends RefCounted
 const FLASH := Color(1.0, 0.45, 0.15)
 const FLASH_ENERGY := 5.0
 const FLASH_SEC := 0.12
-## The fireball's share of the bottle's circle; its colours (the kamikaze's).
-const BALL_SHARE := 0.7
-const BALL_CORE := Color(1.0, 0.82, 0.5)
-const BALL_FIRE := Color(1.0, 0.42, 0.1)
+## The fuel splashed out as it breaks: burning drops flung along the floor, landing
+## inside its circle (SPLASH_REACH of its radius at the most), gone in SPLASH_SEC.
+const SPLASH := 22
+const SPLASH_SEC := 0.45
+const SPLASH_REACH := 0.9
+const SPLASH_DROP := 0.34
+const SPLASH_CORE := Color(1.0, 0.74, 0.32, 0.95)
+const SPLASH_FIRE := Color(1.0, 0.44, 0.07, 0.8)
+const SPLASH_EDGE := Color(0.7, 0.12, 0.03, 0.0)
 ## The scorch: this share of the circle, this long after the puddle is out.
 const SCORCH_SHARE := 0.9
 const SCORCH_AFTER := 4.0
-## The puddle's flames over this share of its circle, denser and taller than
-## «Керогаз»'s (the whole of it alight).
-const FLAMES_SHARE := 0.9
-const FLAMES := 170
-## The lead on 52cfadb9's frames (the tongues pale beige oblongs, not fire): each a
-## soft tongue - a camera-facing sprite narrowing to its tip, no straight edge
-## (tongue_texture) - this wide and tall; yellow-orange at its root, orange above,
-## bright (TONGUE_RAMP).
-const TONGUE := Vector2(0.42, 0.75)
-## Its fuel: dark orange, a hot orange core (flame_pool.gdshader); its rim a thin
-## warm ring where it burns.
-const FUEL_BODY := Color(0.9, 0.42, 0.08)
-const FUEL_CORE := Color(1.0, 0.74, 0.32)
-## Its light on the floor: warm, flickering with it.
-const FUEL_LIGHT := Color(1.0, 0.55, 0.2)
-const FUEL_LIGHT_ENERGY := 2.6
-const FUEL_LIGHT_UP := 0.7
-const RIM_COLOR := Color(1.0, 0.5, 0.12, 0.75)
-const RIM_WIDTH := 0.06
 ## The burning glass flung as it breaks.
 const SPARKS := 26
 const SPARK_SPEED := 4.5
 const SPARK_LIFE := 0.7
+## Its puddle's fire (task 51.6).
+const FIRE_LOOK := preload("res://enemies/fire_look.gd")
 
-static var _tongue: ImageTexture
 ## Task 35.6 in a window (engineering §7; the bench of 10 Dec: each throw 18 ms of
 ## CPU, a landing 22-62 ms - none before it): a StandardMaterial3D's shader goes
 ## with the last material of its kind and compiles again with the next, and its
@@ -119,7 +108,7 @@ static func trail(glass: Node3D) -> void:
 
 
 ## It breaks at `at` (its circle `radius`), under `parent` (the room's): the flash,
-## the fireball, the scorch, its sound.
+## the fuel splashed out, the burning glass, the scorch, its sound.
 static func landing(parent: Node, at: Vector3, radius: float, puddle_sec: float) -> void:
 	_landing_look(parent, Vector3(at.x, 0.0, at.z), radius, puddle_sec)
 	Events.bottle_broke.emit(Vector3(at.x, 0.0, at.z))
@@ -152,14 +141,15 @@ static func _warm(holder: Node3D) -> void:
 	glass.global_position = at
 	trail(glass)
 	_landing_look(parts, at, WARM_RADIUS, 1.0)
-	flames(parts, at, WARM_RADIUS, 1.0)
-	var puddle := Node3D.new()
-	parts.add_child(puddle)
+	BottleBurst.at_point(at, parts)
 	var outline := PackedVector3Array()
 	for i in 12:
 		outline.append(at + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 12.0) * WARM_RADIUS)
-	fuel(puddle, at, outline, WARM_RADIUS, at.y + 0.03)
-	# ChamberFx puts its fireball, scorch, flash and flames at heights of their own
+	# Its fire lying at the warm-up's depth (FireLook lays itself flat on y 0 + floor_y).
+	var fire: Node3D = FIRE_LOOK.new().setup(at, outline, WARM_RADIUS, at.y + 0.03)
+	fire.process_mode = Node.PROCESS_MODE_DISABLED
+	parts.add_child(fire)
+	# ChamberFx puts its scorch, flash and sparks at heights of their own
 	# (the floor's), each its own top level: all of it down, as deep as the warm-up.
 	var down := Vector3(0.0, minf(at.y, 0.0) - 1.0, 0.0)
 	parts.global_position = down
@@ -206,150 +196,53 @@ static func materials_of(node: Node) -> Array[Material]:
 	return out
 
 
-## The flash, the fireball, the burning glass and the scorch of a bottle breaking at
-## `floor_at` (landing without its sound).
+## The flash, the fuel splashed out, the burning glass and the scorch of a bottle
+## breaking at `floor_at` (landing without its sound).
 static func _landing_look(parent: Node, floor_at: Vector3, radius: float, puddle_sec: float) -> void:
 	ChamberFx.flash(parent, floor_at, FLASH, FLASH_ENERGY, FLASH_SEC, radius * 2.0)
-	var ball := ChamberFx.fireball(parent, floor_at, radius * BALL_SHARE)
-	var fire := ball.get_node_or_null(^"Ball") as MeshInstance3D
-	if fire != null and fire.material_override is ShaderMaterial:
-		(fire.material_override as ShaderMaterial).set_shader_parameter(&"core_color", BALL_CORE)
-		(fire.material_override as ShaderMaterial).set_shader_parameter(&"fire_color", BALL_FIRE)
-	var light := ball.get_node_or_null(^"FireLight") as OmniLight3D
-	if light != null:
-		light.light_color = FLASH
+	splash(parent, floor_at, radius)
 	var sparks := ChamberFx.sparks_burst(parent, floor_at + Vector3(0.0, 0.3, 0.0), SPARKS, SPARK_SPEED, SPARK_LIFE)
 	sparks.name = "FxBottleSparks"
 	sparks.color_ramp = fire_ramp()
 	ChamberFx.floor_mark(parent, floor_at, radius * SCORCH_SHARE, puddle_sec + SCORCH_AFTER, "FxBottleScorch", ChamberFx.scorch_texture())
 
 
-## Flames and smoke over a puddle of `radius` at `at` for `seconds`, under `parent`
-## (the puddle: they go with it): «Керогаз»'s, in the danger's red-orange.
-static func flames(parent: Node, at: Vector3, radius: float, seconds: float) -> Node3D:
-	var holder := ChamberFx.flames(parent, at, radius * FLAMES_SHARE, seconds)
-	var fire := holder.get_node_or_null(^"Flames") as CPUParticles3D
-	if fire != null:
-		fire.color_ramp = tongue_ramp()
-		fire.amount = FLAMES
-		var quad := QuadMesh.new()
-		quad.size = TONGUE
-		quad.center_offset = Vector3(0.0, TONGUE.y * 0.5, 0.0)
-		fire.mesh = quad
-		fire.material_override = tongue_material()
-	var smoke := holder.get_node_or_null(^"Smoke") as CPUParticles3D
-	if smoke != null:
-		smoke.amount = 34
-	return holder
-
-
-## The puddle's tongues' colour, root to tip: bright yellow-orange, orange, a
-## dark red-orange fading out.
-static func tongue_ramp() -> Gradient:
+## The fuel splashed out of the bottle at `floor_at` over its circle of `radius`:
+## burning drops flung low along the floor every way, slowing, landing inside it.
+static func splash(parent: Node, floor_at: Vector3, radius: float) -> CPUParticles3D:
+	var holder := ChamberFx._timed(parent, SPLASH_SEC + 0.2, "FxBottleSplash")
+	holder.global_position = Vector3(floor_at.x, ChamberFx.FLOOR_Y + 0.15, floor_at.z)
+	var drops := CPUParticles3D.new()
+	drops.name = "Drops"
+	drops.emitting = false
+	drops.one_shot = true
+	drops.explosiveness = 1.0
+	drops.amount = SPLASH
+	drops.lifetime = SPLASH_SEC
+	drops.direction = Vector3(1.0, 0.35, 0.0)
+	drops.spread = 180.0
+	drops.flatness = 0.8
+	# Never past the circle: the farthest flies SPLASH_REACH of its radius in its time.
+	var speed := radius * SPLASH_REACH / SPLASH_SEC
+	drops.initial_velocity_min = speed * 0.35
+	drops.initial_velocity_max = speed
+	drops.gravity = Vector3(0.0, -5.0, 0.0)
+	drops.scale_amount_min = 0.6
+	drops.scale_amount_max = 1.3
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0.0, 1.0))
+	shrink.add_point(Vector2(1.0, 0.45))
+	drops.scale_amount_curve = shrink
+	drops.mesh = ChamberFx._soft_puff(SPLASH_DROP)
+	var material := ChamberFx._soft_smoke()
+	material.render_priority = FIRE_LOOK.SMOKE_PRIORITY
+	drops.material_override = material
+	drops.color = Color.WHITE
 	var ramp := Gradient.new()
-	# Added over each other: their alpha low, or many grow white.
-	ramp.set_color(0, Color(1.0, 0.8, 0.3, 0.6))
-	ramp.set_color(1, Color(0.55, 0.14, 0.04, 0.0))
-	ramp.add_point(0.45, Color(1.0, 0.48, 0.1, 0.5))
-	ramp.add_point(0.8, Color(0.85, 0.26, 0.05, 0.22))
-	return ramp
-
-
-## A tongue sprite: facing the camera (its scale kept: the particles' own), added
-## (it glows), its colour the particle's, its shape tongue_texture's.
-static func tongue_material() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.vertex_color_use_as_albedo = true
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.billboard_keep_scale = true
-	material.albedo_texture = tongue_texture()
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
-
-
-## A flame's tongue, white on clear: wide and soft at its root, narrowing to its
-## tip, its edges soft - made once (a texture a puddle would cost a frame).
-static func tongue_texture() -> ImageTexture:
-	if _tongue != null:
-		return _tongue
-	var size := Vector2i(32, 64)
-	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
-	for y in size.y:
-		var up := 1.0 - float(y) / float(size.y - 1)
-		var half := lerpf(0.48, 0.04, pow(up, 1.15))
-		var fade := smoothstep(0.0, 0.14, up) * (1.0 - smoothstep(0.7, 1.0, up))
-		for x in size.x:
-			var across := absf(float(x) / float(size.x - 1) - 0.5)
-			var alpha := (1.0 - smoothstep(half * 0.35, half, across)) * fade
-			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
-	_tongue = ImageTexture.create_from_image(image)
-	return _tongue
-
-
-## The puddle's fire flickering (0..1): its fuel's fade, its light.
-static func flicker(puddle: Node3D, material: ShaderMaterial, share: float) -> void:
-	if material != null:
-		material.set_shader_parameter(&"fade", lerpf(0.8, 1.0, share))
-	var light := puddle.get_node_or_null(^"FuelLight") as OmniLight3D
-	if light != null:
-		light.light_energy = FUEL_LIGHT_ENERGY * lerpf(0.75, 1.0, share)
-
-
-## The puddle's fuel burning over `outline` (round `centre`, `radius`) under
-## `puddle`: the outline's shape (cut by the walls) in flame_pool.gdshader's dark
-## orange (its UV from the centre: the shader's disc), and a thin warm ring along the
-## outline - where it burns. Its material (the puddle flickers it by "fade").
-static func fuel(puddle: Node3D, centre: Vector3, outline: PackedVector3Array, radius: float, floor_y: float) -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = ChamberFx.FLAME_POOL
-	material.set_shader_parameter(&"flame_color", FUEL_BODY)
-	material.set_shader_parameter(&"core_color", FUEL_CORE)
-	material.set_shader_parameter(&"scale", maxf(radius, 0.5) * 2.5)
-	if outline.size() < 3:
-		return material
-	var span := maxf(radius, 0.01) * 2.0
-	var shape := ImmediateMesh.new()
-	shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in outline.size():
-		var next := outline[(i + 1) % outline.size()]
-		for point: Vector3 in [centre, outline[i], next]:
-			shape.surface_set_uv(Vector2((point.x - centre.x) / span + 0.5, (point.z - centre.z) / span + 0.5))
-			shape.surface_add_vertex(Vector3(point.x, floor_y, point.z))
-	shape.surface_end()
-	var fire := MeshInstance3D.new()
-	fire.name = "Fire"
-	fire.mesh = shape
-	fire.material_override = material
-	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	puddle.add_child(fire)
-	var ring := ImmediateMesh.new()
-	ring.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in outline.size() + 1:
-		var point := outline[i % outline.size()]
-		var out := Vector3(point.x - centre.x, 0.0, point.z - centre.z).normalized()
-		ring.surface_add_vertex(Vector3(point.x, floor_y + 0.005, point.z))
-		ring.surface_add_vertex(Vector3(point.x, floor_y + 0.005, point.z) - out * RIM_WIDTH)
-	ring.surface_end()
-	var rim_material := StandardMaterial3D.new()
-	rim_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rim_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rim_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	rim_material.albedo_color = RIM_COLOR
-	var rim := MeshInstance3D.new()
-	rim.name = "Rim"
-	rim.mesh = ring
-	rim.material_override = rim_material
-	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	puddle.add_child(rim)
-	var light := OmniLight3D.new()
-	light.name = "FuelLight"
-	light.light_color = FUEL_LIGHT
-	light.light_energy = FUEL_LIGHT_ENERGY
-	light.omni_range = radius * 2.2
-	light.shadow_enabled = false
-	light.position = Vector3(centre.x, floor_y + FUEL_LIGHT_UP, centre.z)
-	puddle.add_child(light)
-	return material
+	ramp.set_color(0, SPLASH_CORE)
+	ramp.set_color(1, SPLASH_EDGE)
+	ramp.add_point(0.5, SPLASH_FIRE)
+	drops.color_ramp = ramp
+	holder.add_child(drops)
+	drops.emitting = true
+	return drops

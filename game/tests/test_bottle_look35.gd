@@ -2,8 +2,11 @@
 ## просто красные круги без анимаций; нужно сделать красиво, как со взрывом
 ## смертника»): the shooter's fire bottle seen and heard - in flight its rag's
 ## fire and a smoke trail; as it breaks its sound (Events.bottle_broke, once, where
-## it landed), a small fireball and a scorch; over its puddle flames and smoke in
+## it landed), its fuel splashed out and a scorch; over its puddle fire and smoke in
 ## the danger's red-orange (never «Керогаз»'s white-yellow - the hero's, the control).
+## Task 51.6 (the author: «огонь от бомбы дальнобойника крайне кривой и
+## нереалистичный»): the puddle's fire is FireLook's (test_fire_look51 holds its
+## shape and its life); no fireball rising over a broken bottle.
 extends TestCase
 
 const SOURCE := &"test_bottle_look35"
@@ -103,10 +106,8 @@ func test_its_materials_kept_from_the_warmup() -> bool:
 	holder.add_child(glass)
 	look.trail(glass)
 	look.landing(holder, at, 1.2, 1.0)
-	look.flames(holder, at, 1.2, 1.0)
-	var puddle := Node3D.new()
-	holder.add_child(puddle)
-	look.fuel(puddle, at, _circle(at, 1.2), 1.2, 0.03)
+	BottleBurst.at_point(at, holder)
+	holder.add_child(look.FIRE_LOOK.new().setup(at, _circle(at, 1.2), 1.2, 0.03))
 	var seen := 0
 	for node in holder.find_children("*", "", true, false):
 		for material in look.materials_of(node):
@@ -138,34 +139,31 @@ func test_in_flight_as_it_breaks_and_over_its_puddle() -> bool:
 	check_eq(_broke.size(), 1, "§8яп.5 broken: its sound, once")
 	if _broke.size() == 1:
 		check(Vector2(_broke[0].x - to.x, _broke[0].z - to.z).length() < 0.05, "where it landed")
-	for name: String in ["FxFireball", "FxBottleScorch", "FxBottleSparks"]:
+	for name: String in ["FxBottleSplash", "FxBottleScorch", "FxBottleSparks"]:
 		check(arena.find_child(name, true, false) != null, "§8яп.5 as it breaks: %s" % name)
-	var puddle := arena.find_child("FirePuddle", true, false)
+	check(arena.find_child("FxFireball", true, false) == null, "task 51.6: no ball of fire rising over a bottle")
+	var puddle := arena.find_child("FirePuddle", true, false) as FirePuddle
 	check(puddle != null, "control: its puddle")
 	if puddle != null:
-		var flames := puddle.find_child("Flames", true, false) as CPUParticles3D
-		check(flames != null and flames.emitting, "§8яп.5 flames over its puddle")
-		if flames != null:
-			check(_danger(flames.color_ramp.get_color(0)) and _danger(flames.color_ramp.get_color(1) if flames.color_ramp.get_point_count() > 2 else flames.color_ramp.get_color(0)), "§8яп.5 its fire the danger's red-orange: %s" % flames.color_ramp.colors)
-		check(puddle.find_child("Smoke", true, false) != null, "and its smoke")
-		# §7а (the lead on its frames): a lying zone in its material - burning fuel,
-		# a thin ring where it burns; no red fill.
-		var fill := puddle.get_node_or_null(^"Fire") as MeshInstance3D
-		var fuel := fill.material_override as ShaderMaterial if fill != null else null
-		check(fuel != null and fuel.shader == ChamberFx.FLAME_POOL, "§7а its fill burning fuel (the flame's shader), no red fill")
-		if fuel != null:
-			var body: Color = fuel.get_shader_parameter(&"flame_color")
-			check(body.h >= 0.05 and body.h <= 0.12 and body.s >= 0.6, "§7а the fuel orange, not the danger's red: %s" % body)
-		check(puddle.get_node_or_null(^"Rim") != null, "§7а a thin ring where it burns")
-		# The lead on 52cfadb9's frames: soft tongues (a sprite narrowing to its tip),
-		# yellow-orange at the root; the fuel's light on the floor.
-		if flames != null:
-			var sprite := flames.material_override as StandardMaterial3D
-			check(sprite != null and sprite.albedo_texture != null and sprite.billboard_mode == BaseMaterial3D.BILLBOARD_PARTICLES and sprite.billboard_keep_scale, "the tongues soft sprites facing the camera, their scale kept")
-			var root := flames.color_ramp.get_color(0)
-			check(root.h >= 0.08 and root.h <= 0.16 and root.v >= 0.95 and root.s >= 0.5, "their root bright yellow-orange: %s" % root)
-		var light := puddle.get_node_or_null(^"FuelLight") as OmniLight3D
-		check(light != null and light.light_energy > 1.0, "the fuel's warm light on the floor")
+		var fire := puddle.look()
+		check(fire != null, "§8яп.5 fire over its puddle (FireLook)")
+		if fire != null:
+			check(not (fire.call(&"tongue_feet") as PackedVector3Array).is_empty(), "its tongues standing over it")
+			var smoke := fire.get_node_or_null(^"Smoke") as CPUParticles3D
+			check(smoke != null and smoke.emitting, "and its smoke")
+			# §7а (the lead on its frames): a lying zone in its material - burning
+			# fuel; no red fill.
+			var fill := fire.get_node_or_null(^"Fuel") as MeshInstance3D
+			var fuel := fill.material_override as ShaderMaterial if fill != null else null
+			check(fuel != null and fuel.shader == FirePuddle.FIRE_LOOK.FUEL, "§7а its fill burning fuel (its own shader), no red fill")
+			check(fuel != null and fuel.shader != ChamberFx.FLAME_POOL, "not «Керогаз»'s pool (the hero's)")
+			if fuel != null:
+				var body: Color = fuel.get_shader_parameter(&"fire_color")
+				check(body.h >= 0.05 and body.h <= 0.12 and body.s >= 0.6, "§7а the fuel orange, not the danger's red: %s" % body)
+				var core: Color = fuel.get_shader_parameter(&"core_color")
+				check(_danger(core) and core.v >= 0.95, "its heart a hot yellow-orange: %s" % core)
+			var light := fire.get_node_or_null(^"FuelLight") as OmniLight3D
+			check(light != null and light.light_energy > 1.0 and _danger(light.light_color), "the fuel's warm light on the floor")
 	# The control: «Керогаз»'s flames (the hero's) white-yellow as they were.
 	var hero_fire := ChamberFx.flames(arena, Vector3.ZERO, 1.5, 1.0).get_node(^"Flames") as CPUParticles3D
 	check(not _danger(hero_fire.color_ramp.get_color(0)), "control: «Керогаз»'s fire not the danger's: %s" % hero_fire.color_ramp.get_color(0))

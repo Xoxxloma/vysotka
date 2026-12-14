@@ -1,6 +1,9 @@
-## The bottle breaks (task 4): shards of dark glass fly out and fall, and a flash
-## of fire rises where it hit; a moment, then nothing. The fire that stays is
-## the FirePuddle. Nothing of the gameplay: no body, no hits.
+## The bottle breaks (task 4): shards of dark glass fly out and fall, and a glare
+## of fire where it hit; a moment, then nothing. The fire that stays is
+## the FirePuddle. Nothing of the gameplay: no body, no hits. Task 51.6: the glare
+## a soft warm sprite turned to the camera, out in GLARE_SEC - it was a flat
+## translucent ball swelling and rising for half a second, a second ball inside
+## the look's fireball.
 class_name BottleBurst
 extends Node3D
 
@@ -9,7 +12,12 @@ const SEC := 0.5
 const SHARD_SPEED := 3.2
 const SHARD_RISE := 2.6
 const GRAVITY := 12.0
-const FLASH_GROW := 2.4
+## The glare: from GLARE_SIZE.x to GLARE_SIZE.y m across in GLARE_SEC, fading.
+const GLARE_SIZE := Vector2(0.7, 2.4)
+const GLARE_SEC := 0.16
+const GLARE := Color(1.0, 0.8, 0.45, 0.9)
+## Drawn over the fire's tongues (FireLook's smoke's turn).
+const GLARE_PRIORITY := 2
 ## Dark glass; the flash is the fire's warm red: a danger.
 const COLOR_GLASS := Color(0.2, 0.26, 0.24)
 
@@ -51,20 +59,31 @@ func _ready() -> void:
 		_shards.append(shard)
 		var angle := TAU * (float(i) + rng.randf() * 0.6) / SHARDS
 		_velocities.append(Vector3(cos(angle), 0.0, sin(angle)) * SHARD_SPEED * rng.randf_range(0.6, 1.0) + Vector3.UP * SHARD_RISE * rng.randf_range(0.5, 1.0))
-	_flash_material = StandardMaterial3D.new()
-	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	# §7а (the lead on 35.6's frames): the fire's flash warm, not the danger's red.
-	_flash_material.albedo_color = Color(FireBottle.BOTTLE_LOOK.FLASH, 0.8)
-	var ball := SphereMesh.new()
-	ball.radius = 0.35
-	ball.height = 0.7
-	ball.material = _flash_material
+	_flash_material = glare_material()
+	var card := QuadMesh.new()
+	card.size = Vector2.ONE
+	card.material = _flash_material
 	_flash = MeshInstance3D.new()
 	_flash.name = "Flash"
-	_flash.mesh = ball
+	_flash.mesh = card
 	_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_flash.position.y = 0.35
+	_flash.scale = Vector3.ONE * GLARE_SIZE.x
 	add_child(_flash)
+
+
+## The glare's material: a soft round sprite turned to the camera (its scale kept),
+## over what is behind it - added, it is lost on a light floor.
+static func glare_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.billboard_keep_scale = true
+	material.albedo_texture = ChamberFx._soft()
+	material.albedo_color = GLARE
+	material.render_priority = GLARE_PRIORITY
+	return material
 
 
 func _physics_process(delta: float) -> void:
@@ -81,6 +100,7 @@ func _physics_process(delta: float) -> void:
 		if shard.position.y < 0.0:
 			shard.position.y = 0.0
 			_velocities[i] = Vector3.ZERO
-	_flash.scale = Vector3.ONE * (1.0 + done * FLASH_GROW)
-	_flash.position.y = done * 0.6
-	_flash_material.albedo_color.a = 0.8 * (1.0 - done)
+	var glare := clampf((SEC - _left) / GLARE_SEC, 0.0, 1.0)
+	_flash.visible = glare < 1.0
+	_flash.scale = Vector3.ONE * lerpf(GLARE_SIZE.x, GLARE_SIZE.y, ease(glare, 0.4))
+	_flash_material.albedo_color.a = GLARE.a * (1.0 - glare)
