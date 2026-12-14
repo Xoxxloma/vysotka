@@ -1,7 +1,7 @@
 ## The boss of tier 1, the Triple-Faced (rules §7а, D-043): a woman of the Bottom
 ## whose botched augmentation fused three people in her - the cook, the cleaner,
-## the concierge. She cannot be killed: at 0 % she glitches and falls down the
-## rubbish chute (Events.boss_fell), and waits for the next run.
+## the concierge. At 0 % she glitches and dies where she stands, her body left
+## lying (task 54, boss_death.gd; Events.boss_fell as she is down).
 ##
 ## A stand-in for now with the design of the author (§7а.6): a capsule larger
 ## than the brute, her head a drum of the three faces that turns 120 degrees in
@@ -119,6 +119,7 @@ const COMBO_RUN := preload("res://enemies/boss_combos.gd")
 const BOILING := preload("res://enemies/boss_boil.gd")
 ## Task 46 T4: her figure - head-drum, tools, animation, lines, voice (boss_figure.gd).
 const FIGURE := preload("res://enemies/boss_figure.gd")
+const DEATH := preload("res://enemies/boss_death.gd")
 
 const TUNING: Dictionary[StringName, float] = {
 	&"boss/hp": 2700.0,  # Rules §8яу.11 (task 50): her share of the cursed chamber's damage off (was 3000).
@@ -258,6 +259,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/concierge/break_speed": 6.0,
 	&"boss/concierge/leave_sec": 2.0,
 	&"boss/fall_glitch": 1.5,
+	&"boss/death_sec": 1.45,  # Task 54: her fall onto her back after the finale's glitch (the clip's own pace).
 	## §7а.7, the change of persona within the glitch (1.75 s): the shudder of
 	## the drum, its turn with an overshoot, the new eyes lighting; the finale.
 	&"boss/anim_shudder_end": 0.3,
@@ -297,9 +299,8 @@ const CLIPS: Dictionary[StringName, String] = {
 }
 ## A stun of hers: the augmentation shocks her, arms out. The glitch of a
 ## change and of the finale has no clip since task 12 (rules §8г.17: her pose
-## sticks, BossLook.stutter); the fall into the chute has its own.
+## sticks, BossLook.stutter); her death after it has its own (BossLook.play_death).
 const CLIP_SHOCK := "extra/Electrocution_Reaction"
-const CLIP_FALL := "falling_down"
 const SHOCK_SEC := 0.8
 ## The tool each persona holds (BossLook.tool_transform).
 const TOOL_IDS: Dictionary[StringName, StringName] = {COOK: &"ladle", CLEANER: &"mop", CONCIERGE: &"keys"}
@@ -315,9 +316,6 @@ const EYE_SIZE := 0.02
 ## A weak red light before the active face (the eyes read from above).
 const EYE_LIGHT := 0.5
 const EYE_LIGHT_REACH := 1.2
-## The finale: how fast she is dragged to the chute, how long she sinks.
-const FALL_SPEED := 7.0
-const SINK_SEC := 0.8
 ## The tenants come in this long (EntryPoint's walk in).
 const TENANT_ENTRY_SEC := 1.2
 const COLOR_GLITCH := Palette.GLITCH
@@ -419,8 +417,8 @@ var _charge_from: Vector3 = Vector3.ZERO
 var _step_left: float = 0.0
 var _step_speed: float = 0.0
 var _slowing: bool = false
-var _fall_to: Vector3 = Vector3.INF
-var _sinking: float = 0.0
+## Task 54: her death where she stands (boss_death.gd).
+var _death: DEATH = DEATH.new(self)
 var _body_material: StandardMaterial3D
 var _word: Label3D
 ## §8яд: the HUD her bar is told to (GameHud; none in a test without one).
@@ -1857,9 +1855,8 @@ func is_stunned() -> bool:
 
 # --- the finale -----------------------------------------------------------------
 
-## At 0 %: the glitch and the scream of all three, then dragged to the rubbish
-## chute (the room's hatch nearest to her; where she stands when there is none)
-## and down it.
+## At 0 %: the glitch and the scream of all three, then her death where she
+## stands (task 54, boss_death.gd; to task 53 she was dragged to the chute).
 ## Her finale; `final_blow`: the damage of the blow that felled her (not yet
 ## counted in her turn's record).
 func _begin_fall(final_blow: float = 0.0) -> void:
@@ -1870,7 +1867,7 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 	_enter(State.FALLING, tune(&"boss/fall_glitch"))
 	_paint(true)
 	_word.text = "%s · %s · %s" % [tr(TITLES[COOK]), tr(TITLES[CLEANER]), tr(TITLES[CONCIERGE])]
-	_fall_to = _chute()
+	_death.begin()
 	_dry()
 	_falls.clear()
 	# The last turn's record (§7а.11): what she took in it, the blow that felled her too.
@@ -1886,49 +1883,21 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 		# The author: empty hands in the finale too.
 		_figure._put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)
 	_figure._sound(&"drum_glitch", &"trash_chute_fall")
-	# No body while she is dragged to the chute: the rail round it would hold her.
+	# No body from her last blow on: nothing of hers stands in the hero's way.
 	var shape := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
 	if shape != null:
 		shape.set_deferred(&"disabled", true)
 	glitch_started.emit()
 
 
-func _chute() -> Vector3:
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
-	if arena == null or arena.layout == null or arena.layout.hatches.is_empty():
-		return flat(global_position)
-	var best := Vector3.INF
-	for hatch in arena.layout.hatches:
-		var at := arena.to_global(Vector3(hatch.get_center().x, 0.0, hatch.get_center().y))
-		if best == Vector3.INF or flat_distance(at, global_position) < flat_distance(best, global_position):
-			best = flat(at)
-	return best
-
-
 func _tick_fall(delta: float) -> void:
-	if _state_left > 0.0:
-		stop()
-		_figure._animate_finale(tune(&"boss/fall_glitch") - _state_left)
-		return
 	stop()
-	var to := _fall_to - flat(global_position)
-	if to.length() > 0.05 and _sinking <= 0.0:
-		# Dragged there straight, through whatever stands in the way (the
-		# chute's own rail too): moved, not walked.
-		var step := minf(FALL_SPEED * delta, to.length())
-		global_position += to.normalized() * step
+	if _state_left > 0.0:
+		var into := tune(&"boss/fall_glitch") - _state_left
+		_figure._animate_finale(into)
+		_death.turn(into / maxf(tune(&"boss/fall_glitch"), 0.01))
 		return
-	if _sinking <= 0.0:
-		if look != null:
-			look.stutter(false)
-		_figure._clip(CLIP_FALL, SINK_SEC)
-		if look != null:
-			look.glitch_alpha = 0.0
-			_figure._eyes_lit(&"")
-	_sinking += delta
-	if visual != null:
-		visual.position.y = -3.0 * clampf(_sinking / SINK_SEC, 0.0, 1.0)
-	if _sinking >= SINK_SEC:
+	if _death.tick(delta):
 		_fall_done()
 
 
@@ -1942,6 +1911,17 @@ func _fall_done() -> void:
 	var last := HitInfo.make(health.hp + 1.0, HitInfo.KIND_AREA, null)
 	last.true_damage = true
 	health.apply_hit(last)
+
+
+## Task 54: dead, her figure stays lying in the room as her body; she is gone.
+func _die(_hit: HitInfo) -> void:
+	_death.leave_body()
+	queue_free()
+
+
+## Task 54: where her trophy lies - by her body, not in it (BossDeath.trophy_spot).
+func trophy_spot(spot_of: Callable) -> Vector3:
+	return _death.trophy_spot(spot_of)
 
 
 ## The turn of her head-drum now, radians.

@@ -330,8 +330,10 @@ func _on_boss_fell(_boss: Node3D) -> void:
 	# Rules §8б.17 (task 44.4): her fall paid in scrap, as she sinks.
 	if _boss is Boss:
 		_pay_scrap(&"fall")
-	# Rules §8щ.1: her trophy where she fell.
+	# Rules §8щ.1: her trophy where she fell - task 54: by her body, not in it.
 	d._boss_fell_at = _boss.global_position if is_instance_valid(_boss) else Vector3.INF
+	if _boss is Boss and d._arena != null:
+		d._boss_fell_at = (_boss as Boss).trophy_spot(_floor_spot)
 	# Rules §8ч.2 (task 21): the Trio's card.
 	Archive.open_card(&"boss")
 	# Rules §8ц.1: the head the Trio fell under, the house's flag.
@@ -339,6 +341,13 @@ func _on_boss_fell(_boss: Node3D) -> void:
 		HouseMemory.keep_trio(String(_boss.get(&"persona")))
 	if d.run != null and d.run.tier != null and d.room_type() == TierPlan.BOSS and d.state == RunDirector.State.FIGHT:
 		_win_tier()
+
+
+## The free floor nearest `at` a find may lie on (the world; upgrade_spot's).
+func _floor_spot(at: Vector3) -> Vector3:
+	var local := d._arena.to_local(at)
+	var spot := d.upgrade_spot(Vector2(local.x, local.z))
+	return d._arena.to_global(Vector3(spot.x, 0.0, spot.y))
 
 
 ## Rules §8б.17 (task 44.4): the Trio's or the Brigade's phases paid in scrap as
@@ -410,7 +419,7 @@ func _drop_strays() -> void:
 
 ## Rules §8щ.1 (task 21, idea 11): the boss down and the run going on - its
 ## trophy (AugmentPickup.trophy, cold white, «ТРОФЕЙ») where it fell: the Trio's
-## where she went down (by the shaft), the Brigade's by its foreman; on a spot
+## by her body (task 54: Boss.trophy_spot), the Brigade's by its foreman; on a spot
 ## of free floor the camera sees, off the machines (upgrade_spot). E - one of
 ## its three (ModuleDb.trophies_of_tier), then its chamber, as an augmentation.
 func _drop_trophy() -> void:

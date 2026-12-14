@@ -1,7 +1,7 @@
 ## The boss of tier 1, the Triple-Faced (rules §7а): her numbers, the change of
 ## persona at the thresholds of her health and by the timer with the violet
 ## glitch before it (stunned, x1.5 damage), a stun cutting the timer, her windup
-## not broken by blows, each of her blows, and the finale down the chute.
+## not broken by blows, each of her blows, and the finale where she stands (task 54).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -653,18 +653,27 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	return true
 
 
-func test_at_0_she_falls_down_the_chute_and_is_gone() -> bool:
+## Task 54 (the author: «она просто умирает на месте»; to task 53 - down the chute).
+func test_at_0_she_falls_where_she_stood_and_is_gone() -> bool:
 	var boss := await _begin()
 	var fell := [0]
 	boss.fell.connect(func() -> void: fell[0] += 1)
 	await _run(0.5)
+	var stood := boss.global_position
 	# Past her health (§8яу.11: 2700 by default; task 32: 3000).
 	_hit(boss, boss.health.max_hp + 500.0)
-	check(not boss.health.is_dead(), "§7а.5 at 0 % she does not die")
+	check(not boss.health.is_dead(), "§7а.9 her last blow: the finale first")
 	check(boss.is_falling(), "she falls")
-	await _run(boss.tune(&"boss/fall_glitch") + 4.0)
-	check_eq(fell[0], 1, "§7а.5 down the chute, told once")
+	var at := stood
+	var waited := 0.0
+	var limit := boss.tune(&"boss/fall_glitch") + boss.tune(&"boss/death_sec") + 1.0
+	while waited < limit and is_instance_valid(boss) and not boss.is_queued_for_deletion():
+		at = boss.global_position
+		await _run(1.0 / 60.0)
+		waited += 1.0 / 60.0
+	check_eq(fell[0], 1, "§7а.9 down, told once")
 	check(not is_instance_valid(boss) or boss.health.is_dead(), "and gone")
+	check(Enemy.flat_distance(at, stood) < 0.1, "task 54 where she stood, no way to the chute: %.2f m" % Enemy.flat_distance(at, stood))
 	_end()
 	return true
 

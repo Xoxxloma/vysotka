@@ -89,6 +89,25 @@ const RUN_FILES: Dictionary[StringName, String] = {
 const PACE_LO := 0.8
 const PACE_HI := 1.4
 const IDLE_FILES: Dictionary[StringName, String] = {&"concierge": "idle_warden.fbx"}
+## Task 54 (the author, 14 Dec: «она просто умирает на месте, добавим ей анимацию
+## смерти»): her death - dying_backwards of Meshy's library (No. 189, bought for
+## the healer, the shooter and the jumper; nothing bought for her), put on her
+## skeleton by MixamoClip with its hips' way (HIPS_ALL) as "mixamo/death". Of the
+## six free clips tried on her figure (.logs/game-developer-3/t54/d54) the one she
+## ends flat on her back in, her three faces up. Measured on her: she stands and
+## sways to DEATH_WINDOW.x; her soles stay where she stood, her hips are down at
+## 1.2 s (1.2 m behind her spot), her head and hands at 1.4, her legs settle
+## till DEATH_WINDOW.y. The file is read anew, past the cache (_death_clip): a
+## healer's look made before her pins the hips of the cached clip over their
+## spot (ArtModel.pin_hips changes the shared Animation) - her soles slid 0.5 m
+## and her lying body was dragged 0.5 m back, in a run but not in her room alone.
+const DEATH_FILE := "res://art/characters/healer/fixed.glb"
+const DEATH_SOURCE := "dying_backwards"
+const DEATH_CLIP := "mixamo/death"
+const DEATH_WINDOW := Vector2(0.3, 1.75)
+## Her arms' spread off her body goes in this long as she falls: about her own
+## front it would lift both arms off the floor she lies on.
+const DEATH_ARMS_SEC := 0.4
 ## The clips put on her skeleton once a process: "walk_<persona>" -> [Animation,
 ## its natural speed in the model's units a second].
 static var _clips: Dictionary = {}
@@ -299,8 +318,77 @@ func _load_walks() -> void:
 				clip.loop_mode = Animation.LOOP_LINEAR
 				_clips[key] = [clip, MixamoClip.planted_pace(clip, skeleton, to_model)]
 			library.add_animation(key, _clips[key][0])
+	if not _clips.has("death"):
+		var death := _death_clip(to_model, to_skeleton)
+		if death != null:
+			_clips["death"] = [death, 0.0]
+	if _clips.has("death"):
+		library.add_animation("death", _clips["death"][0])
 	if not library.get_animation_list().is_empty():
 		animation_player.add_animation_library(MIXAMO_LIBRARY, library)
+
+
+## Task 54: her death's clip on her skeleton (see DEATH_FILE): the file's own
+## clip, never the cached one a look may have pinned; her hips at DEATH_WINDOW.x
+## over their rest spot (the library's clip stands 0.16 m beside it: a hop
+## sideways as it began). Null without the file.
+func _death_clip(to_model: Transform3D, to_skeleton: NodePath) -> Animation:
+	if not ResourceLoader.exists(DEATH_FILE):
+		return null
+	var scene := ResourceLoader.load(DEATH_FILE, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	var clip := MixamoClip.retarget(scene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_ALL, DEATH_SOURCE)
+	if clip == null:
+		return null
+	clip.loop_mode = Animation.LOOP_NONE
+	var bone := skeleton.find_bone(HIPS)
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_POSITION_3D or not String(clip.track_get_path(track)).ends_with(HIPS):
+			continue
+		# The track's space in the model (ArtModel._pin's): the skeleton's own place
+		# and the rest of the hips' parent bone.
+		var space := to_model
+		if bone >= 0 and skeleton.get_bone_parent(bone) >= 0:
+			space = space * skeleton.get_bone_global_rest(skeleton.get_bone_parent(bone))
+		var off: Vector3 = space * clip.position_track_interpolate(track, DEATH_WINDOW.x) - space * skeleton.get_bone_rest(bone).origin
+		off.y = 0.0
+		for key in clip.track_get_key_count(track):
+			var at: Vector3 = space * (clip.track_get_key_value(track, key) as Vector3)
+			clip.track_set_key_value(track, key, space.affine_inverse() * (at - off))
+	return clip
+
+
+## Task 54: her death - DEATH_WINDOW of its clip in `seconds`, its last pose
+## held from then on; no glitch on her. False without the clip.
+func play_death(seconds: float) -> bool:
+	if not has_model() or not animation_player.has_animation(DEATH_CLIP):
+		return false
+	stutter(false)
+	glitch_alpha = 0.0
+	guard_wrist = false
+	_dying = true
+	return play_action(DEATH_CLIP, seconds, DEATH_WINDOW.x, DEATH_WINDOW.y, INF)
+
+
+## Task 54: the model lies as her body from now on - her death's last pose kept;
+## no overlay, no enemy's red line nor red silhouette behind a column (§8як.11,
+## §8як.13: the dead are no danger), no spot; nothing driven: its host goes.
+func lie_still() -> void:
+	if not has_model():
+		return
+	arm_spread = 0.0
+	glitch_alpha = 0.0
+	_flash_left = 0.0
+	_set_overlay(null)
+	SeeThrough.drop_body_copies(model)
+	EnemyLine.drop(model)
+	if animation_player.has_animation(DEATH_CLIP):
+		animation_player.play(DEATH_CLIP)
+		animation_player.seek(DEATH_WINDOW.y, true)
+		animation_player.pause()
+	if spot != null:
+		spot.visible = false
+	host = null
+	set_process(false)
 
 
 ## The speed the walk (natural `slow` m/s) hands over to the run (`fast`): the
@@ -501,6 +589,8 @@ const SLAM_TURN_DEG := 105.0
 const SLAM_TURN_SEC := 0.1
 var _slam_hold: float = 0.0
 var _slam_turn: float = 0.0
+## Task 54: her death's clip plays or has played (play_death).
+var _dying: bool = false
 
 
 ## Her blow from above: `clip`'s SLAM_CLIP part in `windup`, its last pose
@@ -522,6 +612,8 @@ func play_action(action_name: String, duration: float = -1.0, from_sec: float = 
 
 func _process(delta: float) -> void:
 	super(delta)
+	if _dying:
+		arm_spread = move_toward(arm_spread, 0.0, delta / DEATH_ARMS_SEC)
 	var want := deg_to_rad(SLAM_TURN_DEG) if _slam_hold > 0.0 else 0.0
 	_slam_hold = maxf(_slam_hold - delta, 0.0)
 	if is_equal_approx(_slam_turn, want):
