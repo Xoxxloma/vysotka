@@ -16,6 +16,9 @@ extends "res://tests/qa/qa_base.gd"
 
 const BOOT := "res://boot.tscn"
 const STEP := 1.0 / 60.0
+## The drum as the game has it (test_qa_loop10's): the loop, the rewards' drum («Волна» alone), no grab,
+## no bonus of psychosis.
+const LOOP := {&"drum/preset": 7.0, &"run/rewards": 1.0, &"grab/enabled": 0.0, &"psychosis/bonus_max": 0.0}
 
 var _boot: Node
 var _settings_path := ""
@@ -161,8 +164,13 @@ func test_the_hero_s_death_ends_the_fight_music() -> bool:
 
 
 ## 5: the pause - the music 12 dB under; the drum's shot dips the sounds, not the music.
+## The shot is the game's own (LOOP: rules §8в.6-7 - the strong strike with the drum charged fires the
+## chamber under the hammer at its blow; «Волна», no direction, so one press). A misfire is no shot and
+## dips nothing (§13.5 «на выстреле барабана»). Till 14 Dec the shot was F of the drum as before
+## (`drum/preset` -1) on its roulette: a loaded chamber by the seed's luck among seven, the empty chamber 1
+## among the six of §8яу.1 (e3eb534b) - a misfire, the control red since.
 func test_the_pause_dips_the_music_the_drum_does_not() -> bool:
-	await start_main(47813, {&"run/structure": 1.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0})
+	await start_main(47813, LOOP.merged({&"run/structure": 1.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0}))
 	no_hit_stop()
 	var music := _music()
 	var until := clock.now + 5.0
@@ -174,20 +182,32 @@ func test_the_pause_dips_the_music_the_drum_does_not() -> bool:
 		await finish()
 		return true
 	var full := track.volume_db
-	# The drum's shot: the sounds dip, the music not.
+	# The drum's shot: the sounds dip, the music not. The room's own enemies go (no room_cleared: the
+	# fight's music stays), one stands by the hero and does no harm - the drum works while it lives.
+	await stage()
+	var bag := spawn(&"creep", player.global_position + Vector3.RIGHT * 1.5)
+	until = clock.now + 1.5
+	while not bag.is_active() and clock.now < until:
+		await physics_frames(1)
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	await physics_frames(1)
-	aim(Vector3.FORWARD)
-	await tap(&"drum_fire")
+	aim(Vector3.RIGHT)
+	var from := fired.size()
+	await tap(&"grab")
 	var files: Node = main.get_node(^"AudioDirector").get(&"files")
 	var ducked := false
 	var music_moved := 0.0
-	for i in 12:
+	# The windup 0.25 s (§8в.1), the blow and the shot with it, its dip 0.15 s (§13.5).
+	for i in 60:
 		await frames(1)
-		ducked = ducked or bool(files.call(&"is_ducking"))
 		if bool(files.call(&"is_ducking")):
+			ducked = true
 			music_moved = maxf(music_moved, absf(track.volume_db - full))
+		elif ducked:
+			break
+	var outcomes: Array = fired.slice(from).map(func(shot: Dictionary) -> Variant: return shot.get("outcome", &""))
+	check(outcomes == [Drum.OUT_MODULE], "control: the strong strike fired the chamber, one shot: %s" % [outcomes])
 	check(ducked, "control: the drum's shot dipped the sounds")
 	check(music_moved < 0.5, "§13.11 the drum's shot does not dip the music: it moved %.2f dB" % music_moved)
 	await press_key(KEY_ESCAPE)
