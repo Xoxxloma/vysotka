@@ -22,7 +22,9 @@
 ## - «Код вахты» (her watchwoman's; the author, 14 Dec: «понизить до 1 союзника
 ##   но убрать потолок»): every module's shot of the drum (not a misfire) calls
 ##   `count` resident (WatchResident) by the hero for `sec` s - they add up: those
-##   standing keep their own time and strength, no cap on how many; a blow of
+##   standing keep their own time and strength, no cap on how many, each a place
+##   of its own of RESIDENT_PLACES (place_side); the call's sound no oftener than
+##   `call_sound_every`; a blow of
 ##   `damage` each `hit_every` s at the nearest enemy, never the hero - × the
 ##   modules' damage, the fists', a crit by his chance and the strength of the
 ##   shot that called it, `most` times at most (resident_scale); gone at a door;
@@ -68,6 +70,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## §8яф.8: all a resident's blow inherits, together, no more than this many times
 	## (the author, 14 Dec: two allies for 5 s in a shooter's build - «не сильно жестко?»: 2, was 3).
 	&"trophy/watch_code/most": 2.0,
+	## Task 55 (the lead: a call's sound on every shot of a fast drum): the call sounds
+	## no oftener than this (s); the residents come on every shot all the same.
+	&"trophy/watch_code/call_sound_every": 1.5,
 	## §8яф.7: the chain no oftener than this (s).
 	&"trophy/coupling/every": 6.0,
 	&"trophy/coupling/targets": 3.0,
@@ -133,8 +138,10 @@ var _swing_crit: bool = false
 ## §8яф.7: seconds till «Таран-привод»'s next sweep, till «Сцепка»'s next chain.
 var _ram_left: float = 0.0
 var _coupling_left: float = 0.0
-## «Код вахты»: the residents called this run (their names, their places by turn).
+## «Код вахты»: the residents called this run (their names, their places by turn);
+## seconds till a call may sound again.
 var _called: int = 0
+var _call_sound_left: float = 0.0
 ## «Сцепка»: the chains pulling now [{"targets", "left", "middle"}]; the links seen [{"node", "left"}].
 var _pulls: Array[Dictionary] = []
 var _links: Array[Dictionary] = []
@@ -234,6 +241,7 @@ func advance(delta: float) -> void:
 		return
 	_ram_left = maxf(_ram_left - delta, 0.0)
 	_coupling_left = maxf(_coupling_left - delta, 0.0)
+	_call_sound_left = maxf(_call_sound_left - delta, 0.0)
 	_smoke(delta)
 	_advance_pulls(delta)
 
@@ -395,6 +403,7 @@ func _on_run_started() -> void:
 	_pulls.clear()
 	_ram_left = 0.0
 	_coupling_left = 0.0
+	_call_sound_left = 0.0
 	_quiet = 0.0
 	_smoked = 0.0
 	_smoke_part = 0.0
@@ -664,7 +673,10 @@ func _on_module_cast(_id: StringName) -> void:
 func _call_residents(called: float = 1.0) -> void:
 	if not is_instance_valid(_player):
 		return
-	Events.sfx.emit(&"watch_call", _player.global_position)  # Task 47.7b, No. 43.
+	# Task 47.7b, No. 43; task 55: no oftener than `call_sound_every`.
+	if _call_sound_left <= 0.0:
+		_call_sound_left = maxf(tune(&"trophy/watch_code/call_sound_every"), 0.0)
+		Events.sfx.emit(&"watch_call", _player.global_position)
 	Events.trophy_worked.emit(WATCH_CODE, PROC, 1.0)
 	var sec := tune(&"trophy/watch_code/sec")
 	var aim := Vector3.FORWARD
@@ -685,11 +697,21 @@ func _call_residents(called: float = 1.0) -> void:
 		resident.called = called
 		resident.hero = _player
 		resident.effects = _effects
+		# Its place by turn: the standing ones' differ (WatchResident keeps it round
+		# its target and round the hero).
+		resident.place = place
 		# His side, his other side, then round him: no two called in a row on one spot.
-		var turn := deg_to_rad(60.0 * float(place >> 1) + 180.0 * float(place % 2))
-		var at := Enemy.flat(_player.global_position) + side.rotated(Vector3.UP, turn) * RESIDENT_SIDE
+		var at := Enemy.flat(_player.global_position) + place_side(place, side) * RESIDENT_SIDE
 		_room().add_child(resident)
 		resident.global_position = at
+
+
+## «Код вахты»: the way to place `place` of RESIDENT_PLACES round somebody, a unit -
+## `side` (his side: a unit) the first, his other side the second, the next ones
+## round him by 60 degrees.
+static func place_side(place: int, side: Vector3 = Vector3.RIGHT) -> Vector3:
+	var index := posmod(place, RESIDENT_PLACES)
+	return side.rotated(Vector3.UP, deg_to_rad(60.0 * float(index >> 1) + 180.0 * float(index % 2)))
 
 
 ## A door: the residents stay behind.
