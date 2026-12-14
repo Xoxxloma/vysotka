@@ -1,6 +1,6 @@
 ## Rules §8щ.2 (task 21, idea 11; the lead's reading 6) with §8яф.7-8 (task 55):
-## «Код вахты»'s resident - one of the two a drum's shot calls for `life` seconds
-## to fight for the hero.
+## «Код вахты»'s resident - the one a drum's shot calls for `life` seconds to
+## fight for the hero (they add up: each its own time and strength).
 ## The creep's model (creep_blades) in the warm toon of the three (AllyLook.warm)
 ## with a rim of our ochre (Palette.ALLY: an ally's, never the enemies' red),
 ## no spot under its feet. A simple mind: to the nearest enemy, a blow of
@@ -31,9 +31,9 @@ const RIM_COLOR := Palette.ALLY
 const RIM_PX := 3.0
 
 var life: float = 5.0
-var damage: float = 6.0
+var damage: float = 5.0
 var hit_every: float = 1.0
-## §8яф.8: the strength of the shot that called it last (1 a plain one; an
+## §8яф.8: the strength of the shot that called it (1 a plain one; an
 ## overclocked one's, «Встречный план»'s more).
 var called: float = 1.0
 var hero: Node3D

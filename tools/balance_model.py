@@ -685,9 +685,11 @@ FIRING = 3                 # firing chambers of the drum an active trophy stands
 WET_DODGE = 0.04           # the wet floor's worth while it lies: half of «Гидравлика»'s (an assumption)
 TROPHY = {                 # trophy/* knobs: "now" - game/drum/trophies.gd; "t55" - the critic's proposal (§8яф)
     "now": dict(thermo_dps=8.0, watch_dmg=10.0, watch_sec=8.0, ram_dmg=30.0, coupling_dmg=20.0, plan_kill=0.07, smoke=30.0),
-    "t55": dict(thermo_dps=8.0, watch_dmg=6.0, watch_sec=5.0, watch_most=2.0, ram_every=4.0, ram_scale=1.5,
+    "t55": dict(thermo_dps=8.0, watch_dmg=5.0, watch_sec=5.0, watch_most=2.0, watch_count=1.0, ram_every=4.0, ram_scale=1.5,
                 coupling_every=6.0, coupling_dmg=15.0, plan_kill=0.10, smoke_share=0.2),
 }
+SHOT_FLOOR = 0.9           # the shortest interval of shots a build gets (the lead, task 55): «Код вахты»'s residents add up,
+                           # one a shot for watch_sec each - no more stand at once than watch_sec / this (5.6)
 TROPHIES = ["thermo_loop", "ram_drive", "watch_code", "coupling", "counter_plan", "smoke_break"]
 TROPHY_NAMES = {"thermo_loop": "Термоконтур", "ram_drive": "Таран-привод", "watch_code": "Код вахты", "coupling": "Сцепка",
                 "counter_plan": "Встречный план", "smoke_break": "Перекур"}
@@ -720,10 +722,14 @@ def trophy(tid, rules, p, m):
     if tid == "thermo_loop":       # every 4th hitting swing a puddle: 3 s; t55 - it burns as the fist that splashed it (its scale, its crit)
         per = k["thermo_dps"] * 3.0 * (1.0 if p["boss"] else PUDDLE_TARGETS) * PUDDLE_STAY
         return p["swings"] / 4.0 * per * (m["fist"] * m["crit"] if new else 1.0), 0.0, 0.0
-    if tid == "watch_code":        # a shot calls two for watch_sec, a blow a second each; now - «Накал» only (ModuleEffects.strike)
-        up = 1.0 - math.exp(-k["watch_sec"] / p["shot"])
-        scale = min(m["fist"] * m["crit"] * m["drum"] * (1 + (OC_DMG - 1) * m["oc"]), k["watch_most"]) if new else m["drum"]
-        return 2 * k["watch_dmg"] * up * RESIDENT_CONTACT * scale, 0.0, 0.0
+    if tid == "watch_code":
+        if new:                    # the author, 14 Dec: one a shot for watch_sec and they add up, no cap on how many - those
+                                   # standing at once are watch_sec / the shots' interval; a blow a second each, x watch_most at most
+            standing = k["watch_count"] * k["watch_sec"] / max(p["shot"], SHOT_FLOOR)
+            scale = min(m["fist"] * m["crit"] * m["drum"] * (1 + (OC_DMG - 1) * m["oc"]), k["watch_most"])
+            return standing * k["watch_dmg"] * RESIDENT_CONTACT * scale, 0.0, 0.0
+        up = 1.0 - math.exp(-k["watch_sec"] / p["shot"])   # now: a shot calls two, those standing get their time again; «Накал» only
+        return 2 * k["watch_dmg"] * up * RESIDENT_CONTACT * m["drum"], 0.0, 0.0
     if tid == "ram_drive":
         if not new:                # a chamber's shot of 30 in the arc at half a cooldown
             own = k["ram_dmg"] * crowd * m["drum"]
@@ -806,6 +812,11 @@ def trophies_table():
             s = full_build(st)
             cells.append(f"{st} {100*trophy_power(tid, 't55', model_pace(s), mults(s, 1.0 if st == 'P' else 0.0)):5.1f}")
         print(f"  {TROPHY_NAMES[tid]:15} | " + " | ".join(cells))
+    s = full_build("S")
+    p, m = model_pace(s), mults(s)
+    fastest = dict(p, shot=SHOT_FLOOR)
+    print(f"  «Код вахты» у полной сборки Стрелка: выстрел раз в {p['shot']:.2f} с — {100*trophy_power('watch_code', 't55', p, m):.1f} %; "
+          f"при самом частом выстреле (раз в {SHOT_FLOOR} с, жильцов разом {TROPHY['t55']['watch_sec']/SHOT_FLOOR:.1f}) — {100*trophy_power('watch_code', 't55', fastest, m):.1f} %")
     print("  цена каморы сегодня (трофей в барабане ААП): урон заряда с пассивным трофеем / с активным — против барабана без него (отсек)")
     for strat in ("rmb", "q", "hybrid", "belt"):
         base = charge_damage("AAP", strat)

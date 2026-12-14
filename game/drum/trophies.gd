@@ -19,12 +19,13 @@
 ##   `reach`, each one in it the blow's damage × `scale` and the blow's push - its
 ##   floor wet `wet_sec` (WetFloor: a push over it slides half as far again,
 ##   `wet_friction`); the pause begins as the sweep comes out;
-## - «Код вахты» (her watchwoman's): every module's shot of the drum (not a
-##   misfire) calls `count` residents (WatchResident) by the hero for `sec` s -
-##   with that many there already their time begins again; a blow of `damage`
-##   each `hit_every` s at the nearest enemy, never the hero - × the modules'
-##   damage, the fists', a crit by his chance and the strength of the shot that
-##   called them, `most` times at most (resident_scale); gone at a door;
+## - «Код вахты» (her watchwoman's; the author, 14 Dec: «понизить до 1 союзника
+##   но убрать потолок»): every module's shot of the drum (not a misfire) calls
+##   `count` resident (WatchResident) by the hero for `sec` s - they add up: those
+##   standing keep their own time and strength, no cap on how many; a blow of
+##   `damage` each `hit_every` s at the nearest enemy, never the hero - × the
+##   modules' damage, the fists', a crit by his chance and the strength of the
+##   shot that called it, `most` times at most (resident_scale); gone at a door;
 ## - «Сцепка» (the Brigade's): no oftener than once in `every` s his dash throws a
 ##   chain on up to `targets` enemies in the lane `length` x `width` along it from
 ##   where it began (the nearest first; none there: no chain, no pause), pulled
@@ -58,9 +59,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/ram/reach": 4.0,
 	&"trophy/ram/wet_sec": 5.0,
 	&"trophy/ram/wet_friction": 0.67,
-	&"trophy/watch_code/count": 2.0,
+	## §8яф.7: how many one shot calls (those standing stay: they add up).
+	&"trophy/watch_code/count": 1.0,
 	&"trophy/watch_code/sec": 5.0,
-	&"trophy/watch_code/damage": 6.0,
+	## §8яф.7 (the lead, 14 Dec: at 6 the author's shooter's build still got +25 % of them): 5.
+	&"trophy/watch_code/damage": 5.0,
 	&"trophy/watch_code/hit_every": 1.0,
 	## §8яф.8: all a resident's blow inherits, together, no more than this many times
 	## (the author, 14 Dec: two allies for 5 s in a shooter's build - «не сильно жестко?»: 2, was 3).
@@ -106,8 +109,10 @@ const CHAIN_GLOW := 0.36
 ## §8яд.5в: the cold white sheen stronger than the teal's was (0.3) - the steel reads by it.
 const GLOW_ALPHA := 0.5
 const GLOW_HZ := 9.0
-## «Код вахты»: the residents come this far to the hero's sides.
+## «Код вахты»: a resident comes this far from the hero - to his side, the next
+## to his other side, the next ones round him (RESIDENT_PLACES places, by turn).
 const RESIDENT_SIDE := 1.2
+const RESIDENT_PLACES := 6
 
 var _controller: DrumController
 var _effects: ModuleEffects
@@ -128,6 +133,8 @@ var _swing_crit: bool = false
 ## §8яф.7: seconds till «Таран-привод»'s next sweep, till «Сцепка»'s next chain.
 var _ram_left: float = 0.0
 var _coupling_left: float = 0.0
+## «Код вахты»: the residents called this run (their names, their places by turn).
+var _called: int = 0
 ## «Сцепка»: the chains pulling now [{"targets", "left", "middle"}]; the links seen [{"node", "left"}].
 var _pulls: Array[Dictionary] = []
 var _links: Array[Dictionary] = []
@@ -382,6 +389,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 
 func _on_run_started() -> void:
 	_dismiss()
+	_called = 0
 	_hits = 0
 	_swing_crit = false
 	_pulls.clear()
@@ -651,18 +659,14 @@ func _on_module_cast(_id: StringName) -> void:
 		_call_residents(_effects.shot_scale() if is_instance_valid(_effects) else 1.0)
 
 
-## `count` by the hero: the ones there get their time again, the rest come; all of
-## them strike with the strength of this shot (`called`) from now.
+## `count` more by the hero for `sec` s, striking with the strength of this shot
+## (`called`); those standing stay as they are - the residents add up.
 func _call_residents(called: float = 1.0) -> void:
 	if not is_instance_valid(_player):
 		return
 	Events.sfx.emit(&"watch_call", _player.global_position)  # Task 47.7b, No. 43.
 	Events.trophy_worked.emit(WATCH_CODE, PROC, 1.0)
-	var here := residents()
 	var sec := tune(&"trophy/watch_code/sec")
-	for resident in here:
-		resident.life = sec
-		resident.called = called
 	var aim := Vector3.FORWARD
 	if _player.has_method(&"get_aim_direction"):
 		var way: Vector3 = _player.call(&"get_aim_direction")
@@ -670,17 +674,20 @@ func _call_residents(called: float = 1.0) -> void:
 		if way.length() > 0.01:
 			aim = way.normalized()
 	var side := aim.cross(Vector3.UP).normalized()
-	var wanted := maxi(roundi(tune(&"trophy/watch_code/count")), 0)
-	for index in range(here.size(), wanted):
+	for i in maxi(roundi(tune(&"trophy/watch_code/count")), 0):
+		var place := _called % RESIDENT_PLACES
+		_called += 1
 		var resident := WatchResident.new()
-		resident.name = "Resident%d" % index
+		resident.name = "Resident%d" % _called
 		resident.life = sec
 		resident.damage = tune(&"trophy/watch_code/damage")
 		resident.hit_every = tune(&"trophy/watch_code/hit_every")
 		resident.called = called
 		resident.hero = _player
 		resident.effects = _effects
-		var at := Enemy.flat(_player.global_position) + side * RESIDENT_SIDE * (1.0 if index % 2 == 0 else -1.0)
+		# His side, his other side, then round him: no two called in a row on one spot.
+		var turn := deg_to_rad(60.0 * float(place >> 1) + 180.0 * float(place % 2))
+		var at := Enemy.flat(_player.global_position) + side.rotated(Vector3.UP, turn) * RESIDENT_SIDE
 		_room().add_child(resident)
 		resident.global_position = at
 

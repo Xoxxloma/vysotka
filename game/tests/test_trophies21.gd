@@ -8,7 +8,7 @@
 ## fifth of his health from a rest to a rest), «Встречный план» (10 a switching
 ## off; full - a shot with no cooldown, twice as strong), «Термоконтур» (every
 ## fourth hitting swing a puddle), «Сцепка» (his dash throws the chain, once in
-## 6 s), «Код вахты» (a shot calls two residents for 5 s). What they inherit of
+## 6 s), «Код вахты» (a shot calls a resident for 5 s, they add up). What they inherit of
 ## the hero's build, the pauses and the record: test_trophies55.gd; the slots:
 ## test_trophy_slots55.gd.
 extends TestCase
@@ -552,7 +552,7 @@ func test_coupling_his_dash_pulls_three_in_its_lane_together() -> bool:
 
 # --- slice C: «Код вахты» ----------------------------------------------------------
 
-func test_watch_code_two_residents_fight_for_the_hero() -> bool:
+func test_watch_code_a_shot_calls_a_resident_and_they_add_up() -> bool:
 	_stage([&"watch_code"])
 	var creep := _creep(Vector3(6.0, 0.0, -6.0))
 	var health := _player.get_node(^"Health") as Health
@@ -562,7 +562,7 @@ func test_watch_code_two_residents_fight_for_the_hero() -> bool:
 	_fire(0)
 	await physics_frames(1)
 	var residents := _trophies.residents()
-	check_eq(residents.size(), 2, "§8щ.2 a shot of the drum: two residents")
+	check_eq(residents.size(), 1, "§8яф.7 (the author: «понизить до 1 союзника») a shot of the drum: one resident")
 	for resident in residents:
 		check(resident.find_children("*", "Hurtbox", true, false).is_empty(), "no hurtbox: no enemy strikes it")
 		check(resident.look != null and resident.look.model_name == WatchResident.MODEL, "the creep's model")
@@ -578,24 +578,31 @@ func test_watch_code_two_residents_fight_for_the_hero() -> bool:
 						rimmed += 1
 			check(rimmed > 0, "its rim on its materials")
 	await seconds(4.0)
-	check(1000.0 - creep.health.hp >= 12.0, "§8щ.2 they fight the nearest enemy: %.0f" % (1000.0 - creep.health.hp))
+	check(1000.0 - creep.health.hp >= 10.0, "§8щ.2 they fight the nearest enemy: %.0f" % (1000.0 - creep.health.hp))
 	check_near(health.hp, hero_hp, "§8щ.2 never the hero")
 	var blows := 0
 	for resident in _trophies.residents():
 		blows += resident.blows()
-	check(blows >= 2, "blows of 6: %d" % blows)
-	check_near(fmod(1000.0 - creep.health.hp, 6.0), 0.0, "§8яф.7 each blow 6 with nothing to inherit: %.0f" % (1000.0 - creep.health.hp), 0.01)
+	check(blows >= 2, "blows of 5: %d" % blows)
+	check_near(fmod(1000.0 - creep.health.hp, 5.0), 0.0, "§8яф.7 each blow 5 with nothing to inherit: %.0f" % (1000.0 - creep.health.hp), 0.01)
+	var first := residents[0]
 	_fire(0)
 	await physics_frames(1)
 	residents = _trophies.residents()
-	check_eq(residents.size(), 2, "§8щ.2 no more than two at once")
+	check_eq(residents.size(), 2, "§8яф.7 they add up: the next shot one more beside the first")
+	check(is_instance_valid(first) and first.life < 1.1, "the one standing keeps its own time, not begun again: %.2f s left" % (first.life if is_instance_valid(first) else -1.0))
 	for resident in residents:
-		check(resident.life > 4.9, "a new shot: their time again")
-	await seconds(5.2)
-	check(_trophies.residents().is_empty(), "§8яф.7 5 s, then gone")
+		if resident != first:
+			check(resident.life > 4.9, "the new one its own 5 s")
+	await seconds(1.2)
+	check_eq(_trophies.residents().size(), 1, "§8яф.7 the first gone after its 5 s, the second still there")
+	await seconds(4.0)
+	check(_trophies.residents().is_empty(), "§8яф.7 5 s each, then gone")
+	_fire(0)
+	_fire(0)
 	_fire(0)
 	await physics_frames(1)
-	check_eq(_trophies.residents().size(), 2, "called again")
+	check_eq(_trophies.residents().size(), 3, "three shots: three of them, no cap on how many")
 	Events.door_taken.emit(Door.KIND_NEXT)
 	await physics_frames(1)
 	check(_trophies.residents().is_empty(), "a door: they stay behind")

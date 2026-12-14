@@ -5,8 +5,9 @@
 ## build - «Таран-привод» (the strong strike goes as a sweep once in 4 s: its arc,
 ## its reach, the blow's damage x1.5, its floor wet; the fists' damage and his crit
 ## with it), «Термоконтур» (the puddle burns as the fist that splashed it: its scale,
-## its crit), «Код вахты» (a resident's blow: the fists' damage, his crit, the
-## modules' damage, the strength of the shot that called it - x2 at most), «Сцепка»
+## its crit), «Код вахты» (one resident a shot, they add up - six at once neither
+## hinder one another nor cost a frame; a resident's blow: the fists' damage, his crit,
+## the modules' damage, the strength of the shot that called it - x2 at most), «Сцепка»
 ## (once in 6 s, nobody in the lane spends nothing; the fists' damage, his crit),
 ## «Перекур» (its store a share of his most health), and the room's record of them.
 extends TestCase
@@ -318,13 +319,14 @@ func test_watch_code_s_residents_inherit_the_fists_the_modules_and_the_shot() ->
 	# Far from the wave (4.5 m), near enough for the residents to come.
 	var creep := _creep(Vector3(6.0, 0.0, 0.0))
 	await physics_frames(3)
-	check_near(await _first_blow(creep), 6.0, "§8яф.7 a resident's blow: 6", 0.01)
+	check_near(Tuning.default_of(&"trophy/watch_code/damage"), 5.0, "the rule (the lead, 14 Dec): a resident's blow 5")
+	check_near(await _first_blow(creep), 5.0, "§8яф.7 a resident's blow: 5", 0.01)
 	Upgrades.apply({Upgrades.KAREPIN: 1})
 	var fist := Tuning.f(&"fists/damage_scale", 1.0)
-	check_near(await _first_blow(creep), 6.0 * fist, "§8яф.8 «Карепин» makes the residents strike harder", 0.01)
+	check_near(await _first_blow(creep), 5.0 * fist, "§8яф.8 «Карепин» makes the residents strike harder", 0.01)
 	# The modules' damage («Накал Корчатова», «Калибровка»).
 	_knob(&"module/damage_scale", 1.5)
-	check_near(await _first_blow(creep), 6.0 * fist * 1.5, "§8яф.8 and the modules' damage with it", 0.01)
+	check_near(await _first_blow(creep), 5.0 * fist * 1.5, "§8яф.8 and the modules' damage with it", 0.01)
 	return true
 
 
@@ -333,9 +335,20 @@ func test_watch_code_a_reflashed_shot_calls_them_half_as_strong_again() -> bool:
 	var creep := _creep(Vector3(6.0, 0.0, 0.0))
 	await physics_frames(3)
 	check(_controller.drum.overclock(&"wave"), "control: the wave reflashed")
-	check_near(await _first_blow(creep), 9.0, "§8яф.8 a reflashed shot calls the residents x1.5: 6 -> 9", 0.01)
+	check_near(await _first_blow(creep), 7.5, "§8яф.8 a reflashed shot calls the residents x1.5: 5 -> 7.5", 0.01)
 	for resident in _trophies.residents():
-		check_near(resident.called, 1.5, "each called with the shot's strength")
+		check_near(resident.called, 1.5, "called with the shot's strength")
+	# The next shot plain: its resident its own strength, the first keeps its x1.5.
+	check(_controller.drum.install(1, &"stun") == ModuleDb.NONE, "control: a plain chamber beside the reflashed one")
+	_controller.drum.hammer = 1
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	check(bool(_controller.strike_shot().get("charged", false)), "control: the plain chamber fired")
+	await physics_frames(1)
+	var strengths: Array[float] = []
+	for resident in _trophies.residents():
+		strengths.append(resident.called)
+	strengths.sort()
+	check_eq(strengths, [1.0, 1.5] as Array[float], "§8яф.7 each resident the strength of its own shot")
 	return true
 
 
@@ -347,7 +360,7 @@ func test_watch_code_all_it_inherits_is_twice_at_most() -> bool:
 	_knob(&"module/damage_scale", 2.0)
 	_knob(&"crit/chance", 1.0)
 	check_near(Tuning.default_of(&"trophy/watch_code/most"), 2.0, "the rule (the lead, the author's words of 14 Dec): the cap x2")
-	check_near(await _first_blow(creep), 12.0, "§8яф.8 x2 x2 and a crit x2 - x2 at most: 6 -> 12", 0.01)
+	check_near(await _first_blow(creep), 10.0, "§8яф.8 x2 x2 and a crit x2 - x2 at most: 5 -> 10", 0.01)
 	check_near(Trophies.resident_scale(1.5, 1.0), 2.0, "a reflashed shot on top: still x2")
 	_knob(&"fists/damage_scale", 1.0)
 	_knob(&"module/damage_scale", 1.0)
@@ -356,6 +369,58 @@ func test_watch_code_all_it_inherits_is_twice_at_most() -> bool:
 	check_near(Trophies.resident_scale(1.5, 1.0), 1.5, "under the cap a reflashed shot is its x1.5")
 	for hit in _hits:
 		check(not bool(hit[3]), "§8яф.8 a resident's crit is no crit of his (no «Искра» fed)")
+	return true
+
+
+## The author, 14 Dec: «стрелок будет спавнить союзников … чуть ли не каждую секунду» - six
+## standing at once: none of them a body anybody runs into, their blows on one enemy in one
+## frame all counted, their tick a small share of a frame (engineering.md §7.3).
+func test_watch_code_six_at_once_hinder_nobody_and_cost_no_frame() -> bool:
+	_stage([&"watch_code"])
+	var creep := _creep(Vector3(-2.0, 0.0, 0.0))
+	for index in 11:
+		_creep(Vector3(-8.0 + 1.5 * index, 0.0, -9.0))
+	await physics_frames(3)
+	for shot in 6:
+		_fire()
+	await physics_frames(1)
+	var residents := _trophies.residents()
+	check_eq(residents.size(), 6, "§8яф.7 six shots inside 5 s: six residents, no cap")
+	var spots: Array[Vector3] = []
+	for resident in residents:
+		check(resident.collision_layer == 0, "no body of a resident's is in anybody's way (no layer)")
+		check(resident.find_children("*", "Hurtbox", true, false).is_empty() and resident.find_children("*", "Area3D", true, false).is_empty(), "no hurtbox, no area")
+		for spot in spots:
+			check(spot.distance_to(resident.global_position) > 0.5, "called to places of their own round the hero, not one spot")
+		spots.append(resident.global_position)
+	# The hero walks through where one stands.
+	var hero_from := _player.global_position
+	_player.global_position = residents[0].global_position - Vector3(0.5, 0.0, 0.0)
+	_player.velocity = Vector3(6.0, 0.0, 0.0)
+	for step in 12:
+		_player.move_and_slide()
+		check(_player.get_slide_collision_count() == 0, "the hero runs into none of them (step %d)" % step)
+	check(_player.global_position.x > residents[0].global_position.x, "and comes out past it")
+	_player.global_position = hero_from
+	# All six strike the one enemy in one frame: six hits, six times its blow.
+	_forget()
+	creep.health.reset()
+	for resident in residents:
+		resident.call(&"_strike", creep, Vector3.RIGHT)
+	var took := _took(creep, &"watch_code")
+	check_eq(took.size(), 6, "§8яф.7 six blows in one frame: all six counted")
+	check_near(5000.0 - creep.health.hp, 30.0, "six times 5", 0.01)
+	# Their tick: six residents among a dozen enemies.
+	var ticks := 200
+	var started := Time.get_ticks_usec()
+	for tick in ticks:
+		for resident in residents:
+			if is_instance_valid(resident) and not resident.is_queued_for_deletion():
+				resident.life = 5.0
+				resident._physics_process(1.0 / 60.0)
+	var each_ms := float(Time.get_ticks_usec() - started) / 1000.0 / ticks
+	check(each_ms < 1.0, "§7.3 six residents' tick %.3f ms a frame (most 1.0)" % each_ms)
+	print("watch_code: six residents' tick %.3f ms" % each_ms)
 	return true
 
 
