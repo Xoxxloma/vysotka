@@ -27,6 +27,9 @@
 ##   hurt (SfxPlayer.kept_played) the music `music/hurt_duck_db` lower while it sounds -
 ##   down over DUCK_IN_SEC (its loudest is in its first 0.1 s), back over DUCK_OUT_SEC
 ##   after it (no pumping); hurt ~7 dB over the fight's loud tenth.
+## - Task 52 (the author: «хочу разнообразить музыку»): a tier's fight - one of its
+##   three tracks (MusicVariants: the tier's first, `_industrial`, `_synth`), the one
+##   the room's info names (`music`); a boss's, the roof's and the stand-in's as they were.
 ## - The pause menu: `music/pause_db` under. The drum's shot never dips it
 ##   (SfxPlayer's duck is its own voices'). Psychosis spoils it by the buses'
 ##   effects (AudioBuses.PSYCHOSIS_BUSES); its level is the «Музыка» slider (the bus's).
@@ -79,6 +82,8 @@ var _fight: bool = false
 ## The run's room now (Events.tier_room_started's info: its level, type, layout).
 var _room: Dictionary = {}
 var _silent: bool = false
+## Every track that may sound: TRACKS and the tiers' fight variants (task 52).
+var _ids: Array[StringName] = all_tracks()
 ## The dip under hurt: seconds it still holds, how far in it is (0..1).
 var _duck_hold: float = 0.0
 var _duck: float = 0.0
@@ -87,6 +92,13 @@ static var _one: MusicDirector
 
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
+
+
+## TRACKS and the tiers' fight variants (MusicVariants.added()).
+static func all_tracks() -> Array[StringName]:
+	var out: Array[StringName] = TRACKS.duplicate()
+	out.append_array(MusicVariants.added())
+	return out
 
 
 ## The one music director, put under `tree`'s root at the first call.
@@ -113,7 +125,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.0001)
 	var wanted := wanted_track()
-	for id in TRACKS:
+	for id in _ids:
 		_want(id, id == wanted)
 	_step_duck(real)
 	var dip := (tuned(&"music/pause_db") if is_paused() else 0.0) + duck_db()
@@ -188,8 +200,8 @@ func comic_playing() -> ComicPlayer:
 
 ## A comic's own track (`comic`, &"" none) over all; else the main menu's (its
 ## settings' too) the theme; the basement the shelter's; a run's fight its own (the
-## boss's, else its tier's); a neighbour's room the shelter's; &"" none. `info`: the
-## room's (Events.tier_room_started).
+## boss's, else its tier's - the variant `info` names, task 52); a neighbour's room
+## the shelter's; &"" none. `info`: the room's (Events.tier_room_started).
 static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictionary, comic: StringName = &"") -> StringName:
 	if comic != &"":
 		return comic
@@ -202,9 +214,10 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictio
 	var tier := FIGHT if int(info.get("level", 1)) <= 1 else FIGHT_2
 	if info.get("layout", &"") == AssemblyHall.ID:
 		return BRIGADE if is_there(BRIGADE) else tier
-	if info.get("type", &"") == TierPlan.BOSS and int(info.get("level", 1)) <= 1:
-		return TRIO if is_there(TRIO) else tier
-	return tier
+	if info.get("type", &"") == TierPlan.BOSS:
+		# Tier 2's stand-in and the roof: the tier's first track, as before task 52.
+		return TRIO if int(info.get("level", 1)) <= 1 and is_there(TRIO) else tier
+	return MusicVariants.track(info, tier)
 
 
 ## Task 48.2: `id`'s level (dB) - its kind's loudness over its own (0 when unmeasured).

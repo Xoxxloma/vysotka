@@ -719,7 +719,7 @@ func _on_room_started(info: Dictionary) -> void:
 		"damage_taken": 0.0,
 		"hits_taken": 0,
 		# Rules §8ям.5: the room's decree's id ("" none) and its counters.
-		"decree": String(info.get("decree", "")), "soft": int(info.get("soft", 0)),  # §8ят.6: 1 a soft room of tier 1.
+		"decree": String(info.get("decree", "")), "soft": int(info.get("soft", 0)), "music": String(info.get("music", "")),  # §8ят.6: 1 a soft room of tier 1; §13.11 (52): the tier's fight track.
 		"decree_stats": {},
 		"damage_taken_by": _by_attack(0.0),
 		"hits_taken_by": _by_attack(0),
@@ -873,7 +873,7 @@ func _room_record(finished: bool) -> Dictionary:
 		"armor_damage": _round(float(_room.get("armor_damage", 0.0))),
 		"feed_healed": _round(_feed_total() - float(_room.get("feed_from", 0.0))),
 		# Rules §8ям.5 (task 31): its decree and the decree's counters (tools/decree_report.py).
-		"decree": String(_room.get("decree", "")), "soft": int(_room.get("soft", 0)),
+		"decree": String(_room.get("decree", "")), "soft": int(_room.get("soft", 0)), "music": String(_room.get("music", "")),
 		"decree_stats": _decree_stats(),
 	}.merged(_metrics.room_record())
 

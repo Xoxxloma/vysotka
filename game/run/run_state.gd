@@ -19,6 +19,9 @@ var rests_taken: int = 0
 var tier: TierPlan
 var path: StringName = &""
 var tier_used: Dictionary = {}
+## Rules §13.11 (task 52): the fight track picked for each tier come to (1, 2 -> its
+## id; MusicVariants.enter).
+var music: Dictionary[int, StringName] = {}
 ## Rules §8ж.5-6 (task 14): the health «Нанорем» gave back this run.
 var nanorem_healed: float = 0.0
 ## Task 44 (§8ян.7): what it gave back in the room it gives in now (its level, its

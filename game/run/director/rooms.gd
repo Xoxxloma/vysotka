@@ -421,7 +421,7 @@ func _start_tier_room() -> void:
 		# §8як.17: its number among the tier's fighting rooms (0 a rest, the boss); §8ят: soft 1 a soft one.
 		"ordinal": _fighting_ordinal(), "soft": 1 if soft else 0,
 		# Rules §8ям (task 31): its decree's id, &"" none.
-		"decree": decree_id if d._decree != null else &"",
+		"decree": decree_id if d._decree != null else &"", "music": MusicVariants.enter(d.run),  # §13.11 (task 52): the tier's fight track.
 		# Rules §8а.16: the next room's type is known (a fork chooses its place, not
 		# its type); with §8б a fork's path may change it (§8б.18): not said there.
 		"next_type": &"" if slot["fork_after"] and d.rewards_on() else d.run.tier.type_of(d.run.room + 1),

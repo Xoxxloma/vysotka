@@ -179,6 +179,7 @@ ModuleDef
 ModuleEffects
 ModulePickup
 MusicDirector
+MusicVariants
 NeighbourTalks
 NeighbourTour
 NeonGlow
