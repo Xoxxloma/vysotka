@@ -179,11 +179,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/cock/cut_3": 0.3,
 	&"meta/long_dash/length": 0.15,
 	&"meta/dash_charge/charges": 1.0,
-	# §8м: «Броня» the bar's points a step (§8л.15: +15, then +5: 30 on four).
-	&"meta/armor/points_1": 15.0,
-	&"meta/armor/points_2": 5.0,
-	&"meta/armor/points_3": 5.0,
-	&"meta/armor/points_4": 5.0,
+	# §8м: «Броня» the bar's points a step (§8яц.5, task 59.6, the author: 8, then +4:
+	# 20 on four; §8л.15's 15/5/5/5 before).
+	&"meta/armor/points_1": 8.0,
+	&"meta/armor/points_2": 4.0,
+	&"meta/armor/points_3": 4.0,
+	&"meta/armor/points_4": 4.0,
 	# §8л.15 (task 44.6): «Прицел» the fists' crit chance a step (crit/chance, with
 	# «Глазомер»'s), «Калибровка» the modules' damage (module/damage_scale, with
 	# «Калибр»'s), «Прицельная планка» their reach and width (module/reach_scale,

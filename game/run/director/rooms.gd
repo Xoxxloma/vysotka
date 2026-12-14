@@ -60,10 +60,20 @@ func elites_ahead() -> int:
 	return count
 
 
+## The room starting now is a rest: the tier's rest or the one before the boss; on
+## the old levels (no tier) one entered not to fight (`fight` false, its rest door).
+func _rest_room(fight: bool) -> bool:
+	if d.run == null or d.run.tier == null:
+		return not fight
+	return [TierPlan.REST, TierPlan.REST_BOSS].has(d.room_type())
+
+
 func _start_room(fight: bool) -> void:
-	# Rules §8м.2: «Броня» full as every room of the run starts - a fight, a
-	# rest, the boss's.
-	d._refill_armor()
+	# Rules §8м.2 with task 59.6 (the author: «наверное надо восстанавливать только
+	# в комнатах отдыха»): «Броня» full as a rest starts (the tier's, the one before
+	# the boss; the stairs, _start_stairs) - no more in a fight, an event, the boss's.
+	if _rest_room(fight):
+		d._refill_armor()
 	if fight:
 		# Rules §8н.6 (task 19): the kinds of enemy built once, before the fight.
 		d._warm_enemies.call_deferred()

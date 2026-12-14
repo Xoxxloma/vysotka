@@ -35,7 +35,7 @@ func test_the_catalog_s_prices_lines_and_tiers() -> bool:
 	check_eq(MetaPerks.line(&"calibration", 3), "урон модулей барабана +5 %", "«Калибровка» 3")
 	check_eq(MetaPerks.line(&"sight_bar", 1), "дальность и ширина модулей +10 %", "«Прицельная планка»")
 	check_eq(MetaPerks.line(&"mod_decoy", 1), "модуль в выборе аугментаций", "«Модуль «Манекен»»")
-	check_eq(MetaPerks.line(&"armor", 2), "броня +5: серая полоска над здоровьем", "«Броня» 2: +5")
+	check_eq(MetaPerks.line(&"armor", 2), "броня +4: серая полоска над здоровьем", "§8яц.5 «Броня» 2: +4")
 	MetaStore.add_scrap(5000)
 	for id: StringName in [&"mod_chain", &"mod_decoy", &"aim", &"calibration"]:
 		check_eq(MetaPerks.state(id), MetaPerks.BUY, "«%s» sold at once" % MetaPerks.DEFS[id][0])
@@ -52,11 +52,12 @@ func test_the_catalog_s_prices_lines_and_tiers() -> bool:
 	return true
 
 
-func test_the_armour_15_then_5() -> bool:
+## §8яц.5 (task 59.6, the author's numbers): 8, then +4 a step - 20 on four.
+func test_the_armour_8_then_4() -> bool:
 	for steps in [1, 2, 3, 4]:
 		MetaStore.set_steps(&"armor", steps)
 		MetaPerks.apply()
-		check_near(Tuning.f(&"player/max_armor", 0.0), 15.0 + 5.0 * (steps - 1), "§8л.15 «Броня» %d" % steps)
+		check_near(Tuning.f(&"player/max_armor", 0.0), 8.0 + 4.0 * (steps - 1), "§8яц.5 «Броня» %d" % steps)
 	return true
 
 
