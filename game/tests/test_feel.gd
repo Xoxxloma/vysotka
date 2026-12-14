@@ -141,6 +141,54 @@ func test_player_hit_stops_time_and_shakes() -> bool:
 	return true
 
 
+## Blows on the hero `every` frames apart, `count` of them: [the freezes begun, the shakes asked for].
+func _blows(count: int, every: int) -> Array[int]:
+	var stops := 0
+	var shakes := _shakes.size()
+	for i in count:
+		var was := _feel.is_hit_stopped()
+		Events.player_hit.emit(_hit(HitInfo.KIND_AREA))
+		if _feel.is_hit_stopped() and not was:
+			stops += 1
+		await frames(every)
+	return [stops, _shakes.size() - shakes]
+
+
+## Task 51.3b (the author on build task-50: the welder's beam «ещё и замедляет» - a
+## freeze at each of its ticks; the lead's rule): a blow on the hero is felt no more
+## often than once in feel/player_hit_gap 0.6 s of the wall's clock; 0 - every blow.
+## Red before: ten blows 0.1 s apart froze time ten times.
+func test_a_blow_on_the_hero_is_felt_once_in_the_gap() -> bool:
+	_setup()
+	check(Tuning.has_key(&"feel/player_hit_gap"), "51.3b feel/player_hit_gap registered (F1)")
+	check_near(Tuning.default_of(&"feel/player_hit_gap"), 0.6, "0.6 s by default")
+	# Ten blows 0.1 s apart (a second of the beam): the freezes of 0 s and 0.6 s.
+	var beam := await _blows(10, 6)
+	check_eq(beam, [2, 2] as Array[int], "51.3b ten blows 0.1 s apart: a freeze and a shake a window of 0.6 s - two in the second, not ten")
+	await frames(60)
+	check(not _feel.is_hit_stopped(), "control: time runs")
+	# Two blows a second apart: each felt, as before.
+	var apart := await _blows(2, 60)
+	check_eq(apart, [2, 2] as Array[int], "51.3b two blows 1 s apart: both felt")
+	# The window is the wall's: it runs out inside a slowed second too (the freeze does not stretch it).
+	await frames(60)
+	Events.player_hit.emit(_hit(HitInfo.KIND_AREA))
+	Engine.time_scale = 0.05
+	await frames(40)
+	Engine.time_scale = 1.0
+	var was := _shakes.size()
+	Events.player_hit.emit(_hit(HitInfo.KIND_AREA))
+	check_eq(_shakes.size() - was, 1, "51.3b 0.67 s of the wall's clock at time x0.05: the window over")
+	await frames(60)
+	# The knob at 0: every blow, as before task 51.
+	Tuning.add_modifier(&"test_feel", &"feel/player_hit_gap", Tuning.Op.SET, 0.0)
+	var every := await _blows(10, 12)
+	Tuning.remove_modifiers(&"test_feel")
+	check_eq(every, [10, 10] as Array[int], "feel/player_hit_gap 0: ten blows 0.2 s apart - ten freezes, ten shakes")
+	_teardown()
+	return true
+
+
 func test_overlapping_stops_keep_the_longer_remainder() -> bool:
 	_setup()
 	# Tests run at a fixed 60 fps: one process frame is 1/60 s of unscaled time.
