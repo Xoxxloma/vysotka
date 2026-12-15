@@ -225,6 +225,13 @@ func test_the_screen_takes_the_first_hit_of_each_room() -> bool:
 
 func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
 	_stage([&"chapaev"])
+	# §8яш.1 (task 64.10): a body flown into another hits both on its own (tags bump /
+	# bumped) - «Чапаев»'s blows counted apart, by its tag.
+	var chapaev: Dictionary = {}
+	var on_hit := func(enemy: Node3D, hit: HitInfo) -> void:
+		if hit.tag == &"chapaev":
+			chapaev[enemy] = float(chapaev.get(enemy, 0.0)) + hit.amount
+	Events.enemy_hit.connect(on_hit)
 	var flyer := _creep(Vector3(3.0, 0.0, 0.0))
 	var victim := _creep(Vector3(4.2, 0.0, 0.0))
 	var brute := (preload("res://enemies/brute.tscn").instantiate() as Enemy)
@@ -236,28 +243,26 @@ func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
 	await physics_frames(2)
 	# The hero's push of 12 m/s along +X, into the victim.
 	flyer.hurtbox.take_hit(PlayerDamage.hit(1.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 12.0))
-	var dealt := 0.0
 	for i in 30:
 		await physics_frames(1)
-		dealt = maxf(dealt, 1000.0 - victim.health.hp)
-	check_near(dealt, 25.0, "§8б.11 25 to the one it ran into, once", 0.5)
+	check_near(float(chapaev.get(victim, 0.0)), 25.0, "§8б.11 25 to the one it ran into, once", 0.5)
 	check(victim.is_stunned() or victim.knockback_velocity().length() > 0.0, "knocked down and pushed")
-	# A slower push of someone else's does nothing.
+	# A slower push of someone else's does nothing of «Чапаев»'s.
 	var calm := _creep(Vector3(-3.0, 0.0, 0.0))
 	var beside := _creep(Vector3(-4.2, 0.0, 0.0))
 	await physics_frames(2)
 	calm.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, brute, Vector3.LEFT, 12.0))
 	for i in 30:
 		await physics_frames(1)
-	check_near(beside.health.hp, 1000.0, "§8б.11 not the hero's push: nothing")
-	# Into the brute: hurt, not knocked down.
+	check(not chapaev.has(beside), "§8б.11 not the hero's push: nothing of «Чапаев»'s")
+	# Into the brute: hurt (no knock-down of «Чапаев»'s; the body's blow stuns it 1 s, §8яш.1).
 	var second := _creep(Vector3(3.0, 0.0, 4.0))
 	await physics_frames(2)
 	second.hurtbox.take_hit(PlayerDamage.hit(1.0, HitInfo.KIND_MELEE, _player, Vector3.BACK * -1.0, 12.0))
 	for i in 30:
 		await physics_frames(1)
-	check(brute.health.hp < 1000.0, "§8б.11 the brute is hurt")
-	check(not brute.is_stunned(), "§8б.11 the brute is not knocked down")
+	check(float(chapaev.get(brute, 0.0)) > 0.0, "§8б.11 the brute is hurt")
+	Events.enemy_hit.disconnect(on_hit)
 	return true
 
 

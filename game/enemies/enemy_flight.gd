@@ -176,9 +176,17 @@ func bump(pushed: Vector3, threshold: float) -> bool:
 	var fastest := speeds.max() as float
 	var first := struck[speeds.find(fastest)]
 	WALL_LOOK.dust((e.global_position + first.global_position) * 0.5, e)
-	_blow(e, slam_amount(fastest), Enemy.flat(e.global_position - first.global_position).normalized(), BUMP_TAG)
+	# §8в.14: an elite's shield breaks under a body knocked into it - now, before the
+	# blow may kill the flier (the shield looks for it in its own tick, maybe the next).
+	for other in struck:
+		var shield := other.guard_of(EliteShield) as EliteShield
+		if shield != null and shield.is_intact() and pushed.length() >= Guards.tuned(&"elite/shield_break_speed"):
+			shield.break_now(Guards.CAUSE_KNOCKED)
+	# The blows at the physics frame's end: what reads a body knocked into it in its own
+	# tick (a Brigade's worker, «Чапаев») still finds the flier alive and flying.
+	_blow.call_deferred(e, slam_amount(fastest), Enemy.flat(e.global_position - first.global_position).normalized(), BUMP_TAG)
 	for index in struck.size():
-		_blow(struck[index], slam_amount(speeds[index]), Enemy.flat(struck[index].global_position - e.global_position).normalized(), BUMPED_TAG)
+		_blow.call_deferred(struck[index], slam_amount(speeds[index]), Enemy.flat(struck[index].global_position - e.global_position).normalized(), BUMPED_TAG)
 	return true
 
 
@@ -189,7 +197,13 @@ func _bumpable(other: Enemy) -> bool:
 
 ## A slam's blow on `body`: `amount` of the push's kind and source (`e`'s), its
 ## stun, its number, Events.wall_slammed (its sound, its hit-stop, the record).
-func _blow(body: Enemy, amount: float, direction: Vector3, tag: StringName) -> void:
+func _blow(target: Variant, amount: float, direction: Vector3, tag: StringName) -> void:
+	# Untyped: a deferred blow's body may be freed by then (a freed one cannot pass a typed argument).
+	if not is_instance_valid(target) or not is_instance_valid(e) or target is not Enemy:
+		return
+	var body: Enemy = target
+	if body.health == null or body.health.is_dead() or not body.is_inside_tree():
+		return
 	# The night bot's seed 48: who pushed may be gone (dead, a kamikaze blown) -
 	# the blow is the wall's still, of no one.
 	var source: Node = e._push_source if is_instance_valid(e._push_source) else null

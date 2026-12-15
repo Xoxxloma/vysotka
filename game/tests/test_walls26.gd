@@ -258,7 +258,9 @@ func test_a_slam_whose_pusher_is_gone() -> bool:
 		check_eq(slams.size(), 1, "%s: the slam counted" % kind)
 		if not slams.is_empty():
 			check(slams[0].source == null, "%s: of no one" % kind)
-		enemy.queue_free()
+		# §8яш.1: the wall's 30+ kills a creep of 30 - it may be gone already.
+		if is_instance_valid(enemy):
+			enemy.queue_free()
 		_arena.queue_free()
 		await _physics(2)
 	return true

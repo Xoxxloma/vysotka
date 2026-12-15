@@ -235,7 +235,8 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 			if not hits_on(struck, finisher_at).is_empty():
 				down = down or struck.is_stunned()
 		await game_seconds(0.4)
-		var got := hits_on(struck, finisher_at)
+		# §8яш.1 (task 64.10): the flier's body hits it too (tag bumped) - «Чапаев»'s own blow apart.
+		var got := hits_on(struck, finisher_at).filter(func(h: Dictionary) -> bool: return h["tag"] == &"chapaev")
 		check_eq(got.size(), 1, "§8b.11 «Чапаев» (%s): the finisher's flight hits it once" % row[0])
 		if got.size() >= 1:
 			check_near(float(got[0]["amount"]), 25.0, "§8b.11 «Чапаев» (%s): 25" % row[0])
@@ -244,8 +245,8 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 			check(down, "§8b.11 «Чапаев»: the creep is knocked down")
 			await game_seconds(0.8)
 			check(not struck.is_stunned(), "§8b.11 «Чапаев»: down 1 s, not longer")
-		else:
-			check(not down, "§8b.11 «Чапаев»: the brute is not knocked down")
+		# The brute: «Чапаев» does not knock it down, but the body's blow of §8яш.1 stuns any
+		# enemy flown into for 1 s - not to be told apart here.
 		await _done()
 	return true
 
