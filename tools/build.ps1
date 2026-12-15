@@ -105,6 +105,39 @@ function Fail([string]$message) {
     exit 1
 }
 
+# The author's balance next to the exe (task 63, the lead: builds task-58..60 came with no
+# tuning.cfg - task-50..55 had one, written by hand at each build - and the author played
+# the styles' step 1): the [tuning] section of the commit's game\public\tuning.cfg (the
+# balance the build for people reads inside the game, task 49.P5) and a line naming the
+# commit. A tuning.cfg the folder holds already is the author's: kept as it is.
+function Write-AuthorTuning([string]$dir, [string]$source, [string]$label) {
+    $target = Join-Path $dir "tuning.cfg"
+    if (Test-Path $target) {
+        Write-Host "[ ok ] $target kept as it is (the author's settings)"
+        return $true
+    }
+    if (-not (Test-Path $source)) {
+        $script:tuningFailure = "no $source - the author's balance for tuning.cfg next to the exe"
+        return $false
+    }
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $section = @()
+    $inside = $false
+    foreach ($line in [IO.File]::ReadAllLines($source, $utf8)) {
+        $bare = $line.Trim()
+        if ($bare.StartsWith("[")) { $inside = ($bare -eq "[tuning]") }
+        if ($inside) { $section += $line }
+    }
+    if ($section.Count -lt 2) {
+        $script:tuningFailure = "$source has no [tuning] values"
+        return $false
+    }
+    $text = @("; tools/build.ps1, commit ${label}: the author's balance - [tuning] of game/public/tuning.cfg") + $section
+    [IO.File]::WriteAllText($target, (($text -join "`r`n") + "`r`n"), $utf8)
+    Write-Host "[ ok ] $target - the author's balance ($($section.Count - 1) line(s) of [tuning], commit $label)"
+    return $true
+}
+
 if (-not (Test-Path $godot)) { Fail "Godot binary not found at $godot" }
 
 # A native command's stderr is no error here (git prints its progress there);
@@ -341,6 +374,7 @@ if ($Commit) {
                     Copy-Item (Join-Path $work "build\vysotka-windows.zip") $zip -Force
                     $commitFile = if ($Out -eq "windows") { Join-Path $buildRoot "commit.txt" } else { Join-Path $outDir "commit.txt" }
                     Set-Content -Path $commitFile -Value $hash -Encoding Ascii
+                    if (-not (Write-AuthorTuning $outDir (Join-Path $work "game\public\tuning.cfg") $short)) { $failure = $script:tuningFailure }
                 } catch {
                     $failure = "could not copy the build of $short into $buildRoot (is the game running?): $_"
                 }
@@ -468,6 +502,9 @@ if ($windows) {
         }
         if (-not $zipped) { Fail "could not archive $outDir into $zip (files stayed locked)" }
         Write-Host ("[ ok ] {0} ({1:N1} MB)" -f $zip, ((Get-Item $zip).Length / 1MB))
+        $head = (Invoke-Native "git" @("-C", $root, "rev-parse", "--short=7", "HEAD")) | Select-Object -First 1
+        $label = if ($head) { "$($head.Trim()) (the tree as it is)" } else { "(the tree as it is)" }
+        if (-not (Write-AuthorTuning $outDir (Join-Path $root "game\public\tuning.cfg") $label)) { Fail $script:tuningFailure }
     }
 }
 
