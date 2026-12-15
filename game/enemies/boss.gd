@@ -125,6 +125,7 @@ const DEATH := preload("res://enemies/boss_death.gd")
 const COOK_MOVES := preload("res://enemies/boss_cook.gd")
 const GUARDS := preload("res://enemies/boss_guards.gd")
 const RUNS := preload("res://enemies/boss_runs.gd")
+const CONCIERGE_MOVES := preload("res://enemies/boss_concierge.gd")  # §8яш.2: her walk and her close answer.
 
 const TUNING: Dictionary[StringName, float] = {
 	&"boss/hp": 2700.0,  # Rules §8яу.11 (task 50): her share of the cursed chamber's damage off (was 3000).
@@ -423,6 +424,7 @@ var _death: DEATH = DEATH.new(self)
 ## §8яц.6, §8яц.8 (task 59): the cook's «Выпад» and yank; the concierge's guards in her round's window.
 var _cook: COOK_MOVES = COOK_MOVES.new(self)
 var _guards: GUARDS = GUARDS.new(self)
+var _concierge: CONCIERGE_MOVES = CONCIERGE_MOVES.new(self)
 var _body_material: StandardMaterial3D
 var _word: Label3D
 ## §8яд: the HUD her bar is told to (GameHud; none in a test without one).
@@ -542,7 +544,7 @@ func _hide_bar() -> void:
 ## Her knobs with her combos' and her boiling water's (§7а.12).
 func _tuning() -> Dictionary[StringName, float]:
 	if _all_tuning.is_empty():
-		for part: Dictionary in [TUNING, COMBO_RUN.TUNING, BOILING.TUNING, COOK_MOVES.TUNING, GUARDS.TUNING]:
+		for part: Dictionary in [TUNING, COMBO_RUN.TUNING, BOILING.TUNING, COOK_MOVES.TUNING, GUARDS.TUNING, CONCIERGE_MOVES.TUNING]:
 			_all_tuning.merge(part)
 	return _all_tuning
 
@@ -767,6 +769,7 @@ func _tick(delta: float) -> void:
 	_state_left -= delta
 	_tick_leaving(delta)
 	_guards.tick(delta)
+	_concierge.tick(delta)
 	_figure._tick_line(delta)
 	_dazed_left = maxf(_dazed_left - delta, 0.0)
 	_figure._fly_tools(delta)
@@ -812,9 +815,9 @@ func _tick(delta: float) -> void:
 			stop()
 			face(direction_to_target())
 			if persona == CONCIERGE:
-				_tick_concierge(delta)
+				_concierge.walk(delta)
 			_cook.tick_yank(delta)
-			if _state_left <= 0.0 and not _cook.yanking():
+			if _state_left <= 0.0 and not _cook.yanking() and not _concierge.answering():
 				_next_move()
 		State.WINDUP:
 			if _step_left > 0.0:
@@ -1434,23 +1437,6 @@ func _my_creeps() -> Array[Enemy]:
 			continue
 		out.append(creep)
 	return out
-
-
-## Each tick of her pause while she is the concierge: she keeps 6-8 m off the hero
-## (but under her shield: she stands), her shield checks its wave and the creeps
-## flung into her. Her waits run down in every tick (_tick: in her combos too, §7а.12).
-func _tick_concierge(delta: float) -> void:
-	if shielded:
-		_tick_shield()
-		return
-	if not has_live_target():
-		return
-	var distance := distance_to_target()
-	var away := -direction_to_target()
-	if distance < tune(&"boss/concierge/keep_min"):
-		walk_to(global_position + away * 2.0, _walk_speed() * pace() * combos.phase_pace(self), delta)
-	elif distance > tune(&"boss/concierge/keep_max"):
-		walk_to(target.global_position, _walk_speed() * pace() * combos.phase_pace(self), delta)
 
 
 ## The keys out along her aim and back (BossKeysThrow); her hand empty till
