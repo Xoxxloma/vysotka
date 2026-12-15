@@ -18,19 +18,8 @@ const EDGE_MARGIN := 28
 const GRAB_BAR_SIZE := Vector2(58.0, 14.0)
 ## Health at or below this share of the maximum is shown in the alarm colour.
 const HEALTH_LOW_SHARE := 0.25
-## Rules §8як.8: the plate's fonts, the column right of it, its cells' widths.
-## The author on the panel in the game (7 December): «цифры слишком большие» -
-## one size for every value, the captions over them smaller, the maxima («/100»,
-## «/3») smaller still beside their values.
-## The plate's sizes, the mock-up's (hud_B4, its values_row): the health 22, its
-## maximum 12; the armour 12; the dashes and the psychosis 15, the dashes'
-## maximum 11; the captions 7.
-const PLATE_HEALTH_FONT := 22
-const PLATE_MAX_FONT := 12
-const PLATE_ARMOR_FONT := 12
-const PLATE_VALUE_FONT := 15
-const PLATE_DASH_MAX_FONT := 11
-const PLATE_CAPTION_FONT := 7
+## Rules §8як.8: the plate of numbers (its fonts and cells hud_plate.gd's), the column right of it.
+const PLATE := preload("res://ui/hud_plate.gd")
 const PANEL_MARGIN := 14.0
 const SIDE_COLUMN := 150.0
 const CASING_PIP_SIZE := Vector2(12.0, 26.0)
@@ -91,26 +80,19 @@ var _health_bar: ProgressBar
 ## Rules §8як.8 (task 27, hud_B4): the dial, its dash arcs, the plate's cells.
 var _dial: HudDial
 var _dash_arcs: HudDial.DashArcs
-var _plate: Panel
-var _health_max_label: Label
+var _plate: PLATE
 var _health_text: String = ""
 var _armor_number: String = ""
-var _armor_seam: Control
-var _dash_label: Label
-var _dash_max_label: Label
 ## The dial's charging dash: the player's share of it (RunOverlay.bind_player).
 var dash_recharge := Callable()
-## §8м.2: the armour's row (its caption, its bar, its number); hidden with none bought.
-var _armor_row: Control
+## §8м.2: the armour's plates on the dial (its number on the plate); hidden with none bought.
 var _armor_bar: ProgressBar
-var _armor_label: Label
 var _armor: float = 0.0
 var _max_armor: float = 0.0
 var _max_hp: float = 0.0
 var _casing_row: HBoxContainer
 var _casing: int = 0
 var _screen_mark: Label
-var _health_label: Label
 var _health_fill: StyleBoxFlat
 ## The grab's readiness (shown only with `grab/cooldown` on).
 var _grab_row: Control
@@ -237,15 +219,13 @@ func set_health(hp: float, max_hp: float) -> void:
 	_health_bar.value = clampf(hp, 0.0, _health_bar.max_value)
 	_health_text = "%d / %d" % [shown, shown_max]
 	# §8як.8: the plate's number big, its maximum small after it.
-	_health_label.text = "%d" % shown
-	_health_max_label.text = "/%d" % shown_max
-	HudDial.after(_health_max_label, _health_label, 3.0)
+	_plate.show_health(shown, shown_max)
 	(_armor_bar as HudDial.ArmorArc).health_max = max_hp
 	_armor_bar.queue_redraw()
 	# The number stays a number: the colour only repeats what it says.
 	var low := max_hp > 0.0 and hp <= max_hp * HEALTH_LOW_SHARE
 	_health_fill.bg_color = UiStyle.COLOR_HEALTH_LOW if low else HudDial.COLOR_HEALTH
-	_health_label.add_theme_color_override(&"font_color", _health_fill.bg_color)
+	_plate.health_label.add_theme_color_override(&"font_color", _health_fill.bg_color)
 	_health_bar.queue_redraw()
 	if not is_equal_approx(max_hp, _max_hp):
 		_max_hp = max_hp
@@ -267,9 +247,9 @@ func set_armor(armor: float, max_armor: float) -> void:
 	_refresh_armor()
 
 
-## The armour's number as shown («15»; the plate writes «+15»), "" without a bar.
+## The armour's number as the plate shows it («15», no sign: task 60.5), "" without a bar.
 func get_armor_text() -> String:
-	return _armor_number if _armor_row.visible else ""
+	return _armor_number if _plate.armor_cell.visible else ""
 
 
 func get_armor_bar() -> ProgressBar:
@@ -277,19 +257,19 @@ func get_armor_bar() -> ProgressBar:
 
 
 ## Rules §8як.8: the armour's steel plates outside the health arc's start, lit by
-## the share left; its number on the plate («+15»). None bought: neither.
+## the share left; its number on the plate («15»). None bought: neither.
 func _refresh_armor() -> void:
 	if _armor_bar == null:
 		return
 	var on := _max_armor > 0.0
-	_armor_row.visible = on
 	_armor_bar.visible = on
 	if not on:
+		_plate.show_armor("")
 		return
 	_armor_bar.max_value = _max_armor
 	_armor_bar.value = _armor
 	_armor_number = "%d" % ceili(_armor - 0.001)
-	_armor_label.text = "+%s" % _armor_number
+	_plate.show_armor(_armor_number)
 	_armor_bar.queue_redraw()
 
 
@@ -343,9 +323,7 @@ func set_dash_charges(current: int, maximum: int) -> void:
 	# §8як.8: the dial's arcs (the charging one's share each frame, _process) and the plate's «2 /3».
 	var share := float(dash_recharge.call()) if dash_recharge.is_valid() else 0.0
 	_dash_arcs.show_charges(current, maximum, share)
-	_dash_label.text = "%d" % current
-	_dash_max_label.text = "/%d" % maximum
-	HudDial.after(_dash_max_label, _dash_label, 2.0)
+	_plate.show_dashes(current, maximum)
 
 
 ## Dash charges shown as ready and the charges there are places for.
@@ -605,75 +583,10 @@ func _build_resources() -> void:
 	_dash_arcs.size = Vector2(HudDial.SIDE, HudDial.SIDE)
 	corner.add_child(_dash_arcs)
 
-	_build_plate(corner)
-	_build_side(corner)
-
-
-## The plate over the dial's foot, the mock-up's: «76 /100», «БРОНЯ +20» |
-## «РЫВОК 2 /3» | the psychosis's and the ampoules' (PsychosisArc's, over it).
-func _build_plate(corner: Control) -> void:
-	_plate = PlatePanel.new()
-	_plate.name = "Plate"
-	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_plate.position = HudDial.PLATE_AT
-	_plate.size = HudDial.PLATE_SIZE
-	var box := StyleBoxFlat.new()
-	box.bg_color = HudDial.COLOR_DISC
-	box.border_color = HudDial.COLOR_EDGE
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(HudDial.PLATE_RADIUS)
-	_plate.add_theme_stylebox_override(&"panel", box)
+	# The plate of numbers over the dial's foot (hud_plate.gd).
+	_plate = PLATE.new()
 	corner.add_child(_plate)
-	# The mock-up's x of each (from the values' left) and its line's baseline.
-	var left := HudDial.VALUES_LEFT - HudDial.PLATE_AT.x
-	var base := HudDial.VALUES_BASELINE - HudDial.PLATE_AT.y
-	_health_label = _plate_text("Number", PLATE_HEALTH_FONT, HudDial.COLOR_HEALTH, true, Vector2(left, base))
-	_health_max_label = _plate_text("Max", PLATE_MAX_FONT, HudDial.COLOR_WORD, false, Vector2(left + 28.0, base))
-	var armor_cell := Control.new()
-	armor_cell.name = "ArmorCell"
-	armor_cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_plate.add_child(armor_cell)
-	_plate_text("Caption", PLATE_CAPTION_FONT, HudDial.COLOR_WORD, false, Vector2(left + 62.0, base - 13.0), tr(&"HUD_ARMOR").to_upper(), armor_cell)
-	_armor_label = _plate_text("ArmorNumber", PLATE_ARMOR_FONT, HudDial.COLOR_ARMOR, true, Vector2(left + 62.0, base), "", armor_cell)
-	_armor_row = armor_cell
-	_armor_row.visible = false
-	_armor_seam = _plate_seam(left + 100.0, base)
-	_plate_seam(left + 156.0, base)
-	_plate_text("DashCaption", PLATE_CAPTION_FONT, HudDial.COLOR_WORD, false, Vector2(left + 112.0, base - 13.0), tr(&"HUD_DASH").to_upper())
-	_dash_label = _plate_text("DashNumber", PLATE_VALUE_FONT, HudDial.COLOR_DASH, true, Vector2(left + 112.0, base))
-	_dash_max_label = _plate_text("DashMax", PLATE_DASH_MAX_FONT, HudDial.COLOR_WORD, false, Vector2(left + 124.0, base))
-
-
-## A word or a number of the plate, its baseline at `at` (the mock-up's).
-func _plate_text(node_name: String, font_size: int, color: Color, bold: bool, at: Vector2, text: String = "", parent: Node = null) -> Label:
-	var label := UiStyle.label(text, font_size, color)
-	label.name = node_name
-	label.add_theme_constant_override(&"outline_size", 0)
-	label.add_theme_font_override(&"font", HudDial.plate_font(bold, font_size <= PLATE_CAPTION_FONT))
-	(parent if parent != null else _plate).add_child(label)
-	HudDial.on_baseline(label, at)
-	return label
-
-
-## A seam between two cells: the mock-up's steel line from 18 over the baseline to 4 under.
-func _plate_seam(x: float, base: float) -> Control:
-	var seam := ColorRect.new()
-	seam.name = "Seam"
-	seam.color = HudDial.COLOR_EDGE
-	seam.position = Vector2(x - 0.75, base - 18.0)
-	seam.size = Vector2(1.5, 22.0)
-	seam.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_plate.add_child(seam)
-	return seam
-
-
-## The plate's back and its two rivets (the mock-up's).
-class PlatePanel:
-	extends Panel
-
-	func _draw() -> void:
-		for rivet: Vector2 in HudDial.RIVETS:
-			draw_circle(rivet, HudDial.RIVET_RADIUS, HudDial.COLOR_RIVET)
+	_build_side(corner)
 
 
 ## Right of the plate, its bottom on the plate's: the casing's marks, «Заслон»'s

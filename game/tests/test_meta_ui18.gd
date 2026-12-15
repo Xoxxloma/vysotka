@@ -50,7 +50,7 @@ func test_the_armour_bar_over_the_health() -> bool:
 	check(bar.is_visible_in_tree(), "§8м.2 bought: the bar")
 	check_eq(hud.get_armor_text(), "17", "§8м.2 its number")
 	var number := hud.find_child("ArmorNumber", true, false) as Label
-	check(number != null and number.is_visible_in_tree() and number.text == "+17", "§8як.8 the plate says «+17»: %s" % (number.text if number != null else "none"))
+	check(number != null and number.is_visible_in_tree() and number.text == "17", "§8як.8 the plate says «17» (task 60.5: no «+»): %s" % (number.text if number != null else "none"))
 	check_near(bar.value / bar.max_value, 17.0 / 25.0, "the share left")
 	check_eq((bar.get_theme_stylebox(&"fill") as StyleBoxFlat).bg_color, HudDial.COLOR_ARMOR, "§8м.2 grey: the mock-up's steel of §8як.8")
 	# Rules §8як.8: the steel plates in the dial, outside the health arc's start - the same square.
