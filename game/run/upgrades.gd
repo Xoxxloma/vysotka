@@ -380,24 +380,104 @@ static func choice_size() -> int:
 ## as ever, it on a place of its own; &"" draws as before §8яс, roll for roll.
 ## Step 2: `slots` the leading style's places («Заявка» 2); `due` a crossing on a
 ## place of its own instead of a random card (once: Styles.draw_upgrades).
+## §8яс.25 (task 65.4): no card beside one that covers it (covers()) - each card
+## drawn takes those out of the bag, another comes in their stead; the due crossing
+## goes first, so what it covers never comes. With no such pair roll for roll as before.
 static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: Array[StringName] = [], exclude: Array[StringName] = [], leading: StringName = &"", slots: int = 1, due: StringName = &"") -> Array[StringName]:
 	var bag := candidates(taken, teacher_perks)
 	for id in exclude:
 		bag.erase(id)
+	var known := {}
+	var crossing := due != &"" and bag.has(due)
+	if crossing:
+		bag.erase(due)
+		_part(bag, due, known)
 	var placed: Array[StringName] = []
 	for slot in slots:
 		var lead := Styles.draw_one(bag, leading, rng)
 		if lead != &"":
+			_part(bag, lead, known)
 			placed.append(lead)
-	if due != &"" and bag.has(due):
-		bag.erase(due)
+	if crossing:
 		placed.append(due)
 	var out: Array[StringName] = []
 	while out.size() < choice_size() - placed.size() and not bag.is_empty():
-		out.append(bag.pop_at(rng.randi_range(0, bag.size() - 1)))
+		var id: StringName = bag.pop_at(rng.randi_range(0, bag.size() - 1))
+		_part(bag, id, known)
+		out.append(id)
 	for id in placed:
 		out.insert(rng.randi_range(0, out.size()), id)
 	return out
+
+
+## §8яс.25 (task 65.4): card `a` covers card `b` - `b` gives something, and `a` gives
+## all of it, no weaker (_no_weaker), as one copy of each at its common level
+## (effects()): «Вездеход» (+1 dash charge, +25 health) covers «Синапс» (+1 dash charge).
+static func covers(a: StringName, b: StringName) -> bool:
+	return a != b and _covers(effects(a), effects(b))
+
+
+## What card `id` alone gives: the modifiers apply() lays for one copy of it at its
+## common level - key -> {Tuning.Op: value} (ADD summed, MUL multiplied, SET the
+## last); {} for a card that lays none (a teacher's perk, «Заявка», «Модернизация»).
+static func effects(id: StringName) -> Dictionary:
+	var out := {}
+	var add := func(key: StringName, op: Tuning.Op, value: float) -> void:
+		var ways: Dictionary = out.get_or_add(key, {})
+		if not ways.has(op):
+			ways[op] = value
+		elif op == Tuning.Op.ADD:
+			ways[op] += value
+		elif op == Tuning.Op.MUL:
+			ways[op] *= value
+		else:
+			ways[op] = value
+	var before := [_taken_levels, _line_id, _line_level]
+	_taken_levels = {}
+	_line_id = id
+	_line_level = RARITY.COMMON
+	_lay({id: 1}, add)
+	_taken_levels = before[0]
+	_line_id = before[1]
+	_line_level = before[2]
+	return out
+
+
+## `by` gives everything `of` gives (effects()), no weaker; never for an `of` of nothing.
+static func _covers(by: Dictionary, of: Dictionary) -> bool:
+	if of.is_empty():
+		return false
+	for key: StringName in of:
+		var mine: Dictionary = by.get(key, {})
+		for op: int in of[key]:
+			if not mine.has(op) or not _no_weaker(op, mine[op], of[key][op]):
+				return false
+	return true
+
+
+## A modifier `mine` against `theirs` of the same key and way: an ADD or a MUL (its
+## part over or under 1) the same sign and no smaller; a SET the same number.
+static func _no_weaker(op: int, mine: float, theirs: float) -> bool:
+	if op == Tuning.Op.SET:
+		return is_equal_approx(mine, theirs)
+	if op == Tuning.Op.MUL:
+		mine -= 1.0
+		theirs -= 1.0
+	return signf(mine) == signf(theirs) and absf(mine) >= absf(theirs) - EPS
+
+
+## §8яс.25: out of `bag` every card that covers `id` or that `id` covers (`known`:
+## the draw's effects() by id, filled as they are asked).
+static func _part(bag: Array[StringName], id: StringName, known: Dictionary) -> void:
+	var of := func(card: StringName) -> Dictionary:
+		if not known.has(card):
+			known[card] = effects(card)
+		return known[card]
+	var mine: Dictionary = of.call(id)
+	for other: StringName in bag.duplicate():
+		var theirs: Dictionary = of.call(other)
+		if _covers(mine, theirs) or _covers(theirs, mine):
+			bag.erase(other)
 
 
 ## Lays the modifiers of `taken` (id -> times) on the knobs, the ones before gone;
@@ -405,8 +485,13 @@ static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: A
 static func apply(taken: Dictionary, rarities: Dictionary = {}) -> void:
 	clear()
 	_taken_levels = rarities.duplicate(true)
+	_lay(taken, func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(SOURCE, key, op, value))
+
+
+## The modifiers of `taken` (id -> times), each through `add` (key, op, value):
+## apply()'s on the knobs, effects()' counted.
+static func _lay(taken: Dictionary, add: Callable) -> void:
 	var times := func(id: StringName) -> int: return int(taken.get(id, 0))
-	var add := func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(SOURCE, key, op, value)
 	if times.call(SERUM) > 0:
 		add.call(&"player/max_hp", Tuning.Op.ADD, powered(&"upgrade/serum_hp") * times.call(SERUM))
 	if times.call(KAREPIN) > 0:
