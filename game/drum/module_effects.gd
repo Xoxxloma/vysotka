@@ -357,6 +357,7 @@ func cast(id: StringName) -> void:
 	_shot_scale = _cast_scale
 	next_scale = 1.0
 	if _player_alive():
+		_throws_part.echo(id)  # Task 64.4: where an aimed shot went, a moment (Q has no aim before it).
 		_cast_module(id)
 	_cast_overclocked = false
 	# The scale is the shot's own: its flight's while it flies, its zone's (set as it is laid).

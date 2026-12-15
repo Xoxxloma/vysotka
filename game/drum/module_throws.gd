@@ -15,6 +15,12 @@ var _jam_word: Label3D
 ## Task 51.8: the aim of a chamber with a direction - its shot's shape (aim_shape.gd).
 const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 var _aim_shape: AIM_SHAPE
+## Task 64.4: the marks after the aim (aim_shape.gd's MARKS_NAME): the landing of what
+## flies, the pool's rim, the echoes of aimed shots [{mark, left}].
+var _marks: AIM_SHAPE
+var _echoes: Array[Dictionary] = []
+## An aimed shot's echo stays this long, fading.
+const ECHO_SEC := 0.45
 
 
 func _init(host: ModuleEffects) -> void:
@@ -270,6 +276,10 @@ func _show_marker() -> void:
 		_aim_shape = AIM_SHAPE.new()
 		_aim_shape.fx = b
 		b.add_child(_aim_shape)
+		_marks = AIM_SHAPE.new(AIM_SHAPE.MARKS_NAME)
+		_marks.fx = b
+		b.add_child(_marks)
+	_marks.draw_marks(_marks_now(b.get_physics_process_delta_time()))
 	var due := false
 	if _aim_shape.advance():
 		pass
@@ -287,15 +297,12 @@ func _show_marker() -> void:
 	if b._marker == null:
 		b._marker = MeshInstance3D.new()
 		b._marker.name = "ThrowMarker"
-		var ring := TorusMesh.new()
-		ring.inner_radius = 1.0 - ModuleEffects.MARKER_WIDTH
-		ring.outer_radius = 1.0
-		ring.rings = 48
-		ring.ring_segments = 4
-		b._marker.mesh = ring
+		b._marker.mesh = _marker_mesh()
 		var material := StandardMaterial3D.new()
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.vertex_color_use_as_albedo = true
 		material.albedo_color = Color(ChamberFx.FLASH_WHITE, ModuleEffects.MARKER_ALPHA)
 		b._marker.material_override = material
 		b._marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -315,8 +322,13 @@ func _show_marker() -> void:
 		_jam_word.visible = false
 		b.add_child(_jam_word)
 	var drum := b._controller.drum
-	var under := drum.module_at(drum.shot_chamber(b._controller.skip_empty()))
+	var chamber := drum.shot_chamber(b._controller.skip_empty())
+	var under := drum.module_at(chamber)
+	# Task 64.4: a reflashed chamber's circle as wide as its cast (overclock/area, §8яу.3).
+	var reach_before := b._cast_reach
+	b._cast_reach = ModuleEffects.OVERCLOCK.scale(&"overclock/area", under) if drum.is_overclocked_chamber(chamber) and not ModuleDb.always_overclocked(under) else 1.0
 	var radius := Decoy.tuned(&"decoy/radius") if under == &"decoy" else (b._tune(&"mod/synth_radius") if under == &"heartburst" else b._tune(&"mod/canister_radius"))
+	b._cast_reach = reach_before
 	var point := throw_point()
 	b._marker.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3(radius, 0.1, radius)), point + Vector3(0.0, ModuleEffects.TRACE_HEIGHT, 0.0))
 	b._marker.visible = true
@@ -324,6 +336,88 @@ func _show_marker() -> void:
 	(b._marker.material_override as StandardMaterial3D).albedo_color = Color(ModuleEffects.MARKER_JAMMED, ModuleEffects.MARKER_ALPHA) if jammed else Color(ChamberFx.FLASH_WHITE, ModuleEffects.MARKER_ALPHA)
 	_jam_word.visible = jammed
 	_jam_word.global_position = point + Vector3(0.0, 0.6, 0.0)
+
+
+## Task 64.4: the marks after the aim now - each thing in the air, its landing (the
+## canister's circle of its pool, the hero's teal point; the core its point only: its
+## timer's circle is there from the throw); each pool burning, its rim; the echoes.
+func _marks_now(delta: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for throw in _throws:
+		var radius := 0.0
+		if throw["kind"] == ModuleEffects.THROW_CANISTER:
+			var before := b._cast_reach
+			b._cast_reach = float(throw.get("reach", 1.0))
+			radius = b._tune(&"mod/canister_radius")
+			b._cast_reach = before
+		out.append({"kind": AIM_SHAPE.RING, "at": throw["to"], "radius": radius, "point": true})
+	for zone in b._fire._zones:
+		if is_instance_valid(zone) and zone.radius > 0.0:
+			var fade := clampf((zone.life - zone.age) / ModuleEffects.ZONE_FADE_SEC, 0.0, 1.0)
+			out.append({"kind": AIM_SHAPE.RING, "at": zone.origin, "radius": zone.radius, "fill": false, "alpha": fade, "pool": true})
+	for index in range(_echoes.size() - 1, -1, -1):
+		var echo := _echoes[index]
+		echo["left"] = float(echo["left"]) - delta
+		if float(echo["left"]) <= 0.0:
+			_echoes.remove_at(index)
+	for echo in _echoes:
+		var mark: Dictionary = (echo["mark"] as Dictionary).duplicate()
+		mark["alpha"] = clampf(float(echo["left"]) / ECHO_SEC, 0.0, 1.0)
+		out.append(mark)
+	return out
+
+
+## Task 64.4 (ModuleEffects.cast, `id` going off now): an aimed chamber that does not
+## fly leaves its shape a moment where it went - a directed one's shape by his aim as
+## cast, the decoy's circle and point at its spot. Q fires them at the cursor with no
+## aim before; out of an aim it is the aim's last look, fading.
+func echo(id: StringName) -> void:
+	if not is_instance_valid(b._controller) or not b._controller.is_loop() or not b._player_alive():
+		return
+	var mark := {}
+	if id == &"decoy":
+		mark = {"kind": AIM_SHAPE.RING, "at": throw_point(), "radius": Decoy.tuned(&"decoy/radius"), "point": true}
+	elif ModuleDb.DIRECTED.has(id) and _aim_shape != null:
+		mark = _aim_shape.measure(id, b._cast_overclocked)
+	if not mark.is_empty():
+		_echoes.append({"mark": mark, "left": ECHO_SEC})
+
+
+## Task 64.4: the circle before the throw, a unit one (scaled by its radius): its rim
+## (MARKER_WIDTH of the radius), a dark stroke under the rim so it reads on a lit pale
+## floor (as the directed aims', aim_shape.gd), the area's faint fill. Its colour the
+## material's (white; grey with «ПОМЕХИ»).
+static func _marker_mesh() -> ArrayMesh:
+	var segments := 64
+	var inner := 1.0 - ModuleEffects.MARKER_WIDTH
+	var under := 0.025
+	var colors := PackedColorArray()
+	var vertices := PackedVector3Array()
+	var white := Color(1.0, 1.0, 1.0, 1.0)
+	var dark := Color(0.0, 0.0, 0.0, AIM_SHAPE.UNDER_ALPHA)
+	var fill := Color(1.0, 1.0, 1.0, AIM_SHAPE.FILL_ALPHA / ModuleEffects.MARKER_ALPHA)
+	for index in segments:
+		var a := Vector3.FORWARD.rotated(Vector3.UP, TAU * index / segments)
+		var c := Vector3.FORWARD.rotated(Vector3.UP, TAU * (index + 1) / segments)
+		var low := Vector3(0.0, -0.1, 0.0)
+		for quad: Array in [[1.0 + under, inner - under, dark, low], [1.0, inner, white, Vector3.ZERO]]:
+			var outer_r: float = quad[0]
+			var inner_r: float = quad[1]
+			var color: Color = quad[2]
+			var drop: Vector3 = quad[3]
+			for point: Vector3 in [a * outer_r, c * outer_r, c * inner_r, a * outer_r, c * inner_r, a * inner_r]:
+				vertices.append(point + drop)
+				colors.append(color)
+		for point: Vector3 in [Vector3.ZERO, a * inner, c * inner]:
+			vertices.append(point + Vector3(0.0, -0.05, 0.0))
+			colors.append(fill)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 ## True while the outline says «ПОМЕХИ» (a fixer's field; tests).

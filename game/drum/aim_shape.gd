@@ -17,15 +17,30 @@
 ## «ПОМЕХИ» in a fixer's field (the shot a misfire there). No red, teal, violet or gold.
 ## A child of ModuleEffects named NODE_NAME, moved by its throws' part (module_throws.gd:
 ## no circle while it shows). No class_name: preload("res://drum/aim_shape.gd").
+## Task 64.4 (the author on build task-60: «керогаз кидается … не вижу аое и цели куда
+## я его бросаю»): a second one, MARKS_NAME, draws the marks after the aim (draw_marks) -
+## where a thrown thing lands and how wide, while it flies (its circle white, the point
+## the hero's teal), the canister's pool's rim while it burns, and a moment's echo of an
+## aimed shot's shape (Q fires at the cursor with no aim before it).
 extends Node3D
 
 const REACH_CASTS := preload("res://drum/reach_casts.gd")
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const NODE_NAME := "AimShape"
+const MARKS_NAME := "AimMarks"
 ## The kinds of a shape (shape()["kind"]).
 const STRIP := &"strip"
 const CONE := &"cone"
 const LINES := &"lines"
+## Task 64.4: a circle {at, radius (0: none), point (the target's mark at its middle),
+## fill (its faint fill; true unless false)}; any mark's `alpha` fades it.
+const RING := &"ring"
+## The target's mark of the hero (teal: his own): a small ring and four ticks round it.
+const POINT_RADIUS := 0.26
+const POINT_TICK := 0.2
+const POINT_SEGMENTS := 20
+## A mark's circle rim: wider than the live aim's EDGE (it is seen a moment, often far off).
+const RING_EDGE := 0.11
 ## The outline's width inside the shape's edge, a line's width, the fill's share of light.
 const EDGE := 0.07
 const LINE := 0.12
@@ -50,13 +65,15 @@ var _body: MeshInstance3D
 var _mesh: ImmediateMesh
 var _word: Label3D
 var _shape: Dictionary = {}
+## Task 64.4: the marks drawn last (MARKS_NAME's; tests).
+var _marks: Array[Dictionary] = []
 var _warm: int = WARM_FRAMES
 ## Vertices of the surface being drawn.
 var _drawn: int = 0
 
 
-func _init() -> void:
-	name = NODE_NAME
+func _init(p_name: String = NODE_NAME) -> void:
+	name = p_name
 
 
 func _ready() -> void:
@@ -183,13 +200,60 @@ func _due() -> StringName:
 # --- the drawing -------------------------------------------------------------------
 
 func _draw(shown: Dictionary, color: Color) -> void:
-	var edge := Color(color, ModuleEffects.MARKER_ALPHA)
-	var fill := Color(color, FILL_ALPHA)
-	var from: Vector3 = shown["from"]
-	var aim: Vector3 = shown["aim"]
 	_mesh.clear_surfaces()
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	_drawn = 0
+	_draw_one(shown, color, 1.0)
+	if _drawn == 0:
+		# Nothing to draw (a lunge with no way and no splash): a surface needs a vertex.
+		var from: Vector3 = shown.get("from", shown.get("at", Vector3.ZERO))
+		_quad(from, from, from, from, Color(color, 0.0))
+	_mesh.surface_end()
+
+
+## Task 64.4: `marks` drawn (MARKS_NAME's node) - each a shape of measure() or a RING,
+## faded by its `alpha`; none: hidden (its first frames drawn under the floor).
+func draw_marks(marks: Array[Dictionary]) -> void:
+	_marks = marks
+	if marks.is_empty():
+		_body.visible = _warm > 0
+		if _warm > 0:
+			_warm -= 1
+			_draw_warm()
+		return
+	_warm = 0
+	_mesh.clear_surfaces()
+	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_drawn = 0
+	for mark in marks:
+		_draw_one(mark, ChamberFx.FLASH_WHITE, float(mark.get("alpha", 1.0)))
+	if _drawn == 0:
+		_quad(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Color(ChamberFx.FLASH_WHITE, 0.0))
+	_mesh.surface_end()
+	_body.visible = true
+
+
+## The marks drawn now (tests, the frames).
+func marks() -> Array[Dictionary]:
+	return _marks.duplicate()
+
+
+## One shape or mark into the surface being drawn, `color`, `alpha` its share of light.
+func _draw_one(shown: Dictionary, color: Color, alpha: float) -> void:
+	var edge := Color(color, ModuleEffects.MARKER_ALPHA * alpha)
+	var fill := Color(color, FILL_ALPHA * alpha)
+	if shown.get("kind", &"") == RING:
+		var at: Vector3 = shown["at"]
+		var radius := float(shown.get("radius", 0.0))
+		if radius > 0.0:
+			if bool(shown.get("fill", true)):
+				_draw_disc(at, radius, fill)
+			_arc(at, Vector3.FORWARD, radius, PI, RING_SEGMENTS, edge, RING_EDGE)
+		if bool(shown.get("point", false)):
+			_draw_point(at, Color(Palette.HERO, ModuleEffects.MARKER_ALPHA * alpha))
+		return
+	var from: Vector3 = shown["from"]
+	var aim: Vector3 = shown["aim"]
 	match shown.get("kind", &""):
 		STRIP:
 			_draw_strip(from, aim, float(shown["length"]), float(shown["width"]), edge, fill)
@@ -201,10 +265,25 @@ func _draw(shown: Dictionary, color: Color) -> void:
 				_segment(points[index - 1], points[index], LINE, edge)
 			if float(shown["ring"]) > 0.0 and not points.is_empty():
 				_arc(points[points.size() - 1], Vector3.FORWARD, float(shown["ring"]), PI, RING_SEGMENTS, edge)
-	if _drawn == 0:
-		# Nothing to draw (a lunge with no way and no splash): a surface needs a vertex.
-		_quad(from, from, from, from, fill)
-	_mesh.surface_end()
+
+
+## A filled circle round `at`.
+func _draw_disc(at: Vector3, radius: float, fill: Color) -> void:
+	var previous := Vector3.FORWARD * radius
+	for index in range(1, RING_SEGMENTS + 1):
+		var next := Vector3.FORWARD.rotated(Vector3.UP, TAU * float(index) / RING_SEGMENTS) * radius
+		_vertex(at, fill)
+		_vertex(at + previous, fill)
+		_vertex(at + next, fill)
+		previous = next
+
+
+## Task 64.4: the hero's target mark at `at` - a small ring and four ticks, `color` (teal).
+func _draw_point(at: Vector3, color: Color) -> void:
+	_arc(at, Vector3.FORWARD, POINT_RADIUS, PI, POINT_SEGMENTS, color)
+	for turn in 4:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, PI * 0.5 * turn)
+		_segment(at + way * (POINT_RADIUS + 0.04), at + way * (POINT_RADIUS + 0.04 + POINT_TICK), EDGE, color)
 
 
 ## A strip from `from` along `aim`: its faint fill, its two sides and its far end.
@@ -236,9 +315,9 @@ func _draw_cone(from: Vector3, aim: Vector3, reach: float, half: float, edge: Co
 			_segment(from, from + aim.rotated(Vector3.UP, half * turn) * reach, EDGE, edge)
 
 
-## The rim of an arc round `centre` about `aim`, EDGE wide inside `radius` (`half` PI: a ring).
-func _arc(centre: Vector3, aim: Vector3, radius: float, half: float, segments: int, color: Color) -> void:
-	var inner := maxf(radius - EDGE, 0.0)
+## The rim of an arc round `centre` about `aim`, `width` (EDGE) wide inside `radius` (`half` PI: a ring).
+func _arc(centre: Vector3, aim: Vector3, radius: float, half: float, segments: int, color: Color, width: float = EDGE) -> void:
+	var inner := maxf(radius - width, 0.0)
 	var dark := Color(0.0, 0.0, 0.0, UNDER_ALPHA * color.a)
 	var low := centre - Vector3(0.0, UNDER_DROP, 0.0)
 	var previous := aim.rotated(Vector3.UP, -half)
