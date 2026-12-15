@@ -3,9 +3,10 @@
 ## numbers): the wall's blow grows with the speed into the wall - 30 at 6 m/s, +1 a m/s
 ## over it, 45 at most - and stuns 1 s, once a push. An enemy flown into another at 6 m/s
 ## or faster (against the other's own push) hits both by that speed, each once, stunned;
-## the one hit is not pushed on. A boss is no part of it. Seen and heard: dust, cracks on
-## the wall, the number, a hit-stop of 0.06 s, the body's sound; counted in the record
-## (the profile's slams, a kill «wall»). Numbers are the task's, not the code's.
+## the one hit is not pushed on. A boss is no part of it. Seen and heard: dust, cracks and
+## crumbs on the floor at the wall's foot (task 65.2), the number (smaller, 65.1), a
+## hit-stop of 0.06 s, the body's sound; counted in the record (the profile's slams, a
+## kill «wall»). Numbers are the task's, not the code's.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -210,31 +211,90 @@ func test_no_bump_with_a_boss() -> bool:
 	return true
 
 
-## Seen: dust and a star of dark cracks on the wall (no red, no teal), the blow's number in white.
+## Seen (task 65.2: the star on the wall's face was not seen from the fight's camera):
+## at the wall's foot a mark on the floor - dark cracks and pale crumbs, neutral grey
+## (no red, no teal), out into the room past the body; it stays after the stun's 1 s
+## and is gone by 4 s. The dust larger than a common puff, some of it darker. The
+## number white, at most half a crit's (65.1, the author: «цифры слишком большие»).
 func test_seen_dust_cracks_and_the_number() -> bool:
 	_begin()
 	var creep := _creep(Vector3(10.0 - CREEP_RADIUS - 0.02, 0.0, 2.0))
 	await physics_frames(3)
+	# Marks of the cases before (they stay 3.5 s) are not this one's.
+	var earlier := get_tree_nodes(LOOK.CRACK_GROUP)
 	_punch(creep, Vector3.RIGHT, 16.0)
 	await physics_frames(2)
-	var cracks := get_tree_nodes(LOOK.CRACK_GROUP)
-	check_eq(cracks.size(), 1, "§8яш.1 the cracks on the wall")
+	var cracks := get_tree_nodes(LOOK.CRACK_GROUP).filter(func(node: Node) -> bool: return not earlier.has(node))
+	check_eq(cracks.size(), 1, "§8яш.1 the mark at the wall")
 	if cracks.size() == 1:
-		var star := cracks[0] as Node3D
-		check_near(star.global_position.x, 10.0, "at the wall's face", 0.1)
-		check_near(star.global_position.z, 2.0, "where it hit", 0.3)
-	var colour := LOOK.material().albedo_color
-	check(colour.r < 0.3 and colour.g < 0.3 and colour.b < 0.3 and absf(colour.r - colour.b) < 0.05, "§8яш.1 dark grey, no signal colour: %s" % colour)
+		var mark := cracks[0] as Node3D
+		check_near(mark.global_position.x, 10.0, "at the wall's foot", 0.15)
+		check_near(mark.global_position.z, 2.0, "where it hit", 0.3)
+		var top := -INF
+		var reach := 0.0
+		var dark := 0
+		var pale := 0
+		for piece in mark.find_children("*", "MeshInstance3D", true, false):
+			var mesh := piece as MeshInstance3D
+			var box := mesh.global_transform * mesh.get_aabb()
+			top = maxf(top, box.end.y)
+			reach = maxf(reach, 10.0 - box.position.x)
+			var colour := (mesh.material_override as StandardMaterial3D).albedo_color
+			check(absf(colour.r - colour.b) < 0.06 and absf(colour.g - colour.b) < 0.06, "§8яш.1 grey, no signal colour: %s" % colour)
+			if colour.get_luminance() < 0.3:
+				dark += 1
+			elif colour.get_luminance() > 0.5:
+				pale += 1
+		check(top < 0.06, "65.2 flat on the floor (not on the wall's face): top %.3f m" % top)
+		check(reach >= 1.0, "65.2 out past the body into the room: %.2f m" % reach)
+		check(dark >= 3 and pale >= 3, "65.2 dark cracks and pale crumbs (one reads on any floor): %d, %d" % [dark, pale])
 	var numbers := get_tree_nodes(LOOK.NUMBER_GROUP)
 	check_eq(numbers.size(), 1, "§8яш.1 the blow's number")
 	if numbers.size() == 1 and not _slams.is_empty():
-		check_eq((numbers[0] as Label3D).text, "%d" % roundi(_slams[0].amount), "its amount")
-		check(Color((numbers[0] as Label3D).modulate, 1.0).is_equal_approx(Color.WHITE), "white like a crit's")
+		var label := numbers[0] as Label3D
+		check_eq(label.text, "%d" % roundi(_slams[0].amount), "its amount")
+		check(Color(label.modulate, 1.0).is_equal_approx(Color.WHITE), "white like a crit's")
+		var crit := Crit.show_number(creep, 2.0)
+		var crit_high := crit.font_size * crit.pixel_size
+		check(label.font_size * label.pixel_size <= crit_high * 0.5 + 0.001, "65.1 at most half a crit's: %.2f m against %.2f m" % [label.font_size * label.pixel_size, crit_high])
+		crit.queue_free()
 	var clouds := creep.get_parent().get_children().filter(func(node: Node) -> bool: return node is DustCloud)
 	check(not clouds.is_empty(), "§8яш.1 a puff of dust")
+	if not clouds.is_empty():
+		_check_large_dust(clouds[0] as DustCloud)
 	await seconds(2.2)
-	check(get_tree_nodes(LOOK.CRACK_GROUP).is_empty(), "§8яш.1 short: the cracks gone in 2 s")
+	check(cracks.size() == 1 and is_instance_valid(cracks[0]), "65.2 the mark stays after the stun (2.2 s)")
+	await seconds(1.6)
+	check(cracks.size() == 1 and not is_instance_valid(cracks[0]), "§8яш.1 short: the mark gone in 4 s")
 	return true
+
+
+## A bump: the same larger dust between the two (no wall: no mark).
+func test_a_bump_raises_large_dust() -> bool:
+	_begin()
+	var flier := _creep(Vector3(0.0, 0.0, 0.0))
+	_creep(Vector3(2.0 * CREEP_RADIUS + 0.12, 0.0, 0.0))
+	await physics_frames(3)
+	_punch(flier, Vector3.RIGHT, 12.0)
+	await physics_frames(3)
+	check_eq(_tagged(FLIGHT.BUMP_TAG).size(), 1, "control: the bump")
+	var clouds := flier.get_parent().get_children().filter(func(node: Node) -> bool: return node is DustCloud)
+	check_eq(clouds.size(), 1, "§8яш.1 a puff of dust where they met")
+	if clouds.size() == 1:
+		_check_large_dust(clouds[0] as DustCloud)
+	check(get_tree_nodes(LOOK.CRACK_GROUP).all(func(node: Node) -> bool: return Enemy.flat_distance((node as Node3D).global_position, flier.global_position) > 3.0), "no wall, no mark")
+	return true
+
+
+## 65.2: larger than a common puff, and some of its puffs darker than the common grey.
+func _check_large_dust(cloud: DustCloud) -> void:
+	check(cloud.global_transform.basis.get_scale().x >= 1.4, "65.2 larger than a common puff: x%.2f" % cloud.global_transform.basis.get_scale().x)
+	var darker := 0
+	for puff in cloud.find_children("*", "MeshInstance3D", true, false):
+		var colour := ((puff as MeshInstance3D).material_override as StandardMaterial3D).albedo_color
+		if colour.get_luminance() < Color(DustCloud.COLOR).get_luminance() - 0.2:
+			darker += 1
+	check(darker >= 1, "65.2 some puffs darker (seen on a light floor): %d" % darker)
 
 
 ## Heard: the body on concrete for the wall, the bodies colliding once for a bump; felt: 0.06 s.
