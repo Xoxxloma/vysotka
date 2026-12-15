@@ -1,0 +1,16 @@
+{
+  "id": "01a26640-30cb-732f-ba03-03f56c1c1d24",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "The foot of a Stalinist skyscraper at night, close: heavy old entrance doors and a low basement window at ground level, all black inside. Wet stone steps, rain, one weak lamp above the door, a small grey steel card reader with a dim amber light beside the door. No people. Keep the upper-left area and the lower-right corner of the frame calm and low in detail (plain sky, haze, ceiling, floor or dark wall): captions will be laid over them later. Style: cinematic painted illustration, high detail, dark graphic noir with poster cyberpunk forms: cold near-monochrome grey-blue palette, wet dark stone, deep black shadows, fog and night rain. The only colour is the dim amber glow of old Soviet-designed AGI-era technology: screens, neon strips, indicator lamps. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011812765,
+  "started_at": 1797011812771,
+  "finished_at": 1797011835132,
+  "expires_at": 1797271035132,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26640-30cb-732f-ba03-03f56c1c1d24_0.png?Expires=1797271035&Signature=Ry4Tn5Rip-kc9ewsEFKtQJnHy-52fePv1n5OrkN8I-YCRVt5iMANwLHFeYjIfqLsUKRSnadYG1CEWbLzBLp2wV5XvPp0lE5QRp-wrHWvHaBpvdmHJf6VaE5MluEZnLWbXtEXbe7mGL5rJKu8lQCHf1UF0jz-RYEQ1g5ce3Ro8k~jgoo7tH4f3kSQREj1Lwk1eXWBGVvsaPGVr5~7qrU3MfT3yI~5Bc6VsJ5L-nA-K4fGdJa1MnCNjws~sJA7kvwdce~pEVILqO-kDKHIjwt-ufgqx7h4uiVzT06bLJ2YqsA1cZlDc347xRTJp8QgiDCH4lOF87Zzk4kGHBp0ACwDWQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

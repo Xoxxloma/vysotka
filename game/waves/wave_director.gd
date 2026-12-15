@@ -2,9 +2,11 @@
 ## to the next wave when the current one is dead or timed out, and reports the
 ## room as cleared after a short beat.
 ##
-## Two knobs for the author's tries, neutral by default: `wave/count_scale`
-## multiplies the enemies of every entry of a wave (rounded up; the elites stay
-## as many as they were), and `wave/next_at_alive_share` (0: off) brings the
+## Two knobs for the author's tries: `wave/count_scale` multiplies the enemies of
+## every entry of a wave (rounded up; the elites stay as many as they were) - 0.85
+## since §8ян.9, read by the tiers' rooms too (WaveThinning: each wave's whole, its
+## mass only, by the room's draw; a tier's enemies are entries of one, which the
+## rounding up here keeps); and `wave/next_at_alive_share` (0: off) brings the
 ## next wave once no more than that share of the current one is alive, not
 ## sooner than `wave/spawn_telegraph` after it appeared. The last wave waits
 ## for everybody, as without the knob; the timeout stays.
@@ -21,6 +23,9 @@ signal cleared
 ## log's first brute, rules §8ж.6).
 signal enemy_spawned(enemy: Node3D)
 
+## Rules §8яу.40 (task 58): the ladder finds the room's waves by it (spawn_at).
+const GROUP := &"wave_directors"
+
 enum State { IDLE, FIGHTING, CLEAR_BEAT, CLEARED, TARGET_DEAD }
 
 ## The one place where the defaults of the wave Tuning keys live.
@@ -31,7 +36,7 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"wave/min_spawn_distance": 5.0,
 	&"wave/spawn_spread": 1.2,
 	## Enemies of every entry of a wave times this, rounded up; the elites stay as they were.
-	&"wave/count_scale": 1.0,
+	&"wave/count_scale": 0.85,
 	## 0: off. Above 0: the next wave comes once no more than this share of the
 	## current wave is alive (0.5: half of it is dead).
 	&"wave/next_at_alive_share": 0.0,
@@ -58,6 +63,7 @@ const SPREAD_TRIES := 8
 const SCENE_META := &"wave_scene"
 ## Enemies sent through one way in come this far apart.
 const ENTRY_STAGGER := 0.4
+const WAY_MOUTH := preload("res://waves/way_mouth.gd")
 const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
 	&"north": &"south", &"south": &"north", &"east": &"west", &"west": &"east",
 }
@@ -79,6 +85,14 @@ var last_start_reason: StringName = &""
 var _state: State = State.IDLE
 var _waves: Array[WaveDef] = []
 var _arena: Arena
+## Plan 26, §8яи: the ways' clear reaches of `_reach_layout` (by index, radius and its
+## floor's pits and cracks: «Капремонт»'s falls - m), the scenes' body widths (path -> m).
+var _reach_layout: RoomLayout
+var _reaches: Dictionary[String, float] = {}
+var _widths: Dictionary[String, float] = {}
+## The most of the queue (_spawn_pending) built in one physics tick: a body's build
+## is ~9 ms in a window (its look, its toon, its clips).
+const SPAWNS_PER_TICK := 1
 var _target: Node3D
 var _target_health: Health
 var _rng: RandomNumberGenerator
@@ -91,19 +105,35 @@ var _beat_left: float = 0.0
 ## Enemies of a wave that come later (WaveEntry.delay): {wave, time, scene, elite, apart};
 ## the ones sent through a way in also {way, due}: they step in at `due` on the room clock.
 var _pending: Array[Dictionary] = []
+## §8ян.2, 33.1: the room's enemies out of its count but still in it - the switched-off
+## fused (§8т.7): children of this director, they outlived their room (the fused in
+## the rest) - stop() frees them.
+var _out_of_count: Array[Node3D] = []
 ## Seconds since start(): the clock of the ways in, which a new wave does not reset.
 var _room_time: float = 0.0
+## Rules §8ям.7 (task 31.12b, QA on 4fa7801): a decree's say over the room's
+## clear - `clear_gate.call() -> bool`, false keeps the room fighting with its
+## last wave down (the crowding's tenants still to come: sent after the clear
+## they never came in). Those sent come out of the ways meanwhile, as any;
+## stop() forgets it.
+var clear_gate: Callable = Callable()
+## Rules §8ям.9 (task 31.14): a decree's own spawn points (the flood's by its
+## islands) for the waves that do not come in by the ways (from_world false);
+## empty - the room's. stop() forgets them.
+var spawn_points: Array[Vector3] = []
 ## The wave time its alive count first fell to next_alive_max; -1: not yet.
 var _low_since: float = -1.0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING_DEFAULTS:
 		_tuned(key)
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	advance(delta)
 
 
@@ -116,6 +146,9 @@ func start(
 	_arena = arena
 	_target = target
 	_rng = rng
+	# §8ц.3: the guard's own draws by the room's seed (its other draws as they were).
+	_guard_rng.seed = hash([rng.seed, &"house_guard"])
+	_armor_rng.seed = hash([rng.seed, &"brute_armor"])
 	wave_count = _waves.size()
 	_target_health = target.get_node_or_null(^"Health") as Health
 	if _target_health != null:
@@ -138,6 +171,12 @@ func stop() -> void:
 	for enemy in _alive.duplicate():
 		if is_instance_valid(enemy):
 			enemy.queue_free()
+	# §8ян.2, 33.1 (the author's playtest of task-31d, seed 409562: a fused in the rest before
+	# the Brigade): the ones out of the count, still standing, go with their room too.
+	for enemy in _out_of_count:
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion():
+			enemy.queue_free()
+	_out_of_count.clear()
 	_alive.clear()
 	_wave_members.clear()
 	_pending.clear()
@@ -149,6 +188,8 @@ func stop() -> void:
 	wave_index = -1
 	wave_count = 0
 	last_start_reason = &""
+	clear_gate = Callable()
+	spawn_points = []
 
 
 ## One step of game time. Called from _physics_process; tests call it directly.
@@ -163,9 +204,14 @@ func advance(delta: float) -> void:
 			_drop_freed_enemies()
 			_spawn_pending()
 			var is_last := wave_index >= wave_count - 1
+			# Rules §8т.7 (task 21): the last wave down, the ones left that hold the
+			# room only while it fights (the fused) switch off - out of the count.
+			if is_last and _pending.is_empty():
+				_power_off_the_rest()
 			if _alive.is_empty() and _pending.is_empty():
 				if is_last:
-					_begin_clear_beat()
+					if _clear_open():
+						_begin_clear_beat()
 				else:
 					_begin_wave(wave_index + 1, REASON_CLEARED)
 			elif not is_last and _thinned_enough():
@@ -178,6 +224,89 @@ func advance(delta: float) -> void:
 				_state = State.CLEARED
 				cleared.emit()
 				Events.room_cleared.emit()
+
+
+## Rules §8ш.3 (task 21): the elites still to come with no shield (the snitch's;
+## RunDirector sets it at a room's start).
+var bare_elites: int = 0
+## Rules §8ц.3 (task 21): the house's guard (a module, &"" none) on
+## house/guard_share of the creeps, shooters and shock-workers that come.
+var house_guard: StringName = &""
+var _guard_rng := RandomNumberGenerator.new()
+## §8ям.12б (31.17b): the brutes' and loaders' armour drawn on its own (the room's other draws as they were).
+var _armor_rng := RandomNumberGenerator.new()
+
+
+## Rules §8т.2 (task 21): an enemy made by someone else (the fused the room's
+## generator put) taken into the count - the room waits for it as for its own.
+func adopt(enemy: Node3D) -> void:
+	if enemy == null or _alive.has(enemy):
+		return
+	_track(enemy)
+	enemy_spawned.emit(enemy)
+
+
+## Rules §8яу.40 (task 58, «Без передышки»): `scene` stands up at `at` (as a
+## wave's under its mark) and the room waits for it - only while the room fights
+## (not in its clear beat). The enemy, or null.
+func spawn_at(scene: PackedScene, at: Vector3) -> Node3D:
+	return _spawn_enemy(scene, at, false) if _state == State.FIGHTING and _arena != null else null
+
+
+## Rules §8у.13 (the Brigade's breaks, game-developer2): `scenes` sent in now
+## through the room's ways in, as a wave from the world comes - counted
+## (alive_count), no wave of their own.
+## Rules §8ям.7 (31.12b, 65c1800): `kinds` (EntryPoint.KIND_*) - only by the
+## room's ways of those kinds while it has any (the crowding's tenants by its
+## doors); none - by any. `one_way` (31.12d, the crowding's crush): all by one
+## of them, one after another. The ways' indices it used (none when placed).
+func send_in(scenes: Array[PackedScene], kinds: Array[StringName] = [], one_way: bool = false) -> Array[int]:
+	var used: Array[int] = []
+	if scenes.is_empty() or _arena == null:
+		return used
+	var elites: Array[bool] = []
+	var apart: Array[bool] = []
+	for scene in scenes:
+		elites.append(false)
+		apart.append(false)
+	var before := _pending.size()
+	if not _send_through_ways_in(scenes, elites, apart, maxi(wave_index, 0), kinds, one_way):
+		_place(scenes, elites, apart)
+		return used
+	for entry: Dictionary in _pending.slice(before):
+		var index := int((entry.get("way", {}) as Dictionary).get("index", -1))
+		if index >= 0 and not used.has(index):
+			used.append(index)
+	return used
+
+
+## §8т.7: when only those that switch off (power_off) are left of the room, off
+## they go and out of the count.
+func _power_off_the_rest() -> void:
+	if _alive.is_empty():
+		return
+	for enemy in _alive:
+		if not is_instance_valid(enemy) or not enemy.has_method(&"power_off"):
+			return
+	for enemy in _alive.duplicate():
+		enemy.call(&"power_off")
+		_alive.erase(enemy)
+		_out_of_count.append(enemy)
+
+
+## The room's wave `index` (from 0), null past them.
+func wave_def(index: int) -> WaveDef:
+	return _waves[index] if index >= 0 and index < _waves.size() else null
+
+
+func _clear_open() -> bool:
+	return not clear_gate.is_valid() or bool(clear_gate.call())
+
+
+## Rules §8ф.7 (task 21): the enemies on their way in, not out of their way yet
+## (the roof's count of the alive).
+func pending_count() -> int:
+	return _pending.size()
 
 
 ## Enemies spawned by this director that are still alive, the ones under their spawn mark included.
@@ -388,6 +517,123 @@ func _ways_in() -> Array[Dictionary]:
 	return kept
 
 
+## Plan 26, §8яи (the lead; QA's seeds 5, 9, 102, 137: a brute or a loader stood
+## where its way in's line met a pillar or a tank, the next one in pressing it
+## into it): of `ways`, the ones whose line is clear for a body of `radius`
+## (EntryPoints.clear_reach to its line's end); with none such, the one clear
+## the farthest - the best there is (the net of ducts: none clear 4 m; an
+## elite brute's 0.9 m where only the brute's 0.78 has a way).
+func _wide_ways(ways: Array[Dictionary], radius: float = EntryPoints.WIDE_BODY) -> Array[Dictionary]:
+	var reaches: Array[float] = []
+	var best := 0.0
+	for way in ways:
+		var reach := _way_reach(way, radius)
+		reaches.append(reach)
+		best = maxf(best, reach)
+	var full := EntryPoints.line_end() - 0.001
+	var out: Array[Dictionary] = []
+	for index in ways.size():
+		if reaches[index] >= full:
+			out.append(ways[index])
+	if out.is_empty():
+		for index in ways.size():
+			if reaches[index] >= best - 0.001:
+				out.append(ways[index])
+	return out
+
+
+## How far the line of the way in `way` (an entry of Arena.entry_points()) is
+## clear for a body of `radius`; kept for the room's layout.
+func _way_reach(way: Dictionary, radius: float = EntryPoints.WIDE_BODY) -> float:
+	if _arena == null or _arena.layout == null:
+		return 0.0
+	if _reach_layout != _arena.layout:
+		_reach_layout = _arena.layout
+		_reaches.clear()
+	var key := "%d@%.2f@%d" % [way.get("index", -1), radius, hash([_arena.layout.drops, _arena.layout.blocks])]
+	if _reaches.has(key):
+		return _reaches[key]
+	var floor_at := _arena.to_local(way["at"] as Vector3)
+	var inward3: Vector3 = way["inward"]
+	var inward := Vector2(inward3.x, inward3.z).normalized()
+	var at := Vector2(floor_at.x, floor_at.z) - inward * EntryPoint.DEPTH
+	var reach := EntryPoints.clear_reach(_arena.layout, at, inward, radius)
+	# Its line clear all along, and no route on for that body from the walk's
+	# end (the courtyard's north vent for a brute): not quite clear - it would stand.
+	if reach >= EntryPoints.line_end() - 0.001 and _arena.nav != null:
+		var end := EntryPoints.walk_end(at, inward)
+		var spawn := _arena.layout.player_spawn
+		var route := _arena.nav.with_radius(radius + Enemy.NAV_MARGIN).find_path(Vector3(end.x, 0.0, end.y), Vector3(spawn.x, 0.0, spawn.y))
+		if route.is_empty():
+			reach = EntryPoints.line_end() - EntryPoints.WALK_STEP
+	_reaches[key] = reach
+	return reach
+
+
+## The room's ways in, all (Arena.entry_points(), each with its "index").
+## Rules §8ям.7 (31.12b): the open ways (_ways_in) of `kinds`; none of them open
+## (all too near the hero) - the room's farthest of those kinds; the room has
+## none of them - _ways_in() as ever.
+func _ways_of_kinds(kinds: Array[StringName]) -> Array[Dictionary]:
+	var open: Array[Dictionary] = []
+	for way in _ways_in():
+		if kinds.has(StringName(way.get("kind", &""))):
+			open.append(way)
+	if not open.is_empty():
+		return open
+	var farthest: Dictionary = {}
+	var farthest_distance := -1.0
+	for way in _all_ways():
+		if not kinds.has(StringName(way.get("kind", &""))):
+			continue
+		var at: Vector3 = way["at"]
+		var distance := Vector2(at.x - _target.global_position.x, at.z - _target.global_position.z).length() if is_instance_valid(_target) else 0.0
+		if distance > farthest_distance:
+			farthest_distance = distance
+			farthest = way
+	if farthest.is_empty():
+		return _ways_in()
+	return [farthest] as Array[Dictionary]
+
+
+func _all_ways() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _arena == null or not _arena.has_method(&"entry_points"):
+		return out
+	var all: Array[Dictionary] = _arena.call(&"entry_points")
+	for index in all.size():
+		var way := all[index].duplicate()
+		way["index"] = index
+		out.append(way)
+	return out
+
+
+## §8яи (461a3de; QA: a brute grows in the game, §8ж.4): the radius of `scene`'s
+## enemy as it comes - its scene's body_radius times its growth (Enemy._grown_scale,
+## an elite's with it) - one instance made per kind, never in the tree; 0 for
+## no enemy. Kept per scene and elite.
+func _body_width(scene: PackedScene, elite: bool = false) -> float:
+	if scene == null:
+		return 0.0
+	var key := "%s|%s" % [scene.resource_path, elite]
+	if not _widths.has(key):
+		var width := 0.0
+		var node := scene.instantiate()
+		if node is Enemy:
+			var enemy := node as Enemy
+			enemy.is_elite = elite
+			width = enemy.body_radius * enemy._grown_scale()
+		if node != null:
+			node.free()
+		_widths[key] = width
+	return _widths[key]
+
+
+## True when `scene`'s enemy comes as wide as EntryPoints.WIDE_FROM or wider.
+func _is_wide(scene: PackedScene, elite: bool = false) -> bool:
+	return _body_width(scene, elite) >= EntryPoints.WIDE_FROM
+
+
 ## The ways in that still have enemies to let in (index -> true).
 func _busy_ways() -> Dictionary:
 	var busy := {}
@@ -400,11 +646,13 @@ func _busy_ways() -> Dictionary:
 ## Sends the enemies of wave `member_of` through the room's ways in: each way is
 ## lit `wave/entry_warning` before its first one steps out, the ones that share a
 ## way come ENTRY_STAGGER apart, the `apart` ones come from opposite walls. False
-## (and nothing done) when the room has no ways in.
-func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool], member_of: int) -> bool:
+## (and nothing done) when the room has no ways in. `kinds`: send_in's.
+func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool], member_of: int, kinds: Array[StringName] = [], one_way: bool = false) -> bool:
 	if scenes.is_empty():
 		return true
-	var ways := _ways_in()
+	var ways := _ways_in() if kinds.is_empty() else _ways_of_kinds(kinds)
+	if one_way and ways.size() > 1:
+		ways = [ways[0]] as Array[Dictionary]
 	if ways.is_empty():
 		return false
 	var opposite := _opposite_pair(ways)
@@ -412,6 +660,8 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 	var used: Dictionary[int, int] = {}
 	var next_way := 0
 	var apart_count := 0
+	# §8яи: the wide ones by the ways whose line is clear for their own body only.
+	var next_wide := 0
 	for i in scenes.size():
 		var way: Dictionary
 		if apart[i]:
@@ -420,6 +670,21 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 		else:
 			way = ways[next_way % ways.size()]
 			next_way += 1
+		var width := _body_width(scenes[i], elites[i])
+		if width >= EntryPoints.WIDE_FROM:
+			var wide_ways := _wide_ways(ways, width)
+			# None of the ways open now holds it while one of the room's does (that
+			# one too near the hero, or past ways_at_once): by that one - §8яи over
+			# the distance (the lead: the director never sends a wide one by a way
+			# that does not hold while another holds).
+			var full := EntryPoints.line_end() - 0.001
+			if _way_reach(wide_ways[0], width) < full:
+				var room_ways := _wide_ways(_all_ways(), width)
+				if not room_ways.is_empty() and _way_reach(room_ways[0], width) >= full:
+					wide_ways = room_ways
+			if not wide_ways.has(way):
+				way = wide_ways[next_wide % wide_ways.size()]
+				next_wide += 1
 		var index: int = way["index"]
 		var queued: int = used.get(index, 0)
 		used[index] = queued + 1
@@ -503,6 +768,17 @@ func _step_in(scene: PackedScene, elite: bool, way: Dictionary) -> void:
 		_wave_members.append(enemy)
 
 
+## 31.12e: true while a body stands on the spot `pending` steps out at by its way
+## (WAY_MOUTH: on top of one held up in the way's mouth), WAY_MOUTH.WAIT_MAX at most.
+func _mouth_waits(pending: Dictionary) -> bool:
+	if not is_inside_tree() or not WAY_MOUTH.taken(get_tree(), pending["way"], _body_width(pending["scene"], pending["elite"])):
+		return false
+	if not pending.has("held"):
+		pending["held"] = _room_time
+		_arena.call(&"announce_entry", int((pending["way"] as Dictionary).get("index", -1)), WAY_MOUTH.WAIT_MAX)
+	return _room_time - float(pending["held"]) < WAY_MOUTH.WAIT_MAX
+
+
 ## The two of `points` farthest from each other (the one point twice when alone).
 static func _farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
 	var best: Array[Vector3] = [points[0], points[0]]
@@ -516,12 +792,19 @@ static func _farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
 	return best
 
 
-## Enemies of a wave that come later: each when its time in the wave is up.
+## Enemies of a wave that come later: each when its time in the wave is up -
+## SPAWNS_PER_TICK of them a tick at most (the lead after dev1's find on build
+## task-35, seed 31, tier 2's horde: three bodies built in one frame, 28-39 ms);
+## the rest whose time came, the next ticks in the same order (the queue's end
+## first), its RNG drawn as before.
 func _spawn_pending() -> void:
+	var spawned := 0
 	for i in range(_pending.size() - 1, -1, -1):
+		if spawned >= SPAWNS_PER_TICK:
+			return
 		var pending: Dictionary = _pending[i]
 		if pending.has("way"):
-			if _room_time < pending["due"]:
+			if _room_time < pending["due"] or _mouth_waits(pending):
 				continue
 		elif pending["wave"] == wave_index and _wave_time < pending["time"]:
 			continue
@@ -537,6 +820,7 @@ func _spawn_pending() -> void:
 			continue
 		else:
 			_place(scenes, elites, apart)
+		spawned += 1
 		# One of an earlier wave is no member of this one.
 		if pending["wave"] != wave_index and _wave_members.size() > members_before:
 			_wave_members.pop_back()
@@ -545,7 +829,7 @@ func _spawn_pending() -> void:
 ## Room spawn points not closer than wave/min_spawn_distance to the target, in a
 ## seeded random order. When none qualifies: only the farthest one.
 func _pick_spawn_points() -> Array[Vector3]:
-	var all := _arena.get_enemy_spawns()
+	var all: Array[Vector3] = spawn_points.duplicate() if not spawn_points.is_empty() else _arena.get_enemy_spawns()
 	if all.is_empty():
 		push_warning("WaveDirector: the room has no enemy spawn points, using its centre")
 		return [_arena.global_position]
@@ -590,7 +874,8 @@ func _spread(point: Vector3, already_here: int, placed: Array[Vector3]) -> Vecto
 
 func _is_free(world_point: Vector3) -> bool:
 	var local := _arena.to_local(world_point)
-	return _arena.layout.is_free(Vector2(local.x, local.z), ENEMY_RADIUS)
+	# Rules §8с.12: nobody comes in on a belt or a press's plate.
+	return _arena.layout.is_free(Vector2(local.x, local.z), ENEMY_RADIUS) and not _arena.layout.on_machine(Vector2(local.x, local.z), ENEMY_RADIUS)
 
 
 func _is_apart(point: Vector3, others: Array[Vector3], min_distance: float) -> bool:
@@ -617,10 +902,21 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 		enemy.call(&"make_elite")
 		# Rules §8в.14: in the drum's loop a share of the elites come shielded (drawn
 		# only there: the room's draws are as they were elsewhere).
-		if enemy.has_method(&"give_shield") and Guards.shield_drawn(_rng):
+		var shielded := enemy.has_method(&"give_shield") and Guards.shield_drawn(_rng)
+		# Rules §8ш.3 (task 21): the snitch's word - the next elite with none.
+		if bare_elites > 0:
+			bare_elites -= 1
+			shielded = false
+		if shielded:
 			enemy.call(&"give_shield")
+	# §8ц.3: the house's guard, drawn on its own (the room's draws as they were).
+	var role: Variant = enemy.get(&"role")
+	if house_guard != &"" and role is StringName and HouseGuard.ROLES.has(role) and _guard_rng.randf() < HouseMemory.tuned(&"house/guard_share"):
+		HouseGuard.put(enemy as Node3D, house_guard)
 	var parent: Node = spawn_parent if spawn_parent != null else self
 	var parent_3d := parent as Node3D
+	if enemy is Brute:
+		(enemy as Brute).armored_roll = _armor_rng.randf()
 	# Placed before add_child, so physics interpolation starts at the spawn point.
 	enemy.position = parent_3d.to_local(at) if parent_3d != null else at
 	parent.add_child(enemy)

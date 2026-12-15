@@ -17,7 +17,6 @@
 ## PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const MARKER := "const HELD_CLEAR :="
 const HERO := Vector3(-3.0, 0.0, 0.75)
 ## Max health 200: the grab takes 50. The brute's other blows off.
 const CALM := {
@@ -57,8 +56,6 @@ static func _hands_at(skeleton: Skeleton3D) -> Vector3:
 
 
 func test_the_grab_is_the_clip_in_the_times_of_rules_7() -> bool:
-	if not awaits_text(MARKER, "rules 8g.22: the brute's grab and slam"):
-		return true
 	await start_main(12830, CALM)
 	no_hit_stop()
 	await stage()
@@ -178,10 +175,6 @@ func test_the_grab_is_the_clip_in_the_times_of_rules_7() -> bool:
 	return true
 
 
-## R-65 (ff7682c): the code of the hero's pose in its hands (game-developer).
-const POSE_MARKER := "const GRAB_FALL :="
-
-
 func _hero_look() -> HeroLook:
 	for node in player.find_children("*", "", true, false):
 		if node is HeroLook:
@@ -223,8 +216,6 @@ static func _against(skeleton: Skeleton3D, brute_at: Vector3) -> Array[float]:
 ## falls to the floor and does not die, lies 0.15 s, is up in his stance in 0.4 s. Let
 ## go with no slam (the brute down): his stance at once.
 func test_in_its_hands_he_hangs_thrown_back_then_falls_and_gets_up() -> bool:
-	if not awaits_text(POSE_MARKER, "rules 8g.22 (R-65): the hero's pose in the brute's hands"):
-		return true
 	for slammed: bool in [true, false]:
 		await start_main(12831, CALM)
 		no_hit_stop()
@@ -297,8 +288,6 @@ func test_in_its_hands_he_hangs_thrown_back_then_falls_and_gets_up() -> bool:
 ## floor - a step (faster than a walk's start) gets him up at once; a dash then is the
 ## dash's pose and no getting up after it.
 func test_lying_after_the_slam_a_step_gets_him_up_a_dash_skips_it() -> bool:
-	if not awaits_text("const RISE_ON_MOVE :=", "the lead (e89114b): a step while he lies"):
-		return true
 	for way: StringName in [&"move_left", &"dash"]:
 		await start_main(12832, CALM)
 		no_hit_stop()

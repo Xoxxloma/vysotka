@@ -9,10 +9,13 @@
 ## The charge (D-040): it hunches low and trembles while its piston hisses, then
 ## runs leaning hard into it. Stunned (a module, a wall met in a charge): it sags
 ## and sways. Death: the Dead clip.
+## «Наскок» (task 60.9) plays the author's mix of two Mixamo clips (task 60.11,
+## brute_leap_clip.gd): its windup, its jump and its open stand after the blow
+## each over its state's own time, then back to his stance.
 class_name BruteLook
 extends CharacterVisual
 
-enum Mode { MOVE, SLAM_WINDUP, SLAM, PISTON_WINDUP, JAMMED, STUN, CHARGE_WINDUP, CHARGE }
+enum Mode { MOVE, SLAM_WINDUP, SLAM, PISTON_WINDUP, JAMMED, STUN, CHARGE_WINDUP, CHARGE, LEAP }
 
 ## A pose: x = squash (height scale), y = lean forward (radians), z = push forward (metres).
 const NEUTRAL := Vector3(1.0, 0.0, 0.0)
@@ -27,6 +30,19 @@ const HUNCH := Vector3(0.8, 0.42, -0.1)
 const RAM := Vector3(0.96, 0.5, 0.15)
 ## The hunch trembles this much while the piston hisses.
 const TREMBLE := 0.025
+## Task 25, section 8 (the author: «замах тарана и поршня выглядит как медленное
+## заклинание»): the piston's lean back and the ram's hunch reached in this long,
+## at a blow's own speed, then held - trembling, the piston hissing and steaming -
+## to the windup's end (`brute/piston_windup`, `brute/charge_windup` unchanged).
+const WINDUP_TO_POSE := 0.25
+## The tremble comes up over this long once the pose is held.
+const TREMBLE_IN := 0.1
+## The piston's steam: from its end (the right hand's bone), while a windup holds.
+const STEAM_BONE := "mixamorig_RightHand"
+const STEAM_COLOR := Color(0.9, 0.91, 0.93, 0.6)
+## Standing, his stance: the grab clip's first frame (feet together), held - the
+## model has no idle of its own (a walk's frame stood frozen under the windups).
+const STANCE := "stance"
 ## The slam: the rise takes RISE_SEC, the blow down SLAM_SEC, the way back BACK_SEC.
 const RISE_SEC := 0.07
 const SLAM_SEC := 0.09
@@ -62,12 +78,43 @@ const HANDS: Array[String] = ["mixamorig_LeftHand", "mixamorig_RightHand"]
 const HEAD := "mixamorig_Head"
 const PISTON_BONES: Array[String] = ["mixamorig_RightShoulder", "mixamorig_RightArm", "mixamorig_RightForeArm", "mixamorig_RightHand"]
 const WINDUP_SUFFIX := "_windup"
+## The plan 26 A1 sheet (the lead after 4d7b83a): the author's «рука в бинтах
+## деформированная» in his «длинная атака» - in the grab his bandaged left fist
+## bent 102 degrees off its forearm and its skin folded; held to WRIST_MAX
+## (MixamoClip.clamp_bend) it goes on the forearm's line. Its wrist stays where it
+## was: the catch and the slam (found by the hands' places) are as before.
+const LEFT_HAND := "mixamorig_LeftHand"
+const WRIST_MAX := 70.0
+## The lead after 95dabcb: his own (Meshy) clips the fist bends past it in - his
+## walk (on screen most of the time; 89 degrees), his deaths (89, 83) - held as
+## well. The probe: the fist's lowest point over the floor the same in each, the
+## clamp taking it lower by 4 cm at most, a metre up. One import of the model
+## for every wearer: clamped in place, once more a no-op.
+const OWN_HELD: Array[String] = ["Walking", "Dead", "Fall_Dead_from_Abdominal_Injury"]
+
+## Task 60.11 (the author: «ясен хуй нам нужна анимация», then «4» on the sheet of
+## mixes): «Наскок» as the mix of «Mutant Jump Attack» (its crouch and takeoff, its
+## flight low) and «Mutant Punch» (the piston's blow at the landing).
+const LEAP_CLIP := "leap"
+const LEAP_SOURCES: Array[String] = ["mutant_jump_attack", "mutant_punch"]
+const LEAP_MIX := preload("res://art/brute_leap_clip.gd")
 
 ## The clip on the brute's skeleton and its seconds, once a process.
 static var _grab: Animation
 static var _grab_catch: float = -1.0
 static var _grab_slam: float = -1.0
 static var _grab_windup: Animation
+static var _leap: Animation
+## Task 35 (dev3's wave-entry frame, the first brutes' batch ~15 ms): his own
+## clips held once a process (one import of the model for every wearer - each
+## body clamped them again, a no-op that walked every key), by their ids.
+static var _wrists_held: Dictionary = {}
+## The steam's puff, paint and fade made once a process and kept: a body's own
+## (a new particle material each) went with the last brute of a wave and its
+## shader was compiled anew at the next (33.11e: 16-35 ms in a window).
+static var _steam_mesh: QuadMesh
+static var _steam_paint: StandardMaterial3D
+static var _steam_fade: Gradient
 
 var mode: Mode = Mode.MOVE
 ## The pose shown now (see NEUTRAL).
@@ -83,6 +130,13 @@ var grab_catch: float = -1.0
 var grab_slam: float = -1.0
 var grab_windup_clip: String = ""
 var _grab_state: int = -1
+## «Наскок»'s clip on its player ("" without it), the state it played for, and
+## whether the open stand now is the leap's (JAMMED after LEAP).
+var leap_clip: String = ""
+var _leap_state: int = -1
+var _leap_open: bool = false
+## Task 25, section 8: the piston's steam (null without a model).
+var _steam: CPUParticles3D
 
 
 func _ready() -> void:
@@ -95,6 +149,22 @@ func _ready() -> void:
 			_arms_raise.front = self
 			skeleton.add_child(_arms_raise)
 			_load_grab()
+			_load_leap()
+			_hold_left_wrist()
+			_add_steam()
+			# Standing from the start: his stance now (it is set after the base's first look).
+			_apply_movement(true)
+
+
+## His own clips of OWN_HELD with the bandaged fist held to WRIST_MAX.
+func _hold_left_wrist() -> void:
+	for clip_name in OWN_HELD:
+		if animation_player.has_animation(clip_name):
+			var clip := animation_player.get_animation(clip_name)
+			if _wrists_held.has(clip.get_instance_id()):
+				continue
+			MixamoClip.clamp_bend(clip, skeleton, LEFT_HAND, WRIST_MAX)
+			_wrists_held[clip.get_instance_id()] = true
 
 
 ## The modifier that raises the arms; null without a model.
@@ -105,6 +175,8 @@ func arms_raise() -> ArmsRaise:
 func _drive(delta: float) -> void:
 	var brute := host as Brute
 	if brute != null and has_model():
+		# First: the leap's open stand is known before the mode is chosen.
+		_play_leap(brute)
 		var next := _mode_of(brute)
 		if next != mode:
 			mode = next
@@ -114,24 +186,30 @@ func _drive(delta: float) -> void:
 		_apply_pose()
 		_raise_arms(brute, delta)
 		_play_grab(brute)
+		_hiss_steam()
 	super._drive(delta)
 
 
 func _mode_of(brute: Brute) -> Mode:
 	if brute.is_stunned():
 		return Mode.STUN
+	if not leap_clip.is_empty() and (brute.state == Brute.State.LEAP_WINDUP or brute.state == Brute.State.LEAP
+			or (brute.state == Brute.State.JAMMED and _leap_open)):
+		# Task 60.11: the clip moves him; the code's poses stand aside.
+		return Mode.LEAP
 	match brute.state:
 		Brute.State.TELEGRAPH:
 			return Mode.SLAM_WINDUP
 		Brute.State.RECOVERY:
 			return Mode.SLAM
-		Brute.State.PISTON:
+		Brute.State.PISTON, Brute.State.LEAP_WINDUP:
+			# Task 60.9: «Наскок» winds up as the piston (leaning back, its arm hissing).
 			return Mode.PISTON_WINDUP
 		Brute.State.JAMMED:
 			return Mode.JAMMED
 		Brute.State.CHARGE_WINDUP:
 			return Mode.CHARGE_WINDUP
-		Brute.State.CHARGE:
+		Brute.State.CHARGE, Brute.State.LEAP:
 			return Mode.CHARGE
 	return Mode.MOVE
 
@@ -149,9 +227,7 @@ func _pose(brute: Brute, delta: float) -> void:
 			else:
 				pose = SLAMMED.lerp(NEUTRAL, ease(clampf((_mode_time - RISE_SEC - SLAM_SEC) / BACK_SEC, 0.0, 1.0), 0.5))
 		Mode.PISTON_WINDUP:
-			var total := brute.tune(&"brute/piston_windup")
-			var done := 1.0 - brute.piston_left() / total if total > 0.0 else 1.0
-			pose = NEUTRAL.lerp(LEAN_BACK, clampf(done, 0.0, 1.0))
+			pose = _held(LEAN_BACK)
 		Mode.JAMMED:
 			if _mode_time < THRUST_SEC:
 				pose = LEAN_BACK.lerp(THRUST, _mode_time / THRUST_SEC)
@@ -159,15 +235,82 @@ func _pose(brute: Brute, delta: float) -> void:
 				var settle := clampf((_mode_time - THRUST_SEC) / 0.2, 0.0, 1.0)
 				pose = THRUST.lerp(BENT, settle) + Vector3(0.0, sin(_mode_time * 40.0) * SHAKE, 0.0)
 		Mode.CHARGE_WINDUP:
-			var total := brute.tune(&"brute/charge_windup")
-			var done := 1.0 - brute.charge_left() / total if total > 0.0 else 1.0
-			pose = NEUTRAL.lerp(HUNCH, clampf(done * 2.5, 0.0, 1.0)) + Vector3(sin(_mode_time * 55.0) * TREMBLE, 0.0, 0.0)
+			pose = _held(HUNCH)
 		Mode.CHARGE:
 			pose = pose.lerp(RAM, clampf(delta * FOLLOW * 2.0, 0.0, 1.0))
 		Mode.STUN:
 			pose = pose.lerp(SAG, clampf(delta * FOLLOW, 0.0, 1.0))
-		Mode.MOVE:
+		Mode.MOVE, Mode.LEAP:
 			pose = pose.lerp(NEUTRAL, clampf(delta * FOLLOW, 0.0, 1.0))
+
+
+## Task 25, section 8: a windup's pose - `target` in WINDUP_TO_POSE (eased out, a
+## blow's speed), then held, trembling.
+func _held(target: Vector3) -> Vector3:
+	var share := clampf(_mode_time / WINDUP_TO_POSE, 0.0, 1.0)
+	share = 1.0 - (1.0 - share) * (1.0 - share)
+	var shake := clampf((_mode_time - WINDUP_TO_POSE) / TREMBLE_IN, 0.0, 1.0)
+	return NEUTRAL.lerp(target, share) + Vector3(sin(_mode_time * 55.0) * TREMBLE * shake, 0.0, 0.0)
+
+
+## True while a windup's pose is held (its piston hisses and steams).
+func holding_windup() -> bool:
+	if mode == Mode.LEAP:
+		# «Наскок»'s windup: its piston hisses as the piston's did.
+		return _leap_state == int(Brute.State.LEAP_WINDUP) and _mode_time >= WINDUP_TO_POSE * 0.5
+	return (mode == Mode.PISTON_WINDUP or mode == Mode.CHARGE_WINDUP) and _mode_time >= WINDUP_TO_POSE * 0.5
+
+
+## The piston's steam: soft puffs from its end, rising and thinning (ChamberFx's
+## lit sprites; steam is the world's white-grey, no signal).
+func _add_steam() -> void:
+	if skeleton == null or skeleton.find_bone(STEAM_BONE) < 0:
+		return
+	var holder := BoneAttachment3D.new()
+	holder.name = "PistonSteam"
+	holder.bone_name = STEAM_BONE
+	skeleton.add_child(holder)
+	_steam = CPUParticles3D.new()
+	_steam.name = "Steam"
+	_steam.emitting = false
+	# Its puffs ride with him (he stands through a windup): none left hanging
+	# behind his back as his pose leans and trembles.
+	_steam.local_coords = true
+	_steam.amount = 14
+	_steam.lifetime = 0.5
+	_steam.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_steam.emission_sphere_radius = 0.08
+	_steam.direction = Vector3.UP
+	_steam.spread = 50.0
+	_steam.initial_velocity_min = 0.8
+	_steam.initial_velocity_max = 1.6
+	_steam.damping_min = 1.0
+	_steam.damping_max = 2.0
+	_steam.gravity = Vector3(0.0, 0.6, 0.0)
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.5))
+	grow.add_point(Vector2(1.0, 1.8))
+	_steam.scale_amount_curve = grow
+	if _steam_mesh == null:
+		_steam_mesh = ChamberFx._soft_puff(0.4)
+		_steam_paint = ChamberFx._soft_particles()
+		_steam_fade = ChamberFx._fading(STEAM_COLOR)
+	_steam.mesh = _steam_mesh
+	_steam.material_override = _steam_paint
+	_steam.color = STEAM_COLOR
+	_steam.color_ramp = _steam_fade
+	holder.add_child(_steam)
+
+
+## The piston's steam on while a windup holds.
+func _hiss_steam() -> void:
+	if _steam != null:
+		_steam.emitting = holding_windup()
+
+
+## The steam's particles (tests; null without a model).
+func steam() -> CPUParticles3D:
+	return _steam
 
 
 func _apply_pose() -> void:
@@ -217,6 +360,57 @@ func _play_grab(brute: Brute) -> void:
 				end_action()
 
 
+## Task 60.11: «Наскок»'s parts, each over its state's time - the windup to the
+## takeoff, the jump to the blow (`brute/leap_sec`), the open stand after it (its
+## JAMMED, `brute/leap_recovery` × rest_scale) - then his movement again.
+func _play_leap(brute: Brute) -> void:
+	if leap_clip.is_empty():
+		return
+	var state := int(brute.state)
+	if state == _leap_state:
+		return
+	var was := _leap_state
+	_leap_state = state
+	_leap_open = false
+	match brute.state:
+		Brute.State.LEAP_WINDUP:
+			play_action(leap_clip, brute.tune(&"brute/leap_windup"), 0.0, LEAP_MIX.WINDUP_END, INF)
+		Brute.State.LEAP:
+			play_action(leap_clip, brute.tune(&"brute/leap_sec"), LEAP_MIX.WINDUP_END, LEAP_MIX.LAND, INF)
+		Brute.State.JAMMED when was == int(Brute.State.LEAP):
+			_leap_open = true
+			play_action(leap_clip, brute.tune(&"brute/leap_recovery") * brute.rest_scale(), LEAP_MIX.LAND, LEAP_MIX.END)
+		_:
+			if current_action() == leap_clip:
+				end_action()
+
+
+## The author's two clips on this brute's skeleton, mixed (brute_leap_clip.gd).
+func _load_leap() -> void:
+	if _leap == null:
+		var clips: Array[Animation] = []
+		var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
+		for source in LEAP_SOURCES:
+			var path := GRAB_DIR.path_join(source + ".fbx")
+			if not ResourceLoader.exists(path):
+				return
+			var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, MixamoClip.HIPS_ALL)
+			if clip == null:
+				return
+			clips.append(clip)
+		_leap = LEAP_MIX.make(clips[0], clips[1], skeleton)
+		MixamoClip.clamp_bend(_leap, skeleton, LEFT_HAND, WRIST_MAX)
+	var library: AnimationLibrary
+	if animation_player.has_animation_library(GRAB_LIBRARY):
+		library = animation_player.get_animation_library(GRAB_LIBRARY)
+	else:
+		library = AnimationLibrary.new()
+		animation_player.add_animation_library(GRAB_LIBRARY, library)
+	if not library.has_animation(LEAP_CLIP):
+		library.add_animation(LEAP_CLIP, _leap)
+	leap_clip = "%s/%s" % [GRAB_LIBRARY, LEAP_CLIP]
+
+
 ## The author's clip on this brute's skeleton, its catch and slam found.
 func _load_grab() -> void:
 	var path := GRAB_DIR.path_join(GRAB_CLIP + ".fbx")
@@ -238,6 +432,7 @@ func _load_grab() -> void:
 				_grab = _cut(_grab, tops.x, tops.y, CUT_BLEND)
 				_grab_slam -= tops.y - tops.x - CUT_BLEND
 			_face_forward(_grab, skeleton, _grab_catch, _grab_slam)
+		MixamoClip.clamp_bend(_grab, skeleton, LEFT_HAND, WRIST_MAX)
 		# The piston's arm held at the clip's first frame (hanging down and
 		# forward): its keys but the first gone. (Removed tracks would leave the
 		# arm where the last animation put it.)
@@ -258,6 +453,16 @@ func _load_grab() -> void:
 	if not library.has_animation(GRAB_CLIP):
 		library.add_animation(GRAB_CLIP, _grab)
 		library.add_animation(GRAB_CLIP + WINDUP_SUFFIX, _grab_windup)
+	# Task 25, section 8: standing, his stance - the clip's first frame, held.
+	if not library.has_animation(STANCE):
+		var stance := _grab.duplicate(true) as Animation
+		for track in stance.get_track_count():
+			for key in range(stance.track_get_key_count(track) - 1, 0, -1):
+				stance.track_remove_key(track, key)
+		stance.length = 1.0
+		stance.loop_mode = Animation.LOOP_LINEAR
+		library.add_animation(STANCE, stance)
+	idle_animation = "%s/%s" % [GRAB_LIBRARY, STANCE]
 	grab_clip = "%s/%s" % [GRAB_LIBRARY, GRAB_CLIP]
 	grab_windup_clip = grab_clip + WINDUP_SUFFIX
 	grab_catch = _grab_catch

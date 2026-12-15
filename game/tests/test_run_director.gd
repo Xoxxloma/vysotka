@@ -490,7 +490,8 @@ func test_two_doors_after_the_third_room_and_the_rest_takes_psychosis_off() -> b
 	check(not _arena.layout.has_shaft(), "and no shaft")
 	# Rules: accumulated psychosis -25 on entering; +30 health on entering (D-038).
 	check_near(_drum.psychosis_accumulated(), before - 25.0, "accumulated psychosis went down by 25")
-	check(_log.has("caption:ОТДЫХ: психоз −25:info"), "and a caption says so")
+	# Rules §8с.13: the caption says what the rest did - the health it healed too.
+	check(Array(_log).any(func(entry: String) -> bool: return entry.begins_with("caption:ОТДЫХ:") and entry.contains("психоз −25")), "and a caption says so: %s" % [_log])
 	check_near(_player.health.hp, hp + 30.0, "the rest room gives 30 health")
 	check(_log.has("healed:30"), "Events.player_healed(30)")
 	check_eq(_labels(), PackedStringArray(["ДАЛЬШЕ"]), "one door leads on")
@@ -518,7 +519,7 @@ func test_rest_never_takes_psychosis_below_zero_and_the_sign_follows_the_knob() 
 	var hp := _player.health.hp
 	await _take_door(Door.KIND_REST)
 	check_near(_drum.psychosis_accumulated(), 0.0, "10 accumulated: all of it is taken, not more")
-	check(_log.has("caption:ОТДЫХ: психоз −10:info"), "the caption tells what was really taken")
+	check(_log.has("caption:ОТДЫХ: здоровье +5, психоз −10:info"), "§8с.13 the caption tells what was really healed and taken: %s" % [_log])
 	check_near(_player.health.hp, hp + 5.0, "rest/heal is given when the knob says so")
 	_teardown()
 	return true
@@ -641,8 +642,8 @@ func test_player_death_ends_the_run_where_it_happened() -> bool:
 	check(not _drum.input_enabled, "and the drum does not listen to him")
 	_waves.cleared.emit()
 	check_eq(_director.state, RunDirector.State.DEAD, "a dead run is never won")
-	var nameless := HitInfo.make(999.0, HitInfo.KIND_GLITCH)
-	check_eq(_director._killer_name(nameless), "glitch", "nobody to blame: the kind of the hit")
+	var nameless := HitInfo.make(999.0, HitInfo.KIND_AREA)
+	check_eq(_director._killer_name(nameless), "area", "nobody to blame: the kind of the hit")
 	_teardown()
 	return true
 
@@ -951,7 +952,7 @@ func test_main_scene_assembles_the_run() -> bool:
 	check_eq(director.run.run_seed, 31337, "and the run uses it")
 	check_eq(director.state, RunDirector.State.FIGHT, "the run starts in a fight")
 	check_eq(director.run.level, 1, "on the first level")
-	check_near(player.health.max_hp, 100.0, "the player has 100 hp")
+	check_near(player.health.max_hp, 120.0, "the player has 120 hp (task 32 T1: the author's balance)")
 	check(player.weapon_mount.get_node_or_null(^"Fists") is Fists, "fists")
 	check(player.weapon_mount.get_node_or_null(^"Grab") is Grab, "and the grab")
 	check(director.has_drum(), "the director has the drum")
@@ -964,7 +965,7 @@ func test_main_scene_assembles_the_run() -> bool:
 	check(arena.layout.has_shaft(), "the room has a lift shaft")
 	check_eq(arena.get_doors().size(), 2, "and two closed doors")
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 1/6 · волна 1/2", "the room line")
-	check_eq(overlay.hud.get_health_text(), "100 / 100", "the health bar shows the number")
+	check_eq(overlay.hud.get_health_text(), "120 / 120", "the health bar shows the number")
 	var asked: Array[int] = []
 	director.restart_requested.disconnect(scene.restart)
 	director.restart_requested.connect(func(run_seed: int) -> void: asked.append(run_seed))

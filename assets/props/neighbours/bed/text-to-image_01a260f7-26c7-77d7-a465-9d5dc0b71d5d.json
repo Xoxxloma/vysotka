@@ -1,0 +1,16 @@
+{
+  "id": "01a260f7-26c7-77d7-a465-9d5dc0b71d5d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A narrow old iron bed from a Soviet megablock in the year 2091: a dark grey painted steel tube frame with a rounded headboard and footboard, chipped paint, a thin faded striped mattress, a rumpled grey wool blanket and one flat pillow, a small grey steel box with a dull amber indicator strapped to the headboard with a thin cable hanging down. Lived in, worn, muted colours. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796923140369,
+  "started_at": 1796923140439,
+  "finished_at": 1796923163977,
+  "expires_at": 1797182363977,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a260f7-26c7-77d7-a465-9d5dc0b71d5d_0.png?Expires=1797182363&Signature=cftd0IM3FG-eOPrUEuchrdN-zid24WXe8~Wt5ZDCZLWOKMAu3XxGfELF1p4tu83xvVcoWuyNx6N-pYPYE3WYXSSgwl0G23G6CM1nDJZkoujFmws1AVnEajC6PfOzp9cymz1zWezc2QDwjyLCQh~50MO~6i3vpu8Pqw~wnYOpvZkCPHNn6VK6TK86fEncP-TiIFGx5DAmP6Xi2Jws30i5vOC1dldtR9Qnm5ZHpS5mE4J2YTo7TX1ZNqHPU~ciEIrh2S9GWX7lKS1Y-i4oKjptYCDfyuaE~v8mPLpu2GmpW3mbLqn4~XunMBJN5NThbjYarcHHtiaBwXtyIQ~2x73oFg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

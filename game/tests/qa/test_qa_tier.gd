@@ -55,8 +55,6 @@ static func estimate(types: Array[StringName]) -> float:
 
 
 func test_the_tier_is_built_by_its_rules_over_40_seeds() -> bool:
-	if not awaits("run/structure", "rules 8a: the tier's assembler"):
-		return true
 	# The knobs are known once a run's scene is in.
 	await start_main(6000)
 	check_near(Tuning.default_of(&"run/structure"), 1.0, "§8a run/structure is 1 (the tier) by default")
@@ -98,8 +96,6 @@ func test_the_tier_is_built_by_its_rules_over_40_seeds() -> bool:
 ## 7-8: rooms are picked from the path's pool; none twice (a mirrored one is
 ## another); a spent pool borrows from a neighbour's.
 func test_no_room_twice_and_a_spent_path_borrows_from_its_neighbour() -> bool:
-	if not awaits("run/structure", "rules 8a: the paths' pools"):
-		return true
 	var tier := global_script(&"TierPlan")
 	# The paths by the code's own names (TierPlan.STAIRS, VENT, FLATS).
 	var names := tier.get_script_constant_map()

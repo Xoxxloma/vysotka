@@ -43,6 +43,8 @@ const CORNER := 2.0
 ## spawn points, and between the objects.
 const FROM_DOOR := 3.0
 const FROM_SHAFT := 1.5
+## Plan 26 (R-55, the lead): a hole's gap to a wall or a thing is a touch or this at least.
+const POCKET_WAY := 1.6
 const FROM_OBSTACLE := 1.2
 const FROM_PLAYER := 5.0
 const FROM_SPAWN := 2.0
@@ -58,22 +60,35 @@ const RIM_STEP := 0.55
 const RIM_WIDTH := 0.22
 const RIM_HEIGHT := 0.06
 const COLOR_RIM := Color(0.3, 0.31, 0.34)
-## Task 4: the hatch is the model trash_chute_hatch sunk in the floor to its
-## frame (whose top is HATCH_FRAME_TOP of the model's height), a black quad in
-## its opening (HATCH_OPENING of the frame); the kitchen's gas, the cylinder.
-const HATCH_MODEL := "trash_chute_hatch"
-const HATCH_FRAME_TOP := 0.54
-const HATCH_OPENING := 0.6
-const HATCH_OVER_FLOOR := 0.04
+## Task 27, §6 (the author's bugs/2_hatch.png: a black square in the floor at
+## the wall, the model's lid askew and smaller than the hole - «a broken
+## model»): the chute's hatch of Godot's geometry, open - it takes every thrown
+## enemy: a steel frame flush with the floor over the hole's edge (HATCH_FRAME
+## in, HATCH_FRAME_OUT out: no black round it), the hole's depth a well dark
+## grey to black (HATCH_DEPTH: the art cuts the floor round it, ShaftLook; a
+## black sheet in the frame's opening without), steel rungs down its wall
+## side, the lid flipped open lying beside it on its hinges (hatch_lid; stood
+## up against the wall when nothing beside is free). Task 4: the kitchen's gas,
+## the cylinder.
+const HATCH_FRAME := 0.1
+const HATCH_FRAME_OUT := 0.05
+const HATCH_FRAME_HIGH := 0.025
+const HATCH_DEPTH := 1.8
+const HATCH_RUNGS := 4
+const HATCH_RUNG_STEP := 0.32
+const HATCH_RUNG_WIDE := 0.42
+const HATCH_RUNG_OUT := 0.12
+const HATCH_LID_THICK := 0.04
+## The lid's room beside the hatch: off things, doors and ways in by these.
+const LID_CLEAR := 0.1
+const LID_FROM_DOOR := 1.2
+const LID_FROM_ENV := 0.6
+const COLOR_FRAME := Color(0.33, 0.34, 0.36)
 const GAS_MODEL := "gas_cylinder"
 const DROP_NAME := "Drop%d"
-## The hatch's edge: the shaft's white and black, bars this wide and high.
-const HATCH_EDGE := 0.16
-const HATCH_EDGE_HEIGHT := 0.08
 const COLOR_PIT := Color(0.02, 0.02, 0.025)
-## Its lid, hinged at the wall and left ajar: grey iron, no signal colour.
+## Its lid: grey iron, no signal colour.
 const COLOR_LID := Color(0.58, 0.6, 0.63)
-const LID_OPEN_DEG := 35.0
 
 
 static func tuned(key: StringName) -> float:
@@ -141,6 +156,11 @@ static func place(layout: RoomLayout) -> void:
 			break
 
 
+## Task 31.9b: tier 2's floor in order, the clean openings' edge.
+const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
+const PIT_EDGE := preload("res://art/pit_edge.gd")
+
+
 ## Builds the objects of `arena`'s layout under its geometry.
 static func build(arena: Arena, geometry: Node3D) -> void:
 	var layout := arena.layout
@@ -148,8 +168,21 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PANEL, at, layout.inward_normal(at)))
 	for at in layout.pipes:
 		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)))
+	# Task 31.9b (rules §8ял.9): tier 2's drops clean openings - the lift's steel
+	# edge on their sides that face the room, no broken rim (the workshops'), the
+	# gallery's edge too since 31.9c (the author: no sky, no city - a service
+	# trench); tier 1's and the ventilation's as they were, but the gallery's
+	# fallen edge (31.9c): its broken rim over the floor below, no black sheet.
+	var clean: bool = WORKSHOP_FLOOR.on(layout)
 	for index in layout.drops.size():
-		geometry.add_child(_drop(layout.drops[index], index))
+		var rect := layout.drops[index]
+		var fallen := not clean and fallen_edge(layout, rect)
+		geometry.add_child(_drop(rect, index, not clean, not clean and not fallen))
+		if clean or fallen:
+			# The well under it as «Капремонт»'s falls have it (CapitalPit, no broken lip).
+			geometry.add_child(CapitalPit.make(rect, false))
+		if clean:
+			PIT_EDGE.build(rect, geometry, ShaftLook.open_sides(layout, rect), true)
 	for at in layout.barrels:
 		# Its front to the player's way in.
 		var facing := (layout.player_spawn - at).normalized() if layout.player_spawn != at else Vector2(0.0, 1.0)
@@ -159,7 +192,16 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 			barrel.model_override = GAS_MODEL
 		geometry.add_child(barrel)
 	for index in layout.hatches.size():
-		geometry.add_child(_hatch(layout.hatches[index], index, _wall_side(layout, layout.hatches[index])))
+		var inward := _wall_side(layout, layout.hatches[index])
+		geometry.add_child(_hatch(layout.hatches[index], index, inward, hatch_lid(layout, layout.hatches[index], inward)))
+	# Rules §8с.5 (task 21): the workshops' machines (Workshops) - the belts, the
+	# presses on their own timers, each from its own moment of the period.
+	for belt: Dictionary in layout.belts:
+		geometry.add_child(Conveyor.new().setup(belt["rect"], belt["along"]))
+	for press in layout.presses:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([press, &"press"])
+		geometry.add_child(MachinePress.new().setup(press, rng.randf_range(0.0, MachinePress.period() - MachinePress.warn_sec())))
 
 
 ## True when `world_point` is over a chute hatch of `arena`.
@@ -286,10 +328,23 @@ static func _hatch_rect(at: Vector2, inward: Vector2, size: float) -> Rect2:
 	return Rect2(centre - Vector2(size, size) * 0.5, Vector2(size, size))
 
 
-## Inside the room, off the shaft, the obstacles and every spawn point.
+## Inside the room, off the shaft, the obstacles and every spawn point; no
+## pocket by it (plan 26: a wall or a thing across from it stands against it
+## or a way off it - POCKET_WAY; a corner's nook too; corner to corner, or with
+## a mass between them, is none).
 static func _hatch_fits(layout: RoomLayout, rect: Rect2) -> bool:
 	if not layout.bounds().grow(0.001).encloses(rect):
 		return false
+	var near: Array[Rect2] = Assemblies.walls_of(layout)
+	near.append_array(layout.obstacles)
+	near.append_array(layout.blocks)
+	near.append_array(layout.drops)
+	if layout.has_shaft():
+		near.append(layout.shaft)
+	for solid in near:
+		var gap := Assemblies.facing_gap(rect, solid)
+		if gap >= Assemblies.HOLE_TOUCH and gap < POCKET_WAY and not Assemblies.shielded(rect, solid, near):
+			return false
 	if layout.has_shaft() and layout.shaft.grow(FROM_SHAFT).intersects(rect):
 		return false
 	for drop in layout.drops:
@@ -359,47 +414,19 @@ static func striped_frame(size: Vector2, bar: float, depth: float) -> Node3D:
 	return frame
 
 
-## A hatch: a dark pit with the shaft's striped edge, its lid hinged at the
-## wall (`inward` points away from it) and left ajar, and a body on the rail
-## layer that keeps walkers out (the rule of the shaft).
-## The model of the hatch sunk in the floor to its frame, its lid to the wall,
-## and the black of the chute in its opening: false without the art.
-static func _hatch_model(body: Node3D, rect: Rect2, inward: Vector2, floor_y: float) -> bool:
-	var scene := ObstacleLook.scene_of(HATCH_MODEL)
-	if scene == null:
-		return false
-	var box := ObstacleLook.bounds_of(HATCH_MODEL)
-	var scale := minf(rect.size.x / maxf(box.size.x, 0.001), rect.size.y / maxf(box.size.z, 0.001))
-	var model := scene.instantiate() as Node3D
-	model.name = "Model"
-	model.scale = Vector3.ONE * scale
-	var holder := Node3D.new()
-	holder.name = "HatchModel"
-	# Its lid stands at the wall side.
-	holder.rotation.y = atan2(-inward.x, -inward.y)
-	var top := box.position.y + box.size.y * HATCH_FRAME_TOP
-	model.position = Vector3(-box.get_center().x, -top, -box.get_center().z) * scale
-	holder.position = Vector3(0.0, floor_y + HATCH_OVER_FLOOR, 0.0)
-	holder.add_child(model)
-	body.add_child(holder)
-	var hole := MeshInstance3D.new()
-	hole.name = "Chute"
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(box.size.x, box.size.z) * scale * HATCH_OPENING
-	var dark := StandardMaterial3D.new()
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dark.albedo_color = COLOR_PIT
-	plane.material = dark
-	hole.mesh = plane
-	hole.position = Vector3(0.0, floor_y + HATCH_OVER_FLOOR + 0.005, 0.0)
-	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.add_child(hole)
-	return true
+## Task 31.9c: `rect`, a drop of `layout`, under its fallen edge (the gallery's
+## near side, its «fallen_edge» decor).
+static func fallen_edge(layout: RoomLayout, rect: Rect2) -> bool:
+	for item: Dictionary in layout.decor:
+		if String(item.get("kind", "")) == "fallen_edge" and item.has("edge") and (item["edge"] as Rect2).grow(0.05).encloses(rect):
+			return true
+	return false
 
 
 ## A drop of the room (the gallery's edge, a pit): a body on the `rail` layer
-## over it, the void black, the shaft's striped edge on the floor round it.
-static func _drop(rect: Rect2, index: int) -> StaticBody3D:
+## over it; its broken rim when `broken_rim`, the black sheet of its void when
+## `void_sheet` (31.9c: none over a floor below).
+static func _drop(rect: Rect2, index: int, broken_rim: bool = true, void_sheet: bool = true) -> StaticBody3D:
 	var centre := rect.get_center()
 	var body := StaticBody3D.new()
 	body.name = DROP_NAME % index
@@ -423,9 +450,15 @@ static func _drop(rect: Rect2, index: int) -> StaticBody3D:
 	void_mesh.mesh = plane
 	void_mesh.position = Vector3(0.0, floor_y + 0.025, 0.0)
 	void_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.add_child(void_mesh)
-	# Task 4: no striped frame - the broken floor's rim round the void.
-	body.add_child(_rim(rect, floor_y))
+	# (Tier 2's clean opening and the gallery's fallen edge a well instead: no black sheet over it.)
+	if broken_rim and void_sheet:
+		body.add_child(void_mesh)
+	else:
+		void_mesh.free()
+	# Task 4: no striped frame - the broken floor's rim round the void (tier 2's
+	# clean openings their steel edge instead, built by build()).
+	if broken_rim:
+		body.add_child(_rim(rect, floor_y))
 	return body
 
 
@@ -458,7 +491,11 @@ static func _rim(rect: Rect2, floor_y: float) -> Node3D:
 	return rim
 
 
-static func _hatch(rect: Rect2, index: int, inward: Vector2) -> StaticBody3D:
+## The chute's hatch at `rect` (task 27, §6, the constants' note): its body on
+## the rail layer that keeps walkers out (the rule of the shaft), its frame,
+## its well, its rungs on the wall's side (`inward` points away from the wall)
+## and its lid lying at `lid` (hatch_lid; Rect2(): stood up against the wall).
+static func _hatch(rect: Rect2, index: int, inward: Vector2, lid: Rect2 = Rect2()) -> StaticBody3D:
 	var centre := rect.get_center()
 	var body := StaticBody3D.new()
 	body.name = HATCH_NAME % index
@@ -471,46 +508,221 @@ static func _hatch(rect: Rect2, index: int, inward: Vector2) -> StaticBody3D:
 	collision.shape = shape
 	body.add_child(collision)
 	var floor_y := -Arena.WALL_HEIGHT * 0.5
+	# The hole in the body's space.
+	var hole := Rect2(-rect.size * 0.5, rect.size)
+	# The black sheet in the frame's opening - the grey room's; the art cuts
+	# the floor round the hole and hides it (ShaftLook), the well seen.
 	var pit := MeshInstance3D.new()
 	pit.name = "Pit"
 	var plane := PlaneMesh.new()
-	plane.size = rect.size
+	plane.size = hole.grow(-HATCH_FRAME).size
 	var dark := StandardMaterial3D.new()
 	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dark.albedo_color = COLOR_PIT
 	plane.material = dark
 	pit.mesh = plane
-	pit.position = Vector3(0.0, floor_y + 0.025, 0.0)
+	pit.position = Vector3(0.0, floor_y + 0.01, 0.0)
 	pit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(pit)
-	if _hatch_model(body, rect, inward, floor_y):
-		return body
-	# The striped edge, lying on the floor round the pit.
-	var edge := striped_frame(rect.size - Vector2(HATCH_EDGE, HATCH_EDGE) * 2.0, HATCH_EDGE, HATCH_EDGE_HEIGHT)
-	edge.name = "Edge"
-	edge.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
-	edge.position = Vector3(0.0, floor_y + HATCH_EDGE_HEIGHT * 0.5, 0.0)
-	body.add_child(edge)
-	# The lid: hinged at the wall edge, lifted LID_OPEN_DEG off the floor.
-	var hinge := Node3D.new()
-	hinge.name = "Lid"
-	var wall_edge := -inward * (rect.size.x * 0.5)
-	hinge.position = Vector3(wall_edge.x, floor_y + HATCH_EDGE_HEIGHT, wall_edge.y)
-	hinge.rotation.y = atan2(inward.x, inward.y)
-	body.add_child(hinge)
-	var plate := BoxMesh.new()
-	plate.size = Vector3(rect.size.x - HATCH_EDGE, 0.05, rect.size.y - HATCH_EDGE)
+	# Its depth: dark grey under the frame to black below (under the floor
+	# till the art cuts it).
+	body.add_child(ShaftLook._well(hole, floor_y, HATCH_DEPTH))
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = COLOR_FRAME
+	steel.metallic = 0.5
+	steel.roughness = 0.55
+	body.add_child(_hatch_frame(hole, floor_y, steel))
+	body.add_child(_hatch_rungs(hole, inward, floor_y, steel))
+	var lying := Rect2(lid.position - centre, lid.size) if lid.has_area() else Rect2()
+	body.add_child(_hatch_lid(hole, inward, lying, floor_y, steel))
+	return body
+
+
+## Where the lid of the hatch `rect` lies open (task 27, §6): flipped over its
+## edge across the wall, beside it along the wall - on the side towards the
+## room's middle first, the other when that one is not free (_lid_free);
+## Rect2() when neither is (it stands up against the wall).
+static func hatch_lid(layout: RoomLayout, rect: Rect2, inward: Vector2) -> Rect2:
+	var along := Vector2(absf(inward.y), absf(inward.x))
+	var shift := along * (along.x * rect.size.x + along.y * rect.size.y)
+	var sides: Array[Vector2] = [shift, -shift]
+	if (rect.get_center() + shift).length() > (rect.get_center() - shift).length():
+		sides.reverse()
+	for offset in sides:
+		var lid := Rect2(rect.position + offset, rect.size)
+		if _lid_free(layout, lid, rect):
+			return lid
+	return Rect2()
+
+
+## The floor of `lid` free for the lid of `hatch`: in the room, LID_CLEAR off
+## its things, blocks, drops, shaft and other hatches, LID_FROM_DOOR off its
+## doors and ways in, LID_FROM_ENV off its panels, pipes and barrels.
+static func _lid_free(layout: RoomLayout, lid: Rect2, hatch: Rect2) -> bool:
+	if not layout.bounds().grow(0.001).encloses(lid):
+		return false
+	var solids: Array[Rect2] = []
+	solids.append_array(layout.obstacles)
+	solids.append_array(layout.blocks)
+	solids.append_array(layout.drops)
+	if layout.has_shaft():
+		solids.append(layout.shaft)
+	for other in layout.hatches:
+		if other != hatch:
+			solids.append(other)
+	for solid in solids:
+		if solid.grow(LID_CLEAR).intersects(lid):
+			return false
+	for at in layout.doors:
+		if lid.grow(LID_FROM_DOOR).has_point(at):
+			return false
+	for at in layout.entry_points:
+		if lid.grow(LID_FROM_DOOR).has_point(at):
+			return false
+	for at in layout.panels + layout.pipes + layout.barrels:
+		if lid.grow(LID_FROM_ENV).has_point(at):
+			return false
+	return true
+
+
+## Four steel bars round `hole` (the body's space) flush with the floor:
+## HATCH_FRAME over the hole's edge, HATCH_FRAME_OUT past it.
+static func _hatch_frame(hole: Rect2, floor_y: float, steel: Material) -> Node3D:
+	var frame := Node3D.new()
+	frame.name = "Frame"
+	var outer := hole.grow(HATCH_FRAME_OUT)
+	var inner := hole.grow(-HATCH_FRAME)
+	for bar: Rect2 in [
+		Rect2(outer.position.x, outer.position.y, outer.size.x, inner.position.y - outer.position.y),
+		Rect2(outer.position.x, inner.end.y, outer.size.x, outer.end.y - inner.end.y),
+		Rect2(outer.position.x, inner.position.y, inner.position.x - outer.position.x, inner.size.y),
+		Rect2(inner.end.x, inner.position.y, outer.end.x - inner.end.x, inner.size.y),
+	]:
+		var box := BoxMesh.new()
+		box.size = Vector3(bar.size.x, HATCH_FRAME_HIGH * 2.0, bar.size.y)
+		box.material = steel
+		var piece := MeshInstance3D.new()
+		piece.mesh = box
+		piece.position = Vector3(bar.get_center().x, floor_y, bar.get_center().y)
+		frame.add_child(piece)
+	return frame
+
+
+## Steel rungs down the hole's side at the wall (-inward), HATCH_RUNG_STEP
+## apart, each a bar HATCH_RUNG_OUT off that side on two legs.
+static func _hatch_rungs(hole: Rect2, inward: Vector2, floor_y: float, steel: Material) -> Node3D:
+	var rungs := Node3D.new()
+	rungs.name = "Rungs"
+	var along := Vector2(-inward.y, inward.x)
+	var reach := absf(inward.x) * hole.size.x + absf(inward.y) * hole.size.y
+	var side := hole.get_center() - inward * reach * 0.5
+	for step in HATCH_RUNGS:
+		var y := floor_y - 0.25 - HATCH_RUNG_STEP * step
+		var bar := side + inward * HATCH_RUNG_OUT
+		rungs.add_child(_rod(Vector3(bar.x, y, bar.y), along, HATCH_RUNG_WIDE, steel))
+		for end: float in [-0.5, 0.5]:
+			var leg := side + inward * HATCH_RUNG_OUT * 0.5 + along * HATCH_RUNG_WIDE * end
+			rungs.add_child(_rod(Vector3(leg.x, y, leg.y), inward, HATCH_RUNG_OUT, steel))
+	return rungs
+
+
+## A square steel rod `length` long along `direction` (an axis of XZ), centred at `at`.
+static func _rod(at: Vector3, direction: Vector2, length: float, steel: Material, thick: float = 0.03) -> MeshInstance3D:
+	var box := BoxMesh.new()
+	box.size = Vector3(absf(direction.x) * length + absf(direction.y) * thick, thick, absf(direction.y) * length + absf(direction.x) * thick)
+	box.material = steel
+	var rod := MeshInstance3D.new()
+	rod.mesh = box
+	rod.position = at
+	return rod
+
+
+## The lid flipped open, its underside up (its rim and cross ribs): lying at
+## `lid` (the body's space) beside the hole, hinged to the frame on the edge
+## they share; with no `lid`, stood up against the wall on the hole's wall
+## side, its underside to the room.
+static func _hatch_lid(hole: Rect2, inward: Vector2, lid: Rect2, floor_y: float, steel: Material) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "Lid"
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = COLOR_LID
-	iron.roughness = 0.5
 	iron.metallic = 0.4
-	plate.material = iron
-	var lid := MeshInstance3D.new()
-	lid.mesh = plate
-	# In the hinge's space +Z points into the room: the plate lies along it and tilts up.
-	var tilt := Node3D.new()
-	tilt.rotation.x = -deg_to_rad(LID_OPEN_DEG)
-	hinge.add_child(tilt)
-	lid.position = Vector3(0.0, 0.0, plate.size.z * 0.5)
-	tilt.add_child(lid)
-	return body
+	iron.roughness = 0.5
+	var along := Vector2(-inward.y, inward.x)
+	var long := absf(along.x) * hole.size.x + absf(along.y) * hole.size.y - 0.04
+	var deep := absf(inward.x) * hole.size.x + absf(inward.y) * hole.size.y - 0.04
+	var a3 := Vector3(along.x, 0.0, along.y)
+	var i3 := Vector3(inward.x, 0.0, inward.y)
+	# The plate in its own space: x along the wall, z across it, its underside +y.
+	var plate := Node3D.new()
+	plate.name = "Plate"
+	var reach := absf(inward.x) * hole.size.x + absf(inward.y) * hole.size.y
+	if lid.has_area():
+		plate.transform = Transform3D(Basis(a3, Vector3.UP, -i3), Vector3(lid.get_center().x, floor_y, lid.get_center().y))
+	else:
+		var wall := hole.get_center() - inward * reach * 0.5 + inward * 0.01
+		plate.transform = Transform3D(Basis(a3, i3, a3.cross(i3)), Vector3(wall.x, floor_y + deep * 0.5 + 0.02, wall.y))
+	var sheet := BoxMesh.new()
+	sheet.size = Vector3(long, HATCH_LID_THICK, deep)
+	sheet.material = iron
+	var face := MeshInstance3D.new()
+	face.name = "Sheet"
+	face.mesh = sheet
+	face.position = Vector3(0.0, HATCH_LID_THICK * 0.5, 0.0)
+	plate.add_child(face)
+	var top := HATCH_LID_THICK + 0.015
+	# Its rim and its two ribs corner to corner.
+	for bar: Array in [
+		[Vector3(0.0, top, -deep * 0.5 + 0.03), Vector3(long, 0.03, 0.06)],
+		[Vector3(0.0, top, deep * 0.5 - 0.03), Vector3(long, 0.03, 0.06)],
+		[Vector3(-long * 0.5 + 0.03, top, 0.0), Vector3(0.06, 0.03, deep)],
+		[Vector3(long * 0.5 - 0.03, top, 0.0), Vector3(0.06, 0.03, deep)],
+	]:
+		var box := BoxMesh.new()
+		box.size = bar[1]
+		box.material = steel
+		var piece := MeshInstance3D.new()
+		piece.mesh = box
+		piece.position = bar[0]
+		plate.add_child(piece)
+	var diagonal := Vector2(long, deep).length() - 0.12
+	for turn: float in [1.0, -1.0]:
+		var box := BoxMesh.new()
+		box.size = Vector3(diagonal, 0.03, 0.05)
+		box.material = steel
+		var rib := MeshInstance3D.new()
+		rib.mesh = box
+		rib.position = Vector3(0.0, top, 0.0)
+		rib.rotation.y = turn * atan2(deep, long)
+		plate.add_child(rib)
+	holder.add_child(plate)
+	# Its hinges: on the edge the lid and the hole share, or at the wall.
+	var hinge_line: Vector2
+	var hinge_axis: Vector2
+	var hinge_span: float
+	if lid.has_area():
+		hinge_line = (hole.get_center() + lid.get_center()) * 0.5
+		hinge_axis = inward
+		hinge_span = deep
+	else:
+		hinge_line = hole.get_center() - inward * (reach * 0.5 - 0.03)
+		hinge_axis = along
+		hinge_span = long
+	for end: float in [-0.3, 0.3]:
+		var at := hinge_line + hinge_axis * hinge_span * end
+		var named := "Hinge%d" % (0 if end < 0.0 else 1)
+		var barrel := CylinderMesh.new()
+		barrel.top_radius = 0.035
+		barrel.bottom_radius = 0.035
+		barrel.height = 0.16
+		barrel.material = steel
+		var hinge := MeshInstance3D.new()
+		hinge.name = named
+		hinge.mesh = barrel
+		hinge.position = Vector3(at.x, floor_y + 0.035, at.y)
+		if absf(hinge_axis.x) > 0.5:
+			hinge.rotation.z = PI * 0.5
+		else:
+			hinge.rotation.x = PI * 0.5
+		holder.add_child(hinge)
+	return holder

@@ -1,7 +1,7 @@
 ## Rules §8н.7-9, 15а-б (task 19): a new game's story. story/intro 1 and a clean
 ## meta file: the shelter empty (no three, no talk), its door to the hall; the
-## hall's board runs its goal line first, the way on shut till it has passed
-## once; then room 1. A death: the violet noise, a return counted, the shelter
+## hall's board runs its goal line first, the way on open at once (task 64.1;
+## before it shut till the line had passed once); then room 1. A death: the noise of static, a return counted, the shelter
 ## with the three and the summary over it (no end screen); quit_run() a return
 ## too. R-88: progress from before §8н counts as come back. story/intro 0: the
 ## three from the first start, no hall.
@@ -25,12 +25,13 @@ func cleanup() -> void:
 	super()
 
 
-func _main(intro: bool, end_screen: float = 0.0) -> RunDirector:
+func _main(intro: bool, end_screen: float = 0.0, fast_board: bool = true) -> RunDirector:
 	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"story/intro", Tuning.Op.SET, 1.0 if intro else 0.0)
 	Tuning.add_modifier(SOURCE, &"run/end_screen", Tuning.Op.SET, end_screen)
-	# The hall's line fast: some 1.5 s.
-	Tuning.add_modifier(SOURCE, HallBoard.SPEED_KEY, Tuning.Op.SET, 60.0)
+	if fast_board:
+		# The hall's line fast: some 1.5 s.
+		Tuning.add_modifier(SOURCE, HallBoard.SPEED_KEY, Tuning.Op.SET, 60.0)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 1907)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)
@@ -85,12 +86,14 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 			break
 		await physics_frames(1)
 	check_eq(board.shown, HallBoard.goal(), "§8н.15б the goal line first")
-	check(not director.hall_open(), "§8н.15б the way on shut till the line has passed")
+	# Task 64.1 (the author: «дверь после убежища ЗАКРЫТА очень долго»): the way on
+	# open from the start, the board's line runs as before.
+	check(director.hall_open(), "64.1 the way on open before the line has passed")
 	var overlay: RunOverlay = _scene.get(&"overlay")
 	check(not overlay.hud.visible or overlay.hud.get_room_text() == "Холл" or overlay.hud.get_room_text().contains("Холл"), "§8н.7 «Холл» on the room's line")
 	await seconds(board.goal_seconds() + 0.6)
 	check(board.passes >= 1, "control: the line passed once")
-	check(director.hall_open(), "§8н.15б the way on open once the line has passed")
+	check(director.hall_open(), "the way on open after it too")
 	check_eq(board.shown, HallBoard.goal(), "§8н.15б the goal line again, nothing else")
 	for door in (_scene.get(&"arena") as Arena).get_doors():
 		if door.is_open():
@@ -99,6 +102,29 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	await physics_frames(3)
 	check_eq(director.state, RunDirector.State.FIGHT, "§8н.7 from the hall into room 1")
 	check_eq(director.run.room, 1, "room 1")
+	return true
+
+
+## Task 64.1: a new game, the hall's board at its own speed (led/hall_speed 5) - from E
+## at the shelter's door to the hall's way on open, and from the hall's start, in
+## game seconds. Before 64.1 the way waited the board's line: ~13.8 s in the hall.
+func test_the_hall_s_way_on_open_at_once_64() -> bool:
+	var director := await _main(true, 0.0, false)
+	var step := 1.0 / float(Engine.physics_ticks_per_second)
+	var since_e := 0.0
+	director.call(&"_on_exit_asked")
+	while director.state != RunDirector.State.HALL and since_e < 5.0:
+		await physics_frames(1)
+		since_e += step
+	check_eq(director.state, RunDirector.State.HALL, "control: out of the shelter into the hall")
+	var in_hall := 0.0
+	while not director.hall_open() and in_hall < 20.0:
+		await physics_frames(1)
+		in_hall += step
+	var board := director.hall_board()
+	print("test_story 64.1: the shelter's E -> the hall %.2f s, the hall -> its way on open %.2f s (the board's line %.2f s)" % [since_e, in_hall, board.goal_seconds() if board != null else -1.0])
+	check(director.hall_open(), "64.1 the hall's way on opens")
+	check(in_hall <= 0.1, "64.1 the hall's way on open as the hall starts: %.2f s after it (the board's line %.2f s)" % [in_hall, board.goal_seconds() if board != null else -1.0])
 	return true
 
 
@@ -119,7 +145,7 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	await physics_frames(2)
 	check_eq(director.state, RunDirector.State.DEAD, "control: dead")
 	var story := director.story()
-	check(story.noise.is_playing(), "§8н.8 the violet noise")
+	check(story.noise.is_playing(), "§8н.8 the noise of static")
 	check(not (_scene.get(&"overlay") as RunOverlay).end_screen.visible, "§8н.8 no end screen")
 	await seconds(DeathNoise.NOISE_SEC + 0.3)
 	check_eq(_restarts.size(), 1, "§8н.8 then back to the shelter (a new run)")
@@ -135,8 +161,15 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	check(plate.is_open(), "§8н.8 the summary over the shelter")
 	check_eq(plate.text(), "Ярус 1 · комнат 0 · лом +5 · психоз %d" % roundi(float(summary.get("psychosis", 0.0))), "§8н.8 its line")
 	check(not plate.text().to_lower().contains("смерть"), "no word «смерть»")
+	# Rules §8яж (A6, changes §8н.8): the run's results under it - it waits for E.
+	check(plate.is_held() and not plate.stats_text().is_empty(), "§8яж the results under it")
 	await seconds(SummaryPlate.SHOW_SEC + 0.3)
-	check(not plate.is_open(), "§8н.8 it goes by itself after 6 s")
+	check(plate.is_open(), "§8яж.4 with them it no longer goes by itself after 6 s")
+	Input.action_press(&"interact")
+	await frames(2)
+	Input.action_release(&"interact")
+	await frames(1)
+	check(not plate.is_open(), "§8яж.4 E shuts it")
 	return true
 
 
@@ -209,25 +242,42 @@ func test_an_assembly_after_a_breakthrough() -> bool:
 	return true
 
 
-## Rules §8н.12: the first victory over the boss (no breakthrough yet) - the noise,
-## then the scene «Перед делом» (a Cutscene, the game's interface gone, the fight
-## standing; held E 1 s skips it), the counter 1, back to the shelter with the
-## summary; the second victory - no scene, the counter stays. The slice build:
-## after the scene its end card, then the menu.
-func test_the_first_victory_the_scene_before_the_job() -> bool:
+## Rules §8яг.2 (225a740, the author: «прорыв это ПРОХОД ВСЕЙ ИГРЫ»): a victory
+## over a boss is no breakthrough - the noise, back to the shelter with the
+## summary, the counter as it was (a one-tier run here: the tests' run/tiers 1).
+func test_a_victory_over_a_boss_is_no_breakthrough() -> bool:
 	var director := await _main(true)
 	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
 	director.begin(1908)
 	await physics_frames(3)
 	check_eq(director.room_type(), TierPlan.BOSS, "control: the boss's room")
 	var started: Array[StringName] = []
-	# The hero's own toon as it is (the scene's hero figure must not change it).
-	var inks := _hero_inks(_scene.get(&"player") as Node)
-	check(not inks.is_empty(), "control: the hero's toon with its ink")
 	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
 	director.call(&"_win_tier")
 	await seconds(DeathNoise.NOISE_SEC + 0.5)
-	check_eq(started, [BeforeTheJob.ID] as Array[StringName], "§8н.12 the scene «Перед делом» after the first victory")
+	check(started.is_empty(), "§8яг.2 no scene after a boss")
+	check_eq(MetaStore.breakthroughs(), 0, "§8яг.2 no breakthrough")
+	check_eq(_restarts.size(), 1, "back to the shelter")
+	check(bool(StoryDirector.pending_summary.get("victory", false)), "with the run's summary")
+	return true
+
+
+## Rules §8яг.3 with §8н.10, §8н.12: the first pass (F1 «засчитать прохождение»:
+## the core's fall without a run) - the scene «Перед делом» (a Cutscene, the
+## game's interface gone, the fight standing; held E 1 s skips it), the counter
+## 1, back to the shelter; the hero's own toon untouched by his figure in it.
+func test_the_first_pass_the_scene_before_the_job() -> bool:
+	var director := await _main(true)
+	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
+	director.begin(1908)
+	await physics_frames(3)
+	var started: Array[StringName] = []
+	var inks := _hero_inks(_scene.get(&"player") as Node)
+	check(not inks.is_empty(), "control: the hero's toon with its ink")
+	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
+	director.story().count_pass_now()
+	await seconds(0.6)
+	check_eq(started, [BeforeTheJob.ID] as Array[StringName], "§8яг.3 «Перед делом» on the first pass")
 	check_eq(_hero_inks(_scene.get(&"player") as Node), inks, "the hero's own toon and ink untouched by the scene's figure of him")
 	var cutscene := director.story().cutscene
 	check(cutscene != null and cutscene.is_running(), "§8н.10 a Cutscene plays it")
@@ -246,28 +296,13 @@ func test_the_first_victory_the_scene_before_the_job() -> bool:
 	Input.action_release(&"interact")
 	await seconds(0.3)
 	check(cutscene.skipped and not cutscene.is_running(), "§8н.10 held 1 s: skipped")
-	check_eq(MetaStore.breakthroughs(), 1, "§8н.12 the counter 1")
-	check_eq(_restarts.size(), 1, "then back to the shelter")
-	check(bool(StoryDirector.pending_summary.get("victory", false)), "with the run's summary")
-	# The second victory: no scene, the counter stays.
-	StoryDirector.pending_summary = {}
-	director = await _reload()
-	director.restart_requested.disconnect(_scene.restart)
-	director.restart_requested.connect(func(run_seed: int) -> void: _restarts.append(run_seed))
-	director.begin(1909)
-	await physics_frames(3)
-	started.clear()
-	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
-	director.call(&"_win_tier")
-	await seconds(DeathNoise.NOISE_SEC + 0.5)
-	check(started.is_empty(), "§8н.12 the second victory: no scene")
-	check_eq(MetaStore.breakthroughs(), 1, "§8н.12 the counter stays 1")
-	check_eq(_restarts.size(), 2, "the shelter and the summary")
+	check_eq(MetaStore.breakthroughs(), 1, "§8яг.1 breakthrough 1")
+	check_eq(_restarts.size(), 1, "§8яг.3 then back to the basement")
 	return true
 
 
-## Rules §8н.12: in the slice build after the scene its end card «Продолжение
-## следует», then the menu.
+## Rules §8н.15б with §8яг.5: in the slice build after the first pass's scene its
+## end card «Продолжение следует», then the menu.
 func test_the_slice_build_ends_with_its_card() -> bool:
 	StoryDirector.slice_build = true
 	StoryDirector.menu_scene = ""
@@ -275,16 +310,17 @@ func test_the_slice_build_ends_with_its_card() -> bool:
 	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
 	director.begin(1910)
 	await physics_frames(3)
-	director.call(&"_win_tier")
-	await seconds(DeathNoise.NOISE_SEC + 0.5)
+	director.core_fell.emit({})
+	await seconds(0.6)
 	var story := director.story()
 	Input.action_press(&"interact")
 	await seconds(1.2)
 	Input.action_release(&"interact")
 	await seconds(0.3)
-	check(story.end_card != null and story.end_card.is_open(), "§8н.12 the slice: «Продолжение следует» after the scene")
+	check(story.end_card != null and story.end_card.is_open(), "§8яг.5 the slice: «Продолжение следует» after the first pass")
 	if story.end_card != null:
 		check_eq(story.end_card.label.text, "Продолжение следует", "its words")
+	check_eq(MetaStore.breakthroughs(), 1, "breakthrough 1")
 	check_eq(_restarts.size(), 0, "no shelter after it: the menu")
 	StoryDirector.slice_build = OS.has_feature("slice")
 	StoryDirector.menu_scene = Boot.SCENE

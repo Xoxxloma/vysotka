@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="ForkliftBroken" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.0, 1.15)
+break_class = &"bearing"
+cover = true
+theme = &"store"
+size_class = &"medium"
+
+[node name="Forklift" type="Node3D" parent="."]
+position = Vector3(0, -0.015, 0)
+rotation = Vector3(0.04, 0, 0)
+script = ExtResource("2_item")
+prop = "forklift_broken"
+size = Vector3(3.0, 1.9, 1.06)

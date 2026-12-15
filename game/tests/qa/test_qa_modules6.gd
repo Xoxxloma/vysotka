@@ -15,7 +15,13 @@
 ## Read by name at run time; until the code holds `func tier_module`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const POOL: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
+## With rules 8yao (task 34) and game-developer's 05fd76f7 (the lead after QA's find: an elite's module and the
+## one before the climb drawn from the augments' actives, 8b.17): «Манекен» and «Четвёртое измерение» too.
+## Rules §8яу.19, 32 (task 50): the same actives' pool with «Гиперболоид», «Гарпун» and «Белый шум».
+const POOL: Array[StringName] = [
+	&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime",
+	&"rail", &"harpoon", &"white_noise",
+]
 var META_PATH: String = qa_meta_path("test")
 const QUIET := {
 	&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
@@ -45,8 +51,6 @@ func _drop_test_meta() -> void:
 
 ## 10: a module is one of the pool the drum and the hands do not hold.
 func test_an_elite_s_module_is_one_the_drum_does_not_hold() -> bool:
-	if not awaits_text("func tier_module", "rules 8a.10: the elites' modules"):
-		return true
 	await start_main(6501, QUIET.merged({&"drum/preset": 1.0}, true))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6501
@@ -56,10 +60,10 @@ func test_an_elite_s_module_is_one_the_drum_does_not_hold() -> bool:
 		seen[id] = true
 	var ids: Array = seen.keys()
 	ids.sort()
-	check(ids.all(func(id: StringName) -> bool: return POOL.has(id)), "§8a.10 only 3a's modules and the heartburst: %s" % [ids])
+	check(ids.all(func(id: StringName) -> bool: return POOL.has(id)), "§8a.10/§8яо/§8яу.19, 32 only 3a's modules, the heartburst and the actives of tasks 34 and 50: %s" % [ids])
 	for held: StringName in [&"wave", &"lunge", &"stun"]:
 		check(not seen.has(held), "§8a.10 not the %s, in the drum of step 1" % held)
-	for wanted: StringName in [&"chain", &"arson", &"casing", &"heartburst"]:
+	for wanted: StringName in [&"chain", &"arson", &"casing", &"heartburst", &"rail", &"harpoon"]:
 		check(seen.has(wanted), "§8a.10 the %s comes, the drum lacking it: %s" % [wanted, ids])
 	await finish()
 	return true
@@ -67,8 +71,6 @@ func test_an_elite_s_module_is_one_the_drum_does_not_hold() -> bool:
 
 ## 14: the scrap is kept between launches (its own file in the test).
 func test_the_scrap_is_kept_between_launches() -> bool:
-	if not awaits_text("func add_scrap", "rules 8a.14: the scrap between launches"):
-		return true
 	_use_test_meta()
 	var meta := _meta()
 	var before := float(meta.call(&"scrap"))

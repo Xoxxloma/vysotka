@@ -29,6 +29,16 @@ const JITTER_DEG := 7.0
 const SEED := 1952
 ## A column of the hall reaches this high (the walls' height).
 const PILLAR_HEIGHT := 3.0
+## Task 27, §5: the column's plinth, chamfer, neck and cornice (m), the plinth's shade.
+const COLUMN_PLINTH_OUT := 0.15
+const COLUMN_PLINTH_HIGH := 0.45
+const COLUMN_CHAMFER := 0.12
+const COLUMN_NECK_OUT := 0.06
+const COLUMN_NECK_HIGH := 0.12
+const COLUMN_CORNICE_OUT := 0.14
+const COLUMN_CORNICE_HIGH := 0.22
+const COLUMN_PLINTH_SHADE := Color(0.62, 0.62, 0.64)
+static var _plinths: Dictionary = {}
 ## Task 6, the mains of the technical floor: painted pipe, its insulation, the
 ## steel of the supports and flanges (no signal colour), a support every this
 ## many metres, a flange every this many.
@@ -73,10 +83,6 @@ const THINGS_PREFIX := "props:"
 ## Task 5: an obstacle of kind "kit:<name>" is the kit `name` (Kit, game/rooms/kits).
 const KIT_PREFIX := "kit:"
 const THINGS_JITTER := 9.0
-## The scaffolding: poles this thick, planks at these heights.
-const SCAFFOLD_POLE := 0.07
-const SCAFFOLD_DECKS: Array[float] = [1.2, 2.4]
-const COLOR_SCAFFOLD := Color(0.42, 0.4, 0.37)
 const COLOR_PLANK := Color(0.45, 0.4, 0.33)
 ## A gas cylinder this near a row puts its stove next to it.
 const GAS_BY_ROW := 1.0
@@ -178,7 +184,7 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
 			if kind == PlaceRooms.SCAFFOLD:
-				placed += _scaffold(holder, rect)
+				placed += ScaffoldLook.build(holder, rect, index)
 			else:
 				# §8г.1: grown as its rect, its height too.
 				placed += _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height * layout.obstacle_scale(index), index)
@@ -187,7 +193,9 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			# Task 5, the author: a block of the flats is the flats in a cut.
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
-			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]))
+			# §8с.13: on tier 2 the cut is the store's bays.
+			# Task 31.9: in tier 2's classic order its bays kept (plaster, whole walls).
+			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), String(layout.id).begins_with(RoomTemplates.T2_PREFIX), ClassicHall.on(layout))
 			continue
 		if kind == PlaceRooms.MAINS:
 			# Task 6: the mains of the heating on their supports (the technical floor).
@@ -200,11 +208,25 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			# duct of a chamber - cut low, the slab of the concrete on top.
 			placed += _duct_wall(holder, body, rect, RoomLook.wall_material_of(layout))
 			continue
-		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
-			# A column of the walls' concrete (or the corridor's wall): the grey box painted, up to the ceiling.
+		if kind == MeatProxies.KIND:
+			# Task 28 §5: a meat proxy - its figure, no box.
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			placed += MeatProxies.build(holder, layout, index)
+			continue
+		if kind == RoomTemplates.PILLAR:
+			# Task 30.13: the classic hall's white marble column (ClassicHall).
+			if ClassicHall.on(layout):
+				placed += ClassicHall.column(holder, body, rect)
+				continue
+			# Task 27, §5: a column of the house - plinth, chamfered shaft, cornice.
+			placed += _column(holder, body, rect, RoomLook.wall_material_of(layout))
+			continue
+		if kind == CorridorTemplate.WALL:
+			# The corridor's wall: the grey box painted, up to the ceiling.
 			# The corridor's walls cast no shadow of the moon: one 3 m high
 			# darkened half the corridor (the lead, after 89cdedc).
-			placed += _pillar(holder, body, rect, kind != CorridorTemplate.WALL, RoomLook.wall_material_of(layout))
+			placed += _pillar(holder, body, rect, false, RoomLook.wall_material_of(layout))
 			if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
 				# A block of the flats, not a wall: its top is the dark of a roof,
 				# not stripes of the wall's picture (the lead, after 7da7ea0).
@@ -302,6 +324,95 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = tr
 	top.position = Vector3(rect.get_center().x, below + cap.size.y * 0.5, rect.get_center().y)
 	holder.add_child(top)
 	return 1
+
+
+## Task 27, §5 (the author's bugs/1_columns.png: bare dark bars of every size; the
+## walls beside them the model): a column of the Stalin house in the walls' own
+## language, up to the walls' top (Arena.WALL_HEIGHT) - a plinth COLUMN_PLINTH_OUT
+## wider each side, COLUMN_PLINTH_HIGH high, the walls' dark lower panel darker
+## still; the square shaft (the obstacle's rect - its body is the collision) with
+## its edges chamfered by COLUMN_CHAMFER, the walls' plaster and brick; a neck and
+## a cornice on top. Its body's own box hidden. Returns 1.
+static func _column(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMaterial3D = null) -> int:
+	if paint == null:
+		paint = RoomLook.wall_material()
+	for node in body.find_children("*", "MeshInstance3D", false, false):
+		(node as MeshInstance3D).visible = false
+	var top := Arena.WALL_HEIGHT
+	var centre := rect.get_center()
+	var column := Node3D.new()
+	column.name = "Column"
+	column.position = Vector3(centre.x, 0.0, centre.y)
+	holder.add_child(column)
+	var plinth_size := rect.size + Vector2.ONE * COLUMN_PLINTH_OUT * 2.0
+	# (Its base: no junk's plinth, §8g.3, under that name.)
+	column.add_child(_column_box("Base", plinth_size, 0.0, COLUMN_PLINTH_HIGH, _plinth_paint(paint)))
+	var shaft := MeshInstance3D.new()
+	shaft.name = "Shaft"
+	shaft.mesh = _chamfered_prism(rect.size, COLUMN_CHAMFER, COLUMN_PLINTH_HIGH, top - COLUMN_CORNICE_HIGH - COLUMN_NECK_HIGH)
+	shaft.material_override = paint
+	column.add_child(shaft)
+	var neck_size := rect.size + Vector2.ONE * COLUMN_NECK_OUT * 2.0
+	column.add_child(_column_box("Neck", neck_size, top - COLUMN_CORNICE_HIGH - COLUMN_NECK_HIGH, top - COLUMN_CORNICE_HIGH, paint))
+	var cornice_size := rect.size + Vector2.ONE * COLUMN_CORNICE_OUT * 2.0
+	column.add_child(_column_box("Cornice", cornice_size, top - COLUMN_CORNICE_HIGH, top, paint))
+	# §8як.11: what is behind it shows through (its pixels marked: SeeThrough).
+	SeeThrough.mark_column(column)
+	return 1
+
+
+static func _column_box(name: String, size: Vector2, from_y: float, to_y: float, paint: StandardMaterial3D) -> MeshInstance3D:
+	var box := BoxMesh.new()
+	box.size = Vector3(size.x, to_y - from_y, size.y)
+	var mesh := MeshInstance3D.new()
+	mesh.name = name
+	mesh.mesh = box
+	mesh.material_override = paint
+	mesh.position = Vector3(0.0, (from_y + to_y) * 0.5, 0.0)
+	return mesh
+
+
+## A square prism `size` (flat x, z) round its middle with its four edges cut by
+## `chamfer`, from `from_y` to `to_y`, its top closed (front faces clockwise).
+static func _chamfered_prism(size: Vector2, chamfer: float, from_y: float, to_y: float) -> ArrayMesh:
+	var hx := size.x * 0.5
+	var hz := size.y * 0.5
+	var c := minf(chamfer, minf(hx, hz) * 0.5)
+	var ring: Array[Vector2] = [
+		Vector2(-hx + c, -hz), Vector2(hx - c, -hz), Vector2(hx, -hz + c), Vector2(hx, hz - c),
+		Vector2(hx - c, hz), Vector2(-hx + c, hz), Vector2(-hx, hz - c), Vector2(-hx, -hz + c),
+	]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in ring.size():
+		var a := ring[i]
+		var b := ring[(i + 1) % ring.size()]
+		var along := b - a
+		tool.set_normal(Vector3(along.y, 0.0, -along.x).normalized())
+		var a_low := Vector3(a.x, from_y, a.y)
+		var a_high := Vector3(a.x, to_y, a.y)
+		var b_low := Vector3(b.x, from_y, b.y)
+		var b_high := Vector3(b.x, to_y, b.y)
+		for corner: Vector3 in [b_high, a_high, a_low, b_high, a_low, b_low]:
+			tool.add_vertex(corner)
+	tool.set_normal(Vector3.UP)
+	for i in ring.size():
+		var a := ring[i]
+		var b := ring[(i + 1) % ring.size()]
+		for corner: Vector3 in [Vector3(0.0, to_y, 0.0), Vector3(a.x, to_y, a.y), Vector3(b.x, to_y, b.y)]:
+			tool.add_vertex(corner)
+	return tool.commit()
+
+
+## The walls' material darker (the plinth: the walls' dark lower panel); made once.
+static func _plinth_paint(paint: StandardMaterial3D) -> StandardMaterial3D:
+	if paint == null:
+		return null
+	if not _plinths.has(paint):
+		var copy := paint.duplicate() as StandardMaterial3D
+		copy.albedo_color = paint.albedo_color * COLUMN_PLINTH_SHADE
+		_plinths[paint] = copy
+	return _plinths[paint]
 
 
 ## How high the ducts' masses are cut now (MASS_HEIGHT; the next room reads it).
@@ -516,51 +627,6 @@ static func _stage(rect: Rect2, height: float) -> MeshInstance3D:
 	stage.mesh = slab
 	stage.position = Vector3(rect.get_center().x, height * 0.5, rect.get_center().y)
 	return stage
-
-
-## The scaffolding of the brigade: poles at its corners and every 2 m, planks
-## at SCAFFOLD_DECKS, a diagonal brace. Returns 1.
-static func _scaffold(holder: Node3D, rect: Rect2) -> int:
-	var pole_material := StandardMaterial3D.new()
-	pole_material.albedo_color = COLOR_SCAFFOLD
-	pole_material.metallic = 0.5
-	pole_material.roughness = 0.5
-	var plank_material := StandardMaterial3D.new()
-	plank_material.albedo_color = COLOR_PLANK
-	plank_material.roughness = 0.9
-	var top := SCAFFOLD_DECKS[SCAFFOLD_DECKS.size() - 1] + 0.9
-	var bays := maxi(1, roundi(rect.size.x / 2.0))
-	for i in bays + 1:
-		var x := rect.position.x + rect.size.x * float(i) / bays
-		for y: float in [rect.position.y + 0.1, rect.end.y - 0.1]:
-			var pole := CylinderMesh.new()
-			pole.top_radius = SCAFFOLD_POLE
-			pole.bottom_radius = SCAFFOLD_POLE
-			pole.height = top
-			pole.material = pole_material
-			var mesh := MeshInstance3D.new()
-			mesh.mesh = pole
-			mesh.position = Vector3(x, top * 0.5, y)
-			holder.add_child(mesh)
-	for height in SCAFFOLD_DECKS:
-		var plank := BoxMesh.new()
-		plank.size = Vector3(rect.size.x, 0.05, rect.size.y - 0.1)
-		plank.material = plank_material
-		var deck := MeshInstance3D.new()
-		deck.mesh = plank
-		deck.position = Vector3(rect.get_center().x, height, rect.get_center().y)
-		holder.add_child(deck)
-	var brace := CylinderMesh.new()
-	brace.top_radius = SCAFFOLD_POLE * 0.7
-	brace.bottom_radius = SCAFFOLD_POLE * 0.7
-	brace.height = Vector2(rect.size.x, SCAFFOLD_DECKS[0]).length()
-	brace.material = pole_material
-	var diagonal := MeshInstance3D.new()
-	diagonal.mesh = brace
-	diagonal.position = Vector3(rect.get_center().x, SCAFFOLD_DECKS[0] * 0.5, rect.end.y - 0.1)
-	diagonal.rotation.z = atan2(rect.size.x, SCAFFOLD_DECKS[0])
-	holder.add_child(diagonal)
-	return 1
 
 
 ## The dark flat top of a block of the flats, over its column.

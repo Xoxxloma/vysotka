@@ -13,8 +13,10 @@ extends TestCase
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
+## The plan 26 A1 sheet (the critic, the lead): the engineer's talk_one_hand
+## left out - his right forearm swells into a lump at its 56th frame.
 const CLIPS := {
-	&"teacher": [5, 2], &"engineer": [5, 2], &"doctor": [5, 2],
+	&"teacher": [5, 2], &"engineer": [5, 1], &"doctor": [5, 2],
 }
 
 const SOURCE := &"test_ally_figure"
@@ -508,7 +510,8 @@ func test_each_in_the_warm_pool_of_its_lamp() -> bool:
 			check(light.light_energy > 0.0, "%s %s: on" % [who, light.name])
 			check(colour.r >= colour.g and colour.g >= colour.b and colour.g / colour.r >= 0.6 and colour.g / colour.r <= 0.8 and colour.b / colour.r >= 0.28 and colour.b / colour.r <= 0.58, "%s %s: about 2700 K: %s" % [who, light.name, colour])
 		energies[who] = [pool.light_energy, glow.light_energy]
-		var figures_layer := 1 << (CharacterVisual.CHARACTER_LAYER - 1)
+		# The figures' layers (the characters' and, §8яе.3, the Host's copies').
+		var figures_layer := RoomLook.FIGURES_ONLY
 		check(pool.light_cull_mask & figures_layer == 0 and pool.light_cull_mask & 1 != 0, "%s: the pool on the floor and the things" % who)
 		check_eq(glow.light_cull_mask, figures_layer, "%s: the glow on the figures" % who)
 		check(bulb.is_visible_in_tree() and bulb.global_position.distance_to(pool.global_position) < 0.15, "%s: the bulb seen by its light" % who)

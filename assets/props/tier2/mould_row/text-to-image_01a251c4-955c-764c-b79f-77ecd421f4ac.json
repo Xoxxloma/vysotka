@@ -1,0 +1,16 @@
+{
+  "id": "01a251c4-955c-764c-b79f-77ecd421f4ac",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A stack of grey steel casting flasks with handles, sand and soot on them, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668167819,
+  "started_at": 1796668167834,
+  "finished_at": 1796668187961,
+  "expires_at": 1796927387961,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c4-955c-764c-b79f-77ecd421f4ac_0.png?Expires=1796927387&Signature=I6SrvBN2RYihPecKN~MygZ4hISl8gvng~PGv7QYjF2a0CZEZVdTEk7wuU3h87JDXWqej53fxskTGb~OubV~Wrur2wEtdwB4bNxMzyIN1L2hT6oOvOzHyOJRCqsrQS3YuIZadasjS2tnchY4RDphjGT9iyhCHTwkQzMau4JPdH7FWNpHu-6Xg~K0HasoJUP~QB7CK5-8hyC5QYUg7Z2Wf3zlBItzik~GOQ6lkNUp5jRZl49iEAEUzinI5rMMza9laIdoQEsrQDpk4qd8Bw0AKWGYDs92vPwlk-YR72w7XPILfZFMe6Fg4ZCPUFYwzqaXB5x0cX8WQF~Q7KWGzMrgFYg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

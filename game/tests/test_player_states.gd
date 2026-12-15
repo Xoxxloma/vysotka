@@ -11,6 +11,11 @@ var _stuns: Array[float] = []
 var _casings: Array[int] = []
 
 
+func pinned() -> Dictionary:
+	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	return OLD_HERO
+
+
 func _spawn(at: Vector3 = Vector3.ZERO) -> Player:
 	Tuning.remove_modifiers(&"test")
 	for action in ACTIONS:
@@ -198,7 +203,7 @@ func test_true_damage_goes_past_the_casing() -> bool:
 	var player := _spawn()
 	await physics_frames(2)
 	player.set_casing(2)
-	var shock := HitInfo.make(10.0, HitInfo.KIND_GLITCH)
+	var shock := HitInfo.make(10.0, HitInfo.KIND_AREA)
 	shock.true_damage = true
 	shock.non_lethal = true
 	check(player.hurtbox.take_hit(shock), "the shock of a glitch lands")
@@ -254,7 +259,8 @@ func test_launch_flies_the_distance_and_stops() -> bool:
 	await physics_frames(1)
 	check(not player.health.invulnerable, "the i-frames end with the flight")
 	check_eq(player.collision_layer, Layers.PLAYER_BODY, "the body is back on its layer")
-	check_eq(player.collision_mask, Layers.WORLD | Layers.ENEMY_BODY | Layers.RAIL, "and its mask")
+	# Rules §8ф.2 (task 21): the roof's edge holds him always - on his body's mask.
+	check_eq(player.collision_mask, Layers.WORLD | Layers.ENEMY_BODY | Layers.RAIL | Layers.EDGE, "and its mask")
 	_done()
 	return true
 

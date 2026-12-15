@@ -38,6 +38,15 @@ const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
 ## Rules 8d.21 (task 13, R-68): the code's defaults of the drum's loop the acceptance
 ## written before runs without - the grab on, the bonus of psychosis 0.5.
 const LEGACY_8D: Dictionary[StringName, float] = {&"grab/enabled": 1.0, &"psychosis/bonus_max": 0.5}
+## Rules 8ya-a.1-5 (task 22, D-073): the psychosis with its floor by default - no base from the
+## modules, rests and bosses down to the floor (a clean shot +3 before §8яу.7, task 50: none now). The acceptance written before runs on
+## the old model whole (game-developer: psychosis/floor_mode 0 - rest_share, breakdown_after, the
+## last boss's nought) and the old base 3 / 8 (its own knobs, 0 at any floor_mode); the tests of
+## 8ya-a name them. Pinned once the code has the floor's knob.
+const LEGACY_22: Dictionary[StringName, float] = {
+	&"psychosis/floor_mode": 0.0, &"psychosis/base_normal": 3.0, &"psychosis/base_handmade": 8.0,
+}
+const PSY_22 := "&\"psychosis/floor_mode\":"
 ## Rules 8zh.4 (task 14): the brute's size as the acceptance before it measured him.
 const LEGACY_14: Dictionary[StringName, float] = {&"brute/scale": 1.0, &"elite/brute_scale": 1.2}
 const BRUTE_14 := "&\"elite/brute_scale\":"
@@ -67,11 +76,10 @@ const MOVES: Dictionary[StringName, Vector3] = {
 const RULES: Dictionary[StringName, float] = {
 	&"drum/cooldown": 10.0,
 	&"drum/misfire_per_strong": 0.1,
+	## 3 and 8 before 8ya-a.1 (task 22): 0 with the floor (test_qa_numbers reads RULES_22).
 	&"psychosis/base_normal": 3.0,
 	&"psychosis/base_handmade": 8.0,
-	&"psychosis/per_glitch": 12.0,
-	&"psychosis/black_recharge_low": 30.0,
-	&"psychosis/black_recharge_high": 8.0,
+	## §8яу.1 (task 50): no cursed chamber - psychosis/per_glitch and black_recharge_low/high gone.
 	&"psychosis/glitch_mid": 40.0,
 	&"psychosis/glitch_high": 70.0,
 	## Rules 8d.21 and the Numbers table (task 13, fed4dcc): 0 by default (0.5 the old
@@ -84,7 +92,7 @@ const RULES: Dictionary[StringName, float] = {
 	&"drum/peek": 0.0,
 	&"drum/mode": 0.0,
 	&"drum/enabled": 1.0,
-	&"player/max_hp": 100.0,
+	&"player/max_hp": 120.0,  # 100 before task 32 T1 (the author's balance, §8в.15)
 	&"player/speed": 7.0,
 	## Rules 1.2 as 8g.13 (task 12, 78ea5df) changed it: 3.5 m in 0.2 s (was 22 and 0.16).
 	&"player/dash_speed": 17.5,
@@ -125,12 +133,8 @@ const RULES: Dictionary[StringName, float] = {
 	&"enemy/knockback_friction": 30.0,
 	&"drum/spin_cooldown": 3.0,
 	&"psychosis/start_accumulated": 0.0,
-	&"glitch/blind_sec": 1.0,
-	&"glitch/shock_damage": 10.0,
-	&"glitch/shock_stun": 0.5,
-	&"glitch/enrage_sec": 5.0,
-	&"glitch/enrage_speed": 1.5,
-	&"glitch/enrage_recovery": 0.6,
+	## §8яу.1: no blindness after the cursed shot (glitch/blind_sec gone).
+	## §8яу.1 (task 50): the glitches' shock and rage gone with them (glitch/shock_*, glitch/enrage_*).
 	&"creep/hp": 30.0,
 	&"creep/speed": 6.6,
 	&"creep/damage": 8.0,
@@ -151,15 +155,11 @@ const RULES: Dictionary[StringName, float] = {
 	&"brute/slam_radius": 3.2,
 	&"brute/recovery": 0.8,
 	&"brute/knockback_scale": 0.25,
-	# The healer of D-039 (rules 7): the beam.
+	# The healer of D-039 (rules 7); its beam replaced by an aura (§8як.18, test_qa_aura28).
 	&"support/hp": 35.0,
 	&"support/speed": 4.9,
 	&"support/keep_min": 6.0,
 	&"support/keep_max": 9.0,
-	&"support/beam_heal": 10.0,
-	&"support/beam_range": 8.0,
-	&"support/beam_cooldown": 1.5,
-	&"support/interrupt_stun": 0.5,
 	&"elite/hp_scale": 2.0,
 	## Rules 7 as task 6 changed it (D-043): x1.2 (was 1.15).
 	&"elite/size_scale": 1.2,
@@ -192,7 +192,7 @@ const RULES: Dictionary[StringName, float] = {
 	&"mod/heartburst_radius": 7.0,
 	&"mod/heartburst_damage": 60.0,
 	&"mod/heartburst_knockback": 16.0,
-	&"mod/heartburst_psychosis": 10.0,
+	## §8яу.3 (task 50): «Синтез» overclocked always - its +10 is psychosis/overclock_shot's (mod/heartburst_psychosis gone).
 	&"mod/rage_sec": 5.0,
 	&"mod/rage_scale": 2.0,
 	&"mod/rage_psychosis": 6.0,
@@ -264,7 +264,8 @@ var director: RunDirector
 var waves: WaveDirector
 var drum: DrumController
 var effects: ModuleEffects
-var glitches: Glitches
+## The drum's glitches (§6): none since §8яу.1 (task 50) - a Node, so this base compiles without the class.
+var glitches: Node
 var arena: Arena
 var overlay: RunOverlay
 var clock: GameClock
@@ -288,7 +289,6 @@ var throw_hits: Array = []
 var doors_taken: PackedStringArray = []
 var healed: PackedFloat64Array = []
 var resolved: PackedStringArray = []
-var blinds: PackedFloat64Array = []
 var elites_spawned: Array = []
 
 var _base_saved: Dictionary[StringName, float] = {}
@@ -321,6 +321,7 @@ var legacy_perks := false
 ## Starts res://main.tscn with `run_seed`; `knobs` are set before it is built.
 func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	release_all()
+	keyboard_device()
 	var first_scene := not _snapshot_taken
 	if first_scene:
 		_snapshot_taken = true
@@ -390,6 +391,12 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 		for key: StringName in LEGACY_14:
 			if not knobs.has(key):
 				_legacy_base(key, LEGACY_14[key])
+	# Rules 8ya-a (task 22, D-073): the psychosis's floor the code's default; the acceptance
+	# written before keeps the old model and base (LEGACY_22). Base values, as LEGACY_8D.
+	if not code_defaults and code_holds(PSY_22):
+		for key: StringName in LEGACY_22:
+			if not knobs.has(key):
+				_legacy_base(key, LEGACY_22[key])
 	for key: StringName in knobs:
 		knob(key, knobs[key])
 	var main_script: GDScript = load("res://main.gd")
@@ -436,6 +443,10 @@ static func _code_default(key: StringName) -> float:
 		return Grab.TUNING[key]
 	if Psychosis.DEFAULTS.has(key):
 		return Psychosis.DEFAULTS[key]
+	# Rules 8ya-a (task 22): the floor's knobs (psychosis/floor_mode 1) - without this a key
+	# nobody had read came back as 0 and stayed so for the tests after (game-developer's find).
+	if PsychosisLoop.TUNING.has(key):
+		return PsychosisLoop.TUNING[key]
 	if DrumController.TUNING.has(key):
 		return DrumController.TUNING[key]
 	# The enemies' tables (the brute's scale, the elites'): read by name.
@@ -446,9 +457,19 @@ static func _code_default(key: StringName) -> float:
 	return 0.0
 
 
+## Rules 8n.15b, 8e.3: the hints follow the last input's device (Settings.last_device). A test
+## that sends a gamepad's events leaves it «gamepad» for every test after it (game-developer's
+## find: test_resident_events -> test_ui_overlay); each scene starts and ends on the keyboard.
+func keyboard_device() -> void:
+	var settings := tree.root.get_node_or_null(^"Settings")
+	if settings != null and &"last_device" in settings:
+		settings.set(&"last_device", &"keyboard")
+
+
 ## Ends a test: input released, the scene freed, knobs and the pause and time put back.
 func finish() -> void:
 	release_all()
+	keyboard_device()
 	_unlisten()
 	tree.paused = false
 	if is_instance_valid(main):
@@ -570,11 +591,23 @@ func place_player(at: Vector3) -> void:
 
 ## Ticks until `seconds` of game time have passed.
 func game_seconds(seconds: float) -> void:
-	var until := clock.now + seconds - 0.0001
+	var left := seconds - 0.0001
 	var guard := 0
-	while clock.now < until and guard < 100000:
+	while left > 0.0 and guard < 100000:
+		var was := clock.now
 		await physics_frames(1)
+		left -= wait_step(was)
 		guard += 1
+
+
+## What a frame of a wait counts, from the clock's reading `was` before it: the clock's step - or, while the
+## game is paused (a screen up: an event's choice, a cutscene, the comic, the ending; its clock stands), a
+## frame's TICK, the screen's own time. Before 6a2902a such a wait ran to its guard (100000 frames: passed
+## through the pause silently); 6a2902a failed it at its first frame (game-developer's chunk 1: ending21,
+## event_swaps30, intro27).
+func wait_step(was: float) -> float:
+	var step := clock.now - was
+	return step if step > 0.0 else (TICK if tree.paused else 0.0)
 
 
 # --- enemies -----------------------------------------------------------------------
@@ -613,12 +646,14 @@ func kill(enemy: Node3D, kind: StringName = HitInfo.KIND_MELEE) -> void:
 ## Kills everything of the room that is past its spawn mark, wave after wave,
 ## until the room is no longer fought.
 func clear_room(max_sec: float = 30.0) -> void:
-	var until := clock.now + max_sec
-	while director.state == RunDirector.State.FIGHT and clock.now < until:
+	var left := max_sec
+	while director.state == RunDirector.State.FIGHT and left > 0.0:
 		for enemy in waves.get_enemies():
 			if is_instance_valid(enemy) and enemy is Enemy and (enemy as Enemy).is_active():
 				kill(enemy)
+		var was := clock.now
 		await physics_frames(1)
+		left -= wait_step(was)
 	if director.state == RunDirector.State.FIGHT:
 		failures.append("QA harness: the room %s was not cleared in %s s" % [room_label(), max_sec])
 
@@ -651,9 +686,11 @@ func walk_through(kind: StringName, limit: float = 2.0) -> bool:
 	var taken_before := doors_taken.size()
 	var action := move_action(-inward)
 	hold(action)
-	var until := clock.now + limit
-	while doors_taken.size() == taken_before and clock.now < until:
+	var left := limit
+	while doors_taken.size() == taken_before and left > 0.0:
+		var was := clock.now
 		await physics_frames(1)
+		left -= wait_step(was)
 	release(action)
 	# The next room is built a moment later (deferred).
 	await physics_frames(3)
@@ -758,6 +795,14 @@ const DEFAULT_KEYS := {
 
 func code_mentions(key: String) -> bool:
 	return code_holds("&\"%s\":" % key)
+
+
+## A knob's value as the game has it, NAN while the game has not read the key - never registering it:
+## Tuning.f(key, fallback) on a key nobody read makes the fallback its default for the whole run
+## (game-developer2, task 31: a test's Tuning.f(&"t2boss/speed", -1.0) before the Brigade read it ran the
+## Brigade at 0.05).
+static func game_knob(key: StringName) -> float:
+	return Tuning.f(key, 0.0) if Tuning.has_key(key) else NAN
 
 
 ## Rules 8н.13 (task 19): a constant of the game's interface as the screen shows it - a key
@@ -940,7 +985,6 @@ func _listen() -> void:
 	doors_taken = PackedStringArray()
 	healed = PackedFloat64Array()
 	resolved = PackedStringArray()
-	blinds = PackedFloat64Array()
 	elites_spawned = []
 	if _listening:
 		return
@@ -959,7 +1003,6 @@ func _listen() -> void:
 	Events.door_taken.connect(_on_door_taken)
 	Events.player_healed.connect(_on_healed)
 	Events.module_resolved.connect(_on_resolved)
-	Events.blind_requested.connect(_on_blind)
 	Events.elite_spawned.connect(_on_elite)
 
 
@@ -981,7 +1024,6 @@ func _unlisten() -> void:
 	Events.door_taken.disconnect(_on_door_taken)
 	Events.player_healed.disconnect(_on_healed)
 	Events.module_resolved.disconnect(_on_resolved)
-	Events.blind_requested.disconnect(_on_blind)
 	Events.elite_spawned.disconnect(_on_elite)
 
 
@@ -1019,7 +1061,8 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 
 
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
-	deaths.append({"enemy": enemy, "kind": hit.kind, "tag": hit.tag, "t": _now()})
+	# "id": who died, still readable once it is freed (two freed objects compare equal - task 31's queue test).
+	deaths.append({"enemy": enemy, "id": enemy.get_instance_id() if is_instance_valid(enemy) else 0, "kind": hit.kind, "tag": hit.tag, "t": _now()})
 
 
 func _on_enemy_fell(enemy: Node3D, _at: Vector3) -> void:
@@ -1048,10 +1091,6 @@ func _on_healed(amount: float) -> void:
 
 func _on_resolved(id: StringName, action: StringName, chamber: int) -> void:
 	resolved.append("%s:%s:%d" % [id, action, chamber])
-
-
-func _on_blind(seconds: float) -> void:
-	blinds.append(seconds)
 
 
 func _on_elite(enemy: Node3D) -> void:

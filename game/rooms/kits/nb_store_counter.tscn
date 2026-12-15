@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbStoreCounter" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.8, 0.72)
+break_class = &"bearing"
+
+[node name="Counter" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "store_counter"
+size = Vector3(2.8, 1.107, 0.72)
+
+[node name="Cassette" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 0.819, 0.0)
+prop = "pickup_cassette"
+size = Vector3(0.24, 0.1, 0.18)
+break_class = &"small"

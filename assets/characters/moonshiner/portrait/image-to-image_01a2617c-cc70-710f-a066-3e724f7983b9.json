@@ -1,0 +1,16 @@
+{
+  "id": "01a2617c-cc70-710f-a066-3e724f7983b9",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the character: keep this exact character design unchanged - face, hair, clothes, implants and colors. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. The character is an old moonshiner from a communal kitchen. He is bald on the top of his head, with only a thin fringe of white hair at the sides and back, a short white beard, a round mechanical eye implant over one eye, a dirty sleeveless undershirt and a brown apron. Expression: sly, knowing half-smile. Make a portrait: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Lighting: warm light from an incandescent lamp to one side, soft warm glow on the face, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters. No lamp in the frame.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931900821,
+  "started_at": 1796931901198,
+  "finished_at": 1796931919554,
+  "expires_at": 1797191119554,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617c-cc70-710f-a066-3e724f7983b9_0.png?Expires=1797191119&Signature=TE7SHvbTgye9gi9XcZdxNEgt5igvqAhM6cejRNOR6SFm3Hz8Rl1GHsRlX-exwnf1~w8SmeZbSV0IZ9clVtoCnwTRQBxyMu4bt6t2cRbYZEcoxBG7OQ11UqPQYkdfBdjsbdBN~ioN2v7B5tHvYvjFfMD1DW0tOptUr8DLSGy7pP4Ca2wsSmoXHumLMknd6y4njwpSWBdDQQ4XNk-WXwQMbTFLYWJwcZeBadj52bkhr8tJDe352OvncodgackeMjW1c8Nrv8hrfm7jMCpj~dmjMuShuhgfJLMsBr4-T-QNsSeL-LvyqSwUbidAiWSCbGJ3GopxMaqAtEQInjg9WwLm-g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

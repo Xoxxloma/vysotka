@@ -52,8 +52,6 @@ func _ahead(distance: float, degrees: float = 0.0) -> Vector3:
 
 ## 7: their health and the kamikaze's walk.
 func test_their_numbers() -> bool:
-	if not awaits("jumper/hp", "rules 7: the jumper and the kamikaze"):
-		return true
 	await _setup(10701)
 	var jumper := await _special(JUMPER, _ahead(8.0), false)
 	# It walks behind the pack: a pack of creeps going at the hero ahead of it.
@@ -78,8 +76,6 @@ func test_their_numbers() -> bool:
 ## the whole time; the jumper lands where the aim stood; the hero in it takes 15, a
 ## creep in it nothing; stuck 1.0 s; a stun and a push in the flight change nothing.
 func test_the_jumper_leaps_aims_lands_and_sticks() -> bool:
-	if not awaits("jumper/hp", "rules 7: the jumper's leap"):
-		return true
 	await _setup(10702)
 	var jumper := await _special(JUMPER, _ahead(8.0), true)
 	var by := await _special("res://enemies/creep.tscn", HERO + Vector3.BACK * 0.9, false)
@@ -139,8 +135,6 @@ func test_the_jumper_leaps_aims_lands_and_sticks() -> bool:
 
 ## 7: stuck, a series of the fists (10 + 10 + 15 = 35) kills it.
 func test_a_series_kills_the_stuck_jumper() -> bool:
-	if not awaits("jumper/hp", "rules 7: the jumper's window"):
-		return true
 	await _setup(10703, {&"jumper/stuck": 3.0})
 	var jumper := await _special(JUMPER, _ahead(8.0), true)
 	var until := clock.now + 10.0
@@ -161,8 +155,6 @@ func test_a_series_kills_the_stuck_jumper() -> bool:
 ## 7, 40cb438: the fuse - lit when the hero comes within 2.5 m, standing, 1.2 s,
 ## then the blast: 30 to the hero and to a creep 3 m off, nothing at 4 m, 14 m/s.
 func test_the_kamikaze_lights_stands_and_blows() -> bool:
-	if not awaits("jumper/hp", "rules 7: the kamikaze's fuse"):
-		return true
 	await _setup(10704)
 	var kamikaze := await _special(KAMIKAZE, _ahead(6.0), true)
 	var near := await _special("res://enemies/creep.tscn", _ahead(6.0) + Vector3.BACK * 3.0, false)
@@ -213,8 +205,6 @@ func test_the_kamikaze_lights_stands_and_blows() -> bool:
 ## 7, 40cb438: any damage lights it; killed lit - the blast at once; the blast's
 ## kills are «area»; knocked into the shaft - no blast.
 func test_the_kamikaze_damage_death_and_the_shaft() -> bool:
-	if not awaits("jumper/hp", "rules 7: the kamikaze's death"):
-		return true
 	await _setup(10705, {&"creep/hp": 20.0})
 	var kamikaze := await _special(KAMIKAZE, _ahead(8.0), false)
 	var victim := await _special("res://enemies/creep.tscn", _ahead(8.0) + Vector3.BACK * 2.0, false)
@@ -253,8 +243,6 @@ func test_the_kamikaze_damage_death_and_the_shaft() -> bool:
 ## both kinds, never two kamikazes; none before the middle, in a skirmish or an elite
 ## room, none with the knob 0.
 func test_the_late_specials_draw() -> bool:
-	if not awaits("jumper/hp", "rules 8c.15: the late specials"):
-		return true
 	await _setup(10707, {&"tier/late_specials": 1.0})
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 10707
@@ -277,6 +265,102 @@ func test_the_late_specials_draw() -> bool:
 	return true
 
 
+## Rules 8як.17 (3544a65; the author: «хилера и прыгуна я практически не видел»; game-developer-3's
+## TierPlan.role_shares): each rare role its share of the tier's fighting rooms, in creeps' places -
+##   - the healer from the 3rd fighting room in every second one, in the second half in every one; in such
+##     a room at least one, at most roles/healer_per_wave a wave (how many a wave the author decides);
+##   - the jumper from the 2nd in every second one, 1-2 a room, one a wave from the second wave (both in
+##     the last when there are fewer);
+##   - the kamikaze in the second half in every third, 1, in the last wave;
+##   - nowhere else (elites apart: the room's elite as before).
+## The fighting rooms numbered in a walk (skirmish, fight, horde, elite; the first 1) - checked against
+## the director's room_info «ordinal» when it gives one.
+const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
+
+
+## The shares alone: tier/late_specials 0 (1 the default since task 32 T1, §8в.15 - its 1-2 on top in the second
+## half are R-52's own case, not the shares').
+func _walk_the_shares() -> bool:
+	await start_main(10709, {
+		&"run/structure": 1.0, &"tier/late_specials": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+		&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"jumper/damage": 0.0, &"kamikaze/blast_damage": 0.0,
+	})
+	no_hit_stop()
+	var ordinal := 0
+	var share_rooms := {"healer": 0, "jumper": 0, "kamikaze": 0}
+	for room in 14:
+		await physics_frames(3)
+		var info: Dictionary = director.call(&"room_info")
+		var type: StringName = info.get("type", &"")
+		var second: bool = info.get("second_half", false)
+		var waves_n := int(info.get("waves", 1))
+		var fighting := FIGHTING.has(type)
+		if fighting:
+			ordinal += 1
+			if info.has("ordinal"):
+				check_eq(int(info["ordinal"]), ordinal, "control: room_info's ordinal as the walk counts (%s)" % room_label())
+		# role -> wave index -> count (no elites, no phantoms)
+		var seen := {"support": {}, "jumper": {}, "kamikaze": {}}
+		var counted := {}
+		var until := clock.now + 150.0
+		while clock.now < until and director.state == RunDirector.State.FIGHT:
+			var index := int(waves.get(&"wave_index"))
+			for enemy in _live():
+				var role := String(enemy.get(&"role"))
+				if seen.has(role) and not enemy.is_elite and not Phantom.is_phantom(enemy) and not counted.has(enemy.get_instance_id()):
+					counted[enemy.get_instance_id()] = true
+					var by_wave: Dictionary = seen[role]
+					by_wave[index] = int(by_wave.get(index, 0)) + 1
+				if enemy.is_active():
+					kill(enemy)
+			await physics_frames(1)
+		var label := "room %s (%s%s, fighting %d)" % [room_label(), type, ", second half" if second else "", ordinal]
+		var healers: Dictionary = seen["support"]
+		var jumpers: Dictionary = seen["jumper"]
+		var kamikazes: Dictionary = seen["kamikaze"]
+		var healer_room := fighting and (second or (ordinal >= 3 and (ordinal - 3) % 2 == 0))
+		var jumper_room := fighting and ordinal >= 2 and (ordinal - 2) % 2 == 0
+		var kamikaze_room := fighting and second and ordinal % 3 == 0
+		print("SHARES %s: healers %s, jumpers %s, kamikazes %s" % [label, healers, jumpers, kamikazes])
+		if healer_room:
+			share_rooms["healer"] += 1
+			# How many a wave is the author's still (the lead): by the knob roles/healer_per_wave - at most
+			# that in a wave, at least one in the room.
+			var per_wave := roundi(Tuning.f(&"roles/healer_per_wave", 2.0))
+			var total := 0
+			for wave: int in healers:
+				total += int(healers[wave])
+				check(int(healers[wave]) <= per_wave, "§8як.17 %s: at most roles/healer_per_wave (%d) healers in wave %d: %d" % [label, per_wave, wave + 1, int(healers[wave])])
+			check(total >= 1, "§8як.17 %s: a healer's room has its healer" % label)
+		else:
+			check(healers.is_empty(), "§8як.17 %s: no healer here: %s" % [label, healers])
+		if jumper_room:
+			share_rooms["jumper"] += 1
+			var total := 0
+			for wave: int in jumpers:
+				total += int(jumpers[wave])
+				check(wave >= mini(1, waves_n - 1), "§8як.17 %s: a jumper from the second wave, seen in wave %d" % [label, wave + 1])
+				check(int(jumpers[wave]) <= 1 or wave == waves_n - 1, "§8як.17 %s: one jumper a wave (both in the last when fewer): %s" % [label, jumpers])
+			check(total >= 1 and total <= 2, "§8як.17 %s: a jumper's room - 1-2 jumpers: %d" % [label, total])
+		else:
+			check(jumpers.is_empty(), "§8як.17 %s: no jumper here: %s" % [label, jumpers])
+		if kamikaze_room:
+			share_rooms["kamikaze"] += 1
+			check(kamikazes.keys() == [waves_n - 1] and int(kamikazes.get(waves_n - 1, 0)) == 1, "§8як.17 %s: one kamikaze, in the last wave: %s" % [label, kamikazes])
+		else:
+			check(kamikazes.is_empty(), "§8як.17 %s: no kamikaze here: %s" % [label, kamikazes])
+		await physics_frames(5)
+		if type == &"rest_boss":
+			break
+		var kind := _a_door()
+		if kind == &"" or not await walk_through(kind):
+			break
+	for role: String in share_rooms:
+		check(int(share_rooms[role]) >= 1, "control: a %s's room met in the walk: %s" % [role, share_rooms])
+	await finish()
+	return true
+
+
 func _live() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for node in waves.get_enemies():
@@ -293,53 +377,74 @@ func _a_door() -> StringName:
 	return &""
 
 
-## 8c.15: a walk of the tier with the knob 1 - the specials come in the last wave of
-## the fights and the horde past the middle, 1 or 2; nowhere else.
+## 8як.17: a walk of the tier by the shares alone (R-52's late specials apart: their own test below).
 func test_the_specials_come_in_the_last_wave_past_the_middle() -> bool:
-	if not awaits("jumper/hp", "rules 8c.15: the specials in the tier"):
-		return true
-	await start_main(10708, {
-		&"run/structure": 1.0, &"tier/late_specials": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0,
-		&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"jumper/damage": 0.0,
-		&"kamikaze/blast_damage": 0.0,
-	})
+	return await _walk_the_shares()
+
+
+## 8c.15 (R-52) as task 32 T1 has it (tier/late_specials 1 the default, on top of 8як.17's shares, §8в.15):
+## the same tier walked twice, the knob 0 and its default - in each fight and horde past the middle 1-2
+## jumpers or kamikazes more, all of them in its last wave; every other room the same both times.
+func test_the_late_specials_come_on_top_of_the_shares() -> bool:
+	var plain := await _specials_walk(0.0)
+	var late := await _specials_walk(-1.0)
+	check(plain.size() == late.size() and plain.size() >= 6, "control: the two walks the same rooms: %d and %d" % [plain.size(), late.size()])
+	var topped := 0
+	for n in mini(plain.size(), late.size()):
+		var a: Dictionary = plain[n]
+		var b: Dictionary = late[n]
+		check_eq(b["label"], a["label"], "control: the walks' room %d the same" % (n + 1))
+		var more := int(b["specials"]) - int(a["specials"])
+		if (b["type"] == TierPlan.FIGHT or b["type"] == TierPlan.HORDE) and bool(b["second"]):
+			topped += 1
+			check(more >= 1 and more <= 2, "§8c.15 (R-52) %s: 1-2 specials on top of the shares: %d more" % [b["label"], more])
+			check(int(b["last"]) - int(a["last"]) == more, "§8c.15 (R-52) %s: all of them in the last wave: %d of %d" % [b["label"], int(b["last"]) - int(a["last"]), more])
+		else:
+			check(more == 0, "§8c.15 (R-52) %s: none on top here: %d more" % [b["label"], more])
+	check(topped >= 1, "control: a fight or a horde past the middle in the walk")
+	return true
+
+
+## A walk of a tier (seed 10710) with tier/late_specials at `late` (below 0 - its default), each room's enemies
+## killed as they come: [{label, type, second, specials (jumpers and kamikazes, no elites, no phantoms),
+## last (of them in its last wave)}].
+func _specials_walk(late: float) -> Array:
+	var knobs := {
+		&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+		&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"jumper/damage": 0.0, &"kamikaze/blast_damage": 0.0,
+	}
+	if late >= 0.0:
+		knobs[&"tier/late_specials"] = late
+	await start_main(10710, knobs)
 	no_hit_stop()
-	var late_rooms := 0
+	var out: Array = []
 	for room in 14:
 		await physics_frames(3)
 		var info: Dictionary = director.call(&"room_info")
 		var type: StringName = info.get("type", &"")
-		var late: bool = info.get("second_half", false)
-		var last_wave := int(info.get("waves", 1)) - 1
-		var specials_by_wave := {}
+		var waves_n := int(info.get("waves", 1))
+		var specials := 0
+		var last := 0
+		var counted := {}
 		var until := clock.now + 150.0
 		while clock.now < until and director.state == RunDirector.State.FIGHT:
 			var index := int(waves.get(&"wave_index"))
 			for enemy in _live():
-				var name: StringName = enemy.get_script().get_global_name()
-				if name == &"Jumper" or name == &"Kamikaze":
-					var seen: Dictionary = specials_by_wave.get_or_add(index, {})
-					seen[enemy.get_instance_id()] = name
+				var role := String(enemy.get(&"role"))
+				if (role == "jumper" or role == "kamikaze") and not enemy.is_elite and not Phantom.is_phantom(enemy) and not counted.has(enemy.get_instance_id()):
+					counted[enemy.get_instance_id()] = true
+					specials += 1
+					last += 1 if index == waves_n - 1 else 0
 				if enemy.is_active():
 					kill(enemy)
 			await physics_frames(1)
-		var counted := 0
-		for index: int in specials_by_wave:
-			var here: Dictionary = specials_by_wave[index]
-			counted += here.size()
-			check(index == last_wave, "§8c.15 room %s (%s): the specials in the last wave (%d), seen in wave %d" % [room_label(), type, last_wave, index])
-			check(here.values().count(&"Kamikaze") <= 1, "§7 never two kamikazes in a wave")
-		if late and (type == &"fight" or type == &"horde"):
-			late_rooms += 1
-			check(counted >= 1 and counted <= 2, "§8c.15 room %s (%s, past the middle): 1-2 specials, %d" % [room_label(), type, counted])
-		else:
-			check_eq(counted, 0, "§8c.15 room %s (%s%s): no specials" % [room_label(), type, ", past the middle" if late else ""])
+		if FIGHTING.has(type):
+			out.append({"label": "room %s (%s)" % [room_label(), type], "type": type, "second": bool(info.get("second_half", false)), "specials": specials, "last": last})
 		await physics_frames(5)
 		if type == &"rest_boss":
 			break
 		var kind := _a_door()
 		if kind == &"" or not await walk_through(kind):
 			break
-	check(late_rooms >= 1, "control: a fight or the horde past the middle met (%d)" % late_rooms)
 	await finish()
-	return true
+	return out

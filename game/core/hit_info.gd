@@ -8,8 +8,6 @@ const KIND_MELEE := &"melee"
 const KIND_THROW := &"throw"
 ## The effect of a drum module.
 const KIND_DRUM := &"drum"
-## A glitch of the drum hurting the player.
-const KIND_GLITCH := &"glitch"
 ## Enemy attacks: a blow that touches (the creep's lunge) and a blow over an area (the brute's slam).
 const KIND_CONTACT := &"contact"
 const KIND_AREA := &"area"
@@ -31,6 +29,15 @@ var non_lethal: bool = false
 ## How much of `amount` the target's armour took when the hit landed (Health:
 ## the hero's «Броня», rules §8м.2); the rest went into hp.
 var armor_taken: float = 0.0
+## Rules §8яс.11 (Crit.apply): a crit of the hero's fists - its amount already times crit/mult.
+var crit: bool = false
+## «Пробой» (§8яс.11): a fist's blow that breaks armour and a shield as a shot does (Guards.is_shot).
+var as_shot: bool = false
+## «Наскок» (§8яс.11): a strike out of a dash that pushes as the strong strike (Enemy.is_knocked).
+var strike_push: bool = false
+## Rules §8яф.11 (task 55, the record): the boss's trophy whose blow this is when its
+## tag does not say («Таран-привод»'s sweep is the strong strike's own); &"" none.
+var trophy: StringName = &""
 
 
 static func make(

@@ -1,0 +1,16 @@
+{
+  "id": "01a25d10-0820-7524-bc0a-1f6ad0e96385",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A lockpick cassette from the year 2091: a short grey steel cylinder with a connector at one end and a softly glowing core visible through a window in its side. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857661716,
+  "started_at": 1796857661725,
+  "finished_at": 1796857680282,
+  "expires_at": 1797116880282,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d10-0820-7524-bc0a-1f6ad0e96385_0.png?Expires=1797116880&Signature=akBEnBTur0Ugig9mERtnqJnmgIH1xyGnXW-d4SllvYeWBldjxUMXJyZX0VChP4QkRirFsTV8bLw1DKkBG8s3LSWcL7yC4RKRn-p4hoKXdKTqF7xboTLs0NGspdx14GlzAQ7a1z99mCmuS7TG0TB5efgkamevjVDIfEvQIGPbtQjk7I22LBuqkXevhhzB8ucB8SL4QRfiE0RGx4Mu4TaRXDE-ON289Xu5djYOqX3xDier7jTGm8gXj4KNm7nsKY0gJyQU5Ls2ACNk~x0IJaP8PvKl2VVBmkr56gEc9lJl10oKU5UrDPIfHHMlJy9m8p-hF-PdLlsD6r9gHDZqoVg5qg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

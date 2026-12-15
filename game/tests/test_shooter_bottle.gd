@@ -208,6 +208,8 @@ func test_mode_1_takes_turns_rivets_first() -> bool:
 func test_it_keeps_behind_a_cover_and_falls_back_when_the_hero_comes() -> bool:
 	# A block between the hero (0, 6) and the far side; another one off to the left.
 	_begin([Rect2(-1.0, -1.0, 2.0, 2.0), Rect2(-7.0, -4.0, 2.0, 2.0)] as Array[Rect2], 2.0)
+	# §8яз: a creep far off is its company - the room's last keeps no cover.
+	_creep(Vector3(13.0, 0.0, 10.0))
 	var shooter := _shooter(Vector3(4.0, 0.0, -4.0))
 	var waited := 0.0
 	while waited < 4.0:

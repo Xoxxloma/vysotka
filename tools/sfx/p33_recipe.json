@@ -1,0 +1,9 @@
+{
+ "_about": "Task 33.12a (rules 8yan.11): the kamikaze's blast - a close bang with a low body, then the bomb's tanks and scrap clattering down (the parts thrown 3-4 m, kamikaze_blast.gd); its own, not «Синтез»'s sci-fi bass (synth_blast). Built by: .venv/Scripts/python.exe -I tools/sfx/fsound.py build tools/sfx/p33_recipe.json. From the library of task 11 (CC0 Freesound previews in .sfx_work), picked by tags, not by ear: the author's listen decides.",
+
+ "kamikaze_blast": {"group": "enemies", "what": "взрыв камикадзе: хлопок, огонь, звон разлетевшихся баллонов", "priority": 33, "variants": [
+  {"len": 1.5, "fade_out": 0.5, "layers": [
+   {"c": "low_boom", "id": 401628, "len": 1.5, "gain": 1.0},
+   {"c": "low_boom", "id": 110819, "len": 0.6, "gain": 0.45, "lowpass": 900},
+   {"c": "metal_debris", "id": 413300, "len": 0.7, "gain": 0.35, "offset": 0.55, "fade_in": 0.01}]}]}
+}

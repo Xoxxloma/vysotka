@@ -6,6 +6,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_obstacle_breaks"
 const HERO := Vector3(0.0, 0.0, 6.0)
 ## A long block across the room and, off to the left, a second one.
@@ -87,6 +88,12 @@ func test_its_cover_broken_the_shooter_goes_to_the_next_one() -> bool:
 	shooter.setup(player, _arena.nav)
 	shooter.position = Vector3(2.0, 0.0, -3.0)
 	add_node(shooter)
+	# §8яз (2082a83): alone it is the room's last and keeps no cover - a creep far
+	# off in the corner is its company (the cover is what this test is about).
+	var creep := CREEP_SCENE.instantiate() as Enemy
+	creep.setup(null, null)
+	creep.position = Vector3(13.0, 0.0, 10.0)
+	add_node(creep)
 	for i in 90:
 		await physics_frames(1)
 		player.global_position = HERO

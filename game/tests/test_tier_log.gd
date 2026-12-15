@@ -21,8 +21,10 @@ const META := "user://test_tier_log_meta.cfg"
 
 
 ## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
+## The record of §8ж.6 by the tables of §8ж.1 (its counts quote them): tier 1's
+## brutes as the table has them (§8ям.12б's roles/brute_share 2 is test_brute_share31's).
 func pinned() -> Dictionary:
-	return {&"meta/perks": 0.0}
+	return {&"meta/perks": 0.0, &"roles/brute_share": 1.0}
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -127,21 +129,22 @@ func _clear() -> void:
 
 
 ## Rules §8в.15 (task 10): the waves of a tier's room as the director lays
-## them - by default the whole wave and 45 s; at 0.6 and 20 s a fight's next at
-## 40 % alive, the horde's at half, every wave's timeout 20 s.
+## them - by default (task 32 T1: the author's balance) 0.6 and 20 s: a fight's
+## next at 40 % alive, the horde's at half, every wave's timeout 20 s; at the old
+## 1 and 45 s the whole wave and 45 s.
 func test_the_tiers_waves_keep_the_knobs_of_pressure() -> bool:
 	await _build()
 	await _enter(TierPlan.FIGHT)
 	var waves: Array[WaveDef] = _waves.get(&"_waves")
-	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 45.0) and wave.next_share < 0.0), "by default: 45 s, the whole wave")
-	Tuning.add_modifier(SOURCE, &"tier/wave_next_share", Tuning.Op.SET, 0.6)
-	Tuning.add_modifier(SOURCE, &"tier/wave_timeout", Tuning.Op.SET, 20.0)
-	await _enter(TierPlan.FIGHT)
-	waves = _waves.get(&"_waves")
-	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.4)), "§8в.15 a fight: 20 s, 40 % alive")
+	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.4)), "§8в.15 by default a fight: 20 s, 40 % alive")
 	await _enter(TierPlan.HORDE)
 	waves = _waves.get(&"_waves")
 	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.5)), "§8в.15 the horde: 20 s, its half")
+	Tuning.add_modifier(SOURCE, &"tier/wave_next_share", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"tier/wave_timeout", Tuning.Op.SET, 45.0)
+	await _enter(TierPlan.FIGHT)
+	waves = _waves.get(&"_waves")
+	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 45.0) and wave.next_share < 0.0), "at the old 1 and 45: 45 s, the whole wave")
 	return true
 
 
@@ -260,8 +263,8 @@ func test_the_record_of_a_tier() -> bool:
 			boss = enemy
 	check(boss != null, "control: the boss's stand-in came")
 	if boss != null:
-		Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_MELEE, boss))
-		Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_MELEE, boss))
+		boss.emit_signal(&"persona_changed", &"cleaner", &"start")  # 47.5: a short entrance's head, turned as she enters.
+		for blow in 2: Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_MELEE, boss))
 		boss.call(&"change_persona", &"cleaner")
 		Events.player_hit.emit(HitInfo.make(7.0, HitInfo.KIND_MELEE, boss))
 		await seconds(0.5)
@@ -312,7 +315,7 @@ func test_the_record_of_a_tier() -> bool:
 	var boss_record: Dictionary = tier.get("boss", {})
 	check_near(float(boss_record["damage_by_persona"].get("cook", 0.0)), 20.0, "the cook's blows", 0.01)
 	check_near(float(boss_record["damage_by_persona"].get("cleaner", 0.0)), 7.0, "the cleaner's", 0.01)
-	check_eq(int(boss_record.get("switches", 0)), 1, "one change of personality")
+	check_eq([int(boss_record.get("switches", 0)), str(boss_record.get("first_persona", ""))], [1, "cleaner"], "one change of personality; 47.5: her start's turn none, first_persona the head she began with")
 	check(float(boss_record.get("fight_sec", -1.0)) >= 0.4, "the fight's time: %s" % boss_record.get("fight_sec"))
 	# The record: PlaytestExport's tier summary.
 	var record := PlaytestExport.summary(snapshot)
@@ -341,6 +344,9 @@ func test_the_record_of_a_tier() -> bool:
 ## in the room and in the tier.
 func test_the_record_of_task_14() -> bool:
 	await _build()
+	# §8як.17: the record of the tables alone (the rare roles' shares off here).
+	for key: StringName in [&"roles/healer_from", &"roles/jumper_from", &"roles/kamikaze_every"]:
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, 99.0)
 	var health := _player.health
 	await _enter(TierPlan.SKIRMISH, TierPlan.FLATS)
 	var skirmish_room := _director.run.room

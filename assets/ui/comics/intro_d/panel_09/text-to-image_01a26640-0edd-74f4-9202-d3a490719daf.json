@@ -1,0 +1,16 @@
+{
+  "id": "01a26640-0edd-74f4-9202-d3a490719daf",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A narrow alley between Stalinist high-rises at night in the rain, under a single cold streetlight. A grey-stubbled heavy-set man in his fifties with a bare head (no hood, no bandana, no goggles), in a worn jacket, leans against the wall clutching his head with ordinary bare human hands; a cheap implant patched with electrical tape at his temple throws a few cold white sparks. Small figures passing the mouth of the alley do not turn their heads. Wet stone, deep shadows. Keep the upper-left area and the lower-right corner of the frame calm and low in detail (plain sky, haze, ceiling, floor or dark wall): captions will be laid over them later. Style: cinematic painted illustration, high detail, dark graphic noir with poster cyberpunk forms: cold near-monochrome grey-blue palette, wet dark stone, deep black shadows, fog and night rain. The only colour is the dim amber glow of old Soviet-designed AGI-era technology: screens, neon strips, indicator lamps. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011804083,
+  "started_at": 1797011804091,
+  "finished_at": 1797011829516,
+  "expires_at": 1797271029516,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26640-0edd-74f4-9202-d3a490719daf_0.png?Expires=1797271029&Signature=ijF9WzsiFQmE2IZPlK10t-DBUhWj5AB5hRxnO6YDJLSUHHV5Kx7txlJLRngqZws9ApBlC5S7pFFRaIsid1feIcZVuB~mGM6ta9E1dCz4va3HJXJg5RJNmrLkFMpMG34imw89Fb2eX7gBlSCJ5PzG7Q0rJAUCLZKB3i4c7sY2ugBu4IstZvVzi0zxvIVz1onym748o~eU-HcyQ5bQhO0jk23q6s6lv0tl4GH7SfD0iLQPq6NsgDK9qty5Z1rqYJEOMO0rrY4780KhqMxuo~ChUkNH3lKNxcIkdR74wwuaO0vxOKYIShaNt-45kwL61cQbdoH~CuMtx4eWxZiSry-Icg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

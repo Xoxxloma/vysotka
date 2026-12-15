@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Lockers" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.0, 0.6)
+break_class = &"bearing"
+cover = true
+at_wall = true
+theme = &"store"
+size_class = &"small"
+
+[node name="Lockers" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "lockers"
+size = Vector3(2.27, 1.68, 0.78)

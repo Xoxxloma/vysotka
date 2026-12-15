@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://core/health.gd" id="2_health"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://combat/grab.gd" id="5_grab"]
 [ext_resource type="Script" path="res://combat/strike.gd" id="6_strike"]
 [ext_resource type="Script" path="res://art/hero_look.gd" id="look_script"]
+[ext_resource type="Script" path="res://player/tumbler.gd" id="7_tumbler"]
 
 [sub_resource type="CapsuleShape3D" id="shape_body"]
 radius = 0.4
@@ -82,6 +83,9 @@ script = ExtResource("5_grab")
 
 [node name="Strike" type="Node3D" parent="WeaponMount"]
 script = ExtResource("6_strike")
+
+[node name="Tumbler" type="Node" parent="."]
+script = ExtResource("7_tumbler")
 
 [node name="AimPivot" type="Node3D" parent="."]
 

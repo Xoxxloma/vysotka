@@ -1,0 +1,16 @@
+{
+  "id": "01a255d7-d3a8-744c-a715-a52ffcb7979b",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image exactly as it is - the same composition, people, style, colors and the plain empty cream band at the bottom - and change only this: remove the word lettering on the grease tin, the tin's label is plain with no letters at all.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736539248,
+  "started_at": 1796736539260,
+  "finished_at": 1796736556656,
+  "expires_at": 1796995756656,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d7-d3a8-744c-a715-a52ffcb7979b_0.png?Expires=1796995756&Signature=oAWHYxl5S9ulNJH~WTOFulYePv1UXcjk9DUkOWRp7u3LZyNCt2cc55fg3M5yGMUyX6b3KjKk8WSwPegW7~3DwdrFksvrUhTBgArVdp7eWqa5aV3pYa1ZI26XK2bdsVVFFoMOUF686-~toFvuJdOn5l3i0r0tjB5LMqV~KHDFo5Qz-dXcetBJJ6jsA9KRnnztUUqkMtPyh3o3w~7zMdd7rR4TOaCbfDyRJYDT5ady-gs7W8~FS6fVBH-hX3UV~WRY0KYub8F-ZgaSNsnNvEoOaufJaFJz33cm-zTaUTt-Q1ZinEmST0KRZD3bycSnzwHHGxRAu-309vBiAOy52XXuMQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

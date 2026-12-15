@@ -1,0 +1,466 @@
+## The tiers' bosses and the roof: the Trio's fight and fall, tier 2's Brigade and its stand-in, the roof's core and the horde it calls, the trophy.
+## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+extends Node
+
+## The boss's own choices of her personalities (Boss.seed_with, game-developer2).
+const STREAM_BOSS := 5
+## Rules §8с.1: «ЯРУС ПРОЙДЕН» as the run goes on past a tier's boss.
+const CAPTION_TIER_DONE := &"END_VICTORY"
+
+var d: RunDirector
+## Rules §8б.17 (task 44.4): the boss's phase its scrap is paid up to.
+var _paid_phase: int = 1
+
+
+func _init(director: RunDirector) -> void:
+	d = director
+	name = "BossesPart"
+
+
+## §8ц.1: the formation that hurt the hero most in the Brigade's fight, the
+## house's flag (as it falls, or as the run ends in its fight).
+func _keep_brigade(brigade: Node) -> void:
+	if not HouseMemory.enabled() or not is_instance_valid(brigade) or brigade is not Brigade:
+		return
+	var worst := (brigade as Brigade).worst_form()
+	if worst != "":
+		HouseMemory.keep_brigade(worst)
+
+
+## The boss (rules §7а) in one wave - the scene setup() gave the role &"boss",
+## else BOSS_SCENE_PATH; while there is none, an elite brute with four creeps
+## stands in for it.
+func _boss_waves() -> Array:
+	if not d._enemy_scenes.has(RunDirector.BOSS) and ResourceLoader.exists(RunDirector.BOSS_SCENE_PATH):
+		d._enemy_scenes[RunDirector.BOSS] = load(RunDirector.BOSS_SCENE_PATH) as PackedScene
+	if d._enemy_scenes.has(RunDirector.BOSS):
+		return [[{"role": RunDirector.BOSS, "elite": false}]]
+	var wave: Array = [{"role": RunDirector.BRUTE, "elite": true}]
+	for i in 4:
+		wave.append({"role": RunDirector.CREEP, "elite": false})
+	return [wave]
+
+
+## Rules §8у (task 21): the Brigade (Brigade) in one wave of one, at the arena's
+## spawn point.
+func _brigade_wave() -> Array:
+	if not d._enemy_scenes.has(Brigade.ROLE):
+		d._enemy_scenes[Brigade.ROLE] = load(Brigade.SCENE) as PackedScene
+	if not d._waves.enemy_spawned.is_connected(d._on_brigade_spawned):
+		d._waves.enemy_spawned.connect(d._on_brigade_spawned)
+	return [[{"role": Brigade.ROLE, "elite": false}]]
+
+
+## §8у.13: the Brigade's breaks in phases 2-3 let in its Stakhanovites (the
+## role «shock», game-developer's; creeps while there is none) by the wave
+## director's send_in (none without it).
+func _on_brigade_spawned(enemy: Node3D) -> void:
+	if enemy is Brigade:
+		(enemy as Brigade).call_in = d._brigade_call_in
+		# Its draws the run's: the same seed, the same fight (QA, seed 21804).
+		(enemy as Brigade).seed_rng(hash([d.run.run_seed, &"brigade"]))
+		# Rules §8ц.2: the house remembers the formation that hurt most; §8ц.1
+		# the one that hurts most this time kept as it falls.
+		(enemy as Brigade).remembered = d._talks_part.house_brigade()
+		(enemy as Brigade).fell.connect(d._keep_brigade.bind(enemy))
+		# Rules §8ч.2 (task 21): its card at its fall.
+		(enemy as Brigade).fell.connect(func() -> void: Archive.open_card(Brigade.ROLE))
+		# Rules §8б.17 (task 44.4): its phases and its fall paid in scrap.
+		_watch_scrap(enemy)
+		(enemy as Brigade).fell.connect(_pay_scrap.bind(&"fall"))
+		SfxPlayer.ENEMY.listen_brigade(enemy)  # Task 47.7: its sounds by its signals.
+		# Rules §8у.7: its entrance as it comes in.
+		if d._tuned(&"boss2/intro") >= 0.5:
+			if d._brigade_intro != null and is_instance_valid(d._brigade_intro):
+				d._brigade_intro.queue_free()
+			d._brigade_intro = BrigadeIntro.new()
+			d.add_child(d._brigade_intro)
+			d._brigade_intro.start(enemy as Brigade, d._player)
+
+
+func _brigade_call_in(count: int) -> void:
+	var scene: PackedScene = d._enemy_scenes.get(&"shock", d._enemy_scenes.get(RunDirector.CREEP))
+	if scene == null or not d._waves.has_method(&"send_in"):
+		return
+	# §8у.14: no more than t2boss/extras_max of them alive or on their way in.
+	var room := roundi(Brigade.tuned(&"t2boss/extras_max")) - brigade_extras()
+	var scenes: Array[PackedScene] = []
+	for i in mini(count, maxi(room, 0)):
+		scenes.append(scene)
+	d._waves.call(&"send_in", scenes)
+
+
+## §8у.14: the Brigade's Stakhanovites in the room - alive (under their mark too)
+## or still to come in (everyone of the waves but the Brigade itself).
+func brigade_extras() -> int:
+	var count := d._waves.pending_count()
+	for enemy in d._waves.get_enemies():
+		if is_instance_valid(enemy) and not enemy is Brigade:
+			count += 1
+	return count
+
+
+## Rules §8ф (task 21, idea 6, slice A): the roof's fight till the core's (slice
+## B) - the horde's waves of tier 2 (its second half, the path's creeps, the
+## workshops' shock-workers and a fixer, as §8ф.3 has the core call them).
+func _roof_waves(rng: RandomNumberGenerator) -> Array:
+	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, d.run.path, Workforce.elite_role(true, {Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true}, rng), [], 2)
+	# §8яв.2: tier 2's workers, a fixer in the second wave.
+	rows = Workforce.swap(rows)
+	if rows.size() >= 2:
+		(rows[1] as Array).append({"role": Tiers.FIXER, "elite": false})
+	# §8ф.7: a wave no bigger than the roof holds (roof/alive_max).
+	var most := roundi(Tuning.f(&"roof/alive_max", HouseCore.TUNING[&"roof/alive_max"]))
+	for wave: Array in rows:
+		if wave.size() > most:
+			wave.resize(most)
+	return rows
+
+
+## Rules §8ф.3 (task 21, idea 6): the core at its kit's front, facing the roof,
+## and its three antennas - all in the room's count (the drum works between the
+## waves); it calls the waves and raises the antennas again through the director.
+func _start_roof_fight(live: bool) -> void:
+	# Rules §8яа.5: the roof's floor (the stage past the last tier).
+	if d._drum != null:
+		d._drum.raise_floor_to(PsychosisLoop.tuned(&"psychosis/floor_roof"))
+	d._roof_held = false
+	d._roof_end = &""
+	d._roof_live = live
+	d._roof_ticket += 1
+	var parent: Node = d._waves.spawn_parent if d._waves.spawn_parent != null else d._waves
+	var scene := load(HouseCore.SCENE) as PackedScene
+	d._core = scene.instantiate() as HouseCore if scene != null else null
+	if d._core == null:
+		return
+	var at := d._arena.to_global(Vector3(RoofRoom.CORE_FRONT.x, 0.0, RoofRoom.CORE_FRONT.y))
+	d._core.position = (parent as Node3D).to_local(at) if parent is Node3D else at
+	d._core.setup(d._player, d._arena.nav)
+	parent.add_child(d._core)
+	d._core.face(Vector3.BACK)
+	d._core.call_wave = d._roof_call_wave
+	d._core.raise_antenna = d._raise_antenna
+	d._core.fell.connect(d._on_core_fell)
+	d._core.held = not live
+	if live:
+		d._waves.adopt(d._core)
+	for spot in RoofRoom.ANTENNAS:
+		var spot_at := d._arena.to_global(Vector3(spot.x, 0.0, spot.y))
+		d._core.antenna_spots.append(spot_at)
+		d._core.add_antenna(_raise_antenna(spot_at, 1.0))
+
+
+## §8ф.3: an antenna at `at` (world, on the floor) with `share` of its health,
+## in the room's count.
+func _raise_antenna(at: Vector3, share: float) -> RoofAntenna:
+	var scene := load(RoofAntenna.SCENE) as PackedScene
+	var antenna := scene.instantiate() as RoofAntenna if scene != null else null
+	if antenna == null:
+		return null
+	var parent: Node = d._waves.spawn_parent if d._waves.spawn_parent != null else d._waves
+	antenna.hp_share = share
+	antenna.position = (parent as Node3D).to_local(at) if parent is Node3D else at
+	antenna.setup(d._player, d._arena.nav)
+	parent.add_child(antenna)
+	if d._roof_live:
+		d._waves.adopt(antenna)
+	return antenna
+
+
+## Rules §8ф.5 (task 21): the roof's entrance (RoofIntro) over the core held -
+## the spire's board, the Housekeeper's line; the fight from its end.
+func _start_roof_intro() -> void:
+	if d._roof_intro != null and is_instance_valid(d._roof_intro):
+		d._roof_intro.queue_free()
+	d._roof_intro = RoofIntro.new()
+	d.add_child(d._roof_intro)
+	var ticket := d._roof_ticket
+	d._roof_intro.finished.connect(func(_skipped: bool) -> void: _begin_roof_fight(ticket))
+	d._roof_intro.start(d._core, roof_board(), d._player)
+
+
+## §8ф.5: the entrance over - the roof's first wave, the core and its antennas
+## into the room's count, the core let go, the board back to its notices.
+func _begin_roof_fight(ticket: int) -> void:
+	if ticket != d._roof_ticket or d.state != RunDirector.State.FIGHT or not d.on_roof() or d._roof_live:
+		return
+	d._roof_live = true
+	d._waves.start(d._roof_waves_due, d._arena, d._player, d.run.rng(RunDirector.STREAM_SPAWNS))
+	d._roof_waves_due = []
+	if d.house_core() != null:
+		d._waves.adopt(d._core)
+		d._core.held = false
+		for antenna in d._core.standing():
+			d._waves.adopt(antenna)
+	var board := roof_board()
+	if board != null:
+		board.still = false
+	d._update_drum()
+
+
+## §8ф.3 (game-developer2's): the spire's board on the roof; null elsewhere.
+func roof_board() -> LedBoard:
+	if d._arena == null or d._arena.layout == null or d._arena.layout.id != RoofRoom.ID:
+		return null
+	return RoofLook.board_of(d._arena)
+
+
+## §8ф.7: the core's call - the next wave of the roof's horde, whole, through
+## the ways in; none (0) while it would bring the roof's enemies past
+## roof/alive_max (the core asks again soon). The enemies sent.
+func _roof_call_wave() -> int:
+	if d._roof_rows.is_empty() or d.state != RunDirector.State.FIGHT:
+		return 0
+	var rows: Array = d._roof_rows[d._roof_wave % d._roof_rows.size()]
+	var scenes: Array[PackedScene] = []
+	for enemy: Dictionary in rows:
+		var scene: PackedScene = d._enemy_scenes.get(enemy["role"])
+		if scene != null:
+			scenes.append(scene)
+	if scenes.is_empty() or roof_alive() + scenes.size() > roundi(Tuning.f(&"roof/alive_max", HouseCore.TUNING[&"roof/alive_max"])):
+		return 0
+	d._waves.send_in(scenes)
+	d._roof_wave += 1
+	# §8ф.9: «Крыша · волна N» - the first wave 1, each call one more.
+	Events.wave_started.emit(d.house_core().waves_called + 1 if d.house_core() != null else d._roof_wave, -1)
+	return scenes.size()
+
+
+## §8ф.7: the roof's enemies alive (its waves', those on their way in too), the
+## core and its antennas not counted.
+func roof_alive() -> int:
+	var count := d._waves.pending_count()
+	for enemy in d._waves.get_enemies():
+		if is_instance_valid(enemy) and not (enemy is HouseCore or enemy is RoofAntenna):
+			count += 1
+	return count
+
+
+## Rules §8ф.4 with §8х.10: the core fell - every enemy of the roof drops (no
+## kill of the hero's, no scrap), the beams and the zones gone, the waves
+## stopped; the pass counted; core_fell (and Events.roof_core_fell); the run
+## won roof/fall_sec later unless held (hold_roof).
+func _on_core_fell(core: HouseCore) -> void:
+	if d.state != RunDirector.State.FIGHT or not d.on_roof():
+		return
+	d._set_state(RunDirector.State.CLEARED)
+	for enemy in d._waves.get_enemies():
+		if enemy == core or not is_instance_valid(enemy):
+			continue
+		var health := enemy.get_node_or_null(^"Health") as Health
+		if health != null and not health.is_dead():
+			var drop := HitInfo.make(health.hp + 1.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, HouseCore.FALL_TAG)
+			drop.true_damage = true
+			health.apply_hit(drop)
+	for beam in d.get_tree().get_nodes_in_group(RoofBeam.GROUP):
+		(beam as RoofBeam).cancel()
+	for zone in d.get_tree().get_nodes_in_group(FixerZone.GROUP):
+		(zone as FixerZone).cancel()
+	d._waves.stop()
+	d._update_drum()
+	# §8ф.4: the city goes dark from the spire, the board types «ПОРЯДОК…» and goes out.
+	RoofLook.go_dark(d._arena, d._tuned(&"roof/fall_sec"))
+	var passes := MetaStore.add_pass()
+	var spots := roof_spots()
+	var info := {
+		"passes": passes, "breakthroughs": MetaStore.breakthroughs(),
+		"light": spots.get("light", Vector3.ZERO), "hatch": spots.get("hatch", Vector3.ZERO),
+	}
+	d._roof_held = false
+	d._roof_ticket += 1
+	var ticket := d._roof_ticket
+	d.core_fell.emit(info.duplicate())
+	Events.roof_core_fell.emit(info.duplicate())
+	if d._roof_held:
+		return
+	d.get_tree().create_timer(maxf(d._tuned(&"roof/fall_sec"), 0.0), false).timeout.connect(func() -> void:
+		if ticket == d._roof_ticket and not d._roof_held and d.state == RunDirector.State.CLEARED and d.on_roof():
+			_win_tier())
+
+
+## §8х: the roof's end - `end` (&"scene", &"wake", &"stay": game-developer2's);
+## the run won now.
+func finish_roof(end: StringName) -> void:
+	if not d.on_roof() or d.state != RunDirector.State.CLEARED:
+		return
+	d._roof_end = end
+	d._roof_ticket += 1
+	_win_tier()
+
+
+## §8х.10: the roof's two places (RoofRoom.spots): {light, hatch}; {} off the roof.
+func roof_spots() -> Dictionary:
+	if d._arena == null or d._arena.layout == null or d._arena.layout.id != RoofRoom.ID:
+		return {}
+	return RoofRoom.spots(d._arena)
+
+
+## Rules §8с.1, §8с.12: tier 2's boss's stand-in till the Brigade (§8у) - the
+## horde's waves of the tier (its second half, the path's creeps, t2/density),
+## the brigadier (an elite brute) in the third; won when all are down.
+func _brigade_waves(rng: RandomNumberGenerator) -> Array:
+	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, d.run.path, TierPlan.elite_role(true, rng), [], d.run.level)
+	if rows.size() > RunDirector.BRIGADIER_WAVE:
+		(rows[RunDirector.BRIGADIER_WAVE] as Array).push_front({"role": RunDirector.BRUTE, "elite": true})
+	# §8яв.2: no tier 1's enemy on tier 2 - its workers (the brigadier a loader).
+	return Workforce.swap(rows) if d.run.level >= 2 else rows
+
+
+## The boss chooses her personalities by the run's seed (game-developer2's
+## Boss.seed_with): the same seed, the same fight.
+func _seed_boss() -> void:
+	for enemy in d._waves.get_enemies():
+		if is_instance_valid(enemy) and enemy.has_method(&"seed_with"):
+			enemy.call(&"seed_with", d.run.rng(STREAM_BOSS).randi())
+		if enemy is Boss:
+			_watch_scrap(enemy)
+
+
+## Rules §8о.4: the Trio's entrance (BossIntro) over the fight just begun - her
+## held and standing, the hero still, no wave of others; the fight from its end.
+func _start_boss_intro(full: bool) -> void:
+	if d._boss_intro != null and is_instance_valid(d._boss_intro):
+		d._boss_intro.queue_free()
+	d._boss_intro = BossIntro.new()
+	d.add_child(d._boss_intro)
+	d._boss_intro.start(d, d._player, d._waves, full)
+
+
+func _on_boss_fell(_boss: Node3D) -> void:
+	# Rules §8б.17 (task 44.4): her fall paid in scrap, as she sinks.
+	if _boss is Boss:
+		_pay_scrap(&"fall")
+	# Rules §8щ.1: her trophy where she fell - task 54: by her body, not in it.
+	d._boss_fell_at = _boss.global_position if is_instance_valid(_boss) else Vector3.INF
+	if _boss is Boss and d._arena != null:
+		d._boss_fell_at = (_boss as Boss).trophy_spot(_floor_spot)
+	# Rules §8ч.2 (task 21): the Trio's card.
+	Archive.open_card(&"boss")
+	# Rules §8ц.1: the head the Trio fell under, the house's flag.
+	if HouseMemory.enabled() and is_instance_valid(_boss) and &"persona" in _boss:
+		HouseMemory.keep_trio(String(_boss.get(&"persona")))
+	if d.run != null and d.run.tier != null and d.room_type() == TierPlan.BOSS and d.state == RunDirector.State.FIGHT:
+		_win_tier()
+
+
+## The free floor nearest `at` a find may lie on (the world; upgrade_spot's).
+func _floor_spot(at: Vector3) -> Vector3:
+	var local := d._arena.to_local(at)
+	var spot := d.upgrade_spot(Vector2(local.x, local.z))
+	return d._arena.to_global(Vector3(spot.x, 0.0, spot.y))
+
+
+## Rules §8б.17 (task 44.4): the Trio's or the Brigade's phases paid in scrap as
+## they come - each one crossed from phase 1 (the Brigade may leap two at once).
+func _watch_scrap(boss: Node) -> void:
+	_paid_phase = 1
+	var paid := Callable(self, &"_on_boss_phase")
+	if not boss.is_connected(&"phase_changed", paid):
+		boss.connect(&"phase_changed", paid)
+
+
+func _on_boss_phase(phase: int) -> void:
+	while _paid_phase < phase:
+		_paid_phase += 1
+		_pay_scrap(StringName("phase_%d" % _paid_phase))
+
+
+## §8б.17: reward/scrap_boss_phase (tier 2 ×t2/scrap, half up) at once and kept if
+## he dies: «Старьёвщик» on it (_add_scrap), no psychosis multiplier and so no
+## «Навар»; «ЛОМ +N» as a room's scrap; Events.boss_scrap for the record.
+func _pay_scrap(at: StringName) -> void:
+	if d.run == null or d.run.tier == null or d.room_type() != TierPlan.BOSS:
+		return
+	var scrap := roundi(d._rewards_part.tier_scrap(TierRewards.tuned(&"reward/scrap_boss_phase")))
+	if scrap <= 0:
+		return
+	d._give(TierRewards.SCRAP, scrap)
+	Events.boss_scrap.emit(at, scrap)
+
+
+## Rules §8а.15: the boss is down the chute - «ЯРУС ПРОЙДЕН». Rules §8с.1: the
+## run's last boss (is_last_boss) ends it; a boss before it opens its room's
+## doors - up the stairs to the next tier (_on_door_entered).
+func _win_tier() -> void:
+	var last := d.is_last_boss()
+	# Rules §8в.12 (R-51; §8с.7: at the run's last boss only): the boss dead, the
+	# loop's accumulated psychosis is 0 - when the run goes on, it goes on with it.
+	# §8яа.5 (the lead): with the floor every boss down - psychosis to the floor.
+	if d._drum != null and d.room_type() == TierPlan.BOSS and (last or d._drum.floor_on()):
+		d._drum.clear_psychosis()
+	# Rules §8л.3: the first win over the boss of tier 1 opens «ярус 2»; §8ф.8: the
+	# last tier's opens the roof (none past the roof).
+	if d.room_type() == TierPlan.BOSS and not d.on_roof():
+		MetaPerks.open_tier(d.run.level + 1)
+	d._waves.stop()
+	_drop_strays()
+	if not last and d.room_type() == TierPlan.BOSS:
+		d._set_state(RunDirector.State.CLEARED)
+		Events.caption_requested.emit(Strings.of(CAPTION_TIER_DONE), RunDirector.CAPTION_KIND)
+		# Rules §8щ.1: the run goes on - the boss's trophy.
+		_drop_trophy()
+		d._open_doors()
+		return
+	d._close_run(true)
+	d._set_state(RunDirector.State.VICTORY)
+	d.run_ended.emit(d.summary())
+
+
+## The enemies of the room no wave brought (the Trio's own: her whistle's and
+## her check's creeps, the phantoms with them - Boss._call_creeps): they go with
+## the boss. Since §8с the run goes on after her fall; left there, they pinned
+## the hero by the door to the stairs (QA's soak of 55bd096, step 3).
+func _drop_strays() -> void:
+	for node in d.get_tree().get_nodes_in_group(Enemy.GROUP):
+		if node is Boss or not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		node.queue_free()
+
+
+## Rules §8щ.1 (task 21, idea 11): the boss down and the run going on - its
+## trophy (AugmentPickup.trophy, cold white, «ТРОФЕЙ») where it fell: the Trio's
+## by her body (task 54: Boss.trophy_spot), the Brigade's by its foreman; on a spot
+## of free floor the camera sees, off the machines (upgrade_spot). E - one of
+## its three (ModuleDb.trophies_of_tier) into its boss's slot of the drum, no
+## chamber chosen (§8яф.2, task 55).
+func _drop_trophy() -> void:
+	d._trophy_told = false
+	var fell := d._boss_fell_at
+	d._boss_fell_at = Vector3.INF
+	if d._tuned(&"trophy/drop") < 0.5 or not d.has_drum() or not d.rewards_on():
+		return
+	if ModuleDb.trophies_of_tier(d.run.level).is_empty():
+		return
+	if fell == Vector3.INF:
+		fell = _brigade_fell_at()
+	var local := d._arena.to_local(fell)
+	var spot := d.upgrade_spot(Vector2(local.x, local.z))
+	var pickup := AugmentPickup.new()
+	pickup.trophy = true
+	pickup.name = "Trophy"
+	pickup.position = Vector3(spot.x, 0.0, spot.y)
+	d._arena.add_child(pickup)
+	pickup.taken.connect(d._on_augment_pickup_taken)
+	d._augment_pickups.append(pickup)
+	d.trophy_dropped.emit(pickup)
+
+
+## Where the Brigade fell: its foreman (the room's middle without it).
+func _brigade_fell_at() -> Vector3:
+	for node in d.get_tree().get_nodes_in_group(Brigade.GROUP):
+		var brigade := node as Brigade
+		if brigade == null or not d._arena.is_ancestor_of(brigade):
+			continue
+		for worker in brigade.workers:
+			if is_instance_valid(worker) and worker.foreman:
+				return worker.global_position
+		return brigade.global_position
+	return d._arena.global_position
+
+
+## The boss's trophy lying in the room, not opened yet; null none.
+func trophy_pickup() -> AugmentPickup:
+	for pickup in d.get_augment_pickups():
+		if pickup.trophy:
+			return pickup
+	return null

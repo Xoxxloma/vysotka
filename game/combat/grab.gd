@@ -105,11 +105,6 @@ func readiness() -> float:
 	return clampf(1.0 - _cooldown_left / _cooldown_total, 0.0, 1.0)
 
 
-## Seconds of the hold left; 0 with nobody in the hands.
-func hold_left() -> float:
-	return _hold_left if is_holding() else 0.0
-
-
 ## Whom a press would reach now: the nearest enemy within `grab/range` in the arc
 ## in front of the aim that no wall covers, whether it can be grabbed or not (a
 ## brute is refused). Null when nobody is there.

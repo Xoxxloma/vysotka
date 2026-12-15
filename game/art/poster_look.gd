@@ -64,6 +64,8 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int, boards: Array[Led
 		_take(mounts, holo["wall"], mount["inward"], Hologram.WALL_RUN)
 		var hologram := Hologram.new()
 		hologram.seed = rng.randi()
+		# Task 27: one of the ads by its seed, none another of the room shows.
+		hologram.ad_id = HoloAds.pick(hologram.seed, HoloAds.taken_in(look))
 		var at: Vector2 = holo["at"]
 		# Built facing +Z, the camera, wherever its wall (R-70).
 		hologram.position = Vector3(at.x, 0.0, at.y)
@@ -93,7 +95,8 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int, boards: Array[Led
 ## {at, wall} and its "mount" (the free piece of it); {} for a poster's room. The
 ## same every call.
 static func hologram_spot(layout: RoomLayout, boards: Array[LedBoard] = []) -> Dictionary:
-	if NeonKits.rule_of(layout) != NeonKits.RULE_HOUSE or layout.id == RoomTemplates.TIER_BOSS:
+	# §8яп.2: not the event's small room either - its presenter stood over its walls' cut, seen by its nearer camera.
+	if NeonKits.rule_of(layout) != NeonKits.RULE_HOUSE or layout.id == RoomTemplates.TIER_BOSS or EventRoom.is_small(layout.id):
 		return {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([layout.dress_seed, "hologram"])
@@ -321,7 +324,9 @@ static func _source_image(file: String) -> Image:
 	var source := load(LightPoster.POSTERS_DIR.path_join(file)) as Texture2D
 	if source == null:
 		return null
-	var image := source.get_image()
+	# A copy: without a window the texture gives the image it keeps, and two
+	# fades of one file in two workers would change that one together.
+	var image := source.get_image().duplicate() as Image
 	if image.is_compressed():
 		image.decompress()
 	image.convert(Image.FORMAT_RGB8)

@@ -28,8 +28,9 @@ func test_every_room_of_the_run_has_two_door_places_in_its_far_wall() -> bool:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
 			var label := String(layout.id)
-			# Task 6 (§8а.5): a room of the tier's pool has three, for a fork.
-			var wanted := 3 if PlaceRooms.IDS.has(id) else 2
+			# Task 6 (§8а.5): a room of the tier's pool has three, for a fork; §8ям.7
+			# the crowding's small rooms too (one stands in a pool room's place).
+			var wanted := 3 if PlaceRooms.IDS.has(id) or RoomTemplates.SmallRooms.IDS.has(id) else 2
 			check_eq(layout.doors.size(), wanted, "%s: %d door places" % [label, wanted])
 			var spawn := layout.player_spawn
 			for point in layout.doors:
@@ -90,11 +91,15 @@ func test_player_walks_through_an_open_door_once() -> bool:
 	check(door.is_open(), "open")
 	check_eq(door.kind, Door.KIND_REST, "its kind is kept")
 	check_eq(door.get_label(), "ОТДЫХ: психоз −25", "and its sign")
-	check((door.get_node(^"Label") as Label3D).visible, "the sign is shown")
+	# Rules §8б.19 (47.4): the sign painted on the floor; the line while the player is at the door.
+	check_eq(door.get_sign(), Door.KIND_REST, "the sign is painted")
 	await physics_frames(3)
+	check(not door.is_hint_shown(), "the player 3 m off: no line yet")
 	check_eq(entered.size(), 0, "an open door does nothing by itself")
 	Input.action_press(&"move_up")
-	await seconds(0.8)
+	await seconds(0.4)
+	check(door.is_hint_shown(), "§8б.19 at the door: its line")
+	await seconds(0.4)
 	Input.action_release(&"move_up")
 	check_eq(entered, [Door.KIND_REST] as Array[StringName], "walking into it emits entered(kind) once")
 	check(not door.is_open(), "the door is used up")

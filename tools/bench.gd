@@ -10,6 +10,10 @@
 # ad hologram and breakable assemblies), boss (her arena), shelter (the basement
 # with the three, the hero walking round). The window full screen at the
 # monitor's own size (the first start's, §8н.15б), vsync off, no frame cap.
+# The author's plan 26, А7 - the worst case: worst (tier 2's horde, its waves
+# all at once, one of them an elite, psychosis 75 with its phantoms, every
+# chamber's effect cast in turn - CASTS, the cursed one too - the enemies' bars
+# on, as the settings come) and brigade_worst (the Brigade's arena the same).
 #
 # Besides the frames: the engine's monitors as means and peaks - process and
 # physics time, the GPU's and the CPU's render time of the main viewport, draw
@@ -19,7 +23,17 @@
 # autoloads exist): the game's scripts are loaded at run time.
 extends SceneTree
 
-const SITUATIONS := ["fight", "horde", "horde_psy75", "boss", "shelter"]
+const SITUATIONS := ["fight", "horde", "horde_psy75", "boss", "shelter", "workshop", "brigade", "roof", "flats", "worst", "brigade_worst", "route"]
+## Plan 26, А7 (the night bot's SPIKE lines: the first loads): route - a run from
+## its first frame, the shelter, the hall and the rooms by the bot, till ROUTE_END
+## begins; every frame counted, each room's start with what PropPreload holds.
+const ROUTE_END := "1.3"
+## Plan 26, А7: the worst cases' casts, one every CAST_EVERY s in turn (&"discharge":
+## a screen's discharge, §8яу.19 - the cursed chamber's blast was), all their zones
+## and flights over each other.
+const WORST := ["worst", "brigade_worst"]
+const CASTS: Array[StringName] = [&"wave", &"arson", &"heartburst", &"chain", &"stun", &"casing", &"uppercut", &"stim", &"lunge", &"ram", &"discharge"]
+const CAST_EVERY := 0.35
 ## The first wall seconds after the fight begins are not counted (the room's
 ## first frames build things once).
 const WARMUP_SEC := 2.0
@@ -29,6 +43,9 @@ const SETTINGS_FILE := "user://bench_settings.cfg"
 const META_FILE := "user://bench_meta.cfg"
 
 var _situation := "horde"
+var _casts := 0
+var _cast_left := 0.0
+var _elite_made := false
 var _seed := 7
 var _seconds := 60.0
 var _out := ""
@@ -52,6 +69,11 @@ var _clock_usec := 0
 var _scene_usec := 0
 ## The enemies seen so far (instance ids): a hitch names the new ones' kinds.
 var _enemies_seen := {}
+## The route's rooms (place, when, PropPreload held/asked, layout) and where it is.
+var _rooms: Array = []
+var _place_now := ""
+## The route: the hero still in the shelter this long (s) before the bot leaves.
+var _stand := 0.0
 
 
 func _initialize() -> void:
@@ -70,6 +92,8 @@ func _initialize() -> void:
 				_out = parts[1]
 			"label":
 				_label = parts[1]
+			"stand":
+				_stand = float(parts[1])
 	if not SITUATIONS.has(_situation):
 		printerr("BENCH FAILED: no situation %s (%s)" % [_situation, SITUATIONS])
 		quit(2)
@@ -125,6 +149,29 @@ func _knobs() -> Dictionary:
 			knobs.merge({&"run/basement": 0.0, &"run/start_at_boss": 1.0})
 		"shelter":
 			knobs.merge({&"run/basement": 1.0})
+		# game-developer2's perf pass of task 21's content (the lead): tier 2's
+		# fight (the workshops' haze), the Brigade's, the roof's (its city), a
+		# fight of tier 1 (its corridors' background flats: by the seed).
+		"workshop":
+			knobs.merge({&"run/basement": 0.0, &"run/start_tier": 2.0, &"run/roof": 0.0, &"tier/skirmishes": 0.0, &"tier/fights": 1.0, &"tier/hordes": 0.0, &"tier/elites": 0.0, &"tier/event_rooms": 0.0})
+		"brigade":
+			knobs.merge({&"run/basement": 0.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0, &"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"run/roof": 0.0})
+		"roof":
+			knobs.merge({&"run/basement": 0.0, &"run/start_tier": 3.0, &"run/roof": 1.0, &"roof/intro": 0.0})
+		"flats":
+			knobs.merge({&"run/basement": 0.0, &"tier/skirmishes": 1.0, &"tier/fights": 0.0, &"tier/hordes": 0.0, &"tier/elites": 0.0})
+		# Plan 26, А7: tier 2's horde, every wave of it at once (the next one as soon
+		# as any share is left alive).
+		"worst":
+			knobs.merge({&"run/basement": 0.0, &"run/start_tier": 2.0, &"run/roof": 0.0, &"tier/skirmishes": 0.0, &"tier/fights": 0.0,
+				&"tier/hordes": 1.0, &"tier/elites": 0.0, &"tier/event_rooms": 0.0, &"wave/next_at_alive_share": 1.0,
+				# Tough enough to last the measure under every chamber's cast.
+				&"t2/enemy_hp": 20.0})
+		"brigade_worst":
+			knobs.merge({&"run/basement": 0.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0, &"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"run/roof": 0.0})
+		"route":
+			# The game's own start (the shelter, the hall), no comic's page to wait on.
+			knobs.merge({&"story/comics": 0.0})
 	return knobs
 
 
@@ -138,6 +185,11 @@ func _play(scene: Node) -> void:
 	var bot: Object = (load("res://tests/soak/soak_bot.gd") as GDScript).new()
 	bot.set(&"_tree", self)
 	var states: Dictionary = (director.get_script() as Script).get_script_constant_map()["State"]
+	if _situation == "route":
+		await _play_route(director, player, waves, arena, drum, health, bot, states)
+		bot.call(&"_release_all")
+		_monitors["fight_sec"] = snappedf(_measured_sec, 0.1)
+		return
 	var fighting := _situation != "shelter"
 	var started := -1
 	var frame := 0
@@ -146,16 +198,21 @@ func _play(scene: Node) -> void:
 		await physics_frame
 		frame += 1
 		health.call(&"heal", 1000.0)
-		if _situation == "horde_psy75" and drum.call(&"psychosis_total") != PSYCHOSIS:
+		if (_situation == "horde_psy75" or WORST.has(_situation)) and drum.call(&"psychosis_total") != PSYCHOSIS:
 			drum.call(&"set_psychosis_total", PSYCHOSIS)
 		var state := String(states.find_key(director.get(&"state")))
 		if fighting and state == "FIGHT":
 			if started < 0:
 				started = Time.get_ticks_msec()
+			if WORST.has(_situation):
+				_worsen(waves)
 			bot.call(&"_fight", frame, 1.0 / 60.0, player, waves, arena, drum, false)
 		elif fighting and state == "INSTALL":
 			bot.call(&"_release_all")
 			bot.call(&"_answer_install", director, drum)
+		elif fighting and (state == "CLEARED" or state == "HALL") and started < 0:
+			# The new situations begin on a tier's stairs: out by the bot's way to a door.
+			bot.call(&"_leave", frame, player, arena, director, _seed)
 		elif fighting and state == "CHOOSE":
 			bot.call(&"_release_all")
 			var offered: Array = director.call(&"offered_upgrades")
@@ -194,11 +251,106 @@ func _play(scene: Node) -> void:
 			break
 	_measuring = false
 	_monitors["fight_sec"] = snappedf(_measured_sec, 0.1)
+	_monitors["casts"] = _casts
 	bot.call(&"_release_all")
 	_monitors["fight_state_at_end"] = String(states.find_key(director.get(&"state")))
 	_monitors["layout"] = str((director.call(&"room_info") as Dictionary).get("layout", ""))
 	_monitors["holograms"] = get_nodes_in_group(&"hologram").size() + _count_class(scene, "Hologram")
 	_monitors["breakables"] = get_nodes_in_group(&"breakables").size() + get_nodes_in_group(&"breakable").size()
+
+
+## Plan 26, А7: the route - the run from its first frame by the bot (the shelter
+## and the hall left by their doors, the fights fought, the shop skipped, the
+## first card taken) till ROUTE_END begins or `seconds` are counted.
+func _play_route(director: Node, player: Node3D, waves: Node, arena: Node, drum: Node, health: Node, bot: Object, states: Dictionary) -> void:
+	var preloads := load("res://run/prop_preload.gd") as GDScript
+	_measuring = true
+	_last_usec = Time.get_ticks_usec()
+	_started_usec = _last_usec
+	var frame := 0
+	var place := ""
+	while true:
+		await physics_frame
+		frame += 1
+		health.call(&"heal", 1000.0)
+		var run: Object = director.get(&"run")
+		var now := "%d.%d" % [int(run.get(&"level")), int(run.get(&"room"))]
+		if now != place:
+			place = now
+			_rooms.append({
+				"place": place, "t": snappedf(float(Time.get_ticks_usec() - _scene_usec) / 1000000.0, 0.01),
+				"preload": "%d/%d" % [int(preloads.call(&"held")), int(preloads.call(&"asked"))],
+				"layout": str((director.call(&"room_info") as Dictionary).get("layout", "")),
+			})
+		_place_now = place
+		if place == ROUTE_END:
+			break
+		var state := String(states.find_key(director.get(&"state")))
+		_state_now = state
+		match state:
+			"FIGHT":
+				bot.call(&"_fight", frame, 1.0 / 60.0, player, waves, arena, drum, false)
+			"INSTALL":
+				bot.call(&"_release_all")
+				bot.call(&"_answer_install", director, drum)
+			"CLEARED", "HALL", "BASEMENT":
+				# The shelter's first `stand` seconds: the hero still, as a player
+				# looking round (the shelter's warm-up while he stands, А7).
+				if state == "BASEMENT" and frame < int(_stand * 60.0):
+					bot.call(&"_release_all")
+				else:
+					bot.call(&"_leave", frame, player, arena, director, _seed)
+			"PREPARE":
+				bot.call(&"_release_all")
+				director.call(&"skip_shop")
+			"CHOOSE":
+				bot.call(&"_release_all")
+				var offered: Array = director.call(&"offered_upgrades")
+				if not offered.is_empty():
+					director.call(&"take_upgrade", offered[0])
+				var augments: Array = director.call(&"offered_augments")
+				if not augments.is_empty():
+					director.call(&"scrap_augments")
+			_:
+				bot.call(&"_release_all")
+		if _measured_sec >= _seconds or frame > 60 * 60 * 10:
+			printerr("BENCH: the route not done in time (%s, %s)" % [place, state])
+			break
+	_measuring = false
+
+
+## Plan 26, А7: the worst case's frame - one enemy made an elite once, a chamber
+## cast every CAST_EVERY s in turn.
+func _worsen(waves: Node) -> void:
+	# The Brigade's arena: its own five, no elite of theirs.
+	if not _elite_made and _situation == "worst":
+		# An elite of the room's own kind (made so before it enters, as the game
+		# does), on the nav's open floor by the first one.
+		var enemies: Array = waves.call(&"get_enemies")
+		var first: Node3D = enemies[0] if not enemies.is_empty() else null
+		if first != null and is_instance_valid(first) and first.has_method(&"make_elite") and not first.scene_file_path.is_empty():
+			var elite: Node3D = (load(first.scene_file_path) as PackedScene).instantiate()
+			var nav: Object = first.get(&"nav")
+			elite.call(&"setup", first.get(&"target"), nav)
+			elite.call(&"make_elite")
+			var at := Vector2(first.position.x, first.position.z)
+			if nav != null:
+				at = nav.call(&"nearest_open", at)
+			elite.position = Vector3(at.x, 0.0, at.y)
+			first.get_parent().add_child(elite)
+			waves.call(&"adopt", elite)
+			_elite_made = true
+	_cast_left -= 1.0 / 60.0
+	var effects := get_first_node_in_group(&"module_effects")
+	if _cast_left > 0.0 or effects == null:
+		return
+	_cast_left = CAST_EVERY
+	var id: StringName = CASTS[_casts % CASTS.size()]
+	_casts += 1
+	if id == &"discharge":
+		effects.call(&"discharge_screen", 80.0, &"bench")
+	else:
+		effects.call(&"cast", id)
 
 
 func _press(action: StringName, on: bool) -> void:
@@ -238,7 +390,7 @@ func _process(_delta: float) -> bool:
 	if ms > HITCH_MS:
 		_hitches.append({
 			"t": snappedf(float(now - _scene_usec) / 1000000.0, 0.01), "ms": snappedf(ms, 0.1),
-			"state": _state_now, "counted": _measuring, "nodes_added": nodes - _nodes_before,
+			"state": _state_now, "place": _place_now, "counted": _measuring, "nodes_added": nodes - _nodes_before,
 			"enemies": get_nodes_in_group(&"enemies").size(), "events": ",".join(_events_now),
 			"new": ",".join(new_kinds),
 		})
@@ -260,6 +412,7 @@ func _process(_delta: float) -> bool:
 	_sample(&"primitives", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	_sample(&"nodes", Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	_sample(&"enemies", get_nodes_in_group(&"enemies").size())
+	_sample(&"phantoms", get_nodes_in_group(&"phantoms").size())
 	return false
 
 
@@ -299,6 +452,7 @@ func _write() -> void:
 		line["avg_fps"] = snappedf(1000.0 * count / total, 0.1)
 		line["low1_fps"] = snappedf(1000.0 * worst / worst_total, 0.1)
 		line["p50_ms"] = snappedf(sorted[count / 2], 0.01)
+		line["p95_ms"] = snappedf(sorted[mini(int(count * 0.95), count - 1)], 0.01)
 		line["p99_ms"] = snappedf(sorted[mini(int(count * 0.99), count - 1)], 0.01)
 		line["max_ms"] = snappedf(sorted[count - 1], 0.01)
 	for key in _monitors:
@@ -309,6 +463,8 @@ func _write() -> void:
 		else:
 			line[String(key)] = value
 	line["hitches"] = _hitches
+	if not _rooms.is_empty():
+		line["rooms"] = _rooms
 	var text := JSON.stringify(line)
 	print("BENCH ", text)
 	if not _out.is_empty():

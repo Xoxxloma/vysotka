@@ -32,14 +32,6 @@ extends "res://tests/qa/qa_base.gd"
 const GENERATOR := "class_name AssemblyPicks"
 
 
-## True (and a PENDING line) when the assemblies' generator sets the islands.
-func _replaced(what: String) -> bool:
-	if not code_holds(GENERATOR):
-		return false
-	pending("§8г %s - replaced by §8д's assemblies (test_qa_assemblies13, test_qa_assemblyroom13)" % what)
-	return true
-
-
 const ROOMS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2"]
 const CORRIDORS: Array[StringName] = [&"corridor_l", &"corridor_t", &"corridor_kitchen"]
 const VENTS: Array[StringName] = [&"vent_ducts", &"vent_box", &"tech_floor"]
@@ -93,8 +85,6 @@ static func _label(row: Array) -> String:
 	return "%s%s" % [row[0], " mirrored" if row[1] else ""]
 
 
-
-
 func test_the_props_scale_is_1_3_by_default() -> bool:
 	await start_main(12201)
 	# The knobs are known once a room of the flats is made (a category's on its first prop).
@@ -103,70 +93,6 @@ func test_the_props_scale_is_1_3_by_default() -> bool:
 	check_near(Tuning.default_of(&"props/scale"), 1.3, "§8g.1 props/scale 1.3 by default", 0.0001)
 	for key: StringName in [&"props/scale_furniture", &"props/scale_appliance", &"props/scale_junk"]:
 		check_near(Tuning.default_of(key), 1.0, "§8g.1 %s 1 by default" % key, 0.0001)
-	await finish()
-	return true
-
-
-## 4, 5 (R-56): how many islands.
-func test_how_many_islands_each_place_has() -> bool:
-	if _replaced("4-5: how many islands"):
-		return true
-	await start_main(12202)
-	var ids: Array = []
-	ids.append_array(ROOMS)
-	ids.append_array(CORRIDORS)
-	ids.append_array(VENTS)
-	ids.append(RoomTemplates.TIER_BOSS)
-	for row: Array in _layouts(ids):
-		var layout: RoomLayout = row[2]
-		var count := layout.islands.size()
-		var id: StringName = row[0]
-		if ROOMS.has(id):
-			check(count >= 2 and count <= 4, "§8g.4 %s: 2-4 islands: %d" % [_label(row), count])
-		elif CORRIDORS.has(id):
-			check(count >= 1 and count <= 2, "§8g.4 (R-56) %s: 1-2 islands: %d" % [_label(row), count])
-		else:
-			check_eq(count, 0, "§8g.5 %s: no islands" % _label(row))
-	await finish()
-	return true
-
-
-## 2 (R-55): every gap to an island is a passage of 2.5 m or flush.
-func test_the_ways_round_the_islands_are_2_5_m_or_flush() -> bool:
-	if _replaced("2: the ways round the islands"):
-		return true
-	await start_main(12203)
-	var gaps := 0
-	for row: Array in _layouts(ROOMS + CORRIDORS):
-		var layout: RoomLayout = row[2]
-		var walls: Array[Rect2] = []
-		for o in layout.obstacles.size():
-			if layout.island_of(o) < 0:
-				walls.append(layout.obstacles[o])
-		for i in layout.islands.size():
-			var mine := _rects(layout, i)
-			var theme := String(layout.islands[i]["theme"])
-			# To the room's edge.
-			var edge := INF
-			for r in mine:
-				edge = minf(edge, _edge_gap(layout, r))
-			gaps += 1
-			check(edge < FLUSH or edge >= PASSAGE, "§8g.2 %s: the island %s to the wall: %.2f m" % [_label(row), theme, edge])
-			# To the other islands (each pair once) and to the walls inside.
-			for j in range(i + 1, layout.islands.size()):
-				var between := INF
-				for a in mine:
-					for b in _rects(layout, j):
-						between = minf(between, _gap(a, b))
-				gaps += 1
-				check(between < FLUSH or between >= PASSAGE, "§8g.2 %s: between the islands %s and %s: %.2f m" % [_label(row), theme, layout.islands[j]["theme"], between])
-			for w in walls:
-				var to_wall := INF
-				for a in mine:
-					to_wall = minf(to_wall, _gap(a, w))
-				gaps += 1
-				check(to_wall < FLUSH or to_wall >= PASSAGE, "§8g.2 (R-55) %s: the island %s to the column or wall at %s: %.2f m" % [_label(row), theme, w.position, to_wall])
-	check(gaps >= 30, "control: gaps measured: %d" % gaps)
 	await finish()
 	return true
 
@@ -207,94 +133,6 @@ static func _size_of(node: Node) -> Vector3:
 		box = world if first else box.merge(world)
 		first = false
 	return box.size
-
-
-## 4 (R-60): an island's things and size; its things flush.
-func test_an_island_is_4_to_7_things_flush_of_its_size() -> bool:
-	if _replaced("4: an island's things and size"):
-		return true
-	await start_main(12204)
-	await stage()
-	for row: Array in _layouts(ROOMS + CORRIDORS):
-		var layout: RoomLayout = row[2]
-		arena.build(layout)
-		await physics_frames(2)
-		var id: StringName = row[0]
-		var half := layout.size * 0.5
-		for i in layout.islands.size():
-			var theme := String(layout.islands[i]["theme"])
-			var label := "%s island %s" % [_label(row), theme]
-			# Flush: its obstacles one body, each within 0.5 m of another.
-			var rects := _rects(layout, i)
-			var joined: Array[int] = [0]
-			var grew := true
-			while grew:
-				grew = false
-				for k in rects.size():
-					if joined.has(k):
-						continue
-					if joined.any(func(j: int) -> bool: return _gap(rects[j], rects[k]) < FLUSH):
-						joined.append(k)
-						grew = true
-			check_eq(joined.size(), rects.size(), "§8g.4 %s: its things set flush" % label)
-			var things := _things(layout, i)
-			var least := 4 if ROOMS.has(id) else 3
-			check(things >= least, "§8g.4 (R-61) %s: %d things or more the player sees: %d" % [label, least, things])
-			if not ROOMS.has(id):
-				continue
-			var box := _bounds(layout, i)
-			var long := maxf(box.size.x, box.size.y)
-			check(long <= 6.5 + 0.01, "§8g.4 (R-60) %s: its long side to 6.5 m: %.2f" % [label, long])
-			# By a wall: its depth off that wall 2-5 m; in the middle its short side 2.5-5 m.
-			var by_x := box.position.x + half.x < FLUSH or half.x - box.end.x < FLUSH
-			var by_y := box.position.y + half.y < FLUSH or half.y - box.end.y < FLUSH
-			if by_x or by_y:
-				var depth := box.size.x if by_x else box.size.y
-				if by_x and by_y:
-					depth = minf(box.size.x, box.size.y)
-				check(depth >= 2.0 - 0.01 and depth <= 5.0 + 0.01, "§8g.4 (R-60) %s by a wall: 2-5 m deep: %.2f" % [label, depth])
-			else:
-				var short := minf(box.size.x, box.size.y)
-				check(short >= 2.5 - 0.01 and short <= 5.0 + 0.01, "§8g.4 (R-60) %s in the middle: its short side 2.5-5 m: %.2f (a strip of one table is no island)" % [label, short])
-	await finish()
-	return true
-
-
-## 4: by sense - the stoves by a wall and none alone in the middle; the junk in the
-## corners (the corridors': by a wall); litter or a stain by each island's edge.
-func test_the_islands_stand_by_sense_with_litter_round() -> bool:
-	if _replaced("4: the islands by sense (their themes are the assemblies' now)"):
-		return true
-	await start_main(12205)
-	for row: Array in _layouts(ROOMS + CORRIDORS):
-		var layout: RoomLayout = row[2]
-		var id: StringName = row[0]
-		var half := layout.size * 0.5
-		for o in layout.obstacles.size():
-			if String(layout.obstacle_kind(o)).contains("stove"):
-				var island := layout.island_of(o)
-				var box := _bounds(layout, island) if island >= 0 else layout.obstacles[o]
-				check(island >= 0 and _edge_gap(layout, box) < FLUSH, "§8g.4 %s: the stove %s in an island by a wall, not alone in the middle" % [_label(row), layout.obstacles[o].position])
-		for i in layout.islands.size():
-			var theme := String(layout.islands[i]["theme"])
-			var box := _bounds(layout, i)
-			var by_x := box.position.x + half.x < FLUSH or half.x - box.end.x < FLUSH
-			var by_y := box.position.y + half.y < FLUSH or half.y - box.end.y < FLUSH
-			if theme == "junk":
-				if ROOMS.has(id):
-					check(by_x and by_y, "§8g.4 %s: the junk in a corner: %s" % [_label(row), box])
-				else:
-					check(by_x or by_y, "§8g.4 (R-56) %s: the corridor's junk by a wall: %s" % [_label(row), box])
-			if CORRIDORS.has(id):
-				check(by_x or by_y, "§8g.4 (R-56) %s: no island in the corridor's middle: %s %s" % [_label(row), theme, box])
-			if theme == "stoves":
-				check(by_x or by_y, "§8g.4 %s: the stoves by a wall: %s" % [_label(row), box])
-			var near := (layout.get(&"decals") as Array).any(func(d: Dictionary) -> bool:
-				var at: Vector2 = d.get("at", Vector2.INF)
-				return _gap(box, Rect2(at, Vector2.ZERO)) <= 1.0)
-			check(near, "§8g.4 %s: litter or a stain by the island %s's edge" % [_label(row), theme])
-	await finish()
-	return true
 
 
 ## 3: no dark underlay under any prop of any place.

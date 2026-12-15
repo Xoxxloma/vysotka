@@ -286,7 +286,7 @@ func set_highlight(mode: StringName) -> bool:
 	return true
 
 
-## The hero's drum glitched: every monitor of the room runs a violet ripple.
+## The hero's drum glitched: every monitor of the room runs a ripple of static.
 func glitch_monitors() -> void:
 	get_tree().call_group(ArtMonitor.GROUP, &"glitch")
 
@@ -394,10 +394,6 @@ func set_captions(on: bool) -> void:
 	brute.set_caption_visible(on)
 	for row in props:
 		(row["caption"] as Label3D).visible = on
-
-
-func are_captions_on() -> bool:
-	return _captions_on
 
 
 ## The close-up: the game's camera, the same place and angle, a narrow lens.

@@ -1,0 +1,16 @@
+{
+  "id": "01a25f14-16d1-76dc-838c-9579543ebdf2",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A full string shopping bag from a Soviet megablock in the year 2091, packed tight so it holds a firm compact rounded shape: a loaf of bread, several oranges and a small wrapped ration box filling the net, two short handles gathered at the top. The thin net hugs the goods closely; the goods make the shape. Carried in one hand. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796891482035,
+  "started_at": 1796891482072,
+  "finished_at": 1796891503724,
+  "expires_at": 1797150703724,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25f14-16d1-76dc-838c-9579543ebdf2_0.png?Expires=1797150703&Signature=OZ4bLISjyo-xK3Zj8x-Angf4al5obvil0hmbyjWSTksIXgXdLVLWSAuwW3lva6v4C3ZN0e~m5XS8i9W2hDPWIyE5EaUssg48mCYjxaEKbIGGMbt~DhoY0iEBOq5xGhOauuKEYqaFBAgHbHc0CjhlshwAEtZ1bH8Qs94dUooTKa1sAzMaAdJ99vUUI6tZrolyWAWn1gCPSIPvq3JhwiWeqJxhHkmIXetRI9hpqU2U2UCSXdSwBKrXWhwbv4DHbu5MbV6TSc7x~hZthI6JM9sB-Ez090bt6EbFcHl5VRiciVEus7wSD4qKIKbZBLAeDYOQhumw3emJ1238qwWBWbuH7g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

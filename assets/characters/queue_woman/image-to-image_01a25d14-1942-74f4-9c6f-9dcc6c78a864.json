@@ -1,0 +1,16 @@
+{
+  "id": "01a25d14-1942-74f4-9c6f-9dcc6c78a864",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact woman, her pose, coat, headscarf and string bag, and the same painting style and colors. Make her clearly a person of the year 2091 with cheap everyday implants: one eye replaced by a cheap round cybernetic lens in a grey steel ring, a temple implant patched with black electrical tape with a thin cable running under her headscarf, and a cheap grey steel prosthetic hand holding the string bag. The implants are unlit or only faintly lit. No red, no teal or cyan, no purple, no text.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857929740,
+  "started_at": 1796857929751,
+  "finished_at": 1796857945389,
+  "expires_at": 1797117145389,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d14-1942-74f4-9c6f-9dcc6c78a864_0.png?Expires=1797117145&Signature=IdhBTzmCNBPS~h2MHypmYAaORTgqk~5~GISu8yU-Cy~fjWFtzAG5I5rlx1-Sqyc40mrgpP-VsDxLagg3efScNyTP2nl3rNDJ~mY2jMaaCBIYpiyTB8Efn~WHm9I2EhSXbkCk0jAyeza~AcDtL8jYrKhxU7kr93rRMmkcSu9kGBfxsec6uk61T8rUD9Had6x6tgGlr8wo2o-MzF3NroHeShg2YPtjvqKcODemtB-LyXKlGfmVo82J9gMUKShnXX5-M-nzbH33R5IORCOZm~LfegXPwcwpH16WDQBAhNs0Hipn85sfqaKqbWo6bKoimfKFNaThD8-TWBT2iPCsXnjIbw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

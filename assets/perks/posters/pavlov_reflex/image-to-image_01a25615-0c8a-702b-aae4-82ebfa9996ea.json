@@ -1,0 +1,16 @@
+{
+  "id": "01a25615-0c8a-702b-aae4-82ebfa9996ea",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image exactly as it is - the same worker, face, pose, clothes, the dog with the implant, style, colors, sunburst, city and the plain empty cream band at the bottom - and change only this: no bell anywhere, no ghost copies of fists, no motion blur: one clean, solid punch landing on the punching bag, a few small impact lines where the fist meets the bag.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796740551477,
+  "started_at": 1796740551487,
+  "finished_at": 1796740573011,
+  "expires_at": 1796999773011,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25615-0c8a-702b-aae4-82ebfa9996ea_0.png?Expires=1796999773&Signature=bBlyXifint9zIMrvWMJRsBSYzWl-w75OoiQt6rWMvKr5~MZliTGTH2-ORbebs6PTjGbndHSorBBmUZTCukeTgSW0ATJ5osOz-d2UVcU~Q60Nw3LS8Zb4T4kO0on2sYXhb-Os7v1QgNJNu7krPHD02d1Nf99dEOtCP34Z38EV0WNIx8gki4OzZPG3cOWXofzQsn3qTGVoAoK5yAw9XRoh8zIfeMee058uIBjVfeqg01KiTmtLwZP0A1lm~UZoaFvn1tdsUTYywd0Bde40TRODYwJcwEdfbysj1Okni~GdTvoz6R8Lm1UhKWaHGy-0wM~E8y5IUgvgf3TpsDfj~eYtiQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

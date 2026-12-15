@@ -1,0 +1,16 @@
+{
+  "id": "01a26184-a341-7349-8f3a-ef7c04856c67",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, headwear, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: proud, hearty, chin up. Lighting: cold dim grey-blue light from above, no colored rim light, no glowing outline, no lamp in the frame. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing behind the character. No red color anywhere. No text, no letters, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796932413545,
+  "started_at": 1796932413568,
+  "finished_at": 1796932443826,
+  "expires_at": 1797191643826,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26184-a341-7349-8f3a-ef7c04856c67_0.png?Expires=1797191643&Signature=pTpclextAFtvmD6bG6~UkIQgozhnNcGxZ3olHbQXJ6ofQW3D5hlD8vnv9kQO74-tT9zxWZ~tEKVFY1xIER6q1DGf1ZN9CRd97tuLO4FsvofKgUiH5v-YpXkDlSJk3OMHEUm1V5ZOC43Qdfl3ciQ0y-oNKEyoBHdxspFsWmfVZkbQEFtwpAKkCXyuiForr-FCyvT4VEkECF06C6aI7RbgJd0zrmuSER3mv9wPigYqt4qB3o3AYkGTwmkYbWXT6iz1efe5Jv8K~UCERO4w3UItw0FmguPpRsmP5eVWqv9bHsBniJPdvCoX9Ma4GowIuB8LEi8i2bYuaesSdTIPJ5vJsA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

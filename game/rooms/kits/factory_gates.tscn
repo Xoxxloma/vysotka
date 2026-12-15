@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="FactoryGates" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.5, 0.5)
+break_class = &"bearing"
+cover = false
+theme = &"machines"
+size_class = &"medium"
+
+[node name="Gates" type="Node3D" parent="."]
+script = ExtResource("2_item")
+prop = "factory_gates"
+size = Vector3(3.5, 2.16, 0.46)

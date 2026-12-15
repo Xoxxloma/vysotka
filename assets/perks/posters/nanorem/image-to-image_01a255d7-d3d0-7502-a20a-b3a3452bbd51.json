@@ -1,0 +1,16 @@
+{
+  "id": "01a255d7-d3d0-7502-a20a-b3a3452bbd51",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image exactly as it is - the same composition, people, style, colors and the plain empty cream band at the bottom - and change only this: the scratch on the worker's forearm has no red and no blood: it is a thin pale line closing up, covered by a faint swarm of tiny glowing amber particles.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736539402,
+  "started_at": 1796736539413,
+  "finished_at": 1796736557668,
+  "expires_at": 1796995757668,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d7-d3d0-7502-a20a-b3a3452bbd51_0.png?Expires=1796995757&Signature=JjdRDXJ7jpovk5zIFs1qKRk8OLptdS23Yfy7ruBe~tn7fI-NO0Wiqc3FhMElBk61OgAxRzlnZB5cIt3xVbLexzgNmdVgOztterbmHlzxQYuwPYmbljfzT52Ij4olDEhz-8rwVr03zPpL8lBEFK~VxTdp7RhjLB39QVGpoqKpZ3NvOxKCTSW7mDt9V10DxXv6gU1m~1hxGjpUmjQo~tZWEqBJD2111J4knXFbfrbsiE9xdGLb13smUNztIg4FU7EcE133DiJlZq9zuxTpfSSGjWBvPVNxsI3yqL1-XN7oz15VP2RbzD-5H8OseG6EzliBXxGhwoUEaa3a3vxaWhOKWw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

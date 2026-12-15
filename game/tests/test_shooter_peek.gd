@@ -7,6 +7,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_shooter_peek"
 const HERO := Vector3(0.0, 0.0, 6.0)
 ## A row of chairs across the line from the hero: the shooter's cover.
@@ -61,6 +62,11 @@ func test_it_waits_behind_the_row_steps_out_to_aim_and_hides_to_reload() -> bool
 	shooter.setup(_player, _arena.nav)
 	shooter.position = Vector3(2.0, 0.0, -3.0)
 	add_node(shooter)
+	# §8яз: a creep far off is its company - the room's last keeps no cover.
+	var creep := CREEP_SCENE.instantiate() as Enemy
+	creep.setup(null, null)
+	creep.position = Vector3(13.0, 0.0, 10.0)
+	add_node(creep)
 	# It may aim `shooter/aim` before its first burst; till then it keeps behind the row.
 	var ready := shooter.tune(&"shooter/first_shot") - shooter.tune(&"shooter/aim")
 	await _until(shooter, func(_s: Shooter) -> bool: return false, ready - 0.2)

@@ -55,7 +55,6 @@ var hud: DebugHud
 var overlay: RunOverlay
 var drum: DrumController
 var effects: ModuleEffects
-var glitches: Glitches
 
 var _dummies: Array[Dummy] = []
 var _spawned: Array[Enemy] = []
@@ -114,7 +113,6 @@ func _ready() -> void:
 	var rig := Stage.add_drum(self, player)
 	drum = rig.drum
 	effects = rig.effects
-	glitches = rig.glitches
 	drum.setup(RunState.start(RunState.random_seed()).rng(RunDirector.STREAM_DRUM))
 	drum.combat_active = true
 	overlay.bind_player(player)

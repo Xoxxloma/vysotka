@@ -6,10 +6,11 @@
 ## тормозов» and «Рефлекс Палова» outside the cap of damage. 16: «Сыворотка
 ## Неверова» max health +25; «Карепин» fists +0.15; «Сервошарнир» reach 2.8 m;
 ## «Синапс» +1 dash; «Рефлекс Палова» the series' interval and the finisher's pause
-## / 1.2; «Тяга Кораблева» the run x 1.15; «Туполинский разгон» the dash x 1.5 (5.25
+## / 1.2; «Тяга Кораблева» the run x 1.1 (task 51; x 1.15 before); «Туполинский разгон» the dash x 1.5 (5.25
 ## m in the dash's time, 0.2 s by rules 8g.13); «Гидравлика» the hero's push x 1.4; «Циатим-46» the drum's cooldown
-## x 0.8; «Демпфер» what he takes x 0.85; «Препарат Н-7» the gains of psychosis x
-## 0.75; «Без тормозов» damage x 1.35 and gains x 1.25. 12: «Разгон» never offered.
+## x 0.867 (§8яс, on both steps of the styles - the lead 10 Dec; x 0.8 before); «Демпфер» what he takes x 0.85; «Препарат Н-7» and «Без
+## тормозов» by the psychosis over the floor since §8яу.18 (task 50). 12: «Разгон» never offered - §8яс (on both steps): it cuts
+## the finisher's pause by 37 % (x 0.63 at the power 1) and may come in any choice.
 ##
 ## The code (game-developer's slice 8.1): Upgrades (candidates, draw, apply, clear) -
 ## the run's upgrades as knob modifiers. The director's part (the serum's heal, the
@@ -18,22 +19,19 @@
 ## PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-## The column «Раз» of rules 8b.16 (0: no limit).
+## The column «Раз» of rules 8b.16 (0: no limit); §8яс (on both steps): «Сыворотка» 2 (no limit before),
+## «Разгон» 2 (1 before); §8яу.18 (task 50): «Без тормозов» 2 (1 before).
 const TIMES := {
-	&"serum": 0, &"karepin": 2, &"servo": 1, &"synapse": 2, &"reflex": 2, &"thrust": 2, &"tupolin": 1,
-	&"windup": 1, &"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1,
-	&"n7": 2, &"nobrakes": 1,
+	&"serum": 2, &"karepin": 2, &"servo": 1, &"synapse": 2, &"reflex": 2, &"thrust": 2, &"tupolin": 1,
+	&"windup": 2, &"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1,
+	&"n7": 2, &"nobrakes": 2,
 }
-## Task 14 (§8ж.5, D-050): «Нанорем» may be taken twice (the second raises its
-## threshold to 50 %). game-developer2's line.
-const NANOREM_14 := "&\"upgrade/nanorem_below\":"
 
 
-## TIMES as the rules now give it.
+## TIMES as the rules now give it (8yao.4-5's two once the game has them).
 func _times() -> Dictionary:
-	var out := TIMES.duplicate()
-	if code_holds(NANOREM_14):
-		out[&"nanorem"] = 2
+	var out := _with_task_34(TIMES)
+	out[&"nanorem"] = 2
 	return out
 ## No harm and no psychosis bonus: the numbers are the upgrades' alone.
 const CALM := {
@@ -47,7 +45,11 @@ const DASH := 3.5
 const RANGE := 2.2
 const INTERVAL := 0.28
 const FINISHER_PAUSE := 0.45
+## «Разгон» (§8яс, on both steps): the finisher's pause x 0.63 a card at the power 1 (−37 %; −55 % in the game).
+const RAZGON := 0.63
 const COOLDOWN := 6.0
+## «Циатим-46» a card at the power 1 (§8яс, on both steps; 0.8 before).
+const TSIATIM := 0.867
 ## The creep's body (its capsule, 0.4 m): the fists reach the body, rules 2.1.
 const CREEP_RADIUS := 0.4
 
@@ -98,6 +100,30 @@ static func catalog_upgrades() -> Dictionary:
 	return out
 
 
+## The catalog's cards of step 2 of the styles (§8яс.11): the «…» of the first sentence of its paragraph «Карты
+## шага 2» in «Улучшения» (the next names the old cards changed on both steps).
+static func catalog_step2() -> Array[String]:
+	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
+	var out: Array[String] = []
+	var inside := false
+	for line in text.split("\n"):
+		if line.begins_with("## "):
+			inside = line.strip_edges() == "## Улучшения"
+			continue
+		if not inside or not line.begins_with("Карты шага 2"):
+			continue
+		var stop := line.find(". ")
+		var sentence := line.substr(0, stop) if stop > 0 else line
+		var at := sentence.find("«")
+		while at >= 0:
+			var close := sentence.find("»", at)
+			if close < 0:
+				break
+			out.append(sentence.substr(at + 1, close - at - 1))
+			at = sentence.find("«", close)
+	return out
+
+
 ## An effect line as the catalog and a card may write it alike: the footnote star, a
 ## capital first letter, a final full stop and a space before «%» set aside.
 static func plain(line: String) -> String:
@@ -105,12 +131,18 @@ static func plain(line: String) -> String:
 	return out.substr(0, 1).to_lower() + out.substr(1)
 
 
-## 16: each upgrade's card - the catalog's name and its line of effect.
+## 16: each upgrade's card - the catalog's name and its line of effect. §8яс (the lead): at step 1 of the styles
+## the catalog's table but its paragraph «Карты шага 2»; at step 2 (upgrade/styles_step 2) the whole table, each
+## card of the step's pool (Upgrades.pool) by its title and line.
 func test_each_card_is_the_catalog_s_name_and_line() -> bool:
-	if not awaits("upgrade/karepin", "rules 8b.16: the cards of the upgrades"):
-		return true
 	await _setup(8340)
-	var catalog := catalog_upgrades()
+	var whole := catalog_upgrades()
+	var step2 := catalog_step2()
+	check(not step2.is_empty(), "control: the catalog's paragraph «Карты шага 2»: %s" % [step2])
+	var catalog := whole.duplicate()
+	for title in step2:
+		check(whole.has(title), "control: «%s» of «Карты шага 2» in the table" % title)
+		catalog.erase(title)
 	var times_now := _times()
 	check_eq(catalog.size(), times_now.size(), "control: the catalog lists %d upgrades" % times_now.size())
 	var titles: Array = []
@@ -122,6 +154,18 @@ func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 		var line := plain(String(card.get("line", "")))
 		if catalog.has(title):
 			check_eq(line, plain(String(catalog[title])), "§8b.16 «%s»: the catalog's line of effect" % title)
+	# Step 2: the whole table, the step's pool - each card by its name and its line at the power 1 (the catalog's
+	# column «Эффект (сила 1)»; the cards' lines by their knobs x the power since b3e908d2, e3752f4a, 9c8f375d).
+	knob(&"upgrade/styles_step", 2.0)
+	var pool: Array = _up().call(&"pool")
+	check_eq(pool.size(), whole.size(), "§8яс.11 at step 2 the pool is the catalog's whole table (%d)" % whole.size())
+	for id: StringName in pool:
+		var card: Dictionary = _up().call(&"card", id)
+		var title := String(card.get("title", ""))
+		check(whole.has(title), "§8яс.11 «%s» (%s) of step 2's pool is a name of the catalog" % [title, id])
+		if whole.has(title):
+			check_eq(plain(String(card.get("line", ""))), plain(String(whole[title])), "§8яс.11 «%s»: the catalog's line of effect at step 2" % title)
+	unknob(&"upgrade/styles_step")
 	await finish()
 	return true
 
@@ -159,18 +203,24 @@ func _first_blow(body: float = 1.0) -> float:
 	return float(got[0]["amount"]) if not got.is_empty() else -1.0
 
 
-## 15, 16: «Карепин» +15 % a time, «Без тормозов» x 1.35 past the cap; the cap of
-## +30 % holds the sum and stops the offer.
+## 15, 16: «Карепин» +15 % a time; the cap of +30 % holds the sum and stops the offer. §8яу.18 (task 50):
+## «Без тормозов» (it was x 1.35 past the cap) +0.5 % a card for each unit of psychosis over the floor at the
+## power 1 (+3 % each 4 in the game's 1.5; upgrade/nobrakes_per 0.005): at 40 over it 10 -> 12, two 14.
 func test_the_fists_of_karepin_and_nobrakes_and_the_cap() -> bool:
-	if not awaits("upgrade/karepin", "rules 8b.15-16: the fists' damage"):
-		return true
 	await _setup(8301)
 	check_near(await _first_blow(), 10.0, "control: a first blow is 10")
 	for row: Array in [[{&"karepin": 1}, 11.5, "«Карепин»: 10 x 1.15"], [{&"karepin": 2}, 13.0, "«Карепин» twice: 10 x 1.3 (the cap)"],
-			[{&"karepin": 2, &"nobrakes": 1}, 17.55, "«Без тормозов» outside the cap: 10 x 1.3 x 1.35"],
 			[{&"reflex": 2}, 10.0, "«Рефлекс Палова» adds no damage"]]:
 		_apply(row[0])
 		check_near(await _first_blow(), float(row[1]), "§8b.15-16 %s" % row[2], 0.01)
+	_clear()
+	check_near(Tuning.default_of(&"upgrade/nobrakes_per"), 0.005, "§8яу.18 upgrade/nobrakes_per 0.005", 0.00001)
+	for row: Array in [[1, 40.0], [2, 40.0], [1, 20.0]]:
+		_apply({&"nobrakes": row[0]})
+		drum.call(&"set_psychosis_total", drum.psychosis_floor() + float(row[1]))
+		await physics_frames(3)
+		var over := drum.psychosis_over_floor()
+		check_near(await _first_blow(), 10.0 * (1.0 + 0.005 * over * float(row[0])), "§8яу.18 «Без тормозов» x%d at %.0f over the floor" % [row[0], over], 0.01)
 	_clear()
 	check_near(await _first_blow(), 10.0, "control: the upgrades taken off, 10 again")
 	await finish()
@@ -184,31 +234,27 @@ func test_the_fists_of_karepin_and_nobrakes_and_the_cap() -> bool:
 	return true
 
 
-## 14, 12: what a choice may offer - all but «Разгон»; none taken «Раз» times; the
+## 14, 12: what a choice may offer - all («Разгон» too since §8яс); none taken «Раз» times; the
 ## serum always; «Циатим-46» not when it reached the 4 s; a draw: three different.
 func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool:
-	if not awaits("upgrade/karepin", "rules 8b.14: a choice of upgrades"):
-		return true
 	await _setup(8310)
 	var times_now := _times()
 	var all: Array[String] = []
 	for id: StringName in times_now:
-		if id != &"windup":
-			all.append(String(id))
+		all.append(String(id))
 	all.sort()
 	var offered: Array[String] = []
 	for id in _candidates({}):
 		offered.append(String(id))
 	offered.sort()
-	check_eq(offered, all, "§8b.14/12 at the start every upgrade but «Разгон» may come")
+	check_eq(offered, all, "§8b.14 x §8яс at the start every upgrade may come, «Разгон» too")
 	for id: StringName in times_now:
 		var times: int = times_now[id]
-		if id == &"windup" or times == 0:
+		if times == 0:
 			continue
 		check(not _candidates({id: times}).has(id), "§8b.14 «%s» taken %d times (its «Раз») is not offered" % [id, times])
 		if times > 1:
 			check(_candidates({id: times - 1}).has(id), "§8b.14 «%s» taken %d times may come again" % [id, times - 1])
-	check(_candidates({&"serum": 40}).has(&"serum"), "§8b.16 the serum has no limit: offered after 40")
 	# «Раз» alone, the caps out of the way: «Карепин» x2 and «Циатим-46» x2 reach
 	# their caps exactly, which would hide their limit of 2.
 	knob(&"reward/punch_max", 1.0)
@@ -218,12 +264,12 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 		check(not _candidates({id: 2}).has(id), "§8b.14 «%s» twice (its «Раз») is not offered, the caps away" % id)
 	unknob(&"reward/punch_max")
 	unknob(&"reward/drum_cooldown_min")
-	# «Циатим-46» at the cap: with the floor at 5 s one makes 6 s into 4.8, under it.
-	check(_candidates({&"tsiatim": 1}).has(&"tsiatim"), "control: one «Циатим-46» (4.8 s) leaves room for the second")
-	knob(&"reward/drum_cooldown_min", 5.0)
+	# «Циатим-46» at the cap: with the floor at 5.3 s one makes 6 s into 5.2, under it.
+	check(_candidates({&"tsiatim": 1}).has(&"tsiatim"), "control: one «Циатим-46» (5.2 s) leaves room for the second")
+	knob(&"reward/drum_cooldown_min", 5.3)
 	check(not _candidates({&"tsiatim": 1}).has(&"tsiatim"), "§8b.14 «Циатим-46» at the cap of the drum is not offered")
 	unknob(&"reward/drum_cooldown_min")
-	# The draws: three different of what may come, never «Разгон».
+	# The draws: three different of what may come.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8311
 	var states: Array[Dictionary] = [{}, {&"karepin": 2, &"servo": 1, &"tupolin": 1}, {&"serum": 3, &"nobrakes": 1, &"n7": 2, &"damper": 1}]
@@ -235,19 +281,17 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 		var distinct: Dictionary = {}
 		for id in drawn:
 			distinct[id] = true
-		if drawn.size() != 3 or distinct.size() != 3 or drawn.has(&"windup") or drawn.any(func(id: StringName) -> bool: return not may.has(id)):
+		if drawn.size() != 3 or distinct.size() != 3 or drawn.any(func(id: StringName) -> bool: return not may.has(id)):
 			bad += 1
 			if bad <= 3:
 				failures.append("§8b.14 a draw for %s: %s" % [taken, drawn])
-	check_eq(bad, 0, "§8b.14 200 draws: three different, all of what may come, no «Разгон»")
+	check_eq(bad, 0, "§8b.14 200 draws: three different, all of what may come")
 	await finish()
 	return true
 
 
 ## 16: the reach, the tempo, the run and the dash.
 func test_reach_tempo_run_and_dash() -> bool:
-	if not awaits("upgrade/karepin", "rules 8b.16: the reach, the tempo, the run, the dash"):
-		return true
 	await _setup(8320)
 	var speed := await _run_speed()
 	check_near(speed, SPEED, "control: the hero runs 7 m/s", 0.15)
@@ -257,7 +301,7 @@ func test_reach_tempo_run_and_dash() -> bool:
 	_apply({&"servo": 1, &"reflex": 1, &"thrust": 1, &"tupolin": 1, &"synapse": 1})
 	check(await _first_blow(2.7) > 0.0, "§8b.16 «Сервошарнир»: the fists reach a body 2.7 m off")
 	check(await _first_blow(3.0) < 0.0, "§8b.16 «Сервошарнир»: not 3.0 m (2.8)")
-	check_near(await _run_speed(), SPEED * 1.15, "§8b.16 «Тяга Кораблева»: 8.05 m/s", 0.15)
+	check_near(await _run_speed(), SPEED * 1.1, "§8b.16 «Тяга Кораблева»: 7.7 m/s", 0.15)
 	check_near(await _dash_length(), DASH * 1.5, "§8b.16 «Туполинский разгон»: a dash of 5.25 m", 0.15)
 	# «Синапс»: a second dash right after the first.
 	await game_seconds(1.0)
@@ -277,6 +321,25 @@ func test_reach_tempo_run_and_dash() -> bool:
 	for gap: float in gaps[1]:
 		check_near(gap, FINISHER_PAUSE / 1.2, "§8b.16 «Рефлекс Палова»: after the finisher 0.375 s", 1.5 * TICK)
 	_clear()
+	await finish()
+	return true
+
+
+## §8яс (step 2 of the styles, on both steps - the lead 10 Dec; code b3e908d2): «Разгон» cuts the pause after the
+## series' third punch - 0.45 x 0.63 = 0.28 s, twice 0.18 s; the series' own interval as it was.
+func test_razgon_cuts_the_finisher_s_pause() -> bool:
+	await _setup(8350)
+	for row: Array in [[{&"windup": 1}, FINISHER_PAUSE * RAZGON, "once: 0.45 x 0.63 = 0.28 s"],
+			[{&"windup": 2}, FINISHER_PAUSE * RAZGON * RAZGON, "twice: 0.45 x 0.63² = 0.18 s"]]:
+		_apply(row[0])
+		await game_seconds(0.5)
+		var gaps := await _hammered_gaps()
+		check(gaps[0].size() >= 3 and gaps[1].size() >= 1, "control: punches and finishers thrown: %s" % [gaps])
+		for gap: float in gaps[0]:
+			check_near(gap, INTERVAL, "§8яс «Разгон» %s: a series' punches 0.28 s apart as before" % row[2], 2.0 * TICK)
+		for gap: float in gaps[1]:
+			check_near(gap, float(row[1]), "§8яс «Разгон» %s after the finisher" % row[2], 2.0 * TICK)
+		_clear()
 	await finish()
 	return true
 
@@ -348,18 +411,16 @@ func _hammered_gaps() -> Array:
 ## 16: the push, the drum's cooldown and its 4 s, what the hero takes, the gains of
 ## psychosis, the max health.
 func test_push_cooldown_harm_psychosis_and_health() -> bool:
-	if not awaits("upgrade/karepin", "rules 8b.16: the push, the drum, the harm, psychosis"):
-		return true
 	await _setup(8330)
 	# «Гидравлика»: the finisher's 12 m/s x 1.4.
 	check_near(await _finisher_push(), 12.0, "control: a finisher pushes 12 m/s", 0.01)
 	_apply({&"hydraulics": 1})
 	check_near(await _finisher_push(), 16.8, "§8b.16 «Гидравлика»: 12 x 1.4 = 16.8 m/s - with the friction 1.96 times as far", 0.01)
-	# «Циатим-46»: 6 s x 0.8; twice 3.84 - the cap holds 4 s.
+	# «Циатим-46»: 6 s x 0.867; twice 4.51, over the cap's 4 s (§8яс: 3.84 held at 4 before).
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
-	for row: Array in [[{}, COOLDOWN, "control: a shot's cooldown 6 s"], [{&"tsiatim": 1}, 4.8, "§8b.16 «Циатим-46»: 6 x 0.8 = 4.8 s"],
-			[{&"tsiatim": 2}, 4.0, "§8b.15 «Циатим-46» twice: 3.84 held at 4 s"]]:
+	for row: Array in [[{}, COOLDOWN, "control: a shot's cooldown 6 s"], [{&"tsiatim": 1}, COOLDOWN * TSIATIM, "§8b.16 «Циатим-46»: 6 x 0.867 = 5.2 s"],
+			[{&"tsiatim": 2}, COOLDOWN * TSIATIM * TSIATIM, "§8b.15 «Циатим-46» twice: 4.51, over the cap's 4 s"]]:
 		_apply(row[0])
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
@@ -374,28 +435,20 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 		await physics_frames(1)
 		check_near(hp - player.health.hp, float(row[1]), "§8b.16 «Демпфер» %s: a blow of 8 takes %.2f" % [row[0], float(row[1])], 0.01)
 		await game_seconds(0.7)
-	# «Препарат Н-7» and «Без тормозов»: the cursed chamber's +12 (unsealed by three).
+	# The psychosis of a shot: §8яу.1, 4 (task 50) - no cursed chamber's +12; an overclocked shot +10.
+	# «Препарат Н-7» and «Без тормозов» are reworked by §8яу.18 (slice 2: their own acceptance then).
 	_apply({})
-	drum.install(1, &"lunge")
-	drum.install(2, &"stun")
-	for row: Array in [[{}, 12.0, "control: a glitch +12"], [{&"n7": 1}, 9.0, "§8b.16 «Препарат Н-7»: 12 x 0.75 = 9"],
-			[{&"n7": 2}, 6.75, "§8b.16 «Препарат Н-7» twice: 12 x 0.5625 = 6.75"],
-			[{&"nobrakes": 1}, 15.0, "§8b.16 «Без тормозов»: 12 x 1.25 = 15"]]:
-		_apply(row[0])
-		var before := drum.psychosis_accumulated()
-		var glitched := false
-		for i in 5:
-			if not drum.is_ready():
-				drum.advance(drum.cooldown_left() + 0.001)
-			var count := fired.size()
-			await tap(&"drum_fire")
-			await physics_frames(2)
-			if fired.size() > count and fired[count].get("outcome") == Drum.OUT_GLITCH:
-				glitched = true
-				break
-		check(glitched, "control: the cursed chamber fired")
-		check_near(drum.psychosis_accumulated() - before, float(row[1]), String(row[2]), 0.001)
-		await game_seconds(1.2)
+	drum.install(2, &"stun", true)
+	drum.drum.hammer = 2
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	var before := drum.psychosis_accumulated()
+	var count := fired.size()
+	await tap(&"drum_fire")
+	await physics_frames(2)
+	check(fired.size() > count and bool(fired[count].get("overclocked", false)), "control: the overclocked «Помеха» fired")
+	check_near(drum.psychosis_accumulated() - before, 10.0, "§8яу.4 an overclocked shot +10", 0.001)
+	await game_seconds(1.2)
 	# «Сыворотка Неверова»: the max health +25 a time (the heal is the director's).
 	_apply({})
 	var max_hp := player.health.max_hp
@@ -426,3 +479,17 @@ func _finisher_push() -> float:
 	kill(creep)
 	await physics_frames(2)
 	return push
+
+
+## Rules 8yao.4-5 (task 34): «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's
+## upgrades (Upgrades.ALL) hold them.
+const TASK_34 := {&"chronotrail": 1, &"hard_landing": 1}
+
+
+static func _with_task_34(times: Dictionary) -> Dictionary:
+	var out := times.duplicate()
+	var known: Array = global_script(&"Upgrades").get_script_constant_map().get("ALL", [])
+	for id: StringName in TASK_34:
+		if known.has(id):
+			out[id] = TASK_34[id]
+	return out

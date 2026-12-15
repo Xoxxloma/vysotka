@@ -32,6 +32,9 @@ const META_MODE := &"art_toon_mode"
 const META_TOON := &"art_toon_material_%d"
 ## On a texture of Meshy: its copy with mipmaps.
 const META_MIPMAPPED := &"art_toon_mipmapped"
+## A Callable(root) kept on a root: what it wears over its toon, put back after
+## every apply() (an enemy's red line, EnemyLine: a mode's change made its toons anew).
+const META_AFTER := &"art_toon_after"
 ## The inner ink of the INK mode (toon.gdshader): the edges of the forms and
 ## the strokes of the paint.
 const INK_RIM := 0.85
@@ -48,7 +51,20 @@ static var mode: Mode = Mode.INK
 ## every toon material made.
 const KEY_ENERGY_KEY := &"light/figure_key"
 const KEY_ENERGY := 0.6
-static var _made: Array[ShaderMaterial] = []
+## Task 28, §3 (the lead): a model's material with an emission texture (the red
+## of eyes, visors and lamps a map of its own: tools/models/emission.py) glows by
+## that map - its strength a knob in F1, live on every toon made; its texture's own
+## red glow (signal_glow, 1.4 in the shader) lowered to MAP_SIGNAL_GLOW there, so
+## the rust and dull reds of the paint stay dull. Without a map, as ever.
+const EMISSION_KEY := &"light/enemy_emission"
+const EMISSION_ENERGY := 2.0
+const MAP_SIGNAL_GLOW := 0.25
+## The toons made (and the allies' copies adopted), for the knobs' live changes:
+## weak - a toon goes with the model that wears it (T5b: held, every toon ever
+## made stayed for the run, its mipmapped pictures with it).
+static var _made: Array[WeakRef] = []
+## The list's size at its last sweep of the gone ones.
+static var _swept_at: int = 16
 
 
 ## Puts `to_mode` on every mesh under `root` (the node itself included).
@@ -76,6 +92,8 @@ static func apply(root: Node3D, to_mode: Mode) -> int:
 			mesh.set_surface_override_material(surface, toon_material(source, to_mode))
 			toon_surfaces += 1
 	root.set_meta(META_MODE, to_mode)
+	if root.has_meta(META_AFTER):
+		(root.get_meta(META_AFTER) as Callable).call(root)
 	return toon_surfaces
 
 
@@ -108,14 +126,41 @@ static func cycle(tree: SceneTree) -> void:
 
 ## A copy of one of its toons (an ally's own, AllyLook.warm) follows the knobs too.
 static func adopt(copy: ShaderMaterial) -> void:
-	if not _made.has(copy):
-		_made.append(copy)
+	for ref in _made:
+		if ref.get_ref() == copy:
+			return
+	_keep(copy)
+
+
+## `toon` among the ones the knobs reach; the gone ones swept out as often as
+## the list doubles.
+static func _keep(toon: ShaderMaterial) -> void:
+	if not Tuning.value_changed.is_connected(_on_tuning):
+		Tuning.value_changed.connect(_on_tuning)
+	if _made.size() >= _swept_at * 2:
+		_made.assign(_made.filter(func(ref: WeakRef) -> bool: return ref.get_ref() != null))
+		_swept_at = maxi(_made.size(), 16)
+	_made.append(weakref(toon))
+
+
+## The toons still worn.
+static func made() -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for ref in _made:
+		var toon := ref.get_ref() as ShaderMaterial
+		if toon != null:
+			out.append(toon)
+	return out
 
 
 static func _on_tuning(key: StringName, value: float) -> void:
 	if key == KEY_ENERGY_KEY:
-		for toon in _made:
+		for toon in made():
 			toon.set_shader_parameter(&"key_energy", value)
+	elif key == EMISSION_KEY:
+		for toon in made():
+			if bool(toon.get_shader_parameter(&"use_emission_map")):
+				toon.set_shader_parameter(&"emission_energy", value)
 
 
 ## The toon material standing for `source` in `to_mode` (BANDS or INK), made
@@ -138,9 +183,14 @@ static func toon_material(source: Material, to_mode: Mode) -> ShaderMaterial:
 	if texture != null:
 		toon.set_shader_parameter(&"albedo_texture", with_mipmaps(texture))
 	toon.set_shader_parameter(&"key_energy", Tuning.f(KEY_ENERGY_KEY, KEY_ENERGY))
-	if _made.is_empty() and not Tuning.value_changed.is_connected(_on_tuning):
-		Tuning.value_changed.connect(_on_tuning)
-	_made.append(toon)
+	# The red by its own map, when the model has one (its material's emission).
+	var emission: Texture2D = base.emission_texture if base != null and base.emission_enabled else null
+	toon.set_shader_parameter(&"use_emission_map", emission != null)
+	if emission != null:
+		toon.set_shader_parameter(&"emission_map", emission)
+		toon.set_shader_parameter(&"emission_energy", Tuning.f(EMISSION_KEY, EMISSION_ENERGY))
+		toon.set_shader_parameter(&"signal_glow", MAP_SIGNAL_GLOW)
+	_keep(toon)
 	var inked := to_mode == Mode.INK
 	toon.set_shader_parameter(&"ink_rim", INK_RIM if inked else 0.0)
 	toon.set_shader_parameter(&"ink_lines", INK_LINES if inked else 0.0)
@@ -180,7 +230,10 @@ static func _meshes(root: Node3D) -> Array[MeshInstance3D]:
 	if root is MeshInstance3D:
 		found.append(root as MeshInstance3D)
 	for node in root.find_children("*", "MeshInstance3D", true, false):
-		found.append(node as MeshInstance3D)
+		# A see-through copy ("...Xray": the hero's ghost, SeeThrough's enemy
+		# copies) wears its own pass; a mode's change made it a toon before.
+		if not String(node.name).ends_with("Xray"):
+			found.append(node as MeshInstance3D)
 	return found
 
 

@@ -34,7 +34,8 @@ func test_the_kitchen_lobby_is_made_as_the_rules_ask() -> bool:
 		if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
 			columns += 1
 			check(layout.obstacle_break(index) == RoomLayout.BREAK_BEARING, "task 7: a column stays (her charge crashes into it)")
-	check(columns >= 2 and columns <= 3, "task 7: 2-3 columns for her charge: %d" % columns)
+	# (Task 27, §5, the lead: the three a grid of two pairs - a fourth.)
+	check(columns >= 2 and columns <= 4, "task 7: 2-4 columns for her charge: %d" % columns)
 	check_eq(doors, 4, "task 7: four doors to call the tenants through")
 	var stoves := 0
 	for kind in layout.obstacle_kinds:
@@ -66,7 +67,8 @@ func test_the_pool_of_the_tier_by_path() -> bool:
 	return true
 
 
-func test_at_0_she_goes_down_the_arena_s_chute() -> bool:
+## Task 54: she dies where she stands; to task 53 she went down the arena's chute.
+func test_at_0_she_stays_off_the_arena_s_chute() -> bool:
 	Tuning.add_modifier(&"test_boss_arena", &"player/hurt_invuln", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
 	arena.layout = RoomTemplates.make(RoomTemplates.TIER_BOSS)
@@ -88,8 +90,9 @@ func test_at_0_she_goes_down_the_arena_s_chute() -> bool:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
 		player.health.heal(1000.0)
-	check(at[0] != Vector3.INF, "§7а.5 she went down")
+	check(at[0] != Vector3.INF, "§7а.9 she went down")
 	var chute := arena.layout.hatches[0].get_center()
-	check(Vector2(at[0].x, at[0].z).distance_to(chute) < 0.3, "§7а.2 down the arena's chute: %s" % at[0])
+	check(Vector2(at[0].x, at[0].z).distance_to(start) < 0.1, "task 54 down where she stood: %s" % at[0])
+	check(Vector2(at[0].x, at[0].z).distance_to(chute) > 1.0, "control: her spot is not the chute: %s" % at[0])
 	Tuning.remove_modifiers(&"test_boss_arena")
 	return true

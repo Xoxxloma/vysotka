@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Задание 29 — проезд лифта и вопросы</title>
+<style>
+body{margin:0;background:#0B0E13;color:#EBEDF2;font-family:'Segoe UI',Arial,sans-serif;font-size:18px;line-height:1.45}
+main{max-width:1500px;margin:0 auto;padding:20px 24px 60px}
+h1{font-size:26px;margin:8px 0 18px} h2{font-size:22px;margin:0 0 8px;color:#52C7C2}
+section{border-top:1px solid #2a313d;padding:22px 0 10px}
+.row{display:flex;gap:16px;flex-wrap:wrap} .row figure{margin:0;flex:1 1 640px}
+figcaption{color:#9aa4b2;font-size:15px;margin-top:6px} img{width:100%;border:1px solid #2a313d}
+.ask{font-weight:600} ul{margin:6px 0 10px 22px;padding:0}
+</style></head><body><main>
+<h1>Задание 29: грузовой лифт — запись проезда и три вопроса</h1>
+<p>Боевая камера, токарный цех, 20 кадров/с. Слева — общий вид, справа — крупно шахта. Ответить можно одной строкой: «1 да, 2 …, 3 …».</p>
+
+<section>
+<h2>Проезд с грузом (вешалка с робами и тара, вниз)</h2>
+<div class="row">
+<figure><img src="rec_load_full.webp"><figcaption>Общий вид: подсказка (янтарная лампа с ореолом, холодное пятно света на стенках), кабина проезжает, верх растворяется сеткой.</figcaption></figure>
+<figure><img src="rec_load_close.webp"><figcaption>Крупно шахта.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Проезд с вещью из реальности (автомобильное сиденье, вверх; психоз 80)</h2>
+<div class="row">
+<figure><img src="rec_reality_full.webp"><figcaption>Свет тёплый, без фиолетового и надписей — вещь просто проезжает.</figcaption></figure>
+<figure><img src="rec_reality_close.webp"><figcaption>Крупно шахта.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Вопросы</h2>
+<ol>
+<li class="ask">Список вещей из реальности — ок? Сейчас три: пустое автомобильное сиденье, стойка капельницы, пустая кабина с тёплым светом фар (все из «Кузова» в story.md).</li>
+<li class="ask">Подсказка перед проездом — достаточно заметна? Если нет: ярче лампа и пятно света (ручки F1 lift/lamp_energy, lift/band, lift/glow_energy).</li>
+<li class="ask">Звук — пока заглушки синтезатора (гул, лязг, удар). Искать настоящие звуки (Freesound, как в задании 11) или пока оставить?</li>
+</ol>
+<p>Что сделано: 22 шахты ярусов 1–2 стали лифтовыми с проездами; в шахтном зале кабина висит неподвижно; 6 дыр вентиляции и печь литейного оставлены как были; на ярусах 3+ шахт нет; падения в шахту — как были (твоё решение). Отчёт — <code>docs/reports/2026-12-07_task29_report.md</code>.</p>
+</section>
+</main></body></html>

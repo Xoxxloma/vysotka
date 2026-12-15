@@ -43,6 +43,15 @@ uniform float flatten : hint_range(0.0, 1.0) = 0.85;
 uniform float patch_lod : hint_range(0.0, 8.0) = 4.0;
 // How much of its own hue a colour keeps; the rest turns to cold grey.
 uniform float keep_hue : hint_range(0.0, 1.0) = 0.25;
+// Rules §8як.14 (the author, task 28): a window of pure yellow a material may
+// keep whole - its hue and saturation, no glow (it is paint, not a signal).
+// Off (0) for every material; the shock worker's pack turns it on
+// (shock/yellow_hold). yellow_hue +- yellow_width*0.6 is kept whole: 0.155-0.175,
+// clear of the allies' ochre (<= 0.145).
+uniform float yellow_hold : hint_range(0.0, 1.0) = 0.0;
+uniform float yellow_hue = 0.165;
+uniform float yellow_width : hint_range(0.0, 0.2) = 0.0167;
+uniform float yellow_saturation : hint_range(0.0, 1.0) = 0.35;
 uniform vec3 grey_tint : source_color = vec3(0.92, 0.95, 1.0);
 
 // Steps of light: below band_low the shadow, up to band_high the half tone
@@ -71,6 +80,13 @@ uniform float signal_value : hint_range(0.0, 1.0) = 0.22;
 uniform float signal_glow : hint_range(0.0, 4.0) = 1.4;
 
 // The inner ink: 0 off. Facing (|N.V|) below ink_rim_to darkens towards ink.
+// Task 28, §3: the red of eyes, visors and lamps a map of its own (the model's
+// emission texture, ArtToon): it glows by the map at emission_energy (the knob
+// light/enemy_emission), and that material's signal_glow is lowered (ArtToon) so
+// the texture's rust and dull reds stay dull. Without a map, as ever.
+uniform sampler2D emission_map : source_color, hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform bool use_emission_map = false;
+uniform float emission_energy : hint_range(0.0, 8.0) = 0.0;
 uniform float ink_rim : hint_range(0.0, 1.0) = 0.0;
 uniform float ink_rim_from : hint_range(0.0, 1.0) = 0.12;
 uniform float ink_rim_to : hint_range(0.0, 1.0) = 0.32;
@@ -82,6 +98,13 @@ uniform float ink_line_from : hint_range(0.0, 0.5) = 0.08;
 uniform float ink_line_soft : hint_range(0.0, 0.5) = 0.06;
 uniform float ink_line_lod : hint_range(0.0, 4.0) = 0.75;
 uniform vec3 ink_color : source_color = vec3(0.02, 0.02, 0.03);
+// The lead after task 33's full check (the freight lift's meat proxy): an optional
+// cut - over `cut_from` (world metres) the body dissolves over `cut_band` in the
+// lift's 4 x 4 dither (lift_cut.gdshader). 1000 by default: no cut; only the copies
+// of the figure's materials in the lift's cabin set it (FreightLift.cut_material).
+uniform float cut_from = 1000.0;
+uniform float cut_band : hint_range(0.0, 4.0) = 0.6;
+const float CUT_BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 
 vec3 to_srgb(vec3 c) {
 	c = max(c, vec3(0.0));
@@ -114,6 +137,14 @@ float light_step(float lit, float top) {
 }
 
 void fragment() {
+	if (cut_from < 999.0) {
+		float height = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+		int cut_x = int(FRAGCOORD.x) % 4;
+		int cut_y = int(FRAGCOORD.y) % 4;
+		if (height > cut_from + cut_band * (CUT_BAYER[cut_y * 4 + cut_x] + 0.5) / 16.0) {
+			discard;
+		}
+	}
 	vec3 sharp = albedo_color.rgb;
 	vec3 blurred = albedo_color.rgb;
 	vec3 patch = albedo_color.rgb;
@@ -140,7 +171,9 @@ void fragment() {
 	float stroke = ink_lines * smoothstep(ink_line_from, ink_line_from + ink_line_soft, patch_brightness - detail_brightness);
 	vec3 grey = vec3(flat_brightness) * grey_tint;
 	vec3 hued = colour * (flat_brightness / max(brightness, 0.001));
-	vec3 shaped = mix(grey, hued, keep_hue);
+	float yellow = yellow_hold * hue_window(hsv.x, yellow_hue, yellow_width)
+		* smoothstep(yellow_saturation - 0.1, yellow_saturation + 0.1, hsv.y);
+	vec3 shaped = mix(grey, hued, max(keep_hue, yellow));
 	vec3 final_srgb = mix(shaped, sharp_srgb, signal);
 
 	vec3 normal = normalize(NORMAL);
@@ -153,6 +186,9 @@ void fragment() {
 	ALBEDO = albedo;
 	EMISSION = albedo * key_color * key_energy * key * (1.0 - paint)
 		+ to_linear(sharp_srgb) * signal * signal_glow;
+	if (use_emission_map) {
+		EMISSION += texture(emission_map, UV).rgb * emission_energy;
+	}
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
 	SPECULAR = 0.0;

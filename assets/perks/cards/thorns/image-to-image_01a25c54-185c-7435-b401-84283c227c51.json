@@ -1,0 +1,16 @@
+{
+  "id": "01a25c54-185c-7435-b401-84283c227c51",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: one loop of barbed wire with sharp barbs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796845346356,
+  "started_at": 1796845346538,
+  "finished_at": 1796845359947,
+  "expires_at": 1797104559947,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25c54-185c-7435-b401-84283c227c51_0.png?Expires=1797104559&Signature=FQ8ahC0EQEYRiPK6HbHw1BRi~DtBhvnQAeLpl16IfCA9hbwx2Lg~j-9EC4mhEb9JWe2bNVL9TqZlAyFIvW0~xzanJNRyTDFZGB9gekOITNtBZwz2es2W8M3XflieF-5tg15qz-0zMN~mi-gfhASM4kqzA9etK2zBzTfNr2YrhGSXxphgtrjKRice89EhyUkYydv7PGQ8BXbQ1eZkJqxYXGgCyVFoZ3dJhOPwTW95LXIdgxrYMNoxJhfHuhLHQsM6bMqloi4gewaz71gUo6ENu2u90et1ohD1aCwsj7oOnMjismuPdW9TDOWlergtUL-94~aBgFauVUEKGoQM1C7bGQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

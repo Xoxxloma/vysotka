@@ -19,8 +19,6 @@
 ## ("themes", "also"). Reached by load() and get(). Till his line, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-## game-developer2's run-wide picks (his word; his exact line comes with the commit).
-const MARK := "class_name AssemblyPicks"
 const CATALOG := "res://rooms/kits/assemblies.gd"
 const TIER := {
 	&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
@@ -149,8 +147,6 @@ func _covers(layout: RoomLayout, assemblies: Array) -> bool:
 ## 4 (R-67): in every fighting room but the net of ducts (its mass is its cover) a cover
 ## assembly hides the hero from a shooter whole.
 func test_every_fighting_room_has_its_cover() -> bool:
-	if not awaits_text(MARK, "rules 8d.4 (R-67): the cover"):
-		return true
 	await _walk()
 	var fights := 0
 	for row: Dictionary in _met:
@@ -170,8 +166,6 @@ static func _room_label(row: Dictionary) -> String:
 
 ## 3-5, 25, 27: each assembly of its room's themes, in a place it may stand in.
 func test_each_assembly_of_its_rooms_themes_in_its_place() -> bool:
-	if not awaits_text(MARK, "rules 8d.3-5: the assemblies in the rooms"):
-		return true
 	await _walk()
 	var set_count := 0
 	for row: Dictionary in _met:
@@ -258,8 +252,6 @@ func _needs_met(name: String, themes: Array) -> Array[String]:
 ## 4 (R-68 23): over each run - the unseen first, then those set once; none fitting, the
 ## least used by an unseen variant; the mirrored twin unlike its original place by place.
 func test_the_order_of_choice_over_a_run() -> bool:
-	if not awaits_text(MARK, "rules 8d.4 (R-68): the order of choice"):
-		return true
 	await _walk()
 	var runs := {}
 	for row: Dictionary in _met:
@@ -323,8 +315,12 @@ func test_the_order_of_choice_over_a_run() -> bool:
 				# layers of time) that no less used one could meet (QA's reading with
 				# game-developer2).
 				var needs := _needs_met(name, themes)
-				var early_ok := needs.any(func(need: String) -> bool:
-					return not rivals.any(func(o: String) -> bool: return float(used.get(o, 0)) < float(mine) and _needs_met(o, themes).has(need)))
+				# Its needs together (game-developer2's reading, plan 26): early is right when no
+				# less used one meets all of them at once - a cover and a thing of 2146 in one,
+				# with the place of the one that met the other taken, is one choice, not two.
+				var early_ok := not needs.is_empty() and not rivals.any(func(o: String) -> bool:
+					var theirs := _needs_met(o, themes)
+					return float(used.get(o, 0)) < float(mine) and needs.all(func(need: String) -> bool: return theirs.has(need)))
 				check(float(mine) <= least or early_ok, "§8d.4 (R-68) %s: %s set the %d-th time while %s were set %d times (it meets %s; none of them does)" % [label, name, mine + 1, rivals.filter(func(o: String) -> bool: return float(used.get(o, 0)) == least).slice(0, 4), int(least), needs])
 				# A variant unseen in the run, while one is left.
 				var seen_variants: Array = variants.get(name, [])
@@ -359,8 +355,6 @@ func test_the_order_of_choice_over_a_run() -> bool:
 ## 5 (R-73): the rest rooms dressed by assemblies of the flats and the common, no dark
 ## underlay under anything in any room met (§8г.3).
 func test_the_rest_rooms_by_assemblies_and_no_underlay() -> bool:
-	if not awaits_text(MARK, "rules 8d.5 (R-73): the rest rooms"):
-		return true
 	await _walk()
 	var rests := 0
 	for row: Dictionary in _met:
@@ -390,8 +384,6 @@ const KITCHEN_FREE := 3.0
 ## 3 m about (0, 1.5); an assembly of the room's first theme in each; the T corridor's
 ## pillars one before each medium place, flush.
 func test_what_the_islands_held() -> bool:
-	if not awaits_text(MARK, "rules 8d.23 (R-75): what the islands held"):
-		return true
 	await _walk()
 	for row: Dictionary in _met:
 		var label := _room_label(row)
@@ -450,8 +442,6 @@ func test_what_the_islands_held() -> bool:
 
 ## 4 (R-56, R-68 23): the islands of the open floors and the corridors; the vents' places.
 func test_the_rooms_islands_and_the_vents_places() -> bool:
-	if not awaits_text(MARK, "rules 8d.4: the islands of the rooms"):
-		return true
 	await _walk()
 	for row: Dictionary in _met:
 		var label := _room_label(row)
@@ -477,8 +467,6 @@ func test_the_rooms_islands_and_the_vents_places() -> bool:
 
 ## 4 (R-55): between each assembly and any other body or the room's edge 2.5 m or flush.
 func test_the_ways_round_the_assemblies_are_2_5_m_or_flush() -> bool:
-	if not awaits_text(MARK, "rules 8d.4 (R-55): the ways round the assemblies"):
-		return true
 	await _walk()
 	var gaps := 0
 	for row: Dictionary in _met:

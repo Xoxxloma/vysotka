@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="MachineStub" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.6, 1.2)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 1.2
+cover = true
+theme = &"machines"
+size_class = &"small"
+
+[node name="Lathe" type="Node3D" parent="."]
+script = ExtResource("2_item")
+prop = "lathe_broken"
+size = Vector3(1.6, 0.93, 0.76)

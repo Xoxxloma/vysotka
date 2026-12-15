@@ -1,0 +1,16 @@
+{
+  "id": "01a251c5-d534-77ff-b866-b9a53c80e586",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A row of grey metal lockers, some doors open and dented, blank name plates, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668249705,
+  "started_at": 1796668249750,
+  "finished_at": 1796668271792,
+  "expires_at": 1796927471792,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c5-d534-77ff-b866-b9a53c80e586_0.png?Expires=1796927471&Signature=evolD5EYBwhaGGSuylWHnDyNd1ZK8fQoSXgEHJkoUJzoqQMv2WSKgiCOauhXmffl7VrU8kkS7HtF913GdtUchaPqxbDDGxmgucdo0VYLOe0KdtqnbJNTCWhjc9TrZpQ7ZXoDdnAEhH-Lc1I5~M8wjKMtBj3~6KBbXR8ndcctiqoksgbueCVxAEbe5s3Gi8uYlUDO97SypaGSVCqa92GtDbfNjdFy0gaOOpChUBNDLUUO-6kog5B18SXxcQrk1xoe09H~tsBwoZ~fHk9JrKij0dKM4APqdWSN7im9PeYSuYlDttrek1su8zY2T1cVSgB6zUrFuxlr5aFTkKsl4sUwhw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

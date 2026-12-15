@@ -89,7 +89,8 @@ func test_the_kitchen_s_gas_is_the_cylinder_and_the_hatch_the_model() -> bool:
 	var hatch := room.get_node_or_null(^"Geometry/Hatch0")
 	check(hatch != null, "control: the courtyard has a hatch")
 	if hatch != null:
-		check(hatch.get_node_or_null(^"HatchModel") != null, "task 4: the hatch is the model, sunk in the floor")
-		check(hatch.get_node_or_null(^"Chute") != null, "the black of the chute in its opening")
+		# (Task 27, §6: the model's lid read askew, smaller than its hole - the hatch
+		# is Godot's geometry now, test_hatch27.)
+		check(hatch.get_node_or_null(^"Frame") != null and hatch.get_node_or_null(^"Lid") != null, "the hatch: its frame and its lid")
 		check(hatch.get_node_or_null(^"Edge") == null, "no striped frame")
 	return true

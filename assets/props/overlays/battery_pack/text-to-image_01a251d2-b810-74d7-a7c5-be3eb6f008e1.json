@@ -1,0 +1,16 @@
+{
+  "id": "01a251d2-b810-74d7-a7c5-be3eb6f008e1",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A standard-issue bolt-on battery pack: a grey steel box with two handles, a row of small amber charge lights and a thick black cable, a bolt-on retrofit part for old Soviet machines and walls inside a megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669094236,
+  "started_at": 1796669094295,
+  "finished_at": 1796669116097,
+  "expires_at": 1796928316097,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d2-b810-74d7-a7c5-be3eb6f008e1_0.png?Expires=1796928316&Signature=n5TzzhowqcXjln731V4ZAFL8f5TWH~sNfRAAcTEy~zITOD1yEjXoQLHRwQXHswSusa5GXsaYDxTDNICtKcLV~hT3XyrLAYjVyR~B1UV~4dDLfrzhVrFHHiY1V2K-ZAx0EItCAvNzHn-UfM-QACPxQ73qBB7aPpDjtLDDGT8bJGpUDQvc0bFzS8M5E2LDwD04CgecY7nZp15kfwNNjvq2~PGDvhPddlZ23yPCqagTtJWP3laHKwkawuBo~v8WlqpCU56iIIWnnnVXFFV~jN7amv9ROFS-Yl-~X8lwUSvCpl-yYKh1jCwdiAkzzTk6Kom~EW1dcJzFW~0KJ-Vco-Nkfw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

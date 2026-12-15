@@ -57,7 +57,6 @@ func test_it_wears_its_model_its_clips_and_the_sprayer() -> bool:
 	check(look.canister.global_basis.y.normalized().dot(Vector3.UP) > 0.99, "the canister hangs upright")
 	var elbow: Vector3 = look.call(&"_bone_at", HealerLook.RIGHT_FOREARM)
 	check(look.nozzle().distance_to(elbow) > grip.distance_to(elbow), "the nozzle out ahead of the grip, away from the elbow")
-	check(healer.beam_from().is_equal_approx(look.nozzle()), "the beam comes out of the nozzle")
 	var hose := look.hose.material_override as StandardMaterial3D
 	check(hose != null and hose.albedo_color.is_equal_approx(Palette.HEAL), "the hose pale green, as the beam")
 	var faces := look.hose.mesh.get_faces() if look.hose.mesh != null else PackedVector3Array()
@@ -74,32 +73,6 @@ func test_it_wears_its_model_its_clips_and_the_sprayer() -> bool:
 	return true
 
 
-func test_beaming_it_sprays_from_the_nozzle() -> bool:
-	_begin()
-	var healer := _enemy(SUPPORT_SCENE, Vector3.ZERO) as Support
-	var creep := _enemy(CREEP_SCENE, Vector3(-3.0, 0.0, -2.0))
-	await physics_frames(3)
-	var look := _look(healer)
-	if look == null or not look.has_model():
-		check(not ResourceLoader.exists(MODEL) or not ArtModel.models_on(), "the model is there: the look must take it")
-		return true
-	creep.health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE))
-	await physics_frames(3)
-	check(healer.is_beaming(), "control: the beam is on")
-	check_eq(look.mode, HealerLook.Mode.SPRAY, "beaming: it sprays")
-	check_eq(look.walk_animation, HealerLook.WALK, "from the hip: its own walk goes on")
-	await physics_frames(2)
-	check(healer.beam_from().is_equal_approx(look.nozzle()), "the beam from the nozzle")
-	var grip := look.lance.global_transform * HealerLook.LANCE_GRIP
-	var chest := creep.global_position + Vector3(0.0, HealerLook.AIM_HEIGHT, 0.0)
-	var aim := (chest - grip).normalized()
-	var along := (look.nozzle() - grip).normalized()
-	check(along.dot(aim) > 0.98, "the lance points at whom it heals: %.3f" % along.dot(aim))
-	return true
-
-
-## Dying it lets go: the canister and the lance lie on the floor with its corpse,
-## the hose is gone.
 func test_dying_it_drops_the_sprayer_by_its_corpse() -> bool:
 	_begin()
 	var healer := _enemy(SUPPORT_SCENE, Vector3(1.0, 0.0, 1.0)) as Support

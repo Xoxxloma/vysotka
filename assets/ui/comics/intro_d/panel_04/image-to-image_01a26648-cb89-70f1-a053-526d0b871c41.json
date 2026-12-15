@@ -1,0 +1,16 @@
+{
+  "id": "01a26648-cb89-70f1-a053-526d0b871c41",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image's composition, camera, framing and every building, object and figure exactly as they are; add no new people or objects. Change only the light and the colour grading: make it much less bright. Late dusk after the sun has set: soft fading light, no sun disc, no sunbeams, no lens glare. Muted, hazy, desaturated warm grey and faded gold tones, no glowing gold, no blown-out highlights; the amber lamps and screens stay small and dim. It should feel like a worn, faded memory of a good era, still lighter and warmer than a night scene, with a slightly soft painted look. No red anywhere, no teal or cyan, no violet or purple. No hero, no hooded figure, no mechanical arms. No readable text, no letters, no numbers, no logos.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797012378288,
+  "started_at": 1797012378295,
+  "finished_at": 1797012394707,
+  "expires_at": 1797271594707,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26648-cb89-70f1-a053-526d0b871c41_0.png?Expires=1797271594&Signature=pucy97eXrXrsWysGqMtBf2YmPnkbcw3r-ymFrUIt9cdNU7HOg7Q-e53JeqiPGcWmktyDNhfAFv5mryHN7b3jfSf~MaXFBLhOZubAGOgIIbkwltbEnBIP7U0iBl9wcGEuZ35u4zgR4GfoT~ZTAGHjPAkprnIi1j2184WitvO5wDcK5FcTLpTSoCF1bhLFeVuMMAK16~wifT~50gyU6RO4anURv2o-wsQbEirq45x3qBDdB8rbbi7HiVUOxlRZiMEhBjHGYvJQYcWIkTPsuBPDfvJn4dsN~8PMQg5IgR7OQCzG~iFP4NiFaR4-6Hlr93v72~nfdo2kdbVG9yQ1uFnp6w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

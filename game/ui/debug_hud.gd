@@ -62,8 +62,27 @@ const DASH_CHECK_TEXT := "Автотест рывка"
 const NOTE_DASH_CHECK_RUNNING := "автотест рывка: %d/%d"
 const NOTE_DASH_CHECK_NO_HERO := "автотест рывка: нет героя в комнате"
 const NOTE_DASH_CHECK_BUSY := "автотест рывка уже идёт"
+## Task 27 §3: F1 «Разговоры» - a condition of the run that ended
+## (ShelterTalks.pose) and into the shelter with it (a new run begins there: as
+## he comes in, the three speak by it); what the three have said forgotten.
+const TALK_TITLE := "Разговоры"
+const TALK_ENTER_TEXT := "в убежище с условием"
+const TALK_RESET_TEXT := "сбросить услышанное (трое и соседи)"
+const TALK_CONDITIONS: Array = [
+	[&"first", "первая встреча"], [&"after1", "после прорыва 1"], [&"after2", "после прорыва 2"],
+	[&"after3", "после прорыва 3"], [&"after4", "после прорыва 4"], [&"record", "рекорд"],
+	[&"streak", "смерти подряд на месте"], [&"death_creep", "умер: крип"], [&"death_brute", "умер: громила"],
+	[&"death_shooter", "умер: стрелок"], [&"death_trio", "умер: Трёхликая"], [&"death_brigade", "умер: Бригада"],
+	[&"death_works", "умер: цеха (ярус 2)"], [&"death_breakdown", "умер: срыв психоза"], [&"death_fall", "умер: падение"],
+	[&"psy_low", "психоз низкий"], [&"psy_high", "психоз высокий"], [&"psy_break", "был срыв"],
+	[&"reach_t1", "дошёл: ярус 1"], [&"reach_trio", "дошёл: Трёхликая"], [&"reach_t2", "дошёл: ярус 2"],
+	[&"general", "ничего особенного"],
+]
 ## The knobs a host turns most, by group, in this order: [group, [[key, caption], ...]].
 const MAIN_KEYS: Array = [
+	["Разговоры", [[&"talk/hero_answers", "Рыжий отвечает (1 да, 0 нет)"],
+		[&"event/meeting_talks", "соседи: разговор при первой встрече (0 — сразу приветствие)"],
+		[&"event/tour", "обход соседей: только их комнаты по кругу, без врагов (1 — с нового забега)"]]],
 	["Громила", [
 		[&"brute/speed", "скорость"], [&"brute/slam_close", "круг вблизи (0 выкл.)"],
 		[&"brute/telegraph", "круг: замах"], [&"brute/recovery", "круг: пауза"],
@@ -86,6 +105,8 @@ const MAIN_KEYS: Array = [
 		[&"drum/skip_lock", "пропуск: пауза героя"], [&"drum/spin_cooldown", "прокрутка: перезарядка"],
 		[&"drum/peek", "подсматривание"], [&"drum/misfire_per_strong", "осечка за сильный модуль"],
 		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
+		[&"psychosis/overclock_shot", "разгон: психоз за выстрел"], [&"psychosis/floor_max", "потолок кобальта"], [&"psychosis/break_silent", "в срыве барабан молчит"], [&"overclock/damage", "разгон: урон"],
+		[&"overclock/area", "разгон: площадь"], [&"aug/overclock_t1", "разгон: шанс ярус 1"], [&"aug/overclock_t2", "разгон: шанс ярус 2"], [&"drum/q_misfire_cost", "храповик: осечка через Q"],
 	]],
 	["Телеграфы", [
 		[&"telegraph/fill_alpha", "заливка зон атак"],
@@ -99,7 +120,9 @@ const MAIN_KEYS: Array = [
 		[&"reward/heal", "награда: лечение"], [&"reward/scrap", "награда: лом"],
 		[&"reward/max_hp", "награда: +здоровье"], [&"reward/punch", "награда: +кулаки (доля)"],
 		[&"reward/psychosis", "награда: −психоз"], [&"reward/drum_cooldown", "награда: −перезарядка (доля)"],
-		[&"reward/punch_max", "кулаки: потолок"], [&"reward/drum_cooldown_min", "перезарядка: не меньше, с"],
+		# §8ян.7: the caps at upgrade/power 1 - in the run × and ÷ the power.
+		[&"reward/punch_max", "кулаки: потолок при силе 1"],
+		[&"reward/drum_cooldown_min", "перезарядка: не меньше при силе 1, с"],
 		[&"reward/psychosis_from", "−психоз в выборе от"], [&"reward/module_scrap", "лом за лишний модуль"],
 		[&"path/stairs_scrap", "лестница: лом ×"], [&"path/vent_rewards", "вентиляция: награды ×"],
 	]],
@@ -115,14 +138,14 @@ const MAIN_KEYS: Array = [
 		[&"meta/guard/cut_1", "защита: ступень 1"], [&"meta/guard/cut_2", "защита: ступень 2"],
 		[&"meta/guard/cut_3", "защита: ступень 3"], [&"meta/stabilizer/cut", "стабилизатор: доля за ступень"],
 		[&"meta/purge/share", "сброс: доля психоза"], [&"meta/threshold/shift", "порог: + за ступень"],
-		[&"meta/profit/scale", "навар: + за ступень"],
+		[&"meta/profit/add40_1", "навар 1: + к ×40+"], [&"meta/profit/add70_1", "навар 1: + к ×70+"], [&"meta/profit/add40_2", "навар 2: + к ×40+"], [&"meta/profit/add70_2", "навар 2: + к ×70+"],
 		[&"meta/fists/damage_1", "кулаки: ступень 1"], [&"meta/fists/damage_2", "кулаки: ступень 2"],
 		[&"meta/fists/damage_3", "кулаки: ступень 3"],
 		[&"meta/drive/speed_1", "привод: ступень 1"], [&"meta/drive/speed_2", "привод: ступень 2"],
 		[&"meta/drive/speed_3", "привод: ступень 3"],
 		[&"meta/cock/cut_1", "взвод: ступень 1, с"], [&"meta/cock/cut_2", "взвод: ступень 2, с"],
 		[&"meta/cock/cut_3", "взвод: ступень 3, с"], [&"meta/long_dash/length", "длинный рывок: доля"],
-		[&"meta/ratchet/cut", "храповик: доля за ступень"], [&"meta/dash_charge/charges", "второй заряд: зарядов"],
+		[&"meta/dash_charge/charges", "второй заряд: зарядов"],
 		# Rules §8м (task 18).
 		[&"meta/price_scale", "цены: множитель"],
 		[&"meta/armor/points_1", "броня: ступень 1"], [&"meta/armor/points_2", "броня: ступень 2"],
@@ -136,8 +159,8 @@ const MAIN_KEYS: Array = [
 		[&"meta/feed/kills", "подпитка: каждый N-й враг"], [&"meta/feed/heal", "подпитка: здоровья за ступень"],
 		[&"notebook/active", "тетрадь: заданий активно"],
 		[&"perk/teacher/konspekt_sec", "конспект: секунд"], [&"perk/teacher/konspekt_slow", "конспект: скорость ×"],
-		[&"perk/teacher/shpargalka_charges", "шпаргалка: зарядов"],
-		[&"perk/teacher/dezhurny_sec", "дежурный: секунд"], [&"perk/teacher/dezhurny_cut", "дежурный: доля урона"],
+		[&"perk/teacher/shpargalka_charges", "техника безопасности: зарядов"],
+		[&"perk/teacher/dezhurny_sec", "разминка: секунд"], [&"perk/teacher/dezhurny_cut", "разминка: доля урона"],
 	]],
 	["Мета: цены", [
 		[&"meta/health/price_1", "здоровье 1"], [&"meta/health/price_2", "здоровье 2"], [&"meta/health/price_3", "здоровье 3"],
@@ -153,7 +176,7 @@ const MAIN_KEYS: Array = [
 		[&"meta/cock/price_1", "взвод 1"], [&"meta/cock/price_2", "взвод 2"], [&"meta/cock/price_3", "взвод 3"],
 		[&"meta/mod_arson/price_1", "модуль «Керогаз»"], [&"meta/long_dash/price_1", "длинный рывок 1"],
 		[&"meta/long_dash/price_2", "длинный рывок 2"], [&"meta/mod_casing/price_1", "модуль «Панцирь»"],
-		[&"meta/ratchet/price_1", "храповик 1"], [&"meta/ratchet/price_2", "храповик 2"],
+		[&"meta/ratchet/price_1", "храповик"],
 		[&"meta/mod_chain/price_1", "модуль «Разрядник»"], [&"meta/dash_charge/price_1", "второй заряд рывка"],
 		[&"meta/notebook/price_1", "тетрадь 1"], [&"meta/notebook/price_2", "тетрадь 2"],
 		[&"meta/scouting/price_1", "разведка путей"], [&"meta/reroll/price_1", "переброс 1"],
@@ -171,8 +194,25 @@ const META_SCRAP := 500
 const META_ADD_TEXT := "лом +500"
 const META_ZERO_TEXT := "лом → 0"
 const META_TIER_TEXT := "открыть ярус 2"
+## The final build's check (the lead): the roof's tier for a try of tier 3.
+const META_TIER3_TEXT := "открыть ярус 3"
 const META_WIPE_TEXT := "сбросить мету"
-const NOTE_META := "мета: лом %d · ярус %d"
+## Rules §8х.7 (task 21, idea 7): the passes without a run.
+const META_PASS_TEXT := "засчитать прохождение"
+const META_STAY_TEXT := "выбор: остаться"
+const META_WAKE_TEXT := "выбор: очнуться"
+const META_BREAKS_TEXT := "прорывы +1 (0–4)"
+const META_ENDING_TEXT := "сбросить концовку"
+## Rules §8ц.5 (task 21): the house's memory wiped.
+const META_HOUSE_TEXT := "сбросить память дома"
+## Plan 26, А9: the first meeting's hints new again.
+const META_HINTS_TEXT := "сбросить подсказки"
+const NOTE_META := "мета: лом %d · ярус %d · прорывы %d · концовка %s · покупки: %s"
+## Task 36.1а (the author's tasks/36.md): the shelter's purchases at a preset (no
+## scrap paid; from the shelter's door on) and back to what was saved before.
+const META_PRESETS := preload("res://run/meta_presets.gd")
+const META_PRESET_TEXT := "мета %d %%"
+const META_RESTORE_TEXT := "мета: вернуть свою"
 
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in
 ## the middle of a tuning session must not close the panel.
@@ -181,6 +221,16 @@ static var panel_open: bool = false
 static var all_open: bool = false
 ## Where the presets live (a test points it elsewhere).
 static var presets_dir: String = "user://presets"
+## The final build's check (the lead): «Все ручки» lists a knob once code has
+## read it, so the knobs of what has not come yet (tier 2's fixer, the fused,
+## the Brigade, the roof...) were missing from F1 on tier 1. As the panel first
+## opens every table of knobs of the game's classes (KNOB_TABLES; their keys
+## with a "/", their defaults the ones the code reads them with - no key has two)
+## is registered. Not headless: the tests keep their keys unread.
+const KNOB_TABLES: Array[String] = ["TUNING", "DEFAULTS", "TUNING_DEFAULTS", "PRESET_TUNING", "TUNING_OWN", "BASE_TUNING"]
+## Not the root's scripts (the playground's, the range's) nor the art tests'.
+const KNOB_SKIP: Array[String] = ["res://tests/", "res://art_test/"]
+static var _every_knob_registered: bool = false
 
 ## The groups «ГЛАВНОЕ» shows: MAIN_KEYS (a test gives a list of its own).
 var main_keys: Array = MAIN_KEYS
@@ -194,6 +244,10 @@ var _main_spin_boxes: Dictionary[StringName, SpinBox] = {}
 var _all_toggle: Button
 var _preset_field: LineEdit
 var _preset_list: OptionButton
+## Task 27 §3: the condition F1's «в убежище с условием» poses; how it goes into
+## the shelter (a new run; a test's own).
+var _talk_condition: OptionButton
+var shelter_restart: Callable = Callable()
 var _rebuild_queued: bool = false
 ## Keys registered while the panel was closed: the rows are built when it opens.
 ## A new enemy brings a dozen keys with it, and building their rows in the
@@ -209,9 +263,8 @@ var _preset_buttons: Dictionary[int, Button] = {}
 var _session_line: Label
 ## The tree was paused by the label field taking the keyboard.
 var _paused_for_label: bool = false
-## The dash's autotest running now (null: none), and the report of the last one.
+## The dash's autotest running now (null: none).
 var _dash_check: DashCheck
-var _dash_check_report: Dictionary = {}
 ## §8н.6: the last frame's start (µs) and the frame time shown (ms).
 var _last_frame_usec: int = 0
 var _frame_ms: float = 0.0
@@ -263,6 +316,8 @@ func toggle() -> void:
 
 func set_panel_open(open: bool) -> void:
 	panel_open = open
+	if open and not _every_knob_registered and DisplayServer.get_name() != "headless":
+		register_every_knob()
 	if open and _rows_stale:
 		_rebuild_rows()
 	if open:
@@ -276,6 +331,30 @@ func set_panel_open(open: bool) -> void:
 
 func is_panel_visible() -> bool:
 	return _panel.visible
+
+
+## Registers every knob of the game's classes (KNOB_TABLES) with its default;
+## returns how many were new.
+static func register_every_knob() -> int:
+	_every_knob_registered = true
+	var before := Tuning.keys().size()
+	for entry: Dictionary in ProjectSettings.get_global_class_list():
+		var path := String(entry.get("path", ""))
+		if path.is_empty() or path.get_base_dir() == "res://" or KNOB_SKIP.any(func(skip: String) -> bool: return path.begins_with(skip)):
+			continue
+		var script := load(path) as Script
+		if script == null:
+			continue
+		var constants := script.get_script_constant_map()
+		for table_name in KNOB_TABLES:
+			var table: Variant = constants.get(table_name)
+			if not table is Dictionary:
+				continue
+			for key: Variant in table:
+				var value: Variant = table[key]
+				if (key is StringName or key is String) and String(key).contains("/") and (value is float or value is int):
+					Tuning.f(StringName(key), float(value))
+	return Tuning.keys().size() - before
 
 
 ## True while the mouse is over the open panel.
@@ -325,6 +404,37 @@ func get_session_button(preset: StringName) -> Button:
 	return _session_buttons.get(preset)
 
 
+## Task 36.1а: «мета 0 / 50 / 100 %» and «вернуть свою» (F1 «Мета»), [text, action] each.
+func _meta_preset_actions() -> Array:
+	var out: Array = []
+	for percent: int in META_PRESETS.PRESETS:
+		out.append([META_PRESET_TEXT % percent, func() -> void: META_PRESETS.apply(percent)])
+	out.append([META_RESTORE_TEXT, func() -> void: META_PRESETS.restore()])
+	return out
+
+
+## Rules §8х.7: `method` of the run's StoryDirector (none without a run).
+func _story_call(method: StringName) -> void:
+	var director := get_tree().get_first_node_in_group(&"run_director")
+	var story: Variant = director.call(&"story") if director != null and director.has_method(&"story") else null
+	if story is StoryDirector:
+		(story as StoryDirector).call(method)
+
+
+## Task 27 §3: F1 «в убежище с условием» - the last run's facts posed as `cond`
+## (ShelterTalks.pose), a return counted if there was none (the three there),
+## and a new run (it begins in the shelter: they speak by it).
+func enter_shelter_with(cond: StringName) -> void:
+	ShelterTalks.pose(cond)
+	if not MetaStore.has_returned():
+		MetaStore.add_story_return()
+	_note.text = "%s: %s" % [TALK_TITLE, cond]
+	if shelter_restart.is_valid():
+		shelter_restart.call()
+	else:
+		restart_run(false)
+
+
 ## The run again (`same_seed`: the same run; else a new seed): the director asks
 ## its scene; a scene with no director (the range, the playground) reloads.
 func restart_run(same_seed: bool) -> void:
@@ -333,6 +443,17 @@ func restart_run(same_seed: bool) -> void:
 		director.call(&"request_restart", not same_seed)
 	else:
 		get_tree().reload_current_scene()
+
+
+## Rules §8яе.0 (plan 26, step 11): «Арена Ведущего» - run/start_at_host on, a new
+## run (the studio); the knob off in «Все ручки» takes the runs back to the house.
+const HOST_ARENA_TEXT := "Арена Ведущего"
+const HOST_ARENA_KEY := &"run/start_at_host"
+
+
+func host_arena() -> void:
+	Tuning.set_value(HOST_ARENA_KEY, 1.0)
+	restart_run(false)
 
 
 ## «Выйти из игры»: the host's way out, no question.
@@ -362,7 +483,6 @@ func run_dash_check(count: int = DashCheck.COUNT) -> Dictionary:
 	_dash_check.progressed.connect(func(done: int, of: int) -> void: _note.text = NOTE_DASH_CHECK_RUNNING % [done, of])
 	var report: Dictionary = await _dash_check.run(player, count)
 	_dash_check = null
-	_dash_check_report = report
 	_note.text = report.get("text", "")
 	print(_note.text)
 	return report
@@ -370,10 +490,6 @@ func run_dash_check(count: int = DashCheck.COUNT) -> Dictionary:
 
 func is_dash_check_running() -> bool:
 	return _dash_check != null
-
-
-func last_dash_check_report() -> Dictionary:
-	return _dash_check_report
 
 
 ## The button of a drum preset (rules §3а, DrumPresets).
@@ -603,7 +719,8 @@ func _build_ui() -> void:
 	host.name = "Host"
 	host.columns = 2
 	column.add_child(host)
-	for each: Array in [["RestartSame", RESTART_SAME_TEXT, restart_run.bind(true)], ["RestartNew", RESTART_NEW_TEXT, restart_run.bind(false)], ["QuitGame", QUIT_TEXT, quit_game]]:
+	for each: Array in [["RestartSame", RESTART_SAME_TEXT, restart_run.bind(true)], ["RestartNew", RESTART_NEW_TEXT, restart_run.bind(false)], ["QuitGame", QUIT_TEXT, quit_game],
+			["HostArena", HOST_ARENA_TEXT, host_arena]]:
 		var host_button := _plain_button(each[1])
 		host_button.name = each[0]
 		host_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -665,15 +782,40 @@ func _build_ui() -> void:
 		[META_ADD_TEXT, func() -> void: MetaPerks.add_scrap(META_SCRAP)],
 		[META_ZERO_TEXT, func() -> void: MetaPerks.zero_scrap()],
 		[META_TIER_TEXT, func() -> void: MetaPerks.open_tier(2)],
+		[META_TIER3_TEXT, func() -> void: MetaPerks.open_tier(3)],
 		[META_WIPE_TEXT, func() -> void: MetaPerks.wipe()],
-	]:
+		[META_PASS_TEXT, func() -> void: _story_call(&"count_pass_now")],
+		[META_STAY_TEXT, func() -> void: _story_call(&"choose_stay_now")],
+		[META_WAKE_TEXT, func() -> void: _story_call(&"choose_wake_now")],
+		[META_BREAKS_TEXT, func() -> void: MetaStore.set_breakthroughs((MetaStore.breakthroughs() + 1) % (MetaStore.BREAKTHROUGHS_MAX + 1))],
+		[META_ENDING_TEXT, func() -> void: MetaStore.set_ending("")],
+		[META_HOUSE_TEXT, func() -> void: HouseMemory.wipe()],
+		[META_HINTS_TEXT, func() -> void: FirstHints.reset_seen()],
+		[TALK_RESET_TEXT, func() -> void: MetaStore.reset_talks()],
+	] + _meta_preset_actions():
 		var button := _plain_button(action[0])
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var act: Callable = action[1]
 		button.pressed.connect(func() -> void:
 			act.call()
-			_note.text = NOTE_META % [MetaStore.scrap(), MetaStore.tier_reached()])
+			_note.text = NOTE_META % [MetaStore.scrap(), MetaStore.tier_reached(), MetaStore.breakthroughs(), MetaStore.ending() if not MetaStore.ending().is_empty() else "—", META_PRESETS.name_now()])
 		meta.add_child(button)
+	# Task 27 §3: «Разговоры» - a condition and into the shelter with it.
+	var talks := HBoxContainer.new()
+	talks.name = "Talks"
+	column.add_child(talks)
+	_talk_condition = OptionButton.new()
+	_talk_condition.name = "TalkCondition"
+	_talk_condition.focus_mode = Control.FOCUS_NONE
+	_talk_condition.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for pair: Array in TALK_CONDITIONS:
+		_talk_condition.add_item(pair[1])
+	_talk_condition.select(TALK_CONDITIONS.size() - 1)
+	talks.add_child(_talk_condition)
+	var enter := _plain_button(TALK_ENTER_TEXT)
+	enter.name = "EnterShelter"
+	enter.pressed.connect(func() -> void: enter_shelter_with(TALK_CONDITIONS[maxi(_talk_condition.selected, 0)][0]))
+	talks.add_child(enter)
 	var save_preset_row := HBoxContainer.new()
 	save_preset_row.name = "PresetSave"
 	column.add_child(save_preset_row)

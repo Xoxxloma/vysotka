@@ -233,11 +233,11 @@ func test_e_opens_the_choice_of_three_and_the_one_taken_lies_on_its_knobs() -> b
 	for id in ids:
 		unique[id] = true
 	check_eq(unique.size(), 3, "different: %s" % [ids])
-	check(not ids.has(Upgrades.WINDUP), "§8б.12 no «Разгон»")
 	check(overlay.cards.is_open(), "the cards on the screen")
 	if not ids.is_empty():
 		check(overlay.cards.get_text().contains("«%s»" % Upgrades.TITLES[ids[0]]), "its name in «ёлочки»")
-	check(not _director.take_upgrade(Upgrades.WINDUP), "one not on offer: no")
+	var absent := Upgrades.ALL.filter(func(id: StringName) -> bool: return not ids.has(id))
+	check(absent.is_empty() or not _director.take_upgrade(absent[0]), "one not on offer: no")
 	var cards: Array[CardChoiceScreen] = [overlay.cards]
 	var press := InputEventKey.new()
 	press.physical_keycode = KEY_2
@@ -288,8 +288,10 @@ func _knob_of(id: StringName) -> StringName:
 			return &"drum/cooldown"
 		Upgrades.DAMPER:
 			return &"player/damage_taken_scale"
-		Upgrades.N7, Upgrades.NOBRAKES:
-			return &"psychosis/gain_scale"
+		Upgrades.N7:
+			return &"psy/tempo_per"
+		Upgrades.NOBRAKES:
+			return &"psy/fists_per"
 	return StringName("upgrade/" + String(id))
 
 
@@ -300,13 +302,13 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	var keys: Array[StringName] = [
 		&"player/max_hp", &"fists/damage_scale", &"fists/range", &"player/dash_charges", &"fists/interval",
 		&"fists/finisher_recovery", &"player/speed", &"player/dash_speed", PlayerDamage.KNOCKBACK_KEY, &"drum/cooldown",
-		&"player/damage_taken_scale", &"psychosis/gain_scale", PlayerDamage.SCALE_KEY,
+		&"player/damage_taken_scale", &"psychosis/gain_scale", PlayerDamage.SCALE_KEY, &"psy/tempo_per", &"psy/fists_per",
 	]
 	var defaults: Dictionary[StringName, float] = {
 		&"fists/damage_scale": 1.0, &"fists/range": 2.2, &"fists/interval": 0.28, &"fists/finisher_recovery": 0.45,
 		&"player/speed": 7.0, &"player/dash_speed": 17.5, &"player/max_hp": 100.0, &"player/dash_charges": 1.0,
 		&"player/damage_taken_scale": 1.0, &"psychosis/gain_scale": 1.0, PlayerDamage.KNOCKBACK_KEY: 1.0,
-		PlayerDamage.SCALE_KEY: 1.0, &"drum/cooldown": 6.0,
+		PlayerDamage.SCALE_KEY: 1.0, &"drum/cooldown": 6.0, &"psy/tempo_per": 0.0, &"psy/fists_per": 0.0,
 	}
 	var before: Dictionary = {}
 	for key in keys:
@@ -321,16 +323,18 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	expect.call(Upgrades.SYNAPSE, 2, &"player/dash_charges", before[&"player/dash_charges"] + 2.0)
 	expect.call(Upgrades.REFLEX, 1, &"fists/interval", before[&"fists/interval"] / 1.2)
 	expect.call(Upgrades.REFLEX, 2, &"fists/finisher_recovery", before[&"fists/finisher_recovery"] / 1.44)
-	expect.call(Upgrades.THRUST, 1, &"player/speed", before[&"player/speed"] * 1.15)
+	expect.call(Upgrades.THRUST, 1, &"player/speed", before[&"player/speed"] * 1.1)  # Task 51: upgrade/thrust 1.1 (1.15 before).
 	expect.call(Upgrades.TUPOLIN, 1, &"player/dash_speed", before[&"player/dash_speed"] * 1.5)
 	expect.call(Upgrades.HYDRAULICS, 1, PlayerDamage.KNOCKBACK_KEY, 1.4)
-	expect.call(Upgrades.TSIATIM, 1, &"drum/cooldown", 6.0 * 0.8)
+	expect.call(Upgrades.TSIATIM, 1, &"drum/cooldown", 6.0 * 0.867)
 	expect.call(Upgrades.DAMPER, 2, &"player/damage_taken_scale", before[&"player/damage_taken_scale"] * 0.85 * 0.85)
-	expect.call(Upgrades.N7, 1, &"psychosis/gain_scale", 0.75)
-	expect.call(Upgrades.NOBRAKES, 1, PlayerDamage.SCALE_KEY, before[PlayerDamage.SCALE_KEY] * 1.35)
-	expect.call(Upgrades.NOBRAKES, 1, &"psychosis/gain_scale", 1.25)
-	Upgrades.apply({Upgrades.N7: 2, Upgrades.NOBRAKES: 1})
-	check_near(Tuning.f(&"psychosis/gain_scale", 1.0), 0.75 * 0.75 * 1.25, "Н-7 ×2 and «Без тормозов»: the gains together")
+	# §8яу.18 (task 50): the fourth style's two - rates a unit of psychosis over the floor.
+	expect.call(Upgrades.N7, 1, &"psy/tempo_per", 0.00667)
+	expect.call(Upgrades.NOBRAKES, 1, &"psy/fists_per", 0.005)
+	expect.call(Upgrades.NOBRAKES, 1, &"psychosis/gain_scale", 1.0)
+	Upgrades.apply({Upgrades.N7: 2, Upgrades.NOBRAKES: 2})
+	check_near(Tuning.f(&"psy/tempo_per", 0.0), 2.0 * 0.00667, "§8яу.18 Н-7 ×2: the rates added")
+	check_near(Tuning.f(&"psy/fists_per", 0.0), 2.0 * 0.005, "«Без тормозов» ×2 (Раз 2 since §8яу.18)")
 	Upgrades.clear()
 	for key in keys:
 		check_near(Tuning.f(key, defaults[key]), before[key], "clear(): %s as it was" % key)
@@ -342,19 +346,20 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	return true
 
 
-## Rules §8б.14-15: no upgrade taken as often as it may be, none at a cap; the
-## serum always; «Разгон» never.
+## Rules §8б.14-15: no upgrade taken as often as it may be, none at a cap. Task
+## 44.5 (the catalog): the serum's «Раз» 2, «Циатим» −13 %; «Разгон» on offer with the grab too.
 func test_the_limits_and_the_caps_of_a_choice() -> bool:
 	Upgrades.clear()
 	_set_base(&"drum/cooldown", 6.0)
 	_set_base(&"reward/punch_max", 0.3)
 	var offered := Upgrades.candidates({})
-	check(not offered.has(Upgrades.WINDUP), "§8б.12 no «Разгон»")
-	check_eq(offered.size(), Upgrades.ALL.size() - 1, "every other one at first")
+	check(offered.has(Upgrades.WINDUP), "44.5 «Разгон» on offer with the grab")
+	check_eq(offered.size(), Upgrades.ALL.size(), "every one at first")
 	var full := {}
 	for id in Upgrades.ALL:
 		full[id] = 9
-	check_eq(Upgrades.candidates(full), [Upgrades.SERUM] as Array[StringName], "all taken: the serum alone, no limit")
+	check_eq(Upgrades.candidates(full), [] as Array[StringName], "all taken: none (44.5: the serum's «Раз» 2)")
+	check(Upgrades.candidates({Upgrades.SERUM: 1}).has(Upgrades.SERUM) and not Upgrades.candidates({Upgrades.SERUM: 2}).has(Upgrades.SERUM), "44.5 the serum twice")
 	check(not Upgrades.candidates({Upgrades.SERVO: 1}).has(Upgrades.SERVO), "«Раз» 1: once")
 	check(Upgrades.candidates({Upgrades.SYNAPSE: 1}).has(Upgrades.SYNAPSE) and not Upgrades.candidates({Upgrades.SYNAPSE: 2}).has(Upgrades.SYNAPSE), "«Раз» 2: twice")
 	# The fists' cap: +30 % from upgrades.
@@ -367,12 +372,13 @@ func test_the_limits_and_the_caps_of_a_choice() -> bool:
 	check(not Upgrades.candidates({Upgrades.KAREPIN: 1}).has(Upgrades.KAREPIN), "at the cap: not offered")
 	_set_base(&"reward/punch_max", 0.3)
 	# The drum's: not under 4 s from a shot to ready.
-	check(Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "6 s × 0.8 = 4.8: once more")
-	Upgrades.apply({Upgrades.TSIATIM: 2})
-	check_near(Tuning.f(&"drum/cooldown", 6.0), 4.0, "§8б.15 6 × 0.64 = 3.84 - held at 4")
-	Upgrades.clear()
 	_set_base(&"drum/cooldown", 5.0)
-	check(not Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "5 × 0.8 = 4: at the cap, not offered")
+	check(Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "5 s × 0.867 = 4.33: once more")
+	Upgrades.apply({Upgrades.TSIATIM: 2})
+	check_near(Tuning.f(&"drum/cooldown", 5.0), 4.0, "§8б.15 5 × 0.75 = 3.76 - held at 4")
+	Upgrades.clear()
+	_set_base(&"drum/cooldown", 4.6)
+	check(not Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "4.6 × 0.867 = 3.99: at the cap, not offered")
 	return true
 
 
@@ -401,7 +407,7 @@ func test_the_recuperator_cuts_the_recharge_never_under_four_seconds() -> bool:
 
 
 ## Rules §8б.16: the serum - +25 to the most and a heal of 25; «Без тормозов» -
-## psychosis +15 at once, as it is («Нанорем»: its own test, §8ж.5).
+## since §8яу.18 no psychosis at once («Нанорем»: its own test, §8ж.5).
 func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	await _build()
 	_director.run.fighting_cleared = 1
@@ -414,12 +420,12 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	_director.call(&"_set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(Upgrades.SERUM), "the serum")
 	check_near(_player.health.max_hp, most + 25.0, "§8б.16 +25 to the most")
-	check_near(_player.health.hp, minf(hp + 25.0 + 25.0, most + 25.0), "the gain and a heal of 25")
+	check_near(_player.health.hp, minf(hp + 25.0, most + 25.0), "§8яд (task 25): the gain alone, no second heal")
 	var before := _drum.psychosis_accumulated()
 	_director.set(&"_upgrade_offer", [Upgrades.NOBRAKES] as Array[StringName])
 	_director.call(&"_set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(Upgrades.NOBRAKES), "«Без тормозов»")
-	check_near(_drum.psychosis_accumulated() - before, 15.0, "psychosis +15 at once, its own ×1.25 not on it")
+	check_near(_drum.psychosis_accumulated() - before, 0.0, "§8яу.18 no psychosis at once (the +15 gone)")
 	return true
 
 
@@ -466,6 +472,67 @@ func test_the_nanorem_gives_back_under_its_threshold() -> bool:
 	check_near(health.hp, most * 0.5, "§8ж.5 taken twice: up to 50 %")
 	check(_director.run.nanorem_healed > 3.0, "§8ж.6 what it gave counted: %.2f" % _director.run.nanorem_healed)
 	health.hp = most * 0.2
+	_director.run.upgrades.erase(Upgrades.NANOREM)
+	return true
+
+
+## Task 44 (§8ян.7, the author: «Нанорем» gave back 112 of 137 against the Trio):
+## upgrade/nanorem_room_cap 30 a room at most, not grown by upgrade/power (1.5 and
+## 2 alike), anew in the next room; its card says so.
+func test_the_nanorem_heals_30_a_room_at_most() -> bool:
+	await _build()
+	var fights: Array[int] = []
+	for room in range(1, _director.run.tier.size() + 1):
+		if _director.run.tier.type_of(room) == TierPlan.FIGHT:
+			fights.append(room)
+	check(fights.size() >= 2, "control: two fighting rooms in the tier")
+	if fights.size() < 2:
+		return true
+	check_near(Upgrades.TUNING[&"upgrade/nanorem_room_cap"], 30.0, "§8ян.7 the knob 30")
+	check(not Upgrades.POWERED.has(&"upgrade/nanorem_room_cap"), "§8ян.7 not grown by power")
+	check(Upgrades.line(Upgrades.NANOREM).ends_with("; не больше 30 здоровья за комнату"), "§8ян.7 its card: %s" % Upgrades.line(Upgrades.NANOREM))
+	# Fast, so the room's 30 comes in a second: taken twice (up to 50 %).
+	Tuning.add_modifier(SOURCE, &"upgrade/nanorem_rate", Tuning.Op.SET, 40.0)
+	for step: Array in [[fights[0], 1.5], [fights[1], 2.0]]:
+		Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, float(step[1]))
+		_director.run.room = int(step[0])
+		_director.call(&"_start_tier_room")
+		await physics_frames(3)
+		await _clear()
+		_director.run.upgrades[Upgrades.NANOREM] = 2
+		var health := _player.health
+		health.hp = health.max_hp * 0.05
+		var from := health.hp
+		var given := _director.run.nanorem_healed
+		await physics_frames(Engine.physics_ticks_per_second * 3)
+		check_near(health.hp - from, 30.0, "§8ян.7 room %d, power %.1f: 30 back, no more (under 50 %% of %.0f)" % [step[0], step[1], health.max_hp], 0.05)
+		check_near(_director.run.nanorem_healed - given, 30.0, "§8ж.6 its 30 counted", 0.05)
+		_director.run.upgrades.erase(Upgrades.NANOREM)
+	return true
+
+
+## Task 33.8 (rules §8ян.7): upgrade/power 1.5 (its default; TestCase pins 1) on what
+## the director does - «Рекуператор» 0.3 × 1.5 s a swing that touched anyone,
+## «Нанорем» 1 × 1.5 health a second.
+func test_the_power_on_the_recuperator_and_the_nanorem() -> bool:
+	Tuning.set_value(&"upgrade/power", 1.5)
+	var fists := Fists.new()
+	await _build(DrumPresets.STEP_3, fists)
+	_director.run.upgrades[Upgrades.RECUPERATOR] = 1
+	await _enter(TierPlan.FIGHT)
+	var cooldown := Tuning.f(&"drum/cooldown", 6.0)
+	await _await_enemies(1)
+	check(_drum.fire(), "control: a shot")
+	fists.swing_resolved.emit(1, 0)
+	check_near(_drum.cooldown_left(), cooldown - 0.45, "33.8 «Рекуператор» at power 1.5: −0.45 s a swing")
+	_director.run.upgrades.erase(Upgrades.RECUPERATOR)
+	await _clear()
+	var health := _player.health
+	health.hp = health.max_hp * 0.1
+	_director.run.upgrades[Upgrades.NANOREM] = 1
+	var from := health.hp
+	await physics_frames(Engine.physics_ticks_per_second)
+	check_near(health.hp - from, 1.5, "33.8 «Нанорем» at power 1.5: 1.5 health a second", 0.05)
 	_director.run.upgrades.erase(Upgrades.NANOREM)
 	return true
 
@@ -549,6 +616,13 @@ func test_the_pause_lists_the_upgrades_taken() -> bool:
 	_director.run.upgrades = {Upgrades.SYNAPSE: 1, Upgrades.KAREPIN: 2} as Dictionary[StringName, int]
 	pause.set_paused(true)
 	check_eq(pause.get_taken_text(), "Улучшения: «Карепин» ×2 · «Синапс»\nАугментации: «Импульс Гарина»", "§8б.22 in the catalog's order, the times")
+	# Task 47.3: «Прокачка» shows them as cards, the drum's chambers with their modules.
+	var build := pause.build_screen()
+	check_eq(build.card_ids(), [Upgrades.KAREPIN, Upgrades.SYNAPSE] as Array[StringName], "§8б.22 the cards: %s" % [build.card_ids()])
+	var wave := _drum.drum.module_ids()
+	check(not wave.is_empty() and build.chambers().any(func(chamber: Array) -> bool: return chamber[1] == wave[0]),
+		"the drum's module in its chamber: %s" % [build.chambers()])
+	check_eq(build.chambers().size(), _drum.drum.chamber_count(), "every chamber")
 	pause.set_paused(false)
 	return true
 
@@ -580,10 +654,40 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 	var walk: float = boss.call(&"_walk_speed")
 	var hero_speed := Tuning.f(&"player/speed", 7.0)
 	Upgrades.apply({Upgrades.THRUST: 2})
-	check_near(Tuning.f(&"player/speed", 7.0), hero_speed * 1.15 * 1.15, "control: «Тяга» ×2 on the hero")
+	check_near(Tuning.f(&"player/speed", 7.0), hero_speed * 1.1 * 1.1, "control: «Тяга» ×2 on the hero")
 	check_near(boss.call(&"_walk_speed"), walk, "§7а.3 her walk as it was")
 	Upgrades.clear()
 	for node in tree.get_nodes_in_group(Enemy.GROUP):
 		if node != boss and node.has_meta(Boss.TENANT_META):
 			node.queue_free()
+	return true
+
+
+## Rules §8яу.25-28 (task 50): a card taken at its offered rarity (RunState.rarities,
+## the gain on its knob); «Модернизация» raises a taken card a step on its screen
+## (refine_choices, refine_upgrade - the director's), once.
+func test_the_rarity_taken_and_the_refine() -> bool:
+	await _build()
+	_director.run.fighting_cleared = 1
+	await _enter(TierPlan.FIGHT)
+	await _clear()
+	var before := Tuning.f(&"fists/damage_scale", 1.0)
+	Upgrades.offer_rarity({Upgrades.KAREPIN: 1})
+	_director.set(&"_upgrade_offer", [Upgrades.KAREPIN] as Array[StringName])
+	_director.call(&"_set_state", RunDirector.State.CHOOSE)
+	check(_director.take_upgrade(Upgrades.KAREPIN), "control: «Карепин» taken")
+	check_eq(_director.run.rarities.get(Upgrades.KAREPIN), [1], "§8яу.25 taken «отлаженный»")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0) - before, 0.15 * 1.5, "its gain ×1.5 (power 1)", 0.001)
+	check(_director.refine_choices().is_empty(), "no «Модернизация» yet: nothing to raise")
+	var due := [0]
+	_director.refine_due.connect(func() -> void: due[0] += 1)
+	_director.set(&"_upgrade_offer", [&"refine"] as Array[StringName])
+	_director.call(&"_set_state", RunDirector.State.CHOOSE)
+	check(_director.take_upgrade(&"refine"), "control: «Модернизация» taken")
+	check_eq(due[0], 1, "§8яу.28 its screen due")
+	check_eq(_director.refine_choices(), [Upgrades.KAREPIN] as Array[StringName], "the taken cards of a rarity («Модернизация» itself none)")
+	check(_director.refine_upgrade(Upgrades.KAREPIN), "raised")
+	check_eq(_director.run.rarities.get(Upgrades.KAREPIN), [2], "§8яу.28 a step up: «эталонный»")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0) - before, 0.15 * 2.0, "its gain ×2", 0.001)
+	check(_director.refine_choices().is_empty() and not _director.refine_upgrade(Upgrades.KAREPIN), "once")
 	return true

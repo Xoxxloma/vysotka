@@ -30,6 +30,8 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 @export var target: Node3D
 ## True in the basement (rules §8з): the camera `camera/basement_distance` nearer.
 var close: bool = false
+## §8яп.2 (35.3): the room's own share of the distance (the event room's: EventRoom.camera_share).
+var near: float = 1.0
 
 var _focus: Vector3 = Vector3.ZERO
 var _bounds: Rect2 = Rect2()
@@ -171,6 +173,7 @@ func _apply_lens() -> void:
 	var distance := maxf(_tuned(&"camera/distance"), 1.0)
 	if close:
 		distance *= clampf(_tuned(&"camera/basement_distance"), 0.2, 1.0)
+	distance *= clampf(near, 0.2, 1.0)
 	camera.fov = clampf(_tuned(&"camera/fov"), 5.0, 120.0)
 	camera.position = Vector3(0.0, sin(pitch), cos(pitch)) * distance
 	camera.rotation = Vector3(-pitch, 0.0, _shake_roll)

@@ -15,7 +15,7 @@
 ##     drum_kill_share (0..1; -1 with no kills), misfire_share (the drum's
 ##     misfires of its shots, 0..1; -1 with no shots), died_here,
 ##     uses {punch, grab, throw, throw_at_enemy, throw_into_hazard, dash, dash_strike},
-##     drum {shots, by_module {id: count}, misfires, cursed, steps (Q of steps 2-3:
+##     drum {shots, by_module {id: count}, misfires, overclocked (§8яу.33), steps (Q of steps 2-3:
 ##       a turn, no shot), skips (the dry click of 4A), spins, wasted},
 ##     brute {hits_by {circle, piston, charge, grab, other}, damage_by {same}},
 ##     breaks {by_class {small, cover, hazard}, by_cause {hit, throw, dash, charge, knock, module},
@@ -53,7 +53,7 @@
 ##     damage}, shield {raised, wave, thrown, change}, windows {opened, used, hits,
 ##     damage, by_attack}, hastened (the drum's stuns that brought a change
 ##     nearer), attempt (her fights so far, every launch), won_on_attempt (0: not
-##     won)}.
+##     won), combos (§7а.12: {name: {started, finished, hero_damage}, singles: {count, hero_damage}})}.
 class_name PlaytestExport
 extends RefCounted
 
@@ -68,7 +68,7 @@ const SOURCES: Array[String] = ["punch", "throw", "drum", "other"]
 const KILLS: Array[String] = ["punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "drum", "friendly", "other"]
 const BRUTE_ATTACKS: Array[String] = ["circle", "piston", "charge", "grab", "other"]
 const USES: Array[String] = ["punch", "grab", "throw", "throw_at_enemy", "throw_into_hazard", "dash", "dash_strike"]
-const DRUM_COUNTS: Array[String] = ["shots", "misfires", "cursed", "steps", "skips", "spins", "wasted"]
+const DRUM_COUNTS: Array[String] = ["shots", "misfires", "overclocked", "steps", "skips", "spins", "wasted"]
 ## Task 5 §2a: what breaks things.
 const BREAK_CLASSES: Array[String] = ["small", "cover", "hazard"]
 const BREAK_CAUSES: Array[String] = ["hit", "throw", "dash", "charge", "knock", "module"]
@@ -235,8 +235,8 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 			"shield": _shield(boss.get("shield", {})),
 			"windows": boss.get("windows", {"opened": 0, "used": 0, "hits": 0, "damage": 0.0, "by_attack": {}}),
 			"hastened": int(boss.get("hastened", 0)),
-			"attempt": int(boss.get("attempt", 0)),
-			"won_on_attempt": int(boss.get("won_on_attempt", 0)),
+			"attempt": int(boss.get("attempt", 0)), "won_on_attempt": int(boss.get("won_on_attempt", 0)),
+			"combos": boss.get("combos", {}),
 		},
 	}
 
@@ -343,7 +343,7 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"shots": shots.size(),
 		"by_module": by_module,
 		"misfires": int(room.get("misfires", 0)),
-		"cursed": int(room.get("glitches", 0)),
+		"overclocked": int(room.get("overclocked_shots", 0)),
 		"steps": int(room.get("steps", 0)),
 		"skips": int(room.get("clicks", 0)),
 		"spins": int(room.get("spins", 0)),
@@ -385,6 +385,10 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		# health's), the heal of «Подпитка».
 		"armor_damage": _round(float(room.get("armor_damage", 0.0))),
 		"feed_healed": _round(float(room.get("feed_healed", 0.0))),
+		# Rules §8ям.5 (task 31): the room's decree ("" none) and its counters -
+		# tools/decree_report.py reads them.
+		"decree": String(room.get("decree", "")),
+		"decree_stats": (room.get("decree_stats", {}) as Dictionary).duplicate(),
 	}
 
 

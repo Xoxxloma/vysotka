@@ -1,0 +1,94 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="LockerRow" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.4, 1.5)
+break_class = &"bearing"
+cover = true
+size_class = &"medium"
+theme = &"lockers"
+at_wall = true
+
+[node name="Lockers" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, -0.45)
+prop = ""
+size = Vector3(3.0, 1.9, 0.55)
+color = Color(0.3, 0.33, 0.32, 1)
+
+[node name="Door0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.25, 0.1, -0.17)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)
+
+[node name="Door1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.75, 0.1, -0.17)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)
+
+[node name="Door2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.25, 0.1, -0.17)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)
+
+[node name="Door3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.25, 0.1, -0.17)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)
+
+[node name="Door4" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.75, 0.1, -0.17)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)
+
+[node name="Door5" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.25, 0.1, -0.17)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)
+
+[node name="Bench" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.45)
+prop = ""
+size = Vector3(2.6, 0.45, 0.4)
+part = true
+color = Color(0.33, 0.29, 0.24, 1)
+
+[node name="Overall" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.9, 0.45, 0.45)
+prop = ""
+size = Vector3(0.5, 0.06, 0.35)
+part = true
+color = Color(0.3, 0.32, 0.31, 1)
+chance = 0.6
+
+[node name="Helmet" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.8, 0.45, 0.45)
+prop = ""
+size = Vector3(0.3, 0.18, 0.3)
+part = true
+color = Color(0.5, 0.48, 0.44, 1)
+chance = 0.6

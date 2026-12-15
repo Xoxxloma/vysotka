@@ -1,0 +1,16 @@
+{
+  "id": "01a2617b-28cf-7706-831e-d464ab5385d1",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the character: keep this exact character design unchanged - face, hair, clothes, implants and colors. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. The character is a man with a briefcase waiting in a ration queue. Expression: stiff, self-important, looking down his nose. Make a portrait: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Lighting: cold dim light from a bare fluorescent tube above, cool grey-blue tones, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931793260,
+  "started_at": 1796931793285,
+  "finished_at": 1796931815772,
+  "expires_at": 1797191015772,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617b-28cf-7706-831e-d464ab5385d1_0.png?Expires=1797191015&Signature=c1na0esmgU-lPRfgWomkI10gnjJrxesYn325HCic5nomi3r9-Cr5Vs5Zm2yKnrha3ch3n6coWaMb1IHTL4g8mskmIZwUuhNM5jYdzvi3Je9flsiVo8xGwMdjEPde9u0ZJpM8dkke-tYIo82ttfzlSADCTXen4YviWuc4mlju-Wkmj3HYy-3oFS5w4keFk1PQpCBXqlw3WuyllINpgeNfIERKrlNQmlM-fJwWp~q0u6ETQWVNwelT3Ik-lCpRMwVRDKA~6Q5GCYpPYZMBf6Y~XnCfl4XXdLGn2Zj7mL9jgmdVnJPeL8M7JpDNSGxzPvYExk379~yYKUI4I~zKyuoTxw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a251d9-3040-7640-a721-a5333836809e",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A heavy steel crane hook block with a big hook holding a grey riveted steel crate by short straps, no chains above the hook block, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669518222,
+  "started_at": 1796669518298,
+  "finished_at": 1796669538338,
+  "expires_at": 1796928738338,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d9-3040-7640-a721-a5333836809e_0.png?Expires=1796928738&Signature=FsJbRfKnOnqcqI31qU3kcJ-feJ3hNuFPVtyO08YMynRnRghtLeFH0RfGjCAoCRZorCn~H6aJRb5BKzYl1P1fv9PguK1pDHUV9T-4fnqfQDLuFn0ZDfsOGnp-r2l0hwBAlL5NEiicY-k88l4N0RcLuVMGB7vIcj00iQQwRYdmdRF8NPx1ki-N98HDbGY9O5JW7sMKaO3E4vFERup4XJZcqhXCR-DeTFCyNbtAWKEFtoRgtwZt819oA1NqhxKDWf5BXfzLUJntuzCY64YxBExSAvMz~lkwzay8G1alV3bc-Q85SYn1dtbzd03TQc8GXFnbRskzt25rFW8Kx55z1nFgWQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

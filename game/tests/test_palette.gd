@@ -1,9 +1,11 @@
 ## The signal colours of the art bible (docs/art-bible.md, section 2) as the
 ## game wears them: red only the enemies and danger, muted teal only the hero,
-## violet only the glitch and psychosis; the world cold grey-blue and lighter than
-## every character by at least a tone.
+## the glitch and psychosis static in a white contour (task 57, the author's
+## variant D: no hue of their own; violet nobody's since); the world cold
+## grey-blue and lighter than every character by at least a tone.
 extends TestCase
 
+const STATIC := preload("res://art/static_look.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const ENEMY_SCENES: Dictionary[StringName, PackedScene] = {
 	&"creep": preload("res://enemies/creep.tscn"),
@@ -49,9 +51,11 @@ func test_the_three_signal_colours_are_what_they_say() -> bool:
 	for colour: Color in [Palette.HERO, Palette.HERO_BODY, Palette.HERO_DIM]:
 		check(_is_teal(colour), "the hero is teal: %s" % colour)
 	check(Palette.HERO.s < 0.75 and Palette.HERO_BODY.s < 0.8, "a muted teal, not a bright cyan")
+	# Task 57: the glitch is static - black and white, its lines and words a cold white.
 	for colour: Color in [Palette.GLITCH, Palette.GLITCH_DEEP, Palette.GLITCH_PALE, Palette.GLITCH_HOT]:
-		check(_is_violet(colour), "the glitch is violet: %s" % colour)
-	check(not _is_signal(Palette.ELITE), "the elite's gold is no signal colour")
+		check((colour.s < 0.15 or colour.v < 0.1) and not _is_signal(colour), "task 57: the glitch has no hue - static's white or black: %s" % colour)
+	check(Palette.GLITCH.v > 0.9 and Palette.GLITCH_PALE.v > 0.9 and Palette.GLITCH_DEEP.v < 0.1, "its white light, its black dark")
+	check(Palette.GLITCH.b >= Palette.GLITCH.r, "a cold white, not a warm one")
 	return true
 
 
@@ -101,8 +105,6 @@ func test_the_bodies_wear_the_palette() -> bool:
 	marker.free()
 	check(Telegraph.DANGER == Palette.DANGER, "the telegraphs of attacks are the red of danger")
 	check(_is_red(Enemy.SPAWN_MARK_COLOR), "the mark of an enemy coming is red")
-	check(Enemy.ELITE_COLOR == Palette.ELITE, "the elite stays gold")
-	check(not _is_signal(Support.COLOR_HEAL), "the support's healing is no signal colour")
 	check(_is_teal(Fists.ARC_COLOR), "the swing of the fists is the hero's teal")
 	return true
 
@@ -119,15 +121,41 @@ func test_a_room_has_no_signal_colour_in_its_light() -> bool:
 	return true
 
 
-func test_the_interface_keeps_red_for_danger_and_violet_for_psychosis() -> bool:
+func test_the_interface_keeps_red_for_danger_and_static_for_psychosis() -> bool:
 	check(_is_red(UiStyle.COLOR_HEALTH_LOW), "low health is red")
 	check(not _is_red(UiStyle.COLOR_DEATH), "the end of a run is not red")
 	check(_is_teal(UiStyle.COLOR_DASH), "the dash pips are the hero's")
-	for colour: Color in [PsychosisBar.COLOR_LOW, PsychosisBar.COLOR_MID, PsychosisBar.COLOR_HIGH]:
-		check(_is_violet(colour), "psychosis is violet at every height: %s" % colour)
-	check(_is_violet(DrumWidget.COLOR_BLACK) and _is_violet(DrumWidget.COLOR_GLITCH), "the black chamber and its glitch are violet")
-	check(_is_teal(DrumWidget.COLOR_LOADED) and _is_teal(DrumWidget.COLOR_RING), "loaded chambers and the cooldown ring are the hero's")
-	check(_is_violet(DrumWidget.COLOR_RECHARGE), "the recharge of the black chamber is violet")
-	check(BlindOverlay.COLOR_DARK.b > BlindOverlay.COLOR_DARK.g and BlindOverlay.COLOR_DARK.r > BlindOverlay.COLOR_DARK.g,
-		"the dark of a glitch has violet in it")
+	# Task 57: psychosis is static at every height - drawn in the static's key, by a canvas
+	# that wears the static (the key itself never seen).
+	check_eq(PsychosisBar.COLOR_FILL, STATIC.KEY, "task 57: psychosis' fill is static at every height")
+	check(not _is_signal(STATIC.KEY), "the static's key is no signal's hue (if a test reads it)")
+	# §8яу.6 (task 50; §8яу.1: no black chamber): a «перепрошитый» chamber's edge static.
+	check_eq(preload("res://ui/overclock_look.gd").COLOR, STATIC.KEY, "task 57: the overclock's edge is static")
+	check(_is_teal(DrumWidget.COLOR_LOADED), "loaded chambers are the hero's")
+	# Rules §8як.8 (task 27, hud_B4): the recharge ring pale (#D3F4EF), the dashes cold blue
+	# (#7FA9FF), the health the hero's teal - none red or violet.
+	check_eq(DrumWidget.COLOR_RING, Color("#d3f4ef"), "§8як.8 the recharge ring pale")
+	check_eq(HudDial.COLOR_DASH, Color("#7fa9ff"), "§8як.8 the dashes cold blue")
+	check(_is_teal(HudDial.COLOR_HEALTH), "§8як.8 the health the hero's teal")
+	for colour: Color in [DrumWidget.COLOR_RING, HudDial.COLOR_DASH, HudDial.COLOR_HEALTH, HudDial.COLOR_ARMOR]:
+		check(not _is_red(colour) and not _is_violet(colour), "§8як.8 no red, no violet in the panel: %s" % colour)
+	return true
+
+
+## Task 55 (rules §8яф.6): the bosses' trophies' slots on the drum, in «Прокачка» and
+## on the run's summary - the trophies' cold white and a dull grey: none of the three
+## signals, and no gold (the three's).
+func test_the_trophies_slots_wear_no_signal_colour() -> bool:
+	var slots := preload("res://ui/trophy_slots.gd")
+	var colours: Dictionary[String, Color] = {
+		"the trophies' white": slots.COLOR, "a closed slot's rim": slots.COLOR_LOCKED, "a closed slot's plate": slots.COLOR_LOCKED_PLATE,
+		"an open socket": slots.COLOR_SOCKET, "the flash": slots.COLOR_FLASH,
+	}
+	for state: StringName in slots.STATES:
+		colours["the rim of a slot %s" % state] = slots.rim_of(state)
+	for what: String in colours:
+		var colour := colours[what]
+		check(not _is_signal(colour), "%s is no signal colour: %s" % [what, colour])
+		check(not (colour.r > 0.6 and colour.g > 0.45 and colour.b < 0.3), "%s is not gold: %s" % [what, colour])
+	check_eq(slots.COLOR, ModuleDb.TROPHY_COLOR, "a held slot: the trophies' cold white, as their card's gear")
 	return true

@@ -1,12 +1,15 @@
 ## A phantom of psychosis (rules §8в.12): a real enemy - it strikes, takes
-## damage, dies and counts in its wave - whose body glows violet (psychosis'
-## colour) round its red spot, eyes and outline, which stay an enemy's. Through
-## a breakdown (PsychosisLoop.breaking) it does not glow: as the real ones.
+## damage, dies and counts in its wave - whose body runs with psychosis' static
+## (task 57, the author's variant D; was a violet glow) round its red spot, eyes
+## and outline, which stay an enemy's: the red outline tells it from the hero's
+## grey «Манекен». Through a breakdown (PsychosisLoop.breaking) it does not glow:
+## as the real ones.
 ##
-## The glow is a rim over the model itself: each of its meshes drawn once more,
-## skinned to the same skeleton, adding violet brightest at the edges; a light
-## on the floor round it. A creep with no model (no art) wears a shell over its
-## capsule instead. It rides under the enemy of phantom_creep.tscn and
+## The glow is a shell over the model itself: each of its meshes drawn once more,
+## skinned to the same skeleton, in the static's phantom material
+## (StaticLook.phantom_material: the white grains over its own dark body, its
+## silhouette a steady white line); a pale light on the floor round it. A creep
+## with no model (no art) wears a shell over its capsule instead. It rides under the enemy of phantom_creep.tscn and
 ## phantom_shooter.tscn (the creep's and the shooter's scenes, this node more),
 ## so the waves and the boss's whistle bring it as a scene of theirs.
 class_name Phantom
@@ -27,19 +30,7 @@ const SHELL_Y := 0.95
 const LIGHT_Y := 1.0
 const LIGHT_RANGE := 1.6
 const LIGHT_ENERGY := 0.45
-const SHADER_CODE := """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled;
-uniform vec4 glow : source_color = vec4(0.66, 0.36, 1.0, 1.0);
-uniform float fill = 0.12;
-uniform float edge = 1.4;
-void fragment() {
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	ALBEDO = glow.rgb * (fill + rim * edge);
-}
-"""
-
-static var _shader: Shader
+const STATIC := preload("res://art/static_look.gd")
 
 var _material: ShaderMaterial
 var _rims: Array[MeshInstance3D] = []
@@ -63,14 +54,14 @@ func _enter_tree() -> void:
 	var enemy := get_parent()
 	if enemy != null:
 		enemy.set_meta(META, true)
+		if enemy is Node3D:
+			Events.sfx.emit(&"phantom_appear", (enemy as Node3D).global_position)  # Task 47.7, No. 83.
 	add_to_group(GROUP)
 
 
 func _ready() -> void:
 	name = "Phantom"
-	_material = ShaderMaterial.new()
-	_material.shader = _glow_shader()
-	_material.set_shader_parameter(&"glow", Palette.GLITCH)
+	_material = STATIC.phantom_material()
 	_light = OmniLight3D.new()
 	_light.name = "Light"
 	_light.light_color = Palette.GLITCH
@@ -153,10 +144,3 @@ func _show(on: bool) -> void:
 func _on_died(_hit: HitInfo) -> void:
 	_dead = true
 	_show(false)
-
-
-static func _glow_shader() -> Shader:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER_CODE
-	return _shader

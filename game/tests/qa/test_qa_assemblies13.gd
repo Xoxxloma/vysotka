@@ -25,12 +25,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-## game-developer2's line (299d284).
-const MARK := "class_name Assemblies"
-## ДЕФЕКТ Q-31 (1522f05; game-developer2), closed in 8f9c544: flat_bundles, small, drew
-## 4 things of 0.6 m (R-67: 1-3) - the big bundle 0.603 (turned 15°, its size 0.524).
-## The rooms' themes (f155560).
-const THEMES_MARK := "const STAIRS_ALSO: Array[String] = [\"flat_barricade\", \"flat_kids\", \"flat_coats\"]"
 const CATALOG := "res://rooms/kits/assemblies.gd"
 const KIT := "res://rooms/kits/kit.gd"
 const PROP_SCALE := "res://rooms/prop_scale.gd"
@@ -168,8 +162,6 @@ static func _parts(kit: Kit, holder: Node3D) -> Array:
 
 ## 6, 2: the 27 of the table, each with its theme, size, «к стене», «укрытие», «С».
 func test_the_catalogue_is_the_rules_table() -> bool:
-	if not awaits_text(MARK, "rules 8d.6: the assemblies' catalogue"):
-		return true
 	await start_main(13101)
 	var names := _names()
 	var sorted_names: Array = names.duplicate()
@@ -203,8 +195,6 @@ func test_the_catalogue_is_the_rules_table() -> bool:
 ## 1, 2, 4: every variant of every assembly - its things and size, its light and
 ## litter, its things inside its footprint, no hazard; no two variants alike.
 func test_each_variant_its_things_its_size_and_no_hazard() -> bool:
-	if not awaits_text(MARK, "rules 8d.1: the assemblies' sizes"):
-		return true
 	await start_main(13102)
 	var holder := Node3D.new()
 	holder.position = Vector3(0.0, -60.0, 0.0)
@@ -375,8 +365,6 @@ static func _looks_of(mesh: MeshInstance3D) -> Array:
 ## no assembly shows teal, blue or red - not in a colour of its materials, its lights,
 ## nor glowing in its pictures (4 points of 128 x 128 at most: a fleck, not a light).
 func test_no_teal_blue_or_red_on_any_assembly() -> bool:
-	if not awaits_text(MARK, "rules 8d.9: no blue on the assemblies"):
-		return true
 	await start_main(13103)
 	var holder := Node3D.new()
 	holder.position = Vector3(0.0, -60.0, 0.0)
@@ -441,8 +429,6 @@ static func _drawn_brightness(node: Node) -> float:
 ## No number in the rules: QA's reading - each drawn 0.8 of its model's brightness at
 ## most, the model as a room drew it before (lifted by PropLight, untinted).
 func test_the_kitchens_white_props_darkened() -> bool:
-	if not awaits_text(MARK, "rules 8e.8: the white props darkened"):
-		return true
 	await start_main(13105)
 	var holder := Node3D.new()
 	holder.position = Vector3(0.0, -60.0, 0.0)
@@ -481,8 +467,6 @@ func test_the_kitchens_white_props_darkened() -> bool:
 ## place's passport, its themes on its layout, plain and mirrored; the rest room and
 ## the boss's arena have none.
 func test_the_rooms_themes_are_in_their_passports() -> bool:
-	if not awaits_text(THEMES_MARK, "rules 8d.5: the rooms' themes"):
-		return true
 	await start_main(13104)
 	for id: StringName in ROOM_THEMES:
 		var passport: Dictionary = PlaceRooms.PASSPORTS.get(id, {})
@@ -508,9 +492,11 @@ func test_the_rooms_themes_are_in_their_passports() -> bool:
 	# parse error, not a miss.
 	var passports: Dictionary = PlaceRooms.PASSPORTS
 	if passports.has(RoomTemplates.TIER_REST):
-		var rest: Array = ((passports.get(RoomTemplates.TIER_REST, {}) as Dictionary).get("themes", []) as Array).map(func(s: Variant) -> StringName: return StringName(s))
+		# As Strings: a StringName array sorts by the names' interning order, not the alphabet
+		# (58131e7 made &"flats" earlier and turned it over).
+		var rest: Array = ((passports.get(RoomTemplates.TIER_REST, {}) as Dictionary).get("themes", []) as Array).map(func(s: Variant) -> String: return String(s))
 		rest.sort()
-		check_eq(rest, [&"common", &"flats"], "§8d.5 (R-73) the rest room: the flats' and the common's themes")
+		check_eq(rest, ["common", "flats"], "§8d.5 (R-73) the rest room: the flats' and the common's themes")
 	else:
 		print("PENDING rules 8d.5 (R-73): the rest room's themes - no passport of %s yet" % RoomTemplates.TIER_REST)
 	await finish()

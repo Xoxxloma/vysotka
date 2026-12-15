@@ -1,0 +1,16 @@
+{
+  "id": "01a251c4-2a41-7661-af57-ccd83e85a862",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A tall grey industrial control cabinet with a dim amber screen, rows of switches and gauges, scuffed paint, cables from the top, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668140413,
+  "started_at": 1796668140457,
+  "finished_at": 1796668161684,
+  "expires_at": 1796927361684,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c4-2a41-7661-af57-ccd83e85a862_0.png?Expires=1796927361&Signature=ksclgTxxlAnX0IIrzN4PSlh0EINHiVsyd8AOyQ0hSD-kjRadGEVbQvfE-KAIRKeMDW1HCbsqSnaZl-h6gJIS7pIA7a0RpB0z3BVUTC14jVa9fZYx0AN5BBWp-DlBkxT3tGZDPsKPtkGaUZJ69d~x3vYObvruzjfNJpZEXmGhqBPeJ07wysEKDBTsANoL7VA7N0ZT7EOLZHh8THfMMFAxRnFwIr6-7c9oY4xgizIMKeK1yyHLixDBmWHLE6LRihSXNOUbmnH9EjzFtJSpVMM7WdMF2wRDc4M3uBIMleyldqNIn4UuWAnzH2MZ2Hg0nbmsCXqLXOdBR8piIMJOuT9z1g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

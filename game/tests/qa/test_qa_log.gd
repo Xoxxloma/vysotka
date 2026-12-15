@@ -151,7 +151,7 @@ func test_header_rooms_waves_knob_events_and_the_old_label_after_a_session_switc
 
 
 func test_fight_counters_of_a_room() -> bool:
-	# Psychosis 9 + 31 = 40: the glitch is a shock (self-damage).
+	# Psychosis 9 + 31 = 40; §8яу.1 (task 50): no glitch, no shock - an overclocked shot +10 (§8яу.4).
 	# grab/cooldown 0: two grabs and two throws in a row (the recharge is the grab suite's).
 	await _start(2403, {&"drum/mode": 1.0, &"psychosis/start_accumulated": 31.0, &"brute/hp": 1000.0, &"grab/cooldown": 0.0})
 	await stage()
@@ -190,13 +190,14 @@ func test_fight_counters_of_a_room() -> bool:
 	await physics_frames(1)
 	await tap(&"grab")
 	await game_seconds(0.6)
-	# An enemy's blow on the hero, and the shock of a glitch.
+	# An enemy's blow on the hero, and an overclocked shot.
 	var creep := spawn(&"creep", HERO + Vector3(0.0, 0.0, 3.0))
 	await physics_frames(1)
 	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
 	await game_seconds(0.7)
-	drum.drum.load_glitch()
-	drum.drum.hammer = Drum.BLACK
+	check(drum.drum.overclock(&"stim"), "control: the stimulator overclocked")
+	drum.advance(drum.cooldown_left() + 0.001)
+	drum.drum.hammer = 4
 	await tap(&"drum_fire")
 	await game_seconds(0.7)
 	var log := _read()
@@ -216,18 +217,21 @@ func test_fight_counters_of_a_room() -> bool:
 	check_near(room.get("damage_dealt", {}).get("throw", 0.0), snappedf(_sum_kind(HitInfo.KIND_THROW), 0.01), "§12.3 the damage of the throws", 0.02)
 	check_eq(room.get("hits_taken"), 1.0, "§12.3 the hits the hero took from enemies")
 	check_near(room.get("damage_taken", 0.0), 8.0 / 1.2, "§12.3 the damage taken (8 at psychosis 40)", 0.02)
-	check_near(room.get("self_damage", 0.0), 10.0, "§12.3 the shock of the glitch apart, as self-damage")
-	check_eq(room.get("glitches_by_tier", {}).get("mid"), 1.0, "§12.3 the glitch by its tier")
-	check_near(room.get("psychosis_peak", 0.0), 52.0, "§12.3 the peak psychosis (40 + 12)", 0.01)
+	check_near(room.get("self_damage", 0.0), 0.0, "§8яу.1 no glitch's shock: no self-damage")
+	check(not room.has("glitches_by_tier") and not room.has("glitches"), "§8яу.1 no glitches in the record: %s" % [room.keys().filter(func(k: String) -> bool: return k.begins_with("glitch"))])
+	check_eq(room.get("overclocked_shots"), 1.0, "§8яу.33 the overclocked shot counted")
+	var last: Dictionary = (room.get("shots", [{}]) as Array)[-1]
+	check(last.get("overclocked") == true and last.get("via") == "f" and last.has("reach"), "§8яу.33 a shot says overclocked, its key and its reach: %s" % [last])
+	check_near(room.get("psychosis_peak", 0.0), 50.0, "§12.3, §8яу.4 the peak psychosis (40 + 10 of the overclocked shot)", 0.01)
 	var average: float = room.get("psychosis_avg", 0.0)
-	check(average >= 40.0 and average <= 52.0, "§12.3 the average psychosis lies between: %.2f" % average)
+	check(average >= 40.0 and average <= 50.0, "§12.3 the average psychosis lies between: %.2f" % average)
 	await finish()
 	_cleanup_dir()
 	return true
 
 
 func test_drum_records_of_a_room() -> bool:
-	var knobs := {&"drum/mode": 1.0, &"psychosis/black_recharge_low": 100000.0, &"psychosis/black_recharge_high": 100000.0}
+	var knobs := {&"drum/mode": 1.0}
 	await _start(2404, knobs)
 	await stage()
 	place_player(HERO)
@@ -246,8 +250,8 @@ func test_drum_records_of_a_room() -> bool:
 	ready.call()
 	await tap(&"drum_click")  # chamber 3 (the chain) skipped
 	ready.call()
-	drum.drum.hammer = 6
-	await tap(&"drum_fire")  # chamber 7: black, empty
+	drum.drum.hammer = 5
+	await tap(&"drum_fire")  # chamber 6: empty (§8яу.1: no seventh, black one)
 	ready.call()
 	drum.drum.hammer = 4
 	await tap(&"drum_fire")  # chamber 5: the stimulator at full health, wasted
@@ -269,7 +273,7 @@ func test_drum_records_of_a_room() -> bool:
 	var room := _room(log, 0)
 	var shots: Array = room.get("shots", [])
 	var wanted: Array[Array] = [
-		[1, "wave", "module", ""], [2, "", "misfire", "empty"], [7, "", "misfire", "black_empty"],
+		[1, "wave", "module", ""], [2, "", "misfire", "empty"], [6, "", "misfire", "empty"],
 		[5, "stim", "module", ""], [1, "wave", "misfire", "tax"],
 	]
 	check_eq(shots.size(), wanted.size(), "§12.3 every shot is listed (a click and a spin are not shots)")
@@ -569,11 +573,12 @@ func _until_hurt(from_hp: float, wanted: float, seconds: float) -> float:
 ## D-038, E (b77fe58): §12.3 «урон героя ... полученный урон» by who and with
 ## what - damage_taken_by / hits_taken_by: creep_lunge, brute_circle,
 ## brute_piston, shooter_rivet (D-039, instead of the thrower's bottle and
-## puddle), other. Each enemy's blow lands once, with the numbers of rules 7.
+## puddle), other. Each enemy's blow lands once, with the numbers of rules 7. Task 60.9 («Громила
+## задания 60.9», p. 3, 5): no piston of the brute's - from 5 m its «Наскок» (20), filed brute_leap.
 func test_the_hero_s_damage_by_attack() -> bool:
 	await _start(2410, {&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
 	await stage()
-	# [role, distance, the loss to wait for]: the lunge 8, the circle 25, the piston 20.
+	# [role, distance, the loss to wait for]: the lunge 8, the circle 25, «Наскок» 20.
 	for row: Array in [[&"creep", 3.0, 8.0], [&"brute", 2.0, 25.0], [&"brute", 5.0, 20.0]]:
 		place_player(HERO)
 		var enemy := spawn(row[0], HERO + Vector3(float(row[1]), 0.0, 0.0), true)
@@ -593,7 +598,7 @@ func test_the_hero_s_damage_by_attack() -> bool:
 	var room := _room(_read(), 0)
 	var by_damage: Dictionary = room.get("damage_taken_by", {})
 	var by_hits: Dictionary = room.get("hits_taken_by", {})
-	var wanted := {"creep_lunge": [8.0, 1], "brute_circle": [25.0, 1], "brute_piston": [20.0, 1], "shooter_rivet": [30.0, 6]}
+	var wanted := {"creep_lunge": [8.0, 1], "brute_circle": [25.0, 1], "brute_leap": [20.0, 1], "shooter_rivet": [30.0, 6]}
 	for attack: String in wanted:
 		check_near(by_damage.get(attack, -1.0), wanted[attack][0], "§12.3 damage_taken_by.%s" % attack, 0.01)
 		check_eq(by_hits.get(attack, -1.0), float(wanted[attack][1]), "§12.3 hits_taken_by.%s" % attack)

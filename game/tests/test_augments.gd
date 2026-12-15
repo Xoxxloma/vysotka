@@ -1,5 +1,5 @@
 ## The passive augments of task 8 (rules §8б.11-12), part one: «Кинетик»,
-## «Сопло Кораблева», «Срыв Неверова», «Пятилетка», «Заслон». The drum of the
+## «Сопло Кораблева», «Эффект Неверова», «Пятилетка», «Заслон». The drum of the
 ## rewards (preset 3, `run/rewards` 1) with ModuleEffects and Augments as
 ## Stage.add_drum lays them; time moved with advance() where it can be.
 extends TestCase
@@ -110,12 +110,20 @@ func test_the_nozzle_for_2_s_after_a_dash_and_a_new_dash_renews_it() -> bool:
 	return true
 
 
-func test_neverov_s_break_three_swings_twice_as_hard_after_the_cursed_shot() -> bool:
+## Rules §8яу.19 (task 50): after an overclocked chamber's shot (a plain one's
+## nothing) the next three swings hurt twice; not armed again within 15 s.
+func test_neverov_s_break_three_swings_twice_as_hard_after_an_overclocked_shot() -> bool:
 	_stage([&"neverov_break", &"chain"])
-	check(not _controller.drum.sealed, "control: three augments, the cursed one open")
 	var scale := Tuning.f(Augments.FISTS_DAMAGE, 1.0)
-	_controller.glitch_cast.emit(0)
-	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale * 2.0, "§8б.11 double damage after the cursed shot")
+	_controller.drum.hammer = 2
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	_controller.fire()
+	check_eq(_augments.break_left(), 0, "§8яу.19 a plain shot: nothing")
+	_controller.drum.overclock(&"chain")
+	_controller.drum.hammer = 2
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	_controller.fire()
+	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale * 2.0, "§8яу.19 double damage after an overclocked shot")
 	check_eq(_augments.break_left(), 3, "for 3 swings")
 	_augments.advance(60.0)
 	check_eq(_augments.break_left(), 3, "§8б.11 no time limit")
@@ -139,6 +147,25 @@ func test_neverov_s_break_three_swings_twice_as_hard_after_the_cursed_shot() -> 
 	check_near(dealt[2], finisher * 2.0, "the third (the finisher) double", 0.01)
 	check_near(dealt[3], punch, "§8б.11 the fourth as it is", 0.01)
 	check_eq(_augments.break_left(), 0, "spent")
+	# §8яу.19: armed at most once in 15 s (the 60 s above long past: the next arms it).
+	_controller.drum.hammer = 2
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	_controller.fire()
+	check_eq(_augments.break_left(), 3, "§8яу.19 armed again after 15 s")
+	for i in 3:
+		_augments.call(&"_on_swing_resolved", 1, 0)
+	check_eq(_augments.break_left(), 0, "control: its blows spent")
+	_augments.advance(14.0)
+	_controller.drum.hammer = 2
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	_controller.fire()
+	check_eq(_augments.break_left(), 0, "§8яу.19 not armed within 15 s")
+	_augments.advance(1.1)
+	_controller.drum.hammer = 2
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	_controller.fire()
+	check_eq(_augments.break_left(), 3, "§8яу.19 armed past 15 s")
+	check_near(Augments.TUNING[&"aug/neverov_break/cooldown"], 15.0, "§8яу.19 its knob 15 s")
 	return true
 
 
@@ -198,6 +225,13 @@ func test_the_screen_takes_the_first_hit_of_each_room() -> bool:
 
 func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
 	_stage([&"chapaev"])
+	# §8яш.1 (task 64.10): a body flown into another hits both on its own (tags bump /
+	# bumped) - «Чапаев»'s blows counted apart, by its tag.
+	var chapaev: Dictionary = {}
+	var on_hit := func(enemy: Node3D, hit: HitInfo) -> void:
+		if hit.tag == &"chapaev":
+			chapaev[enemy] = float(chapaev.get(enemy, 0.0)) + hit.amount
+	Events.enemy_hit.connect(on_hit)
 	var flyer := _creep(Vector3(3.0, 0.0, 0.0))
 	var victim := _creep(Vector3(4.2, 0.0, 0.0))
 	var brute := (preload("res://enemies/brute.tscn").instantiate() as Enemy)
@@ -209,28 +243,26 @@ func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
 	await physics_frames(2)
 	# The hero's push of 12 m/s along +X, into the victim.
 	flyer.hurtbox.take_hit(PlayerDamage.hit(1.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 12.0))
-	var dealt := 0.0
 	for i in 30:
 		await physics_frames(1)
-		dealt = maxf(dealt, 1000.0 - victim.health.hp)
-	check_near(dealt, 25.0, "§8б.11 25 to the one it ran into, once", 0.5)
+	check_near(float(chapaev.get(victim, 0.0)), 25.0, "§8б.11 25 to the one it ran into, once", 0.5)
 	check(victim.is_stunned() or victim.knockback_velocity().length() > 0.0, "knocked down and pushed")
-	# A slower push of someone else's does nothing.
+	# A slower push of someone else's does nothing of «Чапаев»'s.
 	var calm := _creep(Vector3(-3.0, 0.0, 0.0))
 	var beside := _creep(Vector3(-4.2, 0.0, 0.0))
 	await physics_frames(2)
 	calm.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, brute, Vector3.LEFT, 12.0))
 	for i in 30:
 		await physics_frames(1)
-	check_near(beside.health.hp, 1000.0, "§8б.11 not the hero's push: nothing")
-	# Into the brute: hurt, not knocked down.
+	check(not chapaev.has(beside), "§8б.11 not the hero's push: nothing of «Чапаев»'s")
+	# Into the brute: hurt (no knock-down of «Чапаев»'s; the body's blow stuns it 1 s, §8яш.1).
 	var second := _creep(Vector3(3.0, 0.0, 4.0))
 	await physics_frames(2)
 	second.hurtbox.take_hit(PlayerDamage.hit(1.0, HitInfo.KIND_MELEE, _player, Vector3.BACK * -1.0, 12.0))
 	for i in 30:
 		await physics_frames(1)
-	check(brute.health.hp < 1000.0, "§8б.11 the brute is hurt")
-	check(not brute.is_stunned(), "§8б.11 the brute is not knocked down")
+	check(float(chapaev.get(brute, 0.0)) > 0.0, "§8б.11 the brute is hurt")
+	Events.enemy_hit.disconnect(on_hit)
 	return true
 
 

@@ -1,0 +1,16 @@
+{
+  "id": "01a251d2-b88d-728a-a0e5-8eeee533e674",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A small palm-sized grey AI-era control module with one tiny dim amber screen and a cable port, on a small mounting plate, a bolt-on retrofit part for old Soviet machines and walls inside a megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669094350,
+  "started_at": 1796669094412,
+  "finished_at": 1796669114868,
+  "expires_at": 1796928314868,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d2-b88d-728a-a0e5-8eeee533e674_0.png?Expires=1796928314&Signature=RYvP0jaRKi39elaDQNQ3F3hzlm0Bq9gQKKDZdy9sF3jqhjVfnx9iUKPK8izJOd5vXAjxEI8EkUsRUViCKg62B~-FQ6xnGiTRjbFC2torCCCQDRTwfSC~35L-Jb4KM1H5A5D5vnRzKtgh6MI9fb3aNLG8WqQoiYsNzAExutzbX9M~C0TANun3YqwgrllCH-YtwfqYbIZ3-DXeW3NzNk3W60eqcyrq676x53GKsma3f-U7YBWARnXdghi~y9RoDqqoo433r4uk3E-iE7kyff1QD~IPl2BPwpNoDlACvfAYhB9sl5p6lTvhyS5FCaUSrzuDPLsX0TdR0s0Wb50dKGLqbA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

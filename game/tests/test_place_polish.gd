@@ -158,7 +158,8 @@ func test_an_open_door_stands_dark() -> bool:
 	for kind: StringName in [Door.KIND_NEXT, Door.KIND_FIGHT, Door.KIND_REST]:
 		door.open(kind, "ДАЛЬШЕ")
 		await frames(2)
-		check(not look.is_shut() and look.is_dark(), "the author: open (%s) - dark, not white" % kind)
+		# §8б.19 (47.4): a doorway cut through the wall shows its way beyond - lit, not white.
+		check(not look.is_shut() and (look.is_dark() or look.shows_beyond()), "the author: open (%s) - dark, not white" % kind)
 		var dark := look.get_node(^"Dark") as MeshInstance3D
 		var colour := ((dark.mesh as QuadMesh).material as StandardMaterial3D).albedo_color
 		check(colour.get_luminance() < 0.1, "dark: %s" % colour)

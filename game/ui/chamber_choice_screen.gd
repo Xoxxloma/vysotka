@@ -1,10 +1,11 @@
 ## The choice of a chamber on the drum's circle (rules §8б.9, task 8): the
 ## augmentation chosen on its card goes into a chamber the player points at -
 ## an empty one while there is one, else any but the cursed one, the one it
-## replaces going to scrap. The circle as the drum widget draws it, large: the
-## frames of the chambers by their kind (CardFrame), the number of each and its
-## short name; the chambers the augmentation may go into ringed, the rest dim.
-## The game stands still.
+## replaces going to scrap. The circle as the HUD's dial draws it, large (rules
+## §8як.8, task 43: DialChamber - its chambers, colours and the hammer's halo; the
+## frames of the cards' kinds before), the number of each and its short name; the
+## chambers the augmentation may go into ringed, the rest dim; its category the
+## card's. The game stands still.
 ##
 ## Keys: 1-7 a chamber; the arrows (a gamepad's stick) and Enter (its confirm)
 ## too; Esc back to the cards when the owner allows it; Space does nothing
@@ -22,6 +23,8 @@ signal back
 const TITLE_FORMAT := &"CHAMBER_TITLE"
 const NOTE_EMPTY := &"CHAMBER_NOTE_EMPTY"
 const NOTE_REPLACE := &"CHAMBER_NOTE_REPLACE"
+## The storekeeper's exchange (§8ш.3): the new one in the given-up one's place, nothing for it.
+const NOTE_EXCHANGE := &"CHAMBER_NOTE_EXCHANGE"
 const KEYS_TEXT := &"CHAMBER_KEYS"
 const KEYS_BACK_TEXT := &"CHAMBER_KEYS_BACK"
 const CIRCLE_RADIUS := 170.0
@@ -33,8 +36,8 @@ const COLOR_DIM := Color(0.0, 0.0, 0.0, 0.45)
 ## The room between a chamber's edge and its label.
 const NAME_GAP := 10.0
 const COLOR_ALLOWED := Color(1.0, 1.0, 1.0)
-const COLOR_EMPTY := Color(0.42, 0.45, 0.5)
-const COLOR_LOCK := Palette.GLITCH_PALE
+## Task 43: the HUD dial's chamber, drawn large.
+const DialChamber := preload("res://ui/dial_chamber.gd")
 
 var _drum: Drum
 var _id: StringName = &""
@@ -66,7 +69,17 @@ class Circle:
 				screen.choose(chamber)
 
 
+## Rules §8э.3 (task 21): the keys' line by the device of the last input.
+var _keys_count: int = 0
+
+
+func _redraw_keys() -> void:
+	if _keys != null:
+		_keys.text = UiFocus.with_count(UiFocus.keys(KEYS_TEXT), _keys_count) + (UiFocus.keys(KEYS_BACK_TEXT) if _can_back else "")
+
+
 func _ready() -> void:
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: _redraw_keys())
 	if name.is_empty() or name.begins_with("@"):
 		name = "ChamberChoiceScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -78,7 +91,8 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(&"pause"):
+	# Rules §8э.2 (task 21): B back too.
+	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if _can_back:
 			go_back()
@@ -109,8 +123,8 @@ func _input(event: InputEvent) -> void:
 
 ## Shows the circle of `drum` for the augmentation `id`: it may go into the
 ## chambers `allowed`; `can_back`: Esc goes back to the cards; `scrap`: what a
-## replaced one brings.
-func open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap: int) -> void:
+## replaced one brings; `note`: a line's key in place of the empty/replace one.
+func open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap: int, note: StringName = &"") -> void:
 	_id = id
 	_drum = drum
 	_allowed = allowed.duplicate()
@@ -118,8 +132,12 @@ func open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap
 	_selected = _allowed[0] if not _allowed.is_empty() else -1
 	var def := ModuleDb.get_def(id)
 	_title.text = Strings.of(TITLE_FORMAT) % (def.title if def != null else String(id))
-	_note.text = Strings.of(NOTE_EMPTY) if drum.has_empty() else Strings.of(NOTE_REPLACE) % scrap
-	_keys.text = Strings.of(KEYS_TEXT) % drum.chamber_count() + (Strings.of(KEYS_BACK_TEXT) if can_back else "")
+	if note != &"":
+		_note.text = Strings.of(note)
+	else:
+		_note.text = Strings.of(NOTE_EMPTY) if drum.has_empty() else Strings.of(NOTE_REPLACE) % scrap
+	_keys_count = drum.chamber_count()
+	_redraw_keys()
 	for chamber in _names.size():
 		_names[chamber].visible = chamber < drum.chamber_count()
 		if chamber < drum.chamber_count():
@@ -153,6 +171,7 @@ func allowed() -> Array[int]:
 func choose(chamber: int) -> bool:
 	if not visible or not _allowed.has(chamber):
 		return false
+	Events.sfx.emit(&"chamber_pick", Vector3.INF)  # Task 47.7b, No. 50.
 	close()
 	chosen.emit(chamber)
 	return true
@@ -175,28 +194,22 @@ func get_text() -> String:
 	return "\n".join(parts)
 
 
-## The number and the short name a chamber shows: «3 · пусто», «7 · проклятая».
+## The number and the short name a chamber shows: «3 · пусто», «1 · Импульс».
 func name_of(chamber: int) -> String:
 	if _drum == null:
 		return ""
 	var what := tr(&"CHAMBER_EMPTY")
-	if chamber == _drum.black_chamber():
-		what = tr(&"CHAMBER_SEALED" if _drum.sealed else &"CHAMBER_CURSED")
-	else:
-		var def := ModuleDb.get_def(_drum.module_at(chamber))
-		if def != null:
-			what = def.short
+	var def := ModuleDb.get_def(_drum.module_at(chamber))
+	if def != null:
+		what = def.short
 	return "%d · %s" % [chamber + 1, what]
 
 
-## The frame of a chamber of the rewards' drum (as the widget draws it):
-## CardFrame.ACTIVE, PASSIVE, CURSED, or &"empty" / &"sealed".
-static func frame_kind(drum: Drum, chamber: int) -> StringName:
-	if chamber == drum.black_chamber():
-		return &"sealed" if drum.sealed else CardFrame.CURSED
-	if drum.is_passive_chamber(chamber):
-		return CardFrame.PASSIVE
-	return CardFrame.ACTIVE if drum.module_at(chamber) != ModuleDb.NONE else &"empty"
+## What `chamber` of `drum` is drawn as here and on the reorder - the HUD dial's
+## kind (task 43, §8як.8: DialChamber). No chamber holds a trophy (§8яф.2, task 55:
+## a boss's trophy stands in its slot outside the chambers, never on this circle).
+static func look_of(drum: Drum, chamber: int) -> StringName:
+	return DialChamber.kind_of(drum, chamber)
 
 
 ## The centre of `chamber` in the circle's own space: the first at twelve
@@ -220,21 +233,10 @@ func chamber_at(point: Vector2) -> int:
 func draw_circle_on(canvas: Control) -> void:
 	if _drum == null:
 		return
-	var middle := canvas.size * 0.5
-	canvas.draw_arc(middle, CIRCLE_RADIUS + CHAMBER_RADIUS + 18.0, 0.0, TAU, 96, Color(Palette.HERO, 0.5), 4.0, true)
+	DialChamber.draw_ring(canvas, canvas.size * 0.5, CIRCLE_RADIUS + CHAMBER_RADIUS + 18.0)
 	for chamber in _drum.chamber_count():
 		var at := chamber_centre(chamber)
-		var kind := frame_kind(_drum, chamber)
-		match kind:
-			&"empty":
-				canvas.draw_circle(at, CHAMBER_RADIUS, COLOR_EMPTY)
-			&"sealed":
-				CardFrame.draw_frame(canvas, CardFrame.CURSED, at, CHAMBER_RADIUS)
-				var body := Rect2(at + Vector2(-0.42, -0.05) * CHAMBER_RADIUS, Vector2(0.84, 0.62) * CHAMBER_RADIUS)
-				canvas.draw_rect(body, COLOR_LOCK)
-				canvas.draw_arc(at + Vector2(0.0, -0.05) * CHAMBER_RADIUS, 0.28 * CHAMBER_RADIUS, PI, TAU, 16, COLOR_LOCK, 5.0, true)
-			_:
-				CardFrame.draw_frame(canvas, kind, at, CHAMBER_RADIUS)
+		DialChamber.draw(canvas, _drum, chamber, at, CHAMBER_RADIUS, chamber == _drum.hammer)
 		if _allowed.has(chamber):
 			var width := 6.0 if chamber == _selected else 3.0
 			canvas.draw_arc(at, CHAMBER_RADIUS + 7.0, 0.0, TAU, 48, COLOR_ALLOWED, width, true)

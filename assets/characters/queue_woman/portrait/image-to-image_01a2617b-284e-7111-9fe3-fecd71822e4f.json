@@ -1,0 +1,16 @@
+{
+  "id": "01a2617b-284e-7111-9fe3-fecd71822e4f",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the character: keep this exact character design unchanged - face, hair, clothes, implants and colors. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. The character is a woman waiting in a ration queue. Expression: tired, impatient, lips pressed. Make a portrait: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Lighting: cold dim light from a bare fluorescent tube above, cool grey-blue tones, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931792942,
+  "started_at": 1796931792961,
+  "finished_at": 1796931810408,
+  "expires_at": 1797191010408,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617b-284e-7111-9fe3-fecd71822e4f_0.png?Expires=1797191010&Signature=OlljgMLYLymCVzA8Wf4GGsyjXKARNZsyDFR3dl3SUwu4jGW6vzumkwKfnZmA4GbxCNsetfaNOsBHhyiY3kRghoP8fRiPAoezNGMvBpi0DC8L8PrwqPqJI-8-wS8Q4vSdkN5ST3aUTcy5KuFC2D3h9uJ2MZkpZxbqA8QbQA-mCI9cYJE3DiRF7-Gpf2AGNLZohBgr9860fGFOMvqCSczRWE4TqtYH4z5BQiN3iq3hsq5n1al7sJGPMJZzGlGEa-jlpvVmB~Q-zbPM8e1OJidJg9T0Z5DxabN5OytUPwgmTI8XMn2GZFozTC03gSctGki~p4pYWK9feAl1R7MD1KKknw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

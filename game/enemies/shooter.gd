@@ -37,6 +37,8 @@ class_name Shooter
 extends Enemy
 
 enum State { MOVE, AIM, BURST, WINDUP, RELOAD }
+## Task 47.7 (QA's list Nos. 50, 53, 54): the sounds of its states as it enters them.
+const STATE_SOUNDS: Dictionary[State, StringName] = {State.AIM: &"shooter_aim", State.RELOAD: &"shooter_reload", State.WINDUP: &"bottle_wick"}
 
 const TUNING: Dictionary[StringName, float] = {
 	&"shooter/hp": 40.0,
@@ -92,6 +94,8 @@ const SETTLE := 0.4
 ## A spot to step out to is kept this long at most (the target moves).
 const STEP_OUT_KEEP := 2.0
 const RETREAT_STEP := 3.0
+## Task 48.3: its way back reaches no farther than this off it - cornered, it fights.
+const CORNERED := 1.0
 const MUZZLE_FLASH_SEC := 0.07
 const COLOR_MUZZLE := Color(1.0, 0.3, 0.18)
 
@@ -127,6 +131,11 @@ func _ready() -> void:
 	super._ready()
 	if health == null:
 		return
+	# Task 35.6 (engineering §7): its bottle's look made once at its warm-up build,
+	# the room's - its materials kept (BottleLook.warm); deferred: EnemyWarmup puts
+	# it under the floor after its _ready.
+	if EnemyWarmup.is_warmup(self):
+		Callable(FireBottle.BOTTLE_LOOK, &"warm").call_deferred(self)
 	telegraph = make_telegraph()
 	# Its cover broken: to the next one (task 5 §3).
 	Events.obstacle_broken.connect(_on_obstacle_broken)
@@ -174,11 +183,6 @@ func aim_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.AIM else 0.0
 
 
-## Rivets of the burst still to fire.
-func shots_left() -> int:
-	return _shots_left if state == State.BURST else 0
-
-
 ## The way the aim line points (flat, unit).
 func aim_direction() -> Vector3:
 	return _aim_direction
@@ -205,11 +209,6 @@ func is_winding_up() -> bool:
 ## Seconds of the windup left; 0 out of it.
 func windup_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.WINDUP else 0.0
-
-
-## The next attack is the bottle.
-func bottle_next() -> bool:
-	return _bottle_next
 
 
 ## Where the bottle would land now: where the target will be in
@@ -303,6 +302,8 @@ func _tick(delta: float) -> void:
 
 func _enter(next: State) -> void:
 	state = next
+	if _state_sounds().has(next):
+		Events.sfx.emit(_state_sounds()[next], global_position)
 	# The token is the attack's: out of the aim, the burst and the windup it goes back.
 	if next != State.AIM and next != State.BURST and next != State.WINDUP:
 		AttackTokens.release(self)
@@ -312,6 +313,7 @@ func _enter(next: State) -> void:
 			separation_enabled = true
 			_shots_left = 0
 		State.AIM:
+			end_press()
 			stop()
 			separation_enabled = false
 			_state_left = tune(&"shooter/aim")
@@ -327,6 +329,7 @@ func _enter(next: State) -> void:
 			if _shots_left <= 0:
 				_enter(State.RELOAD)
 		State.WINDUP:
+			end_press()
 			stop()
 			separation_enabled = false
 			_state_left = tune(&"shooter/bottle_windup")
@@ -355,6 +358,22 @@ func _turn(delta: float) -> void:
 ## target for the rivets. True when it may attack: in its band, with a clear
 ## line to the target for the rivets.
 func _move(delta: float) -> bool:
+	var clear := line_is_clear(muzzle_towards_target(), target.global_position)
+	# §8ял.1: the rivets (the welder's beam) need the line - without it
+	# ai/no_sight_sec it presses; the bottle needs none, and its turn's wait
+	# behind a cover while another's attack goes on is no waiting for him.
+	var pressing := press_for_sight(clear, not _bottle_next and not _turn_taken(), delta)
+	# §8яз: the last enemy of the room keeps no distance and no cover - it stands
+	# facing the target and shoots as ever: with no line for the rivets it steps
+	# out to see him (its attack's own step, not away); the bottle needs none.
+	if is_last_in_room():
+		_fleeing = false
+		_approaching = false
+		var stand := flat(global_position)
+		if not clear and not _bottle_next:
+			stand = _pressed_goal(delta) if pressing else _stepping_out()
+		_walk(stand, delta)
+		return clear or _bottle_next
 	var distance := distance_to_target()
 	var keep_min := tune(&"shooter/keep_min")
 	var keep_max := tune(&"shooter/keep_max")
@@ -366,16 +385,32 @@ func _move(delta: float) -> bool:
 		_approaching = true
 	elif _approaching and distance <= (keep_min + keep_max) * 0.5:
 		_approaching = false
-	var clear := line_is_clear(muzzle_towards_target(), target.global_position)
+	if pressing and not clear:
+		# §8ял.1: a cover between them - no backing off, no waiting: to a point
+		# it sees him from in its band, else round the cover at him.
+		_fleeing = false
+		_approaching = false
+		_walk(_pressed_goal(delta), delta)
+		return false
 	var goal := flat(global_position)
 	if _fleeing:
 		goal = _fall_back()
+		# Task 48.3 (the sweep of corridor_t): backed against a wall, its way back no
+		# way (the floor nearest it under CORNERED off) - it stands and shoots, never
+		# «falls back» on the spot for good.
+		if nav != null and flat(global_position).distance_to(_open_near(goal)) < CORNERED:
+			_fleeing = false
+			goal = flat(global_position)
 	elif _approaching:
 		goal = flat(target.global_position)
 	elif _bottle_next:
 		var spot := _keep_cover()
 		if spot != Vector3.INF:
 			goal = spot
+	elif pressing:
+		# §8ял.1: it sees him again - it stays out there till its attack, never
+		# back behind its cover.
+		pass
 	else:
 		# The rivets: behind its cover till it may shoot, then out onto the line.
 		var spot := Vector3.INF if _may_shoot() else _keep_cover()
@@ -385,6 +420,12 @@ func _move(delta: float) -> bool:
 			goal = _stepping_out()
 	_walk(goal, delta)
 	return (clear or _bottle_next) and not _fleeing and not _approaching
+
+
+## Task 48.3: the open floor of its nav nearest `point` (flat).
+func _open_near(point: Vector3) -> Vector3:
+	var open := nav.nearest_open(Vector2(point.x, point.z))
+	return Vector3(open.x, 0.0, open.y)
 
 
 ## The spot it steps out to: the one it has while it still sees the target from
@@ -404,14 +445,34 @@ func _on_obstacle_broken(_index: int, _break_class: StringName) -> void:
 	_step_out = Vector3.INF
 
 
+## §8ял.1: where it presses to - a point it sees the target from in its band
+## (Enemy.sight_spot), else the target itself (its route goes round the cover).
+func _pressed_goal(delta: float) -> Vector3:
+	var spot := sight_spot(tune(&"shooter/keep_min"), tune(&"shooter/keep_max"), _gun_sees_from, delta)
+	return spot if spot != Vector3.INF else flat(target.global_position)
+
+
+## The shot tokens are all another's (their attacks go on): its turn's wait.
+func _turn_taken() -> bool:
+	return not AttackTokens.available(target, AttackTokens.SHOT) and not AttackTokens.holds(target, AttackTokens.SHOT, self)
+
+
 ## Ready for the next burst, and the shot token is free or its own.
 func _may_shoot() -> bool:
 	return _ready_in <= 0.0 and (AttackTokens.available(target, AttackTokens.SHOT) or AttackTokens.holds(target, AttackTokens.SHOT, self))
 
 
 ## In the reload: behind a cover, else behind the nearest creep, within the
-## band; back to another cover if the target is too near.
+## band; back to another cover if the target is too near. §8ял.1: blind there
+## ai/no_sight_sec (its next attack the rivets, the beam) - it presses out.
 func _hide(delta: float) -> void:
+	var clear := line_is_clear(muzzle_towards_target(), target.global_position)
+	if press_for_sight(clear, not _bottle_next and not _turn_taken(), delta):
+		_walk(_pressed_goal(delta) if not clear else flat(global_position), delta)
+		return
+	if is_last_in_room():
+		_walk(flat(global_position), delta)
+		return
 	if distance_to_target() < tune(&"shooter/flee_range"):
 		_walk(_fall_back(), delta)
 		return
@@ -571,7 +632,13 @@ func _draw_bottle_line() -> void:
 
 
 ## The bottle leaves the hand for where the target will be (rules §7, D-040).
+## Task 47.7: the sounds of its states by its kind (the welder's own).
+func _state_sounds() -> Dictionary[State, StringName]:
+	return STATE_SOUNDS
+
+
 func _throw_bottle() -> FireBottle:
+	Events.sfx.emit(&"bottle_throw", global_position)  # Task 47.7, No. 55.
 	var at := bottle_target()
 	var radius := tune(&"shooter/bottle_radius")
 	var bottle := FireBottle.new().setup(

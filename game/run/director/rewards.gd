@@ -1,0 +1,636 @@
+## A room's rewards: the things of a choice (rules §8а.9), the upgrades (§8б), the augmentations of an elite's container.
+## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+extends Node
+
+## Rules §8а.9: a thing of a choice stands this far ahead of the hero, the
+## things of one choice this far apart.
+const REWARD_AHEAD := 2.2
+const REWARD_APART := 2.8
+const CAPTION_REWARD := &"RUN_CAPTION_REWARD"
+const CAPTION_SCRAP := &"RUN_CAPTION_SCRAP"
+## Rules §8в.12 (3ab9ddb): the scrap of a room cleared at psychosis 40+ / 70+ in
+## the loop says its multiplier: «ЛОМ ×2: +20», «ЛОМ ×1,5: +8».
+const CAPTION_SCRAP_SCALED := &"RUN_CAPTION_SCRAP_SCALED"
+## Two upgrades of one room (R-42) stand this far apart, m.
+const UPGRADE_APART := 3.2
+const UPGRADE_STEP := 0.5
+## Free floor around the upgrade itself: an agent of the nav (RoomNav.agent_radius), m.
+const UPGRADE_CLEAR := 0.45
+const CAPTION_AUGMENT := &"RUN_CAPTION_AUGMENT"
+const CAPTION_AUGMENT_SCRAP := &"RUN_CAPTION_AUGMENT_SCRAP"
+## Rules §8яс.11: a style's rung come by itself (step 2).
+const CAPTION_RUNG := &"RUN_CAPTION_RUNG"
+## Rules §8щ: a trophy put in; the door out with the trophy still lying (once).
+const CAPTION_TROPHY := &"RUN_CAPTION_TROPHY"
+const CAPTION_OVERCLOCKED := &"RUN_CAPTION_OVERCLOCKED"
+## Rules §8яу.2-5 (task 50): the overclock's chance of a card.
+const OVERCLOCK := preload("res://drum/overclock.gd")
+
+var d: RunDirector
+
+
+func _init(director: RunDirector) -> void:
+	d = director
+	name = "RewardsPart"
+	# Rules §8яс.7: the cards taken by the first boss's room (Styles.summary).
+	Events.tier_room_started.connect(func(info: Dictionary) -> void: Styles.at_boss_room(d.run, info))
+
+
+## Rules §8яс.11 (step 2): a style's rung its third card brought (Styles.take) - in
+## the run's upgrades (its knobs by Upgrades.apply: its table's), its words on the
+## screen after the card's own, director.style_rung.
+func _grant_rung(rung: StringName) -> void:
+	if rung == &"" or d.run == null:
+		return
+	d.run.upgrades[rung] = 1
+	Upgrades.apply(d.run.upgrades, d.run.rarities)
+	Events.caption_requested.emit(Strings.of(CAPTION_RUNG) % StyleCards.title(rung), RunDirector.CAPTION_KIND)
+	d.style_rung.emit(StyleCards.style_of(rung), rung)
+
+
+## Task 62.3: a card overclocked the module of `chamber` as it was taken (-1 none) -
+## «ПЕРЕПРОШИТ: «…»» in the static's kind, after the card's own caption (SHOW_SEC on).
+func caption_overclocked(chamber: int) -> void:
+	if chamber < 0 or not is_instance_valid(d._drum):
+		return
+	var def := ModuleDb.get_def(d._drum.drum.module_at(chamber))
+	var text := Strings.of(CAPTION_OVERCLOCKED) % (def.title if def != null else "")
+	d.get_tree().create_timer(ShotCaption.SHOW_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(text, Drum.OUT_GLITCH))
+
+
+## The things of the room's choice lying there now.
+func get_rewards() -> Array[RewardPickup]:
+	var out: Array[RewardPickup] = []
+	for pickup in d._rewards:
+		if is_instance_valid(pickup):
+			out.append(pickup)
+	return out
+
+
+## A room of the tier is cleared: a skirmish off the flats pays scrap or nothing,
+## as often; a choice of two (three on the stairs) after a fight and the horde,
+## of two after a skirmish on the flats; an elite room nothing but its module.
+func _offer_rewards() -> void:
+	var type := d.room_type()
+	# R-36: the rewards go by the path chosen, whatever pool the place came from.
+	var path := d.run.path
+	var rng := d.run.rng(RunDirector.STREAM_TIER + 2)
+	var count := TierRewards.choice_size(type, path)
+	if count == 0:
+		if type == TierPlan.SKIRMISH and TierRewards.skirmish_pays(rng):
+			_give(TierRewards.SCRAP, tier_scrap(TierRewards.amount(TierRewards.SCRAP, path)))
+		return
+	var psychosis := d._drum.psychosis_total() if d._drum != null else 0.0
+	var kinds := TierRewards.draw(TierRewards.candidates(psychosis, d.run.punch, d.run.drum_cut, _drum_base_cooldown()), count, rng)
+	var spots := _reward_spots(kinds.size())
+	var amounts: Array[float] = []
+	for index in kinds.size():
+		var pickup := RewardPickup.new()
+		pickup.name = "Reward%d" % index
+		pickup.reward = kinds[index]
+		pickup.amount = TierRewards.amount(kinds[index], path)
+		if kinds[index] == TierRewards.SCRAP:
+			pickup.amount = tier_scrap(pickup.amount)
+		pickup.position = d._arena.to_local(spots[index])
+		d._arena.add_child(pickup)
+		pickup.taken.connect(d._on_reward_taken)
+		d._rewards.append(pickup)
+		amounts.append(pickup.amount)
+	if not kinds.is_empty():
+		d.rewards_offered.emit(kinds, amounts)
+
+
+## Where the things of a choice stand: in a row across, ahead of the hero
+## towards the middle of the room, each on free floor (else where he stands).
+func _reward_spots(count: int) -> Array[Vector3]:
+	var here := Enemy.flat(d._player.global_position)
+	var ahead := -here
+	ahead.y = 0.0
+	ahead = ahead.normalized() if ahead.length() > 0.5 else Vector3.FORWARD
+	var across := ahead.cross(Vector3.UP)
+	var out: Array[Vector3] = []
+	for index in count:
+		var side := across * (float(index) - float(count - 1) * 0.5) * REWARD_APART
+		var spot := here
+		for reach: float in [REWARD_AHEAD, REWARD_AHEAD * 0.5, 0.0]:
+			var tried := here + ahead * reach + side
+			# §8с.12: no thing of a choice on a belt or a press's plate.
+			if d._arena.layout == null or d._arena.layout.is_free(Vector2(tried.x, tried.z), 0.6) and not d._arena.layout.on_machine(Vector2(tried.x, tried.z), RunDirector.MACHINE_CLEAR):
+				spot = tried
+				break
+		out.append(spot)
+	return out
+
+
+func _on_reward_taken(pickup: RewardPickup) -> void:
+	if d.state != RunDirector.State.CLEARED or not d._rewards.has(pickup):
+		return
+	_give(pickup.reward, pickup.amount)
+	# Taken one, the others are gone (rules §8а.9).
+	_drop_rewards()
+
+
+## The reward of `kind` worth `value` on the hero and the run.
+func _give(kind: StringName, value: float) -> void:
+	var health := d._player_health()
+	var given := value
+	match kind:
+		TierRewards.HEAL:
+			d._heal(value)
+		TierRewards.SCRAP:
+			given = float(roundi(value))
+			d._add_scrap(roundi(value))
+		TierRewards.MAX_HP:
+			# On player/max_hp: the hero follows it and heals by the gain.
+			d.run.max_hp += value
+		TierRewards.PUNCH:
+			var before := d.run.punch
+			d.run.punch = TierRewards.punch_after(d.run.punch, value)
+			given = d.run.punch - before
+			# §8ш.6: the tier's fists give way: the cap is one for both.
+			d.run.punch_tier = minf(d.run.punch_tier, maxf(TierRewards.punch_cap() - d.run.punch, 0.0))
+		TierRewards.PSYCHOSIS:
+			given = d._drum.relieve(value) if d._drum != null else 0.0
+		TierRewards.DRUM:
+			var before_cut := d.run.drum_cut
+			d.run.drum_cut = TierRewards.drum_cut_after(d.run.drum_cut, value, _drum_base_cooldown())
+			given = d.run.drum_cut - before_cut
+	_apply_reward_modifiers()
+	var text := Strings.of(CAPTION_SCRAP) % roundi(given) if kind == TierRewards.SCRAP else Strings.of(CAPTION_REWARD) % TierRewards.title(kind, value)
+	Events.caption_requested.emit(text, RunDirector.CAPTION_KIND)
+	Events.reward_taken.emit(kind, given)
+
+
+## The lasting rewards of the run on the knobs: the fists (fists/damage_scale)
+## and the drum's recharge (drum/cooldown), as modifiers of TierRewards.SOURCE.
+func _apply_reward_modifiers() -> void:
+	_clear_reward_modifiers()
+	# §8ш.6: the off-shift's fists of this tier on top, within the same cap.
+	if d.run.punch + d.run.punch_tier > 0.0:
+		Tuning.add_modifier(TierRewards.SOURCE, &"fists/damage_scale", Tuning.Op.MUL, 1.0 + d.run.punch + d.run.punch_tier)
+	if d.run.drum_cut > 0.0:
+		Tuning.add_modifier(TierRewards.SOURCE, &"drum/cooldown", Tuning.Op.MUL, 1.0 - d.run.drum_cut)
+	if d.run.max_hp > 0.0:
+		Tuning.add_modifier(TierRewards.SOURCE, &"player/max_hp", Tuning.Op.ADD, d.run.max_hp)
+
+
+func _clear_reward_modifiers() -> void:
+	Tuning.remove_modifiers(TierRewards.SOURCE)
+
+
+## The drum's recharge before the rewards, s.
+func _drum_base_cooldown() -> float:
+	return Tuning.base(&"drum/cooldown", DrumController.TUNING[&"drum/cooldown"])
+
+
+## The player leaves the room: the things of a choice not taken are gone.
+func _drop_rewards() -> void:
+	for pickup in get_rewards():
+		pickup.queue_free()
+	d._rewards.clear()
+
+
+## A fighting room of the tier is cleared (§8б.17): its scrap (reward/scrap_*),
+## an upgrade after every second (§8б.13), one more for each elite of the room
+## past the augmentations of the tier (§8б.10, R-42: two choices then).
+func _tier_room_rewards() -> void:
+	var type := d.room_type()
+	if not TierPlan.FIGHTING.has(type):
+		return
+	d.run.fighting_cleared += 1
+	var scrap := roundi(tier_scrap(TierRewards.scrap_for(type)))
+	# Rules §8в.12: in the loop with §8б x1.5 / x2 by psychosis as the room is cleared.
+	var scale := d._drum.scrap_scale() if d._drum != null else 1.0
+	if scrap > 0 and scale > 1.0 + 0.0001:
+		_give_scaled_scrap(scrap, scale)
+	elif scrap > 0:
+		_give(TierRewards.SCRAP, scrap)
+	var every := maxi(roundi(Upgrades.tuned(&"reward/upgrade_every")), 1)
+	_lay_upgrades((1 if d.run.fighting_cleared % every == 0 else 0) + d._bonus_upgrades)
+	d._bonus_upgrades = 0
+
+
+## Rules §8с.6: a room's scrap on tier 2 t2/scrap times (rounded half up); as it is elsewhere.
+func tier_scrap(value: float) -> float:
+	if d.run == null or d.run.tier == null or d.run.level < 2:
+		return value
+	return float(floori(value * Tiers.tuned(&"t2/scrap") + 0.5))
+
+
+## Rules §8в.12 (R-51): `scrap` times `scale`, rounded half up, and its
+## caption with the multiplier («ЛОМ ×2: +20»).
+func _give_scaled_scrap(scrap: int, scale: float) -> void:
+	var amount := floori(float(scrap) * scale + 0.5)
+	d._add_scrap(amount)
+	# §8яу.10: two places for ×1,25 (1,5 and 2 as they were).
+	var times := ("%.2f" % scale).rstrip("0").trim_suffix(".").replace(".", ",")
+	Events.caption_requested.emit(Strings.of(CAPTION_SCRAP_SCALED) % [times, amount], RunDirector.CAPTION_KIND)
+	Events.reward_taken.emit(TierRewards.SCRAP, float(amount))
+
+
+## The upgrades lying in the room now.
+func get_upgrade_pickups() -> Array[UpgradePickup]:
+	var out: Array[UpgradePickup] = []
+	for pickup in d._upgrade_pickups:
+		if is_instance_valid(pickup):
+			out.append(pickup)
+	return out
+
+
+## The choice open now (CHOOSE); empty outside it.
+func offered_upgrades() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if d.state == RunDirector.State.CHOOSE:
+		out.append_array(d._upgrade_offer)
+	return out
+
+
+## The upgrades the run has taken: id -> times.
+func taken_upgrades() -> Dictionary[StringName, int]:
+	var out: Dictionary[StringName, int] = {}
+	if d.run != null:
+		out.merge(d.run.upgrades)
+	return out
+
+
+## What the run has taken, for the pause menu (§8б.22): a line per kind, empty when nothing.
+## The augmentations are the drum's chambers, the passive ones said so.
+func taken_text() -> String:
+	var lines := PackedStringArray()
+	var upgrades := Upgrades.list_text(taken_upgrades())
+	if not upgrades.is_empty():
+		lines.append(tr(&"RUN_TAKEN_UPGRADES") % upgrades)
+	var augments := augments_text()
+	if not augments.is_empty():
+		lines.append(tr(&"RUN_TAKEN_AUGMENTS") % augments)
+	return "\n".join(lines)
+
+
+## The augmentations in the drum of the rewards (§8б.22), in chamber order:
+## «Импульс Гарина» · «Кинетик» (пассивная); empty without the rewards' drum.
+func augments_text() -> String:
+	if d._drum == null or not d._drum.rewards():
+		return ""
+	var names := PackedStringArray()
+	for id in d._drum.drum.module_ids():
+		var def := ModuleDb.get_def(id)
+		if def == null:
+			continue
+		names.append("«%s»%s" % [def.title, tr(&"RUN_TAKEN_PASSIVE") if def.passive else ""])
+	return " · ".join(names)
+
+
+## Puts the choice open now to `id`: the upgrade on the knobs, the game goes on.
+## False (nothing changes) outside the choice and for an upgrade not on offer.
+func take_upgrade(id: StringName) -> bool:
+	if d.state != RunDirector.State.CHOOSE or not d._upgrade_offer.has(id):
+		return false
+	var offered := d._upgrade_offer.duplicate()
+	d.run.upgrades[id] = int(d.run.upgrades.get(id, 0)) + 1
+	add_rarity(id, Upgrades.offered_level(id))
+	Upgrades.offer_rarity({})
+	var rung := Styles.take(d.run, id)
+	# §8яу.28: «Модернизация» - a taken card to raise is due (director.refine_due).
+	d.run.refine_due = d.run.refine_due or id == &"refine"
+	# On player/max_hp: the hero follows it and heals by the gain (the serum's +25).
+	Upgrades.apply(d.run.upgrades, d.run.rarities)
+	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
+	# §8яу.18: «Перепрошивка» overclocks the module under the hammer as it is taken; §8яц.4 the first psych card with no source too.
+	var overclocked := Upgrades.PSYCH_CARDS.on_drum(d.run, id, d._drum.drum) if is_instance_valid(d._drum) else -1
+	if d._teacher != null:
+		d._teacher.on_upgrade_taken(id)
+	d._upgrade_offer.clear()
+	if is_instance_valid(d._choosing):
+		d._upgrade_pickups.erase(d._choosing)
+		d._choosing.queue_free()
+	d._choosing = null
+	Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_UPGRADE) % Upgrades.title_of(id), RunDirector.CAPTION_KIND)
+	_grant_rung(rung)
+	caption_overclocked(overclocked)
+	d.upgrade_taken.emit(id, offered)
+	if id == &"refine" and not d._purchases_part.refine_choices().is_empty():
+		d.refine_due.emit()
+	d.get_tree().paused = false
+	d._set_state(RunDirector.State.CLEARED)
+	return true
+
+
+## Lays `count` upgrades at the free point of the room nearest its centre
+## (§8б.13): the centre may be a kitchen's island or a bearing cover. Task 49.P3:
+## nearest `centre` (the stash's card, off its medkit).
+func _lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
+	for index in count:
+		var aim := centre + Vector2((float(index) - float(count - 1) * 0.5) * UPGRADE_APART, 0.0)
+		var at := upgrade_spot(aim)
+		var pickup := UpgradePickup.new()
+		pickup.name = "Upgrade%d" % index
+		pickup.position = Vector3(at.x, 0.0, at.y)
+		d._arena.add_child(pickup)
+		pickup.taken.connect(d._on_upgrade_pickup_taken)
+		d._upgrade_pickups.append(pickup)
+
+
+## Where an upgrade aimed at `aim` (the room's centre) lies (§8б.13): the free
+## point nearest it that the camera sees - no wall or cover in the way south of
+## it, where the camera looks from (the centre of a kitchen is its partition: the
+## point north of it was hidden behind it); without one, the free point of the nav
+## nearest it.
+func upgrade_spot(aim: Vector2) -> Vector2:
+	var layout := d._arena.layout
+	if layout == null:
+		return aim
+	var best := Vector2.INF
+	var steps := roundi(RunDirector.UPGRADE_SEARCH / UPGRADE_STEP)
+	for row in range(-steps, steps + 1):
+		for column in range(-steps, steps + 1):
+			var point := aim + Vector2(column, row) * UPGRADE_STEP
+			# §8с.12: no upgrade on a belt or a press's plate.
+			if not layout.is_free(point, UPGRADE_CLEAR) or not _seen(layout, point) or layout.on_machine(point, RunDirector.MACHINE_CLEAR):
+				continue
+			var nearer := point.distance_squared_to(aim) < best.distance_squared_to(aim) - 0.0001
+			var as_near := absf(point.distance_squared_to(aim) - best.distance_squared_to(aim)) <= 0.0001 and point.y > best.y
+			if best == Vector2.INF or nearer or as_near:
+				best = point
+	if best != Vector2.INF:
+		return best
+	return d._arena.nav.nearest_open(aim) if d._arena.nav != null else aim
+
+
+## True when nothing stands between `point` and the camera: free floor every
+## UPGRADE_STEP for UPGRADE_SEEN south of it (a wall's height hides about 2 m behind it).
+static func _seen(layout: RoomLayout, point: Vector2) -> bool:
+	var steps := roundi(RunDirector.UPGRADE_SEEN / UPGRADE_STEP)
+	for step in range(1, steps + 1):
+		if not layout.is_free(point + Vector2(0.0, UPGRADE_STEP * step), 0.3):
+			return false
+	return true
+
+
+## E by an upgrade in a cleared room: the choice of three, the game standing still.
+func _on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
+	if d.state != RunDirector.State.CLEARED or not d._upgrade_pickups.has(pickup):
+		return
+	# Rules §8л.12: the teacher's perks of the run's pool join the draw.
+	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + d._upgrades_drawn), d._run_perks)
+	d._upgrades_drawn += 1
+	if ids.is_empty():
+		d._upgrade_pickups.erase(pickup)
+		pickup.queue_free()
+		return
+	d._choosing = pickup
+	d._upgrade_offer = ids
+	roll_rarity(ids)
+	d._set_state(RunDirector.State.CHOOSE)
+	d.get_tree().paused = true
+	d.upgrade_offered.emit(ids.duplicate())
+
+
+## The player leaves the room: the upgrades not taken are gone.
+func _drop_upgrades() -> void:
+	for pickup in get_upgrade_pickups():
+		pickup.queue_free()
+	d._upgrade_pickups.clear()
+	d._choosing = null
+	d._upgrade_offer.clear()
+
+
+## An augmentation of an elite opened (taken or «В ЛОМ», §8б.7): the first
+## aug/per_tier of the tier are augmentations, the elites after them upgrades.
+func count_augment_taken() -> void:
+	if d.run != null:
+		d.run.augments_taken += 1
+
+
+## What an elite whose augmentation is due drops (§8б.7): the container of an
+## augmentation where it died - in front of the shaft's edge when it went down
+## (as a module, §8.9).
+func _elite_drop(enemy: Node3D, hit: HitInfo) -> void:
+	if not is_instance_valid(enemy) or not d.has_drum():
+		return
+	var pickup := AugmentPickup.new()
+	pickup.name = "Augment%d" % d._augment_pickups.size()
+	pickup.position = d._arena.to_local(d._drop_point(enemy.global_position, hit))
+	d._arena.add_child(pickup)
+	pickup.taken.connect(d._on_augment_pickup_taken)
+	d._augment_pickups.append(pickup)
+
+
+## The containers of augmentations lying in the room now.
+func get_augment_pickups() -> Array[AugmentPickup]:
+	var out: Array[AugmentPickup] = []
+	for pickup in d._augment_pickups:
+		if is_instance_valid(pickup):
+			out.append(pickup)
+	return out
+
+
+## The augmentations on offer now (CHOOSE); empty outside it.
+func offered_augments() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if d.state == RunDirector.State.CHOOSE:
+		out.append_array(d._augment_offer)
+	return out
+
+
+## Rules §8яу.5 (task 50): those of the offer drawn overclocked (CHOOSE); empty outside it.
+func offered_overclocked() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if d.state == RunDirector.State.CHOOSE:
+		out.append_array(d._augment_overclocked.filter(func(id: StringName) -> bool: return d._augment_offer.has(id)))
+	return out
+
+
+## Rules §8яу.5: the chance a card of an augmentation's choice in the room now comes
+## overclocked - by the tier, more in a risky room (Overclock.chance): the flats'
+## extra elite (TierPlan's edit: an elite room by the flats' path) or a decree's room.
+func overclock_chance() -> float:
+	return OVERCLOCK.chance(d.run.level if d.run != null else 1, risky_room())
+
+
+## §8яу.5, 27: the room's a risk - the flats' extra elite (beyond two, §8б.10) or a decree's.
+func risky_room() -> bool:
+	var risky := d.decree_id() != &""
+	if d.run != null and d.run.tier != null and d.run.room >= 1 and d.run.room <= d.run.tier.rooms.size():
+		var room: Dictionary = d.run.tier.rooms[d.run.room - 1]
+		risky = risky or (room.get("type", &"") == TierPlan.ELITE and String(room.get("by_path", "")) == String(TierPlan.FLATS))
+		risky = risky or StringName(room.get("decree", &"")) != &""
+	return risky
+
+
+## §8яу.27: the open choice's rarity, each card's (Upgrades.offer_rarity): by the
+## tier, a step up in a risky room, at least rare in the stash (§8с.14: the card
+## after a boss's victory, between the tiers - the lead) and on the stairs (task
+## 51.7: the same card with no stash); «Допуск»'s steps.
+func roll_rarity(ids: Array[StringName]) -> void:
+	var levels := {}
+	if d.run == null:
+		Upgrades.offer_rarity(levels)
+		return
+	var rng := d.run.rng(RunDirector.STREAM_UPGRADE + 500 + d._upgrades_drawn + d._rerolls_used * 7)
+	var stash := [Tiers.STASH, Tiers.STAIRWAY].has(d.room_type())
+	for id in ids:
+		levels[id] = Upgrades.RARITY.roll(id, d.run.level, risky_room(), rng, MetaPerks.steps_acting(&"blat"), Upgrades.RARITY.RARE if stash else Upgrades.RARITY.COMMON)
+	Upgrades.offer_rarity(levels)
+
+
+## A copy of `id` taken at `level` (RunState.rarities, in order).
+func add_rarity(id: StringName, level: int) -> void:
+	var levels: Array = d.run.rarities.get(id, [])
+	levels.append(level)
+	d.run.rarities[id] = levels
+
+
+## The chambers `id` may go into now (§8б.9): an empty one while there is one,
+## else any. The storekeeper's exchange (§8ш.3): only a
+## chamber holding an augmentation, empty ones left or not (Drum.can_exchange).
+## The circle's screen shows these (RunOverlay._open_chambers).
+func augment_chambers(id: StringName) -> Array[int]:
+	var out: Array[int] = []
+	if d._drum == null:
+		return out
+	if d._augment_swap:
+		for chamber in d._augment_chambers_held():
+			if d._drum.drum.can_exchange(chamber, id):
+				out.append(chamber)
+		return out
+	for chamber in d._drum.drum.chamber_count():
+		if d._drum.can_install(chamber, id):
+			out.append(chamber)
+	return out
+
+
+## Puts the augmentation on offer `id` into `chamber` (§8б.9); what it replaces
+## goes to scrap (+reward/module_scrap). False (nothing changes) outside the
+## choice, for one not on offer and a chamber it may not go into. A boss's trophy
+## (§8яф.2) goes into its slot whatever `chamber` says (_take_trophy).
+func take_augment(id: StringName, chamber: int) -> bool:
+	if d.state == RunDirector.State.CHOOSE and d._augment_offer.has(id) and ModuleDb.is_trophy(id):
+		return _take_trophy(id)
+	if d.state != RunDirector.State.CHOOSE or not d._augment_offer.has(id) or not augment_chambers(id).has(chamber):
+		return false
+	var offered := d._augment_offer.duplicate()
+	# §8яу.2: an overclocked card goes into the chamber overclocked.
+	var hot := d._augment_overclocked.has(id)
+	var replaced := d._drum.exchange(chamber, id, hot) if d._augment_swap else d._drum.install(chamber, id, hot)
+	var rung := Styles.take(d.run, id)
+	# §8ш.3: the storekeeper's exchange - the old one his, no scrap for it.
+	if replaced != ModuleDb.NONE and not d._augment_swap:
+		d._add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
+	var def := ModuleDb.get_def(id)
+	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT) % (def.title if def != null else String(id)), RunDirector.CAPTION_KIND)
+	_grant_rung(rung)
+	_end_augment_choice()
+	d.augment_taken.emit(id, offered, chamber, replaced)
+	return true
+
+
+## Rules §8яф.2-5 (task 55): the boss's trophy on offer `id` into its boss's slot of
+## the drum (DrumController.take_trophy) - no chamber chosen, nothing replaced, no
+## style's card (it counts to no style and brings no rung). augment_taken with no
+## chamber (-1). False, nothing changed, when its slot may not take it.
+func _take_trophy(id: StringName) -> bool:
+	var offered := d._augment_offer.duplicate()
+	if d._drum == null or d._drum.take_trophy(id) < 0:
+		return false
+	var def := ModuleDb.get_def(id)
+	Events.caption_requested.emit(Strings.of(CAPTION_TROPHY) % (def.title if def != null else String(id)), RunDirector.CAPTION_KIND)
+	_end_augment_choice()
+	d.augment_taken.emit(id, offered, -1, ModuleDb.NONE)
+	return true
+
+
+## «В ЛОМ» (§8б.9): none of the three, +reward/module_scrap. False outside the
+## choice - and in the storekeeper's exchange (§8ш.3: a new one for the old,
+## nothing for it; the lead, task 30.1: no free scrap): leave_augments() there.
+func scrap_augments() -> bool:
+	if d.state != RunDirector.State.CHOOSE or d._augment_offer.is_empty() or d._augment_swap:
+		return false
+	var offered := d._augment_offer.duplicate()
+	var scrap := roundi(TierRewards.tuned(&"reward/module_scrap"))
+	d._add_scrap(scrap)
+	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_SCRAP) % scrap, RunDirector.CAPTION_KIND)
+	_end_augment_choice()
+	d.augment_taken.emit(&"", offered, -1, ModuleDb.NONE)
+	return true
+
+
+## The storekeeper's exchange declined (Esc on its cards, §8ш.3): none taken,
+## the drum's as it was, no scrap; the room goes on. False outside the exchange.
+func leave_augments() -> bool:
+	if not d.is_augment_exchange():
+		return false
+	var offered := d._augment_offer.duplicate()
+	_end_augment_choice()
+	d.augments_left.emit(offered)
+	return true
+
+
+## E by a container (§8б.7): in a fight it waits; in a cleared room it is
+## opened - one of the tier's augmentations spent, whatever is chosen - and the
+## choice of three stands the game still.
+func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
+	if not d._augment_pickups.has(pickup):
+		return
+	if d.state == RunDirector.State.FIGHT:
+		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_AUGMENT_AFTER_FIGHT), RunDirector.CAPTION_KIND)
+		return
+	if d.state != RunDirector.State.CLEARED or d._drum == null:
+		return
+	# Rules §8щ.1: a boss's trophy - its three, no tier's augmentation spent;
+	# §8яф.3: none while its boss's slot of the drum is taken (one trophy a boss).
+	if pickup.trophy:
+		var trophies: Array[StringName] = []
+		for id in ModuleDb.trophies_of_tier(d.run.level):
+			if d._drum.drum.can_take_trophy(id):
+				trophies.append(id)
+		if trophies.is_empty():
+			d._augment_pickups.erase(pickup)
+			pickup.queue_free()
+			return
+		d._augment_choosing = pickup
+		d._augment_offer = trophies
+		# §8яу.5: a boss's trophies never overclocked.
+		d._augment_overclocked = [] as Array[StringName]
+		d._set_state(RunDirector.State.CHOOSE)
+		d.get_tree().paused = true
+		d.augment_offered.emit(trophies.duplicate())
+		return
+	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
+	var hot: Array[StringName] = []
+	var ids := Augments.draw_offer(d._drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + d._augments_drawn), 3,
+		d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), overclock_chance(), hot, Styles.modules_only(d.run))
+	d._augments_drawn += 1
+	count_augment_taken()
+	if ids.is_empty():
+		d._augment_pickups.erase(pickup)
+		pickup.queue_free()
+		return
+	d._augment_choosing = pickup
+	d._augment_offer = ids
+	d._augment_overclocked = hot
+	d._set_state(RunDirector.State.CHOOSE)
+	d.get_tree().paused = true
+	d.augment_offered.emit(ids.duplicate())
+
+
+func _end_augment_choice() -> void:
+	d._augment_offer.clear()
+	d._augment_overclocked.clear()
+	d._augment_swap = false
+	if is_instance_valid(d._augment_choosing):
+		d._augment_pickups.erase(d._augment_choosing)
+		d._augment_choosing.queue_free()
+	d._augment_choosing = null
+	d.get_tree().paused = false
+	d._set_state(RunDirector.State.CLEARED)
+
+
+## The player leaves the room: the containers not opened are gone (§8б.7; not
+## spent - the next elite gives the augmentation).
+func _drop_augments() -> void:
+	for pickup in get_augment_pickups():
+		pickup.queue_free()
+	d._augment_pickups.clear()
+	d._augment_choosing = null
+	d._augment_offer.clear()
+	d._augment_overclocked.clear()

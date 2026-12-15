@@ -223,9 +223,31 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 				if cut != null:
 					check_near((cut.mesh as PlaneMesh).size.x * (cut.mesh as PlaneMesh).size.y, rect.get_area(), "%s: all over its top" % label, 0.01)
 				continue
-			if layout.obstacle_kind(index) in [RoomTemplates.PILLAR, CorridorTemplate.WALL]:
-				# Task 3: a column of the walls' concrete, up to the ceiling (the corridor's walls too;
-				# task 10: the vents' net's of its steel).
+			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+				# Task 27, §5: a column of the house - its base wider, its chamfered shaft
+				# as its body, its cornice up to the walls' top, of the walls' material;
+				# its body's grey box hidden.
+				for node in body.find_children("*", "MeshInstance3D", false, false):
+					check(not (node as MeshInstance3D).visible, "%s: the column's body box hidden" % label)
+				var column := holder.get_node_or_null(^"Column")
+				check(column != null, "%s: a column" % label)
+				if column != null:
+					var shaft := column.get_node_or_null(^"Shaft") as MeshInstance3D
+					var base := column.get_node_or_null(^"Base") as MeshInstance3D
+					var cornice := column.get_node_or_null(^"Cornice") as MeshInstance3D
+					check(shaft != null and base != null and cornice != null, "%s: base, shaft, cornice" % label)
+					if shaft != null and base != null and cornice != null:
+						check(shaft.material_override == RoomLook.wall_material_of(layout), "%s: the shaft of the walls' material" % label)
+						var drawn := shaft.global_transform * shaft.get_aabb()
+						check_near(drawn.size.x, rect.size.x, "%s: the shaft as wide as its body" % label, 0.01)
+						var wide := base.global_transform * base.get_aabb()
+						check_near(wide.size.x - rect.size.x, ObstacleLook.COLUMN_PLINTH_OUT * 2.0, "%s: the base wider" % label, 0.01)
+						var cap := cornice.global_transform * cornice.get_aabb()
+						check_near(cap.end.y, Arena.WALL_HEIGHT, "%s: up to the walls' top" % label, 0.01)
+				continue
+			if layout.obstacle_kind(index) == CorridorTemplate.WALL:
+				# Task 3: the corridor's walls, up to the ceiling (task 10: the vents'
+				# net's of its steel).
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					var box := node as MeshInstance3D
 					check(box.visible and box.material_override == RoomLook.wall_material_of(layout), "%s: a column of the walls' concrete" % label)
@@ -327,8 +349,10 @@ func test_the_doors_are_iron_leaves_until_they_open() -> bool:
 	await frames(2)
 	var opened := doors[0].get_node(NodePath(DoorLook.NAME)) as DoorLook
 	check(not opened.is_shut(), "open: the leaves are gone")
-	check((doors[0].get_node(^"Label") as Label3D).visible, "and the sign shows")
-	check((doors[0].get_node(^"Panel") as MeshInstance3D).visible, "over the lit doorway")
+	# Rules §8б.19 (47.4): the sign painted on the floor; a doorway cut through the
+	# wall shows its way beyond, the door's panel off it.
+	check_eq(doors[0].get_sign(), Door.KIND_REST, "and the sign shows")
+	check((doors[0].get_node(^"Panel") as MeshInstance3D).visible != (doors[0].through and opened.shows_beyond()), "over the lit doorway, or its way beyond")
 	doors[0].close()
 	await frames(2)
 	check(opened.is_shut(), "closed again: the leaves are back")
@@ -367,10 +391,15 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 				var drawn := mesh.global_transform * mesh.get_aabb()
 				var piece := Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)
 				check(not piece.intersects(hole.grow(-0.001)), "%s: no slab over the hole" % id)
+				for hatch in layout.hatches:
+					check(not piece.intersects(hatch.grow(-0.001)), "%s: no slab over a hatch (task 27, §6)" % id)
 				check_near(drawn.end.y, 0.0, "%s: the slabs are the floor's top" % id, 0.001)
 				area += piece.get_area()
 			var floor_area := (layout.size.x + Arena.WALL_THICKNESS * 2.0) * (layout.size.y + Arena.WALL_THICKNESS * 2.0)
-			check_near(area, floor_area - hole.get_area(), "%s: and cover all of it but the hole" % id, 0.01)
+			var holes_area := hole.get_area()
+			for hatch in layout.hatches:
+				holes_area += hatch.get_area()
+			check_near(area, floor_area - holes_area, "%s: and cover all of it but the hole and the hatches" % id, 0.01)
 		var well := geometry.get_node(NodePath(RoomLook.LOOK_NAME)).get_node_or_null(NodePath(ShaftLook.WELL_NAME)) as MeshInstance3D
 		check(well != null, "%s: the well goes down" % id)
 		if well != null:

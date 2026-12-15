@@ -1,0 +1,16 @@
+{
+  "id": "01a25d0f-9aa5-70b7-b3f2-dfb86325c97c",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A fat lazy house cat sitting, seen whole, a resident's pet in a Soviet megablock in the year 2091. One eye is a small dull amber lens implant, a collar with a tiny antenna. Grey-brown striped fur. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue world; the character's clothes in muted warm domestic tones (faded brown, beige, dusty olive, worn grey wool), not ochre, not yellow. No red anywhere, no teal or cyan, no purple. No outline and no rim light around the character. Implants are unlit or only faintly lit. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no emblems, no stars, no hammer and sickle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857633699,
+  "started_at": 1796857633710,
+  "finished_at": 1796857655525,
+  "expires_at": 1797116855525,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d0f-9aa5-70b7-b3f2-dfb86325c97c_0.png?Expires=1797116855&Signature=hSMKpqoc2ge7FE9~kTpmPUlwuALpQ7~FtpydEB2C21FiWuEbkbVMemiZxVtWdHjwAZerJ8hTDTTvriUOOHY9jsBD6ORnb6t-TNsxkI6aBW4nR3KSGpKvegT9up9QBa3TTUGDjjbZWs41ypLqLTvAbExH2Bb6MK62g46p77WpXtrUsVilGl6vMUWtJ6YdSzm1m3LGnJGOOOX3O119aRrgLfq8vfVBGfHeodLzmbPfaXS3BlaRR0VPN3x-1IaTLfKiARJMm1QYojm7VWWbkl94OeUE9XKWuW0IJqng-l8uD6ue5VW3jnfOucw31q2Nl3h5MiPiDv1XTrxc9a~7iXe-jg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

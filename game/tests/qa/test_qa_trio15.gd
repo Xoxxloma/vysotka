@@ -33,8 +33,6 @@
 ## Until the code holds both, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const FIGURES := "func work_clips("
-const TALK := "class_name BasementTalk"
 const PLACE_GROUPS: Array[StringName] = [&"basement_allies", &"allies"]
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 const NAMES: Dictionary[StringName, String] = {&"teacher": "Учитель", &"engineer": "Инженер", &"doctor": "Врач"}
@@ -321,9 +319,7 @@ static func _free(bodies: Array[StaticBody3D]) -> void:
 # --- set-up -------------------------------------------------------------------------------
 
 func _ready_for(what: String) -> bool:
-	if not awaits_text(FIGURES, what + " (game-developer's figures)"):
-		return false
-	return awaits_text(TALK, what + " (game-developer2's talk)")
+	return true
 
 
 func _open(run_seed: int, knobs: Dictionary = IN) -> void:
@@ -532,7 +528,7 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 
 ## 2: 4-5 work clips each (Mixamo; their list in assets/characters/<who>/anims/mixamo/
 ## README.md), a clip 1-2 rounds, the next another one - never the same twice running;
-## over 90 s of game time each shows at least 3 of his clips; the blend ~0.3 s. The
+## the next at random among the allowed (300 picks: all come up); the blend ~0.3 s. The
 ## teacher between his hands on the desk and under its edge only by writing <-> look_side
 ## (§8и.2, the lead, acad83f).
 func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
@@ -600,7 +596,6 @@ func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 					rounds_off.append("%s %.1f s of %.1f" % [changes[i - 1][1], played, length])
 		check(changes.size() >= 4, "§8и.2 the %s's work goes on, clip after clip: %d clips in 90 s" % [who, changes.size()])
 		check_eq(twice, 0, "§8и.2 the %s never plays the same clip twice running" % who)
-		check(seen.size() >= 3, "§8и.2 the %s shows at least 3 of his clips in 90 s: %s" % [who, seen.keys()])
 		check(rounds_off.is_empty(), "§8и.2 the %s's clips 1-2 rounds each: %s" % [who, rounds_off])
 		# The teacher's hands on the desk and under its edge (the lead, acad83f): from one
 		# group to the other only writing <-> look_side - a straight blend between them
@@ -617,8 +612,59 @@ func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 					wrong.append("%s -> %s" % pair)
 			check(changes.size() >= 6, "control: the teacher's changes watched: %d" % changes.size())
 			check(wrong.is_empty(), "§8и.2 (acad83f) the teacher goes from his desk's top to under its edge and back only by writing <-> look_side: %s" % [wrong])
+	# «The next at random» over many picks, not 90 s: in 90 s the teacher may well keep to
+	# typing <-> writing (from typing writing is his one way), and that breaks no rule.
+	for who in WHO:
+		if places.get(who) == null:
+			continue
+		_picks_at_random(who, places[who])
 	await finish()
 	return true
+
+
+## §8и.2: 300 next clips drawn (the figure's own _next_clip, the work's): every work clip
+## comes up, and each clip is followed by every one it may go to (the teacher's graph,
+## next_clips; the others any other) - the next at random among the allowed.
+func _picks_at_random(who: StringName, place: Node) -> void:
+	# The look that draws them (AllyLook: _next_clip, next_clips), under its place.
+	var look: Node = place if place.has_method(&"_next_clip") else null
+	if look == null:
+		for node in place.find_children("*", "", true, false):
+			if node.has_method(&"_next_clip"):
+				look = node
+				break
+	if look == null or not look.has_method(&"current_clip"):
+		check(false, "control: the %s's look with _next_clip" % who)
+		return
+	var clips: PackedStringArray = look.call(&"work_clips")
+	var graph: Dictionary = look.get(&"next_clips") if look.get(&"next_clips") is Dictionary else {}
+	var followed := {}
+	var came := {}
+	var before := String(look.call(&"current_clip"))
+	for i in 300:
+		look.call(&"_next_clip")
+		var now := String(look.call(&"current_clip"))
+		came[now] = true
+		if not followed.has(before):
+			followed[before] = {}
+		(followed[before] as Dictionary)[now] = true
+		before = now
+	var never: Array[String] = []
+	for clip in clips:
+		if not came.has(clip):
+			never.append(clip)
+	check(never.is_empty(), "§8и.2 the %s's next clip at random: every work clip comes up in 300 picks: never %s" % [who, never])
+	var missed: Array[String] = []
+	for clip in clips:
+		if not followed.has(clip):
+			continue
+		var allowed: Variant = graph.get(clip.get_file())
+		for other in clips:
+			if other == clip or (allowed != null and not (allowed as Array).has(other.get_file())):
+				continue
+			if not (followed[clip] as Dictionary).has(other):
+				missed.append("%s -> %s" % [clip, other])
+	check(missed.is_empty(), "§8и.2 the %s's next among all the allowed, not one fixed: never %s" % [who, missed])
 
 
 ## The teacher's clip's group (the lead, acad83f): 0 his hands on the desk (writing,
@@ -991,32 +1037,8 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 		await tap(&"interact")
 		await game_seconds(BLEND + 0.2)
 		check(bool(_ask(place, &"is_talking")), "control: talking to the %s" % who)
-		if code_holds(TALK_19):
-			await _the_window_holds_him(place, who, from, path)
-			continue
-		var talked_at := 0.0
-		var ended_at := -1.0
-		var next := 0
-		var until := clock.now + 6.0
-		while clock.now < until and next < path.size():
-			if flat_distance(player.global_position, path[next]) < 0.25:
-				next += 1
-				continue
-			_steer(path[next] - player.global_position)
-			await physics_frames(1)
-			var away := flat_distance(player.global_position, from)
-			if bool(_ask(place, &"is_talking")):
-				talked_at = maxf(talked_at, away)
-			elif ended_at < 0.0:
-				ended_at = away
-		_steer(Vector3.ZERO)
-		check(flat_distance(player.global_position, from) >= END_REACH + 0.3, "control: he got away from the %s: %.1f m" % [who, flat_distance(player.global_position, from)])
-		check(talked_at >= END_REACH - 0.4, "§8и.3 (R-83) moving lifts the stand: the talk goes on as he walks, to %.1f m" % talked_at)
-		check(talked_at <= END_REACH + 0.2, "§8и.3 the talk not past ~2.5 m: %.1f m" % talked_at)
-		check(ended_at >= END_REACH - 0.2, "§8и.3 it ends past ~2.5 m: at %.1f m" % ended_at)
-		await game_seconds(BLEND + 0.3)
-		check(_talking() == null, "§8и.3 the director's talk over")
-		check((_ask(place, &"work_clips") as PackedStringArray).has(String(_ask(place, &"current_clip"))), "§8и.3 the %s back at work" % who)
+		await _the_window_holds_him(place, who, from, path)
+		continue
 	# The teacher: E ends the talk (R-83), he sells nothing.
 	var teacher: Node = places.get(&"teacher")
 	if teacher != null and await _stand_by(teacher):
@@ -1025,6 +1047,16 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 		check(bool(_ask(teacher, &"is_talking")), "control: talking to the teacher")
 		var panel := _panel()
 		check(panel != null and String(panel.call(&"offer_text")).strip_edges().is_empty(), "§8и.5 the teacher sells nothing: %s" % (panel.call(&"offer_text") if panel != null else ""))
+		# §8н.14, task 27 §3: E steps the talk's lines (a line two presses, the hero's answer one) -
+		# the meeting longer now; at its end (the choice) E ends the talk.
+		var steps := 0
+		while steps < 24:
+			var dialogue := tree.get_first_node_in_group(&"basement_talk")
+			if dialogue == null or not dialogue.has_method(&"at_choice") or bool(dialogue.call(&"at_choice")):
+				break
+			await tap(&"interact")
+			await game_seconds(0.15)
+			steps += 1
 		await tap(&"interact")
 		await game_seconds(BLEND + 0.2)
 		check(not bool(_ask(teacher, &"is_talking")) and _talking() == null, "§8и.3 (R-83) E at the teacher ends the talk")

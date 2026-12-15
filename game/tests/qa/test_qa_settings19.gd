@@ -23,7 +23,6 @@
 ## By name only: PENDING till `func set_volume(` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "func set_volume("
 const BUSES: Array[StringName] = [&"Master", &"Music", &"SFX", &"Ambience", &"UI"]
 ## Rules 8н.4, 15б (c8c625e): the player's actions rebound - the movement (WASD; the left
 ## stick not), the punch, the strong strike and the shot (grab: RMB, RT), the dash, the
@@ -87,8 +86,6 @@ func _file() -> ConfigFile:
 ## settings.cfg its own file, kept and read again; tuning.cfg and meta.cfg not touched;
 ## nothing in it with no file (the source empty).
 func test_the_file_its_own_kept_and_read_again() -> bool:
-	if not awaits_text(MARK, "rules 8n.4: settings.cfg"):
-		return true
 	var settings := _s()
 	check(settings != null, "control: the autoload Settings")
 	if settings == null:
@@ -131,8 +128,6 @@ func test_the_file_its_own_kept_and_read_again() -> bool:
 ## Sound: each bus by its slider in decibels, rising with it, 0 % silent; the UI bus
 ## Master's child - the effects at 0 % leave the interface.
 func test_the_sound_sliders_on_the_buses() -> bool:
-	if not awaits_text(MARK, "rules 8n.4: the sound"):
-		return true
 	var settings := _s()
 	_own_file()
 	for bus: StringName in BUSES:
@@ -157,8 +152,6 @@ func test_the_sound_sliders_on_the_buses() -> bool:
 ## Screen: the frames' cap 30 / 60 / 120 / none; the window's mode, the resolution and the
 ## vsync kept in the file (no window in --headless to look at).
 func test_the_screen() -> bool:
-	if not awaits_text(MARK, "rules 8n.4: the screen"):
-		return true
 	var settings := _s()
 	_own_file()
 	for cap: int in [30, 60, 120, 0]:
@@ -180,8 +173,6 @@ func test_the_screen() -> bool:
 ## they swap; the gamepad's column its own; reset to the defaults; the key bound acts in
 ## the game and the hints name it.
 func test_rebinding_the_keys_and_the_pad() -> bool:
-	if not awaits_text(MARK, "rules 8n.4: rebinding"):
-		return true
 	var settings := _s()
 	_own_file()
 	var rebindable: Array = _const("REBINDABLE") if _const("REBINDABLE") is Array else []
@@ -248,8 +239,6 @@ func test_rebinding_the_keys_and_the_pad() -> bool:
 ## 15б: the hints «E — …» name the key of the last device - after the pad its Y, after
 ## the keyboard E (the defaults).
 func test_the_hints_by_the_last_device() -> bool:
-	if not awaits_text(MARK, "rules 8n.15b: the hints by the device"):
-		return true
 	_own_file()
 	_s().call(&"reset_controls")
 	await start_main(19305)
@@ -314,8 +303,6 @@ static func _same(a: Variant, b: Variant) -> bool:
 ## times its percent; the glitches weak x0.5, off 0 (R-86); the hit-stop off; the flicker
 ## off.
 func test_accessibility_on_the_knobs() -> bool:
-	if not awaits_text(MARK, "rules 8n.4: accessibility"):
-		return true
 	var settings := _s()
 	_own_file()
 	var plain := {}
@@ -349,8 +336,6 @@ func test_accessibility_on_the_knobs() -> bool:
 
 ## The flicker off in a room: a lit poster's tube never goes out in 30 s (on, it does).
 func test_the_flicker_off_holds_the_lit_poster_steady() -> bool:
-	if not awaits_text(MARK, "rules 8n.4: the flicker off"):
-		return true
 	var settings := _s()
 	for flicker: bool in [true, false]:
 		_own_file()
@@ -393,8 +378,6 @@ func test_the_flicker_off_holds_the_lit_poster_steady() -> bool:
 
 ## The hit-stop off in a fight: the time never slows on the punches that land.
 func test_the_hit_stop_off_in_a_fight() -> bool:
-	if not awaits_text(MARK, "rules 8n.4: the hit-stop off"):
-		return true
 	var settings := _s()
 	for on: bool in [true, false]:
 		_own_file()
@@ -430,8 +413,6 @@ func test_the_hit_stop_off_in_a_fight() -> bool:
 ## 15б: the playtest's record has the accessibility (shake, glitches, flicker, hit-stop)
 ## and the device in its header; the source `settings` not among the knobs changed.
 func test_the_record_s_header_has_the_accessibility() -> bool:
-	if not awaits_text(MARK, "rules 8n.15b: the record's header"):
-		return true
 	var settings := _s()
 	_own_file()
 	settings.call(&"set_shake", 40)
@@ -461,10 +442,6 @@ func test_the_record_s_header_has_the_accessibility() -> bool:
 
 ## Language: a list of «Русский» alone; the settings' sections.
 func test_the_language_and_the_sections() -> bool:
-	if not awaits_text(MARK, "rules 8n.4: the language"):
-		return true
-	if not awaits_text("func to_menu(", "rules 8n.4: the settings from the pause"):
-		return true
 	# 15б: ru by default and as the fallback (on an English Windows no keys instead of text).
 	check_eq(String(ProjectSettings.get_setting("internationalization/locale/fallback", "")), "ru", "§8н.15б the fallback locale ru")
 	await start_main(19304)

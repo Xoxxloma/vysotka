@@ -1,11 +1,11 @@
 ## «Перестановка» (rules §8м.3, task 18, the engineer's lasting purchase): in a
 ## rest room E shows the drum's circle, large, as the choice of a chamber does
-## (ChamberChoiceScreen: the frames by kind, the number and the short name of
-## each). The player picks a chamber, then a second - they trade what they hold;
-## as many times as he likes. The cursed chamber stays where it is and is not
-## picked (dimmed); the hammer stays where it is (its mark outside the circle) -
-## what comes under it fires next. The game stands still (the tree paused, put
-## back as found).
+## (ChamberChoiceScreen: the chambers as the HUD's dial draws them - §8як.8, task
+## 43 - the number and the short name of each). The player picks a chamber, then
+## a second - they trade what they hold; as many times as he likes. The cursed
+## chamber stays where it is and is not picked (dimmed); the hammer stays where it
+## is (its mark outside the circle) - what comes under it fires next. The game
+## stands still (the tree paused, put back as found).
 ##
 ## Keys: 1-7 (the top row or the numpad) a chamber at once; the arrows, a
 ## gamepad's cross or stick move the cursor round the circle; Enter or A picks
@@ -35,7 +35,8 @@ const NAME_FONT := ChamberChoiceScreen.NAME_FONT
 const NAME_GAP := ChamberChoiceScreen.NAME_GAP
 const CHAMBER_KEYS := ChamberChoiceScreen.CHAMBER_KEYS
 const CHAMBER_PAD_KEYS := ChamberChoiceScreen.CHAMBER_PAD_KEYS
-const COLOR_EMPTY := ChamberChoiceScreen.COLOR_EMPTY
+## Task 43: the HUD dial's chamber, drawn large.
+const DialChamber := preload("res://ui/dial_chamber.gd")
 const COLOR_DIM := Color(0.0, 0.0, 0.0, 0.55)
 ## The cursor's ring: white, as the choice of a chamber rings what may be chosen.
 const COLOR_CURSOR := Color(1.0, 1.0, 1.0)
@@ -222,21 +223,20 @@ func pick(chamber: int) -> bool:
 	var first := _picked
 	_picked = -1
 	var done := _swap.is_valid() and bool(_swap.call(first, chamber))
+	if done:
+		Events.sfx.emit(&"chamber_swap", Vector3.INF)  # Task 47.7b, No. 49.
 	refresh()
 	return done
 
 
-## The number and the short name a chamber shows: «3 · Импульс», «7 · проклятая».
+## The number and the short name a chamber shows: «3 · Импульс», «4 · пусто».
 func name_of(chamber: int) -> String:
 	if _drum == null:
 		return ""
 	var what := tr(&"CHAMBER_EMPTY")
-	if chamber == _drum.black_chamber():
-		what = tr(&"CHAMBER_SEALED" if _drum.sealed else &"CHAMBER_CURSED")
-	else:
-		var def := ModuleDb.get_def(_drum.module_at(chamber))
-		if def != null:
-			what = def.short
+	var def := ModuleDb.get_def(_drum.module_at(chamber))
+	if def != null:
+		what = def.short
 	return "%d · %s" % [chamber + 1, what]
 
 
@@ -269,17 +269,11 @@ func chamber_at(point: Vector2) -> int:
 func draw_circle_on(canvas: Control) -> void:
 	if _drum == null:
 		return
-	var middle := canvas.size * 0.5
-	canvas.draw_arc(middle, CIRCLE_RADIUS + CHAMBER_RADIUS + 18.0, 0.0, TAU, 96, Color(Palette.HERO, 0.5), 4.0, true)
+	DialChamber.draw_ring(canvas, canvas.size * 0.5, CIRCLE_RADIUS + CHAMBER_RADIUS + 18.0)
 	for chamber in _drum.chamber_count():
 		var at := chamber_centre(chamber)
-		var kind := ChamberChoiceScreen.frame_kind(_drum, chamber)
-		if kind == &"empty":
-			canvas.draw_circle(at, CHAMBER_RADIUS, COLOR_EMPTY)
-		elif kind == &"sealed":
-			CardFrame.draw_frame(canvas, CardFrame.CURSED, at, CHAMBER_RADIUS)
-		else:
-			CardFrame.draw_frame(canvas, kind, at, CHAMBER_RADIUS)
+		# Task 43 (§8як.8): the chamber as the HUD's dial draws it, its halo under the hammer.
+		DialChamber.draw(canvas, _drum, chamber, at, CHAMBER_RADIUS, chamber == _drum.hammer)
 		if not can_pick(chamber):
 			canvas.draw_circle(at, CHAMBER_RADIUS + 2.0, COLOR_DIM)
 			continue
@@ -325,9 +319,9 @@ func _step_cursor(step: int) -> void:
 func _refresh_keys() -> void:
 	var count := _drum.chamber_count() if _drum != null else Drum.CHAMBERS
 	if _gamepad:
-		_keys.text = Strings.of(KEYS_PICKED_PAD) if _picked >= 0 else Strings.of(KEYS_PAD)
+		_keys.text = UiFocus.with_count(UiFocus.keys_for(KEYS_PICKED if _picked >= 0 else KEYS, true), count)
 	else:
-		_keys.text = (Strings.of(KEYS_PICKED) if _picked >= 0 else Strings.of(KEYS)) % count
+		_keys.text = UiFocus.with_count(UiFocus.keys_for(KEYS_PICKED if _picked >= 0 else KEYS, false), count)
 
 
 func _layout_names() -> void:

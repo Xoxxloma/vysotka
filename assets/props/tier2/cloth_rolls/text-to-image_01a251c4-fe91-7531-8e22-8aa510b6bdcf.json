@@ -1,0 +1,16 @@
+{
+  "id": "01a251c4-fe91-7531-8e22-8aa510b6bdcf",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A stack of rolls of grey and dark blue-grey fabric lying on a low wooden pallet, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668195049,
+  "started_at": 1796668195078,
+  "finished_at": 1796668216284,
+  "expires_at": 1796927416284,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c4-fe91-7531-8e22-8aa510b6bdcf_0.png?Expires=1796927416&Signature=FVMcz6~eFXY~MeuA7N7vxhNWthvftxKfstxOf~Ws8oy-Icbmp70O4KCt~UtE2YHhu0Mky546FNDksp7cUrMF5vHJiIQSbPR9KGmsZmVKSzAEFmIrh6wgrbstA~t65CSvWEik2FmKDCnwXIP7rESyzSfdupXSj0zv1-Sxwj7wguy7oNBoM~-eBgUfMEAihvMXMTh8HavlcovmYpUpi~Jo1RHPE57P6-4WQ7plLzQ8cC-ae5UA9ieb5cN8n2c64KoC3P7k0N~YlUHOknJu3KW359FH2K~neTfrX0C0CG2Akk1EsbpX~RmuyH0RVb~ix7eFu68dLEZ6gZdxivKUdzdfvA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

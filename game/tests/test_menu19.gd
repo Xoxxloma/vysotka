@@ -12,8 +12,8 @@ extends TestCase
 ## grab's words go through Strike.controls() as they did.
 const OLD_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — захват / бросок  ·  пробел — рывок"
 const OLD_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — захват / бросок  ·  A — рывок"
-const OLD_LOOP := "Q — провернуть камору  ·  E — подобрать  ·  Esc — пауза"
-const OLD_LOOP_PAD := "LB — провернуть камору  ·  Y — подобрать  ·  Start — пауза"
+const OLD_LOOP := "Q — случайный выстрел  ·  E — подобрать  ·  Esc — пауза"
+const OLD_LOOP_PAD := "LB — случайный выстрел  ·  Y — подобрать  ·  Start — пауза"
 const OLD_PAUSE_FIGHT := "ЛКМ — удар        ПКМ — захват / бросок        пробел — рывок"
 
 
@@ -202,7 +202,7 @@ func test_the_hints_name_the_keys_bound_and_are_the_old_text_at_the_defaults() -
 	check_eq(Settings.hint("{interact} — подобрать", false), "E — подобрать", "§8н.15б {interact}")
 	check_eq(Settings.hint("{interact} — подобрать", true), "Y — подобрать", "by the device")
 	var pause := PauseOverlay.controls_text(true, false)
-	var drum_line := "Q — провернуть камору        E — подобрать" if Guards.loop_on() else "F — выстрел барабана        E — подобрать модуль"
+	var drum_line := "Q — случайный выстрел        E — подобрать" if Guards.loop_on() else "F — выстрел барабана        E — подобрать модуль"
 	for line: String in ["WASD — движение        мышь — прицел", Strike.controls(OLD_PAUSE_FIGHT), drum_line]:
 		check(pause.contains(line), "the pause's controls as they were: %s" % line)
 	Settings.rebind(&"interact", _key_event(KEY_G))
@@ -319,7 +319,7 @@ func test_boot_the_warning_once_then_the_menu() -> bool:
 	check(boot.is_warning_shown(), "§8н.5 the first start: the warning")
 	check(not boot.menu.is_shown(), "§8н.1 the menu after it")
 	check(boot.warning.get_text().contains("мигающий свет"), "its text")
-	check(boot.board != null and boot.board.notices[0].begins_with("[TODO]"), "§8н.2 the board's lines from the table (stubs)")
+	check(not boot.find_children("*", "", true, false).any(func(node: Node) -> bool: return node is LedBoard), "§47.8 no LED board over the menu's art (the author: «аляповато»)")
 	boot.warning.proceed()
 	check(Settings.flash_seen(), "§8н.5 marked")
 	check(boot.menu.is_shown() and not boot.is_warning_shown(), "§8н.1 the menu first after the warning")
@@ -380,7 +380,7 @@ func test_the_pause_three_buttons_and_the_question_mid_run() -> bool:
 	await frames(1)
 	await _press(KEY_ESCAPE)
 	check(pause.is_paused() and tree.paused, "§8н.3 Esc pauses")
-	check_eq(pause.buttons().map(func(button: Button) -> String: return button.text), ["Продолжить", "Настройки", "Выйти в меню"], "§8н.3 the three")
+	check_eq(pause.buttons().map(func(button: Button) -> String: return button.text), ["Продолжить", "Прокачка", "Управление", "Как это работает", "Настройки", "Выйти в меню"], "§8н.3 the five (task 47.3), task 62.3 «Как это работает»")
 	check(pause.buttons()[0].has_focus(), "the gamepad's focus on «Продолжить»")
 	check(not pause.get_controls_text().contains("Backspace") and not pause.get_controls_text().contains("R — заново"), "§8н.3 the host's keys gone from it")
 	pause.to_menu()
@@ -513,7 +513,7 @@ func test_the_breakdowns_screen_by_the_glitches() -> bool:
 	check_near(loop.get_fill().color.a, PsychosisLoop.FILL_ALPHA * 0.5, "§8н.15а weak: half as strong")
 	Settings.set_glitches(Settings.GLITCH_OFF)
 	loop.call(&"_show_breakdown", true)
-	check(not loop.get_fill().visible and loop.get_frame().visible, "§8н.15б off: the still violet frame")
+	check(not loop.get_fill().visible and loop.get_frame().visible, "§8н.15б off: the still white frame")
 	loop.call(&"_show_breakdown", false)
 	check(not loop.get_fill().visible and not loop.get_frame().visible, "the breakdown over: nothing")
 	return true

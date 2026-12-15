@@ -1,0 +1,16 @@
+{
+  "id": "01a2617b-9c9d-717b-9bd6-5a46a746b3df",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the character: keep this exact character design unchanged - face, hair, clothes, implants and colors. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. The character is a factory storekeeper with nano-glasses. Expression: calculating, polite, guarded. Make a portrait: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Lighting: cold dim light from a bare fluorescent tube above, cool grey-blue tones, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931823122,
+  "started_at": 1796931823157,
+  "finished_at": 1796931842120,
+  "expires_at": 1797191042120,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617b-9c9d-717b-9bd6-5a46a746b3df_0.png?Expires=1797191042&Signature=Owl-z~OX~G5woE0UUrq6e5RglBiVHLmxvMlzNvwNAyvWGpVPvtntdD06VDDGDaXsCff8nJG2U3ASkNk0c2zRnlcbgf03DjhmIvxHGlhQclJqv1cmkfj4f~b45oQp2JRLN0Z2pT2wO~pYumy-9WGdu4LlD3ICzC64OxGvMi0OT~0FA6Pv7iYRmPH0KlFOrzF9JkmOCg2fr6yEKGqBgvZQd8Ww~Bh93MaTAK2mhkTyhp3od9fl8Q-6~IP3Hb1YciPkxMeScM~0xqG~Xr2hcLGhlPmimamd2Bczjmaug3qGIbs~Wsr5OmO0M6N2ww2wcBABeURDpzQ47nnrDdIQYd~cFA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

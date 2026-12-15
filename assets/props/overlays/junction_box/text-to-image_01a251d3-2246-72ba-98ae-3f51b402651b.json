@@ -1,0 +1,16 @@
+{
+  "id": "01a251d3-2246-72ba-98ae-3f51b402651b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey electrical junction box with several cable glands and connectors on its sides and a closed bolted lid, a bolt-on retrofit part for old Soviet machines and walls inside a megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669121355,
+  "started_at": 1796669121421,
+  "finished_at": 1796669141948,
+  "expires_at": 1796928341948,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d3-2246-72ba-98ae-3f51b402651b_0.png?Expires=1796928341&Signature=lr3e50QfincUIKzqj2MJWVlEyGtcExNVr0mqKAPsppEtWLCI8zK73kQfTZ1tjoO5n4bTzCmAdxKSEzzECCbB0YMOii0MZh2nJBFmpfjWCRR4dDKmrwLlYbbPJYwgWtf0JP5sid7u2WdKiDLMkYfvdOtDxrNZ8wVHWKNg8SWkYyrk~dYjBcAy00HuaxorFRrEQJX-BPzOt~jbCSeHEb-hNV4wSnIfV9ojhtlGTV1SKFcQaRx1lAkvh9DEqd4QbqSE98k0ykBqlIVofw4s~qFRbVjGj3vHE9j5slIn4jMW6H-vtFC706vqlpslPTrKgj71ArQKAJ-wtEOXDtM-aVSOlA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

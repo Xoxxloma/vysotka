@@ -164,7 +164,7 @@ func test_hit_info_carries_tag_and_flags() -> bool:
 	check_eq(tagged.tag, &"shaft", "make() takes the tag")
 	check_eq(tagged.kind, &"throw", "the kind of a throw")
 	var kinds: Array[StringName] = [
-		HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM, HitInfo.KIND_GLITCH,
+		HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM,
 		HitInfo.KIND_CONTACT, HitInfo.KIND_AREA,
 	]
 	var seen: Dictionary[StringName, bool] = {}
@@ -218,12 +218,12 @@ func test_pre_hit_can_absorb_the_hit() -> bool:
 func test_true_damage_skips_pre_hit() -> bool:
 	var health := _make_health(10.0)
 	health.pre_hit = _absorb
-	var hit := HitInfo.make(4.0, HitInfo.KIND_GLITCH)
+	var hit := HitInfo.make(4.0, HitInfo.KIND_AREA)
 	hit.true_damage = true
 	check(health.apply_hit(hit), "true damage lands past the owner's say")
 	check_near(health.hp, 6.0, "the whole amount")
 	health.pre_hit = _halve
-	var second := HitInfo.make(4.0, HitInfo.KIND_GLITCH)
+	var second := HitInfo.make(4.0, HitInfo.KIND_AREA)
 	second.true_damage = true
 	health.apply_hit(second)
 	check_near(health.hp, 2.0, "and it is not scaled either")
@@ -249,16 +249,16 @@ func test_non_lethal_hit_leaves_one_hp() -> bool:
 	var health := _make_health(10.0)
 	var died := [0]
 	health.died.connect(func(_hit: HitInfo) -> void: died[0] += 1)
-	var shock := HitInfo.make(4.0, HitInfo.KIND_GLITCH)
+	var shock := HitInfo.make(4.0, HitInfo.KIND_AREA)
 	shock.non_lethal = true
 	check(health.apply_hit(shock), "a non-lethal hit with room to land does its damage")
 	check_near(health.hp, 6.0, "the whole 4")
-	var big := HitInfo.make(50.0, HitInfo.KIND_GLITCH)
+	var big := HitInfo.make(50.0, HitInfo.KIND_AREA)
 	big.non_lethal = true
 	check(health.apply_hit(big), "a hit that would kill still lands")
 	check_near(health.hp, 1.0, "and leaves 1 hp")
 	check(not health.is_dead(), "alive")
-	var again := HitInfo.make(50.0, HitInfo.KIND_GLITCH)
+	var again := HitInfo.make(50.0, HitInfo.KIND_AREA)
 	again.non_lethal = true
 	check(not health.apply_hit(again), "at 1 hp a non-lethal hit does nothing")
 	check_near(health.hp, 1.0, "still 1 hp")
@@ -271,7 +271,7 @@ func test_non_lethal_hit_leaves_one_hp() -> bool:
 func test_non_lethal_hit_below_one_hp_does_not_heal() -> bool:
 	var health := _make_health(10.0)
 	health.apply_hit(HitInfo.make(9.5, HitInfo.KIND_CONTACT))
-	var shock := HitInfo.make(5.0, HitInfo.KIND_GLITCH)
+	var shock := HitInfo.make(5.0, HitInfo.KIND_AREA)
 	shock.non_lethal = true
 	check(not health.apply_hit(shock), "nothing to take")
 	check_near(health.hp, 0.5, "hp is not raised to the floor")

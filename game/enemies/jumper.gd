@@ -119,6 +119,7 @@ func _push(impulse: Vector3, scale: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_clock += delta
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
 	super._physics_process(delta)
@@ -167,6 +168,9 @@ func _enter(next: State) -> void:
 		State.LEAP:
 			stop()
 			separation_enabled = false
+			# Task 47.7 (Nos. 44-45): the spring's launch and the whistle down from above.
+			Events.sfx.emit(&"jumper_leap", global_position)
+			Events.sfx.emit(&"jumper_fall", global_position)
 			_leap_from = flat(global_position)
 			_aim = flat(target.global_position)
 			_leap_total = maxf(tune(&"jumper/aim_follow") + tune(&"jumper/aim_lock"), 0.05)
@@ -225,7 +229,7 @@ func _fly(delta: float) -> void:
 	var done := clampf(1.0 - _state_left / _leap_total, 0.0, 1.0)
 	var there := _leap_from.lerp(_aim, done)
 	var step := there - flat(global_position)
-	velocity = step / maxf(delta, 0.0001)
+	velocity = step / maxf(get_physics_process_delta_time(), 0.0001)  # §8яо.2: this tick's real time (its leap's clock the world's)
 	move_and_slide()
 	_keep_on_floor()
 	if visual != null:
@@ -239,12 +243,17 @@ func _draw_aim() -> void:
 	telegraph.show_circle(_aim, tune(&"jumper/aim_radius"), clampf(1.0 - _state_left / _leap_total, 0.0, 1.0))
 
 
-## The landing: the hero in the circle takes its blow; then the window.
+## The landing: the hero in the circle takes its blow; then the window. Its
+## target gone mid-flight - it lands on no one.
 func _land() -> void:
+	Events.sfx.emit(&"jumper_land", global_position)  # Task 47.7, No. 46.
 	velocity = Vector3.ZERO
 	_restore_body()
 	var at := flat(global_position)
+	var hurts := has_live_target()
 	for found in player_hurtboxes_near(at, tune(&"jumper/aim_radius")):
+		if not hurts:
+			break
 		var hit := HitInfo.make(tune(&"jumper/damage"), HitInfo.KIND_AREA, self, (flat(found.global_position) - at).normalized(), 0.0)
 		if found.health != null and found.health.invulnerable:
 			found.health.note_dodged(hit)

@@ -39,6 +39,14 @@ var clip_rect: Rect2 = Rect2()
 var ring_width: float = RING_WIDTH
 
 var _shape: ImmediateMesh
+## The polish tail (engineering §7; the first enemy of each wave 8-10 ms of its
+## spawn): one material for every telegraph, kept for the game. Each its own before,
+## the shader of their kind went with a wave's last and was compiled anew by the
+## next wave's first creep (its telegraph built in its _ready).
+static var _material: StandardMaterial3D
+## The same for an enemy's spawn mark (Enemy.spawn_in): its material by its colour,
+## made once - each spawn's own before, its kind's shader went with a wave's last.
+static var _marks: Dictionary[Color, StandardMaterial3D] = {}
 
 
 func _init() -> void:
@@ -51,12 +59,33 @@ func _init() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Known to F1 from the first telegraph on.
 	fill_alpha()
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.vertex_color_use_as_albedo = true
-	material_override = material
+	material_override = shared_material()
+
+
+## Every telegraph's material (its colour by its vertices): made once, kept.
+static func shared_material() -> StandardMaterial3D:
+	if _material == null:
+		_material = StandardMaterial3D.new()
+		_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_material.vertex_color_use_as_albedo = true
+		# §8як.11: behind a column it shows through it (SeeThrough: paler, its rim red).
+		_material.next_pass = SeeThrough.zone_pass()
+	return _material
+
+
+## A spawn mark's material of `colour`: unshaded, see-through, made once, kept.
+static func mark_material(colour: Color) -> StandardMaterial3D:
+	if not _marks.has(colour):
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = colour
+		# §8як.11: an enemy coming behind a column - its mark seen through it.
+		SeeThrough.show_through(material, colour)
+		_marks[colour] = material
+	return _marks[colour]
 
 
 func clear() -> void:
@@ -79,14 +108,6 @@ static func zone_alphas(alpha: float) -> Vector2:
 func show_polygon(points: PackedVector3Array, alpha: float = ALPHA_ZONE) -> void:
 	_shape.clear_surfaces()
 	_add_zone(points, alpha)
-	visible = true
-
-
-## Several round zones at once (the boss's puddles, §7а): [centre, radius] each.
-func show_circles(circles: Array, alpha: float = ALPHA_ZONE) -> void:
-	_shape.clear_surfaces()
-	for circle: Array in circles:
-		_add_zone(circle_points(circle[0], float(circle[1])), alpha)
 	visible = true
 
 

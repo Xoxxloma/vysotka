@@ -18,7 +18,9 @@ const TIME_EPSILON := 0.00001
 ## the bottle is the model bottle_bomb (task 4), BOTTLE_HEIGHT tall, spinning.
 const COLOR_GLASS := Color(0.16, 0.2, 0.18)
 const MODEL := "bottle_bomb"
-const BOTTLE_HEIGHT := 0.32
+const BOTTLE_HEIGHT := 0.42
+## §8яп.5 (35.6): its look in flight, as it breaks, over its puddle.
+const BOTTLE_LOOK := preload("res://enemies/bottle_look.gd")
 const SPIN := 9.0
 
 ## Where it lands (flat) and the circle there, cut where walls stand.
@@ -101,10 +103,13 @@ func _ready() -> void:
 	fire.position = Vector3(0.0, 0.2, 0.0)
 	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_glass.add_child(fire)
+	# §8яп.5: its rag burning, a smoke trail behind it.
+	BOTTLE_LOOK.trail(_glass)
 	_show(0.0)
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _room_ref != null and (_room_ref.get_ref() == null or (_room_ref.get_ref() as Node).is_queued_for_deletion()):
 		queue_free()
 		return
@@ -134,8 +139,10 @@ func land() -> void:
 	var parent := get_parent()
 	if parent != null:
 		parent.add_child(puddle)
-		# The glass flies in shards and the fire flares (task 4: an effect, no model).
+		# The glass flies in shards and the fire flares (task 4: an effect, no model);
+		# §8яп.5: a warm flash, a small fireball, the scorch, its sound.
 		BottleBurst.at_point(landing, parent)
+		BOTTLE_LOOK.landing(parent, landing, radius, Shooter.tuned(&"shooter/puddle_sec"))
 	else:
 		puddle.free()
 	queue_free()

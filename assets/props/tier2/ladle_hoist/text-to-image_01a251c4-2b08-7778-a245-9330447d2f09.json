@@ -1,0 +1,16 @@
+{
+  "id": "01a251c4-2b08-7778-a245-9330447d2f09",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A huge foundry ladle hanging on heavy chains from a hook, dark grey steel, glowing amber molten metal inside, soot, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668140751,
+  "started_at": 1796668140776,
+  "finished_at": 1796668162512,
+  "expires_at": 1796927362512,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c4-2b08-7778-a245-9330447d2f09_0.png?Expires=1796927362&Signature=ovlBYu2NDkZZUzAyRX8fjlWcMwt0~SNY5K13HUjvXx8jKWcvT0zWSTr0w0fQmY5bqh9~97XQY-9YDPrwzKm~btCOcAuh8N3uFY4vSHoCriAc4VQDB2DdKReOYMet~hFaM0PLSg0eWOJbqpmHDhGxUBMjtJEID-vvF8YHVWSXrGUkHMKhS63f07UL6nUG27UvHXzfKU~yvdpishp92OlYOLY8Zy1Jqcl~Bve2Le9HouI07LN9Y~8XmIpgxB5PMPlsRyzanY5Gu2qbYO7msu5BRF--8R9s9LPzvf0zxh7hXrVPkB91kXoFrwPhQz2HVfcIGUSSZoeK6o~FqB7TRCNSyA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

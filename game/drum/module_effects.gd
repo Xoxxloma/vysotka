@@ -18,6 +18,13 @@
 class_name ModuleEffects
 extends Node
 
+## Rules §8яб.3 (task 23): a discharge over the whole screen struck (discharge_screen).
+signal screen_discharged
+## Rules §8яб.2, §8яб.4: a thrown thing landed (THROW_*) at `at`.
+signal throw_landed(kind: StringName, at: Vector3)
+## Rules §8яб.8: «Синтез»'s core blasts at `at` (its sound, AudioDirector).
+signal core_blasted(at: Vector3)
+
 ## The one place where the defaults of the module keys live.
 const TUNING: Dictionary[StringName, float] = {
 	&"mod/wave_radius": 4.5,
@@ -47,17 +54,28 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/heartburst_radius": 7.0,
 	&"mod/heartburst_damage": 60.0,
 	&"mod/heartburst_knockback": 16.0,
-	&"mod/heartburst_psychosis": 10.0,
-	## Rules §8в.11: the loop's cursed shot - a blast round the hero, the
-	## strongest of the drum (over «Синтез Корчатова»: 7 m, 60, 16); damage and
-	## push times `drum/cursed_power`.
-	&"mod/cursed_radius": 8.0,
-	&"mod/cursed_damage": 80.0,
-	&"mod/cursed_knockback": 18.0,
 	&"mod/rage_sec": 5.0,
 	&"mod/rage_scale": 2.0,
 	&"mod/rage_psychosis": 6.0,
 	&"mod/rewind_sec": 3.0,
+	## Rules §8яб (task 23): the throws of the presets' drum - the aim point (the
+	## mouse no farther than throw_reach; the stick: the nearest group in its cone,
+	## throw_pad_reach without one), «Синтез»'s core (its flight, its pull for
+	## pull_sec within pull_radius at `synth_pull` m/s at the rim, then its blast),
+	## «Керогаз»'s canister (its flight, its pool's radius; the fire's numbers are
+	## module/arson/*).
+	&"mod/throw_reach": 10.0,
+	&"mod/throw_pad_reach": 7.0,
+	&"mod/throw_pad_cone_deg": 30.0,
+	&"mod/synth_flight": 0.5,
+	&"mod/synth_pull_radius": 6.0,
+	&"mod/synth_pull": 6.0,
+	&"mod/synth_pull_sec": 1.5,
+	&"mod/synth_radius": 5.0,
+	&"mod/synth_damage": 60.0,
+	&"mod/synth_knockback": 16.0,
+	&"mod/canister_flight": 0.5,
+	&"mod/canister_radius": 2.0,
 }
 
 ## The numbers of the modules of the drum presets (rules §3а).
@@ -124,10 +142,45 @@ const GRAB_PATH := ^"WeaponMount/Grab"
 const GRAB_BROKEN := &"broken"
 ## Closer than this a target has no usable direction.
 const POINT_BLANK := 0.05
-## HitInfo.tag of the loop's cursed blast (rules §8в.11).
-const CURSED_TAG := &"cursed"
+## Rules §8яу.2-3 (task 50): the overclock's numbers; the screen's discharge (§8яб.3).
+const OVERCLOCK := preload("res://drum/overclock.gd")
+const DISCHARGE := preload("res://drum/screen_discharge.gd")
+const REACH_CASTS := preload("res://drum/reach_casts.gd")  # §8яу.32: «Гиперболоид», «Гарпун»
+## Rules §8яб: what is thrown; the modules thrown at the aim (the marker of the
+## landing while one is under the hammer); the height a body is seen on screen
+## by; a throw lands this short of a wall on its way; a group round the nearest
+## in the stick's cone is this wide; the arc's top this high over the floor.
+const THROW_CORE := &"core"
+const THROW_CANISTER := &"canister"
+const THROWN_MODULES: Array[StringName] = [&"heartburst", &"arson", &"decoy"]
+const ON_SCREEN_HEIGHT := 1.0
+const WALL_SHORT := 0.4
+const GROUP_REACH := 2.5
+## The hero's effects (AudioDirector: «Синтез»'s blast).
+const GROUP := &"module_effects"
+## The screen's flash of static of a discharge (CursedFlash joins it).
+const SCREEN_FLASH := &"screen_flash"
+## Task 46 T4: the thrown modules and the aim's marker (drum/module_throws.gd).
+const THROWS := preload("res://drum/module_throws.gd")
+## Task 46 T4: the ram and the lunge, the modules that carry him (drum/module_flights.gd).
+const FLIGHTS := preload("res://drum/module_flights.gd")
+## Task 46 T4: the fire's zones and the afterburn (drum/module_fire.gd).
+const FIRE := preload("res://drum/module_fire.gd")
+const ARC_PEAK := 1.6
+## The colour of the presets' throws and their marker: the amber of the
+## technics (§8яб.8: not the hero's teal, not the allies' gold).
+const THROW_COLOR := Palette.ORANGE
+const MARKER_WIDTH := 0.04
+## §8яд.5б-5в (task 25): the aim's outline white, grey with «ПОМЕХИ» in a fixer's field.
+const MARKER_ALPHA := 0.85
+const MARKER_JAMMED := Palette.GREY
+const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
+## Where the hero's strong strike is (its aim, §8яд).
+const STRIKE_PATH := ^"WeaponMount/Strike"
 ## The ram keeps sweeping this long after its time is up: the flight ends on a tick.
 const RAM_GRACE_SEC := 0.05
+## Rules §8яб.8: a screen discharge's bolts stay this long.
+const DISCHARGE_BOLT_SEC := 0.3
 
 ## Floor traces: seconds on screen, height above the floor, thickness.
 const TRACE_SEC := 0.35
@@ -165,8 +218,7 @@ class Trace:
 		_material.albedo_color = color
 		material_override = _material
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# Appears in place: interpolation would smear it from the origin.
-		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # Appears in place: interpolation would smear it from the origin.
 		_alpha = color.a
 		_life = maxf(seconds, 0.001)
 		_left = _life
@@ -192,20 +244,26 @@ class FireZone:
 	var direction: Vector3 = Vector3.FORWARD
 	var length: float = 0.0
 	var width: float = 0.0
+	## §8яб.4: a pool of this radius round `origin` (0: the strip).
+	var radius: float = 0.0
 	var life: float = 0.0
 	var tick_sec: float = 0.0
 	var age: float = 0.0
 	var next_tick_at: float = 0.0
 	var ticks: int = 0
 	var material: StandardMaterial3D
+	## §8яб.8: «Керогаз»'s flame over its pool (ChamberFx.FLAME_POOL), faded with it.
+	var flame: ShaderMaterial
 	var tick_damage: float = 0.0
 	## Rules §3а: one burnt by the zone who leaves it burns on (0: no afterburn).
 	var afterburn_dps: float = 0.0
 	var afterburn_sec: float = 0.0
 
-	## True when `point` (world, any height) is on the strip.
+	## True when `point` (world, any height) is on the strip (in the pool).
 	func covers(point: Vector3) -> bool:
 		var offset := Vector3(point.x - origin.x, 0.0, point.z - origin.z)
+		if radius > 0.0:
+			return offset.length() <= radius
 		var along := offset.dot(direction)
 		if along < 0.0 or along > length:
 			return false
@@ -214,11 +272,24 @@ class FireZone:
 
 
 var _controller: DrumController
+var _throws_part: THROWS = THROWS.new(self)
+var _flights: FLIGHTS = FLIGHTS.new(self)
+var _fire: FIRE = FIRE.new(self)
 var _player: Node3D
 var _health: Health
 
 ## Game seconds, moved by advance().
 var _clock: float = 0.0
+## Rules §8щ.3 («Встречный план», Trophies): the next module's shot this many
+## times as strong; read as it is cast (cast_scale() for its hits), then 1 again.
+var next_scale: float = 1.0
+var _cast_scale: float = 1.0
+## Rules §8яу.3: the cast's metres (reach keys) ×overclock/area while an
+## overclocked one is cast, kept as _cast_scale is; its time knobs longer.
+var _cast_reach: float = 1.0
+var _cast_overclocked: bool = false
+## The scale of the shot last cast, kept (Trophies reads it after the cast: «Код вахты»).
+var _shot_scale: float = 1.0
 ## Where the player was and with how much health, one entry per advance(); the
 ## first entry is the one a rewind returns to.
 var _history_time: PackedFloat64Array = PackedFloat64Array()
@@ -228,34 +299,21 @@ var _history_hp: PackedFloat64Array = PackedFloat64Array()
 var _rage_left: float = 0.0
 
 var _ram_flying: bool = false
-var _ram_left: float = 0.0
-var _ram_start: Vector3 = Vector3.ZERO
-var _ram_from: Vector3 = Vector3.ZERO
-var _ram_direction: Vector3 = Vector3.FORWARD
-## Instance ids of the enemies this flight has already hit.
-var _ram_struck: Array[int] = []
-var _ram_trace: Trace
 
-var _zones: Array[FireZone] = []
+var _marker: MeshInstance3D
 var _traces: Array[Trace] = []
 
-## Enemies burning on after they left a fire zone: instance id ->
-## {enemy, left (seconds), dps, tick (seconds to the next tick)}.
-var _afterburn: Dictionary = {}
 
 var _lunge_flying: bool = false
-var _lunge_left: float = 0.0
-var _lunge_target: Node3D
-var _lunge_start: Vector3 = Vector3.ZERO
-var _lunge_trace: Trace
 
 
 func _ready() -> void:
-	# Registers every key at start, so the debug HUD lists them before the first use.
-	for key: StringName in TUNING:
+	add_to_group(GROUP)
+	for key: StringName in TUNING:  # Every key registered at start: the debug HUD lists them before the first use.
 		_tune(key)
 	for key: StringName in PRESET_TUNING:
 		_preset_tune(key)
+	REACH_CASTS.register()
 	Events.player_died.connect(_on_player_died)
 
 
@@ -265,6 +323,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	advance(delta)
+	_throws_part._show_marker()
 
 
 ## Whose modules these are. `player` needs a Health child; the rest of the
@@ -275,54 +334,79 @@ func setup(controller: DrumController, player: Node3D) -> void:
 		_controller.module_cast.disconnect(cast)
 	if is_instance_valid(_controller) and _controller.skip_locked.is_connected(_on_skip_locked):
 		_controller.skip_locked.disconnect(_on_skip_locked)
-	if is_instance_valid(_controller) and _controller.cursed_cast.is_connected(cast_cursed):
-		_controller.cursed_cast.disconnect(cast_cursed)
+	if is_instance_valid(_controller) and _controller.injected.is_connected(_on_skip_locked):
+		_controller.injected.disconnect(_on_skip_locked)
 	_controller = controller
 	_player = player
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if controller != null:
 		controller.module_cast.connect(cast)
 		controller.skip_locked.connect(_on_skip_locked)
-		controller.cursed_cast.connect(cast_cursed)
+		controller.injected.connect(_on_skip_locked)  # Rules §8яа.3 (task 22): the ampoule's prick holds the hero as Q does.
+		(load("res://drum/slowtime_watch.gd") as GDScript).call(&"watch", self, controller, player)  # §8яо.2 (task 35): warm before its first shot.
 	reset_history()
 
 
-## Performs module `id` now. A module without a target still goes off.
+## Performs module `id` now. A module without a target still goes off; one of
+## an overclocked chamber (DrumController.casting_overclocked, §8яу.3) its damage
+## ×overclock/damage, its metres ×overclock/area, its time ×overclock/duration.
 func cast(id: StringName) -> void:
-	if not _player_alive():
-		return
-	# Task 5 (rules §2а): a module breaks the small things by the hero.
-	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)
+	_cast_overclocked = is_instance_valid(_controller) and _controller.casting_overclocked and not ModuleDb.always_overclocked(id)
+	_cast_scale = next_scale * (OVERCLOCK.scale(&"overclock/damage", id) if _cast_overclocked else 1.0)
+	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if _cast_overclocked else 1.0
+	_shot_scale = _cast_scale
+	next_scale = 1.0
+	if _player_alive():
+		_throws_part.echo(id)  # Task 64.4: where an aimed shot went, a moment (Q has no aim before it).
+		_cast_module(id)
+	_cast_overclocked = false
+	# The scale is the shot's own: its flight's while it flies, its zone's (set as it is laid).
+	if not _ram_flying and not _lunge_flying:
+		_cast_scale = 1.0
+		_cast_reach = 1.0
+
+
+func _cast_module(id: StringName) -> void:
+	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)  # Task 5 (rules §2а): it breaks the small things by him.
+	if REACH_CASTS.cast(self, id): return
 	if _preset_numbers():
 		match id:
 			&"wave":
 				_preset_wave()
 				return
 			&"lunge":
-				_lunge()
+				_flights._lunge()
 				return
 			&"stun":
 				_stun_cone()
 				return
 			&"chain":
+				var count := roundi(_preset_tune(&"module/chain/targets"))
 				_chain_with(
-					roundi(_preset_tune(&"module/chain/targets")), _preset_tune(&"module/chain/damage"),
+					OVERCLOCK.targets(count, id) if _cast_overclocked else count, _preset_tune(&"module/chain/damage"),
 					_preset_tune(&"module/chain/first_range"), _preset_tune(&"module/chain/jump_range"),
 					_preset_tune(&"module/chain/stun")
 				)
 				return
-			&"arson":
-				_arson_zone(
-					_preset_tune(&"module/arson/length"), _preset_tune(&"module/arson/width"),
-					_preset_tune(&"module/arson/sec"), _preset_tune(&"module/arson/tick_damage"),
-					_preset_tune(&"module/arson/tick_sec"), _preset_tune(&"module/arson/afterburn_dps"),
-					_preset_tune(&"module/arson/afterburn_sec")
-				)
+			&"arson":  # Rules §8яб.4 (task 23): a canister on an arc to the aim, its pool there.
+				_throws_part._throw(THROW_CANISTER, _tune(&"mod/canister_flight"))
+				return
+			&"heartburst":  # Rules §8яб.2: «Синтез»'s core thrown to the aim - it draws, then blasts.
+				_throws_part._throw(THROW_CORE, _tune(&"mod/synth_flight"))
+				return
+			&"decoy":  # Rules §8яо.1 (task 34.1): the hero's grey projection at the aim.
+				var at := _throws_part.throw_point()
+				OVERCLOCK.longer(_cast_overclocked, [&"decoy/sec"], func() -> void: Decoy.place(self, _player, at))
+				return
+			&"slowtime":  # Rules §8яо.2 (task 34.2): the world 95 % slower 3 s, he as ever (WorldTime).
+				OVERCLOCK.longer(_cast_overclocked, [&"slowtime/sec", &"slowtime/boss_sec"], func() -> void: (load("res://drum/slowtime.gd") as GDScript).call(&"start", _player))
 				return
 			&"casing":
 				if _player.has_method(&"set_casing"):
-					_player.call(&"set_casing", roundi(_preset_tune(&"module/casing/hits")))
-				_self_ring(id)
+					var hits := roundi(_preset_tune(&"module/casing/hits"))
+					_player.call(&"set_casing", OVERCLOCK.charges(hits, id) if _cast_overclocked else hits)
+				# Rules §8яб.8 with §8яд.5в: steel plates round him, one shattering with each blow taken.
+				ChamberFx.plates(self, _player)
 				return
 	match id:
 		&"wave":
@@ -332,15 +416,14 @@ func cast(id: StringName) -> void:
 				id, _tune(&"mod/heartburst_radius"), _tune(&"mod/heartburst_damage"),
 				_tune(&"mod/heartburst_knockback")
 			)
-			_add_psychosis(_tune(&"mod/heartburst_psychosis"))
 		&"ram":
-			_ram()
+			_flights._ram()
 		&"uppercut":
 			_uppercut()
 		&"chain":
 			_chain()
 		&"arson":
-			_arson()
+			_fire._arson()
 		&"stim":
 			_health.heal(_tune(&"mod/stim_heal"))
 			_self_ring(id)
@@ -358,22 +441,21 @@ func cast(id: StringName) -> void:
 			push_error("ModuleEffects: no effect for module `%s`" % id)
 
 
-## The loop's cursed shot (rules §8в.11): the blast round the hero -
-## everyone within `mod/cursed_radius` hurt and thrown away, damage and push
-## times `power`; its ring violet (the glitch's colour).
-func cast_cursed(power: float) -> void:
-	if not _player_alive():
-		return
-	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)
-	var centre := _flat(_player.global_position)
-	var radius := _tune(&"mod/cursed_radius")
+## Rules §8яб.3 (§8яу.18-19: «Срыв по заказу», «Белый шум»): every enemy on
+## screen struck by a white discharge of the glitch, `damage` tagged `tag` (drum/screen_discharge.gd).
+func discharge_screen(damage: float, tag: StringName) -> void:
+	DISCHARGE.strike(self, damage, tag)
+
+
+## Rules §8яб.3: the enemies a strike may reach that the camera's frame shows
+## (their bodies' middle in its frustum); with no camera, all of them.
+func on_screen() -> Array[Node3D]:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var out: Array[Node3D] = []
 	for enemy in _targets():
-		var offset := _flat(enemy.global_position) - centre
-		if offset.length() > radius:
-			continue
-		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
-		_strike(enemy, _tune(&"mod/cursed_damage") * power, away, _tune(&"mod/cursed_knockback") * power, CURSED_TAG)
-	_ring(centre, radius, Palette.GLITCH, TRACE_SEC, 0.2)
+		if camera == null or camera.is_position_in_frustum(enemy.global_position + Vector3(0.0, ON_SCREEN_HEIGHT, 0.0)):
+			out.append(enemy)
+	return out
 
 
 ## One step of game time.
@@ -387,11 +469,13 @@ func advance(delta: float) -> void:
 		if _rage_left <= 0.0:
 			_end_rage()
 	if _ram_flying:
-		_advance_ram(delta)
+		_flights._advance_ram(delta)
 	if _lunge_flying:
-		_advance_lunge(delta)
-	_advance_zones(delta)
-	_advance_afterburn(delta)
+		_flights._advance_lunge(delta)
+	_fire._advance_zones(delta)
+	_fire._advance_afterburn(delta)
+	_throws_part._advance_throws(delta)
+	_throws_part._advance_cores(delta)
 	for i in range(_traces.size() - 1, -1, -1):
 		var trace := _traces[i]
 		if not is_instance_valid(trace):
@@ -409,14 +493,6 @@ func reset_history() -> void:
 	_history_hp.clear()
 
 
-## Removes the fire still burning (a new room).
-func clear_zones() -> void:
-	for zone in _zones:
-		if is_instance_valid(zone):
-			zone.queue_free()
-	_zones.clear()
-
-
 func is_raging() -> bool:
 	return _rage_left > 0.0
 
@@ -432,16 +508,6 @@ func is_ramming() -> bool:
 ## The lunge's flight is on.
 func is_lunging() -> bool:
 	return _lunge_flying
-
-
-## What the lunge flies to now; null with no target (or no flight).
-func lunge_target() -> Node3D:
-	return _lunge_target if _lunge_flying and is_instance_valid(_lunge_target) else null
-
-
-## Fire zones burning now.
-func zone_count() -> int:
-	return _zones.size()
 
 
 ## Seconds of history a rewind can go back by now (at most `mod/rewind_sec`).
@@ -487,153 +553,10 @@ func _preset_wave() -> void:
 			var scale: float = enemy.call(&"_knockback_scale") if enemy.has_method(&"_knockback_scale") else 1.0
 			knockback = _preset_tune(&"module/wave/brute_knockback") / maxf(scale, 0.01)
 		_strike(enemy, _preset_tune(&"module/wave/damage"), away, knockback, &"wave")
-	_ring(centre, radius, Palette.HERO, TRACE_SEC, 0.2)
-
-
-## The lunge: a flight to the nearest shooter or healer with a clear line (no
-## wall, no pit between), else to the nearest enemy in the cone along the aim,
-## else a blind flight along it; untouchable in the air (Player.launch), it stops
-## at a wall and never over a pit; the blow lands on arrival.
-func _lunge() -> void:
-	_drop_grab()
-	var from := _flat(_player.global_position)
-	var target := lunge_target_from(from, _aim())
-	var direction := _aim()
-	var distance := 0.0
-	if target != null:
-		var offset := _flat(target.global_position) - from
-		if offset.length() >= POINT_BLANK:
-			direction = offset.normalized()
-		var body: float = target.get(&"body_radius") if target.get(&"body_radius") != null else PLAYER_RADIUS
-		distance = maxf(offset.length() - body - PLAYER_RADIUS - LUNGE_GAP, 0.0)
-	else:
-		distance = _clear_run(from, direction, _preset_tune(&"module/lunge/blind_distance"))
-	_lunge_target = target
-	_lunge_start = from
-	_lunge_left = distance / maxf(_preset_tune(&"module/lunge/speed"), 0.1)
-	_lunge_flying = true
-	if is_instance_valid(_lunge_trace):
-		_lunge_trace.queue_free()
-	_lunge_trace = _strip(from, from, PLAYER_RADIUS * 2.0, Palette.HERO, 0.0)
-	if distance > 0.01 and _player.has_method(&"launch"):
-		_player.call(&"launch", direction, distance, _lunge_left)
-	if _lunge_left <= 0.0:
-		_arrive()
-
-
-## Who the lunge from `from` would fly to with the aim `aim`; null: nobody.
-func lunge_target_from(from: Vector3, aim: Vector3) -> Node3D:
-	var best: Node3D = null
-	var best_distance := INF
-	for enemy in _targets():
-		var role: Variant = enemy.get(&"role")
-		if role != ROLE_SHOOTER and role != ROLE_SUPPORT:
-			continue
-		var distance := (_flat(enemy.global_position) - from).length()
-		if distance <= _preset_tune(&"module/lunge/range") and distance < best_distance and clear_line(from, enemy.global_position):
-			best = enemy
-			best_distance = distance
-	if best != null:
-		return best
-	var half := deg_to_rad(_preset_tune(&"module/lunge/cone_deg")) * 0.5
-	for enemy in _targets():
-		var offset := _flat(enemy.global_position) - from
-		var distance := offset.length()
-		if distance > _preset_tune(&"module/lunge/cone_range") or distance >= best_distance:
-			continue
-		if distance >= POINT_BLANK and aim.angle_to(offset / distance) > half:
-			continue
-		if clear_line(from, enemy.global_position):
-			best = enemy
-			best_distance = distance
-	return best
-
-
-## No wall (a `world` body) and no pit between two points on the floor.
-func clear_line(from: Vector3, to: Vector3) -> bool:
-	var a := _flat(from)
-	var b := _flat(to)
-	var query := PhysicsRayQueryParameters3D.create(
-		a + Vector3(0.0, LINE_HEIGHT, 0.0), b + Vector3(0.0, LINE_HEIGHT, 0.0), Layers.WORLD
-	)
-	if not _player.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
-		return false
-	var arena := _arena()
-	if arena == null:
-		return true
-	var length := (b - a).length()
-	var steps := ceili(length / PIT_STEP)
-	for i in range(1, steps):
-		if arena.over_pit(a.lerp(b, float(i) / steps)):
-			return false
-	return true
-
-
-## How far a body flies from `from` along `direction`, `limit` at most, short of
-## a wall or a pit by PIT_MARGIN.
-func _clear_run(from: Vector3, direction: Vector3, limit: float) -> float:
-	var reach := limit
-	var query := PhysicsRayQueryParameters3D.create(
-		from + Vector3(0.0, LINE_HEIGHT, 0.0), from + direction * limit + Vector3(0.0, LINE_HEIGHT, 0.0), Layers.WORLD
-	)
-	var hit := _player.get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		reach = maxf((_flat(hit["position"]) - from).length() - PIT_MARGIN, 0.0)
-	var arena := _arena()
-	if arena == null:
-		return reach
-	var travelled := 0.0
-	while travelled + PIT_STEP <= reach:
-		if arena.over_pit(from + direction * (travelled + PIT_STEP), PIT_MARGIN):
-			return travelled
-		travelled += PIT_STEP
-	return reach
-
-
-func _advance_lunge(delta: float) -> void:
-	_lunge_left -= delta
-	if is_instance_valid(_lunge_trace) and is_instance_valid(_player):
-		_place_strip(_lunge_trace, _lunge_start, _flat(_player.global_position), PLAYER_RADIUS * 2.0)
-	var flying := _lunge_left > 0.0
-	if not flying and is_instance_valid(_player) and _player.has_method(&"is_launching"):
-		var still: Variant = _player.call(&"is_launching")
-		flying = still is bool and still and _lunge_left > -RAM_GRACE_SEC
-	if not flying:
-		_arrive()
-
-
-## The blow of the lunge where it landed: the target (if it is there), and the
-## rest within the splash.
-func _arrive() -> void:
-	_lunge_flying = false
-	if is_instance_valid(_lunge_trace):
-		_lunge_trace.begin(_lunge_trace.mesh, Color(Palette.HERO, TRACE_ALPHA), TRACE_SEC)
-		_traces.append(_lunge_trace)
-	_lunge_trace = null
-	if not _player_alive():
-		return
-	var here := _flat(_player.global_position)
-	# The target may be freed during the flight: checked before it goes into a typed variable.
-	var held: Variant = _lunge_target
-	_lunge_target = null
-	var target: Node3D = held as Node3D if is_instance_valid(held) else null
-	if target != null and _targets().has(target):
-		var body: float = target.get(&"body_radius") if target.get(&"body_radius") != null else PLAYER_RADIUS
-		var offset := _flat(target.global_position) - here
-		if offset.length() <= body + PLAYER_RADIUS + LUNGE_GAP + ARRIVAL_SLACK:
-			_strike(target, _preset_tune(&"module/lunge/damage"), offset.normalized() if offset.length() >= POINT_BLANK else _aim(), 0.0, &"lunge")
-		else:
-			target = null
-	var radius := _preset_tune(&"module/lunge/splash_radius")
-	for enemy in _targets():
-		if enemy == target:
-			continue
-		var offset := _flat(enemy.global_position) - here
-		if offset.length() > radius:
-			continue
-		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
-		_strike(enemy, _preset_tune(&"module/lunge/splash_damage"), away, _preset_tune(&"module/lunge/splash_knockback"), &"lunge")
-	_ring(here, radius, Palette.HERO, TRACE_SEC, 0.4)
+	# Rules §8яд.5в (task 25, the author): no hero's teal in it - a white ring of
+	# its reach, the fist's white flash, the air bent, the floor's dust, chips, cracks.
+	_ring(centre, radius, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
+	ChamberFx.impulse(self, centre, radius)
 
 
 ## The stun: everyone in the cone along the aim is stunned and their attack begun
@@ -655,7 +578,9 @@ func _stun_cone() -> void:
 				continue
 		_strike(enemy, _preset_tune(&"module/stun/damage"), towards, 0.0, &"stun")
 		_stun(enemy, _preset_tune(&"module/stun/seconds"))
-	_sector(centre, aim, reach, half, Palette.HERO)
+	# Rules §8яб.8 with §8яд.5в: broken white arcs of interference running out
+	# along the cone, static over it (no teal).
+	ChamberFx.radio_arcs(self, centre, aim, reach, half)
 
 
 ## Q of steps 2 and 3: the hero is busy with the drum (rules §3а.3).
@@ -671,7 +596,7 @@ func _arena() -> Arena:
 
 
 func _preset_tune(key: StringName) -> float:
-	return Tuning.f(key, PRESET_TUNING[key])
+	return Tuning.f(key, PRESET_TUNING[key]) * ShooterEffects.reach_of(key) * _reach(key)  # §8яс.11: «Дальнобой»'s metres
 
 
 # --- the modules ---------------------------------------------------------------
@@ -688,67 +613,7 @@ func _blast(id: StringName, radius: float, damage: float, knockback: float) -> v
 	_ring(centre, radius, Palette.HERO, TRACE_SEC, 0.2)
 
 
-## A flight along the aim: everyone the player passes within half the lane's
-## width is hurt once and thrown forward and aside.
-func _ram() -> void:
-	_drop_grab()
-	_ram_direction = _aim()
-	_ram_start = _flat(_player.global_position)
-	_ram_from = _ram_start
-	_ram_struck.clear()
-	_ram_left = _tune(&"mod/ram_duration")
-	_ram_flying = true
-	if is_instance_valid(_ram_trace):
-		_ram_trace.queue_free()
-	_ram_trace = _strip(_ram_start, _ram_start, _tune(&"mod/ram_width"), Palette.HERO, 0.0)
-	if _player.has_method(&"launch"):
-		_player.call(&"launch", _ram_direction, _tune(&"mod/ram_distance"), _ram_left)
-	else:
-		push_warning("ModuleEffects: the player has no launch(), the ram stays in place")
-	_sweep_ram()
-
-
-func _advance_ram(delta: float) -> void:
-	_ram_left -= delta
-	_sweep_ram()
-	var flying := _ram_left > 0.0
-	if not flying and is_instance_valid(_player) and _player.has_method(&"is_launching"):
-		var still: Variant = _player.call(&"is_launching")
-		flying = still is bool and still and _ram_left > -RAM_GRACE_SEC
-	if flying:
-		return
-	_ram_flying = false
-	if is_instance_valid(_ram_trace):
-		# The lane stays for a moment after the flight, then fades like any trace.
-		_ram_trace.begin(_ram_trace.mesh, Color(Palette.HERO, TRACE_ALPHA), TRACE_SEC)
-		_traces.append(_ram_trace)
-	_ram_trace = null
-
-
-## Hits whoever stands by the stretch the player covered since the last sweep.
-func _sweep_ram() -> void:
-	if not is_instance_valid(_player):
-		_ram_flying = false
-		return
-	var here := _flat(_player.global_position)
-	var half_width := _tune(&"mod/ram_width") * 0.5
-	for enemy in _targets():
-		var id := enemy.get_instance_id()
-		if _ram_struck.has(id):
-			continue
-		var at := _flat(enemy.global_position)
-		var nearest := Geometry3D.get_closest_point_to_segment(at, _ram_from, here)
-		var aside := at - nearest
-		if aside.length() > half_width:
-			continue
-		_ram_struck.append(id)
-		var push := _ram_direction
-		if aside.length() >= POINT_BLANK:
-			push = (aside.normalized() + _ram_direction).normalized()
-		_strike(enemy, _tune(&"mod/ram_damage"), push, _tune(&"mod/ram_knockback"), &"ram")
-	_ram_from = here
-	if is_instance_valid(_ram_trace):
-		_place_strip(_ram_trace, _ram_start, here, _tune(&"mod/ram_width"))
+# --- the throws (rules §8яб, task 23) --------------------------------------------
 
 
 ## Everyone in the arc before the aim is hurt and left helpless.
@@ -786,7 +651,8 @@ func _chain_with(targets: int, damage: float, first_range: float, jump_range: fl
 	var from := _flat(_player.global_position)
 	var reach := first_range
 	var left := maxi(targets, 0)
-	var candidates := _targets()
+	# Rules §8ц.3: grounded ones - the discharge never jumps to them.
+	var candidates := _targets().filter(func(enemy: Node3D) -> bool: return not HouseGuard.against(enemy, &"chain"))
 	var color := Palette.HERO
 	while left > 0:
 		var next: Node3D = null
@@ -801,7 +667,11 @@ func _chain_with(targets: int, damage: float, first_range: float, jump_range: fl
 		candidates.erase(next)
 		var to := _flat(next.global_position)
 		var along := (to - from).normalized() if best >= POINT_BLANK else _aim()
-		_bolt(from, to, color)
+		if _preset_numbers():
+			# Rules §8яб.8 with §8яд.5в: white branching lightning, sparks where it strikes.
+			ChamberFx.discharge(self, from, to, CHAIN_TRACE_SEC + 0.1, BOLT_HEIGHT)
+		else:
+			_bolt(from, to, color)
 		_strike(next, damage, along, 0.0, &"chain")
 		_stun(next, stun)
 		from = to
@@ -809,124 +679,10 @@ func _chain_with(targets: int, damage: float, first_range: float, jump_range: fl
 		left -= 1
 	if left == maxi(targets, 0):
 		# Nobody in reach: the discharge is still seen.
-		_self_ring(&"chain")
-
-
-## A strip of fire before the player that burns enemies standing on it.
-func _arson() -> void:
-	_arson_zone(
-		_tune(&"mod/arson_length"), _tune(&"mod/arson_width"), _tune(&"mod/arson_sec"),
-		_tune(&"mod/arson_tick_damage"), _tune(&"mod/arson_tick_sec"), 0.0, 0.0
-	)
-
-
-## The arson with its numbers; with `afterburn_sec` one burnt by it burns on
-## `afterburn_dps` after he leaves the strip (rules §3а).
-func _arson_zone(length: float, width: float, life: float, tick_damage: float, tick_sec: float,
-		afterburn_dps: float, afterburn_sec: float) -> void:
-	var zone := FireZone.new()
-	zone.name = "FireZone"
-	zone.origin = _flat(_player.global_position)
-	zone.direction = _aim()
-	zone.length = length
-	zone.width = width
-	zone.life = life
-	zone.tick_sec = maxf(tick_sec, 0.01)
-	zone.tick_damage = tick_damage
-	zone.afterburn_dps = afterburn_dps
-	zone.afterburn_sec = afterburn_sec
-	zone.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var box := BoxMesh.new()
-	box.size = Vector3(zone.width, 0.04, zone.length)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(Palette.ORANGE, ZONE_ALPHA)
-	zone.material = material
-	var floor_mark := MeshInstance3D.new()
-	floor_mark.name = "Floor"
-	floor_mark.mesh = box
-	floor_mark.material_override = material
-	floor_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	floor_mark.position = Vector3(0.0, 0.0, -zone.length * 0.5)
-	zone.add_child(floor_mark)
-	add_child(zone)
-	zone.global_transform = Transform3D(
-		Basis.looking_at(zone.direction, Vector3.UP), zone.origin + Vector3(0.0, TRACE_HEIGHT, 0.0)
-	)
-	_zones.append(zone)
-	# The first tick lands with the cast.
-	_burn_due(zone)
-
-
-func _advance_zones(delta: float) -> void:
-	for i in range(_zones.size() - 1, -1, -1):
-		var zone := _zones[i]
-		if not is_instance_valid(zone):
-			_zones.remove_at(i)
-			continue
-		zone.age += delta
-		_burn_due(zone)
-		var left := zone.life - zone.age
-		if left <= 0.000001:
-			_zones.remove_at(i)
-			zone.queue_free()
-		elif left < ZONE_FADE_SEC:
-			zone.material.albedo_color.a = ZONE_ALPHA * left / ZONE_FADE_SEC
-
-
-## Every tick that has come due by the zone's age: at 0, then every `tick_sec`
-## while the zone lives.
-func _burn_due(zone: FireZone) -> void:
-	while zone.next_tick_at <= zone.age + 0.000001 and zone.next_tick_at < zone.life - 0.000001:
-		zone.next_tick_at += zone.tick_sec
-		zone.ticks += 1
-		for enemy in _targets():
-			if zone.covers(enemy.global_position):
-				_strike(enemy, zone.tick_damage, Vector3.ZERO, 0.0, &"arson")
-				if zone.afterburn_sec > 0.0:
-					_afterburn[enemy.get_instance_id()] = {
-						"enemy": enemy, "left": zone.afterburn_sec, "dps": zone.afterburn_dps, "tick": zone.tick_sec,
-					}
-
-
-## Burning on after the fire (rules §3а): off the strips, `dps` in ticks of the
-## zone's, until the time is out; back on a strip, the zone burns it instead.
-func _advance_afterburn(delta: float) -> void:
-	for id: int in _afterburn.keys():
-		var burn: Dictionary = _afterburn[id]
-		# Freed (killed and gone) since it was set alight: a typed variable must not
-		# take it, nor a typed array be asked about it (Q-10); the entry just goes.
-		var held: Variant = burn["enemy"]
-		if not is_instance_valid(held) or not _targets().has(held):
-			_afterburn.erase(id)
-			continue
-		var enemy := held as Node3D
-		var in_fire := false
-		for zone in _zones:
-			if is_instance_valid(zone) and zone.covers(enemy.global_position):
-				in_fire = true
-				break
-		if in_fire:
-			continue
-		var tick := maxf(_tune(&"mod/arson_tick_sec"), 0.01)
-		burn["acc"] = float(burn.get("acc", 0.0)) + minf(delta, burn["left"])
-		burn["left"] = float(burn["left"]) - delta
-		while burn["acc"] >= tick - 0.000001:
-			burn["acc"] -= tick
-			_strike(enemy, float(burn["dps"]) * tick, Vector3.ZERO, 0.0, &"arson")
-		if burn["left"] <= 0.000001:
-			_afterburn.erase(id)
-
-
-## Enemies burning on after the fire now.
-func afterburn_count() -> int:
-	return _afterburn.size()
-
-
-## True while `enemy` burns on after the fire.
-func is_afterburning(enemy: Node3D) -> bool:
-	return enemy != null and _afterburn.has(enemy.get_instance_id())
+		if _preset_numbers():
+			_ring(_flat(_player.global_position), SELF_RING_RADIUS, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
+		else:
+			_self_ring(&"chain")
 
 
 ## Doubles the fists for a while; a second cast starts the time over.
@@ -1006,17 +762,51 @@ func _targets() -> Array[Node3D]:
 	return out
 
 
+## The strength of the shot last cast (§8щ.3: 2 for «Встречный план»'s full plan).
+func cast_scale() -> float:
+	return _cast_scale
+
+
+## The scale of the last shot, kept past its cast (Trophies: «Код вахты»'s residents strike with it).
+func shot_scale() -> float:
+	return _shot_scale
+
+
+## The enemies a module may strike now (alive, past their spawn).
+func targets() -> Array[Node3D]:
+	return _targets()
+
+
+## A blow as a module's for the drum's other parts (the dash's trail): the house's guard, the hero's damage.
+func strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
+	return _strike(enemy, amount, direction, knockback, tag)
+
+
 ## One hit of the module `tag`. True when damage went through.
 func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
 	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox
 	if hurtbox == null:
 		return false
+	amount *= _cast_scale * ShooterEffects.damage_scale(tag)  # §8яс.11: «Накал Корчатова», the shop's
+	# Rules §8ц.3 (task 21): the house's guard against this module.
+	if HouseGuard.against(enemy, tag):
+		match tag:
+			&"chain", &"arson":
+				return false
+			&"lunge":
+				amount *= HouseGuard.HALF
+				knockback = 0.0
+			&"heartburst":
+				amount *= HouseGuard.HALF
 	return hurtbox.take_hit(PlayerDamage.hit(amount, HitInfo.KIND_DRUM, _player, direction, knockback, tag))
 
 
 func _stun(enemy: Node3D, seconds: float) -> void:
 	var health := enemy.get_node_or_null(^"Health") as Health
 	if health == null or health.is_dead() or not enemy.has_method(&"stun"):
+		return
+	# Rules §8ц.3: screened implants - the stun's never; grounded - the chain's never.
+	if HouseGuard.against(enemy, &"stun") or HouseGuard.against(enemy, &"chain"):
 		return
 	enemy.call(&"stun", seconds)
 
@@ -1045,7 +835,12 @@ func _aim() -> Vector3:
 
 
 func _tune(key: StringName) -> float:
-	return Tuning.f(key, TUNING[key])
+	return Tuning.f(key, TUNING[key]) * ShooterEffects.reach_of(key) * _reach(key)  # §8яс.11: «Дальнобой»'s metres
+
+
+## §8яу.3: an overclocked cast's metres (the reach keys «Дальнобой» lengthens) ×overclock/area.
+func _reach(key: StringName) -> float:
+	return _cast_reach if ShooterEffects.REACH_KEYS.has(key) else 1.0
 
 
 static func _flat(point: Vector3) -> Vector3:
@@ -1097,7 +892,7 @@ func _strip(from: Vector3, to: Vector3, width: float, color: Color, seconds: flo
 func _place_strip(trace: Trace, from: Vector3, to: Vector3, width: float) -> void:
 	var along := to - from
 	var length := maxf(along.length(), 0.05)
-	var direction := along.normalized() if along.length() >= POINT_BLANK else _ram_direction
+	var direction := along.normalized() if along.length() >= POINT_BLANK else _flights._ram_direction
 	var basis := Basis.looking_at(direction, Vector3.UP).scaled_local(Vector3(width, 1.0, length))
 	trace.global_transform = Transform3D(basis, (from + to) * 0.5 + Vector3(0.0, TRACE_HEIGHT, 0.0))
 
@@ -1134,3 +929,146 @@ func _sector(centre: Vector3, aim: Vector3, reach: float, half_arc: float, color
 
 func _on_player_died(_hit: HitInfo) -> void:
 	_end_rage()
+
+
+## Rules §8яд section 2 with §8яд.5в (task 25): «Синтез»'s point and time from
+## its throw - a thin white circle of its blast's radius on the floor at the
+## landing, and over the core's spot a thin white ring emptying till the blast
+## (the flight and the pull, `total`). Its own clock; gone at the blast (or
+## freed with the core by ModuleEffects).
+class SynthTimer:
+	extends Node3D
+
+	const RING_RADIUS := 0.7
+	const WIDTH := 0.04
+	const HEIGHT := 0.06
+	const SEGMENTS := 48
+
+	var total: float = 1.0
+	var left: float = 1.0
+	var _circle: MeshInstance3D
+	var _arc: MeshInstance3D
+	var _arc_mesh: ImmediateMesh
+
+	static func make(at: Vector3, radius: float, seconds: float) -> SynthTimer:
+		var timer := SynthTimer.new()
+		timer.name = "SynthTimer"
+		timer.top_level = true
+		timer.total = maxf(seconds, 0.05)
+		timer.left = timer.total
+		timer.position = Vector3(at.x, HEIGHT, at.z)
+		timer._build(radius)
+		return timer
+
+	## The share of its time left (tests): 1 at the throw, 0 at the blast.
+	func share() -> float:
+		return clampf(left / total, 0.0, 1.0)
+
+	func circle_radius() -> float:
+		return _circle.scale.x if _circle != null else 0.0
+
+	func _build(radius: float) -> void:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Color(ChamberFx.FLASH_WHITE, 0.7)
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_circle = MeshInstance3D.new()
+		_circle.name = "BlastCircle"
+		var torus := TorusMesh.new()
+		torus.inner_radius = 1.0 - WIDTH / maxf(radius, 0.1)
+		torus.outer_radius = 1.0
+		torus.rings = 64
+		torus.ring_segments = 4
+		_circle.mesh = torus
+		_circle.material_override = material
+		_circle.scale = Vector3(radius, 0.05, radius)
+		_circle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_circle)
+		_arc_mesh = ImmediateMesh.new()
+		_arc = MeshInstance3D.new()
+		_arc.name = "TimerArc"
+		_arc.mesh = _arc_mesh
+		_arc.material_override = material
+		_arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_arc)
+		_draw_arc()
+
+	func _process(delta: float) -> void:
+		left -= delta
+		if left <= 0.0:
+			queue_free()
+			return
+		_draw_arc()
+
+	## The ring left: a flat strip round the core's spot, from 12 o'clock on.
+	func _draw_arc() -> void:
+		_arc_mesh.clear_surfaces()
+		var count := maxi(roundi(SEGMENTS * share()), 1)
+		_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for step in count + 1:
+			var angle := -PI * 0.5 + TAU * share() * float(step) / float(count)
+			var along := Vector3(cos(angle), 0.0, sin(angle))
+			_arc_mesh.surface_add_vertex(along * (RING_RADIUS - WIDTH * 2.0))
+			_arc_mesh.surface_add_vertex(along * (RING_RADIUS + WIDTH * 2.0))
+		_arc_mesh.surface_end()
+
+
+## Rules §8яб.6 with the critic's §8яб.7а: where a throw lands (module_throws.gd).
+func throw_point() -> Vector3:
+	return _throws_part.throw_point()
+
+
+## §8яб.2: whether a core draws `enemy`.
+static func drawn(enemy: Node) -> bool:
+	return THROWS.drawn(enemy)
+
+
+## The cores drawing now (tests).
+func cores() -> int:
+	return _throws_part.cores()
+
+
+## True while the outline says «ПОМЕХИ» (a fixer's field; tests).
+func is_marker_jammed() -> bool:
+	return _throws_part.is_marker_jammed()
+
+
+## True while the landing's outline shows (tests).
+func is_marker_shown() -> bool:
+	return _throws_part.is_marker_shown()
+
+
+## Where the outline stands (tests).
+func marker_point() -> Vector3:
+	return _throws_part.marker_point()
+
+
+## Who the lunge from `from` would fly to with the aim `aim`; null: nobody.
+func lunge_target_from(from: Vector3, aim: Vector3) -> Node3D:
+	return _flights.lunge_target_from(from, aim)
+
+
+## No wall (a `world` body) and no pit between two points on the floor.
+func clear_line(from: Vector3, to: Vector3) -> bool:
+	return _flights.clear_line(from, to)
+
+
+## True while `enemy` burns on after the fire.
+func is_afterburning(enemy: Node3D) -> bool:
+	return _fire.is_afterburning(enemy)
+
+
+## Fire zones burning now.
+func zone_count() -> int:
+	return _fire.zone_count()
+
+
+## Removes the fire still burning (a new room).
+func clear_zones() -> void:
+	_fire.clear_zones()
+
+
+## Enemies burning on after the fire now.
+func afterburn_count() -> int:
+	return _fire.afterburn_count()

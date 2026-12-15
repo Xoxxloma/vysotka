@@ -14,7 +14,7 @@
 ##     glow in the environment.
 ##
 ## The code (game-developer2): NeonLook (sign, poster, beacon, beacons; AMBER, COLD),
-## NeonGlow (glitches(), is_violet(), advance(delta, level)), nodes NeonSign*,
+## NeonGlow (glitches(), is_glitched(), advance(delta, level)), nodes NeonSign*,
 ## NeonPoster*, Beacon*, the light WallLight; decor "sign" {text, at, yaw}, "poster".
 ##
 ## Task 13b (§8е, D-049; R-76, 5722f1c): the author turned the old neon down - the
@@ -27,10 +27,6 @@ extends "res://tests/qa/qa_base.gd"
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 
 
-## A NOTE: the test of §8г is replaced by §8е and R-76 (the rules in HEAD since 5722f1c).
-func _replaced(what: String) -> bool:
-	pending("§8г %s - replaced by §8е and R-76: the old signs, posters and screens are gone (test_qa_board13)" % what)
-	return true
 const FLATS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t"]
 const VENTS: Array[StringName] = [&"vent_ducts", &"vent_box", &"tech_floor"]
 ## The glowing kits of a wall: the Housekeeper's screens, a neon tube, the cables.
@@ -123,28 +119,6 @@ func _neon() -> Dictionary:
 	return out
 
 
-## 18: 3-5 glowing things on the walls of each fighting room of the flats; the vents
-## with no signs, posters or the flats' screens (the terminal on the tech floor, by its
-## pumps, R-59), 2-3 of cables, indicators and the eye.
-func test_three_to_five_glowing_things_on_the_walls() -> bool:
-	if _replaced("18: the count by the decor"):
-		return true
-	await start_main(12301)
-	for row: Array in _layouts(FLATS):
-		var count := _wall_sources(row[2])
-		check(count >= 3 and count <= 5, "§8g.18 %s: 3-5 glowing things on its walls: %d" % [_label(row), count])
-	for row: Array in _layouts(VENTS):
-		var layout: RoomLayout = row[2]
-		for item: Dictionary in layout.decor:
-			var kind := String(item.get("kind", ""))
-			check(kind != "sign" and kind != "poster", "R-58 %s: no sign, no poster: %s" % [_label(row), item])
-			if row[0] != &"tech_floor":
-				check(not SCREENS.has(String(item.get("kit", ""))), "R-58/R-59 %s: no screen of the flats: %s" % [_label(row), item.get("kit", "")])
-		var lights := layout.decor.filter(func(item: Dictionary) -> bool:
-			return ["wall_cables", "upravdom_eye", "electrical"].has(String(item.get("kit", ""))))
-		check(lights.size() >= 2 and lights.size() <= 3, "R-58/R-62 %s: 2-3 dim sources (cables, indicators, the eye): %d" % [_label(row), lights.size()])
-	await finish()
-	return true
 
 
 ## 19: the colours - beacons red, the cables' LEDs amber; teal and violet nowhere (no
@@ -230,63 +204,11 @@ func test_the_walls_lit_the_floor_not_a_beacon_by_each_hazard() -> bool:
 	return true
 
 
-## 19: «ВЫХОДА НЕТ» over no door (1.5 m off every door along the wall).
-func test_no_way_out_is_over_no_door() -> bool:
-	if _replaced("19: «ВЫХОДА НЕТ» by the decor"):
-		return true
-	await start_main(12304)
-	var signs := 0
-	for row: Array in _layouts(FLATS):
-		var layout: RoomLayout = row[2]
-		for item: Dictionary in layout.decor:
-			if String(item.get("kind", "")) != "sign":
-				continue
-			signs += 1
-			check(["КУХНЯ", "ПРАЧЕЧНАЯ", "ЭТАЖ 3", "ВЫХОДА НЕТ"].has(String(item.get("text", ""))), "§8g.18 %s: a sign of the rules: %s" % [_label(row), item.get("text", "")])
-			if String(item.get("text", "")) == "ВЫХОДА НЕТ":
-				for door: Vector2 in layout.doors:
-					check((item["at"] as Vector2).distance_to(door) >= 1.5, "§8g.19 %s: «ВЫХОДА НЕТ» not over the door at %s" % [_label(row), door])
-	check(signs > 0, "control: signs seen: %d" % signs)
-	await finish()
-	return true
 
 
-## 19: on psychosis 40+ some of the signs and posters ripple violet (not all); below
-## 40 none. The psychosis of the loop (preset 7) set, the neon left to live 10 s in
-## each room of the flats with signs.
-func test_psychosis_40_ripples_some_violet() -> bool:
-	if _replaced("19: 40+ by the signs and posters (§8д.18 for the holograms; the boards)"):
-		return true
-	for total: float in [30.0, 45.0, 75.0]:
-		var glows := 0
-		var violet := 0
-		for id: StringName in [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2"]:
-			await start_main(12305, {&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
-			await stage()
-			arena.build(RoomTemplates.make(id, false))
-			await physics_frames(2)
-			drum.call(&"set_psychosis_total", total)
-			var neon := _neon()
-			var nodes: Array = neon["signs"] + neon["posters"]
-			var ever: Dictionary = {}
-			for t in 600:
-				await physics_frames(1)
-				for node: Node in nodes:
-					if is_instance_valid(node) and bool(node.call(&"is_violet")):
-						ever[node] = true
-			glows += nodes.size()
-			violet += ever.size()
-			await finish()
-		check(glows >= 3, "control: signs and posters seen: %d" % glows)
-		if total < 40.0:
-			check_eq(violet, 0, "§8g.19 psychosis %.0f: nothing ripples violet" % total)
-		else:
-			check(violet > 0 and violet < glows, "§8g.19 psychosis %.0f: some ripple violet, not all: %d of %d" % [total, violet, glows])
-	return true
-
-
-## True while a violet overlay lies over a mesh of the node: a shader's colour
-## parameter or a material's albedo or emission of the violet signal.
+## True while the glitch's overlay lies over a mesh of the node: a shader's colour
+## parameter or a material's albedo or emission the glitch's (task 57: its static's
+## white, Palette.GLITCH; was the violet signal).
 static func _rippling(node: Node) -> bool:
 	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
 	if node is MeshInstance3D:
@@ -302,55 +224,11 @@ static func _rippling(node: Node) -> bool:
 				var value: Variant = (overlay as ShaderMaterial).get_shader_parameter(uniform["name"])
 				if value is Color:
 					colors.append(value)
-		if colors.any(func(c: Color) -> bool: return COLORS.signal_of(c) == COLORS.VIOLET):
+		if colors.any(func(c: Color) -> bool: return Color(c, 1.0).is_equal_approx(Palette.GLITCH)):
 			return true
 	return false
 
 
-## Art bible §2: «во время сбоя у героя мониторы комнаты на мгновение идут фиолетовой
-## рябью» - every screen of the Housekeeper in the room (terminal, notice) at a glitch
-## fired through F; none before it; each its own look again within 1 s.
-func test_the_heros_glitch_ripples_the_rooms_screens_for_a_moment() -> bool:
-	if _replaced("art bible §2: the screens at the hero's glitch (the boards now)"):
-		return true
-	for id: StringName in [&"kitchen_v2", &"corridor_l", &"gallery_v2"]:
-		await start_main(12307, {&"drum/mode": 1.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
-		no_hit_stop()
-		await stage()
-		arena.build(RoomTemplates.make(id, false))
-		await physics_frames(2)
-		var screens: Array = _neon()["screens"]
-		check(not screens.is_empty(), "control: %s has screens of the Housekeeper" % id)
-		for node: Node in screens:
-			check(not _rippling(node), "art bible §2, %s: %s not violet before the glitch" % [id, node.name])
-		# The drum fires in a fight only: a creep in the room.
-		var open: Vector2 = arena.nav.nearest_open(Vector2.ZERO)
-		place_player(Vector3(open.x, 0.0, open.y))
-		aim(Vector3.RIGHT)
-		spawn(&"creep", Vector3(open.x + 4.0, 0.0, open.y))
-		await physics_frames(2)
-		# A shot that is no glitch (the stimulator at full health): the screens stay.
-		drum.drum.hammer = 4
-		await tap(&"drum_fire")
-		await physics_frames(2)
-		check(not fired.is_empty() and fired[fired.size() - 1].get("outcome", &"") != Drum.OUT_GLITCH, "control: %s: a module shot" % id)
-		for node: Node in screens:
-			check(not _rippling(node), "art bible §2, %s: %s not violet at a shot that is no glitch" % [id, node.name])
-		drum.advance(drum.cooldown_left() + 0.001)
-		drum.drum.load_glitch()
-		drum.drum.hammer = Drum.BLACK
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		await tap(&"drum_fire")
-		await physics_frames(2)
-		check(not drum.drum.glitch_loaded, "control: %s: the glitch fired" % id)
-		for node: Node in screens:
-			check(_rippling(node), "art bible §2, %s: at the hero's glitch %s ripples violet" % [id, node.name])
-		await game_seconds(1.0)
-		for node: Node in screens:
-			check(is_instance_valid(node) and not _rippling(node), "art bible §2, %s: %s its own look again within 1 s (a moment)" % [id, node.name])
-		await finish()
-	return true
 
 
 ## The middle of what a node shows: the centre of its meshes' world boxes.
@@ -367,47 +245,6 @@ static func _middle_of(node: Node) -> Vector3:
 	return (node as Node3D).global_position if first else box.get_center()
 
 
-## 19 (R-64, a2a6370): each sign and poster is seen from the game camera - its face to
-## it, the ray from the camera to its middle meets no block or prop - in every fighting
-## room of the flats and corridors, plain and mirrored. The camera as it stands with the
-## hero on the room's open middle. A face (+Z of NeonSign*, NeonPoster*) seen at less
-## than 6° (cos 0.1) is edge-on, not seen.
-func test_each_sign_and_poster_seen_from_the_camera() -> bool:
-	if _replaced("19 (R-64): the signs and posters seen from the camera"):
-		return true
-	var seen := 0
-	for row: Array in _layouts(FLATS):
-		await start_main(12308, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})
-		no_hit_stop()
-		await stage()
-		arena.build(row[2])
-		await physics_frames(2)
-		var open: Vector2 = arena.nav.nearest_open(Vector2.ZERO)
-		place_player(Vector3(open.x, 0.0, open.y))
-		await game_seconds(1.5)
-		var camera := tree.root.get_camera_3d()
-		check(camera != null, "control: the game camera")
-		if camera == null:
-			await finish()
-			continue
-		var eye := camera.global_position
-		var space := player.get_world_3d().direct_space_state
-		var neon := _neon()
-		for node: Node in neon["signs"] + neon["posters"]:
-			var middle := _middle_of(node)
-			var face := (node as Node3D).global_basis.z.normalized()
-			var to_eye := (eye - middle).normalized()
-			check(face.dot(to_eye) > 0.1, "§8g.19 (R-64) %s: %s at %s turned to the camera: cos %.2f" % [_label(row), node.name, middle, face.dot(to_eye)])
-			var query := PhysicsRayQueryParameters3D.create(middle + face * 0.1, eye, Layers.WORLD)
-			query.collide_with_areas = false
-			# A sign sunk in a wall or a block is hidden too.
-			query.hit_from_inside = true
-			var hit := space.intersect_ray(query)
-			check(hit.is_empty(), "§8g.19 (R-64) %s: %s at %s - the camera's ray meets %s at %s" % [_label(row), node.name, middle, (hit.get("collider") as Node).name if not hit.is_empty() and hit.get("collider") is Node else "", hit.get("position", Vector3.ZERO)])
-			seen += 1
-		await finish()
-	check(seen >= 12, "control: signs and posters looked at: %d" % seen)
-	return true
 
 
 ## 19: glow is on in the environment.

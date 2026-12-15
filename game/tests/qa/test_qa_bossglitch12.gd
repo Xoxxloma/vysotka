@@ -62,7 +62,7 @@ func _noise(look: BossLook) -> float:
 			continue
 		var color: Variant = overlay.get_shader_parameter(&"color")
 		var strength := float(overlay.get_shader_parameter(&"strength")) if overlay.get_shader_parameter(&"strength") != null else 0.0
-		if color is Color and COLORS.signal_of(color) == COLORS.VIOLET:
+		if color is Color and (color as Color).is_equal_approx(Palette.GLITCH):
 			strongest = maxf(strongest, strength)
 	return strongest
 
@@ -199,8 +199,7 @@ func _check_glitch(seen: Dictionary, span: float, label: String) -> void:
 	check((seen["clips"] as Array).size() <= 1, "§8g.17 %s: one pose, the one the change caught her in: %s" % [label, seen["clips"]])
 	# 4557348: caught standing, the video hangs in her persona's walk, not her stance
 	# (no jerk is seen in a stance) - from game-developer's line on.
-	if code_holds("const STUTTER_WALK_AT :="):
-		check((seen["clips"] as Array).all(func(c: String) -> bool: return not c.to_lower().contains("idle")), "§8g.17 %s: the video hangs in a clip that moves, not her stance: %s" % [label, seen["clips"]])
+	check((seen["clips"] as Array).all(func(c: String) -> bool: return not c.to_lower().contains("idle")), "§8g.17 %s: the video hangs in a clip that moves, not her stance: %s" % [label, seen["clips"]])
 	if seconds.size() >= 6:
 		# Back and forth in pieces of 2-3 frames: the pose's second changes every 2-3 ticks
 		# and goes both ways, within a few tenths of a second.
@@ -228,11 +227,10 @@ func _check_glitch(seen: Dictionary, span: float, label: String) -> void:
 		# clip was once not drawn while the clip's second was right; on 1c15079 her
 		# thigh moved at 0 of 32 jerks - CharacterVisual.hold_pose's blend never ended
 		# on the pause). Checked from game-developer's fix of it on (`func is_settling(`).
-		if code_holds("func is_settling("):
-			_check_drawn(seen, label)
+		_check_drawn(seen, label)
 	# The reboot: the stutter ends 1.4/1.75 of the way in (1.4 s in phase 1).
 	check_near(float(seen["stutter_end"]), span * 1.4 / 1.75, "§8g.17 %s: the reboot at 1.4 of 1.75" % label, 3.0 * TICK)
-	check(float(seen["noise_in"]) > 0.2, "§8g.17 %s: violet noise on her body: %.2f" % [label, seen["noise_in"]])
+	check(float(seen["noise_in"]) > 0.2, "§8g.17 %s: the glitch's static on her body: %.2f" % [label, seen["noise_in"]])
 	check(float(seen["noise_after"]) >= 0.0 and float(seen["noise_after"]) < 0.05, "§8g.17 %s: the noise gone after (-1: the next switch came at once): %.2f" % [label, seen["noise_after"]])
 
 
@@ -281,7 +279,9 @@ func test_the_change_is_a_glitch_in_every_phase() -> bool:
 ## pieces of 2-3 frames - not stand still while the steps back stop at the clip's
 ## second 0.
 func test_caught_at_her_clips_start_she_jerks_all_the_same() -> bool:
-	var look := await _setup(12803, {&"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0})
+	# Her own moves off (boss/own_moves 0, 44.3 c8e7c285: it was boss/cook/speed 0, and her combos' steps and
+	# blows now break the stutter off): she stands in her pause, her clip caught at its start.
+	var look := await _setup(12803, {&"boss/switch_sec_1": 1000.0, &"boss/own_moves": 0.0})
 	if look == null:
 		check(false, "control: her look")
 		await finish()

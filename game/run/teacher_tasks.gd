@@ -8,22 +8,30 @@
 ## tasks, lore); a node of it in a run (RunDirector's) counts the active tasks
 ## and does what the perks taken in the run do:
 ##   - «Отличник»: a shot that broke a brute's armour charges the drum at once;
-##   - «Конспект»: after the cursed shot the enemies within its blast walk
-##     `perk/teacher/konspekt_slow` as fast for `perk/teacher/konspekt_sec`;
-##   - «Шпаргалка»: an enemy the hero sent into the room's danger or a pit (as
-##     «Утилизатор» counts it) gives a charge of the dash back;
-##   - «Дежурный»: the first `perk/teacher/dezhurny_sec` of every fighting room
-##     the damage taken times 1 − `perk/teacher/dezhurny_cut`;
+##   - «Конспект» (§8яу.23): after an overclocked chamber's shot the enemies
+##     within `perk/teacher/notes_radius` walk `perk/teacher/konspekt_slow` as
+##     fast for `perk/teacher/konspekt_sec`;
+##   - «Техника безопасности» (`shpargalka`; task 53: «Шпаргалка» renamed, the
+##     author's word): an enemy the hero sent into the room's danger or a pit
+##     (as «Утилизатор» counts it) gives a charge of the dash back;
+##   - «Разминка» (`dezhurny`; task 53: «Дежурный» renamed): the first
+##     `perk/teacher/dezhurny_sec` of every fighting room the damage taken times
+##     1 − `perk/teacher/dezhurny_cut`;
 ##   - «Перемена»: the swap in a rest room is RunDirector's (swap_upgrade).
-## §8л-tasks
+## §8л-tasks. Rules §8яу.23 (task 50): no cursed chamber - the lesson «Выстрели
+## перепрошитой каморой», «Поставь перепрошитый модуль» for «Дойди до порога
+## психоза 40», the test «Зачисти три комнаты подряд на психозе 60+»; their ids
+## as they were, so what a save holds done stays done.
 class_name TeacherTasks
 extends Node
 
 const LESSON_ARMOR := &"lesson_armor"
+## §8яу.23: «Выстрели перепрошитой каморой», «Поставь перепрошитый модуль» (their old ids).
 const LESSON_CURSED := &"lesson_cursed"
 const LESSON_PSY40 := &"lesson_psy40"
 const DRILL_HAZARDS := &"drill_hazards"
 const DRILL_VENT := &"drill_vent"
+## §8яу.23: «Зачисти три комнаты подряд на психозе 60+» (its old id, of 70+).
 const TEST_BOSS70 := &"test_boss70"
 
 const OTLICHNIK := &"otlichnik"
@@ -39,18 +47,18 @@ const TEST := "контрольная"
 ## The tasks of pages 1-2 in order (§8л.12): {id, page, kind, text, perk}.
 const TASKS: Array[Dictionary] = [
 	{"id": LESSON_ARMOR, "page": 1, "kind": LESSON, "text": "Пробей броню громилы выстрелом барабана", "perk": OTLICHNIK},
-	{"id": LESSON_CURSED, "page": 1, "kind": LESSON, "text": "Выстрели проклятой каморой", "perk": KONSPEKT},
-	{"id": LESSON_PSY40, "page": 1, "kind": LESSON, "text": "Дойди до порога психоза 40", "perk": &""},
+	{"id": LESSON_CURSED, "page": 1, "kind": LESSON, "text": "Выстрели перепрошитой каморой", "perk": KONSPEKT},
+	{"id": LESSON_PSY40, "page": 1, "kind": LESSON, "text": "Поставь перепрошитый модуль", "perk": &""},
 	{"id": DRILL_HAZARDS, "page": 2, "kind": DRILL, "text": "Отбрось трёх врагов в опасность за одну комнату", "perk": SHPARGALKA},
 	{"id": DRILL_VENT, "page": 2, "kind": DRILL, "text": "Пройди вентиляцию без урона", "perk": DEZHURNY},
-	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "text": "Дойди до босса с психозом 70+", "perk": PEREMENA},
+	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "text": "Зачисти три комнаты подряд на психозе 60+", "perk": PEREMENA},
 ]
 ## The perks (working names, §8л.13): title and the line of its card.
 const PERKS: Dictionary[StringName, Array] = {
 	OTLICHNIK: ["Отличник", "выстрел, сломавший броню громилы, сразу заряжает барабан"],
-	KONSPEKT: ["Конспект", "после проклятого выстрела враги вокруг замедлены вдвое на 3 с"],
-	SHPARGALKA: ["Шпаргалка", "враг, отброшенный в опасность, возвращает заряд рывка"],
-	DEZHURNY: ["Дежурный", "первые 10 с каждой боевой комнаты входящий урон −50 %"],
+	KONSPEKT: ["Конспект", "после перепрошитого выстрела враги в 5 м замедлены вдвое на 3 с"],
+	SHPARGALKA: ["Техника безопасности", "враг, отброшенный в опасность, возвращает заряд рывка"],
+	DEZHURNY: ["Разминка", "первые 10 с каждой боевой комнаты входящий урон −50 %"],
 	PEREMENA: ["Перемена", "на отдыхе — обменять одно улучшение на выбор из трёх"],
 }
 ## The pages there are (§8л: 3-5 later) and those sold now.
@@ -58,24 +66,33 @@ const PAGES_ALL := 5
 const PAGES_SOLD := 2
 ## The tasks of a page.
 const PER_PAGE := 3
-## Rules §8л.12: the lesson's psychosis and the test's, whatever «Порог» moves.
-const PSY_LESSON := 40.0
-const PSY_TEST := 70.0
+## Rules §8яу.23: the test's psychosis (whatever «Порог» moves) and its rooms in a row.
+const PSY_TEST := 60.0
+const TEST_ROOMS := 3
 ## The hazards' task: different enemies in one fighting room.
 const HAZARDS_NEEDED := 3
 const TUNING: Dictionary[StringName, float] = {
 	&"notebook/active": 3.0,
 	&"perk/teacher/konspekt_sec": 3.0,
 	&"perk/teacher/konspekt_slow": 0.5,
+	## §8яу.23: «Конспект»'s reach round the hero (the cursed one's blast was mod/cursed_radius).
+	&"perk/teacher/notes_radius": 5.0,
 	&"perk/teacher/shpargalka_charges": 1.0,
 	&"perk/teacher/dezhurny_sec": 10.0,
 	&"perk/teacher/dezhurny_cut": 0.5,
 }
-## «Дежурный»'s modifier.
+## «Разминка»'s modifier.
 const DEZHURNY_SOURCE := &"perk_dezhurny"
 ## The lore page of each task (a stub, as the lines are, §8и.4).
+## A page of lore whose words are not in the strings table yet (the fallback).
 const LORE_TITLE := "Страница: %s"
 const LORE_STUB := "…текст страницы о мире до катастрофы — скоро…"
+## Plan 26, step 2 (scriptwriter's, c5fd196): the strings of a task `<ID>` (its id
+## in capitals) - the teacher's note on it (§8н.3: his observation of the house,
+## shown over the task) and its page of lore.
+const NOTE_KEY := "TASK_NOTE_%s"
+const LORE_TITLE_KEY := "LORE_%s_TITLE"
+const LORE_TEXT_KEY := "LORE_%s_TEXT"
 
 var _director: RunDirector
 var _player: Node3D
@@ -95,6 +112,8 @@ var _dezhurny_left: float = 0.0
 ## Seconds of the game in the room so far, and whether it is a fighting one.
 var _room_sec: float = 0.0
 var _in_fight_room: bool = false
+## §8яу.23: the fighting rooms cleared in a row at psychosis 60+ (§8яу.41, task 58: was 70+).
+var _hot_rooms: int = 0
 
 
 static func tuned(key: StringName) -> float:
@@ -120,9 +139,10 @@ static func task(id: StringName) -> Dictionary:
 	return {}
 
 
-## The tasks of the pages bought, in order: {id, page, kind, text, perk,
-## perk_id, state}; `perk` its title ("" for none), `state` &"active", &"done"
-## or &"queued" (§8л.12: up to `notebook/active` undone ones active, in order).
+## The tasks of the pages bought, in order: {id, page, kind, text, note, perk,
+## perk_id, state}; `note` the teacher's observation over it (note_of), `perk`
+## its title ("" for none), `state` &"active", &"done" or &"queued" (§8л.12: up to
+## `notebook/active` undone ones active, in order).
 static func tasks() -> Array[Dictionary]:
 	var bought := int(pages()["bought"])
 	var done := MetaStore.tasks_done()
@@ -134,7 +154,7 @@ static func tasks() -> Array[Dictionary]:
 		var id: StringName = row["id"]
 		var perk: StringName = row["perk"]
 		out.append({
-			"id": id, "page": row["page"], "kind": row["kind"], "text": row["text"],
+			"id": id, "page": row["page"], "kind": row["kind"], "text": row["text"], "note": note_of(id),
 			"perk": perk_title(perk), "perk_id": perk,
 			"state": &"done" if done.has(id) else (&"active" if active.has(id) else &"queued"),
 		})
@@ -167,13 +187,31 @@ static func active() -> Array[Dictionary]:
 
 
 ## The lore pages, one a task of pages 1-2: {id, open, title, text}; open once
-## the task is done.
+## the task is done. Their words the strings table's (LORE_<ID>_TITLE, _TEXT);
+## without them LORE_TITLE and LORE_STUB.
 static func lore() -> Array[Dictionary]:
 	var done := MetaStore.tasks_done()
 	var out: Array[Dictionary] = []
 	for row in TASKS:
-		out.append({"id": row["id"], "open": done.has(row["id"]), "title": LORE_TITLE % row["text"], "text": LORE_STUB})
+		var id: StringName = row["id"]
+		var upper := String(id).to_upper()
+		out.append({
+			"id": id, "open": done.has(id),
+			"title": _string_or(LORE_TITLE_KEY % upper, LORE_TITLE % row["text"]),
+			"text": _string_or(LORE_TEXT_KEY % upper, LORE_STUB),
+		})
 	return out
+
+
+## Plan 26, step 2: the teacher's note on task `id` (TASK_NOTE_<ID>); "" for none.
+static func note_of(id: StringName) -> String:
+	return _string_or(NOTE_KEY % String(id).to_upper(), "")
+
+
+## The words of `key` in the strings table, `fallback` when it has none.
+static func _string_or(key: String, fallback: String) -> String:
+	var words := Strings.of(StringName(key))
+	return fallback if words.is_empty() or words == key else words
 
 
 ## The teacher's perks open now (their tasks done), in the order of the
@@ -210,7 +248,6 @@ func _ready() -> void:
 	Events.guard_broken.connect(_on_guard_broken)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.enemy_died.connect(_on_enemy_died)
-	Events.psychosis_changed.connect(_on_psychosis_changed)
 	Events.tier_room_started.connect(_on_room_started)
 	Events.room_cleared.connect(_on_room_cleared)
 
@@ -227,6 +264,8 @@ func _physics_process(delta: float) -> void:
 func setup(director: RunDirector, player: Node3D) -> void:
 	_director = director
 	_player = player
+	if director != null and not director.augment_taken.is_connected(_on_augment_taken):
+		director.augment_taken.connect(_on_augment_taken)
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if _health != null and not _health.changed.is_connected(_on_health_changed):
 		_health.changed.connect(_on_health_changed)
@@ -247,6 +286,7 @@ func reset() -> void:
 	_vent_left.clear()
 	_vent_clean = false
 	_dezhurny_left = 0.0
+	_hot_rooms = 0
 	Tuning.remove_modifiers(DEZHURNY_SOURCE)
 	_hp_seen = _health.hp if _health != null else -1.0
 
@@ -261,12 +301,7 @@ func counted() -> Array[StringName]:
 	return _active.duplicate()
 
 
-## «Дежурный»'s time left in this room, s.
-func dezhurny_left() -> float:
-	return _dezhurny_left
-
-
-## Moves the room's time and «Дежурный» on by `delta` seconds of the game.
+## Moves the room's time and «Разминка» on by `delta` seconds of the game.
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
@@ -302,14 +337,15 @@ func _on_guard_broken(_enemy: Node3D, guard: StringName, cause: StringName) -> v
 		_controller.cut_cooldown(INF, 0.0)
 
 
-## The cursed chamber fired (the loop's strike or F of the presets before it).
+## §8яу.23: an overclocked chamber's shot (a module's; the strike, Q or F) - the
+## lesson; «Конспект» slows those within perk/teacher/notes_radius.
 func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") != Drum.OUT_GLITCH:
+	if result.get("outcome", &"") != Drum.OUT_MODULE or not bool(result.get("overclocked", false)):
 		return
 	_done(LESSON_CURSED)
 	if not _has(KONSPEKT) or not is_instance_valid(_player) or not is_inside_tree():
 		return
-	var radius := Tuning.f(&"mod/cursed_radius", ModuleEffects.TUNING[&"mod/cursed_radius"])
+	var radius := tuned(&"perk/teacher/notes_radius")
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
 		if enemy == null or enemy.is_queued_for_deletion() or enemy.health == null or enemy.health.is_dead():
@@ -319,13 +355,15 @@ func _on_drum_fired(result: Dictionary) -> void:
 			enemy.slow(tuned(&"perk/teacher/konspekt_sec"), tuned(&"perk/teacher/konspekt_slow"))
 
 
-func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> void:
-	if total >= PSY_LESSON - 0.001:
+## §8яу.23: «Поставь перепрошитый модуль» - an augment taken into the drum overclocked
+## («Синтез», overclocked always, too).
+func _on_augment_taken(id: StringName, _offered: Array[StringName], _chamber: int, _replaced: StringName) -> void:
+	if id != &"" and is_instance_valid(_controller) and _controller.drum.is_overclocked(id):
 		_done(LESSON_PSY40)
 
 
 ## «Утилизатор»'s count (§8б.11): the room's danger or a pit took an enemy the
-## hero sent there - the hazards' task, «Шпаргалка». Not a kamikaze's blast,
+## hero sent there - the hazards' task, «Техника безопасности». Not a kamikaze's blast,
 ## not a push of someone else's.
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	if hit == null or not is_instance_valid(_player) or enemy == null:
@@ -345,16 +383,13 @@ func _on_room_started(info: Dictionary) -> void:
 	_hazard_ids.clear()
 	_room_sec = 0.0
 	_in_fight_room = bool(info.get("fight", false))
-	var type: StringName = info.get("type", &"")
-	if type == TierPlan.BOSS and is_instance_valid(_controller) and _controller.psychosis_total() >= PSY_TEST - 0.001:
-		_done(TEST_BOSS70)
 	Tuning.remove_modifiers(DEZHURNY_SOURCE)
 	_dezhurny_left = 0.0
 	_start_dezhurny()
 	_track_vent(info)
 
 
-## «Дежурный» in a fighting room: the cut for what is left of its first seconds.
+## «Разминка» in a fighting room: the cut for what is left of its first seconds.
 func _start_dezhurny() -> void:
 	if not _in_fight_room or not _has(DEZHURNY):
 		return
@@ -403,6 +438,7 @@ func _segment_start(room: int) -> int:
 
 
 func _on_room_cleared() -> void:
+	_count_hot_room()
 	if _director == null or _director.run == null or _vent_segment < 0:
 		return
 	_vent_left.erase(_director.run.room)
@@ -410,6 +446,17 @@ func _on_room_cleared() -> void:
 		if _vent_clean:
 			_done(DRILL_VENT)
 		_vent_segment = -1
+
+
+## §8яу.23 (the lead: «Дойди до босса с психозом 70+» cannot be done under the
+## floor's cap of 50): a fighting room cleared at psychosis PSY_TEST+ counts, one under
+## it starts the count anew; TEST_ROOMS in a row - the test.
+func _count_hot_room() -> void:
+	if not _in_fight_room or not is_instance_valid(_controller):
+		return
+	_hot_rooms = _hot_rooms + 1 if _controller.psychosis_total() >= PSY_TEST - 0.001 else 0
+	if _hot_rooms >= TEST_ROOMS:
+		_done(TEST_BOSS70)
 
 
 func _on_health_changed(hp: float, _max_hp: float) -> void:

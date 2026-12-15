@@ -1,0 +1,16 @@
+{
+  "id": "01a25615-0c83-7692-836c-fdcc1a15e8ce",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image exactly as it is - the same worker, face, pose, clothes, the dog with the implant, style, colors, sunburst, city and the plain empty cream band at the bottom - and change only this: remove the brass bell above his head completely (only sky and rays there), and remove all the translucent ghost fists and motion blur: he simply punches the hanging punching bag with one solid fist, the bag dented by the hit.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796740551046,
+  "started_at": 1796740551062,
+  "finished_at": 1796740575907,
+  "expires_at": 1796999775907,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25615-0c83-7692-836c-fdcc1a15e8ce_0.png?Expires=1796999775&Signature=Jg0UW-zOgwH5GApzJoiLCaIdrjhsN-dzciFP5UpA~4r~cSbxa5PLq-QobizE4CDOakNRQspbjij~aT~04OdAMqZUTfkS7vm68QK5eSyaiiGO8ny4S7o7T26sKY2dH9cKdK~zJ8pWweGVAPg8o8EyRXc9H06dLWFDOdTpZC7qquwAupU1bxO-NxODZoHQdbmupRiuw3XoJTFwr5RRZoJM8-e5Hyj0q7Cac27ozmDZpoBUBWtlaZ5dNLvyOJtkeGgPxxCRfZrR0SXN1JGKZH~MMfkHncdqxodWhFm7lemX1yjKUusmHAHI-endEgABMcd88CO1oZzrmwXW6hEb2oezCw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

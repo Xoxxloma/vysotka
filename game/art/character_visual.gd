@@ -10,7 +10,7 @@
 ## is turned round under this node.
 ##
 ## The spot (art bible, section 2): turquoise under the hero, dark red under an
-## enemy, gold under an elite (Enemy.is_elite is set before the enemy enters the tree). A Decal tints only the floor's own colour: the
+## enemy, a brighter red and larger under an elite (Enemy.is_elite is set before the enemy enters the tree; gold is ours (the allies', art bible §2, from 4 December), the elite more red). A Decal tints only the floor's own colour: the
 ## characters are on visual layer 2 and the decal paints layer 1 only, so it
 ## never lands on a body.
 ##
@@ -44,7 +44,8 @@ const SPOT_COLOR_ENEMY := Color(0.42, 0.05, 0.04)
 const SPOT_COLOR_ELITE := Color(0.62, 0.01, 0.01)
 const ELITE_SPOT_SCALE := 1.4
 const ELITE_SPOT_STRENGTH := 0.75
-enum SpotKind { ENEMY, HERO }
+## NONE: no spot at all - decor on a character's model (the meat proxies: no enemy, no red).
+enum SpotKind { ENEMY, HERO, NONE }
 
 ## Which model: a folder of game/art/characters.
 @export var model_name: StringName = &""
@@ -60,7 +61,7 @@ enum SpotKind { ENEMY, HERO }
 ## Above this speed of the body the run is played, below it the walk.
 @export var run_from: float = 3.5
 ## The spot under the feet: whose it is (the colour follows: hero, enemy, an
-## elite enemy gold), how wide, how strong.
+## elite enemy a brighter red, larger), how wide, how strong.
 @export var spot_kind: SpotKind = SpotKind.ENEMY
 @export var spot_radius: float = 0.6
 @export var spot_strength: float = 0.45
@@ -88,6 +89,21 @@ const FLINCH_NODE := "Flinch"
 ## The clip of death, from `death_from` seconds of it. Empty: no corpse.
 @export var death_animation: String = ""
 @export var death_from: float = 0.0
+## Task 30.5 (the author: «очень долгая анимация смерти у крипов на втором
+## уровне»): a look that fits its death (fit_death) plays its clip's window -
+## from its fall to lying (DEATH_WINDOWS) - in t2/death_sec seconds (the tier 1
+## creep's 1.05), the corpse lying from the window's end; t2/death_sec 0, the
+## clip whole from death_from at its own speed as before.
+const DEATH_SEC_KEY := &"t2/death_sec"
+## The borrowed deaths' windows (seconds of the clip): from the fall's start to
+## lying (dev2's measure of the hips on the tier 2 models: death_knee stands and
+## sways 1.3 s, kneels, falls, lies from 2.7; death_flyback lies from 1.4).
+const DEATH_WINDOWS: Dictionary[String, Vector2] = {
+	"death_knee": Vector2(1.3, 2.7),
+	"death_flyback": Vector2(0.0, 1.4),
+}
+## The fitted death's window (fit_death); none: (INF, INF).
+var death_window: Vector2 = Vector2.INF
 ## The corpse lies this long after its clip, then sinks this deep in this time.
 const CORPSE_LINGER := 0.8
 const CORPSE_SINK := 0.8
@@ -100,8 +116,6 @@ const CORPSES_GROUP := &"corpses"
 
 ## The colour of the spot, from spot_kind (and the elite).
 var spot_color: Color = SPOT_COLOR_ENEMY
-## The spot is an elite's (bigger by ELITE_SPOT_SCALE).
-var _elite_spot: bool = false
 var model: Node3D
 ## The model's box in its file (_take_model): what culls the parts put on later (adopt).
 var _drawn: AABB = AABB()
@@ -110,6 +124,9 @@ var skeleton: Skeleton3D
 var spot: Decal
 ## The character this look belongs to: the first CharacterBody3D up the tree.
 var host: CharacterBody3D
+## §8яо.2: the clip's speed asked last and as played (_world_speed).
+var _world_base: float = 1.0
+var _world_applied: float = 1.0
 ## Height of the model as the file has it, and the scale between.
 var file_height: float = 0.0
 var model_scale: float = 1.0
@@ -128,6 +145,9 @@ var _moving: bool = false
 var _running: bool = false
 var _flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
+## The polish tail (engineering §7): one flash for every figure, kept for the game -
+## each its own before, a wave's last took the shader of its kind with it.
+static var _flash_shared: StandardMaterial3D
 ## The look of the flash running now: white for a hit, another colour by flash_color().
 var _flash_now: Material
 var _next_blend: float = -1.0
@@ -142,6 +162,28 @@ var _freeze_left: float = -1.0
 ## The jerk back of a hit: seconds left (-1: none), which way (the world, flat).
 var _flinch: Node3D
 var _flinch_left: float = -1.0
+## Its player paused by its host's freeze (§8як.18): played on when it ends.
+var _paused_by_freeze: bool = false
+## The plan 26 A1 sheet (the heavies' soles 8-14 cm in the floor as they stand,
+## the Trio's walks 15 cm; the critic's frame with the floor's line): a model's
+## skin is drawn from its clips' hips, which stand lower or higher than the
+## file's rest the model was placed by - and each clip its own. Its stand
+## (idle_animation), its walk and its run are measured each as its skin draws
+## them (_clip_lift: 12 moments of the clip, the median of their lowest points)
+## and the model lifted by the clip it plays (eased, GROUND_LIFT_SPEED) - on the
+## Flinch node, the model's parent (BruteLook and JumperLook move the model
+## itself every frame). Metres, the look's space (its scale counted: a brute and
+## a Brigade worker of one model measured each); one model at one height once.
+var ground_lift: float = 0.0
+## The lift of each clip measured (idle, walk, run -> metres).
+var ground_lifts: Dictionary = {}
+static var _lifts: Dictionary = {}
+## The spot's pictures by colour and glow (_spot_texture), shared by every body.
+static var _spot_textures: Dictionary = {}
+const GROUND_LIFT_SPEED := 0.5
+const GROUND_SAMPLES := 12
+## The lift's limits: a model off by more is wrong some other way.
+const GROUND_LIFT_MAX := 0.3
 var _flinch_way: Vector3 = Vector3.ZERO
 
 
@@ -153,6 +195,7 @@ func _ready() -> void:
 	anim_phase = fposmod(float(get_instance_id() % 9973) * 0.6180339, 1.0)
 	if ArtModel.models_on() and not model_name.is_empty():
 		_take_model(ArtModel.load_scene(ArtModel.character_path(model_name)))
+		_ground()
 	# The capsule stays as it was, with no spot: the spot would tint its foot.
 	if has_model():
 		spot_color = SPOT_COLOR_HERO if spot_kind == SpotKind.HERO else SPOT_COLOR_ENEMY
@@ -160,8 +203,8 @@ func _ready() -> void:
 			spot_color = SPOT_COLOR_ELITE
 			spot_radius *= ELITE_SPOT_SCALE
 			spot_strength = maxf(spot_strength, ELITE_SPOT_STRENGTH)
-			_elite_spot = true
-		_build_spot()
+		if spot_kind != SpotKind.NONE:
+			_build_spot()
 		# The character adds parts of its capsule in its own _ready (the bar of an elite).
 		_hide_capsule.call_deferred()
 	set_process(has_model())
@@ -170,10 +213,25 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not has_model():
 		return
+	# §8яо.2 («Четвёртое измерение»): its host's share of the world's pace (the hero x1).
+	var world := WorldTime.of(host)
+	delta *= world
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_set_overlay(_wanted_overlay())
 	_tick_flinch(delta)
+	# §8як.18 (the critic, the lead): its host frozen (Enemy.freeze) - its pose held
+	# as it is, nothing driven nor ended; on again where it stood.
+	if host is Enemy and (host as Enemy).is_frozen():
+		if animation_player.is_playing():
+			animation_player.pause()
+			_paused_by_freeze = true
+		return
+	if _paused_by_freeze:
+		_paused_by_freeze = false
+		animation_player.play()
 	_drive(delta)
+	_world_speed(world)
+	_follow_ground(delta)
 	if not _action.is_empty():
 		if _settle_left >= 0.0:
 			# A held pose blending in: kept at its second till the blend is done.
@@ -194,6 +252,15 @@ func _process(delta: float) -> void:
 		_freeze_left -= delta
 		if _freeze_left < 0.0 and not _moving:
 			animation_player.pause()
+
+
+## §8яо.2: its clip at `world` (WorldTime.of its host) of the speed whatever set
+## it last asked (an action's, the walk's pace) - the hero's x1.
+func _world_speed(world: float) -> void:
+	if not is_equal_approx(animation_player.speed_scale, _world_applied):
+		_world_base = animation_player.speed_scale
+	_world_applied = _world_base * world
+	animation_player.speed_scale = _world_applied
 
 
 ## True when the model is in (not the grey capsule).
@@ -217,21 +284,6 @@ func body_meshes() -> Array[MeshInstance3D]:
 	return _meshes
 
 
-## The spot of an elite (rules §7, D-043): a deeper red, bigger, stronger.
-func set_elite(elite: bool) -> void:
-	if elite != _elite_spot:
-		spot_radius = spot_radius * ELITE_SPOT_SCALE if elite else spot_radius / ELITE_SPOT_SCALE
-		_elite_spot = elite
-	if elite:
-		spot_strength = maxf(spot_strength, ELITE_SPOT_STRENGTH)
-	spot_color = SPOT_COLOR_ELITE if elite else SPOT_COLOR_ENEMY
-	if spot != null:
-		spot.texture_albedo = _spot_texture(spot_color)
-		spot.texture_emission = _spot_texture(spot_color, true)
-		spot.albedo_mix = spot_strength
-		spot.size = Vector3(spot_radius * 2.0, SPOT_DEPTH, spot_radius * 2.0)
-
-
 ## Rules §8г.15: the model jerks back along `direction` (flat; zero: back from
 ## where it faces) and comes back in FLINCH_SEC. The body stays where it is.
 func flinch(direction: Vector3) -> void:
@@ -249,7 +301,159 @@ func flinch(direction: Vector3) -> void:
 
 ## How far the model is jerked back now (the world, metres).
 func flinch_offset() -> Vector3:
-	return _flinch.global_position - global_position if _flinch != null else Vector3.ZERO
+	return to_global(_flinch.position - Vector3(0.0, ground_lift, 0.0)) - global_position if _flinch != null else Vector3.ZERO
+
+
+## True when the model is stood on the floor by its stand's drawn skin (_ground);
+## a look seated by its own clips' fit says no (AllyLook).
+func _grounds() -> bool:
+	return true
+
+
+## The model's lowest drawn point in its stand put on the floor (ground_lift).
+func _ground() -> void:
+	if not has_model() or _flinch == null or not _grounds():
+		return
+	ground_lift = _wanted_lift()
+	_flinch.position.y = ground_lift
+
+
+## The lift of `clip` (metres, up +): measured the first time it is asked, once
+## a model, a clip and a height (a subclass's clips come after _ready: the hero's
+## Mixamo, the Trio's personas).
+func lift_of(clip: String) -> float:
+	if not ground_lifts.has(clip):
+		var key := "%s|%s|%.3f" % [model_name, clip, height]
+		if not _lifts.has(key):
+			_lifts[key] = _clip_lift(clip)
+		ground_lifts[clip] = float(_lifts[key])
+	return float(ground_lifts[clip])
+
+
+## The lift of the clip the movement plays now (the run's, the walk's, the
+## stand's - the walk's with no stand of its own); an action keeps the last.
+func _wanted_lift() -> float:
+	var clip := run_animation if _running else (walk_animation if _moving else idle_animation)
+	if clip.is_empty() or not animation_player.has_animation(clip):
+		clip = walk_animation
+	if not animation_player.has_animation(clip):
+		return ground_lift
+	return lift_of(clip)
+
+
+func _follow_ground(delta: float) -> void:
+	if _flinch == null or not _grounds() or not _action.is_empty():
+		return
+	ground_lift = move_toward(ground_lift, _wanted_lift(), GROUND_LIFT_SPEED * delta)
+	if _flinch_left < 0.0:
+		_flinch.position.y = ground_lift
+
+
+## How far `clip`'s lowest point is under the floor (metres, up +), as its skin
+## draws it: the feet's and shins' vertices (the lowest are there) skinned over
+## the clip's own poses (MixamoClip.pose_at - the player and its state untouched;
+## no engine bake: it has no skin headless) - the median of GROUND_SAMPLES
+## moments' lowest (a walk's planted sole rises and falls with its step).
+func _clip_lift(clip: String) -> float:
+	var animation := animation_player.get_animation(clip)
+	if animation == null or skeleton == null:
+		return 0.0
+	var skins := _foot_skins()
+	if skins.is_empty():
+		return 0.0
+	var length := maxf(animation.length, 0.001)
+	# The skeleton's space in the look's, the flinch's own lift left out.
+	var to_look := global_transform.affine_inverse() * skeleton.global_transform
+	var lows: Array[float] = []
+	for k in GROUND_SAMPLES:
+		var pose := MixamoClip.pose_at(animation, skeleton, length * float(k) / float(GROUND_SAMPLES))
+		var lowest := INF
+		for item: Dictionary in skins:
+			var binds: PackedInt32Array = item["binds"]
+			var bind_poses: Array = item["bind_poses"]
+			var matrices: Array[Transform3D] = []
+			for b in binds.size():
+				matrices.append((pose[binds[b]] as Transform3D) * (bind_poses[b] as Transform3D) if binds[b] >= 0 and pose.has(binds[b]) else Transform3D.IDENTITY)
+			var vertices: PackedVector3Array = item["vertices"]
+			var bones: PackedInt32Array = item["bones"]
+			var weights: PackedFloat32Array = item["weights"]
+			var per: int = item["per"]
+			for v in vertices.size():
+				var at := Vector3.ZERO
+				for w in per:
+					var weight := weights[v * per + w]
+					if weight > 0.0:
+						at += (matrices[bones[v * per + w]] * vertices[v]) * weight
+				lowest = minf(lowest, (to_look * at).y)
+		if lowest < INF:
+			lows.append(lowest - _flinch.position.y)
+	if lows.is_empty():
+		return 0.0
+	lows.sort()
+	return clampf(-lows[lows.size() / 2], -GROUND_LIFT_MAX, GROUND_LIFT_MAX)
+
+
+## The skinned meshes' feet and shins: their vertices (led by a Foot, Toe or Leg
+## bone - every vertex of a mesh with none), bones, weights, the skin's binds.
+## Kept per mesh resource for every copy of the model.
+static var _foot_cache: Dictionary = {}
+
+
+func _foot_skins() -> Array:
+	var found: Array = []
+	for mesh in _meshes:
+		if not is_instance_valid(mesh) or mesh.skin == null or not mesh.mesh is ArrayMesh:
+			continue
+		var key := "%d|%d" % [mesh.mesh.get_instance_id(), mesh.skin.get_instance_id()]
+		if not _foot_cache.has(key):
+			_foot_cache[key] = _foot_skin(mesh)
+		found.append_array(_foot_cache[key])
+	return found
+
+
+func _foot_skin(mesh: MeshInstance3D) -> Array:
+	var binds := PackedInt32Array()
+	var bind_poses: Array = []
+	for b in mesh.skin.get_bind_count():
+		var bone := mesh.skin.get_bind_bone(b)
+		if bone < 0:
+			bone = skeleton.find_bone(mesh.skin.get_bind_name(b))
+		binds.append(bone)
+		bind_poses.append(mesh.skin.get_bind_pose(b))
+	var out: Array = []
+	var array_mesh := mesh.mesh as ArrayMesh
+	for surface in array_mesh.get_surface_count():
+		var arrays := array_mesh.surface_get_arrays(surface)
+		if arrays[Mesh.ARRAY_BONES] == null:
+			continue
+		var all: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var all_weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var all_bones := PackedInt32Array(arrays[Mesh.ARRAY_BONES])
+		var per := int(all_weights.size() / maxi(all.size(), 1))
+		var picked := PackedInt32Array()
+		for v in all.size():
+			var lead := 0
+			for w in per:
+				if all_weights[v * per + w] > all_weights[v * per + lead]:
+					lead = w
+			var bind := all_bones[v * per + lead]
+			var bone := binds[bind] if bind < binds.size() else -1
+			var bone_name := skeleton.get_bone_name(bone) if bone >= 0 else ""
+			if bone_name.contains("Foot") or bone_name.contains("Toe") or (bone_name.contains("Leg") and not bone_name.contains("UpLeg")):
+				picked.append(v)
+		if picked.is_empty():
+			for v in all.size():
+				picked.append(v)
+		var vertices := PackedVector3Array()
+		var bones := PackedInt32Array()
+		var weights := PackedFloat32Array()
+		for v in picked:
+			vertices.append(all[v])
+			for w in per:
+				bones.append(all_bones[v * per + w])
+				weights.append(all_weights[v * per + w])
+		out.append({"binds": binds, "bind_poses": bind_poses, "vertices": vertices, "bones": bones, "weights": weights, "per": per})
+	return out
 
 
 func _tick_flinch(delta: float) -> void:
@@ -263,7 +467,7 @@ func _tick_flinch(delta: float) -> void:
 		_flinch_left = -1.0
 		amount = 0.0
 	var local := to_local(global_position + _flinch_way)
-	_flinch.position = local * FLINCH_BACK * amount
+	_flinch.position = local * FLINCH_BACK * amount + Vector3(0.0, ground_lift, 0.0)
 	var axis := Vector3.UP.cross(local)
 	_flinch.basis = Basis(axis.normalized(), FLINCH_TILT * amount) if axis.length() > 0.0001 else Basis.IDENTITY
 
@@ -358,7 +562,8 @@ func face(direction: Vector3) -> void:
 func _drive(_delta: float) -> void:
 	if not _action.is_empty() or host == null:
 		return
-	var flat := Vector2(host.velocity.x, host.velocity.z)
+	# §8яо.2: its pace as if the world ran as ever (the clip slowed by _world_speed).
+	var flat := Vector2(host.velocity.x, host.velocity.z) / maxf(WorldTime.of(host), 0.01)
 	var speed := flat.length()
 	var moving := speed > MOVE_FROM
 	var running := moving and speed > run_from
@@ -473,10 +678,17 @@ func _take_model(scene: Node3D) -> void:
 	_drawn = box
 	_fit_culling(box)
 	ArtToon.attach(model)
-	_flash_material = StandardMaterial3D.new()
-	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash_material.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
-	_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# §8як.11: an enemy behind a column - its red silhouette through it.
+	if host is Enemy:
+		SeeThrough.add_body_copies(model)
+		# §8як.13: an enemy's red line round its silhouette, as the hero's teal one.
+		EnemyLine.apply(model)
+	if _flash_shared == null:
+		_flash_shared = StandardMaterial3D.new()
+		_flash_shared.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_shared.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
+		_flash_shared.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flash_material = _flash_shared
 	if host != null:
 		_hide_capsule()
 		if not mirror_mesh.is_empty():
@@ -531,8 +743,28 @@ func _on_damaged(hit: HitInfo) -> void:
 		flinch(hit.direction if hit != null else Vector3.ZERO)
 
 
+## Task 30.5: the death of `clip_name` (DEATH_WINDOWS) played in t2/death_sec -
+## tier 2's enemies' looks, after their death_animation is set.
+func fit_death(clip_name: String) -> void:
+	if not DEATH_WINDOWS.has(clip_name):
+		return
+	death_window = DEATH_WINDOWS[clip_name]
+	# Read now: in the F1 panel before the first death.
+	Tiers.tuned(DEATH_SEC_KEY)
+
+
+## Seconds its death's window plays in (0: the clip whole at its own speed).
+func death_seconds() -> float:
+	return maxf(Tiers.tuned(DEATH_SEC_KEY), 0.0) if death_window.is_finite() else 0.0
+
+
 ## The model leaves the dying character as a corpse; see the top of the file.
 func _on_died(hit: HitInfo) -> void:
+	# §8як.11: the dead are no danger - no red silhouette through a column.
+	if has_model():
+		SeeThrough.drop_body_copies(model)
+		# §8як.13: nor its red line.
+		EnemyLine.drop(model)
 	if not has_model() or death_animation.is_empty() or not animation_player.has_animation(death_animation):
 		return
 	if hit != null and hit.tag == Enemy.SHAFT_TAG:
@@ -549,10 +781,20 @@ func _on_died(hit: HitInfo) -> void:
 	model.reparent(corpse, true)
 	var clip := animation_player.get_animation(death_animation)
 	animation_player.speed_scale = 1.0
-	animation_player.play(death_animation, BLEND_SEC)
-	animation_player.seek(death_from, true)
+	var played := maxf(clip.length - death_from, 0.0)
+	var seconds := death_seconds()
+	if seconds > 0.0:
+		# Task 30.5: its window in `seconds`, the corpse lying from its end.
+		var start := clampf(death_window.x, 0.0, clip.length)
+		var end := clampf(death_window.y, start, clip.length)
+		var speed := (end - start) / seconds if end > start else 1.0
+		animation_player.play_section(death_animation, start, end, BLEND_SEC, speed)
+		played = (end - start) / speed
+	else:
+		animation_player.play(death_animation, BLEND_SEC)
+		animation_player.seek(death_from, true)
 	var sink := corpse.create_tween()
-	sink.tween_interval(maxf(clip.length - death_from, 0.0) + CORPSE_LINGER)
+	sink.tween_interval(played + CORPSE_LINGER)
 	sink.tween_property(corpse, ^"position:y", corpse.position.y - CORPSE_SINK, CORPSE_SINK_SEC)
 	sink.tween_callback(corpse.queue_free)
 	if spot != null:
@@ -580,6 +822,13 @@ func flash_color(color: Color, seconds: float) -> void:
 func _wanted_overlay() -> Material:
 	if _flash_left > 0.0:
 		return _flash_now if _flash_now != null else _flash_material
+	# §8ял.3: the mark «БРАК» on the hero and this enemy near him - it hits
+	# harder: its red pulse, faster than the aura's rim (who hits harder is seen).
+	if host is Enemy and Inspector.boosted(host as Enemy):
+		return Inspector.boost_glow()
+	# §8як.18: in a healer's aura - its red rim, pulsing with the ring (AuraLook).
+	if host is Enemy and (host as Enemy).in_aura():
+		return AuraLook.glow()
 	if _mirror == null or _mirror.material_override == null:
 		return null
 	var source := _mirror.material_override
@@ -625,6 +874,15 @@ func _build_spot() -> void:
 
 
 static func _spot_texture(color: Color, glow: bool = false) -> GradientTexture2D:
+	# The lead after dev2's find on task-34 (a wave walking in): one pair a colour,
+	# not two new pictures a body (each made and sent to the card in its frame).
+	var key := "%s|%s" % [color.to_html(), glow]
+	if not _spot_textures.has(key):
+		_spot_textures[key] = _new_spot_texture(color, glow)
+	return _spot_textures[key]
+
+
+static func _new_spot_texture(color: Color, glow: bool) -> GradientTexture2D:
 	var gradient := Gradient.new()
 	gradient.set_offset(0, 0.0)
 	gradient.set_color(0, Color(color, 1.0))

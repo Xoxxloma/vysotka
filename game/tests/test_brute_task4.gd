@@ -3,7 +3,10 @@
 ## small red zone, a dash gets away, a punch does not stop it, a stun does -
 ## lifts him for 0.5 s and throws him down for a quarter of his health; behind
 ## and at its side it does not strike; its charge runs down its own; the
-## piston's rebar sticks in the floor for 1 s. Numbers are the task's.
+## piston's rebar sticks in the floor for 1 s. Numbers are the task's. Task 60: its
+## charge passes its own unhurt (60.2); its own grab in front on task 4's numbers
+## again, and behind it the slam round itself (60.9, «Громила задания 60.9»); no
+## piston of its own (test_brute_leap60).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -62,13 +65,14 @@ func _wait(condition: Callable, limit: float) -> bool:
 
 func test_the_numbers_are_the_task_s() -> bool:
 	var numbers := {
-		&"brute/speed": 6.0, &"brute/grab_windup": 0.7, &"brute/grab_range": 1.6, &"brute/grab_hold": 0.5,
-		&"brute/grab_damage_frac": 0.25, &"brute/piston_stuck": 1.0, &"brute/slam_close": 0.0,
+		&"brute/speed": 6.0, &"brute/grab_windup": 0.7, &"brute/grab_hold": 0.5,
+		&"brute/grab_damage_frac": 0.25, &"brute/grab_range": 1.6,
 	}
 	for key: StringName in numbers:
 		check_near(Brute.TUNING[key], float(numbers[key]), "%s (task 4)" % key)
 	check(Brute.TUNING[&"brute/speed"] >= 0.8 * Creep.TUNING[&"creep/speed"] and Brute.TUNING[&"brute/speed"] <= Creep.TUNING[&"creep/speed"], "task 4: 0.8-1.0 of a creep's walk")
 	check_near(Brute.GRAB_CONE_DEG, 60.0, "in 60° in front of it")
+	check_near(Brute.TUNING[&"brute/slam_close"], 1.0, "task 60.9: the slam round itself back (task 4: 0)")
 	return true
 
 
@@ -168,7 +172,31 @@ func test_a_stun_in_the_hold_lets_him_go_unhurt() -> bool:
 	return true
 
 
-func test_behind_it_and_at_its_side_it_does_not_strike() -> bool:
+## Task 31 (game-developer-3's find): its target taken from it mid-hold - it goes
+## idle and lets him go on the floor, not left hanging in its hands.
+func test_its_target_lost_in_the_hold_lets_him_down() -> bool:
+	_begin(Vector3(0.0, 0.0, -1.3))
+	var brute := _brute(Vector3.ZERO)
+	var hp := _player.health.hp
+	check(await _wait(func() -> bool: return brute.state == Brute.State.GRAB_HOLD, 1.2), "control: caught")
+	await seconds(0.2)
+	check(_player.global_position.y > 0.1, "control: lifted off the floor")
+	brute.target = null
+	await physics_frames(2)
+	check(brute.state == Brute.State.IDLE, "no target: idle")
+	check(brute.held() == null, "holding no one")
+	check(not _player.is_seized(), "he is let go")
+	check_near(_player.global_position.y, 0.0, "on the floor", 0.01)
+	check_near(_player.health.hp, hp, "unhurt", 0.01)
+	await seconds(0.6)
+	check_near(_player.global_position.y, 0.0, "and stays on it", 0.05)
+	_end()
+	return true
+
+
+## Task 60.9: its hands close on air behind it - then, up close behind it, the slam
+## round itself (task 4 had none: «за спиной и сбоку безопасно»).
+func test_behind_it_the_grab_misses_and_it_slams() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.3))
 	var brute := _brute(Vector3.ZERO)
 	var hp := _player.health.hp
@@ -176,28 +204,27 @@ func test_behind_it_and_at_its_side_it_does_not_strike() -> bool:
 	# He steps round behind it: its hands close on air.
 	_player.teleport(Vector3(0.0, 0.0, 1.4))
 	check(await _wait(func() -> bool: return brute.state != Brute.State.GRAB_WINDUP, 1.0), "the windup ends")
-	check(not _player.is_seized(), "task 4: behind it he is safe")
-	check_near(_player.health.hp, hp, "unhurt", 0.01)
-	var slams := 0
-	for i in 90:
-		await physics_frames(1)
-		if brute.state == Brute.State.TELEGRAPH:
-			slams += 1
-	check_eq(slams, 0, "no slam round itself (brute/slam_close 0)")
+	check(not _player.is_seized(), "behind it no grab")
+	check_near(_player.health.hp, hp, "unhurt by the hands", 0.01)
+	check(await _wait(func() -> bool: return brute.state == Brute.State.TELEGRAPH, 3.0), "task 60.9: then the slam round itself")
 	_end()
 	return true
 
 
-func test_its_charge_runs_down_its_own() -> bool:
-	_begin(Vector3(0.0, 0.0, -10.0))
-	var brute := _brute(Vector3(0.0, 0.0, 10.0))
+## Task 60.2 (the author: «они мне вообще урона не наносят а своих бьют»): its
+## charge passes its own unhurt (D-040's «своих тоже» gone with brute/friendly_fire 0).
+func test_its_charge_passes_its_own_unhurt() -> bool:
+	_begin(Vector3(0.0, 0.0, -1.0))
+	var brute := _brute(Vector3(0.0, 0.0, 9.0))
 	var creep := CREEP_SCENE.instantiate() as Creep
 	creep.setup(null, null)
-	creep.position = Vector3(0.0, 0.0, 3.0)
+	creep.position = Vector3(0.0, 0.0, 4.0)
 	add_node(creep)
 	check(await _wait(func() -> bool: return brute.state == Brute.State.CHARGE, 2.0), "control: the charge")
-	check(await _wait(func() -> bool: return creep.health.hp < creep.health.max_hp, 1.5), "D-040: it runs down its own")
-	check(creep.is_stunned() or creep.health.is_dead(), "who is knocked down")
+	check(await _wait(func() -> bool: return brute.global_position.z < 3.0 or brute.state != Brute.State.CHARGE, 1.5), "control: past the creep")
+	await physics_frames(5)
+	check_near(creep.health.hp, creep.health.max_hp, "task 60.2: its own unhurt", 0.01)
+	check(not creep.is_stunned(), "and not knocked down")
 	_end()
 	return true
 
@@ -237,17 +264,4 @@ func test_set_3_is_the_default_and_brings_the_brute_from_the_second_wave() -> bo
 				brutes += count[LevelTable.BRUTE]
 			if index > 1 or level > 1:
 				check(brutes >= 1 and brutes <= 2, "%s: 1-2 brutes a room: %d" % [label, brutes])
-	return true
-
-
-func test_the_piston_s_rebar_sticks_in_the_floor_for_a_second() -> bool:
-	_begin(Vector3(0.0, 0.0, -5.0))
-	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
-	var brute := _brute(Vector3.ZERO)
-	check(await _wait(func() -> bool: return brute.state == Brute.State.JAMMED, 2.0), "control: the piston struck")
-	await seconds(0.85)
-	check_eq(brute.state, Brute.State.JAMMED, "task 4: stuck at 0.85 s")
-	await seconds(0.3)
-	check(brute.state != Brute.State.JAMMED, "free after 1 s")
-	_end()
 	return true

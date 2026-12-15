@@ -1,0 +1,16 @@
+{
+  "id": "01a2515e-4fe6-70ea-900d-3aa00264f331",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart, both fists clenched. Plain flat light grey background, even soft lighting. Arms hanging slightly away from the body, hands relaxed and open; keep the thick cable from the back of the head hanging down behind the back, not touching the legs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661466793,
+  "started_at": 1796661466894,
+  "finished_at": 1796661482053,
+  "expires_at": 1796920682053,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515e-4fe6-70ea-900d-3aa00264f331_0.png?Expires=1796920682&Signature=JhDiggzd0~40oVkybHRvB4~sJniJ1Nd-dmRHzeRxQ6fJChtSj0nzAszx1SN7FW~ce6-OXuhnOa-CZugb4ObMEZLvda6NGFaWaXiuozyhyjn~I54wZp~YcNYJCPUo1Sj9MnTaFZkZwL44YSMx2cnmlypT967CVCBVJfWCOj~m2euqYlhtfMF4E55waHIGSZZikbo4b9TJTMCwYltEdsm0hJ70sH-OK3WVxp74x13rGFQV9koWy-FWaFVEAK5BGaAsHSO~LTxXgV9zqFx4EKQys4Oiw6IPPw0ya6RnMm51LebS-8TQpGtQyITMmyJDrlkOiVryC~BQbfz2Tg-NfbrijA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

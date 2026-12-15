@@ -1,0 +1,16 @@
+{
+  "id": "01a26640-1228-73b3-bad5-04f85afba499",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "One Stalinist skyscraper singled out from the rest at night: a stepped tower with a spire filling the full height of the frame, almost every window dark, a few faint amber-lit windows; dead screens, antenna masts and cable bundles cling to its tiers. The spire ends in a plain dark metal needle: no star, no beacon, no eye. The neighbouring towers are only black shapes in the fog around it. No people. Keep the upper-left area and the lower-right corner of the frame calm and low in detail (plain sky, haze, ceiling, floor or dark wall): captions will be laid over them later. Style: cinematic painted illustration, high detail, dark graphic noir with poster cyberpunk forms: cold near-monochrome grey-blue palette, wet dark stone, deep black shadows, fog and night rain. The only colour is the dim amber glow of old Soviet-designed AGI-era technology: screens, neon strips, indicator lamps. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011804943,
+  "started_at": 1797011804951,
+  "finished_at": 1797011833474,
+  "expires_at": 1797271033474,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26640-1228-73b3-bad5-04f85afba499_0.png?Expires=1797271033&Signature=Xt-tGVVikRkjae04PgOrVZnT0IAMdpMg~yKfVWCeIyZmak-ndGgY4zMsTQgOTDL4XmVM4eWSn1eQ3kki22nzbzOa8akxv8a7z1EsBsgxrzrWoI4xNqO-1Eq44FsFGUDOjEoaHi5wo5xCK~aOoWp3g8ZJ1rO9tPryw2Ib6wMnNtRu0sY3RcpEAQ1D8bTRdXFTi6dX75iFVV4tnPEfGswq3Z4x-wlTjnnj99oeg2GL7CEIa9NcbTbxek4wDtem4HUXcHtVtjGB~MvaInhjm5yVk8W-7gsJ~w3NITuaEBh8rJFpWH~H4rItVenH96NNe28BzEik0McTWS5fRNx7Cdm3vw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

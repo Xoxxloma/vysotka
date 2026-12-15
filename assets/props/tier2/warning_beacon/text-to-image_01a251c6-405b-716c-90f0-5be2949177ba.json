@@ -1,0 +1,16 @@
+{
+  "id": "01a251c6-405b-716c-90f0-5be2949177ba",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A rotating warning beacon on a wall bracket, a clear glass dome over a lamp, grey steel base, unlit, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668277096,
+  "started_at": 1796668277141,
+  "finished_at": 1796668297350,
+  "expires_at": 1796927497350,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c6-405b-716c-90f0-5be2949177ba_0.png?Expires=1796927497&Signature=AuGOzb~BEaTNs2vAyE4Y4LhT8E6LkYJstBJCsPhdQshyKjNHoMUdEScjM30LUtMKA6zbTZP8j6P2gqQLGARYXNvvUQXSTnB~mBKVXVhpDPwzIpXVTa0IT6nWlX6n~2PE9BbmiO2KA79LLYInJXYykqYPDcZUCvaIqyoISMK1LHOxz~pZwgHbDnPaGEDWi4Brg3ga6spa26MU5Kz~Hzd566kL0HcThVjlqBRpl7WBXofE317S94y~rTDqXrYgGBjqHFBO4wGoiORYGQf1o2CaVPhOCghReZSwktF6XzFebJ~f-KeNnmhSRU4-NfoxD8lVfj100BJzUZ3~SSDpWPYuGg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

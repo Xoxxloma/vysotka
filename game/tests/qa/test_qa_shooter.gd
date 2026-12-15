@@ -51,6 +51,13 @@ func _rivet_times(seconds: float) -> Array[float]:
 	return out
 
 
+## §8яз (b53f838): the last live enemy of a room never keeps its distance - a lone shooter stands.
+## Where the walk, the back-off or the aim round a block is what a test checks, a creep stands
+## far behind the hero as its company (not support, not a phantom), off every line it uses.
+func _company() -> Enemy:
+	return spawn(&"creep", HERO + Vector3(-3.0, 0.0, 4.0))
+
+
 ## How far a point lies from the segment from `a` to `b`, on the floor.
 static func off_segment(point: Vector3, a: Vector3, b: Vector3) -> float:
 	var p := Vector2(point.x, point.z)
@@ -62,6 +69,7 @@ static func off_segment(point: Vector3, a: Vector3, b: Vector3) -> float:
 
 func test_health_40_speed_4_5_it_walks_into_7_to_11_m() -> bool:
 	await _setup(3401, NO_SHOT)
+	_company()
 	var shooter := spawn(&"shooter", HERO + Vector3(15.0, 0.0, 0.0), true) as Shooter
 	await physics_frames(2)
 	check_near(hp_of(shooter), 40.0, "§7 the shooter has 40 health")
@@ -78,6 +86,7 @@ func test_health_40_speed_4_5_it_walks_into_7_to_11_m() -> bool:
 
 func test_nearer_than_5_m_it_backs_off_to_7() -> bool:
 	await _setup(3402, NO_SHOT)
+	_company()
 	var shooter := spawn(&"shooter", HERO + Vector3(4.0, 0.0, 0.0), true) as Shooter
 	await game_seconds(0.3)
 	check(flat_distance(shooter.global_position, player.global_position) > 4.3, "§7 4 m from the hero, it backs away")
@@ -309,6 +318,19 @@ func test_in_the_reload_it_hides_behind_a_creep() -> bool:
 	return true
 
 
+## §8яз (the night bot's seed 50; b53f838): the last live enemy of a room never keeps its distance -
+## a lone shooter 4 m from the hero stands (it would back off to 7 with company) and shoots as ever.
+func test_the_last_enemy_stands_and_shoots() -> bool:
+	await _setup(3415)
+	var shooter := spawn(&"shooter", HERO + Vector3(4.0, 0.0, 0.0), true) as Shooter
+	await game_seconds(1.5)
+	var distance := flat_distance(shooter.global_position, player.global_position)
+	check(distance < 4.6, "§8яз alone, it does not back off: %.2f m (with company it backs off to 7)" % distance)
+	check(await _until(shooter, Shooter.State.AIM, 4.0), "§8яз alone, it still aims and shoots")
+	await finish()
+	return true
+
+
 ## It aims only along a line no wall or obstacle cuts (644a2e3: only walls block
 ## its aim); a creep in the way does not hold it back.
 func test_it_aims_only_with_a_line_clear_of_walls() -> bool:
@@ -322,6 +344,7 @@ func test_it_aims_only_with_a_line_clear_of_walls() -> bool:
 	# The block of room 1·1 (x -7..-5, z -2.5..-0.5) between: it steps aside first.
 	await _setup(3414)
 	place_player(Vector3(-9.5, 0.0, -1.5))
+	_company()
 	var behind := spawn(&"shooter", Vector3(-1.0, 0.0, -1.5), true) as Shooter
 	check(await _until(behind, Shooter.State.AIM, 8.0), "control: the shooter comes to aim")
 	var block := Rect2(-7.0, -2.5, 2.0, 2.0)

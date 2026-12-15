@@ -40,7 +40,9 @@ class GrabProbe:
 
 ## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
 func pinned() -> Dictionary:
-	return OLD_PRESETS
+	# §8яа (task 22): psychosis's old model too.
+	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	return OLD_PRESETS.merged(OLD_PSYCHOSIS).merged(OLD_HERO)
 
 
 ## The player, a drum controller and the effects. `started` false keeps the
@@ -116,7 +118,6 @@ func test_knobs_are_the_numbers_of_the_rules() -> bool:
 		&"mod/arson_tick_damage": 3.0, &"mod/arson_tick_sec": 0.25,
 		&"mod/stim_heal": 30.0, &"mod/casing_hits": 2.0,
 		&"mod/heartburst_radius": 7.0, &"mod/heartburst_damage": 60.0, &"mod/heartburst_knockback": 16.0,
-		&"mod/heartburst_psychosis": 10.0,
 		&"mod/rage_sec": 5.0, &"mod/rage_scale": 2.0, &"mod/rage_psychosis": 6.0,
 		&"mod/rewind_sec": 3.0,
 	}
@@ -184,14 +185,15 @@ func test_heartburst_is_a_bigger_wave_that_costs_psychosis() -> bool:
 	return true
 
 
-func test_heartburst_adds_10_psychosis_after_the_blast() -> bool:
+## §8яу.3 (task 50): «Синтез» is overclocked always - its +10 is its shot's (the
+## drum's, test_drum_presets, test_overclock50); the cast alone adds none.
+func test_heartburst_s_cast_adds_no_psychosis() -> bool:
 	_stage(true)
 	var near := _dummy(Vector3(0.0, 0.0, -2.0), TOUGH)
 	check_near(_controller.psychosis_total(), 9.0, "psychosis 9 before the cast")
 	_effects.cast(&"heartburst")
-	check_near(_controller.psychosis_accumulated(), 10.0, "+10 accumulated psychosis")
-	check_near(_controller.psychosis_total(), 19.0, "psychosis 19 after it")
-	# The blast is paid for afterwards: it hits with the bonus of 9, not of 19.
+	check(not Tuning.has_key(&"mod/heartburst_psychosis"), "§8яу.3 no knob of its own")
+	check_near(_controller.psychosis_accumulated(), 0.0, "§8яу.3 the cast alone: none")
 	check_near(_lost(near), 60.0 * 1.045, "60 damage with the 4.5 % bonus of psychosis 9", 0.01)
 	_finish()
 	return true
@@ -670,6 +672,90 @@ func test_a_dead_player_casts_nothing() -> bool:
 	check_eq(_effects.zone_count(), 0, "no fire is lit")
 	check(not _effects.is_raging(), "no rage starts")
 	_finish()
+	return true
+
+
+## Task 41 (rules §2.13, the lead's [РЕШЕНИЕ]: the ram a dash along the aim): a
+## room of 20 x 20 m round the player with the shaft 3 m across on the ram's 7 m.
+func _shaft_room(shaft: Rect2) -> Arena:
+	var layout := RoomLayout.new()
+	layout.id = &"ram_shaft_room"
+	layout.size = Vector2(20.0, 20.0)
+	layout.player_spawn = Vector2(0.0, 8.0)
+	layout.shaft = shaft
+	var arena := Arena.new()
+	arena.layout = layout
+	add_node(arena)
+	return arena
+
+
+## Task 41: the ram ending on the floor past the shaft (z -4 to -1) carried him
+## over it - no fall, its 7 m flown, the one past the shaft in its lane struck.
+func test_ram_ending_past_a_hole_carries_him_over() -> bool:
+	var arena := _shaft_room(Rect2(-1.5, -4.0, 3.0, 3.0))
+	_stage()
+	var past := _dummy(Vector3(0.3, 0.0, -5.5))
+	var fell: Array[Vector3] = []
+	var on_fell := func(at: Vector3) -> void: fell.append(at)
+	Events.player_fell.connect(on_fell)
+	await physics_frames(2)
+	var hp := _player.health.hp
+	_effects.cast(&"ram")
+	await physics_frames(24)
+	Events.player_fell.disconnect(on_fell)
+	check(not _effects.is_ramming(), "the ram is over")
+	check(fell.is_empty(), "§2.13 (task 41) ended past the shaft: no fall")
+	check_near(_player.global_position.z, -7.0, "carried over it, 7 m along the aim", 0.05)
+	check(not arena.over_pit(_player.global_position, Player.BODY_RADIUS), "on the floor past it: %s" % _player.global_position)
+	check_near(_player.health.hp, hp, "no damage", 0.01)
+	check_near(_lost(past), 30.0, "its lane past the shaft struck")
+	_finish()
+	return true
+
+
+## Task 41: the ram ending over the shaft (z -8.5 to -5.5) - he falls as it ends,
+## where it ended: 25, back on the floor by its edge; the same stopped over it by
+## the wall (the shaft at the room's wall, z -10 to -7).
+func test_ram_ending_over_a_hole_drops_him() -> bool:
+	for shaft: Rect2 in [Rect2(-1.5, -8.5, 3.0, 3.0), Rect2(-1.5, -10.0, 3.0, 3.0)]:
+		var arena := _shaft_room(shaft)
+		_stage()
+		if shaft.position.y < -9.0:
+			# 3.4 m nearer the wall: its 7 m run into it over the shaft.
+			_player.teleport(Vector3(0.0, 0.0, -3.4))
+		var fell: Array[Vector3] = []
+		var fell_tick := [-1]
+		var on_fell := func(at: Vector3) -> void:
+			fell.append(at)
+			fell_tick[0] = Engine.get_physics_frames()
+		var landed_tick := [-1]
+		var watch := func() -> void:
+			if landed_tick[0] < 0 and not _player.is_launching():
+				landed_tick[0] = Engine.get_physics_frames()
+		Events.player_fell.connect(on_fell)
+		await physics_frames(2)
+		var hp := _player.health.hp
+		_effects.cast(&"ram")
+		await physics_frames(1)
+		tree.physics_frame.connect(watch)
+		await physics_frames(24)
+		tree.physics_frame.disconnect(watch)
+		Events.player_fell.disconnect(on_fell)
+		var label := "the shaft z %.1f..%.1f" % [shaft.position.y, shaft.end.y]
+		check_eq(fell.size(), 1, "§2.13 (task 41) %s: the ram ended over it, he falls" % label)
+		check_near(hp - _player.health.hp, 25.0, "%s: 25 damage, its i-frames notwithstanding" % label, 0.01)
+		if fell.size() == 1:
+			check(arena.over_pit(fell[0]), "%s: down where it ended: %s" % [label, fell[0]])
+			if shaft.position.y < -9.0:
+				check(fell[0].z < -9.5, "%s: the wall stopped it over the shaft: %s" % [label, fell[0]])
+			# The tick its flight ended (physics_frame comes before the tick's nodes: the next one's).
+			check_eq(landed_tick[0] - 1, fell_tick[0], "%s: down on the tick its flight ended" % label)
+		check(not arena.over_pit(_player.global_position, Player.BODY_RADIUS), "%s: back on the floor by its edge: %s" % [label, _player.global_position])
+		check(_player.global_position.z > shaft.end.y, "%s: this side of it: %s" % [label, _player.global_position])
+		_finish()
+		for node: Node in [arena, _player, _controller, _effects]:
+			node.queue_free()
+		await physics_frames(2)
 	return true
 
 

@@ -1,0 +1,16 @@
+{
+  "id": "01a251d9-999d-7294-a714-f957c65b1e2a",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A wooden pallet with stacked grey machine parts strapped together: gears, flanges, small housings, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669545710,
+  "started_at": 1796669546877,
+  "finished_at": 1796669570391,
+  "expires_at": 1796928770391,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d9-999d-7294-a714-f957c65b1e2a_0.png?Expires=1796928770&Signature=hRxw1hmIZpEPMMlVM9bR47~D~IAY78HdyZwwHyp4gmKtWT7EEDlJMsQSpfAX0mmfFWi1KoZgFQf-gOw-OE8er0P5p~3EOQF6Vdf8Y73lEK~X6PZHs~NryKBteH8mJMJ9YiMV6tqOCIf72jLvMzx6RDspd3T1lD-8yFJ66RiurM20xPpMzgpad1G0y6AxkEAZYXJlf3~ua6zXSJqONWJK9XVHT7yKojbLofyFX5i0QKjWiUxgBiy3JeMev997Fr2a3VW05FB1PlyIvoycq5A4axiCSUypocczCpL8Q1Kon36iaYbdLPHM6UH8~ssWnE6mIqTRJpVPcnBbMjAjhDFiyg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

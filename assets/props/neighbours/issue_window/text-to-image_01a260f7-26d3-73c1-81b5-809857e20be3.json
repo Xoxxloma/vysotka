@@ -1,0 +1,16 @@
+{
+  "id": "01a260f7-26d3-73c1-81b5-809857e20be3",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A ration issue hatch built into a section of a concrete wall from a Soviet megablock in the year 2091: a small square serving window in a heavy dark grey steel frame, a half-raised roller shutter of dull grey steel slats, darkness inside the window, a narrow worn dark wooden counter ledge under it, a cheap grey steel card reader with a small dull amber indicator beside it, a small caged lamp above it with a weak dull amber glow, a blank yellowed paper notice taped to the wall. The wall section is dirty muted grey-green paint over concrete, chipped and stained. Dim, worn, muted colours. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796923140095,
+  "started_at": 1796923140228,
+  "finished_at": 1796923165576,
+  "expires_at": 1797182365576,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a260f7-26d3-73c1-81b5-809857e20be3_0.png?Expires=1797182365&Signature=Wt127StnyE2KwT~LNdvQDGspcYXs4BbLM~9wCUl6sJ3ZJNnYtXEzalqU6tLzOesUM~sYCthJiTcGGlc0E2CFc~i~lO1~ogIcnQWQsP~qBqhzoAAmOqyQGYQ6Ev2fNSZIWWGExTI7An4Za2vx8EepC79kdGl-2Vk6DBjKrmsiRPGNONmrFF4Uv~pGmlZdhmTkl664b2Xn1AlT6-s05PUmdGQfneKezpYESvXZE4aiUCmkXvVCSzMvL~uP9LCaKfpVxV5U3~hiLwgenrCIIzIe3cNwj9ub7avt8s6YuwfLmy7BsjRsCf1PCY4OjMxwFWGpfPg6sy7p5~UKaGfO6WtOIg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

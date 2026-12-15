@@ -1,0 +1,16 @@
+{
+  "id": "01a25d0f-9e72-743c-ab2c-3cfec1c8fb61",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A tall broad-shouldered factory foreman, an ordinary, not hostile worker of the factory level of a Soviet megablock in the year 2091, where implants are everyday life. A living copy of the worker from propaganda posters: a perfect wide smile, a spotless clean overall, his own gear-shaped medal on his chest, a big wrench on his shoulder. A shiny chrome prosthetic arm, exactly like on a poster. Unsettlingly perfect in a dirty factory. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue world; the character's clothes in muted warm domestic tones (faded brown, beige, dusty olive, worn grey wool), not ochre, not yellow. No red anywhere, no teal or cyan, no purple. No outline and no rim light around the character. Implants are unlit or only faintly lit. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no emblems, no stars, no hammer and sickle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857634671,
+  "started_at": 1796857634681,
+  "finished_at": 1796857655349,
+  "expires_at": 1797116855349,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d0f-9e72-743c-ab2c-3cfec1c8fb61_0.png?Expires=1797116855&Signature=qj5Tdhpxu7W3tALcmgqkk3CEVzep6bO23uLd~KqJs2mXYhQTSf8O2g9cNp9R~zmHCHSh5qbXKqBdd221h2mt-IiT3v4b17jvikdkmwnPa5pMkZOR-FQbLt9twktdCjQhN7egJdHIakmGXfIujQNEaZLekCa5tL~hH8M0jkjyN56Pyht1QjXRrhInIvMgTgkVFfcUOJxAV~QtA775CE5F9-frjqcsLfckgnzftr-937arv9AXJcGusI--HaoojTKSIAmiNkE0kIYsz-XHM2kuOEljAwi2r~Nz7oDiIU9D40vDRASAz1Xxl9qg9nWsnlB6E5ZGM3lwbSjFgkvVvEqLaQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

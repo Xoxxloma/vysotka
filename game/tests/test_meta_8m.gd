@@ -1,6 +1,6 @@
 ## Rules §8м (task 18): «Броня» in the core - Health takes the armour first,
 ## after pre_hit, true damage too; a hit all into it still a hit; healing never
-## fills it; the hero's bar full as he leaves the shelter and as a room starts -
+## fills it; the hero's bar full as he leaves the shelter and as a rest starts (59.6) -
 ## the effects of «Броня», «Сервопривод», «Пневмоудар», «Серия» on their knobs,
 ## «Подпитка» every 15th enemy down a run (phantoms not counted).
 extends TestCase
@@ -142,7 +142,7 @@ func test_the_effects_of_8m() -> bool:
 	MetaStore.set_steps(&"pneumo", 2)
 	MetaStore.set_steps(&"series", 1)
 	MetaPerks.apply()
-	check_near(Tuning.f(&"player/max_armor", 0.0), 45.0, "«Броня» 4: 15 + 10 + 10 + 10")
+	check_near(Tuning.f(&"player/max_armor", 0.0), 20.0, "§8яц.5 «Броня» 4: 8 + 4 + 4 + 4")
 	var interval := Fists.TUNING[&"fists/interval"]
 	var recovery := Fists.TUNING[&"fists/finisher_recovery"]
 	check_near(Tuning.f(&"fists/interval", interval), interval / 1.18, "«Сервопривод» 3: the interval ÷ 1.18")
@@ -168,7 +168,7 @@ func test_the_effects_of_8m() -> bool:
 
 
 ## A run with the real hero: the armour full at the shelter's door (lay_meta)
-## and as every room starts; «Подпитка» heals every 15th enemy down, phantoms not counted.
+## and as a rest starts (59.6); «Подпитка» heals every 15th enemy down, phantoms not counted.
 func _run(steps: Dictionary) -> void:
 	for id: StringName in steps:
 		MetaStore.set_steps(id, int(steps[id]))
@@ -200,16 +200,42 @@ func _on_healed(amount: float) -> void:
 	_healed.append(amount)
 
 
-func test_the_armour_full_as_a_room_starts() -> bool:
+## Task 59.6 (the author on build task-58: «восстанавливается в каждой комнате и дает
+## СЛИШКОМ МНОГО, наверное надо восстанавливать только в комнатах отдыха»): full at
+## the shelter's door and as a rest starts; a fighting room, the event, the boss's
+## take it as it is. Red on 4376aab2: rooms.gd's _start_room refilled every room.
+func test_the_armour_full_as_a_rest_starts_only() -> bool:
 	await _run({&"armor": 1})
-	check_eq([_player.armor(), _player.max_armor()], [15.0, 15.0], "«Броня» 1: full at the shelter's door")
-	_player.health.apply_hit(_hit(10.0, true))
-	check_near(_player.armor(), 5.0, "10 off it")
+	check_eq([_player.armor(), _player.max_armor()], [8.0, 8.0], "«Броня» 1 (§8яц.5: 8): full at the shelter's door")
+	_player.health.apply_hit(_hit(5.0, true))
+	check_near(_player.armor(), 3.0, "5 off it")
 	await physics_frames(2)
-	check_near(_player.armor(), 5.0, "it does not grow in the room")
-	_director.call(&"_start_room", true)
-	await physics_frames(2)
-	check_near(_player.armor(), 15.0, "full as the next room starts")
+	check_near(_player.armor(), 3.0, "it does not grow in the room")
+	var tier := _director.run.tier
+	check(tier != null, "control: a run of tiers")
+	if tier == null:
+		return true
+	var rooms := {}
+	for index in tier.size():
+		var type := tier.type_of(index + 1)
+		if not rooms.has(type):
+			rooms[type] = index + 1
+	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE, TierPlan.EVENT, TierPlan.BOSS]:
+		if not rooms.has(type):
+			continue
+		_director.run.room = rooms[type]
+		_director.call(&"_start_room", true)
+		await physics_frames(2)
+		check_near(_player.armor(), 3.0, "59.6 not refilled as a room «%s» starts" % type)
+	check(rooms.has(TierPlan.REST) and rooms.has(TierPlan.REST_BOSS), "control: the tier's rest and the one before the boss: %s" % [rooms.keys()])
+	for type: StringName in [TierPlan.REST, TierPlan.REST_BOSS]:
+		if not rooms.has(type):
+			continue
+		_player.health.armor = 3.0
+		_director.run.room = rooms[type]
+		_director.call(&"_start_room", true)
+		await physics_frames(2)
+		check_near(_player.armor(), 8.0, "59.6 full as a rest «%s» starts" % type)
 	return true
 
 

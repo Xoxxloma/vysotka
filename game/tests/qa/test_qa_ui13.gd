@@ -3,18 +3,19 @@
 ## defaults, no knob of the test.
 ## 20: no «захват / бросок», no bar «ЗАХВАТ», no «осечка N %» (a misfire is only the
 ##     passive chamber's, seen by it, rules 8b.20); RMB «сильный удар / выстрел» (the
-##     pad: RT), Q «провернуть камору» (LB). The same in the pause.
+##     pad: RT), Q «случайный выстрел» (LB; «провернуть камору» before task 50: §8яу.12 and the
+##     names' table of tasks/50_psych_overclock.md). The same in the pause - on its «Управление»
+##     since task 47.3 (eb61d786: the pause itself its buttons alone).
 ## 21: the drum's loop is the code's default: drum/preset 7, grab/enabled 0,
 ##     run/rewards 1.
 ## The interface's code is awaited by the rules' own words, «провернуть камору».
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "провернуть камору"
 ## The keyboard's and the pad's words of 20.
 const STRIKE_KEYS := "ПКМ — сильный удар / выстрел"
 const STRIKE_PAD := "RT — сильный удар / выстрел"
-const SPIN_KEYS := "Q — провернуть камору"
-const SPIN_PAD := "LB — провернуть камору"
+const SPIN_KEYS := "Q — случайный выстрел"
+const SPIN_PAD := "LB — случайный выстрел"
 
 ## «осечка 0 %», «осечка 43 %»: a share of misfire, whatever the number.
 var _misfire_share := RegEx.create_from_string("осечк\\S*\\s*\\d+\\s*%")
@@ -22,8 +23,6 @@ var _misfire_share := RegEx.create_from_string("осечк\\S*\\s*\\d+\\s*%")
 
 ## 21: the defaults of the code, and the game with no config is in the loop.
 func test_the_drums_loop_is_the_codes_default() -> bool:
-	if not awaits_text(MARK, "rules 8d.21: the drum's loop the code's default"):
-		return true
 	code_defaults = true
 	await start_main(13001)
 	for row: Array in [[&"drum/preset", 7.0], [&"grab/enabled", 0.0], [&"run/rewards", 1.0]]:
@@ -58,8 +57,6 @@ func _open_menu() -> PauseOverlay:
 
 ## 20: the HUD of the first room (its hint up) and the pause, the keys and the pad.
 func test_the_hints_name_no_grab_and_no_misfire_share() -> bool:
-	if not awaits_text(MARK, "rules 8d.20: the hints of the loop"):
-		return true
 	code_defaults = true
 	await start_main(13002)
 	no_hit_stop()
@@ -82,7 +79,15 @@ func test_the_hints_name_no_grab_and_no_misfire_share() -> bool:
 		var menu := _open_menu()
 		check(menu != null, "control: the pause is open (%s)" % device)
 		if menu != null:
-			_judge("\n".join(visible_texts(menu)), pad, "the pause, %s" % device)
+			# Task 47.3 (eb61d786, §8н.3): the controls on the pause's «Управление».
+			menu.open_controls()
+			await frames(3)
+			check(menu.is_controls_open(), "control: «Управление» open (%s)" % device)
+			# Its words «key — action» (get_controls_text, the screen's own: a key on its plate
+			# beside its action).
+			_judge(menu.get_controls_text(), pad, "the pause's «Управление», %s" % device)
+			menu.controls_screen().close()
+			await frames(2)
 		if pad:
 			await press_pad(JOY_BUTTON_START)
 		else:

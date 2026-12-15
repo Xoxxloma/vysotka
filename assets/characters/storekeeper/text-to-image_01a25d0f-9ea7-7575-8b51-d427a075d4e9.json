@@ -1,0 +1,16 @@
+{
+  "id": "01a25d0f-9ea7-7575-8b51-d427a075d4e9",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A stocky storekeeper, an ordinary, not hostile worker of the factory level of a Soviet megablock in the year 2091, where implants are everyday life. Sleeve protectors, glasses on a chain, a huge bunch of keys at his belt, a thick ledger under his arm. A scanner built into his palm: he counts things by running his hand over them. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue world; the character's clothes in muted warm domestic tones (faded brown, beige, dusty olive, worn grey wool), not ochre, not yellow. No red anywhere, no teal or cyan, no purple. No outline and no rim light around the character. Implants are unlit or only faintly lit. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no emblems, no stars, no hammer and sickle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857634749,
+  "started_at": 1796857634758,
+  "finished_at": 1796857655905,
+  "expires_at": 1797116855905,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d0f-9ea7-7575-8b51-d427a075d4e9_0.png?Expires=1797116855&Signature=oKgRPqti7FtOPmOV2fpufou1P4aahSkpTgoJG5B1KclbShAcaKA-Cmf7GOfQow0ZeDDLhq6Ff3We8idsa75CK0Rgvv9~4e5cbN86OQAoY79b7sICrPD4N6aoSuSn50l2Wf7WB91pA8DBnJ95PqcY0w5QQ1ZnsDOJTEp5EbOqGu5ZNHg3skvlAtF3eJx91fxgUfO9e-EoNgIlwPkxTpUHf2mHnDAFZd5aZe5PhMxcqetumWIl4sY344xx0JEORY7l7ni7IBXupMnoxgD~GK4lJ8iY339LB1Do3QyY2KC3UtR7pyQfAiJ4QgH4E25UwZEqgNo4uRarRlQzAnzCF9kYAw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

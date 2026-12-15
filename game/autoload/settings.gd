@@ -55,6 +55,16 @@ const GLITCH_WEAK := 1
 const GLITCH_OFF := 2
 ## Weak glitches: rate and strength times this (§8н.15а, R-86).
 const GLITCH_WEAK_SCALE := 0.5
+## Rules §8яд (the author's task 25, section 10): the enemies' health bars -
+## always (the default), after a hit (§8яд.5а: 3 s), off.
+const BARS_ALWAYS := 0
+const BARS_HURT := 1
+const BARS_OFF := 2
+## §8яд.5г (task 25, section 11): the size of the game's cursor (FightCursor).
+const CURSOR_SMALL := 0
+const CURSOR_MEDIUM := 1
+const CURSOR_LARGE := 2
+const CURSOR_SCRIPT := "res://ui/fight_cursor.gd"
 ## The languages offered (the strings table's columns that are filled).
 const LOCALES: Array[String] = ["ru"]
 
@@ -70,6 +80,8 @@ const HIT_STOP_KEY := &"feel/hit_stop_scale"
 const REBINDABLE: Array[StringName] = [
 	&"move_up", &"move_down", &"move_left", &"move_right",
 	&"punch", &"grab", &"dash", &"drum_click", &"interact",
+	# Rules §8яа.3 (task 22): the ampoule - C, the pad's B; rebound as the others.
+	&"ampoule",
 ]
 ## Moving's keys in the order of "WASD".
 const MOVE_ORDER: Array[StringName] = [&"move_up", &"move_left", &"move_down", &"move_right"]
@@ -92,7 +104,7 @@ const SLICE_STRIPPED: Array[StringName] = [
 ## The names hint() puts into "{name}": each the action of the same name, but
 ## "move" and "aim" (the four keys or the stick as one).
 const HINT_ACTIONS: Array[StringName] = [
-	&"punch", &"grab", &"dash", &"drum_fire", &"drum_click", &"drum_spin", &"interact", &"pause",
+	&"punch", &"grab", &"dash", &"drum_fire", &"drum_click", &"drum_spin", &"interact", &"pause", &"ampoule",
 ]
 
 const DEFAULTS: Dictionary[StringName, Variant] = {
@@ -105,8 +117,14 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"access/flicker": true,
 	&"access/glitches": GLITCH_FULL,
 	&"access/hit_stop": true,
+	&"access/health_bars": BARS_ALWAYS,
+	&"access/cursor_size": CURSOR_MEDIUM,
+	# The author's plan 26, А9: the first meeting's hints (FirstHints).
+	&"access/hints": true,
 	&"language/locale": "ru",
 	&"boot/flash_seen": false,
+	# Rules §8яс.17 (task 63.2): «Стиль забега» - a style's code (Styles), "" any.
+	&"run/style": "",
 }
 const VOLUME_DEFAULT := 100
 ## The gamepad's buttons by SDL's index, named as on an Xbox pad (rules §9).
@@ -123,18 +141,44 @@ var _touched: bool = false
 ## The device the player touched last: &"keyboard" (keys and the mouse) or
 ## &"gamepad" (the playtest log's header, §8н.15б).
 var last_device: StringName = &"keyboard"
+## Rules §8э.3 (task 21): the device of the last input changed - the screens
+## redraw their keys' lines (UiFocus.keys).
+signal device_changed(gamepad: bool)
+## §8э.3: the screens' own substitutions - {accept} {back} {tab_left} {tab_right}
+## {scrap} the actions' keys, {choose} the words of choosing by the device.
+const SCREEN_ACTIONS: Dictionary[String, StringName] = {
+	"accept": &"ui_accept", "back": &"ui_cancel", "tab_left": &"ui_tab_left", "tab_right": &"ui_tab_right", "scrap": &"ui_scrap",
+}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	reload()
+	# §8яд.5г (task 25, section 11): the game's own cursor over every scene, with a
+	# window (headless there is no mouse to draw; tests make their own).
+	if DisplayServer.get_name() != "headless":
+		_attach_cursor.call_deferred()
+
+
+func _attach_cursor() -> void:
+	var script := load(CURSOR_SCRIPT) as GDScript
+	if script != null:
+		script.call(&"attach", get_tree())
 
 
 func _input(event: InputEvent) -> void:
+	var was := last_device
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) >= 0.5):
 		last_device = &"gamepad"
 	elif event is InputEventKey or event is InputEventMouseButton:
 		last_device = &"keyboard"
+	if last_device != was:
+		device_changed.emit(is_gamepad())
+
+
+## §8э.3: the last input was the gamepad's.
+func is_gamepad() -> bool:
+	return last_device == &"gamepad"
 
 
 ## F11 anywhere: the window full screen and back (kept in the file).
@@ -171,9 +215,10 @@ func reload() -> void:
 		_values[key] = DEFAULTS[key]
 	_load_keys()
 	_touched = false
-	var config := ConfigFile.new()
+	# Rules §8ы (task 21): read through SaveFile - its copy when broken, the version.
 	var source := file()
-	if source != "" and FileAccess.file_exists(source) and config.load(source) == OK:
+	var config := SaveFile.read(source) if source != "" else ConfigFile.new()
+	if source != "" and SaveFile.status_of(source) != SaveFile.Status.NONE:
 		_touched = true
 		for key: StringName in _values.keys():
 			var parts := String(key).split("/")
@@ -356,6 +401,44 @@ func set_hit_stop(on: bool) -> void:
 	_apply_access()
 
 
+## §8яд: the enemies' health bars - BARS_ALWAYS, BARS_HURT, BARS_OFF
+## (EnemyHealthBar reads it every frame).
+func health_bars() -> int:
+	return int(_values[&"access/health_bars"])
+
+
+func set_health_bars(mode: int) -> void:
+	_store(&"access/health_bars", clampi(mode, BARS_ALWAYS, BARS_OFF))
+
+
+## §8яд.5г: the cursor's size - CURSOR_SMALL, CURSOR_MEDIUM (the default), CURSOR_LARGE
+## (FightCursor reads it every frame).
+func cursor_size() -> int:
+	return int(_values.get(&"access/cursor_size", CURSOR_MEDIUM))
+
+
+func set_cursor_size(size: int) -> void:
+	_store(&"access/cursor_size", clampi(size, CURSOR_SMALL, CURSOR_LARGE))
+
+
+## Rules §8яс.17 (task 63.2): the style of the coming runs (Styles.chosen() checks it), &"" any.
+func run_style() -> StringName:
+	return StringName(str(_values.get(&"run/style", "")))
+
+
+func set_run_style(style: StringName) -> void:
+	_store(&"run/style", String(style))
+
+
+## Plan 26, А9: the first meeting's hints shown (FirstHints reads it every frame).
+func hints() -> bool:
+	return bool(_values.get(&"access/hints", true))
+
+
+func set_hints(on: bool) -> void:
+	_store(&"access/hints", on)
+
+
 ## The modifiers of SOURCE as the accessibility settings stand: none at the defaults.
 func _apply_access() -> void:
 	Tuning.remove_modifiers(SOURCE)
@@ -424,6 +507,10 @@ func hint(text: String, gamepad: bool) -> String:
 	var names := {"move": move_name(gamepad), "aim": aim_name(gamepad)}
 	for action in HINT_ACTIONS:
 		names[String(action)] = key_name(action, gamepad)
+	# §8э.3: the screens' keys.
+	for name: String in SCREEN_ACTIONS:
+		names[name] = key_name(SCREEN_ACTIONS[name], gamepad)
+	names["choose"] = _t(&"KEY_CHOOSE_PAD" if gamepad else &"KEY_CHOOSE")
 	return text.format(names)
 
 
@@ -497,16 +584,18 @@ func reset_controls() -> void:
 	controls_changed.emit()
 
 
-## The project's keys; in the slice build without the host's.
+## The project's keys; in the slice build and the build for people (task 49.P5)
+## without the host's.
 func _load_keys() -> void:
 	InputMap.load_from_project_settings()
-	if OS.has_feature("slice"):
+	if OS.has_feature("slice") or Tuning.public_build:
 		strip_host_keys()
 
 
 ## The host's actions (SLICE_STRIPPED) lose their events: no F1, F2-F4, F6 or
-## Backspace - the slice build's start (§8н.15б). The next load of the keys
-## (reload(), reset_controls()) brings them back outside the slice.
+## Backspace - the slice build's start (§8н.15б), the build for people's too.
+## The next load of the keys (reload(), reset_controls()) brings them back
+## outside those builds.
 static func strip_host_keys() -> void:
 	for action in SLICE_STRIPPED:
 		if InputMap.has_action(action):
@@ -593,6 +682,11 @@ static func _key_code(key: InputEventKey) -> Key:
 static func event_name(event: InputEvent) -> String:
 	if event is InputEventKey:
 		var code := _key_code(event as InputEventKey)
+		# §8э: a key with Shift (Shift+Tab, the tabs back).
+		if (event as InputEventKey).shift_pressed and code != KEY_SHIFT:
+			var plain := (event as InputEventKey).duplicate() as InputEventKey
+			plain.shift_pressed = false
+			return "Shift+" + event_name(plain)
 		match code:
 			KEY_SPACE:
 				return _t(&"KEY_SPACE")
@@ -708,6 +802,8 @@ func _apply_all() -> void:
 	# The cap is the engine's, not the window's: a test's own goes with the defaults.
 	Engine.max_fps = fps_cap()
 	TranslationServer.set_locale(locale())
+	# The author's plan 26, А8: the strings stretched by the knob ui/strings_stretch.
+	StringsStretch.apply_knob()
 
 
 func _save() -> void:
@@ -725,8 +821,9 @@ func _save() -> void:
 			if event != null:
 				entries.append(event_to(event))
 		config.set_value(CONTROLS_SECTION, String(action), entries)
-	var error := config.save(target)
-	if error != OK:
+	# §8ы: a .tmp, one .bak, the version; a newer file never written over (its warning SaveFile's).
+	var error := SaveFile.write(config, target)
+	if error != OK and error != ERR_UNAUTHORIZED and error != ERR_BUSY:
 		push_warning("Settings: cannot write %s (%s)" % [target, error_string(error)])
 
 

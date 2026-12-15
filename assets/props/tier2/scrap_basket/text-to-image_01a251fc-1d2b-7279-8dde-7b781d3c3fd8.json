@@ -1,0 +1,16 @@
+{
+  "id": "01a251fc-1d2b-7279-8dde-7b781d3c3fd8",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey wire basket full of grey and blue-grey fabric scraps and offcuts, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796671807101,
+  "started_at": 1796671807154,
+  "finished_at": 1796671829931,
+  "expires_at": 1796931029931,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251fc-1d2b-7279-8dde-7b781d3c3fd8_0.png?Expires=1796931029&Signature=S3RSK1dDuzOwOFF4GZzO490o446WM4fq5qO7QjtFbGzpARPAxiekzLL4lCKTQ0HZQ4REh0jE8TC9MPJkx8Z169FxteD6-aHGGBFiNdm9aY~Zsyo3P-6u8pT7dmPXFCOAgTzKowqi63g-ekfgFVoDmrct7MeRFY29I0B9G7rn1cVktbsd76hYYZp~tMnWQrnY0MtPnaGd5lqQ6r-0C~HXP4DRn~N3MYabqQbnPYMlQV769tXPJc9ywDHgzebsh8rohV3KxXt5ummIJPKLN8l4PCyV~-GhUomP45WvYHM0z8q903694BaN5BnsqO-Bl~raXrknHp-MjaLGJVXUHQ-QlQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

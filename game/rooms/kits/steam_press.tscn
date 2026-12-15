@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="SteamPress" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.4, 1.1)
+break_class = &"bearing"
+cover = false
+theme = &"store"
+size_class = &"small"
+
+[node name="Press" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "steam_press"
+size = Vector3(1.32, 1.35, 1.07)

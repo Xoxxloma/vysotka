@@ -1,0 +1,16 @@
+{
+  "id": "01a2515e-2ee9-7149-ad8f-80be2d00b622",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart, both fists clenched. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661458567,
+  "started_at": 1796661458580,
+  "finished_at": 1796661482068,
+  "expires_at": 1796920682068,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515e-2ee9-7149-ad8f-80be2d00b622_0.png?Expires=1796920682&Signature=YFW5ccNYprMxqK7D0eD~hXRgt6jjUHWg2SqzFxiuTNVuWFE92Azd-9eunO9KA9kO0hN5SdW2~VA6CQgrcEiQ3JFgo3wf2zPaD-G0-dG4H5EOwK~KwpdRfJF03IPBCliryWVYWgOLAU5MdMxv6T6dQPG0ZDfwvOAGZsVKnLGsickgOLZjFCkBimxlupaEZ~119emI7Dugt948tvNWlwOs5S~ITVMD2MRv0SDovr78aq-4svEBYDoPSm24iDBJ6pHvGD4clAFvoPeX8zj2zTSZROUr3KFqACosDEpy4dJxApxPYt8Kz8EbpkmnSC01PYaZw0m0kMjLvdl0b5R-nUOSxA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

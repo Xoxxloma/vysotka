@@ -1,10 +1,10 @@
 ## Psychosis in the drum's loop (task 10, rules §8в.12, §8в.16в): phantoms by
 ## psychosis as a wave comes (1-2 at 40-69, 3-4 at 70+, one a shooter at 0.5),
-## a real enemy glowing violet, not glowing in a breakdown; the breakdown at 100
-## (5 s, the violet fill at half under the HUD, psychosis 70 after); the
+## a real enemy wearing the static (task 57; was a violet glow), not glowing in a breakdown; the breakdown at 100
+## (5 s, the fill of static at half under the HUD, psychosis 70 after); the
 ## screen's glitches by level; no bonus; the rest's half, nothing before the
-## boss, 0 after her; the scrap x1.5 / x2; the bought module and the cursed
-## chamber; the scale's signs. The rig as Stage.add_drum lays it.
+## boss, 0 after her; the scrap x1.25 / x1.5 (§8яу.10); the drum silent in a
+## breakdown (§8яу.9); the scale's signs. The rig as Stage.add_drum lays it.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -14,6 +14,13 @@ var _player: Player
 var _controller: DrumController
 var _psychosis: PsychosisLoop
 
+
+
+## Rules §8яа (task 22): these are the loop's old rules (§8в.12: the rest's half,
+## 70 after the breakdown, the boss's nought) - the old model pinned; the floor's
+## are test_psychosis_floor's.
+func pinned() -> Dictionary:
+	return OLD_PSYCHOSIS
 
 func cleanup() -> void:
 	super.cleanup()
@@ -31,7 +38,6 @@ func _stage(preset: float = 7.0, rewards: float = 1.0) -> void:
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/gain_scale", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.5)
-	Tuning.add_modifier(SOURCE, &"drum/cursed_unseal", Tuning.Op.SET, 2.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	var holder := Node.new()
@@ -53,15 +59,21 @@ func _at(total: float) -> void:
 func test_the_knobs_are_the_rules() -> bool:
 	var knobs := {
 		&"psychosis/phantoms_40_min": 1.0, &"psychosis/phantoms_40_max": 2.0,
-		&"psychosis/phantoms_70_min": 3.0, &"psychosis/phantoms_70_max": 4.0,
-		&"psychosis/phantom_shooter": 0.5, &"psychosis/breakdown_sec": 5.0,
+		&"psychosis/breakdown_sec": 5.0,
 		&"psychosis/breakdown_after": 70.0, &"psychosis/rest_share": 0.5,
-		&"scrap/psychosis_40": 1.5, &"scrap/psychosis_70": 2.0,
+		# §8яу.10 (the author: «снижай»), §8яу.4, §8яу.8, §8яу.9.
+		&"scrap/psychosis_40": 1.25, &"scrap/psychosis_70": 1.5, &"psychosis/overclock_shot": 10.0,
+		&"psychosis/floor_max": 60.0, &"psychosis/break_silent": 1.0,  # Task 60.10: was 50.
 	}
 	for key: StringName in knobs:
-		check_near(PsychosisLoop.TUNING[key], knobs[key], "§8в.12 `%s`" % key, 0.0001)
-	check_near(DrumController.TUNING[&"drum/unseal_bought"], 1.0, "§8в.16в the bought one counts by default", 0.0001)
-	check_near(Psychosis.DEFAULTS[&"psychosis/per_glitch"], 12.0, "the code's +12 stays (the config's 7)", 0.0001)
+		check_near(PsychosisLoop.TUNING[key], knobs[key], "§8в.12, §8яу `%s`" % key, 0.0001)
+	# §8яу.41 (task 58): the mark 70's knobs gone; the old rules' 3-4 and a shooter at a half kept.
+	check_eq(PsychosisLoop.OLD_PHANTOMS_70, Vector2i(3, 4), "§8в.12 ladder 0: 3-4 at 70+")
+	check_near(PsychosisLoop.OLD_SHOOTER, 0.5, "§8в.12 ladder 0: a shooter at a half")
+	for gone: StringName in [&"psychosis/shot", &"psychosis/shot_handmade"]:
+		check(not PsychosisLoop.TUNING.has(gone), "§8яу.7 no %s: plain shots no psychosis" % gone)
+	for gone: StringName in [&"psychosis/per_glitch", &"psychosis/black_recharge_low", &"psychosis/black_recharge_high"]:
+		check(not Psychosis.DEFAULTS.has(gone), "§8яу.1 no %s" % gone)
 	return true
 
 
@@ -104,7 +116,7 @@ func test_no_phantoms_out_of_the_loop() -> bool:
 	return true
 
 
-func test_a_phantom_is_an_enemy_glowing_violet_but_in_the_breakdown() -> bool:
+func test_a_phantom_is_an_enemy_in_static_but_in_the_breakdown() -> bool:
 	_stage()
 	for path: String in [Phantom.SCENE_CREEP, Phantom.SCENE_SHOOTER]:
 		var enemy := (load(path) as PackedScene).instantiate() as Enemy
@@ -119,11 +131,13 @@ func test_a_phantom_is_an_enemy_glowing_violet_but_in_the_breakdown() -> bool:
 		check(not rims.is_empty() and phantom.is_glowing() and rims.all(func(rim: MeshInstance3D) -> bool: return rim.visible), "its body glows")
 		var look := enemy.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is CharacterVisual)
 		if not look.is_empty() and (look[0] as CharacterVisual).has_model():
-			var own := (look[0] as CharacterVisual).model.find_children("*", "MeshInstance3D", true, false).filter(func(mesh: Node) -> bool: return not mesh.has_meta(Phantom.RIM_META))
+			# The model's own meshes: not its rims, not the see-through copies behind a
+			# column (task 30.2: a look laid over an enemy passes those - SkinShell.over).
+			var own := (look[0] as CharacterVisual).model.find_children("*", "MeshInstance3D", true, false).filter(func(mesh: Node) -> bool: return not mesh.has_meta(Phantom.RIM_META) and not SeeThrough.is_copy(mesh))
 			check_eq(rims.size(), own.size(), "a rim over each mesh of the model")
 			check(rims.all(func(rim: MeshInstance3D) -> bool: return rim.skin != null or rim.mesh != null), "skinned as the model")
 		var glow := rims[0].material_override as ShaderMaterial if not rims.is_empty() else null
-		check(glow != null and glow.get_shader_parameter(&"glow") == Palette.GLITCH, "violet: psychosis' colour")
+		check(glow != null and glow == preload("res://art/static_look.gd").phantom_material(), "task 57: psychosis' static")
 		enemy.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, _player))
 		check_near(enemy.health.max_hp - enemy.health.hp, 5.0, "takes damage", 0.01)
 	var one := _player.get_tree().get_nodes_in_group(Phantom.GROUP)[0] as Phantom
@@ -151,8 +165,8 @@ func test_the_breakdown_at_100() -> bool:
 	check(not _psychosis.is_breaking(), "99: not yet")
 	_controller.add_psychosis(5.0, false)
 	check(_psychosis.is_breaking() and started[0] == 1, "§8в.12 at 100 the breakdown")
-	check(_psychosis.get_fill().visible, "the violet fill")
-	check_eq(_psychosis.get_fill().color, Color(Palette.GLITCH, 0.5), "§8в.12 violet at half")
+	check(_psychosis.get_fill().visible, "the fill of static")
+	check_eq(_psychosis.get_fill().color, Color(preload("res://art/static_look.gd").KEY, 0.5), "§8в.12 static at half (task 57)")
 	var layer := _psychosis.get_fill().get_parent() as CanvasLayer
 	check(layer != null and layer.layer < 50, "§8в.12 over the world, under the HUD (RunOverlay 50): %d" % (layer.layer if layer != null else -1))
 	_controller.add_psychosis(10.0, false)
@@ -243,9 +257,9 @@ func test_the_scrap_by_psychosis_as_the_room_is_cleared() -> bool:
 	_at(39.0)
 	check_near(_controller.scrap_scale(), 1.0, "§8в.12 below 40: x1", 0.0001)
 	_at(40.0)
-	check_near(_controller.scrap_scale(), 1.5, "40+: x1.5", 0.0001)
+	check_near(_controller.scrap_scale(), 1.25, "§8яу.10 40+: x1.25", 0.0001)
 	_at(70.0)
-	check_near(_controller.scrap_scale(), 2.0, "70+: x2", 0.0001)
+	check_near(_controller.scrap_scale(), 1.5, "§8яу.10 70+: x1.5", 0.0001)
 	return true
 
 
@@ -256,20 +270,33 @@ func test_the_scrap_scale_only_with_the_rewards() -> bool:
 	return true
 
 
-func test_the_bought_module_and_the_cursed_chamber() -> bool:
+## Rules §8яу.9 (task 50, the author: «ок»): the breakdown's 5 s the drum is
+## silent - not charged by the time nor by the fists, the strike uncharged (the
+## charge kept), Q nothing; after it, as ever; `psychosis/break_silent` 0 - as before.
+func test_the_drum_silent_in_a_breakdown() -> bool:
 	_stage()
-	Tuning.add_modifier(SOURCE, &"drum/unseal_bought", Tuning.Op.SET, 0.0)
-	_controller.note_bought(&"stun")
-	_controller.install(1, &"stun")
-	check(_controller.drum.sealed, "§8в.16в unseal_bought 0: the wave and the bought one - sealed")
-	check_eq(_controller.unseal_at(), 3, "the offer opens it at 3 modules then")
-	_controller.install(2, &"kinetic")
-	check(not _controller.drum.sealed, "an augment more: open (2 counted)")
-	Tuning.remove_modifiers(SOURCE)
-	_stage()
-	_controller.note_bought(&"stun")
-	_controller.install(1, &"stun")
-	check(not _controller.drum.sealed, "§8в.16в unseal_bought 1: the bought one counts (§8б.3)")
+	_controller.strike_shot()
+	check(not _controller.is_ready(), "control: the charge spent")
+	_at(100.0)
+	check(_psychosis.is_breaking(), "control: the breakdown at 100")
+	check(_controller.is_silenced(), "§8яу.9 silent")
+	var left := _controller.cooldown_left()
+	_controller.advance(2.0)
+	check_near(_controller.cooldown_left(), left, "§8яу.9 not charged by the time", 0.0001)
+	check_near(_controller.charge_by_fists(3), 0.0, "§8яу.9 nor by the fists", 0.0001)
+	_controller.advance(10.0)
+	_psychosis.advance(5.1)
+	check(not _psychosis.is_breaking() and not _controller.is_silenced(), "the breakdown over: not silent")
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	check(_controller.is_ready(), "charged again after it")
+	_at(100.0)
+	check(_psychosis.is_breaking(), "control: a second breakdown")
+	check_eq(_controller.strike_shot()["outcome"], DrumController.STRIKE_EMPTY, "§8яу.9 the strike uncharged")
+	check(not _controller.dry_click(), "§8яу.9 Q nothing")
+	check(_controller.is_ready(), "§8яу.9 the charge kept")
+	Tuning.add_modifier(SOURCE, &"psychosis/break_silent", Tuning.Op.SET, 0.0)
+	check(not _controller.is_silenced(), "break_silent 0: as before")
+	check_eq(_controller.strike_shot()["outcome"], DrumController.STRIKE_SHOT, "break_silent 0: the strike fires in a breakdown")
 	return true
 
 

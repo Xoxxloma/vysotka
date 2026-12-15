@@ -1,13 +1,14 @@
 ## Acceptance, rules 8c.1-2 and 8c.4 (task 10, D-045; 823cab3, 58b3cbc, 3ab9ddb,
 ## df8b51d, fb3dfe3): the strong strike instead of the grab.
 ## 1: RMB; the hero stands `strike/windup` 0.25 s, a blow on him breaks it off;
-##    «Разгон» cuts it by a third. Arc 110 deg, 2.4 m to the body, everyone in it;
+##    «Разгон» cut it by a third before §8яс (now the finisher's pause). Arc 110 deg, 2.4 m to the body, everyone in it;
 ##    20 and 16 m/s; the brute pushed x0.5 (8 m/s), the finisher still x0.25.
 ## 2 (fb3dfe3, R-47): with `grab/enabled` 0 outside preset 7 the strike is whole
 ##    (20, 16 m/s), not tied to the drum (F fires it, the fists do not charge it),
 ##    and waits `strike/uncharged_cooldown` 1.2 s.
 ## 4 (R-46): the sign at the boss's door says «отбрось в неё крипа» when there is a
-##    strike; «Разгон» is offered then and only then (R-47).
+##    strike; «Разгон» was offered then and only then (R-47) - §8яс: always, and it cuts the
+##    finisher's pause, not the windup.
 ## The uncharged strike of the loop (x0.6) and the shot with the blow are rules
 ## 8c.2, 5-8 at preset 7: test_qa_loop10.
 ##
@@ -118,8 +119,6 @@ func _launch_speed(enemy: Node3D) -> float:
 ## 1: the windup - 0.25 s from the press taken to the blow, the hero stands though
 ## a move is held; a blow on him meanwhile breaks it off and nothing lands.
 func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
-	if not awaits("strike/windup", "rules 8c.1: the strong strike"):
-		return true
 	await _setup(10101, {&"creep/hp": 500.0, &"player/max_hp": 1000.0})
 	var strike := _strike_node()
 	check(strike != null, "§8c.1 the hero has a strong strike")
@@ -149,7 +148,9 @@ func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
 	if began >= 0.0 and not hits.is_empty():
 		check_near(float(hits[0]["t"]) - began, WINDUP, "§8c.1 the windup is 0.25 s (strike/windup)", 2.0 * TICK)
 	check(moved < 0.05, "§8c.1 the hero stands through the windup though a move is held (moved %.2f m)" % moved)
-	# A blow on the hero in the windup: no strike.
+	# Task 25 §1 with 8ya-d.5b (the critic): a creep's light blow (no push) in the windup - he is
+	# hurt, the strike still lands; a blow that pushes him 6 m/s or more breaks it - nothing lands,
+	# «СОРВАН» by the hero (it was: any blow broke it, §8c.1).
 	await game_seconds(COOLDOWN + 0.2)
 	bag.global_position = _ahead(1.5, 0.0)
 	bag.clear_knockback()
@@ -160,20 +161,42 @@ func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
 	await game_seconds(0.08)
 	player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, bag))
 	await game_seconds(WINDUP + 0.2)
-	check(_strike_hits(bag, from).is_empty(), "§8c.1 a blow on the hero in the windup breaks the strike off: nothing lands")
+	check_eq(_strike_hits(bag, from).size(), 1, "§8яд.1 a light blow (a creep's, no push) in the windup: the strike still lands")
+	await game_seconds(COOLDOWN + 0.2)
+	bag.global_position = _ahead(1.5, 0.0)
+	bag.clear_knockback()
+	await physics_frames(2)
+	from = enemy_hits.size()
+	var heard := captions.size()
+	var broken := [0]
+	if Events.has_signal(&"strike_broken"):
+		Events.connect(&"strike_broken", func(_reason: Variant = null) -> void: broken[0] += 1, CONNECT_ONE_SHOT)
+	await tap(&"grab")
+	check(bool(strike.call(&"is_winding_up")), "control: the third windup began")
+	await game_seconds(0.08)
+	player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, bag, Vector3.LEFT, 8.0))
+	await game_seconds(WINDUP + 0.2)
+	check(_strike_hits(bag, from).is_empty(), "§8яд.5б a blow that pushes the hero 8 m/s (6 and more) breaks the strike off: nothing lands")
 	check(not bool(strike.call(&"is_winding_up")), "§8c.1 the windup is over")
+	check_eq(broken[0], 1, "§8яд.1 its break told (Events.strike_broken)")
+	var said := false
+	for label in player.find_children("HeroCaption", "", true, false):
+		said = said or (label is Label3D and (label as Label3D).text.contains("СОРВАН"))
+	for i in range(heard, captions.size()):
+		said = said or captions[i].contains("СОРВАН")
+	check(said, "§8яд.1 «СОРВАН» by the hero")
 	await finish()
 	return true
 
 
-## 1: «Разгон» - the windup two thirds (0.167 s); offered only with the strike (R-47).
-func test_razgon_cuts_the_windup_by_a_third_and_comes_only_with_the_strike() -> bool:
-	if not awaits("strike/windup", "rules 8c.1: «Разгон»"):
-		return true
+## 1 with §8яс (step 2 of the styles, on both steps - the lead 10 Dec): «Разгон» no longer cuts the strike's windup
+## (its 0.25 s as without it; the finisher's pause it cuts now: test_qa_upgrades); offered with the strike and with
+## the grab alike (R-47 gone: the fists' series is always there).
+func test_razgon_leaves_the_windup_and_comes_with_the_strike_and_the_grab() -> bool:
 	var up := global_script(&"Upgrades")
 	await _setup(10102, {&"creep/hp": 500.0})
-	check((up.call(&"candidates", {}) as Array).has(&"windup"), "§8c.1/R-47 with the strike «Разгон» is offered")
-	up.call(&"apply", {&"windup": 1})
+	check((up.call(&"candidates", {}) as Array).has(&"windup"), "§8яс with the strike «Разгон» is offered")
+	up.call(&"apply", {&"windup": 2})
 	await physics_frames(2)
 	var strike := _strike_node()
 	var bag := await _enemy(&"creep", _ahead(1.5, 0.0))
@@ -190,20 +213,18 @@ func test_razgon_cuts_the_windup_by_a_third_and_comes_only_with_the_strike() -> 
 	var hits := _strike_hits(bag)
 	check_eq(hits.size(), 1, "control: the blow lands")
 	if not hits.is_empty():
-		check_near(float(hits[0]["t"]) - began, WINDUP * 2.0 / 3.0, "§8c.1 «Разгон»: the windup a third shorter, 0.167 s", 2.0 * TICK)
+		check_near(float(hits[0]["t"]) - began, WINDUP, "§8яс «Разгон» twice: the strike's windup 0.25 s as without it", 2.0 * TICK)
 	up.call(&"clear")
 	await finish()
-	# With the grab: no strike, no «Разгон» (8b.12).
+	# With the grab: «Разгон» offered too.
 	await start_main(10103, {&"drum/preset": 1.0})
-	check(not (up.call(&"candidates", {}) as Array).has(&"windup"), "§8b.12/R-47 with the grab «Разгон» is not offered")
+	check((up.call(&"candidates", {}) as Array).has(&"windup"), "§8яс with the grab «Разгон» is offered (R-47 gone)")
 	await finish()
 	return true
 
 
 ## 1: the arc 110 deg and 2.4 m to the body; all in it; not through a wall.
 func test_the_arc_is_110_deg_2_4_m_to_the_body_and_takes_everyone_in_it() -> bool:
-	if not awaits("strike/windup", "rules 8c.1: the strike's arc"):
-		return true
 	await _setup(10104, {&"creep/hp": 5000.0})
 	var probe := await _enemy(&"creep", _ahead(1.5, 0.0))
 	# Distance to the creep's centre, degrees off the aim, hit.
@@ -256,8 +277,6 @@ func test_the_arc_is_110_deg_2_4_m_to_the_body_and_takes_everyone_in_it() -> boo
 ## 1, 2 (fb3dfe3): outside preset 7 the strike is whole - 20 and 16 m/s (about 4.3 m
 ## of slide); the brute 8 m/s (x0.5), his finisher still 3 m/s; «Гидравлика» 22.4.
 func test_the_strike_deals_20_pushes_16_mps_the_brute_8() -> bool:
-	if not awaits("strike/windup", "rules 8c.1: the strike's numbers"):
-		return true
 	await _setup(10106, {&"creep/hp": 500.0})
 	var creep := await _enemy(&"creep", _ahead(1.5, 0.0))
 	var start := creep.global_position
@@ -306,8 +325,6 @@ func test_the_strike_deals_20_pushes_16_mps_the_brute_8() -> bool:
 
 ## 2 (fb3dfe3): the next strike comes 1.2 s after the blow, not sooner.
 func test_the_next_strike_waits_1_2_s() -> bool:
-	if not awaits("strike/windup", "rules 8c.2: the strike's pause"):
-		return true
 	await _setup(10108, {&"creep/hp": 5000.0})
 	var strike := _strike_node()
 	var bag := await _enemy(&"creep", _ahead(1.5, 0.0))
@@ -344,8 +361,6 @@ func test_the_next_strike_waits_1_2_s() -> bool:
 ## does not strike. Outside preset 7 the drum is F's: RMB with the drum ready fires
 ## nothing, and the fists do not charge it.
 func test_rmb_is_the_strike_or_the_grab_and_the_drum_stays_on_f() -> bool:
-	if not awaits("strike/windup", "rules 8c.1, R-47: the button"):
-		return true
 	await _setup(10109, {&"creep/hp": 5000.0})
 	var creep := await _enemy(&"creep", _ahead(1.5, 0.0))
 	var grab := _weapon(&"is_holding")
@@ -392,8 +407,6 @@ func test_rmb_is_the_strike_or_the_grab_and_the_drum_stays_on_f() -> bool:
 
 ## 4 (R-46): the sign at the boss's door - «отбрось в неё крипа» with the strike.
 func test_the_boss_door_says_knock_her_creep_into_her() -> bool:
-	if not awaits("strike/windup", "rules 8c.4: the boss's sign"):
-		return true
 	await start_main(10111, {
 		&"grab/enabled": 0.0, &"drum/preset": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0,
 		&"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,

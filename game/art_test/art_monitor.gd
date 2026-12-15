@@ -1,6 +1,6 @@
 ## The screen of a wall monitor (art bible, "Техника 2146 года"): the pictures
 ## `assets/props/tier1_workers/_screens/screen_*_1.png` one after another, a
-## short static between them, a dull amber glow; glitch() runs a violet ripple
+## short static between them, a dull amber glow; glitch() runs a ripple of static
 ## over it for a moment, as every monitor of the room does when the hero's drum
 ## glitches. A child of the monitor prop, in front of its face.
 extends Node3D
@@ -67,7 +67,7 @@ func advance(delta: float) -> void:
 	_material.set_shader_parameter(&"glitch", glitch_amount())
 
 
-## The violet ripple of a glitch, for a moment.
+## The ripple of static of a glitch, for a moment.
 func glitch() -> void:
 	_glitch_left = GLITCH_SEC
 	_material.set_shader_parameter(&"glitch", glitch_amount())

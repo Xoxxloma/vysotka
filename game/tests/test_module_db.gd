@@ -152,9 +152,10 @@ func test_the_augments_by_the_catalog() -> bool:
 		&"wave": ["Импульс Гарина", "Импульс"], &"lunge": ["Стриж", "Стриж"],
 		&"stun": ["Помеха", "Помеха"], &"heartburst": ["Синтез Корчатова", "Синтез"],
 		&"chain": ["Разрядник", "Разрядник"], &"arson": ["Керогаз", "Керогаз"],
-		&"casing": ["Панцирь", "Панцирь"],
+		&"casing": ["Панцирь", "Панцирь"], &"decoy": ["Манекен", "Манекен"], &"slowtime": ["Четвёртое измерение", "Измерение"],
+		&"rail": ["Гиперболоид", "Гиперболоид"], &"harpoon": ["Гарпун", "Гарпун"], &"white_noise": ["Белый шум", "Шум"],
 	}
-	check_eq(ModuleDb.augment_actives().size(), 7, "§8б.8 seven active augments")
+	check_eq(ModuleDb.augment_actives().size(), 12, "§8б.8 seven active augments, §8яо.1-2 «Манекен» and «Четвёртое измерение», §8яу.32 «Гиперболоид» and «Гарпун», §8яу.19 «Белый шум»")
 	for id: StringName in actives:
 		var def := ModuleDb.get_def(id)
 		check(ModuleDb.augment_actives().has(id), "`%s` is an active augment" % id)
@@ -164,13 +165,13 @@ func test_the_augments_by_the_catalog() -> bool:
 			check_eq(def.short, actives[id][1], "§8б.20 `%s` short" % id)
 	var passives: Dictionary[StringName, String] = {
 		&"kinetic": "Кинетик", &"nozzle": "Сопло Кораблева", &"chapaev": "Чапаев",
-		&"utilizer": "Утилизатор", &"neverov_break": "Срыв Неверова", &"counter": "Встречный",
-		&"screen": "Заслон", &"five_year": "Пятилетка",
+		&"utilizer": "Утилизатор", &"neverov_break": "Эффект Неверова", &"counter": "Встречный",
+		&"screen": "Заслон", &"five_year": "Пятилетка", &"thorns": "Колючка",
 	}
 	var expected: Array[StringName] = []
 	for id: StringName in passives:
 		expected.append(id)
-	check_eq(ModuleDb.passive_ids(), expected, "§8б.11 the eight passive ones")
+	check_eq(ModuleDb.passive_ids(), expected, "§8б.11 the eight passive ones, §8яо.3 «Колючка» the ninth")
 	for id: StringName in passives:
 		var def := ModuleDb.get_def(id)
 		check(def != null and def.passive and ModuleDb.is_passive(id), "`%s` passive" % id)
@@ -182,12 +183,13 @@ func test_the_augments_by_the_catalog() -> bool:
 			check(not def.handmade and not def.strong, "§8б.6 `%s` an ordinary module in the base" % id)
 	for id: StringName in [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]:
 		check_eq(ModuleDb.get_def(id).short, ModuleDb.get_def(id).title, "`%s` has no short name of its own" % id)
-	# QA's Q-22: a card's line is the catalog's effect, typed from it.
+	# QA's Q-22: a card's line is the catalog's effect, typed from it (task 23
+	# §8яб: «Синтез» and «Керогаз» are throws now).
 	var lines: Dictionary[StringName, String] = {
 		&"wave": "волна вокруг героя, отбрасывает толпу", &"lunge": "бросок к цели с ударом — против стрелков и хилеров",
 		&"stun": "оглушение конусом: глушит импланты врагов, сбивает замах громилы",
-		&"heartburst": "огромный взрыв вокруг героя, +10 психоза", &"chain": "молния по цепочке до 5 врагов, оглушает",
-		&"arson": "полоса огня перед героем, враги догорают", &"casing": "поглощает следующие удары по герою",
+		&"heartburst": "ядро в точку прицела: 1.5 с стягивает врагов, потом взрыв; перепрошит всегда: +10 психоза", &"chain": "молния по цепочке до 5 врагов, оглушает",
+		&"arson": "канистра в точку прицела: лужа огня на 4 с, враги догорают", &"casing": "поглощает следующие удары по герою",
 	}
 	for id: StringName in lines:
 		var line := ModuleDb.augment_line(id)

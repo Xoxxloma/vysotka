@@ -4,6 +4,9 @@
 ## shaft: «Покрытия не должны заходить на опасности пола»); no thing of a wall over
 ## an open door of the run («Убранство стен не должно заходить на проёмы дверей»);
 ## an open door of the run stands dark («тёмный проём»), not the white of its panel.
+## Rules §8б.19 (task 47.4, the author: «двери… сейчас просто чёрные дыры»; game-developer2's
+## 79a70d09): a doorway cut through the wall (Door.through) shows its way beyond (DoorLook
+## shows_beyond(), its dark quad off), not a black hole; a door with no doorway cut stays dark.
 ##
 ## The doorway is taken from the room's own Door nodes (Door.WIDTH), from 1 m up to
 ## the door's top and 0.3 m more, 0.35 m either side of the wall; the holes from the
@@ -11,6 +14,9 @@
 ## and KitItem, the door's Look (is_dark(), its Dark quad). Until the code holds
 ## `func floor_holes`, PENDING.
 extends "res://tests/qa/qa_base.gd"
+
+## Doorways cut through the wall looked at (§8б.19).
+var _beyond_seen: int = 0
 
 const TIER := {
 	&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
@@ -94,15 +100,23 @@ func _over_doors() -> Array:
 	return out
 
 
-## The open doors of the run that are not dark. The doors of the ways up (the
-## stairs, the vent, the flats) show their way beyond the doorway (8a.5).
+## The open doors of the run that are wrong: one cut through the wall not showing its
+## way beyond, or dark (§8б.19, 47.4); one with no doorway cut not dark - the doors of the
+## ways up (the stairs, the vent, the flats) show their way beyond the doorway (8a.5).
 func _white_doors() -> Array:
 	var out: Array = []
 	for door in arena.get_doors():
-		if not door.is_open() or Door.PATHS.has(door.kind):
+		if not door.is_open():
 			continue
 		var look := door.get_node_or_null(^"Look")
 		if look == null:
+			continue
+		if door.through and look.has_method(&"shows_beyond"):
+			_beyond_seen += 1
+			if not bool(look.call(&"shows_beyond")) or bool(look.call(&"is_dark")):
+				out.append("%s through the wall (beyond %s, dark %s)" % [door.kind, look.call(&"shows_beyond"), look.call(&"is_dark")])
+			continue
+		if Door.PATHS.has(door.kind):
 			continue
 		var dark := look.get_node_or_null(^"Dark") as MeshInstance3D
 		var lum := 1.0
@@ -123,8 +137,6 @@ func _a_door() -> StringName:
 
 ## Two tiers walked to the boss's door: every room, cleared, by the author's three finds.
 func test_the_rooms_of_a_tier_keep_their_holes_doorways_and_dark_doors() -> bool:
-	if not awaits_text("func floor_holes", "rules 8c.16v: the author's finds in the rooms"):
-		return true
 	var rooms := 0
 	var holes := 0
 	var doors := 0
@@ -142,7 +154,7 @@ func test_the_rooms_of_a_tier_keep_their_holes_doorways_and_dark_doors() -> bool
 			doors += arena.get_doors().filter(func(d: Door) -> bool: return d.is_open()).size()
 			check_eq(_covered(), [], "§8c.16v room %s: no covering over a hole of the floor" % label)
 			check_eq(_over_doors(), [], "§8c.16v room %s: no thing of a wall over an open doorway" % label)
-			check_eq(_white_doors(), [], "§8c.16v room %s: the open doors stand dark" % label)
+			check_eq(_white_doors(), [], "§8c.16v, §8б.19 (47.4) room %s: an open doorway shows its way beyond, a door with none cut stands dark" % label)
 			if (director.call(&"room_info") as Dictionary).get("type") == &"rest_boss":
 				break
 			var kind := _a_door()
@@ -152,4 +164,5 @@ func test_the_rooms_of_a_tier_keep_their_holes_doorways_and_dark_doors() -> bool
 	check(rooms >= 16, "control: rooms looked at: %d" % rooms)
 	check(holes >= 8, "control: holes of the floor seen: %d" % holes)
 	check(doors >= 16, "control: open doors seen: %d" % doors)
+	check(_beyond_seen >= 8, "control: doorways through the wall seen: %d" % _beyond_seen)
 	return true

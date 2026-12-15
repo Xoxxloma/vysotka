@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="MouldRow" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.2, 1.1)
+break_class = &"bearing"
+cover = false
+theme = &"machines"
+size_class = &"medium"
+
+[node name="MouldA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.05, 0.0, 0.0)
+prop = "mould_row"
+size = Vector3(1.0, 0.99, 0.75)
+yaw_jitter = 4.0
+
+[node name="MouldB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "mould_row"
+size = Vector3(1.0, 0.99, 0.75)
+part = true
+yaw_jitter = 4.0
+
+[node name="MouldC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.05, 0.0, 0.0)
+prop = "mould_row"
+size = Vector3(1.0, 0.99, 0.75)
+part = true
+yaw_jitter = 4.0
+chance = 0.8

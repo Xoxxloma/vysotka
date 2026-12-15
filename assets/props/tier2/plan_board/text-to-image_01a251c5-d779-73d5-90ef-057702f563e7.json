@@ -1,0 +1,16 @@
+{
+  "id": "01a251c5-d779-73d5-90ef-057702f563e7",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A large grey wall-mounted production scoreboard with a blank dim amber LED panel, a steel frame and bolts, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668250194,
+  "started_at": 1796668250269,
+  "finished_at": 1796668273921,
+  "expires_at": 1796927473921,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c5-d779-73d5-90ef-057702f563e7_0.png?Expires=1796927473&Signature=WOkTq~-4m8tC5a-8bVlAZhVLsiybI8fF3gjIXv3dUdEk6a-xHzPx~7Z3apbmuGVyfq6BN-0pB9yK3zsEtGUo4Y~brY7XaJLCFZ4oFW60TR7XAlC4cMizVhjiqYDM9SzWc7XlEZkkw-QMI038djidJUifmamsbCiarcQLbh2-zBA-UnLGgnUbvMqqDDT0mEkohs9j12YCxZ-5x9XwPZhWWu9wLS1kqvQyifKLqL-6axIpe-G1fhaq28LaCgrtyIk8-rLu5JWSAmjgVWpEleATuPJ95YFyM7Cn5yAn6dHzs1xAjWQMB09nFbiapOy3Ulq0aJUH3Hi5WAFRxKbFwS8PsA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

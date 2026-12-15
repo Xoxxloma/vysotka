@@ -19,6 +19,9 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	## A thrown enemy flew into another one.
 	&"feel/throw_hit_stop": 0.1,
 	&"feel/throw_hit_shake": 0.4,
+	## §8яш.1 (task 64.10): an enemy knocked into a wall or into another enemy.
+	&"feel/wall_slam_stop": 0.06,
+	&"feel/wall_slam_shake": 0.3,
 	## The drum fired a module; a glitch shakes harder.
 	&"feel/drum_stop": 0.06,
 	&"feel/drum_shake": 0.3,
@@ -28,6 +31,13 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"feel/kill_shake": 0.3,
 	&"feel/player_hit_stop": 0.12,
 	&"feel/player_hit_shake": 0.5,
+	## Task 51.3b (the author on build task-50: the lasers «очень много сносят и ещё и
+	## замедляют»; the lead): a blow on the hero stops time and shakes no more often
+	## than once in this many seconds - a harm in ticks (the welder's beam each 0.1 s,
+	## a fire, the boiling water, «Бег трусцой») froze the game at every tick, about
+	## half its pace while it lasted. Seconds of the clock on the wall (unscaled, as
+	## the freeze's own timer): the freeze does not stretch its window. 0 - every blow.
+	&"feel/player_hit_gap": 0.6,
 	## Engine.time_scale during a hit-stop.
 	&"feel/hit_stop_scale": 0.05,
 	## Longest unbroken freeze, however many hits overlap.
@@ -40,6 +50,8 @@ var _stop_timer: SceneTreeTimer
 var _stop_timer_wait: float = 0.0
 ## Unscaled seconds of the current freeze that passed before `_stop_timer` started.
 var _stop_elapsed: float = 0.0
+## Runs from a felt blow on the hero for feel/player_hit_gap (ignores the time scale and the pause).
+var _hit_gap_timer: SceneTreeTimer
 
 
 func _ready() -> void:
@@ -52,6 +64,7 @@ func _ready() -> void:
 	Events.player_hit.connect(_on_player_hit)
 	Events.hit_stop_requested.connect(_on_hit_stop_requested)
 	Events.throw_hit.connect(_on_throw_hit)
+	Events.wall_slammed.connect(_on_wall_slammed)
 	Events.drum_fired.connect(_on_drum_fired)
 
 
@@ -136,6 +149,9 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	else:
 		request_hit_stop(_tuned(&"feel/punch_stop"))
 		_shake(_tuned(&"feel/punch_shake"))
+	# §8яс.11: a crit's own, longer (the longer of two holds).
+	if hit.crit:
+		request_hit_stop(Crit.tuned(&"crit/stop"))
 
 
 func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
@@ -143,7 +159,14 @@ func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
 	_shake(_tuned(&"feel/kill_shake"))
 
 
+## A blow on the hero: felt once in feel/player_hit_gap (51.3b) - the blows inside
+## the window harm, flash and sound as ever (not this director's), with no freeze
+## and no shake of their own.
 func _on_player_hit(_hit: HitInfo) -> void:
+	var gap := _tuned(&"feel/player_hit_gap")
+	if gap > 0.0 and _hit_gap_timer != null and _hit_gap_timer.time_left > 0.0:
+		return
+	_hit_gap_timer = get_tree().create_timer(gap, true, false, true) if gap > 0.0 and is_inside_tree() else null
 	request_hit_stop(_tuned(&"feel/player_hit_stop"))
 	_shake(_tuned(&"feel/player_hit_shake"))
 
@@ -155,6 +178,12 @@ func _on_hit_stop_requested(duration_sec: float) -> void:
 func _on_throw_hit(_victim: Node3D, _thrown: Node3D) -> void:
 	request_hit_stop(_tuned(&"feel/throw_hit_stop"))
 	_shake(_tuned(&"feel/throw_hit_shake"))
+
+
+## §8яш.1: the wall's blow (both bodies of one flown into another: one freeze, the longer).
+func _on_wall_slammed(_enemy: Node3D, _hit: HitInfo) -> void:
+	request_hit_stop(_tuned(&"feel/wall_slam_stop"))
+	_shake(_tuned(&"feel/wall_slam_shake"))
 
 
 ## A module that fired and a glitch are felt; a misfire and a skipped chamber are only heard.

@@ -1,0 +1,16 @@
+{
+  "id": "01a25f14-16c1-71d9-b45d-defb78c0904f",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A dented grey steel milk can with a lid and a wire bail handle from a Soviet megablock in the year 2091: a small home-made grey steel meter with a dull amber dial fitted to its side, patched with tape. A household thing carried in one hand. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796891482060,
+  "started_at": 1796891482081,
+  "finished_at": 1796891504610,
+  "expires_at": 1797150704610,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25f14-16c1-71d9-b45d-defb78c0904f_0.png?Expires=1797150704&Signature=TauIyMjlN5cwPygM8f2EjY~0-4WtoRKvcxNTTUwv31c1LFwrp99JCO90co6bSDo5Lx-y8~-DgYn~F6gLD-VDjF~WETro~vY-wNpR6suiSJjWKAtyf77x6gHntVkwzxrFYZaikmpxQn~bJ4HG3VQbSCm1TnLihkmBcW7~grFqjiS3yY-NuFjl2Z5~7T4WtLspcynTXMAm2EMYg0tYtuqzCr4HTANEnbmBcrARRh8yNWOcwCWi~XvMP6jtkb9OknUoQFDupSb~dLi0VwJS4fAWnDc3JVO0jtm~gOJz69NdsXaVCBpqFnDlVsy3B~iIxeUcOtzQpFhXjkeq~Qxk1nS~2g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

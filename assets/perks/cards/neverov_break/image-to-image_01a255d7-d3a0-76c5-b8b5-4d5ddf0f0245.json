@@ -1,0 +1,16 @@
+{
+  "id": "01a255d7-d3a0-76c5-b8b5-4d5ddf0f0245",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this icon exactly as it is - white lines of one thickness on pure black, same drawing - and change only this: remove the letters, no text at all; the gauge's needle is snapped past the last tick mark.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736539026,
+  "started_at": 1796736539087,
+  "finished_at": 1796736555200,
+  "expires_at": 1796995755200,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d7-d3a0-76c5-b8b5-4d5ddf0f0245_0.png?Expires=1796995755&Signature=frbteWlwwtDtiZxSn86ewW9NA76eqekD79Ft9syMJXBSzwKDP-ae4tTtlNgpnA401UiBHy4toFcASR3UrAbUD9ubzAHJCVNfF4iL-~ps9vjv372my4DKWi1BnEIYU8m7ZL7x3jov8p8F3~ZtZVVq~-LBkcTV6CLK-Zp74-lz37X-Ane1lMUeFMoB0RmXSqDSVBdoYE5bZhguIoQ-GfHKLOXNEryaq5RxDAfC2duWApClNA~tft3pk8NkCcukj5gjJFhtifnEMRF-iW427v~ns81aR5d-I4ssAYvMmAZI~ILLepO5OCEsIZxVkbaAbVD3zMApkHocl4DN7glP6PzoLA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

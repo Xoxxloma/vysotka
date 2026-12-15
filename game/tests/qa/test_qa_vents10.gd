@@ -152,8 +152,6 @@ func _vent_railings() -> Array[String]:
 ## dark behind it; no railing anywhere in the room. Read as the hero comes in and once
 ## the room's ways out are open; tiers walked by the vents and by the others.
 func test_every_way_of_a_vent_room_a_grate() -> bool:
-	if not awaits_text("vent_ducts", "rules 8g.20: the vents' ways"):
-		return true
 	var rooms := 0
 	var forks := 0
 	var templates: Dictionary = {}
@@ -207,8 +205,6 @@ func test_every_way_of_a_vent_room_a_grate() -> bool:
 
 
 func test_the_vents_path_leads_into_narrow_rooms() -> bool:
-	if not awaits_text("vent_ducts", "rules 8a.7, 8c.16v: the narrow vents"):
-		return true
 	var vents_seen := 0
 	var ducts_seen := false
 	var wide_seen := 0.0

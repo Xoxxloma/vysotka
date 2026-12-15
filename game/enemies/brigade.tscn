@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://enemies/brigade.gd" id="1_script"]
+[ext_resource type="Script" path="res://core/health.gd" id="2_health"]
+
+[node name="Brigade" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+max_hp = 3600.0

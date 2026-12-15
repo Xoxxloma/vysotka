@@ -1,0 +1,16 @@
+{
+  "id": "01a25c52-9afc-711a-ad1b-94dad9dcd76b",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a full-height standing human figure drawn only with broken dashed lines, like a projected illusion of a person, with a few short horizontal scan lines across it.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796845249542,
+  "started_at": 1796845249580,
+  "finished_at": 1796845266482,
+  "expires_at": 1797104466482,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25c52-9afc-711a-ad1b-94dad9dcd76b_0.png?Expires=1797104466&Signature=hVQrdj0xxBc-nb7r-cQu0YfFW35EHt988wzRIwfSSc8vnAPBWvd~9UT4g4ebqT0M07G8RHxWBTkkJ55nwI8nvd-YJ8xCSQIFnBvwil1hi7EACnnTyFjAIuNniNcJO0VOSG6UNvfHQucmHZL-C~MI2H6ufVS86xUNlbP-0RPjw2Pzp~UPKQOuBqL5UD0HdzKG613LriL8w7reXFwVhihYbLr-wL6zBOr7r7ZNRmPBlrEVaf-KTB8F7OWLSJQeGcW8AYNuw9I7g7EhkwvRzTZzHa~HUbSdCTWBlX4WNyQrcOR5uVUFJByDnn7Ds4-bxxDE-nn9CRQmCaaFfdpf6zpA2Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

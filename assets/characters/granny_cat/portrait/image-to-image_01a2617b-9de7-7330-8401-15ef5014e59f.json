@@ -1,0 +1,16 @@
+{
+  "id": "01a2617b-9de7-7330-8401-15ef5014e59f",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the cat: keep this exact cat unchanged - its fur pattern, colors and any implants. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. Make a portrait of the cat: head and chest, three-quarter view at eye level, the cat fills most of the square frame. Expression: calm, half-closed knowing eyes. Lighting: warm light from an incandescent lamp to one side, soft warm glow on the face, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931823426,
+  "started_at": 1796931823512,
+  "finished_at": 1796931847417,
+  "expires_at": 1797191047417,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617b-9de7-7330-8401-15ef5014e59f_0.png?Expires=1797191047&Signature=CzhHweyOTeslGD2z6gZAmlsIm~DLjNsz9IdN4-Wk~ZUpzCb-Q~tLfBAAjyhIPhH8C6sJGhLAmOBhdFhnkuv-V4UStB-Der1lI929k-pAAANcpkjHrrIRdhQ0NuneRxrrKar7uMWkka1CD7T-uANYYi3r1XYniFHjg2ewxPuHY8momErOysGCrkvxKIhKaXVY-KkBb79zIzpWKkpw4el~OWA1NP-xIYxYcdL29e3M9RxZUhn~1dI6FrDZgg4TuEOvO5S11ElU1Zop9WjJKkVAke6DYoIB828qZm5u575wLYihEVSfpS15fWZqWX-X2w4z9egU0Go8MAPS08ElQGg7lQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -26,6 +26,9 @@ const KEYS_PAD := &"REST_KEYS_PAD"
 const WIDTH := 820.0
 const ROW_HEIGHT := 46.0
 
+## The things on the floor E takes, by their groups (their hints lit in reach).
+const E_THINGS: Array[StringName] = [&"upgrade_pickups", &"augment_pickups", &"module_pickups", &"reward_pickups", &"note_pickups"]
+
 var _frozen_before: bool = false
 var _gamepad: bool = false
 var _list: VBoxContainer
@@ -48,7 +51,7 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
 		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
+		_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
@@ -67,10 +70,28 @@ func _input(event: InputEvent) -> void:
 		(rows[clampi(index + step, 0, rows.size() - 1) if index >= 0 else 0] as Control).grab_focus()
 
 
+## Task 51 (the soak, seeds 1 and 2 in one process: the bot stood on tier 2's stairs
+## for ever; a player would too): true while E in the hero's reach is another's -
+## the stairs' way up («E — выйти», BasementTalk) or a thing on the floor with its
+## hint lit (a card, a container, a module, a reward, a note). The rest's E
+## («Перемена», «Перестановка») is not asked there: on the stairs - a rest room
+## whose way on is E - it opened the rest's screen in place of the way up, each
+## press again («Перестановка» never spent), and over a card in place of its choice.
+static func e_taken(tree: SceneTree) -> bool:
+	var talk := tree.get_first_node_in_group(BasementTalk.GROUP) as BasementTalk
+	if talk != null and talk.is_exit_hinted():
+		return true
+	for group in E_THINGS:
+		for node in tree.get_nodes_in_group(group):
+			if node.has_method(&"is_hint_visible") and bool(node.call(&"is_hint_visible")):
+				return true
+	return false
+
+
 func open() -> void:
 	if not visible:
 		_frozen_before = get_tree().paused
-	_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
+	_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	visible = true
 	get_tree().paused = true
 	(_list.get_child(0) as Control).grab_focus()
@@ -118,7 +139,8 @@ func _row(id: StringName, title: String, line: String) -> Button:
 	button.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
 	PerkShopScreen._style_row(button)
 	button.pressed.connect(choose.bind(id))
-	button.mouse_entered.connect(button.grab_focus)
+	# Rules §8э.2: the mouse never steals the focus from the stick.
+	UiFocus.hover(button)
 	var line_label := UiStyle.label(line, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	line_label.name = "Line"
 	line_label.mouse_filter = Control.MOUSE_FILTER_IGNORE

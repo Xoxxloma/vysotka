@@ -66,8 +66,6 @@ static func types_of(rooms: Array) -> Array[String]:
 ## in the record as it happened, with its screen's wall seconds; each fork with what
 ## its path changed; at the boss's door the fists' factors of what was taken.
 func test_the_record_of_the_choices_the_forks_and_the_fists_at_the_boss() -> bool:
-	if not awaits_text("\"fists_at_boss\"", "rules 8b.24: the record of the upgrades"):
-		return true
 	_use_test_meta()
 	await start_main(9301, QUIET)
 	no_hit_stop()
@@ -150,11 +148,28 @@ func test_the_record_of_the_choices_the_forks_and_the_fists_at_the_boss() -> boo
 	return true
 
 
-## 7a.3 (33613db): with two «Тяга Кораблева» the hero runs 7 x 1.3225, the boss walks
-## as fast as without.
+## The hero `far` m off `boss` in the room: the way from her to him, else the first of eight ways that keeps him in
+## the room and off its pits.
+func _off_from(boss: Node3D, far: float) -> void:
+	var from := flat(boss.global_position)
+	var ways: Array[Vector3] = [flat(player.global_position - boss.global_position).normalized()]
+	for i in 8:
+		ways.append(Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0))
+	for way in ways:
+		if way.length() < 0.5:
+			continue
+		var at := from + way * far
+		var local := arena.to_local(at)
+		if arena.get_bounds().grow(-1.0).has_point(Vector2(local.x, local.z)) and not arena.over_pit(at, 0.6) and not player.body_blocked_at(at):
+			place_player(at)
+			return
+
+
+## 7a.3 (33613db): with two «Тяга Кораблева» the hero runs 7 x 1.21 (task 51: «Тяга» x1.1; x1.15 before), the boss walks
+## as fast as without. Her walk: §8яц.6 (task 59) took the cook's walk after her window away (her «Выпад» in its
+## place) - the concierge walks, keeping 6-8 m off the hero: she is brought to it by the early switches (75 %, 35 %),
+## the hero put 12 m off her whenever she is nearer than 9 m.
 func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
-	if not awaits_text("\"fists_at_boss\"", "rules 7a.3: the boss's pace"):
-		return true
 	var speeds: Array[float] = []
 	for thrust in [0, 2]:
 		_use_test_meta()
@@ -165,7 +180,7 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 		no_hit_stop()
 		if thrust > 0:
 			global_script(&"Upgrades").call(&"apply", {&"thrust": thrust})
-			check_near(Tuning.f(&"player/speed", 7.0), 7.0 * 1.15 * 1.15, "control: two «Тяга» - the hero 9.26 m/s", 0.01)
+			check_near(Tuning.f(&"player/speed", 7.0), 7.0 * 1.1 * 1.1, "control: two «Тяга» - the hero 8.47 m/s", 0.01)
 		var boss: Enemy = null
 		var until := clock.now + 6.0
 		while boss == null and clock.now < until:
@@ -178,13 +193,24 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 			await finish()
 			_drop_test_meta()
 			return true
-		var chase := int((boss.get_script().get_script_constant_map().get("State", {}) as Dictionary).get("CHASE", -1))
+		for share in [0.74, 0.34]:
+			boss.hurtbox.take_hit(HitInfo.make(boss.health.hp - boss.health.max_hp * share, HitInfo.KIND_MELEE, player))
+			until = clock.now + 4.0
+			await physics_frames(2)
+			while clock.now < until and bool(boss.call(&"is_glitching")):
+				await physics_frames(1)
+		check_eq(boss.get(&"persona"), &"concierge", "control: the concierge by the two early switches")
 		var top := 0.0
-		until = clock.now + 3.0
-		while clock.now < until:
+		var walked := 0
+		until = clock.now + 12.0
+		while clock.now < until and walked < 20 and is_instance_valid(boss) and boss.get(&"persona") == &"concierge":
 			await physics_frames(1)
-			if int(boss.get(&"state")) == chase:
-				top = maxf(top, Vector2(boss.velocity.x, boss.velocity.z).length())
+			if flat_distance(player.global_position, boss.global_position) < 9.0:
+				_off_from(boss, 12.0)
+			var pace := Vector2(boss.velocity.x, boss.velocity.z).length()
+			if pace > 0.1 and not bool(boss.call(&"is_glitching")):
+				walked += 1
+				top = maxf(top, pace)
 		speeds.append(top)
 		global_script(&"Upgrades").call(&"clear")
 		await finish()

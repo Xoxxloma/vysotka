@@ -1,0 +1,16 @@
+{
+  "id": "01a2617b-9aba-71f1-9010-3df25a9cd768",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the character: keep this exact character design unchanged - face, hair, clothes, implants and colors. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. The character is an old lady from her small room, without any cat, her hands out of the frame. Expression: kind, warm, slightly sad. Make a portrait: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Lighting: warm light from an incandescent lamp to one side, soft warm glow on the face, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931822154,
+  "started_at": 1796931822240,
+  "finished_at": 1796931849387,
+  "expires_at": 1797191049387,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617b-9aba-71f1-9010-3df25a9cd768_0.png?Expires=1797191049&Signature=LZ788n3b-3JOqdjtyWKOAGPPilJr5LFFBytf6BySSa94nZBoS332fAZdgb7ppyQE2J~lrTCn39icBp6cR1aybemsSqtSF87B6bCETNunfbkudxOnNA9qeFMKeBuLdkSOQDMfNdAEy2AaGRQuwApoBPetpDDFyk4wxRq4KGqrSwK5G-C5XEAIc0Tt-ywYMlxHMdzcxxaL53PW8yF9je4VzSugGkQif7x2tOwNuhMsFGDZ-s4VBckjmvNTchap8ZXYoevQJ5IpguM5nTodpQZ5IlSw9g8ayx~g4xD2eXei4nY0aBFGbIXkpguvc3brNM5fTKWdR0xMgZd1ahir74~xkw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

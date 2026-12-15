@@ -1,0 +1,16 @@
+{
+  "id": "01a255d5-b7eb-7079-91c2-28cdb2bc4a93",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: a nurse holds a glass jar with a swarm of amber nanoparticles; next to her a worker whose scratch is visibly closing on his arm.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736401243,
+  "started_at": 1796736401268,
+  "finished_at": 1796736419674,
+  "expires_at": 1796995619674,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d5-b7eb-7079-91c2-28cdb2bc4a93_0.png?Expires=1796995619&Signature=ZqSea~3mEd1~3BYNxeR~dmR0W~Cnl2kPeKptvF8jY3r~iD5Wq9OmBAPWBLQEOTEq88JlB25QLUe6JoZaQl~Tj5qLFQ-Ec6BdcroUEmwWQGhZSbp~ZHxXCb9T3xVmne2NXjdRbXrtnaBx7TEb49LxDQQjTIzTW1J5UWo7qjg-qsUaKdD6d8YHYVhBW1ggaIWzNMcCUQbfy96WPAoBWeeMYDU~rZJkb-iMLflrH18XPvJoE8KbLzcz7ZgdBW9s2Hgf0a-HdrCXrI4MndR~2kToLxnlEJTvqNfwv8zONMPz94d88v-l-AHlbhNSMJ1MduCPkypcZvLGv0lCJUymLujKSQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

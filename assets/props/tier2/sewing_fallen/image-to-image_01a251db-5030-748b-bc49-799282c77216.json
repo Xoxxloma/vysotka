@@ -1,0 +1,16 @@
+{
+  "id": "01a251db-5030-748b-bc49-799282c77216",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact sewing machine and table, their shape, colours, background and style unchanged. Only change the pose: the table is knocked over onto its side on the floor, the machine still attached, grey fabric spilling out across the floor.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669658646,
+  "started_at": 1796669658663,
+  "finished_at": 1796669689585,
+  "expires_at": 1796928889585,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251db-5030-748b-bc49-799282c77216_0.png?Expires=1796928889&Signature=hTwijZDFXYGErg7WiTkcbOWNoHmLv0vYQfiKREoJraoE0XmiQM5MeDRYiM-3FcqjSwEBpNG1p45DHIOT5aM7oMmFWV0tvk6wSwYeW6ks-L4rMnEK9xmgifmzZv-5dIQnruyCfj3qTt~Zj5YvxCZr1wr43yFTm27DMbqxMhsalVRhy6I-INqW6qMC2iKk3eRqIcBhBkUD7E8LZktv-oiOag7XG1BalsUWQ9aLIA5Ku2teFDPNLd0Ntpo9kwqbapYDY9s1uUx9bqLEiNXCd6VTciIAx0cEUI9Fwg3spxvPeC1hz82FWrCQw1GwO5udMdTKPrZ6YmJuexV0XXNIT6uuyg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,5 +1,5 @@
-## Task 10 (rules §8в.15, 85f78c6): the knobs of the tier's pressure, the tier
-## as it was by default. `tier/wave_next_share` - the next wave of a skirmish, a
+## Task 10 (rules §8в.15, 85f78c6): the knobs of the tier's pressure - task 32,
+## T1: by default the author's balance (task-10.cfg's), was the tier as it was. `tier/wave_next_share` - the next wave of a skirmish, a
 ## fight, an elite room at that share killed (the horde keeps its half);
 ## `tier/wave_timeout` - the next wave that long after the one before came, every
 ## wave of the tier; `tier/fight_healer` - a healer in the second wave of a fight
@@ -49,10 +49,10 @@ func _roles(wave: Array) -> Array[StringName]:
 func test_the_knobs_and_their_defaults() -> bool:
 	TierPlan.register()
 	var expected: Dictionary[StringName, float] = {
-		&"tier/wave_next_share": 1.0, &"tier/wave_timeout": 45.0, &"tier/late_specials": 0.0, &"tier/fight_healer": 0.0,
+		&"tier/wave_next_share": 0.6, &"tier/wave_timeout": 20.0, &"tier/late_specials": 1.0, &"tier/fight_healer": 0.0,
 	}
 	for key: StringName in expected:
-		check_near(Tuning.default_of(key), expected[key], "§8в.15 `%s` by default the tier as it was" % key)
+		check_near(Tuning.default_of(key), expected[key], "§8в.15 with T1 `%s` by default the author's" % key)
 	var cfg := ConfigFile.new()
 	var path := ProjectSettings.globalize_path("res://").path_join("../docs/playtest/task-10.cfg").simplify_path()
 	check_eq(cfg.load(path), OK, "task-10.cfg")
@@ -62,17 +62,17 @@ func test_the_knobs_and_their_defaults() -> bool:
 	return true
 
 
-## §8а.2, §8в.15: by default a wave waits for the whole one before (no rule), the
-## horde for its half; at 0.6 the others at 40 % alive, the horde still at half.
+## §8а.2, §8в.15: by default (task 32 T1: 0.6) the others' next at 40 % alive,
+## the horde at its half; at the old 1 a wave waits for the whole one before.
 func test_the_next_wave_at_the_share_killed() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE]:
-		check_eq(TierPlan.wave_rules(type, 2), [{}, {}], "%s by default: no rule, the whole wave" % type)
-	check_eq(TierPlan.wave_rules(TierPlan.HORDE, 3), [{"next_share": 0.5}, {"next_share": 0.5}, {"next_share": 0.5}], "§8а.2 the horde at half")
-	Tuning.add_modifier(SOURCE, &"tier/wave_next_share", Tuning.Op.SET, 0.6)
-	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE]:
 		var rules := TierPlan.wave_rules(type, 2)
-		check_near(float(rules[0].get("next_share", -1.0)), 0.4, "§8в.15 %s: 60 %% killed = 40 %% alive" % type)
+		check_near(float(rules[0].get("next_share", -1.0)), 0.4, "§8в.15 %s by default: 60 %% killed = 40 %% alive" % type)
+	check_eq(TierPlan.wave_rules(TierPlan.HORDE, 3), [{"next_share": 0.5}, {"next_share": 0.5}, {"next_share": 0.5}], "§8а.2 the horde at half")
+	Tuning.add_modifier(SOURCE, &"tier/wave_next_share", Tuning.Op.SET, 1.0)
+	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE]:
+		check_eq(TierPlan.wave_rules(type, 2), [{}, {}], "%s at the old 1: no rule, the whole wave" % type)
 	check_eq(TierPlan.wave_rules(TierPlan.HORDE, 3)[0], {"next_share": 0.5}, "§8в.15 the horde keeps its half")
 	Tuning.remove_modifiers(SOURCE)
 	return true

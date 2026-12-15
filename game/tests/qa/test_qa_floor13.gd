@@ -11,7 +11,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const MARK := "class_name LedBoard"
 const ROOMS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t", &"vent_ducts", &"vent_box", &"tech_floor"]
 const RING: Array[float] = [1.3, 1.6, 1.9]
 const TORSO: Array[float] = [0.9, 1.0, 1.1, 1.2, 1.3, 1.4]
@@ -112,13 +111,20 @@ func _measure(layout: RoomLayout) -> Dictionary:
 
 
 func test_the_floor_lighter_than_the_hero_in_every_room() -> bool:
-	if not awaits_text(MARK, "R-76: the floor lighter than the characters"):
-		return true
 	if not _rendered():
 		pending("R-76: the floor lighter than the hero - by frames; QA runs test_qa_floor13 without --headless")
 		return true
 	var rooms: Array[StringName] = ROOMS.duplicate()
 	rooms.insert(6, RoomTemplates.TIER_REST)
+	# R-76 is a rule of reading for every tier (the lead, task 27 §4: the workshops' floor darker, tone
+	# 0.40): the factory forms of tier 2 too (Workshops.FACTORY_FORMS in tier 2's pool).
+	var tier2: Array[StringName] = []
+	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT, RoomTemplates.PATH_FLATS]:
+		tier2.append_array(RoomTemplates.tier_pool(path, 2))
+	for form: StringName in Workshops.FACTORY_FORMS:
+		var id := StringName("t2_" + String(form))
+		if tier2.has(id) and not rooms.has(id):
+			rooms.append(id)
 	var measured := 0
 	for id: StringName in rooms:
 		await start_main(13408, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})

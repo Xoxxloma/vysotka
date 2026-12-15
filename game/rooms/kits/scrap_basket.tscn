@@ -1,0 +1,51 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="ScrapBasket" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.7, 0.7)
+break_class = &"small"
+cover = false
+theme = &"store"
+size_class = &"small"
+
+[node name="Bin" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "parts_bin"
+size = Vector3(0.62, 0.48, 0.62)
+break_class = &"small"
+
+[node name="Rolls" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.04, 0.34, -0.06)
+rotation_degrees = Vector3(0.0, 18.0, 6.0)
+prop = "cloth_rolls"
+size = Vector3(0.42, 0.2, 0.3)
+part = true
+
+[node name="ScrapA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.14, 0.46, 0.1)
+rotation_degrees = Vector3(14.0, -25.0, -9.0)
+size = Vector3(0.32, 0.03, 0.22)
+part = true
+color = Color(0.5, 0.5, 0.52, 1)
+
+[node name="ScrapB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.15, 0.47, 0.14)
+rotation_degrees = Vector3(-18.0, 40.0, 12.0)
+size = Vector3(0.26, 0.03, 0.2)
+part = true
+color = Color(0.4, 0.43, 0.48, 1)
+
+[node name="ScrapC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.08, 0.44, -0.16)
+rotation_degrees = Vector3(8.0, 70.0, 20.0)
+size = Vector3(0.24, 0.03, 0.3)
+part = true
+color = Color(0.33, 0.33, 0.35, 1)

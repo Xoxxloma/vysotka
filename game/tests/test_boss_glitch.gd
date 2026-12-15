@@ -210,7 +210,7 @@ func test_her_hit_flashes_a_rim_not_her_whole_body() -> bool:
 	return true
 
 
-func test_violet_noise_on_her_body_alone_and_the_tools_in_it() -> bool:
+func test_static_on_her_body_alone_and_the_tools_in_it() -> bool:
 	var boss := _begin()
 	await _run(0.6)
 	var look := _look(boss)
@@ -226,7 +226,7 @@ func test_violet_noise_on_her_body_alone_and_the_tools_in_it() -> bool:
 	var noise := body.material_overlay as ShaderMaterial
 	check(noise != null and noise.shader.code.contains("FRAGCOORD"), "§8г.17 the noise over her body")
 	if noise != null:
-		check_eq(noise.get_shader_parameter(&"color"), BossLook.COLOR_GLITCH, "§8г.17 violet: the glitch's colour")
+		check_eq(noise.get_shader_parameter(&"color"), BossLook.COLOR_GLITCH, "§8г.17, task 57: the glitch's white static")
 		check_near(float(noise.get_shader_parameter(&"strength")), BossLook.NOISE_BURST, "the lead: a burst at the start")
 		var head := float(noise.get_shader_parameter(&"head_y"))
 		check(head > boss.global_position.y + 1.2 and head < boss.global_position.y + 3.2, "the lead: half as dense over her head-drum, above %.2f" % head)

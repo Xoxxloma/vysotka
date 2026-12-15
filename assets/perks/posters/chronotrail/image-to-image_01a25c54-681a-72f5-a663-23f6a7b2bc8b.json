@@ -1,0 +1,16 @@
+{
+  "id": "01a25c54-681a-72f5-a663-23f6a7b2bc8b",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: a woman worker in a swift forward dash, leaning low; behind her a trembling strip of rippling air full of floating shards of broken clock faces; determined face, speed.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796845368007,
+  "started_at": 1796845368021,
+  "finished_at": 1796845384992,
+  "expires_at": 1797104584992,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25c54-681a-72f5-a663-23f6a7b2bc8b_0.png?Expires=1797104584&Signature=kpnx~u8cEDVswSUmzGMAYhHIDRHuDxw1lZn0E4Qmh0a45mUwO83mgk5RShTXss1hTmhkoC01JxHUhpX70~VE7h2eLLPFGbk~4Lb4~tFPjOlVE9Foi8hqngxxXEg07LYVP3WCGp960AqYEHvNh~xFqdNfDX-5J9apYPeMyPwPaTDqa6ecUZu4GqeuC9dq7likf3mF12sDt1rf816ntQBofuqOCsZ-x6Ofq0DoKo7xEXXpyDFn5eun4MV6vlFgvrnHsRwSMOHP6sWVTirjJ5x8eV3cdEeS4cvmU8~PNs2Y5PENSCe4~HUFuNvY4hSLd3NLAMIY2Q7HbLJWrDMp8pf3Yw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

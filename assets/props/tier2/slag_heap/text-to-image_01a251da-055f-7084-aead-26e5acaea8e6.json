@@ -1,0 +1,16 @@
+{
+  "id": "01a251da-055f-7084-aead-26e5acaea8e6",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A heap of grey slag, broken castings and scrap metal on the floor, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669572828,
+  "started_at": 1796669572856,
+  "finished_at": 1796669601124,
+  "expires_at": 1796928801124,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251da-055f-7084-aead-26e5acaea8e6_0.png?Expires=1796928801&Signature=XRJFQIwoaYcGeRAdcnth4MRrCKECmSxw8rNtdOrcJPJ3yyyf1NK~3ePcQcXf4yVSKMpJl0HjLapk9tkD9tKqHsxuQ6bMvemgnYKR1vaztpjE82~-N0NWao5nGP-KSytJS2LN-u9EeZn7~xvL27~D5eQEgW6FmAB-qOK2fxwAUPTNuXCj8OHhHbZ7akBAz60YdQNyGiQMiQvzwWEu3D7Qdp5TH63dFksPomEPCgDG3BIFxNrQLjoSkQ59PZccA2PCatBRGLWF4JAAt3FyM9ESJ0Ow4D5RQCsvQghhR6iD8tdEJFDMYrKvdoXRCSlvc9Am3Lz1a-PFa3c-eXwab5TKNQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

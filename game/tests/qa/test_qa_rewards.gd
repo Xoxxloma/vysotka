@@ -37,8 +37,6 @@ static func global_script(name: StringName) -> Script:
 
 
 func test_the_numbers_and_who_gives_what() -> bool:
-	if not awaits("reward/heal", "rules 8a.9: the rewards"):
-		return true
 	var rewards := global_script(&"TierRewards")
 	await start_main(6401, {&"run/structure": 1.0})
 	for row: Array in [[&"reward/heal", 30.0], [&"reward/scrap", 10.0], [&"reward/max_hp", 15.0], [&"reward/punch", 0.1], [&"reward/psychosis", 20.0], [&"reward/drum_cooldown", 0.1], [&"reward/module_scrap", 5.0], [&"path/stairs_scrap", 1.5], [&"path/vent_rewards", 0.7]]:
@@ -91,8 +89,6 @@ func test_the_numbers_and_who_gives_what() -> bool:
 ## items lie in the room, all different, no scrap; one taken, the others go; what
 ## it gives is what the rules say.
 func test_a_cleared_fight_lays_a_choice_and_one_taken_ends_it() -> bool:
-	if not awaits("reward/heal", "rules 8a.9: the choice in the room"):
-		return true
 	await start_main(6410, {
 		&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
@@ -140,6 +136,8 @@ func test_a_cleared_fight_lays_a_choice_and_one_taken_ends_it() -> bool:
 				check_near(player.health.hp - hp, minf(30.0, max_hp - hp), "§8a.9 heals 30")
 	if Events.has_signal(&"reward_taken"):
 		Events.disconnect(&"reward_taken", _on_taken)
+	# The reward taken stays on the knobs till a new run (source tier_rewards): not into the next file.
+	Tuning.remove_modifiers(&"tier_rewards")
 	await finish()
 	return true
 

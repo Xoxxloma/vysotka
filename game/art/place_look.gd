@@ -16,6 +16,8 @@ const DECALS: Dictionary[String, String] = {
 	"puddle": "puddle_decal.png", "debris": "debris_decal.png",
 	# Task 5: the paper of the rooms (the lead's decals with alpha).
 	"newspapers": "newspapers_decal.png", "folders": "folders_decal.png",
+	# Task 31.9b (rules §8ял.9): the machines' shavings - tier 2's floor in order.
+	"shavings": "shavings_decal.png",
 }
 ## A patch's picture repeats every this many metres; it lies this high over the
 ## tiles; its pictures are darker than the tiles: lifted to stay lighter than
@@ -44,7 +46,17 @@ const COLOR_PANE := Color(0.62, 0.7, 0.82)
 const COLOR_WINDOW_FRAME := Color(0.22, 0.23, 0.26)
 const WINDOW_SIZE := Vector2(1.6, 1.5)
 const WINDOW_SILL := 1.0
+## Task 27, §4: the workshops' tall windows - their size, sill and darker glass.
+const WINDOW_TALL := Vector2(1.3, 2.2)
+const WINDOW_TALL_SILL := 0.55
+const COLOR_PANE_DARK := Color(0.34, 0.4, 0.5)
 const WINDOW_ENERGY := 1.3
+## A window's glass this far out of its holder (the holder 0.02 m off the wall):
+## in front of the wainscot's face (WAINSCOT_OFF + WAINSCOT_THICK / 2, 0.03 m off
+## the wall) and inside its frame's bars. Task 30.7 (the author: «нижняя треть
+## моргает»): at 0.01 the glass lay in that face - the lower third of a tall
+## window, its part under the band's top (1.2 m), flickered.
+const WINDOW_GLASS_OUT := 0.025
 const WINDOW_REACH := 7.0
 ## The railing: a piece every RAIL_STEP, some missing, every one bent.
 const RAIL_STEP := 1.6
@@ -77,81 +89,15 @@ const DUCT_FLOOR_LIFT := 0.004
 const GRIME_LIFT := 0.007
 const GRIME_STEP := 0.5
 static var _grime_material: StandardMaterial3D
-## The city below: lights beyond the edge, warm-grey, dim.
-const COLOR_CITY := Color(0.86, 0.8, 0.7)
-const CITY_EVERY := 8.0
-const CITY_ENERGY := 1.6
-const CITY_REACH := 9.0
-## Task 5: the city's lights warm and uneven, in patches.
-const COLOR_CITY_WARM := Color(1.0, 0.72, 0.45)
-const CITY_DOTS := 220
-const CITY_DEPTH := 7.0
-const CITY_FAR := 6.0
-const CITY_HAZE_ALPHA := 0.16
-
-
-## The city's lights deep below the edge: CITY_DOTS small dim points, warm or
-## cold white, between CITY_DEPTH below and the edge's level, beyond the edge.
-static func _city_lights(edge: Rect2) -> MultiMeshInstance3D:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(edge)
-	var dot := SphereMesh.new()
-	dot.radius = 0.07
-	dot.height = 0.14
-	dot.radial_segments = 6
-	dot.rings = 3
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.vertex_color_use_as_albedo = true
-	dot.material = glow
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.use_colors = true
-	many.mesh = dot
-	many.instance_count = CITY_DOTS
-	for i in CITY_DOTS:
-		# On the dark of the edge's void: far below, so small.
-		var at := Vector3(rng.randf_range(edge.position.x, edge.end.x), 0.03, rng.randf_range(edge.position.y + 0.15, edge.end.y - 0.1))
-		var size := rng.randf_range(0.25, 0.7)
-		many.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), at))
-		var colour := COLOR_CITY_WARM if rng.randf() < 0.65 else COLOR_CITY
-		many.set_instance_color(i, colour * rng.randf_range(0.5, 1.0))
-	var lights := MultiMeshInstance3D.new()
-	lights.name = "CityLights"
-	lights.multimesh = many
-	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return lights
-
-
-## A soft warm haze deep below the edge, brightest under it, gone far out.
-static func _city_haze(edge: Rect2) -> MeshInstance3D:
-	var gradient := Gradient.new()
-	# Brightest at the far side of the void, gone at the floor's edge.
-	gradient.set_color(0, Color(COLOR_CITY_WARM, 0.0))
-	gradient.set_color(1, Color(COLOR_CITY_WARM, CITY_HAZE_ALPHA))
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill_from = Vector2(0.5, 0.0)
-	texture.fill_to = Vector2(0.5, 1.0)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_texture = texture
-	var plane := PlaneMesh.new()
-	plane.size = edge.size
-	plane.material = material
-	var haze := MeshInstance3D.new()
-	haze.name = "CityHaze"
-	haze.mesh = plane
-	haze.position = Vector3(edge.get_center().x, 0.02, edge.get_center().y)
-	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return haze
+## Task 31.9c: tier 1's collapse at the gallery's edge fenced off (its own script).
+const COLLAPSE_FENCE := preload("res://art/collapse_fence.gd")
 
 
 ## Dresses `layout`'s floor and decor under `look`. Returns what was placed.
 static func dress(layout: RoomLayout, look: Node3D) -> int:
 	var placed := 0
 	var holes := floor_holes(layout)
+	var classic_columns := 0
 	for patch in layout.floor_patches:
 		placed += _patch(look, patch, holes)
 	for decal in layout.decals:
@@ -165,12 +111,32 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _windows(look, item, layout)
 			"railing":
 				placed += _railing(look, item, index)
-			"outside_light":
-				placed += _city(look, item)
+			"fallen_edge":
+				placed += COLLAPSE_FENCE.build(look, item, layout, index)
 			"lamp":
 				placed += _lamp(look, item)
 			"floor_cable":
 				placed += _floor_cable(look, item, index)
+			"aisle_line":
+				placed += _aisle_line(look, item, index)
+			"wainscot":
+				placed += _wainscot(look, layout)
+			"stencil":
+				placed += _stencil(look, item, index)
+			"column_cables":
+				# Task 30.13: the classic hall's on every other column, on its round shaft.
+				if ClassicHall.on(layout):
+					classic_columns += 1
+					if classic_columns % ClassicHall.CABLES_EVERY == 1:
+						var on_shaft := item.duplicate()
+						var wide := float(item.get("wide", 1.2))
+						on_shaft["at"] = (item["at"] as Vector2) - Vector2(0.0, wide * 0.5 * (1.0 - ClassicHall.SHAFT_SHARE * ClassicHall.ENTASIS))
+						on_shaft["wide"] = wide * ClassicHall.SHAFT_SHARE * ClassicHall.ENTASIS
+						placed += _column_cables(look, on_shaft, index)
+				else:
+					placed += _column_cables(look, item, index)
+			"hatch_zone":
+				placed += _hatch_zone(look, item, index)
 			"wet":
 				placed += _wet(look, item, index)
 			"plan_screen":
@@ -178,7 +144,13 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 			"glint":
 				placed += _glint(look, item)
 			"kit":
-				placed += _kit(look, item, index)
+				# Task 30.13 (b): over a raised far wall the crane and the trusses over its cornice.
+				if ClassicHall.raised(layout) and String(item.get("kit", "")) in ["truss_run", "crane_bridge"]:
+					var raised := item.duplicate()
+					raised["lift"] = ClassicHall.over_north(float(item.get("lift", 0.0)))
+					placed += _kit(look, raised, index)
+				else:
+					placed += _kit(look, item, index)
 			"duct_ribs":
 				placed += _duct_ribs(look, item)
 			"sign":
@@ -186,6 +158,9 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 			"poster":
 				placed += _neon(look, NeonLook.poster(hash([item["at"], index])), item)
 		index += 1
+	# Task 30.13: the classic hall's pilasters, frieze and cornice.
+	if ClassicHall.on(layout):
+		placed += ClassicHall.dress_walls(look, layout)
 	clear_doorways(look, layout)
 	# Rules §8з.2 (task 15): the basement is out of the house's order - no board
 	# of the Housekeeper's, no poster, no hologram.
@@ -201,6 +176,11 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 	# Rules §8е.1 (task 13б): the Housekeeper's LED boards, 1-2 a room.
 	var boards := LedBoard.dress(layout, look, layout.dress_seed)
 	placed += boards.size()
+	# Tier 2, No. 51: the Brigade's arena - the shift's big plan board beside the door.
+	# (In the boards' list: the posters and the hologram keep clear of it.)
+	if layout.id == AssemblyHall.ID:
+		boards.append(ShiftBoard.hang(look, AssemblyHall.SHIFT_BOARD, AssemblyHall.SHIFT_LOW))
+		placed += 1
 	# Rules §8е.6в (R-77): the lit poster or the hologram's place, the paper ones.
 	placed += PosterLook.dress(layout, look, hash([layout.dress_seed, "posters"]), boards).size()
 	# Rules §8г.18: a red beacon by each hazard.
@@ -295,7 +275,7 @@ static func _patch(look: Node3D, patch: Dictionary, holes: Array[Rect2] = []) ->
 	var rect: Rect2 = patch["rect"]
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = load(FLOOR_DIR + file)
-	material.albedo_color = PATCH_LIFT
+	material.albedo_color = patch.get("lift", PATCH_LIFT)  # FloorWear's parquet its own (11 Dec).
 	material.roughness = 0.85
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
@@ -310,11 +290,14 @@ static func _patch(look: Node3D, patch: Dictionary, holes: Array[Rect2] = []) ->
 	look.add_child(holder)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(rect)
-	for i in PATCH_PIECES:
-		var size := rect.size * Vector2(rng.randf_range(0.6, 1.0), rng.randf_range(0.6, 1.0))
+	# §8яр.1 (task 39.6): a whole covering (a neighbour's flat's floor) - one
+	# piece, the rect itself, wall to wall.
+	var whole := bool(patch.get("whole", false))
+	for i in 1 if whole else PATCH_PIECES:
+		var size := rect.size if whole else rect.size * Vector2(rng.randf_range(0.6, 1.0), rng.randf_range(0.6, 1.0))
 		var mesh := MeshInstance3D.new()
-		mesh.position = Vector3(rng.randf_range(-0.2, 0.2) * rect.size.x, PATCH_Y + 0.001 * i, rng.randf_range(-0.2, 0.2) * rect.size.y)
-		mesh.rotation.y = deg_to_rad(rng.randf_range(-PATCH_TURN, PATCH_TURN))
+		mesh.position = Vector3(0.0, PATCH_Y, 0.0) if whole else Vector3(rng.randf_range(-0.2, 0.2) * rect.size.x, PATCH_Y + 0.001 * i, rng.randf_range(-0.2, 0.2) * rect.size.y)
+		mesh.rotation.y = 0.0 if whole else deg_to_rad(rng.randf_range(-PATCH_TURN, PATCH_TURN))
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# Where the piece lies in the room: the holder's place and turn, then its own.
 		var to_room := Transform3D(Basis(Vector3.UP, holder.rotation.y), holder.position) * Transform3D(Basis(Vector3.UP, mesh.rotation.y), mesh.position)
@@ -558,9 +541,19 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 	var from := float(item.get("from", -half.x))
 	var to := float(item.get("to", half.x))
 	var count := maxi(1, int(item.get("count", 3)))
+	# Task 27, §4 (docs/levels/tier2.md: «высокие окна»): a workshop's tall
+	# windows - taller, from lower, their glass darker, the cold light behind it.
+	var tall := bool(item.get("tall", false))
+	var window_size := WINDOW_TALL if tall else WINDOW_SIZE
+	var sill := WINDOW_TALL_SILL if tall else WINDOW_SILL
+	# Task 30.13: the classic hall's windows on the dado's rail, the city in their glass.
+	var classic := tall and ClassicHall.on(layout)
+	if classic:
+		window_size = ClassicHall.window_size(wall, layout)
+		sill = ClassicHall.window_sill(wall, layout)
 	var pane := StandardMaterial3D.new()
 	pane.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pane.albedo_color = COLOR_PANE
+	pane.albedo_color = COLOR_PANE_DARK if tall else COLOR_PANE
 	var frame_material := StandardMaterial3D.new()
 	frame_material.albedo_color = COLOR_WINDOW_FRAME
 	var placed := 0
@@ -584,28 +577,31 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 		holder.rotation.y = atan2(inward.x, inward.z)
 		look.add_child(holder)
 		var glass := QuadMesh.new()
-		glass.size = WINDOW_SIZE
+		glass.size = window_size
 		glass.material = pane
+		if classic:
+			var length := layout.size.x if wall == "north" else layout.size.y
+			glass.material = ClassicHall.glass((t + length * 0.5) / length, window_size)
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = glass
-		mesh.position = Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.01)
+		mesh.position = Vector3(0.0, sill + window_size.y * 0.5, WINDOW_GLASS_OUT)
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(mesh)
-		for bar: Array in [[Vector3(WINDOW_SIZE.x + 0.12, 0.08, 0.06), Vector3(0.0, WINDOW_SILL, 0.03)],
-				[Vector3(WINDOW_SIZE.x + 0.12, 0.08, 0.06), Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y, 0.03)],
-				[Vector3(0.08, WINDOW_SIZE.y, 0.06), Vector3(-WINDOW_SIZE.x * 0.5, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.03)],
-				[Vector3(0.08, WINDOW_SIZE.y, 0.06), Vector3(WINDOW_SIZE.x * 0.5, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.03)],
-				[Vector3(0.05, WINDOW_SIZE.y, 0.05), Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.03)]]:
+		for bar: Array in [[Vector3(window_size.x + 0.12, 0.08, 0.06), Vector3(0.0, sill, 0.03)],
+				[Vector3(window_size.x + 0.12, 0.08, 0.06), Vector3(0.0, sill + window_size.y, 0.03)],
+				[Vector3(0.08, window_size.y, 0.06), Vector3(-window_size.x * 0.5, sill + window_size.y * 0.5, 0.03)],
+				[Vector3(0.08, window_size.y, 0.06), Vector3(window_size.x * 0.5, sill + window_size.y * 0.5, 0.03)],
+				[Vector3(0.05, window_size.y, 0.05), Vector3(0.0, sill + window_size.y * 0.5, 0.03)]] + (ClassicHall.window_bars(window_size, sill) if classic else []):
 			var box := BoxMesh.new()
 			box.size = bar[0]
-			box.material = frame_material
+			box.material = frame_material if bar.size() < 3 else bar[2]
 			var piece := MeshInstance3D.new()
 			piece.mesh = box
 			piece.position = bar[1]
 			holder.add_child(piece)
 		var light := OmniLight3D.new()
 		light.name = "WindowLight"
-		light.position = Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.9)
+		light.position = Vector3(0.0, sill + window_size.y * 0.5, 0.9)
 		light.light_color = COLOR_PANE
 		light.light_energy = WINDOW_ENERGY * 0.4
 		light.omni_range = WINDOW_REACH * 0.5
@@ -614,7 +610,7 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 		# The window's pool of light on the floor (task 4: the light leads the eye).
 		var pool := SpotLight3D.new()
 		pool.name = "WindowPool"
-		pool.position = Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y, -0.4)
+		pool.position = Vector3(0.0, sill + window_size.y, -0.4)
 		pool.rotation = Vector3(-0.75, 0.0, 0.0)
 		pool.light_color = COLOR_PANE
 		pool.light_energy = POOL_ENERGY
@@ -653,6 +649,472 @@ static func _railing(look: Node3D, item: Dictionary, index: int) -> int:
 	return placed
 
 
+## Rules §8с.12 (task 21): a white line of an aisle painted on the workshops'
+## floor ({from, to} in the room's XZ) - their finish, no hazard: this wide,
+## worn grey-white, just over the floor.
+const AISLE_WIDTH := 0.09
+const AISLE_COLOR := Color(0.72, 0.72, 0.69)
+## Rules §8яв.6 (task 24, the author's art bible): tier 2's walkways yellow -
+## muted, worn, never glowing (the workshops' markings, ShaftLook.MARKINGS_GROUP).
+const AISLE_YELLOW := Color(0.5, 0.43, 0.17)
+const AISLE_YELLOW_WIDTH := 0.12
+## Rules §8яв.6: the walls in two tones - their lower band the factory's oil
+## paint (green-grey), this high, just off the wall; not the near (south) wall
+## the camera looks over, not the doorways.
+const WAINSCOT_COLOR := Color(0.2, 0.25, 0.23)
+const WAINSCOT_HEIGHT := 1.2
+const WAINSCOT_OFF := 0.02
+const WAINSCOT_THICK := 0.02
+
+
+static func _wainscot(look: Node3D, layout: RoomLayout) -> int:
+	var half := layout.size * 0.5
+	# (Task 27, §4: the factory's paint, chipped - T2Materials.)
+	var material := T2Materials.paint_of(WAINSCOT_COLOR)
+	# Task 30.13: the classic hall's dado - dark stone, ClassicHall.DADO_HIGH.
+	var high := WAINSCOT_HEIGHT
+	if ClassicHall.on(layout):
+		material = ClassicHall.dado()
+		high = ClassicHall.DADO_HIGH
+	var holder := Node3D.new()
+	holder.name = "Wainscot"
+	look.add_child(holder)
+	var openings := doorways(layout)
+	var placed := 0
+	# The far wall along x, the side ones along z.
+	var walls: Array = [
+		[Vector2(-half.x, -half.y + WAINSCOT_OFF), Vector2(half.x, -half.y + WAINSCOT_OFF)],
+		[Vector2(-half.x + WAINSCOT_OFF, -half.y), Vector2(-half.x + WAINSCOT_OFF, half.y)],
+		[Vector2(half.x - WAINSCOT_OFF, -half.y), Vector2(half.x - WAINSCOT_OFF, half.y)],
+	]
+	for wall: Array in walls:
+		var from: Vector2 = wall[0]
+		var to: Vector2 = wall[1]
+		var length := from.distance_to(to)
+		var steps := maxi(ceili(length / 0.25), 1)
+		var run_from := -1.0
+		for step in steps + 1:
+			var t := float(step) / float(steps)
+			var at := from.lerp(to, t)
+			var open := step < steps
+			if open:
+				for box: AABB in openings:
+					if box.grow(0.05).has_point(Vector3(at.x, 0.5, at.y)):
+						open = false
+			if open and run_from < 0.0:
+				run_from = t
+			elif not open and run_from >= 0.0:
+				placed += _wainscot_piece(holder, from.lerp(to, run_from), at, material, high)
+				run_from = -1.0
+	return placed
+
+
+## Task 27, §4 (docs/levels/tier2.md: «кабельные стволы по колоннам»): a
+## bundle of three cables up a column's south face (`at` its middle on that
+## face, `wide` its width) from its base's top to under its neck, in steel
+## clamps every CLAMP_EVERY.
+const CABLES_FROM := 0.45
+const CABLES_TO := 2.6
+const CLAMP_EVERY := 0.55
+static var _cable_paint: StandardMaterial3D
+static var _clamp_paint: StandardMaterial3D
+
+
+static func _column_cables(look: Node3D, item: Dictionary, index: int) -> int:
+	if _cable_paint == null:
+		_cable_paint = StandardMaterial3D.new()
+		_cable_paint.albedo_color = Color(0.09, 0.09, 0.1)
+		_cable_paint.roughness = 0.55
+		_clamp_paint = StandardMaterial3D.new()
+		_clamp_paint.albedo_color = Color(0.4, 0.41, 0.43)
+		_clamp_paint.metallic = 0.6
+		_clamp_paint.roughness = 0.4
+	var at: Vector2 = item.get("at", Vector2.ZERO)
+	var wide := float(item.get("wide", 1.2))
+	var holder := Node3D.new()
+	holder.name = "ColumnCables%d" % index
+	holder.position = Vector3(at.x, 0.0, at.y)
+	look.add_child(holder)
+	var length := CABLES_TO - CABLES_FROM
+	for cable: Array in [[-0.17, 0.05], [0.0, 0.035], [0.15, 0.045]]:
+		var tube := CylinderMesh.new()
+		tube.top_radius = cable[1]
+		tube.bottom_radius = cable[1]
+		tube.height = length
+		tube.radial_segments = 8
+		tube.material = _cable_paint
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = tube
+		mesh.position = Vector3(float(cable[0]) * wide / 1.2, CABLES_FROM + length * 0.5, 0.06 + float(cable[1]))
+		holder.add_child(mesh)
+	var clamps := int(length / CLAMP_EVERY)
+	for step in clamps + 1:
+		var box := BoxMesh.new()
+		box.size = Vector3(wide * 0.5, 0.04, 0.16)
+		box.material = _clamp_paint
+		var clamp := MeshInstance3D.new()
+		clamp.mesh = box
+		clamp.position = Vector3(0.0, CABLES_FROM + 0.1 + step * CLAMP_EVERY, 0.08)
+		holder.add_child(clamp)
+	return 1
+
+
+## Task 27, §4 (docs/levels/tier2.md: «цеховая подвесная лампа»): the
+## workshops' pendant lamp - a steel shade over its light, its rim lit from
+## within, on its rod up to the trusses; no shadow of its own.
+const SHADE_RADIUS := 0.3
+const SHADE_HIGH := 0.24
+const SHADE_ROD := 1.8
+## Task 28 (batch A, No. 54): the shade the shop lamp's model when its file is
+## there (art/props/shop_lamp: its chain, its shade, its bulb) - its rim as wide
+## as the shade of primitives (SHADE_LAMP_RIM: its rim's radius of its file;
+## SHADE_LAMP_RIM_AT: the rim's height over its foot, of its file's height) at
+## the light, its bulb under it; the light, the glowing face and the rod as ever
+## (the lead: the same light; lighter and higher, §8як.11, by PropLight's lift).
+const SHADE_LAMP := "shop_lamp"
+const SHADE_LAMP_RIM := 0.338
+const SHADE_LAMP_RIM_AT := 0.174
+static var _shade_paint: StandardMaterial3D
+
+
+static func _shade(tint: Color) -> Node3D:
+	if _shade_paint == null:
+		_shade_paint = StandardMaterial3D.new()
+		# (The author on 4393a07's frames: lighter, higher - the lamps hung higher too.)
+		_shade_paint.albedo_color = Color(0.46, 0.47, 0.5)
+		_shade_paint.metallic = 0.6
+		_shade_paint.roughness = 0.45
+	var holder := Node3D.new()
+	holder.name = "Shade"
+	var rod_from := SHADE_HIGH
+	var lamp := ObstacleLook.scene_of(SHADE_LAMP)
+	if lamp != null:
+		var box := ObstacleLook.bounds_of(SHADE_LAMP)
+		var scale := SHADE_RADIUS / SHADE_LAMP_RIM
+		var model := lamp.instantiate() as Node3D
+		model.name = "Lamp"
+		model.scale = Vector3.ONE * scale
+		# Its rim just over the light, its bulb under it.
+		var foot := 0.02 - SHADE_LAMP_RIM_AT * box.size.y * scale
+		model.position = Vector3(-box.get_center().x * scale, foot - box.position.y * scale, -box.get_center().z * scale)
+		PropLight.lift(model)
+		holder.add_child(model)
+		rod_from = foot + box.size.y * scale
+	if lamp == null:
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.07
+		cone.bottom_radius = SHADE_RADIUS
+		cone.height = SHADE_HIGH
+		cone.material = _shade_paint
+		var shade := MeshInstance3D.new()
+		shade.name = "Cone"
+		shade.mesh = cone
+		shade.position.y = SHADE_HIGH * 0.5
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(shade)
+	var face := CylinderMesh.new()
+	face.top_radius = SHADE_RADIUS - 0.03
+	face.bottom_radius = SHADE_RADIUS - 0.03
+	face.height = 0.01
+	var hot := StandardMaterial3D.new()
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot.albedo_color = Color(minf(tint.r * 1.4, 1.0), minf(tint.g * 1.4, 1.0), minf(tint.b * 1.4, 1.0))
+	face.material = hot
+	var glow := MeshInstance3D.new()
+	glow.name = "Face"
+	glow.mesh = face
+	glow.position.y = 0.01
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(glow)
+	var rod := CylinderMesh.new()
+	rod.top_radius = 0.015
+	rod.bottom_radius = 0.015
+	rod.height = SHADE_ROD
+	rod.material = _shade_paint
+	var hang := MeshInstance3D.new()
+	hang.name = "Rod"
+	hang.mesh = rod
+	hang.position.y = rod_from + SHADE_ROD * 0.5
+	hang.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(hang)
+	# §8як.11 (the lead after task 28's frames: a shade at 3.6 m hides the head of
+	# a figure ~1.5 m north of it from the 55° camera): the shade marks the
+	# stencil as a column does - an enemy and its warnings show through it.
+	SeeThrough.mark_column(holder)
+	return holder
+
+
+## Task 27, §4 (the critic after a09953c: «ковш на цепях из примитивов»): the
+## ladle on its hoist made of primitives - its stand-in barrel and bar chains
+## hidden: a tapered steel bucket with its rim and spout (its molten kept), two
+## chains of links LINK apart up to the hoist. Task 28 (batch A, No. 17): on its
+## model when the kit's Ladle wears it (LADLE_MODEL: its glued chains cut in
+## Blender, tools/models/props/ladle.py) - no bucket of primitives, the chains of
+## links from its trunnions' tops (its points ChainL, ChainR) up to the hoist.
+const LINK := 0.14
+const LADLE_MODEL := "ladle_hoist"
+const LADLE_POINTS: Array[String] = ["ChainL", "ChainR"]
+static var _ladle_steel: StandardMaterial3D
+
+
+static func _ladle(kit: Node3D) -> void:
+	if _ladle_steel == null:
+		_ladle_steel = StandardMaterial3D.new()
+		_ladle_steel.albedo_color = Color(0.2, 0.2, 0.22)
+		_ladle_steel.metallic = 0.6
+		_ladle_steel.roughness = 0.5
+	var chain_xs: Array[float] = []
+	var from_y := 1.9
+	var to_y := 4.9
+	var ladle := kit.get_node_or_null(^"Ladle") as KitItem
+	var anchors: Array[Vector3] = []
+	if ladle != null and ladle.prop == LADLE_MODEL:
+		anchors = _ladle_anchors(kit, ladle)
+	for name: String in ["Ladle", "ChainW", "ChainE"]:
+		var part := kit.get_node_or_null(NodePath(name)) as Node3D
+		if part == null:
+			continue
+		if name == "Ladle" and not anchors.is_empty():
+			continue
+		part.visible = false
+		if name != "Ladle":
+			chain_xs.append(part.position.x)
+	if not anchors.is_empty():
+		# Task 30.8 (the author): from time to time it goes down into the pit and
+		# up (FoundryMotion) - its chains a drop's links longer, those over the
+		# hoist hidden till they are paid out.
+		var links := _ladle_chains(kit, anchors, to_y, FoundryMotion.LADLE_DROP + FoundryMotion.LADLE_SWAY + LINK)
+		FoundryMotion.ladle(kit, links, to_y, fposmod(float(hash(String(kit.name))) * 0.001, 1.0))
+		return
+	var bucket := CylinderMesh.new()
+	bucket.top_radius = 0.78
+	bucket.bottom_radius = 0.58
+	bucket.height = 1.25
+	bucket.material = _ladle_steel
+	var body := MeshInstance3D.new()
+	body.name = "LadleBody"
+	body.mesh = bucket
+	body.position.y = 0.66
+	kit.add_child(body)
+	var lip := TorusMesh.new()
+	lip.inner_radius = 0.72
+	lip.outer_radius = 0.86
+	lip.material = _ladle_steel
+	var rim := MeshInstance3D.new()
+	rim.name = "LadleRim"
+	rim.mesh = lip
+	rim.position.y = 1.28
+	kit.add_child(rim)
+	var nose := BoxMesh.new()
+	nose.size = Vector3(0.28, 0.1, 0.5)
+	nose.material = _ladle_steel
+	var spout := MeshInstance3D.new()
+	spout.name = "LadleSpout"
+	spout.mesh = nose
+	spout.position = Vector3(0.0, 1.24, 0.92)
+	spout.rotation.x = -0.25
+	kit.add_child(spout)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.045
+	ring.outer_radius = 0.085
+	ring.rings = 6
+	ring.ring_segments = 8
+	ring.material = _ladle_steel
+	for chain in chain_xs.size():
+		var x := chain_xs[chain]
+		var links := int((to_y - from_y) / LINK)
+		for step in links + 1:
+			var link := MeshInstance3D.new()
+			link.name = "Link%d_%d" % [chain, step]
+			link.mesh = ring
+			link.position = Vector3(x, from_y + step * LINK, 0.0)
+			# Each upright, each turned a quarter from the one before.
+			link.rotation = Vector3(0.0, PI * 0.5 * (step % 2), PI * 0.5)
+			link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			kit.add_child(link)
+
+
+## The ladle's model's chain points (LADLE_POINTS) in `kit`'s space; none when its
+## model is not drawn (no file: KitItem's box).
+static func _ladle_anchors(kit: Node3D, ladle: KitItem) -> Array[Vector3]:
+	return _points_in(kit, ladle, LADLE_POINTS)
+
+
+## `item`'s model's points `names` in `kit`'s space; none when one is missing
+## (no file: KitItem's box).
+static func _points_in(kit: Node3D, item: Node3D, names: Array[String]) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for name in names:
+		var point := item.find_child(name, true, false) as Node3D
+		if point == null:
+			return []
+		out.append(_in_kit(kit, point).origin)
+	return out
+
+
+## `node`'s place in `kit`'s space.
+static func _in_kit(kit: Node3D, node: Node3D) -> Transform3D:
+	var place := Transform3D.IDENTITY
+	var at: Node = node
+	while at != null and at != kit:
+		place = (at as Node3D).transform * place
+		at = at.get_parent()
+	return place
+
+
+## The chains' steel (the ladle's, the crane's hook's, the chain hoist's).
+static func _chain_steel() -> StandardMaterial3D:
+	if _ladle_steel == null:
+		_ladle_steel = StandardMaterial3D.new()
+		_ladle_steel.albedo_color = Color(0.2, 0.2, 0.22)
+		_ladle_steel.metallic = 0.6
+		_ladle_steel.roughness = 0.5
+	return _ladle_steel
+
+
+## Tier 2's props, batch B (task 28, No. 7): the crane's hook with its crate on
+## its model (tools/models/props/hoist.py: its point CRANE_POINT, its pulley
+## block's shackle) - the rope and the hook of boxes hidden, a chain of links from
+## the shackle up to the bridge (the kit's 0).
+const CRANE_POINT: Array[String] = ["Chain"]
+## Batch C (No. 24): the chain hoist's hook (its model's Hook, its origin its top)
+## lowered HOIST_DROP under its body, the chain from its body (ChainTop) to it.
+const HOIST_DROP := 0.7
+const HOIST_POINT: Array[String] = ["ChainTop"]
+
+
+static func _crane(kit: Node3D) -> void:
+	var crate := kit.get_node_or_null(^"Load") as Node3D
+	if crate == null:
+		return
+	var anchors := _points_in(kit, crate, CRANE_POINT)
+	if anchors.is_empty():
+		return
+	for name: String in ["Rope", "Hook"]:
+		var part := kit.get_node_or_null(NodePath(name)) as Node3D
+		if part != null:
+			part.visible = false
+	_ladle_chains(kit, anchors, 0.0)
+
+
+static func _chain_hoist(kit: Node3D) -> void:
+	var hoist := kit.get_node_or_null(^"Hoist") as Node3D
+	if hoist == null:
+		return
+	var hook := hoist.find_child("Hook", true, false) as Node3D
+	var top := _points_in(kit, hoist, HOIST_POINT)
+	if hook == null or top.is_empty():
+		return
+	var stretch := _in_kit(kit, hook.get_parent() as Node3D).basis.get_scale().y
+	hook.position.y -= HOIST_DROP / maxf(stretch, 0.001)
+	_ladle_chains(kit, [_in_kit(kit, hook).origin] as Array[Vector3], top[0].y)
+
+
+## Its chains of links from each of `anchors` straight up to `to_y` (the hoist)
+## and `over` it (the ladle's chain paid out as it goes down: hidden up there).
+static func _ladle_chains(kit: Node3D, anchors: Array[Vector3], to_y: float, over: float = 0.0) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.045
+	ring.outer_radius = 0.085
+	ring.rings = 6
+	ring.ring_segments = 8
+	ring.material = _chain_steel()
+	for chain in anchors.size():
+		var from := anchors[chain]
+		var links := int((to_y + over - from.y) / LINK)
+		for step in links + 1:
+			var link := MeshInstance3D.new()
+			link.name = "Link%d_%d" % [chain, step]
+			link.mesh = ring
+			link.position = Vector3(from.x, from.y + step * LINK, from.z)
+			link.rotation = Vector3(0.0, PI * 0.5 * (step % 2), PI * 0.5)
+			link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			kit.add_child(link)
+			out.append(link)
+	return out
+
+
+## Task 27, §4: a hatched zone of the floor (`rect`), the workshops'
+## yellow-black (T2Materials.stripe, muted; ShaftLook.MARKINGS_GROUP).
+static func _hatch_zone(look: Node3D, item: Dictionary, index: int) -> int:
+	var rect: Rect2 = item.get("rect", Rect2())
+	if not rect.has_area():
+		return 0
+	var plane := PlaneMesh.new()
+	plane.size = rect.size
+	plane.material = T2Materials.stripe()
+	var zone := MeshInstance3D.new()
+	zone.name = "HatchZone%d" % index
+	zone.mesh = plane
+	zone.position = Vector3(rect.get_center().x, 0.005, rect.get_center().y)
+	zone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	zone.add_to_group(ShaftLook.MARKINGS_GROUP)
+	look.add_child(zone)
+	return 1
+
+
+## Task 27, §4: a stencilled number or name in the factory's paint
+## (T2Materials.stencil) - on the floor (`floor`: flat, its top to the far
+## wall, read from the camera's side) or on a wall's face `lift` up, `yaw` its face.
+static func _stencil(look: Node3D, item: Dictionary, index: int) -> int:
+	var node := T2Materials.stencil(String(item.get("text", "")), float(item.get("height", 0.22)))
+	node.name = "Stencil%d" % index
+	var at: Vector2 = item.get("at", Vector2.ZERO)
+	if bool(item.get("floor", false)):
+		node.position = Vector3(at.x, 0.004, at.y)
+		node.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+	else:
+		node.position = Vector3(at.x, float(item.get("lift", 2.2)), at.y)
+		node.rotation.y = deg_to_rad(float(item.get("yaw", 0.0)))
+	look.add_child(node)
+	return 1
+
+
+static func _wainscot_piece(holder: Node3D, from: Vector2, to: Vector2, material: Material, high: float = WAINSCOT_HEIGHT) -> int:
+	var length := from.distance_to(to)
+	if length < 0.2:
+		return 0
+	var along_x := absf(to.x - from.x) > absf(to.y - from.y)
+	var box := BoxMesh.new()
+	box.size = Vector3(length, high, WAINSCOT_THICK) if along_x else Vector3(WAINSCOT_THICK, high, length)
+	box.material = material
+	var piece := MeshInstance3D.new()
+	piece.name = "Band"
+	piece.mesh = box
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var middle := (from + to) * 0.5
+	piece.position = Vector3(middle.x, high * 0.5, middle.y)
+	holder.add_child(piece)
+	return 1
+
+
+static func _aisle_line(look: Node3D, item: Dictionary, index: int) -> int:
+	var from: Vector2 = item["from"]
+	var to: Vector2 = item["to"]
+	var length := from.distance_to(to)
+	if length < 0.1:
+		return 0
+	var mesh := BoxMesh.new()
+	var yellow := bool(item.get("yellow", false))
+	mesh.size = Vector3(length, 0.004, float(item.get("width", AISLE_YELLOW_WIDTH if yellow else AISLE_WIDTH)))
+	var material := StandardMaterial3D.new()
+	material.albedo_color = AISLE_YELLOW if yellow else AISLE_COLOR
+	material.roughness = 0.95
+	mesh.material = material
+	var line := MeshInstance3D.new()
+	line.name = "AisleLine%d" % index
+	line.mesh = mesh
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if yellow:
+		line.add_to_group(ShaftLook.MARKINGS_GROUP)
+	var middle := (from + to) * 0.5
+	line.position = Vector3(middle.x, 0.012, middle.y)
+	line.rotation.y = -atan2(to.y - from.y, to.x - from.x)
+	look.add_child(line)
+	return 1
+
+
 ## A cable on the floor (_floor_cable): its thickness, its sides, its steps a span.
 const CABLE_RADIUS := 0.028
 const CABLE_SIDES := 6
@@ -666,6 +1128,9 @@ const WET_GLOW := 0.05
 const LAMP_COLORS: Dictionary[String, Color] = {
 	"cold": RoomLook.COLOR_COLD,
 	"warm": Color(1.0, 0.7, 0.42),
+	# Rules §8с.4 (task 21): the workshops' amber - colder than the flats' warm
+	# (its hue under the allies' ochre of test_qa_colors: 0.08).
+	"amber": Color(1.0, 0.74, 0.5),
 	"green": Color(0.56, 0.92, 0.6),
 }
 
@@ -697,6 +1162,8 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	# Q-34 (R-76): a plain lamp lights the floor and the things, not the figures.
 	light.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	holder.add_child(light)
+	if bool(item.get("shade", false)):
+		holder.add_child(_shade(tint))
 	if bool(item.get("bulb", false)):
 		# A bulb in its cage on the wall (the basement's cold lamp): seen, not a hole.
 		var bulb := MeshInstance3D.new()
@@ -828,6 +1295,18 @@ static func _kit(look: Node3D, item: Dictionary, index: int) -> int:
 	if kit == null:
 		return 0
 	kit.name = "Kit%d_%s" % [index, item["kit"]]
+	if String(item["kit"]) == "ladle_hoist":
+		_ladle(kit)
+	elif String(item["kit"]) == "crane_bridge":
+		_crane(kit)
+	elif String(item["kit"]) == "chain_hoist":
+		_chain_hoist(kit)
+	if bool(item.get("dark", false)):
+		# Task 27, §4: the workshops' amber only of the melt and the screens -
+		# a wall thing's light off, its glow kept.
+		for light in kit.find_children("*", "OmniLight3D", true, false):
+			light.get_parent().remove_child(light)
+			light.free()
 	kit.position = Vector3(at.x, float(item.get("lift", 0.0)), at.y)
 	kit.rotation.y = deg_to_rad(-float(item.get("yaw", 0.0)))
 	if kit.position.y < 0.0:
@@ -873,35 +1352,3 @@ static func _glint(look: Node3D, item: Dictionary) -> int:
 	light.omni_range = float(item.get("range", 2.6))
 	look.add_child(light)
 	return 1
-
-
-## The city's light from below the edge: dim lights beyond it every CITY_EVERY,
-## and the glow of it over the void of the edge, brightest at its far side.
-static func _city(look: Node3D, item: Dictionary) -> int:
-	var y := float(item.get("y", 0.0))
-	var from := float(item.get("from", -10.0))
-	var to := float(item.get("to", 10.0))
-	if item.has("edge"):
-		# Task 5 (the lead after 52a780d: three orange balls read as an
-		# interface): the city deep below the edge - many small dim lights,
-		# warm and cold white, and a soft glow over them.
-		var edge: Rect2 = item["edge"]
-		look.add_child(_city_lights(edge))
-		if CITY_HAZE_ALPHA > 0.0:
-			look.add_child(_city_haze(edge))
-	var placed := 0
-	var x := from
-	var lights := RandomNumberGenerator.new()
-	lights.seed = hash([from, to, y])
-	while x <= to + 0.001:
-		var light := OmniLight3D.new()
-		light.name = "CityLight"
-		light.position = Vector3(x + lights.randf_range(-2.0, 2.0), -0.4, y)
-		light.light_color = COLOR_CITY.lerp(COLOR_CITY_WARM, lights.randf())
-		light.light_energy = CITY_ENERGY * lights.randf_range(0.5, 1.4)
-		light.omni_range = CITY_REACH
-		light.light_specular = 0.1
-		look.add_child(light)
-		placed += 1
-		x += CITY_EVERY
-	return placed

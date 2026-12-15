@@ -214,7 +214,7 @@ func test_a_rest_heals_tier_rest_heal_and_the_path_its_creeps() -> bool:
 		var kinds: Array = _doors[-1]
 		await _take_door(kinds[0])
 	check_eq(_director.room_type(), TierPlan.REST, "control: the middle rest")
-	check(_healed.size() > 0 and is_equal_approx(_healed[-1], 20.0), "§8а.2 the rest heals tier/rest_heal 20: %s" % [_healed])
+	check(_healed.size() > 0 and is_equal_approx(_healed[-1], 25.0), "§8а.2 the rest heals tier/rest_heal 25 (task 32 T1): %s" % [_healed])
 	return true
 
 

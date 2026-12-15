@@ -1,0 +1,16 @@
+{
+  "id": "01a251c4-9429-7334-91ca-69e953a06f15",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A tall cylindrical cupola furnace of dark grey riveted steel with a tapping spout and a small hatch, amber glow from the spout, soot, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668167622,
+  "started_at": 1796668167672,
+  "finished_at": 1796668190445,
+  "expires_at": 1796927390445,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c4-9429-7334-91ca-69e953a06f15_0.png?Expires=1796927390&Signature=K2Hy9IXpxhCS2yAl~ZkxAjb9lQPPMQbFWriNnKsCYorVkX61KkKIznNazQOY3rAgps~sJmtDXdV0brj4veq9EBjXFRFig0jqasDoYTxPuYzzMV7lnCAQ5qk-jHvxpXWHvVVLv4iNh9CFs7xtbF7~RU-FghBNZz8QXhAn8tONQVwtfa-KY9Z1eOAMZJYq8xMeh8VcceZbZgfrtUrczUh5LB-ixtBoV8d67T8c-6envuDpSNntmvp~dNGiQCLQnN1IBzR4Lrob~HPLYtrqRofhyMsw6IXqkR5nLnHeEj1Xk527pzgk5JL5IeRR3Yv6V2cmJ3k1kcjkbjFxG2QfEdSjVQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

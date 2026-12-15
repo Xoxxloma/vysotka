@@ -155,8 +155,6 @@ func _try(kind: StringName, gas: bool, rows: Array) -> void:
 ## The pipe: 30 and a stun, from 6 m/s by anything - the strike (16), a finisher
 ## with the grab on (12, R-46), a push of nobody's (12); 4 m/s nothing.
 func test_a_creep_knocked_into_the_pipe_sets_it_off() -> bool:
-	if not awaits("strike/windup", "rules 8c.3: the pipe"):
-		return true
 	await _try(EnvTarget.KIND_PIPE, false, [
 		["strike", 16.0, {&"grab/enabled": 0.0}, true],
 		["punch", 12.0, {&"fists/knockback": 12.0}, true],
@@ -169,8 +167,6 @@ func test_a_creep_knocked_into_the_pipe_sets_it_off() -> bool:
 
 ## The barrel: 40 and 10 m/s to everyone within 3 m, from 6 m/s by anything.
 func test_a_creep_knocked_into_a_barrel_blows_it_up() -> bool:
-	if not awaits("strike/windup", "rules 8c.3: the barrel"):
-		return true
 	await _try(EnvTarget.KIND_BARREL, false, [
 		["strike", 16.0, {&"grab/enabled": 0.0}, true],
 		["push", 12.0, {}, true],
@@ -181,8 +177,6 @@ func test_a_creep_knocked_into_a_barrel_blows_it_up() -> bool:
 
 ## The kitchen's gas cylinder: as the barrel (rules 2a, 2.18).
 func test_a_creep_knocked_into_a_gas_cylinder_blows_it_up() -> bool:
-	if not awaits("strike/windup", "rules 8c.3: the gas cylinder"):
-		return true
 	await _try(EnvTarget.KIND_BARREL, true, [
 		["strike", 16.0, {&"grab/enabled": 0.0}, true],
 		["push", 4.0, {}, false],

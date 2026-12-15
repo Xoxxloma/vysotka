@@ -191,19 +191,42 @@ func test_the_brute_crouches_and_slams_without_elbow_strike() -> bool:
 	return true
 
 
-func test_the_brute_leans_back_thrusts_and_stays_jammed() -> bool:
+## Task 60.9 with 60.11 (the author picked «4», the mix): «Наскок» plays the
+## author's clip - its windup over `brute/leap_windup`, its jump over
+## `brute/leap_sec` to the piston's blow, its open stand over the recovery - with
+## none of the code's poses; then he is back on his stance.
+func test_the_brute_leaps_on_the_author_s_clip_and_stands_again() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, -5.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var look := _look(brute) as BruteLook
-	check(await _wait(func() -> bool: return brute.state == Brute.State.PISTON, 30), "the piston is wound up")
-	await seconds(0.7)
-	check(look.pose.y < -0.15, "it leans back: %s" % look.pose)
-	check(look.model.position.z > 0.05, "pulled back against its facing")
-	check(await _wait(func() -> bool: return brute.state == Brute.State.JAMMED, 30), "the blow")
+	if look == null or not look.has_model():
+		check(not ArtModel.models_on(), "control: his model there with the art on")
+		return true
+	check(look.animation_player.has_animation(look.leap_clip), "60.11: the leap's clip on him: «%s»" % look.leap_clip)
+	var mix := preload("res://art/brute_leap_clip.gd")
+	check(await _wait(func() -> bool: return brute.state == Brute.State.LEAP_WINDUP, 30), "«Наскок» is wound up")
 	await seconds(0.3)
-	check(look.pose.y > 0.25 and look.pose.z > 0.25, "thrust forward and bent: %s" % look.pose)
-	check(look.model.position.z < -0.25, "pushed along its facing")
+	check_eq(look.current_action(), look.leap_clip, "the windup plays the clip")
+	check_eq(look.mode, BruteLook.Mode.LEAP, "no code pose over it")
+	check(look.pose.distance_to(BruteLook.NEUTRAL) < 0.05, "its model unbent: %s" % look.pose)
+	var at := look.animation_player.current_animation_position
+	check(at > 0.15 and at < mix.WINDUP_END, "half the windup in, the clip's crouch on the way to its takeoff: %.2f of %.2f" % [at, mix.WINDUP_END])
+	check(look.steam() == null or look.steam().emitting, "the piston hisses through it")
+	check(await _wait(func() -> bool: return brute.state == Brute.State.LEAP, 30), "the jump")
+	await physics_frames(2)
+	at = look.animation_player.current_animation_position
+	check(at >= mix.WINDUP_END - 0.01 and at <= mix.LAND, "the jump plays the flight: %.2f" % at)
+	check(await _wait(func() -> bool: return brute.state == Brute.State.JAMMED, 30), "the blow")
+	await seconds(0.2)
+	check_eq(look.current_action(), look.leap_clip, "open after the blow: still the clip")
+	check_eq(look.mode, BruteLook.Mode.LEAP, "not the piston's jammed pose")
+	at = look.animation_player.current_animation_position
+	check(at >= mix.LAND and at < mix.END, "its open stand: %.2f" % at)
+	check(await _wait(func() -> bool: return brute.state != Brute.State.JAMMED, 120), "it stands open its 0.8 s")
+	await seconds(0.3)
+	check(look.current_action().is_empty(), "then back to its stance: «%s»" % look.current_action())
+	check_eq(look.mode, BruteLook.Mode.MOVE, "and its look's movement")
 	return true
 
 
@@ -219,12 +242,12 @@ func test_the_brute_hunches_runs_leaning_and_sags_at_the_wall() -> bool:
 	box.size = Vector3(8.0, 3.0, 0.4)
 	shape.shape = box
 	wall.add_child(shape)
-	wall.position = Vector3(0.0, 1.5, -11.0)
+	wall.position = Vector3(0.0, 1.5, -10.0)  # Task 60.1: within its 10 m run.
 	_world.add_child(wall)
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var look := _look(brute) as BruteLook
 	check(await _wait(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 30), "the charge is wound up")
-	await seconds(0.6)
+	await seconds(0.75)  # Task 60.1: past its aim's 0.7 s.
 	check_eq(look.mode, BruteLook.Mode.CHARGE_WINDUP, "the look hunches")
 	check(look.pose.x < 0.85 and look.pose.y > 0.35, "low and leaning in: %s" % look.pose)
 	var first := look.pose.x
@@ -244,6 +267,8 @@ func test_the_brute_hunches_runs_leaning_and_sags_at_the_wall() -> bool:
 ## D-040: its own struck by a charge flash white, longer than a punch's flash.
 func test_a_creep_struck_by_a_charge_flashes_white() -> bool:
 	_begin()
+	# Task 60.2: its own struck only with brute/friendly_fire on.
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/friendly_fire", Tuning.Op.SET, 1.0)
 	var target := _target(Vector3(0.0, 0.0, -10.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var creep := _spawn(CREEP_SCENE, Vector3(0.3, 0.0, -4.0), null) as Creep
@@ -372,6 +397,7 @@ func test_the_hero_vanishes_on_a_dash() -> bool:
 	check(player.is_dashing(), "the dash goes on")
 	check(look.is_vanished() and not look.model.visible, "§8г.12 unseen on the way")
 	check(not look.spot.visible and not arrow.visible, "his spot and his arrow too")
+	check(look.ring() != null and not look.ring().visible, "§8яд.5г his ring too")
 	check(vanish.shown_ghosts().size() >= 1, "§8г.12 an afterimage left")
 	check(vanish.line_node().visible, "§8г.12 a line on the way")
 	for i in 30:
@@ -380,7 +406,9 @@ func test_the_hero_vanishes_on_a_dash() -> bool:
 			break
 	await frames(1)
 	check(not look.is_vanished() and look.model.visible, "§8г.13 seen again at the dash's end")
-	check(look.spot.visible and arrow.visible, "his spot and his arrow back")
+	# §8яд.5г (task 25): his ring back under him; the soft spot stays hidden.
+	check(look.ring() != null and look.ring().visible and arrow.visible, "§8яд.5г his ring and his arrow back")
+	check(not look.spot.visible, "§8яд.5г the soft spot not back")
 	check(vanish.flash_node().visible, "§8г.12 a flash where he appears")
 	var ghosts := vanish.shown_ghosts()
 	check_eq(ghosts.size(), DashVanish.GHOSTS.size(), "§8г.12 three afterimages on the way")

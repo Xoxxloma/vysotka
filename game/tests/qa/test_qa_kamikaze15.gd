@@ -12,7 +12,6 @@
 ## mode, detonator, lights, bomb_at(), blink_period(), RIGHT_HAND, BELLY). By path only.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name KamikazeLook"
 const KAMIKAZE := "res://enemies/kamikaze.tscn"
 const LOOK := "res://art/kamikaze_look.gd"
 const HERO := Vector3(-3.0, 0.0, 2.0)
@@ -65,8 +64,6 @@ func _skeleton(look: Node3D) -> Skeleton3D:
 ## Drawn as a model; the bomb and its lights on the belly, the detonator in the right hand
 ## before it, on its front (the side it walks to), none on its back.
 func test_drawn_with_the_bomb_on_its_belly_the_detonator_in_hand() -> bool:
-	if not awaits_text(MARK, "the kamikaze's look (ae93bb1)"):
-		return true
 	await _setup(15101)
 	var kamikaze := await _kamikaze(HERO + Vector3.RIGHT * 9.0, true)
 	# He walks at the hero a while, out of the fuse's reach.
@@ -108,8 +105,6 @@ func test_drawn_with_the_bomb_on_its_belly_the_detonator_in_hand() -> bool:
 ## Its look follows its fuse: walking and unlit at first; lit (mode LIT) when the hero
 ## comes within 2.5 m, its lights then blinking quicker; after the blast no body left.
 func test_the_look_follows_its_fuse() -> bool:
-	if not awaits_text(MARK, "the kamikaze's look follows its fuse"):
-		return true
 	await _setup(15102)
 	var kamikaze := await _kamikaze(HERO + Vector3.RIGHT * 7.0, true)
 	var look := _look_of(kamikaze)

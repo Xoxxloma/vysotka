@@ -1,0 +1,8 @@
+{
+ "_about": "Task 35.6 (rules 8ya-p.5): the shooter's fire bottle breaking - the glass smashing on the floor, the fire catching with a short whoosh (bottle_look.gd: Events.bottle_broke). Built by: .venv/Scripts/python.exe -I tools/sfx/fsound.py build tools/sfx/p35_recipe.json. From CC0 Freesound previews (.sfx_work: glass_break, fire_whoosh), picked by tags, not by ear: the author's listen decides.",
+
+ "bottle_break": {"group": "enemies", "what": "бутылка стрелка: звон стекла и вспых огня", "priority": 35, "variants": [
+  {"len": 1.4, "fade_out": 0.4, "layers": [
+   {"c": "glass_break", "id": 450780, "len": 1.1, "gain": 0.9},
+   {"c": "fire_whoosh", "id": 267887, "len": 1.1, "gain": 0.6, "offset": 0.04, "fade_in": 0.01}]}]}
+}

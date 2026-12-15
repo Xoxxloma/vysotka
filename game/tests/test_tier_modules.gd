@@ -213,7 +213,8 @@ func test_a_module_picked_up_goes_in_at_once() -> bool:
 
 ## Rules §8а.11: the cursed chamber cannot be replaced; scrap is +5, kept
 ## between launches.
-func test_not_the_cursed_chamber_and_scrap_pays_five() -> bool:
+## §8яу.1: no cursed chamber to keep it out of - only a chamber outside the drum.
+func test_not_outside_the_drum_and_scrap_pays_five() -> bool:
 	await _build(DrumPresets.CONCEPT)
 	await _enter(TierPlan.ELITE)
 	await _clear()
@@ -224,9 +225,7 @@ func test_not_the_cursed_chamber_and_scrap_pays_five() -> bool:
 	var id := pickups[0].module_id
 	pickups[0].picked.emit(pickups[0])
 	await physics_frames(1)
-	var cursed := _drum.drum.black_chamber()
-	check(cursed >= 0, "control: the Concept drum has its cursed chamber")
-	check(not _director.install_carried(id, cursed), "§8а.11 not into the cursed chamber")
+	check(not _director.install_carried(id, _drum.drum.chamber_count()), "§8а.11 not into a chamber outside the drum")
 	var scrap_before := MetaStore.scrap()
 	check(_director.scrap_carried(), "to scrap")
 	check_eq(MetaStore.scrap() - scrap_before, 5, "§8а.11 +5 (reward/module_scrap), kept between launches")

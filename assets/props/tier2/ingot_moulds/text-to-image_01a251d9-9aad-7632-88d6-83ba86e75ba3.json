@@ -1,0 +1,16 @@
+{
+  "id": "01a251d9-9aad-7632-88d6-83ba86e75ba3",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A row of four heavy grey steel ingot molds standing on a low steel base, soot and spills, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669546500,
+  "started_at": 1796669548844,
+  "finished_at": 1796669572899,
+  "expires_at": 1796928772899,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d9-9aad-7632-88d6-83ba86e75ba3_0.png?Expires=1796928772&Signature=gO-Pre9qu0ER6HKPUjRzVWF2DlvHtzMbtcfz1OzssErZMcptzloZE1dsmrIaekaR0u6xJ5l5~RqWVyB9DsvkBZuGGwjQt7-NlwfY3mjc0TtgWJvCIadGxk2y~sozSeDYNYlwrIWY~qGqbHIrrFg6-7ygQoBswYEkgCyh56uP~vY622F7P5BBs-JdeuX3IjmBL1IgtB6jmKkeT1jVsrQar9FtyUG4PWGurnkRVjqIsc5uO-F0uaAQT5v5goGzZ8Wn6pIe9Rjlj7zXsaSJD2S2faz3CtSTlJ~YRU9SEDXFi5Sdi1hH26S6VL8Dxkn09nOpXC3nTANIkqktkk4US1hotw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

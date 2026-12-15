@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-285e-74bb-8bc1-fc5d9787bc54",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a fuel jerry can with a tongue of flame above its spout.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736428739,
+  "started_at": 1796736428751,
+  "finished_at": 1796736440459,
+  "expires_at": 1796995640459,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-285e-74bb-8bc1-fc5d9787bc54_0.png?Expires=1796995640&Signature=E3VUVF-4IM24tAitW~3eO~zzM5BoB-UXReeir17K29tZvDDOX0gxB40ysS8p2EUmxlKmflRulEmCAQLiQtlmoLx5V8XJWIKKsFq0B~QQ3UuixqHg~9nnP5eO7hgEmylTZpTLzMX1Mt39Bpkfkw5M6i8LUkA~02yr3KpxP0Bh3TkIYmlkF3cJv~BkDwfKOxKIDosx2OLISE8vDqJZLwy8nnw~snnVaw1C~sSO0bKNSgYMLT4Er2YC6vDxCGI7DKiiIXtEkEQdRDOXtyM5RnWgpWl-l5OOCXUG6r1g3jNP9-~VNkZHttUzM-t0aDdXexRFnSJ~F0JNP7HwYBiZGKYUqQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

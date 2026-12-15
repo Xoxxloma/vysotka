@@ -41,8 +41,10 @@ const NICHES: Array[Rect2] = [
 ]
 ## Two wardrobes across the corridor at z 4-5, NARROW m between them.
 const CABINETS: Array[Rect2] = [Rect2(-5.0, 4.0, 3.5, 1.0), Rect2(1.0, 4.0, 4.0, 1.0)]
-## A column in the hall.
+## A column in the hall: at its middle (task 27, §5: a lone one only there).
 const COLUMN := Rect2(-1.0, -16.0, 2.0, 2.0)
+## The middle of the hall.
+const HALL_MIDDLE := Vector2(0.0, -SIZE.y * 0.5 + HALL_SIZE.y * 0.5)
 
 const PLAYER_SPAWN := Vector2(0.0, 18.5)
 ## Marks for a wave that cannot come from the world (no ways in): in the hall and the corridor.

@@ -1,0 +1,16 @@
+{
+  "id": "01a255d5-b97a-76d6-9b13-3f738de41d57",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: around a worker amber sirens and flashing warning lamps blare, while he calmly drinks tea from a glass in a metal glass-holder, a small pill box in his other hand.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736401448,
+  "started_at": 1796736401495,
+  "finished_at": 1796736420557,
+  "expires_at": 1796995620557,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d5-b97a-76d6-9b13-3f738de41d57_0.png?Expires=1796995620&Signature=XQT9XuDRn2JeK0l4EpOinKdvwKwJGsXe57suopXzqwwKy4CwiDSiMAawJ50g2lCCouiqRut-WQj8HRPYbZM5Y6J35PCRabnkIgbrEus9tms8XHuCAh8VVmYGoMwnP~qIR9jVI-yCAlBmVY630nGhwyHhZLJ1MbWMEFrY49Q6dvDvtoJjL13ATNW2UyTxwg361VKTqhtekjXO1aNaDIbLlnjjSpVZCjWalhVfpgDjHF1l47GWSSJ5yz1P8JR6UZf3ZLAhmV0trcPvfcnptqPacpS3PKEtaSYZs5MpFhyLe5ZrA~-qRu3zYtmw5keDwLOLZ8cZnAY48OvknszWC7Lrjw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -57,4 +57,39 @@
 | `walk_hurried_long.fbx` | Walking — «Male Hurried Walk», Stride 100 (на сайте; по умолчанию 50) | шаг длиннее: на герое `walk_hurried` идёт только 1.24–1.33 м/с в опоре |
 | `walk_hurried_long_quick.fbx` | то же, Stride 100, Speed 75 | шаг длиннее и чаще |
 
+7 декабря 2026 автор после второго плейтеста: «анимация передвижения по убежищу плохая, нужно видимо брать новую» (design.md §8яд.6). На `hero/shelter_speed` 2.6 м/с бодрая ходьба играла ×1.72 (суета), поэтому в убежище шёл боевой бег ×0.52 — замедленная съёмка. Ведущий скачал пять кандидатов со своей скоростью около 2.6 м/с (X Bot, In Place, FBX Binary, Without Skin, 30 кадров/с, без сокращения ключей; ползунки по умолчанию: Overdrive 50, Character Arm-Space 50). Без выбора автора до конца сессии плана 26 стоит `jog_forward`; остальные кандидаты лежат в `.logs/lead/shelter_clips/`.
+
+| Файл | В Mixamo | Для чего |
+| --- | --- | --- |
+| `jog_forward.fbx` | Jog Forward — «Soccer Jog Forward», ползунки по умолчанию | бег по убежищу, основной: своя скорость на герое 1.98 м/с, шаг 0.82 м; на 2.6 м/с играется ×1.31, 3.15 шага в секунду |
+
 Бег крипов — `assets/characters/creep_blades/anims/mixamo/README.md`, походки Трёхликой — `assets/characters/boss_triple/anims/mixamo/README.md`.
+
+## Каморы барабана (задание 23, §8яб.7)
+
+Скачаны 6 декабря 2026 из аккаунта автора на mixamo.com, ведущим по его просьбе: X Bot, FBX Binary, Without Skin, 30 кадров/с, без сокращения ключей. Автор: «не копировать дословно, а поискать, есть ли что-то интересное, чтобы было разнообразнее».
+
+| Файл | В Mixamo | Камора |
+| --- | --- | --- |
+| `pulse_ground.fbx` | Standing 2H Magic Area Attack 01 — двумя руками в пол | «Импульс Гарина» |
+| `cursed_cast.fbx` | Standing 2H Magic Area Attack 02 | проклятая |
+| `jam_cast.fbx` | Standing 1H Magic Attack 01 — рука вперёд | «Помеха» |
+| `bolt_cast.fbx` | Standing 1H Magic Attack 03 — выброс руки | «Разрядник» |
+| `casing_brace.fbx` | Magic Heal — руки к груди | «Панцирь» |
+| `synth_throw.fbx` | Throwing | «Синтез Корчатова» |
+| `canister_throw.fbx` | Throw | «Керогаз» |
+| `ram_swing.fbx` | Standing Melee Attack Horizontal — широкий мах | «Таран-привод» |
+
+В клипах с шагом движение корня по полу снять: героя двигает игра. Рука с барабаном — по клипу; если клип бросает другой рукой — зеркалить (`Mirror` в Mixamo или при ретаргете).
+
+
+## Ход спиной и стрейфы (задание 25, раздел 8)
+
+Скачаны 6 декабря 2026 для слоя ног героя: под ударом он идёт или бежит спиной вперёд или вбок. Настройки: X Bot, In Place, FBX Binary, Without Skin, 30 fps, без прореживания.
+
+| Файл | Клип Mixamo |
+| --- | --- |
+| `walk_back.fbx` | Walking Backwards (Male Walk Backwards) |
+| `run_back.fbx` | Running Backward (Backwards Running) |
+| `strafe_left.fbx` | Left Strafe Walking |
+| `strafe_right.fbx` | Right Strafe Walking |

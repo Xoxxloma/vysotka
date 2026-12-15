@@ -1,0 +1,16 @@
+{
+  "id": "01a25205-402d-718b-81b5-526cf7f9aa57",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An open Soviet freight elevator cabin: a square grey steel platform floor with yellow-black striped edges, waist-high solid grey steel side panels with a coarse steel grid above them on three sides, the front open with a folding steel gate pushed aside, a heavy crossbeam above with steel cables going up, a small grey control box with a dim amber light, inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796672406194,
+  "started_at": 1796672406366,
+  "finished_at": 1796672429794,
+  "expires_at": 1796931629794,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25205-402d-718b-81b5-526cf7f9aa57_0.png?Expires=1796931629&Signature=QhLR9FbeFj~lj2391~bdhII9nOWef7fZWicMJdnDXiSFH4lOQ98ynX1ZiBHGxD6Ws-c~F~HOWR05EgQ4E~sM4Ehn5Nxd2WH0u~S48BqgKwiv1fNeKNH1776atoApn5dUz4mUJ5Q-qCZyjk6uTdM5cHqD3TrscRzsoh-X1yVpyjgvG5JYfZS0o3svKjV0i5GvR2AmqwQ3FzpLwtA2vcTw8BlYgw6OJehPpgC8UnnLjZCymB5fH02w5f4zyWptMENDRVbtGsjyYfRyBC~7lz3XTdyVsYaWpA1HobsVLeWTnErTjzGioxG8h851~ViRuAA2oXr45LVkmSexwEMO3tz4IA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

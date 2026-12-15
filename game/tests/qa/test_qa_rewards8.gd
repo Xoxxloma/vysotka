@@ -20,19 +20,17 @@ var META_PATH: String = qa_meta_path("rewards8")
 ## Rules 8b.17.
 const SCRAP := {&"skirmish": 5, &"fight": 10, &"horde": 15, &"elite": 20}
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-const REST_HEAL := 20.0
-## Task 14 (§8ж.5): «Нанорем» remade - game-developer2's line.
-const NANOREM_14 := "&\"upgrade/nanorem_below\":"
+const REST_HEAL := 25.0  # 20 before task 32 T1 (the author's balance, §8в.15)
 const QUIET := {
 	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
 }
 ## Every upgrade at its «Раз» but the serum and «Без тормозов» (rules 8b.16): a
-## choice then offers just those two.
+## choice then offers just those two. «Разгон» among them since §8яс (offered with the grab too, «Раз» 2).
 const ALL_BUT_SERUM_AND_NOBRAKES := {
 	&"karepin": 2, &"servo": 1, &"synapse": 2, &"reflex": 2, &"thrust": 2, &"tupolin": 1,
-	&"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1, &"n7": 2,
+	&"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1, &"n7": 2, &"windup": 2,
 }
 
 
@@ -136,8 +134,6 @@ func _nearest_free_from_centre() -> float:
 ## the fourth room left - gone with the room; a rest heals 20; the pause lists what was
 ## taken; nothing of 8a.9 is laid.
 func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
-	if not awaits("reward/scrap_skirmish", "rules 8b.13, 17: the rewards of the rooms"):
-		return true
 	_use_test_meta()
 	await start_main(8401, QUIET)
 	no_hit_stop()
@@ -213,7 +209,7 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 		if next_is_rest:
 			await physics_frames(5)
 			var got := healed.slice(heals_before)
-			check(got.size() == 1 and is_equal_approx(got[0], REST_HEAL), "§8b.17 a rest heals 20: %s" % [got])
+			check(got.size() == 1 and is_equal_approx(got[0], REST_HEAL), "§8b.17 a rest heals %d: %s" % [int(REST_HEAL), got])
 	check(cleared >= 6, "control: the walk cleared the fighting rooms of the tier: %d" % cleared)
 	check(rests >= 1, "control: the walk passed a rest")
 	# 22: the pause names what was taken.
@@ -231,18 +227,16 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 	return true
 
 
-## 16, R-44: the serum - 50/100 to 100/125; «Без тормозов» - psychosis +15 at once.
+## 16 with task 25 §6: the serum - 50/100 to 75/125 (+25 to the max, those 25 full; R-44's
+## 100/125 before); «Без тормозов» - §8яу.18 (task 50): no psychosis at once any more (it was +15).
 ## Every other upgrade at its «Раз»: the choice offers just these two.
 func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
-	if not awaits("reward/scrap_skirmish", "rules 8b.16: the serum and «Без тормозов»"):
-		return true
 	_use_test_meta()
 	await start_main(8402, QUIET)
 	no_hit_stop()
-	var all_but := ALL_BUT_SERUM_AND_NOBRAKES.duplicate()
+	var all_but := _with_task_34(ALL_BUT_SERUM_AND_NOBRAKES)
 	# §8ж.5 (task 14): «Нанорем» taken twice now.
-	if code_holds(NANOREM_14):
-		all_but[&"nanorem"] = 2
+	all_but[&"nanorem"] = 2
 	for id: StringName in all_but:
 		director.run.upgrades[id] = all_but[id]
 	global_script(&"Upgrades").call(&"apply", director.run.upgrades)
@@ -267,11 +261,13 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 				var max_before := player.health.max_hp
 				await _pick(&"serum")
 				check_near(player.health.max_hp, max_before + 25.0, "§8b.16 the serum: the max +25")
-				check_near(player.health.hp, 100.0, "§8b.16 (R-44) the serum: 50/100 -> 100/125")
+				# Task 25 §6 (the author): one rule - +25 to the max, those 25 full at once; no second
+				# heal of 25 (it was R-44's 50/100 -> 100/125).
+				check_near(player.health.hp, 75.0, "§8яд §6 the serum: 50/100 -> 75/125")
 			else:
 				var psychosis := drum.psychosis_accumulated()
 				await _pick(&"nobrakes")
-				check_near(drum.psychosis_accumulated() - psychosis, 15.0, "§8b.16 «Без тормозов»: psychosis +15 at once", 0.001)
+				check_near(drum.psychosis_accumulated() - psychosis, 0.0, "§8яу.18 «Без тормозов»: no psychosis at once (+15 before)", 0.001)
 			choices += 1
 		if choices >= 2:
 			break
@@ -287,8 +283,6 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 ## nothing; swinging on, the drum is ready 4 s after the shot, not sooner - with two
 ## «Циатим-46» (4 s) too. Brutes for bags: a finisher hardly moves them.
 func test_the_recuperator_cuts_0_3_a_swing_never_under_4_s() -> bool:
-	if not awaits("reward/scrap_skirmish", "rules 8b.15: «Рекуператор»"):
-		return true
 	_use_test_meta()
 	await start_main(8403, QUIET.merged({&"brute/hp": 100000.0, &"creep/hp": 100000.0}))
 	no_hit_stop()
@@ -363,42 +357,6 @@ func _on_drum_ready() -> void:
 	_ready_times.append(clock.now)
 
 
-## 16: «Нанорем» - 4 kills in 3 s heal nothing; 5 heal 10; 10 heal 20 (the count
-## begins again).
-func test_the_nanorem_heals_10_for_5_kills_in_3_s() -> bool:
-	if not awaits("reward/scrap_skirmish", "rules 8b.16: «Нанорем»"):
-		return true
-	if code_holds(NANOREM_14):
-		pending("§8б.16 «Нанорем» 10 for 5 kills - replaced by §8ж.5 (test_qa_nanorem14)")
-		return true
-	_use_test_meta()
-	await start_main(8404, QUIET)
-	no_hit_stop()
-	await stage()
-	director.run.upgrades[&"nanorem"] = 1
-	# A creep far off keeps the fight on between the batches.
-	var keeper := spawn(&"creep", player.global_position + _inward() * 10.0)
-	for row: Array in [[4, 0.0], [5, 10.0], [10, 20.0]]:
-		player.health.hp = 40.0
-		await game_seconds(3.5)
-		var batch: Array[Enemy] = []
-		for i in int(row[0]):
-			batch.append(await _enemy(&"creep", player.global_position + _inward() * 3.0 + Vector3(float(i) * 0.3 - 1.5, 0.0, 0.0)))
-		var from := healed.size()
-		for creep in batch:
-			kill(creep)
-			await game_seconds(0.2)
-		await physics_frames(3)
-		var total := 0.0
-		for amount in healed.slice(from):
-			total += amount
-		check_near(total, float(row[1]), "§8b.16 «Нанорем»: %d kills within 3 s heal %d" % [row[0], int(row[1])])
-	kill(keeper)
-	await finish()
-	_drop_test_meta()
-	return true
-
-
 ## Into the room from where the hero stands.
 func _inward() -> Vector3:
 	var to := arena.global_position - player.global_position
@@ -414,3 +372,17 @@ func _enemy(role: StringName, at: Vector3) -> Enemy:
 		await physics_frames(1)
 	await physics_frames(1)
 	return enemy
+
+
+## Rules 8yao.4-5 (task 34): «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's
+## upgrades (Upgrades.ALL) hold them.
+const TASK_34 := {&"chronotrail": 1, &"hard_landing": 1}
+
+
+static func _with_task_34(times: Dictionary) -> Dictionary:
+	var out := times.duplicate()
+	var known: Array = global_script(&"Upgrades").get_script_constant_map().get("ALL", [])
+	for id: StringName in TASK_34:
+		if known.has(id):
+			out[id] = TASK_34[id]
+	return out

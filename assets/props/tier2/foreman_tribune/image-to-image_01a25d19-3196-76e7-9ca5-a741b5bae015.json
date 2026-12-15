@@ -1,0 +1,16 @@
+{
+  "id": "01a25d19-3196-76e7-9ca5-a741b5bae015",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact object, view and style unchanged. Only remove the numbers painted on its front: the front panel is plain painted grey steel with no text, no letters and no numbers.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796858263980,
+  "started_at": 1796858263989,
+  "finished_at": 1796858277901,
+  "expires_at": 1797117477901,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d19-3196-76e7-9ca5-a741b5bae015_0.png?Expires=1797117477&Signature=KEDkvyM6z07o7y-Xc9iJmu0hI2rCOIMxttThDddYqEM8Lpj8y2hyslOwo7m5Mk6hQrP5bZOcmEghNGnXD4AOIejGavp3n-X2q7VLIYvcNyWeVKNG79TRizlFz4zxeVyV8qJOSH6UOQVnA9nQsmGCrdfAyRgfs14CuEJBTOBAHd6h-YopYt3qc4IOhoDr0b5Br4oJDVYn~qd8BM58mBIBMqKl05WXc4Y9~efFFq-dTulTxFo0rc6WmAbBpGKWwQGEpTmpwvcgMaOivSX3AvZ6DV8kS4KRzhXYrBEMlr1MUNuD6xuPqLdmX-9gBpCXM1x0pYquKMH~WS3YdZv1k-rIkw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a251da-f818-7757-b68a-4aace1d656d3",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A small machined grey steel gearbox housing, a part of a machine, bolt holes and a round bearing seat, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669634892,
+  "started_at": 1796669634978,
+  "finished_at": 1796669657983,
+  "expires_at": 1796928857983,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251da-f818-7757-b68a-4aace1d656d3_0.png?Expires=1796928857&Signature=aQyMnwNFbyq3Ko7hGbNHoZCblYbDEZ7x2wcMXrRMTnlV7R98PbnIJ8cHHFlrsOpJV7Phry7y4lk-d7ZBF5vf0q0yKHPSL3SFmpCGwE3Q3ILhgX0Nj2CzXCtO4P-dRMJ8xMFWCaKBxz4dPX33pxUB4bPJmvCVexiyr4UMF8TnTqZwG99g4xkYCzDXATWe-HIHvJv7zRyYREPOWklOboLF4ooixxjmHVzTocTXN3DE1tZOJz-fscx~kyMYAqAS-Umdg3fngc3-2GbBYwI6Jr9lrw~wZalAhZ6sTaVQwFGQfUfgfeKLRUzh9xKbvoYfeHKBWNVMNzfxUDqYLV535Ymp-w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

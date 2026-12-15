@@ -25,9 +25,18 @@ const BREAK_BEARING := &"bearing"
 ## The open lift shaft. No area: the room has none. Nobody walks into it: for
 ## routes and spawn points it is an obstacle.
 @export var shaft: Rect2 = Rect2()
+## Rules §8яв.5 (task 24): what the shaft looks like - PIT_LIFT the lift's
+## (ShaftLook), PIT_FURNACE the foundry's furnace pit: a yellow-black edge, the
+## molten metal's amber below. The same body and fall either way (§8яв.6а).
+const PIT_LIFT := &""
+const PIT_FURNACE := &"furnace"
+@export var pit_look: StringName = PIT_LIFT
 ## Places of the doors: points on the inner face of the far wall. A single door
 ## stands on the first one; two doors take the first two.
 @export var doors: PackedVector2Array = PackedVector2Array()
+## Rules §8б.19 (47.4): where doors 1 and 2 go when the fork is spread - on the side
+## walls (DoorSpread; none, one or two); RoomTemplates.make(..., spread) moves them.
+@export var side_doors: PackedVector2Array = PackedVector2Array()
 ## The surroundings to throw enemies into (task 2, A2.2; rules §2.16-19; laid
 ## by EnvTargets). Chute hatches in the floor at a wall: like the shaft, nobody
 ## walks into one, routes and spawn points keep off it, and a thrown or flung
@@ -48,12 +57,16 @@ const BREAK_BEARING := &"bearing"
 ## too, rules §2.17), the hero on a dash or a push (§2.13). Hazards of the room
 ## (EnvTargets counts them).
 @export var drops: Array[Rect2] = []
+## Rules §8ф.2 (task 21, idea 6): walls for the hero alone (Layers.EDGE) - over
+## the roof's gaps in the parapet (its drops): he never goes over the edge, a
+## flung or thrown enemy does (§2.14).
+@export var hero_walls: Array[Rect2] = []
 ## Task 4, the rooms made as places (PlaceRooms): the yaw (degrees) each
 ## obstacle's things are turned by (0 past the end of the list); patches of
 ## other floor coverings, {rect, surface: "parquet" | "linoleum" | "concrete"};
 ## decals on the floor, {at, size, kind: "puddle" | "debris", yaw}; things with
 ## no body, {kind: "model" (model, at, yaw, height) | "windows" (wall, from,
-## to, count) | "railing" (y, from, to) | "outside_light" (y, from, to)}. Only
+## to, count) | "railing" (y, from, to) | "fallen_edge" (y, from, to, edge)}. Only
 ## the look reads them.
 @export var obstacle_yaws: Array[float] = []
 ## Rules §8г.1: how much each obstacle's prop grew (PropScale.grow), its rect
@@ -74,6 +87,9 @@ var broken: Array[bool] = []
 ## Walls that stand for a while (the boss's grate, §7а): in everybody's way
 ## while they are here. Not saved.
 var blocks: Array[Rect2] = []
+## Task 33.11c: of `blocks`, the floor one may stand on - «Капремонт»'s cracked
+## sections: off the nav and the ways, but no wall (Enemy's guard puts nobody off).
+var cracks: Array[Rect2] = []
 @export var floor_patches: Array[Dictionary] = []
 @export var decals: Array[Dictionary] = []
 @export var decor: Array[Dictionary] = []
@@ -90,14 +106,19 @@ var blocks: Array[Rect2] = []
 const SURFACE_TILES := &"tiles"
 const SURFACE_CONCRETE := &"concrete"
 const SURFACE_DUCT := &"duct"
+## Task 27, §4: the workshops' factory concrete - worn, oil, shavings (T2Materials).
+const SURFACE_FACTORY := &"factory"
 @export var surface: StringName = SURFACE_TILES
 ## What the doors out look like (DoorLook): EXIT_DOOR a flat's iron leaves;
 ## EXIT_GRATE a duct's steel grate (rules §8г.20: the ventilation's places, no
 ## flat's door can be there); EXIT_BLAST the shelter's blast door with the
-## crew's lock (rules §8к.5, task 16: door_blast, shut till E).
+## crew's lock (rules §8к.5, task 16: door_blast, shut till E); EXIT_ENTRANCE
+## the room's way in again (§8яр.1, task 39.5: a neighbour's room - its leaf
+## ajar as it opens, no dark).
 const EXIT_DOOR := &"door"
 const EXIT_GRATE := &"grate"
 const EXIT_BLAST := &"blast"
+const EXIT_ENTRANCE := &"entrance"
 @export var exit_look: StringName = EXIT_DOOR
 ## Rules §8г.20 (the author after task 12's playtest): the ventilation has no
 ## railings at all - not by its shaft, its holes or its ways out; its shaft is
@@ -125,8 +146,9 @@ const EXIT_BLAST := &"blast"
 ## room's look takes it and its light down. One a room at most.
 @export var taken_tube: int = -1
 ## Task 13 (§8д.12): the run's path the room is on (TierPlan.PATHS; &"" outside
-## a tier: the house's rules) and the seed its neon is drawn by (NeonKits.dress),
-## both put by the run's director before the room is built.
+## a tier: the house's rules) and the seed its walls are dressed by (the LED
+## boards, the posters, the overlays), both put by the run's director before the
+## room is built.
 @export var path: StringName = &""
 @export var dress_seed: int = 0
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
@@ -135,6 +157,19 @@ const EXIT_BLAST := &"blast"
 @export var entry_kinds: Array[StringName] = []
 ## No more ways in than this are used at once by a wave (the corridor: 2); 0: any.
 @export var ways_at_once: int = 0
+## Rules §8с.5 (task 21): the machines of a tier 2 room (Workshops) - its belts,
+## {rect, along (a unit along x or z)}, and its presses' plates. Floor that is
+## walked (the routes cross them), but no free point (on_machine).
+@export var belts: Array[Dictionary] = []
+@export var presses: Array[Rect2] = []
+## Rules §8с.4, §8с.12: tier 2's look - the floor's colour times this (the
+## workshops' concrete, another shade of the floors there are) and the haze of
+## its halls (0: none; 1: RoomLook.HAZE_DENSITY over the fog).
+@export var floor_tint: Color = Color.WHITE
+@export var haze: float = 0.0
+## Rules §8т.2 (task 21): where the room's fused stand (Workshops.fused_spots):
+## by its machines, on free floor; RunDirector puts them there for its fight.
+@export var fused_spots: PackedVector2Array = PackedVector2Array()
 
 ## A point this close to an edge of the room counts as lying on that wall.
 const EDGE_EPS := 0.01
@@ -142,6 +177,19 @@ const EDGE_EPS := 0.01
 
 func bounds() -> Rect2:
 	return Rect2(-size * 0.5, size)
+
+
+## Rules §8с.12: `point` (`radius` round it) is on a belt or a press's plate -
+## no free point for what lies in a room (upgrades, an elite's container, a
+## choice's things) nor for an enemy to come in at.
+func on_machine(point: Vector2, radius: float = 0.0) -> bool:
+	for belt: Dictionary in belts:
+		if (belt["rect"] as Rect2).grow(radius).has_point(point):
+			return true
+	for press in presses:
+		if press.grow(radius).has_point(point):
+			return true
+	return false
 
 
 ## Unit vector from the wall under `point` into the room; zero when `point` is
@@ -227,6 +275,14 @@ func has_shaft() -> bool:
 
 ## True when a circle of `radius` at `point` is inside the room and clear of
 ## every obstacle, of the shaft and of the chute hatches.
+## Task 33.11c: `point` on a cracked section (cracks).
+func on_crack(point: Vector2) -> bool:
+	for crack in cracks:
+		if crack.has_point(point):
+			return true
+	return false
+
+
 func is_free(point: Vector2, radius: float) -> bool:
 	if not bounds().grow(-radius).has_point(point):
 		return false

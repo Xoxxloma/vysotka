@@ -1,7 +1,7 @@
 ## The boss of tier 1, the Triple-Faced (rules §7а): her numbers, the change of
 ## persona at the thresholds of her health and by the timer with the violet
 ## glitch before it (stunned, x1.5 damage), a stun cutting the timer, her windup
-## not broken by blows, each of her blows, and the finale down the chute.
+## not broken by blows, each of her blows, and the finale where she stands (task 54).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -9,6 +9,8 @@ const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_boss"
 const HERO := Vector3(0.0, 0.0, 6.0)
 const AT := Vector3(0.0, 0.0, 2.0)
+## Task 47: the keys' flight line's half width and more - its end inside its drawn box.
+const LINE_GROW := 0.15
 
 var _arena: Arena
 var _player: Player
@@ -69,8 +71,9 @@ func _run(seconds: float, hold_hero: bool = true) -> void:
 
 func test_her_numbers_are_the_rules() -> bool:
 	var boss := await _begin()
-	check_eq(boss.tune(&"boss/hp"), 1500.0, "§7а.1 1500 health")
-	check_eq(boss.health.max_hp, 1500.0, "and she has it")
+	# §8яу.11 (task 50): 2700 the code's default (task 32: 3000; was 1500, §7а.1's first playtest).
+	check_eq(boss.tune(&"boss/hp"), 2700.0, "§8яу.11 2700 health")
+	check_eq(boss.health.max_hp, 2700.0, "and she has it")
 	check_eq(boss.tune(&"boss/phase_1_early"), 0.75, "§7а.5 phase 1: an early change at 75 %")
 	check_eq(boss.tune(&"boss/phase_3_from"), 0.35, "§7а.5 phase 3 below 35 %")
 	check_eq(boss.tune(&"boss/switch_sec_1"), 15.0, "§7а.5 phase 1, a turn of 15 s")
@@ -160,20 +163,26 @@ func test_her_windup_is_not_broken_by_blows() -> bool:
 
 ## Task 7 (§7а.4), the cook: the ladle's series of 3-4 blows and the blow from
 ## above, the ladle stuck in the floor after (the window); the boiling water
-## round her and its puddles that burn; the fan of 5 knives. She touches nothing
-## of the arena.
+## thrown under the hero (§7а.12: red circles first, its puddles burn 6 s); the
+## fan of 7 knives. She touches nothing of the arena. Her own moves off (each
+## blow performed alone, with its pause).
 func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	var boss := await _begin(PackedVector2Array([Vector2(1.5, 6.5)]))
 	var hero := AT + Vector3(0.0, 0.0, boss.body_radius + 1.2)
 	_player.global_position = hero
 	boss.become(Boss.COOK)
+	boss.own_moves = false
 	var windows: Array = []
 	boss.window_opened.connect(func(blow: StringName, seconds: float) -> void: windows.append([blow, seconds]))
 	check(boss.telegraph.ring_width > Telegraph.RING_WIDTH, "§7а.2 her outline thicker than the enemies'")
 	boss.perform(Boss.LADLE)
-	var series := boss.tune(&"boss/cook/ladle_windup") * boss.tune(&"boss/cook/ladle_hits_max") + boss.tune(&"boss/cook/slam_windup")
+	# Task 25, section 7: 0.3 s before the first blow, then 0.2 s between the rest.
+	var series := boss.tune(&"boss/cook/ladle_windup") + boss.tune(&"boss/cook/ladle_between") * (boss.tune(&"boss/cook/ladle_hits_max") - 1.0) + boss.tune(&"boss/cook/slam_windup")
 	await _run(series + 0.1, false)
 	_player.global_position = hero
+	# Task 25, section 7: each ladle blow steps her on to the hero - back to her
+	# spot, so the boiling water and the knives below start as before.
+	boss.global_position = AT
 	var blows := roundi(float(_taken.get(Boss.LADLE_TAG, 0.0)) / boss.tune(&"boss/cook/ladle_damage"))
 	check(blows >= 3 and blows <= 4, "§7а.4 the ladle: 3-4 quick blows: %d" % blows)
 	check_near(float(_taken.get(Boss.SLAM_TAG, 0.0)), boss.tune(&"boss/cook/slam_damage"), "§7а.4 and one from above: 12", 0.01)
@@ -184,7 +193,11 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	_player.global_position = hero
 	boss.perform(Boss.BOIL)
 	await _run(boss.tune(&"boss/cook/boil_windup") + 0.05, false)
-	check_near(float(_taken.get(Boss.BOIL_TAG, 0.0)), boss.tune(&"boss/cook/boil_damage"), "§7а.4 the boiling water round her: 12", 0.01)
+	var drops := _player.get_tree().get_nodes_in_group(Boss.BOILING.DROP_GROUP)
+	check(drops.size() >= 3 and drops.size() <= 4, "§7а.12 3-4 drops of boiling water thrown: %d" % drops.size())
+	check(float(_taken.get(Boss.BOIL_TAG, 0.0)) == 0.0, "§7а.12 their red circles first: no harm yet")
+	await _run(boss.tune(&"boss/cook/boil_warn") + 0.05, false)
+	check_near(float(_taken.get(Boss.BOIL_TAG, 0.0)), boss.tune(&"boss/cook/boil_damage"), "§7а.12 the boiling water under the hero: 12", 0.01)
 	var puddles := WaterPuddle.all(boss)
 	check(puddles.size() >= 3 and puddles.size() <= 4, "§7а.4 3-4 boiling puddles: %d" % puddles.size())
 	if not puddles.is_empty():
@@ -198,7 +211,9 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 			_player.health.heal(1000.0)
 		check(float(_taken.get(Boss.BOIL_PUDDLE_TAG, 0.0)) - before >= boss.tune(&"boss/cook/boil_puddle_damage"), "§7а.4 a step into one burns")
 	await _run(boss.tune(&"boss/cook/boil_puddle_sec") + 0.2)
-	check(WaterPuddle.all(boss).is_empty(), "§7а.4 the puddles go after 3 s")
+	check(WaterPuddle.all(boss).is_empty(), "§7а.12 the puddles go after 6 s")
+	# Task 25, section 7: her ladle's steps took her on to the hero.
+	boss.global_position = AT
 	boss.perform(Boss.KNIVES)
 	# QA Q-26: each knife starts in front of her, beyond her body, on its line.
 	var centre := Enemy.flat(boss.global_position)
@@ -287,7 +302,7 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	check(float(_taken.get(BossChunk.TAG, 0.0)) >= boss.tune(&"boss/cleaner/collapse_damage"), "§7а.4 some aimed under the hero")
 	check(not _arena.layout.blocks.is_empty(), "§7а.4 the fallen ones lie in the way")
 	await _run(boss.tune(&"boss/cleaner/collapse_block") + 0.5)
-	check(_player.get_tree().get_nodes_in_group(BossChunk.GROUP).is_empty() and _arena.layout.blocks.is_empty(), "§7а.4 for 5 s")
+	check(_player.get_tree().get_nodes_in_group(BossChunk.GROUP).is_empty() and _arena.layout.blocks.is_empty(), "§8ян.8 gone after its 2 s")
 	_taken.clear()
 	var crashes := [0]
 	boss.crashed.connect(func() -> void: crashes[0] += 1)
@@ -320,21 +335,21 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	check(boss.state == Boss.State.RECOVERY and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s after it")
 	await _run(2.5)
 	boss.phase = 2
-	# A fresh turn of phase 2: its timer does not cut the double charge off.
+	boss._runs.charges_left = 0  # As a change into phase 2 leaves it (no charge of phase 1's AI armed); a fresh turn.
 	boss.become(Boss.CLEANER)
 	boss.global_position = AT
 	crashes[0] = 0
 	charges = 0
 	boss.perform(Boss.CHARGE)
 	waited = 0.0
-	while waited < 8.0 and crashes[0] == 0:
+	while waited < 8.0 and crashes[0] == 0 and not boss.is_stunned():
 		await physics_frames(1)
 		waited += 1.0 / 60.0
 		_player.health.heal(1000.0)
 		if boss.state == Boss.State.CHARGE and not charging:
 			charges += 1
 		charging = boss.state == Boss.State.CHARGE
-	check_eq(charges, 2, "§7а.4 phases 2-3: two charges in a row")
+	check(charges >= 2 and charges <= roundi(boss.tune(&"boss/cleaner/charge_turns")), "§7а.4 phases 2-3: a charge again after her first crash, 4 at most; till a stun (§8яц.7): %d" % charges)
 	_end()
 	return true
 
@@ -435,6 +450,135 @@ func test_a_chunk_does_not_shut_the_hero_in() -> bool:
 
 
 
+## QA's seed 86 (boss_lobby): two chunks on one spot - a small one, then a big
+## one - with three lying round, the hero standing there at a dash's end (his
+## body off PLAYER_BODY): each sets him out of its footprint, never inside one
+## lying - free to walk.
+func test_two_chunks_on_one_spot_never_shut_him_in() -> bool:
+	var boss := await _begin()
+	boss.become(Boss.CLEANER)
+	boss.global_position = AT + Vector3(-8.0, 0.0, -4.0)
+	var spot := Vector3(0.5, 0.0, 4.0)
+	# The three lying round, as at seed 86 (from the hero: +0.6/+1.8, -0.9/+1.5).
+	for lying_at: Array in [[Vector3(1.13, 0.0, 5.79), 1.39], [Vector3(1.13, 0.0, 5.79), 0.75], [Vector3(-0.43, 0.0, 5.51), 1.38]]:
+		var lying := BossChunk.new().setup(boss, lying_at[0], 0.05, 0.0, lying_at[1], 30.0)
+		_arena.add_child(lying)
+	await physics_frames(30)
+	_player.global_position = spot
+	_player.velocity = Vector3.ZERO
+	await physics_frames(2)
+	var small := BossChunk.new().setup(boss, spot, 0.2, 0.0, 0.74, 30.0)
+	var big := BossChunk.new().setup(boss, spot, 0.5, 0.0, 1.48, 30.0)
+	_arena.add_child(small)
+	_arena.add_child(big)
+	# At a dash's end held by a body near: his body off PLAYER_BODY.
+	_player.collision_layer = _player.collision_layer & ~Layers.PLAYER_BODY
+	var waited := 0.0
+	while waited < 1.0 and not small.is_lying():
+		await physics_frames(1)
+		waited += 1.0 / 60.0
+	await physics_frames(2)
+	# As at seed 86: the small one down, the big one still to come - he is out of it now.
+	check(small.is_lying() and not big.is_lying(), "control: the small one lies first")
+	var small_half := small.radius * BossChunk.FOOTPRINT * 0.5
+	var first := _player.global_position - spot
+	check(absf(first.x) >= small_half + 0.3 or absf(first.z) >= small_half + 0.3, "out of the small one as it lands: %.2f, %.2f off" % [first.x, first.z])
+	check(_player.blocking_body(_player.global_position) == null, "inside nothing as it lands: %s" % _player.blocking_body(_player.global_position))
+	_player.collision_layer = _player.collision_layer | Layers.PLAYER_BODY
+	while waited < 2.0 and not big.is_lying():
+		await physics_frames(1)
+		waited += 1.0 / 60.0
+	await physics_frames(2)
+	check(small.is_lying() and big.is_lying(), "control: both lie")
+	for chunk: BossChunk in [small, big]:
+		var half := chunk.radius * BossChunk.FOOTPRINT * 0.5
+		var off := _player.global_position - spot
+		check(absf(off.x) >= half + 0.3 or absf(off.z) >= half + 0.3, "out of the r %.2f one: %.2f, %.2f off" % [chunk.radius, off.x, off.z])
+	check(_player.blocking_body(_player.global_position) == null, "inside nothing: %s in %s" % [_player.global_position, _player.blocking_body(_player.global_position)])
+	_end()
+	return true
+
+
+## QA's seed 6 (boss_lobby, abdfe88): no way out free even further (a corner of
+## things) - the last way out is the nav's open cell for the body's radius, out
+## of the chunk's square, free in the layout; never the nearest taken one.
+func test_the_last_way_out_is_an_open_cell_out_of_the_square() -> bool:
+	var boss := await _begin()
+	var spot := Vector3(-9.0, 0.0, -6.0)
+	var chunk := BossChunk.new().setup(boss, spot, 5.0, 0.0, 1.48, 30.0)
+	_arena.add_child(chunk)
+	await physics_frames(2)
+	var half := chunk.radius * BossChunk.FOOTPRINT * 0.5
+	var radius := boss.body_radius
+	var reach := half + radius + BossChunk.SET_OUT_GAP
+	var way := chunk._nav_way(chunk._ways(Vector2.ZERO, reach), reach, radius)
+	check(way.is_finite(), "an open cell found")
+	if way.is_finite():
+		check(absf(way.x) >= reach - 0.01 or absf(way.y) >= reach - 0.01, "out of the square: %s (reach %.2f)" % [way, reach])
+		var local := _arena.to_local(Vector3(spot.x + way.x, 0.0, spot.z + way.y))
+		check(_arena.layout.is_free(Vector2(local.x, local.z), radius), "free in the layout for her: %s" % local)
+	chunk.queue_free()
+	_end()
+	return true
+
+
+## Task 47 (§7: each blow its red telegraph; the author's fight - the keys' way back
+## unseen): in flight a live thin red line from the keys to where they go - the
+## turn out, her hand back, where she stands now even moved - paler and thinner
+## than her windup's strip; gone with the keys. They fly bigger, a red trail.
+func test_the_keys_flight_drawn_to_where_they_go() -> bool:
+	var boss := await _begin()
+	for knob: StringName in [&"boss/switch_sec_1", &"boss/concierge/check_first", &"boss/concierge/check_every",
+			&"boss/concierge/whistle_every_min", &"boss/concierge/whistle_every_max", &"boss/concierge/keys_pause_min",
+			&"boss/concierge/keys_pause_max", &"boss/concierge/keys_pause_crowd"]:
+		Tuning.add_modifier(SOURCE, knob, Tuning.Op.SET, 1000.0)
+	boss.become(Boss.CONCIERGE)
+	boss._whistle_wait = 1000.0
+	_player.global_position = AT + Vector3(0.0, 0.0, 5.0)
+	boss.perform(Boss.KEYS)
+	var keys: BossKeysThrow = null
+	var out_ends: Array[float] = []
+	var back_misses: Array[float] = []
+	var moved := false
+	var line: Telegraph = null
+	var seen := false
+	var frames := 0
+	while frames < 300:
+		await physics_frames(1)
+		frames += 1
+		_player.health.heal(1000.0)
+		var flying := _player.get_tree().get_nodes_in_group(BossKeysThrow.GROUP)
+		if flying.is_empty():
+			if seen:
+				break
+			continue
+		seen = true
+		keys = flying[0] as BossKeysThrow
+		line = keys.line()
+		if out_ends.is_empty() and back_misses.is_empty():
+			check(line.visible, "47 a line as they leave her hand")
+		var far := Vector2(keys.line_end.x, keys.line_end.z)
+		if keys._out:
+			out_ends.append(far.distance_to(Vector2(keys._turn.x, keys._turn.z)))
+		else:
+			if not moved:
+				# She steps aside as they come back: the line follows her.
+				boss.global_position += Vector3(2.5, 0.0, 0.0)
+				moved = true
+				continue
+			var her := Vector2(boss.global_position.x, boss.global_position.z)
+			back_misses.append(far.distance_to(her))
+			var drawn := line.mesh.get_aabb().grow(LINE_GROW)
+			if back_misses.size() == 2:
+				check(drawn.has_point(Vector3(her.x, Telegraph.FLOOR_Y, her.y)), "47 the line drawn to her, moved: %s" % her)
+	check(not out_ends.is_empty() and out_ends.max() < 0.01, "47 out: to their turn")
+	check(back_misses.size() >= 2 and back_misses.max() < 0.01, "47 back: to her, where she stands now (moved 2.5 m): %s" % [back_misses.slice(0, 3)])
+	check(seen and frames < 300 and not is_instance_valid(line), "47 the keys in her hand: no line")
+	check(BossKeysThrow.LINE_WIDTH < Telegraph.LINE_MAX_WIDTH and BossKeysThrow.LINE_ALPHA < Telegraph.ALPHA_ZONE, "47 thinner and paler than her windup's strip")
+	_end()
+	return true
+
+
 ## Task 7 (§7а.4), the concierge: her keys out and back (hit twice); her whistle
 ## (4-5 of her creeps, no more than 8 on the floor); her check of documents -
 ## her shield while its amber wave lives, nothing hurts her, broken by the wave
@@ -509,17 +653,27 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	return true
 
 
-func test_at_0_she_falls_down_the_chute_and_is_gone() -> bool:
+## Task 54 (the author: «она просто умирает на месте»; to task 53 - down the chute).
+func test_at_0_she_falls_where_she_stood_and_is_gone() -> bool:
 	var boss := await _begin()
 	var fell := [0]
 	boss.fell.connect(func() -> void: fell[0] += 1)
 	await _run(0.5)
-	_hit(boss, 2000.0)
-	check(not boss.health.is_dead(), "§7а.5 at 0 % she does not die")
+	var stood := boss.global_position
+	# Past her health (§8яу.11: 2700 by default; task 32: 3000).
+	_hit(boss, boss.health.max_hp + 500.0)
+	check(not boss.health.is_dead(), "§7а.9 her last blow: the finale first")
 	check(boss.is_falling(), "she falls")
-	await _run(boss.tune(&"boss/fall_glitch") + 4.0)
-	check_eq(fell[0], 1, "§7а.5 down the chute, told once")
+	var at := stood
+	var waited := 0.0
+	var limit := boss.tune(&"boss/fall_glitch") + boss.tune(&"boss/death_sec") + 1.0
+	while waited < limit and is_instance_valid(boss) and not boss.is_queued_for_deletion():
+		at = boss.global_position
+		await _run(1.0 / 60.0)
+		waited += 1.0 / 60.0
+	check_eq(fell[0], 1, "§7а.9 down, told once")
 	check(not is_instance_valid(boss) or boss.health.is_dead(), "and gone")
+	check(Enemy.flat_distance(at, stood) < 0.1, "task 54 where she stood, no way to the chute: %.2f m" % Enemy.flat_distance(at, stood))
 	_end()
 	return true
 
@@ -532,14 +686,14 @@ func test_her_head_drum_turns_to_the_new_face_and_the_tool_changes_hands() -> bo
 	for name: String in ["Tool_Ladle", "Tool_Mop", "Tool_Keys"]:
 		check(boss.find_child(name, true, false) != null, "her %s" % name)
 	var first := boss.persona
-	check_near(wrapf(boss.drum_angle() - boss._face_turn(first), -PI, PI), 0.0, "the face of %s forward" % first, 0.01)
+	check_near(wrapf(boss.drum_angle() - boss._figure._face_turn(first), -PI, PI), 0.0, "the face of %s forward" % first, 0.01)
 	check(boss.tool_in_hand(first), "its tool in her hand")
 	await _run(0.5)
 	_hit(boss, boss.health.max_hp * 0.26)
 	await _run(boss.glitch_seconds() + 0.4)
 	var now := boss.persona
 	check(now != first, "control: another persona")
-	check_near(wrapf(boss.drum_angle() - boss._face_turn(now), -PI, PI), 0.0, "§7а.6 the drum turned to the face of %s" % now, 0.01)
+	check_near(wrapf(boss.drum_angle() - boss._figure._face_turn(now), -PI, PI), 0.0, "§7а.6 the drum turned to the face of %s" % now, 0.01)
 	check(boss.tool_in_hand(now), "§7а.6 its tool in her hand now")
 	check(not boss.tool_in_hand(first), "the old one put away")
 	_end()
@@ -636,7 +790,7 @@ func test_the_three_phases() -> bool:
 		_player.health.heal(1000.0)
 		widest = maxf(widest, absf(boss.drum_angle() - from))
 	check(widest > TAU, "§7а.7 phase 3: the drum spins over a turn: %.0f degrees" % rad_to_deg(widest))
-	check_near(wrapf(boss.drum_angle() - boss._face_turn(boss.persona), -PI, PI), 0.0, "and clicks onto the new face", 0.01)
+	check_near(wrapf(boss.drum_angle() - boss._figure._face_turn(boss.persona), -PI, PI), 0.0, "and clicks onto the new face", 0.01)
 	check(boss.windup_left() == 0.0, "§7а.5 no blow at once after the change")
 	await _run(0.2)
 	check(boss.switch_left() >= 10.0 - 0.5 and boss.switch_left() <= 12.0, "§7а.5 phase 3 every 10-12 s: %.1f" % boss.switch_left())
@@ -666,6 +820,33 @@ func test_the_three_phases() -> bool:
 	check_eq(early.phase, 3, "§8в.16г phase 3 at the end of the first turn of phase 2")
 	check_eq(seen, [2, 3] as Array[int], "every phase seen, each told once")
 	_end()
+	return true
+
+
+## §7а.5 (47.5, the critic on the author's fight: the cook gone 120 s of 171): phase 1
+## a turn of each of the three whatever head she began with - a short entrance's
+## remembered or random one (§8ц.2, §8о.4) - phase 2 after the third, not after
+## the concierge's (from the cleaner it was two turns and no cook, from the
+## concierge one).
+func test_phase_1_a_turn_each_whatever_head_began() -> bool:
+	for first: StringName in [Boss.CLEANER, Boss.CONCIERGE]:
+		var boss := await _begin()
+		Tuning.add_modifier(SOURCE, &"boss/switch_sec_1", Tuning.Op.SET, 3.0)
+		boss.become(first)
+		var phases: Array[int] = []
+		boss.phase_changed.connect(func(p: int) -> void: phases.append(p))
+		var order: Array[StringName] = [boss.persona]
+		var phase_at := []
+		for change in 3:
+			await _run(3.0 + 0.2)
+			order.append(boss.persona)
+			phase_at.append(boss.phase)
+		var label := "from the %s" % first
+		var three := order.slice(0, 3)
+		check(three.has(Boss.COOK) and three.has(Boss.CLEANER) and three.has(Boss.CONCIERGE), "§7а.5 %s: phase 1 a turn of each of the three: %s" % [label, three])
+		check_eq(phase_at.slice(0, 2), [1, 1], "%s: phase 1 through its first two changes" % label)
+		check_eq(phases, [2] as Array[int], "§7а.5 %s: phase 2 after its third turn" % label)
+		_end()
 	return true
 
 

@@ -1,0 +1,16 @@
+{
+  "id": "01a25f14-16c1-7150-a22e-e0254a3d5041",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A big glass moonshine jug (a ten-litre bottle) from a Soviet megablock in the year 2091: thick cloudy glass, half full of cloudy liquid, a cork tied with wire, a carrying handle of wire wrapped in black electrical tape. A household thing carried in one hand. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796891482079,
+  "started_at": 1796891482120,
+  "finished_at": 1796891503197,
+  "expires_at": 1797150703197,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25f14-16c1-7150-a22e-e0254a3d5041_0.png?Expires=1797150703&Signature=VpSNlyY6p9PakOapbd8ke4~XxUZVCktS9vs~4t3RlAQT0g28xuhiL2pwEIOIIZtgdFhc9prhl~O2i5Ejy2HcJHtBDU32fEtah4c43OJ7uvuRs9ywHUOuZ01JuVgxLWVyL9zJD8q5ac57PyYQ26prz3h0AA9AbyQh9kLib~TuKDvC2GB7uiak-KsxqGKh24WN24eqP1j2c3uC3Y5YECoVIWXjoi9DvNdzFtSRNx5VKN51tJOFsAuQUC27NRzhE5OQTRXX7WIbzLppsbxlUTWizZ81d5P7RFyOJtiynIHi8~hYyxKYyukfu~4OAOuSJZTfq~-nSL3Sn3qjWVCuGGJAxQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

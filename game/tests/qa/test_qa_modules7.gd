@@ -85,8 +85,6 @@ func _a_door() -> StringName:
 ## refused; the next goes to scrap +5; no corner; the rest before the boss only heals,
 ## its door to the boss signed with the three lines.
 func test_a_module_installs_at_once_after_the_fight_and_the_rest_only_heals() -> bool:
-	if not awaits("meta/module_price", "rules 8a.11-12 (918a409): a module at once"):
-		return true
 	_use_test_meta(0)
 	await start_main(6901, QUIET)
 	no_hit_stop()
@@ -121,7 +119,9 @@ func test_a_module_installs_at_once_after_the_fight_and_the_rest_only_heals() ->
 			check(tree.paused, "§8a.11 the game waits on it")
 			var id: StringName = director.call(&"offered_module")
 			if installs == 0:
-				check(not bool(director.call(&"install_carried", id, Drum.BLACK)), "§8a.11 the cursed chamber cannot be replaced")
+				# §8яу.1, R-89: no cursed chamber in the old drum either - six chambers, none past them.
+				check_eq(drum.drum.chamber_count(), 6, "§8яу.1 the old drum's six chambers")
+				check(not bool(director.call(&"install_carried", id, 6)), "§8a.11 no chamber 7 to install into")
 				check(bool(director.call(&"install_carried", id, 1)), "§8a.11 into chamber 1")
 				await physics_frames(2)
 				check_eq(drum.drum.module_at(1), id, "§8a.11 it replaces what chamber 1 held")
@@ -168,8 +168,6 @@ func _boss_sign() -> String:
 ## 14a: «Перед подъёмом» - a module for 40 or +25 health for 25, one buy a run;
 ## short of scrap, no buy; then room 1.
 func test_before_the_climb_one_buy_for_scrap() -> bool:
-	if not awaits("meta/module_price", "rules 8a.14a (918a409): before the climb"):
-		return true
 	var prepare := _state("PREPARE")
 	# Short of scrap: 30 - no module (40), health (25) yes.
 	_use_test_meta(30)

@@ -1,0 +1,262 @@
+## Rules §8ш.3 with the critic's §8ш.6 (task 21, idea 10, slice B): the deals
+## with a choice or a mark - each gives exactly its own. The queue: 40 of the
+## run's scrap for a random upgrade (grey with less) - task 47.2: its card shown
+## after it is paid. The snitch: 20 for the
+## next elite with no shield; or +30 and a wave more in the next fighting room.
+## The radio's wave: 20 health for a choice of 2 passive augmentations. The
+## granny: 25 health for a choice of 3 upgrades. The storekeeper: an
+## augmentation of the drum for one of 3 new (into its chamber, no scrap). The
+## off-shift: the chambers reordered free; the fists +10 % to the tier's end for
+## 20 health, within the cap of +30 % (grey at it).
+extends TestCase
+
+const SOURCE := &"test_resident_deals"
+const MAIN_SCENE := preload("res://main.tscn")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+
+var _scene: Node
+var _director: RunDirector
+
+
+func cleanup() -> void:
+	if _scene != null and is_instance_valid(_scene):
+		if _scene.get_parent() != null:
+			_scene.get_parent().remove_child(_scene)
+		_scene.free()
+	_scene = null
+	Tuning.remove_modifiers(SOURCE)
+	Tuning.remove_modifiers(TierRewards.SOURCE)
+	Tiers.clear_numbers()
+	if tree != null:
+		tree.paused = false
+	super()
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+## The real scene in tier 1's event room with `event`, its deals offered.
+func _deals(event: StringName, seed: int) -> Resident:
+	_knob(&"tier/event_rooms", 1.0)
+	_knob(&"run/tiers", 1.0)
+	# The loop's psychosis and shields whatever preset a test before left.
+	_knob(&"drum/preset", float(DrumPresets.LOOP))
+	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(4)
+	_director = _scene.get(&"director")
+	var room := 0
+	for index in _director.run.tier.size():
+		if _director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+			room = index + 1
+	_director.run.room = room
+	_director.next_event = event
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	return _director.resident()
+
+
+func _row(choice: StringName) -> Dictionary:
+	for row in _director.event_rows():
+		if StringName(row["id"]) == choice:
+			return row
+	return {}
+
+
+func _health() -> Health:
+	return (_scene.get(&"player") as Node).get(&"health")
+
+
+func _drum() -> DrumController:
+	return _scene.get(&"drum")
+
+
+func test_queue_40_scrap_for_a_random_upgrade_grey_with_less() -> bool:
+	await _deals(ResidentEvents.QUEUE, 2601)
+	_director.run.scrap = 30
+	check(not bool(_row(&"opt_1").get("on", true)), "§8ш.6 30 of 40: grey")
+	check(not _director.choose_event(&"opt_1"), "not taken")
+	_director.run.scrap = 50
+	var taken := 0
+	for id in _director.run.upgrades:
+		taken += int(_director.run.upgrades[id])
+	check(_director.choose_event(&"opt_1"), "bought")
+	check_eq(_director.run.scrap, 10, "§8ш.6 the fixed 40")
+	var now := 0
+	for id in _director.run.upgrades:
+		now += int(_director.run.upgrades[id])
+	check_eq(now, taken + 1, "a random upgrade")
+	return true
+
+
+## Task 47.2 (§8ш.3, the author: «случайное улучшение как и было, просто ПОКАЗАТЬ
+## ПОСЛЕ что выпало»): no card before the payment - the row as it was; paid, the
+## card that came into the run shown on the screen till closed (E, A, Esc).
+func test_queue_shows_the_card_it_gave() -> bool:
+	await _deals(ResidentEvents.QUEUE, 2611)
+	var screen := (_scene.get(&"overlay") as RunOverlay).event_choice
+	var row := _row(&"opt_1")
+	check(not row.has("card") and String(row.get("text", "")).contains("случайное улучшение"), "§8ш.3 before it is paid the row as it was, no card: %s" % row.get("text", ""))
+	# The deals open on a screen of the test's own (the overlay's would leave the event).
+	var deals := EventChoiceScreen.new()
+	add_node(deals)
+	deals.open("Очередь", _director.event_rows())
+	check(deals.shown_card() == null, "47.2 no card before the payment")
+	deals.queue_free()
+	tree.paused = false
+	_director.run.scrap = 50
+	var before := _director.run.upgrades.duplicate()
+	check(_director.choose_event(&"opt_1"), "bought")
+	var given := &""
+	for id: StringName in _director.run.upgrades:
+		if int(_director.run.upgrades[id]) > int(before.get(id, 0)):
+			given = id
+	check(given != &"", "control: an upgrade came")
+	check(screen.is_open() and screen.shown_card() != null, "47.2 paid: the screen shows its card")
+	if screen.shown_card() != null:
+		var title := screen.shown_card().find_child("Title", true, false) as Label
+		check(title != null and title.text.contains(Upgrades.title_of(given)), "47.2 the card shown the one that came: %s" % (title.text if title != null else "none"))
+	check(screen.choose(ResidentEvents.LEAVE) and not screen.is_open(), "Esc closes it")
+	check(screen.shown_card() == null, "closed: no card")
+	return true
+
+
+func test_snitch_paid_the_next_elite_has_no_shield() -> bool:
+	await _deals(ResidentEvents.SNITCH, 2602)
+	_director.run.scrap = 25
+	check(_director.choose_event(&"opt_1"), "paid")
+	check_eq(_director.run.scrap, 5, "§8ш.3 -20")
+	check_eq(_director.run.bare_elites, 1, "the next elite's shield off")
+	# A wave of the loop with the shield drawn for every elite: the first comes bare.
+	_knob(&"elite/shield_share", 1.0)
+	var waves := WaveDirector.new()
+	add_node(waves)
+	waves.bare_elites = 1
+	var spawned: Array[Enemy] = []
+	waves.enemy_spawned.connect(func(enemy: Node3D) -> void: spawned.append(enemy as Enemy))
+	var wave := WaveDef.new().add(CREEP_SCENE, 2, 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	waves.start([wave] as Array[WaveDef], _scene.get(&"arena"), _scene.get(&"player"), rng)
+	await seconds(2.5)
+	if Guards.loop_on():
+		check_eq(spawned.size(), 2, "control: two elites")
+		var bare := spawned.filter(func(enemy: Enemy) -> bool: return is_instance_valid(enemy) and enemy.guard_of(EliteShield) == null)
+		check_eq(bare.size(), 1, "§8ш.3 one with no shield, the next as ever")
+	waves.stop()
+	return true
+
+
+func test_snitch_told_on_plus_30_and_a_wave_more_in_the_next_fight() -> bool:
+	await _deals(ResidentEvents.SNITCH, 2603)
+	_director.run.scrap = 0
+	check(_director.choose_event(&"opt_2"), "told on")
+	check_eq(_director.run.scrap, 30, "§8ш.3 +30")
+	check_eq(_director.run.extra_waves, 1, "a wave more due")
+	# A fighting room after it (or, with none, the first of the tier).
+	var room := 0
+	for index in range(_director.run.room + 1, _director.run.tier.size() + 1):
+		if room == 0 and TierPlan.FIGHTING.has(_director.run.tier.type_of(index)):
+			room = index
+	for index in range(1, _director.run.tier.size() + 1):
+		if room == 0 and TierPlan.FIGHTING.has(_director.run.tier.type_of(index)):
+			room = index
+	_director.run.room = room
+	_director.call(&"_start_tier_room")
+	await physics_frames(2)
+	var more := int(_director.room_info().get("waves", 0))
+	check_eq(_director.run.extra_waves, 0, "§8ш.6 spent in the next fighting room")
+	_director.call(&"_start_tier_room")
+	await physics_frames(2)
+	check_eq(more, int(_director.room_info().get("waves", 0)) + 1, "§8ш.6 one wave more than it has")
+	return true
+
+
+func test_radio_wave_20_health_for_a_choice_of_2_passives() -> bool:
+	await _deals(ResidentEvents.RADIO, 2604)
+	var offered: Array[StringName] = []
+	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	var hp := _health().hp
+	check(_director.choose_event(&"opt_2"), "catch the wave")
+	check_near(hp - _health().hp, 20.0, "§8ш.6 20 health", 0.01)
+	check_eq(offered.size(), 2, "§8ш.6 a choice of 2")
+	for id in offered:
+		check(ModuleDb.passive_ids().has(id), "§8ш.6 passive: %s" % id)
+	check_near(_drum().psychosis_accumulated(), 0.0, "no psychosis", 0.01)
+	if not offered.is_empty():
+		var chambers := _director.augment_chambers(offered[0])
+		check(not chambers.is_empty() and _director.take_augment(offered[0], chambers[0]), "taken")
+	tree.paused = false
+	return true
+
+
+func test_granny_25_health_for_a_choice_of_3_upgrades() -> bool:
+	await _deals(ResidentEvents.GRANNY, 2605)
+	var offered: Array[StringName] = []
+	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	var hp := _health().hp
+	check(_director.choose_event(&"opt_1"), "the cat down")
+	check_near(hp - _health().hp, 25.0, "§8ш.6 25 health", 0.01)
+	check_eq(offered.size(), 3, "§8ш.3 a choice of 3")
+	if not offered.is_empty():
+		check(_director.take_upgrade(offered[0]), "taken")
+		check_eq(int(_director.run.upgrades.get(offered[0], 0)), 1, "the upgrade")
+	tree.paused = false
+	return true
+
+
+func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
+	await _deals(ResidentEvents.STOREKEEPER, 2606)
+	var held := _director.call(&"_augment_chambers_held") as Array
+	check(not held.is_empty(), "control: an augmentation in the drum")
+	check(bool(_row(&"opt_1").get("on", false)), "the exchange open")
+	var offered: Array[StringName] = []
+	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	var scrap := _director.run.scrap
+	check(_director.choose_event(&"opt_1"), "exchange")
+	check_eq(offered.size(), 3, "§8ш.3 a choice of 3")
+	if not offered.is_empty():
+		var chambers := _director.augment_chambers(offered[0])
+		for chamber in chambers:
+			check(held.has(chamber), "§8ш.3 only into a chamber holding one: %d" % chamber)
+		if not chambers.is_empty():
+			check(_director.take_augment(offered[0], chambers[0]), "taken")
+			check_eq(_drum().drum.module_at(chambers[0]), offered[0], "the new one in")
+	check_eq(_director.run.scrap, scrap, "§8ш.3 no scrap for the old one: given up")
+	tree.paused = false
+	return true
+
+
+func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
+	await _deals(ResidentEvents.OFF_SHIFT, 2607)
+	check(not _director.is_rest_room(), "control: no rest room")
+	check(_director.choose_event(&"opt_1"), "reorder")
+	check(_director.reorder_open(), "§8ш.3 the chambers' reorder open, free")
+	check((_scene.get(&"overlay") as RunOverlay).reorder.is_open(), "its screen")
+	_director.reorder_done()
+	check(not _director.reorder_open(), "shut with its screen")
+	tree.paused = false
+	# The fists, near the cap: what is left of it.
+	_director.run.punch = 0.25
+	_director.run.events_met.erase(ResidentEvents.OFF_SHIFT)
+	_director.resident().deal = &""
+	var hp := _health().hp
+	var row := _row(&"opt_2")
+	check(bool(row.get("on", false)) and String(row.get("text", "")).contains("5"), "§8ш.6 +5 %% left of the cap: %s" % row.get("text"))
+	check(_director.choose_event(&"opt_2"), "the fists")
+	check_near(hp - _health().hp, 20.0, "§8ш.3 20 health", 0.01)
+	check_near(_director.run.punch_tier, 0.05, "§8ш.6 within the cap")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.3, "the fists at +30 %%", 0.001)
+	_director.resident().deal = &""
+	_director.run.events_met.erase(ResidentEvents.OFF_SHIFT)
+	var capped := _row(&"opt_2")
+	check(not bool(capped.get("on", true)), "§8ш.6 at the cap: grey")
+	check_eq(String(capped.get("text", "")), Strings.of(&"EVENT_OFF_SHIFT_OPT_2_CAP"), "its line")
+	# To the tier's end: gone with it.
+	_director.call(&"_enter_tier", 2)
+	await physics_frames(2)
+	check_near(_director.run.punch_tier, 0.0, "§8ш.3 to the tier's end")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.25, "the run's own left", 0.001)
+	return true

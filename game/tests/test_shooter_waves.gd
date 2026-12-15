@@ -37,7 +37,7 @@ func test_the_knobs_are_the_rules() -> bool:
 	check_near(LevelTable.DEFAULTS[&"shooter/per_wave"], 1.0, "shooter/per_wave")
 	check_near(LevelTable.DEFAULTS[&"shooter/from_room"], 4.0, "shooter/from_room")
 	check(LevelTable.UNSCALED_ROLES.has(SHOOTER), "wave/count_scale does not multiply the shooter")
-	check(RunDirector.DEFAULT_SCENES[RunDirector.SHOOTER] == SHOOTER_SCENE, "the director knows its scene")
+	check(RunDirector.DEFAULT_SCENE_PATHS[RunDirector.SHOOTER] == SHOOTER_SCENE.resource_path, "the director knows its scene")
 	return true
 
 

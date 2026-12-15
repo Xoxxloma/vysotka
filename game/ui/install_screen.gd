@@ -17,6 +17,8 @@ const TITLE := &"INSTALL_TITLE"
 const STRONG_TEXT := &"INSTALL_STRONG"
 const HANDMADE_TEXT := &"INSTALL_HANDMADE"
 const GAIN_TEXT := &"INSTALL_GAIN"
+## Rules §8яа.8а (task 22): «психоз за выстрел: +%d».
+const SHOT_PSY_TEXT := &"INSTALL_SHOT_PSY"
 const EMPTY_TEXT := &"INSTALL_EMPTY"
 const REPLACE_TEXT := &"INSTALL_REPLACE"
 const BASE_AFTER_TEXT := &"INSTALL_BASE_AFTER"
@@ -43,6 +45,8 @@ var _name: Label
 var _category: Label
 var _effect: Label
 var _traits: Label
+## Rules §8ц.8: the house's guard's grey line.
+var _guard: Label
 var _limit: Label
 var _elites: Label
 var _chambers: Array[Button] = []
@@ -50,7 +54,12 @@ var _scrap: Button
 var _leave: Button
 
 
+## Rules §8э.3: the keys' line.
+var _keys_label: Label
+
+
 func _ready() -> void:
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: _redraw_keys())
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
@@ -60,9 +69,14 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(LEAVE_ACTION):
+	# Rules §8э.1-2 (task 21): B leaves it too, the pad's X scraps it.
+	if event.is_action_pressed(LEAVE_ACTION) or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		leave()
+		return
+	if event.is_action_pressed(&"ui_scrap"):
+		get_viewport().set_input_as_handled()
+		scrap()
 		return
 	var key := event as InputEventKey
 	if key == null:
@@ -120,6 +134,11 @@ func open(module_id: StringName) -> void:
 	_category.text = ModuleDb.category_title(def.category)
 	_effect.text = def.text
 	_traits.text = traits_text(def)
+	_redraw_keys()
+	# Rules §8ц.8 (task 21): the house's guard against this module - a grey line.
+	var guard := guard_line(module_id)
+	_guard.visible = not guard.is_empty()
+	_guard.text = guard
 	_limit.text = Strings.of(LIMIT_TEXT) % (1 if _install_used() else 0)
 	var ahead := elites_ahead()
 	_elites.visible = ahead >= 0
@@ -189,6 +208,9 @@ func chamber_text(chamber: int) -> String:
 	var held_def := ModuleDb.get_def(current)
 	if held_def != null:
 		head = Strings.of(REPLACE_TEXT) % [chamber + 1, held_def.title]
+	# §8яа.8а: no base with the floor - no line of it.
+	if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
+		return head
 	return "%s\n%s" % [head, Strings.of(BASE_AFTER_TEXT) % roundi(base_after(chamber))]
 
 
@@ -212,6 +234,12 @@ static func traits_text(def: ModuleDef) -> String:
 		parts.append(Strings.of(STRONG_TEXT) % roundi(tax * 100.0))
 	if def.handmade:
 		parts.append(Strings.of(HANDMADE_TEXT))
+	# Rules §8яа.8а (task 22) with §8яу.7 (task 50): with the floor no base and a
+	# plain shot no psychosis - only one overclocked always («Синтез») says its own.
+	if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
+		if ModuleDb.always_overclocked(def.id):
+			parts.append(Strings.of(SHOT_PSY_TEXT) % roundi(PsychosisLoop.tuned(&"psychosis/overclock_shot")))
+		return "  ·  ".join(parts)
 	var ids: Array[StringName] = [def.id]
 	parts.append(Strings.of(GAIN_TEXT) % roundi(Psychosis.base(ids)))
 	return "  ·  ".join(parts)
@@ -232,6 +260,26 @@ func get_scrap_button() -> Button:
 
 func get_leave_button() -> Button:
 	return _leave
+
+
+## §8ц.8: the grey line of the house's guard when this run guards against
+## `module_id` (HOUSE_GUARD_CARD_<MODULE>, its share); "" none.
+func guard_line(module_id: StringName) -> String:
+	if _director == null or not _director.has_method(&"house_guard"):
+		return ""
+	if StringName(_director.call(&"house_guard")) != module_id:
+		return ""
+	return Strings.of(StringName("HOUSE_GUARD_CARD_" + String(module_id).to_upper())) % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
+
+
+## Rules §8э.3 (task 21): the keys' line by the device of the last input.
+func keys_line() -> String:
+	return UiFocus.keys(KEYS_TEXT)
+
+
+func _redraw_keys() -> void:
+	if _keys_label != null:
+		_keys_label.text = keys_line()
 
 
 ## All the text on the screen, for tests; a hidden line is not on the screen.
@@ -337,6 +385,11 @@ func _build_ui() -> void:
 	_traits.name = "Traits"
 	_traits.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_traits)
+	_guard = UiStyle.label("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+	_guard.name = "HouseGuard"
+	_guard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_guard.visible = false
+	column.add_child(_guard)
 
 	var grid := GridContainer.new()
 	grid.name = "Chambers"
@@ -376,9 +429,11 @@ func _build_ui() -> void:
 	_leave.pressed.connect(leave)
 	actions.add_child(_leave)
 
-	var keys := UiStyle.label(Strings.of(KEYS_TEXT), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	var keys := UiStyle.label(keys_line(), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	keys.name = "Keys"
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(keys)
+	_keys_label = keys
 
 
 func _button(text: String, minimum: Vector2) -> Button:

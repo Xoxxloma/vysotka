@@ -25,13 +25,16 @@ const CHAMBER_SINK := 0.006
 ## A lit rim at the chamber under the hammer side: the drum reads at a glance.
 const COLOR_BODY := Palette.HERO
 const COLOR_CHAMBER := Color(0.04, 0.06, 0.07)
-const COLOR_CURSED := Palette.GLITCH
+## Rules §8яд (task 25, section 3): a misfire - the drum jerks idle on his arm,
+## JERK_SEC, a kick of JERK m along it and back.
+const JERK_SEC := 0.18
+const JERK := 0.05
 ## Frames to wait for the hero's model before the drum goes on his side.
 const MODEL_WAIT_FRAMES := 30
 ## The author's knobs (F1 «Главное» -> Барабан): from the game's camera the drum
 ## reads as a bracelet. drum/arm_scale: its size (1 as it is); drum/arm_glow: its
 ## chambers lit teal while the drum is ready, dark through its recharge (0 never,
-## 1 full; the cursed one keeps its violet).
+## 1 full).
 const TUNING: Dictionary[StringName, float] = {
 	&"drum/arm_scale": 1.0,
 	&"drum/arm_glow": 0.0,
@@ -40,6 +43,8 @@ const SCALE_MIN := 0.25
 const SCALE_MAX := 4.0
 ## The chambers lit at drum/arm_glow 1: their emission.
 const LIT_ENERGY := 4.0
+## Task 64.3: the chamber Q fired, as the spin lands on it (DrumTurn.Q_HOLD_SEC).
+const FLASH_ENERGY := 10.0
 
 var _controller: DrumController
 var _player: Node3D
@@ -51,8 +56,14 @@ var _waited: int = 0
 var _last_fired: int = -1
 var _dark: StandardMaterial3D
 var _lit: StandardMaterial3D
+## Task 64.3: the chamber Q's spin landed on, flashing till its click (made with the drum).
+var _flash: StandardMaterial3D
+var _flashed: int = -1
 var _glow: float = -1.0
 var _lit_now: bool = false
+var _jerk_left: float = 0.0
+## Misfires it jerked at (tests).
+var jerks: int = 0
 
 
 ## The drum of `controller` on `player`'s forearm. Returns the node; it finds the
@@ -85,6 +96,7 @@ func _ready() -> void:
 		Tuning.f(key, TUNING[key])
 	_dark = _material(COLOR_CHAMBER, 0.0)
 	_lit = _material(COLOR_BODY, LIT_ENERGY)
+	_flash = _material(COLOR_BODY, FLASH_ENERGY)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_spun.connect(_on_drum_spun)
 	Events.drum_changed.connect(_refresh)
@@ -98,6 +110,12 @@ func _process(delta: float) -> void:
 	if _turner.advance(delta):
 		_show_turn()
 	_apply_knobs()
+	_show_flash()
+	# §8яд: the idle jerk of a misfire - out along the forearm and back.
+	if _jerk_left > 0.0:
+		_jerk_left = maxf(_jerk_left - delta, 0.0)
+		var done := 1.0 - _jerk_left / JERK_SEC
+		_barrel.position = Vector3(0.0, JERK * sin(done * PI), 0.0)
 
 
 ## The size of the drum and its chambers' light, after the knobs and the drum now.
@@ -121,13 +139,12 @@ func is_lit() -> bool:
 	return _lit_now
 
 
-## The chambers' material: lit or dark; the cursed one keeps its own.
+## The chambers' material: lit or dark (§8яу.1: no cursed one keeping its glitch's look).
 func _light_chambers() -> void:
 	if not is_instance_valid(_controller):
 		return
 	for i in _chambers.size():
-		if i != _controller.drum.black_chamber():
-			_chambers[i].material_override = _lit if _lit_now else _dark
+		_chambers[i].material_override = _flash if i == _flashed else (_lit if _lit_now else _dark)
 
 
 ## The bone the drum sits on; empty while it hangs on a hero with no model.
@@ -194,8 +211,7 @@ func _build_chambers(count: int) -> void:
 		var mesh := MeshInstance3D.new()
 		mesh.name = "Chamber%d" % i
 		mesh.mesh = dot
-		var cursed := i == _controller.drum.black_chamber()
-		mesh.material_override = _material(COLOR_CURSED, 1.2) if cursed else (_lit if _lit_now else _dark)
+		mesh.material_override = _lit if _lit_now else _dark
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var angle := TAU * i / count
 		mesh.position = Vector3(sin(angle), 0.0, cos(angle)) * (RADIUS - CHAMBER_SINK)
@@ -223,6 +239,12 @@ func _on_drum_fired(result: Dictionary) -> void:
 	if not is_instance_valid(_controller) or _count <= 0:
 		return
 	_last_fired = result.get("chamber", -1)
+	if result.get("outcome", &"") == Drum.OUT_MISFIRE:
+		_jerk_left = JERK_SEC
+		jerks += 1
+	if result.get("via", &"") == DrumController.VIA_Q:
+		# Task 64.3: Q's - its spin (drum_spun, next) lands on it.
+		return
 	var top := _top_now()
 	if top == _turner.top():
 		# Fired at random into the same chamber again: still one full turn of the drum.
@@ -232,8 +254,27 @@ func _on_drum_fired(result: Dictionary) -> void:
 
 
 func _on_drum_spun() -> void:
-	if is_instance_valid(_controller) and _count > 0:
-		_turner.follow(_top_now(), _count, DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
+	if not is_instance_valid(_controller) or _count <= 0:
+		return
+	if _controller.last_spin.get("via", &"") == DrumController.VIA_Q and _last_fired >= 0:
+		# Task 64.3 (§8яу.12): Q's spin lands on the chamber that fired, then clicks on.
+		_turner.land(_last_fired, _top_now(), _count)
+		return
+	_turner.follow(_top_now(), _count, DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
+
+
+## Task 64.3: the chamber Q's spin holds on lit bright till its click.
+func _show_flash() -> void:
+	var held := _turner.held()
+	if held == _flashed:
+		return
+	_flashed = held
+	_light_chambers()
+
+
+## Task 64.3: the chamber flashing now (-1 none; tests).
+func flashing_chamber() -> int:
+	return _flashed
 
 
 func _show_turn() -> void:

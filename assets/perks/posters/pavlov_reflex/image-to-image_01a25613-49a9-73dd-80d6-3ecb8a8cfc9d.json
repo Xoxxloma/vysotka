@@ -1,0 +1,16 @@
+{
+  "id": "01a25613-49a9-73dd-80d6-3ecb8a8cfc9d",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image exactly as it is - the same people, faces, poses, clothes, style, colors, sunburst, city and the plain empty cream band at the bottom - and change only this: redraw only the punching motion: his fist hits the hanging punching bag, and a fan of two or three faded copies of his fist trails behind it from his body toward the bag, like a fast camera blur in the direction of the punch, toward the bag.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796740436458,
+  "started_at": 1796740436468,
+  "finished_at": 1796740459725,
+  "expires_at": 1796999659725,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25613-49a9-73dd-80d6-3ecb8a8cfc9d_0.png?Expires=1796999659&Signature=X5~bSINdCCeFSdva-Q88lLCUtRDcqjI-wKz3KnLb8eQf1X1BHABYef79lgDe-XNa5VaJ8K7YYa25iYkf~eVcZiQRxIL2JybBltYA0poPzEnOWcE7KCyOoLUqRHAlsn3qMZ2Uw7uAz~~i8bcS0P-yR73EmVTUueR55rmRLmtyVqF-3NWjiJU9OYySVcl87FVDNR~HhQInn9JuOD6j1fpdAxDiqi6w6Opf85mgFgvDIW9PriETetamWTbhZL5ZbycTfq84vOibkTimri~3Q3Tn78gfVJFdb7Xy5eq9nIL0vQ8vzpe274O174Z~Jyf2dx1zYvMe1zeMOVzHlxqzB8jW5g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

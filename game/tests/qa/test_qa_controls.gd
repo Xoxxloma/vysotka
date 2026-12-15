@@ -116,7 +116,6 @@ func _setup(run_seed: int) -> void:
 	var knobs := {
 		&"drum/mode": 1.0, &"drum/misfire_per_strong": 0.0, &"loot/module_chance": 1.0,
 		&"creep/hp": 500.0, &"creep/damage": 0.0,
-		&"psychosis/black_recharge_low": 100000.0, &"psychosis/black_recharge_high": 100000.0,
 	}
 	await start_main(run_seed, knobs)
 	no_hit_stop()

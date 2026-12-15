@@ -44,6 +44,7 @@ static var _duct_floor: StandardMaterial3D
 static var _duct_floor_z: StandardMaterial3D
 static var _duct_wall: StandardMaterial3D
 static var _concrete: StandardMaterial3D
+static var _clean_concrete: StandardMaterial3D
 
 
 ## The floor of a duct along X (the room's floor: the chambers and the ducts along X).
@@ -107,7 +108,11 @@ static func duct_wall() -> StandardMaterial3D:
 
 
 ## Bare concrete with the damp's stains.
-static func concrete() -> StandardMaterial3D:
+## `clean` (task 31.9b, tier 2's floor in order): no damp's dark blots, the
+## grain and the pours' joints only.
+static func concrete(clean: bool = false) -> StandardMaterial3D:
+	if clean:
+		return _concrete_clean()
 	if _concrete != null:
 		return _concrete
 	var noise := FastNoiseLite.new()
@@ -127,6 +132,23 @@ static func concrete() -> StandardMaterial3D:
 	_seams(image, Rect2i(0, 0, CONCRETE_PIXELS, CONCRETE_PIXELS), 1, COLOR_POUR_JOINT)
 	_concrete = _material(image, CONCRETE_TILE, 0.8, 0.0)
 	return _concrete
+
+
+static func _concrete_clean() -> StandardMaterial3D:
+	if _clean_concrete != null:
+		return _clean_concrete
+	var noise := FastNoiseLite.new()
+	noise.seed = SEED
+	noise.frequency = 0.012
+	noise.fractal_octaves = 4
+	var grain := noise.get_seamless_image(CONCRETE_PIXELS, CONCRETE_PIXELS)
+	var image := Image.create_empty(CONCRETE_PIXELS, CONCRETE_PIXELS, false, Image.FORMAT_RGB8)
+	for x in CONCRETE_PIXELS:
+		for y in CONCRETE_PIXELS:
+			image.set_pixel(x, y, COLOR_CONCRETE.lerp(COLOR_CONCRETE * 1.08, grain.get_pixel(x, y).r))
+	_seams(image, Rect2i(0, 0, CONCRETE_PIXELS, CONCRETE_PIXELS), 1, COLOR_POUR_JOINT)
+	_clean_concrete = _material(image, CONCRETE_TILE, 0.8, 0.0)
+	return _clean_concrete
 
 
 ## The darker edge of `area`, `width` px, of `color`.

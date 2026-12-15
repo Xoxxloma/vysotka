@@ -25,14 +25,14 @@ const JUNK := &"junk"
 const NONE := &""
 ## The category of each kit (game/rooms/kits). A kit not here is NONE.
 const KITS: Dictionary[String, StringName] = {
-	"barricade": JUNK, "chair_row": FURNITURE, "collapse": JUNK, "construction": JUNK,
+	"barricade": JUNK, "chair_row": FURNITURE, "collapse": JUNK, "crate_stack": JUNK, "construction": JUNK,
 	"dining_table": FURNITURE, "dive_seat": FURNITURE, "edge_debris": JUNK,
 	"electrical": APPLIANCE, "family_corner": APPLIANCE, "family_corner_tv": APPLIANCE,
 	"fled": JUNK, "hangers": FURNITURE, "junk": JUNK, "pit_rebar": NONE,
 	"scattered_chairs": FURNITURE, "shards": NONE, "sink": FURNITURE, "stage": NONE,
 	"stove_island": APPLIANCE, "threshold": JUNK, "upravdom_eye": APPLIANCE,
 	"upravdom_terminal": APPLIANCE, "wall_cables": NONE, "wall_kitchen": FURNITURE,
-	"wall_neon": APPLIANCE, "wall_notice": APPLIANCE, "wall_pipes": NONE,
+	"wall_neon": APPLIANCE, "wall_notice": APPLIANCE, "wall_pipes": NONE, "wall_pipes_run": NONE, "wall_shelf_high": FURNITURE, "wall_pipes_top": NONE,
 	"wall_portraits": FURNITURE, "wall_stand": FURNITURE,
 	# Task 13 (§8д.1), the assemblies: they grow whole, as a kit on the floor.
 	"kitchen_pots": APPLIANCE, "kitchen_sink": FURNITURE, "kitchen_stove_row": APPLIANCE,
@@ -57,11 +57,52 @@ const KITS: Dictionary[String, StringName] = {
 	# by the door, the crew's table, the water.
 	"basement_archive": NONE, "basement_crates": NONE, "basement_files": NONE,
 	"basement_pile": NONE, "basement_table": NONE, "basement_water": NONE,
+	# Rules §8с.2 (task 21): the stairs' flight between the tiers - the house's
+	# frame, not a prop: it keeps its size.
+	"stair_flight": NONE,
+	# Rules §8ф.2 (task 21): the roof's kits - its frame and its places, laid to
+	# the metre (the gaps, the bot's ways): they keep their size.
+	"roof_core": NONE, "roof_antenna": NONE, "roof_booth": NONE, "roof_vent": NONE,
+	"roof_tank": NONE, "roof_hatch": NONE,
+	# Rules §8с.4: the workshops' assemblies, grown whole.
+	"shop_bench": APPLIANCE, "shop_machine_row": APPLIANCE, "shop_line": APPLIANCE,
+	"charge_post": APPLIANCE, "charge_bay": APPLIANCE,
+	"scrap_pile": JUNK, "scrap_bay": JUNK, "scrap_yard": JUNK,
+	"honor_small": FURNITURE, "honor_board": FURNITURE,
+	"boiler_valves": APPLIANCE, "boiler_unit": APPLIANCE, "boiler_room": APPLIANCE,
+	"store_crates": JUNK, "store_rack": JUNK, "store_aisle": JUNK,
+	# Rules §8яв.7 (task 24): tier 2's stand-ins, laid at their own size (the
+	# halls' ways are measured on them: flush or 2.5 m) - none grows.
+	"cnc_lathe": NONE, "machine_stub": NONE, "guard_booth": NONE, "locker_bench": NONE, "assembly_line": NONE, "cupola": NONE, "mould_row": NONE,
+	"slag_heap": NONE, "oil_barrels": NONE, "ladle_hoist": NONE, "crane_bridge": NONE,
+	# Tier 2's props, batch A without stand-ins: at their own size too.
+	"factory_gates": NONE, "parts_bin": NONE, "pouring_robot": NONE,
+	"truss_run": NONE, "loudspeaker": NONE, "sewing_row": NONE, "mannequins": NONE,
+	"cloth_rolls": NONE, "overall_rack": NONE, "cutting_table": NONE, "winch": NONE,
+	"cable_trunks": NONE, "lift_cage": NONE, "lockers": NONE, "helmet_shelf": NONE,
+	"battery_rack": NONE, "turnstiles": NONE, "soda_machine": NONE, "honor_empty": NONE,
+	"locker_row": NONE, "soda_corner": NONE,
+	# Batches A and B's kits said late (test_prop_scale caught them): at their own size.
+	"bunk_bed": NONE, "punch_clock": NONE, "sewing_row_fallen": NONE, "shop_stand": NONE, "house_camera": NONE,
+	# Batch C: at their own size (the scanning gate's posts flush with the turnstiles).
+	"steam_press": NONE, "scrap_basket": NONE, "sand_box": NONE, "scan_gate": NONE, "scan_gate_post": NONE,
+	# Batches B and C, the lathe hall's and the foundry's (task 28): at their own size
+	# (laid flush with their neighbours and walls - no gap of a trap).
+	"workbench": NONE, "blank_rack": NONE, "parts_pallet": NONE, "hand_cart": NONE, "forklift_broken": NONE,
+	"ingot_moulds": NONE, "ingot_pallet": NONE, "furnace_panel": NONE, "foundry_tools": NONE, "brick_stack": NONE,
+	"chain_hoist": NONE,
+	# Task 39.6 (§8яр.1), the neighbours' own rooms: laid to the metre at their
+	# size (each thing flush with its wall, the ways round them measured).
+	"nb_stoves": NONE, "nb_kitchen_table": NONE, "nb_kitchen_sink": NONE, "nb_laundry": NONE,
+	"nb_issue_window": NONE, "nb_stair_rail": NONE, "nb_radio_desk": NONE, "nb_cot": NONE,
+	"nb_wardrobe": NONE, "nb_window": NONE, "nb_radiator": NONE, "nb_wall_clock": NONE,
+	"nb_storeroom": NONE, "nb_store_shelves": NONE, "nb_store_counter": NONE, "nb_tribune": NONE,
+	"nb_chair_row": NONE, "nb_thing": NONE, "nb_window_mast": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [
 	"electrical", "upravdom_eye", "upravdom_terminal", "wall_cables", "wall_kitchen",
-	"wall_neon", "wall_notice", "wall_pipes", "wall_portraits", "wall_stand",
+	"wall_neon", "wall_notice", "wall_pipes", "wall_portraits", "wall_stand", "wall_pipes_run", "wall_shelf_high", "wall_pipes_top",
 ]
 ## The category of each model a room puts by itself (an obstacle "props:", a
 ## decor "model", a hazard's). A model not here is NONE.

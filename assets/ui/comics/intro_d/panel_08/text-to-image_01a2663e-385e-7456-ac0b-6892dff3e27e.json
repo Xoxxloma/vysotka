@@ -1,0 +1,16 @@
+{
+  "id": "01a2663e-385e-7456-ac0b-6892dff3e27e",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "The entrance checkpoint of a Stalinist skyscraper at night: heavy old doors with a small blank number plate, a grey steel turnstile with a dim amber card reader, a commandant's glass booth with a single desk lamp and a thick open ledger whose pages show only faint ruled lines. Behind the turnstile a quiet queue of residents in worn coats holds ration cards, seen from the side and from behind, faces in shadow, lit only by the lamp. Wet floor, cold darkness. Keep the upper-left area and the lower-right corner of the frame calm and low in detail (plain sky, haze, ceiling, floor or dark wall): captions will be laid over them later. Style: cinematic painted illustration, high detail, dark graphic noir with poster cyberpunk forms: cold near-monochrome grey-blue palette, wet dark stone, deep black shadows, fog and night rain. The only colour is the dim amber glow of old Soviet-designed AGI-era technology: screens, neon strips, indicator lamps. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011683703,
+  "started_at": 1797011683717,
+  "finished_at": 1797011706276,
+  "expires_at": 1797270906276,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2663e-385e-7456-ac0b-6892dff3e27e_0.png?Expires=1797270906&Signature=i0mKkc3dyKx28VwD682NRQXQct9dJXGm3FvpvQrLpNhUTQHyJDu2XAGCfaLi0wIXiSxqUTQ~AUB6bB8DBQ1RbvDh1QusskkUwnw2fpOQ8RDgGnmgxv08JW9Viio-6keFJXPKYxWL44BDjjkeu~I6JnBp0gSyyrKWjNPnrIRPYK1ONvUYp57Y2joOlOxuDfd-4UKAvAZzd2RaYUPIviEfIQOIwrj6qp9QgnuFUj4JxIkB~ZEWBny7PIKfW19Fzt7XBTsAN8XOgKb9gosuCw1IZRxIjxIegdsGlFOhtFiYdpxqFUXrF0I6JBf-pHsEq0eka5sDk0FZ-xdptIS~mV6ePw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -15,8 +15,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-const BOSS_MARKER := "func set_persona("
-const HERO_MARKER := "const HURT_SMALL := &\"hurt_small\""
 const PERSONAS: Array[StringName] = [&"cook", &"cleaner", &"concierge"]
 
 
@@ -50,8 +48,6 @@ static func _motion_sign(clip: Animation) -> String:
 
 ## The Triple-Faced: her walk per persona, the warden's stance, the change at the reboot.
 func test_each_persona_walks_her_own_walk_changed_at_the_reboot() -> bool:
-	if not awaits_text(BOSS_MARKER, "rules 8g.22: the personas' walks"):
-		return true
 	await start_main(12701, {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 3.0})
 	no_hit_stop()
 	await stage()
@@ -112,8 +108,6 @@ func test_each_persona_walks_her_own_walk_changed_at_the_reboot() -> bool:
 
 ## The hero's springy boxing stance standing still.
 func test_the_hero_stands_in_a_boxing_stance() -> bool:
-	if not awaits_text(HERO_MARKER, "rules 8g.22: the hero's stance"):
-		return true
 	await start_main(12702)
 	no_hit_stop()
 	await stage()
@@ -133,8 +127,6 @@ func test_the_hero_stands_in_a_boxing_stance() -> bool:
 ## A light blow while he runs: a layer on his body, the legs run on; a heavy one (a
 ## brute's) his whole body.
 func test_a_light_blow_on_his_body_a_heavy_one_his_whole_body() -> bool:
-	if not awaits_text(HERO_MARKER, "rules 8g.22: the hero's hurt"):
-		return true
 	await start_main(12703, {&"player/max_hp": 100000.0})
 	no_hit_stop()
 	await stage()
@@ -176,8 +168,6 @@ func test_a_light_blow_on_his_body_a_heavy_one_his_whole_body() -> bool:
 
 ## His death: on a knee from a light blow, flung back from a heavy one; the last pose held.
 func test_his_death_on_a_knee_or_flung_back() -> bool:
-	if not awaits_text(HERO_MARKER, "rules 8g.22: the hero's death"):
-		return true
 	for row: Array in [[&"creep", 8.0, "mixamo/death_knee"], [&"brute", 25.0, "mixamo/death_flyback"]]:
 		await start_main(12704, {&"player/max_hp": 20.0})
 		no_hit_stop()

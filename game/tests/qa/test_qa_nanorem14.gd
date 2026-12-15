@@ -11,7 +11,6 @@
 ## `upgrade/nanorem_below`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "upgrade/nanorem_below"
 ## No harm but the test's own blows; no psychosis bonus.
 const QUIET := {
 	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
@@ -50,8 +49,6 @@ func _blow(amount: float) -> void:
 
 ## 5: below 30 % of the most, 1 a second; up to 30 %, not past it; above it, nothing.
 func test_one_a_second_below_30_percent_up_to_it() -> bool:
-	if not awaits(MARK, "rules 8zh.5: «Нанорем» below 30 %"):
-		return true
 	await _setup(14501, 1)
 	var most := _most()
 	player.health.hp = most * 0.15
@@ -70,8 +67,6 @@ func test_one_a_second_below_30_percent_up_to_it() -> bool:
 
 ## 5: a blow received pauses it 3 s, then it goes on at 1 a second.
 func test_a_blow_pauses_it_3_s() -> bool:
-	if not awaits(MARK, "rules 8zh.5: the pause after a blow"):
-		return true
 	await _setup(14502, 1)
 	player.health.hp = _most() * 0.1
 	await game_seconds(1.0)
@@ -97,8 +92,6 @@ func test_a_blow_pauses_it_3_s() -> bool:
 
 ## 5: taken twice, the threshold 50 %: 1 a second below it, up to it.
 func test_taken_twice_up_to_50_percent() -> bool:
-	if not awaits(MARK, "rules 8zh.5: «Нанорем» twice"):
-		return true
 	await _setup(14503, 2)
 	var most := _most()
 	player.health.hp = most * 0.4
@@ -115,8 +108,6 @@ func test_taken_twice_up_to_50_percent() -> bool:
 ## 5: without it, nothing comes back; with it, kills heal nothing (the old effect, 10
 ## for 5 kills in 3 s, gone) - above its threshold, five kills in 1 s.
 func test_none_without_it_and_kills_heal_nothing() -> bool:
-	if not awaits(MARK, "rules 8zh.5: the old effect gone"):
-		return true
 	await _setup(14504, 0)
 	player.health.hp = _most() * 0.15
 	var from := player.health.hp

@@ -1,8 +1,11 @@
 ## Acceptance, rules 8g.9-10 and 8g.13 (task 12, 78ea5df; R-54 6fe838d): the dash.
 ## 9: the hero dashes through enemies - all of them, the boss and the phantoms too:
-##    no collision with enemies, with walls and props it stays. A dash that ends inside
-##    an enemy or a prop - out to the nearest free point along the dash (none ahead:
-##    the nearest at all). The fall over an edge (D-040) as before.
+##    no collision with enemies, with walls it stays. A dash that ends inside an enemy
+##    or a prop - out to the nearest free point along the dash (none ahead: the nearest
+##    at all). The fall over an edge (D-040) as before. Since task 30.9 and 8yal.4 the
+##    dash passes covers, props and machines; walls and columns still stop it - that
+##    rule's acceptance is test_qa_dash_through30 (and game-developer-3's
+##    test_dash_props30); here the wall.
 ## 10: a dash into a dense crowd, into a corner between props, into a wall at an
 ##    angle - never stuck; the F1 panel's button: 100 random dashes in a room with a
 ##    crowd, a report of the stuck ones.
@@ -354,17 +357,42 @@ func test_no_room_ahead_puts_him_at_the_nearest_free_point() -> bool:
 	return true
 
 
-## 9: walls and props still stop the dash: from 1.5 m straight into a wall, he stops
-## at it, not through.
+## A wall of the room's own (its Geometry's Wall*: §8г.9 and 8yal.4 - the dash passes all but walls and
+## columns, so a prop on the line is no wall) straight ahead of HERO's line or one beside it, nothing in
+## between from 1.5 m short of it: {spot (1.5 m short), wall_z}, or {} with none (game-developer-3: on
+## seed 12906 the first body ahead was a prop at z -0.5, rightly passed at «в»).
+func _wall_ahead() -> Dictionary:
+	var space := player.get_world_3d().direct_space_state
+	for dx: float in [0.0, 1.5, -1.5, 3.0, -3.0, 4.5, -4.5]:
+		var from := HERO + Vector3(dx, 1.0, 0.0)
+		var exclude: Array[RID] = []
+		for i in 16:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.FORWARD * 40.0, Layers.WORLD, exclude))
+			if hit.is_empty():
+				break
+			var body := hit["collider"] as Node
+			if body == null or not String(body.name).begins_with("Wall"):
+				exclude.append(hit["rid"])
+				continue
+			var wall_z: float = (hit["position"] as Vector3).z
+			var spot := Vector3(from.x, 0.0, wall_z + 1.5)
+			var first := space.intersect_ray(PhysicsRayQueryParameters3D.create(spot + Vector3.UP, spot + Vector3.UP + Vector3.FORWARD * 3.0, Layers.WORLD))
+			if not player.body_blocked_at(spot) and not first.is_empty() and first["collider"] == body:
+				return {"spot": spot, "wall_z": wall_z}
+			break
+	return {}
+
+
+## 9: walls still stop the dash (§8г.9 since 30.9: walls, columns and machines; covers and
+## small props it passes; 8yal.4: all but walls and columns): from 1.5 m straight into a wall, he
+## stops at it, not through.
 func test_walls_still_stop_the_dash() -> bool:
 	await _setup(12906)
-	var space := player.get_world_3d().direct_space_state
-	var ray := PhysicsRayQueryParameters3D.create(HERO + Vector3.UP, HERO + Vector3.UP + Vector3.FORWARD * 40.0, Layers.WORLD)
-	var wall := space.intersect_ray(ray)
+	var wall := _wall_ahead()
 	check(not wall.is_empty(), "control: a wall ahead")
 	if not wall.is_empty():
-		var wall_z: float = (wall["position"] as Vector3).z
-		place_player(Vector3(HERO.x, 0.0, wall_z + 1.5))
+		var wall_z: float = wall["wall_z"]
+		place_player(wall["spot"])
 		aim(Vector3.FORWARD)
 		await physics_frames(2)
 		await _dash()
@@ -378,16 +406,13 @@ func test_walls_still_stop_the_dash() -> bool:
 func test_a_dash_into_a_wall_at_an_angle_never_sticks() -> bool:
 	for degrees: float in [30.0, 45.0, 60.0]:
 		await _setup(12907)
-		var space := player.get_world_3d().direct_space_state
-		var ray := PhysicsRayQueryParameters3D.create(HERO + Vector3.UP, HERO + Vector3.UP + Vector3.FORWARD * 40.0, Layers.WORLD)
-		var wall := space.intersect_ray(ray)
+		var wall := _wall_ahead()
 		if wall.is_empty():
 			check(false, "control: a wall ahead")
 			await finish()
 			continue
-		var wall_z: float = (wall["position"] as Vector3).z
 		# 1.5 m off the wall, the dash at `degrees` to it (to the right and toward it).
-		place_player(Vector3(HERO.x, 0.0, wall_z + 1.5))
+		place_player(wall["spot"])
 		var way := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees))
 		aim(way)
 		await physics_frames(2)

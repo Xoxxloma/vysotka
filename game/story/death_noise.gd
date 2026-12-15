@@ -1,5 +1,6 @@
-## Rules §8н.8 (task 19): a death's screen - violet bands and the frame breaking
-## up, the language of the break at 100 (the glitch's violet), about NOISE_SEC,
+## Rules §8н.8 (task 19): a death's screen - bands of static and the frame
+## breaking up, the language of the break at 100 (the glitch's black-and-white
+## static, task 57; was violet), about NOISE_SEC,
 ## then dark; with the setting «сбои экрана: выкл» (§8н.15б) a plain fade to
 ## dark instead. Over everything (its layer high); play() returns when dark.
 class_name DeathNoise
@@ -11,7 +12,7 @@ const LAYER := 90
 
 const CODE := """
 shader_type canvas_item;
-uniform vec4 violet : source_color = vec4(0.66, 0.36, 1.0, 1.0);
+uniform vec4 tint : source_color = vec4(0.9, 0.93, 0.98, 1.0);
 uniform float amount = 0.0;
 uniform float dark = 0.0;
 uniform sampler2D screen : hint_screen_texture, filter_nearest;
@@ -23,7 +24,7 @@ void fragment() {
 	vec2 uv = SCREEN_UV + vec2((hash(band + t * 3.1) - 0.5) * 0.12 * amount * on, 0.0);
 	vec3 frame = texture(screen, uv).rgb;
 	float grain = hash(dot(floor(FRAGCOORD.xy / 3.0), vec2(12.9898, 78.233)) + t);
-	vec3 colour = mix(frame, violet.rgb * (0.6 + 0.6 * grain), on * amount);
+	vec3 colour = mix(frame, tint.rgb * grain, on * amount);
 	colour = mix(colour, vec3(0.0), dark);
 	COLOR = vec4(colour, 1.0);
 }
@@ -46,7 +47,7 @@ func _ready() -> void:
 		_shader.code = CODE
 	material = ShaderMaterial.new()
 	material.shader = _shader
-	material.set_shader_parameter(&"violet", Palette.GLITCH)
+	material.set_shader_parameter(&"tint", Palette.GLITCH)
 	rect = ColorRect.new()
 	rect.name = "Noise"
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)

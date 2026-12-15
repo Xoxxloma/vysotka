@@ -1,0 +1,16 @@
+{
+  "id": "01a2663f-a401-71d0-b23a-66cf72801113",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A vast Soviet machine hall of the AGI era: endless rows of tall standardized computing cabinets with blank stencilled plates and rows of amber indicator lamps, under a monumental vaulted ceiling bearing a state emblem carved in grey stone relief. A few tiny figures in work coats stand dwarfed at the far end. Bright light pours down from the vault, mostly cold neutral white with no blue tint, warmed by the amber lamps; the hall is clean and triumphant, the polished stone floor reflects it. Keep the upper-left area and the lower-right corner of the frame calm and low in detail (plain sky, haze, ceiling, floor or dark wall): captions will be laid over them later. Style: cinematic painted illustration, high detail, the same graphic noir rendering with poster cyberpunk forms, but lighter and hopeful: soft golden-hour light in pale gold and warm ivory, warm haze and light fog, cool grey-blue shadows, clean polished stone; the Soviet-designed AGI-era technology glows warm amber. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011776729,
+  "started_at": 1797011776741,
+  "finished_at": 1797011799275,
+  "expires_at": 1797270999275,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2663f-a401-71d0-b23a-66cf72801113_0.png?Expires=1797270999&Signature=d3AOqACdYs83PPahxJSzrbZnWFtHOxU-Jrm3R4ttqrM~Nua4uSy8r8N~ESVoa8wVysBHXsNo78E9-ROmU8~DJ665PnIe6mpjzLnqYaUulRgHsECEk3zByELJsqzeKsHWmJdtGltT44w0sgbzZKZH9DohzVtQgHyy8JJrUqgovNUcJFyHMPJ2m0vXnKroittw1n~vmaNHK4jTzkh8W~XZfZwiVbjX8~bkM5byro2Lses6h6SYGWGlCxE6BqPwvzaM20wKPeUcUi~dpyoAw7xILZ1GottP4G-mH-xXzrxEjf458d6CCiJ9IcpRUuUW88SxnWS3LJrAL2ecz2orx0keSw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

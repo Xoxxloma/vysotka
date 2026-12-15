@@ -1,0 +1,33 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="RoofBooth" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.2, 2.6)
+break_class = &"bearing"
+
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0)
+prop = ""
+size = Vector3(2.2, 2.6, 2.6)
+part = true
+color = Color(0.33, 0.31, 0.3, 1)
+
+[node name="Slab" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 2.6, 0)
+prop = ""
+size = Vector3(2.36, 0.14, 2.76)
+part = true
+color = Color(0.3, 0.3, 0.31, 1)
+
+[node name="Pipe" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.7, 2.74, -0.6)
+prop = ""
+size = Vector3(0.18, 0.7, 0.18)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)

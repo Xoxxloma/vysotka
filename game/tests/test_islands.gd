@@ -94,7 +94,18 @@ func test_one_island_hides_the_hero_and_none_stands_in_the_way() -> bool:
 	return true
 
 
+## §8г.3 with the author's word of 11 Dec (the polish backlog: «пол яруса 1 — можно
+## чуть больше изменить»): the worn floor's patches (FloorWear) on the open floor
+## only - none of their torn pieces' reach under an island's thing.
 func test_no_patch_under_them() -> bool:
 	for layout in _layouts(ROOMS + CORRIDORS):
-		check(layout.floor_patches.is_empty(), "§8г.3 %s: no dark patch under the islands" % layout.id)
+		var under := []
+		for patch in layout.floor_patches:
+			var rect: Rect2 = patch["rect"]
+			var reach := rect.size.length() * RoomTemplates.FLOOR_WEAR.REACH
+			for island in layout.islands:
+				for member: int in island["members"]:
+					if layout.obstacles[member].grow(reach).has_point(rect.get_center()):
+						under.append(rect)
+		check(under.is_empty(), "§8г.3 %s: no patch under the islands: %s" % [layout.id, under])
 	return true

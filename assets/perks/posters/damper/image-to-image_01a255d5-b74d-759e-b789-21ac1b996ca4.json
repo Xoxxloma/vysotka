@@ -1,0 +1,16 @@
+{
+  "id": "01a255d5-b74d-759e-b789-21ac1b996ca4",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: a heavy steel billet falls on a worker's shoulder fitted with spring shoulder pads and bounces off; he smiles, unbothered.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736400660,
+  "started_at": 1796736400671,
+  "finished_at": 1796736416594,
+  "expires_at": 1796995616594,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d5-b74d-759e-b789-21ac1b996ca4_0.png?Expires=1796995616&Signature=QF5gwr9VyArOyth18W9qiVuRwvA-IkPll9BZVPjER0X4eGfpdGixeT7XWwSqSj~4jMJZ8peg4nkteC4JlSW1rLvZrbzmPH50lvzkaFdBvsJ4ZaYKLedaEJjBC~~I0OOvbdp1Bd-CwqE2fScws0ICJPKGyUd6371HN3B4afyyk4jCwZnS-cRn6wR3jkvGiuiVoGCiDKv10Fk6bRDB4vTFkdQp7QwbnW~ObnObGtpc9WejRIZsAxBD5Cl5kNIAC9t9oWWDjNjqP2xqnwouuEA5BZLoX47lOPqnKTMjl2owLGc~rRpnkVaI1cbpkMZknX-IjLUEIQE1zNIzXVdTvri9Pw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

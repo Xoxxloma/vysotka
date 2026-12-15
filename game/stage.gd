@@ -11,6 +11,10 @@ const CAMERA_MARGIN_SOUTH := 7.0
 
 const COLOR_BACKGROUND := Color(0.02, 0.02, 0.04)
 const COLOR_AMBIENT := Color(0.42, 0.46, 0.54)
+## Task 34 (rules §8яо.4-5): the run's dash upgrades.
+const DASH_UPGRADES := preload("res://run/dash_upgrades.gd")
+const STYLE_EFFECTS := preload("res://run/style_effects.gd")
+const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
 
 
 ## The drum of a scene: the controller and the two nodes that perform what it fires.
@@ -18,10 +22,13 @@ class DrumRig:
 	extends RefCounted
 	var drum: DrumController
 	var effects: ModuleEffects
-	var glitches: Glitches
 	var augments: Augments
+	var trophies: Trophies
 	var loop: DrumLoop
 	var psychosis: PsychosisLoop
+	## Rules §8яо.4-5 (task 34): the run's dash upgrades (dash_upgrades.gd).
+	var dash_ups: Node3D
+	var shooter: ShooterEffects
 
 
 ## Where the camera focus may travel so the view never shows the void outside the
@@ -42,7 +49,7 @@ static func camera_bounds(room: Rect2) -> Rect2:
 
 
 ## Adds the drum to `parent`, after its other children: the DrumController, then
-## ModuleEffects and Glitches, both bound to it and to `player`. Nothing is started:
+## ModuleEffects, bound to it and to `player` (§8яу.1: no Glitches). Nothing is started:
 ## whoever owns the run gives the controller its generator (DrumController.setup)
 ## and says when there is a fight (`combat_active`, `input_enabled`). The widget
 ## and the psychosis scale are the interface's: RunOverlay.bind_drum().
@@ -55,15 +62,16 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	rig.effects.name = "ModuleEffects"
 	parent.add_child(rig.effects)
 	rig.effects.setup(rig.drum, player)
-	rig.glitches = Glitches.new()
-	rig.glitches.name = "Glitches"
-	parent.add_child(rig.glitches)
-	rig.glitches.setup(rig.drum, player)
 	# Task 8 (rules §8б.11): the passive augments of the rewards' drum.
 	rig.augments = Augments.new()
 	rig.augments.name = "Augments"
 	parent.add_child(rig.augments)
 	rig.augments.setup(rig.drum, rig.effects, player)
+	# Rules §8щ (task 21, idea 11): the bosses' trophies of the rewards' drum.
+	rig.trophies = Trophies.new()
+	rig.trophies.name = "Trophies"
+	parent.add_child(rig.trophies)
+	rig.trophies.setup(rig.drum, rig.effects, player)
 	# Task 10 (rules §8в.5, §8в.10): the fists charge the loop's drum and glow.
 	rig.loop = DrumLoop.new()
 	rig.loop.setup(rig.drum, player)
@@ -72,6 +80,24 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	rig.psychosis = PsychosisLoop.new()
 	rig.psychosis.setup(rig.drum)
 	parent.add_child(rig.psychosis)
+	# Rules §8яо.4-5 (task 34): «Хронослед» and «Жёсткая посадка» strike by the drum's effects.
+	rig.dash_ups = DASH_UPGRADES.new()
+	rig.dash_ups.call(&"setup", player, rig.effects)
+	parent.add_child(rig.dash_ups)
+	# Rules §8яс.11 (task 44.5): the agile's and the crossings' effects (style_effects.gd).
+	var style := STYLE_EFFECTS.new()
+	style.call(&"setup", player, rig.effects, rig.drum)
+	parent.add_child(style)
+	# Rules §8яу.17-21 (task 50): the fourth style's (psych_effects.gd).
+	var psych := PSYCH_EFFECTS.new()
+	psych.name = "PsychEffects"
+	psych.call(&"setup", player, rig.effects, rig.drum)
+	parent.add_child(psych)
+	# Rules §8яс.11-12 (task 44.5, step 2): the shooter's cards and chambers in the fight.
+	rig.shooter = ShooterEffects.new()
+	rig.shooter.name = "ShooterEffects"
+	parent.add_child(rig.shooter)
+	rig.shooter.setup(rig.drum, rig.effects, player)
 	# Rules §3а: the drum on the hero's forearm turns with every shot.
 	if player != null:
 		DrumArm.attach(player, rig.drum)

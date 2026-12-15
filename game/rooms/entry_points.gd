@@ -21,6 +21,22 @@ const BETWEEN := 4.0
 const CHUTE_SHARE := 0.3
 ## The floor in front of an entry must be free for a body this wide.
 const CLEAR_RADIUS := 0.5
+## Rules §8яи (plan 26, the lead; QA's seed 5, room 1.11: a brute stood at the end of its way
+## in with no way on, the next in by the same way pressed it into the wall - 50
+## put-backs in 9 s): the way in's walk (from EntryPoint.DEPTH, Enemy.ENTRY_WALK
+## on) is clear for the widest body of the waves as it is in the game - grown
+## (§8ж.4: the brute 0.65 x brute/scale 1.2; QA: the scene's 0.65 was too
+## narrow; an elite's wider still goes by the best there is, WaveDirector) - its
+## floor looked at every WALK_STEP.
+const WIDE_BODY := 0.78
+const WALK_STEP := 0.25
+## Its line on to here (m off the wall) clear too: the walk's end free is not
+## enough - corridor_l's west way in met a pillar 3.5 m in, the next one in
+## pressing the first into it (QA's seeds 5, 9; QA's audit's LINE_REACH).
+const LINE_REACH := 4.0
+## Plan 26, §8яи (the lead): a body this wide or wider comes only by a way in
+## whose line is clear (WaveDirector); the narrower ones by any.
+const WIDE_FROM := 0.55
 
 
 ## Lays the entries into `layout` (entry_points, entry_kinds) by its seed.
@@ -69,9 +85,13 @@ static func place(layout: RoomLayout) -> void:
 ## One on a mass of the ducts stays under its cut (§8д.8, Q-30).
 static func build(arena: Arena, geometry: Node3D) -> void:
 	var layout := arena.layout
+	# Task 31.9: tier 2's ways in are workshops' doors (its ducts' as they were).
+	var shop := RoomLook.enabled and not ClassicHall.door_text(layout, 0).is_empty()
 	for index in layout.entry_points.size():
 		var at := layout.entry_points[index]
-		geometry.add_child(EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), top_at(layout, at)))
+		var entry := EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), top_at(layout, at))
+		entry.shop = shop
+		geometry.add_child(entry)
 
 
 ## How high the wall under `at` goes: a mass's cut, INF a room's wall or another.
@@ -153,4 +173,39 @@ static func _clear(layout: RoomLayout, at: Vector2, inward: Vector2) -> bool:
 	for hatch in layout.hatches:
 		if hatch.grow(FROM_ENV).has_point(at):
 			return false
-	return layout.is_free(at + inward * EntryPoint.DEPTH, CLEAR_RADIUS)
+	if not layout.is_free(at + inward * EntryPoint.DEPTH, CLEAR_RADIUS):
+		return false
+	return walk_clear(layout, at, inward)
+
+
+## Plan 26: the way in at `at` (its wall's point, `inward` into the room) -
+## its walk clear for WIDE_BODY: from where such a body starts (its radius and
+## Enemy.ENTRY_CLEAR off the wall, EntryPoint.DEPTH at least) past the walk's
+## end to LINE_REACH.
+static func walk_clear(layout: RoomLayout, at: Vector2, inward: Vector2, radius: float = WIDE_BODY) -> bool:
+	return clear_reach(layout, at, inward, radius) >= line_end() - 0.001
+
+
+## Plan 26, §8яи: how far (m off the wall) the way in at `at` is clear for a
+## body of `radius` from where such a body starts, to line_end() at most; 0 when
+## not even its start is.
+static func clear_reach(layout: RoomLayout, at: Vector2, inward: Vector2, radius: float = WIDE_BODY) -> float:
+	var end := line_end()
+	var along := maxf(EntryPoint.DEPTH, radius + Enemy.ENTRY_CLEAR)
+	var reach := 0.0
+	while along <= end + 0.001:
+		if not layout.is_free(at + inward * along, radius):
+			return reach
+		reach = along
+		along += WALK_STEP
+	return end if layout.is_free(at + inward * end, radius) else reach
+
+
+## Plan 26, §8яи: where a way in's line ends for the check (m off the wall).
+static func line_end() -> float:
+	return maxf(EntryPoint.DEPTH + Enemy.ENTRY_WALK, LINE_REACH)
+
+
+## Plan 26: where the walk of the way in at `at` ends.
+static func walk_end(at: Vector2, inward: Vector2) -> Vector2:
+	return at + inward * (EntryPoint.DEPTH + Enemy.ENTRY_WALK)

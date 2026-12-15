@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="HandCart" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.1, 1.25)
+break_class = &"small"
+cover = false
+theme = &"store"
+size_class = &"small"
+
+[node name="Cart" type="Node3D" parent="."]
+script = ExtResource("2_item")
+prop = "hand_cart"
+size = Vector3(1.03, 1.1, 1.17)
+break_class = &"small"
+yaw_jitter = 8.0

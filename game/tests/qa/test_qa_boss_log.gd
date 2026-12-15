@@ -8,7 +8,9 @@
 ## seconds; the attempt (from the meta file) and the attempt she fell on.
 ##
 ## One fight in the author's level of the boss alone (`run/start_at_boss` 1):
-## turns of 12 s in phase 1, 6 s in phase 2; her first check at 2 s so her shield
+## turns of 20 s in phase 1, 6 s in phase 2 - her check of documents comes in her
+## turn whichever of her combos she begins with (§7а.12, 44.3: «Обход» or «Проверка»
+## at random, never twice running, no check in a turn's last seconds), so her shield
 ## comes; the hero strikes her 15 every 1.5 s, stuns her once in phase 2, brings her
 ## to 30 % for phase 3 and fells her.
 extends "res://tests/qa/qa_base.gd"
@@ -17,8 +19,11 @@ var META_PATH: String = qa_meta_path("boss_log")
 const FIGHT := {
 	&"run/structure": 1.0, &"run/start_at_boss": 1.0, &"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 500.0, &"env/count_max": 0.0,
-	&"boss/switch_sec_1": 12.0, &"boss/switch_sec_2": 6.0, &"boss/concierge/check_first": 2.0,
+	&"boss/switch_sec_1": 20.0, &"boss/switch_sec_2": 6.0,
 }
+## boss/concierge/check_first as the game has it (1 s since 44.3, ca642c95; the test pinned 2 s before, and her
+## first move at 1 s let the check miss her turn); her turn of 20 s (12 before) leaves «Проверка» room after
+## «Обход».
 
 var _b: Enemy
 ## What happened, kept apart from the record.
@@ -112,8 +117,6 @@ func _her_creeps(shield_only: bool) -> Array[Enemy]:
 
 
 func test_the_record_of_the_fight_is_what_happened() -> bool:
-	if not awaits("run/start_at_boss", "rules 7a.11 (task 7): the record of the fight"):
-		return true
 	var meta := global_script(&"MetaStore")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	meta.set(&"path", META_PATH)
@@ -236,8 +239,6 @@ func _her() -> Enemy:
 ## names its attempt, and the win names the one she fell on. Attempt 1 the hero dies,
 ## the next run (in her room again) is attempt 2 and fells her.
 func test_a_death_is_an_attempt_and_the_win_names_the_attempt() -> bool:
-	if not awaits("run/start_at_boss", "rules 7a.11 (task 7): the attempts"):
-		return true
 	var meta := global_script(&"MetaStore")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	meta.set(&"path", META_PATH)

@@ -6,8 +6,9 @@
 ## 5: the warning at the first start, before the menu - the game has flashing light and
 ##    sharp visual glitches; «Продолжить» and «Настройки → Доступность» (that section,
 ##    from it the menu); shown once (a mark in settings.cfg).
-## 2: the menu Продолжить · Новая игра · Настройки · Выход over a dark screen, «ВЫСОТКА»,
-##    the Housekeeper's LED board under it with its running line. «Продолжить» only with
+## 2: the menu Продолжить · Новая игра · Настройки · Выход over its key art, alive (task 47.8,
+##    886b9f31: test_qa_menu47), «ВЫСОТКА»; no LED board (the author: «без табло вообще» -
+##    the board under the title with its running line was here till then). «Продолжить» only with
 ##    a game begun in meta.cfg (scrap over 0, a purchase or a story counter). «Новая игра»
 ##    with a save asks «Начать заново? Лом, покупки, задания и история будут сброшены»;
 ##    it resets the scrap, the purchases, the teacher's tasks, the tier reached and the
@@ -22,13 +23,31 @@
 ## (load(), the tree): PENDING till `class_name Boot` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "class_name Boot"
 const BOOT := "res://boot.tscn"
 const GAME := "res://main.tscn"
 const META := "res://run/meta_store.gd"
 const ASK := "Начать заново? Лом, покупки, задания и история будут сброшены"
 const MENU_ORDER: Array[String] = ["Continue", "NewGame", "Settings", "Quit"]
 const MENU_TEXTS: Array[String] = ["Продолжить", "Новая игра", "Настройки", "Выход"]
+const INTRO_NAME := "Intro"
+const INTRO_TEXT := "Вступление"
+
+
+## The menu's buttons as the rules have them: «Продолжить» with a game begun; «Вступление» once
+## task 27's intro is in the code and the comics are on (the tests keep them off: story/comics 0).
+func _order(begun: bool) -> Array[String]:
+	var out: Array[String] = []
+	for name in MENU_ORDER:
+		if name == "Continue" and not begun:
+			continue
+		out.append(name)
+		if name == "NewGame" and _intro_shown():
+			out.append(INTRO_NAME)
+	return out
+
+
+func _intro_shown() -> bool:
+	return Tuning.f(&"story/comics", 0.0) >= 0.5
 
 var _boot: Node
 var _plays: int = 0
@@ -127,8 +146,6 @@ static func _main_scene() -> String:
 ## 1: the project starts at boot.tscn; main.tscn is the game with no menu or warning -
 ## the run's room at once.
 func test_the_project_starts_at_boot_and_main_has_no_menu() -> bool:
-	if not awaits_text(MARK, "rules 8n.1: boot.tscn"):
-		return true
 	check_eq(_main_scene(), BOOT, "§8н.1 the project's main scene is boot.tscn")
 	var boot_node := (load(BOOT) as PackedScene).instantiate()
 	var constants := (boot_node.get_script() as GDScript).get_script_constant_map()
@@ -149,8 +166,6 @@ func test_the_project_starts_at_boot_and_main_has_no_menu() -> bool:
 ## 5, 2: the first start - the warning first, the menu after it; the mark kept; the
 ## next start - the menu at once. M1 (§8н.16): the menu first after the warning.
 func test_the_warning_once_then_the_menu() -> bool:
-	if not awaits_text(MARK, "rules 8n.5: the flash warning"):
-		return true
 	_clean()
 	var settings := _settings()
 	check(not bool(settings.call(&"flash_seen")), "control: a clean settings.cfg - the warning not seen")
@@ -184,8 +199,6 @@ func test_the_warning_once_then_the_menu() -> bool:
 
 ## 5: «Настройки → Доступность» opens that section of the settings; from it, the menu.
 func test_the_warning_s_access_opens_the_settings() -> bool:
-	if not awaits_text(MARK, "rules 8n.5: the warning's settings"):
-		return true
 	_clean()
 	await _start_boot()
 	var warning: Variant = _boot.get(&"warning")
@@ -206,25 +219,21 @@ func test_the_warning_s_access_opens_the_settings() -> bool:
 
 
 ## 2: the four in order; «Продолжить» only with a game begun - scrap, a purchase (R-88:
-## a save before 8н counts); the words; the dark screen, «ВЫСОТКА», the LED board.
+## a save before 8н counts); the words; «ВЫСОТКА»; no LED board since 47.8 (886b9f31).
 func test_the_menu_and_continue_by_the_save() -> bool:
-	if not awaits_text(MARK, "rules 8n.2: the main menu"):
-		return true
 	_clean()
 	_settings().call(&"set_flash_seen", true)
 	await _start_boot()
-	check_eq(_menu_names(), ["NewGame", "Settings", "Quit"], "§8н.2 a clean meta.cfg: no «Продолжить»")
+	check_eq(_menu_names(), _order(false), "§8н.2 a clean meta.cfg: no «Продолжить» (task 27 §3: «Вступление» after «Новая игра»)")
 	check(not bool(_boot.get(&"menu").call(&"can_continue")), "§8н.2 no game begun")
 	var texts := visible_texts(_boot.get(&"menu") as Node)
-	for word: String in MENU_TEXTS.slice(1):
+	for word: String in MENU_TEXTS.slice(1) + ([INTRO_TEXT] if _intro_shown() else []):
 		check(texts.has(word), "§8н.2 the menu says «%s»: %s" % [word, texts])
 	check(" ".join(visible_texts(_boot)).contains("ВЫСОТКА"), "§8н.2 the title «ВЫСОТКА»")
-	var boards := _boot.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.is_in_group(LedBoard.GROUP))
-	check(not boards.is_empty(), "§8н.2 the Housekeeper's LED board under the title")
+	# Task 47.8 («Запуск, меню, пауза» p. 2, 3467e53c; the author: «без табло вообще»): no board.
 	await game_frames_for_board()
-	if not boards.is_empty():
-		var board: Node = boards[0]
-		check(not String(board.get(&"shown")).is_empty() or not (board.get(&"queue") as Array).is_empty(), "§8н.2 its running line")
+	var boards := _boot.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.is_in_group(LedBoard.GROUP))
+	check(boards.is_empty(), "47.8 no LED board in the menu: %s" % [boards])
 	await _stop_boot()
 	for row: Array in [["scrap", 40], ["a purchase", 0]]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
@@ -233,10 +242,39 @@ func test_the_menu_and_continue_by_the_save() -> bool:
 		else:
 			MetaStore.set_steps(&"health", 1)
 		await _start_boot()
-		check_eq(_menu_names(), MENU_ORDER, "§8н.2 a game begun (%s): Продолжить · Новая игра · Настройки · Выход" % row[0])
+		check_eq(_menu_names(), _order(true), "§8н.2 a game begun (%s): Продолжить · Новая игра · (Вступление ·) Настройки · Выход" % row[0])
 		check(bool(_boot.get(&"menu").call(&"can_continue")), "§8н.2 (R-88) %s: «Продолжить»" % row[0])
 		check(visible_texts(_boot.get(&"menu") as Node).has(MENU_TEXTS[0]), "§8н.2 it says «Продолжить»")
 		await _stop_boot()
+	await _done()
+	return true
+
+
+## Task 27 §3: the intro seen again from the menu - «Вступление» plays the comic over the menu, and
+## after it (held E skips it) the menu is there.
+func test_the_menu_plays_the_intro_again() -> bool:
+	_clean()
+	_settings().call(&"set_flash_seen", true)
+	# The comics on for this one (the tests keep them off).
+	knob(&"story/comics", 1.0)
+	await _start_boot()
+	var menu: Node = _boot.get(&"menu")
+	check_eq(_menu_names(), _order(false), "§3, §8як.10 «Вступление» after «Новая игра» with the comics on")
+	menu.call(&"press_intro")
+	# No main here, no game clock: frames (60 a second).
+	await physics_frames(30)
+	var comic: Node = null
+	for node in tree.get_nodes_in_group(&"comics"):
+		if node.has_method(&"is_running") and bool(node.call(&"is_running")):
+			comic = node
+	check(comic != null, "§3 «Вступление»: the intro's comic plays")
+	hold(&"interact")
+	await physics_frames(90)
+	release(&"interact")
+	await physics_frames(40)
+	check(not tree.get_nodes_in_group(&"comics").any(func(n: Node) -> bool: return n.has_method(&"is_running") and bool(n.call(&"is_running"))), "§3 the comic skipped by holding E")
+	check(is_instance_valid(menu) and _shown(menu), "§3 after the intro the menu is there")
+	unknob(&"story/comics")
 	await _done()
 	return true
 
@@ -250,8 +288,6 @@ func game_frames_for_board() -> void:
 ## tasks, tier and the story (meta.cfg's [story]), not settings.cfg. With no save - no
 ## question. M2 (§8н.16).
 func test_new_game_asks_and_resets_the_save_not_the_settings() -> bool:
-	if not awaits_text(MARK, "rules 8n.2: a new game"):
-		return true
 	_clean()
 	var settings := _settings()
 	settings.call(&"set_flash_seen", true)
@@ -315,8 +351,6 @@ func test_new_game_asks_and_resets_the_save_not_the_settings() -> bool:
 ## Settings.strip_host_keys(), what the start calls): F1 opens no panel, F2 switches no
 ## session; the playtest's record still written. M7 (the lead's candidate).
 func test_the_slice_has_no_host_keys() -> bool:
-	if not awaits_text("func strip_host_keys(", "rules 8n.15b: the slice without the host's keys"):
-		return true
 	var settings := _settings()
 	settings.call(&"strip_host_keys")
 	for action: StringName in [&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"quit_game"]:
@@ -343,8 +377,6 @@ func test_the_slice_has_no_host_keys() -> bool:
 
 ## 2: the menu by the keyboard and the gamepad - down to «Новая игра», Enter / A takes it.
 func test_the_menu_by_keys_and_the_pad() -> bool:
-	if not awaits_text(MARK, "rules 8n.2: the menu by keys"):
-		return true
 	for pad: bool in [false, true]:
 		_clean()
 		_settings().call(&"set_flash_seen", true)

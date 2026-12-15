@@ -1,0 +1,16 @@
+{
+  "id": "01a255e9-a4f8-748c-8595-cd24ef74ff44",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image as it is - the same people, style, colors, sunburst, city and the plain empty cream band at the bottom - and change only this: the nurse no longer holds a glass jar: she holds up a sleek chrome auto-injector pen with a glowing amber cartridge window, a thin stream of tiny glowing amber particles flows from its tip toward the worker's closing scratch.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796737706779,
+  "started_at": 1796737706847,
+  "finished_at": 1796737723009,
+  "expires_at": 1796996923009,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255e9-a4f8-748c-8595-cd24ef74ff44_0.png?Expires=1796996923&Signature=d24uKKUh~6LwNdgv7Ark0yqyhwdYxAK4t51QviMIDKpGBxzWM~joProv0GwoEh9cuFjvP1RVYSVBpkSBqvj0we2Jk3rKiqCZGr9PhvMoHE39slo5eDCNRVNuhR-tBrNV4nHRSA9cXQppUQwjD36WE3fDHVURR07ytgkpBJJ~gQqbHi~3zzlURcRodmVuyO-DLtnTxDlGbOkjklrDuGJi9E-Sfg31lhieJkXz-VaRrmbKGv8ZkvJg8prtpU~elRW1vh8F1oA0RZJdNGyhUiY0l8rH6yhAlg3XHvHs5kVFGvIboYMDV~6kkYRpazuRI7UCgKCyl28MUs0A1Th8-UC4OA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

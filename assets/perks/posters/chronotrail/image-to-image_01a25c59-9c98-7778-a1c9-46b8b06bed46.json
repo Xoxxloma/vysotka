@@ -1,0 +1,16 @@
+{
+  "id": "01a25c59-9c98-7778-a1c9-46b8b06bed46",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: a woman worker in a swift forward dash, leaning low, determined face. Behind her, along the path she has just run, the picture itself glitches like a broken television signal: the background is cut into horizontal strips that are shifted sideways, slices of the sunburst and the skyscrapers displaced and repeated, a band of static noise and scan lines trailing behind her. The glitch uses only the poster's own colors, with no red, cyan or purple color fringes. No clocks, no clock faces, no gears, no watches anywhere.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796845707626,
+  "started_at": 1796845707829,
+  "finished_at": 1796845732700,
+  "expires_at": 1797104932700,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25c59-9c98-7778-a1c9-46b8b06bed46_0.png?Expires=1797104932&Signature=MKSc8I6MtGNCkKjUlnEgb8QXG6Ty5VvABKDHJwpv1qM~G3uhPx4A-0r26Ekhey6KWhR7ldZhwGnpSc378MQWHvypFtfjGnB-3F0qMAP5NmzkvLUc5iG2Dc846mp2QZ3niJ-kRRqmOwVUStcicumoZjzidywnfaMWHKNLkwb0FL6dBkFWdylWVx-t0cx-E5Y6KdOC2cLdbhNB-zSEon3IUfsB~5rKmPbbRV58EhYYe22zoJb1BW9cWwn2gbIu~NZL5ZRnkLDgBVYbC8KjSOvA6aRnaY~a6ZLkSLI427Ta1Dnbc1UaLnpIOE4WOsOuwt0fjVVc0C8WrskQFltW5VkJWA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

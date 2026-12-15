@@ -1,7 +1,10 @@
 ## Acceptance, rules 2.13 (D-040; code 4c40e78): nobody walks into the shaft -
 ## the rim holds; the hero falls when a dash or a push carries his centre over
-## the edge of the shaft, a hatch, a pit or a gallery's edge: 25 and back to the
-## last safe point by the edge. He never falls walking.
+## the edge of the shaft, a hatch, a pit or a gallery's edge and ends there (task
+## 41, df33de95: one that ends on the floor past it carries him over - its own
+## test, test_qa_fall41) or stops at a wall over it: 25 and back to the last safe
+## point by the edge. He never falls walking. Each dash and push here ends over
+## the pit: the shaft and the hatches stand at a wall.
 ## Room 1·1: the shaft x 7.5..10.5, z -7..-4 (its south edge at z -4).
 extends "res://tests/qa/qa_base.gd"
 
@@ -62,8 +65,9 @@ func test_walking_the_rim_holds_him() -> bool:
 	return true
 
 
-## A dash that carries his centre over the edge: 25 (through the dash's
-## invulnerability) and back to the last safe point by the edge.
+## A dash that ends over the shaft (3.5 m from 1.5 m short of its edge, z -6 of
+## its -7..-4): 25 (through the dash's invulnerability) and back to the last
+## safe point by the edge.
 func test_a_dash_over_the_edge_costs_25_and_puts_him_back_by_it() -> bool:
 	await _setup(4402)
 	place_player(Vector3(RIM_X, 0.0, RIM_Z + 1.5))
@@ -90,7 +94,8 @@ func test_a_dash_that_stops_short_of_the_edge_costs_nothing() -> bool:
 	return true
 
 
-## A push over the edge: the same 25 and back.
+## A push over the edge that ends over the shaft (14 m/s from 0.8 m short of
+## it): the same 25 and back.
 func test_a_push_over_the_edge_costs_25() -> bool:
 	await _setup(4404)
 	place_player(Vector3(RIM_X, 0.0, RIM_Z + 0.8))
@@ -105,7 +110,8 @@ func test_a_push_over_the_edge_costs_25() -> bool:
 	return true
 
 
-## The same at a chute hatch (rules 2.16: like the shaft).
+## The same at a chute hatch (rules 2.16: like the shaft): at the wall, the dash
+## stops over it.
 func test_a_dash_over_a_hatch_costs_25() -> bool:
 	var rect := Rect2()
 	for run_seed in range(3810, 3850):

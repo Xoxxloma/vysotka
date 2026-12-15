@@ -1,6 +1,6 @@
 ## Builds the placeholder geometry of one room from a RoomLayout: floor, four
 ## walls and obstacle blocks, all StaticBody3D on the `world` layer, and the open
-## lift shaft: a black pit with a white-and-black edge (gold belongs to elites) and a body on the `rail`
+## lift shaft: a black pit with a white-and-black edge (gold is ours: the allies') and a body on the `rail`
 ## layer, which holds the player always and an enemy while it walks by itself.
 class_name Arena
 extends Node3D
@@ -10,6 +10,14 @@ const WALL_THICKNESS := 1.0
 ## The wall nearest to the camera is a low curb so it never hides the action.
 const NEAR_WALL_VISUAL_HEIGHT := 0.3
 const FLOOR_THICKNESS := 1.0
+## Rules §2.13 (QA's soak, 11 Dec): a point is open floor while the hero's middle
+## is this far off every body of the room (a thing a dash went through, a wall):
+## his body's radius (Player.BODY_RADIUS 0.4) and a hair - his body in none of
+## them (QA: at 0.3 it went 0.1 m into a machine, and by a wall the push may go in).
+const OPEN_FLOOR_MARGIN := 0.42
+## Off the room's walls less: he stands against one (his body's radius, a hair
+## of the physics' give) - past its line he is in it (the gallery's -8.2).
+const OPEN_WALL_MARGIN := 0.38
 ## The camera's room reaches this far past a near wall with a drop along it.
 const NEAR_DROP_VIEW := 3.0
 
@@ -29,7 +37,18 @@ const RAIL_WIDTH := 0.25
 const RAIL_VISUAL_HEIGHT := 0.12
 const RAIL_STRIPE := 0.5
 const SHAFT_LIFT := 0.02
-const DOOR_SCENE := preload("res://rooms/door.tscn")
+## The door by path, loaded once a process: door.gd -> player.gd -> this file, and a preload on that
+## cycle is an empty scene if the door loads first (tools/scene_cycles.py).
+const DOOR_PATH := "res://rooms/door.tscn"
+static var _door_scene: PackedScene
+const WALL_HOLES := preload("res://rooms/wall_holes.gd")
+## Rules §8б.19 (47.4): the walls a doorway is cut through - its inward normal: [the
+## wall, its turn from the wall's own frame (WALL_HOLES), along the wall by x or by -y/+y].
+const CUT_WALLS: Dictionary[Vector2, Array] = {
+	Vector2(0.0, 1.0): [&"WallNorth", 0.0, Vector2(1.0, 0.0)],
+	Vector2(1.0, 0.0): [&"WallWest", PI * 0.5, Vector2(0.0, -1.0)],
+	Vector2(-1.0, 0.0): [&"WallEast", -PI * 0.5, Vector2(0.0, 1.0)],
+}
 
 @export var layout: RoomLayout
 
@@ -38,6 +57,8 @@ var nav: RoomNav
 
 var _geometry: Node3D
 var _doors: Array[Door] = []
+## The door places whose doorways are cut through the wall (_cut_doorways).
+var _through: Array[Vector2] = []
 
 
 func _ready() -> void:
@@ -88,6 +109,7 @@ func build(new_layout: RoomLayout) -> void:
 		Vector3(t, WALL_HEIGHT, layout.size.y), COLOR_WALL)
 	_add_block("WallEast", Vector3(half.x + t * 0.5, WALL_HEIGHT * 0.5, 0.0),
 		Vector3(t, WALL_HEIGHT, layout.size.y), COLOR_WALL)
+	_cut_doorways()
 
 	for i in layout.obstacles.size():
 		var rect := layout.obstacles[i]
@@ -97,6 +119,8 @@ func build(new_layout: RoomLayout) -> void:
 
 	if layout.has_shaft():
 		_add_shaft(layout.shaft)
+	for i in layout.hero_walls.size():
+		_add_hero_wall("HeroWall%d" % i, layout.hero_walls[i])
 	_doors.clear()
 	for point in layout.doors:
 		_add_door(point)
@@ -107,6 +131,12 @@ func build(new_layout: RoomLayout) -> void:
 	EnvTargets.build(self, _geometry)
 	# The ways in from the world (rules §8, A4).
 	EntryPoints.build(self, _geometry)
+	# Rules §8ф (task 21): the roof's own nodes.
+	if layout.id == RoofRoom.ID:
+		RoofRoom.build(_geometry)
+	# Rules §8яе.1: the studio's stage, stands, cameras and boards.
+	if layout.id == StudioRoom.ID:
+		StudioRoom.build(_geometry)
 	# The look of the art bible over what was just built (D-037); grey without the art.
 	RoomLook.dress(self)
 	# The things that break (task 5 §3, game-developer): over their looks.
@@ -141,6 +171,44 @@ func shaft_at(world_point: Vector3) -> bool:
 		return false
 	var local := to_local(world_point)
 	return layout.shaft.has_point(Vector2(local.x, local.z))
+
+
+## Where the hero goes back to off a pit's edge (Player): `safe` (his last point
+## clear of every pit) while it is still clear of them by `radius`; once a pit
+## opened there since (31.11e, the critic's T0: a «Капремонт» section fell under
+## it, each fall put him back over the pit, 276 644 times) the open floor nearest
+## it by the nav; the spawn with no safe point (INF). §2.13 (QA's soak, 11 Dec):
+## nor in a body - a dash through a thing at a pit's edge wrote its point inside
+## it, the fall put him there and the push out wedged him in the wall (the
+## gallery's landing) - the open floor nearest it then too.
+func safe_back(safe: Vector3, radius: float) -> Vector3:
+	var shut := false
+	if safe != Vector3.INF:
+		shut = over_pit(safe, radius) or not open_floor(safe)
+	if safe == Vector3.INF or (nav == null and shut):
+		var spawn := to_global(Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y))
+		return Vector3(spawn.x, 0.0, spawn.z)
+	if shut:
+		var open := nav.nearest_open(Vector2(safe.x, safe.z))
+		return Vector3(open.x, 0.0, open.y)
+	return Vector3(safe.x, 0.0, safe.z)
+
+
+## Rules §2.13: true when `world_point` is on the room's open floor - the hero's
+## body in none of its things by OPEN_FLOOR_MARGIN (a thing a dash goes through, a
+## column; a broken thing none), not past its walls (OPEN_WALL_MARGIN). The
+## hero's safe point only there (Player).
+func open_floor(world_point: Vector3) -> bool:
+	if layout == null:
+		return true
+	var local := to_local(world_point)
+	var at := Vector2(local.x, local.z)
+	if not layout.bounds().grow(-OPEN_WALL_MARGIN).has_point(at):
+		return false
+	for index in layout.obstacles.size():
+		if layout.obstacles[index].grow(OPEN_FLOOR_MARGIN).has_point(at) and not layout.is_broken(index):
+			return false
+	return true
 
 
 ## True when `world_point` is over a pit of the room (the shaft, a chute
@@ -258,14 +326,49 @@ func _add_block(
 	body.add_child(mesh_instance)
 
 
+## Rules §8б.19 (task 47.4, the author: «двери… просто чёрные дыры»): a room whose
+## doors are a flat's (RoomLayout.EXIT_DOOR) has its doorways cut through the look
+## of its far and side walls - an open door shows the way beyond it (DoorLook); the
+## walls' bodies stay whole. The near wall is a curb: nothing to cut.
+func _cut_doorways() -> void:
+	_through.clear()
+	if layout.exit_look != RoomLayout.EXIT_DOOR:
+		return
+	for normal: Vector2 in CUT_WALLS:
+		var holes: Array[Vector2] = []
+		for point in layout.doors:
+			if layout.inward_normal(point).is_equal_approx(normal):
+				holes.append(Vector2(point.dot(CUT_WALLS[normal][2]), Door.WIDTH))
+				_through.append(point)
+		var wall := _geometry.get_node_or_null(NodePath(String(CUT_WALLS[normal][0])))
+		if holes.is_empty() or wall == null:
+			continue
+		var size := ((wall.get_child(0) as CollisionShape3D).shape as BoxShape3D).size
+		var shown := wall.get_child(1) as MeshInstance3D
+		var material := (shown.mesh as BoxMesh).material
+		var along_x := is_zero_approx(CUT_WALLS[normal][1])
+		shown.mesh = WALL_HOLES.mesh(size if along_x else Vector3(size.z, size.y, size.x), holes, Door.HEIGHT)
+		shown.mesh.surface_set_material(0, material)
+		shown.rotation.y = CUT_WALLS[normal][1]
+
+
 ## A closed door on the inner face of the wall under `point`, looking into the room.
 func _add_door(point: Vector2) -> void:
 	var normal := layout.inward_normal(point)
 	if normal == Vector2.ZERO:
 		push_error("Arena: the door place %s of `%s` is not on a wall" % [point, layout.id])
 		return
-	var door: Door = DOOR_SCENE.instantiate()
+	if _door_scene == null:
+		_door_scene = load(DOOR_PATH) as PackedScene
+	var door: Door = _door_scene.instantiate()
+	# §8яп.2: the room's own sign for this door (EventRoom's), before its _ready builds it.
+	var signs: Array = layout.get_meta(Door.SIGNS_META, [])
+	if _doors.size() < signs.size():
+		door.sign_spot = signs[_doors.size()][0]
+		door.sign_width = signs[_doors.size()][1]
+		door.sign_font = signs[_doors.size()][2]
 	door.name = "Door%d" % _doors.size()
+	door.through = _through.has(point)
 	door.position = Vector3(point.x, 0.0, point.y)
 	# Its +Z looks into the room.
 	door.rotation.y = atan2(normal.x, normal.y)
@@ -274,6 +377,22 @@ func _add_door(point: Vector2) -> void:
 
 
 ## The pit, its striped edge and the body that keeps walkers out.
+## Rules §8ф.2: a wall the hero alone bumps into (Layers.EDGE), unseen.
+func _add_hero_wall(wall_name: String, rect: Rect2) -> void:
+	var body := StaticBody3D.new()
+	body.name = wall_name
+	body.collision_layer = Layers.EDGE
+	body.collision_mask = 0
+	var centre := rect.get_center()
+	body.position = Vector3(centre.x, WALL_HEIGHT * 0.5, centre.y)
+	_geometry.add_child(body)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(rect.size.x, WALL_HEIGHT, rect.size.y)
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	body.add_child(collision)
+
+
 func _add_shaft(rect: Rect2) -> void:
 	var centre := rect.get_center()
 	var body := StaticBody3D.new()

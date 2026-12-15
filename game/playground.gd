@@ -40,7 +40,6 @@ var hud: DebugHud
 var overlay: RunOverlay
 var drum: DrumController
 var effects: ModuleEffects
-var glitches: Glitches
 ## The seed of the drum's generator (there is no run to give one).
 var drum_seed: int = 0
 
@@ -95,7 +94,6 @@ func _ready() -> void:
 	var rig := Stage.add_drum(self, player)
 	drum = rig.drum
 	effects = rig.effects
-	glitches = rig.glitches
 	drum_seed = RunState.random_seed()
 	drum.setup(RunState.start(drum_seed).rng(RunDirector.STREAM_DRUM))
 	drum.combat_active = true

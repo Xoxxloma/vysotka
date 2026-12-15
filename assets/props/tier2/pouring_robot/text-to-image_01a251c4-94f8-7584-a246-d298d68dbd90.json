@@ -1,0 +1,16 @@
+{
+  "id": "01a251c4-94f8-7584-a246-d298d68dbd90",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A large industrial pouring robot arm holding a small ladle, dull grey steel, yellow-black striped joints, heavy base, soot, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668167641,
+  "started_at": 1796668167654,
+  "finished_at": 1796668189322,
+  "expires_at": 1796927389322,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c4-94f8-7584-a246-d298d68dbd90_0.png?Expires=1796927389&Signature=lw4zc1KR-GMRXxTJid-AmQ2hhLTueWYMLQQVnyDvtYBzuIR0t-KQPD7aiAgJ3atUGeQs7ftwvGs5Spu6w-RpvR4qPP~RPk-DO9yrlR63R4Ijlx~wXNQEG1LRqu~6FWhsocNfKad-VEruV4Peb-OhGO8NrFl0saowacuquIO0HU7AJFjWFqKWVZ4T~~NdXjZ7MJUOYDbP8Sgeo-S77H8xkrqPQ2pCaKhFvlC2BZmxVhSua5YHC0QCH09DbC3U8jKBLrDXJR1o0nCM-BgfaYLAn2qcFoI2KVYmgKWTJ9WD9RQ5WOBg73kGTl4LbHYopMk56JdNnWtRJSPyc55KuxQsFA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

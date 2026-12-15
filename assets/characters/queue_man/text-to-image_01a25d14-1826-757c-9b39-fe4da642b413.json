@@ -1,0 +1,16 @@
+{
+  "id": "01a25d14-1826-757c-9b39-fe4da642b413",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A middle-aged office clerk in a hat standing in a line, an ordinary, not hostile resident of a Soviet megablock in the year 2091, where cheap implants are everyday life. Half of his face hidden behind a cheap augmented-reality visor of grey steel and smoky glass strapped over one eye; a worn suit; a battered data case instead of a briefcase, with a thin cable running from it into a socket in his wrist; one cheap mechanical prosthetic hand of grey steel with exposed joints. A tired, impatient face. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue world; the character's clothes in muted warm domestic tones (faded brown, beige, dusty olive, worn grey wool), not ochre, not yellow. No red anywhere, no teal or cyan, no purple. No outline and no rim light around the character. Implants are unlit or only faintly lit. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no emblems, no stars, no hammer and sickle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857928008,
+  "started_at": 1796857928025,
+  "finished_at": 1796857949574,
+  "expires_at": 1797117149574,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d14-1826-757c-9b39-fe4da642b413_0.png?Expires=1797117149&Signature=GFMtmeLMlsS48nDCWLe9fosHik6cRPyHhXJL6kxLPPMsSURMKZNMwGqJiru5~0biTtvv-y4ug3GAO7VLfwWLhfXTh4Ctm83BZ8Lqhcp60RYARi-XJwhmcea5wRnVkfXvp~fk0Z81olGWwkNJrZwxRInvxnF9QivWRJ9ANk8vf6ylagzW8zR4PMcmsoXkPSdnK9owu7xe9ue0A-OV3QIi7gAm50FKJK9oiqrkItLlRSX10-ufHvMBVqPvEyZkR7gbA0LFcawbnt~NlPZ6YWh7Il8UjSN3v9MQX-NLAp~tQ8qkVNPvqaQUzSC1yPr~M1HSn7FWxzm~3~roCjimTW3iRA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

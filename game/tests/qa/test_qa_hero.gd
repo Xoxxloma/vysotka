@@ -4,12 +4,13 @@ extends "res://tests/qa/qa_base.gd"
 const CENTRE := Vector3(0.0, 0.0, 0.0)
 
 
-func test_hero_has_100_health_and_walks_7_mps_in_eight_directions() -> bool:
+func test_hero_has_120_health_and_walks_7_mps_in_eight_directions() -> bool:
 	await start_main(1101)
 	no_hit_stop()
 	await stage()
-	check_near(player.health.max_hp, 100.0, "§1.1 the hero has 100 health")
-	check_near(player.health.hp, 100.0, "§1.1 and starts with all of it")
+	# §1.1: 100; 120 since task 32 T1 (the author's balance, the Numbers table, §8в.15) - qa_base's RULES.
+	check_near(player.health.max_hp, RULES[&"player/max_hp"], "§1.1 the hero has %d health" % int(RULES[&"player/max_hp"]))
+	check_near(player.health.hp, RULES[&"player/max_hp"], "§1.1 and starts with all of it")
 	var directions: Array[Array] = [
 		[&"move_up"], [&"move_down"], [&"move_left"], [&"move_right"],
 		[&"move_up", &"move_left"], [&"move_up", &"move_right"],

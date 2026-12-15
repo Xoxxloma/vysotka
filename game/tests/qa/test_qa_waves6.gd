@@ -31,8 +31,26 @@ const TABLE_14: Array[Array] = [
 	[&"elite", false, [{C: 6}, {C: 5, S: 1}]],
 	[&"elite", true, [{C: 6}, {C: 5, S: 1}, {C: 6, B: 1}]],
 ]
+## Rules 8yam.12b (57042578, game-developer's e05ac393): in tier 1's waves roles/brute_share 2 times the table's
+## brutes, each more in a creep's place (the wave's count the same) - the table read through _with_share().
 ## The roles of the table (the ones over it - kamikaze, jumper - not counted).
 const TABLE_ROLES: Array[StringName] = [C, S, B, H]
+const SHARE_ROLES: Array[StringName] = [H, &"jumper", &"kamikaze"]
+
+
+## TABLE_14 as the code holds it: with the shares the horde's third wave 9c + B.
+func _table_14() -> Array[Array]:
+	var out: Array[Array] = []
+	for row in TABLE_14:
+		var waves: Array = []
+		for wave: Dictionary in row[2]:
+			var copy := wave.duplicate()
+			if copy.has(H):
+				copy[C] = int(copy.get(C, 0)) + int(copy[H])
+				copy.erase(H)
+			waves.append(copy)
+		out.append([row[0], row[1], waves])
+	return out
 
 
 ## Whether TierPlan.waves_of is task 14's: its brute_ok no longer read, named
@@ -42,6 +60,24 @@ static func _waves_14(tier: Script) -> bool:
 		if method["name"] == "waves_of":
 			return not (method["args"] as Array).any(func(arg: Dictionary) -> bool: return String(arg["name"]) == "brute_ok")
 	return false
+
+
+## 8yam.12b: the game's roles/brute_share; 1 (the table as it was) before the game has it.
+static func _brute_share() -> float:
+	var share := game_knob(&"roles/brute_share")
+	return 1.0 if is_nan(share) else share
+
+
+## A wave of the table on tier 1 with its brutes by `share` (8yam.12b): round(brutes x share), the creeps as
+## many fewer.
+static func _with_share(want: Dictionary, share: float) -> Dictionary:
+	var brutes := int(want.get(B, 0))
+	if brutes <= 0:
+		return want
+	var out := want.duplicate()
+	out[B] = roundi(float(brutes) * share)
+	out[C] = int(out.get(C, 0)) - (int(out[B]) - brutes)
+	return out
 
 
 ## The waves of `type` by the code (its brute_ok given as true, read or not).
@@ -83,13 +119,14 @@ static func roles_of(wave: Array) -> Dictionary:
 
 
 func test_the_waves_by_type_and_the_paths_numbers() -> bool:
-	if not awaits("run/structure", "rules 8a.4: the waves by type"):
-		return true
 	var tier := global_script(&"TierPlan")
 	var names := tier.get_script_constant_map()
 	var paths: Dictionary = {names.get("FLATS", &"flats"): 1.0, names.get("STAIRS", &"stairs"): 1.3, names.get("VENT", &"vent"): 0.7}
 	if _waves_14(tier):
-		for row in TABLE_14:
+		# The game's share once it has built a wave (its knob read then).
+		_waves_of(tier, &"fight", false, paths.keys()[0])
+		var share := _brute_share()
+		for row in _table_14():
 			for path: StringName in paths:
 				var waves: Array = _waves_of(tier, row[0], row[1], path)
 				var wanted: Array = row[2]
@@ -98,11 +135,12 @@ func test_the_waves_by_type_and_the_paths_numbers() -> bool:
 				for i in mini(waves.size(), wanted.size()):
 					var want: Dictionary = (wanted[i] as Dictionary).duplicate()
 					want[C] = scaled(int(want.get(C, 0)), paths[path])
+					want = _with_share(want, share)
 					var got := roles_of(waves[i])
 					for role: StringName in got.keys():
 						if not TABLE_ROLES.has(role):
 							got.erase(role)
-					check_eq(got, want, "§8ж.1/R-35 %s, wave %d" % [label, i + 1])
+					check_eq(got, want, "§8ж.1/R-35/§8ям.12б %s, wave %d (brutes x%.0f)" % [label, i + 1, share])
 				if row[0] == &"elite":
 					var elites: Array = (waves[0] as Array).filter(func(e: Dictionary) -> bool: return e.get("elite", false))
 					check_eq(elites.size(), 1, "§8ж.1 an elite's first wave holds one elite, not scaled by the path (%s)" % path)
@@ -126,8 +164,6 @@ func test_the_waves_by_type_and_the_paths_numbers() -> bool:
 ## a borrowed room too. Tiers are walked seed after seed till one meets a room
 ## borrowed from another path's pool.
 func test_a_room_s_creeps_follow_the_chosen_path_a_borrowed_one_too() -> bool:
-	if not awaits("run/structure", "rules 8a.6-8 (R-36): the chosen path's numbers"):
-		return true
 	var borrowed_seen := 0
 	for run_seed in range(6510, 6522):
 		borrowed_seen += await _walk(run_seed)
@@ -141,13 +177,16 @@ func test_a_room_s_creeps_follow_the_chosen_path_a_borrowed_one_too() -> bool:
 ## How many rooms were borrowed.
 func _walk(run_seed: int) -> int:
 	var tier := global_script(&"TierPlan")
+	# The path's creeps by its table and the shares (tier/late_specials 0: its 1-2 specials on top in the second
+	# half, 1 the default since task 32 T1, are not the path's creeps' case).
 	await start_main(run_seed, {
 		&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
-		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
+		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"tier/late_specials": 0.0,
 	})
 	no_hit_stop()
 	var known: Dictionary = {}
 	var creeps := [0]
+	var shares := [0]
 	var brutes := [0]
 	var elite_brutes := [0]
 	var watch := func() -> void:
@@ -159,6 +198,9 @@ func _walk(run_seed: int) -> int:
 			known[enemy.get_instance_id()] = true
 			if enemy.get(&"role") == C and not enemy.get(&"is_elite"):
 				creeps[0] += 1
+			# §8як.17: a share's role in a creep's place (not an elite, not a phantom).
+			if SHARE_ROLES.has(StringName(enemy.get(&"role"))) and not enemy.get(&"is_elite") and not Phantom.is_phantom(enemy):
+				shares[0] += 1
 			if enemy.get(&"role") == B:
 				if enemy.get(&"is_elite"):
 					elite_brutes[0] += 1
@@ -169,6 +211,7 @@ func _walk(run_seed: int) -> int:
 	var fights_seen := 0
 	for room in 11:
 		creeps[0] = 0
+		shares[0] = 0
 		brutes[0] = 0
 		elite_brutes[0] = 0
 		await physics_frames(3)
@@ -186,12 +229,13 @@ func _walk(run_seed: int) -> int:
 				var second := bool(info.get("second_half", false))
 				# §8ж.3: the brute from the first fight - a fight's third wave, the
 				# horde's, the elite room's third in the second half.
+				# §8ям.12б: tier 1's brutes x roles/brute_share.
 				var want_brutes := 0
-				for row in TABLE_14:
+				for row in _table_14():
 					if row[0] == type and row[1] == second:
 						for wave: Dictionary in row[2]:
-							want_brutes += int(wave.get(B, 0))
-				check_eq(brutes[0], want_brutes, "§8ж.1/8ж.3 seed %d, %s, a %s%s: its brutes" % [run_seed, room_label(), type, " (second half)" if second else ""])
+							want_brutes += int(_with_share(wave, _brute_share()).get(B, 0))
+				check_eq(brutes[0], want_brutes, "§8ж.1/8ж.3/§8ям.12б seed %d, %s, a %s%s: its brutes" % [run_seed, room_label(), type, " (second half)" if second else ""])
 				if type == &"fight":
 					fights_seen += 1
 					if fights_seen == 1:
@@ -202,7 +246,9 @@ func _walk(run_seed: int) -> int:
 			var borrowed := not (tier.call(&"pool", chosen) as Array).has(info.get("template", &""))
 			if borrowed:
 				borrowed_seen += 1
-			check_eq(creeps[0], wanted, "§8a.4/R-36 seed %d, %s, a %s on the %s path%s: its creeps" % [run_seed, room_label(), type, chosen, " (%s, borrowed)" % info.get("template") if borrowed else ""])
+			# §8як.17: the shares take creeps' places - the creeps and the shares' roles together the table's.
+			var got_creeps: int = creeps[0] + shares[0]
+			check_eq(got_creeps, wanted, "§8a.4/R-36 (+ §8як.17's shares) seed %d, %s, a %s on the %s path%s: its creeps" % [run_seed, room_label(), type, chosen, " (%s, borrowed)" % info.get("template") if borrowed else ""])
 		var kind := _a_door()
 		if kind == &"" or not await walk_through(kind):
 			break

@@ -1,0 +1,16 @@
+{
+  "id": "01a251c3-bfef-72b5-a60e-dc631a8d1884",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A heavy hydraulic press with a square stamping plate held over a striped yellow-black floor plate, grey steel columns and pistons, oil stains, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668113253,
+  "started_at": 1796668113444,
+  "finished_at": 1796668138015,
+  "expires_at": 1796927338015,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c3-bfef-72b5-a60e-dc631a8d1884_0.png?Expires=1796927338&Signature=H6UphciwhSJRqOgUKo6JEjOjNeHAoi-WFRHBXUWy5DRZ5ICKFQtBoJHmnI8U9yxCiKqz8OWo3RxGYIZy-~tb~-PcxdIytb~bYLmlYqOP6nK7Ge6Y1qzZrwBS0OsZe5RIG8Q~4Fl0iAlRZ-pM6m~SPHuhDijivcAoxDQ7IKbdMRS8CgAECkzX6xLXZ00~tLIq4Hnq9QAuZlsljnenhpAvkgLBMT3EFxwZuAvFoH3oB3EfsYiQUSy8BxtDARtZJjE7wy655IIRUdteX5~xsWLO4Yiq5IPVYfqonV0hIrTq9OusXkV-ARqKo7NN64uNuELyPKKuhVdZudRj-8-ZSMrMbg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

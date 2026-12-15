@@ -120,28 +120,20 @@ func test_brute_and_an_enemy_under_its_spawn_mark_cannot_be_grabbed() -> bool:
 	return true
 
 
-func test_held_enemy_does_nothing_is_not_healed_pushed_or_stunned_but_is_hurt() -> bool:
+func test_held_enemy_does_nothing_is_not_pushed_or_stunned_but_is_hurt() -> bool:
 	# The creeps must outlive a wound and a module: their health is raised for this test only.
 	await _setup(1304, {&"creep/hp": 200.0})
-	# The healer's beam (rules 7, D-039) reaches 8 m: everyone is within it.
-	var support := spawn(&"support", _ahead(2.0, 90.0))
-	await game_seconds(1.0)
+	# The healer is no part of this any more: «not healed by the support» was its beam's (D-039: never the
+	# one held); its aura (§8як.18, 3544a65) heals all inside and has a suite of its own (test_qa_aura28).
 	var held := spawn(&"creep", _ahead(1.5, 0.0), true)
-	var other := spawn(&"creep", _ahead(2.5, -90.0))
 	await physics_frames(1)
 	var taken := await _take(held)
 	check(taken, "control: the chasing creep is grabbed")
 	held.health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, player))
-	other.health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, player))
-	var held_hp := held.health.hp
-	var other_hp := other.health.hp
 	var hp := player.health.hp
-	# The hold lasts 3 s from the grab: the beam has 2 s on the free one.
+	# The hold lasts 3 s from the grab.
 	await game_seconds(2.0)
 	check(grab.is_holding(), "control: still held")
-	check(is_instance_valid(support), "control: the healer is there")
-	check(other.health.hp > other_hp + 5.0, "§7 the healer's beam heals the free wounded creep: +%.1f" % (other.health.hp - other_hp))
-	check_near(held.health.hp, held_hp, "§2.7 the held creep is not healed by the support")
 	check_near(player.health.hp, hp, "§2.7 the held creep does not attack")
 	check_eq(held.state, Creep.State.IDLE, "§2.7 the held creep does nothing")
 	# Hits go through; no push, no stun.
@@ -357,16 +349,6 @@ func _hold_then(run_seed: int, breaker: Callable, knobs: Dictionary = {}) -> Dic
 	return out
 
 
-func _shock() -> void:
-	drum.drum.load_glitch()
-	drum.drum.hammer = Drum.BLACK
-	await tap(&"drum_fire")
-
-
-func _blind() -> void:
-	await _shock()
-
-
 func _ram() -> void:
 	effects.cast(&"ram")
 
@@ -380,16 +362,9 @@ func _die() -> void:
 	player.health.apply_hit(HitInfo.make(1000.0, HitInfo.KIND_AREA))
 
 
-func test_hold_breaks_on_a_shock_glitch_a_ram_a_rewind_and_death() -> bool:
-	# Psychosis 9 + 31 = 40: a glitch is a shock that stuns the hero (section 6).
-	var shock := await _hold_then(1307, _shock, {&"drum/mode": 1.0, &"psychosis/start_accumulated": 31.0})
-	check(shock["grabbed"], "control: grabbed before the shock")
-	check(not shock["holding"] and not shock["held"], "§2.9 a shock glitch (the hero is stunned) breaks the hold")
-	check(not shock["stunned"], "§2.9 the enemy acts at once")
-	check(shock["ends"].has("broken"), "§2.9 the hold is broken")
-	# Psychosis 9: the glitch is blindness, no stun, the hold stays.
-	var blind := await _hold_then(1308, _blind, {&"drum/mode": 1.0})
-	check(blind["holding"], "§2.9 a blindness glitch (no stun) does not break the hold")
+## §2.9: the ram, the rewind and the hero's death break the hold; §8яу.1 (task 50): the glitches (the
+## shock that stunned him, the blindness) are gone with the cursed chamber.
+func test_hold_breaks_on_a_ram_a_rewind_and_death() -> bool:
 	var ram := await _hold_then(1309, _ram)
 	check(ram["grabbed"] and not ram["holding"] and not ram["held"], "§2.9 the ram breaks the hold")
 	var rewind := await _hold_then(1310, _rewind)
@@ -400,14 +375,13 @@ func test_hold_breaks_on_a_shock_glitch_a_ram_a_rewind_and_death() -> bool:
 	return true
 
 
-## Rules 2.9: only a hold that ran out locks the grab for 1 s. After a break by a
-## shock, the ram or the rewind the next grab works as soon as the hero can act;
-## the enemy let go stands where it hung and acts at once.
+## Rules 2.9: only a hold that ran out locks the grab for 1 s. After a break by
+## the ram or the rewind the next grab works as soon as the hero can act; the enemy
+## let go stands where it hung and acts at once (the shock's case gone, §8яу.1).
 func test_a_break_other_than_the_time_leaves_the_grab_free_and_the_enemy_acting() -> bool:
 	var breakers: Dictionary[String, Dictionary] = {
 		"the ram": {"cast": &"ram", "knobs": {}},
 		"the rewind": {"cast": &"rewind", "knobs": {}},
-		"a shock": {"cast": &"", "knobs": {&"drum/mode": 1.0, &"psychosis/start_accumulated": 31.0}},
 	}
 	for name: String in breakers:
 		var row: Dictionary = breakers[name]
@@ -419,17 +393,14 @@ func test_a_break_other_than_the_time_leaves_the_grab_free_and_the_enemy_acting(
 		check(await _take(held), "control: %s: grabbed" % name)
 		await game_seconds(0.5)
 		var hang := held.global_position
-		if row["cast"] == &"":
-			await _shock()
-		else:
-			effects.cast(row["cast"])
+		effects.cast(row["cast"])
 		await physics_frames(1)
 		var broken_at := clock.now
 		check(not grab.is_holding(), "control: %s breaks the hold" % name)
 		if name == "the rewind":
 			check(flat_distance(held.global_position, hang) < 0.1, "§2.9 %s: the enemy let go stands where it hung" % name)
 		check(not held.is_stunned() and not held.is_held(), "§2.9 %s: and acts at once, not stunned" % name)
-		# The hero acts again: the ram has landed, the shock's stun is over.
+		# The hero acts again: the ram has landed.
 		while (player.is_launching() or player.is_stunned()) and clock.now - broken_at < 2.0:
 			await physics_frames(1)
 		await physics_frames(2)
@@ -439,7 +410,6 @@ func test_a_break_other_than_the_time_leaves_the_grab_free_and_the_enemy_acting(
 		await _grab()
 		var after := clock.now - broken_at
 		check(after < 0.9, "control: %s: the next grab is tried %.2f s after the break, inside the 1 s of a timeout" % [name, after])
-		# After a shock the enemy let go stands right in front of the hero: it may be the nearest.
 		var taken := "the fresh one" if grab.held_enemy() == fresh else ("the one let go" if grab.held_enemy() == held else "nobody")
 		check(grab.is_holding(), "§2.9 %s: the next grab works at once (%.2f s after the break, took %s); only a hold that ran out waits 1 s" % [name, after, taken])
 		if name == "the rewind":

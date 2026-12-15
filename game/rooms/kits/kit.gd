@@ -21,6 +21,11 @@ const DIR := "res://rooms/kits"
 ## a little before the group.
 @export var spill: String = ""
 @export var spill_size: float = 2.0
+## Task 31.9b (rules §8ял.9): the spills of the room being dressed - a spill's
+## kind -> the one laid ("" none): tier 2's floor in order (its debris the
+## machines' shavings, no paper or puddles). RoomLook.dress sets it for a room
+## and clears it after.
+static var spill_swaps: Dictionary = {}
 
 ## Task 13 (rules §8д.1-2): an assembly - a kit the generator sets whole into a
 ## place of a room (Assemblies). Its theme (§8д.5, Assemblies.THEMES; a kit of
@@ -82,7 +87,11 @@ func dress(seed: int, variant_now: int = VARIANT_PLAIN) -> int:
 		add_child(_contact(block + Vector2(CONTACT_MARGIN, CONTACT_MARGIN) * 2.0))
 	if spill != "":
 		var front := _varied(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, block.y * 0.3))).origin
-		PlaceLook._decal(self, {"at": Vector2(front.x, front.z), "size": spill_size, "kind": spill, "yaw": rng.randf_range(0.0, 360.0)})
+		# (Its turn drawn whatever is laid: the things' draws after it as they were.)
+		var turn := rng.randf_range(0.0, 360.0)
+		var spill_now := String(spill_swaps.get(spill, spill))
+		if spill_now != "":
+			PlaceLook._decal(self, {"at": Vector2(front.x, front.z), "size": spill_size, "kind": spill_now, "yaw": turn})
 	var placed := 0
 	for node in find_children("*", "Node3D", true, false):
 		var item := node as KitItem

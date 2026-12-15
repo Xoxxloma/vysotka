@@ -1,6 +1,6 @@
 ## The install screen of the tier (rules §8а.11, task 6; the author's review): a
 ## module picked up in a cleared room, or bought before the climb, goes into a
-## chamber (any but the cursed one, in place of what is there) or to scrap
+## chamber (any, in place of what is there) or to scrap
 ## (+reward/module_scrap) at once. The install screen of rules §8 (InstallScreen,
 ## kept as it is) made over: the module shown as there, with as many chambers as
 ## the drum has; the three lines about the boss once the player has met her
@@ -14,7 +14,7 @@ class_name ModuleChoiceScreen
 extends InstallScreen
 
 const CHOICE_TITLE := &"MODULE_CHOICE_TITLE"
-## Rules §8а.11 (the author's review): any chamber but the cursed one, in place
+## Rules §8а.11 (the author's review): any chamber, in place
 ## of what is there, or scrap.
 const CHOICE_LIMIT_TEXT := &"MODULE_CHOICE_LIMIT"
 ## Rules §8а.12: the three personalities of the boss, word for word (after task 7, 145c5dd).
@@ -36,8 +36,19 @@ func _ready() -> void:
 	_dress()
 
 
+## Rules §8э.3 (task 21): its keys' line by the device (InstallScreen's redraw).
+func keys_line() -> String:
+	return UiFocus.with_count(UiFocus.keys(CHOICE_KEYS_TEXT), chamber_count())
+
+
 func _input(event: InputEvent) -> void:
 	if not visible:
+		return
+	# Rules §8э.2: the carried modules as tabs - LB/RB, Tab/Shift+Tab.
+	var back := event.is_action_pressed(&"ui_tab_left")
+	if back or event.is_action_pressed(&"ui_tab_right"):
+		get_viewport().set_input_as_handled()
+		select(posmod(_selected + (-1 if back else 1), maxi(_carried.size(), 1)))
 		return
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo:
@@ -100,7 +111,7 @@ func select(index: int) -> void:
 	open(_carried[_selected])
 	# Rules §8а.12: her lines once the player has met her.
 	_boss.visible = MetaStore.boss_met()
-	_keys.text = Strings.of(CHOICE_KEYS_TEXT) % chamber_count()
+	_redraw_keys()
 	_limit.text = Strings.of(CHOICE_LIMIT_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap"))
 	_elites.visible = false
 	for child_index in _modules.get_child_count():
@@ -135,9 +146,11 @@ func scrap() -> void:
 	_close_choice()
 
 
-## Esc: the choice is to be made, the screen stays.
+## Esc: the choice is to be made, the screen stays; §8у.13 the starting chamber's
+## choice («Стартовый выбор»): Esc keeps «Импульс Гарина».
 func leave() -> void:
-	pass
+	if is_instance_valid(_director) and _director.has_method(&"is_start_pick") and bool(_director.call(&"is_start_pick")):
+		scrap()
 
 
 ## As many chamber buttons as the drum has (a preset's: 3 or 7), the rest hidden.
@@ -194,4 +207,4 @@ func _dress() -> void:
 	_scrap.custom_minimum_size.x = 340.0
 	_leave.visible = false
 	_keys = column.get_child(column.get_child_count() - 1) as Label
-	_keys.text = Strings.of(CHOICE_KEYS_TEXT) % Drum.MODULE_CHAMBERS
+	_keys.text = UiFocus.with_count(UiFocus.keys(CHOICE_KEYS_TEXT), Drum.MODULE_CHAMBERS)

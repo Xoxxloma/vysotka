@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Workbench" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.4, 0.8)
+break_class = &"small"
+spill = "debris"
+spill_size = 1.2
+cover = false
+theme = &"store"
+size_class = &"small"
+at_wall = true
+
+[node name="Bench" type="Node3D" parent="."]
+script = ExtResource("2_item")
+prop = "workbench"
+size = Vector3(1.3, 0.9, 0.6)
+break_class = &"small"

@@ -4,27 +4,36 @@
 ## - «Аугментация — после боя»; E in a cleared room - the game paused, three cards;
 ## counted are the containers opened, «В ЛОМ» too; one left in its room is gone and
 ## spent nothing. 8: three different, none the drum holds, the actives of the pool
-## and the eight passives, one active and one passive at least; «Срыв Неверова» only
-## with the cursed chamber unsealed or unsealed by this choice. 9: the chamber on the
-## circle - an empty one while there is one, else any but the cursed one, the
-## replaced to scrap +5; «В ЛОМ» +5. 10: the third elite on - no augmentation, an
+## and the eight passives, one active and one passive at least; «Срыв Неверова» («Эффект
+## Неверова») as §8яу.19 (task 50) has it - only with an overclocked chamber in the drum,
+## «Синтез» or a choice that can give one. 9: the chamber on the circle - an empty one
+## while there is one, else any of the six (§8яу.1: no cursed one), the replaced to scrap +5; «В ЛОМ» +5. 10: the third elite on - no augmentation, an
 ## upgrade more after its room. 17: «Перед подъёмом» - an active of the pool but the
 ## wave, put in as in 9. 21: a card - its name in «», the catalog's line, «активная»
 ## or «пассивная — занимает камору, осечка»; Space nothing. 22: the pause lists the
 ## augmentations. 24: each choice in the record; the chambers active and passive;
-## the misfires of a passive, Q and R off a passive, Q off the cursed one.
+## the misfires of a passive (Q's too, §8яу.12), R off a passive (4A).
 ##
 ## The code (game-developer2's part E, c683c2d): RunDirector get_augment_pickups(),
 ## offered_augments(), augment_chambers(), run.augments_taken; AugmentPickup; the
 ## overlay's cards (CardChoiceScreen) and chambers (ChamberChoiceScreen);
-## Augments.draw_offer(drum, unseal_at, rng); RunLog. Until the code holds
-## `func draw_offer`, PENDING.
+## Augments.draw_offer (by qa_offer.gd: its parameters by name); RunLog.
 extends "res://tests/qa/qa_base.gd"
+
+const OFFER := preload("res://tests/qa/qa_offer.gd")
 
 var META_PATH: String = qa_meta_path("augments")
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-const ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
-const PASSIVES: Array[StringName] = [&"kinetic", &"nozzle", &"chapaev", &"utilizer", &"neverov_break", &"counter", &"screen", &"five_year"]
+## With rules 8yao (task 34, from tier 1): «Манекен» (decoy) and «Четвёртое измерение» (slowtime) actives, «Колючка»
+## (thorns) a passive.
+## §8яу.19, 32 (task 50, slice 2's code): «Гиперболоид» (rail), «Гарпун» (harpoon), «Белый шум» (white_noise) actives,
+## «Инжектор» (vent), «Обратная связь» (whisper) passives - in the pool by then (their own acceptance is slice 2's).
+const ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime",
+	&"rail", &"harpoon", &"white_noise"]
+const PASSIVES: Array[StringName] = [&"kinetic", &"nozzle", &"chapaev", &"utilizer", &"neverov_break", &"counter", &"screen", &"five_year", &"thorns",
+	&"vent", &"whisper"]
+## §8яу.3: overclocked always - «Синтез Корчатова» and «Белый шум».
+const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst", &"white_noise"]
 const NOTE_ACTIVE := "активная"
 const NOTE_PASSIVE := "пассивная — занимает камору, осечка"
 const AFTER_FIGHT := "Аугментация — после боя"
@@ -100,12 +109,6 @@ func _press_e_by(container: Node3D) -> void:
 	await physics_frames(3)
 
 
-## Q-22 and Q-23 fixed: game-developer2's fix brings the catalog's lines of the
-## actives (ModuleDb.AUGMENT_LINES) and the spin's count with them.
-func _fixed_q22_q23() -> bool:
-	return FileAccess.get_file_as_string("res://drum/module_db.gd").contains("AUGMENT_LINES")
-
-
 ## The texts of the world's labels (Label3D) shown now.
 func _shown_labels() -> Array[String]:
 	var out: Array[String] = []
@@ -114,6 +117,26 @@ func _shown_labels() -> Array[String]:
 		if label.is_visible_in_tree() and not label.text.strip_edges().is_empty():
 			out.append(label.text.replace("\n", " ").left(30))
 	return out
+
+
+## §8б.19 (task 47.4, 79a70d09): a door's line shows only with the hero at its door, so the
+## world's labels back means: the hero at the nearest open door, its line comes up (a second
+## at most); false with no open door or no line - the door named in the failure.
+func _a_door_s_line_back() -> bool:
+	var near: Door = null
+	for door in arena.get_doors():
+		if door.is_open() and not door.is_locked() and (near == null or flat_distance(player.global_position, door.get_entry_point()) < flat_distance(player.global_position, near.get_entry_point())):
+			near = door
+	if near == null:
+		failures.append("§8b.21 no open door in the cleared room")
+		return false
+	place_player(near.get_entry_point() + near.global_basis.z.normalized() * 0.3)
+	var until := clock.now + 1.0
+	while clock.now < until and not near.is_hint_shown():
+		await physics_frames(1)
+	if not near.is_hint_shown():
+		failures.append("§8b.21 the hero at the %s door %s: its line hidden (label visible %s, alpha %.2f)" % [near.kind, near.name, (near.get_node(^"Label") as Label3D).visible, (near.get_node(^"Label") as Label3D).modulate.a])
+	return near.is_hint_shown() and not _shown_labels().is_empty()
 
 
 ## Rules 8b.21 (the lead): a screen of choice up - no label of the world, no caption
@@ -166,8 +189,6 @@ static func plain(line: String) -> String:
 ## fight waits; in the cleared room three cards, the game paused, Space nothing; an
 ## active card - the circle, empty chambers only; the record and the pause.
 func test_a_container_opens_three_cards_then_the_circle() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.7-9, 21: the container"):
-		return true
 	_use_test_meta()
 	await start_main(9401, QUIET)
 	no_hit_stop()
@@ -211,7 +232,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 		var line := String(card.get("line", "")).replace("\u00a0", " ")
 		var catalog: Dictionary = passives if is_passive else actives
 		check(catalog.has(title), "§8b.21 «%s» is a name of the catalog's %s" % [title, "passives" if is_passive else "actives"])
-		if catalog.has(title) and (is_passive or _fixed_q22_q23()):
+		if catalog.has(title):
 			check_eq(plain(line), plain(String(catalog[title])), "§8b.21 (d7e8a95) «%s»: the catalog's line" % title)
 		elif catalog.has(title):
 			# ДЕФЕКТ Q-22 (till game-developer2's fix, the marker AUGMENT_LINES): an active
@@ -234,13 +255,13 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	await press_key(CARD_KEYS[active_index])
 	check(overlay.chambers.is_open(), "§8b.21 an augmentation chosen - at once the chamber on the circle")
 	check(_world_quiet(), "§8b.21 (the lead) the circle open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
-	check_eq(overlay.chambers.allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.9 empties left: only into an empty chamber (not the wave's, not the cursed one)")
+	check_eq(overlay.chambers.allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.9 empties left: only into an empty chamber (not the wave's)")
 	await press_key(CHAMBER_KEYS[2])
 	var wall := (Time.get_ticks_usec() - opened_at) / 1000000.0
 	check_eq(drum.drum.module_at(2), id, "§8b.9 %s goes into chamber 3" % id)
 	check(director.state == _state("CLEARED") and not tree.paused, "§8b.9 then the game goes on")
 	check(_containers().is_empty(), "§8b.7 the container is gone")
-	check(not _shown_labels().is_empty(), "§8b.21 (the lead) the screens closed: the labels of the world back: %s" % [_shown_labels()])
+	check(await _a_door_s_line_back(), "§8b.21 (the lead) the screens closed: the labels of the world back - the hero at a door, its line (§8б.19): %s" % [_shown_labels()])
 	check_eq(int(director.run.augments_taken), 1, "§8b.7 one of the tier's two spent")
 	# 24: the record.
 	var record: Array = (_tier_record().get("choices", []) as Array).filter(func(c: Dictionary) -> bool: return c.get("kind") == "augment")
@@ -276,8 +297,6 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 ## into an empty chamber; the elites after the two opened drop nothing and add an
 ## upgrade to their room.
 func test_left_scrapped_and_the_elites_after_the_two() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.7, 10: the count of the containers"):
-		return true
 	_use_test_meta()
 	await start_main(9402, QUIET)
 	no_hit_stop()
@@ -378,35 +397,39 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 
 
 ## 8: 300 draws a drum - three different, none held, actives of the pool, the eight
-## passives, an active and a passive at least; «Срыв Неверова» only when unsealed or
-## unsealed by this choice.
+## passives, an active and a passive at least; «Срыв Неверова» as §8яу.19 has it - with an
+## overclocked chamber, «Синтез» (overclocked always), or a choice that can give one (its chance
+## of an overclocked card above 0); never otherwise.
 func test_a_choice_of_augmentations() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.8: the offer"):
-		return true
-	var augments := global_script(&"Augments")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9403
-	# [what the drum holds after the wave, sealed, the unseal count, Neverov may come]
+	# [what the drum holds after the wave, the overclocked among them, the choice's chance, Neverov may come]
 	var cases: Array = [
-		[[], true, 3, false],
-		[[&"lunge"], true, 3, true],
-		[[&"lunge", &"kinetic"], false, 3, true],
-		[[&"lunge", &"stun", &"chain", &"arson", &"casing"], false, 3, true],
-		[[&"lunge", &"stun", &"chain", &"kinetic", &"nozzle"], true, 7, false],
+		[[], [], 0.0, false],
+		[[&"lunge"], [], 0.0, false],
+		[[&"lunge", &"kinetic"], [&"lunge"], 0.0, true],
+		[[&"lunge", &"heartburst"], [], 0.0, true],
+		[[&"lunge", &"stun", &"chain", &"arson", &"casing"], [], 0.2, true],
+		# Task 64.5 (§8яу.4а): a passive one is never overclocked - the overclocked one here a firing one.
+		[[&"lunge", &"stun", &"chain", &"kinetic", &"nozzle"], [&"stun"], 0.0, true],
+		[[&"lunge", &"kinetic"], [&"kinetic"], 0.0, false],
 	]
 	for row: Array in cases:
 		var held: Drum = Drum.new()
 		held.setup_augments(DrumPresets.REWARDS_CHAMBERS)
 		var chamber := 1
 		for id: StringName in row[0]:
-			held.install(chamber, id)
+			held.install(chamber, id, (row[1] as Array).has(id))
 			chamber += 1
-		held.sealed = row[1]
 		var has := held.module_ids()
 		var wrong: Array[String] = []
 		var neverov := 0
+		# Neverov with nothing overclocked about it: the drum none, the choice none (no card drawn so, no «Синтез»).
+		var bare := 0
 		for i in 300:
-			var offer: Array = augments.call(&"draw_offer", held, int(row[2]), rng)
+			var hot: Array[StringName] = []
+			var offer: Array = OFFER.draw({"drum": held, "rng": rng, "count": 3, "active_pool": [] as Array[StringName],
+				"leading": &"", "slots": 1, "overclock_chance": float(row[2]), "overclocked": hot})
 			var distinct := {}
 			for id in offer:
 				distinct[id] = true
@@ -417,20 +440,24 @@ func test_a_choice_of_augmentations() -> bool:
 				wrong.append(str(offer))
 			if offer.has(&"neverov_break"):
 				neverov += 1
-		var label := "§8b.8 a drum of %s (sealed %s, unseal at %d)" % [has, row[1], row[2]]
+				var always := ALWAYS_OVERCLOCKED.any(func(id: StringName) -> bool: return has.has(id) or offer.has(id))
+				if (row[1] as Array).is_empty() and not always and hot.is_empty():
+					bare += 1
+		var label := "§8b.8, §8яу.19 a drum of %s (overclocked %s, the choice's chance %.1f)" % [has, row[1], row[2]]
 		check(wrong.is_empty(), label + ": three different, none held, an active and a passive: %s" % [wrong.slice(0, 3)])
 		if row[3]:
-			check(neverov > 0, label + ": «Срыв Неверова» may come (%d of 300)" % neverov)
+			check(neverov > 0, label + ": «Эффект Неверова» may come (%d of 300)" % neverov)
 		else:
-			check_eq(neverov, 0, label + ": «Срыв Неверова» never")
+			check_eq(neverov, 0, label + ": «Эффект Неверова» never")
+		# §8яу.19: «этот выбор её даёт» - with nothing overclocked in the drum it comes only with an overclocked card
+		# (or «Синтез», «Белый шум») in the same choice.
+		check_eq(bare, 0, label + ": «Эффект Неверова» never in a choice with nothing overclocked (%d with it)" % neverov)
 	return true
 
 
-## 9: a full drum - the circle offers any chamber but the cursed one; the replaced
-## module goes to scrap +5.
+## 9: a full drum - the circle offers any of the six chambers (§8яу.1: no cursed one); the
+## replaced module goes to scrap +5.
 func test_a_full_drum_replaces_for_scrap() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.9: a full drum"):
-		return true
 	_use_test_meta()
 	await start_main(9404, QUIET)
 	no_hit_stop()
@@ -445,7 +472,7 @@ func test_a_full_drum_replaces_for_scrap() -> bool:
 	if box != null:
 		await _press_e_by(box)
 		await press_key(CARD_KEYS[0])
-		check_eq(overlay.chambers.allowed(), [0, 1, 2, 3, 4, 5] as Array[int], "§8b.9 no empties: any chamber but the cursed one")
+		check_eq(overlay.chambers.allowed(), [0, 1, 2, 3, 4, 5] as Array[int], "§8b.9 no empties: any of the six chambers")
 		var id: StringName = overlay.chambers.augment()
 		var scrap: int = director.run.scrap
 		await press_key(CHAMBER_KEYS[0])
@@ -459,8 +486,6 @@ func test_a_full_drum_replaces_for_scrap() -> bool:
 ## 17: «Перед подъёмом» - the starting module is an active of the pool but the wave,
 ## put in on the circle into an empty chamber; 24 seeds bring every one of the six.
 func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.17: before the climb"):
-		return true
 	var seen := {}
 	for run_seed in 24:
 		_use_test_meta(100)
@@ -482,19 +507,17 @@ func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
 		await finish()
 		_drop_test_meta()
 	check(not seen.has(&"wave"), "§8b.17 never the wave: %s" % [seen])
-	for id: StringName in ACTIVES:
-		if id != &"wave":
-			check(seen.has(id), "§8b.17 %s comes in 24 runs: %s" % [id, seen])
+	# The pool grew with §8яу.32 (eleven actives but the wave): 24 runs bring many of them, not each one for sure.
+	check(seen.size() >= 6, "§8b.17 24 runs bring six different actives at least: %s" % [seen])
 	for id in seen:
 		check(ACTIVES.has(id), "§8b.17 %s is an active of the pool" % id)
 	return true
 
 
-## 24: in a room's record - a passive's misfires, Q off a passive and off the cursed
-## one (step 3), R off a passive (4A).
+## 24: in a room's record - a passive's misfires (by F and, §8яу.12, by Q's random shot: no step
+## off it any more, q_off_passive 0) in step 3; R off a passive (4A). §8яу.33: each shot says its
+## key (via f / q).
 func test_the_room_records_the_passive_misfires_and_steps() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.24: the room's counts"):
-		return true
 	_use_test_meta()
 	await start_main(9406, QUIET)
 	no_hit_stop()
@@ -503,21 +526,28 @@ func test_the_room_records_the_passive_misfires_and_steps() -> bool:
 	await physics_frames(3)
 	drum.install(1, &"kinetic")
 	drum.install(2, &"lunge")
-	# wave - kinetic (a misfire) - lunge - cursed - wave - Q off kinetic - lunge - Q off cursed
+	# F: wave - kinetic (a misfire) - lunge - wave - kinetic (a misfire); then Q three times, drawn.
 	for i in 5:
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
 		await tap(&"drum_fire")
 		await game_seconds(0.5)
+	var by_q := 0
+	var from := fired.size()
 	for i in 3:
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
 		await tap(&"drum_click")
 		await game_seconds(0.5)
+	for shot in fired.slice(from):
+		if shot.get("module") == &"kinetic":
+			by_q += 1
+	check_eq(fired.size() - from, 3, "control: three Q's shots")
 	var room := _room_record()
-	check_eq(int(room.get("passive_misfires", -1)), 1, "§8b.24 the passive's misfire counted")
-	check_eq(int(room.get("q_off_passive", -1)), 1, "§8b.24 Q off the passive counted")
-	check_eq(int(room.get("q_off_cursed", -1)), 1, "§8b.24 Q off the cursed one counted")
+	check_eq(int(room.get("passive_misfires", -1)), 2 + by_q, "§8b.24 the passive's misfires counted: two by F, %d by Q" % by_q)
+	check_eq(int(room.get("q_off_passive", -1)), 0, "§8яу.14 no step of Q off the passive: none counted")
+	var vias: Array = (room.get("shots", []) as Array).map(func(s: Dictionary) -> String: return String(s.get("via", "")))
+	check_eq(vias, ["f", "f", "f", "f", "f", "q", "q", "q"], "§8яу.33 each shot's key in the record")
 	await finish()
 	# 4A: the hammer onto the passive (a shot of the wave turns it there); R. R-45
 	# (d7e8a95): «увела» - the hammer on another chamber after it; one landing back on
@@ -548,12 +578,7 @@ func test_the_room_records_the_passive_misfires_and_steps() -> bool:
 			check_eq(counted, 1, "§8b.24 R that took the hammer off the passive counted")
 		elif drum.drum.shot_chamber(true) == 1 and not back:
 			back = true
-			if _fixed_q22_q23():
-				check_eq(counted, 0, "§8b.24 (R-45, d7e8a95) R landing back on the same passive did not take the hammer off it")
-			else:
-				# ДЕФЕКТ Q-23 (till game-developer2's fix): R-45 - a spin landing back on the
-				# same passive is not «увела»; the log counts it. Locked: 1, the rules want 0.
-				check_eq(counted, 1, "ДЕФЕКТ Q-23 §8b.24 (R-45) R landing back on the passive is counted (the rules: 0)")
+			check_eq(counted, 0, "§8b.24 (R-45, d7e8a95) R landing back on the same passive did not take the hammer off it")
 		await finish()
 	check(left and back, "control: spins seen off the passive (%s) and back on it (%s)" % [left, back])
 	await finish()
@@ -578,8 +603,6 @@ func _room_with_hole(kind: String) -> Rect2:
 ## container at the nearest open point by the rim, not over the hole, on open floor,
 ## the hero with a way to it (the bot pressed into the rim for one over a hole).
 func test_an_elite_down_a_hole_leaves_its_container_by_the_rim() -> bool:
-	if not awaits_text("func draw_offer", "rules 8b.7: the container by the rim"):
-		return true
 	for kind: String in ["drops", "hatches"]:
 		_use_test_meta()
 		# The chute's hatches are hazards of the room: on for this test.
@@ -641,3 +664,17 @@ func test_an_elite_down_a_hole_leaves_its_container_by_the_rim() -> bool:
 		await finish()
 		_drop_test_meta()
 	return true
+
+
+## Rules 8yao (task 34): its new chambers in a list once the game has them (its module rows or its augments'
+## actives) - «Четвёртое измерение» comes in its own commit; the older ones always.
+const TASK_34: Array[StringName] = [&"decoy", &"slowtime", &"thorns"]
+
+
+static func _have(ids: Array[StringName]) -> Array[StringName]:
+	var known: Array = ModuleDb.ids() + Array(ModuleDb.AUGMENT_ACTIVES)
+	var out: Array[StringName] = []
+	for id in ids:
+		if not TASK_34.has(id) or known.has(id):
+			out.append(id)
+	return out

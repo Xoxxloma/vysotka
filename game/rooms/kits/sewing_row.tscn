@@ -1,0 +1,39 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="SewingRow" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(4.0, 1.2)
+break_class = &"bearing"
+cover = false
+theme = &"machines"
+size_class = &"medium"
+
+[node name="Machine0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.5, 0.0, 0.0)
+prop = "sewing_row"
+size = Vector3(0.99, 0.98, 0.53)
+
+[node name="Machine1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.5, 0.0, 0.0)
+prop = "sewing_row"
+size = Vector3(0.99, 0.98, 0.53)
+part = true
+
+[node name="Machine2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.5, 0.0, 0.0)
+prop = "sewing_row"
+size = Vector3(0.99, 0.98, 0.53)
+part = true
+
+[node name="FabricArm" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.46, 0.0, 0.0)
+prop = "fabric_arm"
+size = Vector3(1.08, 0.9, 0.63)
+part = true

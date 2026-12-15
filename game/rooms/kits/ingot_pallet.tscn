@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="IngotPallet" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.1, 1.1)
+break_class = &"small"
+cover = false
+theme = &"store"
+size_class = &"small"
+
+[node name="Pallet" type="Node3D" parent="."]
+script = ExtResource("2_item")
+prop = "ingot_pallet"
+size = Vector3(1.03, 0.7, 1.03)
+break_class = &"small"
+yaw_jitter = 5.0

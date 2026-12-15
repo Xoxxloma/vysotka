@@ -3,6 +3,11 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 const START_PSYCHOSIS := 9.0
+## §8яз (task 42): a support with no company comes up to the hero and stands this far off him; the slack of its
+## stop and the time it has for 5.5 m.
+const LONE_CLOSE_UP := 1.5
+const LONE_SLACK := 0.4
+const LONE_COME_SEC := 5.0
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -56,7 +61,8 @@ func test_no_damage_by_touch() -> bool:
 	var creep := spawn(&"creep", HERO + Vector3(0.8, 0.0, 0.0))
 	var brute := spawn(&"brute", HERO + Vector3(-1.05, 0.0, 0.0))
 	await game_seconds(2.0)
-	check_near(player.health.hp, 100.0, "§7 standing body to body with enemies costs nothing")
+	# Untouched: his health at its maximum (100, 120 since task 32 T1 - the rule is «nothing taken», not the number).
+	check_near(player.health.hp, player.health.max_hp, "§7 standing body to body with enemies costs nothing")
 	check(is_instance_valid(creep) and is_instance_valid(brute), "control: they are still there")
 	await finish()
 	return true
@@ -228,34 +234,47 @@ func test_brute_is_not_staggered_by_punches_but_modules_stun_it() -> bool:
 	return true
 
 
-## Rules 7 (D-039): the healer keeps 6-9 m from the hero and never attacks; its
-## beam has a suite of its own (test_qa_healer).
-func test_support_keeps_6_to_9_m_and_never_attacks() -> bool:
+## Rules 7 (D-039): the healer's health and no attack of its own; its aura and its place in
+## the crowd's middle (§8як.18, 3544a65 - no longer 6-9 m off the hero): test_qa_aura28.
+func test_support_has_35_health_and_never_attacks() -> bool:
 	await _setup(1806, {&"creep/hp": 200.0})
-	# Company far away, so the support keeps its distance.
 	spawn(&"creep", Vector3(10.0, 0.0, -2.0))
 	var support := spawn(&"support", HERO + Vector3(3.0, 0.0, 0.0), true)
 	check_near(support.health.max_hp, RULES[&"support/hp"], "§7 a healer has 35 health")
-	await game_seconds(2.0)
-	var distance := flat_distance(support.global_position, player.global_position)
-	check(distance >= 5.9 and distance <= 9.1, "§7 the healer backs off to 6-9 m: %.2f m" % distance)
-	await game_seconds(1.5)
-	distance = flat_distance(support.global_position, player.global_position)
-	check(distance >= 5.9 and distance <= 9.1, "§7 and stays there: %.2f m" % distance)
-	check_near(player.health.hp, 100.0, "§7 the healer never attacks")
+	await game_seconds(3.5)
+	check_near(player.health.hp, player.health.max_hp, "§7 the healer never attacks")
 	await finish()
 	return true
 
 
-func test_support_left_alone_stands_still() -> bool:
+## Rules 7 with 8yaz as task 42 has them (673c39d9, the lead after the author's run 253900, room 9: «враги
+## столкнулись в левом верхнем углу и не бегут на меня»): a support left with no company never backs away nor
+## stands off by its door - it walks up to the hero and stands 1.5 m off him, facing him.
+func test_support_left_alone_comes_up_to_the_hero() -> bool:
 	await _setup(1808)
+	# Nobody else in the room: the support 7 m off the hero, who stands.
 	var support := spawn(&"support", HERO + Vector3(7.0, 0.0, 0.0), true)
-	await game_seconds(0.5)
-	var at := support.global_position
-	# The hero walks up to it; nobody else is in the room.
-	place_player(at + Vector3(-2.0, 0.0, 0.0))
-	await game_seconds(1.5)
-	check(flat_distance(support.global_position, at) < 0.3, "§7 a support left alone does not back away")
+	await physics_frames(2)
+	var start := flat_distance(support.global_position, player.global_position)
+	var farthest := start
+	var came_at := -1.0
+	var left := LONE_COME_SEC
+	while left > 0.0 and is_instance_valid(support):
+		var was := clock.now
+		await physics_frames(1)
+		left -= wait_step(was)
+		var off := flat_distance(support.global_position, player.global_position)
+		farthest = maxf(farthest, off)
+		if came_at < 0.0 and off <= LONE_CLOSE_UP + LONE_SLACK:
+			came_at = LONE_COME_SEC - left
+	check(farthest <= start + 0.1, "§7/§8яз a support left alone never backs away: %.2f m, from %.2f" % [farthest, start])
+	check(came_at >= 0.0, "§8яз (task 42) alone, it comes up to the hero from %.1f m within %.0f s (came at %.2f s)" % [start, LONE_COME_SEC, came_at])
+	# Stood there a second: at 1.5 m, not on him, facing him.
+	await game_seconds(1.0)
+	var distance := flat_distance(support.global_position, player.global_position)
+	check(absf(distance - LONE_CLOSE_UP) <= LONE_SLACK, "§8яз it stands 1.5 m off the hero: %.2f m" % distance)
+	var to_hero := flat(player.global_position - support.global_position).normalized()
+	check(support.facing.dot(to_hero) >= cos(deg_to_rad(20.0)), "§8яз facing him: %.0f° off" % rad_to_deg(acos(clampf(support.facing.dot(to_hero), -1.0, 1.0))))
 	await finish()
 	return true
 

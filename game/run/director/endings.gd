@@ -1,0 +1,148 @@
+## The run director's endings (task 46 T4 - out of run_director.gd): a run left mid-way
+## for the menu (§8н.3), the mark of a run under way and its recovery after a crash
+## (the save), the run closed - its summary, the meta's numbers, the end state - and
+## the hero's death with who killed him. RunDirector holds it (RunDirector._endings_part);
+## the state is the director's. No class_name: preload("res://run/director/endings.gd").
+extends RefCounted
+
+var d: RunDirector
+
+
+func _init(host: RunDirector) -> void:
+	d = host
+
+
+## Rules §8н.3: a run goes on - out of the shelter, not ended (a death, a
+## victory, quit_run()). The pause asks before leaving it for the menu; from the
+## shelter it leaves at once.
+func is_mid_run() -> bool:
+	if d.run == null or d.in_basement():
+		return false
+	return not [RunDirector.State.IDLE, RunDirector.State.DEAD, RunDirector.State.VICTORY, RunDirector.State.BASEMENT].has(d.state)
+
+
+## Rules §8н.3: the pause's «Выйти в меню» mid-run - the run counts as a death:
+## its modules, upgrades and psychosis go with it (the lasting rewards and the
+## purchases' knobs off now; the next run begins clean), its scrap stays (banked
+## as it came, MetaStore); no noise of death, no summary, no end screen; the
+## playtest record's outcome "quit". The caller changes the scene right after.
+## False when no run goes on (is_mid_run()).
+func quit_run() -> bool:
+	if not is_mid_run():
+		return false
+	d._killer = ""
+	if d._waves != null:
+		d._waves.stop()
+	_close_run(false)
+	d._set_state(RunDirector.State.DEAD)
+	d.run_quit.emit(d.summary())
+	d._rewards_part._clear_reward_modifiers()
+	Upgrades.clear()
+	MetaPerks.clear()
+	return true
+
+
+## The run ends (a death, a victory, the menu): the rooms done (R-85: a death in
+## room 3 - 2), the psychosis now, and a return to the shelter counted (§8н.9).
+## Rules §8ы.5: the run's mark kept - `rooms` cleared, its scrap, the house's count.
+func _mark_run(rooms: int) -> void:
+	if d.run == null:
+		return
+	MetaStore.set_run_in_progress({
+		"rooms": rooms,
+		"scrap": d.run.scrap,
+		"house": d._house.counting.duplicate(true) if d._house != null else {},
+	})
+
+
+## Rules §8ы.5: the game started with a run's mark (it crashed or was shut mid-
+## run) - the run counted as left for the menu (§8н.3): its scrap stays (banked
+## as it came), no summary, story/returns +1, the last run's note, the house's
+## window its count. The mark goes first (a crash in here never counts it twice).
+## True when there was one.
+static func recover_crashed_run() -> bool:
+	var info := MetaStore.run_in_progress()
+	if info.is_empty():
+		return false
+	MetaStore.clear_run_in_progress()
+	MetaStore.add_story_return()
+	MetaStore.note_run_end("death", int(info.get("rooms", 0)), int(info.get("scrap", 0)))
+	var house: Variant = info.get("house", {})
+	if HouseMemory.enabled() and house is Dictionary and not (house as Dictionary).is_empty():
+		HouseMemory.keep_run(house as Dictionary)
+	push_warning("RunDirector: the last run was cut short (run/in_progress) - counted as left for the menu")
+	return true
+
+
+func _close_run(victory: bool) -> void:
+	# Rules §8ям: the room's decree ends with the run.
+	d._end_decree()
+	# Rules §8ы.5: the run ends - its mark gone.
+	MetaStore.clear_run_in_progress()
+	# Rules §8ц.1: the run's counters kept in the house's window; the Brigade's
+	# formation if the run ends in its fight.
+	if d._house != null:
+		d._house.end_run()
+	for brigade in d.get_tree().get_nodes_in_group(Brigade.GROUP):
+		if is_instance_valid(brigade) and (brigade as Brigade).is_active():
+			d._keep_brigade(brigade)
+	d._rooms_done = d._rooms_before_tier + maxi(d.run.room - (0 if victory or d.state != RunDirector.State.FIGHT else 1), 0)
+	d._psychosis_at_end = d._drum.psychosis_total() if d._drum != null else 0.0
+	d._psychosis_peak = maxf(d._psychosis_peak, d._psychosis_at_end)
+	MetaStore.add_story_return()
+	# Rules §8о.2 (the critic's review): what the run was, for the lines that must
+	# be true; task 27 §3: how it ended, for the three's lines (ShelterTalks).
+	MetaStore.note_run_end("victory" if victory else "death", d._rooms_done, d.run.scrap, {
+		"killer": "" if victory else d._killer_kind, "reach": _reach(), "psy": ShelterTalks.psy_of(d._psychosis_peak),
+		"place": "%d:%d" % [d.tier_number(), d.run.room],
+	})
+
+
+## Task 27 §3: how far the run went - tier 2 and on "t2", the Trio's room "trio",
+## the rest of tier 1 "t1"; "" outside the tiers.
+func _reach() -> String:
+	var tier := d.tier_number()
+	if tier >= 2:
+		return "t2"
+	if tier == 1:
+		return "trio" if d.room_type() == TierPlan.BOSS else "t1"
+	return ""
+
+
+func _on_player_died(hit: HitInfo) -> void:
+	if d.state == RunDirector.State.DEAD or d.state == RunDirector.State.VICTORY or d.run == null:
+		return
+	d._killer = _killer_name(hit)
+	d._killer_kind = _kind_of_killer(hit)
+	d._waves.stop()
+	_close_run(false)
+	d._set_state(RunDirector.State.DEAD)
+	d.run_ended.emit(d.summary())
+
+
+## Task 27 §3 (ShelterTalks): what killed the hero - "fall" (a pit), "breakdown"
+## (the drum's glitch), "brigade" (tier 2's boss: its chain or one of its men;
+## the author through the lead), "works" (any other enemy of tier 2 and on, the
+## lead: one condition till the author asks for each), "trio" (the boss of tier
+## 1), else the enemy's role (creep, brute, shooter...); "" with nobody to blame.
+func _kind_of_killer(hit: HitInfo) -> String:
+	if hit.tag == Player.FALL_TAG:
+		return "fall"
+	if is_instance_valid(hit.source) and (hit.source is Brigade or hit.source is BrigadeWorker or hit.source is BrigadeChain):
+		return "brigade"
+	if not is_instance_valid(hit.source) or hit.source is not Enemy:
+		return ""
+	if d.tier_number() >= 2:
+		return "works"
+	if hit.source is Boss:
+		return "trio"
+	return String((hit.source as Enemy).role)
+
+
+## The name of whoever landed the hit; the kind of the hit when nobody is to blame.
+func _killer_name(hit: HitInfo) -> String:
+	if is_instance_valid(hit.source):
+		var shown: Variant = hit.source.get(&"display_name")
+		if shown is String and not (shown as String).is_empty():
+			return shown
+	return String(hit.kind)

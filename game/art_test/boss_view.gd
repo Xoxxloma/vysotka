@@ -257,9 +257,9 @@ func _next_step() -> void:
 			_subcaption.text = "сбой: барабан дёргается, поворот на 120°, глаза, оружие за спину и в руку"
 		"finale":
 			_boss.fall_now()
-			step["sec"] = _boss.tune(&"boss/fall_glitch") + Boss.SINK_SEC + 1.0
+			step["sec"] = _boss.tune(&"boss/fall_glitch") + _boss.tune(&"boss/death_sec") + 1.0
 			_caption.text = "ФИНАЛ: 0 %"
-			_subcaption.text = "барабан крутится без остановки, крик трёх голосов, падение в люк"
+			_subcaption.text = "барабан крутится без остановки, крик трёх голосов, падает на спину там, где стояла (задание 54)"
 	_place_camera()
 
 

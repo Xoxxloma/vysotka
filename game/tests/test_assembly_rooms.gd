@@ -223,14 +223,42 @@ func test_a_run() -> bool:
 					func(name: String) -> bool: return Kit.break_class_of(name) == RoomLayout.BREAK_COVER,
 				]
 				var others := Assemblies.candidates(bare, id, index).filter(func(name: String) -> bool: return not in_room.has(name) and not stood.has(StringName(name)))
-				var needed := false
-				for kind: Callable in kinds:
-					if kind.call(String(set["name"])) and not others.any(func(name: String) -> bool: return kind.call(name)):
-						needed = true
-				if needed:
+				# Its kinds together (plan 26, the lead): a must is met by one of
+				# several kinds at once - a cover of the future when the mail's place
+				# held another - so it may come again when no fresh one is of every
+				# kind it is of; one fresh of all of them that fits - R-68 broken.
+				var its_kinds := kinds.filter(func(kind: Callable) -> bool: return kind.call(String(set["name"])))
+				var of_all := func(name: String) -> bool: return its_kinds.all(func(kind: Callable) -> bool: return kind.call(name))
+				if not its_kinds.is_empty() and not others.any(of_all):
 					continue
 				check(others.is_empty(), "R-68 run: %s %s again in place %d while %s fit" % [label, set["name"], index, others])
 				var seen: Array = variants_before.get(set["name"], [])
 				if seen.size() < int(Assemblies.info(String(set["name"]))["variants"]):
 					check(not seen.has(set["variant"]), "R-68 run: %s %s again in a variant not seen: %d of %s" % [label, set["name"], set["variant"], seen])
+	return true
+
+
+## Plan 26 (R-55; the lead): corridor_l's shaft against the mail's place and the
+## mail against the wall - that place between them takes the mail alone (the
+## hall's chute, 1.95 m, would leave a pocket by one of them; with it there the
+## room's future went to its main place, a cover again, R-68).
+func test_corridor_l_mail_place_takes_the_mail_alone() -> bool:
+	for mirrored: bool in [false, true]:
+		var bare := RoomTemplates._made(PlaceRooms.CORRIDOR_L, mirrored)
+		bare.themes.assign(PlaceRooms.passport(PlaceRooms.CORRIDOR_L).get("themes", []))
+		var index := -1
+		for at in bare.places.size():
+			var rect: Rect2 = bare.places[at]["rect"]
+			if Assemblies.facing_gap(rect, bare.shaft) < 0.01:
+				index = at
+		check(index >= 0, "control: a place against the shaft (mirrored %s)" % mirrored)
+		if index < 0:
+			continue
+		check_eq(Assemblies.candidates(bare, PlaceRooms.CORRIDOR_L, index), ["hall_mail"] as Array[String], "the mail alone by the shaft (mirrored %s)" % mirrored)
+		var spots := Assemblies.spots("hall_mail", bare.places[index], bare, Assemblies.solids_of(bare))
+		# One spot: the mirrored room sets it as its twin (its wall's mounts too).
+		check_eq(spots.size(), 1, "one spot for the mail (mirrored %s)" % mirrored)
+		for spot: Array in spots:
+			var rect: Rect2 = spot[0]
+			check(Assemblies.facing_gap(rect, bare.shaft) < Assemblies.HOLE_TOUCH, "against the shaft: %s" % rect)
 	return true

@@ -32,6 +32,12 @@ const NAMES: Array[String] = [
 const TOUCH := 0.5
 ## Or a full way between them (§8г.2).
 const WAY := 2.5
+## Plan 26 (QA's trace of the night bot's seed 6): a hole's (a drop's, a hatch's,
+## the shaft's) touch is closer - a gap over this lets a body flung over the
+## hole's edge in, and the edge's body presses it into the thing.
+const HOLE_TOUCH := 0.3
+## Plan 26: sides overlapping by more than this face each other (facing_gap).
+const FACING_SPAN := 0.01
 ## R-75: covers that break whole (Kit.break_class cover) in a fighting room at
 ## least - assemblies, and where its places hold too few the template's junk
 ## (layout.spare_junk) makes them up.
@@ -48,6 +54,30 @@ const FUTURE: Array[String] = [
 	"kitchen_commons", "flat_kids", "flat_shelter", "hall_mail", "hall_bench", "hall_landing",
 	"vent_damper", "vent_lair", "vent_guides_camp", "tech_valves", "tech_cabinets", "tech_pump_room",
 	"junk_crates", "junk_wrecks",
+]
+## Rules §8с.4 (task 21): the workshops' assemblies - tier 2's places alone
+## take them (their themes are no tier 1 place's): the machines' row, the
+## charging, the take-apart, the board of honour, the boiler room, the store.
+## Out of NAMES (the 27 of §8д.6's table); catalog() is both.
+const MACHINES := &"machines"
+const CHARGING := &"charging"
+const SCRAPYARD := &"scrapyard"
+const HONOR := &"honor"
+const BOILER := &"boiler"
+const STORE := &"store"
+## Rules §8яв.6а (task 24): tier 2's rests in the middle of it - the locker room.
+const LOCKERS := &"lockers"
+const T2_THEMES: Array[StringName] = [MACHINES, CHARGING, SCRAPYARD, HONOR, BOILER, STORE, LOCKERS]
+const T2_NAMES: Array[String] = [
+	"shop_bench", "shop_machine_row", "shop_line", "charge_post", "charge_bay",
+	"scrap_pile", "scrap_bay", "scrap_yard", "honor_small", "honor_board",
+	"boiler_valves", "boiler_unit", "boiler_room", "store_crates", "store_rack", "store_aisle",
+	"locker_row", "soda_corner",
+]
+## Their group of the future (§8д.6): the tech of the AGI's era.
+const T2_FUTURE: Array[String] = [
+	"shop_bench", "shop_machine_row", "shop_line", "charge_post", "charge_bay",
+	"scrap_pile", "scrap_bay", "scrap_yard",
 ]
 ## The inward normal of a place by the north wall (R-68: «стена в кадре»).
 const NORTH := Vector2(0.0, 1.0)
@@ -94,10 +124,22 @@ static func footprint(name: String) -> Rect2:
 	return Rect2(-block * 0.5, block)
 
 
+## Every assembly: the 27 of §8д.6 and the workshops' (§8с.4).
+static func catalog() -> Array[String]:
+	var out: Array[String] = NAMES.duplicate()
+	out.append_array(T2_NAMES)
+	return out
+
+
+## An assembly of the art bible's future (FUTURE, T2_FUTURE).
+static func is_future(name: String) -> bool:
+	return FUTURE.has(name) or T2_FUTURE.has(name)
+
+
 ## The assemblies of `theme`, of `size` (Kit.SIZE_*; &"" any), in the catalog's order.
 static func of_theme(theme: StringName, size: StringName = &"") -> Array[String]:
 	var out: Array[String] = []
-	for name in NAMES:
+	for name in catalog():
 		var record := info(name)
 		if record.get("theme") == theme and (size == &"" or record.get("size") == size):
 			out.append(name)
@@ -136,19 +178,20 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 		var name := _choose(layout, base, index, picks, chosen, taken, Callable(), rng)
 		chosen.append(name)
 		spots.append(_spot(name, layout.places[index], layout, taken, rng) if name != "" else [])
-	var fight := RoomTemplates.FIGHT_IDS.has(base)
+	# (Rules §8с.4: a place of tier 2 by its form.)
+	var fight := RoomTemplates.is_fight_id(base)
 	var is_cover := func(name: String) -> bool: return bool(info(name)["cover"])
 	var own: StringName = layout.themes[0] if not layout.themes.is_empty() else &""
 	var is_own := func(name: String) -> bool: return info(name)["theme"] == own
 	var breaks := func(name: String) -> bool: return Kit.break_class_of(name) == RoomLayout.BREAK_COVER
-	var is_future := func(name: String) -> bool: return FUTURE.has(name)
+	var is_future := func(name: String) -> bool: return Assemblies.is_future(name)
 	# What the room must hold, in turn: a cover in every fighting room but the
 	# net of ducts (its masses are its cover, R-67, §8д.4); one of its own theme
 	# (its first: the kitchen's stoves, R-75); a group of the future (the art
 	# bible's three layers of time - the islands' holo TV and immersion chair
 	# went with them); two covers that break whole in a fighting room (R-75).
 	var musts: Array = []
-	if fight and base != PlaceRooms.VENT_DUCTS:
+	if fight and RoomTemplates.form_of(base) != PlaceRooms.VENT_DUCTS:
 		# (Only in a place it can hide the hero in: not one shut in a corner.)
 		var hiding: Array[bool] = []
 		for place: Dictionary in layout.places:
@@ -180,6 +223,7 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 		var where: Callable = musts[turn][2] if (musts[turn] as Array).size() > 2 else Callable()
 		var relax: bool = musts[turn][3] if (musts[turn] as Array).size() > 3 else true
 		_ensure(layout, base, picks, chosen, spots, solids, rng, musts[turn][0], int(musts[turn][1]), keeps, where, relax)
+	_reoffer(layout, base, picks, chosen, spots, solids, rng, musts)
 	_pad(layout)
 	for index in layout.places.size():
 		var name := chosen[index]
@@ -296,6 +340,44 @@ static func _ensure(layout: RoomLayout, base: StringName, picks: AssemblyPicks, 
 					spots[moved] = _spot(name_again, layout.places[moved], layout, again, rng) if name_again != "" else []
 
 
+## R-68 (task 27, §5: QA's run 13701, the mirrored kitchen - its kitchen_pots
+## chosen first into its 4th place, flat_coats so into its 5th; a must took the
+## 4th, kitchen_pots set nowhere, flat_coats twice): a pick a must took the
+## place of is free again - each place chosen while it stood elsewhere takes the
+## less set one that fits there now, when it meets every must the one there
+## holds (their counts stay). No draw of `rng` but for a place that changes.
+static func _reoffer(layout: RoomLayout, base: StringName, picks: AssemblyPicks, chosen: Array[String], spots: Array, solids: Array[Rect2], rng: RandomNumberGenerator, musts: Array) -> void:
+	if picks == null:
+		return
+	for index in chosen.size():
+		var name := chosen[index]
+		if name == "" or (spots[index] as Array).is_empty():
+			continue
+		var held: Array[Callable] = []
+		for must: Array in musts:
+			var at: Callable = must[2] if must.size() > 2 else Callable()
+			if (must[0] as Callable).call(name) and (at.is_null() or at.call(index)):
+				held.append(must[0])
+		var meets := func(other: String) -> bool: return held.all(func(want: Callable) -> bool: return want.call(other))
+		var mine := _score(name, picks)
+		var stood: Array = picks.stood_in(base, index)
+		var taken := _taken(solids, spots, index)
+		var better := candidates(layout, base, index, taken).filter(func(other: String) -> bool:
+			return not chosen.has(other) and not stood.has(StringName(other)) and _score(other, picks) < mine and meets.call(other))
+		if better.is_empty():
+			continue
+		var others := chosen.duplicate()
+		others[index] = ""
+		var pick := _choose(layout, base, index, picks, others, taken, meets, rng, true)
+		if pick == "" or _score(pick, picks) >= mine:
+			continue
+		var spot := _spot(pick, layout.places[index], layout, taken, rng)
+		if spot.is_empty():
+			continue
+		chosen[index] = pick
+		spots[index] = spot
+
+
 ## §8д.4 (R-67, §8г.4): whether a cover standing in `rect` can hide the hero
 ## from a shooter whole - from one of its sides, the hero just behind it (0.6
 ## m) and a shooter 6 m off the other side both on free floor of the room
@@ -343,7 +425,7 @@ static func candidates(layout: RoomLayout, base: StringName, index: int, solids:
 	var wall: Vector2 = place.get("wall", Vector2.ZERO)
 	var keep_off := solids if not solids.is_empty() else solids_of(layout)
 	var out: Array[String] = []
-	for name in NAMES:
+	for name in catalog():
 		var record := info(name)
 		if record["size"] != place["size"]:
 			continue
@@ -481,10 +563,34 @@ static func _flush(rect: Rect2, size: Vector2, axis: int, wall: Vector2) -> Arra
 static func keeps_the_ways(rect: Rect2, layout: RoomLayout, solids: Array[Rect2]) -> bool:
 	var all := solids.duplicate()
 	all.append_array(walls_of(layout))
+	var holes := holes_of(layout)
 	for solid in all:
-		if not _touch_or_way(apart(rect, solid)) and not shielded(rect, solid, all):
+		var touch := HOLE_TOUCH if holes.has(solid) else TOUCH
+		if not _touch_or_way(apart(rect, solid), touch) and not shielded(rect, solid, all):
 			return false
 	return true
+
+
+## Plan 26 (R-55, the lead): how far apart `a` and `b` stand face to face -
+## their sides across from each other over more than FACING_SPAN; INF when
+## they meet corner to corner only (no pocket: a body slips out either way).
+static func facing_gap(a: Rect2, b: Rect2) -> float:
+	for axis in 2:
+		var across := 1 - axis
+		var low := maxf(a.position[across], b.position[across])
+		var high := minf(a.end[across], b.end[across])
+		if high - low > FACING_SPAN:
+			return maxf(0.0, maxf(a.position[axis] - b.end[axis], b.position[axis] - a.end[axis]))
+	return INF
+
+
+## The room's holes: its drops, its hatches, its shaft.
+static func holes_of(layout: RoomLayout) -> Array[Rect2]:
+	var out: Array[Rect2] = layout.drops.duplicate()
+	out.append_array(layout.hatches)
+	if layout.has_shaft():
+		out.append(layout.shaft)
+	return out
 
 
 ## The room's walls as solids a metre thick round its floor.
@@ -526,13 +632,17 @@ static func shielded(rect: Rect2, solid: Rect2, others: Array[Rect2]) -> bool:
 			var in_gap := other.position[gap] < between.end[gap] - 0.01 and other.end[gap] > between.position[gap] + 0.01
 			if covers and in_gap:
 				return true
-		elif other.intersects(between.grow(-0.01)):
-			return true
+		else:
+			# (Two things touching leave no floor between: an empty rect, and Rect2
+			# errors on a negative size - meat_proxies.gd's calls found it.)
+			var inner := between.grow(-0.01)
+			if inner.size.x > 0.0 and inner.size.y > 0.0 and other.intersects(inner):
+				return true
 	return false
 
 
-static func _touch_or_way(gap: float) -> bool:
-	return gap < TOUCH or gap >= WAY - 0.001
+static func _touch_or_way(gap: float, touch: float = TOUCH) -> bool:
+	return gap < touch or gap >= WAY - 0.001
 
 
 ## The least distance between two rects (0 when they touch or overlap).

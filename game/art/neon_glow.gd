@@ -1,12 +1,12 @@
 ## A sign, a poster or a beacon of NeonLook alive: a beacon blinks; on
 ## psychosis 40+ a sign or a poster of the half chosen by its seed breaks into
-## a violet ripple now and then (rules §8г.19), more often at 70+; at the hero's
+## a ripple of static now and then (rules §8г.19; task 57, was violet), more often at 70+; at the hero's
 ## glitch (the drum's glitch, art bible §2: «во время сбоя у героя мониторы
 ## комнаты на мгновение идут фиолетовой рябью») every sign and poster at once.
 class_name NeonGlow
 extends Node3D
 
-## A burst of violet every this many seconds (40+, 70+), this long.
+## A burst of static every this many seconds (40+, 70+), this long.
 const EVERY: Array[Vector2] = [Vector2.ZERO, Vector2(2.0, 5.0), Vector2(0.8, 2.2)]
 const BURST_SEC := 0.18
 ## The hero's glitch: all of them, this long.
@@ -18,7 +18,7 @@ const BLINK_OFF := 0.25
 ## How far a sign's word shakes sideways in a burst.
 const SHAKE := 0.04
 ## Every screen of a room (the signs, the posters, the Housekeeper's terminals
-## and notices) is in this group and ripples violet on the one signal of the
+## and notices) is in this group and ripples with static on the one signal of the
 ## hero's glitch: Events.drum_fired with Drum.OUT_GLITCH, for HERO_GLITCH_SEC.
 const SCREENS_GROUP := &"room_screens"
 
@@ -66,12 +66,12 @@ func glitches() -> bool:
 	return not blink and posmod(seed, 2) == 0
 
 
-## True while it shows a violet burst.
-func is_violet() -> bool:
+## True while it shows a burst of the glitch (static, task 57).
+func is_glitched() -> bool:
 	return _burst > 0.0
 
 
-## The hero's glitch: violet now for HERO_GLITCH_SEC, whichever half it is of.
+## The hero's glitch: static now for HERO_GLITCH_SEC, whichever half it is of.
 func hero_glitch() -> void:
 	if blink:
 		return
@@ -105,20 +105,20 @@ func advance(delta: float, level: int) -> void:
 		_show(true)
 
 
-func _show(violet: bool) -> void:
+func _show(glitched: bool) -> void:
 	var glitch := Palette.GLITCH
 	if word != null:
-		word.modulate = Color(glitch.r * 2.0, glitch.g * 2.0, glitch.b * 2.0) if violet else _colour
+		word.modulate = Color(glitch.r * 2.0, glitch.g * 2.0, glitch.b * 2.0) if glitched else _colour
 	if tubes != null:
 		var k := _tube_colour.v / maxf(NeonLook.AMBER.v, 0.01)
-		tubes.albedo_color = Color(glitch.r * k, glitch.g * k, glitch.b * k) if violet else _tube_colour
+		tubes.albedo_color = Color(glitch.r * k, glitch.g * k, glitch.b * k) if glitched else _tube_colour
 	if halo != null:
 		var h := _halo_colour.v / maxf(NeonLook.AMBER.v, 0.01)
-		halo.albedo_color = Color(glitch.r * h, glitch.g * h, glitch.b * h) if violet else _halo_colour
+		halo.albedo_color = Color(glitch.r * h, glitch.g * h, glitch.b * h) if glitched else _halo_colour
 	if shaking != null:
-		shaking.position.x = _rest_x + (_rng.randf_range(-SHAKE, SHAKE) if violet else 0.0)
+		shaking.position.x = _rest_x + (_rng.randf_range(-SHAKE, SHAKE) if glitched else 0.0)
 	if picture != null:
-		picture.set_shader_parameter(&"violet", 1.0 if violet else 0.0)
+		picture.set_shader_parameter(&"glitched", 1.0 if glitched else 0.0)
 
 
 func _on_drum_fired(result: Dictionary) -> void:

@@ -169,8 +169,6 @@ static func _lean(skeleton: Skeleton3D, forward: Vector3) -> float:
 ## A held frame of another clip was not drawn till game-developer's fix of
 ## CharacterVisual.hold_pose: PENDING till `func is_settling(`.
 func test_in_the_dash_he_leans_forward_one_pose() -> bool:
-	if not awaits_text("func is_settling(", "rules 8g.12: the dash's pose drawn"):
-		return true
 	await _setup(12303)
 	var look := _look()
 	check(look != null and look.skeleton != null, "control: the hero's skeleton")

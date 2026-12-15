@@ -191,7 +191,7 @@ func test_the_strong_strike_and_the_dash_strike_stop_time_for_100_ms() -> bool:
 	return true
 
 
-func test_drum_shots_glitches_and_blows_on_the_hero_stop_time() -> bool:
+func test_drum_shots_and_blows_on_the_hero_stop_time() -> bool:
 	await _setup(2504, {&"drum/mode": 1.0})
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
 	await frames(2)
@@ -200,13 +200,14 @@ func test_drum_shots_glitches_and_blows_on_the_hero_stop_time() -> bool:
 	var shot := await _measure(func() -> void: await tap(&"drum_fire"))
 	check(not fired.is_empty() and fired[fired.size() - 1]["module"] == &"stim", "control: the stimulator went off")
 	_check_stop(shot, &"feel/drum_stop", "a drum shot")
-	# A glitch: rules 11 name it among the hit-stops; the table gives no number of its own.
+	# §8яу.1 (task 50): no glitch any more (rules 11 named it among the hit-stops); an overclocked
+	# chamber's shot is a drum shot - its stop (§8яу.2).
 	drum.advance(drum.cooldown_left() + 0.001)
-	drum.drum.load_glitch()
-	drum.drum.hammer = Drum.BLACK
-	var glitch := await _measure(func() -> void: await tap(&"drum_fire"))
-	check_eq(fired[fired.size() - 1]["outcome"], Drum.OUT_GLITCH, "control: the glitch went off")
-	check(glitch["seconds"] > 0.0 and glitch["lowest"] < 0.5, "§11 a glitch stops time too (%.3f s)" % glitch["seconds"])
+	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
+	drum.drum.hammer = 2
+	var hot := await _measure(func() -> void: await tap(&"drum_fire"))
+	check(not fired.is_empty() and fired[fired.size() - 1]["module"] == &"chain" and bool(fired[fired.size() - 1].get("overclocked", false)), "control: the overclocked «Разрядник» went off")
+	_check_stop(hot, &"feel/drum_stop", "§8яу.2 an overclocked drum shot")
 	# A misfire is only heard: the hit-stop is for a module that went off.
 	drum.advance(drum.cooldown_left() + 0.001)
 	drum.drum.hammer = 1

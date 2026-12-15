@@ -42,7 +42,8 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	for card in CARDS:
 		check(text.contains("«%s»" % card["title"]), "§8б.21 the name in «ёлочки»: %s" % card["title"])
 		check(text.contains(str(card["line"])), "its line: %s" % card["line"])
-	check_eq(screen.card_frame(0).kind, CardFrame.UPGRADE, "an upgrade's frame")
+	# Task 30, slice B: an upgrade is its poster (no frame).
+	check(screen.card_poster(0) != null and screen.card_frame(0) == null, "task 30: an upgrade's poster")
 	check_eq(screen.card_frame(1).kind, CardFrame.ACTIVE, "an active one's")
 	check_eq(screen.card_frame(2).kind, CardFrame.PASSIVE, "a passive one's")
 	var notes: Array[String] = []
@@ -52,21 +53,27 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	check_eq(notes, ["", "активная", "пассивная — занимает камору, осечка"], "§8б.21 the augmentations say their kind, an upgrade nothing")
 	check(text.contains("1–3 — выбор"), "the keys")
 	check(not screen.extra_button().visible, "no extra answer when none is given")
-	var name_label := screen.card_frame(1).find_child("Title", true, false) as Label
-	check(name_label != null and name_label.text == "«Стриж»", "the name inside the frame (no icons on the playtest)")
+	# Task 30 (the lead's slice A): an augmentation wears its icon in its frame,
+	# its name under the frame; an upgrade none (its poster comes in slice B).
+	var name_label := screen.card_button(1).find_child("Title", true, false) as Label
+	check(name_label != null and name_label.text == "«Стриж»", "the name on the card")
+	check(screen.card_icon(1) != null and screen.card_icon(1).id == &"lunge", "task 30: «Стриж»'s icon in its frame")
+	check(screen.card_frame(1).find_child("Title", true, false) == null, "task 30: its name under the frame")
+	check(screen.card_icon(2) != null and screen.card_icon(2).kind == ChamberIcon.PASSIVE, "task 30: «Кинетик»'s icon, a passive one's")
+	check(screen.card_icon(0) == null, "an upgrade: no icon")
 	check(screen.card_button(0).has_focus(), "the first card has the focus (a gamepad)")
 	return true
 
 
 ## The frames' colours (the catalog: amber and red never): the upgrade steel,
-## the active teal of the hero, the passive teal muted, the cursed violet.
+## the active teal of the hero, the passive teal muted (§8яу.1: no cursed frame;
+## violet is the overclock's ring, §8яу.6 - test_ui_wired50).
 func test_the_frames_wear_the_colours_of_their_kinds() -> bool:
 	check_eq(CardFrame.color_of(CardFrame.ACTIVE), Palette.HERO, "active: the hero's teal")
-	check_eq(CardFrame.color_of(CardFrame.CURSED), Palette.GLITCH, "cursed: violet")
 	check(CardFrame.color_of(CardFrame.PASSIVE) != Palette.HERO and CardFrame.color_of(CardFrame.PASSIVE).v < Palette.HERO.v, "passive: the teal muted")
 	for kind in CardFrame.KINDS:
 		var color := CardFrame.color_of(kind)
-		check(color != Palette.DANGER and color != Palette.ELITE and not (color.r > 0.7 and color.g < 0.4), "no red or amber: %s" % kind)
+		check(color != Palette.DANGER and color != Palette.ALLY and not (color.r > 0.7 and color.g < 0.4), "no red or amber: %s" % kind)
 	var frame := CardFrame.new()
 	frame.custom_minimum_size = Vector2(100.0, 100.0)
 	add_node(frame)

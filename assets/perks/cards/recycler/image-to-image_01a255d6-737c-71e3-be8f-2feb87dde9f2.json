@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-737c-71e3-be8f-2feb87dde9f2",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a crusher funnel with a small plus-shaped healing cross dropping out of its bottom.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736448355,
+  "started_at": 1796736448367,
+  "finished_at": 1796736464138,
+  "expires_at": 1796995664138,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-737c-71e3-be8f-2feb87dde9f2_0.png?Expires=1796995664&Signature=MesGMg4P3q0Q5TkeLkb0SrvARHo2QYiJvndNbNex3qvv-KlGY3yyl5B7i4CyIGz0IwqGBV0RqDaKYQ~9m3ZGaPAEhJf7cQlX-MKMDBjD~sRUSY7E2SunmWRq7yW7cBsZl3sXRnqWaro6lrxv13AYCbuTYW52APh3Zr8-FT2HUtSgw0epuNd3hql64u8lAQLMvgkqZsleC0Lh5TrqaUEKpgDxnN-PHMqZwlBy-RKTOVDCIujhpBvicozrXWrdiDK3ijOvaDFdFEX3~j8RDXq9LcupjU-uE-MIRoXpwHfM1Ew2TWTQ3R4sg2UkmL9fmwC3s~chRaADcaVFsSwW5fQefQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

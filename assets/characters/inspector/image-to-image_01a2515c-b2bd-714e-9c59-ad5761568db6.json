@@ -1,0 +1,16 @@
+{
+  "id": "01a2515c-b2bd-714e-9c59-ad5761568db6",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose and design unchanged. Keep only the one central character: remove any other characters, cut-off figures and objects at the edges of the image. Only change the background to plain flat light grey, remove the floor, shadows and reflections, remove the outline and the red rim light around the character, and make the lighting even and soft with no dramatic shadows.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661360572,
+  "started_at": 1796661360666,
+  "finished_at": 1796661387832,
+  "expires_at": 1796920587832,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515c-b2bd-714e-9c59-ad5761568db6_0.png?Expires=1796920587&Signature=expprsAPxelLURzYImsopjzbstlbbTnYq2jR~n2dPHRt4S91mkXyWtto9tWL7BmAqKa54u5K00itiihIaEiClZlbu4-AuZ1gmzkB9EPNks-ImjnbIQjjo58nSVaTcCX5zPzs85fqS0s5P-zSIAor-90FB1fqLDMg~qYQeyTSbsQ-viQWBUIxC4M3wAINTGFYdQS4VzIoFzXA-QTj3XOeWDvkD~l-E13kKR-ag1NPfX~sC5vVynwsIGBC~zCdlZiYSgM7Q1QeG9nWmT7f8lW23NFI5McGG1uGIeTRbkJT2DHbj9kV96bLp3GfxuuNXYHZ2GVGSOuTGCdvQImuM8gZfQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="SodaCorner" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.6, 1.0)
+break_class = &"small"
+cover = false
+size_class = &"small"
+theme = &"lockers"
+at_wall = true
+
+[node name="Machine" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.0, 0.0)
+prop = "aug_vending"
+size = Vector3(0.9, 1.8, 0.75)
+
+[node name="Crate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.55, 0.0, 0.1)
+prop = ""
+size = Vector3(0.45, 0.4, 0.45)
+part = true
+color = Color(0.36, 0.37, 0.39, 1)
+chance = 0.7

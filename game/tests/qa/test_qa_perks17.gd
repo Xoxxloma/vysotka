@@ -4,11 +4,12 @@
 ## 1: the steps are the hero's base, a source of its own (`meta`) under the run's
 ##    upgrades, laid at the exit from the shelter (bought there - this run; the health
 ##    then full at the new max); the fists' cap of +30 % counts «Карепин» only («Кулаки»
-##    past it); «Взвод» outside the floor of «Циатим»: (6 - «Взвод») x 0.8^«Циатимы», then
-##    (6 - «Взвод») x 2/3 at least.
+##    past it); «Взвод» outside the floor of «Циатим»: (6 - «Взвод») x 0.867^«Циатимы» (0.8
+##    before §8яс), then (6 - «Взвод») x the floor's share at least (2/3 in the game).
 ## 1а: the steps of one purchase add up, one modifier: «Защита» x0.84 at three, «Привод»
 ##    x1.12, «Длинный рывок» x1.30 at two, «Храповик» x0.7 at two, «Стабилизатор» x0.64
-##    at three; the fists add to «Карепин», the rest multiply with the run's upgrades.
+##    at three (x0.76 at two since 8ya-a.7, task 22); the fists add to «Карепин», the rest
+##    multiply with the run's upgrades.
 ## 3: «ярус 2» opens with the first win over the boss; tiers 3-4 seen locked.
 ## 4: no one-run purchases (meta/perks 0 brings back all as before 8л).
 ## 5-6: the screens of the three («E — улучшения · лом N»), a step at a time for its
@@ -33,35 +34,35 @@ extends "res://tests/qa/qa_base.gd"
 
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 const PERKS_PATH := "res://run/meta_perks.gd"
-const SCREEN_PATH := "res://ui/perk_shop_screen.gd"
-const CASE_PATH := "res://tests/test_case.gd"
 const DATA := "§8л-data"
-const EFFECTS := "§8л-effects"
-const POOL := "§8л-pool"
-const SCREEN := "§8л.5"
 const ISOLATION := "meta_test_"
 ## game-developer's MetaPerks.apply(): the meta's effects laid again by the steps now (the
 ## door's director.lay_meta() lays them, fixes the run's pools, fills the health).
 const LAY := &"apply"
 var META_PATH: String = qa_meta_path("perks17")
 
-## The prices of each step, in order (the rules' tables).
+## The prices of each step, in order (the rules' tables; task 44.6 - the catalog of f8aafce0: «Отдых», «Кулаки»,
+## «Взвод», «Длинный рывок», «Разрядник» 150 at once; «Прицел», «Калибровка», «Манекен» new).
 const PRICES := {
 	&"health": [40, 55, 110, 220, 440],
-	&"rest": [60, 90, 200],
+	&"rest": [60, 130, 280],
 	&"guard": [80, 120, 260],
 	&"stabilizer": [70, 100, 230],
 	&"purge": [270],
 	&"threshold": [170, 410],
 	&"profit": [200, 510],
-	&"fists": [60, 95, 220],
+	&"fists": [50, 80, 180],
+	&"aim": [55, 85, 195],
+	&"calibration": [75, 125, 285],
 	&"drive": [50, 75, 160],
-	&"cock": [70, 110, 250],
+	&"cock": [85, 135, 300],
 	&"mod_arson": [150],
-	&"long_dash": [120, 190],
+	&"mod_decoy": [150],
+	&"long_dash": [65, 105],
 	&"mod_casing": [200],
-	&"ratchet": [180, 290],
-	&"mod_chain": [410],
+	## §8яу.16 (task 50): one step, 180 (180 / 290 before).
+	&"ratchet": [180],
+	&"mod_chain": [150],
 	&"dash_charge": [610],
 	&"notebook": [40, 60],
 	&"scouting": [170],
@@ -69,10 +70,11 @@ const PRICES := {
 	&"head_start": [480, 1140],
 }
 const DOCTOR: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit"]
-const ENGINEER: Array[StringName] = [&"fists", &"drive", &"cock", &"mod_arson", &"long_dash", &"mod_casing", &"ratchet", &"mod_chain", &"dash_charge"]
+const ENGINEER: Array[StringName] = [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"long_dash", &"mod_casing", &"ratchet", &"dash_charge"]
 const TEACHER: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start"]
 ## «Доступно: ярус 2».
-const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"mod_casing", &"ratchet", &"mod_chain", &"dash_charge", &"reroll", &"head_start"]
+## («Разрядник» at once since task 44.6.)
+const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"mod_casing", &"ratchet", &"dash_charge", &"reroll", &"head_start"]
 ## Tiers 3-4: seen with a lock, not sold in this pass - whose and which tier.
 const LATER := {&"second_wind": [&"doctor", 3], &"start_pick": [&"engineer", 3], &"second_module": [&"engineer", 4], &"tier_map": [&"teacher", 3], &"choice_four": [&"teacher", 3]}
 ## The effects.
@@ -84,21 +86,26 @@ const FISTS := [0.10, 0.05, 0.05]
 const DRIVE := [0.06, 0.03, 0.03]
 const COCK := [0.6, 0.3, 0.3]
 const LONG_DASH := 0.15
-const RATCHET := 0.15
+## §8яу.16: «Храповик» - a misfire through Q half the charge (drum/q_misfire_cost 0.5).
+const Q_MISFIRE_COST := 0.5
 ## «Порог»: the levels of §8в.12 (psychosis/glitch_mid, glitch_high) - the phantoms, the
 ## screen's glitches, the bar and the scrap's multipliers - move as one.
 const THRESHOLDS := [Vector2(40, 70), Vector2(45, 75), Vector2(50, 80)]
-const PROFIT := [Vector2(1.5, 2.0), Vector2(1.75, 2.25), Vector2(2.0, 2.5)]
+## §8яу.10 (task 50): the scrap by psychosis x1.25 / x1.5, «Навар» x1.4 / x1.8 and x1.5 / x2
+## (x1.5 / x2, x1.75 / x2.25, x2 / x2.5 before).
+const PROFIT := [Vector2(1.25, 1.5), Vector2(1.4, 1.8), Vector2(1.5, 2.0)]
 ## The run's upgrades they meet (§8б.16): «Карепин» +0.15 a time under the cap +0.30,
-## «Циатим-46» x0.8, «Тяга Кораблева» x1.15, «Демпфер» x0.85, the floor 4 s.
+## «Циатим-46» x0.867 (§8яс, on both steps; x0.8 before), «Тяга Кораблева» x1.1 (task 51; x1.15 before), «Демпфер» x0.85, the floor 4 s.
 const KAREPIN := 0.15
 const PUNCH_CAP := 0.30
-const TSIATIM := 0.8
-const THRUST := 1.15
+const TSIATIM := 0.867
+const THRUST := 1.1
 const DAMPER := 0.85
 const BASE_COOLDOWN := 6.0
-## «Циатим»'s floor: 2/3 of the base with «Взвод».
-const FLOOR_SHARE := 2.0 / 3.0
+## «Циатим»'s floor: reward/drum_cooldown_min / 6 of the base with «Взвод» - raised to 5 / 6 for the floor's test
+## (§8яс: two «Циатим» of 0.867 make 0.75 and no longer reach the game's 4 / 6 = 2/3).
+const FLOOR_MIN := 5.0
+const FLOOR_SHARE := FLOOR_MIN / BASE_COOLDOWN
 ## Rules 1.1-1.2, 2.1: the hero's run, his dash, a first blow on a creep.
 const SPEED := 7.0
 const DASH := 3.5
@@ -106,9 +113,14 @@ const BLOW := 10.0
 const CREEP_RADIUS := 0.4
 const SHELTER_WALK := 1.75
 ## §8л.10: the pool's actives at the start and the three the engineer opens.
-const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst"]
-const OPENED_BY := {&"mod_arson": &"arson", &"mod_casing": &"casing", &"mod_chain": &"chain"}
-const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain"]
+## With rules 8yao (task 34: «в выбор аугментаций - с яруса 1»): «Манекен» and «Четвёртое измерение» at the start too.
+## Task 44.6 (§8л.15): «Манекен» (decoy) no longer at the start - bought («Модуль «Манекен»», 150).
+## §8яу.32 (task 50): «Гиперболоид» (rail) and «Гарпун» (harpoon) in the choice from tier 1 - at the start too; §8яу.21:
+## «Белый шум» bought («Модуль «Белый шум»», 150).
+const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
+const OPENED_BY := {&"mod_arson": &"arson", &"mod_casing": &"casing", &"mod_chain": &"chain", &"mod_decoy": &"decoy", &"mod_white_noise": &"white_noise"}
+const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain", &"decoy", &"slowtime",
+	&"rail", &"harpoon", &"white_noise"]
 ## No harm and no bonus: the numbers are the purchases' and the upgrades' alone.
 const CALM := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
@@ -184,6 +196,14 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	no_hit_stop()
 	await stage()
 	await physics_frames(2)
+
+
+## The prices of `id`'s steps as the rules now have them (8ya-a.7: «Стабилизатор» 2 with the ampoule).
+func _prices(id: StringName) -> Array:
+	var prices: Array = PRICES[id]
+	if id == &"stabilizer":
+		return prices.slice(0, 2)
+	return prices
 
 
 ## The sum of the prices of the first `count` steps of `id`.
@@ -307,36 +327,27 @@ func _harm(source: Node3D) -> float:
 	return took
 
 
-## The psychosis a cursed shot brings (the chamber unsealed by two modules, as
-## test_qa_upgrades), -1 when no glitch came.
-func _glitch_psychosis() -> float:
+## The psychosis an overclocked shot brings (§8яу.4: the cursed shot's before §8яу.1) - the
+## overclocked chamber `chamber` fired by F; -1 when it did not fire.
+func _overclocked_psychosis(chamber: int) -> float:
 	var before := drum.psychosis_accumulated()
-	for i in 6:
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		var count := fired.size()
-		await tap(&"drum_fire")
-		await physics_frames(2)
-		if fired.size() > count and fired[count].get("outcome") == Drum.OUT_GLITCH:
-			var got := drum.psychosis_accumulated() - before
-			await game_seconds(1.2)
-			return got
+	drum.drum.hammer = chamber
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	var count := fired.size()
+	await tap(&"drum_fire")
+	await physics_frames(2)
+	if fired.size() > count and bool(fired[count].get("overclocked", false)):
+		var got := drum.psychosis_accumulated() - before
+		await game_seconds(1.2)
+		return got
 	return -1.0
 
 
 # --- 7: the isolation ---------------------------------------------------------------------
 
-func _isolated() -> bool:
-	if FileAccess.get_file_as_string(CASE_PATH).contains(ISOLATION) and code_holds(DATA):
-		return true
-	pending("rules 8l.7: a test's purchases stay in it - awaits `%s` in test_case.gd and `%s`" % [ISOLATION, DATA])
-	return false
-
-
 ## 7: a test buys «Здоровье» in the runner's meta of its own...
 func test_isolation_1_a_test_buys() -> bool:
-	if not _isolated():
-		return true
 	check(MetaStore.file().contains(ISOLATION) and MetaStore.file() != MetaStore.HEADLESS_PATH, "§8л.7 a test's meta is a file of its own: %s" % MetaStore.file())
 	check_eq(MetaStore.scrap(), 0, "§8л.7 it starts empty: no scrap")
 	MetaStore.add_scrap(100)
@@ -348,8 +359,6 @@ func test_isolation_1_a_test_buys() -> bool:
 ## ...and the next test sees none of it: no steps, nothing spent, no scrap, the hero's
 ## health as the rules give it.
 func test_isolation_2_the_next_test_sees_none() -> bool:
-	if not _isolated():
-		return true
 	check(MetaStore.file().contains(ISOLATION), "§8л.7 a test's meta of its own: %s" % MetaStore.file())
 	check_eq(_steps(&"health"), 0, "§8л.7 the test before bought «Здоровье»: none of it here")
 	check_eq(_spent(), 0, "§8л.7 nothing spent")
@@ -367,8 +376,6 @@ func test_isolation_2_the_next_test_sees_none() -> bool:
 ## «Карепин» 1 + 0.20 + 0.30 = x1.50 (in the cap it would be x1.30); a step at a time
 ## +10 / +5 / +5 %; the purchase stays when the run's upgrades go; meta/enabled 0 - none.
 func test_the_fists_past_karepin_s_cap() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8l.1: the fists past Karepin's cap (game-developer's MetaPerks)"):
-		return true
 	_fresh(1000)
 	await _setup(17010)
 	check_near(await _first_blow(), BLOW, "control: a first blow is 10, nothing bought", 0.01)
@@ -395,24 +402,24 @@ func test_the_fists_past_karepin_s_cap() -> bool:
 
 
 ## 1 (the key rule, 9730ca5): «Взвод» outside «Циатим»'s floor - (6 - «Взвод») x
-## 0.8^«Циатимы», then (6 - «Взвод») x 2/3 at least: «Взвод» 1 and «Циатим» 1 5.4 x 0.8 =
-## 4.32 (not 6 x 0.8 - 0.6 = 4.2); «Взвод» 3 alone 4.8, with «Циатим» 3.84, twice 3.2 (not
-## 3.07, not 4); no «Взвод», «Циатим» twice 4 as before.
+## 0.867^«Циатимы», then (6 - «Взвод») x the floor's share at least. The floor raised to 5 s
+## (share 5/6: two «Циатим» x0.75 meet it): «Взвод» 1 and «Циатим» 1 5.4 x 0.867 = 4.68 (not
+## 6 x 0.867 - 0.6 = 4.6); «Взвод» 3 alone 4.8, with «Циатим» 4.16, twice 4.0 (not 3.61, not
+## 5); no «Взвод», «Циатим» twice 5 held.
 func test_vzvod_outside_tsiatim_s_floor() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8l.1: the shared floor of the drum (game-developer's MetaPerks)"):
-		return true
 	_fresh(1000)
 	await _setup(17020)
+	knob(&"reward/drum_cooldown_min", FLOOR_MIN)
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	check_near(await _cooldown(), BASE_COOLDOWN, "control: a shot's cooldown 6 s", 0.001)
 	_apply({&"tsiatim": 2})
-	check_near(await _cooldown(), BASE_COOLDOWN * FLOOR_SHARE, "control: no «Взвод», «Циатим» twice 3.84 held at 4 s as before", 0.001)
+	check_near(await _cooldown(), BASE_COOLDOWN * FLOOR_SHARE, "control: no «Взвод», «Циатим» twice 4.51 held at the floor 5 s", 0.001)
 	_clear()
 	await _bought(&"cock")
 	check_near(await _cooldown(), BASE_COOLDOWN - 0.6, "§8л «Взвод» 1: 5.4 s", 0.001)
 	_apply({&"tsiatim": 1})
-	check_near(await _cooldown(), (BASE_COOLDOWN - 0.6) * TSIATIM, "§8л.1 «Взвод» 1 and «Циатим» 1: 5.4 x 0.8 = 4.32 s (not 4.2)", 0.001)
+	check_near(await _cooldown(), (BASE_COOLDOWN - 0.6) * TSIATIM, "§8л.1 «Взвод» 1 and «Циатим» 1: 5.4 x 0.867 = 4.68 s (not 4.6)", 0.001)
 	_clear()
 	await _bought(&"cock")
 	check_near(await _cooldown(), BASE_COOLDOWN - 0.9, "§8л «Взвод» 2: 5.1 s", 0.001)
@@ -420,9 +427,9 @@ func test_vzvod_outside_tsiatim_s_floor() -> bool:
 	var base := BASE_COOLDOWN - 1.2
 	check_near(await _cooldown(), base, "§8л «Взвод» 3: 4.8 s", 0.001)
 	_apply({&"tsiatim": 1})
-	check_near(await _cooldown(), base * TSIATIM, "§8л.1 «Взвод» 3 and «Циатим» 1: 3.84 s, past the old 4", 0.001)
+	check_near(await _cooldown(), base * TSIATIM, "§8л.1 «Взвод» 3 and «Циатим» 1: 4.16 s, past the floor's 6 x 5/6 = 5", 0.001)
 	_apply({&"tsiatim": 2})
-	check_near(await _cooldown(), base * FLOOR_SHARE, "§8л.1 «Взвод» 3 and «Циатим» twice: 3.07 held at 2/3 of 4.8 = 3.2 s", 0.001)
+	check_near(await _cooldown(), base * FLOOR_SHARE, "§8л.1 «Взвод» 3 and «Циатим» twice: 3.61 held at 5/6 of 4.8 = 4.0 s", 0.001)
 	_clear()
 	check_near(await _cooldown(), base, "§8л.1 the upgrades off, the purchase stays: 4.8 s", 0.001)
 	kill(creep)
@@ -462,24 +469,23 @@ func _run_pool() -> Array[String]:
 ## the next exit (lay_meta), not in the run it was bought in; meta/enabled 0 - the four
 ## though bought; meta/perks 0 - the seven as before 8л.
 func test_the_pool_of_four_actives_at_the_start() -> bool:
-	if not awaits_in(PERKS_PATH, POOL, "rules 8l.10: the pool of four (game-developer's MetaPerks)"):
-		return true
 	_fresh(2000)
 	await _setup(17030)
-	check_eq(_run_pool(), _names(ACTIVES_AT_START), "§8л.10 the run's pool at the start: «Импульс Гарина», «Стриж», «Помеха», «Синтез Корчатова»")
-	check_eq(_pool(), _names(ACTIVES_AT_START), "§8л.10 so would an exit give")
+	var at_start := _names(_have(ACTIVES_AT_START))
+	check_eq(_run_pool(), at_start, "§8л.10/§8яо/§8яу.32 the run's pool at the start: «Импульс Гарина», «Стриж», «Помеха», «Синтез Корчатова», «Четвёртое измерение», «Гиперболоид», «Гарпун» («Манекен» bought since 44.6)")
+	check_eq(_pool(), at_start, "§8л.10 so would an exit give")
 	check(_buy(&"mod_arson"), "control: «Керогаз» bought")
 	check(not _run_pool().has("arson"), "§8л.1 the run's pool fixed at its exit: «Керогаз» bought in the run not in it: %s" % [_run_pool()])
 	check(_pool().has("arson"), "§8л.10 an exit now would give it: %s" % [_pool()])
 	await finish()
 	await _setup(17031)
-	check(_run_pool().has("arson") and _run_pool().size() == 5, "§8л.10 the next run: the four and «Керогаз»: %s" % [_run_pool()])
+	check(_run_pool().has("arson") and _run_pool().size() == at_start.size() + 1, "§8л.10 the next run: the start's and «Керогаз»: %s" % [_run_pool()])
 	await finish()
 	await _setup(17032, {&"meta/enabled": 0.0})
-	check_eq(_run_pool(), _names(ACTIVES_AT_START), "§8л.8 meta/enabled 0: the four, «Керогаз» bought or not")
+	check_eq(_run_pool(), at_start, "§8л.8 meta/enabled 0: the start's, «Керогаз» bought or not")
 	await finish()
 	await _setup(17033, {&"meta/perks": 0.0})
-	check_eq(_run_pool(), _names(ALL_ACTIVES), "§8л.4 meta/perks 0: the seven as before")
+	check_eq(_run_pool(), _names(_have(ALL_ACTIVES)), "§8л.4 meta/perks 0: all of them as before (and task 34's)")
 	await finish()
 	_gone()
 	return true
@@ -488,8 +494,6 @@ func test_the_pool_of_four_actives_at_the_start() -> bool:
 ## 1 (9730ca5): bought in the shelter, it acts this run - through the door the effect laid,
 ## the health full at the new max, the run's pool fixed with the module bought.
 func test_bought_in_the_shelter_acts_this_run() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8l.1: the meta laid at the shelter's door (game-developer's MetaPerks)"):
-		return true
 	_fresh(300)
 	await start_main(17035, SHELTER)
 	await physics_frames(10)
@@ -533,12 +537,11 @@ func _out() -> bool:
 ## short of scrap nothing; «ярус 2» rows not sold before the first win, sold after;
 ## tiers 3-4 never; kept in meta.cfg for the next run.
 func test_steps_bought_in_order_for_their_price() -> bool:
-	if not awaits_in(PERKS_PATH, DATA, "rules 8l.5: buying (game-developer's MetaPerks)"):
-		return true
 	for id: StringName in PRICES:
-		for i in (PRICES[id] as Array).size():
+		var prices := _prices(id)
+		for i in prices.size():
 			var key := StringName("meta/%s/price_%d" % [id, i + 1])
-			check_near(Tuning.default_of(key), float(PRICES[id][i]), "§8л the price of «%s» step %d: %d" % [id, i + 1, PRICES[id][i]])
+			check_near(Tuning.default_of(key), float(prices[i]), "§8л the price of «%s» step %d: %d" % [id, i + 1, prices[i]])
 	_fresh(1000)
 	await _setup(17040)
 	var scrap := MetaStore.scrap()
@@ -557,9 +560,10 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 	check_eq(MetaStore.scrap(), left, "§8л.5 and nothing taken")
 	# Tier 2 and later.
 	MetaStore.add_scrap(5000)
-	check_eq(int(_store().call(&"tier_reached")), 1, "§8л.3 tier 1 reached before the first win")
+	# §8яг.4 (59b961d): «ярус 2» opens at the Trio's fall (tier_reached 2), not with a breakthrough.
+	check_eq(int(_store().call(&"tier_reached")), 1, "§8л.3, §8яг.4 tier 1 reached: tier 2 not yet")
 	for id in TIER_2:
-		check(not _buy(id), "§8л.3 «%s» (ярус 2) not sold before the first win over the boss" % id)
+		check(not _buy(id), "§8л.3, §8яг.4 «%s» (ярус 2) not sold before tier 2 is reached" % id)
 	for id: StringName in LATER:
 		check(not _buy(id), "§8л.14 «%s» (ярус %d) not sold in this pass" % [id, LATER[id][1]])
 	_perks().call(&"open_tier", 2)
@@ -584,8 +588,6 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 ## steps go, their effects with them. F1 «сбросить мету» wipes the purchases and the tier
 ## and keeps the scrap.
 func test_the_reset_gives_back_what_was_spent() -> bool:
-	if not awaits_in(PERKS_PATH, DATA, "rules 8l.6: the reset (game-developer's MetaPerks)"):
-		return true
 	_fresh(1000)
 	await _setup(17050)
 	var before := MetaStore.scrap()
@@ -625,13 +627,11 @@ func test_the_reset_gives_back_what_was_spent() -> bool:
 # --- the doctor's and the engineer's effects -----------------------------------------------
 
 ## The doctor: «Здоровье» +10 a step; «Защита» -8/-4/-4 % (x0.84 at three), with «Демпфер»
-## multiplied; «Отдых» +10 heal a step; «Стабилизатор» the cursed shot's psychosis -12 % a
-## step (x0.64 at three); at tier 2 «Сброс» 2/3, «Порог» the levels of psychosis 45/75 and
+## multiplied; «Отдых» +10 heal a step; «Стабилизатор» - in the old model (floor_mode 0,
+## LEGACY_22) an overclocked shot's psychosis -12 % a step (the cursed shot's before §8яу.1); at tier 2 «Сброс» 2/3, «Порог» the levels of psychosis 45/75 and
 ## 50/80 (psychosis/glitch_mid, glitch_high: the phantoms, the glitches, the bar and the
-## scrap as one), «Навар» the scrap's multipliers +0.25.
+## scrap as one), «Навар» the scrap's multipliers x1.4 / x1.8, x1.5 / x2 (§8яу.10).
 func test_the_doctor_s_steps() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8l: the doctor's effects (game-developer's MetaPerks)"):
-		return true
 	_fresh(20000)
 	_perks().call(&"open_tier", 2)
 	await _setup(17060)
@@ -668,15 +668,16 @@ func test_the_doctor_s_steps() -> bool:
 		var want: Vector2 = PROFIT[i]
 		check_near(Tuning.f(&"scrap/psychosis_40", 0.0), want.x, "§8л «Навар» %d: the scrap x%.2f at the first level" % [i, want.x])
 		check_near(Tuning.f(&"scrap/psychosis_70", 0.0), want.y, "§8л «Навар» %d: x%.2f at the second" % [i, want.y])
-	# «Стабилизатор»: the cursed shot's psychosis x0.88 a step.
-	drum.install(1, &"lunge")
-	drum.install(2, &"stun")
-	var glitch := await _glitch_psychosis()
-	check(glitch > 0.0, "control: a cursed shot brings psychosis: %.1f" % glitch)
-	for i in 3:
+	# «Стабилизатор»: in the old model (psychosis/floor_mode 0, LEGACY_22) the psychosis of an overclocked
+	# shot x0.88 a step (§8яу.1: the cursed shot it cut is gone; game-developer's e3eb534b); 8ya-a.7 cut it to
+	# 2 steps (its new effect, the ampoule's floor +4/+3, is task 22's acceptance's).
+	drum.install(2, &"stun", true)
+	var hot := await _overclocked_psychosis(2)
+	check_near(hot, 10.0, "§8яу.4 control: an overclocked shot brings 10", 0.01)
+	for i in _prices(&"stabilizer").size():
 		await _bought(&"stabilizer")
 		var share := 1.0 - STABILIZER * (i + 1)
-		check_near(await _glitch_psychosis(), glitch * share, "§8л.1а «Стабилизатор» %d: the cursed shot's psychosis x%.2f" % [i + 1, share], 0.01)
+		check_near(await _overclocked_psychosis(2), hot * share, "§8л.1а «Стабилизатор» %d: an overclocked shot's psychosis x%.2f" % [i + 1, share], 0.01)
 	kill(source)
 	await finish()
 	_gone()
@@ -684,11 +685,9 @@ func test_the_doctor_s_steps() -> bool:
 
 
 ## The engineer: «Привод» +6/+3/+3 % (x1.12), with «Тяга» multiplied, the shelter's walk as
-## it was; «Длинный рывок» +15 % a step (x1.30 at two); «Храповик» the cost of Q -15 % a
-## step (x0.7 at two); «Второй заряд рывка» +1, with two «Синапс» 4.
+## it was; «Длинный рывок» +15 % a step (x1.30 at two); «Храповик» (§8яу.16, task 50) one step - a
+## misfire through Q half the charge (drum/ratchet 1, drum/q_misfire_cost 0.5); «Второй заряд рывка» +1, with two «Синапс» 4.
 func test_the_engineer_s_steps() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8l: the engineer's effects (game-developer's MetaPerks)"):
-		return true
 	_fresh(20000)
 	_perks().call(&"open_tier", 2)
 	await _setup(17070)
@@ -697,16 +696,17 @@ func test_the_engineer_s_steps() -> bool:
 		await _bought(&"drive")
 		check_near(await _run_speed(), SPEED * (1.0 + _sum(DRIVE, i + 1)), "§8л.1а «Привод» %d: x%.2f" % [i + 1, 1.0 + _sum(DRIVE, i + 1)], 0.15)
 	_apply({&"thrust": 1})
-	check_near(await _run_speed(), SPEED * 1.12 * THRUST, "§8л.1а «Привод» 3 x «Тяга»: 7 x 1.12 x 1.15 = 9.02", 0.2)
+	check_near(await _run_speed(), SPEED * 1.12 * THRUST, "§8л.1а «Привод» 3 x «Тяга»: 7 x 1.12 x 1.1 = 8.62", 0.2)
 	_clear()
 	check_near(await _dash_length(), DASH, "control: a dash 3.5 m", 0.15)
 	for i in 2:
 		await _bought(&"long_dash")
 		check_near(await _dash_length(), DASH * (1.0 + LONG_DASH * (i + 1)), "§8л.1а «Длинный рывок» %d: x%.2f" % [i + 1, 1.0 + LONG_DASH * (i + 1)], 0.15)
-	check_near(Tuning.f(&"drum/q_step_scale", 1.0), 1.0, "control: Q's cost as it is")
-	for i in 2:
-		await _bought(&"ratchet")
-		check_near(Tuning.f(&"drum/q_step_scale", 1.0), 1.0 - RATCHET * (i + 1), "§8л.1а «Храповик» %d: Q's cost x%.2f" % [i + 1, 1.0 - RATCHET * (i + 1)])
+	check_near(Tuning.f(&"drum/ratchet", 0.0), 0.0, "control: no «Храповик» yet")
+	check_near(Tuning.f(&"drum/q_misfire_cost", 0.0), Q_MISFIRE_COST, "§8яу.16 drum/q_misfire_cost 0.5")
+	await _bought(&"ratchet")
+	check_near(Tuning.f(&"drum/ratchet", 0.0), 1.0, "§8яу.16 «Храповик» bought: on (drum/ratchet 1)")
+	check(not _buy(&"ratchet"), "§8яу.16 «Храповик» has one step, no second")
 	var charges := Tuning.f(&"player/dash_charges", 0.0)
 	await _bought(&"dash_charge")
 	check_near(Tuning.f(&"player/dash_charges", 0.0) - charges, 1.0, "§8л «Второй заряд рывка»: +1")
@@ -720,7 +720,9 @@ func test_the_engineer_s_steps() -> bool:
 	check(bool(director.call(&"in_basement")), "control: in the shelter")
 	_perks().call(LAY)
 	await physics_frames(2)
-	check_near(await _shelter_walk(), SHELTER_WALK, "§8л «Привод» 3 laid: in the shelter the walk as it was, 1.75 m/s", 0.1)
+	# «Привод» leaves the shelter's walk as it is - the knob's (1.75, 2.6 since §8яд.6).
+	var shelter_walk := Tuning.f(&"hero/shelter_speed", SHELTER_WALK)
+	check_near(await _shelter_walk(), shelter_walk, "§8л «Привод» 3 laid: in the shelter the walk as it was, %.2f m/s (hero/shelter_speed)" % shelter_walk, 0.1)
 	await finish()
 	_gone()
 	return true
@@ -817,10 +819,6 @@ func _press_row(id: StringName) -> void:
 ## a step bought by Enter as a player would, for its price; short of scrap «мало лома»;
 ## all bought «всё куплено»; Esc closes it and the talk goes on; no one-run buys.
 func test_the_three_sell_on_their_screens() -> bool:
-	if not awaits_in(SCREEN_PATH, SCREEN, "rules 8l.5: the screens of the three (game-developer2's PerkShopScreen)"):
-		return true
-	if not awaits_in(PERKS_PATH, DATA, "rules 8l.5: the screens' data (game-developer's MetaPerks)"):
-		return true
 	_fresh(150)
 	await start_main(17080, SHELTER)
 	await physics_frames(10)
@@ -851,7 +849,7 @@ func test_the_three_sell_on_their_screens() -> bool:
 		for id: StringName in rows[who]:
 			var info := _row(id)
 			check(String(info.get("title", "")) != "" and String(info.get("line", "")) != "", "§8л.5 «%s»: a title and the next step's line: %s" % [id, info])
-			check_eq(int(info.get("steps", -1)), 5 if id == &"notebook" else (PRICES[id] as Array).size(), "§8л.5 «%s» its steps" % id)
+			check_eq(int(info.get("steps", -1)), 5 if id == &"notebook" else _prices(id).size(), "§8л.5 «%s» its steps" % id)
 			check_eq(int(info.get("price", -1)), int(PRICES[id][0]), "§8л.5 «%s» the first step's price" % id)
 			if TIER_2.has(id):
 				check_eq(String(info.get("state_text", "")), "откроется после победы над Трёхликой", "§8л.3 «%s» locked till the first win" % id)
@@ -939,8 +937,6 @@ func _talking_ended() -> bool:
 ## 4 (meta/perks 1, the default): no screen «Перед подъёмом», the old lines of the one-run
 ## buys gone. meta/perks 0: as before 8л - the old line at the engineer's.
 func test_no_one_run_buys() -> bool:
-	if not awaits_in(SCREEN_PATH, SCREEN, "rules 8l.4: no one-run buys (game-developer2's PerkShopScreen)"):
-		return true
 	_fresh(200)
 	await start_main(17090, SHELTER.merged({&"meta/shop": 1.0}, true))
 	await physics_frames(10)
@@ -968,3 +964,17 @@ func test_no_one_run_buys() -> bool:
 	await finish()
 	_gone()
 	return true
+
+
+## Rules 8yao (task 34): its new chambers in a list once the game has them (its module rows or its augments'
+## actives) - «Четвёртое измерение» comes in its own commit; the older ones always.
+const TASK_34: Array[StringName] = [&"decoy", &"slowtime", &"thorns"]
+
+
+static func _have(ids: Array[StringName]) -> Array[StringName]:
+	var known: Array = ModuleDb.ids() + Array(ModuleDb.AUGMENT_ACTIVES)
+	var out: Array[StringName] = []
+	for id in ids:
+		if not TASK_34.has(id) or known.has(id):
+			out.append(id)
+	return out

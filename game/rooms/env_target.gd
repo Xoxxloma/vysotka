@@ -2,19 +2,21 @@
 ## all but the chute hatch (EnvTargets builds that as a pit). An enemy thrown
 ## into one, or knocked into one faster than `shaft/min_speed`, sets it off:
 ## - a switchboard on a wall: the enemy is out (a shock), the enemies within
-##   `env/panel_stun_radius` are stunned `env/panel_stun`, and the player within
-##   `env/panel_hero_reach` takes `env/panel_hero_damage`; then it rests
+##   `env/panel_stun_radius` are stunned `env/panel_stun`, and the hero's decoy
+##   within `env/panel_hero_reach` takes `env/panel_hero_damage`; then it rests
 ##   `env/recharge`;
 ## - a steam pipe on a wall: the enemy takes `env/pipe_damage` and is stunned
 ##   `env/pipe_stun`; then it rests `env/recharge`. Besides, every
 ##   `env/pipe_period` it hisses `env/pipe_hiss` (a red strip on the floor) and
 ##   blows a jet of steam `env/pipe_jet_length` along the floor for
-##   `env/pipe_jet_sec`, `env/pipe_jet_damage` every JET_TICK to everyone in it,
-##   the player too;
+##   `env/pipe_jet_sec`, `env/pipe_jet_damage` every JET_TICK to everyone in it;
 ## - a barrel standing on the floor: it explodes, `env/barrel_damage` and a push
 ##   of `env/barrel_knockback` away from it to everyone within
-##   `env/barrel_radius`, the player too; it is gone.
-## Never the brute (rules §2.17). Harmless to walk past, in nobody's way.
+##   `env/barrel_radius`; it is gone.
+## Never the brute (rules §2.17). Harmless to walk past, in nobody's way. Task 44
+## (§2.17, the author: «убрать урон от окружения по ГГ»): none of them hurts the
+## hero - the barrel's blast pushes him away as ever (no hit: no i-frames, no
+## flash, no casing spent); a fall (§2.13) is no hazard of these.
 ##
 ## It reads as the shaft does (§2.19): the shaft's white and black edge round
 ## it, and an idle effect while it works — the panel sparks, the pipe steams,
@@ -32,6 +34,8 @@ const KIND_HATCH := &"hatch"
 const KIND_BARREL := &"barrel"
 ## The gallery's edge and its pits (RoomLayout.drops): a fall, the brute's too.
 const KIND_EDGE := &"edge"
+## Rules §8с.5 (task 21): the workshops' press (MachinePress, its own node).
+const KIND_PRESS := &"press"
 ## The tag of a hit a hazard deals, by the hazard.
 const TAGS: Dictionary[StringName, StringName] = {
 	KIND_PANEL: &"env_panel",
@@ -39,6 +43,7 @@ const TAGS: Dictionary[StringName, StringName] = {
 	KIND_HATCH: &"env_hatch",
 	KIND_BARREL: &"env_barrel",
 	KIND_EDGE: &"env_edge",
+	KIND_PRESS: &"env_press",
 }
 ## A body this near its place (beyond its radius) touches it.
 const REACH := 0.7
@@ -67,6 +72,8 @@ const PUFF_SEC := 1.4
 const PUFF_RISE := 1.2
 const BURST_SEC := 0.35
 const MAX_VICTIMS := 32
+## Task 51.6: how a barrel's blast looks and what it leaves (barrel_blast.gd).
+const BLAST := preload("res://rooms/barrel_blast.gd")
 
 var kind: StringName = KIND_PANEL
 ## The model it wears instead of its kind's own (the kitchen's gas cylinder); "": its kind's.
@@ -128,9 +135,13 @@ func _ready() -> void:
 	# The pipes of a room do not all blow at once.
 	_jet_clock = _rng.randf_range(0.0, tuned(&"env/pipe_period"))
 	_build()
+	if kind == KIND_BARREL:
+		# Engineering §7: its blast's materials made as the room is built, not in the fight.
+		BLAST.warm(self)
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	_clock += delta
 	if _burst_left > 0.0:
 		_burst_left -= delta
@@ -170,6 +181,7 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _spent_left > 0.0:
 		_spent_left = maxf(_spent_left - delta, 0.0)
 	if kind == KIND_PIPE:
@@ -184,11 +196,6 @@ func is_ready() -> bool:
 ## Seconds it stays spent.
 func spent_left() -> float:
 	return _spent_left
-
-
-## True while its idle effect shows: it works.
-func is_live() -> bool:
-	return is_ready()
 
 
 ## Task 5 (rules §2а): a hazard breaks as a cover does - `break/cover_hits`
@@ -250,11 +257,6 @@ func is_jetting() -> bool:
 	return kind == KIND_PIPE and _jet_clock >= hiss and _jet_clock < hiss + tuned(&"env/pipe_jet_sec")
 
 
-## Seconds of the pipe's period gone: 0 starts the hiss.
-func jet_clock() -> float:
-	return _jet_clock
-
-
 ## Sets the pipe's period clock (tests).
 func set_jet_clock(seconds: float) -> void:
 	_jet_clock = seconds
@@ -283,8 +285,10 @@ func take(enemy: Enemy, blame_kind: StringName, blame_source: Node) -> bool:
 		return false
 	# Its flight ends here: what the hazard does comes instead of the landing.
 	enemy.end_flight()
-	_burst_left = BURST_SEC
-	_burst.visible = true
+	if kind != KIND_BARREL:
+		# A barrel's blast is its own look (BLAST), no puff.
+		_burst_left = BURST_SEC
+		_burst.visible = true
 	Events.env_took.emit(enemy, kind)
 	match kind:
 		KIND_PANEL:
@@ -306,6 +310,7 @@ func take(enemy: Enemy, blame_kind: StringName, blame_source: Node) -> bool:
 
 ## The shock round the panel: neighbours stunned, the player right by it hurt.
 func _shock(taken: Enemy) -> void:
+	Events.sfx.emit(&"panel_shock", global_position)  # Task 47.7b, No. 59.
 	var here := Vector2(global_position.x, global_position.z)
 	var radius := tuned(&"env/panel_stun_radius")
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
@@ -315,21 +320,33 @@ func _shock(taken: Enemy) -> void:
 		if Vector2(other.global_position.x, other.global_position.z).distance_to(here) <= radius:
 			other.stun(tuned(&"env/panel_stun"))
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX, tuned(&"env/panel_hero_reach")):
-		box.take_hit(HitInfo.make(tuned(&"env/panel_hero_damage"), HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAGS[kind]))
+		if not box.get_parent() is Player:
+			box.take_hit(HitInfo.make(tuned(&"env/panel_hero_damage"), HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAGS[kind]))
 
 
 ## The barrel blows: everyone within reach hurt and pushed away; it is gone.
 func _explode(blame_kind: StringName, blame_source: Node) -> void:
+	Events.sfx.emit(&"barrel_blast", global_position)  # Task 47.7b, No. 62.
 	_gone = true
 	_body.visible = false
 	if _edge != null:
 		_edge.visible = false
+	# Task 51.6 (the author: «после взрыва красная точка над ним остаётся»): nothing
+	# of it stays in the air - its fuse's glow out now, the red beacon that stood on
+	# it (NeonLook's, the room's look's own node) gone with it; then its blast.
+	for spark in _sparks:
+		spark.visible = false
+	NeonLook.drop_beacons(self, global_position)
+	BLAST.play(self, tuned(&"env/barrel_radius"), _size)
 	var here := global_position
 	var radius := tuned(&"env/barrel_radius")
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX, radius):
 		var owner := box.get_parent() as Node3D
 		var away := Enemy.flat(owner.global_position - here)
 		var direction := away.normalized() if away.length_squared() > 0.0001 else Vector3.FORWARD
+		if owner is Player:
+			(owner as Player).apply_knockback(direction * tuned(&"env/barrel_knockback"))
+			continue
 		var hero := owner is not Enemy
 		box.take_hit(HitInfo.make(
 			tuned(&"env/barrel_damage"), HitInfo.KIND_AREA if hero else blame_kind, null if hero else blame_source,
@@ -345,6 +362,9 @@ func _tick_jet(delta: float) -> void:
 	if _jet_clock >= period:
 		_jet_clock -= period
 		_jet_next = hiss
+		Events.sfx.emit(&"pipe_hiss", global_position)  # Task 47.7b, No. 60: the warning.
+	if _jet_clock >= hiss and _jet_clock - delta < hiss:
+		Events.sfx.emit(&"pipe_jet", global_position)  # No. 61: the jet.
 	if _jet_clock < hiss:
 		_jet_next = hiss
 	while _jet_next <= _jet_clock + 0.00001 and _jet_next < hiss + jet - 0.00001:
@@ -386,7 +406,7 @@ func _blow() -> void:
 	var length := tuned(&"env/pipe_jet_length")
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX, length + 1.0):
 		var owner := box.get_parent() as Node3D
-		if owner is Enemy and not (owner as Enemy).is_active():
+		if owner is Player or (owner is Enemy and not (owner as Enemy).is_active()):
 			continue
 		var offset := Enemy.flat(owner.global_position) - start
 		var ahead := offset.dot(along)

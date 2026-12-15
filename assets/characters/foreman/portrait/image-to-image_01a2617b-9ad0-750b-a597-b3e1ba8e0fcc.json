@@ -1,0 +1,16 @@
+{
+  "id": "01a2617b-9ad0-750b-a597-b3e1ba8e0fcc",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the character: keep this exact character design unchanged - face, hair, clothes, implants and colors. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. The character is a shock-worker foreman with his gear-shaped medal. Expression: proud, hearty, chin up. Make a portrait: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Lighting: cold dim light from a bare fluorescent tube above, cool grey-blue tones, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931822840,
+  "started_at": 1796931822904,
+  "finished_at": 1796931841084,
+  "expires_at": 1797191041084,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617b-9ad0-750b-a597-b3e1ba8e0fcc_0.png?Expires=1797191041&Signature=dGju1XiSTQz2LAVop-PZwdMZpm92veCr1R7O~ZPmZKt6gDhcBOkt70x8y7nX3aDoL9e5r2pP00Vdo1CNMuwSjr7aZAq-4WSdOmJyLwnclQWljD33hv4t~V1ZMj-1Dc1pdgqJlNP8FCTxv3lGhxU5S5etSTnOksLDtgfd9x5XyMOhqm4B0iIEpn6zYSTV7Wj~zGfE2YJLtUnfTL12Sq4vDRMuFqwutLEEqAxuivUzKnvmEZn4BTxD7Y-xK5r6LLLtidbOL8qy~EdtV7D8ckg17T7RnwgP-qwAIMRdHZ5SqwuLCQO82yAV5njG2UnWijX~NsM332Mf7IkfHRQVRy~qOA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

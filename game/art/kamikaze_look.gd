@@ -11,6 +11,14 @@
 ## sagging as the healer's hose; the bomb's red lights blink, fast once it is
 ## lit. No death of its own: it blows.
 ## (game-developer2's draft, the clips and the shake, taken on.)
+##
+## Task 33.12a (rules §8ян.11, the author's pick of the critic's frames: «свечение +
+## взрыв, без писка»): lit, the bomb swells into a red-orange ball of light,
+## GLOW_ACROSS m across as the fuse burns, beating PULSE times a second
+## (ModuleEffects._pulse's beat of «Синтез»'s core), brighter to the blast, its
+## warm light on the floor within the ring; sparks spit off it, faster to the
+## blast. A hit's flinch short (HIT_SEC + HIT_HOLD 0.15 s): it does not stand
+## stunned by a punch.
 class_name KamikazeLook
 extends CharacterVisual
 
@@ -27,10 +35,12 @@ const CLIPS: Dictionary[String, String] = {
 const WALK := "kamikaze/walk"
 const RUN := "kamikaze/run"
 const HURT := "kamikaze/hurt"
-## hurt_body: the blow taken by HURT_BY; a hit plays that much in HIT_SEC, held HIT_HOLD.
+## hurt_body: the blow taken by HURT_BY; a hit plays HIT_BY of it in HIT_SEC, held
+## HIT_HOLD (33.12a: a flinch, 0.15 s in all).
 const HURT_BY := 0.45
-const HIT_SEC := 0.3
-const HIT_HOLD := 0.15
+const HIT_BY := 0.225
+const HIT_SEC := 0.1
+const HIT_HOLD := 0.05
 const STUN_SEC := 0.35
 const THROWN_SEC := 0.45
 ## Lit, its shake: this far each way at the light, this far as it blows.
@@ -69,6 +79,19 @@ const LIGHT_RADIUS := 0.022
 const LIGHT_COLOR := Color(2.6, 0.18, 0.1)
 const BLINK_CALM := 1.1
 const BLINK_LIT := 0.16
+## 33.12a: the bomb's glow lit - across (m) and its beat's swell, its beats a second,
+## its colour's strength, from the light to the blast; its warm light's energy and
+## reach (m); its sparks' pace.
+const GLOW_ACROSS := Vector2(0.28, 0.68)
+const GLOW_BEAT := 0.25
+const PULSE := Vector2(4.0, 12.0)
+const GLOW_COLOR := Color(2.6, 0.5, 0.1)
+const GLOW_BRIGHT := Vector2(0.8, 1.8)
+const GLOW_LIGHT := Color(1.0, 0.35, 0.12)
+const LIGHT_ENERGY := Vector2(1.5, 7.0)
+const LIGHT_REACH := Vector2(1.5, 3.5)
+const SPARK_COLOR := Color(3.0, 1.4, 0.3)
+const SPARK_PACE := Vector2(1.0, 2.2)
 
 var mode: Mode = Mode.MOVE
 var detonator: Node3D
@@ -79,6 +102,16 @@ var _wire_mesh: ImmediateMesh
 var _bones: Dictionary[String, int] = {}
 var _shake := RandomNumberGenerator.new()
 var _blink_t: float = 0.0
+## 33.12a: the glow, its light, its sparks; the beat's phase (in beats).
+var glow: MeshInstance3D
+var glow_light: OmniLight3D
+var sparks: CPUParticles3D
+var _glow_t: float = 0.0
+
+
+## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): Its clips (model's scene|clip -> Animation) made once a model
+## a process - every spawn retargeted them from the FBX again (its frame's cost).
+static var _kept_clips: Dictionary = {}
 
 
 func _take_model(scene: Node3D) -> void:
@@ -93,14 +126,18 @@ func _take_model(scene: Node3D) -> void:
 	var library := AnimationLibrary.new()
 	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
 	for clip_name: String in CLIPS:
-		var path := CLIPS[clip_name]
-		if not ResourceLoader.exists(path):
-			push_warning("art: the kamikaze has no %s (%s)" % [clip_name, path])
-			continue
-		var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
+		var key := "%s|%s" % [scene.scene_file_path, clip_name]
+		var clip: Animation = _kept_clips.get(key)
 		if clip == null:
-			continue
-		clip.loop_mode = Animation.LOOP_LINEAR if clip_name != "hurt" else Animation.LOOP_NONE
+			var path := CLIPS[clip_name]
+			if not ResourceLoader.exists(path):
+				push_warning("art: the kamikaze has no %s (%s)" % [clip_name, path])
+				continue
+			clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
+			if clip == null:
+				continue
+			clip.loop_mode = Animation.LOOP_LINEAR if clip_name != "hurt" else Animation.LOOP_NONE
+			_kept_clips[key] = clip
 		library.add_animation(clip_name, clip)
 	animation_player.add_animation_library(LIBRARY, library)
 	if animation_player.has_animation(WALK):
@@ -125,6 +162,7 @@ func _take_model(scene: Node3D) -> void:
 	_build_detonator()
 	_build_wire()
 	_build_lights()
+	_build_glow()
 	_place_props()
 
 
@@ -144,6 +182,7 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	_tremble()
 	_blink(delta)
+	_glow(delta)
 
 
 func _drive(delta: float) -> void:
@@ -191,7 +230,7 @@ func _enter() -> void:
 func flash() -> void:
 	super.flash()
 	if has_model() and (mode == Mode.MOVE or mode == Mode.LIT):
-		play_action(HURT, HIT_SEC, 0.0, HURT_BY, HIT_HOLD)
+		play_action(HURT, HIT_SEC, 0.0, HIT_BY, HIT_HOLD)
 
 
 ## Lit, the model shakes on the spot, harder as the fuse runs out.
@@ -380,6 +419,94 @@ func _blink(delta: float) -> void:
 	var period := BLINK_LIT if mode == Mode.LIT else BLINK_CALM
 	for i in lights.size():
 		lights[i].visible = fposmod(_blink_t + period * i / 3.0, period) < period * 0.5
+
+
+## 33.12a: the glow (a ball 1 m across, scaled), its light and sparks - hidden till lit.
+func _build_glow() -> void:
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	glow = MeshInstance3D.new()
+	glow.name = "BombGlow"
+	glow.mesh = ball
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = GLOW_COLOR
+	glow.material_override = material
+	glow.top_level = true
+	glow.layers = 1 << (CHARACTER_LAYER - 1)
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.visible = false
+	add_child(glow)
+	glow_light = OmniLight3D.new()
+	glow_light.name = "BombGlowLight"
+	glow_light.top_level = true
+	glow_light.light_color = GLOW_LIGHT
+	glow_light.shadow_enabled = false
+	glow_light.visible = false
+	add_child(glow_light)
+	sparks = CPUParticles3D.new()
+	sparks.name = "BombSparks"
+	sparks.top_level = true
+	sparks.local_coords = false
+	sparks.emitting = false
+	sparks.amount = 48
+	sparks.lifetime = 0.35
+	sparks.direction = Vector3.UP
+	sparks.spread = 75.0
+	sparks.initial_velocity_min = 2.0
+	sparks.initial_velocity_max = 4.5
+	sparks.gravity = Vector3(0.0, -9.8, 0.0)
+	var dot := SphereMesh.new()
+	dot.radius = 0.025
+	dot.height = 0.05
+	dot.radial_segments = 6
+	dot.rings = 3
+	var hot := StandardMaterial3D.new()
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot.albedo_color = SPARK_COLOR
+	dot.material = hot
+	sparks.mesh = dot
+	sparks.layers = 1 << (CHARACTER_LAYER - 1)
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sparks)
+
+
+## The share of its fuse burnt (0 as it is lit, 1 at the blast); -1 not lit.
+func burnt() -> float:
+	var kamikaze := host as Kamikaze
+	if kamikaze == null or not kamikaze.is_lit():
+		return -1.0
+	return clampf(1.0 - kamikaze.fuse_left() / maxf(kamikaze.tune(&"kamikaze/fuse"), 0.001), 0.0, 1.0)
+
+
+## 33.12a: lit, the glow swells and beats faster, its light grows over the floor,
+## the sparks spit faster - each by the share of the fuse burnt.
+func _glow(delta: float) -> void:
+	if glow == null:
+		return
+	var due := burnt()
+	var lit := due >= 0.0
+	glow.visible = lit
+	glow_light.visible = lit
+	sparks.emitting = lit
+	if not lit:
+		_glow_t = 0.0
+		return
+	_glow_t += delta * lerpf(PULSE.x, PULSE.y, due)
+	var beat := 0.5 + 0.5 * sin(_glow_t * TAU)
+	var bomb := bomb_at()
+	var front := model.global_basis.z.normalized() if model != null else Vector3.BACK
+	if not bomb.is_finite():
+		bomb = global_position + Vector3.UP
+	glow.global_position = bomb + front * 0.05
+	glow_light.global_position = bomb + Vector3.UP * 0.4 + front * 0.4
+	sparks.global_position = bomb + front * 0.12 + Vector3.UP * 0.1
+	glow.scale = Vector3.ONE * lerpf(GLOW_ACROSS.x, GLOW_ACROSS.y, due) * (1.0 + GLOW_BEAT * beat)
+	(glow.material_override as StandardMaterial3D).albedo_color = GLOW_COLOR * lerpf(GLOW_BRIGHT.x, GLOW_BRIGHT.y, due) * (0.6 + 0.4 * beat)
+	glow_light.light_energy = lerpf(LIGHT_ENERGY.x, LIGHT_ENERGY.y, due) * (0.6 + 0.4 * beat)
+	glow_light.omni_range = lerpf(LIGHT_REACH.x, LIGHT_REACH.y, due)
+	sparks.speed_scale = lerpf(SPARK_PACE.x, SPARK_PACE.y, due)
 
 
 ## Blinking now: every this many seconds (the test's).

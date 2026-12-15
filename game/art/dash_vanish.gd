@@ -167,8 +167,9 @@ func begin(duration: float) -> void:
 	_line.visible = true
 	_noise_material.set_shader_parameter(&"seed", randf() * 100.0)
 	_start_noise(false)
-	if look.spot != null:
-		look.spot.visible = false
+	var mark := _floor_mark()
+	if mark != null:
+		mark.visible = false
 	_show_arrow(false)
 	_leave_ghosts()
 	_draw_line(1.0)
@@ -185,8 +186,9 @@ func finish() -> void:
 	_line_left = LINE_FADE_SEC
 	if look != null and look.has_model():
 		look.model.visible = true
-		if look.spot != null:
-			look.spot.visible = true
+		var mark := _floor_mark()
+		if mark != null:
+			mark.visible = true
 	_show_arrow(true)
 	_start_noise(true)
 	_flash.global_position = _here() + Vector3.UP * FLASH_Y
@@ -219,6 +221,14 @@ func _show_arrow(shown: bool) -> void:
 	var arrow := look.host.get_node_or_null(ARROW) as Node3D if look != null and look.host != null else null
 	if arrow != null:
 		arrow.visible = shown
+
+
+## The mark under him the dash hides and gives back: the hero's ring (§8яд.5г,
+## the soft spot hidden for good), else the look's spot.
+func _floor_mark() -> Node3D:
+	if look is HeroLook and (look as HeroLook).ring() != null:
+		return (look as HeroLook).ring()
+	return look.spot
 
 
 ## Where the look stands now on the floor (the drawn place, interpolated).

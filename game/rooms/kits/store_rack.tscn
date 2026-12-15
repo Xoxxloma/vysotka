@@ -1,0 +1,321 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="StoreRack" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3, 1)
+break_class = &"cover"
+spill = "debris"
+spill_size = 2
+theme = &"store"
+size_class = &"medium"
+cover = true
+
+[node name="RackUp0_-0.37_-0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.37, 0, -0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackUp0_-0.37_0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.37, 0, 0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackUp0_0.37_-0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.63, 0, -0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackUp0_0.37_0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.63, 0, 0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackDeck0_0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1, 0.04, 0)
+prop = ""
+size = Vector3(0.8, 0.04, 0.6)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackDeck0_1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1, 0.95, 0)
+prop = ""
+size = Vector3(0.8, 0.04, 0.6)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackDeck0_2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1, 1.85, 0)
+prop = ""
+size = Vector3(0.8, 0.04, 0.6)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackBack0_0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1, 0.08, -0.31)
+rotation_degrees = Vector3(0.0, 180, 0.0)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackFront0_0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1, 0.08, 0.31)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackBack0_1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1, 0.99, -0.31)
+rotation_degrees = Vector3(0.0, 180, 0.0)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackFront0_1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1, 0.99, 0.31)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackLow0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1, 0.08, 0)
+prop = "crate_scrap"
+size = Vector3(0.6, 0.42, 0.42)
+chance = 0.7
+
+[node name="RackTop0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1, 1.89, 0)
+prop = "cardboard_stack"
+size = Vector3(0.6, 0.5, 0.45)
+chance = 0.6
+
+[node name="RackUp1_-0.37_-0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.37, 0, -0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackUp1_-0.37_0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.37, 0, 0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackUp1_0.37_-0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.37, 0, -0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackUp1_0.37_0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.37, 0, 0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackDeck1_0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.04, 0)
+prop = ""
+size = Vector3(0.8, 0.04, 0.6)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackDeck1_1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.95, 0)
+prop = ""
+size = Vector3(0.8, 0.04, 0.6)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackDeck1_2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 1.85, 0)
+prop = ""
+size = Vector3(0.8, 0.04, 0.6)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackBack1_0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.08, -0.31)
+rotation_degrees = Vector3(0.0, 180, 0.0)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackFront1_0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.08, 0.31)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackBack1_1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.99, -0.31)
+rotation_degrees = Vector3(0.0, 180, 0.0)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackFront1_1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.99, 0.31)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackLow1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.08, 0)
+prop = "crate_scrap"
+size = Vector3(0.6, 0.42, 0.42)
+chance = 0.7
+
+[node name="RackTop1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 1.89, 0)
+prop = "cardboard_stack"
+size = Vector3(0.6, 0.5, 0.45)
+chance = 0.6
+
+[node name="RackUp2_-0.37_-0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.63, 0, -0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackUp2_-0.37_0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.63, 0, 0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackUp2_0.37_-0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.37, 0, -0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackUp2_0.37_0.27" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.37, 0, 0.27)
+prop = ""
+size = Vector3(0.05, 1.9, 0.05)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackDeck2_0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1, 0.04, 0)
+prop = ""
+size = Vector3(0.8, 0.04, 0.6)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackDeck2_1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1, 0.95, 0)
+prop = ""
+size = Vector3(0.8, 0.04, 0.6)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackDeck2_2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1, 1.85, 0)
+prop = ""
+size = Vector3(0.8, 0.04, 0.6)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="RackBack2_0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1, 0.08, -0.31)
+rotation_degrees = Vector3(0.0, 180, 0.0)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackFront2_0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1, 0.08, 0.31)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackBack2_1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1, 0.99, -0.31)
+rotation_degrees = Vector3(0.0, 180, 0.0)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackFront2_1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1, 0.99, 0.31)
+prop = "wall_shelf"
+size = Vector3(0.74, 0.84, 0.02)
+flat = true
+
+[node name="RackLow2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1, 0.08, 0)
+prop = "crate_scrap"
+size = Vector3(0.6, 0.42, 0.42)
+chance = 0.7
+
+[node name="RackTop2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1, 1.89, 0)
+prop = "cardboard_stack"
+size = Vector3(0.6, 0.5, 0.45)
+chance = 0.6
+
+[node name="CrateEnd" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.15, 0, 0.25)
+prop = "crate_scrap"
+size = Vector3(0.62, 0.45, 0.45)
+chance = 0.6

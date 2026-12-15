@@ -16,6 +16,10 @@
 ## - The night cold and dark: the blocks round the yard, a few windows lit, a
 ##   street lamp. No signal of the house (no board, eye, poster, hologram) and no
 ##   red at all.
+## - §8х.10 (task 21): the car's headlights on (Headlights.pair), the shape of
+##   the roof's light.
+## The sets of the breakthroughs 2-4 (BreakthroughScenes) are built on it: their
+## own _build(), _environment(), `focus` and steps().
 class_name BeforeTheJob
 extends Node3D
 
@@ -27,6 +31,9 @@ const VAN_PROP := "van_half"
 const VAN_SIZE := Vector3(3.244, 1.727, 1.901) * 1.5
 const VAN_SINK := 0.45
 const ROOF_CUT := 1.45
+## Its headlights over the yard's ground and apart (§8х.10).
+const HEADLIGHT_Y := 0.45
+const HEADLIGHTS_APART := 2.0
 ## Where the yard is laid, far from the rooms.
 const AT := Vector3(0.0, 0.0, 400.0)
 ## The camera: from high and far to near (seconds), the game's 55 degrees.
@@ -43,13 +50,19 @@ const NIGHT := Color(0.02, 0.025, 0.04)
 const WARM := Color(1.0, 0.72, 0.42)
 const COLD := Color(0.62, 0.74, 1.0)
 const TEAL := Color(0.2, 0.95, 0.9)
-## The cabin's lamp (warm, dim: their shadows, forms and faces read) and the
-## figures' own toon key here (toon.gdshader key_energy, lit_gain - the shelter's
-## figures are lit no brighter); the cabin's walls darker than their picture.
+## The cabin's lamp (warm, dim: their shadows, forms and faces read); the
+## cabin's walls darker than their picture.
 const CABIN_LAMP := 0.35
-const FIGURE_KEY := 0.45
-const FIGURE_GAIN := 0.95
 const WALLS := 0.55
+## §8х (the lead: in the sets the three read bleached, not their shelter's
+## look): each of the three lit as in the shelter - their key the figures' own
+## (light/figure_key) and their lamp's glow on the figures alone (AllyLamp's
+## "Glow": incandescent, RoomLook.FIGURES_ONLY), over them and a little ahead.
+const FIGURE_GLOW := 1.8
+const FIGURE_GLOW_REACH := 2.6
+const INCANDESCENT := Color(1.0, 0.68, 0.35)
+const GLOW_UP := 1.7
+const GLOW_AHEAD := 0.5
 ## The figures in the car (the car's space, x to its nose): [who, at, yaw (deg,
 ## their +Z), work clip files].
 const CREW: Array = [
@@ -85,26 +98,55 @@ void fragment() {
 """
 
 static var _cut_shader: Shader
+static var _band_glow: StandardMaterial3D
+## The band on the forearm: this far along the bone from its joint.
+const BAND_AT := Vector3(0.0, 0.18, 0.0)
+## The bands and the bones they follow: [band, skeleton, bone].
+var _bands: Array = []
+## The fallen heads (_slump): who -> its Slump.
+var _slumps: Dictionary = {}
 
 var camera: Camera3D
 var van: Node3D
 var actors: Dictionary[StringName, Node] = {}
+## What the camera looks at, from the set's middle (AT).
+var focus: Vector3 = Vector3(0.0, 0.6, 0.0)
+## The car's headlights (null without the car).
+var headlights: Node3D
 
 
 func _ready() -> void:
-	name = "BeforeTheJob"
+	name = scene_name()
 	position = AT
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_build_yard()
-	_build_van()
-	_build_crew()
-	_dim_figures.call_deferred()
+	_build()
 	camera = Camera3D.new()
 	camera.name = "SceneCamera"
 	camera.fov = 38.0
-	camera.environment = _night()
+	camera.environment = _environment()
 	add_child(camera)
-	camera.global_transform = _camera_at(CAMERA_FROM)
+	camera.global_transform = _camera_at(camera_start())
+
+
+## How far the camera starts from the focus (m).
+func camera_start() -> float:
+	return CAMERA_FROM
+
+
+## The node's name (its class's).
+func scene_name() -> String:
+	return "BeforeTheJob"
+
+
+## The set: the yard, the car with the crew in it.
+func _build() -> void:
+	_build_yard()
+	_build_van()
+	_build_crew()
+
+
+func _environment() -> Environment:
+	return _night()
 
 
 ## The scene's steps (Cutscene): the screen breaking up, from dark down to the
@@ -114,7 +156,7 @@ func steps() -> Array[Dictionary]:
 	return [
 		{"kind": &"glitch", "sec": GLITCH_SEC},
 		{"kind": &"fade", "to": 0.0, "sec": FADE_IN_SEC},
-		{"kind": &"camera", "at": near.origin, "look": global_position + Vector3(0.0, 0.6, 0.0), "sec": MOVE_SEC},
+		{"kind": &"camera", "at": near.origin, "look": AT + focus, "sec": MOVE_SEC},
 		{"kind": &"wait", "sec": HOLD_SEC},
 		{"kind": &"fade", "to": 1.0, "sec": FADE_OUT_SEC},
 	] as Array[Dictionary]
@@ -125,9 +167,17 @@ static func seconds() -> float:
 	return GLITCH_SEC + FADE_IN_SEC + MOVE_SEC + HOLD_SEC + FADE_OUT_SEC
 
 
+## The length of `scene_steps` (their "sec"; a glitch its noise's).
+static func length_of(scene_steps: Array[Dictionary]) -> float:
+	var total := 0.0
+	for step in scene_steps:
+		total += GLITCH_SEC if StringName(step.get("kind", &"")) == &"glitch" else float(step.get("sec", 0.0))
+	return total
+
+
 func _camera_at(distance: float) -> Transform3D:
 	var pitch := deg_to_rad(CAMERA_PITCH_DEG)
-	var look := AT + Vector3(0.0, 0.6, 0.0)
+	var look := AT + focus
 	var eye := look + Vector3(0.0, sin(pitch), cos(pitch)) * distance
 	return Transform3D(Basis.looking_at(look - eye, Vector3.UP), eye)
 
@@ -196,6 +246,8 @@ func _build_yard() -> void:
 	street.spot_range = 12.0
 	street.spot_angle = 50.0
 	street.shadow_enabled = true
+	# As every plain lamp of the rooms: no figure (the three warm by their glows).
+	street.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	street.position = Vector3(-4.3, 4.9, -3.0)
 	street.rotation.x = -PI * 0.5
 	add_child(street)
@@ -267,6 +319,9 @@ func _build_van() -> void:
 	lamp.omni_range = 3.4
 	lamp.position = Vector3(0.2, 2.1, 0.0)
 	add_child(lamp)
+	# §8х.10: its headlights on, to its nose (-x) over the yard.
+	headlights = Headlights.pair(Vector3(-VAN_SIZE.x * 0.5 - 0.03, HEADLIGHT_Y, 0.0), Vector3.LEFT, HEADLIGHTS_APART)
+	add_child(headlights)
 
 
 ## The three of the shelter and the hero, seated (the engineer standing).
@@ -284,6 +339,7 @@ func _build_crew() -> void:
 		figure.work_prop = ""
 		add_child(figure)
 		actors[StringName(row[0])] = figure
+		_glow(figure)
 	var hero := AllyFigure.new()
 	hero.name = "Hero"
 	hero.who = &"hero"
@@ -294,67 +350,208 @@ func _build_crew() -> void:
 	hero.position = HERO_AT
 	add_child(hero)
 	actors[&"hero"] = hero
-	_add_bracelet(hero)
+	_add_bracelet(hero, true)
 
 
-## The figures' own toon key down (FIGURE_KEY): in the dim cabin they read by
-## their shadows, not as white shapes. Their materials their own copies.
-func _dim_figures() -> void:
+## One of the three's lamp's glow, as in the shelter (AllyLamp's "Glow"): on the
+## figures alone, over `figure` and a little ahead of it (its child: it goes
+## where the figure goes - «Дело»'s lean).
+func _glow(figure: Node3D) -> void:
+	var glow := OmniLight3D.new()
+	glow.name = "FigureGlow"
+	glow.light_color = INCANDESCENT
+	glow.light_energy = FIGURE_GLOW
+	glow.omni_range = FIGURE_GLOW_REACH
+	glow.light_specular = 0.0
+	glow.light_cull_mask = RoomLook.FIGURES_ONLY
+	glow.position = Vector3(0.0, GLOW_UP, GLOW_AHEAD)
+	figure.add_child(glow)
+
+
+## His drum on the arm, a bracelet glowing turquoise (his colour); `arm_out`:
+## the arm held out to the engineer (this scene's).
+func _add_bracelet(hero: AllyFigure, arm_out: bool = false) -> void:
 	await get_tree().process_frame
-	for actor: Node in actors.values():
-		for mesh: MeshInstance3D in actor.find_children("*", "MeshInstance3D", true, false):
-			if mesh.mesh == null:
-				continue
-			var whole := mesh.material_override as ShaderMaterial
-			if whole != null and whole.shader == ArtToon.TOON_SHADER:
-				mesh.material_override = _dimmed(whole)
-				continue
-			for surface in mesh.mesh.get_surface_count():
-				var toon := mesh.get_active_material(surface) as ShaderMaterial
-				if toon == null or toon.shader != ArtToon.TOON_SHADER:
-					continue
-				mesh.set_surface_override_material(surface, _dimmed(toon))
-
-
-static func _dimmed(toon: ShaderMaterial) -> ShaderMaterial:
-	var own := toon.duplicate() as ShaderMaterial
-	own.set_shader_parameter(&"key_energy", FIGURE_KEY)
-	own.set_shader_parameter(&"lit_gain", FIGURE_GAIN)
-	# Its outline's pass (next_pass) as it was.
-	return own
-
-
-## His drum on the arm, a bracelet glowing turquoise (his colour).
-func _add_bracelet(hero: AllyFigure) -> void:
-	await get_tree().process_frame
-	var skeleton: Skeleton3D = null
-	for found in hero.find_children("*", "Skeleton3D", true, false):
-		skeleton = found as Skeleton3D
-		break
+	var skeleton := _skeleton_of(hero)
 	if skeleton == null:
 		return
-	var attach := BoneAttachment3D.new()
-	attach.name = "Bracelet"
-	attach.bone_name = MixamoClip.BONE_PREFIX + "LeftForeArm"
-	skeleton.add_child(attach)
+	var bone := skeleton.find_bone(MixamoClip.BONE_PREFIX + "LeftForeArm")
+	if bone < 0:
+		return
 	var band := MeshInstance3D.new()
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.045
 	ring.outer_radius = 0.07
 	band.mesh = ring
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = TEAL
-	glow.emission_enabled = true
-	glow.emission = TEAL
-	glow.emission_energy_multiplier = 3.0
-	band.material_override = glow
-	band.position = Vector3(0.0, 0.18, 0.0)
-	attach.add_child(band)
+	# One glow for every scene's band, made once: freed with a scene, its own
+	# outlived the band's last draw (the dummy renderer's «material is null»).
+	if _band_glow == null:
+		_band_glow = StandardMaterial3D.new()
+		_band_glow.albedo_color = TEAL
+		_band_glow.emission_enabled = true
+		_band_glow.emission = TEAL
+		_band_glow.emission_energy_multiplier = 3.0
+	band.material_override = _band_glow
+	band.name = "Band"
+	# Laid on the forearm every frame (_follow_bands), the set's own child - not
+	# under the skeleton: a BoneAttachment3D there left the dummy renderer a
+	# freed material as a whole set went («material is null», «Кузов»).
+	add_child(band)
+	_bands.append([band, skeleton, bone])
+	_follow_bands()
+	if not arm_out:
+		return
 	# The arm held out to the engineer.
 	var out := ArmOut.new()
 	out.name = "ArmOut"
 	out.figure = hero
 	skeleton.add_child(out)
+
+
+func _process(_delta: float) -> void:
+	_follow_bands()
+
+
+## Each band on its forearm: BAND_AT along the bone from its joint.
+func _follow_bands() -> void:
+	for entry: Array in _bands:
+		var band := entry[0] as Node3D
+		var skeleton := entry[1] as Skeleton3D
+		if not is_instance_valid(band) or not is_instance_valid(skeleton):
+			continue
+		band.global_transform = skeleton.global_transform * skeleton.get_bone_global_pose(int(entry[2])) * Transform3D(Basis.IDENTITY, BAND_AT)
+
+
+static func _skeleton_of(figure: Node) -> Skeleton3D:
+	for found in figure.find_children("*", "Skeleton3D", true, false):
+		return found as Skeleton3D
+	return null
+
+
+# --- the sets of the breakthroughs 2-4 (§8х.2, task 21) ---------------------------
+
+const MIXAMO := "res://art/characters/%s/anims/mixamo/%s.fbx"
+
+
+## `who`'s Mixamo clip `clip` (a file of game/art/characters/<who>/anims/mixamo).
+static func clip_file(who: String, clip: String) -> String:
+	return MIXAMO % [who, clip]
+
+
+## A figure of the set: the three's of the shelter (their scene) or the hero; at
+## `at` (the set's space), turned `yaw` degrees (its +Z), its round of `clips`
+## (files), `actions` in its library for the scene's moments (act(), pose():
+## talk clips, never in its round), seated or standing, its hips' motion; its
+## own seat, lamp and work things left in the shelter.
+func _figure(who: StringName, at: Vector3, yaw: float, clips: PackedStringArray, actions: PackedStringArray = PackedStringArray(), seated: bool = false, hips: int = MixamoClip.HIPS_HEIGHT) -> AllyFigure:
+	var figure: AllyFigure
+	if who == &"hero":
+		figure = AllyFigure.new()
+		figure.name = "Hero"
+		figure.who = &"hero"
+		figure.height = 1.8
+	else:
+		var scene := load("res://allies/%s.tscn" % who) as PackedScene
+		if scene == null:
+			return null
+		figure = scene.instantiate() as AllyFigure
+	figure.position = at
+	figure.rotation.y = deg_to_rad(yaw)
+	figure.lamp_kind = &""
+	figure.seat_model = ""
+	figure.work_prop = ""
+	figure.seated = seated
+	figure.hips_motion = hips
+	figure.work_files = clips
+	figure.talk_files = actions
+	add_child(figure)
+	actors[who] = figure
+	if who != &"hero":
+		_glow(figure)
+	return figure
+
+
+## `who` plays its action `clip` (a file's name, of its `actions`) once, then
+## holds its last frame (a fall).
+func act(who: StringName, clip: String) -> void:
+	var look := _look_of(who)
+	if look != null:
+		look.play_action("%s/%s" % [AllyLook.LIBRARY, clip], -1.0, 0.0, -1.0, INF)
+
+
+## `who` held still at `share` (0..1) of its `clip` (bent over him).
+func pose(who: StringName, clip: String, share: float) -> void:
+	var look := _look_of(who)
+	var full := "%s/%s" % [AllyLook.LIBRARY, clip]
+	if look != null and look.animation_player.has_animation(full):
+		look.hold_pose(full, look.animation_player.get_animation(full).length * clampf(share, 0.0, 1.0))
+
+
+func _look_of(who: StringName) -> AllyLook:
+	var figure := actors.get(who) as AllyFigure
+	if figure == null or figure.look == null or not figure.look.has_model():
+		return null
+	return figure.look
+
+
+## `who`'s head fallen forward `angle` radians (asleep, out cold).
+func _slump(who: StringName, angle: float) -> void:
+	var figure := actors.get(who) as AllyFigure
+	if figure == null:
+		return
+	await get_tree().process_frame
+	var skeleton := _skeleton_of(figure)
+	if skeleton == null:
+		return
+	var slump := Slump.new()
+	slump.name = "Slump"
+	slump.figure = figure
+	slump.angle = angle
+	skeleton.add_child(slump)
+	_slumps[who] = slump
+
+
+## `who`'s fallen head up again over `sec` (he comes to).
+func lift(who: StringName, sec: float = 1.5) -> void:
+	var slump := _slumps.get(who) as Slump
+	if slump != null and is_instance_valid(slump):
+		create_tween().tween_property(slump, ^"angle", 0.0, sec)
+
+
+## A thing of the props (KitItem) at `at`, turned `yaw` degrees, of `size`.
+func _prop(prop: String, at: Vector3, yaw: float, size: Vector3, flat: bool = false) -> KitItem:
+	var item := KitItem.new()
+	item.name = prop.to_pascal_case()
+	item.prop = prop
+	item.size = size
+	item.flat = flat
+	item.position = at
+	item.rotation.y = deg_to_rad(yaw)
+	add_child(item)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(prop)
+	item.dress(rng)
+	return item
+
+
+## The neck and the head turned down over the clip about the figure's own
+## left-right axis.
+class Slump extends SkeletonModifier3D:
+	var figure: Node3D
+	var angle: float = 0.6
+
+	func _process_modification() -> void:
+		var skeleton := get_skeleton()
+		if skeleton == null or figure == null:
+			return
+		var side := (skeleton.global_basis.inverse() * figure.global_basis.x).normalized()
+		for part: String in ["Neck", "Head"]:
+			var bone := skeleton.find_bone(MixamoClip.BONE_PREFIX + part)
+			if bone < 0:
+				continue
+			var pose := skeleton.get_bone_global_pose(bone)
+			pose.basis = Basis(side, angle * 0.5) * pose.basis
+			skeleton.set_bone_global_pose(bone, pose)
 
 
 ## His left arm straight out before him, a little down (the engineer at his

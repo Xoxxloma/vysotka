@@ -1,0 +1,16 @@
+{
+  "id": "01a25f18-7cad-74e6-b646-d81c5ea4d0db",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Remove the hand and the arm completely. The same full string bag stands alone on the floor, its two short handles gathered upright at the top; the bread, oranges and the wrapped box inside and the net exactly as they are. Same three-quarter view, plain flat light grey background, no other objects.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796891772146,
+  "started_at": 1796891772159,
+  "finished_at": 1796891795238,
+  "expires_at": 1797150995238,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25f18-7cad-74e6-b646-d81c5ea4d0db_0.png?Expires=1797150995&Signature=j4G4k3i9PHmabGI6jwKBYnt5hJWbrHBcfxPPYWdFO0SxOD7fePCtj5~PGN6ML4z~W8tQ-g2gOqHHUU3S36Z~WlBQdcMszdhLDmSHHPapiwFXAKscrfcLDULFC6EFU6HzM9LJ11trLorsJ3aroJ8pzN3dVNcPqhbEOMPSMXX1M1eaInYkrBuCbLKWh34-VRFRK7eXFULZOOhSbvbpf9xUM8d~LMgUmrNVGMVsC~6O1auiFDvPxGegIF4hvMb4E7RX4qJNUNxn3cS-L-roT~sGOv9HqXjNsBSipcFDkYomHsXTv7cmv6wz-kbnzI-fzfYpQRpbuttsVHPMQ3MkFrvRaw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

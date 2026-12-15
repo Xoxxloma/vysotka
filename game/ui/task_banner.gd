@@ -55,6 +55,16 @@ func show_done(words: String) -> void:
 	_layout()
 
 
+## Rules §8ч.1 (task 21): any line of the same kind for SHOW_SEC - a note
+## picked up: «Записка: <title>».
+func show_text(line: String) -> void:
+	_label.text = line
+	_left = SHOW_SEC
+	modulate.a = 1.0
+	visible = true
+	_layout()
+
+
 func is_showing() -> bool:
 	return visible and _left > 0.0
 

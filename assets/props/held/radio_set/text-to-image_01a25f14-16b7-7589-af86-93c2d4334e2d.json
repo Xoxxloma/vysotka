@@ -1,0 +1,16 @@
+{
+  "id": "01a25f14-16b7-7589-af86-93c2d4334e2d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A home-made portable radio receiver from a Soviet megablock in the year 2091: a battered box with two dials, a small dull amber screen, a telescopic antenna, radio tubes and wires showing at one side, a carrying handle on top. Held in two hands. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796891482074,
+  "started_at": 1796891482087,
+  "finished_at": 1796891505360,
+  "expires_at": 1797150705360,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25f14-16b7-7589-af86-93c2d4334e2d_0.png?Expires=1797150705&Signature=RCSb~XlvXMBJRJObMgKIyQ9MAvMWawPqn2YEEv6WhA4jI9QULKqtVZVSvbmjVN0aIpJ3nihNstNGdzYXylHHN8nnxelGQelZUqpkLg6mZtu~4qcSqwtfZZZMCiZpmWgVLVyPypyr5c541Mm4LLdktyZh7VpJfFBrXO0TGgrCEl8fm4v00dsBQVo71E19k~BpYGF2uc7v~QSH9Oer108GUU5eKg38m5ybcDw3jeT~wgLi7Ua8m9ruz1WrqMr2uHIkuB6ebpxbLJ8Z9MRNU8y0PSiDVpZriI1tHEWr6PficWcmEOIONZRr-Gi2AiYJh5ysHQklKpyxmT0a0B4QGjINlw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

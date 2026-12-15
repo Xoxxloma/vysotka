@@ -21,8 +21,8 @@ const KEEP_OFF := 0.12
 const BOSS_WORD := ^"Word"
 const HERO_GROUP := &"player"
 
-## A module is the hero's teal, a glitch violet, a misfire and a skip grey,
-## the caption of an elite gold, a note of the run white (art bible, section 2).
+## A module is the hero's teal, a glitch the static's cold white (task 57; was violet), a misfire and a skip grey,
+## the caption of an elite the danger's red (more red: gold is ours (the allies', art bible §2, from 4 December), the elite more red), a note of the run white (art bible, section 2).
 const COLOR_BY_KIND: Dictionary[StringName, Color] = {
 	&"module": Palette.HERO,
 	&"misfire": Palette.GREY,
@@ -31,6 +31,8 @@ const COLOR_BY_KIND: Dictionary[StringName, Color] = {
 	&"info": Palette.WHITE,
 	# Rules §7 (D-043): no gold any more - more red is more danger.
 	&"elite": Palette.DANGER,
+	# Rules §8ц.4 (task 21): the house's summary - the Housekeeper's amber.
+	&"house": Color(1.0, 0.74, 0.5),
 }
 
 var _label: Label
@@ -130,6 +132,13 @@ func show_caption(text: String, kind: StringName, seconds: float = SHOW_SEC) -> 
 	_label.add_theme_color_override(&"font_color", color_of(kind))
 	_label.visible = true
 	_keep_off_the_boss()
+
+
+## The line shown now gone at once.
+func clear() -> void:
+	_left = 0.0
+	if _label != null:
+		_label.visible = false
 
 
 ## Moves the timer by `delta` seconds.

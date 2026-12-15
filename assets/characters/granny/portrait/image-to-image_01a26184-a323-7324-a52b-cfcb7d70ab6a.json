@@ -1,0 +1,16 @@
+{
+  "id": "01a26184-a323-7324-a52b-cfcb7d70ab6a",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, headwear, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. She is a plump, round old woman with a full round face. Leave the cat out of the portrait: her hands are below the frame. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: kind, warm, slightly sad. Lighting: warm soft light from one side, no colored rim light, no glowing outline, no lamp in the frame. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing behind the character. No red color anywhere. No text, no letters, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796932414231,
+  "started_at": 1796932414264,
+  "finished_at": 1796932429588,
+  "expires_at": 1797191629588,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a26184-a323-7324-a52b-cfcb7d70ab6a_0.png?Expires=1797191629&Signature=Rmb1c9zGAobk8P6b9urvBute17OHnHvkZt7XSJ8rQDlcuhCq0C03FeHOKkD-ubImTChIDirtuQkxTOxkQS7cdHIlYXt99SeIpesmqddnNKeieFYxq99Z08lwIRFPZNGKJCD1Bscrp7nPfshtGg-z3cjgse7jKuW7lqv-MPDU9A2AohcBkCoKM54sl4-q5W5LA8HNtXGL7HJXE6QSreWOpfsttirj1SgtWoohsL4tjM7dyOtx7Ljf7o0FwMzkwCUZU2zLGL3RiykWRLmhrA53CWBU54ReJaSy0kiu3R-rRA9O-W-7QC0E178qoKh~3S3ixlo1wwpoXbGWxLtQt-RkOQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

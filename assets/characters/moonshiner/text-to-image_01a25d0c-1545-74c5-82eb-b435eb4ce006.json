@@ -1,0 +1,16 @@
+{
+  "id": "01a25d0c-1545-74c5-82eb-b435eb4ce006",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An elderly man, an ordinary, not hostile resident of a Soviet megablock in the year 2091, where cheap implants are everyday life. Saggy tank top and old track pants stretched at the knees, an oilcloth apron, holding a big glass jug. One eye replaced by a cheap eye implant: a cloudy lens in a grey steel housing wrapped in black electrical tape. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue world; the character's clothes in muted warm domestic tones (faded brown, beige, dusty olive, worn grey wool), not ochre, not yellow. No red anywhere, no teal or cyan, no purple. No outline and no rim light around the character. Implants are unlit or only faintly lit. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no emblems, no stars, no hammer and sickle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857402954,
+  "started_at": 1796857402970,
+  "finished_at": 1796857424885,
+  "expires_at": 1797116624885,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d0c-1545-74c5-82eb-b435eb4ce006_0.png?Expires=1797116624&Signature=C3a8o6O-5CyWhs8OdEuULBBXR63fGYEclYpfAw25xXATWf9yKPrJzNt9itc4okDF3HW1GqGV2j6PjAgBKJ2bj7zkuAzTxMOodFEHziDab8SIdHKClvpjurKrfg~SU5SUyxSc4LdNxeiYLLju76Z1TVtgGsNJ9dJuqoCdPAJmseL5~ssI8KC3VMvv8-BUPyYn5AZJs1HWCZA5d7TI-UWz5qGhmQ1xDkNAJp4ECIE2yxIau8Knioniag~aHVjnyGuLBCcsY9XdP-Ym9w-RliXfwFWe~lLz5IjMO1syU7hv5Vs-owSRnzAl~bOOMrt~B3hfw3Cn8Q3aeUIE4j8IMPTyIg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

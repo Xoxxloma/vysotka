@@ -1,0 +1,32 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="ChargePost" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.4, 1)
+break_class = &"bearing"
+theme = &"charging"
+size_class = &"small"
+at_wall = true
+
+[node name="StationA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.35, 0, -0.3)
+prop = "charge_station"
+size = Vector3(0.44, 0.9, 0.38)
+
+[node name="StationB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 0, -0.3)
+prop = "charge_station"
+size = Vector3(0.44, 0.9, 0.38)
+chance = 0.8
+
+[node name="Battery" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0.22)
+rotation_degrees = Vector3(0.0, 90, 0.0)
+prop = "battery_bank"
+size = Vector3(0.5, 0.36, 0.84)

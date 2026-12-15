@@ -1,0 +1,16 @@
+{
+  "id": "01a25d10-0601-7244-bcf4-7e0bea520483",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A red corner information stand from the factory level of a Soviet megablock in the year 2091: a tall wooden-and-steel display board draped with faded ochre cloth (not red); in its centre, where a leader's portrait used to hang, a dull amber screen showing a sound wave of the building's AI voice. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857661149,
+  "started_at": 1796857661157,
+  "finished_at": 1796857681922,
+  "expires_at": 1797116881922,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d10-0601-7244-bcf4-7e0bea520483_0.png?Expires=1797116881&Signature=jVIF7DEAnavcendWk~-awIbecjrA7O-Uu0KdSWehi1PvCmNx6FjiMt4SmnhIthn~Jdy8R2HQvomIDylGy2Y6LwN44Bc5Ljj4IThd0BpcP3uTcoxueLY485G0oxSt8LX7YtQlmon8IeJcYqVQiJz~ea1TQFfTHT-UU24lafUpyZ3sORdbxIpJhuFmG7rlhv-FYgg3eLVqCxcXc5tjG5Gw92IlfufuLx5yuBKgFeDs9nYd0pEhZNqqLvRDTaI5tqimsUkhzyv-IAmmJCsBD2OdeN48UjE8wZSVDTnz3BpObQnmk2k7f3O4hqHanvcbm8ypvQ1JSOE9SwdJANdjPsYddg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

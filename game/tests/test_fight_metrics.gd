@@ -158,13 +158,12 @@ func test_how_the_heros_damage_bunches_up() -> bool:
 	for at: float in [0.0, 0.1, 0.1, 0.1, 1.0]:
 		_wait(at)
 		Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
-	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_GLITCH))
 	var room := _metrics.room_record()
 	check_eq(room["hits_together"], {"1": 2, "2": 1, "3+": 2}, "alone, with one more within 0.3 s, with two or more")
 	# At 0.3 s the first hit is 0.3 s old: out of the window.
 	check_eq(room["hits_together_max"], 3, "at most three within 0.3 s")
 	var death := _metrics.death_record()
-	check_near(death["hp_lost_3s"], 50.0, "the last 3 s took 5 x 8 and the shock of 10 from the health")
+	check_near(death["hp_lost_3s"], 40.0, "the last 3 s took 5 x 8 from the health")
 	_wait(3.0)
 	check_near(_metrics.death_record()["hp_lost_3s"], 0.0, "3 s later none of it counts")
 	return true
@@ -206,9 +205,10 @@ func test_the_roles() -> bool:
 		_wait(0.1)
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_AREA, shooter, Vector3.ZERO, 0.0, Rivet.TAG))
 	Events.enemy_hit.emit(creep, HitInfo.make(5.0, HitInfo.KIND_AREA, shooter, Vector3.ZERO, 0.0, Rivet.TAG))
-	healer.beam_target = creep
+	# §8як.18: a hit while its aura holds somebody counts, one while it holds nobody not.
+	healer.aura_members.assign([creep])
 	Events.enemy_hit.emit(healer, _by_hero(10.0))
-	healer.beam_target = null
+	healer.aura_members.clear()
 	Events.enemy_hit.emit(healer, _by_hero(10.0))
 	healer.healed_total = 12.5
 	# A creep turned hard twice (rules 2.4); the hero hit it once hard, once soft.
@@ -226,7 +226,7 @@ func test_the_roles() -> bool:
 	check_eq([shooters["seen"], shooters["bursts"], shooters["rivets_hero"], shooters["rivets_own"], shooters["rivets_shield"]], [1, 2, 1, 1, 0], "the shooter's bursts and where its rivets went")
 	var healers: Dictionary = room["healers"]
 	check_eq(healers["seen"], 1, "one healer")
-	check_eq(healers["beams_broken"], 1, "the hero broke one beam (the second hit found none)")
+	check_eq(healers["hits_in_aura"], 1, "§8як.18 the hero hit it once while its aura held somebody (the second hit found it alone)")
 	check_near(healers["healed"], 12.5, "it healed 12.5, alive still")
 	check_near(healers["lived_sec"], 2.5, "and has lived 2.5 s so far", 0.05)
 	Events.enemy_died.emit(healer, _by_hero(10.0))

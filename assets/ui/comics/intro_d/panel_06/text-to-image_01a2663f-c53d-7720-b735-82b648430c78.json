@@ -1,0 +1,16 @@
+{
+  "id": "01a2663f-c53d-7720-b735-82b648430c78",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "The skyline of Stalinist skyscrapers from above at night, in the moment of catastrophe: the heavy screens on every facade blaze at once with the same blank harsh cold neutral white light, no image on them, no blue tint, a glare that bleaches the fog; long hard black shadows fall across the empty streets; everything else is deep darkness. No people. Keep the upper-left area of the frame calm and low in detail (plain sky, haze, ceiling or dark wall): a caption will be laid over it later. Style: cinematic painted illustration, high detail, dark graphic noir with poster cyberpunk forms: cold near-monochrome grey-blue palette, wet dark stone, deep black shadows, fog and night rain. The only colour is the dim amber glow of old Soviet-designed AGI-era technology: screens, neon strips, indicator lamps. No red anywhere: no red sky, no red stars, no red flags, no red warning lights. No teal or cyan, no blue reflections, no violet or purple. No hero: no lone hooded figure, no figure on a roof or roof edge, no mechanical arms or iron fists, no faces in close-up. No readable text, no letters, no numbers, no logos, no speech balloons.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797011785234,
+  "started_at": 1797011785246,
+  "finished_at": 1797011806077,
+  "expires_at": 1797271006077,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2663f-c53d-7720-b735-82b648430c78_0.png?Expires=1797271006&Signature=ozg4RFT4BX3mWTjw7ZLg8UiD~n4jr0pLH9qZck4-KhW~HcZ24F1f0-9v-swsON-Bas3PEQYbDCn3D~r7gFwVPHmYy-pH3EXAK5oi3Qa4VyUEpk5s-TooqDi~CB1jfIupa10MCmjQf8AMq3jTtWLW14GSDksC8Dtdd1HLLV5~BnbmYbdErczBh~IlscQS0bzozC4pGzAUKYtwvUi3YGdykzpCPzpid53~njiw23DznDXd-fSvTwQfSC~v9AbjTVKKi-ZybtDFa~9BphBPzQVnwzJDK4Ifopnxw8PkaT8DsU1-h386lD9aE2H4DLMshYyHHWbanWW8Sy7BXQ~~6HXw1A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

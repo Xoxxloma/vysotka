@@ -1,0 +1,16 @@
+{
+  "id": "01a264f2-0823-7046-a87b-c5e814ba6420",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "Inside the grand ruined entrance hall of a Stalinist high-rise of 2091: marble columns, a broken chandelier, water on the floor reflecting a huge amber holographic notice board and an amber camera-eye above a heavy door; cables and pipes over the moldings; fog. A small hooded man with a heavy mechanical arm stands in the middle of the hall, outlined in thin teal light, facing the stairs that go up into darkness. Dark graphic noir key art with poster cyberpunk forms: cold near-monochrome grey-blue palette, wet dark stone, deep black shadows, fog and night rain. The only colours are signals: the dim amber glow of old Soviet-designed AGI-era technology (screens, neon signs, holograms, indicator lamps) and one small human figure with a thin glowing teal outline. No red anywhere, no violet, no readable text or letters, no logos. Cinematic wide composition, painted illustration, high detail, calm empty dark area in the upper third for the game title.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796989913350,
+  "started_at": 1796989913358,
+  "finished_at": 1796989938341,
+  "expires_at": 1797249138341,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a264f2-0823-7046-a87b-c5e814ba6420_0.png?Expires=1797249138&Signature=iLCAtsQpMj1StzkwRI9pFGprbo46A3ap9LnnlP~yV1STv2ZlDEIJ-qIiiS6iq-eL4bFK-DVwZRjSwQeAcCmVFpyD~Lxzk-0BxIqvAPMSUJIs3y9NvaGWPLJCO3pEBrgVKLNLMq3litIQ0nJ2CbXUcF2zKPjU78GsSds1U7gZ09z7vvvh-SaNuOmkwf3OnsPu5tb8kWWgCM0AqV7Ys1C6VxCo9JGA93JK16rqIxvbIXdLm4DiH7h1ThLJ5YH8HBmdesjR-1pn86B9NZyD1XklaNNTg1J0kLnowP1hmAZfpe2OgcMGUGmDfzhCgjBVB82tzY~AL8-F2go0J-rOq~~NGQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

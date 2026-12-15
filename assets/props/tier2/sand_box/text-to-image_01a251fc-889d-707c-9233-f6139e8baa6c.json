@@ -1,0 +1,16 @@
+{
+  "id": "01a251fc-889d-707c-9233-f6139e8baa6c",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A wooden fire sand box with a hinged lid and a shovel leaning on it, worn grey paint, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796671834489,
+  "started_at": 1796671834610,
+  "finished_at": 1796671857777,
+  "expires_at": 1796931057777,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251fc-889d-707c-9233-f6139e8baa6c_0.png?Expires=1796931057&Signature=Zd9FZHGbl28SQESCw6yziR7GRnA~eNnE9taBAi5pZOUe5HJQ3V5Rs~ezqxa-qO9zbYBBs0HuKFUDZ5xbkwZBujQsXy8Uo4yEzMQR6gODO-UUE66p0WBfj2UkrXeBGmySa3sKjm7uwzFCMXu5OTUmUSV1w~-oFFOSeuvh08hJa721TTb2kME7QTD0YXAOH6u8YJ5ietikq5Jx1t9-kHIKCiwR7OTLUUZIJCBVJY-sEZEeWjrF84GNxMj3WagI3lL8kpVefye~PgD-UM7JbkTHQdqL9r9z9Ylr4s~pos400THY1dAIYvxKaT01NmfMNydKkAS35TPVWFAeAA73Vy3E0Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

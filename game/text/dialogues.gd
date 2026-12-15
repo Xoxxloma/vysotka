@@ -4,11 +4,14 @@
 ##
 ## Per ally its groups (GROUPS) - which one opens a talk (opening()): one line of
 ## the ally by seniority - the meeting (once, the whole group in order) →
-## «after the first breakthrough» (once, in the first talk after breakthrough 1)
-## → «the return» (the first talk with him after a return to the shelter: one at
+## «after the breakthrough N» (§8п.3, task 21: once, in the first talk after
+## breakthrough N, the whole group; of several reached only the highest) →
+## «the return» (the first talk with him after a return to the shelter: one at
 ## random, never the same twice running) → the next of «house / tries /
-## shelter» in turn (house 1, tries 1, shelter 1, house 2...), each once; when
-## they are out, the talk opens at its choice (§8н.14). What was heard is the
+## shelter» in turn (house 1, tries 1, shelter 1, house 2...; §8п.2 from the 3rd
+## return the lore the fourth, in order), each once, a line whose `when` is
+## false kept for later (§8п.4, the lines of recognition after breakthrough 3);
+## when they are out, the talk opens at its choice (§8н.14). What was heard is the
 ## save's (MetaStore's [talks]): «Новая игра» wipes it with the rest. «Задания
 ## и покупки» (shop) over the list of the shop and the teacher's notebook, at
 ## random each time it opens (shop_line()). The boss's heads: their lines and
@@ -35,27 +38,46 @@ const SECOND: Dictionary[StringName, StringName] = {
 ## §8о.1: the groups of an ally's lines.
 const MEET := "meet"
 const AFTER1 := "after1"
+## Rules §8п.3 (task 21): after the breakthroughs 2-4, as after1.
+const AFTER2 := "after2"
+const AFTER3 := "after3"
+const AFTER4 := "after4"
 const RETURN := "return"
 const HOUSE := "house"
 const TRIES := "tries"
 const SHELTER := "shelter"
+## Rules §8п.2 (task 21): the three's lives before the house, in order.
+const LORE := "lore"
+## Rules §8х.6 (task 21, idea 7): after «остаться» each one's first talk, once.
+const STAY := "stay"
 const SHOP := "shop"
-const GROUPS: Array[String] = [MEET, AFTER1, RETURN, HOUSE, TRIES, SHELTER, SHOP]
+const GROUPS: Array[String] = [MEET, AFTER1, AFTER2, AFTER3, AFTER4, RETURN, HOUSE, TRIES, SHELTER, LORE, STAY, SHOP]
+## The groups after breakthrough 1, 2, 3, 4.
+const AFTERS: Array[String] = [AFTER1, AFTER2, AFTER3, AFTER4]
 ## The groups that go round, one a talk, in this order.
 const ROUND: Array[String] = [HOUSE, TRIES, SHELTER]
+## §8п.2: the round with the lore its fourth, from story/returns LORE_FROM on.
+const CYCLE: Array[String] = [HOUSE, TRIES, SHELTER, LORE]
+const LORE_FROM := 3
 ## §8о.4: the boss's heads (BOSS_INTRO_<HEAD>_<N>).
 const COOK := &"cook"
 const CLEANER := &"cleaner"
 const WARDEN := &"warden"
 const HEADS: Array[StringName] = [COOK, CLEANER, WARDEN]
 ## What the save keeps per ally ([talks] <who>/<key>): the meeting heard, «after
-## the first breakthrough» heard, the returns it last opened a talk at, the
-## return line last said, how far the round has come.
+## the breakthrough N» heard (its group's name), the returns it last opened a
+## talk at, the return line last said; the round's lines heard - a bit a line,
+## by group (HEARD_PREFIX + group: a line skipped by its `when` is not heard and
+## waits) - and the group of CYCLE next (ROUND_NEXT). ROUND_AT: the round as
+## task 20 kept it (how many of house 1, tries 1, shelter 1, house 2... said),
+## read once into the marks (_migrate_round).
 const HEARD_MEET := "meet"
 const HEARD_AFTER1 := "after1"
 const RETURN_AT := "return_at"
 const RETURN_LAST := "return_last"
 const ROUND_AT := "round"
+const HEARD_PREFIX := "heard_"
+const ROUND_NEXT := "round_next"
 ## The teacher's tasks done when his notebook was open last ([talks] teacher/...).
 const TASKS_SEEN := "tasks_seen"
 ## The shop's lines: as its screen opens, after a purchase (§8о.2).
@@ -100,7 +122,7 @@ static func true_of(lines: Array[Dictionary], story: Dictionary) -> Array[Dictio
 ## §8о.2 (the critic's review): a line's `when` - every fact it names as it is:
 ## "end" (death, victory), "more_rooms" and "task_done" (true or false),
 ## "scrap" ([min, max], max -1 no top), "on" (the shop's open or bought; a line
-## naming none counts as open).
+## naming none counts as open); §8п.4 "breakthroughs" ([min, max]).
 static func fits(when: Variant, story: Dictionary) -> bool:
 	if when is not Dictionary:
 		return true
@@ -121,8 +143,9 @@ static func fits(when: Variant, story: Dictionary) -> bool:
 	return true
 
 
-## The house / tries / shelter lines in their turn: house 1, tries 1, shelter 1,
-## house 2... (a group out of lines skipped).
+## The house / tries / shelter lines in their turn, all of them (`when` not
+## asked): house 1, tries 1, shelter 1, house 2... (a group out of lines skipped)
+## - the round as task 20 kept it (_migrate_round).
 static func round_of(who: StringName) -> Array[Dictionary]:
 	var lists: Array = []
 	var longest := 0
@@ -138,12 +161,80 @@ static func round_of(who: StringName) -> Array[Dictionary]:
 	return out
 
 
+## §8о.2, §8п.2: the round's next line of `who` - from the group ROUND_NEXT
+## names on, the first group of the round (CYCLE; the lore from story/returns
+## LORE_FROM) with a line not heard whose `when` is true: the first such of it.
+## Marked heard, the next group after it; {} with none (a line skipped by its
+## `when` stays for a later talk, §8п.4).
+static func round_next(who: StringName, story: Dictionary) -> Dictionary:
+	_migrate_round(who)
+	var lore := int(story.get("returns", 0)) >= LORE_FROM
+	var at := MetaStore.talk_value(who, ROUND_NEXT)
+	for step in CYCLE.size():
+		var group := CYCLE[(at + step) % CYCLE.size()]
+		if group == LORE and not lore:
+			continue
+		var marks := MetaStore.talk_value(who, HEARD_PREFIX + group)
+		var lines := keys(who, group)
+		for index in lines.size():
+			if marks & (1 << index) == 0 and fits(lines[index].get("when", {}), story):
+				MetaStore.set_talk_value(who, HEARD_PREFIX + group, marks | (1 << index))
+				MetaStore.set_talk_value(who, ROUND_NEXT, (CYCLE.find(group) + 1) % CYCLE.size())
+				return lines[index]
+	return {}
+
+
+## True once `who`'s line `index` of `group` (a round's) has been said.
+static func heard(who: StringName, group: String, index: int) -> bool:
+	return MetaStore.talk_value(who, HEARD_PREFIX + group) & (1 << index) != 0
+
+
+## A save of task 20 (ROUND_AT lines of round_of() said): its lines marked heard
+## by group, the next group the one after the last said; once.
+static func _migrate_round(who: StringName) -> void:
+	var said := MetaStore.talk_value(who, ROUND_AT)
+	if said <= 0:
+		return
+	var turns := round_of(who)
+	var last := ""
+	for turn in mini(said, turns.size()):
+		var line: Dictionary = turns[turn]
+		for group in ROUND:
+			var index := keys(who, group).map(func(entry: Dictionary) -> StringName: return entry["text"]).find(line["text"])
+			if index >= 0:
+				MetaStore.set_talk_value(who, HEARD_PREFIX + group, MetaStore.talk_value(who, HEARD_PREFIX + group) | (1 << index))
+				last = group
+	if not last.is_empty():
+		MetaStore.set_talk_value(who, ROUND_NEXT, (CYCLE.find(last) + 1) % CYCLE.size())
+	MetaStore.set_talk_value(who, ROUND_AT, 0)
+
+
+## §8п.3: the group «after the breakthrough N» to say to `who` now - the highest
+## N reached (story's breakthroughs) not heard that has lines - all of its lines
+## true of `story`; it and the lower ones marked heard. Empty with none.
+static func after_due(who: StringName, story: Dictionary) -> Array[Dictionary]:
+	var reached := clampi(int(story.get("breakthroughs", 0)), 0, AFTERS.size())
+	for n in range(reached, 0, -1):
+		var group := AFTERS[n - 1]
+		if MetaStore.talk_value(who, group) != 0:
+			break
+		var lines := true_of(keys(who, group), story)
+		if lines.is_empty():
+			continue
+		for lower in n:
+			MetaStore.set_talk_value(who, AFTERS[lower], 1)
+		return lines
+	var none: Array[Dictionary] = []
+	return none
+
+
 ## §8о.2: the lines of the first talk with `who` in a return (BasementTalk asks
 ## once a return; a talk again opens at its choice) - the meeting, all of it, the
-## first time; then «after the first breakthrough» once, or «the return» (true to
-## the run that ended: its `when`; at random, never the same twice running) - and
-## after it the next of the round. The save's marks moved on; empty: the choice.
-## Each line {who, text (a key), expression}.
+## first time; then «after the breakthrough N» (§8п.3: the highest reached not
+## heard, all of its lines) once, or «the return» (true to the run that ended:
+## its `when`; at random, never the same twice running) - and after it the next
+## of the round (round_next). The save's marks moved on; empty: the choice. Each
+## line {who, text (a key), expression}.
 static func opening(who: StringName) -> Array[Dictionary]:
 	var story := facts()
 	var returns := int(story["returns"])
@@ -155,10 +246,18 @@ static func opening(who: StringName) -> Array[Dictionary]:
 		MetaStore.set_talk_value(who, HEARD_MEET, 1)
 		MetaStore.set_talk_value(who, RETURN_AT, returns)
 		return out
-	var after1 := keys(who, AFTER1)
-	if int(story["breakthroughs"]) >= 1 and MetaStore.talk_value(who, HEARD_AFTER1) == 0 and not after1.is_empty():
-		out.append(_line(who, after1[0]))
-		MetaStore.set_talk_value(who, HEARD_AFTER1, 1)
+	# §8х.6: «остаться» chosen - its line first, once (the group's name its mark).
+	var stay := keys(who, STAY)
+	if MetaStore.ending() == MetaStore.ENDING_STAY and MetaStore.talk_value(who, STAY) == 0 and not stay.is_empty():
+		for entry in stay:
+			out.append(_line(who, entry))
+		MetaStore.set_talk_value(who, STAY, 1)
+		MetaStore.set_talk_value(who, RETURN_AT, maxi(returns, MetaStore.talk_value(who, RETURN_AT)))
+		return out
+	var after := after_due(who, story)
+	if not after.is_empty():
+		for entry in after:
+			out.append(_line(who, entry))
 	elif returns > MetaStore.talk_value(who, RETURN_AT):
 		var back := keys(who, RETURN)
 		var last := MetaStore.talk_value(who, RETURN_LAST, -1)
@@ -172,11 +271,9 @@ static func opening(who: StringName) -> Array[Dictionary]:
 			out.append(_line(who, back[at]))
 			MetaStore.set_talk_value(who, RETURN_LAST, at)
 	MetaStore.set_talk_value(who, RETURN_AT, maxi(returns, MetaStore.talk_value(who, RETURN_AT)))
-	var turns := round_of(who)
-	var turn := MetaStore.talk_value(who, ROUND_AT)
-	if turn < turns.size():
-		out.append(_line(who, turns[turn]))
-		MetaStore.set_talk_value(who, ROUND_AT, turn + 1)
+	var next := round_next(who, story)
+	if not next.is_empty():
+		out.append(_line(who, next))
 	return out
 
 
@@ -215,14 +312,27 @@ static func boss_lines(head: StringName) -> Array[StringName]:
 	return out
 
 
+## The author's 7а (7 December; was §8о.4's «the one chosen», the first): a line
+## of the boss's `head` at random of its five, never the one it said last (the
+## save's [talks] boss/<head>_last); the data's "chosen" no longer read.
 static func boss_line(head: StringName) -> StringName:
 	var lines := boss_lines(head)
 	if lines.is_empty():
 		return &""
-	var boss: Variant = _data.get("boss", {})
-	var entry: Variant = (boss as Dictionary).get(String(head), {}) if boss is Dictionary else {}
-	var chosen := int((entry as Dictionary).get("chosen", 1)) if entry is Dictionary else 1
-	return lines[clampi(chosen, 1, lines.size()) - 1]
+	var last := MetaStore.talk_value(BOSS_SAVE, "%s_last" % head, -1)
+	var pool: Array[int] = []
+	for index in lines.size():
+		if index != last:
+			pool.append(index)
+	if pool.is_empty():
+		pool.append(0)
+	var at := pool[_rng.randi_range(0, pool.size() - 1)]
+	MetaStore.set_talk_value(BOSS_SAVE, "%s_last" % head, at)
+	return lines[at]
+
+
+## What the save keeps of the boss's lines ([talks] boss/...).
+const BOSS_SAVE := &"boss"
 
 
 static func _line(who: StringName, entry: Dictionary) -> Dictionary:
@@ -278,6 +388,29 @@ static func facts() -> Dictionary:
 static func reload() -> void:
 	_loaded = false
 	_load()
+
+
+## Task 27 §3: the data a test plays with in place of the file (reload() puts
+## the file back); the scriptwriter's lines live in the file only.
+static func use_data(data: Dictionary) -> void:
+	_loaded = true
+	_data = data
+	_rng.randomize()
+
+
+## Task 27 §3 (ShelterTalks): `who`'s group `group` as the file has it (the new
+## groups: in, conv, after_conv - lists and dictionaries); null with none.
+static func raw(who: String, group: String) -> Variant:
+	_load()
+	var groups: Variant = _data.get(who, {})
+	return (groups as Dictionary).get(group) if groups is Dictionary else null
+
+
+## Task 27 §3: the scenes of the three among themselves (the file's root "scenes").
+static func scenes() -> Array:
+	_load()
+	var list: Variant = _data.get("scenes", [])
+	return list if list is Array else []
 
 
 static func _load() -> void:

@@ -1,0 +1,35 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbRadioDesk" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.1, 0.56)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Desk" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "radio_desk"
+size = Vector3(1.06, 0.833, 0.56)
+
+[node name="Scope" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.43, 0.7, 0.1)
+prop = "oscilloscope"
+size = Vector3(0.2, 0.19, 0.26)
+
+[node name="Panel" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.43, 0.7, -0.17)
+prop = "electrical_panel"
+size = Vector3(0.18, 0.32, 0.14)
+
+[node name="Cans" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.42, 0.7, 0.16)
+prop = "cans"
+size = Vector3(0.14, 0.09, 0.12)
+break_class = &"small"

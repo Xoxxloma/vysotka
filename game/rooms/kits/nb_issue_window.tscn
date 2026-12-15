@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbIssueWindow" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.2, 0.36)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Window" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "issue_window"
+size = Vector3(2.2, 2.2, 0.36)
+
+[node name="Plate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.74, 0.185)
+prop = ""
+size = Vector3(1.0, 0.38, 0.03)
+color = Color(0.2, 0.22, 0.27, 1)

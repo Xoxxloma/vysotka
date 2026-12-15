@@ -1,0 +1,16 @@
+{
+  "id": "01a251c6-3fc3-7506-8c9c-f11b220bb940",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A large industrial pendant lamp with a wide grey metal shade, hanging on a chain, pale warm bulb, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668276857,
+  "started_at": 1796668276889,
+  "finished_at": 1796668297310,
+  "expires_at": 1796927497310,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c6-3fc3-7506-8c9c-f11b220bb940_0.png?Expires=1796927497&Signature=EEVIbz4AEefyHx-DeRp32XP-zAwnPu1v~gAVaiUDSttLGapdgoaE8IQ6R8Gfo2HWpsxAWvTKoRmzcnsNgdILGKB57~TCw5uYhAiiDfhIbqWbUFQg~3YHywj~uXluUJWAvMLYunI~n1wU6WS~0fLF3Mi246Yox0dV7-jWOpELKdyuVIr3bHGfxqcoXrQA9bejj9Eyw4gVoaVIY611jJrrIoQBl4ff-fcqbsEQJDLd~AROVtdRPtsuy2D7rESP7EG1vqOwo4aTqFjcqyea0ORPqyd8PGvhPgKCmkaYXGrU-UxaaWwRhqefyLslMmphK7wEUGMPBP6v541JpfWlX-tIMQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

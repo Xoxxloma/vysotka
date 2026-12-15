@@ -90,6 +90,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	_left -= delta
 	if _left <= 0.0:
 		queue_free()

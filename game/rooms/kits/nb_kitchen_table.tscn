@@ -1,0 +1,44 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbKitchenTable" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.25, 1.15)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Table" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, -0.17)
+prop = "table_communal"
+size = Vector3(1.2, 0.75, 0.8)
+
+[node name="Stool1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.0, 0.38)
+prop = "stool"
+size = Vector3(0.35, 0.45, 0.35)
+break_class = &"small"
+
+[node name="Stool2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.32, 0.0, 0.4)
+prop = "stool"
+size = Vector3(0.35, 0.45, 0.35)
+break_class = &"small"
+
+[node name="TableBottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.25, 0.75, -0.25)
+prop = "bottles"
+size = Vector3(0.28, 0.3, 0.22)
+break_class = &"small"
+
+[node name="TablePot" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.25, 0.75, -0.3)
+prop = "cookware"
+size = Vector3(0.3, 0.16, 0.22)
+break_class = &"small"

@@ -1,0 +1,16 @@
+{
+  "id": "01a25d0f-2ba7-722b-9497-0da0133711d8",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A thin old man standing in a line, an ordinary, not hostile resident of a Soviet megablock in the year 2091, where cheap implants are everyday life. Padded jacket and cap, a milk can in his hand. A home-made prosthetic leg of grey steel pipes and straps. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue world; the character's clothes in muted warm domestic tones (faded brown, beige, dusty olive, worn grey wool), not ochre, not yellow. No red anywhere, no teal or cyan, no purple. No outline and no rim light around the character. Implants are unlit or only faintly lit. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no emblems, no stars, no hammer and sickle.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857605315,
+  "started_at": 1796857605323,
+  "finished_at": 1796857626925,
+  "expires_at": 1797116826925,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d0f-2ba7-722b-9497-0da0133711d8_0.png?Expires=1797116826&Signature=W3lF2IAo5Hbha-B6UCSMSVp-QNL1nwC57IVoravBEgcHaTOHLFYDEHhfblQK8XYAIFajMnDYg4qFxSmdBPf3zabgSCVYDbYJ88Jdx6EowIblRp2zNOT4InS-mzuOiLkJdvndrReumqg8NcplHbTfuFe69KpEWbuBAC63csJMyVM4BnV0CvbS02WEEUMfK4h5fOwkQFaMBUIH~cYdMyCZj904aOOOLUzvo47soxQ7ZTct6fgQW06SsPSsd0GN9doE69GJd-DSYeUbqN16o6YlIVd72fSBK~wiGo6paUak4~KPh0b9TBpXBMD4POftkEqqeYZt5nBW6HhP5fWic~LNWA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

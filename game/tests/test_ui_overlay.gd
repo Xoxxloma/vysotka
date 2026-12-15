@@ -15,7 +15,8 @@ const NO_DELAY := &"test_ui_overlay"
 
 ## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
 func pinned() -> Dictionary:
-	return OLD_PRESETS
+	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	return OLD_PRESETS.merged(OLD_HERO)
 
 
 func cleanup() -> void:
@@ -88,7 +89,7 @@ func test_health_bar_and_dash_follow_the_player() -> bool:
 	check_eq(overlay.hud.get_health_text(), "75 / 100", "a brute's slam takes 25")
 	check_near(bar.value, 75.0, "the bar follows")
 	var fill := bar.get_theme_stylebox(&"fill") as StyleBoxFlat
-	check(fill.bg_color.is_equal_approx(UiStyle.COLOR_HEALTH), "plenty of health: the usual colour")
+	check(fill.bg_color.is_equal_approx(HudDial.COLOR_HEALTH), "§8як.8 plenty of health: the hero's teal")
 	# Past the i-frames of the first hit: straight to Health.
 	player.health.invulnerable = false
 	player.health.apply_hit(HitInfo.make(55.0, HitInfo.KIND_AREA))
@@ -149,9 +150,10 @@ func test_death_and_victory_screens() -> bool:
 	check(text.contains("123456") and text.contains("1:05"), "victory shows seed and time")
 
 	var nameless := _summary(false)
-	nameless["killer"] = "glitch"
+	# §8яу.1 (task 50, bafc2a81): no glitch's hit any more - a kind that is left.
+	nameless["killer"] = "area"
 	director.run_ended.emit(nameless)
-	check(overlay.end_screen.get_text().contains("сбой"), "a hit kind is translated")
+	check(overlay.end_screen.get_text().contains("удар по площади"), "a hit kind is translated")
 	check_eq(EndScreen.killer_text("area"), "удар по площади", "the kinds of enemy attacks have names")
 	check_eq(EndScreen.killer_text(""), "неизвестно", "and so has nobody at all")
 
@@ -261,10 +263,13 @@ func test_layout_holds_at_other_window_sizes() -> bool:
 		check(resources.get_global_rect().end.y > ui_size.y - 60.0, "resources hug the bottom edge at %s" % ui_size)
 		check_near(room_line.get_global_rect().get_center().x, ui_size.x * 0.5, "room line is centred at %s" % ui_size, 1.0)
 		check(not resources.get_global_rect().intersects(room_line.get_global_rect()), "HUD blocks do not overlap at %s" % ui_size)
+		# Rules §8як.8: the health an arc of the dial, its number on the plate under it.
 		var bar := overlay.hud.get_health_bar()
-		var number := bar.get_node(^"Number") as Label
-		check(bar.get_global_rect().grow(0.5).encloses(number.get_global_rect()), "the number sits inside the bar at %s" % ui_size)
-		check(bar.get_global_rect().size.x >= 200.0, "the bar is wide enough to read at %s" % ui_size)
+		var plate := resources.find_child("Plate", true, false) as Control
+		var number := plate.find_child("Number", true, false) as Label
+		check(plate.get_global_rect().grow(0.5).encloses(number.get_global_rect()), "the number sits on the plate at %s" % ui_size)
+		check(plate.get_global_rect().position.y >= bar.get_global_rect().end.y - 12.0, "the plate over the dial's foot at %s" % ui_size)
+		check(bar.get_global_rect().size.x >= 200.0, "the dial is big enough to read at %s" % ui_size)
 
 		overlay.end_screen.show_summary(_summary(false))
 		await frames(2)

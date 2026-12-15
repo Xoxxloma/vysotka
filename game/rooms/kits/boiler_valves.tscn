@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BoilerValves" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.4, 1)
+break_class = &"bearing"
+spill = "puddle"
+spill_size = 1.4
+theme = &"boiler"
+size_class = &"small"
+at_wall = true
+
+[node name="Manifold" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.15, 0, -0.05)
+prop = "valve_manifold"
+size = Vector3(0.95, 1.05, 0.8)
+
+[node name="Pipes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.5, 0, -0.3)
+prop = "pipe_cluster"
+size = Vector3(0.3, 1.4, 0.3)

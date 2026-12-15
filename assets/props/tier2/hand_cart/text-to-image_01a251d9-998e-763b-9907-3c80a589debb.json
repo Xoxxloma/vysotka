@@ -1,0 +1,16 @@
+{
+  "id": "01a251d9-998e-763b-9907-3c80a589debb",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A hand-pushed factory cart with a long handle and small wheels, carrying a grey steel crate, worn grey paint, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669545175,
+  "started_at": 1796669546546,
+  "finished_at": 1796669567931,
+  "expires_at": 1796928767931,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d9-998e-763b-9907-3c80a589debb_0.png?Expires=1796928767&Signature=gjpsaPpREIaMQVmRLmzFvuCBGYTiWwzcELaEDONHc~kToQSqczxFr8RJjlmFvIE0VySf~9aCbKX~sb5P2bkGHAxlsdY7Ox2U~0NE~8aqE5B-u-s60xe1bhV7setIPmJQ9EZQyH3o1d0UBLwCTuCsEKE55M82t-Cq83KJFF2pHco1GVWk2BttULCYtfUkjBkH4NicxDx0tQpcoA~z6lAPMMYM9K95HPPXvwKeuPcKB9Sp-DfLKWflHVKuIzqPful4YVONXqoRQWwBjnzx9lC37MYUYIMpUp2eeOKSLq3zIyPW2HEO5MG~au5XXg0PRerEv-TQGuPAo6NWGn~Rf~VqUg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

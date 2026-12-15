@@ -1,11 +1,10 @@
 extends TestCase
-## The drum widget, the psychosis bar, the shot caption and the blind overlay
+## The drum widget, the psychosis bar and the shot caption (§8яу.1: no black chamber, no blind overlay)
 ## against docs/features/drum-brawl/design.md, sections 6 and 10.1-10.5.
 ## Geometry is checked against the controls' own size, never against the screen.
 
 const ROULETTE := 0.0
 const REVOLVER := 1.0
-const BLACK := 6
 const COOLDOWN := 10.0
 const KNOBS: Dictionary[StringName, float] = {
 	&"drum/cooldown": 10.0,
@@ -22,7 +21,8 @@ const KNOBS: Dictionary[StringName, float] = {
 ## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
 ## these tests are about the bonus (0.5, the old presets) - pinned.
 func pinned() -> Dictionary:
-	return {&"psychosis/bonus_max": 0.5}
+	# §8яа (task 22): about the old model of psychosis - its base, its rest.
+	return {&"psychosis/bonus_max": 0.5}.merged(OLD_PSYCHOSIS)
 
 
 func _reset_knobs() -> void:
@@ -86,12 +86,12 @@ func _check_circle(widget: DrumWidget, label: String) -> void:
 	var center := widget.circle_center()
 	var first := _center(widget.chamber_node(0)).distance_to(center)
 	check(first > widget.chamber_node(0).size.x, "%s: chambers stand away from the middle" % label)
-	for chamber in 7:
+	for chamber in Drum.CHAMBERS:
 		var node := widget.chamber_node(chamber)
 		check(bounds.encloses(Rect2(node.position, node.size)), "%s: chamber %d is inside the widget" % [label, chamber + 1])
 		check_near(_center(node).distance_to(center), first, "%s: chamber %d is on the circle" % [label, chamber + 1], 0.5)
 		check(node.size.x > 0.0 and is_equal_approx(node.size.x, node.size.y), "%s: chamber %d is round" % [label, chamber + 1])
-		var next := widget.chamber_node((chamber + 1) % 7)
+		var next := widget.chamber_node((chamber + 1) % Drum.CHAMBERS)
 		check(_center(node).distance_to(_center(next)) >= node.size.x, "%s: chambers %d and its neighbour do not overlap"
 			% [label, chamber + 1])
 	check(bounds.has_point(center), "%s: the circle centre is inside the widget" % label)
@@ -109,7 +109,7 @@ func _check_circle(widget: DrumWidget, label: String) -> void:
 	check(_center(number).distance_to(center) < 1.0, "%s: the misfire number is in the middle" % label)
 
 
-func test_seven_chambers_on_a_circle_at_any_size() -> bool:
+func test_six_chambers_on_a_circle_at_any_size() -> bool:
 	var controller := _fight()
 	var widget := _widget(controller)
 	_check_circle(widget, "300 x 340")
@@ -139,10 +139,8 @@ func test_chambers_show_letters_and_category_colours() -> bool:
 	for chamber: int in [1, 3, 5]:
 		check_eq(widget.chamber_text(chamber), "", "empty chamber %d has no letters" % (chamber + 1))
 		check_eq(widget.chamber_color(chamber), DrumWidget.COLOR_EMPTY, "empty chamber %d is grey" % (chamber + 1))
-	check_eq(widget.chamber_text(BLACK), "", "the black chamber has no letters")
-	check_eq(widget.chamber_color(BLACK), DrumWidget.COLOR_BLACK, "the black chamber has its own colour")
 	# What is drawn is what the widget says.
-	for chamber in 7:
+	for chamber in Drum.CHAMBERS:
 		var node := widget.chamber_node(chamber)
 		var box := node.get_theme_stylebox(&"panel") as StyleBoxFlat
 		check_eq(box.bg_color, widget.chamber_color(chamber), "chamber %d is painted its colour" % (chamber + 1))
@@ -151,9 +149,8 @@ func test_chambers_show_letters_and_category_colours() -> bool:
 		if chamber in [0, 2, 4]:
 			check_eq(letters.get_theme_color(&"font_color"), widget.category_color(chamber), "chamber %d: letters in the category colour" % (chamber + 1))
 			check_eq(box.border_color, widget.category_color(chamber), "chamber %d: a rim in the category colour" % (chamber + 1))
-		# The black chamber differs in shape too: square, the others round.
-		var round := box.corner_radius_top_left > 0
-		check_eq(round, chamber != BLACK, "chamber %d is %s" % [chamber + 1, "round" if chamber != BLACK else "square"])
+		# §8яу.1: no black (square) chamber - every one round.
+		check(box.corner_radius_top_left > 0, "chamber %d is round" % (chamber + 1))
 	controller.install(1, &"heartburst")
 	check_eq(widget.chamber_text(1), "ВС", "an installed module shows up at once")
 	check_eq(widget.category_color(1), DrumWidget.CATEGORY_COLORS[&"mad"], "in its category colour")
@@ -173,7 +170,7 @@ func test_every_module_has_its_own_letters_and_every_category_a_colour() -> bool
 		check(not seen.has(letters), "`%s`: letters `%s` are not used twice" % [id, letters])
 		seen.append(letters)
 	var colors: Array[Color] = [
-		DrumWidget.COLOR_EMPTY, DrumWidget.COLOR_LOADED, DrumWidget.COLOR_BLACK, DrumWidget.COLOR_GLITCH,
+		DrumWidget.COLOR_EMPTY, DrumWidget.COLOR_LOADED,
 	]
 	for category in ModuleDb.CATEGORIES:
 		check(DrumWidget.CATEGORY_COLORS.has(category), "category `%s` has a colour" % category)
@@ -182,35 +179,6 @@ func test_every_module_has_its_own_letters_and_every_category_a_colour() -> bool
 			var distance := Vector3(color.r - other.r, color.g - other.g, color.b - other.b).length()
 			check(distance > 0.25, "category `%s` is told apart from the other colours" % category)
 		colors.append(color)
-	return true
-
-
-func test_black_chamber_pulses_with_a_glitch() -> bool:
-	var controller := _fight()
-	var widget := _widget(controller)
-	check(not widget.is_black_pulsing(), "an empty black chamber is still")
-	widget.advance(0.1)
-	check_eq(widget.chamber_color(BLACK), DrumWidget.COLOR_BLACK, "and keeps its colour")
-	controller.advance(40.0)
-	check(controller.drum.glitch_loaded, "the glitch is loaded")
-	check(widget.is_black_pulsing(), "the black chamber pulses")
-	var box := widget.chamber_node(BLACK).get_theme_stylebox(&"panel") as StyleBoxFlat
-	var seen: Array[Color] = []
-	var brightest := 0.0
-	for i in 20:
-		widget.advance(0.05)
-		check_eq(box.bg_color, widget.chamber_color(BLACK), "step %d: the pulse is painted" % i)
-		brightest = maxf(brightest, box.bg_color.r)
-		if not seen.has(box.bg_color):
-			seen.append(box.bg_color)
-	check(seen.size() >= 5, "the colour keeps changing: %d different in a second" % seen.size())
-	check(brightest > 0.8, "and reaches the glitch colour")
-	controller.drum.hammer = BLACK
-	Tuning.set_value(&"drum/mode", REVOLVER)
-	controller.fire()
-	check(not widget.is_black_pulsing(), "the pulse stops when the glitch fires")
-	check_eq(box.bg_color, DrumWidget.COLOR_BLACK, "and the chamber is dark again")
-	_reset_knobs()
 	return true
 
 
@@ -273,7 +241,7 @@ func test_hammer_highlight() -> bool:
 	controller.advance(COOLDOWN + 0.1)
 	controller.spin()
 	check_eq(widget.highlighted_chamber(), -1, "after a spin the highlight is off")
-	for chamber in 7:
+	for chamber in Drum.CHAMBERS:
 		var box := widget.chamber_node(chamber).get_theme_stylebox(&"panel") as StyleBoxFlat
 		check(box.border_color != DrumWidget.COLOR_HAMMER, "no hammer rim on chamber %d" % (chamber + 1))
 	controller.advance(3.1)
@@ -292,34 +260,21 @@ func test_misfire_number() -> bool:
 	var controller := _fight(ROULETTE)
 	var widget := _widget(controller)
 	var label := widget.get_misfire_label()
-	# Rules, section 10.3. 3 empty chambers and the empty black one of 7: 57 %;
-	# no glitch is loaded yet.
-	check_eq(widget.misfire_text(), "осечка 57 % · сбой 0 %", "roulette with the starting drum")
-	check_eq(label.text, "осечка 57 %\nсбой 0 %", "written on the widget in two lines")
+	# Rules, section 10.3 with §8яу.1 (no black chamber): 3 empty chambers of 6: 50 %.
+	check_eq(widget.misfire_text(), "осечка 50 %", "roulette with the starting drum")
+	check_eq(label.text, "осечка 50 %", "written on the widget")
 	controller.install(1, &"uppercut")
-	# 2 empty + black + 4 loaded at 10 %: 3.4 of 7 is 49 %.
-	check_eq(widget.misfire_text(), "осечка 49 % · сбой 0 %", "a strong module in an empty chamber")
-	controller.advance(40.0)
-	# The loaded glitch is not a misfire: 2.4 of 7 is 34 %; a shot into it is 1 of 7.
-	check_eq(widget.misfire_text(), "осечка 34 % · сбой 14 %", "with a glitch in the black chamber")
-	check_eq(label.text, "осечка 34 %\nсбой 14 %", "both written")
+	# 2 empty + 4 loaded at 10 %: 2.4 of 6 is 40 %.
+	check_eq(widget.misfire_text(), "осечка 40 %", "a strong module in an empty chamber")
 	Tuning.set_value(&"drum/mode", REVOLVER)
-	check_eq(widget.misfire_text(), "осечка 34 % · сбой 14 %", "revolver without peeking: the same shares")
+	check_eq(widget.misfire_text(), "осечка 40 %", "revolver without peeking: the same share")
 	Tuning.set_value(&"drum/peek", 1.0)
 	check_eq(label.text, "осечка 10 %", "peeking at a loaded chamber: the tax")
 	controller.drum.hammer = 3
 	Events.drum_changed.emit()
 	check_eq(label.text, "осечка 100 %", "peeking at an empty chamber")
-	controller.drum.hammer = BLACK
-	Events.drum_changed.emit()
-	check_eq(label.text, "СБОЙ", "peeking at the loaded black chamber")
-	controller.fire()
-	controller.drum.hammer = BLACK
-	Events.drum_changed.emit()
-	check_eq(label.text, "осечка 100 %", "peeking at the empty black chamber")
-	controller.advance(COOLDOWN + 0.1)
 	controller.spin()
-	check_eq(widget.misfire_text(), "осечка 49 % · сбой 0 %", "after a spin only the shares are known; the glitch went off")
+	check_eq(widget.misfire_text(), "осечка 40 %", "after a spin only the share is known")
 	_reset_knobs()
 	return true
 
@@ -365,7 +320,7 @@ func test_widget_bound_before_it_enters_the_tree() -> bool:
 	widget.set_install_used(true)
 	add_node(widget)
 	check_eq(widget.chamber_text(0), "УВ", "the drum is shown")
-	check_eq(widget.misfire_text(), "осечка 57 % · сбой 0 %", "with its numbers")
+	check_eq(widget.misfire_text(), "осечка 50 %", "with its numbers")
 	check(widget.get_install_mark().visible, "and the mark set before")
 	_reset_knobs()
 	return true
@@ -415,19 +370,21 @@ func test_psychosis_bar_scale_and_marks() -> bool:
 	return true
 
 
-func test_psychosis_bar_colour_tells_the_glitch_tier() -> bool:
+## Task 57: the tier is told by the static's grain (harsher and faster as psychosis
+## grows), its fill the static at every height (was a violet's shade a tier).
+func test_psychosis_bar_static_tells_the_glitch_tier() -> bool:
+	var static_look := preload("res://art/static_look.gd")
 	var controller := _fight()
 	var bar := _bar(controller)
-	var low := bar.get_fill().color
+	controller.add_psychosis(39.0 - controller.psychosis_total())
+	var low: float = static_look.power()
+	check_eq(bar.get_fill().color, static_look.KEY, "39: the static")
+	controller.add_psychosis(1.0)
+	var mid: float = static_look.power()
+	check(mid > low, "40 makes the grain harsher: %.2f > %.2f" % [mid, low])
 	controller.add_psychosis(30.0)
-	check_eq(bar.get_fill().color, low, "39 is still the calm colour")
-	controller.add_psychosis(1.0)
-	var mid := bar.get_fill().color
-	check(mid != low, "40 changes the colour")
-	controller.add_psychosis(29.0)
-	check_eq(bar.get_fill().color, mid, "69 is still the middle colour")
-	controller.add_psychosis(1.0)
-	check(bar.get_fill().color != mid and bar.get_fill().color != low, "70 changes it again")
+	check(static_look.power() > mid, "70 harsher again")
+	check_eq(bar.get_fill().color, static_look.KEY, "70: still the static, no colour of its own")
 	_reset_knobs()
 	return true
 
@@ -510,53 +467,6 @@ func test_controller_captions_reach_the_screen() -> bool:
 	controller.advance(COOLDOWN + 0.1)
 	controller.dry_click()
 	check_eq(caption.shown_text(), "ПРОПУСК", "a dry click")
-	controller.advance(40.0)
-	controller.drum.hammer = BLACK
-	controller.fire()
-	check_eq(caption.shown_text(), "СБОЙ · слепота", "a glitch, and what it does")
-	check_eq(caption.shown_kind(), &"glitch", "of the glitch kind")
-	_reset_knobs()
-	return true
-
-
-func test_blind_overlay_darkens_for_the_asked_time() -> bool:
-	var overlay := BlindOverlay.new()
-	add_node(overlay)
-	check(not overlay.visible, "the screen is clear at first")
-	check(not overlay.is_blind(), "not blind")
-	Events.blind_requested.emit(1.0)
-	check(overlay.visible, "the screen goes dark")
-	check(overlay.is_blind(), "blind")
-	# Rules §8в.16г: 0.85 dark (`glitch/blind_alpha`), no more near black - the hero shows through.
-	check(is_equal_approx(overlay.color.a, Tuning.f(BlindOverlay.ALPHA_KEY, 0.85)) and overlay.color.get_luminance() < 0.05, "dark, at glitch/blind_alpha: %s" % overlay.color)
-	var viewport_size := overlay.get_viewport_rect().size
-	check_near(overlay.size.x, viewport_size.x, "the dark covers the whole width", 1.0)
-	check_near(overlay.size.y, viewport_size.y, "and the whole height", 1.0)
-	check_eq(overlay.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the overlay takes no clicks")
-	overlay.advance(0.9)
-	check(overlay.visible, "still dark at 0.9 s")
-	overlay.advance(0.2)
-	check(not overlay.visible, "clear after 1 s")
-	check(not overlay.is_blind(), "not blind any more")
-	_reset_knobs()
-	return true
-
-
-func test_blind_overlay_keeps_the_longer_time() -> bool:
-	var overlay := BlindOverlay.new()
-	add_node(overlay)
-	Events.blind_requested.emit(1.0)
-	overlay.advance(0.5)
-	Events.blind_requested.emit(0.2)
-	check_near(overlay.time_left(), 0.5, "a shorter request does not cut the dark")
-	Events.blind_requested.emit(2.0)
-	check_near(overlay.time_left(), 2.0, "a longer one extends it")
-	Events.blind_requested.emit(0.0)
-	check(overlay.visible, "a zero request changes nothing")
-	overlay.advance(2.1)
-	check(not overlay.visible, "clear at the end")
-	Events.blind_requested.emit(0.0)
-	check(not overlay.visible, "a zero request on a clear screen stays clear")
 	_reset_knobs()
 	return true
 
@@ -581,24 +491,6 @@ func test_the_chamber_that_fired_flashes_in_the_colour_of_its_outcome() -> bool:
 	controller.dry_click()
 	check_eq(widget.glowing_chamber(), 2, "a skipped chamber flashes too")
 	check_eq(widget.glow_color(), ShotCaption.color_of(&"skip"), "in the colour of a skip")
-	_reset_knobs()
-	return true
-
-
-func test_the_recharge_of_the_black_chamber_is_seen() -> bool:
-	var controller := _fight(REVOLVER)
-	var widget := _widget(controller)
-	var total := controller.recharge_total()
-	check(total > 0.0, "the black chamber recharges from the start of the run")
-	check_near(widget.recharge_fill(), 0.0, "the arc is empty at the start", 0.001)
-	controller.advance(total / 2.0)
-	check_near(widget.recharge_fill(), 0.5, "half way", 0.01)
-	controller.advance(total)
-	check(controller.drum.glitch_loaded, "the glitch is in")
-	check_near(widget.recharge_fill(), 1.0, "the arc is closed")
-	controller.drum.hammer = BLACK
-	controller.fire()
-	check_near(widget.recharge_fill(), 0.0, "a glitch that went off starts it over", 0.01)
 	_reset_knobs()
 	return true
 

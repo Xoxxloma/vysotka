@@ -1,0 +1,25 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="AssemblyLine" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(4.6, 1.4)
+break_class = &"bearing"
+cover = false
+theme = &"machines"
+size_class = &"medium"
+
+[node name="Line" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.933, 0.0, 0.136)
+prop = "assembly_line"
+size = Vector3(2.735, 0.724, 0.949)
+
+[node name="End" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.269, 0.0, 0.0)
+prop = "conveyor_end"
+size = Vector3(2.061, 0.815, 1.273)
+part = true

@@ -1,7 +1,7 @@
 ## Acceptance, rules 8c.16g (8451e03; the eye's pass: game-developer's 819f32d and
 ## 4cc7fc6, game-developer2's bbba7a7). The boss's phases are test_qa_boss's.
-## - the blindness after the cursed shot: a dark of 0.85 (`glitch/blind_alpha`), not
-##   black, the hero with his spot seen through it;
+## - the blindness after the cursed shot - gone with it (§8яу.1, task 50: `glitch/blind_alpha`
+##   out; no dark after any shot);
 ## - the charge on the hero: a halo of about 0.35 m round the fist, a flash as the drum
 ##   charges; the loop's hint «ПКМ — удар и выстрел»;
 ## - a blow on the armour or the shield: «БРОНЯ» / «ЩИТ» over the enemy 0.6 s, the
@@ -10,14 +10,14 @@
 ##   glitches x0.5;
 ## - the shot's line never on the boss's name.
 ##
-## The code: BlindOverlay (color, hole()), DrumLoop (halos(), is_flaring()), Guards'
+## The code: DrumLoop (halos(), is_flaring()), Guards'
 ## words (Label3D over the enemy), PsychosisLoop (strength(), the stripes), ShotCaption
 ## (height_share()). Until the code holds `const HALO_RADIUS` (bbba7a7), PENDING.
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"drum/cursed_unseal": 2.0, &"wave/spawn_telegraph": 0.0,
+	&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 100000.0,
 	&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
@@ -108,44 +108,30 @@ static func _words(enemy: Node) -> Array:
 	return out
 
 
-## The blindness of a cursed shot: 0.85 dark, the hole over the hero.
-func test_the_blindness_lets_the_hero_through() -> bool:
-	if not awaits_text("const HALO_RADIUS", "rules 8c.16g: the blindness"):
-		return true
+## §8яу.1 (task 50): no blindness any more - the charged strike's shots of every chamber (the wave,
+## «Кинетик»'s misfire, an overclocked «Разрядник») leave no dark over the screen.
+func test_no_blindness_after_a_shot() -> bool:
 	await _setup(10901)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	drum.install(1, &"kinetic")
+	drum.install(2, &"chain", true)
 	await physics_frames(2)
-	for k in 4:
+	var shots := fired.size()
+	for k in 3:
 		await _ready_drum()
-		if drum.drum.shot_chamber(true) == 6:
-			break
-		await tap(&"drum_click")
-		await game_seconds(0.5)
-	await _ready_drum()
-	check_eq(drum.drum.shot_chamber(true), 6, "control: the cursed chamber under the hammer")
-	await tap(&"grab")
-	await game_seconds(0.4)
-	var blind := _of(&"BlindOverlay") as ColorRect
-	check(blind != null and blind.visible, "§8c.11 the blindness after the cursed shot")
-	if blind != null and blind.visible:
-		check_near(blind.color.a, 0.85, "§8c.16g a dark of 0.85, not black", 0.005)
-		var hole: Dictionary = blind.call(&"hole")
-		var camera := player.get_viewport().get_camera_3d()
-		var hero_at := camera.unproject_position(player.global_position + Vector3.UP * 0.8)
-		var scale := blind.size / player.get_viewport().get_visible_rect().size
-		var expect := hero_at * scale - blind.get_global_rect().position
-		var radius := float(hole.get("radius", 0.0))
-		check(radius > 0.0, "§8c.16g a hole in the dark: %s" % [hole])
-		check((hole.get("at", Vector2.INF) as Vector2).distance_to(expect) <= maxf(radius * 0.25, 4.0), "§8c.16g the hole over the hero: %s, the hero at %s" % [hole, expect])
+		place_player(_centre)
+		await tap(&"grab")
+		await game_seconds(0.4)
+		var blind := _of(&"BlindOverlay") as CanvasItem
+		check(blind == null or not blind.is_visible_in_tree(), "§8яу.1 no dark after the shot of chamber %d" % (k + 1))
+		await game_seconds(1.2)
+	check_eq(fired.size() - shots, 3, "control: three strikes fired the wave, «Кинетик» and «Разрядник»")
 	await finish()
 	return true
 
 
 ## The halo of the fist about 0.35 m, a flash as the drum charges; the loop's hint.
 func test_the_halo_the_flash_and_the_hint() -> bool:
-	if not awaits_text("const HALO_RADIUS", "rules 8c.16g: the halo and the hint"):
-		return true
 	await _setup(10902)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	drum.install(2, &"chain")
@@ -178,7 +164,7 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 		if text.contains("ПКМ"):
 			hint = text
 	# Rules 8d.20 (task 13) words it anew once its interface is in: «сильный удар / выстрел».
-	var words := "ПКМ — сильный удар / выстрел" if code_holds("провернуть камору") else "ПКМ — удар и выстрел"
+	var words := "ПКМ — сильный удар / выстрел"
 	check(hint.contains(words), "§8c.16g/§8d.20 the loop's hint «%s»: «%s»" % [words, hint])
 	check(not hint.contains("захват"), "§8c.16g no grab in the loop's hint")
 	await finish()
@@ -188,8 +174,6 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 ## A blow on the armour: «БРОНЯ: бей выстрелом» the first time a run, then «БРОНЯ»;
 ## 0.6 s. The shield: «ЩИТ: выстрел или сзади», then «ЩИТ».
 func test_the_armour_and_the_shield_say_so() -> bool:
-	if not awaits_text("const HALO_RADIUS", "rules 8c.16g: «БРОНЯ» / «ЩИТ»"):
-		return true
 	await _setup(10903)
 	# The drum out of charge: the fists only.
 	drum.install(2, &"chain")
@@ -260,8 +244,6 @@ func test_the_armour_and_the_shield_say_so() -> bool:
 
 ## The stripes at 70+ no thicker than 13 px (were 26); at the boss the glitches x0.5.
 func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
-	if not awaits_text("const HALO_RADIUS", "rules 8c.16g: the stripes"):
-		return true
 	await _setup(10904)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	var loop := tree.get_first_node_in_group(&"psychosis_loop")
@@ -291,8 +273,6 @@ func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
 ## The shot's line off the boss's name: her name on the line's own height - the line
 ## goes elsewhere, 0.12 of the screen off her name.
 func test_the_shot_caption_keeps_off_her_name() -> bool:
-	if not awaits_text("const HALO_RADIUS", "rules 8c.16g: the caption and her name"):
-		return true
 	await _setup(10905)
 	var boss: Enemy = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
 	boss.setup(null, arena.nav)

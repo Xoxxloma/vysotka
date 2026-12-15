@@ -15,7 +15,7 @@
 ## its letters thick and echoed in layers deeper and dimmer, under his shader.
 ##
 ## Psychosis (§8д.18): 40+ its round stops on the presenter - he freezes and his
-## head follows the hero while he is in the room; 70+ (and the break) his violet glitch comes every 1-2 s and some
+## head follows the hero while he is in the room; 70+ (and the break) his glitch of static (task 57; was violet) comes every 1-2 s and some
 ## letters of the slogan turn to the glitch's signs.
 ##
 ## R-73: its slogan's panel leaned back to the camera SLOGAN_LEAN_DEG (a standing
@@ -48,6 +48,10 @@ const SIDE_GAP := 0.1
 ## R-71: the lens on the projector's top, the beam's cone from it up to his
 ## chest (BEAM_UP over his feet), gone by its top.
 const LENS_RADIUS := 0.08
+## Task 27 (the lead): its lit lens on the projector's front, this share of its
+## height up - on its top it stood in the slogan's lower line from the camera, a
+## bright dot over a letter; the beam still rises from the top.
+const LENS_UP := 0.4
 const BEAM_TOP_RADIUS := 0.75
 const BEAM_UP := 1.5
 const BEAM_STRENGTH := 0.4
@@ -88,6 +92,17 @@ const GLASSES_WIDTH := 1.5
 const GLASSES_UP := 0.62
 const GLASSES_SWING := 0.75
 const GLASSES_TURN := 1.2
+## Task 27 (the author: «крупнее», then x1.4 and his variant (b)): the ads'
+## products (all but the glasses) this many times their shapes' size; shown, they
+## stand in the slogan's place - the slogan out while the product shows (GLASSES
+## and RIPPLE_IN: GLASSES_SEC and a ripple, 3.5-4.5 s), the product's foot (the
+## brand's name) where the slogan's foot is as the game's camera sees them
+## (camera/pitch_deg; at the worst of its turn: a leaned product turned brings its
+## foot forward, lower on the screen). The glasses («Горизонт») as they were: over
+## the slogan, the slogan staying.
+const PRODUCT_SCALE := 1.4
+const CAMERA_PITCH_KEY := &"camera/pitch_deg"
+const SWING_SAMPLES := 9
 ## Its slogans (§8д.15, R-72): two lines of 14 signs at most, the ad's. Rules
 ## §8н.13 (task 19): keys of the strings table, slogans() the words.
 const SLOGANS: Array[StringName] = [
@@ -141,20 +156,21 @@ const PROJECTOR_AMBER_HUE := 0.08
 const PROJECTOR_PIXELS := 256
 static var _projector_picture: Dictionary[Texture2D, Texture2D] = {}
 
+const STATIC := preload("res://art/static_look.gd")
 const HOLO_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_back, depth_draw_never, shadows_disabled;
 uniform vec4 tint : source_color = vec4(0.82, 0.9, 1.0, 1.0);
 uniform vec4 glow_tint : source_color = vec4(0.7, 0.84, 1.0, 1.0);
-uniform vec4 glitch_tint : source_color = vec4(0.66, 0.36, 1.0, 1.0);
+uniform vec4 glitch_tint : source_color = vec4(0.9, 0.93, 0.98, 1.0);
 uniform float alpha = 0.5;
 uniform float layer = 1.0;
 uniform float torn = 0.0;
-uniform float violet = 0.0;
+uniform float glitched = 0.0;
 uniform float seed = 0.0;
 uniform float flickers = 1.0;
 varying vec3 world;
-float hash(float n) { return fract(sin(n) * 43758.5453); }
+float hash(float n) { return fract(sin(n) * 43758.5453); } """ + STATIC.GLSL + """
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// Torn on a glitch: horizontal bands, each shifted aside.
@@ -171,7 +187,7 @@ void fragment() {
 	float flicker = mix(1.0, 0.8 + 0.2 * hash(floor(TIME * 13.0) + seed), flickers);
 	// His rim glowing, his middle clearer.
 	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.0);
-	vec3 colour = mix(mix(tint.rgb, glow_tint.rgb, rim), glitch_tint.rgb, violet);
+	vec3 colour = mix(mix(tint.rgb, glow_tint.rgb, rim), glitch_tint.rgb * static_world(static_grain(FRAGCOORD.xy * (450.0 / VIEWPORT_SIZE.y), TIME, 1.0), 1.0), glitched);
 	ALBEDO = colour * (1.0 + rim * 1.6 + line * 1.2 + torn * 0.6) * flicker;
 	float gaps = torn * step(0.7, hash(floor(world.y * 5.0) * 7.31 + floor(TIME * 20.0)));
 	float a = alpha * (0.6 * band * fine + 0.9 * rim + 0.5 * line);
@@ -183,15 +199,15 @@ const BEAM_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 uniform vec4 tint : source_color = vec4(0.7, 0.84, 1.0, 1.0);
-uniform vec4 glitch_tint : source_color = vec4(0.66, 0.36, 1.0, 1.0);
+uniform vec4 glitch_tint : source_color = vec4(0.9, 0.93, 0.98, 1.0);
 uniform float strength = 0.5;
 uniform float height = 3.0;
 uniform float torn = 0.0;
-uniform float violet = 0.0;
+uniform float glitched = 0.0;
 uniform float flickers = 1.0;
 varying float up;
 varying float wy;
-float hash(float n) { return fract(sin(n) * 43758.5453); }
+float hash(float n) { return fract(sin(n) * 43758.5453); } """ + STATIC.GLSL + """
 void vertex() {
 	up = clamp(VERTEX.y / height + 0.5, 0.0, 1.0);
 	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
@@ -203,7 +219,7 @@ void fragment() {
 	float phase = fract(wy * 2.5 - TIME * 1.1);
 	float stripes = 0.65 + 0.35 * smoothstep(0.3, 0.45, phase) * (1.0 - smoothstep(0.55, 0.7, phase));
 	float flicker = mix(1.0, 0.85 + 0.15 * hash(floor(TIME * 13.0)), flickers);
-	vec3 colour = mix(tint.rgb, glitch_tint.rgb, violet);
+	vec3 colour = mix(tint.rgb, glitch_tint.rgb * static_world(static_grain(FRAGCOORD.xy * (450.0 / VIEWPORT_SIZE.y), TIME, 1.0), 1.0), glitched);
 	ALBEDO = colour * strength * fade * edge * stripes * flicker * (1.0 - 0.6 * torn);
 }
 """
@@ -223,6 +239,12 @@ static var _slogan_narrow: float = 1.0
 static var _meshes: Dictionary[String, TextMesh] = {}
 
 var seed: int = 0
+## Task 27: the ad it shows (HoloAds; a room's dressing picks it by the seed,
+## none another of the room shows) - «ГОРИЗОНТ» unless told.
+var ad_id: String = HoloAds.HORIZON
+## The ad's slogans' keys and the presenter's gesture for each (&"" any).
+var _slogans: Array[StringName] = []
+var _slogan_gestures: Array[StringName] = []
 ## A test's psychosis level (0, 1 at 40+, 2 at 70+); -1: the run's own.
 var level_override: int = -1
 ## His figure and his slogan, shaking together (R-71).
@@ -236,8 +258,7 @@ var slogan: Node3D
 var beam: MeshInstance3D
 ## His figure's material (its `alpha` the see-through, §8д.16).
 var material: ShaderMaterial
-## All its hologram materials (his, his slogan's layers', the beam's): glitch and
-## violet set on each.
+## All its hologram materials (his, his slogan's layers', the beam's): `torn`, `glitched` set on each.
 var materials: Array[ShaderMaterial] = []
 var _text: TextMesh
 ## The slogan's layers (all on _text) and its own mesh for a torn slogan.
@@ -357,13 +378,21 @@ func _ready() -> void:
 		_shader.code = HOLO_CODE
 		_beam_shader = Shader.new()
 		_beam_shader.code = BEAM_CODE
+	_slogans = HoloAds.slogan_keys(ad_id)
+	_slogan_gestures = HoloAds.gestures(ad_id)
+	if _slogans.is_empty():
+		_slogans = SLOGANS.duplicate()
+		_slogan_gestures.clear()
 	projection = Node3D.new()
 	projection.name = "Projection"
 	add_child(projection)
 	_build_projector()
 	_build_slogan()
 	_build_figure()
-	_build_glasses()
+	if String(HoloAds.of(ad_id)["product"]) == HoloAds.GLASSES:
+		_build_glasses()
+	else:
+		_build_product(String(HoloAds.of(ad_id)["product"]))
 	_build_beam()
 	_phase_left = _rng.randf_range(PRESENTER_SEC.x, PRESENTER_SEC.y)
 	_glitch_wait = _rng.randf_range(GLITCH_EVERY.x, GLITCH_EVERY.y)
@@ -388,7 +417,8 @@ func _build_projector() -> void:
 		projector = box
 	projector.name = "Projector"
 	add_child(projector)
-	# Its lens lit (R-71: the beam comes out of it).
+	# Its lens lit (R-71), on its front to the camera (LENS_UP).
+	var box := _local_box(projector)
 	var lens := MeshInstance3D.new()
 	lens.name = "Lens"
 	var disc := CylinderMesh.new()
@@ -401,8 +431,32 @@ func _build_projector() -> void:
 	lit.albedo_color = LENS
 	lens.material_override = lit
 	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lens.position = Vector3(0.0, PROJECTOR_HEIGHT + 0.01, 0.0)
+	lens.rotation.x = PI * 0.5
+	lens.position = Vector3(0.0, box.position.y + box.size.y * LENS_UP, box.end.z + 0.012)
 	add_child(lens)
+
+
+## The box of `node`'s meshes in this hologram's own space.
+func _local_box(node: Node3D) -> AABB:
+	var box := AABB(Vector3(-0.3, 0.0, -0.3), Vector3(0.6, PROJECTOR_HEIGHT, 0.6))
+	var first := true
+	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	for each in meshes:
+		var mesh := each as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		var to_here := Transform3D.IDENTITY
+		var walker: Node = mesh
+		while walker != null and walker != self:
+			if walker is Node3D:
+				to_here = (walker as Node3D).transform * to_here
+			walker = walker.get_parent()
+		var its := to_here * mesh.get_aabb()
+		box = its if first else box.merge(its)
+		first = false
+	return box
 
 
 ## The projector's pictures turned amber (amber_picture()), its own materials left
@@ -475,7 +529,8 @@ static func slogan_pixel_size() -> float:
 		return _slogan_pixel
 	_slogan_pixel = SLOGAN_LETTER / float(SLOGAN_FONT)
 	var probe := _text_mesh()
-	var words := slogans()
+	# Task 27: every ad's slogans alike (the widest of them all within WIDTH).
+	var words := HoloAds.all_slogans()
 	for i in words.size():
 		probe.text = words[i]
 		_slogan_box = probe.get_aabb() if i == 0 else _slogan_box.merge(probe.get_aabb())
@@ -529,8 +584,8 @@ func _build_slogan() -> void:
 	slogan_pixel_size()
 	slogan = Node3D.new()
 	slogan.name = "Slogan"
-	_slogan_at = _rng.randi_range(0, SLOGANS.size() - 1)
-	_text = slogan_mesh(Strings.of(SLOGANS[_slogan_at]))
+	_slogan_at = _rng.randi_range(0, _slogans.size() - 1)
+	_text = slogan_mesh(Strings.of(_slogans[_slogan_at]))
 	# R-71, R-73: in his plane, leaned back to the camera, its foot over the
 	# projector, facing +Z (and up).
 	slogan.position = Vector3(0.0, PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR + slogan_height() * 0.5, 0.0)
@@ -657,11 +712,16 @@ func _play_gestures(model: Node3D) -> void:
 	_next_gesture(false)
 
 
-## One of his gestures, another than the last (§8д.15: their round 4-6 s).
+## One of his gestures, another than the last (§8д.15: their round 4-6 s); task
+## 27: the one the ad's slogan shown now asks for (HoloAds) when it is there.
 func _next_gesture(blend: bool = true) -> void:
 	if animation_player == null or _gesture_names.is_empty():
 		return
 	var at := _rng.randi_range(0, _gesture_names.size() - 1)
+	var wanted: StringName = _slogan_gestures[_slogan_at] if _slogan_at < _slogan_gestures.size() else &""
+	if wanted != &"" and _gesture_names.has(wanted):
+		at = _gesture_names.find(wanted)
+		_gesture_at = -1
 	if at == _gesture_at and _gesture_names.size() > 1:
 		at = (at + 1) % _gesture_names.size()
 	_gesture_at = at
@@ -740,6 +800,188 @@ func _build_glasses() -> void:
 	tilt.add_child(strap)
 
 
+## Task 27: the ad's product in the glasses' place and round (turning slowly,
+## leaned back to the camera), Godot's geometry under the hologram's shader, the
+## brand's name under it - the scriptwriter's shapes (holo_ads.json's _note):
+## «ОБЕРЕГ» a square chip on a loop of cable, an amulet; a pillow with a socket and
+## its cable; a plate with a plug on it and its cable; a volume knob turned to
+## nought; a sun over three waves. «glasses» stays _build_glasses.
+func _build_product(kind: String) -> void:
+	glasses = Node3D.new()
+	glasses.name = "Product"
+	glasses.position = Vector3(0.0, feet_height() + HERO_HEIGHT * FIGURE_SCALE * GLASSES_UP, 0.0)
+	glasses.visible = false
+	projection.add_child(glasses)
+	var tilt := Node3D.new()
+	tilt.name = "Tilt"
+	tilt.rotation.x = -deg_to_rad(SLOGAN_LEAN_DEG)
+	tilt.scale = Vector3.ONE * PRODUCT_SCALE
+	glasses.add_child(tilt)
+	var body := _hologram_material(1.0)
+	var front := _hologram_material(1.6)
+	var dim := _hologram_material(0.6)
+	var face := Vector3(PI * 0.5, 0.0, 0.0)
+	match kind:
+		"amulet_chip":
+			_part(tilt, _box(Vector3(0.62, 0.62, 0.06)), Vector3.ZERO, Vector3.ZERO, body)
+			_part(tilt, _box(Vector3(0.36, 0.36, 0.02)), Vector3(0.0, 0.0, 0.04), Vector3.ZERO, front)
+			for i in 4:
+				var y := -0.21 + i * 0.14
+				_part(tilt, _box(Vector3(0.08, 0.04, 0.02)), Vector3(-0.29, y, 0.04), Vector3.ZERO, dim)
+				_part(tilt, _box(Vector3(0.08, 0.04, 0.02)), Vector3(0.29, y, 0.04), Vector3.ZERO, dim)
+			_part(tilt, _ring(0.3, 0.33), Vector3(0.0, 0.52, -0.02), face, dim, Vector3(1.0, 1.0, 1.35))
+		"pillow_plug":
+			var pillow := CapsuleMesh.new()
+			pillow.radius = 0.3
+			pillow.height = 1.2
+			_part(tilt, pillow, Vector3.ZERO, Vector3(0.0, 0.0, PI * 0.5), body, Vector3(1.0, 1.0, 0.45))
+			_part(tilt, _cylinder(0.1, 0.05), Vector3(0.32, 0.02, 0.14), face, front)
+			_strand(tilt, [Vector3(0.32, 0.02, 0.16), Vector3(0.5, -0.25, 0.18), Vector3(0.45, -0.55, 0.15), Vector3(0.62, -0.7, 0.1)], dim)
+		"plate_plug":
+			_part(tilt, _cylinder(0.56, 0.04), Vector3.ZERO, face, body)
+			_part(tilt, _ring(0.48, 0.52), Vector3(0.0, 0.0, 0.03), face, front)
+			_part(tilt, _box(Vector3(0.22, 0.3, 0.1)), Vector3(0.0, 0.02, 0.08), Vector3.ZERO, front)
+			for x: float in [-0.05, 0.05]:
+				_part(tilt, _box(Vector3(0.03, 0.14, 0.03)), Vector3(x, 0.24, 0.08), Vector3.ZERO, dim)
+			_strand(tilt, [Vector3(0.0, -0.13, 0.08), Vector3(0.1, -0.35, 0.1), Vector3(0.35, -0.5, 0.08), Vector3(0.6, -0.48, 0.05)], dim)
+		"volume_knob":
+			_part(tilt, _cylinder(0.4, 0.3), Vector3.ZERO, face, body)
+			_part(tilt, _ring(0.4, 0.44), Vector3(0.0, 0.0, 0.16), face, front)
+			# The notch turned to nought (down left), the scale's marks round it.
+			var notch := deg_to_rad(-135.0)
+			_part(tilt, _box(Vector3(0.05, 0.26, 0.03)), Vector3(sin(notch), cos(notch), 0.0) * 0.2 + Vector3(0.0, 0.0, 0.17), Vector3(0.0, 0.0, -notch), front)
+			for i in 7:
+				var angle := deg_to_rad(-135.0 + i * 45.0)
+				_part(tilt, _box(Vector3(0.03, 0.08, 0.02)), Vector3(sin(angle), cos(angle), 0.0) * 0.55, Vector3(0.0, 0.0, -angle), dim if i > 0 else front)
+		"sun_waves":
+			_part(tilt, _cylinder(0.26, 0.04), Vector3(0.0, 0.3, 0.0), face, front)
+			for w in 3:
+				var points: Array[Vector3] = []
+				for k in 13:
+					var x := -0.66 + k * 0.11
+					points.append(Vector3(x, -0.12 - w * 0.17 + 0.05 * sin(x * 9.0 + w), 0.0))
+				_strand(tilt, points, body if w == 0 else dim)
+	# Its brand under it, as the glasses wear their name.
+	var brand := MeshInstance3D.new()
+	brand.name = "Name"
+	var key := "brand " + Strings.of(StringName(HoloAds.of(ad_id)["brand"]))
+	if not _meshes.has(key):
+		var name_text := TextMesh.new()
+		name_text.font = ThemeDB.fallback_font
+		name_text.font_size = SLOGAN_FONT
+		name_text.pixel_size = 0.18 / float(SLOGAN_FONT)
+		name_text.depth = 0.0
+		name_text.text = Strings.of(StringName(HoloAds.of(ad_id)["brand"]))
+		_meshes[key] = name_text
+	brand.mesh = _meshes[key]
+	brand.position = Vector3(0.0, -0.78, 0.05)
+	brand.material_override = _hologram_material(2.0)
+	brand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tilt.add_child(brand)
+	# In the slogan's place: its foot (the worst of its turn) on the slogan's foot.
+	glasses.position.y += product_foot_offset() / cos(_camera_pitch())
+
+
+## Task 27: how far (m, up the game camera's screen) the slogan's foot is over the
+## product's lowest point at the worst of its turn (GLASSES_SWING each way); 0: the
+## product stands on the slogan's foot.
+func product_foot_offset() -> float:
+	if glasses == null or slogan == null:
+		return 0.0
+	var turned := glasses.rotation.y
+	var lowest := INF
+	for i in SWING_SAMPLES:
+		glasses.rotation.y = lerpf(-GLASSES_SWING, GLASSES_SWING, float(i) / (SWING_SAMPLES - 1))
+		lowest = minf(lowest, _screen_span(glasses).x)
+	glasses.rotation.y = turned
+	return _screen_span(slogan).x - lowest
+
+
+## Task 27 (the author's variant (b)): the slogan shows but while a product (not
+## the glasses) shows in its place - GLASSES and the ripple back.
+func phase_shows_slogan() -> bool:
+	if String(HoloAds.of(ad_id)["product"]) == HoloAds.GLASSES:
+		return true
+	return phase != Phase.GLASSES and phase != Phase.RIPPLE_IN
+
+
+static func _camera_pitch() -> float:
+	return deg_to_rad(Tuning.f(CAMERA_PITCH_KEY, 55.0))
+
+
+## The lowest and highest (x, y) of `node`'s meshes up the game camera's screen:
+## y cos(pitch) - z sin(pitch) in this hologram's space, every corner of each.
+func _screen_span(node: Node3D) -> Vector2:
+	var pitch := _camera_pitch()
+	var span := Vector2(INF, -INF)
+	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	for each in meshes:
+		var mesh := each as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		var to_here := Transform3D.IDENTITY
+		var walker: Node = mesh
+		while walker != null and walker != self:
+			if walker is Node3D:
+				to_here = (walker as Node3D).transform * to_here
+			walker = walker.get_parent()
+		var box := mesh.get_aabb()
+		for corner in 8:
+			var point := to_here * box.get_endpoint(corner)
+			var up := point.y * cos(pitch) - point.z * sin(pitch)
+			span = Vector2(minf(span.x, up), maxf(span.y, up))
+	return span
+
+
+func _part(parent: Node3D, mesh: Mesh, at: Vector3, rotation_rad: Vector3, material: Material, scale_by: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = at
+	part.rotation = rotation_rad
+	part.scale = scale_by
+	part.material_override = material
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(part)
+	return part
+
+
+## A cable through `points`: thin tubes from each to the next.
+func _strand(parent: Node3D, points: Array[Vector3], material: Material) -> void:
+	for i in range(1, points.size()):
+		var from := points[i - 1]
+		var to := points[i]
+		var tube := _cylinder(0.022, from.distance_to(to))
+		var direction := (to - from).normalized()
+		var part := _part(parent, tube, (from + to) * 0.5, Vector3.ZERO, material)
+		if absf(direction.dot(Vector3.UP)) < 0.999:
+			part.basis = Basis(Quaternion(Vector3.UP, direction))
+
+
+static func _box(size: Vector3) -> BoxMesh:
+	var box := BoxMesh.new()
+	box.size = size
+	return box
+
+
+static func _cylinder(radius: float, height: float) -> CylinderMesh:
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = radius
+	cylinder.bottom_radius = radius
+	cylinder.height = height
+	cylinder.radial_segments = 24
+	return cylinder
+
+
+## A thin ring in its plane facing the camera.
+static func _ring(inner: float, outer: float) -> TorusMesh:
+	var ring := TorusMesh.new()
+	ring.inner_radius = inner
+	ring.outer_radius = outer
+	return ring
+
+
 func _process(delta: float) -> void:
 	var level := _level()
 	_tick_phase(delta, level)
@@ -789,12 +1031,14 @@ func _enter(next: Phase, gesture: bool = true) -> void:
 				glasses.rotation.y = 0.0
 		_:
 			_phase_left = RIPPLE_SEC
-			_slogan_at = (_slogan_at + 1 + _rng.randi_range(0, SLOGANS.size() - 2)) % SLOGANS.size()
+			_slogan_at = (_slogan_at + 1 + _rng.randi_range(0, maxi(_slogans.size() - 2, 0))) % _slogans.size()
 	# The ripple tears what is there; then the other is.
 	if figure != null:
 		figure.visible = next == Phase.PRESENTER or next == Phase.RIPPLE_OUT
 	if glasses != null:
 		glasses.visible = next == Phase.GLASSES or next == Phase.RIPPLE_IN
+	if slogan != null:
+		slogan.visible = phase_shows_slogan()
 
 
 ## A ripple between the presenter and the glasses.
@@ -803,7 +1047,7 @@ func is_rippling() -> bool:
 
 
 func _tick_slogan(_delta: float, level: int) -> void:
-	var shown: String = Strings.of(SLOGANS[_slogan_at])
+	var shown: String = Strings.of(_slogans[_slogan_at])
 	var torn := false
 	# 70+: torn on its glitch, the same signs while it lasts.
 	if level >= 2 and _glitch_left > 0.0:
@@ -823,7 +1067,7 @@ func slogan_text() -> String:
 	return _text.text if _text != null else ""
 
 
-## Its slogan's colour now: amber (R-72), violet on a glitch at 70+.
+## Its slogan's colour now: amber (R-72), the static's white on a glitch at 70+.
 func slogan_colour() -> Color:
 	return _slogan_colour
 
@@ -846,7 +1090,7 @@ static func glitched(text: String, rng: RandomNumberGenerator) -> String:
 
 func _tick_glitch(delta: float, level: int) -> void:
 	var every := GLITCH_EVERY_HIGH if level >= 2 else GLITCH_EVERY
-	# §8д.18: at 70+ its violet glitch every 1-2 s from the change on, not after the calm wait.
+	# §8д.18: at 70+ its glitch of static every 1-2 s from the change on, not after the calm wait.
 	if level != _glitch_level:
 		_glitch_level = level
 		_glitch_wait = minf(_glitch_wait, _rng.randf_range(every.x, every.y))
@@ -858,14 +1102,14 @@ func _tick_glitch(delta: float, level: int) -> void:
 			_glitch_wait = _rng.randf_range(every.x, every.y)
 			_glitch_left = GLITCH_SEC
 	var on := _glitch_left > 0.0
-	var violet := on and level >= 2
+	var glitched := on and level >= 2
 	var torn := on or is_rippling()
 	var flickers := 1.0 if Tuning.f(FLICKER_KEY, 1.0) >= 0.5 else 0.0
 	for made in materials:
 		made.set_shader_parameter(&"torn", 1.0 if torn else 0.0)
 		made.set_shader_parameter(&"flickers", flickers)
-		made.set_shader_parameter(&"violet", 1.0 if violet else 0.0)
-	_slogan_colour = Palette.GLITCH if violet else TINT
+		made.set_shader_parameter(&"glitched", 1.0 if glitched else 0.0)
+	_slogan_colour = Palette.GLITCH if glitched else TINT
 
 
 ## R-71: a slight shake of the projection.

@@ -7,8 +7,9 @@
 ## - «Кинетик»: a wave where a dash starts (ModuleEffects.wave_at);
 ## - «Сопло Кораблева»: for a while after a dash the hero runs and punches
 ##   faster (Tuning modifiers; a new dash restarts the time, not adds);
-## - «Срыв Неверова»: after a shot of the cursed chamber the next fists' swings
-##   hurt twice, no time limit;
+## - «Эффект Неверова» (§8яу.19): after an overclocked chamber's shot the next
+##   fists' swings hurt twice, no time limit; not more often than
+##   `aug/neverov_break/cooldown`;
 ## - «Пятилетка»: each active module's shot adds to the fists' damage for a
 ##   while, up to a few times; a new shot renews the time of all;
 ## - «Заслон»: the first hit on the hero in each room is taken whole
@@ -22,7 +23,12 @@
 ##   dies there - the hero is healed;
 ## - «Встречный»: a blow from close by (the brute and the boss too; no
 ##   projectiles, no zones on the floor) that came during the i-frames of a
-##   dash stuns its striker.
+##   dash stuns its striker;
+## - «Колючка» (§8яо.3): a blow on the hero from close by - its striker takes
+##   `thorns/share` 20 % of it back (no projectiles, no beams); three teal thorns
+##   shoot from the hero through it (task 38.3, drum/thorns_look.gd).
+## Rules §8яу.4а (task 64.5, the author): a passive one is never overclocked - its
+## numbers are its own (task 50's ×overclock/passive gone).
 class_name Augments
 extends Node
 
@@ -34,6 +40,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/nozzle/boost": 0.3,
 	&"aug/neverov_break/blows": 3.0,
 	&"aug/neverov_break/scale": 2.0,
+	## §8яу.19 (the critic's): armed not more often than this, s.
+	&"aug/neverov_break/cooldown": 15.0,
 	&"aug/five_year/bonus": 0.1,
 	&"aug/five_year/sec": 4.0,
 	&"aug/five_year/max": 3.0,
@@ -43,6 +51,13 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/chapaev/down": 1.0,
 	&"aug/utilizer/heal": 5.0,
 	&"aug/counter/stun": 1.5,
+	# Rules §8яо.3 (task 34.3): «Колючка»'s share of a blow from close by, back.
+	&"thorns/share": 0.2,
+	# Rules §8яу.19 (task 50): «Инжектор» - the prick's floor rise this (the ampoule's
+	# own psychosis/ampoule_floor 5), no 0.5 s of the hero's prick; «Обратная связь» -
+	# a phantom the hero killed, this much psychosis.
+	&"aug/vent/floor": 3.0,
+	&"aug/whisper/psychosis": 3.0,
 }
 
 ## «Встречный»: a blow counts from a striker this far beyond its body.
@@ -52,6 +67,14 @@ const RANGED_TAGS: Array[StringName] = [
 	Rivet.TAG, Rivet.SHIELD_TAG, BossKnife.KNIFE_TAG, BossKeysThrow.TAG, FireBottle.BOTTLE_TAG,
 	FirePuddle.FIRE_TAG, BossChunk.TAG, Boss.BOIL_PUDDLE_TAG, Boss.WET_TAG, Enemy.WALL_TAG,
 ]
+## §8яо.3: the beams and the rest at a distance «Колючка» never answers.
+const BEAM_TAGS: Array[StringName] = [Welder.BEAM_TAG, RoofBeam.TAG, BrigadeBillet.TAG, BrigadeChain.TAG, CopyPool.TAG]
+const THORNS := &"thorns"
+const VENT := &"vent"
+const WHISPER := &"whisper"
+const VENT_SOURCE := &"aug_vent"
+## §8яо.3 (task 38.3): the sign of its answer, laid under the hero's effects.
+const THORNS_LOOK := preload("res://drum/thorns_look.gd")
 
 const KINETIC := &"kinetic"
 const NOZZLE := &"nozzle"
@@ -67,6 +90,7 @@ const NOZZLE_SOURCE := &"aug_nozzle"
 const BREAK_SOURCE := &"aug_neverov_break"
 const FIVE_YEAR_SOURCE := &"aug_five_year"
 const FISTS_DAMAGE := &"fists/damage_scale"
+const OVERCLOCK := preload("res://drum/overclock.gd")
 
 var _controller: DrumController
 var _effects: ModuleEffects
@@ -74,10 +98,15 @@ var _player: Node3D
 var _fists: Fists
 var _nozzle_left: float = 0.0
 var _break_left: int = 0
+## §8яу.19: the break's pause before it may arm again, s.
+var _break_wait: float = 0.0
 var _five_year_left: float = 0.0
 var _five_year_stacks: int = 0
 ## «Чапаев»: instance id of an enemy in flight -> the ids it has knocked down.
 var _flights: Dictionary[int, Dictionary] = {}
+var _thorns_look: THORNS_LOOK
+## «Колючка» in the drum at the last look (its sign warm as the drum takes it).
+var _thorns_held := false
 
 
 func _ready() -> void:
@@ -102,37 +131,62 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	if controller != null:
 		controller.started.connect(_on_run_started)
 		controller.module_cast.connect(_on_module_cast)
-		controller.glitch_cast.connect(_on_glitch)
 	if _fists != null:
 		_fists.swing_resolved.connect(_on_swing_resolved)
 	var health := player.get_node_or_null(^"Health") as Health if player != null else null
 	if health != null:
 		health.dodged.connect(_on_dodged)
+	Events.player_hit.connect(_on_hero_hit)
 	Events.player_dashed.connect(_on_dashed)
+	Events.drum_fired.connect(_on_drum_fired)
 	Events.door_taken.connect(_on_door)
 	Events.enemy_died.connect(_on_enemy_died)
+	_thorns_look = THORNS_LOOK.lay(effects if effects != null else self)
+	Events.tier_room_started.connect(_on_room_for_thorns)
+	Events.drum_changed.connect(_warm_thorns)
+	Events.drum_changed.connect(_refresh_vent)
 
 
 ## The three augments of a choice (rules §8б.8): different, none the drum
 ## holds; at least one active (ModuleDb.augment_actives) and one passive while
-## there are such; «Срыв Неверова» only when the cursed chamber is open already
-## or this choice opens it (an empty chamber left and the augment the
-## `unseal_at`-th). Fewer when the pools run dry. Drawn from `rng`.
+## there are such. Fewer when the pools run dry. Drawn from `rng`.
 ## `active_pool`: the active ones a run may draw (rules §8л.10, fixed at the
 ## shelter's door: RunDirector.run_augment_pool); empty - all of them.
-static func draw_offer(drum: Drum, unseal_at: int, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = []) -> Array[StringName]:
+## Rules §8яс.5: `leading` (Styles.leading) - one of it first, of those the drum
+## may take, while there is one; &"" draws as before §8яс, roll for roll.
+## Rules §8яу.5 (task 50): each card overclocked with `overclock_chance`
+## (Overclock.roll; none drawn at 0), the ids so appended to `overclocked`.
+## §8яу.19: «Эффект Неверова» only when the drum holds an overclocked chamber
+## («Синтез» is one) or this choice gives one - a card of it overclocked or
+## «Синтез»; else another passive in its place.
+## §8яс.18 (task 63.2): `only` (Styles.modules_only) - a run of one style: none of
+## another style drawn; &"" all (Variant: QA's qa_offer.gd fills a parameter it
+## does not name with 0 - read as all).
+static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = [], leading: StringName = &"", slots: int = 1, overclock_chance: float = 0.0, overclocked: Array[StringName] = [], only: Variant = &"") -> Array[StringName]:
 	var held := drum.module_ids()
-	var opens := not drum.sealed or (drum.has_empty() and held.size() + 1 >= unseal_at)
+	var opens := held.any(func(id: StringName) -> bool: return drum.is_overclocked(id))
+	var style: StringName = only if only is StringName else &""
+	var fits := func(id: StringName) -> bool: return style == &"" or Styles.style_of(id) in [&"", style]
 	var actives: Array[StringName] = []
 	var drawn_from: Array[StringName] = active_pool if not active_pool.is_empty() else ModuleDb.augment_actives()
 	for id in drawn_from:
-		if not held.has(id):
+		if not held.has(id) and fits.call(id):
 			actives.append(id)
 	var passives: Array[StringName] = []
 	for id in ModuleDb.passive_ids():
-		if not held.has(id) and (id != NEVEROV_BREAK or opens):
+		if not held.has(id) and (id != NEVEROV_BREAK or opens or overclock_chance > 0.0) and fits.call(id):
 			passives.append(id)
 	var out: Array[StringName] = []
+	var both: Array[StringName] = []
+	both.append_array(actives)
+	both.append_array(passives)
+	# Step 2 (§8яс, «Заявка»): `slots` places of the leading style.
+	for slot in mini(slots, count):
+		var lead := Styles.draw_one(both, leading, rng)
+		if lead != &"":
+			actives.erase(lead)
+			passives.erase(lead)
+			out.append(lead)
 	for pool: Array[StringName] in [actives, passives]:
 		if out.size() < count and not pool.is_empty():
 			out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
@@ -147,6 +201,16 @@ static func draw_offer(drum: Drum, unseal_at: int, rng: RandomNumberGenerator, c
 		var keep := out[index]
 		out[index] = out[other]
 		out[other] = keep
+	var rolled := OVERCLOCK.roll(out, overclock_chance, rng) if overclock_chance > 0.0 else ([] as Array[StringName])
+	var gives := not rolled.is_empty() or out.any(func(id: StringName) -> bool: return ModuleDb.always_overclocked(id))
+	if out.has(NEVEROV_BREAK) and not opens and not gives:
+		var spare := rest.filter(func(id: StringName) -> bool: return ModuleDb.is_passive(id) and id != NEVEROV_BREAK)
+		var at := out.find(NEVEROV_BREAK)
+		if spare.is_empty():
+			out.remove_at(at)
+		else:
+			out[at] = StringName(spare[rng.randi_range(0, spare.size() - 1)])
+	overclocked.append_array(rolled)
 	return out
 
 
@@ -159,6 +223,7 @@ func has(id: StringName) -> bool:
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
+	_break_wait = maxf(_break_wait - delta, 0.0)
 	_fly()
 	if _nozzle_left > 0.0:
 		_nozzle_left = maxf(_nozzle_left - delta, 0.0)
@@ -180,10 +245,6 @@ func five_year_stacks() -> int:
 	return _five_year_stacks
 
 
-func nozzle_left() -> float:
-	return _nozzle_left
-
-
 func tune(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
@@ -192,23 +253,37 @@ func _clear() -> void:
 	_flights.clear()
 	_nozzle_left = 0.0
 	_break_left = 0
+	_break_wait = 0.0
 	_five_year_left = 0.0
 	_five_year_stacks = 0
 	Tuning.remove_modifiers(NOZZLE_SOURCE)
 	Tuning.remove_modifiers(BREAK_SOURCE)
 	Tuning.remove_modifiers(FIVE_YEAR_SOURCE)
+	Tuning.remove_modifiers(VENT_SOURCE)
 
 
 func _on_run_started() -> void:
 	_clear()
 	_arm_screen()
+	_refresh_vent()
+
+
+## «Инжектор» (§8яу.19): while the drum holds it, the prick does not stop the hero and
+## raises the floor by aug/vent/floor.
+func _refresh_vent() -> void:
+	Tuning.remove_modifiers(VENT_SOURCE)
+	if not has(VENT):
+		return
+	Tuning.add_modifier(VENT_SOURCE, &"psychosis/ampoule_sec", Tuning.Op.SET, 0.0)
+	var cut := tune(&"aug/vent/floor") - PsychosisLoop.TUNING[&"psychosis/ampoule_floor"]
+	Tuning.add_modifier(VENT_SOURCE, &"psychosis/ampoule_floor", Tuning.Op.ADD, cut)
 
 
 func _on_door(_kind: StringName) -> void:
 	_arm_screen()
 
 
-## «Заслон»: armed for the room ahead while the drum holds it.
+## «Заслон»: armed for the room ahead while the drum holds it, one blow a room.
 func _arm_screen() -> void:
 	if is_instance_valid(_player) and _player.has_method(&"set_screen"):
 		_player.call(&"set_screen", has(SCREEN))
@@ -220,23 +295,32 @@ func _on_dashed() -> void:
 	if has(KINETIC) and is_instance_valid(_effects):
 		var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 		_effects.wave_at(at, tune(&"aug/kinetic/radius"), tune(&"aug/kinetic/damage"), tune(&"aug/kinetic/push"), KINETIC)
+		Events.sfx.emit(&"kinetic_wave", Vector3.INF)  # Task 47.7b, No. 33.
 	if has(NOZZLE):
 		# A new dash restarts the time; the boost is put on once.
 		if _nozzle_left <= 0.0:
-			var boost := 1.0 + maxf(tune(&"aug/nozzle/boost"), 0.0)
-			Tuning.add_modifier(NOZZLE_SOURCE, &"player/speed", Tuning.Op.MUL, boost)
-			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/interval", Tuning.Op.MUL, 1.0 / boost)
-			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / boost)
+			var faster := 1.0 + maxf(tune(&"aug/nozzle/boost"), 0.0)
+			Tuning.add_modifier(NOZZLE_SOURCE, &"player/speed", Tuning.Op.MUL, faster)
+			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/interval", Tuning.Op.MUL, 1.0 / faster)
+			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / faster)
+			Events.sfx.emit(&"nozzle_boost", Vector3.INF)  # Task 47.7b, No. 34.
 		_nozzle_left = tune(&"aug/nozzle/sec")
 
 
-func _on_glitch(_tier: int) -> void:
-	if not has(NEVEROV_BREAK):
+## «Эффект Неверова» (§8яу.19): an overclocked chamber's shot (a module's, not a
+## passive's misfire) arms it - not within `aug/neverov_break/cooldown` of the last.
+func _on_drum_fired(result: Dictionary) -> void:
+	if result.get("outcome", &"") != Drum.OUT_MODULE or not bool(result.get("overclocked", false)):
 		return
+	if not has(NEVEROV_BREAK) or _break_wait > 0.0:
+		return
+	_break_wait = maxf(tune(&"aug/neverov_break/cooldown"), 0.0)
 	_break_left = roundi(tune(&"aug/neverov_break/blows"))
 	Tuning.remove_modifiers(BREAK_SOURCE)
 	if _break_left > 0:
-		Tuning.add_modifier(BREAK_SOURCE, FISTS_DAMAGE, Tuning.Op.MUL, tune(&"aug/neverov_break/scale"))
+		var bonus := tune(&"aug/neverov_break/scale") - 1.0
+		Tuning.add_modifier(BREAK_SOURCE, FISTS_DAMAGE, Tuning.Op.MUL, 1.0 + bonus)
+		Events.sfx.emit(&"neverov_armed", Vector3.INF)  # Task 47.7b, No. 37.
 
 
 ## A swing of the fists (a punch or the strike out of a dash) has landed: its
@@ -281,12 +365,16 @@ func _fly() -> void:
 				continue
 			struck[other.get_instance_id()] = true
 			other.hurtbox.take_hit(PlayerDamage.hit(tune(&"aug/chapaev/damage"), HitInfo.KIND_THROW, _player, direction, tune(&"aug/chapaev/push"), CHAPAEV))
+			Events.sfx.emit(&"chapaev_hit", other.global_position)  # Task 47.7b, No. 35.
 			if not other.stops_thrown() and not other.health.is_dead():
 				other.stun(tune(&"aug/chapaev/down"))
 
 
 ## «Утилизатор»: the room's danger took an enemy the hero sent there.
-func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+	# «Обратная связь» (§8яу.19): a phantom the hero killed - its psychosis.
+	if has(WHISPER) and hit != null and hit.source == _player and is_instance_valid(enemy) and Phantom.is_phantom(enemy):
+		_controller.add_psychosis(tune(&"aug/whisper/psychosis"))
 	if not has(UTILIZER) or not is_instance_valid(_player) or hit == null:
 		return
 	if hit.tag != Enemy.SHAFT_TAG and not EnvTarget.is_env_tag(hit.tag):
@@ -296,6 +384,7 @@ func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
 	var health := _player.get_node_or_null(^"Health") as Health
 	if health != null:
 		health.heal(tune(&"aug/utilizer/heal"))
+		Events.sfx.emit(&"hero_heal", Vector3.INF)  # Task 47.7b, No. 36.
 
 
 ## «Встречный»: a blow from close by went through the i-frames of a dash.
@@ -307,18 +396,62 @@ func _on_dodged(hit: HitInfo) -> void:
 	var striker := hit.source as Enemy
 	if striker == null or striker.health == null or striker.health.is_dead() or RANGED_TAGS.has(hit.tag):
 		return
-	if EnvTarget.is_env_tag(hit.tag) or hit.kind == HitInfo.KIND_GLITCH or hit.kind == HitInfo.KIND_DRUM:
+	if EnvTarget.is_env_tag(hit.tag) or hit.kind == HitInfo.KIND_DRUM:
 		return
 	var gap := Vector2(striker.global_position.x - _player.global_position.x, striker.global_position.z - _player.global_position.z).length()
 	if gap > striker.body_radius + COUNTER_REACH:
 		return
 	striker.stun(tune(&"aug/counter/stun"))
+	Events.sfx.emit(&"counter_stun", Vector3.INF)  # Task 47.7b, No. 38.
+
+
+## Rules §8яо.3 (task 34.3, «Колючка»): a blow on the hero from close by - its
+## striker takes `thorns/share` 20 % of it back (the hero's due after his armour);
+## projectiles, beams, the room's things, a glitch and the drum never.
+func _on_hero_hit(hit: HitInfo) -> void:
+	if not has(THORNS) or hit == null or not is_instance_valid(_player):
+		return
+	var striker := hit.source as Enemy
+	if striker == null or striker.hurtbox == null or striker.health == null or striker.health.is_dead():
+		return
+	if RANGED_TAGS.has(hit.tag) or BEAM_TAGS.has(hit.tag) or EnvTarget.is_env_tag(hit.tag) or hit.kind == HitInfo.KIND_DRUM:
+		return
+	var gap := Vector2(striker.global_position.x - _player.global_position.x, striker.global_position.z - _player.global_position.z)
+	if gap.length() > striker.body_radius + COUNTER_REACH:
+		return
+	var back := hit.amount * tune(&"thorns/share")
+	if back > 0.0:
+		# Where it stood and its size: a blow back that kills may take it.
+		var at := striker.global_position
+		var radius := striker.body_radius
+		striker.hurtbox.take_hit(HitInfo.make(back, HitInfo.KIND_AREA, _player, Vector3(gap.x, 0.0, gap.y).normalized(), 0.0, THORNS))
+		Events.sfx.emit(&"thorns_hit", at)  # Task 47.7b, No. 40.
+		if is_instance_valid(_thorns_look):
+			_thorns_look.shoot(_player.global_position, at, radius)
+
+
+## §8яо.3 (task 38.3): a room starts - the thorns' sign warm in it while the drum holds «Колючка».
+func _on_room_for_thorns(_info: Dictionary) -> void:
+	_thorns_held = false
+	_warm_thorns.call_deferred()
+
+
+## The thorns' sign drawn once, clear, as the drum comes to hold «Колючка» (engineering §7);
+## §8яу.32: the long-range two's look (reach_fx.gd, once a game) as it holds either.
+func _warm_thorns() -> void:
+	var held := has(THORNS)
+	if held and not _thorns_held and is_instance_valid(_thorns_look) and is_instance_valid(_player):
+		_thorns_look.warm(_player)
+	_thorns_held = held
+	if (has(&"rail") or has(&"harpoon")) and is_instance_valid(_effects) and _effects.is_inside_tree():
+		ModuleEffects.REACH_CASTS.RAIL_LOOK.warm(_effects)
 
 
 func _on_module_cast(_id: StringName) -> void:
 	if not has(FIVE_YEAR):
 		return
 	_five_year_stacks = mini(_five_year_stacks + 1, maxi(roundi(tune(&"aug/five_year/max")), 1))
+	Events.sfx.emit(&"five_year_stack", Vector3.INF)  # Task 47.7b, No. 39.
 	_five_year_left = tune(&"aug/five_year/sec")
 	Tuning.remove_modifiers(FIVE_YEAR_SOURCE)
 	Tuning.add_modifier(FIVE_YEAR_SOURCE, FISTS_DAMAGE, Tuning.Op.MUL, 1.0 + tune(&"aug/five_year/bonus") * _five_year_stacks)

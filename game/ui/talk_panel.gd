@@ -18,10 +18,14 @@ class_name TalkPanel
 extends Control
 
 const GROUP := &"talk_panel"
-const WIDTH := 1360.0
+## Task 27 §2 (the author: «расширить окно»): the teacher's old lore lines, up to
+## ~200 signs, whole in it - its text column 896 px wide (1360: 756).
+const WIDTH := 1500.0
 const BOTTOM := 24.0
 const PADDING := 16
 const PORTRAIT := 256.0
+## The hero's answers at most (task 62.3: «Напомни»'s four talks and «Ничего.»).
+const ANSWERS_MAX := 5
 const FRAME := 3
 const NAME_COLOR := Palette.ALLY
 const HERO_COLOR := Palette.HERO
@@ -42,11 +46,18 @@ var _name: Label
 var _line: Label
 var _offer: Label
 var _keys: Label
+## Task 27 §2: the hero's answers (BasementTalk.answers) - a button each, the
+## one E picks marked; a click picks either.
+var _answers: HBoxContainer
+var _answer_buttons: Array[Button] = []
 var _talk: BasementTalk
 var _ally: BasementAlly
 var _offer_text: String = ""
 var _offer_open: bool = false
 var _gamepad: bool = false
+## Task 27 §2: an entry line shown (show_bark), not a talk; its speaker.
+var _bark: bool = false
+var _bark_who: StringName = &""
 
 
 func _ready() -> void:
@@ -72,6 +83,7 @@ func _process(_delta: float) -> void:
 ## Shows the talk `talk` holds with `ally`: its lines, then `offer` (its key in
 ## it; `offer_open`: E takes it now). Called again (a purchase) it keeps the line.
 func open_talk(talk: BasementTalk, ally: BasementAlly, offer: String, offer_open: bool) -> void:
+	_bark = false
 	_talk = talk
 	_ally = ally
 	_offer_text = offer
@@ -98,22 +110,28 @@ func open(title: String, line: String, offer: String, offer_open: bool) -> void:
 
 
 ## Rules §8о.4 (task 20): a speaker of no talk (the Trio's entrance) - `who`'s
-## portrait on the left (Dialogues.portrait: talk while typing, calm after; none
-## yet: an empty frame), bright, `title` on its plate in `title_color`; the
-## hero's calm on the right, dimmed; `text` typed to `shown` signs (-1 all; ""
-## with no line: the portrait alone); `keys` under it.
+## portrait on the left (Dialogues.portrait: talk while typing, calm after),
+## bright, `title` on its plate in `title_color`; the hero's calm on the right,
+## dimmed; `text` typed to `shown` signs (-1 all; "" with no line: the portrait
+## alone); `keys` under it. §8у.7 (task 21): a speaker with no picture (the
+## foreman, the Housekeeper, a resident) - a plate with no frame, the name and
+## the line from the left edge; and no hero's frame either (the lead, the
+## integration look): the window's whole width (the dimmed hero alone read as
+## the speaker).
 func show_speaker(who: StringName, title: String, text: String, shown: int, keys: String, title_color: Color = NAME_COLOR) -> void:
+	_bark = false
+	_answers.visible = false
 	_talk = null
 	_ally = null
 	visible = true
-	_ally_frame.visible = true
-	_hero_frame.visible = true
 	_name.text = title
 	_name.add_theme_color_override(&"font_color", title_color)
 	_plate.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var typing := shown >= 0 and shown < text.length()
 	_ally_picture.texture = Dialogues.portrait(who, Dialogues.TALK if typing else Dialogues.CALM)
+	_ally_frame.visible = _ally_picture.texture != null
+	_hero_frame.visible = _ally_frame.visible
 	_hero_picture.texture = Dialogues.portrait(Dialogues.HERO, Dialogues.CALM)
 	_ally_frame.modulate = Color.WHITE
 	_hero_frame.modulate = DIMMED
@@ -124,10 +142,45 @@ func show_speaker(who: StringName, title: String, text: String, shown: int, keys
 	_keys.text = keys
 
 
+## The neighbours' talk (the author 10 Dec, 407cb2ac; ResidentTalk): `speaker_who`'s
+## line - his portrait on the left, bright (talk while typing, calm after), the
+## hero's calm on the right, dimmed; the hero's (`hero_speaks`) - his bright on the
+## right, `listener`'s calm and dimmed on the left, the plate on his side, as the
+## three's in the basement. A neighbour with no portrait (the stray thing): as
+## show_speaker - the plate alone, the window's whole width.
+func show_voice(listener: StringName, speaker_who: StringName, hero_speaks: bool, title: String, text: String, shown: int, title_color: Color) -> void:
+	show_speaker(listener if hero_speaks else speaker_who, title, text, shown, "", title_color)
+	if not hero_speaks or _ally_picture.texture == null:
+		return
+	var typing := shown >= 0 and shown < text.length()
+	_ally_picture.texture = Dialogues.portrait(listener, Dialogues.CALM)
+	_hero_picture.texture = Dialogues.portrait(Dialogues.HERO, Dialogues.TALK if typing else Dialogues.CALM)
+	_ally_frame.modulate = DIMMED
+	_hero_frame.modulate = Color.WHITE
+	_plate.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
 func close() -> void:
 	visible = false
+	_answers.visible = false
+	_bark = false
 	_talk = null
 	_ally = null
+
+
+## Task 27 §2: an entry line of `who` (BasementTalk.bark_line) as the subtitle
+## with his portrait - his name, the line whole; no hero, no keys.
+func show_bark(who: StringName, title: String, text: String) -> void:
+	show_speaker(who, title, text, -1, "")
+	_hero_frame.visible = false
+	_bark = true
+	_bark_who = who
+
+
+## True while an entry line shows (no talk).
+func is_bark() -> bool:
+	return visible and _bark
 
 
 func is_shown() -> bool:
@@ -161,6 +214,8 @@ func keys_text() -> String:
 
 ## Who speaks: &"hero" or the ally's; &"" at the choice.
 func speaker() -> StringName:
+	if _bark:
+		return _bark_who
 	if _talk == null or _talk.line().is_empty():
 		return &""
 	return StringName(_talk.line().get("who", &""))
@@ -191,7 +246,8 @@ func _show_talk() -> void:
 		_set_speaker(who, false, Dialogues.CALM)
 		_line.text = ""
 		_set_offer(_offer_text, _offer_open)
-		_keys.text = tr(&"DLG_LEAVE_PAD" if _gamepad else &"DLG_LEAVE")
+		_keys.text = UiFocus.keys_for(&"DLG_LEAVE", _gamepad)
+		_answers.visible = false
 		return
 	var speaker_who := StringName(line.get("who", who))
 	var hero_speaks := speaker_who == Dialogues.HERO
@@ -201,7 +257,40 @@ func _show_talk() -> void:
 		_line.text = text
 	_line.visible_characters = _talk.typed() if _talk.is_typing() else -1
 	_offer.visible = false
-	_keys.text = Settings.hint(tr(&"DLG_NEXT"), _gamepad) + "   ·   " + tr(&"DLG_LEAVE_PAD" if _gamepad else &"DLG_LEAVE")
+	_keys.text = Settings.hint(tr(&"DLG_NEXT"), _gamepad) + "   ·   " + UiFocus.keys_for(&"DLG_LEAVE", _gamepad)
+	_show_answers()
+
+
+## Task 27 §2: the hero's answers while the line waits for one.
+func _show_answers() -> void:
+	var given: Array = _talk.answers() if _talk != null and is_instance_valid(_talk) else []
+	_answers.visible = not given.is_empty()
+	for index in _answer_buttons.size():
+		var button := _answer_buttons[index]
+		button.visible = index < given.size()
+		if not button.visible:
+			continue
+		var focused := index == _talk.answer_focus
+		var words := tr(StringName((given[index] as Dictionary).get("text", &"")))
+		button.text = ("▸ " if focused else "   ") + words
+		button.add_theme_color_override(&"font_color", HERO_COLOR if focused else UiStyle.COLOR_TEXT_DIM)
+	if not given.is_empty():
+		_keys.text = Settings.hint(tr(&"DLG_ANSWER"), _gamepad) + "   ·   " + UiFocus.keys_for(&"DLG_LEAVE", _gamepad)
+
+
+## The answers shown now (their words), the one E picks (the tests).
+func answer_texts() -> Array[String]:
+	var out: Array[String] = []
+	for button in _answer_buttons:
+		if _answers.visible and button.visible:
+			out.append(button.text.trim_prefix("▸ ").strip_edges())
+	return out
+
+
+## A click on the answer `index` (the mouse's way; the tests').
+func click_answer(index: int) -> void:
+	if _talk != null and is_instance_valid(_talk):
+		_talk.answer(index)
 
 
 ## The plate and the pictures: `speaker_who` bright with `expression`, the other
@@ -273,6 +362,21 @@ func _build() -> void:
 	_offer.name = "Offer"
 	_offer.visible = false
 	column.add_child(_offer)
+	_answers = HBoxContainer.new()
+	_answers.name = "Answers"
+	_answers.add_theme_constant_override(&"separation", 24)
+	_answers.visible = false
+	column.add_child(_answers)
+	# Task 62.3: «Напомни» - up to four talks and «Ничего.».
+	for index in ANSWERS_MAX:
+		var button := Button.new()
+		button.name = "Answer%d" % (index + 1)
+		button.flat = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override(&"font_size", LINE_FONT)
+		button.pressed.connect(click_answer.bind(index))
+		_answers.add_child(button)
+		_answer_buttons.append(button)
 	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	column.add_child(_keys)

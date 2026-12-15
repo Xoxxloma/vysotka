@@ -1,0 +1,16 @@
+{
+  "id": "01a2515d-00a4-7127-9b7d-4421dfba9a8c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose and design unchanged. Keep only the one central character: remove any other characters, cut-off figures and objects at the edges of the image. Only change the background to plain flat light grey, remove the floor, shadows and reflections, remove the outline and the red rim light around the character, and make the lighting even and soft with no dramatic shadows. Remove the rail track and the wall behind it; keep the worker fused into the machine cabinet on its small wheeled cart as one object.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661380744,
+  "started_at": 1796661380773,
+  "finished_at": 1796661397645,
+  "expires_at": 1796920597645,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515d-00a4-7127-9b7d-4421dfba9a8c_0.png?Expires=1796920597&Signature=OdB1DuVVpZsTQkqKLDQxoyCHLvEhtkNBba1RGCwIlb9qmx5cD04ehEbCXhkdEraxZsFaFs~xZLaMug1PeBP0ahwkSiaRZT38sHlPkT5zx1ilI4t3yTrrq-yi2gwZwO8Fqo9IUevbjwIqmu-AAncUeB3Ikw-brj9Fs32U-s66jv7CrurCwexhG2Qvjg0wJ5uG7VyH724hapL0pCmJ33n1oysNILPK9QyRBs5GpwvE19NIaaFifRIRXNb7vW4We7wYjiciy3QEJX8UIwUrR8lAFsaYkeaeA7c9EbKzDlLQq2tewd1jawwbvf6V6zsFzYM4zbwr-T5q6ryaadVxFmhfOQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 0
+}

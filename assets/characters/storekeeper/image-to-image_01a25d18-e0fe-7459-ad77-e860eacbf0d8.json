@@ -1,0 +1,16 @@
+{
+  "id": "01a25d18-e0fe-7459-ad77-e860eacbf0d8",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose and design unchanged. Only change the background to plain flat light grey, remove the floor and reflections, remove the outline around the character, and make the lighting even and soft with no dramatic shadows. Also make the scanner in his palm unlit: no blue glow at all.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796858243588,
+  "started_at": 1796858243598,
+  "finished_at": 1796858259753,
+  "expires_at": 1797117459753,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d18-e0fe-7459-ad77-e860eacbf0d8_0.png?Expires=1797117459&Signature=HVqvAL~JClRolKIYS8kjhsLDTO8xLbAGPmi0fhC4lUyMBFQtRkX4GaTh7mRgGS3oJDAb0pW6~mjy6G76m6FFSvA-Qg52UWH3OI4xHGaDqO5RJNf9wrv~O~UGvBG6Siukap4p0QeeKewk5~JYtBJPu~~CWolTUweRIi7qvYK2s9IoVJZKevp6oN0b3~WjO0li2Xag-2oayQN1CZ8fRf8Dqpb4vbRjosjKgKovng5TUioYVuJ5rbHfuCUjyAtfELnBW0AF5~sTSfruU0AToCXPcRvWuLZvNNsyXecNCWjqDLnTZO9uzEFOr9hBEc~JM1GX-EFDdEt5AiehbCUwhiNZhA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

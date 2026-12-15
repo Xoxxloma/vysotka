@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbChairRow" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.2, 0.55)
+break_class = &"bearing"
+
+[node name="Chair0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.81, 0.0, 0.0)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.27, 0.0, 0.0)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.27, 0.0, 0.0)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.81, 0.0, 0.0)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)

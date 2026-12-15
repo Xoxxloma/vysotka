@@ -1,0 +1,16 @@
+{
+  "id": "01a264f3-f1ed-72e2-b8fb-7d569a0ccfd5",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep the first image exactly as it is: the same night city, towers, fog, searchlights, amber holograms, rain, composition, framing and colours. Change only the small figure standing on the wet roof edge in the lower left: redraw him as the man from the second image, seen from behind and slightly to the side, same size and place: light off-white worn hooded jacket with the hood up, dark cargo trousers and boots, his left forearm with the mechanical device and its small teal lights. Keep the thin teal glowing outline around his silhouette. Nothing else changes, no new objects, no text, no red.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796990040848,
+  "started_at": 1796990040857,
+  "finished_at": 1796990056993,
+  "expires_at": 1797249256993,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a264f3-f1ed-72e2-b8fb-7d569a0ccfd5_0.png?Expires=1797249256&Signature=Mqrt-iRzaLcLsyTEzoPYvqAJoepsuAAHY2V9xhbQRZwYm6-olXMI~kvtY-yypHldTajOkmZwG5vynxJCdCMBj3uUbFsVXiZCstOqtmAnWf6IfNsU6nkgSfggjc~MP3HdCap3eDjnx5UjFfITCkV5GlivCGCCRhK4MuLMeXsWg37CSO~4-762fcAGVrYK~v09-EeXVk2EyvqnJhIHhJ51s0L2tlrLsZn3-T6LC7yR877VjaoCS3DmzAlzrb46aVs7WUxJDPJ-sdi2-XRXLzzc1tBbyPvLWyPDftapr7Q6lS-l07to7npacZt2IepfOXr1WO7N9R0THMqjK7-bJikTsw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

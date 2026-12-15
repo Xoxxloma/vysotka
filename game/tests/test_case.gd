@@ -61,6 +61,14 @@ func seconds(duration: float) -> void:
 ## still wins), their bases put back after it. OLD_PRESETS: the code's defaults
 ## before task 13.
 const OLD_PRESETS := {&"grab/enabled": 1.0, &"drum/preset": 1.0, &"psychosis/bonus_max": 0.5}
+## Rules §8яа (task 22): psychosis with a floor and no base is the code's default
+## now; a file whose tests are about the old model (the base 3 / 8, the rest's
+## share, 70 after the breakdown) pins these.
+const OLD_PSYCHOSIS := {&"psychosis/floor_mode": 0.0, &"psychosis/base_normal": 3.0, &"psychosis/base_handmade": 8.0}
+## Task 32 (T1): the hero's 120 health is the code's default now (the author's
+## balance); a file whose numbers are of a hero of 100 (a glitch's 10 off a full
+## 100, the stimulator's 50 + 30) pins it.
+const OLD_HERO := {&"player/max_hp": 100.0}
 
 ## key -> its base before the pin (null: nobody had read the knob yet).
 var _pinned_was: Dictionary = {}
@@ -84,6 +92,9 @@ func _clean_meta() -> void:
 	var tuning := tree.root.get_node_or_null(^"Tuning") if tree != null else null
 	if tuning != null:
 		tuning.call(&"remove_modifiers", &"meta")
+		# Rules §8с.6: tier 2's numbers (Tiers.SOURCE) too, §8т.1 a fixer's slow (FixerZone.SOURCE).
+		tuning.call(&"remove_modifiers", &"tier:2")
+		tuning.call(&"remove_modifiers", &"fixer_zone")
 
 
 ## Called by the runner before every test. Tuning by the tree, not by its name:
@@ -104,7 +115,47 @@ func pin() -> void:
 	# the three there from the first start, no hall (story/intro 0) - and the end
 	# screen of before (run/end_screen 1); a test of the story names them.
 	# Rules §8о.4 (task 20): no entrance of the Trio (boss/intro 0) - its tests name it.
-	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0}
+	# Rules §8с.1 (task 21): one tier - the run ends with the Trio (run/tiers 1);
+	# a test of tier 2 names run/tiers 2.
+	# Rules §8ю.4 (task 21): no door's dark (room/fade 0) - the room at once.
+	# Rules §8р.2 (task 21): the house's reactions off (led/reactions 0) - the
+	# boards' queues as before; a test of them names it.
+	# Rules §8у (task 21): tier 2's boss the stand-in (t2boss/brigade 0) - a test
+	# of the Brigade names it.
+	# Rules §8ф.1 (task 21): no roof - the last tier's boss ends the run (run/roof 0);
+	# a test of the roof names run/roof 1; no roof's entrance (roof/intro 0).
+	# Rules §8ш.1 (task 21): no residents' event rooms (tier/event_rooms 0) - the
+	# tiers' plans as before; a test of them names it.
+	# Rules §8ц.5 (task 21): the house remembers nothing (house/enabled 0) - its
+	# answers off; a test of them names it.
+	# Rules §8щ.1 (task 21): no boss's trophy (trophy/drop 0) - no container more
+	# in a boss's room, no door saying «Трофей не взят»; a test of them names it.
+	# Rules §8ч.1 (task 21): no teacher's note in a cleared room (notes/chance 0)
+	# - no pickup more by a door; a test of them names it.
+	# The author's plan 26, А2: the breakthroughs the scenes of task 19, not the
+	# comics (story/comics 0); a test of the comics names it.
+	# Task 29: no freight lift through the shafts (lift/on 0) - the rooms as
+	# before, no lamp's warm light or cabin coming by; a test of the lift names it.
+	# Task 31 (rules §8ям.4): no decrees laid by the plan (decree/enabled 0) - the
+	# rooms as before; a decree's test turns it on itself (decree/enabled 1, or
+	# decree/force N, or RunDirector.start_decree in the room under way).
+	# Task 33.8: the upgrades and the loop's recharge at the catalog's numbers
+	# (upgrade/power 1, drum/cooldown_scale 1); a test of the two names its own.
+	# Rules §8ян.3 (task 33.2): the fused stays where the room put him
+	# (fused/regroup_sec 0); a test of his move nearer the fight names it. §8ян.9
+	# (33.13): the waves as many as the tables (wave/count_scale 1, the code's
+	# 0.85); a test of the cut names it. Task 37.1: a neighbour's greeting at once,
+	# no meeting talk (event/meeting_talks 0) - his lines as many as before (a
+	# greeting and LINE_2); a test of the talks names it. The neighbours' tour off
+	# (event/tour 0: the author's build turns it on); its test names it. §8ят: no
+	# soft start of tier 1 (tier/soft_rooms 0) - its rooms as before; its test names 3.
+	# Task 49.P3: no stash between the tiers (stash/on 0) - the stairs' way up to room 1
+	# as before; its test names it (test_stash49).
+	# Task 52: a tier's fight plays its first track (music/variants 0), not one of its
+	# three by the seed; its test names 1 (test_music52).
+	# Task 58: no psychosis ladder (psychosis/ladder 0) - psychosis as before it (the
+	# phantoms 3-4 at 70, the glitches and the scrap by 40 and 70); its tests name 1.
+	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0, &"drum/cooldown_scale": 1.0, &"fused/regroup_sec": 0.0, &"wave/count_scale": 1.0, &"event/meeting_talks": 0.0, &"event/tour": 0.0, &"upgrade/styles": 0.0, &"upgrade/styles_step": 1.0, &"tier/soft_rooms": 0.0, &"stash/on": 0.0, &"music/variants": 0.0, &"psychosis/ladder": 0.0}
 	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:

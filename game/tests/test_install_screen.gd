@@ -69,6 +69,11 @@ class DirectorWithElites:
 		return elites
 
 
+
+## Rules §8яа (task 22): about the old model of psychosis (the base on the screen).
+func pinned() -> Dictionary:
+	return OLD_PSYCHOSIS
+
 func _stage(parent: Node = null) -> void:
 	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)

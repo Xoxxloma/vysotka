@@ -1,0 +1,16 @@
+{
+  "id": "01a251c5-6b06-737c-8b3c-3ba23bdef550",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A Soviet iron bunk bed with thin grey mattresses and a folded grey blanket, chipped grey paint, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668222515,
+  "started_at": 1796668222577,
+  "finished_at": 1796668243114,
+  "expires_at": 1796927443114,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c5-6b06-737c-8b3c-3ba23bdef550_0.png?Expires=1796927443&Signature=g5h6X0i5gg-nUPY4ipTv0TBUL7zU9XtG58tD~8puh6bQtk9szkwD80WKQWC~0E8HDjwA9gHczKDZJUm-fgtlVNxL~TBB4zbyjZTM63RDJMSmE5VWa5hgQyuuz2R9zS7VXOiA6rrC8LaIzaaYHku3E1~~YC968n02~r5ng1W3qpNFWqtLcDEN2DCw00Tdt87Z4NvpM1eWQB0YuyvKiU2ovfDWMdolMLfaYcUInys-PZvuEd69dc5wkPLh~iEjNw9-hRA5USNVX~KmHL812a3syEQaAcnwoT7oh504UoqxKrJuPazEvU5H0LvRaHZWvwIQJDTesBS8jkk0h9SBUFIzaw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

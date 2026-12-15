@@ -1,0 +1,16 @@
+{
+  "id": "01a25613-4a96-705d-8cd8-98d93255c2f0",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image exactly as it is - the same people, faces, poses, clothes, style, colors, sunburst, city and the plain empty cream band at the bottom - and change only this: remove all the sirens, warning lamps, beacons and the loudspeaker horn; where they were, only the sunburst rays and the sky remain. The worker, his tea glass in the holder, the table and the pill box stay exactly as they are.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796740436393,
+  "started_at": 1796740436405,
+  "finished_at": 1796740461129,
+  "expires_at": 1796999661129,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25613-4a96-705d-8cd8-98d93255c2f0_0.png?Expires=1796999661&Signature=Pe1fl1Nl4bOgPoaurRuaNnP~irnzLP1-W4v6oKd9xVEBo1faUXecRZQ7LjP~pJeCfIW-NuNjEgCZQ4-7F7il8t0VYeUh7WXMaPAVwh6n1BttWCOjM1jEnsRFFYODkFNeZ2lY5cmFLmJsWb-l30g11jGbHsntbQAu0hUcBXr0VBijo2UZS2WtZBNTVltiryikDjltycrSgcIq7STkUSnYlvHXPC8JPpzccZ50oRbGKiVXF~e2z4eLDFmYDaWuwya2llY9UMrq~6LHdCxX0~Ryft6lsSlRbjagzPno3eIf5h3EoSZHg7ESiJxCvG4nF8NBE7g0KmWI4z5U4I9AYjkiig__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

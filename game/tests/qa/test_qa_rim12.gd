@@ -10,7 +10,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const MARKER := "const RIM_SHADER :="
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0}
 
@@ -60,8 +59,6 @@ static func _white_rim(material: Material) -> bool:
 
 
 func test_a_hit_on_her_flashes_a_rim_the_others_a_white_body() -> bool:
-	if not awaits_text(MARKER, "rules 8g.22 (R-65): her hit flash a rim"):
-		return true
 	await start_main(12840, CALM)
 	no_hit_stop()
 	await stage()

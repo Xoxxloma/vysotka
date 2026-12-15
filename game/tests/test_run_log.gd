@@ -113,7 +113,8 @@ class EffectsStub:
 
 ## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
 func pinned() -> Dictionary:
-	return OLD_PRESETS
+	# §8яа (task 22): psychosis's old model too; task 32 (T1): a hero of 100.
+	return OLD_PRESETS.merged(OLD_PSYCHOSIS).merged(OLD_HERO)
 
 
 func _wall_clock() -> float:
@@ -426,10 +427,9 @@ func test_who_hit_the_hero() -> bool:
 	# A rivet: whether or not its shooter is still alive (D-039).
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, shooter, Vector3.ZERO, 0.0, Rivet.TAG))
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG))
-	# Nobody to blame; an attack the log has no name for; the shock of a glitch is apart.
+	# Nobody to blame; an attack the log has no name for.
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_AREA))
 	Events.player_hit.emit(HitInfo.make(4.0, HitInfo.KIND_MELEE, creep, Vector3.ZERO, 0.0, &"spin"))
-	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_GLITCH, null, Vector3.ZERO, 0.0, &"shock"))
 	_director.enter(1, 3, &"fight")
 	var rooms: Array = _read().get("rooms", [])
 	check_eq(rooms.size(), 2, "the finished room and the new one")
@@ -440,13 +440,14 @@ func test_who_hit_the_hero() -> bool:
 	var expected := {
 		"creep_lunge": [16.0, 2.0], "brute_circle": [25.0, 1.0], "brute_piston": [20.0, 1.0], "brute_charge": [20.0, 1.0],
 		"shooter_rivet": [10.0, 2.0], "shooter_bottle": [0.0, 0.0], "shooter_fire": [0.0, 0.0],
-		"pipe_jet": [10.0, 1.0], "barrel_blast": [40.0, 1.0], "panel_shock": [10.0, 1.0], "fall": [25.0, 1.0],
+		"pipe_jet": [10.0, 1.0], "barrel_blast": [40.0, 1.0], "panel_shock": [10.0, 1.0], "press_blow": [0.0, 0.0], "fall": [25.0, 1.0],
+		"shock_lunge": [0.0, 0.0], "fused_arm": [0.0, 0.0], "house_core_beam": [0.0, 0.0], "brigade_chain": [0.0, 0.0], "brigade_billet": [0.0, 0.0], "brigade_fire": [0.0, 0.0],
 		"other": [5.0, 1.0], "creep_spin": [4.0, 1.0],
 	}
 	for attack: String in expected:
 		check_near(_number(damage.get(attack)), expected[attack][0], "damage by %s" % attack)
 		check_near(_number(hits.get(attack)), expected[attack][1], "hits by %s" % attack)
-	check_eq(damage.size(), expected.size(), "nothing else: the shock of a glitch is self_damage: %s" % damage)
+	check_eq(damage.size(), expected.size(), "nothing else: %s" % damage)
 	var total := 0.0
 	for attack: String in damage:
 		total += _number(damage[attack])
@@ -501,20 +502,14 @@ func test_drum_counters_and_what_was_under_the_hammer() -> bool:
 	# A spin from chamber 4 (empty).
 	_controller.spin()
 	_controller.advance(3.1)
-	# By now a glitch is loaded: skip it once, then fire it.
-	_controller.drum.hammer = BLACK
+	# §8яу.1: no black chamber - the last click skips the empty sixth.
+	_controller.drum.hammer = 5
 	_controller.dry_click()
-	_controller.advance(10.1)
-	_controller.drum.hammer = BLACK
-	_controller.fire()
 	_director.enter(1, 2, &"fight")
 	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
-	check_eq((room.get("shots", []) as Array).size(), 3, "three shots: a module, a misfire, a glitch")
+	check_eq((room.get("shots", []) as Array).size(), 2, "two shots: a module, a misfire")
 	check_near(_number(room.get("misfires")), 1.0, "one misfire")
-	check_near(_number(room.get("glitches")), 1.0, "one glitch")
-	var tiers: Dictionary = room.get("glitches_by_tier", {})
-	check_near(_number(tiers.get("low")), 1.0, "of the low tier: psychosis 9 is below 40")
-	check_near(_number(tiers.get("mid")) + _number(tiers.get("high")), 0.0, "none of the others")
+	check(not room.has("glitches_by_tier"), "§8яу.1 no glitches' tiers")
 	check_near(_number(room.get("clicks")), 2.0, "two dry clicks")
 	check_near(_number(room.get("spins")), 1.0, "one spin")
 	var clicks: Array = room.get("clicks_under_hammer", [])
@@ -525,8 +520,8 @@ func test_drum_counters_and_what_was_under_the_hammer() -> bool:
 		check_eq(first.get("content"), "module", "a module")
 		check_eq(first.get("module"), "chain", "the chain")
 		var second: Dictionary = clicks[1]
-		check_near(_number(second.get("chamber")), 7.0, "the second skipped the black chamber")
-		check_eq(second.get("content"), "glitch", "with a glitch in it")
+		check_near(_number(second.get("chamber")), 6.0, "the second skipped chamber 6")
+		check_eq(second.get("content"), "empty", "an empty one")
 	var spins: Array = room.get("spins_under_hammer", [])
 	check_eq(spins.size(), 1, "what was under the hammer at the spin")
 	if spins.size() == 1:
@@ -824,7 +819,7 @@ func test_file_is_rewritten_after_every_room() -> bool:
 		_director.enter(1, room, &"fight")
 		check_eq((_read().get("rooms", []) as Array).size(), room, "%d rooms after entering room %d" % [room, room])
 		check_eq(_log.file_path(), path, "the same file all along")
-	check_eq(DirAccess.get_files_at(_folder).size(), 1, "one file per run")
+	check_eq(Array(DirAccess.get_files_at(_folder)).filter(func(f: String) -> bool: return f.ends_with(".json")).size(), 1, "one file per run (63.3: its events' .jsonl beside)")
 	_finish()
 	return true
 
@@ -906,29 +901,37 @@ func test_numbers_are_plain_json_numbers() -> bool:
 	return true
 
 
-func test_glitches_are_filed_by_tier() -> bool:
+## Rules §8яу.33 (task 50): a shot's overclock, its key and its reach (the farthest
+## struck, from where he stood); the room's psychosis over the floor through it,
+## its overclocked shots and those in a breakdown.
+func test_the_overclock_s_fields() -> bool:
 	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
-	# Rules, section 6: below 40, 40-69, 70 and above. 9 + 35 = 44 is the middle.
-	_controller.add_psychosis(35.0)
-	_controller.advance(60.0)
-	_controller.drum.hammer = BLACK
+	_controller.install(1, &"uppercut", true)
+	_controller.drum.hammer = 1
+	Tuning.set_value(&"drum/misfire_per_strong", 0.0)
+	_player.global_position = Vector3.ZERO
 	_controller.fire()
-	# The glitch adds 12: 56. Then 14 more: 70, the high tier.
-	_controller.add_psychosis(14.0)
-	_controller.advance(60.0)
-	_controller.drum.hammer = BLACK
-	_controller.fire()
+	var near := Node3D.new()
+	var far := Node3D.new()
+	add_node(near)
+	add_node(far)
+	near.global_position = Vector3(2.0, 0.0, 0.0)
+	far.global_position = Vector3(0.0, 0.0, -3.5)
+	Events.enemy_hit.emit(near, _hit(10.0, HitInfo.KIND_DRUM, &"uppercut"))
+	Events.enemy_hit.emit(far, _hit(10.0, HitInfo.KIND_DRUM, &"uppercut"))
+	_log.advance(4.0)
 	_director.enter(1, 2, &"fight")
 	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
-	check_near(_number(room.get("glitches")), 2.0, "two glitches")
-	var tiers: Dictionary = room.get("glitches_by_tier", {})
-	check_near(_number(tiers.get("low")), 0.0, "none below 40")
-	check_near(_number(tiers.get("mid")), 1.0, "one at 44")
-	check_near(_number(tiers.get("high")), 1.0, "one at 70")
+	var shot: Dictionary = (room.get("shots", []) as Array)[0] if not (room.get("shots", []) as Array).is_empty() else {}
+	check_eq([shot.get("overclocked"), shot.get("via")], [true, "f"], "§8яу.33 the shot overclocked, by F: %s" % [shot])
+	check_near(_number(shot.get("reach")), 3.5, "§8яу.33 the farthest struck 3.5 m off")
+	check_near(_number(room.get("overclocked_shots")), 1.0, "§8яу.33 one overclocked shot in the room")
+	check_near(_number(room.get("breakdown_shots")), 0.0, "none in a breakdown")
+	check_near(_number(room.get("psychosis_over_floor_avg")), _controller.psychosis_total(), "§8яу.33 over the floor (none out of the loop): psychosis", 0.05)
 	_finish()
 	return true
 
@@ -1093,7 +1096,6 @@ func test_shots_record_what_each_did() -> bool:
 	_begin()
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
-	_controller.drum.glitch_loaded = false
 	_log.advance(2.0)
 	_wall = 1003.5
 	# 1. Chamber 1, the wave: two enemies hit, one killed, the other knocked down the shaft.
@@ -1119,21 +1121,12 @@ func test_shots_record_what_each_did() -> bool:
 	_controller.fire()
 	_controller.advance(10.1)
 	Tuning.set_value(&"drum/misfire_per_strong", 0.0)
-	# 5. Chamber 5, the stim, at full health.
-	_controller.fire()
-	_controller.advance(10.1)
-	# 6. The black chamber with no glitch; 7. with one.
-	_controller.drum.hammer = BLACK
-	_controller.drum.glitch_loaded = false
-	_controller.fire()
-	_controller.advance(10.1)
-	_controller.drum.hammer = BLACK
-	_controller.drum.glitch_loaded = true
+	# 5. Chamber 5, the stim, at full health (§8яу.1: no black chamber after).
 	_controller.fire()
 	_director.enter(1, 2, &"fight")
 	var shots: Array = ((_read().get("rooms", []) as Array)[0] as Dictionary).get("shots", [])
-	check_eq(shots.size(), 7, "seven shots")
-	if shots.size() != 7:
+	check_eq(shots.size(), 5, "five shots")
+	if shots.size() != 5:
 		_finish()
 		return true
 	var wave: Dictionary = shots[0]
@@ -1147,6 +1140,7 @@ func test_shots_record_what_each_did() -> bool:
 	check_near(_number(wave.get("damage")), 62.7, "for 62.7")
 	check_near(_number(wave.get("kills")), 2.0, "and killed both, the fall down the shaft included")
 	check_eq(wave.get("wasted"), false, "not wasted")
+	check_eq([wave.get("overclocked"), wave.get("via")], [false, "f"], "§8яу.33 plain, by F")
 	var empty: Dictionary = shots[1]
 	check_eq(empty.get("outcome"), "misfire", "chamber 2 misfired")
 	check_eq(empty.get("misfire_reason"), "empty", "because it was empty")
@@ -1163,12 +1157,6 @@ func test_shots_record_what_each_did() -> bool:
 	var stim: Dictionary = shots[4]
 	check_eq(stim.get("module"), "stim", "the stim")
 	check_eq(stim.get("wasted"), true, "at full health it is wasted")
-	var black: Dictionary = shots[5]
-	check_near(_number(black.get("chamber")), 7.0, "the black chamber is 7")
-	check_eq(black.get("misfire_reason"), "black_empty", "with no glitch in it")
-	var glitch: Dictionary = shots[6]
-	check_eq(glitch.get("outcome"), "glitch", "then a glitch")
-	check_eq(glitch.get("misfire_reason"), "", "which is no misfire")
 	_finish()
 	return true
 
@@ -1236,22 +1224,6 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 		check_eq((shots[2] as Dictionary).get("wasted"), true, "a rage with no hit under it is wasted")
 	check_near(_number(room.get("kills_under_rage")), 2.0, "two kills under the rage in the room")
 	check_near(_number((room.get("kills", {}) as Dictionary).get("punch")), 3.0, "of three punch kills")
-	_finish()
-	return true
-
-
-func test_the_shock_of_a_glitch_is_self_damage() -> bool:
-	_legacy_set()
-	_stage()
-	_begin()
-	_director.enter(1, 1, &"fight")
-	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_GLITCH, null, Vector3.ZERO, 0.0, &"shock"))
-	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
-	_director.enter(1, 2, &"fight")
-	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
-	check_near(_number(room.get("self_damage")), 10.0, "the shock is self damage")
-	check_near(_number(room.get("damage_taken")), 8.0, "only the creep's blow is damage taken")
-	check_near(_number(room.get("hits_taken")), 1.0, "in one hit")
 	_finish()
 	return true
 
@@ -1584,3 +1556,43 @@ const OLD_LEVELS := &"old_levels"
 
 func _old_levels() -> void:
 	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)
+
+
+## §8яд.4 (task 25): the room's record for the author's report - the strong
+## strike's blows (charged among them), windups broken off by reason, presses
+## refused in its pause; the misfires by reason, the shots by module.
+func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
+	_legacy_set()
+	_stage()
+	_begin()
+	_director.enter(1, 1, &"fight")
+	_controller.combat_active = true
+	_log.advance(1.0)
+	Events.strike_struck.emit(true)
+	Events.strike_struck.emit(false)
+	Events.strike_broken.emit(Strike.BREAK_HIT)
+	Events.strike_broken.emit(Strike.BREAK_HIT)
+	Events.strike_broken.emit(Strike.BREAK_STUN)
+	Events.strike_refused.emit(Strike.REFUSE_PAUSE)
+	# A shot of chamber 1 (the wave), then an empty one's misfire.
+	_controller.fire()
+	_controller.advance(10.1)
+	_controller.fire()
+	_controller.advance(10.1)
+	var rooms: Array = _log.snapshot().get("rooms", [])
+	check(not rooms.is_empty(), "control: the room's record")
+	if rooms.is_empty():
+		return true
+	var room: Dictionary = rooms[-1]
+	var strike: Dictionary = room.get("strike", {})
+	check_eq(int(strike.get("blows", 0)), 2, "§8яд.4 blows that came out")
+	check_eq(int(strike.get("charged", 0)), 1, "one charged")
+	check_eq((strike.get("broken", {}) as Dictionary).get("hit", 0), 2, "broken by a blow")
+	check_eq((strike.get("broken", {}) as Dictionary).get("stun", 0), 1, "by a stun")
+	check_eq(int(strike.get("refused", 0)), 1, "refused in the pause")
+	var by_module: Dictionary = room.get("shots_by_module", {})
+	check_eq(int(by_module.get("wave", 0)), 1, "§8яд.4 the shots by module: the wave once")
+	var by_reason: Dictionary = room.get("misfires_by_reason", {})
+	check(int(by_reason.get("empty", 0)) >= 1, "§8яд.4 the misfires by reason: an empty chamber's: %s" % [by_reason])
+	_finish()
+	return true

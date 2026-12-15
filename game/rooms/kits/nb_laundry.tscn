@@ -1,0 +1,95 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbLaundry" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="Line" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.05, 0.0)
+prop = ""
+size = Vector3(1.8, 0.015, 0.015)
+color = Color(0.72, 0.7, 0.66, 1)
+
+[node name="BracketA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.88, 2.03, -0.17)
+prop = ""
+size = Vector3(0.04, 0.04, 0.36)
+color = Color(0.3, 0.31, 0.33, 1)
+
+[node name="BracketB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.88, 2.03, -0.17)
+prop = ""
+size = Vector3(0.04, 0.04, 0.36)
+color = Color(0.3, 0.31, 0.33, 1)
+
+[node name="Sheet" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.42, 1.33, 0.0)
+prop = ""
+size = Vector3(0.62, 0.72, 0.02)
+color = Color(0.86, 0.85, 0.81, 1)
+
+[node name="ShirtBody" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.14, 1.61, 0.0)
+prop = ""
+size = Vector3(0.34, 0.44, 0.02)
+color = Color(0.55, 0.62, 0.7, 1)
+
+[node name="SleeveL" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.07, 1.75, 0.0)
+rotation_degrees = Vector3(0.0, 0.0, -28.0)
+prop = ""
+size = Vector3(0.12, 0.28, 0.02)
+color = Color(0.55, 0.62, 0.7, 1)
+
+[node name="SleeveR" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 1.75, 0.0)
+rotation_degrees = Vector3(0.0, 0.0, 28.0)
+prop = ""
+size = Vector3(0.12, 0.28, 0.02)
+color = Color(0.55, 0.62, 0.7, 1)
+
+[node name="Waist" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.63, 1.95, 0.0)
+prop = ""
+size = Vector3(0.3, 0.1, 0.02)
+color = Color(0.38, 0.4, 0.46, 1)
+
+[node name="LegL" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.56, 1.39, 0.0)
+prop = ""
+size = Vector3(0.13, 0.57, 0.02)
+color = Color(0.38, 0.4, 0.46, 1)
+
+[node name="LegR" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.71, 1.39, 0.0)
+prop = ""
+size = Vector3(0.13, 0.57, 0.02)
+color = Color(0.38, 0.4, 0.46, 1)
+
+[node name="SockA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.84, 1.81, 0.0)
+prop = ""
+size = Vector3(0.08, 0.24, 0.02)
+color = Color(0.62, 0.6, 0.54, 1)
+
+[node name="SockB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.74, 1.81, 0.0)
+prop = ""
+size = Vector3(0.08, 0.24, 0.02)
+color = Color(0.62, 0.6, 0.54, 1)

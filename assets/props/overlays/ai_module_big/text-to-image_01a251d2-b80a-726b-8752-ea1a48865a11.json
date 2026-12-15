@@ -1,0 +1,16 @@
+{
+  "id": "01a251d2-b80a-726b-8752-ea1a48865a11",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey AI-era control module box with a dim amber screen, a few buttons and a cable port, on a flat mounting plate, a bolt-on retrofit part for old Soviet machines and walls inside a megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669094201,
+  "started_at": 1796669094320,
+  "finished_at": 1796669117935,
+  "expires_at": 1796928317935,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d2-b80a-726b-8752-ea1a48865a11_0.png?Expires=1796928317&Signature=jCTzr6L4O5B~0cB0WXQoSSPn5f93iWelGjLR1HX0btKalOu1xFqAp5K74Bb3~9-~TPutA6oXcmkC3HJRJQOV27JyEM-R12hvGREZlvWSuTeYUOhenJrMh6GtXJqhlU-LDanQoVy07mf~jgWWPaGXNcMwQ6yzQB06-UUfOOFtMCmKtm3PLWUrH2VchuM8KdnpajiK6hTYP5N1XBLxnsq~jJn0yHGPHsIBYJWyfO8Ge9Nk906mx4XANzZoWxanLRODkTpdBDbXn9EpSnpdtimw3siZ3mbqIPWaQTzv39MbI9XF5ejtk1S1Uk59kyUfBmlKGNW24SxmbogyMvVKpDjqgg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

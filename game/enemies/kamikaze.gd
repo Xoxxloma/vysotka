@@ -11,6 +11,11 @@
 ## it first - it blows at once. Thrown, it blows as it lands; held to the end of
 ## the fuse, in the hands. Down the shaft, a hatch or the edge it blows for
 ## nothing. It takes no attack token: its telegraph is long.
+##
+## Task 33.12a (rules §8ян.11, the author on the critic's frames: «сейчас вообще
+## непонятно, что он взрывается»): its ring cut by the walls as its blast is
+## (Telegraph.show_blast); its blast seen and heard - kamikaze_blast.gd; lit, its
+## bomb glows and spits sparks (KamikazeLook).
 class_name Kamikaze
 extends Enemy
 
@@ -30,12 +35,18 @@ const BLAST_TAG := &"kamikaze_blast"
 const BLAST_SHAKE := 0.6
 ## The falls that take the blast with them (a pit, not a crowd).
 const FALL_TAGS: Array[StringName] = [Enemy.SHAFT_TAG, &"env_hatch", &"env_edge"]
+## 33.12a: the blast's look and sound; its ring's outline laid anew once it is
+## carried this far (m).
+const BlastFx := preload("res://enemies/kamikaze_blast.gd")
+const OUTLINE_MOVE := 0.1
 
 var state: State = State.IDLE
 var telegraph: Telegraph
 
 var _fuse_left: float = 0.0
 var _blown: bool = false
+var _outline := PackedVector3Array()
+var _outline_at := Vector3.INF
 
 
 func _init() -> void:
@@ -71,6 +82,7 @@ func light() -> void:
 		return
 	_fuse_left = maxf(tune(&"kamikaze/fuse"), 0.001)
 	state = State.LIT
+	Events.sfx.emit(&"kamikaze_fuse", global_position)  # Task 47.7, No. 48.
 	stop()
 	_draw_fuse()
 
@@ -83,6 +95,7 @@ func grab(holder: Node3D) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	super._physics_process(delta)
 	if _fuse_left <= 0.0 or _blown:
 		return
@@ -147,6 +160,7 @@ func _blast() -> void:
 	telegraph.clear()
 	var centre := flat(global_position)
 	var radius := tune(&"kamikaze/blast_radius")
+	BlastFx.play(self, centre, radius)
 	var outline := blast_outline(centre, radius)
 	for found in player_hurtboxes_near(centre, radius):
 		if has_clear_line(found.global_position):
@@ -164,7 +178,13 @@ func _blast_hit(at: Vector3, centre: Vector3) -> HitInfo:
 	return HitInfo.make(tune(&"kamikaze/blast_damage"), HitInfo.KIND_AREA, self, direction, tune(&"kamikaze/blast_knockback"), BLAST_TAG)
 
 
-## The ring round it grows with the fuse.
+## The ring round it grows with the fuse - where its blast reaches, cut by the
+## walls (33.12a), laid anew as it is carried.
 func _draw_fuse() -> void:
 	var total := maxf(tune(&"kamikaze/fuse"), 0.001)
-	telegraph.show_circle(flat(global_position), tune(&"kamikaze/blast_radius"), clampf(1.0 - _fuse_left / total, 0.0, 1.0))
+	var centre := flat(global_position)
+	var radius := tune(&"kamikaze/blast_radius")
+	if not _outline_at.is_finite() or flat_distance(centre, _outline_at) > OUTLINE_MOVE:
+		_outline = blast_outline(centre, radius)
+		_outline_at = centre
+	telegraph.show_blast(centre, _outline, radius, clampf(1.0 - _fuse_left / total, 0.0, 1.0))

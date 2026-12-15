@@ -1,0 +1,16 @@
+{
+  "id": "01a25f14-16c4-7650-9ee3-bf489ee64dc4",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A battered old briefcase of brown leather from a Soviet megablock in the year 2091: worn corners, a cheap grey steel biometric lock with a small dull amber indicator, closed, a leather handle on top. Carried in one hand. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796891482118,
+  "started_at": 1796891482130,
+  "finished_at": 1796891505641,
+  "expires_at": 1797150705641,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25f14-16c4-7650-9ee3-bf489ee64dc4_0.png?Expires=1797150705&Signature=g68c9mYJ2uHNLk1Yz~0fhfLTPKTs8H7H-mfbNgSMGiz6SEi62sYzQb3jcBPTV9E5QlL5kxq64BIk~jn9GjNQ8LYdb8FEmlw2q92h7mRjihcSM~VsaoD4NX7JKT4oMWRewuklgaFHIWj~quTa56L4GWCCxPZiI~GSTr0WxDDAWq4qpKCTwDfS~D7xZwtd7Cj5kIsppUxoanmUn53OvGNLOKYMieVg868v~aZCtNBkH0arQ13dM~poJhxBCVWdktLU2xRxHF4-NjsPFwWGoAZGbhCj~xrvDsX4g9glq8-4gOuyeSlQKoADYzBTBWBtqc2K9Qyk6dsIqAsJP4-U1xow4Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

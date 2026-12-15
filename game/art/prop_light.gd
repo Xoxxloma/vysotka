@@ -26,7 +26,7 @@ static func dim(root: Node) -> void:
 			var material := mesh.get_active_material(surface) as StandardMaterial3D
 			if material == null:
 				continue
-			var key := material.get_instance_id()
+			var key: Variant = _key(mesh, surface, material)
 			if not _dimmed.has(key):
 				var copy := material.duplicate() as StandardMaterial3D
 				var colour := material.albedo_color
@@ -46,11 +46,25 @@ static func lift(root: Node) -> void:
 			var material := mesh.get_active_material(surface) as StandardMaterial3D
 			if material == null:
 				continue
-			mesh.set_surface_override_material(surface, _lifted_of(material))
+			mesh.set_surface_override_material(surface, _lifted_of(material, _key(mesh, surface, material)))
 
 
-static func _lifted_of(material: StandardMaterial3D) -> StandardMaterial3D:
-	var key := material.get_instance_id()
+## A copy is kept under its material's slot - the model's file, the mesh's path in
+## it, the surface - while the surface wears its model's own material (T5b: by the
+## instance's id, a model read again after its scene was let go made a new copy
+## each time, the old kept with its pictures for the run's life); a material put
+## on at run time (another's copy, a tint) by its id: never one copy for two.
+static func _key(mesh: MeshInstance3D, surface: int, material: Material) -> Variant:
+	var owner := mesh.owner
+	if owner != null and not owner.scene_file_path.is_empty() and mesh.mesh != null and mesh.material_override == null \
+			and mesh.mesh.surface_get_material(surface) == material:
+		return "%s:%s#%d" % [owner.scene_file_path, owner.get_path_to(mesh), surface]
+	return material.get_instance_id()
+
+
+static func _lifted_of(material: StandardMaterial3D, key: Variant = null) -> StandardMaterial3D:
+	if key == null:
+		key = material.get_instance_id()
 	if not _lifted.has(key):
 		var copy := material.duplicate() as StandardMaterial3D
 		var colour := material.albedo_color

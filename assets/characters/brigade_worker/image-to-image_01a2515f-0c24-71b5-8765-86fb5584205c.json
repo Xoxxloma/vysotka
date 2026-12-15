@@ -1,0 +1,16 @@
+{
+  "id": "01a2515f-0c24-71b5-8765-86fb5584205c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart, both fists clenched. Plain flat light grey background, even soft lighting. The camera must be at eye level and horizontal, looking straight at the front of the character, not from above; the whole character fits in the frame with a margin, nothing cut off by the edges.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661514371,
+  "started_at": 1796661514610,
+  "finished_at": 1796661539619,
+  "expires_at": 1796920739619,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515f-0c24-71b5-8765-86fb5584205c_0.png?Expires=1796920739&Signature=aU8flCahh5ChUgyx8lK-6RqZZs38K2ubeDTmScl9WsweVMjceAG8kLQjpIChlrpWJ8uNByryVWg2tYcBcPvLCYfihMCit7GzWNfdrfwRI3rWed7i4TZpILxJSuRzMde8lMl8oJnWfcAbwqqgYe3sE9lixOZZY4ftW7XMO39U9DfkiLVBsdceEWabHHzfGiVfVWgHJWML80PlSInmIETuKXbPaBrRPIOmjrIC-kjQep1MgxQhQSdGQoiDDZoHfkDAut5uQJR5eNWX0UxfkUEtQ-W029p7g7ZsyXZ42lTYQPqBB8SZCx6BoIFQ3HbH4VbuSwdNml-GcbafbY1697UqLQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,199 @@
+## Rules §8яо.4-5 (task 34, the author's tasks/34.md: «плюс два улучшения забега на
+## рывок»): «Хронослед» - behind a dash its strip of distorted time 3 s hurts who
+## stands in it chronotrail/dps a second, and no one else; with «Шлейф» the strip
+## slows and hurts; «Жёсткая посадка» - where the dash ends a blow over 2.5 m of half
+## a fist's blow and a push, none beyond; with «Кинетик» the dash strikes at both
+## ends; each taken once. The drum's rig as Stage.add_drum lays it. The lead after
+## 145fc2fb: upgrade/power on them too - §8яо's numbers at its default 1.5 (each test
+## here sets it: TestCase pins 1), ×2/3 at 1.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const DashUps := preload("res://run/dash_upgrades.gd")
+const SOURCE := &"test_dash_upgrades34"
+const HP := 1000.0
+
+var _player: Player
+var _controller: DrumController
+var _rig: Stage.DrumRig
+
+
+func cleanup() -> void:
+	super.cleanup()
+	Upgrades.clear()
+	Tuning.remove_modifiers(SOURCE)
+	Tuning.set_value(&"drum/preset", 1.0)
+
+
+## A floor, the hero at the origin, the rewards' drum with `ids` in chambers 2, 3 ...
+func _stage(ids: Array[StringName] = []) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = Layers.WORLD
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(40.0, 1.0, 40.0)
+	shape.shape = box
+	body.add_child(shape)
+	add_node(body)
+	body.global_position = Vector3(0.0, -0.5, 0.0)
+	Tuning.set_value(&"drum/enabled", 1.0)
+	Tuning.set_value(&"drum/preset", 3.0)
+	DrumController.numbers_of = -99
+	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
+	Tuning.set_value(Upgrades.POWER, 1.5)
+	_player = PLAYER_SCENE.instantiate() as Player
+	add_node(_player)
+	_player.global_position = Vector3.ZERO
+	var holder := Node.new()
+	add_node(holder)
+	_rig = Stage.add_drum(holder, _player)
+	_controller = _rig.drum
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	_controller.setup(rng)
+	_controller.combat_active = true
+	for i in ids.size():
+		_controller.install(i + 1, ids[i])
+
+
+func _creep(at: Vector3) -> Enemy:
+	var enemy := CREEP_SCENE.instantiate() as Enemy
+	enemy.setup(null, null)
+	enemy.position = at
+	add_node(enemy)
+	enemy.health.max_hp = HP
+	enemy.health.reset()
+	return enemy
+
+
+## A dash east, to its end: where it began and ended.
+func _dash() -> Array[Vector3]:
+	var from := _player.global_position
+	check(_player.dash_toward(Vector3.RIGHT), "control: a dash")
+	var frames := 0
+	while _player.is_dashing() and frames < 60:
+		await physics_frames(1)
+		frames += 1
+	return [from, _player.global_position]
+
+
+func _ups() -> Node3D:
+	return _rig.dash_ups
+
+
+func test_chronotrail_hurts_who_stands_in_its_strip_3_s() -> bool:
+	_stage()
+	Upgrades.apply({Upgrades.CHRONOTRAIL: 1})
+	check(DashUps.trail_on(), "§8яо.4 taken: on")
+	var inside := _creep(Vector3(1.4, 0.0, 0.5))
+	var beside := _creep(Vector3(1.4, 0.0, 3.0))
+	await physics_frames(3)
+	var way := await _dash()
+	var strips: Array = _ups().call(&"strips")
+	check_eq(strips.size(), 1, "§8яо.4 its strip along the dash")
+	if strips.is_empty():
+		return true
+	var strip = strips[0]
+	check(Vector2(strip.from.x, strip.from.z).distance_to(Vector2(way[0].x, way[0].z)) < 0.05 and Vector2(strip.to.x, strip.to.z).distance_to(Vector2(way[1].x, way[1].z)) < 0.05, "§8яо.4 over its whole way")
+	await seconds(3.2)
+	var dps := DashUps.trail_dps()
+	check_near(dps, 10.0, "§8яо.4 at upgrade/power 1.5: 10 a second")
+	check_near(HP - inside.health.hp, dps * 3.0, "§8яо.4 one in it: chronotrail/dps %.0f a second for 3 s" % dps, dps * DashUps.TICK + 0.01)
+	check_near(beside.health.hp, HP, "§8яо.4 one beside it: nothing")
+	check(_ups().call(&"strips").is_empty(), "§8яо.4 gone after 3 s")
+	var after := inside.health.hp
+	await seconds(1.0)
+	check_near(inside.health.hp, after, "and it hurts no more")
+	return true
+
+
+func test_without_it_a_dash_leaves_no_strip_and_no_blow() -> bool:
+	_stage()
+	var near := _creep(Vector3(3.8, 0.0, 1.0))
+	await physics_frames(3)
+	await _dash()
+	await seconds(0.5)
+	check(_ups().call(&"strips").is_empty(), "not taken: no strip")
+	check_near(near.health.hp, HP, "not taken: no blow at its end")
+	return true
+
+
+func test_with_the_trail_its_strip_slows_and_hurts() -> bool:
+	MetaPerks.open_tier(2)
+	MetaPerks.add_scrap(1000)
+	MetaPerks.buy(&"trail")
+	check(MetaTrail.acting(), "control: «Шлейф» bought")
+	_stage()
+	var trail := add_node(MetaTrail.new()) as MetaTrail
+	trail.setup(_player)
+	Upgrades.apply({Upgrades.CHRONOTRAIL: 1})
+	var inside := _creep(Vector3(1.4, 0.0, 0.5))
+	await physics_frames(3)
+	await _dash()
+	await seconds(0.6)
+	check(inside.is_slowed(), "§8яо.4 with «Шлейф»: slowed")
+	check(inside.health.hp < HP, "§8яо.4 and hurt: %.1f" % (HP - inside.health.hp))
+	return true
+
+
+func test_hard_landing_strikes_where_the_dash_ends() -> bool:
+	_stage()
+	Upgrades.apply({Upgrades.HARD_LANDING: 1})
+	check(DashUps.landing_on(), "§8яо.5 taken: on")
+	var near := _creep(Vector3(3.8, 0.0, 1.2))
+	var far := _creep(Vector3(3.8, 0.0, 4.5))
+	var at_start := _creep(Vector3(-0.6, 0.0, 1.2))
+	await physics_frames(3)
+	var way := await _dash()
+	await physics_frames(1)
+	var fist := Fists.TUNING[&"fists/damage"]
+	check_near(HP - near.health.hp, fist * 0.5, "§8яо.5 within 2.5 m of its end: half a fist's blow (%.0f)" % (fist * 0.5), 0.01)
+	var push := near.knockback_velocity()
+	var away := Vector3(near.global_position.x - way[1].x, 0.0, near.global_position.z - way[1].z).normalized()
+	check(push.length() > 1.0 and push.normalized().dot(away) > 0.8, "§8яо.5 a push away from its end: %s" % push)
+	check_near(far.health.hp, HP, "§8яо.5 beyond 2.5 m: nothing")
+	check_near(at_start.health.hp, HP, "§8яо.5 at its start: nothing (without «Кинетик»)")
+	return true
+
+
+func test_with_kinetic_the_dash_strikes_at_both_ends() -> bool:
+	_stage([&"kinetic"])
+	check(_rig.augments.has(&"kinetic"), "control: «Кинетик» in the drum")
+	Upgrades.apply({Upgrades.HARD_LANDING: 1})
+	var at_start := _creep(Vector3(-0.6, 0.0, 1.2))
+	var at_end := _creep(Vector3(3.8, 0.0, 1.2))
+	await physics_frames(3)
+	await _dash()
+	await physics_frames(1)
+	check(at_start.health.hp < HP, "§8яо.5 with «Кинетик»: its wave at the start (%.0f)" % (HP - at_start.health.hp))
+	check(at_end.health.hp < HP, "§8яо.5 and the landing's blow at the end (%.0f)" % (HP - at_end.health.hp))
+	return true
+
+
+func test_at_power_1_two_thirds_of_them() -> bool:
+	_stage()
+	Tuning.set_value(Upgrades.POWER, 1.0)
+	Upgrades.apply({Upgrades.CHRONOTRAIL: 1, Upgrades.HARD_LANDING: 1})
+	check_near(DashUps.trail_dps(), 10.0 * 2.0 / 3.0, "the lead: power 1 - its dps 10 / 1.5")
+	check_near(DashUps.landing_share(), 0.5 * 2.0 / 3.0, "and its share 0.5 / 1.5")
+	var near := _creep(Vector3(3.8, 0.0, 1.2))
+	await physics_frames(3)
+	await _dash()
+	await physics_frames(1)
+	check_near(HP - near.health.hp, Fists.TUNING[&"fists/damage"] / 3.0, "the landing's blow a third of a fist at power 1", 0.01)
+	Tuning.set_value(Upgrades.POWER, 2.0)
+	check_near(DashUps.trail_dps(), 10.0 * 2.0 / 1.5, "power 2: more, as the rest")
+	return true
+
+
+func test_each_taken_once() -> bool:
+	for id: StringName in [Upgrades.CHRONOTRAIL, Upgrades.HARD_LANDING]:
+		check_eq(Upgrades.TIMES[id], 1, "§8яо %s: once a run" % id)
+		check(Upgrades.candidates({}).has(id), "§8яо %s offered" % id)
+		check(not Upgrades.candidates({id: 1}).has(id), "§8яо %s taken: no more" % id)
+	Upgrades.apply({})
+	check(not DashUps.trail_on() and not DashUps.landing_on(), "not taken: both off")
+	return true

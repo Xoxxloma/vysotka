@@ -1,0 +1,16 @@
+{
+  "id": "01a251c5-d60a-76a3-9808-1de87972b7fe",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A long wooden locker-room bench on grey steel legs, worn dark wood, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668249997,
+  "started_at": 1796668250211,
+  "finished_at": 1796668272401,
+  "expires_at": 1796927472401,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c5-d60a-76a3-9808-1de87972b7fe_0.png?Expires=1796927472&Signature=IcXdIu9LRg6IC3vl-BmniJZbU0cSRPVD4NTSLrQoMvs6MKx-UYPz-eH~2wHQrcf0g6zLC7fZCTVxNLaaWNpWS-~vl~GcTbRoLrCD~cBK~mz7Fy4vk3RPE-covsRJ3hkG7Ca2ql9UJ6fsZ5Rha8I5974e8aA0p3hwLFABRI5RiswMKnymo~inAAJQpnprljwxF4RIpE0J9xKaGJZ6kDOoVvcqcKHK7VBwPPU9gMXDEyo-aSntSLD9-C4w~iOOuFYCxApu1sDG7w1ISUS6gluTROKMttZDEucoPxdxUYmudV847bXVy897loM9eZoU3jiiH9n9~HLHY2SvxOsD7AP2AA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

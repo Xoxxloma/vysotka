@@ -19,8 +19,31 @@ var rests_taken: int = 0
 var tier: TierPlan
 var path: StringName = &""
 var tier_used: Dictionary = {}
+## Rules §13.11 (task 52): the fight track picked for each tier come to (1, 2 -> its
+## id; MusicVariants.enter).
+var music: Dictionary[int, StringName] = {}
 ## Rules §8ж.5-6 (task 14): the health «Нанорем» gave back this run.
 var nanorem_healed: float = 0.0
+## Task 44 (§8ян.7): what it gave back in the room it gives in now (its level, its
+## room: Upgrades.nanorem_heal - upgrade/nanorem_room_cap at most).
+var nanorem_room: float = 0.0
+var nanorem_room_at: Vector2i = Vector2i(-1, -1)
+## Rules §8яс (task 44.5): the cards taken, in order (Styles.take: upgrades, the
+## teacher's perks, augmentations, trophies), and how many of them by the first
+## boss's room (-1 before it).
+var cards_taken: Array[StringName] = []
+var cards_at_boss: int = -1
+## Step 2 (§8яс.11): the crossings given their place in a choice once; the choices
+## «Заявка» still gives two places of the leading style in.
+var crossings_shown: Array[StringName] = []
+var request_left: int = 0
+## Rules §8яс.17 (task 63.2): a run of one style - its code (Styles.HEAVY...), fixed
+## at the shelter's door (Styles.chosen(), Settings); &"" any.
+var style_only: StringName = &""
+## «Старьёвщик» (§8яс.11): the share of a scrap's bonus not yet a whole one, carried on.
+var scavenger_carry: float = 0.0
+## Rules §8ят.6: the health he entered tier 1's fourth fighting room with (-1: not reached).
+var hp_fight4: float = -1.0
 ## Rules §8м.5 (task 18): the health «Подпитка» gave back this run.
 var feed_healed: float = 0.0
 ## Task 13 (§8д.4, R-68): the assemblies the run's rooms were set with so far.
@@ -37,8 +60,33 @@ var carried: Array[StringName] = []
 ## the tier cleared (an upgrade after every second), the augmentations of the
 ## elites taken (their containers opened, «В ЛОМ» too: §8б.7).
 var upgrades: Dictionary[StringName, int] = {}
+## Rules §8яу.25 (task 50): each taken copy's rarity, in order (id -> [0, 1, 2 ...]);
+## §8яу.28 «Модернизация» taken, its raise not given yet.
+var rarities: Dictionary = {}
+var refine_due: bool = false
 var fighting_cleared: int = 0
 var augments_taken: int = 0
+## Rules §8т.4 (task 21): the workshops' roles the run has met (Tiers.NEW_ROLES:
+## a room meets one new at most).
+var met_roles: Dictionary[StringName, bool] = {}
+## Rules §8яв.2г (task 24): the vents will be at the door of this tier's fork
+## (t2/vent_offer, drawn as tier 2 begins with R-57's places).
+var vent_offer: bool = false
+## Rules §8ш (task 21, idea 10): the residents' events met this run (id -> its
+## choice) - each once a run.
+var events_met: Dictionary = {}
+## §8ш.3: the snitch's deals - the elites still to come with no shield, the
+## waves more in the next fighting rooms; the off-shift's fists of this tier
+## (a share, within TierRewards.punch_cap() with `punch`; gone with the tier).
+var bare_elites: int = 0
+var extra_waves: int = 0
+var punch_tier: float = 0.0
+## Rules §8ц (task 21, idea 8): the house's answers to this run (HouseMemory.answers)
+## and the tiers whose path it has closed already (once a tier).
+var house_answers: Array[Dictionary] = []
+var house_closed: Dictionary = {}
+## Rules §8с.13 (task 21): tier 2's sure pair of a belt and a press laid.
+var pair_laid: bool = false
 
 
 static func start(p_seed: int) -> RunState:

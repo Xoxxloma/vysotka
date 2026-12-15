@@ -48,6 +48,13 @@ const BODY_TURN_DEG := 45.0
 const ARM_CHAIN: Array[String] = ["Shoulder", "Arm", "ForeArm", "Hand"]
 const HEAD_TURN_DEG := 60.0
 const STANDING_HEAD_DEG := 35.0
+## The plan 26 A1 sheet (the lead after 41d713e): a clip whose hands end over
+## SEAM_M from where they begin - the engineer's picking_up and putting_down
+## 20 cm, the doctor's drinking 8 cm - jumped there at every loop and in every blend out of it
+## (the blend plays its end on past the loop). Its last SEAM_SEC go smoothly
+## (smoothstep) to its start pose, every bone (_close_seams).
+const SEAM_M := 0.05
+const SEAM_SEC := 0.8
 
 ## §8и.6, the art bible (one's own are warm): the toon (ArtToon) keeps the
 ## colour of their pictures - the teacher's brown tweed, the engineer's overalls
@@ -118,6 +125,12 @@ func _ready() -> void:
 		spot = null
 
 
+## Its clips are fitted to its seat or its floor by its own hips (_seat_clips):
+## no lift of CharacterVisual's (_ground).
+func _grounds() -> bool:
+	return false
+
+
 func _take_model(scene: Node3D) -> void:
 	# Its own clip (Meshy's free walk, "Armature|walking_man|baselayer") is the
 	# walk CharacterVisual stands on till the work clips are in.
@@ -151,8 +164,9 @@ func _take_model(scene: Node3D) -> void:
 		if hips >= 0:
 			var frame := MixamoClip.frame_of(skeleton)
 			for clip_name in library.get_animation_list():
-				_face_forward(library.get_animation(clip_name), frame, hips)
+				face_forward(library.get_animation(clip_name), skeleton, frame, hips)
 	_still_arms(library)
+	_close_seams(library, to_model)
 	animation_player.add_animation_library(LIBRARY, library)
 	_frame = MixamoClip.frame_of(skeleton)
 	_head = skeleton.find_bone(MixamoClip.BONE_PREFIX + "Head")
@@ -207,19 +221,29 @@ static func warm(root: Node3D) -> int:
 	return count
 
 
-## The Mixamo clip of `path` put on its skeleton in `library`: its full name in
+## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): Its clips (model's scene|clip's path|hips -> Animation) made once a model
+## a process - every spawn retargeted them from the FBX again (its frame's cost).
+static var _kept_clips: Dictionary = {}
+
+
+## The Mixamo clip of `path` put on its skeleton in `library` (its own copy of the
+## one retargeted once: _seat_clips, face_forward and _close_seams change it): its full name in
 ## the AnimationPlayer ("ally/<file>"), empty without it.
 func _add_clip(library: AnimationLibrary, path: String, to_model: Transform3D, to_skeleton: NodePath) -> String:
 	var clip_name := path.get_file().get_basename()
 	if not library.has_animation(clip_name):
-		if not ResourceLoader.exists(path):
-			push_warning("art: %s has no clip %s" % [model_name, path])
-			return ""
-		var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, to_model, to_skeleton, hips_motion)
+		var key := "%s|%s|%d" % [model.scene_file_path, path, hips_motion]
+		var clip: Animation = _kept_clips.get(key)
 		if clip == null:
-			return ""
-		clip.loop_mode = Animation.LOOP_LINEAR
-		library.add_animation(clip_name, clip)
+			if not ResourceLoader.exists(path):
+				push_warning("art: %s has no clip %s" % [model_name, path])
+				return ""
+			clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, to_model, to_skeleton, hips_motion)
+			if clip == null:
+				return ""
+			clip.loop_mode = Animation.LOOP_LINEAR
+			_kept_clips[key] = clip
+		library.add_animation(clip_name, clip.duplicate(true))
 	return "%s/%s" % [LIBRARY, clip_name]
 
 
@@ -268,14 +292,13 @@ func seat_top() -> float:
 	return _seat_top if seated else 0.0
 
 
-## Seated: its hips' height over the anchor's floor on the average.
-func hips_height() -> float:
-	return _hips_height
-
-
 func _drive(delta: float) -> void:
 	# No body moves it: no walk or run of CharacterVisual's.
 	if not has_model():
+		return
+	# Rules §8х.2 (task 21): an action of a scene's (play_action, hold_pose: a
+	# fall, a held lean) - the round of its clips waits.
+	if not current_action().is_empty():
 		return
 	_clip_left -= delta
 	if _clip_left <= 0.0:
@@ -352,6 +375,51 @@ func _still_arms(library: AnimationLibrary) -> void:
 						clip.track_set_key_value(track, key, start.slerp(end, smoothstep(from, to, at)))
 
 
+## Each clip of `library` whose hands end over SEAM_M from their start: its last
+## SEAM_SEC (at most a third of it) blended to its start pose; see SEAM_M.
+func _close_seams(library: AnimationLibrary, to_model: Transform3D) -> void:
+	var hands: Array[int] = [skeleton.find_bone(MixamoClip.BONE_PREFIX + "LeftHand"), skeleton.find_bone(MixamoClip.BONE_PREFIX + "RightHand")]
+	if hands.has(-1):
+		return
+	var unit := to_model.basis.get_scale().x * model_scale
+	for clip_name in library.get_animation_list():
+		var clip := library.get_animation(clip_name)
+		if seam_of(clip, skeleton, hands) * unit > SEAM_M:
+			close_seam(clip, minf(SEAM_SEC, clip.length / 3.0))
+
+
+## How far a hand of `clip` (skeleton space) ends from where it begins.
+static func seam_of(clip: Animation, on: Skeleton3D, hands: Array[int]) -> float:
+	var start := MixamoClip.pose_at(clip, on, 0.0)
+	var end := MixamoClip.pose_at(clip, on, maxf(clip.length - 1.0 / 60.0, 0.0))
+	var most := 0.0
+	for hand in hands:
+		most = maxf(most, (start[hand] as Transform3D).origin.distance_to((end[hand] as Transform3D).origin))
+	return most
+
+
+## The last `window` seconds of `clip` blended (smoothstep) to its pose at 0,
+## every bone's turn and place: its loop and the blends out of it go on smoothly.
+static func close_seam(clip: Animation, window: float) -> void:
+	var from := clip.length - window
+	for track in clip.get_track_count():
+		var kind := clip.track_get_type(track)
+		if kind != Animation.TYPE_ROTATION_3D and kind != Animation.TYPE_POSITION_3D:
+			continue
+		var turn := kind == Animation.TYPE_ROTATION_3D
+		var start: Variant = clip.rotation_track_interpolate(track, 0.0) if turn else clip.position_track_interpolate(track, 0.0)
+		for key in clip.track_get_key_count(track):
+			var at := clip.track_get_key_time(track, key)
+			if at <= from:
+				continue
+			var weight := smoothstep(from, clip.length, at)
+			var value: Variant = clip.track_get_key_value(track, key)
+			if turn:
+				clip.track_set_key_value(track, key, (value as Quaternion).slerp(start as Quaternion, weight))
+			else:
+				clip.track_set_key_value(track, key, (value as Vector3).lerp(start as Vector3, weight))
+
+
 ## Fits its seated clips (in `library`) to one seat; see the top of the file.
 func _seat_clips(library: AnimationLibrary) -> void:
 	var hips := skeleton.find_bone(MixamoClip.HIPS)
@@ -371,7 +439,7 @@ func _seat_clips(library: AnimationLibrary) -> void:
 		if clip != library.get_animation(clip_name):
 			library.remove_animation(clip_name)
 			library.add_animation(clip_name, clip)
-		_face_forward(clip, frame, hips)
+		face_forward(clip, skeleton, frame, hips)
 		var track := _hips_track(clip)
 		if track < 0 or clip.track_get_key_count(track) == 0:
 			continue
@@ -436,19 +504,19 @@ static func _seated_part(clip: Animation, key_to_anchor: Transform3D, unit: floa
 	return out
 
 
-## Turns `clip`'s hips (their turn and their way) about the skeleton's up so that
+## Turns `clip`'s hips (their turn and their way) about `on`'s up so that
 ## on the average they face its front: a clip made facing aside (the doctor's
 ## drinking sits down turned round) faces where the figure does.
-func _face_forward(clip: Animation, frame: Basis, hips: int) -> void:
+static func face_forward(clip: Animation, on: Skeleton3D, frame: Basis, hips: int) -> void:
 	var turns := -1
 	for index in clip.get_track_count():
 		if clip.track_get_type(index) == Animation.TYPE_ROTATION_3D and String(clip.track_get_path(index).get_concatenated_subnames()) == MixamoClip.HIPS:
 			turns = index
 	if turns < 0 or clip.track_get_key_count(turns) == 0:
 		return
-	var parent := skeleton.get_bone_parent(hips)
-	var parent_basis := skeleton.get_bone_global_rest(parent).basis if parent >= 0 else Basis.IDENTITY
-	var rest_inverse := skeleton.get_bone_global_rest(hips).basis.inverse()
+	var parent := on.get_bone_parent(hips)
+	var parent_basis := on.get_bone_global_rest(parent).basis if parent >= 0 else Basis.IDENTITY
+	var rest_inverse := on.get_bone_global_rest(hips).basis.inverse()
 	var left := frame.x
 	var sum := Vector2.ZERO
 	for key in clip.track_get_key_count(turns):
@@ -479,7 +547,9 @@ static func _hips_track(clip: Animation) -> int:
 
 
 func _read_facing() -> void:
-	if _head < 0:
+	# The skeleton may update once more on its way out of the tree (a breakthrough's
+	# scene ending, F1 «засчитать прохождение»): no global basis there.
+	if _head < 0 or not skeleton.is_inside_tree():
 		return
 	var pose := skeleton.get_bone_global_pose(_head)
 	var rest := skeleton.get_bone_global_rest(_head)

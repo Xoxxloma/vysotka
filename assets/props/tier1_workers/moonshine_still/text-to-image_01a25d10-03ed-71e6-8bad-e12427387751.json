@@ -1,0 +1,16 @@
+{
+  "id": "01a25d10-03ed-71e6-8bad-e12427387751",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A home-made moonshine still from a Soviet megablock in the year 2091: a dented grey steel pot on a small stove, copper-grey coils, a glass jug collecting drops, repaired with wire and tape. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796857660649,
+  "started_at": 1796857660660,
+  "finished_at": 1796857684078,
+  "expires_at": 1797116884078,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d10-03ed-71e6-8bad-e12427387751_0.png?Expires=1797116884&Signature=cNWMYiWMe7-nSshXiYDVhuhb7m-eKkaTjl-WuKEI4Bay194qLnGKFuxPxl8PDLrOZSCNnNY4gZn8sI31tyVpRqoYM4DwIs5PzbxDyoiD8TuE2JIUapo9Ej05k4m7zwTFQ4mi1qKwMBdbjgaHfqvKfJpJ7BRp3g40FZVfRLZOPdkPeNMeyXanfcLFGCMEk9k0Xo0fIs0petWSsAEMlnFrCQIBWQdcL6EfBooCInlBdMV-ECBX1Nw-NndiqqzbE7xoxEDPPAsgQWXkJ9eH83LUMEQI3djbfTIbHdmSvvgfolhwGCZ84XDVBUAoiqwgPA04wTCMmTUad3Qz5yS3WmY8MQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -42,7 +42,7 @@ const AGAINST := 0.5
 const DEPTH_MAX := 4.0
 const DEPTH_STRIP := 0.5
 ## The wall kits that are no neon: they keep their piece of the wall.
-const NOT_NEON: Array[String] = ["wall_kitchen", "wall_pipes", "wall_portraits", "wall_stand", "electrical"]
+const NOT_NEON: Array[String] = ["wall_kitchen", "wall_pipes", "wall_portraits", "wall_stand", "electrical", "wall_pipes_run", "wall_shelf_high"]
 ## The bodies a wall is hidden behind where they stand against it.
 const WALLS_OF: Array[StringName] = [RoomTemplates.PILLAR, CorridorTemplate.WALL, PlaceRooms.DUCT, PlaceRooms.DUCT_WALL]
 ## A sign hangs this high (NeonLook.SIGN_HEIGHT): a ray of the camera coming
@@ -206,7 +206,7 @@ static func _cuts(layout: RoomLayout, line: Dictionary, spare: int = -1) -> Arra
 		# (An assembly's height is the eyes' to judge (R-64): over the pump room
 		# the wall is seen, behind a barricade's wardrobe it is not; the mount
 		# says how high it stands, "above".)
-		var assembly := String(layout.obstacle_kind(index)).begins_with(Assemblies.PREFIX) and Assemblies.NAMES.has(String(layout.obstacle_kind(index)).trim_prefix(Assemblies.PREFIX))
+		var assembly := String(layout.obstacle_kind(index)).begins_with(Assemblies.PREFIX) and Assemblies.catalog().has(String(layout.obstacle_kind(index)).trim_prefix(Assemblies.PREFIX))
 		if WALLS_OF.has(layout.obstacle_kind(index)) or (height_of(layout, index) >= HIDES and not assembly):
 			rects.append(layout.obstacles[index])
 	for rect in rects:
@@ -380,7 +380,7 @@ static func height_of(layout: RoomLayout, index: int) -> float:
 	if kind == PlaceRooms.MAINS:
 		return MAINS_TOP
 	if kind == PlaceRooms.SCAFFOLD:
-		return ObstacleLook.SCAFFOLD_DECKS[ObstacleLook.SCAFFOLD_DECKS.size() - 1] + 0.9
+		return ScaffoldLook.TOP
 	var text := String(kind)
 	if text.begins_with(PlaceRooms.KIT_PREFIX):
 		return _top_of(text.trim_prefix(PlaceRooms.KIT_PREFIX)) * scale

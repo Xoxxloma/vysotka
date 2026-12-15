@@ -2,7 +2,7 @@
 ## assets/characters/boss_triple, notes.md «Правки по замечаниям автора»): the
 ## model on her capsule, its clips (fixed.glb and the libraries of EXTRAS), her
 ## head-drum turned about its own axis over the animation (drum_angle), her
-## upper arms spread off her body (arm_spread), the violet noise of the glitch
+## upper arms spread off her body (arm_spread), the black-and-white static of the glitch (task 57; was violet)
 ## over her (glitch_alpha) and her pose stuck in it (stutter(), §8г.17), the
 ## places on her body her tools and eyes hang from
 ## (attachment()), and where a tool sits in her fist or in its place
@@ -59,7 +59,9 @@ const TOOL_LENGTH: Dictionary[StringName, float] = {&"keys": 0.45, &"ladle": 0.6
 ## of our own broke the fingers, notes.md «Кулаки из хвата анимации»).
 const FIST_FROM := "Heavy_Hammer_Swing"
 const FIST_AT := 0.0
-const COLOR_GLITCH := Color(0.62, 0.3, 0.95)
+## Task 57: the glitch's white - her noise black-and-white static (was violet).
+const COLOR_GLITCH := Palette.GLITCH
+const COLOR_GLITCH_DARK := Palette.GLITCH_DEEP
 ## Rules §8г.22 (task 12, the author: «кухарке / вахтёрше / уборщице под каждый
 ## стиль свой»): each persona her own walk - the cook heavy and rough, the
 ## cleaner quick short steps, the concierge shuffling (and standing as an old
@@ -67,21 +69,69 @@ const COLOR_GLITCH := Color(0.62, 0.3, 0.95)
 ## MixamoClip into the library MIXAMO_LIBRARY as "walk_<persona>",
 ## "idle_<persona>". The walk changes with the persona (set_persona(): at the
 ## reboot of the change). The clip's pace follows her speed: its natural speed
-## is its feet's stride (two strides of a foot's swing a cycle).
+## is its planted foot's (MixamoClip.planted_pace, §8яд.6's measure).
+##
+## The plan 26 A1 sheet (the author: «наверное клипы бега»): each persona moves
+## at a share of the hero's 7 m/s - the cook 7.0, the cleaner 4.2, the
+## concierge 5.6 - and her walk played x2.5 (its cap) and slid. Each her own
+## run (the lead's pick of nine Mixamo runs by their planted foot on her
+## skeleton): the cook Fast Run 4.87 m/s (x1.44 - 3 % past the window, the lead
+## takes it), the cleaner Slow Run 3.09 (x1.36), the concierge Female Run
+## Forward 4.76 (x1.18). The walk under run_from, the run over it: where the
+## two clips' windows meet (_handover).
 const MIXAMO_DIR := "res://art/characters/boss_triple/anims/mixamo"
 const MIXAMO_LIBRARY := &"mixamo"
 const WALK_FILES: Dictionary[StringName, String] = {
 	&"cook": "walk_cook.fbx", &"cleaner": "walk_cleaner.fbx", &"concierge": "walk_warden.fbx",
 }
+const RUN_FILES: Dictionary[StringName, String] = {
+	&"cook": "run_cook.fbx", &"cleaner": "run_cleaner.fbx", &"concierge": "run_warden.fbx",
+}
+## §8яд.6: a clip plays within x0.8-1.4 of its own pace.
+const PACE_LO := 0.8
+const PACE_HI := 1.4
 const IDLE_FILES: Dictionary[StringName, String] = {&"concierge": "idle_warden.fbx"}
-const FEET: Array[String] = ["mixamorig_LeftFoot", "mixamorig_RightFoot"]
+## Task 54 (the author, 14 Dec: «она просто умирает на месте, добавим ей анимацию
+## смерти»): her death - dying_backwards of Meshy's library (No. 189, bought for
+## the healer, the shooter and the jumper; nothing bought for her), put on her
+## skeleton by MixamoClip with its hips' way (HIPS_ALL) as "mixamo/death". Of the
+## six free clips tried on her figure (.logs/game-developer-3/t54/d54) the one she
+## ends flat on her back in, her three faces up. Measured on her: she stands and
+## sways to DEATH_WINDOW.x; her soles stay where she stood, her hips are down at
+## 1.2 s (1.2 m behind her spot), her head and hands at 1.4, her legs settle
+## till DEATH_WINDOW.y. The file is read anew, past the cache (_death_clip): a
+## healer's look made before her pins the hips of the cached clip over their
+## spot (ArtModel.pin_hips changes the shared Animation) - her soles slid 0.5 m
+## and her lying body was dragged 0.5 m back, in a run but not in her room alone.
+const DEATH_FILE := "res://art/characters/healer/fixed.glb"
+const DEATH_SOURCE := "dying_backwards"
+const DEATH_CLIP := "mixamo/death"
+const DEATH_WINDOW := Vector2(0.3, 1.75)
+## Her arms' spread off her body goes in this long as she falls: about her own
+## front it would lift both arms off the floor she lies on.
+const DEATH_ARMS_SEC := 0.4
+## Task 59 (rules §8яц.6, the author: «не хватает … наскока на гг»): the cook's
+## «Выпад» her own clip, no more the cleaner's run - LUNGE_SOURCE of LUNGE_FILE put
+## on her skeleton by MixamoClip (its hips' rise kept, the game carries her), read
+## past the cache as the death's; a blow of the left mirrored onto her right, the
+## ladle's. Its draw (LUNGE_DRAW of the way to its blow: the hand furthest back)
+## over her windup, held; the rest to the blow over her flight; the blow held
+## LUNGE_HOLD into her window. Of five clips tried on her figure in her room
+## (.logs/game-developer-3/t59-polish) the shock worker's long jab: the ladle drawn
+## up by her head, thrust at him as she lands (the others: a thrust low at her
+## feet, a slash that spins her, a blow from above as her other one, an elbow).
+const LUNGE_FILE := "res://art/characters/shock/anims/mixamo/lead_jab_long.fbx"
+const LUNGE_SOURCE := ""
+const LUNGE_CLIP := "mixamo/lunge"
+const LUNGE_DRAW := 0.66
+const LUNGE_HOLD := 0.45
 ## The clips put on her skeleton once a process: "walk_<persona>" -> [Animation,
-## its natural speed in the model's units a second].
+## its natural speed in the model's units a second]; "lunge" -> [Animation, its blow].
 static var _clips: Dictionary = {}
 ## Rules §8г.17 (task 12): her change of persona is a glitch, no clip of the
 ## library - the pose she was caught in sticks and jumps back and forth by
 ## chunks of STUTTER_FRAMES_MIN..MAX frames, as a video that hangs (the clip's
-## seconds off where she stuck: STUTTER_STEPS); violet noise on her body alone
+## seconds off where she stuck: STUTTER_STEPS); static on her body alone
 ## (NOISE_SHADER over her while glitch_alpha is on: blocks of pixels, scan bands,
 ## the bands torn sideways). The lead: it pulses - NOISE_BURST of her body in a
 ## burst (the start, each click of the drum, the reboot: noise_burst()),
@@ -121,7 +171,8 @@ const HEAD_DROP := 0.05
 const NOISE_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
-uniform vec4 color : source_color = vec4(0.62, 0.3, 0.95, 1.0);
+uniform vec4 color : source_color = vec4(0.9, 0.93, 0.98, 1.0);
+uniform vec4 dark : source_color = vec4(0.025, 0.03, 0.045, 1.0);
 // The share of the body the noise covers; above head_y (the world) half of it.
 uniform float strength = 0.0;
 uniform float head_y = 1000.0;
@@ -142,7 +193,9 @@ void fragment() {
 	vec2 block = floor(FRAGCOORD.xy / 8.0);
 	float lit = step(1.0 - here, hash(block + floor(TIME * 20.0)));
 	float scan = step(0.5, fract(FRAGCOORD.y / 4.0));
-	ALBEDO = color.rgb * (1.1 + 0.9 * lit);
+	// Task 57: each lit block black or white by its grain (static, not violet).
+	float grain = hash(floor(FRAGCOORD.xy / 2.0) + floor(TIME * 26.0) * 1.31);
+	ALBEDO = mix(dark.rgb, color.rgb * 1.1, step(0.45, grain));
 	ALPHA = clamp(here * 0.12 * scan + lit * 0.8, 0.0, 0.9);
 }
 """
@@ -156,7 +209,7 @@ var arm_spread: float = 1.0
 var guard_wrist: bool = false
 ## Which tool lies in each place on her back (&"": free).
 var _back: Array[StringName] = [&"", &"", &""]
-## The violet over her body, 0..1 (0: none).
+## The static over her body, 0..1 (0: none).
 var glitch_alpha: float = 0.0
 
 var _places: Dictionary[StringName, BoneAttachment3D] = {}
@@ -236,9 +289,11 @@ func _ready() -> void:
 	_glitch_material = ShaderMaterial.new()
 	_glitch_material.shader = noise
 	_glitch_material.set_shader_parameter(&"color", COLOR_GLITCH)
+	_glitch_material.set_shader_parameter(&"dark", COLOR_GLITCH_DARK)
 	_tool_noise = ShaderMaterial.new()
 	_tool_noise.shader = noise
 	_tool_noise.set_shader_parameter(&"color", COLOR_GLITCH)
+	_tool_noise.set_shader_parameter(&"dark", COLOR_GLITCH_DARK)
 	_tool_noise.set_shader_parameter(&"strength", 1.0)
 
 
@@ -271,8 +326,8 @@ func _load_walks() -> void:
 	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
 	var to_model := ArtModel.to_root(skeleton, model)
 	var library := AnimationLibrary.new()
-	for kind: String in ["walk", "idle"]:
-		var files: Dictionary = WALK_FILES if kind == "walk" else IDLE_FILES
+	for kind: String in ["walk", "idle", "run"]:
+		var files: Dictionary = WALK_FILES if kind == "walk" else (RUN_FILES if kind == "run" else IDLE_FILES)
 		for persona: StringName in files:
 			var key := "%s_%s" % [kind, persona]
 			if not _clips.has(key):
@@ -283,30 +338,140 @@ func _load_walks() -> void:
 				if clip == null:
 					continue
 				clip.loop_mode = Animation.LOOP_LINEAR
-				_clips[key] = [clip, _stride_speed(clip)]
+				_clips[key] = [clip, MixamoClip.planted_pace(clip, skeleton, to_model)]
 			library.add_animation(key, _clips[key][0])
+	if not _clips.has("death"):
+		var death := _death_clip(to_model, to_skeleton)
+		if death != null:
+			_clips["death"] = [death, 0.0]
+	if _clips.has("death"):
+		library.add_animation("death", _clips["death"][0])
+	if not _clips.has("lunge"):
+		var lunge := _lunge_clip(to_model, to_skeleton)
+		if not lunge.is_empty():
+			_clips["lunge"] = lunge
+	if _clips.has("lunge"):
+		library.add_animation("lunge", _clips["lunge"][0])
 	if not library.get_animation_list().is_empty():
 		animation_player.add_animation_library(MIXAMO_LIBRARY, library)
 
 
-## Model units a second her feet go over the floor in `clip` (In Place): a
-## foot's swing along her front, twice a cycle.
-func _stride_speed(clip: Animation) -> float:
-	var reach := 0.0
-	for foot_name in FEET:
-		var foot := skeleton.find_bone(foot_name)
-		if foot < 0:
+## Task 54: her death's clip on her skeleton (see DEATH_FILE): the file's own
+## clip, never the cached one a look may have pinned; her hips at DEATH_WINDOW.x
+## over their rest spot (the library's clip stands 0.16 m beside it: a hop
+## sideways as it began). Null without the file.
+func _death_clip(to_model: Transform3D, to_skeleton: NodePath) -> Animation:
+	if not ResourceLoader.exists(DEATH_FILE):
+		return null
+	var scene := ResourceLoader.load(DEATH_FILE, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	var clip := MixamoClip.retarget(scene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_ALL, DEATH_SOURCE)
+	if clip == null:
+		return null
+	clip.loop_mode = Animation.LOOP_NONE
+	var bone := skeleton.find_bone(HIPS)
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_POSITION_3D or not String(clip.track_get_path(track)).ends_with(HIPS):
 			continue
-		var front := INF
-		var back := -INF
-		var steps := maxi(int(clip.length * 30.0), 1)
-		for step in steps + 1:
-			var at: Vector3 = (MixamoClip.pose_at(clip, skeleton, clip.length * step / steps)[foot] as Transform3D).origin
-			var along := (ArtModel.to_root(skeleton, model).basis * at).z
-			front = minf(front, along)
-			back = maxf(back, along)
-		reach = maxf(reach, back - front)
-	return 2.0 * reach / clip.length if clip.length > 0.0 else 0.0
+		# The track's space in the model (ArtModel._pin's): the skeleton's own place
+		# and the rest of the hips' parent bone.
+		var space := to_model
+		if bone >= 0 and skeleton.get_bone_parent(bone) >= 0:
+			space = space * skeleton.get_bone_global_rest(skeleton.get_bone_parent(bone))
+		var off: Vector3 = space * clip.position_track_interpolate(track, DEATH_WINDOW.x) - space * skeleton.get_bone_rest(bone).origin
+		off.y = 0.0
+		for key in clip.track_get_key_count(track):
+			var at: Vector3 = space * (clip.track_get_key_value(track, key) as Vector3)
+			clip.track_set_key_value(track, key, space.affine_inverse() * (at - off))
+	return clip
+
+
+## Task 59: «Выпад»'s clip on her skeleton and its blow (the second her right hand
+## is furthest out before her); empty without the file.
+func _lunge_clip(to_model: Transform3D, to_skeleton: NodePath) -> Array:
+	if not ResourceLoader.exists(LUNGE_FILE):
+		return []
+	var scene := ResourceLoader.load(LUNGE_FILE, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	var clip := MixamoClip.retarget(scene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT, LUNGE_SOURCE)
+	if clip == null:
+		return []
+	var hands: Array[String] = ["LeftHand"]
+	var left := MixamoClip.impact_of_hands(clip, skeleton, hands)
+	hands = ["RightHand"]
+	if _reach_at(clip, left, "LeftHand") > _reach_at(clip, MixamoClip.impact_of_hands(clip, skeleton, hands), "RightHand"):
+		clip = MixamoClip.mirrored(clip, skeleton)
+	clip.loop_mode = Animation.LOOP_NONE
+	return [clip, MixamoClip.impact_of_hands(clip, skeleton, hands)]
+
+
+## How far `hand` of `clip` is out before her chest at `second` (her skeleton's frame).
+func _reach_at(clip: Animation, second: float, hand: String) -> float:
+	var pose := MixamoClip.pose_at(clip, skeleton, second)
+	var chest := skeleton.find_bone(MixamoClip.BONE_PREFIX + MixamoClip.CHEST)
+	var bone := skeleton.find_bone(MixamoClip.BONE_PREFIX + hand)
+	if chest < 0 or bone < 0 or not pose.has(chest) or not pose.has(bone):
+		return 0.0
+	var front := MixamoClip.frame_of(skeleton) * Vector3.BACK
+	return ((pose[bone] as Transform3D).origin - (pose[chest] as Transform3D).origin).dot(front)
+
+
+## Task 59: «Выпад»'s blow (seconds of its clip; 0 without it).
+func lunge_blow() -> float:
+	return float(_clips["lunge"][1]) if _clips.has("lunge") else 0.0
+
+
+## «Выпад»'s windup: its clip drawn back over `seconds`, held LUNGE_HOLD past it
+## (her flight takes it on). False without it.
+func play_lunge_draw(seconds: float) -> bool:
+	if not _clips.has("lunge"):
+		return false
+	return play_action(LUNGE_CLIP, seconds, 0.0, lunge_blow() * LUNGE_DRAW, LUNGE_HOLD)
+
+
+## «Выпад»'s flight: from its draw to its blow in `seconds`, the blow held LUNGE_HOLD.
+func play_lunge(seconds: float) -> bool:
+	if not _clips.has("lunge"):
+		return false
+	return play_action(LUNGE_CLIP, seconds, lunge_blow() * LUNGE_DRAW, lunge_blow(), LUNGE_HOLD)
+
+
+## Task 54: her death - DEATH_WINDOW of its clip in `seconds`, its last pose
+## held from then on; no glitch on her. False without the clip.
+func play_death(seconds: float) -> bool:
+	if not has_model() or not animation_player.has_animation(DEATH_CLIP):
+		return false
+	stutter(false)
+	glitch_alpha = 0.0
+	guard_wrist = false
+	_dying = true
+	return play_action(DEATH_CLIP, seconds, DEATH_WINDOW.x, DEATH_WINDOW.y, INF)
+
+
+## Task 54: the model lies as her body from now on - her death's last pose kept;
+## no overlay, no enemy's red line nor red silhouette behind a column (§8як.11,
+## §8як.13: the dead are no danger), no spot; nothing driven: its host goes.
+func lie_still() -> void:
+	if not has_model():
+		return
+	arm_spread = 0.0
+	glitch_alpha = 0.0
+	_flash_left = 0.0
+	_set_overlay(null)
+	SeeThrough.drop_body_copies(model)
+	EnemyLine.drop(model)
+	if animation_player.has_animation(DEATH_CLIP):
+		animation_player.play(DEATH_CLIP)
+		animation_player.seek(DEATH_WINDOW.y, true)
+		animation_player.pause()
+	if spot != null:
+		spot.visible = false
+	host = null
+	set_process(false)
+
+
+## The speed the walk (natural `slow` m/s) hands over to the run (`fast`): the
+## middle of their windows' overlap, or of the gap between them (ShooterLook's).
+static func _handover(slow: float, fast: float) -> float:
+	return (slow * PACE_HI + fast * PACE_LO) * 0.5
 
 
 ## Rules §8г.22: the walk and the stance of `persona` from now on (her own
@@ -315,6 +480,7 @@ func set_persona(persona: StringName) -> void:
 	if not has_model():
 		return
 	var walk := "%s/walk_%s" % [MIXAMO_LIBRARY, persona]
+	var run := "%s/run_%s" % [MIXAMO_LIBRARY, persona]
 	if animation_player.has_animation(walk):
 		walk_animation = walk
 		run_animation = walk
@@ -322,6 +488,11 @@ func set_persona(persona: StringName) -> void:
 		if natural > 0.05:
 			natural_walk_speed = natural
 			natural_run_speed = natural
+		var running: float = _clips["run_%s" % persona][1] * model_scale if _clips.has("run_%s" % persona) else 0.0
+		if animation_player.has_animation(run) and running > 0.05 and natural > 0.05:
+			run_animation = run
+			natural_run_speed = running
+			run_from = _handover(natural, running)
 	var idle := "%s/idle_%s" % [MIXAMO_LIBRARY, persona]
 	idle_animation = idle if animation_player.has_animation(idle) else ""
 	if current_action().is_empty():
@@ -368,7 +539,7 @@ func stuck_pose() -> Array:
 	return [_stuck_clip, _stuck_at]
 
 
-## §8г.17: `tool` goes or comes wrapped in the violet noise for TOOL_NOISE_SEC.
+## §8г.17: `tool` goes or comes wrapped in the static for TOOL_NOISE_SEC.
 func noise_tool(tool: Node3D) -> void:
 	if tool == null or not has_model():
 		return
@@ -453,8 +624,9 @@ func eye_position(face_deg: float, side: float, out: float = EYES_AT) -> Vector3
 ## in the fist (&"hand"), held at the end of its handle, going out of the fist
 ## (the keys hang, their ring in the fist); on her back (&"back"), its middle
 ## in the first free place, along BACK_LINE. A tool is built in metres of the
-## world, its grip at the origin, going out along +Y.
-func tool_transform(tool: StringName, place: StringName) -> Transform3D:
+## world, its grip at the origin, going out along +Y; `scale` its model's
+## (held_model: §8ян.8, the cook's ladle x1.5) - its middle on her back by it.
+func tool_transform(tool: StringName, place: StringName, scale: float = 1.0) -> Transform3D:
 	var unscale := 1.0 / maxf(model_scale, 0.001)
 	var basis := Basis.IDENTITY
 	var at := Vector3.ZERO
@@ -477,15 +649,62 @@ func tool_transform(tool: StringName, place: StringName) -> Transform3D:
 			var side := along.cross(Vector3.FORWARD).normalized()
 			basis = Basis(side, along, side.cross(along).normalized())
 			var held: Dictionary = HELD.get(tool, {"length": 0.0, "behind": 0.0})
-			var half := (float(held["length"]) * 0.5 - float(held["behind"])) * unscale
+			var half := (float(held["length"]) * scale * 0.5 - float(held["behind"])) * unscale
 			at = to_bone * BACK_PLACES[slot] - along * half
 	return Transform3D(basis.scaled(Vector3.ONE * unscale), at)
 
 
+## Task 33.10b (the lead): her blow from above - her clip from the ladle past her
+## shoulder to its touch of the floor (SLAM_CLIP, s) in her windup, held there
+## through the stuck window: the hit lands with the ladle (0.36 s before it,
+## before). The clip brings the ladle down at her right (105 degrees off her
+## aim): her model turns SLAM_TURN_DEG in SLAM_TURN_SEC as the windup begins and
+## back as the window ends, so it lands before her in the blow's circle; her
+## aim, the circle and §7а as they were. Any other action of hers turns it back.
+const SLAM_CLIP := Vector2(0.95, 1.75)
+const SLAM_TURN_DEG := 105.0
+const SLAM_TURN_SEC := 0.1
+var _slam_hold: float = 0.0
+var _slam_turn: float = 0.0
+## Task 54: her death's clip plays or has played (play_death).
+var _dying: bool = false
+
+
+## Her blow from above: `clip`'s SLAM_CLIP part in `windup`, its last pose
+## held `stuck`, her model turned meanwhile.
+func play_slam(clip: String, windup: float, stuck: float) -> void:
+	play_action(clip, windup, SLAM_CLIP.x, SLAM_CLIP.y, stuck)
+	_slam_hold = windup + stuck
+
+
+## Her model's turn for the blow from above now, radians (0 at rest).
+func slam_turn() -> float:
+	return _slam_turn
+
+
+func play_action(action_name: String, duration: float = -1.0, from_sec: float = 0.0, to_sec: float = -1.0, hold_sec: float = 0.0) -> bool:
+	_slam_hold = 0.0
+	return super(action_name, duration, from_sec, to_sec, hold_sec)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _dying:
+		arm_spread = move_toward(arm_spread, 0.0, delta / DEATH_ARMS_SEC)
+	var want := deg_to_rad(SLAM_TURN_DEG) if _slam_hold > 0.0 else 0.0
+	_slam_hold = maxf(_slam_hold - delta, 0.0)
+	if is_equal_approx(_slam_turn, want):
+		return
+	_slam_turn = move_toward(_slam_turn, want, deg_to_rad(SLAM_TURN_DEG) / SLAM_TURN_SEC * delta)
+	if model != null:
+		model.rotation.y = PI + _slam_turn
+
+
 ## The model of `tool` in its frame: the grip (the middle of the fist) at the
 ## origin, going out along +Y, the tip of its handle `behind` m behind the
-## grip, `length` m along its line. Null without the model.
-static func held_model(tool: StringName) -> Node3D:
+## grip, `length` x `size` m along its line (§8ян.8: the cook's ladle x1.5 -
+## held at its handle's end as ever). Null without the model.
+static func held_model(tool: StringName, size: float = 1.0) -> Node3D:
 	if not HELD.has(tool):
 		return null
 	var held: Dictionary = HELD[tool]
@@ -495,7 +714,7 @@ static func held_model(tool: StringName) -> Node3D:
 	var model_node := scene.instantiate() as Node3D
 	var tip: Vector3 = held["tip"]
 	var line: Vector3 = (held["far"] as Vector3) - tip
-	var scale := float(held["length"]) / float(held["file_length"])
+	var scale := float(held["length"]) * size / float(held["file_length"])
 	var turn := Basis(Quaternion(line.normalized(), Vector3.UP))
 	model_node.transform = Transform3D(turn.scaled(Vector3.ONE * scale), Vector3(0.0, -float(held["behind"]), 0.0) - turn * tip * scale)
 	return model_node
@@ -589,7 +808,7 @@ func rim_flash() -> ShaderMaterial:
 	return _rim_flash
 
 
-## The hit's flash first, then the violet of the glitch.
+## The hit's flash first, then the static of the glitch.
 func _wanted_overlay() -> Material:
 	var wanted := super._wanted_overlay()
 	if wanted != null or glitch_alpha <= 0.0 or _glitch_material == null:

@@ -1,0 +1,51 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="RoofVent" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.2, 1.2)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 1.4
+
+[node name="Box" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0)
+prop = ""
+size = Vector3(1.1, 0.9, 1.1)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="Cap" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.9, 0)
+prop = ""
+size = Vector3(1.2, 0.08, 1.2)
+part = true
+color = Color(0.22, 0.225, 0.24, 1)
+
+[node name="GrilleS" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.2, 0.56)
+prop = ""
+size = Vector3(0.8, 0.5, 0.02)
+part = true
+color = Color(0.07, 0.07, 0.075, 1)
+
+[node name="GrilleN" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.2, -0.56)
+prop = ""
+size = Vector3(0.8, 0.5, 0.02)
+part = true
+color = Color(0.07, 0.07, 0.075, 1)
+
+[node name="Stack" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.38, 0.98, 0.38)
+prop = ""
+size = Vector3(0.22, 0.9, 0.22)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)

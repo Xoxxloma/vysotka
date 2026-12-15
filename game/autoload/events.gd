@@ -4,6 +4,8 @@ extends Node
 
 ## A player attack damaged an enemy. `enemy` is the actor root node.
 signal enemy_hit(enemy: Node3D, hit: HitInfo)
+## Rules §8яс.11: a crit of the hero's fists landed on `enemy` (Crit; «Искра» hears it).
+signal player_crit(enemy: Node3D, hit: HitInfo)
 signal enemy_died(enemy: Node3D, hit: HitInfo)
 signal player_hit(hit: HitInfo)
 signal player_died(hit: HitInfo)
@@ -21,6 +23,8 @@ signal player_dash_struck(hits: int)
 signal wall_slammed(enemy: Node3D, hit: HitInfo)
 ## A brute crouched for its charge across the room (D-040): its piston hisses.
 signal brute_charge_windup(brute: Node3D)
+## Task 25, section 8: a brute's piston winds up (its hiss).
+signal brute_piston_windup(brute: Node3D)
 ## `index` starts at 0.
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed.
@@ -41,6 +45,9 @@ signal enemy_thrown(enemy: Node3D)
 signal throw_hit(victim: Node3D, thrown: Node3D)
 ## `enemy` went down the lift shaft at `at`.
 signal enemy_fell(enemy: Node3D, at: Vector3)
+## Plan 26, A3: `enemy` found in a wall and put back (Enemy._out_of_walls):
+## `info` who, from, to, why, depth and what came before (the run's log).
+signal enemy_unstuck(enemy: Node3D, info: Dictionary)
 ## The surroundings took `enemy` out (task 2, A2.2): `what` is &"panel", &"pipe"
 ## or &"hatch" (EnvTarget.KIND_*). Emitted before its death.
 signal env_took(enemy: Node3D, what: StringName)
@@ -64,6 +71,12 @@ signal reward_taken(reward: StringName, amount: float)
 signal module_picked(module_id: StringName)
 ## The boss fell down the chute (rules §7а.5, game-developer2): the tier is won.
 signal boss_fell(boss: Node3D)
+## Rules §8б.17 (task 44.4): a boss's phase crossed or its fall paid in scrap - `at`
+## &"phase_2", &"phase_3" or &"fall", `scrap` the payout (tier 2's t2/scrap in it).
+signal boss_scrap(at: StringName, scrap: int)
+## Rules §8ф.4 (task 21, idea 6): the Housekeeper's core fell on the roof - as
+## RunDirector.core_fell: {passes, breakthroughs, light, hatch}.
+signal roof_core_fell(info: Dictionary)
 ## An enemy is about to come in by the way in at `at` (rules §8): `kind` is
 ## &"door", &"vent", &"chute" or &"front" (EntryPoint.KIND_*).
 signal entry_announced(at: Vector3, kind: StringName)
@@ -74,6 +87,13 @@ signal elite_spawned(enemy: Node3D)
 signal enemy_spawning(enemy: Node3D, seconds: float)
 ## Task 11 (rules §13.8): a shooter begins its burst of rivets - once a burst.
 signal shooter_burst(shooter: Node3D)
+## Rules §8ял.2 (task 31.1): a welder's beam burns the hero at `at` - his
+## sizzle (at most every Welder.SIZZLE_EVERY s while it holds him).
+signal welder_burned(at: Vector3)
+## Task 33.12a (rules §8ян.11): a kamikaze blew at `at` - its own blast's sound.
+signal kamikaze_blasted(at: Vector3)
+## Task 35.6 (rules §8яп.5): a shooter's fire bottle broke at `at` - its glass, its fire's whoosh.
+signal bottle_broke(at: Vector3)
 ## Task 10 (rules §8в.13-14, the drum's loop): a guard of `enemy` broke, never to
 ## come back. `guard`: &"armor" (the brute's) or &"shield" (an elite's); `cause`:
 ## &"shot" (a shot of the drum), &"hazard" (knocked into one by the hero),
@@ -91,6 +111,14 @@ signal drum_ready
 signal drum_denied
 ## Chambers, the glitch, the hammer, the install mark or the active state changed: redraw.
 signal drum_changed
+## Rules §8яф (task 55): the trophies' slots changed - a trophy went into its
+## boss's slot, or a new run emptied the four (DrumController.trophy_slots).
+signal trophy_slots_changed
+## Rules §8яф.11 (task 55, the record) with §8яф.17 (task 56): trophy `id` worked -
+## `what` &"proc" (it went off: a puddle, a sweep, a call, an enemy coupled, a plan's
+## shot, a hit «Перекур» gave back), &"healed" (`amount` of health; «Перекур») or
+## &"lost" (a hit «Перекур» owed for ran out). Its damage is told by its hits.
+signal trophy_worked(id: StringName, what: StringName, amount: float)
 signal psychosis_changed(total: float, base: float, accumulated: float)
 ## A glitch darkens the screen for `seconds`.
 signal blind_requested(seconds: float)
@@ -113,6 +141,9 @@ signal module_resolved(module_id: StringName, action: StringName, chamber: int)
 signal caption_requested(text: String, kind: StringName)
 ## The same for `seconds` (rules §8б.3: «КАМОРА ВСКРЫТА» for 1.5 s).
 signal caption_requested_for(text: String, kind: StringName, seconds: float)
+## Rules §8ш.3 (task 47.2): a card given with no choice, shown till the player
+## closes it - `title` whose (the queue's), `card` as a choice has it (Upgrades.card).
+signal card_shown(title: String, card: Dictionary)
 ## The player walked through a door: `kind` is &"next", &"fight" or &"rest".
 signal door_taken(kind: StringName)
 ## The player was healed by the run (room cleared, new level), not by a module.
@@ -131,3 +162,35 @@ signal teacher_task_done(id: StringName, text: String)
 ## leaves the shelter, as a room starts, at every hit into it, when its maximum
 ## changes; `max_armor` 0: no bar (game-developer2's GameHud).
 signal armor_changed(armor: float, max_armor: float)
+
+## Rules §8яд (task 25, section 1): the strong strike's windup broken off by
+## `reason` (Strike.BREAK_*), a press of it refused (Strike.REFUSE_PAUSE).
+signal strike_broken(reason: StringName)
+signal strike_refused(reason: StringName)
+## Task 63.3 (the run log's profile): a blow on the hero taken whole before his health -
+## `by` &"screen" («Заслон») or &"casing" («Панцирь»); `hit.amount` before any cut.
+signal hit_blocked(hit: HitInfo, by: StringName)
+
+## Rules §8яд (task 25, section 6): a rest took psychosis down to the floor,
+## `from` -> `to` (the bar drains it in 1 s, a sigh, «Отдых: психоз до дна»).
+signal psychosis_drained(from: float, to: float)
+## Task 29 (FreightLift): a freight lift's warning began - `at` the shaft's
+## middle on the room's floor, the cabin coming `up` or down (the motor's hum).
+signal lift_warned(at: Vector3, up: bool)
+## Its pass began (the cage's clang).
+signal lift_passed(at: Vector3, up: bool)
+## Its cabin's floor went by the room's floor (the joint's thud).
+signal lift_clanged(at: Vector3)
+## §8яд.4 (task 25): the strong strike's blow came out (`charged`: the drum fired with it).
+signal strike_struck(charged: bool)
+## Task 47.7 (QA's list docs/tasks/47_sounds.md): an enemy's (or its thing's) sound
+## `id` (SfxPlayer, EnemySfx) heard at `at`; silent while its file is not there.
+signal sfx(id: StringName, at: Vector3)
+## Task 47.7: a looped sound `id` on `owner` (it follows it, ends with it) - `on`
+## starts it, false stops it; the owner's death stops all of its own too.
+signal sfx_loop(id: StringName, owner: Node3D, on: bool)
+## Task 47.7b (No. 41): «Дублёр» or «Рикошет» repeated module `module` at half strength.
+signal module_echoed(module: StringName)
+## §8яд.5б (task 25): an aim chamber's aim - &"opened", then how it closed
+## (Strike.AIM_THROWN, AIM_LMB, AIM_DASH, AIM_Q, AIM_LOST).
+signal throw_aim(how: StringName)

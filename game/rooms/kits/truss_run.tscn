@@ -1,0 +1,64 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="TrussRun" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0, 0)
+
+[node name="ChordTop" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.2, 0.0)
+prop = ""
+size = Vector3(6.0, 0.14, 0.14)
+part = true
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="ChordLow" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = ""
+size = Vector3(6.0, 0.14, 0.14)
+part = true
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="Post0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-3.0, 0.0, 0.0)
+prop = ""
+size = Vector3(0.1, 1.2, 0.1)
+part = true
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="Post1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.5, 0.0, 0.0)
+prop = ""
+size = Vector3(0.1, 1.2, 0.1)
+part = true
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="Post2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = ""
+size = Vector3(0.1, 1.2, 0.1)
+part = true
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="Post3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.5, 0.0, 0.0)
+prop = ""
+size = Vector3(0.1, 1.2, 0.1)
+part = true
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="Post4" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(3.0, 0.0, 0.0)
+prop = ""
+size = Vector3(0.1, 1.2, 0.1)
+part = true
+color = Color(0.17, 0.17, 0.18, 1)

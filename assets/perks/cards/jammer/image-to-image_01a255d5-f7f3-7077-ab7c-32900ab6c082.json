@@ -1,0 +1,16 @@
+{
+  "id": "01a255d5-f7f3-7077-ab7c-32900ab6c082",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: from one point a cone of three zigzag interference lines spreads outward.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736417173,
+  "started_at": 1796736417183,
+  "finished_at": 1796736432299,
+  "expires_at": 1796995632299,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d5-f7f3-7077-ab7c-32900ab6c082_0.png?Expires=1796995632&Signature=Ga7W3HsQj7n77PpIorbPsJQOETqaxA6wkUNo0u6p6pQ6BHCZ-fpvbKJ3oQFz1hGl1yRu-Sj60EZEzJHfGwh9ww0UEimUDrdcR0d-HLf8-fkhG54HPKbNhhfNogYclrR4rphvsSIN~50Wmd3t3R5tqkNmAaeKUwJy95VWQMEWJ50lqmdCWoxZfsvwyDsTLTrlkn0mmQyZ35ZqZBPIyd7yTM~6amiVEkgbxv6usYP96ducsW15ry-kRADJVOwioIooMjPdT3xFXJzGGdjy0aEOfxQlGA7SI2FLNvDnYMgh0NY773U2zXLLDU0hjy-RSjRZaY4ygfEQ~zqcfh78bujF7Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a255ea-a2af-70dc-8c8b-29eafb8a93b8",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Vertical propaganda-style poster in exactly the same painting style as the reference image: mid-century American pin-up illustration crossed with the composition of a Soviet poster, bright, glossy, sunny, cream and ochre sunburst background, art-deco skyscrapers in the distance. The bottom 12 percent of the image is a plain empty cream band with nothing in it. Absolutely no text, no letters, no numbers, no logos anywhere. Palette only: cream, ochre, amber, warm orange, steel blue, black. No red color, no teal or cyan, no purple. No hammer and sickle, no stars, no emblems, no flags. Invented people, not real persons. One sign of the year 2091 is visible: a small chrome implant or prosthetic or government machinery. Do not copy the reference's people or objects, only its style. Scene: a cheerful woman worker in overalls flies high in the sky like a superhero, body horizontal, one arm stretched forward, a compact rocket backpack on her back with long jets of flame trailing behind her; far below her the tops of art-deco skyscrapers; a big rocket lifting off in the distance. She is clearly flying through the air, high above the city, not walking and not jumping.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796737771767,
+  "started_at": 1796737771778,
+  "finished_at": 1796737791473,
+  "expires_at": 1796996991473,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255ea-a2af-70dc-8c8b-29eafb8a93b8_0.png?Expires=1796996991&Signature=ijwV8sTlzOKtC6ldtHO3V4O9HnkCWTkHMBv-5uQMEjh5KmsjmHjYrCswDe3H8~7KX5lqrLewHaRpz0Hd4yY37aVzx37nR4lidG6JUSZlIHuG7kFxzJhpX8tiu8zKsONXH6lICynW1FLvIF8~m8ka3NAv-P~doSF~CiUl7pnYDBIFNNfCP~B231ddkjB0YAJ9b2Uzw1s0e2vbG3zteecBX-clFOHGJacag-lE~bjZ5XZ64AugU988izmdI-qLKd2W~DLgkca1Jx~JaXNrnC~12uG4T8ntT6YEefVMpaTT4Ad0h712knLyl9iZycqFmsdFyu9lKq9KX8J3tusruF0iVg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

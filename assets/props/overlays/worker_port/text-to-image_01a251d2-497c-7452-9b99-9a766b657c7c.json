@@ -1,0 +1,16 @@
+{
+  "id": "01a251d2-497c-7452-9b99-9a766b657c7c",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey steel wall panel with a row of five round sockets for thick cables, short black plug ends inserted in two of them, a tiny amber status light, a bolt-on retrofit part for old Soviet machines and walls inside a megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669067113,
+  "started_at": 1796669067563,
+  "finished_at": 1796669088701,
+  "expires_at": 1796928288701,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d2-497c-7452-9b99-9a766b657c7c_0.png?Expires=1796928288&Signature=mBptba7EZmdn1ZrZhRKAqyrv2d0dp5iPMyjy-Yc12-G5W6aqBvqfeatbwAIa~mIIJfREbEyjMcAXAG3oOG~f6HAjYaEj-bCiTcdguzsNypS8wYqF0eT4QOXVzEMAdz~IrrVHi6WLzWQ63qWLRd0lO8qIpGn7FuLqJoJiyHrYuvRTimcGNT219I0onimvnHyYS6ML8gph6zzdlEYnYvJukqMFvWxLesNHqL8l~jriFFc9E~Fj0Qth06Y31WVbR7CJmZHaJGTM68ctdAOkdnmwGTdpNyOb2lwp~JtNVYGZ7KdC2rtTIAYIYc3WLMkZ1CqVlKCcjft~oOLIeNBBojrdOg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

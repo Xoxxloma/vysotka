@@ -1,0 +1,16 @@
+{
+  "id": "01a25613-49ba-71ee-874a-92c2594c0ab3",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this image exactly as it is - the same people, faces, poses, clothes, style, colors, sunburst, city and the plain empty cream band at the bottom - and change only this: the translucent motion after-images of his punching fists must show the fists travelling forward toward the punching bag: the faded ghost fists sit between his shoulder and the bag along the line of the punch, each one closer to the bag, and the solid fist strikes the bag. No ghost fist points back at the worker.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796740436316,
+  "started_at": 1796740436335,
+  "finished_at": 1796740459785,
+  "expires_at": 1796999659785,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25613-49ba-71ee-874a-92c2594c0ab3_0.png?Expires=1796999659&Signature=AWrLb5y6leVmDIs30xCxfJc6gyItO3dqztMt9V5R9GqDp6Rju0NW8jgx0Ti5j-yWk61O7pNYx5AWWBqLqorjvouUczTK84q73QSFJszWRF2nMcQijwSihQ6znp13LtXCz7CxBQFRnTE-rQ6OSnahg01X~p4G~Hu5UdGK7IF7waf10FFjiWFOgChfM7dvwGSjvMClvwMIgzguZm-lRCyTPVUaInlwzO2VajcNaTWVXuKHe5yYJUqu0uyTleuHSjOcyBGn~hMZq9bjFMEBTBiVDyoZ~WyLhZnelrZbQEKpU-uRnjTOnGEXsx8ezYawb6CAXswN0rxjdWt22s6DNPTiZg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

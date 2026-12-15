@@ -13,6 +13,10 @@
 ## is_stunned(), the group of the keys (BossKeysThrow.GROUP), the tag keys.
 extends "res://tests/qa/qa_base.gd"
 
+## boss/concierge/check_first for the tests of her whistle: no check of documents in her turn, her first combo
+## «Обход» (§7а.12, 44.3).
+const NO_CHECK := 1000.0
+
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0}
 
@@ -109,8 +113,6 @@ func _wait_shield(limit: float) -> bool:
 
 
 func test_her_numbers_are_the_rules() -> bool:
-	if not awaits("boss/concierge/keys_damage", "rules 7a.4 (task 7): the concierge"):
-		return true
 	await _concierge(7101)
 	check_eq(_b.get(&"persona"), &"concierge", "control: she is the concierge")
 	for row: Array in [
@@ -136,9 +138,9 @@ func test_her_numbers_are_the_rules() -> bool:
 ## brings 4-5 (fewer only up to the 8); the keys strike 10 a pass; with 4+ of her
 ## creeps out, the keys not more often than once in 10 s.
 func test_her_crowd_and_her_keys() -> bool:
-	if not awaits("boss/concierge/keys_damage", "rules 7a.4 (task 7): her crowd and keys"):
-		return true
-	await _concierge(7102)
+	# Her first combo «Обход» with its whistle (44.3, ca642c95: it may be «Проверка», her shield then stands
+	# while its wave lives, and nobody kills it here): boss/concierge/check_first held off.
+	await _concierge(7102, 1000.0, {&"boss/concierge/check_first": NO_CHECK})
 	var most := 0
 	## [creeps of a whistle, her creeps out after it]
 	var whistles: Array = []
@@ -187,8 +189,6 @@ func test_her_crowd_and_her_keys() -> bool:
 ## Her shield (her plain creeps thinned so it has room): she cannot be hurt, stands
 ## still, no whistle under it; the wave never takes her crowd over 8.
 func test_under_her_shield_she_is_unhurt_stands_still_and_does_not_whistle() -> bool:
-	if not awaits("boss/concierge/keys_damage", "rules 7a.4 (task 7): under her shield"):
-		return true
 	await _concierge(7107)
 	check(await _wait_shield(30.0), "control: she raised her shield")
 	await game_seconds(0.5)
@@ -223,8 +223,6 @@ func test_under_her_shield_she_is_unhurt_stands_still_and_does_not_whistle() -> 
 ## Killing the shield's wave breaks it and stuns her 2 s; so does a creep flung into
 ## her faster than 6 m/s.
 func test_the_shield_breaks_by_its_wave_killed_or_a_creep_flung_into_her() -> bool:
-	if not awaits("boss/concierge/keys_damage", "rules 7a.4 (task 7): breaking the shield"):
-		return true
 	for way in ["wave", "thrown"]:
 		await _concierge(7103 if way == "wave" else 7104)
 		check(await _wait_shield(30.0), "control (%s): she raised her shield" % way)
@@ -261,8 +259,6 @@ func test_the_shield_breaks_by_its_wave_killed_or_a_creep_flung_into_her() -> bo
 ## breaks the shield - by any push, the strong strike too; one that touches her
 ## slower does not.
 func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -> bool:
-	if not awaits("strike/windup", "rules 8c.4: the strike breaks her shield"):
-		return true
 	for way in ["slow", "strike"]:
 		await _concierge(7105 if way == "slow" else 7106, 1000.0, {&"grab/enabled": 0.0, &"drum/preset": 1.0})
 		check(await _wait_shield(30.0), "control (%s): she raised her shield" % way)
@@ -306,14 +302,14 @@ func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -
 
 
 ## Rules 8c.12 (3ab9ddb): in the loop at psychosis 75 her whistle brings phantoms
-## within her limit of creeps (`boss/creeps_max`; 6 here, and 4 phantoms a whistle,
-## so a whistle of 4-5 always meets it); the wave of her shield («проверка
-## документов») never has one.
+## within her limit of creeps (`boss/creeps_max`; 6 here); the wave of her shield
+## («проверка документов») never has one. On `psychosis/ladder` 0 (TestCase's pin): the
+## phantoms of 70+ the old rules' 3-4 a whistle, their knobs gone (§8яу.41, batch 58).
 func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> bool:
-	if not awaits("psychosis/phantoms_40_min", "rules 8c.12: her phantoms"):
-		return true
+	# Her first combo «Обход» with its whistle (as in test_her_crowd_and_her_keys): her check held off for
+	# her crowd's 15 s, then let come (her next combo «Проверка», never «Обход» twice running).
 	await _concierge(7107, 1000.0, {&"drum/preset": 7.0, &"grab/enabled": 0.0, &"boss/creeps_max": 6.0,
-		&"psychosis/phantoms_70_min": 4.0, &"psychosis/phantoms_70_max": 4.0})
+		&"boss/concierge/check_first": NO_CHECK})
 	drum.call(&"set_psychosis_total", 75.0)
 	var shield := _meta("SHIELD_META")
 	var seen: Dictionary = {}
@@ -323,6 +319,7 @@ func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> boo
 	var in_shield := 0
 	var shield_seen := false
 	var crowd_till := clock.now + 15.0
+	var check_let := false
 	var until := clock.now + 45.0
 	while clock.now < until:
 		await physics_frames(1)
@@ -349,6 +346,12 @@ func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> boo
 		# shield (as _wait_shield): her plain creeps and phantoms thinned once seen.
 		if clock.now < crowd_till:
 			continue
+		if not check_let:
+			# Her wait of this turn read check_first as it began (Boss._check_wait): run down to now.
+			check_let = true
+			unknob(&"boss/concierge/check_first")
+			check(_b.get(&"_check_wait") != null, "control: her check's wait (Boss._check_wait)")
+			_b.set(&"_check_wait", 0.0)
 		for enemy in all:
 			if not enemy.has_meta(shield) and enemy.is_active():
 				kill(enemy)
@@ -367,8 +370,6 @@ func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> boo
 ## in or later): a turn of 14 s has it (control), a turn of 6 s has none. At her switch the shield falls with no stun and her
 ## creeps leave by the doors in 2 s.
 func test_no_shield_late_in_her_turn_and_at_her_switch_it_falls_and_her_creeps_leave() -> bool:
-	if not awaits("boss/concierge/keys_damage", "rules 7a.4 (task 7): the shield and her switch"):
-		return true
 	for row: Array in [[14.0, true], [6.0, false]]:
 		await _concierge(7105 + int(row[0]), row[0], {&"boss/concierge/check_first": 2.0})
 		var started := clock.now

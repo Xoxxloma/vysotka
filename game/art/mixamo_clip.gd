@@ -28,6 +28,8 @@ class_name MixamoClip
 extends RefCounted
 
 const BONE_PREFIX := "mixamorig_"
+## planted_pace's band: x the hips' rest height (1.4 cm on a 0.95 m hip).
+const PLANTED_BAND := 0.015
 const HIPS := "mixamorig_Hips"
 enum { HIPS_NONE, HIPS_HEIGHT, HIPS_ALL }
 ## The bone each bone points to at rest (its direction), where it has one.
@@ -38,16 +40,26 @@ const POINTS_TO: Dictionary[String, String] = {
 	"LeftUpLeg": "LeftLeg", "LeftLeg": "LeftFoot", "LeftFoot": "LeftToeBase", "LeftToeBase": "LeftToe_End",
 	"RightUpLeg": "RightLeg", "RightLeg": "RightFoot", "RightFoot": "RightToeBase", "RightToeBase": "RightToe_End",
 }
+## Task 25, section 8 (the doctor's wrists spinning): a bone's direction when its
+## POINTS_TO bone is not in both skeletons - the first of these that is. Meshy's
+## allies have no HandMiddle1, only the finger's end HandMiddle4: their hands got
+## no turn from the A pose onto the T (IDENTITY), bent up to 114° and rolled to
+## 158° off their forearms in the clips.
+const POINTS_TO_ELSE: Dictionary[String, Array] = {
+	"LeftHand": ["LeftHandMiddle2", "LeftHandMiddle3", "LeftHandMiddle4", "LeftHandIndex1"],
+	"RightHand": ["RightHandMiddle2", "RightHandMiddle3", "RightHandMiddle4", "RightHandIndex1"],
+}
 const SAMPLE_FPS := 30.0
 const CHEST := "Spine2"
 const HANDS: Array[String] = ["LeftHand", "RightHand"]
 const ELBOWS: Array[String] = ["LeftForeArm", "RightForeArm"]
 
 
-## The clip of `scene` (its longest) on `target`, its tracks at `to_skeleton`
-## (the path from the target's AnimationPlayer root to its skeleton); null
-## without a clip or a skeleton in it.
-static func retarget(scene: PackedScene, target: Skeleton3D, target_to_model: Transform3D, to_skeleton: NodePath, hips: int = HIPS_NONE) -> Animation:
+## The clip of `scene` (its longest, or the one named `clip_name` - a model's
+## own clip, Meshy's, borrowed by another: task 28) on `target`, its tracks at
+## `to_skeleton` (the path from the target's AnimationPlayer root to its
+## skeleton); null without a clip or a skeleton in it.
+static func retarget(scene: PackedScene, target: Skeleton3D, target_to_model: Transform3D, to_skeleton: NodePath, hips: int = HIPS_NONE, clip_name: String = "") -> Animation:
 	if scene == null or target == null:
 		return null
 	var root := scene.instantiate() as Node3D
@@ -55,10 +67,13 @@ static func retarget(scene: PackedScene, target: Skeleton3D, target_to_model: Tr
 	var player := ArtModel.animation_player_of(root)
 	var clip: Animation = null
 	if player != null:
-		for clip_name in player.get_animation_list():
-			var found := player.get_animation(clip_name)
-			if clip == null or found.length > clip.length:
-				clip = found
+		if not clip_name.is_empty():
+			clip = player.get_animation(clip_name) if player.has_animation(clip_name) else null
+		else:
+			for each in player.get_animation_list():
+				var found := player.get_animation(each)
+				if clip == null or found.length > clip.length:
+					clip = found
 	var out: Animation = null
 	if source != null and clip != null:
 		var source_to_model := _to_root(source, root)
@@ -100,6 +115,155 @@ static func impact_of(clip: Animation, skeleton: Skeleton3D, elbow: bool = false
 	return at
 
 
+## Rules §8яб.7 (task 23): the second a cast of `clip` lands - `hands` (the
+## names of HANDS: one for a one-hand cast, both for two) furthest out along
+## `reach` (the skeleton's frame) from the chest, two hands by the nearer of
+## them (both out together).
+static func impact_of_hands(clip: Animation, skeleton: Skeleton3D, hands: Array[String], reach: Vector3 = Vector3.BACK) -> float:
+	var front := frame_of(skeleton) * reach.normalized()
+	var chest := skeleton.find_bone(BONE_PREFIX + CHEST)
+	var ends: Array[int] = []
+	for hand in hands:
+		var bone := skeleton.find_bone(BONE_PREFIX + hand)
+		if bone >= 0:
+			ends.append(bone)
+	if chest < 0 or ends.is_empty():
+		return 0.0
+	var best := -INF
+	var at := 0.0
+	var steps := maxi(int(clip.length * SAMPLE_FPS), 1)
+	for step in steps + 1:
+		var time := clip.length * step / steps
+		var poses := pose_at(clip, skeleton, time)
+		var middle: Vector3 = poses[chest].origin
+		var least := INF
+		for bone in ends:
+			least = minf(least, ((poses[bone] as Transform3D).origin - middle).dot(front))
+		if least > best:
+			best = least
+			at = time
+	return at
+
+
+## Rules §8яб.7: the second both hands of `clip` are lowest over the floor
+## (the higher of the two at its lowest): a blow of the fists into the floor.
+static func impact_low(clip: Animation, skeleton: Skeleton3D) -> float:
+	var up := frame_of(skeleton).y
+	var ends: Array[int] = []
+	for hand in HANDS:
+		var bone := skeleton.find_bone(BONE_PREFIX + hand)
+		if bone >= 0:
+			ends.append(bone)
+	if ends.is_empty():
+		return 0.0
+	var best := INF
+	var at := 0.0
+	var steps := maxi(int(clip.length * SAMPLE_FPS), 1)
+	for step in steps + 1:
+		var time := clip.length * step / steps
+		var poses := pose_at(clip, skeleton, time)
+		var highest := -INF
+		for bone in ends:
+			highest = maxf(highest, (poses[bone] as Transform3D).origin.dot(up))
+		if highest < best:
+			best = highest
+			at = time
+	return at
+
+
+## The plan 26 A1 sheet (the lead after 4d7b83a; the author's «рука в бинтах
+## деформированная»): in every key of `clip` (retarget()'s, on `skeleton`) the
+## bone `bone_name`'s bend off its rest past `limit_deg` cut - its swing across
+## the bone; its twist along it (Y) kept. A hand folded past what its skin can
+## follow (the brute's bandaged fist, 102 degrees in his grab) stops at the limit.
+## The keys it changed.
+static func clamp_bend(clip: Animation, skeleton: Skeleton3D, bone_name: String, limit_deg: float) -> int:
+	var bone := skeleton.find_bone(bone_name) if skeleton != null else -1
+	if clip == null or bone < 0:
+		return 0
+	var rest := skeleton.get_bone_rest(bone).basis.orthonormalized().get_rotation_quaternion()
+	var limit := deg_to_rad(limit_deg)
+	var count := 0
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		if String(clip.track_get_path(track).get_concatenated_subnames()) != bone_name:
+			continue
+		for key in clip.track_get_key_count(track):
+			var turn := (rest.inverse() * (clip.track_get_key_value(track, key) as Quaternion)).normalized()
+			var twist := Quaternion(0.0, turn.y, 0.0, turn.w).normalized()
+			var swing := turn * twist.inverse()
+			if 2.0 * acos(clampf(absf(swing.w), 0.0, 1.0)) <= limit:
+				continue
+			var axis := Vector3(swing.x, swing.y, swing.z).normalized() * (1.0 if swing.w >= 0.0 else -1.0)
+			clip.track_set_key_value(track, key, rest * Quaternion(axis, limit) * twist)
+			count += 1
+	return count
+
+
+## Rules §8яб.7 (task 23; the lead's README of the clips: «a clip that throws
+## with the other hand - mirror it»): `clip` (retarget()'s, on `skeleton`) left
+## for right - each bone takes its mirror bone's turn away from that one's rest,
+## reflected over the skeleton's middle (frame_of: its left axis), laid on its
+## own rest; so no bone's axes need to be mirror images. Rotations only (the
+## hips stay over the spot); a bone of neither side mirrors its own turn.
+static func mirrored(clip: Animation, skeleton: Skeleton3D) -> Animation:
+	if clip == null or skeleton == null:
+		return clip
+	var left := frame_of(skeleton).x
+	if left == Vector3.ZERO:
+		left = Vector3.RIGHT
+	var flip := Basis(Vector3.RIGHT - left * 2.0 * left.x, Vector3.UP - left * 2.0 * left.y, Vector3.BACK - left * 2.0 * left.z)
+	var tracks := {}
+	var prefix := ""
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var path := clip.track_get_path(track)
+		var bone := skeleton.find_bone(String(path.get_concatenated_subnames()))
+		if bone >= 0:
+			tracks[bone] = track
+			prefix = String(path.get_concatenated_names())
+	var count := skeleton.get_bone_count()
+	var other: Array[int] = []
+	var rests: Array[Quaternion] = []
+	for bone in count:
+		var bone_name := skeleton.get_bone_name(bone)
+		var swapped := bone_name.replace("Left", "\u0001").replace("Right", "Left").replace("\u0001", "Right")
+		var found := skeleton.find_bone(swapped)
+		other.append(found if found >= 0 else bone)
+		rests.append(skeleton.get_bone_global_rest(bone).basis.get_rotation_quaternion())
+	var out := Animation.new()
+	out.length = clip.length
+	var outs := {}
+	for bone in count:
+		if tracks.has(bone) or tracks.has(other[bone]):
+			var track := out.add_track(Animation.TYPE_ROTATION_3D)
+			out.track_set_path(track, NodePath("%s:%s" % [prefix, skeleton.get_bone_name(bone)]))
+			outs[bone] = track
+	var steps := maxi(roundi(clip.length * SAMPLE_FPS), 1)
+	for step in steps + 1:
+		var time := clip.length * step / steps
+		var now: Array[Quaternion] = []
+		var made: Array[Quaternion] = []
+		now.resize(count)
+		made.resize(count)
+		for bone in count:
+			var parent := skeleton.get_bone_parent(bone)
+			var local: Quaternion = clip.rotation_track_interpolate(tracks[bone], time) if tracks.has(bone) else skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+			now[bone] = (now[parent] * local if parent >= 0 else local).normalized()
+		for bone in count:
+			var source := other[bone]
+			var away := Basis(now[source] * rests[source].inverse())
+			var reflected := (flip * away * flip).get_rotation_quaternion()
+			made[bone] = (reflected * rests[bone]).normalized()
+			if outs.has(bone):
+				var parent := skeleton.get_bone_parent(bone)
+				var above := made[parent] if parent >= 0 else Quaternion.IDENTITY
+				out.rotation_track_insert_key(outs[bone], time, (above.inverse() * made[bone]).normalized())
+	return out
+
+
 ## The axes `skeleton` stands along, in the space `to_model` takes its rests to:
 ## columns left (right thigh to left), up (hips to head), forward (left x up),
 ## each the space's axis nearest to it (a skeleton made turned by quarter turns;
@@ -127,6 +291,58 @@ static func _nearest_axis(along: Vector3) -> Vector3:
 	var out := Vector3.ZERO
 	out[axis] = signf(along[axis])
 	return out
+
+
+## The pace `clip`'s feet go over the floor (an In Place walk or run): the
+## planted (the lower) foot's mean backward speed along the model's front (+Z),
+## model units a second (times the model's scale: metres). The plan 26 A1
+## sheet's measure, for a clip a role's speed must fit (x0.8-1.4, §8яд.6).
+## Only where that foot stands flat on the floor - within PLANTED_BAND x the
+## hips' rest height of its own lowest: its rolling off its toes and the flight
+## read runs 13-36 % slow (task 28: against the moving check, the model run at
+## its game speed from the side - tools/anim_sheet models= moving - 27 walks and
+## runs on 9 models: as before a median of 0.81 of it, 0.64-1.30; in the band
+## 1.005, 0.95-1.12, 25 within 5 %). No sample in the band: every sample.
+static func planted_pace(clip: Animation, skeleton: Skeleton3D, to_model: Transform3D, band: float = PLANTED_BAND) -> float:
+	var feet: Array[int] = [skeleton.find_bone(BONE_PREFIX + "LeftFoot"), skeleton.find_bone(BONE_PREFIX + "RightFoot")]
+	if feet.has(-1) or clip == null or clip.length <= 0.0:
+		return 0.0
+	var steps := maxi(int(clip.length * 60.0), 2)
+	var samples: Array[Dictionary] = []
+	var low := {feet[0]: INF, feet[1]: INF}
+	for step in steps + 1:
+		var pose := pose_at(clip, skeleton, clip.length * step / steps)
+		var places := {}
+		for foot in feet:
+			places[foot] = to_model.basis * (pose[foot] as Transform3D).origin
+			low[foot] = minf(float(low[foot]), (places[foot] as Vector3).y)
+		samples.append(places)
+	var hips := skeleton.find_bone(BONE_PREFIX + "Hips")
+	var within := INF
+	if hips >= 0 and band < INF:
+		within = band * absf((to_model.basis * skeleton.get_bone_global_rest(hips).origin).y)
+	var pace := _planted_back(samples, feet, low, within, steps / clip.length)
+	if pace <= 0.0 and within < INF:
+		pace = _planted_back(samples, feet, low, INF, steps / clip.length)
+	return pace
+
+
+## The mean backward speed of the lower foot over `samples` (a second's
+## `per_second` of them), where it stands within `within` of its own lowest.
+static func _planted_back(samples: Array[Dictionary], feet: Array[int], low: Dictionary, within: float, per_second: float) -> float:
+	var total := 0.0
+	var count := 0
+	for step in range(1, samples.size()):
+		var now := samples[step]
+		var last := samples[step - 1]
+		var planted: int = feet[0] if (now[feet[0]] as Vector3).y <= (now[feet[1]] as Vector3).y else feet[1]
+		if (now[planted] as Vector3).y > float(low[planted]) + within or (last[planted] as Vector3).y > float(low[planted]) + within:
+			continue
+		var back := -((now[planted] as Vector3).z - (last[planted] as Vector3).z) * per_second
+		if back > 0.0:
+			total += back
+			count += 1
+	return total / count if count > 0 else 0.0
 
 
 ## The skeleton's global poses (its own space) with `clip` at `time` (its turns
@@ -247,6 +463,12 @@ static func _bend(bone_name: String, source: Skeleton3D, target: Skeleton3D, sou
 		return Quaternion.IDENTITY
 	var s_to := source.find_bone(BONE_PREFIX + POINTS_TO[short])
 	var t_to := target.find_bone(BONE_PREFIX + POINTS_TO[short])
+	if (s_to < 0 or t_to < 0) and POINTS_TO_ELSE.has(short):
+		for other: String in POINTS_TO_ELSE[short]:
+			s_to = source.find_bone(BONE_PREFIX + other)
+			t_to = target.find_bone(BONE_PREFIX + other)
+			if s_to >= 0 and t_to >= 0:
+				break
 	if s_to < 0 or t_to < 0:
 		return Quaternion.IDENTITY
 	var s_way: Vector3 = (s_place[s_to] as Vector3) - (s_place[source_bone] as Vector3)

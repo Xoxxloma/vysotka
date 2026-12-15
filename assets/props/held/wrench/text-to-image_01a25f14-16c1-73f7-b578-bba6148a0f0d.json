@@ -1,0 +1,16 @@
+{
+  "id": "01a25f14-16c1-73f7-b578-bba6148a0f0d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A big heavy spanner wrench about half a metre long from a Soviet megablock in the year 2091: grey forged steel, clean and polished like on a propaganda poster, an open jaw at one end and a ring at the other, a small gear shape stamped near the handle. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796891482026,
+  "started_at": 1796891482062,
+  "finished_at": 1796891501980,
+  "expires_at": 1797150701980,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25f14-16c1-73f7-b578-bba6148a0f0d_0.png?Expires=1797150701&Signature=Wv~uSSjtw-0P1t~JiM9MEPDS0ILjGc70Kj0ELrVomsgvWpsL9ZplHeLMMCBLXqOmXWYgrGrL~EcH5FHLO99ScWwBUbogxaUWOo4X-EpunhO49PxSooA-ylM-fPaGfLXCcIr8DatcbuLBA3aLEPYwJlm2m0RvCGWUhE0LgeU6DJL4wItk8JRoaW1NLionSxBVliDMcN68ERj1HybLHlCGMwrtmpyJbHC9m77okiGGKWboFxi5EJe~TkjL0tuh6y~9OzECGTJcmlf6HcUzri7yG5V3h3Tv-luCxXk3gv7Ibtc2fPvzy6a1hFY4ov-uZZEWXpsFEwksf7NRS3iLkGnKhg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

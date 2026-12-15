@@ -1,0 +1,16 @@
+{
+  "id": "01a2515d-df53-74e0-a53e-71b39c4f0496",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart, both fists clenched. Plain flat light grey background, even soft lighting. Keep the two forklift arms exactly as they are, pointing forward and down, not touching the legs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661438673,
+  "started_at": 1796661438707,
+  "finished_at": 1796661456620,
+  "expires_at": 1796920656620,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515d-df53-74e0-a53e-71b39c4f0496_0.png?Expires=1796920656&Signature=mlGvmZa8oHi-cdXNmEXJmduKTY5P8TJQmD2FWI8JIZ44PaJwxegXZAeWwTdDfV-M4k3iqFKS0LZRyvjWxCLxGAERI9X3O4RHMnnxzwAqgrDPM-evuA7aLp6L9Z4kasSHQqkcZzWYOhPlQwUuOLe-t1rFF4VX1Colxi1gmNwR5udbU0Q2hdifsyaSclJP9V7eiLB8CN5MwxSFGQssIZlhcnMzuQ5Rv4ACWR7-hSpPdnQEPINKWC3ovbpPrj7PSZd~aH0mMvB3mIuBxSy-LXajMkeU-Z1xmmY3E~iKHXtVQRQBvaek5U-auO5PhJzGuDuW3m6rwlUsRstYXQmPyljzmg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

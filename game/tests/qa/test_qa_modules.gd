@@ -8,8 +8,6 @@ const EXACT := {
 	&"psychosis/bonus_max": 0.0,
 	&"drum/mode": 1.0,
 	&"drum/misfire_per_strong": 0.0,
-	&"psychosis/black_recharge_low": 100000.0,
-	&"psychosis/black_recharge_high": 100000.0,
 }
 
 
@@ -100,11 +98,15 @@ func test_ram_flies_7_m_in_0_27_s_invulnerable_and_hits_the_1_6_m_lane_for_30() 
 	check(invulnerable, "§4 ram: the hero is invulnerable in flight")
 	check_near(player.health.hp, hp, "§4 ram: nothing hurts him on the way")
 	await game_seconds(0.1)
+	# §8яш.1 (task 64.10): a creep the ram pushes into a neighbour hits both with a body's
+	# blow of its own (tags bump / bumped) - the ram's own blows apart.
+	var own := func(enemy: Enemy) -> Array[Dictionary]:
+		return hits_on(enemy).filter(func(h: Dictionary) -> bool: return h["tag"] != &"bump" and h["tag"] != &"bumped")
 	for victim: Enemy in [in_lane, other_side]:
-		check_near(damage_on(victim), 30.0, "§4 ram: a creep within 0.8 m of the path takes 30", 0.001)
-		var hits := hits_on(victim)
+		var hits: Array = own.call(victim)
+		check(hits.size() == 1 and is_equal_approx(hits[0]["amount"], 30.0), "§4 ram: a creep within 0.8 m of the path takes 30: %s" % [hits.map(func(h: Dictionary) -> float: return h["amount"])])
 		check(hits.size() == 1 and is_equal_approx(hits[0]["knockback"], 10.0), "§4 ram: once, pushed at 10 m/s")
-	check(hits_on(aside).is_empty(), "§4 ram: a creep 1 m from the path is untouched (lane 1.6 m)")
+	check((own.call(aside) as Array).is_empty(), "§4 ram: a creep 1 m from the path is untouched by the ram (lane 1.6 m)")
 	check(hits_on(beyond).is_empty(), "§4 ram: a creep past the 7 m is untouched")
 	await finish()
 	return true
@@ -224,13 +226,15 @@ func test_arson_burns_a_5_by_3_m_strip_3_s_for_3_every_0_25_s_but_not_the_hero()
 func test_stimulator_heals_30() -> bool:
 	await _setup(1608)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
+	# His maximum the rules' player/max_hp (120 since task 32 T1): 50 down, then +30.
+	var top := player.health.max_hp
 	player.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_AREA))
 	await game_seconds(0.7)
 	await _fire(&"stim")
-	check_near(player.health.hp, 80.0, "§4 stimulator: 50 + 30")
+	check_near(player.health.hp, top - 50.0 + 30.0, "§4 stimulator: %d - 50 + 30" % int(top))
 	player.health.heal(5.0)
 	await _fire(&"stim")
-	check_near(player.health.hp, 100.0, "§4 stimulator: never above the maximum")
+	check_near(player.health.hp, top, "§4 stimulator: never above the maximum")
 	await finish()
 	return true
 
@@ -301,7 +305,7 @@ func test_casing_two_hits_at_once_spend_one_charge() -> bool:
 	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
 	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
 	check_eq(player.get_casing(), 1, "§4 two blows in one tick spend one charge")
-	check_near(player.health.hp, 100.0, "§4 and neither hurts")
+	check_near(player.health.hp, player.health.max_hp, "§4 and neither hurts")
 	await finish()
 	return true
 
@@ -436,7 +440,8 @@ func test_rewind_after_healing_keeps_the_higher_health() -> bool:
 	await _setup(1614)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
 	drum.install(0, &"rewind")
-	player.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_AREA))
+	# 50 health then (his maximum less what it takes), 80 now after a heal of 30.
+	player.health.apply_hit(HitInfo.make(player.health.max_hp - 50.0, HitInfo.KIND_AREA))
 	await game_seconds(3.5)
 	var t0 := clock.now
 	var then_hp := player.health.hp

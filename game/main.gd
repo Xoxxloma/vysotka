@@ -7,7 +7,8 @@
 ## Command line (after `--`): seed=123456 starts that run; level=2 starts it on
 ## the second level (the knob `run/start_level`).
 ## F6 (`range_toggle`) leaves the run for the shooting range (range.tscn); F6
-## there comes back to a new run.
+## there comes back to a new run. The build for people (Tuning.public_build)
+## has neither the F1 panel nor the host's keys.
 extends Node3D
 
 const RANGE_SCENE := "res://range.tscn"
@@ -27,7 +28,6 @@ var waves: WaveDirector
 var director: RunDirector
 var drum: DrumController
 var effects: ModuleEffects
-var glitches: Glitches
 var hud: DebugHud
 var overlay: RunOverlay
 var run_log: RunLog
@@ -38,9 +38,7 @@ func _ready() -> void:
 	RunLog.restore_player_label()
 	Stage.add_lighting(self)
 
-	hud = DebugHud.new()
-	hud.name = "DebugHud"
-	add_child(hud)
+	hud = _add_host_panel()
 	overlay = RunOverlay.new()
 	overlay.name = "RunOverlay"
 	add_child(overlay)
@@ -78,7 +76,6 @@ func _ready() -> void:
 	var rig := Stage.add_drum(self, player)
 	drum = rig.drum
 	effects = rig.effects
-	glitches = rig.glitches
 	director.bind_drum(drum)
 
 	director.room_started.connect(_on_room_started)
@@ -86,6 +83,9 @@ func _ready() -> void:
 	director.restart_requested.connect(restart)
 	overlay.bind(director)
 	overlay.bind_drum(drum)
+	# The author's plan 26, А9: the first meeting's hints.
+	var hints := FirstHints.new().setup(director, drum)
+	add_child(hints)
 
 	var audio := AudioDirector.new()
 	audio.name = "AudioDirector"
@@ -97,6 +97,8 @@ func _ready() -> void:
 	run_log.name = "RunLog"
 	add_child(run_log)
 	run_log.setup(director, drum, player, waves, effects)
+	# Rules §8яж (A6): the end screens' results are the log's sum.
+	director.stats_source = run_log.end_stats
 	# A session switch ends the run as "session", before the knobs change.
 	overlay.session_switching.connect(run_log.end_for_session)
 
@@ -107,6 +109,16 @@ func _ready() -> void:
 	# In the log on purpose: a bug report with this line can be replayed.
 	print("run started: seed=%d" % run_seed)
 	director.begin(run_seed)
+
+
+## The host's F1 panel; none in the build for people (task 49.P5): null.
+func _add_host_panel() -> DebugHud:
+	if Tuning.public_build:
+		return null
+	var panel := DebugHud.new()
+	panel.name = "DebugHud"
+	add_child(panel)
+	return panel
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -155,8 +167,10 @@ static func _user_argument(argument_name: String, fallback: int) -> int:
 
 
 func _on_room_started(_info: Dictionary) -> void:
-	# Out of the basement: the camera at the fight's distance again (rules §8з).
+	# Out of the basement: the camera at the fight's distance again (rules §8з);
+	# §8яп.2: the event's small room nearer (EventRoom.camera_share).
 	camera_rig.close = false
+	camera_rig.near = EventRoom.camera_share(arena.layout)
 	# A rewind never leads out of the room, and its fire does not follow the player.
 	effects.reset_history()
 	effects.clear_zones()

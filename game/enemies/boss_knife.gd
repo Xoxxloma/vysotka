@@ -194,6 +194,11 @@ static func _knife_of(triangles: PackedInt32Array, verts: PackedVector3Array, no
 	return mesh
 
 
+## Task 47.7 (No. 94): a knife's hit, not a rivet's.
+func _hit_sound() -> StringName:
+	return &"knife_hit"
+
+
 func _strike(box: Hurtbox) -> void:
 	var by: Node = source if is_instance_valid(source) else null
 	box.take_hit(HitInfo.make(damage, HitInfo.KIND_CONTACT, by, direction, 0.0, KNIFE_TAG))

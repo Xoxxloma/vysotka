@@ -1,0 +1,16 @@
+{
+  "id": "01a251fc-1d3c-7289-99d0-bd50d606b199",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey steel wall rack with long foundry tools hanging on it: pokers, crowbars, ladles and skimmers, soot, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796671807687,
+  "started_at": 1796671807787,
+  "finished_at": 1796671828851,
+  "expires_at": 1796931028851,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251fc-1d3c-7289-99d0-bd50d606b199_0.png?Expires=1796931028&Signature=qqKm-NTYfNRVpx5CC-Kp3YDc~IaMl2y3qjb14Qsvg1gfXNyLQtPH2Rgi05dlSPBC2sWpDZrqzPAbuNS-Kz4uIPVhD33ZxNtdt5Y~7qh4T7rFyd95hTX8j~0GN93AW-qOpAHNshC0LprxB-fVxzp7dsi-y-NlfZ6f1aQ3x01yZ17ItAFi4I3fgsYWGrAncyVKtns4Vt2n99yq5e3N6l~lLs2wGsZesfU6ibNZosprZeP9J9NuqKCFMhPVcQ2~XOzBVa1UhOXPpneVFW7sywb0mYnfTwjos7s99GFRs1toRiizGeGAPXk8EFh0csuh7SagbCQucAqhJiH0inFsISiNSA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

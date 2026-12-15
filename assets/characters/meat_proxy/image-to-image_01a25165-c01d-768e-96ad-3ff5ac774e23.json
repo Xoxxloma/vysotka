@@ -1,0 +1,16 @@
+{
+  "id": "01a25165-c01d-768e-96ad-3ff5ac774e23",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character from the image unchanged in everything: face, clothes, colors, equipment, cable and background. Change only the arms: an A-pose - both arms raised out to the sides about thirty degrees from the body, straight at the elbows, with a clear gap of light grey background between each arm and the torso, hands relaxed. Same straight front view at eye level. Keep the cable from the back of the head trailing on the floor to one side. No red color.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661954931,
+  "started_at": 1796661954957,
+  "finished_at": 1796661971171,
+  "expires_at": 1796921171171,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25165-c01d-768e-96ad-3ff5ac774e23_0.png?Expires=1796921171&Signature=U3nJVASqTJfIpuL~T8HCWKGBefFnIQp~POPfiSDCBcKkUBi3mFmjPvRwCFzULQ92~sbnOfE7Yk5OHYw3kJnpYM~mKpLXNJtN9OSEOpjpLT1j6MWF2~p2w1jlj6hB9JQKBveO188e1jENzwxrQGpwJQMpH6PysgM3RWCuE3ZAuWb3tb0bj8vD32ZyI33joBUPD5-acD8y7flAuc283Sf1o6oIZ7BV56oPD-YZXYpgpLeE2Qf1pBKJGm3XHzsdGft6CIuhHD7oTtK7iFXMcLQOZqpeHfuMaIknZ5KrdTXMppCJYZ6CFh0gER0rADUaygVPUaoiLx4UCZ5QqNJyD9dxFA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

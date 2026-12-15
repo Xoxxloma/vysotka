@@ -24,6 +24,8 @@ var armor: float = 0.0
 var max_armor: float = 0.0
 ## While true every hit is ignored (dash i-frames, spawn protection).
 var invulnerable: bool = false
+## While true every hit is `non_lethal` (the hero on the neighbours' tour, NeighbourTour).
+var never_dies: bool = false
 ## The owner's say before damage: `func(hit: HitInfo) -> bool`. It may change
 ## `hit.amount`; false means the hit is absorbed. Not asked when `hit.true_damage`.
 var pre_hit: Callable = Callable()
@@ -66,7 +68,7 @@ func apply_hit(hit: HitInfo) -> bool:
 			return false
 	hit.armor_taken = minf(maxf(armor, 0.0), hit.amount)
 	var left := hp - (hit.amount - hit.armor_taken)
-	if hit.non_lethal:
+	if hit.non_lethal or never_dies:
 		left = maxf(left, minf(hp, NON_LETHAL_FLOOR))
 		if left >= hp and hit.armor_taken <= 0.0:
 			return false

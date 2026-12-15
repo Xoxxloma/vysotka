@@ -1,0 +1,16 @@
+{
+  "id": "01a260f7-26e3-738f-a084-31b5973277dd",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "The top of an indoor concrete staircase going down from a Soviet megablock in the year 2091: the first worn concrete steps descending away into shadow, chipped step edges with grey steel nosing, grey steel tube railings on both sides with a worn dark wooden handrail on top, a small dull amber guide light set low in the side. A separate piece, seen alone. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no emblems. No red, no teal or cyan, no purple. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796923140030,
+  "started_at": 1796923140090,
+  "finished_at": 1796923163113,
+  "expires_at": 1797182363113,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a260f7-26e3-738f-a084-31b5973277dd_0.png?Expires=1797182363&Signature=oI0-ZsxwOdvbQodpbqZcmUHakO7D0WdMtkRTUYDFjBKouo1otqO824oYdrIIG02epxpA1x0ObjkPs2pFVxphGtfeBx5zcyYbEOOMzyjGcJm~t~qLPT6p2rpwC4Z0YE49~J0Z84BUcicihCGAdqrr~oSIuuWXSyhS44XKJbeFH26t~xrOEZUuh-9UKPhi0Q3iZxf37ml7fU4uSS4G7XiZ0TTkrW0Akix7kNk9t79ef51Rs5aiRHdrtC9dh9r~p-e1vTckmJCSMPPR5rbt9B6OljS~sPhQDorkr1boX664SkVl2i~RZzIg0rI4UVxY2s6nOPRNXF-EqfK9I5R5n~YMTA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

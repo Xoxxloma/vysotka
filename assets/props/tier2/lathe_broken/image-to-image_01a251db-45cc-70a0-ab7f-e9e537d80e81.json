@@ -1,0 +1,16 @@
+{
+  "id": "01a251db-45cc-70a0-ab7f-e9e537d80e81",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact lathe, its shape, colours, camera angle, background and style unchanged. Only change the grey control module: it is torn out and hangs loose at the side, its screen cracked and dark, loose cables and wires hanging out of the empty mount.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669656192,
+  "started_at": 1796669656221,
+  "finished_at": 1796669672346,
+  "expires_at": 1796928872346,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251db-45cc-70a0-ab7f-e9e537d80e81_0.png?Expires=1796928872&Signature=JISj0osWaNpBEGXuyhgKYCbZzD83lYpOu1Op-EHDksVQSEflYZFnA41Unzigs2sQXE6ox-Poct4Zap69Brz4vKjGQlURKHywZnckbNmKUV8Pa0Ez2B6BtmybxZ1Y4CSAJbbwgGuWQacXROyTIUHpiqteEAJnX190aWliW8J55AYin2yfZqzssOq1hyJ9kIzCa23JNz5dauxSLLcWr6wLqdmjEh0fEwelMN45vGZ33e3AjbuIV7q6fbcn2kJ8tO6S-xjvW779hCJzLGPNrXCWO5HGIb7cXShEcEvlbpVgnKjHyjYA36-ZXeszDEeHzAbpE91MynWgifqvlZRutsLMLg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

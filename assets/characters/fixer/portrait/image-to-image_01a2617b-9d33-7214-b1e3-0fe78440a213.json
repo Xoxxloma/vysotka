@@ -1,0 +1,16 @@
+{
+  "id": "01a2617b-9d33-7214-b1e3-0fe78440a213",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the character: keep this exact character design unchanged - face, hair, clothes, implants and colors. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. The character is a factory fixer off his shift: every lamp of his gear switched off, every red part recoloured a muted grey-brown. Expression: worn out, quietly ironic. Make a portrait: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Lighting: cold dim light from a bare fluorescent tube above, cool grey-blue tones, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931822338,
+  "started_at": 1796931822367,
+  "finished_at": 1796931840098,
+  "expires_at": 1797191040098,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617b-9d33-7214-b1e3-0fe78440a213_0.png?Expires=1797191040&Signature=EpZtB3EnPuAKfleI7kUmMft4Ba2DIYOE3ZBGW94Zgpbue2ACVKctJEgv3Wk8CPsOru8p50qNRFPWSISOd6SiBE-g9fietZV5NlLUJcfs3EsYnGf-LHNqN3Rc7IGIP5vxSmLlFQkzMsyWq2758ohgoEivD951XdrZoIJgGK0-n7Hshn1XG4rX66gMwAPZXrWa6BumI2kw-fcKqGu~duYsELr~~zl7B4n1oVuNesJ1QjOTovCq9~BGUZ6jAZt181L3aSVxWPvRRwPS7jisJCbenuHCyveo5eG5fE4HYCB0ogzVhLChPZU2o03gcO7olPIHpwaNXzONOj39~wS3hMpTxQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

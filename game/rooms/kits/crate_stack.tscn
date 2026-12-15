@@ -1,0 +1,67 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="CrateStack" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.2, 2.4)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 2.4
+
+[node name="PalletParts" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.95, 0, -0.58)
+prop = "parts_pallet"
+size = Vector3(1.1, 0.7, 1.23)
+yaw_jitter = 4.0
+
+[node name="PalletIngots" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.25, 0, -0.62)
+prop = "ingot_pallet"
+size = Vector3(1.03, 0.7, 1.03)
+yaw_jitter = 4.0
+
+[node name="CrateA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.2, 0, -0.6)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+
+[node name="CrateATop" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.2, 0.5, -0.6)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+
+[node name="Bin" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.95, 0, 0.62)
+prop = "parts_bin"
+size = Vector3(1.0, 0.78, 1.0)
+
+[node name="CrateB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.1, 0, 0.6)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+
+[node name="CrateBTop" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.1, 0.5, 0.6)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+
+[node name="Boxes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 0, 0.62)
+prop = "cardboard_stack"
+size = Vector3(0.7, 0.75, 0.55)
+
+[node name="CrateC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.25, 0, 0.62)
+prop = "crate_scrap"
+size = Vector3(0.6, 0.5, 0.5)

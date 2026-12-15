@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="SodaMachine" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.0, 0.8)
+break_class = &"small"
+cover = false
+at_wall = true
+
+[node name="Machine" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "soda_machine"
+size = Vector3(0.8, 1.8, 0.68)

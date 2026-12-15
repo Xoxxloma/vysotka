@@ -1,0 +1,16 @@
+{
+  "id": "01a25d19-84a4-7719-b8f8-d09c887e6054",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the camera: full body, straight front view at eye level, standing straight, legs slightly apart, her empty hands bent in front of her chest as if holding a cat, elbows a little away from the body. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796858285337,
+  "started_at": 1796858285351,
+  "finished_at": 1796858300498,
+  "expires_at": 1797117500498,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25d19-84a4-7719-b8f8-d09c887e6054_0.png?Expires=1797117500&Signature=ex5aDWo7UB2JMh3rHzfTkLmB~EBZFsKhQ79O5EntYNOi-C9q-bZ0kHvzsUTO988dTdlWWdetVkdw7YftHO1hpcucpEPXlHAJ5xaOaEhn-IIz0EoBAsAuNkPsAnyng68iPLwX2PkDoqe4QF4UONw~6L5HwbDRQdgY43d~NP-4N4S9VRDpyHO8lRd5Z0vcEwv16fuyeMtUCCixn3UbOm70Vq4MNeze7kKCEcvdKJpS~5chGXvyw-Y853hgumBGksan-urVk8prkPmHQdMx7J~J~Hk8qFUT1Q8YDyDK7pRqREm11HYIUfnOFd3pO0jm3D35hdpnxkGE8HXR63EiSir2~Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

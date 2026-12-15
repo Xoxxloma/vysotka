@@ -1,4 +1,5 @@
-## Soak bot: plays whole runs of the real main scene, both levels, through real
+## Soak bot: plays whole runs of the real main scene, both levels (rules §8с.10:
+## both tiers, the stairs between them by E), through real
 ## input (move, punch, dash, the drum, interact). It walks to the nearest enemy
 ## along the room's route, punches it, dashes out of a brute's circle that is
 ## about to land and fires the drum whenever it is ready.
@@ -66,6 +67,9 @@
 extends RefCounted
 
 const MOVE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
+const SOAK_STYLES := preload("res://tests/soak/soak_styles.gd")
+## Rules §8ф.3: the seconds of the core's beam's sweep ahead it keeps out of.
+const BEAM_AHEAD := 1.0
 const PULSE_ACTIONS: Array[StringName] = [&"punch", &"dash", &"drum_fire", &"interact", &"grab"]
 ## The bot stops walking this close to its target: inside the reach of a punch.
 const PUNCH_DISTANCE := 1.9
@@ -114,8 +118,10 @@ const AXIS_PRESS := 0.22
 const CHAMBERS := 6
 ## A shaft whose nearest edge is nearer than this is where the bot throws.
 const SHAFT_THROW_DISTANCE := 6.0
-## A dash is not made when it would pass this near over a pit (rules §2.13).
+## A dash is not made when it would end this near over a pit (rules §2.13, task 41).
 const DASH_EDGE_MARGIN := 0.5
+## The height the bot looks for a wall that stops its dash at: over the pits' rails.
+const DASH_WALL_HEIGHT := 1.6
 ## A barrel is thrown at only from this far beyond its blast (task 3).
 const BARREL_MARGIN := 0.5
 ## A door takes only a push into the wall, from its doorway. The bot walks along
@@ -138,9 +144,15 @@ const STUCK_GAIN := 0.3
 const DETOUR_SEC := 1.2
 const DETOUR_RADIUS := 3.0
 const KILL_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
+## Rules §8у.14: a biting chain of the Brigade is a strip this much wider each
+## side than its reach (it comes on: seen before it is touched), always due.
+const CHAIN_MARGIN := 1.0
+const CHAIN_DUE := 0.2
 
 var _tree: SceneTree
 var _room_limit_sec: float = 180.0
+## Task 32 (T1, the lead): a boss's room 300 s - the Brigade's fight is 2-3 min (§8ял.8); at the author's pace a run goes past 180.
+const BOSS_LIMIT_SEC := 300.0
 var _failures: PackedStringArray = []
 var _runs_won: int = 0
 var _rooms_total: int = 0
@@ -184,6 +196,10 @@ var _shots_total: int = 0
 var _pickups_total: int = 0
 ## Rules §8б.13: the upgrades the bot took (the first card each time).
 var _upgrades_taken: int = 0
+## §8яс.15 (task 44.5): the styles it leads with, a run each by turns (soak.gd
+## style=heavy,agile,shooter: SOAK_STYLES' order of the cards); none - the first card.
+var lead_styles: Array[StringName] = []
+var _style: StringName = &""
 ## Rules §8б.7: the containers of augmentations it opened.
 var _augments_taken: int = 0
 ## Instance id of a brute -> game seconds it has been telegraphing its slam.
@@ -242,6 +258,11 @@ func run(
 	MetaStore.new_game()
 	for key in tuned:
 		Tuning.set_value(key, tuned[key])
+	# Rules §8с.10 (task 21): the bot goes through both tiers - tier 2 open from
+	# the first run (the first win over the Trio would open it and end that run);
+	# §8ф.8: and up to the roof (run/roof), opened as tier 2.
+	if Tiers.levels() >= 2:
+		MetaPerks.open_tier(Tiers.levels())
 	if not tuned.is_empty():
 		print("soak knobs: %s" % tuned)
 	Events.player_hit.connect(_on_player_hit)
@@ -262,11 +283,14 @@ func run(
 	for index in order.size():
 		var run_seed := order[index]
 		var healed := index >= raw_seeds.size()
+		_style = lead_styles[index % lead_styles.size()] if not lead_styles.is_empty() else &""
 		main_script.set(&"pending_seed", run_seed)
 		var scene := main_scene.instantiate()
 		tree.root.add_child(scene)
 		tree.current_scene = scene
 		await _play(scene, run_seed, healed)
+		if _style != &"":
+			print(SOAK_STYLES.report(scene, run_seed, _style))
 		_release_all()
 		if index == order.size() - 1 and healed and _failures.is_empty():
 			scene = await _restart_from_end_screen(scene, run_seed)
@@ -299,7 +323,8 @@ func run(
 		_failures.append("the strong strike was not exercised (rules §8в.1)")
 	if _failures.is_empty() and not seeds.is_empty() and _restarts != 1:
 		_failures.append("the restart from the end screen was not exercised")
-	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0:
+	# Rules §8яе.7: the Host's arena (run/start_at_host) has no door - the run ends at his fall.
+	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0 and Tuning.f(&"run/start_at_host", 0.0) < 0.5:
 		_failures.append("no door was walked through")
 	if _failures.is_empty():
 		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d upgrades=%d augments=%d strikes=%d" % [
@@ -376,6 +401,18 @@ func _on_door_taken(kind: StringName) -> void:
 	_doors_total[kind] = _doors_total.get(kind, 0) + 1
 
 
+## The run's first room as the knobs start it: tier `run/start_tier`'s first
+## (its stairs or its fight), its boss's with `run/start_at_boss`; or the basement.
+static func _first_room(director: RunDirector) -> bool:
+	if director.in_basement():
+		return true
+	if director.run.level != Tiers.start_tier():
+		return false
+	if Tuning.f(&"run/start_at_boss", 0.0) >= 0.5:
+		return director.state == RunDirector.State.FIGHT and director.room_type() == TierPlan.BOSS
+	return director.run.room <= 1 and (director.state == RunDirector.State.FIGHT or director.state == RunDirector.State.CLEARED)
+
+
 ## Presses R on the end screen of a finished run. The scene must reload itself and
 ## start a run with the same seed. Returns the scene that is current afterwards.
 func _restart_from_end_screen(scene: Node, run_seed: int) -> Node:
@@ -405,7 +442,7 @@ func _restart_from_end_screen(scene: Node, run_seed: int) -> Node:
 		director.skip_shop()
 	if director == null or director.run == null or director.run.run_seed != run_seed:
 		_failures.append("seed %d: the scene reloaded by R does not run the same seed" % run_seed)
-	elif not (director.state == RunDirector.State.FIGHT and director.run.level == 1 and director.run.room == 1) 			and not director.in_basement():
+	elif not _first_room(director):
 		_failures.append("seed %d: the scene reloaded by R is not in the first fight nor the basement" % run_seed)
 	else:
 		_restarts += 1
@@ -470,6 +507,13 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			_answers.clear()
 			_forget_stuck()
 		var step := TICK * Engine.time_scale
+		# Rules §8х.4 (task 21; the story's end on): the roof's choice - «вниз», so
+		# the runs go on (the lead: the 200 seeds' bot).
+		var choice := _tree.get_first_node_in_group(RoofChoice.GROUP) as RoofChoice
+		if choice != null and choice.is_open():
+			_release_all()
+			choice.choose(RoofChoice.STAY)
+			continue
 		match director.state:
 			RunDirector.State.FIGHT:
 				run_time += step
@@ -480,13 +524,10 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 					_release_all()
 					_set_action(&"interact", frame % 12 < 3)
 				else:
+					_director = director
 					_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
 			RunDirector.State.CLEARED, RunDirector.State.BASEMENT, RunDirector.State.HALL:
-				# Rules §8з (task 15): the run begins in the basement - the bot buys
-				# nothing and leaves by its door: up to it and E (§8к.5). The hall (§8н.7):
-				# its way on once open - till then it stands.
-				room_time += step
-				_leave(frame, player, arena, director, run_seed)
+				room_time += step if SOAK_STYLES.shut_note(_tree, frame) else _walk_out(frame, player, arena, director, run_seed, step)
 			RunDirector.State.INSTALL:
 				_release_all()
 				_answer_install(director, drum)
@@ -497,16 +538,18 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			RunDirector.State.CHOOSE:
 				# Rules §8б.13: the choice of an upgrade - the first card.
 				_release_all()
-				var offered := director.offered_upgrades()
+				var offered := SOAK_STYLES.by_style(director.offered_upgrades(), _style)
 				if not offered.is_empty():
 					director.take_upgrade(offered[0])
 					_upgrades_taken += 1
-				# Rules §8б.7-9: an augmentation - the first card into its first chamber.
-				var augments := director.offered_augments()
+				# Rules §8б.7-9: an augmentation - the first card into its first chamber (§8яф.2: a trophy into its slot, no chamber).
+				var augments := SOAK_STYLES.by_style(director.offered_augments(), _style)
 				if not augments.is_empty():
 					var chambers := director.augment_chambers(augments[0])
-					if chambers.is_empty() or not director.take_augment(augments[0], chambers[0]):
-						director.scrap_augments()
+					if (chambers.is_empty() and not ModuleDb.is_trophy(augments[0])) or not director.take_augment(augments[0], chambers[0] if not chambers.is_empty() else -1):
+						# The storekeeper's exchange has no «В ЛОМ» (task 30.1): declined.
+						if not director.scrap_augments():
+							director.leave_augments()
 					_augments_taken += 1
 			RunDirector.State.VICTORY:
 				rooms_done += 1
@@ -515,9 +558,9 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				outcome = "died in %s" % place
 			_:
 				_release_all()
-		if outcome == "" and room_time > _room_limit_sec:
+		if outcome == "" and room_time > (BOSS_LIMIT_SEC if director.room_type() == TierPlan.BOSS else _room_limit_sec):
 			_failures.append("seed %d (%s): room %s (%s) not finished in %d s, state %s; player at %s; alive: %s; modules: %s; doors: %s" % [
-				run_seed, mode, place, director.room_info().get("layout", "?"), int(_room_limit_sec),
+				run_seed, mode, place, director.room_info().get("layout", "?"), int(BOSS_LIMIT_SEC if director.room_type() == TierPlan.BOSS else _room_limit_sec),
 				RunDirector.State.find_key(director.state), player.global_position.snappedf(0.1),
 				_describe_enemies(waves, player), _describe_pickups(director), _describe_doors(arena),
 			])
@@ -533,8 +576,8 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 		_runs_won += 1
 	elif healed and not outcome.begins_with("stuck"):
 		_failures.append("seed %d: the healed bot %s" % [run_seed, outcome])
-	print("seed %d (%s, %s): %s, rooms %d/12, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, grabs %d, throws %d, strikes %d, shots %d %s, modules %s, doors %s, scrap %d" % [
-		run_seed, mode, "strike" if _striker() else ("grab" if _grabber(run_seed) else "fists"), outcome, rooms_done, run_time, longest_room, longest,
+	print("seed %d (%s, %s): %s, rooms %d, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, grabs %d, throws %d, strikes %d, shots %d %s, modules %s, doors %s, scrap %d" % [
+		run_seed, mode, ("%s " % _style if _style != &"" else "") + ("strike" if _striker() else ("grab" if _grabber(run_seed) else "fists")), outcome, rooms_done, run_time, longest_room, longest,
 		_hits, _hits_by, _falls, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _grabs, _throws, _strikes, _sum(_shots), _shots,
 		_resolved, _doors, director.run.scrap,
 	])
@@ -571,6 +614,18 @@ func _describe_kills() -> String:
 	parts.append("shaft %d" % _shaft_kills)
 	parts.append("surroundings %d" % _env_kills)
 	return ", ".join(parts)
+
+
+## Task 31 (rules §8ям): the run's director, the decree of the room in its fight.
+var _director: RunDirector
+## «Бег трусцой» (§8ям.11): the side the bot paces to, standing idle being harm.
+var _jog_side: float = 1.0
+
+
+## Task 31 (rules §8ям): the room's decree if it is `id`, null otherwise.
+func _decree_now(id: StringName) -> Decree:
+	var now: Decree = _director.decree() if is_instance_valid(_director) else null
+	return now if now != null and now.id == id else null
 
 
 func _fight(
@@ -615,9 +670,15 @@ func _fight(
 	_set_action(&"dash", false)
 	var target := _nearest_enemy(player, waves, use_grab)
 	if target == null:
-		_set_move(Vector3.ZERO)
 		_set_action(&"punch", false)
 		_set_action(&"grab", false)
+		# §8ям.11: never idle in «Бег трусцой» - a pace to and fro.
+		if _decree_now(Decree.JOG) != null:
+			if frame % 45 == 0:
+				_jog_side = -_jog_side
+			_set_move(_keep_out(player, Vector3(_jog_side, 0.0, 0.0)))
+			return
+		_set_move(Vector3.ZERO)
 		return
 	var to_target := _flat(target.global_position - player.global_position)
 	var distance := to_target.length()
@@ -693,6 +754,18 @@ func _throw_direction(player: Node3D, arena: Arena, waves: WaveDirector, held: N
 	return _flat(held.global_position - player.global_position) if is_instance_valid(held) else Vector3.FORWARD
 
 
+## Rules §8з (task 15): the basement - the bot buys nothing and leaves by its door
+## (up to it and E, §8к.5); the hall (§8н.7) once open. Polish backlog 27 (dev1): a
+## story's film (the tree paused) is waited out - no room's time, no being stuck.
+func _walk_out(frame: int, player: Node3D, arena: Arena, director: RunDirector, run_seed: int, step: float) -> float:
+	var story := _tree.get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+	if story != null and story.in_film():
+		_release_all()
+		return 0.0
+	_leave(frame, player, arena, director, run_seed)
+	return step
+
+
 ## A cleared room: the module that lies there first, then a door.
 func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run_seed: int) -> void:
 	_set_action(&"punch", false)
@@ -701,13 +774,34 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	_set_action(&"grab", false)
 	var pickups: Array[Node3D] = []
 	pickups.append_array(director.get_pickups())
-	# Rules §8б.13: the upgrades lying in the room, after the modules.
+	# 49.P3 the stash's medkit (a tier's rewards elsewhere it leaves), §8б.13 the upgrades, §8б.7 the augments' containers.
+	pickups.append_array(director.get_rewards() if director.room_type() == Tiers.STASH else [])
 	pickups.append_array(director.get_upgrade_pickups())
-	# Rules §8б.7: the containers of augmentations.
 	pickups.append_array(director.get_augment_pickups())
 	# One that the bot could not get near is left (a container over a pit).
 	pickups = pickups.filter(func(pickup: Node3D) -> bool: return not _out_of_reach.has(pickup.get_instance_id()))
 	var step := TICK * Engine.time_scale
+	# Rules §8ш.5 (task 21): a resident's event - up to him, E through his lines,
+	# «Уйти» on his deals (the bot takes no deal); then the room as any.
+	var who := director.resident()
+	if who != null and not who.talked and _detour_left <= 0.0:
+		var screen := _tree.get_first_node_in_group(EventChoiceScreen.GROUP) as EventChoiceScreen
+		if screen != null and screen.is_open():
+			_set_move(Vector3.ZERO)
+			screen.choose(ResidentEvents.LEAVE)
+			return
+		var to_him := _flat(who.global_position - player.global_position)
+		if director.resident_talk() == null and to_him.length() > Resident.TALK_REACH - 0.4:
+			if _stuck_on(who.get_instance_id(), to_him.length(), step):
+				who.talked = true
+				_stuck_notes.append("%d.%d: the resident out of reach, left" % [director.run.level, director.run.room])
+				return
+			_walk_to(player, arena, who.global_position)
+			_set_action(&"interact", false)
+		else:
+			_set_move(Vector3.ZERO)
+			_set_action(&"interact", frame % 12 < 3)
+		return
 	if _detour_left > 0.0:
 		# Out of a corner it stood in: to a free point near, then the goal again.
 		_detour_left -= step
@@ -860,6 +954,9 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
+		if enemy is Brigade:
+			_see_brigade(enemy as Brigade)
+			continue
 		var brute := enemy as Brute
 		if brute != null:
 			_see_piston(step, brute)
@@ -893,6 +990,44 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 		if seen_for >= REACTION_SEC and offset.length() < creep.tune(&"creep/attack_range") + CREEP_DANGER_MARGIN:
 			winding.append(creep)
 	_see_fire(player)
+	# Rules §8с.12: the press's lit outline is a circle over its plate (its half
+	# diagonal and the margin) to be out of by its blow.
+	for node in _tree.get_nodes_in_group(MachinePress.GROUP):
+		var press := node as MachinePress
+		if press != null and press.is_inside_tree() and press.is_warning():
+			var at := press.global_position
+			_circles.append(Vector3(at.x, at.z, press.rect.size.length() * 0.5 + SLAM_MARGIN))
+			_circles_left.append(press.time_to_blow())
+	# Rules §8т.1-2: a fixer's zone in its telegraph and a fused's strike in its
+	# telegraph are circles to be out of (the fused's sector by his whole reach).
+	for node in _tree.get_nodes_in_group(FixerZone.GROUP):
+		var zone := node as FixerZone
+		if zone != null and zone.is_inside_tree() and zone.is_warning():
+			_circles.append(Vector3(zone.global_position.x, zone.global_position.z, zone.radius + SLAM_MARGIN))
+			_circles_left.append(maxf(zone.left, 0.0))
+	# Rules §8ф.3 (task 21): the core's beam - the wedge it crosses in the next
+	# second, a strip to be out of (or dashed through).
+	for node in _tree.get_nodes_in_group(RoofBeam.GROUP):
+		var beam := node as RoofBeam
+		if beam != null and beam.is_inside_tree() and not beam.is_queued_for_deletion():
+			_strips.append(beam.ahead(BEAM_AHEAD))
+			_strips_left.append(beam.strike_left())
+			_strips_along.append(RoofBeam._dir(beam.angle()))
+	for enemy in waves.get_enemies():
+		var fused := enemy as Fused
+		if fused != null and is_instance_valid(fused) and fused.is_winding_up():
+			_circles.append(Vector3(fused.global_position.x, fused.global_position.z, fused.tune(&"fused/reach") + SLAM_MARGIN))
+			_circles_left.append(fused.windup_left())
+		# Rules §8яе.3: a Host's copy warning of a zone shot - its red form (as far
+		# as it reaches from its centre) a circle to be out of.
+		var copy := enemy as HostCopy
+		if copy != null and is_instance_valid(copy) and copy.state == HostCopy.State.WARN and copy.shot.get("class") == CopyCasts.ZONE:
+			var centre: Vector3 = copy.shot["at"]
+			var reach := 0.0
+			for point: Vector3 in copy.shot["outline"]:
+				reach = maxf(reach, Vector2(point.x - centre.x, point.z - centre.z).length())
+			_circles.append(Vector3(centre.x, centre.z, reach + SLAM_MARGIN))
+			_circles_left.append(copy.warn_left())
 	for known: int in _telegraphs.keys():
 		if not is_instance_id_valid(known):
 			_telegraphs.erase(known)
@@ -972,6 +1107,42 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 	return -away if _keep_out(player, -away) != Vector3.ZERO else Vector3.ZERO
 
 
+## Rules §8у.14 (the lead: the Brigade fought as a player would): its running
+## ring a circle to be out of before its squeeze (the way out across the chain
+## with a dash, as from any circle); each chain that bites a strip to keep out of
+## (its reach and CHAIN_MARGIN each side: walking in is never, a dash across when
+## it comes) - so its workers are hit in its breaks, when nothing bites.
+## §8ял.8 (task 31): the ring laid from the walls holds the hall - its circle the
+## one it squeezes (RING_TO round its middle), not all it holds while it comes in
+## (the bot ran from the whole hall into its walls): the chain coming is a strip.
+func _see_brigade(brigade: Brigade) -> void:
+	if not brigade.is_active():
+		return
+	var squeeze := brigade.squeeze_in()
+	if squeeze >= 0.0:
+		var middle := brigade.middle()
+		_circles.append(Vector3(middle.x, middle.z, minf(brigade.radius(), Brigade.RING_TO) + SLAM_MARGIN))
+		_circles_left.append(squeeze)
+	for chain in brigade.chains:
+		if not is_instance_valid(chain) or not chain.is_biting():
+			continue
+		var ends := chain.ends()
+		var along := Enemy.flat(ends[1] - ends[0])
+		if along.length() < 0.05:
+			continue
+		var way := along.normalized()
+		var side := Vector3(-way.z, 0.0, way.x)
+		var wide := BrigadeChain.REACH + CHAIN_MARGIN
+		var a := Enemy.flat(ends[0]) - way * wide
+		var b := Enemy.flat(ends[1]) + way * wide
+		_strips.append(PackedVector2Array([
+			Vector2(a.x + side.x * wide, a.z + side.z * wide), Vector2(b.x + side.x * wide, b.z + side.z * wide),
+			Vector2(b.x - side.x * wide, b.z - side.z * wide), Vector2(a.x - side.x * wide, a.z - side.z * wide),
+		]))
+		_strips_left.append(CHAIN_DUE)
+		_strips_along.append(along.normalized())
+
+
 ## True when `point` is inside `circle` (x, z, radius).
 static func _in_circle(point: Vector3, circle: Vector3) -> bool:
 	return Vector2(point.x - circle.x, point.z - circle.y).length() < circle.z
@@ -1021,7 +1192,9 @@ func _see_piston(step: float, brute: Brute) -> void:
 
 
 ## The shooters' fire (D-040) as circles to keep out of: where a bottle lands,
-## seen REACTION_SEC after it left the hand, and every burning puddle (now).
+## seen REACTION_SEC after it left the hand, and every burning puddle (now); the
+## cook's boiling water (§7а.12) as the fire - its drop's red circle seen
+## REACTION_SEC after it showed, her boiling puddles (now).
 func _see_fire(player: Node3D) -> void:
 	var flight := Shooter.tuned(&"shooter/bottle_flight")
 	for node in player.get_tree().get_nodes_in_group(FireBottle.GROUP):
@@ -1035,6 +1208,20 @@ func _see_fire(player: Node3D) -> void:
 		if puddle == null or puddle.is_queued_for_deletion():
 			continue
 		_circles.append(Vector3(puddle.centre.x, puddle.centre.z, puddle.radius + SLAM_MARGIN))
+		_circles_left.append(0.0)
+	for node in player.get_tree().get_nodes_in_group(Boss.BOILING.DROP_GROUP):
+		var boss := node.get(&"boss") as Boss
+		var left := float(node.get(&"left"))
+		if not is_instance_valid(boss) or left > boss.tune(&"boss/cook/boil_warn") - REACTION_SEC:
+			continue
+		var spot: Vector3 = node.get(&"spot")
+		_circles.append(Vector3(spot.x, spot.z, boss.tune(&"boss/cook/boil_puddle_radius") + SLAM_MARGIN))
+		_circles_left.append(left)
+	for node in player.get_tree().get_nodes_in_group(WaterPuddle.GROUP):
+		var water := node as WaterPuddle
+		if water == null or water.is_queued_for_deletion() or water.is_wet() or water.source is not Boss:
+			continue
+		_circles.append(Vector3(water.centre.x, water.centre.z, water.radius + SLAM_MARGIN))
 		_circles_left.append(0.0)
 
 
@@ -1274,8 +1461,13 @@ func _meet_creep(frame: int, player: Node3D, arena: Arena, creep: Creep) -> void
 ## back, in whatever direction the bot walks then: pressed through a dodge, it
 ## sent the bot into the brute it had fled and left no dash for the circle that
 ## came next (raw seeds 33 and 35, the grabbing bot).
-## True when a dash along `along` would carry the bot's centre over a pit (the
-## shaft, a chute hatch): the hero falls there (rules §2.13, D-040).
+## True when a dash along `along` would end with the bot's centre over a pit (the
+## shaft, a chute hatch, a fallen section, the gallery's edge) or within
+## DASH_EDGE_MARGIN of its end over one: the hero falls there (rules §2.13 with
+## task 41, df33de95: a dash that ends on the floor past a pit carries him over
+## it). Its end where a wall of the room stops it short (DASH_WALL_HEIGHT, over
+## the pits' low rails; a prop as tall, which the dash passes, is taken for a
+## wall too - a rare guess short of its end).
 func _dash_falls(player: Node3D, arena: Arena, along: Vector3) -> bool:
 	var direction := _flat(along)
 	if direction.length() < 0.001:
@@ -1283,10 +1475,20 @@ func _dash_falls(player: Node3D, arena: Arena, along: Vector3) -> bool:
 	direction = direction.normalized()
 	var speed := Tuning.f(&"player/dash_speed", Player.TUNING_DEFAULTS[&"player/dash_speed"])
 	var duration := Tuning.f(&"player/dash_duration", Player.TUNING_DEFAULTS[&"player/dash_duration"])
-	var reach := speed * duration + DASH_EDGE_MARGIN
-	var steps := ceili(reach / 0.25)
-	for i in range(1, steps + 1):
-		if arena.over_pit(player.global_position + direction * reach * float(i) / steps):
+	var reach := speed * duration
+	var from := _flat(player.global_position)
+	var up := Vector3.UP * DASH_WALL_HEIGHT
+	var query := PhysicsRayQueryParameters3D.create(from + up, from + up + direction * (reach + Player.BODY_RADIUS), Layers.WORLD)
+	var exclude: Array[RID] = [(player as CollisionObject3D).get_rid()]
+	query.exclude = exclude
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var wall: Vector3 = hit["position"]
+		reach = maxf(_flat(wall - from).length() - Player.BODY_RADIUS, 0.0)
+	var steps := ceili(2.0 * DASH_EDGE_MARGIN / 0.25)
+	for i in steps + 1:
+		var t := reach - DASH_EDGE_MARGIN + 2.0 * DASH_EDGE_MARGIN * float(i) / steps
+		if t >= 0.0 and arena.over_pit(from + direction * t):
 			return true
 	return false
 
@@ -1351,18 +1553,52 @@ func _aim(player: Node3D, direction: Vector3) -> void:
 func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3D:
 	# Ranks: 0 a shooter (D-039), 1 a creep for the grab, 2 anybody active, 3 under the
 	# spawn mark or a hard creep (rules 2.4).
-	var best: Array[Node3D] = [null, null, null, null]
-	var best_distance: Array[float] = [INF, INF, INF, INF]
+	# Rules §8ф.3 (task 21): a rank more - the roof's antennas and its open core
+	# before anybody else active (the fight ends with them).
+	var best: Array[Node3D] = [null, null, null, null, null]
+	var best_distance: Array[float] = [INF, INF, INF, INF, INF]
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
+		# Rules §8т.2: his machine stalled after the room's last wave - no target.
+		if enemy is Fused and not (enemy as Fused).powered:
+			continue
+		# Rules §8яе.2: the Host is no target - his copies are.
+		if enemy is Host:
+			continue
+		# §8ф.3: the core no target while an antenna shields it.
+		if enemy is HouseCore and (enemy as HouseCore).shielded():
+			continue
+		# Rules §8у (task 21): the Brigade is one enemy of the wave, its root the
+		# formation's middle with no body - its workers are the targets, the
+		# nearest standing one as anybody active.
+		if enemy is Brigade:
+			for worker in (enemy as Brigade).workers:
+				if is_instance_valid(worker) and worker.is_active():
+					var near := worker.global_position.distance_squared_to(player.global_position)
+					if near < best_distance[3]:
+						best_distance[3] = near
+						best[3] = worker
+			continue
 		var distance := enemy.global_position.distance_squared_to(player.global_position)
-		var rank := 2
+		var rank := 3
 		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):
-			rank = 3
+			rank = 4
+		elif enemy is RoofAntenna or enemy is HouseCore:
+			rank = 2
 		elif enemy is Creep and (enemy as Creep).is_poised():
-			rank = 3
-		elif enemy is Shooter:
+			rank = 4
+		elif enemy is Shooter or enemy is Fixer:
+			rank = 0
+		# §8як.9 (question 41, cadf11f): the fused is the workshops' healer, target
+		# number one - his aura heals and enrages the room (was §8т.2's «no target,
+		# he switches off»: every room with him waited for the wave's timeout).
+		elif enemy is Fused:
+			rank = 0
+		# Rules §8яв.1 (task 24): marked «БРАК», the inspector first - a blow takes the
+		# mark off (the loader's ram and the welder's beam it meets as the brute's
+		# charge and the shooter's line: theirs are those classes').
+		elif enemy is Inspector and Inspector.is_marked(player):
 			rank = 0
 		elif grabber and enemy is Creep:
 			rank = 1
@@ -1408,11 +1644,8 @@ func _describe_enemies(waves: WaveDirector, player: Node3D) -> String:
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
-		var state: Variant = enemy.get(&"state")
-		parts.append("%s at %s (%.1f m from the player, state %s)" % [
-			enemy.name, enemy.global_position.snappedf(0.1),
-			enemy.global_position.distance_to(player.global_position), state,
-		])
+		parts.append("%s [%s, %s] at %s (%.1f m from the player, state %s)" % [enemy.name, (enemy.get_script() as Script).resource_path.get_file() if enemy.get_script() != null else "?",
+			enemy.get(&"role"), enemy.global_position.snappedf(0.1), enemy.global_position.distance_to(player.global_position), enemy.get(&"state")])
 	return "; ".join(parts) if not parts.is_empty() else "none"
 
 

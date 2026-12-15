@@ -3,8 +3,8 @@
 ## «Броня», «Сервопривод», «Пневмоудар», «Перестановка», «Серия», «Шлейф», the doctor's
 ## «Подпитка» - and one multiplier of every price.
 ## 1: the rows by when they are sold - at once, tier 2, tiers 3-4 - and within that as the
-##    task's tables: the doctor's 9, the engineer's 17.
-## 2: «Броня» 15/25/35/45, full at the shelter's door and at the start of every room; a
+##    task's tables: the doctor's 9, the engineer's 21 (task 44.6, the catalog's order: the lead 10 Dec).
+## 2: «Броня» 8/12/16/20 (§8яц.5: +8/+4/+4/+4; 15/20/25/30 in 44.6), full at the shelter's door and as a rest starts (§8яц.9), not in a fight; a
 ##    blow: «Заслон», «Панцирь» whole -> «Защита», «Демпфер», «Дежурный» -> the armour -> the
 ##    health; true damage (the fall, the glitch's shock) into the armour and the health past
 ##    them all (the kamikaze's blast a blow, 7d3e70d); a blow all in the armour a blow -
@@ -30,34 +30,29 @@ extends "res://tests/qa/qa_base.gd"
 
 const PERKS17 := preload("res://tests/qa/test_qa_perks17.gd")
 const PERKS_PATH := "res://run/meta_perks.gd"
-const HEALTH_PATH := "res://core/health.gd"
-const DIRECTOR_PATH := "res://run/run_director.gd"
 const TASKS_PATH := "res://run/teacher_tasks.gd"
-const LOG_PATH := "res://run/run_log.gd"
-const DATA := "§8м-data"
 const ARMOR := "§8м-armor"
-const EFFECTS := "§8м-effects"
-const FEED := "§8м-feed"
 const VENT := "§8м-vent"
-const BOSS_DOOR := "fists_at_boss_meta"
-const TRAIL := "class_name MetaTrail"
 const KAMIKAZE := preload("res://enemies/kamikaze.tscn")
 var META_PATH: String = qa_meta_path("meta18")
 
 ## §8м.1: the rows by when they are sold, within that the task's tables.
 const DOCTOR_ROWS: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind"]
+## §8яу.21 (task 50): the psych's three - «Усилитель» (booster), «Тактовая частота» (clock) at once, «Развёртка» (unfold)
+## at tier 2 - and «Модуль «Белый шум»» at once, in the catalog's order; §8яу.28: the teacher's «Допуск» (blat), tier 2.
 const ENGINEER_ROWS: Array[StringName] = [
-	&"fists", &"drive", &"cock", &"mod_arson", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo",
-	&"mod_casing", &"ratchet", &"mod_chain", &"dash_charge", &"series", &"trail", &"start_pick", &"second_module",
+	&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor",
+	&"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar",
+	&"trail", &"unfold", &"start_pick", &"second_module",
 ]
-const TEACHER_ROWS: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start", &"tier_map", &"choice_four"]
+const TEACHER_ROWS: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start", &"blat", &"tier_map", &"choice_four"]
 ## The seven: id -> [title, kind, prices, whose, tier it opens on].
 const SEVEN := {
 	&"armor": ["Броня", &"power", [100, 140, 270, 540], &"engineer", 1],
-	&"servo": ["Сервопривод", &"power", [90, 130, 300], &"engineer", 1],
-	&"pneumo": ["Пневмоудар", &"power", [110, 160], &"engineer", 1],
+	&"servo": ["Сервопривод", &"power", [65, 95, 215], &"engineer", 1],
+	&"pneumo": ["Пневмоудар", &"power", [115, 170], &"engineer", 1],
 	&"reorder": ["Перестановка", &"option", [140], &"engineer", 1],
-	&"series": ["Серия", &"power", [240], &"engineer", 2],
+	&"series": ["Серия", &"power", [270], &"engineer", 2],
 	&"trail": ["Шлейф", &"power", [310], &"engineer", 2],
 	&"feed": ["Подпитка", &"power", [150, 230], &"doctor", 2],
 }
@@ -66,14 +61,14 @@ const KNOBS_8M := {
 	&"meta/trail/sec": 1.5, &"meta/trail/slow": 0.5, &"meta/trail/immune": 2.0, &"meta/trail/life": 1.0,
 	&"meta/trail/width": 1.2, &"meta/feed/kills": 15.0, &"meta/feed/heal": 3.0, &"meta/price_scale": 1.0,
 }
-## 2: the armour's points a step.
-const ARMOR_STEPS := [15.0, 10.0, 10.0, 10.0]
+## 2: the armour's points a step and «Броня» 1 (§8яц.5, task 59.6; +15/+5/+5/+5 in 44.6, 15/10/10/10 before).
+const ARMOR_STEPS := [8.0, 4.0, 4.0, 4.0]
+const ARMOR_1 := 8.0
 ## «Защита» at three (§8л), «Демпфер» (§8б.16).
 const GUARD_3 := 0.84
 const DAMPER := 0.85
-## True damage: the fall (§2.13), the glitch's shock (§8в); the kamikaze's blast (§7), a blow.
+## True damage: the fall (§2.13); the kamikaze's blast (§7), a blow (the glitch's shock gone, §8яу.1).
 const FALL := 25.0
-const SHOCK := 10.0
 const BLAST := 30.0
 ## «Сервопривод» a step; «Рефлекс Палова» a take; the fists' interval and the finisher's
 ## recovery (rules 2.4).
@@ -112,7 +107,7 @@ const CALM := {
 ## The drum's loop (preset 7, R-46), as test_qa_loop10.
 const LOOP := {
 	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"drum/cursed_unseal": 2.0, &"meta/perks": 1.0,
+	&"psychosis/bonus_max": 0.0, &"meta/perks": 1.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
@@ -316,13 +311,11 @@ func _room_record() -> Dictionary:
 ## once, tier 2, tiers 3-4), within that the task's tables; each of the seven at its own,
 ## its title, kind, steps and prices; the knobs the rules name.
 func test_the_rows_by_when_they_are_sold() -> bool:
-	if not awaits_in(PERKS_PATH, DATA, "rules 8m.1: the rows of the seven (game-developer's MetaPerks)"):
-		return true
 	_fresh()
 	_perks().call(&"register")
 	check_eq(_ids(&"doctor"), _strs(DOCTOR_ROWS), "§8м.1 the doctor's 9 rows: at once, then tier 2 with «Подпитка» last of them, then tier 3")
-	check_eq(_ids(&"engineer"), _strs(ENGINEER_ROWS), "§8м.1 the engineer's 17 rows: at once (with «Перестановка» after «Керогаз», «Броня», «Сервопривод», «Пневмоудар» after «Длинный рывок»), tier 2 (with «Серия», «Шлейф»), tiers 3-4")
-	check_eq(_ids(&"teacher"), _strs(TEACHER_ROWS), "§8м.1 the teacher's 6 as before")
+	check_eq(_ids(&"engineer"), _strs(ENGINEER_ROWS), "§8м.1 x §8л.15 x §8яу.21 the engineer's 25 rows by the catalog: at once (each style's damage after «Кулаки», the modules, «Перестановка», «Длинный рывок», «Броня», «Сервопривод», «Пневмоудар», the psych's two), tier 2 («Прицельная планка» before «Шлейф», «Развёртка»), tiers 3-4")
+	check_eq(_ids(&"teacher"), _strs(TEACHER_ROWS), "§8м.1 x §8яу.28 the teacher's 7: «Допуск» at tier 2")
 	# By when they are sold: at tier 1 no row opens before the one above it.
 	for who: StringName in [&"doctor", &"engineer", &"teacher"]:
 		var last := 1
@@ -353,15 +346,13 @@ func test_the_rows_by_when_they_are_sold() -> bool:
 ## «Пневмоудар», «Перестановка» at once, «Серия», «Шлейф», «Подпитка» from tier 2; no step
 ## past the last; the engineer's reset gives back what was paid for them.
 func test_the_seven_sold_and_given_back() -> bool:
-	if not awaits_in(PERKS_PATH, DATA, "rules 8m: the seven sold (game-developer's MetaPerks)"):
-		return true
 	_fresh(10000)
 	_perks().call(&"register")
 	var paid := 0
 	for id: StringName in SEVEN:
 		var def: Array = SEVEN[id]
 		if int(def[4]) == 2:
-			check(not _buy(id), "§8м «%s» not sold before the first win over the boss" % def[0])
+			check(not _buy(id), "§8м, §8яг.4 «%s» not sold before tier 2 is reached" % def[0])
 	_perks().call(&"open_tier", 2)
 	for id: StringName in SEVEN:
 		var def: Array = SEVEN[id]
@@ -386,14 +377,12 @@ func test_the_seven_sold_and_given_back() -> bool:
 ## «Здоровье» 36; 1.07: «Здоровье» 2 58.85 -> 59, «Броня» 3 288.9 -> 289, its knob 300 ->
 ## 321; the screens' rows show it; the reset gives back what was paid, not today's prices.
 func test_the_price_scale() -> bool:
-	if not awaits_in(PERKS_PATH, DATA, "rules 8m.6: meta/price_scale (game-developer's MetaPerks)"):
-		return true
 	_fresh(5000)
 	_perks().call(&"register")
 	edit_base(&"meta/price_scale", 0.9)
 	check_eq(_price(&"armor", 1), 90, "§8м.6 0.9: «Броня» 1 100 -> 90")
 	check_eq(int(_row(&"engineer", &"armor").get("price", -1)), 90, "§8м.6 its row shows 90")
-	check_eq(int(_row(&"engineer", &"servo").get("price", -1)), 81, "§8м.6 «Сервопривод» 90 -> 81")
+	check_eq(int(_row(&"engineer", &"servo").get("price", -1)), 59, "§8м.6 «Сервопривод» 65 -> 58.5 -> 59, rounded")
 	var scrap := MetaStore.scrap()
 	check(_buy(&"armor") and _buy(&"armor") and _buy(&"health"), "control: «Броня» 2 and «Здоровье» 1 bought")
 	check_eq(scrap - MetaStore.scrap(), 90 + 126 + 36, "§8м.6 paid 90 + 126 + 36 (140 and 40 x 0.9)")
@@ -412,11 +401,9 @@ func test_the_price_scale() -> bool:
 
 # --- 2: the armour -------------------------------------------------------------------------
 
-## 2: «Броня» 15 / 25 / 35 / 45; bought in the shelter it is full through the door; no
+## 2: «Броня» 8 / 12 / 16 / 20 (§8яц.5); bought in the shelter it is full through the door; no
 ## armour with meta/enabled 0 or after the reset.
 func test_the_armour_s_steps_full_at_the_door() -> bool:
-	if not awaits_in(HEALTH_PATH, ARMOR, "rules 8m.2: the armour (game-developer's Health)"):
-		return true
 	_fresh(2000)
 	await start_main(18001, SHELTER)
 	await physics_frames(10)
@@ -424,8 +411,8 @@ func test_the_armour_s_steps_full_at_the_door() -> bool:
 	check_near(_max_armor(), 0.0, "§8м.2 nothing bought: no armour")
 	check(_buy(&"armor"), "control: «Броня» bought in the shelter")
 	check(await _out(), "control: through the door to room 1")
-	check_near(_max_armor(), 15.0, "§8м.2 «Броня» 1: 15")
-	check_near(_armor(), 15.0, "§8м.2 full at the shelter's door")
+	check_near(_max_armor(), ARMOR_1, "§8м.2 with §8яц.5 «Броня» 1: 8")
+	check_near(_armor(), ARMOR_1, "§8м.2 full at the shelter's door")
 	for step in range(2, 5):
 		await _bought(&"armor")
 		await _refill()
@@ -467,53 +454,50 @@ func _out() -> bool:
 
 ## 2 (the key rule, the lead's mutation: the armour before the scales): a blow -
 ## «Заслон» and «Панцирь» take it whole, then «Защита» and «Демпфер», then the armour, then
-## the health. «Броня» 1 and «Защита» 3: 8 -> 6.72 in the armour (8.28 left), 20 -> 16.8:
-## 8.28 the armour, 8.52 the health; with «Демпфер» 10 -> 7.14; the kamikaze's blast a blow
-## (7d3e70d): the casing takes it, else 30 x 0.84 = 25.2 - 15 the armour, 10.2 the health.
+## the health. «Броня» 1 (8, §8яц.5) and «Защита» 3: 8 -> 6.72 in the armour (1.28 left), 20 -> 16.8: 1.28 the armour,
+## 15.52 the health; with «Демпфер» 10 -> 7.14; the kamikaze's blast a blow (7d3e70d): the casing takes it, else 25.2 - 8, 17.2.
 func test_the_order_of_damage() -> bool:
-	if not awaits_in(HEALTH_PATH, ARMOR, "rules 8m.2: the order of damage (game-developer's Health)"):
-		return true
 	_fresh(0, {&"armor": 1, &"guard": 3})
 	await _setup(18010)
 	var source := await _enemy(&"creep", _ahead(4.0, 180.0))
 	await _refill()
 	var max_hp := player.health.max_hp
-	check_near(_max_armor(), 15.0, "control: «Броня» 1 laid")
+	check_near(_max_armor(), ARMOR_1, "control: «Броня» 1 laid")
 	await _blow(8.0, source)
-	check_near(_armor(), 15.0 - 8.0 * GUARD_3, "§8м.2 «Защита» 3 before the armour: 8 x 0.84 = 6.72 in it, 8.28 left (not 7)", 0.01)
+	check_near(_armor(), ARMOR_1 - 8.0 * GUARD_3, "§8м.2 «Защита» 3 before the armour: 8 x 0.84 = 6.72 in it, 1.28 left (not 0)", 0.01)
 	check_near(player.health.hp, max_hp, "§8м.2 the health untouched while the armour holds")
 	await _blow(20.0, source)
-	check_near(_armor(), 0.0, "§8м.2 20 x 0.84 = 16.8: the armour's 8.28 gone", 0.01)
-	check_near(player.health.hp, max_hp - (20.0 * GUARD_3 - (15.0 - 8.0 * GUARD_3)), "§8м.2 the rest 8.52 into the health (not 20 - 8.28 then x 0.84 = 9.84)", 0.01)
+	check_near(_armor(), 0.0, "§8м.2 20 x 0.84 = 16.8: the armour's 1.28 gone", 0.01)
+	check_near(player.health.hp, max_hp - (20.0 * GUARD_3 - (ARMOR_1 - 8.0 * GUARD_3)), "§8м.2 the rest 15.52 into the health (not 20 - 1.28 then x 0.84 = 15.72)", 0.01)
 	player.health.hp = max_hp
 	await _refill()
 	Upgrades.apply({&"damper": 1})
 	await _blow(10.0, source)
-	check_near(_armor(), 15.0 - 10.0 * GUARD_3 * DAMPER, "§8м.2 «Защита» 3 x «Демпфер» before the armour: 10 x 0.84 x 0.85 = 7.14", 0.01)
+	check_near(_armor(), ARMOR_1 - 10.0 * GUARD_3 * DAMPER, "§8м.2 «Защита» 3 x «Демпфер» before the armour: 10 x 0.84 x 0.85 = 7.14", 0.01)
 	Upgrades.clear()
 	await _refill()
 	player.set_casing(1)
 	await _blow(8.0, source)
 	check_eq(player.get_casing(), 0, "control: the casing's charge spent")
-	check_near(_armor(), 15.0, "§8м.2 «Панцирь» takes the blow whole: the armour untouched")
+	check_near(_armor(), ARMOR_1, "§8м.2 «Панцирь» takes the blow whole: the armour untouched")
 	check_near(player.health.hp, max_hp, "§8м.2 and the health")
 	await game_seconds(0.8)
 	player.set_screen(true)
 	await _blow(8.0, source)
 	check(not player.has_screen(), "control: «Заслон» spent")
-	check_near(_armor(), 15.0, "§8м.2 «Заслон» takes the blow whole: the armour untouched")
+	check_near(_armor(), ARMOR_1, "§8м.2 «Заслон» takes the blow whole: the armour untouched")
 	await game_seconds(0.8)
 	# The kamikaze's blast: a blow (7d3e70d).
 	player.set_casing(1)
 	await _blast()
 	check_eq(player.get_casing(), 0, "§8м.2 (7d3e70d) the kamikaze's blast a blow: «Панцирь» takes it")
-	check_near(_armor(), 15.0, "§8м.2 the armour untouched by it")
+	check_near(_armor(), ARMOR_1, "§8м.2 the armour untouched by it")
 	await game_seconds(0.8)
 	place_player(_centre)
 	await physics_frames(2)
 	await _blast()
-	check_near(_armor(), 0.0, "§8м.2 the blast 30 x 0.84 = 25.2: the armour's 15", 0.01)
-	check_near(player.health.hp, max_hp - (BLAST * GUARD_3 - 15.0), "§8м.2 the rest 10.2 into the health («Защита» cuts the blast)", 0.01)
+	check_near(_armor(), 0.0, "§8м.2 the blast 30 x 0.84 = 25.2: the armour's 8", 0.01)
+	check_near(player.health.hp, max_hp - (BLAST * GUARD_3 - ARMOR_1), "§8м.2 the rest 17.2 into the health («Защита» cuts the blast)", 0.01)
 	kill(source)
 	await finish()
 	_gone()
@@ -533,26 +517,18 @@ func _blast() -> void:
 	await physics_frames(2)
 
 
-## 2: true damage - the fall (25) and the glitch's shock (10) - into the armour, then the
-## health, past «Защита» and «Панцирь»: «Броня» 1, «Защита» 3: the fall 15 the armour,
-## 10 the health (not 25 x 0.84 = 21: 6); the shock 10 the armour; the casing kept.
+## 2: true damage - the fall (25) - into the armour, then the health, past «Защита» and
+## «Панцирь»: «Броня» 1 (8), «Защита» 3: the fall 8 the armour, 17 the health (not 25 x 0.84 = 21: 13); the casing kept.
 func test_true_damage_into_the_armour_past_the_scales() -> bool:
-	if not awaits_in(HEALTH_PATH, ARMOR, "rules 8m.2: true damage into the armour (game-developer's Health)"):
-		return true
 	_fresh(0, {&"armor": 1, &"guard": 3})
 	await _setup(18020)
 	await _refill()
 	var max_hp := player.health.max_hp
 	player.call(&"_fall", arena)
 	await physics_frames(2)
-	check_near(_armor(), 0.0, "§8м.2 the fall 25 into the armour: 15", 0.01)
-	check_near(player.health.hp, max_hp - (FALL - 15.0), "§8м.2 the rest 10 into the health: past «Защита» (25 x 0.84 would leave 6)", 0.01)
+	check_near(_armor(), 0.0, "§8м.2 the fall 25 into the armour: 8", 0.01)
+	check_near(player.health.hp, max_hp - (FALL - ARMOR_1), "§8м.2 the rest 17 into the health: past «Защита» (25 x 0.84 would leave 13)", 0.01)
 	player.health.hp = max_hp
-	await _refill()
-	glitches.call(&"_shock")
-	await physics_frames(2)
-	check_near(_armor(), 15.0 - SHOCK, "§8м.2 the glitch's shock 10 into the armour, whole: 5 left", 0.01)
-	check_near(player.health.hp, max_hp, "§8м.2 the health untouched")
 	await game_seconds(1.0)
 	await _refill()
 	player.set_casing(1)
@@ -570,8 +546,6 @@ func test_true_damage_into_the_armour_past_the_scales() -> bool:
 ## 2: a blow all in the armour is a blow - Events.player_hit, the i-frames after it
 ## (player/hurt_invuln 0.5 here), its push, the strong strike's windup broken off (§8в.1).
 func test_a_blow_all_in_the_armour_is_a_blow() -> bool:
-	if not awaits_in(HEALTH_PATH, ARMOR, "rules 8m.2: a blow in the armour (game-developer's Health)"):
-		return true
 	_fresh(0, {&"armor": 2})
 	await _setup(18030, {&"player/hurt_invuln": 0.5}, LOOP)
 	var source := await _enemy(&"creep", _ahead(4.0, 180.0))
@@ -587,13 +561,13 @@ func test_a_blow_all_in_the_armour_is_a_blow() -> bool:
 	var hits := player_hits.size()
 	var at := player.global_position
 	await _blow(5.0, source, Vector3.RIGHT, 6.0)
-	check_near(_armor(), 20.0, "control: the blow of 5 all in the armour of 25")
+	check_near(_armor(), _armor_total(2) - 5.0, "control: the blow of 5 all in the armour of 12")
 	check_near(player.health.hp, max_hp, "control: the health untouched")
 	check_eq(player_hits.size() - hits, 1, "§8м.2 Events.player_hit for a blow all in the armour")
 	check(strike != null and not bool(strike.call(&"is_winding_up")), "§8м.2 it breaks the strike's windup off (§8в.1)")
 	check(player.health.invulnerable, "§8м.2 the i-frames after it")
 	await _blow(5.0, source)
-	check_near(_armor(), 20.0, "§8м.2 a second blow in the i-frames does nothing")
+	check_near(_armor(), _armor_total(2) - 5.0, "§8м.2 a second blow in the i-frames does nothing")
 	await game_seconds(0.3)
 	check(flat_distance(player.global_position, at) > 0.2, "§8м.2 its push: %.2f m" % flat_distance(player.global_position, at))
 	kill(source)
@@ -613,8 +587,6 @@ func _strike_node() -> Node:
 ## record of the room writes the armour's damage apart (armor_damage), damage_taken the
 ## health's, hits_taken both.
 func test_heals_go_to_the_health_and_the_record_writes_the_armour_apart() -> bool:
-	if not awaits_in(HEALTH_PATH, ARMOR, "rules 8m.2: heals and the record (game-developer's Health)"):
-		return true
 	_fresh(0, {&"armor": 1})
 	await _setup(18040)
 	var source := await _enemy(&"creep", _ahead(4.0, 180.0))
@@ -626,25 +598,25 @@ func test_heals_go_to_the_health_and_the_record_writes_the_armour_apart() -> boo
 	var hits_before := int(record.get("hits_taken", 0))
 	await _blow(10.0, source)
 	await _blow(10.0, source)
-	check_near(_armor(), 0.0, "control: the armour's 15 gone")
-	check_near(player.health.hp, max_hp - 5.0, "control: 5 into the health")
+	check_near(_armor(), 0.0, "control: the armour's 8 gone")
+	check_near(player.health.hp, max_hp - (20.0 - ARMOR_1), "control: 12 into the health")
 	record = _room_record()
 	check(record.has("armor_damage"), "§8м.2 the room's record has armor_damage: %s" % [record.keys()])
-	check_near(float(record.get("armor_damage", 0.0)) - armor_before, 15.0, "§8м.2 the armour's damage 15 apart", 0.01)
-	check_near(float(record.get("damage_taken", 0.0)) - health_before, 5.0, "§8м.2 damage_taken the health's 5 only", 0.01)
+	check_near(float(record.get("armor_damage", 0.0)) - armor_before, ARMOR_1, "§8м.2 the armour's damage 8 apart", 0.01)
+	check_near(float(record.get("damage_taken", 0.0)) - health_before, 20.0 - ARMOR_1, "§8м.2 damage_taken the health's 12 only", 0.01)
 	check_eq(int(record.get("hits_taken", 0)) - hits_before, 2, "§8м.2 hits_taken both blows")
 	await _refill()
-	await _blow(10.0, source)
-	check_near(_armor(), 5.0, "control: the armour 5")
+	await _blow(5.0, source)
+	check_near(_armor(), ARMOR_1 - 5.0, "control: the armour 3")
 	player.health.heal(4.0)
-	check_near(player.health.hp, max_hp - 1.0, "§8м.2 a heal: the health +4")
-	check_near(_armor(), 5.0, "§8м.2 the armour not healed")
+	check_near(player.health.hp, max_hp - (20.0 - ARMOR_1) + 4.0, "§8м.2 a heal: the health +4")
+	check_near(_armor(), ARMOR_1 - 5.0, "§8м.2 the armour not healed")
 	director.call(&"_heal", 10.0)
 	await physics_frames(2)
 	check_near(player.health.hp, max_hp, "§8м.2 the director's heal: the health to its most")
-	check_near(_armor(), 5.0, "§8м.2 the armour not healed, though the health is full")
+	check_near(_armor(), ARMOR_1 - 5.0, "§8м.2 the armour not healed, though the health is full")
 	await game_seconds(3.0)
-	check_near(_armor(), 5.0, "§8м.2 nor grows in the room by itself: 3 s on")
+	check_near(_armor(), ARMOR_1 - 5.0, "§8м.2 nor grows in the room by itself: 3 s on")
 	kill(source)
 	await finish()
 	_gone()
@@ -673,8 +645,6 @@ func _swing_wait() -> float:
 ## «Сервопривод» +6 % a step: fists/interval 0.28 and fists/finisher_recovery 0.45 ÷ 1.06,
 ## 1.12, 1.18 - the knobs of «Рефлекс Палова», times it: «Палов» 1 ÷ 1.416, twice ÷ 1.699.
 func test_servo_times_palov() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8m: «Сервопривод» (game-developer's MetaPerks)"):
-		return true
 	_fresh(1000)
 	await _setup(18050)
 	check_near(Tuning.f(&"fists/interval", 0.0), INTERVAL, "control: the interval 0.28")
@@ -732,8 +702,6 @@ func _strike_on(creep: Enemy) -> Dictionary:
 ## 1.2 -> 1.0 -> 0.8 s; its push 9.6 m/s as it was; the charged strike 20 as it was.
 ## Outside the loop (preset 3, the grab off): the strike whole, 20, its pause 1.2 -> 0.8.
 func test_pneumo_s_numbers() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8m: «Пневмоудар» (game-developer's MetaPerks)"):
-		return true
 	_fresh(1000)
 	await _setup(18060, {}, LOOP)
 	var creep := await _enemy(&"creep", _ahead(1.5))
@@ -819,8 +787,6 @@ func _dash_strike_on(degrees: float) -> bool:
 ## fists/finisher_arc_deg, 110 before), the first two and the strike out of a dash 110°: a
 ## creep at 70° - only the third with it, none without; at 100° none; at 30° all.
 func test_series_180_for_the_third_only() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8m: «Серия» (game-developer's MetaPerks)"):
-		return true
 	_fresh(1000)
 	_perks().call(&"open_tier", 2)
 	await _setup(18070, {&"player/dash_speed": 0.0, &"player/dash_strike_lunge": 0.0})
@@ -841,8 +807,6 @@ func test_series_180_for_the_third_only() -> bool:
 
 ## The seven off: meta/enabled 0 - as if nothing were bought; the reset - gone.
 func test_the_seven_off_with_meta_enabled_0_and_the_reset() -> bool:
-	if not awaits_in(PERKS_PATH, EFFECTS, "rules 8m: the effects off (game-developer's MetaPerks)"):
-		return true
 	_fresh(0, {&"armor": 4, &"servo": 3, &"pneumo": 2, &"series": 1, &"feed": 2, &"trail": 1, &"reorder": 1})
 	await _setup(18080, {&"meta/enabled": 0.0})
 	check_near(_max_armor(), 0.0, "§8м meta/enabled 0: no armour")
@@ -852,7 +816,7 @@ func test_the_seven_off_with_meta_enabled_0_and_the_reset() -> bool:
 	await finish()
 	_fresh(0, {&"armor": 4, &"servo": 3, &"pneumo": 2, &"series": 1})
 	await _setup(18081)
-	check_near(_max_armor(), 45.0, "control: «Броня» 4 laid: 45")
+	check_near(_max_armor(), _armor_total(4), "control: «Броня» 4 laid: 20")
 	check_near(Tuning.f(&"strike/uncharged_cooldown", 0.0), 0.8, "control: «Пневмоудар» 2 laid")
 	_perks().call(&"reset")
 	await _lay()
@@ -878,8 +842,6 @@ func _down(scene: PackedScene = null) -> void:
 ## 5: every 15th enemy down a run heals 3 a step (6 at two), not past the most, the health
 ## only; a phantom of psychosis not counted (not a resident); meta/enabled 0 none.
 func test_feed_every_15th_enemy() -> bool:
-	if not awaits_in(DIRECTOR_PATH, FEED, "rules 8m.5: «Подпитка» (game-developer's RunDirector)"):
-		return true
 	_fresh(0, {&"feed": 1, &"armor": 1})
 	await _setup(18090)
 	await _refill()
@@ -887,7 +849,7 @@ func test_feed_every_15th_enemy() -> bool:
 	player.health.hp = max_hp - 20.0
 	var source := await _enemy(&"creep", _ahead(4.0, 180.0))
 	await _blow(5.0, source)
-	check_near(_armor(), 10.0, "control: the armour 10")
+	check_near(_armor(), ARMOR_1 - 5.0, "control: the armour 3")
 	var counted := int(director.call(&"feed_kills"))
 	var heals := healed.size()
 	for i in FEED_KILLS - 1:
@@ -900,7 +862,7 @@ func test_feed_every_15th_enemy() -> bool:
 	await _down()
 	check_eq(Array(healed.slice(heals)), [FEED_HEAL], "§8м.5 the 15th: +3 (Events.player_healed)")
 	check_near(player.health.hp, max_hp - 20.0 + FEED_HEAL, "§8м.5 the health +3")
-	check_near(_armor(), 10.0, "§8м.2 the heal of «Подпитка» to the health only")
+	check_near(_armor(), ARMOR_1 - 5.0, "§8м.2 the heal of «Подпитка» to the health only")
 	MetaStore.set_steps(&"feed", 2)
 	await _lay()
 	player.health.hp = max_hp - 10.0
@@ -950,13 +912,10 @@ func _next_door(prefer: StringName = &"") -> Door:
 
 
 ## 2, 5, 8: a tier walked to the boss with «Броня» 1, «Подпитка», «Кулаки» 3, «Сервопривод» 3,
-## «Карепин» and «Палов» twice in the run: in every room the armour dented, in the next
-## one full at its start - a fighting room, a rest, the rest before the boss, the boss;
+## «Карепин» and «Палов» twice in the run: in every room the armour dented; full again only as a rest starts (§8яц.9);
 ## «Подпитка» counts every enemy down through the rooms; the boss's door writes the run's
 ## multiplier (1.30, 1.44, 1.87), the meta's (1.20, 1.18, 1.42) and all (1.50, 1.70, 2.55).
 func test_a_tier_walked_the_armour_full_in_every_room_and_the_boss_s_door() -> bool:
-	if not awaits_in(HEALTH_PATH, ARMOR, "rules 8m.2: the armour in every room (game-developer's RunDirector)"):
-		return true
 	_fresh(0, {&"armor": 1, &"feed": 1, &"fists": 3, &"servo": 3})
 	await start_main(18100, WALK)
 	no_hit_stop()
@@ -965,11 +924,13 @@ func test_a_tier_walked_the_armour_full_in_every_room_and_the_boss_s_door() -> b
 		director.grant_upgrade(id)
 	var types: Array[String] = []
 	var down := 0
-	var feed := code_holds(FEED)
+	# §8яц.9 (the author: «наверное надо восстанавливать только в комнатах отдыха»): the armour as he left the room before.
+	var left := _max_armor()
 	for step in 30:
 		var type := String(director.call(&"room_type"))
 		types.append(type)
-		check_near(_armor(), 15.0, "§8м.2 room %s (%s): the armour full at its start" % [room_label(), type])
+		var full := step == 0 or type == "rest" or type == "rest_boss"
+		check_near(_armor(), _max_armor() if full else left, "§8м.2 with §8яц.9 room %s (%s): %s" % [room_label(), type, "full at its start (the shelter's door, a rest)" if full else "not refilled, as he left the room before"])
 		if type == "boss":
 			break
 		if director.state == RunDirector.State.FIGHT:
@@ -977,10 +938,11 @@ func test_a_tier_walked_the_armour_full_in_every_room_and_the_boss_s_door() -> b
 			await clear_room(120.0)
 			down += deaths.size() - before
 			await physics_frames(5)
-		if feed:
-			check_eq(int(director.call(&"feed_kills")), down, "§8м.5 «Подпитка» counts through the rooms: %d down by %s" % [down, room_label()])
+		check_eq(int(director.call(&"feed_kills")), down, "§8м.5 «Подпитка» counts through the rooms: %d down by %s" % [down, room_label()])
+		var armor_before := _armor()
 		await _blow(5.0)
-		check_near(_armor(), 10.0, "control: the armour dented in %s" % room_label())
+		check_near(_armor(), maxf(armor_before - 5.0, 0.0), "control: the armour dented in %s" % room_label())
+		left = _armor()
 		await game_seconds(0.3)
 		var door := _next_door()
 		if door == null or not await walk_through(door.kind, 3.0):
@@ -988,20 +950,17 @@ func test_a_tier_walked_the_armour_full_in_every_room_and_the_boss_s_door() -> b
 		await physics_frames(3)
 	check(types.has("rest"), "control: the walk met a rest: %s" % [types])
 	check(types.size() >= 2 and types[-1] == "boss" and types[-2] == "rest_boss", "control: the walk ended at the boss through the rest before her: %s" % [types])
-	if code_holds(BOSS_DOOR):
-		var tier: Dictionary = (main.get(&"run_log") as RunLog).snapshot().get("tier", {})
-		var run_factors: Dictionary = tier.get("fists_at_boss", {})
-		var meta_factors: Dictionary = tier.get("fists_at_boss_meta", {})
-		var all: Dictionary = tier.get("fists_at_boss_all", {})
-		var run_damage := 1.0 + 2.0 * KAREPIN
-		var run_tempo := PALOV * PALOV
-		var meta_damage := 1.0 + FISTS_3
-		var meta_tempo := 1.0 + 3.0 * SERVO
-		_factors(run_factors, run_damage, run_tempo, "§8м.8 the run's: «Карепин» x2 1.30, «Палов» x2 1.44")
-		_factors(meta_factors, meta_damage, meta_tempo, "§8м.8 the meta's: «Кулаки» 3 1.20, «Сервопривод» 3 1.18")
-		_factors(all, 1.0 + FISTS_3 + 2.0 * KAREPIN, meta_tempo * run_tempo, "§8м.8 all: 1.50 x 1.70 = 2.55 (35 -> 89, 7d3e70d)")
-	else:
-		pending("rules 8m.8: the boss's door's three multipliers - awaits `%s` in RunLog" % BOSS_DOOR)
+	var tier: Dictionary = (main.get(&"run_log") as RunLog).snapshot().get("tier", {})
+	var run_factors: Dictionary = tier.get("fists_at_boss", {})
+	var meta_factors: Dictionary = tier.get("fists_at_boss_meta", {})
+	var all: Dictionary = tier.get("fists_at_boss_all", {})
+	var run_damage := 1.0 + 2.0 * KAREPIN
+	var run_tempo := PALOV * PALOV
+	var meta_damage := 1.0 + FISTS_3
+	var meta_tempo := 1.0 + 3.0 * SERVO
+	_factors(run_factors, run_damage, run_tempo, "§8м.8 the run's: «Карепин» x2 1.30, «Палов» x2 1.44")
+	_factors(meta_factors, meta_damage, meta_tempo, "§8м.8 the meta's: «Кулаки» 3 1.20, «Сервопривод» 3 1.18")
+	_factors(all, 1.0 + FISTS_3 + 2.0 * KAREPIN, meta_tempo * run_tempo, "§8м.8 all: 1.50 x 1.70 = 2.55 (35 -> 89, 7d3e70d)")
 	await finish()
 	_gone()
 	return true
@@ -1019,8 +978,6 @@ func _factors(got: Dictionary, damage: float, tempo: float, label: String) -> vo
 ## undone; the next segment clean of it, done (a task once done is done for good, hence
 ## the blow in the first).
 func test_the_vents_task_failed_by_the_armour() -> bool:
-	if not awaits_in(TASKS_PATH, VENT, "rules 8m.2: the vents' task and the armour (game-developer's TeacherTasks)"):
-		return true
 	_fresh(0, {&"armor": 1, &"notebook": 2})
 	for id: StringName in [&"lesson_armor", &"lesson_cursed", &"lesson_psy40"]:
 		MetaStore.add_task_done(id)
@@ -1045,7 +1002,7 @@ func test_the_vents_task_failed_by_the_armour() -> bool:
 		var fight := director.state == RunDirector.State.FIGHT
 		if in_vent and judged.is_empty() and not dented and fight:
 			await _blow(5.0)
-			check_near(_armor(), 10.0, "control: a blow all in the armour in the vents (%s)" % room_label())
+			check_near(_armor(), ARMOR_1 - 5.0, "control: a blow all in the armour in the vents (%s)" % room_label())
 			check_near(player.health.hp, player.health.max_hp, "control: the health untouched by it")
 			dented = true
 		if fight:
@@ -1104,8 +1061,6 @@ func _dash() -> float:
 ## that no new strip takes it; one 1.6 m off the way, an elite and the boss never; one that
 ## steps on the strip 0.7 s after the dash slowed, 1.2 s after not; each charge its strip.
 func test_the_trail_slows_by_half_for_1_5_s() -> bool:
-	if not awaits_text(TRAIL, "rules 8m.4: «Шлейф» (game-developer2's MetaTrail)"):
-		return true
 	_fresh(0, {&"trail": 1})
 	await _setup(18120, {&"player/dash_charges": 2.0})
 	var on_way := await _enemy(&"creep", _ahead(1.75))

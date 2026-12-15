@@ -7,8 +7,13 @@
 ## Keys: the arrows, W/S, a gamepad's stick move between the rows; Enter, A or a
 ## click swaps the row in focus; Space does nothing (the dash by reflex).
 ##
-## It knows no director: the owner opens it with open() and hears chosen() or
-## closed().
+## Task 50 (§8яу.28, «Модернизация»): the same list for one taken card to raise a
+## rarity step - open_refine(ids): the card's name and line over the rows, no way
+## out but a pick (the card is spent on it), refined() for the pick. Each row (both
+## lists) wears its card's OTK stamps (§8яу.29) by its name.
+##
+## It knows no director: the owner opens it with open() / open_refine() and hears
+## chosen(), refined() or closed().
 class_name UpgradeSwapScreen
 extends Control
 
@@ -16,6 +21,8 @@ extends Control
 signal chosen(id: StringName)
 ## Shut without a swap.
 signal closed
+## «Модернизация»: upgrade `id` picked to raise a rarity step.
+signal refined(id: StringName)
 
 const GROUP := &"upgrade_swap"
 const TITLE := &"SWAP_TITLE"
@@ -23,9 +30,16 @@ const SUBTITLE := &"SWAP_SUBTITLE"
 const COUNT_TEXT := "×%d"
 const KEYS := &"SWAP_KEYS"
 const KEYS_PAD := &"SWAP_KEYS_PAD"
+## «Модернизация»: no exchange, no way out - the menu's «выбор · выбрать».
+const REFINE_KEYS := &"MENU_KEYS"
 ## Wide enough for the longest card's line on one line («Отличник»'s).
 const WIDTH := 1100.0
 const ROW_HEIGHT := 48.0
+## «Модернизация»'s card: its name and line head the list.
+const REFINE := &"refine"
+const STAMPS := preload("res://ui/rarity_stamps.gd")
+## The stamps by a row's name, against the component's size.
+const ROW_STAMPS := 0.7
 
 var _ids: Array[StringName] = []
 var _rows: Array[Button] = []
@@ -33,6 +47,10 @@ var _frozen_before: bool = false
 var _gamepad: bool = false
 var _list: VBoxContainer
 var _keys: Label
+var _title: Label
+var _subtitle: Label
+## Open for «Модернизация» (open_refine).
+var _refine: bool = false
 
 
 func _ready() -> void:
@@ -51,10 +69,11 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
 		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
+		_keys.text = UiFocus.keys_for(REFINE_KEYS if _refine else KEYS, _gamepad)
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		close()
+		if not _refine:
+			close()
 		return
 	var key := event as InputEventKey
 	if key == null:
@@ -75,6 +94,31 @@ func _input(event: InputEvent) -> void:
 ## Shows the upgrades taken: each {"id", "title", "line", "count"} (Upgrades.card
 ## and how many times the run took it).
 func open(cards: Array[Dictionary]) -> void:
+	_refine = false
+	_title.text = Strings.of(TITLE)
+	_subtitle.text = Strings.of(SUBTITLE)
+	_fill(cards)
+
+
+## §8яу.28: the taken upgrades `ids` «Модернизация» may raise (the director's
+## refine_choices), each as Upgrades.card shows it; nothing opens for none.
+func open_refine(ids: Array[StringName]) -> void:
+	var cards: Array[Dictionary] = []
+	for id in ids:
+		cards.append(Upgrades.card(id))
+	if cards.is_empty():
+		return
+	_refine = true
+	_title.text = Upgrades.title_of(REFINE)
+	_subtitle.text = Upgrades.line(REFINE)
+	_fill(cards)
+
+
+func is_refining() -> bool:
+	return visible and _refine
+
+
+func _fill(cards: Array[Dictionary]) -> void:
 	if not visible:
 		_frozen_before = get_tree().paused
 	_ids.clear()
@@ -88,7 +132,7 @@ func open(cards: Array[Dictionary]) -> void:
 		var button := _row(id, card)
 		_list.add_child(button)
 		_rows.append(button)
-	_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
+	_keys.text = UiFocus.keys_for(REFINE_KEYS if _refine else KEYS, _gamepad)
 	visible = true
 	get_tree().paused = true
 	if not _rows.is_empty():
@@ -119,13 +163,18 @@ func row(id: StringName) -> Button:
 func choose(id: StringName) -> bool:
 	if not visible or not _ids.has(id):
 		return false
+	var refining := _refine
 	_hide()
-	chosen.emit(id)
+	if refining:
+		refined.emit(id)
+	else:
+		chosen.emit(id)
 	return true
 
 
 func _hide() -> void:
 	visible = false
+	_refine = false
 	get_tree().paused = _frozen_before
 	_frozen_before = false
 
@@ -137,7 +186,8 @@ func _row(id: StringName, card: Dictionary) -> Button:
 	button.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
 	PerkShopScreen._style_row(button)
 	button.pressed.connect(choose.bind(id))
-	button.mouse_entered.connect(button.grab_focus)
+	# Rules §8э.2: the mouse never steals the focus from the stick.
+	UiFocus.hover(button)
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -150,6 +200,15 @@ func _row(id: StringName, card: Dictionary) -> Button:
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.size_flags_vertical = Control.SIZE_FILL
 	line.add_child(title)
+	# §8яу.29: its stamps (none for a card without rarity).
+	var stamps := STAMPS.new() as Control
+	stamps.name = "Stamps"
+	stamps.set(&"stamp_scale", ROW_STAMPS)
+	stamps.set(&"tier", int(card.get("rarity", STAMPS.NONE)))
+	stamps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# One column for every row: as wide as three stamps, whatever its own.
+	stamps.custom_minimum_size.x = STAMPS.STAMP.x * ROW_STAMPS * (1.0 + STAMPS.STEP * 2.0) + STAMPS.STAMP.y * ROW_STAMPS * 0.25
+	line.add_child(stamps)
 	var effect := UiStyle.label(str(card.get("line", "")), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	effect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	effect.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -186,12 +245,13 @@ func _build_ui() -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override(&"separation", 12)
 	margin.add_child(column)
-	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.ALLY)
-	title.name = "Title"
-	column.add_child(title)
-	var subtitle := UiStyle.label(Strings.of(SUBTITLE), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
-	subtitle.name = "Subtitle"
-	column.add_child(subtitle)
+	_title = UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.ALLY)
+	_title.name = "Title"
+	column.add_child(_title)
+	_subtitle = UiStyle.label(Strings.of(SUBTITLE), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+	_subtitle.name = "Subtitle"
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_subtitle)
 	_list = VBoxContainer.new()
 	_list.name = "Rows"
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE

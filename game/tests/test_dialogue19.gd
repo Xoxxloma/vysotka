@@ -10,11 +10,13 @@ extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const META := "user://test_dialogue19_meta.cfg"
-## Rules §8о.1 (task 20): how many lines docs/characters.md gives each group.
+## Rules §8о.1 (task 20): how many lines docs/characters.md gives each group;
+## §8п (task 21): the lore, after2-4 and the lines of recognition at the round's
+## groups' ends.
 const COUNTS := {
-	&"teacher": {"meet": 3, "after1": 1, "return": 3, "house": 3, "tries": 3, "shelter": 2, "shop": 3},
-	&"engineer": {"meet": 2, "after1": 1, "return": 3, "house": 3, "tries": 3, "shelter": 2, "shop": 3},
-	&"doctor": {"meet": 3, "after1": 1, "return": 3, "house": 2, "tries": 2, "shelter": 1, "shop": 3},
+	&"teacher": {"meet": 3, "after1": 1, "after2": 2, "after3": 2, "after4": 2, "return": 3, "house": 4, "tries": 4, "shelter": 3, "lore": 6, "stay": 1, "shop": 3},
+	&"engineer": {"meet": 2, "after1": 1, "after2": 2, "after3": 2, "after4": 2, "return": 3, "house": 4, "tries": 4, "shelter": 3, "lore": 6, "stay": 1, "shop": 3},
+	&"doctor": {"meet": 3, "after1": 1, "after2": 1, "after3": 1, "after4": 2, "return": 3, "house": 3, "tries": 3, "shelter": 2, "lore": 6, "stay": 1, "shop": 3},
 }
 
 
@@ -67,6 +69,9 @@ func test_a_group_by_the_story_s_counters() -> bool:
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	var config := ConfigFile.new()
+	# A save of the game's version (an older one counts its breakthroughs again
+	# from its passes, §8яг.4: none here - 0).
+	config.set_value(SaveFile.SECTION, SaveFile.VERSION_KEY, SaveFile.VERSION)
 	config.set_value(MetaStore.STORY_SECTION, "returns", 2)
 	config.set_value(MetaStore.STORY_SECTION, "breakthroughs", 1)
 	config.save(META)
@@ -155,7 +160,8 @@ func test_the_window_types_e_shows_whole_then_next_then_the_choice() -> bool:
 	# §8о.2 (task 20): his meeting, its lines in order, all his.
 	check_eq(panel.speaker(), &"engineer", "§8о.2 the meeting: his second line")
 	check_eq(panel.line_text(), tr(&"TALK_ENGINEER_MEET_2"), "§8о.1 the author's line")
-	for i in 6:
+	# Task 27 §2: the meeting's talk longer, with the hero's answer (E picks it).
+	for i in 24:
 		if talk.at_choice():
 			break
 		await _tap(&"interact")
@@ -174,9 +180,11 @@ func test_the_window_types_e_shows_whole_then_next_then_the_choice() -> bool:
 	check(not PauseOverlay.is_menu_open(tree), "no pause")
 	await physics_frames(2)
 	check(player.has_control(), "the hero free again")
-	# §8н.15б, §8о.2: his lines once a return - the talk again opens at the choice.
+	# Task 27 §2 (in place of §8н.15б, §8о.2's «once a return»): the talk again -
+	# his next one, not the meeting again.
 	await _tap(&"interact")
-	check(talk.talking_ally() == engineer and talk.at_choice(), "§8о.2 the lines once a return: straight to the choice")
+	check(talk.talking_ally() == engineer and not talk.lines().is_empty(), "task 27 §2: again, his next talk")
+	check(talk.lines()[0].get("text") != &"TALK_ENGINEER_MEET_1" if not talk.lines().is_empty() else true, "not the meeting again")
 	check(talk.heard(&"engineer") and not talk.heard(&"doctor"), "the doctor's not heard yet")
 	await _cancel()
 	return true
@@ -203,7 +211,8 @@ func test_the_teacher_s_notebook_and_the_window_s_place() -> bool:
 	var hero_frame := panel.find_child("HeroFrame", true, false) as Control
 	check(ally_frame.get_global_rect().position.x < hero_frame.get_global_rect().position.x, "§8н.14 the ally left, the hero right")
 	check_near(ally_frame.get_global_rect().size.y, 256.0 + 6.0, "§8н.15 about 256 px high", 1.0)
-	for i in 8:
+	# Task 27 §2: the meeting's talk longer, with the hero's answer (E picks it).
+	for i in 24:
 		if talk.at_choice():
 			break
 		await _tap(&"interact")

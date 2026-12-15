@@ -1,0 +1,16 @@
+{
+  "id": "01a251da-e509-761b-8753-5262c94a0c57",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey wall fire shield board with a grey fire extinguisher, a cone-shaped bucket, a hook and an axe hanging on it, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669630056,
+  "started_at": 1796669630075,
+  "finished_at": 1796669651250,
+  "expires_at": 1796928851250,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251da-e509-761b-8753-5262c94a0c57_0.png?Expires=1796928851&Signature=Gi4TfXDEtBwgHkPaeYQ1d~avMfm4A8shq0~ESHt1E6DJjd~WWkKkWpJbSZbbi-vWnj~At0wywXNg7ERmM79ARTxvmVxmzwfVg-3pSJLeemg9IdkiyBxpfmMhpmwyMI0-A6FmRRahiR4OYtAMBh7psBJpCsClhUFxB~sMwwOHP91Sehbs-lIZY9pCQOVkA-tEC5iSjC-SikjSQQreEP0pzD--dG83sTd0NaFPiaC4eBoOQkJYK8MyRWSD4KS3D0NcShscjGbCEbHtxjnxctk~3mpVA-UsBS9KzBWhFw0AWo-1yLLLBQmt~8I4SLhI962mE8jByAtpxs-QbQ3AK7BOfw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

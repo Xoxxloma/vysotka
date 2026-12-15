@@ -58,7 +58,7 @@ func test_an_elite_wears_more_red_and_no_gold() -> bool:
 	if body != null:
 		check(body.emission_enabled and body.emission.is_equal_approx(Palette.DANGER), "§7 its body glows red")
 		check(body.emission_energy_multiplier >= Enemy.ELITE_GLOW - 0.001, "brighter than an ordinary one")
-		check(not body.albedo_color.is_equal_approx(Palette.ELITE) and not body.emission.is_equal_approx(Palette.ELITE), "§7 no gold any more")
+		check(not body.albedo_color.is_equal_approx(Palette.ALLY) and not body.emission.is_equal_approx(Palette.ALLY), "§7 no gold any more (gold is ours, art bible §2)")
 	var bar := elite.visual.find_child("Augmentation", true, false) as MeshInstance3D
 	check(bar != null, "control: its augmentation")
 	if bar != null:

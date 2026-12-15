@@ -1,0 +1,16 @@
+{
+  "id": "01a255d6-2949-73e3-a5c3-6b50f6d65b56",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a turtle shell seen from above made of hexagonal plates.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736428871,
+  "started_at": 1796736428882,
+  "finished_at": 1796736442074,
+  "expires_at": 1796995642074,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d6-2949-73e3-a5c3-6b50f6d65b56_0.png?Expires=1796995642&Signature=TQISDOpF6zcwLgfaaU9RJ9C6wnm9bz81-g4Wo5S8ftELEnAbOJR5ZpjQUoectlJQe8FTi-MUuDPQ-0qQqZONFn76txVjxVoDwbGBQ0bT9rr3-avHgFQArjm6tMqrj3eK8CthJvad0mbJBP34DGzOS5NU-9V2viyRFSfaSvUeQJsoxODyzgb9igUYaPqgvooV3ZSNOBl9tJPT8JX-KSHSe-WQ4sClU-zKYaz0CTG7BAX5XL1l6EVoxjBaWAI-HMs0utpM0vAtZH2p~7tNmxZbA8ADGf8ptD3EwBUF39E3CcjG9Z5P-ARxGfAdD8numUk7wP15evGDU4r9EZFQy0GemQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

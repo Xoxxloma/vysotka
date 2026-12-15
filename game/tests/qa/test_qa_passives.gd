@@ -5,8 +5,8 @@
 ## term, does not stack. «Чапаев»: an enemy the hero pushed faster than 6 m/s knocks
 ## down whom it hits - 25, a push of 8 m/s, down 1 s; each once a flight; the brute
 ## not knocked down. «Утилизатор»: a kill by the surroundings where the hero sent
-## the enemy heals 5 (the shaft too). «Срыв Неверова»: after a shot of the cursed
-## chamber the next 3 swings double, no term. «Встречный»: a blow from close that
+## the enemy heals 5 (the shaft too). «Срыв Неверова» («Эффект Неверова», §8яу.19, task 50):
+## after an overclocked shot the next 3 swings double, no term; not oftener than once in 15 s. «Встречный»: a blow from close that
 ## would hit the hero in the dash's i-frames stuns that enemy 1.5 s (the brute too);
 ## not shots, not zones. «Заслон»: the first blow on the hero in each fighting room
 ## absorbed whole with the casing's 0.6 s. «Пятилетка»: each shot of an active
@@ -129,13 +129,12 @@ func _shoot() -> Dictionary:
 
 
 func test_the_knobs_of_the_passives() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: the passives' numbers"):
-		return true
 	await _setup(8500, &"kinetic")
 	for row: Array in [[&"aug/kinetic/radius", 2.5], [&"aug/kinetic/damage", 10.0], [&"aug/kinetic/push", 10.0],
 			[&"aug/nozzle/sec", 2.0], [&"aug/nozzle/boost", 0.3], [&"aug/chapaev/min_speed", 6.0],
 			[&"aug/chapaev/damage", 25.0], [&"aug/chapaev/push", 8.0], [&"aug/chapaev/down", 1.0],
 			[&"aug/utilizer/heal", 5.0], [&"aug/neverov_break/blows", 3.0], [&"aug/neverov_break/scale", 2.0],
+			[&"aug/neverov_break/cooldown", 15.0],
 			[&"aug/counter/stun", 1.5], [&"aug/five_year/bonus", 0.1], [&"aug/five_year/sec", 4.0], [&"aug/five_year/max", 3.0]]:
 		check_near(Tuning.default_of(row[0]), float(row[1]), "§8b.11 %s is %s" % [row[0], row[1]])
 	await _done()
@@ -145,8 +144,6 @@ func test_the_knobs_of_the_passives() -> bool:
 ## «Кинетик»: a creep within 2.5 m of the dash's start takes 10 and 10 m/s; one past
 ## it nothing; without it nobody. Measured from where they stood at the dash.
 func test_kinetic_a_wave_where_the_dash_starts() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Кинетик»"):
-		return true
 	for passive: StringName in [&"kinetic", &""]:
 		await _setup(8501, passive)
 		# In the open by the room's centre: by the door the walls move the creeps.
@@ -183,8 +180,6 @@ func test_kinetic_a_wave_where_the_dash_starts() -> bool:
 ## «Сопло Кораблева»: after a dash 2 s of 9.1 m/s and a series 1.3 times faster; a
 ## dash within renews the 2 s, not 1.69 times; then 7 again.
 func test_nozzle_2_s_of_plus_30_after_a_dash() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Сопло Кораблева»"):
-		return true
 	await _setup(8502, &"nozzle")
 	var inward := _inward()
 	check_near(await _speed(inward), SPEED, "control: 7 m/s before a dash", 0.1)
@@ -216,8 +211,6 @@ func test_nozzle_2_s_of_plus_30_after_a_dash() -> bool:
 ## «Чапаев»: the finisher (12 m/s) sends a creep into another - 25, 8 m/s, down 1 s,
 ## once; the two first punches (3 m/s) do not; a brute takes the 25 but stays up.
 func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Чапаев»"):
-		return true
 	for row: Array in [[&"creep", true], [&"brute", false]]:
 		await _setup(8503, &"chapaev")
 		var ahead := _inward()
@@ -242,7 +235,8 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 			if not hits_on(struck, finisher_at).is_empty():
 				down = down or struck.is_stunned()
 		await game_seconds(0.4)
-		var got := hits_on(struck, finisher_at)
+		# §8яш.1 (task 64.10): the flier's body hits it too (tag bumped) - «Чапаев»'s own blow apart.
+		var got := hits_on(struck, finisher_at).filter(func(h: Dictionary) -> bool: return h["tag"] == &"chapaev")
 		check_eq(got.size(), 1, "§8b.11 «Чапаев» (%s): the finisher's flight hits it once" % row[0])
 		if got.size() >= 1:
 			check_near(float(got[0]["amount"]), 25.0, "§8b.11 «Чапаев» (%s): 25" % row[0])
@@ -251,8 +245,8 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 			check(down, "§8b.11 «Чапаев»: the creep is knocked down")
 			await game_seconds(0.8)
 			check(not struck.is_stunned(), "§8b.11 «Чапаев»: down 1 s, not longer")
-		else:
-			check(not down, "§8b.11 «Чапаев»: the brute is not knocked down")
+		# The brute: «Чапаев» does not knock it down, but the body's blow of §8яш.1 stuns any
+		# enemy flown into for 1 s - not to be told apart here.
 		await _done()
 	return true
 
@@ -260,8 +254,6 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 ## «Утилизатор»: the finisher sends a creep over the shaft's rim - heal 5; a creep
 ## killed by the fists - nothing.
 func test_utilizer_heals_5_for_a_kill_by_the_shaft() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Утилизатор»"):
-		return true
 	await _setup(8504, &"utilizer")
 	if not arena.layout.has_shaft():
 		pending("rules 8b.11 «Утилизатор»: the first room has no shaft")
@@ -297,24 +289,27 @@ func test_utilizer_heals_5_for_a_kill_by_the_shaft() -> bool:
 	return true
 
 
-## «Срыв Неверова»: after the cursed chamber's shot three swings double (20 each, 10 s
-## later still), the fourth 10.
-func test_neverov_break_three_double_swings_after_the_cursed_shot() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Срыв Неверова»"):
-		return true
+## «Срыв Неверова» as §8яу.19 (task 50) has it: after an overclocked shot three swings double (20 each,
+## 10 s later still), the fourth 10; a plain shot starts nothing; another overclocked shot within 15 s of
+## the last start starts nothing, one after 15 s does again.
+func test_neverov_break_three_double_swings_after_an_overclocked_shot() -> bool:
 	await _setup(8505, &"neverov_break")
-	drum.install(2, &"stun")
+	drum.install(2, &"stun", true)
 	var bag := await _enemy(&"brute", player.global_position + _inward() * 1.7)
 	var spot := bag.global_position
 	await game_seconds(0.7)
-	check_near(await _punch_at(bag), 10.0, "control: a first blow 10 before the cursed shot")
-	var glitched := false
-	for i in 5:
-		var shot := await _shoot()
-		if shot.get("outcome") == Drum.OUT_GLITCH:
-			glitched = true
-			break
-	check(glitched, "control: the cursed chamber fired (three augments unsealed it)")
+	check_near(await _punch_at(bag), 10.0, "control: a first blow 10 before the overclocked shot")
+	drum.drum.hammer = 0
+	var plain := await _shoot()
+	check(plain.get("module") == &"wave" and not bool(plain.get("overclocked", true)), "control: a plain shot (the wave)")
+	await game_seconds(0.7)
+	bag.global_position = spot
+	bag.clear_knockback()
+	check_near(await _punch_at(bag), 10.0, "§8яу.19 after a plain shot: 10")
+	drum.drum.hammer = 2
+	var hot := await _shoot()
+	var began := clock.now
+	check(hot.get("module") == &"stun" and bool(hot.get("overclocked", false)), "control: the overclocked «Помеха» fired: %s" % [hot])
 	await game_seconds(10.0)
 	bag.global_position = spot
 	bag.clear_knockback()
@@ -322,7 +317,23 @@ func test_neverov_break_three_double_swings_after_the_cursed_shot() -> bool:
 	for i in 4:
 		await game_seconds(0.7)
 		blows.append(await _punch_at(bag))
-	check_eq(blows, [20.0, 20.0, 20.0, 10.0] as Array[float], "§8b.11 «Срыв Неверова»: three swings double, no term (10 s later), then 10")
+	check_eq(blows, [20.0, 20.0, 20.0, 10.0] as Array[float], "§8яу.19 «Эффект Неверова»: three swings double, no term (10 s later), then 10")
+	# Within 15 s of the start: another overclocked shot starts nothing.
+	drum.drum.hammer = 2
+	await _shoot()
+	check(clock.now - began < 15.0, "control: %.1f s after the start" % (clock.now - began))
+	await game_seconds(0.7)
+	bag.global_position = spot
+	bag.clear_knockback()
+	check_near(await _punch_at(bag), 10.0, "§8яу.19 not oftener than once in 15 s: 10")
+	# After 15 s: again.
+	await game_seconds(maxf(15.5 - (clock.now - began), 0.1))
+	drum.drum.hammer = 2
+	await _shoot()
+	await game_seconds(0.7)
+	bag.global_position = spot
+	bag.clear_knockback()
+	check_near(await _punch_at(bag), 20.0, "§8яу.19 an overclocked shot past the 15 s: double again")
 	kill(bag)
 	await _done()
 	return true
@@ -331,8 +342,6 @@ func test_neverov_break_three_double_swings_after_the_cursed_shot() -> bool:
 ## «Встречный»: a blow from 1.5 m in the dash's i-frames stuns the creep 1.5 s, the
 ## brute too; from 5 m, a rivet or fire - nobody stunned.
 func test_counter_stuns_whom_the_dash_slipped() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Встречный»"):
-		return true
 	await _setup(8506, &"counter")
 	var ahead := _inward()
 	var side := ahead.cross(Vector3.UP)
@@ -369,8 +378,6 @@ func test_counter_stuns_whom_the_dash_slipped() -> bool:
 ## of i-frames; the next blow lands. (Installed in a cleared room, it arms with the
 ## next room - E works only in a cleared one, rules 8a.11.)
 func test_screen_takes_the_first_blow_of_each_fighting_room() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Заслон»"):
-		return true
 	await _setup(8507, &"screen", {&"player/max_hp": 1000.0}, false)
 	await clear_room(120.0)
 	var rooms := 0
@@ -419,8 +426,7 @@ func _a_door() -> StringName:
 ## «Пятилетка»: each wave +10 % for 4 s - 11, 12, 13, then 13 (three at most); a
 ## passive's misfire adds nothing; the last shot renews all; 4 s after it 10.
 func test_five_year_plus_10_a_shot_up_to_3_for_4_s() -> bool:
-	if not awaits("aug/kinetic/radius", "rules 8b.11: «Пятилетка»"):
-		return true
+	# §8яу.1: no cursed chamber in the sequence any more - the wave and «Пятилетка» in turn.
 	await _setup(8508, &"five_year")
 	var bag := await _enemy(&"brute", player.global_position + _inward() * 1.7)
 	var spot := bag.global_position

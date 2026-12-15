@@ -19,6 +19,15 @@ const TUNING: Dictionary[StringName, float] = {
 	&"elite/shield_arc_deg": 120.0,
 	## An enemy knocked into it this fast breaks it (as the concierge's, §7а.4).
 	&"elite/shield_break_speed": 6.0,
+	## §8яд.5 (task 25, section 5): the blows of the fists on the armour that
+	## break it - a swing counts once; a strong strike counts this many.
+	&"brute/armor_hits": 10.0,
+	&"brute/armor_strike_hits": 3.0,
+	## Its plates crack (and spark) at these counts.
+	&"brute/armor_crack_1": 5.0,
+	&"brute/armor_crack_2": 8.0,
+	## §8яд.5б: the loader's armour is in front only - the arc it covers, degrees.
+	&"loader/armor_arc_deg": 180.0,
 }
 ## The loop's preset (game-developer2's DrumPresets.LOOP).
 const LOOP_PRESET := DrumPresets.LOOP
@@ -26,16 +35,19 @@ const PRESET_KEY := &"drum/preset"
 ## Events.guard_broken: which guard, and what broke it.
 const ARMOR := &"armor"
 const SHIELD := &"shield"
-## A shot of the drum touched it (a module's damage, push or stun; the cursed blast).
+## A shot of the drum touched it (a module's damage, push or stun; a screen's discharge).
 const CAUSE_SHOT := &"shot"
 ## Knocked by the hero into a hazard, an edge or a pit (the armour).
 const CAUSE_HAZARD := &"hazard"
+## §8яд.5: the fists' counted blows reached `brute/armor_hits` (the armour).
+const CAUSE_FISTS := &"fists"
 ## A blow of the fists from outside the shield's arc.
 const CAUSE_BEHIND := &"behind"
 ## An enemy knocked into it (the shield).
 const CAUSE_KNOCKED := &"knocked"
-## The hits of the fists: the punches, the finisher, the strike out of a dash, the strong strike.
-const FIST_TAGS: Array[StringName] = [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG]
+## The hits of the fists: the punches, the finisher, the strike out of a dash, the strong strike,
+## «Туполин»'s blow on its way (dash_upgrades.gd TUPOLIN_TAG; §8яс.11, the lead: a fist's).
+const FIST_TAGS: Array[StringName] = [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG, &"tupolin"]
 
 
 ## The eye pass of task 10 (the lead): a blow of the fists a guard took says so
@@ -49,6 +61,8 @@ const SHIELD_FIRST := &"WORD_SHIELD_FIRST"
 const WORD_SEC := 0.6
 const WORD_COLOR := Color(0.86, 0.89, 0.93)
 const WORD_HEIGHT := 3.0
+## A word's middle this far over the top of its enemy's health bar (half its line and a gap).
+const WORD_OVER_BAR := 0.3
 ## The flash of the guard itself on such a blow.
 const FLASH_SEC := 0.12
 
@@ -89,11 +103,21 @@ static func make_word(host: Node3D, text: String) -> Label3D:
 	label.outline_modulate = Color.BLACK
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.position = Vector3(0.0, WORD_HEIGHT, 0.0)
+	label.position = Vector3(0.0, word_height(host), 0.0)
 	label.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	label.visible = false
 	host.add_child(label)
 	return label
+
+
+## How high a word stands over `host`: WORD_HEIGHT, or over the top of its
+## health bar (§8яд, EnemyHealthBar) when that is higher - the brute's bar
+## stood where its «БРОНЯ» did (frames of task 25).
+static func word_height(host: Node3D) -> float:
+	var enemy := host as Enemy
+	if enemy == null or not EnemyHealthBar.wants_bar(enemy):
+		return WORD_HEIGHT
+	return maxf(WORD_HEIGHT, EnemyHealthBar.top_over(enemy) + WORD_OVER_BAR)
 
 
 static func register() -> void:
@@ -117,7 +141,7 @@ static func shield_drawn(rng: RandomNumberGenerator) -> bool:
 ## A shot of the drum (game-developer2: KIND_DRUM, and not a passive augment's
 ## own effect - «Кинетик»'s wave is no shot).
 static func is_shot(hit: HitInfo) -> bool:
-	return hit.kind == HitInfo.KIND_DRUM and not ModuleDb.is_passive(hit.tag)
+	return (hit.kind == HitInfo.KIND_DRUM and not ModuleDb.is_passive(hit.tag)) or hit.as_shot
 
 
 ## A blow of the fists: a punch, the finisher, the strike out of a dash or the

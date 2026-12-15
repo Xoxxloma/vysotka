@@ -145,7 +145,8 @@ func test_knocked_into_a_cover_it_breaks_instead_of_the_wall_s_blow() -> bool:
 	var other_hp := other.health.hp
 	other.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, null, Vector3.FORWARD, 14.0))
 	await seconds(0.4)
-	check_near(other_hp - other.health.hp, 1.0 + 15.0, "control: into the column, the wall's blow §2.15", 0.01)
+	var into_column := other_hp - other.health.hp
+	check(into_column >= 1.0 + 30.0 - 0.01 and into_column <= 1.0 + 45.0 + 0.01, "control: into the column, the wall's blow §2.15 (§8яш.1: 30-45 by the speed): %.1f" % into_column)
 	return true
 
 
@@ -153,7 +154,8 @@ func test_the_brute_charges_through_a_table_and_a_barrel_unstunned() -> bool:
 	_begin(PackedVector2Array([Vector2(0.3, 1.0)]))
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
-	player.teleport(Vector3(0.0, 0.0, -7.0))
+	# Task 60.1: within brute/charge_max 11 m of it.
+	player.teleport(Vector3(0.0, 0.0, -2.0))
 	await physics_frames(3)
 	var brute := BRUTE_SCENE.instantiate() as Brute
 	brute.setup(player, _arena.nav)

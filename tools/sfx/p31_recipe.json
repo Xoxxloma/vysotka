@@ -1,0 +1,5 @@
+{
+ "_about": "Task 31.1 (rules 8yal.2): the hero in a welder's beam sizzles - a bright hiss with a spark's crackle, short (it plays every 0.35 s while the beam holds him: Welder.SIZZLE_EVERY). Built by: .venv/Scripts/python.exe -I tools/sfx/fsound.py build tools/sfx/p31_recipe.json. From the library of task 11 (CC0 Freesound previews in .sfx_work), picked by tags, not by ear: the author's listen decides.",
+
+ "welder_sizzle": {"group": "enemies", "what": "герой под лучом сварщика: шипение и треск искр", "priority": 31, "variants": [{"len": 0.42, "fade_out": 0.14, "layers": [{"c": "pneumatic", "id": 521494, "len": 0.42, "gain": 0.75, "pitch": 1.3, "fade_in": 0.02}, {"c": "electric_zap", "id": 189630, "len": 0.17, "gain": 0.6}, {"c": "electric_zap", "id": 456827, "len": 0.16, "gain": 0.45, "offset": 0.12}]}]}
+}

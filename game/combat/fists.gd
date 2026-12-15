@@ -55,8 +55,20 @@ const TUNING: Dictionary[StringName, float] = {
 	&"player/dash_strike_window": 0.15,
 	&"player/dash_strike_lunge": 1.5,
 	&"player/dash_strike_damage": 15.0,
+	## §8яс.11 (task 44.5, «Ответка»): after a hit on the hero the next
+	## `fists/payback_blows` swings (the series' and its third, landed or not; not the
+	## strike out of a dash) add this to the fists' damage sum; 0 - none.
+	&"fists/payback": 0.0,
+	&"fists/payback_blows": 0.0,
+	## §8яс.11 (the rung «Тяжёлая рука»): the third punch's damage times this, its
+	## push this (0: its own `fists/finisher_knockback`).
+	&"fists/heavy_hand": 1.0,
+	&"fists/heavy_hand_push": 0.0,
 }
 const SERIES := 3
+## §8яс.11 (the lead): the pause after the third punch never under this, s - a floor of
+## the code, no cap of the balance («Разгон» ×2, «Рефлекс» ×2 and «Сервопривод» 3: 0.046 s).
+const MIN_RECOVERY := 0.05
 const FINISHER_TAG := &"finisher"
 const DASH_STRIKE_TAG := &"dash_strike"
 ## Seconds the lunge of the strike out of a dash takes; the blow lands at its end.
@@ -89,10 +101,17 @@ var _arc: MeshInstance3D
 var _arc_mesh: ImmediateMesh
 ## Unscaled seconds since the arc was shown: a hit-stop does not hold it.
 var _arc_age: float = 0.0
+## «Ответка»: the swings left that hit harder (a hit on the hero sets them anew).
+var payback_left: int = 0
+var _owner_health: Health
 
 
 func _ready() -> void:
 	super._ready()
+	if is_instance_valid(aimer):
+		_owner_health = aimer.get_node_or_null(^"Health") as Health
+		if _owner_health != null:
+			_owner_health.damaged.connect(_on_owner_hit)
 	_arc_mesh = ImmediateMesh.new()
 	_arc = MeshInstance3D.new()
 	_arc.name = "ArcFlash"
@@ -143,7 +162,7 @@ func try_dash_strike() -> bool:
 	# The series starts over, and the next punch waits for the pause after the strike.
 	_next_step = 0
 	_since_swing = INF
-	_cooldown_left = DASH_STRIKE_LUNGE_SEC + tune(&"fists/finisher_recovery")
+	_cooldown_left = DASH_STRIKE_LUNGE_SEC + _recovery()
 	_dash_strike_pause = _cooldown_left
 	if aimer.has_method(&"lunge"):
 		aimer.call(&"lunge", _dash_strike_direction, tune(&"player/dash_strike_lunge"), DASH_STRIKE_LUNGE_SEC)
@@ -173,7 +192,7 @@ func try_swing() -> bool:
 	_step = _next_step
 	_next_step = (_step + 1) % SERIES
 	_since_swing = 0.0
-	_cooldown_left = tune(&"fists/finisher_recovery") if is_finisher() else tune(&"fists/interval")
+	_cooldown_left = _recovery() if is_finisher() else tune(&"fists/interval")
 	if is_finisher():
 		_finisher_lock_left = maxf(tune(&"fists/finisher_lock"), 0.0)
 	_windup_left = tune(&"fists/windup")
@@ -265,11 +284,45 @@ func _resolve_swing() -> void:
 		swing_resolved.emit(0, 0)
 		return
 	var finisher := is_finisher()
-	var damage := tune(&"fists/finisher_damage" if finisher else &"fists/damage") * tune(&"fists/damage_scale")
+	var damage := tune(&"fists/finisher_damage" if finisher else &"fists/damage") * _punch_scale(finisher)
 	var knockback := tune(&"fists/finisher_knockback" if finisher else &"fists/knockback")
+	if finisher and tune(&"fists/heavy_hand_push") > 0.0:
+		knockback = tune(&"fists/heavy_hand_push")
 	var arc := tune(&"fists/finisher_arc_deg" if finisher else &"fists/arc_deg")
 	var landed := _strike(aim_direction(), damage, knockback, FINISHER_TAG if finisher else &"", arc)
 	swing_resolved.emit(landed.x, landed.y)
+
+
+## A swing's damage scale (the series' punches; not the strike out of a dash):
+## `fists/damage_scale` and «Ответка»'s share added to it while its swings last
+## (the matrix: the damage's percents sum), the third punch × «Тяжёлая рука»'s.
+## Spends one of «Ответка»'s swings.
+func _punch_scale(finisher: bool) -> float:
+	var scale := tune(&"fists/damage_scale")
+	if payback_left > 0:
+		payback_left -= 1
+		scale += maxf(tune(&"fists/payback"), 0.0)
+	if finisher:
+		scale *= maxf(tune(&"fists/heavy_hand"), 0.0)
+	return scale
+
+
+## The pause after the third punch: `fists/finisher_recovery` («Разгон», «Рефлекс»
+## and «Сервопривод» on it), never under MIN_RECOVERY.
+func _recovery() -> float:
+	return maxf(tune(&"fists/finisher_recovery"), MIN_RECOVERY)
+
+
+## «Ответка»: a hit on the hero (not his own) sets its swings anew.
+func _on_owner_hit(hit: HitInfo) -> void:
+	if tune(&"fists/payback") <= 0.0 or (hit != null and hit.source == aimer):
+		return
+	payback_left = maxi(roundi(tune(&"fists/payback_blows")), 0)
+
+
+func _exit_tree() -> void:
+	if _owner_health != null and is_instance_valid(_owner_health) and _owner_health.damaged.is_connected(_on_owner_hit):
+		_owner_health.damaged.disconnect(_on_owner_hit)
 
 
 ## The blow of the strike out of a dash, where the lunge brought the owner,
@@ -282,7 +335,8 @@ func _resolve_dash_strike() -> void:
 		Events.player_dash_struck.emit(0)
 		return
 	var damage := tune(&"player/dash_strike_damage") * tune(&"fists/damage_scale")
-	var landed := _strike(_dash_strike_direction, damage, tune(&"fists/finisher_knockback"), DASH_STRIKE_TAG, tune(&"fists/arc_deg"))
+	var push := Tuning.f(&"strike/knockback", Strike.TUNING[&"strike/knockback"]) if Tuning.f(&"style/dash_ram", 0.0) > 0.5 else tune(&"fists/finisher_knockback")
+	var landed := _strike(_dash_strike_direction, damage, push, DASH_STRIKE_TAG, tune(&"fists/arc_deg"))
 	swing_resolved.emit(landed.x, landed.y)
 	Events.player_dash_struck.emit(landed.x)
 
@@ -328,6 +382,9 @@ func _strike(aim: Vector3, damage: float, knockback: float, tag: StringName, arc
 		if _wall_between(space, origin, hurtbox):
 			continue
 		var hit := PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, knockback, tag)
+		# «Наскок» (§8яс.11): the strike out of a dash pushes as the strong strike.
+		hit.strike_push = tag == DASH_STRIKE_TAG and Tuning.f(&"style/dash_ram", 0.0) > 0.5
+		Crit.apply(hit, hurtbox)
 		if hurtbox.take_hit(hit):
 			hits += 1
 			if hurtbox.health != null and hurtbox.health.is_dead():

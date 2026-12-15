@@ -10,7 +10,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
-const MARKER := "class_name MixamoClip"
 ## The clip's second at the hit may be off the blow by this (one tick of the windup's
 ## playing, game-developer: about 0.1 s of the clip for the series).
 const IMPACT_SLACK := 0.12
@@ -114,8 +113,6 @@ func _fist_reach() -> float:
 ## 16: the series is jab, cross, hook on Mixamo's clips; each clip a windup, a blow and a
 ## return round its blow; the clip at its blow in the frame of the hit; no Punch_Combo_1.
 func test_the_series_is_jab_cross_hook_their_blows_in_the_hit_frame() -> bool:
-	if not awaits_text(MARKER, "rules 8g.16: the Mixamo series"):
-		return true
 	await _setup(12601)
 	check(_look != null and _player() != null, "control: the hero's look and its player")
 	var bag := spawn(&"creep", HERO + Vector3(1.6, 0.0, 0.0))
@@ -154,8 +151,6 @@ func test_the_series_is_jab_cross_hook_their_blows_in_the_hit_frame() -> bool:
 ## 16: the strong strike (an uppercut) and the strike out of a dash on their clips, their
 ## blows in the frame of the hit.
 func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
-	if not awaits_text(MARKER, "rules 8g.16: the strike and the dash strike"):
-		return true
 	# The strong strike: the long hook by default, the uppercut with anim/strike_clip 1
 	# (the lead's choice, game-developer: its own clip "mixamo/strike_uppercut").
 	for row: Array in [["strike", {&"grab/enabled": 0.0}, "mixamo/strike"], ["strike", {&"grab/enabled": 0.0, &"anim/strike_clip": 1.0}, "mixamo/strike_uppercut"], ["dash_strike", {}, "mixamo/dash_strike"]]:
@@ -165,6 +160,11 @@ func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
 		if move == "strike":
 			spawn(&"creep", HERO + Vector3(1.6, 0.0, 0.0))
 			await physics_frames(2)
+			# Rules 8ya-b.7 (task 23): a charged strike plays its chamber's clip (cast_*); the
+			# strike's own clip is the uncharged one's - the drum recharging.
+			if drum.has_method(&"_start_cooldown"):
+				drum.call(&"_start_cooldown", 60.0)
+				await physics_frames(1)
 			await tap(&"grab")
 			await game_seconds(0.6)
 		else:
@@ -189,8 +189,6 @@ func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
 ## 16: «Рефлекс Палова» (the series' interval / 1.2): a jab's clip runs its span 1.2
 ## times faster.
 func test_the_reflex_plays_the_clips_faster() -> bool:
-	if not awaits_text(MARKER, "rules 8g.16: the clips' speed"):
-		return true
 	var lengths: Array[float] = []
 	for interval: float in [RULES[&"fists/interval"], RULES[&"fists/interval"] / 1.2]:
 		await _setup(12603, {&"fists/interval": interval})

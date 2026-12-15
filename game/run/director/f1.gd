@@ -1,0 +1,162 @@
+## F1's own starts of a run (the author's, the tests'): the Host's arena alone, tier 2's stairs, the boss's room, the neighbours' tour.
+## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+extends Node
+
+var d: RunDirector
+
+
+func _init(director: RunDirector) -> void:
+	d = director
+	name = "F1Part"
+
+
+## The tour's psychosis ceiling goes with the director (the next one's run sets its own).
+func _exit_tree() -> void:
+	Psychosis.ceiling = Psychosis.MAX
+
+
+## Rules §8яе.0: «Студия» alone (run/start_at_host 1, F1 «Арена Ведущего») - no
+## tier and no shelter; the hero as he came (his drum, chambers, upgrades, F1's
+## preset). The Host is its one wave (he stands at the studio's spawn, his stage);
+## he calls his copies (_host_call_copies); his fall ends the arena (_on_host_fell).
+## A new run - the studio again, as run/start_at_boss is the Trio's room again.
+func _start_host() -> void:
+	d._host_arena = true
+	d._refill_armor()
+	for zone in d.get_tree().get_nodes_in_group(FixerZone.GROUP):
+		(zone as FixerZone).cancel()
+	var layout := RoomTemplates.make(StudioRoom.ID, false, d.run.assembly_picks, hash([d.run.run_seed, &"studio"]))
+	d._arena.build(layout)
+	if d._player.has_method(&"teleport"):
+		d._player.call(&"teleport", d._arena.get_player_spawn())
+	else:
+		d._player.global_position = d._arena.get_player_spawn()
+	for role: StringName in [Host.ROLE, HostCopy.ROLE]:
+		if not d._enemy_scenes.has(role):
+			d._enemy_scenes[role] = load(Host.SCENE if role == Host.ROLE else HostCopy.SCENE) as PackedScene
+	var wave := WaveDef.new().add(d._enemy_scenes[Host.ROLE], 1, 0, false)
+	wave.from_world = false
+	d._room_info = {
+		"level": d.run.level, "room": 1, "rooms": 1, "levels": d.run.level, "fight": true, "kind": LevelTable.FIGHT,
+		"choice": false, "layout": layout.id, "waves": 1, "type": Host.ROLE, "path": d.run.path, "place_path": d.run.path,
+		"template": StudioRoom.ID, "mirrored": false, "tier_room": 1, "tier_rooms": 1, "second_half": false, "next_type": &"",
+	}
+	d._loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
+	d._set_state(RunDirector.State.FIGHT)
+	d.room_started.emit(d._room_info.duplicate())
+	d._waves.start([wave] as Array[WaveDef], d._arena, d._player, d.run.rng(RunDirector.STREAM_SPAWNS))
+	d._update_drum()
+
+
+## The Host on his stage (the wave director stood him at the studio's spawn).
+func _on_host_spawned(host: Host) -> void:
+	d._host = host
+	host.global_position = d._arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))
+	host.face(Vector3.BACK)
+	host.call_copies = d._host_call_copies
+	if not host.fell.is_connected(d._on_host_fell):
+		host.fell.connect(d._on_host_fell)
+	# §8яе.5: his three broadcast antennas - his, not the room's count.
+	var scene := load(HostAntenna.SCENE_HOST) as PackedScene
+	var parent: Node = d._waves.spawn_parent if d._waves.spawn_parent != null else d._waves
+	for spot in StudioRoom.ANTENNAS:
+		var antenna := scene.instantiate() as HostAntenna if scene != null else null
+		if antenna == null:
+			continue
+		var at := d._arena.to_global(Vector3(spot.x, 0.0, spot.y))
+		antenna.position = (parent as Node3D).to_local(at) if parent is Node3D else at
+		antenna.setup(d._player, d._arena.nav)
+		parent.add_child(antenna)
+		host.add_antenna(antenna)
+
+
+## Rules §8яе.2-3: copies of `strengths` sent in off the stage's ends, in the room's count.
+func _host_call_copies(strengths: Array[float]) -> Array:
+	var out: Array = []
+	var scene: PackedScene = d._enemy_scenes.get(HostCopy.ROLE)
+	if scene == null or d.state != RunDirector.State.FIGHT:
+		return out
+	var parent: Node = d._waves.spawn_parent if d._waves.spawn_parent != null else d._waves
+	for index in strengths.size():
+		var copy := scene.instantiate() as HostCopy
+		copy.strength = strengths[index]
+		var spot := StudioRoom.COPY_SPOTS[index % StudioRoom.COPY_SPOTS.size()]
+		var at := d._arena.to_global(Vector3(spot.x, 0.0, spot.y))
+		copy.position = (parent as Node3D).to_local(at) if parent is Node3D else at
+		copy.setup(d._player, d._arena.nav)
+		parent.add_child(copy)
+		d._waves.adopt(copy)
+		out.append(copy)
+	return out
+
+
+## §8яе.2: four copies down, the Host falls - the arena won, «ЭФИР ОКОНЧЕН»; no
+## tier opened, no pass, no breakthrough counted.
+func _on_host_fell(_fallen: Host) -> void:
+	if d.state != RunDirector.State.FIGHT or not d._host_arena:
+		return
+	# His copies are down already; the wave director's stop would free him too (his figure stays).
+	d._close_run(true)
+	d._set_state(RunDirector.State.VICTORY)
+	d.run_ended.emit(d.summary())
+
+
+## F1's starts of a run (the author's, the tests'): the neighbours' tour
+## (event/tour), the Host's arena alone (run/start_at_host), tier 2's stairs
+## (run/start_tier 2), the boss's room (run/start_at_boss). True when one of them
+## began the run.
+func _author_start() -> bool:
+	var tour := d.run.tier != null and NeighbourTour.on()
+	_tour_guards(tour)
+	if tour:
+		d.lay_meta()
+		start_tour(1, 1)
+		return true
+	if d.run.tier != null and TierPlan.tuned(&"run/start_at_host") >= 0.5:
+		# Rules §8яе.0 (plan 26, step 11): the Host's arena alone; every new run there again.
+		d.lay_meta()
+		_start_host()
+		return true
+	if d.run.tier != null and Tiers.start_tier() >= 2:
+		# Rules §8с.1 (run/start_tier 2, the author's and the tests'): the run begins
+		# on the stairs before tier 2's room 1 - with run/start_at_boss in its boss's room.
+		d.lay_meta()
+		d._enter_tier(Tiers.start_tier(), TierPlan.tuned(&"run/start_at_boss") >= 0.5)
+		return true
+	if d.run.tier != null and TierPlan.tuned(&"run/start_at_boss") >= 0.5:
+		# The author's level of the boss alone: the run starts in her room, as the
+		# tier's last; no screen before the climb. Every new run starts there again.
+		d.run.room = d._rooms_part._boss_room()
+		d.lay_meta()
+		d._start_room(true)
+		return true
+	return false
+
+
+## The neighbours' tour (NeighbourTour): `tier`'s residents of lap `lap` - its
+## plan of their rooms alone and its first room; no stairs (no rest), no tier's
+## floor of psychosis. The off-shift's fists go with the tier as in the game.
+func start_tour(tier: int, lap: int) -> void:
+	if d.run == null:
+		return
+	d.run.level = tier
+	if d._house != null:
+		d._house.tier_now = tier
+	d.run.tier = NeighbourTour.plan(tier, lap)
+	d.run.tier_used = {}
+	if d.run.punch_tier > 0.0:
+		d.run.punch_tier = 0.0
+		d._rewards_part._apply_reward_modifiers()
+	d._draw_tier_paths(tier)
+	Tiers.apply_numbers(tier)
+	d.run.room = 1
+	d._start_room(false)
+
+
+## On the tour (`on`) the hero never dies and psychosis stops short of its
+## breakdown, so that any deal may be taken; off, the game's own rules.
+func _tour_guards(on: bool) -> void:
+	Psychosis.ceiling = NeighbourTour.PSYCHOSIS_TOP if on else Psychosis.MAX
+	var health := d._player_health()
+	if health != null:
+		health.never_dies = on

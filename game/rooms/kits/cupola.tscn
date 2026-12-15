@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Cupola" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.4, 2.4)
+break_class = &"bearing"
+cover = true
+at_wall = true
+theme = &"machines"
+size_class = &"medium"
+
+[node name="Shell" type="Node3D" parent="."]
+script = ExtResource("2_item")
+rotation = Vector3(0, 1.5707964, 0)
+prop = "cupola"
+size = Vector3(2.38, 3.9, 1.82)
+
+[node name="Port" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.09, 1.18)
+prop = ""
+size = Vector3(0.3, 0.25, 0.06)
+part = true
+color = Color(1.0, 0.55, 0.18, 1)
+glow = 2.5
+light_energy = 0.6
+light_reach = 2.2

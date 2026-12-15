@@ -1,0 +1,16 @@
+{
+  "id": "01a255d4-592f-7346-9707-6b3b8f890217",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Minimal icon in exactly the same style as the reference: white lines of one uniform thickness on a pure black background, 1 to 3 simple elements, centered with generous margins, no glow, no color, no gradients, no shading, no texture, no text. Do not copy the reference's subject, only its line style. Subject: a swift bird in a diving strike, wings swept back, one speed line behind it.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796736310932,
+  "started_at": 1796736310950,
+  "finished_at": 1796736324275,
+  "expires_at": 1796995524275,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a255d4-592f-7346-9707-6b3b8f890217_0.png?Expires=1796995524&Signature=fjR5wzmQtFyy83h69gDqO-9AoszmKEJhGhZRxI18cTYFKbMZGgFFXXlwrGa8bh-MMZ4zDVWlXm9c09xXn2U7fkCOMDG2NaNGgKdbwdumKWgYFmGC67H2tDn0IlrMzB7l8U3v5ziZyg0jMwS9Fas9rVITN5naL84Ij75wrOutsOVrPz6X4CrfIrStVXzEdpoyyjmKdVbJeBSCrEWMXNu0Pj1Egt46YjwxNTrdK8zx98wJtmGR8eqQnUxfeJrqfxJlxd4JImO9jMmeuZI23hsMhxBlRXNRHCVh~cbhLh-g5DAn0Ku4SUuL0xhqesdzEeD1DWx850X-NS~3Gi9rUcEgTg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a25205-402c-7036-b080-637046743aef",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An open Soviet freight elevator platform: a square grey steel floor with yellow-black striped edges, simple steel tube railings on three sides, four corner posts joined by a steel frame above, thick steel cables going up from the frame's centre, heavy and worn, inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796672406236,
+  "started_at": 1796672406561,
+  "finished_at": 1796672429819,
+  "expires_at": 1796931629819,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25205-402c-7036-b080-637046743aef_0.png?Expires=1796931629&Signature=nYsorXTavrfxDLDNIgPlStRbT-X2TPt0Tq7CJwlwYu5YOXlp5kXPSJLZtutqLuODyLy59k35J2cJZJdi8OTOU7dl88KicBO7OBjlUxQJ1v2Es9qXV0gqygX~O38kL5OPk70Ijv8J0ObuWYI1-3JfugBMU9iCIyNzn64rGHtFaECSkD1D6CqQPcLl6BlBCaotwR2umwESqTBLYG~Rjw2CG~u2NhZDB5aH9~T9Cjl4YaL7YmVxRQPm63Y7TYtzcJjtqPgCHBb7SJVgQxQnD~ZJLwlCUjUVoipgBkCfQXKoNTewENaaTD6NnU8uKITic1Qalta4926kH32GhsTa8e2LiA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

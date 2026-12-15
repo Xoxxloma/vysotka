@@ -9,7 +9,6 @@
 ## WaveDirector.enemy_spawned(enemy). Until the code holds "first_brute_room", PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "\"first_brute_room\""
 ## The health the hero is set to in each fighting room: below «Нанорем»'s 30 %.
 const LOW := 12.0
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
@@ -46,8 +45,6 @@ static func _sum(counts: Dictionary) -> int:
 ## the hero had it, its time, what «Нанорем» gave back; the tier's - its kills in all and
 ## by kind as the rooms' sum, the room and the second of the first brute as he came.
 func test_the_record_of_kills_health_the_first_brute_and_the_nanorem() -> bool:
-	if not awaits_text(MARK, "rules 8zh.6: the run's record"):
-		return true
 	await start_main(14601, QUIET)
 	no_hit_stop()
 	director.run.upgrades[&"nanorem"] = 1

@@ -199,7 +199,8 @@ func _leaving_from_the_panel() -> void:
 	await press_key(KEY_ESCAPE)
 	check(_paused() and tree.paused, "§9 Esc pauses")
 	var names: Array = (pause.call(&"buttons") as Array).map(func(button: Node) -> String: return String(button.name))
-	check_eq(names, ["Resume", "Settings", "ToMenu"], "§8н.3 the pause: Продолжить · Настройки · Выйти в меню")
+	# Task 47.3 (eb61d786): «Прокачка» and «Управление» between them.
+	check_eq(names, ["Resume", "Build", "Controls", "Settings", "ToMenu"], "§8н.3 (47.3) the pause: Продолжить · Прокачка · Управление · Настройки · Выйти в меню")
 	await press_key(KEY_Q)
 	await press_key(KEY_BACKSPACE)
 	check(_paused() and not _asking(), "§8н.3 Q and Backspace in the pause neither ask nor leave")

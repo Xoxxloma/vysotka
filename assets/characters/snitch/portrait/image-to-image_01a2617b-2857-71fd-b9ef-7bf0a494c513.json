@@ -1,0 +1,16 @@
+{
+  "id": "01a2617b-2857-71fd-b9ef-7bf0a494c513",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The first image is the character: keep this exact character design unchanged - face, hair, clothes, implants and colors. The second image is a style reference only: match its drawing style, framing and lighting quality, not its character. The character is a building informer on a stair landing. Expression: suspicious sidelong glance, thin smirk. Make a portrait: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Lighting: cold dim light from a bare fluorescent tube above, cool grey-blue tones, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796931793223,
+  "started_at": 1796931793238,
+  "finished_at": 1796931814179,
+  "expires_at": 1797191014179,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2617b-2857-71fd-b9ef-7bf0a494c513_0.png?Expires=1797191014&Signature=neNGkZQQiXQMf55R4vLsqXv5RGpobeL~GLEYS3-xj27P~GheIdwH7lRfebGKzcq3gn-9fuGlsKiuvxNTg7g0aUkP5HbBdHVjj8OUa-b3xMoPbuSQm1UK5Ah3HxeouuTxwx5sutElALpf0hnLV8zwPyX5oBprX9keAOCBRncRpVy1mckzI11U7amDfSpNtYmLC0auf~ZOa80-XfGp4EYpO4T3ySZxXXdJz~tEzYY9gP3rQ8CLMC1es6CGSQELdYbu0s5nT~jK3sG04g451MI9ClwMcKIlh9szZMNrnRC3JSGje4NNcobOoGDfu~87l7o1CDvAYD~bPtcueEzPV4mjyA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

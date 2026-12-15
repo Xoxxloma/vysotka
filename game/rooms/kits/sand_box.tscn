@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="SandBox" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.9, 1.05)
+break_class = &"small"
+cover = false
+size_class = &"small"
+
+[node name="Box" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "sand_box"
+size = Vector3(0.86, 1.1, 1.03)
+break_class = &"small"
