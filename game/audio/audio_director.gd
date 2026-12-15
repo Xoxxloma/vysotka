@@ -165,7 +165,7 @@ func _ready() -> void:
 	Events.lift_passed.connect(play.bind(&"lift_clang").unbind(2))
 	Events.lift_clanged.connect(play.bind(&"lift_thud").unbind(1))
 	Events.drum_denied.connect(play.bind(&"drum_denied"))
-	Events.drum_spun.connect(play.bind(&"drum_spin"))
+	Events.drum_spun.connect(_on_drum_spun)
 	# Task 11 (§13.8): the recorded sounds.
 	Events.player_swung.connect(_play_file.bind(&"fist_swing"))
 	Events.player_dash_struck.connect(_on_dash_struck)
@@ -382,6 +382,17 @@ func _on_struck(hits: int, _kills: int, charged: bool, carried: bool) -> void:
 			files.play(&"strike_uncharged")
 	elif hits > on_armour:
 		files.play(&"fist_hit")
+
+
+## The drum spun (R, Q). Task 64.3 (§8яу.12): Q's spin lands on the chamber that fired, flashes, then the
+## hammer's click on to the next one - the ratchet's click (SfxSynth drum_skip: no
+## file of a hammer's click in SfxPlayer) as the drum clicks on.
+func _on_drum_spun() -> void:
+	play(&"drum_spin")
+	var drum := _drum if is_instance_valid(_drum) else (get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController if is_inside_tree() else null)
+	if drum == null or drum.last_spin.get("via", &"") != DrumController.VIA_Q:
+		return
+	get_tree().create_timer(DrumTurn.Q_SPIN_SEC + DrumTurn.Q_HOLD_SEC, false).timeout.connect(play.bind(&"drum_skip"))
 
 
 func _on_charged(_seconds: float) -> void:

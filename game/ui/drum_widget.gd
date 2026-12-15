@@ -174,6 +174,10 @@ var _chamber_centers: Array[Vector2] = []
 ## The chamber that fired last (-1: none), how long it still glows, in which colour.
 var _shot_chamber: int = -1
 var _shot_left: float = 0.0
+## The glow's whole time (its strength the share left): SHOT_FLASH_SEC; Q's land DrumTurn.Q_HOLD_SEC.
+var _shot_total: float = SHOT_FLASH_SEC
+## Task 64.3: Q's shot told - its glow waits for the spin to land on it.
+var _glow_at_land: bool = false
 var _shot_color: Color = Color.WHITE
 ## A preset drum turns: the chamber under the hammer comes to the top (rules §3а),
 ## one chamber in DrumTurn.TURN_SEC, two turns and on at a spin.
@@ -267,6 +271,12 @@ func advance(delta: float) -> void:
 	_shot_left = maxf(_shot_left - delta, 0.0)
 	if _turner.advance(delta):
 		_place_chambers()
+	if _glow_at_land and _turner.held() >= 0:
+		# Task 64.3: landed on the chamber that fired - it flashes till the click.
+		_glow_at_land = false
+		_shot_chamber = _turner.held()
+		_shot_left = DrumTurn.Q_HOLD_SEC
+		_shot_total = DrumTurn.Q_HOLD_SEC
 	if is_jammed() != _was_jammed:
 		_was_jammed = is_jammed()
 		refresh()
@@ -692,7 +702,7 @@ func _draw() -> void:
 	# Drawn before the chambers, so the glow is a halo around the one that fired.
 	var glowing := glowing_chamber()
 	if glowing >= 0 and glowing < _chamber_centers.size():
-		var strength := _shot_left / SHOT_FLASH_SEC
+		var strength := _shot_left / maxf(_shot_total, 0.001)
 		draw_circle(_chamber_centers[glowing], _dot * SHOT_GLOW_SHARE, Color(_shot_color, strength))
 	if dial_look:
 		_draw_dial()
@@ -948,8 +958,14 @@ func _turn_to_top(fired: int) -> void:
 
 
 func _on_drum_spun() -> void:
-	if is_instance_valid(_controller) and _controller.drum.is_preset_drum():
-		_turner.follow(_top_now(), _shown_count(), DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
+	if not is_instance_valid(_controller) or not _controller.drum.is_preset_drum():
+		return
+	if _controller.last_spin.get("via", &"") == DrumController.VIA_Q and _last_fired >= 0:
+		# Task 64.3 (§8яу.12): Q's spin lands on the chamber that fired, then clicks on.
+		_turner.land(_last_fired, _top_now(), _shown_count())
+		_glow_at_land = true
+		return
+	_turner.follow(_top_now(), _shown_count(), DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
 
 
 ## Section 10.5: the chamber that went off flashes for half a second.
@@ -957,10 +973,18 @@ func _on_drum_fired(result: Dictionary) -> void:
 	var chamber: int = result.get("chamber", -1)
 	if chamber < 0 or chamber >= _shown_count():
 		return
+	if result.get("via", &"") == DrumController.VIA_Q:
+		# Task 64.3: Q's - the spin (drum_spun, next) turns and lands on it, then it glows.
+		_last_fired = chamber
+		_shot_chamber = chamber
+		_shot_left = 0.0
+		_shot_color = ShotCaption.color_of(result.get("outcome", &""))
+		return
 	_turn_to_top(chamber)
 	if result.get("outcome", &"") == Drum.OUT_STEP:
 		return
 	_shot_chamber = chamber
 	_shot_left = SHOT_FLASH_SEC
+	_shot_total = SHOT_FLASH_SEC
 	_shot_color = ShotCaption.color_of(result.get("outcome", &""))
 	queue_redraw()

@@ -30,7 +30,7 @@ func _on_fired(result: Dictionary) -> void:
 	_fired.append(result)
 
 
-func _stage(seed_value: int) -> void:
+func _stage(seed_value: int, loaded: Array[StringName] = LOADED) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
 	DrumController.numbers_of = -99
@@ -45,8 +45,8 @@ func _stage(seed_value: int) -> void:
 	rng.seed = seed_value
 	_controller.setup(rng)
 	_controller.combat_active = true
-	for i in LOADED.size():
-		_controller.install(i + 1, LOADED[i])
+	for i in loaded.size():
+		_controller.install(i + 1, loaded[i])
 	_fired.clear()
 	if not Events.drum_fired.is_connected(_on_fired):
 		Events.drum_fired.connect(_on_fired)
@@ -118,4 +118,60 @@ func test_after_q_the_hammer_and_the_drum_stand_past_the_chamber_that_fired() ->
 		var strike := _controller.strike_shot()
 		check_eq(int((_fired.back() as Dictionary).get("chamber", -1)), want, "§8яу.12 %s: the strike after it fires %d (%s)" % [label, want, strike.get("module", &"")])
 	check(moved >= 6, "control: Q took the hammer off its chamber in most presses (%d of 12)" % moved)
+	return true
+
+
+## Task 64.3, the author's «окей делаем так» (§8яу.12): Q's spin lands on the chamber that
+## fired - on the circle and on the forearm - it flashes (DrumTurn.Q_HOLD_SEC), then a
+## click on to the hammer's chamber; the whole of it within the hero's hold
+## drum/skip_lock 0.35 s. One loaded chamber: it lands on it and clicks round to it.
+func test_q_lands_on_the_chamber_that_fired_then_clicks_on() -> bool:
+	check(DrumTurn.Q_SEC <= Tuning.default_of(&"drum/skip_lock") + 0.0001, "64.3 the spin, the flash and the click within drum/skip_lock: %.2f s" % DrumTurn.Q_SEC)
+	check(DrumTurn.Q_HOLD_SEC >= 0.12 and DrumTurn.Q_HOLD_SEC <= 0.2, "64.3 the flash about 0.15 s: %.2f" % DrumTurn.Q_HOLD_SEC)
+	_stage(6431)
+	var widget := _widget()
+	var arm := DrumArm.attach(_player, _controller)
+	await frames(2)
+	var count := _controller.drum.chamber_count()
+	var landed := 0
+	for press in 8:
+		_controller.drum.hammer = [0, 1, 2, 3][press % 4]
+		Events.drum_changed.emit()
+		_controller.advance(_controller.cooldown_left() + 0.01)
+		_fired.clear()
+		check(_controller.dry_click(), "control: Q acts")
+		var drawn := int((_fired.back() as Dictionary).get("chamber", -1)) if not _fired.is_empty() else -1
+		var want := _past(drawn)
+		var label := "press %d: Q fired %d, the hammer on %d" % [press, drawn, want]
+		await seconds(DrumTurn.Q_SPIN_SEC + DrumTurn.Q_HOLD_SEC * 0.5)
+		check_eq(_top(widget), drawn, "64.3 %s - the circle stands on the one that fired" % label)
+		check_eq(widget.glowing_chamber(), drawn, "64.3 %s - it flashes" % label)
+		check_eq(posmod(roundi(arm.turned()), count), drawn, "64.3 %s - the forearm's drum on it" % label)
+		check_eq(arm.flashing_chamber(), drawn, "64.3 %s - lit on the forearm" % label)
+		if drawn != want:
+			landed += 1
+		await seconds(DrumTurn.Q_HOLD_SEC * 0.5 + DrumTurn.Q_CLICK_SEC + 0.05)
+		check(not widget.is_turning() and not arm.is_turning(), "%s: the click done within the hold (%.2f s)" % [label, DrumTurn.Q_SEC])
+		check_eq(_top(widget), want, "64.3 %s - then the click on to the hammer's" % label)
+		check_eq(posmod(roundi(arm.turned()), count), want, "64.3 %s - the forearm's too" % label)
+		check_eq(arm.flashing_chamber(), -1, "the flash out after the click")
+	check(landed >= 4, "control: most presses landed off the hammer's chamber (%d of 8)" % landed)
+	return true
+
+
+func test_q_with_one_loaded_chamber_lands_and_clicks_round_to_it() -> bool:
+	_stage(6432, [] as Array[StringName])
+	var widget := _widget()
+	await frames(2)
+	var before := widget.turned()
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	check(_controller.dry_click(), "control: Q acts")
+	await seconds(DrumTurn.Q_SPIN_SEC + DrumTurn.Q_HOLD_SEC * 0.5)
+	check_eq(_top(widget), 0, "64.3 one loaded: the circle lands on the wave")
+	check_eq(widget.glowing_chamber(), 0, "64.3 it flashes")
+	var landed := widget.turned()
+	await seconds(DrumTurn.Q_HOLD_SEC * 0.5 + DrumTurn.Q_CLICK_SEC + 0.05)
+	check_eq(_top(widget), 0, "64.3 the click round to it again (the hammer on it)")
+	check(widget.turned() > landed + 0.5, "64.3 the click seen: it turned on after the flash (%.1f -> %.1f chambers)" % [landed, widget.turned()])
+	check(landed - before >= float(_controller.drum.chamber_count()) - 0.01, "the spin a whole turn at least: %.1f" % (landed - before))
 	return true
