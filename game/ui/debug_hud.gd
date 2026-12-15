@@ -105,7 +105,7 @@ const MAIN_KEYS: Array = [
 		[&"drum/skip_lock", "пропуск: пауза героя"], [&"drum/spin_cooldown", "прокрутка: перезарядка"],
 		[&"drum/peek", "подсматривание"], [&"drum/misfire_per_strong", "осечка за сильный модуль"],
 		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
-		[&"psychosis/overclock_shot", "разгон: психоз за выстрел"], [&"psychosis/floor_max", "потолок дна"], [&"psychosis/break_silent", "в срыве барабан молчит"], [&"overclock/damage", "разгон: урон"],
+		[&"psychosis/overclock_shot", "разгон: психоз за выстрел"], [&"psychosis/floor_max", "потолок кобальта"], [&"psychosis/break_silent", "в срыве барабан молчит"], [&"overclock/damage", "разгон: урон"],
 		[&"overclock/area", "разгон: площадь"], [&"aug/overclock_t1", "разгон: шанс ярус 1"], [&"aug/overclock_t2", "разгон: шанс ярус 2"], [&"drum/q_misfire_cost", "храповик: осечка через Q"],
 	]],
 	["Телеграфы", [

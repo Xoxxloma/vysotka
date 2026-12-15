@@ -120,7 +120,7 @@ func test_the_doctor_stabilizer_and_purge() -> bool:
 	await physics_frames(3)
 	check_near(PsychosisLoop.tuned(&"psychosis/ampoule_floor"), 3.0, "§8яа.7 «Стабилизатор» 2: the floor +3")
 	check_eq(_controller.ampoules_left(), 2, "§8яа.7 «Сброс»: one more ampoule")
-	check_eq(MetaPerks.line(&"stabilizer", 1), "ампула поднимает дно на 4, а не на 5", "the shop's line, step 1")
+	check_eq(MetaPerks.line(&"stabilizer", 1), "от ампулы кобальт +4 вместо +5", "the shop's line, step 1")
 	check_eq(MetaPerks.line(&"purge", 1), "+1 ампула на забег", "and «Сброс»'s")
 	check_eq((MetaPerks.PRICES[&"stabilizer"] as Array).size(), 2, "§8яа.7 two steps")
 	_controller.raise_floor_to(10.0)

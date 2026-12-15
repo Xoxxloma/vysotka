@@ -449,7 +449,7 @@ static func line(id: StringName, step: int) -> String:
 		&"stabilizer":
 			if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
 				var full := roundi(PsychosisLoop.TUNING[&"psychosis/ampoule_floor"])
-				return "ампула поднимает дно на %d, а не на %d" % [full - at, full]
+				return "от ампулы кобальт +%d вместо +%d" % [full - at, full]
 			return "психоз перепрошитого выстрела −%d %%" % roundi(tuned(&"meta/stabilizer/cut") * 100.0)
 		&"purge":
 			if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
@@ -534,9 +534,9 @@ static func _threshold_line(at: int) -> String:
 static func _psych_line(id: StringName, at: int) -> String:
 	match id:
 		&"booster":
-			return "урон кулаков +%s %% за %s психоза над дном" % [_decimal(tuned(StringName("meta/booster/damage_%d" % at)) * 100.0), Upgrades.PSYCH_CARDS.units_word(roundi(tuned(&"meta/booster/units")))]
+			return "урон кулаков +%s %% за %s психоза выше уровня кобальта" % [_decimal(tuned(StringName("meta/booster/damage_%d" % at)) * 100.0), Upgrades.PSYCH_CARDS.units_word(roundi(tuned(&"meta/booster/units")))]
 		&"clock":
-			return "скорость атаки +%s %% за %s психоза над дном" % [_decimal(tuned(&"meta/clock/speed") * 100.0), Upgrades.PSYCH_CARDS.units_word(roundi(tuned(&"meta/clock/units")))]
+			return "скорость атаки +%s %% за %s психоза выше уровня кобальта" % [_decimal(tuned(&"meta/clock/speed") * 100.0), Upgrades.PSYCH_CARDS.units_word(roundi(tuned(&"meta/clock/units")))]
 		&"unfold":
 			return "на психозе %d и выше третий удар серии — дугой %d°" % [roundi(tuned(&"meta/unfold/from")), roundi(tuned(&"meta/unfold/arc"))]
 		&"blat":
