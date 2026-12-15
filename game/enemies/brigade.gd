@@ -1,43 +1,36 @@
-## Rules §8у (task 21, idea 5; D-062): «Бригада коммунистического труда», tier
-## 2's boss - five worker robots on one chain (BrigadeWorker; the foreman the
-## middle one), one bar of health «Бригада» `t2boss/hp` for them all: a hit on any
-## of them goes to it (§8у.13, the critic's blocker: one action of the hero's -
-## a swing, a shot, a blast, a throw - takes from the bar once, the most it did
-## to any of those it touched). The wave director and the run see one enemy: this
-## root (its Health; setup(), spawn_in()).
+## Rules §8у (task 21, idea 5; D-062): «Бригада коммунистического труда», tier 2's boss - five worker robots on one
+## chain (BrigadeWorker; the foreman the middle one), one bar of health «Бригада» `t2boss/hp` for them all: a hit
+## on any of them goes to it (§8у.13, the critic's blocker: one action of the hero's - a swing, a shot, a blast, a
+## throw - takes from the bar once, the most it did to any of those it touched). The wave director and the run see
+## one enemy: this root (its Health; setup(), spawn_in()).
 ##
-## §8у.3, §8у.6, §8у.13 - the formations, each first gathered (its chain slack,
-## harmless), then run (the chain taut and moving: it strikes):
-## - LINE: across the arena (its long way), it walks at the hero `line_speed`,
-##   at the wall turns and walks back - t2boss/line_passes passes;
+## §8у.3, §8у.6, §8у.13 - the formations, each first gathered (its chain slack, harmless), then run (the chain taut
+## and moving: it strikes):
+## - LINE: across the arena (its long way), it walks at the hero `line_speed`, at the wall turns and walks back -
+##   t2boss/line_passes passes;
 ## - RING: round the hero, RING_FROM metres, closing to RING_TO in RING_SEC;
-## - STAR: the foreman walks to the arena's middle (its circle on the floor the
-##   telegraph), the four on STAR_RADIUS chains round him at t2boss/star_turn;
-##   the foreman takes ×1.5 in it; §8яц.2 (task 59): as it runs (t2boss/star_sec) he
-##   walks at the hero (t2boss/star_walk × pace), shoves him off (StarPush).
-## Between them a BREAK (break_sec by the phase): they stand, the chain slack,
-## ×1.25 taken. The phases by the bar: 100-66 % line and ring, 66-33 % the star
-## too (break 2 s), 33-0 % one after another at random never the same twice
-## (break 1.5 s, ×1.15 faster). In phases 2-3 each break lets in 2 Stakhanovites
-## (`call_in`: the director's; creeps while there is no role «shock»; none while
-## t2boss/extras_max stand, §8у.14).
+## - STAR: the foreman walks to the arena's middle (its circle on the floor the telegraph), the four on STAR_RADIUS
+##   chains round him at t2boss/star_turn; the foreman takes ×1.5 in it; §8яц.2 (task 59): as it runs
+##   (t2boss/star_sec) he walks at the hero (t2boss/star_walk × pace), shoves him off (StarPush). Task 64.9: formed,
+##   it stands t2boss/star_settle before it turns.
+## Between them a BREAK (break_sec by the phase): they stand, the chain slack, ×1.25 taken. The phases by the bar:
+## 100-66 % line and ring, 66-33 % the star too (break 2 s), 33-0 % one after another at random never the same
+## twice (break 1.5 s, ×1.15 faster). In phases 2-3 each break lets in 2 Stakhanovites (`call_in`: the director's;
+## creeps while there is no role «shock»; none while t2boss/extras_max stand, §8у.14).
 ##
-## §8у.14 (the critic's play review): the line's way across is set once as it is
-## laid (its turn only walks it back, its places never mirror); every place of
-## every formation is kept on the open floor with its worker's body round it
-## (_open: inside the walls, out of the room's things by their nearest side) -
-## the line goes along a wall, the ring flattens on it.
+## §8у.14 (the critic's play review): the line's way across is set once as it is laid (its turn only walks it back,
+## its places never mirror); every place of every formation is kept on the open floor with its worker's body round
+## it (_open: inside the walls, out of the room's things by their nearest side) - the line goes along a wall, the
+## ring flattens on it.
 ##
-## §8ял.8 (task 31: «медленный… ускорять минимум раза в три… 40 % времени стоит в
-## углу»; 31.8b: «это должна быть напряжённая схватка»): one knob t2boss/speed on
-## all its moves (pace()), each move its own knob at it; the phases' breaks
-## t2boss/break_sec 1 / 0.75 / 0.5 s; a formation's warning never shorter than its
-## t2boss/*_warn_min; the ring laid from the hero to the walls (_lay_ring), closing
-## to RING_TO, its squeeze striking the hero in it; a gathering runs once nobody
-## gets nearer its place (GATHER_STALL); a formation torn only by stuns within it;
-## the billets (BrigadeBillet; §8яц.9: the shooter's bottle and its fire) at a hero
-## farther than t2boss/throw_from, by workers with no taut chain, none in a break;
-## the Stakhanovites at every t2boss/extras_every-th break of phases 2-3.
+## §8ял.8 (task 31: «медленный… ускорять минимум раза в три… 40 % времени стоит в углу»; 31.8b: «это должна быть
+## напряжённая схватка»): one knob t2boss/speed on all its moves (pace()), each move its own knob at it; the
+## phases' breaks t2boss/break_sec 1 / 0.75 / 0.5 s; a formation's warning never shorter than its
+## t2boss/*_warn_min; the ring laid from the hero to the walls (_lay_ring), closing to RING_TO, its squeeze
+## striking the hero in it; a gathering runs once nobody gets nearer its place (GATHER_STALL); a formation torn
+## only by stuns within it; the billets (BrigadeBillet; §8яц.9: the shooter's bottle and its fire) at a hero
+## farther than t2boss/throw_from, by workers with no taut chain, none in a break; the Stakhanovites at every
+## t2boss/extras_every-th break of phases 2-3.
 ## §8яц.1 (task 59): after N formations the overheat (its child Overheat).
 class_name Brigade
 extends Node3D
@@ -109,6 +102,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/line_warn_min": 0.5,
 	&"t2boss/ring_warn_min": 0.6,
 	&"t2boss/star_warn_min": 0.9,
+	&"t2boss/star_settle": 0.75,
 	# §8ял.8: the billets.
 	&"t2boss/throw_from": 4.0,
 	&"t2boss/throw_radius": 1.5,
@@ -169,12 +163,10 @@ const PACE: Array[float] = [1.0, 1.0, 1.15]
 ## A break takes ×1.25; the foreman in the star ×1.5.
 const BREAK_TAKES := 1.25
 const STAR_FOREMAN_TAKES := 1.5
-## Gathering: their walk (m/s, × pace), how near their places, the most it lasts
-## (s, ÷ t2boss/speed) - §8у.14: a formation runs once all are at their places
-## (from a corner to the far one across the hall, round its things); §8ял.8: or
-## once none of those still off its place got GATHER_GAIN nearer it for
-## GATHER_STALL (one pushing into the hero by a wall, held by a thing) - the four
-## never stand waiting by it.
+## Gathering: their walk (m/s, × pace), how near their places, the most it lasts (s, ÷ t2boss/speed) - §8у.14: a
+## formation runs once all are at their places (from a corner to the far one across the hall, round its things);
+## §8ял.8: or once none of those still off its place got GATHER_GAIN nearer it for GATHER_STALL (one pushing into
+## the hero by a wall, held by a thing) - the four never stand waiting by it.
 const GATHER_NEAR := 0.6
 const GATHER_MOST := 2.0
 const GATHER_STALL := 0.3
@@ -320,6 +312,8 @@ var _throw_next: int = 0
 var throws: int = 0
 ## 31.8b: this formation's warning left (its gathering lasts it at least).
 var _warn_left: float = 0.0
+## Task 64.9: the star formed - its stand before it turns, s (-1 not formed yet).
+var _settle_left: float = -1.0
 ## 31.8b: the breaks of phases 2-3 so far (Stakhanovites at every extras_every-th).
 var _late_breaks: int = 0
 ## §8яц.1: the overheat after N formations (its seconds by after()); §8яц.2 the star's shove.
@@ -597,6 +591,7 @@ func _begin(next: Form) -> void:
 	_warn_left = tuned({Form.LINE: &"t2boss/line_warn_min", Form.RING: &"t2boss/ring_warn_min", Form.STAR: &"t2boss/star_warn_min"}.get(next, &"t2boss/line_warn_min"))
 	_gather_best.clear()
 	_stall_left = GATHER_STALL
+	_settle_left = -1.0
 	_stale_stuns.clear()
 	for worker in workers:
 		if worker.is_stunned():
@@ -681,7 +676,13 @@ func _gather(delta: float) -> void:
 	if form == Form.RING:
 		_ring_lengths(places)
 	_stall_left = GATHER_STALL if gained else _stall_left - delta
-	if (near or _stall_left <= 0.0 or _gather_left <= 0.0) and _warn_left <= 0.0:
+	var formed := near or _stall_left <= 0.0 or _gather_left <= 0.0
+	if formed and form == Form.STAR and _settle_left < 0.0:
+		# Task 64.9 (the author: «…пол-секунды - секунду задержки перед кручением»): its warning's rest + star_settle.
+		_settle_left = maxf(_warn_left, 0.0) + tuned(&"t2boss/star_settle")
+	elif _settle_left > 0.0:
+		_settle_left = maxf(_settle_left - delta, 0.0)
+	if (formed or _settle_left >= 0.0) and _warn_left <= 0.0 and (form != Form.STAR or _settle_left == 0.0):
 		running = true
 		_show_telegraph(false)
 		match form:
@@ -847,16 +848,13 @@ func _places() -> Array[Vector3]:
 
 # --- the ring over the hall (§8ял.8) ---------------------------------------------
 
-## The ring laid round the hero to the walls (§8ял.8: «почти весь пол внутри»):
-## its middle his spot (RING_SIDE off the walls, out of the things: _ring_middle);
-## its ways from there those of RING_WAYS round and the open floor's four corners
-## with RING_CLEAR of open floor or more. Of the sets of five - spread evenly over
-## the open ways (turned by each of them while all are open), or the four corners
-## and the open way halving the widest gap between them - the one whose five on
-## the walls hold the most floor, of those keeping the hero RING_KEEP inside it at
-## RING_TO (none keeps him - by a wall, in a corner: the even spread). Each one's
-## open floor its place's most; its radius the farthest of them: it closes from
-## there, its places on the walls till it comes in past them.
+## The ring laid round the hero to the walls (§8ял.8: «почти весь пол внутри»): its middle his spot (RING_SIDE off
+## the walls, out of the things: _ring_middle); its ways from there those of RING_WAYS round and the open floor's
+## four corners with RING_CLEAR of open floor or more. Of the sets of five - spread evenly over the open ways
+## (turned by each of them while all are open), or the four corners and the open way halving the widest gap between
+## them - the one whose five on the walls hold the most floor, of those keeping the hero RING_KEEP inside it at
+## RING_TO (none keeps him - by a wall, in a corner: the even spread). Each one's open floor its place's most; its
+## radius the farthest of them: it closes from there, its places on the walls till it comes in past them.
 func _lay_ring() -> void:
 	_middle = _ring_middle()
 	_ring_ways.clear()

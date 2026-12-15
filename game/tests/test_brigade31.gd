@@ -278,6 +278,40 @@ func test_each_formation_warns_its_own_seconds() -> bool:
 	return true
 
 
+## Task 64.9 (the author: «очень маленький тайминг между тем как они встают в карусель и
+## тем как она начинает крутиться - добавь буквально пол-секунды - секунду задержки»): the
+## star formed stands its warning's rest and t2boss/star_settle 0.75 s more before it
+## turns - from its beginning to its run never under star_warn_min + star_settle; the knob
+## at 0 - as before. Red on the old code: the star ran as its 0.9 s warning ended.
+func test_the_star_stands_before_it_turns() -> bool:
+	check_near(Tuning.default_of(&"t2boss/star_settle"), 0.75, "64.9 t2boss/star_settle 0.75 s", 0.0001)
+	var brigade := await _enter()
+	check(brigade != null, "control: the Brigade in the hall")
+	if brigade == null:
+		return true
+	_box.health.invulnerable = true
+	var took := {}
+	for settle: float in [0.75, 0.0]:
+		Tuning.remove_modifiers(&"test_brigade31_settle")
+		Tuning.add_modifier(&"test_brigade31_settle", &"t2boss/star_settle", Tuning.Op.SET, settle)
+		_put_hero(Vector3.ZERO)
+		brigade.phase = 2
+		brigade.next_override = Brigade.Form.STAR
+		brigade.call(&"_begin_break", 0.05)
+		check(await _until(func() -> bool: return brigade.form == Brigade.Form.STAR, 2.0), "control: the star begins")
+		var frames := 0
+		while not brigade.running and frames < 600:
+			await physics_frames(1)
+			frames += 1
+		took[settle] = float(frames) / 60.0
+		var least := Brigade.tuned(&"t2boss/star_warn_min") + settle
+		check(took[settle] >= least - 1.0 / 60.0, "64.9 star_settle %.2f: it turns %.2f s after it began, at least %.2f" % [settle, took[settle], least])
+	Tuning.remove_modifiers(&"test_brigade31_settle")
+	check(float(took[0.75]) - float(took[0.0]) >= 0.6, "64.9 the stand adds its 0.75 s: %.2f against %.2f" % [took[0.75], took[0.0]])
+	brigade.next_override = Brigade.Form.BREAK
+	return true
+
+
 ## The share of the hall's open floor (its nav's for a worker's body) inside the
 ## ring's five now.
 func _inside_share(brigade: Brigade) -> float:
@@ -671,5 +705,6 @@ func _star_round(brigade: Brigade, spot: Vector3) -> Dictionary:
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
+	Tuning.remove_modifiers(&"test_brigade31_settle")
 	Tiers.clear_numbers()
 	super()
