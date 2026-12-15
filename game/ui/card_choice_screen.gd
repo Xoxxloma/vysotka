@@ -79,7 +79,7 @@ const CARD_SIZE_POSTER := Vector2(330.0, 600.0)
 ## The effect's line under a poster: in this many lines, its font down to FONT_SMALL
 ## less LINE_SHRINK (task 44: «Нанорем»'s room cap made it six at FONT_SMALL). Task 62.3:
 ## a line of POSTER_LINES_SHORT at FONT_SMALL plus one a pixel smaller in that many first
-## («Амплитуда»'s «…выше уровня кобальта»: the card's room for three under its marks).
+## («Амплитуда»'s «…выше кобальта»: the card's room for three under its marks).
 const POSTER_LINES := 5
 const LINE_SHRINK := 3
 const POSTER_LINES_SHORT := 3

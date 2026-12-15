@@ -491,7 +491,7 @@ static func line(id: StringName, step: int) -> String:
 		&"second_module":
 			return "забег начинается со вторым случайным модулем"
 		&"armor":
-			return "броня +%d: серая полоска над здоровьем, полная на каждом отдыхе" % roundi(tuned(StringName("meta/armor/points_%d" % at)))
+			return "броня +%d: серая полоска над здоровьем, полная на отдыхе" % roundi(tuned(StringName("meta/armor/points_%d" % at)))
 		&"servo":
 			return "скорость атаки +%d %%" % roundi(tuned(&"meta/servo/speed") * 100.0)
 		&"pneumo":
@@ -530,13 +530,19 @@ static func _threshold_line(at: int) -> String:
 	return "пороги психоза +%d: фантомы и глюки с %d и %d" % [each, roundi(MID_DEFAULT + shift), roundi(HIGH_DEFAULT + shift)]
 
 
+## Task 62.3 (the lead on the shop's frames): «3 единицы», «5 единиц» - the cards' words with no
+## «каждые» (a line at 18 px in the shop's column).
+static func _units(units: int) -> String:
+	return Upgrades.PSYCH_CARDS.units_word(units).trim_prefix("каждые ").trim_prefix("каждую ")
+
+
 ## §8яу.21 (task 50): the fourth style's three, by the psychosis over the floor.
 static func _psych_line(id: StringName, at: int) -> String:
 	match id:
 		&"booster":
-			return "урон кулаков +%s %% за %s психоза выше уровня кобальта" % [_decimal(tuned(StringName("meta/booster/damage_%d" % at)) * 100.0), Upgrades.PSYCH_CARDS.units_word(roundi(tuned(&"meta/booster/units")))]
+			return "урон кулаков +%s %% за %s психоза выше кобальта" % [_decimal(tuned(StringName("meta/booster/damage_%d" % at)) * 100.0), _units(roundi(tuned(&"meta/booster/units")))]
 		&"clock":
-			return "скорость атаки +%s %% за %s психоза выше уровня кобальта" % [_decimal(tuned(&"meta/clock/speed") * 100.0), Upgrades.PSYCH_CARDS.units_word(roundi(tuned(&"meta/clock/units")))]
+			return "скорость атаки +%s %% за %s психоза выше кобальта" % [_decimal(tuned(&"meta/clock/speed") * 100.0), _units(roundi(tuned(&"meta/clock/units")))]
 		&"unfold":
 			return "на психозе %d и выше третий удар серии — дугой %d°" % [roundi(tuned(&"meta/unfold/from")), roundi(tuned(&"meta/unfold/arc"))]
 		&"blat":

@@ -13,17 +13,17 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"overload", "title": "Перепрошивка", "style": PSYCH, "times": 2,
 		"text": "модуль под курком становится перепрошитым"},
 	{"id": &"sweep", "title": "Амплитуда", "style": PSYCH, "times": 1,
-		"text": "дальность и дуга удара кулаком +1% за каждую единицу психоза выше уровня кобальта"},
+		"text": "дальность и дуга удара кулаком +1% за каждую единицу психоза выше кобальта"},
 	{"id": &"comedown", "title": "Аварийный режим", "style": PSYCH, "times": 1,
 		"text": "6 с после срыва или укола ампулы урон кулака +100%, входящий урон −50%"},
 	{"id": &"haze", "title": "Под напряжением", "style": PSYCH, "times": 1,
 		"text": "на психозе 40 и выше враг, ударивший героя, оглушён на 1 с, не чаще раза в 3 с"},
 	{"id": &"numb", "title": "Нейроблок", "style": PSYCH, "times": 1,
-		"text": "входящий урон −3% за каждые 4 единицы психоза выше уровня кобальта, не больше −60%"},
+		"text": "входящий урон −3% за каждые 4 единицы психоза выше кобальта, не больше −60%"},
 	{"id": &"on_demand", "title": "Замыкание", "style": PSYCH, "times": 1,
 		"text": "срыв бьёт каждого врага на экране на 100, не чаще раза в 30 с"},
 	{"id": &"resonance", "title": "Резонанс", "style": PSYCH, "times": 1, "rung": true,
-		"text": "карты Любителя хрома считают психоз выше уровня кобальта ×1,3"},
+		"text": "карты Любителя хрома считают психоз выше кобальта ×1,3"},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1»: the rules' number ÷ 1.5 by
 ## the gain, POWERED); the thresholds, the seconds and the rung's ×1.3 never grow.
@@ -68,11 +68,11 @@ static func line(id: StringName) -> String:
 		&"on_demand":
 			return "срыв бьёт каждого врага на экране на %d, не чаще раза в %s с" % [roundi(Upgrades.powered(&"upgrade/on_demand")), _seconds(Upgrades.tuned(&"on_demand/every"))]
 		&"resonance":
-			return "карты %s считают психоз выше уровня кобальта ×%s" % [Styles.GENITIVE[PSYCH], _seconds(Upgrades.tuned(&"psy/rung"))]
+			return "карты %s считают психоз выше кобальта ×%s" % [Styles.GENITIVE[PSYCH], _seconds(Upgrades.tuned(&"psy/rung"))]
 	return ""
 
 
-## «+3% за каждые 4 единицы психоза выше уровня кобальта» of a share `rate` a unit: by `base`
+## «+3% за каждые 4 единицы психоза выше кобальта» of a share `rate` a unit: by `base`
 ## units when that gives a whole percent, else by the fewest that do.
 static func per_units(rate: float, base: int) -> String:
 	var units := base
@@ -81,7 +81,7 @@ static func per_units(rate: float, base: int) -> String:
 			if absf(rate * each * 100.0 - roundf(rate * each * 100.0)) <= WHOLE:
 				units = each
 				break
-	return "%d%% за %s психоза выше уровня кобальта" % [roundi(rate * units * 100.0), units_word(units)]
+	return "%d%% за %s психоза выше кобальта" % [roundi(rate * units * 100.0), units_word(units)]
 
 
 static func units_word(units: int) -> String:

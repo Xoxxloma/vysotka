@@ -124,7 +124,7 @@ func test_the_rows_of_the_three() -> bool:
 func test_the_seven_rows_of_8m() -> bool:
 	MetaStore.add_scrap(5000)
 	var want := {
-		&"armor": [MetaPerks.ENGINEER, [100, 140, 270, 540], 1, "броня +8: серая полоска над здоровьем, полная на каждом отдыхе"],
+		&"armor": [MetaPerks.ENGINEER, [100, 140, 270, 540], 1, "броня +8: серая полоска над здоровьем, полная на отдыхе"],
 		&"servo": [MetaPerks.ENGINEER, [65, 95, 215], 1, "скорость атаки +6 %"],
 		&"pneumo": [MetaPerks.ENGINEER, [115, 170], 1, "незаряженный сильный удар: пауза −0,2 с, урон +15 %"],
 		&"reorder": [MetaPerks.ENGINEER, [140], 1, "на отдыхе переставить каморы барабана"],
@@ -145,7 +145,7 @@ func test_the_seven_rows_of_8m() -> bool:
 		check_eq(row["line"], spec[3], "«%s» its line" % id)
 		for step in prices.size():
 			check_eq(MetaPerks.price_of(id, step + 1), int(prices[step]), "«%s» step %d's price" % [id, step + 1])
-	check_eq(MetaPerks.line(&"armor", 2), "броня +4: серая полоска над здоровьем, полная на каждом отдыхе", "§8яц.5 «Броня» 2: +4")
+	check_eq(MetaPerks.line(&"armor", 2), "броня +4: серая полоска над здоровьем, полная на отдыхе", "§8яц.5 «Броня» 2: +4")
 	MetaPerks.open_tier(2)
 	for id: StringName in [&"series", &"trail", &"feed"]:
 		check_eq(MetaPerks.state(id), MetaPerks.BUY, "«%s» sold at tier 2" % id)

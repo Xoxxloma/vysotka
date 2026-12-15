@@ -245,7 +245,7 @@ func test_the_floor_is_cobalt_to_the_player() -> bool:
 			check(not (" " + words + " ").contains(old), "%s: no «дно»: %s" % [key, words])
 	for id: StringName in [&"sweep", &"numb", &"resonance", &"nobrakes", &"n7", &"tremor"]:
 		var line := Upgrades.line(id)
-		check(line.contains("выше уровня кобальта") and not line.contains("дном"), "«%s»: %s" % [Upgrades.title_of(id), line])
+		check(line.contains("выше кобальта") and not line.contains("дном"), "«%s»: %s" % [Upgrades.title_of(id), line])
 	for id: StringName in [&"booster", &"clock", &"stabilizer"]:
 		check(not MetaPerks.line(id, 1).contains("дно") and MetaPerks.line(id, 1).contains("кобальт"), "the shop's «%s»: %s" % [id, MetaPerks.line(id, 1)])
 	# The fixed lines (the drafts' §1.3): no misfire on an empty chamber; the test at 60.

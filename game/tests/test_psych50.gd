@@ -178,9 +178,9 @@ func test_the_injector_and_the_feedback() -> bool:
 
 
 func test_the_engineer_s_three() -> bool:
-	check_eq(MetaPerks.line(&"booster", 1), "урон кулаков +1 % за каждые 3 единицы психоза выше уровня кобальта", "§8яу.21 «Усилитель» 1")
-	check_eq(MetaPerks.line(&"booster", 2), "урон кулаков +0,5 % за каждые 3 единицы психоза выше уровня кобальта", "«Усилитель» 2")
-	check_eq(MetaPerks.line(&"clock", 1), "скорость атаки +1 % за каждые 5 единиц психоза выше уровня кобальта", "«Тактовая частота»")
+	check_eq(MetaPerks.line(&"booster", 1), "урон кулаков +1 % за 3 единицы психоза выше кобальта", "§8яу.21 «Усилитель» 1")
+	check_eq(MetaPerks.line(&"booster", 2), "урон кулаков +0,5 % за 3 единицы психоза выше кобальта", "«Усилитель» 2")
+	check_eq(MetaPerks.line(&"clock", 1), "скорость атаки +1 % за 5 единиц психоза выше кобальта", "«Тактовая частота»")
 	check_eq(MetaPerks.line(&"unfold", 1), "на психозе 40 и выше третий удар серии — дугой 180°", "«Развёртка»")
 	check_eq([MetaPerks.price_of(&"booster", 1), MetaPerks.price_of(&"clock", 3), MetaPerks.price_of(&"unfold", 1), MetaPerks.price_of(&"mod_white_noise", 1)], [50, 215, 165, 150], "their prices")
 	return true

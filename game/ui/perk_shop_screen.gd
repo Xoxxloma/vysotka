@@ -890,7 +890,6 @@ func _row(id: StringName, info: Dictionary) -> MarginContainer:
 	line.add_child(title)
 	var effect := _cell(CardChoiceScreen.typeset(str(info.get("line", ""))), UiStyle.FONT_SMALL, COLOR_LOCKED if locked else UiStyle.COLOR_TEXT_DIM, COLUMNS[1])
 	effect.name = "Effect"
-	CardChoiceScreen._fit_lines(effect, COLUMNS[1], 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)  # Task 62.3: a longer line («…выше уровня кобальта») smaller, a line still.
 	line.add_child(effect)
 	var pips := Pips.new()
 	pips.name = "Pips"
