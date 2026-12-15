@@ -153,7 +153,8 @@ func test_the_brute_charges_through_a_table_and_a_barrel_unstunned() -> bool:
 	_begin(PackedVector2Array([Vector2(0.3, 1.0)]))
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
-	player.teleport(Vector3(0.0, 0.0, -7.0))
+	# Task 60.1: within brute/charge_max 11 m of it.
+	player.teleport(Vector3(0.0, 0.0, -2.0))
 	await physics_frames(3)
 	var brute := BRUTE_SCENE.instantiate() as Brute
 	brute.setup(player, _arena.nav)

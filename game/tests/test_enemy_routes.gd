@@ -33,8 +33,8 @@ class CountingNav:
 		return most
 
 
-## The brute's piston (D-038) would stop it 3-7 m from its goal: these tests
-## are about routes, so the piston is off while they run.
+## The brute's «Наскок» (task 60.9) would stop it 3-6 m from its goal: these tests
+## are about routes, so its attacks are off while they run.
 const SOURCE := &"test_enemy_routes"
 
 ## Everything a test spawns lives here.
@@ -44,8 +44,9 @@ var _world: Node3D
 func _begin() -> void:
 	_world = Node3D.new()
 	add_node(_world)
-	# The brutes here walk their routes: no piston, no charge (D-040).
-	Tuning.add_modifier(SOURCE, &"brute/piston_range_max", Tuning.Op.SET, 0.0)
+	# The brutes here walk their routes: no «Наскок», no slam (task 60.9), no charge (D-040).
+	Tuning.add_modifier(SOURCE, &"brute/leap_length", Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, &"brute/slam_close", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
 
 

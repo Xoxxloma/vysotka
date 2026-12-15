@@ -3,7 +3,7 @@
 ## floor until it lands: hitting it up close is fine, staying is not. On the
 ## Bottom it hurts and pushes the brute's own in the circle too (rules §7.4).
 ##
-## Further off, `brute/piston_range_min`..`brute/piston_range_max` metres, the
+## Further off (till task 60.1; since 60.9 the loader's thrust only), the
 ## piston (rules §7, D-035): a windup of `brute/piston_windup` with a strip of
 ## `brute/piston_width` x `brute/piston_length` on the floor towards the target,
 ## fixed at the start; then the blow to everybody in the strip, the brute's own
@@ -30,19 +30,25 @@
 ## thrown down - and takes `brute/grab_damage_frac` of his maximum health.
 ##
 ## Task 60.1 (the author on build task-59: «громилы на первом уровне нерабочие,
-## разгон очень долгий… будто бы громилы на втором уровне куда более удачные»): it
-## moves and chooses as the loader (rules §8як.15), on its own knobs - between attacks
-## `brute/rest`; further than `brute/charge_min_range` the charge (up to
-## `brute/charge_max`, its cooldown counted from the run's end), the aim following
-## the hero the first `brute/charge_aim_track` of the windup, then still; from
-## `brute/piston_range_min` the piston; nearer, it turns to him and grabs. A charge
+## разгон очень долгий… будто бы громилы на втором уровне куда более удачные»):
+## between attacks `brute/rest`; further than `brute/charge_min_range` the charge
+## (up to `brute/charge_max`, its cooldown counted from the run's end), the aim
+## following the hero the first `brute/charge_aim_track` of the windup, then still -
 ## only where its body runs to him (_free_run): by the eye-line alone it wound up at
 ## an inner corner, ran a metre into it and stood stunned there. Task 60.2: its blows
 ## never hurt its own (`brute/friendly_fire` 0); the loader's as before.
+## Task 60.9 (the author: «не говорил переделывать громилу 1 в 1 как погрузчик …
+## свои уникальные атаки … атаку по кругу, резкое сближение и атака рукой»): its own
+## set by where the hero is - up close in front the grab (task 4's numbers), up close
+## behind or at its side the slam round itself (`brute/slam_close` 1, D-038), from
+## `brute/leap_from` 3 m to the charge's 6 m «Наскок» (brute_leap.gd), further the
+## charge. No piston of its own (the piston's code is the loader's thrust's).
 class_name Brute
 extends Enemy
 
-enum State { IDLE, CHASE, TELEGRAPH, RECOVERY, PISTON, JAMMED, CHARGE_WINDUP, CHARGE, GRAB_WINDUP, GRAB_HOLD }
+## LEAP_WINDUP, LEAP: task 60.9's «Наскок» (brute_leap.gd).
+enum State { IDLE, CHASE, TELEGRAPH, RECOVERY, PISTON, JAMMED, CHARGE_WINDUP, CHARGE, GRAB_WINDUP, GRAB_HOLD, LEAP_WINDUP, LEAP }
+const LEAP_MOVES := preload("res://enemies/brute_leap.gd")
 ## Task 47.7 (QA's list Nos. 21, 25, 27): the sounds of its states as it enters them
 ## (the windups of the piston and the charge: Events' own, AudioDirector's); the
 ## loader, its kind, says its own (_state_sounds()). Untyped: QA's knob lookup asks
@@ -71,10 +77,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"brute/recovery": 0.8,
 	&"brute/knockback_scale": 0.25,
 	&"brute/knockback": 8.0,
-	## Task 60.1: the piston on the loader's thrust (loader/thrust_*; were 3-7 m,
-	## 0.9 s, 1.6 x 7 m, a push of 14, stuck 1 s).
-	&"brute/piston_range_min": 2.5,
-	&"brute/piston_range_max": 6.0,
+	## Task 60.1: the piston on the loader's thrust (loader/thrust_*; were 0.9 s,
+	## 1.6 x 7 m, a push of 14, stuck 1 s). Task 60.9: the brute strikes no piston -
+	## these are the loader's thrust's keys (Loader.KEY_MAP); its range knobs gone.
 	&"brute/piston_windup": 0.8,
 	&"brute/piston_width": 1.2,
 	&"brute/piston_length": 6.0,
@@ -105,14 +110,15 @@ const TUNING: Dictionary[StringName, float] = {
 	&"brute/charge_knockdown": 1.0,
 	## Task 4, the grab of the hero.
 	&"brute/grab_windup": 0.7,
-	## Task 60.1: x brute/scale 1.2 = 2.5 m, the loader's lift (was 1.6).
-	&"brute/grab_range": 2.1,
+	## Task 4 (task 60.1's 2.1 back to it by 60.9: its own grab, in front).
+	&"brute/grab_range": 1.6,
 	&"brute/grab_hold": 0.5,
 	&"brute/grab_damage_frac": 0.25,
 	## 1: the slam round itself when the hero is within brute/attack_range (as
 	## before task 4); 0 (task 4: up close in front the grab, behind and at the
 	## side it is safe): no slam.
-	&"brute/slam_close": 0.0,
+	## Task 60.9: 1 again - up close behind it and at its side (rules «Громила задания 60.9»).
+	&"brute/slam_close": 1.0,
 	## Task 14 (rules §8ж.4): the brute as big as the elite one was (D-043) - its
 	## model, body, route grid and the zones of its blows (the slam's radius, the
 	## piston's width, the grab's reach and zone); the elite brute this much more.
@@ -186,6 +192,9 @@ var _charge_cooldown_left: float = 0.0
 ## charge's windup gone (its aim follows the hero before brute/charge_aim_track).
 var _rest_after: float = 0.0
 var _aim_for: float = 0.0
+## Task 60.9: its «Наскок»; its knobs with its own (_tuning).
+var _leap = LEAP_MOVES.new(self)
+var _all_tuning: Dictionary[StringName, float] = {}
 ## The grab: which way it reaches (fixed as the windup begins), the hero held.
 var _grab_direction: Vector3 = Vector3.FORWARD
 var _held: Player = null
@@ -327,7 +336,10 @@ func stops_thrown() -> bool:
 
 
 func _tuning() -> Dictionary[StringName, float]:
-	return TUNING
+	if _all_tuning.is_empty():
+		_all_tuning.merge(TUNING)
+		_all_tuning.merge(LEAP_MOVES.TUNING)
+	return _all_tuning
 
 
 func _grown_scale() -> float:
@@ -389,6 +401,10 @@ func _tick(delta: float) -> void:
 			# A wall in between stops the blow: keep to the route, it leads round the wall.
 			if _rest_after <= 0.0 and _pick_attack():
 				return
+			if _rest_after > 0.0 and distance_to_target() <= _zone(&"brute/attack_range"):
+				# Task 60.9: up close it rests where it stands, not turning: behind it the slam comes.
+				stop()
+				return
 			walk_to(target.global_position, tune(&"brute/speed") * pace(), delta)
 			if move_velocity.length_squared() > 0.0001:
 				face(move_velocity)
@@ -422,6 +438,8 @@ func _tick(delta: float) -> void:
 				_draw_charge()
 		State.CHARGE:
 			_run(delta)
+		State.LEAP_WINDUP, State.LEAP:
+			_leap.tick(delta)
 		State.GRAB_WINDUP:
 			_state_left -= delta
 			if _state_left <= TIMER_EPSILON:
@@ -454,7 +472,7 @@ func _enter(next: State) -> void:
 		# in them for the rest of the room (game-developer-3's find, task 31). After
 		# the slam or a hold already broken it holds no one: nothing to do.
 		_let_go()
-	if was == State.CHARGE and next != State.CHARGE:
+	if (was == State.CHARGE or was == State.LEAP) and next != was:
 		# Bodies stop it again.
 		collision_mask |= Layers.PLAYER_BODY | Layers.ENEMY_BODY
 	match next:
@@ -529,11 +547,11 @@ func _enter(next: State) -> void:
 			_draw_charge()
 
 
-## Task 60.1 (the loader's way, rules §8як.15): its attack by the distance to the
-## hero - further than brute/charge_min_range the charge (when it may, else it
-## walks on); with a clear line the slam round itself (brute/slam_close on, within
-## its reach), from brute/piston_range_min to brute/piston_range_max the piston,
-## nearer the grab (within its reach). True when one began.
+## Task 60.9 (rules «Громила задания 60.9»): its attack by where the hero is - further
+## than brute/charge_min_range the charge (when it may, else it walks on); with a
+## clear line up close in front (its grab's reach and cone) the grab; else within
+## brute/attack_range (behind it, at its side, past its hands) the slam round itself
+## (brute/slam_close); from brute/leap_from «Наскок». True when one began.
 func _pick_attack() -> bool:
 	var distance := distance_to_target()
 	if distance > tune(&"brute/charge_min_range"):
@@ -544,24 +562,26 @@ func _pick_attack() -> bool:
 		return true
 	if not has_clear_line(target.global_position):
 		return false
+	if _may_grab():
+		_enter(State.GRAB_WINDUP)
+		return true
+	# Up close and not to be grabbed (behind it, at its side, past its hands): the slam.
 	if tune(&"brute/slam_close") > 0.0 and distance <= _zone(&"brute/attack_range"):
 		_enter(State.TELEGRAPH)
 		return true
-	if distance >= tune(&"brute/piston_range_min") and distance <= tune(&"brute/piston_range_max"):
-		_enter(State.PISTON)
+	if _leap.may(distance):
+		_enter(State.LEAP_WINDUP)
+		_leap.begin()
 		return true
-	if not _may_grab():
-		return false
-	_enter(State.GRAB_WINDUP)
-	return true
+	return false
 
 
-## The hero within its reach (it turns to him as it winds up) and not in a dash.
+## The hero within reach in front of it (task 4: GRAB_CONE_DEG) and not in a dash.
 func _may_grab() -> bool:
 	var hero := target as Player
 	if hero == null or tune(&"brute/grab_windup") < 0.0 or hero.is_dashing() or hero.is_seized():
 		return false
-	return in_grab_reach(hero.global_position, direction_to_target())
+	return in_grab_reach(hero.global_position, facing)
 
 
 ## Task 60.1 (the loader's aim, §8яв.1): the charge's path turned at the hero again

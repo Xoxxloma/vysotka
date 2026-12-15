@@ -106,7 +106,8 @@ func _brute() -> Brute:
 	Tuning.add_modifier(SOURCE, &"brute/speed", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"brute/damage", Tuning.Op.SET, 0.0)
 	# No blow of his own choice: the test enters the windups.
-	Tuning.add_modifier(SOURCE, &"brute/piston_range_min", Tuning.Op.SET, 100.0)
+	Tuning.add_modifier(SOURCE, &"brute/leap_length", Tuning.Op.SET, 0.0)  # Task 60.9: no «Наскок».
+	Tuning.add_modifier(SOURCE, &"brute/slam_close", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"brute/charge_min_range", Tuning.Op.SET, 100.0)
 	_room()
 	var brute := BRUTE_SCENE.instantiate() as Brute

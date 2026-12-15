@@ -5,9 +5,10 @@
 ## §8як.15) on its own knobs - its numbers the loader's; its charge's aim follows the
 ## hero 0.7 s of its 1 s windup, then stands; no charge where its body would meet a
 ## corner its eye-line passes (it wound up there and ran a metre into it); 1.5 s
-## between attacks; the charge again 2.5 s after the last run ended; nearer than 2.5 m
-## it grabs as far as the lift reaches. Its piston spares its own (`brute/friendly_fire`
-## 0); the loader's thrust hurts them as before.
+## between attacks; the charge again 2.5 s after the last run ended. Its blows spare
+## its own (`brute/friendly_fire` 0); the loader's thrust hurts them as before.
+## Task 60.9 kept these and gave it its own attacks (test_brute_leap60): no piston,
+## the grab of task 4.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -61,15 +62,10 @@ func _until(condition: Callable, limit: float) -> bool:
 
 func test_its_numbers_are_the_loader_s() -> bool:
 	var same := {
-		&"brute/piston_range_min": &"loader/thrust_from", &"brute/piston_range_max": &"loader/ram_from",
-		&"brute/piston_windup": &"loader/thrust_windup", &"brute/piston_width": &"loader/thrust_width",
-		&"brute/piston_length": &"loader/thrust_length", &"brute/piston_damage": &"loader/thrust_damage",
-		&"brute/piston_knockback": &"loader/thrust_knockback", &"brute/piston_stuck": &"loader/thrust_recovery",
 		&"brute/charge_min_range": &"loader/ram_from", &"brute/charge_max": &"loader/ram_max",
 		&"brute/charge_cooldown": &"loader/cooldown", &"brute/charge_windup": &"loader/aim",
 		&"brute/charge_aim_track": &"loader/aim_track", &"brute/charge_speed": &"loader/ram_speed",
 		&"brute/charge_length": &"loader/ram_length", &"brute/rest": &"loader/rest",
-		&"brute/grab_windup": &"loader/lift_windup", &"brute/grab_hold": &"loader/lift_hold",
 	}
 	for key: StringName in same:
 		check_near(float(Brute.TUNING.get(key, -1.0)), Loader.TUNING_OWN[same[key]], "task 60.1: %s as %s" % [key, same[key]])
@@ -78,6 +74,8 @@ func test_its_numbers_are_the_loader_s() -> bool:
 	check_near(float(Brute.TUNING.get(&"brute/speed", -1.0)), 6.0, "its walk (task 4)")
 	check_near(float(Brute.TUNING.get(&"brute/grab_damage_frac", -1.0)), 0.25, "its grab a quarter of his health (task 4)")
 	check_near(float(Brute.TUNING.get(&"brute/charge_damage", -1.0)), 20.0, "its charge's blow (D-040)")
+	for gone: StringName in [&"brute/piston_range_min", &"brute/piston_range_max"]:
+		check(not Brute.TUNING.has(gone), "task 60.9: no piston of the brute's - no `%s`" % gone)
 	return true
 
 
@@ -146,55 +144,20 @@ func test_the_run_and_its_cooldown_from_the_end() -> bool:
 	return true
 
 
-## §8як.15: between its attacks 1.5 s (loader/rest) - after the piston's rebar.
+## §8як.15: between its attacks 1.5 s (loader/rest) - after «Наскок»'s window.
 func test_a_rest_between_its_attacks() -> bool:
-	_begin(Vector3(0.0, 0.0, -4.0))
+	_begin(Vector3(0.0, 0.0, -4.5))
 	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, &"brute/speed", Tuning.Op.SET, 0.0)
 	var brute := _enemy(BRUTE_SCENE, Vector3.ZERO, _player) as Brute
-	check(await _until(func() -> bool: return brute.state == Brute.State.JAMMED, 1.5), "control: the piston struck")
+	check(await _until(func() -> bool: return brute.state == Brute.State.JAMMED, 2.0), "control: its leap struck")
 	check(await _until(func() -> bool: return brute.state != Brute.State.JAMMED, 1.5), "control: free")
 	var waited := 0.0
-	while brute.state != Brute.State.PISTON and waited < 3.0:
+	while brute.state != Brute.State.LEAP_WINDUP and waited < 3.0:
 		await physics_frames(1)
 		waited += FRAME
-		_player.teleport(Vector3(0.0, 0.0, Enemy.flat(brute.global_position).z - 4.0))
-	check_near(waited, 1.5, "task 60.1: the next piston after 1.5 s", 0.1)
-	return true
-
-
-## Nearer than 2.5 m it turns to him and grabs - as far as the loader's lift reaches.
-func test_at_2_3_m_it_grabs_him() -> bool:
-	_begin(Vector3(2.3, 0.0, 0.0))
-	var brute := _enemy(BRUTE_SCENE, Vector3.ZERO, _player) as Brute
-	check(await _until(func() -> bool: return brute.state == Brute.State.GRAB_WINDUP, 0.3), "task 60.1: at once the grab, not the piston")
-	check(brute.facing.x > 0.95, "turned to him at its side: %s" % brute.facing)
-	check(await _until(func() -> bool: return brute.state == Brute.State.GRAB_HOLD, 1.0), "caught at 2.3 m")
-	return true
-
-
-## Task 60.2: a creep on the piston's strip is untouched; the hero beyond it is hit.
-func test_its_piston_spares_its_own() -> bool:
-	_begin(Vector3(0.0, 0.0, -4.5))
-	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
-	var creep := _enemy(CREEP_SCENE, Vector3(0.4, 0.0, -2.5), null)
-	var hp := _player.health.hp
-	var brute := _enemy(BRUTE_SCENE, Vector3.ZERO, _player) as Brute
-	check(await _until(func() -> bool: return brute.state == Brute.State.JAMMED, 1.5), "control: the piston struck")
-	check(brute.in_piston_strip(creep.global_position), "control: the creep on its strip")
-	check_near(creep.health.hp, creep.health.max_hp, "task 60.2: its own untouched", 0.01)
-	check(_player.health.hp < hp, "control: the hero was hit")
-	return true
-
-
-## brute/friendly_fire 1 brings §7.4 back for the brute.
-func test_with_the_knob_on_its_own_are_hit() -> bool:
-	_begin(Vector3(0.0, 0.0, -4.5))
-	Tuning.add_modifier(SOURCE, &"brute/friendly_fire", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
-	var creep := _enemy(CREEP_SCENE, Vector3(0.3, 0.0, -2.5), null)
-	var brute := _enemy(BRUTE_SCENE, Vector3.ZERO, _player) as Brute
-	check(await _until(func() -> bool: return brute.state == Brute.State.JAMMED, 1.5), "control: the piston struck")
-	check(creep.health.hp < creep.health.max_hp, "brute/friendly_fire 1: its own on the strip hit")
+		_player.teleport(Enemy.flat(brute.global_position) + Vector3(0.0, 0.0, -4.5))
+	check_near(waited, 1.5, "task 60.1: the next attack after 1.5 s", 0.1)
 	return true
 
 

@@ -191,13 +191,15 @@ func test_the_brute_crouches_and_slams_without_elbow_strike() -> bool:
 	return true
 
 
+## Task 60.9: «Наскок» winds up as the piston did (leaning back) and its hand lands
+## as its thrust (forward, bent).
 func test_the_brute_leans_back_thrusts_and_stays_jammed() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, -5.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var look := _look(brute) as BruteLook
-	check(await _wait(func() -> bool: return brute.state == Brute.State.PISTON, 30), "the piston is wound up")
-	await seconds(0.7)
+	check(await _wait(func() -> bool: return brute.state == Brute.State.LEAP_WINDUP, 30), "«Наскок» is wound up")
+	await seconds(0.45)
 	check(look.pose.y < -0.15, "it leans back: %s" % look.pose)
 	check(look.model.position.z > 0.05, "pulled back against its facing")
 	check(await _wait(func() -> bool: return brute.state == Brute.State.JAMMED, 30), "the blow")
@@ -219,12 +221,12 @@ func test_the_brute_hunches_runs_leaning_and_sags_at_the_wall() -> bool:
 	box.size = Vector3(8.0, 3.0, 0.4)
 	shape.shape = box
 	wall.add_child(shape)
-	wall.position = Vector3(0.0, 1.5, -11.0)
+	wall.position = Vector3(0.0, 1.5, -10.0)  # Task 60.1: within its 10 m run.
 	_world.add_child(wall)
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var look := _look(brute) as BruteLook
 	check(await _wait(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 30), "the charge is wound up")
-	await seconds(0.6)
+	await seconds(0.75)  # Task 60.1: past its aim's 0.7 s.
 	check_eq(look.mode, BruteLook.Mode.CHARGE_WINDUP, "the look hunches")
 	check(look.pose.x < 0.85 and look.pose.y > 0.35, "low and leaning in: %s" % look.pose)
 	var first := look.pose.x
@@ -244,6 +246,8 @@ func test_the_brute_hunches_runs_leaning_and_sags_at_the_wall() -> bool:
 ## D-040: its own struck by a charge flash white, longer than a punch's flash.
 func test_a_creep_struck_by_a_charge_flashes_white() -> bool:
 	_begin()
+	# Task 60.2: its own struck only with brute/friendly_fire on.
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/friendly_fire", Tuning.Op.SET, 1.0)
 	var target := _target(Vector3(0.0, 0.0, -10.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var creep := _spawn(CREEP_SCENE, Vector3(0.3, 0.0, -4.0), null) as Creep

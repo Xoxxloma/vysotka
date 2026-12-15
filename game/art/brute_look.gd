@@ -179,13 +179,14 @@ func _mode_of(brute: Brute) -> Mode:
 			return Mode.SLAM_WINDUP
 		Brute.State.RECOVERY:
 			return Mode.SLAM
-		Brute.State.PISTON:
+		Brute.State.PISTON, Brute.State.LEAP_WINDUP:
+			# Task 60.9: «Наскок» winds up as the piston (leaning back, its arm hissing).
 			return Mode.PISTON_WINDUP
 		Brute.State.JAMMED:
 			return Mode.JAMMED
 		Brute.State.CHARGE_WINDUP:
 			return Mode.CHARGE_WINDUP
-		Brute.State.CHARGE:
+		Brute.State.CHARGE, Brute.State.LEAP:
 			return Mode.CHARGE
 	return Mode.MOVE
 
