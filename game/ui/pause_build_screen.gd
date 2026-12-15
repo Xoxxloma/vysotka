@@ -654,7 +654,7 @@ func _show_detail(index: int) -> void:
 	var note := CardChoiceScreen.note_of(card) if item["what"] == &"chamber" or card.get("teacher", false) else ""
 	if bool(card.get("overclocked", false)):
 		# §8яу.6: «перепрошит: …» under it, as on the card it came on.
-		var tag := _words(CardChoiceScreen.typeset(OVERCLOCK.note(card.get("kind", &"") == CardFrame.PASSIVE)), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
+		var tag := _words(CardChoiceScreen.typeset(OVERCLOCK.note()), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
 		tag.name = "Overclock"
 		_detail.add_child(tag)
 	var style := Styles.style_of(item["id"])

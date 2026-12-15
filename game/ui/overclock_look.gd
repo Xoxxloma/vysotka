@@ -26,7 +26,6 @@ const COLOR_DEEP := Palette.GLITCH_DEEP
 ## its words by the chamber's type (the scriptwriter's keys).
 const NOTE_COLOR := Palette.GLITCH_PALE
 const NOTE_SHOT_KEY := &"OVERCLOCK_TAG_SHOT"
-const NOTE_MISFIRE_KEY := &"OVERCLOCK_TAG_MISFIRE"
 ## The toothed ring as a white picture (its shape for the world's static:
 ## STATIC.picture_material), the dial's edge drawn big: the mark over the hero
 ## (ChamberMark); the share of its side the chamber inside it takes.
@@ -117,12 +116,11 @@ static func style_card(button: Button) -> void:
 		button.add_theme_stylebox_override(state, card_box(button.get_theme_stylebox(state), CARD_BORDER_FOCUS if state == &"hover" else CARD_BORDER))
 
 
-## The line under a «перепрошитый» augmentation's card: its shot's psychosis, or
-## a passive one's misfire's; "" while the table has no words for it.
-static func note(passive: bool) -> String:
-	var key := NOTE_MISFIRE_KEY if passive else NOTE_SHOT_KEY
-	var text := Strings.of(key)
-	return "" if text == String(key) else text
+## The line under a «перепрошитый» augmentation's card: its shot's psychosis (task
+## 64.5: a passive one is never overclocked, §8яу.4а); "" while the table has no words.
+static func note() -> String:
+	var text := Strings.of(NOTE_SHOT_KEY)
+	return "" if text == String(NOTE_SHOT_KEY) else text
 
 
 ## A Control that draws the overclock's edge round its own box: a dial chamber's

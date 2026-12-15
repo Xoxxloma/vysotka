@@ -1,10 +1,9 @@
 ## Task 50, part 2 (rules §8яу.6, §8яу.29; the author's names, task 50 «Имена»): the
 ## interface's marks on the game's own screens. A «перепрошитый» (overclocked)
 ## augmentation: its card rimmed with static (task 57; was violet) with the overclock's toothed ring round its
-## frame and «перепрошит: +10 психоза за выстрел» (a passive one's «… за осечку»)
-## under it; its chamber's edge of static on the drum widget, over the hero when it is
-## next (the lead's R-90: an active one, or a passive one whose misfire costs
-## psychosis), on the pause's «Прокачка». An upgrade's rarity: under its name the
+## frame and «перепрошит: +10 психоза за выстрел» under it (task 64.5, §8яу.4а: a
+## passive one is never overclocked - its card shows none of it); its chamber's edge
+## of static on the drum widget, over the hero when it is next, on the pause's «Прокачка». An upgrade's rarity: under its name the
 ## OTK stamps (one, two, three) and the word («отлаженная», «эталонная»; the
 ## ordinary one none); none on a teacher's perk (§8яу.26) or an augmentation. Every
 ## card keeps within itself at 1600 x 900, the longest style's name on it.
@@ -22,7 +21,6 @@ const SOURCE := &"test_ui_wired50"
 ## for the test so it does not wait on the table.
 const WORDS := {
 	&"OVERCLOCK_TAG_SHOT": "перепрошит: +10 психоза за выстрел",
-	&"OVERCLOCK_TAG_MISFIRE": "перепрошит: +10 психоза за осечку",
 	&"RARITY_1": "отлаженная",
 	&"RARITY_2": "эталонная",
 }
@@ -107,10 +105,14 @@ func _augment(id: StringName, overclocked: bool) -> Dictionary:
 
 
 ## §8яу.6: a «перепрошитый» augmentation's card - a rim of static (task 57), the toothed ring
-## round its frame, its price under it (a passive one's for its misfire); a plain
-## one none of it.
+## round its frame, its price under it; a plain one none of it, nor a passive one
+## (§8яу.4а, task 64.5: never overclocked, a card marked so all the same).
 func test_an_overclocked_card_is_static_and_says_its_price() -> bool:
-	for row: Array in [[&"chain", WORDS[&"OVERCLOCK_TAG_SHOT"]], [&"kinetic", WORDS[&"OVERCLOCK_TAG_MISFIRE"]]]:
+	var passive := add_node(CardChoiceScreen.card_view(_augment(&"kinetic", true), 2)) as Button
+	check(passive.find_child("Overclock", true, false) == null, "§8яу.4а a passive card: no price")
+	var passive_frame := passive.find_child("Frame", true, false) as CardFrame
+	check(passive_frame != null and not passive_frame.overclocked, "§8яу.4а a passive card: no ring")
+	for row: Array in [[&"chain", WORDS[&"OVERCLOCK_TAG_SHOT"]]]:
 		var hot := add_node(CardChoiceScreen.card_view(_augment(row[0], true), 0)) as Button
 		var rim := hot.get_theme_stylebox(&"normal") as StyleBoxFlat
 		check(rim != null and rim.border_color == preload("res://art/static_look.gd").KEY and rim.border_width_left >= 2, "%s: the card rimmed with static" % row[0])
@@ -211,9 +213,9 @@ func test_every_card_keeps_its_marks_within_itself() -> bool:
 	return true
 
 
-## §8яу.6 with R-90: a «перепрошитый» chamber's edge on the widget; over the hero
-## when it is next - an active one, and a passive one (its misfire costs
-## psychosis); a plain one none.
+## §8яу.6 with R-90: a «перепрошитый» chamber's edge on the widget and over the hero
+## when it is next; a plain one none, a passive one none (§8яу.4а, task 64.5: asked
+## overclocked, it is installed plain).
 func test_the_widget_and_the_mark_edge_an_overclocked_chamber() -> bool:
 	var drum := _drum([[&"chain", true], [&"kinetic", true], [&"lunge", false]])
 	var widget := DrumWidget.new()
@@ -222,12 +224,12 @@ func test_the_widget_and_the_mark_edge_an_overclocked_chamber() -> bool:
 	add_node(widget)
 	widget.bind(drum)
 	await frames(2)
-	check(widget.is_overclocked(1) and widget.is_overclocked(2), "the widget edges the overclocked chambers")
-	check(not widget.is_overclocked(0) and not widget.is_overclocked(3), "not the plain ones")
+	check(widget.is_overclocked(1), "the widget edges the overclocked chamber")
+	check(not widget.is_overclocked(0) and not widget.is_overclocked(2) and not widget.is_overclocked(3), "not the plain ones, nor the passive one")
 	var active := ChamberMark.of_chamber(drum, 1)
 	check(bool(active["edge"]) and bool(active["overclocked"]) and not active["crossed"], "over the hero: an active one edged")
 	var passive := ChamberMark.of_chamber(drum, 2)
-	check(bool(passive["edge"]) and passive["crossed"], "over the hero: a passive one too - a misfire with psychosis (R-90)")
+	check(not bool(passive["edge"]) and passive["crossed"], "over the hero: a passive one a plain misfire, no edge (§8яу.4а)")
 	check(not bool(ChamberMark.of_chamber(drum, 3)["edge"]), "a plain one: none")
 	var mark := ChamberMark.attach(drum, _hero_of(drum))
 	drum.drum.hammer = 1

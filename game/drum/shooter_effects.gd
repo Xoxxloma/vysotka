@@ -20,13 +20,12 @@
 ##   again at doubler/scale doubler/delay later;
 ## - «Рикошет» (a chamber): a module's blow that killed - the nearest other enemy
 ##   within ricochet/radius struck for ricochet/scale of it, once (its own kill no more).
-## Rules §8яу.3: an overclocked «Дублёр» or «Рикошет» - its scale ×overclock/passive.
+## Rules §8яу.4а (task 64.5): «Дублёр» and «Рикошет» are passive - never overclocked.
 class_name ShooterEffects
 extends Node
 
 const SHOOTER := preload("res://run/cards/shooter.gd")
 const ROULETTE := preload("res://run/decrees/roulette.gd")
-const OVERCLOCK := preload("res://drum/overclock.gd")
 ## The drum widget's «×2» finds it (SpareMark).
 const GROUP := &"shooter_effects"
 const SOURCE_BOLT := &"shooter_bolt"
@@ -265,12 +264,6 @@ func _set_cover(on: bool) -> void:
 		Tuning.add_modifier(SOURCE_COVER, &"player/damage_taken_scale", Tuning.Op.MUL, maxf(Upgrades.powered(&"upgrade/cover"), 0.0))
 
 
-## §8яу.3: passive `id`'s scale ×overclock/passive while the drum holds it overclocked.
-func _boost(id: StringName) -> float:
-	var on := is_instance_valid(_controller) and _controller.drum.is_overclocked(id)
-	return OVERCLOCK.scale(&"overclock/passive", id) if on else 1.0
-
-
 func _holds(id: StringName) -> bool:
 	return is_instance_valid(_controller) and _controller.rewards() and _controller.drum.module_ids().has(id)
 
@@ -292,7 +285,7 @@ func _tick_repeats(delta: float) -> void:
 		_repeats.erase(repeat)
 		if is_instance_valid(_effects):
 			var before := _effects.next_scale
-			_effects.next_scale = maxf(tuned(&"doubler/scale"), 0.0) * _boost(DOUBLER)
+			_effects.next_scale = maxf(tuned(&"doubler/scale"), 0.0)
 			_effects.cast(repeat["id"])
 			Events.module_echoed.emit(repeat["id"])  # Task 47.7b, No. 41.
 			_effects.next_scale = before
@@ -308,7 +301,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	var next := _nearest(enemy)
 	if next != null:
-		_ricochet.call_deferred(_flat(enemy.global_position), next, hit.amount * maxf(tuned(&"ricochet/scale"), 0.0) * _boost(RICOCHET))
+		_ricochet.call_deferred(_flat(enemy.global_position), next, hit.amount * maxf(tuned(&"ricochet/scale"), 0.0))
 		Events.module_echoed.emit(hit.tag)  # Task 47.7b, No. 41.
 
 

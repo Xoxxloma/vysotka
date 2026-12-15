@@ -54,11 +54,12 @@ func _overclocked(drum: Drum) -> Array[int]:
 	return out
 
 
-## The chamber under the hammer, or the first loaded one on its way (overload's rule).
+## The chamber under the hammer, or the first loaded one on its way (overload's rule;
+## task 64.5, §8яу.4а: a firing one, a passive one passed over).
 func _due(drum: Drum) -> int:
 	for step in drum.chamber_count():
 		var chamber := (drum.hammer + step) % drum.chamber_count()
-		if drum.module_at(chamber) != ModuleDb.NONE:
+		if drum.module_at(chamber) != ModuleDb.NONE and not drum.is_passive_chamber(chamber):
 			return chamber
 	return -1
 

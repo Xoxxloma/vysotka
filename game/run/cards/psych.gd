@@ -154,7 +154,8 @@ static func has_source(drum: Drum) -> bool:
 
 ## «Перепрошивка» (§8яу.18, role 3): the module under the hammer overclocked; if it
 ## already is, or the chamber is empty, the nearest plain one on the hammer's way
-## (none overclocked always). The chamber it overclocked, -1 none.
+## (none overclocked always; §8яу.4а, task 64.5: a firing one, never a passive).
+## The chamber it overclocked, -1 none.
 static func overload(drum: Drum) -> int:
 	var chamber := overload_target(drum)
 	if chamber >= 0 and drum.overclock(drum.module_at(chamber)):
@@ -171,7 +172,7 @@ static func overload_target(drum: Drum) -> int:
 	for step in count:
 		var chamber := (drum.hammer + step) % count
 		var id := drum.module_at(chamber)
-		if id == ModuleDb.NONE or ModuleDb.always_overclocked(id) or drum.is_overclocked(id):
+		if id == ModuleDb.NONE or ModuleDb.always_overclocked(id) or ModuleDb.is_passive(id) or drum.is_overclocked(id):
 			continue
 		return chamber
 	return -1

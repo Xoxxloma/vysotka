@@ -27,8 +27,8 @@
 ## chamber under the hammer (strike_shot, game-developer's Strike): a module or a
 ## passive's misfire that spends the charge; the drum turns on and the cooldown
 ## begins. Q (§8яу.12-16, spin_shot): charged, the drum spins and fires a loaded
-## chamber drawn at random. An overclocked chamber's shot or misfire adds
-## `psychosis/overclock_shot` (§8яу.4). In a breakdown the drum is silent
+## chamber drawn at random. An overclocked chamber's shot adds
+## `psychosis/overclock_shot` (§8яу.4; a passive one never overclocked, §8яу.4а). In a breakdown the drum is silent
 ## (§8яу.9, is_silenced). No live enemies: the strike is uncharged, the drum untouched.
 class_name DrumController
 extends Node
@@ -481,14 +481,15 @@ func fire() -> bool:
 
 
 ## A shot of the drum went off (`result` Drum's, its `via` set): §8яу.4 - an
-## overclocked chamber's shot or a passive one's misfire (the hammer went over
-## it) +`psychosis/overclock_shot`; then said and done - Events.drum_fired, the
-## caption, module_cast for a module (casting_overclocked set through it).
+## overclocked chamber's shot +`psychosis/overclock_shot` (§8яу.4а, task 64.5: a
+## misfire never - a passive one is never overclocked); then said and done -
+## Events.drum_fired, the caption, module_cast for a module (casting_overclocked
+## set through it).
 func _resolve_shot(result: Dictionary) -> void:
 	var overclocked := bool(result.get("overclocked", false))
-	if overclocked:
-		add_psychosis(PsychosisLoop.tuned(&"psychosis/overclock_shot"))
 	var outcome: StringName = result["outcome"]
+	if overclocked and outcome == Drum.OUT_MODULE:
+		add_psychosis(PsychosisLoop.tuned(&"psychosis/overclock_shot"))
 	Events.drum_fired.emit(result)
 	Events.caption_requested.emit(shot_caption(result), outcome)
 	Events.drum_changed.emit()

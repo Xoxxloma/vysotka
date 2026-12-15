@@ -274,7 +274,8 @@ func test_the_ratchet_halves_q_s_misfire() -> bool:
 
 ## Rules §8яу.3-4, §8яу.7 (task 50): a plain chamber's shot adds no psychosis; an
 ## overclocked one's +10, its damage ×1.5 and its area ×1.25 («Импульс»: 25 in
-## 5 m -> 37.5 in 6.25 m); an overclocked passive one's misfire +10, a plain one's 0.
+## 5 m -> 37.5 in 6.25 m); a passive one's misfire 0 - it is never overclocked
+## (§8яу.4а, task 64.5).
 func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 	_stage([&"kinetic"])
 	var near := _creep(Vector3(0.0, 0.0, -4.0))
@@ -288,7 +289,8 @@ func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 	_charge()
 	check_eq(_controller.strike_shot()["outcome"], DrumController.STRIKE_MISFIRE, "control: «Кинетик» misfires")
 	check_near(_controller.psychosis_total(), 0.0, "§8яу.4 a plain passive's misfire: none", 0.001)
-	check(_controller.drum.overclock(&"wave") and _controller.drum.overclock(&"kinetic"), "both overclocked now")
+	check(_controller.drum.overclock(&"wave"), "«Импульс» overclocked now")
+	check(not _controller.drum.overclock(&"kinetic"), "§8яу.4а «Кинетик» never (a passive one)")
 	near.health.reset()
 	_charge()
 	_controller.strike_shot()
@@ -298,7 +300,7 @@ func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 	check_eq(_fired.back().get("overclocked", false), true, "§8яу.33 the shot told overclocked")
 	_charge()
 	_controller.strike_shot()
-	check_near(_controller.psychosis_total(), 20.0, "§8яу.4 an overclocked passive's misfire +10", 0.001)
+	check_near(_controller.psychosis_total(), 10.0, "§8яу.4а the passive's misfire after it: none", 0.001)
 	return true
 
 

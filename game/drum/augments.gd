@@ -27,9 +27,8 @@
 ## - «Колючка» (§8яо.3): a blow on the hero from close by - its striker takes
 ##   `thorns/share` 20 % of it back (no projectiles, no beams); three teal thorns
 ##   shoot from the hero through it (task 38.3, drum/thorns_look.gd).
-## Rules §8яу.3 (task 50): an overclocked passive one's number ×overclock/passive
-## (boost(): the wave's damage, the boost, the break's bonus, the plan's, the
-## knock's damage, the heal, the stun, the thorns' share; «Заслон» takes two blows).
+## Rules §8яу.4а (task 64.5, the author): a passive one is never overclocked - its
+## numbers are its own (task 50's ×overclock/passive gone).
 class_name Augments
 extends Node
 
@@ -101,8 +100,6 @@ var _nozzle_left: float = 0.0
 var _break_left: int = 0
 ## §8яу.19: the break's pause before it may arm again, s.
 var _break_wait: float = 0.0
-## §8яу.3: an overclocked «Заслон»'s blows it takes more in this room.
-var _screen_spare: int = 0
 var _five_year_left: float = 0.0
 var _five_year_stacks: int = 0
 ## «Чапаев»: instance id of an enemy in flight -> the ids it has knocked down.
@@ -142,7 +139,6 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	Events.player_hit.connect(_on_hero_hit)
 	Events.player_dashed.connect(_on_dashed)
 	Events.drum_fired.connect(_on_drum_fired)
-	Events.screen_changed.connect(_on_screen_changed)
 	Events.door_taken.connect(_on_door)
 	Events.enemy_died.connect(_on_enemy_died)
 	_thorns_look = THORNS_LOOK.lay(effects if effects != null else self)
@@ -245,13 +241,6 @@ func break_left() -> int:
 	return _break_left
 
 
-## Rules §8яу.3: passive `id`'s number ×overclock/passive while the drum holds it
-## overclocked, 1 otherwise.
-func boost(id: StringName) -> float:
-	var on := is_instance_valid(_controller) and _controller.drum.is_overclocked(id)
-	return OVERCLOCK.scale(&"overclock/passive", id) if on else 1.0
-
-
 func five_year_stacks() -> int:
 	return _five_year_stacks
 
@@ -265,7 +254,6 @@ func _clear() -> void:
 	_nozzle_left = 0.0
 	_break_left = 0
 	_break_wait = 0.0
-	_screen_spare = 0
 	_five_year_left = 0.0
 	_five_year_stacks = 0
 	Tuning.remove_modifiers(NOZZLE_SOURCE)
@@ -281,13 +269,13 @@ func _on_run_started() -> void:
 
 
 ## «Инжектор» (§8яу.19): while the drum holds it, the prick does not stop the hero and
-## raises the floor by aug/vent/floor (overclocked: its cut of the rise ×1.5).
+## raises the floor by aug/vent/floor.
 func _refresh_vent() -> void:
 	Tuning.remove_modifiers(VENT_SOURCE)
 	if not has(VENT):
 		return
 	Tuning.add_modifier(VENT_SOURCE, &"psychosis/ampoule_sec", Tuning.Op.SET, 0.0)
-	var cut := (tune(&"aug/vent/floor") - PsychosisLoop.TUNING[&"psychosis/ampoule_floor"]) * boost(VENT)
+	var cut := tune(&"aug/vent/floor") - PsychosisLoop.TUNING[&"psychosis/ampoule_floor"]
 	Tuning.add_modifier(VENT_SOURCE, &"psychosis/ampoule_floor", Tuning.Op.ADD, cut)
 
 
@@ -295,20 +283,10 @@ func _on_door(_kind: StringName) -> void:
 	_arm_screen()
 
 
-## «Заслон»: armed for the room ahead while the drum holds it; overclocked
-## (§8яу.3: its one blow ×1.5, half up) two blows a room.
+## «Заслон»: armed for the room ahead while the drum holds it, one blow a room.
 func _arm_screen() -> void:
-	_screen_spare = OVERCLOCK.charges(1, SCREEN) - 1 if has(SCREEN) and boost(SCREEN) > 1.0 else 0
 	if is_instance_valid(_player) and _player.has_method(&"set_screen"):
 		_player.call(&"set_screen", has(SCREEN))
-
-
-## §8яу.3: an overclocked «Заслон» took its blow - armed again while it has more this room.
-func _on_screen_changed(ready: bool) -> void:
-	if ready or _screen_spare <= 0 or not has(SCREEN) or not is_instance_valid(_player):
-		return
-	_screen_spare -= 1
-	_player.call_deferred(&"set_screen", true)
 
 
 func _on_dashed() -> void:
@@ -316,12 +294,12 @@ func _on_dashed() -> void:
 		return
 	if has(KINETIC) and is_instance_valid(_effects):
 		var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
-		_effects.wave_at(at, tune(&"aug/kinetic/radius"), tune(&"aug/kinetic/damage") * boost(KINETIC), tune(&"aug/kinetic/push"), KINETIC)
+		_effects.wave_at(at, tune(&"aug/kinetic/radius"), tune(&"aug/kinetic/damage"), tune(&"aug/kinetic/push"), KINETIC)
 		Events.sfx.emit(&"kinetic_wave", Vector3.INF)  # Task 47.7b, No. 33.
 	if has(NOZZLE):
 		# A new dash restarts the time; the boost is put on once.
 		if _nozzle_left <= 0.0:
-			var faster := 1.0 + maxf(tune(&"aug/nozzle/boost"), 0.0) * boost(NOZZLE)
+			var faster := 1.0 + maxf(tune(&"aug/nozzle/boost"), 0.0)
 			Tuning.add_modifier(NOZZLE_SOURCE, &"player/speed", Tuning.Op.MUL, faster)
 			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/interval", Tuning.Op.MUL, 1.0 / faster)
 			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / faster)
@@ -340,7 +318,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 	_break_left = roundi(tune(&"aug/neverov_break/blows"))
 	Tuning.remove_modifiers(BREAK_SOURCE)
 	if _break_left > 0:
-		var bonus := (tune(&"aug/neverov_break/scale") - 1.0) * boost(NEVEROV_BREAK)
+		var bonus := tune(&"aug/neverov_break/scale") - 1.0
 		Tuning.add_modifier(BREAK_SOURCE, FISTS_DAMAGE, Tuning.Op.MUL, 1.0 + bonus)
 		Events.sfx.emit(&"neverov_armed", Vector3.INF)  # Task 47.7b, No. 37.
 
@@ -386,7 +364,7 @@ func _fly() -> void:
 			if gap > flyer.body_radius + other.body_radius + Enemy.THROW_HIT_MARGIN:
 				continue
 			struck[other.get_instance_id()] = true
-			other.hurtbox.take_hit(PlayerDamage.hit(tune(&"aug/chapaev/damage") * boost(CHAPAEV), HitInfo.KIND_THROW, _player, direction, tune(&"aug/chapaev/push"), CHAPAEV))
+			other.hurtbox.take_hit(PlayerDamage.hit(tune(&"aug/chapaev/damage"), HitInfo.KIND_THROW, _player, direction, tune(&"aug/chapaev/push"), CHAPAEV))
 			Events.sfx.emit(&"chapaev_hit", other.global_position)  # Task 47.7b, No. 35.
 			if not other.stops_thrown() and not other.health.is_dead():
 				other.stun(tune(&"aug/chapaev/down"))
@@ -396,7 +374,7 @@ func _fly() -> void:
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	# «Обратная связь» (§8яу.19): a phantom the hero killed - its psychosis.
 	if has(WHISPER) and hit != null and hit.source == _player and is_instance_valid(enemy) and Phantom.is_phantom(enemy):
-		_controller.add_psychosis(tune(&"aug/whisper/psychosis") * boost(WHISPER))
+		_controller.add_psychosis(tune(&"aug/whisper/psychosis"))
 	if not has(UTILIZER) or not is_instance_valid(_player) or hit == null:
 		return
 	if hit.tag != Enemy.SHAFT_TAG and not EnvTarget.is_env_tag(hit.tag):
@@ -405,7 +383,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	var health := _player.get_node_or_null(^"Health") as Health
 	if health != null:
-		health.heal(tune(&"aug/utilizer/heal") * boost(UTILIZER))
+		health.heal(tune(&"aug/utilizer/heal"))
 		Events.sfx.emit(&"hero_heal", Vector3.INF)  # Task 47.7b, No. 36.
 
 
@@ -423,7 +401,7 @@ func _on_dodged(hit: HitInfo) -> void:
 	var gap := Vector2(striker.global_position.x - _player.global_position.x, striker.global_position.z - _player.global_position.z).length()
 	if gap > striker.body_radius + COUNTER_REACH:
 		return
-	striker.stun(tune(&"aug/counter/stun") * boost(COUNTER))
+	striker.stun(tune(&"aug/counter/stun"))
 	Events.sfx.emit(&"counter_stun", Vector3.INF)  # Task 47.7b, No. 38.
 
 
@@ -441,7 +419,7 @@ func _on_hero_hit(hit: HitInfo) -> void:
 	var gap := Vector2(striker.global_position.x - _player.global_position.x, striker.global_position.z - _player.global_position.z)
 	if gap.length() > striker.body_radius + COUNTER_REACH:
 		return
-	var back := hit.amount * tune(&"thorns/share") * boost(THORNS)
+	var back := hit.amount * tune(&"thorns/share")
 	if back > 0.0:
 		# Where it stood and its size: a blow back that kills may take it.
 		var at := striker.global_position
@@ -476,4 +454,4 @@ func _on_module_cast(_id: StringName) -> void:
 	Events.sfx.emit(&"five_year_stack", Vector3.INF)  # Task 47.7b, No. 39.
 	_five_year_left = tune(&"aug/five_year/sec")
 	Tuning.remove_modifiers(FIVE_YEAR_SOURCE)
-	Tuning.add_modifier(FIVE_YEAR_SOURCE, FISTS_DAMAGE, Tuning.Op.MUL, 1.0 + tune(&"aug/five_year/bonus") * boost(FIVE_YEAR) * _five_year_stacks)
+	Tuning.add_modifier(FIVE_YEAR_SOURCE, FISTS_DAMAGE, Tuning.Op.MUL, 1.0 + tune(&"aug/five_year/bonus") * _five_year_stacks)

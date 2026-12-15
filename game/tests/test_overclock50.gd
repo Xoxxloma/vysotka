@@ -4,7 +4,7 @@
 ## «Синтез» overclocked always, a trophy never); the chance a card comes so by
 ## the tier and the risk; an overclocked chamber's numbers (damage ×1.5, area
 ## ×1.25 - its targets to the nearest whole, one more at least - a chamber with
-## no damage its time or charges ×1.5, a passive one its number ×1.5); the
+## no damage its time or charges ×1.5; a passive one never, §8яу.4а, task 64.5); the
 ## teacher's lessons on it. The loop's rig as Stage.add_drum lays it.
 extends TestCase
 
@@ -75,11 +75,12 @@ func _cast(id: StringName, hot: bool) -> void:
 
 func test_the_numbers_of_the_rules() -> bool:
 	var rules := {
-		&"overclock/damage": 1.5, &"overclock/area": 1.25, &"overclock/duration": 1.5, &"overclock/passive": 1.5,
+		&"overclock/damage": 1.5, &"overclock/area": 1.25, &"overclock/duration": 1.5,
 		&"aug/overclock_t1": 0.2, &"aug/overclock_t2": 0.35, &"aug/overclock_risk": 0.15,
 	}
 	for key: StringName in rules:
 		check_near(OVERCLOCK.TUNING[key], rules[key], "§8яу.3, §8яу.5 `%s`" % key, 0.0001)
+	check(not OVERCLOCK.TUNING.has(&"overclock/passive"), "§8яу.4а (task 64.5): no overclock/passive - a passive one is never overclocked")
 	check_eq(OVERCLOCK.targets(5, &"chain"), 6, "§8яу.3 «Разрядник» 5 -> 6")
 	check_eq(OVERCLOCK.targets(4, &"chain"), 5, "4 -> 5 (×1.25)")
 	check_eq(OVERCLOCK.targets(1, &"chain"), 2, "one more at least")
@@ -109,12 +110,18 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	check_eq(drum.take_trophy(&"coupling"), 1, "control: a trophy in its slot")
 	check(not drum.overclock(&"coupling") and not drum.is_overclocked(&"coupling"), "§8яу.5 a trophy never")
 	drum.install(5, &"kinetic", true)
+	check(not drum.is_overclocked_chamber(5), "§8яу.4а (task 64.5): a passive one installed plain whatever was asked")
+	check(not drum.overclock(&"kinetic"), "§8яу.4а nor overclocked after")
 	check_eq(drum.exchange(2, &"lunge"), &"chain", "control: the exchange gave «Разрядник» up")
 	check(not drum.is_overclocked_chamber(2) and not drum.is_overclocked(&"chain"), "the one in its place plain, the flag gone")
 	var rng := RandomNumberGenerator.new()
 	drum.hammer = 5
 	var shot := drum.fire_chamber(false, rng, 0.0, true)
-	check_eq([shot["outcome"], shot["overclocked"]], [Drum.OUT_MISFIRE, true], "§8яу.4 a shot tells it overclocked (a passive's misfire)")
+	check_eq([shot["outcome"], shot["overclocked"]], [Drum.OUT_MISFIRE, false], "§8яу.4а a passive's misfire never overclocked")
+	drum.install(4, &"arson", true)
+	drum.hammer = 4
+	shot = drum.fire_chamber(false, rng, 0.0, true)
+	check_eq([shot["outcome"], shot["overclocked"]], [Drum.OUT_MODULE, true], "§8яу.4 a shot tells it overclocked")
 	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
 	check(drum.module_ids().all(func(id: StringName) -> bool: return not drum.is_overclocked(id)), "a new run: none overclocked")
 	return true
@@ -125,7 +132,7 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 func test_the_cards_drawn_overclocked_by_the_chance() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5005
-	var cards: Array[StringName] = [&"chain", &"kinetic", &"stun"]
+	var cards: Array[StringName] = [&"chain", &"lunge", &"stun"]
 	var hot := 0
 	for i in 4000:
 		hot += OVERCLOCK.roll(cards, 0.2, rng).size()
@@ -135,6 +142,16 @@ func test_the_cards_drawn_overclocked_by_the_chance() -> bool:
 	for i in 500:
 		any += OVERCLOCK.roll(never, 1.0, rng).size()
 	check_eq(any, 0, "§8яу.3 «Синтез» and «Белый шум» (overclocked always) never")
+	# §8яу.4а (task 64.5): a passive card never, its roll made all the same (the seed's cards kept).
+	var passives: Array[StringName] = ModuleDb.passive_ids()
+	var with_roll := RandomNumberGenerator.new()
+	with_roll.seed = 64
+	check(OVERCLOCK.roll(passives, 1.0, with_roll).is_empty(), "§8яу.4а a passive card never overclocked: %s" % [passives])
+	var plain := RandomNumberGenerator.new()
+	plain.seed = 64
+	for id in passives:
+		plain.randf()
+	check_eq(with_roll.randf(), plain.randf(), "§8яу.4а a roll a card still: the draw after it the same")
 	var drum := Drum.new()
 	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
 	var a := RandomNumberGenerator.new()
@@ -146,7 +163,8 @@ func test_the_cards_drawn_overclocked_by_the_chance() -> bool:
 	check(none.is_empty(), "at 0 none overclocked")
 	var all: Array[StringName] = []
 	var offer := Augments.draw_offer(drum, a, 3, [], &"", 1, 1.0, all)
-	check_eq(all.size(), offer.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id)).size(), "at 1 every card overclocked: %s / %s" % [all, offer])
+	check_eq(all.size(), offer.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id) and not ModuleDb.is_passive(id)).size(), "at 1 every firing card overclocked: %s / %s" % [all, offer])
+	check(all.all(func(id: StringName) -> bool: return not ModuleDb.is_passive(id)), "§8яу.4а no passive card among them: %s" % [all])
 	return true
 
 
@@ -204,34 +222,30 @@ func test_an_overclocked_stun() -> bool:
 	return true
 
 
-## §8яу.3: a passive one overclocked - its number ×1.5: «Пятилетка» +15 % a shot,
-## «Кинетик» 15, «Заслон» two blows a room.
-func test_overclocked_passives() -> bool:
+## §8яу.4а (task 64.5, the author; was §8яу.3's ×1.5): a passive one is never
+## overclocked - asked to, it stays plain and its numbers its own: «Пятилетка» +10 %
+## a shot, «Кинетик» 10, «Заслон» one blow a room.
+func test_passives_stay_plain() -> bool:
 	_stage([&"five_year", &"kinetic", &"screen"])
 	var scale := Tuning.f(Augments.FISTS_DAMAGE, 1.0)
+	for id: StringName in [&"five_year", &"kinetic", &"screen"]:
+		check(not _controller.drum.overclock(id) and not _controller.drum.is_overclocked(id), "§8яу.4а «%s» not overclocked" % id)
 	_controller.module_cast.emit(&"wave")
-	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale * 1.1, "control: plain +10 %", 0.0001)
-	_augments.advance(5.0)
-	_controller.drum.overclock(&"five_year")
-	_controller.module_cast.emit(&"wave")
-	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale * 1.15, "§8яу.3 overclocked +15 %", 0.0001)
+	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale * 1.1, "«Пятилетка» +10 %", 0.0001)
 	var near := _creep(Vector3(1.5, 0.0, 0.0))
 	await physics_frames(2)
-	_controller.drum.overclock(&"kinetic")
 	Events.player_dashed.emit()
-	check_near(near.health.max_hp - near.health.hp, 15.0, "§8яу.3 «Кинетик» 10 ×1.5", 0.01)
-	_controller.drum.overclock(&"screen")
+	check_near(near.health.max_hp - near.health.hp, 10.0, "«Кинетик» 10", 0.01)
 	Events.door_taken.emit(&"next")
 	var health := _player.get_node(^"Health") as Health
 	var hp := health.hp
 	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))
 	await physics_frames(2)
-	check(_player.has_screen(), "§8яу.3 «Заслон» overclocked: armed again after its first blow")
+	check_near(health.hp, hp, "«Заслон» takes the room's first blow")
 	await seconds(0.7)
+	check(not _player.has_screen(), "one a room, not armed again")
 	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))
-	check_near(health.hp, hp, "the second blow taken whole too")
-	await physics_frames(2)
-	check(not _player.has_screen(), "two a room, no more")
+	check(health.hp < hp, "the second blow lands")
 	return true
 
 

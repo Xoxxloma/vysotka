@@ -17,7 +17,8 @@
 ##
 ## Task 50: a «перепрошитый» augmentation's card ("overclocked": true, §8яу.6) is
 ## rimmed with static, its frame wears the overclock's toothed ring and a cold white
-## line says its price («перепрошит: +10 психоза за выстрел» / «… за осечку»); an
+## line says its price («перепрошит: +10 психоза за выстрел»; task 64.5: a passive
+## card is never overclocked, §8яу.4а); an
 ## upgrade's rarity ("rarity" 0/1/2, §8яу.29; 0 while none is given, NONE -1 for a
 ## card without one) is a row under its name - the OTK stamps (one, two, three) and
 ## the tier's word («отлаженная», «эталонная»; the ordinary none). A teacher's
@@ -488,8 +489,8 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	if card.get("note_overclock", false):
 		_fit_lines(note, CARD_SIZE.x - 40.0, 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - NOTE_SHRINK)
 	column.add_child(note)
-	if bool(card.get("overclocked", false)) and (kind == CardFrame.ACTIVE or kind == CardFrame.PASSIVE):
-		_overclocked(button, column, kind == CardFrame.PASSIVE)
+	if bool(card.get("overclocked", false)) and kind == CardFrame.ACTIVE:
+		_overclocked(button, column)
 	# Rules §8ц.8 (task 21): the house's guard against the card's module - grey.
 	var guard := str(card.get("guard", ""))
 	if not guard.is_empty():
@@ -504,12 +505,12 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 
 ## §8яу.6: a «перепрошитый» augmentation's card - rimmed with static (task 57;
 ## was violet), its frame's toothed ring, its price's line in cold white.
-static func _overclocked(button: Button, column: VBoxContainer, passive: bool) -> void:
+static func _overclocked(button: Button, column: VBoxContainer) -> void:
 	OVERCLOCK.style_card(button)
 	var frame := button.find_child("Frame", true, false) as CardFrame
 	if frame != null:
 		frame.overclocked = true
-	var text := OVERCLOCK.note(passive)
+	var text := OVERCLOCK.note()
 	var tag := UiStyle.label(typeset(text), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
 	tag.name = "Overclock"
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

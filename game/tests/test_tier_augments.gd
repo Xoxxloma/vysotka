@@ -204,8 +204,10 @@ func test_an_elite_s_cards_overclocked_by_the_chance() -> bool:
 	await _open()
 	var ids: Array[StringName] = _director.offered_augments()
 	var hot: Array[StringName] = _director.offered_overclocked()
-	var drawn := ids.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id))
-	check_eq(hot.size(), drawn.size(), "§8яу.5 at chance 1 every card overclocked: %s / %s" % [hot, ids])
+	# Task 64.5 (§8яу.4а): a passive card never - every firing one.
+	var drawn := ids.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id) and not ModuleDb.is_passive(id))
+	check_eq(hot.size(), drawn.size(), "§8яу.5 at chance 1 every firing card overclocked: %s / %s" % [hot, ids])
+	check(hot.all(func(id: StringName) -> bool: return not ModuleDb.is_passive(id)), "§8яу.4а no passive card overclocked: %s" % [hot])
 	if not hot.is_empty():
 		check(_director.take_augment(hot[0], 1), "control: taken into chamber 2")
 		check(_drum.drum.is_overclocked(hot[0]), "§8яу.2 it is there overclocked")

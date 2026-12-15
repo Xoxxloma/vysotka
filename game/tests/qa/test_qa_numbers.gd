@@ -18,13 +18,14 @@ const RULES_22: Dictionary[StringName, float] = {
 ## reload (15) and the Three-Faced's 2700 (11) are read where their classes keep them (they register
 ## only with their card and her fight).
 const RULES_50: Dictionary[StringName, float] = {
-	&"overclock/damage": 1.5, &"overclock/area": 1.25, &"overclock/duration": 1.5, &"overclock/passive": 1.5,
+	&"overclock/damage": 1.5, &"overclock/area": 1.25, &"overclock/duration": 1.5,
 	&"aug/overclock_t1": 0.2, &"aug/overclock_t2": 0.35, &"aug/overclock_risk": 0.15,
 	&"psychosis/overclock_shot": 10.0, &"psychosis/floor_max": 60.0, &"psychosis/break_silent": 1.0,
 	&"scrap/psychosis_40": 1.25, &"scrap/psychosis_70": 1.5, &"drum/q_misfire_cost": 0.5,
 }
 ## §8яу.1, 7, 14-15: the knobs the rules take out - none of them in the running game.
 const GONE_50: Array[StringName] = [
+	&"overclock/passive",
 	&"drum/cursed_unseal", &"drum/unseal_bought", &"drum/cursed_power", &"mod/cursed_damage", &"mod/cursed_radius",
 	&"glitch/blind_alpha", &"glitch/blind_sec", &"psychosis/per_glitch", &"psychosis/black_recharge_low",
 	&"psychosis/black_recharge_high", &"decree/roulette_cursed_weight", &"psychosis/shot", &"psychosis/shot_handmade",

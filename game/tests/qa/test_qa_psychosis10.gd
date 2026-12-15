@@ -1,8 +1,8 @@
 ## Acceptance, rules 8c.11-12 and 8c.17 (task 10, D-045; e4492c4, 3ab9ddb, df8b51d
 ## R-51, c52b3f3, 699355e): psychosis in the drum's loop. §8яу (task 50): no cursed chamber
 ## (8c.11's blast, its +12 and its blindness gone, the seal and drum/unseal_bought too) -
-## psychosis by choice: an overclocked shot +10, an overclocked passive's misfire +10, a
-## plain shot or misfire 0 (§8яу.4, 7); the module bought before the climb never overclocked
+## psychosis by choice: an overclocked shot +10, a plain shot or a misfire 0 (§8яу.4, 7; task
+## 64.5, §8яу.4а: a passive one is never overclocked, its misfire never costs psychosis); the module bought before the climb never overclocked
 ## (§8яу.5).
 ## 12: phantoms by psychosis as a wave comes - none below 40, 1-2 at 40-69, 3-4 at
 ##     70+ (at most one a shooter, half the waves), during a breakdown as at 70+; a
@@ -181,8 +181,9 @@ func _out_of_frame() -> Vector3:
 
 
 ## §8яу.4, 7 (task 50): the charged strike's shots - a plain active one (the wave) 0, an overclocked
-## active one («Разрядник») +10, a plain passive's misfire («Кинетик») 0, an overclocked passive's
-## misfire («Пятилетка») +10; Q's shot of an overclocked one +10 too; the fists 0.
+## active one («Разрядник») +10, a plain passive's misfire («Кинетик») 0; «Пятилетка» installed
+## «overclocked» stays plain, its misfire 0 (§8яу.4а, task 64.5); Q's shot of an overclocked one +10
+## too; the fists 0.
 func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 	await _setup(10501)
 	var bag := await _enemy(&"creep", _centre + Vector3.RIGHT * 1.5)
@@ -190,9 +191,9 @@ func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 	drum.install(2, &"kinetic")
 	drum.install(3, &"five_year", true)
 	await physics_frames(2)
-	check(drum.drum.is_overclocked_chamber(1) and drum.drum.is_overclocked_chamber(3) and not drum.drum.is_overclocked_chamber(2), "control: «Разрядник» and «Пятилетка» overclocked, «Кинетик» plain")
+	check(drum.drum.is_overclocked_chamber(1) and not drum.drum.is_overclocked_chamber(3) and not drum.drum.is_overclocked_chamber(2), "control: «Разрядник» overclocked; «Кинетик» plain, «Пятилетка» too (§8яу.4а)")
 	check_near(Tuning.default_of(&"psychosis/overclock_shot"), 10.0, "§8яу.4 psychosis/overclock_shot 10", 0.0001)
-	for row: Array in [[0, 0.0, "the wave, plain"], [1, 10.0, "«Разрядник» overclocked"], [2, 0.0, "«Кинетик»'s misfire, plain"], [3, 10.0, "«Пятилетка»'s misfire, overclocked"]]:
+	for row: Array in [[0, 0.0, "the wave, plain"], [1, 10.0, "«Разрядник» overclocked"], [2, 0.0, "«Кинетик»'s misfire, plain"], [3, 0.0, "«Пятилетка»'s misfire (asked overclocked, a passive one never is)"]]:
 		check(await _to_chamber(int(row[0])), "control: chamber %d under the hammer" % (int(row[0]) + 1))
 		bag.global_position = _centre + Vector3.RIGHT * 1.5
 		bag.clear_knockback()
@@ -579,8 +580,9 @@ func test_the_record_of_the_loop() -> bool:
 		await _ready_drum()
 		await tap(&"grab")
 		await game_seconds(1.4)
-	# The wave alone and an overclocked «Кинетик»: Q draws one of the two - pressed till it drew «Кинетик».
-	drum.install(1, &"kinetic", true)
+	# The wave and an overclocked «Оглушение» (task 64.5: a firing one - a passive one is never
+	# overclocked): Q draws one of the two - pressed till it drew «Оглушение».
+	drum.install(1, &"stun", true)
 	await physics_frames(2)
 	var hot_by_q := 0
 	var plain_by_q := 0
@@ -594,7 +596,7 @@ func test_the_record_of_the_loop() -> bool:
 				hot_by_q += 1
 				break
 			plain_by_q += 1
-	check_eq(hot_by_q, 1, "control: Q drew the overclocked «Кинетик» (%d plain draws before)" % plain_by_q)
+	check_eq(hot_by_q, 1, "control: Q drew the overclocked «Оглушение» (%d plain draws before)" % plain_by_q)
 	drum.call(&"set_psychosis_total", 100.0)
 	await game_seconds(6.0)
 	var phantom: Enemy = null
@@ -613,9 +615,10 @@ func test_the_record_of_the_loop() -> bool:
 	var rooms: Array = log.snapshot().get("rooms", [])
 	var room: Dictionary = rooms[-1] if not rooms.is_empty() else {}
 	check_eq(int(room.get("swings_hit", -1)), 3, "§8c.17 swings that hit: 3 (the miss not, the strikes not)")
-	# The waves of the strikes and the waves Q drew (a misfire of «Кинетик» is no loop shot).
-	check_eq(int(room.get("loop_shots", -1)), 2 + plain_by_q, "§8c.17, §8яу.33 the loop's shots: the strikes' two and Q's waves (%d)" % plain_by_q)
-	check_eq(int(room.get("overclocked_shots", -1)), 1, "§8яу.33 the overclocked ones: «Кинетик»'s misfire by Q")
+	# The waves of the strikes, the waves Q drew and its «Оглушение» (task 64.5: it was an overclocked
+	# «Кинетик»'s misfire, no loop shot - a passive one is never overclocked now).
+	check_eq(int(room.get("loop_shots", -1)), 2 + plain_by_q + hot_by_q, "§8c.17, §8яу.33 the loop's shots: the strikes' two, Q's waves (%d) and its «Оглушение»" % plain_by_q)
+	check_eq(int(room.get("overclocked_shots", -1)), 1, "§8яу.33 the overclocked ones: «Оглушение»'s shot by Q")
 	check_eq(int(room.get("breakdowns", -1)), 1, "§8c.17 breakdowns: 1")
 	check_eq(int(room.get("breakdown_shots", -1)), 0, "§8яу.33 shots in a breakdown: 0 (break_silent 1)")
 	check(room.has("psychosis_over_floor_avg"), "§8яу.33 the room's psychosis over the floor (its mean)")

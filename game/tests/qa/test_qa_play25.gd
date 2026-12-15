@@ -402,7 +402,8 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 
 
 ## §8яу.6 with the lead's R-90 (task 50): the mark over him of an overclocked chamber wears the overclock's
-## violet edge - an active one's («Стриж») and a passive one's («Кинетик»); a plain one's none.
+## violet edge - an active one's («Стриж»); a plain one's none, a passive one's («Кинетик») none -
+## task 64.5 (§8яу.4а, the author): a passive one is never overclocked.
 func test_an_overclocked_chamber_s_mark_wears_its_edge() -> bool:
 	await _setup(25104)
 	var _bag := await _a_creep(_centre + Vector3(1.6, 0.0, 0.0))
@@ -410,9 +411,11 @@ func test_an_overclocked_chamber_s_mark_wears_its_edge() -> bool:
 	for row: Array in [[1, &"lunge"], [2, &"kinetic"]]:
 		drum.install(int(row[0]), row[1])
 	await physics_frames(2)
-	for row: Array in [[0, &"wave", false], [1, &"lunge", true], [2, &"kinetic", true]]:
+	for row: Array in [[0, &"wave", false], [1, &"lunge", true], [2, &"kinetic", false]]:
 		if bool(row[2]):
 			check(drum.drum.overclock(row[1]), "control: %s overclocked" % row[1])
+		elif row[1] == &"kinetic":
+			check(not drum.drum.overclock(row[1]), "§8яу.4а a passive one is never overclocked")
 		drum.drum.hammer = int(row[0])
 		await _charge()
 		var shown := _mark()

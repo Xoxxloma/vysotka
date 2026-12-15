@@ -1,7 +1,7 @@
 ## Rules §8яа.1-6 with §8яа.8а (task 22, D-073; the lead's §8яа.5): psychosis
 ## with a floor. No base of the modules; §8яу.4, §8яу.7 (task 50): a plain shot
-## nothing (the handmade one's too), an overclocked one +10 («Синтез» always), an
-## overclocked passive's misfire +10, a plain one's 0; §8яу.8 the floor never over
+## nothing (the handmade one's too), an overclocked one +10 («Синтез» always), a
+## passive's misfire 0 (never overclocked, §8яу.4а, task 64.5); §8яу.8 the floor never over
 ## 50 by a breakdown or an ampoule; a phantom killed nothing (task 44: phantom_kill 0; the
 ## knob's -3 never under the floor); any rest
 ## and the stairs to the floor; the breakdown over - to the floor, the floor +10;
@@ -97,16 +97,16 @@ func test_no_base_and_only_overclocked_shots_grow_it() -> bool:
 	return true
 
 
-func test_a_passive_s_misfire_only_overclocked() -> bool:
+func test_a_passive_s_misfire_never_costs_psychosis() -> bool:
 	_stage()
 	var before := _total()
 	var out := _shoot(&"kinetic")
 	check_eq(out["outcome"], DrumController.STRIKE_MISFIRE, "control: a passive misfire")
 	check_near(_total(), before, "§8яу.4 a plain passive's misfire: 0", 0.001)
-	_controller.drum.overclock(&"kinetic")
+	check(not _controller.drum.overclock(&"kinetic"), "§8яу.4а (task 64.5) a passive one is never overclocked")
 	out = _shoot_at(1)
-	check_eq(out["outcome"], DrumController.STRIKE_MISFIRE, "control: the overclocked one misfires too")
-	check_near(_total() - before, 10.0, "§8яу.4 an overclocked passive's misfire +10", 0.001)
+	check_eq(out["outcome"], DrumController.STRIKE_MISFIRE, "control: it misfires again")
+	check_near(_total(), before, "§8яу.4а its misfire: 0 still", 0.001)
 	return true
 
 

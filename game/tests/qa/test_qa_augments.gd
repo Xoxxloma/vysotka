@@ -410,7 +410,9 @@ func test_a_choice_of_augmentations() -> bool:
 		[[&"lunge", &"kinetic"], [&"lunge"], 0.0, true],
 		[[&"lunge", &"heartburst"], [], 0.0, true],
 		[[&"lunge", &"stun", &"chain", &"arson", &"casing"], [], 0.2, true],
-		[[&"lunge", &"stun", &"chain", &"kinetic", &"nozzle"], [&"kinetic"], 0.0, true],
+		# Task 64.5 (§8яу.4а): a passive one is never overclocked - the overclocked one here a firing one.
+		[[&"lunge", &"stun", &"chain", &"kinetic", &"nozzle"], [&"stun"], 0.0, true],
+		[[&"lunge", &"kinetic"], [&"kinetic"], 0.0, false],
 	]
 	for row: Array in cases:
 		var held: Drum = Drum.new()

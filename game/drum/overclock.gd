@@ -8,12 +8,12 @@
 ##   its targets ×1.25 to the nearest whole, at least one more (targets());
 ## - overclock/duration: a chamber with no damage («Панцирь», «Манекен»,
 ##   «Четвёртое измерение») - its time or its charges ×1.5 (charges half up);
-## - overclock/passive: a passive one's number ×1.5 (Augments, ShooterEffects);
 ## - the chance a card of an augment's choice is drawn overclocked: by the tier
 ##   (aug/overclock_t1, aug/overclock_t2), more in a risky room (aug/overclock_risk:
 ##   the flats' extra elite, a decree's room); roll().
 ## «Синтез Корчатова» (ModuleDb.ALWAYS_OVERCLOCKED) is overclocked always: its
-## numbers its own, none of these scales, never drawn overclocked. The +10
+## numbers its own, none of these scales, never drawn overclocked. Task 64.5 (§8яу.4а,
+## the author): a passive one is never overclocked - only a firing chamber is. The +10
 ## psychosis of an overclocked shot is psychosis/overclock_shot (PsychosisLoop,
 ## DrumController). No class_name: preload("res://drum/overclock.gd").
 extends RefCounted
@@ -22,7 +22,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"overclock/damage": 1.5,
 	&"overclock/area": 1.25,
 	&"overclock/duration": 1.5,
-	&"overclock/passive": 1.5,
 	&"aug/overclock_t1": 0.2,
 	&"aug/overclock_t2": 0.35,
 	&"aug/overclock_risk": 0.15,
@@ -81,12 +80,13 @@ static func chance(tier: int, risky: bool) -> float:
 
 ## §8яу.5: the cards of `ids` drawn overclocked, each with `chance` (one roll a
 ## card, in order); one overclocked always never (a boss's trophy is no card of
-## these: §8яф.2, its slot is no chamber).
+## these: §8яф.2, its slot is no chamber); §8яу.4а (task 64.5) a passive one never -
+## its roll made all the same, so a seed draws the same cards.
 static func roll(ids: Array[StringName], chance_now: float, rng: RandomNumberGenerator) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id in ids:
 		var roll_now := rng.randf()
-		if ModuleDb.always_overclocked(id):
+		if ModuleDb.always_overclocked(id) or ModuleDb.is_passive(id):
 			continue
 		if roll_now < chance_now:
 			out.append(id)

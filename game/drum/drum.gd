@@ -192,9 +192,10 @@ func is_overclocked_chamber(chamber: int) -> bool:
 
 
 ## Rules §8яу.2: augment `id` of the drum overclocked from now (a trophy never,
-## §8яу.5: no chamber holds one). False when the drum lacks it or it is overclocked already.
+## §8яу.5: no chamber holds one; §8яу.4а, task 64.5: a passive one never). False when
+## the drum lacks it, it is passive or overclocked already.
 func overclock(id: StringName) -> bool:
-	if is_overclocked(id) or not module_ids().has(id):
+	if is_overclocked(id) or not module_ids().has(id) or ModuleDb.is_passive(id):
 		return false
 	_overclocked.append(id)
 	return true

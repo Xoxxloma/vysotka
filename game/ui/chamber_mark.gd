@@ -5,7 +5,7 @@
 ## «Разрядник», «Панцирь», «Таран-привод» and every other active one (§8яу.1: no
 ## cursed chamber; an overclocked one says so - `overclocked`). Dim while the drum
 ## recharges, bright once charged. §8яу.6 with the lead's R-90: a «перепрошитый»
-## chamber next - active, or a passive one whose misfire costs psychosis - wears
+## chamber next (an active one: a passive one is never overclocked, §8яу.4а) wears
 ## the overclock's toothed edge round its mark - static in a white contour, a dark
 ## rim outside (task 57; was violet) - (`edge`; none in a fixer's
 ## field: no psychosis there). A passive or an empty chamber next (a misfire
