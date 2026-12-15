@@ -62,6 +62,8 @@ const METALLIC := 0.6
 const ROUGHNESS := 0.45
 const RIM := Color(0.62, 0.64, 0.66)
 const STEEL_META := &"armor_steel"
+## Task 64.12: a plate's own size on the bones (the meta of each plate).
+const SIZE_META := &"armor_size"
 const RIM_POWER := 3.0
 const RIM_CODE := """
 shader_type spatial;
@@ -515,6 +517,7 @@ func _process(delta: float) -> void:
 			_to_capsule()
 	if _intact:
 		_keep_steel()
+		_keep_size()
 	_tick_flying(delta)
 	if _flash_left > 0.0:
 		_flash_left = maxf(_flash_left - delta, 0.0)
@@ -608,6 +611,17 @@ static func _steel(mesh: MeshInstance3D) -> void:
 	mesh.set_meta(STEEL_META, kept)
 
 
+## Task 64.12 (the author on build task-60: «броня у погрузчика сломалась и превратилась
+## в длинные ломаные линии»): a plate keeps its own size on its bone - the bone's scale
+## of the pose (the loader's left forearm carries ×5.5 of it) never stretches it; its
+## turn and place the bone's.
+func _keep_size() -> void:
+	for plate in plates():
+		if plate.has_meta(SIZE_META) and plate.is_inside_tree():
+			var at := plate.global_transform
+			plate.global_transform = Transform3D(at.basis.orthonormalized().scaled(Vector3.ONE * float(plate.get_meta(SIZE_META))), at.origin)
+
+
 ## The toon switch (F-key) dresses every mesh under the model, the plates on
 ## its bones too: they keep their steel (as the phantom's rims keep theirs).
 func _keep_steel() -> void:
@@ -681,6 +695,7 @@ func _to_bones() -> void:
 		var plate := _plates[i]
 		plate.reparent(place, false)
 		plate.global_transform = Transform3D(basis.scaled(Vector3.ONE * size), at + forward * float(entry["forward"]) * size + Vector3.UP * float(entry["up"]) * size + out * float(entry["out"]) * size)
+		plate.set_meta(SIZE_META, size)
 		plate.visible = true
 		# On the characters' layer and culled as the body (the spot painted them,
 		# the floor's fill lit them; test_character_visual).
@@ -726,12 +741,15 @@ func _fly_off() -> void:
 	var centre := _brute.global_position if is_instance_valid(_brute) else global_position
 	for plate in plates():
 		var at := plate.global_transform
+		# Task 64.12: its own size, not its bone's pose's (stretched it flew as long strips).
+		var size: float = plate.get_meta(SIZE_META, at.basis.get_scale().x)
+		at = Transform3D(at.basis.orthonormalized().scaled(Vector3.ONE * size), at.origin)
 		plate.reparent(root, false)
 		plate.global_transform = at
 		plate.visible = true
 		var out := Enemy.flat(at.origin - centre)
 		out = out.normalized() if out.length_squared() > 0.0001 else Vector3.FORWARD
-		_flying.append({"plate": plate, "velocity": out * FLY_SPEED + Vector3.UP * FLY_UP, "age": 0.0, "scale": at.basis.get_scale().x})
+		_flying.append({"plate": plate, "velocity": out * FLY_SPEED + Vector3.UP * FLY_UP, "age": 0.0, "scale": size})
 	_plates.clear()
 
 
