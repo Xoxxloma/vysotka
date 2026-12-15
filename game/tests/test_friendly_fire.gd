@@ -16,7 +16,8 @@ const SLAM_DAMAGE := 25.0
 const SLAM_PUSH := 8.0
 const SLAM_RADIUS := 3.2
 const TELEGRAPH := 0.8
-const WALL_SLAM := 15.0
+## §8яш.1 (task 64.10): the wall's blow 30 + the m/s over 6 - 7.2 m/s into the wall here.
+const WALL_SLAM := 31.2
 const CREEP_HP := 30.0
 const BRUTE_HP := 120.0
 
@@ -201,7 +202,7 @@ func test_the_slam_sends_its_own_into_a_wall() -> bool:
 	check_eq(walls.size(), 1, "§2.15 knocked into the wall by the slam: the wall's blow")
 	if walls.size() == 1:
 		check(walls[0].source == brute and walls[0].kind == HitInfo.KIND_AREA, "blamed on the brute, not the player")
-	check_near(slammed.health.hp, hp - SLAM_DAMAGE - WALL_SLAM, "25 and 15")
+	check_near(slammed.health.hp, hp - SLAM_DAMAGE - WALL_SLAM, "25 and the wall's 31.2 (7.2 m/s into it)", 0.8)
 	_end()
 	return true
 

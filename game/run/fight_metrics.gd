@@ -330,7 +330,8 @@ static func kill_method(hit: HitInfo) -> String:
 		return "other"
 	if hit.tag == Enemy.SHAFT_TAG:
 		return "shaft"
-	if hit.tag == Enemy.WALL_TAG:
+	# §8яш.1: flown into another enemy (either of the two) - a slam too.
+	if hit.tag == Enemy.WALL_TAG or hit.tag == Enemy.FLIGHT.BUMP_TAG or hit.tag == Enemy.FLIGHT.BUMPED_TAG:
 		return "wall"
 	if EnvTarget.is_env_tag(hit.tag):
 		return "throw_env"

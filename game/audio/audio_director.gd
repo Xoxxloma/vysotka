@@ -478,9 +478,12 @@ func _at_node(node: Node3D, id: StringName) -> void:
 		files.play(id, node.global_position)
 
 
-## Task 47.7 (No. 6): an enemy thrown into a wall.
-func _on_wall_slammed(enemy: Node3D, _hit: HitInfo) -> void:
-	_at_node(enemy, &"wall_slam")
+## Task 47.7 (No. 6): an enemy thrown into a wall. §8яш.1 (task 64.10): one flown into
+## another - bodies colliding, once (the flier's blow; the one it hit is silent).
+func _on_wall_slammed(enemy: Node3D, hit: HitInfo) -> void:
+	if hit != null and hit.tag == Enemy.FLIGHT.BUMPED_TAG:
+		return
+	_at_node(enemy, &"bodies_collide" if hit != null and hit.tag == Enemy.FLIGHT.BUMP_TAG else &"wall_slam")
 
 
 ## No. 8: a thrown enemy hit another.

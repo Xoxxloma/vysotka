@@ -19,6 +19,9 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	## A thrown enemy flew into another one.
 	&"feel/throw_hit_stop": 0.1,
 	&"feel/throw_hit_shake": 0.4,
+	## §8яш.1 (task 64.10): an enemy knocked into a wall or into another enemy.
+	&"feel/wall_slam_stop": 0.06,
+	&"feel/wall_slam_shake": 0.3,
 	## The drum fired a module; a glitch shakes harder.
 	&"feel/drum_stop": 0.06,
 	&"feel/drum_shake": 0.3,
@@ -61,6 +64,7 @@ func _ready() -> void:
 	Events.player_hit.connect(_on_player_hit)
 	Events.hit_stop_requested.connect(_on_hit_stop_requested)
 	Events.throw_hit.connect(_on_throw_hit)
+	Events.wall_slammed.connect(_on_wall_slammed)
 	Events.drum_fired.connect(_on_drum_fired)
 
 
@@ -174,6 +178,12 @@ func _on_hit_stop_requested(duration_sec: float) -> void:
 func _on_throw_hit(_victim: Node3D, _thrown: Node3D) -> void:
 	request_hit_stop(_tuned(&"feel/throw_hit_stop"))
 	_shake(_tuned(&"feel/throw_hit_shake"))
+
+
+## §8яш.1: the wall's blow (both bodies of one flown into another: one freeze, the longer).
+func _on_wall_slammed(_enemy: Node3D, _hit: HitInfo) -> void:
+	request_hit_stop(_tuned(&"feel/wall_slam_stop"))
+	_shake(_tuned(&"feel/wall_slam_shake"))
 
 
 ## A module that fired and a glitch are felt; a misfire and a skipped chamber are only heard.

@@ -145,7 +145,8 @@ func test_knocked_into_a_cover_it_breaks_instead_of_the_wall_s_blow() -> bool:
 	var other_hp := other.health.hp
 	other.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, null, Vector3.FORWARD, 14.0))
 	await seconds(0.4)
-	check_near(other_hp - other.health.hp, 1.0 + 15.0, "control: into the column, the wall's blow §2.15", 0.01)
+	var into_column := other_hp - other.health.hp
+	check(into_column >= 1.0 + 30.0 - 0.01 and into_column <= 1.0 + 45.0 + 0.01, "control: into the column, the wall's blow §2.15 (§8яш.1: 30-45 by the speed): %.1f" % into_column)
 	return true
 
 

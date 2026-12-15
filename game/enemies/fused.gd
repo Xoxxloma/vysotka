@@ -254,7 +254,7 @@ func _interrupt() -> void:
 
 ## Rules §8яа.8 (task 22): an enemy knocked into him by the strong strike slams
 ## into him as into a wall - its own wall's blow - and he takes the wall's blow
-## `fused/throw_scale` times (enemy/wall_slam_damage x2), once a flight.
+## `fused/throw_scale` times (x2; the wall's blow by its speed, §8яш.1), once a flight.
 func _take_knocked() -> void:
 	var body := Enemy.knocked_into(self, body_radius, KNOCK_REACH)
 	for id: int in _knocked_in.keys():
@@ -264,7 +264,9 @@ func _take_knocked() -> void:
 	if body == null or _knocked_in.has(body.get_instance_id()) or health == null or health.is_dead():
 		return
 	_knocked_in[body.get_instance_id()] = true
-	var amount := body.tune(&"enemy/wall_slam_damage") * maxf(tune(&"fused/throw_scale"), 0.0)
+	# §8яш.1 (task 64.10): the wall's blow by the speed it came at him.
+	var speed := body.knockback_velocity().dot(flat(global_position - body.global_position).normalized())
+	var amount: float = body._flight.slam_amount(speed) * maxf(tune(&"fused/throw_scale"), 0.0)
 	var source := body.pushed_by()
 	var hit := PlayerDamage.hit(amount, HitInfo.KIND_THROW, source, flat(global_position - body.global_position).normalized(), 0.0, THROW_TAG) if source != null else HitInfo.make(amount, HitInfo.KIND_THROW, null, Vector3.ZERO, 0.0, THROW_TAG)
 	hurtbox.take_hit(hit)

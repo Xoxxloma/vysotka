@@ -220,7 +220,7 @@ func test_kills_by_method() -> bool:
 	await game_seconds(1.2)
 	_check_kill("shaft")
 	await _end()
-	# The wall: a punch of 10 at 12 m/s into the west wall, the slam's 15 kills.
+	# The wall: a punch of 10 at 12 m/s into the west wall, the slam's 30+ kills (§8яш.1; was 15).
 	await _start(3606, {&"fists/knockback": 12.0})
 	var by_wall := spawn(&"creep", Vector3(-12.0 + 0.4 + 0.3, 0.0, 2.0))
 	place_player(by_wall.global_position + Vector3.RIGHT * 1.8)

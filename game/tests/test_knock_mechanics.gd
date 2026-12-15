@@ -81,9 +81,11 @@ func test_a_knocked_body_hits_the_fused_twice() -> bool:
 		await physics_frames(1)
 		if fused.health.hp < hp:
 			break
-	var expected := creep.tune(&"enemy/wall_slam_damage") * fused.tune(&"fused/throw_scale")
+	# §8яш.1 (task 64.10): the wall's blow by the speed - 30 to 45 - x2.
+	var least := creep.tune(&"enemy/wall_slam_damage") * fused.tune(&"fused/throw_scale")
+	var most := creep.tune(&"enemy/wall_slam_max") * fused.tune(&"fused/throw_scale")
 	check(hp - fused.health.hp > 0.0, "§8яа.8 a knocked body hits the fused")
-	check_near(hp - fused.health.hp, expected, "the wall's blow x2 (the hero's damage scale may round it)", expected * 0.5)
+	check(hp - fused.health.hp >= least * 0.5 and hp - fused.health.hp <= most * 1.5, "the wall's blow x2 (the hero's damage scale may round it): %.1f" % (hp - fused.health.hp))
 	var once := fused.health.hp
 	await physics_frames(20)
 	check_near(fused.health.hp, once, "once a flight", 0.01)

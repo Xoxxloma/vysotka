@@ -24,7 +24,12 @@ const COLS: Dictionary = {
 	"heal": ["t", "source", "amount"],
 	"breakdown": ["t"],
 	"try": ["t", "attack"],
+	# §8яш.1 (task 64.10): a wall's blow and one flown into another (both bodies).
+	"slam": ["t", "tag", "damage", "role", "by_hero"],
 }
+## §8яш.1: the room's slams by the blow's tag - [count, damage]: a wall, the flier
+## into another enemy, the one it flew into.
+const SLAM_TAGS: Array[String] = ["wall", "bump", "bumped"]
 ## hit_in's "by": what took the blow (R4's words too).
 const BY_HEALTH := 0
 const BY_CASING := 1
@@ -98,6 +103,7 @@ func _init(host: RunLog) -> void:
 	Events.player_dash_ended.connect(_on_dash_ended)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_denied.connect(_on_drum_denied)
+	Events.wall_slammed.connect(_on_wall_slammed)
 	# Methods, no lambdas: a lambda on Events would keep this part (and its dead log) alive.
 	Events.player_healed.connect(_on_healed)
 	begin_room()
@@ -112,8 +118,10 @@ func begin_room() -> void:
 			"fight": 0.0, "over_floor": [0.0, 0.0, 0.0, 0.0, 0.0], "psy": [0.0, 0.0, 0.0, 0.0, 0.0],
 			"nearest": [0.0, 0.0, 0.0, 0.0], "still": 0.0, "hp": [0.0, 0.0, 0.0], "drum_ready": 0.0,
 		},
-		"swings_hit_recharging": 0, "drum_denied": 0,
+		"swings_hit_recharging": 0, "drum_denied": 0, "slams": {},
 	}
+	for tag in SLAM_TAGS:
+		_room["slams"][tag] = [0, 0.0]
 	_rows = {}
 	for stream: String in COLS:
 		_rows[stream] = []
@@ -133,6 +141,8 @@ func room_record() -> Dictionary:
 		out["by_tag"][tag] = _rounded(out["by_tag"][tag])
 	for what: String in BLOCKED.values():
 		out["blocked"][what] = _rounded(out["blocked"][what])
+	for tag: String in out["slams"]:
+		out["slams"][tag] = _rounded(out["slams"][tag])
 	return out
 
 
@@ -404,6 +414,17 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 		_code(RunLog._role_of(enemy)), int(victim != null and victim.is_stunned()), guard, _swings])
 	if hit.tag == Strike.TAG and not _strike_row.is_empty():
 		_strike_row[3] = float(_strike_row[3]) + hit.amount
+
+
+## §8яш.1: a wall's blow or a body's into a body - whoever pushed.
+func _on_wall_slammed(enemy: Node3D, hit: HitInfo) -> void:
+	if hit == null:
+		return
+	var tag := String(hit.tag)
+	var sums: Array = _room["slams"].get_or_add(tag, [0, 0.0])
+	sums[0] = int(sums[0]) + 1
+	sums[1] = float(sums[1]) + hit.amount
+	_row("slam", [l._clock, _code(tag), hit.amount, _code(RunLog._role_of(enemy)), int(_by_hero(hit))])
 
 
 func _by_hero(hit: HitInfo) -> bool:

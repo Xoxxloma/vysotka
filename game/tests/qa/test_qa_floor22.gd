@@ -30,7 +30,8 @@ const BREAKDOWN_SEC := 5.0
 ## §8в as task 44 has it (e2adc21b): a phantom killed takes none; the knob's old 3, still live, for the floor.
 const PHANTOM_KILL := 0.0
 const PHANTOM_KILL_KNOB := 3.0
-const WALL_SLAM := 15.0
+const WALL_SLAM := 30.0
+const WALL_SLAM_MAX := 45.0
 const FUSED := "res://enemies/fused.tscn"
 
 var _centre := Vector3.ZERO
@@ -261,8 +262,9 @@ func test_a_phantom_killed_takes_none_and_the_knob_never_under_the_floor() -> bo
 	return true
 
 
-## (d) 8, 8a: a creep knocked by the strong strike into the fused slams him for 15 x 2; a push of
-## the series (12 m/s, no strike's) into him - nothing.
+## (d) 8, 8a: a creep knocked by the strong strike into the fused slams him for the wall's blow x 2
+## (§8яш.1, task 64.10: the wall's blow 30 + the m/s over 6, 45 at most - was 15); a push of the
+## series (12 m/s, no strike's) into him - nothing.
 func test_the_fused_takes_double_only_from_the_strong_strike_s_knock() -> bool:
 	await _setup(22204)
 	var fused := await _spawn_path(FUSED, _centre + Vector3(3.0, 0.0, 0.0))
@@ -286,7 +288,7 @@ func test_the_fused_takes_double_only_from_the_strong_strike_s_knock() -> bool:
 	for hit: Dictionary in slams:
 		slammed += float(hit["amount"])
 	check(not hits_on(creep, from).is_empty(), "control: the strong strike hit the creep")
-	check_near(slammed, WALL_SLAM * 2.0, "§8яа.8 a creep knocked into the fused by the strong strike: 15 x 2 = 30 (%s)" % [slams.map(func(h: Dictionary) -> float: return h["amount"])], 0.01)
+	check(slammed >= WALL_SLAM * 2.0 - 0.01 and slammed <= WALL_SLAM_MAX * 2.0 + 0.01, "§8яа.8/§8яш.1 a creep knocked into the fused by the strong strike: the wall's blow x 2, 60 to 90: %s" % [slams.map(func(h: Dictionary) -> float: return h["amount"])])
 	# A series' push: 12 m/s, the fists' blow (no strike's tag), the same way into him.
 	creep.global_position = _centre + Vector3(1.3, 0.0, 0.0)
 	creep.clear_knockback()

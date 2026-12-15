@@ -159,12 +159,14 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"throw/hit_knockdown": 1.0,
 	## Knocked back at least this fast, an enemy goes over the edge of the shaft.
 	&"shaft/min_speed": 6.0,
-	## Knocked into a wall or an obstacle at least this fast (times the enemy's
-	## knockback scale: 1.5 m/s for the brute), an enemy takes the wall's blow and
-	## is stunned, once a push (rules §2.15).
+	## Knocked into a wall, an obstacle or another enemy at least this fast (times its
+	## knockback scale: 1.5 m/s for the brute), an enemy takes the wall's blow - 30 at the
+	## threshold, +1 a m/s over it, 45 at most - and is stunned, once a push (§2.15, §8яш.1).
 	&"enemy/wall_slam_speed": 6.0,
-	&"enemy/wall_slam_damage": 15.0,
-	&"enemy/wall_slam_stun": 0.6,
+	&"enemy/wall_slam_damage": 30.0,
+	&"enemy/wall_slam_per_speed": 1.0,
+	&"enemy/wall_slam_max": 45.0,
+	&"enemy/wall_slam_stun": 1.0,
 	## 1: on the Bottom the blows of the brute (and later the kamikaze's blast and the
 	## thrower's fire) hurt and push enemies as they do the player (rules §7.4).
 	&"enemy/friendly_fire": 1.0,
@@ -1429,7 +1431,7 @@ func _fall(tag: StringName = SHAFT_TAG, what: StringName = &"") -> void:
 	_flight._fall(tag, what)
 
 
-## The wall's blow: `enemy/wall_slam_damage` and `enemy/wall_slam_stun` (enemy_flight.gd).
+## The wall's blow by the speed into it and `enemy/wall_slam_stun` (enemy_flight.gd).
 func _slam_into_wall(normal: Vector3) -> void:
 	_flight._slam_into_wall(normal)
 
