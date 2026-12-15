@@ -10,20 +10,23 @@
 ## listens. No class_name: preload("res://run/run_log_profile.gd").
 extends RefCounted
 
-const FORMAT := 1
+const FORMAT := 2
 const EV_SUFFIX := "_ev.jsonl"
 ## Each stream's columns (the head's "cols"). A code column holds a number of `codes`.
 const COLS: Dictionary = {
 	"fist": ["t", "tag", "damage", "base", "mult", "overkill", "crit", "role", "stunned", "guard", "swing"],
 	"swing": ["t", "third", "hits", "near_miss"],
 	"dash": ["t0", "t1", "length", "through", "ahead", "near_end", "near_start", "charges_left"],
-	"strike": ["t", "charged", "hits", "damage", "near_out", "torsion"],
+	"strike": ["t", "charged", "hits", "damage", "near_out", "torsion", "crowd"],
 	"hit_in": ["t", "attack", "raw", "to_hp", "to_armor", "by", "hp_after", "nearest", "within_4m", "to_striker", "in_windup"],
 	"shot": ["t", "module", "cooldown", "psychosis", "floor", "nearest", "within_2m", "within_3m", "crowd"],
 	"psy": ["t", "psychosis", "floor"],
 	"heal": ["t", "source", "amount"],
 	"breakdown": ["t"],
-	"try": ["t", "attack"],
+	"try": ["t", "attack", "dist"],
+	# Task 63.4 (the critic): the hero's blows that are not his fists' (the drum, its fire,
+	# the augments, the trophies, a throw) - with their time, for the cards of a window.
+	"blow": ["t", "tag", "damage", "overkill", "role"],
 	# §8яш.1 (task 64.10): a wall's blow and one flown into another (both bodies).
 	"slam": ["t", "tag", "damage", "role", "by_hero"],
 }
@@ -65,6 +68,9 @@ const TRIES: Dictionary = {
 	"LEAP_WINDUP": "leap", "AIM": "rivet", "LEAP": "area", "LIT": "kamikaze_blast", "LUNGE": "lunge",
 }
 
+## Task 63.4: the Trio's blows whose hits carry another tag (the rest - its own name).
+const BOSS_HIT_OF: Dictionary = {&"knives": "knife", &"collapse": "chunk"}
+
 ## Script -> its State enum (its base's), for _state_name.
 static var _enums: Dictionary = {}
 
@@ -86,6 +92,9 @@ var _swings: int = 0
 var _dash: Dictionary = {}
 var _strike_row: Array = []
 var _strike_at: float = -INF
+## Task 63.4: the strong strike's blows land before Strike.struck says it came out -
+## their damage gathered here goes into the row struck opens.
+var _strike_pending: float = 0.0
 var _next_psy: float = 0.0
 var _hp_was: float = -1.0
 var _healed_by_room: float = 0.0
@@ -129,6 +138,7 @@ func begin_room() -> void:
 	_next_psy = 0.0
 	_dash = {}
 	_strike_row = []
+	_strike_pending = 0.0
 
 
 ## The room's counters for its record (RunLog._room_record): R1-R7, rounded.
@@ -270,13 +280,15 @@ func _look_at_enemies(enemies: Array[Enemy]) -> void:
 		_states[id] = state
 		var attack := try_of(enemy, state)
 		if not attack.is_empty():
-			_tried(attack)
+			_tried(attack, Enemy.flat_distance(enemy.global_position, l._player.global_position) if is_instance_valid(l._player) else -1.0)
 
 
-func _tried(attack: String) -> void:
+## `dist`: the enemy's way to the hero as it began (m; -1 unknown): an attempt from afar is
+## no dodge (task 63.4, the critic).
+func _tried(attack: String, dist: float = -1.0) -> void:
 	var pair: Array = _room["attacks"].get_or_add(attack, [0, 0])
 	pair[0] = int(pair[0]) + 1
-	_row("try", [l._clock, _code(attack)])
+	_row("try", [l._clock, _code(attack), dist])
 
 
 ## The name of `enemy`'s State now ("" none): its script's enum, or its base's (each
@@ -313,6 +325,11 @@ static func try_of(enemy: Enemy, state: String) -> String:
 		attack = "ram" if enemy is Loader and state == "CHARGE_WINDUP" else (attack if state not in ["AIM", "LEAP", "LIT", "LUNGE"] else "")
 	elif enemy is Boss:
 		attack = {"LUNGE": "lunge", "WINDUP": "windup", "CHARGE": "charge"}.get(state, "")
+		# Task 63.4 (the critic): the Trio's attempt by the blow she winds up, named as its
+		# hit is (RunLog.attack_of: «boss_<tag>») - boss_mop tried and boss_mop landed.
+		var blow := (enemy as Boss).attack
+		if not attack.is_empty() and blow != &"":
+			attack = BOSS_HIT_OF.get(blow, String(blow))
 	elif not (enemy is Jumper and state == "LEAP") and not (enemy is Kamikaze and state == "LIT"):
 		attack = ""
 	if attack.is_empty() or enemy.role == &"":
@@ -405,6 +422,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	sums[1] = float(sums[1]) + hit.amount
 	sums[2] = float(sums[2]) + overkill
 	if hit.kind != HitInfo.KIND_MELEE or not is_instance_valid(l._player) or hit.source != l._player:
+		_row("blow", [l._clock, _code(tag), hit.amount, overkill, _code(RunLog._role_of(enemy))])
 		return
 	var base := RunLog._tuned(BASE_BY_TAG.get(hit.tag, &"fists/damage"), 0.0)
 	var guard := 0
@@ -412,8 +430,8 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 		guard = 1 if victim.guard_of(BruteArmor) != null else (2 if victim.guard_of(EliteShield) != null else 0)
 	_row("fist", [l._clock, _code(tag), hit.amount, base, RunLog._tuned(&"fists/damage_scale", 1.0), overkill, int(hit.crit),
 		_code(RunLog._role_of(enemy)), int(victim != null and victim.is_stunned()), guard, _swings])
-	if hit.tag == Strike.TAG and not _strike_row.is_empty():
-		_strike_row[3] = float(_strike_row[3]) + hit.amount
+	if hit.tag == Strike.TAG:
+		_strike_pending += hit.amount
 
 
 ## §8яш.1: a wall's blow or a body's into a body - whoever pushed.
@@ -478,11 +496,14 @@ func _on_dash_ended() -> void:
 	_dash = {}
 
 
-## E4: the strong strike came out; its hits' damage gathered for STRIKE_WINDOW.
+## E4: the strong strike came out - its blows landed just before (_strike_pending); the
+## crowd round him as it struck (task 63.4: «Таран-привод»'s sweep, «Молот»'s ring).
 func _on_struck(hits: int, _kills: int, charged: bool, _carried: bool) -> void:
 	_close_strike()
 	var near := _within(l._player.global_position, 3.0) if is_instance_valid(l._player) else 0
-	_strike_row = [l._clock, int(charged), hits, 0.0, maxi(near - hits, 0), _strike.torsion_blow if is_instance_valid(_strike) else -1.0]
+	var crowd: Array = _crowd(l._player.global_position, _aim()) if is_instance_valid(l._player) else []
+	_strike_row = [l._clock, int(charged), hits, _strike_pending, maxi(near - hits, 0), _strike.torsion_blow if is_instance_valid(_strike) else -1.0, crowd]
+	_strike_pending = 0.0
 	_strike_at = l._clock
 
 
@@ -541,7 +562,18 @@ func _on_drum_fired(result: Dictionary) -> void:
 	if outcome != Drum.OUT_MODULE and outcome != Drum.OUT_MISFIRE:
 		return
 	var at := l._player.global_position
-	var aim: Vector3 = l._player.call(&"get_aim_direction") if l._player.has_method(&"get_aim_direction") else Vector3.FORWARD
+	_row("shot", [l._clock, _code(String(result.get("module", ""))), l._drum.cooldown_total(), l._drum.psychosis_total(),
+		l._drum.psychosis_floor(), _nearest(l._metrics._enemies_on_their_feet()), _within(at, 2.0), _within(at, 3.0), _crowd(at, _aim())])
+
+
+## The hero's aim (FORWARD when he has none).
+func _aim() -> Vector3:
+	return l._player.call(&"get_aim_direction") if is_instance_valid(l._player) and l._player.has_method(&"get_aim_direction") else Vector3.FORWARD
+
+
+## The CROWD nearest enemies round `at`: [distance, angle to `aim` (degrees), role's code,
+## share of health], nearest first (E6's, E4's).
+func _crowd(at: Vector3, aim: Vector3) -> Array:
 	var near: Array = []
 	for enemy in l._metrics._enemies_on_their_feet():
 		var to := enemy.global_position - at
@@ -552,8 +584,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 	for each: Array in near:
 		for index in [0, 1, 3]:
 			each[index] = RunLog._round(each[index])
-	_row("shot", [l._clock, _code(String(result.get("module", ""))), l._drum.cooldown_total(), l._drum.psychosis_total(),
-		l._drum.psychosis_floor(), _nearest(l._metrics._enemies_on_their_feet()), _within(at, 2.0), _within(at, 3.0), near])
+	return near
 
 
 ## R7: a shot pressed in the recharge with enemies about.

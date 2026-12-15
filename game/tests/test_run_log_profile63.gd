@@ -4,6 +4,8 @@
 ## ones), the overkill apart; the room's events E1-E9 one line a room in the run's
 ## run_<stamp>_seed<seed>_ev.jsonl after its head, each line valid JSON, no tabs; an
 ## enemy's State of an attack an attempt; the tier's records carry level and t.
+## Task 63.4 (the critic): the strike's row its own blows' damage and the crowd; the
+## hero's other blows a stream of their own; an attempt its distance.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -168,6 +170,55 @@ func test_the_counters_agree_and_the_events_are_written() -> bool:
 		check_eq(codes[int(attack[1])], "creep_lunge", "a code is its word's place in codes")
 		check_eq(int(lines[1]["room"]), 1, "the line of room 1")
 		check(not (rows["psy"] as Array).is_empty(), "E7 psychosis and its floor every second")
+		var blows: Array = rows.get("blow", [])
+		check_eq(blows.size(), 1, "task 63.4: the drum's blow in its own stream, with its time")
+		if blows.size() == 1:
+			check_eq(codes[int(blows[0][1])], "wave", "its tag")
+			check_near(float(blows[0][2]), 40.0, "its damage", 0.01)
+	return true
+
+
+## Task 63.4 (the critic): the strong strike's blows land before Strike.struck - their damage
+## is its own row's, not the row before (nor lost).
+func test_the_strike_row_has_its_blows() -> bool:
+	_begin()
+	await physics_frames(2)
+	var creep := _victim(&"creep", 100.0, 100.0)
+	_blow(creep, 20.0, 80.0, Strike.TAG)
+	_blow(creep, 12.0, 68.0, Strike.TAG)
+	_log._profile._on_struck(2, 0, true, false)
+	_blow(creep, 5.0, 63.0, Strike.TAG)
+	_log._profile._on_struck(1, 0, false, false)
+	await physics_frames(2)
+	_director.enter(2)
+	await physics_frames(1)
+	var lines := _lines()
+	check_eq(lines.size(), 2, "the head and the room")
+	if lines.size() != 2:
+		return true
+	var strikes: Array = lines[1]["rows"].get("strike", [])
+	check_eq(strikes.size(), 2, "two strikes")
+	if strikes.size() == 2:
+		check_near(float(strikes[0][3]), 32.0, "§12.7 E4 the first strike's damage: its two blows", 0.01)
+		check_near(float(strikes[1][3]), 5.0, "the second's: its one", 0.01)
+		check(strikes[0][6] is Array, "E4 the crowd as it struck")
+	return true
+
+
+## Task 63.4 (the critic): an attempt carries the attacker's way to the hero.
+func test_an_attempt_carries_its_distance() -> bool:
+	_begin()
+	await physics_frames(2)
+	_log._profile._tried("creep_lunge", 3.5)
+	_director.enter(2)
+	await physics_frames(1)
+	var lines := _lines()
+	check_eq(lines.size(), 2, "the head and the room")
+	if lines.size() == 2:
+		var tries: Array = lines[1]["rows"].get("try", [])
+		check_eq(tries.size(), 1, "one attempt")
+		if tries.size() == 1:
+			check_near(float(tries[0][2]), 3.5, "E9 its distance", 0.01)
 	return true
 
 
@@ -186,6 +237,25 @@ func test_the_attempts_by_state() -> bool:
 	for row: Array in cases:
 		var enemy := _enemy(row[1], 10.0, 10.0, row[0])
 		check_eq(PROFILE.try_of(enemy, row[2]), row[3], "§12.7 R5 %s entering %s" % [row[1], row[2]])
+	return true
+
+
+## Task 63.4 (the critic: «у Трёхликой попытки и попадания записаны под разными
+## именами»): her attempt is named by the blow she winds up, as attack_of names its hit -
+## the mop tried and the mop landed are one row of attempts/hits. Red on the old code:
+## «boss_windup» for each.
+func test_the_trio_s_attempts_named_as_her_hits() -> bool:
+	for row: Array in [[Boss.MOP, "WINDUP", Boss.MOP_TAG], [Boss.LADLE, "WINDUP", Boss.LADLE_TAG],
+			[Boss.SLAM, "WINDUP", Boss.SLAM_TAG], [Boss.BOIL, "WINDUP", Boss.BOIL_TAG],
+			[Boss.CHARGE, "CHARGE", Boss.CHARGE_TAG], [Boss.LUNGE, "LUNGE", &"lunge"],
+			[Boss.KNIVES, "WINDUP", &"knife"], [Boss.COLLAPSE, "WINDUP", &"chunk"]]:
+		var boss := _enemy(&"boss", 100.0, 100.0, Boss)
+		(boss as Boss).attack = row[0]
+		var tried := PROFILE.try_of(boss, row[1])
+		var landed := RunLog.attack_of(HitInfo.make(10.0, HitInfo.KIND_MELEE, boss, Vector3.FORWARD, 0.0, row[2]))
+		check_eq(tried, landed, "63.4 her %s: tried and landed under one name" % row[0])
+	var idle := _enemy(&"boss", 100.0, 100.0, Boss)
+	check_eq(PROFILE.try_of(idle, "RECOVERY"), "", "no attempt out of a blow's state")
 	return true
 
 
