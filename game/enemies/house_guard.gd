@@ -19,11 +19,9 @@ const META := &"house_guard"
 const ROLES: Array[StringName] = [&"creep", &"shooter", &"shock"]
 const MARK_NAME := "HouseGuardMark"
 const RING_NAME := "HouseGuardRing"
-const COLOR_STEEL := Color(0.52, 0.54, 0.57)
-const COLOR_ASBESTOS := Color(0.62, 0.62, 0.6)
-const COLOR_CABLE := Color(0.08, 0.08, 0.09)
 const COLOR_RING := Color(0.6, 0.62, 0.66)
 const HALF := 0.5
+const MARK := preload("res://enemies/house_guard_mark.gd")
 
 
 ## The guard of `node` (an enemy, a hit's source): the module, &"" with none.
@@ -61,76 +59,10 @@ static func put(enemy: Node3D, module: StringName) -> void:
 	enemy.add_child(ring)
 
 
-## A body's mark of `module`'s guard (primitives at a figure's heights).
+## A body's mark of `module`'s guard (task 64.6: on the model's bones, house_guard_mark.gd);
+## null for a module with none.
 static func _mark(module: StringName) -> Node3D:
-	var root := Node3D.new()
-	match module:
-		&"stun":
-			# A steel collar.
-			root.add_child(_torus(Vector3(0.0, 1.45, 0.0), 0.11, 0.17, COLOR_STEEL))
-		&"chain":
-			# A cable from the belt to the floor.
-			var cable := _box(Vector3(0.04, 0.95, 0.04), COLOR_CABLE)
-			cable.position = Vector3(0.18, 0.48, 0.12)
-			cable.rotation.z = 0.25
-			root.add_child(cable)
-		&"arson":
-			# A grey asbestos cape over the shoulders and back.
-			var cape := _box(Vector3(0.6, 0.75, 0.05), COLOR_ASBESTOS)
-			cape.position = Vector3(0.0, 1.05, 0.2)
-			root.add_child(cape)
-		&"lunge":
-			# Shoulder pads (the wide stance is the pads' look).
-			for side: float in [-1.0, 1.0]:
-				var pad := _box(Vector3(0.18, 0.08, 0.22), COLOR_STEEL)
-				pad.position = Vector3(0.27 * side, 1.4, 0.0)
-				root.add_child(pad)
-		&"heartburst":
-			# A helmet.
-			var helmet := MeshInstance3D.new()
-			var dome := SphereMesh.new()
-			dome.radius = 0.17
-			dome.height = 0.17
-			dome.is_hemisphere = true
-			dome.material = _material(COLOR_STEEL)
-			helmet.mesh = dome
-			helmet.position = Vector3(0.0, 1.72, 0.0)
-			root.add_child(helmet)
-		&"casing":
-			# A spike on the fist.
-			var spike := MeshInstance3D.new()
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.0
-			cone.bottom_radius = 0.05
-			cone.height = 0.16
-			cone.material = _material(COLOR_STEEL)
-			spike.mesh = cone
-			spike.position = Vector3(0.32, 0.95, -0.18)
-			spike.rotation.x = -PI * 0.5
-			root.add_child(spike)
-		_:
-			return null
-	return root
-
-
-static func _torus(at: Vector3, inner: float, outer: float, color: Color) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = inner
-	torus.outer_radius = outer
-	torus.material = _material(color)
-	node.mesh = torus
-	node.position = at
-	return node
-
-
-static func _box(size: Vector3, color: Color) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	box.material = _material(color)
-	node.mesh = box
-	return node
+	return MARK.make(module)
 
 
 static func _material(color: Color, unshaded: bool = false) -> StandardMaterial3D:
