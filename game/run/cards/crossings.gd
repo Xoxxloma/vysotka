@@ -28,7 +28,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"tremor", "title": "Тремор", "style": &"", "times": 1, "pair": [&"agile", &"psych"],
 		"text": "шанс крита кулаком +1% за каждые 4 единицы психоза над дном"},
 	{"id": &"mania", "title": "Вечный двигатель", "style": &"", "times": 1, "pair": [&"agile", &"psych"],
-		"text": "на психозе 60 и выше рывок не тратит заряд, не чаще раза в 3 с"},
+		"text": "на психозе 60 и выше рывок ранит всех на пути на 15 и перезаряжается вдвое быстрее"},
 	{"id": &"overheat", "title": "Шунт", "style": &"", "times": 1, "pair": [&"shooter", &"psych"],
 		"text": "в срыве барабан стреляет, но заряжается вдвое медленнее"},
 	{"id": &"double_count", "title": "Больше хрома", "style": &"", "times": 1, "pair": [&"shooter", &"psych"],

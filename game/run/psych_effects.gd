@@ -17,8 +17,11 @@
 ##   in on_demand/every s (ModuleEffects.discharge_screen);
 ## - «Центрифуга»: a breakdown pushes all within straitjacket/radius at
 ##   straitjacket/speed as the strong strike;
-## - «Вечный двигатель»: at psychosis mania/from and over a dash gives its charge back,
-##   once in mania/every s.
+## - «Вечный двигатель» (task 60.8, the author: «урон всем кто попал под рывок + время
+##   восстановления рывка -50%»): at psychosis mania/from and over his dash strikes
+##   every enemy his body passes through for mania/dash_damage, once a dash (the
+##   hero's damage as «Замыкание»'s, no push, no stun; bosses too), and his dashes
+##   come back in ×mania/recharge_scale of player/dash_cooldown (LIVE).
 ## («Инерция» is Strike's, «Шунт» DrumController's, «Эксцентрик» the belt's draw.)
 ## Its clock the game's. Stage.add_drum lays it beside the drum.
 ## §8яу.45 (task 58): with the psychosis ladder on, the eight cards' numbers ×
@@ -47,10 +50,17 @@ const TUNING: Dictionary[StringName, float] = {
 	&"straitjacket/speed": 16.0,
 	## §8яу.41 (task 58): the mark 70 gone - «Вечный двигатель» from 60.
 	&"mania/from": 60.0,
-	&"mania/every": 3.0,
+	## Task 60.8: its dash's blow to each passed through, and its recharge's share
+	## (mania/every 3, the charge given back, gone).
+	&"mania/dash_damage": 15.0,
+	&"mania/recharge_scale": 0.5,
 }
 const LIVE := &"psych_live"
 const ON_DEMAND_TAG := &"on_demand"
+## Task 60.8: «Вечный двигатель»'s recharge laid on player/dash_cooldown under this source.
+const MANIA := &"psych_mania"
+## Task 60.8: the tag of «Вечный двигатель»'s blow in a dash.
+const MANIA_TAG := &"mania"
 const FISTS := &"fists/damage_scale"
 const TAKEN := &"player/damage_taken_scale"
 
@@ -61,7 +71,10 @@ var _clock: float = 0.0
 var _comedown_until: float = -INF
 var _haze_ready: float = -INF
 var _demand_ready: float = -INF
-var _mania_ready: float = -INF
+## Task 60.8: the enemies this dash struck (instance ids); cleared out of a dash.
+var _mania_struck: Dictionary[int, bool] = {}
+## Its recharge's share laid now (1: none).
+var _mania_laid: float = 1.0
 ## The numbers laid now (LIVE's): laid anew when one changes.
 var _laid: PackedFloat64Array = PackedFloat64Array()
 const LADDER := preload("res://drum/psychosis_ladder.gd")
@@ -102,19 +115,22 @@ func _hook_breakdowns() -> void:
 
 func _exit_tree() -> void:
 	Tuning.remove_modifiers(LIVE)
+	Tuning.remove_modifiers(MANIA)
 
 
 func _on_started() -> void:
 	_comedown_until = -INF
 	_haze_ready = -INF
 	_demand_ready = -INF
-	_mania_ready = -INF
+	_mania_struck.clear()
 	_hook_breakdowns()
 
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
 	_lay()
+	_lay_mania()
+	_mania_strike()
 
 
 ## The psychosis over the floor now (0 with no drum of the loop).
@@ -212,10 +228,40 @@ func _on_player_hit(hit: HitInfo) -> void:
 	_effects._stun(enemy, stun)
 
 
-## «Вечный двигатель»: the dash's charge back.
-func _on_dashed() -> void:
-	if tuned(&"psy/mania") < 0.5 or _clock < _mania_ready or psychosis() < tuned(&"mania/from"):
+## «Вечный двигатель» (task 60.8) acts now: the card held, psychosis mania/from and over.
+func mania_on() -> bool:
+	return tuned(&"psy/mania") >= 0.5 and psychosis() >= tuned(&"mania/from")
+
+
+## Its dashes come back ×mania/recharge_scale while it acts (MANIA's modifier, laid anew on a change).
+func _lay_mania() -> void:
+	var now := tuned(&"mania/recharge_scale") if mania_on() else 1.0
+	if now == _mania_laid:
 		return
-	if is_instance_valid(_player) and _player.has_method(&"give_dash_charges"):
-		_mania_ready = _clock + tuned(&"mania/every")
-		_player.call(&"give_dash_charges", 1)
+	_mania_laid = now
+	Tuning.remove_modifiers(MANIA)
+	if now != 1.0:
+		Tuning.add_modifier(MANIA, &"player/dash_cooldown", Tuning.Op.MUL, maxf(now, 0.0))
+
+
+## A new dash: none of its enemies struck yet.
+func _on_dashed() -> void:
+	_mania_struck.clear()
+
+
+## «Вечный двигатель» (task 60.8): while he dashes, each enemy his body passes through
+## (FightMetrics' «passed through»: Trophies.dash_touches) takes mania/dash_damage,
+## once a dash.
+func _mania_strike() -> void:
+	if not is_instance_valid(_player) or not _player.has_method(&"is_dashing") or not _player.call(&"is_dashing"):
+		_mania_struck.clear()
+		return
+	if not mania_on() or not is_instance_valid(_effects):
+		return
+	var reach := Tuning.f(&"trophy/coupling/reach", Trophies.TUNING[&"trophy/coupling/reach"])
+	for enemy in _effects.targets():
+		var id := enemy.get_instance_id()
+		if _mania_struck.has(id) or not Trophies.dash_touches(_player, enemy, reach):
+			continue
+		_mania_struck[id] = true
+		_effects.strike(enemy, tuned(&"mania/dash_damage"), Vector3.ZERO, 0.0, MANIA_TAG)
