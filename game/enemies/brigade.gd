@@ -781,11 +781,8 @@ func _squeeze() -> void:
 			continue
 		var away := Vector3(at.x - middle.x, 0.0, at.y - middle.y)
 		var hit := HitInfo.make(tuned(&"t2boss/chain_damage") * Enemy.damage_scale_of(null), HitInfo.KIND_CONTACT, self, away.normalized() if away.length() > 0.01 else Vector3.BACK, tuned(&"t2boss/chain_knockback"), BrigadeChain.TAG)
-		if found.health != null and found.health.invulnerable:
-			found.health.note_dodged(hit)
-			continue
-		found.take_hit(hit)
-		squeezed.emit()
+		if BrigadeChain.bite(found, hit, self):  # Task 64.13: once in t2boss/chain_rehit
+			squeezed.emit()
 
 
 ## Each to its place at `speed` - §8у.14: one behind it more than CATCH_FROM

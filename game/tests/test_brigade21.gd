@@ -183,6 +183,44 @@ func test_the_chain_strikes_only_taut_and_moving_the_dash_goes_through() -> bool
 	return true
 
 
+## Task 64.13 (the author: «попробуй ослабь цепь бригады да»; the critic in 63.4: 80-96 % of
+## the chain's damage in series of 2-4 bites in 0.3-0.8 s): the Brigade's chain - two of its
+## pieces on the hero at once - bites him once in t2boss/chain_rehit 0.8 s, then again.
+## Red on the old code: each piece bit every 0.5 s, 4 bites in that time.
+func test_the_chain_bites_the_hero_once_in_0_8_s() -> bool:
+	check_near(Tuning.default_of(&"t2boss/chain_rehit"), 0.8, "64.13 t2boss/chain_rehit 0.8 s", 0.0001)
+	var brigade := Node.new()
+	add_node(brigade)
+	var ends: Array[Node3D] = []
+	for x: float in [-1.5, 1.5, -1.5, 1.5]:
+		var end := Node3D.new()
+		add_node(end)
+		end.position = Vector3(x, 0.0, 0.0 if ends.size() < 2 else 0.3)
+		ends.append(end)
+	var pieces: Array[BrigadeChain] = []
+	for i in 2:
+		var chain := BrigadeChain.new()
+		chain.a = ends[i * 2]
+		chain.b = ends[i * 2 + 1]
+		chain.length = 3.0
+		chain.damage = 20.0
+		chain.source = brigade
+		add_node(chain)
+		pieces.append(chain)
+	var box := _hero_box(Vector3(0.3, 1.0, 0.15))
+	await physics_frames(3)
+	check_eq(box.health.hp, 100.0, "control: standing, no bite")
+	for chain in pieces:
+		chain.moving = true
+	await physics_frames(3)
+	check_near(box.health.hp, 80.0, "64.13 two pieces on him: one bite")
+	await seconds(0.6)
+	check_near(box.health.hp, 80.0, "64.13 still one within 0.8 s")
+	await seconds(0.35)
+	check_near(box.health.hp, 60.0, "64.13 after 0.8 s it bites again")
+	return true
+
+
 func test_the_hud_s_bar_brigade() -> bool:
 	var hud := GameHud.new()
 	add_node(hud)

@@ -5,6 +5,10 @@
 ## links glow red (danger) and it strikes the hero it touches - t2boss/chain_damage
 ## and a push away from it; slack: dark grey, harmless. The dash goes through it
 ## (the hero's i-frames: Health.invulnerable; «Встречный» told by note_dodged).
+## Task 64.13 (the author: «попробуй ослабь цепь бригады да»): the hero bitten by the
+## chain - any piece of it, the ring's squeeze too - at most once in t2boss/chain_rehit
+## 0.8 s (bite()): he has no i-frames after a hit (player/hurt_invuln 0), and the
+## pieces in turn bit him 2-4 times in 0.3-0.8 s (the critic, 63.4).
 ## §8у.14: stretched past 1.25 of its length it counts torn - grey, harmless.
 class_name BrigadeChain
 extends Node3D
@@ -25,9 +29,10 @@ const TORN_SHARE := 1.25
 ## The hero touched within this (flat) of the chain's line: his body's radius
 ## and the links'.
 const REACH := 0.45 + LINK_RADIUS
-## One strike of a chain this often at most (the hero's own i-frames after a hit
-## do the rest).
+## One strike of a piece this often at most; the Brigade's whole chain bites the hero
+## once in t2boss/chain_rehit (bite() - the hero has no i-frames after a hit of his own).
 const STRIKE_EVERY := 0.5
+const TUNING: Dictionary[StringName, float] = {&"t2boss/chain_rehit": 0.8}
 const TAG := &"brigade_chain"
 const SLACK_COLOR := Color(0.16, 0.17, 0.18)
 const MAX_LINKS := 64
@@ -48,6 +53,28 @@ var links: MultiMeshInstance3D
 var _taut_material: StandardMaterial3D
 var _slack_material: StandardMaterial3D
 var _strike_left: float = 0.0
+## Task 64.13: the physics frame each Brigade's chain (its source's id) last bit the hero.
+static var _bit_at: Dictionary[int, int] = {}
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+## Task 64.13: `hit` of the chain of `by` (the Brigade) on the hero's `found` - dodged in
+## his i-frames (note_dodged), nothing within t2boss/chain_rehit of its last bite, else
+## taken. True when it bit.
+static func bite(found: Hurtbox, hit: HitInfo, by: Node) -> bool:
+	if found.health != null and found.health.invulnerable:
+		found.health.note_dodged(hit)
+		return false
+	var key := by.get_instance_id() if is_instance_valid(by) else 0
+	var now := Engine.get_physics_frames()
+	if _bit_at.has(key) and float(now - _bit_at[key]) / float(Engine.physics_ticks_per_second) < tuned(&"t2boss/chain_rehit"):
+		return false
+	_bit_at[key] = now
+	found.take_hit(hit)
+	return true
 
 
 func _ready() -> void:
@@ -179,12 +206,12 @@ func _strike() -> void:
 		if away.length() > REACH:
 			continue
 		var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, source, away.normalized() if away.length() > 0.01 else Vector3.BACK, knockback, TAG)
-		_strike_left = STRIKE_EVERY
-		if found.health != null and found.health.invulnerable:
-			found.health.note_dodged(hit)
-			continue
-		found.take_hit(hit)
-		Events.sfx.emit(&"chain_lash", found.global_position)  # Task 47.7, No. 115.
+		var dodged := found.health != null and found.health.invulnerable
+		if bite(found, hit, source if is_instance_valid(source) else self):
+			_strike_left = STRIKE_EVERY
+			Events.sfx.emit(&"chain_lash", found.global_position)  # Task 47.7, No. 115.
+		elif dodged:
+			_strike_left = STRIKE_EVERY
 
 
 ## The point of its (flat) line nearest `point`, at the hands' height.
