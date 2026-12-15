@@ -1,7 +1,7 @@
 ## Rules §8н.7-9, 15а-б (task 19): a new game's story. story/intro 1 and a clean
 ## meta file: the shelter empty (no three, no talk), its door to the hall; the
-## hall's board runs its goal line first, the way on shut till it has passed
-## once; then room 1. A death: the noise of static, a return counted, the shelter
+## hall's board runs its goal line first, the way on open at once (task 64.1;
+## before it shut till the line had passed once); then room 1. A death: the noise of static, a return counted, the shelter
 ## with the three and the summary over it (no end screen); quit_run() a return
 ## too. R-88: progress from before §8н counts as come back. story/intro 0: the
 ## three from the first start, no hall.
@@ -25,12 +25,13 @@ func cleanup() -> void:
 	super()
 
 
-func _main(intro: bool, end_screen: float = 0.0) -> RunDirector:
+func _main(intro: bool, end_screen: float = 0.0, fast_board: bool = true) -> RunDirector:
 	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"story/intro", Tuning.Op.SET, 1.0 if intro else 0.0)
 	Tuning.add_modifier(SOURCE, &"run/end_screen", Tuning.Op.SET, end_screen)
-	# The hall's line fast: some 1.5 s.
-	Tuning.add_modifier(SOURCE, HallBoard.SPEED_KEY, Tuning.Op.SET, 60.0)
+	if fast_board:
+		# The hall's line fast: some 1.5 s.
+		Tuning.add_modifier(SOURCE, HallBoard.SPEED_KEY, Tuning.Op.SET, 60.0)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 1907)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)
@@ -85,12 +86,14 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 			break
 		await physics_frames(1)
 	check_eq(board.shown, HallBoard.goal(), "§8н.15б the goal line first")
-	check(not director.hall_open(), "§8н.15б the way on shut till the line has passed")
+	# Task 64.1 (the author: «дверь после убежища ЗАКРЫТА очень долго»): the way on
+	# open from the start, the board's line runs as before.
+	check(director.hall_open(), "64.1 the way on open before the line has passed")
 	var overlay: RunOverlay = _scene.get(&"overlay")
 	check(not overlay.hud.visible or overlay.hud.get_room_text() == "Холл" or overlay.hud.get_room_text().contains("Холл"), "§8н.7 «Холл» on the room's line")
 	await seconds(board.goal_seconds() + 0.6)
 	check(board.passes >= 1, "control: the line passed once")
-	check(director.hall_open(), "§8н.15б the way on open once the line has passed")
+	check(director.hall_open(), "the way on open after it too")
 	check_eq(board.shown, HallBoard.goal(), "§8н.15б the goal line again, nothing else")
 	for door in (_scene.get(&"arena") as Arena).get_doors():
 		if door.is_open():
@@ -99,6 +102,29 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	await physics_frames(3)
 	check_eq(director.state, RunDirector.State.FIGHT, "§8н.7 from the hall into room 1")
 	check_eq(director.run.room, 1, "room 1")
+	return true
+
+
+## Task 64.1: a new game, the hall's board at its own speed (led/hall_speed 5) - from E
+## at the shelter's door to the hall's way on open, and from the hall's start, in
+## game seconds. Before 64.1 the way waited the board's line: ~13.8 s in the hall.
+func test_the_hall_s_way_on_open_at_once_64() -> bool:
+	var director := await _main(true, 0.0, false)
+	var step := 1.0 / float(Engine.physics_ticks_per_second)
+	var since_e := 0.0
+	director.call(&"_on_exit_asked")
+	while director.state != RunDirector.State.HALL and since_e < 5.0:
+		await physics_frames(1)
+		since_e += step
+	check_eq(director.state, RunDirector.State.HALL, "control: out of the shelter into the hall")
+	var in_hall := 0.0
+	while not director.hall_open() and in_hall < 20.0:
+		await physics_frames(1)
+		in_hall += step
+	var board := director.hall_board()
+	print("test_story 64.1: the shelter's E -> the hall %.2f s, the hall -> its way on open %.2f s (the board's line %.2f s)" % [since_e, in_hall, board.goal_seconds() if board != null else -1.0])
+	check(director.hall_open(), "64.1 the hall's way on opens")
+	check(in_hall <= 0.1, "64.1 the hall's way on open as the hall starts: %.2f s after it (the board's line %.2f s)" % [in_hall, board.goal_seconds() if board != null else -1.0])
 	return true
 
 

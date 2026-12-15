@@ -190,8 +190,9 @@ func _start_basement() -> void:
 ## Rules §8н.7 (task 19): the hall - a new game's first run between the shelter
 ## and room 1 (story/hall_always 1: every run). No fight, no waves; the camera
 ## and the interface as in the shelter, «Холл»; its board over the way on runs
-## the goal line (HallBoard); the way on, a door as a fight room's, opens once
-## the line has passed once - at once when it was read in a run before.
+## the goal line (HallBoard); the way on, a door as a fight room's, open at once
+## (task 64.1, the author: «дверь после убежища ЗАКРЫТА очень долго» - it waited
+## the board's line, ~14 s).
 func _start_hall() -> void:
 	if d._waves != null:
 		d._waves.stop()
@@ -213,11 +214,7 @@ func _start_hall() -> void:
 		door.close()
 		if not door.entered.is_connected(d._on_door_entered):
 			door.entered.connect(d._on_door_entered)
-	var board := hall_board()
-	if board == null or not d._first_run:
-		_open_hall()
-	else:
-		board.goal_passed.connect(d._open_hall, CONNECT_ONE_SHOT)
+	_open_hall()
 	d._update_drum()
 
 

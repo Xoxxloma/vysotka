@@ -2,7 +2,8 @@
 ## goal line (the strings' LED_HALL_GOAL: «ВЫХОДЫ ИЗ ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ —
 ## ЧЕРЕЗ КРЫШУ») first as the hero comes in and again after it, no other notice;
 ## led/hall_speed signs a second (5: the line passes in some 13 s); goal_passed
-## once it has run through once - the director opens the way on then.
+## once it has run through once (task 64.1: the way on no longer waits for it -
+## the director opens it as the hall starts).
 class_name HallBoard
 extends LedBoard
 

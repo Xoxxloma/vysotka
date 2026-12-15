@@ -5,7 +5,7 @@
 ##    the three, no talks, no buys); its heavy door - the hall: a template with no fight,
 ##    about 10 x 8 m, the board on its north wall over the way to room 1 with «ВЫХОДЫ ИЗ
 ##    ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ» - first and over again as one enters
-##    (15б), led/hall_speed 5 signs a second, the way on open after one pass of it; the
+##    (15б), led/hall_speed 5 signs a second, the way on open at once (task 64.1; it was after one pass of it); the
 ##    Housekeeper's eye; the camera and the HUD as the shelter's, «Холл». The hall only
 ##    in a new game's first run; story/hall_always 1 - every run.
 ## 8: the death - violet noise about 1.5 s, the basement, the hero at the shelter's start;
@@ -178,7 +178,8 @@ func test_the_hall_its_board_and_its_way_on() -> bool:
 	if way != null:
 		var way_at := arena.to_local(way.global_position)
 		check(absf(board_at.x - way_at.x) <= 2.0 and way_at.z <= -size.y * 0.5 + 1.0, "§8н.7 over the way to room 1: the board x %.1f, the way x %.1f" % [board_at.x, way_at.x])
-	# The goal first and over again; the way shut till one pass.
+	# The goal first and over again; task 64.1 (the author: «дверь после убежища ЗАКРЫТА
+	# очень долго»): the way open at once, no longer after one pass of the line.
 	var only_goal := true
 	var opened_at := -1.0
 	var started := clock.now
@@ -192,7 +193,7 @@ func test_the_hall_its_board_and_its_way_on() -> bool:
 			opened_at = clock.now - started
 		enemies = maxi(enemies, waves.get_enemies().size())
 	check(only_goal, "§8н.15б the goal's line first and over again, no other till it passed")
-	check(opened_at >= 10.0 and opened_at <= 16.0, "§8н.15б the way on open after one pass (~13 s at 5 signs a second): %.1f s" % opened_at)
+	check(opened_at >= 0.0 and opened_at <= 0.5, "64.1 the way on open at once, not after the line's pass (~13 s at 5 signs a second): %.1f s" % opened_at)
 	check_eq(enemies, 0, "§8н.7 no fight in the hall")
 	# The way on: room 1 of the tier.
 	if way != null:
