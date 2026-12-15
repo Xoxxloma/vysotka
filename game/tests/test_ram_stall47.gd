@@ -71,11 +71,15 @@ func _until(condition: Callable, limit: float) -> bool:
 	return condition.call()
 
 
-## Into the wedge from 2 m south of it; the hero steps aside once it runs.
+## Into the wedge from 2 m south of it; the hero steps aside once it runs. Task
+## 60.1: the brute charges only where its body runs to him - its wedge is put in
+## its way once its windup has begun (the loader's before, as ever).
 func _run_into_the_wedge(scene: PackedScene) -> Brute:
 	_begin(Vector3(0.0, 0.0, 9.0))
-	_wedge(0.2, 25.0)
 	var enemy := _enemy(scene, Vector3(0.0, 0.0, -2.0))
+	if enemy.role == &"brute":
+		check(await _until(func() -> bool: return enemy.state == Brute.State.CHARGE_WINDUP, 4.0), "control: brute winds up")
+	_wedge(0.2, 25.0)
 	check(await _until(func() -> bool: return enemy.state == Brute.State.CHARGE, 4.0), "control: %s runs" % enemy.role)
 	_player.teleport(Vector3(9.0, 0.0, 9.0))
 	return enemy

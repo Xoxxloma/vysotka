@@ -982,10 +982,10 @@ func _windup(blow: StringName) -> void:
 			if _combo_left <= 0:
 				_combo_left = _rng.randi_range(roundi(tune(&"boss/cook/ladle_hits_min")), roundi(tune(&"boss/cook/ladle_hits_max")))
 				seconds = tune(&"boss/cook/ladle_windup")
-			_ladle_step(seconds)
+			_ladle_step(seconds / combos.phase_pace(self))
 		SLAM:
 			seconds = tune(&"boss/cook/slam_windup")
-			_ladle_step(seconds, _cook.slam_step())  # §8яц.6: in its reach and a step of the series.
+			_ladle_step(seconds / combos.phase_pace(self), _cook.slam_step())  # §8яц.6: in its reach and a step of the series.
 		LUNGE:
 			seconds = tune(&"boss/cook/lunge_windup")
 		BOIL:
@@ -1004,16 +1004,16 @@ func _windup(blow: StringName) -> void:
 			seconds = _windup_knob(&"boss/concierge/whistle_windup")
 		CHECK:
 			seconds = _windup_knob(&"boss/concierge/check_windup")
-	_windup_len = seconds
-	_enter(State.WINDUP, seconds)
+	_windup_len = seconds / combos.phase_pace(self)  # §7а.5, task 60.4: phase 3 quicker.
+	_enter(State.WINDUP, _windup_len)
 	if look != null and _dangling != &"" and _dangling != CONCIERGE:
 		_shock_left = 0.0
 		_figure._hold_loose(&"", false)
 	# 33.10b: the blow from above lands with its ladle on the floor in her circle (BossLook.play_slam).
 	if blow == SLAM and look != null:
-		look.play_slam(CLIPS[blow], seconds, tune(&"boss/combo_window") if not combos.combo.is_empty() else tune(&"boss/cook/slam_stuck"))
+		look.play_slam(CLIPS[blow], _windup_len, tune(&"boss/combo_window") if not combos.combo.is_empty() else tune(&"boss/cook/slam_stuck"))
 	elif CLIPS.has(blow):
-		_figure._clip(CLIPS[blow], seconds + 0.4)
+		_figure._clip(CLIPS[blow], _windup_len + 0.4)
 
 
 func _draw_windup() -> void:
@@ -1448,9 +1448,9 @@ func _tick_concierge(delta: float) -> void:
 	var distance := distance_to_target()
 	var away := -direction_to_target()
 	if distance < tune(&"boss/concierge/keep_min"):
-		walk_to(global_position + away * 2.0, _walk_speed() * pace(), delta)
+		walk_to(global_position + away * 2.0, _walk_speed() * pace() * combos.phase_pace(self), delta)
 	elif distance > tune(&"boss/concierge/keep_max"):
-		walk_to(target.global_position, _walk_speed() * pace(), delta)
+		walk_to(target.global_position, _walk_speed() * pace() * combos.phase_pace(self), delta)
 
 
 ## The keys out along her aim and back (BossKeysThrow); her hand empty till

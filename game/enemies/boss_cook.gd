@@ -134,9 +134,9 @@ func start_lunge() -> void:
 	b.collision_mask &= ~THROUGH
 	b.collision_layer &= ~Layers.ENEMY_BODY
 	Events.sfx.emit(LUNGE_SOUND, b.global_position)
-	b._figure.lunge(_length / maxf(b.tune(&"boss/cook/lunge_speed"), 0.1))
+	b._figure.lunge(_length / maxf(lunge_speed(), 0.1))
 	b.combos.note(LUNGE_ROW, "count")
-	b._enter(Boss.State.LUNGE, _length / maxf(b.tune(&"boss/cook/lunge_speed"), 0.1) + LUNGE_SLACK)
+	b._enter(Boss.State.LUNGE, _length / maxf(lunge_speed(), 0.1) + LUNGE_SLACK)
 
 
 func tick_lunge(delta: float) -> void:
@@ -147,7 +147,7 @@ func tick_lunge(delta: float) -> void:
 	if left <= LUNGE_LEFT or b._state_left <= 0.0 or (_time > Boss.CHARGE_SETTLE and b._hit_ahead()):
 		_land()
 		return
-	b.move_velocity = b._aim * minf(b.tune(&"boss/cook/lunge_speed"), left / maxf(delta, 0.0001))
+	b.move_velocity = b._aim * minf(lunge_speed(), left / maxf(delta, 0.0001))
 	b.face(b._aim)
 
 
@@ -187,6 +187,11 @@ func body_back() -> void:
 	b.collision_layer |= Layers.ENEMY_BODY
 
 
+## «Выпад»'s speed now (§7а.5, task 60.4: phase 3 ×boss/phase_3_pace).
+func lunge_speed() -> float:
+	return b.tune(&"boss/cook/lunge_speed") * b.combos.phase_pace(b)
+
+
 # --- the ladle's yank -----------------------------------------------------------
 
 ## The blow from above has landed: her yank comes yank_at into her window.
@@ -216,7 +221,7 @@ func tick_yank(delta: float) -> void:
 		if _yank_in > 0.0:
 			return
 		# The windup from the moment it was due (the tick's overshoot counted in).
-		_yank_left = b.tune(&"boss/cook/yank_windup") + _yank_in
+		_yank_left = b.tune(&"boss/cook/yank_windup") / b.combos.phase_pace(b) + _yank_in
 		_yank_in = -1.0
 		Events.sfx.emit(&"boss_windup", b.global_position)
 		b._figure._clip(Boss.CLIPS[Boss.LADLE], _yank_left + 0.4)

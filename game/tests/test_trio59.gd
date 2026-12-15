@@ -344,7 +344,8 @@ func test_a_slipped_run_turns_back_4_runs_at_most_in_every_phase() -> bool:
 		check_eq(got[1], 4, "§8яц.7 phase %d: each slipped" % phase)
 		check_eq(got[2], 0, "control: no crash")
 		for sec: float in got[3]:
-			check_near(sec, boss.tune(&"boss/cleaner/turn_windup"), "§8яц.7 phase %d: she turns back, its windup 0.5 s" % phase, FRAME * 2.0)
+			# Task 60.4: phase 3 ×boss/phase_3_pace (§7а.5).
+			check_near(sec, boss.tune(&"boss/cleaner/turn_windup") / boss.combos.phase_pace(boss), "§8яц.7 phase %d: she turns back, its windup 0.5 s (÷1.15 in phase 3)" % phase, FRAME * 2.0)
 		check_eq((got[3] as Array).size(), 3, "§8яц.7 phase %d: three turns" % phase)
 		check(bool(got[4]), "§8яц.7 phase %d: a red strip in each turn's windup" % phase)
 		check(boss.is_stunned() and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < FRAME * 2.0, "§8яц.7 phase %d: stunned 2 s after the 4th" % phase)

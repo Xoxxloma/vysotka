@@ -3,7 +3,9 @@
 ## small red zone, a dash gets away, a punch does not stop it, a stun does -
 ## lifts him for 0.5 s and throws him down for a quarter of his health; behind
 ## and at its side it does not strike; its charge runs down its own; the
-## piston's rebar sticks in the floor for 1 s. Numbers are the task's.
+## piston's rebar sticks in the floor for 1 s. Numbers are the task's. Task 60
+## (rules §7, «Громила задания 4», the loader's numbers): its grab reaches the
+## loader's lift (2.5 m), the rebar sticks 0.8 s, its charge passes its own unhurt.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -62,13 +64,16 @@ func _wait(condition: Callable, limit: float) -> bool:
 
 func test_the_numbers_are_the_task_s() -> bool:
 	var numbers := {
-		&"brute/speed": 6.0, &"brute/grab_windup": 0.7, &"brute/grab_range": 1.6, &"brute/grab_hold": 0.5,
-		&"brute/grab_damage_frac": 0.25, &"brute/piston_stuck": 1.0, &"brute/slam_close": 0.0,
+		&"brute/speed": 6.0, &"brute/grab_windup": 0.7, &"brute/grab_hold": 0.5,
+		&"brute/grab_damage_frac": 0.25, &"brute/slam_close": 0.0,
 	}
 	for key: StringName in numbers:
 		check_near(Brute.TUNING[key], float(numbers[key]), "%s (task 4)" % key)
 	check(Brute.TUNING[&"brute/speed"] >= 0.8 * Creep.TUNING[&"creep/speed"] and Brute.TUNING[&"brute/speed"] <= Creep.TUNING[&"creep/speed"], "task 4: 0.8-1.0 of a creep's walk")
 	check_near(Brute.GRAB_CONE_DEG, 60.0, "in 60° in front of it")
+	# Task 60.1: the loader's lift (2.5 m, its body grown 1.2) and its thrust's rest.
+	check_near(Brute.TUNING[&"brute/grab_range"] * Brute.TUNING[&"brute/scale"], Loader.TUNING_OWN[&"loader/lift_length"], "task 60: its reach the lift's", 0.05)
+	check_near(Brute.TUNING[&"brute/piston_stuck"], Loader.TUNING_OWN[&"loader/thrust_recovery"], "task 60: stuck as the thrust's rest")
 	return true
 
 
@@ -95,7 +100,7 @@ func test_up_close_in_front_it_grabs_lifts_and_throws_him_down_for_a_quarter() -
 	var reach := 0.0
 	for point in zone:
 		reach = maxf(reach, Enemy.flat_distance(point, brute.global_position))
-	check(reach < 2.0 * brute.body_size, "a small one (grown with it, §8ж.4): %.2f m" % reach)
+	check(reach < 2.7, "a small one, as the loader's lift (task 60): %.2f m" % reach)
 	var left := brute.grab_left()
 	check(left > 0.6 and left <= 0.7, "the windup of 0.7 s: %.2f to go" % left)
 	await seconds(0.5)
@@ -210,16 +215,20 @@ func test_behind_it_and_at_its_side_it_does_not_strike() -> bool:
 	return true
 
 
-func test_its_charge_runs_down_its_own() -> bool:
-	_begin(Vector3(0.0, 0.0, -10.0))
-	var brute := _brute(Vector3(0.0, 0.0, 10.0))
+## Task 60.2 (the author: «они мне вообще урона не наносят а своих бьют»): its
+## charge passes its own unhurt (D-040's «своих тоже» gone with brute/friendly_fire 0).
+func test_its_charge_passes_its_own_unhurt() -> bool:
+	_begin(Vector3(0.0, 0.0, -1.0))
+	var brute := _brute(Vector3(0.0, 0.0, 9.0))
 	var creep := CREEP_SCENE.instantiate() as Creep
 	creep.setup(null, null)
-	creep.position = Vector3(0.0, 0.0, 3.0)
+	creep.position = Vector3(0.0, 0.0, 4.0)
 	add_node(creep)
 	check(await _wait(func() -> bool: return brute.state == Brute.State.CHARGE, 2.0), "control: the charge")
-	check(await _wait(func() -> bool: return creep.health.hp < creep.health.max_hp, 1.5), "D-040: it runs down its own")
-	check(creep.is_stunned() or creep.health.is_dead(), "who is knocked down")
+	check(await _wait(func() -> bool: return brute.global_position.z < 3.0 or brute.state != Brute.State.CHARGE, 1.5), "control: past the creep")
+	await physics_frames(5)
+	check_near(creep.health.hp, creep.health.max_hp, "task 60.2: its own unhurt", 0.01)
+	check(not creep.is_stunned(), "and not knocked down")
 	_end()
 	return true
 
@@ -262,14 +271,15 @@ func test_set_3_is_the_default_and_brings_the_brute_from_the_second_wave() -> bo
 	return true
 
 
-func test_the_piston_s_rebar_sticks_in_the_floor_for_a_second() -> bool:
+## Task 60.1: 0.8 s, the loader's thrust's rest (task 4: 1 s).
+func test_the_piston_s_rebar_sticks_in_the_floor_for_0_8_s() -> bool:
 	_begin(Vector3(0.0, 0.0, -5.0))
 	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
 	var brute := _brute(Vector3.ZERO)
 	check(await _wait(func() -> bool: return brute.state == Brute.State.JAMMED, 2.0), "control: the piston struck")
-	await seconds(0.85)
-	check_eq(brute.state, Brute.State.JAMMED, "task 4: stuck at 0.85 s")
-	await seconds(0.3)
-	check(brute.state != Brute.State.JAMMED, "free after 1 s")
+	await seconds(0.7)
+	check_eq(brute.state, Brute.State.JAMMED, "task 60: stuck at 0.7 s")
+	await seconds(0.2)
+	check(brute.state != Brute.State.JAMMED, "free after 0.8 s")
 	_end()
 	return true

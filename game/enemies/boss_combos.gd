@@ -28,6 +28,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/concierge/keys_second_angle": 30.0,
 	## 0: her own moves off from her start (Boss.own_moves; a test's pin before she comes).
 	&"boss/own_moves": 1.0,
+	## Task 60.4 (the author: «может ей скорости добавить в последней трети в разбегах
+	## и атаках как у бригады»): phase 3 her tempo this many times (phase_pace).
+	&"boss/phase_3_pace": 1.15,
 }
 ## Steps of a combo past her own blows: the knives again in phases 2-3 only; the
 ## charge where the hero will be in `charge_lead`; the second keys, turned
@@ -145,6 +148,14 @@ func after_run(boss: Boss, crashed: bool, open: float) -> float:
 		_end(boss, true)
 		return open
 	return _window(boss)
+
+
+## Rules §7а.5 (task 60.4, as the Brigade's phase 3, ×1.15): her tempo now - in
+## phase 3 `boss/phase_3_pace`, else 1. Her walk, the cleaner's runs and the cook's
+## «Выпад» go this many times faster, the windups of all three faces (the ladle's
+## yank too) as many times shorter; her windows, glitches and changes keep theirs.
+func phase_pace(boss: Boss) -> float:
+	return maxf(boss.tune(&"boss/phase_3_pace"), 0.01) if boss.phase >= 3 else 1.0
 
 
 ## Her change cuts the combo off (its window the change's stun).

@@ -77,7 +77,7 @@ func start() -> void:
 func tick(delta: float) -> void:
 	# Task 25, section 7: no further than the reach - its last stretch a slip, her
 	# speed falling evenly to a stop at its end (v = v0 * sqrt(left / slide)).
-	var speed := b.tune(&"boss/cleaner/charge_speed")
+	var speed := b.tune(&"boss/cleaner/charge_speed") * b.combos.phase_pace(b)  # §7а.5, task 60.4.
 	var left := b.tune(&"boss/cleaner/charge_reach") - Enemy.flat(b.global_position).distance_to(_from)
 	var slide := speed * Boss.SLIP_SLIDE_SEC * 0.5
 	if left < slide:

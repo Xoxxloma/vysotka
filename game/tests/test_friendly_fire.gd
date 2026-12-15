@@ -1,7 +1,8 @@
 ## The brute's slam hurts its own (rules §7, D-038): 25 and a push of 8 m/s
 ## outward to every enemy in the circle, which may send them into a wall (§2.15)
 ## or down the shaft (§2.14). Off with `enemy/friendly_fire` = 0. Numbers are
-## the rules', not the code's.
+## the rules', not the code's. Task 60.2: the brute's own blows hurt its own only
+## with `brute/friendly_fire` on - these tests of §7.4's ways turn it on.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -138,6 +139,25 @@ func test_friendly_fire_off_spares_the_enemies() -> bool:
 	return true
 
 
+## Task 60.2 (the author: «скорее всего френдли файер их можно убрать … а своих
+## бьют»): by default (`brute/friendly_fire` 0) its slam spares its own; the hero
+## in the circle is hit as ever.
+func test_the_brute_s_slam_spares_its_own_by_default() -> bool:
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)
+	_begin()
+	var centre := Vector3(0.0, 0.0, 3.0)
+	var creep := _enemy(CREEP_SCENE, centre + Vector3(2.5, 0.0, 0.0))
+	var brute := _slamming_brute(centre, centre + Vector3(0.0, 0.0, 2.0))
+	await physics_frames(4)
+	check(brute.state == Brute.State.TELEGRAPH, "control: the brute winds up its slam")
+	await seconds(TELEGRAPH + 0.2)
+	check(_hits_on(creep).is_empty(), "task 60.2: the creep in the circle is untouched")
+	check(_player.health.hp < _player.health.max_hp, "control: the player was hit")
+	_end()
+	return true
+
+
 func test_a_wall_or_an_obstacle_shields_an_enemy() -> bool:
 	_slam_close()
 	# A block 2 x 1 m between the brute and a creep 3 m away.
@@ -216,6 +236,7 @@ const SLAM_SOURCE := &"legacy_slam"
 
 func _slam_close() -> void:
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/friendly_fire", Tuning.Op.SET, 1.0)
 	# The measures of these tests are the scene's brute's (task 14, §8ж.4 grows
 	# it with its zones: test_brute_size).
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)
