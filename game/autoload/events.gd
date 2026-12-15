@@ -167,6 +167,9 @@ signal armor_changed(armor: float, max_armor: float)
 ## `reason` (Strike.BREAK_*), a press of it refused (Strike.REFUSE_PAUSE).
 signal strike_broken(reason: StringName)
 signal strike_refused(reason: StringName)
+## Task 63.3 (the run log's profile): a blow on the hero taken whole before his health -
+## `by` &"screen" («Заслон») or &"casing" («Панцирь»); `hit.amount` before any cut.
+signal hit_blocked(hit: HitInfo, by: StringName)
 
 ## Rules §8яд (task 25, section 6): a rest took psychosis down to the floor,
 ## `from` -> `to` (the bar drains it in 1 s, a sigh, «Отдых: психоз до дна»).

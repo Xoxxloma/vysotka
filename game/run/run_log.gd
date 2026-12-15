@@ -1,19 +1,17 @@
-## The log of one run for the playtest: one JSON file per run, written again
-## after every room and when the run ends (death, victory, a restart, a session
-## switch, the window closed). It only listens: to the run director, the drum
-## controller, the wave director, the module effects, Events, Tuning, and the
-## keys of the player (every press is counted, also those the game ignores).
+## The log of one run for the playtest: one JSON file per run, written again after every room and when the run
+## ends (death, victory, a restart, a session switch, the window closed). It only listens: to the run director,
+## the drum controller, the wave director, the module effects, Events, Tuning, and the keys of the player
+## (every press is counted, also those the game ignores). Task 63.3: a room's events in a file of their own
+## beside it (run_log_profile.gd).
 ##
-## Where the file goes: `directory` when it is set; otherwise `logs` next to the
-## exe in a built game and `.logs/runs` of the repository when the game runs
-## from its sources. A headless run with no `directory` writes nothing.
+## Where the file goes: `directory` when it is set; otherwise `logs` next to the exe in a built game and
+## `.logs/runs` of the repository when the game runs from its sources. A headless run with no `directory`
+## writes nothing.
 ##
-## Numbers in the file are plain JSON numbers. Game seconds (`time_sec`, `t`,
-## `duration_sec`) stop on pause and slow down on hit-stop; wall seconds
-## (`wall_time`, `wall_duration_sec`, `screen_sec`) are the clock on the wall,
-## both counted from the start of the run. Levels, rooms, waves and chambers are
-## numbered from 1 as in the rules. The format is in snapshot().
-## Rules: docs/features/drum-brawl/design.md, section 12.
+## Numbers in the file are plain JSON numbers. Game seconds (`time_sec`, `t`, `duration_sec`) stop on pause and
+## slow down on hit-stop; wall seconds (`wall_time`, `wall_duration_sec`, `screen_sec`) are the clock on the
+## wall, both counted from the start of the run. Levels, rooms, waves and chambers are numbered from 1 as in
+## the rules. The format is in snapshot(). Rules: docs/features/drum-brawl/design.md, section 12.
 class_name RunLog
 extends Node
 
@@ -23,6 +21,7 @@ const RUN_SUMMARY := preload("res://run/run_summary.gd")  # the run's summary.
 const BOSSES := preload("res://run/run_log_bosses.gd")  # Task 46 T4: the bosses' record,
 const CHOICES := preload("res://run/run_log_choices.gd")  # the tier's choices'.
 const LADDER := preload("res://run/run_log_ladder.gd")  # Task 58 (§8яу.46): the psychosis ladder's.
+const PROFILE := preload("res://run/run_log_profile.gd")  # Task 63.3: the player's profile's counters and events.
 const FILE_NAME := "run_%s_seed%d%s.json"
 const BUILD_FOLDER := "logs"
 const SOURCE_FOLDER := "runs"
@@ -126,6 +125,7 @@ var _director: Node
 var _bosses: BOSSES = BOSSES.new(self)
 var _choices: CHOICES = CHOICES.new(self)
 var _ladder: LADDER = LADDER.new(self)
+var _profile: PROFILE = PROFILE.new(self)
 var _drum: DrumController
 var _health: Health
 var _player: Node3D
@@ -257,6 +257,7 @@ func advance(delta: float) -> void:
 		return
 	_room_clock += delta
 	_ladder.tick(delta)
+	_profile.tick(delta, fighting)
 	if not _tier.is_empty() and _room.get("tier_type", "") == String(TierPlan.BOSS) and not is_instance_valid(_bosses._boss):
 		_bosses._find_boss()
 	if _bosses._brigade_since >= 0.0 and not is_instance_valid(_bosses._brigade):
@@ -382,66 +383,50 @@ func file_path() -> String:
 
 
 ## The log as it is written (format 2):
-##   header: format_version, started_at, player_label (fixed when the run
-##     starts; filled later only when it was empty), seed, drum_enabled,
-##     drum_mode ("roulette" / "revolver"), peek, tuning_changed [{key, value,
-##     default}] (a value loaded from tuning.cfg joins when its key is first read),
-##     settings {shake (0-100), glitches ("full" / "weak" / "off"), flicker,
-##     hit_stop} and input_device ("keyboard" / "gamepad", the last touched) - the
-##     player's settings (§8н.15б)
-##   rooms: [{level, room, kind ("fight" / "rest"), choice (entered by a door
-##     chosen out of two), finished, time_sec, wall_time, duration_sec,
-##     wall_duration_sec,
-##     kills {punch, throw, drum, other}, shaft_kills {same keys, a part of
-##     kills}, kills_under_rage (punch kills while the rage acted),
-##     damage_dealt {same keys, overkill included},
-##     presses {punch, grab, dash, drum_fire, drum_click, drum_spin} (every press),
-##     grabs, grab_misses, grab_refused, throws, throw_hits,
-##     dash_strikes (strikes out of a dash, D-038), dash_strike_hits (enemies they hit),
-##     damage_taken, hits_taken (enemies),
-##     damage_taken_by / hits_taken_by {creep_lunge, brute_circle, brute_piston,
-##       brute_charge (D-040), shooter_rivet, other, and any other "<role>_<tag>"} (D-038, E; the shooter's rivets D-039),
-##     psychosis_avg (over game time), psychosis_peak,
-##     shots [{t, wall_time, chamber, module, outcome ("module" / "misfire"),
-##       misfire_reason ("empty" / "tax" / "passive" / "jammed" / ""), overclocked,
-##       via ("strike" / "q" / "f"), reach (m: the farthest struck), targets,
-##       damage, kills, wasted}] (§8яу.33; no glitches since §8яу.1),
-##     misfires, clicks, spins, psychosis_over_floor_avg, overclocked_shots, breakdown_shots,
-##     clicks_under_hammer / spins_under_hammer [{chamber, content, module}],
-##     fire_delays_sec [...] (ready with enemies -> the shot),
-##     drum_ready_unused_sec (ready with enemies, no shot followed),
-##     q_presses / r_presses {with_enemies, without_enemies},
-##     waves [{index, t, wall_time, reason ("start" / "cleared" / "timeout")}],
-##     and the playtest numbers of task 2, stage A (D-039, FightMetrics):
-##     kills_by_method, actions, switches, punch_only_longest_sec, grab_fates,
-##     shield_rivets, hits_together, hits_together_max, healers, brutes,
-##     shooters, flow;
-##     and of task 14 (rules §8ж.6): hp_enter, hp_exit (the hero's health as he
-##     came in and as he left; in the room in progress, now), hp_max,
-##     kills_by_role {creep, shooter, brute, support, kamikaze, jumper, boss,
-##     elite_<role>, phantom}, nanorem_healed (what «Нанорем» gave back here);
-##     and of task 18 (rules §8м.2, 5): armor_damage (what the armour took here;
-##     damage_taken and the rest are the health's), feed_healed («Подпитка»);
-##     and of task 55 (rules §8яф.11, FightMetrics): trophy_slots (the four slots as
-##     he came in, "" an empty one), trophies {id: {damage, procs, healed, lost}};
-##     and of task 56 (§8яф.17, FightMetrics): crits, dash_through}]
-##   tier (task 6, rules §8а): time_sec, forks, rewards, ... and of task 14
-##     (§8ж.6): kills_total, kills_by_role, first_brute_room (0: none yet),
-##     first_brute_sec (-1), nanorem_healed; of task 18 feed_healed and at the
-##     boss's door (§8м.8) fists_at_boss_meta, fists_at_boss_all beside fists_at_boss
-##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door"
-##     (choice, hp, psychosis), "module_dropped" (module, number_on_level),
-##     "module" (module, action: install / scrap / leave / limit, chamber,
-##     number_on_level, offers, screen_sec, and elites_ahead for install / scrap /
-##     leave), "tuning" (key, value), "death" (killer, attack: of the last hit
-##     the hero took, as in damage_taken_by; enemies_within_3m, hp_lost_3s)
-##   result: outcome ("victory", "death", "restart", "session", "quit" - the
-##     window closed or, §8н.3, the menu mid-run; "running" while the run goes
-##     on), level, room, run_time_sec, wall_time and
-##     what the director's summary gives (fight_time_sec, kills, scrap,
-##     rest_taken, killer); first_use_sec {grab, throw, throw_env, shield,
-##     dash_strike} (-1: never); after a death restarted, and restart_after_sec
-##     (wall seconds) once the player goes again.
+##   header: format_version, started_at, player_label (fixed when the run starts; filled later only when it was
+##     empty), seed, drum_enabled, drum_mode ("roulette" / "revolver"), peek, tuning_changed [{key, value,
+##     default}] (a value loaded from tuning.cfg joins when its key is first read), settings {shake (0-100),
+##     glitches ("full" / "weak" / "off"), flicker, hit_stop} and input_device ("keyboard" / "gamepad", the last
+##     touched) - the player's settings (§8н.15б)
+##   rooms: [{level, room, kind ("fight" / "rest"), choice (entered by a door chosen out of two), finished,
+##     time_sec, wall_time, duration_sec, wall_duration_sec, kills {punch, throw, drum, other}, shaft_kills
+##     {same keys, a part of kills}, kills_under_rage (punch kills while the rage acted), damage_dealt {same
+##     keys, overkill included}, presses {punch, grab, dash, drum_fire, drum_click, drum_spin} (every press),
+##     grabs, grab_misses, grab_refused, throws, throw_hits, dash_strikes (strikes out of a dash, D-038),
+##     dash_strike_hits (enemies they hit), damage_taken, hits_taken (enemies), damage_taken_by / hits_taken_by
+##     {creep_lunge, brute_circle, brute_piston, brute_charge (D-040), shooter_rivet, other, and any other
+##     "<role>_<tag>"} (D-038, E; the shooter's rivets D-039), psychosis_avg (over game time), psychosis_peak,
+##     shots [{t, wall_time, chamber, module, outcome ("module" / "misfire"), misfire_reason ("empty" / "tax" /
+##     "passive" / "jammed" / ""), overclocked, via ("strike" / "q" / "f"), reach (m: the farthest struck),
+##     targets, damage, kills, wasted}] (§8яу.33; no glitches since §8яу.1), misfires, clicks, spins,
+##     psychosis_over_floor_avg, overclocked_shots, breakdown_shots, clicks_under_hammer / spins_under_hammer
+##     [{chamber, content, module}], fire_delays_sec [...] (ready with enemies -> the shot),
+##     drum_ready_unused_sec (ready with enemies, no shot followed), q_presses / r_presses {with_enemies,
+##     without_enemies}, waves [{index, t, wall_time, reason ("start" / "cleared" / "timeout")}], and the
+##     playtest numbers of task 2, stage A (D-039, FightMetrics): kills_by_method, actions, switches,
+##     punch_only_longest_sec, grab_fates, shield_rivets, hits_together, hits_together_max, healers, brutes,
+##     shooters, flow; and of task 14 (rules §8ж.6): hp_enter, hp_exit (the hero's health as he came in and as
+##     he left; in the room in progress, now), hp_max, kills_by_role {creep, shooter, brute, support, kamikaze,
+##     jumper, boss, elite_<role>, phantom}, nanorem_healed (what «Нанорем» gave back here); and of task 18
+##     (rules §8м.2, 5): armor_damage (what the armour took here; damage_taken and the rest are the health's),
+##     feed_healed («Подпитка»); and of task 55 (rules §8яф.11, FightMetrics): trophy_slots (the four slots as
+##     he came in, "" an empty one), trophies {id: {damage, procs, healed, lost}}; and of task 56 (§8яф.17,
+##     FightMetrics): crits, dash_through; and of task 63.3 (§12.7, run_log_profile.gd): held, by_tag, dash,
+##     blocked, attacks, sec, swings_hit_recharging, drum_denied}]
+##   tier (task 6, rules §8а): time_sec, forks, rewards, ... and of task 14 (§8ж.6): kills_total, kills_by_role,
+##     first_brute_room (0: none yet), first_brute_sec (-1), nanorem_healed; of task 18 feed_healed and at the
+##     boss's door (§8м.8) fists_at_boss_meta, fists_at_boss_all beside fists_at_boss; psychosis_curve [[t,
+##     psychosis, floor]] every 5 s (63.3: the floor); level and t in forks, rewards, choices; boss2.throws
+##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door" (choice, hp, psychosis),
+##     "module_dropped" (module, number_on_level), "module" (module, action: install / scrap / leave / limit,
+##     chamber, number_on_level, offers, screen_sec, and elites_ahead for install / scrap / leave), "tuning"
+##     (key, value), "death" (killer, attack: of the last hit the hero took, as in damage_taken_by;
+##     enemies_within_3m, hp_lost_3s)
+##   result: outcome ("victory", "death", "restart", "session", "quit" - the window closed or, §8н.3, the menu
+##     mid-run; "running" while the run goes on), level, room, run_time_sec, wall_time and what the director's
+##     summary gives (fight_time_sec, kills, scrap, rest_taken, killer); first_use_sec {grab, throw, throw_env,
+##     shield, dash_strike} (-1: never); after a death restarted, and restart_after_sec (wall seconds) once the
+##     player goes again.
 func snapshot() -> Dictionary:
 	if _started and str(_header.get("player_label", "")).is_empty() and not player_label.is_empty():
 		# A label typed after the start labels a run that had none.
@@ -560,6 +545,7 @@ func _begin_run() -> void:
 	_clock = 0.0
 	_next_psychosis_at = 0.0
 	_metrics.begin_run()
+	_profile.begin_run()
 	_wall_start = _wall_now()
 	_rooms = []
 	_events = []
@@ -786,6 +772,7 @@ func _close_room() -> void:
 	if _room.is_empty():
 		return
 	_rooms.append(_room_record(true))
+	_profile.close_room()
 	# §8яа.8а: the peak since the last rest - a rest room starts it again.
 	_peak_since_rest = 0.0 if String(_room.get("kind", "")) == "rest" else maxf(_peak_since_rest, _room["psychosis_peak"])
 	_room = {}
@@ -883,7 +870,7 @@ func _room_record(finished: bool) -> Dictionary:
 		# Rules §8ям.5 (task 31): its decree and the decree's counters (tools/decree_report.py).
 		"decree": String(_room.get("decree", "")), "soft": int(_room.get("soft", 0)), "music": String(_room.get("music", "")), "music_at": float(_room.get("music_at", -1.0)),
 		"decree_stats": _decree_stats(),
-	}.merged(_metrics.room_record()).merged(_ladder.room_record())
+	}.merged(_metrics.room_record()).merged(_ladder.room_record()).merged(_profile.room_record())
 
 
 ## §8ям.5: a decree began in the room in progress (as it came in, or by F1):
@@ -1596,7 +1583,7 @@ func _sample_psychosis(psychosis: float) -> void:
 			_psychosis_loop.breakdown_started.connect(_on_breakdown)
 	if _clock + 0.0001 < _next_psychosis_at:
 		return
-	(_tier.get_or_add("psychosis_curve", []) as Array).append([_round(_clock), _round(psychosis)])
+	(_tier.get_or_add("psychosis_curve", []) as Array).append([_round(_clock), _round(psychosis), _round(_drum.psychosis_floor())])  # 63.3: and its floor.
 	_next_psychosis_at = _clock + PSYCHOSIS_EVERY
 
 

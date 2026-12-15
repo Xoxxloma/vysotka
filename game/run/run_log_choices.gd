@@ -20,7 +20,7 @@ func _on_doors_opened(kinds: Array[StringName]) -> void:
 	var offered: Array[String] = []
 	for kind in kinds:
 		offered.append(String(kind))
-	(l._tier["forks"] as Array).append({"room": l._room_number, "offered": offered, "taken": "", "change": ""})
+	(l._tier["forks"] as Array).append({"room": l._room_number, "offered": offered, "taken": "", "change": ""}.merged(_when()))
 
 
 func _on_path_chosen(path: StringName) -> void:
@@ -42,7 +42,7 @@ func _on_rewards_offered(kinds: Array[StringName], amounts: Array[float]) -> voi
 	(l._tier["rewards"] as Array).append({
 		"room": l._room_number, "type": str(l._room.get("tier_type", "")), "path": str(l._room.get("path", "")),
 		"offered": offered, "amounts": rounded, "taken": "", "amount": 0.0,
-	})
+	}.merged(_when()))
 
 
 ## A reward taken: the thing of this room's choice, or a skirmish's scrap.
@@ -58,7 +58,7 @@ func _on_reward_taken(reward: StringName, amount: float) -> void:
 	rewards.append({
 		"room": l._room_number, "type": str(l._room.get("tier_type", "")), "path": str(l._room.get("path", "")),
 		"offered": [], "amounts": [], "taken": String(reward), "amount": RunLog._round(amount),
-	})
+	}.merged(_when()))
 
 
 ## Rules §8б.13: the choice of an upgrade opens - what it offers, in which room.
@@ -133,7 +133,12 @@ func _choice_item(kind: String, ids: Array[StringName]) -> Dictionary:
 	return {
 		"kind": kind, "room": l._room_number, "type": str(l._room.get("tier_type", "")), "offered": offered,
 		"taken": "", "chamber": 0, "replaced": "", "screen_sec": -1.0,
-	}
+	}.merged(_when())
+
+
+## Task 63.3 (the critic's 12: «комната 2» in both tiers): a record's level and game second.
+func _when() -> Dictionary:
+	return {"level": l._level, "t": RunLog._round(l._clock)}
 
 
 ## Rules §8б.18: what the path taken at the fork did to the run after it.

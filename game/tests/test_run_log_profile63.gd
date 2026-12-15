@@ -1,0 +1,217 @@
+## Task 63.3 (rules §12.7; the critic's audit .logs/critic/t63/report.md, section 4): the
+## profile's record - a room's counters R1-R7 in its record agree with the room's own sums
+## (the blows by tag with damage_dealt, the attacks' hits with hits_taken_by, the blocked
+## ones), the overkill apart; the room's events E1-E9 one line a room in the run's
+## run_<stamp>_seed<seed>_ev.jsonl after its head, each line valid JSON, no tabs; an
+## enemy's State of an attack an attempt; the tier's records carry level and t.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const PROFILE := preload("res://run/run_log_profile.gd")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+
+var _dir: String = ""
+var _log: RunLog
+var _player: Player
+var _director: DirectorStub
+var _others: Array[Node] = []
+
+
+## What the run director is to the log (test_run_summary36's few signals).
+class DirectorStub:
+	extends Node
+
+	signal room_started(info: Dictionary)
+	signal run_ended(summary: Dictionary)
+	signal restart_requested(run_seed: int)
+	signal install_offered(module_id: StringName)
+	signal state_changed(state: int)
+
+	var run: RunState
+
+	func enter(room: int) -> void:
+		run.room = room
+		room_started.emit({"level": 1, "room": room, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2})
+
+
+func cleanup() -> void:
+	if is_instance_valid(_log):
+		_log.free()
+	for node in _others:
+		if is_instance_valid(node):
+			node.free()
+	_others.clear()
+	if _dir != "" and DirAccess.dir_exists_absolute(_dir):
+		for file in DirAccess.get_files_at(_dir):
+			DirAccess.remove_absolute(_dir.path_join(file))
+		for sub in DirAccess.get_directories_at(_dir):
+			for file in DirAccess.get_files_at(_dir.path_join(sub)):
+				DirAccess.remove_absolute(_dir.path_join(sub).path_join(file))
+			DirAccess.remove_absolute(_dir.path_join(sub))
+		DirAccess.remove_absolute(_dir)
+	super()
+
+
+func _begin() -> void:
+	_dir = ProjectSettings.globalize_path("user://test_run_log_profile63_%d" % Time.get_ticks_usec())
+	_player = PLAYER_SCENE.instantiate() as Player
+	add_node(_player)
+	var controller := DrumController.new()
+	add_node(controller)
+	_director = DirectorStub.new()
+	_director.run = RunState.start(6363)
+	add_node(_director)
+	_log = RunLog.new()
+	_log.directory = _dir
+	add_node(_log)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6363
+	controller.setup(rng)
+	_log.setup(_director, controller, _player)
+	_director.enter(1)
+
+
+## An enemy of `role` (out of the tree) with `hp` of `most`, a blow's source or its victim.
+func _enemy(role: StringName, hp: float = 100.0, most: float = 100.0, script: GDScript = null) -> Enemy:
+	var enemy: Enemy = script.new() if script != null else Enemy.new()
+	enemy.role = role
+	enemy.health = Health.new()
+	enemy.health.max_hp = most
+	enemy.health.hp = hp
+	_others.append(enemy)
+	_others.append(enemy.health)
+	return enemy
+
+
+## A creep in the room standing still far off, `role` and `hp` of `most` (a blow's victim: the
+## hero's look reads where it stands).
+func _victim(role: StringName, hp: float, most: float) -> Enemy:
+	var enemy := CREEP_SCENE.instantiate() as Enemy
+	add_node(enemy)
+	enemy.global_position = Vector3(8.0, 0.0, 8.0)
+	enemy.set_physics_process(false)
+	enemy.role = role
+	enemy.health.max_hp = most
+	enemy.health.hp = hp
+	return enemy
+
+
+func _blow(victim: Enemy, amount: float, left: float, tag: StringName = &"", kind: StringName = HitInfo.KIND_MELEE) -> void:
+	victim.health.hp = left
+	Events.enemy_hit.emit(victim, HitInfo.make(amount, kind, _player if kind == HitInfo.KIND_MELEE else null, Vector3.FORWARD, 0.0, tag))
+
+
+func _lines() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var path: String = _log._profile.ev_path()
+	check(FileAccess.file_exists(path), "§12.7 the events' file beside the run's: %s" % path.get_file())
+	var text := FileAccess.get_file_as_string(path)
+	check(not text.contains("\t"), "no tabs")
+	for line in text.strip_edges().split("\n"):
+		var parsed: Variant = JSON.parse_string(line)
+		check(parsed is Dictionary, "§12.7 each line valid JSON: %s" % line.left(60))
+		if parsed is Dictionary:
+			out.append(parsed)
+	return out
+
+
+## §12.7: a room's blows by tag sum to its damage_dealt; the attacks' hits to its
+## hits_taken_by; the blocked and the i-frames' apart; the events' file - its head
+## and a line for the room, the rows as many as the blows.
+func test_the_counters_agree_and_the_events_are_written() -> bool:
+	_begin()
+	await physics_frames(2)
+	var creep := _victim(&"creep", 100.0, 100.0)
+	_blow(creep, 12.0, 88.0)
+	_blow(creep, 15.0, 73.0, Fists.FINISHER_TAG)
+	var weak := _victim(&"shooter", 40.0, 40.0)
+	_blow(weak, 30.0, 10.0)
+	_blow(weak, 25.0, 0.0, Fists.FINISHER_TAG)
+	_blow(creep, 40.0, 33.0, &"wave", HitInfo.KIND_DRUM)
+	var striker := _enemy(&"creep")
+	for amount in [10.0, 6.0]:
+		_player.health.apply_hit(HitInfo.make(amount, HitInfo.KIND_MELEE, striker))
+		_player.health.invulnerable = false
+	Events.hit_blocked.emit(HitInfo.make(9.0, HitInfo.KIND_MELEE, striker), &"casing")
+	await physics_frames(2)
+	_director.enter(2)
+	await physics_frames(1)
+	var room: Dictionary = _log.snapshot()["rooms"][0]
+	var by_tag: Dictionary = room["by_tag"]
+	var summed := 0.0
+	for tag: String in by_tag:
+		summed += float(by_tag[tag][1])
+	var dealt := 0.0
+	for source: String in room["damage_dealt"]:
+		dealt += float(room["damage_dealt"][source])
+	check_near(summed, dealt, "§12.7 R2 the blows by tag sum to damage_dealt: %s" % by_tag, 0.01)
+	check_eq(by_tag.get("punch", [])[0] if by_tag.has("punch") else 0, 2, "R2 two of the series' punches (no tag: punch)")
+	check_near(float(by_tag.get("finisher", [0, 0.0, 0.0])[2]), 15.0, "R2 the overkill apart: 25 on 10 left", 0.01)
+	check_eq(by_tag.get("wave", [])[0] if by_tag.has("wave") else 0, 1, "R2 the drum's by its module's tag")
+	var attacks: Dictionary = room["attacks"]
+	check_eq(int(attacks.get("creep_lunge", [0, 0])[1]), int(room["hits_taken_by"].get("creep_lunge", -1)), "§12.7 R5 the attacks' hits are hits_taken_by's")
+	check_eq(room["blocked"]["casing"], [1, 9.0], "R4 «Панцирь» took one of 9")
+	check(room.has("held") and room["held"].has("scales"), "R1 what he held as the room began")
+	check(room.has("sec") and room.has("dash") and room.has("swings_hit_recharging") and room.has("drum_denied"), "R3, R6, R7 there")
+	var lines := _lines()
+	check_eq(lines.size(), 2, "§12.7 the head and one line for the closed room")
+	if lines.size() == 2:
+		check_eq(int(lines[0].get("ev_format", 0)), PROFILE.FORMAT, "the head: its format")
+		check(lines[0]["cols"].has("fist") and lines[0]["cols"].has("hit_in"), "the head: the streams' columns")
+		var rows: Dictionary = lines[1]["rows"]
+		var codes: Array = lines[1]["codes"]
+		check_eq((rows["fist"] as Array).size(), 4, "§12.7 E1 a row a fist's blow (the drum's not)")
+		check_eq((rows["hit_in"] as Array).size(), 3, "E5 a row a blow on him, the blocked one too")
+		var bys: Array = (rows["hit_in"] as Array).map(func(row: Array) -> int: return int(row[5]))
+		check_eq(bys, [PROFILE.BY_HEALTH, PROFILE.BY_HEALTH, PROFILE.BY_CASING], "E5 what took each")
+		var attack: Array = rows["hit_in"][0]
+		check_eq(codes[int(attack[1])], "creep_lunge", "a code is its word's place in codes")
+		check_eq(int(lines[1]["room"]), 1, "the line of room 1")
+		check(not (rows["psy"] as Array).is_empty(), "E7 psychosis and its floor every second")
+	return true
+
+
+## §12.7: an enemy entering a State of an attack tries it - named as attack_of names its blow.
+func test_the_attempts_by_state() -> bool:
+	var cases := [
+		[Creep, &"creep", "WINDUP", "creep_lunge"], [Creep, &"creep", "CIRCLE", ""],
+		[Shock, &"shock", "WINDUP", "shock_lunge"],
+		[Brute, &"brute", "TELEGRAPH", "brute_circle"], [Brute, &"brute", "PISTON", "brute_piston"],
+		[Brute, &"brute", "CHARGE_WINDUP", "brute_charge"], [Brute, &"brute", "CHARGE", ""],
+		[Loader, &"loader", "CHARGE_WINDUP", "loader_ram"],
+		[Shooter, &"shooter", "AIM", "shooter_rivet"], [Shooter, &"shooter", "WINDUP", "shooter_bottle"],
+		[Welder, &"welder", "AIM", "welder_beam"], [Jumper, &"jumper", "LEAP", "jumper_area"],
+		[Kamikaze, &"kamikaze", "LIT", "kamikaze_kamikaze_blast"], [Kamikaze, &"kamikaze", "CHASE", ""],
+	]
+	for row: Array in cases:
+		var enemy := _enemy(row[1], 10.0, 10.0, row[0])
+		check_eq(PROFILE.try_of(enemy, row[2]), row[3], "§12.7 R5 %s entering %s" % [row[1], row[2]])
+	return true
+
+
+## The critic's 12: the tier's choices carry their level and game second.
+func test_the_choices_carry_level_and_time() -> bool:
+	_begin()
+	await physics_frames(3)
+	var item: Dictionary = _log._choices._choice_item("upgrade", [&"serum"] as Array[StringName])
+	check_eq(int(item.get("level", -1)), 1, "§12.7 a choice's level")
+	check(float(item.get("t", -1.0)) > 0.0, "and its game second: %s" % item.get("t"))
+	return true
+
+
+## Engineering §7.3: the profile's tick is on the frame's path - with 12 enemies about it
+## takes well under a millisecond a frame (a fight's frame is 16.7 ms).
+func test_the_tick_is_cheap() -> bool:
+	_begin()
+	for index in 12:
+		var enemy := _victim(&"creep", 30.0, 30.0)
+		enemy.global_position = Vector3(index - 6.0, 0.0, 4.0)
+		enemy.add_to_group(FightMetrics.ENEMIES)
+	await physics_frames(2)
+	var started := Time.get_ticks_usec()
+	for frame in 300:
+		_log._profile.tick(1.0 / 60.0, true)
+	var each := float(Time.get_ticks_usec() - started) / 300.0 / 1000.0
+	check(each < 0.5, "§7.3 the profile's tick: %.3f ms a frame with 12 enemies" % each)
+	print("profile tick: %.3f ms" % each)
+	return true

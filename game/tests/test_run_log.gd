@@ -819,7 +819,7 @@ func test_file_is_rewritten_after_every_room() -> bool:
 		_director.enter(1, room, &"fight")
 		check_eq((_read().get("rooms", []) as Array).size(), room, "%d rooms after entering room %d" % [room, room])
 		check_eq(_log.file_path(), path, "the same file all along")
-	check_eq(DirAccess.get_files_at(_folder).size(), 1, "one file per run")
+	check_eq(Array(DirAccess.get_files_at(_folder)).filter(func(f: String) -> bool: return f.ends_with(".json")).size(), 1, "one file per run (63.3: its events' .jsonl beside)")
 	_finish()
 	return true
 

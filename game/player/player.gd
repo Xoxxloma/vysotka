@@ -850,11 +850,13 @@ func is_dash_invulnerable() -> bool:
 func _before_hit(hit: HitInfo) -> bool:
 	# «Заслон» first: the first hit of the room, as a charge of the casing.
 	if _screen:
+		Events.hit_blocked.emit(hit, &"screen")
 		set_screen(false)
 		_start_hurt_invulnerability(&"player/casing_invuln")
 		return false
 	# Rules §8ц.3 (task 21): an armour-piercing one's blow goes through the casing.
 	if _casing > 0 and not HouseGuard.against(hit.source, &"casing"):
+		Events.hit_blocked.emit(hit, &"casing")
 		set_casing(_casing - 1)
 		_start_hurt_invulnerability(&"player/casing_invuln")
 		return false
