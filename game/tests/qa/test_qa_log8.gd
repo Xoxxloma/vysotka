@@ -166,7 +166,9 @@ func _off_from(boss: Node3D, far: float) -> void:
 
 
 ## 7a.3 (33613db): with two «Тяга Кораблева» the hero runs 7 x 1.21 (task 51: «Тяга» x1.1; x1.15 before), the boss walks
-## as fast as without. Her walk by §7а.12 (44.3): the cook's after her combo's window.
+## as fast as without. Her walk: §8яц.6 (task 59) took the cook's walk after her window away (her «Выпад» in its
+## place) - the concierge walks, keeping 6-8 m off the hero: she is brought to it by the early switches (75 %, 35 %),
+## the hero put 12 m off her whenever she is nearer than 9 m.
 func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 	var speeds: Array[float] = []
 	for thrust in [0, 2]:
@@ -191,28 +193,24 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 			await finish()
 			_drop_test_meta()
 			return true
-		# §7а.12 (44.3, c8e7c285): she walks (CHASE) only as the cook after her combo's window, up to
-		# boss/cook/close_sec; each window the hero stands off 8 m for her to walk to him.
-		var chase := int((boss.get_script().get_script_constant_map().get("State", {}) as Dictionary).get("CHASE", -1))
-		var windows := [0]
-		var on_window := func(_blow: StringName, _open: float) -> void: windows[0] = int(windows[0]) + 1
-		boss.connect(&"window_opened", on_window)
-		var seen := 0
+		for share in [0.74, 0.34]:
+			boss.hurtbox.take_hit(HitInfo.make(boss.health.hp - boss.health.max_hp * share, HitInfo.KIND_MELEE, player))
+			until = clock.now + 4.0
+			await physics_frames(2)
+			while clock.now < until and bool(boss.call(&"is_glitching")):
+				await physics_frames(1)
+		check_eq(boss.get(&"persona"), &"concierge", "control: the concierge by the two early switches")
 		var top := 0.0
 		var walked := 0
-		until = clock.now + 30.0
-		while clock.now < until and walked < 20 and is_instance_valid(boss):
+		until = clock.now + 12.0
+		while clock.now < until and walked < 20 and is_instance_valid(boss) and boss.get(&"persona") == &"concierge":
 			await physics_frames(1)
-			if int(windows[0]) > seen:
-				seen = int(windows[0])
-				_off_from(boss, 8.0)
-			if int(boss.get(&"state")) == chase:
-				var pace := Vector2(boss.velocity.x, boss.velocity.z).length()
-				if pace > 0.1:
-					walked += 1
+			if flat_distance(player.global_position, boss.global_position) < 9.0:
+				_off_from(boss, 12.0)
+			var pace := Vector2(boss.velocity.x, boss.velocity.z).length()
+			if pace > 0.1 and not bool(boss.call(&"is_glitching")):
+				walked += 1
 				top = maxf(top, pace)
-		if is_instance_valid(boss) and boss.is_connected(&"window_opened", on_window):
-			boss.disconnect(&"window_opened", on_window)
 		speeds.append(top)
 		global_script(&"Upgrades").call(&"clear")
 		await finish()

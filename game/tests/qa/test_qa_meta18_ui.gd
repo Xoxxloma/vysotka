@@ -175,8 +175,8 @@ func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
 # --- 2: the armour's bar -------------------------------------------------------------------
 
 ## 2: no armour, no bar; «Броня» 1: a grey bar (Palette.GREY) right over the health's, its
-## left edge the health's, a point of it as wide as a point of health, «15» by it; 10 off -
-## «5»; 10.8 off - 4.2, «5» (up, as the health).
+## left edge the health's, a point of it as wide as a point of health, «8» by it (§8яц.5); 5 off -
+## «3»; 5.8 off - 2.2, «3» (up, as the health).
 func test_the_armour_s_bar() -> bool:
 	_fresh()
 	await start_main(18210, META18.CALM)
@@ -198,18 +198,18 @@ func test_the_armour_s_bar() -> bool:
 		await finish()
 		_gone()
 		return true
-	check_eq(String(hud.call(&"get_armor_text")), "15", "§8м.2 its number «15»")
+	check_eq(String(hud.call(&"get_armor_text")), "8", "§8м.2 with §8яц.5 its number «8»")
 	var fill := bar.get_theme_stylebox(&"fill") as StyleBoxFlat
 	# §8як.8 (hud_B4): the armour steel - a light cold grey, no signal colour (the mock-up's #c9d2de).
 	check(fill != null and fill.bg_color.s <= 0.2 and fill.bg_color.v >= 0.6, "§8як.8 the armour steel, a light grey, no colour: %s" % (str(fill.bg_color) if fill != null else "no fill"))
 	# §8як.8 (task 27 §10, the author's hud_B4): the armour steel plates round the health's arc - §8м.2's bar
 	# over the health's replaced; its value, share, grey and number as before.
-	player.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD))
+	player.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD))
 	await physics_frames(2)
-	check_eq(String(hud.call(&"get_armor_text")), "5", "§8м.2 10 off: «5»")
+	check_eq(String(hud.call(&"get_armor_text")), "3", "§8м.2 5 off: «3»")
 	player.hurtbox.take_hit(HitInfo.make(0.8, HitInfo.KIND_MELEE, null, Vector3.FORWARD))
 	await physics_frames(2)
-	check_eq(String(hud.call(&"get_armor_text")), "5", "§8м.2 4.2 left: «5», up as the health's")
+	check_eq(String(hud.call(&"get_armor_text")), "3", "§8м.2 2.2 left: «3», up as the health's")
 	await finish()
 	_gone()
 	return true

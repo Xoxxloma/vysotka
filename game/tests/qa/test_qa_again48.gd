@@ -224,7 +224,16 @@ func test_the_foreman_quiet_while_his_man_fights() -> bool:
 	await tap(&"interact")
 	await physics_frames(3)
 	check(director.resident_talk() == null, "§8ш.8 E by him in the fight: no talk")
-	await clear_room(40.0)
+	# §8яц.3 (task 59, «Норма»): his man's shield in front always stands again - clear_room's blow from the
+	# front takes nothing; his man is felled past it (true damage), the subject here is the talk after.
+	var until_down := clock.now + 40.0
+	while director.state == RunDirector.State.FIGHT and clock.now < until_down:
+		for enemy in waves.get_enemies():
+			if is_instance_valid(enemy) and enemy is Enemy and (enemy as Enemy).is_active():
+				var blow := HitInfo.make((enemy as Enemy).health.hp + 10000.0, HitInfo.KIND_MELEE, player)
+				blow.true_damage = true
+				(enemy as Enemy).health.apply_hit(blow)
+		await physics_frames(1)
 	until = clock.now + 6.0
 	while clock.now < until and director.state == RunDirector.State.FIGHT:
 		await physics_frames(1)

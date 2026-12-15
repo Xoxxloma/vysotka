@@ -489,9 +489,10 @@ func test_the_cooks_knives_start_before_her() -> bool:
 	return true
 
 
-## 2: the hero's strong blow does not push her.
+## 2: the hero's strong blow does not push her. §8яц.6 (task 59): the cook walks no more (her
+## «Выпад» moves her) - her own moves off (boss/own_moves 0), so only the blow could move her.
 func test_a_strong_blow_does_not_push_her() -> bool:
-	_b = await _setup(6808, {&"boss/cook/speed": 0.0})
+	_b = await _setup(6808, {&"boss/own_moves": 0.0})
 	await game_seconds(0.5)
 	var at := _b.global_position
 	_b.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player, Vector3.RIGHT, 12.0, Fists.FINISHER_TAG))

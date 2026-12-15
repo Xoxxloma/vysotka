@@ -125,6 +125,14 @@ func test_a_turn_of_the_cleaner() -> bool:
 	check(not zone_steps.is_empty(), "control: a sweep left wet zones")
 	for step in zone_steps:
 		check(step >= 2 and step <= 3, "§7a.4 a sweep leaves 2-3 wet zones: %s" % [zone_steps])
+	# §8яц.7 (task 59): her runs turn back after a miss, so the hero put back by her seldom stands in a
+	# zone of seed 7002 by chance: after the watch he is put in the middle of one lying on the floor.
+	var lying := _group(&"water_puddles").filter(func(zone: Node) -> bool: return bool(zone.call(&"is_wet")))
+	if not slowed and not lying.is_empty():
+		place_player(flat((lying[0] as Node3D).global_position))
+		for frame in 4:
+			await physics_frames(1)
+			slowed = slowed or is_equal_approx(float(player.get(&"speed_scale")), 0.6)
 	check(slowed, "§7a.4 in a wet zone the hero walks x0.6")
 	# The switch: by the threshold of 35 % (phase 3) - the wet zones go.
 	check(not _group(&"water_puddles").is_empty(), "control: wet zones lie before her switch")
