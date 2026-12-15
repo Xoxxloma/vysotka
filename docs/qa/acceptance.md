@@ -2715,3 +2715,43 @@ game-developer принял окно до кода. Пробные прогон�
 
 Не тестом QA (тесты разработчика в фильтре): «сразу перепрошьёт «<модуль>»» и «ПЕРЕПРОШИТ», «КОБАЛЬТ В КРОВИ: N», «БРОНЯ ПОЛНАЯ», шесть подсказок первой встречи (`test_explain62`), ответ Рыжего между строками и «Напомни» при выключенных ответах (`test_explain_talks62`), числа справки против ручек (`test_help62`). «Покупки выше кобальта» без сжатия — `test_meta_shop44`, `test_meta_perks`; покупки и пресет «средняя» вместе с `purchases.gd` 62.3 — `test_qa_style63::test_a_style_run_buys_the_mid_meta_whatever_the_save`, `test_style_runs63`, `test_meta_presets36`, `test_qa_presets` в фильтре.
 
+
+## Задание 64 (плейтест сборки task-60, 64.1–64.13) и правки 63.4 — приёмка фильтром (15 декабря)
+
+Слова автора и журнал — `docs/tasks/64_playtest_task60.md`; 63.4 — `docs/tasks/63_style_runs.md`. Правила — `design.md` §8н.15б (64.1), §8яч.2 (64.2), §8яу.12 (64.3), §8яб.6 (64.4), §8яу.4а (64.5), защиты дома (64.6), §8яо.2 (64.8), §8яц.2 (64.9, 64.13), §8яш.1 и §2.15 (64.10), §8яш.2 (64.11). Коммиты `4352cacc`…`381879ae` (от `ad8aabd1`), приёмка на HEAD `381879ae` (64.13 — `95632768`).
+
+Фильтры (`check.ps1 -Filter`, на HEAD `381879ae`, свой APPDATA у каждого прогона):
+- A — тесты разработчиков по пунктам и задетые системы: `aim_marks64,augments,test_break_blows,test_drum_loop,test_friendly_fire,guard_marks64,test_hints26,test_knock_mechanics,loader_armor64,overclock50,psych50,psych59,test_psychosis_floor,q_hammer64,run_log_profile63,slowtime34,test_story,test_ui_wired50,wall_slam,test_walls26,qa_story19,qa_numbers,qa_psychosis10,qa_play25,qa_wall,qa_floor22,qa_metrics,qa_modules,qa_passives,qa_guards10,qa_hud,test_enemy_archetypes,test_character_states,test_enemy_routes,test_anim25,brute60,test_house_guards,world_time_coverage34,aim_directed51,qa_aim51,test_enemy_walls,qa_doors47,qa_doors49` (52 файла) — 397 / 3 до правок QA; после правок QA красный один `test_world_time_coverage34` (ниже).
+- B — боссы после `6c595e67` и Бригада после 64.13: `test_boss,qa_boss,test_trio,qa_trio,test_concierge64,qa_keys47,test_house_bosses,brigade,qa_brute60,qa_task64,test_enemy_archetypes,test_character_states,qa_aim51` (46 файлов) — 273 / 0 (кроме своего `test_qa_task64`, не собравшегося в этом прогоне; после правки — отдельно 2 / 0).
+- C — `qa_task64,qa_brute60,qa_aim51` — 13 / 0 (после правок).
+
+| Пункт | Тест | Статус |
+| --- | --- | --- |
+| 64.1: проход холла открыт сразу | `test_qa_story19::test_the_hall_its_board_and_its_way_on` (перенесён разработчиком: открыт за 0–0.5 с, было «после строки 10–16 с»), `test_story` | зелёный |
+| 64.2: подсказки — полоса слева сверху, ≤ 1/6 экрана | `test_hints26` (разработчика) | зелёный |
+| 64.3: Q останавливается на выпавшей, вспышка, щелчок на курок, 0.35 с | `test_q_hammer64` (разработчика) | зелёный |
+| 64.4: метки после прицела | `test_aim_marks64` (разработчика) | зелёный |
+| 64.5: пассивная не разгоняется, осечка без психоза | `test_overclock50`, `test_augments`; QA, перенесённые разработчиком: `test_qa_psychosis10`, `test_qa_passives`, `test_qa_play25`, `test_qa_augments`, `test_qa_numbers` (`overclock/passive` — в удалённых) | зелёный |
+| 64.6: знаки защит на костях | `test_guard_marks64`, `test_house_guards` | зелёный |
+| 64.8: с боссом всё «Четвёртое измерение» 1.5 с | `test_slowtime34`; `test_qa_slowtime34::test_a_boss_slowed_1_5_s` (перенесён разработчиком: к 2 с мир и звук вернулись) | зелёный |
+| 64.9: звезда стоит `star_settle` 0.75 с | `test_brigade31` | зелёный |
+| 64.10: удар о стену 30 + м/с сверх 6, ≤ 45, 1 с; враг во врага | `test_wall_slam64`, `test_wall_slam`; QA, перенесённые разработчиком: `test_qa_wall`, `test_qa_floor22`, `test_qa_metrics`, `test_qa_modules`, `test_qa_passives`; QA `test_qa_aim51` (правка QA ниже) | зелёный |
+| 64.11 А: вахтёрша вплотную 1 с — ключи по кругу: 15, отброс 10 м/с от неё | `test_concierge64` (разработчика, А и Б); QA `test_qa_task64::test_64_11_her_keys_answer_1_s_close` — настоящий зал Трёхликой через `main.tscn`, проверка документов выключена: 4 м — ничего 4 с; 1.5 м — ответ не раньше 1 + 0.7 с, 15, 10 м/с, от неё | зелёный |
+| 64.12: плиты погрузчика своего размера | `test_loader_armor64` | зелёный |
+| 64.13: цепь Бригады не чаще раза в 0.8 с | `test_brigade21::test_the_chain_bites_the_hero_once_in_0_8_s` (разработчика, две цепи без зала); QA `test_qa_task64::test_64_13_the_chain_bites_once_in_0_8_s` — настоящий зал яруса 2, звезда, герой в 3 м от бригадира, где лучи проходят раз в 0.375 с: укусов ≥ 2, промежуток между ними ≥ 0.8 с | зелёный |
+| 63.4: запись профиля (четыре дефекта критика, попытки Трио) | `test_run_log_profile63` | зелёный |
+| Боссы после `6c595e67` | все `test_boss*`, `test_qa_boss*`, `test_trio*`, `test_qa_trio*`, `test_concierge64`, `test_qa_keys47`, `test_house_bosses` | зелёный |
+
+Наборы QA, переписанные разработчиками (`test_qa_story19`, `test_qa_numbers`, `test_qa_psychosis10`, `test_qa_play25`, `test_qa_augments`, `test_qa_slowtime34`, `test_qa_wall`, `test_qa_floor22`, `test_qa_metrics`, `test_qa_modules`, `test_qa_passives`), проверены по диффу: ожидания взяты из §8яу.4а, §8яо.2 (64.8), §8н.15б (64.1) и §8яш.1, а не из констант кода. Удар о стену в них — по формуле правила в пределах скорости у стены (от скорости после пола до начальной), удары тел отделены тегами `bump`/`bumped`. Ослаблено одно место: `test_qa_passives::test_chapaev…` больше не проверяет, что «Чапаев» не сбивает громилу (оглушение от удара тела §8яш.1 его не отличает). `test_qa_guards10` и `test_qa_hud` в задании 64 не менялись, в фильтре A они зелёные.
+
+**Правки QA:**
+- `test_qa_brute60::test_its_attack_by_where_he_stands` — под 60.12 (`ad8aabd1`, R-103): герой спереди на 2.6 м — громила подходит и хватает (в этой строке он ходит), круга нет; спереди 3.3 м — «Наскок». Был красным с `ad8aabd1` (ждал круг по 60.9).
+- `test_qa_aim51::test_the_first_rmb_aims_the_second_strikes_and_fires_along_the_cursor`: удары тел из §8яш.1 отделены от удара луча. Сильный удар отбрасывает ближнего вдоль прицела во второго, и второй получает `bumped` 32. Это правило, а не дефект: тест красный с `680f4068`.
+
+**Красное не по правилам игры:** `test_world_time_coverage34::test_every_world_tick_takes_the_world_s_step` (тест разработчика, читает текст кода). Тики без `WorldTime`:
+- `enemies/house_guard_mark.gd _process` — новый файл 64.6 (`5d857042`, game-developer-3): ожидание, пока знак сядет на кости. Это вид, а не мир; нужно исключение с причиной или перенос файла в `art/`;
+- `run/decrees/flood.gd _physics_process` — с `c4e9f569` (51.4, game-developer). Пачке 64 не принадлежит: в исключениях есть только `flood.gd tick`.
+
+Блокером сборки не считаю: на игру это не влияет.
+
+Дефектов Q-n по правилам задания 64 нет. Вопросов R-n нет.

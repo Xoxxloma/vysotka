@@ -129,7 +129,9 @@ func test_the_first_rmb_aims_the_second_strikes_and_fires_along_the_cursor() -> 
 	var beams := _shots_of(&"rail", shots)
 	check_eq(beams.size(), 1, "task 51.8 the second RMB: «Гиперболоид» fired: %s" % [fired.slice(shots)])
 	check_eq(_strike_hits(by_him, from).size(), 1, "task 51.8 with the strong strike's fist on the one by him")
-	var beam_hits := hits_on(down_the_line, from)
+	# §8яш.1 (task 64.10): the strong strike flies the one by him down the line into this one - a body's
+	# blow of its own (tags bump / bumped, 30 + the m/s over 6); the beam's hits apart.
+	var beam_hits := hits_on(down_the_line, from).filter(func(h: Dictionary) -> bool: return h["tag"] != &"bump" and h["tag"] != &"bumped")
 	check(beam_hits.size() == 1 and is_equal_approx(float(beam_hits[0]["amount"]), RAIL_DAMAGE), "§8яу.32 the beam's 40 to the one 6 m down the aim: %s" % [beam_hits.map(func(h: Dictionary) -> float: return h["amount"])])
 	check(hits_on(aside, from).is_empty(), "task 51.8 by the aim of the second press: the one where the aim was first untouched")
 	check(_shape().is_empty(), "task 51.8 the shape gone with the shot")

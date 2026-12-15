@@ -12,8 +12,9 @@
 ## какие нибудь свои уникальные атаки (хотя бы часть) например атаку по кругу, резкое сближение и атака
 ## рукой»; on the lead's plan «по громиле ок»):
 ## - p. 1: the attack by where the hero is - up close in front within its hands (1.6 m x 1.2, 60°) the
-##   grab; up close behind, at its side or in front past its hands (within 3 m x 1.2) the circle; from
-##   3 to 6 m «Наскок»; further the charge;
+##   grab; up close behind or at its side (within 3 m x 1.2) the circle; from 3 to 6 m «Наскок»; further
+##   the charge. Task 60.12 (ad8aabd1, R-103): in front past its hands and nearer than 3 m it steps in
+##   and grabs - never the circle; head on from 3 m (inside the circle's 3.6 m too) «Наскок»;
 ## - p. 2, 3, 6: the circle (25, 3.2 m x 1.2) and «Наскок» never hurt its own;
 ## - p. 3: «Наскок» - its strip follows the hero 0.3 s of the 0.6 s windup and stands still; a jump of
 ##   4 m at most along it, then its hand: 20 and a push of 10 to the hero in the strip; a step aside
@@ -238,16 +239,21 @@ static func _state_named(name: String) -> int:
 	return int(Brute.State.get(name, -99))
 
 
-## p. 1: the hero put round a standing brute facing east: what it winds up.
+## p. 1: the hero put round a standing brute facing east: what it winds up first. Task 60.12: head
+## on past its hands (2.6 m) it walks in and grabs - the one row where it may walk; the circle there
+## (the 60.9 reading this test held before) is red.
 func test_its_attack_by_where_he_stands() -> bool:
 	var names := {_state_named("GRAB_WINDUP"): "the grab", Brute.State.TELEGRAPH: "the circle", _state_named("LEAP_WINDUP"): "«Наскок»", Brute.State.CHARGE_WINDUP: "the charge", Brute.State.PISTON: "a piston", -1: "nothing"}
-	# [where the hero stands from the brute (east its front), what it winds up]
+	# [where the hero stands from the brute (east its front), what it winds up, it may walk]
 	var cases: Array[Array] = [
-		[Vector3(1.5, 0.0, 0.0), "the grab"], [Vector3(2.6, 0.0, 0.0), "the circle"], [Vector3(-1.5, 0.0, 0.0), "the circle"],
-		[Vector3(0.0, 0.0, 1.8), "the circle"], [Vector3(4.5, 0.0, 0.0), "«Наскок»"], [Vector3(8.0, 0.0, 0.0), "the charge"],
+		[Vector3(1.5, 0.0, 0.0), "the grab", false], [Vector3(2.6, 0.0, 0.0), "the grab", true],
+		[Vector3(-1.5, 0.0, 0.0), "the circle", false], [Vector3(0.0, 0.0, 1.8), "the circle", false],
+		[Vector3(3.3, 0.0, 0.0), "«Наскок»", false], [Vector3(4.5, 0.0, 0.0), "«Наскок»", false],
+		[Vector3(8.0, 0.0, 0.0), "the charge", false],
 	]
 	for row: Array in cases:
-		await _setup(60103, SIZE.merged({&"brute/speed": 0.0}, true))
+		var walks: bool = row[2]
+		await _setup(60103, SIZE if walks else SIZE.merged({&"brute/speed": 0.0}, true))
 		var way := _open_way(9.0, 90)
 		var spot: Vector3 = _centre - way * 0.5
 		var side := way.cross(Vector3.UP)
@@ -258,13 +264,15 @@ func test_its_attack_by_where_he_stands() -> bool:
 		place_player(hero)
 		var seen := -1
 		var how := ""
-		for i in 90:
+		for i in 120:
 			await physics_frames(1)
 			if names.has(_state_of(brute)) and _state_of(brute) != -1:
 				seen = _state_of(brute)
 				how = "%.2f m, %.0f° off its front" % [flat_distance(brute.global_position, player.global_position), rad_to_deg(brute.facing.angle_to(flat(player.global_position - brute.global_position)))]
 				break
-		check_eq(names.get(seen, str(seen)), row[1], "§7/60.9 p. 1: the hero %.1f m ahead, %.1f m aside of the brute: %s (%s)" % [off.x, off.z, row[1], how])
+		check_eq(names.get(seen, str(seen)), row[1], "§7/60.9 p. 1, 60.12: the hero %.1f m ahead, %.1f m aside of the brute: %s (%s)" % [off.x, off.z, row[1], how])
+		if walks and seen == _state_named("GRAB_WINDUP"):
+			check(flat_distance(brute.global_position, player.global_position) <= GRAB + 0.05, "60.12: it stepped in to its hands' reach (%s)" % how)
 		await _done()
 	return true
 
