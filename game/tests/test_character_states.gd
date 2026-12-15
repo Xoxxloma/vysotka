@@ -191,21 +191,42 @@ func test_the_brute_crouches_and_slams_without_elbow_strike() -> bool:
 	return true
 
 
-## Task 60.9: «Наскок» winds up as the piston did (leaning back) and its hand lands
-## as its thrust (forward, bent).
-func test_the_brute_leans_back_thrusts_and_stays_jammed() -> bool:
+## Task 60.9 with 60.11 (the author picked «4», the mix): «Наскок» plays the
+## author's clip - its windup over `brute/leap_windup`, its jump over
+## `brute/leap_sec` to the piston's blow, its open stand over the recovery - with
+## none of the code's poses; then he is back on his stance.
+func test_the_brute_leaps_on_the_author_s_clip_and_stands_again() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, -5.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var look := _look(brute) as BruteLook
+	if look == null or not look.has_model():
+		check(not ArtModel.models_on(), "control: his model there with the art on")
+		return true
+	check(look.animation_player.has_animation(look.leap_clip), "60.11: the leap's clip on him: «%s»" % look.leap_clip)
+	var mix := preload("res://art/brute_leap_clip.gd")
 	check(await _wait(func() -> bool: return brute.state == Brute.State.LEAP_WINDUP, 30), "«Наскок» is wound up")
-	await seconds(0.45)
-	check(look.pose.y < -0.15, "it leans back: %s" % look.pose)
-	check(look.model.position.z > 0.05, "pulled back against its facing")
-	check(await _wait(func() -> bool: return brute.state == Brute.State.JAMMED, 30), "the blow")
 	await seconds(0.3)
-	check(look.pose.y > 0.25 and look.pose.z > 0.25, "thrust forward and bent: %s" % look.pose)
-	check(look.model.position.z < -0.25, "pushed along its facing")
+	check_eq(look.current_action(), look.leap_clip, "the windup plays the clip")
+	check_eq(look.mode, BruteLook.Mode.LEAP, "no code pose over it")
+	check(look.pose.distance_to(BruteLook.NEUTRAL) < 0.05, "its model unbent: %s" % look.pose)
+	var at := look.animation_player.current_animation_position
+	check(at > 0.15 and at < mix.WINDUP_END, "half the windup in, the clip's crouch on the way to its takeoff: %.2f of %.2f" % [at, mix.WINDUP_END])
+	check(look.steam() == null or look.steam().emitting, "the piston hisses through it")
+	check(await _wait(func() -> bool: return brute.state == Brute.State.LEAP, 30), "the jump")
+	await physics_frames(2)
+	at = look.animation_player.current_animation_position
+	check(at >= mix.WINDUP_END - 0.01 and at <= mix.LAND, "the jump plays the flight: %.2f" % at)
+	check(await _wait(func() -> bool: return brute.state == Brute.State.JAMMED, 30), "the blow")
+	await seconds(0.2)
+	check_eq(look.current_action(), look.leap_clip, "open after the blow: still the clip")
+	check_eq(look.mode, BruteLook.Mode.LEAP, "not the piston's jammed pose")
+	at = look.animation_player.current_animation_position
+	check(at >= mix.LAND and at < mix.END, "its open stand: %.2f" % at)
+	check(await _wait(func() -> bool: return brute.state != Brute.State.JAMMED, 120), "it stands open its 0.8 s")
+	await seconds(0.3)
+	check(look.current_action().is_empty(), "then back to its stance: «%s»" % look.current_action())
+	check_eq(look.mode, BruteLook.Mode.MOVE, "and its look's movement")
 	return true
 
 

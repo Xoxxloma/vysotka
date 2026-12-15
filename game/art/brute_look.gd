@@ -9,10 +9,13 @@
 ## The charge (D-040): it hunches low and trembles while its piston hisses, then
 ## runs leaning hard into it. Stunned (a module, a wall met in a charge): it sags
 ## and sways. Death: the Dead clip.
+## «Наскок» (task 60.9) plays the author's mix of two Mixamo clips (task 60.11,
+## brute_leap_clip.gd): its windup, its jump and its open stand after the blow
+## each over its state's own time, then back to his stance.
 class_name BruteLook
 extends CharacterVisual
 
-enum Mode { MOVE, SLAM_WINDUP, SLAM, PISTON_WINDUP, JAMMED, STUN, CHARGE_WINDUP, CHARGE }
+enum Mode { MOVE, SLAM_WINDUP, SLAM, PISTON_WINDUP, JAMMED, STUN, CHARGE_WINDUP, CHARGE, LEAP }
 
 ## A pose: x = squash (height scale), y = lean forward (radians), z = push forward (metres).
 const NEUTRAL := Vector3(1.0, 0.0, 0.0)
@@ -89,11 +92,19 @@ const WRIST_MAX := 70.0
 ## for every wearer: clamped in place, once more a no-op.
 const OWN_HELD: Array[String] = ["Walking", "Dead", "Fall_Dead_from_Abdominal_Injury"]
 
+## Task 60.11 (the author: «ясен хуй нам нужна анимация», then «4» on the sheet of
+## mixes): «Наскок» as the mix of «Mutant Jump Attack» (its crouch and takeoff, its
+## flight low) and «Mutant Punch» (the piston's blow at the landing).
+const LEAP_CLIP := "leap"
+const LEAP_SOURCES: Array[String] = ["mutant_jump_attack", "mutant_punch"]
+const LEAP_MIX := preload("res://art/brute_leap_clip.gd")
+
 ## The clip on the brute's skeleton and its seconds, once a process.
 static var _grab: Animation
 static var _grab_catch: float = -1.0
 static var _grab_slam: float = -1.0
 static var _grab_windup: Animation
+static var _leap: Animation
 ## Task 35 (dev3's wave-entry frame, the first brutes' batch ~15 ms): his own
 ## clips held once a process (one import of the model for every wearer - each
 ## body clamped them again, a no-op that walked every key), by their ids.
@@ -119,6 +130,11 @@ var grab_catch: float = -1.0
 var grab_slam: float = -1.0
 var grab_windup_clip: String = ""
 var _grab_state: int = -1
+## «Наскок»'s clip on its player ("" without it), the state it played for, and
+## whether the open stand now is the leap's (JAMMED after LEAP).
+var leap_clip: String = ""
+var _leap_state: int = -1
+var _leap_open: bool = false
 ## Task 25, section 8: the piston's steam (null without a model).
 var _steam: CPUParticles3D
 
@@ -133,6 +149,7 @@ func _ready() -> void:
 			_arms_raise.front = self
 			skeleton.add_child(_arms_raise)
 			_load_grab()
+			_load_leap()
 			_hold_left_wrist()
 			_add_steam()
 			# Standing from the start: his stance now (it is set after the base's first look).
@@ -158,6 +175,8 @@ func arms_raise() -> ArmsRaise:
 func _drive(delta: float) -> void:
 	var brute := host as Brute
 	if brute != null and has_model():
+		# First: the leap's open stand is known before the mode is chosen.
+		_play_leap(brute)
 		var next := _mode_of(brute)
 		if next != mode:
 			mode = next
@@ -174,6 +193,10 @@ func _drive(delta: float) -> void:
 func _mode_of(brute: Brute) -> Mode:
 	if brute.is_stunned():
 		return Mode.STUN
+	if not leap_clip.is_empty() and (brute.state == Brute.State.LEAP_WINDUP or brute.state == Brute.State.LEAP
+			or (brute.state == Brute.State.JAMMED and _leap_open)):
+		# Task 60.11: the clip moves him; the code's poses stand aside.
+		return Mode.LEAP
 	match brute.state:
 		Brute.State.TELEGRAPH:
 			return Mode.SLAM_WINDUP
@@ -217,7 +240,7 @@ func _pose(brute: Brute, delta: float) -> void:
 			pose = pose.lerp(RAM, clampf(delta * FOLLOW * 2.0, 0.0, 1.0))
 		Mode.STUN:
 			pose = pose.lerp(SAG, clampf(delta * FOLLOW, 0.0, 1.0))
-		Mode.MOVE:
+		Mode.MOVE, Mode.LEAP:
 			pose = pose.lerp(NEUTRAL, clampf(delta * FOLLOW, 0.0, 1.0))
 
 
@@ -232,6 +255,9 @@ func _held(target: Vector3) -> Vector3:
 
 ## True while a windup's pose is held (its piston hisses and steams).
 func holding_windup() -> bool:
+	if mode == Mode.LEAP:
+		# «Наскок»'s windup: its piston hisses as the piston's did.
+		return _leap_state == int(Brute.State.LEAP_WINDUP) and _mode_time >= WINDUP_TO_POSE * 0.5
 	return (mode == Mode.PISTON_WINDUP or mode == Mode.CHARGE_WINDUP) and _mode_time >= WINDUP_TO_POSE * 0.5
 
 
@@ -332,6 +358,57 @@ func _play_grab(brute: Brute) -> void:
 				play_action(grab_clip, GRAB_BACK_SEC, grab_slam, -1.0)
 			elif was == int(Brute.State.GRAB_WINDUP) and current_action() == grab_windup_clip:
 				end_action()
+
+
+## Task 60.11: «Наскок»'s parts, each over its state's time - the windup to the
+## takeoff, the jump to the blow (`brute/leap_sec`), the open stand after it (its
+## JAMMED, `brute/leap_recovery` × rest_scale) - then his movement again.
+func _play_leap(brute: Brute) -> void:
+	if leap_clip.is_empty():
+		return
+	var state := int(brute.state)
+	if state == _leap_state:
+		return
+	var was := _leap_state
+	_leap_state = state
+	_leap_open = false
+	match brute.state:
+		Brute.State.LEAP_WINDUP:
+			play_action(leap_clip, brute.tune(&"brute/leap_windup"), 0.0, LEAP_MIX.WINDUP_END, INF)
+		Brute.State.LEAP:
+			play_action(leap_clip, brute.tune(&"brute/leap_sec"), LEAP_MIX.WINDUP_END, LEAP_MIX.LAND, INF)
+		Brute.State.JAMMED when was == int(Brute.State.LEAP):
+			_leap_open = true
+			play_action(leap_clip, brute.tune(&"brute/leap_recovery") * brute.rest_scale(), LEAP_MIX.LAND, LEAP_MIX.END)
+		_:
+			if current_action() == leap_clip:
+				end_action()
+
+
+## The author's two clips on this brute's skeleton, mixed (brute_leap_clip.gd).
+func _load_leap() -> void:
+	if _leap == null:
+		var clips: Array[Animation] = []
+		var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
+		for source in LEAP_SOURCES:
+			var path := GRAB_DIR.path_join(source + ".fbx")
+			if not ResourceLoader.exists(path):
+				return
+			var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, MixamoClip.HIPS_ALL)
+			if clip == null:
+				return
+			clips.append(clip)
+		_leap = LEAP_MIX.make(clips[0], clips[1], skeleton)
+		MixamoClip.clamp_bend(_leap, skeleton, LEFT_HAND, WRIST_MAX)
+	var library: AnimationLibrary
+	if animation_player.has_animation_library(GRAB_LIBRARY):
+		library = animation_player.get_animation_library(GRAB_LIBRARY)
+	else:
+		library = AnimationLibrary.new()
+		animation_player.add_animation_library(GRAB_LIBRARY, library)
+	if not library.has_animation(LEAP_CLIP):
+		library.add_animation(LEAP_CLIP, _leap)
+	leap_clip = "%s/%s" % [GRAB_LIBRARY, LEAP_CLIP]
 
 
 ## The author's clip on this brute's skeleton, its catch and slam found.
