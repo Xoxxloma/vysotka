@@ -15,6 +15,8 @@ const ACTION_LEAVE := &"leave"
 const ACTION_LIMIT := &"limit"
 ## A module of an enemy that fell down the shaft lies this far in front of its edge.
 const RIM_GAP := 0.9
+## Rules §8яс.24 (task 63.2б): «средняя прокачка» of a run of one style (no class_name).
+const META_PRESETS := preload("res://run/meta_presets.gd")
 
 var d: RunDirector
 ## The module's pickup, by path (RunDirector.PICKUP_PATH: a preload closed a load cycle).
@@ -43,9 +45,11 @@ func lay_meta() -> void:
 		return
 	# Rules §8яс.17 (task 63.2): the run's one style, as chosen now («Стиль забега»).
 	d.run.style_only = Styles.chosen()
+	# §8яс.24 (63.2б): its purchases «средняя прокачка», the teacher's perks all open.
+	MetaStore.lay_preset(d.run if d.run.style_only != &"" else null, META_PRESETS.STYLE_RUN)
 	MetaPerks.apply()
 	d._run_pool = MetaPerks.augment_pool()
-	d._run_perks = TeacherTasks.perks_open()
+	d._run_perks = TeacherTasks.perks_open() if not MetaStore.preset_on() else _all_perks()
 	if d._teacher != null:
 		d._teacher.begin_run()
 	var health := d._player_health()
@@ -69,6 +73,15 @@ func lay_meta() -> void:
 	})
 	if first:
 		_give_head_start()
+
+
+## §8яс.24: every perk of the teacher's (none with the purchases off).
+func _all_perks() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if MetaPerks.acts():
+		for id: StringName in TeacherTasks.PERKS:
+			out.append(id)
+	return out
 
 
 ## Gives the run upgrade `id` with no choice («Фора»; the tests): on the knobs,

@@ -42,6 +42,10 @@ static var _cache: ConfigFile = null
 static var _cache_file: String = ""
 static var _cache_stamp: int = -1
 static var _holder: WeakRef = null
+## Rules §8яс.24 (task 63.2б): a run of one style - its purchases a preset's (id ->
+## steps), not the file's, while that run lives (lay_preset; the file untouched).
+static var _preset_steps: Dictionary = {}
+static var _preset_run: WeakRef = null
 
 
 ## The file used now.
@@ -141,15 +145,34 @@ static func set_boss_met() -> void:
 
 # --- §8л: the steps, the scrap paid, the tasks, the tier ----------------------------
 
-## The steps of `id` bought (0 none).
+## The steps of `id` bought (0 none); in a run of one style the preset's (§8яс.24).
 static func steps(id: StringName) -> int:
+	if preset_on():
+		return maxi(int(_preset_steps.get(id, 0)), 0)
 	return maxi(int(_read().get_value(STEPS_SECTION, String(id), 0)), 0)
 
 
-## Every purchase's steps now: id -> steps (those above 0).
+## Rules §8яс.24 (task 63.2б): `run`'s purchases are `preset`'s (id -> steps) while
+## it lives - the shelter's screens, the buys and the file stay the save's; null off.
+static func lay_preset(run: RefCounted, preset: Dictionary) -> void:
+	_preset_run = weakref(run) if run != null else null
+	_preset_steps = preset.duplicate() if run != null else {}
+
+
+## True while a run's purchases are a preset's (lay_preset).
+static func preset_on() -> bool:
+	return _preset_run != null and _preset_run.get_ref() != null
+
+
+## Every purchase's steps now: id -> steps (those above 0); the preset's while on.
 static func all_steps() -> Dictionary[StringName, int]:
-	var config := _read()
 	var out: Dictionary[StringName, int] = {}
+	if preset_on():
+		for id: StringName in _preset_steps:
+			if int(_preset_steps[id]) > 0:
+				out[id] = int(_preset_steps[id])
+		return out
+	var config := _read()
 	if config.has_section(STEPS_SECTION):
 		for key in config.get_section_keys(STEPS_SECTION):
 			var count := int(config.get_value(STEPS_SECTION, key, 0))

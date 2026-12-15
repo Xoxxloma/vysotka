@@ -151,6 +151,8 @@ func _close_favourite(doors: Array[Door], kinds: Array[StringName]) -> void:
 ## engineer (the module) and the doctor (the health). Not a room of the tier: no
 ## room_started, no record of the run's log.
 func _start_basement() -> void:
+	# §8яс.24: the shelter sells and shows the save's purchases, never a preset's.
+	MetaStore.lay_preset(null, {})
 	if d._waves != null:
 		d._waves.stop()
 	d.get_tree().paused = false

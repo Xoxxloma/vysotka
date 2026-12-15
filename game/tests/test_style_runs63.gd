@@ -17,6 +17,7 @@ const CHOICES := 10
 ## The teacher's three perks, each of a style (STYLE_OF): in the bag as a run has them.
 const PERKS: Array[StringName] = [&"shpargalka", &"otlichnik", &"konspekt"]
 const SETTINGS_FILE := "user://test_style_runs63.cfg"
+const META_PRESETS := preload("res://run/meta_presets.gd")
 
 var _director: RunDirector
 
@@ -36,6 +37,7 @@ class DirectorStub:
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
+	MetaStore.lay_preset(null, {})
 	if FileAccess.file_exists(SETTINGS_FILE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_FILE))
 	super()
@@ -230,9 +232,8 @@ func test_any_style_as_before() -> bool:
 	return true
 
 
-## §8яс.17: the director fixes the chosen style in a run before its first room
-## (no shelter: run/basement 0); a new run takes the choice as it is then.
-func test_the_director_fixes_it_for_the_run() -> bool:
+## A real director with its room (no shelter: run/basement 0, lay_meta before room 1).
+func _stage() -> void:
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
@@ -251,6 +252,12 @@ func test_the_director_fixes_it_for_the_run() -> bool:
 		RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая"),
 	}
 	_director.setup(arena, player, waves, scenes)
+
+
+## §8яс.17: the director fixes the chosen style in a run before its first room
+## (no shelter: run/basement 0); a new run takes the choice as it is then.
+func test_the_director_fixes_it_for_the_run() -> bool:
+	_stage()
 	Settings.set_run_style(Styles.PSYCH)
 	_director.begin(4242)
 	await physics_frames(2)
@@ -284,4 +291,55 @@ func test_the_record_says_the_style() -> bool:
 		await physics_frames(1)
 		check_eq(str(run_log.snapshot()["header"].get("run_style", "-")), String(style), "§8яс.21 the header's run_style «%s»" % style)
 		run_log.free()
+	return true
+
+
+## A save of its own: some steps bought, a teacher's task done (its perk open).
+func _save(steps: Dictionary) -> void:
+	for id: StringName in steps:
+		MetaStore.set_steps(id, int(steps[id]))
+
+
+## §8яс.24 (task 63.2б): a run of one style - its purchases «средняя прокачка»
+## whatever the save holds, every teacher's perk open; the save's file untouched;
+## the header's meta_preset says so. Two saves - one preset.
+func test_a_style_run_buys_the_preset() -> bool:
+	_stage()
+	var wanted: Dictionary[StringName, int] = {}
+	for id: StringName in META_PRESETS.STYLE_RUN:
+		wanted[id] = int(META_PRESETS.STYLE_RUN[id])
+	for save: Dictionary in [{&"health": 1, &"fists": 3, &"notebook": 2, &"reroll": 2}, {&"armor": 4, &"dash_charge": 1}]:
+		MetaStore.new_game()
+		_save(save)
+		Settings.set_run_style(Styles.SHOOTER)
+		_director.begin(6300 + save.size())
+		await physics_frames(2)
+		check_eq(MetaStore.all_steps(), wanted, "§8яс.24 the preset's purchases over the save %s" % [save])
+		check_eq(MetaPerks.steps_acting(&"health"), 4, "«Здоровье» 4 acts")
+		check_eq(MetaPerks.steps_acting(&"reroll"), 0, "nothing of tier 2 («Переброс»)")
+		check_eq(META_PRESETS.name_now(), META_PRESETS.STYLE_RUN_NAME, "§8яс.24 the header's meta_preset: «средняя»")
+		check_eq(_director._run_perks.size(), TeacherTasks.PERKS.size(), "every teacher's perk open")
+		var file := ConfigFile.new()
+		file.load(MetaStore.file())
+		for id: StringName in save:
+			check_eq(int(file.get_value(MetaStore.STEPS_SECTION, String(id), 0)), int(save[id]), "the save's file keeps «%s» %d" % [id, save[id]])
+	return true
+
+
+## §8яс.24: «любой» - the save's purchases as before; the shelter shows the save's.
+func test_any_style_buys_the_save() -> bool:
+	_stage()
+	_save({&"health": 1, &"fists": 3})
+	Settings.set_run_style(Styles.HEAVY)
+	_director.begin(6310)
+	await physics_frames(2)
+	check(MetaStore.preset_on(), "control: a heavyweight's run on the preset")
+	_director._talks_part._start_basement()
+	check(not MetaStore.preset_on(), "§8яс.24 the shelter: the save's again")
+	Settings.set_run_style(&"")
+	_director.begin(6311)
+	await physics_frames(2)
+	check(not MetaStore.preset_on(), "§8яс.24 «любой»: no preset")
+	check_eq(MetaStore.all_steps(), {&"health": 1, &"fists": 3} as Dictionary[StringName, int], "the save's purchases")
+	check(META_PRESETS.name_now() != META_PRESETS.STYLE_RUN_NAME, "the header's meta_preset not «средняя»")
 	return true

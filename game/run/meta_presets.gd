@@ -17,6 +17,20 @@ extends RefCounted
 
 const PRESETS: Array[int] = [0, 50, 100]
 const CUSTOM := "свой"
+## Rules §8яс.24 (task 63.2б; the author: «начинаем ... с какой то средней прокачки
+## чтобы не умирать сразу»; the lead: one for the four styles): a run of one style
+## buys these, not the save's (MetaStore.lay_preset) - tier 1's rows at about half
+## their steps, the hero's survival higher, each style's module open; no notebook
+## (no teacher's task counts in such a run), nothing of tier 2. 3270 scrap at the
+## prices of the rules (the report of task 63.2б).
+const STYLE_RUN: Dictionary = {
+	&"health": 4, &"rest": 2, &"guard": 2, &"stabilizer": 2,
+	&"armor": 2, &"fists": 2, &"drive": 2, &"cock": 2, &"long_dash": 1, &"booster": 2, &"aim": 2,
+	&"calibration": 2, &"clock": 2, &"servo": 2, &"pneumo": 1,
+	&"mod_arson": 1, &"mod_decoy": 1, &"mod_chain": 1, &"mod_white_noise": 1,
+}
+## Its name in the run log's header (meta_preset).
+const STYLE_RUN_NAME := "средняя"
 ## The copy of the meta file before the first preset, beside it: meta.cfg's
 ## meta_preset_backup.cfg (a test's meta file its own copy).
 const BACKUP_SUFFIX := "_preset_backup.cfg"
@@ -87,8 +101,10 @@ static func backup_path() -> String:
 	return MetaStore.file().get_basename() + BACKUP_SUFFIX
 
 
-## "0", "50", "100" when what is bought is that preset's; CUSTOM else.
+## "0", "50", "100" when what is bought is that preset's; CUSTOM else; STYLE_RUN_NAME in a run of one style.
 static func name_now() -> String:
+	if MetaStore.preset_on():
+		return STYLE_RUN_NAME
 	var now := MetaStore.all_steps()
 	for percent in PRESETS:
 		var wanted: Dictionary[StringName, int] = {}
