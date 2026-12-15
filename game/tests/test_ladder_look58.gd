@@ -9,8 +9,11 @@
 ## - §8яу.40: a false zone's contour - the glitch's static between white lines
 ##   outside its red rim, a dark backing under it; still dashes with the screen's
 ##   glitches off. Static on the screen's edges on 80+ (the author: «там просто
-##   нужны помехи»), `ladder/vignette` 0.12 of the width, drawn before the enemies'
-##   red outlines and zones; a still white frame with the glitches off.
+##   нужны помехи»), `ladder/vignette` 0.06 of the width (task 60.6: was 0.12, the
+##   author: «слишком много экрана ест»), drawn before the enemies' red outlines and
+##   zones; a still white frame with the glitches off. Task 60.6: now and then a
+##   short thin streak of the static right across the screen («иногда
+##   горизонтальных прострелов»), oftener from 80 to 100, never with the glitches off.
 ## - §8яу.39: «Подмена» on swap_started - the posters and the boards changed, the
 ##   walls' hue shifted, the lamps blinking (dimmed by half and steady with the
 ##   flicker off); nothing that collides moves; all back below 60.
@@ -199,9 +202,9 @@ func test_the_edges_take_static_on_80_and_go_on_less() -> bool:
 	ladder.set_psychosis(85.0)
 	await seconds(EDGE_NOISE.FADE_SEC + 0.2)
 	check(edges.call(&"is_on") and is_equal_approx(float(edges.get(&"strength")), 1.0), "§8яу.40: 80+ - static on the edges")
-	check_near(EDGE_NOISE.width(), 0.12, "`ladder/vignette` 0.12 of the screen's width")
+	check_near(EDGE_NOISE.width(), 0.06, "task 60.6: `ladder/vignette` 0.06 of the screen's width (half the 0.12 of task 58)")
 	var material := edges.material_override as ShaderMaterial
-	check_near(float(material.get_shader_parameter(&"width")), 0.12, "the band drawn that wide")
+	check_near(float(material.get_shader_parameter(&"width")), 0.06, "the band drawn that wide")
 	check_eq(Color(material.get_shader_parameter(&"white")), STATIC.WHITE, "task 57's static: its white")
 	check_eq(Color(material.get_shader_parameter(&"black")), STATIC.BLACK, "and its black")
 	check_near(float(material.get_shader_parameter(&"power")), STATIC.power(), "its grain the psychosis' power")
@@ -217,6 +220,70 @@ func test_the_edges_take_static_on_80_and_go_on_less() -> bool:
 	ladder.set_psychosis(70.0)
 	await seconds(EDGE_NOISE.FADE_SEC + 0.2)
 	check(not edges.call(&"is_on"), "below 80 again: the edges clear")
+	return true
+
+
+## Task 60.6: the streaks' pace - rare at the step's threshold, oftener to 100,
+## each short (it never hides the hero long).
+func test_the_streaks_are_rare_short_and_oftener_to_100() -> bool:
+	check_near(EDGE_NOISE.streak_every(80.0), 6.0, "`ladder/streak_every` 6 s at 80")
+	check_near(EDGE_NOISE.streak_every(100.0), 2.5, "`ladder/streak_every_100` 2.5 s at 100")
+	check_near(EDGE_NOISE.streak_every(90.0), 4.25, "straight between: 4.25 s at 90")
+	check_near(EDGE_NOISE.streak_every(85.0, 85.0), 6.0, "«Порог» moved the step: its own threshold the slow end")
+	check(EDGE_NOISE.streak_every(100.0) * (1.0 - EDGE_NOISE.STREAK_SPREAD) >= 1.4, "not every second in a fight: at 100 at least 1.4 s apart")
+	check(EDGE_NOISE.tuned(&"ladder/streak_sec") <= 0.25, "short: %.2f s" % EDGE_NOISE.tuned(&"ladder/streak_sec"))
+	check(EDGE_NOISE.STREAK_PX_MAX <= 20.0, "thin: at most %.0f px of 900" % EDGE_NOISE.STREAK_PX_MAX)
+	return true
+
+
+func test_streaks_come_on_80_and_never_below_or_still() -> bool:
+	# Quick waits for the test: a streak every 0.4 s, 0.12 s each.
+	Tuning.add_modifier(SOURCE, &"ladder/streak_every", Tuning.Op.SET, 0.4)
+	Tuning.add_modifier(SOURCE, &"ladder/streak_every_100", Tuning.Op.SET, 0.4)
+	Tuning.add_modifier(SOURCE, &"ladder/streak_sec", Tuning.Op.SET, 0.12)
+	var edges := EDGE_NOISE.new() as MeshInstance3D
+	var psychosis := [65.0]
+	edges.set(&"psychosis_of", func() -> float: return float(psychosis[0]))
+	add_node(edges)
+	var ladder := _ladder(65.0)
+	await seconds(EDGE_NOISE.LOOK_SEC + 2.0)
+	check_eq(int(edges.get(&"streaks")), 0, "60+: no streaks")
+	ladder.set_psychosis(85.0)
+	psychosis[0] = 85.0
+	# Its frames: how long each streak stands, its band.
+	var shown := 0
+	var longest := 0.0
+	var run := 0.0
+	var bands_ok := true
+	# The game's time (the runner's frames may run faster than the clock).
+	var passed := 0.0
+	while passed < 3.0 + EDGE_NOISE.FADE_SEC:
+		await frames(1)
+		var step := edges.get_process_delta_time()
+		passed += step
+		if bool(edges.call(&"is_streaking")):
+			shown += 1
+			run += step
+			longest = maxf(longest, run)
+			var band: Vector2 = edges.call(&"streak_band")
+			bands_ok = bands_ok and band.y >= EDGE_NOISE.STREAK_PX_MIN - 0.01 and band.y <= EDGE_NOISE.STREAK_PX_MAX + 0.01 and band.x - band.y * 0.5 >= 0.0 and band.x + band.y * 0.5 <= 900.0
+			var drawn: Vector4 = edges.get_instance_shader_parameter(&"streak")
+			bands_ok = bands_ok and drawn.z > 0.0 and is_equal_approx(drawn.x, band.x)
+		else:
+			run = 0.0
+	var count := int(edges.get(&"streaks"))
+	check(count >= 3, "§8яу.40 with task 60.6: 80+ - streaks come (%d in 3 s at a 0.4 s pace)" % count)
+	check(shown > 0, "a streak shows")
+	check(longest <= 0.12 + 0.1, "each about `ladder/streak_sec` long: the longest %.2f s" % longest)
+	check(bands_ok, "each a band 6..16 px high inside the screen, drawn as told")
+	# The screen's glitches off: no streak (the still frame only).
+	Tuning.add_modifier(SOURCE, EDGE_NOISE.GLITCH_KEY, Tuning.Op.SET, 0.0)
+	await frames(2)
+	var still_from := int(edges.get(&"streaks"))
+	await seconds(1.2)
+	check_eq(int(edges.get(&"streaks")), still_from, "§8н.15б the glitches off: no streaks")
+	check(not bool(edges.call(&"is_streaking")), "and none shows")
+	Tuning.remove_modifiers(SOURCE)
 	return true
 
 
