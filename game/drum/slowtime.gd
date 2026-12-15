@@ -1,8 +1,9 @@
 ## Rules §8яо.2 (task 34.2): «Четвёртое измерение» - the active chamber's shot.
 ## For `slowtime/sec` 3 s the world runs `slowtime/slow` 95 % slower
 ## (WorldTime: the enemies, their shots and beams, the hazards, the lifts, the
-## waves; a boss `slowtime/boss_sec` 1.5 s); the hero, his blows and his shots as
-## ever. This node runs the world's clock in the hero's time and, meanwhile:
+## waves; a boss `slowtime/boss_sec` 1.5 s - task 64.8: with a boss in the room the
+## whole of it 1.5 s, this node's grey and muffle too, WorldTime.begin); the hero,
+## his blows and his shots as ever. This node runs the world's clock in the hero's time and, meanwhile:
 ## - the world's particles slowed (their speed_scale), new ones too;
 ## - the world's loose bodies (WorldTime.BODIES: the kamikaze's wreck) slowed -
 ##   their speeds, gravity and damping - their settle timers stopped; back after;

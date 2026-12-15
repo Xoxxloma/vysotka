@@ -1,7 +1,8 @@
 ## Rules §8яо.2 (task 34.2, «Четвёртое измерение»; docs/tasks/34_plan.md): the
 ## active chamber's shot slows the world `slowtime/slow` 95 % for `slowtime/sec`
 ## 3 s - an enemy, a shot, a beam, a hazard, a lift x0.05, a boss its first
-## `slowtime/boss_sec` 1.5 s, her escort the 3 s; the hero as ever; the
+## `slowtime/boss_sec` 1.5 s - task 64.8: with a boss in the room all of it 1.5 s
+## (her escort, the grey, the muffle); the hero as ever; the
 ## kamikaze's wreck falls slower (its speeds, gravity, settle timer), the
 ## world's particles too; the world grey (a quad over the screen, the hero's
 ## stencil mark kept in colour), the sound muffled; all as it was after. A
@@ -88,7 +89,8 @@ func test_the_numbers_and_the_chamber() -> bool:
 	return true
 
 
-## The clock: a world node x0.05, the hero x1, a boss x0.05 her first 1.5 s; a
+## The clock: a world node x0.05, the hero x1, a boss x0.05 her first 1.5 s - and
+## with her in the room (task 64.8) the whole world's slow 1.5 s, 3 s with none; a
 ## step asked twice in a tick the same (a subclass and its base); none without
 ## its owner.
 func test_the_world_s_clock() -> bool:
@@ -112,9 +114,17 @@ func test_the_world_s_clock() -> bool:
 	var first := WorldTime.delta(creep, 1.0 / 60.0)
 	check_near(first, SHARE / 60.0, "its step", 0.00001)
 	check_near(WorldTime.delta(creep, first), first, "the same step twice in a tick (never slowed twice)", 0.000001)
+	check_near(WorldTime.left(), 1.5, "64.8 a boss in the room: the slow 1.5 s in all", 0.0001)
 	WorldTime.tick(1.6)
 	check_near(WorldTime.of(boss), 1.0, "§8яо.2 a boss after 1.5 s as ever")
-	check_near(WorldTime.of(creep), SHARE, "her escort still slow")
+	check(not WorldTime.active(), "64.8 the world's slow over with hers")
+	check_near(WorldTime.of(creep), 1.0, "64.8 her escort as ever too")
+	boss.free()
+	await physics_frames(1)
+	WorldTime.begin(owner)
+	check_near(WorldTime.left(), 3.0, "no boss: 3 s", 0.0001)
+	WorldTime.tick(1.6)
+	check_near(WorldTime.of(creep), SHARE, "an enemy still slow at 1.6 s")
 	WorldTime.tick(1.5)
 	check(not WorldTime.active(), "3 s - over")
 	check_near(WorldTime.of(creep), 1.0, "the world as ever")
@@ -277,8 +287,11 @@ func test_a_beam() -> bool:
 	return true
 
 
-## A boss (the Trio) slowed her first 1.5 s, an enemy of hers (a creep) the 3 s.
-func test_the_boss_1_5_s_her_escort_3_s() -> bool:
+## A boss (the Trio) slowed her first 1.5 s; task 64.8 (the author: «боссы выходят из
+## него за половину действия … но серый экран и остальное остаются на полный тайминг -
+## в боссах все должно быть половиной»): an enemy of hers (a creep), the grey and the
+## muffle end with her. Red on the old code: the grey and the creep held 3 s.
+func test_with_a_boss_all_of_it_1_5_s() -> bool:
 	_room()
 	var boss := BOSS_SCENE.instantiate() as Boss
 	boss.setup(_player, _arena.nav)
@@ -291,13 +304,18 @@ func test_the_boss_1_5_s_her_escort_3_s() -> bool:
 	await physics_frames(3)
 	await _slow()
 	check_near(WorldTime.of(boss), SHARE, "§8яо.2 the boss slowed")
+	var node: Node = tree.get_first_node_in_group(SLOWTIME.GROUP)
 	await seconds(1.0)
 	check_near(WorldTime.of(boss), SHARE, "at 1 s still")
+	check_near(WorldTime.of(creep), SHARE, "her escort too")
+	check(node != null and bool((node.call(&"shown") as Dictionary)["quad"]) and AudioBuses.slowtime_muffled(), "control: grey and muffled at 1 s")
 	await seconds(0.7)
 	check_near(WorldTime.of(boss), 1.0, "§8яо.2 after 1.5 s the boss as ever")
-	check_near(WorldTime.of(creep), SHARE, "her escort still slowed")
-	await seconds(1.5)
-	check_near(WorldTime.of(creep), 1.0, "after 3 s the escort as ever")
+	check_near(WorldTime.of(creep), 1.0, "64.8 her escort as ever with her")
+	check(not AudioBuses.slowtime_muffled(), "64.8 the sound back with her")
+	await seconds(SLOWTIME.FADE_SEC + 0.1)
+	var shown: Dictionary = node.call(&"shown") if node != null else {}
+	check(not bool(shown.get("on", true)) and not bool(shown.get("quad", true)), "64.8 the grey gone with her: %s" % [shown])
 	return true
 
 

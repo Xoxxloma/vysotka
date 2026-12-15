@@ -8,6 +8,9 @@
 ## (the same step to a subclass and its base, never slowed twice), of(node) for
 ## a speed or an animation. Its owner (the effect's node, drum/slowtime.gd) runs
 ## its time; with the owner gone (the room left, a test freed) the world is x1.
+## Task 64.8 (the author: «в боссах все должно быть половиной»): a boss in the
+## room as the shot goes (boss_in) - the whole slow lasts `slowtime/boss_sec`:
+## the world, the boss's retinue, the grey, the muffle, the end's sound with her.
 class_name WorldTime
 extends RefCounted
 
@@ -21,6 +24,8 @@ const TUNING: Dictionary[StringName, float] = {
 ## tenants, phantoms and the rest as any enemy.
 const BOSS_ROLES: Array[StringName] = [&"boss", &"brigade", &"brigade_worker", &"house_core"]
 const HERO_GROUP := &"player"
+## Enemy.GROUP (no reference to Enemy here: the core's clock is below the enemies).
+const ENEMIES := &"enemies"
 ## The world's loose bodies falling of themselves (the kamikaze's wreck): their
 ## piles slowed by the shot's node (drum/slowtime.gd) - their speeds, gravity and
 ## timers. What the hero throws flies as ever (his deed).
@@ -39,12 +44,30 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## The world slowed from now by `owner` (its node, freed or end() - x1 again).
+## The world slowed from now by `owner` (its node, freed or end() - x1 again);
+## task 64.8: with a boss in its tree, for her `slowtime/boss_sec` alone.
 static func begin(owner: Node) -> void:
 	_owner = owner
 	_left = maxf(tuned(&"slowtime/sec"), 0.0)
 	_boss_left = minf(maxf(tuned(&"slowtime/boss_sec"), 0.0), _left)
+	if owner != null and owner.is_inside_tree() and boss_in(owner.get_tree()):
+		_left = _boss_left
 	_steps.clear()
+
+
+## Task 64.8: a live boss (BOSS_ROLES: the Trio, the Brigade, the house's core) among
+## `tree`'s enemies now.
+static func boss_in(tree: SceneTree) -> bool:
+	if tree == null:
+		return false
+	for node in tree.get_nodes_in_group(ENEMIES):
+		if not is_instance_valid(node) or node.is_queued_for_deletion() or not BOSS_ROLES.has(_role_of(node)):
+			continue
+		var health: Variant = node.get(&"health")
+		if health is Health and (health as Health).is_dead():
+			continue
+		return true
+	return false
 
 
 static func end() -> void:

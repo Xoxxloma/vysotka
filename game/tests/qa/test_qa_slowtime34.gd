@@ -1,7 +1,7 @@
 ## Acceptance, rules 8yao.2 (task 34.2, D-082; game-developer-3's 77988616) and its «done when» (34_plan.md):
 ##   «Четвёртое измерение» (slowtime, an active): for slowtime/sec 3 s everything round is slowtime/slow 95 %
 ##   slower - the enemies, the shots, the beams, the hazards, the lifts; the hero, his blows and shots as ever;
-##   a boss by the same 95 % but slowtime/boss_sec 1.5 s, its retinue as any enemy 3 s; the world goes grey, the
+##   a boss by the same 95 % but slowtime/boss_sec 1.5 s, its retinue as any enemy 3 s (task 64.8: with a boss in the room all of it 1.5 s); the world goes grey, the
 ##   sound muffled, the hero in his colour; no violet (the psychosis's).
 ## Done when (34.2): an enemy, a shot x0.05 for 3 s; the hero x1; a boss 1.5 s. Measured by what moves: a creep
 ## chasing the hero, a shooter's rivet in flight, the hero's run, the Trio's walk (before 1.5 s and after); the
@@ -97,7 +97,8 @@ func test_a_shot_slow_the_hero_not() -> bool:
 	return true
 
 
-## The Trio slowed only her first 1.5 s: x0.05 at 1 s, as ever at 2 s (the world still slow).
+## The Trio slowed only her first 1.5 s: x0.05 at 1 s, as ever at 2 s; task 64.8 (the author: «в боссах
+## все должно быть половиной»): the world's slow over with hers - its grey and muffle too.
 func test_a_boss_slowed_1_5_s() -> bool:
 	if not await _setup(34203):
 		return true
@@ -115,7 +116,7 @@ func test_a_boss_slowed_1_5_s() -> bool:
 	await game_seconds(0.8)
 	check_near(WorldTime.of(boss), SHARE, "§8яо.2 the boss x0.05 her first 1.5 s", 0.001)
 	await game_seconds(1.2)
-	check(WorldTime.active(), "control: the world still slow 2 s in")
+	check(not WorldTime.active() and not AudioBuses.slowtime_muffled(), "64.8 with a boss the world's slow over 2 s in, the sound back")
 	check_near(WorldTime.of(boss), 1.0, "§8яо.2 the boss as ever after 1.5 s", 0.001)
 	kill(boss)
 	await finish()
