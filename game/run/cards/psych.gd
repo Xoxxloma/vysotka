@@ -156,6 +156,15 @@ static func has_source(drum: Drum) -> bool:
 ## already is, or the chamber is empty, the nearest plain one on the hammer's way
 ## (none overclocked always). The chamber it overclocked, -1 none.
 static func overload(drum: Drum) -> int:
+	var chamber := overload_target(drum)
+	if chamber >= 0 and drum.overclock(drum.module_at(chamber)):
+		return chamber
+	return -1
+
+
+## Task 62.3: the chamber overload() would overclock in `drum` now, nothing changed
+## (-1 none) - the card says it before it is taken.
+static func overload_target(drum: Drum) -> int:
 	if drum == null:
 		return -1
 	var count := drum.chamber_count()
@@ -164,6 +173,42 @@ static func overload(drum: Drum) -> int:
 		var id := drum.module_at(chamber)
 		if id == ModuleDb.NONE or ModuleDb.always_overclocked(id) or drum.is_overclocked(id):
 			continue
-		if drum.overclock(id):
-			return chamber
+		return chamber
 	return -1
+
+
+## Task 62.3 (the author: «пикаю карточку с эффектом импланта - она сразу разгоняет
+## имплант (но нигде это не указано)»): card `id` offered in `run` overclocks a module as it
+## is taken (on_drum before the take: «Перепрошивка», or the style's first card with no
+## source in `drum`).
+static func overclocks_on_take(run: RunState, id: StringName, drum: Drum) -> bool:
+	if id == &"overload":
+		return true
+	if Styles.style_of(id) != PSYCH or run == null or has_source(drum):
+		return false
+	for taken in run.upgrades:
+		if Styles.style_of(StringName(taken)) == PSYCH and int(run.upgrades[taken]) > 0:
+			return false
+	return true
+
+
+## `card` (CardChoiceScreen's) with its note of the overclock it makes as it is taken
+## (CARD_NOTE_OVERCLOCK with the module's name; «Перепрошивка» with none to overclock
+## CARD_NOTE_OVERCLOCK_NONE), "note_overclock" true; the card as it was otherwise.
+static func noted(card: Dictionary, run: RunState, drum: Drum) -> Dictionary:
+	var id := StringName(card.get("id", &""))
+	if drum == null or not overclocks_on_take(run, id, drum):
+		return card
+	var chamber := overload_target(drum)
+	if chamber < 0 and id != &"overload":
+		return card
+	var out := card.duplicate()
+	out["note"] = Strings.of(&"CARD_NOTE_OVERCLOCK") % _title(drum.module_at(chamber)) if chamber >= 0 else Strings.of(&"CARD_NOTE_OVERCLOCK_NONE")
+	out["note_overclock"] = true
+	return out
+
+
+## A module's name on the screen (its id with no def).
+static func _title(id: StringName) -> String:
+	var def := ModuleDb.get_def(id)
+	return def.title if def != null else String(id)

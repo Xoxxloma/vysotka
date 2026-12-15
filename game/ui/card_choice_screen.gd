@@ -77,9 +77,14 @@ const POSTER_SIZE := Vector2(240.0, 360.0)
 const POSTER_BAND := 0.16
 const CARD_SIZE_POSTER := Vector2(330.0, 600.0)
 ## The effect's line under a poster: in this many lines, its font down to FONT_SMALL
-## less LINE_SHRINK (task 44: «Нанорем»'s room cap made it six at FONT_SMALL).
+## less LINE_SHRINK (task 44: «Нанорем»'s room cap made it six at FONT_SMALL). Task 62.3:
+## a line of POSTER_LINES_SHORT at FONT_SMALL plus one a pixel smaller in that many first
+## («Амплитуда»'s «…выше уровня кобальта»: the card's room for three under its marks).
 const POSTER_LINES := 5
 const LINE_SHRINK := 3
+const POSTER_LINES_SHORT := 3
+## Task 62.3: the overclock's note («сразу перепрошьёт «…»») a line, down to FONT_SMALL less this.
+const NOTE_SHRINK := 4
 const POSTER_INK := Color(0.17, 0.12, 0.08)
 const POSTER_INK_SOFT := Color(0.33, 0.24, 0.15)
 const POSTER_NAME_FONT := 21
@@ -341,6 +346,25 @@ static func _fit_lines(label: Label, width: float, lines: int, most: int, least:
 	label.add_theme_font_size_override(&"font_size", px)
 
 
+## Slice B: under a poster (its name on it) the line smaller, in POSTER_LINES lines
+## (task 44: «Нанорем»'s room cap); the keys' line over the HUD's hints. Task 62.3: in
+## POSTER_LINES_SHORT a pixel smaller when that is enough («Амплитуда»'s «…выше уровня
+## кобальта»); `noted` (the overclock's note under it, a line of its own) a line fewer.
+static func _fit_poster_line(line: Label, noted: bool) -> void:
+	var font := line.get_theme_font(&"font")
+	var wide := CARD_SIZE.x - 40.0
+	if noted:
+		_fit_lines(line, wide, POSTER_LINES_SHORT - 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - LINE_SHRINK)
+		return
+	var short := _fits_in(line.text, font, wide, UiStyle.FONT_SMALL - 1, POSTER_LINES_SHORT + 1) and not _fits_in(line.text, font, wide, UiStyle.FONT_SMALL, POSTER_LINES_SHORT + 1)
+	_fit_lines(line, wide, POSTER_LINES_SHORT if short else POSTER_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - (1 if short else LINE_SHRINK))
+
+
+## True when `text` in `font` at `px` wraps in `width` to fewer than `lines` lines.
+static func _fits_in(text: String, font: Font, width: float, px: int, lines: int) -> bool:
+	return font != null and font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, width, px).y < font.get_height(px) * lines - 0.5
+
+
 ## The frame of the card `index`.
 func card_frame(index: int) -> CardFrame:
 	var button := card_button(index)
@@ -443,9 +467,7 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.custom_minimum_size.x = CARD_SIZE.x - 40.0
 	if poster != null:
-		# Slice B: under a poster (its name on it) the line smaller, in POSTER_LINES
-		# lines (task 44: «Нанорем»'s room cap); the keys' line over the HUD's hints.
-		_fit_lines(line, CARD_SIZE.x - 40.0, POSTER_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - LINE_SHRINK)
+		_fit_poster_line(line, bool(card.get("note_overclock", false)))
 	else:
 		_fit_lines(line, CARD_SIZE.x - 40.0, FRAME_LINES, UiStyle.FONT_BODY, UiStyle.FONT_SMALL - LINE_SHRINK)
 	column.add_child(line)
@@ -455,12 +477,16 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var note_color := CardFrame.color_of(kind).lightened(0.3) if kind != CardFrame.UPGRADE else UiStyle.COLOR_TEXT_DIM
 	if card.get("teacher", false):
 		note_color = Palette.ALLY
+	elif card.get("note_overclock", false):
+		note_color = OVERCLOCK.NOTE_COLOR  # Task 62.3: the overclock the card makes - the static's cold white.
 	var note := UiStyle.label(typeset(note_text), UiStyle.FONT_SMALL, note_color)
 	note.name = "Note"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = CARD_SIZE.x - 40.0
 	note.visible = not note_text.is_empty()
+	if card.get("note_overclock", false):
+		_fit_lines(note, CARD_SIZE.x - 40.0, 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - NOTE_SHRINK)
 	column.add_child(note)
 	if bool(card.get("overclocked", false)) and (kind == CardFrame.ACTIVE or kind == CardFrame.PASSIVE):
 		_overclocked(button, column, kind == CardFrame.PASSIVE)

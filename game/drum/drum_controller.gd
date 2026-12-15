@@ -163,6 +163,8 @@ const AMPOULE_HOLD := 0.0
 const AMPOULE_AT_FLOOR := &"at_floor"
 const AMPOULE_NONE := &"none"
 const AMPOULE_DEAF := 0.2
+## Task 62.3: «КОБАЛЬТ В КРОВИ: N» as a tier or the roof raises the floor stays this long.
+const FLOOR_CAPTION_SEC := 2.0
 var _ampoules_used: int = 0
 var _ampoule_hold: float = 0.0
 var _ampoule_deaf: float = 0.0
@@ -819,9 +821,22 @@ func relieve_psychosis(amount: float) -> float:
 func raise_floor_to(value: float) -> float:
 	if not floor_on():
 		return 0.0
+	var before := psychosis.floor_level
 	_floor_to(value)
 	_refresh_psychosis()
+	# Task 62.3: a rise the player sees (a tier's, the roof's) - «КОБАЛЬТ В КРОВИ: N».
+	if psychosis.floor_level > before + 0.001:
+		Events.caption_requested_for.emit(Strings.of(&"PSY_FLOOR_RAISED") % roundi(psychosis.floor_level), Drum.OUT_GLITCH, FLOOR_CAPTION_SEC)
 	return psychosis.floor_level
+
+
+## Task 62.3: the caption of the floor's rise `raised` (a prick's, a breakdown's):
+## `plus` («… · кобальт +N»), or `at_max` («… · кобальт на пределе») when it rose
+## nothing because the floor stands at `psychosis/floor_max`.
+func floor_words(plus: StringName, at_max: StringName, raised: float) -> String:
+	if raised < 0.5 and psychosis.floor_level >= PsychosisLoop.tuned(&"psychosis/floor_max") - 0.001:
+		return Strings.of(at_max)
+	return Strings.of(plus) % roundi(raised)
 
 
 ## §8яа.4: the breakdown over - psychosis to the floor, then the floor
@@ -865,7 +880,7 @@ func ampoule_hold_share() -> float:
 ## §8яа.3: the prick - psychosis to the floor, the floor +`psychosis/ampoule_floor`
 ## (the «Стабилизатор»'s -1 a step on the knob; never over `psychosis/floor_max`,
 ## §8яу.8), the hero still `psychosis/ampoule_sec` (injected: no strikes, no
-## dash, no drum; hits land), «УКОЛ · дно +N». False when it may not be.
+## dash, no drum; hits land), «УКОЛ · кобальт +N». False when it may not be.
 func use_ampoule() -> bool:
 	if not can_use_ampoule():
 		return false
@@ -874,7 +889,7 @@ func use_ampoule() -> bool:
 	var raised := _floor_to(psychosis.floor_level + maxf(PsychosisLoop.tuned(&"psychosis/ampoule_floor"), 0.0))
 	_refresh_psychosis()
 	injected.emit(maxf(PsychosisLoop.tuned(&"psychosis/ampoule_sec"), 0.0))
-	Events.caption_requested.emit(Strings.of(&"PSY_AMPOULE_USED") % roundi(raised), Drum.OUT_GLITCH)
+	Events.caption_requested.emit(floor_words(&"PSY_AMPOULE_USED", &"PSY_AMPOULE_USED_MAX", raised), Drum.OUT_GLITCH)
 	ampoule_used.emit()
 	return true
 

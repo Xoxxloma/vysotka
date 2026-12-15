@@ -7,11 +7,14 @@ const CAPTION_REST := &"RUN_CAPTION_REST"
 const CAPTION_REST_HEAL := &"RUN_CAPTION_REST_HEAL"
 const CAPTION_REST_BOTH := &"RUN_CAPTION_REST_BOTH"
 const CAPTION_REST_PLAIN := &"RUN_CAPTION_REST_PLAIN"
+const CAPTION_ARMOR := &"RUN_CAPTION_ARMOR"
 const WAVE_THINNING := preload("res://run/wave_thinning.gd")
 ## Task 58: «Сцепка»'s look, warmed with the room (engineering §7).
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 
 var d: RunDirector
+## Task 62.3: the rest's refill made the hero's armour fuller (the rest's caption says it).
+var _armor_filled: bool = false
 
 
 func _init(director: RunDirector) -> void:
@@ -73,7 +76,7 @@ func _start_room(fight: bool) -> void:
 	# в комнатах отдыха»): «Броня» full as a rest starts (the tier's, the one before
 	# the boss; the stairs, _start_stairs) - no more in a fight, an event, the boss's.
 	if _rest_room(fight):
-		d._refill_armor()
+		_refill_armor_told()
 	if fight:
 		# Rules §8н.6 (task 19): the kinds of enemy built once, before the fight.
 		d._warm_enemies.call_deferred()
@@ -191,6 +194,20 @@ func _rest_caption(healed: float, taken: float) -> void:
 	elif psychosis > 0:
 		text = Strings.of(CAPTION_REST) % psychosis
 	Events.caption_requested.emit(text, RunDirector.CAPTION_KIND)
+	# Task 62.3: «БРОНЯ ПОЛНАЯ» after it when the rest filled the hero's armour.
+	if _armor_filled:
+		_armor_filled = false
+		var armor := Strings.of(CAPTION_ARMOR)
+		d.get_tree().create_timer(ShotCaption.SHOW_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(armor, RunDirector.CAPTION_KIND))
+
+
+## Task 62.3 (§8яц.9): the hero's armour full at a rest and on the stairs; whether it
+## grew is kept for the rest's caption.
+func _refill_armor_told() -> void:
+	var hero := d._player
+	var before := float(hero.call(&"armor")) if is_instance_valid(hero) and hero.has_method(&"armor") else 0.0
+	d._refill_armor()
+	_armor_filled = is_instance_valid(hero) and hero.has_method(&"armor") and float(hero.call(&"armor")) > before + 0.001
 
 
 ## _heal(`amount`) and the health he really got.
@@ -546,7 +563,7 @@ func _start_stairs() -> void:
 	d._rewards_part._drop_augments()
 	d._drop_pickups()
 	d.run.room = 0
-	d._refill_armor()
+	_refill_armor_told()
 	PropPreload.collect()
 	# §8яг.2: the first arrival on the tier opens it in the shelter («доступно: ярус N»).
 	MetaPerks.open_tier(d.run.level)

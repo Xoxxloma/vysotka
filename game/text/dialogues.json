@@ -241,6 +241,142 @@
 				]
 			},
 			{
+				"id": "how_drum",
+				"open": {
+					"returns": [
+						1,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_TEACHER_HOW_1_1"
+					},
+					{
+						"text": "TALK_TEACHER_HOW_1_2"
+					},
+					{
+						"text": "TALK_TEACHER_HOW_1_3",
+						"answers": [
+							{
+								"text": "TALK_HERO_TEACHER_HOW_1_3_1",
+								"reply": "TALK_TEACHER_HOW_1_3B",
+								"insert": true
+							},
+							{
+								"text": "TALK_HERO_TEACHER_HOW_1_3_2"
+							}
+						]
+					},
+					{
+						"text": "TALK_TEACHER_HOW_1_4"
+					}
+				]
+			},
+			{
+				"id": "how_chambers",
+				"open": {
+					"returns": [
+						2,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_TEACHER_HOW_2_1"
+					},
+					{
+						"text": "TALK_TEACHER_HOW_2_2"
+					},
+					{
+						"text": "TALK_TEACHER_HOW_2_3",
+						"answers": [
+							{
+								"text": "TALK_HERO_TEACHER_HOW_2_3_1",
+								"reply": "TALK_TEACHER_HOW_2_3B",
+								"insert": true
+							},
+							{
+								"text": "TALK_HERO_TEACHER_HOW_2_3_2"
+							}
+						]
+					}
+				]
+			},
+			{
+				"id": "how_cards",
+				"open": {
+					"returns": [
+						3,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_TEACHER_HOW_3_1"
+					},
+					{
+						"text": "TALK_TEACHER_HOW_3_2"
+					},
+					{
+						"text": "TALK_TEACHER_HOW_3_3",
+						"answers": [
+							{
+								"text": "TALK_HERO_TEACHER_HOW_3_3_1",
+								"reply": "TALK_TEACHER_HOW_3_3B",
+								"insert": true
+							},
+							{
+								"text": "TALK_HERO_TEACHER_HOW_3_3_2"
+							}
+						]
+					},
+					{
+						"text": "TALK_TEACHER_HOW_3_4"
+					},
+					{
+						"text": "TALK_TEACHER_HOW_3_5"
+					}
+				]
+			},
+			{
+				"id": "how_ladder",
+				"open": {
+					"returns": [
+						4,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_TEACHER_HOW_4_1"
+					},
+					{
+						"text": "TALK_TEACHER_HOW_4_2"
+					},
+					{
+						"text": "TALK_TEACHER_HOW_4_3",
+						"answers": [
+							{
+								"text": "TALK_HERO_TEACHER_HOW_4_3_1",
+								"reply": "TALK_TEACHER_HOW_4_3B",
+								"insert": true
+							},
+							{
+								"text": "TALK_HERO_TEACHER_HOW_4_3_2"
+							}
+						]
+					},
+					{
+						"text": "TALK_TEACHER_HOW_4_4"
+					}
+				]
+			},
+			{
 				"id": "house",
 				"open": {},
 				"lines": [
@@ -496,6 +632,28 @@
 					}
 				]
 			}
+		},
+		"remind": {
+			"ask": "TALK_TEACHER_REMIND_ASK",
+			"items": [
+				{
+					"text": "TALK_HERO_TEACHER_REMIND_DRUM",
+					"conv": "how_drum"
+				},
+				{
+					"text": "TALK_HERO_TEACHER_REMIND_CHAMBERS",
+					"conv": "how_chambers"
+				},
+				{
+					"text": "TALK_HERO_TEACHER_REMIND_CARDS",
+					"conv": "how_cards"
+				},
+				{
+					"text": "TALK_HERO_TEACHER_REMIND_LADDER",
+					"conv": "how_ladder"
+				}
+			],
+			"leave": "TALK_HERO_REMIND_NONE"
 		}
 	},
 	"engineer": {
@@ -722,6 +880,14 @@
 					"TALK_ENGINEER_IN_DEATH_BRIGADE_1",
 					"TALK_ENGINEER_IN_DEATH_BRIGADE_2"
 				]
+			},
+			{
+				"id": "first_1",
+				"cond": "first",
+				"lines": [
+					"TALK_ENGINEER_IN_FIRST_1",
+					"TALK_ENGINEER_IN_FIRST_2"
+				]
 			}
 		],
 		"conv": [
@@ -746,6 +912,117 @@
 					},
 					{
 						"text": "TALK_ENGINEER_CONV_1_3"
+					}
+				]
+			},
+			{
+				"id": "how_modules",
+				"open": {
+					"returns": [
+						1,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_ENGINEER_HOW_1_1"
+					},
+					{
+						"text": "TALK_ENGINEER_HOW_1_2"
+					},
+					{
+						"text": "TALK_ENGINEER_HOW_1_3",
+						"answers": [
+							{
+								"text": "TALK_HERO_ENGINEER_HOW_1_3_1",
+								"reply": "TALK_ENGINEER_HOW_1_3B",
+								"insert": true
+							},
+							{
+								"text": "TALK_HERO_ENGINEER_HOW_1_3_2"
+							}
+						]
+					}
+				]
+			},
+			{
+				"id": "how_overclock",
+				"open": {
+					"returns": [
+						2,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_ENGINEER_HOW_2_1"
+					},
+					{
+						"text": "TALK_ENGINEER_HOW_2_2"
+					},
+					{
+						"text": "TALK_ENGINEER_HOW_2_3",
+						"answers": [
+							{
+								"text": "TALK_HERO_ENGINEER_HOW_2_3_1",
+								"reply": "TALK_ENGINEER_HOW_2_3B",
+								"insert": true
+							},
+							{
+								"text": "TALK_HERO_ENGINEER_HOW_2_3_2"
+							}
+						]
+					},
+					{
+						"text": "TALK_ENGINEER_HOW_2_4"
+					}
+				]
+			},
+			{
+				"id": "how_armor",
+				"open": {
+					"returns": [
+						3,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_ENGINEER_HOW_3_1"
+					},
+					{
+						"text": "TALK_ENGINEER_HOW_3_2"
+					},
+					{
+						"text": "TALK_ENGINEER_HOW_3_3",
+						"answers": [
+							{
+								"text": "TALK_HERO_ENGINEER_HOW_3_3_1",
+								"reply": "TALK_ENGINEER_HOW_3_3B",
+								"insert": true
+							},
+							{
+								"text": "TALK_HERO_ENGINEER_HOW_3_3_2"
+							}
+						]
+					}
+				]
+			},
+			{
+				"id": "how_trophy",
+				"open": {
+					"reach": "t2"
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_ENGINEER_HOW_4_1"
+					},
+					{
+						"text": "TALK_ENGINEER_HOW_4_2"
 					}
 				]
 			},
@@ -980,6 +1257,28 @@
 					}
 				]
 			}
+		},
+		"remind": {
+			"ask": "TALK_ENGINEER_REMIND_ASK",
+			"items": [
+				{
+					"text": "TALK_HERO_ENGINEER_REMIND_MODULES",
+					"conv": "how_modules"
+				},
+				{
+					"text": "TALK_HERO_ENGINEER_REMIND_OVERCLOCK",
+					"conv": "how_overclock"
+				},
+				{
+					"text": "TALK_HERO_ENGINEER_REMIND_ARMOR",
+					"conv": "how_armor"
+				},
+				{
+					"text": "TALK_HERO_ENGINEER_REMIND_TROPHY",
+					"conv": "how_trophy"
+				}
+			],
+			"leave": "TALK_HERO_REMIND_NONE"
 		}
 	},
 	"doctor": {
@@ -1201,6 +1500,22 @@
 					"TALK_DOCTOR_IN_DEATH_BRIGADE_1",
 					"TALK_DOCTOR_IN_DEATH_BRIGADE_2"
 				]
+			},
+			{
+				"id": "psy_break_1",
+				"cond": "psy_break",
+				"lines": [
+					"TALK_DOCTOR_IN_PSY_BREAK_1",
+					"TALK_DOCTOR_IN_PSY_BREAK_2"
+				]
+			},
+			{
+				"id": "psy_high_1",
+				"cond": "psy_high",
+				"lines": [
+					"TALK_DOCTOR_IN_PSY_HIGH_1",
+					"TALK_DOCTOR_IN_PSY_HIGH_2"
+				]
 			}
 		],
 		"conv": [
@@ -1228,6 +1543,133 @@
 					},
 					{
 						"text": "TALK_DOCTOR_CONV_1_4"
+					}
+				]
+			},
+			{
+				"id": "how_head",
+				"open": {
+					"returns": [
+						1,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_DOCTOR_HOW_1_1"
+					},
+					{
+						"text": "TALK_DOCTOR_HOW_1_2"
+					},
+					{
+						"text": "TALK_DOCTOR_HOW_1_3",
+						"answers": [
+							{
+								"text": "TALK_HERO_DOCTOR_HOW_1_3_1",
+								"reply": "TALK_DOCTOR_HOW_1_3B",
+								"insert": true
+							},
+							{
+								"text": "TALK_HERO_DOCTOR_HOW_1_3_2"
+							}
+						]
+					}
+				]
+			},
+			{
+				"id": "how_floor",
+				"open": {
+					"returns": [
+						2,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_DOCTOR_HOW_2_1"
+					},
+					{
+						"text": "TALK_DOCTOR_HOW_2_2"
+					},
+					{
+						"text": "TALK_DOCTOR_HOW_2_3",
+						"answers": [
+							{
+								"text": "TALK_HERO_DOCTOR_HOW_2_3_1",
+								"reply": "TALK_DOCTOR_HOW_2_3B",
+								"insert": true
+							},
+							{
+								"text": "TALK_HERO_DOCTOR_HOW_2_3_2"
+							}
+						]
+					},
+					{
+						"text": "TALK_DOCTOR_HOW_2_4"
+					}
+				]
+			},
+			{
+				"id": "how_ampoule",
+				"open": {
+					"returns": [
+						3,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_DOCTOR_HOW_3_1"
+					},
+					{
+						"text": "TALK_DOCTOR_HOW_3_2"
+					},
+					{
+						"text": "TALK_DOCTOR_HOW_3_3"
+					},
+					{
+						"text": "TALK_DOCTOR_HOW_3_4",
+						"answers": [
+							{
+								"text": "TALK_HERO_DOCTOR_HOW_3_4_1",
+								"reply": "TALK_DOCTOR_HOW_3_4B",
+								"insert": true
+							},
+							{
+								"text": "TALK_HERO_DOCTOR_HOW_3_4_2"
+							}
+						]
+					}
+				]
+			},
+			{
+				"id": "how_break",
+				"open": {
+					"returns": [
+						4,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_DOCTOR_HOW_4_1"
+					},
+					{
+						"text": "TALK_DOCTOR_HOW_4_2",
+						"answers": [
+							{
+								"text": "TALK_HERO_DOCTOR_HOW_4_2_1",
+								"reply": "TALK_DOCTOR_HOW_4_2B",
+								"insert": true
+							},
+							{
+								"text": "TALK_HERO_DOCTOR_HOW_4_2_2"
+							}
+						]
 					}
 				]
 			},
@@ -1453,6 +1895,28 @@
 					}
 				]
 			}
+		},
+		"remind": {
+			"ask": "TALK_DOCTOR_REMIND_ASK",
+			"items": [
+				{
+					"text": "TALK_HERO_DOCTOR_REMIND_HEAD",
+					"conv": "how_head"
+				},
+				{
+					"text": "TALK_HERO_DOCTOR_REMIND_FLOOR",
+					"conv": "how_floor"
+				},
+				{
+					"text": "TALK_HERO_DOCTOR_REMIND_AMPOULE",
+					"conv": "how_ampoule"
+				},
+				{
+					"text": "TALK_HERO_DOCTOR_REMIND_BREAK",
+					"conv": "how_break"
+				}
+			],
+			"leave": "TALK_HERO_REMIND_NONE"
 		}
 	},
 	"boss": {

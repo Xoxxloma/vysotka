@@ -1,5 +1,6 @@
 ## Pause (Esc, Start; rules §8н.3, task 19): freezes the tree and shows
-## Продолжить · Прокачка · Управление · Настройки · Выйти в меню, and the room's
+## Продолжить · Прокачка · Управление · Как это работает (task 62.3: HelpScreen, the
+## mechanics explained) · Настройки · Выйти в меню, and the room's
 ## decree when it has one - nothing else (task 47.3, the author: «на паузе меню
 ## должно быть достаточно чистым»). «Прокачка» (BuildScreen: the run's cards,
 ## styles, drum and the teacher's tasks) and «Управление» (ControlsScreen: the
@@ -33,6 +34,7 @@ const GROUP := &"pause_menu"
 ## Task 47.3: «Прокачка» and «Управление».
 const BuildScreen := preload("res://ui/pause_build_screen.gd")
 const ControlsScreen := preload("res://ui/pause_controls_screen.gd")
+const HelpScreen := preload("res://ui/pause_help_screen.gd")
 ## §8яс.17 (task 63.2): «Стиль забега», under the buttons (not one of buttons()).
 const RunStyleButton := preload("res://ui/run_style_button.gd")
 ## Rules §8л.12: the teacher's tasks under way («Прокачка» lists them).
@@ -70,6 +72,7 @@ var _question: VBoxContainer
 var _settings: SettingsScreen
 var _build: BuildScreen
 var _controls: ControlsScreen
+var _help: HelpScreen
 var _style: RunStyleButton
 ## The tree was already paused by somebody else when the menu opened.
 var _frozen_before: bool = false
@@ -121,6 +124,7 @@ func _ready() -> void:
 	_buttons.add_child(_button("Resume", &"PAUSE_RESUME", resume))
 	_buttons.add_child(_button("Build", &"PAUSE_BUILD", open_build))
 	_buttons.add_child(_button("Controls", &"PAUSE_CONTROLS", open_controls))
+	_buttons.add_child(_button("Help", &"PAUSE_HELP", open_help))
 	_buttons.add_child(_button("Settings", &"PAUSE_SETTINGS", open_settings))
 	_buttons.add_child(_button("ToMenu", &"PAUSE_TO_MENU", to_menu))
 	_style = RunStyleButton.new()
@@ -151,6 +155,9 @@ func _ready() -> void:
 	_controls = ControlsScreen.new()
 	_dim.add_child(_controls)
 	_controls.closed.connect(_on_screen_closed.bind(^"Controls"))
+	_help = HelpScreen.new()
+	_dim.add_child(_help)
+	_help.closed.connect(_on_screen_closed.bind(^"Help"))
 	Settings.controls_changed.connect(_refresh_text)
 	_refresh_text()
 
@@ -168,7 +175,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_settings_open() or is_build_open() or is_controls_open():
+	if is_settings_open() or is_build_open() or is_controls_open() or is_help_open():
 		return
 	if is_asking():
 		# Esc or B: «Остаться»; Enter or A press the focused answer.
@@ -204,6 +211,7 @@ func set_paused(paused: bool) -> void:
 		_settings.close()
 		_build.close()
 		_controls.close()
+		_help.close()
 	_show_question(false)
 	_dim.visible = paused
 	get_tree().paused = paused or _frozen_before
@@ -222,7 +230,7 @@ static func is_menu_open(tree: SceneTree) -> bool:
 	return false
 
 
-## The buttons in order: "Resume", "Build", "Controls", "Settings", "ToMenu".
+## The buttons in order: "Resume", "Build", "Controls", "Help", "Settings", "ToMenu".
 func buttons() -> Array[Button]:
 	var out: Array[Button] = []
 	for button: Button in _buttons.get_children():
@@ -278,6 +286,24 @@ func open_controls() -> void:
 	_menu.visible = false
 	_refresh_text()
 	_controls.open()
+
+
+## Task 62.3: «Как это работает» over the pause; closing it comes back here.
+func open_help() -> void:
+	if not is_paused():
+		return
+	_show_question(false)
+	_menu.visible = false
+	_help.open()
+
+
+func is_help_open() -> bool:
+	return _help.is_open()
+
+
+## The pause's «Как это работает».
+func help_screen() -> HelpScreen:
+	return _help
 
 
 func is_build_open() -> bool:

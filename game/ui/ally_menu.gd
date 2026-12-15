@@ -8,7 +8,7 @@
 class_name AllyMenu
 extends Control
 
-## An item picked here (a click, choose()): &"talk" or &"act".
+## An item picked here (a click, choose()): &"talk", &"remind" (task 62.3) or &"act".
 signal chosen(what: StringName)
 
 const GROUP := &"ally_menu"
@@ -69,7 +69,7 @@ func shown() -> Dictionary:
 	return {"who": talk.menu_ally().who, "items": words, "focus": talk.menu_focus}
 
 
-## Picks `what` (&"talk", &"act") - a click's way.
+## Picks `what` (&"talk", &"remind", &"act") - a click's way.
 func choose(what: StringName) -> void:
 	var talk := _talk()
 	if talk == null or talk.menu_ally() == null:
@@ -104,7 +104,7 @@ func _build() -> void:
 	_title.name = "Title"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
-	for pair: Array in [[BasementTalk.MENU_TALK, "Talk"], [BasementTalk.MENU_ACT, "Act"]]:
+	for pair: Array in [[BasementTalk.MENU_TALK, "Talk"], [BasementTalk.MENU_REMIND, "Remind"], [BasementTalk.MENU_ACT, "Act"]]:
 		var button := Button.new()
 		button.name = pair[1]
 		button.flat = true

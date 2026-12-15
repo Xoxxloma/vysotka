@@ -1,7 +1,8 @@
 ## The settings (rules §8н.4, task 19): opened from the main menu and from the
 ## pause, every change put on at once and written by the autoload Settings.
-## Five sections by the tabs on top - «Звук», «Экран», «Управление»,
-## «Доступность», «Язык» - one shown at a time.
+## Six sections by the tabs on top - «Звук», «Экран», «Управление»,
+## «Доступность», «Язык», «Как это работает» (task 62.3: HelpView, the mechanics
+## explained) - one shown at a time.
 ##
 ## Mouse, keyboard and gamepad: the arrows, W/S or the stick from row to row, ←/→
 ## change a slider or a choice, Enter or A presses; LB/RB the section; Esc, B or
@@ -23,11 +24,17 @@ const SCREEN := &"screen"
 const CONTROLS := &"controls"
 const ACCESS := &"access"
 const LANGUAGE := &"language"
-const SECTIONS: Array[StringName] = [AUDIO, SCREEN, CONTROLS, ACCESS, LANGUAGE]
+const HELP := &"help"
+const SECTIONS: Array[StringName] = [AUDIO, SCREEN, CONTROLS, ACCESS, LANGUAGE, HELP]
 const SECTION_TITLES: Dictionary[StringName, StringName] = {
 	AUDIO: &"SET_TAB_AUDIO", SCREEN: &"SET_TAB_SCREEN", CONTROLS: &"SET_TAB_CONTROLS",
-	ACCESS: &"SET_TAB_ACCESS", LANGUAGE: &"SET_TAB_LANGUAGE",
+	ACCESS: &"SET_TAB_ACCESS", LANGUAGE: &"SET_TAB_LANGUAGE", HELP: &"SET_TAB_HELP",
 }
+const HelpView := preload("res://ui/help_view.gd")
+## Task 62.3: the help's view this tall (the page as the tallest of the others).
+const HELP_HEIGHT := 470.0
+## Task 62.3: six tabs in the panel's width (were 200 px for five).
+const TAB_WIDTH := 180.0
 const BUS_TITLES: Dictionary[StringName, StringName] = {
 	&"Master": &"SET_VOL_MASTER", &"Music": &"SET_VOL_MUSIC", &"SFX": &"SET_VOL_SFX",
 	&"Ambience": &"SET_VOL_AMBIENCE", &"UI": &"SET_VOL_UI",
@@ -421,7 +428,7 @@ func _build_ui() -> void:
 		tab_button.name = "Tab_%s" % id
 		tab_button.text = tr(SECTION_TITLES[id])
 		tab_button.toggle_mode = true
-		tab_button.custom_minimum_size = Vector2(200.0, ROW_HEIGHT)
+		tab_button.custom_minimum_size = Vector2(TAB_WIDTH, ROW_HEIGHT)
 		style_button(tab_button, UiStyle.FONT_BODY)
 		tab_button.pressed.connect(show_section.bind(id))
 		_tabs.add_child(tab_button)
@@ -429,14 +436,10 @@ func _build_ui() -> void:
 	pages.name = "Pages"
 	pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(pages)
-	_pages[AUDIO] = _audio_page()
-	_pages[SCREEN] = _screen_page()
-	_pages[CONTROLS] = _controls_page()
-	_pages[ACCESS] = _access_page()
-	_pages[LANGUAGE] = _language_page()
 	var tallest := 0.0
 	for id in SECTIONS:
-		var page := _pages[id]
+		var page: Control = call(StringName("_%s_page" % id))  # _audio_page() ... _help_page()
+		_pages[id] = page
 		page.name = String(id).capitalize()
 		pages.add_child(page)
 		tallest = maxf(tallest, page.get_combined_minimum_size().y)
@@ -647,6 +650,15 @@ func _language_page() -> VBoxContainer:
 	style_button(list, UiStyle.FONT_BODY)
 	list.item_selected.connect(func(index: int) -> void: Settings.set_locale(Settings.LOCALES[index]))
 	_row(page, "Language", &"SET_LANGUAGE", list)
+	return page
+
+
+## Task 62.3: «Как это работает» - HelpView; its first title takes the focus.
+func _help_page() -> VBoxContainer:
+	var page := _page()
+	var view := HelpView.new(HELP_HEIGHT)
+	page.add_child(view)
+	_controls["Help"] = view.button(0)
 	return page
 
 

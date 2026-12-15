@@ -87,7 +87,7 @@ func test_the_pause_is_its_buttons_alone() -> bool:
 	pause.set_paused(true)
 	await frames(2)
 	check_eq(pause.buttons().map(func(button: Button) -> String: return button.text),
-		["Продолжить", "Прокачка", "Управление", "Настройки", "Выйти в меню"], "§8н.3 the five")
+		["Продолжить", "Прокачка", "Управление", "Как это работает", "Настройки", "Выйти в меню"], "§8н.3 the five; task 62.3 «Как это работает»")
 	check(pause.buttons()[0].has_focus(), "the focus on «Продолжить»")
 	var words := "\n".join(_labels_seen(pause).map(func(label: Label) -> String: return label.text))
 	for gone: String in ["ЛКМ — удар", "WASD", "Esc — продолжить", "Улучшения:", "«Карепин»", Strings.of(&"PAUSE_TASKS_TITLE")]:

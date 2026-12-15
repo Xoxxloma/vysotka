@@ -12,7 +12,10 @@
 ## scene or a comic of the story plays, or the house's plate is up, they wait;
 ## paused, the card hides and its time stands. Their words are keys of the
 ## strings table (TEXT_KEYS, the scriptwriter's), the keys of the game in them
-## by Settings.hint.
+## by Settings.hint. Task 62.3 (the author: «у нас отсутствую пояснения»): six more -
+## the first overclocked module in the drum, the floor's first rise (the cobalt in the
+## blood), the first breakdown, the ladder's first step, a style's first rung, the
+## first blow on the hero's armour.
 class_name FirstHints
 extends CanvasLayer
 
@@ -25,12 +28,21 @@ const ARMORED_BRUTE := &"armored_brute"
 const AMPOULE := &"ampoule"
 const REST_ROOM := &"rest_room"
 const INSPECTOR := &"inspector"
-const IDS: Array[StringName] = [DRUM_FULL, MISFIRE, AIM_CHAMBER, ARMORED_BRUTE, AMPOULE, REST_ROOM, INSPECTOR]
+const OVERCLOCK := &"overclock"
+const FLOOR := &"floor"
+const BREAKDOWN := &"breakdown"
+const PSY_STEP := &"psy_step"
+const RUNG := &"rung"
+const HERO_ARMOR := &"hero_armor"
+const IDS: Array[StringName] = [DRUM_FULL, MISFIRE, AIM_CHAMBER, ARMORED_BRUTE, AMPOULE, REST_ROOM, INSPECTOR,
+	OVERCLOCK, FLOOR, BREAKDOWN, PSY_STEP, RUNG, HERO_ARMOR]
 const TEXT_KEYS: Dictionary[StringName, StringName] = {
 	DRUM_FULL: &"FIRST_DRUM_FULL", MISFIRE: &"FIRST_MISFIRE", AIM_CHAMBER: &"FIRST_AIM_CHAMBER",
 	ARMORED_BRUTE: &"FIRST_ARMORED_BRUTE", AMPOULE: &"FIRST_AMPOULE", REST_ROOM: &"FIRST_REST_ROOM",
-	INSPECTOR: &"HINT_INSPECTOR",
+	INSPECTOR: &"HINT_INSPECTOR", OVERCLOCK: &"FIRST_OVERCLOCK", FLOOR: &"FIRST_FLOOR",
+	BREAKDOWN: &"FIRST_BREAKDOWN", PSY_STEP: &"FIRST_PSY_STEP", RUNG: &"FIRST_RUNG", HERO_ARMOR: &"FIRST_HERO_ARMOR",
 }
+const LADDER := preload("res://drum/psychosis_ladder.gd")
 ## §8ял.3: the hints shown once a run (the run's first), not once a save.
 const RUN_IDS: Array[StringName] = [INSPECTOR]
 ## A card shown shorter than SHOW_SEC: the inspector's one line - gone before
@@ -91,6 +103,7 @@ func setup(p_director: RunDirector, p_drum: DrumController) -> FirstHints:
 	if director != null:
 		director.house_plate.connect(_on_house_plate)
 		director.decree_started.connect(_on_decree_started)
+		director.style_rung.connect(func(_style: StringName, _rung: StringName) -> void: notice(RUNG))
 	return self
 
 
@@ -120,6 +133,7 @@ func _ready() -> void:
 	column.add_child(text)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.tier_room_started.connect(_on_room_started)
+	Events.player_hit.connect(_on_player_hit)
 	get_viewport().size_changed.connect(_place)
 
 
@@ -286,6 +300,7 @@ func _look() -> void:
 				notice(AIM_CHAMBER)
 		if drum.can_use_ampoule():
 			notice(AMPOULE)
+	_look_psychosis()
 	if not seen(ARMORED_BRUTE):
 		for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 			var enemy := node as Enemy
@@ -295,6 +310,27 @@ func _look() -> void:
 			if armor is BruteArmor and (armor as BruteArmor).is_intact():
 				notice(ARMORED_BRUTE)
 				break
+
+
+## Task 62.3: the first meetings of psychosis in a fight - an overclocked module in
+## the drum, the floor over 0, a breakdown, a step of the ladder.
+func _look_psychosis() -> void:
+	if drum == null or not is_instance_valid(drum):
+		return
+	if Upgrades.PSYCH_CARDS.has_source(drum.drum):
+		notice(OVERCLOCK)
+	if drum.psychosis_floor() > 0.001:
+		notice(FLOOR)
+	if PsychosisLoop.breaking(get_tree()):
+		notice(BREAKDOWN)
+	if LADDER.step_of(drum.psychosis_total()) > 0:
+		notice(PSY_STEP)
+
+
+## Task 62.3: the first blow the hero's armour took.
+func _on_player_hit(hit: HitInfo) -> void:
+	if hit != null and hit.armor_taken > 0.0:
+		notice(HERO_ARMOR)
 
 
 func _on_house_plate(lines: Array[String], low: bool) -> void:

@@ -491,7 +491,7 @@ static func line(id: StringName, step: int) -> String:
 		&"second_module":
 			return "забег начинается со вторым случайным модулем"
 		&"armor":
-			return "броня +%d: серая полоска над здоровьем" % roundi(tuned(StringName("meta/armor/points_%d" % at)))
+			return "броня +%d: серая полоска над здоровьем, полная на каждом отдыхе" % roundi(tuned(StringName("meta/armor/points_%d" % at)))
 		&"servo":
 			return "скорость атаки +%d %%" % roundi(tuned(&"meta/servo/speed") * 100.0)
 		&"pneumo":

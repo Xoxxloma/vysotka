@@ -380,7 +380,7 @@ func test_the_pause_three_buttons_and_the_question_mid_run() -> bool:
 	await frames(1)
 	await _press(KEY_ESCAPE)
 	check(pause.is_paused() and tree.paused, "§8н.3 Esc pauses")
-	check_eq(pause.buttons().map(func(button: Button) -> String: return button.text), ["Продолжить", "Прокачка", "Управление", "Настройки", "Выйти в меню"], "§8н.3 the five (task 47.3)")
+	check_eq(pause.buttons().map(func(button: Button) -> String: return button.text), ["Продолжить", "Прокачка", "Управление", "Как это работает", "Настройки", "Выйти в меню"], "§8н.3 the five (task 47.3), task 62.3 «Как это работает»")
 	check(pause.buttons()[0].has_focus(), "the gamepad's focus on «Продолжить»")
 	check(not pause.get_controls_text().contains("Backspace") and not pause.get_controls_text().contains("R — заново"), "§8н.3 the host's keys gone from it")
 	pause.to_menu()

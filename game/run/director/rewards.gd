@@ -22,6 +22,7 @@ const CAPTION_AUGMENT_SCRAP := &"RUN_CAPTION_AUGMENT_SCRAP"
 const CAPTION_RUNG := &"RUN_CAPTION_RUNG"
 ## Rules §8щ: a trophy put in; the door out with the trophy still lying (once).
 const CAPTION_TROPHY := &"RUN_CAPTION_TROPHY"
+const CAPTION_OVERCLOCKED := &"RUN_CAPTION_OVERCLOCKED"
 ## Rules §8яу.2-5 (task 50): the overclock's chance of a card.
 const OVERCLOCK := preload("res://drum/overclock.gd")
 
@@ -45,6 +46,16 @@ func _grant_rung(rung: StringName) -> void:
 	Upgrades.apply(d.run.upgrades, d.run.rarities)
 	Events.caption_requested.emit(Strings.of(CAPTION_RUNG) % StyleCards.title(rung), RunDirector.CAPTION_KIND)
 	d.style_rung.emit(StyleCards.style_of(rung), rung)
+
+
+## Task 62.3: a card overclocked the module of `chamber` as it was taken (-1 none) -
+## «ПЕРЕПРОШИТ: «…»» in the static's kind, after the card's own caption (SHOW_SEC on).
+func caption_overclocked(chamber: int) -> void:
+	if chamber < 0 or not is_instance_valid(d._drum):
+		return
+	var def := ModuleDb.get_def(d._drum.drum.module_at(chamber))
+	var text := Strings.of(CAPTION_OVERCLOCKED) % (def.title if def != null else "")
+	d.get_tree().create_timer(ShotCaption.SHOW_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(text, Drum.OUT_GLITCH))
 
 
 ## The things of the room's choice lying there now.
@@ -285,8 +296,7 @@ func take_upgrade(id: StringName) -> bool:
 	Upgrades.apply(d.run.upgrades, d.run.rarities)
 	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
 	# §8яу.18: «Перепрошивка» overclocks the module under the hammer as it is taken; §8яц.4 the first psych card with no source too.
-	if is_instance_valid(d._drum):
-		Upgrades.PSYCH_CARDS.on_drum(d.run, id, d._drum.drum)
+	var overclocked := Upgrades.PSYCH_CARDS.on_drum(d.run, id, d._drum.drum) if is_instance_valid(d._drum) else -1
 	if d._teacher != null:
 		d._teacher.on_upgrade_taken(id)
 	d._upgrade_offer.clear()
@@ -296,6 +306,7 @@ func take_upgrade(id: StringName) -> bool:
 	d._choosing = null
 	Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_UPGRADE) % Upgrades.title_of(id), RunDirector.CAPTION_KIND)
 	_grant_rung(rung)
+	caption_overclocked(overclocked)
 	d.upgrade_taken.emit(id, offered)
 	if id == &"refine" and not d._purchases_part.refine_choices().is_empty():
 		d.refine_due.emit()

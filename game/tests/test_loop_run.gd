@@ -151,7 +151,7 @@ func test_the_scrap_by_psychosis_as_the_room_is_cleared() -> bool:
 	var base := TierRewards.scrap_for(TierPlan.FIGHT)
 	var seventy := floori(base * 1.5 + 0.5)
 	check_eq(_director.run.scrap - before, seventy, "§8яу.10 70+ x1.5: %d" % (_director.run.scrap - before))
-	check(_captions.has("ЛОМ ×1,5: +%d" % seventy), "3ab9ddb «ЛОМ ×1,5: +%d»: %s" % [seventy, _captions])
+	check(_captions.has("ЛОМ ×1,5 ЗА ПСИХОЗ: +%d" % seventy), "3ab9ddb «ЛОМ ×1,5: +%d»: %s" % [seventy, _captions])
 	await _enter(TierPlan.SKIRMISH)
 	before = _director.run.scrap
 	_drum.set_psychosis_total(45.0)
@@ -159,7 +159,7 @@ func test_the_scrap_by_psychosis_as_the_room_is_cleared() -> bool:
 	var skirmish := TierRewards.scrap_for(TierPlan.SKIRMISH)
 	var half_up := floori(skirmish * 1.25 + 0.5)
 	check_eq(_director.run.scrap - before, half_up, "§8яу.10 40+ x1.25, half up (R-51): %d" % half_up)
-	check(_captions.has("ЛОМ ×1,25: +%d" % half_up), "«ЛОМ ×1,25: +%d»" % half_up)
+	check(_captions.has("ЛОМ ×1,25 ЗА ПСИХОЗ: +%d" % half_up), "«ЛОМ ×1,25: +%d»" % half_up)
 	await _enter(TierPlan.FIGHT)
 	before = _director.run.scrap
 	_drum.set_psychosis_total(20.0)

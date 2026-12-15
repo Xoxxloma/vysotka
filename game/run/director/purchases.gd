@@ -94,7 +94,8 @@ func grant_upgrade(id: StringName) -> void:
 	Upgrades.apply(d.run.upgrades, d.run.rarities)
 	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
 	if is_instance_valid(d._drum):
-		Upgrades.PSYCH_CARDS.on_drum(d.run, id, d._drum.drum)  # «Перепрошивка»; §8яц.4 the first psych card with no source.
+		# «Перепрошивка»; §8яц.4 the first psych card with no source; task 62.3 its caption.
+		d._rewards_part.caption_overclocked(Upgrades.PSYCH_CARDS.on_drum(d.run, id, d._drum.drum))
 	if d._teacher != null:
 		d._teacher.on_upgrade_taken(id)
 

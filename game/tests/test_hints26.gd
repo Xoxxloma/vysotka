@@ -119,6 +119,9 @@ func _fight() -> FirstHints:
 	_director.set(&"state", RunDirector.State.FIGHT)
 	var hints := _hints(_director, _controller)
 	hints.show_sec = 0.1
+	# Task 62.3's six (test_explain62) seen: the queue here the six of plan 26 alone.
+	for id: StringName in [FirstHints.OVERCLOCK, FirstHints.FLOOR, FirstHints.BREAKDOWN, FirstHints.PSY_STEP, FirstHints.RUNG, FirstHints.HERO_ARMOR]:
+		MetaStore.set_hint_seen(id)
 	return hints
 
 

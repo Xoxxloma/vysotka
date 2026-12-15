@@ -35,7 +35,7 @@ func test_the_catalog_s_prices_lines_and_tiers() -> bool:
 	check_eq(MetaPerks.line(&"calibration", 3), "урон модулей барабана +5 %", "«Калибровка» 3")
 	check_eq(MetaPerks.line(&"sight_bar", 1), "дальность и ширина модулей +10 %", "«Прицельная планка»")
 	check_eq(MetaPerks.line(&"mod_decoy", 1), "модуль в выборе аугментаций", "«Модуль «Манекен»»")
-	check_eq(MetaPerks.line(&"armor", 2), "броня +4: серая полоска над здоровьем", "§8яц.5 «Броня» 2: +4")
+	check_eq(MetaPerks.line(&"armor", 2), "броня +4: серая полоска над здоровьем, полная на каждом отдыхе", "§8яц.5 «Броня» 2: +4")
 	MetaStore.add_scrap(5000)
 	for id: StringName in [&"mod_chain", &"mod_decoy", &"aim", &"calibration"]:
 		check_eq(MetaPerks.state(id), MetaPerks.BUY, "«%s» sold at once" % MetaPerks.DEFS[id][0])

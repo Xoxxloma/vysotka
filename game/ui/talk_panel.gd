@@ -24,6 +24,8 @@ const WIDTH := 1500.0
 const BOTTOM := 24.0
 const PADDING := 16
 const PORTRAIT := 256.0
+## The hero's answers at most (task 62.3: «Напомни»'s four talks and «Ничего.»).
+const ANSWERS_MAX := 5
 const FRAME := 3
 const NAME_COLOR := Palette.ALLY
 const HERO_COLOR := Palette.HERO
@@ -365,7 +367,8 @@ func _build() -> void:
 	_answers.add_theme_constant_override(&"separation", 24)
 	_answers.visible = false
 	column.add_child(_answers)
-	for index in 2:
+	# Task 62.3: «Напомни» - up to four talks and «Ничего.».
+	for index in ANSWERS_MAX:
 		var button := Button.new()
 		button.name = "Answer%d" % (index + 1)
 		button.flat = true

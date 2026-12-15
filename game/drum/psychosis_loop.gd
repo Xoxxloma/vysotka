@@ -108,6 +108,8 @@ const FRAME_ALPHA := 0.85
 ## the screen this long - a burst of the strong glitch's torn stripes; with the
 ## screen's glitches off, the still white frame as long instead (no flicker).
 const TEAR_SEC := 0.35
+## Task 62.3: the breakdown's caption as it begins stays this long.
+const BREAK_CAPTION_SEC := 2.0
 const STATIC := preload("res://art/static_look.gd")
 
 var _controller: DrumController
@@ -305,7 +307,7 @@ func advance(delta: float) -> void:
 			# §8яа.4: to the floor, the floor +10; the old rules: breakdown_after.
 			if _controller.floor_on():
 				var raised := _controller.after_breakdown()
-				Events.caption_requested.emit(Strings.of(&"PSY_BREAKDOWN_FLOOR") % roundi(raised), Drum.OUT_GLITCH)
+				Events.caption_requested.emit(_controller.floor_words(&"PSY_BREAKDOWN_FLOOR", &"PSY_BREAKDOWN_FLOOR_MAX", raised), Drum.OUT_GLITCH)
 			else:
 				_controller.set_psychosis_total(tune(&"psychosis/breakdown_after"))
 		breakdown_ended.emit()
@@ -405,6 +407,9 @@ func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> v
 	_breakdowns += 1
 	_show_breakdown(true)
 	breakdown_started.emit()
+	# Task 62.3: what the breakdown does, as it begins - the drum silent so long, or «СРЫВ».
+	var silent := is_instance_valid(_controller) and _controller.is_silenced()
+	Events.caption_requested_for.emit(Strings.of(&"PSY_BREAKDOWN_START") % roundi(_breakdown_left) if silent else Strings.of(&"PSY_BREAKDOWN_START_LOUD"), Drum.OUT_GLITCH, BREAK_CAPTION_SEC)
 
 
 ## The glitches' strength now: `psychosis/screen_glitch`, times BOSS_ROOM_SCALE

@@ -591,7 +591,7 @@ func _on_upgrade_offered(ids: Array[StringName]) -> void:
 	var shown: Array[Dictionary] = []
 	for id in ids:
 		# Rules §8яс.2: its style and the path to it, «Стрелок 2/3» (upgrade/styles 1).
-		shown.append(Styles.marked(Upgrades.card(id), _director.run if _director != null else null))
+		shown.append(Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(id), _director.run if _director != null else null), _director.run if _director != null else null, _drum_controller.drum if is_instance_valid(_drum_controller) else null))  # Task 62.3: «сразу перепрошьёт».
 	var rerolls := _director.rerolls_left() if _director != null else 0
 	cards.open(Strings.of(UPGRADE_TITLE), shown, Strings.of(REROLL_TEXT) % rerolls if rerolls > 0 else "")
 

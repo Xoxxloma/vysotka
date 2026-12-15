@@ -60,6 +60,9 @@ const ENTRY_DELAY := 0.8
 const MENU_TALK := &"talk"
 const MENU_ACT := &"act"
 const TALK_WORD := &"ALLY_MENU_TALK"
+## Task 62.3: «Напомни» - his explanations heard said again (ShelterTalks.remind).
+const MENU_REMIND := &"remind"
+const REMIND_WORD := &"ALLY_MENU_REMIND"
 const ACT_WORDS: Dictionary[StringName, StringName] = {
 	&"teacher": &"ALLY_MENU_ACT_TEACHER", &"engineer": &"ALLY_MENU_ACT_ENGINEER", &"doctor": &"ALLY_MENU_ACT_DOCTOR",
 }
@@ -202,9 +205,12 @@ func menu_ally() -> BasementAlly:
 	return hint_ally()
 
 
-## What `ally`'s menu holds: «Поговорить», and his action while it is open.
+## What `ally`'s menu holds: «Поговорить», «Напомни» once one of his explanations
+## was heard (task 62.3), and his action while it is open.
 func menu_items(ally: BasementAlly) -> Array[StringName]:
 	var out: Array[StringName] = [MENU_TALK]
+	if ally != null and not ShelterTalks.remind_items(ally.who).is_empty():
+		out.append(MENU_REMIND)
 	if ally != null and ally.is_offer_open():
 		out.append(MENU_ACT)
 	return out
@@ -214,6 +220,8 @@ func menu_items(ally: BasementAlly) -> Array[StringName]:
 static func menu_word(ally: BasementAlly, what: StringName) -> String:
 	if what == MENU_ACT and ally != null:
 		return Strings.of(ACT_WORDS.get(ally.who, TALK_WORD))
+	if what == MENU_REMIND:
+		return Strings.of(REMIND_WORD)
 	return Strings.of(TALK_WORD)
 
 
@@ -228,15 +236,15 @@ func choose(what: StringName) -> void:
 		_begin(ally, player, false)
 		buy_asked.emit(ally)
 	else:
-		_begin(ally, player)
+		_begin(ally, player, true, what == MENU_REMIND)
 
 
 ## True while the line shown waits for the hero's answer (typed whole; its
-## answers on, F1 «Рыжий отвечает»).
+## answers on, F1 «Рыжий отвечает»; «Напомни»'s question always - task 62.3: a menu).
 func answering() -> bool:
 	var shown := line()
 	return not shown.is_empty() and not is_typing() and not shown.get("answered", false) \
-		and not (shown.get("answers", []) as Array).is_empty() and ShelterTalks.answers_on()
+		and not (shown.get("answers", []) as Array).is_empty() and (ShelterTalks.answers_on() or shown.get("remind", false))
 
 
 ## The answers the hero may give now ({text, reply}); empty with none.
@@ -255,9 +263,17 @@ func answer(index: int) -> void:
 	var hero := {"who": Dialogues.HERO, "text": StringName(picked.get("text", &"")), "expression": &"", "answers": []}
 	_lines.insert(_line + 1, hero)
 	var reply := StringName(picked.get("reply", &""))
-	if reply != &"":
+	if picked.has("conv"):
+		# Task 62.3: «Напомни» - the talk asked for after the question (none: «Ничего.»).
+		var again := ShelterTalks.conv_again(_talking.who, str(picked["conv"]))
+		for at in again.size():
+			_lines.insert(_line + 2 + at, again[at])
+	elif reply != &"":
 		var said := {"who": _talking.who, "text": reply, "expression": &"", "answers": []}
-		if _line + 2 < _lines.size():
+		if picked.get("insert", false):
+			# Task 62.3: the explanations' replies come between, the talk's next line kept.
+			_lines.insert(_line + 2, said)
+		elif _line + 2 < _lines.size():
 			_lines[_line + 2] = said
 		else:
 			_lines.append(said)
@@ -375,7 +391,8 @@ func _physics_process(_delta: float) -> void:
 		if _distance(player, talking) > END_REACH or _cancel_pressed():
 			end_talk()
 		elif answering() and (Input.is_action_just_pressed(&"ui_up") or Input.is_action_just_pressed(&"ui_down")):
-			answer_focus = (answer_focus + 1) % maxi(answers().size(), 1)
+			# Task 62.3: up back, down on («Напомни» has five).
+			answer_focus = posmod(answer_focus + (-1 if Input.is_action_just_pressed(&"ui_up") else 1), maxi(answers().size(), 1))
 		elif Input.is_action_just_pressed(&"interact"):
 			if answering():
 				answer(answer_focus)
@@ -474,7 +491,7 @@ func refresh() -> void:
 		talk_changed.emit(ally)
 
 
-func _begin(ally: BasementAlly, player: Node3D, talk: bool = true) -> void:
+func _begin(ally: BasementAlly, player: Node3D, talk: bool = true, remind: bool = false) -> void:
 	# Task 27 §2: a talk ends the entry lines.
 	end_entry()
 	_talking = ally
@@ -485,7 +502,9 @@ func _begin(ally: BasementAlly, player: Node3D, talk: bool = true) -> void:
 	# breakthrough, the open ones in turn; the return's lines are the entry's
 	# now); with none, the choice at once. His action: the choice at once.
 	_conv = {}
-	if talk:
+	if remind:
+		_lines.assign(ShelterTalks.remind(ally.who).get("lines", []))
+	elif talk:
 		var conv := ShelterTalks.next_conv(ally.who)
 		_lines.assign(conv.get("lines", []))
 		if not _lines.is_empty():
@@ -515,8 +534,8 @@ func _show_reach(ally: BasementAlly, player: Node3D) -> void:
 	var gamepad := _gamepad(player)
 	var text := Strings.hint(TALK_HINT, gamepad)
 	# Task 27 §2: the hint names what E picks in the menu now.
-	if menu_focus == MENU_ACT and _hint_ally != null:
-		text = "%s — %s" % [Settings.key_name(&"interact", gamepad), menu_word(_hint_ally, MENU_ACT).to_lower()]
+	if menu_focus != MENU_TALK and _hint_ally != null:
+		text = "%s — %s" % [Settings.key_name(&"interact", gamepad), menu_word(_hint_ally, menu_focus).to_lower()]
 	for each in allies():
 		each.set_reachable(each == ally)
 		each.show_hint(each == _hint_ally, text)

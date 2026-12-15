@@ -15,7 +15,9 @@
 ## then «after the breakthrough N» (after_conv N; the old after<N> without it),
 ## then the talks open (conv, `open` true of the run) in order, none again till
 ## all open ones are heard; with no talks of his in the file the old round
-## (Dialogues.round_next) one line a talk.
+## (Dialogues.round_next) one line a talk. Task 62.3: a talk `"once": true` (the
+## three's explanations, how_*) is heard once - never in the round again, its mark
+## kept when the round begins anew; «Напомни» (remind()) says it again on asking.
 ##
 ## The lines are the scriptwriter's (game/text/dialogues.json: in, conv,
 ## after_conv per ally, scenes; keys of the strings table); the old groups of
@@ -246,6 +248,8 @@ static func _old_cond_fits(when: Variant, cond: StringName) -> bool:
 ## scriptwriter's conv holds every talk, the meeting its MEET_ID (the first
 ## talk, once, never in the round); with no conv, task 20's meet and round.
 const MEET_ID := "meet"
+## Task 62.3: «Напомни»'s talk (BasementTalk's).
+const REMIND_ID := "remind"
 
 
 static func next_conv(who: StringName) -> Dictionary:
@@ -279,13 +283,15 @@ static func next_conv(who: StringName) -> Dictionary:
 	if not listed.is_empty():
 		var open: Array[Dictionary] = []
 		for conv: Variant in listed:
-			if conv is Dictionary and str((conv as Dictionary).get("id", "")) != MEET_ID and opens((conv as Dictionary).get("open", {}), story):
+			if conv is Dictionary and str((conv as Dictionary).get("id", "")) != MEET_ID and opens((conv as Dictionary).get("open", {}), story) \
+					and not (once(conv) and heard_conv(who, str((conv as Dictionary).get("id", "")))):
 				open.append(conv)
 		if open.is_empty():
 			return {}
 		var fresh := open.filter(func(c: Dictionary) -> bool: return MetaStore.talk_value(who, CONV_HEARD + str(c.get("id", ""))) == 0)
 		if fresh.is_empty():
-			# §2: all of the open ones heard - they go round again.
+			# §2: all of the open ones heard - they go round again (task 62.3: a talk
+			# said once is not among them).
 			for conv in open:
 				MetaStore.set_talk_value(who, CONV_HEARD + str(conv.get("id", "")), 0)
 			fresh = open
@@ -296,6 +302,57 @@ static func next_conv(who: StringName) -> Dictionary:
 	if not round.is_empty():
 		return {"id": "round", "lines": _old_lines(who, [round])}
 	return {}
+
+
+## Task 62.3: talk `conv` (the file's) is said once (`"once": true`).
+static func once(conv: Variant) -> bool:
+	return conv is Dictionary and bool((conv as Dictionary).get("once", false))
+
+
+## True when `who`'s talk `id` of the file was heard (its mark in the save).
+static func heard_conv(who: StringName, id: String) -> bool:
+	return MetaStore.talk_value(who, CONV_HEARD + id) != 0
+
+
+## Task 62.3 («Напомни»): what `who` may say again - his group remind's items whose
+## talk was heard ({text: the hero's question, conv: the talk's id}), in its order.
+static func remind_items(who: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var group: Variant = Dialogues.raw(String(who), "remind")
+	var listed: Variant = (group as Dictionary).get("items", []) if group is Dictionary else []
+	var items: Array = listed if listed is Array else []
+	for item: Variant in items:
+		if item is Dictionary and heard_conv(who, str((item as Dictionary).get("conv", ""))):
+			out.append({"text": StringName(str((item as Dictionary).get("text", ""))), "conv": str((item as Dictionary).get("conv", ""))})
+	return out
+
+
+## Task 62.3: «Напомни» with `who` - {id REMIND_ID, lines: his question, its answers
+## the heard talks' and «Ничего.» (conv ""), shown with the hero's answers off too
+## ("remind" true)}; {} with nothing heard.
+static func remind(who: StringName) -> Dictionary:
+	var items := remind_items(who)
+	var group: Variant = Dialogues.raw(String(who), "remind")
+	if items.is_empty() or group is not Dictionary:
+		return {}
+	items.append({"text": StringName(str((group as Dictionary).get("leave", ""))), "conv": ""})
+	var ask := {"who": who, "text": StringName(str((group as Dictionary).get("ask", ""))), "expression": &"", "answers": items, "remind": true}
+	var lines: Array[Dictionary] = [ask]
+	return {"id": REMIND_ID, "lines": lines}
+
+
+## Task 62.3: talk `id` of `who` said again - its lines, the hero's answers left out
+## (their replies too), nothing marked.
+static func conv_again(who: StringName, id: String) -> Array[Dictionary]:
+	var listed: Variant = Dialogues.raw(String(who), "conv")
+	var convs: Array = listed if listed is Array else []
+	for conv: Variant in convs:
+		if conv is Dictionary and str((conv as Dictionary).get("id", "")) == id:
+			var out := _lines(who, (conv as Dictionary).get("lines", []))
+			for line in out:
+				line["answers"] = []
+			return out
+	return []
 
 
 ## Task 48.8 (the author: «если выходишь из разговора, второй раз в него зайти
@@ -362,7 +419,8 @@ static func _lines(who: StringName, list: Variant) -> Array[Dictionary]:
 			var answers: Array[Dictionary] = []
 			for answer: Variant in line.get("answers", []):
 				if answer is Dictionary:
-					answers.append({"text": StringName(str((answer as Dictionary).get("text", ""))), "reply": StringName(str((answer as Dictionary).get("reply", "")))})
+					answers.append({"text": StringName(str((answer as Dictionary).get("text", ""))), "reply": StringName(str((answer as Dictionary).get("reply", ""))),
+							"insert": bool((answer as Dictionary).get("insert", false))})
 			out.append({"who": who, "text": StringName(str(line.get("text", ""))), "expression": StringName(str(line.get("expression", ""))), "answers": answers})
 	return out
 
