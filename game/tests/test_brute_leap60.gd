@@ -153,6 +153,44 @@ func test_up_close_in_front_it_grabs() -> bool:
 	return true
 
 
+## Waits up to `limit` for `want`; false when the slam's windup came first.
+func _no_slam_until(brute: Brute, want: Brute.State, limit: float) -> bool:
+	var slammed := [false]
+	var reached := await _until(func() -> bool:
+		slammed[0] = slammed[0] or brute.state == Brute.State.TELEGRAPH
+		return brute.state == want or slammed[0], limit)
+	return reached and not slammed[0]
+
+
+## Task 60.12 (QA's R-103: head on at 2.4 m he got the slam): in front past its hands
+## (1.6 m x 1.2) and nearer than 3 m it steps in and grabs - no slam.
+func test_head_on_at_2_4_m_it_steps_in_and_grabs() -> bool:
+	_begin(Vector3(0.0, 0.0, -2.4))
+	var brute := _brute(Vector3.ZERO)
+	brute.face(Vector3.FORWARD)
+	check(await _no_slam_until(brute, Brute.State.GRAB_WINDUP, 1.0), "task 60.12: head on at 2.4 m the grab, not the slam (state %d)" % brute.state)
+	check(Enemy.flat_distance(brute.global_position, _player.global_position) <= 1.6 * 1.2 + 0.05, "it stepped in to its hands' reach")
+	return true
+
+
+## At its side at 2 m: the slam (60.9 stays).
+func test_at_its_side_at_2_m_it_slams() -> bool:
+	_begin(Vector3(2.0, 0.0, 0.0))
+	var brute := _brute(Vector3.ZERO)
+	brute.face(Vector3.FORWARD)
+	check(await _until(func() -> bool: return brute.state == Brute.State.TELEGRAPH, 0.3), "task 60.12: at its side, the slam")
+	return true
+
+
+## Head on at 3.3 m (within the slam's 3 m x 1.2, past leap_from 3 m): «Наскок», not the slam.
+func test_head_on_at_3_3_m_it_leaps() -> bool:
+	_begin(Vector3(0.0, 0.0, -3.3))
+	var brute := _brute(Vector3.ZERO)
+	brute.face(Vector3.FORWARD)
+	check(await _no_slam_until(brute, Brute.State.LEAP_WINDUP, 0.3), "task 60.12: head on from 3 m the leap (state %d)" % brute.state)
+	return true
+
+
 ## Its leap passes its own unhurt (60.2); with brute/friendly_fire 1 they are struck.
 func _leap_by_a_creep(knob: float) -> Creep:
 	_begin(Vector3(0.0, 0.0, -4.5))

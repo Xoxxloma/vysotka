@@ -43,6 +43,8 @@
 ## behind or at its side the slam round itself (`brute/slam_close` 1, D-038), from
 ## `brute/leap_from` 3 m to the charge's 6 m «Наскок» (brute_leap.gd), further the
 ## charge. No piston of its own (the piston's code is the loader's thrust's).
+## Task 60.12 (QA's R-103): in front past its hands and nearer than 3 m no slam - it
+## steps in for the grab.
 class_name Brute
 extends Enemy
 
@@ -550,8 +552,9 @@ func _enter(next: State) -> void:
 ## Task 60.9 (rules «Громила задания 60.9»): its attack by where the hero is - further
 ## than brute/charge_min_range the charge (when it may, else it walks on); with a
 ## clear line up close in front (its grab's reach and cone) the grab; else within
-## brute/attack_range (behind it, at its side, past its hands) the slam round itself
-## (brute/slam_close); from brute/leap_from «Наскок». True when one began.
+## brute/attack_range behind it or at its side the slam round itself
+## (brute/slam_close); from brute/leap_from «Наскок»; in front past its hands and
+## nearer than that none - it steps in for the grab (60.12). True when one began.
 func _pick_attack() -> bool:
 	var distance := distance_to_target()
 	if distance > tune(&"brute/charge_min_range"):
@@ -565,8 +568,10 @@ func _pick_attack() -> bool:
 	if _may_grab():
 		_enter(State.GRAB_WINDUP)
 		return true
-	# Up close and not to be grabbed (behind it, at its side, past its hands): the slam.
-	if tune(&"brute/slam_close") > 0.0 and distance <= _zone(&"brute/attack_range"):
+	# Task 60.12 (QA's R-103: in front past its hands it slammed, its grab all but never
+	# came): the hero in front, past its hands, is no slam's - from leap_from the leap,
+	# nearer it steps in (_tick walks on) and grabs. Behind it or at its side: the slam.
+	if tune(&"brute/slam_close") > 0.0 and distance <= _zone(&"brute/attack_range") and not _grabbable_in_front():
 		_enter(State.TELEGRAPH)
 		return true
 	if _leap.may(distance):
@@ -582,6 +587,17 @@ func _may_grab() -> bool:
 	if hero == null or tune(&"brute/grab_windup") < 0.0 or hero.is_dashing() or hero.is_seized():
 		return false
 	return in_grab_reach(hero.global_position, facing)
+
+
+## Task 60.12: the hero (one it may grab: not held by another, its grab on) within
+## its grab's cone in front of it, at any distance; a dash does not take him out.
+## A target it cannot grab (not the hero, or held by another) is no grab's: the slam takes it.
+func _grabbable_in_front() -> bool:
+	var hero := target as Player
+	if hero == null or tune(&"brute/grab_windup") < 0.0 or hero.is_seized():
+		return false
+	var offset := flat(hero.global_position) - flat(global_position)
+	return offset.length_squared() < 0.0001 or rad_to_deg(facing.angle_to(offset)) <= GRAB_CONE_DEG * 0.5
 
 
 ## Task 60.1 (the loader's aim, §8яв.1): the charge's path turned at the hero again
