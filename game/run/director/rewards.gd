@@ -587,7 +587,7 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
 	var hot: Array[StringName] = []
 	var ids := Augments.draw_offer(d._drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + d._augments_drawn), 3,
-		d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), overclock_chance(), hot)
+		d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), overclock_chance(), hot, Styles.modules_only(d.run))
 	d._augments_drawn += 1
 	count_augment_taken()
 	if ids.is_empty():

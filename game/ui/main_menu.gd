@@ -32,6 +32,9 @@ const NOTE_MARGIN := 64.0
 const SHADE_SIZE := Vector2(980.0, 520.0)
 const SHADE_ABOVE := 70.0
 const SHADE := Color(0.0, 0.0, 0.02, 0.62)
+## §8яс.17 (task 63.2): «Стиль забега» in the top right corner (not one of buttons()).
+const RunStyleButton := preload("res://ui/run_style_button.gd")
+const STYLE_MARGIN := 24.0
 
 var _root: Control
 var _list: VBoxContainer
@@ -41,6 +44,7 @@ var _gamepad: bool = false
 ## Rules §8ы.2-3 (task 21): the save's line under the buttons and its key.
 var _note: Label
 var _note_key: StringName = &""
+var _style: RunStyleButton
 
 
 func _ready() -> void:
@@ -90,6 +94,7 @@ func show_menu() -> void:
 	if done != null:
 		done.visible = MetaStore.ending() == MetaStore.ENDING_WAKE
 	_show_save_note()
+	_style.refresh()
 	var first := buttons()
 	if not first.is_empty():
 		first[0].grab_focus()
@@ -138,6 +143,11 @@ func can_continue() -> bool:
 func is_done_shown() -> bool:
 	var done := _root.get_node_or_null(^"Done") as Label if _root != null else null
 	return done != null and done.visible
+
+
+## The «Стиль забега» button (§8яс.17; tests).
+func run_style_button() -> Button:
+	return _style
 
 
 ## The buttons shown, in order (of "Continue", "NewGame", "Intro", "Settings", "Quit").
@@ -311,6 +321,14 @@ func _build_ui() -> void:
 	_note.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_note.visible = false
 	_root.add_child(_note)
+	_style = RunStyleButton.new()
+	PauseOverlay.style_button(_style, UiStyle.FONT_BODY)
+	_style.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_style.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_style.offset_left = -STYLE_MARGIN
+	_style.offset_right = -STYLE_MARGIN
+	_style.offset_top = STYLE_MARGIN
+	_root.add_child(_style)
 	_retext()
 
 

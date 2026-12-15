@@ -41,6 +41,8 @@ func _offer_climb() -> void:
 func lay_meta() -> void:
 	if d.run == null:
 		return
+	# Rules §8яс.17 (task 63.2): the run's one style, as chosen now («Стиль забега»).
+	d.run.style_only = Styles.chosen()
 	MetaPerks.apply()
 	d._run_pool = MetaPerks.augment_pool()
 	d._run_perks = TeacherTasks.perks_open()

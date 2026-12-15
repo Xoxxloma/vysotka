@@ -215,8 +215,9 @@ func _passives_free() -> Array[StringName]:
 	if d._drum == null:
 		return out
 	var held := d._drum.drum.module_ids()
+	var only := Styles.modules_only(d.run)  # §8яс.18: a run of one style.
 	for id in ModuleDb.passive_ids():
-		if not held.has(id) and id != Augments.NEVEROV_BREAK:
+		if not held.has(id) and id != Augments.NEVEROV_BREAK and (only == &"" or Styles.style_of(id) in [&"", only]):
 			out.append(id)
 	return out
 
@@ -317,7 +318,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 				d.upgrade_offered.emit(ids.duplicate())
 		[ResidentEvents.STOREKEEPER, &"opt_1"]:
 			var hot: Array[StringName] = []
-			var ids := Augments.draw_offer(d._drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), d._rewards_part.overclock_chance(), hot)
+			var ids := Augments.draw_offer(d._drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), d._rewards_part.overclock_chance(), hot, Styles.modules_only(d.run))
 			d._augments_drawn += 1
 			_offer_event_augments(ids, true, hot)
 		[ResidentEvents.OFF_SHIFT, &"opt_1"]:

@@ -163,17 +163,22 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 ## §8яу.19: «Эффект Неверова» only when the drum holds an overclocked chamber
 ## («Синтез» is one) or this choice gives one - a card of it overclocked or
 ## «Синтез»; else another passive in its place.
-static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = [], leading: StringName = &"", slots: int = 1, overclock_chance: float = 0.0, overclocked: Array[StringName] = []) -> Array[StringName]:
+## §8яс.18 (task 63.2): `only` (Styles.modules_only) - a run of one style: none of
+## another style drawn; &"" all (Variant: QA's qa_offer.gd fills a parameter it
+## does not name with 0 - read as all).
+static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = [], leading: StringName = &"", slots: int = 1, overclock_chance: float = 0.0, overclocked: Array[StringName] = [], only: Variant = &"") -> Array[StringName]:
 	var held := drum.module_ids()
 	var opens := held.any(func(id: StringName) -> bool: return drum.is_overclocked(id))
+	var style: StringName = only if only is StringName else &""
+	var fits := func(id: StringName) -> bool: return style == &"" or Styles.style_of(id) in [&"", style]
 	var actives: Array[StringName] = []
 	var drawn_from: Array[StringName] = active_pool if not active_pool.is_empty() else ModuleDb.augment_actives()
 	for id in drawn_from:
-		if not held.has(id):
+		if not held.has(id) and fits.call(id):
 			actives.append(id)
 	var passives: Array[StringName] = []
 	for id in ModuleDb.passive_ids():
-		if not held.has(id) and (id != NEVEROV_BREAK or opens or overclock_chance > 0.0):
+		if not held.has(id) and (id != NEVEROV_BREAK or opens or overclock_chance > 0.0) and fits.call(id):
 			passives.append(id)
 	var out: Array[StringName] = []
 	var both: Array[StringName] = []

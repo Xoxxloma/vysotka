@@ -33,6 +33,8 @@ const GROUP := &"pause_menu"
 ## Task 47.3: «Прокачка» and «Управление».
 const BuildScreen := preload("res://ui/pause_build_screen.gd")
 const ControlsScreen := preload("res://ui/pause_controls_screen.gd")
+## §8яс.17 (task 63.2): «Стиль забега», under the buttons (not one of buttons()).
+const RunStyleButton := preload("res://ui/run_style_button.gd")
 ## Rules §8л.12: the teacher's tasks under way («Прокачка» lists them).
 const TASK_LINE := "• %s"
 ## Task 47.3 (the author: «без белого шрифта»): the pause's inks - a cream for the
@@ -68,6 +70,7 @@ var _question: VBoxContainer
 var _settings: SettingsScreen
 var _build: BuildScreen
 var _controls: ControlsScreen
+var _style: RunStyleButton
 ## The tree was already paused by somebody else when the menu opened.
 var _frozen_before: bool = false
 ## The last device touched was a gamepad: the menu names its buttons.
@@ -120,6 +123,10 @@ func _ready() -> void:
 	_buttons.add_child(_button("Controls", &"PAUSE_CONTROLS", open_controls))
 	_buttons.add_child(_button("Settings", &"PAUSE_SETTINGS", open_settings))
 	_buttons.add_child(_button("ToMenu", &"PAUSE_TO_MENU", to_menu))
+	_style = RunStyleButton.new()
+	style_button(_style, UiStyle.FONT_BODY)
+	_style.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_menu.add_child(_style)
 
 	_question = VBoxContainer.new()
 	_question.name = "Question"
@@ -192,6 +199,7 @@ func set_paused(paused: bool) -> void:
 		_refresh_text()
 		_refresh_taken()
 		_refresh_decree()
+		_refresh_style()
 	else:
 		_settings.close()
 		_build.close()
@@ -409,6 +417,18 @@ func _refresh_text() -> void:
 	# The title is the menu's own: the controls' words start under it.
 	var text := controls_text(drum_on, revolver, _gamepad)
 	_controls.show_controls(control_groups(drum_on, revolver, _gamepad), text.substr(text.find("\n") + 2))
+
+
+## §8яс.17: «Стиль забега» - mid-run against the run's own.
+func _refresh_style() -> void:
+	var director := get_tree().get_first_node_in_group(&"run_director") as RunDirector
+	_style.run = director.run if director != null and is_mid_run() else null
+	_style.refresh()
+
+
+## The pause's «Стиль забега» button (tests).
+func run_style_button() -> Button:
+	return _style
 
 
 ## What the run has taken, as «Прокачка» lists it (BuildScreen.taken_text: the

@@ -123,6 +123,8 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"access/hints": true,
 	&"language/locale": "ru",
 	&"boot/flash_seen": false,
+	# Rules §8яс.17 (task 63.2): «Стиль забега» - a style's code (Styles), "" any.
+	&"run/style": "",
 }
 const VOLUME_DEFAULT := 100
 ## The gamepad's buttons by SDL's index, named as on an Xbox pad (rules §9).
@@ -417,6 +419,15 @@ func cursor_size() -> int:
 
 func set_cursor_size(size: int) -> void:
 	_store(&"access/cursor_size", clampi(size, CURSOR_SMALL, CURSOR_LARGE))
+
+
+## Rules §8яс.17 (task 63.2): the style of the coming runs (Styles.chosen() checks it), &"" any.
+func run_style() -> StringName:
+	return StringName(str(_values.get(&"run/style", "")))
+
+
+func set_run_style(style: StringName) -> void:
+	_store(&"run/style", String(style))
 
 
 ## Plan 26, А9: the first meeting's hints shown (FirstHints reads it every frame).

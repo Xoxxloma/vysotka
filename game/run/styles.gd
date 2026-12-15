@@ -37,7 +37,9 @@ const NEUTRAL := preload("res://run/cards/neutral.gd")
 const STEP := 3
 const KEY := &"upgrade/styles"
 const STEP_KEY := &"upgrade/styles_step"
-const TUNING: Dictionary[StringName, float] = {KEY: 1.0, STEP_KEY: 1.0}
+## §8яс.18 (task 63.2): in a run of one style the drum's choices too only of it and neutral (0: as ever).
+const ONLY_MODULES_KEY := &"styles/only_modules"
+const TUNING: Dictionary[StringName, float] = {KEY: 1.0, STEP_KEY: 1.0, ONLY_MODULES_KEY: 1.0}
 ## The record's word for a crossing taken (§8яс: it counts to no style).
 const CROSSING := &"crossing"
 
@@ -111,10 +113,40 @@ static func leading_of(ids: Array[StringName]) -> StringName:
 
 
 ## The run's leading style now; &"" with `upgrade/styles` 0 (no choice changes).
+## §8яс.19: a run of one style - that style from its first choice on.
 static func leading(run: RunState) -> StringName:
 	if run == null or not on():
 		return &""
+	if run.style_only != &"":
+		return run.style_only
 	return leading_of(run.cards_taken)
+
+
+## Rules §8яс.17 (task 63.2, the author: «генерить карточки так чтобы я собирал один
+## тип»): the style the player chose for the coming runs (Settings, «Стиль забега»;
+## &"" any, an unknown code too). The director fixes it in a run at the shelter's door.
+static func chosen() -> StringName:
+	var style := Settings.run_style()
+	return style if ORDER.has(style) else &""
+
+
+## §8яс.17: whether card `id` may come into a choice of `run` - any with no style
+## chosen; else a neutral one or one of its style, a crossing only with it in its pair.
+static func allowed(run: RunState, id: StringName) -> bool:
+	if run == null or run.style_only == &"":
+		return true
+	if StyleCards.crossings().has(id):
+		return StyleCards.pair(id).has(run.style_only)
+	var style := style_of(id)
+	return style == &"" or style == run.style_only
+
+
+## §8яс.18: the style the drum's choices of `run` hold to (Augments.draw_offer's
+## `only`): its style, &"" any or with `styles/only_modules` 0.
+static func modules_only(run: RunState) -> StringName:
+	if run == null or Tuning.f(ONLY_MODULES_KEY, TUNING[ONLY_MODULES_KEY]) < 0.5:
+		return &""
+	return run.style_only
 
 
 ## Card `id` chosen in `run` (an upgrade, a teacher's perk, an augmentation; a boss's
@@ -147,7 +179,11 @@ static func open_crossings(run: RunState) -> Array[StringName]:
 	var counts := count(run.cards_taken)
 	for id in StyleCards.crossings():
 		var both: Array = StyleCards.pair(id)
-		if int(run.upgrades.get(id, 0)) <= 0 and int(counts.get(both[0], 0)) >= 2 and int(counts.get(both[1], 0)) >= 2:
+		if int(run.upgrades.get(id, 0)) > 0 or not allowed(run, id):
+			continue
+		# §8яс.20: a run of one style - two of its own open it (the other's never come).
+		var halves: Array = [run.style_only] if run.style_only != &"" else both
+		if halves.all(func(style: StringName) -> bool: return int(counts.get(style, 0)) >= 2):
 			out.append(id)
 	return out
 
@@ -164,11 +200,18 @@ static func crossing_due(run: RunState) -> StringName:
 ## Task 45.1 (the author: «странная карта, будто баг»): the cards a draw in `run`
 ## holds back - «Заявка» while no style leads (§8яс.3: before the first card of
 ## one; it names that style), and from a gift (`gift`: «Фора», the queue's - not
-## chosen, it would do nothing: no Styles.take).
+## chosen, it would do nothing: no Styles.take). §8яс.18: in a run of one style
+## every card of another (allowed()).
 static func held_back(run: RunState, gift: bool = false) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if gift or leading(run) == &"":
 		out.append(REQUEST)
+	if run != null and run.style_only != &"":
+		var every: Array[StringName] = StyleCards.all_ids()
+		every.append_array(STYLE_OF.keys())
+		for id in every:
+			if not allowed(run, id) and not out.has(id):
+				out.append(id)
 	return out
 
 
