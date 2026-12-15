@@ -41,7 +41,9 @@ func test_a_hint_once_a_save_the_game_going_on() -> bool:
 	check(MetaStore.hint_seen(FirstHints.MISFIRE), "seen in the save")
 	var card := hints.card.get_global_rect()
 	var screen := hints.get_viewport().get_visible_rect()
-	check(card.position.y < screen.size.y * 0.3 and absf(card.get_center().x - screen.get_center().x) < 2.0, "at the top, in the middle: %s" % card)
+	# Task 64.2 (§8яч.3): a narrow strip at the top left, away from the fight in the middle.
+	check(card.position.x < screen.size.x * 0.05 and card.position.y < screen.size.y * 0.1, "§8яч.3 at the top left: %s" % card)
+	check(card.end.x < screen.size.x * 0.35, "§8яч.3 short of the middle: %s" % card)
 	check(screen.encloses(card), "on the screen")
 	check(not hints.notice(FirstHints.MISFIRE), "met again while shown: nothing")
 	await seconds(1.0)
@@ -192,3 +194,25 @@ func test_none_over_a_screen_of_choice_or_the_house_s_plate() -> bool:
 	_director.house_plate.emit([] as Array[String], false)
 	check(await _seen_within(FirstHints.MISFIRE, 1.0), "the screen and the plate gone: shown")
 	return true
+
+
+## Task 64.2 (the author: «все подсказки закрывают пол экрана»; §8яч.3): every card a strip
+## at most 1/6 of the screen high, its words whole, under the room's line, off the middle.
+func test_every_card_a_narrow_strip_off_the_fight() -> bool:
+	var hints := _hints()
+	await frames(1)
+	var screen := hints.get_viewport().get_visible_rect()
+	var middle := Rect2(screen.size * Vector2(0.35, 0.3), screen.size * Vector2(0.3, 0.4))
+	for id: StringName in FirstHints.IDS:
+		hints.call(&"_show", id)
+		await frames(2)
+		var card := hints.card.get_global_rect()
+		check(card.size.y <= screen.size.y / 6.0 + 0.5, "§8яч.3 %s: at most 1/6 of the screen high: %s" % [id, card])
+		check(screen.encloses(card) and not card.intersects(middle), "§8яч.3 %s: on the screen, off the middle: %s" % [id, card])
+		check(card.position.y >= 50.0, "§8яч.3 %s: under the room's line: %s" % [id, card])
+		var text_box := hints.text.get_global_rect()
+		check(card.encloses(text_box), "§8яч.3 %s: its words inside: %s in %s" % [id, text_box, card])
+		hints.call(&"_hide")
+	FirstHints.reset_seen()
+	return true
+

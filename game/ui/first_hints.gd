@@ -16,6 +16,10 @@
 ## the first overclocked module in the drum, the floor's first rise (the cobalt in the
 ## blood), the first breakdown, the ladder's first step, a style's first rung, the
 ## first blow on the hero's armour.
+## Task 64.2 (the author on build task-60: «все подсказки закрывают пол экрана и это
+## пиздец неудобно»): the card a narrow strip at the screen's top left, under the room's
+## line, away from the fight in the middle - its words small and left, a strip at most
+## 1/6 of a 1600 x 900 screen high.
 class_name FirstHints
 extends CanvasLayer
 
@@ -64,11 +68,13 @@ const FADE_SEC := 0.4
 const GAP_SEC := 0.4
 ## How often the game is looked at for a first meeting.
 const POLL_SEC := 0.2
-## The card: this wide at most (a 1920 x 1080 screen), its top this far down.
-const WIDTH := 720.0
-const TOP := 0.12
-const FONT := 24
-const TITLE_FONT := 16
+## The card (task 64.2): this wide at most, this far from the left edge, its top this
+## far down (under the room's line, RoomLine at 14 px, 28 px font), at the base 1600 x 900.
+const WIDTH := 500.0
+const LEFT := 20.0
+const TOP := 64.0
+const FONT := 17
+const TITLE_FONT := 13
 
 ## How long a card shows (SHOW_SEC; a test shortens it).
 var show_sec: float = SHOW_SEC
@@ -119,17 +125,17 @@ func _ready() -> void:
 	add_child(card)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override(&"separation", 4)
+	column.add_theme_constant_override(&"separation", 0)
 	card.add_child(column)
 	title = UiStyle.label(Strings.of(TITLE_KEY), TITLE_FONT, UiStyle.COLOR_TEXT_DIM)
 	title.name = "Title"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	column.add_child(title)
 	text = UiStyle.label("", FONT, UiStyle.COLOR_TEXT)
 	text.name = "Text"
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size = Vector2(WIDTH - 48.0, 0.0)
+	text.custom_minimum_size = Vector2(WIDTH - MARGIN_X * 2.0 - EDGE_BAR, 0.0)
 	column.add_child(text)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.tier_room_started.connect(_on_room_started)
@@ -256,21 +262,30 @@ func _hide() -> void:
 	card.visible = false
 
 
-## The card at the top, in the middle: as wide as its words need, WIDTH at most.
+## Task 64.2: the card at the top left under the room's line, WIDTH wide.
 func _place() -> void:
 	if card == null:
 		return
-	var screen := get_viewport().get_visible_rect().size
 	card.reset_size()
-	var size := card.get_combined_minimum_size()
-	card.size = size
-	card.position = Vector2((screen.x - size.x) * 0.5, screen.y * TOP)
+	card.size = card.get_combined_minimum_size()
+	card.position = Vector2(LEFT, TOP)
+
+
+## The strip's margins and its edge's bar on the left (task 64.2; the frame the UI's
+## ochre, Palette.UI_HEAD).
+const MARGIN_X := 12.0
+const MARGIN_Y := 6.0
+const EDGE_BAR := 3.0
 
 
 static func _style() -> StyleBoxFlat:
-	var box := UiStyle.panel_box(UiStyle.COLOR_ACCENT.darkened(0.35))
-	box.set_content_margin_all(18.0)
-	box.content_margin_top = 10.0
+	var box := UiStyle.panel_box(Palette.UI_HEAD.darkened(0.35), Color(UiStyle.COLOR_PANEL, 0.88), 1)
+	box.content_margin_left = MARGIN_X + EDGE_BAR
+	box.content_margin_right = MARGIN_X
+	box.content_margin_top = MARGIN_Y
+	box.content_margin_bottom = MARGIN_Y + 2.0
+	box.border_width_left = int(EDGE_BAR)
+	box.border_color = Palette.UI_HEAD
 	return box
 
 
