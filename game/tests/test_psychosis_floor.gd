@@ -110,21 +110,21 @@ func test_a_passive_s_misfire_only_overclocked() -> bool:
 	return true
 
 
-## Rules §8яу.8 (the author: «давай для теста оставим 50»): a breakdown and an
-## ampoule never lift the floor over `psychosis/floor_max` 50.
-func test_the_floor_never_over_50() -> bool:
+## Rules §8яу.8 (the author: «давай для теста оставим 50»; task 60.10: «дно психоза
+## 60»): a breakdown and an ampoule never lift the floor over `psychosis/floor_max` 60.
+func test_the_floor_never_over_60() -> bool:
 	_stage()
-	check_near(PsychosisLoop.TUNING[&"psychosis/floor_max"], 50.0, "§8яу.8 its knob 50")
-	_controller.raise_floor_to(45.0)
+	check_near(PsychosisLoop.TUNING[&"psychosis/floor_max"], 60.0, "§8яу.8 task 60.10: its knob 60")
+	_controller.raise_floor_to(55.0)
 	_controller.set_psychosis_total(100.0)
-	check_near(_controller.after_breakdown(), 5.0, "§8яу.8 the breakdown lifts it 5, to 50", 0.001)
-	check_near(_controller.psychosis_floor(), 50.0, "§8яу.8 the floor 50, not 55")
+	check_near(_controller.after_breakdown(), 5.0, "§8яу.8 the breakdown lifts it 5, to 60", 0.001)
+	check_near(_controller.psychosis_floor(), 60.0, "§8яу.8 the floor 60, not 65")
 	_controller.after_breakdown()
-	check_near(_controller.psychosis_floor(), 50.0, "§8яу.8 a breakdown at 50: stays 50")
+	check_near(_controller.psychosis_floor(), 60.0, "§8яу.8 a breakdown at 60: stays 60")
 	_controller.set_psychosis_total(80.0)
 	check(_controller.use_ampoule(), "control: the ampoule pricked")
-	check_near(_controller.psychosis_floor(), 50.0, "§8яу.8 the ampoule at 50: stays 50")
-	check_near(_total(), 50.0, "psychosis to the floor", 0.001)
+	check_near(_controller.psychosis_floor(), 60.0, "§8яу.8 the ampoule at 60: stays 60")
+	check_near(_total(), 60.0, "psychosis to the floor", 0.001)
 	return true
 
 

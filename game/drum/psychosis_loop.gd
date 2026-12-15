@@ -39,9 +39,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## an overclocked chamber's shot (a passive one's misfire too) adds this; a
 	## plain one's nothing (psychosis/shot 3, shot_handmade 5 gone).
 	&"psychosis/overclock_shot": 10.0,
-	## §8яу.8 (the author: «давай для теста оставим 50»): the breakdown's and the
-	## ampoule's rise of the floor never over this.
-	&"psychosis/floor_max": 50.0,
+	## §8яу.8 (the author: «давай для теста оставим 50»; task 60.10: «дно психоза 60»):
+	## the breakdown's and the ampoule's rise of the floor never over this.
+	&"psychosis/floor_max": 60.0,
 	## §8яу.9 (the author: «ок»): 1 - the drum silent in a breakdown, neither
 	## charged nor fired (DrumController.is_silenced); 0 - as before.
 	&"psychosis/break_silent": 1.0,

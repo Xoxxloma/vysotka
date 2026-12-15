@@ -63,7 +63,7 @@ func test_the_knobs_are_the_rules() -> bool:
 		&"psychosis/breakdown_after": 70.0, &"psychosis/rest_share": 0.5,
 		# §8яу.10 (the author: «снижай»), §8яу.4, §8яу.8, §8яу.9.
 		&"scrap/psychosis_40": 1.25, &"scrap/psychosis_70": 1.5, &"psychosis/overclock_shot": 10.0,
-		&"psychosis/floor_max": 50.0, &"psychosis/break_silent": 1.0,
+		&"psychosis/floor_max": 60.0, &"psychosis/break_silent": 1.0,  # Task 60.10: was 50.
 	}
 	for key: StringName in knobs:
 		check_near(PsychosisLoop.TUNING[key], knobs[key], "§8в.12, §8яу `%s`" % key, 0.0001)

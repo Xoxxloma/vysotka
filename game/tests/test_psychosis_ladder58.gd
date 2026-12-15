@@ -105,8 +105,8 @@ func test_the_knobs_are_the_rules() -> bool:
 	check_near(preload("res://run/psych_effects.gd").TUNING[&"mania/from"], 60.0, "§8яу.41 «Мания» (mania/from) 60")
 	check_near(Strike.TUNING[&"strike/berserk_from"], 60.0, "§8яу.41 «Инерция» from 60")
 	check_near(TeacherTasks.PSY_TEST, 60.0, "§8яу.41 the test: three rooms at 60+")
-	# §8яу.43: the floor never at «Подмена».
-	check(PsychosisLoop.TUNING[&"psychosis/floor_max"] < LADDER.TUNING[&"psychosis/step_swap"], "§8яу.43 floor_max under 60")
+	# §8яу.43's «the floor never at «Подмена»» undone by the author (task 60.10: «дно психоза 60»).
+	check_near(PsychosisLoop.TUNING[&"psychosis/floor_max"], LADDER.TUNING[&"psychosis/step_swap"], "task 60.10: floor_max at the step 60")
 	return true
 
 
