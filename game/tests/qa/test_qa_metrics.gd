@@ -230,8 +230,10 @@ func test_kills_by_method() -> bool:
 	await game_seconds(0.6)
 	_check_kill("wall")
 	await _end()
-	# The brute's circle on its own (25 to a creep of 15).
-	await _start(3607, {&"brute/damage": 25.0})
+	# The brute's circle on its own (25 to a creep of 15). Since task 60.2 the brute spares its own
+	# by default («Громила задания 60», p. 6): its friendly fire named on (`brute/friendly_fire` 1, «как
+	# было») - the record's method is the subject here.
+	await _start(3607, {&"brute/damage": 25.0, &"brute/friendly_fire": 1.0})
 	var brute := spawn(&"brute", HERO + Vector3(2.0, 0.0, 0.0), true) as Brute
 	spawn(&"creep", HERO + Vector3(2.0, 0.0, 2.2))
 	for i in 120:
@@ -350,26 +352,35 @@ func test_the_roles() -> bool:
 	check_number(room, "healers/hits_in_aura", 1.0, "the hero hit it once while its aura held one")
 	check_number(room, "healers/healed", healed, "what it healed", 0.02)
 	await _end()
-	# The brute: a punch in its piston's windup, two in its jam.
-	await _start(3613, {&"brute/hp": 2000.0})
-	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
-	for i in 60:
+	# The brute: two punches in its jam after «Наскок», one in its circle's windup (task 60.9, «Громила
+	# задания 60.9»: no piston of the brute's; its jam is the 0.8 s open after the leap).
+	await _start(3613, {&"brute/hp": 2000.0, &"brute/leap_damage": 0.0})
+	var brute := spawn(&"brute", HERO + Vector3(4.5, 0.0, 0.0), true) as Brute
+	for i in 240:
 		await physics_frames(1)
-		if brute.state == Brute.State.PISTON:
+		if brute.state == Brute.State.JAMMED:
 			break
-	place_player(brute.global_position + Vector3(0.0, 0.0, 1.8))
-	aim(Vector3.FORWARD)
-	await physics_frames(1)
-	await tap(&"punch")
-	await physics_frames(2)
-	while brute.state == Brute.State.PISTON:
-		await physics_frames(1)
-	check_eq(brute.state, Brute.State.JAMMED, "control: the piston jammed")
+	check_eq(brute.state, Brute.State.JAMMED, "control: its «Наскок» landed, it stands open")
 	place_player(brute.global_position + Vector3(0.0, 0.0, 1.8))
 	aim(Vector3.FORWARD)
 	await physics_frames(1)
 	await _punches(2)
-	check_eq(hits_on(brute).size(), 3, "control: three punches landed")
+	check_eq(hits_on(brute).size(), 2, "control: two punches landed while it stood open")
+	var spot := player.global_position
+	for i in 240:
+		place_player(spot)
+		await physics_frames(1)
+		if brute.state == Brute.State.TELEGRAPH:
+			break
+	check_eq(brute.state, Brute.State.TELEGRAPH, "control: the hero at its side - it winds up its circle")
+	place_player(brute.global_position + flat(spot - brute.global_position).normalized() * 1.8)
+	aim_at(brute.global_position)
+	await physics_frames(1)
+	await tap(&"punch")
+	var landed_by := clock.now + 0.5
+	while hits_on(brute).size() < 3 and clock.now < landed_by:
+		await physics_frames(1)
+	check_eq(hits_on(brute).size(), 3, "control: three punches landed (the last %.2f m off it, in its %d)" % [flat_distance(player.global_position, brute.global_position), brute.state])
 	room = _room0()
 	check_number(room, "brutes/seen", 1.0, "one brute seen")
 	check_number(room, "brutes/hits_in_windup", 1.0, "one punch in its windup")

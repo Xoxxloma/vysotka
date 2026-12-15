@@ -573,11 +573,12 @@ func _until_hurt(from_hp: float, wanted: float, seconds: float) -> float:
 ## D-038, E (b77fe58): §12.3 «урон героя ... полученный урон» by who and with
 ## what - damage_taken_by / hits_taken_by: creep_lunge, brute_circle,
 ## brute_piston, shooter_rivet (D-039, instead of the thrower's bottle and
-## puddle), other. Each enemy's blow lands once, with the numbers of rules 7.
+## puddle), other. Each enemy's blow lands once, with the numbers of rules 7. Task 60.9 («Громила
+## задания 60.9», p. 3, 5): no piston of the brute's - from 5 m its «Наскок» (20), filed brute_leap.
 func test_the_hero_s_damage_by_attack() -> bool:
 	await _start(2410, {&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
 	await stage()
-	# [role, distance, the loss to wait for]: the lunge 8, the circle 25, the piston 20.
+	# [role, distance, the loss to wait for]: the lunge 8, the circle 25, «Наскок» 20.
 	for row: Array in [[&"creep", 3.0, 8.0], [&"brute", 2.0, 25.0], [&"brute", 5.0, 20.0]]:
 		place_player(HERO)
 		var enemy := spawn(row[0], HERO + Vector3(float(row[1]), 0.0, 0.0), true)
@@ -597,7 +598,7 @@ func test_the_hero_s_damage_by_attack() -> bool:
 	var room := _room(_read(), 0)
 	var by_damage: Dictionary = room.get("damage_taken_by", {})
 	var by_hits: Dictionary = room.get("hits_taken_by", {})
-	var wanted := {"creep_lunge": [8.0, 1], "brute_circle": [25.0, 1], "brute_piston": [20.0, 1], "shooter_rivet": [30.0, 6]}
+	var wanted := {"creep_lunge": [8.0, 1], "brute_circle": [25.0, 1], "brute_leap": [20.0, 1], "shooter_rivet": [30.0, 6]}
 	for attack: String in wanted:
 		check_near(by_damage.get(attack, -1.0), wanted[attack][0], "§12.3 damage_taken_by.%s" % attack, 0.01)
 		check_eq(by_hits.get(attack, -1.0), float(wanted[attack][1]), "§12.3 hits_taken_by.%s" % attack)

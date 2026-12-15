@@ -153,11 +153,13 @@ func test_stun_a_cone_of_90_deg_7_m_2_s_and_10_cuts_the_charge() -> bool:
 		await physics_frames(1)
 	check_near(clock.now - cast_at, 2.0, "§3a for 2 s", 3.0 * TICK)
 	await finish()
-	# The brute's charge is cut.
-	await _setup(4703, {&"brute/piston_range_max": 0.0})
+	# The brute's charge is cut. The hero 9 m off before the brute comes: the charge's 6-11 m since task 60.1
+	# («Громила задания 60», p. 2); from 3 to 6 m its «Наскок» of task 60.9 - a brute let in 5 m off him
+	# leaps first.
+	await _setup(4703)
+	place_player(HERO + Vector3(-4.0, 0.0, 0.0))
 	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
 	await physics_frames(2)
-	place_player(HERO + Vector3(-6.0, 0.0, 0.0))
 	var until := clock.now + 3.0
 	while clock.now < until and brute.state != Brute.State.CHARGE_WINDUP:
 		await physics_frames(1)

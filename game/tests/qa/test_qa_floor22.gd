@@ -160,29 +160,30 @@ func test_the_breakdown_to_the_floor_and_the_floor_plus_10() -> bool:
 	return true
 
 
-## §8яу.8 (task 50, the author: «давай для теста оставим 50»): the floor's cap psychosis/floor_max 50 - the
-## breakdown's +10 from a floor of 45 stops at 50; the ampoule's +5 from 48 stops at 50; from 50 nothing more.
-func test_the_floor_never_over_50() -> bool:
+## §8яу.8 (task 50, the author: «давай для теста оставим 50»; task 60.10, 765d7dc2: «дно психоза 60»): the
+## floor's cap psychosis/floor_max 60 - the breakdown's +10 from a floor of 55 stops at 60; the ampoule's +5
+## from 58 stops at 60; from 60 nothing more. (50 before task 60.10; §8яу.43's «always under 60» cancelled.)
+func test_the_floor_never_over_60() -> bool:
 	await _setup(22205, {&"psychosis/ampoules": 3.0})
 	var _bag := spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
 	await game_seconds(0.4)
-	check_near(Tuning.default_of(&"psychosis/floor_max"), 50.0, "§8яу.8 psychosis/floor_max 50", 0.0001)
-	await _psy(45.0, 100.0)
+	check_near(Tuning.default_of(&"psychosis/floor_max"), 60.0, "§8яу.8 (60.10) psychosis/floor_max 60", 0.0001)
+	await _psy(55.0, 100.0)
 	await game_seconds(BREAKDOWN_SEC + 0.7)
-	check_near(_floor(), 50.0, "§8яу.8 the breakdown from a floor of 45: 50, not 55", 0.001)
-	check_near(_total(), 50.0, "§8яа.4 psychosis to the floor (50)", 0.001)
+	check_near(_floor(), 60.0, "§8яу.8 the breakdown from a floor of 55: 60, not 65", 0.001)
+	check_near(_total(), 60.0, "§8яа.4 psychosis to the floor (60)", 0.001)
 	await finish()
 	await _setup(22206, {&"psychosis/ampoules": 3.0})
 	_bag = spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
 	await game_seconds(0.4)
-	await _psy(48.0, 70.0)
+	await _psy(58.0, 80.0)
 	await _prick()
-	check_near(_floor(), 50.0, "§8яу.8 the ampoule from a floor of 48: 50, not 53", 0.001)
+	check_near(_floor(), 60.0, "§8яу.8 the ampoule from a floor of 58: 60, not 63", 0.001)
 	await game_seconds(0.8)
-	drum.call(&"set_psychosis_total", 70.0)
+	drum.call(&"set_psychosis_total", 80.0)
 	await physics_frames(2)
 	await _prick()
-	check_near(_floor(), 50.0, "§8яу.8 from 50 the ampoule lifts it no more", 0.001)
+	check_near(_floor(), 60.0, "§8яу.8 from 60 the ampoule lifts it no more", 0.001)
 	await finish()
 	return true
 
@@ -297,3 +298,54 @@ func test_the_fused_takes_double_only_from_the_strong_strike_s_knock() -> bool:
 	check(after.is_empty(), "§8яа.8а (d) a series' push (12 m/s) into the fused counts nothing: %s" % [after.map(func(h: Dictionary) -> float: return h["amount"])])
 	await finish()
 	return true
+
+
+## §8яч.1-2 (task 62.3, ecc78b0d, cd8864f8; the author: «что такое дно нигде не рассказывается»): the floor is
+## «кобальт» to the player, captions at the moment - the ampoule «УКОЛ · кобальт +5», at the cap «УКОЛ · кобальт
+## на пределе»; a breakdown begins «СРЫВ · барабан молчит 5 с» (the drum silent, §8яу.9) and ends «СРЫВ ·
+## кобальт +10»; no «дно» in any of them.
+func test_the_floor_is_cobalt_in_the_captions() -> bool:
+	await _setup(22209, {&"psychosis/ampoules": 3.0})
+	var _bag := spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
+	await game_seconds(0.4)
+	var from := captions.size()
+	await _psy(10.0, 40.0)
+	await _prick()
+	await physics_frames(3)
+	var said := Array(captions.slice(from))
+	check(said.any(func(c: String) -> bool: return c.begins_with("УКОЛ · кобальт +%d" % int(AMPOULE_FLOOR))), "§8яч.1 the ampoule: «УКОЛ · кобальт +5»: %s" % [said])
+	await game_seconds(0.8)
+	from = captions.size()
+	await _psy(60.0, 80.0)
+	await _prick()
+	await physics_frames(3)
+	said = Array(captions.slice(from))
+	check(said.any(func(c: String) -> bool: return c.begins_with("УКОЛ · кобальт на пределе")), "§8яч.2 the ampoule at the cap (60): «УКОЛ · кобальт на пределе»: %s" % [said])
+	await finish()
+	await _setup(22210)
+	_bag = spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
+	await game_seconds(0.4)
+	from = captions.size()
+	# The breakdown's caption is a timed one (Events.caption_requested_for).
+	var timed: Array[String] = []
+	var on_timed := func(text: String, _kind: StringName, _seconds: float) -> void: timed.append(text)
+	Events.caption_requested_for.connect(on_timed)
+	await _psy(20.0, 100.0)
+	await physics_frames(3)
+	Events.caption_requested_for.disconnect(on_timed)
+	check(timed.any(func(c: String) -> bool: return c.begins_with("СРЫВ · барабан молчит %d с" % int(BREAKDOWN_SEC))), "§8яч.2 a breakdown begins: «СРЫВ · барабан молчит 5 с»: %s" % [timed])
+	await game_seconds(BREAKDOWN_SEC + 0.7)
+	said = Array(captions.slice(from))
+	check(said.any(func(c: String) -> bool: return c.begins_with("СРЫВ · кобальт +%d" % int(BREAKDOWN_FLOOR))), "§8яч.1 a breakdown ends: «СРЫВ · кобальт +10»: %s" % [said])
+	check(not (said + timed).any(_says_floor), "§8яч.1 no «дно» to the player: %s %s" % [said, timed])
+	await finish()
+	return true
+
+
+## The word «дно» in any of its forms in `text` (a whole word: «одна» is not it).
+static func _says_floor(text: String) -> bool:
+	var words := RegEx.create_from_string("[а-яё]+")
+	for found in words.search_all(text.to_lower()):
+		if found.get_string() in ["дно", "дна", "дну", "дном", "дне"]:
+			return true
+	return false

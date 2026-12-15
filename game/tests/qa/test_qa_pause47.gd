@@ -2,7 +2,7 @@
 ## паузе меню должно быть достаточно чистым», «управление вынести в отдельный блок меню»,
 ## «показывать текущую прокачку… оформить карточки красиво»; game-developer-3's eb61d786 over
 ## dev1's 08a11d8c): a clean pause and its two screens.
-## - The pause: Продолжить · Прокачка · Управление · Настройки · Выйти в меню (and the room's
+## - The pause: Продолжить · Прокачка · Управление · Как это работает · Настройки · Выйти в меню (and the room's
 ##   decree) - no controls' words, no list of what was taken.
 ## - «Прокачка»: every card the run has taken - its poster when it has one, the same card with
 ##   no picture when it has none (the author: «постеры пока не делаем»), «×N» on one taken
@@ -23,8 +23,9 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const BUTTONS: Array[String] = ["Resume", "Build", "Controls", "Settings", "ToMenu"]
-const TEXTS: Array[String] = ["Продолжить", "Прокачка", "Управление", "Настройки", "Выйти в меню"]
+## §8яч.6 (task 62.3): «Как это работает» after «Управление» - six buttons.
+const BUTTONS: Array[String] = ["Resume", "Build", "Controls", "Help", "Settings", "ToMenu"]
+const TEXTS: Array[String] = ["Продолжить", "Прокачка", "Управление", "Как это работает", "Настройки", "Выйти в меню"]
 const POSTERS := "res://art/ui/posters/"
 ## A word this light and this grey reads white (the author: «без белого шрифта»); the cream
 ## of the pause's words is warmer than this.
@@ -139,7 +140,7 @@ func test_the_pause_is_clean() -> bool:
 	await press_key(KEY_ESCAPE)
 	await frames(2)
 	check(pause.is_paused() and tree.paused, "control: Esc pauses")
-	check_eq(_names(), BUTTONS, "§8н.3 (47.3) the pause: Продолжить · Прокачка · Управление · Настройки · Выйти в меню")
+	check_eq(_names(), BUTTONS, "§8н.3 (47.3) the pause: Продолжить · Прокачка · Управление · Как это работает · Настройки · Выйти в меню")
 	var texts := visible_texts(pause)
 	for word: String in TEXTS:
 		check(texts.has(word), "§8н.3 (47.3) the pause says «%s»: %s" % [word, texts])

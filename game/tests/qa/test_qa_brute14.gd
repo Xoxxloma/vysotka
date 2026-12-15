@@ -6,7 +6,10 @@
 ##   between the assemblies and the doors, in a plain and a mirrored room.
 ## R-79 (20a77f5, game-developer2's reading): the zones round his body grow (the slam's radius,
 ## the attack's range, the piston's width, the grab's reach); the piston's and the
-## charge's lengths are reaches, not body - they stay.
+## charge's lengths are reaches, not body - they stay. The charge's length 10 m since task 60.1
+## («Громила задания 60», p. 2; was 14). Task 60.9 («Громила задания 60.9», p. 5): no piston of the
+## brute's - its width and length left the brute (they are the loader's thrust's keys); the grab 1.6
+## again (p. 4).
 ##
 ## The code (game-developer2): Enemy.body_size (1, 1.2, 1.38; set in _ready after
 ## make_elite), body_radius 0.65 x body_size, Brute._zone(key) = the knob x body_size;
@@ -21,8 +24,8 @@ const PLAIN := 1.2
 const ELITE := 1.2 * 1.15
 ## His numbers before (task 4, rules 7): the body, the zones that grow.
 const RADIUS_1 := 0.65
-const ZONES_1 := {&"brute/slam_radius": 3.2, &"brute/attack_range": 3.0, &"brute/piston_width": 1.6, &"brute/grab_range": 1.6}
-const REACHES_1 := {&"brute/piston_length": 7.0, &"brute/charge_length": 14.0}
+const ZONES_1 := {&"brute/slam_radius": 3.2, &"brute/attack_range": 3.0, &"brute/grab_range": 1.6}
+const REACHES_1 := {&"brute/charge_length": 10.0}
 const QUIET := {&"creep/damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0}
 
 
@@ -109,7 +112,7 @@ func test_his_size_body_and_zones() -> bool:
 func test_his_slam_hurts_the_same() -> bool:
 	var hurt := {}
 	for row: Array in [[1.0, "x1"], [PLAIN, "plain"]]:
-		var knobs := {&"brute/damage": 25.0, &"brute/piston_range_min": 99.0, &"brute/charge_min_range": 99.0}
+		var knobs := {&"brute/damage": 25.0, &"brute/leap_from": 99.0, &"brute/charge_min_range": 99.0}
 		if row[0] == 1.0:
 			knobs[&"brute/scale"] = 1.0
 		await _start(14403, knobs)
@@ -170,8 +173,8 @@ func test_the_biggest_brute_has_his_ways_in_every_room() -> bool:
 func test_the_brute_comes_through() -> bool:
 	for id: StringName in [&"corridor_t", &"corridor_l", &"kitchen_v2"]:
 		for mirrored: bool in [false, true]:
-			# His piston and charge off: he walks up to strike (the piston stops him at 7 m).
-			await _start(14405, {&"brute/piston_range_min": 99.0, &"brute/charge_min_range": 99.0})
+			# His «Наскок» and charge off (task 60.9; the piston before it): he walks up to strike.
+			await _start(14405, {&"brute/leap_from": 99.0, &"brute/charge_min_range": 99.0})
 			var layout := RoomTemplates.make(id, mirrored)
 			arena.build(layout)
 			await physics_frames(2)

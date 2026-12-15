@@ -22,7 +22,8 @@ const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0}
 const QUESTION := "Выйти? Забег засчитается как смерть"
 ## Task 47.3 (the author, 11 December; eb61d786): «Прокачка» and «Управление» between them.
-const BUTTONS: Array[String] = ["Resume", "Build", "Controls", "Settings", "ToMenu"]
+## §8яч.6 (task 62.3): «Как это работает» after «Управление» - six buttons.
+const BUTTONS: Array[String] = ["Resume", "Build", "Controls", "Help", "Settings", "ToMenu"]
 const TEXTS: Array[String] = ["Продолжить", "Прокачка", "Управление", "Настройки", "Выйти в меню"]
 
 var pause: Node
@@ -64,7 +65,7 @@ func test_the_pause_in_a_run_and_in_the_shelter() -> bool:
 		check_eq(bool(director.call(&"in_basement")) if director.has_method(&"in_basement") else false, shelter, "control: in %s" % where)
 		await press_key(KEY_ESCAPE)
 		check(_paused() and tree.paused, "§8н.3 %s: Esc pauses" % where)
-		check_eq(_names(), BUTTONS, "§8н.3 (47.3) %s: Продолжить · Прокачка · Управление · Настройки · Выйти в меню" % where)
+		check_eq(_names(), BUTTONS, "§8н.3 (47.3) %s: Продолжить · Прокачка · Управление · Как это работает · Настройки · Выйти в меню" % where)
 		var texts := visible_texts(pause)
 		for word: String in TEXTS:
 			check(texts.has(word), "§8н.3 %s: the pause says «%s»: %s" % [where, word, texts])

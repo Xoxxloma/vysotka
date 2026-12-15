@@ -4,8 +4,10 @@
 ## (`brute/grab_windup`); caught, held 0.5 s and thrown down for 0.25 of his
 ## greatest health (`brute/grab_damage_frac`); a dash out of the zone in the
 ## windup - a miss; a punch does not cut the windup, the stun module (3a) does.
-## The piston's rebar stuck 1 s (`brute/piston_stuck`). The close circle off
-## (`brute/slam_close` 0): behind and beside it is safe. Wave set 3: test_qa_stream.
+## Task 60.9 («Громила задания 60.9», ea0eb77f): the grab as here, in front within its hands; no
+## piston of the brute's (p. 5: the piston's test gone with it); the close circle on again
+## (`brute/slam_close` 1, p. 1-2) - up close behind it or at its side the circle, not safety (the old
+## «за спиной и сбоку безопасно» gone). Wave set 3: test_qa_stream.
 ## Until the code holds `brute/grab_windup`, each test says PENDING.
 extends "res://tests/qa/qa_base.gd"
 
@@ -132,37 +134,23 @@ func test_a_dash_or_the_stun_gets_the_hero_out_and_a_punch_does_not() -> bool:
 	return true
 
 
-## The piston's rebar stuck 1 s.
-func test_the_piston_sticks_1_s() -> bool:
-	await _setup(4805, {&"brute/piston_range_max": 7.0, &"brute/speed": 0.0})
-	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
-	var jammed_state := state_of("JAMMED")
-	check(jammed_state >= 0, "control: the brute has a state of the stuck piston")
-	var until := clock.now + 4.0
-	while clock.now < until and brute.state != jammed_state:
-		await physics_frames(1)
-	check_eq(brute.state, jammed_state, "control: the piston struck")
-	var jammed := clock.now
-	while brute.state == jammed_state and clock.now - jammed < 3.0:
-		await physics_frames(1)
-	check_near(clock.now - jammed, 1.0, "§7 D-041: the rebar stuck 1 s", 2.0 * TICK)
-	await finish()
-	return true
-
-
-## The close circle off by default: 2.5 m off (out of the grab's 1.6 m, in the
-## old circle's 3 m, short of the piston's 3 m) the brute does not strike.
-func test_the_close_circle_is_off() -> bool:
-	check_near(Tuning.default_of(&"brute/slam_close"), 0.0, "§7.6 D-041: brute/slam_close is 0 by default")
-	await _setup(4806, {&"brute/damage": 25.0, &"brute/piston_range_max": 7.0})
-	var brute := _brute_ahead(2.5, true)
+## «Громила задания 60.9», p. 1-2: the close circle on by default - the hero 2.0 m behind it (out of
+## its hands' cone) gets the circle: its windup, then 25 (as D-038's).
+func test_up_close_behind_it_the_circle() -> bool:
+	check_near(Tuning.default_of(&"brute/slam_close"), 1.0, "§7/60.9 p. 2: brute/slam_close is 1 by default (CALM's 0 named back to it)")
+	await _setup(4806, {&"brute/damage": 25.0, &"brute/slam_close": 1.0})
+	var brute := _brute_ahead(2.0, true)
+	brute.face(Vector3.RIGHT)
 	var hp := player.health.hp
 	var telegraphed := false
+	var grabbed := false
 	var until := clock.now + 2.5
 	while clock.now < until:
 		await physics_frames(1)
 		telegraphed = telegraphed or brute.state == Brute.State.TELEGRAPH
-	check(not telegraphed, "§7.6 D-041: the brute 2.5 m off winds up no circle")
-	check_near(player.health.hp, hp, "§7.6 D-041: and the hero loses nothing")
+		grabbed = grabbed or brute.state == state_of("GRAB_WINDUP")
+	check(telegraphed, "§7/60.9 p. 1: the hero 2.0 m behind it - the brute winds up its circle")
+	check(not grabbed, "§7/60.9 p. 1: and no grab (he is not in front)")
+	check_near(hp - player.health.hp, 25.0, "§7/60.9 p. 2: the circle takes 25", 0.01)
 	await finish()
 	return true

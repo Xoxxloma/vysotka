@@ -163,10 +163,12 @@ func test_any_push_slams_and_a_thrown_enemy_takes_only_its_25() -> bool:
 
 
 ## The slam belongs to whoever pushed: from the hero it is his damage with the
-## psychosis bonus; from the brute's circle (8 m/s outward) 15 as it is.
+## psychosis bonus; from the brute's circle (8 m/s outward) 15 as it is. Since task 60.2 the brute
+## spares its own by default (rules 7 «Громила задания 60», p. 6): its friendly fire named on here
+## (`brute/friendly_fire` 1, «как было») - the slam is the subject.
 func test_the_slam_is_the_damage_of_whoever_pushed() -> bool:
 	# Psychosis raised to about 50: the bonus (rules 5.4) is half of bonus_max x psychosis / 100.
-	var knobs := {&"psychosis/start_accumulated": 41.0, &"creep/hp": 500.0, &"fists/knockback": 12.0}
+	var knobs := {&"psychosis/start_accumulated": 41.0, &"creep/hp": 500.0, &"fists/knockback": 12.0, &"brute/friendly_fire": 1.0}
 	await _setup(2906, knobs)
 	var psychosis := drum.psychosis_total()
 	check(psychosis > 30.0, "control: psychosis is raised: %.1f" % psychosis)
@@ -267,9 +269,11 @@ func test_the_brute_is_slammed_from_1_5_mps() -> bool:
 
 
 ## Rules 7 (D-038): the brute's circle hits its own - 25 and a push of 8 m/s
-## outward - every enemy in the circle; nobody outside it; not the brute itself.
+## outward - every enemy in the circle; nobody outside it; not the brute itself. Since task 60.2 only
+## with `brute/friendly_fire` 1 («Громила задания 60», p. 6: by default its own are spared - its
+## circle waits for task 60.9 with its close fight); named on here.
 func test_the_brute_s_circle_hits_its_own() -> bool:
-	await _setup(2912, {&"creep/hp": 500.0, &"brute/hp": 5000.0, &"psychosis/bonus_max": 0.0})
+	await _setup(2912, {&"creep/hp": 500.0, &"brute/hp": 5000.0, &"psychosis/bonus_max": 0.0, &"brute/friendly_fire": 1.0})
 	place_player(Vector3(2.0, 0.0, 2.0))
 	var brute := spawn(&"brute", Vector3(0.0, 0.0, 2.0), true) as Brute
 	var near := spawn(&"creep", Vector3(0.0, 0.0, 4.2))

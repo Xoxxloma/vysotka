@@ -350,8 +350,9 @@ func _owners_scene(models: float) -> void:
 		&"art/models": models,
 		&"drum/mode": 1.0, &"loot/module_chance": 1.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 		&"creep/hp": 500.0, &"brute/hp": 2000.0,
-		# The brute winds up its circle, not the piston (the piston's strip: test_qa_piston).
-		&"brute/piston_range_max": 0.0,
+		# The brute walks in and winds up its circle: its «Наскок» off (task 60.9: 3-6 m, its strip red as
+		# every zone - test_qa_red5; no piston of the brute's since).
+		&"brute/leap_from": 99.0,
 	})
 	no_hit_stop()
 	await stage()

@@ -496,7 +496,8 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 					if captions[i].begins_with("ЛОМ"):
 						said = captions[i].get_slice("|", 0)
 				var factor_text := "1,25" if factor < 1.4 else "1,5"
-				check_eq(said, "ЛОМ ×%s: +%d" % [factor_text, wanted], "§8c.12 (3ab9ddb) the caption of the clearing")
+				# Task 62.3 (cd8864f8): «ЛОМ ×1,5 ЗА ПСИХОЗ: +N» (the rule §8в.12 still says «ЛОМ ×2: +20» - R-104).
+				check_eq(said, "ЛОМ ×%s ЗА ПСИХОЗ: +%d" % [factor_text, wanted], "§8c.12 (3ab9ddb; 62.3) the caption of the clearing")
 				if type == &"fight":
 					fights += 1
 				if type == &"skirmish":

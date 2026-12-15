@@ -20,7 +20,7 @@ const RULES_22: Dictionary[StringName, float] = {
 const RULES_50: Dictionary[StringName, float] = {
 	&"overclock/damage": 1.5, &"overclock/area": 1.25, &"overclock/duration": 1.5, &"overclock/passive": 1.5,
 	&"aug/overclock_t1": 0.2, &"aug/overclock_t2": 0.35, &"aug/overclock_risk": 0.15,
-	&"psychosis/overclock_shot": 10.0, &"psychosis/floor_max": 50.0, &"psychosis/break_silent": 1.0,
+	&"psychosis/overclock_shot": 10.0, &"psychosis/floor_max": 60.0, &"psychosis/break_silent": 1.0,
 	&"scrap/psychosis_40": 1.25, &"scrap/psychosis_70": 1.5, &"drum/q_misfire_cost": 0.5,
 }
 ## §8яу.1, 7, 14-15: the knobs the rules take out - none of them in the running game.

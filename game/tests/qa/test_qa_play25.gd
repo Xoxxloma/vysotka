@@ -25,9 +25,10 @@ const LOOP := {
 	&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0, &"fused/damage": 0.0,
 }
 ## The author's words (tasks/25_bugs.md, rules 8ya-d.3: the scriptwriter's keys in strings.csv).
-const AT_FLOOR := "Психоз на дне"
+## §8яч.1 (task 62.3): the floor is «кобальт» to the player.
+const AT_FLOOR := "Психоз на уровне кобальта"
 const NO_AMPOULES := "Ампул нет"
-const REST := "Отдых: психоз до дна"
+const REST := "Отдых: психоз до уровня кобальта"
 const MISFIRE := "ОСЕЧКА"
 ## Rules 8ya-d.1: the families by the chambers' names.
 const TEAL_NAMES: Array[String] = ["Импульс", "Стриж", "Помеха", "Сцепка"]
