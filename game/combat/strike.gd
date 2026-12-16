@@ -183,6 +183,14 @@ static func is_on() -> bool:
 	return Tuning.f(GRAB_KEY, Grab.TUNING[GRAB_KEY]) < 0.5 or Guards.loop_on()
 
 
+## The strong strike's push now, m/s: in the loop the solo blow's (`strike/solo_knockback`,
+## §8ящ.3), outside it `strike/knockback` - what «Тяжёлая рука» and «Наскок» push «как у
+## сильного удара» (task 66).
+static func push() -> float:
+	var key := &"strike/solo_knockback" if Guards.loop_on() else &"strike/knockback"
+	return Tuning.f(key, TUNING[key])
+
+
 ## A hint of the controls as the button is now: «захват / бросок» or «сильный
 ## удар» (§8д.20; in the loop its own key, HINT_LOOP_WORDS - §8ящ: no shot on it).
 static func controls(text: String) -> String:

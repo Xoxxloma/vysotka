@@ -22,7 +22,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"tumbler", "title": "Неваляшка", "style": &"heavy", "times": 1,
 		"text": "стоит на месте 0,5 с — его не толкнуть, входящий урон −20%, урон кулака +15%"},
 	{"id": &"heavy_hand", "title": "Тяжёлая рука", "style": &"heavy", "times": 1, "rung": true,
-		"text": "третий удар серии — двойной урон и отброс 16 м/с, как у сильного удара"},
+		"text": "третий удар серии — двойной урон и отброс 17 м/с, как у сильного удара"},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows, seconds, metres - none, or WHOLE).
@@ -95,9 +95,10 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"fists/heavy_hand_push", Tuning.Op.SET, _strike_push())
 
 
-## The strong strike's push, m/s (the rung's «как у сильного удара»).
+## The strong strike's push, m/s (the rung's «как у сильного удара»; task 66: the loop's
+## solo blow's 17, Strike.push).
 static func _strike_push() -> float:
-	return Tuning.f(&"strike/knockback", Strike.TUNING[&"strike/knockback"])
+	return Strike.push()
 
 
 ## What a card does to the run as it is taken (Styles.take, step 2).

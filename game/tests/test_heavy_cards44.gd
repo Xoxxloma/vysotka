@@ -8,7 +8,7 @@
 ##   «Ответка»: a hit on him - the next 4 swings (landed or not) +its share; a new hit 4 again; his own not;
 ##   «Неваляшка»: still 0.5 s - no push moves him or breaks his windup (the heavy tags do),
 ##     the damage he takes and the fists' by the card; moving - as before;
-##   «Тяжёлая рука»: the third punch ×2 and 16 m/s, its tag the fists' (the dash's push its own);
+##   «Тяжёлая рука»: the third punch ×2 and 17 m/s (task 66: the loop's strike, §8ящ.3), its tag the fists' (the dash's push its own);
 ##   «Разгон» (both steps): the third punch's recovery −55 % in the game, never under 0.05 s;
 ##   «Старьёвщик»: the run's scrap +20 % in the game, its fractions carried on;
 ##   «Заявка»: two places of the leading style in the next two choices.
@@ -25,7 +25,7 @@ const LINES: Dictionary[StringName, Array] = {
 	&"hammer": ["сильный удар бьёт и всех в 3 м вокруг: 25% его урона, без отброса", "сильный удар бьёт и всех в 3 м вокруг: 17% его урона, без отброса"],
 	&"payback": ["после удара по герою следующие 4 удара кулаком +100%", "после удара по герою следующие 4 удара кулаком +67%"],
 	&"tumbler": ["стоит на месте 0,5 с — его не толкнуть, входящий урон −20%, урон кулака +15%", "стоит на месте 0,5 с — его не толкнуть, входящий урон −13%, урон кулака +10%"],
-	&"heavy_hand": ["третий удар серии — двойной урон и отброс 16 м/с, как у сильного удара", "третий удар серии — двойной урон и отброс 16 м/с, как у сильного удара"],
+	&"heavy_hand": ["третий удар серии — двойной урон и отброс 17 м/с, как у сильного удара", "третий удар серии — двойной урон и отброс 17 м/с, как у сильного удара"],
 	&"scavenger": ["лом за комнату +20%", "лом за комнату +13%"],
 	&"request": ["следующие 2 выбора — по 2 карты ведущего стиля", "следующие 2 выбора — по 2 карты ведущего стиля"],
 }
@@ -221,7 +221,7 @@ func test_heavy_hand_the_third_punch() -> bool:
 	if hits.size() == 3:
 		check_near(hits[0].amount, 10.0, "the first as ever", 0.01)
 		check_near(hits[2].amount, 30.0, "§8яс.11 the third ×2 (15 -> 30)", 0.01)
-		check_near(hits[2].knockback, 16.0, "pushed 16 m/s, as the strong strike", 0.01)
+		check_near(hits[2].knockback, 17.0, "task 66: pushed 17 m/s, as the loop's strong strike (§8ящ.3)", 0.01)
 		check_eq(hits[2].tag, Fists.FINISHER_TAG, "its tag the fists' (armour: one blow)")
 	check_near(_fists.tune(&"fists/finisher_knockback"), 12.0, "the strike out of a dash keeps its own push")
 	return true

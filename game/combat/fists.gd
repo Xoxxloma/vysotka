@@ -335,7 +335,7 @@ func _resolve_dash_strike() -> void:
 		Events.player_dash_struck.emit(0)
 		return
 	var damage := tune(&"player/dash_strike_damage") * tune(&"fists/damage_scale")
-	var push := Tuning.f(&"strike/knockback", Strike.TUNING[&"strike/knockback"]) if Tuning.f(&"style/dash_ram", 0.0) > 0.5 else tune(&"fists/finisher_knockback")
+	var push := Strike.push() if Tuning.f(&"style/dash_ram", 0.0) > 0.5 else tune(&"fists/finisher_knockback")
 	var landed := _strike(_dash_strike_direction, damage, push, DASH_STRIKE_TAG, tune(&"fists/arc_deg"))
 	swing_resolved.emit(landed.x, landed.y)
 	Events.player_dash_struck.emit(landed.x)

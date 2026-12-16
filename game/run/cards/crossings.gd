@@ -9,7 +9,7 @@ extends RefCounted
 
 const ROWS: Array[Dictionary] = [
 	{"id": &"dash_ram", "title": "Наскок", "style": &"", "times": 1, "pair": [&"heavy", &"agile"],
-		"text": "удар из рывка отбрасывает, как сильный удар: 16 м/с, во врагов и в опасности"},
+		"text": "удар из рывка отбрасывает, как сильный удар: 17 м/с, во врагов и в опасности"},
 	{"id": &"armored", "title": "Вездеход", "style": &"", "times": 1, "pair": [&"heavy", &"agile"],
 		"text": "+1 заряд рывка и +25 к максимуму здоровья"},
 	{"id": &"spark", "title": "Искра", "style": &"", "times": 1, "pair": [&"agile", &"shooter"],
@@ -51,7 +51,10 @@ const POWERED: Dictionary[StringName, int] = {}
 
 
 ## The card's line by its knobs ("": the row's text - StyleCards.line).
-static func line(_id: StringName) -> String:
+static func line(id: StringName) -> String:
+	if id == &"dash_ram":
+		# Task 66: the strong strike's push as it is (the loop's solo blow 17, Strike.push).
+		return "удар из рывка отбрасывает, как сильный удар: %d м/с, во врагов и в опасности" % roundi(Strike.push())
 	return ""
 
 
