@@ -80,39 +80,52 @@ func test_the_circle_behind_it_lands_0_65_s_after_its_windup_began() -> bool:
 	return true
 
 
-## Task 68.6, the variants for the author (`brute/circle_clip`, BruteLook): 0 - the
-## code's poses as before, no clip; 1-3 - its clip through the windup to the blow
-## (brute_circle_clip.gd's BLOW at the blow), its pause after it, then his movement.
-func test_the_circle_clip_knob_picks_the_look_of_the_circle() -> bool:
-	check_near(Tuning.default_of(&"brute/circle_clip"), 0.0, "till the author chooses: the code's poses")
+## Task 68.6, the author's choice «об пол» (rules «Громила задания 60.9», p. 2): the
+## circle is its own clip - arms up through the windup, fists and piston into the
+## floor at the blow (brute_circle_clip.gd's BLOW), its pause after it, then his own
+## look again; dust rings out at the blow. The clip is made with the body, before
+## any circle; no knob picks it (the other variants are gone).
+func test_the_circle_plays_its_floor_slam_clip_made_beforehand() -> bool:
+	check(not Tuning.keys().has(&"brute/circle_clip"), "no knob for the circle's look: the author chose «об пол»")
 	var mix := preload("res://art/brute_circle_clip.gd")
-	for variant in [0, 1, 2, 3]:
-		_begin(Vector3(0.0, 0.0, 2.0))
-		Tuning.add_modifier(SOURCE, &"brute/circle_clip", Tuning.Op.SET, float(variant))
-		var brute := _brute()
-		var look := brute.get_node_or_null(^"Visual/Look") as BruteLook
-		check(look != null and look.has_model(), "control: the brute's look with its model")
-		await _until(func() -> bool: return brute.state == Brute.State.TELEGRAPH, 1.0)
-		await physics_frames(2)
-		if variant == 0:
-			check_eq(look.current_action(), "", "0: no clip in the windup")
-			check_eq(look.mode, BruteLook.Mode.SLAM_WINDUP, "0: the code's crouch")
-		else:
-			var clip := "%s/%s" % [BruteLook.GRAB_LIBRARY, BruteLook.CIRCLE_CLIP % variant]
-			check_eq(look.current_action(), clip, "%d: the windup plays its clip" % variant)
-			check_eq(look.mode, BruteLook.Mode.CIRCLE, "%d: no code pose over it" % variant)
-			check(look.animation_player.current_animation_position < mix.BLOW, "%d: before the blow in the windup" % variant)
-		await _until(func() -> bool: return brute.state != Brute.State.TELEGRAPH, 2.0)
-		await physics_frames(3)
-		if variant != 0:
-			check_eq(brute.state, Brute.State.RECOVERY, "control: its pause")
-			check(look.animation_player.current_animation_position >= mix.BLOW, "%d: past the blow in its pause: %.2f" % [variant, look.animation_player.current_animation_position])
-			await _until(func() -> bool: return brute.state != Brute.State.RECOVERY, 2.0)
-			await physics_frames(2)
-			check_eq(look.current_action(), "", "%d: after its pause the clip is over" % variant)
-			check(look.mode != BruteLook.Mode.CIRCLE, "%d: and the look's own again" % variant)
-		_player.queue_free()
-		brute.queue_free()
-		_arena.queue_free()
-		await physics_frames(2)
+	check(ResourceLoader.exists(mix.SOURCE), "its clip lies with the brute's own Mixamo clips")
+	check(mix.SOURCE.begins_with("res://art/characters/brute/"), "in the brute's folder: %s" % mix.SOURCE)
+	_begin(Vector3(0.0, 0.0, 2.0))
+	var brute := _brute()
+	# Its look as the body enters the room, before a single physics frame.
+	var look := brute.get_node_or_null(^"Visual/Look") as BruteLook
+	check(look != null and look.has_model(), "control: the brute's look with its model")
+	check(brute.state != Brute.State.TELEGRAPH, "control: no circle yet")
+	var clip := "%s/%s" % [BruteLook.GRAB_LIBRARY, BruteLook.CIRCLE_CLIP]
+	check_eq(look.circle_clip, clip, "the circle's clip is made with the body")
+	check(look.animation_player.has_animation(clip), "and on its player before the first circle")
+	var dust := _dust(brute)
+	await _until(func() -> bool: return brute.state == Brute.State.TELEGRAPH, 1.0)
+	await physics_frames(2)
+	check_eq(brute.state, Brute.State.TELEGRAPH, "control: the hero at its back - its circle")
+	check_eq(look.current_action(), clip, "the windup plays its clip")
+	check_eq(look.mode, BruteLook.Mode.CIRCLE, "no code pose over it")
+	check(look.animation_player.current_animation_position < mix.BLOW, "before the blow in the windup")
+	check(_dust(brute).all(func(id: int) -> bool: return dust.has(id)), "no dust before the blow")
+	await _until(func() -> bool: return brute.state != Brute.State.TELEGRAPH, 2.0)
+	await physics_frames(3)
+	check_eq(brute.state, Brute.State.RECOVERY, "control: its pause")
+	check_eq(look.current_action(), clip, "its pause plays the rest of the clip")
+	check(look.animation_player.current_animation_position >= mix.BLOW, "past the blow in its pause: %.2f" % look.animation_player.current_animation_position)
+	check(_dust(brute).any(func(id: int) -> bool: return not dust.has(id)), "the blow throws dust round")
+	await _until(func() -> bool: return brute.state != Brute.State.RECOVERY, 2.0)
+	await physics_frames(2)
+	check_eq(look.current_action(), "", "after its pause the clip is over")
+	check(look.mode != BruteLook.Mode.CIRCLE, "and the look's own again")
 	return true
+
+
+## ChamberFx.dust_ring's holders beside the brute (its puffs «Dust»; a second holder
+## at once is renamed by the tree), by their ids: one of an earlier circle may go
+## while this one waits.
+func _dust(brute: Brute) -> Array[int]:
+	var out: Array[int] = []
+	for child in brute.get_parent().get_children():
+		if child.get_node_or_null(^"Dust") is CPUParticles3D:
+			out.append(child.get_instance_id())
+	return out

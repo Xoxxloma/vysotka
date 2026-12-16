@@ -165,29 +165,38 @@ func test_held_and_thrown_creep() -> bool:
 	return true
 
 
-func test_the_brute_crouches_and_slams_without_elbow_strike() -> bool:
+## Task 68.6 (the author chose «об пол»; rules «Громила задания 60.9», p. 2): the
+## circle is its clip, not the code's crouch - arms up through the windup, fists and
+## piston into the floor at the blow (brute_circle_clip.gd's BLOW), up again in the
+## pause, its model unbent all along; Elbow_Strike is never played.
+func test_the_brute_slams_the_floor_on_its_clip_without_elbow_strike() -> bool:
 	_slam_close()
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, -2.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var look := _look(brute) as BruteLook
 	check(look != null, "the brute's look is a BruteLook")
+	if look == null or not look.has_model():
+		check(not ArtModel.models_on(), "control: his model there with the art on")
+		return true
+	var mix := preload("res://art/brute_circle_clip.gd")
 	var clips: Dictionary[String, bool] = {}
 	check(await _wait(func() -> bool: return brute.state == Brute.State.TELEGRAPH, 30), "the circle is wound up")
-	await seconds(0.6)
+	await seconds(0.4)
 	clips[look.current_animation()] = true
-	check(look.pose.x < 0.92 and look.pose.y > 0.08, "it crouches and leans in: %s" % look.pose)
-	check(look.model.scale.y < look.model.scale.x * 0.95, "the model is squashed")
+	check_eq(look.current_action(), look.circle_clip, "the windup plays the circle's clip")
+	check(look.animation_player.current_animation_position < mix.BLOW, "before its blow")
+	check(look.pose.distance_to(BruteLook.NEUTRAL) < 0.05, "no code crouch over it: %s" % str(look.pose))
 	check(await _wait(func() -> bool: return brute.state == Brute.State.RECOVERY, 30), "the slam")
 	await physics_frames(3)
 	clips[look.current_animation()] = true
-	check(look.pose.x > 1.0, "it rises sharply: %s" % look.pose)
-	await seconds(0.1)
-	check(look.pose.y > 0.25, "then slams the body down: %s" % look.pose)
-	await seconds(0.7)
+	check_eq(look.current_action(), look.circle_clip, "the pause plays the rest of it")
+	check(look.animation_player.current_animation_position >= mix.BLOW, "past its blow: %.2f" % look.animation_player.current_animation_position)
+	check(look.pose.distance_to(BruteLook.NEUTRAL) < 0.05, "its model unbent: %s" % str(look.pose))
+	await seconds(1.0)
 	clips[look.current_animation()] = true
-	check_near(look.pose.y, 0.0, "and is up again", 0.05)
-	check(not clips.has("Elbow_Strike"), "Elbow_Strike is never played: %s" % clips.keys())
+	check(look.current_action() != look.circle_clip, "and is up again")
+	check(not clips.has("Elbow_Strike"), "Elbow_Strike is never played: %s" % str(clips.keys()))
 	return true
 
 

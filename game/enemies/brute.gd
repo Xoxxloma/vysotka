@@ -76,10 +76,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## Task 68.6 (the author: «удар вокруг … чуть-чуть ускорить»): the circle's
 	## windup 0.65 s (was 0.8), above the 0.5 s floor of blows by area (§7а.2).
 	&"brute/telegraph": 0.65,
-	## Task 68.6: the circle's clip while the author chooses (BruteLook,
-	## art/brute_circle_clip.gd): 0 the code's poses (as before), 1 «Волчок»,
-	## 2 «Об пол», 3 «Размах».
-	&"brute/circle_clip": 0.0,
 	&"brute/slam_radius": 3.2,
 	&"brute/damage": 25.0,
 	&"brute/recovery": 0.8,
