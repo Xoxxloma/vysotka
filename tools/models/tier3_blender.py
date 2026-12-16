@@ -32,8 +32,9 @@ skin='8D817B'
 red='DC3030'
 # Art bible 1-2: an enemy's red is its eyes and iron. Eyes glow by their own material.
 eye='FF2A1C'
-lamp='DFEEFF'
-glass='364154'
+# Art bible 2.7: the old power's cold white is neutral, no blue tint (was DFEEFF, 364154).
+lamp='F1F3F5'
+glass='3D4044'
 badge='C6A252'
 
 def linear(h):
@@ -412,3 +413,212 @@ def save_scene(out,filename):
         scene.render.filepath=str(out/(name+'.png'))
         bpy.ops.render.render(write_still=True)
     return render
+
+
+# Mouths. A Jaw bone under Head; the lower face follows it, and a dark slab laid
+# just in front of the lips stretches open between them. Centimetres, world, rest.
+def smoothstep(a,b,x):
+    t=max(0.,min(1.,(x-a)/(b-a)))
+    return t*t*(3-2*t)
+
+def jaw(hinge,chin):
+    add('Jaw',hinge,chin,'Head')
+
+def mouth(obj,split,half,hinge_y,droop=0.,slab=.14,samples=11,inset=-.06,tear=3.):
+    """split: lip line height at the centre; half: half width of the mouth; the
+    corners sit droop lower. Lower face in front of hinge_y goes to Jaw."""
+    from mathutils.bvhtree import BVHTree
+    me=obj.data
+    head=obj.vertex_groups['mixamorig:Head'].index
+    jawg=obj.vertex_groups.get('mixamorig:Jaw') or obj.vertex_groups.new(name='mixamorig:Jaw')
+    ids=[v.index for v in me.vertices if any(g.group==head and g.weight>.5 for g in v.groups)]
+    own=set(ids)
+    parent={i:i for i in ids}
+    def root(i):
+        while parent[i]!=i:
+            parent[i]=parent[parent[i]]
+            i=parent[i]
+        return i
+    for f in me.polygons:
+        vs=[v for v in f.vertices if v in own]
+        for a,b in zip(vs,vs[1:]):
+            parent[root(a)]=root(b)
+    islands={}
+    for i in ids:
+        islands.setdefault(root(i),[]).append(i)
+    pos={i:me.vertices[i].co*100 for i in ids}
+    def line(x):
+        return split-droop*min(1,(abs(x)/half))**2
+    def front(p):
+        return smoothstep(hinge_y-1,hinge_y-4,p.y)
+    def lower(p):
+        # Open only across the mouth, as a lens; further down the chin follows fully.
+        d=line(p.x)-p.z
+        m=max(0,1-(abs(p.x)/half)**2)
+        return front(p)*(m+(1-m)*smoothstep(0,2.4,d))
+    weight={}
+    for group in islands.values():
+        zs=[pos[i].z for i in group]
+        c=sum((pos[i] for i in group),V())/len(group)
+        below=[pos[i].z<line(pos[i].x) for i in group]
+        if max(zs)-min(zs)<tear:
+            # A small feature (a lip, a lip cable, a tooth) goes whole, by its centre.
+            if c.z<line(c.x):
+                for i in group: weight[i]=lower(pos[i])
+        else:
+            # The face (or a dark panel across the line, which stretches): what
+            # lies below the lip line follows the jaw.
+            for i,b in zip(group,below):
+                if b: weight[i]=lower(pos[i])
+    for i,w in weight.items():
+        if w<.002: continue
+        jawg.add([i],w,'REPLACE')
+        obj.vertex_groups[head].add([i],1-w,'REPLACE')
+    print('Jaw weights',len([w for w in weight.values() if w>=.002]),'vertices')
+    if not slab: return
+    tree=BVHTree.FromPolygons([v.co*100 for v in me.vertices],[list(f.vertices) for f in me.polygons])
+    part=Part('_mouth')
+    rows=[]
+    for k in range(samples):
+        x=half*(2*k/(samples-1)-1)
+        z=line(x)
+        hit=tree.ray_cast(V((x,-200,z)),V((0,1,0)),400)[0]
+        if hit is None: continue
+        h=slab*sqrt(max(0,1-(x/half)**2))+.03
+        # Just in front of what the lip line meets (skin or lip), hidden by the lips.
+        y=hit.y+inset
+        frame('Head',part=part)
+        top=[part.vertex((x,y,z+h/2)),part.vertex((x,y+.25,z+h/2))]
+        frame('Jaw',part=part)
+        low=[part.vertex((x,y,z-h/2)),part.vertex((x,y+.25,z-h/2))]
+        rows.append((top[0],low[0],low[1],top[1],max(0,1-(x/half)**2)))
+    for a,b in zip(rows,rows[1:]):
+        for j in range(4):
+            part.face((a[j],a[(j+1)%4],b[(j+1)%4],b[j]),ink)
+    part.face(rows[0][:4],ink)
+    part.face(rows[-1][3::-1],ink)
+    slab_obj=part.build(obj.name+'_mouth')
+    groups=slab_obj.vertex_groups
+    for r in rows:
+        # Pinched corners: the slab opens as a lens, not a box.
+        groups['mixamorig:Jaw'].add([r[1],r[2]],r[4],'REPLACE')
+        groups.get('mixamorig:Head').add([r[1],r[2]],1-r[4],'ADD')
+    bpy.ops.object.select_all(action='DESELECT')
+    slab_obj.select_set(True)
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active=obj
+    bpy.ops.object.join()
+    bpy.ops.object.select_all(action='DESELECT')
+
+def key_bone(rig,name,R,f,parent=I):
+    """R and parent are rotations in the armature's rest axes."""
+    pb=rig.pose.bones['mixamorig:'+name]
+    pb.rotation_mode='QUATERNION'
+    rest=pb.bone.matrix_local.to_3x3()
+    q=(rest.transposed()@parent.transposed()@R@rest).to_quaternion()
+    if q.w<0: q.negate()
+    pb.rotation_quaternion=q
+    pb.keyframe_insert('rotation_quaternion',frame=f)
+
+def talk(t):
+    """Syllables over two seconds, 0..1, shut at both ends."""
+    syllables=[(.13,.7),(.33,1),(.53,.5),(.78,.9),(1.16,.6),(1.37,1),(1.58,.75),(1.79,.45)]
+    return min(1,sum(a*max(0,1-((t-c)/.1)**2)**2 for c,a in syllables))
+
+def shout(t):
+    """A one-point-two-second scream: snaps open, trembles, shuts."""
+    o=smoothstep(0,.12,t)-smoothstep(.78,1.15,t)
+    return o*(1+.06*sin(tau*t*13))
+
+def new_clip(rig,name):
+    rig.animation_data_create()
+    act=bpy.data.actions.new(name)
+    rig.animation_data.action=act
+    return act
+
+def mouth_clips(rig,prefix,talk_deg,shout_deg,fps,extra=None,names=None):
+    """<prefix>_Talk (2 s) and <prefix>_Shout (1.2 s) on the jaw only; extra(f,kind,v)
+    keys more bones. Returns the actions."""
+    acts=[]
+    for kind,length,curve,deg in [('Talk',2.,talk,talk_deg),('Shout',1.2,shout,shout_deg)]:
+        act=new_clip(rig,(names or {}).get(kind,prefix+'_'+kind))
+        frames=int(round(length*fps))
+        for f in range(frames+1):
+            v=curve(f/fps)
+            key_bone(rig,'Jaw',rot(deg*v),f)
+            if extra: extra(f,kind,v)
+        acts.append(act)
+    return acts
+
+def stash(rig,clips):
+    """Each (track name, action) as its own NLA track: the exporter's NLA_TRACKS
+    mode writes one animation per track name (merged across rigs)."""
+    rig.animation_data_create()
+    for name,act in clips:
+        track=rig.animation_data.nla_tracks.new()
+        track.name=name
+        track.strips.new(name,int(act.frame_range[0]),act)
+    rig.animation_data.action=None
+
+def play(rig,act):
+    """For the review renders: one clip, the tracks muted, unkeyed bones at rest."""
+    for track in rig.animation_data.nla_tracks:
+        track.mute=True
+    for pb in rig.pose.bones:
+        pb.rotation_quaternion=(1,0,0,0)
+        pb.rotation_euler=(0,0,0)
+        pb.location=(0,0,0)
+        pb.scale=(1,1,1)
+    rig.animation_data.action=act
+
+def concat(acts,name):
+    """The clips one after another in a single review action (not exported)."""
+    out=bpy.data.actions.new(name)
+    offset=0
+    for act in acts:
+        a,b=act.frame_range
+        for fc in act.fcurves:
+            dst=out.fcurves.find(fc.data_path,index=fc.array_index) or \
+                out.fcurves.new(fc.data_path,index=fc.array_index,action_group=fc.group.name if fc.group else '')
+            for kp in fc.keyframe_points:
+                dst.keyframe_points.insert(kp.co.x-a+offset,kp.co.y)
+        offset+=b-a+1
+    return out
+
+def export_clips(path,objects):
+    bpy.ops.object.select_all(action='DESELECT')
+    for ob in objects:
+        ob.select_set(True)
+    for ob in objects:
+        if ob.animation_data:
+            for track in ob.animation_data.nla_tracks: track.mute=False
+            ob.animation_data.action=None
+    bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,
+                              export_animation_mode='NLA_TRACKS',export_frame_range=False,
+                              export_yup=True,export_skins=True,export_rest_position_armature=True,
+                              # A clip keeps only the bones it moves: the talk is the jaw alone, to
+                              # play over any other clip.
+                              export_optimize_animation_keep_anim_armature=False)
+
+def movie(path,rig,acts,width=560,height=560,samples=4):
+    """The clips in turn, one mp4, from the camera as it stands. rig and acts may
+    be lists (one list of clips per rig): they play side by side."""
+    rigs,lists=(rig,acts) if isinstance(rig,list) else ([rig],[acts])
+    reviews=[]
+    for r,clips in zip(rigs,lists):
+        review=concat(clips,'review_'+r.name)
+        play(r,review)
+        reviews.append(review)
+    scene.frame_start,scene.frame_end=map(int,reviews[0].frame_range)
+    scene.render.resolution_x=width
+    scene.render.resolution_y=height
+    scene.cycles.samples=samples
+    scene.render.image_settings.file_format='FFMPEG'
+    scene.render.ffmpeg.format='MPEG4'
+    scene.render.ffmpeg.codec='H264'
+    scene.render.ffmpeg.constant_rate_factor='HIGH'
+    scene.render.filepath=str(path)
+    bpy.ops.render.render(animation=True)
+    scene.render.image_settings.file_format='PNG'
+    for review in reviews:
+        bpy.data.actions.remove(review)
