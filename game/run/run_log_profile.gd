@@ -29,6 +29,9 @@ const COLS: Dictionary = {
 	"blow": ["t", "tag", "damage", "overkill", "role"],
 	# §8яш.1 (task 64.10): a wall's blow and one flown into another (both bodies).
 	"slam": ["t", "tag", "damage", "role", "by_hero"],
+	# Task 66.10а (the wheel's probe, `drum/wheel`): a click of the wheel - by Q (1) or by
+	# itself (0), the chamber that stood, how long, F's shots on it.
+	"click": ["t", "q", "module", "stood", "shots"],
 }
 ## §8яш.1: the room's slams by the blow's tag - [count, damage]: a wall, the flier
 ## into another enemy, the one it flew into.
@@ -249,6 +252,8 @@ func _bind() -> void:
 		_loop = PsychosisLoop.of(l.get_tree())
 		if _loop != null:
 			_loop.breakdown_started.connect(func() -> void: _row("breakdown", [l._clock]))
+	if is_instance_valid(l._drum) and not l._drum.wheel_clicked.is_connected(_on_wheel_clicked):
+		l._drum.wheel_clicked.connect(_on_wheel_clicked)
 	var health := l._health
 	if health != null and not health.dodged.is_connected(_on_dodged):
 		health.dodged.connect(_on_dodged)
@@ -590,6 +595,18 @@ func _crowd(at: Vector3, aim: Vector3) -> Array:
 		for index in [0, 1, 3]:
 			each[index] = RunLog._round(each[index])
 	return near
+
+
+## Task 66.10а: a click of the wheel - its row; the room's "wheel" [clicks, of them by Q]
+## (no key in a room with none). A settling off a passive chamber is no click.
+func _on_wheel_clicked(click: Dictionary) -> void:
+	if click.get("settled", false):
+		return
+	var by_q := bool(click.get("q", false))
+	var counts: Array = _room.get_or_add("wheel", [0, 0])
+	counts[0] = int(counts[0]) + 1
+	counts[1] = int(counts[1]) + int(by_q)
+	_row("click", [l._clock, int(by_q), _code(String(click.get("module", ""))), float(click.get("stood", 0.0)), int(click.get("shots", 0))])
 
 
 ## R7: a shot pressed in the recharge with enemies about.

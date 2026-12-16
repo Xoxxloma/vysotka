@@ -78,6 +78,7 @@ const OVERCLOCK := preload("res://ui/overclock_look.gd")
 ## radius DIAL_UNIT) the row's top under the centre, a slot's side, the gap, the
 ## plan's line under the row (its baseline, its letters).
 const TROPHY := preload("res://ui/trophy_slots.gd")
+const WHEEL_RING := preload("res://ui/wheel_ring.gd")  # Task 66.10а: the wheel's «до щелчка».
 const DIAL_UNIT := 82.1
 const SLOT_TOP := 4.5
 const SLOT_SIDE := 15.0
@@ -261,6 +262,8 @@ func _process(delta: float) -> void:
 ## The controller whose drum is shown.
 func bind(controller: DrumController) -> void:
 	_controller = controller
+	if controller != null and not controller.wheel_clicked.is_connected(_on_wheel_clicked):
+		controller.wheel_clicked.connect(_on_wheel_clicked)
 	if is_node_ready():
 		refresh()
 
@@ -717,6 +720,7 @@ func _draw() -> void:
 		var line := width * (1.6 if is_flashing() else 1.0)
 		# From twelve o'clock, clockwise.
 		draw_arc(_center, ring_radius, -PI / 2.0, -PI / 2.0 + TAU * fill, 64, color, line, true)
+	WHEEL_RING.draw_for(self, _controller, _center, _radius)
 
 
 ## §8як.8: what a chamber is drawn as in the dial: &"active", &"passive" or
@@ -951,6 +955,8 @@ func _turn_to_top(fired: int) -> void:
 	_last_fired = fired
 	var count := _shown_count()
 	var top := _top_now()
+	if top == _turner.top() and _controller.wheel_holds():
+		return  # Task 66.10а: the wheel's hammer stays after a shot - no turn.
 	if top == _turner.top():
 		_turner.follow(top, count, DrumTurn.TURN_SEC * count, 1)
 	else:
@@ -966,6 +972,10 @@ func _on_drum_spun() -> void:
 		_glow_at_land = true
 		return
 	_turner.follow(_top_now(), _shown_count(), DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
+
+
+func _on_wheel_clicked(click: Dictionary) -> void:  # Task 66.10а: the circle to the wheel's new chamber.
+	_turn_to_top(int(click.get("to", -1)))
 
 
 ## Section 10.5: the chamber that went off flashes for half a second.

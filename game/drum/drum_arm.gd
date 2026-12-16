@@ -100,6 +100,8 @@ func _ready() -> void:
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_spun.connect(_on_drum_spun)
 	Events.drum_changed.connect(_refresh)
+	if is_instance_valid(_controller):
+		_controller.wheel_clicked.connect(_on_wheel_clicked)
 	_refresh()
 
 
@@ -245,7 +247,20 @@ func _on_drum_fired(result: Dictionary) -> void:
 	if result.get("via", &"") == DrumController.VIA_Q:
 		# Task 64.3: Q's - its spin (drum_spun, next) lands on it.
 		return
+	_turn_to_top()
+
+
+## Task 66.10а: the wheel clicked on - the drum turns to its new chamber.
+func _on_wheel_clicked(_click: Dictionary) -> void:
+	if is_instance_valid(_controller) and _count > 0:
+		_turn_to_top()
+
+
+func _turn_to_top() -> void:
 	var top := _top_now()
+	if top == _turner.top() and _controller.wheel_holds():
+		# Task 66.10а: the wheel's hammer stays after a shot - no turn.
+		return
 	if top == _turner.top():
 		# Fired at random into the same chamber again: still one full turn of the drum.
 		_turner.follow(top, _count, DrumTurn.TURN_SEC * _count, 1)

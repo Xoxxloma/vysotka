@@ -209,6 +209,36 @@ func test_the_strike_row_has_its_blows() -> bool:
 	return true
 
 
+## Task 66.10а (§8яу.54): a click of the wheel - its row in `click` (by Q or by itself, the
+## chamber that stood, how long, F's shots on it); the room's `wheel` [clicks, by Q]; a
+## settling off a passive chamber no click; a room with none has no `wheel`.
+func test_the_wheel_s_clicks_are_written() -> bool:
+	_begin()
+	await physics_frames(2)
+	var drum: DrumController = _log._drum
+	drum.wheel_clicked.emit({"from": 0, "to": 2, "module": &"wave", "stood": 14.5, "shots": 2, "q": false})
+	drum.wheel_clicked.emit({"from": 1, "to": 2, "settled": true})
+	drum.wheel_clicked.emit({"from": 2, "to": 0, "module": &"chain", "stood": 3.25, "shots": 0, "q": true})
+	_director.enter(2)
+	await physics_frames(2)
+	_director.enter(3)
+	await physics_frames(1)
+	var rooms: Array = _log.snapshot()["rooms"]
+	check_eq(rooms[0].get("wheel", []), [2, 1], "§8яу.54 the room's clicks: 2, of them 1 by Q")
+	check(rooms.size() > 1 and not rooms[1].has("wheel"), "a room with no click: no key")
+	var lines := _lines()
+	check(lines.size() >= 2 and lines[0]["cols"].has("click"), "the head names the stream")
+	if lines.size() < 2:
+		return true
+	var codes: Array = lines[1]["codes"]
+	var rows: Array = lines[1]["rows"].get("click", [])
+	check_eq(rows.size(), 2, "§8яу.54 a row a click, the settling none")
+	if rows.size() == 2:
+		check_eq([int(rows[0][1]), codes[int(rows[0][2])], float(rows[0][3]), int(rows[0][4])], [0, "wave", 14.5, 2], "by itself: the wave stood 14.5 s, 2 shots")
+		check_eq([int(rows[1][1]), codes[int(rows[1][2])], int(rows[1][4])], [1, "chain", 0], "by Q: «chain», no shot")
+	return true
+
+
 ## Task 63.4 (the critic): an attempt carries the attacker's way to the hero.
 func test_an_attempt_carries_its_distance() -> bool:
 	_begin()

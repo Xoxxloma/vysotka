@@ -30,6 +30,9 @@
 ## chamber drawn at random. An overclocked chamber's shot adds
 ## `psychosis/overclock_shot` (§8яу.4; a passive one never overclocked, §8яу.4а). In a breakdown the drum is silent
 ## (§8яу.9, is_silenced). No live enemies: F is denied, the drum untouched.
+## The wheel's probe (task 66.10а, `drum/wheel` 1; drum/drum_wheel.gd): the drum clicks
+## on by itself, F fires the current chamber with the hammer staying, Q nothing or the
+## click now (wheel_holds, wheel_q, wheel_clicked).
 class_name DrumController
 extends Node
 
@@ -47,11 +50,17 @@ signal skip_locked(seconds: float)
 signal started
 ## Rules §8в.5, task 11 (§13.8 «зарядка»): the fists cut `seconds` off the loop's cooldown.
 signal charged(seconds: float)
+## Task 66.10а (the wheel's probe, `drum/wheel`): the hammer clicked on - DrumWheel.click's
+## {from, to, module, stood, shots, q}; `settled` true when it only left a chamber the
+## wheel never stops on (no click: no sound, no record).
+signal wheel_clicked(click: Dictionary)
 
 ## The group of the drum's controller: game-developer's Strike finds it there.
 const GROUP := &"drum_controller"
 ## Rules §8яу.2-3 (task 50): the overclock's numbers (drum/overclock.gd).
 const OVERCLOCK := preload("res://drum/overclock.gd")
+## Task 66.10а: the wheel's probe (drum/drum_wheel.gd).
+const WHEEL := preload("res://drum/drum_wheel.gd")
 
 ## The preset whose numbers are on the knobs now (Q-15; DrumPresets.apply_numbers):
 ## a run of another preset puts its own at setup(), a run of the same one leaves
@@ -121,6 +130,7 @@ const CAPTION_SKIP := &"SHOT_SKIP"
 const CAPTION_PASSIVE := &"SHOT_PASSIVE"
 var drum: Drum = Drum.new()
 var psychosis: Psychosis = Psychosis.new()
+var wheel: WHEEL = WHEEL.new()
 ## There are live enemies in the room (set by the run director). While false the
 ## keys do nothing and the cooldown stands.
 var combat_active: bool = false:
@@ -186,6 +196,7 @@ func _ready() -> void:
 		_drum_tune(key)
 	Psychosis.register_tuning()
 	OVERCLOCK.register()
+	WHEEL.register()
 
 
 func _enter_tree() -> void:
@@ -233,6 +244,7 @@ func setup(rng: RandomNumberGenerator) -> void:
 	_cooldown_left = 0.0
 	_cooldown_total = 0.0
 	last_spin = {}
+	wheel.reset()
 	_started = true
 	_sent_psychosis = []
 	_refresh_psychosis()
@@ -280,8 +292,16 @@ func loop_shot() -> Dictionary:
 		out["outcome"] = LOOP_MISFIRE
 		out["module"] = jam["module"]
 		return out
-	_draw_hammer()
+	# Task 66.10а: the wheel holds the hammer - F fires the current chamber, no draw,
+	# and the hammer stays on it.
+	var held := _wheel_settled()
+	var at := drum.hammer
+	if not held:
+		_draw_hammer()
 	var result := drum.fire_chamber(false, _rng, 0.0, true)
+	if held:
+		drum.hammer = at
+		wheel.shots += 1
 	result["via"] = VIA_F
 	_start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
 	var module: StringName = result["module"]
@@ -313,8 +333,8 @@ func _draw_hammer() -> void:
 ## (loop_shot()) - the module's id, ModuleDb.NONE for nothing (out of the loop, not
 ## ready, no live enemies, a fixer's field, an empty or a passive chamber).
 func shot_under_hammer() -> StringName:
-	# §8ям.10: a roulette's draw - not known before the shot.
-	if not _started or not is_loop() or not can_act() or is_jammed() or is_drawn():
+	# §8ям.10: a roulette's draw - not known before the shot (the wheel's chamber is, 66.10а).
+	if not _started or not is_loop() or not can_act() or is_jammed() or (is_drawn() and not wheel_holds()):
 		return ModuleDb.NONE
 	var chamber := drum.shot_chamber(skip_empty())
 	if drum.is_empty_chamber(chamber) or drum.is_passive_chamber(chamber):
@@ -364,6 +384,54 @@ func spin_shot() -> bool:
 	Events.drum_spun.emit()
 	skip_locked.emit(_tune(&"drum/skip_lock"))
 	return true
+
+
+## Task 66.10а (rules «Пробник вертушки», the author 16.12): the wheel holds the hammer -
+## `drum/wheel` 1, the loop, a firing chamber in the drum (none: F as before the wheel).
+func wheel_holds() -> bool:
+	return _started and is_loop() and WHEEL.is_on() and not WHEEL.firing(drum).is_empty()
+
+
+## The share of the wheel's wait still left (the widget's ring); -1 while it does not hold.
+func wheel_share() -> float:
+	return wheel.share_left() if wheel_holds() else -1.0
+
+
+## Q under the wheel: nothing (no sound, no pause); with `drum/wheel_q_click` 1 the
+## click now, F's recharge (`drum/cooldown`, as a shot's) its price - F ready, live
+## enemies, no fixer's field, two firing chambers at least (else denied).
+func wheel_q() -> bool:
+	if not WHEEL.q_clicks():
+		return false
+	if not can_act() or is_jammed() or not _wheel_settled() or WHEEL.firing(drum).size() < 2:
+		return _deny()
+	_start_cooldown(_tune(&"drum/cooldown"))
+	_wheel_click(wheel.click(drum, _rng, true))
+	return true
+
+
+## wheel_holds(), the hammer first settled off a chamber the wheel never stops on.
+func _wheel_settled() -> bool:
+	if not wheel_holds():
+		return false
+	var from := wheel.settle(drum)
+	if from >= 0:
+		_wheel_click({"from": from, "to": drum.hammer, "settled": true})
+	return true
+
+
+## The fight's `delta` on the wheel (advance(): it stands as the cooldown does).
+func _tick_wheel(delta: float) -> void:
+	if not _wheel_settled():
+		return
+	var click := wheel.advance(drum, _rng, delta)
+	if not click.is_empty():
+		_wheel_click(click)
+
+
+func _wheel_click(click: Dictionary) -> void:
+	wheel_clicked.emit(click)
+	Events.drum_changed.emit()
 
 
 ## A seed for the loop's psychosis (its phantoms) out of the drum's generator:
@@ -432,6 +500,7 @@ func advance(delta: float) -> void:
 		return
 	if is_jammed() or is_silenced():
 		return
+	_tick_wheel(delta)
 	if _overheat():
 		delta *= 0.5
 	if _cooldown_left > 0.0:
@@ -504,6 +573,8 @@ func _resolve_shot(result: Dictionary) -> void:
 ## rewards' drum and the loop (§8яу.12): spin_shot. Only with the drum ready;
 ## elsewhere Q does nothing.
 func dry_click() -> bool:
+	if is_loop() and WHEEL.is_on():
+		return wheel_q()
 	if not is_legacy():
 		match DrumPresets.q_mode(_run_preset):
 			DrumPresets.Q_STEP:
@@ -938,7 +1009,11 @@ func _psychosis_on() -> bool:
 ## the drum turns one chamber past (no psychosis, an overclocked one's neither:
 ## nothing fired), the cooldown begins, «ОСЕЧКА · помехи». The result.
 func _jam_misfire(via: StringName) -> Dictionary:
+	var at := drum.hammer
 	var result := drum.step(skip_empty())
+	if wheel_holds():
+		# Task 66.10а: the wheel's hammer stays put after a shot, a jammed one too.
+		drum.hammer = at
 	result["outcome"] = Drum.OUT_MISFIRE
 	result["misfire_reason"] = Drum.REASON_JAMMED
 	result["via"] = via

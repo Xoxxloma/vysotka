@@ -395,6 +395,13 @@ func _on_drum_spun() -> void:
 	get_tree().create_timer(DrumTurn.Q_SPIN_SEC + DrumTurn.Q_HOLD_SEC, false).timeout.connect(play.bind(&"drum_skip"))
 
 
+## Task 66.10а: the wheel clicked on by itself or by Q - the ratchet's click, as Q's hammer
+## has it (a settling off a passive chamber is silent).
+func _on_wheel_clicked(click: Dictionary) -> void:
+	if not click.get("settled", false):
+		play(&"drum_skip")
+
+
 func _on_charged(_seconds: float) -> void:
 	files.play(&"charge_tick")
 
@@ -514,6 +521,7 @@ func _bind_hero_and_drum() -> void:
 		_drum = get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
 		if _drum != null and not _drum.charged.is_connected(_on_charged):
 			_drum.charged.connect(_on_charged)
+			_drum.wheel_clicked.connect(_on_wheel_clicked)
 	if not is_instance_valid(_effects):
 		_effects = get_tree().get_first_node_in_group(ModuleEffects.GROUP) as ModuleEffects
 		if _effects != null and not _effects.core_blasted.is_connected(_on_core_blasted):
