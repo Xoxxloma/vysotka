@@ -917,9 +917,9 @@ static func _corridor_t() -> RoomLayout:
 		[EnvTarget.KIND_BARREL, Vector2(-8.5, -7.0)],
 	])
 	_ways(layout, [
-		[Vector2(-15.0, -7.5), EntryPoint.KIND_DOOR],
+		[Vector2(-15.0, -6.25), EntryPoint.KIND_DOOR],  # 70.1 (§8яи): y -7.5 met the shaft - one way of four held the heavies
 		[Vector2(15.0, -5.5), EntryPoint.KIND_DOOR],
-		[Vector2(9.0, -11.0), EntryPoint.KIND_VENT],
+		[Vector2(9.75, -11.0), EntryPoint.KIND_VENT],  # 70.1: x 9 met the junk's place; now three hold them
 		[Vector2(2.0, 6.0), EntryPoint.KIND_DOOR],
 	])
 	# §8г.3: no patches under the islands.
