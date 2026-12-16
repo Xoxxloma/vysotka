@@ -23,7 +23,7 @@ twill='404147'
 lapel='57595E'
 hair='25242A'
 paper='D1D0CD'
-lamp_color='F4F7FF'
+lamp_color='F4F6F8'
 mats[3].node_tree.nodes.get('Principled BSDF').inputs['Emission Color'].default_value=(*linear(lamp_color),1)
 
 def aim(p,q):
@@ -163,7 +163,7 @@ def arms():
         plate((0,0,0),16,12,4.3,1.33,black)
         plate((0,-2.31,0),14.7,10.52,1.44,1,steel)
         box((0,-3.12,0),(13,.55,9),lamp)
-        box((0,-3.51,0),(11.5,.51,7.55),'8994A0')
+        box((0,-3.51,0),(11.5,.51,7.55),'93979B')
         for k,w in enumerate([8,6,9,8]):
             box((w/2-4.5,-3.89,2.23-k*1.51),(w,.29,.69),lamp)
         R=aim(elbow,wrist)
@@ -206,7 +206,8 @@ def head():
         def cheek(pts,c,y):
             panel([(s*x,y+.246*(x-3.5),z) for x,z in pts],(0,1.27,0),c)
         cheek([(1.1,.94),(4.5,1.71),(7.81,1.27),(5.9,-1.33),(3.48,-1.51),(1.89,-1.07)],'63534D',-11.14)
-        cheek([(1.86,-.36),(4.1,.43),(5.88,.23),(4.86,-.74),(3.51,-.85)],lamp,-11.47)
+        # Art bible 1-2: an enemy's eyes are red (were the cold white of the concept).
+        cheek([(1.86,-.36),(4.1,.43),(5.88,.23),(4.86,-.74),(3.51,-.85)],eye,-11.47)
         cheek([(.91,2.34),(2.6,3.82),(6.72,4.52),(8.64,2.4),(6.02,2.69),(2.21,.69)],skin,-11.31)
         cheek([(1,.98),(2.4,.53),(6.17,1.67),(7.87,1.08),(6.46,2.41),(4.68,2.4)],hair,-11.94)
         rings([(-5.4,.87,.82,-11.91,s*1.41),(-4.72,1.08,1.22,-11.64,s*1.54),
@@ -223,6 +224,10 @@ def head():
         for k in range(4):
             x=.48+k*.91
             box((s*x,-11.81+.092*x*x,-7.72-.062*x*x),(.86,.34,.6-.023*x*x),'68605D',.08,rot(s*x*10,'Z'))
+        # The lower row rides the jaw.
+        for k in range(3):
+            x=.48+k*.91
+            box((s*x,-11.62+.092*x*x,-9.02+.05*x*x),(.84,.3,.5),'68605D',.08,rot(-s*x*10,'Z'))
     cable([(s,-11.48+.084*s*s,-9.81+.013*s*s) for s in [-3,-1.5,0,1.5,3]],.39,'856E68',6)
 
 def locks():
@@ -299,12 +304,17 @@ def boxwork():
     frame('Spine2',part=machine)
     plate((0,-24,113),46,47,19,3,black)
     plate((0,-28,113),45.4,46,16,2.64,iron)
-    box((0,-39.2,130.23),(45.71,13,9.5),steel,1.64)
     box((0,-39.13,102.74),(45.71,13,25.53),iron,1.5)
+    # The dark maw behind the knives, seen when the slot opens.
+    box((0,-36.4,121),(40,.5,15),ink)
+    # The slot's upper jaw: the front block and the lid hinge at the lid's back.
+    frame('SlotTop',part=machine)
+    box((0,-39.2,130.23),(45.71,13,9.5),steel,1.64)
     box((0,-29,135.32),(45.52,27.7,2.25),steel,.71)
     box((0,-30.4,136.59),(31,6.67,.67),ink)
     box((0,-30.31,138.3),(26,1.57,6.4),iron,.66,rot(12))
     box((0,-45.9,130.18),(11.6,.89,2.1),black)
+    frame('Spine2',part=machine)
     for z in [99,102,105]:
         box((0,-45.83,z),(30,.67,1.45),ink)
     for s,_ in sides:
@@ -325,9 +335,11 @@ def boxwork():
             wire('Spine2','Spine2',[(s*28,-36,z),(s*(36+i*3),-32,z-5),(s*(39+i*2),-17,z-5),
                    (s*(36+i*2),-4,z+5),(s*30,11,110+i*4),(s*25,20,113)],.86 if i else 1.24,lamp if i else rubber,6)
         wire('Spine2','Spine2',[(s*25,-23,120),(s*29,-18,116),(s*29,-9,115),(s*18,-6,118)],1.42,black,6)
+    frame('SlotTop',part=machine)
     for y in [-22,-28,-35,-40]:
         box((19,y,136.58),(4.24,3.75,1.24),black,.35)
         box((19,y,137.22),(3.21,2.86,.51),eye if y==-40 else slate)
+    frame('Spine2',part=machine)
     for i in [0,1]:
         wire('Spine2','LeftUpLeg',[(12+i*7,-31,93),(16+i*7,-28,84),(22+i*6,-22,78),
                (30,-17,73+i*6),(32,-12,73+i*6)],.91 if not i else 1.21,lamp if not i else black,6)
@@ -335,12 +347,17 @@ def boxwork():
 def drums():
     for s,name in [(-1,'Feed'),(1,'Cut')]:
         center=V((0,-39,120.4+s*5.53))
-        add(name,center,center+X*16,'Spine2')
+        add(name,center,center+X*16,'SlotTop' if s>0 else 'Spine2')
         frame(name,center,part=machine)
         rod((-18,0,0),(18,0,0),4.72,black,12)
         for i in range(12):
             x=(i-5.5)*2.87
             rod((x-.98,0,0),(x+.98,0,0),5.41,steel if s>0 else iron,12)
+            # Knives: the two drums' toothed discs interleave.
+            if i%2==(s>0):
+                for k in range(6):
+                    R=rot(60*k+23*i)
+                    box(R@V((0,-5.85,0))+X*x,(1.3,1.7,.95),polish if s>0 else edge,R=R@rot(28))
         for i in range(3):
             R=rot(120*i)
             box(R@V((0,-5.26,0)),(34,.45,1.14),black,R=R)
@@ -374,6 +391,8 @@ def build():
     add('Spine2',(0,-3,133),(0,-5,150),'Spine1')
     add('Neck',(0,-5,150),(0,-11,159),'Spine2')
     add('Head',(0,-11,159),(0,-14,181),'Neck')
+    jaw((0,-15,160.5),(0,-25,154.5))
+    add('SlotTop',(0,-16,135.5),(0,-46,135.5),'Spine2')
     head()
     locks()
     clean=range(len(body.faces))
@@ -395,6 +414,8 @@ def build():
         dst=groups.get(name) or groups.new(name=name)
         dst.add(ids,w,'REPLACE')
         groups['mixamorig:'+a].add(ids,1-w,'REPLACE')
+    # The face's mouth is already open (a dark panel): it stretches, no slab.
+    mouth(objects[0],159.5,4.0,-17,slab=0,tear=2.)
     return rig,objects,clean
 
 def animate(rig):
@@ -432,16 +453,37 @@ def animate(rig):
             pose(side+'Hand',hand,fore)
             basis=rot(-s*19,'Z')@rot(22)@rot(s*51,'Y')
             pose(side+'Grip',hand@basis@rot(-13*wind+14*gather+29*squeeze)@basis.transposed(),hand)
+        # The slot is a mouth: it gapes and chatters through the pull, the knives
+        # spin, then it slams shut on the chew (overshoot) and settles.
+        gape=ramp(2,14)*(1-ramp(49,52))
+        lid=-24*gape+1.6*sin(tau*f/4)*ramp(2,14)*(1-ramp(46,49))+4*(ramp(50,53)-ramp(54,62))
+        top=spine@rot(lid)
+        pose('SlotTop',top,spine)
+        # The face yells with it and bites when the slot does.
+        key_bone(rig,'Jaw',rot(16*ramp(4,16)*(1-ramp(49,52))+.9*sin(tau*f/5)*ramp(4,16)*(1-ramp(46,49))
+                            -5*(ramp(50,53)-ramp(55,64))),f)
         # Counter-rotate by an integral number of revolutions to close the loop.
-        angle=1080*ramp(0,54)+360*ramp(41,63)
+        angle=1440*ramp(0,52)+360*ramp(41,63)
         for sign,name in [(-1,'Feed'),(1,'Cut')]:
-            pose(name,spine@rot(-sign*angle),spine)
+            parent=top if sign>0 else spine
+            pose(name,parent@rot(-sign*angle),parent)
         feed=pose('Files',spine@rot(6*wind+3*twitch-5*gather),spine)
         feed.scale.y=1-.47*ramp(0,50)-.48*ramp(50,54)+.95*ramp(60,75)
         feed.keyframe_insert('scale',frame=f)
-    rig.animation_data.action.name='Shredder_Draw'
+    draw=rig.animation_data.action
+    draw.name='Shredder_Draw'
+    def slot(f,kind,v):
+        top=rot(-(4 if kind=='Talk' else 18)*v)
+        turn=0 if kind=='Talk' else 720*f/30
+        key_bone(rig,'SlotTop',top,f)
+        key_bone(rig,'Cut',top@rot(-turn),f,top)
+        key_bone(rig,'Feed',rot(turn),f)
+    clips=mouth_clips(rig,'Shredder',9,22,25,extra=slot)
+    stash(rig,[('Shredder_Draw',draw),('Shredder_Talk',clips[0]),('Shredder_Shout',clips[1])])
+    play(rig,draw)
     scene.frame_set(0)
     bpy.context.view_layer.update()
+    return draw,clips
 
 def export():
     paint(objects,'Shredder',clean_faces=clean)
@@ -454,10 +496,9 @@ def export():
         node=tree.nodes.new('ShaderNodeTexImage')
         node.image=tex
         tree.links.new(node.outputs['Color'],tree.nodes.get('Principled BSDF').inputs['Emission Color'])
-    for ob in [rig,*objects]:
-        ob.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(out/'model.glb'),export_format='GLB',use_selection=True,
-                              export_frame_range=True,export_rest_position_armature=True)
+    export_clips(out/'model.glb',[rig,*objects])
+    play(rig,draw)
+    scene.frame_set(0)
 
 def render_views():
     view=studio()
@@ -491,9 +532,16 @@ def render_views():
         scene.render.ffmpeg.constant_rate_factor='HIGH'
         scene.render.filepath=str(out/'draw.mp4')
         bpy.ops.render.render(animation=True)
+    if '--movie' in sys.argv or '--mouth' in sys.argv:
+        view(12,9,.5,(0,-.25,1.6))
+        movie(out/'mouth.mp4',rig,clips)
+        # The chest mouth: the pull, the chew, from above the front.
+        view(18,32,.9,(0,-.3,1.37))
+        movie(out/'chew.mp4',rig,[draw],width=640,height=640)
+        play(rig,draw)
 
 rig,objects,clean=build()
-animate(rig)
+draw,clips=animate(rig)
 if '--draft' not in sys.argv:
     export()
 render_views()
