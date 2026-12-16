@@ -172,7 +172,7 @@ static func _cell(text: String) -> String:
 	return text
 
 
-## The bosses' rooms in order: {tier, boss ("trio" / "brigade" / "roof"),
+## The bosses' rooms in order: {tier, boss ("trio" / "brigade" / "t3stub" / "roof"),
 ## hp_enter, psychosis_enter, fight_sec, won}.
 static func _bosses(rooms: Array) -> Array:
 	var out: Array = []
@@ -183,7 +183,7 @@ static func _bosses(rooms: Array) -> Array:
 		var tier := int(room.get("tier", room.get("level", 0)))
 		out.append({
 			"tier": tier,
-			"boss": "roof" if roof else ("trio" if tier <= 1 else "brigade"),
+			"boss": "roof" if roof else ("trio" if tier <= 1 else ("brigade" if tier == 2 else "t3stub")),
 			"hp_enter": float(room.get("hp_enter", 0.0)),
 			"psychosis_enter": float(room.get("psychosis_enter", 0.0)),
 			"fight_sec": float(room.get("duration_sec", 0.0)),

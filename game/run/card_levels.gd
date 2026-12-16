@@ -10,7 +10,7 @@
 ##   0: the first run - every card to 1, a style's verb (VERBS) to 2;
 ##   1: the first win over the Trio - every card to 2;
 ##   2: the first win over the Brigade, or the 10th run - the styles' rungs;
-##   3: the boss of tier 3 (none yet), or the 15th run - the verbs and the neutral to 3;
+##   3: the boss of tier 3 (§8яэ.2: its stub till the author's choice), or the 15th run - the verbs and the neutral to 3;
 ##   4: the boss of tier 4 (none yet), or the 20th run - the crossings, every card to 3.
 ## The wins and the runs live in user://meta.cfg ([meta], §8л.7: MetaStore.count);
 ## the runs counted from task 67 on (no counter before it). `meta/unlock_stage`

@@ -622,7 +622,7 @@ static func note_run_end(end: String, rooms: int, scrap: int, facts: Dictionary 
 
 
 ## How far a run went, the nearer first (note_run_end's reach_best).
-const REACHES: Array[String] = ["t1", "trio", "t2"]
+const REACHES: Array[String] = ["t1", "trio", "t2", "t3"]
 
 
 ## Task 27 §3: F1 «сбросить услышанное» - what the three have said forgotten

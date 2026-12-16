@@ -8,6 +8,8 @@ const START_COVER_MAX_SEC := 6.0
 ## Rules §8с.1: the sign over the door to tier 2's boss (its stand-in, till the
 ## Brigade, §8у).
 const TIER2_BOSS_SIGN := &"ROUTE_T2_BOSS"
+## §8яэ.2 (task 71): the sign over the door to tier 3's boss's stub.
+const TIER3_BOSS_SIGN := &"ROUTE_T3_BOSS"
 ## Task 49.P3: the stash between the tiers - the stairs' way up leads into it.
 const StashPart := preload("res://run/director/stash.gd")
 
@@ -75,7 +77,7 @@ func _open_doors() -> void:
 			boss = true
 			# Rules §8а.12: the sign over the door to the boss, her three lines;
 			# §8с.1: tier 2's, its stand-in's.
-			labels = [TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN)) if d.run.level < 2 else Strings.of(TIER2_BOSS_SIGN)]
+			labels = [boss_sign(d.run.level)]
 		elif d.run.tier.rooms[d.run.room - 1]["fork_after"] and doors.size() >= 2:
 			kinds = fork_paths(doors.size(), d._talks_part._house_path_due())
 			labels = []
@@ -104,6 +106,14 @@ func _open_doors() -> void:
 	if d.run.tier != null and kinds.size() >= 2:
 		d._talks_part._close_favourite(doors, kinds)
 	d.doors_opened.emit(kinds)
+
+
+## The sign over the door to tier `tier`'s boss: the Trio's three lines (§8а.12),
+## tier 2's stand-in's (§8с.1), tier 3's stub's (§8яэ.2); the roof's as tier 2's.
+static func boss_sign(tier: int) -> String:
+	if tier < 2:
+		return TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))
+	return Strings.of(TIER3_BOSS_SIGN if tier == 3 and not Tiers.is_roof(tier) else TIER2_BOSS_SIGN)
 
 
 ## Rules §8б.19 (47.4): the pictogram painted before a door of `kind` - tier 2's
@@ -275,6 +285,8 @@ func _announce_intruder() -> void:
 func board_set() -> StringName:
 	if d.run == null or d.run.tier == null:
 		return LedBoard.T1
+	if d.run.level == 3 and not d.on_roof():
+		return _tier3_set()
 	if d.run.room == 0 and d.run.level >= 2:
 		return LedBoard.STAIRS
 	# Rules §8ф.3: the spire's board on the roof - the set ROOF.
@@ -283,6 +295,14 @@ func board_set() -> StringName:
 	if d.run.tier.type_of(d.run.room) == TierPlan.BOSS:
 		return LedBoard.BOSS2 if d.run.level >= 2 else LedBoard.BOSS1
 	return LedBoard.T2 if d.run.level >= 2 else LedBoard.T1
+
+
+## §8яэ.1-2 (task 71, the scriptwriter's sets): tier 3's notices - its stairs,
+## its boss's stub's room («заглушка»), its other rooms.
+func _tier3_set() -> StringName:
+	if d.run.room == 0:
+		return LedBoard.T3_STAIRS
+	return LedBoard.T3_STUB if d.run.tier.type_of(d.run.room) == TierPlan.BOSS else LedBoard.T3_OFFICE
 
 
 ## The tier's first path drawn by the seed. Rules §8яв.2г: tier 2's first
@@ -303,7 +323,7 @@ func _draw_tier_paths(tier: int) -> void:
 	var offer := RandomNumberGenerator.new()
 	offer.seed = hash([d.run.run_seed, &"vent_offer", tier])
 	var forks := d.run.tier.forks()
-	var drawn := offer.randf() < Tiers.tuned(&"t2/vent_offer")
+	var drawn := offer.randf() < Tiers.knob("vent_offer", tier)
 	d.run.vent_offer = drawn and not forks.is_empty() and d.run.tier.vent_fits(forks[0], {}, d.rewards_on())
 
 

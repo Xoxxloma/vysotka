@@ -328,13 +328,8 @@ func _start_tier_room() -> void:
 		d.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 	elif type == TierPlan.EVENT:  # §8яп.2 (35.3): its own small room, no fight's place (§8ш.3 was the skirmish's).
 		pick["template"] = d._events_part._event_room()
-	elif type == TierPlan.BOSS and d.on_roof():
-		# Rules §8ф.2 (task 21, idea 6): the roof.
-		pick["template"] = RoomTemplates.ROOF
 	elif type == TierPlan.BOSS and d.run.level >= 2:
-		# Rules §8с.1: tier 2's boss's stand-in - a horde with the brigadier; §8у.9
-		# the Brigade's assembly hall with it.
-		pick["template"] = AssemblyHall.ID if d._tuned(&"t2boss/brigade") >= 0.5 else RoomTemplates.TIER2_BOSS
+		pick["template"] = _upper_boss_template()
 	elif type == TierPlan.BOSS:
 		pick["template"] = _template_const(&"TIER_BOSS", LevelTable.REST_TEMPLATE)
 		# Rules §8о.4: the first meeting read before this room marks her met.
@@ -383,7 +378,7 @@ func _start_tier_room() -> void:
 	if d.run.room == 1 and not d._house_told:
 		d._talks_part._tell_house()
 	# §8ц.8: the run reached the Brigade's hall - the boss the house will answer next.
-	if d._house != null and d.run.level >= 2 and d.run.tier != null and d.run.tier.type_of(d.run.room) == TierPlan.BOSS:
+	if d._house != null and d.run.level == 2 and d.run.tier != null and d.run.tier.type_of(d.run.room) == TierPlan.BOSS:
 		d._house.reach(HouseMemory.BRIGADE)
 	if d._player.has_method(&"teleport"):
 		d._player.call(&"teleport", d._arena.get_player_spawn())
@@ -393,7 +388,7 @@ func _start_tier_room() -> void:
 	var rules: Array = []
 	var roof := type == TierPlan.BOSS and d.on_roof()
 	var stand_in := type == TierPlan.BOSS and d.run.level >= 2 and not roof
-	var brigade := stand_in and d._tuned(&"t2boss/brigade") >= 0.5
+	var brigade := stand_in and _brigade_on()
 	if roof:
 		# Rules §8ф.3 with §8ф.7: the horde's first wave as the roof begins; the
 		# core calls the others one at a time (_roof_call_wave).
@@ -505,6 +500,20 @@ func _start_tier_room() -> void:
 	d._update_drum()
 
 
+## Rules §8у (§8яэ.2): the Brigade is tier 2's boss (t2boss/brigade) - never
+## another tier's.
+func _brigade_on() -> bool:
+	return d.run != null and d.run.level == 2 and d._tuned(&"t2boss/brigade") >= 0.5
+
+
+## The boss's room of tier 2 and on: the roof (§8ф.2); tier 2's stand-in - a
+## horde with the brigadier (§8с.1), or the Brigade's assembly hall (§8у.9).
+func _upper_boss_template() -> StringName:
+	if d.on_roof():
+		return RoomTemplates.ROOF
+	return AssemblyHall.ID if _brigade_on() else RoomTemplates.TIER2_BOSS
+
+
 ## A constant of RoomTemplates by name (the boss's arena and the rest room of
 ## game-developer2), `fallback` while it is not there.
 static func _template_const(name: StringName, fallback: StringName) -> StringName:
@@ -595,7 +604,7 @@ func _start_stairs() -> void:
 	d.run.rests_taken += 1
 	# As the middle rest (§8с.2): the loop's psychosis -rest_share.
 	var taken := d._drum.relieve_rest(false) if d._drum != null else 0.0
-	_rest_caption(_heal_told(Tiers.tuned(&"t2/stair_heal")), taken)
+	_rest_caption(_heal_told(Tiers.knob("stair_heal", d.run.level)), taken)
 	# Task 51.7: no stash (stash/on 0) - its card, the choice of three after a boss, lies here.
 	if not d._doors_part.stash.on() and d.rewards_on():
 		d._rewards_part._lay_upgrades(1, STAIRS_CARD)
@@ -686,7 +695,7 @@ func _workshop_roles(type: StringName, layout: RoomLayout, rng: RandomNumberGene
 	# then the random fixers, then the random fused.
 	var sure_fixers := 1 if assigned.has(Tiers.FIXER) else 0
 	var sure_fused := 1 if assigned.has(Tiers.FUSED) else 0
-	var red := maxi(roundi(Tiers.tuned(&"t2/red_max")) - layout.presses.size() - sure_fixers - sure_fused, 0)
+	var red := maxi(roundi(Tiers.knob("red_max", d.run.level)) - layout.presses.size() - sure_fixers - sure_fused, 0)
 	var more_fixers := mini(maxi(fixers - sure_fixers, 0), red)
 	red -= more_fixers
 	var more_fused := mini(maxi(fused - sure_fused, 0), red)
@@ -719,7 +728,7 @@ func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, a
 	var fixers := sure_fixers
 	if d.run.met_roles.has(Tiers.FIXER) or sure_fixers > 0:
 		fixers = maxi(roundi(Tiers.tuned(&"t2/fixers_met")), sure_fixers)
-	var red := maxi(roundi(Tiers.tuned(&"t2/red_max")) - sure_fixers - sure_fused - layout.presses.size(), 0)
+	var red := maxi(roundi(Tiers.knob("red_max", d.run.level)) - sure_fixers - sure_fused - layout.presses.size(), 0)
 	var more_fused := mini(fused - sure_fused, red)
 	red -= more_fused
 	var more_fixers := mini(fixers - sure_fixers, red)
@@ -785,7 +794,7 @@ func _late_density() -> float:
 		return 1.0
 	for index in mini(d.run.room - 1, d.run.tier.size()):
 		if d.run.tier.rooms[index]["type"] == TierPlan.REST:
-			return Tiers.tuned(&"t2/late_density")
+			return Tiers.knob("late_density", d.run.level)
 	return 1.0
 
 

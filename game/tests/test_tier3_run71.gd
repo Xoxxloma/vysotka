@@ -1,0 +1,233 @@
+## Rules §8яэ.1-2 (task 71, the author 17.12: «ярус 3 в забеге»): tier 3
+## «Учреждение» between the Brigade and the roof. run/tiers 3 by default: the
+## Brigade's fall leads up the stairs to tier 3, its last room a boss's stub (no
+## Brigade, no brigadier), its fall up the stairs to the roof (level 4); its
+## numbers t3/*. run/tiers 2 is the run as it was (the roof level 3).
+extends TestCase
+
+const SOURCE := &"test_tier3_run71"
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+
+var _director: RunDirector
+var _waves: WaveDirector
+var _arena: Arena
+var _player: Node3D
+var _ended: Array[Dictionary] = []
+var _healed: Array[float] = []
+
+
+class PlayerStub:
+	extends CharacterBody3D
+
+	var control_enabled: bool = true
+	var health: Health
+
+	func _init() -> void:
+		health = Health.new()
+		health.name = "Health"
+		health.max_hp = 100.0
+		add_child(health)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
+	for connection: Dictionary in Events.player_healed.get_connections():
+		if connection["callable"].get_object() == self:
+			Events.player_healed.disconnect(connection["callable"])
+	if tree != null:
+		tree.paused = false
+	super()
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+## A director with stub enemies, three tiers and the roof, the run beginning in
+## tier `start`'s boss's room.
+func _build(start: int, tiers: int = 3) -> void:
+	_knob(&"run/structure", 1.0)
+	_knob(&"run/tiers", float(tiers))
+	_knob(&"run/roof", 1.0)
+	_knob(&"run/start_tier", float(start))
+	_knob(&"run/start_at_boss", 1.0)
+	_knob(&"meta/shop", 0.0)
+	_knob(&"wave/spawn_telegraph", 0.0)
+	_knob(&"wave/clear_beat", 0.0)
+	_knob(&"roof/fall_sec", 0.0)
+	_arena = Arena.new()
+	add_node(_arena)
+	var stub := PlayerStub.new()
+	_player = stub
+	add_node(stub)
+	_waves = WaveDirector.new()
+	add_node(_waves)
+	_director = RunDirector.new()
+	add_node(_director)
+	var scenes: Dictionary[StringName, PackedScene] = {}
+	for role: StringName in [LevelTable.CREEP, LevelTable.BRUTE, LevelTable.SUPPORT, LevelTable.SHOOTER, LevelTable.JUMPER, LevelTable.KAMIKAZE,
+			Tiers.SHOCK, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR, Tiers.FIXER, Tiers.FUSED]:
+		scenes[role] = StubEnemy.make_scene(role, String(role))
+	_director.setup(_arena, stub, _waves, scenes)
+	_ended = []
+	_healed = []
+	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	if not Events.player_healed.is_connected(_on_healed):
+		Events.player_healed.connect(_on_healed)
+
+
+func _on_healed(amount: float) -> void:
+	_healed.append(amount)
+
+
+func _clear_room() -> void:
+	for step in 1200:
+		if _director.state != RunDirector.State.FIGHT:
+			return
+		for enemy in _waves.get_enemies():
+			(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(9999.0, HitInfo.KIND_MELEE))
+		await physics_frames(2)
+	failures.append("room %d.%d was never cleared" % [_director.run.level, _director.run.room])
+
+
+func _take_door() -> bool:
+	for door in _arena.get_doors():
+		if door.is_open():
+			door.entered.emit(door.kind)
+			await physics_frames(3)
+			return true
+	failures.append("no open door")
+	return false
+
+
+# --- the levels ------------------------------------------------------------------
+
+func test_three_tiers_and_the_roof_by_default() -> bool:
+	check_near(Tuning.default_of(&"run/tiers"), 3.0, "§8яэ.1 run/tiers 3 by default")
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	check_eq(Tiers.count(), 3, "three tiers")
+	check_eq(Tiers.levels(), 4, "three tiers and the roof: four levels")
+	check_eq(Tiers.roof_level(), 4, "the roof level 4")
+	check(not Tiers.is_roof(3) and Tiers.is_roof(4), "level 3 a tier, 4 the roof")
+	check_eq(Tiers.name_of(3), "Учреждение", "§8ях.1 its name")
+	check_eq(Tiers.name_of(4), "Крыша", "the roof's")
+	var plan := TierPlan.build(7101, 3)
+	check(plan.size() >= 6, "a tier's plan, not the roof's one room: %d" % plan.size())
+	check_eq(plan.type_of(plan.size()), TierPlan.BOSS, "its last room a boss's")
+	_knob(&"run/tiers", 2.0)
+	check_eq(Tiers.roof_level(), 3, "run/tiers 2: the roof level 3 as before")
+	check_eq(Tiers.levels(), 3, "three levels")
+	return true
+
+
+## §8яэ.1: t3/* on tier 1-2's roles that come up to tier 3; tier 2's t2/*; the
+## roof keeps the numbers it had after tier 2; none on tier 1.
+func test_tier_numbers() -> bool:
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	var base_hp := Tuning.f(&"brute/hp", 0.0)
+	var base_creep := Tuning.f(&"creep/hp", 0.0)
+	check(base_hp > 0.0 and base_creep > 0.0, "control: the roles' health")
+	Tiers.apply_numbers(3)
+	check_near(Tuning.f(&"brute/hp", 0.0) / base_hp, 1.55, "§8ях.2 t3/enemy_hp 1.55")
+	check_near(Tuning.f(&"creep/hp", 0.0) / base_creep, 1.15, "t3/creep_hp 1.15")
+	Tiers.apply_numbers(2)
+	check_near(Tuning.f(&"brute/hp", 0.0) / base_hp, Tuning.f(&"t2/enemy_hp", 0.0), "tier 2 its t2/enemy_hp, tier 3's gone")
+	Tiers.apply_numbers(4)
+	check_near(Tuning.f(&"brute/hp", 0.0) / base_hp, Tuning.f(&"t2/enemy_hp", 0.0), "the roof (level 4) tier 2's numbers")
+	Tiers.apply_numbers(1)
+	check_near(Tuning.f(&"brute/hp", 0.0), base_hp, "tier 1: none")
+	check_near(Tiers.knob("scrap", 3), 2.0, "t3/scrap 2")
+	check_near(Tiers.knob("scrap", 2), Tuning.f(&"t2/scrap", 0.0), "tier 2 t2/scrap")
+	check_near(Tiers.knob("belt_speed", 3), Tuning.f(&"t2/belt_speed", 0.0), "a number tier 3 has none of: tier 2's")
+	return true
+
+
+# --- the run ----------------------------------------------------------------------
+
+## The Brigade's fall: up the stairs to tier 3 - not to the roof.
+func test_the_brigade_leads_to_tier_3() -> bool:
+	_build(2)
+	_director.begin(7102)
+	await physics_frames(3)
+	check_eq(_director.run.level, 2, "control: tier 2")
+	check_eq(_director.room_type(), TierPlan.BOSS, "control: its boss's room")
+	await _clear_room()
+	await physics_frames(2)
+	check_eq(_director.state, RunDirector.State.CLEARED, "the Brigade not the run's last boss")
+	check(_ended.is_empty(), "no run_ended")
+	var health: Health = _player.get(&"health")
+	health.apply_hit(HitInfo.make(80.0, HitInfo.KIND_MELEE))
+	_healed.clear()
+	await _take_door()
+	await physics_frames(2)
+	check(_director.on_stairs(), "the stairs")
+	check_eq(_director.run.level, 3, "level 3")
+	check(not _director.on_roof(), "not the roof")
+	check_eq(_director.board_set(), LedBoard.T3_STAIRS, "tier 3's stairs' notices")
+	check(_healed.has(50.0), "t3/stair_heal 50: %s" % [_healed])
+	_director.basement_talk().exit_asked.emit()
+	await physics_frames(4)
+	check_eq(_director.run.level, 3, "tier 3")
+	check_eq(_director.run.room, 1, "its room 1")
+	check_eq(_director.state, RunDirector.State.FIGHT, "a fight")
+	check_eq(_director.board_set(), LedBoard.T3_OFFICE, "§8яэ.1 tier 3's notices")
+	return true
+
+
+## §8яэ.2: tier 3's boss is no Brigade (t2boss/brigade on); its fall leads up the
+## stairs to the roof (level 4), counted as a win of tier 3 (the cards' stage 3).
+func test_tier_3_boss_is_no_brigade_and_leads_to_the_roof() -> bool:
+	_knob(&"t2boss/brigade", 1.0)
+	_build(3)
+	_director.begin(7103)
+	await physics_frames(3)
+	check_eq(_director.run.level, 3, "control: tier 3")
+	check_eq(_director.room_type(), TierPlan.BOSS, "control: its boss's room")
+	check(_arena.layout.id != AssemblyHall.ID, "§8яэ.2 not the Brigade's hall: %s" % _arena.layout.id)
+	check(tree.get_nodes_in_group(Brigade.GROUP).is_empty(), "no Brigade")
+	for enemy in _waves.get_enemies():
+		check(enemy.get(&"elite") != true, "no brigadier (an elite) at once")
+	check(not _director.is_last_boss(), "not the run's last boss")
+	await _clear_room()
+	await physics_frames(2)
+	check_eq(_director.state, RunDirector.State.CLEARED, "won, the run goes on")
+	check(_ended.is_empty(), "no run_ended")
+	check_eq(MetaStore.count("wins_t3"), 1, "the win of tier 3 kept (the cards' stage 3)")
+	check(not LedBoard.set_text(LedBoard.T3_STUB).is_empty(), "the stub's notices («заглушка»)")
+	check_eq(MetaStore.tier_reached(), 4, "the roof opened")
+	await _take_door()
+	await physics_frames(2)
+	check(_director.on_stairs() and _director.on_roof(), "the roof's stairs")
+	check_eq(_director.run.level, 4, "level 4")
+	return true
+
+
+## The door to tier 3's boss names its stub; tier 2's the Brigade's as before.
+func test_the_boss_door_sign() -> bool:
+	var sign3 := _sign(3)
+	check(sign3 != String(&"ROUTE_T3_BOSS"), "the strings table has ROUTE_T3_BOSS")
+	check(sign3 != _sign(2), "tier 3's sign its own")
+	check_eq(_sign(2), Strings.of(&"ROUTE_T2_BOSS"), "tier 2's as before")
+	return true
+
+
+func _sign(tier: int) -> String:
+	var doors := load("res://run/director/doors.gd") as GDScript
+	return str(doors.call(&"boss_sign", tier))
+
+
+## run/tiers 2: the Brigade leads up to the roof (level 3) as before.
+func test_two_tiers_as_before() -> bool:
+	_build(2, 2)
+	_director.begin(7104)
+	await physics_frames(3)
+	await _clear_room()
+	await physics_frames(2)
+	await _take_door()
+	await physics_frames(2)
+	check(_director.on_roof(), "the roof's stairs")
+	check_eq(_director.run.level, 3, "level 3 the roof")
+	return true

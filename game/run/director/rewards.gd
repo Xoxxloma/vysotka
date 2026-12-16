@@ -217,11 +217,12 @@ func _tier_room_rewards() -> void:
 	d._bonus_upgrades = 0
 
 
-## Rules §8с.6: a room's scrap on tier 2 t2/scrap times (rounded half up); as it is elsewhere.
+## Rules §8с.6: a room's scrap on tier 2 t2/scrap times (rounded half up), tier 3
+## t3/scrap (§8яэ.1); as it is elsewhere.
 func tier_scrap(value: float) -> float:
 	if d.run == null or d.run.tier == null or d.run.level < 2:
 		return value
-	return float(floori(value * Tiers.tuned(&"t2/scrap") + 0.5))
+	return float(floori(value * Tiers.knob("scrap", d.run.level) + 0.5))
 
 
 ## Rules §8в.12 (R-51): `scrap` times `scale`, rounded half up, and its

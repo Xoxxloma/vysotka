@@ -14,6 +14,8 @@ const STAIRWAY := &"stairway"
 const STASH := &"stash"
 ## The source of the modifiers of tier 2's numbers (Tuning.add_modifier).
 const SOURCE := &"tier:2"
+## Rules §8яэ.1 (task 71): tier 3's, its t3/* (apply_numbers(3)).
+const SOURCE_T3 := &"tier:3"
 ## The enemies whose health and damage tier 2 scales (their scripts' TUNING,
 ## TUNING_OWN): the roles of tier 1 and the workshops' (§8т).
 const ROLE_SCRIPTS: Array[String] = [
@@ -37,7 +39,7 @@ const INSPECTOR := &"inspector"
 ## as the guarantee needs - the welder first, the inspector from room 3).
 const NEW_ROLES: Array[StringName] = [SHOCK, WELDER, LOADER, FIXER, FUSED, INSPECTOR]
 ## §8с.8: the tiers' names (keys of the strings table); tier 1 has none yet.
-const NAMES: Dictionary[int, StringName] = {2: &"TIER_NAME_2"}
+const NAMES: Dictionary[int, StringName] = {2: &"TIER_NAME_2", 3: &"TIER_NAME_3"}
 ## Rules §8ф (task 21, idea 6): the roof's name, the level after the last tier.
 const ROOF_NAME := &"TIER_NAME_ROOF"
 ## §8с.3, §8с.9: the paths of tier 2 are the tier's three by their rules (the
@@ -46,10 +48,11 @@ const RECORD_PATHS: Dictionary[StringName, String] = {
 	&"stairs": "workshop", &"vent": "cable", &"flats": "store",
 }
 const TUNING: Dictionary[StringName, float] = {
-	## §8с.1: the tiers a run goes through (1: as before §8с, the Trio ends it).
-	&"run/tiers": 2.0,
+	## §8с.1: the tiers a run goes through (1: as before §8с, the Trio ends it);
+	## §8яэ.1 (task 71): 3, tier 3 «Учреждение» after the Brigade, then the roof.
+	&"run/tiers": 3.0,
 	## 2: a run begins on the stairs before tier 2's room 1 (the author's, the tests');
-	## 3 (§8ф, run/roof 1): on the roof's stairs.
+	## 3 on tier 3's stairs; 4 (§8ф, run/roof 1, run/tiers 3): on the roof's stairs.
 	&"run/start_tier": 1.0,
 	## Rules §8ф.1 (task 21, idea 6): 1, after the last tier's boss the stairs to
 	## the roof and the roof (the Housekeeper's core) - once the player has opened
@@ -123,6 +126,23 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2/press_period": 4.0,
 	&"t2/press_damage": 40.0,
 	&"t2/press_warn": 0.8,
+	## Rules §8яэ.1 (task 71; §8ях.2): tier 3's numbers - read where tier 2's are
+	## (knob()) on tier 3; the multipliers on tier 1-2's roles that come up here
+	## (ROLE_SCRIPTS), tier 3's own enemies with their own numbers.
+	&"t3/enemy_hp": 1.55,
+	&"t3/creep_hp": 1.15,
+	&"t3/enemy_dmg": 1.35,
+	&"t3/scrap": 2.0,
+	&"t3/density": 1.0,
+	&"t3/late_density": 1.2,
+	&"t3/skirmishes": 1.0,
+	&"t3/fights": 2.0,
+	&"t3/hordes": 1.0,
+	&"t3/elites": 2.0,
+	&"t3/forks": 1.0,
+	&"t3/stair_heal": 50.0,
+	&"t3/vent_offer": 0.25,
+	&"t3/red_max": 3.0,
 }
 
 static var _scaled_keys: Dictionary[StringName, bool] = {}
@@ -137,9 +157,18 @@ static func register() -> void:
 		tuned(key)
 
 
-## How many tiers a run may go through (run/tiers: 1 or 2).
+## How many tiers a run may go through (run/tiers: 1 to 3).
 static func count() -> int:
-	return clampi(roundi(tuned(&"run/tiers")), 1, 2)
+	return clampi(roundi(tuned(&"run/tiers")), 1, 3)
+
+
+## Rules §8яэ.1 (task 71): tier `tier`'s number `name` - t3/<name> on tier 3
+## (when it has its own), else tier 2's t2/<name> (the roof's too: its balance
+## is the one it had after tier 2).
+static func knob(name: String, tier: int) -> float:
+	if tier == 3 and not is_roof(tier) and TUNING.has(StringName("t3/" + name)):
+		return tuned(StringName("t3/" + name))
+	return tuned(StringName("t2/" + name))
 
 
 ## Rules §8ф.1: the roof is on (run/roof).
@@ -164,7 +193,7 @@ static func is_roof(level: int) -> bool:
 
 
 ## The tier a run begins on (run/start_tier, no higher than levels(): with the
-## roof on, 3 begins on the roof's stairs).
+## roof on, levels() begins on the roof's stairs - 4 with run/tiers 3).
 static func start_tier() -> int:
 	return clampi(roundi(tuned(&"run/start_tier")), 1, levels())
 
@@ -185,26 +214,28 @@ static func record_path(path: StringName, tier: int) -> String:
 
 ## §8с.6 with §8с.12: tier `tier`'s numbers on the enemies - on tier 2 the
 ## creep's health t2/creep_hp, the other roles' t2/enemy_hp, every damage of
-## theirs t2/enemy_dmg times; off elsewhere.
+## theirs t2/enemy_dmg times; §8яэ.1 on tier 3 its t3/* (source SOURCE_T3); off elsewhere.
 static func apply_numbers(tier: int) -> void:
 	clear_numbers()
 	if tier < 2:
 		return
+	var source := SOURCE_T3 if tier == 3 and not is_roof(tier) else SOURCE
 	for key: StringName in enemy_keys():
-		Tuning.add_modifier(SOURCE, key, Tuning.Op.MUL, scale_of(key))
+		Tuning.add_modifier(source, key, Tuning.Op.MUL, scale_of(key, tier))
 
 
-## What tier 2 multiplies enemy key `key` by (enemy_keys()).
-static func scale_of(key: StringName) -> float:
+## What tier `tier` (2 or 3) multiplies enemy key `key` by (enemy_keys()).
+static func scale_of(key: StringName, tier: int = 2) -> float:
 	if key == &"creep/hp":
-		return tuned(&"t2/creep_hp")
+		return knob("creep_hp", tier)
 	if String(key).ends_with("/hp"):
-		return tuned(&"t2/enemy_hp")
-	return tuned(&"t2/enemy_dmg")
+		return knob("enemy_hp", tier)
+	return knob("enemy_dmg", tier)
 
 
 static func clear_numbers() -> void:
 	Tuning.remove_modifiers(SOURCE)
+	Tuning.remove_modifiers(SOURCE_T3)
 
 
 ## The keys tier 2 scales: each role's health (<role>/hp) and its damages

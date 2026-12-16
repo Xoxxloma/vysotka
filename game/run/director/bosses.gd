@@ -301,7 +301,8 @@ func roof_spots() -> Dictionary:
 ## the brigadier (an elite brute) in the third; won when all are down.
 func _brigade_waves(rng: RandomNumberGenerator) -> Array:
 	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, d.run.path, TierPlan.elite_role(true, rng), [], d.run.level)
-	if rows.size() > RunDirector.BRIGADIER_WAVE:
+	# §8яэ.2: tier 3's stub horde has no brigadier.
+	if rows.size() > RunDirector.BRIGADIER_WAVE and d.run.level == 2:
 		(rows[RunDirector.BRIGADIER_WAVE] as Array).push_front({"role": RunDirector.BRUTE, "elite": true})
 	# §8яв.2: no tier 1's enemy on tier 2 - its workers (the brigadier a loader).
 	return Workforce.swap(rows) if d.run.level >= 2 else rows

@@ -47,7 +47,12 @@ const BOSS1 := &"BOSS1"
 const BOSS2 := &"BOSS2"
 const ROOF := &"ROOF"
 const MENU := &"MENU"
-const SETS: Array[StringName] = [T1, T2, STAIRS, BOSS1, BOSS2, ROOF, MENU]
+## §8яэ.1-2 (task 71): tier 3's stairs, its rooms, its boss's stub («заглушка»);
+## T3 alone is the Host's news (LED_T3_<N>), no set.
+const T3_STAIRS := &"T3_STAIRS"
+const T3_OFFICE := &"T3_OFFICE"
+const T3_STUB := &"T3_STUB"
+const SETS: Array[StringName] = [T1, T2, STAIRS, BOSS1, BOSS2, ROOF, MENU, T3_STAIRS, T3_OFFICE, T3_STUB]
 ## The most lines a set is looked for.
 const SET_MAX := 60
 ## Task 28: the workshops' plan boards' lines, T2's too (docs/tasks/t2_boards_texts.md).

@@ -222,7 +222,7 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([rng_seed, &"tier"]) if tier < 2 else hash([rng_seed, &"tier", tier])
 	var knob := func(key: String) -> int:
-		return maxi(roundi(Tiers.tuned(StringName("t2/" + key)) if tier >= 2 else tuned(StringName("tier/" + key))), 0)
+		return maxi(roundi(Tiers.knob(key, tier) if tier >= 2 else tuned(StringName("tier/" + key))), 0)
 	var counts: Dictionary[StringName, int] = {
 		SKIRMISH: knob.call("skirmishes"),
 		FIGHT: knob.call("fights"),
@@ -992,11 +992,11 @@ static func wave_rules(type: StringName, count: int) -> Array:
 
 
 ## The multiplier of the creeps of a wave on `path`: tier/count_scale (§8а.4)
-## times the path's (§8а.6); on tier 2 t2/density times too (§8с.6).
+## times the path's (§8а.6); on tier 2 t2/density times too (§8с.6), tier 3 t3/density (§8яэ.1).
 static func creep_scale(path: StringName, tier: int = 1) -> float:
 	var scale := tuned(&"tier/count_scale")
 	if tier >= 2:
-		scale *= Tiers.tuned(&"t2/density")
+		scale *= Tiers.knob("density", tier)
 	match path:
 		STAIRS:
 			return scale * tuned(&"path/stairs_enemies")
