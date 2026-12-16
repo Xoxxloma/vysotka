@@ -493,7 +493,7 @@ func test_the_nanorem_heals_30_a_room_at_most() -> bool:
 		return true
 	check_near(Upgrades.TUNING[&"upgrade/nanorem_room_cap"], 30.0, "§8ян.7 the knob 30")
 	check(not Upgrades.POWERED.has(&"upgrade/nanorem_room_cap"), "§8ян.7 not grown by power")
-	check(Upgrades.line(Upgrades.NANOREM).ends_with("; не больше 30 здоровья за комнату"), "§8ян.7 its card: %s" % Upgrades.line(Upgrades.NANOREM))
+	check(Upgrades.line(Upgrades.NANOREM).contains(", до 30 за комнату."), "§8ян.7 its card: %s" % Upgrades.line(Upgrades.NANOREM))
 	# Fast, so the room's 30 comes in a second: taken twice (up to 50 %).
 	Tuning.add_modifier(SOURCE, &"upgrade/nanorem_rate", Tuning.Op.SET, 40.0)
 	for step: Array in [[fights[0], 1.5], [fights[1], 2.0]]:

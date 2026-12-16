@@ -332,9 +332,9 @@ func test_the_levels_and_a_new_room() -> bool:
 	await _stage()
 	Tuning.add_modifier(SOURCE, &"strike/solo_cooldown", Tuning.Op.SET, 0.0)
 	check_eq([Upgrades.line(&"torsion", 1), Upgrades.line(&"torsion", 2), Upgrades.line(&"torsion", 3)], [
-		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +60% урона",
-		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +100% урона",
-		"чем дольше без сильного удара, тем он тяжелее: за 3 с — до +120% урона"], "task 67: +60 / +100 / +120 %, 4 / 4 / 3 s")
+		"Сильный удар копит урон, пока им не бьют: за 4 с — до +60%.",
+		"Сильный удар копит урон, пока им не бьют: за 4 с — до +100%.",
+		"Сильный удар копит урон, пока им не бьют: за 3 с — до +120%."], "task 67: +60 / +100 / +120 %, 4 / 4 / 3 s")
 	Upgrades.apply({&"torsion": 1})
 	check_near(_blow(false, "he has just come"), SOLO * 1.6, "§8яс.11а as the hero appears: the gain whole (48)", 0.01)
 	check_near(_blow(false, "at once"), SOLO, "control: spent", 0.01)

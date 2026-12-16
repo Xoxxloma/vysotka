@@ -50,7 +50,7 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	for index in 3:
 		var note := screen.card_button(index).find_child("Note", true, false) as Label
 		notes.append(note.text.replace(CardChoiceScreen.NBSP, " ") if note.visible else "")
-	check_eq(notes, ["", "активная", "пассивная — занимает камору, осечка"], "§8б.21 the augmentations say their kind, an upgrade nothing")
+	check_eq(notes, ["", "активная", "пассивная: занимает камору, выстрел из неё — осечка"], "§8б.21 the augmentations say their kind, an upgrade nothing")
 	check(text.contains("1–3 — выбор"), "the keys")
 	check(not screen.extra_button().visible, "no extra answer when none is given")
 	# Task 30 (the lead's slice A): an augmentation wears its icon in its frame,

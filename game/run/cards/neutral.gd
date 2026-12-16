@@ -11,7 +11,7 @@ extends RefCounted
 
 const ROWS: Array[Dictionary] = [
 	{"id": &"scavenger", "title": "Старьёвщик", "style": &"",
-		"text": "лом за комнату +20%"},
+		"text": "Весь лом за забег +20%."},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
@@ -30,7 +30,7 @@ const POWERED: Dictionary[StringName, int] = {
 static func line(id: StringName) -> String:
 	match id:
 		&"scavenger":
-			return "лом за комнату +%d%%" % Upgrades._percent(Upgrades.powered(&"upgrade/scavenger"))
+			return "Весь лом за забег +%d%%." % Upgrades._percent(Upgrades.powered(&"upgrade/scavenger"))
 	return ""
 
 

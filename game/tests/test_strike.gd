@@ -390,7 +390,7 @@ func test_windup_upgrade_leaves_the_strike() -> bool:
 	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
 	check(Upgrades.candidates({}).has(Upgrades.WINDUP), "the strike on: «Разгон» on offer")
 	check(Upgrades.candidates({Upgrades.WINDUP: 2}).has(Upgrades.WINDUP) and not Upgrades.candidates({Upgrades.WINDUP: 3}).has(Upgrades.WINDUP), "task 67: up to level 3")
-	check_eq(Upgrades.line(Upgrades.WINDUP), "восстановление после третьего удара серии −37%", "the catalog's line (at power 1, the file's pin)")
+	check_eq(Upgrades.line(Upgrades.WINDUP), "Пауза после третьего удара серии короче на 37%.", "the catalog's line (at power 1, the file's pin)")
 	Upgrades.apply({Upgrades.WINDUP: 2})
 	check_near(_strike.windup(), 0.25, "44.5 the windup its own 0.25 s")
 	Upgrades.clear()
@@ -419,7 +419,7 @@ func test_the_words_follow_the_button() -> bool:
 	check(PauseOverlay.controls_text(true, false).contains("ПКМ — сильный удар"), "the pause")
 	var sign := TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))
 	check(sign.contains("Вахтёрша: крипы и щит — отбрось в неё крипа") and not sign.contains("швырни"), "§8в.4 the sign: %s" % sign)
-	check_eq(Upgrades.line(Upgrades.RECUPERATOR), "усиливает зарядку кулаками: ещё −0,2 с за взмах с попаданием", "catalog: «Рекуператор» ур. 1 (task 67; power 1)")
+	check_eq(Upgrades.line(Upgrades.RECUPERATOR), "Каждый попавший взмах кулака снимает с перезарядки барабана ещё 0,2 с.", "catalog: «Рекуператор» ур. 1 (task 67; power 1)")
 	# §8в.9: the loop has no R; §8ящ (task 65): F fires the chamber under the hammer, Q a random one.
 	var loop_hint := GameHud.controls_text(true, false, false, true, true)
 	check(loop_hint.contains("F — выстрел  ·  Q — случайный выстрел  ·  E — подобрать") and not loop_hint.contains("R —"), "the loop's line: %s" % loop_hint)

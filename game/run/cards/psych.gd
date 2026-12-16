@@ -13,19 +13,19 @@ extends RefCounted
 const PSYCH := &"psych"
 const ROWS: Array[Dictionary] = [
 	{"id": &"overload", "title": "Перепрошивка", "style": PSYCH,
-		"text": "модуль под курком становится перепрошитым"},
+		"text": "Перепрошивает модуль под курком. Каждый новый уровень — ещё один."},
 	{"id": &"sweep", "title": "Амплитуда", "style": PSYCH,
-		"text": "дальность и дуга удара кулаком +1% за каждую единицу психоза выше кобальта"},
+		"text": "Чем выше психоз, тем дальше и шире бьёт кулак: +1% за единицу над кобальтом."},
 	{"id": &"comedown", "title": "Аварийный режим", "style": PSYCH,
-		"text": "6 с после срыва или укола ампулы урон кулака +100%, входящий урон −50%"},
+		"text": "Урон кулака +100%, входящий урон −50%. 6 с после срыва или укола ампулы."},
 	{"id": &"haze", "title": "Под напряжением", "style": PSYCH,
-		"text": "на психозе 40 и выше враг, ударивший героя, оглушён на 1 с, не чаще раза в 3 с"},
+		"text": "Враг, ударивший героя, оглушён на 1 с. При психозе от 40, не чаще раза в 3 с."},
 	{"id": &"numb", "title": "Нейроблок", "style": PSYCH,
-		"text": "входящий урон −3% за каждые 4 единицы психоза выше кобальта, не больше −60%"},
+		"text": "Чем выше психоз, тем меньше входящий урон: −3% за каждые 4 над кобальтом, до −60%."},
 	{"id": &"on_demand", "title": "Замыкание", "style": PSYCH,
-		"text": "срыв бьёт каждого врага на экране на 100, не чаще раза в 30 с"},
+		"text": "Срыв бьёт каждого врага на экране на 100, не чаще раза в 30 с."},
 	{"id": &"resonance", "title": "Резонанс", "style": PSYCH, "rung": true,
-		"text": "карты Любителя хрома считают психоз выше кобальта ×1,3"},
+		"text": "«Без тормозов», «Препарат Н-7», «Амплитуда» и «Нейроблок» сильнее в 1,3 раза."},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1»: the rules' number ÷ 1.5 by
 ## the gain, POWERED); the thresholds, the seconds and the rung's ×1.3 never grow.
@@ -85,25 +85,26 @@ const WHOLE := 0.02
 static func line(id: StringName) -> String:
 	match id:
 		&"sweep":
-			return "дальность и дуга удара кулаком +%s" % per_units(Upgrades.powered(&"upgrade/sweep_per"), 1)
+			return "Чем выше психоз, тем дальше и шире бьёт кулак: +%s." % per_units(Upgrades.powered(&"upgrade/sweep_per"), 1)
 		&"comedown":
-			return "%s с после срыва или укола ампулы урон кулака +%d%%, входящий урон −%d%%" % [
-				_seconds(Upgrades.leveled(&"comedown/sec", &"comedown")), Upgrades._percent(Upgrades.powered(&"upgrade/comedown_fists")),
-				Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/comedown_taken"))]
+			return "Урон кулака +%d%%, входящий урон −%d%%. %s с после срыва или укола ампулы." % [
+				Upgrades._percent(Upgrades.powered(&"upgrade/comedown_fists")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/comedown_taken")),
+				_seconds(Upgrades.leveled(&"comedown/sec", &"comedown"))]
 		&"haze":
-			return "на психозе %d и выше враг, ударивший героя, оглушён на %s с, не чаще раза в %s с" % [
-				roundi(Upgrades.leveled(&"haze/from", &"haze")), _seconds(Upgrades.powered(&"upgrade/haze_stun")), _seconds(Upgrades.leveled(&"haze/every", &"haze"))]
+			return "Враг, ударивший героя, оглушён на %s с. При психозе от %d, не чаще раза в %s с." % [
+				_seconds(Upgrades.powered(&"upgrade/haze_stun")), roundi(Upgrades.leveled(&"haze/from", &"haze")), _seconds(Upgrades.leveled(&"haze/every", &"haze"))]
 		&"numb":
-			return "входящий урон −%s, не больше −%d%%" % [per_units(Upgrades.powered(&"upgrade/numb_per"), 4), Upgrades._percent(Upgrades.leveled(&"numb/max", &"numb"))]
+			return "Чем выше психоз, тем меньше входящий урон: −%s, до −%d%%." % [per_units(Upgrades.powered(&"upgrade/numb_per"), 4), Upgrades._percent(Upgrades.leveled(&"numb/max", &"numb"))]
 		&"on_demand":
-			return "срыв бьёт каждого врага на экране на %d, не чаще раза в %s с" % [roundi(Upgrades.powered(&"upgrade/on_demand")), _seconds(Upgrades.leveled(&"on_demand/every", &"on_demand"))]
+			return "Срыв бьёт каждого врага на экране на %d, не чаще раза в %s с." % [roundi(Upgrades.powered(&"upgrade/on_demand")), _seconds(Upgrades.leveled(&"on_demand/every", &"on_demand"))]
 		&"resonance":
-			return "карты %s считают психоз выше кобальта ×%s" % [Styles.GENITIVE[PSYCH], _seconds(Upgrades.tuned(&"psy/rung"))]
+			return "«Без тормозов», «Препарат Н-7», «Амплитуда» и «Нейроблок» сильнее в %s раза." % _seconds(Upgrades.tuned(&"psy/rung"))
 	return ""
 
 
-## «+3% за каждые 4 единицы психоза выше кобальта» of a share `rate` a unit: by `base`
-## units when that gives a whole percent, else by the fewest that do.
+## «3% за каждые 4 над кобальтом» («за единицу» at one) of a share `rate` a unit: by
+## `base` units when that gives a whole percent, else by the fewest that do (task 67.4:
+## the scriptwriter's one formula of the psychosis' cards).
 static func per_units(rate: float, base: int) -> String:
 	var units := base
 	if absf(rate * units * 100.0 - roundf(rate * units * 100.0)) > WHOLE:
@@ -111,7 +112,7 @@ static func per_units(rate: float, base: int) -> String:
 			if absf(rate * each * 100.0 - roundf(rate * each * 100.0)) <= WHOLE:
 				units = each
 				break
-	return "%d%% за %s психоза выше кобальта" % [roundi(rate * units * 100.0), units_word(units)]
+	return "%d%% за %s над кобальтом" % [roundi(rate * units * 100.0), "единицу" if units == 1 else "каждые %d" % units]
 
 
 static func units_word(units: int) -> String:

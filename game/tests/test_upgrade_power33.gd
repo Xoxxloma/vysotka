@@ -85,27 +85,27 @@ func test_each_upgrade_s_gain_times_the_power() -> bool:
 func test_the_cards_say_the_powered_numbers() -> bool:
 	Tuning.set_value(POWER, 1.5)
 	var want: Dictionary[StringName, String] = {
-		Upgrades.SERUM: "+38 к здоровью и к максимуму",
-		Upgrades.KAREPIN: "урон удара +23%",
-		Upgrades.SERVO: "дальность удара 2,8 м вместо 2,2",
-		Upgrades.SYNAPSE: "+1 заряд рывка",
-		Upgrades.REFLEX: "скорость атаки +30%",
+		Upgrades.SERUM: "Максимум здоровья +38. Столько же лечит сразу.",
+		Upgrades.KAREPIN: "Урон кулака и сильного удара +23%.",
+		Upgrades.SERVO: "Кулак достаёт на 2,8 м вместо 2,2.",
+		Upgrades.SYNAPSE: "+1 заряд рывка.",
+		Upgrades.REFLEX: "Кулак бьёт на 30% чаще.",
 		# Task 51: upgrade/thrust 1.1 (1.15 before).
-		Upgrades.THRUST: "скорость бега +15%",
+		Upgrades.THRUST: "Скорость бега +15%.",
 		# Task 44.5 (the catalog, both steps): the dash hits on its way; «Разгон» the third blow's recovery.
 		# Task 67 (the critic's table: +50 % at level 1; the lead: 25 % of a fist at 1).
-		Upgrades.TUPOLIN: "рывок на половину длиннее и бьёт всех на пути: 25% удара кулаком",
-		Upgrades.WINDUP: "восстановление после третьего удара серии −55%",
-		Upgrades.HYDRAULICS: "отброшенный враг летит в 1,7 раза дальше",
-		Upgrades.TSIATIM: "перезарядка барабана −20%",
-		Upgrades.RECUPERATOR: "усиливает зарядку кулаками: ещё −0,3 с за взмах с попаданием",
-		Upgrades.DAMPER: "входящий урон −23%",
-		Upgrades.NANOREM: "восстанавливает 1,5 здоровья в секунду, пока здоровье ниже 30%; после удара — пауза 3 с; не больше 30 здоровья за комнату",
-		Upgrades.N7: "скорость атаки +1% за каждую единицу психоза выше кобальта",
-		Upgrades.NOBRAKES: "урон кулака +3% за каждые 4 единицы психоза выше кобальта",
+		Upgrades.TUPOLIN: "Рывок на 50% длиннее и бьёт всех на пути: 25% урона кулака.",
+		Upgrades.WINDUP: "Пауза после третьего удара серии короче на 55%.",
+		Upgrades.HYDRAULICS: "Отброшенный враг летит в 1,7 раза дальше.",
+		Upgrades.TSIATIM: "Перезарядка барабана −20%.",
+		Upgrades.RECUPERATOR: "Каждый попавший взмах кулака снимает с перезарядки барабана ещё 0,3 с.",
+		Upgrades.DAMPER: "Входящий урон −23%.",
+		Upgrades.NANOREM: "Ниже 30% здоровья лечит 1,5 в секунду, до 30 за комнату. После удара — пауза 3 с.",
+		Upgrades.N7: "Чем выше психоз, тем чаще бьёт кулак: +1% за единицу над кобальтом.",
+		Upgrades.NOBRAKES: "Чем выше психоз, тем сильнее кулак: +3% за каждые 4 над кобальтом.",
 		# Task 34's two: no gain of theirs under the power (their numbers §8яо.4-5's).
-		Upgrades.CHRONOTRAIL: "за рывком на 3 с — полоса искажённого времени: 10 урона в секунду тем, кто в ней",
-		Upgrades.HARD_LANDING: "в конце рывка удар по площади 2,5 м: треть удара кулаком и отброс",
+		Upgrades.CHRONOTRAIL: "Рывок оставляет след на 3 с: враги в нём получают 10 урона в секунду.",
+		Upgrades.HARD_LANDING: "В конце рывка удар вокруг на 2,5 м: треть урона кулака и отброс.",
 	}
 	for id: StringName in Upgrades.ALL:
 		check_eq(Upgrades.line(id), want.get(id, "?"), "33.8 power 1.5: «%s»'s card" % Upgrades.TITLES[id])

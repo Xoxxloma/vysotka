@@ -79,7 +79,7 @@ func test_a_card_rises_a_level_when_taken_again() -> bool:
 	_open([Upgrades.KAREPIN, Upgrades.SERUM, Upgrades.SERVO] as Array[StringName])
 	card = Upgrades.card(Upgrades.KAREPIN)
 	check_eq([card["level"], card["level_from"]], [2, 1], "a held one comes «ур. 2» from 1")
-	check_eq([card.get("line_from", ""), card["line"]], ["урон удара +15%", "урон удара +30%"], "its line at both levels (power 1)")
+	check_eq([card.get("line_from", ""), card["line"]], ["Урон кулака и сильного удара +15%.", "Урон кулака и сильного удара +30%."], "its line at both levels (power 1)")
 	var held := _director.taken_upgrades().size()
 	check(_director.take_upgrade(Upgrades.KAREPIN), "taken again")
 	check_eq(_director.run.upgrades[Upgrades.KAREPIN], 2, "raised to level 2")
@@ -93,13 +93,13 @@ func test_a_card_rises_a_level_when_taken_again() -> bool:
 func test_the_levels_numbers_by_the_table() -> bool:
 	_knob(Upgrades.POWER, 1.5)
 	var lines := {
-		Upgrades.KAREPIN: ["урон удара +23%", "урон удара +45%", "урон удара +68%"],
-		Upgrades.SERVO: ["дальность удара 2,8 м вместо 2,2", "дальность удара 3,1 м вместо 2,2", "дальность удара 3,4 м вместо 2,2"],
-		Upgrades.SYNAPSE: ["+1 заряд рывка", "+2 заряда рывка", "+2 заряда рывка; перезарядка рывка −25%"],
-		Upgrades.REFLEX: ["скорость атаки +30%", "скорость атаки +55%", "скорость атаки +75%"],
-		Upgrades.DAMPER: ["входящий урон −23%", "входящий урон −35%", "входящий урон −42%"],
-		&"keen_eye": ["шанс крита кулаком 20%, крит — двойной урон", "шанс крита кулаком 30%, крит — двойной урон", "шанс крита кулаком 40%, крит — двойной урон"],
-		&"on_demand": ["срыв бьёт каждого врага на экране на 100, не чаще раза в 30 с", "срыв бьёт каждого врага на экране на 125, не чаще раза в 30 с", "срыв бьёт каждого врага на экране на 150, не чаще раза в 25 с"],
+		Upgrades.KAREPIN: ["Урон кулака и сильного удара +23%.", "Урон кулака и сильного удара +45%.", "Урон кулака и сильного удара +68%."],
+		Upgrades.SERVO: ["Кулак достаёт на 2,8 м вместо 2,2.", "Кулак достаёт на 3,1 м вместо 2,2.", "Кулак достаёт на 3,4 м вместо 2,2."],
+		Upgrades.SYNAPSE: ["+1 заряд рывка.", "+2 заряда рывка.", "+2 заряда рывка. Перезарядка рывка −25%."],
+		Upgrades.REFLEX: ["Кулак бьёт на 30% чаще.", "Кулак бьёт на 55% чаще.", "Кулак бьёт на 75% чаще."],
+		Upgrades.DAMPER: ["Входящий урон −23%.", "Входящий урон −35%.", "Входящий урон −42%."],
+		&"keen_eye": ["Шанс крита +20%. Крит — двойной урон.", "Шанс крита +30%. Крит — двойной урон.", "Шанс крита +40%. Крит — двойной урон."],
+		&"on_demand": ["Срыв бьёт каждого врага на экране на 100, не чаще раза в 30 с.", "Срыв бьёт каждого врага на экране на 125, не чаще раза в 30 с.", "Срыв бьёт каждого врага на экране на 150, не чаще раза в 25 с."],
 	}
 	for id: StringName in lines:
 		for level in 3:

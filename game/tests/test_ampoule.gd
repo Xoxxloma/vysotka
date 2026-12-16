@@ -161,7 +161,7 @@ func test_the_serum_exactly_plus_25() -> bool:
 	check_near(_player.health.max_hp, 225.0, "§8яд the maximum +25", 0.01)
 	check_near(_player.health.hp, 175.0, "§8яд 150/200 -> 175/225: the 25 full, no second heal", 0.01)
 	check(not Upgrades.TUNING.has(&"upgrade/serum_heal"), "its second heal gone")
-	check_eq(Upgrades.line(Upgrades.SERUM), "+25 к здоровью и к максимуму", "§8яд its card (the author's words)")
+	check_eq(Upgrades.line(Upgrades.SERUM), "Максимум здоровья +25. Столько же лечит сразу.", "§8яд its card (the author's words)")
 	Upgrades.apply({})
 	Tuning.set_value(&"player/max_hp", base)
 	return true

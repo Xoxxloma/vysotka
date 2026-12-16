@@ -372,55 +372,54 @@ static func _line(id: StringName) -> String:
 	match id:
 		SERUM:
 			# §8яд (task 25, section 6): one rule - +25 to the maximum, those 25 full at once.
-			return "+%d к здоровью и к максимуму" % roundi(powered(&"upgrade/serum_hp"))
+			return "Максимум здоровья +%d. Столько же лечит сразу." % roundi(powered(&"upgrade/serum_hp"))
 		KAREPIN:
-			return "урон удара +%d%%" % _percent(powered(&"upgrade/karepin"))
+			return "Урон кулака и сильного удара +%d%%." % _percent(powered(&"upgrade/karepin"))
 		SERVO:
-			return "дальность удара %s м вместо %s" % [_metres(powered(&"upgrade/servo_range")), _metres(Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"]))]
+			return "Кулак достаёт на %s м вместо %s." % [_metres(powered(&"upgrade/servo_range")), _metres(Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"]))]
 		SYNAPSE:
 			var charges := roundi(leveled(&"upgrade/synapse"))
 			var cut := 1.0 - leveled(&"upgrade/synapse_cooldown")
-			return "+%d %s рывка%s" % [charges, "заряд" if charges == 1 else "заряда", "; перезарядка рывка −%d%%" % _percent(cut) if cut > EPS else ""]
+			return "+%d %s рывка.%s" % [charges, "заряд" if charges == 1 else "заряда", " Перезарядка рывка −%d%%." % _percent(cut) if cut > EPS else ""]
 		REFLEX:
-			return "скорость атаки +%d%%" % _percent(powered(&"upgrade/reflex") - 1.0)
+			return "Кулак бьёт на %d%% чаще." % _percent(powered(&"upgrade/reflex") - 1.0)
 		THRUST:
-			return "скорость бега +%d%%" % _percent(powered(&"upgrade/thrust") - 1.0)
+			return "Скорость бега +%d%%." % _percent(powered(&"upgrade/thrust") - 1.0)
 		TUPOLIN:
 			var longer := powered(&"upgrade/tupolin") - 1.0
-			var dash := "рывок на половину длиннее" if is_equal_approx(longer, 0.5) else "рывок на %d%% длиннее" % _percent(longer)
-			return "%s и бьёт всех на пути: %d%% удара кулаком" % [dash, _percent(powered(&"upgrade/tupolin_hit"))]
+			return "Рывок на %d%% длиннее и бьёт всех на пути: %d%% урона кулака." % [_percent(longer), _percent(powered(&"upgrade/tupolin_hit"))]
 		WINDUP:
-			return "восстановление после третьего удара серии −%d%%" % _percent(1.0 - powered(&"upgrade/windup_recovery"))
+			return "Пауза после третьего удара серии короче на %d%%." % _percent(1.0 - powered(&"upgrade/windup_recovery"))
 		HYDRAULICS:
 			# The catalog's «вдвое» of ×1.4: under the enemy's friction the way goes as its square.
 			var farther := pow(powered(&"upgrade/hydraulics"), 2.0)
-			return "отброшенный враг летит вдвое дальше" if absf(farther - 2.0) < 0.05 else "отброшенный враг летит в %s раза дальше" % _metres(snappedf(farther, 0.1))
+			return "Отброшенный враг летит вдвое дальше." if absf(farther - 2.0) < 0.05 else "Отброшенный враг летит в %s раза дальше." % _metres(snappedf(farther, 0.1))
 		TSIATIM:
-			return "перезарядка барабана −%d%%" % _percent(1.0 - powered(&"upgrade/tsiatim"))
+			return "Перезарядка барабана −%d%%." % _percent(1.0 - powered(&"upgrade/tsiatim"))
 		RECUPERATOR:
-			return "усиливает зарядку кулаками: ещё −%s с за взмах с попаданием" % _metres(powered(&"upgrade/recuperator"))
+			return "Каждый попавший взмах кулака снимает с перезарядки барабана ещё %s с." % _metres(powered(&"upgrade/recuperator"))
 		DAMPER:
-			return "входящий урон −%d%%" % _percent(1.0 - powered(&"upgrade/damper"))
+			return "Входящий урон −%d%%." % _percent(1.0 - powered(&"upgrade/damper"))
 		NANOREM:
-			return "восстанавливает %s здоровья в секунду, пока здоровье ниже %d%%; после удара — пауза %s с; не больше %d здоровья за комнату" % [
-				_metres(powered(&"upgrade/nanorem_rate")), roundi(leveled(&"upgrade/nanorem_below") * 100.0),
-				_metres(tuned(&"upgrade/nanorem_pause")), roundi(leveled(&"upgrade/nanorem_room_cap")),
+			return "Ниже %d%% здоровья лечит %s в секунду, до %d за комнату. После удара — пауза %s с." % [
+				roundi(leveled(&"upgrade/nanorem_below") * 100.0), _metres(powered(&"upgrade/nanorem_rate")),
+				roundi(leveled(&"upgrade/nanorem_room_cap")), _metres(tuned(&"upgrade/nanorem_pause")),
 			]
 		N7:
-			return "скорость атаки +%s" % PSYCH_CARDS.per_units(powered(&"upgrade/n7_per"), 1)
+			return "Чем выше психоз, тем чаще бьёт кулак: +%s." % PSYCH_CARDS.per_units(powered(&"upgrade/n7_per"), 1)
 		NOBRAKES:
-			return "урон кулака +%s" % PSYCH_CARDS.per_units(powered(&"upgrade/nobrakes_per"), 4)
+			return "Чем выше психоз, тем сильнее кулак: +%s." % PSYCH_CARDS.per_units(powered(&"upgrade/nobrakes_per"), 4)
 		CHRONOTRAIL:
 			var slow := leveled(&"chronotrail/slow", CHRONOTRAIL)
-			return "за рывком на %s с — полоса искажённого времени: %d урона в секунду тем, кто в ней%s" % [
+			return "Рывок оставляет след на %s с: враги в нём получают %d урона в секунду%s." % [
 				_metres(leveled(&"chronotrail/sec", CHRONOTRAIL)), roundi(leveled(&"chronotrail/dps", CHRONOTRAIL) * DashUps.power_share()),
-				", они медленнее на %d%%" % _percent(slow) if slow > EPS else ""]
+				" и замедлены на %d%%" % _percent(slow) if slow > EPS else ""]
 		HARD_LANDING:
 			var share := leveled(&"hard_landing/share", HARD_LANDING) * DashUps.power_share()
 			var part := "половина" if is_equal_approx(share, 0.5) else ("треть" if absf(share - 1.0 / 3.0) < 0.005 else "%d%%" % _percent(share))
 			var stun := leveled(&"hard_landing/stun", HARD_LANDING)
-			return "в конце рывка удар по площади %s м: %s удара кулаком и отброс%s" % [
-				_metres(leveled(&"hard_landing/radius", HARD_LANDING)), part, "; пол трескается и оглушает на %s с" % _metres(stun) if stun > EPS else ""]
+			return "В конце рывка удар вокруг на %s м: %s урона кулака и отброс.%s" % [
+				_metres(leveled(&"hard_landing/radius", HARD_LANDING)), part, " Пол трескается: оглушение %s с." % _metres(stun) if stun > EPS else ""]
 	return StyleCards.line(id)
 
 

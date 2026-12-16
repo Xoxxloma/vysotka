@@ -9,13 +9,13 @@ extends RefCounted
 
 const ROWS: Array[Dictionary] = [
 	{"id": &"keen_eye", "title": "Глазомер", "style": &"agile",
-		"text": "шанс крита кулаком 20%, крит — двойной урон"},
+		"text": "Шанс крита +20%. Крит — двойной урон."},
 	{"id": &"opening", "title": "Выпад", "style": &"agile",
-		"text": "первый удар после рывка — крит, не чаще раза в 2 с"},
+		"text": "Первый удар после рывка — крит, не чаще раза в 2 с."},
 	{"id": &"dodge", "title": "Уклон", "style": &"agile",
-		"text": "рывок из-под замаха врага рядом: перезарядка F −0,5 с, не чаще раза в 2 с"},
+		"text": "Рывок из-под замаха врага рядом: перезарядка барабана −0,5 с, раз в 2 с."},
 	{"id": &"second_wind", "title": "Болевая точка", "style": &"agile", "rung": true,
-		"text": "крит — тройной урон вместо двойного"},
+		"text": "Крит — тройной урон вместо двойного."},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
@@ -45,15 +45,18 @@ const POWERED: Dictionary[StringName, int] = {
 static func line(id: StringName) -> String:
 	match id:
 		&"keen_eye":
-			return "шанс крита кулаком %d%%, крит — двойной урон" % roundi(snappedf(Upgrades.powered(&"upgrade/keen_eye") * 100.0, 0.001))
+			return "Шанс крита +%d%%. Крит — двойной урон." % roundi(snappedf(Upgrades.powered(&"upgrade/keen_eye") * 100.0, 0.001))
 		&"opening":
 			var blows := roundi(Upgrades.leveled(&"upgrade/opening_blows"))
 			var every := Tuning.base(&"style/lunge_every", 2.0) * maxf(Upgrades.leveled(&"upgrade/opening_every"), 0.0)
-			return "%s после рывка — крит, не чаще раза в %s с" % ["первый удар" if blows <= 1 else "первые %d удара" % blows, _seconds(every)]
+			return "%s после рывка — крит, не чаще раза в %s с." % ["Первый удар" if blows <= 1 else "Первые %d удара" % blows, _seconds(every)]
 		&"dodge":
 			# Task 67: its seconds at the card's level (StyleEffects' style/dodge_drum_l1..l3).
 			var drum := StringName("style/dodge_drum_l%d" % Upgrades.level_now(&"dodge"))
-			return "рывок из-под замаха врага рядом: перезарядка F −%s с, не чаще раза в %s с" % [_seconds(Tuning.f(drum, 0.5 * Upgrades.level_now(&"dodge"))), _seconds(Tuning.f(&"style/dodge_every", 2.0))]
+			# Level 3: the enemy who swung at nothing stunned (StyleEffects' default, 0.5 s).
+			var stun := Tuning.f(&"style/dodge_stun_l3", 0.5) if Upgrades.level_now(&"dodge") >= 3 else 0.0
+			return "Рывок из-под замаха врага рядом: перезарядка барабана −%s с, раз в %s с.%s" % [_seconds(Tuning.f(drum, 0.5 * Upgrades.level_now(&"dodge"))), _seconds(Tuning.f(&"style/dodge_every", 2.0)),
+				" Промахнувшийся оглушён на %s с." % _seconds(stun) if stun > 0.0 else ""]
 	return ""
 
 

@@ -15,15 +15,15 @@ extends RefCounted
 
 const ROWS: Array[Dictionary] = [
 	{"id": &"torsion", "title": "Торсион", "style": &"heavy",
-		"text": "чем дольше без сильного удара, тем он тяжелее: за 4 с — до +60% урона"},
+		"text": "Сильный удар копит урон, пока им не бьют: за 4 с — до +60%."},
 	{"id": &"hammer", "title": "Молот", "style": &"heavy",
-		"text": "сильный удар бьёт и всех в 3 м вокруг: 25% его урона, без отброса"},
+		"text": "Сильный удар задевает и всех в 3 м вокруг: 25% урона, без отброса."},
 	{"id": &"payback", "title": "Ответка", "style": &"heavy",
-		"text": "после удара по герою следующие 4 удара кулаком +100%"},
+		"text": "После удара по герою 4 следующих взмаха кулаком — урон +100%."},
 	{"id": &"tumbler", "title": "Неваляшка", "style": &"heavy",
-		"text": "стоит на месте 0,5 с — его не толкнуть, входящий урон −20%, урон кулака +15%"},
+		"text": "Герой простоял 0,5 с: его не сдвинуть, входящий урон −20%, урон кулака +15%."},
 	{"id": &"heavy_hand", "title": "Тяжёлая рука", "style": &"heavy", "rung": true,
-		"text": "третий удар серии — двойной урон и отброс 17 м/с, как у сильного удара"},
+		"text": "Третий удар серии бьёт вдвое и отбрасывает, как сильный удар: 17 м/с."},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows, seconds, metres - none, or WHOLE).
@@ -77,17 +77,17 @@ const POWERED: Dictionary[StringName, int] = {
 static func line(id: StringName) -> String:
 	match id:
 		&"torsion":
-			return "чем дольше без сильного удара, тем он тяжелее: за %s с — до +%d%% урона" % [Upgrades._metres(Upgrades.leveled(&"upgrade/torsion_sec")), Upgrades._percent(Upgrades.powered(&"upgrade/torsion"))]
+			return "Сильный удар копит урон, пока им не бьют: за %s с — до +%d%%." % [Upgrades._metres(Upgrades.leveled(&"upgrade/torsion_sec")), Upgrades._percent(Upgrades.powered(&"upgrade/torsion"))]
 		&"hammer":
-			return "сильный удар бьёт и всех в %s м вокруг: %d%% его урона, без отброса" % [Upgrades._metres(Upgrades.leveled(&"upgrade/hammer_radius")), Upgrades._percent(Upgrades.powered(&"upgrade/hammer"))]
+			return "Сильный удар задевает и всех в %s м вокруг: %d%% урона, без отброса." % [Upgrades._metres(Upgrades.leveled(&"upgrade/hammer_radius")), Upgrades._percent(Upgrades.powered(&"upgrade/hammer"))]
 		&"payback":
 			var blows := roundi(Upgrades.leveled(&"upgrade/payback_blows"))
-			return "после удара по герою следующие %d %s кулаком +%d%%" % [blows, "удара" if blows % 10 >= 2 and blows % 10 <= 4 and (blows % 100 < 12 or blows % 100 > 14) else "ударов", Upgrades._percent(Upgrades.powered(&"upgrade/payback"))]
+			return "После удара по герою %d следующих %s кулаком — урон +%d%%." % [blows, "взмаха" if blows % 10 >= 2 and blows % 10 <= 4 and (blows % 100 < 12 or blows % 100 > 14) else "взмахов", Upgrades._percent(Upgrades.powered(&"upgrade/payback"))]
 		&"tumbler":
-			return "стоит на месте %s с — его не толкнуть, входящий урон −%d%%, урон кулака +%d%%" % [Upgrades._metres(Upgrades.leveled(&"upgrade/tumbler_still")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken")), Upgrades._percent(Upgrades.powered(&"upgrade/tumbler_fists"))]
+			return "Герой простоял %s с: его не сдвинуть, входящий урон −%d%%, урон кулака +%d%%." % [Upgrades._metres(Upgrades.leveled(&"upgrade/tumbler_still")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken")), Upgrades._percent(Upgrades.powered(&"upgrade/tumbler_fists"))]
 		&"heavy_hand":
 			var twice := is_equal_approx(Upgrades.tuned(&"upgrade/heavy_hand"), 2.0)
-			return "третий удар серии — %s урон и отброс %d м/с, как у сильного удара" % ["двойной" if twice else "×%s" % Upgrades._metres(Upgrades.tuned(&"upgrade/heavy_hand")), roundi(_strike_push())]
+			return "Третий удар серии бьёт %s и отбрасывает, как сильный удар: %d м/с." % ["вдвое" if twice else "×%s" % Upgrades._metres(Upgrades.tuned(&"upgrade/heavy_hand")), roundi(_strike_push())]
 	return ""
 
 

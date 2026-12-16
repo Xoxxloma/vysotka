@@ -35,7 +35,7 @@ const PASSIVES: Array[StringName] = [&"kinetic", &"nozzle", &"chapaev", &"utiliz
 ## §8яу.3: overclocked always - «Синтез Корчатова» and «Белый шум».
 const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst", &"white_noise"]
 const NOTE_ACTIVE := "активная"
-const NOTE_PASSIVE := "пассивная — занимает камору, осечка"
+const NOTE_PASSIVE := "пассивная: занимает камору, выстрел из неё — осечка"
 const AFTER_FIGHT := "Аугментация — после боя"
 const QUIET := {
 	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,

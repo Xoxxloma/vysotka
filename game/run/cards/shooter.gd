@@ -11,19 +11,19 @@ extends RefCounted
 
 const ROWS: Array[Dictionary] = [
 	{"id": &"caliber", "title": "Накал Корчатова", "style": &"shooter",
-		"text": "урон модулей барабана +15%"},
+		"text": "Урон выстрелов барабана +15%."},
 	{"id": &"clip", "title": "Конденсатор", "style": &"shooter",
-		"text": "+1 заряд барабана: второй копится своей перезарядкой"},
+		"text": "+1 заряд барабана: два выстрела подряд. Запасной копится вдвое дольше."},
 	{"id": &"long_range", "title": "Дальнобой", "style": &"shooter",
-		"text": "дальность и ширина модулей +15%"},
+		"text": "Выстрелы барабана бьют на 15% дальше и шире."},
 	{"id": &"bolt", "title": "Барабанная дробь", "style": &"shooter",
-		"text": "каждый выстрел ускоряет перезарядку на 5%, до 3 раз подряд; сброс, если 8 с без выстрела"},
+		"text": "Каждый выстрел подряд — перезарядка −5%, до 3 раз. 8 с без выстрела — сброс."},
 	{"id": &"recoil", "title": "Отдача", "style": &"shooter",
-		"text": "выстрел отталкивает всех в 2 м от героя"},
+		"text": "Выстрел отталкивает всех в 2 м от героя."},
 	{"id": &"cover", "title": "Периметр", "style": &"shooter",
-		"text": "пока ближайший враг дальше 4 м, входящий урон −40%"},
+		"text": "Пока в 4 м нет врагов, входящий урон −40%."},
 	{"id": &"belt", "title": "Пулемётная лента", "style": &"shooter", "rung": true,
-		"text": "перезарядка барабана −10%; перед каждым выстрелом барабан крутится рулеткой по стреляющим каморам, перепрошитые в ней есть, пассивные не выпадают; курок не работает"},
+		"text": "Перезарядка барабана −10%. Каждый выстрел — случайной стреляющей каморой."},
 ]
 ## Its chambers (ModuleDb's PASSIVE_ROWS, "step" 2): their style.
 const AUGMENTS: Dictionary[StringName, StringName] = {&"doubler": &"shooter", &"ricochet": &"shooter"}
@@ -105,26 +105,25 @@ const LEVELED: Dictionary[StringName, Array] = {
 static func line(id: StringName) -> String:
 	match id:
 		&"caliber":
-			return "урон модулей барабана +%d%%" % Upgrades._percent(Upgrades.powered(&"upgrade/caliber"))
+			return "Урон выстрелов барабана +%d%%." % Upgrades._percent(Upgrades.powered(&"upgrade/caliber"))
 		&"clip":
 			var charges := roundi(Upgrades.leveled(&"clip/charges", &"clip"))
 			var slow := Upgrades.leveled(&"clip/spare_rate", &"clip") < 1.0 - Upgrades.EPS
-			return "+%d %s барабана: %s копится своей перезарядкой%s" % [charges, "заряд" if charges == 1 else "заряда",
-				"второй" if charges == 1 else "каждый", ", вдвое дольше" if slow else ""]
+			return "+%d %s барабана: %s выстрела подряд.%s" % [charges, "заряд" if charges == 1 else "заряда",
+				"два" if charges <= 1 else "три", " Запасной копится вдвое дольше." if slow else ""]
 		&"long_range":
-			return "дальность и ширина модулей +%d%%" % Upgrades._percent(Upgrades.powered(&"upgrade/long_range"))
+			return "Выстрелы барабана бьют на %d%% дальше и шире." % Upgrades._percent(Upgrades.powered(&"upgrade/long_range"))
 		&"bolt":
-			return "каждый выстрел ускоряет перезарядку на %d%%, до %d раз подряд; сброс, если %s с без выстрела" % [
+			return "Каждый выстрел подряд — перезарядка −%d%%, до %d раз. %s с без выстрела — сброс." % [
 				Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/bolt")), roundi(Upgrades.leveled(&"bolt/stacks", &"bolt")),
 				Upgrades._metres(Upgrades.leveled(&"bolt/reset_sec", &"bolt"))]
 		&"recoil":
-			return "выстрел отталкивает всех в %s м от героя" % Upgrades._metres(Upgrades.leveled(&"recoil/radius", &"recoil"))
+			return "Выстрел отталкивает всех в %s м от героя." % Upgrades._metres(Upgrades.leveled(&"recoil/radius", &"recoil"))
 		&"cover":
-			return "пока ближайший враг дальше %s м, входящий урон −%d%%" % [
+			return "Пока в %s м нет врагов, входящий урон −%d%%." % [
 				Upgrades._metres(Upgrades.leveled(&"cover/distance", &"cover")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/cover"))]
 		&"belt":
-			return ("перезарядка барабана −%d%%; перед каждым выстрелом барабан крутится рулеткой по стреляющим каморам, перепрошитые в ней есть, пассивные не выпадают; курок не работает"
-				% Upgrades._percent(1.0 - Upgrades.tuned(&"belt/reload")))
+			return "Перезарядка барабана −%d%%. Каждый выстрел — случайной стреляющей каморой." % Upgrades._percent(1.0 - Upgrades.tuned(&"belt/reload"))
 	return ""
 
 
