@@ -86,7 +86,7 @@ func test_her_numbers_are_the_rules() -> bool:
 	check_eq(boss.phase, 1, "task 7: she begins in phase 1")
 	check_eq(boss.tune(&"boss/glitch_damage"), 1.5, "x1.5 damage in it")
 	check_eq(boss.tune(&"boss/stun_cut"), 5.0, "a stun takes 5 s off")
-	check_eq(boss.tune(&"boss/cleaner/sweep_recover"), 0.8, "§7а.4 the window after the sweep: 0.8 s")
+	check_eq(boss.tune(&"boss/cleaner/sweep_recover"), 0.6, "§7а.4 the window after the sweep: 0.6 s (68.4; was 0.8)")
 	check_eq(boss.role, Boss.ROLE, "her role")
 	check_eq(boss.persona, Boss.COOK, "task 7: phase 1 begins with the cook")
 	check(not boss.can_be_grabbed(), "nobody grabs her")

@@ -19,7 +19,7 @@ const PACE := 1.15
 ## is a series that closes in first - its 0.3 s not timed alone by her state.)
 const BLOWS: Array[Array] = [
 	[&"cook", &"knives", 0.5, 0.5],
-	[&"cleaner", &"mop", 0.9, 0.7],
+	[&"cleaner", &"mop", 0.75, 0.6],
 	[&"concierge", &"keys", 0.7, 0.5],
 ]
 ## §7а.4: the general cleaning - 15 m/s; 18 since task 68.4 (the author 16.12).

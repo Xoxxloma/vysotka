@@ -179,13 +179,15 @@ const TUNING: Dictionary[StringName, float] = {
 	## the collapse of the ceiling (the shadows and dust first; a fallen chunk an
 	## obstacle for a while); the general cleaning, a charge across the room (two
 	## in phases 2-3), stunned when she crashes.
-	&"boss/cleaner/speed": 0.8,  # 68.4 (the author 16.12: «уборщица медленная»): was 0.6
-	&"boss/cleaner/sweep_windup": 0.9,
-	&"boss/cleaner/sweep_windup_late": 0.7,
+	## 68.4 (the author 16.12: «уборщица медленная»): her walk is read by no fight of hers
+	## (44.3: she never walks) - kept 0.6; her sweep quicker instead: 0.9 / 0.7 -> 0.75 / 0.6, after it 0.8 -> 0.6.
+	&"boss/cleaner/speed": 0.6,
+	&"boss/cleaner/sweep_windup": 0.75,
+	&"boss/cleaner/sweep_windup_late": 0.6,
 	&"boss/cleaner/sweep_radius": 3.5,
 	&"boss/cleaner/sweep_damage": 22.0,
 	&"boss/cleaner/sweep_push": 12.0,
-	&"boss/cleaner/sweep_recover": 0.8,
+	&"boss/cleaner/sweep_recover": 0.6,
 	&"boss/cleaner/wet_min": 2.0,
 	&"boss/cleaner/wet_max": 3.0,
 	&"boss/cleaner/wet_radius": 1.5,

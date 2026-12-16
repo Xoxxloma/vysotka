@@ -68,9 +68,9 @@ func test_her_numbers_are_the_rules() -> bool:
 	await _cleaner(7001)
 	check_eq(_b.get(&"persona"), &"cleaner", "control: she is the cleaner (after the cook, by the switch at 75 %)")
 	for row: Array in [
-		[&"boss/cleaner/speed", 0.8], [&"boss/cleaner/sweep_windup", 0.9], [&"boss/cleaner/sweep_windup_late", 0.7],
+		[&"boss/cleaner/speed", 0.6], [&"boss/cleaner/sweep_windup", 0.75], [&"boss/cleaner/sweep_windup_late", 0.6],
 		[&"boss/cleaner/sweep_radius", 3.5], [&"boss/cleaner/sweep_damage", 22.0], [&"boss/cleaner/sweep_push", 12.0],
-		[&"boss/cleaner/sweep_recover", 0.8], [&"boss/cleaner/wet_min", 2.0], [&"boss/cleaner/wet_max", 3.0],
+		[&"boss/cleaner/sweep_recover", 0.6], [&"boss/cleaner/wet_min", 2.0], [&"boss/cleaner/wet_max", 3.0],
 		[&"boss/cleaner/wet_radius", 1.5], [&"boss/cleaner/wet_damage", 5.0], [&"boss/cleaner/wet_every", 0.5],
 		[&"boss/cleaner/wet_slow", 0.45], [&"boss/cleaner/wet_cap", 6.0], [&"boss/cleaner/collapse_windup", 0.9], [&"boss/cleaner/collapse_windup_late", 0.8],
 		[&"boss/cleaner/collapse_min", 6.0], [&"boss/cleaner/collapse_max", 10.0], [&"boss/cleaner/collapse_aimed", 3.0],

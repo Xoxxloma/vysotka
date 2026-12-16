@@ -1,6 +1,8 @@
 ## Task 68.4 (the author 16.12: «уборщица медленная, плюс пар вокруг просто не позволяет
 ## подходить, но никак не мешает; разгоны тоже её медленные и предсказуемые»; «правь, как
-## написал»), rules §7а.3-4: the cleaner's walk 0.8 of the hero's (was 0.6); her runs 18 m/s
+## написал»), rules §7а.3-4: the cleaner's walk 0.6 of the hero's (68.4's 0.8 back: no fight of
+## hers walks since 44.3 - the lead); her sweep quicker, 0.75 / 0.6 s windup (was 0.9 / 0.7), 0.6 s
+## after it (was 0.8); her runs 18 m/s
 ## (was 15), the first run's windup 0.7 / 0.6 s (was 0.9 / 0.7); mid-run she bends to the
 ## hero, 60°/s at most (`boss/cleaner/charge_steer`), while he is ahead of her and this run
 ## has not reached him; her wet zones («пар» - the zones round her after the sweep) burn 5
@@ -114,14 +116,38 @@ func _wet_hits() -> Array:
 func test_the_knobs_of_the_task() -> bool:
 	var boss := await _begin(Vector3.ZERO, Vector3(0.0, 0.0, 6.0))
 	var want := {
-		&"boss/cleaner/speed": 0.8, &"boss/cleaner/charge_speed": 18.0, &"boss/cleaner/charge_windup": 0.7,
+		&"boss/cleaner/speed": 0.6, &"boss/cleaner/charge_speed": 18.0, &"boss/cleaner/charge_windup": 0.7,
 		&"boss/cleaner/charge_windup_late": 0.6, &"boss/cleaner/charge_steer": STEER,
 		&"boss/cleaner/wet_damage": WET_DAMAGE, &"boss/cleaner/wet_every": WET_EVERY, &"boss/cleaner/wet_slow": WET_SLOW,
+		&"boss/cleaner/sweep_windup": 0.75, &"boss/cleaner/sweep_windup_late": 0.6, &"boss/cleaner/sweep_recover": 0.6,
 		# As they were (68.4 names only the run's speed and windup).
 		&"boss/cleaner/turn_windup": 0.5, &"boss/cleaner/charge_rewindup": 0.35, &"boss/cleaner/charge_reach": 8.0,
 	}
 	for key: StringName in want:
 		check_near(boss.tune(key), float(want[key]), "68.4 `%s`" % key)
+	return true
+
+
+## 68.4 (the lead): her sweep winds up 0.75 s in phase 1, 0.6 in phase 2, and the window
+## after it (a single sweep's) is 0.6 s.
+func test_her_sweep_quicker() -> bool:
+	for phase: int in [1, 2]:
+		var boss := await _begin(Vector3.ZERO, Vector3(0.0, 0.0, 6.0))
+		boss.phase = phase
+		var windows: Array[Array] = []
+		boss.window_opened.connect(func(blow: StringName, seconds: float) -> void: windows.append([blow, seconds]))
+		# A sweep alone, no combo of hers begun before (§8яц: inside one no pause after it).
+		boss.combos.cut(boss)
+		boss.perform(Boss.MOP)
+		check_near(boss.windup_left(), [0.75, 0.6][phase - 1], "68.4 phase %d: her sweep winds up %.2f s" % [phase, [0.75, 0.6][phase - 1]], 0.02)
+		var waited := 0.0
+		while windows.is_empty() and waited < 2.0:
+			await _frame()
+			waited += FRAME
+		check(not windows.is_empty() and windows[0][0] == Boss.MOP, "control: the sweep's window opened: %s" % [windows])
+		if not windows.is_empty():
+			check_near(float(windows[0][1]), 0.6, "68.4 phase %d: the window after her sweep 0.6 s (was 0.8)" % phase, 0.02)
+		await _end(boss)
 	return true
 
 
