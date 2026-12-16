@@ -37,6 +37,10 @@ const ARMOR := &"armor"
 const SHIELD := &"shield"
 ## A shot of the drum touched it (a module's damage, push or stun; a screen's discharge).
 const CAUSE_SHOT := &"shot"
+## Task 65 (the lead 16.12): a blow of the fists that breaks it as a shot (HitInfo.as_shot:
+## the solo strike §8ящ.3, «Пробой») - the fight as a shot's, no shot for the teacher's
+## lessons and the record.
+const CAUSE_AS_SHOT := &"as_shot"
 ## Knocked by the hero into a hazard, an edge or a pit (the armour).
 const CAUSE_HAZARD := &"hazard"
 ## §8яд.5: the fists' counted blows reached `brute/armor_hits` (the armour).
@@ -141,7 +145,18 @@ static func shield_drawn(rng: RandomNumberGenerator) -> bool:
 ## A shot of the drum (game-developer2: KIND_DRUM, and not a passive augment's
 ## own effect - «Кинетик»'s wave is no shot).
 static func is_shot(hit: HitInfo) -> bool:
-	return (hit.kind == HitInfo.KIND_DRUM and not ModuleDb.is_passive(hit.tag)) or hit.as_shot
+	return is_drum_shot(hit) or hit.as_shot
+
+
+## A hit of the drum's shot itself (is_shot without the blows taken as shots).
+static func is_drum_shot(hit: HitInfo) -> bool:
+	return hit.kind == HitInfo.KIND_DRUM and not ModuleDb.is_passive(hit.tag)
+
+
+## The cause a guard broken by `hit` (is_shot) gives: CAUSE_SHOT for the drum's,
+## CAUSE_AS_SHOT for a blow taken as one (task 65).
+static func shot_cause(hit: HitInfo) -> StringName:
+	return CAUSE_SHOT if is_drum_shot(hit) else CAUSE_AS_SHOT
 
 
 ## A blow of the fists: a punch, the finisher, the strike out of a dash or the

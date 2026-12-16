@@ -209,7 +209,7 @@ func test_it_breaks_the_guards() -> bool:
 	check(_strike.try_strike(), "RMB winds up again")
 	await seconds(_strike.windup() + 0.02)
 	check(armor != null and not armor.is_intact(), "§8ящ the solo blow breaks the armour")
-	check(_broken.has([brute, Guards.ARMOR, Guards.CAUSE_SHOT]), "as a shot")
+	check(_broken.has([brute, Guards.ARMOR, Guards.CAUSE_AS_SHOT]), "as a shot - its own cause (65: no shot for the lessons and the record)")
 	brute.queue_free()
 	await seconds(1.05)
 	Tuning.add_modifier(SOURCE, &"strike/solo_guard", Tuning.Op.SET, 0.0)

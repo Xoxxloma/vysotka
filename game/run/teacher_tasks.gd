@@ -7,7 +7,8 @@
 ## The static part is the notebook for the screens (game-developer2's: pages,
 ## tasks, lore); a node of it in a run (RunDirector's) counts the active tasks
 ## and does what the perks taken in the run do:
-##   - «Отличник»: a shot that broke a brute's armour charges the drum at once;
+##   - «Отличник» (task 65): a shot of the drum that killed two and more charges
+##     the drum (F) at once, not oftener than once in `perk/teacher/otlichnik_every`;
 ##   - «Конспект» (§8яу.23): after an overclocked chamber's shot the enemies
 ##     within `perk/teacher/notes_radius` walk `perk/teacher/konspekt_slow` as
 ##     fast for `perk/teacher/konspekt_sec`;
@@ -22,9 +23,14 @@
 ## перепрошитой каморой», «Поставь перепрошитый модуль» for «Дойди до порога
 ## психоза 40», the test «Зачисти три комнаты подряд на психозе 60+»; their ids
 ## as they were, so what a save holds done stays done.
+## Task 65 (the lead 16.12, the author: «тоже можно переделать»): the strong strike
+## breaks an armour as a shot, so the lesson of the armour was the strike's too - its
+## words now «Убей двоих врагов одним выстрелом барабана», its id `lesson_armor` kept
+## (done in a save - done, «Отличник» open).
 class_name TeacherTasks
 extends Node
 
+## Task 65: «Убей двоих врагов одним выстрелом барабана» (its old id, of the armour).
 const LESSON_ARMOR := &"lesson_armor"
 ## §8яу.23: «Выстрели перепрошитой каморой», «Поставь перепрошитый модуль» (their old ids).
 const LESSON_CURSED := &"lesson_cursed"
@@ -46,7 +52,7 @@ const TEST := "контрольная"
 
 ## The tasks of pages 1-2 in order (§8л.12): {id, page, kind, text, perk}.
 const TASKS: Array[Dictionary] = [
-	{"id": LESSON_ARMOR, "page": 1, "kind": LESSON, "text": "Пробей броню громилы выстрелом барабана", "perk": OTLICHNIK},
+	{"id": LESSON_ARMOR, "page": 1, "kind": LESSON, "text": "Убей двоих врагов одним выстрелом барабана", "perk": OTLICHNIK},
 	{"id": LESSON_CURSED, "page": 1, "kind": LESSON, "text": "Выстрели перепрошитой каморой", "perk": KONSPEKT},
 	{"id": LESSON_PSY40, "page": 1, "kind": LESSON, "text": "Поставь перепрошитый модуль", "perk": &""},
 	{"id": DRILL_HAZARDS, "page": 2, "kind": DRILL, "text": "Отбрось трёх врагов в опасность за одну комнату", "perk": SHPARGALKA},
@@ -55,7 +61,7 @@ const TASKS: Array[Dictionary] = [
 ]
 ## The perks (working names, §8л.13): title and the line of its card.
 const PERKS: Dictionary[StringName, Array] = {
-	OTLICHNIK: ["Отличник", "выстрел, сломавший броню громилы, сразу заряжает барабан"],
+	OTLICHNIK: ["Отличник", "выстрел, убивший двоих, сразу перезаряжает F (раз в 4 с)"],
 	KONSPEKT: ["Конспект", "после перепрошитого выстрела враги в 5 м замедлены вдвое на 3 с"],
 	SHPARGALKA: ["Техника безопасности", "враг, отброшенный в опасность, возвращает заряд рывка"],
 	DEZHURNY: ["Разминка", "первые 10 с каждой боевой комнаты входящий урон −50 %"],
@@ -71,6 +77,8 @@ const PSY_TEST := 60.0
 const TEST_ROOMS := 3
 ## The hazards' task: different enemies in one fighting room.
 const HAZARDS_NEEDED := 3
+## Task 65: the kills of one shot for the lesson and «Отличник».
+const SHOT_KILLS := 2
 const TUNING: Dictionary[StringName, float] = {
 	&"notebook/active": 3.0,
 	&"perk/teacher/konspekt_sec": 3.0,
@@ -80,6 +88,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"perk/teacher/shpargalka_charges": 1.0,
 	&"perk/teacher/dezhurny_sec": 10.0,
 	&"perk/teacher/dezhurny_cut": 0.5,
+	## Task 65: «Отличник» charges the drum no oftener than once in this many seconds.
+	&"perk/teacher/otlichnik_every": 4.0,
 }
 ## «Разминка»'s modifier.
 const DEZHURNY_SOURCE := &"perk_dezhurny"
@@ -114,6 +124,9 @@ var _room_sec: float = 0.0
 var _in_fight_room: bool = false
 ## §8яу.23: the fighting rooms cleared in a row at psychosis 60+ (§8яу.41, task 58: was 70+).
 var _hot_rooms: int = 0
+## Task 65: the kills of the drum's last shot so far, and «Отличник»'s wait (s).
+var _shot_kills: int = 0
+var _otlichnik_left: float = 0.0
 
 
 static func tuned(key: StringName) -> float:
@@ -245,7 +258,6 @@ static func perk_line(id: StringName) -> String:
 func _ready() -> void:
 	name = "TeacherTasks"
 	register()
-	Events.guard_broken.connect(_on_guard_broken)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.tier_room_started.connect(_on_room_started)
@@ -287,6 +299,8 @@ func reset() -> void:
 	_vent_clean = false
 	_dezhurny_left = 0.0
 	_hot_rooms = 0
+	_shot_kills = 0
+	_otlichnik_left = 0.0
 	Tuning.remove_modifiers(DEZHURNY_SOURCE)
 	_hp_seen = _health.hp if _health != null else -1.0
 
@@ -306,6 +320,7 @@ func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	_room_sec += delta
+	_otlichnik_left = maxf(_otlichnik_left - delta, 0.0)
 	if _dezhurny_left <= 0.0:
 		return
 	_dezhurny_left = maxf(_dezhurny_left - delta, 0.0)
@@ -329,18 +344,30 @@ func _done(id: StringName) -> void:
 	Events.meta_changed.emit()
 
 
-func _on_guard_broken(_enemy: Node3D, guard: StringName, cause: StringName) -> void:
-	if guard != Guards.ARMOR or cause != Guards.CAUSE_SHOT:
+## Task 65: an enemy killed by a hit of the drum's shot (Guards.is_drum_shot: not a
+## blow taken as a shot, not a passive's) - one more of the last shot's kills; the
+## second - the lesson, and «Отличник» charges the drum (F) at once, once in
+## `perk/teacher/otlichnik_every` at most.
+func _count_shot_kill(hit: HitInfo) -> void:
+	if hit == null or hit.source != _player or not Guards.is_drum_shot(hit):
+		return
+	_shot_kills += 1
+	if _shot_kills != SHOT_KILLS:
 		return
 	_done(LESSON_ARMOR)
-	if _has(OTLICHNIK) and is_instance_valid(_controller):
-		_controller.cut_cooldown(INF, 0.0)
+	if _has(OTLICHNIK) and _otlichnik_left <= 0.0 and is_instance_valid(_controller):
+		if _controller.cut_cooldown(INF, 0.0) > 0.0:
+			_otlichnik_left = tuned(&"perk/teacher/otlichnik_every")
 
 
-## §8яу.23: an overclocked chamber's shot (a module's; the strike, Q or F) - the
-## lesson; «Конспект» slows those within perk/teacher/notes_radius.
+## §8яу.23: an overclocked chamber's shot (a module's; Q or F) - the lesson;
+## «Конспект» slows those within perk/teacher/notes_radius. Task 65: any module's
+## shot begins a count of its kills anew.
 func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") != Drum.OUT_MODULE or not bool(result.get("overclocked", false)):
+	if result.get("outcome", &"") != Drum.OUT_MODULE:
+		return
+	_shot_kills = 0
+	if not bool(result.get("overclocked", false)):
 		return
 	_done(LESSON_CURSED)
 	if not _has(KONSPEKT) or not is_instance_valid(_player) or not is_inside_tree():
@@ -368,6 +395,7 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], _chamber: in
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	if hit == null or not is_instance_valid(_player) or enemy == null:
 		return
+	_count_shot_kill(hit)
 	if hit.tag != Enemy.SHAFT_TAG and not EnvTarget.is_env_tag(hit.tag):
 		return
 	if hit.source != _player or not [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM].has(hit.kind):

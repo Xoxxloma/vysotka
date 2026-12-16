@@ -609,7 +609,8 @@ func test_the_record_says_what_broke_the_armour() -> bool:
 	var brute := await _enemy(&"brute", spot + Vector3.RIGHT * minf(3.5, clear - 0.6))
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
-	await tap(&"grab")
+	# §8ящ (task 65): the shot is F; RMB's strike breaks it as a shot under a cause of its own.
+	await tap(&"drum_fire")
 	await game_seconds(0.6)
 	var armor := _armor(brute)
 	check(armor != null and not bool(armor.call(&"is_intact")), "control: the wave broke the armour")

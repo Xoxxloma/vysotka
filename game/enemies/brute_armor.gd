@@ -201,7 +201,7 @@ func guard_hit(hit: HitInfo) -> bool:
 	if not _intact:
 		return true
 	if Guards.is_shot(hit):
-		break_now(Guards.CAUSE_SHOT)
+		break_now(Guards.shot_cause(hit))
 		return true
 	if Guards.is_fist(hit) and covers(hit):
 		hit.amount *= maxf(Guards.tuned(&"brute/armor_fist_scale"), 0.0)

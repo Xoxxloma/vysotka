@@ -96,7 +96,8 @@ signal kamikaze_blasted(at: Vector3)
 signal bottle_broke(at: Vector3)
 ## Task 10 (rules §8в.13-14, the drum's loop): a guard of `enemy` broke, never to
 ## come back. `guard`: &"armor" (the brute's) or &"shield" (an elite's); `cause`:
-## &"shot" (a shot of the drum), &"hazard" (knocked into one by the hero),
+## &"shot" (a shot of the drum), &"as_shot" (a blow of the fists that breaks it as a
+## shot - the strong strike, task 65), &"hazard" (knocked into one by the hero),
 ## &"behind" (a blow from outside the shield's arc) or &"knocked" (an enemy
 ## knocked into the shield). Guards.ARMOR, Guards.CAUSE_* and the rest.
 signal guard_broken(enemy: Node3D, guard: StringName, cause: StringName)

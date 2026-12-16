@@ -5,12 +5,12 @@
 ##    task done - «ЗАДАНИЕ УЧИТЕЛЯ: «…» — выполнено» for 2 s, written to meta.cfg at once;
 ##    its perk for good, in the upgrades' pool from the next run (the run's pool fixed at
 ##    the exit), «перк учителя» on its card; a page of lore at the teacher.
-##    Page 1: «Пробей броню громилы выстрелом барабана» (a shot, not a hazard) -
-##    «Отличник»; §8яу.23 (task 50): «Выстрели перепрошитой каморой» - «Конспект» (after an
+##    Page 1: «Убей двоих врагов одним выстрелом барабана» (task 65; was «Пробей броню громилы
+##    выстрелом барабана») - «Отличник»; §8яу.23 (task 50): «Выстрели перепрошитой каморой» - «Конспект» (after an
 ##    overclocked shot the enemies within 5 m slowed by half for 3 s); «Поставь перепрошитый
 ##    модуль» - a page of lore only; page 2's test «Зачисти три комнаты подряд на психозе 60+» (§8яу.41,
 ##    batch 58: the mark 70 gone, the test at 60; its id test_boss70 as it was).
-## 13: «Отличник» - the shot that broke a brute's armour charges the drum at once;
+## 13: «Отличник» - the shot that killed two charges the drum at once (task 65; once in 4 s);
 ##    «Дежурный» - the first 10 s of each fight room the harm -50 %.
 ## 8: meta/enabled 0 - no teacher's perks in the choice.
 ## «Переброс» once a run (twice at two), «Фора» one upgrade (two at two), «Разведка» the
@@ -35,7 +35,7 @@ var META_PATH: String = qa_meta_path("teacher17")
 
 ## The rules' pages: [id, kind, text, perk id].
 const PAGE_1 := [
-	[&"lesson_armor", "урок", "Пробей броню громилы выстрелом барабана", &"otlichnik"],
+	[&"lesson_armor", "урок", "Убей двоих врагов одним выстрелом барабана", &"otlichnik"],
 	[&"lesson_cursed", "урок", "Выстрели перепрошитой каморой", &"konspekt"],
 	[&"lesson_psy40", "урок", "Поставь перепрошитый модуль", &""],
 ]
@@ -297,22 +297,36 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	return true
 
 
-## 12 (the rules' table): the brute's armour broken by a shot counts, by a hazard not.
+## 12 (the rules' table; task 65): two enemies killed by one shot of the drum count; the
+## armour broken by a shot does not any more.
 func test_the_armour_lesson_a_shot_not_a_hazard() -> bool:
 	_fresh(200, {&"notebook": 1})
 	await _setup(17120)
 	var brute := spawn(&"brute", player.global_position + _inward() * 6.0)
 	await physics_frames(3)
-	Events.emit_signal(&"guard_broken", brute, Guards.ARMOR, Guards.CAUSE_HAZARD)
-	await physics_frames(2)
-	check(not _done.has(&"lesson_armor"), "§8л.12 the armour broken by a hazard: not the lesson")
 	Events.emit_signal(&"guard_broken", brute, Guards.ARMOR, Guards.CAUSE_SHOT)
 	await physics_frames(2)
-	check(_done.has(&"lesson_armor"), "§8л.12 broken by a shot of the drum: done")
+	check(not _done.has(&"lesson_armor"), "65 the armour broken by a shot: not the lesson now")
+	await _two_by_one_shot()
+	check(_done.has(&"lesson_armor"), "65 two killed by one shot of the drum: done")
 	kill(brute)
 	await _end()
 	_gone()
 	return true
+
+
+## Task 65: a shot of the drum (F), and two creeps killed by its hits.
+func _two_by_one_shot() -> void:
+	var a := spawn(&"creep", player.global_position + _inward() * 5.0)
+	var b := spawn(&"creep", player.global_position + _inward() * 5.0 + Vector3(1.0, 0.0, 0.0))
+	await physics_frames(3)
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	await tap(&"drum_fire")
+	await physics_frames(1)
+	for enemy: Enemy in [a, b]:
+		enemy.hurtbox.take_hit(HitInfo.make(enemy.health.hp + 100.0, HitInfo.KIND_DRUM, player, Vector3.FORWARD, 0.0, &"wave"))
+	await physics_frames(2)
 
 
 # --- 13: the teacher's perks ---------------------------------------------------------------
@@ -337,19 +351,15 @@ func test_dezhurny_and_otlichnik() -> bool:
 	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_MELEE, source, Vector3.FORWARD))
 	await physics_frames(1)
 	check_near(hp - player.health.hp, 8.0, "§8л.13 «Дежурный»: after 10 s the whole 8", 0.01)
-	# «Отличник».
+	# «Отличник» (task 65): the shot that killed two.
 	director.call(&"grant_upgrade", &"otlichnik")
-	var brute := spawn(&"brute", player.global_position + _inward() * 4.0)
-	await physics_frames(3)
-	if not drum.is_ready():
-		drum.advance(drum.cooldown_left() + 0.001)
-	await tap(&"drum_fire")
-	await physics_frames(1)
-	check(not drum.is_ready(), "control: the drum spent")
-	Events.emit_signal(&"guard_broken", brute, Guards.ARMOR, Guards.CAUSE_SHOT)
-	await physics_frames(2)
-	check(drum.is_ready(), "§8л.13 «Отличник»: the shot that broke the armour charges the drum at once")
-	kill(brute)
+	var spent := [false]
+	var on_fired := func(_result: Dictionary) -> void: spent[0] = not drum.is_ready()
+	Events.drum_fired.connect(on_fired)
+	await _two_by_one_shot()
+	Events.drum_fired.disconnect(on_fired)
+	check(spent[0], "control: the drum spent by the shot")
+	check(drum.is_ready(), "§8л.13 «Отличник» (65): the shot that killed two charges the drum at once")
 	kill(source)
 	await _end()
 	_gone()
