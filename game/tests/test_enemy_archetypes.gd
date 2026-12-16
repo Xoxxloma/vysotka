@@ -520,7 +520,8 @@ func test_brute_does_not_damage_on_touch() -> bool:
 	_begin()
 	var target := _make_target(Vector3(0.0, 0.0, -1.1))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
-	await seconds(0.8)
+	# Into its windup (task 68.6: 0.65 s, was 0.8 - the wait was the old windup's).
+	await seconds(Tuning.f(&"brute/telegraph", 0.0) * 0.75)
 	check_eq(brute.state, Brute.State.TELEGRAPH, "the slam is still being telegraphed")
 	check_near(target.health.hp, TARGET_HP, "bodies touch, no attack has landed: no damage")
 	return true
@@ -550,7 +551,7 @@ func test_numbers_come_from_the_rules() -> bool:
 		&"creep/attack_range": 2.0, &"creep/windup": 0.4, &"creep/hit_range": 1.6,
 		&"creep/hit_arc_deg": 100.0, &"creep/recovery": 0.4, &"creep/stagger": 0.3,
 		&"brute/hp": 120.0, &"brute/speed": 6.0, &"brute/damage": 25.0,
-		&"brute/attack_range": 3.0, &"brute/telegraph": 0.8, &"brute/slam_radius": 3.2,
+		&"brute/attack_range": 3.0, &"brute/telegraph": 0.65, &"brute/slam_radius": 3.2,
 		&"brute/recovery": 0.8, &"brute/knockback_scale": 0.25,
 		&"enemy/knockback_friction": 30.0,
 	}

@@ -73,7 +73,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## Task 4: 0.9 of the creep's walk (creep/speed 6.6).
 	&"brute/speed": 6.0,
 	&"brute/attack_range": 3.0,
-	&"brute/telegraph": 0.8,
+	## Task 68.6 (the author: «удар вокруг … чуть-чуть ускорить»): the circle's
+	## windup 0.65 s (was 0.8), above the 0.5 s floor of blows by area (§7а.2).
+	&"brute/telegraph": 0.65,
 	&"brute/slam_radius": 3.2,
 	&"brute/damage": 25.0,
 	&"brute/recovery": 0.8,
