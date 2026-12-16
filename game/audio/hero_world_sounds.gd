@@ -48,7 +48,6 @@ func _ready() -> void:
 	Events.casing_changed.connect(_on_casing_changed)
 	Events.screen_changed.connect(_on_screen_changed)
 	Events.module_resolved.connect(_on_module_resolved)
-	Events.throw_aim.connect(_on_throw_aim)
 	Events.psychosis_changed.connect(_on_psychosis_changed)
 	Events.thing_broken.connect(_on_thing_broken)
 	Events.obstacle_broken.connect(_on_obstacle_broken)
@@ -103,12 +102,6 @@ func _on_module_resolved(_module: StringName, action: StringName, _chamber: int)
 		files.play(&"module_install")
 	elif action == &"scrap":
 		files.play(&"module_scrap")
-
-
-## No. 51: a throw's aim opened.
-func _on_throw_aim(how: StringName) -> void:
-	if how == &"opened":
-		files.play(&"aim_open")
 
 
 ## No. 52: the psychosis crossed 40 or 70 upward; with the ladder (§8яу.44, task 58)

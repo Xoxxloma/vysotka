@@ -270,12 +270,12 @@ func test_the_teacher_s_lessons() -> bool:
 	var far := _creep(Vector3(0.0, 0.0, -6.0))
 	await physics_frames(2)
 	_controller.drum.hammer = 1
-	_controller.strike_shot()
+	_controller.loop_shot()
 	check(not MetaStore.tasks_done().has(TeacherTasks.LESSON_CURSED), "§8яу.23 a plain shot: not the lesson")
 	_controller.drum.overclock(&"chain")
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	_controller.drum.hammer = 1
-	_controller.strike_shot()
+	_controller.loop_shot()
 	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_CURSED), "§8яу.23 an overclocked shot: the lesson done")
 	check(near.is_slowed() and not far.is_slowed(), "§8яу.23 «Конспект»: within 5 m slowed, 6 m off not")
 	director.augment_taken.emit(&"chain", [] as Array[StringName], 2, &"")

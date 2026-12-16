@@ -12,8 +12,9 @@ extends TestCase
 ## grab's words go through Strike.controls() as they did.
 const OLD_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — захват / бросок  ·  пробел — рывок"
 const OLD_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — захват / бросок  ·  A — рывок"
-const OLD_LOOP := "Q — случайный выстрел  ·  E — подобрать  ·  Esc — пауза"
-const OLD_LOOP_PAD := "LB — случайный выстрел  ·  Y — подобрать  ·  Start — пауза"
+## §8ящ (task 65): the loop's line names F's shot first.
+const OLD_LOOP := "F — выстрел  ·  Q — случайный выстрел  ·  E — подобрать  ·  Esc — пауза"
+const OLD_LOOP_PAD := "RB — выстрел  ·  LB — случайный выстрел  ·  Y — подобрать  ·  Start — пауза"
 const OLD_PAUSE_FIGHT := "ЛКМ — удар        ПКМ — захват / бросок        пробел — рывок"
 
 

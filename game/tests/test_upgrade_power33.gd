@@ -201,13 +201,13 @@ func test_the_loop_s_recharge_times_the_scale() -> bool:
 	check(Tuning.has_key(SCALE) and is_equal_approx(Tuning.default_of(SCALE), 0.75), "33.8 %s 0.75 by default, known (F1) from the run's start" % SCALE)
 	Tuning.set_value(SCALE, 0.75)
 	check(loop.is_loop(), "control: the loop")
-	check_eq(loop.strike_shot()["outcome"], DrumController.STRIKE_SHOT, "control: the strike fired the drum")
+	check_eq(loop.loop_shot()["outcome"], DrumController.LOOP_SHOT, "control: the strike fired the drum")
 	check_near(loop.cooldown_left(), COOLDOWN * 0.75, "33.8 the loop's recharge 6 × 0.75 = 4.5 s", 0.001)
 	# Live: the knob turned in F1 counts from the next recharge.
 	Tuning.set_value(SCALE, 0.5)
 	loop.cut_cooldown(100.0, 0.0)
 	check(loop.cooldown_left() <= 0.0, "control: charged again by the fists")
-	loop.strike_shot()
+	loop.loop_shot()
 	check_near(loop.cooldown_left(), COOLDOWN * 0.5, "33.8 turned to 0.5: the next one 3 s", 0.001)
 	loop.get_parent().queue_free()
 	# Another preset (step 3, F fires): its recharge as it was.

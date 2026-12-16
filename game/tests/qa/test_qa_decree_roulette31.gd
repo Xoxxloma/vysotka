@@ -252,13 +252,13 @@ func _note(what: String) -> void:
 	print("NOTE %s %s: room %s %s, decree %s, state %d, paused %s, t %.1f" % [get_script().resource_path.get_file(), what, room_label(), director.call(&"room_type") if director != null else "?", director.call(&"decree_id") if director != null else "?", int(director.state) if director != null else -1, tree.paused, clock.now if clock != null else -1.0])
 
 
-## A shot in the drum's loop: the strong strike (its key is the grab's - «ПКМ - сильный удар / выстрел»), the
-## drum charged first; true once Events.drum_fired came (1.5 s at most).
+## A shot in the drum's loop: F (§8ящ, task 65 - the strong strike no longer shoots), the drum
+## charged first; true once Events.drum_fired came (1.5 s at most).
 func _loop_shot() -> bool:
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	var count := fired.size()
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	var until := clock.now + 1.5
 	while fired.size() <= count and clock.now < until:
 		await physics_frames(1)

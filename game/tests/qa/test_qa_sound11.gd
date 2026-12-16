@@ -308,7 +308,7 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	await game_seconds(0.5)
 	check_eq(_count("fist_swing") - swing, 1, "§13.8 a swing that hits: fist_swing")
 	check_eq(_count("fist_hit") - hit, 1, "§13.8 the fist hit a creep: fist_hit")
-	# The charged strike: fist_hit and the shot's sound; the drum recharges then.
+	# §8ящ (task 65): F's shot - the shot's sound alone, no fist; the drum recharges then.
 	bag.global_position = _centre + Vector3.RIGHT * 1.5
 	bag.clear_knockback()
 	await game_seconds(0.6)
@@ -316,11 +316,11 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	hit = _count("fist_hit")
 	var shot := _count("shot_wave")
 	var uncharged := _count("strike_uncharged")
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(0.5)
 	check_eq(_count("shot_wave") - shot, 1, "§13.8 the wave's shot: shot_wave")
-	check_eq(_count("fist_hit") - hit, 1, "§13.8 the charged strike: fist_hit with the shot")
-	check_eq(_count("strike_uncharged") - uncharged, 0, "§13.8 the charged strike: no strike_uncharged")
+	check_eq(_count("fist_hit") - hit, 0, "§13.8, §8ящ F's shot: no fist_hit (no blow with it)")
+	check_eq(_count("strike_uncharged") - uncharged, 0, "§13.8, §8ящ F's shot: no strike_uncharged")
 	# Charging: a swing that hits ticks; the drum ready rings.
 	bag.global_position = _centre + Vector3.RIGHT * 1.5
 	bag.clear_knockback()
@@ -334,16 +334,16 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	drum.advance(drum.cooldown_left() + 0.001)
 	await physics_frames(3)
 	check_eq(_count("drum_ready") - ready, 1, "§13.8 the drum charged: drum_ready")
-	# Uncharged: strike_uncharged.
-	await tap(&"grab")
-	await game_seconds(0.5)
+	# §8ящ: the strong strike (the drum charged or not) - its own sound, strike_uncharged, no shot's.
 	bag.global_position = _centre + Vector3.RIGHT * 1.5
 	bag.clear_knockback()
-	await game_seconds(1.3)
+	await physics_frames(2)
 	uncharged = _count("strike_uncharged")
+	shot = _count("shot_wave")
 	await tap(&"grab")
 	await game_seconds(0.5)
-	check_eq(_count("strike_uncharged") - uncharged, 1, "§13.8 the uncharged strike: strike_uncharged")
+	check_eq(_count("strike_uncharged") - uncharged, 1, "§13.8, §8ящ the strong strike: strike_uncharged")
+	check_eq(_count("shot_wave") - shot, 0, "§8ящ the strong strike: no shot with it")
 	# The dash: its tear as he vanishes; 8g.14, the click as he reappears at its end.
 	var dash := _count("dash")
 	var appear := _count(APPEAR) if _table().has(APPEAR) else 0
@@ -377,7 +377,7 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	return true
 
 
-## 8: a passive's misfire (misfire and the strike after it); §8яу.12 (task 50): Q spins and fires -
+## 8: a passive's misfire (F's: misfire, no strike - §8ящ, task 65); §8яу.12 (task 50): Q spins and fires -
 ## q_spin with its shot's own sound (the wave's shot_wave, «Кинетик»'s misfire); §8яу.1: no cursed
 ## chamber, no cursed_next under the hammer (its loop gone from the player, e3eb534b).
 func test_the_misfire_and_q() -> bool:
@@ -387,15 +387,15 @@ func test_the_misfire_and_q() -> bool:
 	await physics_frames(2)
 	await _ready_drum()
 	# The wave fired: the passive is next.
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(0.5)
 	await _ready_drum()
 	var misfire := _count("misfire")
 	var uncharged := _count("strike_uncharged")
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(0.5)
 	check_eq(_count("misfire") - misfire, 1, "§13.8 the passive's misfire: misfire")
-	check_eq(_count("strike_uncharged") - uncharged, 1, "§13.8 the strike after the misfire: strike_uncharged")
+	check_eq(_count("strike_uncharged") - uncharged, 0, "§8ящ F's misfire: no strike with it")
 	await game_seconds(1.3)
 	# Q: each press its spin and its shot's sound; both chambers drawn in the end.
 	var drawn := {}
@@ -499,7 +499,7 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 	await _ready_drum()
 	brute.global_position = _centre + Vector3.RIGHT * 3.0
 	brute.clear_knockback()
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(0.5)
 	check_eq(_count("brute_armor_break") - armour_break, 1, "§13.8 the armour broken (by the wave): brute_armor_break")
 	await finish()
@@ -589,7 +589,7 @@ func test_the_weight_the_hit_s_frame_and_the_duck() -> bool:
 	bag.global_position = _centre + Vector3.RIGHT * 1.5
 	await _ready_drum()
 	var shot := _count("shot_wave")
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	var duck_from := -1.0
 	var duck_to := -1.0
 	for i in 60:
@@ -641,23 +641,9 @@ func test_the_buses_psychosis_and_the_synth_off() -> bool:
 ## 8, the row of brute_armor_hit (the lead's decision in task 47.7, d1db6a5d): any
 ## blow of the fists on intact armour, the strong strike too, plays brute_armor_hit
 ## alone - no fist_hit, no strike_uncharged; the strong strike never sounds twice.
-## The strike here uncharged (the drum spent first, far from the brute), so the
-## armour holds: a charged one breaks it with its shot.
+## The armour holds the strike with `strike/solo_guard` 0 (§8ящ.3: at 1 it breaks it as a shot).
 func test_the_strong_strike_on_intact_armour() -> bool:
-	await _setup(11108, {&"brute/armored_share": 1.0})
-	# The drum spent before any brute is near: it fires only with a live enemy in
-	# the fight (DrumController.can_act), so a creep stands far off, out of the
-	# shot's reach; a throw's chamber takes a second press (its aim, then the throw).
-	var decoy := await _enemy(&"creep", _centre + Vector3.LEFT * 9.0)
-	for i in 3:
-		if not drum.is_ready():
-			break
-		aim(Vector3.LEFT)
-		await tap(&"grab")
-		await game_seconds(1.3)
-	check(not drum.is_ready(), "control: the drum spent - the next strike uncharged")
-	if is_instance_valid(decoy):
-		decoy.queue_free()
+	await _setup(11108, {&"brute/armored_share": 1.0, &"strike/solo_guard": 0.0})
 	place_player(_centre)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -677,7 +663,7 @@ func test_the_strong_strike_on_intact_armour() -> bool:
 	await game_seconds(0.5)
 	Events.enemy_hit.disconnect(on_hit)
 	check_eq(struck[0], 1, "control: the strong strike landed on the brute")
-	check(armour != null and armour.is_intact(), "control: the uncharged strike leaves the armour whole")
+	check(armour != null and armour.is_intact(), "control: `strike/solo_guard` 0 - the strike leaves the armour whole")
 	check_eq(_count("brute_armor_hit") - int(before["brute_armor_hit"]), 1, "§13.8 (47.7) the strong strike on intact armour: brute_armor_hit")
 	check_eq(_count("fist_hit") - int(before["fist_hit"]), 0, "§13.8 (47.7) the strong strike on intact armour: no fist_hit")
 	check_eq(_count("strike_uncharged") - int(before["strike_uncharged"]), 0, "§13.8 (47.7) the strong strike on intact armour: no strike_uncharged")

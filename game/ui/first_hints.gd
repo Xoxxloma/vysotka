@@ -298,7 +298,7 @@ func _story_playing() -> bool:
 
 
 ## The first meetings the game shows by its state, in a fight: the drum's full
-## charge, a throw chamber under the hammer charged, an ampoule that may be
+## charge, a chamber F fires at the cursor under the hammer charged, an ampoule that may be
 ## pricked, an armoured brute among the enemies.
 func _look() -> void:
 	# §8ял.3: the run's first mark «БРАК» on the hero (a mark is a fight's; the
@@ -311,7 +311,9 @@ func _look() -> void:
 		var ready := drum.is_ready()
 		if ready:
 			notice(DRUM_FULL)
-			if Strike.takes_aim(drum.shot_under_hammer()):  # Task 51.8: a directed chamber aims first too.
+			var under := drum.shot_under_hammer()
+			# §8ящ: a chamber F fires at the cursor - a throw or one with a direction.
+			if ModuleEffects.THROWN_MODULES.has(under) or ModuleDb.DIRECTED.has(under):
 				notice(AIM_CHAMBER)
 		if drum.can_use_ampoule():
 			notice(AMPOULE)

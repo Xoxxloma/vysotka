@@ -330,13 +330,13 @@ func _finisher_push() -> float:
 	return push
 
 
-## A shot in the drum's loop: the strong strike (its key is the grab's - «ПКМ - сильный удар / выстрел»), the
-## drum charged first; true once Events.drum_fired came (1.5 s at most).
+## A shot in the drum's loop: F (§8ящ, task 65 - the strong strike no longer shoots), the drum
+## charged first; true once Events.drum_fired came (1.5 s at most).
 func _loop_shot() -> bool:
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	var count := fired.size()
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	var until := clock.now + 1.5
 	while fired.size() <= count and clock.now < until:
 		await physics_frames(1)

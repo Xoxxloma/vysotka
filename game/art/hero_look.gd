@@ -166,8 +166,6 @@ const DASH_STRIKE := Vector2(1.02, 1.45)
 const DASH_STRIKE_SEC := 0.3
 ## The strong strike plays the same double blow over its windup and this after it.
 const STRIKE_BLOW_SEC := 0.15
-## §8яд.5а: the throw of an aim chamber - its clip's release this soon after the press.
-const THROW_RELEASE_SEC := 0.1
 ## The left arm stretched out (held while the hands are full), and the shove of the throw.
 const ARM_OUT_AT := 0.62
 const THROW := Vector2(1.25, 1.45)
@@ -208,10 +206,9 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 	&"walk_back": "walk_back.fbx", &"run_back": "run_back.fbx",
 	&"strafe_left": "strafe_left.fbx", &"strafe_right": "strafe_right.fbx",
 }
-## Rules §8яб.7 (task 23): the strong strike that fires a chamber plays its
-## clip (the lead's table) - module (DrumController.shot_under_hammer) -> move;
-## «Стриж» keeps the strike's, as before. Played as the strike's: its blow on the
-## strike's, its tail no longer. SWEEP_MOVE (§8яф.7, task 55): a strong strike that
+## Rules §8яб.7 (task 23): the chambers' clips (the lead's table), module -> move.
+## §8ящ (task 65): the strong strike fires no chamber since 16.12 - none plays now
+## (F's and Q's shots have no clip of the hero's); kept for the author's word. SWEEP_MOVE (§8яф.7, task 55): a strong strike that
 ## goes as «Таран-привод»'s sweep (Strike.is_sweeping) plays its swing, whatever fires.
 const CAST_MOVES: Dictionary[StringName, StringName] = {
 	&"wave": &"cast_wave", &"white_noise": &"cast_cursed", &"stun": &"cast_stun", &"chain": &"cast_chain",
@@ -417,7 +414,6 @@ func _ready() -> void:
 	_strike = host.get_node_or_null(^"WeaponMount/Strike") as Strike
 	if _strike != null:
 		_strike.windup_started.connect(_on_strike_windup)
-		_strike.aim_closed.connect(_on_aim_closed)
 	var health := host.get_node_or_null(^"Health") as Health
 	if health != null:
 		health.changed.connect(_on_health_changed)
@@ -754,18 +750,6 @@ func _cast_impact(move: StringName, clip: Animation) -> float:
 	if CAST_BOTH_AHEAD.has(move):
 		hands.append("RightHand")
 	return MixamoClip.impact_of_hands(clip, skeleton, hands)
-
-
-## Rules §8яб.7: the clip of the chamber the strong strike will fire, if it
-## has one and it is loaded; empty otherwise (the strike's own).
-func cast_move() -> StringName:
-	if not is_inside_tree():
-		return &""
-	var controller := get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
-	if controller == null:
-		return &""
-	var move: StringName = CAST_MOVES.get(controller.shot_under_hammer(), &"")
-	return move if move != &"" and _impacts.has(move) else &""
 
 
 ## Rules §8г.22: a hit of a brute or the boss, a blast, or one that throws him
@@ -1196,25 +1180,10 @@ func _on_strike_windup() -> void:
 		return
 	_drop_dash_pose()
 	face(_strike.aim_direction())
-	# Rules §8яб.7 (task 23): a strike that fires a chamber plays its clip; §8яф.7: a sweep its swing.
-	var cast := SWEEP_MOVE if _strike.is_sweeping() and _impacts.has(SWEEP_MOVE) else cast_move()
-	_play_move(cast if cast != &"" else STRIKE, _strike.windup() + STRIKE_BLOW_SEC, _strike.windup())
-
-
-## Rules §8яд.5а (task 25): the aim chamber's throw on the second press plays
-## its chamber's clip (synth_throw, canister_throw), with no windup of the
-## strike's - the release at once (THROW_RELEASE_SEC), then the clip's follow
-## through. The aim closes as thrown before the drum fires: the chamber is still
-## under the hammer here.
-func _on_aim_closed(how: StringName) -> void:
-	if how != Strike.AIM_THROWN or not has_model():
-		return
-	var cast := cast_move()
-	if cast == &"":
-		return
-	_drop_dash_pose()
-	face(_strike.aim_direction())
-	_play_move(cast, THROW_RELEASE_SEC + STRIKE_BLOW_SEC, THROW_RELEASE_SEC)
+	# §8яф.7: a sweep its swing. §8ящ (task 65): the strike fires no chamber - no chamber's clip on it
+	# (CAST_MOVES wait for the author: F's shot plays none, as Q's).
+	var cast := SWEEP_MOVE if _strike.is_sweeping() and _impacts.has(SWEEP_MOVE) else STRIKE
+	_play_move(cast, _strike.windup() + STRIKE_BLOW_SEC, _strike.windup())
 
 
 ## The silhouette through the crowd: a copy of every mesh of the model, on the

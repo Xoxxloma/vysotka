@@ -159,7 +159,7 @@ func test_white_noise_strikes_the_screen_and_costs_10() -> bool:
 	_controller.set(&"_cooldown_left", 0.0)
 	var before := _controller.psychosis_accumulated()
 	check(_controller.drum.is_overclocked_chamber(1), "§8яу.19 overclocked always")
-	var shot := _controller.strike_shot()
+	var shot := _controller.loop_shot()
 	check_eq(shot.get("module"), &"white_noise", "control: «Белый шум» fired")
 	check_near(_controller.psychosis_accumulated() - before, 10.0, "its +10")
 	for creep: Enemy in [near, far]:

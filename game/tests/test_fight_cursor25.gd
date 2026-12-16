@@ -2,7 +2,7 @@
 ## / прицел форма 3 / все средние»): the game's own cursor. In a fight with the
 ## mouse the open ring (form 2): teal, dim recharging, bright with a glow
 ## charged, violet for an overclocked chamber (§8яу.6); its dot the next chamber's family
-## colour, grey and hollow for a misfire ahead. The aim open: form 3. No hero,
+## colour, grey and hollow for a misfire ahead (form 3, the RMB aim, gone: §8ящ). No hero,
 ## a pause, the shelter: the arrow. The gamepad: none. Its size: three steps,
 ## medium by default.
 extends TestCase
@@ -84,7 +84,7 @@ func test_the_open_ring_by_the_drum() -> bool:
 	check_eq(shown.get("ring"), FightCursor.TEAL_BRIGHT, "§8яд.5б charged: the ring bright")
 	check(shown.get("glow", false), "with its glow")
 	check_eq(shown.get("dot"), ChamberMark.TEAL, "§8яд.5б «Импульс» next: a teal dot")
-	_controller.strike_shot()
+	_controller.loop_shot()
 	await physics_frames(2)
 	shown = _cursor.shown
 	check_eq(shown.get("ring"), FightCursor.TEAL_REST, "§8яд recharging: the ring dim")
@@ -120,30 +120,6 @@ func test_the_open_ring_by_the_drum() -> bool:
 	await frames(2)
 	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.ARROW, "§8яд the shelter: the arrow")
 	_player.calm = false
-	return true
-
-
-func test_the_aim_s_small_ring() -> bool:
-	_cursor_up()
-	_stage([])
-	_controller.install(1, &"heartburst")
-	_controller.drum.hammer = 1
-	await physics_frames(3)
-	var strike := _player.find_child("Strike", true, false) as Strike
-	check(strike != null, "control: the strike")
-	if strike == null:
-		return true
-	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.RETICLE, "«Синтез» under the hammer: still the open ring")
-	strike.press()
-	await physics_frames(2)
-	check(strike.is_aiming(), "control: the aim open")
-	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.AIM, "§8яд.5г the aim open: form 3")
-	check_eq(_cursor.shown.get("dot"), Palette.HERO, "its dot «Синтез»'s: by type, the hero's teal")
-	Input.action_press(&"punch")
-	await physics_frames(2)
-	Input.action_release(&"punch")
-	await physics_frames(1)
-	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.RETICLE, "closed: the open ring again")
 	return true
 
 

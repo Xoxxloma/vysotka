@@ -9,9 +9,8 @@
 ##   the cursed one. The dot the next chamber's family colour (teal, amber;
 ##   grey and hollow for a passive or an empty one: a misfire ahead); none out
 ##   of the drum's loop or a fight.
-## - The aim of an aim chamber open (Strike.is_aiming) - form 3: a small ring
-##   with long diagonal ticks, at the centre of the white circle (where
-##   ModuleEffects draws it, the mouse's point within reach).
+## - Form 3 (the aim of an aim chamber open on RMB) is gone with that aim: §8ящ,
+##   task 65 - F fires those chambers at the cursor at once.
 ## - Menus, the shelter, a pause, the mouse over a panel - an arrow in the same
 ##   style, brighter over a button.
 ## - On the gamepad none: the direction is the arrow at his ring (§8яд.5г).
@@ -34,7 +33,7 @@
 class_name FightCursor
 extends CanvasLayer
 
-enum Kind { NONE, ARROW, RETICLE, AIM }
+enum Kind { NONE, ARROW, RETICLE }
 
 const NODE_NAME := "FightCursor"
 const LAYER := 120
@@ -57,10 +56,6 @@ const LINE := 1.6
 const GAP_DEG := 16.0
 const TICK_IN := 3.5
 const TICK_OUT := 2.5
-## Form 3: the small ring, the diagonal ticks from it.
-const AIM_R := 4.5
-const AIM_TICK_FROM := 3.0
-const AIM_TICK_TO := 11.0
 const DOT_R := 2.0
 ## The glow of a charged drum: wide faint lines under the ring.
 const GLOW_WIDTHS: Array[float] = [7.0, 4.5]
@@ -69,7 +64,6 @@ const GLOW_ALPHA := 0.16
 const ARROW_POINTS: Array[Vector2] = [
 	Vector2(0, 0), Vector2(0, 17), Vector2(4.2, 13.2), Vector2(7.4, 20), Vector2(10, 18.8), Vector2(6.9, 12.2), Vector2(12, 12.2),
 ]
-const STRIKE_PATH := ^"WeaponMount/Strike"
 ## Task 30: the icon's badge - its size (units) and where its middle sits off the
 ## ring's centre (units, down and right, past the ring and its ticks).
 const ICON_SIZE := 11.0
@@ -157,25 +151,8 @@ func state_now() -> Dictionary:
 			state["ring"] = TEAL_BRIGHT if charged else TEAL_REST
 			state["dot"] = GREY if next["crossed"] else next["color"]
 			state["hollow"] = next["crossed"]
-	var strike := hero.get_node_or_null(STRIKE_PATH) as Strike
-	if strike != null and strike.is_aiming():
-		state["kind"] = Kind.AIM
-		state["at"] = _aim_centre(at)
-	else:
-		state["kind"] = Kind.RETICLE
+	state["kind"] = Kind.RETICLE
 	return state
-
-
-## The white circle's centre on the screen (ModuleEffects' outline), else the mouse.
-func _aim_centre(mouse: Vector2) -> Vector2:
-	var effects := get_tree().get_first_node_in_group(ModuleEffects.GROUP) as ModuleEffects
-	var camera := get_viewport().get_camera_3d()
-	if effects == null or camera == null or not effects.is_marker_shown():
-		return mouse
-	var point := effects.marker_point()
-	if camera.is_position_behind(point):
-		return mouse
-	return camera.unproject_position(point)
 
 
 ## The control under the mouse one works with the mouse (a button, a slider, a
@@ -198,9 +175,6 @@ func _draw_cursor() -> void:
 		Kind.RETICLE:
 			_draw_open_ring(shown["at"], shown["scale"], shown["ring"], shown["dot"], shown["hollow"], shown["glow"])
 			_draw_icon_badge(shown)
-		Kind.AIM:
-			_draw_small_ring(shown["at"], shown["scale"], shown["ring"], shown["dot"], shown["hollow"])
-			_draw_icon_badge(shown)
 
 
 ## Form 2: four arcs with gaps at 0, 90, 180, 270 degrees, a tick across each gap.
@@ -222,19 +196,6 @@ func _open_ring_lines(at: Vector2, r: float, s: float, width: float, colour: Col
 		_canvas.draw_arc(at, r, from, to, 24, colour, width, true)
 		var along := Vector2.from_angle(deg_to_rad(quarter * 90.0))
 		_canvas.draw_line(at + along * (r - TICK_IN * s), at + along * (r + TICK_OUT * s), colour, width, true)
-
-
-## Form 3: a small ring with long diagonal ticks (the aim's centre).
-func _draw_small_ring(at: Vector2, s: float, colour: Color, dot: Variant, hollow: bool) -> void:
-	var r := AIM_R * s
-	var width := LINE * s
-	for pass_colour: Color in [EDGE, colour]:
-		var w := width + (2.0 * s if pass_colour == EDGE else 0.0)
-		_canvas.draw_arc(at, r, 0.0, TAU, 32, pass_colour, w, true)
-		for corner in 4:
-			var along := Vector2.from_angle(deg_to_rad(45.0 + corner * 90.0))
-			_canvas.draw_line(at + along * (r + AIM_TICK_FROM * s), at + along * (r + AIM_TICK_TO * s), pass_colour, w, true)
-	_draw_dot(at, s, dot, hollow)
 
 
 ## Task 30: the next chamber's icon by the ring (its dark edge a larger copy under it).

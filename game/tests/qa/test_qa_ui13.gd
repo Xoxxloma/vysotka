@@ -2,8 +2,8 @@
 ## the bars after task 10, in the game as it comes with no config - the code's own
 ## defaults, no knob of the test.
 ## 20: no «захват / бросок», no bar «ЗАХВАТ», no «осечка N %» (a misfire is only the
-##     passive chamber's, seen by it, rules 8b.20); RMB «сильный удар / выстрел» (the
-##     pad: RT), Q «случайный выстрел» (LB; «провернуть камору» before task 50: §8яу.12 and the
+##     passive chamber's, seen by it, rules 8b.20); RMB «сильный удар» (the pad: RT) and F
+##     «выстрел» (RB) since §8ящ (task 65, `[АВТОР]` 16.12), Q «случайный выстрел» (LB; «провернуть камору» before task 50: §8яу.12 and the
 ##     names' table of tasks/50_psych_overclock.md). The same in the pause - on its «Управление»
 ##     since task 47.3 (eb61d786: the pause itself its buttons alone).
 ## 21: the drum's loop is the code's default: drum/preset 7, grab/enabled 0,
@@ -12,8 +12,11 @@
 extends "res://tests/qa/qa_base.gd"
 
 ## The keyboard's and the pad's words of 20.
-const STRIKE_KEYS := "ПКМ — сильный удар / выстрел"
-const STRIKE_PAD := "RT — сильный удар / выстрел"
+const STRIKE_KEYS := "ПКМ — сильный удар"
+const STRIKE_PAD := "RT — сильный удар"
+## §8ящ: the shot on F (RB), never on RMB.
+const SHOT_KEYS := "F — выстрел"
+const SHOT_PAD := "RB — выстрел"
 const SPIN_KEYS := "Q — случайный выстрел"
 const SPIN_PAD := "LB — случайный выстрел"
 
@@ -34,7 +37,7 @@ func test_the_drums_loop_is_the_codes_default() -> bool:
 
 
 ## What a screen says against 20: no grab, no throw, no share of misfire; the strong
-## blow and the shot on RMB (RT), the chamber's turn on Q (LB).
+## blow on RMB (RT), the shot on F (RB), the random shot on Q (LB) - §8ящ.
 func _judge(text: String, pad: bool, where: String) -> void:
 	var low := text.to_lower()
 	check(not low.contains("захват"), "§8d.20 %s: no «захват» (the hint, the bar «ЗАХВАТ»): %s" % [where, text.c_escape()])
@@ -45,6 +48,9 @@ func _judge(text: String, pad: bool, where: String) -> void:
 	var spin := SPIN_PAD if pad else SPIN_KEYS
 	check(text.contains(strike), "§8d.20 %s: «%s»: %s" % [where, strike, text.c_escape()])
 	check(text.contains(spin), "§8d.20 %s: «%s»: %s" % [where, spin, text.c_escape()])
+	var shot := SHOT_PAD if pad else SHOT_KEYS
+	check(text.contains(shot), "§8ящ.4 %s: «%s»: %s" % [where, shot, text.c_escape()])
+	check(not text.contains(strike + " / выстрел"), "§8ящ.4 %s: no shot on RMB: %s" % [where, text.c_escape()])
 
 
 ## The pause menu that is open, or null.

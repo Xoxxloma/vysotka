@@ -185,16 +185,11 @@ func _measure(id: StringName, from: Vector3) -> Dictionary:
 	return {}
 
 
-## The directed chamber whose shape is due now; ModuleDb.NONE: none.
+## The directed chamber whose shape is due now; ModuleDb.NONE: none. §8ящ (task 65,
+## 16.12): the strong strike has no aim any more - F and Q fire at the cursor at once,
+## so no live shape is due; the marks after a shot stay (MARKS_NAME, draw_marks).
 func _due() -> StringName:
-	var controller := fx._controller
-	if not is_instance_valid(controller) or not fx._preset_numbers() or not controller.is_loop() or not controller.can_act() or not fx._player_alive():
-		return ModuleDb.NONE
-	var strike := fx._player.get_node_or_null(ModuleEffects.STRIKE_PATH) as Strike
-	if strike == null or not (strike.is_aiming() or strike.is_aimed()):
-		return ModuleDb.NONE
-	var id := controller.drum.module_at(controller.drum.shot_chamber(controller.skip_empty()))
-	return id if ModuleDb.DIRECTED.has(id) else ModuleDb.NONE
+	return ModuleDb.NONE
 
 
 # --- the drawing -------------------------------------------------------------------

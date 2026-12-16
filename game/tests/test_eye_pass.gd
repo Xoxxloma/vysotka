@@ -54,7 +54,7 @@ func test_the_fists_halo_and_its_flare() -> bool:
 		check_near(quad.size.x * 0.5, DrumLoop.HALO_RADIUS, "§8в.16г a halo of 0.35 m", 0.001)
 		check(quad.material is StandardMaterial3D and (quad.material as StandardMaterial3D).billboard_mode == BaseMaterial3D.BILLBOARD_ENABLED, "facing the camera")
 	check_near(DrumLoop.HALO_RADIUS, 0.35, "the rule's 0.35 m", 0.0001)
-	rig.drum.strike_shot()
+	rig.drum.loop_shot()
 	await frames(1)
 	check(not rig.loop.is_flaring(), "control: charging")
 	rig.drum.advance(rig.drum.cooldown_left() + 0.01)

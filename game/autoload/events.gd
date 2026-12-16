@@ -191,6 +191,3 @@ signal sfx(id: StringName, at: Vector3)
 signal sfx_loop(id: StringName, owner: Node3D, on: bool)
 ## Task 47.7b (No. 41): «Дублёр» or «Рикошет» repeated module `module` at half strength.
 signal module_echoed(module: StringName)
-## §8яд.5б (task 25): an aim chamber's aim - &"opened", then how it closed
-## (Strike.AIM_THROWN, AIM_LMB, AIM_DASH, AIM_Q, AIM_LOST).
-signal throw_aim(how: StringName)

@@ -5,7 +5,7 @@
 ##   - it holds the whole 4 s and crumbles; never the bosses (a boss does not see it).
 ## Done when (34.1): the enemies within 8 m pick the copy, past 8 m the hero; a boss the hero; 4 s later the
 ## hero again. By the game's way (game-developer's test_decoy34): the drum's loop, «Манекен» in chamber 1 under
-## the hammer, the strong strike's key twice (its aim, then placed); the copy in the group decoys; an enemy's
+## the hammer, F once (§8ящ, task 65: at the cursor, no aim on RMB); the copy in the group decoys; an enemy's
 ## choice its `target`; the copy's meshes' shader colour. PENDING till the game has the chamber.
 extends "res://tests/qa/qa_base.gd"
 
@@ -82,7 +82,7 @@ func test_the_near_ones_pick_the_copy_for_4_s() -> bool:
 
 
 ## The drum's loop, «Манекен» in chamber 1 under the hammer, enemies alive (the drum in its fight), the hero
-## aiming ahead into open floor; the strong strike's key twice - the copy placed; null (and PENDING) while the
+## aiming ahead into open floor; F once - the copy placed; null (and PENDING) while the
 ## game has no decoy/sec.
 func _place(run_seed: int) -> Node3D:
 	await start_main(run_seed, KNOBS)
@@ -100,14 +100,13 @@ func _place(run_seed: int) -> Node3D:
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	aim_at(player.global_position + _inward() * 4.0)
-	await tap(&"grab")
-	await physics_frames(6)
-	await tap(&"grab")
+	# §8ящ (task 65): F throws it at the cursor at once - no aim on RMB.
+	await tap(&"drum_fire")
 	var until := clock.now + 1.5
 	while tree.get_nodes_in_group(&"decoys").is_empty() and clock.now < until:
 		await physics_frames(1)
 	var copies := tree.get_nodes_in_group(&"decoys")
-	check(not copies.is_empty(), "control: «Манекен» placed by the strong strike's key twice (its aim, then placed)")
+	check(not copies.is_empty(), "control: «Манекен» placed by F at the cursor (§8ящ)")
 	if copies.is_empty():
 		await finish()
 		return null

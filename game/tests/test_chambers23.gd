@@ -131,10 +131,18 @@ func test_synth_s_core_draws_then_blasts_at_the_aim() -> bool:
 	check(creep_drawn > 1.0, "§8яб.2 drawn to the core: %.2f m in 0.6 s" % creep_drawn)
 	check(brute_drawn > 0.1 and brute_drawn < creep_drawn * 0.75, "§8яб.2 the brute half: %.2f vs %.2f" % [brute_drawn, creep_drawn])
 	check_near(creep.health.hp, 1000.0, "§8яб.2 the pull hurts nobody")
+	# The blast's own hits: its push may then fly one into another (§8яш.1, task 64.10 -
+	# «враг во врага», tags bump/bumped), a blow of its own, not the blast's.
+	var blasted: Dictionary = {}
+	var heard := func(enemy: Node3D, hit: HitInfo) -> void:
+		if hit.kind == HitInfo.KIND_DRUM and not [Enemy.FLIGHT.BUMP_TAG, Enemy.FLIGHT.BUMPED_TAG, Enemy.WALL_TAG].has(hit.tag):
+			blasted[enemy] = float(blasted.get(enemy, 0.0)) + hit.amount
+	Events.enemy_hit.connect(heard)
 	await seconds(1.0)
+	Events.enemy_hit.disconnect(heard)
 	check_eq(_effects.cores(), 0, "§8яб.2 1.5 s, then the blast")
 	for enemy: Enemy in [creep, near]:
-		check_near(1000.0 - enemy.health.hp, 60.0, "§8яб.2 the blast: 60 within 5 m of the core", 0.01)
+		check_near(float(blasted.get(enemy, 0.0)), 60.0, "§8яб.2 the blast: 60 within 5 m of the core", 0.01)
 	check_near(far.health.hp, 1000.0, "none 9 m off")
 	# §8яб.2: they no core draws (bodies out of the tree: freed here, or they leak).
 	var bodies: Array[Node] = [Boss.new(), BrigadeWorker.new(), Creep.new()]
@@ -576,54 +584,6 @@ func test_the_chambers_clips_are_on_the_hero() -> bool:
 	check_near(look.move_impact(&"cast_wave"), 1.37, "«Импульс»: both fists lowest", 0.15)
 	var cursed := look.move_impact(&"cast_cursed")
 	check(cursed > 0.9 and cursed < 1.7, "the cursed one: both hands out together, %.2f s" % cursed)
-	return true
-
-
-func test_the_strong_strike_that_fires_a_chamber_plays_its_clip() -> bool:
-	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	_knob(&"psychosis/bonus_max", 0.0)
-	_knob(&"grab/enabled", 0.0)
-	_player = PLAYER_SCENE.instantiate() as Player
-	add_node(_player)
-	_player.set_aim_override(AHEAD)
-	var holder := Node.new()
-	add_node(holder)
-	var rig := Stage.add_drum(holder, _player)
-	_controller = rig.drum
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	_controller.setup(rng)
-	_controller.combat_active = true
-	_controller.install(1, &"stun")
-	_controller.install(2, &"lunge")
-	await physics_frames(3)
-	var look := _hero_look()
-	if not _art_there():
-		return true
-	check(look != null and look.has_model(), "control: the hero's model with the clips there")
-	if look == null or not look.has_model():
-		return true
-	_controller.drum.hammer = 1
-	check_eq(_controller.shot_under_hammer(), &"stun", "control: «Помеха» under the hammer, ready")
-	look.call(&"_on_strike_windup")
-	check_eq(look.current_action(), "%s/cast_stun" % HeroLook.MIXAMO_LIBRARY, "§8яб.7 the strike that fires «Помеху» plays its clip")
-	_controller.drum.hammer = 2
-	look.call(&"_on_strike_windup")
-	check_eq(look.current_action(), "%s/strike" % HeroLook.MIXAMO_LIBRARY, "«Стриж»: the strike's, as before")
-	_controller.drum.hammer = 1
-	_controller.combat_active = false
-	check_eq(_controller.shot_under_hammer(), ModuleDb.NONE, "no fight: nothing fires")
-	look.call(&"_on_strike_windup")
-	check_eq(look.current_action(), "%s/strike" % HeroLook.MIXAMO_LIBRARY, "an uncharged strike: the strike's")
-	# §8яф.7 (task 55): a strike that goes as «Таран-привод»'s sweep plays its swing.
-	check(_controller.take_trophy(&"ram_drive") == 0, "control: «Таран-привод» in its slot")
-	var strike := _player.get_node(^"WeaponMount/Strike") as Strike
-	check(strike.try_strike() and strike.is_sweeping(), "control: a windup of a sweep")
-	check_eq(look.current_action(), "%s/%s" % [HeroLook.MIXAMO_LIBRARY, HeroLook.SWEEP_MOVE], "§8яф.7 a sweep: the swing's clip")
 	return true
 
 

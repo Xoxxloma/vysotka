@@ -15,17 +15,6 @@ const SOURCE := &"test_guards"
 const PANEL := Vector2(-10.0, 0.0)
 
 
-## Stands in for game-developer2's DrumController.strike_shot: always charged.
-class FakeDrum:
-	extends Node
-
-	func _ready() -> void:
-		add_to_group(Strike.DRUM_GROUP)
-
-	func strike_shot() -> Dictionary:
-		return {"charged": true, "carries": false, "outcome": &"shot", "module": &"wave"}
-
-
 var _player: Player
 var _broken: Array = []
 
@@ -130,7 +119,7 @@ func test_the_armour_takes_the_fists_and_a_shot_breaks_it() -> bool:
 	check_eq(armor.plates().size(), 5, "§8г.7 (R-63) five plates on it")
 	check(not armor.is_word_shown(), "no word before a blow")
 	_hit(brute, 4.0, HitInfo.KIND_MELEE)
-	check_eq(armor.word_text(), "БРОНЯ: бей выстрелом", "§8в.16г the first time a run: what breaks it")
+	check_eq(armor.word_text(), "БРОНЯ: выстрел или сильный удар", "§8в.16г, §8ящ.4 the first time a run: what breaks it")
 	for tag: StringName in [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG]:
 		check_near(_hit(brute, 20.0, HitInfo.KIND_MELEE, tag), 5.0, "§8в.13 the fists x0.25: «%s»" % tag)
 	check_eq(armor.word_text(), "БРОНЯ", "§8в.16г after it «БРОНЯ»")
@@ -138,7 +127,7 @@ func test_the_armour_takes_the_fists_and_a_shot_breaks_it() -> bool:
 	check(not armor.is_word_shown(), "for 0.6 s")
 	Guards.new_run()
 	_hit(brute, 4.0, HitInfo.KIND_MELEE)
-	check_eq(armor.word_text(), "БРОНЯ: бей выстрелом", "a new run: the whole word again")
+	check_eq(armor.word_text(), "БРОНЯ: выстрел или сильный удар", "a new run: the whole word again")
 	check_near(_hit(brute, 20.0, HitInfo.KIND_MELEE, Enemy.WALL_TAG), 20.0, "the wall's blow is no fist")
 	check_near(_hit(brute, 20.0, HitInfo.KIND_THROW), 20.0, "a throw whole")
 	check_near(_hit(brute, 10.0, HitInfo.KIND_DRUM, &"kinetic"), 10.0, "«Кинетик»'s wave whole")
@@ -154,12 +143,13 @@ func test_the_armour_takes_the_fists_and_a_shot_breaks_it() -> bool:
 	return true
 
 
-## §8в.13: knocked by the hero's strong strike (8 m/s) into a switchboard - the
+## §8в.13: knocked by the hero's strong strike (8.5 m/s) into a switchboard - the
 ## armour breaks, the board does not take it (§2.17); a push of nobody's does not.
+## `strike/solo_guard` 0 (§8ящ.3): the blow itself would break it as a shot.
 func test_a_hazard_the_hero_knocked_it_into_breaks_the_armour() -> bool:
 	_begin()
 	_arena()
-	add_node(FakeDrum.new())
+	Tuning.add_modifier(SOURCE, &"strike/solo_guard", Tuning.Op.SET, 0.0)
 	var took: Array[StringName] = []
 	var on_took := func(_enemy: Node3D, what: StringName) -> void: took.append(what)
 	Events.env_took.connect(on_took)
@@ -196,7 +186,7 @@ func test_a_hazard_the_hero_knocked_it_into_breaks_the_armour() -> bool:
 func test_the_edge_of_a_pit_breaks_the_armour() -> bool:
 	_begin()
 	_arena([Rect2(-10.0, -3.0, 1.2, 6.0)] as Array[Rect2])
-	add_node(FakeDrum.new())
+	Tuning.add_modifier(SOURCE, &"strike/solo_guard", Tuning.Op.SET, 0.0)
 	var brute := _enemy(BRUTE_SCENE, Vector3(-7.3, 0.0, 0.0)) as Brute
 	_hero(Vector3(-5.5, 0.0, 0.0), Vector3.LEFT)
 	await physics_frames(3)
@@ -227,11 +217,11 @@ func test_the_shield_in_front() -> bool:
 	elite.hurtbox.take_hit(PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 12.0, Fists.FINISHER_TAG))
 	check_eq(elite.health.hp, hp, "§8в.14 a blow from the front: no damage")
 	check(elite.knockback_velocity().is_zero_approx(), "and no push")
-	check_eq(shield.word_text(), "ЩИТ: выстрел или сзади", "§8в.16г the first time a run: what breaks it")
+	check_eq(shield.word_text(), "ЩИТ: выстрел, сильный удар или сзади", "§8в.16г, §8ящ.4 the first time a run: what breaks it")
 	elite.hurtbox.take_hit(PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 12.0))
 	check_eq(shield.word_text(), "ЩИТ", "after it «ЩИТ»")
 	elite.hurtbox.take_hit(PlayerDamage.hit(20.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 16.0, Strike.TAG))
-	check_eq(elite.health.hp, hp, "the strong strike neither")
+	check_eq(elite.health.hp, hp, "a blow of the strike's tag neither (its arc breaks it: §8ящ.3, test_strike_split65)")
 	check_near(_hit(elite, 10.0, HitInfo.KIND_AREA), 10.0, "not a blow of the fists: whole")
 	check(shield.is_intact(), "it holds")
 	# 50° off its facing: inside the arc of 120°.

@@ -25,7 +25,6 @@ const ZONE_WARN := 0.5
 const BASE := 6.0
 const CHARGE := 0.4
 const WINDUP := 0.25
-const UNCHARGED := 12.0
 
 var _centre := Vector3.ZERO
 
@@ -187,8 +186,8 @@ func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
 	return true
 
 
-## 8: a charged strike in the field - a misfire: no module fired (the wave's 25 nowhere), the
-## strike uncharged (12), the charge spent, the hammer on (M2).
+## 8: a charged shot (F, §8ящ - task 65) in the field - a misfire: no module fired (the wave's 25
+## nowhere), the charge spent, the hammer on (M2); no blow of the fist with it.
 func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 	await _setup(22302)
 	var bag := await _enemy(&"creep", _ahead(1.5))
@@ -205,16 +204,13 @@ func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 	var shots := fired.size()
 	var from := enemy_hits.size()
 	var heard := captions.size()
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(WINDUP + 0.3)
-	check_eq(fired.size() - shots, 1, "control: the strike acted the drum once")
+	check_eq(fired.size() - shots, 1, "control: F acted the drum once")
 	if fired.size() > shots:
 		var shot: Dictionary = fired[shots]
 		check_eq(shot.get("outcome"), Drum.OUT_MISFIRE, "§8т.8 (M2) a shot in the field misfires: %s" % [shot])
-	var strikes := _strike_hits(bag, from)
-	check_eq(strikes.size(), 1, "control: the strike landed")
-	if not strikes.is_empty():
-		check_near(float(strikes[0]["amount"]), UNCHARGED, "§8т.8 (M2) the strike uncharged: 12", 0.001)
+	check(_strike_hits(bag, from).is_empty(), "§8ящ.2 F: no blow of the fist with it")
 	check(hits_on(side, from).is_empty(), "§8т.8 (M2) no wave went off (the creep 3.5 m aside untouched)")
 	var said := false
 	for i in range(heard, captions.size()):
@@ -240,7 +236,7 @@ func test_an_overclocked_chamber_in_the_field_misfires_without_psychosis() -> bo
 	drum.drum.hammer = 1
 	await _ready_drum()
 	var before := float(drum.psychosis_accumulated())
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(WINDUP + 0.3)
 	check_near(float(drum.psychosis_accumulated()) - before, 10.0, "control (§8яу.4): out of the field the overclocked shot +10", 0.001)
 	await game_seconds(1.3)
@@ -251,12 +247,12 @@ func test_an_overclocked_chamber_in_the_field_misfires_without_psychosis() -> bo
 	check(await _until_field(zone), "control: the zone's field on, the hero in it")
 	var psychosis := float(drum.psychosis_accumulated())
 	var shots := fired.size()
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(WINDUP + 0.3)
 	if fired.size() > shots:
 		check_eq((fired[shots] as Dictionary).get("outcome"), Drum.OUT_MISFIRE, "§8т.8 the overclocked chamber in the field misfires: %s" % [fired[shots]])
 	else:
-		check(false, "control: the strike acted the drum")
+		check(false, "control: F acted the drum")
 	check_near(float(drum.psychosis_accumulated()), psychosis, "§8яу.4, R-91 no psychosis from it: no shot", 0.001)
 	check(not drum.is_ready(), "§8т.8 the charge spent")
 	await finish()

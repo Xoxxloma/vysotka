@@ -166,10 +166,11 @@ func _uncharge() -> void:
 	await physics_frames(1)
 
 
-## 13: armoured, a punch 10 -> 2.5, the uncharged strike 12 -> 3; a push into a wall
-## breaks nothing; a shot breaks it - then a punch is 10; plates, then none.
+## 13: armoured, a punch 10 -> 2.5, the strong strike 30 -> 7.5 (§8ящ.3 with `strike/solo_guard` 0:
+## the armour holds it); a push into a wall breaks nothing; a shot breaks it - then a punch is 10;
+## plates, then none.
 func test_the_armour_takes_the_fists_to_a_quarter_till_a_shot_breaks_it() -> bool:
-	await _setup(10301)
+	await _setup(10301, {&"strike/solo_guard": 0.0})
 	var brute := await _enemy(&"brute", _ahead(1.7))
 	var armor := _armor(brute)
 	check(armor != null and bool(armor.call(&"is_intact")), "§8c.13 the brute comes armoured in the loop")
@@ -192,7 +193,7 @@ func test_the_armour_takes_the_fists_to_a_quarter_till_a_shot_breaks_it() -> boo
 	hp = hp_of(brute)
 	await tap(&"grab")
 	await game_seconds(0.5)
-	check_near(hp - hp_of(brute), 12.0 * ARMOR_SCALE, "§8c.13 the uncharged strike 12 x 0.25 = 3 on the armour", 0.001)
+	check_near(hp - hp_of(brute), 30.0 * ARMOR_SCALE, "§8c.13, §8ящ.3 the strong strike 30 x 0.25 = 7.5 on the armour", 0.001)
 	# Task 25 §5 (8ya-d.5, game-developer-3's 6e7806a): 10 counted fist blows break it, the strong
 	# strike counts 3 - a punch and a strike are 4 of 10: not yet.
 	check(bool(armor.call(&"is_intact")), "§8c.13, §8яд.5 a punch and a strike (4 counted of 10) do not break it yet")
@@ -234,11 +235,11 @@ func _hits(armor: Node) -> int:
 
 
 ## §8яд.5 (task 25 §5, game-developer-3's 6e7806a): 10 counted blows of the fists break the
-## brute's armour (CAUSE_FISTS) - a punch 1, the strong strike 3 (uncharged: a charged one's
-## shot breaks it anyway); x0.25 each, the 10th too, whole after; its cracks at 5 and 8 (and
-## they spark); its bar's cells the blows it still holds. Real presses, the drum out of charge.
+## brute's armour (CAUSE_FISTS) - a punch 1, the strong strike 3 (§8ящ.3: with `strike/solo_guard`
+## 0 - at 1 it breaks the armour at once, as a shot); x0.25 each, the 10th too, whole after; its
+## cracks at 5 and 8 (and they spark); its bar's cells the blows it still holds. Real presses.
 func test_ten_blows_of_the_fists_break_the_armour() -> bool:
-	await _setup(10311)
+	await _setup(10311, {&"strike/solo_guard": 0.0})
 	var brute := await _enemy(&"brute", _ahead(1.7))
 	var armor := _armor(brute)
 	check(armor != null and bool(armor.call(&"is_intact")), "control: the brute armoured in the loop")
@@ -249,7 +250,7 @@ func test_ten_blows_of_the_fists_break_the_armour() -> bool:
 	await _uncharge()
 	check(not drum.is_ready(), "control: the drum out of charge")
 	var dealt := await _press_on(brute, &"grab", 0.8)
-	check_near(dealt, 12.0 * ARMOR_SCALE, "§8яд.5 the uncharged strike x0.25 on the armour: 3", 0.001)
+	check_near(dealt, 30.0 * ARMOR_SCALE, "§8яд.5, §8ящ.3 the strong strike x0.25 on the armour: 7.5", 0.001)
 	check_eq(_hits(armor), STRIKE_COUNTS, "§8яд.5 the strong strike counts 3")
 	check_eq(int(armor.call(&"crack_stage")), 0, "§8яд.5 three: no cracks")
 	await _press_on(brute, &"punch", 0.9)
@@ -350,13 +351,10 @@ func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
 		var shots := fired.size()
 		var plates_on: Array = armor.call(&"plates") if armor != null else []
 		var model_before := _model_of(brute)
-		await tap(&"grab")
-		if module == &"stun":
-			# Task 51.8: «Помеха» has a direction - the first press opened its aim, the second fires.
-			await physics_frames(1)
-			await tap(&"grab")
+		# §8ящ (task 65): F fires the chamber under the hammer, «Помеха» at the cursor at once.
+		await tap(&"drum_fire")
 		await game_seconds(0.6)
-		check(fired.size() > shots and fired[-1].get("module") == module, "control: «%s» fired with the strike" % module)
+		check(fired.size() > shots and fired[-1].get("module") == module, "control: «%s» fired by F" % module)
 		if module == &"wave":
 			# Rules 8g.7 (R-63): the plates leave his bones and fly as debris; he stays in
 			# his own model; the debris gone in 3-4 s.
@@ -394,7 +392,7 @@ func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
 ## A room with a switchboard (test_qa_hazards10's way).
 func _room_with_panel() -> EnvTarget:
 	for run_seed in range(3810, 3850):
-		await _setup(run_seed, {&"env/count_min": 4.0, &"env/count_max": 4.0, &"env/pipe_period": 1000.0})
+		await _setup(run_seed, {&"env/count_min": 4.0, &"env/count_max": 4.0, &"env/pipe_period": 1000.0, &"strike/solo_guard": 0.0})
 		for target in EnvTargets.targets(arena):
 			if target.kind == EnvTarget.KIND_PANEL:
 				return target
@@ -404,7 +402,8 @@ func _room_with_panel() -> EnvTarget:
 
 ## 13 (58b3cbc): knocked by the hero into a switchboard while he goes faster than
 ## 1.5 m/s - broken by the hazard, though it does not hurt him; the first punch
-## (0.75 m/s) does not; nobody's push (6 m/s on him) does not.
+## (0.75 m/s) does not; nobody's push (6 m/s on him) does not. The strike with `strike/solo_guard`
+## 0 (§8ящ.3): at 1 its blow breaks the armour itself, as a shot, before the board.
 func test_a_hazard_the_hero_knocked_him_into_breaks_the_armour() -> bool:
 	for row: Array in [["punch", false], ["push", false], ["strike", true]]:
 		var target := await _room_with_panel()
@@ -439,11 +438,12 @@ func test_a_hazard_the_hero_knocked_him_into_breaks_the_armour() -> bool:
 
 
 ## 14: a shielded elite facing the hero - a punch and the strike from in front and
-## from 55 deg off deal nothing and push nothing; from 65 deg and from behind the blow
+## from 55 deg off deal nothing and push nothing (the strike with `strike/solo_guard` 0,
+## §8ящ.3: at 1 it breaks the shield as a shot); from 65 deg and from behind the blow
 ## lands and breaks the shield.
 func test_the_elite_s_shield_holds_120_deg_in_front() -> bool:
 	for row: Array in [[0.0, "punch", true], [55.0, "punch", true], [0.0, "strike", true], [65.0, "punch", false], [180.0, "punch", false]]:
-		await _setup(10303)
+		await _setup(10303, {&"strike/solo_guard": 0.0} if row[1] == "strike" else {})
 		var elite := await _enemy(&"creep", _ahead(1.5), true)
 		var shield: Node = elite.call(&"guard_of", global_script(&"EliteShield"))
 		check(shield != null and bool(shield.call(&"is_intact")) and bool(shield.call(&"is_shown")), "§8c.14 the elite has a shield, seen")
@@ -497,7 +497,7 @@ func test_a_shot_or_a_creep_knocked_into_her_breaks_the_shield() -> bool:
 			check(await _to_module(&"wave"), "control: the wave under the hammer")
 			place_player(HERO)
 			aim(Vector3.RIGHT)
-			await tap(&"grab")
+			await tap(&"drum_fire")  # §8ящ (task 65): F shoots
 			await game_seconds(0.6)
 		else:
 			var creep := await _enemy(&"creep", elite.global_position + Vector3.LEFT * (elite.body_radius + 0.4 + 0.9))

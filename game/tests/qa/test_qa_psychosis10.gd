@@ -202,9 +202,9 @@ func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 		await physics_frames(1)
 		var before := float(drum.call(&"psychosis_total"))
 		var shots := fired.size()
-		await tap(&"grab")
+		await tap(&"drum_fire")  # §8ящ (task 65): F shoots
 		await game_seconds(0.5)
-		check_eq(fired.size() - shots, 1, "control: the strike fired chamber %d" % (int(row[0]) + 1))
+		check_eq(fired.size() - shots, 1, "control: F fired chamber %d" % (int(row[0]) + 1))
 		if fired.size() > shots:
 			check_eq(bool(fired[shots].get("overclocked", false)), float(row[1]) > 0.0, "§8яу.33 the shot says overclocked or not: %s" % row[2])
 		check_near(float(drum.call(&"psychosis_total")) - before, float(row[1]), "§8яу.4, 7 %s: +%.0f" % [row[2], float(row[1])], 0.001)
@@ -381,7 +381,7 @@ func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
 	var loop := _loop()
 	var began := -1.0
 	place_player(_centre)
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	for tick in 60:
 		await physics_frames(1)
 		if loop != null and bool(loop.call(&"is_breaking")):
@@ -578,7 +578,7 @@ func test_the_record_of_the_loop() -> bool:
 	aim(Vector3.RIGHT)
 	for i in 2:
 		await _ready_drum()
-		await tap(&"grab")
+		await tap(&"drum_fire")
 		await game_seconds(1.4)
 	# The wave and an overclocked «Оглушение» (task 64.5: a firing one - a passive one is never
 	# overclocked): Q draws one of the two - pressed till it drew «Оглушение».
@@ -617,7 +617,7 @@ func test_the_record_of_the_loop() -> bool:
 	check_eq(int(room.get("swings_hit", -1)), 3, "§8c.17 swings that hit: 3 (the miss not, the strikes not)")
 	# The waves of the strikes, the waves Q drew and its «Оглушение» (task 64.5: it was an overclocked
 	# «Кинетик»'s misfire, no loop shot - a passive one is never overclocked now).
-	check_eq(int(room.get("loop_shots", -1)), 2 + plain_by_q + hot_by_q, "§8c.17, §8яу.33 the loop's shots: the strikes' two, Q's waves (%d) and its «Оглушение»" % plain_by_q)
+	check_eq(int(room.get("loop_shots", -1)), 2 + plain_by_q + hot_by_q, "§8c.17, §8яу.33 the loop's shots: F's two (§8ящ), Q's waves (%d) and its «Оглушение»" % plain_by_q)
 	check_eq(int(room.get("overclocked_shots", -1)), 1, "§8яу.33 the overclocked ones: «Оглушение»'s shot by Q")
 	check_eq(int(room.get("breakdowns", -1)), 1, "§8c.17 breakdowns: 1")
 	check_eq(int(room.get("breakdown_shots", -1)), 0, "§8яу.33 shots in a breakdown: 0 (break_silent 1)")
@@ -626,7 +626,8 @@ func test_the_record_of_the_loop() -> bool:
 	if phantom != null:
 		check_eq(int(room.get("phantoms_killed", -1)), 1, "§8c.17 phantoms killed: 1")
 	var vias: Array = (room.get("shots", []) as Array).map(func(s: Dictionary) -> String: return String(s.get("via", "")))
-	check_eq(vias.count("strike"), 2, "§8яу.33 two shots by the strike: %s" % [vias])
+	check_eq(vias.count("f"), 2, "§8яу.33, §8ящ two shots by F: %s" % [vias])
+	check_eq(vias.count("strike"), 0, "§8ящ none by the strike: %s" % [vias])
 	check_eq(vias.count("q"), 1 + plain_by_q, "§8яу.33 Q's shots by Q: %s" % [vias])
 	var tier: Dictionary = log.tier_snapshot().get("loop", {})
 	check(not tier.has("cursed_skips") and not tier.has("cursed_shots"), "§8яу.1 the tier's loop: no cursed counts")

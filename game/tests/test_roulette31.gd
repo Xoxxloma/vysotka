@@ -70,7 +70,7 @@ func _shot(controller: DrumController) -> Dictionary:
 	var heard: Array[Dictionary] = []
 	var listen := func(result: Dictionary) -> void: heard.append(result)
 	Events.drum_fired.connect(listen)
-	controller.strike_shot()
+	controller.loop_shot()
 	Events.drum_fired.disconnect(listen)
 	return heard[0] if not heard.is_empty() else {}
 

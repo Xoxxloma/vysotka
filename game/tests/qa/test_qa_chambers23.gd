@@ -261,13 +261,10 @@ func test_a_setup_chamber_halves_the_recharge() -> bool:
 		var under := drum.drum.module_at(int(drum.drum.shot_chamber(true)))
 		check_eq(under, row[0], "control: %s under the hammer" % row[0])
 		var shots := fired.size()
-		await tap(&"grab")
-		if row[0] == &"stun":
-			# Task 51.8: «Помеха» has a direction - the first press opened its aim, the second fires.
-			await physics_frames(1)
-			await tap(&"grab")
+		# §8ящ (task 65): F fires the chamber under the hammer at once, «Помеха» at the cursor.
+		await tap(&"drum_fire")
 		await game_seconds(0.6)
-		check(fired.size() > shots, "control: the strike fired %s" % row[0])
+		check(fired.size() > shots, "control: F fired %s" % row[0])
 		check_near(float(drum.cooldown_total()), float(row[1]), "§8яб.7а (i) after %s the recharge %.0f s" % [row[0], float(row[1])], 0.01)
 	await finish()
 	return true

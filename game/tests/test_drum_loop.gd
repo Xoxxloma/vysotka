@@ -1,7 +1,7 @@
-## The loop of task 10 (rules §8в.5-11, DrumPresets.LOOP): no F, no R; the
+## The loop of task 10 (rules §8в.5-11, DrumPresets.LOOP): no R; the
 ## fists charge the drum (a swing that hit -0.4 s, no 4 s floor, «Рекуператор»
-## too); the strong strike fires the chamber under the hammer through
-## DrumController.strike_shot() - a module or a passive's misfire that spends
+## too); F (§8ящ, task 65: never the strong strike) fires the chamber under the
+## hammer through DrumController.loop_shot() - a module or a passive's misfire that spends
 ## the charge; Q (§8яу.12-16, task 50) only charged: the drum spins and fires a
 ## loaded chamber drawn at random, its price the charge («Храповик»: a misfire
 ## half); an overclocked chamber (§8яу.3-4) ×1.5 damage, ×1.25 area, +10
@@ -110,37 +110,31 @@ func test_the_loop_is_preset_7() -> bool:
 	return true
 
 
-func test_the_strike_fires_the_chamber_under_the_hammer_when_charged() -> bool:
+func test_f_fires_the_chamber_under_the_hammer_when_charged() -> bool:
 	_stage()
 	check(_controller.is_loop() and _controller.rewards(), "the loop with the rewards' drum")
-	check(_controller.is_in_group(DrumController.GROUP), "Strike finds it in its group")
-	var shot := _controller.strike_shot()
-	check_eq(shot, {"charged": true, "carries": false, "outcome": DrumController.STRIKE_SHOT, "module": &"wave"}, "§8в.6 charged: the wave fires with the strike")
+	var shot := _controller.loop_shot()
+	check_eq(shot, {"charged": true, "outcome": DrumController.LOOP_SHOT, "module": &"wave"}, "§8в.6, §8ящ.2 charged: the wave fires")
 	check_eq(_modules, [&"wave"] as Array[StringName], "the module goes out")
 	check_near(_controller.cooldown_left(), COOLDOWN, "the cooldown begins: 6 s", 0.001)
-	var empty := _controller.strike_shot()
-	check_eq(empty, {"charged": false, "carries": false, "outcome": DrumController.STRIKE_EMPTY, "module": ModuleDb.NONE}, "§8в.2 uncharged: nothing")
-	check_eq(_fired.size(), 1, "the drum not touched by the uncharged strike")
+	var empty := _controller.loop_shot()
+	check_eq(empty, {"charged": false, "outcome": DrumController.LOOP_EMPTY, "module": ModuleDb.NONE}, "uncharged: nothing")
+	check_eq(_fired.size(), 1, "the drum not touched uncharged")
 	_charge()
 	_controller.combat_active = false
-	check_eq(_controller.strike_shot()["outcome"], DrumController.STRIKE_EMPTY, "§8в.8 no live enemies: uncharged")
+	check_eq(_controller.loop_shot()["outcome"], DrumController.LOOP_EMPTY, "§8в.8 no live enemies: no shot")
 	check(_controller.is_ready() and _fired.size() == 1, "the charge not spent")
 	_controller.combat_active = true
-	check(not _controller.fire() and not _controller.spin() and _fired.size() == 1, "§8в.6 F and R do nothing in the loop")
-	return true
-
-
-func test_a_lunge_carries_and_the_strike_stands_aside() -> bool:
-	_stage([&"lunge"])
-	_controller.drum.hammer = 1
-	var shot := _controller.strike_shot()
-	check(shot["charged"] and shot["carries"] and shot["module"] == &"lunge", "§8в.6 «Стриж» brings the hero: his blow on arrival")
+	check(not _controller.spin() and _fired.size() == 1, "§8в.9 R does nothing in the loop")
+	check(_controller.fire() and _fired.size() == 2, "§8ящ.2 F fires in the loop (DrumController.fire: loop_shot)")
+	if _fired.size() == 2:
+		check_eq(_fired[1].get("via"), DrumController.VIA_F, "its `via` F")
 	return true
 
 
 func test_the_fists_charge_by_a_swing_that_hit_with_no_floor() -> bool:
 	_stage()
-	_controller.strike_shot()
+	_controller.loop_shot()
 	check_near(_controller.charge_by_fists(0), 0.0, "§8в.5 a swing that missed: nothing", 0.0001)
 	check_near(_controller.charge_by_fists(3), 0.4, "§8в.5 a swing, not an enemy: 0.4 s", 0.0001)
 	var fists := _player.get_node(^"WeaponMount/Fists") as Fists
@@ -161,11 +155,11 @@ func test_the_fists_charge_by_a_swing_that_hit_with_no_floor() -> bool:
 
 func test_a_passive_s_misfire_spends_the_charge() -> bool:
 	_stage([&"kinetic"])
-	_controller.strike_shot()
+	_controller.loop_shot()
 	check_eq(_controller.drum.shot_chamber(true), 1, "the hammer on «Кинетик»")
 	_charge()
-	var shot := _controller.strike_shot()
-	check_eq(shot, {"charged": false, "carries": false, "outcome": DrumController.STRIKE_MISFIRE, "module": &"kinetic"}, "§8в.8 a misfire: the strike uncharged")
+	var shot := _controller.loop_shot()
+	check_eq(shot, {"charged": false, "outcome": DrumController.LOOP_MISFIRE, "module": &"kinetic"}, "§8в.8 a misfire: the strike uncharged")
 	check(_captions.has("ОСЕЧКА · «Кинетик»"), "«ОСЕЧКА · «Кинетик»»")
 	check_near(_controller.cooldown_left(), COOLDOWN, "§8в.8 the charge spent: the cooldown again", 0.001)
 	check_eq(_controller.drum.shot_chamber(true), 0, "the drum turned on, round to the wave (§8яу.1: no cursed one)")
@@ -282,24 +276,24 @@ func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 	var far := _creep(Vector3(0.0, 0.0, -5.8))
 	await physics_frames(2)
 	var hp := near.health.hp
-	_controller.strike_shot()
+	_controller.loop_shot()
 	check_near(_controller.psychosis_total(), 0.0, "§8яу.7 a plain shot: no psychosis", 0.001)
 	check_near(hp - near.health.hp, 25.0, "control: «Импульс» plain 25", 0.01)
 	check_near(far.health.hp, far.health.max_hp, "control: 5.8 m off - out of its 5 m", 0.01)
 	_charge()
-	check_eq(_controller.strike_shot()["outcome"], DrumController.STRIKE_MISFIRE, "control: «Кинетик» misfires")
+	check_eq(_controller.loop_shot()["outcome"], DrumController.LOOP_MISFIRE, "control: «Кинетик» misfires")
 	check_near(_controller.psychosis_total(), 0.0, "§8яу.4 a plain passive's misfire: none", 0.001)
 	check(_controller.drum.overclock(&"wave"), "«Импульс» overclocked now")
 	check(not _controller.drum.overclock(&"kinetic"), "§8яу.4а «Кинетик» never (a passive one)")
 	near.health.reset()
 	_charge()
-	_controller.strike_shot()
+	_controller.loop_shot()
 	check_near(_controller.psychosis_total(), 10.0, "§8яу.4 an overclocked shot +10", 0.001)
 	check_near(near.health.max_hp - near.health.hp, 37.5, "§8яу.3 damage ×1.5: 37.5", 0.01)
 	check(far.health.hp < far.health.max_hp, "§8яу.3 area ×1.25: 6.25 m - 5.8 m off struck")
 	check_eq(_fired.back().get("overclocked", false), true, "§8яу.33 the shot told overclocked")
 	_charge()
-	_controller.strike_shot()
+	_controller.loop_shot()
 	check_near(_controller.psychosis_total(), 10.0, "§8яу.4а the passive's misfire after it: none", 0.001)
 	return true
 
@@ -318,7 +312,7 @@ func test_the_fists_glow_by_what_the_strike_does() -> bool:
 	for chamber in _controller.drum.chamber_count():
 		if _controller.drum.module_at(chamber) == &"chain":
 			chain = chamber
-	_controller.strike_shot()
+	_controller.loop_shot()
 	await physics_frames(1)
 	check_eq(_loop.shown(), DrumLoop.Glow.NONE, "§8яд a passive next: never lit")
 	check(_loop.glows().all(func(glow: Node3D) -> bool: return not glow.visible), "no glow")
@@ -357,7 +351,7 @@ func test_the_chamber_mark_over_him_and_what_a_shot_says() -> bool:
 	check_eq(mark.shown.get("color", Color.WHITE), ChamberMark.TEAL, "its family's teal")
 	check(mark.shown.get("bright", false), "charged: bright")
 	check(not mark.shown.get("crossed", true), "no misfire ahead")
-	_controller.strike_shot()
+	_controller.loop_shot()
 	await physics_frames(2)
 	var caption := HeroCaption.of(_player)
 	check(caption != null and caption.said.has("Импульс"), "§8яд its name beside him as it fires: %s" % [caption.said if caption != null else []])
@@ -369,7 +363,7 @@ func test_the_chamber_mark_over_him_and_what_a_shot_says() -> bool:
 	_charge()
 	var arm := _player.find_child("DrumArm", true, false) as DrumArm
 	var jerks := arm.jerks if arm != null else 0
-	_controller.strike_shot()
+	_controller.loop_shot()
 	await physics_frames(2)
 	check(caption.said.has(Strings.of(ChamberMark.MISFIRE_TEXT)), "§8яд a misfire: «ОСЕЧКА» beside him")
 	if arm != null:
@@ -408,7 +402,7 @@ func test_the_families_colours() -> bool:
 func test_out_of_the_loop_nothing_changes() -> bool:
 	_stage([], 3.0)
 	check(not _controller.is_loop(), "step 3 is no loop")
-	check_eq(_controller.strike_shot(), {"charged": false, "carries": false, "outcome": &"", "module": ModuleDb.NONE}, "strike_shot: nothing out of the loop")
+	check_eq(_controller.loop_shot(), {"charged": false, "outcome": &"", "module": ModuleDb.NONE}, "strike_shot: nothing out of the loop")
 	check_near(_controller.charge_by_fists(1), 0.0, "the fists do not charge", 0.0001)
 	check(_controller.fire(), "F fires as before")
 	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "no glow")

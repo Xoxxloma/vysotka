@@ -271,11 +271,11 @@ func test_the_scrap_scale_only_with_the_rewards() -> bool:
 
 
 ## Rules §8яу.9 (task 50, the author: «ок»): the breakdown's 5 s the drum is
-## silent - not charged by the time nor by the fists, the strike uncharged (the
+## silent - not charged by the time nor by the fists, F fires nothing (the
 ## charge kept), Q nothing; after it, as ever; `psychosis/break_silent` 0 - as before.
 func test_the_drum_silent_in_a_breakdown() -> bool:
 	_stage()
-	_controller.strike_shot()
+	_controller.loop_shot()
 	check(not _controller.is_ready(), "control: the charge spent")
 	_at(100.0)
 	check(_psychosis.is_breaking(), "control: the breakdown at 100")
@@ -291,12 +291,12 @@ func test_the_drum_silent_in_a_breakdown() -> bool:
 	check(_controller.is_ready(), "charged again after it")
 	_at(100.0)
 	check(_psychosis.is_breaking(), "control: a second breakdown")
-	check_eq(_controller.strike_shot()["outcome"], DrumController.STRIKE_EMPTY, "§8яу.9 the strike uncharged")
+	check_eq(_controller.loop_shot()["outcome"], DrumController.LOOP_EMPTY, "§8яу.9 F: nothing (§8ящ)")
 	check(not _controller.dry_click(), "§8яу.9 Q nothing")
 	check(_controller.is_ready(), "§8яу.9 the charge kept")
 	Tuning.add_modifier(SOURCE, &"psychosis/break_silent", Tuning.Op.SET, 0.0)
 	check(not _controller.is_silenced(), "break_silent 0: as before")
-	check_eq(_controller.strike_shot()["outcome"], DrumController.STRIKE_SHOT, "break_silent 0: the strike fires in a breakdown")
+	check_eq(_controller.loop_shot()["outcome"], DrumController.LOOP_SHOT, "break_silent 0: F fires in a breakdown")
 	return true
 
 

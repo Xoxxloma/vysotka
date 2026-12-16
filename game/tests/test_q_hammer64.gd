@@ -115,7 +115,7 @@ func test_after_q_the_hammer_and_the_drum_stand_past_the_chamber_that_fired() ->
 		check_eq(posmod(roundi(arm.turned()), count), want, "§8яу.12 %s: the forearm's drum turned to it" % label)
 		# ПКМ next: the strike fires the chamber «дальше» named.
 		_controller.advance(_controller.cooldown_left() + 0.01)
-		var strike := _controller.strike_shot()
+		var strike := _controller.loop_shot()
 		check_eq(int((_fired.back() as Dictionary).get("chamber", -1)), want, "§8яу.12 %s: the strike after it fires %d (%s)" % [label, want, strike.get("module", &"")])
 	check(moved >= 6, "control: Q took the hammer off its chamber in most presses (%d of 12)" % moved)
 	return true

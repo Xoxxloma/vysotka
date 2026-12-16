@@ -102,7 +102,7 @@ func _signals_under(under: Node) -> Array[StringName]:
 	return out
 
 
-## The overclocked «Импульс Гарина» fired by RMB (charged first): the psychosis it added.
+## The overclocked «Импульс Гарина» fired by F (§8ящ, task 65; charged first): the psychosis it added.
 func _overclocked_shot(way: Vector3) -> float:
 	check(await _to(&"wave"), "control: the overclocked «Импульс Гарина» under the hammer, charged")
 	place_player(_centre)
@@ -110,9 +110,9 @@ func _overclocked_shot(way: Vector3) -> float:
 	await physics_frames(2)
 	var before := drum.psychosis_total()
 	var shots := fired.size()
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(STRIKE_OUT)
-	check_eq(_shots_of(&"wave", shots).size(), 1, "control: the overclocked chamber fired by RMB")
+	check_eq(_shots_of(&"wave", shots).size(), 1, "control: the overclocked chamber fired by F")
 	return drum.psychosis_total() - before
 
 

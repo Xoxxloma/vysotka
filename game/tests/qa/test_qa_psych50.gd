@@ -70,7 +70,7 @@ func _taken_of_100(by: Enemy) -> float:
 	return lost
 
 
-## The reflashed «Импульс Гарина» fired by RMB (charged first): the psychosis it added.
+## The reflashed «Импульс Гарина» fired by F (§8ящ; charged first): the psychosis it added.
 func _reflashed_shot(way: Vector3) -> float:
 	check(await _to(&"wave"), "control: the reflashed «Импульс Гарина» under the hammer, charged")
 	place_player(_centre)
@@ -78,9 +78,9 @@ func _reflashed_shot(way: Vector3) -> float:
 	await physics_frames(2)
 	var before := drum.psychosis_total()
 	var shots := fired.size()
-	await tap(&"grab")
+	await tap(&"drum_fire")  # §8ящ (task 65): F shoots
 	await game_seconds(STRIKE_OUT)
-	check_eq(_shots_of(&"wave", shots).size(), 1, "control: the reflashed chamber fired by RMB")
+	check_eq(_shots_of(&"wave", shots).size(), 1, "control: the reflashed chamber fired by F")
 	return drum.psychosis_total() - before
 
 

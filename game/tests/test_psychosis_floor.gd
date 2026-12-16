@@ -64,7 +64,7 @@ func _total() -> float:
 func _shoot_at(chamber: int) -> Dictionary:
 	_controller.drum.hammer = chamber
 	_controller.set(&"_cooldown_left", 0.0)
-	return _controller.strike_shot()
+	return _controller.loop_shot()
 
 
 ## `id` put into chamber 1 and fired.
@@ -80,18 +80,18 @@ func test_no_base_and_only_overclocked_shots_grow_it() -> bool:
 	check_eq(_controller.drum.module_at(3), &"ram", "control: «Таран» in chamber 3")
 	check_near(_total(), 0.0, "§8яа.1 no base of the modules: 0 with two installed", 0.001)
 	var out := _shoot_at(2)
-	check_eq(out["outcome"], DrumController.STRIKE_SHOT, "control: the shot fired")
+	check_eq(out["outcome"], DrumController.LOOP_SHOT, "control: the shot fired")
 	check_near(_total(), 0.0, "§8яу.7 a plain shot: nothing", 0.001)
 	_shoot_at(3)
 	check_near(_total(), 0.0, "§8яу.7 a handmade one's plain shot: nothing too", 0.001)
 	_controller.drum.overclock(&"chain")
 	out = _shoot_at(2)
-	check_eq(out["outcome"], DrumController.STRIKE_SHOT, "control: the overclocked one fired")
+	check_eq(out["outcome"], DrumController.LOOP_SHOT, "control: the overclocked one fired")
 	check_near(_total(), PsychosisLoop.tuned(&"psychosis/overclock_shot"), "§8яу.4 an overclocked shot +10", 0.001)
 	check_near(PsychosisLoop.TUNING[&"psychosis/overclock_shot"], 10.0, "§8яу.4 its knob 10", 0.0001)
 	var before := _total()
 	out = _shoot(&"heartburst")
-	check_eq(out["outcome"], DrumController.STRIKE_SHOT, "control: «Синтез» fired")
+	check_eq(out["outcome"], DrumController.LOOP_SHOT, "control: «Синтез» fired")
 	check(_controller.drum.is_overclocked(&"heartburst"), "§8яу.3 «Синтез» overclocked always")
 	check_near(_total() - before, 10.0, "§8яу.3 «Синтез» +10 (its overclock), once", 0.001)
 	return true
@@ -101,11 +101,11 @@ func test_a_passive_s_misfire_never_costs_psychosis() -> bool:
 	_stage()
 	var before := _total()
 	var out := _shoot(&"kinetic")
-	check_eq(out["outcome"], DrumController.STRIKE_MISFIRE, "control: a passive misfire")
+	check_eq(out["outcome"], DrumController.LOOP_MISFIRE, "control: a passive misfire")
 	check_near(_total(), before, "§8яу.4 a plain passive's misfire: 0", 0.001)
 	check(not _controller.drum.overclock(&"kinetic"), "§8яу.4а (task 64.5) a passive one is never overclocked")
 	out = _shoot_at(1)
-	check_eq(out["outcome"], DrumController.STRIKE_MISFIRE, "control: it misfires again")
+	check_eq(out["outcome"], DrumController.LOOP_MISFIRE, "control: it misfires again")
 	check_near(_total(), before, "§8яу.4а its misfire: 0 still", 0.001)
 	return true
 

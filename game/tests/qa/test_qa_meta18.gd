@@ -76,13 +76,10 @@ const SERVO := 0.06
 const PALOV := 1.2
 const INTERVAL := 0.28
 const RECOVERY := 0.45
-## The strong strike (§8в.1-2): 20, uncharged x0.6 and 1.2 s, its push 16 m/s.
+## The strong strike outside the loop (§8в.1-2): 20 and 1.2 s.
 const STRIKE := 20.0
-const UNCHARGED := 0.6
-const STRIKE_PUSH := 16.0
 const WINDUP := 0.25
 const PNEUMO_PAUSE := [1.2, 1.0, 0.8]
-const PNEUMO_DAMAGE := [12.0, 13.8, 15.6]
 ## The arcs of the fists.
 const ARC := 110.0
 const SERIES_ARC := 180.0
@@ -669,13 +666,6 @@ func test_servo_times_palov() -> bool:
 	return true
 
 
-## The drum's charge spent as a shot spends it (its cooldown of 6 s begun), nothing fired:
-## the next RMB is uncharged.
-func _spend_the_charge() -> void:
-	drum.call(&"_start_cooldown", 6.0)
-	await physics_frames(1)
-
-
 ## RMB on `creep` and the strike's blow: {damage, push, pause}; pause the strike's own wait
 ## at the blow. Empty when no blow of the strike landed on it.
 func _strike_on(creep: Enemy) -> Dictionary:
@@ -698,9 +688,10 @@ func _strike_on(creep: Enemy) -> Dictionary:
 	return {}
 
 
-## «Пневмоудар» (the drum's loop): the uncharged strike 12 -> 13.8 -> 15.6 and its pause
-## 1.2 -> 1.0 -> 0.8 s; its push 9.6 m/s as it was; the charged strike 20 as it was.
-## Outside the loop (preset 3, the grab off): the strike whole, 20, its pause 1.2 -> 0.8.
+## «Пневмоудар»: §8ящ.5 (task 65) - the loop has no uncharged strike since 16.12, its strike is the
+## solo blow (30, 17 m/s, 1 s) and the purchase does not touch it (a question for the author, not
+## a rule of its own). Outside the loop (preset 3, the grab off): the strike whole, 20, its pause
+## 1.2 -> 0.8.
 func test_pneumo_s_numbers() -> bool:
 	_fresh(1000)
 	await _setup(18060, {}, LOOP)
@@ -709,24 +700,13 @@ func test_pneumo_s_numbers() -> bool:
 		if n > 0:
 			await _bought(&"pneumo")
 		await game_seconds(1.5)
-		await _spend_the_charge()
-		check(not drum.is_ready(), "control: the drum not charged")
 		var got := await _strike_on(creep)
-		check(not got.is_empty(), "control: «Пневмоудар» %d: the uncharged strike landed" % n)
+		check(not got.is_empty(), "control: «Пневмоудар» %d: the strike landed" % n)
 		if got.is_empty():
 			continue
-		check_near(float(got["damage"]), PNEUMO_DAMAGE[n], "§8м «Пневмоудар» %d: the uncharged strike %.1f" % [n, PNEUMO_DAMAGE[n]], 0.01)
-		check_near(float(got["push"]), STRIKE_PUSH * UNCHARGED, "§8м «Пневмоудар» %d: its push 9.6 m/s as it was" % n, 0.01)
-		check_near(float(got["pause"]), PNEUMO_PAUSE[n], "§8м «Пневмоудар» %d: its pause %.1f s" % [n, PNEUMO_PAUSE[n]], 0.02)
-	# The charged strike as it was.
-	await game_seconds(1.5)
-	if not drum.is_ready():
-		drum.advance(drum.cooldown_left() + 0.001)
-	await physics_frames(1)
-	var charged := await _strike_on(creep)
-	check(not charged.is_empty(), "control: the charged strike landed")
-	if not charged.is_empty():
-		check_near(float(charged["damage"]), STRIKE, "§8м «Пневмоудар» 2: the charged strike 20 as it was", 0.01)
+		check_near(float(got["damage"]), 30.0, "§8ящ.3, 5 «Пневмоудар» %d: the loop's strike 30 whatever it is" % n, 0.01)
+		check_near(float(got["push"]), 17.0, "§8ящ.3 «Пневмоудар» %d: its push 17 m/s" % n, 0.01)
+		check_near(float(got["pause"]), 1.0, "§8ящ.3, 5 «Пневмоудар» %d: its pause 1 s" % n, 0.02)
 	kill(creep)
 	await finish()
 	# Outside the loop: the pause only.

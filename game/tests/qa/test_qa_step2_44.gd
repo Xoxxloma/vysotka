@@ -248,6 +248,8 @@ func test_the_shooter_s_shot_no_oftener_than_0_9_s() -> bool:
 	# first) - the first that lands, what it took off the recharge.
 	# (The strikes stepped him on: the bag set beside him again.)
 	target.global_position = player.global_position + side * (1.0 + CREEP_RADIUS)
+	# §8ящ: F's shots come at once - the last one's push still on it (it flew into a wall).
+	target.clear_knockback()
 	await physics_frames(2)
 	aim(target.global_position - player.global_position)
 	var charge := -1.0
@@ -311,12 +313,13 @@ func test_the_incoming_damage_in_each_style_not_under_minus_66() -> bool:
 	return true
 
 
-## The loop's shot (preset 7): the strong strike charged, the drum ready.
+## A shot in the drum's loop: F (§8ящ, task 65 - the strong strike no longer shoots), the drum
+## charged first; true once Events.drum_fired came (1.5 s at most).
 func _loop_shot() -> bool:
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	var count := fired.size()
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	var until := clock.now + 1.5
 	while fired.size() <= count and clock.now < until:
 		await physics_frames(1)

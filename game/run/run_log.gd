@@ -356,7 +356,6 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.strike_struck.connect(_on_strike_struck)
 	Events.strike_broken.connect(_on_strike_broken)
 	Events.strike_refused.connect(_on_strike_refused)
-	Events.throw_aim.connect(_on_throw_aim)
 	Tuning.base_changed.connect(_on_base_changed)
 	Tuning.registered.connect(_on_key_registered)
 	_sample_grab()
@@ -740,8 +739,6 @@ func _on_room_started(info: Dictionary) -> void:
 		# §8яд.4: the strong strike's blows that came out (charged among them), windups broken off by reason, presses
 		# refused; §8яс.11а «Торсион»: the fist's blows with the card, the sum of its gain's shares on them (0..1 each).
 		"strike": {"blows": 0, "charged": 0, "broken": {}, "refused": 0, "torsion_blows": 0, "torsion_sum": 0.0},
-		# §8яд.5б: the aim chambers' aims - opened, then thrown or cancelled by lmb, dash, q (or lost).
-		"aims": {"opened": 0, "thrown": 0, "lmb": 0, "dash": 0, "q": 0, "lost": 0},
 		# Task 10 (rules §8в.17): every guard broken - {t, guard, cause, role, elite}:
 		# the brute's armour by a shot or a hazard, an elite's shield.
 		"guards_broken": [],
@@ -850,7 +847,6 @@ func _room_record(finished: bool) -> Dictionary:
 		# §8яд.4 (task 25): for the author's report - the strong strike's fates, the
 		# misfires by their reason, the shots by their chamber's module.
 		"strike": (_room.get("strike", {}) as Dictionary).duplicate(true),
-		"aims": (_room.get("aims", {}) as Dictionary).duplicate(),
 		"misfires_by_reason": _misfires_by_reason(),
 		"shots_by_module": _shots_by_module(),
 		"loop_shots": int(_room.get("loop_shots", 0)),
@@ -909,9 +905,8 @@ func _shot_record(shot: Dictionary) -> Dictionary:
 		"module": String(module),
 		"outcome": String(shot["outcome"]),
 		"misfire_reason": shot["misfire_reason"],
-		# §8яу.33: overclocked, by which key (strike, q, f), the farthest target struck (m).
+		# §8яу.33: overclocked, by which key (q, f; §8ящ: no strike since 16.12), the farthest target struck (m).
 		"overclocked": shot.get("overclocked", false), "via": shot.get("via", ""), "reach": _round(float(shot.get("reach", 0.0))),
-		"aimed": shot.get("aimed", false),  # Task 51.8: it came out of an open aim (a throw's, a directed chamber's).
 		"targets": targets,
 		"damage": _round(shot["damage"]),
 		"kills": shot["kills"],
@@ -1418,14 +1413,6 @@ func _on_strike_broken(reason: StringName) -> void:
 	broken[String(reason)] = int(broken.get(String(reason), 0)) + 1
 
 
-## §8яд.5б: an aim chamber's aim opened or closed (`how`).
-func _on_throw_aim(how: StringName) -> void:
-	if _room.is_empty():
-		return
-	var aims: Dictionary = _room.get("aims", {})
-	aims[String(how)] = int(aims.get(String(how), 0)) + 1
-
-
 ## §8яд.4: a press refused in its pause (the dry click).
 func _on_strike_refused(_reason: StringName) -> void:
 	if _room.is_empty():
@@ -1515,7 +1502,6 @@ func _on_drum_fired(result: Dictionary) -> void:
 		"outcome": outcome,
 		"misfire_reason": misfire_reason(result),
 		"overclocked": bool(result.get("overclocked", false)), "via": String(result.get("via", &"")),
-		"aimed": _aimed_now(),
 		"from": _player.global_position if is_instance_valid(_player) else Vector3.INF, "reach": 0.0,
 		"targets": {},
 		"damage": 0.0,
@@ -1525,12 +1511,6 @@ func _on_drum_fired(result: Dictionary) -> void:
 	})
 	if outcome == Drum.OUT_MODULE:
 		_last_shot_of[module] = shots.size() - 1
-
-
-## Task 51.8: the shot being fired comes out of the hero's open aim (Strike.is_aimed).
-func _aimed_now() -> bool:
-	var strike := _player.get_node_or_null(ModuleEffects.STRIKE_PATH) as Strike if is_instance_valid(_player) else null
-	return strike != null and strike.is_aimed()
 
 
 func _on_drum_spun() -> void:

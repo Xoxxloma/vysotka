@@ -3,11 +3,11 @@
 ## patch: «Молот»'s ring is counted from the blow without the gain): «Торсион» in
 ## «Довесок»'s place - «чем дольше без сильного удара, тем он тяжелее: за 4 с — до
 ## +100% урона».
-##   The count: the time since his last strong strike that came out - charged,
-##     uncharged, a misfire's; the blow's damage in the arc grows evenly from 0 to
+##   The count: the time since his last strong strike that came out (§8ящ, task 65:
+##     in the loop the solo blow, 30, charged drum or not; its pause 1 s); the blow's damage in the arc grows evenly from 0 to
 ##     `strike/torsion` in `strike/torsion_sec` 4 s and stands; the blow spends it
 ##     whole; whole as he comes into a room.
-##   None spent by: a throw («Синтез»), a carry («Стриж»), Q's shot, a windup
+##   None spent by: F's shot (a throw, «Синтез»; «Стриж»), Q's shot, a windup
 ##     broken off or cancelled by his dash.
 ##   «Молот»'s ring: its share of the blow without the gain. The push as ever.
 ##   The power and the rarity: +100 % at the power 1.5, «отлаженная» +150 %,
@@ -23,18 +23,17 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const RARITY := preload("res://run/rarity.gd")
 const SOURCE := &"test_torsion51"
 const AHEAD := Vector3(0.0, 0.0, -1.0)
-## The rule's numbers: the charged blow (`strike/damage`), the uncharged one (×0.6),
-## the gain's seconds, the gain in the game (the power 1.5), the uncharged pause.
-const BLOW := 20.0
-const UNCHARGED := 12.0
+## The rule's numbers: the loop's strong strike, the solo blow (§8ящ.3, `strike/solo_damage`),
+## the gain's seconds, the gain in the game (the power 1.5), the blow's pause (`strike/solo_cooldown`).
+const SOLO := 30.0
 const SEC := 4.0
 const GAIN := 1.0
-const PAUSE := 1.2
+const PAUSE := 1.0
 ## The strike's windup (0.25 s) and a little more.
 const WINDUP_PASSED := 0.4
-## The arc's seconds (§8г.15) and a tick's slack of a measured wait, in damage of a blow of 20.
+## The arc's seconds (§8г.15) and a tick's slack of a measured wait, in damage of a blow of 30.
 const ARC_SEC := 0.12
-const SLACK := 0.3
+const SLACK := 0.75
 const ROOM := {"fight": true, "type": TierPlan.FIGHT}
 
 
@@ -202,36 +201,34 @@ func test_the_card_and_its_knobs() -> bool:
 
 func test_the_uncharged_blow_grows_with_the_time() -> bool:
 	await _stage()
-	check_near(_blow(false, "no card"), UNCHARGED, "control: the uncharged blow without the card - 12", 0.01)
+	check_near(_blow(false, "no card"), SOLO, "control: the uncharged blow without the card - 30", 0.01)
 	Upgrades.apply({&"torsion": 1})
 	await seconds(SEC * 0.5)
-	check_near(_blow(false, "2 s"), UNCHARGED * (1.0 + GAIN * 0.5), "§8яс.11а 2 s after his last strong strike: half the gain (18)", SLACK)
+	check_near(_blow(false, "2 s"), SOLO * (1.0 + GAIN * 0.5), "§8яс.11а 2 s after his last strong strike: half the gain (45)", SLACK)
 	await seconds(SEC)
-	check_near(_blow(false, "4 s"), UNCHARGED * (1.0 + GAIN), "4 s after: the gain whole (24)", 0.01)
+	check_near(_blow(false, "4 s"), SOLO * (1.0 + GAIN), "4 s after: the gain whole (60)", 0.01)
 	await seconds(SEC + 1.5)
-	check_near(_blow(false, "5.5 s"), UNCHARGED * (1.0 + GAIN), "later: it stands (24)", 0.01)
+	check_near(_blow(false, "5.5 s"), SOLO * (1.0 + GAIN), "later: it stands (60)", 0.01)
 	check(not _strike.try_strike(), "«Довесок» gone: no second uncharged strike in the pause")
 	await seconds(PAUSE + 0.05)
-	check_near(_blow(false, "the pause"), UNCHARGED * (1.0 + GAIN * (PAUSE + 0.05) / SEC), "as soon as the pause lets him: 1.25 s of the gain (15.75)", SLACK)
+	check_near(_blow(false, "the pause"), SOLO * (1.0 + GAIN * (PAUSE + 0.05) / SEC), "as soon as the pause lets him: 1.05 s of the gain (37.5)", SLACK)
 	# The pause pinned 0 (the running one let out first): a blow right after a blow.
-	Tuning.add_modifier(SOURCE, &"strike/uncharged_cooldown", Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, &"strike/solo_cooldown", Tuning.Op.SET, 0.0)
 	await seconds(PAUSE + 0.05)
 	_blow(false, "one more")
-	check_near(_blow(false, "at once"), UNCHARGED, "a blow right after a blow: as without the card (12)", 0.01)
+	check_near(_blow(false, "at once"), SOLO, "a blow right after a blow: as without the card (30)", 0.01)
 	return true
 
 
-func test_the_charged_blow_the_same() -> bool:
+## §8ящ: the drum charged or not, the loop's strike is the same blow - no shot with it.
+func test_the_charged_drum_changes_nothing() -> bool:
 	await _stage()
-	check_near(_blow(true, "no card"), BLOW, "control: the charged blow without the card - 20", 0.01)
-	check_eq(_modules_fired(), [&"wave"] as Array[StringName], "control: its chamber fired with it")
+	check_near(_blow(true, "no card"), SOLO, "§8ящ.3 the drum charged: the blow 30 as ever", 0.01)
+	check(_modules_fired().is_empty(), "§8ящ.1 no chamber fired with it")
 	Upgrades.apply({&"torsion": 1})
-	await seconds(SEC * 0.5)
-	check_near(_blow(true, "2 s"), BLOW * (1.0 + GAIN * 0.5), "§8яс.11а a charged blow 2 s after the last: half the gain (30)", SLACK * BLOW / UNCHARGED)
 	await seconds(SEC + 0.2)
-	check_near(_blow(true, "4 s"), BLOW * (1.0 + GAIN), "4 s after: whole (40)", 0.01)
-	check_eq(_modules_fired().size(), 3, "control: three shots with the three blows")
-	check_near(_blow(false, "at once"), UNCHARGED, "the charged blow spent it whole: an uncharged one right after - 12", 0.01)
+	check_near(_blow(true, "4 s"), SOLO * (1.0 + GAIN), "4 s after: whole (60)", 0.01)
+	check(_modules_fired().is_empty(), "control: still no shot")
 	return true
 
 
@@ -241,14 +238,11 @@ func test_a_throw_and_q_spend_none() -> bool:
 	_blow(false, "the first")
 	check_near(_strike.torsion_share(), 0.0, "control: the blow spent the gain", 0.01)
 	await seconds(1.0)
-	# The throw («Синтез» under the hammer): the first press aims, the second throws - no fist.
+	# The throw («Синтез» under the hammer): F throws it at the cursor (§8ящ.2) - no fist.
 	_controller.combat_active = true
 	_controller.drum.hammer = 1
 	_fired.clear()
-	_strike.press()
-	await physics_frames(2)
-	check(_strike.is_aiming(), "control: the throw's aim open")
-	_strike.press()
+	check(_controller.fire(), "control: F")
 	await physics_frames(2)
 	check_eq(_modules_fired(), [&"heartburst"] as Array[StringName], "control: «Синтез» thrown")
 	check_eq(_strike.blows, 1, "control: no blow of the fist")
@@ -262,13 +256,12 @@ func test_a_throw_and_q_spend_none() -> bool:
 	# Q holds the hero `drum/skip_lock`; then the blow.
 	await seconds(Tuning.f(&"drum/skip_lock", 0.0) + 0.1)
 	await _put_back()
-	check(_blow(false, "after them") >= UNCHARGED * (1.0 + GAIN * 0.5), "the next blow carries all the time since the last blow")
+	check(_blow(false, "after them") >= SOLO * (1.0 + GAIN * 0.5), "the next blow carries all the time since the last blow")
 	return true
 
 
 func test_a_windup_broken_or_cancelled_and_a_carry_spend_none() -> bool:
 	await _stage(&"lunge", Strike.TUNING[&"strike/windup"])
-	Tuning.add_modifier(SOURCE, &"strike/aim_directed", Tuning.Op.SET, 0.0)
 	Upgrades.apply({&"torsion": 1})
 	_blow(false, "the first")
 	await seconds(WINDUP_PASSED + PAUSE)
@@ -286,7 +279,7 @@ func test_a_windup_broken_or_cancelled_and_a_carry_spend_none() -> bool:
 	Input.action_release(&"dash")
 	check_eq(_strike.dash_cancels, 1, "control: his dash cancelled it")
 	check(_strike.blows == 1 and _strike.torsion_share() >= before, "cancelled by his dash: none spent")
-	# The press kept by the dash comes out after it - a blow, which spends it; then «Стриж» carries him.
+	# The press kept by the dash comes out after it - a blow, which spends it; then F's «Стриж» carries him.
 	await seconds(1.0 + PAUSE)
 	var blows := _strike.blows
 	before = _strike.torsion_share()
@@ -295,12 +288,11 @@ func test_a_windup_broken_or_cancelled_and_a_carry_spend_none() -> bool:
 	_controller.combat_active = true
 	_controller.drum.hammer = 1
 	_fired.clear()
-	check(_strike.try_strike(), "the strike with «Стриж» under the hammer")
+	check(_controller.fire(), "F with «Стриж» under the hammer (§8ящ.2)")
 	await seconds(WINDUP_PASSED)
 	check_eq(_modules_fired(), [&"lunge"] as Array[StringName], "control: «Стриж» carried him")
-	check_eq(_strike.blows, blows + 1, "control: the strike came out")
-	check(_strike.torsion_share() >= before, "a carry (no blow of the fist) spends none")
-	check_near(_strike.torsion_blow, -1.0, "and the record gets no share of it")
+	check_eq(_strike.blows, blows, "control: no strong strike with it")
+	check(_strike.torsion_share() >= before, "F's carry (no blow of the fist) spends none")
 	return true
 
 
@@ -309,11 +301,11 @@ func test_hammer_s_ring_of_the_blow_without_the_gain() -> bool:
 	var behind := _enemy(Vector3(0.0, 0.0, 2.0))
 	await physics_frames(3)
 	Upgrades.apply({&"torsion": 1, &"hammer": 1})
-	check_near(_blow(false, "whole"), UNCHARGED * (1.0 + GAIN), "control: the arc's - the blow with the gain whole (24)", 0.01)
+	check_near(_blow(false, "whole"), SOLO * (1.0 + GAIN), "control: the arc's - the blow with the gain whole (60)", 0.01)
 	check_eq(_ring_hits.size(), 1, "control: «Молот»'s ring struck the one behind")
 	if not _ring_hits.is_empty():
-		check_near(_ring_hits[0], UNCHARGED * 0.25, "§8яс.11а (the lead): the ring's 25 % of the blow without the gain (3, not 6)", 0.01)
-	check_near(behind.health.max_hp - behind.health.hp, UNCHARGED * 0.25, "the one behind lost that much", 0.01)
+		check_near(_ring_hits[0], SOLO * 0.25, "§8яс.11а (the lead): the ring's 25 % of the blow without the gain (7.5, not 15)", 0.01)
+	check_near(behind.health.max_hp - behind.health.hp, SOLO * 0.25, "the one behind lost that much", 0.01)
 	return true
 
 
@@ -328,7 +320,7 @@ func test_the_push_is_not_the_gain_s() -> bool:
 	Upgrades.apply({&"torsion": 1})
 	await seconds(SEC + 0.2)
 	await _put_back()
-	check_near(_blow(false, "whole"), UNCHARGED * (1.0 + GAIN), "control: the gain whole on the damage", 0.01)
+	check_near(_blow(false, "whole"), SOLO * (1.0 + GAIN), "control: the gain whole on the damage", 0.01)
 	Events.enemy_hit.disconnect(heard)
 	check_eq(pushes.size(), 2, "control: two blows landed")
 	if pushes.size() == 2:
@@ -338,30 +330,30 @@ func test_the_push_is_not_the_gain_s() -> bool:
 
 func test_the_rarity_and_a_new_room() -> bool:
 	await _stage()
-	Tuning.add_modifier(SOURCE, &"strike/uncharged_cooldown", Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, &"strike/solo_cooldown", Tuning.Op.SET, 0.0)
 	check_eq([Upgrades.line(&"torsion", 0), Upgrades.line(&"torsion", 1), Upgrades.line(&"torsion", 2)], [
 		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +100% урона",
 		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +150% урона",
 		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +200% урона"], "the catalog: +100 / +150 / +200 %, the 4 s the same")
 	Upgrades.apply({&"torsion": 1})
-	check_near(_blow(false, "he has just come"), UNCHARGED * 2.0, "§8яс.11а as the hero appears: the gain whole (24)", 0.01)
-	check_near(_blow(false, "at once"), UNCHARGED, "control: spent", 0.01)
+	check_near(_blow(false, "he has just come"), SOLO * 2.0, "§8яс.11а as the hero appears: the gain whole (60)", 0.01)
+	check_near(_blow(false, "at once"), SOLO, "control: spent", 0.01)
 	Events.tier_room_started.emit(ROOM)
-	check_near(_blow(false, "a new room"), UNCHARGED * 2.0, "he comes into a room: whole again (24)", 0.01)
+	check_near(_blow(false, "a new room"), SOLO * 2.0, "he comes into a room: whole again (60)", 0.01)
 	Upgrades.apply({&"torsion": 1}, {&"torsion": [RARITY.RARE]})
 	Events.tier_room_started.emit(ROOM)
-	check_near(_blow(false, "rare"), UNCHARGED * 2.5, "«отлаженная»: +150 % (30)", 0.01)
+	check_near(_blow(false, "rare"), SOLO * 2.5, "«отлаженная»: +150 % (75)", 0.01)
 	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "its 4 s the same")
 	Upgrades.apply({&"torsion": 1}, {&"torsion": [RARITY.SPECIAL]})
 	Events.tier_room_started.emit(ROOM)
-	check_near(_blow(false, "special"), UNCHARGED * 3.0, "«эталонная»: +200 % (36)", 0.01)
+	check_near(_blow(false, "special"), SOLO * 3.0, "«эталонная»: +200 % (90)", 0.01)
 	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "its 4 s the same")
 	return true
 
 
 func test_the_sign_on_a_heavy_blow() -> bool:
 	await _stage()
-	Tuning.add_modifier(SOURCE, &"strike/uncharged_cooldown", Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, &"strike/solo_cooldown", Tuning.Op.SET, 0.0)
 	Upgrades.apply({&"torsion": 1})
 	_controller.combat_active = false
 	var flash := _strike.get_node(^"StrikeFlash") as MeshInstance3D
@@ -379,11 +371,11 @@ func test_the_sign_on_a_heavy_blow() -> bool:
 	check(not flash.visible, "a blow with less: the arc's 0.12 s as ever")
 	check(_stops.is_empty(), "at the air: no hit-stop asked")
 	_player.set_aim_override(AHEAD)
-	check_near(_blow(false, "light"), UNCHARGED, "control: a light blow landed (0.2 s of the gain)", 1.0)
+	check_near(_blow(false, "light"), SOLO, "control: a light blow landed (0.2 s of the gain)", 2.5)
 	check(_stops.is_empty(), "a light blow landed: no hit-stop of the card's")
 	await seconds(0.5)
 	Events.tier_room_started.emit(ROOM)
-	check_near(_blow(false, "whole"), UNCHARGED * 2.0, "control: a whole blow landed", 0.01)
+	check_near(_blow(false, "whole"), SOLO * 2.0, "control: a whole blow landed", 0.01)
 	check_eq(_stops.size(), 1, "a heavy blow landed: one hit-stop asked")
 	if not _stops.is_empty():
 		check_near(_stops[0], Tuning.default_of(&"crit/stop"), "a crit's (`crit/stop` 0.14 s)")
@@ -410,7 +402,7 @@ func test_the_record_counts_its_blows_and_shares() -> bool:
 	await seconds(SEC + 0.2)
 	_blow(true, "whole, charged")
 	var strike: Dictionary = _room_of(log).get("strike", {})
-	check_eq([int(strike.get("blows", 0)), int(strike.get("charged", 0))], [3, 1], "control: three blows, one charged")
+	check_eq([int(strike.get("blows", 0)), int(strike.get("charged", 0))], [3, 0], "control: three blows; §8ящ none charged in the loop, the drum charged or not")
 	check_eq(int(strike.get("torsion_blows", 0)), 2, "the record: two blows with the card")
 	check_near(float(strike.get("torsion_sum", 0.0)), 1.5, "the sum of their shares: a half and a whole one", 0.03)
 	log.free()

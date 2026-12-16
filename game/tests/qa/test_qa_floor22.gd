@@ -190,7 +190,7 @@ func test_the_floor_never_over_60() -> bool:
 
 
 ## §8яу.9 (task 50, the author: «ок»): psychosis/break_silent 1 - in the breakdown's 5 s the drum is
-## silent: RMB charged strikes uncharged (12), nothing fired; Q does nothing; the recharge stands (by
+## silent: F charged fires nothing, RMB is its solo blow as ever (§8ящ); Q does nothing; the recharge stands (by
 ## the time and by the fists). After it the drum works again.
 func test_the_drum_silent_in_a_breakdown() -> bool:
 	await _setup(22207)
@@ -210,11 +210,14 @@ func test_the_drum_silent_in_a_breakdown() -> bool:
 	place_player(_centre)
 	aim(Vector3.RIGHT)
 	var from := enemy_hits.size()
+	await tap(&"drum_fire")
+	await physics_frames(2)
+	check_eq(fired.size(), shots, "§8яу.9 in the breakdown the charged F fires nothing (§8ящ.2)")
 	await tap(&"grab")
 	await game_seconds(0.5)
-	check_eq(fired.size(), shots, "§8яу.9 in the breakdown the charged RMB fires nothing")
+	check_eq(fired.size(), shots, "§8яу.9 nor RMB")
 	var blows := hits_on(bag, from).filter(func(h: Dictionary) -> bool: return h["tag"] == &"strike")
-	check(blows.size() == 1 and is_equal_approx(float(blows[0]["amount"]), 12.0), "§8яу.9 its strike uncharged: 12 - %s" % [blows.map(func(h: Dictionary) -> float: return h["amount"])])
+	check(blows.size() == 1 and is_equal_approx(float(blows[0]["amount"]), 30.0), "§8ящ.3 its strike the solo blow as ever: 30 - %s" % [blows.map(func(h: Dictionary) -> float: return h["amount"])])
 	await game_seconds(1.3)
 	await tap(&"drum_click")
 	await physics_frames(2)

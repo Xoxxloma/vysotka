@@ -3,11 +3,11 @@
 ## 5: a swing of the fists that hit anyone takes 0.4 s off the recharge (a swing,
 ##    not an enemy; a strike out of a dash too; the strong strike not); the base 6 s;
 ##    the 4 s floor only on the base («Циатим»), «Рекуператор» 0.3 more a swing.
-## 6-7: RMB with the drum charged - the strike and the chamber under the hammer fired
-##    at the blow; the hammer on to the next loaded one; the empties skipped.
-## 2, 8: not charged - 12 and 9.6 m/s and 1.2 s before the next; a passive chamber's
-##    misfire «ОСЕЧКА · «Имя»» is an uncharged strike and spends the charge; a strike
-##    broken off in its windup, or with nobody alive, spends nothing.
+## 6-7 with §8ящ (task 65, `[АВТОР]` 16.12): F with the drum charged fires the chamber under
+##    the hammer at once; the hammer on to the next loaded one; the empties skipped; RMB is
+##    the strong strike alone (30, 17 m/s), never a shot.
+## 8: a passive chamber's misfire «ОСЕЧКА · «Имя»» on F spends the charge; a strike broken
+##    off in its windup, or with nobody alive, spends nothing.
 ## 9 as §8яу.12-16 (task 50) changed it: Q only charged and with somebody alive - the drum
 ##    spins and fires a loaded chamber drawn at random (one loaded - that one), no strong
 ##    blow, for the charge (6 s, the fists charge it), the pause 0.35 s, the hammer past
@@ -37,7 +37,9 @@ const LOOP := {
 const BASE := 6.0
 const CHARGE := 0.4
 const WINDUP := 0.25
-const UNCHARGED_COOLDOWN := 1.2
+## §8ящ.3 (task 65): the strong strike in the loop - 30 and 17 m/s.
+const SOLO_DAMAGE := 30.0
+const SOLO_PUSH := 17.0
 ## «Циатим-46» a card at the power 1 (§8яс, on both steps; 0.8 before).
 const TSIATIM := 0.867
 ## The floor of 8b.15 raised for its test: two «Циатим» of 0.867 make 6 x 0.75 = 4.51, over the game's 4 s.
@@ -165,6 +167,12 @@ func _q() -> float:
 	return at + TICK
 
 
+## F once (§8ящ: the loop's shot) and a few ticks for it.
+func _fire() -> void:
+	await tap(&"drum_fire")
+	await game_seconds(0.1)
+
+
 ## RMB once and the time the windup and the blow took.
 func _rmb() -> void:
 	await tap(&"grab")
@@ -179,10 +187,11 @@ func _taken_by(act: Callable) -> float:
 	return left - float(drum.cooldown_left()) - (clock.now - t0)
 
 
-## 6, 7, 2: the charged strike fires the chamber at the blow - the strike 20 and
-## the wave 25 - the hammer back on the wave (the empties skipped), the recharge
-## 6 s; the next RMB at once is an uncharged strike of 12.
-func test_a_charged_strike_fires_the_chamber_at_the_blow_then_strikes_uncharged() -> bool:
+## 6, 7 with §8ящ (task 65, `[АВТОР]` 16.12: «удар точно должен быть отдельно»): F with the
+## drum charged fires the chamber under the hammer at once - the wave 25, no blow of the fist -
+## the hammer back on the wave (the empties skipped), the recharge 6 s; RMB then is the strong
+## strike alone - 30 and 17 m/s, nothing fired (§8ящ.3); F charged again: the wave once more.
+func test_f_fires_the_chamber_then_rmb_strikes_alone() -> bool:
 	await _setup(10201)
 	var bag := await _enemy(&"creep", _ahead(1.5))
 	var side := await _enemy(&"creep", _ahead(3.5, 100.0))
@@ -190,50 +199,33 @@ func test_a_charged_strike_fires_the_chamber_at_the_blow_then_strikes_uncharged(
 	check_eq(_hammer(), 0, "§8b.2 the wave (chamber 1) under the hammer")
 	var shots := fired.size()
 	var pressed := clock.now
-	Input.action_press(&"grab")
-	var shot_at := -1.0
-	for tick in 40:
-		await physics_frames(1)
-		if tick == 1:
-			Input.action_release(&"grab")
-		if shot_at < 0.0 and fired.size() > shots:
-			shot_at = clock.now
-		if not _strike_hits(bag).is_empty() and shot_at > 0.0:
-			break
-	check_eq(fired.size() - shots, 1, "§8c.6 the charged RMB fires once")
+	await _fire()
+	check_eq(fired.size() - shots, 1, "§8ящ.2 F charged fires once")
 	if fired.size() > shots:
 		check_eq(fired[shots].get("module"), &"wave", "§8c.6 the chamber under the hammer: the wave")
-	var hits := _strike_hits(bag)
-	check_eq(hits.size(), 1, "§8c.6 and strikes")
-	if not hits.is_empty():
-		check_near(float(hits[0]["amount"]), 20.0, "§8c.1 the charged strike deals 20", 0.001)
-		check_near(float(hits[0]["knockback"]), 16.0, "§8c.1 and pushes 16 m/s", 0.001)
-		check(shot_at >= pressed + WINDUP - TICK, "§8c.6 the chamber fires at the blow, not at the press (%.3f s after)" % (shot_at - pressed))
-		check_near(shot_at, float(hits[0]["t"]), "§8c.6 the shot and the blow together", 2.0 * TICK)
+	check(_strike_hits(bag).is_empty(), "§8ящ.2 no blow of the fist with it")
 	var by_wave := hits_on(side).filter(func(h: Dictionary) -> bool: return h["kind"] == HitInfo.KIND_DRUM and h["tag"] == &"wave")
 	check(by_wave.size() == 1 and is_equal_approx(float(by_wave[0]["amount"]), WAVE_DAMAGE), "§8c.6 the wave hit the creep at the side for 25: %s" % [by_wave.map(func(h: Dictionary) -> float: return h["amount"])])
 	check(not drum.is_ready(), "§8c.6 the drum recharges")
-	if shot_at > 0.0:
-		check_near(float(drum.cooldown_left()), BASE - (clock.now - shot_at), "§8c.5 the recharge 6 s", 2.0 * TICK)
+	check_near(float(drum.cooldown_left()), BASE - (clock.now - pressed), "§8c.5 the recharge 6 s", 3.0 * TICK)
 	check_eq(_hammer(), 0, "§8c.7 on to the next loaded one: the wave again (the empties skipped)")
-	# At once: uncharged, 12 and 9.6 m/s, nothing fired.
+	# RMB: the strong strike alone.
 	await _reset(bag, _ahead(1.5))
 	var from := enemy_hits.size()
 	shots = fired.size()
 	await _rmb()
 	var next := _strike_hits(bag, from)
-	check_eq(next.size(), 1, "§8c.2 the charged strike has no pause of its own: the next RMB strikes at once")
+	check_eq(next.size(), 1, "§8ящ.1 RMB strikes")
 	if not next.is_empty():
-		check_near(float(next[0]["amount"]), 12.0, "§8c.2 uncharged: 20 x 0.6 = 12", 0.001)
-		check_near(float(next[0]["knockback"]), 9.6, "§8c.2 uncharged: 16 x 0.6 = 9.6 m/s", 0.001)
-	check_eq(fired.size(), shots, "§8c.2 the uncharged strike fires nothing")
-	# Charged again: the wave once more.
-	await game_seconds(UNCHARGED_COOLDOWN)
+		check_near(float(next[0]["amount"]), SOLO_DAMAGE, "§8ящ.3 the strong strike 30", 0.001)
+		check_near(float(next[0]["knockback"]), SOLO_PUSH, "§8ящ.3 and pushes 17 m/s", 0.001)
+	check_eq(fired.size(), shots, "§8ящ.1 the strong strike fires nothing")
+	# Charged again: the wave once more by F.
 	await _reset(bag, _ahead(1.5))
 	await _ready_drum()
 	shots = fired.size()
-	await _rmb()
-	check(fired.size() == shots + 1 and fired[-1].get("module") == &"wave", "§8c.7 every charged strike with the wave alone is the wave")
+	await _fire()
+	check(fired.size() == shots + 1 and fired[-1].get("module") == &"wave", "§8c.7 every charged shot with the wave alone is the wave")
 	await finish()
 	return true
 
@@ -279,7 +271,7 @@ func test_the_fists_charge_0_4_a_swing_that_hit() -> bool:
 		await _rmb())
 	check(not _strike_hits(three[1], from).is_empty(), "control: the uncharged strike landed")
 	check_near(taken, 0.0, "§8c.5 (58b3cbc) the strong strike does not charge the drum", 2.0 * TICK)
-	await game_seconds(UNCHARGED_COOLDOWN)
+	await game_seconds(1.0)  # §8ящ.3 the strike's pause
 	# A strike out of a dash: the hero 5 m behind the creep, dashing at it.
 	for enemy in three:
 		enemy.global_position = _ahead(30.0) if enemy != three[1] else _ahead(2.0)
@@ -343,53 +335,29 @@ func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bo
 	return true
 
 
-## 8, R-48: a passive chamber - «ОСЕЧКА · «Кинетик»», the strike uncharged (12),
-## nothing fired, the hammer on, the recharge 6 s again; then 1.2 s before a strike.
-func test_a_passive_chamber_misfires_strikes_uncharged_and_spends_the_charge() -> bool:
+## 8 with §8ящ: a passive chamber under the hammer - F gives «ОСЕЧКА · «Кинетик»», nothing
+## fired, no blow of the fist, the hammer on, the recharge 6 s again.
+func test_a_passive_chamber_misfires_on_f_and_spends_the_charge() -> bool:
 	await _setup(10204)
 	drum.install(1, &"kinetic")
 	var bag := await _enemy(&"creep", _ahead(1.5))
 	await _ready_drum()
-	await _rmb()
+	await _fire()
 	check_eq(_hammer(), 1, "control: after the wave the kinetic chamber (2) is under the hammer")
-	await game_seconds(UNCHARGED_COOLDOWN)
 	await _reset(bag, _ahead(1.5))
 	await _ready_drum()
 	var from := enemy_hits.size()
 	var heard := captions.size()
-	var strike := _strike_node()
-	await tap(&"grab")
-	var blow_at := -1.0
-	for tick in 30:
-		await physics_frames(1)
-		if not _strike_hits(bag, from).is_empty():
-			blow_at = float(_strike_hits(bag, from)[0]["t"])
-			break
-	var hits := _strike_hits(bag, from)
-	check_eq(hits.size(), 1, "§8c.8 the misfire is a strike")
-	if not hits.is_empty():
-		check_near(float(hits[0]["amount"]), 12.0, "§8c.8 uncharged: 12", 0.001)
+	var at := clock.now
+	await _fire()
+	check(_strike_hits(bag, from).is_empty(), "§8ящ.2 the misfire is no strike")
 	var said := false
 	for i in range(heard, captions.size()):
 		said = said or captions[i].begins_with("ОСЕЧКА · «Кинетик»")
 	check(said, "§8c.8 «ОСЕЧКА · «Кинетик»»: %s" % [captions.slice(heard)])
 	check_eq(_hammer(), 0, "§8c.8 the hammer on: the wave")
 	check(not drum.is_ready(), "§8c.8 the charge is spent")
-	if blow_at > 0.0:
-		check_near(float(drum.cooldown_left()) + (clock.now - blow_at), BASE, "§8c.8 the recharge 6 s again", 2.0 * TICK)
-	# R-48: the misfire's strike waits 1.2 s too.
-	var began := -1.0
-	while blow_at > 0.0 and clock.now - blow_at < 2.0 and began < 0.0:
-		Input.action_press(&"grab")
-		await physics_frames(1)
-		if bool(strike.call(&"is_winding_up")):
-			began = clock.now
-		Input.action_release(&"grab")
-		await physics_frames(1)
-		if began < 0.0 and bool(strike.call(&"is_winding_up")):
-			began = clock.now
-	if began > 0.0:
-		check(began - blow_at >= UNCHARGED_COOLDOWN - TICK, "§8c.8 (R-48) after the misfire 1.2 s before the next strike (%.3f)" % (began - blow_at))
+	check_near(float(drum.cooldown_left()) + (clock.now - at), BASE, "§8c.8 the recharge 6 s again", 3.0 * TICK)
 	await finish()
 	return true
 
@@ -625,7 +593,7 @@ static func _close(a: Color, b: Color) -> bool:
 ## 10 (3ab9ddb) as rules 8ya-d.1 changed it (task 25 §2-3, game-developer's 3f95581): teal with
 ## an active of the teal family next and the drum charged, violet with an overclocked one (§8яу.6;
 ## it was the cursed one); a passive next never lights them (a misfire ahead - it was grey steel);
-## recharging dim in the next chamber's colour (it was dark). The hammer moved by RMB (Q draws at
+## recharging dim in the next chamber's colour (it was dark). The hammer moved by F (Q draws at
 ## random since §8яу.12).
 func test_the_fists_glow_by_the_charge_and_the_chamber() -> bool:
 	await _setup(10208)
@@ -639,10 +607,10 @@ func test_the_fists_glow_by_the_charge_and_the_chamber() -> bool:
 	check(bool(glow.get("found", false)) and int(glow.get("count", 0)) >= 1, "§8c.10 the fists have a glow")
 	check(bool(glow.get("shown", false)) and _close(glow.get("color", Color()), Palette.HERO), "§8c.10 charged, an active under the hammer: the hero's teal %s" % [glow.get("color")])
 	var bright := float(glow.get("energy", 0.0))
-	await _rmb()
+	await _fire()
 	await game_seconds(0.2)
 	glow = _glow()
-	check(not drum.is_ready(), "control: the drum recharges after the strike")
+	check(not drum.is_ready(), "control: the drum recharges after the shot")
 	check_eq(_hammer(), 1, "control: the passive (2) under the hammer")
 	check(not bool(glow.get("shown", true)), "§8яд.1 a passive next, recharging: not lit")
 	await _ready_drum()
@@ -651,8 +619,7 @@ func test_the_fists_glow_by_the_charge_and_the_chamber() -> bool:
 	check(not bool(glow.get("shown", true)), "§8яд.1 (it was grey steel) charged, a passive under the hammer: never lit - %s" % [glow.get("color")])
 	# «Разрядник» (the chain, the amber family) next, recharging: dim in its colour (§8яд.1; it
 	# was dark).
-	await game_seconds(UNCHARGED_COOLDOWN)
-	await _rmb()
+	await _fire()
 	await game_seconds(0.2)
 	check(not drum.is_ready(), "control: the drum recharges after the misfire")
 	check_eq(_hammer(), 2, "control: the chain (3) under the hammer")

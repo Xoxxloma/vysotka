@@ -8,7 +8,7 @@
 ## effect's node (group slowtime) shown() {grey, ...}, the sound by AudioBuses.slowtime_muffled(); 3 s on all as
 ## before. The beams, hazards and lifts go through the same world clock (game-developer-3's WorldTime) -
 ## game-developer-3's test_slowtime34 has each. By the game's way: the drum's loop, «Четвёртое измерение» in
-## chamber 1 under the hammer, the strong strike's key. PENDING till the game has the chamber.
+## chamber 1 under the hammer, F (§8ящ). PENDING till the game has the chamber.
 extends "res://tests/qa/qa_base.gd"
 
 const SEC := 3.0
@@ -130,15 +130,15 @@ func _speed_of(enemy: Node3D, seconds: float) -> float:
 	return flat_distance(enemy.global_position, from) / seconds
 
 
-## The strong strike's key with «Четвёртое измерение» under the hammer: true once the world is slow.
+## F (§8ящ, task 65: the loop's shot) with «Четвёртое измерение» under the hammer: true once the world is slow.
 func _cast() -> bool:
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	var until := clock.now + 1.0
 	while not WorldTime.active() and clock.now < until:
 		await physics_frames(1)
-	check(WorldTime.active(), "control: «Четвёртое измерение» cast by the strong strike's key")
+	check(WorldTime.active(), "control: «Четвёртое измерение» cast by F")
 	return WorldTime.active()
 
 

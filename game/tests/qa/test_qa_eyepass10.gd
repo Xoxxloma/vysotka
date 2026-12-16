@@ -3,9 +3,9 @@
 ## - the blindness after the cursed shot - gone with it (§8яу.1, task 50: `glitch/blind_alpha`
 ##   out; no dark after any shot);
 ## - the charge on the hero: a halo of about 0.35 m round the fist, a flash as the drum
-##   charges; the loop's hint «ПКМ — удар и выстрел»;
+##   charges; the loop's hint «ПКМ — сильный удар», the shot on F (§8ящ, task 65);
 ## - a blow on the armour or the shield: «БРОНЯ» / «ЩИТ» over the enemy 0.6 s, the
-##   first time a run «БРОНЯ: бей выстрелом» / «ЩИТ: выстрел или сзади»;
+##   first time a run «БРОНЯ: выстрел или сильный удар» / «ЩИТ: выстрел, сильный удар или сзади» (§8ящ.4);
 ## - the screen's stripes at 70+ half as thick (13 px, were 26); at the boss the
 ##   glitches x0.5;
 ## - the shot's line never on the boss's name.
@@ -120,12 +120,12 @@ func test_no_blindness_after_a_shot() -> bool:
 	for k in 3:
 		await _ready_drum()
 		place_player(_centre)
-		await tap(&"grab")
+		await tap(&"drum_fire")  # §8ящ (task 65): F shoots
 		await game_seconds(0.4)
 		var blind := _of(&"BlindOverlay") as CanvasItem
 		check(blind == null or not blind.is_visible_in_tree(), "§8яу.1 no dark after the shot of chamber %d" % (k + 1))
 		await game_seconds(1.2)
-	check_eq(fired.size() - shots, 3, "control: three strikes fired the wave, «Кинетик» and «Разрядник»")
+	check_eq(fired.size() - shots, 3, "control: three F's fired the wave, «Кинетик» and «Разрядник»")
 	await finish()
 	return true
 
@@ -163,16 +163,16 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 	for text in texts:
 		if text.contains("ПКМ"):
 			hint = text
-	# Rules 8d.20 (task 13) words it anew once its interface is in: «сильный удар / выстрел».
-	var words := "ПКМ — сильный удар / выстрел"
-	check(hint.contains(words), "§8c.16g/§8d.20 the loop's hint «%s»: «%s»" % [words, hint])
+	# Rules 8d.20 (task 13), §8ящ (task 65): «сильный удар» on RMB, the shot on F.
+	var words := "ПКМ — сильный удар"
+	check(hint.contains(words) and not hint.contains("ПКМ — сильный удар / выстрел"), "§8c.16g/§8d.20/§8ящ the loop's hint «%s»: «%s»" % [words, hint])
 	check(not hint.contains("захват"), "§8c.16g no grab in the loop's hint")
 	await finish()
 	return true
 
 
-## A blow on the armour: «БРОНЯ: бей выстрелом» the first time a run, then «БРОНЯ»;
-## 0.6 s. The shield: «ЩИТ: выстрел или сзади», then «ЩИТ».
+## A blow on the armour: «БРОНЯ: выстрел или сильный удар» the first time a run, then «БРОНЯ»;
+## 0.6 s. The shield: «ЩИТ: выстрел, сильный удар или сзади», then «ЩИТ» (§8ящ.4).
 func test_the_armour_and_the_shield_say_so() -> bool:
 	await _setup(10903)
 	# The drum out of charge: the fists only.
@@ -206,7 +206,7 @@ func test_the_armour_and_the_shield_say_so() -> bool:
 		if shown > 0.0 and gone > 0.0:
 			check_near(gone - shown, 0.6, "§8c.16g the word over him 0.6 s", 3.0 * TICK)
 		await game_seconds(0.5)
-	check_eq(said, ["БРОНЯ: бей выстрелом", "БРОНЯ"], "§8c.16g the first blow on the armour a run says what breaks it, then «БРОНЯ»")
+	check_eq(said, ["БРОНЯ: выстрел или сильный удар", "БРОНЯ"], "§8c.16g the first blow on the armour a run says what breaks it, then «БРОНЯ»")
 	brute.queue_free()
 	# The shield: an elite facing the hero.
 	var elite: Enemy = ROLE_SCENES[&"creep"].instantiate()
@@ -237,7 +237,7 @@ func test_the_armour_and_the_shield_say_so() -> bool:
 				break
 		shield_said.append(text)
 		await game_seconds(0.8)
-	check_eq(shield_said, ["ЩИТ: выстрел или сзади", "ЩИТ"], "§8c.16g the first blow on a shield a run says what breaks it, then «ЩИТ»")
+	check_eq(shield_said, ["ЩИТ: выстрел, сильный удар или сзади", "ЩИТ"], "§8c.16g the first blow on a shield a run says what breaks it, then «ЩИТ»")
 	await finish()
 	return true
 
@@ -301,7 +301,7 @@ func test_the_shot_caption_keeps_off_her_name() -> bool:
 	check(absf(name_share - 0.3) < 0.05, "control: her name at the line's height (%.2f)" % name_share)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	await _ready_drum()
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(0.4)
 	var share := float(caption.call(&"height_share"))
 	check(absf(share - name_share) >= 0.12 - 0.001, "§8c.16g the shot's line off her name: the line at %.2f, her name at %.2f" % [share, name_share])

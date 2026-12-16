@@ -364,7 +364,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			place_player(_centre)
 			aim(Vector3.RIGHT)
 			var from := _said_count()
-			await tap(&"grab")
+			await tap(&"drum_fire")  # §8ящ (task 65): F shoots
 			await game_seconds(0.9)
 			var said := _said(from)
 			fired_name = def != null and (said.has(def.title) or (not def.short.is_empty() and said.has(def.short)))
@@ -389,13 +389,13 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			place_player(_centre)
 			aim(Vector3.RIGHT)
 			var from := _said_count()
-			await tap(&"grab")
+			await tap(&"drum_fire")
 			await game_seconds(0.9)
 			misfired = true
 			check(_said(from).has(MISFIRE), "§8яд §3 at the misfire «%s» beside him: %s" % [MISFIRE, _said(from)])
 			break
 		await _turn()
-	check(misfired, "control: a strike on a passive or empty chamber")
+	check(misfired, "control: F on a passive or empty chamber")
 	await finish()
 	return true
 

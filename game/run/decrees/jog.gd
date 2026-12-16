@@ -211,7 +211,7 @@ func trails() -> Array[Dictionary]:
 ## the grab held, a stun, E held.
 func _acting(hero: Node3D) -> bool:
 	var strike := hero.get_node_or_null(STRIKE_PATH) as Strike
-	if strike != null and (strike.is_winding_up() or strike.is_aiming()):
+	if strike != null and strike.is_winding_up():
 		return true
 	var grab := hero.get_node_or_null(GRAB_PATH)
 	if grab != null and grab.has_method(&"is_holding") and bool(grab.call(&"is_holding")):

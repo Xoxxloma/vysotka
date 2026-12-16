@@ -194,11 +194,11 @@ func test_the_pause_dips_the_music_the_drum_does_not() -> bool:
 	await physics_frames(1)
 	aim(Vector3.RIGHT)
 	var from := fired.size()
-	await tap(&"grab")
+	await tap(&"drum_fire")  # §8ящ (task 65): F shoots
 	var files: Node = main.get_node(^"AudioDirector").get(&"files")
 	var ducked := false
 	var music_moved := 0.0
-	# The windup 0.25 s (§8в.1), the blow and the shot with it, its dip 0.15 s (§13.5).
+	# The shot at once (§8ящ.2), its dip 0.15 s (§13.5).
 	for i in 60:
 		await frames(1)
 		if bool(files.call(&"is_ducking")):
@@ -207,7 +207,7 @@ func test_the_pause_dips_the_music_the_drum_does_not() -> bool:
 		elif ducked:
 			break
 	var outcomes: Array = fired.slice(from).map(func(shot: Dictionary) -> Variant: return shot.get("outcome", &""))
-	check(outcomes == [Drum.OUT_MODULE], "control: the strong strike fired the chamber, one shot: %s" % [outcomes])
+	check(outcomes == [Drum.OUT_MODULE], "control: F fired the chamber, one shot: %s" % [outcomes])
 	check(ducked, "control: the drum's shot dipped the sounds")
 	check(music_moved < 0.5, "§13.11 the drum's shot does not dip the music: it moved %.2f dB" % music_moved)
 	await press_key(KEY_ESCAPE)

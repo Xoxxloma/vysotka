@@ -1,9 +1,9 @@
 ## Task 10 (rules §8в.1-2): the strong strike on the grab's button with
 ## `grab/enabled` 0. The windup 0.25 s the hero stands, broken off by a blow on
-## him; the arc 110° at 2.4 m measured to the body; 20 and 16 m/s, the brute
-## x0.5; uncharged x0.6 and 1.2 s of its own; the drum asked once at the blow
-## (charged, a carrying module). The hints and the boss's sign say what the
-## button does. The numbers are the rules'. («Разгон» since §8яс, task 44.5: the
+## him; the arc 110° at 2.4 m measured to the body; outside the loop 20 and 16
+## m/s and 1.2 s after it; the brute x0.5. In the loop (§8ящ, task 65) the solo
+## blow, never the drum's shot: test_strike_split65. The hints and the boss's
+## sign say what the button does. The numbers are the rules'. («Разгон» since §8яс, task 44.5: the
 ## third punch's recovery, on offer with the grab too - test_heavy_cards44.)
 extends TestCase
 
@@ -16,20 +16,6 @@ const ACTIONS: Array[StringName] = [
 const SOURCE := &"test"
 
 
-## Stands in for game-developer2's DrumController.strike_shot (the seam of 10.1-10.2).
-class FakeDrum:
-	extends Node
-	var answer: Dictionary = {"charged": true, "carries": false, "outcome": &"shot", "module": &"wave"}
-	var asked: int = 0
-
-	func _ready() -> void:
-		add_to_group(Strike.DRUM_GROUP)
-
-	func strike_shot() -> Dictionary:
-		asked += 1
-		return answer
-
-
 var _player: Player
 var _strike: Strike
 var _grab: Grab
@@ -40,7 +26,7 @@ func pinned() -> Dictionary:
 	return OLD_PRESETS
 
 
-## `grab_off`: `grab/enabled` 0; `loop`: the drum's loop (preset 7), the drum asked.
+## `grab_off`: `grab/enabled` 0; `loop`: the drum's loop (preset 7), the solo blow there (§8ящ).
 func _begin(grab_off: bool = true, loop: bool = true) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	for action in ACTIONS:
@@ -94,7 +80,7 @@ func test_the_numbers_come_from_the_rules() -> bool:
 	await physics_frames(2)
 	var expected: Dictionary[StringName, float] = {
 		&"strike/windup": 0.25, &"strike/range": 2.4, &"strike/arc_deg": 110.0, &"strike/damage": 20.0,
-		&"strike/knockback": 16.0, &"strike/brute_knockback_scale": 0.5, &"strike/uncharged_scale": 0.6,
+		&"strike/knockback": 16.0, &"strike/brute_knockback_scale": 0.5,
 		&"strike/uncharged_cooldown": 1.2, &"grab/enabled": 0.0,
 	}
 	for key: StringName in expected:
@@ -136,13 +122,10 @@ func test_the_button_is_the_grabs_or_the_strikes() -> bool:
 	return true
 
 
-## R-46: outside the loop the strike is whole (20 and 16 m/s), the drum never
-## asked, and 1.2 s before the next (nothing else holds it, fb3dfe3).
+## R-46: outside the loop the strike is whole (20 and 16 m/s) and 1.2 s before
+## the next (nothing else holds it, fb3dfe3).
 func test_outside_the_loop_the_strike_is_whole() -> bool:
 	_begin(true, false)
-	var drum := FakeDrum.new()
-	drum.answer = {"charged": false, "carries": false, "outcome": &"empty", "module": &""}
-	add_node(drum)
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
 	var pushes: Array[float] = []
 	var heard := func(enemy: Node3D, hit: HitInfo) -> void:
@@ -152,7 +135,6 @@ func test_outside_the_loop_the_strike_is_whole() -> bool:
 	await physics_frames(3)
 	await _strike_now()
 	Events.enemy_hit.disconnect(heard)
-	check_eq(drum.asked, 0, "R-46 the drum not asked")
 	check_near(creep.health.max_hp - creep.health.hp, 20.0, "R-46 whole: 20")
 	check_eq(pushes.size(), 1, "one hit")
 	if pushes.size() == 1:
@@ -163,10 +145,10 @@ func test_outside_the_loop_the_strike_is_whole() -> bool:
 
 
 ## §8в.1: 0.25 s the hero stands, then every enemy in the arc 110° within 2.4 m
-## of the body takes 20 and a push of 16 m/s (about 4 m).
+## of the body takes 20 and a push of 16 m/s (about 4 m) - the whole strike, out of
+## the loop (the loop's solo blow kills a creep: test_strike_split65).
 func test_the_windup_then_the_blow_over_the_arc() -> bool:
-	_begin()
-	add_node(FakeDrum.new())
+	_begin(true, false)
 	# Apart by more than `enemy/separation_radius`: nobody shoves anybody.
 	var front := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
 	var edge := _enemy(CREEP_SCENE, _at_angle(50.0, 1.9))
@@ -207,77 +189,12 @@ func test_the_fists_upgrades_on_the_strike() -> bool:
 	return true
 
 
-## §8в.2: no drum - an uncharged strike: x0.6 (12 and 9.6 m/s) and 1.2 s before the next.
-func test_an_uncharged_strike_is_weaker_and_waits() -> bool:
-	_begin()
-	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
-	var pushes: Array[float] = []
-	var heard := func(enemy: Node3D, hit: HitInfo) -> void:
-		if enemy == creep:
-			pushes.append(hit.knockback)
-	Events.enemy_hit.connect(heard)
-	await physics_frames(3)
-	await _strike_now()
-	Events.enemy_hit.disconnect(heard)
-	check_near(creep.health.max_hp - creep.health.hp, 12.0, "§8в.2 uncharged: 20 x 0.6 = 12")
-	check_eq(pushes.size(), 1, "one hit")
-	if pushes.size() == 1:
-		check_near(pushes[0], 9.6, "§8в.2 uncharged: 16 x 0.6 = 9.6 m/s")
-	check_near(_strike.cooldown_left(), 1.2, "§8в.2 its own pause 1.2 s", 0.06)
-	check(not _strike.try_strike(), "no strike in the pause")
-	await seconds(1.2)
-	check(_strike.try_strike(), "after 1.2 s the next")
-	_end()
-	return true
-
-
-## §8в.2, 6: the drum is asked once, at the blow; charged - the whole blow, no
-## pause of its own; a carrying module («Стриж») strikes instead.
-func test_the_drum_is_asked_at_the_blow() -> bool:
-	_begin()
-	var drum := FakeDrum.new()
-	add_node(drum)
-	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
-	await physics_frames(3)
-	check(_strike.try_strike(), "the strike starts")
-	await seconds(0.1)
-	check_eq(drum.asked, 0, "not asked at the press")
-	await seconds(0.2)
-	check_eq(drum.asked, 1, "§8в.6 asked once, at the blow")
-	check_near(creep.health.max_hp - creep.health.hp, 20.0, "charged: the whole 20")
-	check_near(_strike.cooldown_left(), 0.0, "§8в.2 charged: no pause of its own")
-	check(_strike.try_strike(), "the next one may start at once")
-	drum.answer = {"charged": true, "carries": true, "outcome": &"shot", "module": &"lunge"}
-	var hp := creep.health.hp
-	var carried: Array[bool] = []
-	_strike.struck.connect(func(_hits: int, _kills: int, _charged: bool, by_module: bool) -> void: carried.append(by_module))
-	await seconds(0.3)
-	check_eq(drum.asked, 2, "asked again")
-	check_eq(carried, [true], "§8в.6 a module that carries the hero strikes instead")
-	check_eq(creep.health.hp, hp, "the strike's own blow does not land")
-	check(_strike.try_strike(), "and no pause of its own")
-	await seconds(0.3)
-	drum.answer = {"charged": false, "carries": false, "outcome": &"misfire", "module": &"kinetic"}
-	hp = creep.health.hp
-	creep.health.reset()
-	creep.position = Vector3(0.0, 0.0, -1.5)
-	creep.clear_knockback()
-	await physics_frames(2)
-	await _strike_now()
-	check_near(creep.health.max_hp - creep.health.hp, 12.0, "§8в.8 a passive's misfire: the uncharged blow")
-	check_near(_strike.cooldown_left(), 1.2, "and its pause", 0.06)
-	_end()
-	return true
-
-
 ## §8в.1 with §8яд.5б (task 25): a light blow on the hero (a creep's, no push)
 ## hurts him and the windup goes on - the blow lands; a knocking one (a push
 ## of strike/break_push) and a stun break it off - «СОРВАН» beside him; his
 ## dash cancels it and keeps the press - the blow right after the dash.
 func test_only_a_knocking_blow_breaks_the_windup_off() -> bool:
-	_begin()
-	var drum := FakeDrum.new()
-	add_node(drum)
+	_begin(true, false)
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
 	await physics_frames(3)
 	var broken: Array[int] = [0]
@@ -288,7 +205,6 @@ func test_only_a_knocking_blow_breaks_the_windup_off() -> bool:
 	await seconds(0.3)
 	check_eq(broken[0], 0, "§8яд.5б a creep's light blow: the windup goes on")
 	check(creep.health.hp < creep.health.max_hp, "§8яд the blow came out")
-	check_eq(drum.asked, 1, "the drum asked at it")
 	await seconds(1.4)
 	creep.health.reset()
 	check(_strike.try_strike(), "a knocking blow next")
@@ -322,17 +238,19 @@ func test_only_a_knocking_blow_breaks_the_windup_off() -> bool:
 	return true
 
 
-## §8яд (task 25): the uncharged strike's pause 1.2 s - a press earlier than the
+## §8яд (task 25), §8ящ: the strike's pause (the solo blow's 1 s in the loop) - a press earlier than the
 ## buffer (0.2 s) is refused with a dry click (Events.strike_refused), never
 ## silence; a press within the buffer comes out as soon as the pause is over.
 func test_the_pause_a_dry_click_then_the_buffer() -> bool:
 	_begin()
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
+	creep.health.max_hp = 1000.0  # the loop's solo blow (30) would kill a creep
+	creep.health.reset()
 	await physics_frames(3)
 	var refused: Array[StringName] = []
 	var heard := func(reason: StringName) -> void: refused.append(reason)
 	Events.strike_refused.connect(heard)
-	check(_strike.try_strike(), "control: an uncharged strike")
+	check(_strike.try_strike(), "control: the loop's strike")
 	await seconds(0.4)
 	check(_strike.cooldown_left() > 0.5, "control: its pause: %.2f" % _strike.cooldown_left())
 	_strike.press()
@@ -369,6 +287,8 @@ func test_the_heavy_tags_break_it_a_rivet_does_not() -> bool:
 func test_no_punch_in_the_windup() -> bool:
 	_begin()
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
+	creep.health.max_hp = 1000.0  # the loop's solo blow (30) would kill a creep
+	creep.health.reset()
 	await physics_frames(3)
 	var fists := _player.weapon_mount.get_node(^"Fists") as Fists
 	check(_strike.try_strike(), "the strike starts")
@@ -381,11 +301,9 @@ func test_no_punch_in_the_windup() -> bool:
 	return true
 
 
-## §8в.1: the brute is pushed by the strike x0.5 (8 m/s), not x0.25.
+## §8в.1: the brute is pushed by the strike x0.5 (8 m/s), not x0.25 (out of the loop: no armour).
 func test_the_brute_is_pushed_by_half() -> bool:
-	_begin()
-	var drum := FakeDrum.new()
-	add_node(drum)
+	_begin(true, false)
 	var brute := _enemy(BRUTE_SCENE, Vector3(0.0, 0.0, -1.8))
 	await physics_frames(3)
 	var pushes: Array[float] = []
@@ -488,9 +406,10 @@ func test_the_words_follow_the_button() -> bool:
 	check(PauseOverlay.controls_text(true, false).contains("ПКМ — захват / бросок"), "the pause too")
 	check_eq(TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN)), Strings.of(TierPlan.BOSS_SIGN), "the boss's sign as it was")
 	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
-	check(GameHud.controls_text(true, false).contains("ПКМ — сильный удар / выстрел"), "§8в.16г, §8д.20 the loop: «ПКМ — сильный удар / выстрел»")
-	check(GameHud.controls_text(true, false, true).contains("RT — сильный удар / выстрел"), "a gamepad's too")
-	check(PauseOverlay.controls_text(true, false).contains("ПКМ — сильный удар / выстрел"), "the pause")
+	var loop_words := GameHud.controls_text(true, false)
+	check(loop_words.contains("ПКМ — сильный удар") and not loop_words.contains("выстрел"), "§8ящ the loop: «ПКМ — сильный удар», no shot on it: %s" % loop_words)
+	check(GameHud.controls_text(true, false, true).contains("RT — сильный удар"), "a gamepad's too")
+	check(PauseOverlay.controls_text(true, false).contains("ПКМ — сильный удар") and not PauseOverlay.controls_text(true, false).contains("ПКМ — сильный удар / выстрел"), "the pause")
 	check(TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN)).contains("отбрось в неё крипа"), "R-46 the loop: the sign")
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
@@ -501,10 +420,9 @@ func test_the_words_follow_the_button() -> bool:
 	var sign := TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))
 	check(sign.contains("Вахтёрша: крипы и щит — отбрось в неё крипа") and not sign.contains("швырни"), "§8в.4 the sign: %s" % sign)
 	check_eq(Upgrades.line(Upgrades.RECUPERATOR), "усиливает зарядку кулаками: ещё −0,3 с за взмах с попаданием", "catalog: «Рекуператор» of task 10")
-	# §8в.6, 9 (game-developer2's): the loop has no F and no R.
+	# §8в.9: the loop has no R; §8ящ (task 65): F fires the chamber under the hammer, Q a random one.
 	var loop_hint := GameHud.controls_text(true, false, false, true, true)
-	# §8д.20 (task 13): Q turns the chamber on.
-	check(loop_hint.contains("Q — случайный выстрел  ·  E — подобрать") and not loop_hint.contains("F —") and not loop_hint.contains("R —"), "the loop's line: %s" % loop_hint)
-	check(GameHud.controls_text(true, false, true, true, true).contains("LB — случайный выстрел  ·  Y — подобрать"), "a gamepad's")
+	check(loop_hint.contains("F — выстрел  ·  Q — случайный выстрел  ·  E — подобрать") and not loop_hint.contains("R —"), "the loop's line: %s" % loop_hint)
+	check(GameHud.controls_text(true, false, true, true, true).contains("RB — выстрел  ·  LB — случайный выстрел  ·  Y — подобрать"), "a gamepad's")
 	_end()
 	return true

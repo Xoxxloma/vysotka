@@ -590,8 +590,8 @@ static func _grabber(run_seed: int) -> bool:
 
 
 ## Rules §8в.1-2 (task 10): the strong strike on the grab's button - every seed
-## strikes; in the drum's loop only with the drum charged (the strike is the
-## shot), outside it whenever the strike is ready.
+## strikes whenever the strike is ready (§8ящ, task 65: in the loop it no longer
+## shoots - F does, pressed whenever the drum is ready).
 static func _striker() -> bool:
 	return Strike.is_on()
 
@@ -696,8 +696,8 @@ func _fight(
 		var reachable := grab.target_in_reach()
 		grabs = reachable != null and reachable.has_method(&"can_be_grabbed") and reachable.call(&"can_be_grabbed")
 	if strike != null and strike.is_ready() and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target):
-		# In the loop the strike is the shot: with the drum charged; outside it, whenever ready.
-		grabs = drum_ready or not Guards.loop_on()
+		# §8ящ: the strike never shoots - whenever it is ready (the drum fires on F above).
+		grabs = true
 	_set_action(&"grab", grabs and frame % 2 == 0)
 	_set_action(&"punch", not grabs and frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target))
 

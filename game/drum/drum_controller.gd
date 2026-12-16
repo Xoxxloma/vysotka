@@ -21,15 +21,15 @@
 ## empty chambers skipped, no tax; a passive augment's chamber misfires; the
 ## next chamber is lit always, after a spin of 4А too (§8б.5).
 ##
-## The loop of task 10 (rules §8в, DrumPresets.LOOP, `drum/preset` 7): no F, no
+## The loop of task 10 (rules §8в, DrumPresets.LOOP, `drum/preset` 7): no
 ## R. The fists charge the drum (charge_by_fists, `drum/charge_per_hit` a swing
-## that hit; «Рекуператор» through cut_cooldown), the strong strike fires the
-## chamber under the hammer (strike_shot, game-developer's Strike): a module or a
+## that hit; «Рекуператор» through cut_cooldown), F fires the chamber under the
+## hammer (loop_shot; §8ящ, 16.12: the strong strike never does): a module or a
 ## passive's misfire that spends the charge; the drum turns on and the cooldown
 ## begins. Q (§8яу.12-16, spin_shot): charged, the drum spins and fires a loaded
 ## chamber drawn at random. An overclocked chamber's shot adds
 ## `psychosis/overclock_shot` (§8яу.4; a passive one never overclocked, §8яу.4а). In a breakdown the drum is silent
-## (§8яу.9, is_silenced). No live enemies: the strike is uncharged, the drum untouched.
+## (§8яу.9, is_silenced). No live enemies: F is denied, the drum untouched.
 class_name DrumController
 extends Node
 
@@ -96,18 +96,15 @@ const TUNING: Dictionary[StringName, float] = {
 	&"drum/overheat": 0.0,
 }
 
-## What strike_shot() says happened (rules §8в.6-8): a module fired, a passive's
-## misfire (the charge spent), no charge (nothing).
-const STRIKE_SHOT := &"shot"
-const STRIKE_MISFIRE := &"misfire"
-const STRIKE_EMPTY := &"empty"
-## Rules §8яу.33: which key fired a shot (its record's `via`).
-const VIA_STRIKE := &"strike"
+## What loop_shot() says happened (rules §8в.6-8, §8ящ): a module fired, a
+## passive's misfire (the charge spent), no charge (nothing).
+const LOOP_SHOT := &"shot"
+const LOOP_MISFIRE := &"misfire"
+const LOOP_EMPTY := &"empty"
+## Rules §8яу.33: which key fired a shot (its record's `via`). §8ящ: no shot comes
+## by the strong strike since 16.12 - F's and Q's only.
 const VIA_Q := &"q"
 const VIA_F := &"f"
-## The modules that carry the hero (rules §8в.6): their own blow on arrival
-## stands for the strike's.
-const CARRIERS: Array[StringName] = [&"lunge", &"ram"]
 ## Rules §8яб.7а: the setups - they lay a thing for the next shot to use.
 const SETUP_MODULES: Array[StringName] = [&"stun", &"arson"]
 
@@ -262,39 +259,38 @@ func is_loop() -> bool:
 	return DrumPresets.is_loop(preset()) and is_enabled()
 
 
-## Rules §8в.6-8, game-developer's Strike at the moment of its blow: the loop's
-## shot. Charged, the chamber under the hammer fires - a module (module_cast;
-## `carries` for one that brings the hero, its blow on arrival his) or a
-## passive's misfire, which spends the charge too («ОСЕЧКА · «Имя»», the strike
-## uncharged); the drum turns on and the cooldown begins. Uncharged (or no live
-## enemies, or a breakdown's silence, §8яу.9) nothing: `outcome` STRIKE_EMPTY.
-## Out of the loop: `charged` false, `outcome` empty.
-## Returns {charged, carries, outcome, module}.
-func strike_shot() -> Dictionary:
-	var out := {"charged": false, "carries": false, "outcome": &"", "module": ModuleDb.NONE}
+## Rules §8в.6-8 with §8ящ (`[АВТОР]` 16.12: «удар точно должен быть отдельно»):
+## the loop's shot - F (`drum_fire`, the pad's RB), never the strong strike.
+## Charged, the chamber under the hammer fires (empty ones skipped) - a module
+## (module_cast; an aim chamber at the cursor, as Q's) or a passive's misfire,
+## which spends the charge too («ОСЕЧКА · «Имя»»); the drum turns on and the
+## cooldown begins. Uncharged (or no live enemies, or a breakdown's silence,
+## §8яу.9) nothing: `outcome` LOOP_EMPTY. Out of the loop: `charged` false,
+## `outcome` empty. Returns {charged, outcome, module}.
+func loop_shot() -> Dictionary:
+	var out := {"charged": false, "outcome": &"", "module": ModuleDb.NONE}
 	if not _started or not is_loop():
 		return out
-	out["outcome"] = STRIKE_EMPTY
+	out["outcome"] = LOOP_EMPTY
 	if not can_act():
 		return out
-	# §8т.8: in a fixer's field the strike is uncharged, the charge spent.
+	# §8т.8: in a fixer's field a misfire, the charge spent.
 	if is_jammed():
-		var jam := _jam_misfire(VIA_STRIKE)
-		out["outcome"] = STRIKE_MISFIRE
+		var jam := _jam_misfire(VIA_F)
+		out["outcome"] = LOOP_MISFIRE
 		out["module"] = jam["module"]
 		return out
 	_draw_hammer()
 	var result := drum.fire_chamber(false, _rng, 0.0, true)
-	result["via"] = VIA_STRIKE
+	result["via"] = VIA_F
 	_start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
 	var module: StringName = result["module"]
 	out["module"] = module
 	if result["outcome"] == Drum.OUT_MODULE:
 		out["charged"] = true
-		out["outcome"] = STRIKE_SHOT
-		out["carries"] = CARRIERS.has(module)
+		out["outcome"] = LOOP_SHOT
 	else:
-		out["outcome"] = STRIKE_MISFIRE
+		out["outcome"] = LOOP_MISFIRE
 	_resolve_shot(result)
 	return out
 
@@ -313,10 +309,9 @@ func _draw_hammer() -> void:
 		drum.hammer = chamber
 
 
-## Rules §8яб.7 (task 23, game-developer2's): what the strong strike's blow would
-## fire now (strike_shot()) - the module's id, ModuleDb.NONE for nothing (out of
-## the loop, not ready, no live enemies, a fixer's field, an empty or a passive
-## chamber): the hero's clip of the chamber is chosen as his windup begins (HeroLook).
+## Rules §8яб.7 (task 23, game-developer2's), §8ящ: what F's shot would fire now
+## (loop_shot()) - the module's id, ModuleDb.NONE for nothing (out of the loop, not
+## ready, no live enemies, a fixer's field, an empty or a passive chamber).
 func shot_under_hammer() -> StringName:
 	# §8ям.10: a roulette's draw - not known before the shot.
 	if not _started or not is_loop() or not can_act() or is_jammed() or is_drawn():
@@ -458,8 +453,11 @@ func setup_share(result: Dictionary) -> float:
 ## Events.drum_denied, when it could not.
 func fire() -> bool:
 	if is_loop():
-		# §8в.6: no F in the loop - the strong strike fires.
-		return false
+		# §8ящ: in the loop F fires the chamber under the hammer (loop_shot).
+		if not can_act():
+			return _deny()
+		loop_shot()
+		return true
 	if not can_act():
 		return _deny()
 	# §8т.8: in a fixer's field a misfire.

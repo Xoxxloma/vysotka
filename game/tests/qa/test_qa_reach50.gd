@@ -34,19 +34,16 @@ const BOSS := "res://enemies/boss.tscn"
 const FUSED := "res://enemies/fused.tscn"
 
 
-## `id` under the hammer fired by RMB: a directed chamber's two presses (the aim, the shot).
+## `id` under the hammer fired by F (§8ящ, task 65): at the cursor at once.
 func _fire(id: StringName, way: Vector3) -> void:
 	check(await _to(id), "control: `%s` under the hammer, charged" % id)
 	place_player(_centre)
 	aim(way)
 	await physics_frames(2)
 	var shots := fired.size()
-	await tap(&"grab")
-	await physics_frames(2)
-	if _strike.is_aiming():
-		await tap(&"grab")
+	await tap(&"drum_fire")  # §8ящ (task 65): F fires at the cursor at once
 	await game_seconds(STRIKE_OUT)
-	check_eq(_shots_of(id, shots).size(), 1, "control: `%s` fired by RMB" % id)
+	check_eq(_shots_of(id, shots).size(), 1, "control: `%s` fired by F" % id)
 
 
 ## The hits of the chamber on `enemy` since `from`: not the strike's fist.
@@ -151,9 +148,7 @@ func _hooked(enemy: Enemy, way: Vector3, off: float) -> Array:
 	place_player(_centre)
 	aim(way)
 	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(2)
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	var moved_at := -1.0
 	var stopped_at := -1.0
 	var last := stood
@@ -239,9 +234,7 @@ func test_the_hook_does_not_pull_a_boss() -> bool:
 	place_player(_centre)
 	aim(way)
 	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(2)
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(STRIKE_OUT + 0.4)
 	var took := _shot_hits(boss, from)
 	check(took.size() == 1 and is_equal_approx(float(took[0]["amount"]), HOOK), "§8яу.32 «Гарпун» on a boss: its 30: %s" % [_amounts(took)])
@@ -257,9 +250,7 @@ func test_the_hook_does_not_pull_a_boss() -> bool:
 	place_player(_centre)
 	aim(-way)
 	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(2)
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	var bitten := -1.0
 	var free_at := -1.0
 	var limit := clock.now + 3.0
@@ -301,11 +292,9 @@ func test_white_noise_strikes_everyone_on_screen_and_costs_ten() -> bool:
 	var before := drum.psychosis_total()
 	var shots := fired.size()
 	var from := enemy_hits.size()
-	await tap(&"grab")
-	await physics_frames(2)
-	check(not _strike.is_aiming(), "task 51.8 «Белый шум» has no direction: no aim, the shot by one press")
+	await tap(&"drum_fire")  # §8ящ (task 65): F shoots
 	await game_seconds(STRIKE_OUT)
-	check_eq(_shots_of(&"white_noise", shots).size(), 1, "§8яу.19 «Белый шум» fired by RMB")
+	check_eq(_shots_of(&"white_noise", shots).size(), 1, "§8яу.19 «Белый шум» fired by F")
 	for index in all.size():
 		var took := _shot_hits(all[index], from)
 		check(took.size() == 1 and is_equal_approx(float(took[0]["amount"]), NOISE), "§8яу.19 «Белый шум»: 15 to each enemy on screen (the one %.1f m off): %s" % [flat_distance(spots[index], _centre), _amounts(took)])

@@ -107,17 +107,18 @@ func test_torsion_the_strike_heavier_by_the_time() -> bool:
 	var creep := _enemy(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(3)
 	Upgrades.apply({&"torsion": 1})
-	var blow := Strike.TUNING[&"strike/damage"] * Strike.TUNING[&"strike/uncharged_scale"]
+	# §8ящ.3: the loop's strike is the solo blow, 30.
+	var blow := Strike.TUNING[&"strike/solo_damage"]
 	check(_strike.try_strike(), "the first")
 	await seconds(_strike.windup() + 0.05)
-	check_near(_lost(creep), blow * 2.0, "§8яс.11а «Торсион»: no strong strike before it - +100 % (12 -> 24)", 0.01)
-	check(not _strike.try_strike(), "«Довесок» gone: no second uncharged strike in its pause")
-	# As soon as the pause (1.2 s) lets him, the windup 0.25 s on: 1.5 s of 4 since the blow.
+	check_near(_lost(creep), blow * 2.0, "§8яс.11а «Торсион»: no strong strike before it - +100 % (30 -> 60)", 0.01)
+	check(not _strike.try_strike(), "«Довесок» gone: no second strike in its pause")
+	# As soon as the pause (1 s, §8ящ.3) lets him, the windup 0.25 s on: 1.5 s of 4 since the blow.
 	await seconds(1.2)
 	var before := _lost(creep)
 	check(_strike.try_strike(), "the second after the pause")
 	await seconds(_strike.windup() + 0.05)
-	check_near(_lost(creep) - before, blow * (1.0 + 1.5 / 4.0), "the next as soon as it may: +38 % (16.5)", 0.3)
+	check_near(_lost(creep) - before, blow * (1.0 + 1.5 / 4.0), "the next as soon as it may: +38 % (41)", 0.8)
 	return true
 
 
@@ -132,8 +133,8 @@ func test_hammer_strikes_the_ring_round_him() -> bool:
 	var spot := behind.global_position
 	check(_strike.try_strike(), "the strike")
 	await seconds(_strike.windup() + 0.1)
-	var blow := Strike.TUNING[&"strike/damage"] * Strike.TUNING[&"strike/uncharged_scale"]
-	check_near(_lost(front), blow, "§8яс.11 the arc's: the blow alone (12)", 0.01)
+	var blow := Strike.TUNING[&"strike/solo_damage"]
+	check_near(_lost(front), blow, "§8яс.11 the arc's: the blow alone (30, §8ящ.3)", 0.01)
 	check_near(_lost(behind), blow * Upgrades.powered(&"upgrade/hammer"), "«Молот»: 2 m behind him its share of it", 0.01)
 	check_eq(_lost(far), 0.0, "past 3 m: none")
 	check(Enemy.flat(behind.global_position).distance_to(Enemy.flat(spot)) < 0.05, "no push")

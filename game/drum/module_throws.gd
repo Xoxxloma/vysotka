@@ -265,9 +265,8 @@ func _blast_at(centre: Vector3, id: StringName, radius: float, damage: float, kn
 
 ## §8яб.6 with §8яд section 2 and §8яд.5б-5в (task 25): the landing's outline at
 ## throw_point() under the cursor, thin white - grey with «ПОМЕХИ» in a fixer's
-## field (the throw a misfire there). In the drum's loop only while the hero's
-## aim of a throw chamber is open (Strike.is_aiming: the first press opened it;
-## under the hammer alone nothing); in the presets that fire by F while the
+## field (the throw a misfire there). Not in the drum's loop (§8ящ: F and Q throw
+## at the cursor at once, no aim before); in the presets that fire by F while the
 ## drum is charged with a throw under the hammer (as §8яб.6 had it).
 ## Task 51.8: a chamber with a direction under the hammer - its shot's own shape in
 ## the circle's place (aim_shape.gd, a child of the effects made here).
@@ -284,10 +283,7 @@ func _show_marker() -> void:
 	if _aim_shape.advance():
 		pass
 	elif is_instance_valid(b._controller) and b._preset_numbers() and b._controller.combat_active and b._player_alive():
-		if b._controller.is_loop():
-			var strike := b._player.get_node_or_null(ModuleEffects.STRIKE_PATH) as Strike
-			due = strike != null and strike.is_aiming()
-		elif b._controller.is_ready():
+		if not b._controller.is_loop() and b._controller.is_ready():
 			var drum := b._controller.drum
 			due = ModuleEffects.THROWN_MODULES.has(drum.module_at(drum.shot_chamber(b._controller.skip_empty())))
 	if not due:

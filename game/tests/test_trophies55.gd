@@ -146,7 +146,7 @@ static func _off_aim(metres: float, degrees: float) -> Vector3:
 
 func test_ram_drive_every_strong_strike_a_sweep_the_far_ones_half_and_the_whole_push() -> bool:
 	_stage([&"ram_drive"])
-	# No live enemies for the drum: the strike is uncharged - 20 x 0.6 = 12.
+	# §8ящ.3 (task 65): the loop's strike is the solo blow, 30, the drum asked or not.
 	_controller.combat_active = false
 	check_near(Tuning.default_of(&"trophy/ram/far"), 0.5, "the rule: `trophy/ram/far` 0.5")
 	var near := _still(_creep(Vector3(0.0, 0.0, -1.8)))
@@ -158,10 +158,10 @@ func test_ram_drive_every_strong_strike_a_sweep_the_far_ones_half_and_the_whole_
 	await physics_frames(3)
 	check_near(float(_controller.trophy_slot(0)["ready"]), 1.0, "§8яф.17 the slot ready: no pause of its own")
 	await _strike_now()
-	check_eq(_took(near, Strike.TAG), [12.0] as Array[float], "§8яф.13 one the strike's own arc and reach take: the blow whole, as with no trophy")
-	check_eq(_took(wide, Strike.TAG), [6.0] as Array[float], "§8яф.13 140 degrees: one outside the strike's own 110 - half the blow")
-	check_eq(_took(long, Strike.TAG), [6.0] as Array[float], "§8яф.13 4 m: one past the strike's own 2.4 m - half the blow")
-	check_eq(_took(aside, Strike.TAG), [6.0] as Array[float], "near but outside the strike's own arc: a far one too")
+	check_eq(_took(near, Strike.TAG), [30.0] as Array[float], "§8яф.13 one the strike's own arc and reach take: the blow whole, as with no trophy")
+	check_eq(_took(wide, Strike.TAG), [15.0] as Array[float], "§8яф.13 140 degrees: one outside the strike's own 110 - half the blow")
+	check_eq(_took(long, Strike.TAG), [15.0] as Array[float], "§8яф.13 4 m: one past the strike's own 2.4 m - half the blow")
+	check_eq(_took(aside, Strike.TAG), [15.0] as Array[float], "near but outside the strike's own arc: a far one too")
 	check(_took(behind, Strike.TAG).is_empty() and _took(beyond, Strike.TAG).is_empty(), "none behind him, none past 4 m")
 	for hit in _hits:
 		if hit[2] == Strike.TAG:
@@ -179,8 +179,8 @@ func test_ram_drive_every_strong_strike_a_sweep_the_far_ones_half_and_the_whole_
 		_forget()
 		await seconds(1.3)
 		await _strike_now()
-		check_eq(_took(wide, Strike.TAG), [6.0] as Array[float], "§8яф.13 every strong strike a sweep, no pause of the trophy's (strike %d)" % (again + 2))
-		check_eq(_took(near, Strike.TAG), [12.0] as Array[float], "and the near one its whole blow")
+		check_eq(_took(wide, Strike.TAG), [15.0] as Array[float], "§8яф.13 every strong strike a sweep, no pause of the trophy's (strike %d)" % (again + 2))
+		check_eq(_took(near, Strike.TAG), [30.0] as Array[float], "and the near one its whole blow")
 	check_eq(_sounds.count(&"ram_shot"), 3, "three strikes: three sweeps")
 	return true
 
@@ -206,8 +206,8 @@ func test_ram_drive_a_charged_strike_sweeps_too() -> bool:
 	await physics_frames(3)
 	check(_controller.can_act(), "control: the drum charged, live enemies")
 	await _strike_now()
-	check_eq(_took(wide, Strike.TAG), [10.0] as Array[float], "§8яф.13 charged: a far one half of 20")
-	check(not _took(wide, &"wave").is_empty(), "control: the chamber fired with the blow, as ever")
+	check_eq(_took(wide, Strike.TAG), [15.0] as Array[float], "§8яф.13 the drum charged: a far one half of 30 (§8ящ.3)")
+	check(_took(wide, &"wave").is_empty(), "§8ящ.1 no chamber fired with the blow")
 	for hit in _hits:
 		if hit[0] == wide and hit[2] == Strike.TAG:
 			check_eq(hit[4], &"ram_drive", "§8яф.11 the sweep's blow on a far one is the trophy's in the record")
@@ -218,6 +218,7 @@ func test_ram_drive_a_charged_strike_sweeps_too() -> bool:
 func test_ram_drive_inherits_the_fists_damage_the_crit_and_torsion() -> bool:
 	_stage([&"ram_drive"])
 	_knob(&"strike/knockback", 0.0)
+	_knob(&"strike/solo_knockback", 0.0)  # §8ящ.3: the loop's strike pushes by its own knob
 	_controller.combat_active = false
 	Upgrades.apply({Upgrades.KAREPIN: 1})
 	var scale := Tuning.f(&"fists/damage_scale", 1.0)
@@ -226,14 +227,14 @@ func test_ram_drive_inherits_the_fists_damage_the_crit_and_torsion() -> bool:
 	await physics_frames(3)
 	await _strike_now()
 	var took := _took(wide, Strike.TAG)
-	check(took.size() == 1 and absf(took[0] - 6.0 * scale) < 0.01, "§8яф.8 «Карепин» makes the sweep stronger: %s, wanted %.2f" % [took, 6.0 * scale])
+	check(took.size() == 1 and absf(took[0] - 15.0 * scale) < 0.01, "§8яф.8 «Карепин» makes the sweep stronger: %s, wanted %.2f" % [took, 15.0 * scale])
 	# His crit: the sweep is his strong strike.
 	_knob(&"crit/chance", 1.0)
 	_forget()
 	await seconds(1.3)
 	await _strike_now()
 	took = _took(wide, Strike.TAG)
-	check(took.size() == 1 and absf(took[0] - 6.0 * scale * 2.0) < 0.01, "§8яф.8 a crit of the sweep: x2 - %s" % [took])
+	check(took.size() == 1 and absf(took[0] - 15.0 * scale * 2.0) < 0.01, "§8яф.8 a crit of the sweep: x2 - %s" % [took])
 	# «Торсион» (§8яс.11а): +50 % once 4 s have gone by since the last strong strike.
 	_knob(&"crit/chance", 0.0)
 	_knob(&"strike/torsion", 0.5)
@@ -241,7 +242,7 @@ func test_ram_drive_inherits_the_fists_damage_the_crit_and_torsion() -> bool:
 	await seconds(4.1)
 	await _strike_now()
 	took = _took(wide, Strike.TAG)
-	check(took.size() == 1 and absf(took[0] - 6.0 * scale * 1.5) < 0.01, "§8яф.15 the sweep is his strong strike: «Торсион»'s gain in it - %s" % [took])
+	check(took.size() == 1 and absf(took[0] - 15.0 * scale * 1.5) < 0.01, "§8яф.15 the sweep is his strong strike: «Торсион»'s gain in it - %s" % [took])
 	return true
 
 
@@ -425,7 +426,7 @@ func test_watch_code_a_reflashed_shot_calls_them_half_as_strong_again() -> bool:
 	check(_controller.drum.install(1, &"stun") == ModuleDb.NONE, "control: a plain chamber beside the reflashed one")
 	_controller.drum.hammer = 1
 	_controller.advance(_controller.cooldown_left() + 0.01)
-	check(bool(_controller.strike_shot().get("charged", false)), "control: the plain chamber fired")
+	check(bool(_controller.loop_shot().get("charged", false)), "control: the plain chamber fired")
 	await physics_frames(1)
 	var strengths: Array[float] = []
 	for resident in _trophies.residents():
@@ -789,7 +790,7 @@ func test_the_room_s_record_counts_the_dashes_through_and_the_sweep_s_far_blows(
 	var record: Dictionary = metrics.room_record().get("trophies", {})
 	check(record.has("ram_drive"), "control: the sweep in the record")
 	if record.has("ram_drive"):
-		check_near(float(record["ram_drive"]["damage"]), 6.0, "§8яф.14 the trophy's damage: the far one's blow alone - what it added (the near one's 12 is the strike's)", 0.01)
+		check_near(float(record["ram_drive"]["damage"]), 15.0, "§8яф.14 the trophy's damage: the far one's blow alone - what it added (the near one's 30 is the strike's, §8ящ.3)", 0.01)
 		check_eq(int(record["ram_drive"]["procs"]), 1, "one sweep")
 	check(near.health.hp < 5000.0 and wide.health.hp < 5000.0, "control: both struck")
 	# A dash through the near one (the wide one is not in its way): counted with or without «Сцепка».

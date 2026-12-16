@@ -239,65 +239,6 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 	return true
 
 
-## Section 11 with 8ya-d.5g: an aim chamber's aim open - form 3 at the white circle's centre (the
-## throw's point, on the screen); LMB closes the aim - form 2 again.
-func test_form_3_while_aiming_at_the_circle_s_centre() -> bool:
-	await _setup(25112)
-	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
-	drum.install(1, &"arson")
-	await physics_frames(2)
-	var aimed := false
-	for k in 6:
-		await _charge()
-		if drum.drum.module_at(drum.drum.shot_chamber(true)) == &"arson":
-			aimed = true
-			break
-		await tap(&"drum_click")
-		await game_seconds(0.5)
-	check(aimed, "control: «Керогаз» under the hammer, charged")
-	if aimed:
-		var camera := main.get_viewport().get_camera_3d()
-		var target := _centre + Vector3(4.0, 0.0, 2.0)
-		var at := tree.root.get_final_transform() * camera.unproject_position(target)
-		var motion := InputEventMouseMotion.new()
-		motion.position = at
-		motion.global_position = at
-		Input.parse_input_event(motion)
-		Input.flush_buffered_events()
-		await physics_frames(2)
-		check_eq(_cursor_now().get("kind"), FightCursor.Kind.RETICLE, "§8яд.5г before the aim: form 2")
-		await tap(&"grab")
-		await physics_frames(3)
-		var strike := player.get_node_or_null(FightCursor.STRIKE_PATH) as Strike
-		check(strike != null and strike.is_aiming(), "control: the first RMB opened the aim")
-		var state := _cursor_now()
-		check_eq(state.get("kind"), FightCursor.Kind.AIM, "§8яд.5г the aim open: form 3")
-		var effects := tree.get_first_node_in_group(ModuleEffects.GROUP) as ModuleEffects
-		if effects != null and effects.is_marker_shown():
-			var centre := camera.unproject_position(effects.marker_point())
-			var drawn: Vector2 = state.get("at", Vector2.INF)
-			check(drawn.distance_to(centre) <= 2.0, "§8яд.5г form 3 at the white circle's centre: %s, the circle's %s" % [drawn, centre])
-		else:
-			check(false, "control: the white circle shown while aiming")
-		var dot: Variant = state.get("dot")
-		var want := &"teal" if _by_type() else &"amber"
-		check(dot is Color and _hue_family(dot) == want, "§8яд.5б, question 44 «Керогаз» next: the dot %s %s" % [want, dot])
-		# Question 44: at chamber/mark_colors 1 its family's amber (8ya-d.1).
-		knob(&"chamber/mark_colors", 1.0)
-		await physics_frames(3)
-		var family_dot: Variant = _cursor_now().get("dot")
-		check(family_dot is Color and _hue_family(family_dot) == &"amber", "question 44 (chamber/mark_colors 1) «Керогаз» next: the dot amber %s" % [family_dot])
-		unknob(&"chamber/mark_colors")
-		await physics_frames(2)
-		_not_red(state, "aiming")
-		await tap(&"punch")
-		await physics_frames(3)
-		check(strike == null or not strike.is_aiming(), "control: LMB closed the aim")
-		check_eq(_cursor_now().get("kind"), FightCursor.Kind.RETICLE, "§8яд.5г the aim closed: form 2 again")
-	await _teardown()
-	return true
-
-
 ## Section 11: the arrow on a pause, in the shelter, with no hero (a menu); none on the gamepad;
 ## the size medium by default, small and large smaller and larger, live.
 func test_an_arrow_off_the_fight_none_on_the_gamepad_and_its_size() -> bool:
