@@ -12,24 +12,22 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"opening", "title": "Выпад", "style": &"agile", "times": 1,
 		"text": "первый удар после рывка — крит, не чаще раза в 2 с"},
 	{"id": &"dodge", "title": "Уклон", "style": &"agile", "times": 1,
-		"text": "1 с после рывка входящий урон −60%"},
+		"text": "рывок из-под замаха врага рядом: перезарядка F −0,5 с, не чаще раза в 2 с"},
 	{"id": &"second_wind", "title": "Болевая точка", "style": &"agile", "times": 1, "rung": true,
 		"text": "крит — тройной урон вместо двойного"},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
 ## «Глазомер»: its share of a crit's chance (Crit: crit/chance, the two add);
-## «Уклон» (`dodge`; task 53: «Увёртка» renamed, the author's word): the incoming
-## factor after a dash (StyleEffects: style/dodge);
+## «Уклон» (`dodge`; task 53: «Увёртка» renamed; task 67.2 remade): its numbers
+## StyleEffects' (style/dodge_drum_l1..l3), the card lays its level on style/dodge;
 ## «Болевая точка»: a crit's multiplier (the rung: no power).
 const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/keen_eye": 0.15,
-	&"upgrade/dodge": 0.6,
 	&"upgrade/second_wind": 3.0,
 }
 const POWERED: Dictionary[StringName, int] = {
 	&"upgrade/keen_eye": Upgrades.Gain.ADD,
-	&"upgrade/dodge": Upgrades.Gain.DOWN,
 }
 
 
@@ -41,7 +39,7 @@ static func line(id: StringName) -> String:
 		&"opening":
 			return "первый удар после рывка — крит, не чаще раза в %s с" % _seconds(Tuning.f(&"style/lunge_every", 2.0))
 		&"dodge":
-			return "%s с после рывка входящий урон −%d%%" % [_seconds(Tuning.f(&"style/dodge_sec", 1.0)), roundi(snappedf((1.0 - Upgrades.powered(&"upgrade/dodge")) * 100.0, 0.001))]
+			return "рывок из-под замаха врага рядом: перезарядка F −%s с, не чаще раза в %s с" % [_seconds(Tuning.f(&"style/dodge_drum_l1", 0.5)), _seconds(Tuning.f(&"style/dodge_every", 2.0))]
 	return ""
 
 
@@ -58,8 +56,8 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"crit/chance", Tuning.Op.ADD, Upgrades.powered(&"upgrade/keen_eye") * keen)
 	if int(taken.get(&"opening", 0)) > 0:
 		add.call(&"style/lunge", Tuning.Op.SET, 1.0)
-	if int(taken.get(&"dodge", 0)) > 0:
-		add.call(&"style/dodge", Tuning.Op.SET, Upgrades.powered(&"upgrade/dodge"))
+	if int(taken.get(&"dodge", 0)) > 0:  # Task 67.2: its level (copies till 67.3а's levels).
+		add.call(&"style/dodge", Tuning.Op.SET, float(mini(int(taken[&"dodge"]), 3)))
 	if int(taken.get(&"second_wind", 0)) > 0:
 		add.call(&"crit/mult", Tuning.Op.SET, Upgrades.tuned(&"upgrade/second_wind"))
 

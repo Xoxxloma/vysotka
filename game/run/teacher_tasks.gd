@@ -18,7 +18,9 @@
 ##   - «Разминка» (`dezhurny`; task 53: «Дежурный» renamed): the first
 ##     `perk/teacher/dezhurny_sec` of every fighting room the damage taken times
 ##     1 − `perk/teacher/dezhurny_cut`;
-##   - «Перемена»: the swap in a rest room is RunDirector's (swap_upgrade).
+##   - «Перемена» is no perk since task 67.2: the test of page 2 that opened it gives
+##     +1 swap in a rest room a run (swap_bonus, run/rest_swaps.gd) - a save with it
+##     done has its +1 so.
 ## §8л-tasks. Rules §8яу.23 (task 50): no cursed chamber - the lesson «Выстрели
 ## перепрошитой каморой», «Поставь перепрошитый модуль» for «Дойди до порога
 ## психоза 40», the test «Зачисти три комнаты подряд на психозе 60+»; their ids
@@ -44,7 +46,6 @@ const OTLICHNIK := &"otlichnik"
 const KONSPEKT := &"konspekt"
 const SHPARGALKA := &"shpargalka"
 const DEZHURNY := &"dezhurny"
-const PEREMENA := &"peremena"
 
 const LESSON := "урок"
 const DRILL := "упражнение"
@@ -57,15 +58,20 @@ const TASKS: Array[Dictionary] = [
 	{"id": LESSON_PSY40, "page": 1, "kind": LESSON, "text": "Поставь перепрошитый модуль", "perk": &""},
 	{"id": DRILL_HAZARDS, "page": 2, "kind": DRILL, "text": "Отбрось трёх врагов в опасность за одну комнату", "perk": SHPARGALKA},
 	{"id": DRILL_VENT, "page": 2, "kind": DRILL, "text": "Пройди вентиляцию без урона", "perk": DEZHURNY},
-	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "text": "Зачисти три комнаты подряд на психозе 60+", "perk": PEREMENA},
+	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "text": "Зачисти три комнаты подряд на психозе 60+", "perk": &""},
 ]
+## Task 67.2 (the critic's): the tests whose «done» gives +1 swap in a rest room a run
+## (page 3's test «Пройди ярус, не взяв ни одного улучшения здоровья», §8л.14, joins
+## when its page is sold).
+const SWAP_TESTS: Array[StringName] = [TEST_BOSS70]
+## What such a test gives, where a task shows its perk (tasks()).
+const SWAP_LINE := "+1 обмен улучшения на отдыхе"
 ## The perks (working names, §8л.13): title and the line of its card.
 const PERKS: Dictionary[StringName, Array] = {
 	OTLICHNIK: ["Отличник", "выстрел, убивший двоих, сразу перезаряжает F (раз в 4 с)"],
 	KONSPEKT: ["Конспект", "после перепрошитого выстрела враги в 5 м замедлены вдвое на 3 с"],
 	SHPARGALKA: ["Техника безопасности", "враг, отброшенный в опасность, возвращает заряд рывка"],
 	DEZHURNY: ["Разминка", "первые 10 с каждой боевой комнаты входящий урон −50 %"],
-	PEREMENA: ["Перемена", "на отдыхе — обменять одно улучшение на выбор из трёх"],
 }
 ## The pages there are (§8л: 3-5 later) and those sold now.
 const PAGES_ALL := 5
@@ -168,7 +174,7 @@ static func tasks() -> Array[Dictionary]:
 		var perk: StringName = row["perk"]
 		out.append({
 			"id": id, "page": row["page"], "kind": row["kind"], "text": row["text"], "note": note_of(id),
-			"perk": perk_title(perk), "perk_id": perk,
+			"perk": SWAP_LINE if SWAP_TESTS.has(id) else perk_title(perk), "perk_id": perk,
 			"state": &"done" if done.has(id) else (&"active" if active.has(id) else &"queued"),
 		})
 	return out
@@ -239,6 +245,18 @@ static func perks_open() -> Array[StringName]:
 		if perk != &"" and done.has(row["id"]):
 			out.append(perk)
 	return out
+
+
+## Task 67.2: the swaps in a rest room a run the notebook gives - +1 a test of
+## SWAP_TESTS done (all of them with «средняя прокачка», §8яс.24); none while what is
+## bought does not act.
+static func swap_bonus() -> int:
+	if not MetaPerks.acts():
+		return 0
+	if MetaStore.preset_on():
+		return SWAP_TESTS.size()
+	var done := MetaStore.tasks_done()
+	return SWAP_TESTS.filter(func(id: StringName) -> bool: return done.has(id)).size()
 
 
 static func is_perk(id: StringName) -> bool:

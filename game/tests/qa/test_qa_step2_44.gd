@@ -41,12 +41,11 @@ const RECUPERATOR := 0.45
 const SHOOTER_HITS := 0.7
 const SHOT_LEAST := 0.9
 ## §8яс.15: incoming damage in the own style not under -66 %; the matrix's three windows (in the game): «Демпфер»
-## x0.775², «Неваляшка» x0.8, «Защита» 3 x0.84; «Увёртка» x0.4; «Периметр» x0.6.
+## x0.775², «Неваляшка» x0.8, «Защита» 3 x0.84; «Периметр» x0.6.
 const MOST_CUT := 66
 const DAMPER := 0.775
 const TUMBLER := 0.8
 const GUARD := 0.84
-const DODGE := 0.4
 const COVER := 0.6
 
 
@@ -285,12 +284,11 @@ func _taken(source: Node3D) -> float:
 
 
 ## §8яс.15: each style's best window, the meta's «Защита» 3, the style's cards at their «Раз», the power 1.5 -
-## the heavyweight standing x0.40, the agile within «Увёртка»'s second after a dash x0.34, the shooter with the
-## nearest enemy past 4 m x0.50; none cut by more than 66 % (whole per cent).
+## the heavyweight standing x0.40, the shooter with the nearest enemy past 4 m x0.50; none cut by more than 66 %
+## (whole per cent). Task 67.2: «Уклон» cuts no damage any more (F's recharge instead) - no agile's row.
 func test_the_incoming_damage_in_each_style_not_under_minus_66() -> bool:
 	var rows: Array = [
 		[Styles.HEAVY, {&"damper": 2, &"tumbler": 1}, DAMPER * DAMPER * TUMBLER * GUARD, "the heavyweight standing"],
-		[Styles.AGILE, {&"dodge": 1}, DODGE * GUARD, "the agile after a dash"],
 		[Styles.SHOOTER, {&"cover": 1}, COVER * GUARD, "the shooter far off"],
 	]
 	for row: Array in rows:

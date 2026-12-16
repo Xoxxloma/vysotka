@@ -11,6 +11,9 @@
 ## not shots, not zones. «Заслон»: the first blow on the hero in each fighting room
 ## absorbed whole with the casing's 0.6 s. «Пятилетка»: each shot of an active
 ## module +10 % fists for 4 s, up to 3 times; a new shot renews all.
+## Task 67.3б (levels.csv): the numbers are level 1's - «Сопло» +20 %, «Чапаев» 20;
+## task 67.2 remade «Встречный» (a dash past an enemy in its windup stuns it 1 s) and
+## «Заслон» (armed by the wheel's click, with no wheel by a shot of F).
 ##
 ## The code (game-developer2's part C): Augments, knobs aug/<id>/...; Player
 ## has_screen(), is_dash_invulnerable(); Enemy stun, is_stunned(). Until the code
@@ -131,11 +134,11 @@ func _shoot() -> Dictionary:
 func test_the_knobs_of_the_passives() -> bool:
 	await _setup(8500, &"kinetic")
 	for row: Array in [[&"aug/kinetic/radius", 2.5], [&"aug/kinetic/damage", 10.0], [&"aug/kinetic/push", 10.0],
-			[&"aug/nozzle/sec", 2.0], [&"aug/nozzle/boost", 0.3], [&"aug/chapaev/min_speed", 6.0],
-			[&"aug/chapaev/damage", 25.0], [&"aug/chapaev/push", 8.0], [&"aug/chapaev/down", 1.0],
+			[&"aug/nozzle/sec", 2.0], [&"aug/nozzle/boost", 0.2], [&"aug/chapaev/min_speed", 6.0],
+			[&"aug/chapaev/damage", 20.0], [&"aug/chapaev/push", 8.0], [&"aug/chapaev/down", 1.0],
 			[&"aug/utilizer/heal", 5.0], [&"aug/neverov_break/blows", 3.0], [&"aug/neverov_break/scale", 2.0],
 			[&"aug/neverov_break/cooldown", 15.0],
-			[&"aug/counter/stun", 1.5], [&"aug/five_year/bonus", 0.1], [&"aug/five_year/sec", 4.0], [&"aug/five_year/max", 3.0]]:
+			[&"aug/counter/stun", 1.0], [&"aug/five_year/bonus", 0.1], [&"aug/five_year/sec", 4.0], [&"aug/five_year/max", 3.0]]:
 		check_near(Tuning.default_of(row[0]), float(row[1]), "§8b.11 %s is %s" % [row[0], row[1]])
 	await _done()
 	return true
@@ -177,9 +180,9 @@ func test_kinetic_a_wave_where_the_dash_starts() -> bool:
 	return true
 
 
-## «Сопло Кораблева»: after a dash 2 s of 9.1 m/s and a series 1.3 times faster; a
-## dash within renews the 2 s, not 1.69 times; then 7 again.
-func test_nozzle_2_s_of_plus_30_after_a_dash() -> bool:
+## «Сопло Кораблева» (level 1, 67.3б): after a dash 2 s of 8.4 m/s and a series 1.2
+## times faster; a dash within renews the 2 s, not 1.44 times; then 7 again.
+func test_nozzle_2_s_of_plus_20_after_a_dash() -> bool:
 	await _setup(8502, &"nozzle")
 	var inward := _inward()
 	check_near(await _speed(inward), SPEED, "control: 7 m/s before a dash", 0.1)
@@ -193,14 +196,14 @@ func test_nozzle_2_s_of_plus_30_after_a_dash() -> bool:
 	while clock.now < until and player.is_dashing():
 		await physics_frames(1)
 	await game_seconds(0.09)
-	check_near(await _speed(-inward), SPEED * 1.3, "§8b.11 «Сопло»: right after a dash 9.1 m/s", 0.15)
-	check_near(Tuning.f(&"fists/interval", INTERVAL), INTERVAL / 1.3, "§8b.11 «Сопло»: the series 1.3 times faster (fists/interval)", 0.001)
+	check_near(await _speed(-inward), SPEED * 1.2, "67.3б «Сопло» level 1: right after a dash 8.4 m/s", 0.15)
+	check_near(Tuning.f(&"fists/interval", INTERVAL), INTERVAL / 1.2, "67.3б «Сопло»: the series 1.2 times faster (fists/interval)", 0.001)
 	await game_seconds(first + 1.0 - clock.now)
 	aim(-inward)
 	await tap(&"dash")
 	var second := clock.now
 	await game_seconds(first + 2.4 - clock.now)
-	check_near(await _speed(inward), SPEED * 1.3, "§8b.11 «Сопло»: 2.4 s after the first, 1.4 after the second - still 9.1, not 11.8", 0.15)
+	check_near(await _speed(inward), SPEED * 1.2, "§8b.11 «Сопло»: 2.4 s after the first, 1.4 after the second - still 8.4, not 10.1", 0.15)
 	await game_seconds(second + 2.3 - clock.now)
 	check_near(await _speed(-inward), SPEED, "§8b.11 «Сопло»: 2.3 s after the last dash - 7 again", 0.1)
 	check_near(Tuning.f(&"fists/interval", INTERVAL), INTERVAL, "§8b.11 «Сопло»: and the series as before", 0.001)
@@ -208,7 +211,7 @@ func test_nozzle_2_s_of_plus_30_after_a_dash() -> bool:
 	return true
 
 
-## «Чапаев»: the finisher (12 m/s) sends a creep into another - 25, 8 m/s, down 1 s,
+## «Чапаев»: the finisher (12 m/s) sends a creep into another - 20 (level 1), 8 m/s, down 1 s,
 ## once; the two first punches (3 m/s) do not; a brute takes the 25 but stays up.
 func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 	for row: Array in [[&"creep", true], [&"brute", false]]:
@@ -239,7 +242,7 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 		var got := hits_on(struck, finisher_at).filter(func(h: Dictionary) -> bool: return h["tag"] == &"chapaev")
 		check_eq(got.size(), 1, "§8b.11 «Чапаев» (%s): the finisher's flight hits it once" % row[0])
 		if got.size() >= 1:
-			check_near(float(got[0]["amount"]), 25.0, "§8b.11 «Чапаев» (%s): 25" % row[0])
+			check_near(float(got[0]["amount"]), 20.0, "67.3б «Чапаев» level 1 (%s): 20" % row[0])
 			check_near(float(got[0]["knockback"]), 8.0, "§8b.11 «Чапаев» (%s): a push of 8 m/s" % row[0])
 		if row[1]:
 			check(down, "§8b.11 «Чапаев»: the creep is knocked down")
@@ -339,88 +342,65 @@ func test_neverov_break_three_double_swings_after_an_overclocked_shot() -> bool:
 	return true
 
 
-## «Встречный»: a blow from 1.5 m in the dash's i-frames stuns the creep 1.5 s, the
-## brute too; from 5 m, a rivet or fire - nobody stunned.
-func test_counter_stuns_whom_the_dash_slipped() -> bool:
+## «Встречный» (task 67.2): a dash past a creep in its windup (its red mark), within
+## 1 m of its body, stuns it 1 s (level 1); one not winding up, or 5 m off - nobody.
+## The creep hunts the hero and winds up on its own (the game's way); the dash goes the
+## moment its mark is on the floor.
+func test_counter_stuns_whom_the_dash_passed_in_its_windup() -> bool:
 	await _setup(8506, &"counter")
 	var ahead := _inward()
 	var side := ahead.cross(Vector3.UP)
-	for row: Array in [[&"creep", 1.5, &"", true], [&"brute", 1.8, &"", true], [&"creep", 5.0, &"", false],
-			[&"creep", 1.5, &"rivet", false], [&"creep", 1.5, &"fire", false]]:
+	for row: Array in [[0.9, true, true], [0.9, false, false], [5.0, true, false]]:
 		await game_seconds(0.8)
 		var start := player.global_position
-		var enemy := await _enemy(row[0], start + side * float(row[1]))
+		var enemy := spawn(&"creep", start + ahead * 1.2 + side * float(row[0]), row[1])
 		aim(ahead)
-		await tap(&"dash")
-		var slipped := player.is_dash_invulnerable()
-		var hp := player.health.hp
-		var away := player.global_position - enemy.global_position
-		player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_MELEE, enemy, away.normalized(), 0.0, row[2]))
-		await physics_frames(1)
-		var label := "%s %.1f m off%s" % [row[0], float(row[1]), " (%s)" % row[2] if row[2] != &"" else ""]
-		check(slipped, "control (%s): the blow came in the dash's i-frames" % label)
-		check_near(player.health.hp, hp, "control (%s): it did not land" % label)
-		if row[3]:
-			check(enemy.is_stunned(), "§8b.11 «Встречный»: %s - stunned" % label)
-			await game_seconds(1.35)
-			check(enemy.is_stunned(), "§8b.11 «Встречный»: %s - still stunned at 1.35 s" % label)
-			await game_seconds(0.3)
-			check(not enemy.is_stunned(), "§8b.11 «Встречный»: %s - up at 1.65 s (1.5 s)" % label)
+		var until := clock.now + 3.0
+		while row[1] and float(row[0]) < 2.0 and not Augments.winding(enemy) and clock.now < until:
+			await physics_frames(1)
+		if row[1] and float(row[0]) < 2.0:
+			check(Augments.winding(enemy), "control: it winds up at the hero (its red mark)")
 		else:
-			check(not enemy.is_stunned(), "§8b.11 «Встречный»: %s - not stunned" % label)
+			await game_seconds(0.3)
+		await tap(&"dash")
+		await physics_frames(6)
+		var label := "%.1f m off, %s" % [float(row[0]), "hunting" if row[1] else "standing"]
+		if row[2]:
+			check(enemy.is_stunned(), "67.2 «Встречный»: %s - stunned" % label)
+			await game_seconds(0.8)
+			check(enemy.is_stunned(), "67.2 «Встречный»: %s - still stunned at ~0.9 s" % label)
+			await game_seconds(0.4)
+			check(not enemy.is_stunned(), "67.2 «Встречный»: %s - up after 1 s (level 1)" % label)
+		else:
+			check(not enemy.is_stunned(), "67.2 «Встречный»: %s - not stunned" % label)
 		kill(enemy)
 		place_player(start)
 	await _done()
 	return true
 
 
-## «Заслон»: in the next fighting room the first blow is taken whole, then 0.6 s
-## of i-frames; the next blow lands. (Installed in a cleared room, it arms with the
-## next room - E works only in a cleared one, rules 8a.11.)
-func test_screen_takes_the_first_blow_of_each_fighting_room() -> bool:
-	await _setup(8507, &"screen", {&"player/max_hp": 1000.0}, false)
-	await clear_room(120.0)
-	var rooms := 0
-	for attempt in 2:
-		var door := _a_door()
-		if door == &"" or not await walk_through(door):
-			failures.append("control: no way to the next room")
-			break
-		await physics_frames(3)
-		var type: StringName = director.call(&"room_type")
-		if type == &"rest" or type == &"boss":
-			continue
-		rooms += 1
-		check(player.has_screen(), "§8b.11 «Заслон»: armed in fighting room %s" % room_label())
-		var creep := spawn(&"creep", player.global_position + _inward() * 1.5)
-		var hp := player.health.hp
-		var blow := func() -> void:
-			player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_MELEE, creep, _inward()))
-		blow.call()
-		await physics_frames(1)
-		check_near(player.health.hp, hp, "§8b.11 «Заслон» %s: the first blow is taken whole" % room_label())
-		check(not player.has_screen(), "§8b.11 «Заслон» %s: and is spent" % room_label())
-		await game_seconds(0.4)
-		blow.call()
-		await physics_frames(1)
-		check_near(player.health.hp, hp, "§8b.11 «Заслон» %s: 0.4 s later still the casing's i-frames (0.6 s)" % room_label())
-		await game_seconds(0.4)
-		blow.call()
-		await physics_frames(1)
-		check_near(player.health.hp, hp - 8.0, "§8b.11 «Заслон» %s: 0.8 s later a blow lands" % room_label())
-		kill(creep)
-		await clear_room(120.0)
-	check(rooms >= 1, "control: a fighting room after the first")
+## «Заслон» (task 67.2): no wheel - a shot of F arms it (not a door any more); the
+## blow then taken whole, 0.6 s of i-frames; the next blow lands, nothing armed again.
+func test_screen_armed_by_a_shot_of_f() -> bool:
+	await _setup(8507, &"screen", {&"player/max_hp": 1000.0, &"drum/wheel": 0.0})
+	check(not player.has_screen(), "67.2 «Заслон»: nothing armed before a shot")
+	await _shoot()
+	check(player.has_screen(), "67.2 «Заслон»: a shot of F arms it")
+	var creep := spawn(&"creep", player.global_position + _inward() * 1.5)
+	var hp := player.health.hp
+	var blow := func() -> void:
+		player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_MELEE, creep, _inward()))
+	blow.call()
+	await physics_frames(1)
+	check_near(player.health.hp, hp, "67.2 «Заслон»: the blow after the shot taken whole")
+	check(not player.has_screen(), "67.2 «Заслон»: level 1 - one blow, spent")
+	await game_seconds(0.8)
+	blow.call()
+	await physics_frames(1)
+	check_near(player.health.hp, hp - 8.0, "67.2 «Заслон»: 0.8 s later a blow lands")
+	kill(creep)
 	await _done()
 	return true
-
-
-func _a_door() -> StringName:
-	var names := (Door as Script).get_script_constant_map()
-	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
-		if names.has(key) and door_of(names[key]) != null:
-			return names[key]
-	return &""
 
 
 ## «Пятилетка»: each wave +10 % for 4 s - 11, 12, 13, then 13 (three at most); a

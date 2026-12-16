@@ -17,15 +17,29 @@ const ACTION_LIMIT := &"limit"
 const RIM_GAP := 0.9
 ## Rules §8яс.24 (task 63.2б): «средняя прокачка» of a run of one style (no class_name).
 const META_PRESETS := preload("res://run/meta_presets.gd")
+## Task 67.2: «Перемена» - a rest's action N times a run (its count, the level after).
+const REST_SWAPS := preload("res://run/rest_swaps.gd")
+const WHERE_REST := "rest"
+const WHERE_MOONSHINER := "moonshiner"
 
 var d: RunDirector
 ## The module's pickup, by path (RunDirector.PICKUP_PATH: a preload closed a load cycle).
 var _pickup_scene: PackedScene = load(RunDirector.PICKUP_PATH) as PackedScene
+## Task 67.2: the moonshiner's swap open in this room of this tier ("" none); the
+## level the card a swap draws comes at (0: no swap's choice open) and its cards.
+var _moonshine_room := ""
+var _swap_level := 0
+var _swap_offer: Array[StringName] = []
+## The run's swaps in all, counted once a run (the notebook's file not read each frame
+## the rest's hint asks): the run's instance id it is for.
+var _swaps_run := 0
+var _swaps_all := 0
 
 
 func _init(director: RunDirector) -> void:
 	d = director
 	name = "PurchasesPart"
+	d.upgrade_taken.connect(_on_upgrade_taken)
 
 
 ## The screen before the climb (again, after a purchase that left one, §8в.16в).
@@ -136,48 +150,75 @@ func reroll_upgrades() -> bool:
 	return true
 
 
-## «Перемена» (§8л.13): in a rest room, with the perk taken, once a rest - an
-## upgrade the run has taken can be given up for a choice of three.
+## «Перемена» (§8л.13; task 67.2: no card - a rest's action): in a rest room, a swap
+## of the run's left (swaps_left), or by the moonshiner his own once (open_moonshine_swap)
+## - an upgrade the run has taken can be given up for a choice of three.
 func swap_open() -> bool:
-	if d.run == null or d.run.tier == null or d.state != RunDirector.State.CLEARED or d._swap_used:
+	if d.run == null or d.run.tier == null or d.state != RunDirector.State.CLEARED or swap_choices().is_empty():
 		return false
-	if not d.is_rest_room():
-		return false
-	return int(d.run.upgrades.get(TeacherTasks.PEREMENA, 0)) > 0 and not swap_choices().is_empty()
+	return _moonshine_open() or (d.is_rest_room() and swaps_left() > 0)
 
 
-## What «Перемена» may give up: the upgrades taken, but itself.
+## Task 67.2: the rest's swaps the run has left (REST_SWAPS.per_run less those spent).
+func swaps_left() -> int:
+	if d.run == null:
+		return 0
+	if _swaps_run != d.run.get_instance_id():
+		_swaps_run = d.run.get_instance_id()
+		_swaps_all = REST_SWAPS.per_run(d.run.upgrades)
+	return maxi(_swaps_all - d._swaps_used, 0)
+
+
+## Task 67.2 (65.13): the moonshiner, the hero's health full, swaps one instead of his
+## drink - open in this room till it is spent or left (swap_offered: its list).
+func open_moonshine_swap() -> void:
+	_moonshine_room = _room_mark()
+	d.swap_offered.emit()
+
+
+func _moonshine_open() -> bool:
+	return _moonshine_room != "" and _moonshine_room == _room_mark()
+
+
+func _room_mark() -> String:
+	return "%d:%d" % [d.run.level, d.run.room] if d.run != null else ""
+
+
+## What «Перемена» may give up: the upgrades taken (not the old perk itself).
 func swap_choices() -> Array[StringName]:
 	var out: Array[StringName] = []
 	if d.run == null:
 		return out
 	for id: StringName in d.run.upgrades:
-		if int(d.run.upgrades[id]) > 0 and id != TeacherTasks.PEREMENA:
+		if int(d.run.upgrades[id]) > 0 and id != REST_SWAPS.OLD_PERK:
 			out.append(id)
 	return out
 
 
-## Gives up one of `id` (swap_open, swap_choices) and opens the choice of three
-## in its place (upgrade_offered; take_upgrade answers it), the one given up not
-## on it. False - nothing changes - when it cannot be done now.
+## Gives up `id` whole (swap_open, swap_choices; task 67.2: all its level) and opens
+## the choice of three in its place (upgrade_offered; take_upgrade answers it), the
+## one given up not on it; the card taken comes a level under it (REST_SWAPS.level_after).
+## The moonshiner's open - his spent, else one of the run's. False - nothing changes -
+## when it cannot be done now.
 func swap_upgrade(id: StringName) -> bool:
 	if not swap_open() or not swap_choices().has(id):
 		return false
-	var times := int(d.run.upgrades.get(id, 0)) - 1
-	if times > 0:
-		d.run.upgrades[id] = times
-	else:
-		d.run.upgrades.erase(id)
-	var levels: Array = d.run.rarities.get(id, [])
-	if not levels.is_empty():
-		levels.pop_back()
+	var given_level := int(d.run.upgrades.get(id, 0))
+	d.run.upgrades.erase(id)
+	d.run.rarities.erase(id)
 	Upgrades.apply(d.run.upgrades, d.run.rarities)
-	d._swap_used = true
+	var where := WHERE_MOONSHINER if _moonshine_open() else WHERE_REST
+	if where == WHERE_MOONSHINER:
+		_moonshine_room = ""
+	else:
+		d._swaps_used += 1
 	var given: Array[StringName] = [id]
 	var ids := Styles.draw_upgrades(d.run, d.run.rng(STREAM_SWAP + d.run.room), d._run_perks, given)
-	d.upgrade_swapped.emit(id)
+	d.upgrade_swapped.emit(id, {"where": where, "level": given_level, "left": swaps_left()})
 	if ids.is_empty():
 		return true
+	_swap_level = REST_SWAPS.level_after(given_level)
+	_swap_offer = ids.duplicate()
 	d._choosing = null
 	d._upgrade_offer = ids
 	d._rewards_part.roll_rarity(ids)
@@ -185,6 +226,21 @@ func swap_upgrade(id: StringName) -> bool:
 	d.get_tree().paused = true
 	d.upgrade_offered.emit(ids.duplicate())
 	return true
+
+
+## Task 67.2: the card a swap's choice gave - up to the swap's level (its copies till
+## 67.3а's levels, no more than the card has).
+func _on_upgrade_taken(id: StringName, offered: Array[StringName]) -> void:
+	if _swap_level <= 0 or offered != _swap_offer:
+		_swap_level = 0
+		return
+	var want := mini(_swap_level, Upgrades.times_of(id))
+	_swap_level = 0
+	_swap_offer.clear()
+	while int(d.run.upgrades.get(id, 0)) < want:
+		d.run.upgrades[id] = int(d.run.upgrades.get(id, 0)) + 1
+		d._rewards_part.add_rarity(id, Upgrades.RARITY.COMMON)
+	Upgrades.apply(d.run.upgrades, d.run.rarities)
 
 
 ## «Модернизация» (§8яу.28): the taken cards it may raise now - one of a rarity with

@@ -42,7 +42,8 @@ const PAGE_1 := [
 const PAGE_2 := [
 	[&"drill_hazards", "упражнение", "Отбрось трёх врагов в опасность за одну комнату", &"shpargalka"],
 	[&"drill_vent", "упражнение", "Пройди вентиляцию без урона", &"dezhurny"],
-	[&"test_boss70", "контрольная", "Зачисти три комнаты подряд на психозе 60+", &"peremena"],
+	# Task 67.2: no perk - «Перемена» is a rest's action; the test gives +1 swap (TeacherTasks.swap_bonus).
+	[&"test_boss70", "контрольная", "Зачисти три комнаты подряд на психозе 60+", &""],
 ]
 const ACTIVE_MOST := 3
 const SHOWN_SEC := 2.0

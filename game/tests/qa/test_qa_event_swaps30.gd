@@ -236,7 +236,15 @@ func test_the_elite_s_container_over_a_full_drum_leaves_the_game_running() -> bo
 	if not overlay.cards.is_open():
 		await _end_elite()
 		return true
-	await press_key(KEY_1)
+	# Task 67.3б: a card of a held one is its next level (no circle) - the first new one.
+	var keys: Array[Key] = [KEY_1, KEY_2, KEY_3]
+	var pick := 0
+	var shown: Array = overlay.cards.cards()
+	for index in shown.size():
+		if not drum.drum.module_ids().has(StringName(shown[index].get("id", &""))):
+			pick = index
+			break
+	await press_key(keys[pick])
 	await frames(2)
 	check(overlay.chambers.is_open(), "control: the circle up")
 	var ringed: Array[int] = overlay.chambers.allowed() if overlay.chambers.is_open() else ([] as Array[int])

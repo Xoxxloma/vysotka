@@ -3,10 +3,11 @@
 ## A chamber of the drum of the rewards (Step 3), as test_qa_passives sets its passives: a creep's blows on the
 ## hero from close - each answered with 20 % of it (the answer's hit tagged thorns on the creep); a shooter's
 ## rivets from afar - none; a welder's beam from 1.5 m - none (a beam, close or not); without «Колючка» none.
-## Read by its hit's tag only. PENDING till the game has thorns/share.
+## Read by its hit's tag only. PENDING till the game has thorns/share. Task 67.2/67.3б (levels.csv): level 1's
+## share 30 % (was 20 %), its striker thrown off 8 m/s too (test_dead_cards67).
 extends "res://tests/qa/qa_base.gd"
 
-const SHARE := 0.2
+const SHARE := 0.3
 const CALM := {
 	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0, &"player/max_hp": 100000.0,
 	&"brute/damage": 0.0, &"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
@@ -25,7 +26,7 @@ func test_a_blow_from_close_takes_a_fifth_back() -> bool:
 		if not await _setup(34301, armed):
 			return true
 		if armed:
-			check_near(Tuning.default_of(&"thorns/share"), SHARE, "§8яо.3 thorns/share 0.2 in the game", 0.001)
+			check_near(Tuning.default_of(&"thorns/share"), SHARE, "67.3б thorns/share 0.3 (level 1) in the game", 0.001)
 		var creep := await _enemy(&"creep", player.global_position + _inward() * 1.2, true)
 		var hits_from := player_hits.size()
 		var back_from := enemy_hits.size()

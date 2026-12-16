@@ -3,8 +3,12 @@
 ## tables agile.gd and crossings.gd lay them; 0 or 1 - off):
 ## - «Выпад» style/lunge: lunge_due() - the first blow after a dash (its start), once
 ##   in style/lunge_every 2 s at the soonest; Crit asks it, a blow's targets one blow;
-## - «Увёртка» style/dodge (the factor, 1 off): style/dodge_sec 1 after a dash's end
-##   player/damage_taken_scale × it (a modifier of its own while it lasts);
+## - «Уклон» style/dodge (task 67.2, remade - nobody took the old 1 s of −60 %; the
+##   card's level, 0 off): a dash begun with an enemy in its windup (Augments.winding)
+##   within style/dodge_near 3 m of the hero cuts F's recharge style/dodge_drum_l1..l3
+##   s (DrumController.cut_cooldown), once in style/dodge_every 2 s at the soonest; at
+##   level 3 that enemy, who swung at nothing, stunned style/dodge_stun_l3 s - the
+##   agile's own way into the drum;
 ## - «Искра» style/spark (seconds): a crit that landed cuts the drum's recharge that
 ##   much (DrumController.cut_cooldown, as «Рекуператор»);
 ## - «Картечь» style/buckshot: a shot with an enemy within style/buckshot_near 2 m of
@@ -21,9 +25,14 @@ extends Node3D
 const TUNING: Dictionary[StringName, float] = {
 	&"style/lunge": 0.0,
 	&"style/lunge_every": 2.0,
-	&"style/dodge": 1.0,
-	## The lead after the critic's count with the boss's scrap: 1 s (was 0.8).
-	&"style/dodge_sec": 1.0,
+	## «Уклон»: the card's level (agile.gd lays it), 0 - off.
+	&"style/dodge": 0.0,
+	&"style/dodge_near": 3.0,
+	&"style/dodge_every": 2.0,
+	&"style/dodge_drum_l1": 0.5,
+	&"style/dodge_drum_l2": 1.0,
+	&"style/dodge_drum_l3": 1.5,
+	&"style/dodge_stun_l3": 0.5,
 	&"style/spark": 0.0,
 	&"style/buckshot": 0.0,
 	&"style/buckshot_near": 2.0,
@@ -35,7 +44,6 @@ const TUNING: Dictionary[StringName, float] = {
 }
 const SOURCE := &"style_effects"
 const BUCKSHOT_TAG := &"buckshot"
-const DAMAGE_TAKEN := &"player/damage_taken_scale"
 
 var _player: Node3D
 var _effects: ModuleEffects
@@ -47,7 +55,8 @@ var _lunge_ready: float = -INF
 ## The blow «Выпад» was asked for last (its physics frame) and its answer.
 var _lunge_frame: int = -1
 var _lunge_now: bool = false
-var _dodge_until: float = -INF
+## «Уклон»: the clock it may cut F's recharge again from.
+var _dodge_ready: float = -INF
 var _breach_until: float = -INF
 
 
@@ -70,7 +79,6 @@ func _ready() -> void:
 		Crit.tuned(key)
 	Crit.effects = self
 	Events.player_dashed.connect(_on_dashed)
-	Events.player_dash_ended.connect(_on_dash_ended)
 	Events.player_crit.connect(_on_crit)
 	Events.drum_fired.connect(_on_drum_fired)
 
@@ -83,9 +91,6 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
-	if _dodge_until > -INF and _clock > _dodge_until:
-		_dodge_until = -INF
-		Tuning.remove_modifiers(SOURCE)
 
 
 ## «Выпад»: this blow (a physics frame's) the first after a dash and its time come;
@@ -107,22 +112,35 @@ func breach_open() -> bool:
 	return tuned(&"style/breach") > 0.5 and _clock <= _breach_until
 
 
-## «Увёртка» on now (for tests).
-func dodging() -> bool:
-	return _dodge_until > -INF
-
-
 func _on_dashed() -> void:
 	_dashed = true
+	_dodge()
 
 
-func _on_dash_ended() -> void:
-	var factor := tuned(&"style/dodge")
-	if factor >= 1.0:
-		return
-	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, DAMAGE_TAKEN, Tuning.Op.MUL, maxf(factor, 0.0))
-	_dodge_until = _clock + tuned(&"style/dodge_sec")
+## «Уклон» (task 67.2): the dash took him from under a windup - F's recharge cut.
+## The seconds it cut (0: none).
+func _dodge() -> float:
+	var level := clampi(roundi(tuned(&"style/dodge")), 0, 3)
+	if level <= 0 or _clock < _dodge_ready or not is_instance_valid(_player) or not is_inside_tree():
+		return 0.0
+	var swinging: Enemy = null
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy == null or enemy.health == null or enemy.health.is_dead() or not Augments.winding(enemy):
+			continue
+		var gap := Vector2(enemy.global_position.x - _player.global_position.x, enemy.global_position.z - _player.global_position.z).length()
+		if gap <= tuned(&"style/dodge_near") + enemy.body_radius:
+			swinging = enemy
+			break
+	if swinging == null:
+		return 0.0
+	_dodge_ready = _clock + tuned(&"style/dodge_every")
+	if level >= 3 and not HouseGuard.against(swinging, &"stun"):
+		swinging.stun(tuned(&"style/dodge_stun_l3"))
+	var seconds := tuned(StringName("style/dodge_drum_l%d" % level))
+	if not is_instance_valid(_drum) or not _drum.has_method(&"cut_cooldown"):
+		return 0.0
+	return float(_drum.call(&"cut_cooldown", seconds, TierRewards.drum_floor()))
 
 
 func _on_crit(_enemy: Node3D, _hit: HitInfo) -> void:

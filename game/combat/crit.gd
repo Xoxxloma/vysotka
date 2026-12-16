@@ -28,6 +28,8 @@ const NUMBER_GROUP := &"crit_numbers"
 
 ## Its chance's draw (not the run's: a crit is no part of the run's chance).
 static var rng := RandomNumberGenerator.new()
+## Task 67.2 («Встречный» level 2): an enemy with this mark - the hero's next blow on it a crit.
+const DUE := &"crit_due"
 ## The agile's and the crossings' effects of the run now (StyleEffects sets itself).
 static var effects: Node
 static var _heard: bool = false
@@ -48,6 +50,9 @@ static func apply(hit: HitInfo, hurtbox: Hurtbox) -> void:
 	var sure := style != null and bool(style.call(&"lunge_due"))
 	var target := hurtbox.get_parent() as Enemy if hurtbox != null else null
 	if tuned(&"crit/stunned") > 0.5 and target != null and target.is_stunned():
+		sure = true
+	if target != null and target.has_meta(DUE):  # Task 67.2: «Встречный» level 2, once.
+		target.remove_meta(DUE)
 		sure = true
 	if not sure and rng.randf() >= clampf(tuned(&"crit/chance"), 0.0, 1.0):
 		return

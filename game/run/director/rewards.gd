@@ -22,6 +22,9 @@ const CAPTION_AUGMENT_SCRAP := &"RUN_CAPTION_AUGMENT_SCRAP"
 const CAPTION_RUNG := &"RUN_CAPTION_RUNG"
 ## Rules §8щ: a trophy put in; the door out with the trophy still lying (once).
 const CAPTION_TROPHY := &"RUN_CAPTION_TROPHY"
+## Task 67.3б: «АУГМЕНТАЦИЯ: «%s» — ур. %d» (a held one raised).
+const CAPTION_AUGMENT_LEVEL := &"RUN_CAPTION_AUGMENT_LEVEL"
+const LEVELS := preload("res://drum/module_levels.gd")
 const CAPTION_OVERCLOCKED := &"RUN_CAPTION_OVERCLOCKED"
 ## Rules §8яу.2-5 (task 50): the overclock's chance of a card.
 const OVERCLOCK := preload("res://drum/overclock.gd")
@@ -506,6 +509,8 @@ func augment_chambers(id: StringName) -> Array[int]:
 func take_augment(id: StringName, chamber: int) -> bool:
 	if d.state == RunDirector.State.CHOOSE and d._augment_offer.has(id) and ModuleDb.is_trophy(id):
 		return _take_trophy(id)
+	if d.state == RunDirector.State.CHOOSE and d._augment_offer.has(id) and is_raise(id):
+		return _raise_augment(id)
 	if d.state != RunDirector.State.CHOOSE or not d._augment_offer.has(id) or not augment_chambers(id).has(chamber):
 		return false
 	var offered := d._augment_offer.duplicate()
@@ -534,6 +539,27 @@ func _take_trophy(id: StringName) -> bool:
 		return false
 	var def := ModuleDb.get_def(id)
 	Events.caption_requested.emit(Strings.of(CAPTION_TROPHY) % (def.title if def != null else String(id)), RunDirector.CAPTION_KIND)
+	_end_augment_choice()
+	d.augment_taken.emit(id, offered, -1, ModuleDb.NONE)
+	return true
+
+
+## Task 67.3б: `id` of the choice open now is a held augment's next level («ур. N+1»).
+func is_raise(id: StringName) -> bool:
+	return d._drum != null and LEVELS.is_raise(d._drum.drum, d._augment_swap, id)
+
+
+## Task 67.3б: a held augment one level up (Drum.raise_level, its ceiling
+## ModuleLevels.cap) - no chamber chosen, nothing replaced, no style's card (a level
+## is no new card). augment_taken with no chamber (-1). False, nothing changed, when
+## it may not go up.
+func _raise_augment(id: StringName) -> bool:
+	var offered := d._augment_offer.duplicate()
+	if not d._drum.drum.raise_level(id, LEVELS.cap(id)):
+		return false
+	var def := ModuleDb.get_def(id)
+	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_LEVEL) % [def.title if def != null else String(id), d._drum.drum.level_of(id)], RunDirector.CAPTION_KIND)
+	Events.drum_changed.emit()
 	_end_augment_choice()
 	d.augment_taken.emit(id, offered, -1, ModuleDb.NONE)
 	return true

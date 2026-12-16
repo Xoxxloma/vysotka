@@ -187,7 +187,7 @@ func test_an_overclocked_chain() -> bool:
 
 
 ## §8яу.3: a chamber with no damage - «Панцирь» 3 -> 5 charges, «Манекен» 4 -> 6 s,
-## «Четвёртое измерение» 3 -> 4.5 s; the knobs as they were after.
+## «Четвёртое измерение» 2 -> 3 s (task 67.3б: its level 1 2 s); the knobs as they were after.
 func test_overclocked_chambers_with_no_damage() -> bool:
 	_stage()
 	_cast(&"casing", true)
@@ -201,8 +201,8 @@ func test_overclocked_chambers_with_no_damage() -> bool:
 		check_near(float(decoys.back().get(&"_left")), 6.0, "§8яу.3 «Манекен» 4 ×1.5: 6 s", 0.05)
 	check_near(Tuning.f(&"decoy/sec", 4.0), 4.0, "the knob as it was after", 0.0001)
 	_cast(&"slowtime", true)
-	check_near(WorldTime.left(), 4.5, "§8яу.3 «Четвёртое измерение» 3 ×1.5: 4.5 s", 0.05)
-	check_near(Tuning.f(&"slowtime/sec", 3.0), 3.0, "the knob as it was after", 0.0001)
+	check_near(WorldTime.left(), 3.0, "§8яу.3 «Четвёртое измерение» 2 (level 1) ×1.5: 3 s", 0.05)
+	check_near(Tuning.f(&"slowtime/sec", 2.0), 2.0, "the knob as it was after", 0.0001)
 	WorldTime.end()
 	return true
 
@@ -224,7 +224,7 @@ func test_an_overclocked_stun() -> bool:
 
 ## §8яу.4а (task 64.5, the author; was §8яу.3's ×1.5): a passive one is never
 ## overclocked - asked to, it stays plain and its numbers its own: «Пятилетка» +10 %
-## a shot, «Кинетик» 10, «Заслон» one blow a room.
+## a shot, «Кинетик» 10, «Заслон» one blow a shot of F (task 67.2, no wheel).
 func test_passives_stay_plain() -> bool:
 	_stage([&"five_year", &"kinetic", &"screen"])
 	var scale := Tuning.f(Augments.FISTS_DAMAGE, 1.0)
@@ -236,14 +236,14 @@ func test_passives_stay_plain() -> bool:
 	await physics_frames(2)
 	Events.player_dashed.emit()
 	check_near(near.health.max_hp - near.health.hp, 10.0, "«Кинетик» 10", 0.01)
-	Events.door_taken.emit(&"next")
+	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "via": DrumController.VIA_F})
 	var health := _player.get_node(^"Health") as Health
 	var hp := health.hp
 	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))
 	await physics_frames(2)
-	check_near(health.hp, hp, "«Заслон» takes the room's first blow")
+	check_near(health.hp, hp, "«Заслон» takes the blow after F's shot")
 	await seconds(0.7)
-	check(not _player.has_screen(), "one a room, not armed again")
+	check(not _player.has_screen(), "one a shot (level 1), not armed again")
 	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))
 	check(health.hp < hp, "the second blow lands")
 	return true

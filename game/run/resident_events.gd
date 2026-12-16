@@ -94,6 +94,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"tier/event_rooms": 1.0,
 	&"event/moonshine/heal": 40.0,
 	&"event/moonshine/psychosis": 15.0,
+	## Task 67.2 (65.13, the author: «предлагает восстановить 40 хп - бесполезная фигня»):
+	## the hero's health this share of its most or more - he swaps an upgrade instead.
+	&"event/moonshine/swap_from": 0.9,
 	&"event/queue/price": 40.0,
 	&"event/snitch/price": 20.0,
 	&"event/snitch/reward": 30.0,

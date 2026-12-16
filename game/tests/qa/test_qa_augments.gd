@@ -240,7 +240,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 			# (ModuleDef.text), not the catalog's line (rules 8b, the preamble; 8b.21).
 			check(plain(line) != plain(String(catalog[title])), "ДЕФЕКТ Q-22 «%s»: the card's line is still the module's description: «%s» (the catalog: «%s»)" % [title, line, catalog[title]])
 			check_eq(line, ModuleDb.get_def(id).text, "ДЕФЕКТ Q-22 «%s»: the line is ModuleDef.text" % title)
-		if not is_passive and active_index < 0:
+		if not is_passive and active_index < 0 and not drum.drum.module_ids().has(id):  # 67.3б: a held one's - its level, no circle
 			active_index = index
 	var spaced := text.replace("\u00a0", " ")
 	check(spaced.contains(NOTE_ACTIVE) and spaced.contains(NOTE_PASSIVE), "§8b.21 the notes «%s» and «%s» on the cards" % [NOTE_ACTIVE, NOTE_PASSIVE])

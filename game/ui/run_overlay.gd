@@ -287,6 +287,7 @@ func bind(director: RunDirector) -> void:
 		add_child(note_reader)
 	director.note_picked.connect(note_reader.open)
 	# §8яу.28: «Модернизация» - a taken card a rarity up on «Перемена»'s list (after the choice shuts).
+	director.swap_offered.connect(func() -> void: open_swap.call_deferred())  # Task 67.2: the moonshiner's swap
 	director.refine_due.connect(func() -> void: swap_screen.call_deferred(&"open_refine", director.refine_choices()))
 	swap_screen.refined.connect(func(id: StringName) -> void: director.refine_upgrade(id))
 	var player := get_tree().get_first_node_in_group(&"player")
@@ -604,8 +605,8 @@ func _on_card_chosen(_index: int, id: StringName) -> void:
 		return
 	if _director.offered_upgrades().has(id):
 		_director.take_upgrade(id)
-	elif _director.offered_augments().has(id) and ModuleDb.is_trophy(id):
-		if not _director.take_augment(id, -1):
+	elif _director.offered_augments().has(id) and (ModuleDb.is_trophy(id) or preload("res://drum/module_levels.gd").is_raise(_drum_controller.drum, _director.is_augment_exchange(), id)):
+		if not _director.take_augment(id, -1):  # Task 67.3б: a held one's next level takes no chamber either.
 			_on_augment_offered(_director.offered_augments())
 	elif _director.offered_augments().has(id):
 		_open_chambers(id, true)
@@ -627,6 +628,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 			"guard": install_screen.guard_line(id) if install_screen != null else "",
 			"overclocked": hot.has(id),
 		}
+		preload("res://drum/module_levels.gd").card_level(card, _drum_controller.drum if is_instance_valid(_drum_controller) else null, id)  # Task 67.3б
 		# Rules §8щ.4: a boss's trophy - its gear in cold white, «трофей · …».
 		if ModuleDb.is_trophy(id):
 			trophies = true

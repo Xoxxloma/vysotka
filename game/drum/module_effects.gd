@@ -163,6 +163,7 @@ const THROWS := preload("res://drum/module_throws.gd")
 const FLIGHTS := preload("res://drum/module_flights.gd")
 ## Task 46 T4: the fire's zones and the afterburn (drum/module_fire.gd).
 const FIRE := preload("res://drum/module_fire.gd")
+const LEVELS := preload("res://drum/module_levels.gd")  # Task 67.3б: the modules' levels
 const ARC_PEAK := 1.6
 ## The colour of the presets' throws and their marker: the amber of the
 ## technics (§8яб.8: not the hero's teal, not the allies' gold).
@@ -349,7 +350,8 @@ func setup(controller: DrumController, player: Node3D) -> void:
 ## ×overclock/damage, its metres ×overclock/area, its time ×overclock/duration.
 func cast(id: StringName) -> void:
 	_cast_overclocked = is_instance_valid(_controller) and _controller.casting_overclocked and not ModuleDb.always_overclocked(id)
-	_cast_scale = next_scale * (OVERCLOCK.scale(&"overclock/damage", id) if _cast_overclocked else 1.0)
+	# Task 67.3б: ×its level's (module_levels.gd); all its factors with «Накал» no more than module/damage_max.
+	_cast_scale = LEVELS.capped(next_scale * (OVERCLOCK.scale(&"overclock/damage", id) if _cast_overclocked else 1.0) * LEVELS.damage(_controller.drum if is_instance_valid(_controller) else null, id), id)
 	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if _cast_overclocked else 1.0
 	_shot_scale = _cast_scale
 	next_scale = 1.0

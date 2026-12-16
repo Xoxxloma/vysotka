@@ -102,8 +102,10 @@ signal reorder_offered
 signal head_start_given(ids: Array[StringName])
 ## «Переброс» (§8л): the cards of the choice before, the new ones, rerolls left.
 signal upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], left: int)
-## «Перемена» (§8л.13): an upgrade given up in a rest room for a choice of three.
-signal upgrade_swapped(id: StringName)
+## «Перемена» (§8л.13; 67.2: a rest's or the moonshiner's): given up; `info` {where, level, left}.
+signal upgrade_swapped(id: StringName, info: Dictionary)
+## Task 67.2: the moonshiner's swap open - the overlay shows the upgrades to give up.
+signal swap_offered
 ## «Модернизация» (§8яу.28) taken: a taken card to raise (refine_choices, refine_upgrade).
 signal refine_due
 ## «Перестановка» (§8м.3): chambers `a` and `b` (0-based) traded what they held -
@@ -455,9 +457,7 @@ var _nanorem_pause: float = 0.0
 ## Rules §8б.19: what each way out of the fork open now does (TierPlan.plan_fork).
 var _fork_edits: Dictionary = {}
 var _fists: Fists
-## Rules §8л (task 17): the teacher's tasks and perks in the run; the pools fixed
-## at the shelter's door (the active augmentations, the teacher's perks); the
-## purchases laid, «Фора» given, the rerolls spent, «Перемена» spent in this rest.
+## §8л (task 17): the teacher's tasks, the shelter's pools, «Фора», the rerolls, the swaps (67.2).
 var _teacher: TeacherTasks
 ## Rules §8м.4: «Шлейф»'s strips (setup).
 var _trail: MetaTrail
@@ -466,7 +466,7 @@ var _run_perks: Array[StringName] = []
 var _meta_laid: bool = false
 var _head_start: Array[StringName] = []
 var _rerolls_used: int = 0
-var _swap_used: bool = false
+var _swaps_used: int = 0
 ## Rules §8м.5 («Подпитка», §8м-feed): enemies down this run, phantoms not counted.
 var _feed_kills: int = 0
 ## Rules §8н.7-9: the run began before the first return of a new game (the
@@ -644,7 +644,7 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	_run_perks.clear()
 	_head_start.clear()
 	_rerolls_used = 0
-	_swap_used = false
+	_swaps_used = 0
 	_feed_kills = 0
 	_first_run = story_on() and not MetaStore.has_returned()
 	_rooms_done = 0

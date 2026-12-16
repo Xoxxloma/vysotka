@@ -15,8 +15,10 @@ class_name WorldTime
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
-	&"slowtime/sec": 3.0,
-	&"slowtime/slow": 0.95,
+	## Task 67.3б (levels.csv): «Четвёртое измерение» level 1 - 2 s at 80 %; today's 3 s at
+	## 95 % is its level 3 (drum/module_levels.gd).
+	&"slowtime/sec": 2.0,
+	&"slowtime/slow": 0.8,
 	&"slowtime/boss_sec": 1.5,
 }
 ## The roles slowed for `slowtime/boss_sec` alone: the Trio, the Brigade (its

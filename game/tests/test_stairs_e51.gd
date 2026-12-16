@@ -112,7 +112,7 @@ func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
 	Upgrades.clear()
 	await physics_frames(2)
 	var second := await _run(5182)
-	second.run.upgrades[TeacherTasks.PEREMENA] = 1
+	# Task 67.2: «Перемена» a rest's action (rest/swap_per_run 1) - a card to give up is all it needs.
 	second.run.upgrades[Upgrades.KAREPIN] = 1
 	await physics_frames(3)
 	check(second.swap_open(), "control: «Перемена» open on the stairs (a rest room)")
@@ -137,7 +137,6 @@ func test_the_way_up_is_e_s_with_the_stash_on_too() -> bool:
 	MetaPerks.open_tier(2)
 	var director := await _run(5183)
 	check(director.get_upgrade_pickups().is_empty(), "control: the stash on - no card on the stairs")
-	director.run.upgrades[TeacherTasks.PEREMENA] = 1
 	director.run.upgrades[Upgrades.KAREPIN] = 1
 	await physics_frames(3)
 	check(director.swap_open(), "control: «Перемена» open on the stairs")

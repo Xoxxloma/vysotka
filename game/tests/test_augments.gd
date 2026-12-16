@@ -1,5 +1,7 @@
 ## The passive augments of task 8 (rules §8б.11-12), part one: «Кинетик»,
-## «Сопло Кораблева», «Эффект Неверова», «Пятилетка», «Заслон». The drum of the
+## «Сопло Кораблева», «Эффект Неверова», «Пятилетка», «Чапаев», «Утилизатор» - at
+## their level 1 (task 67.3б, levels.csv: «Сопло» +20 %, «Чапаев» 20); «Заслон» and
+## «Встречный» remade by task 67.2 (test_dead_cards67). The drum of the
 ## rewards (preset 3, `run/rewards` 1) with ModuleEffects and Augments as
 ## Stage.add_drum lays them; time moved with advance() where it can be.
 extends TestCase
@@ -97,13 +99,13 @@ func test_the_nozzle_for_2_s_after_a_dash_and_a_new_dash_renews_it() -> bool:
 	var speed := Tuning.f(&"player/speed", 0.0)
 	var interval := Tuning.f(&"fists/interval", 0.0)
 	Events.player_dashed.emit()
-	check_near(Tuning.f(&"player/speed", 0.0), speed * 1.3, "§8б.11 the run +30 %")
-	check_near(Tuning.f(&"fists/interval", 0.0), interval / 1.3, "§8б.11 the series +30 %")
+	check_near(Tuning.f(&"player/speed", 0.0), speed * 1.2, "67.3б level 1: the run +20 %")
+	check_near(Tuning.f(&"fists/interval", 0.0), interval / 1.2, "level 1: the series +20 %")
 	_augments.advance(1.5)
 	Events.player_dashed.emit()
-	check_near(Tuning.f(&"player/speed", 0.0), speed * 1.3, "a new dash: not added")
+	check_near(Tuning.f(&"player/speed", 0.0), speed * 1.2, "a new dash: not added")
 	_augments.advance(1.9)
-	check_near(Tuning.f(&"player/speed", 0.0), speed * 1.3, "renewed: 2 s from the new dash")
+	check_near(Tuning.f(&"player/speed", 0.0), speed * 1.2, "renewed: 2 s from the new dash")
 	_augments.advance(0.2)
 	check_near(Tuning.f(&"player/speed", 0.0), speed, "§8б.11 over after 2 s")
 	check_near(Tuning.f(&"fists/interval", 0.0), interval, "the series too")
@@ -201,28 +203,6 @@ func test_the_five_year_plan_10_percent_a_module_shot_up_to_3_for_4_s() -> bool:
 	return true
 
 
-func test_the_screen_takes_the_first_hit_of_each_room() -> bool:
-	_stage([&"screen"])
-	# Put in after the run began (as a choice in a cleared room): armed at the door.
-	Events.door_taken.emit(&"next")
-	check(_player.has_screen(), "§8б.11 armed in the room ahead")
-	var health := _player.get_node(^"Health") as Health
-	var hp := health.hp
-	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))
-	check_near(health.hp, hp, "§8б.11 the first hit taken whole")
-	check(not _player.has_screen(), "spent")
-	check(health.invulnerable, "§8б.11 with the casing's i-frames")
-	await seconds(0.7)
-	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))
-	check_near(health.hp, hp - 20.0, "the second one lands")
-	Events.door_taken.emit(&"next")
-	check(_player.has_screen(), "§8б.11 armed again in the next room")
-	# Out of the drum: not armed at the next door.
-	_stage([&"chain"])
-	check(not _player.has_screen(), "without «Заслон»: nothing")
-	return true
-
-
 func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
 	_stage([&"chapaev"])
 	# §8яш.1 (task 64.10): a body flown into another hits both on its own (tags bump /
@@ -245,7 +225,7 @@ func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
 	flyer.hurtbox.take_hit(PlayerDamage.hit(1.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 12.0))
 	for i in 30:
 		await physics_frames(1)
-	check_near(float(chapaev.get(victim, 0.0)), 25.0, "§8б.11 25 to the one it ran into, once", 0.5)
+	check_near(float(chapaev.get(victim, 0.0)), 20.0, "67.3б level 1: 20 to the one it ran into, once", 0.5)
 	check(victim.is_stunned() or victim.knockback_velocity().length() > 0.0, "knocked down and pushed")
 	# A slower push of someone else's does nothing of «Чапаев»'s.
 	var calm := _creep(Vector3(-3.0, 0.0, 0.0))
@@ -283,25 +263,4 @@ func test_utilizer_heals_5_for_a_kill_by_the_danger_the_hero_sent_to() -> bool:
 	Events.enemy_died.emit(creep, HitInfo.make(999.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Enemy.SHAFT_TAG))
 	check_near(health.hp, after, "not sent by the hero: nothing")
 	check(hp < health.max_hp, "control: he was hurt")
-	return true
-
-
-func test_counter_stuns_a_close_striker_through_the_dash() -> bool:
-	_stage([&"counter"])
-	var health := _player.get_node(^"Health") as Health
-	var near := _creep(Vector3(1.5, 0.0, 0.0))
-	var far := _creep(Vector3(8.0, 0.0, 0.0))
-	await physics_frames(2)
-	_player._start_dash(Vector3.FORWARD)
-	check(_player.is_dash_invulnerable(), "control: in the dash's i-frames")
-	health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, far, Vector3.FORWARD, 0.0, BossKnife.KNIFE_TAG))
-	health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_CONTACT, far, Vector3.FORWARD, 0.0, Rivet.TAG))
-	check(not far.is_stunned(), "§8б.11 a projectile: not a blow from close by")
-	health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_CONTACT, near, Vector3.FORWARD, 0.0))
-	check(near.is_stunned(), "§8б.11 a blow from close by through the dash: stunned")
-	# The creep's lunge skips an invulnerable target: it says so.
-	var other := _creep(Vector3(-1.5, 0.0, 0.0))
-	await physics_frames(1)
-	health.note_dodged(HitInfo.make(10.0, HitInfo.KIND_CONTACT, other, Vector3.FORWARD, 0.0))
-	check(other.is_stunned(), "the creep's skipped lunge counts")
 	return true

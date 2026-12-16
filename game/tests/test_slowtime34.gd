@@ -9,6 +9,8 @@
 ## decree's tick the world's too: «Капремонт»'s crack x0.05 (the lead after
 ## dev1's bot on task-34, seed 32, room 2.3). Its node warm before its first
 ## shot (task 35, the author's drop on task-34).
+## Task 67.3б: those 3 s at 95 % are the chamber's level 3 now (level 1 - 2 s at 80 %,
+## drum/module_levels.gd): the world's clock is measured at level 3's numbers (_level_3).
 extends TestCase
 
 const SOURCE := &"test_slowtime34"
@@ -20,6 +22,7 @@ const CORE_SCENE := preload("res://enemies/house_core.tscn")
 const SLOWTIME := preload("res://drum/slowtime.gd")
 const BLAST := preload("res://enemies/kamikaze_blast.gd")
 const MAIN_SCENE := preload("res://main.tscn")
+const LEVELS := preload("res://drum/module_levels.gd")
 ## The world's share in the slow and how near a measure of it must come.
 const SHARE := 0.05
 const SLACK := 0.02
@@ -52,8 +55,15 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
+## Task 67.3б: the chamber's level 3 - 3 s, 95 % slower (its knobs' values there).
+func _level_3() -> void:
+	_knob(&"slowtime/sec", LEVELS.tuned(&"slowtime/sec_l3"))
+	_knob(&"slowtime/slow", LEVELS.tuned(&"slowtime/slow_l3"))
+
+
 ## A room of 24 x 18 (test_boss's), the hero at `hero`, a camera over it.
 func _room(hero: Vector3 = Vector3(0.0, 0.0, 6.0)) -> void:
+	_level_3()
 	var layout := RoomLayout.new()
 	layout.id = &"slowtime_room"
 	layout.size = Vector2(24.0, 18.0)
@@ -78,8 +88,13 @@ func _slow() -> Node:
 
 
 func test_the_numbers_and_the_chamber() -> bool:
-	check_near(WorldTime.TUNING[&"slowtime/sec"], 3.0, "§8яо.2 3 s")
-	check_near(WorldTime.TUNING[&"slowtime/slow"], 0.95, "95 % slower")
+	# Task 67.3б (levels.csv): level 1 2 s at 80 %, level 2 2.5 s at 90 %, level 3 §8яо.2's 3 s at 95 %.
+	check_near(WorldTime.TUNING[&"slowtime/sec"], 2.0, "67.3б level 1: 2 s")
+	check_near(WorldTime.TUNING[&"slowtime/slow"], 0.8, "level 1: 80 % slower")
+	check_near(LEVELS.tuned(&"slowtime/sec_l2"), 2.5, "level 2: 2.5 s")
+	check_near(LEVELS.tuned(&"slowtime/slow_l2"), 0.9, "level 2: 90 %")
+	check_near(LEVELS.tuned(&"slowtime/sec_l3"), 3.0, "§8яо.2 level 3: 3 s")
+	check_near(LEVELS.tuned(&"slowtime/slow_l3"), 0.95, "level 3: 95 % slower")
 	check_near(WorldTime.TUNING[&"slowtime/boss_sec"], 1.5, "a boss 1.5 s")
 	var def := ModuleDb.get_def(&"slowtime")
 	check(def != null and def.title == "Четвёртое измерение", "its chamber «Четвёртое измерение»")
@@ -259,6 +274,7 @@ func test_a_shot_a_hazard_a_lift() -> bool:
 
 ## A beam (the roof's): its sweep's age x0.05.
 func test_a_beam() -> bool:
+	_level_3()
 	_arena = Arena.new()
 	_arena.layout = RoomTemplates.make(RoomTemplates.ROOF)
 	add_node(_arena)
@@ -404,6 +420,7 @@ func test_the_capital_s_crack() -> bool:
 	_knob(&"decree/capital_first", -1.0)
 	_knob(&"decree/capital_period", 2.0)
 	_knob(&"decree/capital_warn", 0.6)
+	_level_3()
 	_knob(&"slowtime/sec", 10.0)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 31110)
 	_scene = MAIN_SCENE.instantiate()

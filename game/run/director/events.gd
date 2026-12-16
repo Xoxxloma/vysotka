@@ -157,7 +157,11 @@ func event_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	match d._event_id:
 		ResidentEvents.MOONSHINE:
-			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/moonshine/heal")), roundi(ResidentEvents.tuned(&"event/moonshine/psychosis"))]))
+			# Task 67.2 (65.13): the hero all but whole - a swap of an upgrade, not his drink.
+			if _moonshine_swaps():
+				rows.append(_event_row(&"opt_2", []))
+			else:
+				rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/moonshine/heal")), roundi(ResidentEvents.tuned(&"event/moonshine/psychosis"))]))
 		ResidentEvents.RADIO:
 			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/radio/tune_hp")), roundi(ResidentEvents.tuned(&"event/radio/tune_psychosis"))]))
 		ResidentEvents.RED_CORNER:
@@ -189,6 +193,21 @@ func event_rows() -> Array[Dictionary]:
 	if d._event_id == ResidentEvents.RADIO:
 		rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/radio/wave_hp")), roundi(ResidentEvents.tuned(&"event/radio/wave_choice"))], not _passives_free().is_empty()))
 	return rows
+
+
+## Task 67.2: the moonshiner swaps - the hero's health event/moonshine/swap_from of its
+## most or more, an upgrade taken to give up.
+func _moonshine_swaps() -> bool:
+	var health := d._player_health()
+	if health == null or health.max_hp <= 0.0 or d.swap_choices().is_empty():
+		return false
+	return health.hp >= health.max_hp * ResidentEvents.tuned(&"event/moonshine/swap_from") - 0.001
+
+
+## Task 67.2: the moonshiner's swap - his own, once (PurchasesPart.open_moonshine_swap).
+func _moonshine_swap(info: Dictionary) -> void:
+	info["swap"] = true
+	d._purchases_part.open_moonshine_swap()
 
 
 ## §8ш.6: what the fists may still gain (a share) under TierRewards.punch_cap() with the
@@ -275,6 +294,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 		[ResidentEvents.MOONSHINE, &"opt_1"]:
 			info["hp_gained"] = d._rooms_part._heal_told(ResidentEvents.tuned(&"event/moonshine/heal"))
 			_event_psychosis(ResidentEvents.tuned(&"event/moonshine/psychosis"), info)
+		[ResidentEvents.MOONSHINE, &"opt_2"]: _moonshine_swap(info)
 		[ResidentEvents.RADIO, &"opt_1"]:
 			_event_pay_hp(ResidentEvents.tuned(&"event/radio/tune_hp"), info)
 			_event_psychosis(-ResidentEvents.tuned(&"event/radio/tune_psychosis"), info)
@@ -318,7 +338,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 				d.upgrade_offered.emit(ids.duplicate())
 		[ResidentEvents.STOREKEEPER, &"opt_1"]:
 			var hot: Array[StringName] = []
-			var ids := Augments.draw_offer(d._drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), d._rewards_part.overclock_chance(), hot, Styles.modules_only(d.run))
+			var ids := Augments.draw_offer(d._drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), d._rewards_part.overclock_chance(), hot, Styles.modules_only(d.run), false)
 			d._augments_drawn += 1
 			_offer_event_augments(ids, true, hot)
 		[ResidentEvents.OFF_SHIFT, &"opt_1"]:

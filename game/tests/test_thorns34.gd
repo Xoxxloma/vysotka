@@ -1,5 +1,5 @@
 ## Rules §8яо.3, task 34.3 («Колючка», `thorns`, passive): a blow on the hero from
-## close by - its striker takes `thorns/share` 20 % of the damage the hero took
+## close by - its striker takes `thorns/share` 30 % (level 1, task 67.3б; was 20 %) of the damage the hero took
 ## back; a projectile's (a rivet) and a beam's (the welder's) nothing, nor a blow
 ## from afar; without the augment nothing.
 extends TestCase
@@ -56,7 +56,7 @@ func _blow(source: Enemy, kind: StringName, tag: StringName = &"") -> Vector2:
 	return Vector2(hero - _player.health.hp, its - source.health.hp)
 
 
-func test_a_blow_from_close_by_twenty_percent_back() -> bool:
+func test_a_blow_from_close_by_thirty_percent_back() -> bool:
 	_stage([&"thorns"])
 	var near := _creep(Vector3(1.4, 0.0, 0.0))
 	var far := _creep(Vector3(9.0, 0.0, 0.0))
@@ -64,7 +64,7 @@ func test_a_blow_from_close_by_twenty_percent_back() -> bool:
 	_player.health.set_max_hp(1000.0)
 	var lost := _blow(near, HitInfo.KIND_CONTACT)
 	check(lost.x > 0.0, "control: the hero hurt: %.2f" % lost.x)
-	check_near(lost.y, lost.x * 0.2, "§8яо.3 a blow from close by: 20 %% of the hero's %.2f back" % lost.x, 0.01)
+	check_near(lost.y, lost.x * 0.3, "67.3б a blow from close by: 30 %% (level 1) of the hero's %.2f back" % lost.x, 0.01)
 	var rivet := _blow(near, HitInfo.KIND_CONTACT, Rivet.TAG)
 	check(rivet.x > 0.0 and is_zero_approx(rivet.y), "§8яо.3 a rivet (a projectile): nothing back")
 	var beam := _blow(near, HitInfo.KIND_AREA, Welder.BEAM_TAG)

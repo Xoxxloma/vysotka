@@ -334,8 +334,11 @@ func test_elite_augment_over_a_full_drum_through_the_screens() -> bool:
 	if offered.is_empty():
 		return true
 	_check_scrap_kept("the elite's augmentation")
-	var allowed := _card(offered[0])
-	check_eq(allowed, _director.augment_chambers(offered[0]), "the circle's chambers the director's")
+	# Task 67.3б: a held one's card is its next level (no circle) - a new one's.
+	var new := offered.filter(func(id: StringName) -> bool: return not _drum().drum.module_ids().has(id))
+	var pick: StringName = new[0] if not new.is_empty() else offered[0]
+	var allowed := _card(pick)
+	check_eq(allowed, _director.augment_chambers(pick), "the circle's chambers the director's")
 	check(not allowed.is_empty(), "any chamber of the drum: %s" % [allowed])
 	var scrap := _director.run.scrap
 	if not allowed.is_empty():

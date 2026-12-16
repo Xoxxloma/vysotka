@@ -163,14 +163,14 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 	{"id": &"neverov_break", "title": "Эффект Неверова", "short": "Неверов",
 		"text": "После перепрошитого выстрела следующие 3 удара — двойной урон, не чаще раза в 15 с."},
 	{"id": &"counter", "title": "Встречный", "short": "Встречный",
-		"text": "Рывок сквозь атаку врага в последний момент оглушает его."},
+		"text": "Рывок мимо врага в замахе оглушает его."},
 	{"id": &"screen", "title": "Заслон", "short": "Заслон",
-		"text": "Первый удар по герою в каждой комнате не проходит."},
+		"text": "Щелчок барабана ставит заслон: удар по герою не проходит."},
 	{"id": &"five_year", "title": "Пятилетка", "short": "Пятилетка",
 		"text": "Каждый выстрел активного модуля — +10 % урона кулаками на 4 с, до 3 раз."},
 	# Rules §8яо.3 (task 34.3): Augments._on_hero_hit.
 	{"id": &"thorns", "title": "Колючка", "short": "Колючка",
-		"text": "Кто бьёт героя вблизи, получает 20 % этого урона обратно."},
+		"text": "Кто бьёт героя вблизи, получает 30 % этого урона обратно и отлетает."},
 	# Rules §8яс.11 (task 44.5, step 2: the shooter's, StyleCards' shooter.gd): offered
 	# at upgrade/styles_step 2 only (passive_ids); no icon of their own till the
 	# author's art (the dial's letters), as the new cards' posters.

@@ -111,6 +111,10 @@ func test_the_tables_43_cards_are_the_games_under_its_names() -> bool:
 	var table := _table()
 	check_eq(table.size(), 43, "task 53: the table's cards")
 	for id: StringName in table:
+		# Task 67.2: «Перемена» no card - a rest's action (run/rest_swaps.gd).
+		if id == &"peremena":
+			check(not TeacherTasks.is_perk(id) and not StyleCards.has(id), "67.2 «Перемена» no card any more")
+			continue
 		check(StyleCards.has(id) or TeacherTasks.is_perk(id), "%s: a card of the game (a style's table or the teacher's)" % id)
 		# The table's name; a card renamed after the table was written - the author's later word.
 		var named: String = RENAMED.get(id, table[id])

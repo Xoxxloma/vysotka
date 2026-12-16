@@ -23,6 +23,11 @@
 ## its boss's slot (take_trophy), never in a chamber (can_install), never
 ## replaced, moved or overclocked; module_ids() does not hold it. A new drum
 ## (setup, setup_chambers) has them empty.
+##
+## Task 67.3б (the critic's 67.1, the author: modules grow by levels): an augment's
+## level 1..3 is the module's, not its chamber's - a reorder or the wheel moves it with
+## the module; it goes with the module out of the drum (install over it, exchange, a
+## new run). raise_level(); its numbers drum/module_levels.gd.
 class_name Drum
 extends RefCounted
 
@@ -82,6 +87,8 @@ var _layout: Array[StringName] = []
 var _overclocked: Array[StringName] = []
 ## Rules §8яф.2: the trophies' slots (TROPHY_SLOTS), ModuleDb.NONE an empty one.
 var _trophies: Array[StringName] = []
+## Task 67.3б: the levels above 1 of the augments held, by id (no entry: level 1).
+var _levels: Dictionary[StringName, int] = {}
 
 
 func _init() -> void:
@@ -98,6 +105,7 @@ func setup(start_modules: int) -> void:
 	_modules.fill(ModuleDb.NONE)
 	_overclocked.clear()
 	_trophies.fill(ModuleDb.NONE)
+	_levels.clear()
 	hammer = 0
 	highlight_hidden = false
 	augments = false
@@ -114,6 +122,7 @@ func setup_chambers(layout: Array[StringName]) -> void:
 	_modules.fill(ModuleDb.NONE)
 	_overclocked.clear()
 	_trophies.fill(ModuleDb.NONE)
+	_levels.clear()
 	hammer = 0
 	highlight_hidden = false
 	augments = false
@@ -362,6 +371,7 @@ func install(chamber: int, id: StringName, overclocked: bool = false) -> StringN
 	else:
 		_modules[chamber] = id
 	_overclocked.erase(replaced)
+	_levels.erase(replaced)
 	if overclocked:
 		overclock(id)
 	return replaced
@@ -388,6 +398,7 @@ func exchange(chamber: int, id: StringName, overclocked: bool = false) -> String
 	var held := _layout[chamber]
 	_layout[chamber] = id
 	_overclocked.erase(held)
+	_levels.erase(held)
 	if overclocked:
 		overclock(id)
 	return held
@@ -410,6 +421,39 @@ func replace_start(chamber: int, id: StringName) -> bool:
 			return false
 		_modules[chamber] = id
 	_overclocked.erase(held)
+	_levels.erase(held)
+	return true
+
+
+## Task 67.3б: the level of augment `id` the drum holds (1..3); 0 for one it lacks.
+## A boss's trophy has none (1 in its slot): it never grows.
+func level_of(id: StringName) -> int:
+	if has_trophy(id):
+		return 1
+	if id == ModuleDb.NONE or not module_ids().has(id):
+		return 0
+	return maxi(int(_levels.get(id, 1)), 1)
+
+
+## level_of() of what `chamber` holds (0 for an empty one) - the screens' way.
+func level_at(chamber: int) -> int:
+	return level_of(module_at(chamber))
+
+
+## Task 67.3б: the ceiling of `chamber`'s module's level this run (drum/module_levels.gd:
+## the opening curve's, 3 till it lands) - the widget's way; 0 for an empty chamber.
+func level_cap_at(chamber: int) -> int:
+	var id := module_at(chamber)
+	return int((load("res://drum/module_levels.gd") as GDScript).call(&"cap", id)) if id != ModuleDb.NONE else 0
+
+
+## Task 67.3б: augment `id` of the drum one level up, no higher than `cap`; never a
+## trophy. False - nothing changes - when the drum lacks it or it is at `cap`.
+func raise_level(id: StringName, cap: int) -> bool:
+	var level := level_of(id)
+	if level <= 0 or ModuleDb.is_trophy(id) or level >= cap:
+		return false
+	_levels[id] = level + 1
 	return true
 
 

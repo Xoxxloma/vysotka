@@ -6,6 +6,8 @@
 ## record and the clock are the log's. No class_name: preload("res://run/run_log_choices.gd").
 extends RefCounted
 
+const MODULE_LEVELS := preload("res://drum/module_levels.gd")
+
 var l: RunLog
 
 
@@ -91,6 +93,9 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 	var item := _choice_item("augment", ids)
 	var hot: Variant = l._director.call(&"offered_overclocked") if l._director != null and l._director.has_method(&"offered_overclocked") else []
 	item["overclocked"] = (hot as Array).map(func(id: Variant) -> String: return String(id))
+	# Task 67.3б: the level each card brings (N+1 for one the drum holds, 1 a new one).
+	var drum: Drum = l._drum.drum if is_instance_valid(l._drum) else null
+	item["levels"] = ids.map(func(id: StringName) -> int: return MODULE_LEVELS.offered_level(drum, id) if not ModuleDb.is_trophy(id) else 0)
 	(l._tier["choices"] as Array).append(item)
 	l._choice_since = l._wall_now()
 
@@ -110,6 +115,10 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int
 				item.erase("chamber")
 				item["slot"] = ModuleDb.trophy_slot(id) + 1
 			item["replaced"] = String(replaced)
+			# Task 67.3б: the level it has now ("raise": a held one's, no chamber).
+			var level := l._drum.drum.level_of(id) if is_instance_valid(l._drum) and id != &"" and not ModuleDb.is_trophy(id) else 0
+			item["level"] = level
+			item["raise"] = chamber < 0 and level >= 2
 			item["screen_sec"] = RunLog._round(l._wall_now() - l._choice_since)
 			return
 
@@ -275,8 +284,10 @@ func _on_head_start_given(ids: Array[StringName]) -> void:
 
 
 ## «Перемена» (§8л.13): the upgrade given up for a choice of three.
-func _on_upgrade_swapped(id: StringName) -> void:
-	_add_meta_event("swap", {"id": String(id)})
+## Task 67.2: where (a rest room's or the moonshiner's), the level given up, the rest's
+## swaps the run has left.
+func _on_upgrade_swapped(id: StringName, info: Dictionary) -> void:
+	_add_meta_event("swap", {"id": String(id), "where": String(info.get("where", "")), "level": int(info.get("level", 0)), "left": int(info.get("left", 0))})
 
 
 ## «Перестановка» (§8м.3): the chambers swapped (from 1) and what each held

@@ -127,30 +127,20 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	return true
 
 
-## 11: «Заслон» in the drum - armed in the next fighting room, its mark «ЗАСЛОН» by
+## 11: «Заслон» in the drum - armed by a shot of F (task 67.2, no wheel), its mark «ЗАСЛОН» by
 ## the health; spent - the mark gone.
 func test_the_mark_of_the_screen_by_the_health() -> bool:
 	_use_test_meta()
-	await start_main(9602, QUIET)
+	await start_main(9602, QUIET.merged({&"drum/wheel": 0.0}, true))
 	no_hit_stop()
 	drum.install(1, &"screen")
-	await clear_room(120.0)
-	var names := (Door as Script).get_script_constant_map()
-	var walked := false
-	for attempt in 3:
-		var door := &""
-		for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
-			if names.has(key) and door_of(names[key]) != null:
-				door = names[key]
-				break
-		if door == &"" or not await walk_through(door):
-			break
-		await physics_frames(5)
-		if director.call(&"room_type") != &"rest":
-			walked = true
-			break
-		await clear_room(30.0)
-	check(walked, "control: a fighting room after the first")
+	# A live enemy: the drum acts only in a fight.
+	var keeper := spawn(&"creep", player.global_position + _inward() * 9.0)
+	await physics_frames(5)
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	await tap(&"drum_fire")
+	await physics_frames(3)
 	check(player.has_screen(), "control: «Заслон» armed")
 	check(_mark_shown(), "§8b.11 «Заслон» armed: «ЗАСЛОН» by the health")
 	var creep := spawn(&"creep", player.global_position + _inward() * 1.5)
@@ -158,6 +148,7 @@ func test_the_mark_of_the_screen_by_the_health() -> bool:
 	await physics_frames(2)
 	check(not _mark_shown(), "§8b.11 «Заслон» spent: the mark gone")
 	kill(creep)
+	kill(keeper)
 	await finish()
 	_drop_test_meta()
 	return true

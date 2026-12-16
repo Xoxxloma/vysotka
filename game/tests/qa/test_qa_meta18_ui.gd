@@ -289,8 +289,8 @@ func test_reorder_in_a_rest() -> bool:
 	no_hit_stop()
 	await physics_frames(3)
 	check_eq(_hint(), "", "§8м.3 in a fighting room no hint of the rest")
+	# Task 67.2: «Перемена» a rest's action (rest/swap_per_run 1) - an upgrade to give up is all it needs.
 	director.grant_upgrade(&"karepin")
-	director.grant_upgrade(TeacherTasks.PEREMENA)
 	drum.install(1, &"stun")
 	drum.install(3, &"lunge")
 	check(await _walk_to("rest"), "control: the walk came to a rest")

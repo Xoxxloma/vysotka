@@ -9,10 +9,14 @@
 ## before. The beams, hazards and lifts go through the same world clock (game-developer-3's WorldTime) -
 ## game-developer-3's test_slowtime34 has each. By the game's way: the drum's loop, «Четвёртое измерение» in
 ## chamber 1 under the hammer, F (§8ящ). PENDING till the game has the chamber.
+## Task 67.3б (levels.csv): those 3 s at 95 % are the chamber's level 3; its level 1 (the knobs' defaults) is
+## 2 s at 80 % - the clock measured at level 3's numbers (KNOBS), the defaults checked as level 1's.
 extends "res://tests/qa/qa_base.gd"
 
 const SEC := 3.0
 const SLOW := 0.95
+const SEC_L1 := 2.0
+const SLOW_L1 := 0.8
 const BOSS_SEC := 1.5
 const SHARE := 0.05
 const RUN := 7.0
@@ -20,7 +24,7 @@ const KNOBS := {
 	&"drum/preset": 7.0, &"grab/enabled": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
 	&"player/max_hp": 100000.0, &"creep/hp": 100000.0, &"shooter/hp": 100000.0, &"creep/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"run/structure": 1.0,
-	&"boss/switch_sec_1": 1000.0,
+	&"boss/switch_sec_1": 1000.0, &"slowtime/sec": SEC, &"slowtime/slow": SLOW,
 }
 
 
@@ -39,8 +43,8 @@ func test_an_enemy_x0_05_for_3_s_and_the_world_grey() -> bool:
 		await finish()
 		return true
 	var cast_at := clock.now
-	for row: Array in [[&"slowtime/sec", SEC], [&"slowtime/slow", SLOW], [&"slowtime/boss_sec", BOSS_SEC]]:
-		check_near(Tuning.default_of(row[0]), float(row[1]), "§8яо.2 %s %s in the game" % row, 0.001)
+	for row: Array in [[&"slowtime/sec", SEC_L1], [&"slowtime/slow", SLOW_L1], [&"slowtime/boss_sec", BOSS_SEC]]:
+		check_near(Tuning.default_of(row[0]), float(row[1]), "67.3б %s %s (level 1) in the game" % row, 0.001)
 	await physics_frames(10)
 	check_near(WorldTime.of(creep), SHARE, "control: the world's clock has the creep at x0.05", 0.001)
 	var from := creep.global_position
