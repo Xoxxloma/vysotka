@@ -152,6 +152,8 @@ func cleanup() -> void:
 	super.cleanup()
 	# After the nodes are queued away: no overlay of this test starts a run for it.
 	Tuning.set_value(&"drum/preset", 1.0)
+	# The pads this test pressed leave the device a gamepad: the next test's lines keyboard's again.
+	Settings.last_device = &"keyboard"
 
 
 ## These tests are of the two levels of rules §8: `run/structure` 0 (task 6 made
