@@ -221,10 +221,15 @@ func test_the_nomenklatura_rams_round_and_round() -> bool:
 	var look := _look(enemy) as NomenklaturaLook
 	if not _model_there(look):
 		return true
+	# The ram's spin goes round and round (a looping clip) for as long as it is on.
+	var spin := look.animation_player.get_animation("%s/%s" % [Tier3Look.LIBRARY, NomenklaturaLook.RAM])
+	check(spin != null and spin.loop_mode == Animation.LOOP_LINEAR, "the ram's spin loops")
 	look.ram()
-	await seconds(1.0)
-	check(look.is_attacking() and look.current_action().ends_with(NomenklaturaLook.RAM), "the ram goes on: %s" % look.current_action())
-	check(look.animation_player.is_playing(), "the chair turning, not held")
+	check(look.is_attacking() and look.current_action().ends_with(NomenklaturaLook.RAM), "the ram on: %s" % look.current_action())
+	# S5: his scene's root is Nomenklatura - the look rams while he charges; he does
+	# not charge here, so the look brakes at once (strike: the attack clip's tail).
+	await frames(2)
+	check(look.current_action() == look.attack_name(), "not charging: the brake, %s" % look.current_action())
 	look.stop_attack()
 	await frames(2)
 	check(not look.is_attacking(), "stopped")
