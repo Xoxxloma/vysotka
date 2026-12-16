@@ -35,9 +35,10 @@ for s,side in [(-1,'Right'),(1,'Left')]:
     kit.reshape[side+'UpLeg']=(V((9*s,0,94)),hip,(.78,.8,LEG))
     kit.reshape[side+'Leg']=(V((9*s,0,51)),hip-Z*43*LEG,(.78,.8,LEG))
     kit.reshape[side+'Foot']=(V((9*s,0,9)),V((7.5*s,0,9)),(.95,1,1))
-# The case grows about the hand that holds it: longer and taller, and thick
-# enough to read as a case from the game's camera, which sees its top edge.
-kit.reshape['DispatchCase']=(V((-23,0,84)),kit.reshape['RightHand'][1],(1.55,1.32,1.32))
+# The case about the hand that holds it: near the first probe's size (the author,
+# 16 Dec: x1.32 «слишком огромный ... нелепо»), a little thicker so its top edge,
+# which the game's camera sees, still reads (x1.55 read as a barrel).
+kit.reshape['DispatchCase']=(V((-23,0,84)),kit.reshape['RightHand'][1],(1.2,1.05,1.05))
 def at(key,p): return kit.reshaped(key,p)
 # Trouser yoke, belt, tucked shirt and frayed tails.
 frame('Hips')
