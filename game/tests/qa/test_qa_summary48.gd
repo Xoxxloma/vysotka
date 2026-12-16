@@ -7,7 +7,8 @@
 ## - The plate: its heading the place («Ярус 2 · Цеха»), its numbers tiles beside it (the number, its
 ##   word under it: «11 комнат · +140 лом · 72 психоз»); the results on the left (п. 6), «Улучшения» on
 ##   the right - the run's cards as «Прокачка» shows them: a poster's top, a frame with the first letter
-##   for a card with none, «×N» on one taken again, its name under it (a long word smaller, never
+##   for a card with none, its level's marks (§8яь.1, task 67: ●●○ on one taken again, ●○○ once;
+##   the «×N» gone), its name under it (a long word smaller, never
 ##   broken); 14 cards at most, 7 a row, the rest «и ещё N» beside «Улучшения»; no cards, no
 ##   «Улучшения». Still over «Дом помнит» (8ц.8): the longest case of two tiers with 16 cards ends at
 ##   570 px of 900.
@@ -16,7 +17,7 @@
 ## - The cards: RunDirector.summary()["cards"] - {id: times}, in the order taken; not in the run's log.
 ## From 8яж.4 (kept): «{interact} — дальше» at the plate's bottom.
 ## The code by name (game-developer-3's 3c885115): SummaryPlate panel, label, tiles, stats, cards,
-## close_hint, show_summary; RunCards views() ("Art", "Frame", "Times", "Name"), ids(); EndScreen
+## close_hint, show_summary; RunCards views() ("Art", "Frame", "Pips", "Name"), ids(); EndScreen
 ## get_panel(), cards_view(); RunDirector run_ended.
 extends "res://tests/qa/qa_base.gd"
 
@@ -232,7 +233,7 @@ func _die() -> Dictionary:
 
 
 ## The plate after a real death: the pause's design, the heading and tiles, results left and cards
-## right in the order taken («×2», a poster's top, a frame), «{interact} — дальше» at the bottom; the
+## right in the order taken (the level's marks, a poster's top, a frame), «{interact} — дальше» at the bottom; the
 ## summary's cards in order; none in the run's log.
 func test_the_plate_after_a_death_in_the_pause_s_design() -> bool:
 	_fresh_meta()
@@ -307,7 +308,7 @@ func test_the_plate_after_a_death_in_the_pause_s_design() -> bool:
 
 
 ## The run's two cards on the plate, in the order taken: the frame of one with no poster, the poster's
-## top and «×2» of the one taken twice, each card's name under it.
+## top and ●●○ of the one taken twice (●○○ the other: §8яь.1, its level), each card's name under it.
 func _check_two_cards(views: Array[Node], taken: Dictionary) -> void:
 	if views.size() == 2:
 		check(views[0].find_child("Frame", true, false) != null and views[0].find_child("Art", true, false) == null, "§8яж.7 a card with no poster: a frame")
@@ -317,9 +318,13 @@ func _check_two_cards(views: Array[Node], taken: Dictionary) -> void:
 			var region := (art.texture as AtlasTexture).region
 			var whole := (art.texture as AtlasTexture).atlas
 			check(region.position.y == 0.0 and region.size.y < whole.get_height(), "§8яж.7 the poster's top, not all of it: %s of %d" % [region, whole.get_height()])
-		var times := views[1].find_child("Times", true, false) as Label
-		check(times != null and times.is_visible_in_tree() and times.text == "×2", "§8яж.7 «×2» on the one taken twice")
-		check(views[0].find_child("Times", true, false) == null, "§8яж.7 no «×» on one taken once")
+		for index in 2:
+			var pips := views[index].find_child("Pips", true, false)
+			var marks := PAUSE47.LEVEL_PIPS.glyphs(pips.call(&"marks")) if pips != null else ""
+			# A card with no levels (the stand-in id with no poster) has no marks.
+			var leveled := Upgrades.LEVELS.has_levels(StringName(taken.keys()[index]))
+			check_eq(marks, ("●●○" if index == 1 else "●○○") if leveled else "", "§8яж.7, §8яь.1 the card's level: %s" % ("●●○ on the one taken twice" if index == 1 else "●○○ once, none for a card with no levels"))
+			check(views[index].find_child("Times", true, false) == null, "§8яь.1 no «×N»")
 		for index in 2:
 			var name_label := views[index].find_child("Name", true, false) as Label
 			var id: StringName = taken.keys()[index]

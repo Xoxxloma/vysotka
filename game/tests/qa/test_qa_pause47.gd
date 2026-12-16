@@ -5,8 +5,9 @@
 ## - The pause: Продолжить · Прокачка · Управление · Как это работает · Настройки · Выйти в меню (and the room's
 ##   decree) - no controls' words, no list of what was taken.
 ## - «Прокачка»: every card the run has taken - its poster when it has one, the same card with
-##   no picture when it has none (the author: «постеры пока не делаем»), «×N» on one taken
-##   again; the drum's chambers; the styles' counts.
+##   no picture when it has none (the author: «постеры пока не делаем»), its level's marks
+##   (§8яь.1, task 67: a card taken again is its level, ●●○ - the «×N» gone); the drum's
+##   chambers; the styles' counts.
 ## - «Управление»: the keys of the device (its words as get_controls_text(); Q and R, F and E
 ##   by the drum - test_qa_host); on a gamepad the pause's own line its buttons alone.
 ## - No white words and no signal colour (red, teal, violet - the art bible) on the pause or
@@ -23,6 +24,8 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
+## Task 67: a card's level marks (ui/level_pips.gd, its «Pips» node's marks()).
+const LEVEL_PIPS := preload("res://ui/level_pips.gd")
 ## §8яч.6 (task 62.3): «Как это работает» after «Управление» - six buttons.
 const BUTTONS: Array[String] = ["Resume", "Build", "Controls", "Help", "Settings", "ToMenu"]
 const TEXTS: Array[String] = ["Продолжить", "Прокачка", "Управление", "Как это работает", "Настройки", "Выйти в меню"]
@@ -165,7 +168,7 @@ func test_the_pause_is_clean() -> bool:
 
 
 ## 2: «Прокачка» by a click - every card taken, its poster where the game has one, the card
-## with no picture where not, «×2» on the one taken twice and on no other; the drum's
+## with no picture where not, ●●○ on the one taken twice, ●○○ on the others (§8яь.1); the drum's
 ## chambers; the styles' counts; Esc back to the pause, the focus on «Прокачка».
 func test_the_build_shows_every_taken_card() -> bool:
 	await _setup(47302)
@@ -212,11 +215,11 @@ func test_the_build_shows_every_taken_card() -> bool:
 			check(poster == null and card.find_child("Art", true, false) == null, "§8н.3 (47.3) «%s» has no poster: the card with no picture" % _title(id))
 		var words := Array(visible_texts(card))
 		check(words.has(_title(id)), "§8н.3 (47.3) the card «%s» names itself: %s" % [_title(id), words])
-		var times := "×%d" % int(taken[id])
-		if int(taken[id]) > 1:
-			check(words.has(times), "§8н.3, §8б.22 (47.3) «%s» taken twice: «%s» on it: %s" % [_title(id), times, words])
-		else:
-			check(not words.any(func(w: String) -> bool: return w.begins_with("×")), "§8н.3 (47.3) «%s» taken once: no «×»: %s" % [_title(id), words])
+		# §8яь.1 (task 67): a card taken again is its level - its marks, ●●○ at 2, ●○○ at 1; no «×N».
+		var pips := card.find_child("Pips", true, false)
+		var marks := LEVEL_PIPS.glyphs(pips.call(&"marks")) if pips != null else ""
+		check_eq(marks, "●●○" if int(taken[id]) > 1 else "●○○", "§8н.3, §8яь.1 «%s» taken %d: its level's marks" % [_title(id), int(taken[id])])
+		check(not words.any(func(w: String) -> bool: return w.begins_with("×")), "§8яь.1 «%s»: no «×N»: %s" % [_title(id), words])
 	# The drum's chambers, each its module, in order.
 	var chambers: Array = build.chambers()
 	var expected_ids: Array = []

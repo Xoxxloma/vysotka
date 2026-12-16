@@ -61,6 +61,9 @@ const GROUP := &"drum_controller"
 const OVERCLOCK := preload("res://drum/overclock.gd")
 ## Task 66.10а: the wheel's probe (drum/drum_wheel.gd).
 const WHEEL := preload("res://drum/drum_wheel.gd")
+## The wheel's knobs among the drum's (DebugHud.KNOB_TABLES: F1, the build's tuning.cfg
+## and test_public49 read the classes' tables); their defaults stay drum_wheel.gd's.
+const TUNING_OWN := WHEEL.TUNING
 
 ## The preset whose numbers are on the knobs now (Q-15; DrumPresets.apply_numbers):
 ## a run of another preset puts its own at setup(), a run of the same one leaves

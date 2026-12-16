@@ -1,11 +1,10 @@
 ## Acceptance, rules 3a (cf008ce, numbers of 151644a after the critic): the
 ## modules of the presets, their own knobs module/<id>/... (rules 4 unchanged).
-## wave: radius 5 m, 25, push 14 m/s; the brute 25 and 7 m/s. lunge: at the
-## nearest shooter or healer within 16 m with a clear line (no wall, no pit
-## between), else the nearest such enemy in a cone of 60° within 10 m, else 6 m
-## along the aim with no blow; flies 32 m/s, untouchable, stops at a wall like
-## the dash, does not fall over a shaft, hatch or edge; 55 to the target, 15 and a
-## push of 10 m/s to everybody within 2 m of where it lands. stun: a cone of 90°,
+## wave: radius 5 m, 25, push 14 m/s; the brute 25 and 7 m/s. lunge - §8яъ.1 (task
+## 65.10, e6e700b5: the throw at a target gone): the hero flies 9 m along the aim at
+## 32 m/s, untouchable, stops at a wall like the dash and short of a shaft, hatch or
+## edge; the lane he passed, 2 m wide, blows up: 30 to each in it and a push of 10 m/s
+## off its axis; where he lands a blast 2.5 m round, 30. stun: a cone of 90°,
 ## 7 m, stuns 2 s, cuts attacks begun (the brute's charge and grab too), 10.
 ## chain: up to 5 targets, 25 each, the first within 8 m, jumps up to 6 m, stuns
 ## 1.0 s. arson (8ya-b.4, task 23): a canister to the aim point, a pool 4 m across
@@ -300,53 +299,8 @@ func test_casing_absorbs_3_blows() -> bool:
 
 # --- the lunge --------------------------------------------------------------------
 
-func test_lunge_at_the_shooter_32_mps_untouchable_55_and_15_round() -> bool:
+func test_lunge_flies_9_m_at_32_mps_untouchable() -> bool:
 	await _setup(4710)
-	var line := _open_line(15.0)
-	check(not line.is_empty(), "control: the room has 15 m of open floor")
-	if line.is_empty():
-		await finish()
-		return true
-	var start: Vector3 = line[0]
-	var dir: Vector3 = line[1]
-	var side := dir.cross(Vector3.UP)
-	place_player(start)
-	aim(dir)
-	var crowd := spawn(&"creep", start + dir * 3.0)
-	var shooter := spawn(&"shooter", start + dir * 13.0)
-	var by := spawn(&"creep", start + dir * 13.0 + side * 1.5)
-	await physics_frames(2)
-	effects.cast(&"lunge")
-	var cast_at := clock.now
-	var arrived := -1.0
-	var touched := false
-	await physics_frames(1)
-	while clock.now - cast_at < 1.5 and arrived < 0.0:
-		if player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA)):
-			touched = true
-		await physics_frames(1)
-		if not hits_on(shooter).is_empty():
-			arrived = clock.now
-	check(arrived > 0.0, "§3a the lunge reaches the shooter 13 m off past the creep in the way")
-	if arrived > 0.0:
-		check_near(flat_distance(player.global_position, start) / (arrived - cast_at), 32.0, "§3a at about 32 m/s", 6.0)
-	check(not touched, "§3a untouchable in flight")
-	# R-32: 55 to any target, «(стрелок 40, хилер 35)» is their health (Q-16 fixed
-	# in 9281b53).
-	var blow: float = hits_on(shooter)[0]["amount"] if not hits_on(shooter).is_empty() else 0.0
-	check_near(blow, 55.0, "§3a (R-32) the lunge strikes the shooter 55", 0.001)
-	var round_hits := hits_on(by)
-	check(round_hits.size() == 1 and is_equal_approx(round_hits[0]["amount"], 15.0), "§3a 15 to a creep 1.5 m from the target")
-	if round_hits.size() == 1:
-		check_near(round_hits[0]["knockback"], 10.0, "§3a and a push of 10 m/s")
-	check(hits_on(crowd).is_empty(), "§3a the creep it flew past is not hit")
-	await finish()
-	return true
-
-
-## No shooter or healer: the nearest enemy in a cone of 60° within 10 m, 55.
-func test_lunge_at_a_creep_in_the_cone_55() -> bool:
-	await _setup(4715)
 	var line := _open_line(11.0)
 	check(not line.is_empty(), "control: the room has 11 m of open floor")
 	if line.is_empty():
@@ -354,43 +308,72 @@ func test_lunge_at_a_creep_in_the_cone_55() -> bool:
 		return true
 	var start: Vector3 = line[0]
 	var dir: Vector3 = line[1]
-	var side := dir.cross(Vector3.UP)
 	place_player(start)
 	aim(dir)
-	var target := spawn(&"creep", start + dir * 8.0 + side * 1.5)
-	var off_cone := spawn(&"creep", start + dir * 3.0 + side * 3.0)
-	var beyond := spawn(&"creep", start + dir * 10.8)
+	# A shooter off the aim: no target any more (§8яъ: the throw at a shooter or a healer gone).
+	var shooter := spawn(&"shooter", start + dir * 4.0 + dir.cross(Vector3.UP) * 5.0)
 	await physics_frames(2)
 	effects.cast(&"lunge")
-	await game_seconds(1.0)
-	var hits := hits_on(target)
-	check(hits.size() >= 1 and is_equal_approx(hits[0]["amount"], 55.0), "§3a the nearest creep in the cone within 10 m (8 m, 11° off) takes 55: %s" % [hits.map(func(h: Dictionary) -> float: return h["amount"])])
-	check(hits_on(off_cone).is_empty(), "§3a a creep 45° off the aim (out of the 60° cone) is not the target")
-	check(damage_on(beyond) < 55.0, "§3a nor one 10.8 m off")
+	var cast_at := clock.now
+	var landed := -1.0
+	var touched := false
+	var last := start
+	await physics_frames(1)
+	while clock.now - cast_at < 1.0:
+		if player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA)) and landed < 0.0:
+			touched = true
+		await physics_frames(1)
+		if landed < 0.0 and flat_distance(player.global_position, last) < 0.01 and flat_distance(player.global_position, start) > 1.0:
+			landed = clock.now
+		last = player.global_position
+	check_near(flat_distance(player.global_position, start), 9.0, "§8яъ.1 he flies module/lunge/lane 9 m along the aim", 0.5)
+	check(flat_distance(player.global_position, start + dir * 9.0) < 0.5, "§8яъ.1 along the aim, not at the shooter off it")
+	if landed > 0.0:
+		check_near(9.0 / (landed - cast_at), 32.0, "§8яъ.1 at about 32 m/s (0.28 s)", 8.0)
+	check(not touched, "§8яъ.1 untouchable in flight")
+	check(hits_on(shooter).is_empty(), "§8яъ the shooter off the aim is no target")
 	await finish()
 	return true
 
 
-## No target: 6 m along the aim, no blow; a wall stops it like the dash.
-func test_lunge_without_a_target_6_m_and_a_wall_stops_it() -> bool:
-	await _setup(4711)
-	var line := _open_line(8.0)
-	check(not line.is_empty(), "control: the room has 8 m of open floor")
+## The lane he passed, 2 m wide, blows up behind him: 30 to each in it, thrown 10 m/s off
+## its axis; the blast where he lands 2.5 m round, 30; one in the lane by the landing both.
+func test_lunge_the_lane_30_and_the_blast_30() -> bool:
+	await _setup(4715)
+	var line := _open_line(12.0)
+	check(not line.is_empty(), "control: the room has 12 m of open floor")
 	if line.is_empty():
 		await finish()
 		return true
 	var start: Vector3 = line[0]
 	var dir: Vector3 = line[1]
+	var side := dir.cross(Vector3.UP)
 	place_player(start)
 	aim(dir)
-	# A live enemy behind him, out of the cone.
-	var behind := spawn(&"creep", start - dir * 3.0)
+	var in_lane := spawn(&"creep", start + dir * 4.0 + side * 0.6)
+	var off_lane := spawn(&"creep", start + dir * 4.0 + side * 3.0)
+	var by_landing := spawn(&"creep", start + dir * 10.5)
+	var in_lane_end := spawn(&"creep", start + dir * 8.0 - side * 0.5)
 	await physics_frames(2)
 	effects.cast(&"lunge")
 	await game_seconds(1.0)
-	check_near(flat_distance(player.global_position, start), 6.0, "§3a no target: 6 m along the aim", 0.5)
-	check(hits_on(behind).is_empty(), "§3a with no blow")
+	# Its own blows (tag «lunge»): a creep it threw may hit a wall or another after.
+	var of_lunge := func(enemy: Node) -> Array: return hits_on(enemy).filter(func(h: Dictionary) -> bool: return h["tag"] == &"lunge")
+	var sum_of := func(enemy: Node) -> float: return of_lunge.call(enemy).reduce(func(total: float, h: Dictionary) -> float: return total + float(h["amount"]), 0.0)
+	var lane: Array = of_lunge.call(in_lane)
+	check(lane.size() == 1 and is_equal_approx(lane[0]["amount"], 30.0), "§8яъ.1 one in the lane 0.6 m off its axis: 30 once: %s" % [lane.map(func(h: Dictionary) -> float: return h["amount"])])
+	if lane.size() == 1:
+		check_near(lane[0]["knockback"], 10.0, "§8яъ.1 thrown 10 m/s", 0.01)
+	check(of_lunge.call(off_lane).is_empty(), "§8яъ.1 one 3 m off the axis (the lane 2 m wide): untouched")
+	check_near(sum_of.call(by_landing), 30.0, "§8яъ.1 one 1.5 m past his landing: the blast's 30", 0.01)
+	check_near(sum_of.call(in_lane_end), 60.0, "§8яъ.1 one in the lane by his landing: the lane's 30 and the blast's 30", 0.01)
 	await finish()
+	return true
+
+
+## A wall stops him as it stops the dash.
+func test_lunge_a_wall_stops_it() -> bool:
+	var start := HERO
 	# 3 m before a wall: it stops there, in the room.
 	await _setup(4712)
 	var bounds := arena.get_bounds()
@@ -407,8 +390,8 @@ func test_lunge_without_a_target_6_m_and_a_wall_stops_it() -> bool:
 	effects.cast(&"lunge")
 	await game_seconds(1.0)
 	var at := player.global_position
-	check(bounds.has_point(Vector2(at.x, at.z)), "§3a the wall stops the lunge: the hero is still in the room (%.2f, %.2f)" % [at.x, at.z])
-	check(at.x - wall_start.x < 3.0 and at.x - wall_start.x > 1.5, "§3a he flew up to the wall: %.2f m of 3" % (at.x - wall_start.x))
+	check(bounds.has_point(Vector2(at.x, at.z)), "§8яъ.1 the wall stops the lunge: the hero is still in the room (%.2f, %.2f)" % [at.x, at.z])
+	check(at.x - wall_start.x < 3.0 and at.x - wall_start.x > 1.5, "§8яъ.1 he flew up to the wall: %.2f m of 3" % (at.x - wall_start.x))
 	await finish()
 	return true
 
