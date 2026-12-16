@@ -5,7 +5,7 @@
 ## Brigade's plan, told as it moves); an event's slogan in its place a moment
 ## (MOMENT_SEC; the scriptwriter's, docs/tasks/t2_boards_texts.md, in turn by kind
 ## while the strings have them - each in its one line, <key>_SHORT, when they have
-## it, else its two): a formation's start (BOARD_BRIGADE_LINE, RING, STAR), a break
+## it, else its two): a formation's start (BOARD_BRIGADE_LINE, RING, STAR, PENDULUM, SCISSORS), a break
 ## but the first (BOARD_BRIGADE_BREAK), the plan cut by its hurt (BOARD_FAIL_PLAN),
 ## a worker stunned (BOARD_FAIL_LINK_1, its %d the share still standing), the
 ## formation torn (BOARD_FAIL_LINK_2), the foreman stunned (BOARD_FAIL_FOREMAN);
@@ -28,7 +28,7 @@ const GLOW := 1.0
 const FONT_SIZE := 64
 const PLAN_KEY := &"HUD_PLAN"
 ## The slogans' keys by event (each numbered from 1).
-const FORM_SLOGANS: Dictionary = {Brigade.Form.LINE: "BOARD_BRIGADE_LINE_%d", Brigade.Form.RING: "BOARD_BRIGADE_RING_%d", Brigade.Form.STAR: "BOARD_BRIGADE_STAR_%d"}
+const FORM_SLOGANS: Dictionary = {Brigade.Form.LINE: "BOARD_BRIGADE_LINE_%d", Brigade.Form.RING: "BOARD_BRIGADE_RING_%d", Brigade.Form.STAR: "BOARD_BRIGADE_STAR_%d", Brigade.Form.PENDULUM: "BOARD_BRIGADE_PENDULUM_%d", Brigade.Form.SCISSORS: "BOARD_BRIGADE_SCISSORS_%d"}
 const BREAK_SLOGANS := "BOARD_BRIGADE_BREAK_%d"
 const PLAN_CUT := "BOARD_FAIL_PLAN_%d"
 ## A worker stunned (a link lost: its %d the share standing); the formation torn.
