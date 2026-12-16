@@ -79,6 +79,8 @@ DeathNoise
 DebugHud
 Decoy
 Decree
+Department
+DepartmentSquad
 Dialogues
 Door
 DoorLook
