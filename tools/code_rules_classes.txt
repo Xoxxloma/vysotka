@@ -64,11 +64,13 @@ Columns
 ComicBook
 ComicPlayer
 Conveyor
+Copier
 CopierLook
 CopyCasts
 CopyDrum
 CopyLook
 CopyPool
+CopyStamp
 CorridorTemplate
 CourierLook
 CreditsRoll

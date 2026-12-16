@@ -56,7 +56,8 @@ static func knob(key: StringName) -> float:
 
 func _enter_tree() -> void:
 	# Before its children (the look reads squad_index() entering the tree).
-	if squad == null and _squad_index < 0 and get_parent() != null:
+	# A copier's copy is alone (§8ях.7): no squad.
+	if squad == null and _squad_index < 0 and get_parent() != null and not has_meta(COPY_META):
 		squad = DepartmentSquad.join(self, get_parent())
 		_squad_index = squad.members.find(self)
 

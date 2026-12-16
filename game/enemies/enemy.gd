@@ -17,6 +17,7 @@ class_name Enemy
 extends CharacterBody3D
 
 const GROUP := &"enemies"
+const COPY_META := &"copy_share"  # Task 71, S9: on a copier's copy - the share of its original's health and blows (Copier).
 ## Rules §8яу.38-42 (task 58): the psychosis ladder's say over the walk, the pauses, the damage.
 const LADDER := preload("res://drum/psychosis_ladder.gd")
 ## Task 46 T4: the body kept out of walls, pits' edges and other bodies (enemies/enemy_unstuck.gd).
@@ -871,6 +872,8 @@ func tune(key: StringName) -> float:
 	# «Злые» (§8яу.39) every enemy's, a boss's too.
 	if role != &"" and String(key).begins_with(String(role) + "/") and LADDER.is_dealt(key):
 		value *= LADDER.angry() * (Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"]) if is_elite else 1.0)
+	if has_meta(COPY_META) and LADDER.is_dealt(key):  # Task 71, S9 (§8ях.7): a copy hits its share as hard.
+		value *= float(get_meta(COPY_META))
 	return value
 
 

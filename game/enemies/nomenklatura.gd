@@ -168,7 +168,7 @@ func _choose() -> bool:
 	if distance <= tune(&"nomen/spin_reach") and has_clear_line(target.global_position):
 		_enter(State.TELEGRAPH)
 		return true
-	if distance >= tune(&"nomen/ram_from") and _charge_cooldown_left <= 0.0 and charge_line_clear(target.global_position):
+	if distance >= tune(&"nomen/ram_from") and _charge_cooldown_left <= 0.0 and charge_line_clear(target.global_position) and not _copy_waits():
 		_enter(State.CHARGE_WINDUP)
 		return true
 	return false
@@ -302,6 +302,18 @@ func _strike_hero() -> bool:
 		Events.sfx.emit(&"loader_hit", found.global_position)
 		Events.camera_shake_requested.emit(CHARGE_SHAKE)
 		return true
+	return false
+
+
+## §8ях.7 (the lead): a copy's chair spins not while another chair rolls - one
+## pinball's way in the room at once.
+func _copy_waits() -> bool:
+	if not has_meta(COPY_META):
+		return false
+	for node in get_tree().get_nodes_in_group(GROUP):
+		var other := node as Nomenklatura
+		if other != null and other != self and other.state == State.CHARGE:
+			return true
 	return false
 
 

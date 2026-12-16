@@ -240,6 +240,11 @@ func _struck_hero() -> void:
 		_say_one("CHIEF_HIT_%d", tune(&"chief/line_sec"), false)
 
 
+## A copier copied him (S9): his line, past the gap.
+func copied() -> void:
+	_say_one("CHIEF_COPY_%d", tune(&"chief/line_sec"), true)
+
+
 func _stun_open() -> void:
 	super._stun_open()
 	_say_one("CHIEF_STUN_%d", tune(&"chief/line_sec"), true)
