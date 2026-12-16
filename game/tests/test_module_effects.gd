@@ -96,8 +96,12 @@ func _dummy(at: Vector3, hp: float = 0.0) -> Dummy:
 	return dummy
 
 
-func _lost(enemy: Enemy) -> float:
-	return enemy.health.max_hp - enemy.health.hp
+## What `enemy` lost; a dummy killed (respawn off: freed) - INF, named, not a script error.
+func _lost(enemy: Variant) -> float:
+	if not is_instance_valid(enemy):
+		check(false, "a dummy was killed (freed) where the test reads its health")
+		return INF
+	return (enemy as Enemy).health.max_hp - (enemy as Enemy).health.hp
 
 
 func _traces() -> int:
@@ -203,7 +207,10 @@ func test_ram_flies_7_metres_and_ploughs_its_lane() -> bool:
 	_stage()
 	var in_lane := _dummy(Vector3(0.5, 0.0, -3.0))
 	var other_side := _dummy(Vector3(-0.7, 0.0, -6.0))
-	var beside := _dummy(Vector3(1.2, 0.0, -4.0))
+	# Rules §8яш.1 (64.10): one flown at 6 m/s or faster into another hits both - `in_lane`, thrown
+	# forward-right at 10 m/s, would hit a dummy 1.2 m right of the line ahead of it (30 + 30 = its 60:
+	# dead). `beside` stands 1.2 m off on the left, behind `other_side`: nobody's flight crosses it.
+	var beside := _dummy(Vector3(-1.2, 0.0, -3.5))
 	var beyond := _dummy(Vector3(0.0, 0.0, -9.0))
 	var behind := _dummy(Vector3(0.0, 0.0, 2.0))
 	_player.health.invulnerable = false
