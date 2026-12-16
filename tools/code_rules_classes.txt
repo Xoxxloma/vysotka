@@ -72,6 +72,7 @@ CopyLook
 CopyPool
 CopyStamp
 CorridorTemplate
+Courier
 CourierLook
 CreditsRoll
 Creep
