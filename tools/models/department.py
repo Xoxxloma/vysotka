@@ -18,7 +18,7 @@ linen = 'BBBABC'
 flesh = 'AD9C94'
 glove = '36363D'
 stitch = '77777D'
-paper = '97A3AF'
+paper = 'A3A6A9'
 light = 'D3D7DA'
 kit.mats[3].node_tree.nodes.get('Principled BSDF').inputs['Emission Color'].default_value = (*linear('F5F7FF'), 1)
 
@@ -41,7 +41,7 @@ def line(x,y,z,w,h,color):
 
 def display(w,h,y=0):
     line(0,y,0,w,h,lamp)
-    line(0,y-.09,0,w-1,h-1,'75808D')
+    line(0,y-.09,0,w-1,h-1,'7F8388')
     line(-.11*w,y-.18,h*.31,.53*w,.06*h,lamp)
     for k in range(5):
         length = [.72,.56,.63,.45,.72][k]*w
@@ -489,7 +489,13 @@ def animate(rig,role):
             for s,side in sides:
                 ext=0 if role==0 else (16 if s<0 else 6) if role==1 else (9 if s<0 else 17)
                 reach(rig,side,R,V((0,-ext,ext*.46))*punch,f)
-    rig.animation_data.action.name='Department_'+roles[role]+'_Strike'
+            # The three yell as one on the strike.
+            key_bone(rig,'Jaw',rot(18*max(0,punch)),f-1)
+    strike=rig.animation_data.action
+    strike.name='Department_'+roles[role]+'_Strike'
+    clips=mouth_clips(rig,'',8,16,25,names={k:'Department_'+roles[role]+'_'+k for k in ('Talk','Shout')})
+    stash(rig,[('Department_Strike',strike),('Department_Talk',clips[0]),('Department_Shout',clips[1])])
+    rig['clips']=[strike.name,clips[0].name,clips[1].name]
 
 
 def character(role):
@@ -505,6 +511,7 @@ def character(role):
     add('Spine2',(0,-3,130),(0,-4,145),'Spine1')
     add('Neck',(0,-4,145),(0,-6,155),'Spine2')
     add('Head',(0,-6,155),(0,-7,177),'Neck')
+    jaw((0,-8,158.5),(0,-16,152))
     wrists=[{-1:(-19,-29,113),1:(30,-50,122)},
             {-1:(-23,-39,109),1:(15,-35,121)},
             {-1:(-14,-39,126),1:(34,-38,111)}][role]
@@ -531,18 +538,23 @@ def character(role):
     obj.data.update()
     obj.parent=rig
     obj.modifiers.new('Skin','ARMATURE').object=rig
+    w=[1,.94,1.055][role]
+    mouth(obj,157.43,2.8*w,-10,droop=.45)
     animate(rig,role)
     return rig,obj
 
 
 def export(name,pairs):
-    bpy.ops.object.select_all(action='DESELECT')
-    for rig,obj in pairs:
-        rig.select_set(True)
-        obj.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',use_selection=True,
-                              export_animation_mode='ACTIVE_ACTIONS',export_nla_strips_merged_animation_name='Department_Strike',
-                              export_frame_range=True,export_rest_position_armature=True)
+    export_clips(out/(name+'.glb'),[ob for pair in pairs for ob in pair])
+
+
+def clip(rig,k):
+    return bpy.data.actions[rig['clips'][k]]
+
+
+def strikes(group):
+    for rig,obj in group:
+        play(rig,clip(rig,0))
 
 
 def place(group):
@@ -590,6 +602,15 @@ def review(group):
         scene.render.ffmpeg.constant_rate_factor='HIGH'
         scene.render.filepath=str(out/'strike.mp4')
         bpy.ops.render.render(animation=True)
+    if '--movie' in sys.argv or '--mouth' in sys.argv:
+        # The three faces side by side, talk then shout.
+        for (rig,obj),x in zip(group,[-.46,0,.46]):
+            rig.location=(x,0,0)
+            rig.rotation_euler.z=0
+        bpy.context.view_layer.update()
+        view(0,6,1.5,(0,-.12,1.58))
+        movie(out/'mouth.mp4',[rig for rig,obj in group],[[clip(rig,1),clip(rig,2)] for rig,obj in group],
+              width=840,height=480)
 
 
 scene.frame_start,scene.frame_end,scene.render.fps=0,50,25
@@ -618,4 +639,5 @@ if '--draft' not in sys.argv:
 place(group)
 if '--draft' not in sys.argv:
     export('model',group)
+strikes(group)
 review(group)
