@@ -15,7 +15,7 @@
 class_name BruteLook
 extends CharacterVisual
 
-enum Mode { MOVE, SLAM_WINDUP, SLAM, PISTON_WINDUP, JAMMED, STUN, CHARGE_WINDUP, CHARGE, LEAP }
+enum Mode { MOVE, SLAM_WINDUP, SLAM, PISTON_WINDUP, JAMMED, STUN, CHARGE_WINDUP, CHARGE, LEAP, CIRCLE }
 
 ## A pose: x = squash (height scale), y = lean forward (radians), z = push forward (metres).
 const NEUTRAL := Vector3(1.0, 0.0, 0.0)
@@ -98,6 +98,10 @@ const OWN_HELD: Array[String] = ["Walking", "Dead", "Fall_Dead_from_Abdominal_In
 const LEAP_CLIP := "leap"
 const LEAP_SOURCES: Array[String] = ["mutant_jump_attack", "mutant_punch"]
 const LEAP_MIX := preload("res://art/brute_leap_clip.gd")
+## Task 68.6 (the author: «удар вокруг — нужна другая анимация»): the circle's clip
+## by `brute/circle_clip` (brute_circle_clip.gd; 0 - the code's poses above).
+const CIRCLE_MIX := preload("res://art/brute_circle_clip.gd")
+const CIRCLE_CLIP := "circle_%d"
 
 ## The clip on the brute's skeleton and its seconds, once a process.
 static var _grab: Animation
@@ -105,6 +109,8 @@ static var _grab_catch: float = -1.0
 static var _grab_slam: float = -1.0
 static var _grab_windup: Animation
 static var _leap: Animation
+## Task 68.6: the circle's clips made, by variant.
+static var _circles: Dictionary[int, Animation] = {}
 ## Task 35 (dev3's wave-entry frame, the first brutes' batch ~15 ms): his own
 ## clips held once a process (one import of the model for every wearer - each
 ## body clamped them again, a no-op that walked every key), by their ids.
@@ -135,6 +141,9 @@ var _grab_state: int = -1
 var leap_clip: String = ""
 var _leap_state: int = -1
 var _leap_open: bool = false
+## Task 68.6: the state the circle's clip was last chosen for; whether it plays.
+var _circle_state: int = -1
+var _circle_on: bool = false
 ## Task 25, section 8: the piston's steam (null without a model).
 var _steam: CPUParticles3D
 
@@ -177,6 +186,7 @@ func _drive(delta: float) -> void:
 	if brute != null and has_model():
 		# First: the leap's open stand is known before the mode is chosen.
 		_play_leap(brute)
+		_play_circle(brute)
 		var next := _mode_of(brute)
 		if next != mode:
 			mode = next
@@ -197,6 +207,8 @@ func _mode_of(brute: Brute) -> Mode:
 			or (brute.state == Brute.State.JAMMED and _leap_open)):
 		# Task 60.11: the clip moves him; the code's poses stand aside.
 		return Mode.LEAP
+	if _circle_on:
+		return Mode.CIRCLE
 	match brute.state:
 		Brute.State.TELEGRAPH:
 			return Mode.SLAM_WINDUP
@@ -240,7 +252,7 @@ func _pose(brute: Brute, delta: float) -> void:
 			pose = pose.lerp(RAM, clampf(delta * FOLLOW * 2.0, 0.0, 1.0))
 		Mode.STUN:
 			pose = pose.lerp(SAG, clampf(delta * FOLLOW, 0.0, 1.0))
-		Mode.MOVE, Mode.LEAP:
+		Mode.MOVE, Mode.LEAP, Mode.CIRCLE:
 			pose = pose.lerp(NEUTRAL, clampf(delta * FOLLOW, 0.0, 1.0))
 
 
@@ -383,6 +395,62 @@ func _play_leap(brute: Brute) -> void:
 		_:
 			if current_action() == leap_clip:
 				end_action()
+
+
+## Task 68.6: the circle by its clip (`brute/circle_clip` not 0) - the windup to its
+## blow over `brute/telegraph`, the pause after it over `brute/recovery` × rest_scale;
+## «Об пол» throws dust round to the circle's edge at the blow.
+func _play_circle(brute: Brute) -> void:
+	var state := int(brute.state)
+	if state == _circle_state:
+		return
+	var was := _circle_state
+	var on := _circle_on
+	_circle_state = state
+	_circle_on = false
+	match brute.state:
+		Brute.State.TELEGRAPH:
+			var variant := int(brute.tune(&"brute/circle_clip"))
+			var clip := _circle_clip(variant)
+			_circle_on = not clip.is_empty() and play_action(clip, brute.tune(&"brute/telegraph"), 0.0, CIRCLE_MIX.BLOW, INF)
+		Brute.State.RECOVERY when on and was == int(Brute.State.TELEGRAPH):
+			_circle_on = play_action(current_action(), brute.tune(&"brute/recovery") * brute.rest_scale(), CIRCLE_MIX.BLOW, CIRCLE_MIX.END)
+			if current_action() == _circle_name(CIRCLE_MIX.FLOOR) and brute.get_parent() != null:
+				ChamberFx.dust_ring(brute.get_parent(), brute.slam_centre(), brute.tune(&"brute/slam_radius") * brute.body_size)
+		_:
+			if on:
+				end_action()
+
+
+func _circle_name(variant: int) -> String:
+	return "%s/%s" % [GRAB_LIBRARY, CIRCLE_CLIP % variant]
+
+
+## The circle's clip of `variant` on its player ("" for 0 or without its source).
+func _circle_clip(variant: int) -> String:
+	if variant <= 0 or not CIRCLE_MIX.SOURCES.has(variant):
+		return ""
+	if not _circles.has(variant):
+		var path: String = CIRCLE_MIX.SOURCES[variant]
+		if not ResourceLoader.exists(path):
+			return ""
+		var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
+		var source := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, MixamoClip.HIPS_ALL)
+		var made := CIRCLE_MIX.make(variant, source, skeleton)
+		if made == null:
+			return ""
+		MixamoClip.clamp_bend(made, skeleton, LEFT_HAND, WRIST_MAX)
+		_circles[variant] = made
+	var library: AnimationLibrary
+	if animation_player.has_animation_library(GRAB_LIBRARY):
+		library = animation_player.get_animation_library(GRAB_LIBRARY)
+	else:
+		library = AnimationLibrary.new()
+		animation_player.add_animation_library(GRAB_LIBRARY, library)
+	var clip_name := CIRCLE_CLIP % variant
+	if not library.has_animation(clip_name):
+		library.add_animation(clip_name, _circles[variant])
+	return _circle_name(variant)
 
 
 ## The author's two clips on this brute's skeleton, mixed (brute_leap_clip.gd).
