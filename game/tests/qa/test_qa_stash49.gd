@@ -267,6 +267,12 @@ func test_one_card_the_usual_choice_of_three() -> bool:
 		check(director.state == RunDirector.State.CHOOSE, "§8с.14 E by the card: its choice")
 		check(offered.size() == 3 and distinct.size() == 3, "§8с.14 the usual choice of three different: %s" % [offered])
 		check(tree.paused and overlay.cards.is_open() and overlay.cards.cards().size() == 3, "§8с.14 as after a room's reward: three cards, the game still")
+		# §8яь.3 (task 67): the stash after a boss is a risk's choice - its card a level higher: a held one +2,
+		# a new one at 2, never past 3. The first card's level as its card says it.
+		var first: StringName = (overlay.cards.cards()[0] as Dictionary).get("id", &"")
+		var held := int(before.get(first, 0))
+		var brings := int(Upgrades.card(first).get("level", 1))
+		check_eq(brings, mini(held + 2, 3), "§8яь.3 the stash after a boss: «%s» held %d comes a level higher" % [Upgrades.title_of(first), held])
 		await press_key(KEY_1)
 		await physics_frames(3)
 		var after: Dictionary = director.call(&"taken_upgrades")
@@ -274,7 +280,7 @@ func test_one_card_the_usual_choice_of_three() -> bool:
 		for id: StringName in after:
 			now += int(after[id])
 		check(director.state == RunDirector.State.CLEARED and not tree.paused and _type() == STASH, "§8с.14 one taken: back in the stash")
-		check_eq(now, count + 1, "§8с.14 one upgrade more in the run")
+		check_eq(now, count + brings - held, "§8с.14 one card taken (task 67: its levels, +%d)" % (brings - held))
 		check((director.call(&"get_upgrade_pickups") as Array).is_empty(), "§8с.14 one card: no second")
 	await _done()
 	return true

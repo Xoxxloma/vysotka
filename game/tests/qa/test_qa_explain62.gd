@@ -13,11 +13,12 @@
 ## menu in the real shelter (main.tscn, the basement).
 extends "res://tests/qa/qa_base.gd"
 
-## §8яч.6: the sections' order, by the words of each title.
+## §8яч.6: the sections' order, by the words of each title. The 16th, «редкость» in §8яч.6, is the cards' levels
+## since task 67 (§8яь.1: the rarity gone, its place the levels; 67.4's «Уровни»; R-107 asks §8яч.6's word).
 const SECTIONS: Array[Array] = [
 	["бой"], ["барабан"], ["случайн", "выстрел"], ["камор", "осечк"], ["модул"], ["перепрош"], ["психоз"],
 	["ступен"], ["кобальт"], ["ампул"], ["срыв"], ["фантом"], ["брон", "враг"], ["брон", "геро"], ["улучшен"],
-	["редкост"], ["стил"], ["трофе"], ["комнат"], ["норм"], ["лом"], ["убежищ"], ["смерт"],
+	["уровн"], ["стил"], ["трофе"], ["комнат"], ["норм"], ["лом"], ["убежищ"], ["смерт"],
 ]
 const THREE: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 var META_PATH: String = qa_meta_path("explain62")

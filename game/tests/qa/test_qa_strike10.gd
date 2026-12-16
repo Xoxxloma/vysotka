@@ -275,7 +275,7 @@ func test_the_arc_is_110_deg_2_4_m_to_the_body_and_takes_everyone_in_it() -> boo
 
 
 ## 1, 2 (fb3dfe3): outside preset 7 the strike is whole - 20 and 16 m/s (about 4.3 m
-## of slide); the brute 8 m/s (x0.5), his finisher still 3 m/s; «Гидравлика» 22.4.
+## of slide); the brute 8 m/s (x0.5), his finisher still 3 m/s; «Гидравлика» 16 x √1.4 (catalog ур. 1, task 67).
 func test_the_strike_deals_20_pushes_16_mps_the_brute_8() -> bool:
 	await _setup(10106, {&"creep/hp": 500.0})
 	var creep := await _enemy(&"creep", _ahead(1.5, 0.0))
@@ -310,14 +310,15 @@ func test_the_strike_deals_20_pushes_16_mps_the_brute_8() -> bool:
 	await game_seconds(0.5)
 	check_near(flat_distance(brute.global_position, before), 0.15, "§2.14/§8c.1 the finisher still pushes the brute 3 m/s (0.15 m)", 0.06)
 	await finish()
-	# «Гидравлика» (the catalog: «отброшенный враг летит вдвое дальше»; df8b51d): 16 x 1.4.
+	# «Гидравлика» (the catalog by levels, task 67: ур. 1 at power 1 «отброшенный враг летит в 1,4 раза дальше»;
+	# the way goes as the speed's square): 16 x √1.4 ≈ 18.9 m/s (was «вдвое дальше», 16 x 1.4, before §8яь).
 	var up := global_script(&"Upgrades")
 	await _setup(10107, {&"creep/hp": 500.0})
 	up.call(&"apply", {&"hydraulics": 1})
 	await physics_frames(2)
 	var far := await _enemy(&"creep", _ahead(1.5, 0.0))
 	var far_speed := await _launch_speed(far)
-	check_near(far_speed, KNOCKBACK * 1.4 - 0.25, "§8c.1/§8b.16 «Гидравлика»: the strike's push 22.4 m/s (%.1f)" % far_speed, 0.6)
+	check_near(far_speed, KNOCKBACK * sqrt(1.4) - 0.25, "§8c.1/§8яь catalog «Гидравлика» ур. 1: the strike's push 16 x √1.4 m/s (%.1f)" % far_speed, 0.6)
 	up.call(&"clear")
 	await finish()
 	return true
