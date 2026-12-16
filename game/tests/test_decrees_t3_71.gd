@@ -227,3 +227,34 @@ func test_audit_the_third_blow_brings_an_elite() -> bool:
 	Events.player_hit.emit(blow)
 	check_eq(int(decree.counters["came"]), 1, "one a room")
 	return true
+
+
+## §8яэ.6: «Приём по записи» - the room holds 45 s whatever is killed, the waves
+## come round and round; at the end the rest go and the room is cleared.
+func test_appointment_holds_then_lets_go() -> bool:
+	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_sec", 0.0)), 45.0, "§8яэ.6 decree/appointment_sec 45")
+	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_floor", 0.0)), 3.0, "decree/appointment_floor 3")
+	check(not Decree.fits_room(Decree.APPOINTMENT, TierPlan.HORDE), "never on a horde")
+	_knob(&"decree/appointment_sec", 4.0)
+	# The table's own waves drain by their ways' stagger for seconds: a floor this
+	# high sends the next wave at once, the rule seen in the test's few seconds.
+	_knob(&"decree/appointment_floor", 40.0)
+	await _fight()
+	var decree := _director._decrees_part.start_decree(Decree.APPOINTMENT)
+	check(decree != null, "control: «Приём по записи» on")
+	decree.set(&"rows", [[{"role": &"creep", "elite": false}, {"role": &"creep", "elite": false}]])
+	for round in 3:
+		for enemy in _waves.get_enemies():
+			(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
+		await physics_frames(8)
+		check_eq(_director.state, RunDirector.State.FIGHT, "round %d: all down, the room still fights" % round)
+		check(_waves.alive_count() + _waves.pending_count() > 0, "round %d: the next ones come" % round)
+	check(int(decree.counters["sent"]) >= 2, "fewer than the floor: the table's waves sent again: %d" % int(decree.counters["sent"]))
+	for step in 200:
+		if _director.state != RunDirector.State.FIGHT:
+			break
+		await physics_frames(2)
+	check_eq(_director.state, RunDirector.State.CLEARED, "at its end the room cleared")
+	check_eq(_waves.alive_count() + _waves.pending_count(), 0, "the rest gone")
+	check(_arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "the doors open")
+	return true
