@@ -289,6 +289,8 @@ TimeScene
 Trophies
 TrophyDesync
 TunedLight
+Typist
+TypistLetter
 TypistLook
 UiFocus
 UiStyle
