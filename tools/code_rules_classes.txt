@@ -193,6 +193,7 @@ NeonGlow
 NeonKits
 NeonLook
 NeonTubeMesh
+Nomenklatura
 NomenklaturaLook
 NotePickup
 ObstacleLook
