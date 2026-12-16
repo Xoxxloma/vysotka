@@ -428,9 +428,9 @@ func test_the_scouting_under_a_ways_hint() -> bool:
 	door.open(Door.KIND_STAIRS, "Лестница")
 	check_eq(door.get_scout(), "", "nothing bought: no line")
 	door.set_scout([TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE])
-	check_eq(door.get_scout(), "стычка · бой · элитка", "§8л the rooms of its way in order")
+	check_eq(door.get_scout(), "засада · бой · элитка", "§8л the rooms of its way in order")
 	var label := door.find_child("Scout", true, false) as Label3D
-	check(label != null and label.visible and label.text == "стычка · бой · элитка", "under the hint")
+	check(label != null and label.visible and label.text == "засада · бой · элитка", "under the hint")
 	door.close()
 	check(door.get_scout().is_empty() and not label.visible, "shut: gone")
 	door.open(Door.KIND_VENT, "Вентиляция")

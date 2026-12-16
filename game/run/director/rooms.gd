@@ -9,6 +9,8 @@ const CAPTION_REST_BOTH := &"RUN_CAPTION_REST_BOTH"
 const CAPTION_REST_PLAIN := &"RUN_CAPTION_REST_PLAIN"
 const CAPTION_ARMOR := &"RUN_CAPTION_ARMOR"
 const WAVE_THINNING := preload("res://run/wave_thinning.gd")
+## Task 68.2: the tier's wave - the ramp, the ambush, the full elite.
+const TIER_WAVE := preload("res://run/tier_wave.gd")
 ## Task 58: «Сцепка»'s look, warmed with the room (engineering §7).
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 
@@ -20,6 +22,7 @@ var _armor_filled: bool = false
 func _init(director: RunDirector) -> void:
 	d = director
 	name = "RoomsPart"
+	TIER_WAVE.register()
 
 
 ## The number of the boss's room in the run's tier (its last).
@@ -428,7 +431,7 @@ func _start_tier_room() -> void:
 		# come in by the ways in of the room (tier 2's stand-in's horde too).
 		wave.from_world = type != TierPlan.BOSS or (stand_in and not brigade) or roof
 		# Rules §8а.6: in the vents the creeps come out of ambush, nearer the hero.
-		wave.ambush = d.run.path == TierPlan.VENT
+		wave.ambush = d.run.path == TierPlan.VENT or TIER_WAVE.is_ambush(type)
 	var is_fight := not d._room_waves.is_empty()
 	var soft := TierPlan.SOFT_START.enter(d.run, _fighting_ordinal(), d._player_health().hp if d._player_health() != null else -1.0)
 	d._room_info = {
@@ -746,7 +749,10 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 	# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
 	var specials := TierPlan.late_specials(type, second, rng)
 	# Rules §8ж.3 (task 14): the brute from the first fight on.
-	var rows := TierPlan.waves_of(type, second, true, d.run.path, elite_role, specials, d.run.level, _late_density() * density)
+	# Task 68.2: the ramp (tier 2's late step with it off), the full elite, the ambush.
+	var rows := TierPlan.waves_of(type, second or TIER_WAVE.full_elite(type), true, d.run.path, elite_role, specials, d.run.level, TIER_WAVE.density(d.run.tier, _fighting_ordinal(), _late_density()) * density)
+	if TIER_WAVE.is_ambush(type):
+		rows = TIER_WAVE.ambush(rows, d.run.level)
 	# Rules §8як.17: the rare roles by their shares of the tier's fighting rooms (a
 	# stream of their own: the room's other draws as they were); on tier 2's
 	# workshops the healer's only (its inspector) - none with §8яв.2б.1's mix
