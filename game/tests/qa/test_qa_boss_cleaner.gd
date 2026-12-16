@@ -9,6 +9,8 @@
 ## (4a3fc8f) 15 m/s across the arena, 25 and a push to all in
 ## the way; into a wall, a column or a fallen piece - stunned 2 s; twice in a row in
 ## phases 2 and 3. Her speed 0.6 of the hero's.
+## Task 68.4 (the author 16.12, «правь, как написал»): her speed 0.8; the cleaning's windup
+## 0.7 / 0.6 at 18 m/s; a wet zone 5 every 0.5 s and x0.45.
 ##
 ## The code (game-developer2): Boss, boss/cleaner/* knobs, the signal crashed,
 ## WaterPuddle (group water_puddles), BossChunk (group boss_chunks), Player.speed_scale.
@@ -66,17 +68,17 @@ func test_her_numbers_are_the_rules() -> bool:
 	await _cleaner(7001)
 	check_eq(_b.get(&"persona"), &"cleaner", "control: she is the cleaner (after the cook, by the switch at 75 %)")
 	for row: Array in [
-		[&"boss/cleaner/speed", 0.6], [&"boss/cleaner/sweep_windup", 0.9], [&"boss/cleaner/sweep_windup_late", 0.7],
+		[&"boss/cleaner/speed", 0.8], [&"boss/cleaner/sweep_windup", 0.9], [&"boss/cleaner/sweep_windup_late", 0.7],
 		[&"boss/cleaner/sweep_radius", 3.5], [&"boss/cleaner/sweep_damage", 22.0], [&"boss/cleaner/sweep_push", 12.0],
 		[&"boss/cleaner/sweep_recover", 0.8], [&"boss/cleaner/wet_min", 2.0], [&"boss/cleaner/wet_max", 3.0],
-		[&"boss/cleaner/wet_radius", 1.5], [&"boss/cleaner/wet_damage", 6.0], [&"boss/cleaner/wet_every", 1.0],
-		[&"boss/cleaner/wet_slow", 0.6], [&"boss/cleaner/wet_cap", 6.0], [&"boss/cleaner/collapse_windup", 0.9], [&"boss/cleaner/collapse_windup_late", 0.8],
+		[&"boss/cleaner/wet_radius", 1.5], [&"boss/cleaner/wet_damage", 5.0], [&"boss/cleaner/wet_every", 0.5],
+		[&"boss/cleaner/wet_slow", 0.45], [&"boss/cleaner/wet_cap", 6.0], [&"boss/cleaner/collapse_windup", 0.9], [&"boss/cleaner/collapse_windup_late", 0.8],
 		[&"boss/cleaner/collapse_min", 6.0], [&"boss/cleaner/collapse_max", 10.0], [&"boss/cleaner/collapse_aimed", 3.0],
 		[&"boss/cleaner/collapse_shadow", 0.6], [&"boss/cleaner/collapse_damage", 15.0], [&"boss/cleaner/collapse_damage_big", 20.0],
 		[&"boss/cleaner/collapse_radius_min", 0.5], [&"boss/cleaner/collapse_big_radius_max", 1.5],
 		[&"boss/cleaner/collapse_big_min", 2.0], [&"boss/cleaner/collapse_big_max", 3.0],
-		[&"boss/cleaner/collapse_block", _block()], [&"boss/cleaner/charge_windup", 0.9], [&"boss/cleaner/charge_windup_late", 0.7],
-		[&"boss/cleaner/charge_speed", 15.0], [&"boss/cleaner/charge_damage", 25.0], [&"boss/cleaner/charge_stun", 2.0],
+		[&"boss/cleaner/collapse_block", _block()], [&"boss/cleaner/charge_windup", 0.7], [&"boss/cleaner/charge_windup_late", 0.6],
+		[&"boss/cleaner/charge_speed", 18.0], [&"boss/cleaner/charge_damage", 25.0], [&"boss/cleaner/charge_stun", 2.0],
 	]:
 		check_near(Tuning.default_of(row[0]), row[1], "§7a.3-4 %s is %s" % [row[0], row[1]])
 	await finish()
@@ -84,8 +86,8 @@ func test_her_numbers_are_the_rules() -> bool:
 
 
 ## A long turn of the cleaner with the hero 2.5 m off: her blows on him are 22 (the
-## sweep), 6 (a wet zone), 15 or 20 (plaster), 25 (the cleaning) and nothing else; after a
-## sweep 2-3 wet zones; in one the hero walks x0.6; at her switch the wet zones go.
+## sweep), 5 (a wet zone, 68.4), 15 or 20 (plaster), 25 (the cleaning) and nothing else; after a
+## sweep 2-3 wet zones; in one the hero walks x0.45 (68.4); at her switch the wet zones go.
 func test_a_turn_of_the_cleaner() -> bool:
 	await _cleaner(7002)
 	var amounts: Dictionary = {}
@@ -117,10 +119,10 @@ func test_a_turn_of_the_cleaner() -> bool:
 			zone_steps[-1] += 1
 		for zone in zones:
 			if flat_distance((zone as Node3D).global_position, player.global_position) < 1.2:
-				slowed = slowed or is_equal_approx(float(player.get(&"speed_scale")), 0.6)
+				slowed = slowed or is_equal_approx(float(player.get(&"speed_scale")), 0.45)
 	check(not amounts.is_empty(), "control: she struck the hero")
 	for amount: float in amounts:
-		check([22.0, 6.0, 15.0, 20.0, 25.0].has(amount), "§7a.4 her blows are 22, 6, 15, 20 or 25: %s" % [amounts])
+		check([22.0, 5.0, 15.0, 20.0, 25.0].has(amount), "§7a.4/68.4 her blows are 22, 5, 15, 20 or 25: %s" % [amounts])
 	check(amounts.has(22.0), "§7a.4 the sweep of 22 came: %s" % [amounts])
 	check(not zone_steps.is_empty(), "control: a sweep left wet zones")
 	for step in zone_steps:
@@ -132,8 +134,8 @@ func test_a_turn_of_the_cleaner() -> bool:
 		place_player(flat((lying[0] as Node3D).global_position))
 		for frame in 4:
 			await physics_frames(1)
-			slowed = slowed or is_equal_approx(float(player.get(&"speed_scale")), 0.6)
-	check(slowed, "§7a.4 in a wet zone the hero walks x0.6")
+			slowed = slowed or is_equal_approx(float(player.get(&"speed_scale")), 0.45)
+	check(slowed, "§7a.4/68.4 in a wet zone the hero walks x0.45")
 	# The switch: by the threshold of 35 % (phase 3) - the wet zones go.
 	check(not _group(&"water_puddles").is_empty(), "control: wet zones lie before her switch")
 	_b.hurtbox.take_hit(HitInfo.make(_b.health.hp - _b.health.max_hp * 0.34, HitInfo.KIND_MELEE, player))
@@ -341,7 +343,7 @@ func test_the_cleaning_crashes_and_stuns_her_2_s() -> bool:
 				await physics_frames(1)
 			spans.append(clock.now - from)
 	check(not spans.is_empty(), "control: she crashed in a cleaning")
-	check_near(top, 15.0, "§7a.4 (4a3fc8f) the cleaning runs at 15 m/s", 0.3)
+	check_near(top, 18.0, "§7a.4/68.4 the cleaning runs at 18 m/s (was 15)", 0.3)
 	for span in spans:
 		check_near(span, 2.0, "§7a.4 a crash stuns her 2 s", 3.0 * TICK)
 	await finish()

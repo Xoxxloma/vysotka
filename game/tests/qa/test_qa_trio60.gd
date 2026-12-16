@@ -22,8 +22,8 @@ const BLOWS: Array[Array] = [
 	[&"cleaner", &"mop", 0.9, 0.7],
 	[&"concierge", &"keys", 0.7, 0.5],
 ]
-## §7а.4: the general cleaning - 15 m/s.
-const RUN := 15.0
+## §7а.4: the general cleaning - 15 m/s; 18 since task 68.4 (the author 16.12).
+const RUN := 18.0
 
 var _phases: Array[int] = []
 

@@ -8,6 +8,9 @@
 ##   again (`turn_windup`, its red strip as the first run's), in every phase.
 ## - No more than `charge_turns` runs a cleaning, the first counted; after the last
 ##   she stands stunned as after a crash.
+## - Task 68.4 (the author 16.12: «разгоны тоже её медленные и предсказуемые»): mid-run
+##   she bends her way to the hero, `charge_steer` °/s at most, while he is ahead of her
+##   and this run has not reached him - a last moment's step aside no longer always clear.
 ## The record (§7а.11, her combos' tally «cleaning»): cleanings, runs, crashes, ended
 ## by the limit, the hero's health lost to her turns. Moved out of boss.gd (its
 ## size, engineering §2); the Boss calls it. No class_name:
@@ -32,6 +35,8 @@ var _hit: Dictionary[int, bool] = {}
 var _clip_left: float = 0.0
 var _time: float = 0.0
 var _from: Vector3 = Vector3.ZERO
+## This run reached the hero (hit or dashed through): she bends to him no more.
+var _reached: bool = false
 
 
 func _init(host: Boss) -> void:
@@ -67,6 +72,7 @@ func end_point() -> Vector3:
 func start() -> void:
 	b.combos.note(ROW, "runs")
 	_hit.clear()
+	_reached = false
 	_time = 0.0
 	_clip_left = 0.0
 	_from = Enemy.flat(b.global_position)
@@ -85,6 +91,7 @@ func tick(delta: float) -> void:
 		if speed < Boss.SLIP_STOP_SPEED or left <= Boss.SLIP_STOP_LEFT:
 			_slip()
 			return
+	_steer(delta)
 	b.move_velocity = b._aim * speed
 	b.face(b._aim)
 	_clip_left -= delta
@@ -99,9 +106,23 @@ func tick(delta: float) -> void:
 		_crash()
 
 
+## 68.4: her aim turned towards the hero by `charge_steer` °/s at most - only while he is
+## ahead of her (past him she runs on) and this run has not reached him.
+func _steer(delta: float) -> void:
+	if _reached or not b.has_live_target():
+		return
+	var to := Enemy.flat(b.target.global_position) - Enemy.flat(b.global_position)
+	if to.length() < 0.05 or to.normalized().dot(b._aim) <= 0.0:
+		return
+	var most := deg_to_rad(b.tune(&"boss/cleaner/charge_steer")) * delta
+	var angle := b._aim.signed_angle_to(to.normalized(), Vector3.UP)
+	b._aim = b._aim.rotated(Vector3.UP, clampf(angle, -most, most)).normalized()
+
+
 func _strike_on(here: Vector3) -> void:
 	var reach := b.body_radius + 0.4
 	for found in b.player_hurtboxes_near(here, reach):
+		_reached = true
 		var id := found.get_instance_id()
 		if _hit.has(id):
 			continue

@@ -71,7 +71,8 @@ func test_each_persona_runs_her_own_run_at_her_speed() -> bool:
 		var run := "%s/run_%s" % [BossLook.MIXAMO_LIBRARY, persona]
 		check_eq(look.run_animation, run, "A1: the %s runs her own run (%s)" % [persona, BossLook.RUN_FILES[persona]])
 		var rate := speed / look.natural_run_speed
-		var most := COOK_MOST if persona == Boss.COOK else BossLook.PACE_HI
+		# 68.4: the cleaner at 0.8 (5.6 m/s) x1.44 too, as the cook - and her fight has no walk (44.3).
+		var most := COOK_MOST if persona == Boss.COOK or persona == Boss.CLEANER else BossLook.PACE_HI
 		check(rate >= BossLook.PACE_LO and rate <= most, "§8яд.6 the %s at her %.1f m/s plays her run x%.2f of its pace (x%.1f-%.2f)" % [persona, speed, rate, BossLook.PACE_LO, most])
 		check(look.run_from < speed, "the %s's run takes over under her speed: from %.2f m/s" % [persona, look.run_from])
 		await _move(boss, look, speed)

@@ -271,7 +271,7 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 			_player.health.heal(1000.0)
 			slowest = minf(slowest, _player.speed_scale)
 		check(float(_taken.get(Boss.WET_TAG, 0.0)) >= boss.tune(&"boss/cleaner/wet_damage"), "§7а.4 a step into one hurts")
-		check_near(slowest, boss.tune(&"boss/cleaner/wet_slow"), "§7а.4 and slows: x0.6", 0.01)
+		check_near(slowest, boss.tune(&"boss/cleaner/wet_slow"), "§7а.4 and slows: x0.6 (68.4: x0.45)", 0.01)
 		var away := AT + Vector3(0.0, 0.0, -7.0)
 		waited = 0.0
 		while waited < 0.3:

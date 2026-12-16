@@ -179,7 +179,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## the collapse of the ceiling (the shadows and dust first; a fallen chunk an
 	## obstacle for a while); the general cleaning, a charge across the room (two
 	## in phases 2-3), stunned when she crashes.
-	&"boss/cleaner/speed": 0.6,
+	&"boss/cleaner/speed": 0.8,  # 68.4 (the author 16.12: «уборщица медленная»): was 0.6
 	&"boss/cleaner/sweep_windup": 0.9,
 	&"boss/cleaner/sweep_windup_late": 0.7,
 	&"boss/cleaner/sweep_radius": 3.5,
@@ -189,9 +189,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/wet_min": 2.0,
 	&"boss/cleaner/wet_max": 3.0,
 	&"boss/cleaner/wet_radius": 1.5,
-	&"boss/cleaner/wet_damage": 6.0,
-	&"boss/cleaner/wet_every": 1.0,
-	&"boss/cleaner/wet_slow": 0.6,
+	## 68.4 (the author: «пар вокруг просто не позволяет подходить, но никак не мешает»): 5 every
+	## 0.5 s (10/s, was 6 every 1 s), x0.45 (was x0.6) - under the cook's boiling water's 16/s.
+	&"boss/cleaner/wet_damage": 5.0,
+	&"boss/cleaner/wet_every": 0.5,
+	&"boss/cleaner/wet_slow": 0.45,
 	## No more wet zones on the floor than this: the oldest dries first.
 	&"boss/cleaner/wet_cap": 6.0,
 	&"boss/cleaner/collapse_windup": 0.9,
@@ -212,10 +214,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/collapse_big_min": 2.0,
 	&"boss/cleaner/collapse_big_max": 3.0,
 	&"boss/cleaner/collapse_block": 2.0,  # §8ян.8 (33.10): was 5, then crumbles (BossChunk)
-	&"boss/cleaner/charge_windup": 0.9,
-	&"boss/cleaner/charge_windup_late": 0.7,
+	&"boss/cleaner/charge_windup": 0.7,  # 68.4: was 0.9 / 0.7, 15 m/s
+	&"boss/cleaner/charge_windup_late": 0.6,
 	&"boss/cleaner/charge_rewindup": 0.35,
-	&"boss/cleaner/charge_speed": 15.0,
+	&"boss/cleaner/charge_speed": 18.0,
 	&"boss/cleaner/charge_damage": 25.0,
 	&"boss/cleaner/charge_push": 10.0,
 	&"boss/cleaner/charge_stun": 2.0,
@@ -226,6 +228,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/charge_reach": 8.0,
 	&"boss/cleaner/turn_windup": 0.5,
 	&"boss/cleaner/charge_turns": 4.0,
+	## 68.4 («разгоны… медленные и предсказуемые»): mid-run she bends to him, °/s at most (boss_runs.gd).
+	&"boss/cleaner/charge_steer": 60.0,
 	## Task 7 (§7а.3-4), the concierge - the most dangerous, fights with creeps:
 	## her walk 0.8 of the hero's, keeping 6-8 m off him; the keys thrown like a
 	## boomerang (not oftener than every 10 s while 4 of her creeps or more are

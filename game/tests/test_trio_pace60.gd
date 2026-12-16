@@ -98,8 +98,8 @@ func test_the_cleaner_runs_faster_in_phase_3() -> bool:
 		speeds.append(Enemy.flat(boss.velocity).length())
 		boss.queue_free()
 		await physics_frames(2)
-	check_near(speeds[0], 15.0, "control: phase 2 at charge_speed 15", 0.3)
-	check_near(speeds[1], 15.0 * PACE, "task 60.4: phase 3 ×1.15", 0.3)
+	check_near(speeds[0], 18.0, "control: phase 2 at charge_speed 18 (68.4; was 15)", 0.3)
+	check_near(speeds[1], 18.0 * PACE, "task 60.4: phase 3 ×1.15", 0.3)
 	return true
 
 
