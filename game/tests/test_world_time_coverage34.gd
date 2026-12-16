@@ -24,6 +24,7 @@ const EXEMPT: Dictionary[String, String] = {
 ## One function of a script left at x1 ("<path> <function>"), and why.
 const EXEMPT_TICKS: Dictionary[String, String] = {
 	"res://run/decrees/flood.gd tick": "the water on the hero: his pace, his dashes (the enemies' by their floor_pace)",
+	"res://run/decrees/flood.gd _physics_process": "the water on the hero past the fight (as its tick): his pace, his dashes, his splashes",
 	"res://run/decrees/jog.gd tick": "the hero's standstill and the heat he leaves",
 }
 
