@@ -188,6 +188,9 @@ func test_the_chain_strikes_only_taut_and_moving_the_dash_goes_through() -> bool
 ## pieces on the hero at once - bites him once in t2boss/chain_rehit 0.8 s, then again.
 ## Red on the old code: each piece bit every 0.5 s, 4 bites in that time.
 func test_the_chain_bites_the_hero_once_in_0_8_s() -> bool:
+	# Tuning registers a key at its first read (Tuning.f), and a chain reads this one only at a second bite of the
+	# same Brigade: read it here, or default_of() is 0 unless an earlier test of the process bit twice (red by order).
+	BrigadeChain.tuned(&"t2boss/chain_rehit")
 	check_near(Tuning.default_of(&"t2boss/chain_rehit"), 0.8, "64.13 t2boss/chain_rehit 0.8 s", 0.0001)
 	var brigade := Node.new()
 	add_node(brigade)
