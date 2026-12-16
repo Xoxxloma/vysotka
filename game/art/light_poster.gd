@@ -2,11 +2,12 @@
 ## the tier (props/posters/) as it is, in a light box: a steel frame, lit from
 ## behind; the red of the print kept muted under the light, as on paper. Round
 ## its edge a neon tube of cold white, alive: it flickers in bursts, now and then
-## goes out for a second, one stretch of it dead. The box on brackets off the
-## wall, tilted back to the camera. Its light a pool on the floor, blinking with
-## the tube. At psychosis 40+ (and at the hero's glitch) a ripple of static runs
-## over it, as over the screens (task 57; was violet). Built facing +Z, its back to the wall at z 0,
-## its middle at its origin's height.
+## goes out for a second, one stretch of it dead. The box flat on the wall
+## (task 65.14, the author: «висят под углом к стене и выглядят странно» - it
+## stood 0.5 m off on brackets, leaned back 22 degrees). Its light a pool on the
+## floor, blinking with the tube. At psychosis 40+ (and at the hero's glitch) a
+## ripple of static runs over it, as over the screens (task 57; was violet).
+## Built facing +Z, its back to the wall at z 0, its middle at its origin's height.
 ##
 ## Rules §8н.4 (task 19): the neon's flicker off (`light/flicker` 0, the
 ## settings' modifier) - its whole tube lit steady: no bursts, never out for a
@@ -19,11 +20,10 @@ const POSTERS_DIR := "res://art/props/posters"
 const HEIGHT := 1.5
 const DEPTH := 0.12
 const FRAME := 0.06
-## Off the wall on its brackets, leaned back to the camera: far enough out for
-## its top, leaned back, to clear the wall (half its height x sin of the lean,
-## its depth and a margin).
-const OUT := 0.5
-const TILT_DEG := 22.0
+## Its box's back this far off the wall's face: flat on it, parallel to it.
+const WALL_GAP := 0.01
+## Its pool's lamp this far out of the wall (under the box's lower edge).
+const POOL_OUT := 1.1
 ## Its tube round the edge: its radius, how far outside the picture, its
 ## stretches (one of them dead).
 const TUBE_RADIUS := 0.02
@@ -140,8 +140,7 @@ func _build() -> void:
 	var size := Vector2(HEIGHT * aspect, HEIGHT)
 	var box := Node3D.new()
 	box.name = "Box"
-	box.position.z = OUT
-	box.rotation.x = -deg_to_rad(TILT_DEG)
+	box.position.z = DEPTH + WALL_GAP
 	add_child(box)
 	# The steel box behind the picture, its frame round it.
 	box.add_child(_part("Back", Vector3(0.0, 0.0, -DEPTH * 0.5), Vector3(size.x + FRAME * 2.0, size.y + FRAME * 2.0, DEPTH), STEEL))
@@ -197,11 +196,6 @@ func _build() -> void:
 		for end: Vector2 in [line[0], line[1]]:
 			holder.add_child(_part("Electrode", Vector3(end.x, end.y, -0.02), Vector3(TUBE_RADIUS * 2.2, TUBE_RADIUS * 2.2, 0.04), STEEL))
 		stretches.append({"tube": tube, "halo": halo, "dead": s == dead_stretch})
-	# Its brackets back to the wall.
-	for side: float in [-1.0, 1.0]:
-		var arm := _part("Bracket", Vector3(side * size.x * 0.35, 0.0, OUT * 0.5), Vector3(0.05, 0.05, OUT + 0.05), STEEL)
-		add_child(arm)
-		add_child(_part("Plate", Vector3(side * size.x * 0.35, 0.0, 0.01), Vector3(0.16, 0.22, 0.02), STEEL))
 	pool = SpotLight3D.new()
 	pool.name = "Pool"
 	pool.light_color = colour
@@ -213,7 +207,7 @@ func _build() -> void:
 	# Q-34: its pool on the floor, not on the figures (RoomLook's plain lamps).
 	pool.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	pool.light_volumetric_fog_energy = 1.5
-	pool.position = Vector3(0.0, -size.y * 0.5, OUT + 0.6)
+	pool.position = Vector3(0.0, -size.y * 0.5, POOL_OUT)
 	pool.rotation.x = -deg_to_rad(80.0)
 	add_child(pool)
 

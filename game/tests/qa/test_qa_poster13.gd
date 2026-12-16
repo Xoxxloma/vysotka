@@ -4,7 +4,8 @@
 ## - A neon poster: an early poster in a light box - a steel frame, a light behind, a
 ##   neon tube round its edge that flickers as live neon (in bursts, out now and then, a
 ##   stretch of it dead); the frame cold white; the light leaves the poster's red muted
-##   (red is a signal); on brackets tilted to the camera; a pool on the floor that
+##   (red is a signal); flat on its wall (65.14, the author: «висят под углом к
+##   стене и выглядят странно» - was on brackets tilted to the camera); a pool on the floor that
 ##   flickers with the frame; at psychosis 40+ a violet ripple, as the screens.
 ## - Some posters stay paper: faded, torn, on the wall with no light.
 ## - A room's main thing: one neon poster or the hologram. The lead (4 December, (б)):
@@ -427,7 +428,7 @@ func _a_lit_poster() -> Node3D:
 
 
 ## 6в: a lit poster - a steel box, its picture lit from behind, its tube cold white with
-## one stretch dead, turned to the camera (tilted up from its wall); its pool down on
+## one stretch dead, flat on its wall (65.14: no longer tilted up from it); its pool down on
 ## the floor, cold white, no red; over 40 s its tube goes out in bursts, the pool with it.
 func test_a_lit_poster_its_box_tube_tilt_and_pool() -> bool:
 	await start_main(13702)
@@ -452,10 +453,10 @@ func test_a_lit_poster_its_box_tube_tilt_and_pool() -> bool:
 	for s: Dictionary in stretches:
 		var colour: Variant = (s["tube"] as ShaderMaterial).get_shader_parameter(&"colour")
 		check(colour is Color and COLORS.signal_of(colour) == &"" and (colour as Color).s < 0.3 and (colour as Color).v >= 0.7, "§8е.6в its tube cold white: %s" % [colour])
-	# Turned to the camera: its face up from its wall, into the room.
+	# 65.14: flat on its wall - its face level, into the room (test_lit_poster_flat65: parallel to its wall).
 	var face_node := poster.find_child("Picture", true, false) as Node3D
 	var face := face_node.global_basis.z.normalized() if face_node != null else Vector3.ZERO
-	check(face.y > 0.1 and Vector2(face.x, face.z).length() > 0.5, "§8е.6в on brackets tilted to the camera: its face %s" % face)
+	check(absf(face.y) < 0.02 and Vector2(face.x, face.z).length() > 0.99, "65.14 flat on its wall, not tilted: its face %s" % face)
 	var pool := poster.get(&"pool") as SpotLight3D
 	check(pool != null, "§8е.6в a pool on the floor")
 	if pool == null:
