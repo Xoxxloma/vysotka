@@ -346,6 +346,7 @@ func _start_tier_room() -> void:
 	# Task 13 (§8д.3-4, R-68): its assemblies by the run's picks and the room's seed.
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], d.run.assembly_picks, hash([d.run.run_seed, d.run.level, d.run.room, &"assemblies"]), fork_spread())
 	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1 (39.5): a second way on only before a fork.
+	if layout.id == StudioRoom.ID: StudioRoom.open_exit(layout)  # §8яэ.2: the stub's way on to the roof.
 	# Task 13 (§8д.12): its neon by the run's path and the run's seed.
 	layout.path = d.run.path
 	layout.dress_seed = hash([d.run.run_seed, d.run.level, d.run.room, &"neon"])
@@ -387,7 +388,8 @@ func _start_tier_room() -> void:
 	var second: bool = slot["second_half"]
 	var rules: Array = []
 	var roof := type == TierPlan.BOSS and d.on_roof()
-	var stand_in := type == TierPlan.BOSS and d.run.level >= 2 and not roof
+	var stub := type == TierPlan.BOSS and host_stub()
+	var stand_in := type == TierPlan.BOSS and d.run.level >= 2 and not roof and not stub
 	var brigade := stand_in and _brigade_on()
 	if roof:
 		# Rules §8ф.3 with §8ф.7: the horde's first wave as the roof begins; the
@@ -398,6 +400,8 @@ func _start_tier_room() -> void:
 		rules = TierPlan.wave_rules(TierPlan.HORDE, d._room_waves.size())
 	elif brigade:
 		d._room_waves = d._bosses_part._brigade_wave()
+	elif stub:
+		d._room_waves = d._bosses_part.host_stub_waves()
 	elif stand_in:
 		d._room_waves = d._bosses_part._brigade_waves(rng)
 		rules = TierPlan.wave_rules(TierPlan.HORDE, d._room_waves.size())
@@ -506,11 +510,20 @@ func _brigade_on() -> bool:
 	return d.run != null and d.run.level == 2 and d._tuned(&"t2boss/brigade") >= 0.5
 
 
-## The boss's room of tier 2 and on: the roof (§8ф.2); tier 2's stand-in - a
-## horde with the brigadier (§8с.1), or the Brigade's assembly hall (§8у.9).
+## Rules §8яэ.2 (task 71): tier 3's boss's room is its stub - the studio's fight
+## (§8яе) till the author chooses the tier's boss; never the roof.
+func host_stub() -> bool:
+	return d.run != null and d.run.tier != null and d.run.level == 3 and not d.on_roof()
+
+
+## The boss's room of tier 2 and on: the roof (§8ф.2); tier 3's stub, the studio
+## (§8яэ.2); tier 2's stand-in - a horde with the brigadier (§8с.1), or the
+## Brigade's assembly hall (§8у.9).
 func _upper_boss_template() -> StringName:
 	if d.on_roof():
 		return RoomTemplates.ROOF
+	if host_stub():
+		return StudioRoom.ID
 	return AssemblyHall.ID if _brigade_on() else RoomTemplates.TIER2_BOSS
 
 

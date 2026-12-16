@@ -2,7 +2,8 @@
 ## «Учреждение» between the Brigade and the roof. run/tiers 3 by default: the
 ## Brigade's fall leads up the stairs to tier 3, its last room a boss's stub (no
 ## Brigade, no brigadier), its fall up the stairs to the roof (level 4); its
-## numbers t3/*. run/tiers 2 is the run as it was (the roof level 3).
+## numbers t3/*. run/tiers 2 is the run as it was (the roof level 3). §8яэ.2:
+## the stub is the studio's fight (§8яе).
 extends TestCase
 
 const SOURCE := &"test_tier3_run71"
@@ -86,7 +87,11 @@ func _clear_room() -> void:
 		if _director.state != RunDirector.State.FIGHT:
 			return
 		for enemy in _waves.get_enemies():
-			(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(9999.0, HitInfo.KIND_MELEE))
+			var hit := HitInfo.make(9999.0, HitInfo.KIND_MELEE)
+			# §8яе.2: the Host takes nothing but his rating's blow (a copy killed).
+			if enemy is Host:
+				hit.tag = Host.RATING_TAG
+			(enemy.get_node(^"Health") as Health).apply_hit(hit)
 		await physics_frames(2)
 	failures.append("room %d.%d was never cleared" % [_director.run.level, _director.run.room])
 
@@ -177,19 +182,28 @@ func test_the_brigade_leads_to_tier_3() -> bool:
 	return true
 
 
-## §8яэ.2: tier 3's boss is no Brigade (t2boss/brigade on); its fall leads up the
-## stairs to the roof (level 4), counted as a win of tier 3 (the cards' stage 3).
-func test_tier_3_boss_is_no_brigade_and_leads_to_the_roof() -> bool:
+## §8яэ.2: tier 3's boss is no Brigade (t2boss/brigade on) - its stub, the
+## studio's Host on his stage, a door out of the studio; his fall (the room
+## cleared) leads up the stairs to the roof (level 4), counted as a win of tier 3
+## (the cards' stage 3).
+func test_tier_3_boss_is_the_studio_stub_and_leads_to_the_roof() -> bool:
 	_knob(&"t2boss/brigade", 1.0)
+	_knob(&"host/news_sec", 0.0)
 	_build(3)
 	_director.begin(7103)
 	await physics_frames(3)
 	check_eq(_director.run.level, 3, "control: tier 3")
 	check_eq(_director.room_type(), TierPlan.BOSS, "control: its boss's room")
-	check(_arena.layout.id != AssemblyHall.ID, "§8яэ.2 not the Brigade's hall: %s" % _arena.layout.id)
 	check(tree.get_nodes_in_group(Brigade.GROUP).is_empty(), "no Brigade")
-	for enemy in _waves.get_enemies():
-		check(enemy.get(&"elite") != true, "no brigadier (an elite) at once")
+	check_eq(_arena.layout.id, StudioRoom.ID, "§8яэ.2 the studio")
+	check_eq(_arena.layout.doors.size(), 1, "a door out of it (F1's arena has none)")
+	check(not _arena.layout.obstacles.has(StudioRoom.STANDS[1]), "the east stand shorter for the door")
+	check(not _director.in_host_arena(), "not F1's arena")
+	var host := _director.host()
+	check(host != null, "the Host came, the director's")
+	if host != null:
+		check_near(host.global_position.distance_to(_arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))), 0.0, "on his stage", 0.3)
+	check_eq(_director.board_set(), LedBoard.T3_STUB, "«заглушка» on the boards")
 	check(not _director.is_last_boss(), "not the run's last boss")
 	await _clear_room()
 	await physics_frames(2)
@@ -198,6 +212,7 @@ func test_tier_3_boss_is_no_brigade_and_leads_to_the_roof() -> bool:
 	check_eq(MetaStore.count("wins_t3"), 1, "the win of tier 3 kept (the cards' stage 3)")
 	check(not LedBoard.set_text(LedBoard.T3_STUB).is_empty(), "the stub's notices («заглушка»)")
 	check_eq(MetaStore.tier_reached(), 4, "the roof opened")
+	check(_arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "the studio's door open")
 	await _take_door()
 	await physics_frames(2)
 	check(_director.on_stairs() and _director.on_roof(), "the roof's stairs")
