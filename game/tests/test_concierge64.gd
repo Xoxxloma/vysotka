@@ -1,10 +1,10 @@
 ## Rules §8яш.2 (task 64.11, the author: «она сейчас в форме вахтерши не имеет ближней атаки и
 ## просто стоит и получает урон»; his pick «А и Б», the lead's numbers). The concierge:
-## А «Не положено!» - the hero within 2.5 m of her for 1 s on end: a red circle of 2.5 m,
+## А «Не положено!» - the hero within 2.5 m of her for 0.5 s on end (68.3; was 1): a red circle of 2.5 m,
 ## 0.7 / 0.6 / 0.5 s by her phase, then her keys round her - 15 and a push of 10 m/s away
-## from her; not with her keys out. Б «Свисток в упор», from phase 2 - the hero within 3 m
+## from her; not with her keys out. Б «Свисток в упор», from phase 1 (68.3; was 2) - the hero within 3 m
 ## who struck her 3 times in the last 2 s: a red cone of 90° on 4 m, 0.5 s, then her
-## whistle - no damage, a push of 12 m/s, the hero stunned 0.5 s. One every 4 s, both due -
+## whistle - no damage, a push of 12 m/s, the hero stunned 0.5 s. One every 2.5 s (68.3; was 4), both due -
 ## the other than the last. The other faces have none. Counted in her combos' tally.
 extends TestCase
 
@@ -13,11 +13,11 @@ const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_concierge64"
 const FRAME := 1.0 / 60.0
 const NEAR := 2.5
-const HOLD := 1.0
+const HOLD := 0.5
 const WINDUPS := [0.7, 0.6, 0.5]
 const DAMAGE := 15.0
 const PUSH := 10.0
-const EVERY := 4.0
+const EVERY := 2.5
 const BLAST_NEAR := 3.0
 const BLAST_WINDUP := 0.5
 const BLAST_PUSH := 12.0
@@ -124,7 +124,7 @@ func test_the_knobs_of_the_task() -> bool:
 	var want := {
 		&"boss/concierge/rebuff_near": NEAR, &"boss/concierge/rebuff_hold": HOLD, &"boss/concierge/rebuff_windup_1": 0.7,
 		&"boss/concierge/rebuff_windup_2": 0.6, &"boss/concierge/rebuff_windup_3": 0.5, &"boss/concierge/rebuff_damage": DAMAGE,
-		&"boss/concierge/rebuff_push": PUSH, &"boss/concierge/close_every": EVERY, &"boss/concierge/blast_phase": 2.0,
+		&"boss/concierge/rebuff_push": PUSH, &"boss/concierge/close_every": EVERY, &"boss/concierge/blast_phase": 1.0,
 		&"boss/concierge/blast_near": BLAST_NEAR, &"boss/concierge/blast_hits": 3.0, &"boss/concierge/blast_hits_sec": 2.0,
 		&"boss/concierge/blast_windup": BLAST_WINDUP, &"boss/concierge/blast_arc": 90.0, &"boss/concierge/blast_range": 4.0,
 		&"boss/concierge/blast_push": BLAST_PUSH, &"boss/concierge/blast_stun": BLAST_STUN,
@@ -134,13 +134,13 @@ func test_the_knobs_of_the_task() -> bool:
 	return true
 
 
-## А: 1 s close - a red circle 0.7 s (phase 1), then 15 and 10 m/s away from her.
-func test_the_rebuff_after_1_s_close() -> bool:
+## А: 0.5 s close (68.3) - a red circle 0.7 s (phase 1), then 15 and 10 m/s away from her.
+func test_the_rebuff_after_half_a_second_close() -> bool:
 	var boss := await _begin()
-	var began := await _hold(boss, 1.5, 0.9)
-	check(began < 0.0, "§8яш.2 not before 1 s close")
-	began = await _hold(boss, 1.5, 0.4)
-	check(began >= 0.0, "§8яш.2 at 1 s close her answer winds up")
+	var began := await _hold(boss, 1.5, HOLD - 0.1)
+	check(began < 0.0, "§8яш.2/68.3 not before 0.5 s close")
+	began = await _hold(boss, 1.5, 0.2)
+	check(began >= 0.0, "§8яш.2/68.3 at 0.5 s close her answer winds up")
 	check(boss.telegraph.visible, "§8яш.2 its red circle on the floor")
 	var hp := _player.health.hp
 	var took := await _until_struck(boss, 1.5)
@@ -180,13 +180,13 @@ func test_the_windup_by_phase() -> bool:
 	return true
 
 
-## One every 4 s: held close after it, the next no sooner.
-func test_one_every_4_s() -> bool:
+## One every 2.5 s (68.3): held close after it, the next no sooner.
+func test_one_every_2_5_s() -> bool:
 	var boss := await _begin()
 	await _hold(boss, 1.5, 1.2)
 	await _until_struck(boss, 1.5)
 	var again := await _hold(boss, 1.5, EVERY + 1.0)
-	check(again >= EVERY - 2.0 * FRAME, "§8яш.2 the next no sooner than 4 s: %.2f" % again)
+	check(again >= EVERY - 2.0 * FRAME, "§8яш.2/68.3 the next no sooner than 2.5 s: %.2f" % again)
 	check(again > 0.0 and again <= EVERY + 3.0 * FRAME, "§8яш.2 but then (held close all along): %.2f" % again)
 	return true
 
@@ -203,9 +203,9 @@ func test_no_rebuff_with_keys_out_or_another_face() -> bool:
 	return true
 
 
-## Б from phase 2: 3 of his blows in 2 s within 3 m - a cone 0.5 s, no damage, 12 m/s, 0.5 s stunned.
+## Б from phase 1 (68.3): 3 of his blows in 2 s within 3 m - a cone 0.5 s, no damage, 12 m/s, 0.5 s stunned.
 func test_the_whistle_point_blank() -> bool:
-	var boss := await _begin(Boss.CONCIERGE, 2)
+	var boss := await _begin(Boss.CONCIERGE, 1)
 	# 2.8 m: within Б's 3, out of А's 2.5.
 	await _hold(boss, 2.8, 0.1)
 	for i in 2:
@@ -228,15 +228,10 @@ func test_the_whistle_point_blank() -> bool:
 	return true
 
 
-## Б: not in phase 1; blows older than 2 s do not count.
-func test_no_whistle_in_phase_1_or_for_old_blows() -> bool:
+## Б: blows older than 2 s do not count; blown in phase 1 (68.3: from phase 1, was 2).
+func test_no_whistle_for_old_blows() -> bool:
 	var boss := await _begin(Boss.CONCIERGE, 1)
 	await _hold(boss, 2.8, 0.1)
-	for i in 3:
-		boss.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 0.0))
-	check(await _hold(boss, 2.8, 2.2) < 0.0, "§8яш.2 phase 1: no whistle")
-	boss.phase = 2
-	check(await _hold(boss, 2.8, 0.3) < 0.0, "§8яш.2 the blows 2 s old: no whistle in phase 2 either")
 	for i in 3:
 		boss.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 0.0))
 		check(await _hold(boss, 2.8, 1.05) < 0.0, "§8яш.2 3 blows over 2.1 s: none (blow %d)" % (i + 1))
@@ -244,7 +239,7 @@ func test_no_whistle_in_phase_1_or_for_old_blows() -> bool:
 	return true
 
 
-## The rebuff alone first; then both due as the 4 s run out (held close, struck all along):
+## The rebuff alone first; then both due as the 2.5 s run out (held close, struck all along):
 ## the whistle, the other than the last; then the rebuff again.
 func test_both_due_they_alternate() -> bool:
 	var boss := await _begin(Boss.CONCIERGE, 2)

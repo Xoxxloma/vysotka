@@ -2,7 +2,7 @@
 ## tests - here in the real game (main.tscn through the director, the real boss rooms):
 ## - §8яш.2 А (64.11, 7fd84329; the author: «она сейчас в форме вахтерши не имеет ближней атаки и просто
 ##   стоит и получает урон»): the concierge in her arena; the hero within rebuff_near 2.5 m of her for
-##   rebuff_hold 1 s on end - her red circle, rebuff_windup_1 0.7 s (phase 1), then her keys round her:
+##   rebuff_hold 0.5 s on end (68.3, the author 16.12; was 1) - her red circle, rebuff_windup_1 0.7 s (phase 1), then her keys round her:
 ##   15 and a push of 10 m/s away from her. Standing 4 m off - nothing.
 ## - §8яц.2 (64.13, 95632768; the author: «попробуй ослабь цепь бригады да»): the Brigade in its hall of
 ##   tier 2, in its star, the hero standing 3 m from the foreman where the rays sweep (one every 0.375 s at
@@ -12,7 +12,7 @@ extends "res://tests/qa/qa_base.gd"
 
 ## §8яш.2 А.
 const REBUFF_NEAR := 2.5
-const REBUFF_HOLD := 1.0
+const REBUFF_HOLD := 0.5
 const REBUFF_WINDUP_1 := 0.7
 const REBUFF_DAMAGE := 15.0
 const REBUFF_PUSH := 10.0
@@ -79,7 +79,7 @@ func _stand_by(boss: Enemy, away: float, seconds: float, from: int) -> HitInfo:
 	return null
 
 
-## §8яш.2 А: 4 m off for 4 s nothing; then 1.5 m off - her keys after 1 s close and her 0.7 s windup:
+## §8яш.2 А: 4 m off for 4 s nothing; then 1.5 m off - her keys after 0.5 s close (68.3) and her 0.7 s windup:
 ## 15 and 10 m/s away from her.
 func test_64_11_her_keys_answer_1_s_close() -> bool:
 	var boss := await _concierge(64111)
@@ -96,7 +96,7 @@ func test_64_11_her_keys_answer_1_s_close() -> bool:
 	if hit != null:
 		var took := clock.now - came
 		# Her keys may be out (a boomerang) when he comes: then later, never sooner.
-		check(took >= REBUFF_HOLD + REBUFF_WINDUP_1 - 3.0 * TICK, "§8яш.2 А: not before 1 s close and her 0.7 s windup: %.2f s" % took)
+		check(took >= REBUFF_HOLD + REBUFF_WINDUP_1 - 3.0 * TICK, "§8яш.2 А: not before 0.5 s close (68.3) and her 0.7 s windup: %.2f s" % took)
 		check_near(hit.amount, REBUFF_DAMAGE, "§8яш.2 А: 15 (rebuff_damage)", 0.01)
 		check_near(hit.knockback, REBUFF_PUSH, "§8яш.2 А: a push of 10 m/s (rebuff_push)", 0.01)
 		var away := flat(player.global_position - boss.global_position).normalized()

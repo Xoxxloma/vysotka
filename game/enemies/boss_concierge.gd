@@ -15,20 +15,22 @@
 ## her shield); one at a time, `close_every` from one's blow to the next windup; when
 ## both may come, the other than the last. No faster windups in phase 3 (the lead's
 ## numbers: 0.5 is the floor of §7а.2). Each in her combos' tally (§7а.11): count,
-## hits, the hero's damage. The Boss calls tick() every tick and walk() in her pause;
-## no class_name: preload("res://enemies/boss_concierge.gd").
+## hits, the hero's damage. Task 68.3 (the author 16.12: «ты её можешь дико пушить… она
+## свистит, ближний бой редко, и ты просто стоишь её бьёшь»): `rebuff_hold` 0.5 s (was 1),
+## `close_every` 2.5 s (was 4), Б from phase 1 (was 2). The Boss calls tick() every tick
+## and walk() in her pause; no class_name: preload("res://enemies/boss_concierge.gd").
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
-	&"boss/concierge/close_every": 4.0,
+	&"boss/concierge/close_every": 2.5,
 	&"boss/concierge/rebuff_near": 2.5,
-	&"boss/concierge/rebuff_hold": 1.0,
+	&"boss/concierge/rebuff_hold": 0.5,
 	&"boss/concierge/rebuff_windup_1": 0.7,
 	&"boss/concierge/rebuff_windup_2": 0.6,
 	&"boss/concierge/rebuff_windup_3": 0.5,
 	&"boss/concierge/rebuff_damage": 15.0,
 	&"boss/concierge/rebuff_push": 10.0,
-	&"boss/concierge/blast_phase": 2.0,
+	&"boss/concierge/blast_phase": 1.0,
 	&"boss/concierge/blast_near": 3.0,
 	&"boss/concierge/blast_hits": 3.0,
 	&"boss/concierge/blast_hits_sec": 2.0,
