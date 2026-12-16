@@ -180,7 +180,8 @@ func _dash_behind(brute: Brute, limit: float = 8.0) -> bool:
 	return is_instance_valid(brute) and brute.state == Brute.State.TELEGRAPH
 
 
-func test_brute_slams_a_3_2_m_circle_after_0_8_s_for_25_and_rests_0_8_s() -> bool:
+## §7 (task 68.6): the circle winds up `brute/telegraph` 0.65 s (was 0.8), 25 at 3.1 m, the pause 0.8 s; 3.3 m off misses.
+func test_brute_slams_a_3_2_m_circle_after_0_65_s_for_25_and_rests_0_8_s() -> bool:
 	await _setup(1804, NO_LEAP)
 	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
 	check_near(brute.health.max_hp, 120.0, "§7 a brute has 120 health")
@@ -210,7 +211,9 @@ func test_brute_slams_a_3_2_m_circle_after_0_8_s_for_25_and_rests_0_8_s() -> boo
 	centre = brute.slam_centre()
 	outward = flat(player.global_position - centre).normalized()
 	place_player(centre + outward * 3.3)
-	await game_seconds(0.7)
+	# Well inside the windup (68.6: 0.65 s - the 0.7 s wait of before let the slam land before hp was read).
+	await game_seconds(RULES[&"brute/telegraph"] * 0.4)
+	check(brute.state == Brute.State.TELEGRAPH, "control: the second circle still winding up as hp is read")
 	hp = player.health.hp
 	# Its own limit: a state that never ends fails the test instead of hanging the gate.
 	var _cap_178 := clock.now + 10.0

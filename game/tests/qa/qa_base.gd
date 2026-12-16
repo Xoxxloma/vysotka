@@ -151,7 +151,8 @@ const RULES: Dictionary[StringName, float] = {
 	&"brute/speed": 6.0,
 	&"brute/damage": 25.0,
 	&"brute/attack_range": 3.0,
-	&"brute/telegraph": 0.8,
+	## Rules §7, the numbers table: 0.65 since task 68.6 (the author 16.12: «удар вокруг … чуть-чуть ускорить»; was 0.8).
+	&"brute/telegraph": 0.65,
 	&"brute/slam_radius": 3.2,
 	&"brute/recovery": 0.8,
 	&"brute/knockback_scale": 0.25,

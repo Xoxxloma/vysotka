@@ -46,7 +46,9 @@ func test_the_zones_of_attacks_are_a_contour_and_a_30_percent_fill() -> bool:
 		await stage()
 		place_player(HERO)
 		var enemy := spawn(row[1], HERO + Vector3(row[2], 0.0, 0.0), true)
-		enemy.call(&"face", Vector3.LEFT)
+		# §7 «Громила задания 60.9» p. 1 with 60.12: its circle only with the hero at its back or side (head on it
+		# grabs) - the brute of the circle stands with its back to him; the others face him.
+		enemy.call(&"face", Vector3.RIGHT if row[4] == "TELEGRAPH" else Vector3.LEFT)
 		var wanted := int(Brute.State.get(row[4], -1)) if row[1] == &"brute" else int(Creep.State.get(row[4], -1))
 		var until := clock.now + 4.0
 		while clock.now < until and int(enemy.get(&"state")) != wanted:
