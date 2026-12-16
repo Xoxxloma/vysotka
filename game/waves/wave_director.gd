@@ -445,6 +445,7 @@ func _spawn_wave(wave: WaveDef) -> void:
 			elites.append(false)
 			apart.append(false)
 	_ambush = wave.ambush
+	_ambush_ways = wave.ambush_ways if wave.ambush else 0
 	if wave.from_world and _send_through_ways_in(scenes, elites, apart, wave_index):
 		_delay_late_ones_by_their_queue()
 		_wave_size = scenes.size() + later
@@ -460,6 +461,8 @@ func _spawn_wave(wave: WaveDef) -> void:
 ## still letting some in first, and new ones only up to that many in use.
 ## The wave being sent is an ambush (WaveDef.ambush): the nearest ways first.
 var _ambush: bool = false
+## R-105: of the nearest ways that many only (WaveDef.ambush_ways); 0 all.
+var _ambush_ways: int = 0
 
 
 func _ways_in() -> Array[Dictionary]:
@@ -496,6 +499,8 @@ func _ways_in() -> Array[Dictionary]:
 			var at_a: Vector3 = a["at"]
 			var at_b: Vector3 = b["at"]
 			return Vector2(at_a.x - target_at.x, at_a.z - target_at.z).length() < Vector2(at_b.x - target_at.x, at_b.z - target_at.z).length())
+		if _ambush_ways > 0 and out.size() > _ambush_ways:
+			out.resize(_ambush_ways)
 	var limit: int = _arena.layout.ways_at_once if _arena.layout != null else 0
 	if limit <= 0 or out.is_empty():
 		return out

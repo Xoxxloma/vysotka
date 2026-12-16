@@ -427,11 +427,11 @@ func _start_tier_room() -> void:
 		# Rules §8в.15: the next wave no later than `tier/wave_timeout` after this one came.
 		if TierPlan.FIGHTING.has(type) or stand_in or roof:
 			wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
-		# The boss stands at her arena's spawn point (game-developer2); the rest
-		# come in by the ways in of the room (tier 2's stand-in's horde too).
+		# The boss at her arena's spawn point; the rest by the room's ways in (tier 2's stand-in's horde too).
 		wave.from_world = type != TierPlan.BOSS or (stand_in and not brigade) or roof
-		# Rules §8а.6: in the vents the creeps come out of ambush, nearer the hero.
+		# Rules §8а.6: in the vents the creeps come out of ambush, nearer the hero; R-105 the tier's of the 1-2 nearest.
 		wave.ambush = d.run.path == TierPlan.VENT or TIER_WAVE.is_ambush(type)
+		wave.ambush_ways = TIER_WAVE.ambush_ways() if TIER_WAVE.is_ambush(type) else 0
 	var is_fight := not d._room_waves.is_empty()
 	var soft := TierPlan.SOFT_START.enter(d.run, _fighting_ordinal(), d._player_health().hp if d._player_health() != null else -1.0)
 	d._room_info = {

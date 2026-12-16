@@ -10,6 +10,7 @@ extends TestCase
 const SOURCE := &"test_tier_wave68"
 const TIER_WAVE := preload("res://run/tier_wave.gd")
 const SEEDS := 40
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 
 
 func cleanup() -> void:
@@ -62,6 +63,7 @@ func test_the_knobs() -> bool:
 		check_near(Tuning.default_of(key), TIER_WAVE.TUNING[key], "%s: its default in F1 its system's" % key)
 	check_near(TIER_WAVE.TUNING[&"tier/ramp_from"], 1.0, "68.2 the ramp from 1")
 	check_near(TIER_WAVE.TUNING[&"tier/ramp_to"], 1.2, "68.2 the ramp to 1.2")
+	check_near(TIER_WAVE.TUNING[&"tier/ambush_doors"], 2.0, "R-105 the ambush out of two ways in")
 	return true
 
 
@@ -165,4 +167,68 @@ func test_the_director_s_late_fight_larger() -> bool:
 	check_eq(sums[1.2][0], sums[1.0][0], "68.2 the first fighting room as it was")
 	var ratio := float(sums[1.2][1]) / maxf(float(sums[1.0][1]), 1.0)
 	check(ratio > 1.12 and ratio < 1.28, "68.2 the last fighting room ×%.3f (1.2)" % ratio)
+	return true
+
+
+## R-105 (the lead, 16 December; QA saw 4/4/4/3 out of all four): the ambush comes
+## out of the `tier/ambush_doors` 2 ways in nearest the hero only - of those far
+## enough (wave/entry_min_distance), in turn between them; 1 - the nearest alone;
+## 0 - all of them, the nearest first, as before. A flats room with 4+ ways in,
+## the 15 of a skirmish sent at once.
+func test_the_ambush_comes_out_of_the_nearest_ways_only() -> bool:
+	var arena: Arena = null
+	for template: StringName in TierPlan.pool(TierPlan.FLATS):
+		var candidate := Arena.new()
+		candidate.layout = RoomTemplates.make(template, false)
+		add_node(candidate)
+		await physics_frames(1)
+		if candidate.entry_points().size() >= 4:
+			arena = candidate
+			break
+		candidate.queue_free()
+	check(arena != null, "control: a flats room with 4+ ways in")
+	if arena == null:
+		return true
+	var hero := Node3D.new()
+	add_node(hero)
+	hero.global_position = arena.get_player_spawn()
+	var waves := WaveDirector.new()
+	add_node(waves)
+	var far_enough := Tuning.f(&"wave/entry_min_distance", 4.0)
+	var by_distance: Array = []
+	var all := arena.entry_points()
+	for index in all.size():
+		var at: Vector3 = all[index]["at"]
+		var distance := Vector2(at.x - hero.global_position.x, at.z - hero.global_position.z).length()
+		if distance >= far_enough:
+			by_distance.append([distance, index])
+	by_distance.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	check(by_distance.size() >= 3, "control: %d ways in far enough" % by_distance.size())
+	var scene := StubEnemy.make_scene(LevelTable.CREEP, "Крип")
+	for doors in [2, 1, 0]:
+		_knob(&"tier/ambush_doors", float(doors))
+		var wave := WaveDef.new().add(scene, 15, 0, false)
+		wave.from_world = true
+		wave.ambush = true
+		wave.ambush_ways = TIER_WAVE.ambush_ways()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 68 + doors
+		waves.start([wave] as Array[WaveDef], arena, hero, rng)
+		var per_way: Dictionary = {}
+		for pending: Dictionary in waves.get(&"_pending"):
+			if pending.has("way"):
+				var index: int = pending["way"]["index"]
+				per_way[index] = int(per_way.get(index, 0)) + 1
+		var wanted: Array = by_distance.slice(0, doors if doors > 0 else by_distance.size()).map(func(row: Array) -> int: return int(row[1]))
+		var used: Array = per_way.keys()
+		used.sort()
+		wanted.sort()
+		check_eq(used, wanted, "R-105 doors %d: out of the ways in %s (nearest first %s), by way %s" % [doors, wanted, by_distance, per_way])
+		var sent := 0
+		for index: int in per_way:
+			sent += int(per_way[index])
+		check_eq(sent, 15, "doors %d: all 15 at once" % doors)
+		if doors == 2 and per_way.size() == 2:
+			check(absi(int(per_way.values()[0]) - int(per_way.values()[1])) <= 1, "R-105 in turn between the two: %s" % per_way)
+		waves.stop()
 	return true

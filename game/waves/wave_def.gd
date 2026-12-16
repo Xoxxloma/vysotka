@@ -14,6 +14,9 @@ extends Resource
 ## Task 6 (rules §8а.6, the vents): an ambush - of the ways in far enough from
 ## the target, the nearest ones are taken first, not a random order.
 @export var ambush: bool = false
+## R-105 (task 68.2, the tier's ambush, `tier/ambush_doors`): an ambush comes
+## out of that many of its nearest ways in only; 0 - all of them in turn.
+@export var ambush_ways: int = 0
 @export var next_alive_max: int = -1
 @export var next_without: Array[PackedScene] = []
 ## Task 10 (rules §8в.15, `tier/wave_timeout`): seconds after this wave came the

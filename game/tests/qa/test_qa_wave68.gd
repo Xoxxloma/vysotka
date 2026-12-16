@@ -4,7 +4,8 @@
 ##   - «Засада вместо стычки» (`tier/ambush` 1): the skirmish is one wave - both waves of the table (8К, 6К + С)
 ##     at once, no third; of the creeps' places `tier/ambush_shooters` 1 a shooter, `tier/ambush_heavies` 1 a brute
 ##     (on tier 1 `roles/brute_share` 2 doubles him); the count as it was (15 on the flats); out of the ways in
-##     nearest the hero (§8а.6, as the vents'); its room line «засада».
+##     nearest the hero (§8а.6, as the vents'), R-105: of the `tier/ambush_doors` 2 nearest only; its room line
+##     «засада».
 ##   - «Нарастание»: the k-th of N fighting rooms of the tier has its waves 1.0 + 0.2·(k − 1)/(N − 1) times larger,
 ##     the more on creeps' places: the first fighting room as it was, the last before the boss ×1.2 on its creeps.
 ## TestCase pins the wave off (tier/ramp_* 1, tier/ambush 0, tier/elite_full 0) and the soft start off
@@ -17,11 +18,13 @@ const TABLE_SHOOTERS := 1
 ## «Засада»: a shooter and a brute more; tier 1's brute share 2 (§8ж, `roles/brute_share`).
 const AMBUSH_SHOOTERS := TABLE_SHOOTERS + 1
 const AMBUSH_BRUTES := 2
+## R-105 (the lead, 16.12): the ambush out of the 2 ways in nearest the hero only.
+const AMBUSH_DOORS := 2
 const RAMP_FROM := 1.0
 const RAMP_TO := 1.2
 const WAVE_ON := {
 	&"tier/ramp_from": RAMP_FROM, &"tier/ramp_to": RAMP_TO, &"tier/ambush": 1.0,
-	&"tier/ambush_shooters": 1.0, &"tier/ambush_heavies": 1.0, &"tier/elite_full": 1.0,
+	&"tier/ambush_shooters": 1.0, &"tier/ambush_heavies": 1.0, &"tier/ambush_doors": AMBUSH_DOORS, &"tier/elite_full": 1.0,
 }
 ## The hero untouchable, the room's own enemies left as they come (the counts are the subject).
 const QUIET := {
@@ -140,8 +143,8 @@ static func _flat2(at: Vector3) -> Vector2:
 ## «Засада вместо стычки»: a first-half skirmish of tier 1 on the flats, nothing killed for 25 s - one wave
 ## (wave_started once, total 1), all 15 of it in that wave, two shooters and two brutes; no wave after (the
 ## table's second would come at 20 s, §8в.15); the hero alive all along (the enemies harmless). Out of the ways in
-## nearest the hero as the vents' (§8а.6: the ways far enough taken nearest first, each in turn): the nearest
-## way has as many as the farthest at least. Its room line «засада».
+## nearest the hero (§8а.6: of the ways far enough, `wave/entry_min_distance`), R-105: the 2 nearest only - every
+## creep and shooter out of them (a brute may take another by §8яи, its line clear). Its room line «засада».
 func test_the_ambush_both_waves_at_once_a_shooter_and_a_brute_more() -> bool:
 	var room := 0
 	for run_seed in SEEDS:
@@ -176,8 +179,9 @@ func test_the_ambush_both_waves_at_once_a_shooter_and_a_brute_more() -> bool:
 	var shooters := own.filter(func(row: Array) -> bool: return row[6] == &"shooter").size()
 	var brutes := own.filter(func(row: Array) -> bool: return row[6] == &"brute").size()
 	var in_first := _spawned.filter(func(row: Array) -> bool: return int(row[1]) == 0).size()
-	# Per way in: how many came out of it (the way nearest each one's first place).
+	# Per way in: how many came out of it (the way nearest each one's first place); the brutes apart (§8яи).
 	var per_way: Dictionary = {}
+	var brute_ways: Array[int] = []
 	for row: Array in own:
 		var nearest := -1
 		var best := INF
@@ -186,13 +190,25 @@ func test_the_ambush_both_waves_at_once_a_shooter_and_a_brute_more() -> bool:
 			if d < best:
 				best = d
 				nearest = index
-		per_way[nearest] = int(per_way.get(nearest, 0)) + 1
+		if row[6] == &"brute":
+			brute_ways.append(nearest)
+		else:
+			per_way[nearest] = int(per_way.get(nearest, 0)) + 1
 	var by_distance: Array = []
 	for index: int in per_way:
 		if index >= 0:
 			by_distance.append([_flat2(ways[index]["at"]).distance_to(_flat2(hero_at)), int(per_way[index])])
 	by_distance.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
-	print("NOTE 68.2 ambush, room %s (%s): %d own (%s), %d alive after 25 s, waves started %s, by way (m, count) %s, spawned at %s" % [room_label(), director.state, own.size(), own.map(func(row: Array) -> String: return String(row[6])), alive, _waves_started, by_distance, _spawned.map(func(row: Array) -> String: return "%d@%.1f" % [int(row[1]), float(row[3])])])
+	# The ways in far enough from the hero, nearest first: the ambush's are the first AMBUSH_DOORS of them.
+	var far_enough := Tuning.f(&"wave/entry_min_distance", 4.0)
+	var nearest_ways: Array = []
+	for index in ways.size():
+		var distance := _flat2(ways[index]["at"]).distance_to(_flat2(hero_at))
+		if distance >= far_enough:
+			nearest_ways.append([distance, index])
+	nearest_ways.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var allowed: Array = nearest_ways.slice(0, AMBUSH_DOORS).map(func(row: Array) -> int: return int(row[1]))
+	print("NOTE 68.2 ambush, room %s (%s): %d own (%s), %d alive after 25 s, waves started %s, by way (m, count) %s, the brutes' ways %s, the nearest far enough %s, spawned at %s" % [room_label(), director.state, own.size(), own.map(func(row: Array) -> String: return String(row[6])), alive, _waves_started, by_distance, brute_ways, nearest_ways, _spawned.map(func(row: Array) -> String: return "%d@%.1f" % [int(row[1]), float(row[3])])])
 	check_eq(director.room_type(), TierPlan.SKIRMISH, "control: a skirmish (its code type)")
 	check_eq(_waves_started.size(), 1, "68.2 the ambush is one wave: wave_started once in 25 s")
 	if not _waves_started.is_empty():
@@ -201,11 +217,11 @@ func test_the_ambush_both_waves_at_once_a_shooter_and_a_brute_more() -> bool:
 	check_eq(in_first, _spawned.size(), "68.2 both waves at once: every one of them in the first wave")
 	check_eq(shooters, AMBUSH_SHOOTERS, "68.2 a shooter more: the table's 1 + `tier/ambush_shooters` 1")
 	check_eq(brutes, AMBUSH_BRUTES, "68.2 a brute more, tier 1's `roles/brute_share` 2 doubling him")
-	# §8а.6 (the vents' way, WaveDef.ambush): of the ways in far enough from the hero the nearest are taken
-	# first - each way in turn, so the nearest has as many as the farthest at least.
-	check(by_distance.size() >= 2, "control: the ambush came by %d ways in" % by_distance.size())
-	if by_distance.size() >= 2:
-		check(int(by_distance[0][1]) >= int(by_distance[-1][1]), "§8а.6 × 68.2 the nearest way first: %d out of the nearest (%.1f m), %d out of the farthest (%.1f m)" % [by_distance[0][1], by_distance[0][0], by_distance[-1][1], by_distance[-1][0]])
+	# §8а.6 × R-105: of the ways in far enough from the hero, the AMBUSH_DOORS nearest only.
+	check(nearest_ways.size() > AMBUSH_DOORS, "control: the room has %d ways in far enough (more than %d)" % [nearest_ways.size(), AMBUSH_DOORS])
+	check(not per_way.is_empty() and per_way.size() <= AMBUSH_DOORS, "R-105 the ambush out of %d ways in at most: %d (%s)" % [AMBUSH_DOORS, per_way.size(), by_distance])
+	for index: int in per_way:
+		check(allowed.has(index), "R-105 way %d is one of the %d nearest %s" % [index, AMBUSH_DOORS, allowed])
 	check(line_seen, "68.2 the room line calls it «засада»")
 	await _done()
 	return true

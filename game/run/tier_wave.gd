@@ -11,7 +11,9 @@
 ## - The ambush (`tier/ambush` 1): a skirmish is one wave - its two at once, a
 ##   creep's place `tier/ambush_shooters` shooters and `tier/ambush_heavies`
 ##   brutes more (tier 1's roles/brute_share on them; tier 2's workers by its
-##   mix) - out of the ways in nearest the hero (WaveDef.ambush, the vents' §8а.6).
+##   mix) - out of the ways in nearest the hero (WaveDef.ambush, the vents' §8а.6),
+##   R-105 (the lead, 16 December): of them the `tier/ambush_doors` 2 nearest only
+##   (WaveDef.ambush_ways; one way in - that one; 0 - all of them, each in turn).
 ## - The full elite (`tier/elite_full` 1): an elite room has its third wave in
 ##   the tier's first half too (§8ж.1 gave it the second half only).
 ## Not a class (tools/code_rules_classes.txt): the director's TIER_WAVE.
@@ -23,6 +25,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"tier/ambush": 1.0,
 	&"tier/ambush_shooters": 1.0,
 	&"tier/ambush_heavies": 1.0,
+	&"tier/ambush_doors": 2.0,
 	&"tier/elite_full": 1.0,
 }
 
@@ -63,6 +66,11 @@ static func density(plan: TierPlan, ordinal: int, late: float) -> float:
 ## A room of `type` is an ambush.
 static func is_ambush(type: StringName) -> bool:
 	return type == TierPlan.SKIRMISH and tuned(&"tier/ambush") >= 0.5
+
+
+## R-105: how many of the ways in nearest the hero the ambush comes out of (0: all).
+static func ambush_ways() -> int:
+	return maxi(roundi(tuned(&"tier/ambush_doors")), 0)
 
 
 ## A room of `type` has its elite's third wave whatever the half.
