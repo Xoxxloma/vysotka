@@ -202,6 +202,8 @@ Nomenklatura
 NomenklaturaLook
 NotePickup
 ObstacleLook
+OfficeRooms
+Offices
 Overlays
 Palette
 PauseOverlay
@@ -263,6 +265,7 @@ ShooterEffects
 ShooterLook
 ShootingRange
 ShotCaption
+Shredder
 ShredderLook
 SkinShell
 Stage
