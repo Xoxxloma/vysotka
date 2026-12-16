@@ -130,6 +130,8 @@ func test_the_counters_agree_and_the_events_are_written() -> bool:
 	_blow(weak, 30.0, 10.0)
 	_blow(weak, 25.0, 0.0, Fists.FINISHER_TAG)
 	_blow(creep, 40.0, 33.0, &"wave", HitInfo.KIND_DRUM)
+	# Task 65.3 (the critic): a wall's blow the hero's push dealt - melee, his, no fist's.
+	_blow(creep, 30.0, 3.0, &"wall")
 	var striker := _enemy(&"creep")
 	for amount in [10.0, 6.0]:
 		_player.health.apply_hit(HitInfo.make(amount, HitInfo.KIND_MELEE, striker))
@@ -171,10 +173,12 @@ func test_the_counters_agree_and_the_events_are_written() -> bool:
 		check_eq(int(lines[1]["room"]), 1, "the line of room 1")
 		check(not (rows["psy"] as Array).is_empty(), "E7 psychosis and its floor every second")
 		var blows: Array = rows.get("blow", [])
-		check_eq(blows.size(), 1, "task 63.4: the drum's blow in its own stream, with its time")
-		if blows.size() == 1:
+		check_eq(blows.size(), 2, "task 63.4: the drum's blow in its own stream, with its time; task 65.3: the wall's too")
+		if blows.size() == 2:
 			check_eq(codes[int(blows[0][1])], "wave", "its tag")
 			check_near(float(blows[0][2]), 40.0, "its damage", 0.01)
+			check_eq(codes[int(blows[1][1])], "wall", "task 65.3: a wall's blow of the hero's push - no row of E1's")
+			check_near(float(blows[1][2]), 30.0, "its damage", 0.01)
 	return true
 
 

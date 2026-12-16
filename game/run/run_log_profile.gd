@@ -10,7 +10,7 @@
 ## listens. No class_name: preload("res://run/run_log_profile.gd").
 extends RefCounted
 
-const FORMAT := 2
+const FORMAT := 3
 const EV_SUFFIX := "_ev.jsonl"
 ## Each stream's columns (the head's "cols"). A code column holds a number of `codes`.
 const COLS: Dictionary = {
@@ -58,6 +58,11 @@ const SCALES: Dictionary = {
 	"fists_damage": &"fists/damage_scale", "crit_chance": &"crit/chance", "crit_mult": &"crit/mult",
 	"taken_scale": &"player/damage_taken_scale", "dash_charges": &"player/dash_charges", "fists_range": &"fists/range",
 }
+## Task 65.3 (the critic): E1 holds the fists' own blows only - the series' punch (no
+## tag), the finisher, the strike out of a dash, the strong strike. The hero's other
+## melee blows (a wall's, a body's into a body, «Туполин»'s, a thing's) go to the blow
+## stream: their base is no fist's.
+const FIST_TAGS: Array[StringName] = [&"", &"punch", &"finisher", &"dash_strike", &"strike"]
 ## Each blow's base damage by its tag (E1's "base"); the series' punch otherwise.
 const BASE_BY_TAG: Dictionary = {&"finisher": &"fists/finisher_damage", &"strike": &"strike/damage", &"dash_strike": &"player/dash_strike_damage"}
 ## An attempt (R5, E9): the enemy's State as it enters it -> its attack's word (the
@@ -421,7 +426,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	sums[0] = int(sums[0]) + 1
 	sums[1] = float(sums[1]) + hit.amount
 	sums[2] = float(sums[2]) + overkill
-	if hit.kind != HitInfo.KIND_MELEE or not is_instance_valid(l._player) or hit.source != l._player:
+	if hit.kind != HitInfo.KIND_MELEE or not is_instance_valid(l._player) or hit.source != l._player or not FIST_TAGS.has(hit.tag):
 		_row("blow", [l._clock, _code(tag), hit.amount, overkill, _code(RunLog._role_of(enemy))])
 		return
 	var base := RunLog._tuned(BASE_BY_TAG.get(hit.tag, &"fists/damage"), 0.0)
