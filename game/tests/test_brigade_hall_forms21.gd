@@ -145,3 +145,14 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tiers.clear_numbers()
 	super()
+
+
+## §8у.15 (task 68.5): the pendulum and the scissors in the hall too.
+func test_the_pendulum_in_the_hall() -> bool:
+	await _check_form(Brigade.Form.PENDULUM, "the pendulum", 12.0)
+	return true
+
+
+func test_the_scissors_in_the_hall() -> bool:
+	await _check_form(Brigade.Form.SCISSORS, "the scissors", 8.0)
+	return true

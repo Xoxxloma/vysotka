@@ -33,7 +33,8 @@ const THROW_PERIOD := 2.2
 const BILLET_DAMAGE := 15.0
 const THROW_FROM_31 := 4.0
 const THROW_WARN_31 := 0.6
-const THROW_PERIOD_31 := 1.0
+## §8у.15 (task 68.5, the author: «заготовок летит многовато»): a third fewer - 1 → 1.5 s.
+const THROW_PERIOD_31 := 1.5
 const PAIR_FROM := 2
 
 const SPEED := 3.0

@@ -12,7 +12,9 @@
 ## - STAR: the foreman walks to the arena's middle (its circle on the floor the telegraph), the four on STAR_RADIUS
 ##   chains round him at t2boss/star_turn; the foreman takes ×1.5 in it; §8яц.2 (task 59): as it runs
 ##   (t2boss/star_sec) he walks at the hero (t2boss/star_walk × pace), shoves him off (StarPush). Task 64.9: formed,
-##   it stands t2boss/star_settle before it turns.
+##   it stands t2boss/star_settle before it turns;
+## - PENDULUM, SCISSORS (§8у.15, task 68.5): each in its own file (brigade_pendulum.gd, brigade_scissors.gd), its
+##   child in `shapes`; phase 2 on (PHASE_2_ORDER).
 ## Between them a BREAK (break_sec by the phase): they stand, the chain slack, ×1.25 taken. The phases by the bar:
 ## 100-66 % line and ring, 66-33 % the star too (break 2 s), 33-0 % one after another at random never the same
 ## twice (break 1.5 s, ×1.15 faster). In phases 2-3 each break lets in 2 Stakhanovites (`call_in`: the director's;
@@ -59,7 +61,7 @@ signal fell
 ## §8яц.1: its overheat begun (`seconds` long).
 signal overheat_started(seconds: float)
 
-enum Form { BREAK, LINE, RING, STAR }
+enum Form { BREAK, LINE, RING, STAR, PENDULUM, SCISSORS }
 
 const SCENE := "res://enemies/brigade.tscn"
 const ROLE := &"brigade"
@@ -107,7 +109,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/throw_from": 4.0,
 	&"t2boss/throw_radius": 1.5,
 	&"t2boss/throw_warn": 0.6,
-	&"t2boss/throw_period": 1.0,
+	# §8у.15 (68.5, the author: «заготовок летит многовато»): a third fewer - 1 → 1.5 s.
+	&"t2boss/throw_period": 1.5,
 	&"t2boss/throw_pair_from": 2.0,
 	&"t2boss/throw_damage": 15.0,
 	&"t2boss/throw_knockback": 9.0,
@@ -139,13 +142,13 @@ const LINE_SEC := 1.5
 const LINE_FADE := 0.3
 const LINE_HEIGHT := 3.9
 const COLOR_LINE := Color(0.92, 0.93, 0.95)
-const FORM_LINES: Dictionary = {Form.LINE: "BOSS2_FORM_LINE_%d", Form.RING: "BOSS2_FORM_RING_%d", Form.STAR: "BOSS2_FORM_STAR_%d"}
+const FORM_LINES: Dictionary = {Form.LINE: "BOSS2_FORM_LINE_%d", Form.RING: "BOSS2_FORM_RING_%d", Form.STAR: "BOSS2_FORM_STAR_%d", Form.PENDULUM: "BOSS2_FORM_PENDULUM_%d", Form.SCISSORS: "BOSS2_FORM_SCISSORS_%d"}
 ## Rules §8ц.2 (task 21): the formations' names in the house's memory; the
 ## board's line as the remembered one comes first, shown this long.
-const FORM_NAMES: Dictionary = {Form.LINE: "line", Form.RING: "ring", Form.STAR: "star"}
+const FORM_NAMES: Dictionary = {Form.LINE: "line", Form.RING: "ring", Form.STAR: "star", Form.PENDULUM: "pendulum", Form.SCISSORS: "scissors"}
 const EXPERIENCE_TEXT := &"LED_EXPERIENCE"
 ## §8ц.8: the foreman's own line on the remembered formation, in place of its shout.
-const REMEMBER_LINES: Dictionary = {Form.LINE: "BOSS2_REMEMBER_LINE_%d", Form.RING: "BOSS2_REMEMBER_RING_%d", Form.STAR: "BOSS2_REMEMBER_STAR_%d"}
+const REMEMBER_LINES: Dictionary = {Form.LINE: "BOSS2_REMEMBER_LINE_%d", Form.RING: "BOSS2_REMEMBER_RING_%d", Form.STAR: "BOSS2_REMEMBER_STAR_%d", Form.PENDULUM: "BOSS2_REMEMBER_PENDULUM_%d", Form.SCISSORS: "BOSS2_REMEMBER_SCISSORS_%d"}
 const EXPERIENCE_SHOWN := 3.0
 const PLAN_DONE_LINES := "BOSS2_PLAN_DONE_%d"
 const BREAK_LINES := "BOSS2_BREAK_%d"
@@ -209,12 +212,8 @@ const RING_LINK_MIN := 1.6
 const STAR_RADIUS := 5.0
 ## Phases 2-3: the Stakhanovites a break lets in.
 const BREAK_EXTRAS := 2
-## §8ял.8: a billet leaves a worker's hand this high; a second one at once
-## (phase t2boss/throw_pair_from on) lands where the hero runs to (his velocity
-## over its flight) or, him standing, THROW_SIDE beside him.
-const THROW_HAND := 1.7
-const THROW_SIDE := 2.2
-const THROW_LEAD_FROM := 1.0
+## §8у.15 (task 68.5): phase 2's order - the pendulum and the scissors among the others.
+const PHASE_2_ORDER: Array[Form] = [Form.PENDULUM, Form.LINE, Form.SCISSORS, Form.RING, Form.STAR]
 
 ## The five, the foreman at FOREMAN_AT.
 var workers: Array[BrigadeWorker] = []
@@ -306,9 +305,7 @@ var _gather_best: Array[float] = []
 var _stall_left: float = 0.0
 ## §8ял.8: the workers stunned as this formation began (their stuns tear nothing).
 var _stale_stuns: Array[BrigadeWorker] = []
-## §8ял.8: the billets - till the next may fly, whose hand next, how many thrown.
-var _throw_left: float = 0.0
-var _throw_next: int = 0
+## §8ял.8: the billets thrown (its child Throws throws them).
 var throws: int = 0
 ## 31.8b: this formation's warning left (its gathering lasts it at least).
 var _warn_left: float = 0.0
@@ -320,6 +317,9 @@ var _late_breaks: int = 0
 const Overheat := preload("res://enemies/brigade_long_break.gd")
 const StarPush := preload("res://enemies/brigade_star_push.gd")
 var overheat: Overheat
+## §8у.15 (task 68.5): the formations of their own files, its children by Form; the billets' child.
+const SHAPES: Dictionary = {Form.PENDULUM: preload("res://enemies/brigade_pendulum.gd"), Form.SCISSORS: preload("res://enemies/brigade_scissors.gd")}
+var shapes: Dictionary = {}
 
 
 static func tuned(key: StringName) -> float:
@@ -371,6 +371,10 @@ func _ready() -> void:
 	overheat = Overheat.new()
 	add_child(overheat)
 	add_child(StarPush.new())
+	add_child(preload("res://enemies/brigade_throws.gd").new())
+	for which: Form in SHAPES:
+		shapes[which] = SHAPES[which].new()
+		add_child(shapes[which])
 	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
 	_tell_bar()
 	Events.player_hit.connect(_on_player_hit)
@@ -533,7 +537,6 @@ func _physics_process(delta: float) -> void:
 	if not is_active() or held:
 		return
 	_tick_plan(delta)
-	_tick_throw(delta)
 	# §8у.5: two stunned at once tear the formation - a break at once, once a
 	# formation; §8ял.8: by stuns within it (not two stunned in the break before).
 	if form != Form.BREAK and not _torn_now and _fresh_stuns() >= 2:
@@ -571,7 +574,7 @@ func _next_form() -> Form:
 		return remembered
 	var order: Array[Form] = [Form.LINE, Form.RING]
 	if phase >= 2:
-		order.append(Form.STAR)
+		order = PHASE_2_ORDER
 	if phase >= 3:
 		var pool := order.filter(func(f: Form) -> bool: return f != _last)
 		return pool[_rng.randi_range(0, pool.size() - 1)]
@@ -588,7 +591,7 @@ func _begin(next: Form) -> void:
 	_squeezed = false
 	_gather_left = GATHER_MOST
 	# 31.8b (the critic): its warning in seconds, not cut by the pace.
-	_warn_left = tuned({Form.LINE: &"t2boss/line_warn_min", Form.RING: &"t2boss/ring_warn_min", Form.STAR: &"t2boss/star_warn_min"}.get(next, &"t2boss/line_warn_min"))
+	_warn_left = shapes[next].warn() if shapes.has(next) else tuned({Form.LINE: &"t2boss/line_warn_min", Form.RING: &"t2boss/ring_warn_min", Form.STAR: &"t2boss/star_warn_min"}.get(next, &"t2boss/line_warn_min"))
 	_gather_best.clear()
 	_stall_left = GATHER_STALL
 	_settle_left = -1.0
@@ -609,6 +612,8 @@ func _begin(next: Form) -> void:
 			_radius = STAR_RADIUS
 			_turn = _rng.randf() * TAU
 			_show_telegraph(true)
+		_ when shapes.has(next):
+			shapes[next].begin()
 	# §8ц.2: the remembered one - «ОПЫТ УЧТЁН» on the wall's board a moment.
 	_remembered_now = remembered != Form.BREAK and next == remembered
 	if _remembered_now:
@@ -737,6 +742,11 @@ func _run(delta: float) -> void:
 			if _left <= 0.0:
 				_begin_break(overheat.after(_break_sec()))
 				return
+		_ when shapes.has(form):
+			if shapes[form].advance(step):
+				_begin_break(overheat.after(_break_sec()))
+				return
+			_drive(shapes[form].drive())
 	if form == Form.RING:
 		_ring_lengths(_places())
 
@@ -827,6 +837,8 @@ func _places() -> Array[Vector3]:
 				var angle := _turn + TAU * float(outer) / float(COUNT - 1)
 				out.append(_middle + Vector3(cos(angle), 0.0, sin(angle)) * STAR_RADIUS)
 				outer += 1
+		_ when shapes.has(form):
+			out = shapes[form].places()
 		_:
 			for worker in workers:
 				out.append(worker.global_position)
@@ -995,62 +1007,7 @@ func _ring_lengths(places: Array[Vector3]) -> void:
 		chains[index].length = maxf(apart, RING_LINK_MIN)
 
 
-# --- the billets (§8ял.8) ----------------------------------------------------------
-
-## Outside a break (gathering or running), the hero farther than t2boss/throw_from
-## from every worker: the next of them with a free hand (can_throw) throws a
-## billet at his spot - from phase t2boss/throw_pair_from two at once, the second
-## where he runs to; one throw each t2boss/throw_period for the Brigade.
-func _tick_throw(delta: float) -> void:
-	_throw_left = maxf(_throw_left - delta, 0.0)
-	if form == Form.BREAK or _throw_left > 0.0 or not is_instance_valid(target) or not is_inside_tree():
-		return
-	var hero := _hero_flat()
-	if nearest_to_hero() <= tuned(&"t2boss/throw_from"):
-		return
-	var count := 2 if phase >= roundi(tuned(&"t2boss/throw_pair_from")) else 1
-	var thrown: Array[BrigadeWorker] = []
-	for _try in workers.size():
-		var worker := workers[_throw_next % workers.size()]
-		_throw_next = (_throw_next + 1) % workers.size()
-		if not can_throw(worker):
-			continue
-		throw_billet(worker, hero if thrown.is_empty() else _second_spot(worker, hero))
-		thrown.append(worker)
-		if thrown.size() >= count:
-			break
-	if not thrown.is_empty():
-		_throw_left = tuned(&"t2boss/throw_period")
-
-
-## 31.8b (the lead): `worker` has a hand free to throw - not stunned and no taut
-## chain held while its formation runs (the line's two ends hold one: they throw).
-func can_throw(worker: BrigadeWorker) -> bool:
-	if worker.is_stunned():
-		return false
-	if not running:
-		return true
-	if form == Form.LINE:
-		var at := workers.find(worker)
-		if at == 0 or at == workers.size() - 1:
-			return true
-	for chain in chains:
-		if (chain.a == worker or chain.b == worker) and chain.is_taut():
-			return false
-	return true
-
-
-## The second billet's spot: where the hero runs to over its flight, or (him
-## standing) THROW_SIDE beside him across the way from `worker`.
-func _second_spot(worker: BrigadeWorker, hero: Vector3) -> Vector3:
-	var body := target as CharacterBody3D
-	var run := _flat(body.velocity) if body != null else Vector3.ZERO
-	if run.length() >= THROW_LEAD_FROM:
-		return hero + run * tuned(&"t2boss/throw_warn")
-	var from := _flat(worker.global_position) - hero
-	var side := from.cross(Vector3.UP).normalized() if from.length() > 0.01 else Vector3.RIGHT
-	return hero + side * THROW_SIDE * (1.0 if _rng.randf() < 0.5 else -1.0)
-
+# --- the billets (§8ял.8: its child Throws) ---------------------------------------
 
 ## The flat distance from the hero to the nearest worker (INF without one).
 func nearest_to_hero() -> float:
@@ -1059,18 +1016,6 @@ func nearest_to_hero() -> float:
 	for worker in workers:
 		nearest = minf(nearest, _flat(worker.global_position).distance_to(hero))
 	return nearest
-
-
-## `worker` throws a billet from its hand at the floor at `at` (its red circle
-## there till it lands).
-func throw_billet(worker: BrigadeWorker, at: Vector3) -> BrigadeBillet:
-	var billet := BrigadeBillet.new().setup(self, worker.global_position + Vector3(0.0, THROW_HAND, 0.0), _flat(at), tuned(&"t2boss/throw_warn"), tuned(&"t2boss/throw_radius"), tuned(&"t2boss/throw_damage") * Enemy.damage_scale_of(null), tuned(&"t2boss/throw_knockback"))
-	billet.thrower = worker
-	add_child(billet)
-	throws += 1
-	worker.look_at_way = _toward_hero(worker.global_position)
-	threw.emit(billet)
-	return billet
 
 
 ## The body's radius of worker `index` (and a little room).
@@ -1201,6 +1146,8 @@ func _link(which: Form) -> void:
 		Form.RING:
 			for index in COUNT:
 				chains.append(_chain(workers[index], workers[(index + 1) % COUNT], chord(RING_FROM, COUNT)))
+		_ when shapes.has(which):
+			shapes[which].link()
 		_:
 			for index in COUNT - 1:
 				chains.append(_chain(workers[index], workers[index + 1], tuned(&"t2boss/line_gap")))
