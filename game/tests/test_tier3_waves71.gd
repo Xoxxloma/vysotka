@@ -117,3 +117,42 @@ func test_tier_3_s_rooms_tier_3_s_roles_the_chief_before_the_rest() -> bool:
 	check(chief_met, "the chief's room on the way")
 	check(fights >= 1, "control: tier 3's fights seen")
 	return true
+
+
+## Tier 3's real scenes in a room of the run: they come in, fight a while, go down
+## - no script error on the way (the roles' scenes from RunDirector's defaults).
+func test_tier_3_s_real_enemies_in_a_room() -> bool:
+	_knob(&"run/structure", 1.0)
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	_knob(&"run/start_tier", 3.0)
+	_knob(&"run/start_at_boss", 0.0)
+	_knob(&"meta/shop", 0.0)
+	_knob(&"wave/clear_beat", 0.0)
+	_arena = Arena.new()
+	add_node(_arena)
+	var stub := PlayerStub.new()
+	add_node(stub)
+	_waves = WaveDirector.new()
+	add_node(_waves)
+	_director = RunDirector.new()
+	add_node(_director)
+	var none: Dictionary[StringName, PackedScene] = {}
+	_director.setup(_arena, stub, _waves, none)
+	_director.begin(7121)
+	await physics_frames(3)
+	if _director.on_stairs():
+		_director.basement_talk().exit_asked.emit()
+		await physics_frames(4)
+	check_eq(_director.state, RunDirector.State.FIGHT, "control: a fight")
+	await seconds(4.0)
+	var seen: Array[StringName] = []
+	for enemy in _waves.get_enemies():
+		var role: Variant = enemy.get(&"role")
+		if role is StringName and not seen.has(role):
+			seen.append(role)
+	check(not seen.is_empty(), "they came in: %s" % [seen])
+	for role in seen:
+		check(OfficeForce.ROLES.has(role) or _director.run.path == TierPlan.VENT, "a tier 3 role: %s" % role)
+	await _clear_room()
+	return true
