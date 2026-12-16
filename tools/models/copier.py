@@ -45,9 +45,9 @@ def screen(name,centre,R,w,h,style=0):
     plate((0,0,0),w,h,2.1,1.1,iron)
     plate((0,-1.16,0),w-1,h-1,.8,.67,edge)
     stripe(0,-1.64,0,w-1.6,h-1.6,lamp)
-    stripe(0,-1.78,0,w-2.65,h-2.65,'647688')
+    stripe(0,-1.78,0,w-2.65,h-2.65,'70767C')
     if style==2:
-        stripe(0,-1.91,0,w-3.25,h-3.25,'92A4AE')
+        stripe(0,-1.91,0,w-3.25,h-3.25,'A2A6AA')
         stripe(-w*.17,-2,.15,w*.19,.39,lamp)
         return
     stripe(0,-1.91,h*.29,w*.68,.55,lamp)
@@ -55,7 +55,7 @@ def screen(name,centre,R,w,h,style=0):
         width=(.42 if k in [0,2] else .3)*w
         stripe(w*.32-width/2,-1.93,h*(.135-.115*k),width,.42 if k else .71,lamp)
     stripe(-w*.23,-1.92,-.035*h,.16*w,h*.41,lamp)
-    stripe(-w*.23,-2.05,-.035*h,.11*w,h*.34,'91A0A9')
+    stripe(-w*.23,-2.05,-.035*h,.11*w,h*.34,'9EA2A6')
     if style:
         stripe(0,-1.9,-h*.32,w*.67,.51,lamp)
 
@@ -234,7 +234,7 @@ for z in [120,124,128,132,136]:
     box((0,40.34,z),(25,.86,1.81),ink)
 box((0,38.18,149),(23,1.6,3),lamp)
 plate((0,26,168),50,50,21,2.78,ink)
-plate((0,26,186),47,15,22.64,2.38,slate)
+plate((0,26,186),47,15,22.64,2.38,black)
 plate((0,25.9,157),47,20,22.55,1.36,iron)
 plate((0,26.8,172.5),46,10,17,1.52,black)
 rod((-21,17.8,172),(21,17.8,172),2.88,steel,10)
@@ -244,7 +244,7 @@ box((0,14.74,181),(42,1.5,3.6),iron)
 for s,side in sides:
     x=33*s
     plate((s*25.39,26,168),4.8,48,20,1.6,rubber)
-    plate((x,26,168),14.6,52,22,2.32,iron)
+    plate((x,26,168),14.6,52,22,2.32,rubber)
     plate((x,15,168),13.3,49,3,1.7,steel)
     plate((x,13.32,168),10,45,2,1.17,ink)
     plate((x,12.13,168),6.53,41.7,1.32,1,lamp)
@@ -364,6 +364,7 @@ for s,side in sides:
         digit([(-2.8,-3.7,-.3),(-5.48,-5.9,-.9),(-6.6,-8,-1.46),(-7.12,-10.28,-1.77)],1.17)
     plate((0,-4.5,2.49),6.82,6.85,.88,.86,iron,rot(-90))
 
+jaw((0,-4,159),(0,-14,152))
 rig=skeleton('Copier')
 objects=[body.build('Operator'),gear.build('Photocopier'),flex.build('Umbilicals')]
 for ob,part in zip(objects,[body,gear,flex]):
@@ -381,6 +382,7 @@ for ids,name,w in weights:
     g=groups.get('mixamorig:'+name) or groups.new(name='mixamorig:'+name)
     g.add(ids,w,'REPLACE')
     groups['mixamorig:Scanner'].add(ids,1-w,'REPLACE')
+mouth(objects[0],155.47,2.9,-5)
 paint(objects,'Copier',clean_faces=clean)
 for mat,colour in [(kit.mats[3],lamp),(kit.mats[4],eye)]:
     tree=mat.node_tree
@@ -414,14 +416,18 @@ for f in range(61):
         parent=pose.get(bones[name][2],I)
         pb.rotation_quaternion=(rest.inverted()@parent.inverted()@pose[name]@rest).to_quaternion()
         pb.keyframe_insert('rotation_quaternion',frame=f+1)
-rig.animation_data.action.name='Copier_Scan'
+    # The copy's command: the mouth opens with the reach and trembles.
+    v=smoothstep(8,16,f)-smoothstep(36,48,f)
+    key_bone(rig,'Jaw',rot(12*v*(1+.08*sin(tau*f/3.5))),f+1)
+scan=rig.animation_data.action
+scan.name='Copier_Scan'
+talk_clip,shout_clip=mouth_clips(rig,'Copier',8,16,25)
+stash(rig,[('Copier_Scan',scan),('Copier_Talk',talk_clip),('Copier_Shout',shout_clip)])
 scene.frame_set(1)
 bpy.context.view_layer.update()
-for ob in [rig,*objects]:
-    ob.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out/'model.glb'),export_format='GLB',use_selection=True,
-                          export_animations=True,export_yup=True,export_skins=True,
-                          export_frame_range=True,export_rest_position_armature=True)
+export_clips(out/'model.glb',[rig,*objects])
+play(rig,scan)
+scene.frame_set(1)
 view=studio()
 view(-42,26,2.42,(0,-.06,1.02))
 render=save_scene(out,'copier.blend')
@@ -447,3 +453,7 @@ if '--quick' not in sys.argv:
         scene.render.ffmpeg.constant_rate_factor='HIGH'
         scene.render.filepath=str(out/'scan.mp4')
         bpy.ops.render.render(animation=True)
+        play(rig,scan)
+    if '--movie' in sys.argv or '--mouth' in sys.argv:
+        view(12,9,.42,(0,-.15,1.585))
+        movie(out/'mouth.mp4',rig,[talk_clip,shout_clip])
