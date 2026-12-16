@@ -102,6 +102,7 @@ const WHISPER := &"whisper"
 const VENT_SOURCE := &"aug_vent"
 ## §8яо.3 (task 38.3): the sign of its answer, laid under the hero's effects.
 const THORNS_LOOK := preload("res://drum/thorns_look.gd")
+const DASH_BLAST := preload("res://art/dash_blast_look.gd")
 
 const KINETIC := &"kinetic"
 const NOZZLE := &"nozzle"
@@ -391,7 +392,9 @@ func _on_dashed() -> void:
 		return
 	if has(KINETIC) and is_instance_valid(_effects):
 		var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
-		_effects.wave_at(at, tune(&"aug/kinetic/radius"), tune(&"aug/kinetic/damage"), tune(&"aug/kinetic/push"), KINETIC)
+		var radius := tune(&"aug/kinetic/radius")
+		_effects.wave_at(at, radius, tune(&"aug/kinetic/damage"), tune(&"aug/kinetic/push"), KINETIC, false)
+		DASH_BLAST.kinetic(_effects, at, radius)  # Task 70.4: the air slapped out, no flat ring.
 		Events.sfx.emit(&"kinetic_wave", Vector3.INF)  # Task 47.7b, No. 33.
 	if has(NOZZLE):
 		# A new dash restarts the time; the boost is put on once.
@@ -598,6 +601,8 @@ func _warm_thorns() -> void:
 	_thorns_held = held
 	if (has(&"rail") or has(&"harpoon")) and is_instance_valid(_effects) and _effects.is_inside_tree():
 		ModuleEffects.REACH_CASTS.RAIL_LOOK.warm(_effects)
+	if has(KINETIC) and is_instance_valid(_effects) and _effects.is_inside_tree() and is_instance_valid(_player):
+		DASH_BLAST.warm(_effects, _player.global_position)
 
 
 func _on_module_cast(_id: StringName) -> void:

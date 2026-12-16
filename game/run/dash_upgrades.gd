@@ -48,6 +48,7 @@ const TUPOLIN_TAG := &"tupolin"
 const TRAIL_TAG := &"chronotrail"
 const LANDING_TAG := &"hard_landing"
 const SHADER := preload("res://run/chronotrail.gdshader")
+const DASH_BLAST := preload("res://art/dash_blast_look.gd")
 ## The strip's air: this high over the floor (the enemies' bodies seen through it).
 const HIGH := 1.0
 ## Shorter than this a dash leaves a strip this long (a dash into a wall).
@@ -156,11 +157,18 @@ func _ready() -> void:
 	Events.player_dashed.connect(_on_dashed)
 	Events.player_dash_ended.connect(_on_dash_ended)
 	Events.tier_room_started.connect(func(_info: Dictionary) -> void: reset())
+	Events.tier_room_started.connect(func(_info: Dictionary) -> void: _warm.call_deferred())
 
 
 func _physics_process(delta: float) -> void:
 	advance(delta)
 	_ram_through()
+
+
+## Task 70.4: the landing's look drawn once, clear, while the card is taken (engineering §7).
+func _warm() -> void:
+	if landing_on() and is_instance_valid(_player) and is_instance_valid(_effects) and _effects.is_inside_tree():
+		DASH_BLAST.warm(_effects, _player.global_position)
 
 
 ## No strips (a room begins).
@@ -264,7 +272,10 @@ func _on_dash_ended() -> void:
 		_lay()
 	if landing_on() and is_instance_valid(_player) and is_instance_valid(_effects):
 		var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
-		_effects.wave_at(at, tuned(&"hard_landing/radius"), landing_damage(), tuned(&"hard_landing/push"), LANDING_TAG)
+		var radius := tuned(&"hard_landing/radius")
+		_effects.wave_at(at, radius, landing_damage(), tuned(&"hard_landing/push"), LANDING_TAG, false)
+		# Task 70.4: a blow into the floor - its cracks the more at level 3, which stuns.
+		DASH_BLAST.landing(_effects, at, radius, tuned(&"hard_landing/stun") > 0.0)
 		_crack(at)
 
 
