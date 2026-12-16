@@ -246,3 +246,43 @@ func test_two_tiers_as_before() -> bool:
 	check(_director.on_roof(), "the roof's stairs")
 	check_eq(_director.run.level, 3, "level 3 the roof")
 	return true
+
+
+## Task 71 S8's calls (game-developer B's ChiefRoom): tier 3's plan has the chief's
+## room - an elite room right before its middle rest; tiers 1-2 none.
+func test_the_chief_s_room_in_tier_3_s_plan() -> bool:
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	for n in 8:
+		var plan := TierPlan.build(7110 + n, 3)
+		var chiefs: Array[int] = []
+		for index in plan.rooms.size():
+			if ChiefRoom.is_chief(plan.rooms[index]):
+				chiefs.append(index)
+		check_eq(chiefs.size(), 1, "seed %d: one chief's room" % (7110 + n))
+		if chiefs.size() == 1:
+			check_eq(plan.rooms[chiefs[0]]["type"], TierPlan.ELITE, "an elite room")
+			check_eq(plan.rooms[chiefs[0] + 1]["type"], TierPlan.REST, "right before the middle rest")
+		for tier in [1, 2]:
+			for room: Dictionary in TierPlan.build(7110 + n, tier).rooms:
+				check(not ChiefRoom.is_chief(room), "tier %d: none" % tier)
+	check_eq(ChiefRoom.waves(), [[{"role": ChiefRoom.ROLE, "elite": false}]], "control: his one wave")
+	return true
+
+
+## §8яэ.1: tier 3's ways' hints are its own (the scriptwriter's ROUTE_T3_*); tier 2's
+## and the roof's as before. Tier 3's roles have their scenes by default.
+func test_tier_3_routes_and_scenes() -> bool:
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	check_eq(TierPlan.route_key(&"ROUTE_VENT", 3), &"ROUTE_T3_TUBE", "«Пневмопочта»")
+	check_eq(TierPlan.route_key(&"ROUTE_STAIRS_8B", 3), &"ROUTE_T3_DEPT_8B", "«Отдел»")
+	check_eq(TierPlan.route_key(&"ROUTE_FLATS", 3), &"ROUTE_T3_ARCHIVE", "«Архив»")
+	check_eq(TierPlan.route_key(&"ROUTE_VENT", 2), &"ROUTE_T2_CABLE", "tier 2 as before")
+	for key: StringName in [&"ROUTE_T3_TUBE", &"ROUTE_T3_DEPT", &"ROUTE_T3_ARCHIVE"]:
+		check(Strings.of(key) != String(key), "the strings table has %s" % key)
+	for role: StringName in [Department.ROLE, Nomenklatura.ROLE_N, ChiefRoom.ROLE, Typist.ROLE, Copier.ROLE, Courier.ROLE]:
+		check(RunDirector.DEFAULT_SCENE_PATHS.has(role), "%s's scene by default" % role)
+		if RunDirector.DEFAULT_SCENE_PATHS.has(role):
+			check(ResourceLoader.exists(RunDirector.DEFAULT_SCENE_PATHS[role]), "%s's scene there" % role)
+	return true

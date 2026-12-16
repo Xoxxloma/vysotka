@@ -361,8 +361,8 @@ func _start_tier_room() -> void:
 		var laid := Workshops.lay(layout, ordinal, hash([d.run.run_seed, d.run.level, d.run.room, &"machines"]), ordinal >= 3 and not d.run.pair_laid)
 		if laid.get("pair", false):
 			d.run.pair_laid = true
-		# Rules §8яв.2г: the vents' rooms tier 1's tables - no worker, no role met there.
-		if d.run.path != TierPlan.VENT:
+		# §8яв.2г: the vents' rooms tier 1's tables (no worker); §8яэ.1 tier 3's «Пневмопочта» tier 2's.
+		if d.run.path != TierPlan.VENT or d.run.level == 3:
 			roles = _workshop_roles(type, layout, d.run.rng(RunDirector.STREAM_TIER + 9), bool(slot["second_half"]))
 			layout.fused_spots = roles["fused_spots"]
 	# Every zone of the room before goes with it.
@@ -769,6 +769,9 @@ func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, a
 ## guarantee's 500 seeds) one way. `density`: the room's decree's
 ## (Decree.wave_density), times tier 2's late one; its compose() last (§8ям.12а).
 func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary, density: float = 1.0) -> Array:
+	# §8ях (task 71, S8): the chief's room - his one wave, no decree's.
+	if ChiefRoom.is_chief(d.run.tier.rooms[d.run.room - 1]):
+		return ChiefRoom.waves()
 	var workers := not roles.is_empty()
 	var elite_role := Workforce.elite_role(second, d.run.met_roles, rng, type == TierPlan.ELITE) if workers else TierPlan.elite_role(second, rng, mini(d.run.level, 1))
 	# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.

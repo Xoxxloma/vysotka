@@ -88,13 +88,14 @@ func test_tier_3_paths() -> bool:
 	print("NOTE §8яэ.3 tier 3's decrees a path (count: paths): %s of %d" % [counts, paths])
 	check(paths >= SEEDS * 3, "control: paths walked: %d" % paths)
 	check(bad.is_empty(), "§8яэ.3 the rules on every path: %s" % "; ".join(bad))
-	# The ordinary fighting rooms of a path are 3-5 and a horde takes the audit only,
-	# so t3/decrees 4 is a ceiling: at least 2, most paths 3 or more.
-	check(least >= 2, "«почти каждая комната»: at least 2 a path, the fewest %d" % least)
-	var three := 0
+	# The ordinary fighting rooms of a path are 2-5 (the chief's room an elite one,
+	# the vents' edit), a horde takes the audit only: t3/decrees 4 is a ceiling -
+	# one at least, most paths two or more.
+	check(least >= 1, "«почти каждая комната»: one at least a path, the fewest %d" % least)
+	var two := 0
 	for laid: int in counts:
-		three += int(counts[laid]) if laid >= 3 else 0
-	check(three * 2 >= paths, "most paths 3 or more: %d of %d" % [three, paths])
+		two += int(counts[laid]) if laid >= 2 else 0
+	check(two * 2 >= paths, "most paths two or more: %d of %d" % [two, paths])
 	return true
 
 

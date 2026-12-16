@@ -58,6 +58,7 @@ const HINT_FLATS_NOTHING := &"ROUTE_FLATS_NOTHING"
 const T2_ROUTES: Dictionary[String, String] = {
 	"ROUTE_STAIRS": "ROUTE_T2_WORKSHOP", "ROUTE_VENT": "ROUTE_T2_CABLE", "ROUTE_FLATS": "ROUTE_T2_STORE",
 }
+const T3_ROUTES: Dictionary[String, String] = {"ROUTE_STAIRS": "ROUTE_T3_DEPT", "ROUTE_VENT": "ROUTE_T3_TUBE", "ROUTE_FLATS": "ROUTE_T3_ARCHIVE"}  # §8яэ.1 tier 3's
 ## What a path does to the run after a fork (§8б.18): adds skirmishes (the stairs),
 ## takes one out or turns a fight into one (the vents), turns a skirmish or a
 ## fight into an elite room (the flats); nothing.
@@ -102,9 +103,10 @@ static func route_key(key: StringName, tier: int) -> StringName:
 	if tier < 2:
 		return key
 	var text := String(key)
-	for from: String in T2_ROUTES:
+	var routes := T3_ROUTES if tier == 3 and not Tiers.is_roof(tier) else T2_ROUTES
+	for from: String in routes:
 		if text.begins_with(from):
-			return StringName(T2_ROUTES[from] + text.substr(from.length()))
+			return StringName(routes[from] + text.substr(from.length()))
 	return key
 
 
@@ -241,17 +243,14 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 		plan.rooms.append({"type": order[index], "second_half": index >= total / 2, "fork_after": false, "ordinal": index + 1, "decree": &""})
 		if index + 1 == middle and total > 1:
 			plan.rooms.append({"type": REST, "second_half": index + 1 >= total / 2, "fork_after": false, "ordinal": 0, "decree": &""})
-	# A fork comes after the room before the first fighting room of each next run:
-	# after the rest when one stands there (as in the example of the rules).
+	# A fork after the room before each next run's first fighting room (the rest when one stands there).
 	for after in forks:
 		for position in plan.rooms.size():
 			if plan.rooms[position]["ordinal"] == after + 1:
 				plan.rooms[position - 1]["fork_after"] = true
 				break
-	# Rules §8ш.1: a resident's event in place of the first skirmish from room
-	# EVENT_FROM on (tier/event_rooms; none when there is no such skirmish).
-	# §8ш.7 (the critic): none there - the first ordinary fight from room EVENT_FROM;
-	# none of those either (tier 2: rest, elite, horde, elite - 36 of 500) the horde.
+	# Rules §8ш.1, §8ш.7: a resident's event in place of the first skirmish from room EVENT_FROM on
+	# (tier/event_rooms), else the first fight, else the horde (tier 2: 36 of 500).
 	if ResidentEvents.rooms() >= 1:
 		for wanted: StringName in [SKIRMISH, FIGHT, HORDE]:
 			var placed := false
@@ -262,6 +261,7 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 					break
 			if placed:
 				break
+	ChiefRoom.mark(plan)  # §8ях (task 71, S8): tier 3's chief's room before its middle rest.
 	plan.rooms.append({"type": REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
 	plan.rooms.append({"type": BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
 	return plan

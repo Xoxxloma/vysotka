@@ -143,6 +143,10 @@ const DEFAULT_SCENE_PATHS: Dictionary[StringName, String] = {
 	LevelTable.JUMPER: "res://enemies/jumper.tscn", LevelTable.KAMIKAZE: "res://enemies/kamikaze.tscn",
 	Tiers.FIXER: "res://enemies/fixer.tscn", Tiers.FUSED: "res://enemies/fused.tscn", Tiers.SHOCK: "res://enemies/shock.tscn",
 	Tiers.LOADER: "res://enemies/loader.tscn", Tiers.WELDER: "res://enemies/welder.tscn", Tiers.INSPECTOR: "res://enemies/inspector.tscn",
+	# §8ях (task 71): tier 3's - «Отдел», the Nomenklatura man, the chief, the typist, the copier, the courier.
+	Department.ROLE: "res://enemies/department.tscn", Nomenklatura.ROLE_N: "res://enemies/nomenklatura.tscn",
+	ChiefRoom.ROLE: ChiefRoom.SCENE_PATH, Typist.ROLE: "res://enemies/typist.tscn", Copier.ROLE: "res://enemies/copier.tscn",
+	Courier.ROLE: "res://enemies/courier.tscn",
 }
 const PICKUP_PATH := "res://pickups/module_pickup.tscn"
 static var _default_scenes: Dictionary[StringName, PackedScene] = {}
