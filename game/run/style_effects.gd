@@ -13,8 +13,9 @@
 ## - «Искра» style/spark (seconds): a crit that landed cuts the drum's recharge that
 ##   much (DrumController.cut_cooldown, as «Рекуператор»);
 ## - «Картечь» style/buckshot: a shot with an enemy within style/buckshot_near 2 m of
-##   the hero - a blow round him style/buckshot_radius 3 m, the charged strong strike's
-##   damage (strike/damage × the fists' scale) and push (strike/knockback 16 m/s);
+##   the hero - a blow round him style/buckshot_radius 3 m, the strong strike's damage and
+##   push as they are (task 67: Strike.blow_damage × the fists' scale, Strike.push - in the
+##   loop the solo blow's 30 and 17 m/s, §8ящ.5; outside it 20 and 16);
 ## - «Пробой» style/breach: breach_open() style/breach_sec 2 after a shot - the fist's
 ##   blow then breaks armour and an elite's shield as a shot (HitInfo.as_shot; the
 ##   concierge's shield as ever: her wave or a flung creep, the lead's (а)).
@@ -179,5 +180,10 @@ func _buckshot() -> void:
 			break
 	if not near:
 		return
-	var damage := Tuning.f(&"strike/damage", Strike.TUNING[&"strike/damage"]) * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
-	_effects.wave_at(at, tuned(&"style/buckshot_radius"), damage, Tuning.f(&"strike/knockback", Strike.TUNING[&"strike/knockback"]), BUCKSHOT_TAG)
+	# Task 67: the strong strike's blow as it is (the loop's solo one: Strike.blow_damage, push).
+	_effects.wave_at(at, tuned(&"style/buckshot_radius"), buckshot_damage(), Strike.push(), BUCKSHOT_TAG)
+
+
+## «Картечь»'s blow: the strong strike's damage now × the fists' scale.
+static func buckshot_damage() -> float:
+	return Strike.blow_damage() * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])

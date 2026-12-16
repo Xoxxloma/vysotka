@@ -77,6 +77,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"belt/on": 0.0,
 	## §8яу.15 (task 50): ×0.9 (was ×0.8; its psychosis ×0.4 gone with the clean shots' psychosis).
 	&"belt/reload": 0.9,
+	## Task 67 (the lead: under the wheel the roulette on F stands): the wheel's wait ×
+	## this - it clicks twice as often (`drum/wheel_min`, `drum/wheel_max`).
+	&"belt/wheel_wait": 0.5,
 	## «Дублёр»: every this many modules fired (the lead: misfires not),
 	## at this share, this late.
 	&"doubler/every": 4.0,
@@ -90,6 +93,8 @@ const POWERED: Dictionary[StringName, int] = {
 	&"upgrade/caliber": Upgrades.Gain.ADD, &"upgrade/long_range": Upgrades.Gain.ADD,
 	&"upgrade/bolt": Upgrades.Gain.DOWN, &"upgrade/cover": Upgrades.Gain.DOWN,
 }
+## Task 67: the drum's wheel (its mode reads «Ленту» by its clicks).
+const WHEEL := preload("res://drum/drum_wheel.gd")
 const DAMAGE_KEY := &"module/damage_scale"
 const REACH_KEY := &"module/reach_scale"
 ## The cards whose effect is a flag ShooterEffects reads, and their numbers at a level.
@@ -123,8 +128,18 @@ static func line(id: StringName) -> String:
 			return "Пока в %s м нет врагов, входящий урон −%d%%." % [
 				Upgrades._metres(Upgrades.leveled(&"cover/distance", &"cover")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/cover"))]
 		&"belt":
+			# Task 67: under the wheel (the author's default) the roulette on F stands - its clicks instead.
+			if WHEEL.is_on():
+				return "Перезарядка барабана −%d%%. Вертушка щёлкает %s чаще." % [
+					Upgrades._percent(1.0 - Upgrades.tuned(&"belt/reload")),
+					times_word(1.0 / maxf(Upgrades.tuned(&"belt/wheel_wait"), 0.01))]
 			return "Перезарядка барабана −%d%%. Каждый выстрел — случайной стреляющей каморой." % Upgrades._percent(1.0 - Upgrades.tuned(&"belt/reload"))
 	return ""
+
+
+## «вдвое», «в 3 раза», «в 1,5 раза» - `times` as a card says it.
+static func times_word(times: float) -> String:
+	return "вдвое" if is_equal_approx(times, 2.0) else "в %s раза" % Upgrades._metres(snappedf(times, 0.1))
 
 
 ## Its cards' modifiers (Upgrades.apply's `add`): «Накал Корчатова» and «Дальнобой» on the
@@ -147,6 +162,9 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 	if int(taken.get(&"belt", 0)) > 0:
 		add.call(&"belt/on", Tuning.Op.SET, 1.0)
 		add.call(&"drum/cooldown", Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/reload"), 0.0))
+		# Task 67: under the wheel its clicks come belt/wheel_wait as long apart (none without it).
+		for key: StringName in [&"drum/wheel_min", &"drum/wheel_max"]:
+			add.call(key, Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/wheel_wait"), 0.01))
 
 
 ## What a card does to the run as it is taken (Styles.take, step 2): nothing of these.

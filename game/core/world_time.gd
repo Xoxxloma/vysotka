@@ -11,6 +11,9 @@
 ## Task 64.8 (the author: «в боссах все должно быть половиной»): a boss in the
 ## room as the shot goes (boss_in) - the whole slow lasts `slowtime/boss_sec`:
 ## the world, the boss's retinue, the grey, the muffle, the end's sound with her.
+## Task 67 («Хронослед» level 3: «снаряды в ней тоже»): a thing's slow of its place
+## (slow_here) - the share of its speed one shot of the world runs at while it flies
+## through the hero's strip of distorted time; under the world's slow, never over it.
 class_name WorldTime
 extends RefCounted
 
@@ -40,6 +43,11 @@ static var _frame: int = -1
 static var _steps: Dictionary[int, float] = {}
 ## A script's ROLE constant (a node with no `role` of its own: the Brigade's controller).
 static var _roles: Dictionary[Script, StringName] = {}
+## slow_here's: a node's instance id -> its share and the physics frame it holds till.
+static var _here_share: Dictionary[int, float] = {}
+static var _here_until: Dictionary[int, int] = {}
+## Past this many places held the ones run out are swept.
+const HERE_SWEEP := 64
 
 
 static func tuned(key: StringName) -> float:
@@ -103,15 +111,50 @@ static func world_scale() -> float:
 
 
 ## The share of its speed `node` runs at now: the hero x1; a boss slowed its
-## first `slowtime/boss_sec`; the rest of the world `world_scale()`.
+## first `slowtime/boss_sec`; the rest of the world `world_scale()`; times its
+## place's slow (slow_here).
 static func of(node: Object) -> float:
-	if not active() or node == null or not is_instance_valid(node):
+	if node == null or not is_instance_valid(node):
 		return 1.0
+	var here := _here(node)
+	if not active():
+		return here
 	if node is Node and (node as Node).is_in_group(HERO_GROUP):
 		return 1.0
 	if _boss_left <= 0.0 and BOSS_ROLES.has(_role_of(node)):
+		return here
+	return world_scale() * here
+
+
+## Task 67: `node` runs at `share` of its speed for `seconds` from now (its place's
+## slow: «Хронослед»'s strip on a shot flying through it); the last call holds.
+static func slow_here(node: Object, share: float, seconds: float) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if _here_share.size() > HERE_SWEEP:
+		var now := Engine.get_physics_frames()
+		for id: int in _here_until.keys():
+			if _here_until[id] < now:
+				_here_share.erase(id)
+				_here_until.erase(id)
+	var id := node.get_instance_id()
+	_here_share[id] = clampf(share, 0.0, 1.0)
+	_here_until[id] = Engine.get_physics_frames() + maxi(ceili(seconds * Engine.physics_ticks_per_second), 1)
+	_steps.erase(id)
+
+
+## The share of `node`'s place (1: none, or run out).
+static func _here(node: Object) -> float:
+	if _here_share.is_empty():
 		return 1.0
-	return world_scale()
+	var id := node.get_instance_id()
+	if not _here_share.has(id):
+		return 1.0
+	if _here_until[id] < Engine.get_physics_frames():
+		_here_share.erase(id)
+		_here_until.erase(id)
+		return 1.0
+	return _here_share[id]
 
 
 static func _role_of(node: Object) -> StringName:

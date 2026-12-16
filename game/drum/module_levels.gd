@@ -15,7 +15,9 @@
 ##   (the overclock's MUL stays on top). Level 1 is the key's own default;
 ## - level 3's new things read off such keys (0 below it): a module's hit stuns its
 ##   target (`module/<id>/stun`: «Импульс», «Стриж»), «Панцирь»'s absorbed blow throws
-##   its striker (`module/casing/push`), «Манекен» bursts as it goes (`decoy/burst`).
+##   its striker (`module/casing/push`), «Манекен» bursts as it goes (`decoy/burst`),
+##   «Гарпун» hooks the first two on its line (`module/harpoon/hooks`, ReachCasts),
+##   «Утилизатор»'s kill pays scrap too (`aug/utilizer/scrap`, the director's fight part).
 ## The ceiling: cap() - the cards' opening curve (67.3а: CardLevels.module_cap,
 ## meta/unlock_stage). A boss's trophy has no level. Augments.setup lays it
 ## by the drum. No class_name: preload("res://drum/module_levels.gd").
@@ -78,8 +80,9 @@ const TUNING: Dictionary[StringName, float] = {
 	# «Гиперболоид»
 	&"module/rail/width_l2": 1.4,
 	&"module/rail/width_l3": 1.6,
-	# «Гарпун»: the blow by the hero
+	# «Гарпун»: the blow by the hero; level 3 the first two on the line hooked
 	&"module/harpoon/splash_l2": 20.0,
+	&"module/harpoon/hooks_l3": 2.0,
 	# --- the passive ones: «Кинетик»
 	&"aug/kinetic/radius_l2": 3.0,
 	&"aug/kinetic/radius_l3": 3.5,
@@ -96,6 +99,7 @@ const TUNING: Dictionary[StringName, float] = {
 	# «Утилизатор»
 	&"aug/utilizer/heal_l2": 8.0,
 	&"aug/utilizer/heal_l3": 10.0,
+	&"aug/utilizer/scrap_l3": 1.0,
 	# «Эффект Неверова»
 	&"aug/neverov_break/blows_l2": 4.0,
 	&"aug/neverov_break/blows_l3": 5.0,
@@ -144,11 +148,11 @@ const GROWS: Dictionary[StringName, Array] = {
 	&"decoy": [&"decoy/sec", &"decoy/burst"],
 	&"slowtime": [&"slowtime/sec", &"slowtime/slow"],
 	&"rail": [&"module/rail/width"],
-	&"harpoon": [&"module/harpoon/splash"],
+	&"harpoon": [&"module/harpoon/splash", &"module/harpoon/hooks"],
 	&"kinetic": [&"aug/kinetic/radius", &"aug/kinetic/damage"],
 	&"nozzle": [&"aug/nozzle/boost", &"aug/nozzle/sec"],
 	&"chapaev": [&"aug/chapaev/damage", &"aug/chapaev/push"],
-	&"utilizer": [&"aug/utilizer/heal"],
+	&"utilizer": [&"aug/utilizer/heal", &"aug/utilizer/scrap"],
 	&"neverov_break": [&"aug/neverov_break/blows", &"aug/neverov_break/cooldown"],
 	&"five_year": [&"aug/five_year/sec", &"aug/five_year/max", &"aug/five_year/bonus"],
 	&"doubler": [&"doubler/every", &"doubler/scale"],
@@ -200,14 +204,20 @@ static func offered_level(drum: Drum, id: StringName) -> int:
 
 ## An augmentation's card (RunOverlay's choice) with its level - ui/card_level.gd's
 ## keys: the one it brings («ур. N+1» for one `drum` holds), the one held, the ceiling,
-## the top; none for a boss's trophy.
+## the top, its line at the level it brings and, a rise, at the held one (ModuleDb's
+## augment_line by level: «было → станет»); none for a boss's trophy.
 static func card_level(card: Dictionary, drum: Drum, id: StringName) -> void:
 	if ModuleDb.is_trophy(id) or drum == null:
 		return
-	card["level"] = offered_level(drum, id)
-	card["level_from"] = drum.level_of(id)
+	var level := offered_level(drum, id)
+	var held := drum.level_of(id)
+	card["level"] = level
+	card["level_from"] = held
 	card["level_cap"] = cap(id)
 	card["level_top"] = TOP
+	card["line"] = ModuleDb.augment_line(id, level)
+	if held >= 1 and held < level:
+		card["line_from"] = ModuleDb.augment_line(id, held)
 
 
 ## `id` of an augments' choice is a held one's next level - `drum` holds it, the

@@ -233,7 +233,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 		var catalog: Dictionary = passives if is_passive else actives
 		check(catalog.has(title), "§8b.21 «%s» is a name of the catalog's %s" % [title, "passives" if is_passive else "actives"])
 		if catalog.has(title):
-			check_eq(plain(line), plain(String(catalog[title])), "§8b.21 (d7e8a95) «%s»: the catalog's line" % title)
+			check(plain(line).begins_with(plain(String(catalog[title]))), "§8b.21 (d7e8a95), §8яь.8 «%s»: the catalog's line, then its level's numbers: «%s»" % [title, line])
 		elif catalog.has(title):
 			# ДЕФЕКТ Q-22 (till game-developer2's fix, the marker AUGMENT_LINES): an active
 			# augmentation's card shows the module's description of rules 4/3a

@@ -57,6 +57,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/chapaev/push": 8.0,
 	&"aug/chapaev/down": 1.0,
 	&"aug/utilizer/heal": 5.0,
+	## Task 67 (levels.csv, «10 и +1 лома»): level 3 - each such kill also this scrap
+	## (RunDirector's fight part pays it: the run's scrap is the director's).
+	&"aug/utilizer/scrap": 0.0,
 	## Task 67.2 (levels.csv): level 1's numbers; levels 2-3 in module_levels.gd.
 	&"aug/counter/stun": 1.0,
 	## 1 - the next blow on the stunned one a crit (level 2).
@@ -475,16 +478,22 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		# Level 3: the phantom bursts as it goes.
 		if tune(&"aug/whisper/burst") > 0.0 and is_instance_valid(_effects):
 			_effects.wave_at(Vector3(enemy.global_position.x, 0.0, enemy.global_position.z), WHISPER_RADIUS, tune(&"aug/whisper/burst"), 0.0, WHISPER)
-	if not has(UTILIZER) or not is_instance_valid(_player) or hit == null:
-		return
-	if hit.tag != Enemy.SHAFT_TAG and not EnvTarget.is_env_tag(hit.tag):
-		return
-	if hit.source != _player or not [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM].has(hit.kind):
+	if not has(UTILIZER) or not is_instance_valid(_player) or not utilizer_kill(hit, _player):
 		return
 	var health := _player.get_node_or_null(^"Health") as Health
 	if health != null:
 		health.heal(tune(&"aug/utilizer/heal"))
 		Events.sfx.emit(&"hero_heal", Vector3.INF)  # Task 47.7b, No. 36.
+
+
+## «Утилизатор»'s kill (§8б.11): the room's danger - a shaft, a pit, a hazard - took
+## an enemy `hero` sent there by his blow, throw or a drum's shot.
+static func utilizer_kill(hit: HitInfo, hero: Node) -> bool:
+	if hit == null or hero == null or hit.source != hero:
+		return false
+	if hit.tag != Enemy.SHAFT_TAG and not EnvTarget.is_env_tag(hit.tag):
+		return false
+	return [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM].has(hit.kind)
 
 
 func _on_dash_ended() -> void:

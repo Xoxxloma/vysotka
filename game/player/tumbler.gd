@@ -54,7 +54,8 @@ func _stand(now: bool) -> void:
 	var player := get_parent()
 	if now:
 		Tuning.add_modifier(SOURCE, &"player/damage_taken_scale", Tuning.Op.MUL, Upgrades.powered(&"upgrade/tumbler_taken"))
-		Tuning.add_modifier(SOURCE, &"fists/damage_scale", Tuning.Op.ADD, Upgrades.powered(&"upgrade/tumbler_fists"))
+		# Task 67: the cards' fists together no more than upgrade/fists_max («Карепин» first).
+		Tuning.add_modifier(SOURCE, &"fists/damage_scale", Tuning.Op.ADD, Upgrades.LEVELS.fists_left(Upgrades.powered(&"upgrade/tumbler_fists"), Upgrades.level_of(Upgrades.KAREPIN)))
 		if player != null:
 			player.set_meta(Strike.UNPUSHABLE, true)
 	else:

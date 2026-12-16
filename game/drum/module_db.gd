@@ -247,6 +247,10 @@ const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst", &"white_noise"]
 ## aim on the strong strike any more - F fires them at the cursor at once, as Q does (§8яу.13).
 const DIRECTED: Array[StringName] = [&"rail", &"harpoon", &"lunge", &"stun"]
 
+## Task 67: the augments' lines by level (drum/module_lines.gd), loaded on first use (no
+## preload: it reads ModuleLevels, which reads the drum's systems).
+static var _lines: GDScript = null
+
 ## The order in which the starting drum is filled (section 3.1).
 const STARTER_ORDER: Array[StringName] = [&"wave", &"chain", &"stim", &"casing", &"ram"]
 
@@ -346,11 +350,20 @@ static func augment_actives() -> Array[StringName]:
 
 ## The line of an augment's card (§8б.21): the catalog's effect - an active
 ## one's from AUGMENT_LINES, a passive one's its text (the catalog's already).
-static func augment_line(id: StringName) -> String:
+## Task 67: `level` 1-3 - with that level's numbers, and in the wheel's mode its words
+## (drum/module_lines.gd); 0 the words alone.
+static func augment_line(id: StringName, level: int = 0) -> String:
+	var words := ""
 	if AUGMENT_LINES.has(id):
-		return AUGMENT_LINES[id]
-	var def := get_def(id)
-	return def.text if def != null else ""
+		words = AUGMENT_LINES[id]
+	else:
+		var def := get_def(id)
+		words = def.text if def != null else ""
+	if is_trophy(id) or words.is_empty():
+		return words
+	if _lines == null:
+		_lines = load("res://drum/module_lines.gd") as GDScript
+	return _lines.call(&"line", id, words, level)
 
 
 ## Rules §8яу.3: true for a module overclocked always (ALWAYS_OVERCLOCKED).

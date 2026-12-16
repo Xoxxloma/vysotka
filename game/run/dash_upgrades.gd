@@ -8,7 +8,9 @@
 ##   drum's strikes' way: ModuleEffects.strike). With «Шлейф» (§8м.4, MetaTrail)
 ##   both lie on the way: that one slows, this one hurts.
 ##   Task 67: from the card's level 2 those in it walk chronotrail/slow slower
-##   (Enemy.slow, MetaTrail.slows' enemies: no boss, no elite).
+##   (Enemy.slow, MetaTrail.slows' enemies: no boss, no elite); level 3
+##   (chronotrail/shots 1) the enemies' shots flying through it too, as much
+##   (WorldTime.slow_here: a rivet, a knife, a bottle, the keys, a billet).
 ## - «Жёсткая посадка»: where a dash ends a blow over hard_landing/radius 2.5 m -
 ##   hard_landing/share of a fist's blow now (task 67: a third at level 1, a half
 ##   from 2), a short push hard_landing/push (ModuleEffects.wave_at, as «Кинетик»'s);
@@ -32,6 +34,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"chronotrail/dps": 10.0,
 	&"chronotrail/width": 1.4,
 	&"chronotrail/slow": 0.0,
+	## Task 67: 1 - the enemies' shots in a strip slowed by chronotrail/slow too (level 3).
+	&"chronotrail/shots": 0.0,
 	&"hard_landing/on": 0.0,
 	&"hard_landing/radius": 2.5,
 	&"hard_landing/share": 1.0 / 3.0,
@@ -52,6 +56,13 @@ const MIN_LENGTH := 0.3
 const TICK := 0.25
 ## The share of its life it shows whole, then fades.
 const HOLD_SHARE := 0.6
+## Task 67: the enemies' shots a strip slows (Rivet's - the knives too -, FireBottle's,
+## BossKeysThrow's, BrigadeBillet's groups), by a physics tick: they cross it fast.
+const SHOT_GROUPS: Array[StringName] = [&"rivets", &"fire_bottles", &"boss_keys_thrown", &"brigade_billets"]
+## A shot's slow lasts this past its last tick in a strip.
+const SHOT_HOLD := 0.05
+## A shot's body against a strip's edge.
+const SHOT_RADIUS := 0.2
 
 
 ## A strip of one dash: from its start to where the hero is (growing) or came out.
@@ -190,6 +201,7 @@ func advance(delta: float) -> void:
 	if _strips.is_empty():
 		_hurt_in = 0.0
 		return
+	_slow_shots()
 	_hurt_in -= delta
 	if _hurt_in <= 0.0:
 		_hurt_in += TICK
@@ -211,6 +223,22 @@ func _hurt_standing() -> void:
 				if slow > 0.0 and MetaTrail.slows(enemy):
 					enemy.slow(TICK * 2.0, 1.0 - slow)
 				break
+
+
+## Task 67 (level 3): the enemies' shots inside a strip now run chronotrail/slow slower.
+func _slow_shots() -> void:
+	var slow := clampf(tuned(&"chronotrail/slow"), 0.0, 1.0)
+	if tuned(&"chronotrail/shots") < 0.5 or slow <= 0.0 or not is_inside_tree():
+		return
+	for group in SHOT_GROUPS:
+		for node in get_tree().get_nodes_in_group(group):
+			var shot := node as Node3D
+			if shot == null or shot.is_queued_for_deletion():
+				continue
+			for strip in _strips:
+				if is_instance_valid(strip) and strip.touches(shot.global_position, SHOT_RADIUS):
+					WorldTime.slow_here(shot, 1.0 - slow, SHOT_HOLD)
+					break
 
 
 func _on_dashed() -> void:

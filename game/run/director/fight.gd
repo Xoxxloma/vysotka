@@ -95,6 +95,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	if d.state != RunDirector.State.FIGHT or d.run == null:
 		return
 	d.run.kills += 1
+	_utilizer_scrap(hit)
 	if d.rewards_on() and is_instance_valid(enemy) and enemy.get(&"is_elite") is bool and enemy.get(&"is_elite"):
 		# §8ш.3 (task 59.2, the author: «с него падает и карточка и аугментация»): the
 		# foreman's man gives his event's prize alone (EventsPart._foreman_prize).
@@ -108,6 +109,17 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 			d._bonus_upgrades += 1
 		return
 	d._purchases_part._roll_loot(enemy, hit)
+
+
+## Task 67 (levels.csv, «Утилизатор» level 3: «10 и +1 лома»): its kill - a danger of
+## the room took one the hero sent there (Augments.utilizer_kill) - pays the run
+## `aug/utilizer/scrap` (laid by the module's level, ModuleLevels; 0 below 3).
+func _utilizer_scrap(hit: HitInfo) -> void:
+	var scrap := roundi(Tuning.f(&"aug/utilizer/scrap", Augments.TUNING[&"aug/utilizer/scrap"]))
+	if scrap <= 0 or d._drum == null or not d._drum.drum.module_ids().has(Augments.UTILIZER):
+		return
+	if Augments.utilizer_kill(hit, d._player):
+		d._add_scrap(scrap)
 
 
 ## «Подпитка» (rules §8м.5, f8c3991, §8м-feed): every enemy down in the run counts, by

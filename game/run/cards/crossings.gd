@@ -17,7 +17,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"execute", "title": "Добивание", "style": &"", "pair": [&"agile", &"shooter"],
 		"text": "Удар по оглушённому — всегда крит."},
 	{"id": &"buckshot", "title": "Картечь", "style": &"", "pair": [&"heavy", &"shooter"],
-		"text": "Выстрел бьёт и всех в 3 м вокруг: 20 урона, отброс 16 м/с. Если враг ближе 2 м."},
+		"text": "Выстрел бьёт и всех в 3 м вокруг: 30 урона, отброс 17 м/с. Если враг ближе 2 м."},
 	{"id": &"breach", "title": "Пробой", "style": &"", "pair": [&"heavy", &"shooter"],
 		"text": "Кулак ломает броню и щит, как выстрел. 2 с после выстрела."},
 	# Rules §8яу.20 (task 50): the fourth style's six (the author's names; PsychEffects acts).
@@ -55,6 +55,15 @@ static func line(id: StringName) -> String:
 	if id == &"dash_ram":
 		# Task 66: the strong strike's push as it is (the loop's solo blow 17, Strike.push).
 		return "Удар из рывка отбрасывает, как сильный удар: %d м/с — во врагов и в опасности." % roundi(Strike.push())
+	if id == &"double_count" and load("res://drum/drum_wheel.gd").call(&"is_on"):
+		# Task 67: under the wheel its own deed - the click's.
+		return "С «Пулемётной лентой» вертушка стоит на перепрошитой каморе %s дольше." % preload("res://run/cards/shooter.gd").times_word(Upgrades.tuned(&"upgrade/double_count"))
+	if id == &"buckshot":
+		# Task 67: the strong strike's blow as it is now (the loop's solo one, the fists' scale in it).
+		var effects := load("res://run/style_effects.gd") as GDScript
+		return "Выстрел бьёт и всех в %s м вокруг: %d урона, отброс %d м/с. Если враг ближе %s м." % [
+			Upgrades._metres(effects.call(&"tuned", &"style/buckshot_radius")), roundi(effects.call(&"buckshot_damage")),
+			roundi(Strike.push()), Upgrades._metres(effects.call(&"tuned", &"style/buckshot_near"))]
 	return ""
 
 
@@ -85,6 +94,10 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"psy/crit_per", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/tremor"))
 	if has.call(&"double_count"):
 		add.call(&"decree/roulette_overclock_weight", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/double_count"))
+		# Task 67: under the wheel (no roulette on F) - with the belt the wheel stands on an
+		# overclocked chamber this many times as long.
+		if has.call(&"belt"):
+			add.call(&"drum/wheel_overclock_hold", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/double_count"))
 
 
 ## What a card does to the run as it is taken (Styles.take, step 2).

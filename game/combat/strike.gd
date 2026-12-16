@@ -191,6 +191,14 @@ static func push() -> float:
 	return Tuning.f(key, TUNING[key])
 
 
+## Task 67 (the scriptwriter's 67.4: «Картечь» took the blow of outside the loop): the strong
+## strike's damage now before the fists' scale - in the loop the solo blow's
+## (`strike/solo_damage`, §8ящ.5), outside it `strike/damage`; push()'s pair.
+static func blow_damage() -> float:
+	var key := &"strike/solo_damage" if Guards.loop_on() else &"strike/damage"
+	return Tuning.f(key, TUNING[key])
+
+
 ## A hint of the controls as the button is now: «захват / бросок» or «сильный
 ## удар» (§8д.20; in the loop its own key, HINT_LOOP_WORDS - §8ящ: no shot on it).
 static func controls(text: String) -> String:

@@ -23,6 +23,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"drum/wheel_max": 18.0,
 	## 1 - Q clicks the wheel now, F's recharge its price (the author's hypothesis); 0 - Q nothing.
 	&"drum/wheel_q_click": 0.0,
+	## Task 67 («Больше хрома» with «Пулемётная лента» under the wheel, the lead): the wait
+	## on an overclocked chamber × this (the card: 2 - it stands there twice as long).
+	&"drum/wheel_overclock_hold": 1.0,
 }
 
 ## The seconds till the next click and the length of that wait (0: none drawn yet).
@@ -86,11 +89,14 @@ func reset() -> void:
 	shots = 0
 
 
-## A new wait, N in [min, max] (the larger first if the two are crossed).
-func draw_wait(rng: RandomNumberGenerator) -> void:
+## A new wait, N in [min, max] (the larger first if the two are crossed); on an
+## overclocked chamber of `drum` × `drum/wheel_overclock_hold`.
+func draw_wait(rng: RandomNumberGenerator, drum: Drum = null) -> void:
 	var low := maxf(tuned(&"drum/wheel_min"), 0.1)
 	var high := maxf(tuned(&"drum/wheel_max"), low)
 	total = rng.randf_range(low, high) if rng != null else low
+	if drum != null and drum.is_overclocked_chamber(drum.hammer):
+		total *= maxf(tuned(&"drum/wheel_overclock_hold"), 0.1)
 	left = total
 
 
@@ -112,7 +118,7 @@ func settle(drum: Drum) -> int:
 ## record (click()); {} none.
 func advance(drum: Drum, rng: RandomNumberGenerator, delta: float) -> Dictionary:
 	if total <= 0.0:
-		draw_wait(rng)
+		draw_wait(rng, drum)
 	stood += delta
 	left -= delta
 	if left > 0.0:
@@ -130,7 +136,7 @@ func click(drum: Drum, rng: RandomNumberGenerator, by_q: bool) -> Dictionary:
 		drum.hammer = to
 	stood = 0.0
 	shots = 0
-	draw_wait(rng)
+	draw_wait(rng, drum)
 	return out
 
 

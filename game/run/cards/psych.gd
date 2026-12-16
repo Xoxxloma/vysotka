@@ -85,21 +85,27 @@ const WHOLE := 0.02
 static func line(id: StringName) -> String:
 	match id:
 		&"sweep":
-			return "Чем выше психоз, тем дальше и шире бьёт кулак: +%s." % per_units(Upgrades.powered(&"upgrade/sweep_per"), 1)
+			return "Чем выше психоз, тем дальше и шире бьёт кулак: +%s." % per_units(Upgrades.powered(&"upgrade/sweep_per") * ladder(), 1)
 		&"comedown":
 			return "Урон кулака +%d%%, входящий урон −%d%%. %s с после срыва или укола ампулы." % [
-				Upgrades._percent(Upgrades.powered(&"upgrade/comedown_fists")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/comedown_taken")),
+				Upgrades._percent(Upgrades.powered(&"upgrade/comedown_fists") * ladder()), Upgrades._percent((1.0 - Upgrades.powered(&"upgrade/comedown_taken")) * ladder()),
 				_seconds(Upgrades.leveled(&"comedown/sec", &"comedown"))]
 		&"haze":
 			return "Враг, ударивший героя, оглушён на %s с. При психозе от %d, не чаще раза в %s с." % [
-				_seconds(Upgrades.powered(&"upgrade/haze_stun")), roundi(Upgrades.leveled(&"haze/from", &"haze")), _seconds(Upgrades.leveled(&"haze/every", &"haze"))]
+				_seconds(Upgrades.powered(&"upgrade/haze_stun") * ladder()), roundi(Upgrades.leveled(&"haze/from", &"haze")), _seconds(Upgrades.leveled(&"haze/every", &"haze"))]
 		&"numb":
-			return "Чем выше психоз, тем меньше входящий урон: −%s, до −%d%%." % [per_units(Upgrades.powered(&"upgrade/numb_per"), 4), Upgrades._percent(Upgrades.leveled(&"numb/max", &"numb"))]
+			return "Чем выше психоз, тем меньше входящий урон: −%s, до −%d%%." % [per_units(Upgrades.powered(&"upgrade/numb_per") * ladder(), 4), Upgrades._percent(Upgrades.leveled(&"numb/max", &"numb"))]
 		&"on_demand":
-			return "Срыв бьёт каждого врага на экране на %d, не чаще раза в %s с." % [roundi(Upgrades.powered(&"upgrade/on_demand")), _seconds(Upgrades.leveled(&"on_demand/every", &"on_demand"))]
+			return "Срыв бьёт каждого врага на экране на %d, не чаще раза в %s с." % [roundi(Upgrades.powered(&"upgrade/on_demand") * ladder()), _seconds(Upgrades.leveled(&"on_demand/every", &"on_demand"))]
 		&"resonance":
 			return "«Без тормозов», «Препарат Н-7», «Амплитуда» и «Нейроблок» сильнее в %s раза." % _seconds(Upgrades.tuned(&"psy/rung"))
 	return ""
+
+
+## §8яу.45 (task 58; the scriptwriter's 67.4): with the psychosis ladder on its cards'
+## numbers × `ladder/psych_cards` (PsychEffects.card_scale) - their lines say them so.
+static func ladder() -> float:
+	return float((load("res://run/psych_effects.gd") as GDScript).call(&"card_scale"))
 
 
 ## «3% за каждые 4 над кобальтом» («за единицу» at one) of a share `rate` a unit: by

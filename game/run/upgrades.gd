@@ -172,6 +172,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"chronotrail/sec_l3": 4.0,
 	&"chronotrail/slow_l2": 0.3,
 	&"chronotrail/slow_l3": 0.5,
+	## Task 67 (levels.csv, level 3 «снаряды в ней тоже»): the enemies' shots slowed in it.
+	&"chronotrail/shots_l3": 1.0,
 	## «Жёсткая посадка»: its share of a fist (a third / a half / a half), its radius
 	## (2.5 / 2.5 / 3 m), its stun at 3 (the floor cracks: 0.5 s).
 	&"hard_landing/share_l2": 0.5,
@@ -406,9 +408,9 @@ static func _line(id: StringName) -> String:
 				roundi(leveled(&"upgrade/nanorem_room_cap")), _metres(tuned(&"upgrade/nanorem_pause")),
 			]
 		N7:
-			return "Чем выше психоз, тем чаще бьёт кулак: +%s." % PSYCH_CARDS.per_units(powered(&"upgrade/n7_per"), 1)
+			return "Чем выше психоз, тем чаще бьёт кулак: +%s." % PSYCH_CARDS.per_units(powered(&"upgrade/n7_per") * PSYCH_CARDS.ladder(), 1)
 		NOBRAKES:
-			return "Чем выше психоз, тем сильнее кулак: +%s." % PSYCH_CARDS.per_units(powered(&"upgrade/nobrakes_per"), 4)
+			return "Чем выше психоз, тем сильнее кулак: +%s." % PSYCH_CARDS.per_units(powered(&"upgrade/nobrakes_per") * PSYCH_CARDS.ladder(), 4)
 		CHRONOTRAIL:
 			var slow := leveled(&"chronotrail/slow", CHRONOTRAIL)
 			return "Рывок оставляет след на %s с: враги в нём получают %d урона в секунду%s." % [
@@ -487,7 +489,7 @@ static func candidates(taken: Dictionary, teacher_perks: Array[StringName] = [])
 		var level: int = taken.get(id, 0)
 		if level >= LEVELS.cap(id):
 			continue
-		if id == KAREPIN and level > 0 and punch(level) >= TierRewards.punch_cap() - EPS:
+		if id == KAREPIN and level > 0 and punch(level) >= minf(TierRewards.punch_cap(), LEVELS.fists_max()) - EPS:
 			continue
 		if id == TSIATIM and level > 0 and drum_factor(level) * drum_base() <= TierRewards.drum_floor() + EPS:
 			continue
@@ -657,7 +659,7 @@ static func _lay(taken: Dictionary, add: Callable) -> void:
 	# their numbers at the level laid on them.
 	if has.call(CHRONOTRAIL):
 		add.call(&"chronotrail/on", Tuning.Op.SET, 1.0)
-		for key: StringName in [&"chronotrail/dps", &"chronotrail/sec", &"chronotrail/slow"]:
+		for key: StringName in [&"chronotrail/dps", &"chronotrail/sec", &"chronotrail/slow", &"chronotrail/shots"]:
 			add.call(key, Tuning.Op.SET, leveled(key, CHRONOTRAIL))
 	if has.call(HARD_LANDING):
 		add.call(&"hard_landing/on", Tuning.Op.SET, 1.0)
@@ -675,11 +677,12 @@ static func clear() -> void:
 
 
 ## The fists' damage from «Карепин» at `level` (0 none), a share: never past the cap
-## (§8б.15, §8ян.7: TierRewards.punch_cap()).
+## (§8б.15, §8ян.7: TierRewards.punch_cap()), nor past the cards' fists of task 67
+## (LEVELS.fists_max: `upgrade/fists_max`).
 static func punch(level: int) -> float:
 	if level <= 0:
 		return 0.0
-	return minf(powered_at(&"upgrade/karepin", level), TierRewards.punch_cap())
+	return minf(minf(powered_at(&"upgrade/karepin", level), TierRewards.punch_cap()), LEVELS.fists_max())
 
 
 ## The factor of the drum's recharge from «Циатим-46» at `level` (0 none): never so
