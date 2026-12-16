@@ -33,10 +33,8 @@ var nanorem_room_at: Vector2i = Vector2i(-1, -1)
 ## boss's room (-1 before it).
 var cards_taken: Array[StringName] = []
 var cards_at_boss: int = -1
-## Step 2 (§8яс.11): the crossings given their place in a choice once; the choices
-## «Заявка» still gives two places of the leading style in.
+## Step 2 (§8яс.11): the crossings given their place in a choice once.
 var crossings_shown: Array[StringName] = []
-var request_left: int = 0
 ## Rules §8яс.17 (task 63.2): a run of one style - its code (Styles.HEAVY...), fixed
 ## at the shelter's door (Styles.chosen(), Settings); &"" any.
 var style_only: StringName = &""
@@ -56,14 +54,16 @@ var drum_cut: float = 0.0
 var max_hp: float = 0.0
 ## Modules picked up and carried to the rest before the boss (rules §8а.11).
 var carried: Array[StringName] = []
-## Rules §8б (task 8): the upgrades taken (id -> times), the fighting rooms of
-## the tier cleared (an upgrade after every second), the augmentations of the
-## elites taken (their containers opened, «В ЛОМ» too: §8б.7).
+## Rules §8б (task 8): the upgrades taken (id -> its level, 1-3; task 67: the level
+## in place of the copies - a rung, a crossing, a teacher's perk 1), the fighting
+## rooms of the tier cleared (an upgrade after every second), the augmentations of
+## the elites taken (their containers opened, «В ЛОМ» too: §8б.7).
 var upgrades: Dictionary[StringName, int] = {}
-## Rules §8яу.25 (task 50): each taken copy's rarity, in order (id -> [0, 1, 2 ...]);
-## §8яу.28 «Модернизация» taken, its raise not given yet.
-var rarities: Dictionary = {}
-var refine_due: bool = false
+## Task 67 (run/card_levels.gd): the stage of the cards' levels opened for this run,
+## fixed at the shelter's door (-1 not yet: the save's); the bosses won in it (the
+## rung comes on the stairs after the first).
+var unlock_stage: int = -1
+var bosses_won: int = 0
 var fighting_cleared: int = 0
 var augments_taken: int = 0
 ## Rules §8т.4 (task 21): the workshops' roles the run has met (Tiers.NEW_ROLES:

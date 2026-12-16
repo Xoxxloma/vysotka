@@ -581,6 +581,7 @@ func _begin_run() -> void:
 		"player_label": player_label,
 		"seed": _seed, "meta_preset": META_PRESETS.name_now(), "meta_bought": META_PRESETS.bought_record(),  # Task 36.1б: the meta it starts with.
 		"run_style": String((run as RunState).style_only) if run is RunState else "",  # §8яс.21 (task 63.2): a run of one style, "" any.
+		"unlock_stage": Upgrades.LEVELS.stage(),  # Task 67: the stage of the cards' levels opened (0-4).
 		"drum_enabled": _drum != null and _drum.is_enabled(),
 		"drum_mode": MODE_NAMES[_drum.mode()] if _drum != null else MODE_NAMES[0],
 		"peek": _drum != null and _drum.peek(),

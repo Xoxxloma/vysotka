@@ -599,6 +599,9 @@ func _start_stairs() -> void:
 	# Task 51.7: no stash (stash/on 0) - its card, the choice of three after a boss, lies here.
 	if not d._doors_part.stash.on() and d.rewards_on():
 		d._rewards_part._lay_upgrades(1, STAIRS_CARD)
+	# Task 67: the leading style's rung after the run's first boss.
+	if d.rewards_on():
+		d._rewards_part.grant_stairs_rung()
 	# The way up, shut: E at it (the shelter's way out, BasementTalk with nobody to talk to).
 	d._talks_part._drop_allies()
 	d._talk = BasementTalk.new()

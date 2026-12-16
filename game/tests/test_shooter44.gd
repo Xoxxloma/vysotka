@@ -249,11 +249,12 @@ func test_cover_while_they_are_far() -> bool:
 
 
 ## «Конденсатор»: two shots in a row; the spare fills by the shot's recharge while the
-## drum is ready - «больше залп, темп тот же».
+## drum is ready - «больше залп, темп тот же». Task 67: so from its level 2 (at 1 it
+## fills twice as long - test_card_levels67).
 func test_clip_a_second_charge() -> bool:
 	_stage()
 	_dummy(Vector3(0.0, 0.0, -3.0))
-	_cards({&"clip": 1})
+	_cards({&"clip": 2})
 	_shooter.advance(0.3)
 	check_eq(_shooter.spare(), 1, "§8яс.11 one charge more, full at the start")
 	check(_controller.fire(), "the first shot")
@@ -383,7 +384,7 @@ func test_the_cards_as_the_catalog() -> bool:
 		Tuning.add_modifier(SOURCE, &"upgrade/power", Tuning.Op.SET, power)
 		for id: StringName in [&"caliber", &"clip", &"long_range", &"bolt", &"recoil", &"cover"]:
 			var row: Array = upgrades.get(Upgrades.title_of(id), ["?", "0", "?"])
-			check_eq(Upgrades.line(id), row[2] if power > 1.0 else row[0], "«%s» at power %.1f" % [Upgrades.title_of(id), power])
+			check_eq(Upgrades.line(id, 1), row[1] if power > 1.0 else row[0], "«%s» ур. 1 at power %.1f" % [Upgrades.title_of(id), power])
 		check_eq(Upgrades.line(&"belt"), (rungs.get("Пулемётная лента", ["", "?"]) as Array)[1], "the rung at power %.1f (the power never grows it)" % power)
 		Tuning.remove_modifiers(SOURCE)
 	return true

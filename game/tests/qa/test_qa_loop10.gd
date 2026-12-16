@@ -320,8 +320,9 @@ func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bo
 		await game_seconds(0.2))
 	check_near(taken, CHARGE, "§8c.5 the fists go under the floor: 5.0 - 0.4 = 4.6", 2.0 * TICK)
 	up.call(&"clear")
-	up.call(&"apply", {&"recuperator": 1})
-	director.run.upgrades[&"recuperator"] = 1
+	# Task 67 (game-developer): «Рекуператор» ур. 2 - its 0.3 s at power 1 (ур. 1 0.2 s).
+	up.call(&"apply", {&"recuperator": 2})
+	director.run.upgrades[&"recuperator"] = 2
 	await physics_frames(2)
 	await _q()
 	await _reset(bag, _ahead(1.5))

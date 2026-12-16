@@ -332,13 +332,13 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			d._upgrades_drawn += 1
 			if not ids.is_empty():
 				d._upgrade_offer = ids
-				d._rewards_part.roll_rarity(ids)
+				d._rewards_part.roll_levels(ids)
 				d._set_state(RunDirector.State.CHOOSE)
 				d.get_tree().paused = true
 				d.upgrade_offered.emit(ids.duplicate())
 		[ResidentEvents.STOREKEEPER, &"opt_1"]:
 			var hot: Array[StringName] = []
-			var ids := Augments.draw_offer(d._drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), d._rewards_part.overclock_chance(), hot, Styles.modules_only(d.run), false)
+			var ids := Augments.draw_offer(d._drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run), 1, d._rewards_part.overclock_chance(), hot, Styles.modules_only(d.run))
 			d._augments_drawn += 1
 			_offer_event_augments(ids, true, hot)
 		[ResidentEvents.OFF_SHIFT, &"opt_1"]:
@@ -427,7 +427,7 @@ func _foreman_prize() -> void:
 	d._upgrades_drawn += 1
 	if not ids.is_empty():
 		d._upgrade_offer = ids
-		d._rewards_part.roll_rarity(ids)
+		d._rewards_part.roll_levels(ids)
 		d._set_state(RunDirector.State.CHOOSE)
 		d.get_tree().paused = true
 		d.upgrade_offered.emit(ids.duplicate())

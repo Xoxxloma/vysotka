@@ -296,7 +296,7 @@ static func fist_scale() -> float:
 ## A crit by the hero's chance alone (`crit/chance`; never «Выпад»'s or «Добивание»'s
 ## sure one): `crit/mult`, else 1. It feeds no «Искра» (no Events.player_crit).
 static func crit_roll() -> float:
-	var chance := clampf(Crit.tuned(&"crit/chance"), 0.0, 1.0)
+	var chance := Crit.chance()
 	if chance <= 0.0 or Crit.rng.randf() >= chance:
 		return 1.0
 	return maxf(Crit.tuned(&"crit/mult"), 1.0)

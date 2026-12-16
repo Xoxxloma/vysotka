@@ -150,7 +150,7 @@ func test_hard_landing_strikes_where_the_dash_ends() -> bool:
 	var way := await _dash()
 	await physics_frames(1)
 	var fist := Fists.TUNING[&"fists/damage"]
-	check_near(HP - near.health.hp, fist * 0.5, "§8яо.5 within 2.5 m of its end: half a fist's blow (%.0f)" % (fist * 0.5), 0.01)
+	check_near(HP - near.health.hp, fist / 3.0, "task 67 within 2.5 m of its end: ур. 1 a third of a fist's blow (%.1f)" % (fist / 3.0), 0.01)
 	var push := near.knockback_velocity()
 	var away := Vector3(near.global_position.x - way[1].x, 0.0, near.global_position.z - way[1].z).normalized()
 	check(push.length() > 1.0 and push.normalized().dot(away) > 0.8, "§8яо.5 a push away from its end: %s" % push)
@@ -178,22 +178,23 @@ func test_at_power_1_two_thirds_of_them() -> bool:
 	Tuning.set_value(Upgrades.POWER, 1.0)
 	Upgrades.apply({Upgrades.CHRONOTRAIL: 1, Upgrades.HARD_LANDING: 1})
 	check_near(DashUps.trail_dps(), 10.0 * 2.0 / 3.0, "the lead: power 1 - its dps 10 / 1.5")
-	check_near(DashUps.landing_share(), 0.5 * 2.0 / 3.0, "and its share 0.5 / 1.5")
+	check_near(DashUps.landing_share(), 2.0 / 9.0, "and its share (ур. 1 a third) / 1.5")
 	var near := _creep(Vector3(3.8, 0.0, 1.2))
 	await physics_frames(3)
 	await _dash()
 	await physics_frames(1)
-	check_near(HP - near.health.hp, Fists.TUNING[&"fists/damage"] / 3.0, "the landing's blow a third of a fist at power 1", 0.01)
+	check_near(HP - near.health.hp, Fists.TUNING[&"fists/damage"] * 2.0 / 9.0, "the landing's blow two ninths of a fist at power 1 (ур. 1)", 0.01)
 	Tuning.set_value(Upgrades.POWER, 2.0)
 	check_near(DashUps.trail_dps(), 10.0 * 2.0 / 1.5, "power 2: more, as the rest")
 	return true
 
 
-func test_each_taken_once() -> bool:
+## Task 67: each a card of three levels (the «Раз» 1 gone) - offered till its top.
+func test_each_taken_to_its_top_level() -> bool:
 	for id: StringName in [Upgrades.CHRONOTRAIL, Upgrades.HARD_LANDING]:
-		check_eq(Upgrades.TIMES[id], 1, "§8яо %s: once a run" % id)
 		check(Upgrades.candidates({}).has(id), "§8яо %s offered" % id)
-		check(not Upgrades.candidates({id: 1}).has(id), "§8яо %s taken: no more" % id)
+		check(Upgrades.candidates({id: 1}).has(id) and Upgrades.candidates({id: 2}).has(id), "task 67 %s at 1 and 2: offered a level up" % id)
+		check(not Upgrades.candidates({id: 3}).has(id), "task 67 %s at its top: no more" % id)
 	Upgrades.apply({})
 	check(not DashUps.trail_on() and not DashUps.landing_on(), "not taken: both off")
 	return true

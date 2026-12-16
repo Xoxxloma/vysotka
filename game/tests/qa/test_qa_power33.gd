@@ -25,6 +25,8 @@ const COOLDOWN := 6.0
 ## in the game).
 const TSIATIM_AT_1 := 0.867
 const TSIATIM := 1.0 - (1.0 - TSIATIM_AT_1) * POWER
+## Task 67 (game-developer): «Циатим-46» ур. 2 in the game, −28 % (its two copies, ×0.64, gone).
+const TSIATIM_2 := 1.0 - 0.28
 ## The drum's floor of 8b.15 at the power 1 (reward/drum_cooldown_min).
 const FLOOR := 4.0
 ## The floor raised for the caps' test: 6.6 / 1.5 = 4.4 s, between one «Циатим» (4.8) and two (3.84) at 1.5.
@@ -68,12 +70,12 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	if not await _setup(33802):
 		return true
 	_apply({&"hydraulics": 1})
-	check_near(await _finisher_push(), 19.2, "§8ян.7 «Гидравлика»: 12 x 1.6", 0.02)
+	check_near(await _finisher_push(), 15.6, "§8ян.7 «Гидравлика» ур. 1 (task 67): 12 x 1.3", 0.02)
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	for row: Array in [[{}, COOLDOWN, "control: a shot's cooldown 6 s (outside the loop: the scale untouched)"],
 			[{&"tsiatim": 1}, COOLDOWN * TSIATIM, "§8ян.7 «Циатим-46»: 6 x 0.8 (0.867 at the power 1)"],
-			[{&"tsiatim": 2}, COOLDOWN * TSIATIM * TSIATIM, "§8ян.7 «Циатим-46» twice: 6 x 0.64, over the floor 4 s / 1.5"]]:
+			[{&"tsiatim": 2}, COOLDOWN * TSIATIM_2, "task 67 «Циатим-46» ур. 2: 6 x 0.72, over the floor 4 s / 1.5"]]:
 		_apply(row[0])
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
@@ -118,8 +120,8 @@ func test_the_drum_recharges_faster_in_its_loop() -> bool:
 		check_near(drum.cooldown_total(), base * scale, "§8ян.7 in the loop a shot's recharge drum/cooldown %.2f x %.2f" % [base, scale], 0.01)
 		_apply({&"tsiatim": 2})
 		check(await _loop_shot(), "control: a shot with two «Циатим» fired")
-		check_near(drum.cooldown_total(), maxf(base * TSIATIM * TSIATIM, FLOOR / POWER) * scale,
-				"§8ян.7 in the loop two «Циатим»: %.2f x 0.64 over the floor 4 / 1.5, then x %.2f" % [base, scale], 0.01)
+		check_near(drum.cooldown_total(), maxf(base * TSIATIM_2, FLOOR / POWER) * scale,
+				"§8ян.7 in the loop «Циатим» ур. 2: %.2f x 0.72 over the floor 4 / 1.5, then x %.2f" % [base, scale], 0.01)
 		_clear()
 		kill(creep)
 		await finish()
@@ -178,7 +180,7 @@ func test_the_recuperator_meets_the_floor_over_the_power() -> bool:
 	await tap(&"drum_fire")
 	var shot_at := clock.now
 	await physics_frames(1)
-	check_near(drum.cooldown_total(), COOLDOWN * TSIATIM * TSIATIM, "§8ян.7 two «Циатим» at 1.5: the recharge 6 x 0.64, over the floor", 0.001)
+	check_near(drum.cooldown_total(), COOLDOWN * TSIATIM_2, "§8ян.7 «Циатим» ур. 2 at 1.5: the recharge 6 x 0.72, over the floor", 0.001)
 	var bags: Array[Enemy] = []
 	for offset in [-1.2, 0.0, 1.2]:
 		bags.append(await _enemy(&"brute", player.global_position + ahead * 1.6 + side * offset))

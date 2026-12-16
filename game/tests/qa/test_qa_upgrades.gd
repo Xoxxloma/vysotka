@@ -47,6 +47,11 @@ const INTERVAL := 0.28
 const FINISHER_PAUSE := 0.45
 ## «Разгон» (§8яс, on both steps): the finisher's pause x 0.63 a card at the power 1 (−37 %; −55 % in the game).
 const RAZGON := 0.63
+## Task 67 (game-developer): the copies gone - a card's level 2 at the power 1 (the critic's table ÷ 1.5):
+## «Разгон» −70 % in the game, «Циатим-46» −28 %, «Демпфер» −35 %.
+const RAZGON_2 := 1.0 - 0.7 / 1.5
+const TSIATIM_2 := 1.0 - 0.28 / 1.5
+const DAMPER_2 := 1.0 - 0.35 / 1.5
 const COOLDOWN := 6.0
 ## «Циатим-46» a card at the power 1 (§8яс, on both steps; 0.8 before).
 const TSIATIM := 0.867
@@ -248,20 +253,17 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 		offered.append(String(id))
 	offered.sort()
 	check_eq(offered, all, "§8b.14 x §8яс at the start every upgrade may come, «Разгон» too")
+	# Task 67 (game-developer): the «Раз» gone - a card at its level 3 is not offered, at 2 it is (the tests'
+	# stage 4: every card to 3).
 	for id: StringName in times_now:
-		var times: int = times_now[id]
-		if times == 0:
-			continue
-		check(not _candidates({id: times}).has(id), "§8b.14 «%s» taken %d times (its «Раз») is not offered" % [id, times])
-		if times > 1:
-			check(_candidates({id: times - 1}).has(id), "§8b.14 «%s» taken %d times may come again" % [id, times - 1])
-	# «Раз» alone, the caps out of the way: «Карепин» x2 and «Циатим-46» x2 reach
-	# their caps exactly, which would hide their limit of 2.
+		check(not _candidates({id: 3}).has(id), "task 67 «%s» at its level 3 is not offered" % id)
+		check(_candidates({id: 2}).has(id) or [&"karepin", &"tsiatim"].has(id), "task 67 «%s» at level 2 may come again" % id)
+	# The levels alone, the caps out of the way.
 	knob(&"reward/punch_max", 1.0)
 	knob(&"reward/drum_cooldown_min", 0.0)
 	for id: StringName in [&"karepin", &"tsiatim"]:
-		check(_candidates({id: 1}).has(id), "control: «%s» once, the caps away: offered again" % id)
-		check(not _candidates({id: 2}).has(id), "§8b.14 «%s» twice (its «Раз») is not offered, the caps away" % id)
+		check(_candidates({id: 2}).has(id), "control: «%s» at 2, the caps away: offered again" % id)
+		check(not _candidates({id: 3}).has(id), "task 67 «%s» at 3 is not offered, the caps away" % id)
 	unknob(&"reward/punch_max")
 	unknob(&"reward/drum_cooldown_min")
 	# «Циатим-46» at the cap: with the floor at 5.3 s one makes 6 s into 5.2, under it.
@@ -298,7 +300,8 @@ func test_reach_tempo_run_and_dash() -> bool:
 	var dash := await _dash_length()
 	check_near(dash, DASH, "control: a dash is 3.5 m", 0.15)
 	check(await _first_blow(RANGE + 0.2) < 0.0, "control: the fists do not reach a body 2.4 m off")
-	_apply({&"servo": 1, &"reflex": 1, &"thrust": 1, &"tupolin": 1, &"synapse": 1})
+	# Task 67: «Сервошарнир» and «Туполин» at level 2 - their 2.8 m and ×1.5 at the power 1 (level 1: 2.6 m, ×1.33).
+	_apply({&"servo": 2, &"reflex": 1, &"thrust": 1, &"tupolin": 2, &"synapse": 1})
 	check(await _first_blow(2.7) > 0.0, "§8b.16 «Сервошарнир»: the fists reach a body 2.7 m off")
 	check(await _first_blow(3.0) < 0.0, "§8b.16 «Сервошарнир»: not 3.0 m (2.8)")
 	check_near(await _run_speed(), SPEED * 1.1, "§8b.16 «Тяга Кораблева»: 7.7 m/s", 0.15)
@@ -330,7 +333,7 @@ func test_reach_tempo_run_and_dash() -> bool:
 func test_razgon_cuts_the_finisher_s_pause() -> bool:
 	await _setup(8350)
 	for row: Array in [[{&"windup": 1}, FINISHER_PAUSE * RAZGON, "once: 0.45 x 0.63 = 0.28 s"],
-			[{&"windup": 2}, FINISHER_PAUSE * RAZGON * RAZGON, "twice: 0.45 x 0.63² = 0.18 s"]]:
+			[{&"windup": 2}, FINISHER_PAUSE * RAZGON_2, "task 67 ур. 2: 0.45 x 0.53 = 0.24 s"]]:
 		_apply(row[0])
 		await game_seconds(0.5)
 		var gaps := await _hammered_gaps()
@@ -414,13 +417,13 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	await _setup(8330)
 	# «Гидравлика»: the finisher's 12 m/s x 1.4.
 	check_near(await _finisher_push(), 12.0, "control: a finisher pushes 12 m/s", 0.01)
-	_apply({&"hydraulics": 1})
-	check_near(await _finisher_push(), 16.8, "§8b.16 «Гидравлика»: 12 x 1.4 = 16.8 m/s - with the friction 1.96 times as far", 0.01)
+	_apply({&"hydraulics": 3})
+	check_near(await _finisher_push(), 16.8, "§8b.16 «Гидравлика» ур. 3 (task 67): 12 x 1.4 = 16.8 m/s - with the friction 1.96 times as far", 0.01)
 	# «Циатим-46»: 6 s x 0.867; twice 4.51, over the cap's 4 s (§8яс: 3.84 held at 4 before).
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	for row: Array in [[{}, COOLDOWN, "control: a shot's cooldown 6 s"], [{&"tsiatim": 1}, COOLDOWN * TSIATIM, "§8b.16 «Циатим-46»: 6 x 0.867 = 5.2 s"],
-			[{&"tsiatim": 2}, COOLDOWN * TSIATIM * TSIATIM, "§8b.15 «Циатим-46» twice: 4.51, over the cap's 4 s"]]:
+			[{&"tsiatim": 2}, COOLDOWN * TSIATIM_2, "task 67 «Циатим-46» ур. 2: 4.88, over the cap's 4 s"]]:
 		_apply(row[0])
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
@@ -428,7 +431,7 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 		await physics_frames(1)
 		check_near(drum.cooldown_total(), float(row[1]), String(row[2]), 0.001)
 	# «Демпфер»: a blow of 8 lands as 6.8; twice 5.78.
-	for row: Array in [[{}, 8.0], [{&"damper": 1}, 6.8], [{&"damper": 2}, 5.78]]:
+	for row: Array in [[{}, 8.0], [{&"damper": 1}, 6.8], [{&"damper": 2}, 8.0 * DAMPER_2]]:
 		_apply(row[0])
 		var hp := player.health.hp
 		player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_MELEE, creep, Vector3.FORWARD))
@@ -454,7 +457,7 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	var max_hp := player.health.max_hp
 	_apply({&"serum": 2})
 	await physics_frames(2)
-	check_near(player.health.max_hp - max_hp, 50.0, "§8b.16 «Сыворотка Неверова» twice: the max health +50")
+	check_near(player.health.max_hp - max_hp, 50.0, "§8b.16 «Сыворотка Неверова» ур. 2: the max health +50")
 	_clear()
 	kill(creep)
 	await finish()

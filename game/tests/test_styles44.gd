@@ -155,7 +155,7 @@ func test_a_choice_of_upgrades_holds_the_leading_style() -> bool:
 	for seed_value in SEEDS:
 		check_eq(Upgrades.draw(taken, _rng(seed_value)), _old_draw(taken, _rng(seed_value)), "§8яс.6 no leading style: the choice before §8яс (seed %d)" % seed_value)
 	# None of the style left in the bag (the shooter's upgrades taken to their most): as ever.
-	var every_shooter := {Upgrades.TSIATIM: Upgrades.TIMES[Upgrades.TSIATIM], Upgrades.RECUPERATOR: Upgrades.TIMES[Upgrades.RECUPERATOR]}
+	var every_shooter := {Upgrades.TSIATIM: Upgrades.LEVELS.TOP, Upgrades.RECUPERATOR: Upgrades.LEVELS.TOP}
 	var ids := Upgrades.draw(every_shooter, _rng(7), [], [], Styles.SHOOTER)
 	check(not ids.any(func(id: StringName) -> bool: return Styles.style_of(id) == Styles.SHOOTER), "control: none of the shooter's left: %s" % [ids])
 	check_eq(ids, _old_draw(every_shooter, _rng(7)), "§8яс.4 none of it in the bag: the choice as ever")

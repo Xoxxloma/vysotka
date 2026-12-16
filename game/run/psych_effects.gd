@@ -6,7 +6,9 @@
 ##   cards' ×psy/rung_scale - «Резонанс» - the shop's and the crossings' not): the
 ##   fists' damage (psy/fists_per, psy/shop_fists_per), their speed (psy/tempo_per,
 ##   psy/shop_tempo_per), the fists' reach and arc (psy/reach_per), the damage taken
-##   (psy/taken_per, never past numb/max), the crit chance (psy/crit_per); «Развёртка»
+##   (psy/taken_per, never past numb/max), the crit chance (psy/crit_per); task 67 the
+##   psychosis' fists never over +psy/fists_max, its speed +psy/tempo_max, its reach
+##   +psy/reach_max (the cards' and the shop's per unit together); «Развёртка»
 ##   the third blow's arc at psychosis meta/unfold/from and over. Modifiers of LIVE,
 ##   laid anew only when a number changes;
 ## - «Аварийный режим»: comedown/sec after a breakdown or an ampoule's prick the
@@ -34,6 +36,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psy/fists_per": 0.0,
 	&"psy/tempo_per": 0.0,
 	&"psy/reach_per": 0.0,
+	## Task 67 (the critic's table): the most the psychosis adds - the fists' damage
+	## +60 %, their speed +50 %, their reach and arc +50 %.
+	&"psy/fists_max": 0.6,
+	&"psy/tempo_max": 0.5,
+	&"psy/reach_max": 0.5,
 	&"psy/taken_per": 0.0,
 	&"psy/crit_per": 0.0,
 	&"psy/rung_scale": 1.0,
@@ -156,13 +163,13 @@ static func card_scale() -> float:
 func numbers() -> PackedFloat64Array:
 	var over := over_floor()
 	var cards := over * maxf(tuned(&"psy/rung_scale"), 0.0) * card_scale()
-	var fists := tuned(&"psy/fists_per") * cards + tuned(&"psy/shop_fists_per") * over
+	var fists := minf(tuned(&"psy/fists_per") * cards + tuned(&"psy/shop_fists_per") * over, maxf(tuned(&"psy/fists_max"), 0.0))
 	var taken := 1.0 - minf(tuned(&"psy/taken_per") * cards, Upgrades.tuned(&"numb/max"))
 	if comedown_on():
 		fists += tuned(&"psy/comedown_fists") * card_scale()
 		taken *= maxf(1.0 - (1.0 - tuned(&"psy/comedown_taken")) * card_scale(), 0.0)
-	var tempo := 1.0 + tuned(&"psy/tempo_per") * cards + tuned(&"psy/shop_tempo_per") * over
-	var reach := 1.0 + tuned(&"psy/reach_per") * cards
+	var tempo := 1.0 + minf(tuned(&"psy/tempo_per") * cards + tuned(&"psy/shop_tempo_per") * over, maxf(tuned(&"psy/tempo_max"), 0.0))
+	var reach := 1.0 + minf(tuned(&"psy/reach_per") * cards, maxf(tuned(&"psy/reach_max"), 0.0))
 	var unfold := tuned(&"psy/unfold") >= 0.5 and psychosis() >= MetaPerks.tuned(&"meta/unfold/from")
 	return PackedFloat64Array([fists, tempo, reach, taken, tuned(&"psy/crit_per") * over, MetaPerks.tuned(&"meta/unfold/arc") if unfold else 0.0])
 

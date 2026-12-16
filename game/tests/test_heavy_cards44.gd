@@ -21,13 +21,12 @@ const SOURCE := &"test_heavy_cards44"
 const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"dash", &"punch", &"grab"]
 ## The catalog's lines: [at power 1.5 (the game), at power 1].
 const LINES: Dictionary[StringName, Array] = {
-	&"torsion": ["чем дольше без сильного удара, тем он тяжелее: за 4 с — до +100% урона", "чем дольше без сильного удара, тем он тяжелее: за 4 с — до +67% урона"],
+	&"torsion": ["чем дольше без сильного удара, тем он тяжелее: за 4 с — до +60% урона", "чем дольше без сильного удара, тем он тяжелее: за 4 с — до +40% урона"],
 	&"hammer": ["сильный удар бьёт и всех в 3 м вокруг: 25% его урона, без отброса", "сильный удар бьёт и всех в 3 м вокруг: 17% его урона, без отброса"],
 	&"payback": ["после удара по герою следующие 4 удара кулаком +100%", "после удара по герою следующие 4 удара кулаком +67%"],
 	&"tumbler": ["стоит на месте 0,5 с — его не толкнуть, входящий урон −20%, урон кулака +15%", "стоит на месте 0,5 с — его не толкнуть, входящий урон −13%, урон кулака +10%"],
 	&"heavy_hand": ["третий удар серии — двойной урон и отброс 17 м/с, как у сильного удара", "третий удар серии — двойной урон и отброс 17 м/с, как у сильного удара"],
 	&"scavenger": ["лом за комнату +20%", "лом за комнату +13%"],
-	&"request": ["следующие 2 выбора — по 2 карты ведущего стиля", "следующие 2 выбора — по 2 карты ведущего стиля"],
 }
 
 var _player: Player
@@ -96,7 +95,7 @@ func test_the_cards_lines_at_both_powers() -> bool:
 	check(StyleCards.is_rung(&"heavy_hand") and StyleCards.style_of(&"heavy_hand") == Styles.HEAVY, "«Тяжёлая рука» the heavyweight's rung")
 	for id: StringName in [&"torsion", &"hammer", &"payback", &"tumbler"]:
 		check_eq(StyleCards.style_of(id), Styles.HEAVY, "«%s» the heavyweight's" % StyleCards.title(id))
-		check_eq(StyleCards.times(id), 1, "«%s» once a run" % StyleCards.title(id))
+		check(Upgrades.LEVELS.has_levels(id), "task 67 «%s»: three levels (the «Раз» gone)" % StyleCards.title(id))
 	return true
 
 
@@ -111,14 +110,14 @@ func test_torsion_the_strike_heavier_by_the_time() -> bool:
 	var blow := Strike.TUNING[&"strike/solo_damage"]
 	check(_strike.try_strike(), "the first")
 	await seconds(_strike.windup() + 0.05)
-	check_near(_lost(creep), blow * 2.0, "§8яс.11а «Торсион»: no strong strike before it - +100 % (30 -> 60)", 0.01)
+	check_near(_lost(creep), blow * 1.6, "task 67 «Торсион» ур. 1: no strong strike before it - +60 % (30 -> 48)", 0.01)
 	check(not _strike.try_strike(), "«Довесок» gone: no second strike in its pause")
 	# As soon as the pause (1 s, §8ящ.3) lets him, the windup 0.25 s on: 1.5 s of 4 since the blow.
 	await seconds(1.2)
 	var before := _lost(creep)
 	check(_strike.try_strike(), "the second after the pause")
 	await seconds(_strike.windup() + 0.05)
-	check_near(_lost(creep) - before, blow * (1.0 + 1.5 / 4.0), "the next as soon as it may: +38 % (41)", 0.8)
+	check_near(_lost(creep) - before, blow * (1.0 + 0.6 * 1.5 / 4.0), "the next as soon as it may: +23 % (37)", 0.8)
 	return true
 
 
@@ -233,7 +232,7 @@ func test_razgon_the_third_punch_s_recovery() -> bool:
 	Upgrades.apply({Upgrades.WINDUP: 1})
 	check_near(_fists.call(&"_recovery"), 0.45 * 0.45, "§8яс «Разгон»: 0.45 -> 0.20 s (−55 %)", 0.001)
 	Upgrades.apply({Upgrades.WINDUP: 2})
-	check_near(_fists.call(&"_recovery"), 0.45 * 0.45 * 0.45, "twice: 0.09 s", 0.001)
+	check_near(_fists.call(&"_recovery"), 0.45 * 0.3, "task 67 ур. 2: −70 % (0.135 s)", 0.001)
 	Tuning.add_modifier(SOURCE, &"fists/finisher_recovery", Tuning.Op.SET, 0.01)
 	check_near(_fists.call(&"_recovery"), Fists.MIN_RECOVERY, "never under 0.05 s (the lead: a floor of the code)")
 	Tuning.remove_modifiers(SOURCE)
@@ -265,11 +264,12 @@ func test_scavenger_more_scrap() -> bool:
 	return true
 
 
-func test_request_two_places_in_two_choices() -> bool:
+## Task 67 (67.2, the author: «ок»): «Заявка» gone with no card in its place, and
+## «Модернизация» gone from the choice - neither a card nor in any pool.
+func test_no_request_and_no_refine() -> bool:
 	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
-	var run := RunState.new()
-	check_eq(Styles.leading_slots(run), 1, "control: one place")
-	StyleCards.on_take(run, &"request")
-	check_eq(run.request_left, 2, "§8яс.11 «Заявка»: two choices")
-	check_eq(Styles.leading_slots(run), 2, "two places of the leading style")
+	for id: StringName in [&"request", &"refine"]:
+		check(not StyleCards.has(id), "task 67: no «%s» card" % id)
+		check(not Upgrades.pool().has(id) and not Upgrades.candidates({}).has(id), "task 67: «%s» in no choice" % id)
+	check(Upgrades.pool().has(&"scavenger"), "control: the neutral «Старьёвщик» in the pool")
 	return true

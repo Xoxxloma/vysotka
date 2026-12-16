@@ -7,10 +7,14 @@
 ##   every enemy standing in it takes chronotrail/dps a second (every TICK, the
 ##   drum's strikes' way: ModuleEffects.strike). With «Шлейф» (§8м.4, MetaTrail)
 ##   both lie on the way: that one slows, this one hurts.
+##   Task 67: from the card's level 2 those in it walk chronotrail/slow slower
+##   (Enemy.slow, MetaTrail.slows' enemies: no boss, no elite).
 ## - «Жёсткая посадка»: where a dash ends a blow over hard_landing/radius 2.5 m -
-##   hard_landing/share 0.5 of a fist's blow now, a short push hard_landing/push
-##   (ModuleEffects.wave_at, as «Кинетик»'s); with «Кинетик» (its wave where the
-##   dash began) the dash strikes at both ends.
+##   hard_landing/share of a fist's blow now (task 67: a third at level 1, a half
+##   from 2), a short push hard_landing/push (ModuleEffects.wave_at, as «Кинетик»'s);
+##   with «Кинетик» (its wave where the dash began) the dash strikes at both ends.
+##   Task 67: at level 3 the floor cracks - those in it stunned hard_landing/stun s.
+## The cards lay their numbers at their level (Upgrades.apply: SET on these knobs).
 ## - «Туполинский разгон» (§8яс.11, task 44.5 - both steps; the critic's model):
 ##   while he dashes every enemy within tupolin/reach of him takes tupolin/hit of a
 ##   fist's blow once a dash (its knob the power's number, Upgrades.apply's: 0 off;
@@ -27,9 +31,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"chronotrail/sec": 3.0,
 	&"chronotrail/dps": 10.0,
 	&"chronotrail/width": 1.4,
+	&"chronotrail/slow": 0.0,
 	&"hard_landing/on": 0.0,
 	&"hard_landing/radius": 2.5,
-	&"hard_landing/share": 0.5,
+	&"hard_landing/share": 1.0 / 3.0,
+	&"hard_landing/stun": 0.0,
 	&"hard_landing/push": 6.0,
 	&"tupolin/hit": 0.0,
 	&"tupolin/reach": 0.5,
@@ -194,6 +200,7 @@ func _hurt_standing() -> void:
 	if not is_instance_valid(_effects):
 		return
 	var amount := trail_dps() * TICK
+	var slow := clampf(tuned(&"chronotrail/slow"), 0.0, 1.0)
 	for node in _effects.targets():
 		var enemy := node as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
@@ -201,6 +208,8 @@ func _hurt_standing() -> void:
 		for strip in _strips:
 			if is_instance_valid(strip) and strip.touches(enemy.global_position, enemy.body_radius):
 				_effects.strike(enemy, amount, Vector3.ZERO, 0.0, TRAIL_TAG)
+				if slow > 0.0 and MetaTrail.slows(enemy):
+					enemy.slow(TICK * 2.0, 1.0 - slow)
 				break
 
 
@@ -228,6 +237,21 @@ func _on_dash_ended() -> void:
 	if landing_on() and is_instance_valid(_player) and is_instance_valid(_effects):
 		var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 		_effects.wave_at(at, tuned(&"hard_landing/radius"), landing_damage(), tuned(&"hard_landing/push"), LANDING_TAG)
+		_crack(at)
+
+
+## Task 67: «Жёсткая посадка» at level 3 - those within its radius of `at` stunned.
+func _crack(at: Vector3) -> void:
+	var seconds := tuned(&"hard_landing/stun")
+	if seconds <= 0.0:
+		return
+	var radius := tuned(&"hard_landing/radius")
+	for node in _effects.targets():
+		var enemy := node as Enemy
+		if enemy == null or enemy.health == null or enemy.health.is_dead():
+			continue
+		if Vector3(enemy.global_position.x, 0.0, enemy.global_position.z).distance_to(at) <= radius + enemy.body_radius:
+			enemy.stun(seconds)
 
 
 ## «Жёсткая посадка»'s blow: its share of a fist's blow now (its damage × its scale).

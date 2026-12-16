@@ -39,20 +39,20 @@ func _set_base(key: StringName, value: float, default: float) -> void:
 	Tuning.set_value(key, value)
 
 
-## Each upgrade alone: [id, its knob, the knob's owner default, how it changes it
-## (add / mul / set), at power 1.5, at power 1].
+## Each upgrade alone at level 1 (task 67): [id, its knob, the knob's owner default,
+## how it changes it (add / mul / set), at power 1.5, at power 1].
 func _rows() -> Array[Array]:
 	return [
 		[Upgrades.SERUM, &"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"], "add", 38.0, 25.0],
 		[Upgrades.KAREPIN, &"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"], "add", 0.225, 0.15],
-		[Upgrades.SERVO, &"fists/range", Fists.TUNING[&"fists/range"], "set", 3.1, 2.8],
+		[Upgrades.SERVO, &"fists/range", Fists.TUNING[&"fists/range"], "set", 2.8, 2.6],
 		[Upgrades.SYNAPSE, &"player/dash_charges", Player.TUNING_DEFAULTS[&"player/dash_charges"], "add", 1.0, 1.0],
 		[Upgrades.REFLEX, &"fists/interval", Fists.TUNING[&"fists/interval"], "mul", 1.0 / 1.3, 1.0 / 1.2],
 		[Upgrades.THRUST, &"player/speed", Player.TUNING_DEFAULTS[&"player/speed"], "mul", 1.15, 1.1],
-		[Upgrades.TUPOLIN, &"player/dash_speed", Player.TUNING_DEFAULTS[&"player/dash_speed"], "mul", 1.75, 1.5],
+		[Upgrades.TUPOLIN, &"player/dash_speed", Player.TUNING_DEFAULTS[&"player/dash_speed"], "mul", 1.5, 1.0 + 0.5 / 1.5],
 		# Task 44.5 (both steps): «Разгон» the third punch's recovery, −55 % in the game (0.45 -> 0.20 s).
 		[Upgrades.WINDUP, &"fists/finisher_recovery", Fists.TUNING[&"fists/finisher_recovery"], "mul", 1.0 - 0.55, 1.0 - 0.55 / 1.5],
-		[Upgrades.HYDRAULICS, PlayerDamage.KNOCKBACK_KEY, PlayerDamage.KNOCKBACK_DEFAULT, "mul", 1.6, 1.4],
+		[Upgrades.HYDRAULICS, PlayerDamage.KNOCKBACK_KEY, PlayerDamage.KNOCKBACK_DEFAULT, "mul", 1.3, 1.2],
 		# Task 44.5 (the critic's v3 fix: the loop's 4.5 s): −20 % in the game.
 		[Upgrades.TSIATIM, &"drum/cooldown", DrumController.TUNING[&"drum/cooldown"], "mul", 1.0 - 0.133 * 1.5, 0.867],
 		[Upgrades.DAMPER, &"player/damage_taken_scale", Player.TUNING_DEFAULTS[&"player/damage_taken_scale"], "mul", 0.775, 0.85],
@@ -87,24 +87,25 @@ func test_the_cards_say_the_powered_numbers() -> bool:
 	var want: Dictionary[StringName, String] = {
 		Upgrades.SERUM: "+38 к здоровью и к максимуму",
 		Upgrades.KAREPIN: "урон удара +23%",
-		Upgrades.SERVO: "дальность удара 3,1 м вместо 2,2",
+		Upgrades.SERVO: "дальность удара 2,8 м вместо 2,2",
 		Upgrades.SYNAPSE: "+1 заряд рывка",
 		Upgrades.REFLEX: "скорость атаки +30%",
 		# Task 51: upgrade/thrust 1.1 (1.15 before).
 		Upgrades.THRUST: "скорость бега +15%",
-		# Task 44.5 (the catalog, both steps): the dash hits on its way (35 %, task 65.10); «Разгон» the third blow's recovery.
-		Upgrades.TUPOLIN: "рывок на 75% длиннее и бьёт всех на пути: 35% удара кулаком",
+		# Task 44.5 (the catalog, both steps): the dash hits on its way; «Разгон» the third blow's recovery.
+		# Task 67 (the critic's table: +50 % at level 1; the lead: 25 % of a fist at 1).
+		Upgrades.TUPOLIN: "рывок на половину длиннее и бьёт всех на пути: 25% удара кулаком",
 		Upgrades.WINDUP: "восстановление после третьего удара серии −55%",
-		Upgrades.HYDRAULICS: "отброшенный враг летит в 2,6 раза дальше",
+		Upgrades.HYDRAULICS: "отброшенный враг летит в 1,7 раза дальше",
 		Upgrades.TSIATIM: "перезарядка барабана −20%",
-		Upgrades.RECUPERATOR: "усиливает зарядку кулаками: ещё −0,45 с за взмах с попаданием",
+		Upgrades.RECUPERATOR: "усиливает зарядку кулаками: ещё −0,3 с за взмах с попаданием",
 		Upgrades.DAMPER: "входящий урон −23%",
-		Upgrades.NANOREM: "восстанавливает 1,5 здоровья в секунду, пока здоровье ниже 30%; после удара — пауза 3 с; второй раз поднимает порог до 50%; не больше 30 здоровья за комнату",
+		Upgrades.NANOREM: "восстанавливает 1,5 здоровья в секунду, пока здоровье ниже 30%; после удара — пауза 3 с; не больше 30 здоровья за комнату",
 		Upgrades.N7: "скорость атаки +1% за каждую единицу психоза выше кобальта",
 		Upgrades.NOBRAKES: "урон кулака +3% за каждые 4 единицы психоза выше кобальта",
 		# Task 34's two: no gain of theirs under the power (their numbers §8яо.4-5's).
 		Upgrades.CHRONOTRAIL: "за рывком на 3 с — полоса искажённого времени: 10 урона в секунду тем, кто в ней",
-		Upgrades.HARD_LANDING: "в конце рывка удар по площади 2,5 м: половина удара кулаком и отброс",
+		Upgrades.HARD_LANDING: "в конце рывка удар по площади 2,5 м: треть удара кулаком и отброс",
 	}
 	for id: StringName in Upgrades.ALL:
 		check_eq(Upgrades.line(id), want.get(id, "?"), "33.8 power 1.5: «%s»'s card" % Upgrades.TITLES[id])
@@ -132,18 +133,18 @@ static func _catalog() -> Dictionary:
 
 
 ## Rules §8ян.7: the caps grow with the power - at 1.5 the fists' +45 %, the drum's
-## floor 2.67 s; two «Карепин» +45 % whole, two «Циатим» ×0.64 (3.84 s of 6, task
-## 44.5's −20 %); past them held. At power 1 +30 % and 4 s. Step 1 only (§8яс.10).
+## floor 2.67 s; «Карепин» ур. 2 +45 % whole, «Циатим» ур. 2 ×0.72 (task 67's −28 %);
+## past them held. At power 1 +30 % and 4 s. Step 1 only (§8яс.10).
 func test_the_caps_grow_with_the_power() -> bool:
 	_set_base(&"reward/punch_max", 0.3, TierRewards.TUNING[&"reward/punch_max"])
 	_set_base(&"reward/drum_cooldown_min", 4.0, TierRewards.TUNING[&"reward/drum_cooldown_min"])
 	Tuning.set_value(POWER, 1.5)
 	check_near(TierRewards.punch_cap(), 0.45, "§8ян.7 the fists' cap 0.3 × 1.5")
 	check_near(TierRewards.drum_floor(), 4.0 / 1.5, "§8ян.7 the drum's floor 4 ÷ 1.5 = 2.67 s")
-	check_near(Upgrades.punch(1), 0.225, "33.8 «Карепин» once: +0.225")
-	check_near(Upgrades.punch(2), 0.45, "§8ян.7 «Карепин» twice: +0.45, the second +22.5 % whole")
-	check_near(Upgrades.punch(3), 0.45, "§8б.15 past the cap: held at +0.45")
-	check(Upgrades.candidates({Upgrades.KAREPIN: 1}).has(Upgrades.KAREPIN), "§8ян.7 «Карепин» offered a second time")
+	check_near(Upgrades.punch(1), 0.225, "33.8 «Карепин» ур. 1: +0.225")
+	check_near(Upgrades.punch(2), 0.45, "§8ян.7 «Карепин» ур. 2: +0.45 whole")
+	check_near(Upgrades.punch(3), 0.45, "§8б.15 ур. 3 past the cap: held at +0.45")
+	check(Upgrades.candidates({Upgrades.KAREPIN: 1}).has(Upgrades.KAREPIN), "§8ян.7 «Карепин» offered a level up")
 	Upgrades.apply({Upgrades.KAREPIN: 2})
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.45, "§8ян.7 on the knob: the fists ×1.45")
 	Upgrades.clear()
@@ -151,26 +152,27 @@ func test_the_caps_grow_with_the_power() -> bool:
 	var once := 1.0 - 0.133 * 1.5
 	_set_base(&"drum/preset", 7.0, DrumController.TUNING[&"drum/preset"])
 	_set_base(&"drum/cooldown", COOLDOWN, DrumController.TUNING[&"drum/cooldown"])
-	check_near(Upgrades.drum_factor(1), once, "44.5 «Циатим» once: ×0.8")
-	check_near(Upgrades.drum_factor(2), once * once, "§8ян.7 «Циатим» twice: ×0.64 (3.84 s of 6)")
-	check(Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "33.8 and offered a second time")
+	var second := 1.0 - 0.28
+	check_near(Upgrades.drum_factor(1), once, "44.5 «Циатим» ур. 1: ×0.8")
+	check_near(Upgrades.drum_factor(2), second, "task 67 «Циатим» ур. 2: ×0.72 (4.32 s of 6)")
+	check(Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "33.8 and offered a level up")
 	Upgrades.apply({Upgrades.TSIATIM: 2})
-	check_near(Tuning.f(&"drum/cooldown", COOLDOWN), COOLDOWN * once * once, "§8ян.7 on the knob: 3.84 s")
+	check_near(Tuning.f(&"drum/cooldown", COOLDOWN), COOLDOWN * second, "§8ян.7 on the knob: 4.32 s")
 	Upgrades.clear()
 	# drum/cooldown_scale on top, outside the cap (as the fists' charge): the same.
 	Tuning.set_value(SCALE, 0.75)
-	check_near(Upgrades.drum_factor(2), once * once, "§8ян.7 the scale outside the cap: twice ×0.64 at 0.75 too")
-	# A base the floor holds: 3.2 s × 0.64 = 2.05 s - held at 2.67 s, at it after one (2.56 s).
+	check_near(Upgrades.drum_factor(2), second, "§8ян.7 the scale outside the cap: ур. 2 ×0.72 at 0.75 too")
+	# A base the floor holds: 3.2 s × 0.72 = 2.3 s - held at 2.67 s, at it after ур. 1 (2.56 s).
 	_set_base(&"drum/cooldown", 3.2, DrumController.TUNING[&"drum/cooldown"])
 	check_near(Upgrades.drum_factor(2), (4.0 / 1.5) / 3.2, "§8б.15 under the floor: held at 2.67 s")
 	check(not Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "§8б.15 at the floor: not offered")
-	# Power 1: the catalog's caps, as before; 5 s × 0.867² = 3.76 s - held at 4.
+	# Power 1: the catalog's caps, as before; 5 s × 0.76 (ур. 3) = 3.8 s - held at 4.
 	Tuning.set_value(POWER, 1.0)
 	_set_base(&"drum/cooldown", 5.0, DrumController.TUNING[&"drum/cooldown"])
 	check_near(TierRewards.punch_cap(), 0.3, "power 1: the fists' cap +30 %")
 	check_near(TierRewards.drum_floor(), 4.0, "power 1: the floor 4 s")
 	check_near(Upgrades.punch(3), 0.3, "power 1: «Карепин» held at +0.3")
-	check_near(Upgrades.drum_factor(2), 4.0 / 5.0, "power 1: «Циатим» twice held at 4 s of 5")
+	check_near(Upgrades.drum_factor(3), 4.0 / 5.0, "power 1: «Циатим» ур. 3 held at 4 s of 5")
 	return true
 
 
@@ -254,7 +256,7 @@ func test_the_director_meets_the_grown_caps() -> bool:
 	director.run.upgrades[Upgrades.RECUPERATOR] = 1
 	check(not step.is_loop() and step.fire(), "control: step 3, the shot")
 	director.call(&"_on_swing_resolved", 1, 0)
-	check_near(step.cooldown_left(), COOLDOWN - 0.45, "control: −0.45 s a swing at 1.5")
+	check_near(step.cooldown_left(), COOLDOWN - 0.3, "control: ур. 1 −0.3 s a swing at 1.5")
 	for i in 20:
 		director.call(&"_on_swing_resolved", 1, 0)
 	check_near(step.cooldown_left(), 4.0 / 1.5, "§8ян.7 «Рекуператор»: ready 2.67 s after the shot, not sooner", 0.02)

@@ -8,13 +8,16 @@
 ## the target stunned, any stun). A crit: its amount × crit/mult (2; «Болевая точка»
 ## 3), HitInfo.crit. Landed (Events.enemy_hit): its number over the target - white,
 ## «×2»/«×3», NUMBER_SEC - and Events.player_crit («Искра»); FeelDirector's hit-stop
-## crit/stop. The fist's other mark of a hit is laid here too: «Пробой»
+## crit/stop. Task 67: the chance of all sources together («Глазомер», «Прицел», a
+## trophy's, «Тремор») never over crit/chance_max 0.6 (chance()).
+## The fist's other mark of a hit is laid here too: «Пробой»
 ## (StyleEffects.breach_open: style/breach_sec after a shot) - HitInfo.as_shot.
 class_name Crit
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
 	&"crit/chance": 0.0,
+	&"crit/chance_max": 0.6,
 	&"crit/mult": 2.0,
 	&"crit/stunned": 0.0,
 	&"crit/stop": 0.14,
@@ -54,10 +57,16 @@ static func apply(hit: HitInfo, hurtbox: Hurtbox) -> void:
 	if target != null and target.has_meta(DUE):  # Task 67.2: «Встречный» level 2, once.
 		target.remove_meta(DUE)
 		sure = true
-	if not sure and rng.randf() >= clampf(tuned(&"crit/chance"), 0.0, 1.0):
+	if not sure and rng.randf() >= chance():
 		return
 	hit.amount *= maxf(tuned(&"crit/mult"), 1.0)
 	hit.crit = true
+
+
+## Task 67: the hero's crit chance now - crit/chance of all its sources, never over
+## crit/chance_max.
+static func chance() -> float:
+	return clampf(tuned(&"crit/chance"), 0.0, clampf(tuned(&"crit/chance_max"), 0.0, 1.0))
 
 
 ## The crits that landed: their numbers, Events.player_crit (heard once a game).

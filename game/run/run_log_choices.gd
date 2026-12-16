@@ -68,7 +68,9 @@ func _on_upgrade_offered(ids: Array[StringName]) -> void:
 	if l._tier.is_empty():
 		return
 	var item := _choice_item("upgrade", ids)
-	item["rarity"] = ids.map(func(id: StringName) -> int: return Upgrades.offered_level(id))  # §8яу.33: each card's.
+	# Task 67: each card's level it brings and the level held before (0 - new, more - a rise).
+	item["levels"] = ids.map(func(id: StringName) -> int: return Upgrades.offered_level(id))
+	item["from"] = ids.map(func(id: StringName) -> int: return Upgrades.level_of(id))
 	(l._tier["choices"] as Array).append(item)
 	l._choice_since = l._wall_now()
 
@@ -81,6 +83,11 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 		if item["kind"] == "upgrade" and str(item["taken"]) == "":
 			item["taken"] = String(id)
 			item["style"] = Styles.log_style(id)  # Rules §8яс.7: "" a neutral or a psychosis one, "crossing" one.
+			# Task 67: the level taken and whether it was a rise («подъём») or a new card («новая»).
+			item["taken_level"] = Upgrades.level_of(id)
+			var at := (item["offered"] as Array).find(String(id))
+			var held: Array = item.get("from", [])
+			item["rise"] = at >= 0 and at < held.size() and int(held[at]) > 0
 			item["screen_sec"] = RunLog._round(l._wall_now() - l._choice_since)
 			return
 
@@ -255,6 +262,9 @@ func _on_meta_laid(info: Dictionary) -> void:
 		"augment_pool": _names(info.get("augment_pool", [])),
 		"teacher_perks": _names(info.get("teacher_perks", [])),
 		"acting": bool(info.get("acting", false)),
+		# Task 67: the stage of the cards' levels opened for the run, the runs begun.
+		"unlock_stage": int(info.get("unlock_stage", -1)),
+		"runs": int(info.get("runs", 0)),
 	})
 
 

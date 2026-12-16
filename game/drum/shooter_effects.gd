@@ -11,8 +11,9 @@
 ## - «Периметр»: the hero takes ×upgrade/cover while the nearest enemy is past
 ##   cover/distance;
 ## - «Конденсатор»: clip/spare charges over the drum's own - a shot with one held is
-##   ready again at once; they fill one by one, each the shot's recharge, while
-##   the drum is ready («больше залп, темп тот же»);
+##   ready again at once; they fill one by one, each the shot's recharge ÷
+##   clip/spare_rate (task 67: twice as long at the card's level 1), while the drum
+##   is ready («больше залп, темп тот же»);
 ## - «Пулемётная лента» (the rung, §8яу.15): the strike and Q a roulette of the
 ##   firing chambers, the overclocked ones in it, never a passive one (the
 ##   decree's draw, §8ям.10, DrumController.draw);
@@ -223,7 +224,7 @@ func _fill_spare(delta: float) -> void:
 	if _spare_left <= 0.0:
 		_spare_total = _controller.cooldown_total()
 		_spare_left = _spare_total
-	_spare_left -= delta
+	_spare_left -= delta * maxf(tuned(&"clip/spare_rate"), 0.05)
 	if _spare_left <= 0.0:
 		_spare += 1
 		_spare_left = _spare_total if _spare < _spare_most else 0.0

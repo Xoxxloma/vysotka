@@ -3,6 +3,7 @@
 ## tables agile.gd and crossings.gd lay them; 0 or 1 - off):
 ## - «Выпад» style/lunge: lunge_due() - the first blow after a dash (its start), once
 ##   in style/lunge_every 2 s at the soonest; Crit asks it, a blow's targets one blow;
+##   task 67: the first style/lunge_blows blows after it (2 from the card's level 2);
 ## - «Уклон» style/dodge (task 67.2, remade - nobody took the old 1 s of −60 %; the
 ##   card's level, 0 off): a dash begun with an enemy in its windup (Augments.winding)
 ##   within style/dodge_near 3 m of the hero cuts F's recharge style/dodge_drum_l1..l3
@@ -25,6 +26,7 @@ extends Node3D
 const TUNING: Dictionary[StringName, float] = {
 	&"style/lunge": 0.0,
 	&"style/lunge_every": 2.0,
+	&"style/lunge_blows": 1.0,
 	## «Уклон»: the card's level (agile.gd lays it), 0 - off.
 	&"style/dodge": 0.0,
 	&"style/dodge_near": 3.0,
@@ -55,6 +57,8 @@ var _lunge_ready: float = -INF
 ## The blow «Выпад» was asked for last (its physics frame) and its answer.
 var _lunge_frame: int = -1
 var _lunge_now: bool = false
+## Task 67: the blows of the lunge begun that are still sure crits.
+var _lunge_left: int = 0
 ## «Уклон»: the clock it may cut F's recharge again from.
 var _dodge_ready: float = -INF
 var _breach_until: float = -INF
@@ -100,10 +104,14 @@ func lunge_due() -> bool:
 	if frame == _lunge_frame:
 		return _lunge_now
 	_lunge_frame = frame
-	_lunge_now = tuned(&"style/lunge") > 0.5 and _dashed and _clock >= _lunge_ready
+	_lunge_now = false
+	if tuned(&"style/lunge") > 0.5:
+		if _dashed and _clock >= _lunge_ready:
+			_lunge_left = maxi(roundi(tuned(&"style/lunge_blows")), 1)
+			_lunge_ready = _clock + tuned(&"style/lunge_every")
+		_lunge_now = _lunge_left > 0
+		_lunge_left = maxi(_lunge_left - 1, 0)
 	_dashed = false
-	if _lunge_now:
-		_lunge_ready = _clock + tuned(&"style/lunge_every")
 	return _lunge_now
 
 

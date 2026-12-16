@@ -16,8 +16,6 @@ extends "res://tests/qa/qa_base.gd"
 const STAIRWAY := &"stairway"
 const STASH := &"stash"
 const STAIR_HEAL := 50.0
-## §8яу.29, the author's names (task 50): the words of the two levels over the common one.
-const WORDS := {1: "отлаженная", 2: "эталонная"}
 const RUN := {
 	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/rewards": 1.0, &"drum/preset": 7.0,
 	&"grab/enabled": 0.0, &"psychosis/bonus_max": 0.0,
@@ -151,15 +149,16 @@ func _check_the_three(offered: Array, note: String) -> void:
 	check(offered.size() == 3 and distinct.size() == 3, "task 51.7 %s: the stairs' card - the choice of three different: %s" % [note, offered])
 	check(tree.paused and overlay.cards.is_open() and overlay.cards.cards().size() == 3, "task 51.7 %s: the usual choice - three cards, the game still" % note)
 	var texts := " | ".join(visible_texts(overlay.cards))
-	var with_rarity := 0
+	# Task 67 (the rarity's guarantee become a level; game-developer: QA's 51.7 check moved
+	# to the levels): after a boss each card a level higher - a held one +2, a new one at 2.
+	var higher := 0
 	for id: StringName in offered:
 		var card: Dictionary = Upgrades.card(id)
-		var rarity := int(card.get("rarity", 0))
-		check(rarity == -1 or rarity >= 1, "§8яу.27 %s: after a boss «%s» not under «отлаженная» (its level %d)" % [note, card.get("title", id), rarity])
-		if rarity >= 1:
-			with_rarity += 1
-			check(texts.contains(WORDS[rarity]), "§8яу.29 %s: «%s» says its level on its card («%s»): %s" % [note, card.get("title", id), WORDS[rarity], texts])
-	check(with_rarity >= 1, "control: %s - a card with a rarity among the three: %s" % [note, offered])
+		var level := int(card.get("level", -1))
+		check(level == -1 or level >= mini(int(card.get("level_from", 0)) + 2, 3), "task 67 %s: after a boss «%s» a level higher (its level %d): %s" % [note, card.get("title", id), level, texts])
+		if level >= 2:
+			higher += 1
+	check(higher >= 1, "control: %s - a card a level higher among the three: %s" % [note, offered])
 
 
 ## The whole way: the Trio down, her door - the stairs, one room between the tiers: their +50, no
@@ -193,7 +192,9 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 		await press_key(KEY_1)
 		await physics_frames(3)
 		check(director.state == RunDirector.State.CLEARED and not tree.paused and bool(director.call(&"on_stairs")), "task 51.7 one taken: back on the stairs")
-		check_eq(_taken_count(), before + 1, "task 51.7 one upgrade more in the run")
+		# Task 67 (game-developer): _taken_count sums the levels - the stairs' card a level higher (+2, or +1 at its cap).
+		var gained := _taken_count() - before
+		check(gained == 1 or gained == 2, "task 51.7 one upgrade more in the run (task 67: +%d levels)" % gained)
 		check(_cards().is_empty(), "task 51.7 one card: no second")
 		var choices: Array = ((main.get(&"run_log") as RunLog).snapshot().get("tier", {}) as Dictionary).get("choices", [])
 		var last: Dictionary = choices[-1] if not choices.is_empty() else {}

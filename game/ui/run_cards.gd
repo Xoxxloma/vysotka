@@ -244,7 +244,7 @@ func get_text() -> String:
 ## A card as «Прокачка» draws it, small: its art (a poster's top, or a frame with
 ## its name's first letter), its level's marks, its name under it.
 static func card_view(id: StringName, times: int) -> Control:
-	var card := Upgrades.card(id)
+	var card := Upgrades.held_card(id, times)  # Task 67 (game-developer): the run's level, not the last apply's.
 	var title := String(card["title"])
 	var column := VBoxContainer.new()
 	column.name = "Card_%s" % id

@@ -30,6 +30,9 @@ const TSIATIM_AT_1 := 0.867
 ## not by the power), «Барабанная дробь»
 ## -5 % a shot up to 3, «Рекуператор» +0.45 s a hit; «Взвод» 3 -1.2 s; the drum's base 6 s, the loop's x0.75.
 const TSIATIM := 1.0 - (1.0 - TSIATIM_AT_1) * 1.5
+## Task 67 (game-developer): «Циатим-46» ур. 2 - −28 % in the game (at power 1 ×(1 − 0.28 / 1.5)); its two copies gone.
+const TSIATIM_2 := 1.0 - 0.28
+const TSIATIM_2_AT_1 := 1.0 - 0.28 / 1.5
 const BELT := 0.9
 const BOLT := 0.95
 const VZVOD := 1.2
@@ -44,6 +47,8 @@ const SHOT_LEAST := 0.9
 ## x0.775², «Неваляшка» x0.8, «Защита» 3 x0.84; «Периметр» x0.6.
 const MOST_CUT := 66
 const DAMPER := 0.775
+## Task 67: «Демпфер» ур. 2 - −35 % in the game.
+const DAMPER_2 := 0.65
 const TUMBLER := 0.8
 const GUARD := 0.84
 const COVER := 0.6
@@ -130,8 +135,8 @@ func test_no_caps_at_step_2_and_step_1_as_before() -> bool:
 		var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 		await physics_frames(3)
 		var recharge := await _shot_recharge()
-		var floor_want := 5.5 if step == 1 else BASE * TSIATIM_AT_1 * TSIATIM_AT_1
-		check_near(recharge, floor_want, "§8яс.10/14 step %d: two «Циатим» against the floor 5.5 s: %.2f" % [step, floor_want], 0.01)
+		var floor_want := 5.5 if step == 1 else BASE * TSIATIM_2_AT_1
+		check_near(recharge, floor_want, "§8яс.10/14 step %d: «Циатим» ур. 2 against the floor 5.5 s: %.2f" % [step, floor_want], 0.01)
 		kill(creep)
 		await finish()
 	return true
@@ -159,8 +164,8 @@ func _pick(offer: Array, id: StringName) -> void:
 	await physics_frames(3)
 
 
-## Two cards of the heavyweight taken: a third of it chosen brings its rung by itself - in the run, its caption
-## «СТУПЕНЬ», no card of the order; no rung ever on offer.
+## Two cards of the heavyweight taken: a third of it chosen - task 67 (game-developer): no rung with it (the rung
+## comes on the stairs after the run's first boss, test_card_levels67); no rung ever on offer.
 func test_the_rung_comes_with_the_third_card() -> bool:
 	await start_main(44621, CALM.merged(STEP_2.merged({&"reward/upgrade_every": 1.0}, true), true))
 	no_hit_stop()
@@ -181,8 +186,8 @@ func test_the_rung_comes_with_the_third_card() -> bool:
 	if third != &"":
 		var said := captions.size()
 		await _pick(offer, third)
-		check_eq(int(run.upgrades.get(rung, 0)), 1, "§8яс.11 the third card «%s» brings the rung «%s»" % [third, rung])
-		check(has_caption("СТУПЕНЬ", &"", said), "§8яс.11 with its caption «СТУПЕНЬ»")
+		check_eq(int(run.upgrades.get(rung, 0)), 0, "task 67 the third card «%s» brings no rung «%s» (the stairs after a boss)" % [third, rung])
+		check(not has_caption("СТУПЕНЬ", &"", said), "task 67 no caption «СТУПЕНЬ» with it")
 		check(not run.cards_taken.has(rung), "§8яс.11 the rung no card of the order: %s" % [run.cards_taken])
 		check_eq(int(Styles.count(run.cards_taken)[Styles.HEAVY]), 3, "§8яс.11 the heavyweight's three cards")
 	await finish()
@@ -230,7 +235,8 @@ func test_the_shooter_s_shot_no_oftener_than_0_9_s() -> bool:
 	_fresh({&"cock": 3, &"servo": 3})
 	await _start(44641, GAME.merged(STEP_2, true))
 	load(PERKS_PATH).call(&"apply")
-	await _apply({&"tsiatim": 2, &"belt": 1, &"bolt": 1, &"recuperator": 1})
+	# Task 67: «Рекуператор» ур. 2 - its 0.45 s at 1.5.
+	await _apply({&"tsiatim": 2, &"belt": 1, &"bolt": 1, &"recuperator": 2})
 	var keeper := await _enemy(&"creep", player.global_position - _inward() * 9.0)
 	# A bag before him for the strikes; another at his side, out of the strike's arc (110°), for the punch.
 	var bag := await _enemy(&"creep", player.global_position + _inward() * (1.0 + CREEP_RADIUS))
@@ -241,8 +247,8 @@ func test_the_shooter_s_shot_no_oftener_than_0_9_s() -> bool:
 	for shot in 5:
 		check(await _loop_shot(), "control: shot %d fired" % (shot + 1))
 		least = minf(least, drum.cooldown_total())
-	var want := (BASE - VZVOD) * LOOP * TSIATIM * TSIATIM * BELT * pow(BOLT, 3)
-	check_near(least, want, "§8яс.15, §8яу.15 the shooter's recharge by the shots: (6 - 1.2) x 0.75 x 0.8² x 0.9 x 0.95³ = %.2f s" % want, 0.02)
+	var want := (BASE - VZVOD) * LOOP * TSIATIM_2 * BELT * pow(BOLT, 3)
+	check_near(least, want, "§8яс.15, §8яу.15 the shooter's recharge by the shots: (6 - 1.2) x 0.75 x 0.72 x 0.9 x 0.95³ = %.2f s (task 67 «Циатим» ур. 2)" % want, 0.02)
 	# A hit's charge: punches at the bag at his side in the recharge after the last shot (the strike's own pause
 	# first) - the first that lands, what it took off the recharge.
 	# (The strikes stepped him on: the bag set beside him again.)
@@ -288,7 +294,7 @@ func _taken(source: Node3D) -> float:
 ## (whole per cent). Task 67.2: «Уклон» cuts no damage any more (F's recharge instead) - no agile's row.
 func test_the_incoming_damage_in_each_style_not_under_minus_66() -> bool:
 	var rows: Array = [
-		[Styles.HEAVY, {&"damper": 2, &"tumbler": 1}, DAMPER * DAMPER * TUMBLER * GUARD, "the heavyweight standing"],
+		[Styles.HEAVY, {&"damper": 2, &"tumbler": 1}, DAMPER_2 * TUMBLER * GUARD, "the heavyweight standing («Демпфер» ур. 2)"],
 		[Styles.SHOOTER, {&"cover": 1}, COVER * GUARD, "the shooter far off"],
 	]
 	for row: Array in rows:

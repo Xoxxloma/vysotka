@@ -143,6 +143,21 @@ static func set_boss_met() -> void:
 	_write(config)
 
 
+## Task 67 (run/card_levels.gd): a counter of [meta] - the runs begun, the wins over
+## a tier's boss (CardLevels' keys); 0 with none.
+static func count(key: String) -> int:
+	return maxi(int(_read().get_value(SECTION, key, 0)), 0)
+
+
+## One more of counter `key`; the count now.
+static func add_count(key: String) -> int:
+	var config := _read()
+	var now := maxi(int(config.get_value(SECTION, key, 0)), 0) + 1
+	config.set_value(SECTION, key, now)
+	_write(config)
+	return now
+
+
 # --- §8л: the steps, the scrap paid, the tasks, the tier ----------------------------
 
 ## The steps of `id` bought (0 none); in a run of one style the preset's (§8яс.24).

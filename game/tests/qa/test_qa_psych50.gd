@@ -28,6 +28,8 @@ const SHOT := 10.0
 ## §8яу.18's table, in the game.
 const PER_4_UNITS := 0.03
 const NUMB_MAX := 0.6
+## Task 67 (game-developer): the psychosis adds the fists +60 % at the most (psy/fists_max).
+const FISTS_MAX := 0.6
 const REACH_PER_UNIT := 0.01
 const ON_DEMAND := 100.0
 const COMEDOWN_SEC := 6.0
@@ -131,8 +133,8 @@ func test_the_fists_and_the_skin_grow_with_the_psychosis_over_the_floor() -> boo
 	check(over > 80.0 and over < 100.0, "control: far over the floor, no breakdown yet: %.1f" % over)
 	check_near(await _taken_of_100(near), 100.0 * (1.0 - NUMB_MAX), "§8яу.18 «Нейроблок» never past -60 %%: at %.0f over the floor a blow of 100 takes 40" % over, 0.01)
 	over = drum.psychosis_over_floor()
-	fist = FIST * (1.0 + over / 4.0 * PER_4_UNITS)
-	check_near(await _punch(near, way), fist, "§8яу.18 «Без тормозов» at %.0f over the floor: a blow of %.2f" % [over, fist], 0.02)
+	fist = FIST * (1.0 + minf(over / 4.0 * PER_4_UNITS, FISTS_MAX))
+	check_near(await _punch(near, way), fist, "§8яу.18 «Без тормозов» at %.0f over the floor, task 67 never past +60 %%: a blow of %.2f" % [over, fist], 0.02)
 	await _done()
 	return true
 

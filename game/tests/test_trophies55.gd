@@ -230,6 +230,7 @@ func test_ram_drive_inherits_the_fists_damage_the_crit_and_torsion() -> bool:
 	check(took.size() == 1 and absf(took[0] - 15.0 * scale) < 0.01, "§8яф.8 «Карепин» makes the sweep stronger: %s, wanted %.2f" % [took, 15.0 * scale])
 	# His crit: the sweep is his strong strike.
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
 	_forget()
 	await seconds(1.3)
 	await _strike_now()
@@ -298,6 +299,7 @@ func test_thermo_loop_a_crit_leaves_a_puddle_under_the_enemy_burning_a_share_of_
 	check(_puddles().is_empty(), "§8яф.17 a blow that is no crit: no puddle")
 	# A crit: the puddle under the one it hit.
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
 	_forget()
 	var crit := _punch(struck)
 	check(crit.crit and absf(crit.amount - 20.0) < 0.001, "control: a crit of 20")
@@ -335,6 +337,7 @@ func test_thermo_loop_a_crit_leaves_a_puddle_under_the_enemy_burning_a_share_of_
 func test_thermo_loop_the_puddle_is_of_the_blow_itself_once() -> bool:
 	_stage([&"thermo_loop"])
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
 	# Everything the hero deals x2 (the psychosis's): in the blow already, not laid on the puddle again.
 	_knob(&"player/damage_scale", 2.0)
 	var struck := _still(_creep(Vector3(3.0, 0.0, 0.0)))
@@ -443,6 +446,7 @@ func test_watch_code_all_it_inherits_is_twice_at_most() -> bool:
 	_knob(&"fists/damage_scale", 2.0)
 	_knob(&"module/damage_scale", 2.0)
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
 	check_near(Tuning.default_of(&"trophy/watch_code/most"), 2.0, "the rule (the lead, the author's words of 14 Dec): the cap x2")
 	check_near(await _first_blow(creep), 10.0, "§8яф.8 x2 x2 and a crit x2 - x2 at most: 5 -> 10", 0.01)
 	check_near(Trophies.resident_scale(1.5, 1.0), 2.0, "a reflashed shot on top: still x2")
@@ -736,6 +740,7 @@ func test_smoke_break_in_a_fight_only_the_last_enemy_s_death_gives_nothing_back(
 func test_the_room_s_record_tells_the_trophies_apart() -> bool:
 	_stage([&"thermo_loop", &"smoke_break"])
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
 	var metrics := FightMetrics.new()
 	metrics.attach(_player)
 	metrics.begin_run()

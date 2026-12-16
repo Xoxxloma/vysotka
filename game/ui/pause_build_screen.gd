@@ -159,7 +159,7 @@ func refresh(director: Node, drum: DrumController) -> void:
 	elif run != null:
 		taken = run.upgrades
 	for id in _upgrade_order(taken):
-		var card := Upgrades.card(id)
+		var card := Upgrades.held_card(id, int(taken[id]))  # Task 67 (game-developer): the taken map's level.
 		_items.append({"what": &"upgrade", "id": id, "times": int(taken[id]), "card": card, "poster": CardChoiceScreen.poster_of(id)})
 	var shows_drum := drum != null and drum.is_enabled()
 	if shows_drum:

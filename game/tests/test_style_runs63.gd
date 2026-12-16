@@ -172,7 +172,7 @@ func test_the_augments_of_one_style() -> bool:
 		var run := _run(style)
 		var wrong: Array[String] = []
 		for seed_value in DRAWS:
-			var ids := Augments.draw_offer(drum, _rng(seed_value), 3, [], Styles.leading(run), Styles.leading_slots(run), 0.0, [], Styles.modules_only(run))
+			var ids := Augments.draw_offer(drum, _rng(seed_value), 3, [], Styles.leading(run), 1, 0.0, [], Styles.modules_only(run))
 			for id in ids:
 				if not _foreign(id, style).is_empty():
 					wrong.append(_foreign(id, style))
@@ -184,13 +184,12 @@ func test_the_augments_of_one_style() -> bool:
 	return true
 
 
-## §8яс.19-20: the chosen style leads from the first choice («Заявка» not held
-## back); its crossings open with two of its own.
+## §8яс.19-20: the chosen style leads from the first choice; its crossings open with
+## two of its own (task 67: «Заявка» gone).
 func test_it_leads_and_opens_its_crossings() -> bool:
 	_step2()
 	var run := _run(Styles.AGILE)
 	check_eq(Styles.leading(run), Styles.AGILE, "§8яс.19 leads before its first card")
-	check(not Styles.held_back(run).has(Styles.REQUEST), "«Заявка» may come at once")
 	check_eq(Styles.open_crossings(run), [] as Array[StringName], "no card: none open")
 	_take(run, &"reflex")
 	check_eq(Styles.open_crossings(run), [] as Array[StringName], "one: none open")
@@ -214,7 +213,7 @@ func test_any_style_as_before() -> bool:
 	_step2()
 	var run := _run(&"")
 	check_eq(Styles.leading(run), &"", "§8яс.3 none before the first card")
-	check_eq(Styles.held_back(run), [Styles.REQUEST] as Array[StringName], "«Заявка» held back")
+	check_eq(Styles.held_back(run), [] as Array[StringName], "task 67: nothing held back («Заявка» gone)")
 	for id: StringName in [&"karepin", &"windup", &"reflex"]:
 		_take(run, id)
 	check(not Styles.open_crossings(run).has(&"dash_ram"), "§8яс.11 2 + 1: none open")

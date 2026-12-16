@@ -580,6 +580,7 @@ func test_thermo_loop_a_crit_boils_the_enemies_not_the_hero() -> bool:
 		creep.hurtbox.take_hit(plain)
 	check(tree.get_nodes_in_group(WaterPuddle.GROUP).is_empty(), "§8яф.13 four hits and no crit: no water (the fourth hit's puddle is no more)")
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
 	var crit := PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0)
 	Crit.apply(crit, creep.hurtbox)
 	creep.hurtbox.take_hit(crit)

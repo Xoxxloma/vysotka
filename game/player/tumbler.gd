@@ -44,7 +44,7 @@ func _physics_process(delta: float) -> void:
 	var on := Tuning.f(&"player/tumbler", TUNING[&"player/tumbler"]) >= 0.5
 	var moving := player.is_dashing() or player.get_move_input().length() >= STILL_INPUT
 	still_for = 0.0 if moving or not on else still_for + delta
-	_stand(on and not player.health.is_dead() and still_for >= Upgrades.tuned(&"upgrade/tumbler_still"))
+	_stand(on and not player.health.is_dead() and still_for >= Upgrades.leveled(&"upgrade/tumbler_still"))
 
 
 func _stand(now: bool) -> void:

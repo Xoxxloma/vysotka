@@ -74,6 +74,8 @@ const BLAST := 30.0
 ## recovery (rules 2.4).
 const SERVO := 0.06
 const PALOV := 1.2
+## Task 67 (game-developer): «Рефлекс Палова» ур. 2 at power 1 (+55 % at 1.5) - its two copies gone.
+const PALOV_2 := 1.0 + 0.55 / 1.5
 const INTERVAL := 0.28
 const RECOVERY := 0.45
 ## The strong strike outside the loop (§8в.1-2): 20 and 1.2 s.
@@ -655,10 +657,10 @@ func test_servo_times_palov() -> bool:
 		check_near(Tuning.f(&"fists/finisher_recovery", 0.0), RECOVERY / tempo, "§8м «Сервопривод» %d: the finisher's recovery ÷ %.2f" % [n, tempo])
 	for takes in range(1, 3):
 		Upgrades.apply({&"reflex": takes})
-		var both := 1.18 * pow(PALOV, takes)
+		var both := 1.18 * (PALOV if takes == 1 else PALOV_2)
 		check_near(Tuning.f(&"fists/interval", 0.0), INTERVAL / both, "§8м «Сервопривод» 3 x «Палов» %d: ÷ %.3f" % [takes, both])
 		check_near(Tuning.f(&"fists/finisher_recovery", 0.0), RECOVERY / both, "§8м and the finisher's recovery ÷ %.3f" % both)
-	check_near(await _swing_wait(), INTERVAL / (1.18 * PALOV * PALOV), "§8м in the game: the next punch 0.165 s after", 0.034)
+	check_near(await _swing_wait(), INTERVAL / (1.18 * PALOV_2), "§8м in the game: the next punch 0.174 s after (ур. 2)", 0.034)
 	Upgrades.clear()
 	await finish()
 	await _setup(18051, {&"meta/enabled": 0.0})
@@ -936,12 +938,12 @@ func test_a_tier_walked_the_armour_full_in_every_room_and_the_boss_s_door() -> b
 	var meta_factors: Dictionary = tier.get("fists_at_boss_meta", {})
 	var all: Dictionary = tier.get("fists_at_boss_all", {})
 	var run_damage := 1.0 + 2.0 * KAREPIN
-	var run_tempo := PALOV * PALOV
+	var run_tempo := PALOV_2
 	var meta_damage := 1.0 + FISTS_3
 	var meta_tempo := 1.0 + 3.0 * SERVO
-	_factors(run_factors, run_damage, run_tempo, "§8м.8 the run's: «Карепин» x2 1.30, «Палов» x2 1.44")
+	_factors(run_factors, run_damage, run_tempo, "§8м.8 the run's: «Карепин» ур. 2 1.30, «Палов» ур. 2 1.37")
 	_factors(meta_factors, meta_damage, meta_tempo, "§8м.8 the meta's: «Кулаки» 3 1.20, «Сервопривод» 3 1.18")
-	_factors(all, 1.0 + FISTS_3 + 2.0 * KAREPIN, meta_tempo * run_tempo, "§8м.8 all: 1.50 x 1.70 = 2.55 (35 -> 89, 7d3e70d)")
+	_factors(all, 1.0 + FISTS_3 + 2.0 * KAREPIN, meta_tempo * run_tempo, "§8м.8 all: 1.50 x 1.61 = 2.42 (task 67: «Палов» ур. 2)")
 	await finish()
 	_gone()
 	return true

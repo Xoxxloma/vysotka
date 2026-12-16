@@ -264,9 +264,9 @@ func _held() -> Dictionary:
 	var run := l._director.get(&"run") as RunState if is_instance_valid(l._director) else null
 	var upgrades := {}
 	if run != null:
+		# Task 67: each card's level (a rung, a crossing, a perk 1).
 		for id: StringName in run.upgrades:
-			var levels: Variant = run.rarities.get(id, [])
-			upgrades[String(id)] = levels if levels is Array else [int(run.upgrades[id])]
+			upgrades[String(id)] = int(run.upgrades[id])
 	var chambers: Array = []
 	if is_instance_valid(l._drum) and l._drum.drum != null:
 		for id in l._drum.drum.module_ids():

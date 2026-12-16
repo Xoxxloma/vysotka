@@ -134,6 +134,7 @@ const MAIN_KEYS: Array = [
 	# Rules §8л.8 (task 17): the lasting purchases - the switches and the effects.
 	["Мета", [
 		[&"meta/perks", "постоянные покупки (0 — прежние)"], [&"meta/enabled", "купленное действует"],
+		[&"meta/unlock_stage", "уровни карт: этап (−1 — по сохранению)"], [&"level/risk_step", "риск и лестница: карта выше на"],
 		[&"meta/health/hp", "здоровье: + за ступень"], [&"meta/rest/heal", "отдых: + за ступень"],
 		[&"meta/guard/cut_1", "защита: ступень 1"], [&"meta/guard/cut_2", "защита: ступень 2"],
 		[&"meta/guard/cut_3", "защита: ступень 3"], [&"meta/stabilizer/cut", "стабилизатор: доля за ступень"],

@@ -99,8 +99,8 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"scouting": ["Разведка путей", OPTION, 1, 1, 1, true],
 	&"reroll": ["Переброс", POWER, 2, 2, 2, true],
 	&"head_start": ["Фора", POWER, 2, 2, 2, true],
-	# Rules §8яу.28 (task 50; the author's name for «Блат»): a rare card in a choice
-	# rarity/blat_step more a step (run/rarity.gd).
+	# Rules §8яу.28 (task 50; the author's name for «Блат»); task 67: a card of a choice
+	# a level higher by level/blat_step a step (run/card_levels.gd; the rarity gone).
 	&"blat": ["Допуск", POWER, 2, 2, 2, true],
 	&"tier_map": ["Карта яруса", OPTION, 3, 1, 1, false],
 	# Rules §8у.13 (task 21): made with the Brigade's victory's tier 3.
@@ -547,7 +547,7 @@ static func _psych_line(id: StringName, at: int) -> String:
 		&"unfold":
 			return "на психозе %d и выше третий удар серии — дугой %d°" % [roundi(tuned(&"meta/unfold/from")), roundi(tuned(&"meta/unfold/arc"))]
 		&"blat":
-			return "%s карта в выборе %s+%d %%" % [Upgrades.RARITY.word(Upgrades.RARITY.RARE), "ещё " if at > 1 else "", roundi(Upgrades.RARITY.tuned(&"rarity/blat_step") * 100.0)]
+			return "карта в выборе на уровень выше: %s+%d %%" % ["ещё " if at > 1 else "", roundi(Upgrades.LEVELS.tuned(&"level/blat_step") * 100.0)]
 	return ""
 
 

@@ -39,14 +39,18 @@ func _init(director: RunDirector) -> void:
 	Events.tier_room_started.connect(func(info: Dictionary) -> void: Styles.at_boss_room(d.run, info))
 
 
-## Rules §8яс.11 (step 2): a style's rung its third card brought (Styles.take) - in
-## the run's upgrades (its knobs by Upgrades.apply: its table's), its words on the
-## screen after the card's own, director.style_rung.
+## Task 67 (design «Уровни карт»): on the stairs after the run's first boss the
+## leading style's rung (Styles.rung_due) - in the run's upgrades (its knobs by
+## Upgrades.apply: its table's), its words on the screen, director.style_rung.
+func grant_stairs_rung() -> void:
+	_grant_rung(Styles.rung_due(d.run))
+
+
 func _grant_rung(rung: StringName) -> void:
 	if rung == &"" or d.run == null:
 		return
 	d.run.upgrades[rung] = 1
-	Upgrades.apply(d.run.upgrades, d.run.rarities)
+	Upgrades.apply(d.run.upgrades)
 	Events.caption_requested.emit(Strings.of(CAPTION_RUNG) % StyleCards.title(rung), RunDirector.CAPTION_KIND)
 	d.style_rung.emit(StyleCards.style_of(rung), rung)
 
@@ -248,7 +252,7 @@ func offered_upgrades() -> Array[StringName]:
 	return out
 
 
-## The upgrades the run has taken: id -> times.
+## The upgrades the run has taken: id -> level (task 67; a rung, a crossing, a perk 1).
 func taken_upgrades() -> Dictionary[StringName, int]:
 	var out: Dictionary[StringName, int] = {}
 	if d.run != null:
@@ -289,14 +293,12 @@ func take_upgrade(id: StringName) -> bool:
 	if d.state != RunDirector.State.CHOOSE or not d._upgrade_offer.has(id):
 		return false
 	var offered := d._upgrade_offer.duplicate()
-	d.run.upgrades[id] = int(d.run.upgrades.get(id, 0)) + 1
-	add_rarity(id, Upgrades.offered_level(id))
-	Upgrades.offer_rarity({})
-	var rung := Styles.take(d.run, id)
-	# §8яу.28: «Модернизация» - a taken card to raise is due (director.refine_due).
-	d.run.refine_due = d.run.refine_due or id == &"refine"
+	# Task 67: the card at the level the choice brought it (new at 1, a held one up).
+	d.run.upgrades[id] = maxi(int(d.run.upgrades.get(id, 0)), Upgrades.offered_level(id))
+	Upgrades.offer_levels({})
+	Styles.take(d.run, id)
 	# On player/max_hp: the hero follows it and heals by the gain (the serum's +25).
-	Upgrades.apply(d.run.upgrades, d.run.rarities)
+	Upgrades.apply(d.run.upgrades)
 	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
 	# §8яу.18: «Перепрошивка» overclocks the module under the hammer as it is taken; §8яц.4 the first psych card with no source too.
 	var overclocked := Upgrades.PSYCH_CARDS.on_drum(d.run, id, d._drum.drum) if is_instance_valid(d._drum) else -1
@@ -308,11 +310,8 @@ func take_upgrade(id: StringName) -> bool:
 		d._choosing.queue_free()
 	d._choosing = null
 	Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_UPGRADE) % Upgrades.title_of(id), RunDirector.CAPTION_KIND)
-	_grant_rung(rung)
 	caption_overclocked(overclocked)
 	d.upgrade_taken.emit(id, offered)
-	if id == &"refine" and not d._purchases_part.refine_choices().is_empty():
-		d.refine_due.emit()
 	d.get_tree().paused = false
 	d._set_state(RunDirector.State.CLEARED)
 	return true
@@ -382,7 +381,7 @@ func _on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
 		return
 	d._choosing = pickup
 	d._upgrade_offer = ids
-	roll_rarity(ids)
+	roll_levels(ids)
 	d._set_state(RunDirector.State.CHOOSE)
 	d.get_tree().paused = true
 	d.upgrade_offered.emit(ids.duplicate())
@@ -450,7 +449,8 @@ func overclock_chance() -> float:
 	return OVERCLOCK.chance(d.run.level if d.run != null else 1, risky_room())
 
 
-## §8яу.5, 27: the room's a risk - the flats' extra elite (beyond two, §8б.10) or a decree's.
+## §8яу.5, 27: the room's a risk - the flats' extra elite (beyond two, §8б.10) or a
+## decree's (task 67: its choice a level higher, roll_levels).
 func risky_room() -> bool:
 	var risky := d.decree_id() != &""
 	if d.run != null and d.run.tier != null and d.run.room >= 1 and d.run.room <= d.run.tier.rooms.size():
@@ -460,27 +460,24 @@ func risky_room() -> bool:
 	return risky
 
 
-## §8яу.27: the open choice's rarity, each card's (Upgrades.offer_rarity): by the
-## tier, a step up in a risky room, at least rare in the stash (§8с.14: the card
-## after a boss's victory, between the tiers - the lead) and on the stairs (task
-## 51.7: the same card with no stash); «Допуск»'s steps.
-func roll_rarity(ids: Array[StringName]) -> void:
+## Task 67 (the rarity's guarantees become a level): the open choice's levels, each
+## card's (Upgrades.offer_levels) - a held one a level up, a new one at 1; a choice in
+## a risky room, in the stash and on the stairs after a boss (§8с.14, task 51.7)
+## `level/risk_step` higher; «Допуск» a level higher by `level/blat_step` a step (its
+## draw the run's); never past a card's cap (CardLevels.offer_level).
+func roll_levels(ids: Array[StringName]) -> void:
 	var levels := {}
 	if d.run == null:
-		Upgrades.offer_rarity(levels)
+		Upgrades.offer_levels(levels)
 		return
 	var rng := d.run.rng(RunDirector.STREAM_UPGRADE + 500 + d._upgrades_drawn + d._rerolls_used * 7)
-	var stash := [Tiers.STASH, Tiers.STAIRWAY].has(d.room_type())
+	var risk := risky_room() or [Tiers.STASH, Tiers.STAIRWAY].has(d.room_type())
+	var step := roundi(Upgrades.LEVELS.tuned(&"level/risk_step")) if risk else 0
+	var blat := Upgrades.LEVELS.tuned(&"level/blat_step") * MetaPerks.steps_acting(&"blat")
 	for id in ids:
-		levels[id] = Upgrades.RARITY.roll(id, d.run.level, risky_room(), rng, MetaPerks.steps_acting(&"blat"), Upgrades.RARITY.RARE if stash else Upgrades.RARITY.COMMON)
-	Upgrades.offer_rarity(levels)
-
-
-## A copy of `id` taken at `level` (RunState.rarities, in order).
-func add_rarity(id: StringName, level: int) -> void:
-	var levels: Array = d.run.rarities.get(id, [])
-	levels.append(level)
-	d.run.rarities[id] = levels
+		var more := 1 if blat > 0.0 and rng.randf() < blat else 0
+		levels[id] = Upgrades.LEVELS.offer_level(id, int(d.run.upgrades.get(id, 0)), step + more)
+	Upgrades.offer_levels(levels)
 
 
 ## The chambers `id` may go into now (§8б.9): an empty one while there is one,
@@ -517,13 +514,12 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	# §8яу.2: an overclocked card goes into the chamber overclocked.
 	var hot := d._augment_overclocked.has(id)
 	var replaced := d._drum.exchange(chamber, id, hot) if d._augment_swap else d._drum.install(chamber, id, hot)
-	var rung := Styles.take(d.run, id)
+	Styles.take(d.run, id)
 	# §8ш.3: the storekeeper's exchange - the old one his, no scrap for it.
 	if replaced != ModuleDb.NONE and not d._augment_swap:
 		d._add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
 	var def := ModuleDb.get_def(id)
 	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT) % (def.title if def != null else String(id)), RunDirector.CAPTION_KIND)
-	_grant_rung(rung)
 	_end_augment_choice()
 	d.augment_taken.emit(id, offered, chamber, replaced)
 	return true
@@ -624,7 +620,7 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
 	var hot: Array[StringName] = []
 	var ids := Augments.draw_offer(d._drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + d._augments_drawn), 3,
-		d._run_pool, Styles.leading(d.run), Styles.leading_slots(d.run), overclock_chance(), hot, Styles.modules_only(d.run))
+		d._run_pool, Styles.leading(d.run), 1, overclock_chance(), hot, Styles.modules_only(d.run))
 	d._augments_drawn += 1
 	count_augment_taken()
 	if ids.is_empty():

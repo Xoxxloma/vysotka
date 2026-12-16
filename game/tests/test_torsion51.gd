@@ -10,8 +10,8 @@
 ##   None spent by: F's shot (a throw, «Синтез»; «Стриж»), Q's shot, a windup
 ##     broken off or cancelled by his dash.
 ##   «Молот»'s ring: its share of the blow without the gain. The push as ever.
-##   The power and the rarity: +100 % at the power 1.5, «отлаженная» +150 %,
-##     «эталонная» +200 %; the 4 s never change.
+##   The power and the levels (task 67, the critic's table): +60 % at level 1 (the
+##     power 1.5), +100 % at 2, +120 % at 3 over 3 s (the rarity gone).
 ##   The sign: a blow with half the gain and over - its arc held twice as long, a
 ##     crit's hit-stop when it lands; the hero's teal.
 ##   The record: the room's strike.torsion_blows and strike.torsion_sum.
@@ -20,14 +20,13 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
-const RARITY := preload("res://run/rarity.gd")
 const SOURCE := &"test_torsion51"
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 ## The rule's numbers: the loop's strong strike, the solo blow (§8ящ.3, `strike/solo_damage`),
 ## the gain's seconds, the gain in the game (the power 1.5), the blow's pause (`strike/solo_cooldown`).
 const SOLO := 30.0
 const SEC := 4.0
-const GAIN := 1.0
+const GAIN := 0.6
 const PAUSE := 1.0
 ## The strike's windup (0.25 s) and a little more.
 const WINDUP_PASSED := 0.4
@@ -179,9 +178,9 @@ func _modules_fired() -> Array[StringName]:
 func test_the_card_and_its_knobs() -> bool:
 	await _stage()
 	check(StyleCards.has(&"torsion") and not StyleCards.has(&"second_swing"), "§8яс.11а «Торсион» in «Довесок»'s place")
-	check_eq([StyleCards.title(&"torsion"), StyleCards.style_of(&"torsion"), StyleCards.times(&"torsion")], ["Торсион", Styles.HEAVY, 1], "the heavyweight's, once a run")
-	check(RARITY.has_rarity(&"torsion"), "§8яу.26: it has a rarity")
-	check_near(Tuning.default_of(&"upgrade/torsion"), 0.667, "the rule: `upgrade/torsion` 0,667")
+	check_eq([StyleCards.title(&"torsion"), StyleCards.style_of(&"torsion")], ["Торсион", Styles.HEAVY], "the heavyweight's")
+	check(Upgrades.LEVELS.has_levels(&"torsion"), "task 67: it has levels")
+	check_near(Tuning.default_of(&"upgrade/torsion"), 0.4, "task 67: `upgrade/torsion` 0,4 (+60 % in the game)")
 	check_near(Tuning.default_of(&"upgrade/torsion_sec"), SEC, "`upgrade/torsion_sec` 4")
 	check_near(Tuning.default_of(&"strike/torsion"), 0.0, "`strike/torsion` 0: off without the card")
 	check_near(Tuning.default_of(&"strike/torsion_sec"), SEC, "`strike/torsion_sec` 4")
@@ -190,11 +189,11 @@ func test_the_card_and_its_knobs() -> bool:
 	for key: StringName in [&"strike/uncharged_charges", &"upgrade/second_swing"]:
 		check(not Tuning.keys().has(key), "«Довесок»'s `%s` gone" % key)
 	Upgrades.apply({&"torsion": 1})
-	check_near(Tuning.f(&"strike/torsion", 0.0), GAIN, "taken at the power 1.5: +100 %", 0.001)
+	check_near(Tuning.f(&"strike/torsion", 0.0), GAIN, "taken at the power 1.5: +60 %", 0.001)
 	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "over 4 s")
 	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.0)
 	Upgrades.apply({&"torsion": 1})
-	check_near(Tuning.f(&"strike/torsion", 0.0), 0.667, "at the power 1: +67 %", 0.001)
+	check_near(Tuning.f(&"strike/torsion", 0.0), 0.4, "at the power 1: +40 %", 0.001)
 	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "the seconds not the power's")
 	return true
 
@@ -328,26 +327,27 @@ func test_the_push_is_not_the_gain_s() -> bool:
 	return true
 
 
-func test_the_rarity_and_a_new_room() -> bool:
+## Task 67: its levels (the rarity gone) - +60 / +100 / +120 %, the seconds 4 / 4 / 3.
+func test_the_levels_and_a_new_room() -> bool:
 	await _stage()
 	Tuning.add_modifier(SOURCE, &"strike/solo_cooldown", Tuning.Op.SET, 0.0)
-	check_eq([Upgrades.line(&"torsion", 0), Upgrades.line(&"torsion", 1), Upgrades.line(&"torsion", 2)], [
+	check_eq([Upgrades.line(&"torsion", 1), Upgrades.line(&"torsion", 2), Upgrades.line(&"torsion", 3)], [
+		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +60% урона",
 		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +100% урона",
-		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +150% урона",
-		"чем дольше без сильного удара, тем он тяжелее: за 4 с — до +200% урона"], "the catalog: +100 / +150 / +200 %, the 4 s the same")
+		"чем дольше без сильного удара, тем он тяжелее: за 3 с — до +120% урона"], "task 67: +60 / +100 / +120 %, 4 / 4 / 3 s")
 	Upgrades.apply({&"torsion": 1})
-	check_near(_blow(false, "he has just come"), SOLO * 2.0, "§8яс.11а as the hero appears: the gain whole (60)", 0.01)
+	check_near(_blow(false, "he has just come"), SOLO * 1.6, "§8яс.11а as the hero appears: the gain whole (48)", 0.01)
 	check_near(_blow(false, "at once"), SOLO, "control: spent", 0.01)
 	Events.tier_room_started.emit(ROOM)
-	check_near(_blow(false, "a new room"), SOLO * 2.0, "he comes into a room: whole again (60)", 0.01)
-	Upgrades.apply({&"torsion": 1}, {&"torsion": [RARITY.RARE]})
+	check_near(_blow(false, "a new room"), SOLO * 1.6, "he comes into a room: whole again (48)", 0.01)
+	Upgrades.apply({&"torsion": 2})
 	Events.tier_room_started.emit(ROOM)
-	check_near(_blow(false, "rare"), SOLO * 2.5, "«отлаженная»: +150 % (75)", 0.01)
+	check_near(_blow(false, "level 2"), SOLO * 2.0, "level 2: +100 % (60)", 0.01)
 	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "its 4 s the same")
-	Upgrades.apply({&"torsion": 1}, {&"torsion": [RARITY.SPECIAL]})
+	Upgrades.apply({&"torsion": 3})
 	Events.tier_room_started.emit(ROOM)
-	check_near(_blow(false, "special"), SOLO * 3.0, "«эталонная»: +200 % (90)", 0.01)
-	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "its 4 s the same")
+	check_near(_blow(false, "level 3"), SOLO * 2.2, "level 3: +120 % (66, the critic's cap)", 0.01)
+	check_near(Tuning.f(&"strike/torsion_sec", 0.0), 3.0, "over 3 s at level 3")
 	return true
 
 
@@ -375,7 +375,7 @@ func test_the_sign_on_a_heavy_blow() -> bool:
 	check(_stops.is_empty(), "a light blow landed: no hit-stop of the card's")
 	await seconds(0.5)
 	Events.tier_room_started.emit(ROOM)
-	check_near(_blow(false, "whole"), SOLO * 2.0, "control: a whole blow landed", 0.01)
+	check_near(_blow(false, "whole"), SOLO * (1.0 + GAIN), "control: a whole blow landed", 0.01)
 	check_eq(_stops.size(), 1, "a heavy blow landed: one hit-stop asked")
 	if not _stops.is_empty():
 		check_near(_stops[0], Tuning.default_of(&"crit/stop"), "a crit's (`crit/stop` 0.14 s)")

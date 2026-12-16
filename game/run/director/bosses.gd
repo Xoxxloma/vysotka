@@ -261,6 +261,7 @@ func _on_core_fell(core: HouseCore) -> void:
 	# §8ф.4: the city goes dark from the spire, the board types «ПОРЯДОК…» and goes out.
 	RoofLook.go_dark(d._arena, d._tuned(&"roof/fall_sec"))
 	var passes := MetaStore.add_pass()
+	Upgrades.LEVELS.note_win(d.run.level, true)
 	var spots := roof_spots()
 	var info := {
 		"passes": passes, "breakthroughs": MetaStore.breakthroughs(),
@@ -392,6 +393,9 @@ func _win_tier() -> void:
 	# last tier's opens the roof (none past the roof).
 	if d.room_type() == TierPlan.BOSS and not d.on_roof():
 		MetaPerks.open_tier(d.run.level + 1)
+		# Task 67: the win kept (the opening of the cards' levels), the run's bosses counted.
+		Upgrades.LEVELS.note_win(d.run.level)
+		d.run.bosses_won += 1
 	d._waves.stop()
 	_drop_strays()
 	if not last and d.room_type() == TierPlan.BOSS:

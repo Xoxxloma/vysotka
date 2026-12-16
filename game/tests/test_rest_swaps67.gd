@@ -93,7 +93,7 @@ func test_the_level_after_a_swap() -> bool:
 	var offered := director.offered_upgrades()
 	if not offered.is_empty():
 		director.take_upgrade(offered[0])
-		check_eq(int(director.run.upgrades.get(offered[0], 0)), mini(2, Upgrades.times_of(offered[0])), "67.2 the new one at 2 (no more than it has)")
+		check_eq(int(director.run.upgrades.get(offered[0], 0)), mini(2, Upgrades.LEVELS.cap(offered[0])), "67.2 the new one at 2 (no more than it has)")
 	return true
 
 

@@ -24,13 +24,15 @@ const RENAMED: Dictionary[StringName, String] = {
 }
 const LONG := &"shpargalka"
 ## A card of every kind of the set: a style's, a rung, a crossing, a teacher's perk,
-## a neutral one («Модернизация»).
+## a neutral one («Старьёвщик»; task 67: «Модернизация» gone from the choice).
+## Task 67: the table's cards gone from the game («Заявка», «Модернизация»).
+const GONE: Array[StringName] = [&"request", &"refine"]
 const KINDS: Dictionary[String, StringName] = {
 	"a style's card": &"keen_eye",
 	"a rung": &"second_wind",
 	"a crossing": &"double_count",
 	"a teacher's perk": &"shpargalka",
-	"a neutral card": &"refine",
+	"a neutral card": &"scavenger",
 }
 
 var _size_was := Vector2i.ZERO
@@ -115,6 +117,9 @@ func test_the_tables_43_cards_are_the_games_under_its_names() -> bool:
 		if id == &"peremena":
 			check(not TeacherTasks.is_perk(id) and not StyleCards.has(id), "67.2 «Перемена» no card any more")
 			continue
+		if GONE.has(id):
+			check(not StyleCards.has(id), "task 67: %s gone from the game" % id)
+			continue
 		check(StyleCards.has(id) or TeacherTasks.is_perk(id), "%s: a card of the game (a style's table or the teacher's)" % id)
 		# The table's name; a card renamed after the table was written - the author's later word.
 		var named: String = RENAMED.get(id, table[id])
@@ -194,9 +199,10 @@ func test_a_card_of_every_kind_shows_its_poster_with_its_marks() -> bool:
 		var card := Upgrades.card(id)
 		var styled := id == &"keen_eye"
 		if styled:
-			# As the director gives it (Styles.marked, RARITY): its path and a rarity.
+			# As the director gives it (Styles.marked; task 67 a rise): its path and a level.
 			card["style"] = "Проныра 1/3"
-			card["rarity"] = 1
+			card["level"] = 2
+			card["level_from"] = 1
 		var cards: Array[Dictionary] = [card, Upgrades.card(&"karepin"), Upgrades.card(&"dezhurny")]
 		var screen := CardChoiceScreen.new()
 		add_node(screen)

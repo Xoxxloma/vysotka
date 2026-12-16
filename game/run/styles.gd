@@ -13,10 +13,11 @@
 ## are taken, «Стрелок 2/3» («Стрелок 3» from the third: step 1 has no rung). 0:
 ## the choices as before §8яс, no marks (the tests pin it).
 ## Step 2 (§8яс.10-15, `upgrade/styles_step` 2; the tests pin 1): the new cards
-## (StyleCards' tables) in the pools, a style's rung coming by itself with its third
-## card (take), the crossings in a choice of upgrades at 2 + 2 (open_crossings: once
-## on a place of their own, then in the bag; they count to no style), «Заявка» two
-## leading places in the next two choices (leading_slots).
+## (StyleCards' tables) in the pools, the crossings in a choice of upgrades at 2 + 2
+## (open_crossings: once on a place of their own, then in the bag; they count to no
+## style). Task 67: a style's rung comes on the stairs after the run's first boss to
+## the leading style (rung_due); the rungs from stage 2 of the opening, the crossings
+## from stage 4 (run/card_levels.gd); «Заявка» gone.
 class_name Styles
 extends RefCounted
 
@@ -30,10 +31,8 @@ const ORDER: Array[StringName] = [HEAVY, AGILE, SHOOTER, PSYCH]
 ## хрома»; the codes and the rules' working words stay) and their genitive (a rung's line).
 const NAMES: Dictionary[StringName, String] = {HEAVY: "Тяжеловес", AGILE: "Проныра", SHOOTER: "Стрелок", PSYCH: "Любитель хрома"}
 const GENITIVE: Dictionary[StringName, String] = {HEAVY: "Тяжеловеса", AGILE: "Проныры", SHOOTER: "Стрелка", PSYCH: "Любителя хрома"}
-## «Заявка» (cards/neutral.gd, dev1's): two places of the leading style in the next choices.
-const REQUEST := &"request"
-const NEUTRAL := preload("res://run/cards/neutral.gd")
-## The cards of a style its path counts to (its rung at step 2).
+## The cards of a style its path counts to: the label's «Стрелок 2/3»; task 67 its rung
+## comes to a leading style of this many cards.
 const STEP := 3
 const KEY := &"upgrade/styles"
 const STEP_KEY := &"upgrade/styles_step"
@@ -153,17 +152,23 @@ static func modules_only(run: RunState) -> StringName:
 ## trophy is no card of the styles, §8яф.5 - the director does not call this for one):
 ## its place in the order, its style or none. §8яс.3 (0fb311a1): the drum's starting
 ## module and a gift with no choice («Фора», the queue's) none of it - not chosen.
-## Step 2: its table's on_take; a choice spends one of «Заявка»'s; the style's rung
-## the third card of it brings - returned (&"" none; the director grants it).
-static func take(run: RunState, id: StringName) -> StringName:
+## Step 2: its table's on_take. Task 67: a level up is a take too (a choice made); the
+## rung no more with the third card (rung_due).
+static func take(run: RunState, id: StringName) -> void:
 	if run == null or id == &"":
-		return &""
+		return
 	run.cards_taken.append(id)
-	if step() < 2:
+	if step() >= 2:
+		StyleCards.on_take(run, id)
+
+
+## Task 67 (design «Уровни карт»): the rung `run` is due on the stairs after a boss -
+## the leading style's, with STEP of its cards taken, once a boss is won in the run, at
+## step 2 and stage 2 of the opening (CardLevels.rungs_open); &"" none (or held).
+static func rung_due(run: RunState) -> StringName:
+	if run == null or step() < 2 or run.bosses_won < 1 or not Upgrades.LEVELS.rungs_open():
 		return &""
-	run.request_left = maxi(run.request_left - 1, 0)
-	StyleCards.on_take(run, id)
-	var style := style_of(id)
+	var style := leading(run)
 	var rung := StyleCards.rung_of(style)
 	if style == &"" or rung == &"" or int(run.upgrades.get(rung, 0)) > 0:
 		return &""
@@ -171,10 +176,10 @@ static func take(run: RunState, id: StringName) -> StringName:
 
 
 ## §8яс.11: the crossings open in `run` - two cards of each of its pair taken, not
-## taken itself; none below step 2.
+## taken itself; none below step 2, task 67 none below stage 4 of the opening.
 static func open_crossings(run: RunState) -> Array[StringName]:
 	var out: Array[StringName] = []
-	if run == null or step() < 2:
+	if run == null or step() < 2 or not Upgrades.LEVELS.crossings_open():
 		return out
 	var counts := count(run.cards_taken)
 	for id in StyleCards.crossings():
@@ -197,15 +202,11 @@ static func crossing_due(run: RunState) -> StringName:
 	return &""
 
 
-## Task 45.1 (the author: «странная карта, будто баг»): the cards a draw in `run`
-## holds back - «Заявка» while no style leads (§8яс.3: before the first card of
-## one; it names that style), and from a gift (`gift`: «Фора», the queue's - not
-## chosen, it would do nothing: no Styles.take). §8яс.18: in a run of one style
-## every card of another (allowed()).
-static func held_back(run: RunState, gift: bool = false) -> Array[StringName]:
+## The cards a draw in `run` holds back: §8яс.18 in a run of one style every card of
+## another (allowed()). (Task 67: «Заявка», held back from a gift and before a style
+## led, is gone; `gift` kept for the callers' word.)
+static func held_back(run: RunState, _gift: bool = false) -> Array[StringName]:
 	var out: Array[StringName] = []
-	if gift or leading(run) == &"":
-		out.append(REQUEST)
 	if run != null and run.style_only != &"":
 		var every: Array[StringName] = StyleCards.all_ids()
 		every.append_array(STYLE_OF.keys())
@@ -213,11 +214,6 @@ static func held_back(run: RunState, gift: bool = false) -> Array[StringName]:
 			if not allowed(run, id) and not out.has(id):
 				out.append(id)
 	return out
-
-
-## §8яс («Заявка», dev1's): the leading style's places in a choice - 2 while it lasts.
-static func leading_slots(run: RunState) -> int:
-	return 2 if run != null and step() >= 2 and run.request_left > 0 else 1
 
 
 ## A choice of upgrades in `run` by `rng` (Upgrades.draw with all the styles have):
@@ -229,7 +225,7 @@ static func draw_upgrades(run: RunState, rng: RandomNumberGenerator, perks: Arra
 	var due := crossing_due(run)
 	var out := exclude.duplicate()
 	out.append_array(held_back(run))
-	var ids := Upgrades.draw(run.upgrades, rng, extras, out, leading(run), leading_slots(run), due)
+	var ids := Upgrades.draw(run.upgrades, rng, extras, out, leading(run), due)
 	if due != &"" and ids.has(due):
 		run.crossings_shown.append(due)
 	return ids
@@ -263,19 +259,13 @@ static func label(id: StringName, run: RunState) -> String:
 	return "%s %d/%d" % [NAMES[style], taken, STEP]
 
 
-## `card` (CardChoiceScreen's dictionary) with its «style» line in `run` when it has
-## one; «Заявка»'s line with the leading style's name (task 45.1).
+## `card` (CardChoiceScreen's dictionary) with its «style» line in `run` when it has one.
 static func marked(card: Dictionary, run: RunState) -> Dictionary:
-	var id := StringName(card.get("id", &""))
-	var text := label(id, run)
-	var lead := leading(run) if id == REQUEST else &""
-	if text.is_empty() and lead == &"":
+	var text := label(StringName(card.get("id", &"")), run)
+	if text.is_empty():
 		return card
 	var out := card.duplicate()
-	if not text.is_empty():
-		out["style"] = text
-	if lead != &"":
-		out["line"] = NEUTRAL.request_line(NAMES[lead])
+	out["style"] = text
 	return out
 
 

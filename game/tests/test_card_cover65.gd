@@ -147,10 +147,10 @@ func test_another_card_comes_in_its_stead() -> bool:
 	_step2(1.5)
 	for seed_value in SEEDS:
 		var run := _open_run([&"dash_ram"])
-		# Every agile card but «Синапс» taken as many times as it may be.
+		# Every agile card but «Синапс» taken to its top level (task 67: its cap).
 		for id: StringName in Upgrades.pool():
 			if id != Upgrades.SYNAPSE and Styles.style_of(id) == Styles.AGILE:
-				run.upgrades[id] = Upgrades.times_of(id)
+				run.upgrades[id] = Upgrades.LEVELS.cap(id)
 		var ids := Styles.draw_upgrades(run, _rng(seed_value), PERKS)
 		check_eq(ids.size(), Upgrades.choice_size(), "seed %d: three cards: %s" % [seed_value, ids])
 		check(ids.has(ARMORED) and not ids.has(Upgrades.SYNAPSE), "§8яс.25 seed %d: «Вездеход», no «Синапс»: %s" % [seed_value, ids])

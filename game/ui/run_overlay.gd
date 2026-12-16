@@ -286,10 +286,7 @@ func bind(director: RunDirector) -> void:
 		note_reader = NOTE_READER.new()
 		add_child(note_reader)
 	director.note_picked.connect(note_reader.open)
-	# §8яу.28: «Модернизация» - a taken card a rarity up on «Перемена»'s list (after the choice shuts).
 	director.swap_offered.connect(func() -> void: open_swap.call_deferred())  # Task 67.2: the moonshiner's swap
-	director.refine_due.connect(func() -> void: swap_screen.call_deferred(&"open_refine", director.refine_choices()))
-	swap_screen.refined.connect(func(id: StringName) -> void: director.refine_upgrade(id))
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)

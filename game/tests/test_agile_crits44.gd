@@ -40,6 +40,8 @@ func _stage(chance: float = 0.0) -> void:
 	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
 	Tuning.set_value(Upgrades.POWER, 1.5)
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, chance)
+	# Task 67: a sure crit past the cap of all sources (crit/chance_max 0.6).
+	Tuning.add_modifier(SOURCE, &"crit/chance_max", Tuning.Op.SET, maxf(chance, Crit.TUNING[&"crit/chance_max"]))
 	var body := StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	var shape := CollisionShape3D.new()
@@ -126,12 +128,12 @@ func test_keen_eye_twice_45_percent_its_lines() -> bool:
 	Upgrades.apply({&"keen_eye": 2})
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
-	check_near(Crit.tuned(&"crit/chance"), 0.45, "§8яс.11 «Глазомер» twice: 22.5 % each, they add", 0.0001)
-	check_eq(StyleCards.line(&"keen_eye"), "шанс крита кулаком 23%, крит — двойной урон", "the catalog's line at power 1.5")
+	check_near(Crit.tuned(&"crit/chance"), 0.3, "task 67 «Глазомер» ур. 2: 30 % (its two copies gone)", 0.0001)
+	check_eq(StyleCards.line(&"keen_eye"), "шанс крита кулаком 30%, крит — двойной урон", "the catalog's line at power 1.5, ур. 2")
 	check_eq(StyleCards.line(&"opening"), "первый удар после рывка — крит, не чаще раза в 2 с", "«Выпад»'s line")
 	check_eq(StyleCards.line(&"dodge"), "рывок из-под замаха врага рядом: перезарядка F −0,5 с, не чаще раза в 2 с", "67.2 «Уклон»'s line at 1.5")
 	Tuning.set_value(Upgrades.POWER, 1.0)
-	check_eq(StyleCards.line(&"keen_eye"), "шанс крита кулаком 15%, крит — двойной урон", "the catalog's line at power 1")
+	check_eq(StyleCards.line(&"keen_eye"), "шанс крита кулаком 20%, крит — двойной урон", "the catalog's line at power 1, ур. 2")
 	check_eq(StyleCards.line(&"dodge"), "рывок из-под замаха врага рядом: перезарядка F −0,5 с, не чаще раза в 2 с", "67.2 «Уклон»'s line at 1: seconds, no power")
 	return true
 
@@ -184,7 +186,7 @@ func test_dodge_after_a_dash_and_the_second_wind() -> bool:
 
 func test_tupolin_strikes_those_on_its_way_35_percent_no_crit() -> bool:
 	_stage(1.0)
-	Upgrades.apply({Upgrades.TUPOLIN: 1})
+	Upgrades.apply({Upgrades.TUPOLIN: 3})  # Task 67: level 3 - 35 % (the lead: 25 / 30 / 35), the dash +75 %.
 	var on_way := _creep(Vector3(1.6, 0.0, 0.3))
 	var beside := _creep(Vector3(1.6, 0.0, 3.5))
 	await physics_frames(3)
@@ -203,7 +205,7 @@ func test_tupolin_is_a_fist_s_blow_to_armour() -> bool:
 	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
 	Guards.new_run()
 	_stage()
-	Upgrades.apply({Upgrades.TUPOLIN: 1})
+	Upgrades.apply({Upgrades.TUPOLIN: 3})  # Task 67: level 3 - 35 % (the lead: 25 / 30 / 35), the dash +75 %.
 	var brute := BRUTE_SCENE.instantiate() as Enemy
 	brute.setup(null, null)
 	brute.position = Vector3(2.0, 0.0, 1.3)

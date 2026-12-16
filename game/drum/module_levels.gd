@@ -16,8 +16,8 @@
 ## - level 3's new things read off such keys (0 below it): a module's hit stuns its
 ##   target (`module/<id>/stun`: «Импульс», «Стриж»), «Панцирь»'s absorbed blow throws
 ##   its striker (`module/casing/push`), «Манекен» bursts as it goes (`decoy/burst`).
-## The ceiling: cap() - the cards' opening curve (game-developer's 67.3а, meta/unlock_stage)
-## once it is there; till then TOP. A boss's trophy has no level. Augments.setup lays it
+## The ceiling: cap() - the cards' opening curve (67.3а: CardLevels.module_cap,
+## meta/unlock_stage). A boss's trophy has no level. Augments.setup lays it
 ## by the drum. No class_name: preload("res://drum/module_levels.gd").
 extends Node
 
@@ -178,10 +178,11 @@ static func register() -> void:
 		tuned(key)
 
 
-## The ceiling of augment `id`'s level this run. The cards' opening curve (67.3а:
-## meta/unlock_stage) is game-developer's; till it lands, the top (the lead's stub).
-static func cap(_id: StringName) -> int:
-	return TOP
+## The ceiling of augment `id`'s level this run: the cards' opening curve (67.3а:
+## CardLevels.module_cap - stage 0 every module to 1, 1-2 to 2, 3 a neutral one to 3,
+## 4 all; meta/unlock_stage).
+static func cap(id: StringName) -> int:
+	return mini(Upgrades.LEVELS.module_cap(id), TOP)
 
 
 ## True when `drum` holds augment `id` below its ceiling: it may come as «ур. N+1».

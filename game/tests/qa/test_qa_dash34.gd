@@ -14,7 +14,8 @@ extends "res://tests/qa/qa_base.gd"
 const SEC := 3.0
 const DPS := 10.0
 const RADIUS := 2.5
-const SHARE := 0.5
+## Task 67 (game-developer): «Жёсткая посадка» ур. 1 - a third of a fist's blow (the critic's table; a half from ур. 2).
+const SHARE := 1.0 / 3.0
 const FIST := 10.0
 const CALM := {
 	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0, &"creep/damage": 0.0, &"creep/hp": 100000.0,

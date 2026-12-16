@@ -107,8 +107,9 @@ func test_the_cards_at_0_and_30_over_the_floor() -> bool:
 
 func test_the_short_circuit_once_in_its_seconds() -> bool:
 	_stage()
-	_knob(&"on_demand/every", 0.5)
 	Upgrades.apply({&"on_demand": 1})
+	# Task 67: the card lays its seconds at its level (SET) - the test's after it.
+	_knob(&"on_demand/every", 0.5)
 	var creep := _creep(Vector3(0.0, 0.0, -4.0))
 	await physics_frames(2)
 	var loop := PsychosisLoop.of(tree)

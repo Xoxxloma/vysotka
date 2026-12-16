@@ -4,15 +4,16 @@
 ## owner (heavy.gd dev1, agile.gd dev2, shooter.gd dev3, neutral.gd dev1,
 ## crossings.gd dev2), this the one place that reads them all. A table:
 ##   ROWS: Array[Dictionary] - {id, title, style (Styles.HEAVY... or &"" neutral),
-##     times («Раз»), text (the matrix's line - the card's till line() writes one;
-##     the catalog's line, word for word, once the critic's patch brings it)};
-##     a crossing's `pair` [style, style]; a rung's `rung` true (never offered: it
-##     comes by itself with a style's third card, Styles.take).
+##     text (the matrix's line - the card's till line() writes one; the catalog's
+##     line, word for word, once the critic's patch brings it)}; a crossing's `pair`
+##     [style, style]; a rung's `rung` true (never offered: task 67 - it comes on the
+##     stairs after the run's first boss, RewardsPart.grant_stairs_rung). Task 67: the
+##     «Раз» gone - a card's levels 1-3 (run/card_levels.gd), a rung's and a crossing's none.
 ##   AUGMENTS (shooter.gd): its chambers' ids -> style (ModuleDb rows of their own).
 ##   TUNING: its knobs at upgrade/power 1 (the matrix's number ÷ 1.5 by its kind of
-##     gain - POWERED: Upgrades.Gain; the card says the game's number, powered()).
-##     Whole things (charges, blows, «Раз») never grow with the power (WHOLE, or no
-##     knob at all).
+##     gain - POWERED: Upgrades.Gain; the card says the game's number, powered()), a
+##     level's `<knob>_l2`, `<knob>_l3` (Upgrades.leveled). Whole things (charges,
+##     blows) never grow with the power (WHOLE, or no knob at all).
 ##   line(id) -> String: the card's line by the knobs ("" for the row's text).
 ##   apply(taken, add): the modifiers of its cards taken (add.call(key, op, value),
 ##     Upgrades.SOURCE): a card acts by its knobs - the systems read them, 0 off.
@@ -79,10 +80,6 @@ static func all_ids() -> Array[StringName]:
 		for each: Dictionary in _const(table, "ROWS"):
 			out.append(each["id"])
 	return out
-
-
-static func times(id: StringName) -> int:
-	return int(row(id).get("times", 1))
 
 
 static func title(id: StringName) -> String:

@@ -235,10 +235,9 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 	await start_main(8402, QUIET)
 	no_hit_stop()
 	var all_but := _with_task_34(ALL_BUT_SERUM_AND_NOBRAKES)
-	# §8ж.5 (task 14): «Нанорем» taken twice now.
-	all_but[&"nanorem"] = 2
+	# Task 67 (game-developer): the copies' «Раз» gone - every one but the two at its top level 3.
 	for id: StringName in all_but:
-		director.run.upgrades[id] = all_but[id]
+		director.run.upgrades[id] = 3
 	global_script(&"Upgrades").call(&"apply", director.run.upgrades)
 	var choices := 0
 	for room in 8:
@@ -255,7 +254,7 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 			var offered: Array = director.call(&"offered_upgrades")
 			var sorted := offered.map(func(id: StringName) -> String: return String(id))
 			sorted.sort()
-			check_eq(sorted, ["nobrakes", "serum"], "§8b.14 the rest at their «Раз»: the serum and «Без тормозов» only")
+			check_eq(sorted, ["nobrakes", "serum"], "§8b.14 the rest at their top level (task 67): the serum and «Без тормозов» only")
 			if choices == 0:
 				player.health.hp = 50.0
 				var max_before := player.health.max_hp
@@ -287,7 +286,8 @@ func test_the_recuperator_cuts_0_3_a_swing_never_under_4_s() -> bool:
 	await start_main(8403, QUIET.merged({&"brute/hp": 100000.0, &"creep/hp": 100000.0}))
 	no_hit_stop()
 	await stage()
-	director.run.upgrades[&"recuperator"] = 1
+	# Task 67 (game-developer): «Рекуператор» ур. 2 - its 0.3 s at power 1 (ур. 1 0.2 s).
+	director.run.upgrades[&"recuperator"] = 2
 	var ahead := _inward()
 	var side := ahead.cross(Vector3.UP)
 	# Far off, out of the wave's 5 m: the drum works while it lives.

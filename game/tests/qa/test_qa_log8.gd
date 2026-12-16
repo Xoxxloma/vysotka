@@ -180,7 +180,7 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 		no_hit_stop()
 		if thrust > 0:
 			global_script(&"Upgrades").call(&"apply", {&"thrust": thrust})
-			check_near(Tuning.f(&"player/speed", 7.0), 7.0 * 1.1 * 1.1, "control: two «Тяга» - the hero 8.47 m/s", 0.01)
+			check_near(Tuning.f(&"player/speed", 7.0), 7.0 * (1.0 + 0.25 / 1.5), "control: «Тяга» ур. 2 (task 67) - the hero 8.17 m/s", 0.01)
 		var boss: Enemy = null
 		var until := clock.now + 6.0
 		while boss == null and clock.now < until:

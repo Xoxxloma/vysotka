@@ -139,6 +139,7 @@ func _fire() -> void:
 func test_thermo_loop_a_puddle_s_burn_is_divided_among_those_in_it() -> bool:
 	_stage([&"thermo_loop"])
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
 	var alone := _enemy(Vector3(-6.0, 0.0, 0.0))
 	var first := _enemy(Vector3(6.0, 0.0, 0.0))
 	var second := _enemy(Vector3(6.8, 0.0, 0.5))
@@ -159,6 +160,7 @@ func test_thermo_loop_a_puddle_s_burn_is_divided_among_those_in_it() -> bool:
 func test_thermo_loop_two_puddles_over_one_another_give_each_its_own_portion() -> bool:
 	_stage([&"thermo_loop"])
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
 	var first := _enemy(Vector3(6.0, 0.0, 0.0))
 	var second := _enemy(Vector3(6.8, 0.0, 0.5))
 	await physics_frames(3)

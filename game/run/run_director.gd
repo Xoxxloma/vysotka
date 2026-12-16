@@ -106,8 +106,6 @@ signal upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], l
 signal upgrade_swapped(id: StringName, info: Dictionary)
 ## Task 67.2: the moonshiner's swap open - the overlay shows the upgrades to give up.
 signal swap_offered
-## «Модернизация» (§8яу.28) taken: a taken card to raise (refine_choices, refine_upgrade).
-signal refine_due
 ## «Перестановка» (§8м.3): chambers `a` and `b` (0-based) traded what they held -
 ## `held_a` was in `a`, `held_b` in `b` (a module or augment id, &"" for nothing).
 signal chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName)
@@ -816,12 +814,6 @@ func swap_choices() -> Array[StringName]: return _purchases_part.swap_choices()
 func swap_upgrade(id: StringName) -> bool: return _purchases_part.swap_upgrade(id)
 
 
-func refine_choices() -> Array[StringName]: return _purchases_part.refine_choices()
-
-
-func refine_upgrade(id: StringName) -> bool: return _purchases_part.refine_upgrade(id)
-
-
 func reorder_open() -> bool:
 	return _purchases_part.reorder_open()
 
@@ -957,6 +949,7 @@ var stats_source: Callable = Callable()
 ## What the end screens show; §8яж: "stats", the run's results (RunLog.end_stats).
 func summary() -> Dictionary:
 	var out := _summary()
+	out.merge(Upgrades.LEVELS.summary(run))  # Task 67: the stages the run opened (UnlockNote).
 	if stats_source.is_valid():
 		out["stats"] = stats_source.call()
 	return out

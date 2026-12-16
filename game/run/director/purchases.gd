@@ -73,6 +73,9 @@ func lay_meta() -> void:
 	d._refill_armor()
 	var first := not d._meta_laid
 	d._meta_laid = true
+	# Task 67: the run counted, its stage of the cards' levels fixed (CardLevels).
+	if first:
+		Upgrades.LEVELS.begin_run(d.run)
 	# Rules §8ы.5 (task 21): the run's mark - out of the shelter, a run on now.
 	d._mark_run(d._rooms_before_tier)
 	if not MetaPerks.is_on():
@@ -84,6 +87,8 @@ func lay_meta() -> void:
 		"augment_pool": d._run_pool.duplicate(),
 		"teacher_perks": d._run_perks.duplicate(),
 		"acting": MetaPerks.acts(),
+		"unlock_stage": Upgrades.LEVELS.stage(),
+		"runs": MetaStore.count(Upgrades.LEVELS.RUNS),
 	})
 	if first:
 		_give_head_start()
@@ -100,12 +105,12 @@ func _all_perks() -> Array[StringName]:
 
 ## Gives the run upgrade `id` with no choice («Фора»; the tests): on the knobs,
 ## the serum's heal as a choice gives it; «Перепрошивка» its overclock (§8яу.18).
+## Task 67: a level up of a held one (new at 1), never past its cap.
 func grant_upgrade(id: StringName) -> void:
 	if d.run == null:
 		return
-	d.run.upgrades[id] = int(d.run.upgrades.get(id, 0)) + 1
-	d._rewards_part.add_rarity(id, Upgrades.RARITY.COMMON)  # §8яу.27: a gift with no choice, common.
-	Upgrades.apply(d.run.upgrades, d.run.rarities)
+	d.run.upgrades[id] = Upgrades.LEVELS.offer_level(id, int(d.run.upgrades.get(id, 0)))
+	Upgrades.apply(d.run.upgrades)
 	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
 	if is_instance_valid(d._drum):
 		# «Перепрошивка»; §8яц.4 the first psych card with no source; task 62.3 its caption.
@@ -144,7 +149,7 @@ func reroll_upgrades() -> bool:
 		return false
 	d._rerolls_used += 1
 	d._upgrade_offer = ids
-	d._rewards_part.roll_rarity(ids)
+	d._rewards_part.roll_levels(ids)
 	d.upgrades_rerolled.emit(before, ids.duplicate(), d.rerolls_left())
 	d.upgrade_offered.emit(ids.duplicate())
 	return true
@@ -205,8 +210,7 @@ func swap_upgrade(id: StringName) -> bool:
 		return false
 	var given_level := int(d.run.upgrades.get(id, 0))
 	d.run.upgrades.erase(id)
-	d.run.rarities.erase(id)
-	Upgrades.apply(d.run.upgrades, d.run.rarities)
+	Upgrades.apply(d.run.upgrades)
 	var where := WHERE_MOONSHINER if _moonshine_open() else WHERE_REST
 	if where == WHERE_MOONSHINER:
 		_moonshine_room = ""
@@ -221,64 +225,30 @@ func swap_upgrade(id: StringName) -> bool:
 	_swap_offer = ids.duplicate()
 	d._choosing = null
 	d._upgrade_offer = ids
-	d._rewards_part.roll_rarity(ids)
+	# Task 67: the swap's cards at the swap's level (no risk's step: a rest, the stairs, the moonshiner).
+	var levels := {}
+	for each in ids:
+		var held := int(d.run.upgrades.get(each, 0))
+		levels[each] = maxi(Upgrades.LEVELS.offer_level(each, held), mini(_swap_level, Upgrades.LEVELS.cap(each)))
+	Upgrades.offer_levels(levels)
 	d._set_state(RunDirector.State.CHOOSE)
 	d.get_tree().paused = true
 	d.upgrade_offered.emit(ids.duplicate())
 	return true
 
 
-## Task 67.2: the card a swap's choice gave - up to the swap's level (its copies till
-## 67.3а's levels, no more than the card has).
+## Task 67.2: the card a swap's choice gave - up to the swap's level (task 67.3а: its
+## level, never past its cap, never under what it holds).
 func _on_upgrade_taken(id: StringName, offered: Array[StringName]) -> void:
 	if _swap_level <= 0 or offered != _swap_offer:
 		_swap_level = 0
 		return
-	var want := mini(_swap_level, Upgrades.times_of(id))
+	var want := mini(_swap_level, Upgrades.LEVELS.cap(id))
 	_swap_level = 0
 	_swap_offer.clear()
-	while int(d.run.upgrades.get(id, 0)) < want:
-		d.run.upgrades[id] = int(d.run.upgrades.get(id, 0)) + 1
-		d._rewards_part.add_rarity(id, Upgrades.RARITY.COMMON)
-	Upgrades.apply(d.run.upgrades, d.run.rarities)
-
-
-## «Модернизация» (§8яу.28): the taken cards it may raise now - one of a rarity with
-## a copy under «эталонная»; none when it is not due (RunState.refine_due).
-func refine_choices() -> Array[StringName]:
-	var out: Array[StringName] = []
-	if d.run == null or not d.run.refine_due:
-		return out
-	for id: StringName in d.run.upgrades:
-		if int(d.run.upgrades[id]) > 0 and Upgrades.RARITY.has_rarity(id) and _lowest(id) < Upgrades.RARITY.SPECIAL:
-			out.append(id)
-	return out
-
-
-## Raises a copy of `id` (its lowest) a rarity step, «Модернизация» spent. False -
-## nothing changes - when it is not one of refine_choices().
-func refine_upgrade(id: StringName) -> bool:
-	if not refine_choices().has(id):
-		return false
-	var levels: Array = d.run.rarities.get(id, [])
-	while levels.size() < int(d.run.upgrades[id]):
-		levels.push_front(Upgrades.RARITY.COMMON)
-	var at := levels.find(_lowest(id))
-	levels[at] = int(levels[at]) + 1
-	d.run.rarities[id] = levels
-	d.run.refine_due = false
-	Upgrades.apply(d.run.upgrades, d.run.rarities)
-	return true
-
-
-func _lowest(id: StringName) -> int:
-	var levels: Array = d.run.rarities.get(id, [])
-	if levels.size() < int(d.run.upgrades.get(id, 0)):
-		return Upgrades.RARITY.COMMON
-	var low := Upgrades.RARITY.SPECIAL
-	for level: int in levels:
-		low = mini(low, level)
-	return low
+	if int(d.run.upgrades.get(id, 0)) < want:
+		d.run.upgrades[id] = want
+		Upgrades.apply(d.run.upgrades)
 
 
 ## «Перестановка» (§8м.3, game-developer2's): in a rest room (and the one before
