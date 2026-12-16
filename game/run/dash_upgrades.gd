@@ -273,7 +273,7 @@ func _on_dash_ended() -> void:
 	if landing_on() and is_instance_valid(_player) and is_instance_valid(_effects):
 		var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 		var radius := tuned(&"hard_landing/radius")
-		_effects.wave_at(at, radius, landing_damage(), tuned(&"hard_landing/push"), LANDING_TAG, false)
+		_effects.wave_at(at, radius, landing_damage(), tuned(&"hard_landing/push"), LANDING_TAG)
 		# Task 70.4: a blow into the floor - its cracks the more at level 3, which stuns.
 		DASH_BLAST.landing(_effects, at, radius, tuned(&"hard_landing/stun") > 0.0)
 		_crack(at)

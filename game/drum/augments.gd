@@ -103,6 +103,7 @@ const VENT_SOURCE := &"aug_vent"
 ## §8яо.3 (task 38.3): the sign of its answer, laid under the hero's effects.
 const THORNS_LOOK := preload("res://drum/thorns_look.gd")
 const DASH_BLAST := preload("res://art/dash_blast_look.gd")
+const BURSTS := preload("res://art/burst_looks.gd")
 
 const KINETIC := &"kinetic"
 const NOZZLE := &"nozzle"
@@ -393,7 +394,7 @@ func _on_dashed() -> void:
 	if has(KINETIC) and is_instance_valid(_effects):
 		var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 		var radius := tune(&"aug/kinetic/radius")
-		_effects.wave_at(at, radius, tune(&"aug/kinetic/damage"), tune(&"aug/kinetic/push"), KINETIC, false)
+		_effects.wave_at(at, radius, tune(&"aug/kinetic/damage"), tune(&"aug/kinetic/push"), KINETIC)
 		DASH_BLAST.kinetic(_effects, at, radius)  # Task 70.4: the air slapped out, no flat ring.
 		Events.sfx.emit(&"kinetic_wave", Vector3.INF)  # Task 47.7b, No. 33.
 	if has(NOZZLE):
@@ -480,7 +481,9 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		_controller.add_psychosis(tune(&"aug/whisper/psychosis"))
 		# Level 3: the phantom bursts as it goes.
 		if tune(&"aug/whisper/burst") > 0.0 and is_instance_valid(_effects):
-			_effects.wave_at(Vector3(enemy.global_position.x, 0.0, enemy.global_position.z), WHISPER_RADIUS, tune(&"aug/whisper/burst"), 0.0, WHISPER)
+			var at := Vector3(enemy.global_position.x, 0.0, enemy.global_position.z)
+			_effects.wave_at(at, WHISPER_RADIUS, tune(&"aug/whisper/burst"), 0.0, WHISPER)
+			BURSTS.whisper(_effects, at, WHISPER_RADIUS)  # Task 71: white static, no flat ring.
 	if not has(UTILIZER) or not is_instance_valid(_player) or not utilizer_kill(hit, _player):
 		return
 	var health := _player.get_node_or_null(^"Health") as Health
@@ -603,6 +606,8 @@ func _warm_thorns() -> void:
 		ModuleEffects.REACH_CASTS.RAIL_LOOK.warm(_effects)
 	if has(KINETIC) and is_instance_valid(_effects) and _effects.is_inside_tree() and is_instance_valid(_player):
 		DASH_BLAST.warm(_effects, _player.global_position)
+	if has(WHISPER) and tune(&"aug/whisper/burst") > 0.0 and is_instance_valid(_effects) and _effects.is_inside_tree() and is_instance_valid(_player):
+		BURSTS.warm(_effects, _player.global_position)
 
 
 func _on_module_cast(_id: StringName) -> void:

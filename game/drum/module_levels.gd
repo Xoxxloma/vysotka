@@ -27,6 +27,7 @@ const TOP := 3
 const SOURCE := &"module_levels"
 const REACH_CASTS := preload("res://drum/reach_casts.gd")
 const SHOOTER := preload("res://run/cards/shooter.gd")
+const BURSTS := preload("res://art/burst_looks.gd")
 ## A «Манекен» watched for its level-3 burst.
 const BURST_META := &"level_burst"
 
@@ -278,6 +279,7 @@ func _ready() -> void:
 	Events.drum_changed.connect(refresh)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.hit_blocked.connect(_on_hit_blocked)
+	Events.tier_room_started.connect(func(_info: Dictionary) -> void: _warm_burst.call_deferred())
 
 
 func _exit_tree() -> void:
@@ -371,3 +373,10 @@ func _burst(decoy: Node3D) -> void:
 		return
 	var at := Vector3(decoy.global_position.x, 0.0, decoy.global_position.z)
 	_effects.wave_at(at, tuned(&"decoy/burst_radius"), damage, 0.0, &"decoy")
+	BURSTS.decoy(_effects, at, tuned(&"decoy/burst_radius"))  # Task 71: no flat teal ring.
+
+
+## Task 71: the burst's look drawn once, clear, as a room begins with it on (engineering §7).
+func _warm_burst() -> void:
+	if tuned(&"decoy/burst") > 0.0 and is_instance_valid(_effects) and _effects.is_inside_tree() and is_instance_valid(_player):
+		BURSTS.warm(_effects, _player.global_position)

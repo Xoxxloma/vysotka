@@ -525,8 +525,9 @@ func _preset_numbers() -> bool:
 
 ## A wave at `centre` (rules §8б.11, «Кинетик»): everyone within `radius`
 ## takes `damage` and is pushed away at `push` m/s (by the hero, PlayerDamage).
-## `ring` false: the caller draws its own look (task 70.4, art/dash_blast_look.gd).
-func wave_at(centre: Vector3, radius: float, damage: float, push: float, tag: StringName, ring: bool = true) -> void:
+## No look of its own: each caller draws its blast (tasks 70.4 and 71 - the hero's
+## flat teal ring was «просто круг»; art/dash_blast_look.gd, art/burst_looks.gd).
+func wave_at(centre: Vector3, radius: float, damage: float, push: float, tag: StringName) -> void:
 	if not _player_alive():
 		return
 	for enemy in _targets():
@@ -535,8 +536,6 @@ func wave_at(centre: Vector3, radius: float, damage: float, push: float, tag: St
 			continue
 		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
 		_strike(enemy, damage, away, push, tag)
-	if ring:
-		_ring(_flat(centre), radius, Palette.HERO, TRACE_SEC, 0.2)
 
 
 ## The wave of the steps: everyone within its radius hurt and thrown away; the

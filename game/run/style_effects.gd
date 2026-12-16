@@ -47,6 +47,7 @@ const TUNING: Dictionary[StringName, float] = {
 }
 const SOURCE := &"style_effects"
 const BUCKSHOT_TAG := &"buckshot"
+const BURSTS := preload("res://art/burst_looks.gd")
 
 var _player: Node3D
 var _effects: ModuleEffects
@@ -86,6 +87,7 @@ func _ready() -> void:
 	Events.player_dashed.connect(_on_dashed)
 	Events.player_crit.connect(_on_crit)
 	Events.drum_fired.connect(_on_drum_fired)
+	Events.tier_room_started.connect(func(_info: Dictionary) -> void: _warm_buckshot.call_deferred())
 
 
 func _exit_tree() -> void:
@@ -182,6 +184,13 @@ func _buckshot() -> void:
 		return
 	# Task 67: the strong strike's blow as it is (the loop's solo one: Strike.blow_damage, push).
 	_effects.wave_at(at, tuned(&"style/buckshot_radius"), buckshot_damage(), Strike.push(), BUCKSHOT_TAG)
+	BURSTS.buckshot(_effects, at, tuned(&"style/buckshot_radius"))  # Task 71: no flat teal ring.
+
+
+## Task 71: «Картечь»'s look drawn once, clear, as a room begins with it taken (engineering §7).
+func _warm_buckshot() -> void:
+	if tuned(&"style/buckshot") > 0.5 and is_instance_valid(_player) and is_instance_valid(_effects) and _effects.is_inside_tree():
+		BURSTS.warm(_effects, _player.global_position)
 
 
 ## «Картечь»'s blow: the strong strike's damage now × the fists' scale.
