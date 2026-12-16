@@ -1,14 +1,13 @@
-## Rules §8яу.29 and §8яу.6 (task 50), the interface's two new marks before they are
-## wired (part 2). The rarity: the works' quality stamps, ОТК - one, two or three
-## impressions by the card's name for the ordinary, the rare and the special one,
-## white or grey, of no signal's colour (the author: «можно значком»; the lead's
-## [РЕШЕНИЕ]). The overclock: the glitch's static in a white contour (task 57; was
-## violet, the author's «да» of task 50), on the chamber's edge on the
+## Rules §8яу.6 (task 50) and task 67, the interface's marks. The level (task 67, in
+## place of the rarity's OTK stamps of §8яу.29, gone with the copies): three marks by
+## the card's name - held, brought, still to grow, locked over this run's ceiling -
+## of no signal's colour. The overclock: the glitch's static in a white contour (task
+## 57; was violet, the author's «да» of task 50), on the chamber's edge on the
 ## widget and on the choice's card - and a shape of its own besides the colour
 ## (art bible §2.6).
 extends TestCase
 
-const STAMPS := preload("res://ui/rarity_stamps.gd")
+const PIPS := preload("res://ui/level_pips.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const COLOURS := "res://tests/qa/test_qa_colors.gd"
 const STATIC := preload("res://art/static_look.gd")
@@ -33,57 +32,50 @@ func _signal(color: Color) -> StringName:
 	return (load(COLOURS) as GDScript).call(&"signal_of", color)
 
 
-func _stamps(tier: int, ink: int) -> Control:
-	var stamps := STAMPS.new() as Control
-	stamps.set(&"ink", ink)
-	stamps.set(&"tier", tier)
-	return stamps
+func _pips(held: int, level: int, cap: int) -> Control:
+	var pips := PIPS.new() as Control
+	pips.set(&"held", held)
+	pips.set(&"level", level)
+	pips.set(&"cap", cap)
+	return pips
 
 
-## §8яу.29: one, two, three impressions for the ordinary, the rare, the special card;
-## a card with no rarity (§8яу.26) shows none and takes no room.
-func test_the_stamps_count_the_rarity() -> bool:
+## Task 67 (the cards' levels in place of the rarity's stamps): three marks for every
+## card - held, brought, open, locked over this run's ceiling - the same room whatever
+## the level.
+func test_three_marks_tell_the_level() -> bool:
 	var widths: Array[float] = []
-	for row: Array in [[STAMPS.ORDINARY, 1], [STAMPS.RARE, 2], [STAMPS.SPECIAL, 3]]:
-		var stamps := _stamps(int(row[0]), STAMPS.INK_LIGHT)
-		add_node(stamps)
-		check_eq(int(stamps.call(&"count")), int(row[1]), "tier %d: its impressions" % int(row[0]))
-		check_eq((stamps.call(&"centres") as PackedVector2Array).size(), int(row[1]), "tier %d: each impression drawn" % int(row[0]))
-		widths.append(stamps.get_combined_minimum_size().x)
-	check(widths[0] < widths[1] and widths[1] < widths[2], "each impression more takes more room: %s" % [widths])
-	var none := _stamps(STAMPS.NONE, STAMPS.INK_LIGHT)
-	add_node(none)
-	check_eq(int(none.call(&"count")), 0, "no rarity: no impression")
-	check_eq(none.get_combined_minimum_size(), Vector2.ZERO, "no rarity: no room taken")
+	for row: Array in [[0, 1, 3, "●○○"], [1, 2, 3, "●●○"], [2, 3, 3, "●●●"], [0, 1, 1, "●◌◌"], [1, 2, 2, "●●◌"]]:
+		var pips := add_node(_pips(int(row[0]), int(row[1]), int(row[2]))) as Control
+		var marks: Array[int] = pips.call(&"marks")
+		check_eq(marks.size(), 3, "%s: three marks" % row[3])
+		check_eq(PIPS.glyphs(marks), String(row[3]), "held %d, at %d, ceiling %d" % [row[0], row[1], row[2]])
+		widths.append(pips.get_combined_minimum_size().x)
+	check(widths.min() == widths.max(), "the same room whatever the level: %s" % [widths])
+	var rise := PIPS.marks_of(1, 2, 3)
+	check_eq(rise, [PIPS.Mark.HELD, PIPS.Mark.GAIN, PIPS.Mark.OPEN] as Array[int], "a rise: the held one, the one it brings, one to grow")
 	return true
 
 
-## §8яу.29: white or grey - no static (the glitch's, the overclock's), no violet, gold (the
-## three's), red (the enemies') or teal (the hero's); white reads on the card's dark,
-## grey on the poster's cream band.
-func test_the_stamps_are_white_or_grey() -> bool:
-	for ink: int in [STAMPS.INK_LIGHT, STAMPS.INK_DARK]:
-		var stamps := _stamps(STAMPS.SPECIAL, ink)
-		add_node(stamps)
-		var color: Color = stamps.call(&"ink_color")
-		check_eq(_signal(color), &"", "ink %d wears no signal: %s" % [ink, color])
-		check(color.s < 0.12, "ink %d is white or grey, no hue: %s" % [ink, color])
-	var light: Color = add_node(_stamps(STAMPS.RARE, STAMPS.INK_LIGHT)).call(&"ink_color")
-	var dark: Color = add_node(_stamps(STAMPS.RARE, STAMPS.INK_DARK)).call(&"ink_color")
-	var cream := Color(0.98, 0.93, 0.84)
-	check(Palette.luminance(light) - Palette.luminance(UiStyle.COLOR_PANEL) > 0.6, "white reads on the card's dark: %.2f" % Palette.luminance(light))
-	check(Palette.luminance(cream) - Palette.luminance(dark) > 0.5, "grey reads on the poster's cream: %.2f" % Palette.luminance(dark))
+## Task 67, art-bible §2: the marks wear no signal - no static, no violet, no red, no
+## teal, no gold (the three's): held steel, brought in our UI's ochre (UI_HEAD), the
+## rest grey; the held ones read on the card's dark.
+func test_the_marks_wear_no_signal() -> bool:
+	for color: Color in [PIPS.STEEL, PIPS.GAIN_INK, PIPS.OPEN_INK, PIPS.LOCKED_INK]:
+		check_eq(_signal(color), &"", "no signal: %s" % color)
+	check_eq(PIPS.GAIN_INK, Palette.UI_HEAD, "the brought level in the UI's ochre, not the three's gold")
+	check(PIPS.STEEL.s < 0.12 and PIPS.OPEN_INK.s < 0.25 and PIPS.LOCKED_INK.s < 0.25, "the others white or grey")
+	check(Palette.luminance(PIPS.STEEL) - Palette.luminance(UiStyle.COLOR_PANEL) > 0.6, "held reads on the card's dark: %.2f" % Palette.luminance(PIPS.STEEL))
 	return true
 
 
-## §8яу.29 at 1600 x 900: three impressions fit by the name on a card of the choice -
-## on a poster's band (half its width at most, its height) and by a frame card's name.
-func test_three_stamps_fit_by_the_name_on_a_card() -> bool:
-	var stamps := _stamps(STAMPS.SPECIAL, STAMPS.INK_DARK)
-	add_node(stamps)
-	var room := stamps.get_combined_minimum_size()
+## Task 67 at 1600 x 900: the three marks fit by a card's name - under a poster (half
+## its width at most) and by a frame card's name.
+func test_three_marks_fit_by_the_name_on_a_card() -> bool:
+	var pips := add_node(_pips(1, 2, 2)) as Control
+	var room := pips.get_combined_minimum_size()
 	check(room.x <= CardChoiceScreen.POSTER_SIZE.x * 0.5, "three fit in half the poster's width: %.0f px of %.0f" % [room.x, CardChoiceScreen.POSTER_SIZE.x])
-	check(room.y <= CardChoiceScreen.POSTER_SIZE.y * CardChoiceScreen.POSTER_BAND, "and in the poster's band's height: %.0f px" % room.y)
+	check(room.y <= CardChoiceScreen.POSTER_SIZE.y * CardChoiceScreen.POSTER_BAND, "and a line's height: %.0f px" % room.y)
 	check(room.x <= CardChoiceScreen.NAME_WIDTH, "and in a frame card's name's width: %.0f px of %.0f" % [room.x, CardChoiceScreen.NAME_WIDTH])
 	return true
 

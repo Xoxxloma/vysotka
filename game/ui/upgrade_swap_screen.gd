@@ -9,8 +9,13 @@
 ##
 ## Task 50 (§8яу.28, «Модернизация»): the same list for one taken card to raise a
 ## rarity step - open_refine(ids): the card's name and line over the rows, no way
-## out but a pick (the card is spent on it), refined() for the pick. Each row (both
-## lists) wears its card's OTK stamps (§8яу.29) by its name.
+## out but a pick (the card is spent on it), refined() for the pick.
+## Task 67 (the cards' levels; «Перемена» an action of the rest, the moonshiner's
+## exchange): each row wears its card's level by its name - the marks ●●○ and «ур. N»
+## (CardLevel; the copies' «×N» and the rarity's stamps gone); the card given away
+## comes back as a choice of three a level lower (the core's; the choice's cards say
+## «новая, сразу ур. N»). The frame and the heading in our UI's ochre (Palette.UI_HEAD;
+## the allies' gold is the three's alone).
 ##
 ## It knows no director: the owner opens it with open() / open_refine() and hears
 ## chosen(), refined() or closed().
@@ -27,7 +32,6 @@ signal refined(id: StringName)
 const GROUP := &"upgrade_swap"
 const TITLE := &"SWAP_TITLE"
 const SUBTITLE := &"SWAP_SUBTITLE"
-const COUNT_TEXT := "×%d"
 const KEYS := &"SWAP_KEYS"
 const KEYS_PAD := &"SWAP_KEYS_PAD"
 ## «Модернизация»: no exchange, no way out - the menu's «выбор · выбрать».
@@ -37,9 +41,11 @@ const WIDTH := 1100.0
 const ROW_HEIGHT := 48.0
 ## «Модернизация»'s card: its name and line head the list.
 const REFINE := &"refine"
-const STAMPS := preload("res://ui/rarity_stamps.gd")
-## The stamps by a row's name, against the component's size.
-const ROW_STAMPS := 0.7
+const PIPS := preload("res://ui/level_pips.gd")
+const LEVEL := preload("res://ui/card_level.gd")
+## The level's column by a row's name: the marks and «ур. N», the same width in every row.
+const LEVEL_WIDTH := 130.0
+const INK := Palette.UI_HEAD
 
 var _ids: Array[StringName] = []
 var _rows: Array[Button] = []
@@ -92,7 +98,7 @@ func _input(event: InputEvent) -> void:
 
 
 ## Shows the upgrades taken: each {"id", "title", "line", "count"} (Upgrades.card
-## and how many times the run took it).
+## and, the old runs', how many times the run took it - read as its level).
 func open(cards: Array[Dictionary]) -> void:
 	_refine = false
 	_title.text = Strings.of(TITLE)
@@ -200,26 +206,34 @@ func _row(id: StringName, card: Dictionary) -> Button:
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.size_flags_vertical = Control.SIZE_FILL
 	line.add_child(title)
-	# §8яу.29: its stamps (none for a card without rarity).
-	var stamps := STAMPS.new() as Control
-	stamps.name = "Stamps"
-	stamps.set(&"stamp_scale", ROW_STAMPS)
-	stamps.set(&"tier", int(card.get("rarity", STAMPS.NONE)))
-	stamps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# One column for every row: as wide as three stamps, whatever its own.
-	stamps.custom_minimum_size.x = STAMPS.STAMP.x * ROW_STAMPS * (1.0 + STAMPS.STEP * 2.0) + STAMPS.STAMP.y * ROW_STAMPS * 0.25
-	line.add_child(stamps)
+	# Task 67: its level (none for a card without: a teacher's perk).
+	var level := HBoxContainer.new()
+	level.name = "Level"
+	level.custom_minimum_size.x = LEVEL_WIDTH
+	level.add_theme_constant_override(&"separation", 8)
+	level.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_child(level)
+	var level_info := LEVEL.info(card, int(card.get("count", 1)))
+	if not level_info.is_empty():
+		var pips := PIPS.new() as Control
+		pips.name = "Pips"
+		pips.set(&"top", int(level_info["top"]))
+		pips.set(&"held", int(level_info["from"]))
+		pips.set(&"level", int(level_info["level"]))
+		pips.set(&"cap", int(level_info["cap"]))
+		pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		level.add_child(pips)
+		var word := UiStyle.label(LEVEL.caption(level_info), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+		word.name = "Word"
+		word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		word.size_flags_vertical = Control.SIZE_FILL
+		level.add_child(word)
 	var effect := UiStyle.label(str(card.get("line", "")), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	effect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	effect.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	effect.size_flags_vertical = Control.SIZE_FILL
 	effect.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	line.add_child(effect)
-	var count := int(card.get("count", 1))
-	var times := UiStyle.label(COUNT_TEXT % count if count > 1 else "", UiStyle.FONT_BODY, Palette.ALLY)
-	times.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	times.size_flags_vertical = Control.SIZE_FILL
-	line.add_child(times)
 	return button
 
 
@@ -236,7 +250,7 @@ func _build_ui() -> void:
 	add_child(centre)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
-	panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(Palette.ALLY, 0.55)))
+	panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(INK, 0.55)))
 	panel.custom_minimum_size.x = WIDTH
 	centre.add_child(panel)
 	var margin := UiStyle.margin(24)
@@ -245,7 +259,7 @@ func _build_ui() -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override(&"separation", 12)
 	margin.add_child(column)
-	_title = UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.ALLY)
+	_title = UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, INK)
 	_title.name = "Title"
 	column.add_child(_title)
 	_subtitle = UiStyle.label(Strings.of(SUBTITLE), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)

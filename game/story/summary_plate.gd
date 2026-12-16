@@ -14,12 +14,16 @@
 ## its numbers tiles beside it (a number large, its word under it); the results on
 ## the left, the run's cards on the right as «Прокачка» shows them (RunCards, the
 ## summary's "cards"). It stays over the house's plate (GameHud.HOUSE_LOW, §8яж.6).
+## Task 67 (the cards' levels: the ceilings open between runs): what the run opened -
+## «ОТКРЫТО: ур. 2 у всех карт и модулей» - a strip under the head (UnlockNote, the
+## summary's "unlocked" or its stages); none opened, no strip.
 class_name SummaryPlate
 extends CanvasLayer
 
 signal closed
 
 const RunCards := preload("res://ui/run_cards.gd")
+const UNLOCK := preload("res://ui/unlock_note.gd")
 const SHOW_SEC := 6.0
 const LOCK_SEC := 1.0
 const LAYER := 40
@@ -51,6 +55,8 @@ var tiles: HBoxContainer
 var stats: RunStatsView
 ## Task 48.5: the run's cards.
 var cards: RunCards
+## Task 67: what the run opened (hidden with none).
+var unlock: PanelContainer
 var close_hint: Label
 var _line: String = ""
 var _open: bool = false
@@ -81,6 +87,8 @@ func _ready() -> void:
 	panel.add_child(column)
 	column.add_child(_head_row())
 	column.add_child(_rule())
+	unlock = UNLOCK.new()
+	column.add_child(unlock)
 	var body := HBoxContainer.new()
 	body.name = "Body"
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -169,6 +177,7 @@ func show_summary(summary: Dictionary) -> void:
 	var parts := split_line(_line)
 	label.text = String(parts[0])
 	_fill_tiles(parts[1])
+	unlock.call(&"show_for", summary)
 	# §8яж: the results under it, short; with them it waits for the player.
 	cards.show_cards(summary.get("cards", {}), summary.get("trophies", []))
 	stats.value_width = VALUE_WIDTH_CARDS if cards.visible else RunStatsView.VALUE_WIDTH
@@ -208,6 +217,11 @@ func _fill_tiles(pairs: Array) -> void:
 
 func is_open() -> bool:
 	return _open
+
+
+## Task 67: what the run opened as the strip says it ("" none).
+func unlock_text() -> String:
+	return String(unlock.call(&"text")) if unlock != null else ""
 
 
 ## The summary's line (§8н.8), as before the results.

@@ -3,15 +3,15 @@
 ## augmentation: its card rimmed with static (task 57; was violet) with the overclock's toothed ring round its
 ## frame and «перепрошит: +10 психоза за выстрел» under it (task 64.5, §8яу.4а: a
 ## passive one is never overclocked - its card shows none of it); its chamber's edge
-## of static on the drum widget, over the hero when it is next, on the pause's «Прокачка». An upgrade's rarity: under its name the
-## OTK stamps (one, two, three) and the word («отлаженная», «эталонная»; the
-## ordinary one none); none on a teacher's perk (§8яу.26) or an augmentation. Every
-## card keeps within itself at 1600 x 900, the longest style's name on it.
+## of static on the drum widget, over the hero when it is next, on the pause's «Прокачка».
+## Task 67 (the cards' levels in place of the rarity's OTK stamps): under a card's name
+## its level - three marks and «новая» / «ур. 1 → 2», «ур. 3 откроется позже» at this
+## run's ceiling; none on a teacher's perk. Every card keeps within itself at 1600 x
+## 900, the longest style's name and the fullest level's words on it.
 extends TestCase
 
 const SCREEN := Vector2i(1600, 900)
-const STAMPS := preload("res://ui/rarity_stamps.gd")
-const RARITY := preload("res://run/rarity.gd")
+const PIPS := preload("res://ui/level_pips.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const BUILD := preload("res://ui/pause_build_screen.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -21,8 +21,10 @@ const SOURCE := &"test_ui_wired50"
 ## for the test so it does not wait on the table.
 const WORDS := {
 	&"OVERCLOCK_TAG_SHOT": "перепрошит: +10 психоза за выстрел",
-	&"RARITY_1": "отлаженная",
-	&"RARITY_2": "эталонная",
+	&"LEVEL_NEW": "новая",
+	&"LEVEL_UP": "ур. %d → %d",
+	&"LEVEL_LOCKED": "ур. %d откроется позже",
+	&"LEVEL_SHORT": "ур. %d",
 }
 ## The longest style's path a card may carry (the lead: «Любитель хрома», 14 signs).
 const LONGEST_STYLE := "Любитель хрома 2/3"
@@ -92,9 +94,17 @@ func _drum(rows: Array) -> DrumController:
 	return _controller
 
 
-func _upgrade(id: StringName, rarity: int) -> Dictionary:
+## Upgrade `id`'s card in a choice at `level`, held at `from`, under ceiling `cap` (task
+## 67's keys, CardLevel); its rise's line «было → станет» on its first number (the critic's
+## table: a level grows a number or two of a card, levels.html §1).
+func _upgrade(id: StringName, level: int, from: int = 0, cap: int = 3) -> Dictionary:
 	var card := Upgrades.card(id)
-	card["rarity"] = rarity
+	card.erase("rarity")
+	card["level"] = level
+	card["level_from"] = from
+	card["level_cap"] = cap
+	if from > 0:
+		card["line_from"] = RegEx.create_from_string("\\d+").sub(String(card["line"]), "88")
 	return card
 
 
@@ -132,33 +142,34 @@ func test_an_overclocked_card_is_static_and_says_its_price() -> bool:
 	return true
 
 
-## §8яу.29 (task 50 «Имена»): under an upgrade's name its stamps and its word - the
-## ordinary one a stamp and no word; none on a teacher's perk or an augmentation.
-func test_the_rarity_under_an_upgrade_s_name() -> bool:
-	for row: Array in [[0, 1, ""], [1, 2, WORDS[&"RARITY_1"]], [2, 3, WORDS[&"RARITY_2"]]]:
-		var card := add_node(CardChoiceScreen.card_view(_upgrade(&"karepin", int(row[0])), 0)) as Button
+## Task 67: under a card's name its level - right under the poster, its marks and
+## «новая» / «ур. 1 → 2»; «ур. 3 откроется позже» at the ceiling; a rise's numbers
+## «было → станет»; none on a teacher's perk.
+func test_the_level_under_a_card_s_name() -> bool:
+	for row: Array in [[1, 0, 3, "●○○", "новая", ""], [2, 1, 3, "●●○", "ур. 1 → 2", ""], [2, 1, 2, "●●◌", "ур. 1 → 2", "ур. 3 откроется позже"], [1, 0, 1, "●◌◌", "новая", "ур. 2 откроется позже"]]:
+		var card := add_node(CardChoiceScreen.card_view(_upgrade(&"karepin", int(row[0]), int(row[1]), int(row[2])), 0)) as Button
 		var column := card.get_child(0) as VBoxContainer
-		var rarity := column.get_node_or_null(^"Rarity") as Control
-		check(rarity != null, "tier %d: the rarity's row" % row[0])
-		if rarity == null:
+		var level := column.get_node_or_null(^"Level") as Control
+		check(level != null, "%s: the level's block" % row[3])
+		if level == null:
 			continue
-		var holder := column.get_child(rarity.get_index() - 1)
-		check(holder.find_child("Poster", true, false) != null, "tier %d: right under the poster (its name in its band)" % row[0])
-		check_eq(int(rarity.get_node(^"Stamps").call(&"count")), int(row[1]), "tier %d: its stamps" % row[0])
-		var word := rarity.get_node(^"Word") as Label
-		check_eq(word.text if word.visible else "", row[2], "tier %d: its word" % row[0])
-	# A common card (Upgrades.card: rarity 0; -1 is one with none, §8яу.26 - below).
-	var given_none := Upgrades.card(&"karepin")
-	var plain := add_node(CardChoiceScreen.card_view(given_none, 0)) as Button
-	var stamps := plain.find_child("Stamps", true, false)
-	check(stamps != null and int(stamps.call(&"count")) == 1, "a common card: the ordinary one's stamp")
-	var without := add_node(CardChoiceScreen.card_view(Upgrades.card(&"synapse"), 0)) as Button
-	check(without.find_child("Rarity", true, false) == null, "«Синапс», a card with no rarity (§8яу.26): no row")
+		var holder := column.get_child(level.get_index() - 1)
+		check(holder.find_child("Poster", true, false) != null, "%s: right under the poster (its name in its band)" % row[3])
+		check_eq(PIPS.glyphs(level.find_child("Pips", true, false).call(&"marks")), String(row[3]), "its marks")
+		check_eq((level.find_child("Word", true, false) as Label).text, String(row[4]), "its words")
+		var locked := level.find_child("Locked", true, false) as Label
+		check_eq(locked.text if locked.visible else "", String(row[5]), "%s: the ceiling's line" % row[3])
+	var rise := add_node(CardChoiceScreen.card_view(_upgrade(&"karepin", 2, 1), 0)) as Button
+	var line := (rise.find_child("Line", true, false) as Label).text
+	check(line.contains("88") and line.contains("→"), "a rise's line: «было → станет»: %s" % line)
 	var perk := add_node(CardChoiceScreen.card_view(Upgrades.card(TeacherTasks.PERKS.keys()[0]), 0)) as Button
-	check(perk.find_child("Rarity", true, false) == null, "a teacher's perk: no rarity (§8яу.26)")
-	var none := _upgrade(&"synapse", STAMPS.NONE)
-	check(add_node(CardChoiceScreen.card_view(none, 0)).find_child("Rarity", true, false) == null, "NONE: no row")
-	check(add_node(CardChoiceScreen.card_view(_augment(&"chain", false), 0)).find_child("Rarity", true, false) == null, "an augmentation: no rarity")
+	check(perk.find_child("Level", true, false) == null, "a teacher's perk: no level")
+	var augment := _augment(&"chain", false)
+	augment["level"] = 2
+	augment["level_from"] = 1
+	var module := add_node(CardChoiceScreen.card_view(augment, 0)) as Button
+	var marks := module.find_child("Pips", true, false)
+	check(marks != null and PIPS.glyphs(marks.call(&"marks")) == "●●○", "an augmentation's level the same way")
 	return true
 
 
@@ -175,13 +186,17 @@ func test_every_card_keeps_its_marks_within_itself() -> bool:
 	var screen := add_node(CardChoiceScreen.new()) as CardChoiceScreen
 	var cards: Array[Dictionary] = []
 	for id in Upgrades.ALL + StyleCards.all_ids():
-		var card := _upgrade(id, STAMPS.SPECIAL if RARITY.has_rarity(id) else STAMPS.NONE)
+		var levels := not (StyleCards.is_rung(id) or StyleCards.crossings().has(id) or TeacherTasks.is_perk(id))
+		var card := _upgrade(id, 2, 1, 2) if levels else Upgrades.card(id)
 		if Styles.style_of(id) != &"":
 			card["style"] = LONGEST_STYLE
 		cards.append(card)
 	for id in ModuleDb.AUGMENT_ACTIVES + ModuleDb.passive_ids():
 		var card := _augment(id, true)
 		card["style"] = LONGEST_STYLE
+		card["level"] = 2
+		card["level_from"] = 1
+		card["level_cap"] = 2
 		cards.append(card)
 	var worst := ""
 	var worst_over := -INF
@@ -251,8 +266,8 @@ func _hero_of(_drum_of: DrumController) -> Node3D:
 	return null
 
 
-## The pause's «Прокачка»: each card its stamps (a card without rarity none,
-## §8яу.26), the one in focus its row under its name; a «перепрошитый» chamber its
+## The pause's «Прокачка»: each card its level's marks on its art, the one in focus its
+## marks and «ур. N» under its name; a «перепрошитый» chamber its
 ## edge of static; no chamber's name broken mid-word («Гиперболоид»). The styles'
 ## paths keep within the screen with the longest name.
 func test_the_build_shows_rarity_and_the_overclock() -> bool:
@@ -266,14 +281,15 @@ func test_the_build_shows_rarity_and_the_overclock() -> bool:
 	build.call(&"open")
 	await frames(2)
 	var card := build.call(&"card_button", &"karepin") as Button
-	var stamped := card.find_child("Rarity", true, false) as Control if card != null else null
-	check(stamped != null and int(stamped.find_child("Stamps", true, false).call(&"count")) == 1, "«Карепин» taken common: the ordinary one's stamp")
-	if stamped != null:
-		check(Rect2(Vector2.ZERO, stamped.get_parent_control().size).encloses(Rect2(stamped.position, stamped.size)), "its stamps on its art")
-	var synapse := build.call(&"card_button", &"synapse") as Button
-	check(synapse != null and synapse.find_child("Rarity", true, false) == null, "«Синапс» (§8яу.26): no stamps")
+	var marked := card.find_child("Level", true, false) as Control if card != null else null
+	check(marked != null and PIPS.glyphs(marked.find_child("Pips", true, false).call(&"marks")) == "●○○", "«Карепин» taken once: level 1, ●○○")
+	if marked != null:
+		check(Rect2(Vector2.ZERO, marked.get_parent_control().size).encloses(Rect2(marked.position, marked.size)), "its marks on its art")
+	check(card != null and card.find_child("Times", true, false) == null, "no «×N»: the copies are levels now")
 	var detail := build.find_child("Detail", true, false) as Control
-	check(detail.find_child("Rarity", true, false) != null, "the card in focus: its stamps under its name")
+	var under := detail.find_child("Level", true, false)
+	var word := under.find_child("Word", true, false) as Label if under != null else null
+	check(word != null and word.text == "ур. 1", "the card in focus: its marks and «ур. 1» under its name: %s" % (word.text if word != null else "none"))
 	var edges := build.find_children("Overclock", "", true, false)
 	check(edges.size() == 1, "the «перепрошитый» chamber's edge, one: %d" % edges.size())
 	for cell in build.find_children("Chamber_*", "Button", true, false):
@@ -309,7 +325,7 @@ func test_the_controls_hint_steps_aside_for_the_choice() -> bool:
 	overlay.hud.set_controls_hint_visible(true)
 	await frames(2)
 	check(overlay.hud.is_controls_hint_visible(), "control: the hint in room 1")
-	var three: Array[Dictionary] = [_upgrade(&"karepin", 0), _upgrade(&"synapse", 1), _upgrade(&"reflex", 2)]
+	var three: Array[Dictionary] = [_upgrade(&"karepin", 1), _upgrade(&"synapse", 2, 1), _upgrade(&"reflex", 3, 2)]
 	overlay.cards.open("—", three, "Перебросить (1)")
 	await frames(2)
 	check(not overlay.hud.is_controls_hint_visible(), "under the choice: no hint")
@@ -321,8 +337,8 @@ func test_the_controls_hint_steps_aside_for_the_choice() -> bool:
 
 ## §8яу.28 «Модернизация» on «Перемена»'s list: taken with the card, the director's
 ## refine_due opens it (once the choice has shut) with the cards it may raise, each
-## with its stamps; no way out but a pick; the pick raises the card a rarity step.
-func test_refine_opens_on_the_swap_list_with_stamps() -> bool:
+## with its level's marks (task 67); no way out but a pick; the pick raises the card a step.
+func test_refine_opens_on_the_swap_list_with_levels() -> bool:
 	var overlay := RunOverlay.new()
 	add_node(overlay)
 	var director := RunDirector.new()
@@ -338,8 +354,8 @@ func test_refine_opens_on_the_swap_list_with_stamps() -> bool:
 	check(swap.is_refining(), "«Модернизация»: the list open in its mode")
 	check_eq(swap.ids(), [&"karepin"] as Array[StringName], "only the cards it may raise (not «Синапс», §8яу.26)")
 	var row := swap.row(&"karepin")
-	var stamps := row.find_child("Stamps", true, false) if row != null else null
-	check(stamps != null and int(stamps.call(&"count")) == 1, "its row the common card's stamp")
+	var pips := row.find_child("Pips", true, false) if row != null else null
+	check(pips != null and PIPS.glyphs(pips.call(&"marks")) == "●○○", "its row its level's marks: level 1")
 	check(swap.find_child("Title", true, false).text == Upgrades.title_of(&"refine"), "the card's name over it")
 	var keys := String((swap.get(&"_keys") as Label).text)
 	check(keys == UiFocus.keys_for(&"MENU_KEYS", false) or keys == UiFocus.keys_for(&"MENU_KEYS", true), "its keys a pick's, no «отмена»: %s" % keys)

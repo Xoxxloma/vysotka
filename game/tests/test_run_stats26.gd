@@ -320,8 +320,10 @@ func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 	var serum := plate.cards.views()[0] as Control
 	var art := serum.find_child("Art", true, false) as TextureRect
 	check(art != null and art.texture is AtlasTexture and (art.texture as AtlasTexture).atlas == CardChoiceScreen.poster_of(&"serum"), "48.5 a card with a poster: its top, as «Прокачка»")
-	var times := serum.find_child("Times", true, false) as Label
-	check(times != null and times.text == "×2", "48.5 «×2» on one taken twice")
+	# Task 67: the copies are levels - the one taken twice its marks ●●○, no «×2».
+	var level := serum.find_child("Pips", true, false)
+	check(level != null and preload("res://ui/level_pips.gd").glyphs(level.call(&"marks")) == "●●○", "67 the one taken twice: level 2, ●●○")
+	check(serum.find_child("Times", true, false) == null, "67 no «×2»")
 	# Task 53: a style's card has its poster now («Глазомер») - its top as well; the
 	# frame is a card's with no picture (none in the catalog: an id outside it).
 	var eye := (plate.cards.views()[3] as Control).find_child("Art", true, false) as TextureRect

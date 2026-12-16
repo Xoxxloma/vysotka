@@ -2,8 +2,8 @@
 ## общем дизайне отрисовать»): the run's cards at its end - on the shelter's
 ## summary plate (SummaryPlate) and on EndScreen - as the pause's «Прокачка» draws
 ## them (pause_build_screen.gd): an upgrade's poster top (CardChoiceScreen's
-## posters), a card with none its frame with its name's first letter, «×N» on one
-## taken again, its name under it; «Улучшения» over them. Only shown: no focus, no
+## posters), a card with none its frame with its name's first letter, its level's
+## marks at its foot (task 67: the copies' «×N» became a level), its name under it; «Улучшения» over them. Only shown: no focus, no
 ## mouse. From the summary's "cards" ({id: times}, RunDirector.summary(), in the
 ## order taken); the first `most` shown, «и ещё N» for the rest beside «Улучшения»;
 ## hidden with none.
@@ -29,6 +29,10 @@ const NAMES_SEP := " · "
 
 const HEAD_KEY := &"BUILD_UPGRADES"
 const TIMES := "×%d"
+## Task 67: the level's marks on a card's art (their radius).
+const PIPS := preload("res://ui/level_pips.gd")
+const LEVEL := preload("res://ui/card_level.gd")
+const LEVEL_PIP := 3.5
 ## A card: its art's box (a poster's top: 2:3 less its band), a frame's side, its
 ## name's lines.
 const ART_SIZE := Vector2(72.0, 90.0)
@@ -238,7 +242,7 @@ func get_text() -> String:
 
 
 ## A card as «Прокачка» draws it, small: its art (a poster's top, or a frame with
-## its name's first letter), «×N», its name under it.
+## its name's first letter), its level's marks, its name under it.
 static func card_view(id: StringName, times: int) -> Control:
 	var card := Upgrades.card(id)
 	var title := String(card["title"])
@@ -267,18 +271,10 @@ static func card_view(id: StringName, times: int) -> Control:
 		art_box.add_child(art)
 	else:
 		art_box.add_child(_frame(card["kind"], title.left(1).to_upper()))
-	if times > 1:
-		var chip := UiStyle.chip(TIMES % times, PauseOverlay.INK_HEAD, UiStyle.FONT_SMALL - 2)
-		chip.name = "Times"
-		chip.add_theme_color_override(&"font_color", PauseOverlay.PAPER)
-		# On a poster's light: its plate dark, solid.
-		var plate := UiStyle.chip_box(PauseOverlay.INK_HEAD)
-		plate.bg_color = Color(UiStyle.COLOR_PANEL, 0.92)
-		plate.content_margin_left = 6.0
-		plate.content_margin_right = 6.0
-		chip.add_theme_stylebox_override(&"normal", plate)
-		chip.position = Vector2(ART_SIZE.x - 40.0, 3.0)
-		art_box.add_child(chip)
+	# Task 67: its level's marks at its art's foot (the copies' «×N» became a level).
+	var level_info := LEVEL.info(card, times)
+	if not level_info.is_empty():
+		art_box.add_child(_level_plate(level_info))
 	var name_label := PauseOverlay.ink_label(title, NAME_FONT, PauseOverlay.PAPER)
 	name_label.name = "Name"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -288,6 +284,30 @@ static func card_view(id: StringName, times: int) -> Control:
 	fit_name(name_label)
 	column.add_child(name_label)
 	return column
+
+
+## Task 67: a dark plate at the art's foot with `level_info`'s marks (LevelPips), held
+## in the paper's cream.
+static func _level_plate(level_info: Dictionary) -> PanelContainer:
+	var plate := PanelContainer.new()
+	plate.name = "Level"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := UiStyle.chip_box(PauseOverlay.PAPER_DIM)
+	box.bg_color = Color(UiStyle.COLOR_PANEL, 0.88)
+	box.set_content_margin_all(2.0)
+	plate.add_theme_stylebox_override(&"panel", box)
+	var pips := PIPS.new() as Control
+	pips.name = "Pips"
+	pips.set(&"radius", LEVEL_PIP)
+	pips.set(&"top", int(level_info["top"]))
+	pips.set(&"held", int(level_info["from"]))
+	pips.set(&"level", int(level_info["level"]))
+	pips.set(&"cap", int(level_info["cap"]))
+	pips.set(&"ink", PauseOverlay.PAPER)
+	plate.add_child(pips)
+	plate.size = Vector2(PIPS.width_of(int(level_info["top"]), LEVEL_PIP) + 2.0, LEVEL_PIP * 2.0 + 2.0) + Vector2.ONE * 4.0
+	plate.position = Vector2(3.0, ART_SIZE.y - plate.size.y - 3.0)
+	return plate
 
 
 ## No word of a card's name wider than its box: the letters smaller till each fits

@@ -18,11 +18,13 @@
 ## Task 50: a «перепрошитый» augmentation's card ("overclocked": true, §8яу.6) is
 ## rimmed with static, its frame wears the overclock's toothed ring and a cold white
 ## line says its price («перепрошит: +10 психоза за выстрел»; task 64.5: a passive
-## card is never overclocked, §8яу.4а); an
-## upgrade's rarity ("rarity" 0/1/2, §8яу.29; 0 while none is given, NONE -1 for a
-## card without one) is a row under its name - the OTK stamps (one, two, three) and
-## the tier's word («отлаженная», «эталонная»; the ordinary none). A teacher's
-## perk has no rarity (§8яу.26).
+## card is never overclocked, §8яу.4а).
+## Task 67 (the cards' levels; the rarity and its OTK stamps gone with the copies): a
+## card with a level (an upgrade, an augmentation; CardLevel's keys) shows a row under
+## its name - three marks ●●○ (LevelPips: held, brought in our ochre, open, locked
+## over this run's ceiling) and «новая» or «ур. 2 → 3»; under it «ур. 3 откроется
+## позже» at the ceiling. A rise's line writes the numbers that grow «было → станет»
+## (its "line_from"). A trophy, a rung, a crossing, a teacher's perk: no row.
 ##
 ## Keys: 1-N a card, X the extra answer; Space and Esc do nothing (§10.7: the
 ## dash by reflex; the choice is to be made) - but Esc (a pad's B) declines when
@@ -102,19 +104,18 @@ const NAME_FONT_MIN := 13
 const NBSP := "\u00a0"
 ## A word this short at the end of a line keeps to the word before it («лечение на 10»).
 const SHORT_LAST := 3
-## Task 50: the overclock's marks (§8яу.6) and the rarity's stamps (§8яу.29); the
-## rarity's words by tier (the scriptwriter's keys; the ordinary has none), the
-## gap between the stamps and the word.
+## Task 50: the overclock's marks (§8яу.6).
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 ## Task 55 (§8яф.6): a trophy's icon in its card's gear - inside the gear's inner
 ## ring (0.7 of the frame), a share of the frame.
 const TROPHY := preload("res://ui/trophy_slots.gd")
 const TROPHY_ICON_SHARE := 0.46
-const STAMPS := preload("res://ui/rarity_stamps.gd")
-const RARITY_KEYS: Array[StringName] = [&"", &"RARITY_1", &"RARITY_2"]
-const RARITY_GAP := 8
-## The stamps on a card against the component's own size.
-const CARD_STAMPS := 0.85
+## Task 67: the level's marks and words (CardLevel's keys of the card), the gap
+## between the marks and the words, the ceiling's line a little smaller.
+const PIPS := preload("res://ui/level_pips.gd")
+const LEVEL := preload("res://ui/card_level.gd")
+const LEVEL_GAP := 6
+const LOCKED_SHRINK := 4
 const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
 const CARD_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5]
 const EXTRA_KEY := KEY_X
@@ -351,9 +352,19 @@ static func _fit_lines(label: Label, width: float, lines: int, most: int, least:
 ## (task 44: «Нанорем»'s room cap); the keys' line over the HUD's hints. Task 62.3: in
 ## POSTER_LINES_SHORT a pixel smaller when that is enough («Амплитуда»'s «…выше уровня
 ## кобальта»); `noted` (the overclock's note under it, a line of its own) a line fewer.
-static func _fit_poster_line(line: Label, noted: bool) -> void:
+static func _fit_poster_line(line: Label, noted: bool, extra: int = 0) -> void:
 	var font := line.get_theme_font(&"font")
 	var wide := CARD_SIZE.x - 40.0
+	if extra > 0 and not noted:
+		# Task 67: the level's block over it (a rise's «было → станет» longer) - `extra` lines fewer.
+		# Its room: POSTER_LINES - `extra` lines of the smallest poster line's height.
+		var least := UiStyle.FONT_SMALL - LINE_SHRINK - extra
+		var room := font.get_height(UiStyle.FONT_SMALL - LINE_SHRINK) * (POSTER_LINES - extra) + 0.5 if font != null else INF
+		var px := UiStyle.FONT_SMALL
+		while px > least and font != null and font.get_multiline_string_size(line.text, HORIZONTAL_ALIGNMENT_CENTER, wide, px).y > room:
+			px -= 1
+		line.add_theme_font_size_override(&"font_size", px)
+		return
 	if noted:
 		_fit_lines(line, wide, POSTER_LINES_SHORT - 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - LINE_SHRINK)
 		return
@@ -458,17 +469,21 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var id := StringName(card.get("id", &""))
 	var poster := poster_of(id) if kind == CardFrame.UPGRADE else null
 	_card_art(button, column, holder, card, kind, id, poster)
-	# §8яу.29: the rarity under the name (the poster's band, the frame's inside).
-	var tier := rarity_of(card)
-	if tier != STAMPS.NONE:
-		column.add_child(rarity_row(tier, STAMPS.INK_LIGHT, CARD_STAMPS))
-	var line := UiStyle.label(typeset(str(card.get("line", ""))), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+	# Task 67: the level under the name (the poster's band, the frame's inside).
+	var level_info := LEVEL.info(card)
+	var level_lines := 0
+	if not level_info.is_empty():
+		var block := level_block(level_info)
+		column.add_child(block)
+		# The block a row (4 lines of effect under it), with its ceiling's own line 3.
+		level_lines = 2 if level_takes_a_line(block) else 1
+	var line := UiStyle.label(typeset(LEVEL.line_of(card)), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
 	line.name = "Line"
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.custom_minimum_size.x = CARD_SIZE.x - 40.0
 	if poster != null:
-		_fit_poster_line(line, bool(card.get("note_overclock", false)))
+		_fit_poster_line(line, bool(card.get("note_overclock", false)), level_lines)
 	else:
 		_fit_lines(line, CARD_SIZE.x - 40.0, FRAME_LINES, UiStyle.FONT_BODY, UiStyle.FONT_SMALL - LINE_SHRINK)
 	column.add_child(line)
@@ -520,42 +535,52 @@ static func _overclocked(button: Button, column: VBoxContainer) -> void:
 	column.add_child(tag)
 
 
-## §8яу.29: the tier `card` shows - its "rarity" (0 while none is given); NONE for
-## an augmentation, a trophy and a teacher's perk (§8яу.26).
-static func rarity_of(card: Dictionary) -> int:
-	if card.get("kind", CardFrame.UPGRADE) != CardFrame.UPGRADE or card.get("teacher", false):
-		return STAMPS.NONE
-	return clampi(int(card.get("rarity", STAMPS.ORDINARY)), STAMPS.NONE, STAMPS.SPECIAL)
-
-
-## The word of `tier` («отлаженная», «эталонная»); "" for the ordinary one and
-## while the table has no words.
-static func rarity_word(tier: int) -> String:
-	if tier <= STAMPS.ORDINARY or tier >= RARITY_KEYS.size():
-		return ""
-	var text := Strings.of(RARITY_KEYS[tier])
-	return "" if text == String(RARITY_KEYS[tier]) else text
-
-
-## The rarity's row: the stamps of `tier` in `ink`, the tier's word after them.
-static func rarity_row(tier: int, ink: int = STAMPS.INK_LIGHT, stamp_scale: float = 1.0, font_size: int = UiStyle.FONT_SMALL) -> HBoxContainer:
+## Task 67: the level's block of `level_info` (CardLevel.info) - the marks and the
+## words in a row, the ceiling's words a little smaller at the row's end, or on a line
+## of their own under it when the row has no room for them (`width`); `ink` the held
+## marks' and `word_color` the words' (the pause's paper gives its own).
+static func level_block(level_info: Dictionary, ink: Color = PIPS.STEEL, word_color: Color = UiStyle.COLOR_TEXT_DIM, font_size: int = UiStyle.FONT_SMALL, width: float = CARD_SIZE.x - CARD_MARGIN * 2.0) -> VBoxContainer:
+	var block := VBoxContainer.new()
+	block.name = "Level"
+	block.add_theme_constant_override(&"separation", 0)
+	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
-	row.name = "Rarity"
+	row.name = "Row"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override(&"separation", RARITY_GAP)
+	row.add_theme_constant_override(&"separation", LEVEL_GAP)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var stamps := STAMPS.new() as Control
-	stamps.name = "Stamps"
-	stamps.set(&"ink", ink)
-	stamps.set(&"stamp_scale", stamp_scale)
-	stamps.set(&"tier", tier)
-	row.add_child(stamps)
-	var word := UiStyle.label(rarity_word(tier), font_size, UiStyle.COLOR_TEXT_DIM)
+	block.add_child(row)
+	var pips := PIPS.new() as Control
+	pips.name = "Pips"
+	pips.set(&"top", int(level_info["top"]))
+	pips.set(&"held", int(level_info["from"]))
+	pips.set(&"level", int(level_info["level"]))
+	pips.set(&"cap", int(level_info["cap"]))
+	pips.set(&"ink", ink)
+	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(pips)
+	var word := UiStyle.label(LEVEL.caption(level_info), font_size, word_color)
 	word.name = "Word"
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	word.visible = not word.text.is_empty()
 	row.add_child(word)
-	return row
+	var locked := UiStyle.label(LEVEL.locked_caption(level_info), font_size - LOCKED_SHRINK, word_color)
+	locked.name = "Locked"
+	locked.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	locked.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	locked.visible = not locked.text.is_empty()
+	var font := word.get_theme_font(&"font")
+	var whole := PIPS.width_of(int(level_info["top"]), PIPS.RADIUS) + 2.0 + LEVEL_GAP * 2.0
+	if font != null:
+		whole += font.get_string_size(word.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + font.get_string_size(locked.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - LOCKED_SHRINK).x
+	(row if whole <= width else block).add_child(locked)
+	return block
+
+
+## Task 67: true when `block`'s ceiling words stand on a line of their own (a line
+## more under the name).
+static func level_takes_a_line(block: Control) -> bool:
+	var locked := block.find_child("Locked", true, false) as Label
+	return locked != null and locked.visible and locked.get_parent() == block
 
 
 ## card_view's picture: an upgrade's poster (its name and slogan on it), or the
@@ -635,8 +660,8 @@ func _with_style(button: Button, card: Dictionary) -> Button:
 	style.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(style)
 	# Under the emblem (the key, its holder; a frame's title under them when it
-	# has an icon; §8яу.29 the rarity's row under the name first).
-	var above := column.get_node_or_null(^"Rarity")
+	# has an icon; task 67 the level's block under the name first).
+	var above := column.get_node_or_null(^"Level")
 	if above == null:
 		above = column.get_node_or_null(^"Title")
 	column.move_child(style, above.get_index() + 1 if above != null else 2)

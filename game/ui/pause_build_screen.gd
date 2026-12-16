@@ -10,9 +10,12 @@
 ## - The drum: its chambers in order, each its module's icon as on the HUD's dial
 ##   (ChamberIcon: an active one the hero's teal); a «перепрошитый» one the
 ##   overclock's toothed edge of static (§8яу.6), its large view the card's.
-## - Task 50 (§8яу.29): each upgrade's rarity - the OTK stamps on its small card,
-##   the stamps and the word under its name in the large view (Upgrades.card's
-##   "rarity": the taken one's best; none for a card without, §8яу.26).
+## - Task 67 (the cards' levels, in place of the copies' «×N» and the rarity's
+##   stamps): each card's level - its marks ●●○ on a dark plate at its small card's
+##   foot (LevelPips; a level over this run's ceiling a barred square), the marks and
+##   «ур. N» under its name in the large view (CardLevel: Upgrades.card's "level", the
+##   old cards' copies and rarity till the core lands); a chamber's module its own
+##   marks under its icon (CardLevel.chamber_level).
 ## - Task 55 (§8яф.2, 6): the bosses' trophies beside the drum, a group of their
 ##   own - the four slots (TrophySlots: its trophy's icon, an empty socket, a closed
 ##   plate), never among the chambers; a held one's large view its card's gear.
@@ -60,10 +63,12 @@ const SLOT_WIDTH := 84.0
 const SLOT_FONT_MIN := 11
 const SLOTS_GAP := 16
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
-const STAMPS := preload("res://ui/rarity_stamps.gd")
-## A small card's stamps: their size against the choice's, their plate's inset.
-const SMALL_STAMPS := 0.6
-const STAMPS_INSET := 4.0
+## Task 67: the level's marks; a small card's (their radius, their plate's inset), a
+## chamber's under its icon.
+const PIPS := preload("res://ui/level_pips.gd")
+const LEVEL := preload("res://ui/card_level.gd")
+const SMALL_PIP := 4.5
+const PIPS_INSET := 4.0
 ## Task 58: the ladder's table (its words the ladder's: drum/psychosis_ladder.gd).
 const LADDER := preload("res://drum/psychosis_ladder.gd")
 const STEP_COLUMNS := 2
@@ -163,6 +168,9 @@ func refresh(director: Node, drum: DrumController) -> void:
 			var id := drum.drum.module_at(chamber)
 			var card := _module_card(id, kind)
 			card["overclocked"] = drum.drum.is_overclocked_chamber(chamber)
+			var level := LEVEL.chamber_level(drum.drum, chamber)
+			if level > 0:
+				card["level"] = level
 			_items.append({"what": &"chamber", "id": id, "kind": kind, "card": card, "poster": null})
 			var def := ModuleDb.get_def(id)
 			if drum.rewards() and def != null:
@@ -401,18 +409,7 @@ func _small_card(item: Dictionary) -> Button:
 	else:
 		var title := String(item["card"]["title"])
 		art_box.add_child(_frame(item["card"]["kind"], FRAME_SIZE, ART_SIZE, title.left(1).to_upper()))
-	var times := int(item["times"])
-	if times > 1:
-		var chip := UiStyle.chip(TIMES % times, PauseOverlay.INK_HEAD)
-		chip.name = "Times"
-		chip.add_theme_color_override(&"font_color", PauseOverlay.PAPER)
-		# On a poster's light: its plate dark, solid.
-		var plate := UiStyle.chip_box(PauseOverlay.INK_HEAD)
-		plate.bg_color = Color(UiStyle.COLOR_PANEL, 0.92)
-		chip.add_theme_stylebox_override(&"normal", plate)
-		chip.position = Vector2(ART_SIZE.x - 46.0, 4.0)
-		art_box.add_child(chip)
-	_small_stamps(art_box, CardChoiceScreen.rarity_of(item["card"]))
+	_small_level(art_box, LEVEL.info(item["card"], int(item["times"])))
 	var name_label := PauseOverlay.ink_label(String(item["card"]["title"]), UiStyle.FONT_SMALL - 2, PauseOverlay.PAPER)
 	name_label.name = "Name"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -424,26 +421,37 @@ func _small_card(item: Dictionary) -> Button:
 	return button
 
 
-## §8яу.29: the stamps of `tier` on a small card's art, at its foot on a dark
-## plate (the poster's light under them); none for NONE.
-func _small_stamps(art_box: Control, tier: int) -> void:
-	if tier == STAMPS.NONE:
+## Task 67: the level's marks of `level_info` on a small card's art, at its foot on a
+## dark plate (the poster's light under them); none for a card with no level.
+func _small_level(art_box: Control, level_info: Dictionary) -> void:
+	if level_info.is_empty():
 		return
 	var plate := PanelContainer.new()
-	plate.name = "Rarity"
+	plate.name = "Level"
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var box := UiStyle.chip_box(PauseOverlay.PAPER_DIM)
 	box.bg_color = Color(UiStyle.COLOR_PANEL, 0.88)
-	box.set_content_margin_all(1.0)
+	box.set_content_margin_all(3.0)
 	plate.add_theme_stylebox_override(&"panel", box)
-	var stamps := STAMPS.new() as Control
-	stamps.name = "Stamps"
-	stamps.set(&"stamp_scale", SMALL_STAMPS)
-	stamps.set(&"tier", tier)
-	plate.add_child(stamps)
+	plate.add_child(_pips(level_info, SMALL_PIP))
 	art_box.add_child(plate)
-	plate.reset_size()
-	plate.position = Vector2(STAMPS_INSET, ART_SIZE.y - plate.get_combined_minimum_size().y - STAMPS_INSET)
+	# Its size by the marks' own (a container's minimum settles a frame later).
+	var inner := Vector2(PIPS.width_of(int(level_info["top"]), SMALL_PIP) + 2.0, SMALL_PIP * 2.0 + 2.0)
+	plate.size = inner + Vector2.ONE * 6.0
+	plate.position = Vector2(PIPS_INSET, ART_SIZE.y - plate.size.y - PIPS_INSET)
+
+
+## The marks of `level_info`, `radius` each, the held ones in the paper's cream.
+static func _pips(level_info: Dictionary, radius: float) -> Control:
+	var pips := PIPS.new() as Control
+	pips.name = "Pips"
+	pips.set(&"radius", radius)
+	pips.set(&"top", int(level_info["top"]))
+	pips.set(&"held", int(level_info["from"]))
+	pips.set(&"level", int(level_info["level"]))
+	pips.set(&"cap", int(level_info["cap"]))
+	pips.set(&"ink", PauseOverlay.PAPER)
+	return pips
 
 
 ## A chamber of the drum: its icon as the dial draws it, its module's name.
@@ -469,6 +477,13 @@ func _chamber_cell(item: Dictionary) -> Button:
 		edge.name = "Overclock"
 		edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		icon.add_child(edge)
+	# Task 67: its module's level - the marks at the icon's foot, on the chamber's own dark.
+	var level_info := LEVEL.info(item["card"])
+	if not level_info.is_empty():
+		var pips := _pips(level_info, SMALL_PIP)
+		icon.add_child(pips)
+		pips.size = pips.get_combined_minimum_size()
+		pips.position = Vector2((CHAMBER_ICON - pips.size.x) * 0.5, CHAMBER_ICON - pips.size.y * 0.5)
 	var def := ModuleDb.get_def(item["id"])
 	var words := PauseOverlay.ink_label(def.title if def != null else "", UiStyle.FONT_SMALL - 3, PauseOverlay.PAPER)
 	words.name = "Name"
@@ -611,7 +626,7 @@ func _show_detail(index: int) -> void:
 	var poster: Texture2D = item["poster"]
 	if poster != null:
 		holder.add_child(CardChoiceScreen._poster(poster, CardChoiceScreen.TITLE_FORMAT % card["title"], CardChoiceScreen.slogan_of(item["id"])))
-		_detail_rarity(card)
+		_detail_level(item)
 	else:
 		var box := Control.new()
 		box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
@@ -631,7 +646,7 @@ func _show_detail(index: int) -> void:
 			inside.size = Vector2(CardChoiceScreen.NAME_WIDTH, DETAIL_FRAME * 0.6)
 			inside.position = (frame.size - inside.size) * 0.5
 			frame.add_child(inside)
-			_detail_rarity(card)
+			_detail_level(item)
 		else:
 			# A chamber: its icon in the frame; a module's name under it in «», an
 			# empty one's words plain.
@@ -647,6 +662,7 @@ func _show_detail(index: int) -> void:
 				frame.add_child(icon)
 			var named := ModuleDb.get_def(item["id"]) != null
 			_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if named else String(card["title"]), UiStyle.FONT_HEADING - 4, PauseOverlay.INK_HEAD))
+			_detail_level(item)
 	var line := _words(CardChoiceScreen.typeset(str(card.get("line", ""))), UiStyle.FONT_SMALL, PauseOverlay.PAPER)
 	line.name = "Line"
 	CardChoiceScreen._fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
@@ -663,17 +679,15 @@ func _show_detail(index: int) -> void:
 		under.append(note)
 	if Styles.on() and style != &"":
 		under.append(Styles.NAMES[style])
-	if int(item.get("times", 0)) > 1:
-		under.append(TIMES % int(item["times"]))
 	if not under.is_empty():
 		_detail.add_child(_words("  ·  ".join(under), UiStyle.FONT_SMALL, Palette.ALLY if card.get("teacher", false) else PauseOverlay.PAPER_DIM))
 
 
-## §8яу.29: under an upgrade's name in the large view, its stamps and its word.
-func _detail_rarity(card: Dictionary) -> void:
-	var tier := CardChoiceScreen.rarity_of(card)
-	if tier != STAMPS.NONE:
-		_detail.add_child(CardChoiceScreen.rarity_row(tier))
+## Task 67: under a card's name in the large view, its level's marks and «ур. N».
+func _detail_level(item: Dictionary) -> void:
+	var level_info := LEVEL.info(item["card"], int(item.get("times", 0)))
+	if not level_info.is_empty():
+		_detail.add_child(CardChoiceScreen.level_block(level_info, PauseOverlay.PAPER, PauseOverlay.PAPER_DIM))
 
 
 func _words(text: String, font_size: int, color: Color) -> Label:

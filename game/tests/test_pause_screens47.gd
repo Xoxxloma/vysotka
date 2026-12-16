@@ -1,13 +1,14 @@
 ## Task 47.3 (the author, 11 Dec; design.md §8н.3, §8б.22, §10.9): a clean pause -
 ## its buttons Продолжить · Прокачка · Управление · Настройки · Выйти в меню and
 ## nothing else (no controls, no list of what was taken); «Прокачка» the run's
-## cards, each with its poster when it has one (a frame when not), «×N» on one
-## taken again, the styles' paths; «Управление» the device's keys; Esc or B on
+## cards, each with its poster when it has one (a frame when not), its level's marks
+## (task 67: «×N» on one taken again became its level), the styles' paths; «Управление» the device's keys; Esc or B on
 ## either back to the pause; both within 1600 x 900; no white words, no signal
 ## colour on a word.
 extends TestCase
 
 const SCREEN := Vector2i(1600, 900)
+const PIPS := preload("res://ui/level_pips.gd")
 ## The run's cards of the check: posters (karepin, synapse, reflex, windup, tupolin,
 ## damper, serum, servo, thrust, hydraulics), and a teacher's perk with none.
 const POSTERED: Array[StringName] = [&"karepin", &"synapse", &"reflex", &"windup", &"tupolin",
@@ -125,9 +126,10 @@ func test_the_build_shows_each_card_with_its_poster() -> bool:
 			check(build.card_poster(id) == poster, "%s: its poster" % id)
 		else:
 			check(build.card_poster(id) == null and button.find_child("Frame", true, false) != null, "%s: no poster - its frame" % id)
-	var times := build.card_button(&"karepin").find_child("Times", true, false) as Label
-	check(times != null and times.text == "×2", "«×2» on the one taken twice")
-	check(build.card_button(&"synapse").find_child("Times", true, false) == null, "none on one taken once")
+	# Task 67: the copies are levels - the one taken twice ур. 2 (●●○), no «×N».
+	var level := build.card_button(&"karepin").find_child("Pips", true, false)
+	check(level != null and PIPS.glyphs(level.call(&"marks")) == "●●○", "the one taken twice: level 2, ●●○")
+	check(build.card_button(&"karepin").find_child("Times", true, false) == null, "no «×2»: a level now")
 	check(build.card_button(ids[0]).has_focus(), "the focus on the first card")
 	check_eq(build.shown_id(), ids[0], "the first card large")
 	build.card_button(&"synapse").grab_focus()

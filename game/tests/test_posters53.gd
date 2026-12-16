@@ -219,17 +219,17 @@ func test_a_card_of_every_kind_shows_its_poster_with_its_marks() -> bool:
 		var line := button.find_child("Line", true, false) as Label
 		check(line != null and line.text == CardChoiceScreen.typeset(String(card["line"])), "%s: its line of effect" % kind)
 		check(line != null and line.global_position.y >= under and button.get_global_rect().grow(0.5).encloses(line.get_global_rect()), "%s: the line under the poster, inside the card" % kind)
-		var rarity := button.find_child("Rarity", true, false) as Control
+		var rarity := button.find_child("Level", true, false) as Control
 		var style := button.find_child("Style", true, false) as Label
 		var note := button.find_child("Note", true, false) as Label
 		if styled:
-			check(rarity != null and rarity.is_visible_in_tree() and rarity.global_position.y >= under, "§8яу.29 a style's card: its stamps under the poster")
-			check(rarity != null and button.get_global_rect().encloses(rarity.get_global_rect()), "its stamps inside the card")
+			check(rarity != null and rarity.is_visible_in_tree() and rarity.global_position.y >= under, "task 67 a style's card: its level under the poster")
+			check(rarity != null and button.get_global_rect().encloses(rarity.get_global_rect()), "its level inside the card")
 			check(style != null and style.is_visible_in_tree() and style.text == "Проныра 1/3" and style.global_position.y >= under, "§8яс.2 its style's path under the poster")
 		if TeacherTasks.is_perk(id):
 			check(note != null and note.is_visible_in_tree() and note.text == Strings.of(CardChoiceScreen.NOTE_TEACHER), "§8л.12 a perk: «перк учителя»: %s" % (note.text if note != null else "none"))
 			check(note != null and note.global_position.y >= under and button.get_global_rect().grow(0.5).encloses(note.get_global_rect()), "«перк учителя» under the poster, inside the card")
-			check(rarity == null, "§8яу.26 a perk has no rarity")
+			check(rarity == null, "task 67 a perk has no level")
 		var keys := screen.find_child("Keys", true, false) as Control
 		check(keys != null and keys.get_global_rect().end.y <= HINTS_FROM * SCREEN.y, "%s: the keys' line over the HUD's hints" % kind)
 		screen.queue_free()
