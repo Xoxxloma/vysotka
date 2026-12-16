@@ -452,6 +452,7 @@ add('Spine1',(0,0,113),(0,0,121),'Spine')
 add('Spine2',(0,0,121),(0,0,145),'Spine1')
 add('Neck',(0,0,145),(0,-2,153),'Spine2')
 add('Head',(0,-2,153),(0,-3,176),'Neck')
+jaw((0,-4,156.5),(0,-12,152))
 add('Machine',at('Machine',(0,-16,98)),at('Machine',(0,-30,98)),'Spine2')
 add('Carriage',at('Carriage',(0,-44,111)),at('Carriage',(5,-44,111)),'Machine')
 arm_pose={}
@@ -495,6 +496,7 @@ objects=[body.build('Uniform'),machine.build('Typewriter')]
 for obj in objects:
     obj.parent=rig
     obj.modifiers.new('Skin','ARMATURE').object=rig
+mouth(objects[0],155.44,3.0,-5,droop=-.2)
 paint(objects,'Typist',clean_faces=hand_faces)
 
 # Feet are planted. Upper body, console and hands share one rocking movement.
@@ -507,6 +509,8 @@ def type_line(f):
     press=min(1,max(0,6*(.77-t)))
     upper=rot(5+1.15*sin(phase*2)+.32*sin(phase*10)*press)
     pose={'Spine':upper,'Head':rot(5+5*sin(phase*2)-7*(1-press)*sin(phase*2)**2)@rot(-9*cos(phase),'Z')}
+    # She mutters over the keys.
+    pose['Jaw']=pose['Head']@rot(7*talk(2*t))
     offsets={'Hips':-Z*.078,'Carriage':X*(.071*(1-cos(phase))*.5)}
     for side,s in [('Right',-1),('Left',1)]:
         ankle=V((s*17,-20*s,-77.2))
@@ -539,13 +543,14 @@ def type_line(f):
             pb.location=rest.inverted()@offsets[name]
             pb.keyframe_insert('location',frame=f)
 for f in range(1,50): type_line(f)
-rig.animation_data.action.name='Typist_Typing'
+typing=rig.animation_data.action
+typing.name='Typist_Typing'
+talk_clip,shout_clip=mouth_clips(rig,'Typist',8,16,24)
+stash(rig,[('Typist_Typing',typing),('Typist_Talk',talk_clip),('Typist_Shout',shout_clip)])
+export_clips(out/'model.glb',[rig,*objects])
+play(rig,typing)
 scene.frame_set(1)
 bpy.context.view_layer.update()
-for ob in [rig,*objects]: ob.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out/'model.glb'),export_format='GLB',use_selection=True,
-                          export_animations=True,export_yup=True,export_skins=True,
-                          export_frame_range=True,export_rest_position_armature=True)
 view=studio()
 view(-49,23,2.14,(.03,-.15,.85))
 render=save_scene(out,'typist.blend')
@@ -573,3 +578,8 @@ if '--quick' not in sys.argv:
         scene.render.ffmpeg.constant_rate_factor='HIGH'
         scene.render.filepath=str(out/'typing.mp4')
         bpy.ops.render.render(animation=True)
+        play(rig,typing)
+    if '--movie' in sys.argv or '--mouth' in sys.argv:
+        rig.data.pose_position='POSE'
+        view(12,9,.42,(0,-.12,1.58))
+        movie(out/'mouth.mp4',rig,[talk_clip,shout_clip])
