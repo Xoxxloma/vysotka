@@ -157,14 +157,34 @@ func test_the_creep_lunges_2_4_m_and_strikes_1_6_m_from_where_it_is() -> bool:
 	return true
 
 
+## Rules 7 «Громила задания 60.9» p. 1 with task 60.12 (ad8aabd1, R-103): head on the brute steps in and grabs;
+## its circle is for the hero behind it or at its side within 3 m. Its «Наскок» (3-6 m) and its charge (past 6 m)
+## off here: the brute walks in. Before 60.12 it slammed head on, and these two tests waited for that.
+const NO_LEAP := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0, &"brute/charge_min_range": 99.0, &"brute/leap_from": 99.0}
+## The hero dashes at the walking brute from this near: through its body (the dash passes bodies, §8ял.4) and out
+## at its back, nearer than its 3 m - the way into its back in a fight.
+const DASH_FROM := 2.8
+
+
+## The hero (real input: the aim at the brute, the dash key) dashes through the brute walking in at him, again
+## after his dash's recharge if it turned to him first; true once it winds up its circle within `limit` s.
+func _dash_behind(brute: Brute, limit: float = 8.0) -> bool:
+	var until := clock.now + limit
+	while clock.now < until and is_instance_valid(brute) and brute.state != Brute.State.TELEGRAPH:
+		var near := flat_distance(brute.global_position, player.global_position) <= DASH_FROM
+		if brute.state == Brute.State.CHASE and near and not player.is_dashing():
+			aim_at(brute.global_position)
+			await tap(&"dash")
+		else:
+			await physics_frames(1)
+	return is_instance_valid(brute) and brute.state == Brute.State.TELEGRAPH
+
+
 func test_brute_slams_a_3_2_m_circle_after_0_8_s_for_25_and_rests_0_8_s() -> bool:
-	await _setup(1804, NO_PISTON)
+	await _setup(1804, NO_LEAP)
 	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
 	check_near(brute.health.max_hp, 120.0, "§7 a brute has 120 health")
-	var waited := 0
-	while brute.state != Brute.State.TELEGRAPH and waited < 300:
-		await physics_frames(1)
-		waited += 1
+	check(await _dash_behind(brute), "§7/60.9 p. 1: the hero dashed through the walking brute into its back - it winds up its circle")
 	var from_hero := flat_distance(brute.global_position, player.global_position)
 	check(from_hero <= 3.05, "§7 the brute starts its slam from 3 m: %.2f m" % from_hero)
 	check(brute.telegraph.visible, "§7 the circle is drawn on the floor")
@@ -185,11 +205,8 @@ func test_brute_slams_a_3_2_m_circle_after_0_8_s_for_25_and_rests_0_8_s() -> boo
 	while (brute.state == Brute.State.RECOVERY) and clock.now < _cap_165:
 		await physics_frames(1)
 	check_near(clock.now - rest, RULES[&"brute/recovery"], "§7 then it rests %s s" % RULES[&"brute/recovery"], 2.0 * TICK)
-	# The next slam, the hero 3.3 m from its centre: outside the circle.
-	waited = 0
-	while brute.state != Brute.State.TELEGRAPH and waited < 300:
-		await physics_frames(1)
-		waited += 1
+	# The next slam (into its back again), the hero 3.3 m from its centre: outside the circle.
+	check(await _dash_behind(brute), "§7/60.9 p. 1: into its back again - its circle again")
 	centre = brute.slam_centre()
 	outward = flat(player.global_position - centre).normalized()
 	place_player(centre + outward * 3.3)
@@ -206,13 +223,10 @@ func test_brute_slams_a_3_2_m_circle_after_0_8_s_for_25_and_rests_0_8_s() -> boo
 
 
 func test_brute_is_not_staggered_by_punches_but_modules_stun_it() -> bool:
-	await _setup(1805, NO_PISTON)
+	await _setup(1805, NO_LEAP)
 	var brute := spawn(&"brute", HERO + Vector3(4.0, 0.0, 0.0), true) as Brute
-	var waited := 0
-	while brute.state != Brute.State.TELEGRAPH and waited < 300:
-		await physics_frames(1)
-		waited += 1
-	# Up close: the brute's slam started at 3 m, out of the fists' reach.
+	check(await _dash_behind(brute), "control: the hero in its back - the brute winds up its circle")
+	# Up close: the brute's slam started at 3 m, out of the fists' reach (it turned to him as it began).
 	place_player(brute.global_position + flat(player.global_position - brute.global_position).normalized() * 1.6)
 	await physics_frames(1)
 	aim_at(brute.global_position)

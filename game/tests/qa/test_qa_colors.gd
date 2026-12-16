@@ -350,9 +350,8 @@ func _owners_scene(models: float) -> void:
 		&"art/models": models,
 		&"drum/mode": 1.0, &"loot/module_chance": 1.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 		&"creep/hp": 500.0, &"brute/hp": 2000.0,
-		# The brute walks in and winds up its circle: its «Наскок» off (task 60.9: 3-6 m, its strip red as
-		# every zone - test_qa_red5; no piston of the brute's since).
-		&"brute/leap_from": 99.0,
+		# §7 «Громила задания 60.9» p. 1, 60.12: its circle only with the hero at its back (head on it grabs); it stands, «Наскок» off, the circle held 5 s for the creep's windup.
+		&"brute/leap_from": 99.0, &"brute/speed": 0.0, &"brute/telegraph": 5.0,
 	})
 	no_hit_stop()
 	await stage()
@@ -360,7 +359,8 @@ func _owners_scene(models: float) -> void:
 	aim(Vector3.RIGHT)
 	# A fight: every role, attacks wound up, an elite, an enemy under its spawn mark.
 	var creep := spawn(&"creep", HERO + Vector3(4.0, 0.0, 0.0), true)
-	var brute := spawn(&"brute", HERO + Vector3(0.0, 0.0, -4.0), true)
+	var brute := spawn(&"brute", HERO + Vector3(0.0, 0.0, -2.5), true)
+	brute.face(Vector3.FORWARD)
 	var support := spawn(&"support", HERO + Vector3(-5.0, 0.0, 3.0), true)
 	var gilded_creep := spawn(&"creep", Vector3(9.0, 0.0, 6.0), false, true)
 	var marked := spawn(&"creep", Vector3(-9.0, 0.0, -2.0))
