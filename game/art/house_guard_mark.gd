@@ -7,8 +7,10 @@
 ## BoneAttachment3D on the model's skeleton, placed once by the bones in the pose it
 ## finds), sized by the shoulders; the cape a curved sheet down the back from Spine2.
 ## Before the skeleton is there (or with no model: the capsule) the parts stand as they
-## always did. No red (the enemy's outline is red already). No class_name:
-## preload("res://enemies/house_guard_mark.gd").
+## always did. No red (the enemy's outline is red already). A look, in art/ (§8яо.2,
+## test_world_time_coverage34): its one tick waits for the model's skeleton in real
+## time, LOOK_SEC - no step of the world. No class_name:
+## preload("res://art/house_guard_mark.gd").
 extends Node3D
 
 const COLOR_STEEL := Color(0.52, 0.54, 0.57)
@@ -48,7 +50,7 @@ var _on_bones: bool = false
 
 
 static func make(p_module: StringName) -> Node3D:
-	var mark: Node3D = (load("res://enemies/house_guard_mark.gd") as GDScript).new()
+	var mark: Node3D = (load("res://art/house_guard_mark.gd") as GDScript).new()
 	mark.set(&"module", p_module)
 	return mark if mark.call(&"_build") else null
 

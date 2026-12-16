@@ -21,7 +21,7 @@ const MARK_NAME := "HouseGuardMark"
 const RING_NAME := "HouseGuardRing"
 const COLOR_RING := Color(0.6, 0.62, 0.66)
 const HALF := 0.5
-const MARK := preload("res://enemies/house_guard_mark.gd")
+const MARK := preload("res://art/house_guard_mark.gd")
 
 
 ## The guard of `node` (an enemy, a hit's source): the module, &"" with none.
@@ -59,7 +59,7 @@ static func put(enemy: Node3D, module: StringName) -> void:
 	enemy.add_child(ring)
 
 
-## A body's mark of `module`'s guard (task 64.6: on the model's bones, house_guard_mark.gd);
+## A body's mark of `module`'s guard (task 64.6: on the model's bones, art/house_guard_mark.gd);
 ## null for a module with none.
 static func _mark(module: StringName) -> Node3D:
 	return MARK.make(module)
