@@ -79,6 +79,9 @@ const OVERCLOCK := preload("res://ui/overclock_look.gd")
 ## plan's line under the row (its baseline, its letters).
 const TROPHY := preload("res://ui/trophy_slots.gd")
 const WHEEL_RING := preload("res://ui/wheel_ring.gd")  # Task 66.10а: the wheel's «до щелчка».
+## Task 67: the dial's drawing (split off this file at its 1000 lines), the levels' marks.
+const DIAL := preload("res://ui/drum_dial_look.gd")
+const LEVEL := preload("res://ui/card_level.gd")
 const DIAL_UNIT := 82.1
 const SLOT_TOP := 4.5
 const SLOT_SIDE := 15.0
@@ -191,6 +194,8 @@ var _laid_count: int = Drum.CHAMBERS
 var _laid_framed: bool = false
 ## §8т.8: jammed as last drawn.
 var _was_jammed: bool = false
+## Task 67: the wheel's ring flashes this long still after a click (s).
+var _wheel_flash: float = 0.0
 ## The side of the middle's square as _layout() lays it.
 var _misfire_side: float = 0.0
 
@@ -214,7 +219,7 @@ func _ready() -> void:
 		panel.add_theme_stylebox_override(&"panel", box)
 		add_child(panel)
 		# §8як.8: the dial's passive hexagon on the chamber itself; §8яу.6 the overclock's edge.
-		panel.draw.connect(_draw_chamber.bind(chamber))
+		panel.draw.connect(func() -> void: DIAL.draw_chamber(self, chamber))
 		var letters := UiStyle.label("", UiStyle.FONT_SMALL)
 		letters.name = "Letters"
 		letters.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -272,6 +277,7 @@ func bind(controller: DrumController) -> void:
 func advance(delta: float) -> void:
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_shot_left = maxf(_shot_left - delta, 0.0)
+	_wheel_flash = maxf(_wheel_flash - delta, 0.0)
 	if _turner.advance(delta):
 		_place_chambers()
 	if _glow_at_land and _turner.held() >= 0:
@@ -366,7 +372,7 @@ func _draw_trophy_slots() -> void:
 		TROPHY.draw(self, trophy_slot_rect(index), _slots[index], trophy_slot_flash(index))
 	if not plan_text().is_empty():
 		var unit := _radius / DIAL_UNIT
-		_dial_line(plan_text(), SLOT_PLAN_BASE * unit, SLOT_PLAN_FONT * unit, HudDial.plate_font(false, false), Color(TROPHY.COLOR, _plan.modulate.a))
+		DIAL.dial_line(self, plan_text(), SLOT_PLAN_BASE * unit, SLOT_PLAN_FONT * unit, HudDial.plate_font(false, false), Color(TROPHY.COLOR, _plan.modulate.a))
 
 
 ## A trophy went off (Events.trophy_worked): its slot flashes.
@@ -418,8 +424,8 @@ func refresh() -> void:
 		var under_hammer := chamber == hammer
 		if dial_look:
 			# §8як.8: the mock-up's chamber in its panel's style (the colours read
-			# off it as before); the hexagon drawn on it (_draw_chamber).
-			_dial_box(box, chamber)
+			# off it as before); the hexagon drawn on it (DIAL.draw_chamber).
+			DIAL.dial_box(self, box, chamber)
 			_chambers[chamber].queue_redraw()
 			var passive := dial_kind(chamber) == &"passive"
 			var letters := _letters[chamber]
@@ -446,7 +452,7 @@ func refresh() -> void:
 		_chambers[chamber].queue_redraw()
 	# One line in the rules, two lines in the middle of the drum.
 	_misfire.text = misfire_text().replace(FORECAST_SEPARATOR, "\n")
-	# §8як.8: the middle's lines drawn as the mock-up's (_draw_dial_middle); the label kept, unseen.
+	# §8як.8: the middle's lines drawn as the mock-up's (DIAL.draw_middle); the label kept, unseen.
 	_misfire.self_modulate.a = 0.0 if dial_look else 1.0
 	_fit_middle(framed)
 	queue_redraw()
@@ -580,19 +586,26 @@ func chamber_icon(chamber: int) -> StringName:
 	return ChamberIcon.icon_of(dial_kind(chamber), _controller.drum.module_at(chamber))
 
 
-## Task 30: the icon of `chamber` on `canvas` at `centre`, its chamber `diameter`
-## across; false when it wears none. Grey in a fixer's field (§8т.8).
-func _draw_icon_of(canvas: CanvasItem, chamber: int, centre: Vector2, diameter: float, on_teal: bool) -> bool:
-	if chamber_icon(chamber) == &"":
-		return false
-	var kind := dial_kind(chamber)
-	var size := diameter * (ICON_SHARE_SPECIAL if kind == ChamberIcon.EMPTY else ICON_SHARE)
-	if is_jammed():
-		var texture := ChamberIcon.texture_of(chamber_icon(chamber), true)
-		ChamberIcon.draw_icon(canvas, texture, centre, size, COLOR_JAMMED_RIM)
-		return texture != null
-	var glow := ICON_GLOW_HAMMER if chamber == highlighted_chamber() else ICON_GLOW
-	return ChamberIcon.draw_chamber(canvas, kind, _controller.drum.module_at(chamber), centre, size, glow, on_teal)
+## Task 67.3б: the level of the module in `chamber` (1..3); 0 empty, or no levels.
+func chamber_level(chamber: int) -> int:
+	if not is_instance_valid(_controller) or chamber < 0 or chamber >= _shown_count():
+		return 0
+	return LEVEL.chamber_level(_controller.drum, chamber)
+
+
+## Task 67: this run's ceiling of the module in `chamber` (the opening curve; the top
+## while the core says none).
+func chamber_level_cap(chamber: int) -> int:
+	if not is_instance_valid(_controller):
+		return DIAL.PIPS.TOP
+	return LEVEL.chamber_level_cap(_controller.drum, chamber)
+
+
+## Task 67: chamber `chamber`'s level as the widget draws it: ●●○ (LevelPips.glyphs);
+## "" with none.
+func chamber_level_text(chamber: int) -> String:
+	var level := chamber_level(chamber)
+	return DIAL.PIPS.glyphs(DIAL.PIPS.marks_of(level, level, chamber_level_cap(chamber))) if level > 0 else ""
 
 
 ## The chamber node, for layout checks: 0..6.
@@ -708,9 +721,9 @@ func _draw() -> void:
 		var strength := _shot_left / maxf(_shot_total, 0.001)
 		draw_circle(_chamber_centers[glowing], _dot * SHOT_GLOW_SHARE, Color(_shot_color, strength))
 	if dial_look:
-		_draw_dial()
+		DIAL.draw_dial(self)
 	elif is_framed():
-		_draw_frames()
+		DIAL.draw_frames(self)
 	var ring_radius := _radius * RING_SHARE
 	var width := maxf(_radius * RING_WIDTH_SHARE, 2.0)
 	draw_arc(_center, ring_radius, 0.0, TAU, 64, COLOR_RING_BACK, width, true)
@@ -720,7 +733,7 @@ func _draw() -> void:
 		var line := width * (1.6 if is_flashing() else 1.0)
 		# From twelve o'clock, clockwise.
 		draw_arc(_center, ring_radius, -PI / 2.0, -PI / 2.0 + TAU * fill, 64, color, line, true)
-	WHEEL_RING.draw_for(self, _controller, _center, _radius)
+	WHEEL_RING.draw_for(self, _controller, _center, _radius, _wheel_flash / WHEEL_RING.CLICK_FLASH_SEC)
 
 
 ## §8як.8: what a chamber is drawn as in the dial: &"active", &"passive" or
@@ -734,118 +747,6 @@ func dial_kind(chamber: int) -> StringName:
 	if drum.is_passive_chamber(chamber):
 		return &"passive"
 	return &"active"
-
-
-## §8як.8: the halo of the chamber under the hammer, the middle's lines (the
-## chambers are their panels, _dial_box and _draw_chamber).
-func _draw_dial() -> void:
-	var r := _dot * 0.5
-	var hammer := highlighted_chamber()
-	if hammer >= 0 and hammer < mini(_shown_count(), _chamber_centers.size()):
-		draw_arc(_chamber_centers[hammer], r + 5.0 * r / 15.0, 0.0, TAU, 40, Color(DIAL_TEAL, 0.45), 2.0, true)
-	_draw_dial_middle()
-	_draw_trophy_slots()
-
-
-## §8як.8: a chamber's panel style as the mock-up's chamber: an active one a teal
-## disc rimmed teal, an empty one a smaller dark disc, the passive one bare (its
-## hexagon drawn).
-func _dial_box(box: StyleBoxFlat, chamber: int) -> void:
-	var r := _dot * 0.5
-	var jammed := is_jammed()
-	box.set_expand_margin_all(0.0)
-	box.set_corner_radius_all(ceili(r))
-	match dial_kind(chamber):
-		&"active":
-			box.bg_color = COLOR_JAMMED if jammed else DIAL_ACTIVE
-			box.border_color = COLOR_JAMMED_RIM if jammed else DIAL_TEAL
-			box.set_border_width_all(2)
-		&"empty":
-			box.bg_color = DIAL_EMPTY
-			box.border_color = DIAL_EMPTY_RIM
-			box.set_border_width_all(1)
-			box.set_expand_margin_all(-r * 0.14)
-			box.set_corner_radius_all(ceili(r * 0.86))
-		_:
-			box.bg_color = Color.TRANSPARENT
-			box.set_border_width_all(0)
-
-
-## Drawn on a chamber's panel: the dial's passive hexagon and icon (§8як.8);
-## the overclock's edge (§8яу.6) on the dial's and the old drum's (the rewards'
-## drum draws it round its frame, _draw_frames).
-func _draw_chamber(chamber: int) -> void:
-	if chamber >= _chambers.size() or (is_framed() and not dial_look):
-		return
-	var panel := _chambers[chamber]
-	var at := panel.size * 0.5
-	var r := minf(panel.size.x, panel.size.y) * 0.5
-	if dial_look and dial_kind(chamber) == &"passive":
-		var jammed := is_jammed()
-		var points := PackedVector2Array()
-		for i in 6:
-			var angle := deg_to_rad(60.0 * i + 30.0)
-			points.append(at + Vector2(cos(angle), sin(angle)) * r)
-		panel.draw_colored_polygon(points, COLOR_JAMMED if jammed else DIAL_PASSIVE)
-		points.append(points[0])
-		panel.draw_polyline(points, COLOR_JAMMED_RIM if jammed else DIAL_PASSIVE_RIM, 1.6, true)
-	if is_overclocked(chamber):
-		OVERCLOCK.draw_edge(panel, at, r)
-	if dial_look:
-		# Task 30: its icon over its disc, its nut.
-		_draw_icon_of(panel, chamber, at, r * 2.0, dial_kind(chamber) == &"active")
-
-
-## The middle as the mock-up's: «дальше» over the next's name (the rewards'
-## drum), or the chances (the old drum), or the jam's word.
-func _draw_dial_middle() -> void:
-	if not is_instance_valid(_controller):
-		return
-	var k := _dot * 0.5 / 14.0
-	var font := HudDial.plate_font(false, false)
-	var bold := HudDial.plate_font(true, false)
-	if is_jammed():
-		_dial_line(misfire_text(), 0.0, 9.0 * k, font, DIAL_WORD)
-		return
-	if is_framed():
-		var text := next_text()
-		var parts := text.split(":", true, 1)
-		var word := parts[0].strip_edges() if parts.size() > 1 else ""
-		var name := (parts[1] if parts.size() > 1 else text).strip_edges().replace("«", "").replace("»", "")
-		_dial_line(word, -17.0 * k, 8.5 * k, font, DIAL_WORD)
-		_dial_line(name, -3.0 * k, 12.0 * k, bold, DIAL_NAME)
-		return
-	var lines := misfire_text().split(FORECAST_SEPARATOR)
-	for i in lines.size():
-		_dial_line(lines[i], (12.0 + 11.0 * i) * k - 14.0 * k, 8.0 * k, font, DIAL_WORD if i == 0 else HudDial.COLOR_PSY_WORD)
-
-
-## A line of the middle, centred, its baseline `down` from the circle's centre.
-func _dial_line(text: String, down: float, font_size: float, font: Font, color: Color) -> void:
-	if text.is_empty():
-		return
-	var px := maxi(roundi(font_size), 6)
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	draw_string(font, _center + Vector2(-width * 0.5, down), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
-
-
-## §8б.20: the chambers of the rewards' drum, their frames by the code.
-func _draw_frames() -> void:
-	var half := _dot * 0.5
-	for chamber in mini(_shown_count(), _chamber_centers.size()):
-		var at := _chamber_centers[chamber]
-		var frame := frame_of(chamber)
-		match frame:
-			&"empty":
-				draw_circle(at, half, COLOR_EMPTY)
-				draw_arc(at, half - 1.0, 0.0, TAU, 32, COLOR_RIM, 2.0, true)
-			_:
-				CardFrame.draw_frame(self, frame, at, half)
-		# §8яу.6: a «перепрошитый» one's toothed ring round its frame.
-		if is_overclocked(chamber):
-			OVERCLOCK.draw_frame_edge(self, at, half)
-		# Task 30: its icon in its frame.
-		_draw_icon_of(self, chamber, at, half * 2.0, false)
 
 
 func _layout() -> void:
@@ -976,6 +877,8 @@ func _on_drum_spun() -> void:
 
 func _on_wheel_clicked(click: Dictionary) -> void:  # Task 66.10а: the circle to the wheel's new chamber.
 	_turn_to_top(int(click.get("to", -1)))
+	if not bool(click.get("settled", false)):
+		_wheel_flash = WHEEL_RING.CLICK_FLASH_SEC  # Task 67: the ratchet flashes on a click.
 
 
 ## Section 10.5: the chamber that went off flashes for half a second.

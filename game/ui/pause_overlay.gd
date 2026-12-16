@@ -397,6 +397,15 @@ func get_controls_text() -> String:
 	return _controls.get_text()
 
 
+## Task 67: the pause's drum line by the HUD's loop line (no Q under the wheel, or «Q —
+## перещёлкнуть» with `drum/wheel_q_click`).
+const LOOP_CONTROLS: Dictionary[StringName, StringName] = {
+	&"HINT_LOOP": &"PAUSE_CONTROLS_LOOP",
+	&"HINT_LOOP_WHEEL": &"PAUSE_CONTROLS_LOOP_WHEEL",
+	&"HINT_LOOP_WHEEL_Q": &"PAUSE_CONTROLS_LOOP_WHEEL_Q",
+}
+
+
 ## The controls by group, [group id, its line of pairs]: moving, the fight (a
 ## strike on the grab's button with the grab off, §8в.1), the drum's keys only
 ## with a drum, Q and R only in the revolver mode, the pause's own - on a gamepad
@@ -407,7 +416,8 @@ static func control_groups(drum_on: bool, revolver: bool, gamepad: bool = false)
 	var fight := Strike.controls(_tr(&"PAUSE_CONTROLS_MOVE") + "\n" + _tr(&"PAUSE_CONTROLS_FIGHT")).split("\n")
 	var groups: Array[Array] = [[GROUP_MOVE, fight[0]], [GROUP_FIGHT, fight[1]]]
 	if drum_on and Guards.loop_on():
-		groups.append([GROUP_DRUM, _tr(&"PAUSE_CONTROLS_LOOP")])
+		# Task 67: under the wheel no «Q — случайный выстрел» (GameHud.loop_hint_key's choice).
+		groups.append([GROUP_DRUM, _tr(LOOP_CONTROLS[GameHud.loop_hint_key()])])
 	elif drum_on:
 		groups.append([GROUP_DRUM, _tr(&"PAUSE_CONTROLS_DRUM")])
 		if revolver:

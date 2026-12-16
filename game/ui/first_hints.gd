@@ -185,7 +185,20 @@ func notice(id: StringName) -> bool:
 
 ## The words of `id`'s card (its key's, the game's keys in it).
 func words_of(id: StringName) -> String:
-	return Settings.hint(Strings.of(TEXT_KEYS[id]), _gamepad)
+	return Settings.hint(Strings.of(text_key(id)), _gamepad)
+
+
+## Task 67 (the lead: under the wheel no «Q — случайный выстрел»): `id`'s key - under
+## the wheel the drum's two cards their wheel's words (Q nothing, or «перещёлкнуть»
+## with `drum/wheel_q_click`; GameHud.loop_hint_key's choice).
+static func text_key(id: StringName) -> StringName:
+	var hint := GameHud.loop_hint_key()
+	if hint != GameHud.HINT_LOOP and Guards.loop_on():
+		if id == DRUM_FULL:
+			return &"FIRST_DRUM_FULL_WHEEL_Q" if hint == GameHud.HINT_LOOP_WHEEL_Q else &"FIRST_DRUM_FULL_WHEEL"
+		if id == MISFIRE:
+			return &"FIRST_MISFIRE_WHEEL"
+	return TEXT_KEYS[id]
 
 
 func _input(event: InputEvent) -> void:

@@ -45,6 +45,12 @@ const HINT_REVOLVER := &"HINT_REVOLVER"
 ## Rules §8в.6, 9 (task 10, the drum's loop): no F, no R; the shot is the strong
 ## strike's. Rules §8д.20 (task 13): Q turns the chamber on.
 const HINT_LOOP := &"HINT_LOOP"
+## Task 67 (the lead: in the wheel's mode no «Q — случайный выстрел»): the loop's line
+## under the wheel (`drum/wheel` 1) - Q none, or with `drum/wheel_q_click` 1 «Q —
+## перещёлкнуть».
+const HINT_LOOP_WHEEL := &"HINT_LOOP_WHEEL"
+const HINT_LOOP_WHEEL_Q := &"HINT_LOOP_WHEEL_Q"
+const WHEEL := preload("res://drum/drum_wheel.gd")
 const HINT_PAUSE := &"HINT_PAUSE"
 const HINT_SEPARATOR := "  ·  "
 ## What device_of() says of an input event.
@@ -500,7 +506,7 @@ func is_gamepad() -> bool:
 static func controls_text(has_drum: bool, revolver: bool, gamepad: bool = false, rewards: bool = false, loop: bool = false) -> String:
 	var second := PackedStringArray()
 	if has_drum and loop:
-		second.append(Strings.of(HINT_LOOP))
+		second.append(Strings.of(loop_hint_key()))
 	elif has_drum and rewards:
 		second.append(Strings.of(HINT_DRUM_REWARDS))
 	elif has_drum:
@@ -510,6 +516,14 @@ static func controls_text(has_drum: bool, revolver: bool, gamepad: bool = false,
 	second.append(Strings.of(HINT_PAUSE))
 	# Rules §8в.1: «сильный удар» on the grab's button with the grab off.
 	return Settings.hint("%s\n%s" % [Strike.controls(Strings.of(HINT_FIGHT)), HINT_SEPARATOR.join(second)], gamepad)
+
+
+## Task 67: the loop's line by the wheel - HINT_LOOP (Q a random shot), under the
+## wheel HINT_LOOP_WHEEL (Q nothing) or HINT_LOOP_WHEEL_Q (Q clicks it on).
+static func loop_hint_key() -> StringName:
+	if not WHEEL.is_on():
+		return HINT_LOOP
+	return HINT_LOOP_WHEEL_Q if WHEEL.q_clicks() else HINT_LOOP_WHEEL
 
 
 ## Which device an input event comes from: DEVICE_GAMEPAD for a button or a
