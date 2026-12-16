@@ -11,8 +11,8 @@
 ##    Events.player_hit, i-frames, its push, the strike's windup broken; heals the health
 ##    only; the record's armour apart; the vents' task failed by it.
 ## «Сервопривод» fists/interval and fists/finisher_recovery ÷ (1 + 0.06 n), times «Палов»;
-## «Пневмоудар» the uncharged strike 1.2 -> 1.0 -> 0.8 s and 12 -> 13.8 -> 15.6, its push and
-## the charged one as they were, outside the loop the pause only; «Серия» the third punch
+## «Пневмоудар» (task 65, the author: «переделывай») the loop's strong strike 1 -> 0.85 -> 0.7 s
+## and 30 -> 33 -> 36, its push as it was, outside the loop nothing; «Серия» the third punch
 ## 180° (fists/finisher_arc_deg), the first two and the dash's 110°.
 ## 4: «Шлейф» - the dash's teal strip 1.2 m for 1 s; an enemy that touched it half as fast
 ##    for 1.5 s, not renewed, 2 s after it no new strip; no elite, no boss.
@@ -79,7 +79,9 @@ const RECOVERY := 0.45
 ## The strong strike outside the loop (§8в.1-2): 20 and 1.2 s.
 const STRIKE := 20.0
 const WINDUP := 0.25
-const PNEUMO_PAUSE := [1.2, 1.0, 0.8]
+## Task 65: the loop's strike (§8ящ, 30 and 1 s) by the steps of «Пневмоудар».
+const PNEUMO_PAUSE := [1.0, 0.85, 0.7]
+const PNEUMO_DAMAGE := [30.0, 33.0, 36.0]
 ## The arcs of the fists.
 const ARC := 110.0
 const SERIES_ARC := 180.0
@@ -688,10 +690,9 @@ func _strike_on(creep: Enemy) -> Dictionary:
 	return {}
 
 
-## «Пневмоудар»: §8ящ.5 (task 65) - the loop has no uncharged strike since 16.12, its strike is the
-## solo blow (30, 17 m/s, 1 s) and the purchase does not touch it (a question for the author, not
-## a rule of its own). Outside the loop (preset 3, the grab off): the strike whole, 20, its pause
-## 1.2 -> 0.8.
+## «Пневмоудар»: §8м (task 65, the author: «переделывай») - the loop's strike, the solo blow
+## (30, 17 m/s, 1 s): its pause −0.15 s and its damage +10 % a step, the push as it was.
+## Outside the loop (preset 3, the grab off): the strike whole, 20, its pause 1.2 - untouched.
 func test_pneumo_s_numbers() -> bool:
 	_fresh(1000)
 	await _setup(18060, {}, LOOP)
@@ -704,9 +705,9 @@ func test_pneumo_s_numbers() -> bool:
 		check(not got.is_empty(), "control: «Пневмоудар» %d: the strike landed" % n)
 		if got.is_empty():
 			continue
-		check_near(float(got["damage"]), 30.0, "§8ящ.3, 5 «Пневмоудар» %d: the loop's strike 30 whatever it is" % n, 0.01)
+		check_near(float(got["damage"]), PNEUMO_DAMAGE[n], "§8м «Пневмоудар» %d: the loop's strike %.0f" % [n, PNEUMO_DAMAGE[n]], 0.01)
 		check_near(float(got["push"]), 17.0, "§8ящ.3 «Пневмоудар» %d: its push 17 m/s" % n, 0.01)
-		check_near(float(got["pause"]), 1.0, "§8ящ.3, 5 «Пневмоудар» %d: its pause 1 s" % n, 0.02)
+		check_near(float(got["pause"]), PNEUMO_PAUSE[n], "§8м «Пневмоудар» %d: its pause %.2f s" % [n, PNEUMO_PAUSE[n]], 0.02)
 	kill(creep)
 	await finish()
 	# Outside the loop: the pause only.
@@ -716,7 +717,7 @@ func test_pneumo_s_numbers() -> bool:
 	check(not whole.is_empty(), "control: the strike outside the loop landed")
 	if not whole.is_empty():
 		check_near(float(whole["damage"]), STRIKE, "§8м «Пневмоудар» 2 outside the loop: the strike whole, 20", 0.01)
-		check_near(float(whole["pause"]), PNEUMO_PAUSE[2], "§8м «Пневмоудар» 2 outside the loop: its pause 0.8 s", 0.02)
+		check_near(float(whole["pause"]), 1.2, "§8м «Пневмоудар» 2 outside the loop: its pause 1.2 s, untouched (65)", 0.02)
 	kill(creep)
 	await finish()
 	_gone()
@@ -791,18 +792,18 @@ func test_the_seven_off_with_meta_enabled_0_and_the_reset() -> bool:
 	await _setup(18080, {&"meta/enabled": 0.0})
 	check_near(_max_armor(), 0.0, "§8м meta/enabled 0: no armour")
 	check_near(Tuning.f(&"fists/interval", 0.0), INTERVAL, "§8м meta/enabled 0: the interval 0.28")
-	check_near(Tuning.f(&"strike/uncharged_cooldown", 0.0), 1.2, "§8м meta/enabled 0: the uncharged pause 1.2")
+	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), 1.0, "§8м meta/enabled 0: the strike's pause 1")
 	check_near(Tuning.f(&"fists/finisher_arc_deg", 0.0), ARC, "§8м meta/enabled 0: the third punch 110°")
 	await finish()
 	_fresh(0, {&"armor": 4, &"servo": 3, &"pneumo": 2, &"series": 1})
 	await _setup(18081)
 	check_near(_max_armor(), _armor_total(4), "control: «Броня» 4 laid: 20")
-	check_near(Tuning.f(&"strike/uncharged_cooldown", 0.0), 0.8, "control: «Пневмоудар» 2 laid")
+	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), 0.7, "control: «Пневмоудар» 2 laid")
 	_perks().call(&"reset")
 	await _lay()
 	check_near(_max_armor(), 0.0, "§8м the reset: no armour")
 	check_near(Tuning.f(&"fists/interval", 0.0), INTERVAL, "§8м the reset: the interval 0.28")
-	check_near(Tuning.f(&"strike/uncharged_cooldown", 0.0), 1.2, "§8м the reset: the uncharged pause 1.2")
+	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), 1.0, "§8м the reset: the strike's pause 1")
 	check_near(Tuning.f(&"fists/finisher_arc_deg", 0.0), ARC, "§8м the reset: the third punch 110°")
 	await finish()
 	_gone()

@@ -199,9 +199,10 @@ const TUNING: Dictionary[StringName, float] = {
 	# «Сервопривод» the fists' speed a step (their interval and the finisher's
 	# recovery ÷ 1 + it, as «Рефлекс Палова»).
 	&"meta/servo/speed": 0.06,
-	# «Пневмоудар» the uncharged strong strike's pause off, s, and damage on a step.
-	&"meta/pneumo/pause": 0.2,
-	&"meta/pneumo/damage": 0.15,
+	# «Пневмоудар» (task 65, the author: «переделывай»; §8ящ) the strong strike's (the
+	# loop's solo blow) pause off, s, and its damage on (a share of it), a step.
+	&"meta/pneumo/pause": 0.15,
+	&"meta/pneumo/damage": 0.1,
 	# «Серия» the third punch's arc, degrees.
 	&"meta/series/arc": 180.0,
 	# §8яу.21 (task 50): «Усилитель» the fists' damage a step for every meta/booster/units
@@ -275,8 +276,8 @@ const MODULE_DAMAGE := &"module/damage_scale"
 const MODULE_REACH := &"module/reach_scale"
 const INTERVAL := &"fists/interval"
 const RECOVERY := &"fists/finisher_recovery"
-const UNCHARGED_PAUSE := &"strike/uncharged_cooldown"
-const UNCHARGED_DAMAGE := &"strike/uncharged_damage_scale"
+const SOLO_PAUSE := &"strike/solo_cooldown"
+const SOLO_DAMAGE := &"strike/solo_damage"
 const FINISHER_ARC := &"fists/finisher_arc_deg"
 ## «Взвод» leaves the drum this much of its recharge at the least, s.
 const DRUM_LEFT := 0.5
@@ -495,7 +496,7 @@ static func line(id: StringName, step: int) -> String:
 		&"servo":
 			return "скорость атаки +%d %%" % roundi(tuned(&"meta/servo/speed") * 100.0)
 		&"pneumo":
-			return "незаряженный сильный удар: пауза −%s с, урон +%d %%" % [_decimal(tuned(&"meta/pneumo/pause")), roundi(tuned(&"meta/pneumo/damage") * 100.0)]
+			return "сильный удар: пауза −%s с, урон +%d %%" % [_decimal(tuned(&"meta/pneumo/pause")), roundi(tuned(&"meta/pneumo/damage") * 100.0)]
 		&"reorder":
 			return "на отдыхе переставить каморы барабана"
 		&"series":
@@ -625,10 +626,11 @@ static func apply() -> void:
 		add.call(RECOVERY, Tuning.Op.MUL, 1.0 / tempo)
 	var pneumo := MetaStore.steps(&"pneumo")
 	if pneumo > 0:
-		# The uncharged strong strike only (§8в.1-2): its pause, its damage; the
-		# push as it was. Outside the loop every strike is whole: the pause alone.
-		add.call(UNCHARGED_PAUSE, Tuning.Op.ADD, -tuned(&"meta/pneumo/pause") * pneumo)
-		add.call(UNCHARGED_DAMAGE, Tuning.Op.ADD, tuned(&"meta/pneumo/damage") * pneumo)
+		# Task 65 (§8ящ): the loop's strong strike, the solo blow - its pause
+		# 1 -> 0.85 -> 0.7 s, its damage +10 % a step; the push as it was. The
+		# strike outside the loop (the old presets) as it was.
+		add.call(SOLO_PAUSE, Tuning.Op.ADD, -tuned(&"meta/pneumo/pause") * pneumo)
+		add.call(SOLO_DAMAGE, Tuning.Op.MUL, 1.0 + tuned(&"meta/pneumo/damage") * pneumo)
 	if MetaStore.steps(&"series") > 0:
 		# The third punch of a series only (f8c3991); the strike out of a dash keeps fists/arc_deg.
 		add.call(FINISHER_ARC, Tuning.Op.SET, tuned(&"meta/series/arc"))
