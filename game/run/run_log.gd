@@ -1849,7 +1849,8 @@ func _add_event(type: String, fields: Dictionary) -> void:
 		"type": type, "time_sec": _round(_clock), "wall_time": _round(_wall_since_start()),
 		"level": _level, "room": _room_number,
 	}
-	event.merge(fields)
+	# Q-40: an event's own field wins over these (§8яу.70: the swap's `level` the card's).
+	event.merge(fields, true)
 	_events.append(event)
 
 

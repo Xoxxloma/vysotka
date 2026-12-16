@@ -8,7 +8,7 @@
 ##     his swap his own (the record says `moonshiner`);
 ##   - the author's old save (§8яу.63, §8яь.5): his meta.cfg's sections as the author's file has them, with
 ##     purchases, «Допуск» 2 steps and the page 2 test done (the old «Перемена»): the game starts on it, the test
-##     gives +1 swap (2 a run), «Допуск» acts, the stage is 0 (no new keys), the file keeps all it held.
+##     gives +1 swap (2 a run), «Допуск» acts, the stage is 2 (R-106: no new keys, tier 3 - the Trio and the Brigade won), the file keeps all it held.
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
@@ -177,9 +177,8 @@ func test_a_rest_s_swap_brings_new_cards_a_level_under() -> bool:
 	var events := _swap_events()
 	check(events.size() == 1 and str(events[0].get("where", "")) == "rest" and int(events[0].get("left", -1)) == 0, "§8яу.70 the record's swap: rest, none left: %s" % [events])
 	if events.size() == 1:
-		# ДЕФЕКТ Q-40: §8яу.70 «Событие swap — id, where, level отданной» - the record's own `level` (the tier's,
-		# RunLog._add_event merges the fields without overwrite) keeps the tier: 2 here, not the 3 given up.
-		check_eq(int(events[0].get("level", 0)), int(director.run.level), "ДЕФЕКТ Q-40 the swap's `level` is the tier's (%d), not the level given up (3)" % int(director.run.level))
+		# §8яу.70 «Событие swap — id, where, level отданной»: the level given up (3), not the tier's (Q-40).
+		check_eq(int(events[0].get("level", 0)), 3, "§8яу.70 the swap's `level`: the card given up's (3), not the tier's (%d)" % int(director.run.level))
 	place_player(spot)
 	await physics_frames(3)
 	await tap(&"interact")
@@ -294,7 +293,10 @@ func test_the_author_s_old_save() -> bool:
 	await start_main(67314, LOOP.merged({&"meta/unlock_stage": -1.0}, true))
 	no_hit_stop()
 	check(director.run != null and director.state == RunDirector.State.FIGHT, "the game starts on the old save: a run, room 1's fight")
-	check_eq(int(director.run.unlock_stage), 0, "§8яь.5 an old save, no wins_t*/runs keys: stage 0 (so the rules)")
+	# R-106 (the lead's (а), §8яь.5): no counters, `tier_reached` 3 - the Trio and the Brigade won once.
+	check_eq(int(director.run.unlock_stage), 2, "§8яь.5 an old save at tier 3, no wins_t*/runs keys: stage 2")
+	check_eq([MetaStore.count("wins_t1"), MetaStore.count("wins_t2"), MetaStore.count("wins_t3")], [1, 1, 0], "§8яь.5 the wins from the tier reached")
+	check(Upgrades.LEVELS.rungs_open(), "§8яь.5-6 stage 2: the styles' rungs")
 	check_eq(MetaStore.count("runs"), 1, "§8яь.5 the run counted from this version on")
 	check_eq(TeacherTasks.swap_bonus(), 1, "§8яу.63 the page 2 test done (the old «Перемена»): +1 swap")
 	check_eq(int(director._purchases_part.swaps_left()), 2, "§8яу.62-63 two swaps a run on this save (1 + 1)")
@@ -305,8 +307,9 @@ func test_the_author_s_old_save() -> bool:
 	check_eq(said, "+1 обмен улучшения на отдыхе", "§8яу.63 the notebook says what the test gives")
 	check_eq(MetaPerks.steps_acting(&"blat"), 2, "§8яу.28 «Допуск» 2 steps acting")
 	# «Допуск»: 5 % a step that a card comes a level higher - 2 steps 10 % (the director's own draw of the levels).
-	# Stage 0 caps a plain card at 1 (§8яь.5): «Допуск» can lift only a verb («Циатим-46», «Без тормозов», to 2).
-	check_eq(Upgrades.LEVELS.offer_level(&"serum", 0, 1), 1, "§8яь.3, 5 stage 0: a plain new card not past 1 by «Допуск»")
+	# Stage 2 caps every card at 2 (§8яь.5): «Допуск» lifts a new one to 2, never past it.
+	check_eq(Upgrades.LEVELS.offer_level(&"serum", 0, 1), 2, "§8яь.3, 5 stage 2: a plain new card to 2 by «Допуск»")
+	check_eq(Upgrades.LEVELS.offer_level(&"serum", 1, 1), 2, "§8яь.5 stage 2: a held one lifted by «Допуск» not past 2")
 	var ids: Array[StringName] = [&"tsiatim", &"nobrakes"]
 	var higher := 0
 	var rolls := 0
@@ -326,6 +329,7 @@ func test_the_author_s_old_save() -> bool:
 	check_eq(after.load(MetaStore.path), OK, "the file reads after the run")
 	check_eq([int(after.get_value("steps", "blat", 0)), int(after.get_value("meta", "tier_reached", 0)), int(after.get_value("meta", "scrap", 0)) >= 3761, int(after.get_value("save", "version", 0))], [2, 3, true, 3], "the save keeps its purchases, tier, scrap, version")
 	check((after.get_value("meta", "tasks_done", []) as Array).has(String(TeacherTasks.TEST_BOSS70)), "the save keeps the test done")
+	check_eq([int(after.get_value("meta", "wins_t1", 0)), int(after.get_value("meta", "wins_t2", 0)), int(after.get_value("meta", "runs", 0))], [1, 1, 1], "R-106 the wins written once, the run counted")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path + ".bak"))
 	MetaStore.path = ""

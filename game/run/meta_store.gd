@@ -158,6 +158,23 @@ static func add_count(key: String) -> int:
 	return now
 
 
+## True when the save has any of counters `keys` at all (a save of before task 67 none).
+static func has_any_count(keys: Array) -> bool:
+	var config := _read()
+	for key: String in keys:
+		if config.has_section_key(SECTION, key):
+			return true
+	return false
+
+
+## Counters `values` (key -> count) set in one write.
+static func set_counts(values: Dictionary) -> void:
+	var config := _read()
+	for key: String in values:
+		config.set_value(SECTION, key, maxi(int(values[key]), 0))
+	_write(config)
+
+
 # --- §8л: the steps, the scrap paid, the tasks, the tier ----------------------------
 
 ## The steps of `id` bought (0 none); in a run of one style the preset's (§8яс.24).

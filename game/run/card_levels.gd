@@ -97,8 +97,25 @@ static func stage() -> int:
 	return saved_stage()
 
 
+## R-106 (§8яь.5, the lead's (а)): a save of before the counters - no `runs`, no
+## wins - counts the bosses below the tier it reached as won: tier 2 the Trio
+## (wins_t1 1), tier 3 the Brigade too (wins_t2 1). Written once (then the keys are
+## there); the runs from 0. True when it wrote.
+static func carry_old_save() -> bool:
+	if MetaStore.has_any_count([RUNS, WINS_ROOF, WINS % 1, WINS % 2, WINS % 3, WINS % 4]):
+		return false
+	var won := {}
+	for tier in range(1, mini(MetaStore.tier_reached(), 3)):
+		won[WINS % tier] = 1
+	if won.is_empty():
+		return false
+	MetaStore.set_counts(won)
+	return true
+
+
 ## The stage the save has opened: the wins, the runs (the next of the runs begun).
 static func saved_stage(runs: int = -1) -> int:
+	carry_old_save()
 	var count := runs if runs >= 0 else MetaStore.count(RUNS)
 	var out := 1 if MetaStore.count(WINS % 1) > 0 else 0
 	if MetaStore.count(WINS % 2) > 0 or count >= roundi(tuned(&"meta/unlock_runs_2")):
@@ -114,6 +131,7 @@ static func saved_stage(runs: int = -1) -> int:
 static func begin_run(run: RunState) -> void:
 	if run == null:
 		return
+	carry_old_save()
 	MetaStore.add_count(RUNS)
 	run.unlock_stage = STYLE_RUN_STAGE if run.style_only != &"" else saved_stage()
 	_run = weakref(run)

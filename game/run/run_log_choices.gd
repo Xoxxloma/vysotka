@@ -237,7 +237,7 @@ func _add_meta_event(type: String, fields: Dictionary) -> void:
 		l._add_event(type, fields)
 		return
 	var event := {"type": type, "time_sec": 0.0, "wall_time": 0.0, "level": 0, "room": 0}
-	event.merge(fields)
+	event.merge(fields, true)
 	l._early_events.append(event)
 
 

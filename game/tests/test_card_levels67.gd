@@ -224,6 +224,41 @@ func test_the_save_opens_the_stages() -> bool:
 	return true
 
 
+## R-106 (§8яь.5, the lead's (а)): a save of before the counters takes its wins from the
+## tier it reached, once; a save with a counter is left as it is.
+func test_an_old_save_s_tier_counts_its_wins() -> bool:
+	MetaStore.path = META
+	_knob(LEVELS.STAGE_KEY, -1.0)
+	var cases := [[1, 0, [0, 0]], [2, 1, [1, 0]], [3, 2, [1, 1]]]
+	for row: Array in cases:
+		DirAccess.remove_absolute(META)
+		MetaStore.forget()
+		var old := ConfigFile.new()
+		old.set_value(SaveFile.SECTION, SaveFile.VERSION_KEY, SaveFile.VERSION)
+		old.set_value(MetaStore.SECTION, MetaStore.TIER_KEY, int(row[0]))
+		old.set_value(MetaStore.SECTION, MetaStore.SCRAP_KEY, 300)
+		old.save(META)
+		check_eq(LEVELS.saved_stage(), int(row[1]), "an old save at tier %d: stage %d" % [row[0], row[1]])
+		check_eq([MetaStore.count(LEVELS.WINS % 1), MetaStore.count(LEVELS.WINS % 2)], row[2], "tier %d: the wins over the Trio, the Brigade" % row[0])
+		var run := RunState.new()
+		LEVELS.begin_run(run)
+		check_eq([run.unlock_stage, MetaStore.count(LEVELS.RUNS)], [int(row[1]), 1], "tier %d: the first run at stage %d, the runs from 0" % [row[0], row[1]])
+		var file := ConfigFile.new()
+		file.load(META)
+		check_eq([int(file.get_value(MetaStore.SECTION, MetaStore.SCRAP_KEY, 0)), int(file.get_value(MetaStore.SECTION, MetaStore.TIER_KEY, 0))], [300, int(row[0])], "tier %d: the rest of the file as it was" % row[0])
+	# Written once: a second run counts no more wins.
+	LEVELS.begin_run(RunState.new())
+	check_eq([MetaStore.count(LEVELS.WINS % 1), MetaStore.count(LEVELS.WINS % 2), MetaStore.count(LEVELS.RUNS)], [1, 1, 2], "the second run: the wins as they were")
+	# A save of this version (a counter there) is never carried: tier 3 with one run and no wins stays at 0.
+	DirAccess.remove_absolute(META)
+	MetaStore.forget()
+	MetaStore.reach_tier(3)
+	MetaStore.add_count(LEVELS.RUNS)
+	check(not LEVELS.carry_old_save(), "a save with its counters: nothing carried")
+	check_eq([LEVELS.saved_stage(), MetaStore.count(LEVELS.WINS % 1)], [0, 0], "its stage its own: 0")
+	return true
+
+
 func test_the_knob_over_the_save() -> bool:
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
