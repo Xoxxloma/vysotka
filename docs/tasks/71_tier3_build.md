@@ -68,3 +68,11 @@
   - S4 → S7 → S11 (game-developer-3);
   - S15 (сценарист, проверка — критик и ведущий);
   - S10, S12, S9, S14, Шредер — если успеем.
+- 17.12 — S4, имена для B и A (game-developer-3). Сцены врагов — мои, B их не заводит, а меняет в них скрипт корня:
+  - сцены: `game/enemies/{department,typist,nomenklatura,copier,shredder,courier}.tscn`;
+  - корень — `CharacterBody3D` с `enemy.gd`. Поведение подставляет свой скрипт (`department.gd extends Creep` и т. д.) в корень той же сцены;
+  - узлы как у врагов яруса 2: `CollisionShape3D`, `Visual`, `Visual/Mesh` (капсула, прячется под моделью), `Visual/Look`, `Health`, `Hurtbox/CollisionShape3D`;
+  - вид — `art/<role>_look.gd`, классы `DepartmentLook`, `TypistLook`, `NomenklaturaLook`, `CopierLook`, `ShredderLook`, `CourierLook`, общий `Tier3Look`;
+  - вид сам не опрашивает поведение. Скрипт врага зовёт `look.windup(сек)` (клип до удара, держит), `look.strike(сек)`, `look.attack(сек, от, до, держать)`, `look.stop_attack()`. Номенклатурщик ещё `ram()` (кресло крутится до `stop_attack`), Шредер и Номенклатурщик — `talk(сек)` и `shout()`;
+  - оглушение, захват и бросок вид берёт из `Enemy` сам;
+  - «Отдел»: `DepartmentLook.clerk` 0–2 — терминал, проектор, планшеты (модели `department_terminal`, `department_projector`, `department_tablets`). Без него трое подряд берут троих по очереди. Удар — `hit_second` 1.08 с.
