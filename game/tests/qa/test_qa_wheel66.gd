@@ -12,8 +12,10 @@
 extends "res://tests/qa/qa_base.gd"
 
 ## The loop of task 10 (test_qa_loop10's LOOP): the rewards' drum, no grab, the enemies harmless and lasting.
+## Task 70.3 (the author 17.12): with fewer than 3 firing chambers the wheel stops on all - two here, so
+## `drum/wheel_min_active` 0 keeps 51's «passes the passive and the empty» (the rule with three and more).
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
+	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0, &"drum/wheel_min_active": 0.0,
 	&"psychosis/bonus_max": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,

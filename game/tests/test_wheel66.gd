@@ -5,7 +5,8 @@
 ## the click passes the passive and the empty chambers, one firing chamber is always the
 ## current; Q nothing, or with `drum/wheel_q_click` 1 the click now for F's recharge;
 ## `drum/wheel` 0 - the drum as it was (no draw of its generator). The widget's «до щелчка»
-## and its circle turning on a click, never on a shot.
+## and its circle turning on a click, never on a shot. Task 70.3's three shots a stand and
+## empty stands under three firing chambers: test_wheel70.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -195,8 +196,11 @@ func test_f_fires_the_current_chamber_and_the_hammer_stays() -> bool:
 
 ## §8яу.51: the wheel passes the passive and the empty chambers; one firing chamber is
 ## always the current; a hammer on a passive one settles on a firing one, no click.
+## Task 70.3: with two firing chambers the wheel stops on all (test_wheel70) - here
+## `drum/wheel_min_active` 0, the rule as it stands with three and more.
 func test_the_wheel_passes_the_passive_and_the_empty() -> bool:
 	_stage([&"kinetic", DrumPresets.EMPTY, &"chain"])
+	Tuning.add_modifier(SOURCE, &"drum/wheel_min_active", Tuning.Op.SET, 0.0)
 	check(ModuleDb.is_passive(&"kinetic") and _controller.drum.is_empty_chamber(2), "control: 1 passive, 2 empty")
 	var visited: Array[int] = [_controller.drum.hammer]
 	for i in 4:
@@ -212,8 +216,10 @@ func test_the_wheel_passes_the_passive_and_the_empty() -> bool:
 	return true
 
 
+## Task 70.3: under `drum/wheel_min_active` 0 only (its default 3: test_wheel70).
 func test_one_firing_chamber_is_always_the_current() -> bool:
 	_stage([&"kinetic"])
+	Tuning.add_modifier(SOURCE, &"drum/wheel_min_active", Tuning.Op.SET, 0.0)
 	check(_until_click() and _until_click(), "control: clicks went")
 	check_eq(_controller.drum.hammer, 0, "§8яу.51 one firing chamber: always the current")
 	_controller.loop_shot()

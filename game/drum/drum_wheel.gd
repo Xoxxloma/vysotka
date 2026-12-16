@@ -9,6 +9,13 @@
 ## none - F as before the wheel. Q nothing; `drum/wheel_q_click` 1: Q clicks now
 ## (DrumController.wheel_q), F's recharge its price. `drum/wheel` 0 - no draw of the
 ## drum's generator, nothing changes.
+## Task 70.3 (the author 17.12: «не более 3-х срабатываний за раз»; «нельзя иметь менее
+## 2-х, а лучше 3-х активных камор»): F's `drum/wheel_shots_per_stand` 3rd shot of a
+## stand clicks the drum on at once (DrumController.loop_shot: an ordinary click, its
+## sound and turn); with fewer than `drum/wheel_min_active` 3 firing chambers the wheel
+## stops on every chamber, the empty and the passive ones too (stops()) - such a stand
+## is empty: F there a dry click, a misfire with no psychosis, so a lone module is the
+## current only its share of the circle.
 ## The time stands as the drum's does (DrumController.advance: no live enemies, a
 ## fixer's field, a breakdown's silence). The model only: the controller says it
 ## (DrumController.wheel_clicked), the widget and the arm turn, the record counts.
@@ -26,6 +33,12 @@ const TUNING: Dictionary[StringName, float] = {
 	## Task 67 («Больше хрома» with «Пулемётная лента» under the wheel, the lead): the wait
 	## on an overclocked chamber × this (the card: 2 - it stands there twice as long).
 	&"drum/wheel_overclock_hold": 1.0,
+	## Task 70.3: F's shots of one stand, at most - the last of them clicks the drum on
+	## at once (0: no limit).
+	&"drum/wheel_shots_per_stand": 3.0,
+	## Task 70.3: fewer firing chambers than this - the wheel stops on every chamber, the
+	## empty and the passive ones are empty stands (0 or 1: only on the firing ones).
+	&"drum/wheel_min_active": 3.0,
 }
 
 ## The seconds till the next click and the length of that wait (0: none drawn yet).
@@ -81,6 +94,35 @@ static func next_firing(drum: Drum, chamber: int) -> int:
 	return -1
 
 
+## Task 70.3: the wheel stops on every chamber of `drum` - it has a firing one, but
+## fewer than `drum/wheel_min_active`.
+static func stops_all(drum: Drum) -> bool:
+	var count := firing(drum).size()
+	return count > 0 and count < roundi(tuned(&"drum/wheel_min_active"))
+
+
+## A chamber the wheel stops on: a firing one; every one while stops_all().
+static func stops(drum: Drum, chamber: int) -> bool:
+	return fires(drum, chamber) or (stops_all(drum) and chamber >= 0 and chamber < drum.chamber_count())
+
+
+## The first chamber after `chamber` the wheel stops on; `chamber` itself when it is
+## the only one, -1 when none.
+static func next_stop(drum: Drum, chamber: int) -> int:
+	var all := stops_all(drum)
+	var count := drum.chamber_count()
+	for step in range(1, count + 1):
+		var next := posmod(chamber + step, count)
+		if all or fires(drum, next):
+			return next
+	return -1
+
+
+## Task 70.3: F's shots of a stand at most (`drum/wheel_shots_per_stand`; 0 - none).
+static func shots_per_stand() -> int:
+	return maxi(roundi(tuned(&"drum/wheel_shots_per_stand")), 0)
+
+
 ## A new run: no wait drawn, nothing stood.
 func reset() -> void:
 	left = 0.0
@@ -102,9 +144,9 @@ func draw_wait(rng: RandomNumberGenerator, drum: Drum = null) -> void:
 
 ## The hammer off a chamber the wheel never stops on (a passive or an empty one,
 ## after a reorder or an install) onto the next firing one, free. The chamber it
-## left; -1 when it stayed (on a firing one, or none fires).
+## left; -1 when it stayed (on a stop, or none fires).
 func settle(drum: Drum) -> int:
-	if fires(drum, drum.hammer):
+	if stops(drum, drum.hammer):
 		return -1
 	var next := next_firing(drum, drum.hammer)
 	if next < 0:
@@ -126,11 +168,11 @@ func advance(drum: Drum, rng: RandomNumberGenerator, delta: float) -> Dictionary
 	return click(drum, rng, false)
 
 
-## The hammer onto the next firing chamber, a new wait drawn: {from, to, module (the
-## one that stood), stood, shots, q}.
+## The hammer onto the next chamber it stops on (task 70.3: every one while
+## stops_all()), a new wait drawn: {from, to, module (the one that stood), stood, shots, q}.
 func click(drum: Drum, rng: RandomNumberGenerator, by_q: bool) -> Dictionary:
 	var from := drum.hammer
-	var to := next_firing(drum, from)
+	var to := next_stop(drum, from)
 	var out := {"from": from, "to": to if to >= 0 else from, "module": drum.module_at(from), "stood": stood, "shots": shots, "q": by_q}
 	if to >= 0:
 		drum.hammer = to
@@ -138,6 +180,12 @@ func click(drum: Drum, rng: RandomNumberGenerator, by_q: bool) -> Dictionary:
 	shots = 0
 	draw_wait(rng, drum)
 	return out
+
+
+## Task 70.3: F has fired the stand's last shot (shots_per_stand(); never with 0).
+func spent() -> bool:
+	var most := shots_per_stand()
+	return most > 0 and shots >= most
 
 
 ## The share of the wait still left: 1 right after a click, 0 at the next.

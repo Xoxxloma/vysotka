@@ -296,15 +296,17 @@ func loop_shot() -> Dictionary:
 		out["module"] = jam["module"]
 		return out
 	# Task 66.10а: the wheel holds the hammer - F fires the current chamber, no draw,
-	# and the hammer stays on it.
+	# and the hammer stays on it. Task 70.3: an empty stand (a passive or an empty
+	# chamber under it, WHEEL.stops_all) - its dry click, a misfire with no psychosis.
 	var held := _wheel_settled()
 	var at := drum.hammer
 	if not held:
 		_draw_hammer()
-	var result := drum.fire_chamber(false, _rng, 0.0, true)
+	var result := drum.fire_chamber(false, _rng, 0.0, not held)
 	if held:
 		drum.hammer = at
-		wheel.shots += 1
+		if result["outcome"] == Drum.OUT_MODULE:
+			wheel.shots += 1
 	result["via"] = VIA_F
 	_start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
 	var module: StringName = result["module"]
@@ -315,6 +317,9 @@ func loop_shot() -> Dictionary:
 	else:
 		out["outcome"] = LOOP_MISFIRE
 	_resolve_shot(result)
+	# Task 70.3: the stand's last shot (`drum/wheel_shots_per_stand`) - the click at once.
+	if held and wheel.spent():
+		_wheel_click(wheel.click(drum, _rng, false))
 	return out
 
 
@@ -785,6 +790,9 @@ func is_legacy() -> bool:
 ## The empty chambers are skipped (`drum/empty_mode` 1, the concept; always
 ## in the rewards' drum, §8б.1).
 func skip_empty() -> bool:
+	# Task 70.3: the wheel stops on the empty ones too - the shot's chamber is the hammer's.
+	if wheel_holds() and WHEEL.stops_all(drum):
+		return false
 	return _rewards or _tune(&"drum/empty_mode") > 0.5
 
 
