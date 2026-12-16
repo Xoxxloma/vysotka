@@ -12,11 +12,11 @@ if '--out' in sys.argv:
 out.mkdir(parents=True,exist_ok=True)
 chair,drive=Part(),Part()
 sides=[(-1,'Right'),(1,'Left')]
-cloth='434449'
-waist='38393E'
-trouser='303136'
+cloth='4F5056'
+waist='45464B'
+trouser='3D3E43'
 lining='24252A'
-leather='27282C'
+leather='333438'
 shirt='C5C3C0'
 flesh='A69A97'
 shade='827676'
@@ -68,9 +68,12 @@ for s,side in sides:
         panel([(-9,y,z) for y,z in [(-25,22),(-19,22),(-1,37),(-4,42),(-10,42),(-25,27)]],(18,0,0),slate)
         box((0,-28,22),(18,10,3),steel,R=rot(32))
         box((0,-17.5,35),(11,19,2.1),black,R=rot(45))
-        box((0,-18.3,35.8),(7.5,15,1),lamp,R=rot(45))
+        # Light strips set in the dark panels, as the concept's white bars (were white blocks).
+        for x in (-2.6,0,2.6):
+            box((x,-18.3,35.8),(1.1,15,1),lamp,R=rot(45))
         for e in [-1,1]:
-            box((e*8.5,-17.8,35.3),(2,20,1.8),lamp,R=rot(45))
+            box((e*8.5,-17.8,35.3),(2,20,1.8),black,R=rot(45))
+            box((e*8.5,-18.65,36.15),(.8,17,.8),lamp,R=rot(45))
         # Trailing arm and hoses, with a bright strip against the iron.
         frame('Root',(s*57,t*51,0),rot(0 if t<0 else 180,'Z'),drive)
         rod((-u*44,40,38),(-u*21,26,38),10,iron,8)
@@ -202,6 +205,7 @@ add('Hips',(0,0,114),(0,0,129),'Turntable')
 add('Spine',(0,0,129),(0,0,169),'Hips')
 add('Neck',(0,-3,169),(0,-5,180),'Spine')
 add('Head',(0,-5,180),(0,-5,207),'Neck')
+jaw((0,-10,186),(0,-22,180))
 frame('Neck')
 rings([(163,13,10,0),(177,12,11,-4),(188,11,11,-6)],shade,14)
 # Broad temples, recessed eyes, hanging cheeks and a heavy chin.
@@ -390,6 +394,7 @@ for ob,part in zip(objects,[body,chair,drive]):
 for ob in objects:
     ob.parent=rig
     ob.modifiers.new('Skin','ARMATURE').object=rig
+mouth(objects[0],184.9,5.6,-13,droop=.8)
 paint(objects,'Nomenklatura',clean_faces=clean)
 # ArtToon in Godot samples emission textures directly. Both glowing
 # surfaces use uniform colours, so a small swatch suffices for each.
@@ -424,14 +429,18 @@ for f in range(61):
     R=rot(8*sin(pi*f/60)**2+5*sin(tau*w)*(1-w))@rot(-12*sin(tau*f/60),'Z')
     hp.rotation_quaternion=(rest.inverted()@R@rest).to_quaternion()
     hp.keyframe_insert('rotation_quaternion',frame=f+1)
-rig.animation_data.action.name='Nomenklatura_Spin'
+    # He roars through the wind-up and the ram, shuts on the brake.
+    v=smoothstep(0,10,f)-smoothstep(40,54,f)
+    key_bone(rig,'Jaw',rot(18*v*(1+.07*sin(tau*f/3))),f+1)
+spin=rig.animation_data.action
+spin.name='Nomenklatura_Spin'
+talk_clip,shout_clip=mouth_clips(rig,'Nomenklatura',10,22,24)
+stash(rig,[('Nomenklatura_Spin',spin),('Nomenklatura_Talk',talk_clip),('Nomenklatura_Shout',shout_clip)])
 scene.frame_set(1)
 bpy.context.view_layer.update()
-for ob in [rig,*objects]:
-    ob.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out/'model.glb'),export_format='GLB',use_selection=True,
-                          export_animations=True,export_yup=True,export_skins=True,
-                          export_frame_range=True,export_rest_position_armature=True)
+export_clips(out/'model.glb',[rig,*objects])
+play(rig,spin)
+scene.frame_set(1)
 view=studio()
 view(-33,24,2.86,(0,-.08,1.05))
 render=save_scene(out,'nomenklatura.blend')
@@ -457,3 +466,7 @@ if '--quick' not in sys.argv:
         scene.render.ffmpeg.constant_rate_factor='HIGH'
         scene.render.filepath=str(out/'spin.mp4')
         bpy.ops.render.render(animation=True)
+        play(rig,spin)
+    if '--movie' in sys.argv or '--mouth' in sys.argv:
+        view(12,9,.5,(0,-.23,1.86))
+        movie(out/'mouth.mp4',rig,[talk_clip,shout_clip])
