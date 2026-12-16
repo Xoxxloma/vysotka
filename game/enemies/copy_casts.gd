@@ -66,7 +66,7 @@ static func reach(said: Dictionary) -> float:
 		&"chain", &"arson", &"heartburst":
 			return number(&"module/chain/first_range", 7.0)
 		&"lunge":
-			return number(&"module/lunge/range", 8.0)
+			return number(&"module/lunge/lane", 8.0)
 	return INF
 
 
@@ -86,8 +86,8 @@ static func plan(copy: HostCopy, said: Dictionary) -> Dictionary:
 		&"chain":
 			out["outline"] = Telegraph.strip(here, here + dir * number(&"module/chain/first_range", 7.0), STRIP_WIDTH)
 		&"lunge":
-			out["outline"] = Telegraph.strip(here, here + dir * minf(here.distance_to(hero) + 1.0, number(&"module/lunge/range", 8.0)), STRIP_WIDTH)
-			out["to"] = here + dir * minf(here.distance_to(hero) + 1.0, number(&"module/lunge/range", 8.0))
+			out["outline"] = Telegraph.strip(here, here + dir * minf(here.distance_to(hero) + 1.0, number(&"module/lunge/lane", 8.0)), STRIP_WIDTH)
+			out["to"] = here + dir * minf(here.distance_to(hero) + 1.0, number(&"module/lunge/lane", 8.0))
 		&"arson":
 			out["at"] = hero
 			out["outline"] = Telegraph.strip(hero - dir * number(&"module/arson/length", 5.0) * 0.5, hero + dir * number(&"module/arson/length", 5.0) * 0.5, number(&"module/arson/width", 3.0))
@@ -155,7 +155,7 @@ static func cast(copy: HostCopy, shot: Dictionary) -> bool:
 			if inside:
 				FixerZone.jam_hero(copy.get_instance_id(), JAM_SEC)
 		&"lunge":
-			copy.ram_to(shot.get("to", at + dir * 4.0), number(&"module/lunge/speed", 20.0), number(&"module/lunge/damage", 30.0) * scale)
+			copy.ram_to(shot.get("to", at + dir * 4.0), number(&"module/lunge/speed", 20.0), number(&"module/lunge/lane_damage", 30.0) * scale)
 	return inside
 
 

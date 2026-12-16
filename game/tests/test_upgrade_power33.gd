@@ -92,8 +92,8 @@ func test_the_cards_say_the_powered_numbers() -> bool:
 		Upgrades.REFLEX: "скорость атаки +30%",
 		# Task 51: upgrade/thrust 1.1 (1.15 before).
 		Upgrades.THRUST: "скорость бега +15%",
-		# Task 44.5 (the catalog, both steps): the dash hits on its way; «Разгон» the third blow's recovery.
-		Upgrades.TUPOLIN: "рывок на 75% длиннее и бьёт всех на пути: 60% удара кулаком",
+		# Task 44.5 (the catalog, both steps): the dash hits on its way (35 %, task 65.10); «Разгон» the third blow's recovery.
+		Upgrades.TUPOLIN: "рывок на 75% длиннее и бьёт всех на пути: 35% удара кулаком",
 		Upgrades.WINDUP: "восстановление после третьего удара серии −55%",
 		Upgrades.HYDRAULICS: "отброшенный враг летит в 2,6 раза дальше",
 		Upgrades.TSIATIM: "перезарядка барабана −20%",

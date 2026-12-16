@@ -6,7 +6,6 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
-const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const DT := 1.0 / 60.0
@@ -78,19 +77,6 @@ func _enemy(scene: PackedScene, at: Vector3, hp: float = 1000.0) -> Enemy:
 	enemy.health.max_hp = hp
 	enemy.health.reset()
 	return enemy
-
-
-func _wall(at: Vector3, size: Vector3) -> StaticBody3D:
-	var wall := StaticBody3D.new()
-	wall.collision_layer = Layers.WORLD
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	wall.add_child(shape)
-	add_node(wall)
-	wall.global_position = at
-	return wall
 
 
 # --- the model ------------------------------------------------------------------
@@ -325,66 +311,6 @@ func test_the_stun_cone() -> bool:
 	check(ahead.is_stunned(), "still at 1.9 s")
 	await seconds(0.2)
 	check(not ahead.is_stunned(), "2 s")
-	return true
-
-
-func test_the_lunge_flies_to_a_shooter_with_a_clear_line_and_strikes_on_arrival() -> bool:
-	_stage(1)
-	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -4.0))
-	var shooter := _enemy(SHOOTER_SCENE, Vector3(1.0, 0.0, -12.0))
-	var hidden := _enemy(SHOOTER_SCENE, Vector3(-6.0, 0.0, -3.0))
-	_wall(Vector3(-3.0, 1.5, -1.5), Vector3(0.4, 3.0, 4.0))
-	var by := _enemy(CREEP_SCENE, Vector3(1.6, 0.0, -10.5))
-	await physics_frames(2)
-	check(_effects.lunge_target_from(_player.global_position, AHEAD) == shooter, "a shooter in 16 m with a clear line, before the nearer creep and the shooter behind a wall")
-	_effects.cast(&"lunge")
-	check(_effects.is_lunging() and _player.is_launching(), "the hero flies")
-	check(_player.health.invulnerable, "untouchable in the air")
-	for i in 60:
-		await physics_frames(1)
-		if not _effects.is_lunging():
-			break
-	check(not _effects.is_lunging(), "lands")
-	check(Enemy.flat_distance(_player.global_position, shooter.global_position) < 1.6, "by the shooter")
-	check_near(shooter.health.max_hp - shooter.health.hp, 55.0, "R-32: 55 to any target")
-	check_near(by.health.max_hp - by.health.hp, 15.0, "15 to one within 2 m of the arrival")
-	check_near(creep.health.hp, creep.health.max_hp, "the creep it flew past: nothing")
-	check_near(hidden.health.hp, hidden.health.max_hp, "nor the one behind the wall")
-	return true
-
-
-func test_the_lunge_takes_a_creep_in_the_cone_and_flies_blind_otherwise() -> bool:
-	_stage(1)
-	var creep := _enemy(CREEP_SCENE, Vector3(1.5, 0.0, -6.0))
-	var behind := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, 6.0))
-	await physics_frames(2)
-	check(_effects.lunge_target_from(_player.global_position, AHEAD) == creep, "no shooter: the nearest in the cone of 60° along the aim")
-	creep.queue_free()
-	await physics_frames(1)
-	check(_effects.lunge_target_from(_player.global_position, AHEAD) == null, "the one behind is not in the cone: nobody")
-	var from := _player.global_position
-	_effects.cast(&"lunge")
-	for i in 60:
-		await physics_frames(1)
-		if not _effects.is_lunging():
-			break
-	check_near(Enemy.flat_distance(_player.global_position, from), 6.0, "a blind flight of 6 m along the aim", 0.3)
-	check_near(behind.health.hp, behind.health.max_hp, "no blow")
-	return true
-
-
-func test_the_blind_lunge_stops_short_of_a_wall() -> bool:
-	_stage(1)
-	_wall(Vector3(0.0, 1.5, -4.0), Vector3(4.0, 3.0, 0.4))
-	await physics_frames(2)
-	var from := _player.global_position
-	_effects.cast(&"lunge")
-	for i in 60:
-		await physics_frames(1)
-		if not _effects.is_lunging():
-			break
-	var moved := Enemy.flat_distance(_player.global_position, from)
-	check(moved < 3.8 and moved > 2.5, "it stops before the wall: %.2f m" % moved)
 	return true
 
 
@@ -652,24 +578,6 @@ func test_one_freed_while_burning_on_stops_no_other_afterburn() -> bool:
 	await seconds(1.0)
 	check_eq(_effects.afterburn_count(), 1, "the freed one's entry went")
 	check_near(before - second.health.hp, 8.0, "the other burns on: 8 a second", 2.1)
-	return true
-
-
-## The lunge's target freed in the air: the arrival strikes nothing and breaks nothing.
-func test_a_lunge_whose_target_is_freed_in_the_air_lands_quietly() -> bool:
-	_stage(1)
-	var shooter := _enemy(SHOOTER_SCENE, Vector3(0.0, 0.0, -12.0))
-	var by := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -11.0))
-	await physics_frames(2)
-	_effects.cast(&"lunge")
-	await physics_frames(2)
-	shooter.free()
-	for i in 60:
-		await physics_frames(1)
-		if not _effects.is_lunging():
-			break
-	check(not _effects.is_lunging(), "it lands")
-	check_near(by.health.max_hp - by.health.hp, 15.0, "the splash still lands on the one by the arrival")
 	return true
 
 

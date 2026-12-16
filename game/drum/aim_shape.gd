@@ -6,8 +6,8 @@
 ## he walks and turns:
 ##   - «Гиперболоид» (`rail`): the beam's strip, its length and width, through the walls;
 ##   - «Гарпун» (`harpoon`): the hook's strip, its width, up to the first wall;
-##   - «Стриж» (`lunge`): a line to where he lands (by his target, or the blind flight's
-##     end) and the ring of his landing's splash there;
+##   - «Стриж» (`lunge`, task 65.10): the strip of the lane he flies, to where he lands
+##     (short of a wall or a pit), and the ring of his landing's blast there;
 ##   - «Помеха» (`stun`): its cone.
 ## (§8яф.4, task 55: the bosses' trophies fire nothing and have no aim.)
 ## The metres are read by the shot's own functions and knobs (ReachCasts.tuned, hook_reach,
@@ -136,8 +136,8 @@ func advance() -> bool:
 
 
 ## The shape shown now, {} with none (tests, the frames): {module, overclocked, jammed,
-## kind, from, aim} and, by its kind, STRIP {length, width}, CONE {reach, half (rad)},
-## LINES {points, ring (m; 0 none), targets}.
+## kind, from, aim} and, by its kind, STRIP {length, width, ring (m, at its end; the
+## lunge's landing; 0 none)}, CONE {reach, half (rad)}, LINES {points, ring (m; 0 none), targets}.
 func shape() -> Dictionary:
 	return _shape.duplicate()
 
@@ -170,15 +170,10 @@ func _measure(id: StringName, from: Vector3) -> Dictionary:
 			return {"kind": STRIP, "from": from, "aim": way,
 				"length": REACH_CASTS.hook_reach(fx, from, way, REACH_CASTS.tuned(fx, &"module/harpoon/reach")),
 				"width": REACH_CASTS.tuned(fx, &"module/harpoon/width")}
-		&"lunge":
+		&"lunge":  # Task 65.10: the lane he flies, its width, and his landing's blast at its end.
 			var run := fx._flights.lunge_run(from, fx._aim())
-			var direction: Vector3 = run["direction"]
-			var landing: Array[Vector3] = [from, from + direction * float(run["distance"])]
-			var whom: Array[Node3D] = []
-			if run["target"] != null:
-				whom.append(run["target"] as Node3D)
-			return {"kind": LINES, "from": from, "aim": direction, "points": landing,
-				"ring": fx._preset_tune(&"module/lunge/splash_radius"), "targets": whom}
+			return {"kind": STRIP, "from": from, "aim": run["direction"], "length": float(run["distance"]),
+				"width": fx._preset_tune(&"module/lunge/width"), "ring": fx._preset_tune(&"module/lunge/splash_radius")}
 		&"stun":
 			return {"kind": CONE, "from": from, "aim": fx._aim(), "reach": fx._preset_tune(&"module/stun/range"),
 				"half": deg_to_rad(fx._preset_tune(&"module/stun/cone_deg")) * 0.5}
@@ -252,6 +247,8 @@ func _draw_one(shown: Dictionary, color: Color, alpha: float) -> void:
 	match shown.get("kind", &""):
 		STRIP:
 			_draw_strip(from, aim, float(shown["length"]), float(shown["width"]), edge, fill)
+			if float(shown.get("ring", 0.0)) > 0.0:
+				_arc(from + aim * maxf(float(shown["length"]), 0.0), Vector3.FORWARD, float(shown["ring"]), PI, RING_SEGMENTS, edge)
 		CONE:
 			_draw_cone(from, aim, float(shown["reach"]), float(shown["half"]), edge, fill)
 		LINES:

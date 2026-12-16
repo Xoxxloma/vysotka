@@ -12,9 +12,10 @@
 ## Rules: docs/features/drum-brawl/design.md, section 4.
 ##
 ## The drum presets (rules §3а) fire their modules with numbers of their own,
-## `module/<id>/...` (PRESET_TUNING): the wave of the steps, the lunge (a flight
-## to a shooter or a healer, a blow on arrival) and the stun (a cone that drops
-## every attack begun). The old drum (`drum/preset` -1) keeps the `mod/*` ones.
+## `module/<id>/...` (PRESET_TUNING): the wave of the steps, the lunge («Стриж», task
+## 65.10: a flight along the aim whose lane blows up behind him, a blast where he
+## lands) and the stun (a cone that drops every attack begun). The old drum
+## (`drum/preset` -1) keeps the `mod/*` ones.
 class_name ModuleEffects
 extends Node
 
@@ -85,19 +86,18 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	&"module/wave/knockback": 14.0,
 	## The brute is thrown this fast whatever its weight.
 	&"module/wave/brute_knockback": 7.0,
-	## A shooter or a healer this near with a clear line is the lunge's target.
-	&"module/lunge/range": 16.0,
-	## Else the nearest enemy in this cone along the aim, this near.
-	&"module/lunge/cone_deg": 60.0,
-	&"module/lunge/cone_range": 10.0,
-	## Else a flight this long along the aim, with no blow.
-	&"module/lunge/blind_distance": 6.0,
+	## Task 65.10 (the author: «стрижу дать просто взрыв полосой»): «Стриж» flies this far
+	## along the aim (short of a wall or a pit), this fast, untouchable.
+	&"module/lunge/lane": 9.0,
 	&"module/lunge/speed": 32.0,
-	## Any target (R-32: a shooter has 40 health, a healer 35).
-	&"module/lunge/damage": 55.0,
-	## Everyone else this near the point of arrival: this much and thrown away.
-	&"module/lunge/splash_radius": 2.0,
-	&"module/lunge/splash_damage": 15.0,
+	## The lane he has passed, this wide, blows up behind him: this much to each in it,
+	## once, thrown aside off its axis this fast.
+	&"module/lunge/width": 2.0,
+	&"module/lunge/lane_damage": 30.0,
+	&"module/lunge/lane_knockback": 10.0,
+	## Where he lands, a blast this wide: this much to each in it, thrown away.
+	&"module/lunge/splash_radius": 2.5,
+	&"module/lunge/splash_damage": 30.0,
 	&"module/lunge/splash_knockback": 10.0,
 	&"module/stun/cone_deg": 90.0,
 	&"module/stun/range": 7.0,
@@ -121,16 +121,13 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 }
 
 const ENEMY_GROUP := &"enemies"
-## The lunge stops this far short of its target's body; the hero's own radius.
-const LUNGE_GAP := 0.3
+## The hero's own radius.
 const PLAYER_RADIUS := 0.4
 ## The lunge's line is looked over for walls at this height and for pits in steps of this.
 const LINE_HEIGHT := 1.0
 const PIT_STEP := 0.25
-## The blind lunge stops this short of a wall or a pit.
+## The lunge stops this short of a wall or a pit.
 const PIT_MARGIN := 0.5
-## On arrival the target is struck when it is within this of the hero's body.
-const ARRIVAL_SLACK := 1.0
 const ROLE_SHOOTER := &"shooter"
 const ROLE_SUPPORT := &"support"
 const ROLE_BRUTE := &"brute"
@@ -1042,11 +1039,6 @@ func is_marker_shown() -> bool:
 ## Where the outline stands (tests).
 func marker_point() -> Vector3:
 	return _throws_part.marker_point()
-
-
-## Who the lunge from `from` would fly to with the aim `aim`; null: nobody.
-func lunge_target_from(from: Vector3, aim: Vector3) -> Node3D:
-	return _flights.lunge_target_from(from, aim)
 
 
 ## No wall (a `world` body) and no pit between two points on the floor.

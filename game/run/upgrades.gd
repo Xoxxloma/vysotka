@@ -96,8 +96,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/thrust": 1.1,
 	&"upgrade/tupolin": 1.5,
 	## Rules §8яс (task 44.5, the catalog on both steps): «Туполинский разгон» hits all
-	## on its way for this share of a fist's blow (dev2's effect).
-	&"upgrade/tupolin_hit": 0.4,
+	## on its way for this share of a fist's blow (dev2's effect). Task 65.10 (the author:
+	## «облегчить туполинский разгон»): 35 % at upgrade/power 1.5 (60 % before: 0.4).
+	&"upgrade/tupolin_hit": 0.35 / 1.5,
 	## Rules §8яс (task 44.5, the catalog on both steps): «Разгон» - the recovery after
 	## the third blow of a series times this (−55 % in the game: 0.45 -> 0.20 s; dev1's effect).
 	&"upgrade/windup_recovery": 1.0 - 0.55 / 1.5,

@@ -41,7 +41,7 @@ const REACH_KEYS: Dictionary[StringName, bool] = {
 	&"mod/chain_jump_range": true, &"mod/ram_distance": true, &"mod/ram_width": true,
 	&"mod/uppercut_range": true, &"mod/arson_length": true, &"mod/arson_width": true,
 	&"mod/throw_reach": true, &"module/wave/radius": true, &"module/chain/first_range": true,
-	&"module/chain/jump_range": true, &"module/lunge/range": true, &"module/lunge/cone_range": true,
+	&"module/chain/jump_range": true, &"module/lunge/lane": true, &"module/lunge/width": true,
 	&"module/lunge/splash_radius": true, &"module/stun/range": true, &"module/arson/length": true,
 	&"module/arson/width": true,
 	# §8яу.32 (task 50): «Гиперболоид»'s beam and «Гарпун»'s hook and its splash.

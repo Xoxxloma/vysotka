@@ -4,7 +4,7 @@
 ## target, × crit/mult, its white number «×2»/«×3» over it, Events.player_crit; by
 ## chance («Глазомер» ×2: 45 %) or for sure («Выпад»: the first blow after a dash, once
 ## in 2 s; «Добивание»: the target stunned); «Болевая точка» ×3; no crit on an added
-## blow («Туполин» strikes those on its dash's way with 60 % of a fist - both steps).
+## blow («Туполин» strikes those on its dash's way with 35 % of a fist - both steps; 60 % till task 65.10).
 ## «Уклон» (`dodge`, «Увёртка» till task 53) 1 s after a dash ×0.4 incoming (the lead: was 0.8); «Наскок» the strike out of a dash
 ## pushes as the strong strike; «Вездеход» +1 dash charge, +25 health; «Искра» a crit
 ## cuts the drum 0.4 s; «Картечь» a shot with an enemy within 2 m - the charged strong
@@ -184,7 +184,7 @@ func test_dodge_after_a_dash_and_the_second_wind() -> bool:
 	return true
 
 
-func test_tupolin_strikes_those_on_its_way_60_percent_no_crit() -> bool:
+func test_tupolin_strikes_those_on_its_way_35_percent_no_crit() -> bool:
 	_stage(1.0)
 	Upgrades.apply({Upgrades.TUPOLIN: 1})
 	var on_way := _creep(Vector3(1.6, 0.0, 0.3))
@@ -192,10 +192,10 @@ func test_tupolin_strikes_those_on_its_way_60_percent_no_crit() -> bool:
 	await physics_frames(3)
 	await _dash()
 	await physics_frames(3)
-	check_near(HP - on_way.health.hp, 6.0, "§8яс.11 «Туполин»: one on its way takes 60 % of a fist's 10, once, no crit", 0.01)
+	check_near(HP - on_way.health.hp, 3.5, "65.10 «Туполин»: one on its way takes 35 % of a fist's 10, once, no crit", 0.01)
 	check_near(beside.health.hp, HP, "§8яс.11 one beside it nothing")
 	check(_crits.is_empty(), "§8яс.11 an added blow: no crit")
-	check_eq(Upgrades.line(Upgrades.TUPOLIN), "рывок на 75% длиннее и бьёт всех на пути: 60% удара кулаком", "its line at 1.5")
+	check_eq(Upgrades.line(Upgrades.TUPOLIN), "рывок на 75% длиннее и бьёт всех на пути: 35% удара кулаком", "65.10 its line at 1.5")
 	return true
 
 
@@ -217,7 +217,7 @@ func test_tupolin_is_a_fist_s_blow_to_armour() -> bool:
 	await _dash()
 	await physics_frames(3)
 	check(armor != null and armor.is_intact() and armor.hits() == 1, "§8яс.11 «Туполин» to armour: a punch counted, not broken as by a shot")
-	check_near(hp - brute.health.hp, 6.0 * Guards.tuned(&"brute/armor_fist_scale"), "§8яс.11 and taken as a punch: 6 × 0.25", 0.01)
+	check_near(hp - brute.health.hp, 3.5 * Guards.tuned(&"brute/armor_fist_scale"), "§8яс.11 and taken as a punch: 3.5 × 0.25", 0.01)
 	return true
 
 
