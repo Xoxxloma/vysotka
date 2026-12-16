@@ -551,12 +551,12 @@ func lay_decrees(run_seed: int, first_path: StringName = &"") -> void:
 	_shuffled(open, rng)
 	var vents: Array[int] = segment(0) if first_path == VENT else ([] as Array[int])
 	var places := _early_first(decree_places(0).filter(func(index: int) -> bool: return not vents.has(index)), rng)
-	var wanted := mini(roundi(Decree.tuned(&"decree/per_tier")), open.size())
+	var wanted := mini(Decree.per_tier(number), open.size())
 	var put := 0
 	for index: int in places:
 		if put >= wanted:
 			break
-		if _decree_beside(index):
+		if _decree_beside(index) and Decree.apart(number):
 			continue
 		rooms[index]["decree"] = Decree.take_fitting(open, rooms[index]["type"])
 		put += 1 if rooms[index]["decree"] != &"" else 0
@@ -580,11 +580,11 @@ func fix_decrees(after: int, run_seed: int, path: StringName = &"") -> void:
 		var id := StringName(rooms[index].get("decree", &""))
 		if id == &"":
 			continue
-		if not Decree.fits_room(id, rooms[index]["type"]) or vents.has(index) or (index > 0 and StringName(rooms[index - 1].get("decree", &"")) != &""):
+		if not Decree.fits_room(id, rooms[index]["type"]) or vents.has(index) or (Decree.apart(number) and index > 0 and StringName(rooms[index - 1].get("decree", &"")) != &""):
 			rooms[index]["decree"] = &""
 			lost.append(id)
 	var had := decrees()
-	var wanted := roundi(Decree.tuned(&"decree/per_tier"))
+	var wanted := Decree.per_tier(number)
 	var spare: Array[StringName] = []
 	for id in lost:
 		if not had.has(id) and not spare.has(id):
@@ -599,7 +599,7 @@ func fix_decrees(after: int, run_seed: int, path: StringName = &"") -> void:
 	for index: int in places:
 		if had.size() >= wanted or spare.is_empty():
 			break
-		if StringName(rooms[index].get("decree", &"")) != &"" or _decree_beside(index):
+		if StringName(rooms[index].get("decree", &"")) != &"" or (_decree_beside(index) and Decree.apart(number)):
 			continue
 		var id := Decree.take_fitting(spare, rooms[index]["type"])
 		rooms[index]["decree"] = id
@@ -626,7 +626,7 @@ func decree_places(from: int) -> Array[int]:
 			first = index
 			break
 	for index in range(maxi(from, 0), rooms.size()):
-		if index != first and not SOFT_START.covers_index(self, index) and Decree.fits(rooms[index]["type"]):
+		if (index != first or not Decree.apart(number)) and not SOFT_START.covers_index(self, index) and Decree.fits(rooms[index]["type"]):
 			out.append(index)
 	return out
 

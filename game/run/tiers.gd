@@ -143,6 +143,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t3/stair_heal": 50.0,
 	&"t3/vent_offer": 0.25,
 	&"t3/red_max": 3.0,
+	## §8яэ.3 (the lead, 17.12): decrees on any path through tier 3 - its own
+	## only (Decree.TIER3), any ordinary fighting room (Decree.apart).
+	&"t3/decrees": 4.0,
 }
 
 static var _scaled_keys: Dictionary[StringName, bool] = {}

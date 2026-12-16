@@ -1,0 +1,78 @@
+## Rules §8яэ.5 (task 71, the author 17.12: «внеплановая проверка»): «Внеплановая
+## проверка», tier 3 only. Every blow an enemy lands on the hero (Events.player_hit
+## with an Enemy or one of the room's its source - never a hazard, a pit, a machine) counts; at
+## `decree/audit_hits` 3 an elite comes in through the room's ways
+## (WaveDirector.send_in, elite) - one a room: of the roles the room has brought
+## (its waves' rows) the first an elite may be (TierPlan's elites: never the
+## fused, a clerk or a copy), else a brute's place of the tier. The boards and the
+## HUD's mark say the count (DECREE_AUDIT_COUNT, tell_count), the boards the
+## arrival (DECREE_AUDIT_CAME, tell_event). Its record: hits, came.
+extends Decree
+
+const KNOBS := {
+	&"decree/audit_hits": 3.0,
+}
+const COUNT_KEY := &"DECREE_AUDIT_COUNT"
+const CAME_KEY := &"DECREE_AUDIT_CAME"
+## The roles never sent as the auditor (an elite of theirs is none).
+const NEVER: Array[StringName] = [&"fused", &"department", &"phantom"]
+
+## The roles of the room's waves (compose's), in their order.
+var _roles: Array[StringName] = []
+
+
+func compose(rows: Array, _tier: int) -> Array:
+	_roles.clear()
+	for wave: Array in rows:
+		for enemy: Dictionary in wave:
+			var role := StringName(enemy.get("role", &""))
+			if role != &"" and not _roles.has(role) and not NEVER.has(role):
+				_roles.append(role)
+	return rows
+
+
+func begin() -> void:
+	counters["hits"] = 0.0
+	counters["came"] = 0.0
+	Events.player_hit.connect(_on_player_hit)
+
+
+func end() -> void:
+	if Events.player_hit.is_connected(_on_player_hit):
+		Events.player_hit.disconnect(_on_player_hit)
+	super()
+
+
+## The auditor's role: the room's roles' first with a scene, else the tier's heavy.
+func auditor_role() -> StringName:
+	var scenes: Dictionary = director.get(&"_enemy_scenes") if is_instance_valid(director) else {}
+	for role in _roles:
+		if scenes.has(role):
+			return role
+	var heavy := Tiers.LOADER if director != null and director.run != null and director.run.level >= 2 else LevelTable.BRUTE
+	return heavy if scenes.has(heavy) else &""
+
+
+func _on_player_hit(hit: HitInfo) -> void:
+	if not is_begun() or hit == null or not is_instance_valid(hit.source):
+		return
+	if hit.source is not Enemy and not (is_instance_valid(waves) and waves.get_enemies().has(hit.source)):
+		return
+	if not is_instance_valid(director) or director.state != RunDirector.State.FIGHT or counters["came"] > 0.0:
+		return
+	count("hits")
+	var most := roundi(knob(&"decree/audit_hits"))
+	var hits := int(counters["hits"])
+	if hits < most:
+		tell_count(Strings.of(COUNT_KEY) % [hits, most])
+		return
+	var role := auditor_role()
+	var scenes: Dictionary = director.get(&"_enemy_scenes")
+	if role == &"" or not is_instance_valid(waves):
+		return
+	var sent: Array[PackedScene] = [scenes[role]]
+	var elite: Array[bool] = [true]
+	waves.send_in(sent, [], false, elite)
+	count("came")
+	tell_count(Strings.of(COUNT_KEY) % [hits, most])
+	tell_event(Strings.of(CAME_KEY))

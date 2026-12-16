@@ -128,7 +128,8 @@ func test_every_path_keeps_the_rules() -> bool:
 	check(short * 10 <= paths, "§8ям.1 a decree lost to the vents on few paths: %d of %d" % [short, paths])
 	check(full * 4 >= paths * 3, "control: two on most paths: %d of %d" % [full, paths])
 	for id in Decree.ORDER:
-		check(used.has(id), "control: %s laid somewhere" % id)
+		# §8яэ.3: tier 3's own are never laid on tiers 1-2 (test_decrees_t3_71).
+		check(used.has(id) or Decree.TIER3.has(id), "control: %s laid somewhere" % id)
 	return true
 
 
@@ -142,7 +143,7 @@ func test_no_roulette_on_a_horde() -> bool:
 	check(not Decree.fits_room(Decree.ROULETTE, TierPlan.HORDE), "33.4 the roulette never on a horde")
 	check(Decree.fits_room(Decree.ROULETTE, TierPlan.SKIRMISH) and Decree.fits_room(Decree.ROULETTE, TierPlan.FIGHT), "on a skirmish and a fight as before")
 	for id in Decree.ORDER:
-		if id != Decree.ROULETTE:
+		if not Decree.NOT_ON.has(id):
 			check(Decree.fits_room(id, TierPlan.HORDE), "33.4 %s on a horde as before" % id)
 		check(not Decree.fits_room(id, TierPlan.ELITE), "§8ям.1 %s never on an elite room" % id)
 	var on_horde := 0

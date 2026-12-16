@@ -88,7 +88,7 @@ func test_the_knobs_and_their_defaults() -> bool:
 
 
 func test_the_six_their_order_and_tiers() -> bool:
-	check_eq(Decree.ORDER, [Decree.CAPITAL, Decree.CROWDING, Decree.FLOOD, Decree.ROULETTE, Decree.JOG, Decree.HEAVY] as Array[StringName], "§8ям.4 force's order - §8ям.6-12а")
+	check_eq(Decree.ORDER, [Decree.CAPITAL, Decree.CROWDING, Decree.FLOOD, Decree.ROULETTE, Decree.JOG, Decree.HEAVY, Decree.APPOINTMENT, Decree.AUDIT, Decree.SILENCE, Decree.RUSH] as Array[StringName], "§8ям.4 force's order - §8ям.6-12а, §8яэ (7-10)")
 	# §8яп.1 (task 35.2, the author: «удалить Очередь - бесполезная комната»): gone.
 	check(not Decree.ORDER.has(&"queue") and not Decree.FROM_TIER.has(&"queue") and not Decree.exists(&"queue"), "§8яп.1 «Очередь» in no list, its script gone")
 	check_eq(Strings.of(&"DECREE_QUEUE_NAME"), "DECREE_QUEUE_NAME", "§8яп.1 its strings gone")

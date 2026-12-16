@@ -1,0 +1,228 @@
+## Rules §8яэ.3-5 (task 71, the author 17.12): tier 3's decrees - on tier 3 only
+## its own (Decree.TIER3), `t3/decrees` 4 on a path, any ordinary fighting room;
+## «Аврал» (twice the enemies, half their health), «Тишина в зале» (a drum's shot
+## calls three, 4 s apart, 3 a room), «Внеплановая проверка» (the third enemy's
+## blow on the hero brings an elite; a hazard's blow counts nothing). «Аврал»,
+## «Тишина» and «Приём» never on a horde.
+extends TestCase
+
+const SOURCE := &"test_decrees_t3_71"
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const SEEDS := 12
+
+var _director: RunDirector
+var _waves: WaveDirector
+var _arena: Arena
+var _spawned: Array[Node3D] = []
+
+
+class PlayerStub:
+	extends CharacterBody3D
+
+	var control_enabled: bool = true
+	var health: Health
+
+	func _init() -> void:
+		health = Health.new()
+		health.name = "Health"
+		health.max_hp = 100000.0
+		add_child(health)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
+	if tree != null:
+		tree.paused = false
+	super()
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+# --- the plan --------------------------------------------------------------------
+
+func test_tier_3_takes_its_own_only() -> bool:
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	var open := Decree.open_on(3)
+	for id in [Decree.AUDIT, Decree.SILENCE, Decree.RUSH]:
+		check(open.has(id), "§8яэ.3 %s open on tier 3" % id)
+		check(not Decree.open_on(2).has(id) and not Decree.open_on(1).has(id), "%s never below tier 3" % id)
+	for id in open:
+		check(Decree.TIER3.has(id), "the lead: tier 3 only its own - not %s" % id)
+	check(not Decree.ORDER.has(Decree.OVERTIME), "«Сверхурочные» out of the lists till S14")
+	check_eq(Decree.per_tier(3), 4, "t3/decrees 4")
+	check_eq(Decree.per_tier(2), roundi(Tuning.f(&"decree/per_tier", 0.0)), "tiers 1-2 decree/per_tier as before")
+	for id in [Decree.RUSH, Decree.SILENCE, Decree.APPOINTMENT]:
+		check(not Decree.fits_room(id, TierPlan.HORDE), "%s never on a horde" % id)
+		check(Decree.fits_room(id, TierPlan.FIGHT) and Decree.fits_room(id, TierPlan.SKIRMISH), "%s on a fight and a skirmish" % id)
+	check(Decree.fits_room(Decree.AUDIT, TierPlan.HORDE), "the audit on a horde too")
+	return true
+
+
+## Every path through tier 3: its own decrees only, each once, never on an elite
+## room or a horde it may not take; most rooms with one (at least 3 a path).
+func test_tier_3_paths() -> bool:
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	_knob(&"decree/enabled", 1.0)
+	var paths := 0
+	var bad: Array[String] = []
+	var least := 99
+	var counts := {}
+	for n in SEEDS:
+		for path: Dictionary in TierPlan.paths_of(7160 + n, 3):
+			paths += 1
+			var laid: Array[StringName] = []
+			for room: Dictionary in path["rooms"]:
+				var id := StringName(room["decree"])
+				if id == &"":
+					continue
+				if not Decree.TIER3.has(id) or laid.has(id) or not Decree.fits_room(id, room["type"]):
+					bad.append("seed %d: %s in a %s" % [7160 + n, id, room["type"]])
+				laid.append(id)
+			least = mini(least, laid.size())
+			counts[laid.size()] = int(counts.get(laid.size(), 0)) + 1
+	print("NOTE §8яэ.3 tier 3's decrees a path (count: paths): %s of %d" % [counts, paths])
+	check(paths >= SEEDS * 3, "control: paths walked: %d" % paths)
+	check(bad.is_empty(), "§8яэ.3 the rules on every path: %s" % "; ".join(bad))
+	# The ordinary fighting rooms of a path are 3-5 and a horde takes the audit only,
+	# so t3/decrees 4 is a ceiling: at least 2, most paths 3 or more.
+	check(least >= 2, "«почти каждая комната»: at least 2 a path, the fewest %d" % least)
+	var three := 0
+	for laid: int in counts:
+		three += int(counts[laid]) if laid >= 3 else 0
+	check(three * 2 >= paths, "most paths 3 or more: %d of %d" % [three, paths])
+	return true
+
+
+func test_tiers_1_2_never_take_them() -> bool:
+	_knob(&"decree/enabled", 1.0)
+	for tier in [1, 2]:
+		for n in 6:
+			for path: Dictionary in TierPlan.paths_of(7170 + n, tier):
+				for room: Dictionary in path["rooms"]:
+					check(not Decree.TIER3.has(StringName(room["decree"])), "tier %d: no tier 3 decree" % tier)
+	return true
+
+
+# --- the decrees in a room ---------------------------------------------------------
+
+## A director at tier 3's room 1 (its stairs left), a fight on.
+func _fight() -> void:
+	_knob(&"run/structure", 1.0)
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	_knob(&"run/start_tier", 3.0)
+	_knob(&"meta/shop", 0.0)
+	_knob(&"wave/spawn_telegraph", 0.0)
+	_knob(&"wave/clear_beat", 0.0)
+	_arena = Arena.new()
+	add_node(_arena)
+	var stub := PlayerStub.new()
+	add_node(stub)
+	_waves = WaveDirector.new()
+	add_node(_waves)
+	_director = RunDirector.new()
+	add_node(_director)
+	var scenes: Dictionary[StringName, PackedScene] = {}
+	for role: StringName in [LevelTable.CREEP, LevelTable.BRUTE, LevelTable.SUPPORT, LevelTable.SHOOTER, LevelTable.JUMPER, LevelTable.KAMIKAZE,
+			Tiers.SHOCK, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR, Tiers.FIXER, Tiers.FUSED]:
+		scenes[role] = StubEnemy.make_scene(role, String(role))
+	_director.setup(_arena, stub, _waves, scenes)
+	_spawned = []
+	_waves.enemy_spawned.connect(func(enemy: Node3D) -> void: _spawned.append(enemy))
+	_director.begin(7180)
+	await physics_frames(3)
+	_director.basement_talk().exit_asked.emit()
+	await physics_frames(6)
+	check_eq(_director.run.level, 3, "control: tier 3")
+	check_eq(_director.state, RunDirector.State.FIGHT, "control: a fight")
+	for step in 300:
+		if not _waves.get_enemies().is_empty():
+			break
+		await physics_frames(1)
+
+
+func _hp_of(enemy: Node3D) -> float:
+	return (enemy.get_node(^"Health") as Health).max_hp
+
+
+func test_rush_twice_the_enemies_half_their_health() -> bool:
+	var rush := Decree.make(Decree.RUSH)
+	var rows := [[{"role": &"creep", "elite": false}, {"role": &"brute", "elite": true}], [{"role": &"shooter", "elite": false}]]
+	var out := rush.compose(rows, 3)
+	check_eq((out[0] as Array).size(), 4, "§8яэ.3 a wave twice as large")
+	check_eq((out[1] as Array).size(), 2, "each wave")
+	check_eq((out[0] as Array).filter(func(e: Dictionary) -> bool: return bool(e["elite"])).size(), 1, "the elite as it was, its copy ordinary")
+	rush.free()
+	await _fight()
+	var before := {}
+	for enemy in _waves.get_enemies():
+		before[enemy] = _hp_of(enemy)
+	check(not before.is_empty(), "control: enemies in the room")
+	var decree := _director._decrees_part.start_decree(Decree.RUSH)
+	check(decree != null, "control: «Аврал» on")
+	for enemy: Node3D in before:
+		check_near(_hp_of(enemy), float(before[enemy]) * 0.5, "half its health (decree/rush_hp 0.5)")
+	var sent := _waves.spawn_at(StubEnemy.make_scene(&"creep", "c"), _arena.global_position)
+	if sent != null:
+		var fresh := StubEnemy.make_scene(&"creep", "c").instantiate() as Node3D
+		var full := (fresh.get_node(^"Health") as Health).max_hp
+		fresh.free()
+		check_near(_hp_of(sent), full * 0.5, "one come later halved too, once")
+	return true
+
+
+func test_silence_a_shot_calls_three() -> bool:
+	await _fight()
+	var decree := _director._decrees_part.start_decree(Decree.SILENCE)
+	check(decree != null, "control: «Тишина в зале» on")
+	var count := func() -> int: return _waves.alive_count() + _waves.pending_count()
+	var at_first: int = count.call()
+	Events.drum_fired.emit({})
+	await physics_frames(2)
+	check_eq(count.call() - at_first, 3, "§8яэ.4 a shot: three called in")
+	Events.drum_fired.emit({})
+	await physics_frames(2)
+	check_eq(count.call() - at_first, 3, "never two within decree/silence_gap 4 s")
+	decree.tick(4.1)
+	Events.drum_fired.emit({})
+	decree.tick(4.1)
+	Events.drum_fired.emit({})
+	decree.tick(4.1)
+	Events.drum_fired.emit({})
+	await physics_frames(2)
+	check_eq(int(decree.counters["calls"]), 3, "decree/silence_max 3 a room")
+	check_eq(int(decree.counters["shots"]), 5, "every shot counted")
+	return true
+
+
+func test_audit_the_third_blow_brings_an_elite() -> bool:
+	await _fight()
+	var decree := _director._decrees_part.start_decree(Decree.AUDIT)
+	check(decree != null, "control: «Внеплановая проверка» on")
+	var enemy: Node3D = _waves.get_enemies()[0] if not _waves.get_enemies().is_empty() else null
+	var hazard := HitInfo.make(5.0, HitInfo.KIND_AREA)
+	Events.player_hit.emit(hazard)
+	check_eq(int(decree.counters["hits"]), 0, "§8яэ.5 a hazard's blow counts nothing")
+	var blow := HitInfo.make(5.0, HitInfo.KIND_MELEE, enemy)
+	Events.player_hit.emit(blow)
+	Events.player_hit.emit(blow)
+	check_eq(int(decree.counters["came"]), 0, "two blows: nobody yet")
+	_spawned.clear()
+	Events.player_hit.emit(blow)
+	check_eq(int(decree.counters["came"]), 1, "the third: the auditor sent")
+	var elite := func(e: Node3D) -> bool: return is_instance_valid(e) and e.get(&"is_elite") == true
+	for step in 600:
+		if _spawned.any(elite):
+			break
+		await physics_frames(1)
+	check(_spawned.any(elite), "an elite came in (its way's warning first)")
+	Events.player_hit.emit(blow)
+	Events.player_hit.emit(blow)
+	Events.player_hit.emit(blow)
+	check_eq(int(decree.counters["came"]), 1, "one a room")
+	return true

@@ -40,20 +40,35 @@ const ROULETTE := &"roulette"
 const JOG := &"jog"
 ## §8ям.12а (the author, 9 Dec: «добавить ещё одну комнату — тяжёлое решение»).
 const HEAVY := &"heavy"
-## §8ям.4: the order of `decree/force` (1 the first) - the order of §8ям.6-12а.
-const ORDER: Array[StringName] = [CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY]
+## Rules §8яэ.3-6 (task 71, the author 17.12): tier 3's five - «Приём по записи»,
+## «Внеплановая проверка», «Тишина в зале», «Аврал»; «Сверхурочные» (S14) out
+## of the lists till its slice (the lead).
+const APPOINTMENT := &"appointment"
+const AUDIT := &"audit"
+const OVERTIME := &"overtime"
+const SILENCE := &"silence"
+const RUSH := &"rush"
+## §8ям.4: the order of `decree/force` (1 the first) - the order of §8ям.6-12а,
+## then §8яэ's (7-10).
+const ORDER: Array[StringName] = [CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY, APPOINTMENT, AUDIT, SILENCE, RUSH]
 ## The table of tasks/31 (and §8ям.12а): the tier each one is open from.
 const FROM_TIER: Dictionary[StringName, int] = {
 	CAPITAL: 1, CROWDING: 1, FLOOD: 2, ROULETTE: 2, JOG: 2, HEAVY: 1,
+	APPOINTMENT: 3, AUDIT: 3, SILENCE: 3, RUSH: 3,
 }
+## §8яэ.3 (the lead, 17.12): the plan lays on tier 3 only its own five.
+const TIER3: Array[StringName] = [APPOINTMENT, AUDIT, SILENCE, RUSH]
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
 ## rest, an event, a boss, the stairs or the vents' own rules.
 const ROOM_TYPES: Array[StringName] = [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]
 ## Rules §8ян.6, task 33.4 (the critic on the author's playtest of task-31d, room 8: «Русская
 ## рулетка» on a horde - 126 s of fists x0.5, wearing, not dangerous): the room
 ## types a decree never takes, beside §8ям.1's. The plan's; F1's force as ever.
+## §8яэ (the critic's plan): «Аврал», «Тишина в зале», «Приём по записи» never on
+## a horde - a horde's count runs into the floor's limit of the living.
 const NOT_ON: Dictionary[StringName, Array] = {
 	ROULETTE: [TierPlan.HORDE],
+	RUSH: [TierPlan.HORDE], SILENCE: [TierPlan.HORDE], APPOINTMENT: [TierPlan.HORDE],
 }
 const SCRIPT_PATH := "res://run/decrees/%s.gd"
 ## §8ям.3: keys of the strings table (the scriptwriter's): the plate's name and
@@ -70,10 +85,12 @@ const AMBER := NeonLook.AMBER
 ## <id>.png for the door, <id>_small.png (a thicker line) for the HUD.
 const ICON_PATH := "res://art/ui/decrees/%s%s.png"
 const GROUP := &"decrees"
+## The HUD's decree mark (ui/decree_hud.gd) - tell_count's.
+const HUD_GROUP := &"decree_hud"
 const TUNING: Dictionary[StringName, float] = {
 	## 0: the plan lays none (the tests' default); F1's force still works.
 	&"decree/enabled": 1.0,
-	## 1-6: that decree (ORDER) in every fighting room from now on, this one too; 0 none.
+	## 1-10: that decree (ORDER) in every fighting room from now on, this one too; 0 none.
 	&"decree/force": 0.0,
 	## §8ям.1: decrees on any path through a tier.
 	&"decree/per_tier": 2.0,
@@ -143,13 +160,26 @@ static func opens_on(decree: StringName, tier: int) -> bool:
 	return FROM_TIER.has(decree) and tier >= FROM_TIER[decree]
 
 
-## The decrees open on `tier` whose scripts are there, in ORDER.
+## The decrees open on `tier` whose scripts are there, in ORDER - the plan's
+## (§8яэ.3: on tier 3 only TIER3; tier 3's never below it).
 static func open_on(tier: int) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for decree in ORDER:
-		if opens_on(decree, tier) and exists(decree):
+		if opens_on(decree, tier) and exists(decree) and (tier != 3 or TIER3.has(decree)):
 			out.append(decree)
 	return out
+
+
+## §8ям.1 with §8яэ.3: the decrees the plan lays on any path through `tier` -
+## `decree/per_tier`, on tier 3 `t3/decrees`.
+static func per_tier(tier: int) -> int:
+	return roundi(Tiers.tuned(&"t3/decrees") if tier == 3 else tuned(&"decree/per_tier"))
+
+
+## §8ям.1: no two decrees in a row, never the tier's first fighting room - but on
+## tier 3 (§8яэ.3: «почти каждая комната» - every ordinary fighting room may).
+static func apart(tier: int) -> bool:
+	return tier != 3
 
 
 ## A room of `type` may have a decree (§8ям.1).
@@ -370,6 +400,34 @@ func geometry() -> Node3D:
 ## `counters[what]` += `by`.
 func count(what: String, by: float = 1.0) -> void:
 	counters[what] = float(counters.get(what, 0.0)) + by
+
+
+## §8яэ (the lead after the texts' review): a decree's live count - still on the
+## room's boards (a running line at 2.5 signs a second would not tell it) and by
+## its mark on the HUD (DecreeHud.set_count, the group HUD_GROUP).
+func tell_count(text: String) -> void:
+	for board in _boards():
+		board.show_still(text)
+	if is_inside_tree():
+		get_tree().call_group(HUD_GROUP, &"set_count", text)
+
+
+## §8яэ: an event of the decree - the boards run again, the line first as a reaction.
+func tell_event(text: String) -> void:
+	for board in _boards():
+		board.still = false
+		board.react(text)
+
+
+## The room's LED boards.
+func _boards() -> Array[LedBoard]:
+	var out: Array[LedBoard] = []
+	if not is_inside_tree() or not is_instance_valid(arena):
+		return out
+	for node in get_tree().get_nodes_in_group(LedBoard.GROUP):
+		if node is LedBoard and arena.is_ancestor_of(node):
+			out.append(node as LedBoard)
+	return out
 
 
 ## Lets the room go (after holds_clear() turned false): it clears now.

@@ -44,10 +44,17 @@ var _pulsed: bool = false
 
 func _ready() -> void:
 	name = "DecreeHud"
+	add_to_group(Decree.HUD_GROUP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 	_refresh()
+
+
+## §8яэ (task 71): a decree's live count by its mark («НАРУШЕНИЙ 2 ИЗ 3»), till the next.
+func set_count(text: String) -> void:
+	if id != &"":
+		_mark_name.text = Decree.name_of(id) + (" · " + text if text != "" else "")
 
 
 ## `decree` began in the room: its plate for PLATE_SEC, then its mark while the fight lasts.

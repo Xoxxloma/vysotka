@@ -260,14 +260,15 @@ func spawn_at(scene: PackedScene, at: Vector3) -> Node3D:
 ## room's ways of those kinds while it has any (the crowding's tenants by its
 ## doors); none - by any. `one_way` (31.12d, the crowding's crush): all by one
 ## of them, one after another. The ways' indices it used (none when placed).
-func send_in(scenes: Array[PackedScene], kinds: Array[StringName] = [], one_way: bool = false) -> Array[int]:
+## §8яэ.5 (task 71, «Внеплановая проверка»): `elite` - which of them come elite (none by default).
+func send_in(scenes: Array[PackedScene], kinds: Array[StringName] = [], one_way: bool = false, elite: Array[bool] = []) -> Array[int]:
 	var used: Array[int] = []
 	if scenes.is_empty() or _arena == null:
 		return used
 	var elites: Array[bool] = []
 	var apart: Array[bool] = []
-	for scene in scenes:
-		elites.append(false)
+	for index in scenes.size():
+		elites.append(index < elite.size() and elite[index])
 		apart.append(false)
 	var before := _pending.size()
 	if not _send_through_ways_in(scenes, elites, apart, maxi(wave_index, 0), kinds, one_way):
