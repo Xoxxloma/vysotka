@@ -304,7 +304,10 @@ func test_the_cards_then_the_circle() -> bool:
 	for card in shown:
 		var passive := ModuleDb.is_passive(card["id"])
 		check_eq(card["kind"], CardFrame.PASSIVE if passive else CardFrame.ACTIVE, "§8б.21 `%s` framed by its kind" % card["id"])
-		check_eq(card["line"], ModuleDb.augment_line(card["id"]), "§8б.21 (Q-22) `%s`: the catalog's line" % card["id"])
+		# §8яь.8: the catalog's words with the numbers of the level the card brings (a trophy none).
+		var level := int(card.get("level", 0))
+		check(ModuleDb.is_trophy(card["id"]) or level >= 1, "§8яь.8 `%s` says its level" % card["id"])
+		check_eq(card["line"], ModuleDb.augment_line(card["id"], level), "§8б.21 (Q-22), §8яь.8 `%s`: the catalog's line at ур. %d" % [card["id"], level])
 	check(overlay.cards.extra_button().visible and overlay.cards.extra_button().text.contains("В ЛОМ"), "§8б.9 «В ЛОМ»")
 	overlay.cards.choose(0)
 	check(overlay.chambers.is_open(), "§8б.21 a card: straight to the circle")
