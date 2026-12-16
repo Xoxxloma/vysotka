@@ -184,9 +184,15 @@ func test_a_taken_key_changes_places_and_the_refused_ones_change_nothing() -> bo
 	check_eq(Settings.rebind(&"pause", _key_event(KEY_P)), &"", "§8н.15б the pause is not rebound")
 	check_eq(Settings.rebind(&"move_up", _pad_button(JOY_BUTTON_DPAD_UP)), &"", "§8н.15б the left stick moves")
 	check_eq(Settings.move_name(true), "левый стик", "still")
-	check_eq(Settings.rebind(&"grab", _pad_button(JOY_BUTTON_RIGHT_SHOULDER)), &"", "§8н.15б RB is free in the loop")
-	check_eq(Settings.key_name(&"grab", true), "RB", "the strong strike on RB")
-	check_eq(Settings.rebind(&"dash", _pad_button(JOY_BUTTON_RIGHT_SHOULDER)), &"grab", "RB taken: a swap on the gamepad too")
+	# Task 66 (§8ящ.2): RB and F are the shot's - no rebound action takes them (the strike on RB fired too).
+	check_eq(Settings.rebind(&"grab", _pad_button(JOY_BUTTON_RIGHT_SHOULDER)), &"", "§8ящ.2 RB refused: the shot's")
+	check_eq(Settings.key_name(&"grab", true), "RT", "the strong strike kept RT")
+	check_eq(Settings.key_name(&"drum_fire", true), "RB", "the shot kept RB")
+	check_eq(Settings.rebind(&"dash", _key_event(KEY_F)), &"", "§8ящ.2 F refused: the shot's")
+	check_eq(Settings.key_name(&"dash", false), "пробел", "the dash kept its key")
+	check_eq(Settings.rebind(&"grab", _pad_button(JOY_BUTTON_DPAD_LEFT)), &"", "§8н.15б a free button")
+	check_eq(Settings.key_name(&"grab", true), "D←", "the strong strike on D←")
+	check_eq(Settings.rebind(&"dash", _pad_button(JOY_BUTTON_DPAD_LEFT)), &"grab", "D← taken: a swap on the gamepad too")
 	check_eq(Settings.key_name(&"grab", true), "A", "the strong strike took A")
 	check_eq(Settings.rebind(&"move_up", _key_event(KEY_UP)), &"", "an arrow is free")
 	check_eq(Settings.move_name(false), "↑ASD", "the hint: the four as one")
@@ -194,6 +200,25 @@ func test_a_taken_key_changes_places_and_the_refused_ones_change_nothing() -> bo
 	check_eq(Settings.key_name(&"punch", false), "ЛКМ", "§8н.4 the reset: the defaults")
 	check_eq(Settings.key_name(&"grab", true), "RT", "the gamepad's too")
 	check_eq(Settings.move_name(false), "WASD", "and moving")
+	return true
+
+
+## Task 66 (§8ящ.2): a file of before with the strong strike on RB (task 65 let it be) -
+## the strike keeps its own RT, RB stays the shot's alone.
+func test_a_file_with_the_shot_s_button_on_the_strike_is_not_taken() -> bool:
+	_remove_file()
+	var config := ConfigFile.new()
+	config.set_value(Settings.CONTROLS_SECTION, "grab", [Settings.event_to(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))])
+	config.set_value(Settings.CONTROLS_SECTION, "interact", [Settings.event_to(_key_event(KEY_G))])
+	check_eq(config.save(_file()), OK, "control: the file written")
+	Settings.path = _file()
+	Settings.reload()
+	check_eq(Settings.key_name(&"grab", true), "RT", "§8ящ.2 the strike not on RB")
+	check_eq(Settings.key_name(&"drum_fire", true), "RB", "RB the shot's")
+	check_eq(Settings.key_name(&"interact", false), "G", "control: the file's other key read")
+	Settings.path = ""
+	Settings.reload()
+	_remove_file()
 	return true
 
 

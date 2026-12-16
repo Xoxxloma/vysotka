@@ -97,6 +97,9 @@ const REFUSED_KEYS: Array[Key] = [
 const RESERVED: Array[StringName] = [
 	&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"toggle_fullscreen",
 ]
+## The player's actions that are not rebound and whose keys no rebound one takes (§8ящ.2,
+## task 66: the shot's F and RB - the strike given RB would fire and strike at once).
+const FIXED: Array[StringName] = [&"drum_fire"]
 ## The host's actions the slice build has no keys for (§8н.15б).
 const SLICE_STRIPPED: Array[StringName] = [
 	&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"quit_game",
@@ -228,7 +231,8 @@ func reload() -> void:
 			for action in REBINDABLE:
 				for entry: Variant in config.get_value(CONTROLS_SECTION, String(action), []):
 					var event := event_from(entry)
-					if event != null:
+					# Task 66: a file of before may hold the shot's key on another - not taken.
+					if event != null and not _is_fixed(event):
 						_put_event(action, is_pad(event), event)
 	_apply_all()
 	controls_changed.emit()
@@ -604,7 +608,7 @@ static func strip_host_keys() -> void:
 
 ## True when `event` may be bound: a key, a mouse button (not the wheel), a
 ## gamepad button or a stick's or trigger's push - and not Esc, Enter, F1-F12,
-## Backspace or a host's key.
+## Backspace, a host's key or the shot's (FIXED: F, RB).
 func bindable(event: InputEvent) -> bool:
 	if event == null or not is_bindable_kind(event):
 		return false
@@ -623,7 +627,17 @@ func bindable(event: InputEvent) -> bool:
 		for held in InputMap.action_get_events(action):
 			if same(held, clean):
 				return false
-	return true
+	return not _is_fixed(clean)
+
+
+## `event` is a key of a FIXED action (the shot's F or RB).
+static func _is_fixed(event: InputEvent) -> bool:
+	for action in FIXED:
+		if InputMap.has_action(action):
+			for held in InputMap.action_get_events(action):
+				if same(held, event):
+					return true
+	return false
 
 
 static func is_bindable_kind(event: InputEvent) -> bool:
