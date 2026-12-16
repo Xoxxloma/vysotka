@@ -1,0 +1,167 @@
+## Task 71, S8 (the author, journal 69: «мини-босс, который будет что-нибудь
+## говорить, и драка с ним в середине уровня»; the plan of task 71, S8; the
+## critic's timings for the lines). «Начальник отдела»: in tier 3's plan one
+## room, ELITE, right before the middle rest, no decree; a big Nomenklatura man,
+## 900 health, up to 5 bounces; he stands his opening; from 60 % his line, then
+## 1.5 s later a three of «Отдел», no new three while one of his clerks lives;
+## his fall's line outlives him.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const CHIEF_SCENE := preload("res://enemies/chief.tscn")
+const SOURCE := &"test_chief71"
+
+var _arena: Arena
+var _player: Player
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	AttackTokens.clear()
+	DepartmentSquad.clear()
+	super()
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+func _begin() -> void:
+	_knob(&"player/max_hp", 100000.0)
+	var layout := RoomLayout.new()
+	layout.id = &"chief_room"
+	layout.size = Vector2(24.0, 24.0)
+	layout.player_spawn = Vector2(0.0, -8.0)
+	_arena = Arena.new()
+	_arena.layout = layout
+	add_node(_arena)
+	_player = PLAYER_SCENE.instantiate() as Player
+	_player.position = Vector3(0.0, 0.0, -8.0)
+	add_node(_player)
+	_player.control_enabled = false
+
+
+func _chief() -> ChiefOfDepartment:
+	var chief := CHIEF_SCENE.instantiate() as ChiefOfDepartment
+	chief.setup(_player, _arena.nav)
+	chief.position = Vector3(0.0, 0.0, 6.0)
+	_arena.add_child(chief)
+	return chief
+
+
+func _until(condition: Callable, limit: float) -> bool:
+	var waited := 0.0
+	while not condition.call() and waited < limit:
+		await physics_frames(1)
+		waited += 1.0 / 60.0
+	return condition.call()
+
+
+func _clerks() -> int:
+	var count := 0
+	for node in tree.get_nodes_in_group(Enemy.GROUP):
+		var clerk := node as Department
+		if clerk != null and not clerk.health.is_dead():
+			count += 1
+	return count
+
+
+func _hurt_to(chief: ChiefOfDepartment, share: float) -> void:
+	var amount := chief.health.hp - chief.health.max_hp * share
+	chief.health.apply_hit(HitInfo.make(amount, HitInfo.KIND_MELEE, _player))
+
+
+func test_one_chief_room_before_the_middle_rest() -> bool:
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	for run_seed in [11, 202, 3003, 40004, 500005]:
+		var plan := TierPlan.build(run_seed, 3)
+		ChiefRoom.mark(plan)
+		var found: Array[int] = []
+		for index in plan.rooms.size():
+			if ChiefRoom.is_chief(plan.rooms[index]):
+				found.append(index)
+		check_eq(found.size(), 1, "seed %d: one chief's room" % run_seed)
+		if found.size() != 1:
+			continue
+		var at := found[0]
+		check_eq(plan.rooms[at]["type"], TierPlan.ELITE, "an elite room")
+		check_eq(plan.rooms[at]["decree"], &"", "no decree in it")
+		var next := at + 1
+		while next < plan.rooms.size() and not TierPlan.FIGHTING.has(plan.rooms[next]["type"]) and plan.rooms[next]["type"] != TierPlan.REST:
+			next += 1
+		check(next < plan.rooms.size() and plan.rooms[next]["type"] == TierPlan.REST, "seed %d: the middle rest after it" % run_seed)
+		var other := TierPlan.build(run_seed, 2)
+		ChiefRoom.mark(other)
+		for room in other.rooms:
+			check(not ChiefRoom.is_chief(room), "none on tier 2")
+	return true
+
+
+func test_his_numbers() -> bool:
+	check_near(ChiefOfDepartment.TUNING_C[&"chief/hp"], 900.0, "900 health")
+	check_near(ChiefOfDepartment.TUNING_C[&"chief/bounces"], 5.0, "5 bounces")
+	check_near(ChiefOfDepartment.TUNING_C[&"chief/call_from"], 0.6, "his calls from 60 %")
+	_begin()
+	var chief := _chief()
+	await physics_frames(1)
+	check_near(chief.health.max_hp, 900.0, "his health")
+	check_near(chief.tune(&"nomen/bounces"), 5.0, "his chair bounces 5 times")
+	check_near(chief.body_size, 1.35, "a big one")
+	check(not chief.is_elite, "his numbers his own")
+	return true
+
+
+func test_he_stands_his_opening() -> bool:
+	_begin()
+	var chief := _chief()
+	await physics_frames(3)
+	check(chief.line_text() != "", "he speaks as he comes")
+	check(String(chief.lines[0]).begins_with("CHIEF_INTRO_"), "his opening: %s" % [chief.lines])
+	var at := chief.global_position
+	await seconds(3.0)
+	check(Enemy.flat_distance(at, chief.global_position) < 0.05 and chief.state != Brute.State.CHARGE_WINDUP, "he stands chief/intro_sec 3.5 s")
+	return true
+
+
+func test_from_60_his_line_then_a_three_none_while_one_lives() -> bool:
+	_knob(&"chief/intro_sec", 0.0)
+	_begin()
+	var chief := _chief()
+	await physics_frames(3)
+	_hurt_to(chief, 0.7)
+	await seconds(2.0)
+	check_eq(chief.calls, 0, "no call above 60 %")
+	_hurt_to(chief, 0.59)
+	await physics_frames(2)
+	check(chief.lines.has(&"CHIEF_PHASE60_1"), "his line at 60 %")
+	check_eq(chief.calls, 0, "the call not at once")
+	await seconds(1.6)
+	check_eq(chief.calls, 1, "chief/call_after 1.5 s later: a call")
+	check_eq(_clerks(), 3, "a three of «Отдел»")
+	await seconds(13.0)
+	check_eq(chief.calls, 1, "no new three while his clerks live")
+	for node in tree.get_nodes_in_group(Enemy.GROUP):
+		var clerk := node as Department
+		if clerk != null:
+			clerk.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
+	check(await _until(func() -> bool: return chief.calls == 2, 2.0), "they are dead: the next three")
+	return true
+
+
+func test_his_fall_line_outlives_him() -> bool:
+	_knob(&"chief/intro_sec", 0.0)
+	_begin()
+	var chief := _chief()
+	await physics_frames(3)
+	chief.health.apply_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE, _player))
+	await physics_frames(3)
+	check(not is_instance_valid(chief) or chief.is_queued_for_deletion(), "he fell")
+	var line: Label3D = null
+	for node in _arena.get_children():
+		if node is Label3D and (node as Label3D).visible:
+			line = node
+	check(line != null and line.text != "", "his fall's line stays")
+	await seconds(3.3)
+	check(line == null or not is_instance_valid(line), "chief/fall_sec 3 s")
+	return true

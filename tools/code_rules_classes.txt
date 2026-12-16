@@ -57,6 +57,8 @@ ChamberIcon
 ChamberMark
 ChamberReorderScreen
 CharacterVisual
+ChiefOfDepartment
+ChiefRoom
 ClassicHall
 Columns
 ComicBook

@@ -241,6 +241,7 @@ func _ram(delta: float) -> void:
 	Breakables.charge_through(self, here, body_radius + CHARGE_REACH)
 	if _strike_hero():
 		rams_hit += 1
+		_struck_hero()
 	_strike_around()
 	var met := _wall_met()
 	if met.is_finite() or _leg_done >= _leg_length - LEG_EPS:
@@ -272,6 +273,7 @@ func _leg_end(here: Vector3) -> void:
 		_stun_open()
 		return
 	Events.sfx.emit(&"brute_wall_crash", here)
+	_bounced()
 	var out := reflect(_charge_direction, _leg_normal)
 	_new_leg(here, out)
 	if _leg_length < tune(&"nomen/leg_min"):
@@ -301,6 +303,15 @@ func _strike_hero() -> bool:
 		Events.camera_shake_requested.emit(CHARGE_SHAKE)
 		return true
 	return false
+
+
+## Hooks for the chief (S8): a bounce rolled on, the hero struck.
+func _bounced() -> void:
+	pass
+
+
+func _struck_hero() -> void:
+	pass
 
 
 ## Stood short (the open floor, a thing that bounces nothing, a corner, held):
