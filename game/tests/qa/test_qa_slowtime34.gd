@@ -15,9 +15,11 @@ extends "res://tests/qa/qa_base.gd"
 
 const SEC := 3.0
 const SLOW := 0.95
-const SEC_L1 := 2.0
+## Task 70.2 (the author 17.12: «срезать точно 50%»): level 1 1 s (was 2); with a boss half of
+## slowtime/sec (slowtime/boss_share 0.5, was slowtime/boss_sec 1.5 s) - here SEC 3 s pinned: 1.5 s.
+const SEC_L1 := 1.0
 const SLOW_L1 := 0.8
-const BOSS_SEC := 1.5
+const BOSS_SHARE := 0.5
 const SHARE := 0.05
 const RUN := 7.0
 const KNOBS := {
@@ -43,7 +45,7 @@ func test_an_enemy_x0_05_for_3_s_and_the_world_grey() -> bool:
 		await finish()
 		return true
 	var cast_at := clock.now
-	for row: Array in [[&"slowtime/sec", SEC_L1], [&"slowtime/slow", SLOW_L1], [&"slowtime/boss_sec", BOSS_SEC]]:
+	for row: Array in [[&"slowtime/sec", SEC_L1], [&"slowtime/slow", SLOW_L1], [&"slowtime/boss_share", BOSS_SHARE]]:
 		check_near(Tuning.default_of(row[0]), float(row[1]), "67.3б %s %s (level 1) in the game" % row, 0.001)
 	await physics_frames(10)
 	check_near(WorldTime.of(creep), SHARE, "control: the world's clock has the creep at x0.05", 0.001)

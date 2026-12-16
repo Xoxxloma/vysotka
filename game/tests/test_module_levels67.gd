@@ -187,7 +187,7 @@ func test_all_the_factors_no_more_than_x3() -> bool:
 func test_the_numbers_that_grow() -> bool:
 	_stage([&"stun", &"kinetic", &"slowtime"])
 	check_near(_value(&"module/stun/cone_deg"), 90.0, "control: «Помеха» level 1 90°")
-	check_near(_value(&"slowtime/sec"), 2.0, "67.3б «Четвёртое измерение» level 1 2 s")
+	check_near(_value(&"slowtime/sec"), 1.0, "67.3б, 70.2 «Четвёртое измерение» level 1 1 s")
 	check_near(_value(&"slowtime/slow"), 0.8, "level 1 80 %")
 	_raise(&"stun", 2)
 	check_near(_value(&"module/stun/cone_deg"), 110.0, "67.3б «Помеха» level 2 110°")
@@ -197,7 +197,7 @@ func test_the_numbers_that_grow() -> bool:
 	check_near(_value(&"module/stun/cone_deg"), 130.0, "level 3 130°, 9 m, 3 s")
 	check_near(_value(&"module/stun/seconds"), 3.0, "level 3 3 s")
 	_raise(&"slowtime", 3)
-	check_near(_value(&"slowtime/sec"), 3.0, "67.3б level 3 - today's 3 s")
+	check_near(_value(&"slowtime/sec"), 1.5, "67.3б, 70.2 level 3 - 1.5 s")
 	check_near(_value(&"slowtime/slow"), 0.95, "at 95 %")
 	_raise(&"kinetic", 3)
 	check_near(_augments.tune(&"aug/kinetic/damage"), 20.0, "67.3б «Кинетик» level 3: 20")
@@ -206,7 +206,7 @@ func test_the_numbers_that_grow() -> bool:
 	_controller.drum.exchange(3, &"rail")
 	Events.drum_changed.emit()
 	check_near(_value(&"module/stun/cone_deg"), 90.0, "the module gone - its number back")
-	check_near(_value(&"slowtime/sec"), 2.0, "«Четвёртое измерение» gone - 2 s again")
+	check_near(_value(&"slowtime/sec"), 1.0, "«Четвёртое измерение» gone - 1 s again")
 	check_near(_augments.tune(&"aug/kinetic/damage"), 20.0, "control: «Кинетик» still held at 3")
 	return true
 

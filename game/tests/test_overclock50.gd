@@ -201,8 +201,8 @@ func test_overclocked_chambers_with_no_damage() -> bool:
 		check_near(float(decoys.back().get(&"_left")), 6.0, "§8яу.3 «Манекен» 4 ×1.5: 6 s", 0.05)
 	check_near(Tuning.f(&"decoy/sec", 4.0), 4.0, "the knob as it was after", 0.0001)
 	_cast(&"slowtime", true)
-	check_near(WorldTime.left(), 3.0, "§8яу.3 «Четвёртое измерение» 2 (level 1) ×1.5: 3 s", 0.05)
-	check_near(Tuning.f(&"slowtime/sec", 2.0), 2.0, "the knob as it was after", 0.0001)
+	check_near(WorldTime.left(), 1.5, "§8яу.3 «Четвёртое измерение» 1 (level 1, 70.2) ×1.5: 1.5 s", 0.05)
+	check_near(Tuning.f(&"slowtime/sec", 1.0), 1.0, "the knob as it was after", 0.0001)
 	WorldTime.end()
 	return true
 

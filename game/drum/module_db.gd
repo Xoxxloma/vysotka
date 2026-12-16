@@ -121,11 +121,11 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"strong": false, "handmade": false,
 		"text": "Серая проекция героя в точке прицела: 4 с враги в 8 м бьют её, а не героя.",
 	},
-	# Rules §8яо.2 (task 34.2): the world 95 % slower 3 s, the hero as ever (drum/slowtime.gd, WorldTime).
+	# Rules §8яо.2 (task 34.2): the world slower, the hero as ever (drum/slowtime.gd, WorldTime); task 70.2 its time halved.
 	{
 		"id": &"slowtime", "title": "Четвёртое измерение", "short": "Измерение", "category": RARE,
 		"strong": true, "handmade": false,
-		"text": "3 с всё вокруг медленнее на 95 %: враги, снаряды, лучи, опасности. Герой — как был; босс — 1.5 с.",
+		"text": "1 с всё вокруг медленнее на 80 %: враги, снаряды, лучи, опасности. Герой — как был; с боссом — вдвое короче.",
 	},
 	# Rules §8яу.32 (task 50): the long-range two (drum/reach_casts.gd), amber - the
 	# technics' (reach_fx.gd); the author's names (task 50, «Имена»).
@@ -232,7 +232,7 @@ const AUGMENT_LINES: Dictionary[StringName, String] = {
 	&"arson": "Канистра в точку прицела: лужа огня, враги в ней догорают.",
 	&"casing": "Несколько следующих ударов по герою не проходят.",
 	&"decoy": "Серая копия героя в точке прицела: враги в 8 м бьют её, пока она стоит.",
-	&"slowtime": "Всё вокруг ненадолго почти замирает, герой — нет. С боссом в комнате — 1,5 с.",
+	&"slowtime": "Всё вокруг ненадолго почти замирает, герой — нет. С боссом в комнате — вдвое короче.",
 	&"rail": "Луч по прицелу на 18 м бьёт всех на линии, сквозь стены.",
 	&"harpoon": "Крюк по прицелу до 14 м тянет врага к герою и оглушает. Всех рядом с ним бьёт и отбрасывает.",
 	&"white_noise": "Бьёт каждого врага на экране. Всегда перепрошит: +10 психоза за выстрел.",

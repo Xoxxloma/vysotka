@@ -1,7 +1,7 @@
 ## Rules §8яо.2 (task 34.2, «Четвёртое измерение»): the world's own clock. For
 ## `slowtime/sec` 3 s everything round the hero runs `slowtime/slow` 95 % slower -
 ## the enemies, their shots and beams, the hazards, the lifts, the waves; the
-## bosses (BOSS_ROLES) only their first `slowtime/boss_sec` 1.5 s; the hero, his
+## bosses (BOSS_ROLES) only their first `slowtime/boss_share` of it; the hero, his
 ## blows and his shots as ever. Not Engine.time_scale (the hero's side would
 ## all have to run x20 against it): each ticking thing of the world takes its
 ## step through here at the source of its delta - delta(node, raw) once a tick
@@ -9,8 +9,10 @@
 ## a speed or an animation. Its owner (the effect's node, drum/slowtime.gd) runs
 ## its time; with the owner gone (the room left, a test freed) the world is x1.
 ## Task 64.8 (the author: «в боссах все должно быть половиной»): a boss in the
-## room as the shot goes (boss_in) - the whole slow lasts `slowtime/boss_sec`:
-## the world, the boss's retinue, the grey, the muffle, the end's sound with her.
+## room as the shot goes (boss_in) - the whole slow lasts `slowtime/boss_share` 0.5
+## of `slowtime/sec` (task 70.2, the author 17.12: «на боссах … всё время, а не
+## половину» - a share, so the chamber's level and its overclock halve too): the
+## world, the boss's retinue, the grey, the muffle, the end's sound with her.
 ## Task 67 («Хронослед» level 3: «снаряды в ней тоже»): a thing's slow of its place
 ## (slow_here) - the share of its speed one shot of the world runs at while it flies
 ## through the hero's strip of distorted time; under the world's slow, never over it.
@@ -18,13 +20,17 @@ class_name WorldTime
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
-	## Task 67.3б (levels.csv): «Четвёртое измерение» level 1 - 2 s at 80 %; today's 3 s at
-	## 95 % is its level 3 (drum/module_levels.gd).
-	&"slowtime/sec": 2.0,
+	## Task 67.3б (levels.csv): «Четвёртое измерение» level 1 at 80 %, level 3 at 95 %
+	## (drum/module_levels.gd); task 70.2 (the author 17.12: «срезать точно 50%») - the
+	## time halved on every level: 1 s (was 2), 1.25 s, 1.5 s; the slow's strength kept.
+	&"slowtime/sec": 1.0,
 	&"slowtime/slow": 0.8,
-	&"slowtime/boss_sec": 1.5,
+	## Task 70.2 (64.8's «в боссах все должно быть половиной», the author 17.12 - the
+	## boss's 1.5 s was more than half of levels 1 and 2): with a boss in the room the
+	## whole slow this share of `slowtime/sec` (was `slowtime/boss_sec` 1.5 s).
+	&"slowtime/boss_share": 0.5,
 }
-## The roles slowed for `slowtime/boss_sec` alone: the Trio, the Brigade (its
+## The roles slowed for `slowtime/boss_share` of it alone: the Trio, the Brigade (its
 ## controller and its workers - the Brigade is them), the house's core; their
 ## tenants, phantoms and the rest as any enemy.
 const BOSS_ROLES: Array[StringName] = [&"boss", &"brigade", &"brigade_worker", &"house_core"]
@@ -55,11 +61,11 @@ static func tuned(key: StringName) -> float:
 
 
 ## The world slowed from now by `owner` (its node, freed or end() - x1 again);
-## task 64.8: with a boss in its tree, for her `slowtime/boss_sec` alone.
+## task 64.8: with a boss in its tree, for her `slowtime/boss_share` of it alone.
 static func begin(owner: Node) -> void:
 	_owner = owner
 	_left = maxf(tuned(&"slowtime/sec"), 0.0)
-	_boss_left = minf(maxf(tuned(&"slowtime/boss_sec"), 0.0), _left)
+	_boss_left = _left * clampf(tuned(&"slowtime/boss_share"), 0.0, 1.0)
 	if owner != null and owner.is_inside_tree() and boss_in(owner.get_tree()):
 		_left = _boss_left
 	_steps.clear()
@@ -111,7 +117,7 @@ static func world_scale() -> float:
 
 
 ## The share of its speed `node` runs at now: the hero x1; a boss slowed its
-## first `slowtime/boss_sec`; the rest of the world `world_scale()`; times its
+## first `slowtime/boss_share` of it; the rest of the world `world_scale()`; times its
 ## place's slow (slow_here).
 static func of(node: Object) -> float:
 	if node == null or not is_instance_valid(node):

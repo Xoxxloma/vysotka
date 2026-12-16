@@ -71,10 +71,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"decoy/sec_l2": 5.0,
 	&"decoy/sec_l3": 6.0,
 	&"decoy/burst_l3": 30.0,
-	# «Четвёртое измерение»: today's 3 s at 95 % only at level 3 (the critic's: the
-	# madness' switch; level 1 is WorldTime's default, 2 s at 80 %)
-	&"slowtime/sec_l2": 2.5,
-	&"slowtime/sec_l3": 3.0,
+	# «Четвёртое измерение»: 95 % only at level 3 (the critic's: the madness' switch;
+	# level 1 is WorldTime's default, 80 %); task 70.2 (the author 17.12: «срезать точно
+	# 50%») the time halved on each level - 1 / 1.25 / 1.5 s (was 2 / 2.5 / 3)
+	&"slowtime/sec_l2": 1.25,
+	&"slowtime/sec_l3": 1.5,
 	&"slowtime/slow_l2": 0.9,
 	&"slowtime/slow_l3": 0.95,
 	# «Гиперболоид»

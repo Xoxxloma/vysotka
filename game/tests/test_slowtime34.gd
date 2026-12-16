@@ -11,6 +11,10 @@
 ## shot (task 35, the author's drop on task-34).
 ## Task 67.3б: those 3 s at 95 % are the chamber's level 3 now (level 1 - 2 s at 80 %,
 ## drum/module_levels.gd): the world's clock is measured at level 3's numbers (_level_3).
+## Task 70.2 (the author 17.12: «срезать точно 50%»; «на боссах … всё время, а не
+## половину»): the time halved on every level - 1 / 1.25 / 1.5 s; with a boss in the room
+## half the level's (`slowtime/boss_share` 0.5 in place of `slowtime/boss_sec` 1.5 s):
+## level 3 here - 1.5 s, with a boss 0.75 s. Each level on the chamber's shot: test_wheel70.
 extends TestCase
 
 const SOURCE := &"test_slowtime34"
@@ -55,7 +59,7 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## Task 67.3б: the chamber's level 3 - 3 s, 95 % slower (its knobs' values there).
+## Task 67.3б: the chamber's level 3 - 95 % slower, 1.5 s since 70.2 (its knobs' values there).
 func _level_3() -> void:
 	_knob(&"slowtime/sec", LEVELS.tuned(&"slowtime/sec_l3"))
 	_knob(&"slowtime/slow", LEVELS.tuned(&"slowtime/slow_l3"))
@@ -88,14 +92,15 @@ func _slow() -> Node:
 
 
 func test_the_numbers_and_the_chamber() -> bool:
-	# Task 67.3б (levels.csv): level 1 2 s at 80 %, level 2 2.5 s at 90 %, level 3 §8яо.2's 3 s at 95 %.
-	check_near(WorldTime.TUNING[&"slowtime/sec"], 2.0, "67.3б level 1: 2 s")
+	# Task 67.3б (levels.csv): level 1 at 80 %, level 2 at 90 %, level 3 §8яо.2's 95 %; task 70.2
+	# the time halved - 1 s, 1.25 s, 1.5 s (was 2 / 2.5 / 3); with a boss half of it.
+	check_near(WorldTime.TUNING[&"slowtime/sec"], 1.0, "70.2 level 1: 1 s")
 	check_near(WorldTime.TUNING[&"slowtime/slow"], 0.8, "level 1: 80 % slower")
-	check_near(LEVELS.tuned(&"slowtime/sec_l2"), 2.5, "level 2: 2.5 s")
+	check_near(LEVELS.tuned(&"slowtime/sec_l2"), 1.25, "70.2 level 2: 1.25 s")
 	check_near(LEVELS.tuned(&"slowtime/slow_l2"), 0.9, "level 2: 90 %")
-	check_near(LEVELS.tuned(&"slowtime/sec_l3"), 3.0, "§8яо.2 level 3: 3 s")
+	check_near(LEVELS.tuned(&"slowtime/sec_l3"), 1.5, "70.2 level 3: 1.5 s")
 	check_near(LEVELS.tuned(&"slowtime/slow_l3"), 0.95, "level 3: 95 % slower")
-	check_near(WorldTime.TUNING[&"slowtime/boss_sec"], 1.5, "a boss 1.5 s")
+	check_near(WorldTime.TUNING[&"slowtime/boss_share"], 0.5, "70.2 a boss: half")
 	var def := ModuleDb.get_def(&"slowtime")
 	check(def != null and def.title == "Четвёртое измерение", "its chamber «Четвёртое измерение»")
 	check(ModuleDb.augment_actives().has(&"slowtime"), "an active augment")
@@ -104,8 +109,8 @@ func test_the_numbers_and_the_chamber() -> bool:
 	return true
 
 
-## The clock: a world node x0.05, the hero x1, a boss x0.05 her first 1.5 s - and
-## with her in the room (task 64.8) the whole world's slow 1.5 s, 3 s with none; a
+## The clock: a world node x0.05, the hero x1, a boss x0.05 her first half - and
+## with her in the room (task 64.8, 70.2) the whole world's slow 0.75 s, 1.5 s with none; a
 ## step asked twice in a tick the same (a subclass and its base); none without
 ## its owner.
 func test_the_world_s_clock() -> bool:
@@ -129,19 +134,19 @@ func test_the_world_s_clock() -> bool:
 	var first := WorldTime.delta(creep, 1.0 / 60.0)
 	check_near(first, SHARE / 60.0, "its step", 0.00001)
 	check_near(WorldTime.delta(creep, first), first, "the same step twice in a tick (never slowed twice)", 0.000001)
-	check_near(WorldTime.left(), 1.5, "64.8 a boss in the room: the slow 1.5 s in all", 0.0001)
-	WorldTime.tick(1.6)
-	check_near(WorldTime.of(boss), 1.0, "§8яо.2 a boss after 1.5 s as ever")
+	check_near(WorldTime.left(), 0.75, "64.8, 70.2 a boss in the room: the slow half its 1.5 s in all", 0.0001)
+	WorldTime.tick(0.8)
+	check_near(WorldTime.of(boss), 1.0, "§8яо.2 a boss after 0.75 s as ever")
 	check(not WorldTime.active(), "64.8 the world's slow over with hers")
 	check_near(WorldTime.of(creep), 1.0, "64.8 her escort as ever too")
 	boss.free()
 	await physics_frames(1)
 	WorldTime.begin(owner)
-	check_near(WorldTime.left(), 3.0, "no boss: 3 s", 0.0001)
-	WorldTime.tick(1.6)
-	check_near(WorldTime.of(creep), SHARE, "an enemy still slow at 1.6 s")
-	WorldTime.tick(1.5)
-	check(not WorldTime.active(), "3 s - over")
+	check_near(WorldTime.left(), 1.5, "no boss: 1.5 s", 0.0001)
+	WorldTime.tick(0.8)
+	check_near(WorldTime.of(creep), SHARE, "an enemy still slow at 0.8 s")
+	WorldTime.tick(0.75)
+	check(not WorldTime.active(), "1.5 s - over")
 	check_near(WorldTime.of(creep), 1.0, "the world as ever")
 	WorldTime.begin(owner)
 	owner.free()
@@ -303,11 +308,11 @@ func test_a_beam() -> bool:
 	return true
 
 
-## A boss (the Trio) slowed her first 1.5 s; task 64.8 (the author: «боссы выходят из
+## A boss (the Trio) slowed half the time (70.2: level 3's 1.5 s - 0.75 s); task 64.8 (the author: «боссы выходят из
 ## него за половину действия … но серый экран и остальное остаются на полный тайминг -
 ## в боссах все должно быть половиной»): an enemy of hers (a creep), the grey and the
 ## muffle end with her. Red on the old code: the grey and the creep held 3 s.
-func test_with_a_boss_all_of_it_1_5_s() -> bool:
+func test_with_a_boss_all_of_it_half() -> bool:
 	_room()
 	var boss := BOSS_SCENE.instantiate() as Boss
 	boss.setup(_player, _arena.nav)
@@ -321,12 +326,12 @@ func test_with_a_boss_all_of_it_1_5_s() -> bool:
 	await _slow()
 	check_near(WorldTime.of(boss), SHARE, "§8яо.2 the boss slowed")
 	var node: Node = tree.get_first_node_in_group(SLOWTIME.GROUP)
-	await seconds(1.0)
-	check_near(WorldTime.of(boss), SHARE, "at 1 s still")
+	await seconds(0.5)
+	check_near(WorldTime.of(boss), SHARE, "at 0.5 s still")
 	check_near(WorldTime.of(creep), SHARE, "her escort too")
-	check(node != null and bool((node.call(&"shown") as Dictionary)["quad"]) and AudioBuses.slowtime_muffled(), "control: grey and muffled at 1 s")
-	await seconds(0.7)
-	check_near(WorldTime.of(boss), 1.0, "§8яо.2 after 1.5 s the boss as ever")
+	check(node != null and bool((node.call(&"shown") as Dictionary)["quad"]) and AudioBuses.slowtime_muffled(), "control: grey and muffled at 0.5 s")
+	await seconds(0.4)
+	check_near(WorldTime.of(boss), 1.0, "§8яо.2, 70.2 after 0.75 s the boss as ever")
 	check_near(WorldTime.of(creep), 1.0, "64.8 her escort as ever with her")
 	check(not AudioBuses.slowtime_muffled(), "64.8 the sound back with her")
 	await seconds(SLOWTIME.FADE_SEC + 0.1)

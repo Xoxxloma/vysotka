@@ -397,8 +397,8 @@ func _cast_module(id: StringName) -> void:
 				var at := _throws_part.throw_point()
 				OVERCLOCK.longer(_cast_overclocked, [&"decoy/sec"], func() -> void: Decoy.place(self, _player, at))
 				return
-			&"slowtime":  # Rules §8яо.2 (task 34.2): the world 95 % slower 3 s, he as ever (WorldTime).
-				OVERCLOCK.longer(_cast_overclocked, [&"slowtime/sec", &"slowtime/boss_sec"], func() -> void: (load("res://drum/slowtime.gd") as GDScript).call(&"start", _player))
+			&"slowtime":  # Rules §8яо.2 (task 34.2): the world slower, he as ever (WorldTime; a boss's share of it, 70.2).
+				OVERCLOCK.longer(_cast_overclocked, [&"slowtime/sec"], func() -> void: (load("res://drum/slowtime.gd") as GDScript).call(&"start", _player))
 				return
 			&"casing":
 				if _player.has_method(&"set_casing"):
