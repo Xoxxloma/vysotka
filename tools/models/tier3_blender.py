@@ -30,6 +30,8 @@ pants='3A3940'
 bone='9E9387'
 skin='8D817B'
 red='DC3030'
+# Art bible 1-2: an enemy's red is its eyes and iron. Eyes glow by their own material.
+eye='FF2A1C'
 lamp='DFEEFF'
 glass='364154'
 badge='C6A252'
@@ -37,7 +39,7 @@ badge='C6A252'
 def linear(h):
     return [((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4)]
 
-def surface(name, metallic, rough, emit=0):
+def surface(name, metallic, rough, emit=0, glow=lamp):
     m=bpy.data.materials.new(name)
     m.use_nodes=True
     tree=m.node_tree
@@ -50,24 +52,38 @@ def surface(name, metallic, rough, emit=0):
     color.location=(-470,200)
     tree.links.new(color.outputs[0],s.inputs['Base Color'])
     if emit:
-        s.inputs['Emission Color'].default_value=(*linear(lamp),1)
+        s.inputs['Emission Color'].default_value=(*linear(glow),1)
         s.inputs['Emission Strength'].default_value=emit
     return m
 
 mats=[surface('Worn cotton',0,.82),surface('Gunmetal',.52,.38),
-      surface('Optical glass',.4,.15),surface('Phosphor',.12,.34,1.65)]
+      surface('Optical glass',.4,.15),surface('Phosphor',.12,.34,1.65),
+      surface('Signal',.1,.3,1.3,eye)]
 def material(c):
+    if c==eye: return 4
     if c==lamp: return 3
     if c==glass: return 2
     return int(c in (iron,slate,steel,edge,polish,bone,badge))
 
+# Proportions over the modelled body (art bible 1, «Враги — монстры, а не люди»):
+# key -> (old origin, new origin, scale along world X, Y, Z). The key is the part's
+# own (a held object) or the joint the point is modelled on.
+reshape={}
+def reshaped(key,p):
+    p=V(p)
+    if key not in reshape: return p
+    o,n,k=reshape[key]
+    d=p-o
+    return n+V((d.x*k[0],d.y*k[1],d.z*k[2]))
+
 class Part:
-    def __init__(self):
+    def __init__(self,key=None):
         self.verts,self.faces,self.colors,self.bones=[],[],[],[]
         self.round_faces=set()
+        self.key=key
 
     def vertex(self,p):
-        self.verts.append((origin + axes @ V(p))*.01)
+        self.verts.append(reshaped(self.key or joint,origin + axes @ V(p))*.01)
         self.bones.append(joint)
         return len(self.verts)-1
 
@@ -200,6 +216,11 @@ def skeleton(label):
 
     return rig
 
+# How dark the painted creases and grime are (1: none). The game's toon inks the
+# forms itself and turns paint darker than its patch into ink strokes; the first
+# probes' .29 crease and .59/.38 grime drew them nearly black in the game.
+crease,grime=.65,(.82,.68)
+
 # Project planar islands onto a single, padded colour atlas. Inked edges and
 # rubbed paint follow the mesh rather than the camera. No external textures.
 def paint(objects,label,clean_faces=()):
@@ -240,6 +261,11 @@ def paint(objects,label,clean_faces=()):
                 ao.append(1-.078*light)
             islands.append((xy,uv,f,creases,np.array(color),ao))
     scale=6.4
+    # The game's toon reads each patch's brightness from a low mip of the atlas
+    # (toon.gdshader, patch_lod 4: 16 px blocks). Islands of one colour are packed
+    # side by side and the gaps take the colour next to them, so that blur keeps
+    # the paint's tone instead of mixing in dark gutters and other parts.
+    tone={i:tuple(np.round(isl[4],3)) for i,isl in enumerate(islands)}
     while True:
         rects=[]
         for i,(xy,*_) in enumerate(islands):
@@ -247,7 +273,7 @@ def paint(objects,label,clean_faces=()):
             rects.append((h,w,i))
         x=y=row=0
         packing=[]
-        for h,w,i in sorted(rects,reverse=True):
+        for h,w,i in sorted(rects,key=lambda r:(tone[r[2]],r[0],r[1]),reverse=True):
             if x+w>size:
                 y+=row
                 x=row=0
@@ -298,13 +324,21 @@ def paint(objects,label,clean_faces=()):
             patch[:]=col*(.25+.75*shade[:,:,None])
             continue
         shade*=1+.12*dirt+.05*dust
-        shade[dirt+.43*dust<-.7]*=.59
-        shade[dirt+.43*dust<-.9]*=.38
-        shade[dist<1.1+.65*dirt]*=.29
+        shade[dirt+.43*dust<-.7]*=grime[0]
+        shade[dirt+.43*dust<-.9]*=grime[1]
+        shade[dist<1.1+.65*dirt]*=crease
         if metal:
             shade[(dist>1.1)&(dist<2.6+1.4*dust)&(dirt>-.19)]*=1.8
             shade[(dist<6)&(dirt+.5*dust>.67)]*=2.0
         patch[:]=col*shade[:,:,None]
+    filled=np.zeros((size,size),bool)
+    for x,y,w,h,i in packing:
+        filled[y:y+h,x:x+w]=True
+    for _ in range(24):
+        for dy,dx in ((1,0),(-1,0),(0,1),(0,-1)):
+            near=np.roll(filled,(dy,dx),(0,1))&~filled
+            atlas[near]=np.roll(atlas,(dy,dx),(0,1))[near]
+            filled|=near
     tex=bpy.data.images.new(label+'_01',width=size,height=size,alpha=False)
     atlas[:,:,:3]=np.clip(1.055*np.maximum(0,atlas[:,:,:3])**(1/2.4)-.055,0,1)
     tex.pixels.foreach_set(atlas.ravel())

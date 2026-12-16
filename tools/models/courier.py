@@ -1,4 +1,6 @@
-"""Hand-built Tier 3 courier. Run with Blender 4.2 -b --factory-startup -P tools/models/courier.py"""
+"""Hand-built Tier 3 courier. Run with Blender 4.2 -b --factory-startup -P tools/models/courier.py
+Smooth shading (the faceted first probe is kept in assets/characters/courier/faceted as history).
+-- --out <dir> writes the model and renders there instead of the asset folder."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -6,11 +8,37 @@ import tier3_blender as kit
 from tier3_blender import *
 
 out = Path(__file__).resolve().parents[2] / 'assets/characters/courier'
-smooth = '--smooth' in sys.argv
-if smooth:
-    out = out / 'smooth'
-    out.mkdir(exist_ok=True)
-kit.smooth=smooth
+if '--out' in sys.argv:
+    out = Path(sys.argv[sys.argv.index('--out')+1])
+    out.mkdir(parents=True,exist_ok=True)
+kit.smooth=True
+case.key='DispatchCase'
+
+# Art bible 1, «Враги — монстры, а не люди», and the author's line «худой, бегает
+# вдвое быстрее»: a lanky runner - long thin legs, a narrow chest, a small head,
+# a case the size of his torso. The body is modelled at plain proportions below
+# and moved here, joint by joint (kit.reshape).
+LEG,ARM,HEAD=1.24,1.1,.8
+LIFT=85*(LEG-1)
+TORSO=(.82,.86,1)
+def squeezed(p): return V((p[0]*TORSO[0],p[1]*TORSO[1],p[2]+LIFT))
+for b in ('Hips','Spine','Spine1','Spine2','Neck'):
+    kit.reshape[b]=(V((0,0,0)),Z*LIFT,TORSO)
+kit.reshape['Head']=(V((0,-4,157)),squeezed((0,-4,157)),(HEAD,)*3)
+for s,side in [(-1,'Right'),(1,'Left')]:
+    shoulder=squeezed((23*s,0,142))
+    kit.reshape[side+'Arm']=(V((23*s,0,142)),shoulder,(.82,.82,ARM))
+    elbow=shoulder-Z*31*ARM
+    kit.reshape[side+'ForeArm']=(V((23*s,0,111)),elbow,(.85,.85,ARM))
+    kit.reshape[side+'Hand']=(V((23*s,0,84)),elbow-Z*27*ARM,(1,1,1))
+    hip=V((7.5*s,0,94+LIFT))
+    kit.reshape[side+'UpLeg']=(V((9*s,0,94)),hip,(.78,.8,LEG))
+    kit.reshape[side+'Leg']=(V((9*s,0,51)),hip-Z*43*LEG,(.78,.8,LEG))
+    kit.reshape[side+'Foot']=(V((9*s,0,9)),V((7.5*s,0,9)),(.95,1,1))
+# The case grows about the hand that holds it: longer and taller, and thick
+# enough to read as a case from the game's camera, which sees its top edge.
+kit.reshape['DispatchCase']=(V((-23,0,84)),kit.reshape['RightHand'][1],(1.55,1.32,1.32))
+def at(key,p): return kit.reshaped(key,p)
 # Trouser yoke, belt, tucked shirt and frayed tails.
 frame('Hips')
 rings([(89,14,9),(94,17,11),(101,15,10),(105,14,10)],pants,14,.45)
@@ -97,7 +125,7 @@ for x,z,r in [(-5.65,-2,5.1),(5.65,-2,5.1),(0,5,4.1),(-8.1,5,2.5),(8.1,5,2.5)]:
     p=V((x,-9 if abs(x)>7 else -10,z))
     u=V((x*.032,-1,.035*z)).normalized()
     for a,b,w,c in [(-.68,.73,1,ink),(.68,.95,.93,steel),(.95,1.03,.82,edge),
-                    (1.03,1.09,.73,black),(1.09,1.12,.55,glass)]:
+                    (1.03,1.09,.73,black),(1.09,1.12,.55,eye)]:
         rod(p+u*a*r,p+u*b*r,w*r,c,12 if r>3 else 8)
     h=p+u*1.13*r+V((-.14,0,.18))*r
     rod(h-u*.14,h+u*.18,r*.14,polish,6)
@@ -241,29 +269,31 @@ for s in [-1,1]:
         box((34.62,0,-32.5-1.3*k),(.16,4+k%3,.38),steel)
 
 # Bind in an A pose. Keep each metal assembly on just one joint.
-add('Hips',(0,0,94),(0,0,104))
-add('Spine',(0,0,104),(0,0,113),'Hips')
-add('Spine1',(0,0,113),(0,0,121),'Spine')
-add('Spine2',(0,0,121),(0,0,149),'Spine1')
-add('Neck',(0,0,149),(0,-4,157),'Spine2')
-add('Head',(0,-4,157),(0,-5,182),'Neck')
+add('Hips',at('Hips',(0,0,94)),at('Hips',(0,0,104)))
+add('Spine',at('Spine',(0,0,104)),at('Spine',(0,0,113)),'Hips')
+add('Spine1',at('Spine1',(0,0,113)),at('Spine1',(0,0,121)),'Spine')
+add('Spine2',at('Spine2',(0,0,121)),at('Spine2',(0,0,149)),'Spine1')
+add('Neck',at('Neck',(0,0,149)),at('Head',(0,-4,157)),'Spine2')
+add('Head',at('Head',(0,-4,157)),at('Head',(0,-5,182)),'Neck')
 for s,side in [(-1,'Right'),(1,'Left')]:
-    shoulder=V((23*s,0,142))
-    add(side+'Shoulder',(6*s,0,142),shoulder,'Spine2')
+    shoulder=at(side+'Arm',(23*s,0,142))
+    add(side+'Shoulder',at('Spine2',(6*s,0,142)),shoulder,'Spine2')
     rest=rot(-s*29,'Y')
-    def arm(z): return shoulder+rest@(Z*(z-142))
-    add(side+'Arm',shoulder,arm(111),side+'Shoulder')
-    add(side+'ForeArm',arm(111),arm(84),side+'Arm')
-    add(side+'Hand',arm(84),arm(71),side+'ForeArm')
+    def arm(p): return shoulder+rest@(p-shoulder)
+    elbow=at(side+'ForeArm',(23*s,0,111))
+    wrist=at(side+'Hand',(23*s,0,84))
+    add(side+'Arm',shoulder,arm(elbow),side+'Shoulder')
+    add(side+'ForeArm',arm(elbow),arm(wrist),side+'Arm')
+    add(side+'Hand',arm(wrist),arm(at(side+'Hand',(23*s,0,71))),side+'ForeArm')
     for part in (body,case):
         for i,joint_name in enumerate(part.bones):
             if joint_name in (side+'Arm',side+'ForeArm',side+'Hand'):
                 part.verts[i]=shoulder*.01+rest@(part.verts[i]-shoulder*.01)
-    def leg(z,y=0): return (9*s,y,z)
-    add(side+'UpLeg',leg(94),leg(51),'Hips')
-    add(side+'Leg',leg(51),leg(9),side+'UpLeg')
-    add(side+'Foot',leg(9),leg(3,-13),side+'Leg')
-    add(side+'ToeBase',leg(3,-13),leg(3,-19),side+'Foot')
+    def leg(bone,z,y=0): return at(side+bone,(9*s,y,z))
+    add(side+'UpLeg',leg('UpLeg',94),leg('UpLeg',51),'Hips')
+    add(side+'Leg',leg('Leg',51),leg('Leg',9),side+'UpLeg')
+    add(side+'Foot',leg('Foot',9),leg('Foot',3,-13),side+'Leg')
+    add(side+'ToeBase',leg('Foot',3,-13),leg('Foot',3,-19),side+'Foot')
 
 rig=skeleton('Courier')
 char=body.build('Uniform')
@@ -281,16 +311,18 @@ def stride(f):
     # front landing, loaded, push, lift, recovery and reach
     cycle=[(-34,10,-6),(-11,9,0),(12,9,0),(35,16,24),(34,22,44),
            (32,42,73),(9,40,47),(-24,28,15)]
-    height=[86,79,81,86][((f-1)//2)%4]
+    height=9+([86,79,81,86][((f-1)//2)%4]-9)*LEG
+    thigh_len,shin_len=43*LEG,42*LEG
     pose={'Spine':rot(9),'Spine1':rot(13),'Spine2':rot(7*cos(phase)-6,'Z')@rot(20),
           'Neck':rot(13),'Head':rot(-7,'X')@rot(6*cos(phase),'Z')}
     for s,side in [(-1,'Right'),(1,'Left')]:
         u=s*cos(phase)
         y,z,pitch=cycle[((f-1)//2+(4 if s<0 else 0))%8]
-        d=min(84.99,sqrt(y*y+(height-z)**2))
+        y,z=y*LEG,9+(z-9)*LEG
+        d=min(thigh_len+shin_len-.01,sqrt(y*y+(height-z)**2))
         a=atan2(y,height-z)
-        thigh=a-acos((d*d+43**2-42**2)/(86*d))
-        shin=a+acos((d*d+42**2-43**2)/(84*d))
+        thigh=a-acos((d*d+thigh_len**2-shin_len**2)/(2*thigh_len*d))
+        shin=a+acos((d*d+shin_len**2-thigh_len**2)/(2*shin_len*d))
         pose[side+'UpLeg']=rot(-s*3,'Y')@M.Rotation(thigh,3,'X')
         pose[side+'Leg']=rot(s*(4-10*min(u,0)),'Y')@M.Rotation(shin,3,'X')
         pose[side+'Foot']=rot(s*5,'Z')@rot(pitch)
@@ -308,7 +340,7 @@ def stride(f):
         pb.rotation_quaternion=q
         pb.keyframe_insert('rotation_quaternion',frame=f)
         if name=='Hips':
-            pb.location=rest.inverted()@(Z*((height-94)*.01))
+            pb.location=rest.inverted()@(Z*((height-94-LIFT)*.01))
             pb.keyframe_insert('location',frame=f)
 for f in range(1,18,2): stride(f)
 rig.animation_data.action.name='Courier_Stride'
@@ -319,13 +351,13 @@ bpy.ops.export_scene.gltf(filepath=str(out/'model.glb'),export_format='GLB',use_
                           export_animations=True,export_yup=True,export_skins=True,
                           export_frame_range=True,export_rest_position_armature=True)
 view=studio()
-view(-36,21,2.24,(-.10,-.09,.86))
+view(-36,21,2.44,(-.10,-.09,0.94))
 render=save_scene(out,'courier.blend')
 render('stride')
 if '--poses' in sys.argv:
     scene.render.resolution_percentage=42
     scene.cycles.samples=3
-    view(-31,20,2.38,(-.08,-.09,.86))
+    view(-31,20,2.59,(-.08,-.09,0.94))
     for k in range(1,17,2):
         scene.frame_set(k)
         render('../../../.logs/courier/test%02d'%k)
@@ -333,19 +365,19 @@ if '--poses' in sys.argv:
 if '--quick' not in sys.argv:
     scene.render.resolution_x=700
     scene.render.resolution_y=840
-    view(-35,45,2.32,(-.13,-.09,.91))
+    view(-35,45,2.53,(-.13,-.09,0.99))
     render('game_view')
     rig.data.pose_position='REST'
-    view(0,0,2.38,(-.1,0,.92))
+    view(0,0,2.59,(-.1,0,1.00))
     render('front')
-    view(151,12,2.53,(-.1,0,.92))
+    view(151,12,2.76,(-.1,0,1.00))
     render('back')
     if '--movie' in sys.argv:
         rig.data.pose_position='POSE'
         scene.render.resolution_x=560
         scene.render.resolution_y=680
         scene.cycles.samples=4
-        view(-58,24,2.5,(-.06,-.09,.89))
+        view(-58,24,2.73,(-.06,-.09,0.97))
         scene.frame_end=16
         scene.render.image_settings.file_format='FFMPEG'
         scene.render.ffmpeg.format='MPEG4'

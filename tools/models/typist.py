@@ -1,4 +1,6 @@
-"""Hand-built Typist. Blender 4.2 -b --factory-startup -P tools/models/typist.py -- --movie"""
+"""Hand-built Typist. Blender 4.2 -b --factory-startup -P tools/models/typist.py -- --movie
+-- --tape loop keeps the concept's glowing loop over the platen instead of the sheet;
+-- --out <dir> writes the model and renders there instead of the asset folder."""
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -7,16 +9,33 @@ from tier3_blender import *
 
 kit.smooth=True
 out=Path(__file__).resolve().parents[2]/'assets/characters/typist'
-coat='9098A6'
-trouser='777E89'
-trim='CCD3DB'
+if '--out' in sys.argv:
+    out=Path(sys.argv[sys.argv.index('--out')+1])
+    out.mkdir(parents=True,exist_ok=True)
+loop='--tape' in sys.argv and sys.argv[sys.argv.index('--tape')+1]=='loop'
+# Art bible 2: cold white is neutral, no blue tint - the suit is a plain grey, as on the concept.
+coat='939393'
+trouser='7B7B7B'
+trim='D1D1CF'
+paper='E2E2DF'
 face='B69F99'
 shadow='826966'
 hair='232129'
 strand='373640'
 lip='643D41'
-lens='758294'
-screen='6D7986'
+
+# Art bible 1: the typewriter is her main detail, so it is drawn big: scaled about
+# her keys, so the right hand stays on them; the left hand follows the bail it holds.
+GROW=1.3
+KEYS=V((0,-26,103))
+kit.reshape['Machine']=kit.reshape['Carriage']=(KEYS,KEYS,(GROW,)*3)
+BAIL=V((0,-37.72,135))
+SHIFT=kit.reshaped('Machine',BAIL)-BAIL
+kit.reshape['LeftHand']=(V((0,0,0)),SHIFT,(1,1,1))
+def pin(p):
+    """A machine point that must stay where it is drawn (on her body)."""
+    return KEYS+(V(p)-KEYS)/GROW
+def at(key,p): return kit.reshaped(key,p)
 
 def mark(part,points,color):
     part.face(tuple(part.vertex(p) for p in points),color)
@@ -82,12 +101,12 @@ def arc(a,z,r=1):
     a=radians(a)
     return V((r*10.34*sin(a),-r*12.22*cos(a),1.2+.88*z+.92*(1-cos(a))))
 def band(a,b,z1,z2,r,c,steps):
-    if c==lamp:
+    if c in (lamp,eye):
         for i in range(steps):
             left=a+(b-a)*i/steps
             right=a+(b-a)*(i+1)/steps
             left,right=sorted([left,right])
-            mark(body,[arc(left,z1,r),arc(right,z1,r),arc(right,z2,r),arc(left,z2,r)],lamp)
+            mark(body,[arc(left,z1,r),arc(right,z1,r),arc(right,z2,r),arc(left,z2,r)],c)
         return
     sections=[]
     for i in range(steps+1):
@@ -96,9 +115,13 @@ def band(a,b,z1,z2,r,c,steps):
     loft(sections,c,rounded=True)
 band(-66,66,-3.42,5.85,1.005,ink,10)
 band(-61,61,-3,5.45,1.025,edge,10)
-band(-57,57,-2.62,5.15,1.046,'899DB1',12)
+band(-57,57,-2.62,5.15,1.046,'A3A5A7',12)
 band(-53,53,4.41,4.77,1.063,lamp,14)
-band(-53,53,-2.36,-2.04,1.063,lamp,14)
+# Art bible 1: an enemy's red is its eyes - two red slits glow under the visor's text.
+for s in (-1,1):
+    band(29*s,53*s,-2.36,-2.04,1.063,lamp,5)
+    band(7*s,26*s,-2.5,-1.5,1.066,eye,4)
+band(-4,4,-2.36,-2.04,1.063,lamp,1)
 for k in range(5):
     for j in range(4):
         a=-46+j*23
@@ -212,7 +235,7 @@ for s in [-1,1]:
         rod((s*26,-40.7,99+j*3),(s*27,-40.7,99+j*3),1.12,steel)
     # Braided service cable loops down from lumbar battery
     for j in range(2):
-        path=[(s*7,14,121),(s*13,15,118),(s*(19+j*2),13,110),
+        path=[pin((s*7,14,121)),pin((s*13,15,118)),pin((s*(19+j*2),13,110)),
               (s*(24+j*2),9,98),(s*(27+j*2),4,90),(s*(30+j*2),-4,86-j*2),
               (s*(31+j*2),-12,87-j*2),(s*(30+j*2),-20,94-j*2),
               (s*(29+j*2),-26,98-j*2),(s*(29+j*2),-31,97-j*2),
@@ -251,9 +274,38 @@ for s in (-1,1):
     box((s*14.2,-44,111.7),(2.3,2.7,4.1),iron,.42)
     box((s*14.2,-44,113.78),(1.54,1.3,.32),lamp)
 box((0,-44,111.3),(7.2,2.6,2.7),steel,.34)
-# Cold-white loop of data tape over the cylinder
 frame('Machine',part=machine)
+# Art bible 1: red iron - the ribbon's spools, the ammunition she changes in the pause.
+# On posts over the keys' deck, either side of the paper, in front of the platen.
 for s in [-1,1]:
+    x,y=17*s,-32.4
+    rod((x,y,103),(x,y,107.6),1.2,black,8)
+    rod((x,y,107.6),(x,y,108.5),3.8,red,14)
+    rod((x,y,108.5),(x,y,110.6),3.1,black,12)
+    rod((x,y,110.6),(x,y,111.5),3.8,red,14)
+    rod((x,y,111.5),(x,y,112.3),1.2,ink,8)
+    for k in range(3):
+        a=tau*k/3
+        box((x+2.2*cos(a),y+2.2*sin(a),111.6),(1.1,1.1,.2),ink,0,rot(math.degrees(a),'Z'))
+    cable([(x-2.6*s,y-2.2,109.6),(s*10,-37.6,109.8),(s*3,-38.4,110.2)],.38,rubber,4)
+if not loop:
+    # A typed sheet rising out of the platen, leaning to her under the bail.
+    def sheet(t):
+        return V((0,-41.8+2.6*t-1.4*sin(pi*t),113+23*t))
+    rows=[]
+    for i in range(9):
+        c=sheet(i/8)
+        rows.append([c+V((-11,-.2,0)),c+V((11,-.2,0)),c+V((11,.2,0)),c+V((-11,.2,0))])
+    loft(rows,paper,rounded=True)
+    for k in range(7):
+        t=.12+.11*k
+        c=sheet(t)
+        for side in (-1,1):
+            w=[17,14,18,9,16,12,15][k]
+            box(c+V((-8.5+w/2,side*.32,0)),(w,.12,.8),lamp)
+else:
+  # Cold-white loop of data tape over the cylinder
+  for s in [-1,1]:
     path=[]
     for i in range(9):
         a=i*pi/16
@@ -273,7 +325,8 @@ box((0,-39.65,135.33),(25,.13,.61),lamp)
 # Model both hands in contact with the machine, then unfold them into the bind pose.
 arms={
     'Right': [(-19.5,0,141),(-30,-1.7,112.8),(-15.4,-19.8,111.75),(-8.1,-24.39,111.62)],
-    'Left': [(19.5,0,141),(27,-8,118.5),(16.64,-29.37,135.23),(13.65,-37.72,137.84)]}
+    'Left': [(19.5,0,141),V((27,-8,118.5))+SHIFT*.5,V((16.64,-29.37,135.23))+SHIFT,
+             V((13.65,-37.72,137.84))+SHIFT]}
 for s,side in [(-1,'Right'),(1,'Left')]:
     shoulder,elbow,wrist,tip=map(V,arms[side])
     for is_lower,(a,b) in enumerate([(shoulder,elbow),(elbow,wrist)]):
@@ -399,8 +452,8 @@ add('Spine1',(0,0,113),(0,0,121),'Spine')
 add('Spine2',(0,0,121),(0,0,145),'Spine1')
 add('Neck',(0,0,145),(0,-2,153),'Spine2')
 add('Head',(0,-2,153),(0,-3,176),'Neck')
-add('Machine',(0,-16,98),(0,-30,98),'Spine2')
-add('Carriage',(0,-44,111),(5,-44,111),'Machine')
+add('Machine',at('Machine',(0,-16,98)),at('Machine',(0,-30,98)),'Spine2')
+add('Carriage',at('Carriage',(0,-44,111)),at('Carriage',(5,-44,111)),'Machine')
 arm_pose={}
 for s,side in [(-1,'Right'),(1,'Left')]:
     points=list(map(V,arms[side]))
