@@ -62,11 +62,13 @@ Columns
 ComicBook
 ComicPlayer
 Conveyor
+CopierLook
 CopyCasts
 CopyDrum
 CopyLook
 CopyPool
 CorridorTemplate
+CourierLook
 CreditsRoll
 Creep
 CreepLook
@@ -80,6 +82,7 @@ DebugHud
 Decoy
 Decree
 Department
+DepartmentLook
 DepartmentSquad
 Dialogues
 Door
@@ -190,6 +193,7 @@ NeonGlow
 NeonKits
 NeonLook
 NeonTubeMesh
+NomenklaturaLook
 NotePickup
 ObstacleLook
 Overlays
@@ -253,6 +257,7 @@ ShooterEffects
 ShooterLook
 ShootingRange
 ShotCaption
+ShredderLook
 SkinShell
 Stage
 Stairway
@@ -273,6 +278,7 @@ TaskBanner
 TeacherTasks
 Telegraph
 TestCase
+Tier3Look
 TierPlan
 TierRewards
 Tiers
@@ -280,6 +286,7 @@ TimeScene
 Trophies
 TrophyDesync
 TunedLight
+TypistLook
 UiFocus
 UiStyle
 UpgradePickup
