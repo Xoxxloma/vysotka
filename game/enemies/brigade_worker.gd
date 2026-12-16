@@ -32,6 +32,9 @@ const SINK_HP := 1000000.0
 signal stunned
 ## A strong blow pushes it this much of an enemy's push (its chain holds it).
 const PUSH_SHARE := 0.35
+## Task 65.16 (§8у.13): its chain holds it - a push stops once a piece of its chain is drawn
+## to this share of its length (BrigadeChain.TORN_SHARE 1.25 tears it).
+const HOLD_TUNING: Dictionary[StringName, float] = {&"t2boss/push_stretch": 1.2}
 ## Rules §8яд.7 (the critic's check of the Brigade): while it can't be stunned
 ## (stunned, then t2boss/stun_immune), its red visor dark grey; lit again as it
 ## may be. A drum's shot on it then - a dull clang (AudioDirector, `clanged`).
@@ -80,6 +83,7 @@ func _ready() -> void:
 	# formation turns); the hero and the walls still stop them.
 	collision_mask &= ~Layers.ENEMY_BODY
 	goal = global_position
+	Tuning.f(&"t2boss/push_stretch", HOLD_TUNING[&"t2boss/push_stretch"])  # in F1 from the start
 	_size_body()
 	_dress_visor()
 	_dress_board()
@@ -169,8 +173,28 @@ func _physics_process(delta: float) -> void:
 	# Rules §8яа.8 (task 22): an enemy knocked into it by the strong strike stuns it.
 	if Enemy.knocked_into(self, body_radius, KNOCK_REACH) != null:
 		take_stun()
+	_hold_on_chain()
 	_light_visor()
 	super._physics_process(delta)
+
+
+## Task 65.16 (§8у.13, the author: «вообще непонятно, можно ли её оттолкнуть? наверное, да»):
+## a strong blow pushes it (PUSH_SHARE), but its chain holds it - the push stops once a
+## piece of its chain to a neighbour is drawn to `t2boss/push_stretch` of its length: the
+## chain is never torn by a push nor drawn out across the room.
+func _hold_on_chain() -> void:
+	var push := knockback_velocity()
+	var brigade := get_parent() as Brigade
+	if push == Vector3.ZERO or brigade == null:
+		return
+	var most := Tuning.f(&"t2boss/push_stretch", HOLD_TUNING[&"t2boss/push_stretch"])
+	for chain in brigade.chains:
+		var other: Node3D = chain.b if chain.a == self else (chain.a if chain.b == self else null)
+		if other == null or not is_instance_valid(other):
+			continue
+		if chain.span() >= chain.length * most and Enemy.flat(global_position - other.global_position).dot(push) > 0.0:
+			clear_knockback()
+			return
 
 
 ## §8яд.7: red while it may be stunned, dark grey while not.

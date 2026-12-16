@@ -102,6 +102,10 @@ func _strike_on_the_way() -> bool:
 ## the knockback scale. A push that only grazes the wall slides along it. §8яш.1
 ## (task 64.10): no wall - another enemy flown into as fast (bump()).
 func _check_wall_slam(pushed: Vector3) -> void:
+	# §8яш.1: the bosses' bodies take no wall's blow (task 65.16: the Brigade's workers
+	# struck into the machines took 35-44 on their bar, its crack and its number).
+	if BOSS_ROLES.has(e.role):
+		return
 	var threshold := e.tune(&"enemy/wall_slam_speed") * e._knockback_scale()
 	if threshold <= 0.0 or pushed.length() < threshold or e.health == null or e.health.is_dead():
 		return
