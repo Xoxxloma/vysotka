@@ -314,6 +314,17 @@ func _clerks() -> int:
 	return count
 
 
+## The live clerks of «Отдел» in the room by instance id (the same test as _clerks).
+func _clerk_ids() -> Dictionary:
+	var ids := {}
+	for node in tree.get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy != null and main.is_ancestor_of(enemy) and enemy.role == &"department" and not enemy.is_queued_for_deletion() \
+				and (enemy.get_node(^"Health") as Health).hp > 0.0:
+			ids[enemy.get_instance_id()] = true
+	return ids
+
+
 ## Tier 3's plan: its chief's room (0 none) - checked against §8ях.11а.
 func _chief_room() -> int:
 	var plan: TierPlan = director.run.tier
@@ -399,17 +410,27 @@ func test_the_chief_alone_in_the_meeting_hall_calls_his_three_at_60() -> bool:
 	var again := await _until_call(chief, 2, CALL_SEC + 2.0)
 	# Q-41 too: his chief/call_sec keeps its time through his stuns.
 	check(again - called_at >= CALL_SEC - 0.3 and again - called_at <= CALL_SEC + 0.5, "§8ях.11а none of his alive: the next three %.0f s after the last call (%.2f s)" % [CALL_SEC, again - called_at])
-	# His clerks alive: no call (sampled; a call only after a sample with none alive).
+	# His clerks alive: no call. Seen by the frame (batch 73: his pinball knocks his own down, so a clerk may die and
+	# the call come in one 0.25 s sample): at the frame his call is counted, none of the clerks alive the frame
+	# before may still live (the newly called ones are not those).
 	var last_calls := chief.calls
-	var last_clerks := _clerks()
+	var before := _clerk_ids()
 	var wrong: Array[String] = []
+	var frames_seen := 0
 	until = clock.now + CALL_SEC + 4.0
 	while clock.now < until:
-		await game_seconds(0.25)
-		if chief.calls > last_calls and last_clerks > 0:
-			wrong.append("a call at %.1f s with %d alive" % [clock.now - again, last_clerks])
+		await physics_frames(1)
+		frames_seen += 1
+		var now_ids := _clerk_ids()
+		if chief.calls > last_calls:
+			var still := 0
+			for id: int in before:
+				still += 1 if now_ids.has(id) else 0
+			if still > 0:
+				wrong.append("a call at %.2f s with %d of the earlier clerks alive" % [clock.now - again, still])
 		last_calls = chief.calls
-		last_clerks = _clerks()
+		before = now_ids
+	check(frames_seen > 60, "control: watched by the frame (%d)" % frames_seen)
 	check(wrong.is_empty(), "§8ях.11а no new three while a clerk of his lives: %s" % [wrong])
 	await _done()
 	return true

@@ -4,10 +4,11 @@
 ## res://main.tscn, tier 3's last room as the director builds it (run/start_tier 3, run/start_at_boss 1, the game's
 ## kadr/on 1), the hero's real keys (punch, F, the doors, E on the stairs).
 ##   - «ПРИЁМ ЗАКРЫТ»: the glass holds the hero's punch and his shot (no health off him);
-##   - the pad's window (after kadr/pad_every 2 chains, kadr/pad_sec 3 s): the glass out, the punch takes health;
+##   - the pad's window (after a wave of kadr/wave_sec 10 s - 10-12 s, the sign's windows not counted - kadr/pad_sec
+##     5 s; task 73.5): the glass out, the punch takes health;
 ##   - «ОТКАЗАНО» only hurts: its print burns kadr/refusal_damage 5 a kadr/refusal_tick 0.5 s, heals nothing, sets no
 ##     knob of the hero's;
-##   - «Опечатать» (the first chain of «Характеристика», С3): F silent kadr/seal_sec 9 s, then F again;
+##   - «Опечатать» (the first chain of «Характеристика», С3): F silent kadr/seal_sec 5 s, then F again;
 ##   - the chains go on with no pause longer than 1 s but a window (the rule: kadr/link 0.15 s);
 ##   - his finale (KADR_END_1..4 in kadr/final_sec 5 s), his fall: tier 3 won (the cards' stage 3), its door up the
 ##     roof's stairs, the roof.
@@ -16,11 +17,12 @@
 ## window is a real punch.
 extends "res://tests/qa/qa_base.gd"
 
-## §8яэ.4: kadr/pad_sec 3, kadr/pad_every 2, kadr/seal_sec 9, kadr/refusal_damage 5, kadr/refusal_tick 0.5,
+## §8яэ.4 (task 73.5): kadr/wave_sec 10 (the wave 10-12 s), kadr/pad_sec 5, kadr/seal_sec 5, kadr/refusal_damage 5, kadr/refusal_tick 0.5,
 ## kadr/final_sec 5, kadr/link 0.15; sections at 70 / 40 / 15 %.
-const PAD_SEC := 3.0
-const PAD_EVERY := 2
-const SEAL_SEC := 9.0
+const PAD_SEC := 5.0
+const WAVE_SEC := 10.0
+const WAVE_MOST := 12.0
+const SEAL_SEC := 5.0
 const REFUSAL_DAMAGE := 5.0
 const REFUSAL_TICK := 0.5
 const FINAL_SEC := 5.0
@@ -39,6 +41,8 @@ const HERO_KNOBS: Array[StringName] = [&"player/damage_scale", &"player/damage_t
 
 ## [kind, opened at, closed at (INF open)] by the clock.
 var window_rows: Array[Array] = []
+## The clock at each of his steps (step_started).
+var step_clock: Array[float] = []
 
 
 func _start(run_seed: int, save: String) -> Kadrovik:
@@ -50,6 +54,7 @@ func _start(run_seed: int, save: String) -> Kadrovik:
 	no_hit_stop()
 	keyboard_device()
 	window_rows = []
+	step_clock = []
 	check_eq(int(director.run.level), 3, "control: tier 3")
 	check_eq(director.room_type(), TierPlan.BOSS, "control: tier 3's last room, its boss's")
 	var kadr: Kadrovik = null
@@ -61,6 +66,7 @@ func _start(run_seed: int, save: String) -> Kadrovik:
 				kadr = node
 	check(kadr != null, "§8яэ.4 tier 3's boss room has the Kadrovik (kadr/on 1)")
 	if kadr != null:
+		kadr.step_started.connect(func(_step: StringName, _chain: StringName) -> void: step_clock.append(clock.now))
 		kadr.window_opened.connect(func(kind: StringName, _sec: float) -> void: window_rows.append([kind, clock.now, INF]))
 		kadr.window_closed.connect(func(kind: StringName) -> void:
 			for row in window_rows:
@@ -168,16 +174,24 @@ func test_the_glass_holds_punch_and_shot_the_pad_opens_it() -> bool:
 	check(shot_reached >= 1, "control: a shot reached his glass (%d of %d)" % [shot_reached, shots])
 	check_near(lost, 0.0, "§8яэ.4 «ПРИЁМ ЗАКРЫТ»: neither punch nor shot takes his health", 0.001)
 	check_near(kadr.health.hp, full, "§8яэ.4 still whole behind the glass", 0.001)
-	# The pad's window: after kadr/pad_every 2 chains.
+	# The pad's window: after a wave of kadr/wave_sec 10 s (10-12 s, the sign's windows not counted).
 	place_player(kadr.desk_front() + Vector3(5.0, 0.0, 3.0))
 	var got := await _until_window(kadr, 40.0, [Kadrovik.PAD])
-	check(got, "§8яэ.4 the pad's window comes (after 2 chains)")
+	check(got, "§8яэ.4 the pad's window comes (after a wave of 10-12 s)")
 	if got:
-		var chains: Array[StringName] = []
-		for row: Dictionary in kadr.steps:
-			if chains.is_empty() or chains[-1] != StringName(row["chain"]):
-				chains.append(StringName(row["chain"]))
-		check_eq(chains.size(), PAD_EVERY, "§8яэ.4 the pad after kadr/pad_every 2 chains: %s" % [chains])
+		var pad_at := float(_last_row(Kadrovik.PAD)[1])
+		var first := step_clock[0] if not step_clock.is_empty() else pad_at
+		var signs := 0.0
+		for row in window_rows:
+			if row[0] == Kadrovik.SIGN and float(row[1]) >= first and float(row[1]) < pad_at:
+				signs += minf(float(row[2]), pad_at) - float(row[1])
+		var wave := pad_at - first - signs
+		check(wave >= WAVE_SEC - 0.05 and wave <= WAVE_MOST + 0.1,
+			"§8яэ.4 the pad after a wave of 10-12 s (kadr/wave_sec 10): %.2f s (steps %d, sign windows %.2f s)" % [wave, step_clock.size(), signs])
+		var windows_before := 0
+		for row in window_rows:
+			windows_before += 1 if row[0] != Kadrovik.SIGN and float(row[1]) < pad_at else 0
+		check_eq(windows_before, 0, "§8яэ.4 no other window in the wave before the pad")
 		check(not kadr.glass_up, "§8яэ.4 the pad: the glass out")
 		var took := await _punch(kadr)
 		check(took > 0.0, "§8яэ.4 the pad's window: the punch takes his health (%.1f)" % took)
@@ -187,7 +201,7 @@ func test_the_glass_holds_punch_and_shot_the_pad_opens_it() -> bool:
 		var row := _last_row(Kadrovik.PAD)
 		check(not row.is_empty() and row[2] < INF, "§8яэ.4 the pad's window closes")
 		if not row.is_empty() and row[2] < INF:
-			check_near(float(row[2]) - float(row[1]), PAD_SEC, "§8яэ.4 the pad's window kadr/pad_sec 3 s", 0.1)
+			check_near(float(row[2]) - float(row[1]), PAD_SEC, "§8яэ.4 the pad's window kadr/pad_sec 5 s", 0.1)
 		check(kadr.glass_up or kadr.window != &"", "§8яэ.4 after the pad the glass is back")
 	await _done()
 	return true
@@ -279,10 +293,10 @@ func test_f_is_silent_under_the_seal() -> bool:
 	var shots_sealed := 0
 	for row in fired:
 		shots_sealed += 1 if float(row["t"]) >= sealed_at and float(row["t"]) < free_at - 0.05 else 0
-	check(taps >= 15, "control: F pressed through the seal (%d)" % taps)
+	check(taps >= int(SEAL_SEC / 0.5) - 1, "control: F pressed through the seal every 0.5 s (%d)" % taps)
 	check_eq(shots_sealed, 0, "§8яэ.4 «Опечатать»: F is silent (%d presses)" % taps)
 	check(denied > denied_from, "§8яэ.4 «Опечатать»: F denied, as a drum that cannot act (%d)" % (denied - denied_from))
-	check_near(free_at - sealed_at, SEAL_SEC, "§8яэ.4 «Опечатать» holds kadr/seal_sec 9 s", 0.2)
+	check_near(free_at - sealed_at, SEAL_SEC, "§8яэ.4 «Опечатать» holds kadr/seal_sec 5 s", 0.2)
 	# The seal out: F at once.
 	var shots := fired.size()
 	await tap(&"drum_fire")
