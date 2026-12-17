@@ -258,3 +258,35 @@ func test_the_courier_s_stride_keeps_up_with_him() -> bool:
 	check_near(13.0 / (stride.animation_player.speed_scale * pace), 1.0, "71 his feet keep up with him within 5 %%", 0.05)
 	check(_look(typist).animation_player.speed_scale <= 2.5 + 0.001, "the others' cap stays 2.5×: %.2f" % _look(typist).animation_player.speed_scale)
 	return true
+
+
+## The shredder's pull (its pull_started / pull_ended, the lead, task 71): sheets of
+## paper fly to the slot on his chest while he pulls, none after; the chew spits shreds.
+func test_the_shredder_draws_papers_in_and_chews() -> bool:
+	var shredder := _enemy("res://enemies/shredder.tscn")
+	await frames(2)
+	var look := _look(shredder) as ShredderLook
+	if not _model_there(look):
+		return true
+	check(tree.get_nodes_in_group(ShredderLook.PAPER_GROUP).is_empty(), "no papers before the pull")
+	shredder.emit_signal(&"pull_started")
+	await seconds(0.5)
+	var papers := tree.get_nodes_in_group(ShredderLook.PAPER_GROUP)
+	check(papers.size() >= 4, "71 pulling: sheets of paper in the air round him: %d" % papers.size())
+	var slot := look.slot_point()
+	check(slot.y > 0.8 and Enemy.flat_distance(slot, shredder.global_position) < 0.6, "control: the slot on his chest %s" % slot)
+	var sheet := papers[0] as Node3D
+	var before := sheet.global_position.distance_to(slot)
+	await physics_frames(10)
+	if is_instance_valid(sheet):
+		check(sheet.global_position.distance_to(look.slot_point()) < before, "71 a sheet flies to the slot: %.2f -> %.2f" % [before, sheet.global_position.distance_to(look.slot_point())])
+		var colour := ((sheet as MeshInstance3D).material_override as StandardMaterial3D).albedo_color
+		check(colour.r > 0.8 and absf(colour.r - colour.b) < 0.05, "paper white, no signal colour: %s" % colour)
+	shredder.emit_signal(&"pull_ended")
+	await seconds(1.2)
+	check(tree.get_nodes_in_group(ShredderLook.PAPER_GROUP).is_empty(), "71 the pull over: every sheet swallowed, none new")
+	look.strike()
+	await physics_frames(2)
+	var shreds := look.find_children("Shreds", "CPUParticles3D", true, false)
+	check(shreds.size() == 1 and (shreds[0] as CPUParticles3D).emitting, "71 the chew: the slot spits shreds")
+	return true
