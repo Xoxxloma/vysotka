@@ -1,14 +1,18 @@
 ## Rules §8ях.4 (task 71, S3; the author's `tasks/tier3.md`): a clerk of «Отдел»,
 ## tier 3's crowd. The creep's body and blow (its windup zone on the floor, the
-## lunge, a punch in the windup cuts it - `dept/stagger`), on its own numbers;
-## while its squad (DepartmentSquad) holds two of them at least it fights only
-## in it: stands on its spot round the hero, the windup `dept/windup` 1.08 s
-## (frame 27 of `Department_Strike`, the lead's 71) begun with its others in one
-## frame, the blow at once, no token of its own. Left alone - a creep (Creep's
-## circling and tokens). Never an elite (§8ях.3).
+## lunge, a punch in the windup cuts it - `dept/stagger`), on its own numbers.
+## While its squad (DepartmentSquad) holds two of them at least it walks with it:
+## stands on its spot round the hero `dept/ring` away and strikes from there on
+## its own (task 73.1, the author: «каждому раздать свою атаку и бить могут
+## разрозненно») - its own windup `dept/windup` 0.6 s on its own melee token, its
+## own clock: the first blow its share of `dept/offset` after it joins, the next
+## `dept/cooldown` and that share again after a windup began. No waiting for the
+## others. Without a token it holds its spot (no circling). Left alone - a creep
+## (Creep's circling and tokens). Never an elite (§8ях.3).
 ##
 ## Knobs by the rules' names (`dept/*`, §8ях.4); the numbers the plan of task 71
-## (.logs/critic/t71/plan.md, S3) where it has them, else §8ях.4.
+## (.logs/critic/t71/plan.md, S3) where it has them, else §8ях.4; task 73.1 the
+## windup and the offset.
 class_name Department
 extends Creep
 
@@ -17,13 +21,13 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"dept/hp": 40.0,
 	&"dept/speed": 6.6,
 	&"dept/damage": 10.0,
-	&"dept/windup": 1.08,
+	&"dept/windup": 0.6,
 	&"dept/recovery": 1.0,
 	&"dept/stagger": 0.6,
 	&"dept/ring": 2.2,
-	&"dept/gather": 2.5,
 	&"dept/strike_from": 3.0,
 	&"dept/cooldown": 2.5,
+	&"dept/offset": 1.2,
 }
 ## The creep's keys read as these (its body, its blow).
 const KEY_MAP: Dictionary[StringName, StringName] = {
@@ -39,9 +43,9 @@ const KEY_MAP: Dictionary[StringName, StringName] = {
 var squad: DepartmentSquad
 ## Its place in its squad as it joined (0..2; the look's model), -1 never in one.
 var _squad_index: int = -1
-## The physics frame its squad's windup began (its timer runs from the next).
-var _windup_frame: int = -1
-## Squad windups it began (tests, the record).
+## Seconds before it may begin its next blow in its squad (its own clock).
+var _rest_left: float = 0.0
+## Windups it began in its squad (tests, the record).
 var squad_windups: int = 0
 
 
@@ -60,6 +64,7 @@ func _enter_tree() -> void:
 	if squad == null and _squad_index < 0 and get_parent() != null and not has_meta(COPY_META):
 		squad = DepartmentSquad.join(self, get_parent())
 		_squad_index = squad.members.find(self)
+		_rest_left = offset_share() * tune(&"dept/offset")
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -107,23 +112,20 @@ func leave_squad() -> void:
 	squad = null
 
 
-## Its squad's windup, in `frame` with its others: the creep's windup now.
-func begin_squad_windup(frame: int) -> void:
-	_windup_frame = frame
-	squad_windups += 1
-	_enter(State.WINDUP)
-	var look := _look()
-	if look != null and look.has_method(&"windup"):
-		look.call(&"windup", tune(&"creep/windup"))
+## 0..1 - its own share of `dept/offset` (from its id: no part of the run's chance).
+func offset_share() -> float:
+	return fposmod(float(get_instance_id() % 7919) * 0.381966, 1.0)
+
+
+## Seconds before it may begin its next blow in its squad.
+func rest_left() -> float:
+	return _rest_left
 
 
 func _tick(delta: float) -> void:
+	_rest_left = maxf(_rest_left - delta, 0.0)
 	if in_squad() and has_live_target():
 		squad.tick(delta, target)
-	# The frame its squad began the windup counts for none: all of them run it
-	# from the next, whoever ticked first.
-	if state == State.WINDUP and _windup_frame == Engine.get_physics_frames():
-		return
 	var was := state
 	super._tick(delta)
 	if was == State.WINDUP and state == State.LUNGE:
@@ -132,11 +134,15 @@ func _tick(delta: float) -> void:
 			look.call(&"strike", tune(&"creep/lunge_duration"))
 
 
-## In a squad: to its spot round the hero, facing him; the squad begins the blow.
+## In a squad: to its spot round the hero, facing him; its own blow when its clock
+## is out, he is within `dept/strike_from` in a clear line and a token is free.
 ## Alone: the creep's chase (tokens, circling).
 func _chase(delta: float) -> void:
 	if not in_squad():
 		super._chase(delta)
+		return
+	if _rest_left <= 0.0 and can_strike() and distance_to_target() <= tune(&"dept/strike_from") and has_clear_line(target.global_position) and AttackTokens.take(target, AttackTokens.MELEE, self):
+		_begin_own_windup()
 		return
 	var spot := squad.spot_of(self)
 	if flat_distance(spot, global_position) > DepartmentSquad.SLOT_NEAR * 0.5:
@@ -144,6 +150,16 @@ func _chase(delta: float) -> void:
 	else:
 		stop()
 	face(direction_to_target())
+
+
+## Its own windup in its squad; its clock from now: `dept/cooldown` past the blow and its share of `dept/offset`.
+func _begin_own_windup() -> void:
+	squad_windups += 1
+	_enter(State.WINDUP)
+	_rest_left = tune(&"creep/windup") + tune(&"creep/lunge_duration") + tune(&"creep/recovery") + tune(&"dept/cooldown") + offset_share() * tune(&"dept/offset")
+	var look := _look()
+	if look != null and look.has_method(&"windup"):
+		look.call(&"windup", tune(&"creep/windup"))
 
 
 func _look() -> Node:

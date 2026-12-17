@@ -1,16 +1,14 @@
 ## Rules §8ях.4 (task 71, S3; the author's `tasks/tier3.md`): «Отдел» - the
-## clerks come in threes and strike at once: one shared windup, the blow from
-## three sides. The squad of the clerks of one room, formed by the order they
-## come in (a wave's remainder a pair). It holds the one melee token of its blow
-## (AttackTokens, the lead's 71: «общий отряд на один токен атаки»), sets its
-## members round the hero `dept/ring` apart by 360°/n, gathers them at most
-## `dept/gather` seconds from when the first of them is within `dept/strike_from`
-## of him, then starts the windup of all who reached in one frame. After the
-## blow `dept/cooldown` before the next gathering. A member lost (dead, gone)
-## seals the squad for good; one member left - it is a creep again (Department).
+## clerks come in threes. The squad of the clerks of one room, formed by the
+## order they come in (a wave's remainder a pair): it walks them together and
+## sets them round the hero `dept/ring` apart by 360°/n, each to the spot that
+## makes the shortest ways in all. Each of them strikes on its own (task 73.1,
+## the author: «дожидаются троих и бьют почему то все вместе и медленно -
+## каждому раздать свою атаку и бить могут разрозненно»): its own windup, its own
+## token, its own clock (Department). A member lost (dead, gone) seals the squad
+## for good; one member left - it is a creep again (Department).
 ##
-## A Node (in the room's tree beside its members) only so the token's holder is
-## a live node: AttackTokens drops a holder out of the tree.
+## A Node (in the room's tree beside its members): it goes with its room.
 class_name DepartmentSquad
 extends Node
 
@@ -21,17 +19,10 @@ const SLOT_NEAR := 0.7
 
 ## The members in the order they joined (live ones only after prune()).
 var members: Array[Department] = []
-## No new member joins: full, lost one, or gathering already.
+## No new member joins: full, lost one, or come to the hero already.
 var sealed: bool = false
-## Shared windups begun (tests, the record) and the physics frame of the last.
-var strikes: int = 0
-var windup_frame: int = -1
 
 var _ticked_frame: int = -1
-## Seconds of the gathering; below 0 - not gathering.
-var _gather_clock: float = -1.0
-var _cooldown_left: float = 0.0
-var _striking: bool = false
 var _target: Node3D
 ## Member instance id -> its spot round the hero this frame.
 var _spots: Dictionary[int, Vector3] = {}
@@ -74,22 +65,9 @@ func _seal() -> void:
 			_open.erase(key)
 
 
-## True while this squad still strikes as one (two members at least).
+## True while this squad still walks as one (two members at least).
 func holds() -> bool:
 	return members.size() >= 2 and not is_queued_for_deletion()
-
-
-## Seconds before the next gathering may begin.
-func cooldown_left() -> float:
-	return _cooldown_left
-
-
-func is_gathering() -> bool:
-	return _gather_clock >= 0.0
-
-
-func is_striking() -> bool:
-	return _striking
 
 
 ## Where `member` should stand now (its own position when none).
@@ -110,43 +88,14 @@ func tick(delta: float, target: Node3D) -> void:
 		if sealed:
 			_dissolve()
 		return
-	if _striking:
-		if _anyone_in_blow():
-			return
-		_striking = false
-		AttackTokens.release(self)
-		_cooldown_left = Tuning.f(&"dept/cooldown", Department.TUNING_OWN[&"dept/cooldown"])
-	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
-	_place_spots()
-	if _cooldown_left > 0.0:
-		return
-	var reach := Department.knob(&"dept/strike_from")
-	if _gather_clock < 0.0:
+	# Come to the hero: no late clerk joins it any more.
+	if not sealed:
+		var reach := Department.knob(&"dept/strike_from")
 		for member in members:
-			if member.can_strike() and Enemy.flat_distance(member.global_position, target.global_position) <= reach:
-				_gather_clock = 0.0
+			if Enemy.flat_distance(member.global_position, target.global_position) <= reach:
 				_seal()
 				break
-		if _gather_clock < 0.0:
-			return
-	_gather_clock += delta
-	if not _all_on_spots() and _gather_clock < Department.knob(&"dept/gather"):
-		return
-	var strikers: Array[Department] = []
-	for member in members:
-		if member.can_strike() and Enemy.flat_distance(member.global_position, target.global_position) <= reach and member.has_clear_line(target.global_position):
-			strikers.append(member)
-	if strikers.is_empty():
-		return
-	# One token for the whole blow; none free - it holds the ring and waits.
-	if not AttackTokens.take(target, AttackTokens.MELEE, self):
-		return
-	_gather_clock = -1.0
-	_striking = true
-	strikes += 1
-	windup_frame = frame
-	for member in strikers:
-		member.begin_squad_windup(frame)
+	_place_spots()
 
 
 ## A member left the tree (dead, freed with its room): none left - the squad goes too.
@@ -154,22 +103,6 @@ func _on_member_gone() -> void:
 	_prune()
 	if members.is_empty() or (sealed and members.size() < 2):
 		_dissolve()
-
-
-func _anyone_in_blow() -> bool:
-	for member in members:
-		if member.state == Creep.State.WINDUP or member.state == Creep.State.LUNGE:
-			return true
-	return false
-
-
-func _all_on_spots() -> bool:
-	for member in members:
-		if not member.can_strike():
-			continue
-		if Enemy.flat_distance(member.global_position, spot_of(member)) > SLOT_NEAR:
-			return false
-	return true
 
 
 func _prune() -> void:
@@ -182,10 +115,9 @@ func _prune() -> void:
 		_seal()
 
 
-## Fewer than two: the last one fights as a creep, the token goes back.
+## Fewer than two: the last one fights as a creep.
 func _dissolve() -> void:
 	_seal()
-	AttackTokens.release(self)
 	for member in members:
 		if is_instance_valid(member):
 			member.leave_squad()
