@@ -10,7 +10,8 @@
 ##   room): from 1 «Отдел» and the typist, from 2 the courier, from 3 the
 ##   shredder, from the second half (the chief's room shows them) the
 ##   Nomenklatura man and the copier; a role not met yet is «Отдел»;
-## - an elite of any of them, its own trait (the lead's 71, §8ях.12);
+## - an elite only the typist, the shredder, the Nomenklatura man (§8ях.3; their
+##   traits §8ях.11а), any other elite slot a typist;
 ## - in a room: one Nomenklatura man, one copier, two couriers, two shredders at
 ##   most, shredders and the Nomenklatura man `t3/red_max` together; the
 ##   Nomenklatura man only on open floor (`OPEN_FLOOR` 10 x 8 m, no corridor - the
@@ -49,9 +50,8 @@ const SECOND := 99
 const FROM_ROOM: Dictionary[StringName, int] = {
 	&"department": 1, TYPIST: 1, &"courier": 2, &"shredder": 3, &"nomenklatura": SECOND, &"copier": SECOND,
 }
-## The lead's 71 (tier 3's elites, «адаптация»): an elite of every role, each with
-## its own trait (§8ях.12); §8ях.3's three only was before.
-const ELITES: Array[StringName] = ROLES
+## §8ях.3: an elite only of these three (each its own trait, §8ях.11а).
+const ELITES: Array[StringName] = [TYPIST, SHREDDER, NOMENKLATURA]
 const MOST: Dictionary[StringName, int] = {&"nomenklatura": 1, &"copier": 1, &"courier": 2, &"shredder": 2}
 
 

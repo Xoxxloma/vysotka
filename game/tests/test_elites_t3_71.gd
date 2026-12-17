@@ -1,16 +1,16 @@
 ## Task 71, the lead (tier 3's elites, the author: «адаптация, которую надо
-## делать»; rules §8ях.11а): the common elite (health ×elite/hp_scale, the glow)
-## and each role's own trait - a squad with an elite winds up shorter, the
-## Nomenklatura man's chair bounces 5 times, an elite copier copies an elite as
-## an elite, the typist's burst longer and ribbon shorter, the courier raids twice
-## in a row, the shredder pulls harder. «Отдел»'s threes no more than t3/dept_alive.
+## делать»; rules §8ях.3 and §8ях.11а): an elite only the typist, the Nomenklatura
+## man, the shredder - the common elite (health ×elite/hp_scale, the glow) and
+## each its own trait: the typist's burst longer and ribbon shorter, the chair
+## bounces 5 times, the shredder pulls harder. «Отдел», the copier and the courier
+## never («падает с одной серии»; a copy of an elite an elite - a snowball).
+## «Отдел»'s threes in a wave no more than t3/dept_alive.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DEPARTMENT_SCENE := preload("res://enemies/department.tscn")
 const NOMEN_SCENE := preload("res://enemies/nomenklatura.tscn")
 const COPIER_SCENE := preload("res://enemies/copier.tscn")
-const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const TYPIST_SCENE := preload("res://enemies/typist.tscn")
 const COURIER_SCENE := preload("res://enemies/courier.tscn")
 const SHREDDER_SCENE := preload("res://enemies/shredder.tscn")
@@ -65,10 +65,10 @@ func _until(condition: Callable, limit: float) -> bool:
 	return condition.call()
 
 
-func test_every_role_may_be_an_elite_with_the_common_health() -> bool:
+func test_three_roles_elites_with_the_common_health() -> bool:
 	_begin()
 	var scale := Tuning.f(&"elite/hp_scale", Enemy.BASE_TUNING[&"elite/hp_scale"])
-	for scene: PackedScene in [DEPARTMENT_SCENE, NOMEN_SCENE, COPIER_SCENE, TYPIST_SCENE, COURIER_SCENE, SHREDDER_SCENE]:
+	for scene: PackedScene in [NOMEN_SCENE, TYPIST_SCENE, SHREDDER_SCENE]:
 		var plain := _put(scene, Vector3(-8.0, 0.0, 8.0), false, false)
 		var elite := _put(scene, Vector3(8.0, 0.0, 8.0), true, false)
 		await physics_frames(1)
@@ -77,19 +77,17 @@ func test_every_role_may_be_an_elite_with_the_common_health() -> bool:
 		plain.queue_free()
 		elite.queue_free()
 		await physics_frames(1)
-	check(OfficeForce.ELITES.has(OfficeForce.COURIER) and OfficeForce.ELITES.has(OfficeForce.DEPARTMENT), "the waves may make them")
 	return true
 
 
-func test_a_squad_with_an_elite_winds_up_shorter() -> bool:
-	_begin(Vector3.ZERO)
-	var clerks: Array[Department] = []
-	for i in 3:
-		var angle := 0.4 + PI * 0.5 * float(i) / 3.0
-		clerks.append(_put(DEPARTMENT_SCENE, Vector3(cos(angle), 0.0, sin(angle)) * 6.0, i == 1) as Department)
-	check(await _until(func() -> bool: return clerks[0].state == Creep.State.WINDUP, 5.0), "control: their windup")
-	check_near(clerks[0].windup_left(), Department.TUNING_OWN[&"dept/elite_windup"], "dept/elite_windup for the whole squad", 0.05)
-	check(Department.TUNING_OWN[&"dept/elite_windup"] < Department.TUNING_OWN[&"dept/windup"], "shorter than 1.08")
+func test_department_copier_courier_never_elites() -> bool:
+	_begin()
+	for scene: PackedScene in [DEPARTMENT_SCENE, COPIER_SCENE, COURIER_SCENE]:
+		var enemy := _put(scene, Vector3(8.0, 0.0, 8.0), true, false)
+		await physics_frames(1)
+		check(not enemy.is_elite, "%s: never an elite (§8ях.3)" % enemy.role)
+		enemy.queue_free()
+		await physics_frames(1)
 	return true
 
 
@@ -103,28 +101,6 @@ func test_an_elite_chair_bounces_5_times() -> bool:
 	return true
 
 
-func test_an_elite_copier_copies_an_elite_as_an_elite() -> bool:
-	_knob(&"copier/first", 0.1)
-	_begin()
-	_put(CREEP_SCENE, Vector3(2.5, 0.0, 6.0), true, false)
-	var elite_copier := _put(COPIER_SCENE, Vector3(0.0, 0.0, 6.0), true) as Copier
-	check(await _until(func() -> bool: return elite_copier.copies_made == 1, 3.0), "a copy")
-	var copy: Enemy = null
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
-		if Copier.is_copy(node):
-			copy = node
-	check(copy != null and copy.is_elite, "the elite's copy an elite")
-	_put(CREEP_SCENE, Vector3(-10.0, 0.0, -2.0), true, false)
-	var plain_copier := _put(COPIER_SCENE, Vector3(-12.0, 0.0, -2.0), false) as Copier
-	check(await _until(func() -> bool: return plain_copier.copies_made == 1, 3.0), "the plain one's copy")
-	var plain_copy: Enemy = null
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
-		if Copier.is_copy(node) and node != copy:
-			plain_copy = node
-	check(plain_copy != null and not plain_copy.is_elite, "a plain copier's copy no elite")
-	return true
-
-
 func test_an_elite_typist_types_longer_rests_shorter() -> bool:
 	_begin()
 	var elite := _put(TYPIST_SCENE, Vector3(0.0, 0.0, 8.0), true)
@@ -133,17 +109,6 @@ func test_an_elite_typist_types_longer_rests_shorter() -> bool:
 	check(elite.tune(&"typist/burst") > plain.tune(&"typist/burst"), "a longer burst")
 	check(elite.tune(&"typist/reload") < plain.tune(&"typist/reload"), "a shorter ribbon")
 	check_near(elite.tune(&"shooter/burst"), elite.tune(&"typist/burst"), "her machinery reads it")
-	return true
-
-
-func test_an_elite_courier_raids_twice_in_a_row() -> bool:
-	_begin(Vector3.ZERO)
-	_player.set_aim_override(Vector3(0.0, 0.0, -1.0))
-	var courier := _put(COURIER_SCENE, Vector3(0.0, 0.0, 5.0), true) as Courier
-	check(await _until(func() -> bool: return courier.raids == 1 and courier.state == Courier.State.CIRCLE, 8.0), "his first raid over")
-	check_near(courier._gap_left, 0.0, "no gap before the second")
-	check(await _until(func() -> bool: return courier.raids == 2 and courier.state == Courier.State.CIRCLE, 8.0), "the second over")
-	check(courier._gap_left > 1.0, "then courier/gap")
 	return true
 
 
@@ -170,6 +135,6 @@ func test_no_more_than_two_threes_a_wave() -> bool:
 	var rows := [wave]
 	OfficeForce.compose(rows, 5, true, TierPlan.STAIRS, null)
 	var clerks := (rows[0] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.DEPARTMENT)
-	check_eq(clerks.size(), 6, "t3/dept_alive 2 threes, the elite one of them")
-	check(clerks.any(func(enemy: Dictionary) -> bool: return enemy.get("elite", false)), "the elite clerk kept")
+	check_eq(clerks.size(), 6, "t3/dept_alive 2 threes")
+	check(not clerks.any(func(enemy: Dictionary) -> bool: return enemy.get("elite", false)), "no elite clerk (§8ях.3)")
 	return true

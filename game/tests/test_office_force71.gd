@@ -103,12 +103,13 @@ func test_the_archive_typists_and_couriers() -> bool:
 	return true
 
 
-## The lead's 71 (tier 3's elites): an elite of every role, its own trait.
-func test_elites_of_tier_3_s_roles() -> bool:
-	var rows := [[{"role": &"jumper", "elite": true}, {"role": &"loader", "elite": true}]]
+## §8ях.3: an elite only the typist, the shredder, the Nomenklatura man.
+func test_elites_only_of_three_roles() -> bool:
+	var rows := [[{"role": &"jumper", "elite": true}, {"role": &"creep", "elite": true}, {"role": &"loader", "elite": true}]]
 	OfficeForce.compose(rows, 6, true, TierPlan.STAIRS, null)
 	for enemy: Dictionary in rows[0]:
 		if enemy.get("elite", false):
 			check(OfficeForce.ELITES.has(enemy["role"]), "an elite %s" % enemy["role"])
-	check_eq(_count(rows, OfficeForce.COURIER), 1, "an elite courier stays a courier")
+	for role: StringName in [OfficeForce.COURIER, OfficeForce.DEPARTMENT, OfficeForce.COPIER]:
+		check(not OfficeForce.ELITES.has(role), "%s never an elite" % role)
 	return true

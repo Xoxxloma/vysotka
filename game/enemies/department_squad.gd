@@ -74,14 +74,6 @@ func _seal() -> void:
 			_open.erase(key)
 
 
-## True when one of its members is an elite (the lead's tier 3 elites: a shorter windup).
-func has_elite() -> bool:
-	for member in members:
-		if is_instance_valid(member) and member.is_elite:
-			return true
-	return false
-
-
 ## True while this squad still strikes as one (two members at least).
 func holds() -> bool:
 	return members.size() >= 2 and not is_queued_for_deletion()
