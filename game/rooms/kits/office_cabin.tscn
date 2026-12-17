@@ -118,31 +118,22 @@ color = Color(0.3, 0.31, 0.32, 1)
 [node name="Desk" type="Node3D" parent="."]
 script = ExtResource("2_item")
 position = Vector3(0, 0, -1.1)
-prop = "teacher_desk"
-size = Vector3(1.6, 0.8, 0.8)
+prop = "clerk_desk"
+size = Vector3(1.6, 1.9, 0.88)
+glow_map = 1.3
 
 [node name="Chair" type="Node3D" parent="."]
 script = ExtResource("2_item")
 position = Vector3(0, 0, -0.35)
 rotation_degrees = Vector3(0, 180, 0)
-prop = "worker_chair"
-size = Vector3(0.6, 1, 0.6)
-
-[node name="StubScreen" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0, 0.8, -1.35)
-prop = ""
-size = Vector3(0.6, 0.4, 0.04)
-color = Color(0.88, 0.89, 0.89, 1)
-glow = 1.3
-light_energy = 0.12
-light_reach = 1.2
+prop = "clerk_chair"
+size = Vector3(0.62, 1.0, 0.6)
 
 [node name="Cabinet" type="Node3D" parent="."]
 script = ExtResource("2_item")
 position = Vector3(-2.3, 0, -1.55)
-prop = "teacher_cabinet"
-size = Vector3(0.9, 1.8, 0.5)
+prop = "cartridge_cabinet"
+size = Vector3(0.62, 1.8, 0.6)
 
 [node name="Holo" type="Node3D" parent="."]
 script = ExtResource("2_item")
@@ -150,3 +141,6 @@ position = Vector3(1.9, 0, 1.2)
 prop = "holo_projector"
 size = Vector3(0.6, 0.9, 0.6)
 cold = true
+holo = "holo_form.png"
+holo_at = Vector3(0, 1.45, 0)
+holo_height = 0.8

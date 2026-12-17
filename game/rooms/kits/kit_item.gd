@@ -115,6 +115,14 @@ static var _flats: Dictionary[String, Texture2D] = {}
 @export var cold: bool = false
 const COLD_SUFFIX := "_cold"
 static var _colds: Dictionary = {}
+## Task 74 (tier3.md §4: the institution's screens, the memory bank's crystals,
+## the coolant's liquid cold white): its model's light parts glow - the emission
+## map "<picture>_glow.jpg" beside its picture (game/art/props only), cold white
+## times this; 0 none. One material per picture, made once and kept (§7).
+@export var glow_map: float = 0.0
+const GLOW_SUFFIX := "_glow.jpg"
+const COLOR_GLOW := Color(0.92, 0.94, 0.95)
+static var _glows: Dictionary = {}
 
 
 ## Builds the thing by `rng` (as its `swap` when `swapped`): false when it is
@@ -183,6 +191,8 @@ func _solid(name_now: String) -> Node3D:
 		_tinted(model)
 	if cold:
 		cold_screens(model)
+	if glow_map > 0.0:
+		glow_parts(model, glow_map)
 	if cloth != CLOTH_NONE:
 		_clothed(model, cloth_of(cloth))
 	model.scale = Vector3.ONE * scale
@@ -265,6 +275,38 @@ static func cold_screens(model: Node3D) -> int:
 				mesh.set_surface_override_material(surface, _colds[material])
 				swapped += 1
 	return swapped
+
+
+## Every surface of `model` whose picture has a glow map beside it (GLOW_SUFFIX)
+## glowing by it, cold white x `energy`; the count of such surfaces.
+static func glow_parts(model: Node3D, energy: float) -> int:
+	var lit := 0
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if material == null or material.albedo_texture == null:
+				continue
+			var key := [material, energy]
+			if not _glows.has(key):
+				var path := material.albedo_texture.resource_path
+				var glow_path := path.get_basename() + GLOW_SUFFIX
+				var copy: StandardMaterial3D = null
+				if path != "" and ResourceLoader.exists(glow_path):
+					copy = material.duplicate() as StandardMaterial3D
+					copy.emission_enabled = true
+					copy.emission_texture = load(glow_path) as Texture2D
+					# Its map times the colour (ADD would light the whole model).
+					copy.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+					copy.emission = COLOR_GLOW
+					copy.emission_energy_multiplier = energy
+				_glows[key] = copy
+			if _glows[key] != null:
+				mesh.set_surface_override_material(surface, _glows[key])
+				lit += 1
+	return lit
 
 
 ## Its model's surfaces times `tint` (a copy of each: the shared ones stay).

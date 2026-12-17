@@ -1,0 +1,60 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[sub_resource type="StandardMaterial3D" id="steam_mat"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="steam_quad"]
+material = SubResource("steam_mat")
+size = Vector2(0.35, 0.35)
+
+[sub_resource type="Gradient" id="steam_ramp"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(0.9, 0.92, 0.93, 0, 0.9, 0.92, 0.93, 0.35, 0.9, 0.92, 0.93, 0)
+
+[sub_resource type="Curve" id="steam_grow"]
+_data = [Vector2(0, 0.4), 0.0, 0.0, 0, 0, Vector2(1, 1.6), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="BureauCoolant" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.5, 1.9)
+break_class = &"cover"
+at_wall = true
+spill = "t3_coolant"
+spill_size = 1.8
+
+[node name="Tubes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0)
+prop = "coolant_tubes"
+size = Vector3(1.5, 1.6, 1.9)
+glow_map = 1.6
+color = Color(0.92, 0.94, 0.95, 1)
+light_energy = 0.4
+light_reach = 2.2
+
+[node name="Steam" type="CPUParticles3D" parent="."]
+position = Vector3(0.35, 1.45, 0.2)
+amount = 14
+lifetime = 1.6
+local_coords = true
+mesh = SubResource("steam_quad")
+cast_shadow = 0
+direction = Vector3(0.2, 1, 0.3)
+spread = 18.0
+initial_velocity_min = 0.35
+initial_velocity_max = 0.6
+gravity = Vector3(0, 0.15, 0)
+damping_min = 0.2
+damping_max = 0.4
+scale_amount_curve = SubResource("steam_grow")
+color_ramp = SubResource("steam_ramp")

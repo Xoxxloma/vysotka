@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BureauKiosk" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.55, 0.55)
+break_class = &"cover"
+at_wall = true
+
+[node name="Kiosk" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0)
+prop = "ticket_kiosk"
+size = Vector3(0.48, 1.7, 0.51)
+glow_map = 2.0
+color = Color(0.92, 0.94, 0.95, 1)
+light_energy = 0.15
+light_reach = 1.2

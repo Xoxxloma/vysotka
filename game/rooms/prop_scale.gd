@@ -103,11 +103,15 @@ const KITS: Dictionary[String, StringName] = {
 	"office_desk_triple": NONE, "office_cabin": NONE, "office_shelf": NONE, "office_shelf_short": NONE,
 	"office_window": NONE, "office_bench": NONE, "office_table": NONE, "office_paper": NONE,
 	"office_glass": NONE, "office_cabinets": NONE, "office_servers": NONE, "office_boxes": NONE,
+	# Task 74: tier 3's own models (assets/props/tier3) - laid to the metre as well.
+	"office_cartridges": NONE, "office_memory": NONE, "bureau_pods": NONE, "bureau_coolant": NONE,
+	"bureau_neural": NONE, "bureau_stamp": NONE, "bureau_disposer": NONE, "bureau_kiosk": NONE,
+	"bureau_terminal": NONE, "bureau_screens": NONE, "bureau_dock": NONE, "bureau_wreck": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [
 	"electrical", "upravdom_eye", "upravdom_terminal", "wall_cables", "wall_kitchen",
-	"wall_neon", "wall_notice", "wall_pipes", "wall_portraits", "wall_stand", "wall_pipes_run", "wall_shelf_high", "wall_pipes_top",
+	"wall_neon", "wall_notice", "wall_pipes", "wall_portraits", "wall_stand", "wall_pipes_run", "wall_shelf_high", "wall_pipes_top", "bureau_screens", "bureau_dock",
 ]
 ## The category of each model a room puts by itself (an obstacle "props:", a
 ## decor "model", a hazard's). A model not here is NONE.

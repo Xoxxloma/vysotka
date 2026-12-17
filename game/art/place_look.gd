@@ -18,6 +18,9 @@ const DECALS: Dictionary[String, String] = {
 	"newspapers": "newspapers_decal.png", "folders": "folders_decal.png",
 	# Task 31.9b (rules §8ял.9): the machines' shavings - tier 2's floor in order.
 	"shavings": "shavings_decal.png",
+	# Task 74: tier 3's (assets/props/tier3/concepts sheet_4, coolant_puddle_2).
+	"t3_zone": "t3_zone_decal.png", "t3_tray": "t3_tray_decal.png", "t3_tracks": "t3_tracks_decal.png",
+	"t3_stamps": "t3_stamps_decal.png", "t3_forms": "t3_forms_decal.png", "t3_coolant": "t3_coolant_decal.png",
 }
 ## A patch's picture repeats every this many metres; it lies this high over the
 ## tiles; its pictures are darker than the tiles: lifted to stay lighter than

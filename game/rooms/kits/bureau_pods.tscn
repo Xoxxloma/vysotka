@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BureauPods" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.9, 1.4)
+break_class = &"cover"
+at_wall = true
+
+[node name="Pods" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0.05)
+prop = "sleep_pods"
+size = Vector3(2.82, 2.2, 1.24)
+glow_map = 0.5
+color = Color(0.92, 0.94, 0.95, 1)
+light_energy = 0.35
+light_reach = 2.0

@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficeCartridges" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2, 0.6)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Cabinet0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.66, 0, 0)
+prop = "cartridge_cabinet"
+size = Vector3(0.62, 1.7, 0.6)
+
+[node name="Cabinet1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0, 0)
+prop = "cartridge_cabinet"
+size = Vector3(0.62, 1.7, 0.6)
+
+[node name="Cabinet2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.66, 0, 0)
+prop = "cartridge_cabinet"
+size = Vector3(0.62, 1.7, 0.6)
+
+[node name="Boxes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 1.64, 0)
+rotation_degrees = Vector3(0, 10, 0)
+prop = "cardboard_stack"
+size = Vector3(0.5, 0.4, 0.45)
+break_class = &"small"
+chance = 0.4

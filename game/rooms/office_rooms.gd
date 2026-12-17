@@ -25,6 +25,12 @@
 ## что нужно чуть меньше пропов»): a quarter fewer things in the hall, the archive
 ## and the reception (the middle first), and the institution's furniture breaks in
 ## a fight (soften; Breakable.soften) - the columns, the walls and the doors bear.
+## Task 74 (the author: «я не вижу киберпанка кроме пневмопочты»): tier 3's own
+## models (assets/props/tier3) - the stand-ins swapped (the desks, the cabinets,
+## the windows, the archive's inner columns the memory banks) and the machine by
+## the walls, 2-4 a room, the middle no fuller (bureau_*: obstacles flush with a
+## wall, covers that break like the furniture; on the walls and the floor decor);
+## the floor's marks (PlaceLook.DECALS t3_*).
 class_name OfficeRooms
 extends RefCounted
 
@@ -122,11 +128,20 @@ static func _dept_hall() -> RoomLayout:
 		[&"office_desk_triple", Vector2(9.5, 0.4), 0.0],
 		[&"office_glass", Vector2(-11.5, 5.525), 0.0],
 		[&"office_glass", Vector2(11.5, 5.525), 0.0],
+		# Task 74, by the walls: the overtime's sleep pods (east, a narrow way of
+		# 2 m to the shaft), the coolant (the north-west corner), two neural chairs
+		# by the far wall outside the courier's ring.
+		[&"bureau_pods", Vector2(12.3, -7.55), 90.0],
+		[&"bureau_coolant", Vector2(-12.25, -8.05), 0.0],
+		[&"bureau_neural", Vector2(-7.15, -8.275), 0.0],
+		[&"bureau_neural", Vector2(5.75, -8.275), 0.0],
 	])
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", Vector2(-8.0, -8.98), 0.0],
 		[&"wall_portraits", Vector2(-12.98, 6.6), -90.0],
-		[&"loudspeaker", Vector2(12.98, -7.0), 90.0],
+		[&"loudspeaker", Vector2(12.98, -4.6), 90.0],
+		[&"bureau_screens", Vector2(-12.98, -5.0), -90.0],
+		[&"bureau_wreck", Vector2(-9.5, 7.8), 30.0],
 	])
 	PlaceRooms._hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-13.0, 3.2)],
@@ -140,6 +155,12 @@ static func _dept_hall() -> RoomLayout:
 		[Vector2(-9.5, -9.0), EntryPoint.KIND_VENT],
 	])
 	_lamps(layout, [Vector2(-9.5, -1.8), Vector2(9.5, -1.8), Vector2(-5.0, -5.0), Vector2(5.0, 3.0), Vector2(0.0, 4.0)])
+	_marks(layout, [
+		["t3_zone", Vector2(0.0, -7.4), 1.8, 0.0],
+		["t3_forms", Vector2(-7.0, -1.5), 1.4, 20.0],
+		["t3_tracks", Vector2(9.8, 4.2), 2.2, 90.0],
+		["t3_tray", Vector2(-2.0, 4.6), 1.3, 0.0],
+	])
 	return layout
 
 
@@ -161,18 +182,25 @@ static func _archive() -> RoomLayout:
 		[&"office_servers", Vector2(-12.8, -8.7), 0.0],
 	]
 	for side: float in [-1.0, 1.0]:
-		# The inner column: 4.5 + 4.5 m from the north end.
-		kits.append([&"office_shelf", Vector2(side * 5.8, -3.5), 90.0])
-		kits.append([&"office_shelf", Vector2(side * 5.8, 1.0), 90.0])
+		# The inner column: 4.5 + 4.5 m from the north end - task 74: the memory
+		# banks round the reading room (the archivist's arm over some).
+		kits.append([&"office_memory", Vector2(side * 5.8, -3.5), 90.0])
+		kits.append([&"office_memory", Vector2(side * 5.8, 1.0), 90.0])
 		# The outer two broken by the cross aisle (z -1.25 .. 1.25).
 		for x: float in [9.5, 13.2]:
 			kits.append([&"office_shelf", Vector2(side * x, -3.5), 90.0])
 			if side < 0.0 or x < 13.0:
 				kits.append([&"office_shelf", Vector2(side * x, 3.5), 90.0])
+	# Task 74, by the walls: the stamping robot east of the shaft, the paper
+	# disposer where the east's outer south column was (a way of 2.5 m to the next).
+	kits.append([&"bureau_stamp", Vector2(11.325, -8.2), 0.0])
+	kits.append([&"bureau_disposer", Vector2(13.325, 3.05), 90.0])
 	PlaceRooms._kits(layout, kits)
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", Vector2(-9.0, -8.98), 0.0],
 		[&"loudspeaker", Vector2(-13.98, 7.4 - 1.6), -90.0],
+		[&"bureau_dock", Vector2(13.98, 6.2), 90.0],
+		[&"bureau_wreck", Vector2(3.5, 7.2), -25.0],
 	])
 	PlaceRooms._hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-10.6, -9.0)],
@@ -186,6 +214,11 @@ static func _archive() -> RoomLayout:
 		[Vector2(-14.0, 7.4), EntryPoint.KIND_DOOR],
 	])
 	_lamps(layout, [Vector2(0.0, 0.0), Vector2(-7.65, -2.0), Vector2(7.65, 2.0), Vector2(-11.35, 0.0), Vector2(11.35, 0.0)], 4.0)
+	_marks(layout, [
+		["t3_tracks", Vector2(-11.5, 0.0), 2.2, 0.0],
+		["t3_tray", Vector2(-3.0, -7.6), 1.3, 0.0],
+		["t3_forms", Vector2(2.0, -1.5), 1.3, -30.0],
+	])
 	return layout
 
 
@@ -207,11 +240,17 @@ static func _reception() -> RoomLayout:
 		kits.append([&"office_desk_triple", Vector2(side * 5.2, -3.6), 0.0])
 		kits.append([&"office_bench", Vector2(side * 4.4, 3.15), 0.0])
 		kits.append([&"office_glass", Vector2(side * 10.5, 5.025), 0.0])
+	# Task 74, by the east wall: the ticket kiosk at the visitors' glass (north of it), the
+	# implant attestation terminal by the shaft.
+	kits.append([&"bureau_kiosk", Vector2(11.725, 4.625), 90.0])
+	kits.append([&"bureau_terminal", Vector2(11.6, -7.2), 90.0])
 	PlaceRooms._kits(layout, kits)
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", Vector2(-7.0, -7.98), 0.0],
 		[&"wall_portraits", Vector2(-11.98, -5.6), -90.0],
 		[&"loudspeaker", Vector2(11.98, 3.0), 90.0],
+		[&"bureau_screens", Vector2(-5.5, -7.98), 0.0],
+		[&"bureau_dock", Vector2(-11.98, 1.5), -90.0],
 	])
 	PlaceRooms._hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-12.0, -6.4)],
@@ -225,6 +264,12 @@ static func _reception() -> RoomLayout:
 		[Vector2(-9.5, -8.0), EntryPoint.KIND_VENT],
 	])
 	_lamps(layout, [Vector2(-5.2, -3.6), Vector2(5.2, -3.6), Vector2(-5.6, 4.0), Vector2(5.6, 4.0), Vector2(0.0, -2.0)])
+	_marks(layout, [
+		["t3_zone", Vector2(-2.1, 1.4), 1.7, 0.0],
+		["t3_zone", Vector2(2.1, 1.4), 1.7, 0.0],
+		["t3_stamps", Vector2(-5.2, -1.4), 1.3, 15.0],
+		["t3_forms", Vector2(7.2, 2.0), 1.3, 40.0],
+	])
 	return layout
 
 
@@ -253,6 +298,8 @@ static func _meeting_hall() -> RoomLayout:
 		[&"office_table", Vector2(-2.9, -6.9), 0.0],
 		[&"office_bench", Vector2(-5.2, 7.7), 180.0],
 		[&"office_bench", Vector2(5.2, 7.7), 180.0],
+		# Task 74: the coolant in the north-east corner, off the pinball's floor.
+		[&"bureau_coolant", Vector2(11.25, -7.05), 0.0],
 	])
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", Vector2(-7.0, -7.98), 0.0],
@@ -312,6 +359,12 @@ static func _boss_hall() -> RoomLayout:
 	])
 	_lamps(layout, [Vector2(0.0, -1.5), Vector2(-7.0, -4.0), Vector2(7.0, -4.0), Vector2(-6.0, 4.0), Vector2(6.0, 4.0)])
 	return layout
+
+
+## Task 74: the floor's marks of tier 3 - [kind (PlaceLook.DECALS), at, size, yaw].
+static func _marks(layout: RoomLayout, marks: Array) -> void:
+	for mark: Array in marks:
+		layout.decals.append({"kind": mark[0], "at": mark[1], "size": float(mark[2]), "yaw": float(mark[3])})
 
 
 ## tier3.md §4: the institution's light - even ceiling panels of cold neutral

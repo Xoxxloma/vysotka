@@ -31,8 +31,9 @@ const FLOORS: Dictionary[StringName, String] = {
 const FLOOR_DEFAULT := "parquet"
 const FLOOR_LIFT := Color(0.62, 0.6, 0.58)
 const FLOOR_TINT := Color(0.8, 0.8, 0.8)
-## tier3.md §4: the only litter is paper.
-const DECALS: Array[String] = ["newspapers", "folders"]
+## tier3.md §4: the only litter is paper; task 74: and the machine's marks
+## (the zones, the cable trays, the tracks, the stamps, forms with crystals, coolant).
+const DECALS: Array[String] = ["newspapers", "folders", "t3_zone", "t3_tray", "t3_tracks", "t3_stamps", "t3_forms", "t3_coolant"]
 ## The flats' things of tier 1's walls, the institution's in their place; the
 ## house's neon none (the institution's own light is white).
 const WALL_SWAPS: Dictionary[String, String] = {
@@ -44,7 +45,8 @@ const WALL_DROPS: Array[String] = ["wall_neon", "threshold", "edge_debris"]
 const JUNK_SWAPS: Dictionary[String, String] = {"junk": "office_paper", "collapse": "office_boxes"}
 ## What a tier 1 form's places (its assemblies' rects) get, in turn: the first
 ## that fits the place - flush with its wall, facing out of it.
-const FILL: Array[String] = ["office_cabinets", "office_bench", "office_paper"]
+## Task 74: the cabinets of memory cartridges (the Kadrovik's hall keeps its own).
+const FILL: Array[String] = ["office_cartridges", "office_bench", "office_paper"]
 const FILL_MIDDLE: Array[String] = ["office_desk_triple", "office_paper"]
 
 
