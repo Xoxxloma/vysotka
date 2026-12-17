@@ -790,7 +790,7 @@ static func _shuffle(items: Array, rng: RandomNumberGenerator) -> void:
 ## hands it on to the next one).
 static func lay(layout: RoomLayout, ordinal: int, seed: int, pair_due: bool = false) -> Dictionary:
 	var laid := {"belt": false, "press": false, "pair": false}
-	if not machine_room(ordinal):
+	if not machine_room(ordinal) or Offices.on(layout):  # Task 71 S11: tier 3 lays no machines.
 		return laid
 	# Rules §8яв.4: the sewing hall has no hazards of its own.
 	if String(layout.id).contains(String(WorkshopRooms.SEWING_HALL)):

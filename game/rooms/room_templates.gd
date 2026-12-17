@@ -125,6 +125,21 @@ const ONCE_A_TIER: Array[StringName] = [&"t2_shaft_room", &"t2_sewing_hall"]
 const NO_MACHINES: Array[StringName] = [&"t2_sewing_hall"]
 ## §8с.12: the cable tunnel gives its tunnel first, as the vents their ducts.
 const TIER2_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"t2_cable_tunnel"}
+## Task 71 S11 (docs/levels/tier3.md §1): tier 3's places are «t3_<form>» - a form of
+## OfficeRooms' or of tier 1's set as the institution (Offices.make).
+const T3_PREFIX := "t3_"
+## The pool of tier 3 by path (the critic's plan, S11): «Отдел» (the stairs' rules)
+## the department's hall, the reception, the meeting hall; «Архив» (the flats')
+## the archive and the corridors; «Пневмопочта» (the vents') tier 2's ducts as they
+## are (Цеха's workers come up the shafts, tier3.md §1).
+const TIER3_POOL: Dictionary[StringName, Array] = {
+	PATH_STAIRS: [&"t3_dept_hall", &"t3_reception", &"t3_meeting_hall"],
+	PATH_VENT: [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"],
+	PATH_FLATS: [&"t3_archive", &"t3_corridor_t", &"t3_corridor_l"],
+}
+const TIER3_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"t2_cable_tunnel"}
+## S8: the room of «Начальник отдела» - the meeting hall (the open floor of its pinball).
+const T3_CHIEF_ROOM := &"t3_meeting_hall"
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
 const PILLAR := &"pillar"
 const TABLE := &"table"
@@ -133,28 +148,35 @@ const TABLE := &"table"
 ## The place `path` gives first while it is free (TIER_FIRST; tier 2's
 ## TIER2_FIRST); &"" for none.
 static func tier_first(path: StringName, tier: int = 1) -> StringName:
-	return (TIER2_FIRST if tier >= 2 else TIER_FIRST).get(path, &"")
+	return (TIER3_FIRST if tier >= 3 else TIER2_FIRST if tier >= 2 else TIER_FIRST).get(path, &"")
 
 
 ## Rules §8с.4: the form a place of tier 2 is made of (its id without
-## T2_PREFIX); `id` itself for any other.
+## T2_PREFIX; tier 3's without T3_PREFIX, task 71 S11); `id` itself for any other.
 static func form_of(id: StringName) -> StringName:
 	var text := String(id)
+	if text.begins_with(T3_PREFIX):
+		return StringName(text.trim_prefix(T3_PREFIX))
 	return StringName(text.trim_prefix(T2_PREFIX)) if text.begins_with(T2_PREFIX) else id
+
+
+## The prefix of `tier`'s places ("" tier 1, T2_PREFIX, T3_PREFIX).
+static func tier_prefix(tier: int) -> String:
+	return T3_PREFIX if tier >= 3 else T2_PREFIX if tier == 2 else ""
 
 
 ## A room fights are held in (FIGHT_IDS; a place of tier 2 by its form, the
 ## workshops' own forms too).
 static func is_fight_id(id: StringName) -> bool:
 	var form := form_of(id)
-	return FIGHT_IDS.has(form) or WorkshopRooms.IDS.has(form)
+	return FIGHT_IDS.has(form) or WorkshopRooms.IDS.has(form) or OfficeRooms.IDS.has(form)
 
 
 ## The rooms of the tier's pool on `path` (§8а.7): ids of templates; on tier 2
-## its own (§8с.3).
+## its own (§8с.3), on tier 3 its own (task 71 S11).
 static func tier_pool(path: StringName, tier: int = 1) -> Array[StringName]:
 	var out: Array[StringName] = []
-	out.assign((TIER2_POOL if tier >= 2 else TIER_POOL).get(path, []))
+	out.assign((TIER3_POOL if tier >= 3 else TIER2_POOL if tier >= 2 else TIER_POOL).get(path, []))
 	return out
 
 
@@ -197,6 +219,9 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 	# Rules §8с.4: a place of tier 2 - a form set as the workshops.
 	if String(id).begins_with(T2_PREFIX):
 		return Workshops.make(id, mirrored, picks, seed, spread)
+	# Task 71 S11: a place of tier 3 - a form set as the institution.
+	if String(id).begins_with(T3_PREFIX):
+		return Offices.make(id, mirrored, picks, seed, spread)
 	var layout := _made(id, mirrored)
 	var passport := PlaceRooms.passport(id)
 	layout.themes.assign(passport.get("themes", []))

@@ -100,7 +100,9 @@ static func on(layout: RoomLayout) -> bool:
 	if layout == null:
 		return false
 	var id := _place(layout)
-	return HALLS.has(id) or TRIMMED.has(id)
+	# Task 71 S11 (tier3.md §4: «пилястры с лепниной, высокие окна в торцах»,
+	# the walls whole): every place of tier 3 as the trimmed ones.
+	return HALLS.has(id) or TRIMMED.has(id) or Offices.on(layout)
 
 
 ## True when `layout`'s far wall is the double one: a hall of HALLS (b).
@@ -128,8 +130,11 @@ static func door_text(layout: RoomLayout, index: int) -> String:
 	if layout == null:
 		return ""
 	var id := _place(layout)
-	if DUCTS.has(id) or not (String(id).begins_with(RoomTemplates.T2_PREFIX) or id == AssemblyHall.ID):
+	if DUCTS.has(id) or not (String(id).begins_with(RoomTemplates.T2_PREFIX) or id == AssemblyHall.ID or Offices.on(layout)):
 		return ""
+	# Task 71 S11 (tier3.md §2: «КАБ. 301»): tier 3's doors the offices' numbers.
+	if Offices.on(layout):
+		return "КАБ. %d" % (300 + 10 * (absi(hash(String(id))) % 9) + index + 1)
 	for item: Dictionary in layout.decor:
 		var text := String(item.get("text", ""))
 		if String(item.get("kind", "")) == "stencil" and text.begins_with("ЦЕХ"):

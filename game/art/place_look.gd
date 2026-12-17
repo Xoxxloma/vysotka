@@ -1132,6 +1132,9 @@ const LAMP_COLORS: Dictionary[String, Color] = {
 	# (its hue under the allies' ochre of test_qa_colors: 0.08).
 	"amber": Color(1.0, 0.74, 0.5),
 	"green": Color(0.56, 0.92, 0.6),
+	# Task 71 S11 (tier3.md §4): the institution's cold neutral white, no blue
+	# (saturation under 0.05, blue over green under 0.03).
+	"office": Color(0.96, 0.96, 0.95),
 }
 
 ## A lamp over `at` at `height`: its warm light, no body (task 13, the lead on

@@ -195,7 +195,7 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 				(node as MeshInstance3D).visible = false
 			# §8с.13: on tier 2 the cut is the store's bays.
 			# Task 31.9: in tier 2's classic order its bays kept (plaster, whole walls).
-			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), String(layout.id).begins_with(RoomTemplates.T2_PREFIX), ClassicHall.on(layout))
+			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), String(layout.id).begins_with(RoomTemplates.T2_PREFIX), ClassicHall.on(layout), Offices.on(layout))
 			continue
 		if kind == PlaceRooms.MAINS:
 			# Task 6: the mains of the heating on their supports (the technical floor).

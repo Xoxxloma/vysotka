@@ -1,0 +1,252 @@
+## Task 71 S11 (docs/levels/tier3.md §1; the critic's plan .logs/critic/t71/plan.md,
+## S11): tier 3's own four forms, laid as WorkshopRooms lays the workshops' (their
+## things, ways in, hazards; the shaft, the fork's three doors, the mirror) and set
+## as the institution by Offices.make (t3_<form>). Old props and grey stand-ins
+## only (the author, 17 Dec: «окружение либо из старых пропов либо пока на
+## заглушках, генерить его будем позже»): the kits office_* (game/rooms/kits),
+## their grey boxes named Stub* - «заглушка» till the tier's own models come.
+## - the department's open hall (1.1, 26 x 18): the head's glass office in the
+##   middle, the open ring round it (the courier's ring, the nomenklatura's
+##   pinball off the walls and the office), the triples of desks west and east,
+##   a narrow way of 2 m between them and the side walls (against «Отдел»'s threes);
+## - the archive (1.9, 28 x 18): columns of compact shelving north to south, 2.5 m
+##   aisles (tier3.md's 2.4 grown to R-55's way), the reading room in the middle (10.4 x 8 open: the pinball), shut
+##   east and west by whole columns, north and south by shelves along it - its
+##   corners narrow ways of 1.8 m;
+## - the reception (1.2, 24 x 16): the wall of windows across the hall (4.9 m ways at
+##   the side walls, a narrow way of 2.2 m in its middle), the visitors' benches
+##   south, the staff's triples north; no nomenklatura (§8ях.3);
+## - the meeting hall (1.3, 24 x 16): the T of the table west of the axis (its bar
+##   before the far wall, its leg along it), the open floor east of the leg 15 x 9.6
+##   (the pinball off the walls and the table - the room of «Начальник отдела», S8).
+## Between things and walls: flush (under 0.5 m), a narrow way (1.8-2.2 m, the
+## critic: against the threes) or a way (2.5 m and more) - no gap of a trap (R-55).
+class_name OfficeRooms
+extends RefCounted
+
+const DEPT_HALL := &"dept_hall"
+const ARCHIVE := &"archive"
+const RECEPTION := &"reception"
+const MEETING_HALL := &"meeting_hall"
+const IDS: Array[StringName] = [DEPT_HALL, ARCHIVE, RECEPTION, MEETING_HALL]
+## The west edge of each one's shaft at the far wall (a full way off the east wall).
+const SHAFT_X: Dictionary[StringName, float] = {DEPT_HALL: 6.5, ARCHIVE: 6.5, RECEPTION: 6.5, MEETING_HALL: 6.5}
+## The narrow way the critic asks for against the threes (m), and R-55's full way.
+const NARROW := Vector2(1.8, 2.2)
+const WAY := 2.5
+## The open floor the nomenklatura's pinball needs (the critic: from 10 x 8 m), in
+## the rooms it is met in - the rect of it in each (before the mirror).
+const PINBALL := Vector2(10.0, 8.0)
+const PINBALL_FLOOR: Dictionary[StringName, Rect2] = {
+	DEPT_HALL: Rect2(-5.9, 1.0, 11.8, 8.0),
+	ARCHIVE: Rect2(-5.2, -3.9, 10.4, 8.0),
+	MEETING_HALL: Rect2(-4.3, -2.9, 15.0, 9.6),
+}
+
+
+## A fresh layout of `id` (one of IDS); `mirrored` flips it left-right.
+static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
+	var layout: RoomLayout
+	match id:
+		ARCHIVE:
+			layout = _archive()
+		RECEPTION:
+			layout = _reception()
+		MEETING_HALL:
+			layout = _meeting_hall()
+		_:
+			layout = _dept_hall()
+	layout.id = id
+	layout.calm_floor = true
+	layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), PlaceRooms.SHAFT_SIZE)
+	layout.doors = RoomTemplates._door_places(layout)
+	layout.doors = PlaceRooms._three_doors(layout)
+	if mirrored:
+		PlaceRooms._mirror(layout)
+	PropScale.grow(layout)
+	return layout
+
+
+## 1.1: the head's office 6 x 4 in the middle, a ring of 5 m round it; two triples
+## of desks a side (3 m between them), 2 m off the side walls; two columns by the
+## near wall, a glass partition flush with each side wall (covers that break).
+static func _dept_hall() -> RoomLayout:
+	var layout := PlaceRooms._base(Vector2(26.0, 18.0), Vector2(0.0, 7.6), [
+		Vector2(-6.0, -6.5), Vector2(4.5, -5.0), Vector2(-6.0, 2.0),
+		Vector2(6.0, 2.0), Vector2(-9.5, -1.8), Vector2(9.5, -1.8),
+	] as Array[Vector2])
+	PlaceRooms._things(layout, [
+		[Rect2(-7.2, 5.2, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(6.0, 5.2, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+	])
+	PlaceRooms._kits(layout, [
+		[&"office_cabin", Vector2(0.0, -1.0), 0.0],
+		[&"office_desk_triple", Vector2(-9.5, -4.6), 0.0],
+		[&"office_desk_triple", Vector2(-9.5, 1.0), 0.0],
+		[&"office_desk_triple", Vector2(9.5, -4.6), 0.0],
+		[&"office_desk_triple", Vector2(9.5, 1.0), 0.0],
+		[&"office_glass", Vector2(-11.5, 5.525), 0.0],
+		[&"office_glass", Vector2(11.5, 5.525), 0.0],
+	])
+	PlaceRooms._dress(layout, [
+		[&"upravdom_eye", Vector2(-8.0, -8.98), 0.0],
+		[&"wall_portraits", Vector2(-12.98, 6.6), -90.0],
+		[&"loudspeaker", Vector2(12.98, -7.0), 90.0],
+	])
+	PlaceRooms._hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(-13.0, 3.2)],
+		[EnvTarget.KIND_PIPE, Vector2(13.0, 3.2)],
+		[EnvTarget.KIND_BARREL, Vector2(-5.5, -6.8)],
+	])
+	PlaceRooms._ways(layout, [
+		[Vector2(-13.0, -1.8), EntryPoint.KIND_DOOR],
+		[Vector2(13.0, -1.8), EntryPoint.KIND_DOOR],
+		[Vector2(-13.0, 7.2), EntryPoint.KIND_DOOR],
+		[Vector2(-9.5, -9.0), EntryPoint.KIND_VENT],
+	])
+	_lamps(layout, [Vector2(-9.5, -1.8), Vector2(9.5, -1.8), Vector2(-5.0, -5.0), Vector2(5.0, 3.0), Vector2(0.0, 4.0)])
+	return layout
+
+
+## 1.9: the compact shelving's columns (1.2 wide, 2.5 m aisles), the inner pair
+## whole (the reading room's east and west), the outer ones broken by a cross aisle
+## (the ways in from the side walls); the reading room's north and south shelves
+## along it, 1.8 m off the inner columns.
+static func _archive() -> RoomLayout:
+	var layout := PlaceRooms._base(Vector2(28.0, 18.0), Vector2(0.0, 7.6), [
+		Vector2(-7.65, -3.0), Vector2(7.65, 2.0), Vector2(-11.35, 3.0),
+		Vector2(11.35, -3.0), Vector2(-3.0, 0.0), Vector2(3.0, -7.4),
+	] as Array[Vector2])
+	PlaceRooms._things(layout, [])
+	var kits: Array = [
+		[&"office_shelf", Vector2(-1.15, -5.4), 0.0],
+		[&"office_shelf_short", Vector2(2.25, -5.4), 0.0],
+		[&"office_shelf", Vector2(1.15, 4.7), 180.0],
+		[&"office_shelf_short", Vector2(-2.25, 4.7), 180.0],
+		# The electronic archive's servers flush with the far wall's west end.
+		[&"office_servers", Vector2(-12.8, -8.7), 0.0],
+	]
+	for side: float in [-1.0, 1.0]:
+		# The inner column whole: 4.5 + 4.5 + 2.3 m from the north end.
+		kits.append([&"office_shelf", Vector2(side * 5.8, -3.5), 90.0])
+		kits.append([&"office_shelf", Vector2(side * 5.8, 1.0), 90.0])
+		kits.append([&"office_shelf_short", Vector2(side * 5.8, 4.4), 90.0])
+		# The outer two broken by the cross aisle (z -1.25 .. 1.25).
+		for x: float in [9.5, 13.2]:
+			kits.append([&"office_shelf", Vector2(side * x, -3.5), 90.0])
+			kits.append([&"office_shelf", Vector2(side * x, 3.5), 90.0])
+	PlaceRooms._kits(layout, kits)
+	PlaceRooms._dress(layout, [
+		[&"upravdom_eye", Vector2(-9.0, -8.98), 0.0],
+		[&"loudspeaker", Vector2(-13.98, 7.4 - 1.6), -90.0],
+	])
+	PlaceRooms._hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(-10.6, -9.0)],
+		[EnvTarget.KIND_PIPE, Vector2(9.0, 9.0)],
+		[EnvTarget.KIND_BARREL, Vector2(11.2, 7.3)],
+	])
+	PlaceRooms._ways(layout, [
+		[Vector2(-14.0, 0.0), EntryPoint.KIND_DOOR],
+		[Vector2(14.0, 0.0), EntryPoint.KIND_DOOR],
+		[Vector2(-7.65, -9.0), EntryPoint.KIND_VENT],
+		[Vector2(-14.0, 7.4), EntryPoint.KIND_DOOR],
+	])
+	_lamps(layout, [Vector2(0.0, 0.0), Vector2(-7.65, -2.0), Vector2(7.65, 2.0), Vector2(-11.35, 0.0), Vector2(11.35, 0.0)], 4.0)
+	return layout
+
+
+## 1.2: the wall of windows across the hall at z 0 (three windows a side, 2.2 m
+## between them in the middle, 4.9 m ways at the side walls: the wide come round); the staff's triples
+## north of it (a narrow way to it), the visitors' benches south (a full way to
+## it), a glass partition flush with each side wall by the near one.
+static func _reception() -> RoomLayout:
+	var layout := PlaceRooms._base(Vector2(24.0, 16.0), Vector2(0.0, 6.6), [
+		Vector2(-2.0, -5.5), Vector2(2.5, -6.0), Vector2(-10.5, -2.0),
+		Vector2(10.5, -2.0), Vector2(-10.0, 3.0), Vector2(9.5, 3.5),
+	] as Array[Vector2])
+	PlaceRooms._things(layout, [])
+	var kits: Array = []
+	for side: float in [-1.0, 1.0]:
+		for x: float in [2.1, 4.1, 6.1]:
+			kits.append([&"office_window", Vector2(side * x, 0.0), 0.0])
+		kits.append([&"office_desk_triple", Vector2(side * 5.2, -3.6), 0.0])
+		for x: float in [4.4, 6.8]:
+			kits.append([&"office_bench", Vector2(side * x, 3.15), 0.0])
+		kits.append([&"office_glass", Vector2(side * 10.5, 5.025), 0.0])
+	PlaceRooms._kits(layout, kits)
+	PlaceRooms._dress(layout, [
+		[&"upravdom_eye", Vector2(-7.0, -7.98), 0.0],
+		[&"wall_portraits", Vector2(-11.98, -5.6), -90.0],
+		[&"loudspeaker", Vector2(11.98, 3.0), 90.0],
+	])
+	PlaceRooms._hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(-12.0, -6.4)],
+		[EnvTarget.KIND_PIPE, Vector2(12.0, 1.6)],
+		[EnvTarget.KIND_BARREL, Vector2(-6.0, 5.6)],
+	])
+	PlaceRooms._ways(layout, [
+		[Vector2(-12.0, -3.6), EntryPoint.KIND_DOOR],
+		[Vector2(12.0, -3.6), EntryPoint.KIND_DOOR],
+		[Vector2(-12.0, 6.6), EntryPoint.KIND_DOOR],
+		[Vector2(-9.5, -8.0), EntryPoint.KIND_VENT],
+	])
+	_lamps(layout, [Vector2(-5.2, -3.6), Vector2(5.2, -3.6), Vector2(-5.6, 4.0), Vector2(5.6, 4.0), Vector2(0.0, -2.0)])
+	return layout
+
+
+## 1.3 (S8, the lead: «длинный стол не в центре»): the T of the table west of the
+## axis - its bar of three sections 2.5 m off the far wall (2.6 m off the west
+## one), its leg of three 5.4 m off the west wall; columns flush with the side
+## walls (a pair by the bar's south, a pair in the near corners), two benches of the
+## waiting by the near wall (covers that break). East of the leg its open floor
+## (PINBALL_FLOOR: the chief's pinball off the walls and the table).
+static func _meeting_hall() -> RoomLayout:
+	var layout := PlaceRooms._base(Vector2(24.0, 16.0), Vector2(0.0, 6.6), [
+		Vector2(-6.0, -6.5), Vector2(5.0, -6.8), Vector2(-9.0, 1.0),
+		Vector2(7.0, 1.0), Vector2(-2.5, 5.0), Vector2(5.0, 5.0),
+	] as Array[Vector2])
+	PlaceRooms._things(layout, [
+		[Rect2(-12.0, -2.9, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(10.8, -2.9, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-12.0, 6.8, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(10.8, 6.8, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+	])
+	PlaceRooms._kits(layout, [
+		[&"office_table", Vector2(-8.1, -4.4), 0.0],
+		[&"office_table", Vector2(-5.5, -4.4), 0.0],
+		[&"office_table", Vector2(-2.9, -4.4), 0.0],
+		[&"office_table", Vector2(-5.5, -2.0), 90.0],
+		[&"office_table", Vector2(-5.5, 0.6), 90.0],
+		[&"office_table", Vector2(-5.5, 3.2), 90.0],
+		[&"office_bench", Vector2(-5.2, 7.7), 180.0],
+		[&"office_bench", Vector2(5.2, 7.7), 180.0],
+	])
+	PlaceRooms._dress(layout, [
+		[&"upravdom_eye", Vector2(-7.0, -7.98), 0.0],
+		[&"wall_portraits", Vector2(-11.98, 3.0), -90.0],
+		[&"loudspeaker", Vector2(11.98, -6.0), 90.0],
+	])
+	PlaceRooms._hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(-12.0, -6.0)],
+		[EnvTarget.KIND_PIPE, Vector2(12.0, 4.0)],
+		[EnvTarget.KIND_BARREL, Vector2(-9.5, 6.0)],
+	])
+	PlaceRooms._ways(layout, [
+		[Vector2(-12.0, 1.0), EntryPoint.KIND_DOOR],
+		[Vector2(12.0, 1.0), EntryPoint.KIND_DOOR],
+		[Vector2(-12.0, 4.5), EntryPoint.KIND_DOOR],
+		[Vector2(-10.6, -8.0), EntryPoint.KIND_VENT],
+	])
+	_lamps(layout, [Vector2(-5.5, -4.4), Vector2(-8.5, 1.0), Vector2(2.0, -1.0), Vector2(6.0, 4.0), Vector2(2.0, 4.0)])
+	return layout
+
+
+## tier3.md §4: the institution's light - even ceiling panels of cold neutral
+## white (Offices.LAMP_COLOR), softer than the workshops' lamps.
+static func _lamps(layout: RoomLayout, spots: Array[Vector2], energy: float = 4.5) -> void:
+	for at in spots:
+		layout.decor.append({"kind": "lamp", "at": at, "height": 3.0, "energy": energy, "angle": 62.0, "color": Offices.LAMP_COLOR})
+	layout.surface = RoomLayout.SURFACE_TILES
+	layout.neon = false
+	layout.floor_patches = [] as Array[Dictionary]
+	layout.decals = [] as Array[Dictionary]

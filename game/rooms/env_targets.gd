@@ -164,10 +164,13 @@ const PIT_EDGE := preload("res://art/pit_edge.gd")
 ## Builds the objects of `arena`'s layout under its geometry.
 static func build(arena: Arena, geometry: Node3D) -> void:
 	var layout := arena.layout
+	# Task 71 S11: on a place of tier 3 its surroundings wear the institution's
+	# look (office_hazards.gd) - the same rules.
+	var office := Offices.on(layout)
 	for at in layout.panels:
-		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PANEL, at, layout.inward_normal(at)))
+		geometry.add_child(_office(EnvTarget.new().setup(EnvTarget.KIND_PANEL, at, layout.inward_normal(at)), office))
 	for at in layout.pipes:
-		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)))
+		geometry.add_child(_office(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)), office))
 	# Task 31.9b (rules §8ял.9): tier 2's drops clean openings - the lift's steel
 	# edge on their sides that face the room, no broken rim (the workshops'), the
 	# gallery's edge too since 31.9c (the author: no sky, no city - a service
@@ -190,7 +193,7 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		if layout.gas.has(at):
 			# The kitchen's gas cylinder (task 4): the model of the cylinder, taller.
 			barrel.model_override = GAS_MODEL
-		geometry.add_child(barrel)
+		geometry.add_child(_office(barrel, office))
 	for index in layout.hatches.size():
 		var inward := _wall_side(layout, layout.hatches[index])
 		geometry.add_child(_hatch(layout.hatches[index], index, inward, hatch_lid(layout, layout.hatches[index], inward)))
@@ -202,6 +205,13 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([press, &"press"])
 		geometry.add_child(MachinePress.new().setup(press, rng.randf_range(0.0, MachinePress.period() - MachinePress.warn_sec())))
+
+
+## `target` in tier 3's look when `office` (its kind's model there, office_hazards.gd).
+static func _office(target: EnvTarget, office: bool) -> EnvTarget:
+	if office and target.model_override == "":
+		target.model_override = EnvTarget.OFFICE_HAZARDS.model_of(target.kind)
+	return target
 
 
 ## True when `world_point` is over a chute hatch of `arena`.

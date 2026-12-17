@@ -74,6 +74,8 @@ const BURST_SEC := 0.35
 const MAX_VICTIMS := 32
 ## Task 51.6: how a barrel's blast looks and what it leaves (barrel_blast.gd).
 const BLAST := preload("res://rooms/barrel_blast.gd")
+## Task 71 S11: tier 3's looks of the same hazards (office_hazards.gd).
+const OFFICE_HAZARDS := preload("res://rooms/office_hazards.gd")
 
 var kind: StringName = KIND_PANEL
 ## The model it wears instead of its kind's own (the kitchen's gas cylinder); "": its kind's.
@@ -453,13 +455,13 @@ func _build() -> void:
 			_lift = 0.0
 	var model_name: String = {KIND_PANEL: "electrical_panel", KIND_PIPE: "pipe_cluster", KIND_BARREL: "barrel"}[kind]
 	if model_override != "":
-		model_name = model_override
+		model_name = _office_size(model_override)
 	# Rules §8г.1: a hazard is a prop - its body and its reach grow, its threshold stays.
 	_scale = PropScale.of_model(model_name)
 	_size *= _scale
 	_body = _model(model_name, _size)
 	if _body == null:
-		_body = _box(_size)
+		_body = _stand_in(model_name)
 	_body.position = Vector3(0.0, _lift, 0.0 if kind == KIND_BARREL else _size.z * 0.5)
 	add_child(_body)
 	# Task 4: a hazard reads as a thing (it sparks, it hisses, its fuse glows),
@@ -547,6 +549,22 @@ static func _model(model_name: String, size: Vector3) -> Node3D:
 	holder.name = "Model"
 	holder.add_child(model)
 	return holder
+
+
+## Task 71 S11: tier 3's look `model` (a server cabinet, a cooler, a pile of
+## paper: office_hazards.gd) its own body and height; `model` back.
+func _office_size(model: String) -> String:
+	var office := OFFICE_HAZARDS.look_of(model)
+	if not office.is_empty():
+		_size = office[0]
+		_lift = office[1]
+	return model
+
+
+## The body of `model` with no file: tier 3's stand-in of its own (the cooler), else grey.
+func _stand_in(model: String) -> Node3D:
+	var office := OFFICE_HAZARDS.stand_in(model, _size)
+	return office if office != null else _box(_size)
 
 
 static func _box(size: Vector3) -> Node3D:
