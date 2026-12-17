@@ -26,6 +26,8 @@ class_name CharacterVisual
 extends Node3D
 
 const CHARACTER_LAYER := 2
+## A run or walk clip played at most this much faster than its own pace (_clip_speed_max()).
+const CLIP_SPEED_MAX := 2.5
 const SPOT_DEPTH := 0.6
 ## The spot's fade at the top and the bottom of its box: as good as none inside it.
 const SPOT_FADE := 0.01
@@ -573,9 +575,14 @@ func _drive(_delta: float) -> void:
 		_apply_movement(false)
 	if _moving:
 		var natural := natural_run_speed if _running else natural_walk_speed
-		animation_player.speed_scale = clampf(speed / natural, 0.5, 2.5)
+		animation_player.speed_scale = clampf(speed / natural, 0.5, _clip_speed_max())
 	if turn_self and moving:
 		face(host.velocity)
+
+
+## How much faster than its own pace a run or walk clip may play (feet slide past it).
+func _clip_speed_max() -> float:
+	return CLIP_SPEED_MAX
 
 
 func _end_action() -> void:

@@ -234,3 +234,27 @@ func test_the_nomenklatura_rams_round_and_round() -> bool:
 	await frames(2)
 	check(not look.is_attacking(), "stopped")
 	return true
+
+
+## The courier runs 13 m/s (courier/speed, twice the hero's) on a stride made for
+## 3.4: his clip may play up to look/courier_stride_max 3.8× its pace (the lead,
+## task 71), the others' up to the base's 2.5× still.
+func test_the_courier_s_stride_keeps_up_with_him() -> bool:
+	var courier := _enemy("res://enemies/courier.tscn")
+	var typist := _enemy("res://enemies/typist.tscn", Vector3(4.0, 0.0, 0.0))
+	await frames(2)
+	for enemy: Enemy in [courier, typist]:
+		var look := _look(enemy)
+		if not _model_there(look):
+			return true
+		enemy.velocity = Vector3(13.0, 0.0, 0.0)
+		look.call(&"_drive", 1.0 / 60.0)
+	var stride := _look(courier)
+	var pace := stride.natural_run_speed
+	check(pace > 1.0, "control: his stride's pace %.2f m/s" % pace)
+	check_near(Tuning.default_of(&"look/courier_stride_max"), 3.8, "his cap 3.8×")
+	check_near(stride.animation_player.speed_scale, minf(13.0 / pace, 3.8), "71 at 13 m/s his stride plays %.2f× (its pace %.2f m/s)" % [13.0 / pace, pace], 0.01)
+	check(stride.animation_player.speed_scale > 2.5 + 0.1, "71 past the base's 2.5×: %.2f" % stride.animation_player.speed_scale)
+	check_near(13.0 / (stride.animation_player.speed_scale * pace), 1.0, "71 his feet keep up with him within 5 %%", 0.05)
+	check(_look(typist).animation_player.speed_scale <= 2.5 + 0.001, "the others' cap stays 2.5×: %.2f" % _look(typist).animation_player.speed_scale)
+	return true

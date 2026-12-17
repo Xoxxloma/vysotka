@@ -6,11 +6,19 @@
 ## pose's arms. His blow with the case is a Mixamo swing of the right hand put on
 ## his skeleton (SWING_CLIP, the hero's folder), the blow's second where the right
 ## hand is furthest out in front (MixamoClip.impact_of_hands).
+##
+## His stride is made for 3.4 m/s and he runs 13 (courier/speed, twice the hero's):
+## the base's 2.5× cap left his feet sliding. His clip may play up to
+## `look/courier_stride_max` 3.8× (the lead, task 71: legs a blur fit «бегает вдвое
+## быстрее и не останавливается»); only his look.
 class_name CourierLook
 extends Tier3Look
 
 const STRIDE_CLIP := "Courier_Stride"
 const SWING_CLIP := "hook"
+const TUNING: Dictionary[StringName, float] = {
+	&"look/courier_stride_max": 3.8,
+}
 
 
 func _own_run() -> String:
@@ -19,6 +27,10 @@ func _own_run() -> String:
 
 func _attack_path() -> String:
 	return HERO_DIR % SWING_CLIP
+
+
+func _clip_speed_max() -> float:
+	return Tuning.f(&"look/courier_stride_max", TUNING[&"look/courier_stride_max"])
 
 
 func _held_from() -> String:
