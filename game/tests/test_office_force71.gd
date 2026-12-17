@@ -9,6 +9,11 @@
 ## refused role drawn from the typist, the shredder, the courier, the Nomenklatura
 ## man - never «Отдел»; the shredder and the courier from room 2, the
 ## Nomenklatura man from 3; a typists' room now and then (`t3/typist_room` 0.22).
+## Task 73.2б (the author: «30 машинисток в орде это очень много - невозможно
+## будет увернуться / нужно понизить их количество и поднять номенклатурщиков»):
+## the typists a wave `t3/typist_max` 6 (the typists' room `t3/typist_room_max`
+## 10); the Nomenklatura man from room 2 (one), from room 3 three a room, weight 2
+## in the mix; a slot nothing fits - «Отдел» in threes.
 extends TestCase
 
 const SOURCE := &"test_office_force71"
@@ -49,8 +54,12 @@ static func _layout(id: StringName, size: Vector2) -> RoomLayout:
 
 func test_the_numbers() -> bool:
 	check_near(OfficeForce.TUNING[&"t3/dept_share"], 0.5, "73.2: «Отдел» about half")
+	check_near(OfficeForce.TUNING[&"t3/typist_max"], 6.0, "73.2б: six typists a wave")
+	check_near(OfficeForce.TUNING[&"t3/typist_room_max"], 10.0, "73.2б: ten in the typists' room")
 	for role: StringName in OfficeForce.MIX:
-		check_near(OfficeForce.MIX[role], 1.0, "73.2 (the lead): the mix even - %s" % role)
+		check_near(OfficeForce.MIX[role], 2.0 if role == OfficeForce.NOMENKLATURA else 1.0, "73.2б: the mix - %s" % role)
+	check_eq(OfficeForce.most(OfficeForce.NOMENKLATURA, 2), 1, "73.2б: room 2 one Nomenklatura man")
+	check_eq(OfficeForce.most(OfficeForce.NOMENKLATURA, 3), 3, "73.2б: from room 3 three")
 	check_near(OfficeForce.TUNING[&"t3/typist_room"], 0.22, "73.2: a typists' room one in 4-5")
 	check_near(OfficeForce.TUNING[&"t3/dept_alive"], 2.0, "§8ях.3 two threes a wave")
 	return true
@@ -71,7 +80,9 @@ func test_the_roles_swapped_clerks_in_threes() -> bool:
 	check(_count(rows, OfficeForce.NOMENKLATURA) >= 1, "the brute's slot the Nomenklatura man")
 	check_eq(_count(rows, OfficeForce.COPIER), 1, "the healer's the copier")
 	check(_count(rows, OfficeForce.COURIER) >= 1, "the jumper's the courier")
-	check(_count(rows, OfficeForce.SHREDDER) >= 1, "the kamikaze's the shredder")
+	var red := _count(rows, OfficeForce.SHREDDER) + _count(rows, OfficeForce.NOMENKLATURA)
+	check(_count(rows, OfficeForce.SHREDDER) >= 1 or red >= 3, "the kamikaze's the shredder (but t3/red_max 3 full of Nomenklatura men, 73.2б): %d" % red)
+	check(red <= 3, "t3/red_max 3")
 	return true
 
 
@@ -88,7 +99,7 @@ func test_half_the_clerks_slots_stay_department() -> bool:
 
 
 ## 73.2 (the critic's t71: every refusal had turned into «Отдел»): a role not met
-## yet or over its limit is another role, never «Отдел».
+## yet or over its limit is another role of the mix while one fits.
 func test_a_refused_role_is_never_department() -> bool:
 	var rows := [_wave(["creep", "creep", "creep", "brute", "jumper", "kamikaze", "support", "fixer"])]
 	OfficeForce.compose(rows, 1, false, TierPlan.STAIRS, null)
@@ -114,11 +125,11 @@ func test_the_first_meetings() -> bool:
 	OfficeForce.compose(rows, 2, false, TierPlan.STAIRS, _layout(&"t3_hall", Vector2(20.0, 16.0)))
 	check(_count(rows, OfficeForce.COURIER) >= 1, "room 2: the courier")
 	check(_count(rows, OfficeForce.SHREDDER) >= 1, "room 2: the shredder")
-	check_eq(_count(rows, OfficeForce.NOMENKLATURA), 0, "room 2: no Nomenklatura man yet")
+	check_eq(_count(rows, OfficeForce.NOMENKLATURA), 1, "room 2: one Nomenklatura man (73.2б)")
 	check_eq(_count(rows, OfficeForce.COPIER), 0, "room 2: no copier yet")
 	rows = [_wave(["creep", "creep", "creep", "brute", "support"])]
 	OfficeForce.compose(rows, 3, false, TierPlan.STAIRS, _layout(&"t3_hall", Vector2(20.0, 16.0)))
-	check_eq(_count(rows, OfficeForce.NOMENKLATURA), 1, "room 3: the Nomenklatura man (the first half)")
+	check_eq(_count(rows, OfficeForce.NOMENKLATURA), 1, "room 3: the Nomenklatura man's slot")
 	check_eq(_count(rows, OfficeForce.COPIER), 1, "room 3: the copier")
 	return true
 
@@ -134,7 +145,7 @@ func test_the_freed_slots_bring_the_strong_ones_early() -> bool:
 			seen[role] = int(seen.get(role, 0)) + 1
 	check(int(seen.get(OfficeForce.SHREDDER, 0)) >= 5, "room 2: shredders in many rooms: %s" % [seen])
 	check(int(seen.get(OfficeForce.COURIER, 0)) >= 5, "room 2: couriers in many rooms: %s" % [seen])
-	check(not seen.has(OfficeForce.NOMENKLATURA), "room 2: no Nomenklatura man yet")
+	check(int(seen.get(OfficeForce.NOMENKLATURA, 0)) >= 5, "room 2: Nomenklatura men in many rooms (73.2б): %s" % [seen])
 	return true
 
 
@@ -164,12 +175,34 @@ func test_no_nomenklatura_or_courier_in_a_corridor() -> bool:
 
 func test_the_limits_of_a_room() -> bool:
 	_plain()
-	var rows := [_wave(["brute", "brute", "support", "support"]), _wave(["jumper", "jumper", "jumper", "kamikaze", "kamikaze", "kamikaze"])]
+	var rows := [_wave(["brute", "brute", "brute", "brute", "support", "support"]), _wave(["jumper", "jumper", "jumper", "kamikaze", "kamikaze", "kamikaze"])]
 	OfficeForce.compose(rows, 6, true, TierPlan.STAIRS, null)
-	check_eq(_count(rows, OfficeForce.NOMENKLATURA), 1, "one Nomenklatura man")
+	check(_count(rows, OfficeForce.NOMENKLATURA) <= 3, "three Nomenklatura men at most (73.2б)")
+	check(_count(rows, OfficeForce.NOMENKLATURA) >= 2, "the brutes' slots: more than one (73.2б)")
 	check_eq(_count(rows, OfficeForce.COPIER), 1, "one copier")
 	check_eq(_count(rows, OfficeForce.COURIER), 2, "two couriers")
 	check(_count(rows, OfficeForce.SHREDDER) + _count(rows, OfficeForce.NOMENKLATURA) <= 3, "t3/red_max 3 heavy and shredders")
+	return true
+
+
+## 73.2б: no more than t3/typist_max 6 typists a wave; a slot nothing fits - «Отдел» in threes, not a typist.
+func test_six_typists_a_wave_the_rest_department() -> bool:
+	_plain()
+	var shooters: Array = []
+	for i in 15:
+		shooters.append("shooter")
+	var rows := [_wave(shooters)]
+	OfficeForce.compose(rows, 1, false, TierPlan.STAIRS, null)
+	check_eq(_count(rows, OfficeForce.TYPIST), 6, "room 1: six typists of fifteen slots")
+	check_eq(_count(rows, OfficeForce.DEPARTMENT), 6, "the nine left: «Отдел», two threes at most (t3/dept_alive)")
+	rows = [_wave(shooters), _wave(shooters)]
+	OfficeForce.compose(rows, 5, true, TierPlan.STAIRS, _layout(&"t3_hall", Vector2(20.0, 16.0)))
+	for wave: Array in rows:
+		check(wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.TYPIST).size() <= 6, "six a wave at most")
+	Tuning.add_modifier(SOURCE, &"t3/typist_room", Tuning.Op.SET, 1.0)
+	rows = [_wave(shooters)]
+	OfficeForce.compose(rows, 4, false, TierPlan.STAIRS, _layout(&"t3_hall", Vector2(20.0, 16.0)))
+	check_eq(_count(rows, OfficeForce.TYPIST), 10, "the typists' room: ten a wave")
 	return true
 
 
