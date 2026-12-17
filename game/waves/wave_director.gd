@@ -64,6 +64,8 @@ const SCENE_META := &"wave_scene"
 ## Enemies sent through one way in come this far apart.
 const ENTRY_STAGGER := 0.4
 const WAY_MOUTH := preload("res://waves/way_mouth.gd")
+## Task 73.2в: tier 3's typists alive at once (TYPIST_GATE.most).
+const TYPIST_GATE := preload("res://waves/typist_gate.gd")
 const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
 	&"north": &"south", &"south": &"north", &"east": &"west", &"west": &"east",
 }
@@ -451,6 +453,7 @@ func _spawn_wave(wave: WaveDef) -> void:
 		_delay_late_ones_by_their_queue()
 		_wave_size = scenes.size() + later
 		return
+	later += TYPIST_GATE.hold_over(scenes, elites, apart, _alive, _pending, wave_index, TYPIST_GATE.most(self))
 	_place(scenes, elites, apart)
 	_wave_size = _wave_members.size() + later
 
@@ -805,10 +808,19 @@ static func _farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
 ## first), its RNG drawn as before.
 func _spawn_pending() -> void:
 	var spawned := 0
+	var typists_most := TYPIST_GATE.most(self) if not _pending.is_empty() else 0
 	for i in range(_pending.size() - 1, -1, -1):
 		if spawned >= SPAWNS_PER_TICK:
 			return
 		var pending: Dictionary = _pending[i]
+		if TYPIST_GATE.waits(pending, _alive, _pending, typists_most):
+			continue
+		if pending.has("way") and pending.has(TYPIST_GATE.HELD):
+			# Held at the gate past its warning: its way lights again, it steps out after.
+			pending.erase(TYPIST_GATE.HELD)
+			pending["due"] = maxf(float(pending["due"]), _room_time + _tuned(&"wave/entry_warning"))
+			_arena.call(&"announce_entry", int((pending["way"] as Dictionary).get("index", -1)), _tuned(&"wave/entry_warning"))
+			continue
 		if pending.has("way"):
 			if _room_time < pending["due"] or _mouth_waits(pending):
 				continue

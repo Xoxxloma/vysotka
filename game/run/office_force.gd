@@ -14,7 +14,9 @@
 ##   поднять номенклатурщиков») within the limits below;
 ## - the typists a wave `t3/typist_max` 6 at most, in the typists' room
 ##   `t3/typist_room_max` 10 (the author: «30 машинисток в орде это очень много -
-##   невозможно будет увернуться»; «Аврал» doubles a wave after: 12 and 20);
+##   невозможно будет увернуться»; «Аврал» doubles a wave after: 12 and 20); and
+##   alive at once `t3/typist_alive_max` 6, in the typists' room and «Аврал»
+##   `t3/typist_alive_room` 10 - the waves' gate (waves/typist_gate.gd, 73.2в);
 ## - a role refused (not met yet, a room's limit, no open floor, no ring) is drawn
 ##   from the mix the same way (the critic's t71: every refusal had turned into
 ##   «Отдел»); nothing in the mix fits - «Отдел», whole threes (73.2б: not a typist);
@@ -51,7 +53,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t3/typist_room_dept": 0.25,
 	&"t3/typist_max": 6.0,
 	&"t3/typist_room_max": 10.0,
+	&"t3/typist_alive_max": 6.0,
+	&"t3/typist_alive_room": 10.0,
 }
+## Task 73.2в: the room composed last is the typists' room (TypistGate's cap,
+## `t3/typist_alive_room`; compose() runs as each fighting room of tier 3 begins).
+static var crowd_room: bool = false
 ## Tier 3's roles (their scripts' ROLE; literals here: no script of an enemy loaded by the director's part).
 const DEPARTMENT := &"department"
 const TYPIST := &"typist"
@@ -115,6 +122,7 @@ static func compose(rows: Array, ordinal: int, second_half: bool, path: StringNa
 	var rng := RandomNumberGenerator.new()
 	rng.seed = draw_seed if draw_seed >= 0 else hash([rows, ordinal, path, String(layout.id) if layout != null else ""])
 	var crowd := typist_room(ordinal, rng)
+	crowd_room = crowd
 	var share := knob(&"t3/typist_room_dept" if crowd else &"t3/dept_share")
 	var room := Composing.new(ordinal, second_half, layout, roundi(Tiers.knob("red_max", 3)), crowd, rng)
 	room.typist_max = roundi(knob(&"t3/typist_room_max" if crowd else &"t3/typist_max"))
