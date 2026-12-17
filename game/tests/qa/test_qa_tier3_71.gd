@@ -233,7 +233,8 @@ func test_after_the_brigade_the_run_goes_up_to_tier_3() -> bool:
 # --- §8яэ.2: the stub - the roof -------------------------------------------------------------------
 
 func test_after_the_stub_the_run_goes_up_to_the_roof() -> bool:
-	await _start(7102, {&"run/start_tier": 3.0, &"run/start_at_boss": 1.0}, "tier3_71b")
+	# §8яэ.4: the stub stands under kadr/on 0 (the Kadrovik's fight is test_qa_kadrovik72).
+	await _start(7102, {&"run/start_tier": 3.0, &"run/start_at_boss": 1.0, &"kadr/on": 0.0}, "tier3_71b")
 	check_eq(int(director.run.level), 3, "control: tier 3")
 	check_eq(director.room_type(), TierPlan.BOSS, "§8яэ.2 tier 3's last room is its boss's (the stub)")
 	var stage_before: int = Upgrades.LEVELS.saved_stage()
