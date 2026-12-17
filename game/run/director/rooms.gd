@@ -340,9 +340,9 @@ func _start_tier_room() -> void:
 		MetaStore.add_boss_attempt()
 	else:
 		pick["template"] = _template_const(&"TIER_REST", LevelTable.REST_TEMPLATE)
-		# Rules §8с.4: tier 2's rests are the rest room set as the workshops.
-		if d.run.level >= 2:
-			pick["template"] = StringName(RoomTemplates.T2_PREFIX + String(pick["template"]))
+		# Rules §8с.4: tier 2's rests are the rest room set as the workshops; task 71
+		# S11: tier 3's as the institution (RoomTemplates.tier_prefix: "" on tier 1).
+		pick["template"] = StringName(RoomTemplates.tier_prefix(d.run.level) + String(pick["template"]))
 	# Task 13 (§8д.3-4, R-68): its assemblies by the run's picks and the room's seed.
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], d.run.assembly_picks, hash([d.run.run_seed, d.run.level, d.run.room, &"assemblies"]), fork_spread())
 	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1 (39.5): a second way on only before a fork.
