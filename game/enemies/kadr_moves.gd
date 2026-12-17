@@ -19,9 +19,15 @@
 ## - «Резолюция» (resolution): KadrResolution, the line with its gap; crossed
 ##   (resolution_cross, task 73.5) - two at once, along z and along x;
 ## - «Циркуляр» (circular, circular_double; task 73.5): KadrCircular, the ring of
-##   sheets out of his desk - through it only by the dash; doubled - two rings;
+##   sheets out of his desk - through it only by the dash; doubled - two rings; task
+##   75.4 (the author: «он может запускать бумажные волны волной по 3-4 штуки») in a
+##   series (circular_burst) - kadr/burst_count rings kadr/burst_gap apart, each with
+##   its gaps; the gaps always on the hall's side of his desk (he sits by its wall);
 ## - «Архив» (archive_back, archive_ring): the Trio's collapse's chunks (BossChunk)
 ##   behind the hero, or round him with a gap towards the desk.
+## Task 75.4 (the author: «запустить бумажную волну и продолжать штампами спамить»): a
+## step «a+b» runs a and b at once (a ring and a run of stamps); the chain waits for the
+## longer. «Подпишите здесь» is never one of them (it holds the chain itself).
 extends RefCounted
 
 const STAMP := preload("res://enemies/kadr_stamp.gd")
@@ -35,6 +41,8 @@ const SHEET_HEIGHT := 1.0
 const FAN_LENGTH := 6.0
 const CALL_RING := 4.0
 const CORNER := 1.4
+## The gaps of a ring go in this arc round where he faces (the hall's side; none into his wall).
+const FRONT_ARC := 140.0
 
 enum Sign { NONE, WINDUP, PULL, WINDOW }
 
@@ -90,7 +98,14 @@ func cancel() -> void:
 		_sign_mark.clear()
 
 
-func run(step: StringName) -> float:
+## `left`: the wave's seconds left (a series of rings sends as many as fit, two at least).
+func run(step: StringName, left: float = INF) -> float:
+	var parts := String(step).split("+")
+	if parts.size() > 1:
+		var longest := 0.0
+		for part in parts:
+			longest = maxf(longest, run(StringName(part), left))
+		return longest
 	match step:
 		&"stamp":
 			return _volley()
@@ -141,6 +156,8 @@ func run(step: StringName) -> float:
 			_circular(0.0)
 			_circular(k.tune(&"kadr/ring_double"))
 			return k.quick(&"kadr/ring_warn") + k.tune(&"kadr/ring_double") + k.quick(&"kadr/ring_hold")
+		&"circular_burst":
+			return _burst(left)
 		&"archive_back":
 			_archive_back()
 			return k.quick(&"kadr/archive_hold")
@@ -467,18 +484,15 @@ func _archive(spots: Array[Vector3]) -> void:
 
 
 ## «Циркуляр»: a ring of sheets out of his desk, `delay` later (its red the same time
-## before it goes). From section kadr/ring_gaps_from it has kadr/ring_gaps gaps.
-func _circular(delay: float) -> void:
+## before it goes). From section kadr/ring_gaps_from - or `gapped` (a series) - it has gaps.
+func _circular(delay: float, gapped: bool = false) -> void:
 	# His line when the scriptwriter writes KADR_CIRCULAR_* (none yet: silent).
 	var line := LINES.one("KADR_CIRCULAR_%d", k.rng)
 	if delay <= 0.0 and line != "":
 		k.say(line, k.tune(&"kadr/line_sec"))
 	var gaps: Array[Vector2] = []
-	if k.section >= roundi(k.tune(&"kadr/ring_gaps_from")):
-		var count := maxi(roundi(k.tune(&"kadr/ring_gaps")), 0)
-		var base := k.rng.randf() * TAU
-		for i in count:
-			gaps.append(Vector2(base + TAU * float(i) / float(maxi(count, 1)), deg_to_rad(k.tune(&"kadr/ring_gap_deg")) * 0.5))
+	if gapped or k.section >= roundi(k.tune(&"kadr/ring_gaps_from")):
+		gaps = ring_gaps()
 	var send := func() -> void:
 		if not k.is_inside_tree():
 			return
@@ -493,3 +507,33 @@ func _circular(delay: float) -> void:
 		send.call()
 	else:
 		_after(delay, send)
+
+
+## A ring's gaps: kadr/ring_gaps arcs of kadr/ring_gap_deg, each at random in its own
+## share of FRONT_ARC round where he faces - on the hall's side, never into his wall.
+func ring_gaps() -> Array[Vector2]:
+	var gaps: Array[Vector2] = []
+	var count := maxi(roundi(k.tune(&"kadr/ring_gaps")), 0)
+	var half := deg_to_rad(k.tune(&"kadr/ring_gap_deg")) * 0.5
+	var front := atan2(k.facing.z, k.facing.x)
+	var arc := deg_to_rad(FRONT_ARC)
+	for i in count:
+		var share := (float(i) + k.rng.randf()) / float(count)
+		gaps.append(Vector2(front + (share - 0.5) * arc, half))
+	return gaps
+
+
+## «Циркуляр» in a series (task 75.4): kadr/burst_count rings (from «Взыскания»
+## kadr/burst_count_late) kadr/burst_gap apart (no shorter than the dash's turn: each
+## one dashed through), each with its own gaps; as many as the wave's `left` holds, two at least.
+func _burst(left: float) -> float:
+	var count := maxi(roundi(k.tune(&"kadr/burst_count_late" if k.section >= 2 else &"kadr/burst_count")), 1)
+	var gap := maxf(k.tune(&"kadr/burst_gap"), 0.01)
+	var warn := k.quick(&"kadr/ring_warn")
+	var hold := k.quick(&"kadr/ring_hold")
+	if left < 1000.0:
+		var fits := 1 + floori(maxf(left - warn - hold, 0.0) / gap)
+		count = clampi(fits, mini(2, count), count)
+	for i in count:
+		_circular(gap * float(i), true)
+	return warn + gap * float(count - 1) + hold

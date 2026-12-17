@@ -40,10 +40,12 @@ const RECEPTION := &"reception"
 const MEETING_HALL := &"meeting_hall"
 const IDS: Array[StringName] = [DEPT_HALL, ARCHIVE, RECEPTION, MEETING_HALL]
 ## Task 72 (design.md §8яэ.4): the Kadrovik's hall «t3_boss_hall», 24 x 18 - tier
-## 3's boss's room only (never in IDS: no other room draws it); his desk's seat.
+## 3's boss's room only (never in IDS: no other room draws it); his desk's seat - task
+## 75.4 (the author: «мы обсуждали что он будет стоять у стены»): by the far wall, his
+## body (1.4) 0.7 m off it - no way round behind him for the hero (0.8 m).
 const BOSS_HALL := &"boss_hall"
 const BOSS_HALL_ID := &"t3_boss_hall"
-const BOSS_DESK := Vector2(0.0, -1.5)
+const BOSS_DESK := Vector2(0.0, -6.9)
 ## The west edge of each one's shaft at the far wall (a full way off the east wall).
 const SHAFT_X: Dictionary[StringName, float] = {DEPT_HALL: 6.5, ARCHIVE: 6.5, RECEPTION: 6.5, MEETING_HALL: 6.5, BOSS_HALL: 6.5}
 ## The narrow way the critic asks for against the threes (m), and R-55's full way.
@@ -321,10 +323,10 @@ static func _meeting_hall() -> RoomLayout:
 	return layout
 
 
-## Task 72: the Kadrovik's hall - his desk in the middle (BOSS_DESK: the boss's
-## own body, no thing of the room), the floor round it open (his stamps, his line,
-## his archive); a column flush with each side wall north and south, filing
-## cabinets flush with the far wall behind him, the waiting benches by the near one.
+## Task 72: the Kadrovik's hall - his desk (BOSS_DESK: the boss's own body, no thing
+## of the room; task 75.4 by the far wall, between its filing cabinets), the floor
+## before it open (his stamps, his line, his archive); a column flush with each side
+## wall north and south, the waiting benches by the near wall.
 static func _boss_hall() -> RoomLayout:
 	var layout := PlaceRooms._base(Vector2(24.0, 18.0), Vector2(0.0, 7.6), [
 		Vector2(-8.0, -6.0), Vector2(8.0, -6.0), Vector2(-9.0, 3.0),
@@ -357,7 +359,7 @@ static func _boss_hall() -> RoomLayout:
 		[Vector2(-12.0, 6.5), EntryPoint.KIND_DOOR],
 		[Vector2(10.0, -9.0), EntryPoint.KIND_VENT],
 	])
-	_lamps(layout, [Vector2(0.0, -1.5), Vector2(-7.0, -4.0), Vector2(7.0, -4.0), Vector2(-6.0, 4.0), Vector2(6.0, 4.0)])
+	_lamps(layout, [Vector2(0.0, -5.5), Vector2(0.0, 1.5), Vector2(-7.0, -4.0), Vector2(7.0, -4.0), Vector2(-6.0, 4.0), Vector2(6.0, 4.0)])
 	return layout
 
 

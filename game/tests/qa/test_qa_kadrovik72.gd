@@ -8,7 +8,8 @@
 ##     5 s; task 73.5): the glass out, the punch takes health;
 ##   - «ОТКАЗАНО» only hurts: its print burns kadr/refusal_damage 5 a kadr/refusal_tick 0.5 s, heals nothing, sets no
 ##     knob of the hero's;
-##   - «Опечатать» (the first chain of «Характеристика», С3): F silent kadr/seal_sec 5 s, then F again;
+##   - «Опечатать» (С3 of «Характеристика»; task 75.4: the section's chains out of its bag, each once before any
+##     comes again - С3 within the bag's first draws): F silent kadr/seal_sec 5 s, then F again;
 ##   - the chains go on with no pause longer than 1 s but a window (the rule: kadr/link 0.15 s);
 ##   - his finale (KADR_END_1..4 in kadr/final_sec 5 s), his fall: tier 3 won (the cards' stage 3), its door up the
 ##     roof's stairs, the roof.
@@ -270,7 +271,8 @@ func test_f_is_silent_under_the_seal() -> bool:
 		await tap(&"drum_fire")
 		await game_seconds(0.3)
 	check(fired.size() > before_seal, "control: F fires in «Характеристика» before the seal (%s)" % _drum_state())
-	var until := clock.now + 20.0
+	# Task 75.4: С3 comes once in «Характеристика»'s first bag (7 chains, with the pads between them).
+	var until := clock.now + 60.0
 	while not KadrSeal.sealed() and clock.now < until:
 		await physics_frames(1)
 	check(KadrSeal.sealed(), "§8яэ.4 С3: «Опечатать» comes in «Характеристика»")
@@ -329,10 +331,10 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 		await _done()
 		return true
 	var stage_before: int = Upgrades.LEVELS.saved_stage()
-	# Each section a while with the hero on open floor, then broken in a window.
+	# Each section a while with the hero on open floor - task 75.4: till every chain of its bag came - then broken in a window.
 	for section in SECTIONS.size():
 		place_player(kadr.desk_front() + Vector3(5.0, 0.0, 3.0))
-		await game_seconds(8.0)
+		await _until_every_chain(kadr, section, 90.0)
 		check(await _break_section(kadr, section), "control: section %d broken" % section)
 		check_near(kadr.health.hp, kadr.health.max_hp * SECTIONS[section], "§8яэ.4 section %d ends at its threshold %.0f %%" % [section, SECTIONS[section] * 100.0], 0.5)
 	place_player(kadr.desk_front() + Vector3(5.0, 0.0, 3.0))
@@ -387,6 +389,23 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 			check(director.on_roof(), "§8яэ.1 up the stairs: the roof (%s)" % room_label())
 	await _done()
 	return true
+
+
+## Until every chain of `section` came in his steps (task 75.4: each once in the section's bag), `most` s at most.
+func _until_every_chain(kadr: Kadrovik, section: int, most: float) -> void:
+	var until := clock.now + most
+	var wanted: Array = Kadrovik.SECTION_CHAINS[section]
+	# Called as the section begins (its page window still open, or the fight's start): its steps from here on.
+	var from := kadr.steps.size()
+	while clock.now < until and is_instance_valid(kadr) and kadr.section == section:
+		var came: Array = []
+		for row: Dictionary in kadr.steps.slice(from):
+			if not came.has(row["chain"]):
+				came.append(row["chain"])
+		if wanted.all(func(id: StringName) -> bool: return came.has(id)):
+			return
+		await physics_frames(1)
+	check(false, "§8яэ.4 (75.4) every chain of section %d within %.0f s: %s" % [section, most, wanted])
 
 
 ## His steps' record: between two steps with no window between them, no pause longer than 1 s.

@@ -2,7 +2,8 @@
 ## стол и сам босс не двигается / тогда у него должны быть фазы когда его бить и
 ## когда он неуязвим / атак должно быть 5+»; «нужно делать связки атак а не
 ## одиночность, чтобы была неприрывная картина боя»): «Кадровик», tier 3's boss.
-## He sits at his desk in the middle of his hall and never moves.
+## He sits at his desk by his hall's far wall (task 75.4, the author: «мы обсуждали что
+## он будет стоять у стены») and never moves.
 ## - «ПРИЁМ ЗАКРЫТ»: the glass round him holds every blow and shot - the main state.
 ## - Windows (the glass out): the pad (`kadr/pad_sec` 5 s after a wave of attacks
 ##   `kadr/wave_sec` long - task 73.5, the author: «волну атак секунд на 10-12 и потом
@@ -15,7 +16,11 @@
 ##   between them (`kadr/link` the breath of one step to the next) - a pause is only
 ##   a window. Sections by health: «Анкета» (100-70 %) C1, C7, C2; «Характеристика»
 ##   (70-40) C3, C4, C8, C1; «Взыскания» (40-15) C5, C9, C6, C8; «Приказ» (15-0) all of
-##   them in turn, no calls. The wave's tempo grows a section (`kadr/tempo_step`: his
+##   them, no calls. Task 75.4 (the author: «нужно добавить ему рандома / сейчас атаки
+##   почти всегда зациклены по очереди»): no turn - a section's chains come out of its
+##   bag (each its weight times, the combos C10-C13 kadr/combo_weight, shuffled by the
+##   run's rng: seed_with), never one chain twice running; C10-C13 his attacks at once
+##   (a series of rings, a ring under stamps). The wave's tempo grows a section (`kadr/tempo_step`: his
 ##   telegraphs shorter, his lines and rings faster - pace()). At 0 his finale -
 ##   «Местонахождение», «Дело… приостановлено» (KADR_END_* in turn) - and his fall:
 ##   the room cleared.
@@ -125,6 +130,13 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/ring_gaps_from": 2.0,
 	&"kadr/ring_double": 1.0,
 	&"kadr/ring_hold": 0.7,
+	## Task 75.4: «Циркуляр» in a series - this many rings (from «Взыскания» _late) this far
+	## apart (no shorter than the dash's turn, 0.8 s; not by the tempo), each with its gaps.
+	&"kadr/burst_count": 3.0,
+	&"kadr/burst_count_late": 4.0,
+	&"kadr/burst_gap": 1.0,
+	## Task 75.4: the combos' (C10-C13) weight in a section's bag, the other chains' 1 (0 - none).
+	&"kadr/combo_weight": 1.0,
 	## His lines over his head: the file's and the sections' this long, the attacks' this long.
 	&"kadr/read_sec": 2.5,
 	&"kadr/line_sec": 1.8,
@@ -133,9 +145,10 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## The finale's lines at these shares of kadr/final_sec.
 const FINAL_AT: Array[float] = [0.0, 0.24, 0.52, 0.72]
-## The chains: their steps (KadrMoves.run).
+## The chains: their steps (KadrMoves.run; «a+b» - at once).
 ## Task 73.5: more stamps (volleys, runs) from «Анкета»; C7-C9 the new «Циркуляр»
-## (single, doubled) and «Резолюция» crossed.
+## (single, doubled) and «Резолюция» crossed. Task 75.4: C10-C13 the combos - a series
+## of rings; a ring and his stamps at once.
 const CHAINS: Dictionary[StringName, Array] = {
 	&"c1": [&"sheets", &"stamp", &"stamp_run"],
 	&"c2": [&"sign", &"sheets", &"stamp"],
@@ -146,14 +159,22 @@ const CHAINS: Dictionary[StringName, Array] = {
 	&"c7": [&"circular", &"stamp", &"stamp_run"],
 	&"c8": [&"circular_double", &"stamp"],
 	&"c9": [&"resolution_cross", &"stamp_run"],
+	&"c10": [&"circular_burst", &"stamp"],
+	&"c11": [&"circular+stamp_run", &"stamp", &"stamp_run"],
+	&"c12": [&"circular_double+stamp", &"stamp_run", &"stamp"],
+	&"c13": [&"circular_burst+stamp_run", &"stamp"],
 }
-## The sections' chains in turn (the wave goes on through them); «Приказ» all of them, no calls (KadrMoves).
+const COMBOS: Array[StringName] = [&"c10", &"c11", &"c12", &"c13"]
+## The sections' chains (their bag; the wave goes on through them); «Приказ» all of them, no calls (KadrMoves).
 const SECTION_CHAINS: Array = [
-	[&"c1", &"c7", &"c2"],
-	[&"c3", &"c4", &"c8", &"c1"],
-	[&"c5", &"c9", &"c6", &"c8"],
-	[&"c1", &"c7", &"c4", &"c9", &"c2", &"c5", &"c8", &"c3", &"c6"],
+	[&"c1", &"c7", &"c2", &"c10", &"c11"],
+	[&"c3", &"c4", &"c8", &"c1", &"c10", &"c11", &"c12"],
+	[&"c5", &"c9", &"c6", &"c8", &"c10", &"c11", &"c12", &"c13"],
+	[&"c1", &"c7", &"c4", &"c9", &"c2", &"c5", &"c8", &"c3", &"c6", &"c10", &"c11", &"c12", &"c13"],
 ]
+## The wave's most (the rule: «волна 10-12 с»): kadr/wave_sec and this - a series of rings
+## near its end sends fewer (KadrMoves._burst).
+const WAVE_SLACK := 2.0
 const BAR := &"KADR_BAR"
 
 ## His section (0 «Анкета» .. 3 «Приказ»).
@@ -166,6 +187,8 @@ var window_left: float = 0.0
 ## The chain now and its steps to come.
 var chain: StringName = &""
 var queue: Array[StringName] = []
+## The section's chains still to come (draw_chain).
+var bag: Array[StringName] = []
 ## The record (tests, the run's log): the steps {step, chain, t, until}, the
 ## windows {kind, t, sec}, blows refused by the glass, his age.
 var steps: Array[Dictionary] = []
@@ -180,6 +203,7 @@ var _hold: float = 0.0
 var _intro_left: float = -1.0
 ## The wave's seconds of attacks so far (the windows not counted).
 var wave_time: float = 0.0
+## The chains begun in this section.
 var _chain_turn: int = 0
 var _turn_due: bool = false
 var _final_left: float = -1.0
@@ -228,6 +252,13 @@ func _exit_tree() -> void:
 
 func _tuning() -> Dictionary[StringName, float]:
 	return TUNING
+
+
+## His draws (the bag, the gaps, the lines) by the run's seed (RunDirector, the boss's
+## stream - bosses.gd _seed_boss): the same seed, the same fight.
+func seed_with(value: int) -> void:
+	rng.seed = value
+	bag.clear()
 
 
 static func tuned(key: StringName) -> float:
@@ -285,7 +316,7 @@ func is_fallen() -> bool:
 	return _down
 
 
-## His seat: the hall's desk (OfficeRooms.BOSS_DESK) when he is in the boss's hall;
+## His seat: the hall's desk by its far wall (OfficeRooms.BOSS_DESK) when he is in the boss's hall;
 ## where he was put otherwise (a test, F1). He faces the hall's near wall.
 func _take_seat() -> void:
 	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena if is_inside_tree() else null
@@ -361,13 +392,13 @@ func _begin_section() -> void:
 	say(LINES.of(StringName("KADR_PHASE_%d_LINE" % (section + 1))), tune(&"kadr/read_sec"))
 	wave_time = 0.0
 	_chain_turn = 0
+	bag.clear()
 	_start_chain()
 	_tell_bar()
 
 
 func _start_chain() -> void:
-	var order: Array = SECTION_CHAINS[section]
-	chain = order[_chain_turn % order.size()]
+	chain = draw_chain()
 	_chain_turn += 1
 	queue.assign(CHAINS[chain])
 	# The scriptwriter: one line of the file a section, at its second chain.
@@ -376,6 +407,57 @@ func _start_chain() -> void:
 		if read != "":
 			say(read, tune(&"kadr/read_sec"))
 	_hold = 0.0
+
+
+## The section's next chain out of its bag; the bag empty - a new one: each chain of the
+## section its weight times (_weight), shuffled by his rng. Never the chain just gone,
+## while the section has another (the one most left first when it is over half the bag).
+func draw_chain() -> StringName:
+	if bag.is_empty():
+		var counts: Dictionary[StringName, int] = {}
+		for id: StringName in SECTION_CHAINS[section]:
+			if _weight(id) > 0:
+				counts[id] = _weight(id)
+		if counts.is_empty():
+			counts[SECTION_CHAINS[section][0]] = 1
+		var last := chain
+		var total := 0
+		for id in counts:
+			total += counts[id]
+		while total > 0:
+			var pick := _pick(counts, last, total)
+			bag.append(pick)
+			counts[pick] -= 1
+			total -= 1
+			last = pick
+	return bag.pop_front()
+
+
+func _pick(counts: Dictionary[StringName, int], last: StringName, total: int) -> StringName:
+	var most: StringName = &""
+	for id in counts:
+		if most == &"" or counts[id] > counts[most]:
+			most = id
+	if counts[most] * 2 > total and most != last:
+		return most
+	var weight := 0
+	for id in counts:
+		weight += counts[id] if id != last else 0
+	if weight <= 0:
+		return last
+	var roll := rng.randi_range(1, weight)
+	for id in counts:
+		if id == last:
+			continue
+		roll -= counts[id]
+		if roll <= 0:
+			return id
+	return most
+
+
+## A chain's copies in its section's bag: 1, the combos kadr/combo_weight.
+func _weight(id: StringName) -> int:
+	return maxi(roundi(tune(&"kadr/combo_weight")), 0) if id in COMBOS else 1
 
 
 ## The next step of the chain (the chain over - the next one); the wave over - the pad's window.
@@ -390,7 +472,7 @@ func _next_step() -> void:
 		_start_chain()
 	var step: StringName = queue.pop_front()
 	step_started.emit(step, chain)
-	var hold: float = moves.call(&"run", step)
+	var hold: float = moves.call(&"run", step, tune(&"kadr/wave_sec") + WAVE_SLACK - wave_time)
 	steps.append({"step": step, "chain": chain, "t": snappedf(age, 0.001), "until": snappedf(age + maxf(hold, 0.0), 0.001)})
 	_hold = maxf(hold, 0.0) + quick(&"kadr/link")
 

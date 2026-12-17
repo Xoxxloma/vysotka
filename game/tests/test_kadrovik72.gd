@@ -129,7 +129,8 @@ func test_the_glass_holds() -> bool:
 
 
 ## Windows by their conditions: pulled to the desk - «Подпишите здесь»; the wave
-## over - the pad; the glass out only in a window; in «Анкета» C1, C7, C2.
+## over - the pad; the glass out only in a window; in «Анкета» only its chains (task
+## 75.4: drawn from its bag, no turn).
 func test_windows_open_by_their_conditions() -> bool:
 	_quick()
 	var kadr := _begin()
@@ -141,7 +142,7 @@ func test_windows_open_by_their_conditions() -> bool:
 	for step: Dictionary in kadr.steps:
 		if chains.is_empty() or chains[-1] != step["chain"]:
 			chains.append(step["chain"])
-	check(chains.size() >= 2 and chains.slice(0, 2) == [&"c1", &"c7"], "«Анкета»: C1, C7 first: %s" % [chains])
+	check(chains.size() >= 2, "«Анкета»: chains came: %s" % [chains])
 	check(chains.all(func(c: StringName) -> bool: return c in Kadrovik.SECTION_CHAINS[0]), "«Анкета»'s chains only: %s" % [chains])
 	var signs: Array = kadr.windows.filter(func(w: Dictionary) -> bool: return w["kind"] == Kadrovik.SIGN)
 	check(not kadr.glass_up, "the glass out in the pad")
