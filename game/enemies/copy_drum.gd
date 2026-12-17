@@ -39,8 +39,7 @@ static func of(controller: DrumController) -> CopyDrum:
 	out.drum.setup_chambers(layout)
 	out.drum.hammer = hero.hammer
 	out.drum.augments = hero.augments
-	# Task 70.3: a copy has no wheel - the wheel's empty stands are not its (its revolver skips them as before).
-	out.skip_empty = controller.skip_empty() or (controller.wheel_holds() and DrumController.WHEEL.stops_all(controller.drum))
+	out.skip_empty = controller.skip_empty()
 	out._rng.seed = hash([hero.hammer, layout])
 	return out
 

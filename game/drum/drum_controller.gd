@@ -296,13 +296,12 @@ func loop_shot() -> Dictionary:
 		out["module"] = jam["module"]
 		return out
 	# Task 66.10а: the wheel holds the hammer - F fires the current chamber, no draw,
-	# and the hammer stays on it. Task 70.3: an empty stand (a passive or an empty
-	# chamber under it, WHEEL.stops_all) - its dry click, a misfire with no psychosis.
+	# and the hammer stays on it (always a firing chamber: the wheel stops on no other).
 	var held := _wheel_settled()
 	var at := drum.hammer
 	if not held:
 		_draw_hammer()
-	var result := drum.fire_chamber(false, _rng, 0.0, not held)
+	var result := drum.fire_chamber(false, _rng, 0.0, true)
 	if held:
 		drum.hammer = at
 		if result["outcome"] == Drum.OUT_MODULE:
@@ -793,9 +792,6 @@ func is_legacy() -> bool:
 ## The empty chambers are skipped (`drum/empty_mode` 1, the concept; always
 ## in the rewards' drum, §8б.1).
 func skip_empty() -> bool:
-	# Task 70.3: the wheel stops on the empty ones too - the shot's chamber is the hammer's.
-	if wheel_holds() and WHEEL.stops_all(drum):
-		return false
 	return _rewards or _tune(&"drum/empty_mode") > 0.5
 
 

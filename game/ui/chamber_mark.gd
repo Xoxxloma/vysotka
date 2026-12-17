@@ -138,8 +138,7 @@ static func next_of(controller: DrumController) -> Dictionary:
 		return {}
 	if controller.is_drawn():
 		return {"color": GREY, "crossed": false, "letters": DRAWN_TEXT, "overclocked": false, "edge": false, "icon": &"", "module": ModuleDb.NONE, "drawn": true}
-	# Task 70.3: under the wheel's empty stands the hammer's own chamber (skip_empty() false).
-	return of_chamber(controller, controller.drum.shot_chamber(controller.skip_empty() or not controller.wheel_holds()))
+	return of_chamber(controller, controller.drum.shot_chamber(true))
 
 
 ## What a shot of `chamber` is (next_of's dictionary).

@@ -6,10 +6,8 @@
 ##   and its overclock's too; measured on the chamber's own shot under the wheel;
 ## - the wheel: F's third shot of one stand clicks the drum on at once (an ordinary click:
 ##   the same signal the sound, the widget and the arm hear), `drum/wheel_shots_per_stand` 0
-##   no limit; fewer than `drum/wheel_min_active` 3 firing chambers - the wheel stops on every
-##   chamber, the empty and the passive ones are empty stands: F there a dry click (a misfire,
-##   no psychosis, the charge spent, the hammer stays, not a shot of the stand); the HUD's
-##   «дальше» and the mark say so; three firing - only on them, as before.
+##   no limit; the wheel stops only on the firing chambers at any count of them (task 75.5:
+##   70.3's empty stands under three firing chambers dropped by the author).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -124,7 +122,7 @@ func _visits(count: int) -> Array[int]:
 
 
 func test_the_knobs() -> bool:
-	for pair: Array in [[&"drum/wheel_shots_per_stand", 3.0], [&"drum/wheel_min_active", 3.0]]:
+	for pair: Array in [[&"drum/wheel_shots_per_stand", 3.0]]:
 		check(WHEEL.TUNING.has(pair[0]), "70.3 F1 knob `%s`" % pair[0])
 		check_near(WHEEL.TUNING.get(pair[0], -1.0), pair[1], "its default %s" % pair[1], 0.0001)
 	check_near(WorldTime.TUNING[&"slowtime/sec"], SLOW_SEC[0], "70.2 level 1: 1 s (was 2)")
@@ -153,7 +151,7 @@ func _slowtime_shot() -> float:
 ## 70.2: the time on each level halved, the strength kept; the card's line says it.
 func test_slowtime_halved_on_every_level() -> bool:
 	_stage([&"slowtime", &"chain"])
-	check(_controller.wheel_holds() and not WHEEL.stops_all(_controller.drum), "control: the wheel holds, three firing")
+	check(_controller.wheel_holds(), "control: the wheel holds")
 	for level in [1, 2, 3]:
 		while _controller.drum.level_of(&"slowtime") < level:
 			check(_controller.drum.raise_level(&"slowtime", LEVELS.TOP), "control: up to %d" % (_controller.drum.level_of(&"slowtime") + 1))
@@ -201,7 +199,6 @@ func test_with_a_boss_half_on_every_level() -> bool:
 ## to, its 3 shots, not Q's), a new wait; the next stand starts its count anew.
 func test_the_third_shot_clicks() -> bool:
 	_stage([&"chain", &"rail"])
-	check(not WHEEL.stops_all(_controller.drum), "control: three firing chambers")
 	_controller.advance(STEP)
 	for n in 2:
 		_charge_by_fists()
@@ -236,73 +233,18 @@ func test_no_limit_with_the_knob_0() -> bool:
 	return true
 
 
-## 70.3: one firing chamber - the wheel stops on every chamber in turn; the lone module the
-## current only its share of the circle.
-func test_one_firing_stops_on_every_chamber() -> bool:
-	_stage([&"kinetic"])
-	var count := _controller.drum.chamber_count()
-	check(count >= 3, "control: a drum of %d chambers" % count)
-	check(WHEEL.stops_all(_controller.drum), "70.3 one firing: empty stands")
-	var want: Array[int] = []
-	for i in count + 1:
-		want.append(i % count)
-	check_eq(_visits(count), want, "70.3 every chamber in turn, the passive and the empty ones too")
-	return true
-
-
-func test_two_firing_stop_on_every_chamber() -> bool:
+## 75.5 (the author 17.12: «Хватит предела 3 выстрелов»; 70.3's empty stands under three
+## firing chambers dropped): with one or two firing chambers the wheel stops only on them,
+## over the passive and the empty, as with three and more.
+func test_two_firing_only_on_them() -> bool:
 	_stage([DrumPresets.EMPTY, &"kinetic", &"chain"])
-	check(WHEEL.stops_all(_controller.drum), "70.3 two firing: empty stands")
-	check_eq(_visits(4), [0, 1, 2, 3, 4] as Array[int], "70.3 the empty (1) and the passive (2) stands between the firing ones")
+	check(not WHEEL.TUNING.has(&"drum/wheel_min_active"), "75.5 the knob gone")
+	check_eq(_visits(4), [0, 3, 0, 3, 0] as Array[int], "75.5 two firing: only on them, over the empty (1) and the passive (2)")
 	return true
 
 
-## 70.3 with three firing - as before: only on them, over the passive and the empty.
+## 70.3 with three firing - only on them, over the passive and the empty.
 func test_three_firing_only_on_them() -> bool:
 	_stage([&"kinetic", DrumPresets.EMPTY, &"chain", &"rail"])
-	check(not WHEEL.stops_all(_controller.drum), "70.3 three firing: no empty stand")
 	check_eq(_visits(4), [0, 3, 4, 0, 3] as Array[int], "§8яу.51 only the firing ones")
-	return true
-
-
-## 70.3: F on an empty stand - a dry click: a misfire, no psychosis, the charge spent, the
-## hammer stays, no cast, not a shot of the stand; the HUD's «дальше» and the mark say so.
-func test_f_on_an_empty_stand_does_not_fire() -> bool:
-	_stage([DrumPresets.EMPTY, &"kinetic", &"chain"])
-	check(_until_click(), "control: a click")
-	check_eq(_controller.drum.hammer, 1, "control: on the empty chamber 1")
-	check(_controller.drum.is_empty_chamber(1), "control: it is empty")
-	check_eq(_controller.shot_under_hammer(), ModuleDb.NONE, "70.3 what F fires now: nothing")
-	var mark := ChamberMark.next_of(_controller)
-	check(bool(mark.get("crossed", false)) and mark.get("module", &"x") == ModuleDb.NONE, "70.3 the mark: crossed, empty: %s" % [mark])
-	var widget := DrumWidget.new()
-	widget.dial_look = true
-	widget.size = Vector2(164.0, 200.0)
-	add_node(widget)
-	widget.bind(_controller)
-	await frames(2)
-	check_eq(widget.next_text(), Strings.of(DrumWidget.NEXT_MISFIRE_TEXT), "70.3 the widget: «дальше: осечка»")
-	check_eq(widget.highlighted_chamber(), 1, "70.3 the empty chamber under the hammer lit")
-	var psychosis := _controller.psychosis_total()
-	_charge()
-	check(_controller.is_ready(), "control: F charged")
-	var out := _controller.loop_shot()
-	check_eq(out["outcome"], DrumController.LOOP_MISFIRE, "70.3 F on the empty stand: a misfire")
-	check(_cast.is_empty(), "no module cast")
-	check_eq([_fired.back().get("chamber", -1), _fired.back().get("misfire_reason", "")], [1, Drum.REASON_EMPTY], "its chamber, «пусто»")
-	check_eq(_controller.drum.hammer, 1, "the hammer stays")
-	check(not _controller.is_ready(), "the charge spent")
-	check_near(_controller.psychosis_total(), psychosis, "no psychosis", 0.0001)
-	check_eq(_controller.wheel.shots, 0, "not a shot of the stand")
-	check(_until_click(), "control: the next click")
-	check_eq(_controller.drum.hammer, 2, "on the passive one")
-	_charge()
-	_controller.loop_shot()
-	check_eq([_fired.back().get("outcome"), _fired.back().get("misfire_reason", "")], [Drum.OUT_MISFIRE, Drum.REASON_PASSIVE], "70.3 a passive stand: its misfire too")
-	check(_cast.is_empty(), "still no cast")
-	check(_until_click(), "control: the next click")
-	check_eq(_controller.drum.hammer, 3, "on «Разрядник»")
-	_charge()
-	check_eq(_controller.loop_shot()["module"], &"chain", "control: a firing stand fires")
-	check_eq(_cast, [&"chain"] as Array[StringName], "its cast")
 	return true
