@@ -12,9 +12,8 @@
 ##   - §8яэ.3: each of the five decrees (decree/force 7-11) in a real fighting room of tier 3;
 ##   - §8яэ.1: «Пневмопочта» - tier 2's tables with its workers.
 ## The hero untouchable (player/max_hp); the subject is where the run goes and what the room does, not the fights.
-## Pinned defects: Q-41 - the chief's call comes ~1.1 s late after the blow that took him to 60 % (his timers run in
-## his _tick, which a stun skips); Q-42 - «Сверхурочные»: the waves again stand up on the floor's marks, not by the
-## room's ways (restart_waves).
+## Q-41 (the chief's calls held by his stun) and Q-42 («Сверхурочные»'s waves again on the floor's marks) closed by
+## game-developer: their checks hold the rule.
 extends "res://tests/qa/qa_base.gd"
 
 ## §8яэ.3: decree/force 7-11.
@@ -383,9 +382,9 @@ func test_the_chief_alone_in_the_meeting_hall_calls_his_three_at_60() -> bool:
 	await physics_frames(2)
 	check_eq(chief.line_text(), ui_text(&"CHIEF_PHASE60_1"), "§8ях.11а at 60 %% his line")
 	var called_at := await _until_call(chief, 1, 6.0)
-	# ДЕФЕКТ Q-41: chief/call_after counts in his _tick, which a blow's stun skips - the call comes ~1.1 s late.
-	check(called_at - hit_at > CALL_AFTER + 0.5 and called_at - hit_at < CALL_AFTER + 2.0,
-		"ДЕФЕКТ Q-41 (§8ях.11а: the call 1.5 s after his line) - the call %.2f s after it" % (called_at - hit_at))
+	# Q-41: the blow that took him to 60 % stuns him - his call keeps its time all the same.
+	check(called_at - hit_at >= CALL_AFTER - 0.1 and called_at - hit_at <= CALL_AFTER + 0.3,
+		"§8ях.11а the call %.1f s after his line, stunned or not: %.2f s" % [CALL_AFTER, called_at - hit_at])
 	var came_at := INF
 	var until := called_at + 2.0
 	while clock.now < until and came_at == INF:
@@ -397,8 +396,8 @@ func test_the_chief_alone_in_the_meeting_hall_calls_his_three_at_60() -> bool:
 	# The three down: the next call chief/call_sec after the first.
 	_kill_clerks()
 	var again := await _until_call(chief, 2, CALL_SEC + 2.0)
-	# Q-41 too: his chief/call_sec counts in his _tick, which his own stuns skip (13.0 s measured).
-	check(again - called_at >= CALL_SEC - 0.3 and again - called_at <= CALL_SEC + 2.0, "§8ях.11а none of his alive: the next three %.0f s after the last call (%.2f s; Q-41)" % [CALL_SEC, again - called_at])
+	# Q-41 too: his chief/call_sec keeps its time through his stuns.
+	check(again - called_at >= CALL_SEC - 0.3 and again - called_at <= CALL_SEC + 0.5, "§8ях.11а none of his alive: the next three %.0f s after the last call (%.2f s)" % [CALL_SEC, again - called_at])
 	# His clerks alive: no call (sampled; a call only after a sample with none alive).
 	var last_calls := chief.calls
 	var last_clerks := _clerks()
@@ -682,8 +681,8 @@ func test_overtime_runs_the_waves_again_for_the_reward_again() -> bool:
 	for index in range(again_from, spawned_rows.size()):
 		walls_again += 1 if float(spawned_rows[index]["inset"]) <= WAY_INSET else 0
 	check_eq(walls_first, again_from - from, "§8д A4 the room's waves come in by its ways at the walls (first time)")
-	# ДЕФЕКТ Q-42: restart_waves leaves the waves' from_world unset - again they stand up on the floor's marks.
-	check(at_once > 0 and walls_again == 0, "ДЕФЕКТ Q-42 (§8яэ.3, §8д A4: the room's waves again, by its ways) - again %d of %d at the walls" % [walls_again, at_once])
+	# Q-42: the waves again come as the room's own waves - by its ways.
+	check(at_once > 0 and walls_again == at_once, "§8яэ.3, §8д A4 the room's waves again by its ways at the walls: %d of %d" % [walls_again, at_once])
 	await _clear(60.0)
 	var second := _roles_from(again_from)
 	first.sort()

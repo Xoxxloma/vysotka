@@ -129,6 +129,11 @@ func _physics_process(delta: float) -> void:
 	_gap_left = maxf(_gap_left - step, 0.0)
 	if _intro_left > 0.0:
 		_intro_left = maxf(_intro_left - step, 0.0)
+	# Q-41: his calls count here past his intro - a stun (the blow that took
+	# him to 60 % stuns him) never holds them; his phase line has its full
+	# chief/call_after before the three.
+	if _intro_left == 0.0 and _spawn_left <= 0.0 and health != null and not health.is_dead() and has_live_target():
+		_tick_calls(step)
 	super._physics_process(delta)
 
 
@@ -143,12 +148,12 @@ func _tick(delta: float) -> void:
 		stop()
 		face(direction_to_target())
 		return
-	_tick_calls(delta)
 	super._tick(delta)
 
 
 ## The calls of «Отдел» from chief/call_from: the first chief/call_after after
-## his line, then every chief/call_sec while none of his clerks lives.
+## his line, then every chief/call_sec while none of his clerks lives. Counted
+## in _physics_process, stunned too (Q-41).
 func _tick_calls(delta: float) -> void:
 	if not _call_from_on:
 		return

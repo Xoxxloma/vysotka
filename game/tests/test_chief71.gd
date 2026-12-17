@@ -171,13 +171,47 @@ func test_from_60_his_line_then_a_three_none_while_one_lives() -> bool:
 	await seconds(1.6)
 	check_eq(chief.calls, 1, "chief/call_after 1.5 s later: a call")
 	check_eq(_clerks(), 3, "a three of «Отдел»")
+	# His rams may take them down (then a new three after chief/call_sec is his
+	# rule): held alive here, the clock runs out while they live.
+	for node in tree.get_nodes_in_group(Enemy.GROUP):
+		var clerk := node as Department
+		if clerk != null:
+			clerk.health.max_hp = 1.0e6
+			clerk.health.hp = 1.0e6
 	await seconds(13.0)
 	check_eq(chief.calls, 1, "no new three while his clerks live")
 	for node in tree.get_nodes_in_group(Enemy.GROUP):
 		var clerk := node as Department
 		if clerk != null:
-			clerk.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
+			clerk.health.apply_hit(HitInfo.make(2.0e6, HitInfo.KIND_MELEE))
 	check(await _until(func() -> bool: return chief.calls == 2, 2.0), "they are dead: the next three")
+	return true
+
+
+## Q-41: the blow that takes him to 60 % stuns him - his line, then his three
+## chief/call_after 1.5 s later all the same (the line read before they come);
+## his chief/call_sec 12 s runs through his stuns too.
+func test_his_call_keeps_its_time_while_he_is_stunned() -> bool:
+	_knob(&"chief/intro_sec", 0.0)
+	_begin()
+	var chief := _chief()
+	await physics_frames(3)
+	_hurt_to(chief, 0.59)
+	chief.stun(3.0)
+	await physics_frames(2)
+	check(chief.lines.has(&"CHIEF_PHASE60_1"), "his line at 60 %")
+	await seconds(1.3)
+	check_eq(chief.calls, 0, "not before chief/call_after")
+	await seconds(0.4)
+	check_eq(chief.calls, 1, "stunned, the call 1.5 s after his line")
+	for node in tree.get_nodes_in_group(Enemy.GROUP):
+		var clerk := node as Department
+		if clerk != null:
+			clerk.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
+	chief.stun(20.0)
+	await seconds(10.0)
+	check_eq(chief.calls, 1, "none before chief/call_sec")
+	check(await _until(func() -> bool: return chief.calls == 2, 2.5), "stunned, the next three chief/call_sec 12 s after the last call")
 	return true
 
 

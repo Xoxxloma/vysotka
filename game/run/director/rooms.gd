@@ -427,10 +427,7 @@ func _start_tier_room() -> void:
 		if TierPlan.FIGHTING.has(type) or stand_in or roof:
 			wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
 		# The boss at her arena's spawn point; the rest by the room's ways in (tier 2's stand-in's horde too).
-		wave.from_world = type != TierPlan.BOSS or (stand_in and not brigade) or roof
-		# Rules §8а.6: in the vents the creeps come out of ambush, nearer the hero; R-105 the tier's of the 1-2 nearest.
-		wave.ambush = d.run.path == TierPlan.VENT or TIER_WAVE.is_ambush(type)
-		wave.ambush_ways = TIER_WAVE.ambush_ways() if TIER_WAVE.is_ambush(type) else 0
+		_enter_by(wave, type, type != TierPlan.BOSS or (stand_in and not brigade) or roof)
 	var is_fight := not d._room_waves.is_empty()
 	var soft := TierPlan.SOFT_START.enter(d.run, _fighting_ordinal(), d._player_health().hp if d._player_health() != null else -1.0)
 	d._room_info = {
@@ -514,11 +511,22 @@ func restart_waves() -> void:
 	var waves := _make_waves(d._room_waves, TierPlan.wave_rules(type, d._room_waves.size()), false)
 	for wave in waves:
 		wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
-		wave.ambush = d.run.path == TierPlan.VENT or TIER_WAVE.is_ambush(type)
+		# Q-42: as the room's own waves came - by its ways in (a fighting room's).
+		_enter_by(wave, type, type != TierPlan.BOSS)
 	for door in d._arena.get_doors():
 		door.close()
 	d._set_state(RunDirector.State.FIGHT)
 	d._waves.start(waves, d._arena, d._player, d.run.rng(RunDirector.STREAM_SPAWNS))
+
+
+## How a tier room's `wave` comes in (its first time and «Сверхурочные»'s again,
+## Q-42): by the room's ways in with `from_world` (§8д A4), else its marks;
+## rules §8а.6: in the vents out of ambush, nearer the hero; R-105 the tier's
+## ambush rooms of the 1-2 nearest ways.
+func _enter_by(wave: WaveDef, type: StringName, from_world: bool) -> void:
+	wave.from_world = from_world
+	wave.ambush = d.run.path == TierPlan.VENT or TIER_WAVE.is_ambush(type)
+	wave.ambush_ways = TIER_WAVE.ambush_ways() if TIER_WAVE.is_ambush(type) else 0
 
 
 ## Rules §8у (§8яэ.2): the Brigade is tier 2's boss (t2boss/brigade) - never
