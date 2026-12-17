@@ -69,9 +69,7 @@ const FROM_ROOM: Dictionary[StringName, int] = {
 	&"department": 1, TYPIST: 1, &"courier": 2, &"shredder": 2, &"nomenklatura": 3, &"copier": 3,
 }
 ## Task 73.2: what a freed or refused slot is drawn from, by weight.
-const MIX: Dictionary[StringName, float] = {TYPIST: 2.0, SHREDDER: 1.0, COURIER: 1.0, NOMENKLATURA: 1.0}
-## «Архив»'s mix (its rule: the typists and the couriers).
-const ARCHIVE_MIX: Array[StringName] = [TYPIST, COURIER]
+const MIX: Dictionary[StringName, float] = {TYPIST: 1.0, SHREDDER: 1.0, COURIER: 1.0, NOMENKLATURA: 1.0}
 ## The typists' room not before this fighting room (room 1 meets them first).
 const TYPIST_ROOM_FROM := 2
 ## The marks of a slot while it is composed (never left in a row).
@@ -110,7 +108,6 @@ static func compose(rows: Array, ordinal: int, second_half: bool, path: StringNa
 	var crowd := typist_room(ordinal, rng)
 	var share := knob(&"t3/typist_room_dept" if crowd else &"t3/dept_share")
 	var room := Composing.new(ordinal, second_half, layout, roundi(Tiers.knob("red_max", 3)), crowd, rng)
-	room.archive = path == TierPlan.FLATS
 	for wave: Array in rows:
 		_free_slots(wave, share)
 		for enemy: Dictionary in wave:
@@ -141,8 +138,6 @@ class Composing:
 	var layout: RoomLayout
 	var red_max: int
 	var crowd: bool
-	## «Архив»: its mix the typists and the couriers only.
-	var archive: bool = false
 	var rng: RandomNumberGenerator
 	var counts: Dictionary[StringName, int] = {}
 
@@ -189,15 +184,15 @@ static func fits(role: StringName, room: Composing) -> bool:
 	return not ((role == SHREDDER or role == NOMENKLATURA) and red >= room.red_max)
 
 
-## A role from MIX by weight among those that fit (an elite's: of ELITES; in
-## «Архив» the typist and the courier); the typists' room or none fits - a typist.
+## A role from MIX by weight among those that fit (an elite's: of ELITES; on
+## every path, «Архив» too - the lead's 73.2); the typists' room or none fits - a typist.
 static func _draw(room: Composing, elite: bool) -> StringName:
 	if room.crowd:
 		return TYPIST
 	var pool: Array[StringName] = []
 	var total := 0.0
 	for role: StringName in MIX:
-		if fits(role, room) and (not elite or ELITES.has(role)) and (not room.archive or ARCHIVE_MIX.has(role)):
+		if fits(role, room) and (not elite or ELITES.has(role)):
 			pool.append(role)
 			total += MIX[role]
 	if pool.is_empty():

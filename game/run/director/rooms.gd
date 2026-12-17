@@ -871,7 +871,8 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 ## §8т.2: the room's fused at their spots (RoomLayout.fused_spots), facing its
 ## middle - in the room's count from its first wave (WaveDirector.adopt).
 func _place_fused(layout: RoomLayout) -> void:
-	if layout.fused_spots.is_empty() or not d._enemy_scenes.has(Tiers.FUSED):
+	# §8ях.3 (task 73.2): tier 3 («Учреждение») has no enemies of tiers 1-2 - no fused.
+	if d.run.level == 3 or layout.fused_spots.is_empty() or not d._enemy_scenes.has(Tiers.FUSED):
 		return
 	var parent: Node = d._waves.spawn_parent if d._waves.spawn_parent != null else d._waves
 	for spot in layout.fused_spots:

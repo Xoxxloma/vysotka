@@ -49,6 +49,8 @@ static func _layout(id: StringName, size: Vector2) -> RoomLayout:
 
 func test_the_numbers() -> bool:
 	check_near(OfficeForce.TUNING[&"t3/dept_share"], 0.5, "73.2: «Отдел» about half")
+	for role: StringName in OfficeForce.MIX:
+		check_near(OfficeForce.MIX[role], 1.0, "73.2 (the lead): the mix even - %s" % role)
 	check_near(OfficeForce.TUNING[&"t3/typist_room"], 0.22, "73.2: a typists' room one in 4-5")
 	check_near(OfficeForce.TUNING[&"t3/dept_alive"], 2.0, "§8ях.3 two threes a wave")
 	return true
@@ -184,14 +186,25 @@ func test_the_bundles() -> bool:
 	return true
 
 
-## «Архив»: its freed slots the typists and the couriers only.
+## «Архив»: its freed slots from the whole mix (the lead's 73.2: the shredders
+## from the first rooms on any path); a three of every six clerks still a typist
+## and a courier.
 func test_the_archive_typists_and_couriers() -> bool:
 	_plain()
 	var rows := [_wave(["creep", "creep", "creep", "creep", "creep", "creep"])]
 	OfficeForce.compose(rows, 4, false, TierPlan.FLATS, _layout(&"t3_archive", Vector2(20.0, 16.0)))
 	check_eq(_count(rows, OfficeForce.DEPARTMENT), 3, "a three of six")
-	check_eq(_count(rows, OfficeForce.TYPIST) + _count(rows, OfficeForce.COURIER), 3, "the other three typists and couriers")
 	check(_count(rows, OfficeForce.COURIER) <= 2, "two couriers at most")
+	var seen := {}
+	for seed_value in 20:
+		rows = [_wave(["creep", "creep", "creep", "creep", "creep", "creep"])]
+		OfficeForce.compose(rows, 2, false, TierPlan.FLATS, _layout(&"t3_archive", Vector2(20.0, 16.0)), seed_value)
+		for role in OfficeForce.roles_of(rows):
+			seen[role] = true
+	check(seen.has(OfficeForce.SHREDDER), "«Архив» room 2: shredders too: %s" % [seen])
+	rows = [_wave(["creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep"])]
+	OfficeForce.compose(rows, 4, false, TierPlan.FLATS, _layout(&"t3_archive", Vector2(20.0, 16.0)), 3)
+	check_eq(_count(rows, OfficeForce.DEPARTMENT), 3, "12 slots: 6 clerks, a three of them the archive's typist and courier")
 	return true
 
 
