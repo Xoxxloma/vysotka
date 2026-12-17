@@ -21,6 +21,10 @@
 ##   (the pinball off the walls and the table - the room of «Начальник отдела», S8).
 ## Between things and walls: flush (under 0.5 m), a narrow way (1.8-2.2 m, the
 ## critic: against the threes) or a way (2.5 m and more) - no gap of a trap (R-55).
+## Task 73.3 (the author: «все шкафы и остальное сделать разрушаемыми ... и кажется
+## что нужно чуть меньше пропов»): a quarter fewer things in the hall, the archive
+## and the reception (the middle first), and the institution's furniture breaks in
+## a fight (soften; Breakable.soften) - the columns, the walls and the doors bear.
 class_name OfficeRooms
 extends RefCounted
 
@@ -47,6 +51,9 @@ const PINBALL_FLOOR: Dictionary[StringName, Rect2] = {
 	ARCHIVE: Rect2(-5.2, -3.9, 10.4, 8.0),
 	MEETING_HALL: Rect2(-4.3, -2.9, 15.0, 9.6),
 }
+## Task 73.3: the institution's own kits (office_*) - a cover where the furniture
+## breaks (furniture_breaks), whatever their kit says.
+const OFFICE_KIT := "kit:office_"
 
 
 ## A fresh layout of `id` (one of IDS); `mirrored` flips it left-right.
@@ -74,8 +81,29 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 	return layout
 
 
-## 1.1: the head's office 6 x 4 in the middle, a ring of 5 m round it; two triples
-## of desks a side (3 m between them), 2 m off the side walls; two columns by the
+## Task 73.3: true when the furniture of `layout` breaks in a fight - a place of
+## tier 3 but the Kadrovik's hall and the chief's room (their own fights).
+static func furniture_breaks(layout: RoomLayout) -> bool:
+	if not Offices.on(layout):
+		return false
+	return layout.id != BOSS_HALL_ID and layout.id != RoomTemplates.T3_CHIEF_ROOM
+
+
+## Task 73.3: every kit of the institution's in `layout` that bore is a cover
+## (broken by blows, throws, charges; Breakables softens it further); the
+## columns and the hazards as they were. Nothing where furniture_breaks is false.
+static func soften(layout: RoomLayout) -> void:
+	if not furniture_breaks(layout):
+		return
+	for index in layout.obstacles.size():
+		if String(layout.obstacle_kind(index)).begins_with(OFFICE_KIT) and layout.obstacle_break(index) == RoomLayout.BREAK_BEARING:
+			layout.obstacle_breaks[index] = RoomLayout.BREAK_COVER
+
+
+## 1.1: the head's office 6 x 4 in the middle, a ring of 5 m round it; a triple of
+## desks a side (73.3: one a side less - the west's south, the east's north gone,
+## the two left 0.6 m nearer the side doors' axis: cover within 5.5 m), 2 m off
+## the side walls; two columns by the
 ## near wall, a glass partition flush with each side wall (covers that break).
 static func _dept_hall() -> RoomLayout:
 	var layout := PlaceRooms._base(Vector2(26.0, 18.0), Vector2(0.0, 7.6), [
@@ -88,10 +116,8 @@ static func _dept_hall() -> RoomLayout:
 	])
 	PlaceRooms._kits(layout, [
 		[&"office_cabin", Vector2(0.0, -1.0), 0.0],
-		[&"office_desk_triple", Vector2(-9.5, -4.6), 0.0],
-		[&"office_desk_triple", Vector2(-9.5, 1.0), 0.0],
-		[&"office_desk_triple", Vector2(9.5, -4.6), 0.0],
-		[&"office_desk_triple", Vector2(9.5, 1.0), 0.0],
+		[&"office_desk_triple", Vector2(-9.5, -4.0), 0.0],
+		[&"office_desk_triple", Vector2(9.5, 0.4), 0.0],
 		[&"office_glass", Vector2(-11.5, 5.525), 0.0],
 		[&"office_glass", Vector2(11.5, 5.525), 0.0],
 	])
@@ -118,7 +144,8 @@ static func _dept_hall() -> RoomLayout:
 ## 1.9: the compact shelving's columns (1.2 wide, 2.5 m aisles), the inner pair
 ## whole (the reading room's east and west), the outer ones broken by a cross aisle
 ## (the ways in from the side walls); the reading room's north and south shelves
-## along it, 1.8 m off the inner columns.
+## along it, 1.8 m off the inner columns. 73.3: the short ones of the reading room
+## and of the inner columns gone (its south corners open), the east's outer south.
 static func _archive() -> RoomLayout:
 	var layout := PlaceRooms._base(Vector2(28.0, 18.0), Vector2(0.0, 7.6), [
 		Vector2(-7.65, -3.0), Vector2(7.65, 2.0), Vector2(-11.35, 3.0),
@@ -127,21 +154,19 @@ static func _archive() -> RoomLayout:
 	PlaceRooms._things(layout, [])
 	var kits: Array = [
 		[&"office_shelf", Vector2(-1.15, -5.4), 0.0],
-		[&"office_shelf_short", Vector2(2.25, -5.4), 0.0],
 		[&"office_shelf", Vector2(1.15, 4.7), 180.0],
-		[&"office_shelf_short", Vector2(-2.25, 4.7), 180.0],
 		# The electronic archive's servers flush with the far wall's west end.
 		[&"office_servers", Vector2(-12.8, -8.7), 0.0],
 	]
 	for side: float in [-1.0, 1.0]:
-		# The inner column whole: 4.5 + 4.5 + 2.3 m from the north end.
+		# The inner column: 4.5 + 4.5 m from the north end.
 		kits.append([&"office_shelf", Vector2(side * 5.8, -3.5), 90.0])
 		kits.append([&"office_shelf", Vector2(side * 5.8, 1.0), 90.0])
-		kits.append([&"office_shelf_short", Vector2(side * 5.8, 4.4), 90.0])
 		# The outer two broken by the cross aisle (z -1.25 .. 1.25).
 		for x: float in [9.5, 13.2]:
 			kits.append([&"office_shelf", Vector2(side * x, -3.5), 90.0])
-			kits.append([&"office_shelf", Vector2(side * x, 3.5), 90.0])
+			if side < 0.0 or x < 13.0:
+				kits.append([&"office_shelf", Vector2(side * x, 3.5), 90.0])
 	PlaceRooms._kits(layout, kits)
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", Vector2(-9.0, -8.98), 0.0],
@@ -162,8 +187,9 @@ static func _archive() -> RoomLayout:
 	return layout
 
 
-## 1.2: the wall of windows across the hall at z 0 (three windows a side, 2.2 m
-## between them in the middle, 4.9 m ways at the side walls: the wide come round); the staff's triples
+## 1.2: the wall of windows across the hall at z 0 (two windows a side, 2.2 m
+## between them in the middle, 4.9 m ways at the side walls: the wide come round;
+## 73.3: the middle one of three gone, and the outer bench a side); the staff's triples
 ## north of it (a narrow way to it), the visitors' benches south (a full way to
 ## it), a glass partition flush with each side wall by the near one.
 static func _reception() -> RoomLayout:
@@ -174,11 +200,10 @@ static func _reception() -> RoomLayout:
 	PlaceRooms._things(layout, [])
 	var kits: Array = []
 	for side: float in [-1.0, 1.0]:
-		for x: float in [2.1, 4.1, 6.1]:
+		for x: float in [2.1, 6.1]:
 			kits.append([&"office_window", Vector2(side * x, 0.0), 0.0])
 		kits.append([&"office_desk_triple", Vector2(side * 5.2, -3.6), 0.0])
-		for x: float in [4.4, 6.8]:
-			kits.append([&"office_bench", Vector2(side * x, 3.15), 0.0])
+		kits.append([&"office_bench", Vector2(side * 4.4, 3.15), 0.0])
 		kits.append([&"office_glass", Vector2(side * 10.5, 5.025), 0.0])
 	PlaceRooms._kits(layout, kits)
 	PlaceRooms._dress(layout, [

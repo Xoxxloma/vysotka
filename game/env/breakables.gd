@@ -20,7 +20,17 @@ const TUNING: Dictionary[StringName, float] = {
 	&"break/throw_stun": 0.5,
 	&"break/debris_sec": 6.0,
 	&"break/debris_max": 60.0,
+	## Task 73.3: the institution's furniture (Breakable.soften) - blows it takes,
+	## a big one's (OFFICE_BIG m2 and more: desks, shelves, tables), what a heavy
+	## blow counts for.
+	&"break/office_hits": 3.0,
+	&"break/office_hits_big": 5.0,
+	&"break/office_heavy": 2.0,
 }
+## Task 73.3: a thing of the furniture this big (m2, flat) or bigger is a big one.
+const OFFICE_BIG := 4.0
+## Task 73.3: an enemy's blow on the hero lands on the furniture this near him too.
+const OFFICE_SLAM_REACH := 1.0
 ## A piece of debris: its size (the least and the most), how fast it flies out
 ## and up, the gravity it falls by; it shrinks away over its last FADE_SEC.
 const PIECE_SIZE := Vector2(0.08, 0.22)
@@ -150,10 +160,27 @@ static func throw_ends_at(node: Node, collider: Object, cause: StringName) -> St
 	return thing.break_class
 
 
-## A module of the drum at `centre` (rules §2а): the small things within `radius` break.
+## A module of the drum at `centre` (rules §2а): the small things within `radius`
+## break, and the soft furniture (task 73.3) whole.
 static func module_blast(node: Node, centre: Vector3, radius: float) -> Array[Breakable]:
 	var small: Array[StringName] = [Breakable.SMALL]
-	return break_near(node, centre, radius, small, Breakable.CAUSE_MODULE)
+	var out := break_near(node, centre, radius, small, Breakable.CAUSE_MODULE)
+	for thing in of(node):
+		if thing.soft and not thing.is_broken() and thing.near(centre, radius):
+			thing.break_now(Breakable.CAUSE_MODULE)
+			out.append(thing)
+	return out
+
+
+## Task 73.3: blows a soft thing of `footprint` takes (a big one more).
+static func office_hits(footprint: Rect2) -> int:
+	var key := &"break/office_hits_big" if footprint.get_area() >= OFFICE_BIG else &"break/office_hits"
+	return maxi(roundi(tuned(key)), 1)
+
+
+## Task 73.3: what a heavy blow counts for on a soft thing.
+static func office_heavy() -> int:
+	return maxi(roundi(tuned(&"break/office_heavy")), 1)
 
 
 ## The unbroken thing whose obstacle's body is `body`; null for anything else.
@@ -195,6 +222,7 @@ func _ready() -> void:
 	_chip_material.albedo_color = COLOR_CHIP
 	_chip_material.roughness = 0.9
 	_rng.seed = 2146
+	Events.player_hit.connect(_on_player_hit)
 
 
 func _lay() -> void:
@@ -202,12 +230,17 @@ func _lay() -> void:
 	# RoomLook puts the look of the room under its geometry: Geometry/Look/Obstacle%d.
 	var look := arena.get_node_or_null(NodePath("Geometry/" + RoomLook.LOOK_NAME))
 	if layout != null:
+		# Task 73.3: tier 3's furniture takes any blow (its covers soft).
+		var soft := OfficeRooms.furniture_breaks(layout)
 		for index in layout.obstacles.size():
 			var kind := layout.obstacle_break(index)
 			if kind != Breakable.SMALL and kind != Breakable.COVER or layout.is_broken(index):
 				continue
 			var holder := look.get_node_or_null(NodePath("Obstacle%d" % index)) as Node3D if look != null else null
-			add_child(Breakable.new().setup(kind, index, layout.obstacles[index], holder, arena))
+			var thing := Breakable.new().setup(kind, index, layout.obstacles[index], holder, arena)
+			if soft and kind == Breakable.COVER:
+				thing.soften(office_hits(layout.obstacles[index]))
+			add_child(thing)
 	for item in arena.find_children("*", "", true, false):
 		if not item.is_in_group(&"breakable") or item is not Node3D:
 			continue
@@ -246,6 +279,43 @@ func settle_inside(broken: Breakable) -> void:
 	for thing in of(self):
 		if thing != broken and is_instance_valid(thing.look) and broken.look.is_ancestor_of(thing.look):
 			thing.settle()
+
+
+## Task 73.3: a blow that did not break a soft thing yet - a few chips off it at `at`.
+func throw_chips(at: Vector3, size: Vector2) -> void:
+	for i in _rng.randi_range(3, 5):
+		var side := _rng.randf_range(CHIP_SIZE.x, CHIP_SIZE.y)
+		var chip_box := BoxMesh.new()
+		chip_box.size = Vector3(side, side * 0.5, side * _rng.randf_range(0.8, 2.0))
+		var chip := MeshInstance3D.new()
+		chip.name = "Chip"
+		chip.mesh = chip_box
+		chip.material_override = _chip_material
+		chip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		chip.add_to_group(CHIPS_GROUP)
+		add_child(chip)
+		var angle := _rng.randf_range(0.0, TAU)
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		chip.global_position = at + Vector3(out.x * minf(size.x, 1.0) * 0.25, _rng.randf_range(0.4, 0.9), out.z * minf(size.y, 1.0) * 0.25)
+		_pieces.append({
+			"node": chip,
+			"velocity": out * _rng.randf_range(PIECE_SPEED.x, PIECE_SPEED.y) + Vector3.UP * _rng.randf_range(PIECE_UP.x, PIECE_UP.y),
+			"spin": Vector3(_rng.randf_range(-14.0, 14.0), _rng.randf_range(-14.0, 14.0), _rng.randf_range(-14.0, 14.0)),
+			"age": 0.0,
+			"rest": chip_box.size.y * 0.5,
+			"life": _rng.randf_range(CHIP_SEC.x, CHIP_SEC.y),
+		})
+
+
+## Task 73.3: an enemy's blow on the hero lands on the soft furniture by him too
+## (he is thrown against it): one blow each within OFFICE_SLAM_REACH.
+func _on_player_hit(_hit: HitInfo) -> void:
+	_find_player_now()
+	if not is_instance_valid(_player):
+		return
+	for thing in of(self):
+		if thing.soft and not thing.is_broken() and thing.near(_player.global_position, OFFICE_SLAM_REACH):
+			thing.strike(false, Breakable.CAUSE_KNOCK)
 
 
 ## `count` pieces of debris out of a thing at `at` (flat) of `size` (flat).

@@ -7,6 +7,10 @@
 ## sunk and tilted while there is none), debris thrown about, dust, a decal of
 ## splinters left on the floor; an obstacle no longer blocks a way or a shot
 ## (Arena.break_obstacle) till the room ends. Breakables makes them.
+## Task 73.3: a cover of the institution's furniture (tier 3, soften) is soft:
+## any blow of the hero's counts (a heavy one `break/office_heavy`), so does a
+## blow an enemy lands on him by it; it takes `break/office_hits` (a big one
+## `break/office_hits_big`), and a module breaks it whole (Breakables.module_blast).
 class_name Breakable
 extends Node3D
 
@@ -46,6 +50,9 @@ var footprint: Rect2 = Rect2()
 var look: Node3D
 var arena: Node
 
+## Task 73.3: the institution's furniture - any blow counts (soften).
+var soft: bool = false
+
 var _hits_left: int = 1
 var _broken: bool = false
 var _decal: Decal
@@ -61,6 +68,13 @@ func setup(p_class: StringName, p_index: int, p_footprint: Rect2, p_look: Node3D
 	_hits_left = cover_hits() if break_class == COVER else 1
 	_rng.seed = hash([break_class, index, footprint])
 	name = "Breakable%d" % index if index >= 0 else "BreakableItem"
+	return self
+
+
+## Task 73.3: soft from now on - `hits` blows of any kind (a heavy one counts more).
+func soften(hits: int) -> Breakable:
+	soft = true
+	_hits_left = maxi(hits, 1)
 	return self
 
 
@@ -107,11 +121,15 @@ func near(point: Vector3, radius: float) -> bool:
 func strike(heavy: bool, cause: StringName = CAUSE_HIT) -> bool:
 	if _broken:
 		return false
-	if break_class == COVER and not heavy:
+	if break_class == COVER and not heavy and not soft:
 		return false
-	_hits_left -= 1
+	_hits_left -= Breakables.office_heavy() if soft and heavy else 1
 	if _hits_left > 0:
 		_shudder()
+		if soft:
+			var manager := get_parent() as Breakables
+			if manager != null:
+				manager.throw_chips(nearest(global_position), footprint.size)
 		return false
 	break_now(cause)
 	return true

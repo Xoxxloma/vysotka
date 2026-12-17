@@ -63,6 +63,7 @@ static func make(id: StringName, mirrored: bool, _picks: AssemblyPicks, seed: in
 	redress(layout, form)
 	RoomTemplates.spread_doors(layout, spread)
 	fill_places(layout, seed)
+	OfficeRooms.soften(layout)  # Task 73.3: the institution's furniture breaks.
 	layout.mounts = RoomMounts.of(layout)
 	return layout
 
