@@ -859,7 +859,7 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 			wave.append({"role": Tiers.FIXER, "elite": false})
 	# §8ях.3 (task 71, S10): tier 3's roles - but «Пневмопочта», its tier 2's workers.
 	if d.run.level == 3 and d.run.path != TierPlan.VENT:
-		rows = OfficeForce.compose(rows, int(roles.get("ordinal", 1)), bool(roles.get("second_half", false)), d.run.path, d._arena.layout if d._arena != null else null)
+		rows = OfficeForce.compose(rows, int(roles.get("ordinal", 1)), bool(roles.get("second_half", false)), d.run.path, d._arena.layout if d._arena != null else null, -1, d._decree != null)
 	for role: StringName in Workforce.roles_of(rows):
 		if Tiers.NEW_ROLES.has(role):
 			d.run.met_roles[role] = true

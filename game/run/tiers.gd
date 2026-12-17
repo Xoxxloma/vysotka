@@ -151,13 +151,17 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t3/density": 1.0,
 	&"t3/late_density": 1.2,
 	&"t3/skirmishes": 1.0,
-	&"t3/fights": 2.0,
+	## Task 75.1 (the author: «кажется короче предыдущего уровня за счет ультра
+	## бесполезного мини-босса»): one fight more than tier 2 - the chief's room
+	## takes one of tier 3's fighting rooms (ChiefRoom.mark), the ordinary ones as many as tier 2's.
+	&"t3/fights": 3.0,
 	&"t3/hordes": 1.0,
 	&"t3/elites": 2.0,
 	&"t3/forks": 1.0,
 	&"t3/stair_heal": 50.0,
 	&"t3/vent_offer": 0.25,
-	&"t3/red_max": 3.0,
+	## Task 75.1: the shredders and the Nomenklatura men of a room together (OfficeForce; was 3).
+	&"t3/red_max": 6.0,
 	## §8яэ.3 (the lead, 17.12): decrees on any path through tier 3 - its own
 	## only (Decree.TIER3), any ordinary fighting room (Decree.apart).
 	&"t3/decrees": 4.0,

@@ -1,63 +1,76 @@
 ## Task 71, S10 (rules §8ях.3; the plan of task 71, S10; the lead's 71): tier 3's
 ## waves - the rows the tier's tables and tier 2's workers made (Workforce), their
-## roles swapped for tier 3's:
-## - creep, shock-worker -> «Отдел» (Department), a wave's clerks a whole number
-##   of threes (rounded, three at least);
-## - shooter, welder -> the typist; brute, loader -> the Nomenklatura man;
-##   healer, inspector -> the copier; jumper -> the courier; kamikaze, fixer,
-##   fused -> the shredder (§8ях.3's slots);
-## - «Отдел» half the clerks' slots (task 73.2, the author: «очень странный
-##   баланс врагов, сильных я вообще увидел только перед боссом»): `t3/dept_share`
-##   of a wave's creep and shock-worker slots stay clerks (rounded to threes), the
-##   rest are drawn from the mix (MIX: the typist 1, the shredder 1, the courier 1,
-##   the Nomenklatura man 2 - task 73.2б, the author: «понизить их количество и
-##   поднять номенклатурщиков») within the limits below;
-## - the typists a wave `t3/typist_max` 6 at most, in the typists' room
-##   `t3/typist_room_max` 10 (the author: «30 машинисток в орде это очень много -
-##   невозможно будет увернуться»; «Аврал» doubles a wave after: 12 and 20); and
-##   alive at once `t3/typist_alive_max` 6, in the typists' room and «Аврал»
-##   `t3/typist_alive_room` 10 - the waves' gate (waves/typist_gate.gd, 73.2в);
-## - a role refused (not met yet, a room's limit, no open floor, no ring) is drawn
-##   from the mix the same way (the critic's t71: every refusal had turned into
-##   «Отдел»); nothing in the mix fits - «Отдел», whole threes (73.2б: not a typist);
-## - the typists' room (the author: «в некоторых комнатах их прям МНОГО ... я бы и
-##   иногда такое количество врагов делал»): from fighting room 2, one room in
-##   about 1 / `t3/typist_room`, `t3/typist_room_dept` of the clerks' slots stay
-##   clerks and every slot freed is a typist;
-## - the first meetings by the fighting room (task 73.2: «Шредеры, Номенклатурщики
-##   и Курьеры с первых комнат»): from 1 «Отдел» and the typist, from 2 the
-##   shredder, the courier and one Nomenklatura man, from 3 the copier and three
-##   Nomenklatura men a room (73.2б);
+## roles given out anew for tier 3.
+## Task 75.1 (the author on task-74: «у нас пиздец какой перекос в сторону машинисток
+## и отсутствуют вообще практически другие враги … ты можешь нормальный баланс
+## сделать?»; his run: typists 79, «Отдел» 66, the other four 22 all told): a room's
+## roles go by shares, not by the slots' old roles:
+## - «Отдел» `t3/dept_share` 0.2 of the room's ordinary slots, whole threes (one at
+##   least), set into the waves with room for a three, the largest first (the
+##   threes' rounding and the shredders' threes bring it to ~30 %);
+## - the typists `t3/typist_share` 0.2, spread over the waves one by one, no more
+##   than `t3/typist_max` 4 a wave (the bundles, «Архив», the typists' room bring
+##   them to ~25 %);
+## - the rest the specials - the Nomenklatura man, the shredder, the courier, the
+##   copier - drawn by their weights `t3/mix_*`; a room's first draws go to the
+##   kinds it has not got yet until it has `t3/kinds_min` 3 of them (from room 3
+##   they are all met: three kinds a room where its floor lets them); in a room no
+##   more than `t3/nomen_max` 3 Nomenklatura men, `t3/shredder_max` 4 shredders,
+##   `t3/courier_max` 4 couriers, `t3/copier_max` 3 copiers, the shredders and the
+##   Nomenklatura men `t3/red_max` together; a slot no special fits - «Отдел» (in
+##   threes, no more than `t3/dept_alive` threes a wave), past that a typist while
+##   the wave has room for one (a corridor's spare slots were all typists);
+## - the first meetings by the fighting room: «Отдел», the typist, the shredder
+##   and the courier from room 1, the Nomenklatura man (one in room 2) and the
+##   copier from room 2;
+## - the Nomenklatura man only on open floor (`OPEN_FLOOR` 10 x 8 m, no corridor -
+##   the author's 70.1), the courier only where he has a ring (no corridor);
 ## - an elite only the typist, the shredder, the Nomenklatura man (§8ях.3; their
-##   traits §8ях.11а), any other elite slot a typist;
-## - in a room: three Nomenklatura men (one in room 2; 73.2б), one copier, two couriers, two shredders at
-##   most, shredders and the Nomenklatura man `t3/red_max` together; the
-##   Nomenklatura man only on open floor (`OPEN_FLOOR` 10 x 8 m, no corridor - the
-##   author's 70.1), the courier only where he has a ring (no corridor);
+##   traits §8ях.11а): its slot's role when it is one of them and fits, else one
+##   of them drawn (the typist last);
+## - the typists' room (rare now, `t3/typist_room` 0.08 from room 2): «Отдел»
+##   `t3/typist_room_dept` 0.25, the rest typists up to `t3/typist_room_max` 10 a
+##   wave; the alive cap of the typists (waves/typist_gate.gd) `t3/typist_alive_max`
+##   5, `t3/typist_alive_room` 10 in the typists', the dense room and «Аврал»;
+## - the dense room (the lead's 75.1, the author: «единственная комната которая
+##   что то вызвала это опять был аврал»): from room 2, `t3/dense_room` 0.2 of the
+##   rooms with no decree, each wave `t3/dense_count` 1.5 times as many (its own
+##   roles once more, the clerks by threes, never an elite, no copier over its
+##   limit), at full health;
 ## - the bundles (the lead's 71): the copier behind a heavy one (in its wave),
 ##   the courier with a typist, the shredder with a three of «Отдел»;
-## - «Архив» (TierPlan.FLATS): the typists and the couriers - a three of every
-##   six clerks a typist and a courier.
+## - «Архив» (TierPlan.FLATS): a three of every six clerks of a wave a typist and
+##   a courier.
 ## «Пневмопочта» (TierPlan.VENT) keeps tier 2's workers (the director does not call this).
 class_name OfficeForce
 extends RefCounted
 
 const SIZE := 3
-## §8ях.3: «Отдел»'s threes in a wave at most (the lead's polish of 71); task
-## 73.2: the share of the clerks' slots that stay «Отдел», the typists' room's
-## chance and its clerks' share.
 const TUNING: Dictionary[StringName, float] = {
 	&"t3/dept_alive": 2.0,
-	&"t3/dept_share": 0.5,
-	&"t3/typist_room": 0.22,
+	&"t3/dept_share": 0.2,
+	&"t3/typist_share": 0.2,
+	&"t3/typist_room": 0.08,
 	&"t3/typist_room_dept": 0.25,
-	&"t3/typist_max": 6.0,
+	&"t3/typist_max": 4.0,
 	&"t3/typist_room_max": 10.0,
-	&"t3/typist_alive_max": 6.0,
+	&"t3/typist_alive_max": 5.0,
 	&"t3/typist_alive_room": 10.0,
+	&"t3/kinds_min": 3.0,
+	&"t3/mix_nomen": 1.2,
+	&"t3/mix_shredder": 1.0,
+	&"t3/mix_courier": 1.0,
+	&"t3/mix_copier": 0.6,
+	&"t3/nomen_max": 3.0,
+	&"t3/shredder_max": 4.0,
+	&"t3/courier_max": 4.0,
+	&"t3/copier_max": 3.0,
+	&"t3/dense_room": 0.2,
+	&"t3/dense_count": 1.5,
 }
-## Task 73.2в: the room composed last is the typists' room (TypistGate's cap,
-## `t3/typist_alive_room`; compose() runs as each fighting room of tier 3 begins).
+## Task 73.2в with 75.1: the room composed last is a crowded one - the typists',
+## the dense room (TypistGate's cap `t3/typist_alive_room`; compose() runs as each
+## fighting room of tier 3 begins).
 static var crowd_room: bool = false
 ## Tier 3's roles (their scripts' ROLE; literals here: no script of an enemy loaded by the director's part).
 const DEPARTMENT := &"department"
@@ -69,6 +82,7 @@ const SHREDDER := &"shredder"
 const ROLES: Array[StringName] = [DEPARTMENT, TYPIST, NOMENKLATURA, COPIER, COURIER, SHREDDER]
 ## The open floor the Nomenklatura man needs (§8ях.3), metres.
 const OPEN_FLOOR := Vector2(10.0, 8.0)
+## The roles of tiers 1-2 an elite's slot reads as (its own role when it is one of ELITES).
 const SWAPS: Dictionary[StringName, StringName] = {
 	&"creep": DEPARTMENT, &"shock": DEPARTMENT,
 	&"shooter": TYPIST, &"welder": TYPIST,
@@ -77,21 +91,27 @@ const SWAPS: Dictionary[StringName, StringName] = {
 	&"jumper": COURIER,
 	&"kamikaze": SHREDDER, &"fixer": SHREDDER, &"fused": SHREDDER,
 }
-## The fighting room from which a role comes (task 73.2; the plan's S10 had the
-## shredder from 3, the Nomenklatura man and the copier the second half).
+## The fighting room from which a role comes (task 75.1: each met in rooms 1-2).
 const FROM_ROOM: Dictionary[StringName, int] = {
-	&"department": 1, TYPIST: 1, &"courier": 2, &"shredder": 2, &"nomenklatura": 2, &"copier": 3,
+	&"department": 1, TYPIST: 1, &"courier": 1, &"shredder": 1, &"nomenklatura": 2, &"copier": 2,
 }
-## Task 73.2: what a freed or refused slot is drawn from, by weight.
-const MIX: Dictionary[StringName, float] = {TYPIST: 1.0, SHREDDER: 1.0, COURIER: 1.0, NOMENKLATURA: 2.0}
-## The typists' room not before this fighting room (room 1 meets them first).
+## Task 75.1: the specials and their weights' knobs.
+const MIX: Dictionary[StringName, StringName] = {
+	NOMENKLATURA: &"t3/mix_nomen", SHREDDER: &"t3/mix_shredder", COURIER: &"t3/mix_courier", COPIER: &"t3/mix_copier",
+}
+## Task 75.1: the most of a role in a room, by its knob.
+const MOST: Dictionary[StringName, StringName] = {
+	NOMENKLATURA: &"t3/nomen_max", SHREDDER: &"t3/shredder_max", COURIER: &"t3/courier_max", COPIER: &"t3/copier_max",
+}
+## The typists' and the dense room not before this fighting room.
 const TYPIST_ROOM_FROM := 2
-## The marks of a slot while it is composed (never left in a row).
-const FREED := &"freed"
+## The kind of a room (room_kind()).
+const PLAIN := &"plain"
+const TYPISTS := &"typists"
+const DENSE := &"dense"
 ## §8ях.3: an elite only of these three (each its own trait, §8ях.11а).
 const ELITES: Array[StringName] = [TYPIST, SHREDDER, NOMENKLATURA]
-const MOST: Dictionary[StringName, int] = {&"nomenklatura": 3, &"copier": 1, &"courier": 2, &"shredder": 2}
-## Task 73.2б: the Nomenklatura men in the room he is met first (room 2) - one; from room 3 MOST's three.
+## Task 73.2б: the Nomenklatura men in the room he is met first (room 2) - one.
 const NOMENKLATURA_FIRST := 1
 
 
@@ -116,29 +136,24 @@ static func ring(layout: RoomLayout) -> bool:
 
 
 ## `rows` of a tier 3 room with tier 3's roles (in place, also returned). `draw_seed`:
-## the room's draw (the typists' room, the mix); -1 - from the rows themselves
-## (the run's draws made them).
-static func compose(rows: Array, ordinal: int, second_half: bool, path: StringName, layout: RoomLayout, draw_seed: int = -1) -> Array:
+## the room's draw (its kind, the mix); -1 - from the rows themselves (the run's
+## draws made them). `decree`: the room has a decree (no dense room then).
+static func compose(rows: Array, ordinal: int, second_half: bool, path: StringName, layout: RoomLayout, draw_seed: int = -1, decree: bool = false) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = draw_seed if draw_seed >= 0 else hash([rows, ordinal, path, String(layout.id) if layout != null else ""])
-	var crowd := typist_room(ordinal, rng)
-	crowd_room = crowd
-	var share := knob(&"t3/typist_room_dept" if crowd else &"t3/dept_share")
-	var room := Composing.new(ordinal, second_half, layout, roundi(Tiers.knob("red_max", 3)), crowd, rng)
-	room.typist_max = roundi(knob(&"t3/typist_room_max" if crowd else &"t3/typist_max"))
-	for wave: Array in rows:
-		_free_slots(wave, share)
-		room.wave_typists = 0
-		for enemy: Dictionary in wave:
-			enemy["role"] = _role_for(enemy, room)
-			if enemy["role"] == TYPIST:
-				room.wave_typists += 1
+	var kind := room_kind(ordinal, rng, decree)
+	crowd_room = kind != PLAIN
+	var room := Composing.new(ordinal, second_half, layout, roundi(Tiers.knob("red_max", 3)), kind == TYPISTS, rng)
+	room.typist_max = roundi(knob(&"t3/typist_room_max" if room.crowd else &"t3/typist_max"))
+	_give_out(rows, room)
 	if path == TierPlan.FLATS:
 		for wave: Array in rows:
 			_archive(wave, room)
 	_bundle(rows)
 	for wave: Array in rows:
 		_threes(wave)
+	if kind == DENSE:
+		_thicken(rows, knob(&"t3/dense_count"), room)
 	return rows
 
 
@@ -146,10 +161,18 @@ static func knob(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## True when this room is the typists' room (from room TYPIST_ROOM_FROM, `t3/typist_room` of them).
-static func typist_room(ordinal: int, rng: RandomNumberGenerator) -> bool:
+## Task 75.1: the room's kind - the typists' room (`t3/typist_room`), the dense room
+## (`t3/dense_room`, not with a decree), else plain; from room TYPIST_ROOM_FROM. One roll.
+static func room_kind(ordinal: int, rng: RandomNumberGenerator, decree: bool = false) -> StringName:
 	var roll := rng.randf()
-	return ordinal >= TYPIST_ROOM_FROM and roll < knob(&"t3/typist_room")
+	if ordinal < TYPIST_ROOM_FROM:
+		return PLAIN
+	var typists := knob(&"t3/typist_room")
+	if roll < typists:
+		return TYPISTS
+	if not decree and roll < typists + knob(&"t3/dense_room"):
+		return DENSE
+	return PLAIN
 
 
 ## What one room's composing knows: where it is, what it has given out.
@@ -160,7 +183,7 @@ class Composing:
 	var red_max: int
 	var crowd: bool
 	## The typists of a wave at most, and of the wave being composed.
-	var typist_max: int = 6
+	var typist_max: int = 4
 	var wave_typists: int = 0
 	var rng: RandomNumberGenerator
 	var counts: Dictionary[StringName, int] = {}
@@ -173,25 +196,106 @@ class Composing:
 		crowd = p_crowd
 		rng = p_rng
 
-
-## A wave's clerks' slots (creep, shock-worker; not an elite's): `share` of them
-## stay «Отдел», whole threes (rounded), the rest FREED.
-static func _free_slots(wave: Array, share: float) -> void:
-	var slots: Array = wave.filter(func(enemy: Dictionary) -> bool: return SWAPS.get(enemy["role"], enemy["role"]) == DEPARTMENT and not enemy.get("elite", false))
-	var keep := mini(roundi(float(slots.size()) * share / float(SIZE)) * SIZE, slots.size())
-	for index in range(keep, slots.size()):
-		slots[index]["role"] = FREED
+	func add(role: StringName) -> void:
+		counts[role] = counts.get(role, 0) + 1
 
 
-static func _role_for(enemy: Dictionary, room: Composing) -> StringName:
-	var role: StringName = SWAPS.get(enemy["role"], enemy["role"])
-	var elite := bool(enemy.get("elite", false))
-	if elite and not ELITES.has(role):
-		role = TYPIST if fits(TYPIST, room) else _draw(room, true)
-	elif role == FREED or (role != DEPARTMENT and not fits(role, room)):
-		role = _draw(room, elite)
-	room.counts[role] = room.counts.get(role, 0) + 1
-	return role
+## Task 75.1: the room's roles by shares - the elites first, then «Отдел»'s
+## threes, the typists, the specials.
+static func _give_out(rows: Array, room: Composing) -> void:
+	var free: Array[Dictionary] = []
+	var by_wave: Array[Array] = []
+	for wave: Array in rows:
+		var own: Array[Dictionary] = []
+		for enemy: Dictionary in wave:
+			if enemy.get("elite", false):
+				enemy["role"] = _elite_role(SWAPS.get(enemy["role"], enemy["role"]), room)
+				room.add(enemy["role"])
+			else:
+				enemy["role"] = &""
+				own.append(enemy)
+				free.append(enemy)
+		by_wave.append(own)
+	var total := free.size()
+	if total == 0:
+		return
+	var dept_share := knob(&"t3/typist_room_dept" if room.crowd else &"t3/dept_share")
+	_lay_threes(by_wave, maxi(roundi(float(total) * dept_share / float(SIZE)), 1), room)
+	var typists := total if room.crowd else roundi(float(total) * knob(&"t3/typist_share"))
+	_lay_typists(rows, by_wave, typists, room)
+	for index in rows.size():
+		room.wave_typists = _typists_in(rows[index])
+		for enemy: Dictionary in by_wave[index]:
+			if enemy["role"] == &"":
+				enemy["role"] = _special(room, (rows[index] as Array).filter(func(other: Dictionary) -> bool: return other["role"] == DEPARTMENT).size())
+				room.add(enemy["role"])
+				if enemy["role"] == TYPIST:
+					room.wave_typists += 1
+
+
+## `threes` threes of «Отдел» into the waves with room for one, the one with most room first.
+static func _lay_threes(by_wave: Array[Array], threes: int, room: Composing) -> void:
+	for three in threes:
+		var best := -1
+		var best_room := SIZE - 1
+		for index in by_wave.size():
+			var open := _unset(by_wave[index]).size()
+			if open > best_room:
+				best = index
+				best_room = open
+		if best < 0:
+			return
+		var open_slots := _unset(by_wave[best])
+		for i in SIZE:
+			open_slots[i]["role"] = DEPARTMENT
+			room.add(DEPARTMENT)
+
+
+## `count` typists one a wave in turn, no more than the room's cap a wave.
+static func _lay_typists(rows: Array, by_wave: Array[Array], count: int, room: Composing) -> void:
+	var placed := 0
+	var progress := true
+	while placed < count and progress:
+		progress = false
+		for index in by_wave.size():
+			if placed >= count:
+				return
+			var open := _unset(by_wave[index])
+			if open.is_empty() or _typists_in(rows[index]) >= room.typist_max:
+				continue
+			open[0]["role"] = TYPIST
+			room.add(TYPIST)
+			placed += 1
+			progress = true
+
+
+static func _unset(slots: Array) -> Array:
+	return slots.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == &"")
+
+
+static func _typists_in(wave: Array) -> int:
+	return wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == TYPIST).size()
+
+
+## An elite's role: `wanted` when it is one of ELITES and fits, else one of them
+## drawn by the specials' weights, else a typist (an elite is never a clerk, §8ях.3).
+static func _elite_role(wanted: StringName, room: Composing) -> StringName:
+	if ELITES.has(wanted) and (wanted == TYPIST or fits(wanted, room)):
+		return wanted
+	var drawn := _draw(room, true)
+	return drawn if drawn != &"" else TYPIST
+
+
+## A special for an ordinary slot; none fits - «Отдел» while the wave holds fewer
+## than its threes allow (`clerks`: the wave's now), else a typist while the wave
+## has room, else «Отдел» (rounded to threes after).
+static func _special(room: Composing, clerks: int) -> StringName:
+	var drawn := _draw(room, false)
+	if drawn != &"":
+		return drawn
+	if clerks < maxi(roundi(knob(&"t3/dept_alive")), 1) * SIZE:
+		return DEPARTMENT
+	return TYPIST if room.wave_typists < room.typist_max else DEPARTMENT
 
 
 ## True when one more `role` may come in `room`: met by now, its floor, its limits.
@@ -214,30 +318,40 @@ static func fits(role: StringName, room: Composing) -> bool:
 static func most(role: StringName, ordinal: int) -> int:
 	if role == NOMENKLATURA and ordinal <= int(FROM_ROOM[NOMENKLATURA]):
 		return NOMENKLATURA_FIRST
-	return MOST.get(role, 1 << 20)
+	return roundi(knob(MOST[role])) if MOST.has(role) else 1 << 20
 
 
-## A role from MIX by weight among those that fit (an elite's: of ELITES; on
-## every path, «Архив» too - the lead's 73.2); the typists' room - a typist while
-## its wave has room for one. None fits - «Отдел» (73.2б; an elite's slot - a
-## typist over the limit: an elite is never a clerk, §8ях.3).
+## The weight of a special in the draw (`t3/mix_*`).
+static func weight(role: StringName) -> float:
+	return maxf(knob(MIX[role]), 0.0) if MIX.has(role) else 0.0
+
+
+## A special by weight among those that fit (an elite's: of ELITES); while the
+## room has fewer than `t3/kinds_min` kinds of them, a kind it has not got yet
+## first. &"" when none fits.
 static func _draw(room: Composing, elite: bool) -> StringName:
-	if room.crowd and fits(TYPIST, room):
-		return TYPIST
-	var pool: Array[StringName] = []
-	var total := 0.0
+	var fitting: Array[StringName] = []
 	for role: StringName in MIX:
-		if fits(role, room) and (not elite or ELITES.has(role)):
-			pool.append(role)
-			total += MIX[role]
-	if pool.is_empty():
-		return TYPIST if elite else DEPARTMENT
+		if weight(role) > 0.0 and fits(role, room) and (not elite or ELITES.has(role)):
+			fitting.append(role)
+	if fitting.is_empty():
+		return &""
+	var kinds := 0
+	for role: StringName in MIX:
+		kinds += 1 if room.counts.get(role, 0) > 0 else 0
+	if kinds < roundi(knob(&"t3/kinds_min")):
+		var fresh := fitting.filter(func(role: StringName) -> bool: return room.counts.get(role, 0) == 0)
+		if not fresh.is_empty():
+			fitting.assign(fresh)
+	var total := 0.0
+	for role in fitting:
+		total += weight(role)
 	var roll := room.rng.randf() * total
-	for role in pool:
-		roll -= MIX[role]
+	for role in fitting:
+		roll -= weight(role)
 		if roll < 0.0:
 			return role
-	return pool.back()
+	return fitting.back()
 
 
 ## «Архив»: a three of every six clerks of a wave - a typist and a courier (a
@@ -246,9 +360,9 @@ static func _draw(room: Composing, elite: bool) -> StringName:
 static func _archive(wave: Array, room: Composing) -> void:
 	var clerks := _of(wave, DEPARTMENT)
 	var swaps := clerks.size() / (SIZE * 2)
-	var typists := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == TYPIST).size()
+	var typists := _typists_in(wave)
 	for index in swaps:
-		var courier: bool = allowed(COURIER, room.ordinal, room.second_half) and ring(room.layout) and room.counts.get(COURIER, 0) < MOST[COURIER]
+		var courier: bool = fits(COURIER, room)
 		var needed := 1 if courier else 2
 		if typists + needed > room.typist_max:
 			return
@@ -258,7 +372,7 @@ static func _archive(wave: Array, room: Composing) -> void:
 		wave.append({"role": COURIER if courier else TYPIST, "elite": false})
 		typists += needed
 		if courier:
-			room.counts[COURIER] = room.counts.get(COURIER, 0) + 1
+			room.add(COURIER)
 
 
 ## The lead's bundles: the copier in the heavy one's wave; a typist in every
@@ -304,6 +418,34 @@ static func _threes(wave: Array) -> void:
 		var clerk := {"role": DEPARTMENT, "elite": false}
 		wave.append(clerk)
 		clerks.append(clerk)
+
+
+## Task 75.1, the dense room: each wave `times` as many - its own ordinary roles
+## once more in their order, the clerks by whole threes, no copier over the room's
+## limit; never an elite.
+static func _thicken(rows: Array, times: float, room: Composing) -> void:
+	if times <= 1.0:
+		return
+	for wave: Array in rows:
+		var wanted := roundi(float(wave.size()) * (times - 1.0))
+		var added: Array = []
+		var clerks_added := 0
+		for enemy: Dictionary in wave.duplicate():
+			if added.size() >= wanted:
+				break
+			var role: StringName = enemy["role"]
+			if role == DEPARTMENT or enemy.get("elite", false):
+				continue
+			if role == COPIER and room.counts.get(COPIER, 0) >= most(COPIER, room.ordinal):
+				continue
+			added.append({"role": role, "elite": false})
+			room.add(role)
+		var clerks := _of(wave, DEPARTMENT).size()
+		while added.size() + SIZE <= wanted + 1 and clerks_added + SIZE <= clerks:
+			for i in SIZE:
+				added.append({"role": DEPARTMENT, "elite": false})
+			clerks_added += SIZE
+		wave.append_array(added)
 
 
 static func _of(wave: Array, role: StringName) -> Array:

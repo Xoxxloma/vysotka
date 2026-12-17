@@ -133,7 +133,10 @@ func test_no_more_than_two_threes_a_wave() -> bool:
 		wave.append({"role": &"creep", "elite": false})
 	wave.append({"role": &"creep", "elite": true})
 	var rows := [wave]
+	# Task 75.1: every slot «Отдел» by its share - the cap of the wave decides.
+	Tuning.add_modifier(&"test_elites_t3_71", &"t3/dept_share", Tuning.Op.SET, 1.0)
 	OfficeForce.compose(rows, 5, true, TierPlan.STAIRS, null)
+	Tuning.remove_modifiers(&"test_elites_t3_71")
 	var clerks := (rows[0] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.DEPARTMENT)
 	check_eq(clerks.size(), 6, "t3/dept_alive 2 threes")
 	check(not clerks.any(func(enemy: Dictionary) -> bool: return enemy.get("elite", false)), "no elite clerk (§8ях.3)")

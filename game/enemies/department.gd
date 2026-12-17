@@ -10,24 +10,34 @@
 ## others. Without a token it holds its spot (no circling). Left alone - a creep
 ## (Creep's circling and tokens). Never an elite (§8ях.3).
 ##
+## Task 75.2 (the author on task-74: «отдел не делает вообще ничего, атаки если и
+## есть то ультра медленные и я по моему от них не получил ни единого урона»; 66
+## killed, one touch): a shorter windup and rest, a heavier blow, a faster walk, a
+## blow from further, and its lunge aimed at the hero: its zone follows him the
+## first `dept/track` of the windup, then stands; aimed where he will be at the
+## middle of the lunge, `dept/lead` of his move (0 - where he stands): a hero who
+## walks on is struck, one who turns or dashes in the last moment is not.
+##
 ## Knobs by the rules' names (`dept/*`, §8ях.4); the numbers the plan of task 71
 ## (.logs/critic/t71/plan.md, S3) where it has them, else §8ях.4; task 73.1 the
-## windup and the offset.
+## windup and the offset; task 75.2 all of them anew.
 class_name Department
 extends Creep
 
 const ROLE := &"department"
 const TUNING_OWN: Dictionary[StringName, float] = {
 	&"dept/hp": 40.0,
-	&"dept/speed": 6.6,
-	&"dept/damage": 10.0,
-	&"dept/windup": 0.6,
-	&"dept/recovery": 1.0,
+	&"dept/speed": 7.4,
+	&"dept/damage": 14.0,
+	&"dept/windup": 0.42,
+	&"dept/recovery": 0.55,
 	&"dept/stagger": 0.6,
-	&"dept/ring": 2.2,
-	&"dept/strike_from": 3.0,
-	&"dept/cooldown": 2.5,
-	&"dept/offset": 1.2,
+	&"dept/ring": 2.0,
+	&"dept/strike_from": 3.6,
+	&"dept/cooldown": 1.1,
+	&"dept/offset": 0.7,
+	&"dept/lead": 0.5,
+	&"dept/track": 0.25,
 }
 ## The creep's keys read as these (its body, its blow).
 const KEY_MAP: Dictionary[StringName, StringName] = {
@@ -126,6 +136,9 @@ func _tick(delta: float) -> void:
 	_rest_left = maxf(_rest_left - delta, 0.0)
 	if in_squad() and has_live_target():
 		squad.tick(delta, target)
+	# Task 75.2: the windup follows the hero its first dept/track.
+	if state == State.WINDUP and has_live_target() and windup_left() > tune(&"creep/windup") - tune(&"dept/track"):
+		_aim_lunge()
 	var was := state
 	super._tick(delta)
 	if was == State.WINDUP and state == State.LUNGE:
@@ -160,6 +173,18 @@ func _begin_own_windup() -> void:
 	var look := _look()
 	if look != null and look.has_method(&"windup"):
 		look.call(&"windup", tune(&"creep/windup"))
+
+
+## Task 75.2: the lunge aimed `dept/lead` of the way the hero goes till the middle of the lunge.
+func _windup_direction() -> Vector3:
+	var here := flat(target.global_position)
+	var body := target as CharacterBody3D
+	if body != null:
+		var going := Vector3(body.velocity.x, 0.0, body.velocity.z)
+		var ahead := maxf(windup_left(), 0.0) + tune(&"creep/lunge_duration") * 0.5
+		here += going * ahead * clampf(tune(&"dept/lead"), 0.0, 1.5)
+	var way := here - flat(global_position)
+	return way.normalized() if way.length() > 0.05 else direction_to_target()
 
 
 func _look() -> Node:

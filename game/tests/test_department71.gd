@@ -6,7 +6,17 @@
 ## its own token, its own moment - the first comes without waiting for the others;
 ## a clerk struck in the windup does not strike, the others do; two dead - the
 ## third a creep; a pair is still a squad.
+## Task 75.2 (the author on task-74: «отдел не делает вообще ничего, атаки если и есть
+## то ультра медленные»): windup 0.42 s, recovery 0.55, cooldown 1.1, offset 0.7,
+## blow 14, walk 7.4 m/s, strikes from 3.6 m, stands 2.0 m off; its windup follows
+## the hero its first `dept/track` 0.25 s and leads him (`dept/lead` 0.5) - a hero
+## who walks on is struck more than by the old aim (where he stood as it began).
 extends TestCase
+
+const WINDUP := 0.42
+const RECOVERY := 0.55
+const COOLDOWN := 1.1
+const RING := 2.0
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DEPARTMENT_SCENE := preload("res://enemies/department.tscn")
@@ -60,11 +70,12 @@ static func _in_windup(clerks: Array[Department]) -> int:
 
 func test_the_numbers() -> bool:
 	var numbers := {
-		&"dept/windup": 0.6, &"dept/hp": 40.0, &"dept/damage": 10.0, &"dept/ring": 2.2,
-		&"dept/cooldown": 2.5, &"dept/offset": 1.2,
+		&"dept/windup": WINDUP, &"dept/hp": 40.0, &"dept/damage": 14.0, &"dept/ring": RING,
+		&"dept/cooldown": COOLDOWN, &"dept/offset": 0.7, &"dept/recovery": RECOVERY,
+		&"dept/speed": 7.4, &"dept/strike_from": 3.6, &"dept/lead": 0.5, &"dept/track": 0.25,
 	}
 	for key: StringName in numbers:
-		check_near(Department.TUNING_OWN[key], float(numbers[key]), "73.1 %s" % key)
+		check_near(Department.TUNING_OWN[key], float(numbers[key]), "75.2 %s" % key)
 	check(not Department.TUNING_OWN.has(&"dept/gather"), "73.1: no gathering of the three (the shared windup dropped)")
 	var hero := _hero()
 	var clerk := _clerks(1, 6.0, hero)[0]
@@ -85,9 +96,9 @@ func test_three_make_one_squad_round_the_hero() -> bool:
 	var spots: Array[Vector3] = []
 	for clerk in clerks:
 		var spot := squad.spot_of(clerk)
-		check_near(Enemy.flat_distance(spot, hero.global_position), 2.2, "a spot dept/ring 2.2 m from him", 0.05)
+		check_near(Enemy.flat_distance(spot, hero.global_position), RING, "a spot dept/ring 2.0 m from him", 0.05)
 		spots.append(spot)
-	check_near(Enemy.flat_distance(spots[0], spots[1]), 2.2 * sqrt(3.0), "the spots 120 degrees apart", 0.1)
+	check_near(Enemy.flat_distance(spots[0], spots[1]), RING * sqrt(3.0), "the spots 120 degrees apart", 0.1)
 	return true
 
 
@@ -113,7 +124,7 @@ func test_the_near_one_strikes_without_waiting() -> bool:
 	return true
 
 
-## 73.1: their windups begin each at its own moment, each 0.6 s long.
+## 73.1: their windups begin each at its own moment, each dept/windup long.
 func test_each_its_own_moment_its_own_windup() -> bool:
 	var hero := _hero()
 	var clerks := _clerks(3, 2.4, hero)
@@ -130,7 +141,7 @@ func test_each_its_own_moment_its_own_windup() -> bool:
 	for i in 3:
 		check(began[i] >= 0 and ended[i] > began[i], "clerk %d struck (%d..%d)" % [i, began[i], ended[i]])
 		if ended[i] > began[i]:
-			check_near(float(ended[i] - began[i]) / 60.0, 0.6, "its windup dept/windup 0.6 s", 1.5 / 60.0)
+			check_near(float(ended[i] - began[i]) / 60.0, WINDUP, "its windup dept/windup 0.42 s", 1.5 / 60.0)
 	var moments := {}
 	for frame in began:
 		moments[frame] = true
@@ -172,7 +183,7 @@ func test_two_dead_the_third_a_creep() -> bool:
 	check(not clerks[2].in_squad(), "two dead: the third alone")
 	check(await _until(func() -> bool: return clerks[2].state == Creep.State.WINDUP, 5.0), "it strikes")
 	check(AttackTokens.holds(hero, AttackTokens.MELEE, clerks[2]), "on a token of its own, as a creep")
-	check_near(clerks[2].windup_left(), 0.6, "its windup its own number", 0.05)
+	check_near(clerks[2].windup_left(), WINDUP, "its windup its own number", 0.05)
 	return true
 
 
@@ -194,9 +205,48 @@ func test_no_second_blow_before_the_cooldown() -> bool:
 	for clerk in clerks:
 		if clerk.state == Creep.State.WINDUP:
 			first = clerk
-	var least := 0.6 + 0.2 + 1.0 + 2.5
-	check(first.rest_left() >= least - 0.05, "its clock: windup, lunge, recovery and dept/cooldown 2.5 (%.2f)" % first.rest_left())
+	var least := WINDUP + 0.2 + RECOVERY + COOLDOWN
+	check(first.rest_left() >= least - 0.05, "its clock: windup, lunge, recovery and dept/cooldown 1.1 (%.2f)" % first.rest_left())
 	await seconds(least - 0.3)
 	check_eq(first.squad_windups, 1, "none sooner")
 	check(await _until(func() -> bool: return first.squad_windups == 2, 3.5), "then the next")
 	return true
+
+
+## 75.2: a hero who walks on past a clerk, never turning, is struck - its windup
+## follows and leads him; with `dept/track` 0 and `dept/lead` 0 (the old aim: where
+## he stood as the windup began) the same walk goes by unhurt.
+func test_it_strikes_a_hero_who_walks_on() -> bool:
+	var led := await _hits_on_a_walk(-1.0, -1.0)
+	var old := await _hits_on_a_walk(0.0, 0.0)
+	check(led >= 1, "75.2: a hero walking past struck (%d)" % led)
+	check_eq(old, 0, "control: the old aim misses him")
+	return true
+
+
+## The hero walks +x past a lone clerk 1.8 m off his way for 1.6 s; the hits he takes.
+## `lead`, `track` < 0: the code's own.
+func _hits_on_a_walk(lead: float, track: float) -> int:
+	if lead >= 0.0:
+		Tuning.add_modifier(SOURCE, &"dept/lead", Tuning.Op.SET, lead)
+	if track >= 0.0:
+		Tuning.add_modifier(SOURCE, &"dept/track", Tuning.Op.SET, track)
+	var hero := _hero()
+	hero.control_enabled = true
+	hero.global_position = Vector3(-4.0, 0.0, 1.8)
+	var clerk := _clerks(1, 0.0, hero)[0]
+	clerk.position = Vector3.ZERO
+	var hits := [0]
+	hero.health.damaged.connect(func(_hit: HitInfo) -> void: hits[0] += 1)
+	await physics_frames(1)
+	Input.action_press(&"move_right")
+	await physics_frames(96)
+	Input.action_release(&"move_right")
+	var out: int = hits[0]
+	hero.queue_free()
+	clerk.queue_free()
+	await physics_frames(2)
+	AttackTokens.clear()
+	DepartmentSquad.clear()
+	Tuning.remove_modifiers(SOURCE)
+	return out

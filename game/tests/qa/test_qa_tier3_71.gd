@@ -20,8 +20,8 @@ extends "res://tests/qa/qa_base.gd"
 const FORCE: Dictionary[StringName, float] = {&"appointment": 7.0, &"audit": 8.0, &"silence": 9.0, &"rush": 10.0, &"overtime": 11.0}
 ## §8ях: tier 3's own people; the chief's three is «Отдел».
 const T3_ROLES: Array[StringName] = [&"department", &"typist", &"courier", &"shredder", &"nomenklatura", &"copier", &"chief"]
-## §8ях.11а: room 1 meets «Отдел» and Машинистка.
-const ROOM_1_ROLES: Array[StringName] = [&"department", &"typist"]
+## §8ях.11а with 75.1: room 1 meets «Отдел», Машинистка, Шредер and Курьер.
+const ROOM_1_ROLES: Array[StringName] = [&"department", &"typist", &"shredder", &"courier"]
 ## §8я*: the workers of «Цеха» (tier 2's roles).
 const T2_WORKERS: Array[StringName] = [&"shock", &"loader", &"welder", &"inspector", &"fixer", &"fused"]
 ## §8яэ.1: t3/stair_heal 50.
@@ -142,7 +142,13 @@ func _clear(max_sec: float = 40.0) -> void:
 				var health := enemy.get_node(^"Health") as Health
 				health.apply_hit(HitInfo.make(health.hp + 10000.0, HitInfo.KIND_MELEE, player, Vector3.ZERO, 0.0, Host.RATING_TAG))
 			elif enemy is Enemy and (enemy as Enemy).is_active():
-				kill(enemy)
+				# Task 75.1 (t3/fights 3 moved the boss to another room and its draws): the Kadrovik's glass
+				# (75.4) may stand all 40 s - the room's end is the subject, not his windows: a true blow.
+				var health := enemy.get_node(^"Health") as Health
+				var hit := HitInfo.make(health.hp + 10000.0, HitInfo.KIND_MELEE, player)
+				hit.true_damage = true
+				health.invulnerable = false
+				health.apply_hit(hit)
 		await physics_frames(1)
 	if director.state == RunDirector.State.FIGHT:
 		failures.append("QA harness: %s not cleared in %s s" % [room_label(), max_sec])
@@ -224,7 +230,7 @@ func test_after_the_brigade_the_run_goes_up_to_tier_3() -> bool:
 			for role in roles:
 				if not ROOM_1_ROLES.has(role):
 					foreign.append(role)
-			check(foreign.is_empty(), "§8ях.11а room 1 of tier 3 meets «Отдел» and Машинистка only: %s" % [roles])
+			check(foreign.is_empty(), "§8ях.11а (75.1) room 1 of tier 3 meets «Отдел», Машинистка, Шредер and Курьер only: %s" % [roles])
 			check(roles.has(&"department"), "§8ях.11а room 1 of tier 3 has «Отдел»: %s" % [roles])
 	await _done()
 	return true
@@ -384,6 +390,10 @@ func test_the_chief_alone_in_the_meeting_hall_calls_his_three_at_60() -> bool:
 	if chief == null:
 		await _done()
 		return true
+	# Task 75.3: his faster, aimed moves set the hall's barrels off near him now and then (a blast took him past
+	# 60 % before the test's blow): the subject is his calls by his health - the room's hazards out.
+	for hazard in tree.get_nodes_in_group(&"env_targets"):
+		hazard.queue_free()
 	# Down to 60 % and a little above: no call yet.
 	var health := chief.get_node(^"Health") as Health
 	health.apply_hit(HitInfo.make(health.max_hp * (1.0 - CALL_FROM) - 5.0, HitInfo.KIND_MELEE, player))

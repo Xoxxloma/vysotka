@@ -242,21 +242,9 @@ func _enter(next: State) -> void:
 		State.WINDUP:
 			stop()
 			separation_enabled = false
-			_attack_direction = direction_to_target()
-			face(_attack_direction)
 			_struck.clear()
-			var outline := Telegraph.sweep_outline(
-				global_position,
-				_attack_direction,
-				tune(&"creep/hit_range"),
-				_half_arc(),
-				tune(&"creep/lunge_speed") * tune(&"creep/lunge_duration")
-			)
-			_zone = PackedVector2Array()
-			for point in outline:
-				_zone.append(Vector2(point.x, point.z))
-			telegraph.show_polygon(outline)
 			_state_left = tune(&"creep/windup")
+			_aim_lunge()
 		State.LUNGE:
 			move_velocity = _attack_direction * tune(&"creep/lunge_speed")
 			_state_left = tune(&"creep/lunge_duration")
@@ -382,6 +370,28 @@ func _strike() -> void:
 		found.take_hit(hit)
 		# Task 47.7 (Nos. 13, 18): its blow on the hero - the shock worker's heavier.
 		Events.sfx.emit(&"shock_hit" if role == Tiers.SHOCK else &"creep_hit", global_position)
+
+
+## Aims the lunge (_windup_direction) and draws its zone on the floor - the zone the blow strikes in.
+func _aim_lunge() -> void:
+	_attack_direction = _windup_direction()
+	face(_attack_direction)
+	var outline := Telegraph.sweep_outline(
+		global_position,
+		_attack_direction,
+		tune(&"creep/hit_range"),
+		_half_arc(),
+		tune(&"creep/lunge_speed") * tune(&"creep/lunge_duration")
+	)
+	_zone = PackedVector2Array()
+	for point in outline:
+		_zone.append(Vector2(point.x, point.z))
+	telegraph.show_polygon(outline)
+
+
+## Where a windup aims its lunge (the hero now; «Отдел» leads him, task 75.2).
+func _windup_direction() -> Vector3:
+	return direction_to_target()
 
 
 func _half_arc() -> float:
