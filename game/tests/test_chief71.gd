@@ -9,13 +9,17 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CHIEF_SCENE := preload("res://enemies/chief.tscn")
+const NOMEN_SCENE := preload("res://enemies/nomenklatura.tscn")
 const SOURCE := &"test_chief71"
 
 var _arena: Arena
 var _player: Player
+var _slammed: Array[Node3D] = []
 
 
 func cleanup() -> void:
+	if Events.wall_slammed.is_connected(_on_slammed):
+		Events.wall_slammed.disconnect(_on_slammed)
 	Tuning.remove_modifiers(SOURCE)
 	AttackTokens.clear()
 	DepartmentSquad.clear()
@@ -109,6 +113,34 @@ func test_his_numbers() -> bool:
 	check_near(chief.tune(&"nomen/bounces"), 5.0, "his chair bounces 5 times")
 	check_near(chief.body_size, 1.35, "a big one")
 	check(not chief.is_elite, "his numbers his own")
+	return true
+
+
+func _on_slammed(enemy: Node3D, _hit: HitInfo) -> void:
+	_slammed.append(enemy)
+
+
+## The critic's bot (t71): strikes drove him into the walls - 40-45 a blow and a 1 s stun each,
+## a stun-lock, his calls never came. A wall's blow is none of his, as the bosses' (§8яш.1);
+## a Nomenklatura man's still is.
+func test_no_wall_blow_for_him() -> bool:
+	_begin()
+	Events.wall_slammed.connect(_on_slammed)
+	var chief := _chief()
+	var nomen := NOMEN_SCENE.instantiate() as Nomenklatura
+	nomen.setup(_player, _arena.nav)
+	_arena.add_child(nomen)
+	await physics_frames(2)
+	chief.global_position = Vector3(12.0 - chief.body_radius - 0.02, 0.0, 4.0)
+	nomen.global_position = Vector3(-12.0 + nomen.body_radius + 0.02, 0.0, 4.0)
+	await physics_frames(1)
+	var hp := chief.health.hp
+	chief.strike_push(Vector3.RIGHT * 30.0, _player)
+	nomen.strike_push(Vector3.LEFT * 30.0, _player)
+	await physics_frames(20)
+	check(_slammed.has(nomen), "control: the Nomenklatura man struck into the wall takes its blow")
+	check(not _slammed.has(chief), "no wall's blow for the chief")
+	check_near(chief.health.hp, hp, "his health as it was", 0.01)
 	return true
 
 

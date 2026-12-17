@@ -488,8 +488,8 @@ func _start_tier_room() -> void:
 		if type == TierPlan.BOSS and not stand_in and not roof:
 			d._bosses_part._seed_boss()
 			# Rules §8о.4 (task 20): her entrance before the fight - the full one at the
-			# first meeting (or with boss/intro_full), the cook's one line after.
-			if d._tuned(&"boss/intro") >= 0.5:
+			# first meeting (or with boss/intro_full), the cook's one line after; none in the stub.
+			if d._tuned(&"boss/intro") >= 0.5 and not stub:
 				d._bosses_part._start_boss_intro(not met_before or d._tuned(&"boss/intro_full") >= 0.5)
 	else:
 		d._waves.stop()

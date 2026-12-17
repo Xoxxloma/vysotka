@@ -191,9 +191,13 @@ func test_the_brigade_leads_to_tier_3() -> bool:
 func test_tier_3_boss_is_the_studio_stub_and_leads_to_the_roof() -> bool:
 	_knob(&"t2boss/brigade", 1.0)
 	_knob(&"host/news_sec", 0.0)
+	_knob(&"boss/intro", 1.0)
 	_build(3)
 	_director.begin(7103)
 	await physics_frames(3)
+	# The Trio's entrance waits for a boss with intro_turn; the Host has none: the hero stood held for good (critic t71).
+	check(_director.boss_intro() == null, "no Trio's entrance in the stub")
+	check(bool(_player.get(&"control_enabled")), "the hero moves in the stub")
 	check_eq(_director.run.level, 3, "control: tier 3")
 	check_eq(_director.room_type(), TierPlan.BOSS, "control: its boss's room")
 	check(tree.get_nodes_in_group(Brigade.GROUP).is_empty(), "no Brigade")
