@@ -116,7 +116,7 @@ const MAIN_KEYS: Array = [
 		[&"tier/skirmishes", "стычек"], [&"tier/fights", "боёв"], [&"tier/hordes", "накатов"],
 		[&"tier/elites", "элиток"], [&"tier/forks", "развилок"], [&"tier/rest_heal", "отдых: лечение"],
 		[&"tier/count_scale", "крипов ×"], [&"path/stairs_enemies", "лестница: крипов ×"],
-		[&"path/vent_enemies", "вентиляция: крипов ×"],
+		[&"path/vent_enemies", "вентиляция: крипов ×"], [&"run/start_tier", "старт: ярус"], [&"run/start_draws", "старт: карт сразу"], [&"run/start_augments", "старт: модулей сразу"],
 		[&"reward/heal", "награда: лечение"], [&"reward/scrap", "награда: лом"],
 		[&"reward/max_hp", "награда: +здоровье"], [&"reward/punch", "награда: +кулаки (доля)"],
 		[&"reward/psychosis", "награда: −психоз"], [&"reward/drum_cooldown", "награда: −перезарядка (доля)"],

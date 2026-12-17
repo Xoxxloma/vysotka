@@ -64,6 +64,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## 2: a run begins on the stairs before tier 2's room 1 (the author's, the tests');
 	## 3 on tier 3's stairs; 4 (§8ф, run/roof 1, run/tiers 3): on the roof's stairs.
 	&"run/start_tier": 1.0,
+	## The author's debug start (task 72б; 0 none): N random cards (as «Фора» draws them)
+	## and M augmentations into empty chambers as the run enters its first tier.
+	&"run/start_draws": 0.0,
+	&"run/start_augments": 0.0,
 	## Rules §8ф.1 (task 21, idea 6): 1, after the last tier's boss the stairs to
 	## the roof and the roof (the Housekeeper's core) - once the player has opened
 	## it (§8ф.8: as tier 2, the first win over the Brigade opens it and ends that

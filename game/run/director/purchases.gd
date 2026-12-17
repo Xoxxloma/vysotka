@@ -6,6 +6,9 @@ extends Node
 const STREAM_HEAD_START := 40
 const STREAM_REROLL := 50
 const STREAM_SWAP := 60
+## The author's debug start (run/start_draws, run/start_augments): its cards', its modules'.
+const STREAM_START_DRAWS := 7000
+const STREAM_START_AUGMENTS := 7100
 const CAPTION_HEAD_START := &"RUN_CAPTION_HEAD_START"
 ## The name of the module that went to scrap because the install of the level is spent.
 const CAPTION_LIMIT := &"RUN_CAPTION_LIMIT"
@@ -78,6 +81,8 @@ func lay_meta() -> void:
 		Upgrades.LEVELS.begin_run(d.run)
 	# Rules §8ы.5 (task 21): the run's mark - out of the shelter, a run on now.
 	d._mark_run(d._rooms_before_tier)
+	if first:
+		_give_debug_start()
 	if not MetaPerks.is_on():
 		return
 	d.meta_laid.emit({
@@ -134,6 +139,48 @@ func _give_head_start() -> void:
 	if not d._head_start.is_empty():
 		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(d._head_start.map(func(id: StringName) -> String: return "«%s»" % Upgrades.title_of(id))), RunDirector.CAPTION_KIND)
 		d.head_start_given.emit(d._head_start.duplicate())
+
+
+## The author's debug start (F1, tuning.cfg; 0 none): a run on run/start_tier 3 as if
+## tiers 1-2 were behind it - run/start_draws cards drawn as «Фора» draws them (their
+## levels by the run's stage, CardLevels), run/start_augments augmentations of the
+## run's pool as an elite's container draws them (no held one's level up), each into
+## an empty chamber of the drum while there is one. A caption names what was given.
+func _give_debug_start() -> void:
+	if not d.rewards_on():
+		return
+	var given: Array[String] = []
+	for index in maxi(roundi(Tiers.tuned(&"run/start_draws")), 0):
+		var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_START_DRAWS + index), d._run_perks, Styles.held_back(d.run, true))
+		if ids.is_empty():
+			break
+		grant_upgrade(ids[0])
+		given.append("«%s»" % Upgrades.title_of(ids[0]))
+	if d.has_drum():
+		for index in maxi(roundi(Tiers.tuned(&"run/start_augments")), 0):
+			var id := _debug_augment(d.run.rng(STREAM_START_AUGMENTS + index))
+			if id == ModuleDb.NONE:
+				break
+			var def := ModuleDb.get_def(id)
+			given.append("«%s»" % (def.title if def != null else String(id)))
+	if not given.is_empty():
+		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(given), RunDirector.CAPTION_KIND)
+
+
+## One augmentation of the debug start into the first empty chamber that takes it
+## (a card of a container's three, drawn as the elite's is); NONE when none is left.
+func _debug_augment(rng: RandomNumberGenerator) -> StringName:
+	var drum := d._drum.drum
+	var ids := Augments.draw_offer(drum, rng, 3, d._run_pool, Styles.leading(d.run), 1, 0.0, [] as Array[StringName], Styles.modules_only(d.run), false)
+	if ids.is_empty():
+		return ModuleDb.NONE
+	var id: StringName = ids[rng.randi_range(0, ids.size() - 1)]
+	for chamber in drum.chamber_count():
+		if drum.is_empty_chamber(chamber) and d._drum.can_install(chamber, id):
+			d._drum.install(chamber, id)
+			Styles.take(d.run, id)
+			return id
+	return ModuleDb.NONE
 
 
 ## «Перебросить» on the choice of an upgrade open now: three new cards, not
