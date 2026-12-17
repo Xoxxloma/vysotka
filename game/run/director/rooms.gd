@@ -312,7 +312,7 @@ func _start_tier_room() -> void:
 	# places (Капремонт, Уплотнение) before the path's.
 	d._end_decree()
 	var decree_id := d._decrees_part._decree_for(slot, type)
-	var decree_places: Array[StringName] = []
+	var decree_places: Array[StringName] = ChiefRoom.places() if ChiefRoom.is_chief(slot) else ([] as Array[StringName])  # S8: his wide rooms.
 	if decree_id != &"":
 		d._decree = Decree.make(decree_id)
 	if d._decree != null:

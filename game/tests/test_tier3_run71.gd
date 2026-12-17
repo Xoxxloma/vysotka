@@ -288,3 +288,18 @@ func test_tier_3_routes_and_scenes() -> bool:
 		if RunDirector.DEFAULT_SCENE_PATHS.has(role):
 			check(ResourceLoader.exists(RunDirector.DEFAULT_SCENE_PATHS[role]), "%s's scene there" % role)
 	return true
+
+
+## S8 (the lead after 70.1: the chief's body 1.08 m): his room is drawn from his
+## places (ChiefRoom.places: the meeting hall, else the wide ones) - never a corridor.
+func test_the_chief_s_room_is_no_corridor() -> bool:
+	var places := ChiefRoom.places()
+	check(not places.is_empty(), "his places: %s" % [places])
+	for id in places:
+		check(not String(id).contains("corridor"), "no corridor: %s" % id)
+	var rng := RandomNumberGenerator.new()
+	for n in 12:
+		rng.seed = 7190 + n
+		var pick := TierPlan.pick_room(TierPlan.STAIRS, {}, rng, 3, false, places)
+		check(places.has(StringName(pick["template"])), "the pick one of his: %s" % pick["template"])
+	return true
