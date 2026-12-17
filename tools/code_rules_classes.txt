@@ -164,6 +164,8 @@ InstallScreen
 JobScene
 Jumper
 JumperLook
+KadrSeal
+Kadrovik
 Kamikaze
 KamikazeLook
 Kit

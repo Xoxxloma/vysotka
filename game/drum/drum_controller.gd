@@ -529,6 +529,9 @@ func setup_share(result: Dictionary) -> float:
 ## The shot. True when the drum acted (a misfire is an act too); false, with
 ## Events.drum_denied, when it could not.
 func fire() -> bool:
+	# §8яэ.4 (task 72): the Kadrovik's «Опечатать» - F silent (KadrSeal).
+	if KadrSeal.sealed():
+		return _deny()
 	if is_loop():
 		# §8ящ: in the loop F fires the chamber under the hammer (loop_shot).
 		if not can_act():
