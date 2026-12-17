@@ -11,7 +11,16 @@
 ##   a dash of chief/reprimand_length at most in chief/reprimand_sec through
 ##   bodies, then the loader's lift on him if he is in its reach (thrown behind,
 ##   chief/reprimand_damage);
+## - «Стопка дел» (stack, task 75.3: the author «броски бумагой еще что то, он должен
+##   быть опасным»): chief/stack_count stacks of files flung one after another
+##   chief/stack_gap apart, each at where the hero will be chief/stack_warn later
+##   (chief/stack_lead of his move); a red circle of chief/stack_radius under it
+##   fills as it falls, then chief/stack_damage to the hero inside. The stacks fly
+##   on while his chain goes on (the slam, the folders over them);
 ## - the dizziness over his head while his window lasts (after his pinball).
+## Task 75.3, the folders: the fan's lines follow the hero (where he will be when a
+## folder reaches him, chief/folder_lead of his move) until chief/folder_lock before
+## the throw.
 ## ChiefOfDepartment calls it; no class_name: preload("res://enemies/chief_moves.gd").
 extends RefCounted
 
@@ -31,7 +40,16 @@ const STAR_TURNS := 1.6
 const STAR_BELOW_LINE := 1.0
 const STAR_COLOR := Color(0.92, 0.93, 0.95)
 
-enum Move { NONE, FOLDERS, REPRIMAND_AIM, REPRIMAND_DASH }
+## «Стопка дел»: the stacks in the air at once at most; the box's size and its fall.
+const STACK_POOL := 8
+## The record writes it with his role: «chief_stack».
+const STACK_TAG := &"stack"
+const STACK_SIZE := Vector3(0.9, 0.45, 0.65)
+const STACK_HEIGHT := 7.0
+const STACK_FALL_SEC := 0.3
+const STACK_LIE_SEC := 0.45
+
+enum Move { NONE, FOLDERS, REPRIMAND_AIM, REPRIMAND_DASH, STACK }
 
 var c: ChiefOfDepartment
 var move: Move = Move.NONE
@@ -52,6 +70,12 @@ var _aimed: float = 0.0
 var _flown: float = 0.0
 var _dizzy: Node3D
 var _dizzy_age: float = 0.0
+## «Стопка дел»: stacks flung (tests), stacks that struck the hero; the ones left to
+## fling; the pool's slots: {mark, box, at, left, lie}.
+var stacks: int = 0
+var stacks_struck: int = 0
+var _stacks_left: int = 0
+var _drops: Array[Dictionary] = []
 
 
 func _init(chief: ChiefOfDepartment) -> void:
@@ -85,6 +109,20 @@ func warm() -> void:
 		part.position = Vector3(cos(angle), 0.0, sin(angle)) * STAR_RING
 		_dizzy.add_child(part)
 	c.add_child(_dizzy)
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = STACK_SIZE
+	box_mesh.material = _folder_material
+	for i in STACK_POOL:
+		var mark := c.make_telegraph()
+		mark.name = "StackTelegraph%d" % i
+		var box := MeshInstance3D.new()
+		box.name = "Stack%d" % i
+		box.mesh = box_mesh
+		box.top_level = true
+		box.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		box.visible = false
+		c.add_child(box)
+		_drops.append({"mark": mark, "box": box, "at": Vector3.ZERO, "left": -1.0, "lie": -1.0})
 
 
 func busy() -> bool:
@@ -93,6 +131,7 @@ func busy() -> bool:
 
 ## A stun, his death: what began is dropped.
 func cancel() -> void:
+	_stacks_left = 0
 	if move == Move.REPRIMAND_DASH:
 		c.collision_mask |= THROUGH
 	if move != Move.NONE:
@@ -109,6 +148,8 @@ func tick(delta: float) -> void:
 			_left -= delta
 			if _left <= 0.0:
 				_fling()
+			elif _left > c.tune(&"chief/folder_lock"):
+				_aim_fan(fans)
 		Move.REPRIMAND_AIM:
 			c.stop()
 			_aimed += delta
@@ -121,6 +162,12 @@ func tick(delta: float) -> void:
 				_draw_strip()
 		Move.REPRIMAND_DASH:
 			_fly(delta)
+		Move.STACK:
+			c.stop()
+			c.face(c.direction_to_target())
+			_left -= delta
+			if _left <= 0.0:
+				_fling_stack()
 
 
 ## The stars round his head while his window lasts (ChiefOfDepartment.is_open()).
@@ -148,13 +195,30 @@ func begin_folders() -> void:
 	_left = c.tune(&"chief/folder_warn")
 
 
+## Where the hero will be in `seconds`, `lead` of his move (flat).
+func _ahead(seconds: float, lead: float) -> Vector3:
+	var here := ChiefOfDepartment.flat(c.target.global_position) if c.has_live_target() else ChiefOfDepartment.flat(c.global_position)
+	var body := c.target as CharacterBody3D
+	if body != null and c.has_live_target():
+		here += Vector3(body.velocity.x, 0.0, body.velocity.z) * seconds * clampf(lead, 0.0, 1.5)
+	return here
+
+
+## The fan's aim: where the hero will be when a folder reaches him.
+func _fan_aim() -> Vector3:
+	var origin := ChiefOfDepartment.flat(c.global_position)
+	var flight := c.distance_to_target() / maxf(c.tune(&"chief/folder_speed"), 1.0)
+	var way := _ahead(_left + flight, c.tune(&"chief/folder_lead")) - origin
+	return way.normalized() if way.length() > 0.05 else c.direction_to_target()
+
+
 ## A fan at the hero from him: its lines red; an odd one between the even one's folders.
 func _aim_fan(index: int) -> void:
 	var count := maxi(roundi(c.tune(&"chief/folder_count")), 1)
 	var arc := deg_to_rad(c.tune(&"chief/folder_arc"))
 	var step := arc / maxf(float(count - 1), 1.0)
 	var origin := ChiefOfDepartment.flat(c.global_position)
-	var aim := c.direction_to_target()
+	var aim := _fan_aim()
 	c.face(aim)
 	var starts := PackedVector3Array()
 	var ends := PackedVector3Array()
@@ -254,3 +318,86 @@ func _land() -> void:
 	Events.camera_shake_requested.emit(0.3)
 	if c.reprimand_seize(_direction):
 		caught += 1
+
+
+# --- «Стопка дел» ---------------------------------------------------------------------------
+
+func begin_stack() -> void:
+	move = Move.STACK
+	_stacks_left = maxi(roundi(c.tune(&"chief/stack_count")), 1)
+	_left = 0.0
+
+
+func _fling_stack() -> void:
+	var slot := _free_drop()
+	if not slot.is_empty():
+		var warn := maxf(c.tune(&"chief/stack_warn"), 0.05)
+		slot["at"] = _ahead(warn, c.tune(&"chief/stack_lead"))
+		slot["left"] = warn
+		slot["lie"] = -1.0
+		stacks += 1
+		Events.sfx.emit(&"typist_burst", c.global_position)
+	_stacks_left -= 1
+	if _stacks_left <= 0:
+		move = Move.NONE
+		return
+	_left = c.tune(&"chief/stack_gap")
+
+
+func _free_drop() -> Dictionary:
+	for drop: Dictionary in _drops:
+		if float(drop["left"]) < 0.0 and float(drop["lie"]) < 0.0:
+			return drop
+	return {}
+
+
+## The stacks in the air: each frame (ChiefOfDepartment._physics_process), a stun
+## or his chain never holds them. `alive` false (his death) - all gone.
+func tick_stacks(delta: float, alive: bool) -> void:
+	for drop: Dictionary in _drops:
+		var mark: Telegraph = drop["mark"]
+		var box: MeshInstance3D = drop["box"]
+		if not alive:
+			drop["left"] = -1.0
+			drop["lie"] = -1.0
+			mark.clear()
+			box.visible = false
+			continue
+		if float(drop["lie"]) >= 0.0:
+			drop["lie"] = float(drop["lie"]) - delta
+			if float(drop["lie"]) < 0.0:
+				box.visible = false
+			continue
+		if float(drop["left"]) < 0.0:
+			continue
+		drop["left"] = float(drop["left"]) - delta
+		var at: Vector3 = drop["at"]
+		var warn := maxf(c.tune(&"chief/stack_warn"), 0.05)
+		var left := float(drop["left"])
+		var radius := c.tune(&"chief/stack_radius")
+		mark.show_circle(at + Vector3(0.0, Telegraph.FLOOR_Y, 0.0), radius, 1.0 - clampf(left / warn, 0.0, 1.0))
+		var falling := clampf(left / STACK_FALL_SEC, 0.0, 1.0)
+		box.visible = left < STACK_FALL_SEC
+		box.global_position = at + Vector3(0.0, STACK_SIZE.y * 0.5 + STACK_HEIGHT * falling, 0.0)
+		if left <= 0.0:
+			_land_stack(drop)
+
+
+func _land_stack(drop: Dictionary) -> void:
+	var at: Vector3 = drop["at"]
+	drop["left"] = -1.0
+	drop["lie"] = STACK_LIE_SEC
+	(drop["mark"] as Telegraph).clear()
+	(drop["box"] as MeshInstance3D).global_position = at + Vector3(0.0, STACK_SIZE.y * 0.5, 0.0)
+	Events.sfx.emit(&"loader_crash", at)
+	Events.camera_shake_requested.emit(0.15)
+	if c.get_parent() != null:
+		DustCloud.puff(at, c.get_parent())
+	for box in c.player_hurtboxes_near(at + Vector3(0.0, 0.5, 0.0), c.tune(&"chief/stack_radius")):
+		var away := ChiefOfDepartment.flat(box.global_position) - at
+		var hit := HitInfo.make(c.tune(&"chief/stack_damage"), HitInfo.KIND_AREA, c, away.normalized() if away.length() > 0.05 else Vector3.BACK, 2.0, STACK_TAG)
+		if box.health != null and box.health.invulnerable:
+			box.health.note_dodged(hit)
+			continue
+		box.take_hit(hit)
+		stacks_struck += 1

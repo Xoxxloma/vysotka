@@ -1,23 +1,23 @@
 ## Task 71, S8 (the author, journal 69: «мини-босс, который будет что-нибудь
 ## говорить, и драка с ним в середине уровня - да, это хорошо»; the plan of
 ## task 71, S8): «Начальник отдела» - a big Nomenklatura man in the elite room
-## before tier 3's middle rest, grown ×`chief/scale` 1.35, health `chief/hp` 900.
+## before tier 3's middle rest, grown ×`chief/scale` 1.35, health `chief/hp` (1500, task 75.3).
 ## Task 73.4 (the author on task-72: «мертворожденный … стол который мешает … 1 атака
 ## и УЛЬТРА медленная / ускорить его разгон чтобы он реально был как шарик в
 ## пейнболле … потом кружилась голова на пару секунд / добавить ему еще 3-4 атаки»):
 ## his attacks come in chains with no pause between them (the Kadrovik's way),
 ## each chain ends in his pinball, then his window:
-## - the pinball (his chair's ram on his numbers): a short aim `chief/spin` 0.55 s,
-##   its red line following the hero the first `chief/aim_track`; the roll
-##   `chief/roll_speed` 22 m/s, off any face of a wall or a thing, a series of
-##   `chief/bounces_min` 2 to `chief/bounces_max` 4 bounces; the hero on its way
-##   `chief/ram_damage` 40, thrown `chief/ram_knock`; the series over (its last
-##   bounce, a corner, the open floor) - dizzy `chief/dizzy` 2 s, the stars over
+## - the pinball (his chair's ram on his numbers): a short aim `chief/spin`, its
+##   red line following the hero the first `chief/aim_track`; the roll
+##   `chief/roll_speed`, off any face of a wall or a thing, a series of
+##   `chief/bounces_min` to `chief/bounces_max` bounces; the hero on its way
+##   `chief/ram_damage`, thrown `chief/ram_knock`; the series over (its last
+##   bounce, a corner, the open floor) - dizzy `chief/dizzy`, the stars over
 ##   his head, every hit ×`nomen/open_taken` 2;
-## - «Кулаком по столу» (the brute's slam round him): `chief/slam_windup` 0.6 s,
+## - «Кулаком по столу» (the brute's slam round him): `chief/slam_windup`,
 ##   a circle of `chief/slam_radius` ×his scale, `chief/slam_damage`;
-## - «Папки веером», «Выговор» (chief_moves.gd);
-## - the chains (CHAINS) by how far the hero is; `chief/link` between their steps,
+## - «Папки веером», «Выговор», «Стопка дел» (chief_moves.gd);
+## - the chains (ATTACKS drawn, then PINBALL); `chief/link` between their steps,
 ##   `chief/rest` after his window (`chief/rest_late` from `chief/late_from`).
 ## By his health:
 ## - from `chief/call_from` 60 %: «Вы на кого руку подняли?!», `chief/call_after`
@@ -31,51 +31,71 @@
 ## Lines CHIEF_* by the scriptwriter (9b5fb372), checked by the critic and the lead;
 ## CHIEF_SLAM_*, CHIEF_FOLDERS_*, CHIEF_REPRIMAND_* keys for the scriptwriter (73.4),
 ## said only when they have a text.
+## Task 75.3 (the author on task-74: «у него мало хп и атаки все еще неопасные а в
+## стане он стоит долго»; then «начальнику сделай 3-7 быстрых отскоков которые
+## рандомно выпадают, броски бумагой еще что то, он должен быть опасным»): more
+## health, every move faster and heavier, a pinball of `chief/bounces_min` 3 to
+## `chief/bounces_max` 7 bounces drawn each time, dizzy `chief/dizzy` 1.2 s; the
+## folders follow the hero; a new move «Стопка дел» (chief_moves.gd); his chains
+## drawn anew each time - `chief/chain_min` 2 to `chief/chain_max` 4 of his moves
+## in a random order (a move not twice running, one that cannot be now passed
+## over), then his pinball.
 ## Never an elite: his numbers are his own (not tier 3's ×t3/*).
 class_name ChiefOfDepartment
 extends Nomenklatura
 
 const ROLE_C := &"chief"
 const TUNING_C: Dictionary[StringName, float] = {
-	&"chief/hp": 900.0,
+	&"chief/hp": 1500.0,
 	&"chief/scale": 1.35,
-	&"chief/speed": 5.0,
-	# Task 73.4: the pinball.
-	&"chief/spin": 0.55,
-	&"chief/aim_track": 0.3,
-	&"chief/roll_speed": 22.0,
+	&"chief/speed": 6.5,
+	# Task 73.4: the pinball (75.3 faster, 3-7 bounces).
+	&"chief/spin": 0.4,
+	&"chief/aim_track": 0.25,
+	&"chief/roll_speed": 26.0,
 	&"chief/leg_max": 30.0,
 	&"chief/bounce_from": 0.0,
-	&"chief/bounces_min": 2.0,
-	&"chief/bounces_max": 4.0,
-	&"chief/ram_damage": 40.0,
+	&"chief/bounces_min": 3.0,
+	&"chief/bounces_max": 7.0,
+	&"chief/ram_damage": 50.0,
 	&"chief/ram_knock": 6.0,
-	&"chief/dizzy": 2.0,
+	&"chief/dizzy": 1.2,
 	# «Кулаком по столу».
-	&"chief/slam_windup": 0.6,
+	&"chief/slam_windup": 0.45,
 	&"chief/slam_radius": 3.0,
-	&"chief/slam_damage": 30.0,
+	&"chief/slam_damage": 40.0,
 	&"chief/slam_knock": 7.0,
-	# «Папки веером».
-	&"chief/folder_warn": 0.45,
-	&"chief/folder_gap": 0.35,
-	&"chief/folder_volleys": 2.0,
+	# «Папки веером» (75.3: the fan follows the hero till chief/folder_lock before the throw).
+	&"chief/folder_warn": 0.4,
+	&"chief/folder_lock": 0.15,
+	&"chief/folder_lead": 1.0,
+	&"chief/folder_gap": 0.25,
+	&"chief/folder_volleys": 3.0,
 	&"chief/folder_count": 7.0,
-	&"chief/folder_arc": 80.0,
-	&"chief/folder_speed": 16.0,
-	&"chief/folder_damage": 12.0,
+	&"chief/folder_arc": 70.0,
+	&"chief/folder_speed": 21.0,
+	&"chief/folder_damage": 16.0,
 	# «Выговор».
-	&"chief/reprimand_windup": 0.5,
-	&"chief/reprimand_track": 0.25,
+	&"chief/reprimand_windup": 0.38,
+	&"chief/reprimand_track": 0.22,
 	&"chief/reprimand_length": 7.0,
-	&"chief/reprimand_sec": 0.25,
+	&"chief/reprimand_sec": 0.22,
 	&"chief/reprimand_reach": 2.8,
 	&"chief/reprimand_width": 2.0,
-	&"chief/reprimand_damage": 25.0,
+	&"chief/reprimand_damage": 35.0,
+	# «Стопка дел» (75.3).
+	&"chief/stack_count": 4.0,
+	&"chief/stack_gap": 0.22,
+	&"chief/stack_warn": 0.75,
+	&"chief/stack_lead": 1.0,
+	&"chief/stack_radius": 1.5,
+	&"chief/stack_damage": 22.0,
 	# The chains.
-	&"chief/link": 0.15,
-	&"chief/rest": 1.0,
-	&"chief/rest_late": 0.4,
+	&"chief/chain_min": 2.0,
+	&"chief/chain_max": 4.0,
+	&"chief/link": 0.1,
+	&"chief/rest": 0.6,
+	&"chief/rest_late": 0.25,
 	&"chief/call_from": 0.6,
 	&"chief/call_after": 1.5,
 	&"chief/call_sec": 12.0,
@@ -107,20 +127,18 @@ const CHIEF_MAP: Dictionary[StringName, StringName] = {
 	&"loader/lift_width": &"chief/reprimand_width",
 	&"loader/lift_damage": &"chief/reprimand_damage",
 }
-## Task 73.4: his chains (steps one after another, chief/link between them), by
-## how far the hero is: within his slam's circle - NEAR; within his reprimand's
-## dash - MID; further - one of FAR. A step that cannot be (the hero out of the
-## slam's circle, no line for the dash) is passed over.
+## Task 75.3: his moves a chain draws from (chief/link between them), then PINBALL.
+## A move that cannot be now (SLAM: the hero out of the slam's circle; REPRIMAND:
+## no line for the dash, nearer than SHORTEST_REPRIMAND or further than its dash)
+## is not drawn; none can - his pinball comes.
 const SLAM := &"slam"
 const FOLDERS := &"folders"
 const REPRIMAND := &"reprimand"
+const STACK := &"stack"
 const PINBALL := &"pinball"
-const CHAINS: Dictionary[StringName, Array] = {
-	&"near": [SLAM, FOLDERS, PINBALL],
-	&"mid": [REPRIMAND, SLAM, PINBALL],
-	&"far": [FOLDERS, REPRIMAND, SLAM, PINBALL],
-	&"far_short": [FOLDERS, PINBALL],
-}
+const ATTACKS: Array[StringName] = [SLAM, FOLDERS, REPRIMAND, STACK]
+## A chain's step to be drawn when it comes.
+const ANY := &"any"
 const MOVES := preload("res://enemies/chief_moves.gd")
 ## «Выговор» not nearer than this (m): up close the chain goes on.
 const SHORTEST_REPRIMAND := 1.5
@@ -232,6 +250,7 @@ func _physics_process(delta: float) -> void:
 		_tick_calls(step)
 	if moves != null:
 		moves.call(&"tick_dizzy", step, is_open() and health != null and not health.is_dead())
+		moves.call(&"tick_stacks", step, health != null and not health.is_dead())
 	super._physics_process(delta)
 
 
@@ -253,31 +272,56 @@ func _tick(delta: float) -> void:
 
 
 ## Task 73.4: the next step of his chain (a new chain when it is over); the
-## steps follow one another with no rest (chief/link).
+## steps follow one another with no rest (chief/link). 75.3: each step drawn as it comes.
 func _choose() -> bool:
 	if _chain.is_empty():
 		_chain = _new_chain()
 	while not _chain.is_empty():
 		var step: StringName = _chain.pop_front()
+		if step == ANY:
+			step = _draw_step()
 		if _begin_step(step):
 			steps.append(step)
 			return true
 	return false
 
 
+## His next chain set by hand (tests, a probe): `chain`'s steps, then his own draws.
+func plan_chain(chain: Array[StringName]) -> void:
+	_chain.assign(chain)
+
+
+## Task 75.3: chief/chain_min to chief/chain_max moves drawn as they come, then his pinball.
 func _new_chain() -> Array[StringName]:
-	var distance := distance_to_target()
-	var name := &"far_short"
-	if distance <= _slam_reach():
-		name = &"near"
-	elif distance <= tune(&"chief/reprimand_length") + body_radius:
-		name = &"mid"
-	elif _rng.randf() < 0.6:
-		name = &"far"
-	chains.append(name)
+	var length := _rng.randi_range(roundi(tune(&"chief/chain_min")), maxi(roundi(tune(&"chief/chain_max")), roundi(tune(&"chief/chain_min"))))
+	chains.append(&"random")
 	var out: Array[StringName] = []
-	out.assign(CHAINS[name])
+	for i in maxi(length, 0):
+		out.append(ANY)
+	out.append(PINBALL)
 	return out
+
+
+## One of his moves that can be now, not the last one again; none - his pinball.
+func _draw_step() -> StringName:
+	var last: StringName = steps.back() if not steps.is_empty() else &""
+	var can: Array[StringName] = []
+	for move in ATTACKS:
+		if move != last and _can(move):
+			can.append(move)
+	if can.is_empty():
+		return PINBALL
+	return can[_rng.randi_range(0, can.size() - 1)]
+
+
+func _can(move: StringName) -> bool:
+	match move:
+		SLAM:
+			return distance_to_target() <= _slam_reach()
+		REPRIMAND:
+			var distance := distance_to_target()
+			return distance >= SHORTEST_REPRIMAND and distance <= tune(&"chief/reprimand_length") + body_radius and has_clear_line(target.global_position)
+	return true
 
 
 ## The slam reaches him: his circle (its radius ×his scale), a little short of its edge.
@@ -300,6 +344,8 @@ func _begin_step(step: StringName) -> bool:
 				return false
 			moves.call(&"begin_reprimand")
 			_say_one("CHIEF_REPRIMAND_%d", tune(&"chief/line_sec"), false)
+		STACK:
+			moves.call(&"begin_stack")
 		PINBALL:
 			_enter(State.CHARGE_WINDUP)
 		_:

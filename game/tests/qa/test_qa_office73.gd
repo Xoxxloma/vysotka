@@ -2,7 +2,7 @@
 ## director builds it, the hero's real keys (punch, dash, the aim).
 ##   - §8яэ.4 «Циркуляр» (73.5): the ring strikes a hero who stands (`kadr/ring_damage` 16, once a ring); a dash
 ##     through the band takes him through with no damage (the dash's i-frames, dodged);
-##   - §8ях.11а «Начальник отдела» (73.4): after his pinball he is dizzy `chief/dizzy` 2 s - his window, the stars
+##   - §8ях.11а «Начальник отдела» (73.4): after his pinball he is dizzy `chief/dizzy` (75.3: 1.2 s) - his window, the stars
 ##     over his head;
 ##   - §2а.11 (73.3): the institution's furniture of a `t3_*` room breaks under the hero's punches: a thing takes
 ##     `break/office_hits` 3 blows, one from 4 m² `break/office_hits_big` 5 (a heavy blow counts 2);
@@ -15,8 +15,8 @@ extends "res://tests/qa/qa_base.gd"
 const RING_DAMAGE := 16.0
 const RING_TAG := &"kadr_circular"
 const RING_GROUP := &"kadr_circulars"
-## §8ях.11а (73.4): chief/dizzy 2.
-const DIZZY_SEC := 2.0
+## §8ях.11а (73.4) with task 75.3 (the author: «в стане он стоит долго»): chief/dizzy 1.2.
+const DIZZY_SEC := 1.2
 ## §2а.11 (73.3): break/office_hits 3, break/office_hits_big 5 from 4 m².
 const OFFICE_HITS := 3
 const OFFICE_HITS_BIG := 5
@@ -164,7 +164,7 @@ func _chief() -> ChiefOfDepartment:
 	return null
 
 
-func test_after_his_pinball_the_chief_is_dizzy_2_s() -> bool:
+func test_after_his_pinball_the_chief_is_dizzy_a_short_while() -> bool:
 	await _start(7103, {}, "office73b")
 	var plan: TierPlan = director.run.tier
 	var room := 0
@@ -208,7 +208,7 @@ func test_after_his_pinball_the_chief_is_dizzy_2_s() -> bool:
 	check(rolled, "control: his pinball bounced off the walls")
 	check(not windows.is_empty(), "§8ях.11а after his pinball a window comes (40 s)")
 	for row in windows:
-		check_near(float(row[0]), DIZZY_SEC, "§8ях.11а after the pinball he is dizzy chief/dizzy 2 s (%d bounces)" % int(row[1]), 0.1)
+		check_near(float(row[0]), DIZZY_SEC, "§8ях.11а (75.3) after the pinball he is dizzy chief/dizzy 1.2 s (%d bounces)" % int(row[1]), 0.1)
 		check(bool(row[2]), "§8ях.11а the stars over his head all through his window")
 	print("QA-73 chief windows: %s" % [windows])
 	await _done()

@@ -1,9 +1,11 @@
 ## Task 73.4 (the author on task-72: «мини-босс сейчас мертворожденный … 1 атака и
 ## УЛЬТРА медленная / ускорить его разгон чтобы он реально был как шарик в
 ## пейнболле прям летал отскакивал от стен - потом кружилась голова на пару секунд /
-## добавить ему еще 3-4 атаки»; the lead's 73.4: 2-4 bounces a series, then 2 s of
+## добавить ему еще 3-4 атаки»; the lead's 73.4: a series of bounces, then
 ## dizziness - the window, seen over his head; chains with no pause, the
-## Kadrovik's way). «Начальник отдела»: his pinball, his window, his chains, his
+## Kadrovik's way). Task 75.3 (the author: «начальнику сделай 3-7 быстрых отскоков
+## которые рандомно выпадают, броски бумагой еще что то, он должен быть опасным»):
+## 3-7 bounces drawn, dizzy 1.2 s, chains drawn, the folders aimed, «Стопка дел». «Начальник отдела»: his pinball, his window, his chains, his
 ## folders and his reprimand; his meeting hall's open floor.
 extends TestCase
 
@@ -58,75 +60,135 @@ func _until(condition: Callable, limit: float) -> bool:
 
 func test_his_numbers() -> bool:
 	var own := ChiefOfDepartment.TUNING_C
-	check_near(own[&"chief/bounces_min"], 2.0, "73.4: from 2 bounces a series")
-	check_near(own[&"chief/bounces_max"], 4.0, "73.4: up to 4")
-	check_near(own[&"chief/dizzy"], 2.0, "73.4: dizzy 2 s after a series")
-	check(own[&"chief/spin"] < 1.0, "73.4: a short aim (was the Nomenklatura's 1 s): %.2f" % own[&"chief/spin"])
-	check(own[&"chief/roll_speed"] > Nomenklatura.TUNING_N[&"nomen/roll_speed"], "73.4: a fast roll")
+	check_near(own[&"chief/bounces_min"], 3.0, "75.3: from 3 bounces a series")
+	check_near(own[&"chief/bounces_max"], 7.0, "75.3: up to 7")
+	check_near(own[&"chief/dizzy"], 1.2, "75.3: dizzy under 2 s")
+	check_near(own[&"chief/hp"], 1500.0, "75.3: more health")
+	check(own[&"chief/spin"] < 0.55, "75.3: a shorter aim than 73.4's 0.55: %.2f" % own[&"chief/spin"])
+	check(own[&"chief/roll_speed"] > 22.0, "75.3: a faster roll than 73.4's 22")
 	check(own[&"chief/ram_damage"] > Nomenklatura.TUNING_N[&"nomen/damage"] * Tiers.TUNING[&"t3/enemy_dmg"], "73.4: his ram hurts more than a Nomenklatura man's on tier 3")
-	# 3-4 more attacks: the slam, the folders, the reprimand past his pinball and his calls.
-	var named: Dictionary = {}
-	for chain: StringName in ChiefOfDepartment.CHAINS:
-		var steps: Array = ChiefOfDepartment.CHAINS[chain]
-		check_eq(steps.back(), ChiefOfDepartment.PINBALL, "%s: a chain ends in his pinball (then his window)" % chain)
-		for step: StringName in steps:
-			named[step] = true
-	check_eq(named.size(), 4, "his pinball and three more: %s" % [named.keys()])
+	check(own[&"chief/folder_volleys"] * own[&"chief/folder_count"] > 14.0, "75.3: more folders than 73.4's 2 x 7")
+	check(own[&"chief/folder_speed"] > 16.0, "75.3: faster folders")
+	check_eq(ChiefOfDepartment.ATTACKS.size(), 4, "75.3: his four moves past the pinball: %s" % [ChiefOfDepartment.ATTACKS])
+	check(ChiefOfDepartment.ATTACKS.has(ChiefOfDepartment.STACK), "75.3: «Стопка дел» new")
 	return true
 
 
 func test_his_pinball_bounces_then_his_window() -> bool:
 	var chief := _begin(14.0)
+	chief.plan_chain([ChiefOfDepartment.PINBALL] as Array[StringName])
 	check(await _until(func() -> bool: return chief.state == Brute.State.CHARGE, 8.0), "his pinball comes")
 	var fastest := 0.0
 	while chief.state == Brute.State.CHARGE:
 		fastest = maxf(fastest, Enemy.flat(chief.velocity).length())
 		await physics_frames(1)
-	check(fastest >= 18.0, "73.4: he flies (%.1f m/s)" % fastest)
+	check(fastest >= 24.0, "75.3: he flies (%.1f m/s)" % fastest)
 	check(chief.bounces_done >= 1, "73.4: off the walls: %d bounces" % chief.bounces_done)
-	check(chief.bounces_done <= 4, "73.4: no more than 4 a series: %d" % chief.bounces_done)
+	check(chief.bounces_done <= 7, "75.3: no more than 7 a series: %d" % chief.bounces_done)
 	await physics_frames(2)
 	check(chief.is_open(), "73.4: his window after the series")
 	check(chief.dizzy_shown(), "73.4: his dizziness over his head")
-	await seconds(1.7)
-	check(chief.is_open() and chief.dizzy_shown(), "the window lasts chief/dizzy 2 s")
-	await seconds(0.6)
+	await seconds(0.95)
+	check(chief.is_open() and chief.dizzy_shown(), "the window lasts chief/dizzy 1.2 s")
+	await seconds(0.5)
 	check(not chief.is_open() and not chief.dizzy_shown(), "and is over after it")
 	return true
 
 
-func test_his_near_chain_has_no_pause() -> bool:
+## 75.3: a series' bounces drawn each time, 3 to 7.
+func test_his_series_drawn_3_to_7() -> bool:
+	var chief := _begin(14.0)
+	var drawn := {}
+	for i in 60:
+		chief.call(&"_enter", Brute.State.CHARGE)
+		drawn[roundi(chief.tune(&"nomen/bounces"))] = true
+	chief.call(&"_enter", Brute.State.IDLE)
+	var counts: Array = drawn.keys()
+	counts.sort()
+	check(counts.front() >= 3 and counts.back() <= 7, "3-7: %s" % [counts])
+	check(counts.size() >= 4, "drawn anew each time: %s" % [counts])
+	return true
+
+
+## 75.3: his chains drawn - 2 to 4 of his moves in a random order, no move twice
+## running, then his pinball; the steps follow with no rest between them.
+func test_his_chains_are_drawn() -> bool:
 	var chief := _begin(2.6)
 	var begun: Array[float] = []
 	var clock := 0.0
-	while chief.state != Brute.State.CHARGE_WINDUP and clock < 6.0:
+	var pinballs := 0
+	var was := chief.state
+	while pinballs < 5 and clock < 60.0:
 		if chief.steps.size() > begun.size():
 			begun.append(clock)
+		if chief.state == Brute.State.CHARGE_WINDUP and was != Brute.State.CHARGE_WINDUP:
+			pinballs += 1
+		was = chief.state
 		await physics_frames(1)
 		clock += 1.0 / 60.0
-	if chief.steps.size() > begun.size():
-		begun.append(clock)
-	check_eq(chief.chains.front() if not chief.chains.is_empty() else &"", &"near", "the hero in his circle: the near chain")
-	check_eq(chief.steps.slice(0, 3), [ChiefOfDepartment.SLAM, ChiefOfDepartment.FOLDERS, ChiefOfDepartment.PINBALL] as Array[StringName], "the slam, the folders, the pinball")
-	var moves: RefCounted = chief.moves
-	check_eq(int(moves.get(&"fans")), 2, "two fans of folders")
-	check_eq(int(moves.get(&"folders")), 14, "7 folders a fan")
-	if begun.size() >= 3:
-		var slam_to_folders := begun[1] - begun[0]
-		var folders_to_pinball := begun[2] - begun[1]
-		var tune := func(key: StringName) -> float: return chief.tune(key)
-		check(slam_to_folders <= tune.call(&"chief/slam_windup") + tune.call(&"chief/link") + 0.2, "no pause after the slam: %.2f s" % slam_to_folders)
-		check(folders_to_pinball <= tune.call(&"chief/folder_warn") + tune.call(&"chief/folder_gap") + 0.2, "no pause after the folders: %.2f s" % folders_to_pinball)
+	check(pinballs >= 4, "control: his chains came (%d pinballs in %.0f s)" % [pinballs, clock])
+	var chain: Array[StringName] = []
+	var chains: Array = []
+	for step in chief.steps:
+		if step == ChiefOfDepartment.PINBALL:
+			chains.append(chain.duplicate())
+			chain.clear()
+		else:
+			chain.append(step)
+	var orders := {}
+	var kinds := {}
+	for one: Array in chains:
+		check(one.size() >= 1 and one.size() <= 4, "a chain of 1-4 moves (2-4 drawn, a draw that cannot be passed over): %s" % [one])
+		for i in one.size():
+			kinds[one[i]] = true
+			if i > 0:
+				check(one[i] != one[i - 1], "no move twice running: %s" % [one])
+		orders[str(one)] = true
+	check(orders.size() >= 2, "75.3: not one order every time: %s" % [chains])
+	check(kinds.size() >= 3, "75.3: his moves mixed: %s" % [kinds.keys()])
+	# Within a chain (not across his pinball, its roll and his window): no rest.
+	for i in range(1, mini(begun.size(), chief.steps.size())):
+		if chief.steps[i - 1] != ChiefOfDepartment.PINBALL:
+			check(begun[i] - begun[i - 1] <= 3.0, "no rest within a chain: %.2f s after %s" % [begun[i] - begun[i - 1], chief.steps[i - 1]])
 	return true
 
 
 func test_his_reprimand_seizes_a_hero_who_stands() -> bool:
 	var chief := _begin(5.5)
+	chief.plan_chain([ChiefOfDepartment.REPRIMAND] as Array[StringName])
 	var moves: RefCounted = chief.moves
 	var hp := _player.health.hp
 	check(await _until(func() -> bool: return int(moves.get(&"reprimands")) > 0, 4.0), "the hero a dash away: his reprimand")
 	check(await _until(func() -> bool: return int(moves.get(&"caught")) > 0, 2.0), "73.4: the dash and the grab on a hero who stood")
 	check(await _until(func() -> bool: return _player.health.hp < hp, 2.0), "thrown down: it hurts")
+	return true
+
+
+## 75.3: «Стопка дел» - stacks fall where the hero stands; one who stands is struck.
+func test_his_stacks_strike_a_hero_who_stands() -> bool:
+	var chief := _begin(6.0)
+	chief.plan_chain([ChiefOfDepartment.STACK] as Array[StringName])
+	var moves: RefCounted = chief.moves
+	var hp := _player.health.hp
+	check(await _until(func() -> bool: return int(moves.get(&"stacks")) >= roundi(chief.tune(&"chief/stack_count")), 3.0), "his stacks flung: %d" % int(moves.get(&"stacks")))
+	check(await _until(func() -> bool: return int(moves.get(&"stacks_struck")) >= 2, 2.0), "they strike a hero who stands: %d" % int(moves.get(&"stacks_struck")))
+	check(_player.health.hp < hp, "it hurts")
+	return true
+
+
+## 75.3: the folders follow a hero who walks: his folders reach him on his way.
+func test_his_folders_reach_a_hero_who_walks() -> bool:
+	var chief := _begin(8.0)
+	_player.control_enabled = true
+	chief.plan_chain([ChiefOfDepartment.FOLDERS] as Array[StringName])
+	var moves: RefCounted = chief.moves
+	var hp := _player.health.hp
+	Input.action_press(&"move_right")
+	var fanned := await _until(func() -> bool: return int(moves.get(&"fans")) >= roundi(chief.tune(&"chief/folder_volleys")), 3.0)
+	await seconds(0.8)
+	Input.action_release(&"move_right")
+	check(fanned, "control: his fans flung")
+	check(_player.health.hp < hp, "75.3: a folder reaches him as he walks (%.0f lost)" % (hp - _player.health.hp))
 	return true
 
 

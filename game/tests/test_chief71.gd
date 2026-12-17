@@ -2,7 +2,7 @@
 ## говорить, и драка с ним в середине уровня»; the plan of task 71, S8; the
 ## critic's timings for the lines). «Начальник отдела»: in tier 3's plan one
 ## room, ELITE, right before the middle rest, no decree; a big Nomenklatura man,
-## 900 health (task 73.4: 2-4 bounces a series, test_chief73); he stands his opening; from 60 % his line, then
+## 1500 health (task 75.3: 3-7 bounces a series, test_chief73); he stands his opening; from 60 % his line, then
 ## 1.5 s later a three of «Отдел», no new three while one of his clerks lives;
 ## his fall's line outlives him.
 extends TestCase
@@ -102,16 +102,33 @@ func test_one_chief_room_before_the_middle_rest() -> bool:
 	return true
 
 
+## Task 75.1 (the author: «кажется короче предыдущего уровня за счет ультра
+## бесполезного мини-босса»): tier 3's ordinary fighting rooms as many as tier 2's -
+## the chief's room one more.
+func test_tier_3_as_long_as_tier_2_past_the_chief() -> bool:
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	for run_seed in [11, 202, 3003, 40004, 500005]:
+		var ordinary := [0, 0]
+		for at in 2:
+			var plan := TierPlan.build(run_seed, 2 + at)
+			for room in plan.rooms:
+				if (TierPlan.FIGHTING.has(room["type"]) or room["type"] == TierPlan.EVENT) and not ChiefRoom.is_chief(room):
+					ordinary[at] += 1
+		check_eq(ordinary[1], ordinary[0], "seed %d: tier 3's ordinary rooms (fights and the event) as tier 2's" % run_seed)
+	return true
+
+
 func test_his_numbers() -> bool:
-	check_near(ChiefOfDepartment.TUNING_C[&"chief/hp"], 900.0, "900 health")
-	# Task 73.4: his series 2-4 bounces (test_chief73).
-	check_near(ChiefOfDepartment.TUNING_C[&"chief/bounces_max"], 4.0, "up to 4 bounces")
+	check_near(ChiefOfDepartment.TUNING_C[&"chief/hp"], 1500.0, "75.3: 1500 health")
+	# Task 75.3: his series 3-7 bounces (test_chief73).
+	check_near(ChiefOfDepartment.TUNING_C[&"chief/bounces_max"], 7.0, "up to 7 bounces")
 	check_near(ChiefOfDepartment.TUNING_C[&"chief/call_from"], 0.6, "his calls from 60 %")
 	_begin()
 	var chief := _chief()
 	await physics_frames(1)
-	check_near(chief.health.max_hp, 900.0, "his health")
-	check_near(chief.tune(&"nomen/bounces"), 4.0, "his chair bounces up to 4 times")
+	check_near(chief.health.max_hp, 1500.0, "his health")
+	check_near(chief.tune(&"nomen/bounces"), 7.0, "his chair bounces up to 7 times")
 	check_near(chief.body_size, 1.35, "a big one")
 	check(not chief.is_elite, "his numbers his own")
 	return true
