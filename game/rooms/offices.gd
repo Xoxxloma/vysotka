@@ -58,7 +58,7 @@ static func on(layout: RoomLayout) -> bool:
 ## assemblies of tiers 1-2 here.)
 static func make(id: StringName, mirrored: bool, _picks: AssemblyPicks, seed: int, spread: bool = false) -> RoomLayout:
 	var form := RoomTemplates.form_of(id)
-	var layout: RoomLayout = OfficeRooms.make(form, mirrored) if OfficeRooms.IDS.has(form) else RoomTemplates._made(form, mirrored)
+	var layout: RoomLayout = OfficeRooms.make(form, mirrored) if OfficeRooms.IDS.has(form) or form == OfficeRooms.BOSS_HALL else RoomTemplates._made(form, mirrored)
 	layout.id = StringName(RoomTemplates.T3_PREFIX + String(layout.id))
 	redress(layout, form)
 	RoomTemplates.spread_doors(layout, spread)

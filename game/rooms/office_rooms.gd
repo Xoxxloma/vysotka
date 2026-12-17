@@ -29,8 +29,13 @@ const ARCHIVE := &"archive"
 const RECEPTION := &"reception"
 const MEETING_HALL := &"meeting_hall"
 const IDS: Array[StringName] = [DEPT_HALL, ARCHIVE, RECEPTION, MEETING_HALL]
+## Task 72 (design.md §8яэ.4): the Kadrovik's hall «t3_boss_hall», 24 x 18 - tier
+## 3's boss's room only (never in IDS: no other room draws it); his desk's seat.
+const BOSS_HALL := &"boss_hall"
+const BOSS_HALL_ID := &"t3_boss_hall"
+const BOSS_DESK := Vector2(0.0, -1.5)
 ## The west edge of each one's shaft at the far wall (a full way off the east wall).
-const SHAFT_X: Dictionary[StringName, float] = {DEPT_HALL: 6.5, ARCHIVE: 6.5, RECEPTION: 6.5, MEETING_HALL: 6.5}
+const SHAFT_X: Dictionary[StringName, float] = {DEPT_HALL: 6.5, ARCHIVE: 6.5, RECEPTION: 6.5, MEETING_HALL: 6.5, BOSS_HALL: 6.5}
 ## The narrow way the critic asks for against the threes (m), and R-55's full way.
 const NARROW := Vector2(1.8, 2.2)
 const WAY := 2.5
@@ -54,6 +59,8 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			layout = _reception()
 		MEETING_HALL:
 			layout = _meeting_hall()
+		BOSS_HALL:
+			layout = _boss_hall()
 		_:
 			layout = _dept_hall()
 	layout.id = id
@@ -238,6 +245,46 @@ static func _meeting_hall() -> RoomLayout:
 		[Vector2(-10.6, -8.0), EntryPoint.KIND_VENT],
 	])
 	_lamps(layout, [Vector2(-5.5, -4.4), Vector2(-8.5, 1.0), Vector2(2.0, -1.0), Vector2(6.0, 4.0), Vector2(2.0, 4.0)])
+	return layout
+
+
+## Task 72: the Kadrovik's hall - his desk in the middle (BOSS_DESK: the boss's
+## own body, no thing of the room), the floor round it open (his stamps, his line,
+## his archive); a column flush with each side wall north and south, filing
+## cabinets flush with the far wall behind him, the waiting benches by the near one.
+static func _boss_hall() -> RoomLayout:
+	var layout := PlaceRooms._base(Vector2(24.0, 18.0), Vector2(0.0, 7.6), [
+		Vector2(-8.0, -6.0), Vector2(8.0, -6.0), Vector2(-9.0, 3.0),
+		Vector2(9.0, 3.0), Vector2(-5.0, 6.0), Vector2(5.0, 6.0),
+	] as Array[Vector2])
+	PlaceRooms._things(layout, [
+		[Rect2(-12.0, -5.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(10.8, -5.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-12.0, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(10.8, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+	])
+	PlaceRooms._kits(layout, [
+		[&"office_cabinets", Vector2(-4.0, -8.7), 0.0],
+		[&"office_cabinets", Vector2(4.0, -8.7), 0.0],
+		[&"office_bench", Vector2(-6.0, 8.7), 180.0],
+		[&"office_bench", Vector2(6.0, 8.7), 180.0],
+	])
+	PlaceRooms._dress(layout, [
+		[&"upravdom_eye", Vector2(-8.0, -8.98), 0.0],
+		[&"wall_portraits", Vector2(-11.98, 0.0), -90.0],
+		[&"loudspeaker", Vector2(11.98, -2.0), 90.0],
+	])
+	PlaceRooms._hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(-12.0, -7.0)],
+		[EnvTarget.KIND_PIPE, Vector2(12.0, 6.5)],
+	])
+	PlaceRooms._ways(layout, [
+		[Vector2(-12.0, 1.5), EntryPoint.KIND_DOOR],
+		[Vector2(12.0, 1.5), EntryPoint.KIND_DOOR],
+		[Vector2(-12.0, 6.5), EntryPoint.KIND_DOOR],
+		[Vector2(10.0, -9.0), EntryPoint.KIND_VENT],
+	])
+	_lamps(layout, [Vector2(0.0, -1.5), Vector2(-7.0, -4.0), Vector2(7.0, -4.0), Vector2(-6.0, 4.0), Vector2(6.0, 4.0)])
 	return layout
 
 
