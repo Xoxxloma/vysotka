@@ -13,8 +13,10 @@
 extends "res://tests/qa/qa_base.gd"
 
 ## §8ям.6-11, 12а in order: decree/force 1-7.
-const ORDER: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy"]
-const NAMES: Array[String] = ["Капремонт", "Уплотнение", "Очередь", "Затопление", "Русская рулетка", "Бег трусцой", "Тяжёлое решение"]
+const ORDER: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy", &"appointment", &"audit", &"silence", &"rush", &"overtime"]
+## §8яэ.3 (task 71): tier 3's own, open from tier 3 only.
+const TIER_3: Array[StringName] = [&"appointment", &"audit", &"silence", &"rush", &"overtime"]
+const NAMES: Array[String] = ["Капремонт", "Уплотнение", "Очередь", "Затопление", "Русская рулетка", "Бег трусцой", "Тяжёлое решение", "Приём по записи", "Внеплановая проверка", "Тишина в зале", "Аврал", "Сверхурочные"]
 const TIER_1: Array[StringName] = [&"capital", &"crowding", &"queue", &"heavy"]
 const FITS: Array[StringName] = [&"skirmish", &"fight", &"horde"]
 const NOT_FITS: Array[StringName] = [&"elite", &"rest", &"rest_boss", &"event", &"boss", &"stairway"]
@@ -37,6 +39,9 @@ func test_the_decrees_knobs_order_and_tiers() -> bool:
 	# Open on tier 1: four (three before the seventh); from tier 2: all.
 	for decree in order:
 		check_eq(Decree.opens_on(decree, 1), TIER_1.has(decree), "§8ям.1 %s open on tier 1: %s" % [decree, TIER_1.has(decree)])
+		if TIER_3.has(decree):
+			check(not Decree.opens_on(decree, 2) and Decree.opens_on(decree, 3), "§8яэ.3 %s open from tier 3" % decree)
+			continue
 		check(Decree.opens_on(decree, 2) and Decree.opens_on(decree, 3), "§8ям.1 %s open from tier 2" % decree)
 	# Only the ordinary fighting rooms take a decree.
 	for type in FITS:
