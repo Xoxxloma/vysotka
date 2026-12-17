@@ -22,7 +22,7 @@ const DESK := Vector3(2.8, 0.8, 0.9)
 const DESK_AT := Vector3(0.2, 0.4, 0.8)
 const DESK_SIDE := Vector3(0.9, 0.8, 2.0)
 const DESK_SIDE_AT := Vector3(-1.25, 0.4, -0.15)
-const LINE_HEIGHT := 3.3
+const LINE_HEIGHT := 4.1
 const FLASH_SEC := 0.18
 
 var glass: MeshInstance3D
