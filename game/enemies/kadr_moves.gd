@@ -3,7 +3,9 @@
 ## how long the chain waits for it (its own telegraph and blow; -1 while it holds
 ## the chain itself - «Подпишите здесь»). Their bases are the game's own:
 ## - «Печать» (stamp, stamp_gap): KadrStamp - the press's plate and blow, the
-##   «ОТКАЗАНО» print after it;
+##   «ОТКАЗАНО» print after it; task 73.5 - a volley of kadr/stamp_volley plates at
+##   once round where the hero will be (lead); «Очередь» (stamp_run) - kadr/run_count
+##   stamps one after another on him, each with lead;
 ## - «Визирование» (visa, visa_across): kadr/visa_count stamps in a row from his
 ##   desk to the hero, or across the hero (the gap between the two fans);
 ## - «Листы дела» (sheets, sheets_cross): a fan of KadrSheet (the typist's letters);
@@ -14,7 +16,10 @@
 ## - «Опечатать» (seal): his line of the file, then F silent (KadrSeal);
 ## - «По вызову» (call): a three of «Отдел» by the hall's ways (the chief's call,
 ##   WaveDirector.send_in); a courier while his clerks live (none in «Приказ»);
-## - «Резолюция» (resolution): KadrResolution, the line with its gap;
+## - «Резолюция» (resolution): KadrResolution, the line with its gap; crossed
+##   (resolution_cross, task 73.5) - two at once, along z and along x;
+## - «Циркуляр» (circular, circular_double; task 73.5): KadrCircular, the ring of
+##   sheets out of his desk - through it only by the dash; doubled - two rings;
 ## - «Архив» (archive_back, archive_ring): the Trio's collapse's chunks (BossChunk)
 ##   behind the hero, or round him with a gap towards the desk.
 extends RefCounted
@@ -22,6 +27,7 @@ extends RefCounted
 const STAMP := preload("res://enemies/kadr_stamp.gd")
 const SHEET := preload("res://enemies/kadr_sheet.gd")
 const RESOLUTION := preload("res://enemies/kadr_resolution.gd")
+const CIRCULAR := preload("res://enemies/kadr_circular.gd")
 const LINES := preload("res://enemies/kadr_lines.gd")
 const DEPARTMENT_SCENE_PATH := "res://enemies/department.tscn"
 const COURIER_SCENE_PATH := "res://enemies/courier.tscn"
@@ -42,6 +48,8 @@ var signs: int = 0
 var sign_windows: int = 0
 var calls: int = 0
 var resolution: Node3D
+## The rings sent (tests).
+var circulars: Array[Node3D] = []
 ## Delayed parts of the steps: [{left, do: Callable}].
 var _later: Array[Dictionary] = []
 ## Engineering §7: his stamps' and sheets' materials, made as his fight is built.
@@ -85,48 +93,60 @@ func cancel() -> void:
 func run(step: StringName) -> float:
 	match step:
 		&"stamp":
-			stamp_at(_hero_spot())
-			return k.tune(&"kadr/stamp_warn")
+			return _volley()
+		&"stamp_run":
+			return _stamp_run()
 		&"stamp_gap":
 			var at := _hero_spot()
 			if is_instance_valid(resolution) and resolution.is_inside_tree():
-				var front: float = resolution.call(&"front_in", k.tune(&"kadr/stamp_warn"))
+				var front: float = resolution.call(&"front_in", k.quick(&"kadr/stamp_warn"))
 				var gap := float(resolution.get(&"gap_at"))
 				at = Vector3(gap, 0.0, front) if bool(resolution.get(&"along_z")) else Vector3(front, 0.0, gap)
 			stamp_at(_in_hall(at))
-			return k.tune(&"kadr/stamp_warn")
+			return k.quick(&"kadr/stamp_warn")
 		&"visa":
 			return _visa(false)
 		&"visa_across":
 			return _visa(true)
 		&"sheets":
 			_fan([k.flat(k.global_position)])
-			return k.tune(&"kadr/sheet_warn")
+			return k.quick(&"kadr/sheet_warn")
 		&"sheets_cross":
 			var side := k.facing.cross(Vector3.UP).normalized() * CORNER
 			_fan([k.flat(k.global_position) - side, k.flat(k.global_position) + side])
-			return k.tune(&"kadr/sheet_warn")
+			return k.quick(&"kadr/sheet_warn")
 		&"sign":
 			_begin_sign()
 			return -1.0
 		&"seal":
 			k.say(LINES.seal_line(k.rng, LINES.now_of(k)), k.tune(&"kadr/read_sec"))
-			_after(k.tune(&"kadr/seal_windup"), func() -> void: KadrSeal.seal(k, k.tune(&"kadr/seal_sec")))
-			return k.tune(&"kadr/seal_windup")
+			_after(k.quick(&"kadr/seal_windup"), func() -> void: KadrSeal.seal(k, k.tune(&"kadr/seal_sec")))
+			return k.quick(&"kadr/seal_windup")
 		&"call":
 			if k.section >= 3:
 				return 0.0
 			_call()
-			return k.tune(&"kadr/call_hold")
+			return k.quick(&"kadr/call_hold")
 		&"resolution":
-			_resolution()
-			return k.tune(&"kadr/res_warn") + k.tune(&"kadr/res_lead")
+			_resolution(true)
+			return k.quick(&"kadr/res_warn") + k.quick(&"kadr/res_lead")
+		&"resolution_cross":
+			_resolution(false)
+			_resolution(true)
+			return k.quick(&"kadr/res_warn") + k.quick(&"kadr/res_lead")
+		&"circular":
+			_circular(0.0)
+			return k.quick(&"kadr/ring_warn") + k.quick(&"kadr/ring_hold")
+		&"circular_double":
+			_circular(0.0)
+			_circular(k.tune(&"kadr/ring_double"))
+			return k.quick(&"kadr/ring_warn") + k.tune(&"kadr/ring_double") + k.quick(&"kadr/ring_hold")
 		&"archive_back":
 			_archive_back()
-			return k.tune(&"kadr/archive_hold")
+			return k.quick(&"kadr/archive_hold")
 		&"archive_ring":
 			_archive_ring()
-			return k.tune(&"kadr/archive_hold")
+			return k.quick(&"kadr/archive_hold")
 	return 0.0
 
 
@@ -148,6 +168,52 @@ func _hero_spot() -> Vector3:
 	return k.flat(k.target.global_position) if k.has_live_target() else k.desk_front()
 
 
+## Where the hero will be in `seconds`: his run ahead, x kadr/stamp_lead, kadr/stamp_lead_max at most.
+func lead_spot(seconds: float) -> Vector3:
+	var spot := _hero_spot()
+	var body := k.target as CharacterBody3D if k.has_live_target() else null
+	if body == null:
+		return spot
+	var ahead := Vector3(body.velocity.x, 0.0, body.velocity.z) * seconds * k.tune(&"kadr/stamp_lead")
+	return spot + ahead.limit_length(k.tune(&"kadr/stamp_lead_max"))
+
+
+## The hero's way (his run; still - from the desk to him).
+func _hero_way() -> Vector3:
+	var body := k.target as CharacterBody3D if k.has_live_target() else null
+	var run := Vector3(body.velocity.x, 0.0, body.velocity.z) if body != null else Vector3.ZERO
+	if run.length() > 0.5:
+		return run.normalized()
+	var way := _hero_spot() - k.flat(k.global_position)
+	return way.normalized() if way.length() > 0.01 else k.facing
+
+
+## «Печать», a volley: kadr/stamp_volley plates at once (late from «Взыскания») - one where
+## the hero will be, the rest beside it: ahead of his run, then to a side (one way out left).
+func _volley() -> float:
+	var warn := k.quick(&"kadr/stamp_warn")
+	var count := clampi(roundi(k.tune(&"kadr/stamp_volley_late" if k.section >= 2 else &"kadr/stamp_volley")), 1, 4)
+	var at := lead_spot(warn)
+	var way := _hero_way()
+	var side := way.cross(Vector3.UP).normalized() * (1.0 if k.rng.randf() < 0.5 else -1.0)
+	var size := k.tune(&"kadr/stamp_size")
+	var around: Array[Vector3] = [way, side, -side]
+	for i in count:
+		stamp_at(_in_hall(at + (around[i - 1] * size if i > 0 else Vector3.ZERO)), warn)
+	return warn
+
+
+## «Очередь»: kadr/run_count stamps on the hero one after another, kadr/run_gap apart, each with lead.
+func _stamp_run() -> float:
+	var warn := k.quick(&"kadr/stamp_warn")
+	var gap := k.quick(&"kadr/run_gap")
+	var count := maxi(roundi(k.tune(&"kadr/run_count")), 1)
+	stamp_at(_in_hall(lead_spot(warn)), warn)
+	for i in range(1, count):
+		_after(gap * float(i), func() -> void: stamp_at(_in_hall(lead_spot(warn)), warn))
+	return gap * float(count - 1) + warn
+
+
 ## `at` kept inside the hall (a stamp's half off its walls).
 func _in_hall(at: Vector3) -> Vector3:
 	var hall := k.hall().grow(-k.tune(&"kadr/stamp_size") * 0.5)
@@ -162,7 +228,7 @@ func _room() -> Node:
 ## One stamp on the plate round `at`, its outline `warn` long (kadr/stamp_warn).
 func stamp_at(at: Vector3, warn: float = -1.0, damage: float = -1.0) -> Node3D:
 	var size := k.tune(&"kadr/stamp_size")
-	var stamp: Node3D = STAMP.new().setup(k, at, Vector2(size, size), k.tune(&"kadr/stamp_warn") if warn < 0.0 else warn,
+	var stamp: Node3D = STAMP.new().setup(k, at, Vector2(size, size), k.quick(&"kadr/stamp_warn") if warn < 0.0 else warn,
 		k.tune(&"kadr/stamp_damage") if damage < 0.0 else damage, k.tune(&"kadr/refusal_sec"), k.tune(&"kadr/refusal_damage"), k.tune(&"kadr/refusal_tick"))
 	if _stamp_materials.size() == 2:
 		stamp.set(&"head_material", _stamp_materials[0])
@@ -175,7 +241,7 @@ func stamp_at(at: Vector3, warn: float = -1.0, damage: float = -1.0) -> Node3D:
 func _visa(across: bool) -> float:
 	var count := maxi(roundi(k.tune(&"kadr/visa_count")), 1)
 	var step := k.tune(&"kadr/visa_step")
-	var gap := k.tune(&"kadr/visa_gap")
+	var gap := k.quick(&"kadr/visa_gap")
 	var hero := _hero_spot()
 	var way := hero - k.flat(k.global_position)
 	way = way.normalized() if way.length() > 0.01 else k.facing
@@ -193,7 +259,7 @@ func _visa(across: bool) -> float:
 	for i in count:
 		var at := _in_hall(spots[i])
 		_after(gap * float(i), func() -> void: stamp_at(at))
-	return gap * float(count - 1) + k.tune(&"kadr/stamp_warn")
+	return gap * float(count - 1) + k.quick(&"kadr/stamp_warn")
 
 
 ## A fan of sheets from each of `origins` on the hero: its lines red kadr/sheet_warn, then flung.
@@ -214,7 +280,7 @@ func _fan(origins: Array[Vector3]) -> void:
 			ends.append(origin + way * FAN_LENGTH + Vector3(0.0, Telegraph.FLOOR_Y, 0.0))
 			shots.append([origin, way])
 	_fan_mark.show_lines(starts, ends, 0.12, Telegraph.ALPHA_ZONE)
-	_after(k.tune(&"kadr/sheet_warn"), func() -> void: _fling(shots))
+	_after(k.quick(&"kadr/sheet_warn"), func() -> void: _fling(shots))
 
 
 func _fling(shots: Array[Array]) -> void:
@@ -239,7 +305,7 @@ func _begin_sign() -> void:
 	signs += 1
 	escaped = false
 	sign_stage = Sign.WINDUP
-	sign_left = k.tune(&"kadr/sign_windup")
+	sign_left = k.quick(&"kadr/sign_windup")
 	k.say(LINES.one("KADR_SIGN_%d", k.rng), k.tune(&"kadr/line_sec"))
 
 
@@ -349,16 +415,18 @@ func _waves() -> WaveDirector:
 	return null
 
 
-## The line from the hall's end away from the hero, its gap near him.
-func _resolution() -> void:
+## The line from the hall's end away from the hero, its gap near him (along z: it goes
+## along z, across the hall's x; else along x).
+func _resolution(along_z: bool) -> void:
 	var hall := k.hall()
 	var hero := _hero_spot()
-	var down := hero.z >= hall.get_center().y
 	var gap := k.tune(&"kadr/res_gap")
-	var gap_at := clampf(hero.x + k.rng.randf_range(-3.0, 3.0), hall.position.x + gap, hall.end.x - gap)
+	var down := hero.z >= hall.get_center().y if along_z else hero.x >= hall.get_center().x
+	var gap_at := clampf(hero.x + k.rng.randf_range(-3.0, 3.0), hall.position.x + gap, hall.end.x - gap) if along_z \
+		else clampf(hero.z + k.rng.randf_range(-3.0, 3.0), hall.position.y + gap, hall.end.y - gap)
 	k.say(LINES.one("KADR_RESOLUTION_%d", k.rng), k.tune(&"kadr/line_sec"))
-	resolution = RESOLUTION.new().setup(k, hall, true, 1.0 if down else -1.0, gap_at, gap, k.tune(&"kadr/res_speed"),
-		k.tune(&"kadr/res_warn"), k.tune(&"kadr/res_damage"), k.tune(&"kadr/res_knock"))
+	resolution = RESOLUTION.new().setup(k, hall, along_z, 1.0 if down else -1.0, gap_at, gap, k.fast(&"kadr/res_speed"),
+		k.quick(&"kadr/res_warn"), k.tune(&"kadr/res_damage"), k.tune(&"kadr/res_knock"))
 	resolution.set(&"hero", k.target)
 	_room().add_child(resolution)
 
@@ -393,7 +461,35 @@ func _archive(spots: Array[Vector3]) -> void:
 	k.say(LINES.one("KADR_ARCHIVE_%d", k.rng), k.tune(&"kadr/line_sec"))
 	var room := _room()
 	for at in spots:
-		var pile := BossChunk.new().setup(k, _in_hall(at), k.tune(&"kadr/archive_warn"), k.tune(&"kadr/archive_damage"),
+		var pile := BossChunk.new().setup(k, _in_hall(at), k.quick(&"kadr/archive_warn"), k.tune(&"kadr/archive_damage"),
 			k.tune(&"kadr/archive_radius"), k.tune(&"kadr/archive_block"))
 		room.add_child(pile)
 
+
+## «Циркуляр»: a ring of sheets out of his desk, `delay` later (its red the same time
+## before it goes). From section kadr/ring_gaps_from it has kadr/ring_gaps gaps.
+func _circular(delay: float) -> void:
+	# His line when the scriptwriter writes KADR_CIRCULAR_* (none yet: silent).
+	var line := LINES.one("KADR_CIRCULAR_%d", k.rng)
+	if delay <= 0.0 and line != "":
+		k.say(line, k.tune(&"kadr/line_sec"))
+	var gaps: Array[Vector2] = []
+	if k.section >= roundi(k.tune(&"kadr/ring_gaps_from")):
+		var count := maxi(roundi(k.tune(&"kadr/ring_gaps")), 0)
+		var base := k.rng.randf() * TAU
+		for i in count:
+			gaps.append(Vector2(base + TAU * float(i) / float(maxi(count, 1)), deg_to_rad(k.tune(&"kadr/ring_gap_deg")) * 0.5))
+	var send := func() -> void:
+		if not k.is_inside_tree():
+			return
+		var ring: Node3D = CIRCULAR.new().setup(k, k.flat(k.global_position), k.hall(), k.body_radius + 0.6, k.fast(&"kadr/ring_speed"),
+			k.tune(&"kadr/ring_width"), k.quick(&"kadr/ring_warn"), k.tune(&"kadr/ring_damage"), k.tune(&"kadr/ring_knock"), gaps)
+		ring.set(&"hero", k.target)
+		ring.set(&"paper_material", _paper)
+		_room().add_child(ring)
+		circulars.append(ring)
+		Events.sfx.emit(&"typist_burst", k.global_position)
+	if delay <= 0.0:
+		send.call()
+	else:
+		_after(delay, send)

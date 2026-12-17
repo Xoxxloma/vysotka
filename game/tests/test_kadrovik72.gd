@@ -1,7 +1,7 @@
 ## Task 72 (docs/tasks/72_boss_kadrovik.md, the author 17.12; design.md §8яэ.4):
 ## «Кадровик», tier 3's boss. He sits at his desk and never moves; his glass
 ## («ПРИЁМ ЗАКРЫТ») holds every blow and shot; he is hit only in his windows -
-## the pad after two chains, «Подпишите здесь» (pulled to his desk; a dash out -
+## the pad after a wave of attacks (task 73.5), «Подпишите здесь» (pulled to his desk; a dash out -
 ## none), «Раздел закрыт» at a section's threshold; his attacks only hurt
 ## («ОТКАЗАНО» burns, helps nothing); «Опечатать» silences F; his attacks go in
 ## chains with no pause but a window; four sections, then his finale and his fall.
@@ -36,6 +36,10 @@ func _quick() -> void:
 	_knob(&"kadr/stamp_warn", 0.25)
 	_knob(&"kadr/sheet_warn", 0.1)
 	_knob(&"kadr/visa_gap", 0.05)
+	_knob(&"kadr/run_gap", 0.05)
+	_knob(&"kadr/ring_warn", 0.1)
+	_knob(&"kadr/ring_hold", 0.1)
+	_knob(&"kadr/wave_sec", 4.0)
 	_knob(&"kadr/sign_windup", 0.1)
 	_knob(&"kadr/sign_sec", 0.8)
 	_knob(&"kadr/sign_window", 0.3)
@@ -81,18 +85,20 @@ func _hit(kadr: Kadrovik, amount: float, kind: StringName = HitInfo.KIND_MELEE) 
 
 # --- the rules ----------------------------------------------------------------------------
 
-## His numbers (the task's: phases 100-70-40-15, pad 3 s, sign 1.2 s, page 4 s,
-## the stamp's outline 0.8 s, «Опечатать» 8-10 s), his seat, his stillness.
+## His numbers (task 72's: phases 100-70-40-15, sign 1.2 s, page 4 s; task 73.5's:
+## a wave 10-12 s, then the pad 5 s, the stamp's outline shorter than task 72's 0.8 s;
+## «Опечатать» 5 s - the lead's R-109, the author's tuning), his seat, his stillness.
 func test_his_numbers_and_he_never_moves() -> bool:
 	check_near(Kadrovik.TUNING[&"kadr/section_2"], 0.7, "«Характеристика» from 70 %")
 	check_near(Kadrovik.TUNING[&"kadr/section_3"], 0.4, "«Взыскания» from 40 %")
 	check_near(Kadrovik.TUNING[&"kadr/section_4"], 0.15, "«Приказ» from 15 %")
-	check_near(Kadrovik.TUNING[&"kadr/pad_sec"], 3.0, "window 1: the pad 3 s")
+	check_near(Kadrovik.TUNING[&"kadr/pad_sec"], 5.0, "window 1: the pad 5 s")
+	var wave := Kadrovik.TUNING[&"kadr/wave_sec"]
+	check(wave >= 10.0 and wave <= 12.0, "the wave 10-12 s: %s" % wave)
 	check_near(Kadrovik.TUNING[&"kadr/sign_window"], 1.2, "window 2: about 1.2 s")
 	check_near(Kadrovik.TUNING[&"kadr/page_sec"], 4.0, "window 3: 4 s")
-	check_near(Kadrovik.TUNING[&"kadr/stamp_warn"], 0.8, "the stamp's red 0.8 s")
-	var seal := Kadrovik.TUNING[&"kadr/seal_sec"]
-	check(seal >= 8.0 and seal <= 10.0, "«Опечатать» 8-10 s: %s" % seal)
+	check(Kadrovik.TUNING[&"kadr/stamp_warn"] < 0.8, "the stamp's red faster than 0.8 s")
+	check_near(Kadrovik.TUNING[&"kadr/seal_sec"], 5.0, "«Опечатать» 5 s")
 	_quick()
 	var kadr := _begin()
 	await physics_frames(2)
@@ -122,21 +128,25 @@ func test_the_glass_holds() -> bool:
 	return true
 
 
-## Windows by their conditions: pulled to the desk - «Подпишите здесь»; two chains
-## - the pad; the glass out only in a window; in «Анкета» C1 then C2.
+## Windows by their conditions: pulled to the desk - «Подпишите здесь»; the wave
+## over - the pad; the glass out only in a window; in «Анкета» C1, C7, C2.
 func test_windows_open_by_their_conditions() -> bool:
 	_quick()
 	var kadr := _begin()
 	check(await _until(func() -> bool: return kadr.windows.any(func(w: Dictionary) -> bool: return w["kind"] == Kadrovik.PAD), 20.0), "the pad's window came")
 	var kinds: Array = kadr.windows.map(func(w: Dictionary) -> StringName: return w["kind"])
-	check_eq(kinds, [Kadrovik.SIGN, Kadrovik.PAD], "pulled to the desk - its window; then the pad")
+	check_eq(kinds.count(Kadrovik.PAD), 1, "one pad: %s" % [kinds])
+	check(kinds.all(func(kind: StringName) -> bool: return kind in [Kadrovik.SIGN, Kadrovik.PAD]), "the sign's and the pad's: %s" % [kinds])
 	var chains: Array = []
 	for step: Dictionary in kadr.steps:
 		if chains.is_empty() or chains[-1] != step["chain"]:
 			chains.append(step["chain"])
-	check_eq(chains, [&"c1", &"c2"], "«Анкета»: C1, C2, then the pad")
+	check(chains.size() >= 2 and chains.slice(0, 2) == [&"c1", &"c7"], "«Анкета»: C1, C7 first: %s" % [chains])
+	check(chains.all(func(c: StringName) -> bool: return c in Kadrovik.SECTION_CHAINS[0]), "«Анкета»'s chains only: %s" % [chains])
+	var signs: Array = kadr.windows.filter(func(w: Dictionary) -> bool: return w["kind"] == Kadrovik.SIGN)
 	check(not kadr.glass_up, "the glass out in the pad")
-	check_near(float(kadr.windows[0]["sec"]), Tuning.f(&"kadr/sign_window", 0.0), "the sign's window its length")
+	for w: Dictionary in signs:
+		check_near(float(w["sec"]), Tuning.f(&"kadr/sign_window", 0.0), "the sign's window its length")
 	check(await _until(func() -> bool: return kadr.window == &"", 2.0), "the pad over")
 	check(kadr.glass_up, "the glass again")
 	return true
@@ -231,7 +241,7 @@ func _on_denied() -> void:
 func test_the_chains_go_without_pauses() -> bool:
 	_quick()
 	var kadr := _begin()
-	check(await _until(func() -> bool: return kadr.steps.size() >= 5 and kadr.window == Kadrovik.PAD, 20.0), "two chains and the pad")
+	check(await _until(func() -> bool: return kadr.steps.size() >= 5 and kadr.window == Kadrovik.PAD, 20.0), "a wave and the pad")
 	var link := Tuning.f(&"kadr/link", 0.0)
 	var checked := 0
 	for i in range(1, kadr.steps.size()):

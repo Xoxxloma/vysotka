@@ -4,18 +4,21 @@
 ## одиночность, чтобы была неприрывная картина боя»): «Кадровик», tier 3's boss.
 ## He sits at his desk in the middle of his hall and never moves.
 ## - «ПРИЁМ ЗАКРЫТ»: the glass round him holds every blow and shot - the main state.
-## - Windows (the glass out): the pad (`kadr/pad_sec` 3 s after `kadr/pad_every` 2
-##   chains, `kadr/pad_every_late` 3 in «Приказ»); «Подпишите здесь» - the hero
+## - Windows (the glass out): the pad (`kadr/pad_sec` 5 s after a wave of attacks
+##   `kadr/wave_sec` long - task 73.5, the author: «волну атак секунд на 10-12 и потом
+##   5 секунд окно»); «Подпишите здесь» - the hero
 ##   pulled to his desk, `kadr/sign_window` 1.2 s till the stamp falls on him (a
 ##   dash out of the pull - none); «Раздел закрыт» - a section closed (its threshold
 ##   of health), `kadr/page_sec` 4 s. A hit can take him no lower than his section's
 ##   threshold; the next section begins only by a hit out of «Раздел закрыт».
 ## - His attacks (KadrMoves) only hurt the hero; they go in chains with no pause
 ##   between them (`kadr/link` the breath of one step to the next) - a pause is only
-##   a window. Sections by health: «Анкета» (100-70 %) C1, C2; «Характеристика»
-##   (70-40) C3, C4; «Взыскания» (40-15) C5, C6; «Приказ» (15-0) all of them in turn,
-##   no calls. At 0 his finale - «Местонахождение», «Дело… приостановлено» (KADR_END_*
-##   in turn) - and his fall: the room cleared.
+##   a window. Sections by health: «Анкета» (100-70 %) C1, C7, C2; «Характеристика»
+##   (70-40) C3, C4, C8, C1; «Взыскания» (40-15) C5, C9, C6, C8; «Приказ» (15-0) all of
+##   them in turn, no calls. The wave's tempo grows a section (`kadr/tempo_step`: his
+##   telegraphs shorter, his lines and rings faster - pace()). At 0 his finale -
+##   «Местонахождение», «Дело… приостановлено» (KADR_END_* in turn) - and his fall:
+##   the room cleared.
 ## Lines KADR_* (the scriptwriter's, 23718976). His look a prototype (KadrLook).
 class_name Kadrovik
 extends Enemy
@@ -36,30 +39,41 @@ const PAGE := &"page"
 const TUNING: Dictionary[StringName, float] = {
 	## 1 - tier 3's boss is he; 0 - the studio's stub as it was (§8яэ.2), till the author chooses.
 	&"kadr/on": 1.0,
-	&"kadr/hp": 3000.0,
+	## Task 73.5: about 3 min of a fight with no miss in the windows (pad 5 s a 15.5 s cycle).
+	&"kadr/hp": 4400.0,
 	## The sections' thresholds (shares of his health).
 	&"kadr/section_2": 0.7,
 	&"kadr/section_3": 0.4,
 	&"kadr/section_4": 0.15,
 	&"kadr/intro_sec": 3.0,
-	## The windows: the pad, every this many chains (every late in «Приказ»); «Раздел закрыт».
-	&"kadr/pad_sec": 3.0,
-	&"kadr/pad_every": 2.0,
-	&"kadr/pad_every_late": 3.0,
+	## The wave: his attacks this long (the pad at the first step's end after it), then the pad's window.
+	&"kadr/wave_sec": 10.0,
+	&"kadr/pad_sec": 5.0,
 	&"kadr/page_sec": 4.0,
+	## The wave's tempo a section: telegraphs / (1 + this x section), speeds x it.
+	&"kadr/tempo_step": 0.1,
 	## A step to the next (no pause: the chain's breath).
-	&"kadr/link": 0.15,
+	&"kadr/link": 0.1,
 	## The stamp: its plate, its red outline, its blow; «ОТКАЗАНО» after it.
 	&"kadr/stamp_size": 2.2,
-	&"kadr/stamp_warn": 0.8,
+	&"kadr/stamp_warn": 0.5,
 	&"kadr/stamp_damage": 22.0,
 	&"kadr/refusal_sec": 5.0,
 	&"kadr/refusal_damage": 5.0,
 	&"kadr/refusal_tick": 0.5,
+	## «Печать» a volley: this many plates at once (late from «Взыскания»), aimed where the hero
+	## will be (his run x the red's time x stamp_lead, kadr/stamp_lead_max metres at most).
+	&"kadr/stamp_volley": 3.0,
+	&"kadr/stamp_volley_late": 4.0,
+	&"kadr/stamp_lead": 0.8,
+	&"kadr/stamp_lead_max": 3.0,
+	## «Очередь»: stamps one after another on the hero, each aimed with lead.
+	&"kadr/run_count": 4.0,
+	&"kadr/run_gap": 0.3,
 	## «Визирование»: stamps in a row, this far apart, this much later each.
-	&"kadr/visa_count": 5.0,
+	&"kadr/visa_count": 6.0,
 	&"kadr/visa_step": 1.9,
-	&"kadr/visa_gap": 0.22,
+	&"kadr/visa_gap": 0.14,
 	## «Листы дела»: the fan.
 	&"kadr/sheet_count": 7.0,
 	&"kadr/sheet_arc": 70.0,
@@ -67,28 +81,28 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/sheet_damage": 7.0,
 	&"kadr/sheet_warn": 0.45,
 	## «Подпишите здесь»: the pull to his desk, its window, its stamp.
-	&"kadr/sign_windup": 0.5,
+	&"kadr/sign_windup": 0.35,
 	&"kadr/sign_sec": 2.0,
-	&"kadr/sign_speed": 5.5,
+	&"kadr/sign_speed": 7.0,
 	&"kadr/sign_near": 3.0,
 	&"kadr/sign_window": 1.2,
 	&"kadr/sign_damage": 30.0,
 	## «Опечатать»: his line, then F silent this long.
-	&"kadr/seal_windup": 0.7,
-	&"kadr/seal_sec": 9.0,
+	&"kadr/seal_windup": 0.5,
+	&"kadr/seal_sec": 5.0,
 	## «По вызову»: a three of «Отдел» (a courier while that many of his clerks live).
 	&"kadr/call_count": 3.0,
 	&"kadr/call_cap": 3.0,
-	&"kadr/call_hold": 0.8,
+	&"kadr/call_hold": 0.5,
 	## «Резолюция»: the line across the hall with its gap.
-	&"kadr/res_speed": 4.0,
+	&"kadr/res_speed": 6.0,
 	&"kadr/res_gap": 3.0,
-	&"kadr/res_warn": 0.8,
+	&"kadr/res_warn": 0.55,
 	&"kadr/res_damage": 18.0,
 	&"kadr/res_knock": 6.0,
-	&"kadr/res_lead": 0.6,
+	&"kadr/res_lead": 0.3,
 	## «Архив»: the files falling (the Trio's collapse's chunks).
-	&"kadr/archive_warn": 0.9,
+	&"kadr/archive_warn": 0.65,
 	&"kadr/archive_damage": 16.0,
 	&"kadr/archive_radius": 0.9,
 	&"kadr/archive_block": 2.0,
@@ -96,6 +110,21 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/archive_ring": 6.0,
 	&"kadr/archive_ring_radius": 2.8,
 	&"kadr/archive_hold": 0.5,
+	## «Циркуляр» (task 73.5): a ring of sheets out of his desk across the hall - its red
+	## round the desk ring_warn, then it goes ring_speed (faster than the hero runs); it
+	## touches the hero once - ring_damage and a push; the dash's i-frames take him through.
+	## From section ring_gaps_from (0 «Анкета») ring_gaps gaps of ring_gap_deg in it.
+	## Doubled - the second ring_double later.
+	&"kadr/ring_warn": 0.5,
+	&"kadr/ring_speed": 8.0,
+	&"kadr/ring_width": 0.6,
+	&"kadr/ring_damage": 16.0,
+	&"kadr/ring_knock": 4.0,
+	&"kadr/ring_gaps": 2.0,
+	&"kadr/ring_gap_deg": 30.0,
+	&"kadr/ring_gaps_from": 2.0,
+	&"kadr/ring_double": 1.0,
+	&"kadr/ring_hold": 0.7,
 	## His lines over his head: the file's and the sections' this long, the attacks' this long.
 	&"kadr/read_sec": 2.5,
 	&"kadr/line_sec": 1.8,
@@ -105,16 +134,26 @@ const TUNING: Dictionary[StringName, float] = {
 ## The finale's lines at these shares of kadr/final_sec.
 const FINAL_AT: Array[float] = [0.0, 0.24, 0.52, 0.72]
 ## The chains: their steps (KadrMoves.run).
+## Task 73.5: more stamps (volleys, runs) from «Анкета»; C7-C9 the new «Циркуляр»
+## (single, doubled) and «Резолюция» crossed.
 const CHAINS: Dictionary[StringName, Array] = {
-	&"c1": [&"sheets", &"stamp", &"stamp"],
-	&"c2": [&"sign", &"sheets"],
+	&"c1": [&"sheets", &"stamp", &"stamp_run"],
+	&"c2": [&"sign", &"sheets", &"stamp"],
 	&"c3": [&"visa", &"seal", &"call"],
-	&"c4": [&"sheets_cross", &"visa_across"],
+	&"c4": [&"sheets_cross", &"visa_across", &"stamp"],
 	&"c5": [&"resolution", &"stamp_gap", &"archive_back"],
 	&"c6": [&"archive_ring", &"sign"],
+	&"c7": [&"circular", &"stamp", &"stamp_run"],
+	&"c8": [&"circular_double", &"stamp"],
+	&"c9": [&"resolution_cross", &"stamp_run"],
 }
-## The sections' chains in turn; «Приказ» all of them, no calls (KadrMoves).
-const SECTION_CHAINS: Array = [[&"c1", &"c2"], [&"c3", &"c4"], [&"c5", &"c6"], [&"c1", &"c4", &"c2", &"c5", &"c3", &"c6"]]
+## The sections' chains in turn (the wave goes on through them); «Приказ» all of them, no calls (KadrMoves).
+const SECTION_CHAINS: Array = [
+	[&"c1", &"c7", &"c2"],
+	[&"c3", &"c4", &"c8", &"c1"],
+	[&"c5", &"c9", &"c6", &"c8"],
+	[&"c1", &"c7", &"c4", &"c9", &"c2", &"c5", &"c8", &"c3", &"c6"],
+]
 const BAR := &"KADR_BAR"
 
 ## His section (0 «Анкета» .. 3 «Приказ»).
@@ -139,7 +178,8 @@ var rng := RandomNumberGenerator.new()
 
 var _hold: float = 0.0
 var _intro_left: float = -1.0
-var _chains_done: int = 0
+## The wave's seconds of attacks so far (the windows not counted).
+var wave_time: float = 0.0
 var _chain_turn: int = 0
 var _turn_due: bool = false
 var _final_left: float = -1.0
@@ -307,6 +347,7 @@ func _tick(delta: float) -> void:
 		if window_left <= 0.0:
 			_close_window()
 		return
+	wave_time += delta
 	if bool(moves.call(&"busy")):
 		return
 	_hold -= delta
@@ -318,7 +359,7 @@ func _tick(delta: float) -> void:
 ## The section's first chain, its line (and the file's after «Анкета»'s).
 func _begin_section() -> void:
 	say(LINES.of(StringName("KADR_PHASE_%d_LINE" % (section + 1))), tune(&"kadr/read_sec"))
-	_chains_done = 0
+	wave_time = 0.0
 	_chain_turn = 0
 	_start_chain()
 	_tell_bar()
@@ -337,22 +378,36 @@ func _start_chain() -> void:
 	_hold = 0.0
 
 
-## The next step of the chain; the chain over - the next one, or the pad's window.
+## The next step of the chain (the chain over - the next one); the wave over - the pad's window.
 func _next_step() -> void:
+	if wave_time >= tune(&"kadr/wave_sec"):
+		wave_time = 0.0
+		queue.clear()
+		say(LINES.one("KADR_PAD_%d", rng), tune(&"kadr/line_sec"))
+		open_window(PAD, tune(&"kadr/pad_sec"))
+		return
 	if queue.is_empty():
-		_chains_done += 1
-		var every := roundi(tune(&"kadr/pad_every_late" if section >= 3 else &"kadr/pad_every"))
-		if _chains_done >= maxi(every, 1):
-			_chains_done = 0
-			say(LINES.one("KADR_PAD_%d", rng), tune(&"kadr/line_sec"))
-			open_window(PAD, tune(&"kadr/pad_sec"))
-			return
 		_start_chain()
 	var step: StringName = queue.pop_front()
 	step_started.emit(step, chain)
 	var hold: float = moves.call(&"run", step)
 	steps.append({"step": step, "chain": chain, "t": snappedf(age, 0.001), "until": snappedf(age + maxf(hold, 0.0), 0.001)})
-	_hold = maxf(hold, 0.0) + tune(&"kadr/link")
+	_hold = maxf(hold, 0.0) + quick(&"kadr/link")
+
+
+## The wave's tempo now: 1 in «Анкета», + kadr/tempo_step a section after it.
+func pace() -> float:
+	return 1.0 + maxf(tune(&"kadr/tempo_step"), 0.0) * float(section)
+
+
+## A time of his (a telegraph, a gap) at the section's tempo.
+func quick(key: StringName) -> float:
+	return tune(key) / pace()
+
+
+## A speed of his at the section's tempo.
+func fast(key: StringName) -> float:
+	return tune(key) * pace()
 
 
 ## A step that held the chain itself is over (KadrMoves' sign): the chain goes on
@@ -360,7 +415,7 @@ func _next_step() -> void:
 func step_over(extra: float) -> void:
 	if not steps.is_empty():
 		steps[-1]["until"] = snappedf(age + extra, 0.001)
-	_hold = extra + tune(&"kadr/link")
+	_hold = extra + quick(&"kadr/link")
 
 
 ## A window: the glass out for `seconds` (KadrMoves' sign window ends by its stamp).
