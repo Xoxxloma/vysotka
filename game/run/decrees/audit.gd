@@ -7,6 +7,10 @@
 ## fused, a clerk or a copy), else a brute's place of the tier. The boards and the
 ## HUD's mark say the count (DECREE_AUDIT_COUNT, tell_count), the boards the
 ## arrival (DECREE_AUDIT_CAME, tell_event). Its record: hits, came.
+## R-108 (the lead, §8яэ.3): on tier 3 an elite is only the typist, the
+## Nomenklatura man, the shredder (§8ях.3, OfficeForce.ELITES); the tier's heavy
+## is the Nomenklatura man (§8ях.6) where he fits (OfficeForce.open_floor: no
+## corridor, 10 x 8 m of floor, 70.1), else the typist.
 extends Decree
 
 const KNOBS := {
@@ -46,11 +50,22 @@ func end() -> void:
 ## The auditor's role: the room's roles' first with a scene, else the tier's heavy.
 func auditor_role() -> StringName:
 	var scenes: Dictionary = director.get(&"_enemy_scenes") if is_instance_valid(director) else {}
+	var level: int = director.run.level if is_instance_valid(director) and director.run != null else 1
+	var room: RoomLayout = layout if layout != null else (arena.layout if is_instance_valid(arena) else null)
 	for role in _roles:
-		if scenes.has(role):
+		if scenes.has(role) and (level < 3 or _tier3_elite(role, room)):
 			return role
-	var heavy := Tiers.LOADER if director != null and director.run != null and director.run.level >= 2 else LevelTable.BRUTE
+	var heavy := LevelTable.BRUTE
+	if level >= 3:
+		heavy = OfficeForce.NOMENKLATURA if OfficeForce.open_floor(room) else OfficeForce.TYPIST
+	elif level >= 2:
+		heavy = Tiers.LOADER
 	return heavy if scenes.has(heavy) else &""
+
+
+## R-108: tier 3's auditor - one of its elites, the Nomenklatura man where he fits.
+static func _tier3_elite(role: StringName, room: RoomLayout) -> bool:
+	return OfficeForce.ELITES.has(role) and (role != OfficeForce.NOMENKLATURA or OfficeForce.open_floor(room))
 
 
 func _on_player_hit(hit: HitInfo) -> void:

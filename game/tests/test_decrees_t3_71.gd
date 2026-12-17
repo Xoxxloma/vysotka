@@ -228,6 +228,48 @@ func test_audit_the_third_blow_brings_an_elite() -> bool:
 	return true
 
 
+## R-108 (the lead, §8яэ.5): on tier 3 the auditor is one of the tier's elites
+## (§8ях.3: the typist, the Nomenklatura man, the shredder) - the room's first of
+## them, else the tier's heavy, the Nomenklatura man (§8ях.6); where he may not
+## stand (a corridor, under 10 x 8 m of floor - 70.1) the typist. Never the loader.
+func test_audit_on_tier_3_sends_the_tiers_elite() -> bool:
+	await _fight()
+	var decree := _director._decrees_part.start_decree(Decree.AUDIT)
+	check(decree != null, "control: «Внеплановая проверка» on")
+	if decree == null:
+		return true
+	var open := _layout(&"t3_open_hall", Vector2(16.0, 12.0))
+	var corridor := _layout(&"corridor_t", Vector2(24.0, 14.0))
+	var narrow := _layout(&"t3_side_room", Vector2(14.0, 7.0))
+	var cases := [
+		# rows' roles, the room, the auditor
+		[[&"department"], open, &"nomenklatura", "only «Отдел», open floor: the Nomenklatura man"],
+		[[&"department"], corridor, &"typist", "only «Отдел», a corridor: the typist"],
+		[[&"department"], narrow, &"typist", "only «Отдел», 14 x 7 m: the typist"],
+		[[&"department", &"courier", &"copier"], open, &"nomenklatura", "a courier, a copier are no elites: the Nomenklatura man"],
+		[[&"courier", &"shredder", &"typist"], open, &"shredder", "the room's first elite: the shredder"],
+		[[&"nomenklatura", &"typist"], corridor, &"typist", "the room's Nomenklatura man in a corridor: its next elite"],
+		[[&"nomenklatura"], open, &"nomenklatura", "the room's Nomenklatura man on open floor"],
+	]
+	for case: Array in cases:
+		var wave: Array = []
+		for role: StringName in case[0]:
+			wave.append({"role": role, "elite": false})
+		decree.compose([wave], 3)
+		decree.layout = case[1]
+		var role: StringName = decree.call(&"auditor_role")
+		check_eq(role, case[2], "R-108 %s" % case[3])
+		check(role != Tiers.LOADER, "R-108 never the loader on tier 3")
+	return true
+
+
+func _layout(id: StringName, size: Vector2) -> RoomLayout:
+	var layout := RoomLayout.new()
+	layout.id = id
+	layout.size = size
+	return layout
+
+
 ## §8яэ.6: «Приём по записи» - the room holds 45 s whatever is killed, the waves
 ## come round and round; at the end the rest go and the room is cleared.
 func test_appointment_holds_then_lets_go() -> bool:
