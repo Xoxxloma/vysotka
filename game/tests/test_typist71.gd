@@ -256,6 +256,64 @@ func test_her_look_types_in_the_burst_and_the_ribbon() -> bool:
 	return true
 
 
+## The lead after S7: the ribbon must read from above as «перезаряжается — бей». Her
+## spools turn back, jump out of the machine and fall to the floor, the sockets dark,
+## her right hand goes to them, the new ones drop in and wind on; then all is still.
+func test_the_ribbon_the_spools_out_and_in() -> bool:
+	_begin()
+	_company()
+	var typist := _typist(HERO + Vector3(0.0, 0.0, -7.0))
+	var look := typist.get_node(^"Visual/Look") as TypistLook
+	await physics_frames(2)
+	check(look.ribbon != null, "her spools on the machine's bone")
+	check(look.spool_in(0) and look.spool_in(1), "both spools in before the ribbon")
+	var still := look.spool_turn(0)
+	check(await _until(func() -> bool: return typist.state == Shooter.State.BURST, 3.0), "control: the burst")
+	check_near(look.spool_turn(0), still, "no turn of the spools in the aim and the burst", 0.001)
+	var at := HERO + Vector3(0.0, 0.0, 2.0)
+	check(await _until(func() -> bool: return typist.is_changing_ribbon(), 1.5), "control: the ribbon")
+	await physics_frames(12)
+	check(absf(angle_difference(still, look.spool_turn(0))) > 0.5, "0.2 s in: the spools wind back")
+	check(await _until(func() -> bool: return not look.spool_in(0) and not look.spool_in(1), 1.2, at), "the old spools out of the machine, both sockets empty")
+	var dropped := tree.get_nodes_in_group(TypistLook.DROPPED_GROUP)
+	check(dropped.size() >= 2, "two old spools thrown out: %d" % dropped.size())
+	check(await _until(func() -> bool: return look.reach_weight() > 0.3, 1.2, at), "her right hand goes to the spool")
+	var landed := dropped.duplicate()
+	check(await _until(func() -> bool: return landed.all(func(n: Variant) -> bool: return not is_instance_valid(n) or (n as Node3D).global_position.y < 0.1), 1.2, at), "they fall to the floor")
+	check(await _until(func() -> bool: return look.spool_in(0) and look.spool_in(1), 1.5, at), "the new spools in")
+	check(await _until(func() -> bool: return not typist.is_changing_ribbon(), 1.5, at), "control: the ribbon over")
+	await physics_frames(2)
+	check(look.spool_in(0) and look.spool_in(1) and look.reach_weight() < 0.01, "over: the spools in, her hand on the keys")
+	var turn := look.spool_turn(0)
+	await physics_frames(6)
+	check_near(look.spool_turn(0), turn, "and still", 0.001)
+	await seconds(1.6)
+	check(dropped.all(func(n: Variant) -> bool: return not is_instance_valid(n) or (n as Node).is_queued_for_deletion()), "the old spools gone off the floor")
+	return true
+
+
+## An elite changes the ribbon in typist/elite_reload 2 s (§8ях.11а): the spools'
+## change fits in it - out and back in before she aims again.
+func test_an_elite_s_ribbon_fits_its_2_s() -> bool:
+	_begin()
+	_company()
+	var typist := TYPIST_SCENE.instantiate() as Typist
+	typist.setup(_player, _arena.nav)
+	typist.position = HERO + Vector3(0.0, 0.0, -7.0)
+	typist.make_elite()
+	add_node(typist)
+	var look := typist.get_node(^"Visual/Look") as TypistLook
+	check(await _until(func() -> bool: return typist.is_changing_ribbon(), 6.0), "control: the elite's ribbon")
+	await physics_frames(2)
+	check_near(look.ribbon_length, 2.0, "the change takes her 2 s", 0.01)
+	var at := HERO + Vector3(0.0, 0.0, 2.0)
+	var started := Time.get_ticks_msec()
+	check(await _until(func() -> bool: return not look.spool_in(0), 1.0, at), "the old spools out")
+	check(await _until(func() -> bool: return look.spool_in(0) and look.spool_in(1), 1.2, at), "the new ones in")
+	check(typist.is_changing_ribbon(), "the new spools in before her 2 s are over")
+	return true
+
+
 func test_a_letter_is_paper_white_never_blue_or_teal() -> bool:
 	_begin()
 	var typist := _typist(HERO + Vector3(0.0, 0.0, -8.0), false)
