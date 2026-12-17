@@ -91,6 +91,8 @@ func _clear_room() -> void:
 			# §8яе.2: the Host takes nothing but his rating's blow (a copy killed).
 			if enemy is Host:
 				hit.tag = Host.RATING_TAG
+			# §8яэ.4: the Kadrovik's glass holds every blow - his fall by the game's own kill.
+			hit.true_damage = enemy is Kadrovik
 			(enemy.get_node(^"Health") as Health).apply_hit(hit)
 		await physics_frames(2)
 	failures.append("room %d.%d was never cleared" % [_director.run.level, _director.run.room])
@@ -201,11 +203,12 @@ func test_the_brigade_leads_to_tier_3() -> bool:
 	return true
 
 
-## §8яэ.2: tier 3's boss is no Brigade (t2boss/brigade on) - its stub, the
-## studio's Host on his stage, a door out of the studio; his fall (the room
-## cleared) leads up the stairs to the roof (level 4), counted as a win of tier 3
-## (the cards' stage 3).
+## §8яэ.2: tier 3's boss is no Brigade (t2boss/brigade on) - its stub (task 72:
+## with kadr/on 0, the Kadrovik's §8яэ.4 off), the studio's Host on his stage, a
+## door out of the studio; his fall (the room cleared) leads up the stairs to the
+## roof (level 4), counted as a win of tier 3 (the cards' stage 3).
 func test_tier_3_boss_is_the_studio_stub_and_leads_to_the_roof() -> bool:
+	_knob(&"kadr/on", 0.0)
 	_knob(&"t2boss/brigade", 1.0)
 	_knob(&"host/news_sec", 0.0)
 	_knob(&"boss/intro", 1.0)
@@ -236,6 +239,43 @@ func test_tier_3_boss_is_the_studio_stub_and_leads_to_the_roof() -> bool:
 	check(not LedBoard.set_text(LedBoard.T3_STUB).is_empty(), "the stub's notices («заглушка»)")
 	check_eq(MetaStore.tier_reached(), 4, "the roof opened")
 	check(_arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "the studio's door open")
+	await _take_door()
+	await physics_frames(2)
+	check(_director.on_stairs() and _director.on_roof(), "the roof's stairs")
+	check_eq(_director.run.level, 4, "level 4")
+	return true
+
+
+## §8яэ.4 (task 72): tier 3's boss is the Kadrovik - his hall (t3_boss_hall), he
+## at his desk in its middle, its boards BOSS3; his fall (the room cleared) leads
+## up the stairs to the roof (level 4), a win of tier 3 (the cards' stage 3).
+func test_tier_3_boss_is_the_kadrovik_and_leads_to_the_roof() -> bool:
+	_knob(&"t2boss/brigade", 1.0)
+	_knob(&"boss/intro", 1.0)
+	_build(3)
+	_director.begin(7105)
+	await physics_frames(3)
+	check(Kadrovik.on(), "control: kadr/on by default")
+	check(_director.boss_intro() == null, "no Trio's entrance")
+	check_eq(_director.room_type(), TierPlan.BOSS, "control: its boss's room")
+	check_eq(_arena.layout.id, OfficeRooms.BOSS_HALL_ID, "his hall")
+	check(_arena.layout.size.x >= 24.0 and _arena.layout.size.y >= 18.0, "about 24 x 18")
+	var kadr: Kadrovik = null
+	for enemy in _waves.get_enemies():
+		if enemy is Kadrovik:
+			kadr = enemy as Kadrovik
+	check(kadr != null, "the Kadrovik came")
+	if kadr != null:
+		var desk := _arena.to_global(Vector3(OfficeRooms.BOSS_DESK.x, 0.0, OfficeRooms.BOSS_DESK.y))
+		check_near(Enemy.flat_distance(kadr.global_position, desk), 0.0, "at his desk in the middle", 0.3)
+	check(tree.get_nodes_in_group(Brigade.GROUP).is_empty() and _director.host() == null, "no Brigade, no Host")
+	check_eq(_director.board_set(), LedBoard.BOSS3, "his boards")
+	await _clear_room()
+	await physics_frames(2)
+	check_eq(_director.state, RunDirector.State.CLEARED, "won, the run goes on")
+	check(_ended.is_empty(), "no run_ended")
+	check_eq(MetaStore.count("wins_t3"), 1, "the win of tier 3 kept")
+	check_eq(MetaStore.tier_reached(), 4, "the roof opened")
 	await _take_door()
 	await physics_frames(2)
 	check(_director.on_stairs() and _director.on_roof(), "the roof's stairs")

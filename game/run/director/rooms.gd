@@ -535,8 +535,8 @@ func _brigade_on() -> bool:
 	return d.run != null and d.run.level == 2 and d._tuned(&"t2boss/brigade") >= 0.5
 
 
-## Rules §8яэ.2 (task 71): tier 3's boss's room is its stub - the studio's fight
-## (§8яе) till the author chooses the tier's boss; never the roof.
+## Rules §8яэ.2, §8яэ.4 (tasks 71-72): tier 3's boss's room - the Kadrovik's hall
+## (kadr/on), else the stub, the studio's fight (§8яе); never the roof.
 func host_stub() -> bool:
 	return d.run != null and d.run.tier != null and d.run.level == 3 and not d.on_roof()
 
@@ -548,7 +548,7 @@ func _upper_boss_template() -> StringName:
 	if d.on_roof():
 		return RoomTemplates.ROOF
 	if host_stub():
-		return StudioRoom.ID
+		return OfficeRooms.BOSS_HALL_ID if Kadrovik.on() else StudioRoom.ID
 	return AssemblyHall.ID if _brigade_on() else RoomTemplates.TIER2_BOSS
 
 

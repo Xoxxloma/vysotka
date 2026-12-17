@@ -52,7 +52,9 @@ const MENU := &"MENU"
 const T3_STAIRS := &"T3_STAIRS"
 const T3_OFFICE := &"T3_OFFICE"
 const T3_STUB := &"T3_STUB"
-const SETS: Array[StringName] = [T1, T2, STAIRS, BOSS1, BOSS2, ROOF, MENU, T3_STAIRS, T3_OFFICE, T3_STUB]
+## Task 72: the Kadrovik's hall (the scriptwriter's LED_BOSS3_*).
+const BOSS3 := &"BOSS3"
+const SETS: Array[StringName] = [T1, T2, STAIRS, BOSS1, BOSS2, ROOF, MENU, T3_STAIRS, T3_OFFICE, T3_STUB, BOSS3]
 ## The most lines a set is looked for.
 const SET_MAX := 60
 ## Task 28: the workshops' plan boards' lines, T2's too (docs/tasks/t2_boards_texts.md).

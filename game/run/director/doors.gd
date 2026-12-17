@@ -297,12 +297,14 @@ func board_set() -> StringName:
 	return LedBoard.T2 if d.run.level >= 2 else LedBoard.T1
 
 
-## §8яэ.1-2 (task 71, the scriptwriter's sets): tier 3's notices - its stairs,
-## its boss's stub's room («заглушка»), its other rooms.
+## §8яэ.1-2, §8яэ.4 (tasks 71-72, the scriptwriter's sets): tier 3's notices - its
+## stairs, its boss's room (the Kadrovik's BOSS3; the stub's «заглушка»), its other rooms.
 func _tier3_set() -> StringName:
 	if d.run.room == 0:
 		return LedBoard.T3_STAIRS
-	return LedBoard.T3_STUB if d.run.tier.type_of(d.run.room) == TierPlan.BOSS else LedBoard.T3_OFFICE
+	if d.run.tier.type_of(d.run.room) == TierPlan.BOSS:
+		return LedBoard.BOSS3 if Kadrovik.on() else LedBoard.T3_STUB
+	return LedBoard.T3_OFFICE
 
 
 ## The tier's first path drawn by the seed. Rules §8яв.2г: tier 2's first
