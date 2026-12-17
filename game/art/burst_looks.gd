@@ -50,6 +50,8 @@ const POCK_SIZE := Vector2(0.07, 0.13)
 const POCK_SEC := 1.0
 ## Static flecks over the phantom's circle, how long they pop.
 const STATIC_SEC := 0.4
+const STATIC_FLECKS := 64
+const STATIC_SCALE := Vector2(1.3, 2.6)
 const SHAKES := {DECOY_NAME: 0.12, BUCKSHOT_NAME: 0.14, WHISPER_NAME: 0.08}
 const WARM_DEPTH := 4.0
 const WARM_SEC := 0.3
@@ -195,6 +197,10 @@ static func _static(holder: Node3D, radius: float) -> CPUParticles3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([snappedf(holder.global_position.x, 0.01), snappedf(holder.global_position.z, 0.01)])
 	var flecks := ChamberFx._static(Vector3.FORWARD, radius, PI, rng)
+	# Denser and coarser than the radio's arcs' (a small blast must read at a glance).
+	flecks.amount = STATIC_FLECKS
+	flecks.scale_amount_min = STATIC_SCALE.x
+	flecks.scale_amount_max = STATIC_SCALE.y
 	holder.add_child(flecks)
 	(holder as ChamberFx.Timed).emit_left = STATIC_SEC
 	return flecks
