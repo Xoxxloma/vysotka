@@ -16,14 +16,24 @@ const STASH := &"stash"
 const SOURCE := &"tier:2"
 ## Rules §8яэ.1 (task 71): tier 3's, its t3/* (apply_numbers(3)).
 const SOURCE_T3 := &"tier:3"
-## The enemies whose health and damage tier 2 scales (their scripts' TUNING,
-## TUNING_OWN): the roles of tier 1 and the workshops' (§8т).
+## The enemies whose health and damage a tier scales (their scripts' TUNING,
+## TUNING_OWN, TUNING_N): the roles of tier 1, the workshops' (§8т), tier 3's (§8ях).
 const ROLE_SCRIPTS: Array[String] = [
 	"res://enemies/creep.gd", "res://enemies/brute.gd", "res://enemies/shooter.gd",
 	"res://enemies/support.gd", "res://enemies/jumper.gd", "res://enemies/kamikaze.gd",
 	"res://enemies/fixer.gd", "res://enemies/fused.gd", "res://enemies/shock.gd",
 	"res://enemies/loader.gd", "res://enemies/welder.gd", "res://enemies/inspector.gd",
+	# §8ях.2 (the critic, 17.12: «ярус 3 должен быть тяжелее Цехов»): tier 3's six
+	# roles take its multipliers like everybody below them - one rule for every
+	# tier. Not the bosses; the chief's health is his own (chief/hp), his chair's
+	# blows the Nomenklatura man's (nomen/damage, nomen/spin_damage) - scaled.
+	"res://enemies/department.gd", "res://enemies/typist.gd", "res://enemies/nomenklatura.gd",
+	"res://enemies/copier.gd", "res://enemies/courier.gd", "res://enemies/shredder.gd",
 ]
+## The roles a series of fists kills on every tier (§8с.12, §8ях.2, §8ях.9 the
+## author's «падает с одной серии»): the mass and the courier - their health
+## ×<tier>/creep_hp; the other roles' ×<tier>/enemy_hp.
+const ONE_SERIES_HP: Array[StringName] = [&"creep/hp", &"dept/hp", &"courier/hp"]
 ## Rules §8т (task 21, idea 4): the workshops' roles - the fixer (control), the
 ## fused (a still threat), the shock-worker (haste).
 const FIXER := &"fixer"
@@ -127,8 +137,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2/press_damage": 40.0,
 	&"t2/press_warn": 0.8,
 	## Rules §8яэ.1 (task 71; §8ях.2): tier 3's numbers - read where tier 2's are
-	## (knob()) on tier 3; the multipliers on tier 1-2's roles that come up here
-	## (ROLE_SCRIPTS), tier 3's own enemies with their own numbers.
+	## (knob()) on tier 3; the multipliers on every role of ROLE_SCRIPTS, tier 3's
+	## six too (the critic, 17.12): the ladder 1 -> 1.3/1.2 -> 1.55/1.35, a step of
+	## +0.25 health and +0.15 damage a tier.
 	&"t3/enemy_hp": 1.55,
 	&"t3/creep_hp": 1.15,
 	&"t3/enemy_dmg": 1.35,
@@ -229,7 +240,7 @@ static func apply_numbers(tier: int) -> void:
 
 ## What tier `tier` (2 or 3) multiplies enemy key `key` by (enemy_keys()).
 static func scale_of(key: StringName, tier: int = 2) -> float:
-	if key == &"creep/hp":
+	if ONE_SERIES_HP.has(key):
 		return knob("creep_hp", tier)
 	if String(key).ends_with("/hp"):
 		return knob("enemy_hp", tier)
@@ -241,14 +252,14 @@ static func clear_numbers() -> void:
 	Tuning.remove_modifiers(SOURCE_T3)
 
 
-## The keys tier 2 scales: each role's health (<role>/hp) and its damages
-## (a key with "damage" in it).
+## The keys a tier scales: each role's health (<role>/hp) and its damages (a key
+## with "damage" in it), tier 3's roles' too (their own TUNING_OWN, TUNING_N).
 static func enemy_keys() -> Array[StringName]:
 	if _scaled_keys.is_empty():
 		for path in ROLE_SCRIPTS:
 			var script := load(path) as GDScript
 			var constants: Dictionary = script.get_script_constant_map() if script != null else {}
-			for name: String in ["TUNING", "TUNING_OWN"]:
+			for name: String in ["TUNING", "TUNING_OWN", "TUNING_N"]:
 				var table: Variant = constants.get(name, {})
 				if table is not Dictionary:
 					continue

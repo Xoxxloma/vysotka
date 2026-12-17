@@ -633,7 +633,7 @@ func test_rush_sends_each_wave_twice_at_half_health() -> bool:
 	check(odd.is_empty(), "§8яэ.3 each wave twice: every role an even count %s" % [counts])
 	check(not depts.is_empty(), "control: «Отдел» in the room")
 	for hp in depts:
-		check_near(hp, DEPT_HP * RUSH_HP, "§8яэ.3 «Аврал» halves the health: «Отдел» 40 -> 20", 0.5)
+		check_near(hp, DEPT_HP * Tiers.knob("creep_hp", 3) * RUSH_HP, "§8яэ.3 «Аврал» halves the health: «Отдел» 40 x t3/creep_hp 1.15 (§8ях.2) -> 23", 0.5)
 	await _done()
 	return true
 

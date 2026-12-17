@@ -129,8 +129,9 @@ func test_three_tiers_and_the_roof_by_default() -> bool:
 	return true
 
 
-## §8яэ.1: t3/* on tier 1-2's roles that come up to tier 3; tier 2's t2/*; the
-## roof keeps the numbers it had after tier 2; none on tier 1.
+## §8яэ.1: t3/* on tier 1-2's roles that come up to tier 3 and on tier 3's own six
+## (§8ях.2, the critic 17.12); tier 2's t2/*; the roof keeps the numbers it had after
+## tier 2; none on tier 1.
 func test_tier_numbers() -> bool:
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
@@ -140,8 +141,24 @@ func test_tier_numbers() -> bool:
 	Tiers.apply_numbers(3)
 	check_near(Tuning.f(&"brute/hp", Brute.TUNING[&"brute/hp"]) / base_hp, 1.55, "§8ях.2 t3/enemy_hp 1.55")
 	check_near(Tuning.f(&"creep/hp", Creep.TUNING[&"creep/hp"]) / base_creep, 1.15, "t3/creep_hp 1.15")
+	# §8ях.2 (the critic, 17.12): tier 3's own six take its multipliers too - «Отдел» as the mass.
+	check_near(Tuning.f(&"dept/hp", Department.TUNING_OWN[&"dept/hp"]) / Department.TUNING_OWN[&"dept/hp"], 1.15, "«Отдел» the mass: t3/creep_hp")
+	check_near(Tuning.f(&"dept/damage", Department.TUNING_OWN[&"dept/damage"]) / Department.TUNING_OWN[&"dept/damage"], 1.35, "«Отдел»'s blow t3/enemy_dmg")
+	check_near(Tuning.f(&"typist/hp", Typist.TUNING_OWN[&"typist/hp"]) / Typist.TUNING_OWN[&"typist/hp"], 1.55, "the typist t3/enemy_hp")
+	check_near(Tuning.f(&"typist/letter_damage", Typist.TUNING_OWN[&"typist/letter_damage"]) / Typist.TUNING_OWN[&"typist/letter_damage"], 1.35, "her letters t3/enemy_dmg")
+	check_near(Tuning.f(&"nomen/hp", Nomenklatura.TUNING_N[&"nomen/hp"]) / Nomenklatura.TUNING_N[&"nomen/hp"], 1.55, "the Nomenklatura man (TUNING_N)")
+	check_near(Tuning.f(&"nomen/damage", Nomenklatura.TUNING_N[&"nomen/damage"]) / Nomenklatura.TUNING_N[&"nomen/damage"], 1.35, "his ram")
+	check_near(Tuning.f(&"copier/hp", Copier.TUNING_OWN[&"copier/hp"]) / Copier.TUNING_OWN[&"copier/hp"], 1.55, "the copier")
+	check_near(Tuning.f(&"courier/hp", Courier.TUNING[&"courier/hp"]) / Courier.TUNING[&"courier/hp"], 1.15, "the courier falls to one series (§8ях.9): t3/creep_hp")
+	check(Tuning.f(&"courier/hp", Courier.TUNING[&"courier/hp"]) < 35.0, "one series of fists (35) still kills him on tier 3")
+	check_near(Tuning.f(&"courier/damage", Courier.TUNING[&"courier/damage"]) / Courier.TUNING[&"courier/damage"], 1.35, "his briefcase")
+	check_near(Tuning.f(&"shredder/hp", Shredder.TUNING[&"shredder/hp"]) / Shredder.TUNING[&"shredder/hp"], 1.55, "the shredder")
+	check_near(Tuning.f(&"shredder/chew_damage", Shredder.TUNING[&"shredder/chew_damage"]) / Shredder.TUNING[&"shredder/chew_damage"], 1.35, "his chew")
+	check_near(Tuning.f(&"chief/hp", ChiefOfDepartment.TUNING_C[&"chief/hp"]), ChiefOfDepartment.TUNING_C[&"chief/hp"], "the chief's health his own: no multiplier")
 	Tiers.apply_numbers(2)
 	check_near(Tuning.f(&"brute/hp", Brute.TUNING[&"brute/hp"]) / base_hp, Tiers.tuned(&"t2/enemy_hp"), "tier 2 its t2/enemy_hp, tier 3's gone")
+	Tiers.apply_numbers(1)
+	check_near(Tuning.f(&"dept/hp", Department.TUNING_OWN[&"dept/hp"]), Department.TUNING_OWN[&"dept/hp"], "tier 1: «Отдел» as it is")
 	Tiers.apply_numbers(4)
 	check_near(Tuning.f(&"brute/hp", Brute.TUNING[&"brute/hp"]) / base_hp, Tiers.tuned(&"t2/enemy_hp"), "the roof (level 4) tier 2's numbers")
 	Tiers.apply_numbers(1)
