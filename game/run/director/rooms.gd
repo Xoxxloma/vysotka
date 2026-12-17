@@ -504,6 +504,23 @@ func _start_tier_room() -> void:
 	d._update_drum()
 
 
+## Rules §8яэ.3 (task 71, «Сверхурочные»): the cleared room fights again - its
+## doors shut, every wave of its table (d._room_waves) once more by the room's
+## rules; cleared again, it pays its reward again (_on_room_cleared).
+func restart_waves() -> void:
+	if d.state != RunDirector.State.CLEARED or d._room_waves.is_empty() or d.run == null or d.run.tier == null:
+		return
+	var type := d.room_type()
+	var waves := _make_waves(d._room_waves, TierPlan.wave_rules(type, d._room_waves.size()), false)
+	for wave in waves:
+		wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
+		wave.ambush = d.run.path == TierPlan.VENT or TIER_WAVE.is_ambush(type)
+	for door in d._arena.get_doors():
+		door.close()
+	d._set_state(RunDirector.State.FIGHT)
+	d._waves.start(waves, d._arena, d._player, d.run.rng(RunDirector.STREAM_SPAWNS))
+
+
 ## Rules §8у (§8яэ.2): the Brigade is tier 2's boss (t2boss/brigade) - never
 ## another tier's.
 func _brigade_on() -> bool:

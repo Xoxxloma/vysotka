@@ -109,6 +109,8 @@ func _take_door() -> bool:
 # --- the levels ------------------------------------------------------------------
 
 func test_three_tiers_and_the_roof_by_default() -> bool:
+	# Read first: default_of is 0 for a key no one has read in the process yet.
+	Tiers.register()
 	check_near(Tuning.default_of(&"run/tiers"), 3.0, "§8яэ.1 run/tiers 3 by default")
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
@@ -132,21 +134,21 @@ func test_three_tiers_and_the_roof_by_default() -> bool:
 func test_tier_numbers() -> bool:
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
-	var base_hp := Tuning.f(&"brute/hp", 0.0)
-	var base_creep := Tuning.f(&"creep/hp", 0.0)
+	var base_hp := Tuning.f(&"brute/hp", Brute.TUNING[&"brute/hp"])
+	var base_creep := Tuning.f(&"creep/hp", Creep.TUNING[&"creep/hp"])
 	check(base_hp > 0.0 and base_creep > 0.0, "control: the roles' health")
 	Tiers.apply_numbers(3)
-	check_near(Tuning.f(&"brute/hp", 0.0) / base_hp, 1.55, "§8ях.2 t3/enemy_hp 1.55")
-	check_near(Tuning.f(&"creep/hp", 0.0) / base_creep, 1.15, "t3/creep_hp 1.15")
+	check_near(Tuning.f(&"brute/hp", Brute.TUNING[&"brute/hp"]) / base_hp, 1.55, "§8ях.2 t3/enemy_hp 1.55")
+	check_near(Tuning.f(&"creep/hp", Creep.TUNING[&"creep/hp"]) / base_creep, 1.15, "t3/creep_hp 1.15")
 	Tiers.apply_numbers(2)
-	check_near(Tuning.f(&"brute/hp", 0.0) / base_hp, Tuning.f(&"t2/enemy_hp", 0.0), "tier 2 its t2/enemy_hp, tier 3's gone")
+	check_near(Tuning.f(&"brute/hp", Brute.TUNING[&"brute/hp"]) / base_hp, Tiers.tuned(&"t2/enemy_hp"), "tier 2 its t2/enemy_hp, tier 3's gone")
 	Tiers.apply_numbers(4)
-	check_near(Tuning.f(&"brute/hp", 0.0) / base_hp, Tuning.f(&"t2/enemy_hp", 0.0), "the roof (level 4) tier 2's numbers")
+	check_near(Tuning.f(&"brute/hp", Brute.TUNING[&"brute/hp"]) / base_hp, Tiers.tuned(&"t2/enemy_hp"), "the roof (level 4) tier 2's numbers")
 	Tiers.apply_numbers(1)
-	check_near(Tuning.f(&"brute/hp", 0.0), base_hp, "tier 1: none")
+	check_near(Tuning.f(&"brute/hp", Brute.TUNING[&"brute/hp"]), base_hp, "tier 1: none")
 	check_near(Tiers.knob("scrap", 3), 2.0, "t3/scrap 2")
-	check_near(Tiers.knob("scrap", 2), Tuning.f(&"t2/scrap", 0.0), "tier 2 t2/scrap")
-	check_near(Tiers.knob("belt_speed", 3), Tuning.f(&"t2/belt_speed", 0.0), "a number tier 3 has none of: tier 2's")
+	check_near(Tiers.knob("scrap", 2), Tiers.tuned(&"t2/scrap"), "tier 2 t2/scrap")
+	check_near(Tiers.knob("belt_speed", 3), Tiers.tuned(&"t2/belt_speed"), "a number tier 3 has none of: tier 2's")
 	return true
 
 

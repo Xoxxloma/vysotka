@@ -47,14 +47,13 @@ func test_tier_3_takes_its_own_only() -> bool:
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
 	var open := Decree.open_on(3)
-	for id in [Decree.AUDIT, Decree.SILENCE, Decree.RUSH]:
+	for id in [Decree.APPOINTMENT, Decree.AUDIT, Decree.SILENCE, Decree.RUSH, Decree.OVERTIME]:
 		check(open.has(id), "§8яэ.3 %s open on tier 3" % id)
 		check(not Decree.open_on(2).has(id) and not Decree.open_on(1).has(id), "%s never below tier 3" % id)
 	for id in open:
 		check(Decree.TIER3.has(id), "the lead: tier 3 only its own - not %s" % id)
-	check(not Decree.ORDER.has(Decree.OVERTIME), "«Сверхурочные» out of the lists till S14")
 	check_eq(Decree.per_tier(3), 4, "t3/decrees 4")
-	check_eq(Decree.per_tier(2), roundi(Tuning.f(&"decree/per_tier", 0.0)), "tiers 1-2 decree/per_tier as before")
+	check_eq(Decree.per_tier(2), roundi(Decree.tuned(&"decree/per_tier")), "tiers 1-2 decree/per_tier as before")
 	for id in [Decree.RUSH, Decree.SILENCE, Decree.APPOINTMENT]:
 		check(not Decree.fits_room(id, TierPlan.HORDE), "%s never on a horde" % id)
 		check(Decree.fits_room(id, TierPlan.FIGHT) and Decree.fits_room(id, TierPlan.SKIRMISH), "%s on a fight and a skirmish" % id)
@@ -257,4 +256,47 @@ func test_appointment_holds_then_lets_go() -> bool:
 	check_eq(_director.state, RunDirector.State.CLEARED, "at its end the room cleared")
 	check_eq(_waves.alive_count() + _waves.pending_count(), 0, "the rest gone")
 	check(_arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "the doors open")
+	return true
+
+
+func _clear_the_room() -> void:
+	for step in 600:
+		if _director.state != RunDirector.State.FIGHT:
+			return
+		for enemy in _waves.get_enemies():
+			(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
+		await physics_frames(2)
+	failures.append("the room was never cleared")
+
+
+## §8яэ.3 (S14): «Сверхурочные» - the room cleared as ever (its reward, the doors),
+## then E at the board's spot: the doors shut, every wave of the room again, its
+## reward paid again as it clears again; once a room.
+func test_overtime_all_the_waves_again_for_the_reward_again() -> bool:
+	check(Decree.ORDER.has(Decree.OVERTIME) and Decree.TIER3.has(Decree.OVERTIME), "§8яэ.3 «Сверхурочные» in the lists (decree/force 11)")
+	check_near(float(Decree.knobs_of(Decree.OVERTIME).get(&"decree/overtime_reach", 0.0)), 2.0, "decree/overtime_reach 2")
+	await _fight()
+	var decree := _director._decrees_part.start_decree(Decree.OVERTIME)
+	check(decree != null, "control: «Сверхурочные» on")
+	var waves := _director.room_info().get("waves", 0) as int
+	var scrap_start := _director.run.scrap
+	await _clear_the_room()
+	await physics_frames(2)
+	check_eq(_director.state, RunDirector.State.CLEARED, "cleared as ever")
+	var once := _director.run.scrap - scrap_start
+	check(once > 0, "control: the room's scrap paid: %d" % once)
+	check(decree.get(&"offered") == true, "the offer made")
+	check(_arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "the doors open: leaving is a no")
+	decree.call(&"take")
+	await physics_frames(2)
+	check_eq(_director.state, RunDirector.State.FIGHT, "E: the room fights again")
+	check(not _arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "its doors shut")
+	check_eq(_waves.wave_count, waves, "every wave of the room again")
+	await _clear_the_room()
+	await physics_frames(2)
+	check_eq(_director.state, RunDirector.State.CLEARED, "cleared again")
+	check_eq(_director.run.scrap - scrap_start, once * 2, "its reward again: twice in all")
+	decree.call(&"take")
+	await physics_frames(2)
+	check_eq(_director.state, RunDirector.State.CLEARED, "once a room")
 	return true

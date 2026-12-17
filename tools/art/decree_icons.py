@@ -109,6 +109,15 @@ ICONS = {
         ("line", _arc(52, 50, 36, -45, 45)),
         ("line", [(10, 90), (90, 10)]),
     ],
+    # Сверхурочные: the clock's hand gone round again - a ring with an arrow on it.
+    "overtime": [
+        ("line", _arc(50, 54, 36, -80, 230)),
+        ("line", [(50 + 36 * math.cos(math.radians(230)) - 13, 54 + 36 * math.sin(math.radians(230)) + 3),
+                  (50 + 36 * math.cos(math.radians(230)), 54 + 36 * math.sin(math.radians(230))),
+                  (50 + 36 * math.cos(math.radians(230)) + 2, 54 + 36 * math.sin(math.radians(230)) + 14)]),
+        ("line", [(50, 54), (50, 34)]),
+        ("line", [(50, 54), (64, 54)]),
+    ],
     # Аврал: twice the figures, running - two chevrons doubled.
     "rush": [
         ("line", [(14, 22), (40, 50), (14, 78)]),

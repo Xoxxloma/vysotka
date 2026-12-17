@@ -41,23 +41,22 @@ const JOG := &"jog"
 ## §8ям.12а (the author, 9 Dec: «добавить ещё одну комнату — тяжёлое решение»).
 const HEAVY := &"heavy"
 ## Rules §8яэ.3-6 (task 71, the author 17.12): tier 3's five - «Приём по записи»,
-## «Внеплановая проверка», «Тишина в зале», «Аврал»; «Сверхурочные» (S14) out
-## of the lists till its slice (the lead).
+## «Внеплановая проверка», «Тишина в зале», «Аврал», «Сверхурочные» (S14).
 const APPOINTMENT := &"appointment"
 const AUDIT := &"audit"
 const OVERTIME := &"overtime"
 const SILENCE := &"silence"
 const RUSH := &"rush"
 ## §8ям.4: the order of `decree/force` (1 the first) - the order of §8ям.6-12а,
-## then §8яэ's (7-10).
-const ORDER: Array[StringName] = [CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY, APPOINTMENT, AUDIT, SILENCE, RUSH]
+## then §8яэ's (7-11).
+const ORDER: Array[StringName] = [CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY, APPOINTMENT, AUDIT, SILENCE, RUSH, OVERTIME]
 ## The table of tasks/31 (and §8ям.12а): the tier each one is open from.
 const FROM_TIER: Dictionary[StringName, int] = {
 	CAPITAL: 1, CROWDING: 1, FLOOD: 2, ROULETTE: 2, JOG: 2, HEAVY: 1,
-	APPOINTMENT: 3, AUDIT: 3, SILENCE: 3, RUSH: 3,
+	APPOINTMENT: 3, AUDIT: 3, SILENCE: 3, RUSH: 3, OVERTIME: 3,
 }
 ## §8яэ.3 (the lead, 17.12): the plan lays on tier 3 only its own five.
-const TIER3: Array[StringName] = [APPOINTMENT, AUDIT, SILENCE, RUSH]
+const TIER3: Array[StringName] = [APPOINTMENT, AUDIT, SILENCE, RUSH, OVERTIME]
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
 ## rest, an event, a boss, the stairs or the vents' own rules.
 const ROOM_TYPES: Array[StringName] = [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]
@@ -90,7 +89,7 @@ const HUD_GROUP := &"decree_hud"
 const TUNING: Dictionary[StringName, float] = {
 	## 0: the plan lays none (the tests' default); F1's force still works.
 	&"decree/enabled": 1.0,
-	## 1-10: that decree (ORDER) in every fighting room from now on, this one too; 0 none.
+	## 1-11: that decree (ORDER) in every fighting room from now on, this one too; 0 none.
 	&"decree/force": 0.0,
 	## §8ям.1: decrees on any path through a tier.
 	&"decree/per_tier": 2.0,
