@@ -1,0 +1,47 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficePaper" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.6, 0.8)
+break_class = &"cover"
+spill = "folders"
+spill_size = 1.8
+
+
+[node name="BoxesWest" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.45, 0, 0)
+rotation_degrees = Vector3(0, 8, 0)
+prop = "cardboard_stack"
+size = Vector3(0.7, 0.7, 0.6)
+break_class = &"small"
+yaw_jitter = 10.0
+
+[node name="BoxesEast" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 0, 0.05)
+rotation_degrees = Vector3(0, -12, 0)
+prop = "cardboard_stack"
+size = Vector3(0.6, 0.55, 0.55)
+break_class = &"small"
+yaw_jitter = 10.0
+
+[node name="StubStackA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.15, 0, -0.25)
+prop = ""
+size = Vector3(0.32, 0.4, 0.24)
+break_class = &"small"
+color = Color(0.78, 0.77, 0.73, 1)
+
+[node name="StubStackB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.1, 0.7, 0)
+rotation_degrees = Vector3(0, 25, 0)
+prop = ""
+size = Vector3(0.32, 0.2, 0.24)
+break_class = &"small"
+color = Color(0.78, 0.77, 0.73, 1)

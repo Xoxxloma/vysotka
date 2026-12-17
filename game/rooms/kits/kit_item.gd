@@ -108,6 +108,13 @@ const GLASS_ALPHA := 0.3
 @export var color: Color = COLOR_BOX
 
 static var _flats: Dictionary[String, Texture2D] = {}
+## Task 71 S11 (tier3.md §4: the institution's own screens cold white, the
+## Housekeeper's amber): its model's amber screens cold - the copy of its picture
+## beside it, "<picture>_cold.<ext>" (game/art/props only, assets/ untouched); a
+## model with no copy as it is.
+@export var cold: bool = false
+const COLD_SUFFIX := "_cold"
+static var _colds: Dictionary = {}
 
 
 ## Builds the thing by `rng` (as its `swap` when `swapped`): false when it is
@@ -174,6 +181,8 @@ func _solid(name_now: String) -> Node3D:
 		PropLight.lift(model)
 	if tint != Color.WHITE:
 		_tinted(model)
+	if cold:
+		cold_screens(model)
 	if cloth != CLOTH_NONE:
 		_clothed(model, cloth_of(cloth))
 	model.scale = Vector3.ONE * scale
@@ -228,6 +237,34 @@ static func _clothed(model: Node3D, material: StandardMaterial3D) -> void:
 			continue
 		for surface in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(surface, material)
+
+
+## Every surface of `model` whose picture has a cold copy beside it (COLD_SUFFIX)
+## in that copy - one material made a material, kept.
+static func cold_screens(model: Node3D) -> int:
+	var swapped := 0
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if material == null or material.albedo_texture == null:
+				continue
+			if not _colds.has(material):
+				var path := material.albedo_texture.resource_path
+				var cold_path := "%s%s.%s" % [path.get_basename(), COLD_SUFFIX, path.get_extension()]
+				var copy: StandardMaterial3D = null
+				if path != "" and ResourceLoader.exists(cold_path):
+					copy = material.duplicate() as StandardMaterial3D
+					copy.albedo_texture = load(cold_path) as Texture2D
+					if material.emission_texture == material.albedo_texture:
+						copy.emission_texture = copy.albedo_texture
+				_colds[material] = copy
+			if _colds[material] != null:
+				mesh.set_surface_override_material(surface, _colds[material])
+				swapped += 1
+	return swapped
 
 
 ## Its model's surfaces times `tint` (a copy of each: the shared ones stay).

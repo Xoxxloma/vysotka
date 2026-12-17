@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficeWindow" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2, 0.7)
+break_class = &"bearing"
+
+
+[node name="Window" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0)
+prop = "issue_window"
+size = Vector3(2, 2.4, 0.7)
+
+[node name="StubScreen" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 2.2, 0.36)
+prop = ""
+size = Vector3(0.6, 0.28, 0.03)
+color = Color(0.88, 0.89, 0.89, 1)
+glow = 1.3
+light_energy = 0.12
+light_reach = 1.2

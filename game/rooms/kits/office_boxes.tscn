@@ -1,0 +1,72 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficeBoxes" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.2, 2.4)
+break_class = &"bearing"
+spill = "folders"
+spill_size = 2.0
+
+
+[node name="Boxes0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.05, 0, -0.6)
+rotation_degrees = Vector3(0, -10, 0)
+prop = "cardboard_stack"
+size = Vector3(1, 1.1, 1.1)
+
+[node name="Boxes1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, -0.6)
+rotation_degrees = Vector3(0, 7, 0)
+prop = "cardboard_stack"
+size = Vector3(1, 1.4, 1.1)
+
+[node name="Boxes2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.05, 0, -0.6)
+rotation_degrees = Vector3(0, 4, 0)
+prop = "cardboard_stack"
+size = Vector3(1, 1.1, 1.1)
+
+[node name="Boxes3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.05, 0, 0.6)
+rotation_degrees = Vector3(0, 1, 0)
+prop = "cardboard_stack"
+size = Vector3(1, 1.4, 1.1)
+
+[node name="Boxes4" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0.6)
+rotation_degrees = Vector3(0, -2, 0)
+prop = "cardboard_stack"
+size = Vector3(1, 1.1, 1.1)
+
+[node name="Boxes5" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.05, 0, 0.6)
+rotation_degrees = Vector3(0, -5, 0)
+prop = "cardboard_stack"
+size = Vector3(1, 1.4, 1.1)
+
+[node name="StubTop" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.5, 1.4, -0.4)
+rotation_degrees = Vector3(0, 15, 0)
+prop = ""
+size = Vector3(0.6, 0.35, 0.45)
+break_class = &"small"
+color = Color(0.52, 0.45, 0.35, 1)
+
+[node name="StubPapers" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.7, 1.1, 0.5)
+rotation_degrees = Vector3(0, -20, 0)
+prop = ""
+size = Vector3(0.32, 0.15, 0.24)
+break_class = &"small"
+color = Color(0.78, 0.77, 0.73, 1)

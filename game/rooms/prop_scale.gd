@@ -98,6 +98,11 @@ const KITS: Dictionary[String, StringName] = {
 	"nb_wardrobe": NONE, "nb_window": NONE, "nb_radiator": NONE, "nb_wall_clock": NONE,
 	"nb_storeroom": NONE, "nb_store_shelves": NONE, "nb_store_counter": NONE, "nb_tribune": NONE,
 	"nb_chair_row": NONE, "nb_thing": NONE, "nb_window_mast": NONE,
+	# Task 71 S11: tier 3's office kits - laid to the metre (the narrow ways and
+	# the ways round them measured on them): none grows.
+	"office_desk_triple": NONE, "office_cabin": NONE, "office_shelf": NONE, "office_shelf_short": NONE,
+	"office_window": NONE, "office_bench": NONE, "office_table": NONE, "office_paper": NONE,
+	"office_glass": NONE, "office_cabinets": NONE, "office_servers": NONE, "office_boxes": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [

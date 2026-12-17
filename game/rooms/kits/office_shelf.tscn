@@ -1,0 +1,79 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficeShelf" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(4.5, 1.2)
+break_class = &"bearing"
+
+
+[node name="CabinetN0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.6875, 0, -0.3)
+rotation_degrees = Vector3(0, 180, 0)
+prop = "teacher_cabinet"
+size = Vector3(1.085, 1.9, 0.55)
+
+[node name="CabinetS0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.6875, 0, 0.3)
+prop = "teacher_cabinet"
+size = Vector3(1.085, 1.9, 0.55)
+
+[node name="Boxes0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.6875, 1.9, 0)
+prop = "cardboard_stack"
+size = Vector3(0.6, 0.5, 0.5)
+break_class = &"small"
+chance = 0.8
+
+[node name="CabinetN1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.5625, 0, -0.3)
+rotation_degrees = Vector3(0, 180, 0)
+prop = "teacher_cabinet"
+size = Vector3(1.085, 1.9, 0.55)
+
+[node name="CabinetS1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.5625, 0, 0.3)
+prop = "teacher_cabinet"
+size = Vector3(1.085, 1.9, 0.55)
+
+[node name="CabinetN2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.5625, 0, -0.3)
+rotation_degrees = Vector3(0, 180, 0)
+prop = "teacher_cabinet"
+size = Vector3(1.085, 1.9, 0.55)
+
+[node name="CabinetS2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.5625, 0, 0.3)
+prop = "teacher_cabinet"
+size = Vector3(1.085, 1.9, 0.55)
+
+[node name="Boxes2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.5625, 1.9, 0)
+rotation_degrees = Vector3(0, 30, 0)
+prop = "cardboard_stack"
+size = Vector3(0.6, 0.5, 0.5)
+break_class = &"small"
+chance = 0.8
+
+[node name="CabinetN3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.6875, 0, -0.3)
+rotation_degrees = Vector3(0, 180, 0)
+prop = "teacher_cabinet"
+size = Vector3(1.085, 1.9, 0.55)
+
+[node name="CabinetS3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.6875, 0, 0.3)
+prop = "teacher_cabinet"
+size = Vector3(1.085, 1.9, 0.55)
