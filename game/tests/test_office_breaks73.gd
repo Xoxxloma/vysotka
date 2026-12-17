@@ -50,8 +50,9 @@ func test_the_institution_s_furniture_breaks_its_columns_bear() -> bool:
 	return true
 
 
-func test_the_kadrovik_s_hall_and_the_chief_s_room_keep_theirs() -> bool:
-	for id: StringName in [OfficeRooms.BOSS_HALL_ID, RoomTemplates.T3_CHIEF_ROOM]:
+## Task 73.4 (the lead): the chief's room's tables by the walls break too (TestChief73).
+func test_the_kadrovik_s_hall_keeps_its() -> bool:
+	for id: StringName in [OfficeRooms.BOSS_HALL_ID]:
 		var layout := RoomTemplates.make(id)
 		check(not OfficeRooms.furniture_breaks(layout), "%s: not this task's" % id)
 		for index in _office_kits(layout):

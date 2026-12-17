@@ -1,21 +1,37 @@
 ## Task 71, S8 (the author, journal 69: «мини-босс, который будет что-нибудь
 ## говорить, и драка с ним в середине уровня - да, это хорошо»; the plan of
 ## task 71, S8): «Начальник отдела» - a big Nomenklatura man in the elite room
-## before tier 3's middle rest. His chair's ram as the Nomenklatura's, grown
-## ×`chief/scale` 1.35, health `chief/hp` 900, up to `chief/bounces` 5 bounces.
+## before tier 3's middle rest, grown ×`chief/scale` 1.35, health `chief/hp` 900.
+## Task 73.4 (the author on task-72: «мертворожденный … стол который мешает … 1 атака
+## и УЛЬТРА медленная / ускорить его разгон чтобы он реально был как шарик в
+## пейнболле … потом кружилась голова на пару секунд / добавить ему еще 3-4 атаки»):
+## his attacks come in chains with no pause between them (the Kadrovik's way),
+## each chain ends in his pinball, then his window:
+## - the pinball (his chair's ram on his numbers): a short aim `chief/spin` 0.55 s,
+##   its red line following the hero the first `chief/aim_track`; the roll
+##   `chief/roll_speed` 22 m/s, off any face of a wall or a thing, a series of
+##   `chief/bounces_min` 2 to `chief/bounces_max` 4 bounces; the hero on its way
+##   `chief/ram_damage` 40, thrown `chief/ram_knock`; the series over (its last
+##   bounce, a corner, the open floor) - dizzy `chief/dizzy` 2 s, the stars over
+##   his head, every hit ×`nomen/open_taken` 2;
+## - «Кулаком по столу» (the brute's slam round him): `chief/slam_windup` 0.6 s,
+##   a circle of `chief/slam_radius` ×his scale, `chief/slam_damage`;
+## - «Папки веером», «Выговор» (chief_moves.gd);
+## - the chains (CHAINS) by how far the hero is; `chief/link` between their steps,
+##   `chief/rest` after his window (`chief/rest_late` from `chief/late_from`).
 ## By his health:
-## - from 100 %: the ram only;
 ## - from `chief/call_from` 60 %: «Вы на кого руку подняли?!», `chief/call_after`
 ##   1.5 s later a three of «Отдел» sent in by the room's ways, then every
 ##   `chief/call_sec` 12 s while none of his clerks lives;
-## - from `chief/late_from` 30 %: «Ускоренная процедура!», the pause between
-##   rams `chief/cooldown_late` 2 s.
+## - from `chief/late_from` 30 %: «Ускоренная процедура!», his rest `chief/rest_late`.
 ## He stands `chief/intro_sec` 3.5 s as he comes, saying his opening; a bounce
 ## and a blow on the hero have a line each, `chief/say_gap` 8 s apart; the
 ## chair stood open - «Технический перерыв!»; his fall's line holds
 ## `chief/fall_sec` 3 s. His bar is the HUD's (CHIEF_BAR, marks at 60 and 30 %).
-## Lines CHIEF_* by the scriptwriter (9b5fb372), checked by the critic and the lead.
-## Never an elite: his numbers are his own.
+## Lines CHIEF_* by the scriptwriter (9b5fb372), checked by the critic and the lead;
+## CHIEF_SLAM_*, CHIEF_FOLDERS_*, CHIEF_REPRIMAND_* keys for the scriptwriter (73.4),
+## said only when they have a text.
+## Never an elite: his numbers are his own (not tier 3's ×t3/*).
 class_name ChiefOfDepartment
 extends Nomenklatura
 
@@ -23,22 +39,91 @@ const ROLE_C := &"chief"
 const TUNING_C: Dictionary[StringName, float] = {
 	&"chief/hp": 900.0,
 	&"chief/scale": 1.35,
-	&"chief/bounces": 5.0,
+	&"chief/speed": 5.0,
+	# Task 73.4: the pinball.
+	&"chief/spin": 0.55,
+	&"chief/aim_track": 0.3,
+	&"chief/roll_speed": 22.0,
+	&"chief/leg_max": 30.0,
+	&"chief/bounce_from": 0.0,
+	&"chief/bounces_min": 2.0,
+	&"chief/bounces_max": 4.0,
+	&"chief/ram_damage": 40.0,
+	&"chief/ram_knock": 6.0,
+	&"chief/dizzy": 2.0,
+	# «Кулаком по столу».
+	&"chief/slam_windup": 0.6,
+	&"chief/slam_radius": 3.0,
+	&"chief/slam_damage": 30.0,
+	&"chief/slam_knock": 7.0,
+	# «Папки веером».
+	&"chief/folder_warn": 0.45,
+	&"chief/folder_gap": 0.35,
+	&"chief/folder_volleys": 2.0,
+	&"chief/folder_count": 7.0,
+	&"chief/folder_arc": 80.0,
+	&"chief/folder_speed": 16.0,
+	&"chief/folder_damage": 12.0,
+	# «Выговор».
+	&"chief/reprimand_windup": 0.5,
+	&"chief/reprimand_track": 0.25,
+	&"chief/reprimand_length": 7.0,
+	&"chief/reprimand_sec": 0.25,
+	&"chief/reprimand_reach": 2.8,
+	&"chief/reprimand_width": 2.0,
+	&"chief/reprimand_damage": 25.0,
+	# The chains.
+	&"chief/link": 0.15,
+	&"chief/rest": 1.0,
+	&"chief/rest_late": 0.4,
 	&"chief/call_from": 0.6,
 	&"chief/call_after": 1.5,
 	&"chief/call_sec": 12.0,
 	&"chief/call_count": 3.0,
 	&"chief/late_from": 0.3,
-	&"chief/cooldown_late": 2.0,
 	&"chief/intro_sec": 3.5,
 	&"chief/say_gap": 8.0,
 	&"chief/line_sec": 2.0,
 	&"chief/fall_sec": 3.0,
 }
+## His chair's and his body's keys (the Nomenklatura's, the loader's) read as his own.
 const CHIEF_MAP: Dictionary[StringName, StringName] = {
 	&"nomen/hp": &"chief/hp",
-	&"nomen/bounces": &"chief/bounces",
+	&"nomen/speed": &"chief/speed",
+	&"nomen/spin": &"chief/spin",
+	&"loader/aim_track": &"chief/aim_track",
+	&"nomen/roll_speed": &"chief/roll_speed",
+	&"nomen/leg_max": &"chief/leg_max",
+	&"nomen/bounce_from": &"chief/bounce_from",
+	&"nomen/damage": &"chief/ram_damage",
+	&"nomen/knock": &"chief/ram_knock",
+	&"nomen/open": &"chief/dizzy",
+	&"nomen/skid": &"chief/dizzy",
+	&"nomen/spin_windup": &"chief/slam_windup",
+	&"nomen/spin_reach": &"chief/slam_radius",
+	&"nomen/spin_damage": &"chief/slam_damage",
+	&"nomen/spin_knock": &"chief/slam_knock",
+	&"loader/lift_length": &"chief/reprimand_reach",
+	&"loader/lift_width": &"chief/reprimand_width",
+	&"loader/lift_damage": &"chief/reprimand_damage",
 }
+## Task 73.4: his chains (steps one after another, chief/link between them), by
+## how far the hero is: within his slam's circle - NEAR; within his reprimand's
+## dash - MID; further - one of FAR. A step that cannot be (the hero out of the
+## slam's circle, no line for the dash) is passed over.
+const SLAM := &"slam"
+const FOLDERS := &"folders"
+const REPRIMAND := &"reprimand"
+const PINBALL := &"pinball"
+const CHAINS: Dictionary[StringName, Array] = {
+	&"near": [SLAM, FOLDERS, PINBALL],
+	&"mid": [REPRIMAND, SLAM, PINBALL],
+	&"far": [FOLDERS, REPRIMAND, SLAM, PINBALL],
+	&"far_short": [FOLDERS, PINBALL],
+}
+const MOVES := preload("res://enemies/chief_moves.gd")
+## «Выговор» not nearer than this (m): up close the chain goes on.
+const SHORTEST_REPRIMAND := 1.5
 const BAR := &"CHIEF_BAR"
 const DEPARTMENT_SCENE_PATH := "res://enemies/department.tscn"
 ## Where his line hangs over the floor (metres, his body's scale 1) and how it looks.
@@ -60,6 +145,15 @@ var _call_in: float = -1.0
 var _call_clock: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var _hud: Node
+## Task 73.4: his moves (folders, reprimand, the stars); the chain's steps left;
+## this series' bounces; his window's rest due as the chain ends.
+var moves: RefCounted
+var _chain: Array[StringName] = []
+var _series_bounces: int = 0
+var _rest_due: bool = false
+## Records (tests): the chains begun (their names), the steps begun.
+var chains: Array[StringName] = []
+var steps: Array[StringName] = []
 
 
 func _init() -> void:
@@ -81,6 +175,8 @@ func _ready() -> void:
 	_line.top_level = true
 	add_child(_line)
 	_hud = get_tree().get_first_node_in_group(GameHud.GROUP) if is_inside_tree() else null
+	moves = MOVES.new(self)
+	moves.call(&"warm")
 	health.damaged.connect(_on_chief_damaged)
 	_tell_bar()
 
@@ -99,8 +195,8 @@ func _tuning() -> Dictionary[StringName, float]:
 func tune(key: StringName) -> float:
 	var own: StringName = NOMEN_MAP.get(key, key)
 	own = CHIEF_MAP.get(own, own)
-	if own == &"nomen/cooldown" and _late_on:
-		own = &"chief/cooldown_late"
+	if own == &"nomen/bounces":
+		return float(_series_bounces) if _series_bounces > 0 else super.tune(&"chief/bounces_max")
 	return super.tune(own)
 
 
@@ -134,6 +230,8 @@ func _physics_process(delta: float) -> void:
 	# chief/call_after before the three.
 	if _intro_left == 0.0 and _spawn_left <= 0.0 and health != null and not health.is_dead() and has_live_target():
 		_tick_calls(step)
+	if moves != null:
+		moves.call(&"tick_dizzy", step, is_open() and health != null and not health.is_dead())
 	super._physics_process(delta)
 
 
@@ -148,7 +246,117 @@ func _tick(delta: float) -> void:
 		stop()
 		face(direction_to_target())
 		return
+	if moves != null and moves.call(&"busy"):
+		moves.call(&"tick", delta)
+		return
 	super._tick(delta)
+
+
+## Task 73.4: the next step of his chain (a new chain when it is over); the
+## steps follow one another with no rest (chief/link).
+func _choose() -> bool:
+	if _chain.is_empty():
+		_chain = _new_chain()
+	while not _chain.is_empty():
+		var step: StringName = _chain.pop_front()
+		if _begin_step(step):
+			steps.append(step)
+			return true
+	return false
+
+
+func _new_chain() -> Array[StringName]:
+	var distance := distance_to_target()
+	var name := &"far_short"
+	if distance <= _slam_reach():
+		name = &"near"
+	elif distance <= tune(&"chief/reprimand_length") + body_radius:
+		name = &"mid"
+	elif _rng.randf() < 0.6:
+		name = &"far"
+	chains.append(name)
+	var out: Array[StringName] = []
+	out.assign(CHAINS[name])
+	return out
+
+
+## The slam reaches him: his circle (its radius ×his scale), a little short of its edge.
+func _slam_reach() -> float:
+	return _zone(&"brute/slam_radius") * 0.9
+
+
+func _begin_step(step: StringName) -> bool:
+	match step:
+		SLAM:
+			if distance_to_target() > _slam_reach():
+				return false
+			_enter(State.TELEGRAPH)
+			_say_one("CHIEF_SLAM_%d", tune(&"chief/line_sec"), false)
+		FOLDERS:
+			moves.call(&"begin_folders")
+			_say_one("CHIEF_FOLDERS_%d", tune(&"chief/line_sec"), false)
+		REPRIMAND:
+			if distance_to_target() < SHORTEST_REPRIMAND or not has_clear_line(target.global_position):
+				return false
+			moves.call(&"begin_reprimand")
+			_say_one("CHIEF_REPRIMAND_%d", tune(&"chief/line_sec"), false)
+		PINBALL:
+			_enter(State.CHARGE_WINDUP)
+		_:
+			return false
+	return true
+
+
+## «Выговор»'s end (chief_moves.gd): the loader's lift on the hero in its reach
+## along `along` - thrown behind him; none - his hands close on air. True when caught.
+func reprimand_seize(along: Vector3) -> bool:
+	_grab_direction = along
+	_lift_from = flat(global_position)
+	_toss_at = Vector3.INF
+	if _seize():
+		_enter(State.GRAB_HOLD)
+		return true
+	_enter(State.RECOVERY)
+	return false
+
+
+func _enter(next: State) -> void:
+	var was := state
+	if next == State.CHARGE:
+		_series_bounces = _rng.randi_range(roundi(tune(&"chief/bounces_min")), roundi(tune(&"chief/bounces_max")))
+		_rest_due = true
+	super._enter(next)
+	if next == State.RECOVERY and not _chain.is_empty():
+		_state_left = tune(&"chief/link")
+	elif next == State.CHASE and was != State.CHASE:
+		if not _chain.is_empty():
+			_rest_left = tune(&"chief/link")
+		elif _rest_due:
+			_rest_due = false
+			_rest_left = tune(&"chief/rest_late") if _late_on else tune(&"chief/rest")
+
+
+## Task 73.4: the series stood short (a corner, the open floor, held) - the
+## same window as after its last bounce (the author: «потом кружилась голова»).
+func _stand(here: Vector3) -> void:
+	rams_stood += 1
+	DustCloud.puff(here, get_parent())
+	Events.sfx.emit(&"loader_crash", here)
+	stop()
+	_enter(State.IDLE)
+	_stun_open()
+
+
+## A stun drops a move begun.
+func _interrupt() -> void:
+	if moves != null:
+		moves.call(&"cancel")
+	super._interrupt()
+
+
+## Task 73.4: the stars over his head show (tests).
+func dizzy_shown() -> bool:
+	return moves != null and bool(moves.call(&"dizzy_shown"))
 
 
 ## The calls of «Отдел» from chief/call_from: the first chief/call_after after
@@ -257,6 +465,9 @@ func _stun_open() -> void:
 
 ## His fall: the line stays chief/fall_sec where he fell, the bar goes.
 func _die(hit: HitInfo) -> void:
+	if moves != null:
+		moves.call(&"cancel")
+		moves.call(&"tick_dizzy", 0.0, false)
 	var keys := LedBoard.numbered("CHIEF_FALL_%d")
 	if not keys.is_empty() and get_parent() != null:
 		var key: StringName = keys[_rng.randi_range(0, keys.size() - 1)]
@@ -281,8 +492,11 @@ func _say_one(pattern: String, seconds: float, always: bool) -> void:
 	if not always and _gap_left > 0.0:
 		return
 	var key: StringName = keys[_rng.randi_range(0, keys.size() - 1)]
+	var text := Strings.of(key)
+	if text.is_empty() or text == String(key):
+		return  # Task 73.4: a key for the scriptwriter, no text yet.
 	lines.append(key)
-	_line.text = Strings.of(key)
+	_line.text = text
 	_line.visible = true
 	_line_left = seconds
 	_gap_left = tune(&"chief/say_gap")

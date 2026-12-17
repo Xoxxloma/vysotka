@@ -2,7 +2,7 @@
 ## говорить, и драка с ним в середине уровня»; the plan of task 71, S8; the
 ## critic's timings for the lines). «Начальник отдела»: in tier 3's plan one
 ## room, ELITE, right before the middle rest, no decree; a big Nomenklatura man,
-## 900 health, up to 5 bounces; he stands his opening; from 60 % his line, then
+## 900 health (task 73.4: 2-4 bounces a series, test_chief73); he stands his opening; from 60 % his line, then
 ## 1.5 s later a three of «Отдел», no new three while one of his clerks lives;
 ## his fall's line outlives him.
 extends TestCase
@@ -104,13 +104,14 @@ func test_one_chief_room_before_the_middle_rest() -> bool:
 
 func test_his_numbers() -> bool:
 	check_near(ChiefOfDepartment.TUNING_C[&"chief/hp"], 900.0, "900 health")
-	check_near(ChiefOfDepartment.TUNING_C[&"chief/bounces"], 5.0, "5 bounces")
+	# Task 73.4: his series 2-4 bounces (test_chief73).
+	check_near(ChiefOfDepartment.TUNING_C[&"chief/bounces_max"], 4.0, "up to 4 bounces")
 	check_near(ChiefOfDepartment.TUNING_C[&"chief/call_from"], 0.6, "his calls from 60 %")
 	_begin()
 	var chief := _chief()
 	await physics_frames(1)
 	check_near(chief.health.max_hp, 900.0, "his health")
-	check_near(chief.tune(&"nomen/bounces"), 5.0, "his chair bounces 5 times")
+	check_near(chief.tune(&"nomen/bounces"), 4.0, "his chair bounces up to 4 times")
 	check_near(chief.body_size, 1.35, "a big one")
 	check(not chief.is_elite, "his numbers his own")
 	return true

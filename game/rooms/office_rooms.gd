@@ -16,9 +16,9 @@
 ## - the reception (1.2, 24 x 16): the wall of windows across the hall (4.9 m ways at
 ##   the side walls, a narrow way of 2.2 m in its middle), the visitors' benches
 ##   south, the staff's triples north; no nomenklatura (§8ях.3);
-## - the meeting hall (1.3, 24 x 16): the T of the table west of the axis (its bar
-##   before the far wall, its leg along it), the open floor east of the leg 15 x 9.6
-##   (the pinball off the walls and the table - the room of «Начальник отдела», S8).
+## - the meeting hall (1.3, 24 x 16): the table flush with the far wall west of the
+##   axis (task 73.4: no leg), the open floor 21 x 10 (the pinball off the walls -
+##   the room of «Начальник отдела», S8).
 ## Between things and walls: flush (under 0.5 m), a narrow way (1.8-2.2 m, the
 ## critic: against the threes) or a way (2.5 m and more) - no gap of a trap (R-55).
 ## Task 73.3 (the author: «все шкафы и остальное сделать разрушаемыми ... и кажется
@@ -49,7 +49,7 @@ const PINBALL := Vector2(10.0, 8.0)
 const PINBALL_FLOOR: Dictionary[StringName, Rect2] = {
 	DEPT_HALL: Rect2(-5.9, 1.0, 11.8, 8.0),
 	ARCHIVE: Rect2(-5.2, -3.9, 10.4, 8.0),
-	MEETING_HALL: Rect2(-4.3, -2.9, 15.0, 9.6),
+	MEETING_HALL: Rect2(-10.5, -4.8, 21.0, 10.0),
 }
 ## Task 73.3: the institution's own kits (office_*) - a cover where the furniture
 ## breaks (furniture_breaks), whatever their kit says.
@@ -82,11 +82,13 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 
 
 ## Task 73.3: true when the furniture of `layout` breaks in a fight - a place of
-## tier 3 but the Kadrovik's hall and the chief's room (their own fights).
+## tier 3 but the Kadrovik's hall (his own fight). Task 73.4 (the lead: «места в бою
+## становилось больше»): the chief's room's too - his pinball breaks the tables by the
+## walls (Breakables.charge_through) and bounces off the wall behind them.
 static func furniture_breaks(layout: RoomLayout) -> bool:
 	if not Offices.on(layout):
 		return false
-	return layout.id != BOSS_HALL_ID and layout.id != RoomTemplates.T3_CHIEF_ROOM
+	return layout.id != BOSS_HALL_ID
 
 
 ## Task 73.3: every kit of the institution's in `layout` that bore is a cover
@@ -234,7 +236,7 @@ static func _reception() -> RoomLayout:
 ## (PINBALL_FLOOR: the chief's pinball off the walls and the table).
 static func _meeting_hall() -> RoomLayout:
 	var layout := PlaceRooms._base(Vector2(24.0, 16.0), Vector2(0.0, 6.6), [
-		Vector2(-6.0, -6.5), Vector2(5.0, -6.8), Vector2(-9.0, 1.0),
+		Vector2(-6.0, -4.2), Vector2(5.0, -6.8), Vector2(-9.0, 1.0),
 		Vector2(7.0, 1.0), Vector2(-2.5, 5.0), Vector2(5.0, 5.0),
 	] as Array[Vector2])
 	PlaceRooms._things(layout, [
@@ -244,12 +246,11 @@ static func _meeting_hall() -> RoomLayout:
 		[Rect2(10.8, 6.8, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
 	PlaceRooms._kits(layout, [
-		[&"office_table", Vector2(-8.1, -4.4), 0.0],
-		[&"office_table", Vector2(-5.5, -4.4), 0.0],
-		[&"office_table", Vector2(-2.9, -4.4), 0.0],
-		[&"office_table", Vector2(-5.5, -2.0), 90.0],
-		[&"office_table", Vector2(-5.5, 0.6), 90.0],
-		[&"office_table", Vector2(-5.5, 3.2), 90.0],
+		# Task 73.4 (the author: «стол из его комнаты либо убрать либо расставить по
+		# стенам»): the table's bar flush with the far wall, its leg gone.
+		[&"office_table", Vector2(-8.1, -6.9), 0.0],
+		[&"office_table", Vector2(-5.5, -6.9), 0.0],
+		[&"office_table", Vector2(-2.9, -6.9), 0.0],
 		[&"office_bench", Vector2(-5.2, 7.7), 180.0],
 		[&"office_bench", Vector2(5.2, 7.7), 180.0],
 	])
@@ -269,7 +270,7 @@ static func _meeting_hall() -> RoomLayout:
 		[Vector2(-12.0, 4.5), EntryPoint.KIND_DOOR],
 		[Vector2(-10.6, -8.0), EntryPoint.KIND_VENT],
 	])
-	_lamps(layout, [Vector2(-5.5, -4.4), Vector2(-8.5, 1.0), Vector2(2.0, -1.0), Vector2(6.0, 4.0), Vector2(2.0, 4.0)])
+	_lamps(layout, [Vector2(-5.5, -6.0), Vector2(-8.5, 1.0), Vector2(2.0, -1.0), Vector2(6.0, 4.0), Vector2(2.0, 4.0)])
 	return layout
 
 
