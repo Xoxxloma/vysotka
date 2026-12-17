@@ -25,8 +25,8 @@ const SHORTEST := 0.5
 const THROUGH := Layers.PLAYER_BODY | Layers.ENEMY_BODY
 const REPRIMAND_STRIP := 1.6
 ## The dizziness: stars round his head (pale; no signal colour).
-const STARS := 3
-const STAR_RING := 0.55
+const STARS := 4
+const STAR_RING := 0.7
 const STAR_TURNS := 1.6
 const STAR_BELOW_LINE := 1.0
 const STAR_COLOR := Color(0.92, 0.93, 0.95)
@@ -66,14 +66,16 @@ func warm() -> void:
 	_dizzy = Node3D.new()
 	_dizzy.name = "Dizzy"
 	_dizzy.top_level = true
+	# Shown at his head from its first frame (no glide from where it stood hidden).
+	_dizzy.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_dizzy.visible = false
 	var star := StandardMaterial3D.new()
 	star.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	star.albedo_color = STAR_COLOR
 	for i in STARS:
 		var mesh := SphereMesh.new()
-		mesh.radius = 0.11
-		mesh.height = 0.22
+		mesh.radius = 0.17
+		mesh.height = 0.34
 		mesh.material = star
 		var part := MeshInstance3D.new()
 		part.name = "Star%d" % i

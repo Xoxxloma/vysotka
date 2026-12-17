@@ -347,6 +347,14 @@ func _stand(here: Vector3) -> void:
 	_stun_open()
 
 
+## Task 73.4 (his hall's frames: the pipe, the panel and the barrel by its walls
+## stood every series before its first bounce, and the panel's shock - every enemy's
+## death - killed him from full health in one pass): his pinball rolls past the
+## room's hazards untouched.
+func _hazard_met() -> bool:
+	return false
+
+
 ## A stun drops a move begun.
 func _interrupt() -> void:
 	if moves != null:
