@@ -15,6 +15,13 @@
 ##   him `courier/shot_stun` 1 s, a wall met faster than `courier/wall_speed` 8 m/s
 ##   lays him down `courier/wall_stun` 1 s;
 ## - `courier/hp` 30: one series of fists (35) kills him. Never an elite.
+## Task 71 (the critic's bot, seed 6, t2_sewing_hall: the last courier circled
+## among the tables 180 s, the room never ended): `courier/patience` 5 s circled
+## with no raid - the hero never gives his back, a thing in the way - and he raids
+## from any side, going at the hero round the things till he has the line; his
+## walk at him gaining nothing for `courier/stuck_sec` 3 s - he is put at the room's
+## way in nearest to him that has a route to the hero. His ring's point in a thing
+## turns him back round for ORBIT_HOLD, not a flip every frame.
 ## Numbers the plan's S12 where it has them, else §8ях.9.
 class_name Courier
 extends Enemy
@@ -38,9 +45,16 @@ const TUNING: Dictionary[StringName, float] = {
 	&"courier/shot_stun": 1.0,
 	&"courier/wall_stun": 1.0,
 	&"courier/wall_speed": 8.0,
+	&"courier/patience": 5.0,
+	&"courier/stuck_sec": 3.0,
 }
 ## Round his circle this far ahead at a time (radians).
 const ORBIT_STEP := 0.5
+## His ring's point in a thing: the other way round for this long (s) before
+## the hero's back may turn him again (a flip every frame stood him still).
+const ORBIT_HOLD := 1.0
+## A walk at the hero that came this much nearer (m) is going somewhere.
+const STALL_GAIN := 0.5
 ## His pace in the warning (m/s): he gathers himself along the line, not standing.
 const WARN_SPEED := 4.0
 ## His case reaches this far past both bodies (metres).
@@ -65,6 +79,10 @@ var _run: float = 0.0
 var _struck: bool = false
 var _turn: float = 1.0
 var _ring_share: float = 0.5
+var _patience_left: float = 0.0
+var _turn_held: float = 0.0
+var _stall_left: float = 0.0
+var _stall_best: float = INF
 
 
 func _init() -> void:
@@ -75,6 +93,7 @@ func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
 	_gap_left = tune(&"courier/first")
+	_patience_left = tune(&"courier/patience")
 	var seed_value := float(get_instance_id() % 7919)
 	_ring_share = fposmod(seed_value * 0.414214, 1.0)
 	_turn = 1.0 if int(seed_value) % 2 == 0 else -1.0
@@ -139,6 +158,8 @@ func _enter(next: State) -> void:
 			separation_enabled = true
 		State.WARN:
 			raids += 1
+			_patience_left = tune(&"courier/patience")
+			_stall_best = INF
 			separation_enabled = false
 			_from = flat(global_position)
 			var hero := flat(target.global_position)
@@ -156,28 +177,85 @@ func _enter(next: State) -> void:
 			move_velocity = _way * tune(&"courier/speed")
 
 
-## Round the hero at his ring, towards his back, never standing; a raid from there.
+## Round the hero at his ring, towards his back, never standing; a raid from
+## there - or, his patience out, from any side, going at him till he can.
 func _circle(delta: float) -> void:
 	var hero := flat(target.global_position)
 	var offset := flat(global_position) - hero
-	if _gap_left <= 0.0 and _behind_him(offset) and offset.length() <= tune(&"courier/circle_max") + 1.0 \
-			and has_clear_line(target.global_position) and AttackTokens.take(target, AttackTokens.LEAP, self):
+	_patience_left -= delta
+	_turn_held -= delta
+	var restless := _patience_left <= 0.0
+	# His line clear for his body too (the nav's, to the hero's nearest floor it
+	# holds), not a ray's alone: a raid begun into a table's corner laid him down
+	# at once (the archive, seen).
+	var can := offset.length() <= tune(&"courier/circle_max") + 1.0 and has_clear_line(target.global_position)
+	if can and nav != null:
+		var open := nav.nearest_open(Vector2(hero.x, hero.z))
+		can = nav.is_walkable_line(global_position, Vector3(open.x, 0.0, open.y))
+	if _gap_left <= 0.0 and (restless or _behind_him(offset)) and can \
+			and AttackTokens.take(target, AttackTokens.LEAP, self):
 		_enter(State.WARN)
+		return
+	if restless:
+		_at_him(hero, offset.length(), can, delta)
 		return
 	var radius := lerpf(tune(&"courier/circle_min"), tune(&"courier/circle_max"), _ring_share)
 	var at := atan2(offset.z, offset.x) if offset.length() > 0.05 else 0.0
 	var back := -_hero_facing()
 	var wanted := wrapf(atan2(back.z, back.x) - at, -PI, PI)
-	if absf(wanted) > 0.3:
+	if absf(wanted) > 0.3 and _turn_held <= 0.0:
 		_turn = signf(wanted)
 	var goal := hero + Vector3(cos(at + _turn * ORBIT_STEP), 0.0, sin(at + _turn * ORBIT_STEP)) * radius
 	if nav != null and not nav.is_walkable_line(goal, goal):
-		_turn = -_turn
+		if _turn_held <= 0.0:
+			_turn = -_turn
+			_turn_held = ORBIT_HOLD
 		var open := nav.nearest_open(Vector2(goal.x, goal.z))
 		goal = Vector3(open.x, 0.0, open.y)
 	walk_to(goal, tune(&"courier/speed") * pace(), delta)
 	if move_velocity.length_squared() > 0.0001:
 		face(move_velocity)
+
+
+## His patience out: at the hero round the things, till he has his line and the
+## token; a walk at him gaining nothing courier/stuck_sec (no route, a pocket) -
+## put at the nearest way in with a route to him.
+func _at_him(hero: Vector3, distance: float, can: bool, delta: float) -> void:
+	if can or distance < _stall_best - STALL_GAIN:
+		_stall_best = distance
+		_stall_left = tune(&"courier/stuck_sec")
+	else:
+		_stall_left -= delta
+		if _stall_left <= 0.0:
+			_stall_best = INF
+			_stall_left = tune(&"courier/stuck_sec")
+			_to_a_way_in(hero)
+			return
+	walk_to(hero, tune(&"courier/speed") * pace(), delta)
+	if move_velocity.length_squared() > 0.0001:
+		face(move_velocity)
+
+
+## The room's way in nearest to him with a route to the hero (its nav's open
+## floor by the wall); none such - he stays. The soak's UNSTUCK line «stall».
+func _to_a_way_in(hero: Vector3) -> void:
+	if nav == null or nav.layout() == null:
+		return
+	var here := Vector2(global_position.x, global_position.z)
+	var best := Vector2.INF
+	for way in nav.layout().entry_points:
+		var open := nav.nearest_open(way)
+		if open.distance_to(here) < best.distance_to(here) and open.distance_to(here) > STALL_GAIN \
+				and not nav.find_path(Vector3(open.x, 0.0, open.y), hero).is_empty():
+			best = open
+	if not best.is_finite():
+		return
+	Events.enemy_unstuck.emit(self, {"who": "Courier/%s" % role, "why": "stall",
+		"from": [snappedf(here.x, 0.01), snappedf(here.y, 0.01)], "to": [snappedf(best.x, 0.01), snappedf(best.y, 0.01)]})
+	global_position = Vector3(best.x, global_position.y, best.y)
+	velocity = Vector3.ZERO
+	stop()
+	_repath_left = 0.0
 
 
 ## True when he stands behind the hero: the angle from where he looks to him over courier/back_deg.
