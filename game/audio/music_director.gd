@@ -33,6 +33,9 @@
 ##   Point 2 (the author: «чтобы музыка не становилась 30 секундным однотонным куском в
 ##   каждой комнате»): it goes on from where its track stopped in the fight before -
 ##   the second the room's info names (`music_at`, MusicEntry), coming in as before.
+## - Task 76 (the author: «три музыкальные темы на этот уровень / более подходящий
+##   бумагам»): tier 3's fights its own three (tier3_fight and its variants), the
+##   Kadrovik's hall tier3_fight till his theme comes; tier 2's while there is no file.
 ## - The pause menu: `music/pause_db` under. The drum's shot never dips it
 ##   (SfxPlayer's duck is its own voices'). Psychosis spoils it by the buses'
 ##   effects (AudioBuses.PSYCHOSIS_BUSES); its level is the «Музыка» slider (the bus's).
@@ -46,10 +49,11 @@ const MENU := &"menu_theme"
 const SHELTER := &"shelter_calm"
 const FIGHT := &"tier1_fight"
 const FIGHT_2 := &"tier2_fight"
+const FIGHT_3 := &"tier3_fight"
 const TRIO := &"trio_boss"
 const BRIGADE := &"brigade_boss"
 const INTRO := &"intro_theme"
-const TRACKS: Array[StringName] = [MENU, SHELTER, FIGHT, FIGHT_2, TRIO, BRIGADE, INTRO]
+const TRACKS: Array[StringName] = [MENU, SHELTER, FIGHT, FIGHT_2, FIGHT_3, TRIO, BRIGADE, INTRO]
 ## A comic's id -> the track cut to its panels (another comic plays under the
 ## place's music, as before).
 const COMIC_TRACKS: Dictionary[StringName, StringName] = {&"intro_d": INTRO}
@@ -216,11 +220,14 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictio
 		return SHELTER
 	if not fight:
 		return SHELTER if info.get("type", &"") == TierPlan.EVENT else &""
-	var tier := FIGHT if int(info.get("level", 1)) <= 1 else FIGHT_2
+	var tier: StringName = MusicVariants.of_tier(int(info.get("level", 1)))[MusicVariants.BASE]
+	if not is_there(tier):
+		tier = FIGHT_2
 	if info.get("layout", &"") == AssemblyHall.ID:
 		return BRIGADE if is_there(BRIGADE) else tier
 	if info.get("type", &"") == TierPlan.BOSS:
-		# Tier 2's stand-in and the roof: the tier's first track, as before task 52.
+		# Tier 2's stand-in and the roof: the tier's first track, as before task 52;
+		# the Kadrovik (tier 3): tier3_fight till his own (task 76).
 		return TRIO if int(info.get("level", 1)) <= 1 and is_there(TRIO) else tier
 	return MusicVariants.track(info, tier)
 

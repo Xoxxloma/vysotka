@@ -43,7 +43,7 @@ static func is_on() -> bool:
 
 ## `id` is a tier's fight track (the ones whose place is kept).
 static func follows(id: StringName) -> bool:
-	return MusicVariants.TIER_1.has(id) or MusicVariants.TIER_2.has(id)
+	return MusicVariants.is_fight(id)
 
 
 ## MusicDirector, while `id` sounds: its place `at` of `length`, `real` seconds on.
