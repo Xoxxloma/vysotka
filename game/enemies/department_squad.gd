@@ -43,12 +43,16 @@ static var _open: Dictionary[int, DepartmentSquad] = {}
 static func join(member: Department, parent: Node) -> DepartmentSquad:
 	var key := parent.get_instance_id()
 	var squad: DepartmentSquad = _open.get(key) as DepartmentSquad if _open.has(key) else null
+	if squad != null and is_instance_valid(squad):
+		# One left over from a room gone (its members freed): sealed by the loss.
+		squad._prune()
 	if squad == null or not is_instance_valid(squad) or squad.sealed or squad.is_queued_for_deletion():
 		squad = DepartmentSquad.new()
 		squad.name = "DepartmentSquad"
 		_open[key] = squad
 		parent.add_child.call_deferred(squad, true)
 	squad.members.append(member)
+	member.tree_exited.connect(squad._on_member_gone, CONNECT_ONE_SHOT)
 	if squad.members.size() >= SIZE:
 		squad._seal()
 	return squad
@@ -68,6 +72,14 @@ func _seal() -> void:
 	for key: int in _open.keys():
 		if _open[key] == self:
 			_open.erase(key)
+
+
+## True when one of its members is an elite (the lead's tier 3 elites: a shorter windup).
+func has_elite() -> bool:
+	for member in members:
+		if is_instance_valid(member) and member.is_elite:
+			return true
+	return false
 
 
 ## True while this squad still strikes as one (two members at least).
@@ -145,6 +157,13 @@ func tick(delta: float, target: Node3D) -> void:
 		member.begin_squad_windup(frame)
 
 
+## A member left the tree (dead, freed with its room): none left - the squad goes too.
+func _on_member_gone() -> void:
+	_prune()
+	if members.is_empty() or (sealed and members.size() < 2):
+		_dissolve()
+
+
 func _anyone_in_blow() -> bool:
 	for member in members:
 		if member.state == Creep.State.WINDUP or member.state == Creep.State.LUNGE:
@@ -165,7 +184,7 @@ func _prune() -> void:
 	var before := members.size()
 	for index in range(members.size() - 1, -1, -1):
 		var member := members[index]
-		if not is_instance_valid(member) or member.is_queued_for_deletion() or member.health == null or member.health.is_dead():
+		if not is_instance_valid(member) or member.is_queued_for_deletion() or not member.is_inside_tree() or member.health == null or member.health.is_dead():
 			members.remove_at(index)
 	if members.size() < before:
 		_seal()

@@ -38,6 +38,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"courier/shot_stun": 1.0,
 	&"courier/wall_stun": 1.0,
 	&"courier/wall_speed": 8.0,
+	# Task 71, the lead (tier 3's elites): an elite raids twice in a row from behind.
+	&"courier/elite_raids": 2.0,
 }
 ## Round his circle this far ahead at a time (radians).
 const ORBIT_STEP := 0.5
@@ -64,6 +66,8 @@ var _length: float = 0.0
 var _run: float = 0.0
 var _struck: bool = false
 var _turn: float = 1.0
+## Raids in a row so far (an elite's run on to the next with no gap).
+var _in_row: int = 0
 var _ring_share: float = 0.5
 
 
@@ -86,11 +90,6 @@ func _tuning() -> Dictionary[StringName, float]:
 
 func _max_hp() -> float:
 	return tune(&"courier/hp")
-
-
-## §8ях.3: never an elite (one series must kill him).
-func make_elite() -> void:
-	pass
 
 
 func is_raiding() -> bool:
@@ -222,7 +221,11 @@ func _raid(_delta: float) -> void:
 		stun(tune(&"courier/wall_stun"))
 		return
 	if _run >= _length - 0.05:
-		_gap_left = tune(&"courier/gap")
+		_in_row += 1
+		var row := roundi(tune(&"courier/elite_raids")) if is_elite else 1
+		_gap_left = 0.0 if _in_row < row else tune(&"courier/gap")
+		if _in_row >= row:
+			_in_row = 0
 		_enter(State.CIRCLE)
 		return
 	move_velocity = _way * tune(&"courier/speed")

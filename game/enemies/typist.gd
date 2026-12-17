@@ -36,6 +36,9 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"typist/letter_speed": 15.0,
 	&"typist/letter_damage": 4.0,
 	&"typist/reload": 3.0,
+	# Task 71, the lead (tier 3's elites): an elite's burst and ribbon.
+	&"typist/elite_burst": 12.0,
+	&"typist/elite_reload": 2.0,
 }
 ## The shooter's keys its machinery reads, read as the typist's.
 const KEYS: Dictionary[StringName, StringName] = {
@@ -78,6 +81,8 @@ func _tuning() -> Dictionary[StringName, float]:
 ## The shooter's keys read as her own.
 func tune(key: StringName) -> float:
 	var own: StringName = KEYS.get(key, key)
+	if is_elite and (own == &"typist/burst" or own == &"typist/reload"):
+		own = StringName(String(own).replace("typist/", "typist/elite_"))
 	return super.tune(own)
 
 

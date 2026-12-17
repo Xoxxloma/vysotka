@@ -20,6 +20,10 @@
 class_name Shredder
 extends Enemy
 
+## His pull began and ended (the look's papers flying to him, game-developer-3).
+signal pull_started
+signal pull_ended
+
 enum State { IDLE, CHASE, PULL_WINDUP, PULL, CHEW_WINDUP, REST }
 
 const ROLE := &"shredder"
@@ -40,6 +44,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"shredder/rest": 1.2,
 	&"shredder/front_deg": 120.0,
 	&"shredder/back_stun": 1.2,
+	# Task 71, the lead (tier 3's elites): an elite pulls this many times harder.
+	&"shredder/elite_pull": 1.4,
 }
 const HERO_FRICTION := 60.0
 const CHEW_TAG := &"chew"
@@ -126,6 +132,7 @@ func _enter(next: State) -> void:
 	state = next
 	if was == State.PULL and next != State.PULL:
 		_let_go()
+		pull_ended.emit()
 	if next != State.CHEW_WINDUP:
 		AttackTokens.release(self)
 	match next:
@@ -145,6 +152,7 @@ func _enter(next: State) -> void:
 		State.PULL:
 			_puller = get_instance_id()
 			_state_left = tune(&"shredder/pull_sec")
+			pull_started.emit()
 		State.CHEW_WINDUP:
 			stop()
 			_chew_direction = direction_to_target()
@@ -200,7 +208,8 @@ func _pull(delta: float) -> void:
 	if hero.is_dashing() or hero.is_seized():
 		return
 	var stop_at := body_radius + 0.4 + PULL_STOP
-	var step := minf(tune(&"shredder/pull_speed") * delta, maxf(offset.length() - stop_at, 0.0))
+	var speed := tune(&"shredder/pull_speed") * (tune(&"shredder/elite_pull") if is_elite else 1.0)
+	var step := minf(speed * delta, maxf(offset.length() - stop_at, 0.0))
 	if step > 0.0:
 		hero.move_and_collide(offset.normalized() * step)
 

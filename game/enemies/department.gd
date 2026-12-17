@@ -24,6 +24,8 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"dept/gather": 2.5,
 	&"dept/strike_from": 3.0,
 	&"dept/cooldown": 2.5,
+	# Task 71, the lead (tier 3's elites): a squad with an elite winds up shorter.
+	&"dept/elite_windup": 0.8,
 }
 ## The creep's keys read as these (its body, its blow).
 const KEY_MAP: Dictionary[StringName, StringName] = {
@@ -72,6 +74,8 @@ func _tuning() -> Dictionary[StringName, float]:
 ## role's (Enemy.tune reads the role's prefix: «Злые», §8яу.39).
 func tune(key: StringName) -> float:
 	var own: StringName = KEY_MAP.get(key, key)
+	if own == &"dept/windup" and (is_elite or (in_squad() and squad.has_elite())):
+		own = &"dept/elite_windup"
 	var value := super.tune(own)
 	if String(own).begins_with("dept/") and LADDER.is_dealt(own):
 		value *= LADDER.angry()
@@ -80,11 +84,6 @@ func tune(key: StringName) -> float:
 
 func _max_hp() -> float:
 	return tune(&"dept/hp")
-
-
-## §8ях.3: «Отдел» is never an elite.
-func make_elite() -> void:
-	pass
 
 
 ## 0..2 - which of the three it is in its squad (the look's model); -1 never in one.
@@ -114,7 +113,7 @@ func begin_squad_windup(frame: int) -> void:
 	_enter(State.WINDUP)
 	var look := _look()
 	if look != null and look.has_method(&"windup"):
-		look.call(&"windup", tune(&"dept/windup"))
+		look.call(&"windup", tune(&"creep/windup"))
 
 
 func _tick(delta: float) -> void:

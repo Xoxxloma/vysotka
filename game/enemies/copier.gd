@@ -78,11 +78,6 @@ func has_aura() -> bool:
 	return false
 
 
-## §8ях.3: never an elite.
-func make_elite() -> void:
-	pass
-
-
 ## True while she scans.
 func is_scanning() -> bool:
 	return _scanned != null
@@ -211,6 +206,9 @@ func make_copy(original: Enemy) -> Enemy:
 	var share := tune(&"copier/copy_share")
 	copy.set_meta(Enemy.COPY_META, share)
 	copy.set_meta(WaveDirector.SCENE_META, scene)
+	# The lead's tier 3 elites: an elite copier copies an elite as an elite (its share as ever).
+	if is_elite and original.is_elite and chief == null:
+		copy.make_elite()
 	copy.setup(target, original.room_nav)
 	copy.position = _beside(original, copy.body_radius)
 	original.get_parent().add_child(copy)

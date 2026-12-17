@@ -10,7 +10,7 @@
 ##   room): from 1 «Отдел» and the typist, from 2 the courier, from 3 the
 ##   shredder, from the second half (the chief's room shows them) the
 ##   Nomenklatura man and the copier; a role not met yet is «Отдел»;
-## - an elite only the typist, the shredder, the Nomenklatura man (§8ях.3);
+## - an elite of any of them, its own trait (the lead's 71, §8ях.12);
 ## - in a room: one Nomenklatura man, one copier, two couriers, two shredders at
 ##   most, shredders and the Nomenklatura man `t3/red_max` together; the
 ##   Nomenklatura man only on open floor (`OPEN_FLOOR` 10 x 8 m, no corridor - the
@@ -24,6 +24,8 @@ class_name OfficeForce
 extends RefCounted
 
 const SIZE := 3
+## §8ях.3: «Отдел»'s threes in a wave at most (the lead's polish of 71).
+const TUNING: Dictionary[StringName, float] = {&"t3/dept_alive": 2.0}
 ## Tier 3's roles (their scripts' ROLE; literals here: no script of an enemy loaded by the director's part).
 const DEPARTMENT := &"department"
 const TYPIST := &"typist"
@@ -47,7 +49,9 @@ const SECOND := 99
 const FROM_ROOM: Dictionary[StringName, int] = {
 	&"department": 1, TYPIST: 1, &"courier": 2, &"shredder": 3, &"nomenklatura": SECOND, &"copier": SECOND,
 }
-const ELITES: Array[StringName] = [TYPIST, SHREDDER, NOMENKLATURA]
+## The lead's 71 (tier 3's elites, «адаптация»): an elite of every role, each with
+## its own trait (§8ях.12); §8ях.3's three only was before.
+const ELITES: Array[StringName] = ROLES
 const MOST: Dictionary[StringName, int] = {&"nomenklatura": 1, &"copier": 1, &"courier": 2, &"shredder": 2}
 
 
@@ -148,15 +152,19 @@ static func _bundle(rows: Array) -> void:
 				wave.append({"role": DEPARTMENT, "elite": false})
 
 
-## A wave's clerks a whole number of threes: rounded to the nearest, three at least.
+## A wave's clerks a whole number of threes (an elite clerk one of them): rounded
+## to the nearest, three at least, no more than `t3/dept_alive` threes.
 static func _threes(wave: Array) -> void:
 	var clerks := _of(wave, DEPARTMENT)
-	if clerks.is_empty():
+	var elites := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == DEPARTMENT and enemy.get("elite", false)).size()
+	var all := clerks.size() + elites
+	if all == 0:
 		return
-	var wanted := maxi(roundi(float(clerks.size()) / float(SIZE)), 1) * SIZE
-	while clerks.size() > wanted:
+	var most := maxi(roundi(Tuning.f(&"t3/dept_alive", TUNING[&"t3/dept_alive"])), 1) * SIZE
+	var wanted := mini(maxi(roundi(float(all) / float(SIZE)), 1) * SIZE, most)
+	while clerks.size() + elites > wanted and not clerks.is_empty():
 		wave.erase(clerks.pop_back())
-	while clerks.size() < wanted:
+	while clerks.size() + elites < wanted:
 		var clerk := {"role": DEPARTMENT, "elite": false}
 		wave.append(clerk)
 		clerks.append(clerk)

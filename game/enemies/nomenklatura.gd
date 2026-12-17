@@ -51,6 +51,8 @@ const TUNING_N: Dictionary[StringName, float] = {
 	&"nomen/spin_windup": 0.6,
 	&"nomen/spin_damage": 15.0,
 	&"nomen/spin_knock": 6.0,
+	# Task 71, the lead (tier 3's elites): an elite's chair bounces as the chief's.
+	&"nomen/elite_bounces": 5.0,
 }
 ## The loader's and the brute's keys read as its own.
 const NOMEN_MAP: Dictionary[StringName, StringName] = {
@@ -113,6 +115,8 @@ func _tuning() -> Dictionary[StringName, float]:
 
 func tune(key: StringName) -> float:
 	var own: StringName = NOMEN_MAP.get(key, key)
+	if own == &"nomen/bounces" and is_elite:
+		own = &"nomen/elite_bounces"
 	var value := super.tune(own)
 	# Its role's name is not its keys' prefix: «Злые» (§8яу.39) on its blows here.
 	var text := String(own)
