@@ -573,7 +573,8 @@ func test_one_throw_a_period_a_pair_from_phase_2_by_free_hands() -> bool:
 	brigade.phase = 2
 	brigade.call(&"_begin_break", 0.05)
 	_put_hero(spot)
-	var thrown: Array = await _billets(brigade, 5.0, func() -> void: _put_hero(spot))
+	# Task 78.6: the gather's billets (its two ends in the break between formations) their own rule - test_brigade78.
+	var thrown: Array = (await _billets(brigade, 5.0, func() -> void: _put_hero(spot))).filter(func(row: Array) -> bool: return int(row[4]) != Brigade.Form.BREAK)
 	var groups: Array[Array] = []
 	for row: Array in thrown:
 		if groups.is_empty() or int(groups[-1][0][2]) != int(row[2]):

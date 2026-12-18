@@ -2,11 +2,11 @@
 ## formations - each gathered (the chain slack) then run (taut and moving): the
 ## line across the arena's long way at the hero, line_speed 3.5, two passes; the
 ## ring round the hero, closed; the star at the arena's middle (its telegraph),
-## radius 5, 60° a second, the foreman ×1.5; a break between (×1.25 taken); the
+## radius 5, 60° a second, the foreman ×1.5; a break between (task 78.6: a gather's, nothing more taken); the
 ## phases by the bar 66 / 33 %, the order, phase 3 never the same twice and ×1.15;
 ## phases 2-3 a break lets in two. §8ял.8 (task 31.8b): each move its knob at the
 ## default t2boss/speed 3 (the line t2boss/line_speed 16 m/s, three passes; the
-## star t2boss/star_turn 240° a second), the break 1 / 0.75 / 0.5 s; the ring laid
+## star t2boss/star_turn 240° a second), the break (task 78.6) 0.3 / 0.225 / 0.15 s; the ring laid
 ## from the hero to the walls, closing at t2boss/ring_close 7 m/s to 2 m.
 extends TestCase
 
@@ -121,14 +121,14 @@ func test_a_break_its_length_by_the_phase_and_x1_25() -> bool:
 	var brigade := _brigade()
 	await physics_frames(2)
 	check_eq(brigade.form, Brigade.Form.BREAK, "it begins in a break")
-	check_near(brigade.time_left(), 1.0, "§8ял.8 t2boss/break_sec 1", 0.1)
-	check_near(brigade.takes(brigade.workers[0]), 1.25, "§8у.3 ×1.25 in a break")
+	check_near(brigade.time_left(), 0.3, "78.6 t2boss/break_sec 0.3 (was 1)", 0.05)
+	check_near(brigade.takes(brigade.workers[0]), 1.0, "78.6 nothing more taken in a break (was ×1.25)")
 	for chain in brigade.chains:
 		check(not chain.is_biting(), "the chain slack in a break")
 	brigade.phase = 2
-	check_near(brigade.call(&"_break_sec"), 0.75, "§8ял.8 phase 2: 0.75 s")
+	check_near(brigade.call(&"_break_sec"), 0.225, "§8ял.8 phase 2: its share 0.75")
 	brigade.phase = 3
-	check_near(brigade.call(&"_break_sec"), 0.5, "§8ял.8 phase 3: 0.5 s")
+	check_near(brigade.call(&"_break_sec"), 0.15, "§8ял.8 phase 3: its share 0.5")
 	return true
 
 

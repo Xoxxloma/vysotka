@@ -2,24 +2,31 @@
 ## окно … потом перегрев 2-3 секунды / ты можешь их бить и в кольце если грамотно уйдешь но и в перегреве»; «от 2
 ## до 5 атак потом перегрев»; on the critic's options «2 / 3 / 4 по фазе, в „досрочно“ +1»). Code b7ccf088,
 ## cf1a190e (its look), 032683f6 (its lines).
-## - The Brigade in its hall of tier 2 through the director, phase 1: after 2 formations the overheat of 2.5 s in
-##   place of the phase's break (1 s); the count from nought after it - the next one after 2 more.
+## - The Brigade in its hall of tier 2 through the director, phase 1: after its series' N formations the overheat in
+##   place of the phase's break; the count from nought after it - the next one after its own N.
+##   Task 78.6 (the author on task-77: «у бригады перегрев после каждой атаки»; 78.4 «делай везде какой то ренж»): N
+##   a range by the seed - 3-6 in phase 1 (was 2), the overheat 4 s (was 2.5) and x1.5 (was x1.25), the break between
+##   formations the gather's 0.3 s (was 1 s); a regroup on a hero out of the ring is not counted.
 ## - As it begins the foreman says one of his lines BOSS2_OVERHEAT_<N> (032683f6).
-## - Under «ПЛАН N %» N marks (2 in phase 1), lit as formations end, white (the HUD's text) - no signal colour.
+## - Under «ПЛАН N %» marks - task 78.6: the phase's least N (3 in phase 1), lit as formations end, white (the HUD's
+##   text) - no signal colour.
 ## - In it the workers stand, no bottle is thrown at a hero 6 m and more off, the chain bites nobody.
 ## - In it the hero walks up to a worker (real move keys) and punches him (the real punch key): the bar takes
-##   the punch x1.25.
+##   the punch x1.5.
 ## The code by name: Brigade (group brigades) signals formation_started, break_started, overheat_started, threw;
 ## its workers, health (the bar), held; the HUD's plan bar and its OverheatMarks (ColorRect children).
 extends "res://tests/qa/qa_base.gd"
 
 ## §8яц.1: the overheat's seconds, formations before it in phase 1, its damage; the phase-1 break.
-const OVERHEAT_SEC := 2.5
-const AFTER_1 := 2
-const TAKES := 1.25
-const BREAK_1 := 1.0
+const OVERHEAT_SEC := 4.0
+const AFTER_1 := 3
+const MOST_1 := 6
+const TAKES := 1.5
+const BREAK_1 := 0.3
 ## «рабочие стоят»: none of them moves more than this over the overheat before its last 0.5 s (they straighten).
 const STILL := 0.15
+## Task 78.6: a formation torn by two stunned - its short window.
+const TORN_SEC := 1.5
 const WAKE := 0.5
 const THROW_FROM := 4.0
 const AT_IT := {
@@ -50,25 +57,22 @@ func test_after_2_formations_the_overheat_and_in_it_the_workers_are_hit() -> boo
 	# The first overheat: the hero far off, moved to the farthest free floor every 3 s.
 	var next_move := clock.now + 3.0
 	var marks_before := Vector2i(-1, -1)
-	var until := clock.now + 25.0
+	var until := clock.now + 45.0
 	while clock.now < until and _overheats().is_empty():
 		await physics_frames(1)
 		_unhurt()
 		if clock.now >= next_move:
 			place_player(arena.to_global(_farthest(points, brigade)))
 			next_move = clock.now + 3.0
-		if _formations().size() == AFTER_1 and int(brigade.get(&"form")) != int(Brigade.Form.BREAK):
+		var heat := brigade.get(&"overheat") as Node
+		if int(heat.get(&"done")) == AFTER_1 - 1 and not bool(heat.get(&"active")) and int(brigade.get(&"form")) != int(Brigade.Form.BREAK):
 			marks_before = _marks()
 	var first := _overheats()
-	check(not first.is_empty(), "control: an overheat within 25 s")
+	check(not first.is_empty(), "control: an overheat within 45 s")
 	if first.is_empty():
 		await finish()
 		return true
-	check_eq(_formations_before(float(first[0][0])), AFTER_1, "§8яц.1 phase 1: the overheat after 2 formations")
-	check_near(float(first[0][2]), OVERHEAT_SEC, "§8яц.1 its seconds 2.5", 0.01)
-	check_eq(marks_before, Vector2i(AFTER_1, AFTER_1 - 1), "§8яц.1 under «ПЛАН» 2 marks in phase 1, one lit while the 2nd formation runs")
-	_check_marks_white()
-	_check_line_at(float(first[0][0]))
+	_check_first(brigade, first, marks_before)
 	# In it: the hero 6 m and more off all - no bottle; the workers stand.
 	place_player(arena.to_global(_farthest(points, brigade)))
 	var started := float(first[0][0])
@@ -83,16 +87,17 @@ func test_after_2_formations_the_overheat_and_in_it_the_workers_are_hit() -> boo
 	check(_nearest(brigade) >= THROW_FROM + 1.0, "control: the hero %.1f m off its nearest worker" % _nearest(brigade))
 	check(moved <= STILL, "§8яц.1 in the overheat the workers stand: the most one moved %.2f m" % moved)
 	until = clock.now + 3.0
-	while clock.now < until and _formations().size() <= AFTER_1:
+	var formed := _formations().size()
+	while clock.now < until and _formations().size() <= formed:
 		await physics_frames(1)
 		_unhurt()
 	check_eq(_throws_within(started, OVERHEAT_SEC), 0, "§8яц.1 no bottle in the overheat at a hero 6 m off")
 	var next := _formations().filter(func(t: float) -> bool: return t > started)
 	check(not next.is_empty(), "control: its next formation")
 	if not next.is_empty():
-		check_near(float(next[0]) - started, OVERHEAT_SEC, "§8яц.1 the overheat 2.5 s, then the next formation", 0.1)
-	# The second overheat: 2 formations after the first (the count from nought).
-	until = clock.now + 25.0
+		check_near(float(next[0]) - started, OVERHEAT_SEC, "78.6 the overheat 4 s, then the next formation", 0.1)
+	# The second overheat: its own N formations after the first (the count from nought).
+	until = clock.now + 45.0
 	while clock.now < until and _overheats().size() < 2:
 		await physics_frames(1)
 		_unhurt()
@@ -104,18 +109,39 @@ func test_after_2_formations_the_overheat_and_in_it_the_workers_are_hit() -> boo
 	if both.size() < 2:
 		await finish()
 		return true
-	check_eq(_formations_before(float(both[1][0])) - _formations_before(float(both[0][0])), AFTER_1, "§8яц.1 the count from nought: the next overheat 2 formations later")
-	for row: Array in _breaks():
-		var after_first := float(row[0]) > float(both[0][0]) + 0.01 and float(row[0]) < float(both[1][0]) - 0.01
-		if after_first:
-			check_near(float(row[2]), BREAK_1, "§8яц.1 between the two the phase's break 1 s", 0.01)
+	_check_second(brigade, both)
 	await _punch_in_it(brigade, float(both[1][0]))
 	await finish()
 	return true
 
 
+## Task 78.6: the first overheat (`first`, its row) after its series' N formations (the regroups not counted), N in
+## phase 1's range, 4 s; the marks `marks_before` the phase's least, two lit while the 3rd formation ran; white; the line.
+func _check_first(brigade: Node, first: Array, marks_before: Vector2i) -> void:
+	var lengths: Array = (brigade.get(&"overheat") as Node).call(&"record")["lengths"]
+	var counted := _formations_before(float(first[0][0])) - int(first[0][3])
+	check(not lengths.is_empty() and counted == int(lengths[0]), "78.6 phase 1: the overheat after its series' N formations, regroups not counted: %d, N %s" % [counted, lengths])
+	check(counted >= AFTER_1 and counted <= MOST_1, "78.6 phase 1's series 3-6: %d" % counted)
+	check_near(float(first[0][2]), OVERHEAT_SEC, "78.6 its seconds 4", 0.01)
+	check_eq(marks_before, Vector2i(AFTER_1, AFTER_1 - 1), "78.6 under «ПЛАН» the phase's least 3 marks, two lit while the 3rd formation runs")
+	_check_marks_white()
+	_check_line_at(float(first[0][0]))
+
+
+## Task 78.6: the second overheat (`both`, the two rows) its own N formations after the first; between them only
+## the gather's breaks (a torn one's window aside).
+func _check_second(brigade: Node, both: Array) -> void:
+	var lengths: Array = (brigade.get(&"overheat") as Node).call(&"record")["lengths"]
+	var second := _formations_before(float(both[1][0])) - _formations_before(float(both[0][0])) - (int(both[1][3]) - int(both[0][3]))
+	check(lengths.size() >= 2 and second == int(lengths[1]), "78.6 the count from nought: the next overheat its own N formations later: %d, N %s" % [second, lengths])
+	for row: Array in _breaks():
+		var after_first := float(row[0]) > float(both[0][0]) + 0.01 and float(row[0]) < float(both[1][0]) - 0.01
+		if after_first and absf(float(row[2]) - TORN_SEC) > 0.01:
+			check_near(float(row[2]), BREAK_1, "78.6 between the two only the gather's 0.3 s", 0.01)
+
+
 ## In the overheat begun at `started`: the hero 3 m off the nearest worker walks to him on the move keys and
-## punches him; the bar takes the punch x1.25; nothing of the Brigade bites him in it.
+## punches him; the bar takes the punch x1.5; nothing of the Brigade bites him in it.
 func _punch_in_it(brigade: Node, started: float) -> void:
 	player.health.invulnerable = false
 	var worker := _nearest_worker(brigade)
@@ -146,7 +172,7 @@ func _punch_in_it(brigade: Node, started: float) -> void:
 	check(not landed.is_empty(), "§8яц.1 his punch lands on the worker in the overheat")
 	if not landed.is_empty():
 		var amount := float(landed[0]["amount"])
-		check_near(bar - (brigade.get(&"health") as Health).hp, amount * TAKES, "§8яц.1 the bar takes his punch %.1f x1.25" % amount, 0.01)
+		check_near(bar - (brigade.get(&"health") as Health).hp, amount * TAKES, "78.6 the bar takes his punch %.1f x1.5" % amount, 0.01)
 	while clock.now < started + OVERHEAT_SEC - 2.0 * TICK:
 		await physics_frames(1)
 	var bitten := 0
@@ -188,8 +214,10 @@ func _on_break(seconds: float) -> void:
 
 
 func _on_overheat(seconds: float) -> void:
-	_seen.append([clock.now, "overheat", seconds])
 	var brigade := _brigade()
+	# Task 78.6: the regroups so far (not counted in a series) with it.
+	var series: Node = brigade.get(&"series") if brigade != null else null
+	_seen.append([clock.now, "overheat", seconds, int(series.get(&"regrouped")) if series != null else 0])
 	if brigade != null:
 		print("NOTE §8яц.1 an overheat at %.2f s: phase %d, hurry %.2f, need %d" % [clock.now, int(brigade.get(&"phase")), float(brigade.get(&"hurry")), int(brigade.get(&"overheat").call(&"need"))])
 

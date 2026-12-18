@@ -2,14 +2,15 @@
 ## ничего не делает; ускорять минимум раза в три; круговая атака должна цеплять почти всё помещение; ...
 ## он 40 % времени стоит в углу»). Changes 8u; game-developer2's rework, switched on by its knob
 ## t2boss/speed (the marker):
-##   - t2boss/speed 3 (one knob on all its moves), t2boss/break_sec 1 (its phases 1 / 0.75 / 0.5 s);
+##   - t2boss/speed 3 (one knob on all its moves), t2boss/break_sec 1 (its phases 1 / 0.75 / 0.5 s; task 78.6: 0.3 s,
+##     the gather's between two formations - the shares as before);
 ##   - out of its break the Brigade is never without a move longer than 1.5 s (the rule's test): the hero
 ##     moved about the hall (put down at a free point every 2.5 s, as a player on the move) for 40 s, its
 ##     workers' places read every frame - standing is all of them within 0.15 m;
 ##   - its break: as long as its phase says (1 s in phase 1); §8яц.1 (task 59, the author on build task-58:
 ##     «потом перегрев 2-3 секунды», «от 2 до 5 атак потом перегрев»; changes task 33.3's long break 1.5 s after
-##     2-3 formations): after N formations (N = phase + 1, one more in «досрочно») the overheat
-##     t2boss/overheat_sec 2.5 s in place of the phase's break, the count from nought after it;
+##     2-3 formations): after N formations (task 78.6: N a range by the seed, 3-6 / 4-7 / 5-8, one more in «досрочно»)
+##     the overheat t2boss/overheat_sec 4 s (78.6; was 2.5) in place of the phase's break, the count from nought after it;
 ##   - the ring over the whole hall: at its run's start the workers round the hero hold most of the open
 ##     floor inside (at least 60 % of the room's free floor, every 1 m), squeezed to 2 m round him.
 ##   - 4c56865 (the author on 1dc062a's gifs: «быстрее ещё», 33d1dc2): the billets at a hero 4 m off, 0.6 s in
@@ -38,13 +39,15 @@ const THROW_PERIOD_31 := 1.5
 const PAIR_FROM := 2
 
 const SPEED := 3.0
-const BREAK_SEC := 1.0
+## Task 78.6: the gather's break between formations (was 1 s).
+const BREAK_SEC := 0.3
 const NO_MOVE := 1.5
-## §8яц.1: the overheat's seconds; its formations by phase (N = phase + 1) and one more in «досрочно»
-## (a torn one counted; each formation ends in a break). Task 33.3's long break 1.5 s after 2-3 is gone.
-const OVERHEAT_SEC := 2.5
-const OVERHEAT_AFTER: Array[int] = [2, 3, 4]
-const OVERHEAT_RUSH := 1
+## §8яц.1: the overheat's seconds (task 78.6: 4, was 2.5); its series' N (task 78.6: a range by the seed, 3 to 8 over
+## the phases, one more in «досрочно»; a torn one counted, its window TORN_SEC). Task 33.3's long break is gone.
+const OVERHEAT_SEC := 4.0
+const SERIES_LEAST := 3
+const SERIES_MOST := 9
+const TORN_SEC := 1.5
 ## §8яц.9: the fire where a bottle breaks (the shooter's shooter/puddle_*): its seconds, tick, damage - 4 by the rule,
 ## x t2/enemy_dmg 1.2 on tier 2 as the shooter's own (§8с: every damage of a tier-2 enemy's knob), where the bottle's
 ## t2boss/throw_damage 15 is not scaled (R-99 to the lead: the Brigade's fire 4 or 4.8). The test holds 4.8.
@@ -70,7 +73,7 @@ func test_the_brigade_never_stands_out_of_its_break() -> bool:
 		await finish()
 		return true
 	check_near(game_knob(&"t2boss/speed"), SPEED, "§8ял.8 t2boss/speed 3", 0.001)
-	check_near(game_knob(&"t2boss/break_sec"), BREAK_SEC, "§8ял.8 t2boss/break_sec 1", 0.001)
+	check_near(game_knob(&"t2boss/break_sec"), BREAK_SEC, "§8ял.8 t2boss/break_sec (78.6: 0.3)", 0.001)
 	var points := _free_points()
 	check(points.size() >= 20, "control: the hall's free floor read: %d points" % points.size())
 	var rng := RandomNumberGenerator.new()
@@ -112,19 +115,18 @@ func test_the_brigade_never_stands_out_of_its_break() -> bool:
 			still_at = now
 	check(longest <= NO_MOVE, "§8ял.8 out of its break never without a move longer than 1.5 s: %.2f s (%s)" % [longest, longest_at])
 	check(not breaks.is_empty(), "control: a break of the Brigade's in 40 s")
-	_check_breaks(breaks)
+	_check_breaks(breaks, brigade)
 	print("NOTE §8ял.8 breaks: %s; the longest stand %.2f s" % [breaks.map(func(b: Dictionary) -> String: return "%.2f/%d%s" % [float(b["sec"]), int(b["phase"]), "r" if bool(b["rush"]) else ""]), longest])
 	await finish()
 	return true
 
 
-## §8яц.1 (task 59): each break of `breaks` ({sec, phase, rush}) its phase's (1 / 0.75 / 0.5 x BREAK_SEC) or the
-## overheat 2.5 s - the overheat after the N-th formation since the last (N = phase + 1, +1 in «досрочно»), the
-## phase's break after each before it; the fight's first break comes before any formation (no count). Task
-## 33.3's long break of 1.5 s is gone: no break of another length.
-func _check_breaks(breaks: Array[Dictionary]) -> void:
-	check_near(game_knob(&"t2boss/overheat_sec"), OVERHEAT_SEC, "§8яц.1 t2boss/overheat_sec 2.5", 0.001)
-	var done := 0
+## §8яц.1 (task 59), task 78.6: each break of `breaks` ({sec, phase, rush}) its phase's gather (1 / 0.75 / 0.5 x
+## BREAK_SEC), a torn formation's window TORN_SEC or the overheat 4 s; the fight's first break comes before any
+## formation. Each series (the Brigade's Overheat record) of SERIES_LEAST to SERIES_MOST formations. No break of
+## another length.
+func _check_breaks(breaks: Array[Dictionary], brigade: Node) -> void:
+	check_near(game_knob(&"t2boss/overheat_sec"), OVERHEAT_SEC, "78.6 t2boss/overheat_sec 4", 0.001)
 	var overheats := 0
 	for i in breaks.size():
 		var b := breaks[i]
@@ -134,15 +136,16 @@ func _check_breaks(breaks: Array[Dictionary]) -> void:
 		if i == 0:
 			check_near(sec, short, "§8ял.8 the fight's first break, before any formation: its phase's %.2f s" % short, 0.1)
 			continue
-		done += 1
-		var need: int = OVERHEAT_AFTER[phase - 1] + (OVERHEAT_RUSH if bool(b["rush"]) else 0)
-		if done >= need:
-			check_near(sec, OVERHEAT_SEC, "§8яц.1 after formation %d of phase %d%s (N %d) the overheat 2.5 s (break %d)" % [done, phase, " in «досрочно»" if bool(b["rush"]) else "", need, i + 1], 0.1)
-			done = 0
+		if absf(sec - OVERHEAT_SEC) <= 0.1:
 			overheats += 1
-		else:
-			check_near(sec, short, "§8яц.1 after formation %d of %d in phase %d its phase's break %.2f s, no overheat yet (break %d)" % [done, need, phase, short, i + 1], 0.1)
-	check(overheats >= 2, "control: overheats in 40 s: %d of %d breaks" % [overheats, breaks.size()])
+			continue
+		if absf(sec - TORN_SEC) <= 0.1:
+			continue
+		check_near(sec, short, "78.6 between formations in phase %d the gather's break %.2f s (break %d)" % [phase, short, i + 1], 0.1)
+	check(overheats >= 1, "control: an overheat in 40 s: %d of %d breaks" % [overheats, breaks.size()])
+	var record: Dictionary = (brigade.get(&"overheat") as Node).call(&"record") if is_instance_valid(brigade) else {}
+	for n: int in record.get("lengths", []):
+		check(n >= SERIES_LEAST and n <= SERIES_MOST, "78.6 a series of %d-%d formations (+1 «досрочно»): %d" % [SERIES_LEAST, SERIES_MOST, n])
 
 
 ## The author's «он 40 % времени стоит в углу» as game-developer2 found it on seed 920475: the hero still by a
@@ -265,10 +268,14 @@ func test_the_billets_fly_at_a_hero_kept_off() -> bool:
 		check_near(game_knob(pair[0]), float(pair[1]), "§8ял.8 %s %s" % [pair[0], pair[1]], 0.001)
 	# Its damage as the rule's (tier 2's multiplier off), the hero in reach of it.
 	knob(&"t2/enemy_dmg", 1.0)
+	# Task 78.6: the combos' foreman's billets (at any distance, his chain taut) their own rule - test_brigade78.
+	knob(&"t2boss/combo_share", 0.0)
 	player.health.invulnerable = false
 	var points := _free_points()
 	# Each throw: {t, billet, nearest (the hero's distance to the nearest worker), on_break, shown, landed}.
 	var throws: Array[Dictionary] = []
+	# Task 78.6: the gather's throws - each by an end of the chain.
+	var gathered: Array[bool] = []
 	var on_threw := func(billet: Node) -> void:
 		var nearest := INF
 		for at in _places(brigade):
@@ -285,6 +292,11 @@ func test_the_billets_fly_at_a_hero_kept_off() -> bool:
 		if form == int(Brigade.Form.LINE):
 			var order: Array = brigade.get(&"workers")
 			line_end = not order.is_empty() and (order[0] == thrower or order[-1] == thrower)
+		# Task 78.6: the gather's billets (the chain's two ends, in the break between formations) their own rule.
+		if form == int(Brigade.Form.BREAK):
+			var ends: Array = brigade.get(&"workers")
+			gathered.append(not ends.is_empty() and (ends[0] == thrower or ends[-1] == thrower))
+			return
 		throws.append({"t": clock.now, "billet": billet, "nearest": nearest, "on_break": form == int(Brigade.Form.BREAK), "shown": false, "landed": -1.0, "hidden": false, "radius": float(billet.get(&"radius")),
 			"taut": taut and not line_end, "phase": int(brigade.get(&"phase"))})
 	brigade.connect(&"threw", on_threw)
@@ -352,10 +364,12 @@ func test_the_billets_fly_at_a_hero_kept_off() -> bool:
 			check(bool(row["shown"]) and bool(row["hidden"]), "§8ял.8 its red circle on the floor while it flies, gone as it lands (throw %d): shown %s, hidden %s" % [n + 1, row["shown"], row["hidden"]])
 		check_near(float(row["radius"]), 1.5, "§8ял.8 its circle t2boss/throw_radius 1.5 m (throw %d)" % (n + 1), 0.01)
 	print("NOTE §8ял.8 throws at %s s" % [throws.map(func(r: Dictionary) -> String: return "%.2f" % (float(r["t"]) - started))])
+	check(gathered.all(func(end: bool) -> bool: return end), "78.6 in the gather only the chain's ends throw: %s" % [gathered])
 	check(not burnt.is_empty(), "control: a bottle landed after 10 s")
 	if not burnt.is_empty():
 		await _fire_on_the_spot(brigade, burnt)
 	unknob(&"t2/enemy_dmg")
+	unknob(&"t2boss/combo_share")
 	await finish()
 	return true
 

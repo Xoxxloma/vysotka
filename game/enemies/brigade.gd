@@ -15,7 +15,8 @@
 ##   it stands t2boss/star_settle before it turns;
 ## - PENDULUM, SCISSORS (§8у.15, task 68.5): each in its own file (brigade_pendulum.gd, brigade_scissors.gd), its
 ##   child in `shapes`; phase 2 on (PHASE_2_ORDER).
-## Between them a BREAK (break_sec by the phase): they stand, the chain slack, ×1.25 taken. The phases by the bar:
+## Between them a BREAK (break_sec by the phase): they stand, the chain slack (task 78.6: a gather's 0.3 s, nothing
+## more taken, the ends' billets in it - its child Series: regroups, combos). The phases by the bar:
 ## 100-66 % line and ring, 66-33 % the star too (break 2 s), 33-0 % one after another at random never the same
 ## twice (break 1.5 s, ×1.15 faster). In phases 2-3 each break lets in 2 Stakhanovites (`call_in`: the director's;
 ## creeps while there is no role «shock»; none while t2boss/extras_max stand, §8у.14).
@@ -33,7 +34,7 @@
 ## only by stuns within it; the billets (BrigadeBillet; §8яц.9: the shooter's bottle and its fire) at a hero
 ## farther than t2boss/throw_from, by workers with no taut chain, none in a break; the Stakhanovites at every
 ## t2boss/extras_every-th break of phases 2-3.
-## §8яц.1 (task 59): after N formations the overheat (its child Overheat).
+## §8яц.1 (task 59): after N formations the overheat (its child Overheat); task 78.6: N a range by the seed.
 class_name Brigade
 extends Node3D
 
@@ -88,7 +89,10 @@ const TUNING: Dictionary[StringName, float] = {
 	# §8ял.8 (31.8b): its pace on all its moves (×speed/3: the numbers below at 3);
 	# the break (phase 1, the others by BREAK_SHARE).
 	&"t2boss/speed": 3.0,
-	&"t2boss/break_sec": 1.0,
+	# Task 78.6 (the author: «у бригады перегрев после каждой атаки»): between formations only the gather's
+	# break (was 1 s, ×1.25 taken), nothing more taken in it.
+	&"t2boss/break_sec": 0.3,
+	&"t2boss/break_takes": 1.0,
 	# §8ял.8 (31.8b): each move's own number (m/s, °/s, passes, s).
 	&"t2boss/line_speed": 16.0,
 	&"t2boss/line_passes": 3.0,
@@ -163,8 +167,7 @@ const PHASE_3_FROM := 0.33
 ## Each phase's break (§8ял.8: of the knob's - 1 / 0.75 / 0.5 s) and pace.
 const BREAK_SHARE: Array[float] = [1.0, 0.75, 0.5]
 const PACE: Array[float] = [1.0, 1.0, 1.15]
-## A break takes ×1.25; the foreman in the star ×1.5.
-const BREAK_TAKES := 1.25
+## The foreman in the star takes ×1.5 (a break t2boss/break_takes).
 const STAR_FOREMAN_TAKES := 1.5
 ## Gathering: their walk (m/s, × pace), how near their places, the most it lasts (s, ÷ t2boss/speed) - §8у.14: a
 ## formation runs once all are at their places (from a corner to the far one across the hall, round its things);
@@ -317,6 +320,9 @@ var _late_breaks: int = 0
 const Overheat := preload("res://enemies/brigade_long_break.gd")
 const StarPush := preload("res://enemies/brigade_star_push.gd")
 var overheat: Overheat
+## Task 78.6: the series - regroups, combos, the gathers' billets (its child Series).
+const Series := preload("res://enemies/brigade_series.gd")
+var series: Series
 ## §8у.15 (task 68.5): the formations of their own files, its children by Form; the billets' child.
 const SHAPES: Dictionary = {Form.PENDULUM: preload("res://enemies/brigade_pendulum.gd"), Form.SCISSORS: preload("res://enemies/brigade_scissors.gd")}
 var shapes: Dictionary = {}
@@ -370,6 +376,8 @@ func _ready() -> void:
 	_link(Form.LINE)
 	overheat = Overheat.new()
 	add_child(overheat)
+	series = Series.new()
+	add_child(series)
 	add_child(StarPush.new())
 	add_child(preload("res://enemies/brigade_throws.gd").new())
 	for which: Form in SHAPES:
@@ -543,12 +551,15 @@ func _physics_process(delta: float) -> void:
 		_torn_now = true
 		torn += 1
 		formation_torn.emit()
-		_begin_break(overheat.after(_break_sec()))
+		_formation_over(true)
 	match form:
 		Form.BREAK:
 			_left -= delta
 			if _left <= 0.0:
-				_begin(_next_form())
+				var next := _next_form()
+				if next_override == Form.BREAK:
+					series.drawn(next)
+				_begin(next)
 		_:
 			if not running:
 				_gather(delta)
@@ -580,6 +591,10 @@ func _next_form() -> Form:
 		return pool[_rng.randi_range(0, pool.size() - 1)]
 	var next: Form = order[_order_at % order.size()]
 	_order_at += 1
+	# Task 78.6: a combo's second (or a regroup) just ran it - the one after it.
+	if next == _last:
+		next = order[_order_at % order.size()]
+		_order_at += 1
 	return next
 
 
@@ -625,6 +640,19 @@ func _begin(next: Form) -> void:
 			board.show_still(Strings.of(EXPERIENCE_TEXT))
 			_board_text = ""
 	formation_started.emit(next)
+
+
+## A formation over (or `torn`): counted (Overheat.after) - the overheat after the series' N-th; else a combo's
+## second at once, or the gather's break with the ends' billets (task 78.6); torn - its short window.
+func _formation_over(torn: bool = false) -> void:
+	var seconds := overheat.after(Series.tuned(&"t2boss/torn_sec") if torn else _break_sec())
+	var next := series.next_now(overheat.active or torn)
+	if next != Form.BREAK:
+		_begin(next as Form)
+		return
+	_begin_break(seconds)
+	if not overheat.active and not torn:
+		series.gather_throws()
 
 
 func _begin_break(seconds: float) -> void:
@@ -706,11 +734,14 @@ func _run(delta: float) -> void:
 			if _past_wall(_line_at, _line_way):
 				_passes += 1
 				if _passes >= maxi(roundi(tuned(&"t2boss/line_passes")), 1):
-					_begin_break(overheat.after(_break_sec()))
+					_formation_over()
 					return
 				_line_way = -_line_way
 			_drive(tuned(&"t2boss/line_speed") * pace())
 		Form.RING:
+			# Task 78.6: the hero out of it (not caught, slipped out) - a regroup on him at once.
+			if series.regroup():
+				return
 			_radius = maxf(_radius - ring_close() * step, RING_TO)
 			_drive(ring_close() * pace() * 2.0)
 			# §8у.14: closed to RING_TO - its hold: the chain squeezes, once. §8ял.8
@@ -724,7 +755,7 @@ func _run(delta: float) -> void:
 			if _squeezed:
 				_left -= delta
 				if _left <= 0.0:
-					_begin_break(overheat.after(_break_sec()))
+					_formation_over()
 					return
 			else:
 				_left = squeeze_in() + tuned(&"t2boss/ring_hold")
@@ -740,11 +771,11 @@ func _run(delta: float) -> void:
 				chain.length = clampf(maxf(_flat(spots[FOREMAN_AT]).distance_to(_flat(spots[workers.find(chain.b)])), chain.span()), RING_LINK_MIN, STAR_RADIUS)
 			_drive(star_turn() * STAR_RADIUS * pace() * 1.5)
 			if _left <= 0.0:
-				_begin_break(overheat.after(_break_sec()))
+				_formation_over()
 				return
 		_ when shapes.has(form):
 			if shapes[form].advance(step):
-				_begin_break(overheat.after(_break_sec()))
+				_formation_over()
 				return
 			_drive(shapes[form].drive())
 	if form == Form.RING:
@@ -1233,7 +1264,7 @@ static func _flat(point: Vector3) -> Vector3:
 # --- the bar -------------------------------------------------------------------
 
 ## §8у.13: a hit on `worker` - its body topped up, the bar taking what this hit
-## adds to the most of its action (×1.25 in a break, the foreman ×1.5 in the star).
+## adds to the most of its action (t2boss/break_takes in a break, the foreman ×1.5 in the star).
 func _on_worker_hit(hit: HitInfo, worker: BrigadeWorker) -> void:
 	worker.refill()
 	if not is_active():
@@ -1249,11 +1280,11 @@ func _on_worker_hit(hit: HitInfo, worker: BrigadeWorker) -> void:
 			add_plan(-tuned(&"t2boss/plan_cut"))
 
 
-## What a hit on `worker` is worth now: ×1.25 in a break, the foreman ×1.5 in
+## What a hit on `worker` is worth now: t2boss/break_takes in a break (the overheat its own), the foreman ×1.5 in
 ## the star (§8у.3).
 func takes(worker: BrigadeWorker) -> float:
 	if form == Form.BREAK:
-		return overheat.takes() if overheat.active else BREAK_TAKES
+		return overheat.takes() if overheat.active else tuned(&"t2boss/break_takes")
 	if form == Form.STAR and worker == foreman():
 		return STAR_FOREMAN_TAKES
 	return 1.0
