@@ -56,7 +56,7 @@ const TUNNEL_THEMES: Array[StringName] = [Assemblies.BOILER, Assemblies.CHARGING
 const STORE_THEMES: Array[StringName] = [Assemblies.STORE, Assemblies.SCRAPYARD, Assemblies.HONOR]
 const REST_THEMES: Array[StringName] = [Assemblies.LOCKERS, Assemblies.HONOR]
 ## The forms of each (a form not here is a hall's).
-const TUNNEL_FORMS: Array[StringName] = [&"cable_tunnel", &"vent_box", &"tech_floor", &"vent_ducts"]
+const TUNNEL_FORMS: Array[StringName] = [&"cable_tunnel", &"vent_box", &"tech_floor", &"vent_ducts", &"cable_corridor"]
 const STORE_FORMS: Array[StringName] = [&"corridor_t", &"corridor_l", &"corridor_kitchen", &"gallery_v2", &"dormitory", &"sewing_hall", &"small_kitchen"]
 ## The halls are hazy (§8с.12): the halls of the workshop's path.
 const HAZY_FORMS: Array[StringName] = [&"shop_hall", &"pillar_hall_v2", &"kitchen_v2", &"pillar_hall", &"lathe_hall", &"foundry", &"shaft_room", &"small_shop"]

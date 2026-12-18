@@ -162,6 +162,8 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decor": ["kit"],
 		"decals": [],
 	},
+	# Task 77.7: the wide corridor of tier 1 (RoomTemplates.WideCorridors, its own file).
+	&"wide_corridor": RoomTemplates.WideCorridors.PASSPORT_WIDE,
 }
 const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY, CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T, VENT_DUCTS, VENT_BOX, TECH_FLOOR]
 ## Task 6, the arena of the boss (rules §7а.2): no room of the pool, no shaft.
@@ -1066,10 +1068,8 @@ static func _vent_ducts() -> RoomLayout:
 
 ## The passport of place `id` (§8г.21); {} for one that has none yet.
 static func passport(id: StringName) -> Dictionary:
-	# Rules §8ям.7: the crowding's small rooms keep their own (SmallRooms).
-	if not PASSPORTS.has(id):
-		return RoomTemplates.SmallRooms.passport(id)
-	return PASSPORTS[id]
+	# Rules §8ям.7: the crowding's small rooms keep their own (SmallRooms; 77.7 the wide corridors theirs).
+	return PASSPORTS[id] if PASSPORTS.has(id) else RoomTemplates.SmallRooms.passport(id)
 
 
 ## The solid of a room laid as its ways (the net of ducts): what of `room` none

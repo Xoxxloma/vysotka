@@ -816,7 +816,7 @@ static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGener
 				var firsts := free.filter(func(item: Dictionary) -> bool: return item["template"] == first)
 				if not firsts.is_empty():
 					return firsts[rng.randi_range(0, firsts.size() - 1)]
-			return free[rng.randi_range(0, free.size() - 1)]
+			return RoomTemplates.WideCorridors.pick(free, rng)
 	return {"template": &"", "mirrored": false, "path": path}
 
 

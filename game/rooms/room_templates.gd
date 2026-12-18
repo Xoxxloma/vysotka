@@ -10,6 +10,8 @@ extends RefCounted
 
 ## Rules §8ям.7 (task 31.12): the crowding's small rooms (no path's pool has them).
 const SmallRooms := preload("res://rooms/small_rooms.gd")
+## Task 77.7: the wide straight corridors of tiers 1 and 2 (wide_corridors.gd).
+const WideCorridors := preload("res://rooms/wide_corridors.gd")
 
 ## Rooms with a lift shaft: the ones fights are held in.
 const FIGHT_IDS: Array[StringName] = [
@@ -17,6 +19,7 @@ const FIGHT_IDS: Array[StringName] = [
 	&"corridor", &"gallery", &"kitchen_v2", &"pillar_hall_v2", &"gallery_v2",
 	&"corridor_l", &"corridor_kitchen", &"corridor_t", &"vent_ducts", &"vent_box", &"tech_floor",
 	&"small_kitchen", &"small_landing", &"small_shop",
+	&"wide_corridor", &"cable_corridor",
 ]
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 ## Two door places stand this far apart; the first is the middle of the far wall.
@@ -49,6 +52,8 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"small_kitchen": SmallRooms.SHAFT_X[&"small_kitchen"],
 	&"small_landing": SmallRooms.SHAFT_X[&"small_landing"],
 	&"small_shop": SmallRooms.SHAFT_X[&"small_shop"],
+	&"wide_corridor": WideCorridors.SHAFT_X[&"wide_corridor"],
+	&"cable_corridor": WideCorridors.SHAFT_X[&"cable_corridor"],
 }
 
 const IDS: Array[StringName] = [
@@ -57,6 +62,7 @@ const IDS: Array[StringName] = [
 	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t",
 	&"vent_ducts", &"vent_box", &"tech_floor",
 	&"small_kitchen", &"small_landing", &"small_shop",
+	&"wide_corridor", &"cable_corridor",
 ]
 ## Task 6 (rules §8а): the boss's arena and the room of rest of the tier.
 const TIER_BOSS := PlaceRooms.BOSS
@@ -92,9 +98,10 @@ const REST_PLACES: Array = [
 const PATH_STAIRS := &"stairs"
 const PATH_VENT := &"vent"
 const PATH_FLATS := &"flats"
-## The pool of tier 1 by path (§8а.7); the L corridor is on two.
+## The pool of tier 1 by path (§8а.7); the L corridor is on two. Task 77.7: the
+## stairs' the wide corridor by the T and the L (WideCorridors).
 const TIER_POOL: Dictionary[StringName, Array] = {
-	PATH_STAIRS: [&"corridor_t", &"gallery_v2", &"corridor_l"],
+	PATH_STAIRS: [&"corridor_t", &"gallery_v2", &"corridor_l", &"wide_corridor"],
 	# Rules §8г.20 (R-57): only the ventilation's places - the L corridor's
 	# flat doors were the author's «такие же двери в вентиляции».
 	PATH_VENT: [&"vent_ducts", &"vent_box", &"tech_floor"],
@@ -115,8 +122,8 @@ const TIER2_POOL: Dictionary[StringName, Array] = {
 	PATH_STAIRS: [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room"],
 	# §8яв.2г, §8яв.4 (13d95b1): «Вентиляция» again - the vents' ducts.
 	PATH_VENT: [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"],
-	# «Склад»: its corridors, the dormitory, the sewing hall.
-	PATH_FLATS: [&"t2_corridor_t", &"t2_corridor_l", &"t2_gallery_v2", &"t2_dormitory", &"t2_sewing_hall"],
+	# «Склад»: its corridors (task 77.7: the wide one too), the dormitory, the sewing hall.
+	PATH_FLATS: [&"t2_corridor_t", &"t2_corridor_l", &"t2_cable_corridor", &"t2_gallery_v2", &"t2_dormitory", &"t2_sewing_hall"],
 }
 ## Rules §8яв.4, §8яв.6а: rooms a tier gives once (either version).
 const ONCE_A_TIER: Array[StringName] = [&"t2_shaft_room", &"t2_sewing_hall"]
@@ -253,9 +260,9 @@ static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 	# The long corridor lays its own walls, ways in and hazards (CorridorTemplate).
 	if id == CorridorTemplate.ID:
 		return CorridorTemplate.make(mirrored)
-	# Rules §8ям.7: the crowding's small rooms.
-	if SmallRooms.IDS.has(id):
-		return SmallRooms.make(id, mirrored)
+	# Rules §8ям.7: the crowding's small rooms; task 77.7: the wide corridors.
+	if SmallRooms.IDS.has(id) or WideCorridors.IDS.has(id):
+		return WideCorridors.make(id, mirrored) if WideCorridors.IDS.has(id) else SmallRooms.make(id, mirrored)
 	# The rooms of task 4 made as places lay their own things, ways in and hazards.
 	if PlaceRooms.IDS.has(id) or id == PlaceRooms.BOSS:
 		return PlaceRooms.make(id, mirrored)

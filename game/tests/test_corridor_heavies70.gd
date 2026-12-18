@@ -130,6 +130,8 @@ func _heavy_corridor(mirrored: bool) -> bool:
 			for flip: bool in [false, true]:
 				if not (template == &"corridor_t" and flip == mirrored):
 					_director.run.tier_used[TierPlan.room_key(template, flip)] = true
+	# (77.7: the run's first room may have been it - the seed's draw over the pool.)
+	_director.run.tier_used.erase(TierPlan.room_key(&"corridor_t", mirrored))
 	var room := 0
 	for index in range(1, _director.run.tier.size() + 1):
 		if _director.run.tier.type_of(index) == TierPlan.HORDE:

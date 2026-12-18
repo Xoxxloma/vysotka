@@ -78,7 +78,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 
 
 static func passport(id: StringName) -> Dictionary:
-	return PASSPORTS.get(id, {})
+	return PASSPORTS[id] if PASSPORTS.has(id) else RoomTemplates.WideCorridors.passport(id)
 
 
 ## The crowding's places on `path` of `tier` (tier 2's with T2_PREFIX); none on
