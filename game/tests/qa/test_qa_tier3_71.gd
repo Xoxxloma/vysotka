@@ -35,8 +35,9 @@ const THREE := 3
 ## Journal S11 (game-developer-3, the lead's id): the chief's room t3_meeting_hall, 24 x 16.
 const MEETING_HALL := &"t3_meeting_hall"
 const MEETING_SIZE := Vector2(24.0, 16.0)
-## §8яэ.3 «Приём по записи»: 45 s, the floor 3.
-const APPOINTMENT_SEC := 45.0
+## §8яэ.3 «Приём по записи»: 30 s, the floor 5 (77.3; was 45 s, 3).
+## Task 77.3 (the author on task-76b: «60с это очень много / сократить до 30»): was 45.
+const APPOINTMENT_SEC := 30.0
 ## «Внеплановая проверка»: 3 hits, one a room. «Тишина в зале»: a three, 4 s apart, 3 at most. «Аврал»: ×2, hp ×0.5.
 const AUDIT_HITS := 3
 const SILENCE_GAP := 4.0
@@ -486,7 +487,7 @@ func _to_decree(id: StringName, run_seed: int, extra: Dictionary = {}) -> Decree
 	return director.decree() if director.decree_id() == id else null
 
 
-func test_appointment_holds_the_room_45_s() -> bool:
+func test_appointment_holds_the_room_30_s() -> bool:
 	var decree := await _to_decree(&"appointment", 7111)
 	if decree == null:
 		await _done()
@@ -511,11 +512,12 @@ func test_appointment_holds_the_room_45_s() -> bool:
 		await physics_frames(1)
 		if director.state != RunDirector.State.FIGHT:
 			cleared_at = clock.now
-	check(cleared_at < INF and absf(cleared_at - started - APPOINTMENT_SEC) <= 1.5, "§8яэ.3 the room held 45 s however many killed: cleared at %.1f s" % (cleared_at - started))
+	check(cleared_at < INF and absf(cleared_at - started - APPOINTMENT_SEC) <= 1.5, "§8яэ.3 (77.3) the room held 30 s however many killed: cleared at %.1f s" % (cleared_at - started))
 	check(killed > _roles_from(from).size() / 2 and _roles_from(from).size() >= 12, "§8яэ.3 the waves come without end: %d came, %d killed" % [_roles_from(from).size(), killed])
 	check(left_alive >= 1, "control: some stood at the end (%d)" % left_alive)
-	check_eq(waves.get_enemies().size(), 0, "§8яэ.3 at 45 s the rest go")
-	check_eq(deaths.size(), deaths_then, "§8яэ.3 the rest go without dying")
+	check_eq(waves.get_enemies().size(), 0, "§8яэ.3 (77.3) at 30 s the rest go")
+	# Task 77.3 («после окончания времени сдела тогда уж анимацию всем врагам что они умирают»): was «without dying».
+	check(deaths.size() - deaths_then >= left_alive, "§8яэ.3 (77.3) the rest die as a kill lays them down: %d deaths of %d standing" % [deaths.size() - deaths_then, left_alive])
 	check_eq(director.state, RunDirector.State.CLEARED, "§8яэ.3 the room cleared: doors, the reward")
 	check(_next_door() != &"", "§8яэ.3 its doors open")
 	await _done()

@@ -86,8 +86,9 @@ func _player_health() -> Health:
 
 
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
-	# §8ф.4: the ones the core's fall drops are no kills of the hero's.
-	if hit != null and hit.tag == HouseCore.FALL_TAG:
+	# §8ф.4: the ones the core's fall drops are no kills of the hero's; nor (77.3)
+	# the ones «Приём по записи» lays down at its end.
+	if hit != null and (hit.tag == HouseCore.FALL_TAG or hit.tag == Decree.DISMISS_TAG):
 		return
 	# Rules §8ч.2 (task 21): its role's card at its first switching off.
 	Archive.open_for(enemy)

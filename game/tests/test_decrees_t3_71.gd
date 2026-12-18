@@ -270,11 +270,11 @@ func _layout(id: StringName, size: Vector2) -> RoomLayout:
 	return layout
 
 
-## §8яэ.6: «Приём по записи» - the room holds 45 s whatever is killed, the waves
+## §8яэ.6: «Приём по записи» - the room holds 30 s (77.3) whatever is killed, the waves
 ## come round and round; at the end the rest go and the room is cleared.
 func test_appointment_holds_then_lets_go() -> bool:
-	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_sec", 0.0)), 45.0, "§8яэ.6 decree/appointment_sec 45")
-	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_floor", 0.0)), 3.0, "decree/appointment_floor 3")
+	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_sec", 0.0)), 30.0, "§8яэ.6 decree/appointment_sec 30 (77.3; was 45)")
+	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_floor", 0.0)), 5.0, "decree/appointment_floor 5 (77.3; was 3)")
 	check(not Decree.fits_room(Decree.APPOINTMENT, TierPlan.HORDE), "never on a horde")
 	_knob(&"decree/appointment_sec", 4.0)
 	# The table's own waves drain by their ways' stagger for seconds: a floor this

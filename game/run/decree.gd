@@ -86,6 +86,9 @@ const ICON_PATH := "res://art/ui/decrees/%s%s.png"
 const GROUP := &"decrees"
 ## The HUD's decree mark (ui/decree_hud.gd) - tell_count's.
 const HUD_GROUP := &"decree_hud"
+## Task 77.3: the tag of a decree's blow that lays the room's rest down at its end
+## («Приём по записи»): their deaths are no kills of the hero's (fight.gd).
+const DISMISS_TAG := &"decree_dismiss"
 const TUNING: Dictionary[StringName, float] = {
 	## 0: the plan lays none (the tests' default); F1's force still works.
 	&"decree/enabled": 1.0,
