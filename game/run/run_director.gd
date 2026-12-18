@@ -210,7 +210,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, on entering the second level, in a rest room.
 	&"room/heal": 0.0,
 	&"level/heal": 25.0,
-	&"rest/heal": 30.0,
+	&"rest/heal": 0.0,  # Task 79.8: 0 (was 30).
 	## The chance that a dead elite drops a module.
 	## §8.10; the drum presets put 0 on it as they begin (rules §3а, Q-15).
 	&"loot/module_chance": 0.6,
@@ -277,6 +277,8 @@ const LABEL_FIGHT := &"RUN_LABEL_FIGHT"
 ## Rules §8.4 (D-038): the rest door says it heals (`rest/heal`) and how much
 ## psychosis it takes (`rest/psychosis_relief`).
 const LABEL_REST := &"RUN_LABEL_REST"
+## Task 79.8: the rest door when the rest heals nothing (rest/heal 0) - psychosis only.
+const LABEL_REST_PLAIN := &"RUN_LABEL_REST_PLAIN"
 const CAPTION_KIND := &"info"
 
 

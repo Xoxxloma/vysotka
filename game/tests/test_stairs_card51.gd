@@ -91,7 +91,7 @@ func test_the_stash_is_off_by_default() -> bool:
 	await physics_frames(2)
 	check_near(Tuning.default_of(&"stash/on"), 0.0, "task 51.7: stash/on 0 by default")
 	check(Tuning.has_key(&"stash/on"), "the knob still there (1 brings the stash back)")
-	check_near(Tuning.default_of(&"t2/stair_heal"), 50.0, "the stairs' heal as it was")
+	check_near(Tuning.default_of(&"t2/stair_heal"), 0.0, "79.8 the stairs' own heal 0 (was 50): the doctor's «Отдых» alone")
 	return true
 
 

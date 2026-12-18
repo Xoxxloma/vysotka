@@ -91,7 +91,10 @@ func _open_doors() -> void:
 	elif LevelTable.is_choice_room(d.run.room + 1) and d.has_drum() and doors.size() >= 2:
 		var relief := Tuning.f(RunDirector.RELIEF_KEY, Psychosis.DEFAULTS[RunDirector.RELIEF_KEY])
 		kinds = [Door.KIND_REST, Door.KIND_FIGHT]
-		labels = [Strings.of(RunDirector.LABEL_REST) % [roundi(d._tuned(&"rest/heal")), roundi(relief)], Strings.of(RunDirector.LABEL_FIGHT)]
+		var heal := roundi(d._tuned(&"rest/heal"))
+		# Task 79.8: no «здоровье +0» - the psychosis alone when the rest heals nothing.
+		var rest := Strings.of(RunDirector.LABEL_REST) % [heal, roundi(relief)] if heal > 0 else Strings.of(RunDirector.LABEL_REST_PLAIN) % roundi(relief)
+		labels = [rest, Strings.of(RunDirector.LABEL_FIGHT)]
 	if doors.size() < kinds.size():
 		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [d._arena.layout.id, doors.size(), kinds.size()])
 		return

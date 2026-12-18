@@ -187,13 +187,16 @@ func test_the_brigade_leads_to_tier_3() -> bool:
 	var health: Health = _player.get(&"health")
 	health.apply_hit(HitInfo.make(80.0, HitInfo.KIND_MELEE))
 	_healed.clear()
+	# Task 79.8: the stairs heal tier/rest_heal (the doctor's «Отдых», here 20) on top of
+	# their own t2/stair_heal, 0 now - without it nothing.
+	Tuning.add_modifier(SOURCE, &"tier/rest_heal", Tuning.Op.SET, 20.0)
 	await _take_door()
 	await physics_frames(2)
 	check(_director.on_stairs(), "the stairs")
 	check_eq(_director.run.level, 3, "level 3")
 	check(not _director.on_roof(), "not the roof")
 	check_eq(_director.board_set(), LedBoard.T3_STAIRS, "tier 3's stairs' notices")
-	check(_healed.has(50.0), "t3/stair_heal 50: %s" % [_healed])
+	check(_healed.has(20.0), "79.8 the stairs heal tier/rest_heal 20 (t3/stair_heal 0): %s" % [_healed])
 	_director.basement_talk().exit_asked.emit()
 	await physics_frames(4)
 	check_eq(_director.run.level, 3, "tier 3")

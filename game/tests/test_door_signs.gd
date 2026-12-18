@@ -20,7 +20,10 @@ func cleanup() -> void:
 func test_the_rest_door_says_it_heals() -> bool:
 	var heal := Tuning.f(&"rest/heal", RunDirector.TUNING[&"rest/heal"])
 	var relief := Tuning.f(RunDirector.RELIEF_KEY, Psychosis.DEFAULTS[RunDirector.RELIEF_KEY])
-	check_eq(Strings.of(RunDirector.LABEL_REST) % [roundi(heal), roundi(relief)], "ОТДЫХ: здоровье +30, психоз −25", "§8.4 the rest door's sign")
+	check_eq(Strings.of(RunDirector.LABEL_REST) % [30, roundi(relief)], "ОТДЫХ: здоровье +30, психоз −25", "§8.4 the rest door's sign")
+	# Task 79.8: rest/heal 0 - its sign says the psychosis alone, never «здоровье +0».
+	check_near(heal, 0.0, "79.8 rest/heal 0")
+	check_eq(Strings.of(RunDirector.LABEL_REST_PLAIN) % roundi(relief), "ОТДЫХ: психоз −25", "79.8 the rest door's sign with no heal")
 	check_eq(Strings.of(RunDirector.LABEL_FIGHT), "БОЙ", "§8.4 the fight door's")
 	return true
 

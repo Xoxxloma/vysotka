@@ -220,6 +220,9 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 	var trio_rooms := _director.run.tier.size()
 	_player.health.apply_hit(HitInfo.make(80.0, HitInfo.KIND_MELEE))
 	_healed.clear()
+	# Task 79.8: the stairs heal tier/rest_heal (the doctor's «Отдых», here 20) on top of
+	# their own t2/stair_heal, 0 now - without it nothing.
+	Tuning.add_modifier(SOURCE, &"tier/rest_heal", Tuning.Op.SET, 20.0)
 	var before := _rooms.size()
 	await _take_door()
 	await physics_frames(2)
@@ -235,7 +238,7 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 		check_eq(_rooms[-1].get("type"), Tiers.STAIRWAY, "its info's type")
 		check_eq(int(_rooms[-1].get("level", 0)), 2, "its info's tier")
 		check_eq(String(_rooms[-1].get("template", "")), String(RoomTemplates.STAIRWAY), "the stairs' place")
-	check(_healed.has(50.0), "§8с.12 t2/stair_heal 50: %s" % [_healed])
+	check(_healed.has(20.0), "79.8 the stairs heal tier/rest_heal 20 (t2/stair_heal 0): %s" % [_healed])
 	check(_director.basement_exit() != null, "the way up by E")
 	for door in _arena.get_doors():
 		check(not door.is_open(), "the way up shut: E only")

@@ -20,7 +20,8 @@ var META_PATH: String = qa_meta_path("rewards8")
 ## Rules 8b.17.
 const SCRAP := {&"skirmish": 5, &"fight": 10, &"horde": 15, &"elite": 20}
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-const REST_HEAL := 25.0  # 20 before task 32 T1 (the author's balance, §8в.15)
+## Task 79.8 (the author: «слишком много хиляем … в комнатах отдыха»): 0 - only the doctor's «Отдых» heals there (25 before, 20 before task 32 T1).
+const REST_HEAL := 0.0
 const QUIET := {
 	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
@@ -209,7 +210,7 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 		if next_is_rest:
 			await physics_frames(5)
 			var got := healed.slice(heals_before)
-			check(got.size() == 1 and is_equal_approx(got[0], REST_HEAL), "§8b.17 a rest heals %d: %s" % [int(REST_HEAL), got])
+			check(Array(got) == ([] if REST_HEAL <= 0.0 else [REST_HEAL]), "§8b.17 a rest heals %d (79.8): %s" % [int(REST_HEAL), got])
 	check(cleared >= 6, "control: the walk cleared the fighting rooms of the tier: %d" % cleared)
 	check(rests >= 1, "control: the walk passed a rest")
 	# 22: the pause names what was taken.

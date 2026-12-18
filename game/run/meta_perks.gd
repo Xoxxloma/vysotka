@@ -444,7 +444,8 @@ static func line(id: StringName, step: int) -> String:
 		&"health":
 			return "+%d к максимуму здоровья" % roundi(tuned(&"meta/health/hp"))
 		&"rest":
-			return "отдых лечит ещё +%d" % roundi(tuned(&"meta/rest/heal"))
+			# Task 79.8: the rest and the stairs heal only by it - its step's whole sum, no «ещё».
+			return "отдых и лестница лечат %d" % roundi(tuned(&"meta/rest/heal") * at)
 		&"guard":
 			return "входящий урон −%d %%" % roundi(tuned(StringName("meta/guard/cut_%d" % at)) * 100.0)
 		&"stabilizer":

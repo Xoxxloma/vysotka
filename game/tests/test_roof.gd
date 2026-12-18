@@ -189,6 +189,9 @@ func test_a_later_win_goes_up_the_stairs_to_the_roof() -> bool:
 	var health: Health = _player.get(&"health")
 	health.apply_hit(HitInfo.make(80.0, HitInfo.KIND_MELEE))
 	_healed.clear()
+	# Task 79.8: the stairs heal tier/rest_heal (the doctor's «Отдых», here 20) on top of
+	# their own t2/stair_heal, 0 now - without it nothing.
+	Tuning.add_modifier(SOURCE, &"tier/rest_heal", Tuning.Op.SET, 20.0)
 	var before := _rooms.size()
 	await _take_door()
 	await physics_frames(2)
@@ -198,7 +201,7 @@ func test_a_later_win_goes_up_the_stairs_to_the_roof() -> bool:
 	check_eq(_director.run.room, 0, "room 0")
 	check_eq(_director.state, RunDirector.State.CLEARED, "no fight")
 	check(_director.is_rest_room(), "§8ф.1 a rest by the same rules")
-	check(_healed.has(50.0), "t2/stair_heal 50: %s" % [_healed])
+	check(_healed.has(20.0), "79.8 the stairs heal tier/rest_heal 20 (t2/stair_heal 0): %s" % [_healed])
 	check_eq(_rooms.size(), before + 1, "room_started for the stairs")
 	check(_director.basement_exit() != null, "the way up by E")
 	check_eq(_director.board_set(), LedBoard.STAIRS, "the stairs' notices")

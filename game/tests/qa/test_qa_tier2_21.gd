@@ -33,7 +33,9 @@ const SUMMARY_2 := "^Ярус 2 · Цеха · комнат (\\d+) · лом \\+
 ## 8s.12: tier 2 is 8-9 rooms (the stairs, room 0, out of the count) with 1 fork.
 const ROOMS_MIN := 8
 const ROOMS_MAX := 9
-const STAIR_HEAL := 50.0
+## Task 79.8: the stairs' own 0 (was 50); they heal tier/rest_heal on top (pinned 17 below - the doctor's «Отдых»).
+const STAIR_HEAL := 0.0
+const REST_PIN := 17.0
 ## 8c (R-51), 8s.2: a rest in the middle halves what psychosis piled up.
 const REST_SHARE := 0.5
 const CREEP_HP := 1.15
@@ -217,7 +219,7 @@ func test_the_trio_s_first_win_still_ends_the_run() -> bool:
 ## modules, psychosis and the scrap carried.
 func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	_fresh_meta(2)
-	await _start(21102, {&"run/start_at_boss": 1.0, &"player/max_hp": 400.0, &"tier/rest_heal": 17.0})
+	await _start(21102, {&"run/start_at_boss": 1.0, &"player/max_hp": 400.0, &"tier/rest_heal": REST_PIN})
 	player.health.invulnerable = true
 	drum.call(&"set_psychosis_total", 60.0)
 	var piled := float(drum.psychosis.accumulated)
@@ -233,7 +235,7 @@ func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	player.health.apply_hit(HitInfo.make(220.0, HitInfo.KIND_AREA))
 	await physics_frames(2)
 	var hp := player.health.hp
-	check(hp <= player.health.max_hp - STAIR_HEAL - 1.0, "control: the hero hurt: %.0f of %.0f" % [hp, player.health.max_hp])
+	check(hp <= player.health.max_hp - STAIR_HEAL - REST_PIN - 1.0, "control: the hero hurt: %.0f of %.0f" % [hp, player.health.max_hp])
 	var modules := drum.drum.module_ids()
 	var scrap := int(director.run.scrap)
 	var heals := healed.size()
@@ -245,11 +247,11 @@ func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	for i in range(said_before, captions.size()):
 		if captions[i].begins_with("ОТДЫХ"):
 			rest = captions[i].get_slice("|", 0)
-	check(_match("здоровье \\+50", rest) != null and _match("психоз [−-]\\d+", rest) != null, "§8с.13 the stairs' banner «ОТДЫХ: здоровье +N, психоз −N»: «%s»" % rest)
+	check(_match("здоровье \\+17", rest) != null and _match("психоз [−-]\\d+", rest) != null, "§8с.13 the stairs' banner «ОТДЫХ: здоровье +N, психоз −N» (79.8: tier/rest_heal 17): «%s»" % rest)
 	check_eq(_hud(), HUD_STAIRS, "§8с.7 the stairs: «Ярус 2 · Цеха · лестница»")
 	check(int(director.state) != int(RunDirector.State.FIGHT) and waves.get_enemies().is_empty(), "§8с.2 the stairs: no fight")
-	check_near(player.health.hp - hp, STAIR_HEAL, "§8с.12 the stairs heal t2/stair_heal 50, not tier/rest_heal", 0.5)
-	check(Array(healed.slice(heals)).has(STAIR_HEAL), "§8с.12 the heal of 50 told: %s" % [healed.slice(heals)])
+	check_near(player.health.hp - hp, STAIR_HEAL + REST_PIN, "79.8 the stairs heal t2/stair_heal 0 + tier/rest_heal 17", 0.5)
+	check(Array(healed.slice(heals)).has(STAIR_HEAL + REST_PIN), "79.8 the heal of 17 told: %s" % [healed.slice(heals)])
 	check_near(float(drum.psychosis.accumulated), piled * REST_SHARE, "§8с.2 the stairs halve what psychosis piled up", 0.5)
 	check_eq(drum.drum.module_ids(), modules, "§8с.7 the drum's modules carried")
 	check_eq(int(director.run.scrap), scrap, "§8с.7 the run's scrap carried")

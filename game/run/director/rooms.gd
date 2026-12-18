@@ -614,7 +614,8 @@ const STAIRS_CARD := Vector2(1.5, 1.2)
 
 ## Rules §8с.2: the stairs between the tiers (Stairway) - room 0 of tier 2, no
 ## fight; a rest as the one in the middle of the tier (§8м: «Перестановка»,
-## «Перемена»; psychosis -½) healing t2/stair_heal (§8с.12); the way up shut,
+## «Перемена»; psychosis -½) healing t2/stair_heal (§8с.12) and, task 79.8, the
+## rest's tier/rest_heal (the doctor's «Отдых» +10/+20/+30); the way up shut,
 ## E at it (BasementExit, as the shelter's) - to tier 2's room 1.
 func _start_stairs() -> void:
 	d._end_decree()
@@ -656,7 +657,7 @@ func _start_stairs() -> void:
 	d.run.rests_taken += 1
 	# As the middle rest (§8с.2): the loop's psychosis -rest_share.
 	var taken := d._drum.relieve_rest(false) if d._drum != null else 0.0
-	_rest_caption(_heal_told(Tiers.knob("stair_heal", d.run.level)), taken)
+	_rest_caption(_heal_told(Tiers.knob("stair_heal", d.run.level) + TierPlan.tuned(&"tier/rest_heal")), taken)
 	# Task 51.7: no stash (stash/on 0) - its card, the choice of three after a boss, lies here.
 	if not d._doors_part.stash.on() and d.rewards_on():
 		d._rewards_part._lay_upgrades(1, STAIRS_CARD)

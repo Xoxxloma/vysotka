@@ -203,6 +203,9 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 
 func test_a_rest_heals_tier_rest_heal_and_the_path_its_creeps() -> bool:
 	_build()
+	# Task 79.8: tier/rest_heal 0 by default (was 25) - the doctor's «Отдых» on it, here 20.
+	check_near(TierPlan.TUNING[&"tier/rest_heal"], 0.0, "79.8 the rest heals nothing of its own")
+	Tuning.add_modifier(SOURCE, &"tier/rest_heal", Tuning.Op.SET, 20.0)
 	_director.begin(4242)
 	await physics_frames(3)
 	var plan := _director.run.tier
@@ -214,7 +217,7 @@ func test_a_rest_heals_tier_rest_heal_and_the_path_its_creeps() -> bool:
 		var kinds: Array = _doors[-1]
 		await _take_door(kinds[0])
 	check_eq(_director.room_type(), TierPlan.REST, "control: the middle rest")
-	check(_healed.size() > 0 and is_equal_approx(_healed[-1], 25.0), "§8а.2 the rest heals tier/rest_heal 25 (task 32 T1): %s" % [_healed])
+	check(_healed.size() > 0 and is_equal_approx(_healed[-1], 20.0), "§8а.2 the rest heals tier/rest_heal (79.8: the meta's 20): %s" % [_healed])
 	return true
 
 

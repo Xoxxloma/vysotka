@@ -92,8 +92,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2/hordes": 1.0,
 	&"t2/elites": 2.0,
 	&"t2/forks": 1.0,
-	## §8с.12: the stairs heal this (not tier/rest_heal).
-	&"t2/stair_heal": 50.0,
+	## §8с.12: the stairs heal this on top of tier/rest_heal. Task 79.8 (the author:
+	## «50 между уровнями тоже нет там те же цифры 10/20/30»): 0 (was 50) - the
+	## doctor's «Отдых» on tier/rest_heal alone.
+	&"t2/stair_heal": 0.0,
 	## Task 30.5 (the author: «очень долгая анимация смерти у крипов на втором
 	## уровне»): tier 2's enemies' deaths, from the fall to lying, in this many
 	## seconds (the tier 1 creep's 1.05; death_knee was 4.4 s, the corpse gone
@@ -160,7 +162,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t3/hordes": 1.0,
 	&"t3/elites": 2.0,
 	&"t3/forks": 1.0,
-	&"t3/stair_heal": 50.0,
+	&"t3/stair_heal": 0.0,  # Task 79.8 (was 50).
 	&"t3/vent_offer": 0.25,
 	## Task 75.1: the shredders and the Nomenklatura men of a room together (OfficeForce; was 3).
 	&"t3/red_max": 6.0,

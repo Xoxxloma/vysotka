@@ -420,7 +420,7 @@ func test_numbers_come_from_the_rules() -> bool:
 	_legacy_set()
 	_build()
 	var expected: Dictionary[StringName, float] = {
-		&"room/heal": 0.0, &"level/heal": 25.0, &"rest/heal": 30.0,
+		&"room/heal": 0.0, &"level/heal": 25.0, &"rest/heal": 0.0,  # 79.8: rest/heal 0 (was 30).
 		&"loot/module_chance": 0.6, &"run/start_level": 1.0,
 	}
 	for key: StringName in expected:
@@ -475,7 +475,7 @@ func test_two_doors_after_the_third_room_and_the_rest_takes_psychosis_off() -> b
 	_player.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_AREA))
 	await _clear_room()
 	check_eq(_doors[_doors.size() - 1], [Door.KIND_REST, Door.KIND_FIGHT] as Array[StringName], "two doors: a rest and a fight")
-	check_eq(_labels(), PackedStringArray(["ОТДЫХ: здоровье +30, психоз −25", "БОЙ"]), "signed as the rules say (§8.4)")
+	check_eq(_labels(), PackedStringArray(["ОТДЫХ: психоз −25", "БОЙ"]), "signed as the rules say (§8.4; 79.8: rest/heal 0)")
 	var hp := _player.health.hp
 	_log.clear()
 	await _take_door(Door.KIND_REST)
@@ -488,12 +488,12 @@ func test_two_doors_after_the_third_room_and_the_rest_takes_psychosis_off() -> b
 	check_eq(_director.state, RunDirector.State.CLEARED, "nobody to fight")
 	check_eq(_waves.alive_count(), 0, "no enemies")
 	check(not _arena.layout.has_shaft(), "and no shaft")
-	# Rules: accumulated psychosis -25 on entering; +30 health on entering (D-038).
+	# Rules: accumulated psychosis -25 on entering; task 79.8: no health (rest/heal 0).
 	check_near(_drum.psychosis_accumulated(), before - 25.0, "accumulated psychosis went down by 25")
 	# Rules §8с.13: the caption says what the rest did - the health it healed too.
 	check(Array(_log).any(func(entry: String) -> bool: return entry.begins_with("caption:ОТДЫХ:") and entry.contains("психоз −25")), "and a caption says so: %s" % [_log])
-	check_near(_player.health.hp, hp + 30.0, "the rest room gives 30 health")
-	check(_log.has("healed:30"), "Events.player_healed(30)")
+	check_near(_player.health.hp, hp, "79.8 the rest room heals nothing (rest/heal 0)")
+	check(not Array(_log).any(func(entry: String) -> bool: return entry.begins_with("healed:")), "79.8 no Events.player_healed")
 	check_eq(_labels(), PackedStringArray(["ДАЛЬШЕ"]), "one door leads on")
 	check(not _drum.combat_active, "the drum sleeps in a room without enemies")
 	await _take_door(Door.KIND_NEXT)

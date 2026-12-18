@@ -102,7 +102,7 @@ const RULES: Dictionary[StringName, float] = {
 	&"player/casing_invuln": 0.6,
 	&"room/heal": 0.0,
 	&"level/heal": 25.0,
-	&"rest/heal": 30.0,
+	&"rest/heal": 0.0,  # Task 79.8 (was 30).
 	&"run/start_level": 1.0,
 	&"fists/damage": 10.0,
 	&"fists/finisher_damage": 15.0,

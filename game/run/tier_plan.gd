@@ -141,8 +141,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"tier/hordes": 1.0,
 	&"tier/elites": 2.0,
 	&"tier/forks": 3.0,
-	## Rules §8а.2: a rest room heals this (rest/heal stays the old levels').
-	&"tier/rest_heal": 25.0,
+	## Rules §8а.2: a rest room and the stairs heal this; task 79.8: 0 (was 25), the doctor's «Отдых» alone.
+	&"tier/rest_heal": 0.0,
 	## Rules §8а.4: the creeps of every wave of the tier, whatever its type.
 	&"tier/count_scale": 1.0,
 	## Rules §8а.6: the creeps of a wave on the stairs and in the vents.
