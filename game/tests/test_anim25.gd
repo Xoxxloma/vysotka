@@ -136,7 +136,7 @@ func test_the_brute_s_windups_reach_their_pose_and_hold_it() -> bool:
 	var hisses := [0]
 	var count := func(_who: Node3D) -> void: hisses[0] += 1
 	Events.brute_piston_windup.connect(count)
-	for move: Array in [[Brute.State.PISTON, BruteLook.LEAN_BACK, "the piston's lean back"], [Brute.State.CHARGE_WINDUP, BruteLook.HUNCH, "the ram's hunch"]]:
+	for move: Array in [[Brute.State.PISTON, BruteLook.LEAN_BACK, "the piston's lean back", &"brute/piston_windup"], [Brute.State.CHARGE_WINDUP, BruteLook.HUNCH, "the ram's hunch", &"brute/charge_windup"]]:
 		brute.global_position = Vector3(0.0, 0.0, -1.0)
 		brute._enter(move[0])
 		await _seconds(0.1)
@@ -146,7 +146,8 @@ func test_the_brute_s_windups_reach_their_pose_and_hold_it() -> bool:
 		check(look.pose.distance_to(move[1]) <= BruteLook.TREMBLE + 0.005, "§8яд.8 %s reached in %.2f s at a blow's speed: %s" % [move[2], BruteLook.WINDUP_TO_POSE, look.pose])
 		var steam := look.steam()
 		check(steam != null and steam.emitting, "§8яд.8 the piston steams while %s holds" % move[2])
-		await _seconds(0.3)
+		# Task 79.2: the windups 0.6 / 0.7 s now (were 0.8 / 1) - held to 0.05 s before their end.
+		await _seconds(brute.tune(move[3]) - BruteLook.WINDUP_TO_POSE - 0.1)
 		check(look.pose.distance_to(move[1]) <= BruteLook.TREMBLE + 0.005, "held to the windup's end: %s" % look.pose)
 		await _seconds(2.5)
 	Events.brute_piston_windup.disconnect(count)

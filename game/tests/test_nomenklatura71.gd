@@ -62,13 +62,13 @@ func _until(condition: Callable, limit: float) -> bool:
 ## Waits for the spin to fix its aim, then steps the hero off the line to `away`.
 func _aim_then_step(nomen: Nomenklatura, away: Vector3) -> void:
 	check(await _until(func() -> bool: return nomen.state == Brute.State.CHARGE_WINDUP, 6.0), "control: it spins up")
-	await _until(func() -> bool: return nomen.aimed() > 0.75, 1.5)
+	await _until(func() -> bool: return nomen.aimed() > 0.45, 1.5)
 	_player.teleport(away)
 
 
 func test_the_numbers() -> bool:
 	var numbers := {
-		&"nomen/hp": 160.0, &"nomen/bounces": 3.0, &"nomen/spin": 1.0, &"nomen/damage": 25.0,
+		&"nomen/hp": 160.0, &"nomen/bounces": 3.0, &"nomen/spin": 0.7, &"nomen/damage": 25.0,
 		&"nomen/knock": 5.0, &"nomen/cooldown": 3.0, &"nomen/open": 2.5, &"nomen/open_taken": 2.0,
 	}
 	for key: StringName in numbers:

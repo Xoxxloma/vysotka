@@ -3,7 +3,7 @@
 ## скорее всего френдли файер их можно убрать»; «будто бы громилы на втором уровне куда
 ## более удачные»): the brute of tier 1 moves and attacks as the loader (rules §8яв,
 ## §8як.15) on its own knobs - its numbers the loader's; its charge's aim follows the
-## hero 0.7 s of its 1 s windup, then stands; no charge where its body would meet a
+## hero 0.4 s of its 0.7 s windup (task 79.2; was 0.7 of 1), then stands; no charge where its body would meet a
 ## corner its eye-line passes (it wound up there and ran a metre into it); 1.5 s
 ## between attacks; the charge again 2.5 s after the last run ended. Its blows spare
 ## its own (`brute/friendly_fire` 0); the loader's thrust hurts them as before.
@@ -79,7 +79,7 @@ func test_its_numbers_are_the_loader_s() -> bool:
 	return true
 
 
-## §8яв.1 as the loader's: the path turns after him the first 0.7 s, then stands.
+## §8яв.1 as the loader's: the path turns after him the first 0.4 s (79.2), then stands.
 func test_the_charge_s_aim_follows_him_then_stands() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.0))
 	var brute := _enemy(BRUTE_SCENE, Vector3(0.0, 0.0, 8.0), _player) as Brute
@@ -89,7 +89,7 @@ func test_the_charge_s_aim_follows_him_then_stands() -> bool:
 	await physics_frames(3)
 	var followed := brute.charge_direction()
 	check(followed.x > 0.2 and followed.angle_to(first) > deg_to_rad(10.0), "task 60.1: early in the windup the path follows him: %s" % followed)
-	check(await _until(func() -> bool: return brute.charge_left() < 0.25, 1.0), "control: past 0.7 s of the windup")
+	check(await _until(func() -> bool: return brute.charge_left() < 0.25, 1.0), "control: past 0.4 s of the windup")
 	var stood := brute.charge_direction()
 	_player.teleport(Vector3(-4.0, 0.0, -1.0))
 	await physics_frames(3)

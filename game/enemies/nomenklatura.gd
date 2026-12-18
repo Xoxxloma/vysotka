@@ -3,9 +3,9 @@
 ## раскручивается и катится тараном, отскакивая от стен, как шар в пинболе, до
 ## трёх раз подряд; после третьего отскока кресло встаёт - он открыт». The loader's
 ## ram on its own numbers (`nomen/*`), with bounces:
-## - the spin `nomen/spin` 1 s: the strip of the first leg to the wall and a stub
+## - the spin `nomen/spin` 0.7 s (79.2): the strip of the first leg to the wall and a stub
 ##   of the second (`nomen/stub` 1.5 m past the bounce) on the floor; the aim
-##   follows the hero the loader's first 0.7 s, then stands;
+##   follows the hero the loader's first 0.4 s, then stands;
 ## - the roll `nomen/roll_speed` along straight legs no longer than `nomen/leg_max`:
 ##   off a flat face of a wall or a long thing (a box face from `nomen/bounce_from`
 ##   3 m) it bounces - the angle out the angle in - `nomen/bounces` 3 times; after
@@ -34,7 +34,9 @@ const TUNING_N: Dictionary[StringName, float] = {
 	&"nomen/speed": 3.5,
 	&"nomen/ram_from": 4.0,
 	&"nomen/first": 3.0,
-	&"nomen/spin": 1.0,
+	## Task 79.2 (the author: «их разбег слишком долго» on tiers 1-3): 0.7 s (was
+	## 1.0), its aim the loader's first 0.4 s.
+	&"nomen/spin": 0.7,
 	&"nomen/stub": 1.5,
 	&"nomen/roll_speed": 12.0,
 	&"nomen/leg_max": 12.0,

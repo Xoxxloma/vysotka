@@ -1,5 +1,5 @@
 ## Rules §8яв.1 (the author's task 24, D-075) with the lead's readings: the
-## loader. Its aim 1 s - the red strip follows the hero 0.7 s, then stands; the
+## loader. Its aim 0.7 s (task 79.2; was 1) - the red strip follows the hero 0.4 s, then stands; the
 ## ram 10 m: the hero run into takes 30 and slides 6 m (a dash cancels it), the
 ## ram over there, unstunned; dodged into a wall - stunned 2 s and every hit ×2
 ## while it lasts; on the open floor (§8яв.3а) a skid, stunned 1 s, no ×2; its own
@@ -62,7 +62,7 @@ func _until(condition: Callable, limit: float) -> bool:
 
 func test_the_numbers_are_the_rules() -> bool:
 	var numbers := {
-		&"loader/aim": 1.0, &"loader/aim_track": 0.7, &"loader/ram_length": 10.0, &"loader/damage": 30.0,
+		&"loader/aim": 0.7, &"loader/aim_track": 0.4, &"loader/ram_length": 10.0, &"loader/damage": 30.0,
 		&"loader/knock_m": 6.0, &"loader/stun": 2.0, &"loader/stun_taken": 2.0, &"loader/ram_from": 6.0,
 		&"loader/recover": 0.8, &"loader/cooldown": 2.5, &"loader/skid": 1.0,
 	}
@@ -88,15 +88,15 @@ func test_the_ram_runs_into_the_hero_30_and_6_m_the_ram_over_unstunned() -> bool
 	return true
 
 
-func test_the_strip_follows_him_0_7_s_then_stands() -> bool:
+func test_the_strip_follows_him_0_4_s_then_stands() -> bool:
 	_begin(Vector3(0.0, 0.0, -4.0))
 	var loader := _loader(Vector3(0.0, 0.0, 4.0))
 	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
 	await seconds(0.2)
 	_player.teleport(Vector3(3.0, 0.0, -4.0))
 	await physics_frames(2)
-	check(loader.charge_direction().x > 0.2, "§8яв.1 the strip follows him in its first 0.7 s: %s" % loader.charge_direction())
-	await _until(func() -> bool: return loader.aimed() > 0.75, 1.0)
+	check(loader.charge_direction().x > 0.2, "§8яв.1 the strip follows him in its first 0.4 s: %s" % loader.charge_direction())
+	await _until(func() -> bool: return loader.aimed() > 0.45, 1.0)
 	var fixed := loader.charge_direction()
 	_player.teleport(Vector3(-3.0, 0.0, -4.0))
 	await physics_frames(3)
@@ -109,7 +109,7 @@ func test_dodged_into_a_wall_stunned_2_s_hits_x2() -> bool:
 	# (§8як.15: further than 6 m - the ram; its 10 m reach the wall.)
 	var loader := _loader(Vector3(0.0, 0.0, -4.5))
 	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
-	await _until(func() -> bool: return loader.aimed() > 0.75, 1.0)
+	await _until(func() -> bool: return loader.aimed() > 0.45, 1.0)
 	_player.teleport(Vector3(5.0, 0.0, -11.0))
 	check(await _until(func() -> bool: return loader.rams_crashed > 0, 3.0), "§8яв.1 dodged: into the wall")
 	check(loader.is_stunned() and loader.is_open(), "stunned, open")
@@ -131,7 +131,7 @@ func test_dodged_on_the_open_floor_a_skid_1_s_no_x2() -> bool:
 	# (§8як.15: further than 6 m - the ram.)
 	var loader := _loader(Vector3(0.0, 0.0, 9.0))
 	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
-	await _until(func() -> bool: return loader.aimed() > 0.75, 1.0)
+	await _until(func() -> bool: return loader.aimed() > 0.45, 1.0)
 	_player.teleport(Vector3(6.0, 0.0, 2.0))
 	check(await _until(func() -> bool: return loader.rams_skidded > 0, 3.0), "the lead's 1: its 10 m run out in the open")
 	check(loader.rams_crashed == 0, "no wall")
@@ -190,7 +190,7 @@ func test_a_hazard_on_its_line_takes_it_the_ram_over() -> bool:
 	var loader := _loader(Vector3(barrel.global_position.x if barrel != null else 0.0, 0.0, 6.0))
 	_player.teleport(Vector3(loader.global_position.x, 0.0, -4.0))
 	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
-	await _until(func() -> bool: return loader.aimed() > 0.75, 1.0)
+	await _until(func() -> bool: return loader.aimed() > 0.45, 1.0)
 	var hp := loader.health.hp
 	_player.teleport(Vector3(loader.global_position.x + 6.0, 0.0, -4.0))
 	check(await _until(func() -> bool: return loader.hazards_met > 0, 3.0), "the lead's 4: the hazard on its line takes it")

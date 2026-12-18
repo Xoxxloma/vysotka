@@ -1,7 +1,7 @@
 ## Acceptance, rules 8як.15 (7197e99; the author: «нужно расширить атаки погрузчика, тоже 3 атаки как у
 ## громилы»; game-developer2's Loader): the loader's attack by the hero's distance - farther than 6 m with a
 ## clear line the ram, 2.5-6 m the thrust of its forks, nearer the lift onto them:
-##   - the thrust: a red strip 1.2 x 6 m from its body, 0.8 s wound up; 20 damage, knockback 10 m/s; 0.8 s
+##   - the thrust: a red strip 1.2 x 6 m from its body, 0.6 s wound up (79.2; was 0.8); 20 damage, knockback 10 m/s; 0.8 s
 ##     of recovery;
 ##   - the lift: a red rectangle 2.5 x 1.6 m before it, 0.7 s wound up; the hero up on the forks and thrown
 ##     over it, back 5 m: 20 damage, 0.4 s stunned; then it stands 1.2 s with its back to him;
@@ -17,7 +17,8 @@ const RAM_FROM := 6.0
 const THRUST_FROM := 2.5
 ## The strip: length, width.
 const THRUST_SIZE := Vector2(6.0, 1.2)
-const THRUST_WINDUP := 0.8
+## Task 79.2 (the author: «ускорить выбрасывание рук у тяжеловесов на втором лвле»): 0.6 s (was 0.8).
+const THRUST_WINDUP := 0.6
 const THRUST_DAMAGE := 20.0
 const THRUST_KNOCKBACK := 10.0
 const THRUST_RECOVERY := 0.8
@@ -134,7 +135,7 @@ func test_the_loader_picks_its_attack_by_distance() -> bool:
 	return true
 
 
-## The thrust: its strip 1.2 x 6, wound up 0.8 s, 20 and 10 m/s, 0.8 s of recovery, then 1.5 s of rest.
+## The thrust: its strip 1.2 x 6, wound up 0.6 s (79.2), 20 and 10 m/s, 0.8 s of recovery, then 1.5 s of rest.
 func test_the_thrust_of_its_forks_by_its_numbers() -> bool:
 	await start_main(28151, KNOBS)
 	no_hit_stop()
@@ -187,7 +188,7 @@ func test_the_thrust_of_its_forks_by_its_numbers() -> bool:
 	check(absf(size.x - THRUST_SIZE.x) <= 0.15 and absf(size.y - THRUST_SIZE.y) <= 0.05, "§8як.15 the thrust's strip 6 x 1.2 m: %.2f x %.2f" % [size.x, size.y])
 	check(hit != null, "§8як.15 the thrust hits the hero standing in its strip")
 	if hit != null:
-		check(absf(hit_at - piston_at - THRUST_WINDUP) <= SLACK + 0.02, "§8як.15 the thrust wound up 0.8 s: %.2f" % (hit_at - piston_at))
+		check(absf(hit_at - piston_at - THRUST_WINDUP) <= SLACK + 0.02, "§8як.15 the thrust wound up 0.6 s (79.2): %.2f" % (hit_at - piston_at))
 		check(absf(hit.amount - THRUST_DAMAGE * _taken()) <= 0.5, "§8як.15 the thrust's damage 20 (x the hero's damage_taken_scale %.3f): %.2f" % [_taken(), hit.amount])
 		check(absf(hit.knockback - THRUST_KNOCKBACK) <= 0.5, "§8як.15 the thrust's knockback 10 m/s: %.2f" % hit.knockback)
 	check(jammed_at >= 0.0 and jammed_end >= 0.0 and absf(jammed_end - jammed_at - THRUST_RECOVERY) <= SLACK, "§8як.15 0.8 s of recovery after it: %.2f" % (jammed_end - jammed_at))

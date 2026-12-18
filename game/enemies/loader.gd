@@ -1,8 +1,8 @@
 ## Rules §8яв.1 (the author's task 24, D-075): the loader (погрузчик) - tier 2's
 ## heavy one, in the brute's place. Its only blow is the ram: the brute's
-## charge (D-040) on its own numbers. The aim `loader/aim` 1 s - a red strip on
+## charge (D-040) on its own numbers. The aim `loader/aim` 0.7 s (task 79.2; was 1) - a red strip on
 ## the floor towards the hero that follows him the first `loader/aim_track`
-## 0.7 s and stands still after (a step aside gets away); then the ram along it,
+## 0.4 s and stands still after (a step aside gets away); then the ram along it,
 ## `loader/ram_length` 10 m at `loader/ram_speed`. The hero run into: `loader/damage`
 ## 30 and thrown `loader/knock_m` 6 m aside along the ram, the ram over there
 ## (`loader/recover` 0.8 s, unstunned); a dash of his cancels the throw (the
@@ -24,7 +24,7 @@
 ## the hero - further than `loader/ram_from` 6 m on a clear line, the ram; from
 ## `loader/thrust_from` 2.5 m to 6 m, the forks' thrust (the brute's piston on
 ## its own numbers: a strip `loader/thrust_width` 1.2 x `loader/thrust_length`
-## 6 m from its body, `loader/thrust_windup` 0.8 s, `loader/thrust_damage` 20,
+## 6 m from its body, `loader/thrust_windup` 0.6 s (79.2), `loader/thrust_damage` 20,
 ## `loader/thrust_knockback` 10, `loader/thrust_recovery` 0.8 s); nearer, the
 ## lift (the brute's grab: a rectangle `loader/lift_length` 2.5 x `loader/lift_width`
 ## 1.6 m before it, `loader/lift_windup` 0.7 s; caught - lifted over it and
@@ -46,8 +46,10 @@ const STATE_SOUNDS_OWN := {State.CHARGE_WINDUP: &"loader_aim", State.CHARGE: &"l
 const TUNING_OWN: Dictionary[StringName, float] = {
 	&"loader/hp": 120.0,
 	&"loader/speed": 6.0,
-	&"loader/aim": 1.0,
-	&"loader/aim_track": 0.7,
+	## Task 79.2 (the author: «их разбег слишком долго»): the aim 0.7 s (was 1.0),
+	## following him its first 0.4 s (was 0.7), still the last 0.3 s as before.
+	&"loader/aim": 0.7,
+	&"loader/aim_track": 0.4,
 	&"loader/ram_length": 10.0,
 	&"loader/ram_speed": 14.0,
 	&"loader/ram_max": 11.0,
@@ -63,7 +65,9 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"loader/thrust_from": 2.5,
 	&"loader/thrust_width": 1.2,
 	&"loader/thrust_length": 6.0,
-	&"loader/thrust_windup": 0.8,
+	## Task 79.2 (the author: «ускорить выбрасывание рук у тяжеловесов на втором
+	## лвле»): 0.6 s (was 0.8) - the Kadrovik's stamp's red, no shorter.
+	&"loader/thrust_windup": 0.6,
 	&"loader/thrust_damage": 20.0,
 	&"loader/thrust_knockback": 10.0,
 	&"loader/thrust_recovery": 0.8,

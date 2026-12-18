@@ -2,7 +2,7 @@
 ## task-59: «громилы на первом уровне нерабочие, разгон очень долгий»; «скорее всего френдли файер их
 ## можно убрать»): the brute's charge across the room on the loader's numbers. From 6 to 11 m with a
 ## clear line, no more often than once in 2.5 s from the end of the last run, the brute hunches for
-## 1 s; its path follows the hero the first 0.7 s and stands still after (a step aside gets away);
+## 0.7 s (79.2; was 1); its path follows the hero the first 0.4 s (was 0.7) and stands still after (a step aside gets away);
 ## it runs 14 m/s for 10 m. Through the hero: 20 and a push of 10 m/s (R-28: he is not knocked down);
 ## into a wall or a column it is stunned 1.75 s; its own on the way it never hurts (p. 6). A module
 ## stuns it. Before task 60 (D-040): from beyond 7 m, once in 6 s from its start, at where the hero
@@ -17,8 +17,9 @@ const EXACT := {&"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"creep/hp": 5
 const FROM := 6.0
 const UP_TO := 11.0
 const EVERY := 2.5
-const WINDUP := 1.0
-const AIM := 0.7
+## Task 79.2 (the author: «их разбег слишком долго»): the hunch 0.7 s (was 1), its aim 0.4 s (was 0.7).
+const WINDUP := 0.7
+const AIM := 0.4
 const SPEED := 14.0
 const LENGTH := 10.0
 const DAMAGE := 20.0
@@ -65,12 +66,12 @@ func test_a_1_s_hunch_then_14_mps_for_10_m_along_its_aim() -> bool:
 	var from := brute.global_position
 	var stood := player.global_position
 	check(not brute.charge_outline().is_empty(), "§7 its path shows on the floor")
-	# Past its aim (0.7 s) the hero steps aside: the charge goes where the path stood.
+	# Past its aim (0.4 s, 79.2) the hero steps aside: the charge goes where the path stood.
 	await game_seconds(AIM + 0.1)
 	place_player(stood + Vector3(0.0, 0.0, 3.5))
 	var hp := player.health.hp
 	check(await _until(brute, Brute.State.CHARGE, 2.0), "control: it charges")
-	check_near(clock.now - began, WINDUP, "§7/60 p. 2: after a hunch of 1 s", 2.0 * TICK)
+	check_near(clock.now - began, WINDUP, "§7/60 p. 2 (79.2): after a hunch of 0.7 s", 2.0 * TICK)
 	await game_seconds(0.1)
 	var a := brute.global_position
 	await game_seconds(0.25)
@@ -89,7 +90,7 @@ func test_a_1_s_hunch_then_14_mps_for_10_m_along_its_aim() -> bool:
 	return true
 
 
-## Its path follows the hero the first 0.7 s of the windup (he walks across its line at 2 m/s), then
+## Its path follows the hero the first 0.4 s (79.2) of the windup (he walks across its line at 2 m/s), then
 ## stands still while he walks on; the run goes along the path as it stood.
 func test_its_aim_follows_him_0_7_s_then_stands() -> bool:
 	await _setup(4207)
@@ -114,11 +115,12 @@ func test_its_aim_follows_him_0_7_s_then_stands() -> bool:
 			rows.append([clock.now - began, _aimed(brute), flat(player.global_position - brute.global_position).normalized()])
 	var following := rows.filter(func(r: Array) -> bool: return float(r[0]) > 0.1 and float(r[0]) < AIM - 2.0 * TICK)
 	var still := rows.filter(func(r: Array) -> bool: return float(r[0]) > AIM + 2.0 * TICK)
-	check(following.size() >= 25 and still.size() >= 10, "control: the windup seen: %d ticks following, %d still" % [following.size(), still.size()])
+	# Task 79.2: 0.1-0.4 s following (~16 ticks), 0.4-0.7 s still (~15).
+	check(following.size() >= 12 and still.size() >= 10, "control: the windup seen: %d ticks following, %d still" % [following.size(), still.size()])
 	var worst := 0.0
 	for r: Array in following:
 		worst = maxf(worst, _degrees(r[1], r[2]))
-	check(worst < 1.5, "§7/60 p. 2: the first 0.7 s its path follows him: at most %.2f° off him" % worst)
+	check(worst < 1.5, "§7/60 p. 2: the first 0.4 s (79.2) its path follows him: at most %.2f° off him" % worst)
 	if still.is_empty():
 		await finish()
 		return true

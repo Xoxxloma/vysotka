@@ -635,7 +635,8 @@ func test_charge_numbers_come_from_the_rules() -> bool:
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, null) as Brute
 	var expected: Dictionary[StringName, float] = {
 		# Task 60.1 (rules «Громила задания 60»): from 6 m, 2.5 s, 14 m/s for 10 m.
-		&"brute/charge_min_range": 6.0, &"brute/charge_cooldown": 2.5, &"brute/charge_windup": 1.0,
+		# Task 79.2 (the author: «их разбег слишком долго»): its windup 0.7 s (was 1).
+		&"brute/charge_min_range": 6.0, &"brute/charge_cooldown": 2.5, &"brute/charge_windup": 0.7,
 		&"brute/charge_speed": 14.0, &"brute/charge_length": 10.0, &"brute/charge_damage": 20.0,
 		&"brute/charge_knockback": 10.0, &"brute/charge_stun": 1.75, &"brute/charge_knockdown": 1.0,
 	}
@@ -647,7 +648,7 @@ func test_charge_numbers_come_from_the_rules() -> bool:
 
 
 ## Further than 6 m with a clear line: it crouches, hisses and shows its path for
-## 1 s, standing; then runs (task 60.1: its aim follows the target 0.7 s, then stands),
+## 0.7 s (task 79.2; was 1), standing; then runs (its aim follows the target 0.4 s, then stands),
 ## 14 m/s, 10 m in all; nothing in the way, it ends up on its feet.
 func test_charge_runs_at_where_the_target_stood() -> bool:
 	_begin()
@@ -664,13 +665,13 @@ func test_charge_runs_at_where_the_target_stood() -> bool:
 	check_near(outline[2].distance_to(outline[3]), 2.0 * (brute.body_radius + Brute.CHARGE_REACH), "as wide as who it runs into")
 	check_near(outline[0].distance_to(outline[3]), 10.0, "10 m long in the open", 0.05)
 	var left := brute.charge_left()
-	check(left > 0.9 and left <= 1.0, "charge_left: the windup's seconds to go, %.3f" % left)
+	check(left > 0.6 and left <= 0.7, "charge_left: the windup's seconds to go, %.3f" % left)
 	var from := brute.global_position
-	await seconds(0.8)
-	# Past the aim's 0.7 s: a step aside now is not followed.
+	await seconds(0.5)
+	# Past the aim's 0.4 s (task 79.2): a step aside now is not followed.
 	target.global_position = Vector3(3.0, 0.0, -10.0)
 	check(brute.global_position.distance_to(from) < 0.05, "it stands while it winds up")
-	check(brute.is_charging(), "still winding up past 0.8 s")
+	check(brute.is_charging(), "still winding up past 0.5 s")
 	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE, 20), "then it runs")
 	check(brute.charge_direction().is_equal_approx(Vector3.FORWARD), "where the target stood as its aim stood still, not where it is")
 	var run_from := brute.global_position
@@ -736,7 +737,7 @@ func test_charge_into_a_wall_stuns_it() -> bool:
 	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 10), "the charge")
 	var outline := brute.charge_outline()
 	check_near(outline[0].distance_to(outline[3]), 10.0 - 0.2 - brute.body_radius, "its path ends at the wall", 0.1)
-	await seconds(0.75)  # Task 60.1: past its aim's 0.7 s.
+	await seconds(0.5)  # Task 79.2: past its aim's 0.4 s.
 	target.global_position = Vector3(4.0, 0.0, -9.0)
 	check(await _wait_until(func() -> bool: return brute.is_stunned(), 150), "it meets the wall and is stunned")
 	check(brute.global_position.z < -9.0, "at the wall: z %.2f" % brute.global_position.z)
@@ -772,7 +773,7 @@ func test_charge_needs_room_a_clear_line_and_its_cooldown() -> bool:
 	var brute := _spawn(BRUTE_SCENE, Vector3(-40.0, 0.0, 0.0), far) as Brute
 	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 10), "the first charge")
 	# Past its aim: the target far behind it, then far again once the run is over.
-	await seconds(0.8)
+	await seconds(0.5)
 	far.global_position = Vector3(-37.0, 0.0, -1.0)
 	check(await _wait_until(func() -> bool: return brute.state != Brute.State.CHARGE_WINDUP and brute.state != Brute.State.CHARGE, 120), "control: the run over")
 	var after := 0

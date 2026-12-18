@@ -84,7 +84,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## Task 60.1: the piston on the loader's thrust (loader/thrust_*; were 0.9 s,
 	## 1.6 x 7 m, a push of 14, stuck 1 s). Task 60.9: the brute strikes no piston -
 	## these are the loader's thrust's keys (Loader.KEY_MAP); its range knobs gone.
-	&"brute/piston_windup": 0.8,
+	## Task 79.2 (the author: «ускорить выбрасывание рук у тяжеловесов на втором
+	## лвле»): the loader's thrust 0.6 s (was 0.8), the red of a blow no shorter
+	## than the Kadrovik's stamp's 0.6 s.
+	&"brute/piston_windup": 0.6,
 	&"brute/piston_width": 1.2,
 	&"brute/piston_length": 6.0,
 	&"brute/piston_damage": 20.0,
@@ -97,8 +100,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"brute/charge_min_range": 6.0,
 	&"brute/charge_max": 11.0,
 	&"brute/charge_cooldown": 2.5,
-	&"brute/charge_windup": 1.0,
-	&"brute/charge_aim_track": 0.7,
+	## Task 79.2 (the author: «их разбег слишком долго (на первом и третьем лвле
+	## разбег так же можно ускорить)»): the windup 0.7 s (was 1.0), the aim following
+	## him its first 0.4 s (was 0.7) - still the last 0.3 s as before; the red no
+	## shorter than 0.6 s (the Kadrovik's stamp's).
+	&"brute/charge_windup": 0.7,
+	&"brute/charge_aim_track": 0.4,
 	&"brute/charge_speed": 14.0,
 	## 0: no charge.
 	&"brute/charge_length": 10.0,
