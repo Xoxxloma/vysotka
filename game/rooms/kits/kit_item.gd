@@ -115,8 +115,8 @@ static var _flats: Dictionary[String, Texture2D] = {}
 @export var cold: bool = false
 const COLD_SUFFIX := "_cold"
 static var _colds: Dictionary = {}
-## Task 74 (tier3.md §4: the institution's screens, the memory bank's crystals,
-## the coolant's liquid cold white): its model's light parts glow - the emission
+## Task 74 (tier3.md §4: the institution's screens, the memory bank's crystals
+## cold white; the coolant's liquid since 77.6b `liquid`, amber): its model's light parts glow - the emission
 ## map "<picture>_glow.jpg" beside its picture (game/art/props only), cold white
 ## times this; 0 none. One material per picture, made once and kept (§7).
 @export var glow_map: float = 0.0
@@ -124,8 +124,8 @@ const GLOW_SUFFIX := "_glow.jpg"
 const COLOR_GLOW := Color(0.92, 0.94, 0.95)
 static var _glows: Dictionary = {}
 ## Task 77.6 (the author: the coolant's «жидкость внутри не видна ... водопроводные трубы»):
-## its model's light parts glass tubes of a liquid glowing cold white, bubbles rising in it
-## (art/coolant_look.gd), this strong; 0 none. For a model whose liquid is only painted.
+## its model's light parts glass tubes of a liquid glowing amber (77.6b, CoolantLook.LIQUID), bubbles
+## rising in it (art/coolant_look.gd), this strong; 0 none. For a model whose liquid is only painted.
 @export var liquid: float = 0.0
 const COOLANT := preload("res://art/coolant_look.gd")
 

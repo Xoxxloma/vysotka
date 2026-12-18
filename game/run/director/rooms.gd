@@ -13,6 +13,8 @@ const WAVE_THINNING := preload("res://run/wave_thinning.gd")
 const TIER_WAVE := preload("res://run/tier_wave.gd")
 ## Task 58: «Сцепка»'s look, warmed with the room (engineering §7).
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
+## Task 77.6c: tier 3's «Пневмопочта» rooms take the post's things.
+const POSTAL_ROOMS := preload("res://rooms/postal_rooms.gd")
 
 var d: RunDirector
 ## Task 62.3: the rest's refill made the hero's armour fuller (the rest's caption says it).
@@ -350,6 +352,7 @@ func _start_tier_room() -> void:
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], d.run.assembly_picks, hash([d.run.run_seed, d.run.level, d.run.room, &"assemblies"]), fork_spread())
 	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1 (39.5): a second way on only before a fork.
 	if layout.id == StudioRoom.ID: StudioRoom.open_exit(layout)  # §8яэ.2: the stub's way on to the roof.
+	if d.run.level >= 3: POSTAL_ROOMS.lay(layout)  # 77.6c: tier 2's forms on tier 3 hold the post's things.
 	# Task 13 (§8д.12): its neon by the run's path and the run's seed.
 	layout.path = d.run.path
 	layout.dress_seed = hash([d.run.run_seed, d.run.level, d.run.room, &"neon"])

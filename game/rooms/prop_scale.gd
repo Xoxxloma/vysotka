@@ -107,6 +107,8 @@ const KITS: Dictionary[String, StringName] = {
 	"office_cartridges": NONE, "office_memory": NONE, "bureau_pods": NONE, "bureau_coolant": NONE,
 	"bureau_neural": NONE, "bureau_stamp": NONE, "bureau_disposer": NONE, "bureau_kiosk": NONE,
 	"bureau_terminal": NONE, "bureau_screens": NONE, "bureau_dock": NONE, "bureau_wreck": NONE,
+	# Task 77.6c: tier 3's postal things (rooms/postal_rooms.gd) - laid to the metre in the places they take.
+	"bureau_capsules": NONE, "bureau_sorter": NONE, "bureau_cart": NONE, "bureau_locker": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [

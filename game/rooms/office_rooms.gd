@@ -246,6 +246,9 @@ static func _reception() -> RoomLayout:
 	# implant attestation terminal by the shaft.
 	kits.append([&"bureau_kiosk", Vector2(11.725, 4.625), 90.0])
 	kits.append([&"bureau_terminal", Vector2(11.6, -7.2), 90.0])
+	# Task 77.6c: the parcel locker by the west wall flush with the visitors' glass (north of
+	# it), as the kiosk by the east one (by the kiosk itself it left 0.55 m to the glass, R-55).
+	kits.append([&"bureau_locker", Vector2(-11.65, 4.125), -90.0])
 	PlaceRooms._kits(layout, kits)
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", Vector2(-7.0, -7.98), 0.0],
