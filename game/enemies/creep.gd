@@ -20,6 +20,16 @@
 ## The windup starts from `creep/attack_range` (2 m, D-038: the lunge from 3.5 m
 ## of D-036 was rolled back by the author, the creep is faster and attacks more
 ## often instead).
+##
+## Task 78.1 (the critic's 78: 2-3 % of the lunges hit, any punch cut them; the
+## author: «можно попробовать»): a plain punch cuts only the first
+## `creep/cut_share` of the windup; after it, and in the lunge, only a heavy blow
+## does - the third of a series, the strike out of a dash, the strong strike
+## (HEAVY_TAGS); a throw and the modules by their own stun and knockdown, as ever.
+## As the windup can no longer be cut its zone on the floor lights up
+## (`creep/lit_fill`, its outline the same red): dash out or finish it with a heavy
+## one. 1: any punch in the windup and the lunge cuts, nothing lights - as before.
+## The shock-worker and «Отдел» share it (their windups are the creep's).
 class_name Creep
 extends Enemy
 
@@ -44,7 +54,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"creep/poise_window": 3.0,
 	&"creep/poise_sec": 2.0,
 	&"creep/knockback": 4.0,
+	&"creep/cut_share": 0.5,
+	&"creep/lit_fill": 0.6,
 }
+## Task 78.1: the blows that cut the attack whatever the share (a «Наскок»'s strike_push too).
+const HEAVY_TAGS: Array[StringName] = [Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG]
 const TIMER_EPSILON := 0.00001
 ## Circling without a token: how much of its speed, how far round it steps at a
 ## time (radians), the spread of the creeps round the hero's back.
@@ -88,6 +102,11 @@ var _feint_in: float = 0.0
 var _back_slot: float = 0.0
 var _ring_share: float = 0.5
 var _danger_material: StandardMaterial3D
+## Task 78.1: the windup's length as it began, whether it can no longer be cut
+## (its zone lit), the zone's outline (drawn again lit).
+var _windup_total: float = 0.0
+var _locked: bool = false
+var _outline: PackedVector3Array = PackedVector3Array()
 ## The polish tail (engineering §7): one red for every creep, kept for the game.
 static var _danger_shared: StandardMaterial3D
 
@@ -149,6 +168,20 @@ func is_waiting_for_token() -> bool:
 	return state == State.CIRCLE or state == State.FEINT
 
 
+## Task 78.1: true while a plain punch still cuts the attack - the first
+## `creep/cut_share` of the windup (1 and more: the whole windup and the lunge).
+func plain_punch_cuts() -> bool:
+	var share := tune(&"creep/cut_share")
+	if share >= 1.0:
+		return state == State.WINDUP or state == State.LUNGE
+	return state == State.WINDUP and _windup_total - _state_left < share * _windup_total - TIMER_EPSILON
+
+
+## Task 78.1: true once the attack under way can no longer be cut by a plain punch (its zone lit).
+func is_locked() -> bool:
+	return _locked
+
+
 ## Seconds of the windup left; 0 outside the windup.
 func windup_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.WINDUP else 0.0
@@ -171,6 +204,8 @@ func _tick(delta: float) -> void:
 		State.WINDUP:
 			if _timer_done(delta):
 				_enter(State.LUNGE)
+			elif not _locked and not plain_punch_cuts():
+				_lock()
 		State.LUNGE:
 			_strike()
 			if _timer_done(delta):
@@ -190,8 +225,18 @@ func _on_hit_taken(hit: HitInfo) -> void:
 		if is_poised():
 			# Hard: the damage goes through, the attack goes on.
 			return
+		# Task 78.1: a plain punch late in the windup or in the lunge - the attack goes on.
+		if not (HEAVY_TAGS.has(hit.tag) or hit.strike_push or plain_punch_cuts()):
+			return
 		stun(tune(&"creep/stagger"))
 		_note_cut()
+
+
+## Task 78.1: the windup can no longer be cut by a plain punch - its zone lit.
+func _lock() -> void:
+	_locked = true
+	if not _outline.is_empty():
+		telegraph.show_polygon_lit(_outline, tune(&"creep/lit_fill"))
 
 
 ## One more attack cut: enough of them within the window and the creep turns hard.
@@ -244,6 +289,8 @@ func _enter(next: State) -> void:
 			separation_enabled = false
 			_struck.clear()
 			_state_left = tune(&"creep/windup")
+			_windup_total = _state_left
+			_locked = false
 			_aim_lunge()
 		State.LUNGE:
 			move_velocity = _attack_direction * tune(&"creep/lunge_speed")
@@ -386,7 +433,11 @@ func _aim_lunge() -> void:
 	_zone = PackedVector2Array()
 	for point in outline:
 		_zone.append(Vector2(point.x, point.z))
-	telegraph.show_polygon(outline)
+	_outline = outline
+	if _locked:
+		telegraph.show_polygon_lit(outline, tune(&"creep/lit_fill"))
+	else:
+		telegraph.show_polygon(outline)
 
 
 ## Where a windup aims its lunge (the hero now; «Отдел» leads him, task 75.2).

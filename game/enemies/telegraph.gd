@@ -111,6 +111,16 @@ func show_polygon(points: PackedVector3Array, alpha: float = ALPHA_ZONE) -> void
 	visible = true
 
 
+## Task 78.1: a zone that can no longer be stopped - its outline as ever, its fill
+## lit to `fill` (0..1; the plain zone's `telegraph/fill_alpha`). The red stays the red.
+func show_polygon_lit(points: PackedVector3Array, fill: float) -> void:
+	_shape.clear_surfaces()
+	_add_fan(points, clampf(fill, 0.0, 1.0))
+	for piece in _cut_to_room(points):
+		_add_rim(piece, ALPHA_STRONG)
+	visible = true
+
+
 ## Straight strip from `from` to `to`.
 func show_line(from: Vector3, to: Vector3, width: float, alpha: float) -> void:
 	show_lines(PackedVector3Array([from]), PackedVector3Array([to]), width, alpha)
