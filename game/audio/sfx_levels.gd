@@ -462,7 +462,9 @@ const TARGET: Dictionary[StringName, float] = {
 }
 const MUSIC_LUFS: Dictionary[StringName, float] = {
 	&"brigade_boss": -11.1,
+	&"chief_boss": -12.4,
 	&"intro_theme": -16.0,
+	&"kadrovik_boss": -15.8,
 	&"menu_theme": -17.5,
 	&"shelter_calm": -21.5,
 	&"tier1_fight": -13.7,
@@ -473,7 +475,6 @@ const MUSIC_LUFS: Dictionary[StringName, float] = {
 	&"tier2_fight_synth": -12.5,
 	&"tier3_fight": -12.4,
 	&"tier3_fight_industrial": -10.8,
-	&"tier3_fight_synth": -12.4,
 	&"trio_boss": -12.4,
 }
 const FIGHT: Dictionary[StringName, bool] = {
@@ -664,7 +665,9 @@ const FIGHT: Dictionary[StringName, bool] = {
 }
 const MUSIC_LOUD: Dictionary[StringName, float] = {
 	&"brigade_boss": -9.6,
+	&"chief_boss": -9.4,
 	&"intro_theme": -12.9,
+	&"kadrovik_boss": -12.5,
 	&"menu_theme": -14.4,
 	&"shelter_calm": -19.2,
 	&"tier1_fight": -10.1,
@@ -675,7 +678,6 @@ const MUSIC_LOUD: Dictionary[StringName, float] = {
 	&"tier2_fight_synth": -10.6,
 	&"tier3_fight": -10.1,
 	&"tier3_fight_industrial": -9.9,
-	&"tier3_fight_synth": -10.4,
 	&"trio_boss": -10.8,
 }
 const CUE_PEAK: Dictionary[StringName, float] = {
