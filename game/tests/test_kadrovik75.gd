@@ -237,8 +237,8 @@ func test_a_ring_under_stamps() -> bool:
 
 # --- what hurts is what is drawn --------------------------------------------------------------
 
-## The ring's sheets on its band, close (no hole the hero's body goes through), none in its
-## gaps; it strikes the hero standing as the band reaches his body.
+## The ring's sheets on its band, none in its gaps; it strikes the hero standing as the band
+## reaches his body. (Task 77.5: the sheets apart, each read, not close - test_paper_ring77.)
 func test_the_band_is_what_hurts() -> bool:
 	_knob(&"player/max_hp", 1000.0)
 	var kadr := _still(Vector3(0.0, 0.0, 6.0))
@@ -251,18 +251,11 @@ func test_the_band_is_what_hurts() -> bool:
 	check(await _until(func() -> bool: return float(ring.call(&"reach")) >= 4.0, 2.0), "it went out")
 	var spots: PackedVector3Array = ring.call(&"sheet_spots")
 	var now := float(ring.call(&"reach"))
-	check(spots.size() >= 20, "sheets on it: %d" % spots.size())
-	var holes := 0
+	check(spots.size() >= 8, "sheets on it: %d" % spots.size())
 	for spot in spots:
 		var off := Vector2(spot.x, spot.z)
 		check(absf(off.length() - now) < 0.01, "a sheet on the band: %.2f of %.2f" % [off.length(), now])
 		check(not bool(ring.call(&"in_gap", off.angle())), "no sheet in a gap")
-		var nearest := INF
-		for other in spots:
-			if other != spot:
-				nearest = minf(nearest, other.distance_to(spot))
-		holes += 1 if nearest > HERO_WIDTH else 0
-	check_eq(holes, 0, "no hole in it a body goes through")
 	# The hero standing (out of its gaps): struck as the band reaches him.
 	_free_all()
 	kadr.section = 0

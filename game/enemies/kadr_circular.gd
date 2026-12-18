@@ -9,24 +9,38 @@
 ## Past the hall's farthest corner it is gone; it goes with the room.
 ## Task 75.4 (the author: «не совсем понимаю когда дамажит волна бумаг»): what hurts is
 ## what is drawn - the red band on the floor exactly `width` wide, the sheets low over
-## it and close (SHEET_STEP apart along it, never a hole a body goes through), none and
-## no red in a gap; it strikes as the band reaches the hero's body.
+## it, none and no red in a gap; it strikes as the band reaches the hero's body.
+## Task 77.5 (the author: «круг бумаг у босса сломан - листы слишком близко друг к другу и
+## не читаются плюс сама текстура сломалась и временами улетает куда то за предел экрана»):
+## the sheets apart - SHEET_STEP to twice that along the band, a gap of no less than a
+## sheet between two - each read as a sheet from above; the red band under them is still
+## all that hurts. Each sheet keeps its angle for the ring's life (their count doubles as
+## the ring grows, the new ones unfolding midway between the old) and is drawn where it
+## is, not physics-interpolated. Before, the sheets' slots shifted round the ring tick to
+## tick (their count grew by one, the hall's walls cut some) and the interpolation drew a
+## sheet stretched between two far slots: a white beam across the hall and off the screen.
 extends Node3D
 
 const GROUP := &"kadr_circulars"
 const TAG := &"kadr_circular"
 ## The hero's body round his centre (the band touches him within its half and this).
 const BODY := 0.35
-## The sheets over the band: this far apart along it, at most this many (a MultiMesh),
-## this high over the floor (low: seen where they are, over the red band, not before it).
-const SHEET_STEP := 0.45
+## The sheets over the band: at least this far apart along it (at most twice it, but past
+## MAX_SHEETS), FIRST_SHEETS as it goes, doubling; this high over the floor (low: seen
+## where they are, over the red band, not before it).
+const SHEET_STEP := 0.9
+const FIRST_SHEETS := 8
 const MAX_SHEETS := 128
 const SHEET_LIFT := 0.22
+## The new sheets of a doubling grow to full size as the gaps widen by this share of a step.
+const UNFOLD := 0.3
 ## A sheet: across the band (x) and along the way out (z) - it covers the band's width.
 const SHEET_SIZE := Vector3(0.42, 0.02, 0.55)
 const SEGMENTS := 96
-## The band drawn as this many lines side by side (Telegraph draws a line up to 0.4 m solid).
-const BAND_LINES := 3
+## The band drawn as this many lines side by side (Telegraph draws a line up to 0.4 m
+## solid). Two: each piece of each line is a surface of its mesh, and a mesh holds 256 -
+## three lines of 96 pieces went past it on a ring all inside the hall (task 77.5).
+const BAND_LINES := 2
 ## Its red round the desk before it goes.
 const WARN_WIDTH := 0.16
 
@@ -94,6 +108,9 @@ func _ready() -> void:
 	_sheets.name = "Sheets"
 	_sheets.multimesh = _multi
 	_sheets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Drawn where they are set, as the band is (Telegraph): interpolated, a sheet whose
+	# slot moved was stretched across the hall (task 77.5).
+	_sheets.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_sheets)
 	_draw()
 
@@ -195,40 +212,70 @@ func _draw() -> void:
 	_place_sheets()
 
 
-## The sheets' spots now (tests; the MultiMesh is written, never read back): along the
-## band's middle SHEET_STEP apart, none in a gap or out of the hall; more than
-## MAX_SHEETS - spread evenly over them. Empty before it goes.
+## How many sheets the ring has at radius `at`: FIRST_SHEETS, doubled while they stay
+## SHEET_STEP apart along it, MAX_SHEETS at most.
+static func sheet_count(at: float) -> int:
+	var count := FIRST_SHEETS
+	while count * 2 <= MAX_SHEETS and TAU * at / float(count * 2) >= SHEET_STEP:
+		count *= 2
+	return count
+
+
+## Sheet `index`'s angle round the centre, the same for the ring's life: the first
+## FIRST_SHEETS evenly round it, each doubling's new ones midway between those before.
+static func sheet_angle(index: int) -> float:
+	if index < FIRST_SHEETS:
+		return TAU * float(index) / float(FIRST_SHEETS)
+	var before := FIRST_SHEETS
+	while before * 2 <= index:
+		before *= 2
+	return TAU * (2.0 * float(index - before) + 1.0) / float(before * 2)
+
+
+## The sheets' spots now (tests; the MultiMesh is written, never read back): on the band's
+## middle, sheet_count of them round it, none in a gap or out of the hall. Empty before it goes.
 func sheet_spots() -> PackedVector3Array:
 	var out := PackedVector3Array()
 	if not is_moving():
 		return out
 	var now := reach()
-	var inside := hall.grow(-0.15)
-	var count := clampi(ceili(TAU * now / SHEET_STEP), 8, 4096)
-	for i in count:
-		var angle := TAU * (float(i) + 0.5) / float(count)
-		if in_gap(angle):
-			continue
-		var spot := centre + Vector3(cos(angle), 0.0, sin(angle)) * now
-		if inside.has_point(Vector2(spot.x, spot.z)):
+	for i in sheet_count(now):
+		var spot := _sheet_spot(i, now)
+		if spot != Vector3.INF:
 			out.append(spot)
-	if out.size() <= MAX_SHEETS:
-		return out
-	var spread := PackedVector3Array()
-	for i in MAX_SHEETS:
-		spread.append(out[int(float(i) * float(out.size()) / float(MAX_SHEETS))])
-	return spread
+	return out
 
 
-## The sheets over the band: each across it (its long side out from the desk), fluttering low.
+## Sheet `index`'s spot at radius `at`; Vector3.INF in a gap or out of the hall.
+func _sheet_spot(index: int, at: float) -> Vector3:
+	var angle := sheet_angle(index)
+	if in_gap(angle):
+		return Vector3.INF
+	var spot := centre + Vector3(cos(angle), 0.0, sin(angle)) * at
+	return spot if hall.grow(-0.15).has_point(Vector2(spot.x, spot.z)) else Vector3.INF
+
+
+## The sheets over the band: each across it (its long side out from the desk), fluttering
+## low; one in a gap or past a wall folded to nothing.
 func _place_sheets() -> void:
-	var spots := sheet_spots()
-	for i in spots.size():
-		var way := Vector3(spots[i].x - centre.x, 0.0, spots[i].z - centre.z)
-		var yaw := PI * 0.5 - atan2(way.z, way.x)
+	if not is_moving():
+		_multi.visible_instance_count = 0
+		return
+	var now := reach()
+	var count := sheet_count(now)
+	# The newest half (after a doubling) unfolds as the gaps between them widen.
+	var unfold := clampf((TAU * now / float(count) - SHEET_STEP) / (SHEET_STEP * UNFOLD), 0.0, 1.0)
+	for i in count:
+		var spot := _sheet_spot(i, now)
+		if spot == Vector3.INF:
+			_multi.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), centre))
+			continue
+		var yaw := PI * 0.5 - sheet_angle(i)
 		var tilt := 0.35 * sin(_time * 9.0 + float(i) * 1.7)
 		var roll := 0.25 * sin(_time * 6.0 + float(i) * 2.9)
 		var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt) * Basis(Vector3.BACK, roll)
+		if count > FIRST_SHEETS and i * 2 >= count:
+			basis = basis.scaled(Vector3.ONE * maxf(unfold, 0.01))
 		var lift := SHEET_LIFT + 0.08 * sin(_time * 7.0 + float(i) * 2.3)
-		_multi.set_instance_transform(i, Transform3D(basis, spots[i] + Vector3(0.0, lift, 0.0)))
-	_multi.visible_instance_count = spots.size()
+		_multi.set_instance_transform(i, Transform3D(basis, spot + Vector3(0.0, lift, 0.0)))
+	_multi.visible_instance_count = count
