@@ -11,6 +11,8 @@ const CAPTION_ARMOR := &"RUN_CAPTION_ARMOR"
 const WAVE_THINNING := preload("res://run/wave_thinning.gd")
 ## Task 68.2: the tier's wave - the ramp, the ambush, the full elite.
 const TIER_WAVE := preload("res://run/tier_wave.gd")
+## Task 78.2-78.3: the house grows with the stage of the opening.
+const HOUSE_STAGE := preload("res://run/house_stage.gd")
 ## Task 58: «Сцепка»'s look, warmed with the room (engineering §7).
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 ## Task 77.6c: tier 3's «Пневмопочта» rooms take the post's things.
@@ -28,6 +30,7 @@ func _init(director: RunDirector) -> void:
 	d = director
 	name = "RoomsPart"
 	TIER_WAVE.register()
+	HOUSE_STAGE.register()
 
 
 ## The number of the boss's room in the run's tier (its last).
@@ -91,6 +94,8 @@ func _start_room(fight: bool) -> void:
 	# §8н.6: what the loader's threads have finished, held (PropPreload).
 	PropPreload.collect()
 	if d.run.tier != null:
+		# Task 78.3: the house's growth by the stage - laid before the room's enemies come.
+		HOUSE_STAGE.enter(d.run.level, _fighting_ordinal())
 		_start_tier_room()
 		return
 	var elites := roundi(Tuning.f(RunDirector.ELITES_KEY, LevelTable.DEFAULTS[RunDirector.ELITES_KEY]))
@@ -813,7 +818,9 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 	var specials := TierPlan.late_specials(type, second, rng)
 	# Rules §8ж.3 (task 14): the brute from the first fight on.
 	# Task 68.2: the ramp (tier 2's late step with it off), the full elite, the ambush.
-	var rows := TierPlan.waves_of(type, second or TIER_WAVE.full_elite(type), true, d.run.path, elite_role, specials, d.run.level, TIER_WAVE.density(d.run.tier, _fighting_ordinal(), _late_density()) * density)
+	# Task 78.2: wave/count_scale above 1 (the house's growth, HOUSE_STAGE) - more in creeps' places; below 1 the cut at the end.
+	var scale := HOUSE_STAGE.count_scale(d.run.level, _fighting_ordinal())
+	var rows := TierPlan.waves_of(type, second or TIER_WAVE.full_elite(type), true, d.run.path, elite_role, specials, d.run.level, TIER_WAVE.density(d.run.tier, _fighting_ordinal(), _late_density()) * density * maxf(scale, 1.0))
 	if TIER_WAVE.is_ambush(type):
 		rows = TIER_WAVE.ambush(rows, d.run.level)
 	# Rules §8як.17: the rare roles by their shares of the tier's fighting rooms (a
@@ -833,7 +840,7 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 	# §8ян.9 (33.13): wave/count_scale of each wave, off its mass, by the room's own draw.
 	var thin := RandomNumberGenerator.new()
 	thin.seed = hash([d.run.run_seed, d.run.level, d.run.room, &"count_scale"])
-	return WAVE_THINNING.apply(rows, Tuning.f(&"wave/count_scale", WaveDirector.TUNING_DEFAULTS[&"wave/count_scale"]), thin)
+	return WAVE_THINNING.apply(rows, scale, thin)
 
 
 ## §8ял.6 (the author after task 30: «врагов бы ещё чуть больше в конце»): the
