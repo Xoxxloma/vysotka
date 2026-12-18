@@ -41,7 +41,7 @@ const SET_OUT_GAP := 0.05
 ## ways looked for this much further out, step by step, before the nearest one.
 const SET_OUT_FURTHER: Array[float] = [0.5, 1.0, 1.5, 2.0]
 
-enum Phase { SHADOW, FALLING, LYING, CRUMBLING }
+enum Phase { SHADOW, FALLING, LYING, CRUMBLING, GONE_OFF }
 
 var source: Node3D
 var at: Vector3 = Vector3.ZERO
@@ -122,6 +122,19 @@ func _exit_tree() -> void:
 ## True once it has fallen and lies in the way.
 func is_lying() -> bool:
 	return _phase == Phase.LYING
+
+
+## True while only its shadow is on the floor (nothing falls yet).
+func in_shadow() -> bool:
+	return _phase == Phase.SHADOW
+
+
+## Task 79.3: its shadow out, no fall (her run's way, BossRuns.clear_way); none past its shadow.
+func call_off() -> void:
+	if _phase == Phase.SHADOW:
+		_phase = Phase.GONE_OFF
+		_telegraph.clear()
+		queue_free()
 
 
 func _land() -> void:

@@ -8,7 +8,8 @@
 ##   side of its strip and beyond him on it (their own red circles, `boil_warn`);
 ## - the cleaner: «разгон + обвал за спиной» - her run, the collapse as its windup
 ##   begins, its aimed chunks behind the hero on her line (`boss/cleaner/collapse_behind`
-##   past him, across it): no way back, a chunk she may crash into; «швабра + обвал» -
+##   past him, across it): no way back; task 79.3 - none lands on her way (BossRuns.off_way:
+##   set out to its sides), she runs clear of them; «швабра + обвал» -
 ##   the sweep, the collapse as its windup begins (its chunks aimed at him as ever);
 ## - the concierge: «ключи + свисток» - the keys, the whistle as they fly (only when
 ##   her whistle may come); «две связки ключей крест-накрест» - two bunches at once,

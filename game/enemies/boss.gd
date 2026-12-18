@@ -1399,9 +1399,10 @@ func _tick_falls(delta: float) -> void:
 		if float(fall["delay"]) > 0.0:
 			continue
 		_falls.erase(fall)
-		var at: Vector3 = fall["at"]
-		if bool(fall["aimed"]) and has_live_target():
-			at = flat(target.global_position)
+		# 79.3: off her way while she runs (BossRuns.off_way; INF - it does not fall).
+		var at: Vector3 = _runs.off_way(flat(target.global_position) if bool(fall["aimed"]) and has_live_target() else fall["at"], float(fall["radius"]))
+		if at == Vector3.INF:
+			continue
 		var chunk := BossChunk.new().setup(self, at, tune(&"boss/cleaner/collapse_shadow"), float(fall["damage"]),
 			float(fall["radius"]), tune(&"boss/cleaner/collapse_block"))
 		(room if room != null else get_parent()).add_child(chunk)

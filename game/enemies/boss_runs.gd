@@ -11,6 +11,15 @@
 ## - Task 68.4 (the author 16.12: «разгоны тоже её медленные и предсказуемые»): mid-run
 ##   she bends her way to the hero, `charge_steer` °/s at most, while he is ahead of her
 ##   and this run has not reached him - a last moment's step aside no longer always clear.
+## - Task 79.3 (the author on task-78: «уборщица одновременно кидает камни с потолка и
+##   бежит и эти два перка не стыкуются»; then «на траектории ее бега чтобы камни не
+##   падали»): her collapse may fall while she runs, never on her way. A chunk that
+##   begins to fall in a run's windup or the run (off_way) lands off her way - its
+##   strip from her along her aim to its end and from her to the hero ahead (she
+##   bends to him), her body, the chunk's lying footprint and WAY_MARGIN wide - set
+##   out across her aim to the strip's nearer edge, or the other; neither free, it
+##   does not fall. A shadow already on that strip as a run's windup begins goes out
+##   with no fall (clear_way).
 ## The record (§7а.11, her combos' tally «cleaning»): cleanings, runs, crashes, ended
 ## by the limit, the hero's health lost to her turns. Moved out of boss.gd (its
 ## size, engineering §2); the Boss calls it. No class_name:
@@ -20,6 +29,8 @@ extends RefCounted
 const ROW := "cleaning"
 ## Her body on a run's way: the bodies she passes through.
 const THROUGH := Layers.ENEMY_BODY | Layers.PLAYER_BODY
+## Task 79.3: a chunk lands this far clear of her way at least (m), past her body and its footprint.
+const WAY_MARGIN := 0.3
 
 var b: Boss
 ## Her runs left in this cleaning (0: none armed - the next windup begins one).
@@ -46,6 +57,7 @@ func _init(host: Boss) -> void:
 ## The windup of her next run: a cleaning's first (its knob by the phase; the
 ## cleaning armed), or the run again's.
 func windup_sec() -> float:
+	clear_way()
 	if charges_left > 0:
 		return _rerun_sec
 	charges_left = roundi(b.tune(&"boss/cleaner/charge_turns"))
@@ -136,6 +148,76 @@ func _strike_on(here: Vector3) -> void:
 			continue
 		_hit[id] = true
 		other.hurtbox.take_hit(HitInfo.make(b.tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, b, b._off_path(other.global_position), b.tune(&"boss/cleaner/charge_push"), Boss.CHARGE_TAG))
+
+
+## Task 79.3: her run's windup or the run now (her way kept clear of her chunks).
+func on_way() -> bool:
+	return b.state == Boss.State.CHARGE or (b.state == Boss.State.WINDUP and b.attack == Boss.CHARGE)
+
+
+## Task 79.3: where a chunk of `radius` beginning to fall at `spot` lands - `spot`, or
+## off her way while she runs (see the top); Vector3.INF: it does not fall.
+func off_way(spot: Vector3, radius: float) -> Vector3:
+	if not on_way():
+		return spot
+	var lines := _way_lines()
+	var half := _half(radius)
+	if not _on_lines(spot, half, lines):
+		return spot
+	var side := b._aim.cross(Vector3.UP).normalized()
+	var across := (spot - lines[0]).dot(side)
+	var first := 1.0 if across >= 0.0 else -1.0
+	for way: float in [first, -first]:
+		for further: float in [0.0, 0.6, 1.2]:
+			var at := spot + side * (way * (half + further) - across)
+			if not _on_lines(at, half, lines) and _floor_free(at, radius):
+				return at
+	return Vector3.INF
+
+
+## Task 79.3: her chunks still in shadow on her way as a run's windup begins go out, no fall.
+func clear_way() -> void:
+	var lines := _way_lines()
+	for node in b.get_tree().get_nodes_in_group(BossChunk.GROUP):
+		var chunk := node as BossChunk
+		if chunk != null and chunk.source == b and chunk.in_shadow() and _on_lines(chunk.at, _half(chunk.radius), lines):
+			chunk.call_off()
+
+
+## Her way now as pairs of points (from, to): along her aim to its end; to the hero
+## ahead of her and a body past him (she bends to him on her run, 68.4).
+func _way_lines() -> PackedVector3Array:
+	var here := Enemy.flat(b.global_position)
+	var out := PackedVector3Array([here, end_point()])
+	if b.has_live_target():
+		var to := Enemy.flat(b.target.global_position) - here
+		if to.length() > 0.05 and to.normalized().dot(b._aim) > 0.0:
+			out.append_array([here, here + to + to.normalized() * b.body_radius * 2.0])
+	return out
+
+
+## How far off her way's line a chunk of `radius` lands: her body, its lying footprint's
+## half-diagonal (BossChunk: a square of radius × FOOTPRINT), WAY_MARGIN.
+func _half(radius: float) -> float:
+	return b.body_radius + radius * BossChunk.FOOTPRINT * 0.5 * sqrt(2.0) + WAY_MARGIN
+
+
+static func _on_lines(at: Vector3, half: float, lines: PackedVector3Array) -> bool:
+	for k in range(0, lines.size() - 1, 2):
+		var a := lines[k]
+		var ab := lines[k + 1] - a
+		var t := clampf((at - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		if Enemy.flat(at).distance_to(Enemy.flat(a + ab * t)) < half:
+			return true
+	return false
+
+
+func _floor_free(at: Vector3, radius: float) -> bool:
+	var arena := b.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	if arena == null or arena.layout == null:
+		return true
+	var local := arena.to_local(at)
+	return arena.layout.is_free(Vector2(local.x, local.z), radius)
 
 
 ## Her cleaning cut off (her change): no run left, her body solid again.
