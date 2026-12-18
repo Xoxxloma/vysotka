@@ -2,7 +2,7 @@
 
 Ярус 3 «Учреждение», путь «Пневмопочта», задание 77.6б (18.12.2026). Автор: «по пропам все неплохо только станки убрать с лвл 2 и вот как раз что то почтовое добавить» и на концепты из `.logs/game-developer-3/t77/postal_props.md`: «можешь сделать да».
 
-**Статус:** концепт `concept_1.png`, ждёт «да» автора на 3D. 3D не заказан.
+**Статус:** 3D готов (задание 77.6в, 18.12.2026; автор на сводный лист: «можешь делать все 4»), в игре.
 
 - Что это: Барабан-карусель с лотками по кругу, над ним манипулятор на поворотной колонне держит капсулу, сбоку экран холодного белого.
 - Размер: 1.8 × 2.0 × 1.8 м, отдельно стоящий.
@@ -21,6 +21,9 @@
 An automatic pneumatic-post capsule sorter from a Soviet megablock in the year 2091: a round grey steel carousel drum with plain unmarked empty trays around its rim, a slim robotic arm on a rotating column above it holding a steel capsule, a small square screen on its side glowing cold neutral white (no blue tint, not cyan, not teal), scuffed paint, a dented panel held by bolts, cables running to the floor. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no numbers, no letters, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.
 ```
 
-## 3D (после «да»)
+## 3D (задание 77.6в)
 
-Рецепт задания 74: Meshy image-to-3d, meshy-t2, target 3000, текстура meshy-n1, около 15 кредитов; затем `check_glb.py`.
+- Meshy image-to-3d с `concept_1.png`: meshy-t2 smart topology, target 3000, текстура meshy-n1, 15 кредитов. Задача `01a28912-94d9-73d9-a24e-0ba490ad5fd3`.
+- `model.glb`: 2995 треугольников, габариты 0.83 x 1.00 x 0.91 (ш × в × г, нормировано), текстура 2048.
+- Проверка `check_glb.py` → `check.png`: Барабан с лотками, колонна, манипулятор, кабели, экран сбоку — как на концепте. Дыр и наплывов нет. Сверху узнаётся круглая машина с колонной.
+- В игре: `game/art/props/capsule_sorter/`, набор `bureau_sorter` (1.65 × 2.0 × 1.81, блок 1.7 × 1.85), `glow_map` 3.0 (экран, порог 0.5), свет 0.15. Комната: `t2_vent_box` (у западной стены) на ярусе 3. Ломается как мебель яруса (break_class cover). Красной обводки нет.
