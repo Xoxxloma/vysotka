@@ -114,11 +114,11 @@ func run(step: StringName, left: float = INF) -> float:
 		&"stamp_gap":
 			var at := _hero_spot()
 			if is_instance_valid(resolution) and resolution.is_inside_tree():
-				var front: float = resolution.call(&"front_in", k.quick(&"kadr/stamp_warn"))
+				var front: float = resolution.call(&"front_in", stamp_warn())
 				var gap := float(resolution.get(&"gap_at"))
 				at = Vector3(gap, 0.0, front) if bool(resolution.get(&"along_z")) else Vector3(front, 0.0, gap)
 			stamp_at(_in_hall(at))
-			return k.quick(&"kadr/stamp_warn")
+			return stamp_warn()
 		&"visa":
 			return _visa(false)
 		&"visa_across":
@@ -208,7 +208,7 @@ func _hero_way() -> Vector3:
 ## «Печать», a volley: kadr/stamp_volley plates at once (late from «Взыскания») - one where
 ## the hero will be, the rest beside it: ahead of his run, then to a side (one way out left).
 func _volley() -> float:
-	var warn := k.quick(&"kadr/stamp_warn")
+	var warn := stamp_warn()
 	var count := clampi(roundi(k.tune(&"kadr/stamp_volley_late" if k.section >= 2 else &"kadr/stamp_volley")), 1, 4)
 	var at := lead_spot(warn)
 	var way := _hero_way()
@@ -222,7 +222,7 @@ func _volley() -> float:
 
 ## «Очередь»: kadr/run_count stamps on the hero one after another, kadr/run_gap apart, each with lead.
 func _stamp_run() -> float:
-	var warn := k.quick(&"kadr/stamp_warn")
+	var warn := stamp_warn()
 	var gap := k.quick(&"kadr/run_gap")
 	var count := maxi(roundi(k.tune(&"kadr/run_count")), 1)
 	stamp_at(_in_hall(lead_spot(warn)), warn)
@@ -242,10 +242,27 @@ func _room() -> Node:
 	return room if room != null else k.get_parent()
 
 
-## One stamp on the plate round `at`, its outline `warn` long (kadr/stamp_warn).
+## Task 77.4 (the author on task-76b: «сейчас время от момента появления штампа до
+## момента его опускания меньше чем герой может пробежать ... если он появляется прямо
+## над тобой ты должен обычным бегом иметь возможность выбежать»): a stamp's red -
+## kadr/stamp_warn at the wave's tempo, never shorter than escape_sec().
+func stamp_warn() -> float:
+	return maxf(k.quick(&"kadr/stamp_warn"), escape_sec())
+
+
+## The hero's run out of a plate centred on him, its corner the farthest way (the
+## plate's half-diagonal and his body, at his base run - not his bought speed), plus
+## kadr/stamp_react to see it: 2.2 m - (1.56 + 0.4) / 7 + 0.3 = 0.58 s.
+func escape_sec() -> float:
+	var run := maxf(Tuning.base(&"player/speed", Player.TUNING_DEFAULTS[&"player/speed"]), 0.1)
+	var out := k.tune(&"kadr/stamp_size") * 0.5 * sqrt(2.0) + Player.BODY_RADIUS
+	return out / run + maxf(k.tune(&"kadr/stamp_react"), 0.0)
+
+
+## One stamp on the plate round `at`, its outline `warn` long (stamp_warn()).
 func stamp_at(at: Vector3, warn: float = -1.0, damage: float = -1.0) -> Node3D:
 	var size := k.tune(&"kadr/stamp_size")
-	var stamp: Node3D = STAMP.new().setup(k, at, Vector2(size, size), k.quick(&"kadr/stamp_warn") if warn < 0.0 else warn,
+	var stamp: Node3D = STAMP.new().setup(k, at, Vector2(size, size), stamp_warn() if warn < 0.0 else warn,
 		k.tune(&"kadr/stamp_damage") if damage < 0.0 else damage, k.tune(&"kadr/refusal_sec"), k.tune(&"kadr/refusal_damage"), k.tune(&"kadr/refusal_tick"))
 	if _stamp_materials.size() == 2:
 		stamp.set(&"head_material", _stamp_materials[0])
@@ -276,7 +293,7 @@ func _visa(across: bool) -> float:
 	for i in count:
 		var at := _in_hall(spots[i])
 		_after(gap * float(i), func() -> void: stamp_at(at))
-	return gap * float(count - 1) + k.quick(&"kadr/stamp_warn")
+	return gap * float(count - 1) + stamp_warn()
 
 
 ## A fan of sheets from each of `origins` on the hero: its lines red kadr/sheet_warn, then flung.

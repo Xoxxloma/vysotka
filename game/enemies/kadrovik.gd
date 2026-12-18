@@ -61,7 +61,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/link": 0.1,
 	## The stamp: its plate, its red outline, its blow; «ОТКАЗАНО» after it.
 	&"kadr/stamp_size": 2.2,
-	&"kadr/stamp_warn": 0.5,
+	## Task 77.4 (the author on task-76b: «если он появляется прямо над тобой ты должен
+	## обычным бегом иметь возможность выбежать»): 0.6 s (was 0.5); the tempo never
+	## cuts a stamp's red below the run out of a plate centred on the hero - its
+	## half-diagonal and his body at his base run - plus kadr/stamp_react (KadrMoves.stamp_warn).
+	&"kadr/stamp_warn": 0.6,
+	&"kadr/stamp_react": 0.3,
 	&"kadr/stamp_damage": 22.0,
 	&"kadr/refusal_sec": 5.0,
 	&"kadr/refusal_damage": 5.0,

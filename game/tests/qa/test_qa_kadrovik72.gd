@@ -272,7 +272,9 @@ func test_f_is_silent_under_the_seal() -> bool:
 		await game_seconds(0.3)
 	check(fired.size() > before_seal, "control: F fires in «Характеристика» before the seal (%s)" % _drum_state())
 	# Task 75.4: С3 comes once in «Характеристика»'s first bag (7 chains, with the pads between them).
-	var until := clock.now + 60.0
+	# Task 77.4: the stamps' red 0.58 s at least (was 0.45 in «Характеристика»): its steps
+	# longer, the bag's chains fewer a wave - С3 came at 105 s with seed 7203 (was under 60).
+	var until := clock.now + 120.0
 	while not KadrSeal.sealed() and clock.now < until:
 		await physics_frames(1)
 	check(KadrSeal.sealed(), "§8яэ.4 С3: «Опечатать» comes in «Характеристика»")
