@@ -34,8 +34,14 @@
 ##   каждой комнате»): it goes on from where its track stopped in the fight before -
 ##   the second the room's info names (`music_at`, MusicEntry), coming in as before.
 ## - Task 76 (the author: «три музыкальные темы на этот уровень / более подходящий
-##   бумагам»): tier 3's fights its own three (tier3_fight and its variants), the
-##   Kadrovik's hall tier3_fight till his theme comes; tier 2's while there is no file.
+##   бумагам»): tier 3's fights its own (tier3_fight and its variant); tier 2's while
+##   there is no file.
+## - Task 76.2 (the author on the Kadrovik's two sketches: «кадровик обе прикольные,
+##   танго лучше но первую тему можно оставить и утащить например на мини-босса»): the
+##   Kadrovik's hall (tier 3's boss) plays his tango, kadrovik_boss; «Начальник
+##   отдела»'s room (the mark `chief`, ChiefRoom) the procession, chief_boss - each
+##   from its start, as the bosses' (tier3_fight while its file is not there). Tier 3's
+##   crowded rooms the industrial one (MusicVariants, the mark `crowd`).
 ## - The pause menu: `music/pause_db` under. The drum's shot never dips it
 ##   (SfxPlayer's duck is its own voices'). Psychosis spoils it by the buses'
 ##   effects (AudioBuses.PSYCHOSIS_BUSES); its level is the «Музыка» slider (the bus's).
@@ -52,8 +58,12 @@ const FIGHT_2 := &"tier2_fight"
 const FIGHT_3 := &"tier3_fight"
 const TRIO := &"trio_boss"
 const BRIGADE := &"brigade_boss"
+## Task 76.2: the Kadrovik's (the tango) and the chief's (the procession; its file may
+## be swapped for a take with no menu theme's tune - the file and its level only).
+const KADROVIK := &"kadrovik_boss"
+const CHIEF := &"chief_boss"
 const INTRO := &"intro_theme"
-const TRACKS: Array[StringName] = [MENU, SHELTER, FIGHT, FIGHT_2, FIGHT_3, TRIO, BRIGADE, INTRO]
+const TRACKS: Array[StringName] = [MENU, SHELTER, FIGHT, FIGHT_2, FIGHT_3, TRIO, BRIGADE, KADROVIK, CHIEF, INTRO]
 ## A comic's id -> the track cut to its panels (another comic plays under the
 ## place's music, as before).
 const COMIC_TRACKS: Dictionary[StringName, StringName] = {&"intro_d": INTRO}
@@ -209,8 +219,9 @@ func comic_playing() -> ComicPlayer:
 
 ## A comic's own track (`comic`, &"" none) over all; else the main menu's (its
 ## settings' too) the theme; the basement the shelter's; a run's fight its own (the
-## boss's, else its tier's - the variant `info` names, task 52); a neighbour's room
-## the shelter's; &"" none. `info`: the room's (Events.tier_room_started).
+## boss's, the chief's, else its tier's - the variant `info` names, task 52; tier 3's
+## by the room, task 76.2); a neighbour's room the shelter's; &"" none. `info`: the
+## room's (Events.tier_room_started).
 static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictionary, comic: StringName = &"") -> StringName:
 	if comic != &"":
 		return comic
@@ -225,10 +236,15 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictio
 		tier = FIGHT_2
 	if info.get("layout", &"") == AssemblyHall.ID:
 		return BRIGADE if is_there(BRIGADE) else tier
+	var level := int(info.get("level", 1))
 	if info.get("type", &"") == TierPlan.BOSS:
 		# Tier 2's stand-in and the roof: the tier's first track, as before task 52;
-		# the Kadrovik (tier 3): tier3_fight till his own (task 76).
-		return TRIO if int(info.get("level", 1)) <= 1 and is_there(TRIO) else tier
+		# the Kadrovik (tier 3's boss): his own (task 76.2).
+		if level <= 1:
+			return TRIO if is_there(TRIO) else tier
+		return KADROVIK if MusicVariants.tier_of(level) == MusicVariants.BY_ROOM and is_there(KADROVIK) else tier
+	if bool(info.get("chief", false)):
+		return CHIEF if is_there(CHIEF) else tier
 	return MusicVariants.track(info, tier)
 
 

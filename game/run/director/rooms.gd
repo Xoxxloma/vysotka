@@ -17,6 +17,9 @@ const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 var d: RunDirector
 ## Task 62.3: the rest's refill made the hero's armour fuller (the rest's caption says it).
 var _armor_filled: bool = false
+## §13.11 (task 76.2): the room's waves were composed as a crowded one of tier 3
+## (OfficeForce.crowd_room: the typists' or the dense room) - its music's.
+var _crowd: bool = false
 
 
 func _init(director: RunDirector) -> void:
@@ -453,11 +456,12 @@ func _start_tier_room() -> void:
 		# §8як.17: its number among the tier's fighting rooms (0 a rest, the boss); §8ят: soft 1 a soft one.
 		"ordinal": _fighting_ordinal(), "soft": 1 if soft else 0,
 		# Rules §8ям (task 31): its decree's id, &"" none.
-		"decree": decree_id if d._decree != null else &"", "music": MusicVariants.enter(d.run), "music_at": MusicEntry.enter(MusicVariants.enter(d.run)) if is_fight and type != TierPlan.BOSS else -1.0,  # §13.11 (task 52): the tier's fight track and the second this room's fight begins it at.
+		"decree": decree_id if d._decree != null else &"",
 		# Rules §8а.16: the next room's type is known (a fork chooses its place, not
 		# its type); with §8б a fork's path may change it (§8б.18): not said there.
 		"next_type": &"" if slot["fork_after"] and d.rewards_on() else d.run.tier.type_of(d.run.room + 1),
 	}
+	d._room_info.merge(_music_marks(type, slot, d._room_info["decree"], is_fight))
 	d._loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
 	Events.tier_room_started.emit(d._room_info.duplicate())
 	if is_fight:
@@ -794,6 +798,7 @@ func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, a
 ## guarantee's 500 seeds) one way. `density`: the room's decree's
 ## (Decree.wave_density), times tier 2's late one; its compose() last (§8ям.12а).
 func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary, density: float = 1.0) -> Array:
+	_crowd = false
 	# §8ях (task 71, S8): the chief's room - his one wave, no decree's.
 	if ChiefRoom.is_chief(d.run.tier.rooms[d.run.room - 1]):
 		return ChiefRoom.waves()
@@ -860,12 +865,26 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 	# §8ях.3 (task 71, S10): tier 3's roles - but «Пневмопочта», its tier 2's workers.
 	if d.run.level == 3 and d.run.path != TierPlan.VENT:
 		rows = OfficeForce.compose(rows, int(roles.get("ordinal", 1)), bool(roles.get("second_half", false)), d.run.path, d._arena.layout if d._arena != null else null, -1, d._decree != null)
+		_crowd = OfficeForce.crowd_room
 	for role: StringName in Workforce.roles_of(rows):
 		if Tiers.NEW_ROLES.has(role):
 			d.run.met_roles[role] = true
 	if int(roles.get("fused", 0)) > 0:
 		d.run.met_roles[Tiers.FUSED] = true
 	return rows
+
+
+## §13.11 (tasks 52, 76.2): the room's music in its info - `music` its tier's fight
+## track (tier 3: the room's own, MusicVariants.enter), `music_at` the second its
+## fight begins it at (MusicEntry; -1 a boss's, the chief's, a room with no fight),
+## `crowd` a crowded room of tier 3 (its waves composed as the typists' or the dense
+## room, «Аврал» - MusicVariants.crowded), `chief` «Начальник отдела»'s (ChiefRoom).
+func _music_marks(type: StringName, slot: Dictionary, decree: StringName, is_fight: bool) -> Dictionary:
+	var chief := ChiefRoom.is_chief(slot)
+	var crowd := is_fight and MusicVariants.crowded(_crowd and TierPlan.FIGHTING.has(type), decree)
+	var music := MusicVariants.enter(d.run, crowd)
+	var at := MusicEntry.enter(music) if is_fight and type != TierPlan.BOSS and not chief else -1.0
+	return {"music": music, "music_at": at, "crowd": crowd, "chief": chief}
 
 
 ## §8т.2: the room's fused at their spots (RoomLayout.fused_spots), facing its
