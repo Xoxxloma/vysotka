@@ -53,6 +53,9 @@ var _modifiers: Dictionary[StringName, Array] = {}
 var _effective: Dictionary[StringName, float] = {}
 ## Base values waiting for their key to be read for the first time.
 var _pending: Dictionary[StringName, float] = {}
+## Task 79.7: hold_changes() depth, and each key changed while held -> its value before.
+var _hold := 0
+var _held_from: Dictionary[StringName, float] = {}
 
 
 func _ready() -> void:
@@ -254,6 +257,25 @@ func remove_modifiers_with_prefix(prefix: String) -> void:
 		remove_modifiers(source)
 
 
+## Task 79.7: value_changed waits until release_changes(), then goes once for a key
+## whose value ended up other than it was. A swap of modifiers (Upgrades.apply: off,
+## then on again) no longer sends a dip: player/max_hp 235 -> 160 -> 235 healed the
+## hero by the serum's +75 at every card taken. Reads stay live while held.
+func hold_changes() -> void:
+	_hold += 1
+
+
+func release_changes() -> void:
+	_hold = maxi(_hold - 1, 0)
+	if _hold > 0:
+		return
+	var from := _held_from
+	_held_from = {}
+	for key: StringName in from:
+		if _effective.has(key) and not is_equal_approx(from[key], _effective[key]):
+			value_changed.emit(key, _effective[key])
+
+
 ## Removes all modifiers, whoever added them.
 func clear_modifiers() -> void:
 	var touched: Array[StringName] = _modifiers.keys()
@@ -271,6 +293,11 @@ func _refresh(key: StringName) -> void:
 		return  # not read yet: f() computes it on the first read
 	var value := _compute(key)
 	if _effective.has(key) and is_equal_approx(_effective[key], value):
+		return
+	if _hold > 0:
+		if not _held_from.has(key):
+			_held_from[key] = _effective.get(key, INF)
+		_effective[key] = value
 		return
 	_effective[key] = value
 	value_changed.emit(key, value)

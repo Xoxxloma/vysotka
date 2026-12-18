@@ -609,11 +609,14 @@ static func _part(bag: Array[StringName], id: StringName, known: Dictionary) -> 
 
 
 ## Lays the modifiers of `taken` (id -> level, RunState.upgrades) on the knobs, the
-## ones before gone.
+## ones before gone. Task 79.7: the knobs tell only what changed in all (Tuning's
+## hold): the serum's player/max_hp no longer drops and comes back at each card.
 static func apply(taken: Dictionary) -> void:
+	Tuning.hold_changes()
 	clear()
 	_held = taken.duplicate()
 	_lay(taken, func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(SOURCE, key, op, value))
+	Tuning.release_changes()
 
 
 ## The modifiers of `taken` (id -> level), each through `add` (key, op, value) at its
