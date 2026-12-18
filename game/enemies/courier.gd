@@ -3,20 +3,20 @@
 ## бьёт портфелем со спины, уносится. Слабый - падает с одной серии»; «врезался
 ## в стену - на секунду упал»). The courier, tier 3's raider:
 ## - he circles the hero `courier/circle_min` 4.5 - `courier/circle_max` 6 m off
-##   at `courier/speed` 13 m/s (§8ях.9: farther, he runs out of the frame),
+##   at `courier/speed` 6.5 m/s (77.2; was 13) (§8ях.9: farther, he runs out of the frame),
 ##   working round to his back, never standing;
 ## - behind him (the angle to where the hero looks over `courier/back_deg` 110°),
 ##   his raid's gap over, with the leap token (one raider at once, §8ях.10): the
 ##   warning `courier/warn` 0.25 s - the red line of the raid, fixed - then the
-##   run along it through the hero's spot and `courier/through` 5 m on; the hero
+##   run along it at `courier/raid_speed` 13 m/s through the hero's spot and `courier/through` 5 m on; the hero
 ##   in reach once: `courier/damage` 12, thrown `courier/knock` 3 m; back to his
-##   circle, the next raid no sooner than `courier/gap` 2 s;
+##   circle, the next raid no sooner than `courier/gap` 1 s (77.2; was 2);
 ## - caught: a punch staggers him `courier/stagger` 0.5 s, a drum's shot stuns
 ##   him `courier/shot_stun` 1 s, a wall met faster than `courier/wall_speed` 8 m/s
 ##   lays him down `courier/wall_stun` 1 s;
 ## - `courier/hp` 30: one series of fists (35) kills him. Never an elite.
 ## Task 71 (the critic's bot, seed 6, t2_sewing_hall: the last courier circled
-## among the tables 180 s, the room never ended): `courier/patience` 5 s circled
+## among the tables 180 s, the room never ended): `courier/patience` 1.5 s (77.2; was 5) circled
 ## with no raid - the hero never gives his back, a thing in the way - and he raids
 ## from any side, going at the hero round the things till he has the line; his
 ## walk at him gaining nothing for `courier/stuck_sec` 3 s - he is put at the room's
@@ -31,21 +31,30 @@ enum State { IDLE, CIRCLE, WARN, RUN }
 const ROLE := &"courier"
 const TUNING: Dictionary[StringName, float] = {
 	&"courier/hp": 30.0,
-	&"courier/speed": 13.0,
+	# Task 77.2 (the author on task-76b: «курьеры СЛИШКОМ быстрые они много бегают и в
+	# целом почти ничего не делают ... ты его и догнать не можешь чтобы добить»): his
+	# circle and his walk at the hero 6.5 m/s (was 13; the hero runs 7) - caught by a
+	# plain run; only his raid's run along its red line keeps the old 13.
+	&"courier/speed": 6.5,
+	&"courier/raid_speed": 13.0,
 	&"courier/circle_min": 4.5,
 	&"courier/circle_max": 6.0,
 	&"courier/back_deg": 110.0,
-	&"courier/first": 2.0,
+	# Task 77.2 («он бегал вокруг меня секунды 4 прежде чем попытаться ударить»): his
+	# circle before a raid about 1-1.5 s - the first 1 s after he came (was 2), the
+	# next 1 s after a raid (was 2), from any side 1.5 s after the last raid began
+	# (was 5) when the hero never gives his back.
+	&"courier/first": 1.0,
 	&"courier/warn": 0.25,
 	&"courier/damage": 12.0,
 	&"courier/knock": 3.0,
 	&"courier/through": 5.0,
-	&"courier/gap": 2.0,
+	&"courier/gap": 1.0,
 	&"courier/stagger": 0.5,
 	&"courier/shot_stun": 1.0,
 	&"courier/wall_stun": 1.0,
 	&"courier/wall_speed": 8.0,
-	&"courier/patience": 5.0,
+	&"courier/patience": 1.5,
 	&"courier/stuck_sec": 3.0,
 }
 ## Round his circle this far ahead at a time (radians).
@@ -174,7 +183,7 @@ func _enter(next: State) -> void:
 		State.RUN:
 			# He runs through bodies: the hero's and his own (as the brute's charge).
 			collision_mask &= ~(Layers.PLAYER_BODY | Layers.ENEMY_BODY)
-			move_velocity = _way * tune(&"courier/speed")
+			move_velocity = _way * tune(&"courier/raid_speed")
 
 
 ## Round the hero at his ring, towards his back, never standing; a raid from
@@ -303,14 +312,14 @@ func _raid(_delta: float) -> void:
 		_gap_left = tune(&"courier/gap")
 		_enter(State.CIRCLE)
 		return
-	move_velocity = _way * tune(&"courier/speed")
+	move_velocity = _way * tune(&"courier/raid_speed")
 	face(_way)
 	_draw()
 
 
-## His last step met a wall or a thing head on while he ran over courier/wall_speed.
+## His last step met a wall or a thing head on while he ran (courier/raid_speed) over courier/wall_speed.
 func _wall_hit() -> bool:
-	if tune(&"courier/speed") < tune(&"courier/wall_speed"):
+	if tune(&"courier/raid_speed") < tune(&"courier/wall_speed"):
 		return false
 	for index in get_slide_collision_count():
 		var collision := get_slide_collision(index)

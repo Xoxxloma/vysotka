@@ -50,7 +50,7 @@ func _courier(at: Vector3) -> Courier:
 
 
 func test_the_numbers() -> bool:
-	var numbers := {&"courier/hp": 30.0, &"courier/speed": 13.0, &"courier/damage": 12.0, &"courier/wall_stun": 1.0, &"courier/back_deg": 110.0}
+	var numbers := {&"courier/hp": 30.0, &"courier/raid_speed": 13.0, &"courier/damage": 12.0, &"courier/wall_stun": 1.0, &"courier/back_deg": 110.0}
 	for key: StringName in numbers:
 		check_near(Courier.TUNING[key], float(numbers[key]), "71 S12 %s" % key)
 	check(Courier.TUNING[&"courier/hp"] < 35.0, "one series of fists (35) kills him")
@@ -58,6 +58,9 @@ func test_the_numbers() -> bool:
 
 
 func test_he_raids_only_from_behind_strikes_once_runs_on() -> bool:
+	# Task 77.2: courier/patience 1.5 s - he raids from any side after it; his wish for
+	# the back seen with the patience long.
+	_knob(&"courier/patience", 30.0)
 	_begin(Vector3.ZERO, Vector2(30.0, 30.0), Vector3(0.0, 0.0, -1.0))
 	# In front of him to begin with.
 	var courier := _courier(Vector3(0.0, 0.0, -5.0))
