@@ -361,7 +361,9 @@ func _start_tier_room() -> void:
 	if d.run.level >= 2 and TierPlan.FIGHTING.has(type):
 		var ordinal := _fighting_ordinal()
 		# §8с.13: the sure pair from the second machine room on, till one is laid.
-		var laid := Workshops.lay(layout, ordinal, hash([d.run.run_seed, d.run.level, d.run.room, &"machines"]), ordinal >= 3 and not d.run.pair_laid)
+		# Task 77.6 (the author on tier 3: «станки убрать»): tier 3 lays no machines -
+		# its «Пневмопочта» rooms (tier 2's forms, t2_*) as its own (t3_*, Workshops.lay).
+		var laid := {} if d.run.level >= 3 else Workshops.lay(layout, ordinal, hash([d.run.run_seed, d.run.level, d.run.room, &"machines"]), ordinal >= 3 and not d.run.pair_laid)
 		if laid.get("pair", false):
 			d.run.pair_laid = true
 		# §8яв.2г: the vents' rooms tier 1's tables (no worker); §8яэ.1 tier 3's «Пневмопочта» tier 2's.
