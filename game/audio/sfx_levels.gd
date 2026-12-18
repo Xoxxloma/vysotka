@@ -474,6 +474,7 @@ const MUSIC_LUFS: Dictionary[StringName, float] = {
 	&"tier2_fight_industrial": -9.8,
 	&"tier2_fight_synth": -12.5,
 	&"tier3_fight": -12.4,
+	&"tier3_fight_clockwork": -12.9,
 	&"tier3_fight_industrial": -10.8,
 	&"trio_boss": -12.4,
 }
@@ -677,6 +678,7 @@ const MUSIC_LOUD: Dictionary[StringName, float] = {
 	&"tier2_fight_industrial": -8.5,
 	&"tier2_fight_synth": -10.6,
 	&"tier3_fight": -10.1,
+	&"tier3_fight_clockwork": -10.2,
 	&"tier3_fight_industrial": -9.9,
 	&"trio_boss": -10.8,
 }
