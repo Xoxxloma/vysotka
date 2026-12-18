@@ -123,6 +123,11 @@ static var _colds: Dictionary = {}
 const GLOW_SUFFIX := "_glow.jpg"
 const COLOR_GLOW := Color(0.92, 0.94, 0.95)
 static var _glows: Dictionary = {}
+## Task 77.6 (the author: the coolant's «жидкость внутри не видна ... водопроводные трубы»):
+## its model's light parts glass tubes of a liquid glowing cold white, bubbles rising in it
+## (art/coolant_look.gd), this strong; 0 none. For a model whose liquid is only painted.
+@export var liquid: float = 0.0
+const COOLANT := preload("res://art/coolant_look.gd")
 
 
 ## Builds the thing by `rng` (as its `swap` when `swapped`): false when it is
@@ -193,6 +198,8 @@ func _solid(name_now: String) -> Node3D:
 		cold_screens(model)
 	if glow_map > 0.0:
 		glow_parts(model, glow_map)
+	if liquid > 0.0:
+		COOLANT.apply(model, liquid)
 	if cloth != CLOTH_NONE:
 		_clothed(model, cloth_of(cloth))
 	model.scale = Vector3.ONE * scale
