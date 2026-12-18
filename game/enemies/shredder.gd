@@ -16,6 +16,8 @@
 ## - a hit on him from outside his front `shredder/front_deg` 120° while he pulls
 ##   (the windup and the chew's too) cuts it: stunned `shredder/back_stun` 1.2 s.
 ## `shredder/hp` 90. The papers round him - particles, later (the plan's 4).
+## Task 77.1: planted from the pull's windup to the chew (is_planted) - no push
+## but the strong strike's moves him.
 ## Numbers the plan's (section 4) where it has them, else §8ях.8.
 class_name Shredder
 extends Enemy
@@ -87,6 +89,24 @@ func _max_hp() -> float:
 
 func is_pulling() -> bool:
 	return state == State.PULL
+
+
+## Task 77.1 (the author on task-76b: «шредеры вообще сломаны - они не наносят урон
+## ВООБЩЕ»; his log: 123 blows of his on shredders, 2 chews in 5 rooms): planted
+## from his pull's windup to his chew - the hero's fists and the drum push him no
+## more. Pushed back by the series in the chew's windup he stood out of his own arc
+## (1.6 m), and the chew of a hero who fought him whiffed. The strong strike still
+## throws him (§8в.1: its push is its own).
+func is_planted() -> bool:
+	return state == State.PULL_WINDUP or state == State.PULL or state == State.CHEW_WINDUP
+
+
+func _knockback_scale() -> float:
+	return 0.0 if is_planted() else knockback_scale
+
+
+func _strike_knockback_scale() -> float:
+	return knockback_scale
 
 
 func _physics_process(delta: float) -> void:
