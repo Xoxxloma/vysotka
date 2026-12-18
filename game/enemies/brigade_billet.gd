@@ -199,7 +199,7 @@ func _land() -> void:
 		_fire = FIRE.new().setup(source, at, _outline, radius, FirePuddle.room_of(self)) as FirePuddle
 		parent.add_child(_fire)
 		BottleBurst.at_point(at, parent)
-		FireBottle.BOTTLE_LOOK.landing(parent, at, radius, Shooter.tuned(&"shooter/puddle_sec"))
+		FireBottle.BOTTLE_LOOK.landing(parent, at, radius, FIRE.tuned(&"t2boss/fire_sec"))
 	landed.emit(_struck)
 
 

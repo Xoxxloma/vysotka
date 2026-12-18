@@ -80,7 +80,7 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		return
 	_elapsed += delta
-	var duration := Shooter.tuned(&"shooter/puddle_sec")
+	var duration := burn_sec()
 	var tick := maxf(Shooter.tuned(&"shooter/puddle_tick"), 0.05)
 	while _next_tick <= _elapsed + TIME_EPSILON and _next_tick <= duration + TIME_EPSILON:
 		burn()
@@ -90,6 +90,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_instance_valid(_look):
 		_look.call(&"burn_left", duration - _elapsed)
+
+
+## How long it burns: `shooter/puddle_sec` (the Brigade's fire its own, BrigadeFire).
+func burn_sec() -> float:
+	return Shooter.tuned(&"shooter/puddle_sec")
 
 
 ## Seconds the puddle has burned.

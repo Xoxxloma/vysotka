@@ -456,7 +456,7 @@ func test_the_billets_at_a_far_hero() -> bool:
 	var billet := first[0][0] as BrigadeBillet
 	var at := _arena.global_position + spot
 	check(_flat(billet.at).distance_to(_flat(at)) < 0.3, "§8ял.8 at his spot")
-	check_near(billet.radius, 1.5, "§8ял.8 its circle t2boss/throw_radius 1.5 m")
+	check_near(billet.radius, 1.2, "79.4 its circle t2boss/throw_radius 1.2 m (was 1.5)")
 	check_near(billet.flight, 0.6, "§8ял.8 (31.8b) t2boss/throw_warn 0.6 s before it lands")
 	var circle := billet.get_node(^"Telegraph") as Telegraph
 	check(circle.visible, "§8ял.8 its red circle on the floor from the throw")
@@ -492,8 +492,11 @@ func test_the_billets_at_a_far_hero() -> bool:
 	for hit: HitInfo in burns:
 		check_near(hit.amount, Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(null), "59.8 a burn shooter/puddle_damage", 0.01)
 	check(_hits.all(func(hit: HitInfo) -> bool: return hit.tag != BrigadeBillet.TAG), "59.8 broken, the bottle itself strikes no more")
-	await seconds(Shooter.tuned(&"shooter/puddle_sec"))
-	check(not is_instance_valid(fire) or fire.is_out(), "59.8 out after shooter/puddle_sec %.0f s" % Shooter.tuned(&"shooter/puddle_sec"))
+	# 79.4: its time its own, t2boss/fire_sec 3 s (was the shooter's 5).
+	check_near(Tuning.default_of(&"t2boss/fire_sec"), 3.0, "79.4 t2boss/fire_sec 3 s")
+	check(not fire.is_out(), "79.4 still burning 1.6 s after it broke")
+	await seconds(3.0 - BrigadeBillet.LINGER_SEC - 1.1 + 0.15)
+	check(not is_instance_valid(fire) or fire.is_out(), "79.4 out after t2boss/fire_sec 3 s, not the shooter's %.0f" % Shooter.tuned(&"shooter/puddle_sec"))
 	return true
 
 

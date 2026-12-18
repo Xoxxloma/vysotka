@@ -262,7 +262,7 @@ func test_the_billets_fly_at_a_hero_kept_off() -> bool:
 	var from := THROW_FROM_31
 	var warn := THROW_WARN_31
 	var period := THROW_PERIOD_31
-	var knobs_now: Array = [[&"t2boss/throw_from", from], [&"t2boss/throw_radius", 1.5], [&"t2boss/throw_warn", warn], [&"t2boss/throw_period", period]]
+	var knobs_now: Array = [[&"t2boss/throw_from", from], [&"t2boss/throw_radius", 1.2], [&"t2boss/throw_warn", warn], [&"t2boss/throw_period", period]]
 	knobs_now.append([&"t2boss/throw_pair_from", float(PAIR_FROM)])
 	for pair: Array in knobs_now:
 		check_near(game_knob(pair[0]), float(pair[1]), "§8ял.8 %s %s" % [pair[0], pair[1]], 0.001)
@@ -362,7 +362,7 @@ func test_the_billets_fly_at_a_hero_kept_off() -> bool:
 		if float(row["landed"]) >= 0.0:
 			check_near(float(row["landed"]) - float(row["t"]), warn, "§8ял.8 it lands %.1f s after the throw (throw %d)" % [warn, n + 1], 2.0 * TICK)
 			check(bool(row["shown"]) and bool(row["hidden"]), "§8ял.8 its red circle on the floor while it flies, gone as it lands (throw %d): shown %s, hidden %s" % [n + 1, row["shown"], row["hidden"]])
-		check_near(float(row["radius"]), 1.5, "§8ял.8 its circle t2boss/throw_radius 1.5 m (throw %d)" % (n + 1), 0.01)
+		check_near(float(row["radius"]), 1.2, "§8ял.8, 79.4: its circle t2boss/throw_radius 1.2 m (throw %d)" % (n + 1), 0.01)
 	print("NOTE §8ял.8 throws at %s s" % [throws.map(func(r: Dictionary) -> String: return "%.2f" % (float(r["t"]) - started))])
 	check(gathered.all(func(end: bool) -> bool: return end), "78.6 in the gather only the chain's ends throw: %s" % [gathered])
 	check(not burnt.is_empty(), "control: a bottle landed after 10 s")

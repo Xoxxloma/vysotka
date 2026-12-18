@@ -4,7 +4,22 @@
 ## shooter/puddle_tick, shooter/puddle_damage) - burning the hero alone: the
 ## Brigade's five walk their formation through it, and its bar (every hit on a
 ## worker) is not to be burnt down by its own fire.
+## Task 79.4 (the author on task-78: «у бригады чуть уменьшить действие огненных пятен
+## после заготовки»): its time its own, t2boss/fire_sec (was the shooter's 5 s); its
+## circle the billet's, t2boss/throw_radius.
 extends FirePuddle
+
+const TUNING: Dictionary[StringName, float] = {
+	&"t2boss/fire_sec": 3.0,
+}
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+func burn_sec() -> float:
+	return tuned(&"t2boss/fire_sec")
 
 
 func _ready() -> void:

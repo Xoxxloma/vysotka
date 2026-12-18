@@ -111,7 +111,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/star_settle": 0.75,
 	# §8ял.8: the billets.
 	&"t2boss/throw_from": 4.0,
-	&"t2boss/throw_radius": 1.5,
+	&"t2boss/throw_radius": 1.2,  # 79.4: was 1.5 (its fire the same circle)
 	&"t2boss/throw_warn": 0.6,
 	# §8у.15 (68.5, the author: «заготовок летит многовато»): a third fewer - 1 → 1.5 s.
 	&"t2boss/throw_period": 1.5,
