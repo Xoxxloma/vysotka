@@ -70,7 +70,7 @@ func _run(seed: int, level: int = 1) -> RunState:
 
 func test_the_new_tracks_are_there_looped_and_at_the_fight_s_loudness() -> bool:
 	var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
-	check_eq(MusicVariants.added().size(), 5, "§13.11 (52, 76, 76.2) two more for tier 1, two for tier 2, one for tier 3 (its synth gone)")
+	check_eq(MusicVariants.added().size(), 6, "§13.11 (52, 76, 76.2, 76.5) two more for tier 1, two for tier 2, two for tier 3 (its synth gone, «Картотека b» in)")
 	check_eq(MusicVariants.of_tier(1)[0], MusicDirector.FIGHT, "tier 1's first: tier1_fight")
 	check_eq(MusicVariants.of_tier(2)[0], MusicDirector.FIGHT_2, "tier 2's first: tier2_fight")
 	for id: StringName in MusicVariants.added():

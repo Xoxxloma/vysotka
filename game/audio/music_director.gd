@@ -42,6 +42,10 @@
 ##   отдела»'s room (the mark `chief`, ChiefRoom) the procession, chief_boss - each
 ##   from its start, as the bosses' (tier3_fight while its file is not there). Tier 3's
 ##   crowded rooms the industrial one (MusicVariants, the mark `crowd`).
+## - Task 76.5 (the author: «может быть версия картотеки б все таки лучше чем ничего и
+##   ее можно воткнуть третьей темой на уровень»): tier 3's other rooms one track for
+##   the whole tier, tier3_fight or tier3_fight_clockwork by the run's seed (the room's
+##   info names it, `music`; MusicVariants.plain_of()); each from where it stopped.
 ## - The pause menu: `music/pause_db` under. The drum's shot never dips it
 ##   (SfxPlayer's duck is its own voices'). Psychosis spoils it by the buses'
 ##   effects (AudioBuses.PSYCHOSIS_BUSES); its level is the «Музыка» slider (the bus's).
@@ -106,6 +110,9 @@ var _ids: Array[StringName] = all_tracks()
 var _duck_hold: float = 0.0
 var _duck: float = 0.0
 static var _one: MusicDirector
+## Tracks taken as having no file though it is there (a test's: «the file not there»,
+## task 76.5); the game never fills it.
+static var missing: Array[StringName] = []
 
 
 static func tuned(key: StringName) -> float:
@@ -220,8 +227,8 @@ func comic_playing() -> ComicPlayer:
 ## A comic's own track (`comic`, &"" none) over all; else the main menu's (its
 ## settings' too) the theme; the basement the shelter's; a run's fight its own (the
 ## boss's, the chief's, else its tier's - the variant `info` names, task 52; tier 3's
-## by the room, task 76.2); a neighbour's room the shelter's; &"" none. `info`: the
-## room's (Events.tier_room_started).
+## by the room, task 76.2, its plain rooms' by the seed, 76.5); a neighbour's room the
+## shelter's; &"" none. `info`: the room's (Events.tier_room_started).
 static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictionary, comic: StringName = &"") -> StringName:
 	if comic != &"":
 		return comic
@@ -261,9 +268,9 @@ static func level_db(id: StringName) -> float:
 	return tuned(kind) - float(own[id]) if own.has(id) else 0.0
 
 
-## `id`'s file is there.
+## `id`'s file is there (and `id` not among `missing`).
 static func is_there(id: StringName) -> bool:
-	return ResourceLoader.exists(DIR % id)
+	return not missing.has(id) and ResourceLoader.exists(DIR % id)
 
 
 ## Task 52: `id`'s place `real` seconds on - the player's own when it sounds, else
