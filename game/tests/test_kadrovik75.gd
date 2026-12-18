@@ -3,9 +3,10 @@
 ## всегда зациклены по очереди»; «он может запускать бумажные волны волной по 3-4 штуки /
 ## запустить бумажную волну и продолжать штампами спамить»; «не совсем понимаю когда
 ## дамажит волна бумаг»; design.md §8яэ.4): the Kadrovik by his hall's far wall, the
-## gaps of his rings on the hall's side; his chains out of a bag by the run's seed, never
-## one twice running; a series of 3-4 rings, a ring under his stamps; the ring hurts where
-## it is drawn - its sheets over its band, no hole in it.
+## gaps of his rings on the hall's side; his attacks out of a bag by the run's seed, never
+## one twice running (task 78.5: the wave's singles and doubles, KadrWave); a series of 3-4
+## rings, a ring under his stamps; the ring hurts where it is drawn - its sheets over its
+## band, no hole in it.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -13,6 +14,7 @@ const KADR_SCENE := preload("res://enemies/kadrovik.tscn")
 const STAMP := preload("res://enemies/kadr_stamp.gd")
 const CIRCULAR := preload("res://enemies/kadr_circular.gd")
 const MOVES := preload("res://enemies/kadr_moves.gd")
+const KadrWave := preload("res://enemies/kadr_wave.gd")
 const SOURCE := &"test_kadrovik75"
 const FRAME := 1.0 / 60.0
 ## The hero's body (player.tscn: radius 0.4).
@@ -115,20 +117,19 @@ func test_ring_gaps_face_the_hall() -> bool:
 func _draws(kadr: Kadrovik, count: int) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for i in count:
-		kadr.chain = kadr.draw_chain()
-		out.append(kadr.chain)
+		out.append(kadr.wave.call(&"draw", &"single"))
 	return out
 
 
-## A section's chains out of its bag: each of them once in its first draws, in an order of
-## the run's seed (another seed - another order, the same seed - the same); never one twice running.
+## A section's singles out of their bag (task 78.5: the wave's slots, KadrWave): each of them once in its first
+## draws, in an order of the run's seed (another seed - another order, the same seed - the same); never one twice
+## running. (The doubles' bag and its weights - test_kadrovik78.)
 func test_chains_come_out_of_a_bag() -> bool:
 	var kadr := _still()
 	await physics_frames(2)
-	var section: Array = Kadrovik.SECTION_CHAINS[0]
+	var section: Array = KadrWave.SINGLES[0]
 	var orders: Array = []
 	for value in 8:
-		kadr.chain = &""
 		kadr.seed_with(7500 + value)
 		var draws := _draws(kadr, 40)
 		var first := draws.slice(0, section.size())
@@ -136,7 +137,7 @@ func test_chains_come_out_of_a_bag() -> bool:
 		sorted_first.sort()
 		var sorted_section := section.duplicate()
 		sorted_section.sort()
-		check_eq(sorted_first, sorted_section, "seed %d: each chain of «Анкета» once first: %s" % [value, first])
+		check_eq(sorted_first, sorted_section, "seed %d: each single of «Анкета» once first: %s" % [value, first])
 		for i in range(1, draws.size()):
 			check(draws[i] != draws[i - 1], "seed %d: never twice running (%s at %d)" % [value, draws[i], i])
 		orders.append(first)
@@ -145,38 +146,17 @@ func test_chains_come_out_of_a_bag() -> bool:
 		if not distinct.has(order):
 			distinct.append(order)
 	check(distinct.size() >= 4, "no turn: %d orders of 8 seeds" % distinct.size())
-	kadr.chain = &""
 	kadr.seed_with(7500)
-	check_eq(_draws(kadr, 5), orders[0], "the same seed, the same order")
+	check_eq(_draws(kadr, section.size()), orders[0], "the same seed, the same order")
 	return true
 
 
-## kadr/combo_weight: the combos that many times in a bag, still never twice running.
-func test_the_combos_weight() -> bool:
-	_knob(&"kadr/combo_weight", 3.0)
-	var kadr := _still()
-	await physics_frames(2)
-	kadr.section = 2
-	kadr.seed_with(75)
-	var section: Array = Kadrovik.SECTION_CHAINS[2]
-	var size := 0
-	for id: StringName in section:
-		size += 3 if id in Kadrovik.COMBOS else 1
-	var draws := _draws(kadr, size * 3)
-	var bag := draws.slice(0, size)
-	for id: StringName in section:
-		check_eq(bag.count(id), 3 if id in Kadrovik.COMBOS else 1, "%s in the bag" % id)
-	for i in range(1, draws.size()):
-		check(draws[i] != draws[i - 1], "never twice running (%s at %d)" % [draws[i], i])
-	return true
-
-
-## Every section has its combos: a series of rings and a ring under stamps (from «Анкета»).
+## Every section has its combos among its doubles: a series of rings and a ring under stamps (from «Анкета»).
 func test_every_section_has_its_combos() -> bool:
-	for index in Kadrovik.SECTION_CHAINS.size():
-		var section: Array = Kadrovik.SECTION_CHAINS[index]
-		var burst := section.any(func(id: StringName) -> bool: return (Kadrovik.CHAINS[id] as Array).any(func(step: StringName) -> bool: return String(step).contains("circular_burst")))
-		var under := section.any(func(id: StringName) -> bool: return (Kadrovik.CHAINS[id] as Array).any(func(step: StringName) -> bool: return String(step).contains("circular") and String(step).contains("+stamp")))
+	for index in KadrWave.DOUBLES.size():
+		var section: Array = KadrWave.DOUBLES[index]
+		var burst := section.any(func(step: StringName) -> bool: return String(step).contains("circular_burst"))
+		var under := section.any(func(step: StringName) -> bool: return String(step).contains("circular") and String(step).contains("+stamp"))
 		check(burst, "section %d: a series of rings" % index)
 		check(under, "section %d: a ring under stamps" % index)
 	return true

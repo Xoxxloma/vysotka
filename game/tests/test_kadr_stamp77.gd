@@ -59,7 +59,7 @@ func _clear_stamps() -> void:
 func test_the_numbers_stay() -> bool:
 	check_near(Kadrovik.TUNING[&"kadr/stamp_damage"], 22.0, "77.4: its damage as before")
 	check_near(Kadrovik.TUNING[&"kadr/stamp_volley"], 3.0, "77.4: a volley's plates as before")
-	check_near(Kadrovik.TUNING[&"kadr/stamp_volley_late"], 4.0, "late as before")
+	check_near(Kadrovik.TUNING[&"kadr/stamp_volley_late"], 3.0, "late 3 (task 78.5: fewer stamps late, was 4)")
 	check_near(Kadrovik.TUNING[&"kadr/run_count"], 4.0, "a run's stamps as before")
 	check_near(Kadrovik.TUNING[&"kadr/stamp_size"], 2.2, "its plate as before")
 	check(Kadrovik.TUNING[&"kadr/stamp_warn"] > 0.5, "77.4: raised by its knob: %s" % Kadrovik.TUNING[&"kadr/stamp_warn"])

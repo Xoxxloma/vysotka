@@ -74,8 +74,9 @@ func _free_group(group: StringName) -> void:
 
 # --- the rhythm --------------------------------------------------------------------------
 
-## A wave of his attacks kadr/wave_sec (10-12 s, the windows of the sign not
-## counted), then the pad kadr/pad_sec 5 s; the steps' own numbers (the game's).
+## A wave of his attacks, then the pad kadr/pad_sec 5 s; the steps' own numbers (the
+## game's). Task 78.5: the wave its slots (KadrWave, 5-10 of them: about 8-15 s, the
+## author's «1 2 1 3» about 10-12), never past kadr/wave_most but its last step.
 func test_a_wave_then_the_pad() -> bool:
 	_knob(&"player/max_hp", 100000.0)
 	_knob(&"kadr/intro_sec", 0.1)
@@ -88,9 +89,11 @@ func test_a_wave_then_the_pad() -> bool:
 		if w["kind"] == Kadrovik.SIGN:
 			signs += float(w["sec"])
 	var wave := float(pad["t"]) - first - signs
-	check(wave >= 10.0 and wave <= 12.5, "a wave of 10-12 s: %.2f (%d steps)" % [wave, kadr.steps.size()])
+	var last: Dictionary = kadr.steps[-1]
+	check(wave >= 5.0 and wave <= Tuning.f(&"kadr/wave_most", 0.0) + float(last["until"]) - float(last["t"]) + 0.2, "a wave of 5-15 s: %.2f (%d steps)" % [wave, kadr.steps.size()])
 	check_near(float(pad["sec"]), 5.0, "the pad 5 s")
-	check(kadr.steps.size() >= 6, "a wave of many steps: %d" % kadr.steps.size())
+	check_eq(kadr.steps.size(), kadr.waves[0].size(), "its planned slots, each a step")
+	check(kadr.steps.size() >= 5, "a wave of many steps: %d" % kadr.steps.size())
 	return true
 
 
@@ -128,7 +131,7 @@ func test_a_volley_of_stamps_aimed_ahead() -> bool:
 	_free_group(STAMP.GROUP)
 	kadr.section = 2
 	kadr.moves.call(&"run", &"stamp")
-	check_eq(_in_group(STAMP.GROUP).size(), 4, "late: four at once")
+	check_eq(_in_group(STAMP.GROUP).size(), 3, "late: three at once (task 78.5, was four)")
 	return true
 
 

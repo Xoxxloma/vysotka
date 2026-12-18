@@ -39,7 +39,11 @@ func _quick() -> void:
 	_knob(&"kadr/run_gap", 0.05)
 	_knob(&"kadr/ring_warn", 0.1)
 	_knob(&"kadr/ring_hold", 0.1)
-	_knob(&"kadr/wave_sec", 4.0)
+	# Task 78.5: a wave of 5 slots (3 doubles, 2 singles) - the test's seconds.
+	_knob(&"kadr/wave_doubles_min", 3.0)
+	_knob(&"kadr/wave_doubles_max", 3.0)
+	_knob(&"kadr/wave_singles_min", 2.0)
+	_knob(&"kadr/wave_singles_max", 2.0)
 	_knob(&"kadr/sign_windup", 0.1)
 	_knob(&"kadr/sign_sec", 0.8)
 	_knob(&"kadr/sign_window", 0.3)
@@ -86,15 +90,15 @@ func _hit(kadr: Kadrovik, amount: float, kind: StringName = HitInfo.KIND_MELEE) 
 # --- the rules ----------------------------------------------------------------------------
 
 ## His numbers (task 72's: phases 100-70-40-15, sign 1.2 s, page 4 s; task 73.5's:
-## a wave 10-12 s, then the pad 5 s, the stamp's outline shorter than task 72's 0.8 s;
+## the pad 5 s, the stamp's outline shorter than task 72's 0.8 s (task 78.5: the wave
+## its slots out of ranges - test_kadrovik78);
 ## «Опечатать» 5 s - the lead's R-109, the author's tuning), his seat, his stillness.
 func test_his_numbers_and_he_never_moves() -> bool:
 	check_near(Kadrovik.TUNING[&"kadr/section_2"], 0.7, "«Характеристика» from 70 %")
 	check_near(Kadrovik.TUNING[&"kadr/section_3"], 0.4, "«Взыскания» from 40 %")
 	check_near(Kadrovik.TUNING[&"kadr/section_4"], 0.15, "«Приказ» from 15 %")
 	check_near(Kadrovik.TUNING[&"kadr/pad_sec"], 5.0, "window 1: the pad 5 s")
-	var wave := Kadrovik.TUNING[&"kadr/wave_sec"]
-	check(wave >= 10.0 and wave <= 12.0, "the wave 10-12 s: %s" % wave)
+	check(Kadrovik.TUNING[&"kadr/wave_doubles_min"] < Kadrovik.TUNING[&"kadr/wave_doubles_max"], "78.4 the wave's doubles a range")
 	check_near(Kadrovik.TUNING[&"kadr/sign_window"], 1.2, "window 2: about 1.2 s")
 	check_near(Kadrovik.TUNING[&"kadr/page_sec"], 4.0, "window 3: 4 s")
 	check(Kadrovik.TUNING[&"kadr/stamp_warn"] < 0.8, "the stamp's red faster than 0.8 s")
@@ -129,8 +133,8 @@ func test_the_glass_holds() -> bool:
 
 
 ## Windows by their conditions: pulled to the desk - «Подпишите здесь»; the wave
-## over - the pad; the glass out only in a window; in «Анкета» only its chains (task
-## 75.4: drawn from its bag, no turn).
+## over - the pad; the glass out only in a window; in «Анкета» only its slots (task
+## 78.5: its singles and doubles, out of their bags).
 func test_windows_open_by_their_conditions() -> bool:
 	_quick()
 	var kadr := _begin()
@@ -142,8 +146,8 @@ func test_windows_open_by_their_conditions() -> bool:
 	for step: Dictionary in kadr.steps:
 		if chains.is_empty() or chains[-1] != step["chain"]:
 			chains.append(step["chain"])
-	check(chains.size() >= 2, "«Анкета»: chains came: %s" % [chains])
-	check(chains.all(func(c: StringName) -> bool: return c in Kadrovik.SECTION_CHAINS[0]), "«Анкета»'s chains only: %s" % [chains])
+	check(chains.size() >= 2, "«Анкета»: slots came: %s" % [chains])
+	check(chains.all(func(c: StringName) -> bool: return c in Kadrovik.section_slots(0)), "«Анкета»'s slots only: %s" % [chains])
 	var signs: Array = kadr.windows.filter(func(w: Dictionary) -> bool: return w["kind"] == Kadrovik.SIGN)
 	check(not kadr.glass_up, "the glass out in the pad")
 	for w: Dictionary in signs:
@@ -276,7 +280,9 @@ func test_sections_and_the_finale() -> bool:
 		_hit(kadr, full)
 		check(kadr.section == section + 1, "no second section in its window")
 		check(await _until(func() -> bool: return kadr.window == &"", 2.0), "the window over")
-		check(kadr.chain in Kadrovik.SECTION_CHAINS[section + 1], "the section's chains: %s" % kadr.chain)
+		# (In «Приказ» the blow in its window was his last: his finale - no wave.)
+		if not kadr.is_final():
+			check(not kadr.queue.is_empty() and kadr.queue.all(func(s: StringName) -> bool: return s in Kadrovik.section_slots(section + 1)), "the section's wave of its slots: %s" % [kadr.queue])
 	kadr.open_window(Kadrovik.PAD, 5.0)
 	_hit(kadr, full)
 	check(kadr.is_final(), "his finale")

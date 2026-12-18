@@ -4,12 +4,13 @@
 ## res://main.tscn, tier 3's last room as the director builds it (run/start_tier 3, run/start_at_boss 1, the game's
 ## kadr/on 1), the hero's real keys (punch, F, the doors, E on the stairs).
 ##   - «ПРИЁМ ЗАКРЫТ»: the glass holds the hero's punch and his shot (no health off him);
-##   - the pad's window (after a wave of kadr/wave_sec 10 s - 10-12 s, the sign's windows not counted - kadr/pad_sec
-##     5 s; task 73.5): the glass out, the punch takes health;
+##   - the pad's window (after a wave - task 78.5: its slots, 5-10 of them out of ranges by the seed, about 8-15 s,
+##     never past kadr/wave_most 15 s but its last step; the sign's windows not counted - kadr/pad_sec 5 s; task
+##     73.5): the glass out, the punch takes health;
 ##   - «ОТКАЗАНО» only hurts: its print burns kadr/refusal_damage 5 a kadr/refusal_tick 0.5 s, heals nothing, sets no
 ##     knob of the hero's;
-##   - «Опечатать» (С3 of «Характеристика»; task 75.4: the section's chains out of its bag, each once before any
-##     comes again - С3 within the bag's first draws): F silent kadr/seal_sec 5 s, then F again;
+##   - «Опечатать» (a single of «Характеристика»; task 78.5: the section's singles out of their bag, each once before
+##     any comes again): F silent kadr/seal_sec 5 s, then F again;
 ##   - the chains go on with no pause longer than 1 s but a window (the rule: kadr/link 0.15 s);
 ##   - his finale (KADR_END_1..4 in kadr/final_sec 5 s), his fall: tier 3 won (the cards' stage 3), its door up the
 ##     roof's stairs, the roof.
@@ -18,11 +19,13 @@
 ## window is a real punch.
 extends "res://tests/qa/qa_base.gd"
 
-## §8яэ.4 (task 73.5): kadr/wave_sec 10 (the wave 10-12 s), kadr/pad_sec 5, kadr/seal_sec 5, kadr/refusal_damage 5, kadr/refusal_tick 0.5,
+## §8яэ.4 (task 78.5): the wave 5-15 s (kadr/wave_most 15 but its last step); (task 73.5) kadr/pad_sec 5, kadr/seal_sec 5, kadr/refusal_damage 5, kadr/refusal_tick 0.5,
 ## kadr/final_sec 5, kadr/link 0.15; sections at 70 / 40 / 15 %.
 const PAD_SEC := 5.0
-const WAVE_SEC := 10.0
-const WAVE_MOST := 12.0
+const WAVE_SEC := 5.0
+const WAVE_MOST := 15.0
+## A wave's last step may begin before kadr/wave_most and run its own (a series of rings under stamps the longest).
+const LAST_STEP := 3.5
 const SEAL_SEC := 5.0
 const REFUSAL_DAMAGE := 5.0
 const REFUSAL_TICK := 0.5
@@ -175,10 +178,10 @@ func test_the_glass_holds_punch_and_shot_the_pad_opens_it() -> bool:
 	check(shot_reached >= 1, "control: a shot reached his glass (%d of %d)" % [shot_reached, shots])
 	check_near(lost, 0.0, "§8яэ.4 «ПРИЁМ ЗАКРЫТ»: neither punch nor shot takes his health", 0.001)
 	check_near(kadr.health.hp, full, "§8яэ.4 still whole behind the glass", 0.001)
-	# The pad's window: after a wave of kadr/wave_sec 10 s (10-12 s, the sign's windows not counted).
+	# The pad's window: after a wave (task 78.5: 5-15 s, the sign's windows not counted).
 	place_player(kadr.desk_front() + Vector3(5.0, 0.0, 3.0))
 	var got := await _until_window(kadr, 40.0, [Kadrovik.PAD])
-	check(got, "§8яэ.4 the pad's window comes (after a wave of 10-12 s)")
+	check(got, "§8яэ.4 the pad's window comes (after a wave)")
 	if got:
 		var pad_at := float(_last_row(Kadrovik.PAD)[1])
 		var first := step_clock[0] if not step_clock.is_empty() else pad_at
@@ -187,8 +190,8 @@ func test_the_glass_holds_punch_and_shot_the_pad_opens_it() -> bool:
 			if row[0] == Kadrovik.SIGN and float(row[1]) >= first and float(row[1]) < pad_at:
 				signs += minf(float(row[2]), pad_at) - float(row[1])
 		var wave := pad_at - first - signs
-		check(wave >= WAVE_SEC - 0.05 and wave <= WAVE_MOST + 0.1,
-			"§8яэ.4 the pad after a wave of 10-12 s (kadr/wave_sec 10): %.2f s (steps %d, sign windows %.2f s)" % [wave, step_clock.size(), signs])
+		check(wave >= WAVE_SEC - 0.05 and wave <= WAVE_MOST + LAST_STEP,
+			"§8яэ.4 (78.5) the pad after a wave of 5-15 s: %.2f s (steps %d, sign windows %.2f s)" % [wave, step_clock.size(), signs])
 		var windows_before := 0
 		for row in window_rows:
 			windows_before += 1 if row[0] != Kadrovik.SIGN and float(row[1]) < pad_at else 0
@@ -271,9 +274,8 @@ func test_f_is_silent_under_the_seal() -> bool:
 		await tap(&"drum_fire")
 		await game_seconds(0.3)
 	check(fired.size() > before_seal, "control: F fires in «Характеристика» before the seal (%s)" % _drum_state())
-	# Task 75.4: С3 comes once in «Характеристика»'s first bag (7 chains, with the pads between them).
-	# Task 77.4: the stamps' red 0.58 s at least (was 0.45 in «Характеристика»): its steps
-	# longer, the bag's chains fewer a wave - С3 came at 105 s with seed 7203 (was under 60).
+	# Task 78.5: «Опечатать» comes once in «Характеристика»'s first bag of singles (7, one to three a wave,
+	# with the pads between the waves).
 	var until := clock.now + 120.0
 	while not KadrSeal.sealed() and clock.now < until:
 		await physics_frames(1)
@@ -333,10 +335,10 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 		await _done()
 		return true
 	var stage_before: int = Upgrades.LEVELS.saved_stage()
-	# Each section a while with the hero on open floor - task 75.4: till every chain of its bag came - then broken in a window.
+	# Each section a while with the hero on open floor - task 78.5: till every slot of its bags came - then broken in a window.
 	for section in SECTIONS.size():
 		place_player(kadr.desk_front() + Vector3(5.0, 0.0, 3.0))
-		await _until_every_chain(kadr, section, 90.0)
+		await _until_every_chain(kadr, section, 120.0)
 		check(await _break_section(kadr, section), "control: section %d broken" % section)
 		check_near(kadr.health.hp, kadr.health.max_hp * SECTIONS[section], "§8яэ.4 section %d ends at its threshold %.0f %%" % [section, SECTIONS[section] * 100.0], 0.5)
 	place_player(kadr.desk_front() + Vector3(5.0, 0.0, 3.0))
@@ -393,10 +395,15 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 	return true
 
 
-## Until every chain of `section` came in his steps (task 75.4: each once in the section's bag), `most` s at most.
+## Until every slot of `section` came in his steps (task 78.5: its singles and doubles, each once in its bag; the late
+## single stamps aside), `most` s at most.
 func _until_every_chain(kadr: Kadrovik, section: int, most: float) -> void:
 	var until := clock.now + most
-	var wanted: Array = Kadrovik.SECTION_CHAINS[section]
+	var wanted: Array = Kadrovik.section_slots(section)
+	# From «Взыскания» the single stamps come in every second bag only («штампов под конец меньше», kadr/stamp_late_share):
+	# the first bag's slots are waited for.
+	if section >= 2:
+		wanted = wanted.filter(func(id: StringName) -> bool: return not (id in [&"stamp", &"stamp_run"]))
 	# Called as the section begins (its page window still open, or the fight's start): its steps from here on.
 	var from := kadr.steps.size()
 	while clock.now < until and is_instance_valid(kadr) and kadr.section == section:
@@ -407,7 +414,7 @@ func _until_every_chain(kadr: Kadrovik, section: int, most: float) -> void:
 		if wanted.all(func(id: StringName) -> bool: return came.has(id)):
 			return
 		await physics_frames(1)
-	check(false, "§8яэ.4 (75.4) every chain of section %d within %.0f s: %s" % [section, most, wanted])
+	check(false, "§8яэ.4 (78.5) every slot of section %d within %.0f s: %s" % [section, most, wanted])
 
 
 ## His steps' record: between two steps with no window between them, no pause longer than 1 s.
