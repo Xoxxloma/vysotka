@@ -104,7 +104,7 @@ func test_one_chief_room_before_the_middle_rest() -> bool:
 
 ## Task 75.1 (the author: «кажется короче предыдущего уровня за счет ультра
 ## бесполезного мини-босса»): tier 3's ordinary fighting rooms as many as tier 2's -
-## the chief's room one more.
+## the chief's room one more; task 78.8 a skirmish more besides (t3/skirmishes 2).
 func test_tier_3_as_long_as_tier_2_past_the_chief() -> bool:
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
@@ -115,7 +115,10 @@ func test_tier_3_as_long_as_tier_2_past_the_chief() -> bool:
 			for room in plan.rooms:
 				if (TierPlan.FIGHTING.has(room["type"]) or room["type"] == TierPlan.EVENT) and not ChiefRoom.is_chief(room):
 					ordinary[at] += 1
-		check_eq(ordinary[1], ordinary[0], "seed %d: tier 3's ordinary rooms (fights and the event) as tier 2's" % run_seed)
+		# Task 78.8: tier 3 a skirmish more (t3/skirmishes 2 against t2/skirmishes 1).
+		var more := roundi(Tiers.tuned(&"t3/skirmishes") - Tiers.tuned(&"t2/skirmishes"))
+		check_eq(more, 1, "78.8: tier 3 one skirmish more than tier 2")
+		check_eq(ordinary[1], ordinary[0] + more, "seed %d: tier 3's ordinary rooms (fights and the event) as tier 2's and one skirmish more" % run_seed)
 	return true
 
 

@@ -150,7 +150,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t3/scrap": 2.0,
 	&"t3/density": 1.0,
 	&"t3/late_density": 1.2,
-	&"t3/skirmishes": 1.0,
+	## Task 78.8 (the critic's 78: the event room takes one of tier 3's seven fighting
+	## rooms; the length by the fight): one skirmish more (was 1).
+	&"t3/skirmishes": 2.0,
 	## Task 75.1 (the author: «кажется короче предыдущего уровня за счет ультра
 	## бесполезного мини-босса»): one fight more than tier 2 - the chief's room
 	## takes one of tier 3's fighting rooms (ChiefRoom.mark), the ordinary ones as many as tier 2's.
