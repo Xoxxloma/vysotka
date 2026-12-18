@@ -124,6 +124,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Резолюция»: the line across the hall with its gap.
 	&"kadr/res_speed": 6.0,
 	&"kadr/res_gap": 3.0,
+	## Task 79.6: the crossed two's gaps (wider; no stamp in them while they go).
+	&"kadr/res_gap_cross": 4.5,
 	&"kadr/res_warn": 0.55,
 	&"kadr/res_damage": 18.0,
 	&"kadr/res_knock": 6.0,

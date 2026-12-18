@@ -17,7 +17,10 @@
 ## - «По вызову» (call): a three of «Отдел» by the hall's ways (the chief's call,
 ##   WaveDirector.send_in); a courier while his clerks live (none in «Приказ»);
 ## - «Резолюция» (resolution): KadrResolution, the line with its gap; crossed
-##   (resolution_cross, task 73.5) - two at once, along z and along x;
+##   (resolution_cross, task 73.5) - two at once, along z and along x; task 79.6 (the
+##   author on task-78: «от линий тяжело уйти у них слишком мелкое окно ... дыры в линиях
+##   именно на тройную атаку сделать проще») - their gaps kadr/res_gap_cross, and while
+##   they go no stamp lies in a gap (off_gaps);
 ## - «Циркуляр» (circular, circular_double; task 73.5): KadrCircular, the ring of
 ##   sheets out of his desk - through it only by the dash; doubled - two rings; task
 ##   75.4 (the author: «он может запускать бумажные волны волной по 3-4 штуки») in a
@@ -146,8 +149,8 @@ func run(step: StringName, left: float = INF) -> float:
 			_resolution(true)
 			return k.quick(&"kadr/res_warn") + k.quick(&"kadr/res_lead")
 		&"resolution_cross":
-			_resolution(false)
-			_resolution(true)
+			_resolution(false, true)
+			_resolution(true, true)
 			return k.quick(&"kadr/res_warn") + k.quick(&"kadr/res_lead")
 		&"circular":
 			_circular(0.0)
@@ -262,6 +265,7 @@ func escape_sec() -> float:
 ## One stamp on the plate round `at`, its outline `warn` long (stamp_warn()).
 func stamp_at(at: Vector3, warn: float = -1.0, damage: float = -1.0) -> Node3D:
 	var size := k.tune(&"kadr/stamp_size")
+	at = off_gaps(at)
 	var stamp: Node3D = STAMP.new().setup(k, at, Vector2(size, size), stamp_warn() if warn < 0.0 else warn,
 		k.tune(&"kadr/stamp_damage") if damage < 0.0 else damage, k.tune(&"kadr/refusal_sec"), k.tune(&"kadr/refusal_damage"), k.tune(&"kadr/refusal_tick"))
 	if _stamp_materials.size() == 2:
@@ -269,6 +273,32 @@ func stamp_at(at: Vector3, warn: float = -1.0, damage: float = -1.0) -> Node3D:
 		stamp.set(&"ink_material", _stamp_materials[1])
 	_room().add_child(stamp)
 	return stamp
+
+
+## Task 79.6: `at` with its plate off the gaps of the crossed lines on their way: set out
+## along each such line to its gap's nearer edge (the other one where the hall ends).
+func off_gaps(at: Vector3) -> Vector3:
+	var half := k.tune(&"kadr/stamp_size") * 0.5
+	var hall := k.hall().grow(-half)
+	for node in k.get_tree().get_nodes_in_group(RESOLUTION.GROUP):
+		if not bool(node.get(&"crossed")) or node.is_queued_for_deletion():
+			continue
+		var along_z := bool(node.get(&"along_z"))
+		var centre := float(node.get(&"gap_at"))
+		var clear := float(node.get(&"gap")) * 0.5 + half
+		var on := at.x if along_z else at.z
+		if absf(on - centre) >= clear:
+			continue
+		var low := hall.position.x if along_z else hall.position.y
+		var high := hall.end.x if along_z else hall.end.y
+		var near := centre - clear if on < centre else centre + clear
+		if near < low or near > high:
+			near = centre + clear if on < centre else centre - clear
+		if along_z:
+			at.x = near
+		else:
+			at.z = near
+	return at
 
 
 ## «Визирование»: a row of stamps - from his desk to the hero, or across him.
@@ -451,10 +481,10 @@ func _waves() -> WaveDirector:
 
 ## The line from the hall's end away from the hero, its gap near him (along z: it goes
 ## along z, across the hall's x; else along x).
-func _resolution(along_z: bool) -> void:
+func _resolution(along_z: bool, crossed: bool = false) -> void:
 	var hall := k.hall()
 	var hero := _hero_spot()
-	var gap := k.tune(&"kadr/res_gap")
+	var gap := k.tune(&"kadr/res_gap_cross" if crossed else &"kadr/res_gap")
 	var down := hero.z >= hall.get_center().y if along_z else hero.x >= hall.get_center().x
 	var gap_at := clampf(hero.x + k.rng.randf_range(-3.0, 3.0), hall.position.x + gap, hall.end.x - gap) if along_z \
 		else clampf(hero.z + k.rng.randf_range(-3.0, 3.0), hall.position.y + gap, hall.end.y - gap)
@@ -462,6 +492,7 @@ func _resolution(along_z: bool) -> void:
 	resolution = RESOLUTION.new().setup(k, hall, along_z, 1.0 if down else -1.0, gap_at, gap, k.fast(&"kadr/res_speed"),
 		k.quick(&"kadr/res_warn"), k.tune(&"kadr/res_damage"), k.tune(&"kadr/res_knock"))
 	resolution.set(&"hero", k.target)
+	resolution.set(&"crossed", crossed)
 	_room().add_child(resolution)
 
 

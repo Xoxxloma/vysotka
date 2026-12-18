@@ -30,6 +30,8 @@ var knock: float = 7.0
 ## Where the line stands now (the world's z when it moves along z).
 var front: float = 0.0
 var hits: int = 0
+## Task 79.6: one of the crossed two (its gap kadr/res_gap_cross; no stamp falls in it, KadrMoves.stamp_at).
+var crossed: bool = false
 ## Whom it strikes (the Kadrovik's target).
 var hero: Node3D
 
