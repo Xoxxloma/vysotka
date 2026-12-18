@@ -262,6 +262,14 @@ func _env_take() -> bool:
 	return false
 
 
+## A push carries the body over the edge of the shaft (a hatch, a drop) and into a hazard:
+## `shaft/min_speed` or harder. Task 79.5 (the author on task-78: «я минибосса столкнул в
+## шахту - так работать тоже не должно»): never a boss's body or the chief's (BOSS_ROLES) -
+## at the edge they stand against its rail; the blow that pushed them hurts as ever.
+func flung() -> bool:
+	return e._knockback.length() >= e.tune(&"shaft/min_speed") and not BOSS_ROLES.has(e.role)
+
+
 func _over_shaft() -> bool:
 	if not is_instance_valid(e._arena):
 		e._arena = e.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)

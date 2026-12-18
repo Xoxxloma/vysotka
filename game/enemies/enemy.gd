@@ -393,7 +393,7 @@ func _physics_process(delta: float) -> void:
 		_unstuck._last_separation = apart.length()
 		total += apart * WorldTime.of(self)
 	# The edge of the shaft holds whoever walks; a body knocked back hard goes over it.
-	var flung := _knockback.length() >= tune(&"shaft/min_speed")
+	var flung := _flight.flung()
 	if flung:
 		collision_mask &= ~Layers.RAIL
 	else:
