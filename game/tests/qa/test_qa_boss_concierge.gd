@@ -18,7 +18,10 @@ extends "res://tests/qa/qa_base.gd"
 const NO_CHECK := 1000.0
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0}
+## Task 78.7: her waves pinned to one combo and its window 2 s (her moves paced as before the waves - the
+## shield's times here count on it; her waves - test_trio_waves78).
+const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0,
+	&"boss/wave_min_1": 1.0, &"boss/wave_max_1": 1.0, &"boss/wave_single_1": 1.0, &"boss/combo_window": 2.0}
 
 var _b: Enemy
 ## The hero's spot in her arena.

@@ -35,6 +35,11 @@ func _begin(at: Vector3, hero: Vector3) -> Boss:
 	# No change of persona while a test runs.
 	for knob: StringName in [&"boss/switch_sec_1", &"boss/switch_sec_2", &"boss/switch_sec_3_min", &"boss/switch_sec_3_max"]:
 		Tuning.add_modifier(SOURCE, knob, Tuning.Op.SET, 1000.0)
+	# Task 78.7: a wave of one combo (its window at its end, as each combo's before the waves).
+	for phase in [1, 2, 3]:
+		Tuning.add_modifier(SOURCE, StringName("boss/wave_min_%d" % phase), Tuning.Op.SET, 1.0)
+		Tuning.add_modifier(SOURCE, StringName("boss/wave_max_%d" % phase), Tuning.Op.SET, 1.0)
+		Tuning.add_modifier(SOURCE, StringName("boss/wave_single_%d" % phase), Tuning.Op.SET, 1.0)
 	var layout := RoomLayout.new()
 	layout.id = &"boss_room"
 	layout.size = Vector2(24.0, 18.0)
@@ -85,7 +90,7 @@ func test_the_knobs_of_the_rules() -> bool:
 		&"boss/cook/lunge_windup": 0.5, &"boss/cook/lunge_len": 7.0, &"boss/cook/lunge_width": 1.2, &"boss/cook/lunge_speed": 28.0,
 		&"boss/cook/lunge_damage": 12.0, &"boss/cook/lunge_push": 8.0, &"boss/cook/lunge_open": 1.2, &"boss/cook/near": 4.0,
 		&"boss/cook/yank_at": 0.6, &"boss/cook/yank_windup": 0.3, &"boss/cook/yank_arc": 120.0, &"boss/cook/yank_range": 2.2,
-		&"boss/cook/yank_damage": 6.0, &"boss/cook/yank_push": 6.0, &"boss/combo_window": 2.0,
+		&"boss/cook/yank_damage": 6.0, &"boss/cook/yank_push": 6.0, &"boss/combo_window": 3.0,  # 78.7: was 2, now a wave's
 		&"boss/cleaner/turn_windup": 0.5, &"boss/cleaner/charge_turns": 4.0, &"boss/cleaner/charge_stun": 2.0,
 		&"boss/concierge/guards": 2.0, &"boss/concierge/guard_from": 1.5,
 	}

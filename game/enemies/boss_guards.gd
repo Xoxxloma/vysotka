@@ -1,5 +1,6 @@
 ## Rules §8яц.8 (task 59, the critic's package П2; the author: «П1 и П2 — можно брать
-## да»): in the window of the concierge's «round» (`boss/combo_window`) her
+## да»): in the window of the concierge's «round» (`boss/combo_window`; task 78.7: the
+## window at her wave's end, whatever step ended it, never her broken shield's stun) her
 ## `boss/concierge/guards` creeps nearest to her - the whistle's, never her shield's
 ## wave - go to stand between her and the hero: on the line from her to him
 ## `boss/concierge/guard_from` off her, one each side of it SIDE off. Standing there
@@ -17,7 +18,6 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## Off the line from her to him, each side (m).
 const SIDE := 0.8
-const ROUND := &"round"
 const ROW := "guards"
 
 var b: Boss
@@ -33,7 +33,8 @@ func _init(host: Boss) -> void:
 
 
 func _on_window(attack: StringName, seconds: float) -> void:
-	if attack != ROUND or b.persona != Boss.CONCIERGE:
+	# Task 78.7: her window is her wave's, whatever step ended it - never her broken shield's stun.
+	if attack == Boss.CHECK or b.persona != Boss.CONCIERGE:
 		return
 	release()
 	var here := Enemy.flat(b.global_position)

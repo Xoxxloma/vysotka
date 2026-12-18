@@ -592,6 +592,8 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 			&"boss/concierge/keys_pause_max", &"boss/concierge/keys_pause_crowd"]:
 		Tuning.add_modifier(SOURCE, knob, Tuning.Op.SET, 1000.0)
 	boss.become(Boss.CONCIERGE)
+	# Task 78.7: her waves' keys wait for no pause between keys - her own moves off.
+	boss.own_moves = false
 	boss._whistle_wait = 1000.0
 	var line := AT + Vector3(0.0, 0.0, 5.0)
 	_player.global_position = line

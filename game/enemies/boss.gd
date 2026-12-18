@@ -23,8 +23,8 @@
 ## stun her: it takes `boss/stun_cut` off the time to her next change, once a
 ## turn, never in phase 1 (a body thrown at her stops on her and only hurts).
 ##
-## Her blows (§7а.4), each with its red telegraph on the floor, in combos of 2-3
-## with one window at the end (§7а.12, BossCombos); hitting her in her windup does not break it:
+## Her blows (§7а.4), each with its red telegraph on the floor, in combos of 2-3 and doubles,
+## in waves with one window at a wave's end (§7а.12, task 78.7: BossCombos, BossDoubles); hitting her in her windup does not break it:
 ## - the cook: boiling water in a cone; a fan of knives; a hazard near the hero
 ##   set off (it goes off as when broken, §2а);
 ## - the cleaner: a wide sweep of the mop round her; water spilt in puddles; a
@@ -624,8 +624,10 @@ func is_falling() -> bool:
 	return state == State.FALLING
 
 
-## Starts blow `blow` now, its windup first (for the tests and the F1 panel).
+## Starts blow `blow` now, its windup first (for the tests and the F1 panel): a blow
+## alone, her combo and wave cut off (task 78.7).
 func perform(blow: StringName) -> void:
+	combos.cut(self)
 	attack = blow
 	_windup(blow)
 
@@ -842,6 +844,7 @@ func _enter(next: State, seconds: float) -> void:
 	_state_left = seconds
 	if next != State.WINDUP:
 		telegraph.clear()
+		combos.doubles.clear_look()
 
 
 ## The persona `next`, from now on: its word, its thing, its timer.
@@ -1020,12 +1023,14 @@ func _windup(blow: StringName) -> void:
 		_figure._hold_loose(&"", false)
 	# 33.10b: the blow from above lands with its ladle on the floor in her circle (BossLook.play_slam).
 	if blow == SLAM and look != null:
-		look.play_slam(CLIPS[blow], _windup_len, tune(&"boss/combo_window") if not combos.combo.is_empty() else tune(&"boss/cook/slam_stuck"))
+		look.play_slam(CLIPS[blow], _windup_len, combos.slam_hold(self))
 	elif CLIPS.has(blow):
 		_figure._clip(CLIPS[blow], _windup_len + 0.4)
+	combos.doubles.on_windup(self, blow)  # Task 78.7: a double's throw with its blow.
 
 
 func _draw_windup() -> void:
+	combos.doubles.draw(self)
 	var here := flat(global_position)
 	match attack:
 		LADLE:
@@ -1054,6 +1059,7 @@ func _draw_windup() -> void:
 
 
 func _strike(blow: StringName) -> void:
+	combos.doubles.on_strike(self, blow)
 	var recover := tune(&"boss/recover")
 	_figure._voice(blow, blow != LADLE or _combo_left <= 1)
 	match blow:

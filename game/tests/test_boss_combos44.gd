@@ -3,8 +3,9 @@
 ## подойти... нужно расплёскивать по карте»): the Triple-Faced's combos - each
 ## combo's blows in their order, no pause inside longer than `boss/combo_gap`, one
 ## window at its end; §8яц.6 (task 59): no walk of the cook's after it - her next combo within combo_gap;
-## a combo begins where she stands, «near» only within reach and a step; no single
-## blow in phase 1, never two running after; her change cuts a combo off; the
+## a combo begins where she stands, «near» only within reach and a step; task 78.7: no
+## single blow (her waves of combos and doubles, test_trio_waves78 - here a wave of one
+## combo pinned, the window at its end); her change cuts a combo off; the
 ## boiling water thrown under the hero and along his way, 6 s, no more than 8, none
 ## after her change; «round» throws no keys with 4 of her creeps out.
 extends TestCase
@@ -25,6 +26,11 @@ func _begin() -> Boss:
 	# Her turn long enough for a few combos (the change by its timer elsewhere).
 	Tuning.add_modifier(SOURCE, &"boss/switch_sec_1", Tuning.Op.SET, 1000.0)
 	Tuning.add_modifier(SOURCE, &"boss/switch_sec_2", Tuning.Op.SET, 1000.0)
+	# Task 78.7: a wave of one combo (its window at its end, as each combo's before the waves).
+	for phase in [1, 2, 3]:
+		Tuning.add_modifier(SOURCE, StringName("boss/wave_min_%d" % phase), Tuning.Op.SET, 1.0)
+		Tuning.add_modifier(SOURCE, StringName("boss/wave_max_%d" % phase), Tuning.Op.SET, 1.0)
+		Tuning.add_modifier(SOURCE, StringName("boss/wave_single_%d" % phase), Tuning.Op.SET, 1.0)
 	var layout := RoomLayout.new()
 	layout.id = &"boss_room"
 	layout.size = Vector2(24.0, 18.0)
@@ -147,7 +153,7 @@ func test_the_cook_s_combos_in_order_one_window_then_the_next() -> bool:
 	check(order.count(Boss.LADLE) >= 3 and order.count(Boss.LADLE) <= 4 and order.back() == Boss.SLAM, "§7а.12 then the ladle's 3-4, the blow from above last: %s" % [order])
 	_gaps(boss, seen, &"under_hand", &"boss/combo_gap")
 	var window := _window_of(seen, &"under_hand")
-	check_near(float(window.get("seconds", 0.0)), boss.tune(&"boss/combo_window"), "§7а.12 one window at its end: the ladle stuck 2 s", 0.001)
+	check_near(float(window.get("seconds", 0.0)), boss.tune(&"boss/combo_window"), "§7а.12 one window at its end: the ladle stuck combo_window (78.7: 3 s)", 0.001)
 	check(seen["windows"].size() == 1, "§7а.12 no window inside it: %s" % [seen["windows"]])
 	var row: Dictionary = boss.combos.tally.get("under_hand", {})
 	check(int(row.get("started", 0)) >= 1 and int(row.get("finished", 0)) >= 1, "§7а.11 its record: started, ended in its window: %s" % [row])
@@ -192,7 +198,7 @@ func test_the_cleaner_s_combos_in_order() -> bool:
 	order = _attacks(seen, &"flood")
 	check(order == ([Boss.MOP, Boss.COLLAPSE] as Array[StringName]), "§7а.12 «Потоп»: the sweep, the collapse: %s" % [order])
 	_gaps(boss, seen, &"flood", &"boss/combo_gap_late")
-	check_near(float(_window_of(seen, &"flood").get("seconds", 0.0)), boss.tune(&"boss/combo_window"), "§7а.12 its window 2 s", 0.001)
+	check_near(float(_window_of(seen, &"flood").get("seconds", 0.0)), boss.tune(&"boss/combo_window"), "§7а.12 its window combo_window (78.7: 3 s)", 0.001)
 	return true
 
 
@@ -248,39 +254,24 @@ func test_the_second_keys_turned_30_degrees_to_his_way() -> bool:
 	return true
 
 
-func test_no_single_blow_in_phase_1_never_two_running_after() -> bool:
+## Task 78.7: no single blow of hers between combos in any phase (`boss/single_chance`
+## gone: its pause was a window inside her wave) - each blow begins within a combo.
+func test_no_single_blow_in_any_phase() -> bool:
 	var boss := _begin()
 	await physics_frames(2)
 	boss.become(Boss.COOK)
-	var seen := await _watch(boss, 8.0, 2.5)
-	for windup: Dictionary in seen["windups"]:
-		check(windup["combo"] != &"", "§7а.12 no single blow in phase 1: %s at %.1f s" % [windup["attack"], windup["t"]])
-	Tuning.add_modifier(SOURCE, &"boss/single_chance", Tuning.Op.SET, 1.0)
-	boss.phase = 2
-	boss.combos.cut(boss)
-	var singles := 0
-	var most := 0
-	var prev_single := false
-	var prev_attack := &""
-	var waited := 0.0
-	var last_left := 0.0
-	while waited < 12.0:
-		await physics_frames(1)
-		waited += FRAME
-		_player.global_position = Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, 2.5)
-		_player.health.heal(1000.0)
-		var left := boss.windup_left()
-		# A move begins (the ladle's series and its blow from above go on as one).
-		if left > last_left + 0.01 and boss.attack != Boss.SLAM and not (boss.attack == Boss.LADLE and prev_attack == Boss.LADLE):
-			var single: bool = boss.combos.single
-			singles += 1 if single else 0
-			most = maxi(most, 2 if single and prev_single else 1)
-			prev_single = single
-		if left > last_left + 0.01:
-			prev_attack = boss.attack
-		last_left = left
-	check(singles > 0, "§7а.12 single blows in phase 2 (single_chance 1): %d" % singles)
-	check(most <= 1, "§7а.12 never two single blows running")
+	for phase in [1, 2]:
+		boss.phase = phase
+		# Out of her blow (a cut mid-series would leave its blow running with no combo).
+		var waited := 0.0
+		while waited < 6.0 and boss.state != Boss.State.RECOVERY and boss.state != Boss.State.IDLE:
+			await _hold(FRAME, Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, 2.5))
+			waited += FRAME
+		boss.combos.cut(boss)
+		var seen := await _watch(boss, 8.0, 2.5)
+		for windup: Dictionary in seen["windups"]:
+			check(windup["combo"] != &"", "78.7 phase %d: no single blow: %s at %.1f s" % [phase, windup["attack"], windup["t"]])
+	check(not Boss.COMBO_RUN.TUNING.has(&"boss/single_chance"), "78.7 boss/single_chance gone")
 	return true
 
 

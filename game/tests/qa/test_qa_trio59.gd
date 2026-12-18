@@ -4,8 +4,10 @@
 ## Her room of tier 1 through the director (run/start_at_boss), the hero on the real move and punch keys:
 ## - the cook: the hero 5.5 m off her as her «Под руку» comes - it begins with «Выпад»; through her ladle he walks
 ##   off to 4-7 m - the series ends with «Выпад»: a red strip from her to him 1.2 m wide, 0.5 s; at its end he
-##   steps aside on a move key - she lunges past (no 12), lands, stands open 1.2 s (her window, not stunned): he
-##   walks up and his punch lands; no windup of hers in it, her next one within combo_gap 0.4 s after it;
+##   steps aside on a move key - she lunges past (no 12), lands, stands open (her window, not stunned): he
+##   walks up and his punch lands; no windup of hers in it, her next one within combo_gap 0.4 s after it. Task
+##   78.7 (the lead): her window only at her wave's end, `boss/combo_window` 3 s (was «Выпад»'s own 1.2 s) - her
+##   waves pinned to one combo here (`boss/wave_*_1`), so a series ended in «Выпад» ends her wave;
 ## - the cleaner: the hero standing mid-room through her general cleanings - each one 4 runs at most (the first
 ##   counted), each run again after a slip its own windup 0.5 s with a red strip, after the 4th she stands
 ##   stunned 2 s.
@@ -16,6 +18,7 @@ extends "res://tests/qa/qa_base.gd"
 const AT_HER := {
 	&"run/structure": 1.0, &"run/start_at_boss": 1.0, &"wave/spawn_telegraph": 0.0,
 	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
+	&"boss/wave_min_1": 1.0, &"boss/wave_max_1": 1.0, &"boss/wave_single_1": 1.0,
 }
 ## §8яц.6: «Выпад».
 const NEAR := 4.0
@@ -23,7 +26,8 @@ const LUNGE_LEN := 7.0
 const LUNGE_WINDUP := 0.5
 const LUNGE_WIDTH := 1.2
 const LUNGE_DAMAGE := 12.0
-const LUNGE_OPEN := 1.2
+## Task 78.7: her wave's window (was «Выпад»'s own `boss/cook/lunge_open` 1.2 s).
+const LUNGE_OPEN := 3.0
 const COMBO_GAP := 0.4
 const LUNGE_TAG := &"lunge"
 ## §8яц.7: the cleaner's runs.
@@ -169,7 +173,7 @@ func _check_lunges(lunges: Array[Dictionary], opened: Dictionary) -> void:
 				check(length <= LUNGE_LEN + 0.1 and length >= float(row["distance"]) - 1.5, "§8яц.6 the strip from her to him (%.1f m off), no longer than 7 m: %.2f m" % [float(row["distance"]), length])
 	check(not opened.is_empty(), "control: a series ended in «Выпад» that missed him, her window after it")
 	if not opened.is_empty():
-		check_near(float(opened["seconds"]), LUNGE_OPEN, "§8яц.6 open 1.2 s after «Выпад» (her window)", 0.01)
+		check_near(float(opened["seconds"]), LUNGE_OPEN, "78.7 open combo_window 3 s after «Выпад» ending her wave (her window)", 0.01)
 		check(not bool(opened["stunned"]), "§8яц.6 open, not stunned")
 		check(float(opened["landed"]) > 0.0, "§8яц.6 in it his punch lands: %.1f" % float(opened["landed"]))
 		check(float(opened["first_windup"]) >= LUNGE_OPEN - 2.0 * TICK, "§8яц.6 no windup of hers in the window: the next %.2f s after it opened" % float(opened["first_windup"]))

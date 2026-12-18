@@ -25,7 +25,9 @@ const BLOCK_33 := 2.0
 const CRUMBLE := 0.3
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0}
+## Task 78.7: her waves pinned to one combo (each collapse apart, as before the waves; her waves - test_trio_waves78).
+const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
+	&"boss/wave_min_1": 1.0, &"boss/wave_max_1": 1.0, &"boss/wave_single_1": 1.0}
 
 var _b: Enemy
 var crashes: Array[float] = []

@@ -156,7 +156,7 @@ func _slip() -> void:
 		_run_again(b.tune(&"boss/cleaner/turn_windup"), Vector3.ZERO, true)
 		return
 	b.combos.note(ROW, "limit")
-	_stunned()
+	_stunned(false)
 
 
 ## She hits a wall, a column or a chunk: in phases 2-3 she charges once more after
@@ -172,7 +172,7 @@ func _crash() -> void:
 		_run_again(b.tune(&"boss/cleaner/charge_rewindup"), b.lead_aim(b.tune(&"boss/cleaner/charge_lead")) if not b.combos.combo.is_empty() else Vector3.ZERO, false)
 		return
 	b.crashed.emit()
-	_stunned()
+	_stunned(true)
 
 
 ## Her cleaning goes on: a run again after a windup of `seconds`, along `way` (none: at him).
@@ -184,10 +184,16 @@ func _run_again(seconds: float, way: Vector3, turn: bool) -> void:
 	b._windup(Boss.CHARGE)
 
 
-## Her cleaning over: stunned `charge_stun` - her window (§7а.4, §8яц.7).
-func _stunned() -> void:
+## Her cleaning over: stunned `charge_stun` - her window (§7а.4, §8яц.7). Task 78.7:
+## `crashed` - stunned always (mid-wave the wave goes on after it); her last run with
+## no crash - stunned only at a wave's end (or alone), mid-wave the next step straight on.
+func _stunned(crashed: bool) -> void:
 	charges_left = 0
 	b.attack = &""
-	b._figure._clip(Boss.CLIP_SHOCK, b.tune(&"boss/cleaner/charge_stun"))
-	b._enter(Boss.State.RECOVERY, b.combos.after_run(b, true, b.tune(&"boss/cleaner/charge_stun")))
-	b._dazed_left = b.tune(&"boss/cleaner/charge_stun")
+	var stun := b.tune(&"boss/cleaner/charge_stun")
+	var dazed := crashed or not b.combos.wave_goes_on()
+	if dazed:
+		b._figure._clip(Boss.CLIP_SHOCK, stun)
+	b._enter(Boss.State.RECOVERY, b.combos.after_run(b, crashed, stun))
+	if dazed:
+		b._dazed_left = stun
