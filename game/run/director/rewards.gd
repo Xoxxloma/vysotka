@@ -170,7 +170,11 @@ func _give(kind: StringName, value: float) -> void:
 
 ## The lasting rewards of the run on the knobs: the fists (fists/damage_scale)
 ## and the drum's recharge (drum/cooldown), as modifiers of TierRewards.SOURCE.
+## Task 79.1: the run's armour (player/max_armor) too - the hero's armour now kept
+## through the clear (a lower most cuts it, a higher one waits for the next room).
 func _apply_reward_modifiers() -> void:
+	var health := d._player_health()
+	var armor := health.armor if health != null else 0.0
 	_clear_reward_modifiers()
 	# §8ш.6: the off-shift's fists of this tier on top, within the same cap.
 	if d.run.punch + d.run.punch_tier > 0.0:
@@ -179,6 +183,11 @@ func _apply_reward_modifiers() -> void:
 		Tuning.add_modifier(TierRewards.SOURCE, &"drum/cooldown", Tuning.Op.MUL, 1.0 - d.run.drum_cut)
 	if d.run.max_hp > 0.0:
 		Tuning.add_modifier(TierRewards.SOURCE, &"player/max_hp", Tuning.Op.ADD, d.run.max_hp)
+	if d.run.armor > 0.0:
+		Tuning.add_modifier(TierRewards.SOURCE, &"player/max_armor", Tuning.Op.ADD, d.run.armor)
+	if health != null and health.armor < armor - 0.0001 and health.max_armor > health.armor:
+		health.armor = minf(armor, health.max_armor)
+		health.armor_changed.emit(health.armor, health.max_armor)
 
 
 func _clear_reward_modifiers() -> void:

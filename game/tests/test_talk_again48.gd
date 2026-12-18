@@ -230,7 +230,8 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 	var first: Array = real.call()
 	check_eq(first.size(), 1, "control: a note from reality, once")
 	var ids := first.map(func(node: Node) -> int: return node.get_instance_id())
-	check_near(drum.psychosis_accumulated() - psychosis, 10.0, "control: psychosis +10", 0.01)
+	# Task 79.1: its deal its thing's own (the jacket's psychosis, the drip's, the notebook's gift).
+	check(thing.deal == &"opt_1", "control: its deal taken")
 	# Its line after the touch (it waits for the leak), shut; then the thing again.
 	await seconds(ResidentTalk.AFTER_SEC + 0.8)
 	check(_director.resident_talk() == null, "control: its line over")

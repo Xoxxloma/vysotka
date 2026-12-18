@@ -52,6 +52,8 @@ var punch: float = 0.0
 var drum_cut: float = 0.0
 ## The hero's health the run's rewards added.
 var max_hp: float = 0.0
+## Task 79.1: the hero's armour the run added (the notebook's gift, rules §8м.2's bar).
+var armor: float = 0.0
 ## Modules picked up and carried to the rest before the boss (rules §8а.11).
 var carried: Array[StringName] = []
 ## Rules §8б (task 8): the upgrades taken (id -> its level, 1-3; task 67: the level

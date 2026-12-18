@@ -182,7 +182,7 @@ func event_rows() -> Array[Dictionary]:
 		ResidentEvents.FOREMAN:
 			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/foreman/scrap"))]))
 		ResidentEvents.STRAY_THING:
-			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/stray_thing/psychosis"))]))
+			rows.append(_event_row(&"opt_1", _stray_numbers()))
 		ResidentEvents.OFF_SHIFT:
 			rows.append(_event_row(&"opt_1", [], d._drum != null and d._drum.is_enabled()))
 			var room := _fists_room()
@@ -193,6 +193,17 @@ func event_rows() -> Array[Dictionary]:
 	if d._event_id == ResidentEvents.RADIO:
 		rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/radio/wave_hp")), roundi(ResidentEvents.tuned(&"event/radio/wave_choice"))], not _passives_free().is_empty()))
 	return rows
+
+
+## Task 79.1: the numbers on the stray thing's row - the notebook none (its gift
+## said after «Открыть»), the drip its health and psychosis, the jacket its psychosis.
+func _stray_numbers() -> Array:
+	match d._event_stray:
+		&"NOTEBOOK":
+			return []
+		&"DRIP":
+			return [roundi(ResidentEvents.tuned(&"event/stray_thing/drip_heal")), roundi(ResidentEvents.tuned(&"event/stray_thing/drip_psychosis"))]
+	return [roundi(ResidentEvents.tuned(&"event/stray_thing/psychosis"))]
 
 
 ## Task 67.2: the moonshiner swaps - the hero's health event/moonshine/swap_from of its
@@ -353,22 +364,67 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 		[ResidentEvents.FOREMAN, &"opt_1"]:
 			_foreman_deal(info)
 		[ResidentEvents.STRAY_THING, &"opt_1"]:
-			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/psychosis"), info)
-			# §8ш.3: a note from reality (game-developer2's §8ч; §8ч.6: at the thing,
-			# at once), the board a leak.
-			d._drop_reality_note()
-			info["reality_note"] = true
-			var leaks := LedBoard.leaks_at(MetaStore.breakthroughs())
-			if not leaks.is_empty():
-				var text := Strings.of(leaks[d.run.rng(RunDirector.STREAM_TIER + 13).randi_range(0, leaks.size() - 1)])
-				# §8ш.7: the board's line cut, the leak at once with its glitch.
-				for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
-					if d._arena.is_ancestor_of(board) and board is LedBoard:
-						(board as LedBoard).leak_now(text)
-				info["leak"] = text
+			_stray_deal(info)
+			_stray_leak(info)
 		[ResidentEvents.RED_CORNER, &"opt_1"]:
 			_event_psychosis(-ResidentEvents.tuned(&"event/red_corner/psychosis"), info)
 			_event_pay_scrap(roundi(float(d.run.scrap) * ResidentEvents.tuned(&"event/red_corner/scrap_share") / 100.0), info)
+
+
+## Task 79.1 (the author on build task-78: «тетрадь капельница дают обе психоз при
+## чем в открытую»): the stray thing's own deal - the drip health for psychosis, the
+## notebook its gift drawn by the run's seed, the jacket psychosis as before.
+func _stray_deal(info: Dictionary) -> void:
+	match d._event_stray:
+		&"DRIP":
+			info["hp_gained"] = d._rooms_part._heal_told(ResidentEvents.tuned(&"event/stray_thing/drip_heal"))
+			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/drip_psychosis"), info)
+		&"NOTEBOOK":
+			_notebook_gift(info)
+		_:
+			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/psychosis"), info)
+
+
+## Task 79.1: the notebook's gift (ResidentEvents.NOTEBOOK_GIFTS) by the run's seed -
+## health or armour on their most for the run (the run's lasting rewards), psychosis
+## up, scrap - said by a caption as it is given (EVENT_STRAY_NOTEBOOK_GOT_<WHAT>).
+func _notebook_gift(info: Dictionary) -> void:
+	var gift := ResidentEvents.notebook_gift(d.run.rng(RunDirector.STREAM_TIER + 18))
+	var amount := ResidentEvents.notebook_amount(gift)
+	info["gift"] = String(gift)
+	match gift:
+		&"hp":
+			# On player/max_hp: the hero follows it and heals by the gain.
+			d.run.max_hp += amount
+			d._rewards_part._apply_reward_modifiers()
+			info["hp_max"] = amount
+		&"armor":
+			d.run.armor += amount
+			d._rewards_part._apply_reward_modifiers()
+			d._refill_armor()
+			info["armor"] = amount
+		&"psychosis":
+			_event_psychosis(amount, info)
+		&"scrap":
+			d._add_scrap(roundi(amount))
+			info["scrap"] = int(info["scrap"]) + roundi(amount)
+	Events.caption_requested.emit(Strings.of(StringName("EVENT_STRAY_NOTEBOOK_GOT_" + String(gift).to_upper())) % roundi(amount), RunDirector.CAPTION_KIND)
+
+
+## §8ш.3: the stray thing touched - a note from reality (game-developer2's §8ч;
+## §8ч.6: at the thing, at once), the board a leak.
+func _stray_leak(info: Dictionary) -> void:
+	d._drop_reality_note()
+	info["reality_note"] = true
+	var leaks := LedBoard.leaks_at(MetaStore.breakthroughs())
+	if leaks.is_empty():
+		return
+	var text := Strings.of(leaks[d.run.rng(RunDirector.STREAM_TIER + 13).randi_range(0, leaks.size() - 1)])
+	# §8ш.7: the board's line cut, the leak at once with its glitch.
+	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
+		if d._arena.is_ancestor_of(board) and board is LedBoard:
+			(board as LedBoard).leak_now(text)
+	info["leak"] = text
 
 
 ## §8ш.3: the foreman's deal - the competition after his line, one on one with an

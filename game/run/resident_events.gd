@@ -89,6 +89,12 @@ const STRAY_PROPS: Dictionary[StringName, Array] = {
 	&"NOTEBOOK": ["stool", Vector3(0.45, 0.5, 0.45)],
 }
 const STRAY_AFTER_BREAKTHROUGH := 2
+## Task 79.1 (the author on build task-78: «тетради нужно точно дать рандом
+## хп/психоз/броня (может еще что то)»): what the notebook gives, one drawn by the
+## run's seed and said only after «Открыть» - the hero's health (its most, for the
+## run), his armour (its most, for the run), psychosis, scrap; each its knob
+## event/stray_thing/notebook_<what>.
+const NOTEBOOK_GIFTS: Array[StringName] = [&"hp", &"armor", &"psychosis", &"scrap"]
 const TUNING: Dictionary[StringName, float] = {
 	## Rules §8ш.1: event rooms a tier (0: none; TestCase 0).
 	&"tier/event_rooms": 1.0,
@@ -111,7 +117,18 @@ const TUNING: Dictionary[StringName, float] = {
 	&"event/red_corner/scrap_share": 20.0,
 	&"event/off_shift/hp": 20.0,
 	&"event/off_shift/fists": 10.0,
+	## The jacket's touch (task 79.1: the drip and the notebook their own below).
 	&"event/stray_thing/psychosis": 10.0,
+	## Task 79.1 (the author: «капельнице подумать возможно размен хп на психоз»):
+	## the drip - «Подключиться», health for psychosis, said on its row.
+	&"event/stray_thing/drip_heal": 30.0,
+	&"event/stray_thing/drip_psychosis": 10.0,
+	## Task 79.1: the notebook's gifts (NOTEBOOK_GIFTS) - health and armour on their
+	## most till the run ends, psychosis up, scrap.
+	&"event/stray_thing/notebook_hp": 10.0,
+	&"event/stray_thing/notebook_armor": 10.0,
+	&"event/stray_thing/notebook_psychosis": 15.0,
+	&"event/stray_thing/notebook_scrap": 30.0,
 	## Task 37.1 (NeighbourTalks): 1 - a neighbour's first meeting of all the runs
 	## his meeting talk; 0 - his greeting at once (TestCase 0).
 	&"event/meeting_talks": 1.0,
@@ -159,13 +176,25 @@ static func pick(tier: int, met: Dictionary, breakthroughs: int, rng: RandomNumb
 
 
 ## The key of the event's text `part` (NAME, LINE_1, OPT_1, AFTER_1...); the
-## stray thing's by its thing (`stray`), its OPT_1 the shared one.
+## stray thing's by its thing (`stray`), its OPT_1 its own where it has one (task
+## 79.1: the drip's, the notebook's), else the shared one (the jacket's).
 static func key(id: StringName, part: String, stray: StringName = &"") -> StringName:
 	if id == STRAY_THING:
-		if part.begins_with("OPT"):
+		var own := StringName("EVENT_STRAY_%s_%s" % [stray, part])
+		if part.begins_with("OPT") and Strings.of(own) == String(own):
 			return StringName("EVENT_STRAY_THING_" + part)
-		return StringName("EVENT_STRAY_%s_%s" % [stray, part])
+		return own
 	return StringName("EVENT_%s_%s" % [String(id).to_upper(), part])
+
+
+## Task 79.1: the notebook's gift drawn by `rng` (NOTEBOOK_GIFTS, each as likely).
+static func notebook_gift(rng: RandomNumberGenerator) -> StringName:
+	return NOTEBOOK_GIFTS[rng.randi_range(0, NOTEBOOK_GIFTS.size() - 1)]
+
+
+## Task 79.1: the notebook's gift `gift` - its knob's number.
+static func notebook_amount(gift: StringName) -> float:
+	return tuned(StringName("event/stray_thing/notebook_" + String(gift)))
 
 
 ## The event's lines before its choice (LINE_1, LINE_2 where there is one).
