@@ -2,8 +2,9 @@
 ## смотрится плохо, толи жидкость внутри не видна толи ее и нет и она запеклась на этапе 3д -
 ## но все такие же водопроводные трубы»): the coolant's model has its liquid only painted, so
 ## the game draws it - its tubes glass round a glowing liquid with bubbles (art/coolant_look.gd).
-## Its light the institution's cold white, no hue of a signal (tier3.md §4: saturation no more
-## than 0.05; art bible §2: no blue, no teal, no red on the world's things).
+## Its light amber (the author, 18 December 2026: «янтарной», was cold white; tier3.md §4): the
+## world's amber of technology (art bible §2.7), no hue of a signal (§2: no red, no teal on the
+## world's things) and not the three's gold (Palette.ALLY's band: hue 0.10-0.145).
 extends TestCase
 
 const SHADER := preload("res://art/coolant.gdshader")
@@ -38,7 +39,7 @@ func test_its_tubes_hold_a_liquid() -> bool:
 	return true
 
 
-func test_its_liquid_is_cold_white() -> bool:
+func test_its_liquid_is_amber() -> bool:
 	var kit := _kit()
 	await frames(1)
 	var colours: Array[Color] = []
@@ -52,6 +53,10 @@ func test_its_liquid_is_cold_white() -> bool:
 				colours.append(material.get_shader_parameter(&"liquid"))
 	check(not colours.is_empty(), "control: its liquid")
 	for colour in colours:
-		check(colour.s <= 0.05, "cold white, no hue: saturation %.3f" % colour.s)
+		var hue := colour.h * 360.0
+		check(hue >= 20.0 and hue <= 40.0, "amber, an orange-yellow hue: %.0f°" % hue)
+		check(colour.s >= 0.5, "a colour, not a white: saturation %.2f" % colour.s)
 		check(colour.v >= 0.8, "a light: value %.2f" % colour.v)
+		check(colour.h < 0.10, "not the three's gold: hue %.3f under its band 0.10" % colour.h)
+		check(colour.is_equal_approx(NeonLook.AMBER), "the world's one amber of tech, the neon's: %s" % colour)
 	return true

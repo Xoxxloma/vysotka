@@ -3,14 +3,15 @@
 ## но все такие же водопроводные трубы»): the coolant's liquid. Its model (Meshy) has none -
 ## its glass tubes are a light grey painted into its picture (one opaque mesh, no glass, no
 ## inner part). KitItem.liquid puts this on such a model: each surface with a picture drawn by
-## coolant.gdshader - its tubes dark glass round a liquid glowing cold white (tier3.md §4), its
-## bubbles rising, a slow pulse along; its steel as before. One material a picture and
+## coolant.gdshader - its tubes dark glass round a liquid glowing amber (the author, 18 December
+## 2026: «янтарной»; tier3.md §4), its bubbles rising, a slow pulse along; its steel as before. One material a picture and
 ## strength, made once and kept (engineering §7: no shader built in a fight).
 extends RefCounted
 
 const SHADER := preload("res://art/coolant.gdshader")
-## The liquid's light: the institution's cold white (KitItem's glow, no blue: tier3.md §4).
-const LIQUID := Color(0.92, 0.94, 0.95)
+## The liquid's light: the world's amber of technology (the author, 18 December 2026, task 77.6:
+## «янтарной», was cold white; art bible §2.7) - the neon's, one amber for the world's tech.
+const LIQUID := NeonLook.AMBER
 
 static var _made: Dictionary = {}
 

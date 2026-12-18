@@ -159,3 +159,20 @@ func test_the_trophies_slots_wear_no_signal_colour() -> bool:
 		check(not (colour.r > 0.6 and colour.g > 0.45 and colour.b < 0.3), "%s is not gold: %s" % [what, colour])
 	check_eq(slots.COLOR, ModuleDb.TROPHY_COLOR, "a held slot: the trophies' cold white, as their card's gear")
 	return true
+
+
+## Art bible §2.7 (the author, 1 December 2026): the world's technology lights amber - the
+## neon, the plan's screens and, from 18 December (task 77.6, «янтарной»), the coolant's liquid.
+## Amber is no signal (no red, no teal, no violet) and not the three's gold: its hue under
+## the gold's band (0.10-0.145), the orange side of it.
+func test_the_worlds_tech_lights_amber_no_signal_no_gold() -> bool:
+	var amber: Dictionary[String, Color] = {
+		"the neon": NeonLook.AMBER, "the plan's screen": PlanScreen.AMBER,
+		"the coolant's liquid": preload("res://art/coolant_look.gd").LIQUID,
+	}
+	for what: String in amber:
+		var colour := amber[what]
+		check(not _is_signal(colour), "%s is no signal colour: %s" % [what, colour])
+		check(colour.s >= 0.5 and colour.v >= 0.8, "%s is a lit amber, not a white: %s" % [what, colour])
+		check(_hue_deg(colour) >= 20.0 and colour.h < 0.10, "%s is amber, under the gold's hue: %.3f" % [what, colour.h])
+	return true

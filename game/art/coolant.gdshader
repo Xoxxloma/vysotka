@@ -2,8 +2,8 @@
 // плохо, толи жидкость внутри не видна толи ее и нет и она запеклась на этапе 3д - но все такие же
 // водопроводные трубы»): the coolant's tubes (art/coolant_look.gd). Its model (Meshy) holds no
 // liquid: its glass tubes are a light grey painted into its picture, one opaque mesh. Here the
-// light of its picture (the tubes) is dark glass round a liquid glowing cold white (tier3.md §4:
-// the institution's light, no blue, no teal - art bible §2), brightest where a tube faces the
+// light of its picture (the tubes) is dark glass round a liquid glowing amber (the author, 18
+// December 2026: «янтарной»; tier3.md §4; the world's tech light - art bible §2.7), brightest where a tube faces the
 // eye (its middle), a thin glint at its rim, bubbles rising through it and a slow pulse running
 // along; the rest of the model (steel, pump, cables) as every prop - its picture times `tint`
 // (PropLight.lift's 1.8).
@@ -14,7 +14,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable
 // The prop's own colour (its lift).
 uniform vec4 tint : source_color = vec4(1.0);
 // The liquid's light and how strong.
-uniform vec3 liquid : source_color = vec3(0.92, 0.94, 0.95);
+uniform vec3 liquid : source_color = vec3(1.0, 0.62, 0.25);
 uniform float glow = 1.6;
 // The glass round it, dark: the liquid reads by it.
 uniform vec3 glass : source_color = vec3(0.09, 0.095, 0.1);
