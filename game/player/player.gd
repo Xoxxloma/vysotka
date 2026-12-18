@@ -102,6 +102,12 @@ const STEP_OUT_AHEAD := 3.0
 const STEP_OUT_AROUND := 3.0
 const STEP_OUT_STEP := 0.1
 const STEP_OUT_ANGLES := 16
+## None within STEP_OUT_AROUND (§8г.9: «в ближайшую вообще»; task 78.9 - a dash at the
+## wall through a large place 3.12 m deep against it, the free floor 3.1-3.2 m off): on
+## farther rings, every STEP_OUT_FAR_STEP metres to STEP_OUT_FAR, at STEP_OUT_FAR_ANGLES.
+const STEP_OUT_FAR := 8.0
+const STEP_OUT_FAR_STEP := 0.25
+const STEP_OUT_FAR_ANGLES := 32
 ## The body of that check is thinner than his by this: touching a wall or an
 ## enemy is not being inside it.
 const STEP_OUT_SLACK := 0.03

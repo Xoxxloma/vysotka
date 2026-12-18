@@ -132,16 +132,30 @@ func _step_out(along: Vector3) -> void:
 		p.reset_physics_interpolation()
 
 
-## The nearest free point round `here`, ring by ring; INF when there is none.
+## The nearest free point round `here`, ring by ring - fine to STEP_OUT_AROUND, coarser
+## past it to STEP_OUT_FAR (task 78.9); INF when there is none.
 func _nearest_free_round(here: Vector3, arena: Arena, skip: Array[RID] = []) -> Vector3:
 	var rings := int(Player.STEP_OUT_AROUND / Player.STEP_OUT_STEP + 0.5)
 	for ring in range(1, rings + 1):
-		var radius := Player.STEP_OUT_STEP * ring
-		for k in Player.STEP_OUT_ANGLES:
-			var angle := TAU * k / Player.STEP_OUT_ANGLES
-			var point := here + Vector3(cos(angle), 0.0, sin(angle)) * radius
-			if _free_spot(here, point, arena, skip):
-				return point
+		var found := _free_on_ring(here, Player.STEP_OUT_STEP * ring, Player.STEP_OUT_ANGLES, arena, skip)
+		if found.is_finite():
+			return found
+	var far_rings := int((Player.STEP_OUT_FAR - Player.STEP_OUT_AROUND) / Player.STEP_OUT_FAR_STEP + 0.5)
+	for ring in range(1, far_rings + 1):
+		var radius := Player.STEP_OUT_AROUND + Player.STEP_OUT_FAR_STEP * ring
+		var found := _free_on_ring(here, radius, Player.STEP_OUT_FAR_ANGLES, arena, skip)
+		if found.is_finite():
+			return found
+	return Vector3.INF
+
+
+## The first free point of `angles` round `here` at `radius`; INF when none.
+func _free_on_ring(here: Vector3, radius: float, angles: int, arena: Arena, skip: Array[RID]) -> Vector3:
+	for k in angles:
+		var angle := TAU * k / angles
+		var point := here + Vector3(cos(angle), 0.0, sin(angle)) * radius
+		if _free_spot(here, point, arena, skip):
+			return point
 	return Vector3.INF
 
 
