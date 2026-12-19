@@ -180,10 +180,11 @@ static func tasks() -> Array[Dictionary]:
 	return out
 
 
-## The ids of the tasks active now (the pause, the teacher's screen).
+## The ids of the tasks active now (the pause, the teacher's screen); none in a run on
+## a preset (§8яс.24, §8яс.24а: its notebook is the preset's, the save's tasks untouched).
 static func active_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
-	if not MetaPerks.is_on():
+	if not MetaPerks.is_on() or MetaStore.preset_on():
 		return out
 	var bought := int(pages()["bought"])
 	var done := MetaStore.tasks_done()

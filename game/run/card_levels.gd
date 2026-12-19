@@ -147,14 +147,18 @@ static func wins_stage() -> int:
 	return out
 
 
-## The shelter's door of `run` (once a run): one more run counted, its stage fixed.
-static func begin_run(run: RunState) -> void:
+## The shelter's door of `run` (once a run): one more run counted, its stage fixed;
+## `stages` [cards', house's] in place of the save's - §8яс.24а's preset «15 забегов».
+static func begin_run(run: RunState, stages: Array[int] = []) -> void:
 	if run == null:
 		return
 	carry_old_save()
 	MetaStore.add_count(RUNS)
 	run.unlock_stage = STYLE_RUN_STAGE if run.style_only != &"" else saved_stage()
 	run.house_stage = STYLE_RUN_STAGE if run.style_only != &"" else wins_stage()
+	if stages.size() == 2:
+		run.unlock_stage = stages[0]
+		run.house_stage = stages[1]
 	_run = weakref(run)
 
 

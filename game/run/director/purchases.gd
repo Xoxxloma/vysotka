@@ -18,7 +18,8 @@ const ACTION_LEAVE := &"leave"
 const ACTION_LIMIT := &"limit"
 ## A module of an enemy that fell down the shaft lies this far in front of its edge.
 const RIM_GAP := 0.9
-## Rules §8яс.24 (task 63.2б): «средняя прокачка» of a run of one style (no class_name).
+## Rules §8яс.24 (task 63.2б): «средняя прокачка» of a run of one style; §8яс.24а (task
+## 82) «15 забегов» of a general one (no class_name).
 const META_PRESETS := preload("res://run/meta_presets.gd")
 ## Task 67.2: «Перемена» - a rest's action N times a run (its count, the level after).
 const REST_SWAPS := preload("res://run/rest_swaps.gd")
@@ -62,8 +63,10 @@ func lay_meta() -> void:
 		return
 	# Rules §8яс.17 (task 63.2): the run's one style, as chosen now («Стиль забега»).
 	d.run.style_only = Styles.chosen()
-	# §8яс.24 (63.2б): its purchases «средняя прокачка», the teacher's perks all open.
-	MetaStore.lay_preset(d.run if d.run.style_only != &"" else null, META_PRESETS.STYLE_RUN)
+	# §8яс.24 (63.2б): its purchases «средняя прокачка», the teacher's perks all open;
+	# §8яс.24а (task 82): a general run with meta/start_preset 15 - «15 забегов».
+	var preset := META_PRESETS.preset_for(d.run)
+	MetaStore.lay_preset(d.run if not preset.is_empty() else null, preset)
 	MetaPerks.apply()
 	d._run_pool = MetaPerks.augment_pool()
 	d._run_perks = TeacherTasks.perks_open() if not MetaStore.preset_on() else _all_perks()
@@ -78,7 +81,7 @@ func lay_meta() -> void:
 	d._meta_laid = true
 	# Task 67: the run counted, its stage of the cards' levels fixed (CardLevels).
 	if first:
-		Upgrades.LEVELS.begin_run(d.run)
+		Upgrades.LEVELS.begin_run(d.run, META_PRESETS.stages_for(d.run))
 		# Task 80: «Вторая попытка»'s extra lives for the run (player_revive.gd).
 		if d._player is Player:
 			(d._player as Player).revive.give(MetaPerks.lives())

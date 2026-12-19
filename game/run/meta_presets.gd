@@ -34,6 +34,30 @@ const STYLE_RUN: Dictionary = {
 }
 ## Its name in the run log's header (meta_preset).
 const STYLE_RUN_NAME := "средняя"
+## Rules §8яс.24а (task 82; the author: «дай мне просто прокачку после примерно 15
+## забегов»): the purchases of a player of about 15 runs who has won the Trio and the
+## Brigade (the author's save: 6226 scrap by his 14th run) - a general run takes them,
+## not the save's, with `meta/start_preset` 15 (MetaStore.lay_preset, as STYLE_RUN).
+## One entry a step, in the order bought: the rows of tier 1 first (the notebook's two
+## pages, «Разведка путей», the four modules, then the critic's greedy buyer by power a
+## scrap - .logs/critic/t80/progression80.py buy(), .logs/game-developer/t82/runs15.py),
+## then tier 2's in the same order, «Вторая попытка» 1 and «Переброс» 1 last; no row
+## of tier 3 fits. 6180 scrap at the prices of the rules (task 80.3).
+const RUNS_15: Array[StringName] = [
+	&"notebook", &"notebook", &"scouting", &"mod_arson", &"mod_decoy", &"mod_chain", &"mod_white_noise",
+	&"rest", &"armor", &"rest", &"fists", &"aim", &"guard", &"booster", &"drive", &"servo", &"rest",
+	&"calibration", &"servo", &"fists", &"clock", &"guard", &"armor", &"aim", &"long_dash", &"booster",
+	&"clock", &"health", &"pneumo", &"cock", &"drive", &"long_dash", &"guard", &"health", &"armor",
+	&"servo", &"fists", &"pneumo", &"aim", &"calibration", &"drive", &"health",
+	&"feed", &"feed", &"blat", &"mod_casing", &"second_wind", &"reroll",
+]
+const RUNS_15_NAME := "15 забегов"
+## `meta/start_preset`'s value that lays RUNS_15 (0: none, the save's purchases).
+const RUNS_15_KNOB := 15
+## The stages such a run fixes at the door (§8яс.24а): the cards' 3 (the 15th run
+## opens it, §8яь.5), the house's 2 (the Trio and the Brigade won, §8яю.2).
+const RUNS_15_STAGE := 3
+const RUNS_15_HOUSE_STAGE := 2
 ## The copy of the meta file before the first preset, beside it: meta.cfg's
 ## meta_preset_backup.cfg (a test's meta file its own copy).
 const BACKUP_SUFFIX := "_preset_backup.cfg"
@@ -104,11 +128,12 @@ static func backup_path() -> String:
 	return MetaStore.file().get_basename() + BACKUP_SUFFIX
 
 
-## "0", "50", "100" when what is bought is that preset's; CUSTOM else; STYLE_RUN_NAME in a run of one style.
+## "0", "50", "100" when what is bought is that preset's; CUSTOM else; in a run on a
+## preset its name: RUNS_15_NAME (§8яс.24а), STYLE_RUN_NAME (a run of one style).
 static func name_now() -> String:
-	if MetaStore.preset_on():
-		return STYLE_RUN_NAME
 	var now := MetaStore.all_steps()
+	if MetaStore.preset_on():
+		return RUNS_15_NAME if now == runs_15() else STYLE_RUN_NAME
 	for percent in PRESETS:
 		var wanted: Dictionary[StringName, int] = {}
 		for entry: Array in steps_of(percent):
@@ -116,6 +141,40 @@ static func name_now() -> String:
 		if wanted == now:
 			return str(percent)
 	return CUSTOM
+
+
+## RUNS_15 as purchases: id -> steps.
+static func runs_15() -> Dictionary[StringName, int]:
+	var out: Dictionary[StringName, int] = {}
+	for id: StringName in RUNS_15:
+		out[id] = int(out.get(id, 0)) + 1
+	return out
+
+
+## `meta/start_preset` (§8яс.24а): RUNS_15_KNOB lays RUNS_15 on a general run; 0 none.
+static func start_preset() -> int:
+	return roundi(MetaPerks.tuned(MetaPerks.START_PRESET))
+
+
+## The purchases `run` takes at the shelter's door in place of the save's ({} none -
+## the save's): a run of one style STYLE_RUN (§8яс.24), a general one RUNS_15 with
+## `meta/start_preset` 15 (§8яс.24а).
+static func preset_for(run: RunState) -> Dictionary:
+	if run == null:
+		return {}
+	if run.style_only != &"":
+		return STYLE_RUN
+	if start_preset() == RUNS_15_KNOB:
+		return runs_15()
+	return {}
+
+
+## The stages [cards', house's] `run` fixes at its door on RUNS_15; [] - the usual
+## (CardLevels.begin_run: the save's, a run of one style its own).
+static func stages_for(run: RunState) -> Array[int]:
+	if run != null and run.style_only == &"" and start_preset() == RUNS_15_KNOB:
+		return [RUNS_15_STAGE, RUNS_15_HOUSE_STAGE]
+	return []
 
 
 ## What is bought now for a record: id -> steps (String keys).

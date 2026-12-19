@@ -245,6 +245,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/revive_hp/tier": 3.0,
 	# §8м.6: every step's price × this, rounded.
 	&"meta/price_scale": 1.0,
+	# Rules §8яс.24а (task 82): 15 - a general run takes the purchases «15 забегов»
+	# (run/meta_presets.gd RUNS_15) at the shelter's door, not the save's; 0 off.
+	&"meta/start_preset": 0.0,
 }
 ## The active augmentations in the choice from the start of the game (§8л.10;
 ## «Четвёртое измерение» since §8яо: from tier 1; §8л.15: «Манекен» bought now); the
@@ -295,6 +298,8 @@ const RECOVERY := &"fists/finisher_recovery"
 const SOLO_PAUSE := &"strike/solo_cooldown"
 const SOLO_DAMAGE := &"strike/solo_damage"
 const FINISHER_ARC := &"fists/finisher_arc_deg"
+## Rules §8яс.24а (task 82): the preset a general run starts on (run/meta_presets.gd).
+const START_PRESET := &"meta/start_preset"
 ## Task 80: the health a revive stands up with without «Живучесть» (25 %; the other
 ## revive/* knobs are the revive's, player/player_revive.gd).
 const REVIVE_SHARE := &"revive/hp_share"
