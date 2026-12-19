@@ -20,6 +20,13 @@ const MAX_VICTIMS := 16
 const COLOR_HEAD := Color(0.2, 0.2, 0.22)
 const COLOR_INK := Color(0.7, 0.06, 0.05, 0.55)
 const REFUSAL_TEXT := "ОТКАЗАНО"
+## Task 81.4 (the author: «отказано должен быть ровно в штампе а сейчас надпись
+## огромная»): the word lies inside the plate - centred, square to it, with this share
+## of the plate's side free on each edge (the font's box with its whole outline; the
+## shaped label leaves 10 %); its letters scaled to the plate, any size.
+const WORD_MARGIN := 0.09
+const WORD_FONT := 72
+const WORD_OUTLINE := 10
 
 enum Phase { WARN, FALLEN, PRINT, GONE }
 
@@ -219,12 +226,23 @@ func _lay_print() -> void:
 	var word := Label3D.new()
 	word.name = "Word"
 	word.text = REFUSAL_TEXT
-	word.font_size = 72
-	word.outline_size = 10
-	word.pixel_size = 0.0045 * rect.size.x
+	word.font_size = WORD_FONT
+	word.outline_size = WORD_OUTLINE
+	word.pixel_size = word_pixel_size(rect.size, word.font)
 	word.modulate = Color(1.0, 0.16, 0.12)
 	word.outline_modulate = Color(0.15, 0.0, 0.0)
-	word.rotation_degrees = Vector3(-90.0, 0.0, -14.0)
+	word.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	word.position.y = Telegraph.FLOOR_Y + 0.03
 	word.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_print.add_child(word)
+
+
+## The word's pixel_size for a plate of `size`: its letters (and their outline) fill
+## the plate less WORD_MARGIN on each edge, by the tighter of its width and height.
+## Measured by the font itself (the label has no shape before it is in a tree).
+static func word_pixel_size(size: Vector2, font: Font = null) -> float:
+	var used: Font = font if font != null else ThemeDB.fallback_font
+	var text := used.get_string_size(REFUSAL_TEXT, HORIZONTAL_ALIGNMENT_CENTER, -1, WORD_FONT)
+	var letters := Vector2(text.x, used.get_height(WORD_FONT)) + Vector2.ONE * WORD_OUTLINE
+	var room := size * (1.0 - 2.0 * WORD_MARGIN)
+	return maxf(minf(room.x / letters.x, room.y / letters.y), 0.0)
