@@ -25,8 +25,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## (vertical degrees), the height over the floor it looks at (m).
 	&"corridor/cam_distance": 24.0,
 	&"corridor/cam_pitch": 12.0,
-	&"corridor/cam_fov": 16.0,
-	&"corridor/cam_height": 1.3,
+	&"corridor/cam_fov": 14.0,
+	&"corridor/cam_height": 1.4,
 }
 
 var target: Node3D
