@@ -26,6 +26,8 @@ const UNSTUCK := preload("res://enemies/enemy_unstuck.gd")
 const STEERING := preload("res://enemies/enemy_steering.gd")
 ## Task 46 T4: held and thrown - its flight, the wall's slam, the falls (enemies/enemy_flight.gd).
 const FLIGHT := preload("res://enemies/enemy_flight.gd")
+## Task 81.3: its slow (its walk, windup and blow alike) and its count of dazes (enemies/enemy_daze.gd).
+const DAZE := preload("res://enemies/enemy_daze.gd")
 const FLASH_SEC := 0.08
 ## Height of sight rays and attack queries: the middle of a standing actor.
 const EYE_HEIGHT := 1.0
@@ -251,15 +253,13 @@ var _freeze_left: float = 0.0
 ## goal (INF: none) and its speed.
 var _walk_off_goal: Vector3 = Vector3.INF
 var _walk_off_speed: float = 0.0
-## «Конспект» (rules §8л.13): seconds left of the slow and how fast it walks then.
-var _slow_left: float = 0.0
 ## Rules §8ям.9 (task 31.14): the floor's say over its walk (the flood's water
 ## `decree/flood_slow`), set by a decree every tick, 1 as it ends.
 var floor_pace: float = 1.0
 var _unstuck: UNSTUCK = UNSTUCK.new(self)
 var _steering: STEERING = STEERING.new(self)
 var _flight: FLIGHT = FLIGHT.new(self)
-var _slow_scale: float = 1.0
+var daze: DAZE = DAZE.new(self)
 ## Who holds this enemy in the air (the player's Grab); null when nobody does.
 var _holder: Node3D
 var _thrown: bool = false
@@ -366,9 +366,10 @@ func _physics_process(delta: float) -> void:
 		else:
 			_show_spawn_progress()
 		return
-	_slow_left = maxf(_slow_left - delta, 0.0)
+	var own := daze.own()  # Task 81.3: a stun or a freeze never stretched by its slow.
+	daze.tick(delta)
 	_tick_aura(delta)
-	_freeze_left = maxf(_freeze_left - delta, 0.0)
+	_freeze_left = maxf(_freeze_left - delta / own, 0.0)
 	_tick_marks(delta)
 	if _holder != null:
 		_flight._follow_holder()
@@ -377,7 +378,7 @@ func _physics_process(delta: float) -> void:
 		_fly(delta / maxf(WorldTime.of(self), 0.0001))  # §8яо.2: thrown by the hero - his deed, x1.
 		return
 	if _stun_left > 0.0:
-		_stun_left = maxf(_stun_left - delta, 0.0)
+		_stun_left = maxf(_stun_left - delta / own, 0.0)
 		stop()
 	elif _freeze_left > 0.0:
 		stop()
@@ -606,6 +607,7 @@ func stun(seconds: float) -> void:
 		return
 	if _holder != null or _thrown or _spawn_left > 0.0:
 		return
+	daze.note()
 	_stun_left = maxf(_stun_left, seconds)
 	Events.sfx.emit(&"enemy_stun", global_position)  # Task 47.7, No. 5.
 	_interrupt()
@@ -638,24 +640,21 @@ func is_walking_off() -> bool:
 	return _walk_off_goal != Vector3.INF
 
 
-## For `seconds` the enemy walks `scale` as fast (rules §8л.13, «Конспект»).
-## A second call keeps the longer time and the slower walk.
+## For `seconds` the enemy runs at `scale` of its speed - its walk, windup and blow
+## (rules §8л.13; task 81.3, enemy_daze.gd: none on a boss or an elite).
 func slow(seconds: float, scale: float) -> void:
-	if seconds <= 0.0 or health == null or health.is_dead():
-		return
-	_slow_scale = clampf(scale, 0.0, 1.0) if _slow_left <= 0.0 else minf(_slow_scale, clampf(scale, 0.0, 1.0))
-	_slow_left = maxf(_slow_left, seconds)
+	daze.slow(seconds, scale)
 
 
 func is_slowed() -> bool:
-	return _slow_left > 0.0
+	return daze.slowed()
 
 
 ## Multiplier of the walking speed: more than 1 while raged in a healer's aura
-## (§8як.18: ×(1 + support/aura_rage)), less while slowed; «Резвые» (§8яу.38).
+## (§8як.18: ×(1 + support/aura_rage)); «Резвые» (§8яу.38); a slow its whole time (daze).
 func pace() -> float:
 	var raged := 1.0 + aura_rage() if in_aura() else 1.0
-	return raged * (_slow_scale if is_slowed() else 1.0) * floor_pace * LADDER.haste_of(self)
+	return raged * floor_pace * LADDER.haste_of(self)
 
 
 ## Multiplier of the pause after an attack: less than 1 in a healer's aura
@@ -1395,6 +1394,7 @@ func _on_damaged(hit: HitInfo) -> void:
 func _on_died(hit: HitInfo) -> void:
 	_holder = null
 	_thrown = false
+	daze.clear()
 	Events.enemy_died.emit(self, hit)
 	_die(hit)
 

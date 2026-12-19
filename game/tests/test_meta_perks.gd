@@ -249,19 +249,20 @@ func test_the_notebook() -> bool:
 	return true
 
 
-## «Конспект»: the enemy walks half as fast for its seconds.
+## «Конспект»: the enemy walks half as fast for its seconds (task 81.3: its whole time -
+## the walk is pace() × WorldTime.of, pace() itself the aura's and the ladder's).
 func test_an_enemy_slowed() -> bool:
 	var dummy := DUMMY_SCENE.instantiate() as Dummy
 	dummy.respawn = false
 	add_node(dummy)
 	await physics_frames(2)
-	check_near(dummy.pace(), 1.0, "control: its pace")
+	check_near(dummy.pace() * WorldTime.of(dummy), 1.0, "control: its pace")
 	dummy.slow(0.2, 0.5)
 	check(dummy.is_slowed(), "slowed")
-	check_near(dummy.pace(), 0.5, "half as fast")
+	check_near(dummy.pace() * WorldTime.of(dummy), 0.5, "half as fast")
 	await physics_frames(18)
 	check(not dummy.is_slowed(), "after 0.2 s no more")
-	check_near(dummy.pace(), 1.0, "its pace again")
+	check_near(dummy.pace() * WorldTime.of(dummy), 1.0, "its pace again")
 	return true
 
 

@@ -252,7 +252,7 @@ func test_a_dash_leaves_a_strip_that_slows() -> bool:
 	check_near(strip.width, MetaPerks.tuned(&"meta/trail/width"), "§8м.4 meta/trail/width wide")
 	check(strip.to.x - strip.from.x > 3.0, "§8м.4 along the dash's way: %s -> %s" % [strip.from, strip.to])
 	check_eq(Color(strip.material_override.albedo_color, 1.0), Palette.HERO, "§8м.4 teal: the hero's trace")
-	check(near.is_slowed() and is_equal_approx(near.pace(), MetaPerks.tuned(&"meta/trail/slow")), "§8м.4 one touching it (its body's edge) walks half as fast")
+	check(near.is_slowed() and is_equal_approx(near.pace() * WorldTime.of(near), MetaPerks.tuned(&"meta/trail/slow")), "§8м.4 one touching it (its body's edge) walks half as fast")
 	check(not far.is_slowed(), "one off it not")
 	var sec := MetaPerks.tuned(&"meta/trail/sec")
 	var immune := MetaPerks.tuned(&"meta/trail/immune")

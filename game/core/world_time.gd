@@ -16,6 +16,10 @@
 ## Task 67 («Хронослед» level 3: «снаряды в ней тоже»): a thing's slow of its place
 ## (slow_here) - the share of its speed one shot of the world runs at while it flies
 ## through the hero's strip of distorted time; under the world's slow, never over it.
+## Task 81.3 (design «Общие механики: отброс, оглушение, замедление»): an enemy's own
+## slow (Enemy.slow - «Неваляшка», «Дальнобой», «Хронослед», «Шлейф», «Конспект») is
+## its own share (set_own): its walk, its windup and its blow at that share alike,
+## held and cleared by the enemy itself; under the world's slow too.
 class_name WorldTime
 extends RefCounted
 
@@ -54,6 +58,8 @@ static var _here_share: Dictionary[int, float] = {}
 static var _here_until: Dictionary[int, int] = {}
 ## Past this many places held the ones run out are swept.
 const HERE_SWEEP := 64
+## Task 81.3: an enemy's own share (instance id -> share; none: 1) - set_own.
+static var _own: Dictionary[int, float] = {}
 
 
 static func tuned(key: StringName) -> float:
@@ -122,7 +128,7 @@ static func world_scale() -> float:
 static func of(node: Object) -> float:
 	if node == null or not is_instance_valid(node):
 		return 1.0
-	var here := _here(node)
+	var here := _here(node) * own_of(node)
 	if not active():
 		return here
 	if node is Node and (node as Node).is_in_group(HERO_GROUP):
@@ -147,6 +153,30 @@ static func slow_here(node: Object, share: float, seconds: float) -> void:
 	_here_share[id] = clampf(share, 0.0, 1.0)
 	_here_until[id] = Engine.get_physics_frames() + maxi(ceili(seconds * Engine.physics_ticks_per_second), 1)
 	_steps.erase(id)
+
+
+## Task 81.3: `node` (an enemy, Enemy.slow) runs at `share` of its speed from now till
+## it says 1 again; the ones gone are swept past HERE_SWEEP.
+static func set_own(node: Object, share: float) -> void:
+	if node == null:
+		return
+	var id := node.get_instance_id()
+	_steps.erase(id)
+	if share >= 1.0:
+		_own.erase(id)
+		return
+	if _own.size() > HERE_SWEEP:
+		for each: int in _own.keys():
+			if not is_instance_id_valid(each):
+				_own.erase(each)
+	_own[id] = clampf(share, 0.0, 1.0)
+
+
+## Task 81.3: `node`'s own share now (1: none).
+static func own_of(node: Object) -> float:
+	if _own.is_empty() or node == null:
+		return 1.0
+	return _own.get(node.get_instance_id(), 1.0)
 
 
 ## The share of `node`'s place (1: none, or run out).

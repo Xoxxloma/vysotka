@@ -1061,7 +1061,7 @@ func test_the_trail_slows_by_half_for_1_5_s() -> bool:
 		check_near(float(strip.get(&"life")), TRAIL_LIFE, "§8м.4 it lives 1 s")
 		var colour: Color = (strip.get(&"material_override") as StandardMaterial3D).albedo_color
 		check(Color(colour, 1.0).is_equal_approx(Color(Palette.HERO, 1.0)), "§8м.4 teal, the hero's trace (§8г.15): %s" % colour)
-	check(on_way.is_slowed() and is_equal_approx(on_way.pace(), TRAIL_SLOW), "§8м.4 the enemy on the way half as fast: %.2f" % on_way.pace())
+	check(on_way.is_slowed() and is_equal_approx(on_way.pace() * WorldTime.of(on_way), TRAIL_SLOW), "§8м.4 the enemy on the way half as fast: %.2f" % (on_way.pace() * WorldTime.of(on_way)))
 	check(not aside.is_slowed(), "§8м.4 one 1.6 m off the way: not (0.6 + its body 0.4)")
 	check(not elite.is_slowed(), "§8м.4 no elite (f8c3991)")
 	await game_seconds(0.7 - (clock.now - ended))
