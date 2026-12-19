@@ -7,7 +7,11 @@
 ##     drawn room on; at most one a run (RunState.easter keeps it). Through it the easter
 ##     takes that fight's place: the run's room counts on past it.
 ##   The easter (the Zone): no enemy, no music; its way out (KIND_OUT) leads to the
-##     exit room with the rewards.
+##     exit room with the rewards. Another easter's room is its own script's (EasterRooms
+##     ROOMS "room": a Node, begin(part) builds its room by build_room() and ends it by
+##     finish(won); stop(); caught(hit) - true when a death in it is its own business);
+##     none - a stub: straight to the exit room, no reward. With `easter/force` 1 a tier
+##     each shows its own (EasterRooms.may_show).
 ##   The death in it is none of the run's: Health.before_death is the part's there - the
 ##     hero stands up in the exit room with the health he came in with; no life of
 ##     «Вторая попытка» spent, no revive scene. The exit room: as a rest with no heal and
@@ -30,6 +34,8 @@ const KIND_OUT := &"easter_out"
 ## RunDirector.room_type() in the Zone and in the exit room.
 const ZONE := &"easter_zone"
 const EXIT := &"easter_room"
+## The room type of an easter: "easter_" and its id (type_of(); the Zone's ZONE).
+const TYPE_PREFIX := "easter_"
 ## The nut's stencil before the easter's door (art/ui/door_stencils/nut.png).
 const SIGN := &"nut"
 const DOOR_KEY := &"EASTER_DOOR"
@@ -76,14 +82,24 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## The room type of the easter's rooms (ZONE, EXIT); &"" outside them.
+## The room type of the easter's rooms (type_of(), EXIT); &"" outside them.
 func room_type() -> StringName:
 	return active
 
 
+## The room type of easter `easter` (ZONE for the Zone).
+static func type_of(easter: StringName) -> StringName:
+	return StringName(TYPE_PREFIX + String(easter))
+
+
+## True in an easter itself (not in its exit room, not outside).
+func in_easter() -> bool:
+	return active != &"" and active != EXIT
+
+
 ## True when the doors `doors` of the room under way show the easter's door now.
 func door_due(doors: Array[Door]) -> bool:
-	if active != &"" or d.run == null or d.run.tier == null or not d.run.easter.is_empty() or doors.size() < 2:
+	if active != &"" or d.run == null or d.run.tier == null or not RULES.may_show(d.run.easter, d.run.level) or doors.size() < 2:
 		return false
 	if doors[1].is_open() or doors[1].is_locked():
 		return false
@@ -112,13 +128,10 @@ func on_door(kind: StringName) -> bool:
 	if kind == KIND_DOOR and active == &"":
 		enter(StringName(d.run.easter.get("id", RULES.of_tier(d.run.level))))
 		return true
-	if kind == KIND_OUT and active == ZONE:
+	if kind == KIND_OUT and in_easter():
 		if not _leaving:
-			_leaving = true
-			if is_instance_valid(field):
-				field.call(&"stop")
 			Events.door_taken.emit(kind)
-			d._doors_part._through_dark(_start_exit.bind(true))
+		finish(true)
 		return true
 	if active == EXIT:
 		active = &""
@@ -131,7 +144,7 @@ func enter(easter: StringName) -> void:
 	if d.run == null or d.run.tier == null:
 		return
 	id = easter
-	if d.run.easter.is_empty():
+	if d.run.easter.is_empty() or int(d.run.easter.get("tier", 0)) != d.run.level:
 		d.run.easter = {"id": easter, "tier": d.run.level, "room": d.run.room}
 	d.run.easter["entered"] = true
 	Events.door_taken.emit(KIND_DOOR)
@@ -148,9 +161,42 @@ func enter(easter: StringName) -> void:
 		health.before_death = _caught
 	_entered_ms = Time.get_ticks_msec()
 	_leaving = false
-	active = ZONE
+	active = type_of(easter)
 	_log({"step": "enter", "easter": String(easter), "hp": RunLog._round(_entry_hp)})
-	d._doors_part._through_dark(_start_zone)
+	d._doors_part._through_dark(_start_room)
+
+
+## The easter's room: the Zone the part's own; another its script's (begin(part)); a
+## stub's none - the exit room at once, no reward.
+func _start_room() -> void:
+	if id == RULES.ZONE:
+		_start_zone()
+		return
+	var path := RULES.room_of(id)
+	if path == "" or not ResourceLoader.exists(path):
+		_leaving = true
+		_start_exit(false)
+		return
+	field = (load(path) as GDScript).new()
+	d._arena.add_child(field)
+	field.call(&"begin", self)
+	d._update_drum()
+
+
+## An easter's room built by its script: `layout`, its place's name key `place`.
+func build_room(layout: RoomLayout, place: StringName) -> void:
+	_build(layout, active, place)
+
+
+## The easter over: won - the exit room with the rewards; else the exit room bare (the
+## health of the way in is the death's, _caught). Once.
+func finish(won: bool) -> void:
+	if _leaving or not in_easter():
+		return
+	_leaving = true
+	if is_instance_valid(field):
+		field.call(&"stop")
+	d._doors_part._through_dark(_start_exit.bind(won))
 
 
 func _start_zone() -> void:
@@ -170,18 +216,17 @@ func _start_zone() -> void:
 
 ## Health.before_death in the easter: no death - the hero up with his health of the way
 ## in, into the exit room (no reward).
-func _caught(_hit: HitInfo) -> bool:
-	if active != ZONE:
+func _caught(hit: HitInfo) -> bool:
+	if not in_easter():
 		return false
+	# An easter's own say first (the Night shift's tries).
+	if is_instance_valid(field) and field.has_method(&"caught") and bool(field.call(&"caught", hit)):
+		return true
 	var health := d._player_health()
 	if health != null:
 		health.hp = maxf(_entry_hp, Health.NON_LETHAL_FLOOR)
 		health.changed.emit(health.hp, health.max_hp)
-	if not _leaving:
-		_leaving = true
-		if is_instance_valid(field):
-			field.call(&"stop")
-		d._doors_part._through_dark(_start_exit.bind(false))
+	finish(false)
 	return true
 
 
@@ -191,6 +236,7 @@ func _start_exit(won: bool) -> void:
 	if health != null:
 		health.before_death = _death_before
 	_death_before = Callable()
+	var back: Variant = field.get(&"back_key") if is_instance_valid(field) else null
 	if is_instance_valid(field):
 		field.queue_free()
 	field = null
@@ -206,7 +252,7 @@ func _start_exit(won: bool) -> void:
 	d.doors_opened.emit([Door.KIND_NEXT] as Array[StringName])
 	var seconds := float(Time.get_ticks_msec() - _entered_ms) / 1000.0
 	_log({"step": "end", "easter": String(id), "outcome": "win" if won else "death", "sec": RunLog._round(seconds), "hp": RunLog._round(health.hp if health != null else 0.0)})
-	Events.caption_requested.emit(Strings.of(WON_KEY if won else BACK_KEY), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(WON_KEY if won else (StringName(back) if back is StringName else BACK_KEY)), RunDirector.CAPTION_KIND)
 	d._update_drum()
 
 

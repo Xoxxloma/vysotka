@@ -125,11 +125,14 @@ func test_the_knobs_and_the_chance() -> bool:
 	_knob(&"easter/force", 1.0)
 	check(RULES.drawn(77, 2), "§8яяа.1 force: always")
 	check_eq(RULES.of_tier(2), RULES.ZONE, "§8яяа.2 the Zone - tier 2's")
-	check_eq(RULES.of_tier(1), &"", "tier 1 has none yet")
+	check_eq(RULES.of_tier(1), RULES.CORRIDOR, "§8яяа.3 the Corridor - tier 1's")
+	check_eq(RULES.of_tier(3), RULES.NIGHT, "§8яяа.4 the Night shift - tier 3's")
 	_knob(&"easter/only", 1.0)
 	check_eq(RULES.of_tier(2), RULES.ZONE, "only 1: the Zone")
+	check_eq(RULES.of_tier(1), &"", "only 1: tier 1 none")
 	_knob(&"easter/only", 2.0)
-	check_eq(RULES.of_tier(2), &"", "only 2: no other yet - none")
+	check_eq(RULES.of_tier(2), &"", "only 2: the Corridor alone - tier 2 none")
+	check_eq(RULES.of_tier(1), RULES.CORRIDOR, "only 2: the Corridor")
 	return true
 
 

@@ -14,18 +14,27 @@ extends RefCounted
 
 ## The Zone (a nod to «Сталкер», 83.2) - the first easter, tier 2's.
 const ZONE := &"zone"
-## Each easter: its id and its tier; `easter/only` counts them from 1 in this order.
+## The Corridor (a nod to «Олдбой», 83.3) - tier 1's.
+const CORRIDOR := &"corridor"
+## The Night shift (a nod to «Hotline Miami», 83.4) - tier 3's.
+const NIGHT := &"night_shift"
+## Each easter: its id, its tier and its room's script (a Node: begin(part), stop(),
+## caught(hit) optional - run/director/easter.gd); the Zone's the part's own, "" a stub
+## (straight to the exit room). `easter/only` counts them from 1 in this order.
 const ROOMS: Array[Dictionary] = [
-	{"id": ZONE, "tier": 2},
+	{"id": ZONE, "tier": 2, "room": ""},
+	{"id": CORRIDOR, "tier": 1, "room": "res://run/easter/corridor_room.gd"},
+	{"id": NIGHT, "tier": 3, "room": ""},
 ]
 ## The plain fights an easter may take the place of (an elite's room keeps its elite).
 const TAKES: Array[StringName] = [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]
 const TUNING: Dictionary[StringName, float] = {
 	## The share of a tier's runs its easter's door shows in (at most one a run).
 	&"easter/chance": 0.15,
-	## 1: every run's tier with an easter shows its door (the playtest's, the tests').
+	## 1: every run's tier with an easter shows its door - each tier its own, «at most one
+	## a run» off (the playtest's, the tests': the author's «нужно проверить все три сразу»).
 	&"easter/force": 0.0,
-	## 0: any easter; N: only the N-th of ROOMS (1 - the Zone).
+	## 0: any easter; N: only the N-th of ROOMS (1 - the Zone, 2 - the Corridor, 3 - the Night shift).
 	&"easter/only": 0.0,
 }
 
@@ -48,6 +57,22 @@ static func of_tier(tier: int) -> StringName:
 		if int(ROOMS[index]["tier"]) == tier:
 			return ROOMS[index]["id"]
 	return &""
+
+
+## The script of easter `id`'s room ("" - none: the Zone's the part's own, a stub).
+static func room_of(id: StringName) -> String:
+	for room in ROOMS:
+		if room["id"] == id:
+			return String(room.get("room", ""))
+	return ""
+
+
+## True when the run whose easter so far is `easter` ({} none; RunState.easter) may
+## show tier `tier`'s: none yet; with `easter/force` 1 one a tier - the last on another.
+static func may_show(easter: Dictionary, tier: int) -> bool:
+	if easter.is_empty():
+		return true
+	return tuned(&"easter/force") >= 0.5 and int(easter.get("tier", 0)) != tier
 
 
 ## True when run `run_seed`'s tier `tier` draws its easter: by `easter/chance`, the
