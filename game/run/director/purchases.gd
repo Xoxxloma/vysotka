@@ -79,6 +79,9 @@ func lay_meta() -> void:
 	# Task 67: the run counted, its stage of the cards' levels fixed (CardLevels).
 	if first:
 		Upgrades.LEVELS.begin_run(d.run)
+		# Task 80: «Вторая попытка»'s extra lives for the run (player_revive.gd).
+		if d._player is Player:
+			(d._player as Player).revive.give(MetaPerks.lives())
 	# Rules §8ы.5 (task 21): the run's mark - out of the shelter, a run on now.
 	d._mark_run(d._rooms_before_tier)
 	if first:

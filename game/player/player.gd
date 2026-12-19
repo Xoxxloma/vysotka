@@ -36,6 +36,7 @@ signal teleported
 const AIM := preload("res://player/player_aim.gd")
 const BODY := preload("res://player/player_body.gd")
 const LAUNCH := preload("res://player/player_launch.gd")
+const REVIVE := preload("res://player/player_revive.gd")
 ## Task 47.7b (No. 14): a push this strong (m/s) is heard - knocked back.
 const KNOCKED_SOUND := 6.0
 const FLOOR_Y := 0.0
@@ -183,6 +184,8 @@ var _casing: int = 0
 var _aim: AIM = AIM.new(self)
 var _body_part: BODY = BODY.new(self)
 var _launch: LAUNCH = LAUNCH.new(self)
+## Task 80: the extra lives (player_revive.gd; Health.before_death).
+var revive: REVIVE = REVIVE.new(self)
 var _launching: bool = false
 var _launch_direction: Vector3 = Vector3.FORWARD
 var _launch_speed: float = 0.0
@@ -232,6 +235,7 @@ func _ready() -> void:
 	health.armor_changed.connect(_on_armor_changed)
 	health.reset()
 	health.pre_hit = _before_hit
+	health.before_death = revive.before_death
 	_dash_max_charges = _max_dash_charges()
 	_dash_charges = _dash_max_charges
 	health.damaged.connect(_on_damaged)
@@ -812,6 +816,12 @@ func _tick_hurt_invulnerability(delta: float) -> void:
 ## after one the casing absorbed.
 func _start_hurt_invulnerability(key: StringName = &"player/hurt_invuln") -> void:
 	_hurt_invuln_left = maxf(_tuned(key), 0.0)
+	_refresh_invulnerability()
+
+
+## Invulnerable for `seconds` at least, blinking as after a hit (task 80: a revive).
+func invulnerable_for(seconds: float) -> void:
+	_hurt_invuln_left = maxf(_hurt_invuln_left, seconds)
 	_refresh_invulnerability()
 
 

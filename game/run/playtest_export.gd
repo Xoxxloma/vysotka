@@ -8,7 +8,8 @@
 ## Format 1:
 ##   run: started_at, player_label, seed, drum_preset (0-6), drum_preset_name,
 ##     waves_set, outcome, level, room, run_time_sec, death {killer, attack, level, room}
-##     (empty when the hero did not die)
+##     (empty when the hero did not die), revives [{killer, attack, level, room, tier, hp}]
+##     (task 80: each extra life spent, his health after; [] none)
 ##   rooms: [{level, room, template, finished, time_sec, damage_taken,
 ##     damage_dealt, damage_dealt_by {punch, throw, drum, other}, kills,
 ##     kills_by {punch, dash_strike, throw, throw_env, shaft, wall, drum, friendly, other},
@@ -112,6 +113,7 @@ static func summary(snapshot: Dictionary) -> Dictionary:
 			"room": result.get("room", 0),
 			"run_time_sec": result.get("run_time_sec", 0.0),
 			"death": death,
+			"revives": _revives(snapshot.get("events", [])),
 		},
 		"rooms": rooms,
 		"totals": totals(rooms),
@@ -491,6 +493,18 @@ static func _death(events: Array) -> Dictionary:
 				"wave": event.get("wave", 0),
 			}
 	return {}
+
+
+## Task 80: every revive of the run, in order: {killer, attack, level, room, tier, hp}.
+static func _revives(events: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for event: Dictionary in events:
+		if event.get("type", "") == "revive":
+			out.append({
+				"killer": event.get("killer", ""), "attack": event.get("attack", ""), "level": event.get("level", 0),
+				"room": event.get("room", 0), "tier": event.get("tier", 0), "hp": event.get("hp", 0.0),
+			})
+	return out
 
 
 ## The mean of `values`, rounded; -1 with none.

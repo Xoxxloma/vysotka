@@ -29,6 +29,9 @@ var never_dies: bool = false
 ## The owner's say before damage: `func(hit: HitInfo) -> bool`. It may change
 ## `hit.amount`; false means the hit is absorbed. Not asked when `hit.true_damage`.
 var pre_hit: Callable = Callable()
+## The owner's say before death: `func(hit: HitInfo) -> bool`; true - he lives on (it
+## has given hp back; the hero's extra lives, task 80) and `died` does not come.
+var before_death: Callable = Callable()
 
 var _dead: bool = false
 
@@ -78,6 +81,8 @@ func apply_hit(hit: HitInfo) -> bool:
 	hp = maxf(left, 0.0)
 	changed.emit(hp, max_hp)
 	damaged.emit(hit)
+	if hp <= 0.0 and before_death.is_valid() and before_death.call(hit) and hp > 0.0:
+		return true
 	if hp <= 0.0:
 		_dead = true
 		died.emit(hit)

@@ -98,7 +98,7 @@ func test_the_rows_of_the_three() -> bool:
 	MetaStore.add_scrap(50)
 	var doctor := MetaPerks.rows(MetaPerks.DOCTOR)
 	var ids: Array = doctor.map(func(row: Dictionary) -> StringName: return row["id"])
-	check_eq(ids, [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind"], "§8м.1 the doctor's rows: at once, tier 2, tier 3")
+	check_eq(ids, [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind", &"revive_hp"], "§8м.1 the doctor's rows: at once, tier 2, tier 3 (task 80: «Живучесть» last)")
 	var health: Dictionary = doctor[0]
 	check_eq(health["title"], "Здоровье", "its title")
 	check_eq(health["line"], "+10 к максимуму здоровья", "the next step's line")

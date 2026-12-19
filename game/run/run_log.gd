@@ -337,6 +337,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.player_hit.connect(_on_player_hit)
+	Events.player_revived.connect(_on_player_revived)
 	Events.grab_started.connect(_on_grab_started)
 	Events.player_dash_struck.connect(_on_dash_struck)
 	Events.grab_refused.connect(_on_grab_refused)
@@ -419,7 +420,7 @@ func file_path() -> String:
 ##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door" (choice, hp, psychosis),
 ##     "module_dropped" (module, number_on_level), "module" (module, action: install / scrap / leave / limit,
 ##     chamber, number_on_level, offers, screen_sec, and elites_ahead for install / scrap / leave), "tuning"
-##     (key, value), "death" (killer, attack: of the last hit the hero took, as in damage_taken_by;
+##     (key, value), "revive" (task 80: killer, attack, tier, hp after, lives_left), "death" (killer, attack: of the last hit the hero took, as in damage_taken_by;
 ##     enemies_within_3m, hp_lost_3s)
 ##   result: outcome ("victory", "death", "restart", "session", "quit" - the window closed or, §8н.3, the menu
 ##     mid-run; "running" while the run goes on), level, room, run_time_sec, wall_time and what the director's
@@ -1299,6 +1300,13 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 		_credit_hit(_last_shot_of.get(RAGE, -1), id, hit.amount)
 	if not _tier.is_empty() and is_instance_valid(_bosses._boss) and enemy == _bosses._boss and hit.source != _bosses._boss and hit.amount > 0.0:
 		_bosses._on_boss_hit(hit)
+
+
+## Task 80: a revive - who and what would have killed him (as the death's), the tier, his health after.
+func _on_player_revived(hit: HitInfo, hp: float, lives: int) -> void:
+	var shown: Variant = hit.source.get(&"display_name") if is_instance_valid(hit.source) else null
+	var killer := String(shown) if shown is String and not (shown as String).is_empty() else String(hit.kind)
+	_add_event("revive", {"killer": killer, "attack": attack_of(hit), "tier": _tier_now, "hp": _round(hp), "lives_left": lives})
 
 
 func _on_player_hit(hit: HitInfo) -> void:

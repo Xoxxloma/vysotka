@@ -126,6 +126,11 @@ signal blind_requested(seconds: float)
 signal player_stunned(seconds: float)
 ## The player fell over an edge at `at` (rules §2.13) and is back on safe ground.
 signal player_fell(at: Vector3)
+## Task 80 (§8л, «Возрождение»): the hero stood up at 0 health - `hit` the blow, `hp`
+## his health after, `lives` the extra lives left (player_revive.gd).
+signal player_revived(hit: HitInfo, hp: float, lives: int)
+## The hero's extra lives left this run (the HUD's mark by the health).
+signal lives_changed(lives: int)
 ## A brute caught the player (task 4): `by` lifts him and throws him down.
 signal player_seized(by: Node3D)
 ## Charges of the casing module left on the player.

@@ -45,7 +45,7 @@ const TALK_LINE: Dictionary[StringName, String] = {
 ## The rows of each (§8м.1): by when they are sold - at once, tier 2, tiers
 ## 3-4 - and within that in the order of the task's tables.
 const ROWS: Dictionary[StringName, Array] = {
-	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind"],
+	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind", &"revive_hp"],
 	ENGINEER: [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold", &"start_pick", &"second_module"],
 	TEACHER: [&"notebook", &"scouting", &"reroll", &"head_start", &"blat", &"tier_map", &"choice_four"],
 }
@@ -61,7 +61,10 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"purge": ["Сброс", POWER, 2, 1, 1, true],
 	&"threshold": ["Порог", POWER, 2, 2, 2, true],
 	&"profit": ["Навар", OPTION, 2, 2, 2, true],
-	&"second_wind": ["Вторая попытка", POWER, 3, 2, 2, false],
+	# Task 80 (§8л, «Возрождение»): the extra lives a run, the health they stand up
+	# with - two rows; the tier they open on a knob each (meta/<id>/tier, opens_on).
+	&"second_wind": ["Вторая попытка", POWER, 3, 3, 3, true],
+	&"revive_hp": ["Живучесть", POWER, 3, 3, 3, true],
 	&"feed": ["Подпитка", POWER, 2, 2, 2, true],
 	&"fists": ["Кулаки", POWER, 1, 3, 3, true],
 	&"drive": ["Привод", POWER, 1, 3, 3, true],
@@ -115,7 +118,8 @@ const PRICES: Dictionary[StringName, Array] = {
 	&"purge": [270],
 	&"threshold": [170, 410],
 	&"profit": [200, 510],
-	&"second_wind": [410, 1020],
+	&"second_wind": [410, 1020, 2040],
+	&"revive_hp": [300, 600, 1200],
 	&"feed": [150, 230],
 	&"fists": [50, 80, 180],
 	&"drive": [50, 75, 160],
@@ -227,6 +231,16 @@ const TUNING: Dictionary[StringName, float] = {
 	# «Подпитка» every this many enemies down a run, the health a step.
 	&"meta/feed/kills": 15.0,
 	&"meta/feed/heal": 3.0,
+	# Task 80: «Вторая попытка» the extra lives a step; «Живучесть» the share of the
+	# most health a revive stands up with, by its step (the step's own, not added;
+	# without it revive/hp_share); the tier each opens on (§8л.3; the author not sure
+	# of tier 3 yet, the critic counts).
+	&"meta/second_wind/lives": 1.0,
+	&"meta/second_wind/tier": 3.0,
+	&"meta/revive_hp/share_1": 0.40,
+	&"meta/revive_hp/share_2": 0.55,
+	&"meta/revive_hp/share_3": 0.70,
+	&"meta/revive_hp/tier": 3.0,
 	# §8м.6: every step's price × this, rounded.
 	&"meta/price_scale": 1.0,
 }
@@ -279,6 +293,10 @@ const RECOVERY := &"fists/finisher_recovery"
 const SOLO_PAUSE := &"strike/solo_cooldown"
 const SOLO_DAMAGE := &"strike/solo_damage"
 const FINISHER_ARC := &"fists/finisher_arc_deg"
+## Task 80: the health a revive stands up with without «Живучесть» (25 %; the other
+## revive/* knobs are the revive's, player/player_revive.gd).
+const REVIVE_SHARE := &"revive/hp_share"
+const REVIVE_SHARE_DEFAULT := 0.25
 ## «Взвод» leaves the drum this much of its recharge at the least, s.
 const DRUM_LEFT := 0.5
 ## The thresholds of psychosis the scale shows by default (Psychosis.DEFAULTS).
@@ -294,6 +312,7 @@ static func tuned(key: StringName) -> float:
 static func register() -> void:
 	for key: StringName in TUNING:
 		tuned(key)
+	revive_share(0)
 	for id: StringName in PRICES:
 		for step in PRICES[id].size():
 			price_of(id, step + 1)
@@ -346,11 +365,17 @@ static func price_of(id: StringName, step: int) -> int:
 	return maxi(roundi(price * maxf(tuned(&"meta/price_scale"), 0.0)), 0)
 
 
+## The tier `id` opens on (§8л.3): its knob meta/<id>/tier where it has one (task 80), else DEFS'.
+static func opens_on(id: StringName) -> int:
+	var key := StringName("meta/%s/tier" % id)
+	return roundi(tuned(key)) if TUNING.has(key) else int(DEFS[id][2])
+
+
 ## The state of `id` for the screen now (§8л.5): BUY, SHORT, DONE, LOCKED, SOON.
 static func state(id: StringName) -> StringName:
 	var def: Array = DEFS[id]
 	var bought := MetaStore.steps(id)
-	if not def[5] or int(def[2]) > MetaStore.tier_reached():
+	if not def[5] or opens_on(id) > MetaStore.tier_reached():
 		return LOCKED
 	if bought >= int(def[3]):
 		return SOON if bought < int(def[4]) else DONE
@@ -377,7 +402,7 @@ static func rows(who: StringName) -> Array[Dictionary]:
 			"steps": int(def[4]),
 			"price": price_of(id, bought + 1) if now != DONE and now != SOON else 0,
 			"state": now,
-			"tier": int(def[2]) if now == LOCKED else 0,
+			"tier": opens_on(id) if now == LOCKED else 0,
 			"kind": def[1],
 		})
 	return out
@@ -463,8 +488,6 @@ static func line(id: StringName, step: int) -> String:
 			var forty: float = PsychosisLoop.TUNING[SCRAP_40] + _steps_sum("meta/profit/add40_%d", at)
 			var seventy: float = PsychosisLoop.TUNING[SCRAP_70] + _steps_sum("meta/profit/add70_%d", at)
 			return "лом за психоз ×%s и ×%s" % [_decimal(forty), _decimal(seventy)]
-		&"second_wind":
-			return "раз за забег при 0 здоровья встать с %d %%" % (30 if at == 1 else 50)
 		&"feed":
 			return "каждый %d-й враг за забег — +%d здоровья" % [roundi(tuned(&"meta/feed/kills")), roundi(tuned(&"meta/feed/heal"))]
 		&"fists":
@@ -519,6 +542,15 @@ static func line(id: StringName, step: int) -> String:
 	return _psych_line(id, at)
 
 
+## «+1 жизнь», «+2 жизни», «+5 жизней».
+static func _lives_word(count: int) -> String:
+	var tail := count % 100
+	var word := "жизней"
+	if tail < 11 or tail > 14:
+		word = "жизнь" if count % 10 == 1 else ("жизни" if count % 10 >= 2 and count % 10 <= 4 else "жизней")
+	return "+%d %s" % [count, word]
+
+
 ## «Порог»'s line of step `at`: with the ladder (§8яу.36) its four steps, all
 ## moved; `psychosis/ladder` 0 - the two levels of §8в.12.
 static func _threshold_line(at: int) -> String:
@@ -538,9 +570,15 @@ static func _units(units: int) -> String:
 	return Upgrades.PSYCH_CARDS.units_word(units).trim_prefix("каждые ").trim_prefix("каждую ")
 
 
-## §8яу.21 (task 50): the fourth style's three, by the psychosis over the floor.
+## §8яу.21 (task 50): the fourth style's three, by the psychosis over the floor; «Допуск»;
+## task 80's two («Вторая попытка», «Живучесть»).
 static func _psych_line(id: StringName, at: int) -> String:
 	match id:
+		&"second_wind":
+			return "%s за забег: при 0 здоровья встать с %d %%" % [_lives_word(roundi(tuned(&"meta/second_wind/lives") * at)), roundi(revive_share(steps(&"revive_hp")) * 100.0)]
+		&"revive_hp":
+			# One line of the shop's column (test_perk_shop): what it gives and that it needs the other.
+			return "только со «Второй попыткой»: встать с %d %%" % roundi(revive_share(at) * 100.0)
 		&"booster":
 			return "урон кулаков +%s %% за %s психоза выше кобальта" % [_decimal(tuned(StringName("meta/booster/damage_%d" % at)) * 100.0), _units(roundi(tuned(&"meta/booster/units")))]
 		&"clock":
@@ -709,6 +747,24 @@ static func fists_factors() -> Dictionary:
 	var damage := 1.0 + _summed(&"fists", &"meta/fists/damage_%d")
 	var tempo := servo_tempo()
 	return {"damage": damage, "tempo": tempo, "product": damage * tempo}
+
+
+## Task 80: the extra lives a run starts with - «Вторая попытка»'s (0 none bought, the meta off).
+static func lives() -> int:
+	return maxi(roundi(tuned(&"meta/second_wind/lives") * steps_acting(&"second_wind")), 0)
+
+
+## Task 80: the share of the most health a revive stands up with at «Живучесть»'s
+## step `step` (0: none - revive/hp_share, 25 %).
+static func revive_share(step: int) -> float:
+	if step <= 0:
+		return clampf(Tuning.f(REVIVE_SHARE, REVIVE_SHARE_DEFAULT), 0.0, 1.0)
+	return clampf(tuned(StringName("meta/revive_hp/share_%d" % mini(step, 3))), 0.0, 1.0)
+
+
+## The share a revive now stands up with: «Живучесть»'s acting steps.
+static func revive_share_now() -> float:
+	return revive_share(steps_acting(&"revive_hp"))
 
 
 ## «Подпитка» (§8м.5, §8м-feed): every this many enemies down a run heal; 0 not bought.

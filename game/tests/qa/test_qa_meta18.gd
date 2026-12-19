@@ -37,7 +37,7 @@ const KAMIKAZE := preload("res://enemies/kamikaze.tscn")
 var META_PATH: String = qa_meta_path("meta18")
 
 ## §8м.1: the rows by when they are sold, within that the task's tables.
-const DOCTOR_ROWS: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind"]
+const DOCTOR_ROWS: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind", &"revive_hp"]
 ## §8яу.21 (task 50): the psych's three - «Усилитель» (booster), «Тактовая частота» (clock) at once, «Развёртка» (unfold)
 ## at tier 2 - and «Модуль «Белый шум»» at once, in the catalog's order; §8яу.28: the teacher's «Допуск» (blat), tier 2.
 const ENGINEER_ROWS: Array[StringName] = [
@@ -308,13 +308,13 @@ func _room_record() -> Dictionary:
 
 # --- 1, 6: the rows, the prices ------------------------------------------------------------
 
-## 1: the doctor's 9 rows, the engineer's 17, the teacher's 6 - by when they are sold (at
+## 1: the doctor's 10 rows, the engineer's 17, the teacher's 6 - by when they are sold (at
 ## once, tier 2, tiers 3-4), within that the task's tables; each of the seven at its own,
 ## its title, kind, steps and prices; the knobs the rules name.
 func test_the_rows_by_when_they_are_sold() -> bool:
 	_fresh()
 	_perks().call(&"register")
-	check_eq(_ids(&"doctor"), _strs(DOCTOR_ROWS), "§8м.1 the doctor's 9 rows: at once, then tier 2 with «Подпитка» last of them, then tier 3")
+	check_eq(_ids(&"doctor"), _strs(DOCTOR_ROWS), "§8м.1 the doctor's 10 rows: at once, then tier 2 with «Подпитка» last of them, then tier 3")
 	check_eq(_ids(&"engineer"), _strs(ENGINEER_ROWS), "§8м.1 x §8л.15 x §8яу.21 the engineer's 25 rows by the catalog: at once (each style's damage after «Кулаки», the modules, «Перестановка», «Длинный рывок», «Броня», «Сервопривод», «Пневмоудар», the psych's two), tier 2 («Прицельная планка» before «Шлейф», «Развёртка»), tiers 3-4")
 	check_eq(_ids(&"teacher"), _strs(TEACHER_ROWS), "§8м.1 x §8яу.28 the teacher's 7: «Допуск» at tier 2")
 	# By when they are sold: at tier 1 no row opens before the one above it.

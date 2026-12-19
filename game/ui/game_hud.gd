@@ -99,6 +99,8 @@ var _max_hp: float = 0.0
 var _casing_row: HBoxContainer
 var _casing: int = 0
 var _screen_mark: Label
+## Task 80: the extra lives left («ЖИЗНИ ×2»), none - hidden.
+var _lives_mark: Label
 var _health_fill: StyleBoxFlat
 ## The grab's readiness (shown only with `grab/cooldown` on).
 var _grab_row: Control
@@ -302,6 +304,17 @@ func get_casing() -> int:
 func set_screen(ready: bool) -> void:
 	if _screen_mark != null:
 		_screen_mark.visible = ready
+
+
+## Task 80: the extra lives left, by the health; 0 - no mark.
+func set_lives(count: int) -> void:
+	if _lives_mark != null:
+		_lives_mark.text = tr(&"HUD_LIVES") % maxi(count, 0)
+		_lives_mark.visible = count > 0
+
+
+func get_lives_text() -> String:
+	return _lives_mark.text if _lives_mark != null and _lives_mark.visible else ""
 
 
 func is_screen_shown() -> bool:
@@ -650,6 +663,13 @@ func _build_side(corner: Control) -> void:
 	_screen_mark.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	side.add_child(_screen_mark)
 	Events.screen_changed.connect(set_screen)
+	_lives_mark = UiStyle.chip(tr(&"HUD_LIVES") % 0, Palette.HERO)
+	_lives_mark.name = "Lives"
+	_lives_mark.visible = false
+	_lives_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lives_mark.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	side.add_child(_lives_mark)
+	Events.lives_changed.connect(set_lives)
 	# §8яв.3а: the inspector's mark - its share by the health, red (a danger).
 	_defect_chip = UiStyle.chip(DEFECT_TEXT % [Strings.of(Inspector.STAMP_KEY), roundi(Inspector.boost_share() * 100.0)], Palette.DANGER)
 	_defect_chip.name = "Defect"

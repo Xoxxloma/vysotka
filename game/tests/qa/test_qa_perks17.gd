@@ -76,7 +76,7 @@ const TEACHER: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_
 ## («Разрядник» at once since task 44.6.)
 const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"mod_casing", &"ratchet", &"dash_charge", &"reroll", &"head_start"]
 ## Tiers 3-4: seen with a lock, not sold in this pass - whose and which tier.
-const LATER := {&"second_wind": [&"doctor", 3], &"start_pick": [&"engineer", 3], &"second_module": [&"engineer", 4], &"tier_map": [&"teacher", 3], &"choice_four": [&"teacher", 3]}
+const LATER := {&"second_wind": [&"doctor", 3], &"revive_hp": [&"doctor", 3], &"start_pick": [&"engineer", 3], &"second_module": [&"engineer", 4], &"tier_map": [&"teacher", 3], &"choice_four": [&"teacher", 3]}
 ## The effects.
 const HEALTH_STEP := 10.0
 const REST_STEP := 10.0
