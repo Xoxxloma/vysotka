@@ -68,13 +68,14 @@ const RING_TURN := 1.1
 const WOBBLE := 0.28
 const WOBBLE_TURN := 0.7
 
-## Circle: this many stars, a turn in CIRCLE_TURN s; a star's radii and rim (m). Its
+## Circle: this many stars, a turn in CIRCLE_TURN s; a star's radii and rim (m; task 81.2,
+## the author: «звезды уменьшить над головой» - 0.17 -> 0.1). Its
 ## stars' top on the screen stays CIRCLE_GAP (m) under its health bar's line.
 const CIRCLE_STARS := 6
 const CIRCLE_TURN := 1.6
-const SMALL_OUTER := 0.17
-const SMALL_INNER := 0.055
-const SMALL_RIM := 0.04
+const SMALL_OUTER := 0.1
+const SMALL_INNER := 0.033
+const SMALL_RIM := 0.025
 const CIRCLE_GAP := 0.05
 
 static var _amber: StandardMaterial3D
