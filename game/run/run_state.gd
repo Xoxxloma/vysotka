@@ -92,6 +92,9 @@ var house_answers: Array[Dictionary] = []
 var house_closed: Dictionary = {}
 ## Rules §8с.13 (task 21): tier 2's sure pair of a belt and a press laid.
 var pair_laid: bool = false
+## Rules §8яяа.1 (task 83): the run's easter - {id, tier, room} once its door showed
+## (at most one a run), "entered" once the hero went in; empty none yet.
+var easter: Dictionary = {}
 
 
 static func start(p_seed: int) -> RunState:

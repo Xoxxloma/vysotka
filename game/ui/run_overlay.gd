@@ -541,9 +541,9 @@ func _on_room_started(info: Dictionary) -> void:
 		hud.set_place(tr(STAIRS_KEY) % [info.get("level", 2), tier_name])
 		_refresh_carried()
 		return
-	# Task 49.P3: the stash between the tiers by its name alone - «Схрон».
-	if info.get("type", &"") == Tiers.STASH:
-		hud.set_place(tr(StashRoom.NAME_KEY))
+	# Task 49.P3: the stash between the tiers by its name alone - «Схрон»; §8яяа an easter's rooms by theirs.
+	if info.get("type", &"") == Tiers.STASH or info.has("place"):
+		hud.set_place(tr(info.get("place", StashRoom.NAME_KEY)))
 		_refresh_carried()
 		return
 	# Rules §8яе.1: the Host's arena by its name - «Студия» (its copies' waves after it).

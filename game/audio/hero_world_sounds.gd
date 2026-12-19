@@ -6,6 +6,7 @@
 extends Node
 
 const MORE := preload("res://audio/more_sfx.gd")
+const ZONE_ROOM := preload("res://rooms/zone_room.gd")
 ## No. 1, task 48.2 (the author: «бег ГГ ... не сильно похоже на звук бега»; it was a
 ## step every 0.75 m - 9 a second at a run): a step a stride, `steps/stride_run_m` at
 ## the run's speed (player/speed), `steps/stride_walk_m` at the shelter's walk
@@ -218,6 +219,10 @@ static func step_of(layout: RoomLayout, at: Vector3, near: Node) -> StringName:
 static func ambience_of(layout: RoomLayout) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if layout == null or layout.id == StudioRoom.ID:
+		return out
+	# §8яяа.2 (task 83): a room with its own loops (the Zone's wind and drips, ZoneRoom).
+	if layout.has_meta(ZONE_ROOM.AMBIENCE_META):
+		out.assign(layout.get_meta(ZONE_ROOM.AMBIENCE_META))
 		return out
 	if layout.id == Basement.ID:
 		out.append(&"amb_shelter_loop")

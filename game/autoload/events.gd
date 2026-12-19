@@ -131,6 +131,9 @@ signal player_fell(at: Vector3)
 signal player_revived(hit: HitInfo, hp: float, lives: int)
 ## The hero's extra lives left this run (the HUD's mark by the health).
 signal lives_changed(lives: int)
+## Rules §8яяа.1 (task 83): an easter room's step for the run's log - `fields` its
+## "step" (door, enter, end, reward), "easter", and the step's own (outcome, sec, reward).
+signal easter_logged(fields: Dictionary)
 ## A brute caught the player (task 4): `by` lifts him and throws him down.
 signal player_seized(by: Node3D)
 ## Charges of the casing module left on the player.

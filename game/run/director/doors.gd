@@ -12,14 +12,18 @@ const TIER2_BOSS_SIGN := &"ROUTE_T2_BOSS"
 const TIER3_BOSS_SIGN := &"ROUTE_T3_BOSS"
 ## Task 49.P3: the stash between the tiers - the stairs' way up leads into it.
 const StashPart := preload("res://run/director/stash.gd")
+## Task 83 (rules §8яяа): the easter rooms - their door, the Zone, the exit room.
+const EasterPart := preload("res://run/director/easter.gd")
 
 var d: RunDirector
 var stash: StashPart
+var easter: EasterPart
 
 
 func _init(director: RunDirector) -> void:
 	d = director
 	stash = StashPart.new(director)
+	easter = EasterPart.new(director)
 	name = "DoorsPart"
 
 
@@ -105,6 +109,9 @@ func _open_doors() -> void:
 		door.open(kinds[index], labels[index], Door.SIGN_BOSS if boss else sign_of(kinds[index]))
 		# Rules §8ям.2 (task 31): the decrees of the way behind it, on its sign.
 		door.set_decrees(d.door_decrees(kinds[index]))
+	# §8яяа.1 (task 83): one way on - the easter's door may show in the second place.
+	if kinds.size() == 1 and not boss:
+		easter.open_door(doors)
 	# §8ц.7: the tier's favourite path shut at the first fork it is offered at.
 	if d.run.tier != null and kinds.size() >= 2:
 		d._talks_part._close_favourite(doors, kinds)
@@ -147,6 +154,9 @@ func _on_door_entered(kind: StringName) -> void:
 		d._trophy_told = true
 		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_TROPHY_LEFT), RunDirector.CAPTION_KIND)
 		_reopen_door(kind)
+		return
+	# §8яяа.1 (task 83): the easter's door, the Zone's way out - the easter's part's.
+	if easter.on_door(kind):
 		return
 	# Rules §8у.13: «Стартовый выбор» bought - the starting chamber chosen first.
 	if d.state == RunDirector.State.BASEMENT and d.start_pick_due():

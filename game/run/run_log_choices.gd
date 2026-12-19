@@ -13,6 +13,13 @@ var l: RunLog
 
 func _init(host: RunLog) -> void:
 	l = host
+	Events.easter_logged.connect(_on_easter_logged)
+
+
+## Rules §8яяа.1 (task 83): an easter's step - its door shown, the way in, the end (its
+## outcome and seconds), the reward: an event "easter".
+func _on_easter_logged(fields: Dictionary) -> void:
+	l._add_event("easter", fields.duplicate())
 
 
 ## A fork's ways out: the paths offered after this room.

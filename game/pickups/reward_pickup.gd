@@ -83,7 +83,9 @@ func _physics_process(delta: float) -> void:
 ## What it says above it: the reward and its number.
 func title() -> String:
 	if title_key != &"":
-		return Strings.of(title_key) % roundi(amount)
+		# Task 83.2: a title with no number («Настоящее желание») as it is.
+		var text := Strings.of(title_key)
+		return text % roundi(amount) if text.contains("%") else text
 	return TierRewards.title(reward, amount)
 
 

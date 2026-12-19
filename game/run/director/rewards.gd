@@ -470,7 +470,8 @@ func risky_room() -> bool:
 
 ## Task 67 (the rarity's guarantees become a level): the open choice's levels, each
 ## card's (Upgrades.offer_levels) - a held one a level up, a new one at 1; a choice in
-## a risky room, in the stash and on the stairs after a boss (§8с.14, task 51.7)
+## a risky room, in the stash, on the stairs after a boss (§8с.14, task 51.7) and after
+## an easter (§8яяа.2: «карта уровнем выше»)
 ## `level/risk_step` higher; «Допуск» a level higher by `level/blat_step` a step (its
 ## draw the run's); never past a card's cap (CardLevels.offer_level).
 func roll_levels(ids: Array[StringName]) -> void:
@@ -479,7 +480,7 @@ func roll_levels(ids: Array[StringName]) -> void:
 		Upgrades.offer_levels(levels)
 		return
 	var rng := d.run.rng(RunDirector.STREAM_UPGRADE + 500 + d._upgrades_drawn + d._rerolls_used * 7)
-	var risk := risky_room() or [Tiers.STASH, Tiers.STAIRWAY].has(d.room_type())
+	var risk := risky_room() or [Tiers.STASH, Tiers.STAIRWAY, RunDirector.DoorsPart.EasterPart.EXIT].has(d.room_type())
 	var step := roundi(Upgrades.LEVELS.tuned(&"level/risk_step")) if risk else 0
 	var blat := Upgrades.LEVELS.tuned(&"level/blat_step") * MetaPerks.steps_acting(&"blat")
 	for id in ids:
