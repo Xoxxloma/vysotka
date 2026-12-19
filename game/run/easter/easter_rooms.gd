@@ -24,7 +24,7 @@ const NIGHT := &"night_shift"
 const ROOMS: Array[Dictionary] = [
 	{"id": ZONE, "tier": 2, "room": ""},
 	{"id": CORRIDOR, "tier": 1, "room": "res://run/easter/corridor_room.gd"},
-	{"id": NIGHT, "tier": 3, "room": ""},
+	{"id": NIGHT, "tier": 3, "room": "res://run/easter/night_shift.gd"},
 ]
 ## The plain fights an easter may take the place of (an elite's room keeps its elite).
 const TAKES: Array[StringName] = [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]

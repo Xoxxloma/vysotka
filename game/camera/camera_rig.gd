@@ -32,6 +32,8 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 var close: bool = false
 ## §8яп.2 (35.3): the room's own share of the distance (the event room's: EventRoom.camera_share).
 var near: float = 1.0
+## Task 83.4 (§8яяа.7): straight down (the Night shift's room, its look sets it).
+var top: bool = false
 
 var _focus: Vector3 = Vector3.ZERO
 var _bounds: Rect2 = Rect2()
@@ -169,7 +171,7 @@ func _update_shake(real_delta: float) -> void:
 
 
 func _apply_lens() -> void:
-	var pitch := deg_to_rad(clampf(_tuned(&"camera/pitch_deg"), 10.0, 89.0))
+	var pitch := deg_to_rad(90.0 if top else clampf(_tuned(&"camera/pitch_deg"), 10.0, 89.0))
 	var distance := maxf(_tuned(&"camera/distance"), 1.0)
 	if close:
 		distance *= clampf(_tuned(&"camera/basement_distance"), 0.2, 1.0)
