@@ -332,9 +332,9 @@ func test_the_levels_and_a_new_room() -> bool:
 	await _stage()
 	Tuning.add_modifier(SOURCE, &"strike/solo_cooldown", Tuning.Op.SET, 0.0)
 	check_eq([Upgrades.line(&"torsion", 1), Upgrades.line(&"torsion", 2), Upgrades.line(&"torsion", 3)], [
-		"Сильный удар копит урон, пока им не бьют: за 4 с — до +60%.",
-		"Сильный удар копит урон, пока им не бьют: за 4 с — до +100%.",
-		"Сильный удар копит урон, пока им не бьют: за 3 с — до +120%."], "task 67: +60 / +100 / +120 %, 4 / 4 / 3 s")
+		"Сильный удар копит урон, пока им не бьют: за 4 с — до +60%. По оглушённому — ×1,5.",
+		"Сильный удар копит урон, пока им не бьют: за 4 с — до +100%. По оглушённому — ×1,75.",
+		"Сильный удар копит урон, пока им не бьют: за 3 с — до +120%. По оглушённому — ×2."], "task 67: +60 / +100 / +120 %, 4 / 4 / 3 s; 81.3 ×1.5 / ×1.75 / ×2 on a stunned one")
 	Upgrades.apply({&"torsion": 1})
 	check_near(_blow(false, "he has just come"), SOLO * 1.6, "§8яс.11а as the hero appears: the gain whole (48)", 0.01)
 	check_near(_blow(false, "at once"), SOLO, "control: spent", 0.01)
@@ -412,3 +412,22 @@ func test_the_record_counts_its_blows_and_shares() -> bool:
 func _room_of(log: RunLog) -> Dictionary:
 	var rooms: Array = log.snapshot().get("rooms", [])
 	return rooms[rooms.size() - 1] if not rooms.is_empty() else {}
+
+
+## Task 81.3 (design «Общие механики»): on a stunned one the strong strike ×1.5 at level 1
+## (×1.75 at 2, ×2 at 3), the gain or none; a calm one as ever; without the card - as ever.
+func test_on_a_stunned_one() -> bool:
+	await _stage()
+	Tuning.add_modifier(SOURCE, &"strike/solo_cooldown", Tuning.Op.SET, 0.0)
+	_creep.stun(9.0)
+	Upgrades.apply({&"torsion": 1})
+	check_near(Tuning.f(&"strike/torsion_stunned", 1.0), 1.5, "taken at the power 1.5: ×1.5", 0.001)
+	check_near(_blow(false, "whole, stunned"), SOLO * 1.6 * 1.5, "81.3 the gain whole on a stunned one: ×1.6 ×1.5", 0.01)
+	check_near(_blow(false, "spent, stunned"), SOLO * 1.5, "81.3 the gain spent: ×1.5 alone", 0.01)
+	Upgrades.apply({&"torsion": 2})
+	check_near(_blow(false, "level 2, stunned"), SOLO * 1.75, "81.3 level 2: ×1.75", 0.01)
+	Upgrades.apply({&"torsion": 3})
+	check_near(_blow(false, "level 3, stunned"), SOLO * 2.0, "81.3 level 3: ×2", 0.01)
+	Upgrades.clear()
+	check_near(_blow(false, "no card"), SOLO, "81.3 control: no card - a stunned one as ever", 0.01)
+	return true

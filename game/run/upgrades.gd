@@ -161,10 +161,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/nobrakes_per": 0.005,
 	&"upgrade/nobrakes_per_l2": 0.01,
 	&"upgrade/nobrakes_per_l3": 0.02 / 1.5,
-	## ... and their speed (+1 / +1.5 / +2 % a unit; psy/tempo_max the most).
-	&"upgrade/n7_per": 0.00667,
-	&"upgrade/n7_per_l2": 0.01,
-	&"upgrade/n7_per_l3": 0.02 / 1.5,
+	## «Препарат Н-7» (task 81.3, its fists' speed gone - design «Общие механики»): a blow on
+	## a stunned or slowed one more a unit (+2 / +3 / +4 %; its own cap psy/held_max +60 %).
+	&"upgrade/n7_per": 0.02 / 1.5,
+	&"upgrade/n7_per_l2": 0.03 / 1.5,
+	&"upgrade/n7_per_l3": 0.04 / 1.5,
 	## «Хронослед» (dash_upgrades.gd): its hurt a second at the default power (10 / 15 /
 	## 20), its strip's seconds (3 / 3 / 4), the enemies' slow in it (none / 30 / 50 %).
 	&"chronotrail/dps_l2": 15.0,
@@ -408,7 +409,7 @@ static func _line(id: StringName) -> String:
 				roundi(leveled(&"upgrade/nanorem_room_cap")), _metres(tuned(&"upgrade/nanorem_pause")),
 			]
 		N7:
-			return "Чем выше психоз, тем чаще бьёт кулак: +%s." % PSYCH_CARDS.per_units(powered(&"upgrade/n7_per") * PSYCH_CARDS.ladder(), 1)
+			return "Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +%s, до +%d%%." % [PSYCH_CARDS.per_units(powered(&"upgrade/n7_per") * PSYCH_CARDS.ladder(), 1), _percent(PSYCH_CARDS.held_max())]
 		NOBRAKES:
 			return "Чем выше психоз, тем сильнее кулак: +%s." % PSYCH_CARDS.per_units(powered(&"upgrade/nobrakes_per") * PSYCH_CARDS.ladder(), 4)
 		CHRONOTRAIL:
@@ -657,7 +658,7 @@ static func _lay(taken: Dictionary, add: Callable) -> void:
 	if has.call(NOBRAKES):
 		add.call(&"psy/fists_per", Tuning.Op.ADD, powered(&"upgrade/nobrakes_per"))
 	if has.call(N7):
-		add.call(&"psy/tempo_per", Tuning.Op.ADD, powered(&"upgrade/n7_per"))
+		add.call(&"psy/held_per", Tuning.Op.ADD, powered(&"upgrade/n7_per"))
 	# §8яо.4-5 (task 34): the dash's two act by their switches (dash_upgrades.gd), task 67
 	# their numbers at the level laid on them.
 	if has.call(CHRONOTRAIL):

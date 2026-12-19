@@ -13,7 +13,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"opening", "title": "Выпад", "style": &"agile",
 		"text": "Первый удар после рывка — крит, не чаще раза в 2 с."},
 	{"id": &"dodge", "title": "Уклон", "style": &"agile",
-		"text": "Рывок из-под замаха врага рядом: перезарядка барабана −0,5 с, раз в 2 с."},
+		"text": "Первый удар по оглушённому или замедленному врагу — крит."},
 	{"id": &"second_wind", "title": "Болевая точка", "style": &"agile", "rung": true,
 		"text": "Крит — тройной урон вместо двойного."},
 ]
@@ -23,8 +23,9 @@ const ROWS: Array[Dictionary] = [
 ## 67 crit/chance_max the most of them all): 20 / 30 / 40 % in the game;
 ## «Выпад»: the blows after a dash that crit for sure (1 / 2 / 2; StyleEffects:
 ## style/lunge_blows), style/lunge_every times this (1 / 1 / 0.75: 2 s, 1.5 s at 3);
-## «Уклон» (`dodge`; task 53: «Увёртка» renamed; task 67.2 remade): its numbers
-## StyleEffects' (style/dodge_drum_l1..l3), the card lays its level on style/dodge;
+## «Уклон» (`dodge`; task 53: «Увёртка» renamed; task 81.3 remade - the drum's seconds of
+## 67.2 gone, design «Общие механики»): the first blows on a stunned or slowed enemy, each
+## stretch of it, crit for sure (1 / 2 / 3; Crit: crit/held_blows, outside crit/chance_max);
 ## «Болевая точка»: a crit's multiplier (the rung: no power).
 const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/keen_eye": 0.2 / 1.5,
@@ -34,6 +35,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/opening_blows_l2": 2.0,
 	&"upgrade/opening_every": 1.0,
 	&"upgrade/opening_every_l3": 0.75,
+	&"upgrade/dodge_blows": 1.0,
+	&"upgrade/dodge_blows_l2": 2.0,
+	&"upgrade/dodge_blows_l3": 3.0,
 	&"upgrade/second_wind": 3.0,
 }
 const POWERED: Dictionary[StringName, int] = {
@@ -51,12 +55,8 @@ static func line(id: StringName) -> String:
 			var every := Tuning.base(&"style/lunge_every", 2.0) * maxf(Upgrades.leveled(&"upgrade/opening_every"), 0.0)
 			return "%s после рывка — крит, не чаще раза в %s с." % ["Первый удар" if blows <= 1 else "Первые %d удара" % blows, _seconds(every)]
 		&"dodge":
-			# Task 67: its seconds at the card's level (StyleEffects' style/dodge_drum_l1..l3).
-			var drum := StringName("style/dodge_drum_l%d" % Upgrades.level_now(&"dodge"))
-			# Level 3: the enemy who swung at nothing stunned (StyleEffects' default, 0.5 s).
-			var stun := Tuning.f(&"style/dodge_stun_l3", 0.5) if Upgrades.level_now(&"dodge") >= 3 else 0.0
-			return "Рывок из-под замаха врага рядом: перезарядка барабана −%s с, раз в %s с.%s" % [_seconds(Tuning.f(drum, 0.5 * Upgrades.level_now(&"dodge"))), _seconds(Tuning.f(&"style/dodge_every", 2.0)),
-				" Промахнувшийся оглушён на %s с." % _seconds(stun) if stun > 0.0 else ""]
+			var held := roundi(Upgrades.leveled(&"upgrade/dodge_blows"))
+			return "%s по оглушённому или замедленному врагу — крит." % ["Первый удар" if held <= 1 else "Первые %d удара" % held]
 	return ""
 
 
@@ -66,7 +66,7 @@ static func _seconds(value: float) -> String:
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value): the
-## crit's (Crit), «Выпад»'s and «Уклон»'s switches (StyleEffects).
+## crit's (Crit: «Глазомер», «Уклон»), «Выпад»'s switch (StyleEffects).
 static func apply(taken: Dictionary, add: Callable) -> void:
 	if int(taken.get(&"keen_eye", 0)) > 0:
 		add.call(&"crit/chance", Tuning.Op.ADD, Upgrades.powered(&"upgrade/keen_eye"))
@@ -76,8 +76,8 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		var every := Upgrades.leveled(&"upgrade/opening_every")
 		if not is_equal_approx(every, 1.0):
 			add.call(&"style/lunge_every", Tuning.Op.MUL, maxf(every, 0.0))
-	if int(taken.get(&"dodge", 0)) > 0:  # Task 67.2: its level.
-		add.call(&"style/dodge", Tuning.Op.SET, float(mini(int(taken[&"dodge"]), 3)))
+	if int(taken.get(&"dodge", 0)) > 0:  # Task 81.3: its sure blows at its level.
+		add.call(&"crit/held_blows", Tuning.Op.SET, Upgrades.leveled(&"upgrade/dodge_blows"))
 	if int(taken.get(&"second_wind", 0)) > 0:
 		add.call(&"crit/mult", Tuning.Op.SET, Upgrades.tuned(&"upgrade/second_wind"))
 

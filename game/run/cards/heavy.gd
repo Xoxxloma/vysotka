@@ -5,23 +5,25 @@
 ## Task 67: the cards' levels 1-3 by their knobs `_l2`, `_l3` (the critic's table).
 ## Their effects live in their systems, which read the knobs apply() lays (0 off):
 ##   «Торсион» (§8яс.11а, task 51: in place of «Довесок») - Strike's gain of the blow by the
-##     time since the last one (`strike/torsion`, `strike/torsion_sec`);
+##     time since the last one (`strike/torsion`, `strike/torsion_sec`); task 81.3 - on a
+##     stunned one the blow × `strike/torsion_stunned`;
 ##   «Молот» - Strike's ring round the hero (`strike/hammer`, `strike/hammer_radius`);
 ##   «Ответка» - Fists' blows after a hit on the hero (`fists/payback`, `fists/payback_blows`);
-##   «Неваляшка» - the hero's Tumbler (player/tumbler.gd, `player/tumbler`);
+##   «Неваляшка» - the hero's Tumbler (player/tumbler.gd, `player/tumbler`); task 81.3 - while
+##     he stands the enemies near slowed, its fists' share gone;
 ##   «Тяжёлая рука» - the third punch's damage and push (`fists/heavy_hand`, `fists/heavy_hand_push`;
 ##     the strike out of a dash keeps its own).
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
 	{"id": &"torsion", "title": "Торсион", "style": &"heavy",
-		"text": "Сильный удар копит урон, пока им не бьют: за 4 с — до +60%."},
+		"text": "Сильный удар копит урон, пока им не бьют: за 4 с — до +60%. По оглушённому — ×1,5."},
 	{"id": &"hammer", "title": "Молот", "style": &"heavy",
 		"text": "Сильный удар задевает и всех в 3 м вокруг: 25% урона, без отброса."},
 	{"id": &"payback", "title": "Ответка", "style": &"heavy",
 		"text": "После удара по герою 4 следующих взмаха кулаком — урон +100%."},
 	{"id": &"tumbler", "title": "Неваляшка", "style": &"heavy",
-		"text": "Герой простоял 0,5 с: его не сдвинуть, входящий урон −20%, урон кулака +15%."},
+		"text": "Герой простоял 0,5 с: его не сдвинуть, входящий урон −20%, враги в 3 м замедлены на 30%."},
 	{"id": &"heavy_hand", "title": "Тяжёлая рука", "style": &"heavy", "rung": true,
 		"text": "Третий удар серии бьёт вдвое и отбрасывает, как сильный удар: 17 м/с."},
 ]
@@ -36,6 +38,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## ... once this long has gone by since the last one, s (no power on it): 4 / 4 / 3.
 	&"upgrade/torsion_sec": 4.0,
 	&"upgrade/torsion_sec_l3": 3.0,
+	## ... task 81.3: the strong strike on a stunned one × this (×1.5 / ×1.75 / ×2 in the game).
+	&"upgrade/torsion_stunned": 1.0 + 0.5 / 1.5,
+	&"upgrade/torsion_stunned_l2": 1.0 + 0.75 / 1.5,
+	&"upgrade/torsion_stunned_l3": 1.0 + 1.0 / 1.5,
 	## «Молот»: the share of the strike's own damage the ring takes (25 / 35 / 45 %) ...
 	&"upgrade/hammer": 0.25 / 1.5,
 	&"upgrade/hammer_l2": 0.35 / 1.5,
@@ -53,22 +59,27 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/tumbler_taken": 1.0 - 0.2 / 1.5,
 	&"upgrade/tumbler_taken_l2": 1.0 - 0.23 / 1.5,
 	&"upgrade/tumbler_taken_l3": 1.0 - 0.25 / 1.5,
-	## ... the fists' damage more (+15 / +22 / +30 %), ...
-	&"upgrade/tumbler_fists": 0.15 / 1.5,
-	&"upgrade/tumbler_fists_l2": 0.22 / 1.5,
-	&"upgrade/tumbler_fists_l3": 0.3 / 1.5,
-	## ... once he has stood still this long, s: 0.5 / 0.5 / 0.3.
+	## ... once he has stood still this long, s: 0.5 / 0.5 / 0.3; ...
 	&"upgrade/tumbler_still": 0.5,
 	&"upgrade/tumbler_still_l3": 0.3,
+	## ... task 81.3 (the fists' +15 / +22 / +30 % gone): the enemies within this, m (3 / 3 /
+	## 3.5, beyond their bodies), ...
+	&"upgrade/tumbler_radius": 3.0,
+	&"upgrade/tumbler_radius_l3": 3.5,
+	## ... slowed this share (30 / 35 / 40 %: their walk, windup and blow).
+	&"upgrade/tumbler_slow": 0.3 / 1.5,
+	&"upgrade/tumbler_slow_l2": 0.35 / 1.5,
+	&"upgrade/tumbler_slow_l3": 0.4 / 1.5,
 	## «Тяжёлая рука» (the rung, not grown by the power): the third punch's damage times this.
 	&"upgrade/heavy_hand": 2.0,
 }
 const POWERED: Dictionary[StringName, int] = {
 	&"upgrade/torsion": Upgrades.Gain.ADD,
+	&"upgrade/torsion_stunned": Upgrades.Gain.UP,
 	&"upgrade/hammer": Upgrades.Gain.ADD,
 	&"upgrade/payback": Upgrades.Gain.ADD,
 	&"upgrade/tumbler_taken": Upgrades.Gain.DOWN,
-	&"upgrade/tumbler_fists": Upgrades.Gain.ADD,
+	&"upgrade/tumbler_slow": Upgrades.Gain.ADD,
 }
 
 
@@ -77,14 +88,16 @@ const POWERED: Dictionary[StringName, int] = {
 static func line(id: StringName) -> String:
 	match id:
 		&"torsion":
-			return "Сильный удар копит урон, пока им не бьют: за %s с — до +%d%%." % [Upgrades._metres(Upgrades.leveled(&"upgrade/torsion_sec")), Upgrades._percent(Upgrades.powered(&"upgrade/torsion"))]
+			return "Сильный удар копит урон, пока им не бьют: за %s с — до +%d%%. По оглушённому — ×%s." % [Upgrades._metres(Upgrades.leveled(&"upgrade/torsion_sec")), Upgrades._percent(Upgrades.powered(&"upgrade/torsion")),
+				Upgrades._metres(snappedf(Upgrades.powered(&"upgrade/torsion_stunned"), 0.01))]
 		&"hammer":
 			return "Сильный удар задевает и всех в %s м вокруг: %d%% урона, без отброса." % [Upgrades._metres(Upgrades.leveled(&"upgrade/hammer_radius")), Upgrades._percent(Upgrades.powered(&"upgrade/hammer"))]
 		&"payback":
 			var blows := roundi(Upgrades.leveled(&"upgrade/payback_blows"))
 			return "После удара по герою %d следующих %s кулаком — урон +%d%%." % [blows, "взмаха" if blows % 10 >= 2 and blows % 10 <= 4 and (blows % 100 < 12 or blows % 100 > 14) else "взмахов", Upgrades._percent(Upgrades.powered(&"upgrade/payback"))]
 		&"tumbler":
-			return "Герой простоял %s с: его не сдвинуть, входящий урон −%d%%, урон кулака +%d%%." % [Upgrades._metres(Upgrades.leveled(&"upgrade/tumbler_still")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken")), Upgrades._percent(Upgrades.powered(&"upgrade/tumbler_fists"))]
+			return "Герой простоял %s с: его не сдвинуть, входящий урон −%d%%, враги в %s м замедлены на %d%%." % [Upgrades._metres(Upgrades.leveled(&"upgrade/tumbler_still")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken")),
+				Upgrades._metres(Upgrades.leveled(&"upgrade/tumbler_radius")), Upgrades._percent(Upgrades.powered(&"upgrade/tumbler_slow"))]
 		&"heavy_hand":
 			var twice := is_equal_approx(Upgrades.tuned(&"upgrade/heavy_hand"), 2.0)
 			return "Третий удар серии бьёт %s и отбрасывает, как сильный удар: %d м/с." % ["вдвое" if twice else "×%s" % Upgrades._metres(Upgrades.tuned(&"upgrade/heavy_hand")), roundi(_strike_push())]
@@ -97,6 +110,7 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 	if times.call(&"torsion") > 0:
 		add.call(&"strike/torsion", Tuning.Op.SET, Upgrades.powered(&"upgrade/torsion"))
 		add.call(&"strike/torsion_sec", Tuning.Op.SET, Upgrades.leveled(&"upgrade/torsion_sec"))
+		add.call(&"strike/torsion_stunned", Tuning.Op.SET, Upgrades.powered(&"upgrade/torsion_stunned"))
 	if times.call(&"hammer") > 0:
 		add.call(&"strike/hammer", Tuning.Op.SET, Upgrades.powered(&"upgrade/hammer"))
 		add.call(&"strike/hammer_radius", Tuning.Op.SET, Upgrades.leveled(&"upgrade/hammer_radius"))

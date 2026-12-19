@@ -10,8 +10,11 @@
 ## - «Эффект Неверова» (§8яу.19): after an overclocked chamber's shot the next
 ##   fists' swings hurt twice, no time limit; not more often than
 ##   `aug/neverov_break/cooldown`;
-## - «Пятилетка»: each active module's shot adds to the fists' damage for a
-##   while, up to a few times; a new shot renews the time of all;
+## - «Пятилетка» (task 81.3, remade - its fists' stacks gone; design «Общие механики»):
+##   an enemy the hero sent into a wall or into another enemy (Events.wall_slammed, his
+##   push) cuts the drum's recharge `aug/five_year/cut` s, no more than
+##   `aug/five_year/most` s for one deed of his (a punch, the strong strike, a dash, a
+##   shot of the drum begin a new one);
 ## - «Заслон» (task 67.2, remade: it was taken by nobody): a click of the drum's wheel
 ##   (DrumController.wheel_clicked; with `drum/wheel` 0 every shot of F) arms the
 ##   screen (Player.set_screen) for `aug/screen/hits` blows taken whole; from level 2
@@ -25,9 +28,9 @@
 ##   dies there - the hero is healed;
 ## - «Встречный» (task 67.2, remade: «в последний момент» nobody saw): a dash that
 ##   passes by an enemy in its windup (its red mark on the floor, winding()) within
-##   COUNTER_PASS of its body stuns it `aug/counter/stun` s, once a dash; from level 2
-##   (`aug/counter/crit`) the hero's next blow on it is a crit (Crit.DUE); level 3
-##   stuns all within `aug/counter/radius` of where he passed it;
+##   `aug/counter/pass` of its body stuns it `aug/counter/stun` s, once a dash (task
+##   81.3: level 2 1.5 s and 1.5 m, its crit gone to «Уклон»); level 3 stuns all within
+##   `aug/counter/radius` of where he passed it;
 ## - «Колючка» (§8яо.3; task 67.2: Тяжеловес's wall): a blow on the hero from close by -
 ##   its striker takes `thorns/share` of it back (no projectiles, no beams) and is
 ##   thrown off `thorns/push` m/s (16 at level 3: into a wall, a blow on it); three
@@ -49,9 +52,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/neverov_break/scale": 2.0,
 	## §8яу.19 (the critic's): armed not more often than this, s.
 	&"aug/neverov_break/cooldown": 15.0,
-	&"aug/five_year/bonus": 0.1,
-	&"aug/five_year/sec": 4.0,
-	&"aug/five_year/max": 3.0,
+	## Task 81.3: a slam's seconds off the drum's recharge (0.5 / 0.75 / 1 by level) ...
+	&"aug/five_year/cut": 0.5,
+	## ... and the most of them one deed of the hero's gives.
+	&"aug/five_year/most": 1.5,
 	&"aug/chapaev/min_speed": 6.0,
 	&"aug/chapaev/damage": 20.0,  # Task 67.3б: level 1 (was 25 - level 2 now).
 	&"aug/chapaev/push": 8.0,
@@ -62,8 +66,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/utilizer/scrap": 0.0,
 	## Task 67.2 (levels.csv): level 1's numbers; levels 2-3 in module_levels.gd.
 	&"aug/counter/stun": 1.0,
-	## 1 - the next blow on the stunned one a crit (level 2).
-	&"aug/counter/crit": 0.0,
+	## Task 81.3: the dash passes an enemy within this of its body, m (1; 1.5 from level 2).
+	&"aug/counter/pass": 1.0,
 	## Level 3: all within this of the pass stunned too (0 - only the one passed).
 	&"aug/counter/radius": 0.0,
 	&"aug/screen/hits": 1.0,
@@ -85,8 +89,6 @@ const TUNING: Dictionary[StringName, float] = {
 
 ## «Колючка»: a blow counts from a striker this far beyond its body.
 const COUNTER_REACH := 3.0
-## «Встречный» (task 67.2): the dash passes an enemy within this of its body.
-const COUNTER_PASS := 1.0
 ## «Обратная связь» level 3: its phantom's burst this wide.
 const WHISPER_RADIUS := 2.0
 ## Hits of projectiles and zones on the floor: not a blow from close by.
@@ -117,7 +119,6 @@ const COUNTER := &"counter"
 ## Sources of the Tuning modifiers each puts on.
 const NOZZLE_SOURCE := &"aug_nozzle"
 const BREAK_SOURCE := &"aug_neverov_break"
-const FIVE_YEAR_SOURCE := &"aug_five_year"
 const FISTS_DAMAGE := &"fists/damage_scale"
 const OVERCLOCK := preload("res://drum/overclock.gd")
 ## Task 67.3б: the augments' levels (their table, the raise, the ceiling).
@@ -131,8 +132,8 @@ var _nozzle_left: float = 0.0
 var _break_left: int = 0
 ## §8яу.19: the break's pause before it may arm again, s.
 var _break_wait: float = 0.0
+## «Пятилетка»: the seconds this deed of the hero's may still cut.
 var _five_year_left: float = 0.0
-var _five_year_stacks: int = 0
 ## «Чапаев»: instance id of an enemy in flight -> the ids it has knocked down.
 var _flights: Dictionary[int, Dictionary] = {}
 var _thorns_look: THORNS_LOOK
@@ -169,7 +170,6 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	_fists = player.get_node_or_null(^"WeaponMount/Fists") as Fists if player != null else null
 	if controller != null:
 		controller.started.connect(_on_run_started)
-		controller.module_cast.connect(_on_module_cast)
 		controller.wheel_clicked.connect(_on_wheel_clicked)
 		controller.injected.connect(_on_injected)
 	if _fists != null:
@@ -180,6 +180,10 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	Events.hit_blocked.connect(_on_hit_blocked)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.enemy_died.connect(_on_enemy_died)
+	# «Пятилетка» (task 81.3): his deeds and the slams they make.
+	Events.wall_slammed.connect(_on_wall_slammed)
+	Events.player_swung.connect(_new_deed)
+	Events.strike_struck.connect(func(_charged: bool) -> void: _new_deed())
 	_thorns_look = THORNS_LOOK.lay(effects if effects != null else self)
 	Events.tier_room_started.connect(_on_room_for_thorns)
 	Events.drum_changed.connect(_warm_thorns)
@@ -280,7 +284,7 @@ func has(id: StringName) -> bool:
 	return is_instance_valid(_controller) and _controller.rewards() and _controller.drum.module_ids().has(id)
 
 
-## Moves the times of the nozzle and the five-year plan; the flights of «Чапаев».
+## Moves the times of the nozzle; the flights of «Чапаев».
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
@@ -291,11 +295,6 @@ func advance(delta: float) -> void:
 		_nozzle_left = maxf(_nozzle_left - delta, 0.0)
 		if _nozzle_left <= 0.0:
 			Tuning.remove_modifiers(NOZZLE_SOURCE)
-	if _five_year_left > 0.0:
-		_five_year_left = maxf(_five_year_left - delta, 0.0)
-		if _five_year_left <= 0.0:
-			_five_year_stacks = 0
-			Tuning.remove_modifiers(FIVE_YEAR_SOURCE)
 
 
 ## Swings of Neverov's break left with double damage.
@@ -303,8 +302,9 @@ func break_left() -> int:
 	return _break_left
 
 
-func five_year_stacks() -> int:
-	return _five_year_stacks
+## «Пятилетка»: the seconds this deed of the hero's may still cut off the drum.
+func five_year_left() -> float:
+	return _five_year_left
 
 
 func tune(key: StringName) -> float:
@@ -317,13 +317,11 @@ func _clear() -> void:
 	_break_left = 0
 	_break_wait = 0.0
 	_five_year_left = 0.0
-	_five_year_stacks = 0
 	_screen_left = 0
 	_dashing = false
 	_passed.clear()
 	Tuning.remove_modifiers(NOZZLE_SOURCE)
 	Tuning.remove_modifiers(BREAK_SOURCE)
-	Tuning.remove_modifiers(FIVE_YEAR_SOURCE)
 	Tuning.remove_modifiers(VENT_SOURCE)
 
 
@@ -389,6 +387,7 @@ func _on_injected(_seconds: float) -> void:
 func _on_dashed() -> void:
 	_dashing = true
 	_passed.clear()
+	_new_deed()
 	if not is_instance_valid(_player):
 		return
 	if has(KINETIC) and is_instance_valid(_effects):
@@ -411,6 +410,7 @@ func _on_dashed() -> void:
 ## «Эффект Неверова» (§8яу.19): an overclocked chamber's shot (a module's, not a
 ## passive's misfire) arms it - not within `aug/neverov_break/cooldown` of the last.
 func _on_drum_fired(result: Dictionary) -> void:
+	_new_deed()
 	# «Заслон» (task 67.2) with no wheel: every shot of F arms it.
 	if result.get("via", &"") == DrumController.VIA_F and not DrumController.WHEEL.is_on():
 		_arm_screen()
@@ -507,8 +507,7 @@ func _on_dash_ended() -> void:
 
 
 ## «Встречный» (task 67.2): through a dash each enemy in its windup he passes within
-## COUNTER_PASS of its body - stunned, once a dash; level 2 the next blow on it a crit,
-## level 3 all round the place stunned too.
+## `aug/counter/pass` of its body - stunned, once a dash; level 3 all round the place too.
 func _pass_by() -> void:
 	if not _dashing or not has(COUNTER) or not is_instance_valid(_player) or not is_inside_tree():
 		return
@@ -516,7 +515,7 @@ func _pass_by() -> void:
 		var enemy := node as Enemy
 		if enemy == null or _passed.has(enemy.get_instance_id()) or enemy.health == null or enemy.health.is_dead():
 			continue
-		if _flat_gap(enemy, _player.global_position) > enemy.body_radius + COUNTER_PASS or not winding(enemy):
+		if _flat_gap(enemy, _player.global_position) > enemy.body_radius + tune(&"aug/counter/pass") or not winding(enemy):
 			continue
 		_passed[enemy.get_instance_id()] = true
 		_counter(enemy)
@@ -535,8 +534,6 @@ func _counter(enemy: Enemy) -> void:
 		_passed[each.get_instance_id()] = true
 		if not HouseGuard.against(each, &"stun"):
 			each.stun(seconds)
-	if tune(&"aug/counter/crit") >= 0.5:
-		enemy.set_meta(Crit.DUE, true)
 	Events.sfx.emit(&"counter_stun", Vector3.INF)  # Task 47.7b, No. 38.
 
 
@@ -610,11 +607,20 @@ func _warm_thorns() -> void:
 		BURSTS.warm(_effects, _player.global_position)
 
 
-func _on_module_cast(_id: StringName) -> void:
-	if not has(FIVE_YEAR):
+## «Пятилетка» (task 81.3): a deed of the hero's begins - its seconds anew.
+func _new_deed() -> void:
+	_five_year_left = maxf(tune(&"aug/five_year/most"), 0.0)
+
+
+## «Пятилетка»: an enemy he sent into a wall or another enemy - the drum's recharge cut,
+## within this deed's seconds (the drum's floor as «Рекуператор»'s).
+func _on_wall_slammed(_enemy: Node3D, hit: HitInfo) -> void:
+	if not has(FIVE_YEAR) or hit == null or hit.source != _player or _player == null or not is_instance_valid(_controller):
 		return
-	_five_year_stacks = mini(_five_year_stacks + 1, maxi(roundi(tune(&"aug/five_year/max")), 1))
-	Events.sfx.emit(&"five_year_stack", Vector3.INF)  # Task 47.7b, No. 39.
-	_five_year_left = tune(&"aug/five_year/sec")
-	Tuning.remove_modifiers(FIVE_YEAR_SOURCE)
-	Tuning.add_modifier(FIVE_YEAR_SOURCE, FISTS_DAMAGE, Tuning.Op.MUL, 1.0 + tune(&"aug/five_year/bonus") * _five_year_stacks)
+	var seconds := minf(tune(&"aug/five_year/cut"), _five_year_left)
+	if seconds <= 0.0:
+		return
+	var cut := _controller.cut_cooldown(seconds, TierRewards.drum_floor())
+	_five_year_left = maxf(_five_year_left - cut, 0.0)
+	if cut > 0.0:
+		Events.sfx.emit(&"five_year_stack", Vector3.INF)  # Task 47.7b, No. 39: its click.

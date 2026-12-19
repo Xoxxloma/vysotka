@@ -44,8 +44,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Допуск» (the teacher's, §8л): a card of a choice a level higher by this chance a step.
 	&"level/blat_step": 0.05,
 	## The critic's table («Карепин»: «весь урон кулака от карт ≤ +70%»): the fists' damage
-	## the cards add for good - «Карепин» and «Неваляшка»'s stand together - at most this
-	## share (the game's, the power in it). The psychosis' own is psy/fists_max.
+	## the cards add for good - «Карепин» (task 81.3: «Неваляшка»'s stand adds none now) - at
+	## most this share (the game's, the power in it). The psychosis' own is psy/fists_max.
 	&"upgrade/fists_max": 0.7,
 }
 ## The verb of each style (the critic's table, «глагол»): open to 2 from the first run.
@@ -75,12 +75,6 @@ static func register() -> void:
 ## The most the cards add to the fists' damage (`upgrade/fists_max`, a share).
 static func fists_max() -> float:
 	return maxf(tuned(&"upgrade/fists_max"), 0.0)
-
-
-## The room `upgrade/fists_max` leaves a card's fists `share` with «Карепин» at
-## `karepin` (its level) taken first: «Неваляшка»'s stand gives no more than that.
-static func fists_left(share: float, karepin: int) -> float:
-	return clampf(share, 0.0, maxf(fists_max() - Upgrades.punch(karepin), 0.0))
 
 
 ## True for a card with levels: an upgrade of the run (Upgrades.ALL, StyleCards'

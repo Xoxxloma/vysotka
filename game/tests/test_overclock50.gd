@@ -24,7 +24,7 @@ func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.remove_modifiers(OVERCLOCK.SOURCE)
-	for source: StringName in [Augments.FIVE_YEAR_SOURCE, Augments.BREAK_SOURCE, Augments.NOZZLE_SOURCE]:
+	for source: StringName in [Augments.BREAK_SOURCE, Augments.NOZZLE_SOURCE]:
 		Tuning.remove_modifiers(source)
 	Tuning.set_value(&"drum/preset", 1.0)
 	DrumController.numbers_of = -99
@@ -223,15 +223,13 @@ func test_an_overclocked_stun() -> bool:
 
 
 ## §8яу.4а (task 64.5, the author; was §8яу.3's ×1.5): a passive one is never
-## overclocked - asked to, it stays plain and its numbers its own: «Пятилетка» +10 %
-## a shot, «Кинетик» 10, «Заслон» one blow a shot of F (task 67.2, no wheel).
+## overclocked - asked to, it stays plain and its numbers its own: «Пятилетка» 0.5 s a
+## slam (task 81.3), «Кинетик» 10, «Заслон» one blow a shot of F (task 67.2, no wheel).
 func test_passives_stay_plain() -> bool:
 	_stage([&"five_year", &"kinetic", &"screen"])
-	var scale := Tuning.f(Augments.FISTS_DAMAGE, 1.0)
 	for id: StringName in [&"five_year", &"kinetic", &"screen"]:
 		check(not _controller.drum.overclock(id) and not _controller.drum.is_overclocked(id), "§8яу.4а «%s» not overclocked" % id)
-	_controller.module_cast.emit(&"wave")
-	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale * 1.1, "«Пятилетка» +10 %", 0.0001)
+	check_near(_augments.tune(&"aug/five_year/cut"), 0.5, "«Пятилетка» 0.5 s a slam", 0.0001)
 	var near := _creep(Vector3(1.5, 0.0, 0.0))
 	await physics_frames(2)
 	Events.player_dashed.emit()

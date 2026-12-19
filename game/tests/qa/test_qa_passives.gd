@@ -9,8 +9,9 @@
 ## after an overclocked shot the next 3 swings double, no term; not oftener than once in 15 s. «Встречный»: a blow from close that
 ## would hit the hero in the dash's i-frames stuns that enemy 1.5 s (the brute too);
 ## not shots, not zones. «Заслон»: the first blow on the hero in each fighting room
-## absorbed whole with the casing's 0.6 s. «Пятилетка»: each shot of an active
-## module +10 % fists for 4 s, up to 3 times; a new shot renews all.
+## absorbed whole with the casing's 0.6 s. «Пятилетка» (task 81.3, remade): an enemy
+## the hero sent into a wall or another enemy cuts the drum's recharge 0.5 s, no more
+## than 1.5 s for one deed of his.
 ## Task 67.3б (levels.csv): the numbers are level 1's - «Сопло» +20 %, «Чапаев» 20;
 ## task 67.2 remade «Встречный» (a dash past an enemy in its windup stuns it 1 s) and
 ## «Заслон» (armed by the wheel's click, with no wheel by a shot of F).
@@ -138,7 +139,7 @@ func test_the_knobs_of_the_passives() -> bool:
 			[&"aug/chapaev/damage", 20.0], [&"aug/chapaev/push", 8.0], [&"aug/chapaev/down", 1.0],
 			[&"aug/utilizer/heal", 5.0], [&"aug/neverov_break/blows", 3.0], [&"aug/neverov_break/scale", 2.0],
 			[&"aug/neverov_break/cooldown", 15.0],
-			[&"aug/counter/stun", 1.0], [&"aug/five_year/bonus", 0.1], [&"aug/five_year/sec", 4.0], [&"aug/five_year/max", 3.0]]:
+			[&"aug/counter/stun", 1.0], [&"aug/counter/pass", 1.0], [&"aug/five_year/cut", 0.5], [&"aug/five_year/most", 1.5]]:
 		check_near(Tuning.default_of(row[0]), float(row[1]), "§8b.11 %s is %s" % [row[0], row[1]])
 	await _done()
 	return true
@@ -403,34 +404,31 @@ func test_screen_armed_by_a_shot_of_f() -> bool:
 	return true
 
 
-## «Пятилетка»: each wave +10 % for 4 s - 11, 12, 13, then 13 (three at most); a
-## passive's misfire adds nothing; the last shot renews all; 4 s after it 10.
-func test_five_year_plus_10_a_shot_up_to_3_for_4_s() -> bool:
-	# §8яу.1: no cursed chamber in the sequence any more - the wave and «Пятилетка» in turn.
-	await _setup(8508, &"five_year")
+## «Пятилетка» (task 81.3): after a shot (a deed of his) each slam of an enemy he sent
+## cuts the drum's recharge 0.5 s, 1.5 s at most for the deed; a punch - a new deed; a
+## slam not of his push nothing; the fists as they were.
+func test_five_year_slams_cut_the_drum_within_a_deed() -> bool:
+	await _setup(8508, &"five_year", {&"drum/cooldown": 8.0})
 	var bag := await _enemy(&"brute", player.global_position + _inward() * 1.7)
-	var spot := bag.global_position
 	await game_seconds(0.7)
-	check_near(await _punch_at(bag), 10.0, "control: a first blow 10")
-	var wanted: Array[float] = [11.0, 11.0, 12.0, 12.0, 13.0, 13.0, 13.0]
-	var outcomes: Array[String] = []
-	var got: Array[float] = []
-	var last_wave := 0.0
-	for i in wanted.size():
-		var shot := await _shoot()
-		outcomes.append(String(shot.get("misfire_reason", shot.get("outcome", ""))))
-		if shot.get("outcome") == Drum.OUT_MODULE:
-			last_wave = clock.now
-		await game_seconds(0.3)
-		bag.global_position = spot
-		bag.clear_knockback()
-		await game_seconds(0.4)
-		got.append(await _punch_at(bag))
-	check_eq(got, wanted, "§8b.11 «Пятилетка»: wave, misfire, ... - %s" % [outcomes])
-	await game_seconds(last_wave + 3.5 - clock.now)
-	check_near(await _punch_at(bag), 13.0, "§8b.11 «Пятилетка»: 3.5 s after the last wave all three still on (renewed)")
-	await game_seconds(last_wave + 4.3 - clock.now)
-	check_near(await _punch_at(bag), 10.0, "§8b.11 «Пятилетка»: 4 s after the last wave gone")
+	var fists := Tuning.f(&"fists/damage_scale", 1.0)
+	var shot := await _shoot()
+	check_eq(shot.get("outcome"), Drum.OUT_MODULE, "control: the wave fired")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), fists, "81.3 a shot adds the fists nothing", 0.0001)
+	var slam := func(source: Node) -> void:
+		Events.wall_slammed.emit(bag, HitInfo.make(30.0, HitInfo.KIND_MELEE, source, Vector3.RIGHT, 0.0, Enemy.WALL_TAG))
+	var left := drum.cooldown_left()
+	slam.call(player)
+	check_near(left - drum.cooldown_left(), 0.5, "81.3 a slam of his push: −0.5 s", 0.01)
+	for i in 3:
+		slam.call(player)
+	check_near(left - drum.cooldown_left(), 1.5, "81.3 one deed: 1.5 s at most", 0.01)
+	left = drum.cooldown_left()
+	slam.call(null)
+	check_near(drum.cooldown_left(), left, "a slam of nobody's push: nothing", 0.01)
+	Events.player_swung.emit()
+	slam.call(player)
+	check_near(left - drum.cooldown_left(), 0.5, "a punch - a new deed: −0.5 s again", 0.01)
 	kill(bag)
 	await _done()
 	return true

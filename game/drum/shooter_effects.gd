@@ -9,7 +9,9 @@
 ## - «Отдача»: a shot (a module's) pushes all within recoil/radius
 ##   of the hero at recoil/speed;
 ## - «Периметр»: the hero takes ×upgrade/cover while the nearest enemy is past
-##   cover/distance;
+##   cover/distance; task 81.3 - a stunned one counts none (a slowed one counts: it strikes);
+## - «Дальнобой» (task 81.3): each enemy a drum's shot hit (Guards.is_drum_shot) slowed
+##   long_range/slow for long_range/slow_sec (Enemy.slow: none on a boss or an elite);
 ## - «Конденсатор»: clip/spare charges over the drum's own - a shot with one held is
 ##   ready again at once; they fill one by one, each the shot's recharge ÷
 ##   clip/spare_rate (task 67: twice as long at the card's level 1), while the drum
@@ -115,6 +117,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 		controller.module_cast.connect(_on_module_cast)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.enemy_died.connect(_on_enemy_died)
+	Events.enemy_hit.connect(_on_enemy_hit)
 
 
 func _exit_tree() -> void:
@@ -251,9 +254,19 @@ func _far() -> bool:
 	var from := _flat(_player.global_position)
 	var reach := tuned(&"cover/distance")
 	for enemy in _effects.targets():
+		if enemy is Enemy and (enemy as Enemy).is_stunned():
+			continue
 		if _flat(enemy.global_position).distance_to(from) <= reach:
 			return false
 	return true
+
+
+## «Дальнобой» (task 81.3): a drum's shot hit `enemy` - slowed.
+func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+	var share := tuned(&"long_range/slow")
+	if share <= 0.0 or hit == null or not enemy is Enemy or not Guards.is_drum_shot(hit):
+		return
+	(enemy as Enemy).slow(tuned(&"long_range/slow_sec"), 1.0 - clampf(share, 0.0, 1.0))
 
 
 func _set_cover(on: bool) -> void:

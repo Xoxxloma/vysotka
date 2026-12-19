@@ -4,11 +4,14 @@
 ## (MetaPerks: «Усилитель», «Тактовая частота», «Развёртка»), read by their knobs:
 ## - live, by the psychosis over the floor (DrumController.psychosis_over_floor; the
 ##   cards' ×psy/rung_scale - «Резонанс» - the shop's and the crossings' not): the
-##   fists' damage (psy/fists_per, psy/shop_fists_per), their speed (psy/tempo_per,
-##   psy/shop_tempo_per), the fists' reach and arc (psy/reach_per), the damage taken
+##   fists' damage (psy/fists_per, psy/shop_fists_per), their speed (the shop's
+##   psy/shop_tempo_per; «Препарат Н-7»'s gone, 81.3), the fists' reach and arc (psy/reach_per; task 81.3 «Амплитуда» - the
+##   hero's push, player/knockback_scale, by the same factor), the damage taken
 ##   (psy/taken_per, never past numb/max), the crit chance (psy/crit_per); task 67 the
 ##   psychosis' fists never over +psy/fists_max, its speed +psy/tempo_max, its reach
-##   +psy/reach_max (the cards' and the shop's per unit together); «Развёртка»
+##   +psy/reach_max (the cards' and the shop's per unit together); task 81.3 «Препарат
+##   Н-7» - a blow on a stunned or slowed one more by psy/held_per a unit, never over
+##   +psy/held_max (Crit's crit/held_bonus, laid live); «Развёртка»
 ##   the third blow's arc at psychosis meta/unfold/from and over. Modifiers of LIVE,
 ##   laid anew only when a number changes;
 ## - «Аварийный режим»: comedown/sec after a breakdown or an ampoule's prick the
@@ -34,8 +37,11 @@ extends Node3D
 
 const TUNING: Dictionary[StringName, float] = {
 	&"psy/fists_per": 0.0,
-	&"psy/tempo_per": 0.0,
 	&"psy/reach_per": 0.0,
+	## Task 81.3 «Препарат Н-7» (its tempo, psy/tempo_per, gone): a blow on a dazed one more
+	## a unit (Upgrades lays it) - never over psy/held_max, its own cap.
+	&"psy/held_per": 0.0,
+	&"psy/held_max": 0.6,
 	## Task 67 (the critic's table): the most the psychosis adds - the fists' damage
 	## +60 %, their speed +50 %, their reach and arc +50 %.
 	&"psy/fists_max": 0.6,
@@ -159,7 +165,7 @@ static func card_scale() -> float:
 
 
 ## The live numbers: fists' damage added, the tempo's factor, the reach's, the damage
-## taken's, the crit added, the third blow's arc (0 none).
+## taken's, the crit added, the third blow's arc (0 none), a blow on a dazed one's more.
 func numbers() -> PackedFloat64Array:
 	var over := over_floor()
 	var cards := over * maxf(tuned(&"psy/rung_scale"), 0.0) * card_scale()
@@ -168,10 +174,11 @@ func numbers() -> PackedFloat64Array:
 	if comedown_on():
 		fists += tuned(&"psy/comedown_fists") * card_scale()
 		taken *= maxf(1.0 - (1.0 - tuned(&"psy/comedown_taken")) * card_scale(), 0.0)
-	var tempo := 1.0 + minf(tuned(&"psy/tempo_per") * cards + tuned(&"psy/shop_tempo_per") * over, maxf(tuned(&"psy/tempo_max"), 0.0))
+	var tempo := 1.0 + minf(tuned(&"psy/shop_tempo_per") * over, maxf(tuned(&"psy/tempo_max"), 0.0))
 	var reach := 1.0 + minf(tuned(&"psy/reach_per") * cards, maxf(tuned(&"psy/reach_max"), 0.0))
 	var unfold := tuned(&"psy/unfold") >= 0.5 and psychosis() >= MetaPerks.tuned(&"meta/unfold/from")
-	return PackedFloat64Array([fists, tempo, reach, taken, tuned(&"psy/crit_per") * over, MetaPerks.tuned(&"meta/unfold/arc") if unfold else 0.0])
+	var held := minf(tuned(&"psy/held_per") * cards, maxf(tuned(&"psy/held_max"), 0.0))
+	return PackedFloat64Array([fists, tempo, reach, taken, tuned(&"psy/crit_per") * over, MetaPerks.tuned(&"meta/unfold/arc") if unfold else 0.0, held])
 
 
 ## LIVE's modifiers anew when a number changed.
@@ -187,7 +194,7 @@ func _lay() -> void:
 		Tuning.add_modifier(LIVE, &"fists/interval", Tuning.Op.MUL, 1.0 / maxf(now[1], 0.01))
 		Tuning.add_modifier(LIVE, &"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / maxf(now[1], 0.01))
 	if now[2] != 1.0:
-		for key: StringName in [&"fists/range", &"fists/arc_deg", &"fists/finisher_arc_deg"]:
+		for key: StringName in [&"fists/range", &"fists/arc_deg", &"fists/finisher_arc_deg", &"player/knockback_scale"]:
 			Tuning.add_modifier(LIVE, key, Tuning.Op.MUL, now[2])
 	if now[3] != 1.0:
 		Tuning.add_modifier(LIVE, TAKEN, Tuning.Op.MUL, maxf(now[3], 0.0))
@@ -195,6 +202,8 @@ func _lay() -> void:
 		Tuning.add_modifier(LIVE, &"crit/chance", Tuning.Op.ADD, now[4])
 	if now[5] > 0.0:
 		Tuning.add_modifier(LIVE, &"fists/finisher_arc_deg", Tuning.Op.SET, now[5])
+	if now[6] > 0.0:
+		Tuning.add_modifier(LIVE, &"crit/held_bonus", Tuning.Op.ADD, now[6])
 
 
 func _on_ampoule() -> void:

@@ -57,7 +57,7 @@ func _rows() -> Array[Array]:
 		[Upgrades.TSIATIM, &"drum/cooldown", DrumController.TUNING[&"drum/cooldown"], "mul", 1.0 - 0.133 * 1.5, 0.867],
 		[Upgrades.DAMPER, &"player/damage_taken_scale", Player.TUNING_DEFAULTS[&"player/damage_taken_scale"], "mul", 0.775, 0.85],
 		# §8яу.18 (task 50): the fourth style's two - their rates a unit over the floor (PsychEffects).
-		[Upgrades.N7, &"psy/tempo_per", PSYCH_EFFECTS.TUNING[&"psy/tempo_per"], "add", 0.01, 0.00667],
+		[Upgrades.N7, &"psy/held_per", PSYCH_EFFECTS.TUNING[&"psy/held_per"], "add", 0.02, 0.02 / 1.5],
 		[Upgrades.NOBRAKES, &"psy/fists_per", PSYCH_EFFECTS.TUNING[&"psy/fists_per"], "add", 0.0075, 0.005],
 	]
 
@@ -101,7 +101,7 @@ func test_the_cards_say_the_powered_numbers() -> bool:
 		Upgrades.RECUPERATOR: "Каждый попавший взмах кулака снимает с перезарядки барабана ещё 0,3 с.",
 		Upgrades.DAMPER: "Входящий урон −23%.",
 		Upgrades.NANOREM: "Ниже 30% здоровья лечит 1,5 в секунду, до 30 за комнату. После удара — пауза 3 с.",
-		Upgrades.N7: "Чем выше психоз, тем чаще бьёт кулак: +1% за единицу над кобальтом.",
+		Upgrades.N7: "Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +2% за единицу над кобальтом, до +60%.",
 		Upgrades.NOBRAKES: "Чем выше психоз, тем сильнее кулак: +3% за каждые 4 над кобальтом.",
 		# Task 34's two: no gain of theirs under the power (their numbers §8яо.4-5's).
 		Upgrades.CHRONOTRAIL: "Рывок оставляет след на 3 с: враги в нём получают 10 урона в секунду.",

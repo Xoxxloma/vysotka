@@ -6,8 +6,8 @@
 ##   below; its kill - the room's danger took one the hero sent there;
 ## - «Хронослед» level 3 «снаряды в ней тоже»: an enemy's shot in the strip flies slower
 ##   by the strip's slow (50 %); level 2 - only the enemies walk slower;
-## - «Карепин»'s note «весь урон кулака от карт ≤ +70%»: «Карепин» and «Неваляшка»'s
-##   stand together add no more than `upgrade/fists_max` 0.7 to the fists.
+## - «Карепин»'s note «весь урон кулака от карт ≤ +70%»: the cards add no more than
+##   `upgrade/fists_max` 0.7 to the fists (task 81.3: «Неваляшка»'s stand adds none).
 ## The rewards' drum (preset 3) with ModuleEffects and Augments as Stage.add_drum lays them.
 extends TestCase
 
@@ -178,8 +178,9 @@ func _rivet(at: Vector3) -> Rivet:
 	return rivet
 
 
-## «Карепин» ур. 3 +68 % (power 1.5, step 2: no cap of step 1) and «Неваляшка» ур. 3's stand
-## +30 %: together +70 % (`upgrade/fists_max`), «Карепин» whole, the stand the rest.
+## «Карепин» ур. 3 +68 % (power 1.5, step 2: no cap of step 1) under `upgrade/fists_max` +70 %;
+## the knob down to +50 % - held there. Task 81.3: «Неваляшка»'s stand adds no fists (its
+## share gone: the enemies near slowed instead).
 func test_the_cards_fists_no_more_than_70() -> bool:
 	_knob(&"upgrade/power", 1.5)
 	_knob(&"upgrade/styles_step", 2.0)
@@ -192,16 +193,10 @@ func test_the_cards_fists_no_more_than_70() -> bool:
 	var tumbler := _player.get_node(^"Tumbler")
 	await seconds(0.6)
 	check(tumbler.call(&"is_standing"), "control: he stands")
-	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.7, "67: «Карепин» and the stand together +70 %", 0.001)
-	# The knob up, a new stand (the hero anew): the stand's +30 % whole.
-	_knob(&"upgrade/fists_max", 2.0)
-	_player.queue_free()
-	await physics_frames(2)
-	_player = PLAYER_SCENE.instantiate() as Player
-	add_node(_player)
-	await seconds(0.6)
-	check(_player.get_node(^"Tumbler").call(&"is_standing"), "control: he stands again")
-	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.975, "control: the knob up - the stand's +30 % whole", 0.001)
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.675, "81.3: the stand adds no fists", 0.001)
+	_knob(&"upgrade/fists_max", 0.5)
+	Upgrades.apply({Upgrades.KAREPIN: 3})
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.5, "the knob down: «Карепин» held at +50 %", 0.001)
 	return true
 
 

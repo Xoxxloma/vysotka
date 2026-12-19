@@ -154,7 +154,7 @@ func test_the_caps_hold() -> bool:
 	await physics_frames(2)
 	var now: PackedFloat64Array = holder.get_node(^"PsychEffects").call(&"numbers")
 	check_near(now[0], 0.6, "«Без тормозов» ур. 3 at 60: +120 % held at psy/fists_max +60 %", 0.001)
-	check_near(now[1], 1.5, "«Препарат Н-7» ур. 3 at 60: held at psy/tempo_max +50 %", 0.001)
+	check_near(now[6], 0.6, "81.3 «Препарат Н-7» ур. 3 at 60: +240 % held at psy/held_max +60 %", 0.001)
 	check_near(now[2], 1.5, "«Амплитуда» ур. 3 at 60: held at psy/reach_max +50 %", 0.001)
 	Tuning.set_value(&"drum/preset", 1.0)
 	DrumController.numbers_of = -99

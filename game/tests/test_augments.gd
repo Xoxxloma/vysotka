@@ -20,7 +20,7 @@ var _augments: Augments
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	for source: StringName in [Augments.NOZZLE_SOURCE, Augments.BREAK_SOURCE, Augments.FIVE_YEAR_SOURCE]:
+	for source: StringName in [Augments.NOZZLE_SOURCE, Augments.BREAK_SOURCE]:
 		Tuning.remove_modifiers(source)
 	Tuning.set_value(&"drum/preset", 1.0)
 
@@ -188,18 +188,39 @@ func _swing(fists: Fists) -> void:
 	fists.swing_resolved.disconnect(mark)
 
 
-func test_the_five_year_plan_10_percent_a_module_shot_up_to_3_for_4_s() -> bool:
+## Task 81.3 (design «Общие механики»; the fists' stacks gone): an enemy the hero sent
+## into a wall or another enemy cuts the drum's recharge 0.5 s (1 s at level 3), no more
+## than 1.5 s for one deed of his (a shot, a punch, the strong strike, a dash begin one);
+## a slam not of his push - nothing; the shot gives the fists nothing.
+func test_the_five_year_plan_slams_cut_the_drum_within_a_deed() -> bool:
 	_stage([&"five_year"])
+	# The drum's floor of step 1 (4 s ÷ the power) off: the seconds the card's alone.
+	Tuning.add_modifier(SOURCE, &"reward/drum_cooldown_min", Tuning.Op.SET, 0.0)
 	var scale := Tuning.f(Augments.FISTS_DAMAGE, 1.0)
-	for i in 4:
-		_shoot_wave()
-	check_eq(_augments.five_year_stacks(), 3, "§8б.11 up to 3 times")
-	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale * 1.3, "+30 % at most")
-	_augments.advance(3.9)
-	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale * 1.3, "a new shot renewed all")
-	_augments.advance(0.2)
-	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale, "§8б.11 over after 4 s")
-	check_eq(_augments.five_year_stacks(), 0, "all gone")
+	_shoot_wave()
+	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale, "81.3 a shot adds the fists nothing", 0.0001)
+	var creep := _creep(Vector3(3.0, 0.0, 0.0))
+	var slam := func(source: Node) -> void:
+		Events.wall_slammed.emit(creep, HitInfo.make(30.0, HitInfo.KIND_MELEE, source, Vector3.RIGHT, 0.0, Enemy.WALL_TAG))
+	var left := _controller.cooldown_left()
+	slam.call(_player)
+	check_near(left - _controller.cooldown_left(), 0.5, "81.3 a slam of his push: −0.5 s", 0.001)
+	for i in 3:
+		slam.call(_player)
+	check_near(left - _controller.cooldown_left(), 1.5, "81.3 one deed: 1.5 s at most", 0.001)
+	left = _controller.cooldown_left()
+	slam.call(null)
+	check_near(_controller.cooldown_left(), left, "a slam of nobody's push - nothing", 0.001)
+	Events.player_swung.emit()
+	slam.call(_player)
+	check_near(left - _controller.cooldown_left(), 0.5, "a punch - a new deed: −0.5 s again", 0.001)
+	while _controller.drum.level_of(&"five_year") < 3:
+		_controller.drum.raise_level(&"five_year", 3)
+	Events.drum_changed.emit()
+	Events.strike_struck.emit(false)
+	left = _controller.cooldown_left()
+	slam.call(_player)
+	check_near(left - _controller.cooldown_left(), 1.0, "81.3 level 3: −1 s a slam", 0.001)
 	return true
 
 

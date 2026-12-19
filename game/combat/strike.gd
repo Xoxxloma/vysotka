@@ -42,6 +42,8 @@
 ## shots, a windup broken off or cancelled by a dash spend none. The push, «Молот»'s ring (the lead: its share is
 ## of the blow without the gain) and «Картечь» are as they were. Its sign is on
 ## the blow alone (TORSION_SIGN): the arc held twice as long, a crit's hit-stop.
+## Task 81.3 (design «Общие механики»): on a stunned target the arc's blow ×
+## `strike/torsion_stunned` (the card lays it: ×1.5 / ×1.75 / ×2; 1 - none), its gain or none.
 ##
 ## «Таран-привод» (§8яф.7, task 55, with §8яф.13, task 56; Trophies sets
 ## sweep_of): asked as a windup begins - with the trophy in its slot every blow
@@ -101,6 +103,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## that came out - grown evenly from 0, spent whole by the blow; 0 - none.
 	&"strike/torsion": 0.0,
 	&"strike/torsion_sec": 4.0,
+	## Task 81.3 («Торсион», the card lays it): the blow on a stunned one × this; 1 - none.
+	&"strike/torsion_stunned": 1.0,
 	## §8яс.11 («Молот»): every enemy within `strike/hammer_radius` round the hero but
 	## the arc's takes this share of the blow's damage, no push; 0 - none.
 	&"strike/hammer": 0.0,
@@ -503,7 +507,9 @@ func _hit_arc(aim: Vector3, damage: float, knockback: float, sweep: Dictionary =
 		if not space.intersect_ray(wall).is_empty():
 			continue
 		var far := not sweep.is_empty() and not (near.has(hurtbox) and off <= own_half)
-		var hit := PlayerDamage.hit(damage * (maxf(float(sweep.get("far", 1.0)), 0.0) if far else 1.0), HitInfo.KIND_MELEE, attacker(), push, knockback, TAG)
+		var stunned := hurtbox.get_parent() is Enemy and (hurtbox.get_parent() as Enemy).is_stunned()
+		var amount := damage * (maxf(tune(&"strike/torsion_stunned"), 1.0) if stunned else 1.0)
+		var hit := PlayerDamage.hit(amount * (maxf(float(sweep.get("far", 1.0)), 0.0) if far else 1.0), HitInfo.KIND_MELEE, attacker(), push, knockback, TAG)
 		# §8яф.14: the record gives the trophy what it added - the blows on the far ones.
 		hit.trophy = StringName(sweep.get("trophy", &"")) if far else &""
 		Crit.apply(hit, hurtbox)

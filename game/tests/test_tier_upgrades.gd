@@ -289,7 +289,7 @@ func _knob_of(id: StringName) -> StringName:
 		Upgrades.DAMPER:
 			return &"player/damage_taken_scale"
 		Upgrades.N7:
-			return &"psy/tempo_per"
+			return &"psy/held_per"
 		Upgrades.NOBRAKES:
 			return &"psy/fists_per"
 	return StringName("upgrade/" + String(id))
@@ -302,13 +302,13 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	var keys: Array[StringName] = [
 		&"player/max_hp", &"fists/damage_scale", &"fists/range", &"player/dash_charges", &"fists/interval",
 		&"fists/finisher_recovery", &"player/speed", &"player/dash_speed", PlayerDamage.KNOCKBACK_KEY, &"drum/cooldown",
-		&"player/damage_taken_scale", &"psychosis/gain_scale", PlayerDamage.SCALE_KEY, &"psy/tempo_per", &"psy/fists_per",
+		&"player/damage_taken_scale", &"psychosis/gain_scale", PlayerDamage.SCALE_KEY, &"psy/held_per", &"psy/fists_per",
 	]
 	var defaults: Dictionary[StringName, float] = {
 		&"fists/damage_scale": 1.0, &"fists/range": 2.2, &"fists/interval": 0.28, &"fists/finisher_recovery": 0.45,
 		&"player/speed": 7.0, &"player/dash_speed": 17.5, &"player/max_hp": 100.0, &"player/dash_charges": 1.0,
 		&"player/damage_taken_scale": 1.0, &"psychosis/gain_scale": 1.0, PlayerDamage.KNOCKBACK_KEY: 1.0,
-		PlayerDamage.SCALE_KEY: 1.0, &"drum/cooldown": 6.0, &"psy/tempo_per": 0.0, &"psy/fists_per": 0.0,
+		PlayerDamage.SCALE_KEY: 1.0, &"drum/cooldown": 6.0, &"psy/held_per": 0.0, &"psy/fists_per": 0.0,
 	}
 	var before: Dictionary = {}
 	for key in keys:
@@ -332,11 +332,11 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	expect.call(Upgrades.TSIATIM, 1, &"drum/cooldown", 6.0 * 0.867)
 	expect.call(Upgrades.DAMPER, 2, &"player/damage_taken_scale", before[&"player/damage_taken_scale"] * (1.0 - 0.35 / 1.5))
 	# §8яу.18 (task 50): the fourth style's two - rates a unit of psychosis over the floor.
-	expect.call(Upgrades.N7, 1, &"psy/tempo_per", 0.00667)
+	expect.call(Upgrades.N7, 1, &"psy/held_per", 0.02 / 1.5)
 	expect.call(Upgrades.NOBRAKES, 1, &"psy/fists_per", 0.005)
 	expect.call(Upgrades.NOBRAKES, 1, &"psychosis/gain_scale", 1.0)
 	Upgrades.apply({Upgrades.N7: 2, Upgrades.NOBRAKES: 2})
-	check_near(Tuning.f(&"psy/tempo_per", 0.0), 0.01, "task 67 Н-7 ур. 2: +1.5 % a unit in the game")
+	check_near(Tuning.f(&"psy/held_per", 0.0), 0.02, "81.3 Н-7 ур. 2: +3 % a unit in the game")
 	check_near(Tuning.f(&"psy/fists_per", 0.0), 0.01, "«Без тормозов» ур. 2: +6 % for 4 in the game")
 	Upgrades.clear()
 	for key in keys:

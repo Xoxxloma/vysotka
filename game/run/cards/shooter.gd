@@ -15,13 +15,13 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"clip", "title": "Конденсатор", "style": &"shooter",
 		"text": "+1 заряд барабана: два выстрела подряд. Запасной копится вдвое дольше."},
 	{"id": &"long_range", "title": "Дальнобой", "style": &"shooter",
-		"text": "Выстрелы барабана бьют на 15% дальше и шире."},
+		"text": "Выстрелы барабана бьют на 15% дальше и шире. Задетые выстрелом замедлены на 30% на 2 с."},
 	{"id": &"bolt", "title": "Барабанная дробь", "style": &"shooter",
 		"text": "Каждый выстрел подряд — перезарядка −5%, до 3 раз. 8 с без выстрела — сброс."},
 	{"id": &"recoil", "title": "Отдача", "style": &"shooter",
 		"text": "Выстрел отталкивает всех в 2 м от героя."},
 	{"id": &"cover", "title": "Периметр", "style": &"shooter",
-		"text": "Пока в 4 м нет врагов, входящий урон −40%."},
+		"text": "Пока в 4 м нет врагов, входящий урон −40%. Оглушённые не в счёт."},
 	{"id": &"belt", "title": "Пулемётная лента", "style": &"shooter", "rung": true,
 		"text": "Перезарядка барабана −10%. Каждый выстрел — случайной стреляющей каморой."},
 ]
@@ -41,6 +41,14 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/long_range": 0.1,
 	&"upgrade/long_range_l2": 0.22 / 1.5,
 	&"upgrade/long_range_l3": 0.2,
+	## Task 81.3: those a shot hit slowed this share (30 / 35 / 40 %) ...
+	&"upgrade/long_range_slow": 0.2,
+	&"upgrade/long_range_slow_l2": 0.35 / 1.5,
+	&"upgrade/long_range_slow_l3": 0.4 / 1.5,
+	## ... for this long, s (2 / 2 / 2.5; ShooterEffects reads the two, 0 - none).
+	&"long_range/slow": 0.0,
+	&"long_range/slow_sec": 2.0,
+	&"long_range/slow_sec_l3": 2.5,
 	## −5 / −5 / −6 % a shot.
 	&"upgrade/bolt": 1.0 - 0.05 / 1.5,
 	&"upgrade/bolt_l3": 1.0 - 0.06 / 1.5,
@@ -71,7 +79,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"recoil/speed_l2": 10.0,
 	&"recoil/speed_l3": 12.0,
 	&"cover/on": 0.0,
-	## «Периметр»: the nearest enemy past 4 / 4 / 3.5 m.
+	## «Периметр»: the nearest enemy past 4 / 4 / 3.5 m (task 81.3: a stunned one counts none).
 	&"cover/distance": 4.0,
 	&"cover/distance_l3": 3.5,
 	&"belt/on": 0.0,
@@ -90,7 +98,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"ricochet/scale": 0.5,
 }
 const POWERED: Dictionary[StringName, int] = {
-	&"upgrade/caliber": Upgrades.Gain.ADD, &"upgrade/long_range": Upgrades.Gain.ADD,
+	&"upgrade/caliber": Upgrades.Gain.ADD, &"upgrade/long_range": Upgrades.Gain.ADD, &"upgrade/long_range_slow": Upgrades.Gain.ADD,
 	&"upgrade/bolt": Upgrades.Gain.DOWN, &"upgrade/cover": Upgrades.Gain.DOWN,
 }
 ## Task 67: the drum's wheel (its mode reads «Ленту» by its clicks).
@@ -101,7 +109,7 @@ const REACH_KEY := &"module/reach_scale"
 const FLAGS: Dictionary[StringName, StringName] = {&"bolt": &"bolt/on", &"recoil": &"recoil/on", &"cover": &"cover/on"}
 const LEVELED: Dictionary[StringName, Array] = {
 	&"bolt": [&"bolt/stacks", &"bolt/reset_sec"], &"recoil": [&"recoil/radius", &"recoil/speed"],
-	&"cover": [&"cover/distance"], &"clip": [&"clip/spare_rate"],
+	&"cover": [&"cover/distance"], &"clip": [&"clip/spare_rate"], &"long_range": [&"long_range/slow_sec"],
 }
 
 
@@ -117,7 +125,8 @@ static func line(id: StringName) -> String:
 			return "+%d %s барабана: %s выстрела подряд.%s" % [charges, "заряд" if charges == 1 else "заряда",
 				"два" if charges <= 1 else "три", " Запасной копится вдвое дольше." if slow else ""]
 		&"long_range":
-			return "Выстрелы барабана бьют на %d%% дальше и шире." % Upgrades._percent(Upgrades.powered(&"upgrade/long_range"))
+			return "Выстрелы барабана бьют на %d%% дальше и шире. Задетые выстрелом замедлены на %d%% на %s с." % [Upgrades._percent(Upgrades.powered(&"upgrade/long_range")),
+				Upgrades._percent(Upgrades.powered(&"upgrade/long_range_slow")), Upgrades._metres(Upgrades.leveled(&"long_range/slow_sec", &"long_range"))]
 		&"bolt":
 			return "Каждый выстрел подряд — перезарядка −%d%%, до %d раз. %s с без выстрела — сброс." % [
 				Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/bolt")), roundi(Upgrades.leveled(&"bolt/stacks", &"bolt")),
@@ -125,7 +134,7 @@ static func line(id: StringName) -> String:
 		&"recoil":
 			return "Выстрел отталкивает всех в %s м от героя." % Upgrades._metres(Upgrades.leveled(&"recoil/radius", &"recoil"))
 		&"cover":
-			return "Пока в %s м нет врагов, входящий урон −%d%%." % [
+			return "Пока в %s м нет врагов, входящий урон −%d%%. Оглушённые не в счёт." % [
 				Upgrades._metres(Upgrades.leveled(&"cover/distance", &"cover")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/cover"))]
 		&"belt":
 			# Task 67: under the wheel (the author's default) the roulette on F stands - its clicks instead.
@@ -150,6 +159,7 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(DAMAGE_KEY, Tuning.Op.ADD, Upgrades.powered(&"upgrade/caliber"))
 	if int(taken.get(&"long_range", 0)) > 0:
 		add.call(REACH_KEY, Tuning.Op.ADD, Upgrades.powered(&"upgrade/long_range"))
+		add.call(&"long_range/slow", Tuning.Op.SET, Upgrades.powered(&"upgrade/long_range_slow"))
 	for id: StringName in FLAGS:
 		if int(taken.get(id, 0)) > 0:
 			add.call(FLAGS[id], Tuning.Op.SET, 1.0)

@@ -107,10 +107,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/neverov_break/blows_l3": 5.0,
 	&"aug/neverov_break/cooldown_l2": 12.0,
 	&"aug/neverov_break/cooldown_l3": 10.0,
-	# «Пятилетка»
-	&"aug/five_year/sec_l2": 6.0,
-	&"aug/five_year/max_l2": 4.0,
-	&"aug/five_year/bonus_l3": 0.15,
+	# «Пятилетка» (task 81.3): a slam's seconds off the drum
+	&"aug/five_year/cut_l2": 0.75,
+	&"aug/five_year/cut_l3": 1.0,
 	# «Дублёр», «Рикошет»
 	&"doubler/every_l2": 3.0,
 	&"doubler/scale_l3": 0.75,
@@ -128,7 +127,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/whisper/burst_l3": 15.0,
 	# The dead ones remade (67.2): «Встречный», «Заслон», «Колючка» (Augments)
 	&"aug/counter/stun_l2": 1.5,
-	&"aug/counter/crit_l2": 1.0,
+	&"aug/counter/pass_l2": 1.5,
 	&"aug/counter/radius_l3": 2.0,
 	&"aug/screen/push_l2": 12.0,
 	&"aug/screen/hits_l3": 2.0,
@@ -156,12 +155,12 @@ const GROWS: Dictionary[StringName, Array] = {
 	&"chapaev": [&"aug/chapaev/damage", &"aug/chapaev/push"],
 	&"utilizer": [&"aug/utilizer/heal", &"aug/utilizer/scrap"],
 	&"neverov_break": [&"aug/neverov_break/blows", &"aug/neverov_break/cooldown"],
-	&"five_year": [&"aug/five_year/sec", &"aug/five_year/max", &"aug/five_year/bonus"],
+	&"five_year": [&"aug/five_year/cut"],
 	&"doubler": [&"doubler/every", &"doubler/scale"],
 	&"ricochet": [&"ricochet/scale", &"ricochet/radius"],
 	&"vent": [&"aug/vent/floor", &"aug/vent/heal"],
 	&"whisper": [&"aug/whisper/psychosis", &"aug/whisper/burst"],
-	&"counter": [&"aug/counter/stun", &"aug/counter/crit", &"aug/counter/radius"],
+	&"counter": [&"aug/counter/stun", &"aug/counter/pass", &"aug/counter/radius"],
 	&"screen": [&"aug/screen/push", &"aug/screen/hits"],
 	&"thorns": [&"thorns/share", &"thorns/push"],
 }

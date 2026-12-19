@@ -6,10 +6,10 @@
 ##   thrown off 12 m/s;
 ## - «Колючка»: a blow from close by - 30 % back and its striker thrown off 8 m/s (level
 ##   3: 50 %, 16 m/s - into a wall);
-## - «Встречный»: a dash past an enemy in its windup stuns it 1 s (level 2 1.5 s and the
-##   next blow on it a crit, level 3 all within 2 m too); one not winding up - nothing;
-## - «Уклон»: a dash begun with an enemy in its windup within 3 m cuts F's recharge
-##   0.5 s (level 2 1 s, level 3 1.5 s and that enemy stunned 0.5 s), once in 2 s.
+## - «Встречный»: a dash past an enemy in its windup (within 1 m of its body) stuns it 1 s
+##   (task 81.3: level 2 1.5 s and 1.5 m, its crit gone to «Уклон»; level 3 all within 2 m
+##   too); one not winding up - nothing.
+## («Уклон» remade again by task 81.3 - test_shared_mechanics81.)
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -21,7 +21,6 @@ const SOURCE := &"test_dead_cards67"
 var _player: Player
 var _controller: DrumController
 var _augments: Augments
-var _style: Node
 
 
 func cleanup() -> void:
@@ -50,7 +49,6 @@ func _stage(ids: Array[StringName], wheel: bool = false) -> void:
 	var rig := Stage.add_drum(holder, _player)
 	_controller = rig.drum
 	_augments = rig.augments
-	_style = holder.get_node_or_null(^"StyleEffects")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6702
 	_controller.setup(rng)
@@ -171,7 +169,6 @@ func test_counter_a_dash_past_one_in_its_windup() -> bool:
 	check(winding.is_stunned(), "67.2 a dash past one in its windup - stunned")
 	check(not calm.is_stunned(), "one not winding up - nothing")
 	check(not far.is_stunned(), "one 6 m off - nothing")
-	check(not winding.has_meta(Crit.DUE), "level 1: no crit marked")
 	await seconds(0.9)
 	check(winding.is_stunned(), "still at 0.9 s")
 	await seconds(0.2)
@@ -181,17 +178,24 @@ func test_counter_a_dash_past_one_in_its_windup() -> bool:
 
 func test_counter_its_levels() -> bool:
 	_stage([&"counter"])
-	_raise(&"counter", 2)
-	var winding := _creep(Vector3(0.9, 0.0, 0.0), true)
+	# Task 81.3: 1.7 m off its middle - past level 1's 1 m of its body (0.4 + 1), within level 2's 1.5.
+	var wide := _creep(Vector3(1.7, 0.0, 0.0), true)
 	await physics_frames(1)
 	Events.player_dashed.emit()
 	_augments.advance(1.0 / 60.0)
-	check(winding.has_meta(Crit.DUE), "67.2 level 2: the next blow on it a crit")
+	Events.player_dash_ended.emit()
+	check(not wide.is_stunned(), "81.3 level 1: 1.3 m past its body - not caught")
+	wide.free()
+	_raise(&"counter", 2)
+	var winding := _creep(Vector3(1.7, 0.0, 0.0), true)
+	await physics_frames(1)
+	Events.player_dashed.emit()
+	_augments.advance(1.0 / 60.0)
+	check(winding.is_stunned(), "81.3 level 2: caught 1.5 m from its body")
 	var hit := HitInfo.make(10.0, HitInfo.KIND_MELEE, _player, AHEAD, 0.0)
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 0.0)
 	Crit.apply(hit, winding.hurtbox)
-	check(hit.crit, "a crit with no chance of one")
-	check(not winding.has_meta(Crit.DUE), "once")
+	check(not hit.crit, "81.3 level 2: no crit of its own any more (it is «Уклон»'s)")
 	await seconds(1.4)
 	check(winding.is_stunned(), "level 2: 1.5 s")
 	Events.player_dash_ended.emit()
@@ -205,41 +209,4 @@ func test_counter_its_levels() -> bool:
 	_augments.advance(1.0 / 60.0)
 	check(second.is_stunned(), "67.2 level 3: the one passed stunned")
 	check(beside.is_stunned(), "67.2 level 3: one within 2 m of it stunned too")
-	return true
-
-
-# --- «Уклон» ---------------------------------------------------------------------------
-
-func _on_cooldown() -> void:
-	_controller.advance(_controller.cooldown_left() + 0.01)
-	_controller.drum.hammer = 0
-	check(_controller.fire(), "control: a shot - F's recharge running")
-
-
-func test_dodge_cuts_f_s_recharge() -> bool:
-	_stage([])
-	Upgrades.apply({&"dodge": 1})
-	check(_style != null, "control: the agile's effects by the drum")
-	_on_cooldown()
-	var left := _controller.cooldown_left()
-	Events.player_dashed.emit()
-	check_near(_controller.cooldown_left(), left, "67.2 no enemy in a windup: nothing", 0.001)
-	var creep := _creep(Vector3(0.0, 0.0, -2.5), true)
-	await physics_frames(1)
-	left = _controller.cooldown_left()
-	Events.player_dashed.emit()
-	check_near(left - _controller.cooldown_left(), 0.5, "67.2 a dash from under a windup 2.5 m off: F −0.5 s", 0.02)
-	left = _controller.cooldown_left()
-	Events.player_dashed.emit()
-	check_near(_controller.cooldown_left(), left, "not again within 2 s", 0.02)
-	check(not creep.is_stunned(), "level 1: the enemy not stunned")
-	var away := _creep(Vector3(0.0, 0.0, 6.0), true)
-	check(away != null, "control")
-	await seconds(2.1)
-	creep.call(&"_enter", Creep.State.WINDUP)
-	Upgrades.apply({&"dodge": 3})
-	left = _controller.cooldown_left()
-	Events.player_dashed.emit()
-	check_near(left - _controller.cooldown_left(), 1.5, "67.2 level 3: −1.5 s", 0.02)
-	check(creep.is_stunned(), "level 3: the one who swung at nothing stunned")
 	return true

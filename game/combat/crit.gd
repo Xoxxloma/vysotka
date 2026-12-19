@@ -12,6 +12,11 @@
 ## trophy's, «Тремор») never over crit/chance_max 0.6 (chance()).
 ## The fist's other mark of a hit is laid here too: «Пробой»
 ## (StyleEffects.breach_open: style/breach_sec after a shot) - HitInfo.as_shot.
+## Task 81.3 (design «Общие механики: отброс, оглушение, замедление»): a target stunned
+## or slowed (dazed()) - «Уклон»: its first `crit/held_blows` blows of the stretch
+## (Enemy.daze.count) crit for sure, outside crit/chance_max («Добивание» with it: one
+## sure crit); «Препарат Н-7»: the blow × (1 + `crit/held_bonus`), PsychEffects lays it
+## live by the psychosis (its own cap psy/held_max).
 class_name Crit
 extends RefCounted
 
@@ -20,6 +25,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"crit/chance_max": 0.6,
 	&"crit/mult": 2.0,
 	&"crit/stunned": 0.0,
+	## Task 81.3 «Уклон» (agile.gd lays it at the card's level): sure crits on a dazed
+	## target a stretch; 0 - none.
+	&"crit/held_blows": 0.0,
+	## Task 81.3 «Препарат Н-7» (PsychEffects lays it live): a blow on a dazed target more.
+	&"crit/held_bonus": 0.0,
 	&"crit/stop": 0.14,
 }
 ## The number over a crit: white (no signal colour: red, teal and violet are taken), big.
@@ -31,8 +41,9 @@ const NUMBER_GROUP := &"crit_numbers"
 
 ## Its chance's draw (not the run's: a crit is no part of the run's chance).
 static var rng := RandomNumberGenerator.new()
-## Task 67.2 («Встречный» level 2): an enemy with this mark - the hero's next blow on it a crit.
-const DUE := &"crit_due"
+## Task 81.3 («Уклон»): on a dazed enemy - its stretch (Enemy.daze.count) and the sure blows left of it.
+const HELD_STRETCH := &"crit_held_stretch"
+const HELD_LEFT := &"crit_held_left"
 ## The agile's and the crossings' effects of the run now (StyleEffects sets itself).
 static var effects: Node
 static var _heard: bool = false
@@ -54,13 +65,32 @@ static func apply(hit: HitInfo, hurtbox: Hurtbox) -> void:
 	var target := hurtbox.get_parent() as Enemy if hurtbox != null else null
 	if tuned(&"crit/stunned") > 0.5 and target != null and target.is_stunned():
 		sure = true
-	if target != null and target.has_meta(DUE):  # Task 67.2: «Встречный» level 2, once.
-		target.remove_meta(DUE)
-		sure = true
+	if dazed(target):
+		hit.amount *= 1.0 + maxf(tuned(&"crit/held_bonus"), 0.0)
+		sure = held_due(target) or sure
 	if not sure and rng.randf() >= chance():
 		return
 	hit.amount *= maxf(tuned(&"crit/mult"), 1.0)
 	hit.crit = true
+
+
+## Task 81.3: `target` stunned or slowed - the shared mechanics' payers read it.
+static func dazed(target: Enemy) -> bool:
+	return target != null and (target.is_stunned() or target.is_slowed())
+
+
+## «Уклон»: a sure crit on dazed `target` - one of its stretch's first `crit/held_blows`
+## blows (spends it).
+static func held_due(target: Enemy) -> bool:
+	var most := roundi(tuned(&"crit/held_blows"))
+	if most <= 0:
+		return false
+	if int(target.get_meta(HELD_STRETCH, -1)) != target.daze.count:
+		target.set_meta(HELD_STRETCH, target.daze.count)
+		target.set_meta(HELD_LEFT, most)
+	var left := int(target.get_meta(HELD_LEFT, 0))
+	target.set_meta(HELD_LEFT, maxi(left - 1, 0))
+	return left > 0
 
 
 ## Task 67: the hero's crit chance now - crit/chance of all its sources, never over

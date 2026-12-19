@@ -15,7 +15,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"overload", "title": "Перепрошивка", "style": PSYCH,
 		"text": "Перепрошивает модуль под курком. Каждый новый уровень — ещё один."},
 	{"id": &"sweep", "title": "Амплитуда", "style": PSYCH,
-		"text": "Чем выше психоз, тем дальше и шире бьёт кулак: +1% за единицу над кобальтом."},
+		"text": "Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +1% за единицу над кобальтом."},
 	{"id": &"comedown", "title": "Аварийный режим", "style": PSYCH,
 		"text": "Урон кулака +100%, входящий урон −50%. 6 с после срыва или укола ампулы."},
 	{"id": &"haze", "title": "Под напряжением", "style": PSYCH,
@@ -30,7 +30,7 @@ const ROWS: Array[Dictionary] = [
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1»: the rules' number ÷ 1.5 by
 ## the gain, POWERED); the thresholds, the seconds and the rung's ×1.3 never grow.
 const TUNING: Dictionary[StringName, float] = {
-	## «Амплитуда»: +1 / +1.5 / +2 % a unit (psy/reach_max the most).
+	## «Амплитуда»: +1 / +1.5 / +2 % a unit (psy/reach_max the most); task 81.3 - the push too.
 	&"upgrade/sweep_per": 0.00667,
 	&"upgrade/sweep_per_l2": 0.01,
 	&"upgrade/sweep_per_l3": 0.02 / 1.5,
@@ -85,7 +85,7 @@ const WHOLE := 0.02
 static func line(id: StringName) -> String:
 	match id:
 		&"sweep":
-			return "Чем выше психоз, тем дальше и шире бьёт кулак: +%s." % per_units(Upgrades.powered(&"upgrade/sweep_per") * ladder(), 1)
+			return "Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +%s." % per_units(Upgrades.powered(&"upgrade/sweep_per") * ladder(), 1)
 		&"comedown":
 			return "Урон кулака +%d%%, входящий урон −%d%%. %s с после срыва или укола ампулы." % [
 				Upgrades._percent(Upgrades.powered(&"upgrade/comedown_fists") * ladder()), Upgrades._percent((1.0 - Upgrades.powered(&"upgrade/comedown_taken")) * ladder()),
@@ -106,6 +106,11 @@ static func line(id: StringName) -> String:
 ## numbers × `ladder/psych_cards` (PsychEffects.card_scale) - their lines say them so.
 static func ladder() -> float:
 	return float((load("res://run/psych_effects.gd") as GDScript).call(&"card_scale"))
+
+
+## Task 81.3: «Препарат Н-7»'s own cap (PsychEffects' psy/held_max) - its card says it.
+static func held_max() -> float:
+	return float((load("res://run/psych_effects.gd") as GDScript).call(&"tuned", &"psy/held_max"))
 
 
 ## «3% за каждые 4 над кобальтом» («за единицу» at one) of a share `rate` a unit: by

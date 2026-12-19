@@ -5,7 +5,7 @@
 ## chance («Глазомер» ×2: 45 %) or for sure («Выпад»: the first blow after a dash, once
 ## in 2 s; «Добивание»: the target stunned); «Болевая точка» ×3; no crit on an added
 ## blow («Туполин» strikes those on its dash's way with 35 % of a fist - both steps; 60 % till task 65.10).
-## «Уклон» (`dodge`; task 67.2 remade - test_dead_cards67); «Наскок» the strike out of a dash
+## «Уклон» (`dodge`; task 81.3 remade - test_shared_mechanics81); «Наскок» the strike out of a dash
 ## pushes as the strong strike; «Вездеход» +1 dash charge, +25 health; «Искра» a crit
 ## cuts the drum 0.4 s; «Картечь» a shot with an enemy within 2 m - the charged strong
 ## strike's blow round the hero 3 m; «Пробой» 2 s after a shot the fist breaks
@@ -131,10 +131,10 @@ func test_keen_eye_twice_45_percent_its_lines() -> bool:
 	check_near(Crit.tuned(&"crit/chance"), 0.3, "task 67 «Глазомер» ур. 2: 30 % (its two copies gone)", 0.0001)
 	check_eq(StyleCards.line(&"keen_eye"), "Шанс крита +30%. Крит — двойной урон.", "the catalog's line at power 1.5, ур. 2")
 	check_eq(StyleCards.line(&"opening"), "Первый удар после рывка — крит, не чаще раза в 2 с.", "«Выпад»'s line")
-	check_eq(StyleCards.line(&"dodge"), "Рывок из-под замаха врага рядом: перезарядка барабана −0,5 с, раз в 2 с.", "67.2 «Уклон»'s line at 1.5")
+	check_eq(StyleCards.line(&"dodge"), "Первый удар по оглушённому или замедленному врагу — крит.", "81.3 «Уклон»'s line at 1.5")
 	Tuning.set_value(Upgrades.POWER, 1.0)
 	check_eq(StyleCards.line(&"keen_eye"), "Шанс крита +20%. Крит — двойной урон.", "the catalog's line at power 1, ур. 2")
-	check_eq(StyleCards.line(&"dodge"), "Рывок из-под замаха врага рядом: перезарядка барабана −0,5 с, раз в 2 с.", "67.2 «Уклон»'s line at 1: seconds, no power")
+	check_eq(StyleCards.line(&"dodge"), "Первый удар по оглушённому или замедленному врагу — крит.", "81.3 «Уклон»'s line at 1: blows, no power")
 	return true
 
 
@@ -167,7 +167,7 @@ func _dash_back(creep: Enemy) -> void:
 	await physics_frames(2)
 
 
-## Task 67.2: «Уклон» no cut of the damage taken after a dash any more (test_dead_cards67 has its new way).
+## Task 67.2: «Уклон» no cut of the damage taken after a dash any more (task 81.3: test_shared_mechanics81 has its way).
 func test_dodge_after_a_dash_and_the_second_wind() -> bool:
 	_stage(1.0)
 	Upgrades.apply({&"dodge": 1, &"second_wind": 1})

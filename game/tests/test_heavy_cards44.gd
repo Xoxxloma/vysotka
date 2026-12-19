@@ -7,7 +7,8 @@
 ##   «Молот»: everyone within 3 m round him but the arc's takes its share of the blow, no push;
 ##   «Ответка»: a hit on him - the next 4 swings (landed or not) +its share; a new hit 4 again; his own not;
 ##   «Неваляшка»: still 0.5 s - no push moves him or breaks his windup (the heavy tags do),
-##     the damage he takes and the fists' by the card; moving - as before;
+##     the damage he takes by the card (task 81.3: the fists' share gone - the enemies
+##     near slowed, test_shared_mechanics81); moving - as before;
 ##   «Тяжёлая рука»: the third punch ×2 and 17 m/s (task 66: the loop's strike, §8ящ.3), its tag the fists' (the dash's push its own);
 ##   «Разгон» (both steps): the third punch's recovery −55 % in the game, never under 0.05 s;
 ##   «Старьёвщик»: the run's scrap +20 % in the game, its fractions carried on;
@@ -21,10 +22,10 @@ const SOURCE := &"test_heavy_cards44"
 const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"dash", &"punch", &"grab"]
 ## The catalog's lines: [at power 1.5 (the game), at power 1].
 const LINES: Dictionary[StringName, Array] = {
-	&"torsion": ["Сильный удар копит урон, пока им не бьют: за 4 с — до +60%.", "Сильный удар копит урон, пока им не бьют: за 4 с — до +40%."],
+	&"torsion": ["Сильный удар копит урон, пока им не бьют: за 4 с — до +60%. По оглушённому — ×1,5.", "Сильный удар копит урон, пока им не бьют: за 4 с — до +40%. По оглушённому — ×1,33."],
 	&"hammer": ["Сильный удар задевает и всех в 3 м вокруг: 25% урона, без отброса.", "Сильный удар задевает и всех в 3 м вокруг: 17% урона, без отброса."],
 	&"payback": ["После удара по герою 4 следующих взмаха кулаком — урон +100%.", "После удара по герою 4 следующих взмаха кулаком — урон +67%."],
-	&"tumbler": ["Герой простоял 0,5 с: его не сдвинуть, входящий урон −20%, урон кулака +15%.", "Герой простоял 0,5 с: его не сдвинуть, входящий урон −13%, урон кулака +10%."],
+	&"tumbler": ["Герой простоял 0,5 с: его не сдвинуть, входящий урон −20%, враги в 3 м замедлены на 30%.", "Герой простоял 0,5 с: его не сдвинуть, входящий урон −13%, враги в 3 м замедлены на 20%."],
 	&"heavy_hand": ["Третий удар серии бьёт вдвое и отбрасывает, как сильный удар: 17 м/с.", "Третий удар серии бьёт вдвое и отбрасывает, как сильный удар: 17 м/с."],
 	&"scavenger": ["Весь лом за забег +20%.", "Весь лом за забег +13%."],
 }
@@ -181,7 +182,7 @@ func test_tumbler_stands_still() -> bool:
 	await seconds(0.3)
 	check(tumbler.call(&"is_standing"), "§8яс.11 still 0.5 s: he stands")
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), Upgrades.powered(&"upgrade/tumbler_taken"), "the damage he takes by the card")
-	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.0 + Upgrades.powered(&"upgrade/tumbler_fists"), "the fists' +its share")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.0, "81.3: the fists' as ever (its share gone)")
 	_player.velocity = Vector3.ZERO
 	_player.apply_knockback(Vector3(8.0, 0.0, 0.0))
 	check(_player.velocity.length() < 0.01, "no push moves him")
