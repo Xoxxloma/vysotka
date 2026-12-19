@@ -20,6 +20,7 @@
 ## пиздец неудобно»): the card a narrow strip at the screen's top left, under the room's
 ## line, away from the fight in the middle - its words small and left, a strip at most
 ## 1/6 of a 1600 x 900 screen high.
+## Task 83 (§8яяа): none in an easter's room - one up as it comes in waits for its exit room.
 class_name FirstHints
 extends CanvasLayer
 
@@ -93,6 +94,8 @@ var _poll: float = 0.0
 var _gamepad: bool = false
 ## The house's plate up at the top (RunDirector.house_plate).
 var _plate_up: bool = false
+## Task 83: in an easter's room (not its exit room) - no card.
+var _in_easter: bool = false
 ## Rules §8ям.3 (task 31; the lead on the GIFs of «Капремонт»: the hint's card
 ## lay over the decree's rule): the seconds the decree's plate stays at the top
 ## (ui/decree_hud.gd's PLATE_SEC) - no card meanwhile, the plate first.
@@ -248,7 +251,7 @@ func _notification(what: int) -> void:
 ## no plate of the house's memory at the top (§8ц.8: over room 1 a while - the
 ## critic on fca18c5: they lay on each other).
 func _may_show() -> bool:
-	if _plate_up or _decree_left > 0.0 or (director != null and not SHOW_STATES.has(int(director.state))):
+	if _plate_up or _in_easter or _decree_left > 0.0 or (director != null and not SHOW_STATES.has(int(director.state))):
 		return false
 	return not _story_playing()
 
@@ -383,5 +386,12 @@ func _on_drum_fired(result: Dictionary) -> void:
 
 
 func _on_room_started(info: Dictionary) -> void:
+	# Task 83 (§8яяа): none in an easter (the Corridor's drum silent); a card up goes
+	# back to the queue's front, whole, and comes again in its exit room.
+	_in_easter = info.has("easter") and StringName(info.get("type", &"")) != RunDirector.DoorsPart.EasterPart.EXIT
+	if _in_easter and current != &"":
+		queue.push_front(current)
+		_hide()
+		_gap = 0.0
 	if StringName(info.get("type", &"")) == TierPlan.REST:
 		notice(REST_ROOM)

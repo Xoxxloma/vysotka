@@ -393,3 +393,34 @@ func test_the_room_line_has_no_wave() -> bool:
 	check_eq(director.room_type(), EASTER.type_of(RULES.CORRIDOR), "control: in the Corridor")
 	check_eq(hud.get_room_text(), tr(ROOM.NAME_KEY), "§8яяа.5 the line «Коридор», no wave")
 	return true
+
+
+## No first hint's card in an easter (the Corridor's drum is silent): the one up as the
+## hero comes in goes, one met inside waits; both show in the exit room after it.
+func test_no_hint_card_in_the_easter() -> bool:
+	_knob(&"corridor/first", 0.0)
+	_knob(&"corridor/total", 0.0)
+	Settings.set_hints(true)
+	_build(true)
+	_director.begin(83308)
+	await physics_frames(3)
+	var hints := add_node(FirstHints.new().setup(_director, null)) as FirstHints
+	hints.show_sec = 5.0
+	await frames(1)
+	check(hints.notice(FirstHints.MISFIRE), "control: the drum's card met")
+	await frames(3)
+	check_eq(hints.current, FirstHints.MISFIRE, "control: shown in the run's room")
+	if not await _into_corridor():
+		return true
+	await frames(2)
+	check(not hints.card.visible and hints.current == &"", "§8яяа the card gone in the Corridor")
+	MetaStore.hints_wipe()
+	hints.notice(FirstHints.REST_ROOM)
+	await seconds(0.5)
+	check(not hints.card.visible and not MetaStore.hint_seen(FirstHints.REST_ROOM), "one met inside waits")
+	_easter().finish(true)
+	await physics_frames(4)
+	check_eq(_director.room_type(), EASTER.EXIT, "control: the exit room")
+	await frames(3)
+	check_eq(hints.current, FirstHints.MISFIRE, "the drum's card again in the exit room")
+	return true
