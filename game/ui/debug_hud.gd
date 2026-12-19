@@ -109,7 +109,7 @@ const MAIN_KEYS: Array = [
 		[&"overclock/area", "разгон: площадь"], [&"aug/overclock_t1", "разгон: шанс ярус 1"], [&"aug/overclock_t2", "разгон: шанс ярус 2"], [&"drum/q_misfire_cost", "храповик: осечка через Q"],
 	]],
 	["Телеграфы", [
-		[&"telegraph/fill_alpha", "заливка зон атак"],
+		[&"telegraph/fill_alpha", "заливка зон атак"], [&"fx/stun_mark", "отметка оглушения: 0 нет, 1 искры, 2 кольцо"],
 	]],
 	["Ярус", [
 		[&"run/structure", "структура: 1 ярус, 0 два уровня"], [&"run/max_minutes", "ярус не дольше, мин"],
@@ -134,7 +134,7 @@ const MAIN_KEYS: Array = [
 	# Rules §8л.8 (task 17): the lasting purchases - the switches and the effects.
 	["Мета", [
 		[&"meta/perks", "постоянные покупки (0 — прежние)"], [&"meta/enabled", "купленное действует"],
-		[&"meta/unlock_stage", "уровни карт: этап (−1 — по сохранению)"], [&"level/risk_step", "риск и лестница: карта выше на"],
+		[&"meta/unlock_stage", "этап карт и дома (−1 — по сохранению)"], [&"level/risk_step", "риск и лестница: карта выше на"],
 		[&"meta/health/hp", "здоровье: + за ступень"], [&"meta/rest/heal", "отдых: + за ступень"],
 		[&"meta/guard/cut_1", "защита: ступень 1"], [&"meta/guard/cut_2", "защита: ступень 2"],
 		[&"meta/guard/cut_3", "защита: ступень 3"], [&"meta/stabilizer/cut", "стабилизатор: доля за ступень"],

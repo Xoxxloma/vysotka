@@ -2,14 +2,17 @@
 ## (EnemyHealthBar) on every enemy that comes into the tree, once it is ready -
 ## the bosses none, a warm-up's build none (task 27, §8: EnemyWarmup's enemies
 ## under the shelter's floor showed their bars through it after «Продолжить»).
-## Made by GameHud: the bars are where a HUD is.
+## Made by GameHud: the bars are where a HUD is. Task 81.2: the stun's mark
+## (art/stun_mark.gd) beside its bar on every enemy, the bosses' too.
 class_name EnemyBars
 extends Node
 
 const NODE_NAME := "EnemyBars"
+const STUN_MARK := preload("res://art/stun_mark.gd")
 
 
 func _ready() -> void:
+	STUN_MARK.tuned(&"fx/stun_mark")  # in F1 from the fight's start
 	get_tree().node_added.connect(_on_node_added)
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		_adopt(node)
@@ -37,3 +40,4 @@ func _adopt(node: Node) -> void:
 func _attach(node: Node) -> void:
 	if is_instance_valid(node) and node.is_inside_tree() and node is Enemy and not EnemyWarmup.is_warmup(node):
 		EnemyHealthBar.attach(node as Enemy)
+		STUN_MARK.attach(node as Enemy)
