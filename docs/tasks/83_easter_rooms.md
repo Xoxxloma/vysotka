@@ -93,3 +93,4 @@
 ## Журнал
 
 - 19 декабря. Черновик lead, ждёт автора.
+- 19 декабря. game-developer: 83.1 каркас и 83.2 «Зона» сделаны (f8306981), правила — design §8яяа; для плейтеста `easter/force` 1 и `run/start_tier` 2; кадры `.logs/game-developer/t83/zone.jpg`, отчёт `.logs/game-developer/t83/report.md`.
