@@ -2,9 +2,10 @@
 ## a stunned enemy carries a mark over its head all through its stun and loses it as
 ## the stun ends; one mark for every enemy (EnemyBars puts it on, the bosses' too); it
 ## follows is_stunned() alone - a boss that a stun does not stun shows none, a dead
-## enemy none. Two looks at `fx/stun_mark` (1 sparks, 2 a ring), off (0) until the
-## author picks. The world's amber over a dark rim: none of the signals (red, teal,
-## static), below the three's gold.
+## enemy none. The author's pick (19 Dec, «круг из звездочек»): `fx/stun_mark` 3 - six
+## stars round a circle, the default; on the screen the circle never touches its health
+## bar (a brute's too). Sparks (1), a ring (2) and none (0) kept at the knob. The world's
+## amber over a dark rim: none of the signals (red, teal, static), below the three's gold.
 extends TestCase
 
 const STUN_MARK := preload("res://art/stun_mark.gd")
@@ -39,8 +40,8 @@ func _shown(mark: Variant) -> bool:
 	return is_instance_valid(mark) and bool((mark as Node3D).call(&"shown")) and (mark as Node3D).is_visible_in_tree()
 
 
-func test_off_until_the_author_picks() -> bool:
-	check_eq(STUN_MARK.TUNING[KEY], 0.0, "81.2: in the game off by default - the author picks")
+func test_the_circle_of_stars_by_default_and_none_at_0() -> bool:
+	check_eq(STUN_MARK.TUNING[KEY], float(STUN_MARK.LOOK_CIRCLE), "81.2: the author's pick, the circle of stars, by default")
 	_begin(-1)
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
 	await frames(3)
@@ -49,14 +50,55 @@ func test_off_until_the_author_picks() -> bool:
 	creep.stun(1.0)
 	await frames(3)
 	check(creep.is_stunned(), "control: stunned")
+	check(_shown(mark), "by default: stunned - seen")
+	check_eq(int(mark.call(&"look")), STUN_MARK.LOOK_CIRCLE, "the circle of stars")
+	var stars := 0
+	for part in mark.find_children("Lit", "MeshInstance3D", true, false):
+		stars += 1 if (part as MeshInstance3D).is_visible_in_tree() else 0
+	check(stars >= 5 and stars <= 6, "5-6 stars round it: %d" % stars)
+	Tuning.add_modifier(SOURCE, KEY, Tuning.Op.SET, 0.0)
+	await frames(2)
 	check(not _shown(mark), "knob 0: stunned, no mark")
+	return true
+
+
+## On the screen of a camera as the game's (looking down 45 degrees) no star of the
+## circle reaches up to the health bar: a creep's, a brute's.
+func test_the_circle_under_the_health_bar() -> bool:
+	_begin(STUN_MARK.LOOK_CIRCLE)
+	var camera := Camera3D.new()
+	add_node(camera)
+	camera.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.25), Vector3(0.0, 14.0, 11.0))
+	camera.make_current()
+	var creep := _enemy(CREEP_SCENE, Vector3(-2.0, 0.0, -3.0))
+	var brute := _enemy(BRUTE_SCENE, Vector3(2.0, 0.0, -3.0))
+	await frames(3)
+	for enemy: Enemy in [creep, brute]:
+		enemy.stun(2.0)
+	await frames(3)
+	var up := camera.global_basis.y
+	for enemy: Enemy in [creep, brute]:
+		var bar := EnemyHealthBar.of(enemy)
+		var mark := STUN_MARK.of(enemy)
+		check(bar != null and _shown(mark), "control: %s - its bar, its mark seen" % enemy.role)
+		if bar == null or mark == null:
+			continue
+		var bar_bottom := camera.unproject_position(bar.global_position - up * EnemyHealthBar.tuned(&"bars/thick") * 0.5).y
+		for turn in 4:
+			var top := INF
+			for part in mark.find_children("Rim", "MeshInstance3D", true, false):
+				var star := part as MeshInstance3D
+				var reach := star.get_aabb().size.y * 0.5 * star.global_basis.get_scale().y
+				top = minf(top, camera.unproject_position(star.global_position + up * reach).y)
+			check(top > bar_bottom, "%s: its stars' top (%.1f px) under its bar (%.1f px)" % [enemy.role, top, bar_bottom])
+			await seconds(0.13)
 	return true
 
 
 ## Both looks: none before, seen over its head all its stun, gone as it ends; again
 ## on the next stun.
 func test_seen_while_stunned_and_gone_with_it() -> bool:
-	for look: int in [STUN_MARK.LOOK_SPARKS, STUN_MARK.LOOK_RING]:
+	for look: int in [STUN_MARK.LOOK_SPARKS, STUN_MARK.LOOK_RING, STUN_MARK.LOOK_CIRCLE]:
 		_begin(look)
 		var creep := _enemy(CREEP_SCENE, Vector3(float(look) * 3.0, 0.0, -3.0))
 		await frames(3)

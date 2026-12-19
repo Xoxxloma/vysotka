@@ -4,10 +4,13 @@
 ## enemy none). Every enemy's - a boss's, the Brigade's five, the Chief's alike: it asks
 ## is_stunned() alone, so whoever can be stunned shows it and whoever cannot never does.
 ##
-## Two looks for the author to pick (`fx/stun_mark`): 0 none - the default until he
-## picks; 1 «искры» (LOOK_SPARKS) - SPARKS four-pointed stars circling the head, turned
-## to the camera, twinkling out of step; 2 «кольцо» (LOOK_RING) - a dashed ring over the
-## head, turning and wobbling.
+## Its look (`fx/stun_mark`): 3 «круг из звёздочек» (LOOK_CIRCLE) - the author's pick of
+## 19 Dec («круг из звездочек попробовать»), the default: CIRCLE_STARS four-pointed stars
+## even round a circle of the ring's radius, the circle turning, the stars turned to the
+## camera, twinkling out of step; the circle hung low enough by its body's height that on
+## the screen it never touches its health bar (the brute's too). Kept at the knob till the
+## author's last word: 0 none, 1 «искры» (LOOK_SPARKS) - SPARKS bigger stars circling the
+## head; 2 «кольцо» (LOOK_RING) - a dashed ring over the head, turning and wobbling.
 ##
 ## The world's amber (NeonLook.AMBER, hue 0.08: not the danger's red, not the hero's teal,
 ## not static, below the three's gold), a dark rim round every piece, so it reads on light
@@ -25,9 +28,10 @@ const NODE_NAME := "StunMark"
 const LOOK_NONE := 0
 const LOOK_SPARKS := 1
 const LOOK_RING := 2
+const LOOK_CIRCLE := 3
 const TUNING: Dictionary[StringName, float] = {
-	## 0 none, 1 sparks, 2 ring (task 81.2: off until the author picks).
-	&"fx/stun_mark": 0.0,
+	## 0 none, 1 sparks, 2 ring, 3 a circle of stars (task 81.2: the author's pick).
+	&"fx/stun_mark": 3.0,
 }
 const AMBER := NeonLook.AMBER
 const RIM := Color(0.03, 0.03, 0.04, 0.85)
@@ -64,12 +68,23 @@ const RING_TURN := 1.1
 const WOBBLE := 0.28
 const WOBBLE_TURN := 0.7
 
+## Circle: this many stars, a turn in CIRCLE_TURN s; a star's radii and rim (m). Its
+## stars' top on the screen stays CIRCLE_GAP (m) under its health bar's line.
+const CIRCLE_STARS := 6
+const CIRCLE_TURN := 1.6
+const SMALL_OUTER := 0.17
+const SMALL_INNER := 0.055
+const SMALL_RIM := 0.04
+const CIRCLE_GAP := 0.05
+
 static var _amber: StandardMaterial3D
 static var _rim: StandardMaterial3D
 static var _star: ArrayMesh
 static var _star_rim: ArrayMesh
 static var _ring: ArrayMesh
 static var _ring_rim: ArrayMesh
+static var _small: ArrayMesh
+static var _small_rim: ArrayMesh
 
 var enemy: Enemy
 var _look: int = LOOK_NONE
@@ -107,7 +122,7 @@ static func tuned(key: StringName) -> float:
 
 ## The look the knob asks for now (LOOK_*).
 static func look_now() -> int:
-	return clampi(roundi(tuned(&"fx/stun_mark")), LOOK_NONE, LOOK_RING)
+	return clampi(roundi(tuned(&"fx/stun_mark")), LOOK_NONE, LOOK_CIRCLE)
 
 
 func _ready() -> void:
@@ -162,7 +177,9 @@ func _place() -> void:
 	var pop := lerpf(POP_FROM, 1.0, clampf(_shown_for / POP_SEC, 0.0, 1.0))
 	var radius := maxf(enemy.body_radius * ORBIT_BODY, ORBIT_MIN)
 	if _built == LOOK_SPARKS:
-		_place_sparks(radius, pop)
+		_place_stars(radius, pop, SPARK_TURN, Vector3.ZERO)
+	elif _built == LOOK_CIRCLE:
+		_place_stars(radius, pop, CIRCLE_TURN, Vector3.DOWN * _circle_drop(radius))
 	elif _built == LOOK_RING:
 		var turn := Basis(Vector3.UP, TAU * _clock / RING_TURN)
 		var lean_axis := Vector3(cos(TAU * _clock / WOBBLE_TURN), 0.0, sin(TAU * _clock / WOBBLE_TURN))
@@ -170,17 +187,33 @@ func _place() -> void:
 		_pieces[0].transform = Transform3D(basis.scaled(Vector3.ONE * radius * pop), Vector3.ZERO)
 
 
-## The stars round the head, each turned to the camera.
-func _place_sparks(radius: float, pop: float) -> void:
+func _facing() -> Basis:
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	var facing := camera.global_basis.orthonormalized() if camera != null else Basis.IDENTITY
-	var spin := TAU * _clock / SPARK_TURN
+	return camera.global_basis.orthonormalized() if camera != null else Basis(Vector3.RIGHT, -PI * 0.25)
+
+
+## The stars even round the circle, `offset` from the crown, each turned to the camera.
+func _place_stars(radius: float, pop: float, turn_sec: float, offset: Vector3) -> void:
+	var facing := _facing()
+	var spin := TAU * _clock / turn_sec
 	for i in _pieces.size():
-		var angle := spin + TAU * float(i) / float(SPARKS)
+		var angle := spin + TAU * float(i) / float(_pieces.size())
 		var twinkle := 1.0 + TWINKLE * sin(TAU * TWINKLE_HZ * _clock + float(i) * 2.1)
 		var size := pop * twinkle
 		var star := _pieces[i]
-		star.transform = Transform3D(facing.scaled(Vector3.ONE * size), Vector3(cos(angle), 0.0, sin(angle)) * radius)
+		star.transform = Transform3D(facing.scaled(Vector3.ONE * size), offset + Vector3(cos(angle), 0.0, sin(angle)) * radius)
+
+
+## How far under the crown the circle hangs: on the screen (its up the camera's) the top
+## of its farthest star - the circle's far side rises by its radius times the camera's
+## lean - stays CIRCLE_GAP under the bottom of its health bar (bars/above over the crown).
+func _circle_drop(radius: float) -> float:
+	var up := _facing().y
+	var lean := Vector2(up.x, up.z).length()
+	var star := (SMALL_OUTER + SMALL_RIM) * (1.0 + TWINKLE)
+	# The bar faces the camera: its half thickness is on the screen as it is.
+	var under := star + CIRCLE_GAP + radius * lean + EnemyHealthBar.tuned(&"bars/thick") * 0.5 + EnemyHealthBar.BORDER
+	return maxf(LIFT + under / maxf(up.y, 0.2) - EnemyHealthBar.tuned(&"bars/above"), 0.0)
 
 
 func _build(look_id: int) -> void:
@@ -192,6 +225,9 @@ func _build(look_id: int) -> void:
 	if look_id == LOOK_SPARKS:
 		for i in SPARKS:
 			_pieces.append(_piece("Spark%d" % i, _star, _star_rim))
+	elif look_id == LOOK_CIRCLE:
+		for i in CIRCLE_STARS:
+			_pieces.append(_piece("Star%d" % i, _small, _small_rim))
 	elif look_id == LOOK_RING:
 		_pieces.append(_piece("Ring", _ring, _ring_rim))
 
@@ -220,6 +256,8 @@ static func _ensure_shared() -> void:
 	_rim = _material(RIM, PRIORITY - 1)
 	_star = _star_mesh(STAR_OUTER, STAR_INNER)
 	_star_rim = _star_mesh(STAR_OUTER + STAR_RIM, STAR_INNER + STAR_RIM)
+	_small = _star_mesh(SMALL_OUTER, SMALL_INNER)
+	_small_rim = _star_mesh(SMALL_OUTER + SMALL_RIM, SMALL_INNER + SMALL_RIM)
 	# The ring's radius is 1 (the piece is scaled to its orbit); its widths in metres
 	# at ORBIT_MIN - a bigger body's ring a little bolder.
 	var half := RING_WIDTH * 0.5 / ORBIT_MIN
