@@ -253,14 +253,27 @@ func _two_hits_and_back(lives: int) -> void:
 # --- the win and the rewards -----------------------------------------------------------
 
 
-## Out by the Zone's way: the exit room with three rewards; the wish hidden till taken -
-## one more life; the others gone; the log keeps the reward.
+## Out by the Zone's way: the exit room with three rewards, his health of the way in
+## though hurt inside (the author, 20.12: «в случае победы выходить с тем же хп с
+## которым и зашел (тк это бонус уровень)»); the wish hidden till taken - one more
+## life; the others gone; the log keeps the reward.
 func test_the_way_out_the_rewards_the_wish() -> bool:
 	_build(true, 0.0)
 	_director.begin(83301)
 	await physics_frames(3)
+	var health := _health()
+	health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE))
+	await physics_frames(2)
+	(_player as Player).invulnerable_for(0.0)
 	_easter().enter(RULES.ZONE)
 	await physics_frames(3)
+	var entry := health.hp
+	check(entry < health.max_hp, "control: hurt before it (%.1f of %.1f)" % [entry, health.max_hp])
+	var blow := HitInfo.make(health.max_hp * 0.3, HitInfo.KIND_MELEE)
+	blow.true_damage = true
+	health.apply_hit(blow)
+	await physics_frames(2)
+	check(health.hp < entry - 1.0, "control: hurt inside (%.1f of %.1f)" % [health.hp, entry])
 	var out := _arena.get_doors().filter(func(door: Door) -> bool: return door.is_open())
 	check_eq(out.size(), 1, "the Zone's one way out")
 	if out.is_empty():
@@ -269,6 +282,7 @@ func test_the_way_out_the_rewards_the_wish() -> bool:
 	(out[0] as Door).entered.emit((out[0] as Door).kind)
 	await physics_frames(4)
 	check_eq(_director.room_type(), EASTER.EXIT, "the exit room")
+	check_near(health.hp, entry, "§8яяа.1 won: his health of the way in, the hurt inside gone")
 	check_eq(_director.get_upgrade_pickups().size(), 1, "§8яяа.2 a card")
 	var rewards := _director.get_rewards()
 	check_eq(rewards.size(), 2, "§8яяа.2 the big scrap and the wish")

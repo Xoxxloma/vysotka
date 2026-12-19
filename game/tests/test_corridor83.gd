@@ -265,15 +265,27 @@ func test_no_more_than_two_strike_at_once() -> bool:
 # --- the end ---------------------------------------------------------------------------------
 
 
-## At the corridor's end - the win: the exit room with the reward; the log's end «win».
+## At the corridor's end - the win: the exit room with the reward and his health of the
+## way in, though hurt inside (the author, 20.12: a bonus room); the log's end «win».
 func test_the_end_wins() -> bool:
 	_knob(&"corridor/first", 0.0)
 	_knob(&"corridor/total", 0.0)
 	_build(true)
 	_director.begin(83305)
 	await physics_frames(3)
+	var health := (_player as Player).health
+	health.apply_hit(HitInfo.make(15.0, HitInfo.KIND_MELEE))
+	await physics_frames(2)
+	(_player as Player).invulnerable_for(0.0)
 	if not await _into_corridor():
 		return true
+	var entry := health.hp
+	check(entry < health.max_hp, "control: hurt before it")
+	var blow := HitInfo.make(health.max_hp * 0.3, HitInfo.KIND_MELEE)
+	blow.true_damage = true
+	health.apply_hit(blow)
+	await physics_frames(2)
+	check(health.hp < entry - 1.0, "control: hurt inside (%.1f of %.1f)" % [health.hp, entry])
 	var at := PLACE.finish_x(ROOM.tuned(&"corridor/finish"))
 	check(at > LENGTH * 0.5 - 3.0, "control: the end near the east wall (%.1f)" % at)
 	(_player as Player).teleport(_arena.to_global(Vector3(at - 1.0, 0.0, PLACE.LINE_Z)))
@@ -282,6 +294,7 @@ func test_the_end_wins() -> bool:
 	(_player as Player).teleport(_arena.to_global(Vector3(at + 0.2, 0.0, PLACE.LINE_Z)))
 	await physics_frames(5)
 	check_eq(_director.room_type(), EASTER.EXIT, "§8яяа.3 the end - the exit room")
+	check_near(health.hp, entry, "§8яяа.1 won: his health of the way in")
 	check_eq(_director.get_upgrade_pickups().size(), 1, "§8яяа.1 won: the card")
 	check_eq(_director.get_rewards().size(), 2, "the scrap and the wish")
 	check(_waves.get_enemies().is_empty(), "the corridor's enemies gone")
@@ -357,3 +370,26 @@ func _next_plain_door() -> bool:
 			return true
 	failures.append("no open door after room %d.%d" % [_director.run.level, _director.run.room])
 	return false
+
+
+## The room line in the game: «Коридор» alone - its one endless wave counts no «волна 1/1».
+func test_the_room_line_has_no_wave() -> bool:
+	for row: Array in [[&"run/basement", 0.0], [&"story/intro", 0.0], [&"room/fade", 0.0], [&"run/tiers", 2.0], [&"corridor/first", 0.0], [&"corridor/total", 0.0], [&"meta/start_preset", 0.0]]:
+		_knob(row[0], row[1])
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 83307)
+	var scene := (load("res://main.tscn") as PackedScene).instantiate()
+	add_node(scene)
+	var director: RunDirector = scene.get(&"director")
+	for i in 240:
+		if director.state == RunDirector.State.FIGHT:
+			break
+		await physics_frames(1)
+	check_eq(director.state, RunDirector.State.FIGHT, "control: the run's first fight")
+	var hud := (scene.get(&"overlay") as RunOverlay).hud
+	check(hud.get_room_text().contains(tr(GameHud.WAVE_TEXT) % [1, director.room_info().get("waves", 1)]), "control: a fight's line counts its wave: %s" % hud.get_room_text())
+	director._doors_part.easter.enter(RULES.CORRIDOR)
+	for i in 30:
+		await physics_frames(1)
+	check_eq(director.room_type(), EASTER.type_of(RULES.CORRIDOR), "control: in the Corridor")
+	check_eq(hud.get_room_text(), tr(ROOM.NAME_KEY), "§8яяа.5 the line «Коридор», no wave")
+	return true

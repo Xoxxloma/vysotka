@@ -14,7 +14,8 @@
 ##     each shows its own (EasterRooms.may_show).
 ##   The death in it is none of the run's: Health.before_death is the part's there - the
 ##     hero stands up in the exit room with the health he came in with; no life of
-##     «Вторая попытка» spent, no revive scene. The exit room: as a rest with no heal and
+##     «Вторая попытка» spent, no revive scene. Won or not, the hero comes to the exit room
+##     with his health of the way in (the author, 20.12: a bonus room). The exit room: as a rest with no heal and
 ##     no psychosis taken (the author: «комната типа отдыха (без восстановления хп)»);
 ##     its door on to the tier's next room, as ever. Won: the same room, the rewards -
 ##     one of three: a card a level higher (UpgradePickup, `level/risk_step` as the stash's),
@@ -53,6 +54,9 @@ const CARD := &"card"
 const WISH := &"wish"
 ## The room line's place key in the room's info (RunOverlay).
 const PLACE := "place"
+## The room's info false: no «волна N/M» in the room line though a wave runs (the
+## Corridor's one endless wave is its music's, RunOverlay).
+const WAVE_LINE := "wave_line"
 const TUNING: Dictionary[StringName, float] = {
 	## The big scrap of the room after the Zone (before tier 2's t2/scrap).
 	&"zone/scrap": 60.0,
@@ -68,6 +72,8 @@ var _entry_hp: float = 0.0
 var _entered_ms: int = 0
 var _death_before: Callable = Callable()
 var _leaving: bool = false
+## The run the easter under way is of (a new run leaves it behind: reset()).
+var _run: RunState
 
 
 func _init(director: RunDirector) -> void:
@@ -76,6 +82,8 @@ func _init(director: RunDirector) -> void:
 	FIELD.register()
 	for key: StringName in TUNING:
 		tuned(key)
+	d.room_started.connect(_on_room_started)
+	d.state_changed.connect(_drop_stale.unbind(1))
 
 
 static func tuned(key: StringName) -> float:
@@ -84,6 +92,7 @@ static func tuned(key: StringName) -> float:
 
 ## The room type of the easter's rooms (type_of(), EXIT); &"" outside them.
 func room_type() -> StringName:
+	_drop_stale()
 	return active
 
 
@@ -94,11 +103,44 @@ static func type_of(easter: StringName) -> StringName:
 
 ## True in an easter itself (not in its exit room, not outside).
 func in_easter() -> bool:
+	_drop_stale()
 	return active != &"" and active != EXIT
+
+
+## Nothing of an easter kept: its room's script stopped and gone, the hero's say at
+## death his own, the part outside. For a new run begun inside one (the director's
+## state changed under another run; _drop_stale) and a room of the director's built
+## over it (_on_room_started).
+func reset() -> void:
+	if is_instance_valid(field):
+		if field.has_method(&"stop"):
+			field.call(&"stop")
+		field.queue_free()
+	field = null
+	var health := d._player_health() if is_instance_valid(d) else null
+	if health != null and health.before_death == Callable(self, &"_caught"):
+		health.before_death = _death_before
+	_death_before = Callable()
+	active = &""
+	id = &""
+	_leaving = false
+	_run = null
+
+
+func _drop_stale() -> void:
+	if active != &"" and (d.run == null or d.run != _run):
+		reset()
+
+
+## A room built not by this part while in an easter (a new run's, F1's): out of it.
+func _on_room_started(info: Dictionary) -> void:
+	if active != &"" and not info.has("easter"):
+		reset()
 
 
 ## True when the doors `doors` of the room under way show the easter's door now.
 func door_due(doors: Array[Door]) -> bool:
+	_drop_stale()
 	if active != &"" or d.run == null or d.run.tier == null or not RULES.may_show(d.run.easter, d.run.level) or doors.size() < 2:
 		return false
 	if doors[1].is_open() or doors[1].is_locked():
@@ -125,6 +167,7 @@ func open_door(doors: Array[Door]) -> void:
 
 ## DoorsPart._on_door_entered: true when the door was the easter's (handled here).
 func on_door(kind: StringName) -> bool:
+	_drop_stale()
 	if kind == KIND_DOOR and active == &"":
 		enter(StringName(d.run.easter.get("id", RULES.of_tier(d.run.level))))
 		return true
@@ -144,6 +187,7 @@ func enter(easter: StringName) -> void:
 	if d.run == null or d.run.tier == null:
 		return
 	id = easter
+	_run = d.run
 	if d.run.easter.is_empty() or int(d.run.easter.get("tier", 0)) != d.run.level:
 		d.run.easter = {"id": easter, "tier": d.run.level, "room": d.run.room}
 	d.run.easter["entered"] = true
@@ -183,9 +227,10 @@ func _start_room() -> void:
 	d._update_drum()
 
 
-## An easter's room built by its script: `layout`, its place's name key `place`.
-func build_room(layout: RoomLayout, place: StringName) -> void:
-	_build(layout, active, place)
+## An easter's room built by its script: `layout`, its place's name key `place`;
+## `info` more of the room's info (WAVE_LINE).
+func build_room(layout: RoomLayout, place: StringName, info: Dictionary = {}) -> void:
+	_build(layout, active, place, info)
 
 
 ## The easter over: won - the exit room with the rewards; else the exit room bare (the
@@ -230,11 +275,14 @@ func _caught(hit: HitInfo) -> bool:
 	return true
 
 
-## The exit room: the hero's say at death his own again; won - the rewards.
+## The exit room: the hero's say at death his own again, his health of the way in back
+## whatever the end (the author: «в случае победы выходить с тем же хп с которым и
+## зашел»); won - the rewards.
 func _start_exit(won: bool) -> void:
 	var health := d._player_health()
 	if health != null:
 		health.before_death = _death_before
+		_restore_entry_hp(health)
 	_death_before = Callable()
 	var back: Variant = field.get(&"back_key") if is_instance_valid(field) else null
 	if is_instance_valid(field):
@@ -256,8 +304,17 @@ func _start_exit(won: bool) -> void:
 	d._update_drum()
 
 
+## The hero's health as he came in: never over his most (it may have dropped since),
+## never under the floor of a caught death.
+func _restore_entry_hp(health: Health) -> void:
+	if health.is_dead():
+		return
+	health.hp = clampf(_entry_hp, minf(Health.NON_LETHAL_FLOOR, health.max_hp), health.max_hp)
+	health.changed.emit(health.hp, health.max_hp)
+
+
 ## A room of the easter built, the hero in it, its info told; no fight, no heal.
-func _build(layout: RoomLayout, type: StringName, place: StringName) -> void:
+func _build(layout: RoomLayout, type: StringName, place: StringName, more: Dictionary = {}) -> void:
 	active = type
 	d._talks_part._drop_allies()
 	d._drop_pickups()
@@ -275,6 +332,7 @@ func _build(layout: RoomLayout, type: StringName, place: StringName) -> void:
 		"tier_room": d.run.room, "tier_rooms": d.run.tier.size(), "second_half": false,
 		"next_type": d.run.tier.type_of(d.run.room + 1), PLACE: place, "easter": id,
 	}
+	d._room_info.merge(more, true)
 	d._loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
 	Events.tier_room_started.emit(d._room_info.duplicate())
 	d._set_state(RunDirector.State.CLEARED)

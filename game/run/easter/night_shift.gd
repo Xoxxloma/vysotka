@@ -249,11 +249,23 @@ func _restart() -> void:
 			hero.global_position = spawn
 		if hero is CharacterBody3D:
 			(hero as CharacterBody3D).velocity = Vector3.ZERO
+	_drop_trails()
 	_restore_hero()
 	_spawn_all()
 	_restarting = false
 	look.call(&"set_try", deaths + 1)
 	Events.caption_requested_for.emit(Strings.of(TRY_KEY) % [deaths + 1, tries()], RunDirector.CAPTION_KIND, TRY_CAPTION_SEC)
+
+
+## A dash or a throw cut short by the restart draws no teal line from the death's place
+## to the way in (DashVanish ends its line where he stands now): its line and its
+## afterimages so far hidden; the next dash shows its own.
+func _drop_trails() -> void:
+	if not is_inside_tree():
+		return
+	for node in get_tree().get_nodes_in_group(DashVanish.GROUP):
+		if node is Node3D:
+			(node as Node3D).visible = false
 
 
 func _spawn_all() -> void:

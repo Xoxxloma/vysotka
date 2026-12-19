@@ -109,7 +109,8 @@ func begin(easter_part: RefCounted) -> void:
 	hero = d._player
 	name = "Corridor"
 	register()
-	part.call(&"build_room", PLACE.make(), NAME_KEY)
+	# Its one wave never ends (the music's): no «волна 1/1» in the room line.
+	part.call(&"build_room", PLACE.make(), NAME_KEY, {RunDirector.DoorsPart.EasterPart.WAVE_LINE: false})
 	for key: StringName in OFF:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, OFF[key])
 	_rng.seed = hash([d.run.run_seed, d.run.level, &"corridor"])

@@ -273,17 +273,37 @@ func test_the_third_death_leads_out_bare() -> bool:
 	return true
 
 
-## All killed: the win - the exit room with the reward.
+## All killed: the win - the exit room with the reward and his health of the way in,
+## though his own drum hurt him inside and a try was lost (the author, 20.12: a bonus
+## room).
 func test_the_win_has_the_reward() -> bool:
 	_build()
-	var night := await _enter(83405)
+	_director.begin(83405)
+	await physics_frames(3)
+	_health().apply_hit(HitInfo.make(12.0, HitInfo.KIND_MELEE))
+	await physics_frames(2)
+	_player.invulnerable_for(0.0)
+	_easter().enter(RULES.NIGHT)
+	await physics_frames(3)
+	var night := _easter().field
 	if night == null:
 		check(false, "control: the room")
 		return true
+	var entry := _health().hp
+	check(entry < _health().max_hp, "control: hurt before it")
+	_hit_hero((night.call(&"alive") as Array)[0])
+	await physics_frames(3)
+	check_eq(int(night.get(&"deaths")), 1, "control: a try lost")
+	_player.invulnerable_for(0.0)
+	_health().apply_hit(HitInfo.make(_health().max_hp * 0.3, HitInfo.KIND_MELEE, _player))
+	await physics_frames(2)
+	check(_health().hp < entry - 1.0, "control: his own drum hurt him (%.1f of %.1f)" % [_health().hp, entry])
+	check_eq(int(night.get(&"deaths")), 1, "control: his own blow no try's death")
 	for enemy: Node3D in night.call(&"alive"):
 		_hit_enemy(enemy)
 	await physics_frames(5)
 	check_eq(_director.room_type(), EASTER.EXIT, "§8яяа.7 all killed - the exit room")
+	check_near(_health().hp, entry, "§8яяа.1 won: his health of the way in")
 	check_eq(_director.get_upgrade_pickups().size(), 1, "§8яяа.7 the reward: the card")
 	check_eq(_director.get_rewards().size(), 2, "and the scrap and the wish")
 	var ends := _events("end")
@@ -327,4 +347,54 @@ func test_the_pixels_in_this_room_alone() -> bool:
 		(doors[0] as Door).entered.emit((doors[0] as Door).kind)
 		await physics_frames(4)
 	check(tree.get_nodes_in_group(LOOK.PIXEL_GROUP).is_empty(), "none in the tier's next room")
+	return true
+
+
+## A try lost mid-dash: no teal line of his dash from where he fell to the way in (the
+## restart moves him; DashVanish would end its line there).
+func test_no_dash_line_over_the_restart() -> bool:
+	_build()
+	var night := await _enter(83407)
+	if night == null:
+		check(false, "control: the room")
+		return true
+	var look := _player.get_node_or_null(^"Look") as HeroLook
+	var vanish := look.dash_vanish() if look != null else null
+	check(vanish != null, "control: his dash's look")
+	if vanish == null:
+		return true
+	_player.teleport(_arena.to_global(Vector3(4.0, 0.0, 2.0)))
+	await physics_frames(2)
+	check(_player.dash_toward(Vector3.RIGHT), "control: a dash")
+	await physics_frames(2)
+	var line := vanish.line_node()
+	check(line.visible, "control: his dash's line drawn")
+	_health().before_death.call(HitInfo.make(1.0, HitInfo.KIND_MELEE))
+	for frame in 4:
+		await physics_frames(1)
+		check(not line.visible, "frame %d: no line over the restart" % frame)
+	check_eq(int(night.get(&"deaths")), 1, "control: a try's death")
+	check(Enemy.flat_distance(_player.global_position, _arena.get_player_spawn()) < 0.1, "control: at the way in")
+	return true
+
+
+## A new run begun inside the easter (its rooms' script, the camera, the pixels): none
+## of it stays - the run's room no easter's, the hero's say at death his own.
+func test_a_new_run_drops_the_easter() -> bool:
+	_build()
+	var rig := add_node(CAMERA_SCENE.instantiate()) as CameraRig
+	rig.camera.make_current()
+	var night := await _enter(83408)
+	if night == null:
+		check(false, "control: the room")
+		return true
+	check(rig.top and not tree.get_nodes_in_group(LOOK.PIXEL_GROUP).is_empty(), "control: its camera and pixels")
+	_director.begin(83409)
+	await physics_frames(4)
+	check(_director.room_type() != EASTER.type_of(RULES.NIGHT) and _director.room_type() != EASTER.EXIT, "the new run's room no easter's: %s" % _director.room_type())
+	check(not is_instance_valid(night) or night.is_queued_for_deletion() or not night.is_inside_tree(), "its room's script gone")
+	check(_easter().field == null, "the part holds none")
+	check(tree.get_nodes_in_group(LOOK.PIXEL_GROUP).is_empty(), "no pixels")
+	check(not rig.top, "the camera tilted again")
+	check(_health().before_death.get_object() != _easter(), "his say at death his own")
 	return true
