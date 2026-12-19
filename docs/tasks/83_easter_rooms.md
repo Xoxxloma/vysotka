@@ -111,3 +111,4 @@
 - 19 декабря. Черновик lead, ждёт автора.
 - 19 декабря. game-developer: 83.1 каркас и 83.2 «Зона» сделаны (f8306981), правила — design §8яяа; для плейтеста `easter/force` 1 и `run/start_tier` 2; кадры `.logs/game-developer/t83/zone.jpg`, отчёт `.logs/game-developer/t83/report.md`.
 - 19 декабря. game-developer: 83.3 «Коридор» сделан (fbbb47c0 каркас на три пасхалки, 2cc4c6ef «Коридор»), правила — design §8яяа.4–5; при `easter/force` 1 по пасхалке на каждом ярусе; для плейтеста `easter/force` 1 и `run/start_tier` 1; кадры `.logs/game-developer/t83/corridor.jpg`, отчёт `.logs/game-developer/t83/corridor/report.md`.
+- 19 декабря. game-developer: 83.4 «Ночная смена» сделана (35f4913a), правила — design §8яяа.7–8; для плейтеста `easter/force` 1 и `run/start_tier` 3 (дверь «Проход запрещён» в первой подходящей комнате яруса); кадры `.logs/game-developer/t83/night.jpg`, отчёт `.logs/game-developer/t83/night/report.md`.
