@@ -1,6 +1,7 @@
 ## Task 80 (rules §8л.17, «Возрождение»): the doctor's two rows - «Вторая попытка» the
 ## extra lives a run (+1 / +2 / +3), «Живучесть» the health a revive stands up with
-## (40 / 55 / 70 % of the most; 25 % without it). At 0 health with a life left the hero
+## (40 / 50 / 60 % of the most - task 80.2; 25 % without it). «Вторая попытка» opens on
+## tier 2 (after the first win over the Trio), «Живучесть» on tier 3 (task 80.2). At 0 health with a life left the hero
 ## stands up where he is, one life less, 2 s invulnerable, and the enemies near him are
 ## thrown away by a wave of no damage; with none he dies as ever. A fall down the shaft
 ## with a life: he stands up on the safe floor by its edge. The run log's «revive». The
@@ -86,8 +87,12 @@ func test_the_rows_and_their_numbers() -> bool:
 	var doctor: Array = MetaPerks.rows(MetaPerks.DOCTOR).map(func(row: Dictionary) -> StringName: return row["id"])
 	check_eq(doctor.slice(-2), [&"second_wind", &"revive_hp"], "the doctor's last two rows")
 	for id: StringName in [&"second_wind", &"revive_hp"]:
-		check_eq(MetaPerks.state(id), MetaPerks.LOCKED, "«%s» locked before tier 3" % id)
-		check_eq(MetaPerks.opens_on(id), 3, "«%s» opens on tier 3 (its knob meta/%s/tier)" % [id, id])
+		check_eq(MetaPerks.state(id), MetaPerks.LOCKED, "«%s» locked at tier 1" % id)
+	check_eq(MetaPerks.opens_on(&"second_wind"), 2, "80.2 «Вторая попытка» opens on tier 2 (meta/second_wind/tier)")
+	check_eq(MetaPerks.opens_on(&"revive_hp"), 3, "80.2 «Живучесть» opens on tier 3 (meta/revive_hp/tier)")
+	MetaPerks.open_tier(2)
+	check_eq(MetaPerks.state(&"second_wind"), MetaPerks.BUY, "80.2 «Вторая попытка» sold after the first win over the Trio (tier 2)")
+	check_eq(MetaPerks.state(&"revive_hp"), MetaPerks.LOCKED, "80.2 «Живучесть» still locked at tier 2")
 	check_eq([MetaPerks.price_of(&"second_wind", 1), MetaPerks.price_of(&"second_wind", 2), MetaPerks.price_of(&"second_wind", 3)], [410, 1020, 2040], "«Вторая попытка» 410 / 1020 / 2040")
 	check_eq([MetaPerks.price_of(&"revive_hp", 1), MetaPerks.price_of(&"revive_hp", 2), MetaPerks.price_of(&"revive_hp", 3)], [300, 600, 1200], "«Живучесть» 300 / 600 / 1200")
 	MetaPerks.open_tier(3)
@@ -95,17 +100,19 @@ func test_the_rows_and_their_numbers() -> bool:
 		check(MetaPerks.buy(&"second_wind"), "«Вторая попытка» step %d sold at tier 3" % (step + 1))
 		check(MetaPerks.buy(&"revive_hp"), "«Живучесть» step %d sold at tier 3" % (step + 1))
 	check_eq(MetaPerks.lives(), 3, "+3 lives on three steps (the author: up to three)")
-	check_near(MetaPerks.revive_share_now(), 0.70, "«Живучесть» 3: 70 %")
+	check_near(MetaPerks.revive_share_now(), 0.60, "80.2 «Живучесть» 3: 60 %")
+	check_near(MetaPerks.revive_share(2), 0.50, "80.2 step 2: 50 %")
 	check_near(MetaPerks.revive_share(1), 0.40, "step 1: 40 %")
 	check_near(MetaPerks.revive_share(0), BARE_SHARE, "none: 25 %")
 	check(MetaPerks.line(&"revive_hp", 1).contains("40 %") and MetaPerks.line(&"revive_hp", 1).contains("«Второй попыткой»"), "its line says it works with «Вторая попытка» only: %s" % MetaPerks.line(&"revive_hp", 1))
 	check(MetaPerks.line(&"second_wind", 2).contains("+2 жизни"), "«Вторая попытка» 2: +2 lives: %s" % MetaPerks.line(&"second_wind", 2))
-	# The tier a knob: moved to 2, they open at tier 2.
+	# The tier a knob: moved to 3, «Вторая попытка» locked at tier 2 again.
 	MetaPerks.wipe()
 	MetaPerks.open_tier(2)
-	Tuning.add_modifier(SOURCE, &"meta/second_wind/tier", Tuning.Op.SET, 2.0)
-	check_eq(MetaPerks.state(&"second_wind"), MetaPerks.BUY, "meta/second_wind/tier 2: sold at tier 2")
-	check_eq(MetaPerks.state(&"revive_hp"), MetaPerks.LOCKED, "«Живучесть» on its own knob: still tier 3")
+	Tuning.add_modifier(SOURCE, &"meta/second_wind/tier", Tuning.Op.SET, 3.0)
+	check_eq(MetaPerks.state(&"second_wind"), MetaPerks.LOCKED, "meta/second_wind/tier 3: locked at tier 2")
+	Tuning.add_modifier(SOURCE, &"meta/revive_hp/tier", Tuning.Op.SET, 2.0)
+	check_eq(MetaPerks.state(&"revive_hp"), MetaPerks.BUY, "meta/revive_hp/tier 2: «Живучесть» on its own knob, sold at tier 2")
 	return true
 
 
@@ -154,12 +161,12 @@ func test_one_life_stands_up_at_25_then_dies() -> bool:
 	return true
 
 
-func test_revive_hp_2_stands_up_at_55() -> bool:
+func test_revive_hp_2_stands_up_at_50() -> bool:
 	await _run({&"second_wind": 2, &"revive_hp": 2})
 	check_eq(_player.revive.lives, 2, "«Вторая попытка» 2: two lives")
 	_player.health.apply_hit(_lethal())
 	check(not _dead(), "alive")
-	check_near(_player.health.hp, _player.health.max_hp * 0.55, "«Живучесть» 2: 55 % of the most", 0.01)
+	check_near(_player.health.hp, _player.health.max_hp * 0.50, "80.2 «Живучесть» 2: 50 % of the most", 0.01)
 	check_eq(_player.revive.lives, 1, "one left")
 	return true
 

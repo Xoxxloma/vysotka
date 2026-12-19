@@ -44,7 +44,7 @@ var META_PATH: String = qa_meta_path("perks17")
 ## The prices of each step, in order (the rules' tables; task 44.6 - the catalog of f8aafce0: «Отдых», «Кулаки»,
 ## «Взвод», «Длинный рывок», «Разрядник» 150 at once; «Прицел», «Калибровка», «Манекен» new).
 const PRICES := {
-	&"health": [40, 55, 110, 220, 440],
+	&"health": [40, 55, 90, 150, 240],
 	&"rest": [60, 130, 280],
 	&"guard": [80, 120, 260],
 	&"stabilizer": [70, 100, 230],
@@ -74,9 +74,10 @@ const ENGINEER: Array[StringName] = [&"fists", &"aim", &"calibration", &"drive",
 const TEACHER: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start"]
 ## «Доступно: ярус 2».
 ## («Разрядник» at once since task 44.6.)
-const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"mod_casing", &"ratchet", &"dash_charge", &"reroll", &"head_start"]
+## Task 80.2: «Вторая попытка» at tier 2 (meta/second_wind/tier), after the first win over the Trio.
+const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"second_wind", &"mod_casing", &"ratchet", &"dash_charge", &"reroll", &"head_start"]
 ## Tiers 3-4: seen with a lock, not sold in this pass - whose and which tier.
-const LATER := {&"second_wind": [&"doctor", 3], &"revive_hp": [&"doctor", 3], &"start_pick": [&"engineer", 3], &"second_module": [&"engineer", 4], &"tier_map": [&"teacher", 3], &"choice_four": [&"teacher", 3]}
+const LATER := {&"revive_hp": [&"doctor", 3], &"start_pick": [&"engineer", 3], &"second_module": [&"engineer", 4], &"tier_map": [&"teacher", 3], &"choice_four": [&"teacher", 3]}
 ## The effects.
 const HEALTH_STEP := 10.0
 const REST_STEP := 10.0
@@ -542,7 +543,7 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 		for i in prices.size():
 			var key := StringName("meta/%s/price_%d" % [id, i + 1])
 			check_near(Tuning.default_of(key), float(prices[i]), "§8л the price of «%s» step %d: %d" % [id, i + 1, prices[i]])
-	_fresh(1000)
+	_fresh(700)
 	await _setup(17040)
 	var scrap := MetaStore.scrap()
 	for i in 5:
@@ -552,7 +553,7 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 	check(not _buy(&"health"), "§8л «Здоровье» has five steps, no sixth")
 	check_eq(MetaStore.scrap(), scrap, "§8л nothing taken for it")
 	check_eq(_spent(), _cost(&"health", 5), "§8л spent: %d" % _cost(&"health", 5))
-	# Short of scrap: 1000 - 865 = 135 left; «Отдых» 1 for 60, then 75 short of its 90.
+	# Short of scrap (task 80.3's prices): 700 - 575 = 125 left; «Отдых» 1 for 60, then 65 short of its 130.
 	check(_buy(&"rest"), "control: «Отдых» 1 bought")
 	var left := MetaStore.scrap()
 	check(left < int(PRICES[&"rest"][1]), "control: short of scrap for «Отдых» 2: %d" % left)
@@ -866,7 +867,7 @@ func test_the_three_sell_on_their_screens() -> bool:
 		check(director.call(&"talking_ally") != null, "§8л.5 and the talk goes on")
 		await press_key(KEY_ESCAPE)
 		await physics_frames(10)
-	# Buying at the doctor's: 150 of scrap - «Здоровье» 40, 55, then 110 short.
+	# Buying at the doctor's: 150 of scrap - «Здоровье» 40, 55, then 90 short (task 80.3).
 	check(await _open_shop(&"doctor"), "control: the doctor's screen")
 	var screen := _screen()
 	if screen != null and bool(screen.call(&"is_open")):
@@ -883,7 +884,7 @@ func test_the_three_sell_on_their_screens() -> bool:
 		check_eq(String(screen.call(&"scrap_text")), "Лом: 110", "§8л.5 the scrap on the screen")
 		await _press_row(&"health")
 		check_eq(_steps(&"health"), 2, "§8л.5 the second step")
-		check_eq(String(_row(&"health").get("state", "")), "short", "§8л.5 55 left for 110: «мало лома»")
+		check_eq(String(_row(&"health").get("state", "")), "short", "§8л.5 55 left for 90: «мало лома»")
 		check_eq(String(_row(&"health").get("state_text", "")), "мало лома", "§8л.5 its text")
 		await _press_row(&"health")
 		check_eq(_steps(&"health"), 2, "§8л.5 short of scrap: Enter buys nothing")

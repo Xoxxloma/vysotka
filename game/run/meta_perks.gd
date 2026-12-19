@@ -62,8 +62,9 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"threshold": ["Порог", POWER, 2, 2, 2, true],
 	&"profit": ["Навар", OPTION, 2, 2, 2, true],
 	# Task 80 (§8л, «Возрождение»): the extra lives a run, the health they stand up
-	# with - two rows; the tier they open on a knob each (meta/<id>/tier, opens_on).
-	&"second_wind": ["Вторая попытка", POWER, 3, 3, 3, true],
+	# with - two rows; the tier they open on a knob each (meta/<id>/tier, opens_on;
+	# the knob's default rules, the tier here only mirrors it - task 80.2: lives at 2).
+	&"second_wind": ["Вторая попытка", POWER, 2, 3, 3, true],
 	&"revive_hp": ["Живучесть", POWER, 3, 3, 3, true],
 	&"feed": ["Подпитка", POWER, 2, 2, 2, true],
 	&"fists": ["Кулаки", POWER, 1, 3, 3, true],
@@ -111,7 +112,7 @@ const DEFS: Dictionary[StringName, Array] = {
 }
 ## The prices of the steps (the task's; each a knob meta/<id>/price_<n>).
 const PRICES: Dictionary[StringName, Array] = {
-	&"health": [40, 55, 110, 220, 440],
+	&"health": [40, 55, 90, 150, 240],
 	&"rest": [60, 130, 280],
 	&"guard": [80, 120, 260],
 	&"stabilizer": [70, 100],
@@ -233,13 +234,14 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/feed/heal": 3.0,
 	# Task 80: «Вторая попытка» the extra lives a step; «Живучесть» the share of the
 	# most health a revive stands up with, by its step (the step's own, not added;
-	# without it revive/hp_share); the tier each opens on (§8л.3; the author not sure
-	# of tier 3 yet, the critic counts).
+	# without it revive/hp_share); the tier each opens on (§8л.3). Task 80.2 (the
+	# critic's .logs/critic/t80/lives.md): the lives at tier 2 - after the first win
+	# over the Trio, where the health runs short; «Живучесть» at 3, 40 / 50 / 60 %.
 	&"meta/second_wind/lives": 1.0,
-	&"meta/second_wind/tier": 3.0,
+	&"meta/second_wind/tier": 2.0,
 	&"meta/revive_hp/share_1": 0.40,
-	&"meta/revive_hp/share_2": 0.55,
-	&"meta/revive_hp/share_3": 0.70,
+	&"meta/revive_hp/share_2": 0.50,
+	&"meta/revive_hp/share_3": 0.60,
 	&"meta/revive_hp/tier": 3.0,
 	# §8м.6: every step's price × this, rounded.
 	&"meta/price_scale": 1.0,

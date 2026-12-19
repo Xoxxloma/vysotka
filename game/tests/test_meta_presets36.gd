@@ -64,7 +64,7 @@ func test_0_100_and_50() -> bool:
 	check_eq(half, full.slice(0, half.size()), "50: the first of the buying order")
 	var tier_1_cheapest := 1 << 30
 	for entry: Array in full:
-		if int(MetaPerks.DEFS[StringName(entry[0])][2]) == 1:
+		if MetaPerks.opens_on(StringName(entry[0])) == 1:
 			tier_1_cheapest = mini(tier_1_cheapest, int(entry[2]))
 	check_eq(int(full[0][2]), tier_1_cheapest, "the buying order opens on tier 1's cheapest step")
 	var tiers_rise := true
@@ -72,11 +72,11 @@ func test_0_100_and_50() -> bool:
 	var in_order := true
 	for index in full.size():
 		var entry: Array = full[index]
-		if index > 0 and int(MetaPerks.DEFS[StringName(entry[0])][2]) < int(MetaPerks.DEFS[StringName(full[index - 1][0])][2]):
+		if index > 0 and MetaPerks.opens_on(StringName(entry[0])) < MetaPerks.opens_on(StringName(full[index - 1][0])):
 			tiers_rise = false
 		in_order = in_order and int(seen.get(entry[0], 0)) + 1 == int(entry[1])
 		seen[entry[0]] = int(entry[1])
-	check(tiers_rise, "by the tier a row opens on first")
+	check(tiers_rise, "by the tier a row opens on first (its knob meta/<id>/tier where it has one, task 80.2)")
 	check(in_order, "a row's steps one after another")
 	check_eq(_steps(full), _made(), "the order holds every step (none lost)")
 	check_eq(MetaStore.all_steps(), _steps(half), "50 laid")

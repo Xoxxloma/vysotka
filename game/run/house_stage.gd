@@ -1,9 +1,11 @@
 ## Task 78.2-78.3 (docs/tasks/78_difficulty_length.md; the critic's 78, point 5 - the
 ## counterweight 67.5 of task 67, «дом помнит больше, чем игрок открыл», never made
 ## till now; the author: «это точно надо так делать», the trouble is «и в количестве
-## врагов в том числе»): the house grows with the stage of the opening (§8яь.5,
-## CardLevels.stage(): 0-4, the run's as fixed at the shelter's door,
-## `meta/unlock_stage` over it). At stage s -
+## врагов в том числе»): the house grows with the stage of the wins (§8яю; task 80.4,
+## the author: «дом не должен крепнуть только из за забегов» - CardLevels.house_stage():
+## 0-4, the Trio, the Brigade, the Kadrovik, tier 4's boss won; the 10th / 15th / 20th
+## run opens the cards' levels, not this; the run's as fixed at the shelter's door, a
+## run of one style 2, `meta/unlock_stage` over it). At stage s -
 ## - every enemy's and every boss's health ×(1 + `stage/hp_step` × s) (the roles'
 ##   <role>/hp of Tiers.ROLE_SCRIPTS and BOSS_HP);
 ## - the waves of a fighting room: `wave/count_scale` + `stage/count_step` × s - the
@@ -43,9 +45,9 @@ static func register() -> void:
 		tuned(key)
 
 
-## The stage of the opening the house remembers now (0-4).
+## The stage of the wins the house remembers now (0-4; task 80.4: the wins' alone).
 static func stage() -> int:
-	return maxi(Upgrades.LEVELS.stage(), 0)
+	return maxi(Upgrades.LEVELS.house_stage(), 0)
 
 
 ## The share of the growth fighting room `ordinal` (from 1; 0 a rest, a boss, the

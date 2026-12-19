@@ -21,13 +21,16 @@ const CUSTOM := "свой"
 ## чтобы не умирать сразу»; the lead: one for the four styles): a run of one style
 ## buys these, not the save's (MetaStore.lay_preset) - tier 1's rows at about half
 ## their steps, the hero's survival higher, each style's module open; no notebook
-## (no teacher's task counts in such a run), nothing of tier 2. 3270 scrap at the
-## prices of the rules (the report of task 63.2б).
+## (no teacher's task counts in such a run), of tier 2 only «Вторая попытка» 1 (task
+## 80.2, the author: «на счет того чтобы в средней давать вторую жизнь - окей»: one
+## life, standing up with 25 %). 3590 scrap at the prices of the rules (63.2б's 3270,
+## «Здоровье» 4 at 80.3's 335 in place of 425, 410 for the life).
 const STYLE_RUN: Dictionary = {
 	&"health": 4, &"rest": 2, &"guard": 2, &"stabilizer": 2,
 	&"armor": 2, &"fists": 2, &"drive": 2, &"cock": 2, &"long_dash": 1, &"booster": 2, &"aim": 2,
 	&"calibration": 2, &"clock": 2, &"servo": 2, &"pneumo": 1,
 	&"mod_arson": 1, &"mod_decoy": 1, &"mod_chain": 1, &"mod_white_noise": 1,
+	&"second_wind": 1,
 }
 ## Its name in the run log's header (meta_preset).
 const STYLE_RUN_NAME := "средняя"
@@ -124,7 +127,8 @@ static func bought_record() -> Dictionary:
 
 
 ## Every step of every row made and sold now, in the order a player buys them:
-## the tier the row opens on, the price, the rows' order (ROWS: doctor, engineer,
+## the tier the row opens on (MetaPerks.opens_on: its knob meta/<id>/tier where it
+## has one - task 80.2), the price, the rows' order (ROWS: doctor, engineer,
 ## teacher, each in its table's order); a row's steps one after another.
 static func _all_steps() -> Array:
 	var order: Array[StringName] = []
@@ -137,7 +141,7 @@ static func _all_steps() -> Array:
 		if not bool(def[5]):
 			continue
 		for step in range(1, int(def[3]) + 1):
-			all.append([String(id), step, MetaPerks.price_of(id, step), int(def[2]), order.find(id)])
+			all.append([String(id), step, MetaPerks.price_of(id, step), MetaPerks.opens_on(id), order.find(id)])
 	all.sort_custom(func(a: Array, b: Array) -> bool:
 		if a[3] != b[3]:
 			return a[3] < b[3]

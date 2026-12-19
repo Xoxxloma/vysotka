@@ -17,6 +17,12 @@
 ## (F1, tuning.cfg): -1 the save's, 0-4 that stage. A run's stage is fixed at the
 ## shelter's door (begin_run: RunState.unlock_stage); §8яс.24 a run of one style
 ## (its «средняя» preset) - stage 2.
+## Task 80.4 (the author: «дом не должен крепнуть только из за забегов»): the house's
+## growth (house_stage.gd) has its own stage, the wins' alone - house_stage(): the
+## Trio 1, the Brigade 2, the Kadrovik 3, tier 4's boss 4 (wins_stage()); the 10th /
+## 15th / 20th run opens the cards, never the house. Fixed at the same door
+## (RunState.house_stage); a run of one style 2 as the cards'; `meta/unlock_stage`
+## over both (F1's «play as stage N» - a player who has won that many bosses).
 ## No class_name: preload("res://run/card_levels.gd") (Upgrades.LEVELS).
 extends RefCounted
 
@@ -97,6 +103,18 @@ static func stage() -> int:
 	return saved_stage()
 
 
+## Task 80.4: the house's stage now (house_stage.gd) - `meta/unlock_stage` when set
+## (0-4), else the run's fixed at its door, else the save's wins (wins_stage()).
+static func house_stage() -> int:
+	var forced := roundi(tuned(STAGE_KEY))
+	if forced >= 0:
+		return mini(forced, STAGE_TOP)
+	var run: RunState = _run.get_ref() if _run != null else null
+	if run != null and run.house_stage >= 0:
+		return run.house_stage
+	return wins_stage()
+
+
 ## R-106 (§8яь.5, the lead's (а)): a save of before the counters - no `runs`, no
 ## wins - counts the bosses below the tier it reached as won: tier 2 the Trio
 ## (wins_t1 1), tier 3 the Brigade too (wins_t2 1). Written once (then the keys are
@@ -113,17 +131,25 @@ static func carry_old_save() -> bool:
 	return true
 
 
-## The stage the save has opened: the wins, the runs (the next of the runs begun).
+## The stage the save has opened for the cards: the wins, the runs (the next of
+## the runs begun) - the higher of the two.
 static func saved_stage(runs: int = -1) -> int:
-	carry_old_save()
+	var out := wins_stage()
 	var count := runs if runs >= 0 else MetaStore.count(RUNS)
-	var out := 1 if MetaStore.count(WINS % 1) > 0 else 0
-	if MetaStore.count(WINS % 2) > 0 or count >= roundi(tuned(&"meta/unlock_runs_2")):
-		out = 2
-	if MetaStore.count(WINS % 3) > 0 or count >= roundi(tuned(&"meta/unlock_runs_3")):
-		out = 3
-	if MetaStore.count(WINS % 4) > 0 or count >= roundi(tuned(&"meta/unlock_runs_4")):
-		out = 4
+	for at in range(2, STAGE_TOP + 1):
+		if count >= roundi(tuned(StringName("meta/unlock_runs_%d" % at))):
+			out = maxi(out, at)
+	return out
+
+
+## Task 80.4: the stage the save's wins alone have opened (the house's): the highest
+## tier whose boss was ever won - the Trio 1, the Brigade 2, the Kadrovik 3, tier 4's 4.
+static func wins_stage() -> int:
+	carry_old_save()
+	var out := 0
+	for tier in range(1, STAGE_TOP + 1):
+		if MetaStore.count(WINS % tier) > 0:
+			out = tier
 	return out
 
 
@@ -134,6 +160,7 @@ static func begin_run(run: RunState) -> void:
 	carry_old_save()
 	MetaStore.add_count(RUNS)
 	run.unlock_stage = STYLE_RUN_STAGE if run.style_only != &"" else saved_stage()
+	run.house_stage = STYLE_RUN_STAGE if run.style_only != &"" else wins_stage()
 	_run = weakref(run)
 
 

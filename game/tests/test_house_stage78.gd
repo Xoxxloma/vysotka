@@ -1,5 +1,6 @@
 ## Task 78.2-78.3 (docs/tasks/78_difficulty_length.md, «Что решено»; the counterweight
-## 67.5): the house grows with the stage of the opening - enemies' and bosses' health
+## 67.5): the house grows with its stage (task 80.4: the wins' alone, test_lives_house80;
+## set here by `meta/unlock_stage`, over both stages) - enemies' and bosses' health
 ## ×(1 + `stage/hp_step` 0.1 × stage), the waves `wave/count_scale` +
 ## `stage/count_step` × stage, the next wave sooner by `stage/overlap_step` × stage.
 ## Stage 0 - the game as it was. The run's first fighting room is the introduction

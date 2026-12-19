@@ -316,6 +316,10 @@ func test_a_style_run_buys_the_preset() -> bool:
 		check_eq(MetaStore.all_steps(), wanted, "§8яс.24 the preset's purchases over the save %s" % [save])
 		check_eq(MetaPerks.steps_acting(&"health"), 4, "«Здоровье» 4 acts")
 		check_eq(MetaPerks.steps_acting(&"reroll"), 0, "nothing of tier 2 («Переброс»)")
+		# Task 80.2 (the author: «на счет того чтобы в средней давать вторую жизнь - окей»).
+		check_eq(MetaPerks.steps_acting(&"second_wind"), 1, "80.2 «Вторая попытка» 1 acts, tier 2's one row")
+		check_eq((_director._player as Player).revive.lives, 1, "80.2 «средняя»: the hero leaves with one life")
+		check_near(MetaPerks.revive_share_now(), 0.25, "80.2 no «Живучесть»: he stands up with 25 %")
 		check_eq(META_PRESETS.name_now(), META_PRESETS.STYLE_RUN_NAME, "§8яс.24 the header's meta_preset: «средняя»")
 		check_eq(_director._run_perks.size(), TeacherTasks.PERKS.size(), "every teacher's perk open")
 		var file := ConfigFile.new()

@@ -65,6 +65,9 @@ var upgrades: Dictionary[StringName, int] = {}
 ## fixed at the shelter's door (-1 not yet: the save's); the bosses won in it (the
 ## rung comes on the stairs after the first).
 var unlock_stage: int = -1
+## Task 80.4: the house's stage for this run (the wins' alone, CardLevels.house_stage),
+## fixed at the same door (-1 not yet: the save's wins).
+var house_stage: int = -1
 var bosses_won: int = 0
 var fighting_cleared: int = 0
 var augments_taken: int = 0
