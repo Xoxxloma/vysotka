@@ -3,7 +3,9 @@
 ## is its thrust, the rest after it the way back. A stun knocks it down
 ## (BeHit_FlyUp from where it falls) and it lies till the stun is over; thrown,
 ## it flies (BeHit_FlyUp from the start); held, it hangs limp. The times of the
-## states are the creep's own: the clip is fitted to them.
+## states are the creep's own: the clip is fitted to them. Task 81.5: a stun that
+## did not knock it down - it stands and sways (StunSway); knocked down it falls as
+## above, and still stunned after its time on the floor it rises and sways.
 ## Rules §8г.22 (the author: «крипы бегают все одинаково»): each creep runs
 ## out of step - a phase of its own and its clip RUN_SPREAD faster or slower, by
 ## its seed; its speed on the floor is the same. The author's six Mixamo runs
@@ -52,6 +54,7 @@ const RUNS: Array[String] = [OWN_RUN, "run_drunk", "run_fast", "run_injured", "r
 const RUNS_DIR := "res://art/characters/creep_blades/anims/mixamo"
 const RUN_LIBRARY := "creep_runs"
 const RUN_SPREAD := 0.1
+const STUN_SWAY := preload("res://art/stun_sway.gd")
 
 ## The runs put on the creep's skeleton, once a process (the creeps share a rig).
 static var _runs: Dictionary = {}
@@ -66,6 +69,7 @@ var run_pace: float = 1.0
 ## Its swing ("" without the clip: Thrust_Slash) and the seconds it is cut at.
 var swing_clip: String = ""
 var swing_blow: float = -1.0
+var sway: STUN_SWAY = STUN_SWAY.new(self)
 
 
 func _ready() -> void:
@@ -149,6 +153,7 @@ func _run_clip(move: String) -> String:
 
 func _drive(delta: float) -> void:
 	var creep := host as Creep
+	sway.tick(delta)
 	if creep != null:
 		var next := _mode_of(creep)
 		if next != mode:
@@ -199,7 +204,8 @@ func _enter(creep: Creep) -> void:
 			# The blade drawn back in a hurry, and dropped: a bluff.
 			play_action(ATTACK, Creep.FEINT_HOP_SEC + Creep.FEINT_BACK_SEC, FEINT_FROM, WINDUP_END)
 		Mode.STUN:
-			play_action(HIT, FALL_SEC, FALL_FROM, DOWN_AT, INF)
+			if not sway.begin():
+				play_action(HIT, FALL_SEC, FALL_FROM, DOWN_AT, INF)
 		Mode.THROWN:
 			play_action(HIT, THROWN_SEC, 0.0, DOWN_AT, INF)
 		Mode.HELD:

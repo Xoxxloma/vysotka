@@ -26,6 +26,9 @@ const STUN_SEC := 0.35
 const THROWN_SEC := 0.45
 
 var mode: Mode = Mode.MOVE
+## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+const STUN_SWAY := preload("res://art/stun_sway.gd")
+var sway: STUN_SWAY = STUN_SWAY.new(self)
 ## The hips' height standing (in the model's measure), what a leap's rise is told from.
 var _stand_hips: float = NAN
 
@@ -46,6 +49,7 @@ func _process(delta: float) -> void:
 
 
 func _drive(delta: float) -> void:
+	sway.tick(delta)
 	var jumper := host as Jumper
 	if jumper != null:
 		var next := _mode_of(jumper)
@@ -79,7 +83,8 @@ func _enter(jumper: Jumper) -> void:
 			# Crouched from the landing, it rises as the window ends.
 			play_action(JUMP, jumper.tune(&"jumper/stuck"), LAND, RISE, INF)
 		Mode.STUN:
-			play_action(HIT, STUN_SEC, 0.0, HIT_BY, INF)
+			if not sway.begin():
+				play_action(HIT, STUN_SEC, 0.0, HIT_BY, INF)
 		Mode.THROWN:
 			play_action(HIT, THROWN_SEC, 0.0, HIT_BY, INF)
 		Mode.HELD:

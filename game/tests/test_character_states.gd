@@ -123,14 +123,17 @@ func test_the_creep_winds_up_thrusts_and_comes_back() -> bool:
 	return true
 
 
-func test_a_stunned_creep_falls_and_gets_up() -> bool:
+## Task 81.5: knocked down (a hard push with its stun) it falls, lies and gets up; a
+## stun alone - it stands and sways (test_stun_sway81).
+func test_a_knocked_down_creep_falls_and_gets_up() -> bool:
 	_begin()
 	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, null) as Creep
 	await physics_frames(2)
 	var look := _look(creep)
+	creep.apply_knockback(Vector3(8.0, 0.0, 0.0))
 	creep.stun(0.6)
 	await physics_frames(2)
-	check_eq(look.current_action(), CreepLook.HIT, "stunned: knocked down (BeHit_FlyUp)")
+	check_eq(look.current_action(), CreepLook.HIT, "knocked down: falls (BeHit_FlyUp)")
 	check(_at(look) >= CreepLook.FALL_FROM, "from where it falls, not the flight up: %.2f" % _at(look))
 	await seconds(0.45)
 	check_eq(look.current_action(), CreepLook.HIT, "it lies while the stun lasts")

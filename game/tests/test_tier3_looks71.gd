@@ -165,7 +165,10 @@ func test_the_attack_windup_held_then_the_strike_then_moving() -> bool:
 		enemy.stun(0.3)
 		await frames(2)
 		check_eq(look.mode, Tier3Look.Mode.STUN, "%s: a stun over the windup" % path.get_file())
-		check(look.current_action().ends_with(Tier3Look.HURT), "%s: on its hurt" % path.get_file())
+		if look.sway.clip.is_empty():
+			check(look.current_action().ends_with(Tier3Look.HURT), "%s: no sway (seated) - on its hurt" % path.get_file())
+		else:
+			check(look.sway.swaying and look.current_action() == "", "%s: 81.5 - stands and sways" % path.get_file())
 		await seconds(0.5)
 		check_eq(look.mode, Tier3Look.Mode.MOVE, "%s: moving after the stun" % path.get_file())
 		enemy.queue_free()

@@ -41,6 +41,9 @@ const HURT := "hurt"
 const THROWN := "thrown"
 const HELD := "held"
 const DEATH := "death"
+## Task 81.5: the stun's sway (StunSway's dizzy idle) - its legs, hips, spine and head,
+## its hands holding its things as in the idle; none for a seated one (_upper_only).
+const DIZZY := "dizzy"
 ## The Mixamo clip of each (the hero's folder).
 const HERO_CLIPS: Dictionary[String, String] = {
 	IDLE: "idle_breathing", HURT: "hurt_small", THROWN: "hurt_large", HELD: "hurt_body", DEATH: "death_flyback",
@@ -63,6 +66,9 @@ const THROWN_SEC := 0.45
 const MOUTH_PLAYER := "Mouth"
 
 var mode: Mode = Mode.MOVE
+## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+const STUN_SWAY := preload("res://art/stun_sway.gd")
+var sway: STUN_SWAY = STUN_SWAY.new(self)
 ## The second of its attack clip the blow lands (the windup ends, the strike begins).
 var hit_second: float = 0.0
 ## The mouth's player (talk, shout); null for a look without one.
@@ -194,6 +200,9 @@ func _take_model(scene: Node3D) -> void:
 		natural_run_speed = natural_walk_speed
 	if library.has_animation(IDLE):
 		idle_animation = _named(IDLE)
+	sway.generic = false
+	if library.has_animation(DIZZY):
+		sway.clip = _named(DIZZY)
 	if library.has_animation(DEATH):
 		death_animation = _named(DEATH)
 		fit_death(HERO_CLIPS[DEATH])
@@ -230,6 +239,10 @@ func _build(key: String) -> Dictionary:
 			_keep_only(clip, UPPER_BONES)
 		if clip != null:
 			raw[part] = clip
+	if not _upper_only():
+		var dizzy := _retarget(STUN_SWAY.CLIP_PATH, MixamoClip.HIPS_NONE, to_model, to_skeleton)
+		if dizzy != null:
+			raw[DIZZY] = dizzy
 	var extra := _extra_clips(to_model, to_skeleton)
 	raw.merge(extra)
 	# The first pose of the clip its hands hold the things in.
@@ -237,11 +250,11 @@ func _build(key: String) -> Dictionary:
 	var clips := {}
 	for part: String in raw:
 		var clip: Animation = raw[part]
-		if (part == RUN and own_run == null) or part == IDLE:
+		if (part == RUN and own_run == null) or part == IDLE or part == DIZZY:
 			_hold(clip)
 		_complete(clip, first, to_skeleton)
 		if not extra.has(part):
-			clip.loop_mode = Animation.LOOP_LINEAR if part == RUN or part == IDLE else Animation.LOOP_NONE
+			clip.loop_mode = Animation.LOOP_LINEAR if part in [RUN, IDLE, DIZZY] else Animation.LOOP_NONE
 		ArtModel.pin_hips(clip, skeleton, model, ArtModel.Pin.DRIFT)
 		clips[part] = clip
 	var pace := _pace(clips.get(RUN), to_model)
@@ -370,6 +383,7 @@ func _attack(seconds: float, from_sec: float, to_sec: float, hold_sec: float) ->
 
 
 func _drive(delta: float) -> void:
+	sway.tick(delta)
 	var enemy := host as Enemy
 	if enemy != null and has_model():
 		if _attack_left > 0.0 and _attack_left < INF:
@@ -397,7 +411,8 @@ func _enter() -> void:
 	_attack_left = 0.0
 	match mode:
 		Mode.STUN:
-			play_action(_named(HURT), HURT_SEC, 0.0, _length(HURT) * HURT_BY, INF)
+			if not sway.begin():
+				play_action(_named(HURT), HURT_SEC, 0.0, _length(HURT) * HURT_BY, INF)
 		Mode.THROWN:
 			play_action(_named(THROWN), THROWN_SEC, 0.0, _length(THROWN) * HURT_BY, INF)
 		Mode.HELD:

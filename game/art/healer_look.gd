@@ -61,6 +61,9 @@ const HOSE_COLOR := Palette.HEAL
 const HOSE_GLOW := 0.35
 
 var mode: Mode = Mode.MOVE
+## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+const STUN_SWAY := preload("res://art/stun_sway.gd")
+var sway: STUN_SWAY = STUN_SWAY.new(self)
 var canister: Node3D
 var lance: Node3D
 var hose: MeshInstance3D
@@ -139,6 +142,7 @@ func _process(delta: float) -> void:
 
 
 func _drive(delta: float) -> void:
+	sway.tick(delta)
 	var healer := host as Support
 	if healer != null:
 		var next := _mode_of(healer)
@@ -163,7 +167,8 @@ func _mode_of(healer: Support) -> Mode:
 func _enter(_was: Mode) -> void:
 	match mode:
 		Mode.STUN:
-			play_action(HIT, STUN_SEC, 0.0, HIT_BY, INF)
+			if not sway.begin():
+				play_action(HIT, STUN_SEC, 0.0, HIT_BY, INF)
 		Mode.THROWN:
 			play_action(HIT, THROWN_SEC, 0.0, HIT_BY, INF)
 		Mode.HELD:

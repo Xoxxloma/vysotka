@@ -27,6 +27,9 @@ const STUN_SEC := 0.35
 const THROWN_SEC := 0.45
 
 var mode: Mode = Mode.MOVE
+## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+const STUN_SWAY := preload("res://art/stun_sway.gd")
+var sway: STUN_SWAY = STUN_SWAY.new(self)
 
 ## The plan 26 A1 sheet (the critic: «замедленная съёмка»; §8яд.6's window
 ## x0.8-1.4 for every role): its model's RunFast puts its feet 6-8 m/s back for
@@ -161,6 +164,7 @@ func _pick_gait() -> void:
 
 
 func _drive(delta: float) -> void:
+	sway.tick(delta)
 	_pick_gait()
 	var shooter := host as Shooter
 	if shooter != null:
@@ -194,7 +198,8 @@ func _enter(shooter: Shooter, was: Mode) -> void:
 			var windup := shooter.windup_left()
 			play_action(THROW, windup if windup > 0.0 else shooter.tune(&"shooter/bottle_windup"), PULL_FROM, ARM_UP, INF)
 		Mode.STUN:
-			play_action(HIT, STUN_SEC, 0.0, HIT_BY, INF)
+			if not sway.begin():
+				play_action(HIT, STUN_SEC, 0.0, HIT_BY, INF)
 		Mode.THROWN:
 			play_action(HIT, THROWN_SEC, 0.0, HIT_BY, INF)
 		Mode.HELD:

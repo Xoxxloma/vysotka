@@ -50,6 +50,9 @@ const LIGHT_RANGE := 2.6
 const LIGHT_KEY := &"welder/torch_light"
 
 var mode: Mode = Mode.MOVE
+## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+const STUN_SWAY := preload("res://art/stun_sway.gd")
+var sway: STUN_SWAY = STUN_SWAY.new(self)
 var torch: Node3D
 var torch_light: OmniLight3D
 
@@ -148,6 +151,7 @@ func torch_tip() -> Vector3:
 
 
 func _drive(delta: float) -> void:
+	sway.tick(delta)
 	var welder := host as Welder
 	if welder != null and has_model():
 		var next := _mode_of(welder)
@@ -178,7 +182,10 @@ func _enter() -> void:
 	match mode:
 		Mode.AIM:
 			play_action(_named(AIM_CLIP), AIM_SEC, 0.0, AIM_SEC, INF)
-		Mode.STAND, Mode.STUN:
+		Mode.STUN:
+			if not sway.begin():
+				play_action(_named(HURT_CLIP), HURT_SEC, 0.0, _length(HURT_CLIP) * HURT_BY, INF)
+		Mode.STAND:
 			play_action(_named(HURT_CLIP), HURT_SEC, 0.0, _length(HURT_CLIP) * HURT_BY, INF)
 		Mode.THROWN:
 			play_action(_named(THROWN_CLIP), THROWN_SEC, 0.0, _length(THROWN_CLIP) * HURT_BY, INF)

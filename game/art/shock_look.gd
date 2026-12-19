@@ -45,6 +45,9 @@ const YELLOW_KEY := &"shock/yellow_hold"
 const HANDS: Array[String] = ["mixamorig_LeftHand", "mixamorig_RightHand"]
 
 var mode: Mode = Mode.MOVE
+## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+const STUN_SWAY := preload("res://art/stun_sway.gd")
+var sway: STUN_SWAY = STUN_SWAY.new(self)
 ## The jab's blow (seconds of its clip, the striking hand furthest out front).
 var jab_blow: float = -1.0
 ## True when lead_jab_long struck with the left hand and was mirrored.
@@ -203,6 +206,7 @@ func _on_tuning(key: StringName, _value: float) -> void:
 
 
 func _drive(delta: float) -> void:
+	sway.tick(delta)
 	var creep := host as Creep
 	if creep != null and has_model():
 		var next := _mode_of(creep)
@@ -250,7 +254,7 @@ func _enter(creep: Creep) -> void:
 			if jab_blow > 0.0:
 				play_action(jab, Creep.FEINT_HOP_SEC + Creep.FEINT_BACK_SEC, drawn * FEINT_FROM, drawn)
 		Mode.STUN:
-			if fall_down > 0.0:
+			if not sway.begin() and fall_down > 0.0:
 				play_action(fall, FALL_SEC, 0.0, fall_down, INF)
 		Mode.THROWN:
 			if fall_down > 0.0:

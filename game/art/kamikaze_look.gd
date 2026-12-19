@@ -94,6 +94,9 @@ const SPARK_COLOR := Color(3.0, 1.4, 0.3)
 const SPARK_PACE := Vector2(1.0, 2.2)
 
 var mode: Mode = Mode.MOVE
+## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+const STUN_SWAY := preload("res://art/stun_sway.gd")
+var sway: STUN_SWAY = STUN_SWAY.new(self)
 var detonator: Node3D
 var wire: MeshInstance3D
 var lights: Array[MeshInstance3D] = []
@@ -186,6 +189,7 @@ func _process(delta: float) -> void:
 
 
 func _drive(delta: float) -> void:
+	sway.tick(delta)
 	var kamikaze := host as Kamikaze
 	if kamikaze != null:
 		var next := _mode_of(kamikaze)
@@ -210,7 +214,8 @@ func _mode_of(kamikaze: Kamikaze) -> Mode:
 func _enter() -> void:
 	match mode:
 		Mode.STUN:
-			play_action(HURT, STUN_SEC, 0.0, HURT_BY, INF)
+			if not sway.begin():
+				play_action(HURT, STUN_SEC, 0.0, HURT_BY, INF)
 		Mode.THROWN:
 			play_action(HURT, THROWN_SEC, 0.0, HURT_BY, INF)
 		Mode.HELD:

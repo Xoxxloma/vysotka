@@ -101,7 +101,12 @@ func test_the_creep_s_states_play_its_actions() -> bool:
 	check_eq(look.current_action(), look._named(ShockLook.JAB_CLIP), "the windup: its jab drawn back")
 	shock.stun(1.0)
 	await frames(3)
-	check_eq(look.current_action(), look._named(ShockLook.FALL_CLIP), "stunned: knocked down")
+	check(look.sway.swaying and look.current_action() == "", "81.5: a stun alone - it stands and sways")
+	await seconds(1.1)
+	shock.apply_knockback(Vector3(8.0, 0.0, 0.0))
+	shock.stun(1.0)
+	await frames(3)
+	check_eq(look.current_action(), look._named(ShockLook.FALL_CLIP), "knocked down: falls")
 	return true
 
 
