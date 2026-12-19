@@ -1,13 +1,20 @@
-## Task 80 (rules §8л, «Возрождение»): the hero's extra lives. «Вторая попытка» gives
+## Task 80 (rules §8л.17, «Возрождение»): the hero's extra lives. «Вторая попытка» gives
 ## them as he leaves the shelter (give(), RunDirector.lay_meta); at 0 health with one
 ## left he does not die - Health asks before_death() (Health.before_death), the one
-## place every blow that may kill him comes through, a fall's too: he stands up where
-## he is with «Живучесть»'s share of his most health (MetaPerks.revive_share_now, 25 %
-## without it), one life less, `revive/invuln` seconds invulnerable (his blink of the
-## i-frames), and a wave of no damage throws the enemies within `revive/wave_radius`
-## away. A fall down the shaft or off the edge: the fall has set him on the safe floor
-## by its edge before its blow lands, so he stands up there. With none left he dies
-## as ever. Events.lives_changed for the HUD, Events.player_revived for the run log.
+## place every blow that may kill him comes through, a fall's too. One life less, and a
+## short scene where he is (task 80.5, the author: «нужна анимация и смерти и тому как
+## он колет себе ремнабор и подъему и отбросу»): he falls as at a death (`revive/fall_sec`),
+## on a knee shoots the repair kit into his neck (`revive/shot_sec`; at its share
+## `revive/shot_at` the needle goes in - his health comes back to «Живучесть»'s share of
+## his most, MetaPerks.revive_share_now, 25 % without it), gets up (`revive/rise_sec`;
+## at its share `revive/wave_at` a wave of no damage throws the enemies within
+## `revive/wave_radius` away). All the scene he is invulnerable and out of control (no
+## walk, dash, aim, blow or drum: Player.is_stunned), no push moves him; the enemies
+## go on. After it `revive/invuln` seconds more, his blink of the i-frames. A fall down
+## the shaft or off the edge: the fall has set him on the safe floor by its edge before
+## its blow lands, so the scene plays there. With none left he dies as ever.
+## Events.lives_changed for the HUD, Events.player_revived for the run log (the health
+## he stands up with). His look plays the scene by elapsed() (art/revive_look.gd).
 ## Player holds it (revive). No class_name: preload("res://player/player_revive.gd").
 extends RefCounted
 
@@ -15,10 +22,21 @@ const DASH_BLAST := preload("res://art/dash_blast_look.gd")
 
 ## The revive's knobs (F1); its health without «Живучесть» is MetaPerks' (revive/hp_share).
 const TUNING: Dictionary[StringName, float] = {
+	## Seconds invulnerable after the scene (blinking).
 	&"revive/invuln": 2.0,
 	&"revive/wave_radius": 4.0,
 	## m/s of the push, as a strong strike's order (no damage).
 	&"revive/wave_push": 12.0,
+	## Task 80.5, the scene's three parts (s): the fall onto a knee, the shot, the rise.
+	&"revive/fall_sec": 0.65,
+	&"revive/shot_sec": 0.95,
+	&"revive/rise_sec": 0.6,
+	## The needle goes in at this share of the shot (the teal flash, the health back).
+	&"revive/shot_at": 0.55,
+	## The wave at this share of the rise.
+	&"revive/wave_at": 0.5,
+	## 1: he turns to the camera as he falls (his look, art/revive_look.gd); 0 he does not.
+	&"revive/face_camera": 1.0,
 }
 ## Close to the hero than this, an enemy is thrown along his aim.
 const POINT_BLANK := 0.2
@@ -26,6 +44,13 @@ const POINT_BLANK := 0.2
 var p: Player
 ## The extra lives left this run.
 var lives: int = 0
+## Scenes started so far (his look tells a new one by it).
+var scenes: int = 0
+var _playing: bool = false
+var _elapsed: float = 0.0
+## The health the needle gives back; -1 once given.
+var _heal_to: float = -1.0
+var _waved: bool = false
 
 
 func _init(host: Player) -> void:
@@ -47,23 +72,87 @@ func give(count: int) -> void:
 		DASH_BLAST.warm(p.get_parent(), p.global_position)
 
 
-## Health.before_death: true - he stood up (the blow stays a blow, `died` never comes).
+## Health.before_death: true - the scene starts (the blow stays a blow, `died` never
+## comes). He keeps the least health (Health.NON_LETHAL_FLOOR) till the needle.
 func before_death(hit: HitInfo) -> bool:
 	if lives <= 0:
 		return false
 	lives -= 1
 	var health := p.health
-	health.heal(maxf(health.max_hp * MetaPerks.revive_share_now(), Health.NON_LETHAL_FLOOR))
-	p.invulnerable_for(tuned(&"revive/invuln"))
-	_wave()
+	_heal_to = maxf(health.max_hp * MetaPerks.revive_share_now(), Health.NON_LETHAL_FLOOR)
+	health.hp = maxf(health.hp, Health.NON_LETHAL_FLOOR)
+	health.changed.emit(health.hp, health.max_hp)
+	_playing = true
+	_elapsed = 0.0
+	_waved = false
+	scenes += 1
+	p.velocity = Vector3.ZERO
+	# No blink in the scene (the killing blow's i-frames): it blinks after it.
+	p._hurt_invuln_left = 0.0
+	p._refresh_invulnerability()
 	Events.lives_changed.emit(lives)
-	Events.player_revived.emit(hit, health.hp, lives)
-	Events.sfx.emit(&"kinetic_wave", Vector3.INF)
+	Events.player_revived.emit(hit, _heal_to, lives)
 	return true
+
+
+## The scene's seconds (Player._physics_process): the needle, the wave, the end.
+func tick(delta: float) -> void:
+	if not _playing:
+		return
+	_elapsed += delta
+	var fall := seconds(&"revive/fall_sec")
+	var shot := seconds(&"revive/shot_sec")
+	var rise := seconds(&"revive/rise_sec")
+	if _heal_to >= 0.0 and _elapsed >= fall + shot * share(&"revive/shot_at"):
+		_needle()
+	if not _waved and _elapsed >= fall + shot + rise * share(&"revive/wave_at"):
+		_waved = true
+		_wave()
+	if _elapsed >= length():
+		_playing = false
+		p.invulnerable_for(tuned(&"revive/invuln"))
+		p._refresh_invulnerability()
+
+
+## The scene is on: invulnerable, out of control, unpushable.
+func is_playing() -> bool:
+	return _playing
+
+
+## Seconds since the scene started (its look's clock).
+func elapsed() -> float:
+	return _elapsed
+
+
+## The whole scene's seconds.
+func length() -> float:
+	return seconds(&"revive/fall_sec") + seconds(&"revive/shot_sec") + seconds(&"revive/rise_sec")
+
+
+static func seconds(key: StringName) -> float:
+	return maxf(tuned(key), 0.0)
+
+
+static func share(key: StringName) -> float:
+	return clampf(tuned(key), 0.0, 1.0)
+
+
+## He died after all (a fall's true blow in the scene with no life left): no scene.
+func stop() -> void:
+	_playing = false
+	_heal_to = -1.0
+
+
+func _needle() -> void:
+	var health := p.health
+	if not health.is_dead():
+		health.heal(maxf(_heal_to - health.hp, 0.0))
+	_heal_to = -1.0
 
 
 ## Every enemy within `revive/wave_radius` thrown away from him, no damage.
 func _wave() -> void:
+	Events.sfx.emit(&"kinetic_wave", Vector3.INF)
 	if not p.is_inside_tree():
 		return
 	var centre := Player._flat(p.global_position)

@@ -252,6 +252,7 @@ func _physics_process(delta: float) -> void:
 	if delta <= 0.0:
 		return  # time scale 0: nothing moves
 	_clock += delta
+	revive.tick(delta)  # Task 80.5: the revive's scene.
 	if _dash_layer_ending:
 		if not _launching and _layer_retries < LAYER_RETRIES and _body_part.body_blocked_at(global_position):
 			_layer_retries += 1
@@ -492,8 +493,9 @@ func stun(seconds: float) -> void:
 	Events.player_stunned.emit(seconds)
 
 
+## Task 80.5: the revive's scene takes his control as a stun does.
 func is_stunned() -> bool:
-	return _stun_left > 0.0
+	return _stun_left > 0.0 or revive.is_playing()
 
 
 ## Open for `seconds` (an enemy broke free of the hands, `grab/break_open`): the
@@ -543,10 +545,11 @@ func has_control() -> bool:
 	return _in_control()
 
 
-## Adds a flat velocity impulse in m/s. Ignored in the dash, a flight, «Неваляшка»'s stand (§8яс.11).
+## Adds a flat velocity impulse in m/s. Ignored in the dash, a flight, «Неваляшка»'s stand (§8яс.11),
+## the revive's scene (§8л.17).
 func apply_knockback(impulse: Vector3) -> void:
 	# Dead, he lies where he fell: no blast moves him on (the eye pass, task 12).
-	if _dashing or _launching or health.is_dead() or has_meta(Strike.UNPUSHABLE):
+	if _dashing or _launching or health.is_dead() or has_meta(Strike.UNPUSHABLE) or revive.is_playing():
 		return
 	velocity += Vector3(impulse.x, 0.0, impulse.z)
 	if Vector2(impulse.x, impulse.z).length() >= KNOCKED_SOUND:
@@ -641,7 +644,7 @@ func _max_dash_charges() -> int:
 
 ## True while the player's input is obeyed.
 func _in_control() -> bool:
-	return control_enabled and _stun_left <= 0.0
+	return control_enabled and not is_stunned()
 
 
 func _read_move_input() -> Vector3:
@@ -826,7 +829,7 @@ func invulnerable_for(seconds: float) -> void:
 
 
 func _refresh_invulnerability() -> void:
-	health.invulnerable = _dash_invulnerable or _launch_invulnerable or _hurt_invuln_left > 0.0
+	health.invulnerable = _dash_invulnerable or _launch_invulnerable or _hurt_invuln_left > 0.0 or revive.is_playing()
 
 
 ## The body is never hidden: the hurt i-frames blink between the normal and a dim look.
@@ -895,6 +898,7 @@ func _on_damaged(hit: HitInfo) -> void:
 
 func _on_died(hit: HitInfo) -> void:
 	control_enabled = false
+	revive.stop()
 	# The eye pass (task 12): the body stays where the blow found it - his look
 	# falls or flies back from there (HeroLook); its push slid him a metre or
 	# two more and carried the flight through the wall.

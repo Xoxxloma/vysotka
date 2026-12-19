@@ -156,6 +156,8 @@ var _lined: Dictionary = {}
 static var _mask: ShaderMaterial
 var _ring: MeshInstance3D
 
+## Task 80.5: the revive's scene on him.
+const REVIVE_LOOK := preload("res://art/revive_look.gd")
 const PUNCH := "Punch_Combo_1"
 ## Seconds of Punch_Combo_1 for each punch of the series: from x to y. The blow
 ## lands near the start of each: the fists hit `fists/windup` after the press.
@@ -194,6 +196,8 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 	&"idle": "idle_boxing.fbx", &"hurt_small": "hurt_small.fbx", &"hurt_large": "hurt_large.fbx",
 	&"death_knee": "death_knee.fbx", &"death_flyback": "death_flyback.fbx",
 	&"grab_fall": "death_flyback.fbx",
+	# Task 80.5: the revive's fall and rise (art/revive_look.gd) - the death on a knee in place.
+	&"revive_fall": "death_knee.fbx",
 	&"jog_forward": "jog_forward.fbx", &"idle_calm": "idle_breathing.fbx",
 	# Rules §8н.8 (the author, 82c55c8): he comes to seated in the doctor's chair -
 	# a seated clip of the doctor's (Mixamo, the three's: a path of its own).
@@ -286,6 +290,7 @@ const HIPS_OF: Dictionary[StringName, int] = {
 	# Thrown back in the brute's hands and down: the flight's fall without its
 	# way over the floor (he lands where it slams him).
 	&"grab_fall": MixamoClip.HIPS_HEIGHT,
+	&"revive_fall": MixamoClip.HIPS_HEIGHT,
 	# Seated: the clip's hips where it has them (on its chair).
 	&"seated": MixamoClip.HIPS_ALL,
 }
@@ -404,6 +409,9 @@ func _ready() -> void:
 		_load_mixamo()
 		# His stance and walks came with the Mixamo clips: their lifts (A1 sheet).
 		_ground()
+		var revive := REVIVE_LOOK.new()
+		revive.name = REVIVE_LOOK.NODE_NAME
+		add_child(revive)
 	if host == null:
 		return
 	Events.enemy_hit.connect(_on_enemy_hit)

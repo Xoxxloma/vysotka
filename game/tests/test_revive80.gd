@@ -6,16 +6,31 @@
 ## thrown away by a wave of no damage; with none he dies as ever. A fall down the shaft
 ## with a life: he stands up on the safe floor by its edge. The run log's «revive». The
 ## numbers are the task's (docs/tasks/80_extra_lives.md).
+## Task 80.5: the revive is a scene of about 2-2.5 s (the fall, the repair kit's shot,
+## the rise): invulnerable and out of control all of it and `revive/invuln` after, the
+## health back at the shot, the wave on the rise (not at its start), control back after.
 extends TestCase
 
 const SOURCE := &"test_revive80"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const HELD_THINGS := preload("res://art/held_things.gd")
 ## The task's numbers.
 const BARE_SHARE := 0.25
 const INVULN_SEC := 2.0
 const SHAFT := Rect2(-1.5, -10.0, 3.0, 3.0)
+## Task 80.5: the scene pinned (its parts, the shot's and the wave's shares): 2.1 s,
+## the needle at 1.05 s, the wave at 1.8 s.
+const SCENE: Dictionary[StringName, float] = {
+	&"revive/fall_sec": 0.6, &"revive/shot_sec": 0.9, &"revive/rise_sec": 0.6,
+	&"revive/shot_at": 0.5, &"revive/wave_at": 0.5,
+}
+const SCENE_SEC := 2.1
+const NEEDLE_SEC := 1.05
+const WAVE_SEC := 1.8
+## The task: «примерно 2–2.5 с».
+const SCENE_RANGE := Vector2(2.0, 2.5)
 
 var _director: RunDirector
 var _player: Player
@@ -28,7 +43,7 @@ func cleanup() -> void:
 		for connection: Dictionary in Events.get_signal_connection_list(signal_name):
 			if connection["callable"].get_object() == self:
 				Events.disconnect(signal_name, connection["callable"])
-	for action: StringName in [&"move_up", &"dash"]:
+	for action: StringName in [&"move_up", &"dash", &"move_right"]:
 		Input.action_release(action)
 	super.cleanup()
 	MetaPerks.clear()
@@ -41,6 +56,7 @@ func cleanup() -> void:
 func _run(steps: Dictionary) -> void:
 	for id: StringName in steps:
 		MetaStore.set_steps(id, int(steps[id]))
+	_pin_scene()
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
@@ -66,6 +82,11 @@ func _run(steps: Dictionary) -> void:
 	Events.lives_changed.connect(_on_lives)
 	_director.begin(8080)
 	await physics_frames(2)
+
+
+func _pin_scene() -> void:
+	for key: StringName in SCENE:
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, SCENE[key])
 
 
 func _on_lives(count: int) -> void:
@@ -116,8 +137,10 @@ func test_the_rows_and_their_numbers() -> bool:
 	return true
 
 
-## One life, no «Живучесть»: stands up with 25 %, invulnerable 2 s, near enemies thrown
-## unhurt, the HUD's count 1 then 0; the second death is a death.
+## One life, no «Живучесть»: the scene (80.5) - out of control and invulnerable all of
+## it, the health back at the shot (25 %), the near enemies thrown unhurt on the rise
+## and not before, control back after it, `revive/invuln` more; the HUD's count 1 then
+## 0; the second death is a death.
 func test_one_life_stands_up_at_25_then_dies() -> bool:
 	await _run({&"second_wind": 1})
 	check_eq(_player.revive.lives, 1, "«Вторая попытка» 1: one life given at the shelter's door")
@@ -133,20 +156,48 @@ func test_one_life_stands_up_at_25_then_dies() -> bool:
 	var at := _player.global_position
 	_player.health.apply_hit(_lethal())
 	check(not _dead(), "with a life he does not die")
-	check_near(_player.health.hp, _player.health.max_hp * BARE_SHARE, "stands up with 25 % of the most", 0.01)
+	check(_player.revive.is_playing(), "80.5: the scene starts")
 	check_eq(_player.revive.lives, 0, "one life spent")
 	check(_lives_seen.back() == 0, "the HUD told 0")
-	check(_player.global_position.distance_to(at) < 0.01, "where he stood")
-	check(dummy.knockback_velocity().x > 1.0, "the enemy near him thrown away: %s" % dummy.knockback_velocity())
+	check(not _player.has_control(), "80.5: no control in the scene")
+	check(_player.health.hp < _player.health.max_hp * 0.05, "80.5: down, the health not back before the shot: %.1f" % _player.health.hp)
+	check(dummy.knockback_velocity().is_zero_approx(), "80.5: no wave at the scene's start: %s" % dummy.knockback_velocity())
+	# Walk and dash pressed in the scene: he stays where he fell.
+	Input.action_press(&"move_right")
+	Input.action_press(&"dash")
+	_player.apply_knockback(Vector3(20.0, 0.0, 0.0))
+	await seconds(0.5)
+	Input.action_release(&"dash")
+	check(not _player.health.apply_hit(_lethal()), "80.5: invulnerable in the fall (0.5 s)")
+	check(_player.global_position.distance_to(at) < 0.05, "80.5: neither his walk, his dash nor a push moved him: %s" % (_player.global_position - at))
+	await seconds(NEEDLE_SEC + 0.1 - 0.5)
+	check_near(_player.health.hp, _player.health.max_hp * BARE_SHARE, "the shot: 25 % of the most", 0.01)
+	check(not _player.health.apply_hit(_lethal()), "80.5: invulnerable at the shot")
+	check(dummy.knockback_velocity().is_zero_approx(), "80.5: no wave before the rise (%.2f s)" % (NEEDLE_SEC + 0.1))
+	await seconds(WAVE_SEC - 0.15 - NEEDLE_SEC - 0.1)
+	check(dummy.knockback_velocity().is_zero_approx(), "80.5: no wave yet just before its moment on the rise")
+	check(not _player.has_control(), "80.5: no control on the rise")
+	await seconds(0.25)
+	check(dummy.knockback_velocity().length() > 1.0, "80.5: the wave on the rise threw the enemy near him away: %s" % dummy.knockback_velocity())
+	check(dummy.knockback_velocity().x > 0.0, "away from him")
 	check_near(dummy.health.hp, dummy_hp, "with no damage", 0.01)
 	check(far.knockback_velocity().is_zero_approx(), "one 9 m off left alone")
+	check(_player.revive.is_playing(), "the scene still on at %.2f s" % (WAVE_SEC + 0.1))
+	check(not _player.health.apply_hit(_lethal()), "80.5: invulnerable on the rise")
+	check(_player.global_position.distance_to(at) < 0.05, "he rises where he fell (his walk held all the scene)")
+	await seconds(SCENE_SEC + 0.1 - WAVE_SEC - 0.1)
+	check(not _player.revive.is_playing(), "80.5: the scene over at %.1f s" % SCENE_SEC)
+	check(_player.has_control(), "80.5: control back after the scene")
+	await physics_frames(6)
+	check(_player.velocity.x > 0.5, "80.5: his walk obeyed again: %s" % _player.velocity)
+	Input.action_release(&"move_right")
 	var hp := _player.health.hp
-	check(not _player.health.apply_hit(_lethal()), "invulnerable right after")
+	check(not _player.health.apply_hit(_lethal()), "invulnerable right after the scene")
 	await seconds(INVULN_SEC - 0.3)
-	check(not _player.health.apply_hit(_lethal()), "still at 1.7 s")
+	check(not _player.health.apply_hit(_lethal()), "still %.1f s after it" % (INVULN_SEC - 0.3))
 	check_near(_player.health.hp, hp, "nothing taken", 0.01)
 	await seconds(0.5)
-	check(_player.health.apply_hit(_lethal()), "past 2 s a hit lands")
+	check(_player.health.apply_hit(_lethal()), "past `revive/invuln` after the scene a hit lands")
 	await physics_frames(1)
 	check(_dead(), "the second death with no life left is a death")
 	var events: Array = _log.snapshot().get("events", [])
@@ -161,11 +212,58 @@ func test_one_life_stands_up_at_25_then_dies() -> bool:
 	return true
 
 
+## Task 80.5: the scene's own length by its knobs' defaults - «примерно 2–2.5 с»; the
+## needle in the shot, the wave on the rise.
+func test_the_scene_lasts_two_to_two_and_a_half() -> bool:
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	await physics_frames(1)
+	var length := player.revive.length()
+	check(length >= SCENE_RANGE.x and length <= SCENE_RANGE.y, "80.5: the scene %.2f s (2-2.5)" % length)
+	for key: StringName in [&"revive/shot_at", &"revive/wave_at"]:
+		var share := Tuning.default_of(key)
+		check(share > 0.0 and share < 1.0, "%s inside its part: %.2f" % [key, share])
+	return true
+
+
+## Task 80.5, his look: the fall (his death on a knee), on the knee the repair kit's
+## injector in his right hand at his shoulder when the needle goes in (the teal flash), the
+## rise; after it his stance, the injector gone.
+func test_his_look_plays_the_scene() -> bool:
+	await _run({&"second_wind": 1})
+	var look := _player.get_node(^"Look") as HeroLook
+	if not look.has_model():
+		return true
+	var scene_look := look.get_node_or_null(^"ReviveLook")
+	check(scene_look != null, "the revive's look on him")
+	if scene_look == null:
+		return true
+	var injector := scene_look.get(&"_injector") as Node3D
+	check(not injector.visible, "no injector before")
+	_player.health.apply_hit(_lethal())
+	await seconds(0.3)
+	check_eq(look.current_action(), "mixamo/revive_fall", "80.5: he falls as at his death (death_knee)")
+	await seconds(NEEDLE_SEC + 0.05 - 0.3)
+	check(injector.visible, "80.5: the injector in his hand at the shot")
+	var point: Vector3 = scene_look.get(&"_arm").call(&"point_world")
+	var tip := injector.global_transform * (Vector3.FORWARD * HELD_THINGS.INJECTOR_TIP)
+	check(tip.distance_to(point) < 0.12, "80.5: the needle at his shoulder when it goes in: %.2f m" % tip.distance_to(point))
+	var hand := look.skeleton.global_transform * look.skeleton.get_bone_global_pose(look.skeleton.find_bone("mixamorig_Hips")).origin
+	check(hand.y - _player.global_position.y < 0.75, "80.5: down on a knee (hips %.2f m)" % (hand.y - _player.global_position.y))
+	await seconds(WAVE_SEC - NEEDLE_SEC - 0.05)
+	check_eq(look.current_action(), "mixamo/revive_rise", "80.5: the rise")
+	check(not injector.visible, "the injector gone on the rise")
+	await seconds(SCENE_SEC - WAVE_SEC + 0.3)
+	check(not look.current_action().begins_with("mixamo/revive"), "his stance after the scene: %s" % look.current_action())
+	return true
+
+
 func test_revive_hp_2_stands_up_at_50() -> bool:
 	await _run({&"second_wind": 2, &"revive_hp": 2})
 	check_eq(_player.revive.lives, 2, "«Вторая попытка» 2: two lives")
 	_player.health.apply_hit(_lethal())
 	check(not _dead(), "alive")
+	await seconds(SCENE_SEC + 0.1)
 	check_near(_player.health.hp, _player.health.max_hp * 0.50, "80.2 «Живучесть» 2: 50 % of the most", 0.01)
 	check_eq(_player.revive.lives, 1, "one left")
 	return true
@@ -195,6 +293,7 @@ func test_meta_enabled_0_no_lives() -> bool:
 func test_the_shaft_with_a_life() -> bool:
 	MetaStore.set_steps(&"second_wind", 1)
 	MetaPerks.apply()
+	_pin_scene()
 	var layout := RoomLayout.new()
 	layout.id = &"revive_shaft"
 	layout.size = Vector2(20.0, 20.0)
@@ -218,6 +317,8 @@ func test_the_shaft_with_a_life() -> bool:
 	await seconds(0.3)
 	Input.action_release(&"move_up")
 	await physics_frames(2)
+	check(_player.revive.is_playing(), "80.5: the scene plays by the edge")
+	await seconds(SCENE_SEC + 0.1)
 	check(not _player.health.is_dead(), "the fall with a life: alive")
 	check_eq(_player.revive.lives, 0, "a life spent")
 	check_near(_player.health.hp, _player.health.max_hp * BARE_SHARE, "25 % of the most", 0.01)

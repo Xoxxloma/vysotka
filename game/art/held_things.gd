@@ -27,6 +27,11 @@ const COLORS: Dictionary[StringName, Color] = {
 	&"dial": Color(0.6, 0.56, 0.46),
 }
 
+## The injector's body (m): thick enough to read from the top camera.
+const INJECTOR_RADIUS := 0.032
+## Its needle's tip ahead of the grip (m, along -Z).
+const INJECTOR_TIP := 0.34
+
 static var _paints: Dictionary = {}
 
 
@@ -77,6 +82,14 @@ static func make(kind: StringName) -> Node3D:
 			_cylinder(thing, 0.025, 0.025, 0.02, Vector3(0.06, -0.01, -0.1), &"dial", Vector3(PI * 0.5, 0.0, 0.0))
 			_box(thing, Vector3(0.1, 0.05, 0.01), Vector3(-0.05, 0.0, -0.1), &"dial")
 			_cylinder(thing, 0.004, 0.004, 0.36, Vector3(0.1, 0.22, -0.02), &"steel")
+		&"injector":
+			# Task 80.5: the hero's repair kit (art/revive_look.gd adds its teal window) -
+			# held by its back end, its body and needle out ahead of the fist along -Z;
+			# long and of light steel, so it shows from the top camera by his dark hood.
+			_cylinder(thing, 0.016, 0.016, 0.04, Vector3(0.0, 0.0, 0.02), &"steel_dark", Vector3(PI * 0.5, 0.0, 0.0))
+			_cylinder(thing, INJECTOR_RADIUS, INJECTOR_RADIUS, 0.26, Vector3(0.0, 0.0, -0.13), &"steel", Vector3(PI * 0.5, 0.0, 0.0))
+			_cylinder(thing, INJECTOR_RADIUS, 0.012, 0.03, Vector3(0.0, 0.0, -0.275), &"steel_dark", Vector3(PI * 0.5, 0.0, 0.0))
+			_cylinder(thing, 0.004, 0.004, 0.05, Vector3(0.0, 0.0, -0.315), &"steel", Vector3(PI * 0.5, 0.0, 0.0))
 		_:
 			thing.free()
 			return null
