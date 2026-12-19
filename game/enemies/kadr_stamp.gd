@@ -21,11 +21,15 @@ const COLOR_HEAD := Color(0.2, 0.2, 0.22)
 const COLOR_INK := Color(0.7, 0.06, 0.05, 0.55)
 const REFUSAL_TEXT := "ОТКАЗАНО"
 ## Task 81.4 (the author: «отказано должен быть ровно в штампе а сейчас надпись
-## огромная»): the word lies inside the plate - centred, square to it, with this share
-## of the plate's side free on each edge (the font's box with its whole outline; the
-## shaped label leaves 10 %); its letters scaled to the plate, any size.
-const WORD_MARGIN := 0.09
+## огромная», then «надпись отказано пусть идет по диагонали как и шла»): the word
+## lies inside the plate - centred, tilted WORD_TILT as before, its turned box with
+## this share of the plate's side free on each edge (the font's box with its whole
+## outline; the shaped label leaves about 10 %); its letters scaled to the plate, any size.
+const WORD_MARGIN := 0.085
+const WORD_TILT := -14.0
 const WORD_FONT := 72
+## Dark ink on the red plate (read on a small one too): a dark red, its outline the same.
+const COLOR_WORD := Color(0.16, 0.0, 0.0)
 const WORD_OUTLINE := 10
 
 enum Phase { WARN, FALLEN, PRINT, GONE }
@@ -229,20 +233,24 @@ func _lay_print() -> void:
 	word.font_size = WORD_FONT
 	word.outline_size = WORD_OUTLINE
 	word.pixel_size = word_pixel_size(rect.size, word.font)
-	word.modulate = Color(1.0, 0.16, 0.12)
-	word.outline_modulate = Color(0.15, 0.0, 0.0)
-	word.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	word.modulate = COLOR_WORD
+	word.outline_modulate = COLOR_WORD
+	word.rotation_degrees = Vector3(-90.0, 0.0, WORD_TILT)
 	word.position.y = Telegraph.FLOOR_Y + 0.03
 	word.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_print.add_child(word)
 
 
-## The word's pixel_size for a plate of `size`: its letters (and their outline) fill
-## the plate less WORD_MARGIN on each edge, by the tighter of its width and height.
-## Measured by the font itself (the label has no shape before it is in a tree).
-static func word_pixel_size(size: Vector2, font: Font = null) -> float:
+## The word's pixel_size for a plate of `size`: its letters (and their outline),
+## turned `tilt` degrees, fill the plate less WORD_MARGIN on each edge, by the
+## tighter of the turned box's width and height. Measured by the font itself (the
+## label has no shape before it is in a tree).
+static func word_pixel_size(size: Vector2, font: Font = null, tilt: float = WORD_TILT) -> float:
 	var used: Font = font if font != null else ThemeDB.fallback_font
 	var text := used.get_string_size(REFUSAL_TEXT, HORIZONTAL_ALIGNMENT_CENTER, -1, WORD_FONT)
 	var letters := Vector2(text.x, used.get_height(WORD_FONT)) + Vector2.ONE * WORD_OUTLINE
+	var c := absf(cos(deg_to_rad(tilt)))
+	var s := absf(sin(deg_to_rad(tilt)))
+	var turned := Vector2(letters.x * c + letters.y * s, letters.x * s + letters.y * c)
 	var room := size * (1.0 - 2.0 * WORD_MARGIN)
-	return maxf(minf(room.x / letters.x, room.y / letters.y), 0.0)
+	return maxf(minf(room.x / turned.x, room.y / turned.y), 0.0)

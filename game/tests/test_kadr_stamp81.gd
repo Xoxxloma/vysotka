@@ -1,11 +1,12 @@
 ## Task 81.4 (docs/tasks/81_shared_mechanics.md, the author: «еще штампы нужно
 ## переделать / отказано должен быть ровно в штампе а сейчас надпись огромная»).
-## The «ОТКАЗАНО» print after a blow lies inside its plate: no wider and no taller
-## than the plate less a margin of 8-10 % on each edge (the tighter side filled to
-## that margin), centred on it, square to it - for any kadr/stamp_size, a volley's
-## plates as one alone. Its damage zone stays the plate.
-## Red on the old code (kadr_stamp.gd _lay_print, pixel_size 0.0045 x side, tilted
-## -14 degrees): the word on a 2.2 m plate 3.9 m wide.
+## The «ОТКАЗАНО» print after a blow lies inside its plate: its tilted box (-14
+## degrees as before - the author: «надпись отказано пусть идет по диагонали как и
+## шла») no wider and no taller than the plate less a margin of 8-10 % on each edge
+## (the tighter side filled to that margin), centred on it - for any kadr/stamp_size,
+## a volley's plates as one alone. Its damage zone stays the plate.
+## Red on the old code (kadr_stamp.gd _lay_print, pixel_size 0.0045 x side): the word
+## on a 2.2 m plate 3.9 m wide.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -15,6 +16,8 @@ const SOURCE := &"test_kadr_stamp81"
 ## The task's margin: 8-10 % of the plate's side on each edge.
 const MARGIN_MIN := 0.08
 const MARGIN_MAX := 0.10
+## The word's tilt on the floor, as before task 81.4.
+const TILT := 14.0
 const SIZES: Array[float] = [1.2, 2.2, 4.0]
 const FROM := Vector3(-6.0, 0.0, 3.0)
 
@@ -74,12 +77,12 @@ func _check_prints(label: String) -> void:
 		var flat := Rect2(Vector2(box.position.x, box.position.z), Vector2(box.size.x, box.size.z))
 		check(box.size.x > 0.01 and box.size.z > 0.01, "%s: control, the word shaped (%s)" % [label, box.size])
 		var inner := plate.grow_individual(-plate.size.x * MARGIN_MIN, -plate.size.y * MARGIN_MIN, -plate.size.x * MARGIN_MIN, -plate.size.y * MARGIN_MIN)
-		check(inner.grow(0.002).encloses(flat), "%s: the word %s inside its plate %s less 8 %% an edge" % [label, flat, plate])
+		check(inner.grow(0.002).encloses(flat), "%s: the word %s tilted, inside its plate %s less 8 %% an edge" % [label, flat, plate])
 		var fill := maxf(flat.size.x / plate.size.x, flat.size.y / plate.size.y)
 		check(fill >= 1.0 - 2.0 * MARGIN_MAX - 0.002, "%s: its tighter side filled to a margin of 10 %% at most (%.3f of the plate)" % [label, fill])
 		check(flat.get_center().distance_to(plate.get_center()) < 0.01, "%s: centred on its plate (%s vs %s)" % [label, flat.get_center(), plate.get_center()])
 		var along := word.global_basis.x.normalized()
-		check(absf(along.dot(Vector3.RIGHT)) > 0.999, "%s: square to its plate, not tilted (%s)" % [label, along])
+		check_near(rad_to_deg(acos(clampf(absf(along.dot(Vector3.RIGHT)), 0.0, 1.0))), TILT, "%s: tilted on its plate as before (%s)" % [label, along], 0.5)
 		check(absf(word.global_basis.z.normalized().dot(Vector3.UP)) > 0.999, "%s: flat on the floor" % label)
 		var corner := Vector3(plate.end.x - 0.01, 0.0, plate.end.y - 0.01)
 		check(bool(stamp.call(&"covers", corner)) and not bool(stamp.call(&"covers", corner + Vector3(0.05, 0.0, 0.05))), "%s: its zone the plate as before" % label)
