@@ -20,6 +20,8 @@ const GRAB_BAR_SIZE := Vector2(58.0, 14.0)
 const HEALTH_LOW_SHARE := 0.25
 ## Rules §8як.8: the plate of numbers (its fonts and cells hud_plate.gd's), the column right of it.
 const PLATE := preload("res://ui/hud_plate.gd")
+## Task 80.6: «ЖИЗНИ ×N» loses its life before his eyes (the flash, the number one less).
+const LIVES_MARK := preload("res://ui/lives_mark.gd")
 const PANEL_MARGIN := 14.0
 const SIDE_COLUMN := 150.0
 const CASING_PIP_SIZE := Vector2(12.0, 26.0)
@@ -670,6 +672,7 @@ func _build_side(corner: Control) -> void:
 	_lives_mark.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	side.add_child(_lives_mark)
 	Events.lives_changed.connect(set_lives)
+	_lives_mark.add_child(LIVES_MARK.new())
 	# §8яв.3а: the inspector's mark - its share by the health, red (a danger).
 	_defect_chip = UiStyle.chip(DEFECT_TEXT % [Strings.of(Inspector.STAMP_KEY), roundi(Inspector.boost_share() * 100.0)], Palette.DANGER)
 	_defect_chip.name = "Defect"

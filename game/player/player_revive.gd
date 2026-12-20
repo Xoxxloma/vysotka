@@ -15,6 +15,13 @@
 ## its blow lands, so the scene plays there. With none left he dies as ever.
 ## Events.lives_changed for the HUD, Events.player_revived for the run log (the health
 ## he stands up with). His look plays the scene by elapsed() (art/revive_look.gd).
+## Task 80.6 (the author 20.12: «сейчас непонятно что герой умирает»): the killing blow
+## first stops the world - for `revive/freeze_sec` seconds of the clock on the wall it
+## runs at the hit-stop's share (`feel/hit_stop_scale`, FeelDirector's), then for
+## `revive/slow_sec` it comes back from `revive/slow_scale` to its pace (Engine.time_scale,
+## never the tree's pause). The scene keeps its seconds of the game: only its time on the
+## wall grows. The grey and «−1 ЖИЗНЬ» are his look's (art/revive_moment_look.gd), the
+## counter's flash the HUD's (ui/lives_mark.gd).
 ## Player holds it (revive). No class_name: preload("res://player/player_revive.gd").
 extends RefCounted
 
@@ -37,7 +44,13 @@ const TUNING: Dictionary[StringName, float] = {
 	&"revive/wave_at": 0.5,
 	## 1: he turns to the camera as he falls (his look, art/revive_look.gd); 0 he does not.
 	&"revive/face_camera": 1.0,
+	## Task 80.6: the killing blow's freeze (s on the wall, at the hit-stop's share), then
+	## the slow back to the world's pace (s on the wall, from this share of it).
+	&"revive/freeze_sec": 0.3,
+	&"revive/slow_sec": 0.5,
+	&"revive/slow_scale": 0.3,
 }
+const HIT_STOP_SCALE := &"feel/hit_stop_scale"
 ## Close to the hero than this, an enemy is thrown along his aim.
 const POINT_BLANK := 0.2
 
@@ -51,6 +64,8 @@ var _elapsed: float = 0.0
 ## The health the needle gives back; -1 once given.
 var _heal_to: float = -1.0
 var _waved: bool = false
+## Task 80.6: the freeze's clock (the tree's, on the wall), null when none.
+var _freeze: Tween
 
 
 func _init(host: Player) -> void:
@@ -90,6 +105,7 @@ func before_death(hit: HitInfo) -> bool:
 	# No blink in the scene (the killing blow's i-frames): it blinks after it.
 	p._hurt_invuln_left = 0.0
 	p._refresh_invulnerability()
+	_freeze_start()
 	Events.lives_changed.emit(lives)
 	Events.player_revived.emit(hit, _heal_to, lives)
 	return true
@@ -141,6 +157,61 @@ static func share(key: StringName) -> float:
 func stop() -> void:
 	_playing = false
 	_heal_to = -1.0
+	_freeze_end()
+
+
+## Task 80.6: the world's share of its pace `t` seconds (on the wall) after the blow.
+static func time_scale_at(t: float) -> float:
+	var hold := seconds(&"revive/freeze_sec")
+	var slow := seconds(&"revive/slow_sec")
+	if t < hold:
+		return clampf(Tuning.f(HIT_STOP_SCALE, FeelDirector.TUNING_DEFAULTS[HIT_STOP_SCALE]), 0.0, 1.0)
+	if slow <= 0.0 or t >= hold + slow:
+		return 1.0
+	return lerpf(share(&"revive/slow_scale"), 1.0, smoothstep(0.0, 1.0, (t - hold) / slow))
+
+
+## The freeze and its slow on now (the world off its pace).
+func is_freezing() -> bool:
+	return _freeze != null
+
+
+## The world stopped from now: a tween of the tree's, on the wall's clock and through a
+## pause, sets the pace every frame - after the timers, so a hit-stop's end (FeelDirector,
+## its timer) cannot cut it; its last step the pace back. Gone with him (tree_exiting).
+func _freeze_start() -> void:
+	_freeze_end()
+	var total := seconds(&"revive/freeze_sec") + seconds(&"revive/slow_sec")
+	if total <= 0.0 or not p.is_inside_tree():
+		return
+	Engine.time_scale = time_scale_at(0.0)
+	_freeze = p.get_tree().create_tween()
+	_freeze.set_ignore_time_scale(true)
+	_freeze.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_freeze.tween_method(_set_pace, 0.0, total, total)
+	_freeze.tween_callback(_freeze_done)
+	if not p.tree_exiting.is_connected(_freeze_end):
+		p.tree_exiting.connect(_freeze_end)
+
+
+func _set_pace(t: float) -> void:
+	Engine.time_scale = time_scale_at(t)
+
+
+func _freeze_done() -> void:
+	_freeze = null
+	Engine.time_scale = 1.0
+
+
+## Cut short (a death, he left the tree): the pace back at once.
+func _freeze_end() -> void:
+	if _freeze == null:
+		return
+	var was := _freeze
+	_freeze = null
+	if was.is_valid():
+		was.kill()
+	Engine.time_scale = 1.0
 
 
 func _needle() -> void:

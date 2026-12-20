@@ -18,12 +18,15 @@
 ## live in the world beside him (_in_world). No new asset (the
 ## lead: none ordered without the author's «да»). No Mixamo clip of a shot is in the
 ## project - the reach is code over the kneel (the report names the clip to buy).
-## A child of HeroLook (its _ready); nothing without his model.
+## Task 80.6: before the scene, the moment the life is lost (art/revive_moment_look.gd,
+## its child). A child of HeroLook (its _ready); nothing without his model.
 ## No class_name: preload("res://art/revive_look.gd").
 extends Node
 
 const REVIVE := preload("res://player/player_revive.gd")
 const HELD_THINGS := preload("res://art/held_things.gd")
+## Task 80.6: the moment the life is lost - the grey, «−1 ЖИЗНЬ».
+const MOMENT := preload("res://art/revive_moment_look.gd")
 const NODE_NAME := "ReviveLook"
 ## HeroLook's clips: the fall (death_knee, HIPS_HEIGHT), the rise made of it here.
 const FALL_MOVE := &"revive_fall"
@@ -81,6 +84,9 @@ func _ready() -> void:
 	if look == null or not look.has_model() or look.skeleton == null:
 		set_process(false)
 		return
+	var moment := MOMENT.new()
+	moment.look = look
+	add_child(moment)
 	_add_rise()
 	_injector = _make_injector()
 	_in_world(_injector)
