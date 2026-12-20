@@ -186,14 +186,14 @@ func test_an_overclocked_chain() -> bool:
 	return true
 
 
-## §8яу.3: a chamber with no damage - «Панцирь» 3 -> 5 charges, «Манекен» 4 -> 6 s,
+## §8яу.3: a chamber with no damage - «Панцирь» 2 -> 3 charges (task 85.4; 3 -> 5 before), «Манекен» 4 -> 6 s,
 ## «Четвёртое измерение» 2 -> 3 s (task 67.3б: its level 1 2 s); the knobs as they were after.
 func test_overclocked_chambers_with_no_damage() -> bool:
 	_stage()
 	_cast(&"casing", true)
-	check_eq(_player.get_casing(), 5, "§8яу.3 «Панцирь» overclocked: 5")
+	check_eq(_player.get_casing(), 3, "§8яу.3 «Панцирь» overclocked: 3 (2 x 1.5)")
 	_cast(&"casing", false)
-	check_eq(_player.get_casing(), 3, "control: plain 3")
+	check_eq(_player.get_casing(), 2, "control: plain 2")
 	_cast(&"decoy", true)
 	var decoys: Array[Node] = tree.get_nodes_in_group(Decoy.GROUP)
 	check(not decoys.is_empty(), "control: the projection")

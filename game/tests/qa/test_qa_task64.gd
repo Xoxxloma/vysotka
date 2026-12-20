@@ -14,7 +14,7 @@ extends "res://tests/qa/qa_base.gd"
 const REBUFF_NEAR := 2.5
 const REBUFF_HOLD := 0.5
 const REBUFF_WINDUP_1 := 0.7
-const REBUFF_DAMAGE := 15.0
+const REBUFF_DAMAGE := 12.0  # Task 85.3: was 15
 const REBUFF_PUSH := 10.0
 const REBUFF_TAG := &"rebuff"
 ## §8яц.2 (64.13).
@@ -97,7 +97,7 @@ func test_64_11_her_keys_answer_1_s_close() -> bool:
 		var took := clock.now - came
 		# Her keys may be out (a boomerang) when he comes: then later, never sooner.
 		check(took >= REBUFF_HOLD + REBUFF_WINDUP_1 - 3.0 * TICK, "§8яш.2 А: not before 0.5 s close (68.3) and her 0.7 s windup: %.2f s" % took)
-		check_near(hit.amount, REBUFF_DAMAGE, "§8яш.2 А: 15 (rebuff_damage)", 0.01)
+		check_near(hit.amount, REBUFF_DAMAGE, "§8яш.2 А: 12 (rebuff_damage, 85.3)", 0.01)
 		check_near(hit.knockback, REBUFF_PUSH, "§8яш.2 А: a push of 10 m/s (rebuff_push)", 0.01)
 		var away := flat(player.global_position - boss.global_position).normalized()
 		check(hit.direction.dot(away) > 0.9, "§8яш.2 А: the push away from her: %s vs %s" % [hit.direction, away])

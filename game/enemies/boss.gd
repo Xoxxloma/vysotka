@@ -158,19 +158,19 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cook/ladle_windup": 0.3,
 	&"boss/cook/ladle_between": 0.2,
 	&"boss/cook/ladle_step": 0.7,
-	&"boss/cook/ladle_damage": 6.0,
+	&"boss/cook/ladle_damage": 5.0,  # Task 85.3: x0.8 (was 6.0)
 	&"boss/cook/ladle_arc": 90.0,
 	&"boss/cook/ladle_range": 1.9,  # §8ян.8 (33.10): to the x1.5 ladle's end (2.75 m from her middle; was 1.6)
 	## §8ян.8 (task 33.10, the author: «черпак в руке сделать больше»): the ladle's model this many times, not her.
 	&"boss/cook/ladle_scale": 1.5,
 	&"boss/cook/slam_windup": 0.5,
-	&"boss/cook/slam_damage": 12.0,
+	&"boss/cook/slam_damage": 10.0,  # Task 85.3: x0.8 (was 12.0)
 	&"boss/cook/slam_radius": 1.2,
 	&"boss/cook/slam_stuck": 1.0,
 	&"boss/cook/knives_windup": 0.5,
 	&"boss/cook/knives_count": 7.0,
 	&"boss/cook/knives_fan": 70.0,
-	&"boss/cook/knives_damage": 8.0,
+	&"boss/cook/knives_damage": 6.0,  # Task 85.3: x0.8 (was 8.0)
 	&"boss/cook/knives_speed": 18.0,
 	&"boss/cook/knives_recover": 0.8,
 	## Task 7 (§7а.3-4), the cleaner - heavy, rare strong blows over an area; a
@@ -185,7 +185,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/sweep_windup": 0.75,
 	&"boss/cleaner/sweep_windup_late": 0.6,
 	&"boss/cleaner/sweep_radius": 3.5,
-	&"boss/cleaner/sweep_damage": 22.0,
+	&"boss/cleaner/sweep_damage": 18.0,  # Task 85.3: x0.8 (was 22.0)
 	&"boss/cleaner/sweep_push": 12.0,
 	&"boss/cleaner/sweep_recover": 0.6,
 	&"boss/cleaner/wet_min": 2.0,
@@ -193,7 +193,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/wet_radius": 1.5,
 	## 68.4 (the author: «пар вокруг просто не позволяет подходить, но никак не мешает»): 5 every
 	## 0.5 s (10/s, was 6 every 1 s), x0.45 (was x0.6) - under the cook's boiling water's 16/s.
-	&"boss/cleaner/wet_damage": 5.0,
+	&"boss/cleaner/wet_damage": 4.0,  # Task 85.3: x0.8 (was 5.0)
 	&"boss/cleaner/wet_every": 0.5,
 	&"boss/cleaner/wet_slow": 0.45,
 	## No more wet zones on the floor than this: the oldest dries first.
@@ -207,8 +207,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/collapse_every": 0.12,
 	## A chunk from one cell of the floor to two or three: radius small or big,
 	## 2-3 big ones of them all (the author).
-	&"boss/cleaner/collapse_damage": 15.0,
-	&"boss/cleaner/collapse_damage_big": 20.0,
+	&"boss/cleaner/collapse_damage": 12.0,  # Task 85.3: x0.8 (was 15.0)
+	&"boss/cleaner/collapse_damage_big": 16.0,  # Task 85.3: x0.8 (was 20.0)
 	&"boss/cleaner/collapse_radius_min": 0.5,
 	&"boss/cleaner/collapse_radius_max": 1.0,
 	&"boss/cleaner/collapse_big_radius_min": 1.2,
@@ -220,7 +220,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/charge_windup_late": 0.6,
 	&"boss/cleaner/charge_rewindup": 0.35,
 	&"boss/cleaner/charge_speed": 18.0,
-	&"boss/cleaner/charge_damage": 25.0,
+	&"boss/cleaner/charge_damage": 20.0,  # Task 85.3: x0.8 (was 25.0)
 	&"boss/cleaner/charge_push": 10.0,
 	&"boss/cleaner/charge_stun": 2.0,
 	&"boss/cleaner/charge_max_sec": 4.0,
@@ -249,7 +249,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/concierge/keys_windup_late": 0.5,
 	&"boss/concierge/keys_reach": 9.0,
 	&"boss/concierge/keys_speed": 14.0,
-	&"boss/concierge/keys_damage": 10.0,
+	&"boss/concierge/keys_damage": 8.0,  # Task 85.3: x0.8 (was 10.0)
 	&"boss/concierge/keys_crowd": 4.0,
 	&"boss/concierge/keys_pause_crowd": 10.0,
 	&"boss/concierge/keys_pause_min": 3.0,

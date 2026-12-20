@@ -117,7 +117,9 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	## One who left the fire burns on this much a second, this long.
 	&"module/arson/afterburn_dps": 8.0,
 	&"module/arson/afterburn_sec": 3.0,
-	&"module/casing/hits": 3.0,
+	## Task 85.4 (the author on task-83c: «камора на защиту кажется слишком имбовая»): 2 (was 3; ур. 2-3 - 3,
+	## module_levels.gd). At his pace it took about half the blows at the Kadrovik (.logs/critic/t85/casing_model.py).
+	&"module/casing/hits": 2.0,
 }
 
 const ENEMY_GROUP := &"enemies"

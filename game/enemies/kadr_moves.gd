@@ -22,7 +22,8 @@
 ##   именно на тройную атаку сделать проще») - their gaps kadr/res_gap_cross, and while
 ##   they go no stamp lies in a gap (off_gaps);
 ## - «Циркуляр» (circular, circular_double; task 73.5): KadrCircular, the ring of
-##   sheets out of his desk - through it only by the dash; doubled - two rings; task
+##   sheets out of his desk - through it by the dash or by a gap (task 85.2: gaps from
+##   «Анкета», gap_count()); doubled - two rings; task
 ##   75.4 (the author: «он может запускать бумажные волны волной по 3-4 штуки») in a
 ##   series (circular_burst) - kadr/burst_count rings kadr/burst_gap apart, each with
 ##   its gaps; the gaps always on the hall's side of his desk (he sits by its wall);
@@ -561,7 +562,7 @@ func _circular(delay: float, gapped: bool = false) -> void:
 ## share of FRONT_ARC round where he faces - on the hall's side, never into his wall.
 func ring_gaps() -> Array[Vector2]:
 	var gaps: Array[Vector2] = []
-	var count := maxi(roundi(k.tune(&"kadr/ring_gaps")), 0)
+	var count := gap_count()
 	var half := deg_to_rad(k.tune(&"kadr/ring_gap_deg")) * 0.5
 	var front := atan2(k.facing.z, k.facing.x)
 	var arc := deg_to_rad(FRONT_ARC)
@@ -569,6 +570,12 @@ func ring_gaps() -> Array[Vector2]:
 		var share := (float(i) + k.rng.randf()) / float(count)
 		gaps.append(Vector2(front + (share - 0.5) * arc, half))
 	return gaps
+
+
+## Task 85.2: a ring's gaps now - kadr/ring_gaps_early before «Взыскания» (KadrWave.LATE_FROM), kadr/ring_gaps from it.
+func gap_count() -> int:
+	var key := &"kadr/ring_gaps_early" if k.section < Kadrovik.WAVE.LATE_FROM else &"kadr/ring_gaps"
+	return maxi(roundi(k.tune(key)), 0)
 
 
 ## «Циркуляр» in a series (task 75.4): kadr/burst_count rings (from «Взыскания»

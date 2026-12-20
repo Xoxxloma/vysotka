@@ -66,7 +66,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/arson/sec_l3": 6.0,
 	&"mod/canister_radius_l3": 2.5,
 	# «Панцирь»
-	&"module/casing/hits_l2": 4.0,
+	&"module/casing/hits_l2": 3.0,  # Task 85.4: was 4 (level 1 2, was 3)
 	&"module/casing/push_l3": 10.0,
 	# «Манекен»
 	&"decoy/sec_l2": 5.0,

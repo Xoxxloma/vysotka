@@ -142,8 +142,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Циркуляр» (task 73.5): a ring of sheets out of his desk across the hall - its red
 	## round the desk ring_warn, then it goes ring_speed (faster than the hero runs); it
 	## touches the hero once - ring_damage and a push; the dash's i-frames take him through.
-	## From section ring_gaps_from (0 «Анкета») ring_gaps gaps of ring_gap_deg in it.
-	## Doubled - the second ring_double later.
+	## From section ring_gaps_from (0 «Анкета») ring_gaps gaps of ring_gap_deg in it
+	## (before «Взыскания» ring_gaps_early). Doubled - the second ring_double later.
 	&"kadr/ring_warn": 0.5,
 	&"kadr/ring_speed": 8.0,
 	&"kadr/ring_width": 0.6,
@@ -151,12 +151,19 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/ring_knock": 4.0,
 	&"kadr/ring_gaps": 2.0,
 	&"kadr/ring_gap_deg": 30.0,
-	&"kadr/ring_gaps_from": 2.0,
+	## Task 85.2 (the author on task-83c: «третий босс слишком много спамит волнами в совокупности с другими
+	## активностями / если у тебя только 1 рывок очень тяжело уйти даже на 1 и 2 стадии»): gaps from «Анкета»
+	## (was 2, «Взыскания»: 6 rings a wave only the dash went through, none from «Взыскания»); in «Анкета» and
+	## «Характеристика» ring_gaps_early of them - on foot out of a ring from 96-98 % of the hall with a man's
+	## reaction (the critic's grid, .logs/critic/t85/ring_grid.py; 2 gaps - 84-86 %).
+	&"kadr/ring_gaps_from": 0.0,
+	&"kadr/ring_gaps_early": 3.0,
 	&"kadr/ring_double": 1.0,
 	&"kadr/ring_hold": 0.7,
 	## Task 75.4: «Циркуляр» in a series - this many rings (from «Взыскания» _late) this far
 	## apart (no shorter than the dash's turn, 0.8 s; not by the tempo), each with its gaps.
-	&"kadr/burst_count": 3.0,
+	## Task 85.2: 2 before «Взыскания» (was 3; fewer rings a wave there, _late 4 as it was).
+	&"kadr/burst_count": 2.0,
 	&"kadr/burst_count_late": 4.0,
 	&"kadr/burst_gap": 1.0,
 	## His lines over his head: the file's and the sections' this long, the attacks' this long.

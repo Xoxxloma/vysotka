@@ -11,16 +11,19 @@
 ## none after her change (clear). No class_name: preload("res://enemies/boss_boil.gd").
 extends RefCounted
 
+## Task 85.3 (the author on task-83c: «первый босс тяжелее бригады за счет мелкого количества перков»): every blow
+## of the Trio x0.8 (here, boss.gd, boss_cook.gd, boss_concierge.gd; her damage in his logs -19..-22 %,
+## .logs/critic/t85/trio_cut.py); her health, windows, telegraphs and combos as they were.
 const TUNING: Dictionary[StringName, float] = {
 	&"boss/cook/boil_windup": 0.5,
-	&"boss/cook/boil_damage": 12.0,
+	&"boss/cook/boil_damage": 10.0,  # Task 85.3: x0.8 (was 12.0)
 	## A single boil's pause after it (§7а.12: none inside a combo).
 	&"boss/cook/boil_recover": 0.6,
 	&"boss/cook/boil_puddles_min": 3.0,
 	&"boss/cook/boil_puddles_max": 4.0,
 	&"boss/cook/boil_puddle_radius": 1.5,  # §8ян.8 (33.10): was 1.0
 	&"boss/cook/boil_puddle_sec": 6.0,  # §7а.12: was 3
-	&"boss/cook/boil_puddle_damage": 8.0,
+	&"boss/cook/boil_puddle_damage": 6.0,  # Task 85.3: x0.8 (was 8.0)
 	&"boss/cook/boil_puddle_every": 0.5,
 	&"boss/cook/boil_lead_step": 2.0,
 	&"boss/cook/boil_ring": 2.5,

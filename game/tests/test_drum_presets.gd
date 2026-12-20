@@ -460,10 +460,10 @@ func test_the_arson_of_step_3_a_canister_s_pool_and_its_afterburn() -> bool:
 	return true
 
 
-func test_the_casing_of_step_3_takes_three_hits() -> bool:
+func test_the_casing_of_step_3_takes_two_hits() -> bool:
 	_stage(DrumPresets.STEP_3)
 	_effects.cast(&"casing")
-	check_eq(_player.get_casing(), 3, "three hits")
+	check_eq(_player.get_casing(), 2, "two hits (task 85.4, was 3)")
 	return true
 
 

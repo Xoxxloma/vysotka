@@ -25,9 +25,10 @@ const SINGLES: Array = [
 ]
 ## Each section's doubles. Task 75.4's: a ring under a run of stamps, a doubled ring under a volley, a series of
 ## rings under a run; task 78.5's: a ring with the crossed lines, a doubled ring with a line, a line with a stamp in
-## its gap.
+## its gap - task 85.2: from «Анкета» (there every double had a ring).
 const DOUBLES: Array = [
-	[&"circular+stamp_run", &"circular_double+stamp", &"circular+resolution_cross", &"circular_burst+stamp_run"],
+	[&"circular+stamp_run", &"circular_double+stamp", &"circular+resolution_cross", &"circular_burst+stamp_run",
+		&"resolution+stamp_gap"],
 	[&"circular+stamp_run", &"circular_double+stamp", &"circular+resolution_cross", &"circular_double+resolution",
 		&"resolution+stamp_gap", &"circular_burst+stamp_run"],
 	[&"circular+stamp_run", &"circular_double+stamp", &"circular+resolution_cross", &"circular_double+resolution",

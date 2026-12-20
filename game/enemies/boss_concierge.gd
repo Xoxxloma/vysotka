@@ -28,7 +28,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/concierge/rebuff_windup_1": 0.7,
 	&"boss/concierge/rebuff_windup_2": 0.6,
 	&"boss/concierge/rebuff_windup_3": 0.5,
-	&"boss/concierge/rebuff_damage": 15.0,
+	&"boss/concierge/rebuff_damage": 12.0,  # Task 85.3: x0.8 (was 15.0)
 	&"boss/concierge/rebuff_push": 10.0,
 	&"boss/concierge/blast_phase": 1.0,
 	&"boss/concierge/blast_near": 3.0,

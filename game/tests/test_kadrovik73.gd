@@ -156,8 +156,10 @@ func _ring(kadr: Kadrovik) -> Node3D:
 
 
 ## The ring goes out of his desk faster than the hero runs and strikes him standing - once.
+## (Task 85.2: «Анкета»'s rings have gaps; these tests take a ring with none.)
 func test_the_ring_strikes_who_stands() -> bool:
 	_knob(&"player/max_hp", 1000.0)
+	_knob(&"kadr/ring_gaps_early", 0.0)
 	var kadr := _still()
 	await physics_frames(2)
 	check(Tuning.f(&"kadr/ring_speed", 0.0) > Tuning.f(&"player/speed", 0.0), "faster than the hero runs")
@@ -165,7 +167,7 @@ func test_the_ring_strikes_who_stands() -> bool:
 	check(ring != null, "one ring")
 	if ring == null:
 		return true
-	check(ring.get(&"gaps").is_empty(), "no gaps in «Анкета»")
+	check(ring.get(&"gaps").is_empty(), "no gaps (kadr/ring_gaps_early 0)")
 	var hp := _player.health.hp
 	check(await _until(func() -> bool: return _in_group(CIRCULAR.GROUP).is_empty(), 4.0), "it went out past the walls")
 	check(hp - _player.health.hp >= Tuning.f(&"kadr/ring_damage", 0.0) - 0.01, "struck: %s -> %s" % [hp, _player.health.hp])
@@ -176,6 +178,7 @@ func test_the_ring_strikes_who_stands() -> bool:
 ## The dash through the ring: its i-frames take him through, no damage.
 func test_the_dash_goes_through_the_ring() -> bool:
 	_knob(&"player/max_hp", 1000.0)
+	_knob(&"kadr/ring_gaps_early", 0.0)
 	var kadr := _still()
 	_player.global_position = Vector3(0.0, 0.0, 6.5)
 	await physics_frames(2)
@@ -196,6 +199,7 @@ func test_the_dash_goes_through_the_ring() -> bool:
 ## Control: a dash away from the ring does not save him (it catches him after).
 func test_a_dash_away_is_caught() -> bool:
 	_knob(&"player/max_hp", 1000.0)
+	_knob(&"kadr/ring_gaps_early", 0.0)
 	var kadr := _still()
 	_player.global_position = Vector3(0.0, 0.0, 3.5)
 	await physics_frames(2)
@@ -212,13 +216,29 @@ func test_a_dash_away_is_caught() -> bool:
 	return true
 
 
-## Late sections (kadr/ring_gaps_from): kadr/ring_gaps gaps; standing in one - no hurt.
+## Task 85.2: from «Анкета» (kadr/ring_gaps_from 0) a ring has gaps - kadr/ring_gaps_early before «Взыскания».
+func test_early_rings_have_their_gaps() -> bool:
+	var kadr := _still()
+	await physics_frames(2)
+	check_eq(roundi(Tuning.f(&"kadr/ring_gaps_from", -1.0)), 0, "85.2 gaps from «Анкета»")
+	for section in Kadrovik.WAVE.LATE_FROM:
+		kadr.section = section
+		var ring := _ring(kadr)
+		if ring == null:
+			check(false, "one ring")
+			continue
+		check_eq((ring.get(&"gaps") as Array).size(), roundi(Tuning.f(&"kadr/ring_gaps_early", 0.0)), "section %d: kadr/ring_gaps_early gaps" % section)
+	_free_group(CIRCULAR.GROUP)
+	return true
+
+
+## Late sections (from «Взыскания»): kadr/ring_gaps gaps; standing in one - no hurt.
 ## Doubled: two rings kadr/ring_double apart.
 func test_late_rings_have_gaps_and_come_doubled() -> bool:
 	_knob(&"player/max_hp", 1000.0)
 	var kadr := _still()
 	await physics_frames(2)
-	kadr.section = roundi(Tuning.f(&"kadr/ring_gaps_from", 0.0))
+	kadr.section = Kadrovik.WAVE.LATE_FROM
 	var ring := _ring(kadr)
 	if ring == null:
 		check(false, "one ring")

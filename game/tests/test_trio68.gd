@@ -14,7 +14,7 @@ const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_trio68"
 const FRAME := 1.0 / 60.0
 const STEER := 60.0
-const WET_DAMAGE := 5.0
+const WET_DAMAGE := 4.0  # Task 85.3: was 5
 const WET_EVERY := 0.5
 const WET_SLOW := 0.45
 

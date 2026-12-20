@@ -284,15 +284,15 @@ func test_arson_a_canister_s_pool_4_m_across_4_every_quarter_and_8_a_second_3_s_
 	return true
 
 
-func test_casing_absorbs_3_blows() -> bool:
+func test_casing_absorbs_2_blows() -> bool:
 	await _setup(4709)
 	spawn(&"creep", Vector3(10.0, 0.0, 6.0))
 	effects.cast(&"casing")
 	var hp := player.health.hp
-	for i in 4:
+	for i in 3:
 		player.hurtbox.take_hit(HitInfo.make(20.0, HitInfo.KIND_AREA))
 		await game_seconds(0.7)
-	check_near(hp - player.health.hp, 20.0, "§3a the casing absorbs 3 blows; the fourth lands", 0.001)
+	check_near(hp - player.health.hp, 20.0, "§3a (task 85.4) the casing absorbs 2 blows; the third lands", 0.001)
 	await finish()
 	return true
 

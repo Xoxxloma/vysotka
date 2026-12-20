@@ -395,7 +395,7 @@ func test_the_knives_are_7_in_a_fan_of_70_at_18_m_s_and_look_like_knives() -> bo
 	# Q-26 (fixed in 9eadccd): a block stands behind her here (Obstacle1); the fan's
 	# edge knives were lost in it while they started behind her back.
 	for row: Array in [[&"boss/cook/knives_count", 7.0], [&"boss/cook/knives_fan", 70.0], [&"boss/cook/knives_speed", 18.0],
-			[&"boss/cook/knives_damage", 8.0], [&"boss/cook/knives_windup", 0.5]]:
+			[&"boss/cook/knives_damage", 6.0], [&"boss/cook/knives_windup", 0.5]]:
 		check_near(Tuning.default_of(row[0]), row[1], "§7a.4 %s is %s" % [row[0], row[1]])
 	var model := ObstacleLook.scene_of("boss_knives") != null
 	# The knives of one throw come in one frame; each one's flight from two frames.
@@ -516,7 +516,7 @@ func test_the_cook_s_blows_by_their_numbers() -> bool:
 		amounts[amount] = int(amounts.get(amount, 0)) + 1
 	check(not player_hits.is_empty(), "control: the cook struck the hero 1.5 m from her")
 	for amount: float in amounts:
-		check([6.0, 12.0, 8.0].has(amount), "§7a.4 the cook's blows are 6, 12 or 8: %s" % [amounts])
+		check([5.0, 10.0, 6.0].has(amount), "§7a.4 (85.3: x0.8) the cook's blows are 5, 10 or 6: %s" % [amounts])
 	check(amounts.has(6.0), "§7a.4 the ladle's blows of 6 came: %s" % [amounts])
 	await finish()
 	return true

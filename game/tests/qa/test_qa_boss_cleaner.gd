@@ -71,16 +71,16 @@ func test_her_numbers_are_the_rules() -> bool:
 	check_eq(_b.get(&"persona"), &"cleaner", "control: she is the cleaner (after the cook, by the switch at 75 %)")
 	for row: Array in [
 		[&"boss/cleaner/speed", 0.6], [&"boss/cleaner/sweep_windup", 0.75], [&"boss/cleaner/sweep_windup_late", 0.6],
-		[&"boss/cleaner/sweep_radius", 3.5], [&"boss/cleaner/sweep_damage", 22.0], [&"boss/cleaner/sweep_push", 12.0],
+		[&"boss/cleaner/sweep_radius", 3.5], [&"boss/cleaner/sweep_damage", 18.0], [&"boss/cleaner/sweep_push", 12.0],
 		[&"boss/cleaner/sweep_recover", 0.6], [&"boss/cleaner/wet_min", 2.0], [&"boss/cleaner/wet_max", 3.0],
-		[&"boss/cleaner/wet_radius", 1.5], [&"boss/cleaner/wet_damage", 5.0], [&"boss/cleaner/wet_every", 0.5],
+		[&"boss/cleaner/wet_radius", 1.5], [&"boss/cleaner/wet_damage", 4.0], [&"boss/cleaner/wet_every", 0.5],
 		[&"boss/cleaner/wet_slow", 0.45], [&"boss/cleaner/wet_cap", 6.0], [&"boss/cleaner/collapse_windup", 0.9], [&"boss/cleaner/collapse_windup_late", 0.8],
 		[&"boss/cleaner/collapse_min", 6.0], [&"boss/cleaner/collapse_max", 10.0], [&"boss/cleaner/collapse_aimed", 3.0],
-		[&"boss/cleaner/collapse_shadow", 0.6], [&"boss/cleaner/collapse_damage", 15.0], [&"boss/cleaner/collapse_damage_big", 20.0],
+		[&"boss/cleaner/collapse_shadow", 0.6], [&"boss/cleaner/collapse_damage", 12.0], [&"boss/cleaner/collapse_damage_big", 16.0],
 		[&"boss/cleaner/collapse_radius_min", 0.5], [&"boss/cleaner/collapse_big_radius_max", 1.5],
 		[&"boss/cleaner/collapse_big_min", 2.0], [&"boss/cleaner/collapse_big_max", 3.0],
 		[&"boss/cleaner/collapse_block", _block()], [&"boss/cleaner/charge_windup", 0.7], [&"boss/cleaner/charge_windup_late", 0.6],
-		[&"boss/cleaner/charge_speed", 18.0], [&"boss/cleaner/charge_damage", 25.0], [&"boss/cleaner/charge_stun", 2.0],
+		[&"boss/cleaner/charge_speed", 18.0], [&"boss/cleaner/charge_damage", 20.0], [&"boss/cleaner/charge_stun", 2.0],
 	]:
 		check_near(Tuning.default_of(row[0]), row[1], "§7a.3-4 %s is %s" % [row[0], row[1]])
 	await finish()
@@ -124,8 +124,8 @@ func test_a_turn_of_the_cleaner() -> bool:
 				slowed = slowed or is_equal_approx(float(player.get(&"speed_scale")), 0.45)
 	check(not amounts.is_empty(), "control: she struck the hero")
 	for amount: float in amounts:
-		check([22.0, 5.0, 15.0, 20.0, 25.0].has(amount), "§7a.4/68.4 her blows are 22, 5, 15, 20 or 25: %s" % [amounts])
-	check(amounts.has(22.0), "§7a.4 the sweep of 22 came: %s" % [amounts])
+		check([18.0, 4.0, 12.0, 16.0, 20.0].has(amount), "§7a.4/68.4 (85.3: x0.8) her blows are 18, 4, 12, 16 or 20: %s" % [amounts])
+	check(amounts.has(18.0), "§7a.4 the sweep of 18 (85.3) came: %s" % [amounts])
 	check(not zone_steps.is_empty(), "control: a sweep left wet zones")
 	for step in zone_steps:
 		check(step >= 2 and step <= 3, "§7a.4 a sweep leaves 2-3 wet zones: %s" % [zone_steps])
@@ -212,9 +212,9 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 		check(crumbled == lifetimes.size(), "§8ян.8 each piece off the floor crumbles (dust): %d of %d" % [crumbled, lifetimes.size()])
 	# 4a3fc8f: pieces of 0.5-1.5 m, 2-3 big ones a collapse, 15 a piece and 20 a big one.
 	for pieces: Array in sizes:
-		var big: Array = pieces.filter(func(r: Array) -> bool: return is_equal_approx(float(r[1]), 20.0))
-		var small: Array = pieces.filter(func(r: Array) -> bool: return is_equal_approx(float(r[1]), 15.0))
-		check_eq(big.size() + small.size(), pieces.size(), "§7a.4 a piece hurts 15, a big one 20: %s" % [pieces])
+		var big: Array = pieces.filter(func(r: Array) -> bool: return is_equal_approx(float(r[1]), 16.0))
+		var small: Array = pieces.filter(func(r: Array) -> bool: return is_equal_approx(float(r[1]), 12.0))
+		check_eq(big.size() + small.size(), pieces.size(), "§7a.4 (85.3) a piece hurts 12, a big one 16: %s" % [pieces])
 		check(big.size() >= 2 and big.size() <= 3, "§7a.4 2-3 big pieces a collapse: %d of %d" % [big.size(), pieces.size()])
 		for r: Array in pieces:
 			check(float(r[0]) >= 0.5 - 0.001 and float(r[0]) <= 1.5 + 0.001, "§7a.4 a piece of 0.5-1.5 m: %.2f" % float(r[0]))
@@ -222,7 +222,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 		for r: Array in big:
 			smallest_big = minf(smallest_big, float(r[0]))
 		for r: Array in small:
-			check(float(r[0]) < smallest_big, "§7a.4 the big ones (20) are the larger pieces: %.2f vs %.2f" % [float(r[0]), smallest_big])
+			check(float(r[0]) < smallest_big, "§7a.4 the big ones (16) are the larger pieces: %.2f vs %.2f" % [float(r[0]), smallest_big])
 	# 4a3fc8f: the shadow 0.6 s, the fall its last 0.15 s - nothing in the air before.
 	var fell_seen := 0
 	for id: int in falls:

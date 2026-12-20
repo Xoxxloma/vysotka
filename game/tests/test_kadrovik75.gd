@@ -105,8 +105,9 @@ func test_ring_gaps_face_the_hall() -> bool:
 	var front := atan2(kadr.facing.z, kadr.facing.x)
 	var most := deg_to_rad(MOVES.FRONT_ARC) * 0.5 + 0.001
 	for i in 40:
+		kadr.section = i % 4
 		var gaps: Array[Vector2] = kadr.moves.call(&"ring_gaps")
-		check_eq(gaps.size(), roundi(Tuning.f(&"kadr/ring_gaps", 0.0)), "kadr/ring_gaps gaps")
+		check_eq(gaps.size(), int(kadr.moves.call(&"gap_count")), "section %d: its gaps (85.2)" % kadr.section)
 		for gap in gaps:
 			check(absf(angle_difference(gap.x, front)) <= most, "a gap on the hall's side: %.0f deg off" % rad_to_deg(angle_difference(gap.x, front)))
 	return true
@@ -177,7 +178,7 @@ func test_a_series_of_rings() -> bool:
 		sent.clear()
 		kadr.section = case[0]
 		var count := roundi(Tuning.f(case[1], 0.0))
-		check(count >= 3 and count <= 4, "3-4 rings: %d" % count)
+		check(count >= 2 and count <= 4, "2-4 rings (85.2: 2 before «Взыскания»): %d" % count)
 		var hold: float = kadr.moves.call(&"run", &"circular_burst")
 		check_eq(sent.size(), 1, "section %d: the first ring at once" % case[0])
 		# Each ring looked at as it comes (an early one may be gone past the walls by the last).
@@ -191,7 +192,8 @@ func test_a_series_of_rings() -> bool:
 			waited += FRAME
 		check_eq(sent.size(), count, "section %d: %d rings" % [case[0], count])
 		check_eq(gaps_of.size(), count, "each seen")
-		check(gaps_of.values().all(func(n: int) -> bool: return n == roundi(Tuning.f(&"kadr/ring_gaps", 0.0))), "each with its gaps: %s" % [gaps_of.values()])
+		var want := int(kadr.moves.call(&"gap_count"))
+		check(gaps_of.values().all(func(n: int) -> bool: return n == want), "each with its gaps: %s" % [gaps_of.values()])
 		check(hold >= gap * float(count - 1), "the chain waits for the series: %.2f" % hold)
 	_free_all()
 	sent.clear()
@@ -236,9 +238,10 @@ func test_the_band_is_what_hurts() -> bool:
 		var off := Vector2(spot.x, spot.z)
 		check(absf(off.length() - now) < 0.01, "a sheet on the band: %.2f of %.2f" % [off.length(), now])
 		check(not bool(ring.call(&"in_gap", off.angle())), "no sheet in a gap")
-	# The hero standing (out of its gaps): struck as the band reaches him.
+	# The hero standing (out of its gaps): struck as the band reaches him (task 85.2: a ring of «Анкета» with none).
 	_free_all()
 	kadr.section = 0
+	_knob(&"kadr/ring_gaps_early", 0.0)
 	var hp := _player.health.hp
 	var at := Vector2(_player.global_position.x, _player.global_position.z).length()
 	kadr.moves.call(&"run", &"circular")

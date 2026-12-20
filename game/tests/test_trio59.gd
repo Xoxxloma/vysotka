@@ -88,9 +88,9 @@ func test_the_knobs_of_the_rules() -> bool:
 	var boss := await _begin(Vector3(0.0, 0.0, -4.0), Vector3(0.0, 0.0, 4.0))
 	var want := {
 		&"boss/cook/lunge_windup": 0.5, &"boss/cook/lunge_len": 7.0, &"boss/cook/lunge_width": 1.2, &"boss/cook/lunge_speed": 28.0,
-		&"boss/cook/lunge_damage": 12.0, &"boss/cook/lunge_push": 8.0, &"boss/cook/lunge_open": 1.2, &"boss/cook/near": 4.0,
+		&"boss/cook/lunge_damage": 10.0, &"boss/cook/lunge_push": 8.0, &"boss/cook/lunge_open": 1.2, &"boss/cook/near": 4.0,
 		&"boss/cook/yank_at": 0.6, &"boss/cook/yank_windup": 0.3, &"boss/cook/yank_arc": 120.0, &"boss/cook/yank_range": 2.2,
-		&"boss/cook/yank_damage": 6.0, &"boss/cook/yank_push": 6.0, &"boss/combo_window": 3.0,  # 78.7: was 2, now a wave's
+		&"boss/cook/yank_damage": 5.0, &"boss/cook/yank_push": 6.0, &"boss/combo_window": 3.0,  # 78.7: was 2, now a wave's
 		&"boss/cleaner/turn_windup": 0.5, &"boss/cleaner/charge_turns": 4.0, &"boss/cleaner/charge_stun": 2.0,
 		&"boss/concierge/guards": 2.0, &"boss/concierge/guard_from": 1.5,
 	}

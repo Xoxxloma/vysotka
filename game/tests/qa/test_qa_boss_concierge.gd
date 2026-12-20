@@ -121,7 +121,7 @@ func test_her_numbers_are_the_rules() -> bool:
 	for row: Array in [
 		[&"boss/creeps_max", 8.0], [&"boss/concierge/speed", 0.8], [&"boss/concierge/keep_min", 6.0], [&"boss/concierge/keep_max", 8.0],
 		[&"boss/concierge/keys_windup", 0.7], [&"boss/concierge/keys_windup_late", 0.5], [&"boss/concierge/keys_reach", 9.0],
-		[&"boss/concierge/keys_damage", 10.0], [&"boss/concierge/keys_crowd", 4.0], [&"boss/concierge/keys_pause_crowd", 10.0],
+		[&"boss/concierge/keys_damage", 8.0], [&"boss/concierge/keys_crowd", 4.0], [&"boss/concierge/keys_pause_crowd", 10.0],
 		[&"boss/concierge/keys_pause_min", 3.0], [&"boss/concierge/keys_pause_max", 4.0],
 		[&"boss/concierge/whistle_windup", 0.7], [&"boss/concierge/whistle_windup_late", 0.6],
 		[&"boss/concierge/whistle_min", 4.0], [&"boss/concierge/whistle_max", 5.0],
@@ -173,7 +173,7 @@ func test_her_crowd_and_her_keys() -> bool:
 		while hits_seen < player_hits.size():
 			var hit := player_hits[hits_seen]
 			if hit.tag == &"keys":
-				check_near(hit.amount, 10.0, "§7a.4 a pass of the keys strikes 10", 0.01)
+				check_near(hit.amount, 8.0, "§7a.4 (85.3) a pass of the keys strikes 8", 0.01)
 				if creeps.size() >= 4:
 					keys_hits.append(clock.now)
 			hits_seen += 1

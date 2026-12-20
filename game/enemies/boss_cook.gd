@@ -24,14 +24,14 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cook/lunge_windup": 0.5,
 	&"boss/cook/lunge_width": 1.2,
 	&"boss/cook/lunge_speed": 28.0,
-	&"boss/cook/lunge_damage": 12.0,
+	&"boss/cook/lunge_damage": 10.0,  # Task 85.3: x0.8 (was 12.0)
 	&"boss/cook/lunge_push": 8.0,
 	&"boss/cook/lunge_open": 1.2,
 	&"boss/cook/yank_at": 0.6,
 	&"boss/cook/yank_windup": 0.3,
 	&"boss/cook/yank_arc": 120.0,
 	&"boss/cook/yank_range": 2.2,
-	&"boss/cook/yank_damage": 6.0,
+	&"boss/cook/yank_damage": 5.0,  # Task 85.3: x0.8 (was 6.0)
 	&"boss/cook/yank_push": 6.0,
 }
 const LUNGE_TAG := &"lunge"
