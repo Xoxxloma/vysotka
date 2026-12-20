@@ -8,8 +8,12 @@
 ##   «жарка» (fry) - sets him on fire: `zone/burn_ticks` ticks of `zone/burn` of his most
 ##     health every `zone/burn_tick` s (3 x 4 % - a fry and its fire never kill from full);
 ##   «трамплин» (spring) - throws him `zone/throw` m/s, aside of his way.
-## The nuts, endless: E (`interact`; no pickup in the Zone) throws one along his aim
-## `zone/nut_range` m in `zone/nut_sec` s, one per `zone/nut_cooldown` s. A nut over an
+## The nuts, endless: E (`interact`; no pickup in the Zone) throws one to his aim's point
+## (task 85.1, the author: «гайку бросать по прицелу ... как с активными способностями»:
+## the mouse's point on the floor, `zone/nut_range` m at most; the stick: that far along
+## his aim) in `zone/nut_sec` s, one per `zone/nut_cooldown` s. Where it will land shows
+## under the cursor all the while - the chambers' own aim marks (drum/aim_shape.gd: a white
+## ring, the hero's teal point), and each nut in the air its landing's point. A nut over an
 ## anomaly ends by its kind - thrown aside (spring), burnt (fry), gone (meat) - and the
 ## anomaly lights for `zone/lit_sec` s (ZoneLook.LIT); a nut that lands on clear floor
 ## stays there, a mark (the last `zone/nuts_kept`). The hero in one lights it too.
@@ -26,6 +30,14 @@ signal nut_found(kind: StringName, index: int)
 const PLAN := preload("res://run/easter/zone_plan.gd")
 const LOOK := preload("res://run/easter/zone_look.gd")
 const ROOM := preload("res://rooms/zone_room.gd")
+## Task 85.1: the chambers' aim marks (their RING), drawn for the nut.
+const AIM_SHAPE := preload("res://drum/aim_shape.gd")
+const AIM_NAME := "NutAim"
+## The aim's ring round the point, m; a nut in the air marks its landing this faint.
+const AIM_RING := 0.45
+const AIM_FLYING_ALPHA := 0.6
+## The cursor nearer than this to the hero: the nut goes 1 m along his aim (as the throws).
+const POINT_BLANK := 0.3
 const TUNING: Dictionary[StringName, float] = {
 	## The share of the hero's most health an anomaly takes (two kill: «убивает с 2-х раз»).
 	&"zone/damage": 0.55,
@@ -58,8 +70,9 @@ var stopped: bool = false
 var _rearm: PackedFloat32Array = PackedFloat32Array()
 var _lit: PackedFloat32Array = PackedFloat32Array()
 var _discs: Array[MeshInstance3D] = []
-## Each nut: {node, state, velocity, left, kind}.
+## Each nut: {node, state, velocity, left, kind; flying: from, to (local), age, time, rise}.
 var _nuts: Array[Dictionary] = []
+var _aim: AIM_SHAPE
 var _nut_wait: float = 0.0
 var _burn_ticks: int = 0
 var _burn_left: float = 0.0
@@ -91,6 +104,8 @@ func setup(layout: RoomLayout, seed: int, p_hero: Node3D) -> void:
 		_discs.append(LOOK.disc(self, anomaly["at"], float(anomaly["radius"])))
 	LOOK.grass(self, layout, seed)
 	_warm = LOOK.warm(self)
+	_aim = AIM_SHAPE.new(AIM_NAME)
+	add_child(_aim)
 
 
 func _physics_process(delta: float) -> void:
@@ -110,28 +125,74 @@ func _physics_process(delta: float) -> void:
 		if _lit[index] > 0.0:
 			_lit[index] = maxf(_lit[index] - delta, 0.0)
 			LOOK.set_lit(_discs[index], minf(_lit[index], 1.0))
-	if Input.is_action_just_pressed(&"interact") and is_instance_valid(hero) and hero.has_method(&"get_aim_direction"):
-		throw_nut(hero.call(&"get_aim_direction"))
+	if Input.is_action_just_pressed(&"interact"):
+		throw_at_aim()
 	_tick_nuts(delta)
+	_draw_aim()
 	_tick_hero()
 	_tick_burn(delta)
 
 
-## A nut thrown from the hero along `direction` (flat); false while the last one's pause lasts.
-func throw_nut(direction: Vector3) -> bool:
-	if _nut_wait > 0.0 or not is_instance_valid(hero):
+## E: a nut to aim_point(); false while the last one's pause lasts or with no aim.
+func throw_at_aim() -> bool:
+	if stopped or not is_instance_valid(hero) or not hero.has_method(&"get_aim_direction"):
 		return false
-	var flat := Vector3(direction.x, 0.0, direction.z)
-	if flat.length() < 0.01:
+	return throw_nut(aim_point())
+
+
+## Where a nut thrown now lands (global, on the floor): the cursor's point on the floor,
+## `zone/nut_range` m from the hero at most; on the stick that far along his aim.
+## Vector3.INF with no hero or no aim.
+func aim_point() -> Vector3:
+	if not is_instance_valid(hero) or not hero.has_method(&"get_aim_direction"):
+		return Vector3.INF
+	var here := Vector3(hero.global_position.x, 0.0, hero.global_position.z)
+	var aim: Vector3 = hero.call(&"get_aim_direction")
+	aim = Vector3(aim.x, 0.0, aim.z).normalized() if Vector2(aim.x, aim.z).length() > 0.01 else Vector3.FORWARD
+	var reach := maxf(tuned(&"zone/nut_range"), 0.0)
+	var pad: Variant = hero.call(&"is_gamepad_mode") if hero.has_method(&"is_gamepad_mode") else false
+	if (pad is bool and pad) or not hero.has_method(&"get_aim_point"):
+		return here + aim * reach
+	var under: Vector3 = hero.call(&"get_aim_point")
+	var to := Vector3(under.x, 0.0, under.z) - here
+	return _in_room(here + (to.limit_length(reach) if to.length() > POINT_BLANK else aim * minf(1.0, reach)))
+
+
+## `point` (global, flat) inside the room's walls, where a nut stops (_fly's clamp).
+func _in_room(point: Vector3) -> Vector3:
+	var half := _room_half()
+	if half == Vector2.INF:
+		return point
+	var local := to_local(point)
+	return to_global(Vector3(clampf(local.x, -half.x, half.x), local.y, clampf(local.z, -half.y, half.y)))
+
+
+func _room_half() -> Vector2:
+	var arena := get_parent() as Arena
+	if arena != null and arena.layout != null:
+		return arena.layout.size * 0.5 - Vector2(0.15, 0.15)
+	return Vector2.INF
+
+
+## A nut thrown from the hero to `point` (global; flat, `zone/nut_range` m from him at most)
+## in `zone/nut_sec` s on an arc; false while the last one's pause lasts.
+func throw_nut(point: Vector3) -> bool:
+	if _nut_wait > 0.0 or not is_instance_valid(hero) or not point.is_finite():
 		return false
+	var here := Vector3(hero.global_position.x, 0.0, hero.global_position.z)
+	var to_global := _in_room(here + (Vector3(point.x, 0.0, point.z) - here).limit_length(maxf(tuned(&"zone/nut_range"), 0.0)))
 	_nut_wait = tuned(&"zone/nut_cooldown")
 	var time := maxf(tuned(&"zone/nut_sec"), 0.1)
-	var speed := tuned(&"zone/nut_range") / time
 	var rise := (NUT_REST - NUT_FROM + 0.5 * GRAVITY * time * time) / time
 	var node := LOOK.nut()
 	add_child(node)
-	node.global_position = Vector3(hero.global_position.x, NUT_FROM, hero.global_position.z)
-	_nuts.append({"node": node, "state": Nut.FLYING, "velocity": flat.normalized() * speed + Vector3.UP * rise, "left": 0.0, "kind": &""})
+	node.global_position = Vector3(here.x, NUT_FROM, here.z)
+	var from := node.position
+	var to := to_local(to_global)
+	to.y = NUT_REST
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z) / time
+	_nuts.append({"node": node, "state": Nut.FLYING, "velocity": flat + Vector3.UP * rise, "left": 0.0, "kind": &"",
+		"from": from, "to": to, "age": 0.0, "time": time, "rise": rise})
 	Events.sfx.emit(&"throw", hero.global_position)
 	_keep_nuts()
 	return true
@@ -150,6 +211,20 @@ func lit_left(index: int) -> float:
 ## The nuts there now (flying, lying, ending).
 func nut_count() -> int:
 	return _nuts.size()
+
+
+## Where the nuts lying on the floor are (global; tests).
+func lying_nuts() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for nut in _nuts:
+		if nut["state"] == Nut.LYING and is_instance_valid(nut["node"]):
+			out.append((nut["node"] as Node3D).global_position)
+	return out
+
+
+## The aim's marks drawn now (AimShape.marks(): the live aim first; tests).
+func aim_marks() -> Array[Dictionary]:
+	return _aim.marks() if is_instance_valid(_aim) else ([] as Array[Dictionary])
 
 
 ## The hits end (the hero's death caught, the room left); his fire goes out.
@@ -245,10 +320,7 @@ func _end_burn() -> void:
 
 
 func _tick_nuts(delta: float) -> void:
-	var half := Vector2.INF
-	var arena := get_parent() as Arena
-	if arena != null and arena.layout != null:
-		half = arena.layout.size * 0.5 - Vector2(0.15, 0.15)
+	var half := _room_half()
 	for index in range(_nuts.size() - 1, -1, -1):
 		var nut: Dictionary = _nuts[index]
 		var node := nut["node"] as Node3D
@@ -270,11 +342,19 @@ func _tick_nuts(delta: float) -> void:
 					_nuts.remove_at(index)
 
 
+## The arc by its time (task 85.1: it lands on its point, whatever the ticks).
 func _fly(nut: Dictionary, node: Node3D, delta: float, half: Vector2) -> void:
+	var time := float(nut["time"])
+	var age := minf(float(nut["age"]) + delta, time)
+	nut["age"] = age
+	var from: Vector3 = nut["from"]
+	var to: Vector3 = nut["to"]
+	var flat := from.lerp(to, age / time)
+	var rise := float(nut["rise"])
+	node.position = Vector3(flat.x, NUT_FROM + rise * age - 0.5 * GRAVITY * age * age, flat.z)
 	var velocity: Vector3 = nut["velocity"]
-	velocity.y -= GRAVITY * delta
+	velocity.y = rise - GRAVITY * age
 	nut["velocity"] = velocity
-	node.position += velocity * delta
 	node.rotate_y(9.0 * delta)
 	if half != Vector2.INF:
 		node.position.x = clampf(node.position.x, -half.x, half.x)
@@ -283,7 +363,7 @@ func _fly(nut: Dictionary, node: Node3D, delta: float, half: Vector2) -> void:
 	if found >= 0:
 		_nut_found(nut, node, found)
 		return
-	if node.position.y <= NUT_REST:
+	if age >= time or node.position.y <= NUT_REST:
 		node.position.y = NUT_REST
 		nut["state"] = Nut.LYING
 
@@ -299,6 +379,22 @@ func _nut_found(nut: Dictionary, node: Node3D, index: int) -> void:
 	light(index)
 	LOOK.nut_end(node, kind)
 	nut_found.emit(kind, index)
+
+
+## Task 85.1: the aim's ring and point where a nut thrown now lands, and each nut in the
+## air its landing's point; nothing once the field stopped.
+func _draw_aim() -> void:
+	if not is_instance_valid(_aim):
+		return
+	var marks: Array[Dictionary] = []
+	var point := aim_point()
+	if not stopped and point.is_finite():
+		marks.append({"kind": AIM_SHAPE.RING, "at": point, "radius": AIM_RING, "point": true, "fill": false})
+	for nut in _nuts:
+		if nut["state"] == Nut.FLYING:
+			var landing := to_global(nut["to"])
+			marks.append({"kind": AIM_SHAPE.RING, "at": Vector3(landing.x, 0.0, landing.z), "radius": 0.0, "point": true, "alpha": AIM_FLYING_ALPHA})
+	_aim.draw_marks(marks)
 
 
 ## No more lying nuts than `zone/nuts_kept`: the oldest go.

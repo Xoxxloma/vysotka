@@ -36,6 +36,24 @@ var _waves: WaveDirector
 var _log: RunLog
 
 
+## Task 85.1: a hero with an aim - its cursor's point on the floor, the stick or the mouse.
+class AimStub:
+	extends Node3D
+
+	var aim_point: Vector3 = Vector3.ZERO
+	var pad: bool = false
+
+	func get_aim_point() -> Vector3:
+		return aim_point
+
+	func get_aim_direction() -> Vector3:
+		var way := Vector3(aim_point.x - global_position.x, 0.0, aim_point.z - global_position.z)
+		return way.normalized() if way.length() > 0.01 else Vector3.FORWARD
+
+	func is_gamepad_mode() -> bool:
+		return pad
+
+
 class PlayerStub:
 	extends CharacterBody3D
 
@@ -355,7 +373,7 @@ func test_a_nut_lights_the_anomaly() -> bool:
 		found[1] = kind)
 	hero.global_position = Vector3(throw["from"].x, 0.0, throw["from"].y)
 	check(not field.is_lit(index), "control: unseen before")
-	check(field.throw_nut(throw["way"]), "a nut thrown")
+	check(field.throw_nut(hero.global_position + throw["way"] * NUT_RANGE), "a nut thrown")
 	await seconds(0.8)
 	check_eq(found[0], index, "§8яяа.2 the nut found it")
 	check_eq(found[1], field.anomalies[index]["kind"], "by its kind")
@@ -373,9 +391,54 @@ func test_a_nut_lights_the_anomaly() -> bool:
 	if not clear.is_empty():
 		hero.global_position = Vector3(clear["from"].x, 0.0, clear["from"].y)
 		var before := field.nut_count()
-		field.throw_nut(clear["way"])
+		field.throw_nut(hero.global_position + clear["way"] * NUT_RANGE)
 		await seconds(1.0)
 		check_eq(field.nut_count(), before + 1, "a nut on clear floor lies there")
+	return true
+
+
+## Task 85.1 (the author: «гайку бросать по прицелу ... как с активными способностями»):
+## E throws the nut to the point under the cursor - it lies there; a cursor past 6 m: 6 m
+## toward it; the stick: 6 m along the aim. The ring under the cursor shows the spot first.
+func test_a_nut_falls_at_the_aim_point() -> bool:
+	var layout := ROOM.make_zone(8302)
+	var hero := add_node(AimStub.new()) as AimStub
+	var field := FIELD.new()
+	add_node(field)
+	field.setup(layout, 8302, hero)
+	var clear := _clear_floor_throw(layout, field.anomalies)
+	check(not clear.is_empty(), "control: a clear stretch of floor")
+	if clear.is_empty():
+		return true
+	var from := Vector3(clear["from"].x, 0.0, clear["from"].y)
+	var way: Vector3 = clear["way"]
+	hero.global_position = from
+	# The cursor 3.5 m off: the nut there, not at 6 m.
+	var target := from + way * 3.5
+	hero.aim_point = target
+	await physics_frames(2)
+	var marks := field.aim_marks()
+	check(not marks.is_empty() and (marks[0]["at"] as Vector3).distance_to(target) < 0.01, "§8яяа.2 the ring under the cursor before the throw: %s" % [marks])
+	check(field.throw_at_aim(), "E: a nut thrown")
+	await seconds(0.9)
+	var lying := field.lying_nuts()
+	check_eq(lying.size(), 1, "the nut lies")
+	if lying.size() == 1:
+		check(Vector2(lying[0].x, lying[0].z).distance_to(Vector2(target.x, target.z)) < 0.1, "§8яяа.2 at the aim's point: %s, aimed %s" % [lying[0], target])
+	# The cursor 9 m off: 6 m toward it.
+	hero.aim_point = from + way * 9.0
+	await seconds(0.5)
+	check(field.throw_at_aim(), "E again")
+	await seconds(0.9)
+	lying = field.lying_nuts()
+	check_eq(lying.size(), 2, "two lie")
+	if lying.size() == 2:
+		var far := from + way * NUT_RANGE
+		check(Vector2(lying[1].x, lying[1].z).distance_to(Vector2(far.x, far.z)) < 0.1, "§8яяа.2 no farther than 6 m: %s" % lying[1])
+	# The stick: 6 m along the aim.
+	hero.pad = true
+	hero.aim_point = from + way * 2.0
+	check(field.aim_point().distance_to(from + way * NUT_RANGE) < 0.01, "the stick: 6 m along the aim")
 	return true
 
 
