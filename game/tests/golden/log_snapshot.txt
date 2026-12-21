@@ -1,0 +1,1029 @@
+log event meta_exit keys=acting,augment_pool,level,room,runs,steps,tasks_counted,tasks_done,teacher_perks,time_sec,type,unlock_stage,wall_time
+log header drum_enabled bool
+log header drum_mode String
+log header drum_preset int
+log header format_version int
+log header house Array
+log header house_stage int
+log header input_device StringName
+log header meta_bought Dictionary
+log header meta_preset String
+log header peek bool
+log header player_label String
+log header run_style String
+log header seed int
+log header settings Dictionary
+log header settings. flicker bool
+log header settings. glitches String
+log header settings. hit_stop bool
+log header settings. shake int
+log header started_at String
+log header tuning_changed Array
+log header unlock_stage int
+log header waves_set int
+log result level int
+log result outcome String
+log result room int
+log result run_time_sec float
+log result wall_time float
+log room1 actions Dictionary
+log room1 actions. dash int
+log room1 actions. dash_strike int
+log room1 actions. drum int
+log room1 actions. grab int
+log room1 actions. punch int
+log room1 actions. throw int
+log room1 ampoules Array
+log room1 armor_damage float
+log room1 attacks Dictionary
+log room1 blocked Dictionary
+log room1 blocked. casing Array
+log room1 blocked. iframes int
+log room1 blocked. screen Array
+log room1 breakdown_shots int
+log room1 breakdowns int
+log room1 breaks Array
+log room1 brutes Dictionary
+log room1 brutes. charge_crashes int
+log room1 brutes. charges int
+log room1 brutes. crashes_into_obstacle int
+log room1 brutes. crashes_lured int
+log room1 brutes. friendly_hits Dictionary
+log room1 brutes. friendly_hits. charge int
+log room1 brutes. friendly_hits. circle int
+log room1 brutes. friendly_hits. piston int
+log room1 brutes. friendly_kills Dictionary
+log room1 brutes. friendly_kills. charge int
+log room1 brutes. friendly_kills. circle int
+log room1 brutes. friendly_kills. piston int
+log room1 brutes. hits_in_jam int
+log room1 brutes. hits_in_windup int
+log room1 brutes. seen int
+log room1 by_tag Dictionary
+log room1 choice bool
+log room1 clicks int
+log room1 clicks_under_hammer Array
+log room1 creeps Dictionary
+log room1 creeps. hits_while_poised int
+log room1 creeps. poised int
+log room1 crits int
+log room1 damage_dealt Dictionary
+log room1 damage_dealt. drum float
+log room1 damage_dealt. environment float
+log room1 damage_dealt. other float
+log room1 damage_dealt. punch float
+log room1 damage_dealt. throw float
+log room1 damage_taken float
+log room1 damage_taken_by Dictionary
+log room1 damage_taken_by. barrel_blast float
+log room1 damage_taken_by. brigade_billet float
+log room1 damage_taken_by. brigade_chain float
+log room1 damage_taken_by. brigade_fire float
+log room1 damage_taken_by. brute_charge float
+log room1 damage_taken_by. brute_circle float
+log room1 damage_taken_by. brute_piston float
+log room1 damage_taken_by. creep_lunge float
+log room1 damage_taken_by. fall float
+log room1 damage_taken_by. fused_arm float
+log room1 damage_taken_by. house_core_beam float
+log room1 damage_taken_by. other float
+log room1 damage_taken_by. panel_shock float
+log room1 damage_taken_by. pipe_jet float
+log room1 damage_taken_by. press_blow float
+log room1 damage_taken_by. shock_lunge float
+log room1 damage_taken_by. shooter_bottle float
+log room1 damage_taken_by. shooter_fire float
+log room1 damage_taken_by. shooter_rivet float
+log room1 dash Dictionary
+log room1 dash. busy int
+log room1 dash. done int
+log room1 dash. no_charge int
+log room1 dash_strike_hits int
+log room1 dash_strikes int
+log room1 dash_through int
+log room1 decree String
+log room1 decree_stats Dictionary
+log room1 drum_denied int
+log room1 drum_ready_unused_sec float
+log room1 duration_sec float
+log room1 env_took Dictionary
+log room1 env_took. barrel int
+log room1 env_took. edge int
+log room1 env_took. hatch int
+log room1 env_took. panel int
+log room1 env_took. pipe int
+log room1 feed_healed float
+log room1 finished bool
+log room1 fire_delays_sec Array
+log room1 flow Dictionary
+log room1 flow. alive_max int
+log room1 flow. alive_median float
+log room1 flow. idle_sec float
+log room1 flow. waiting_max int
+log room1 flow. waiting_median float
+log room1 fused Array
+log room1 ghosts int
+log room1 grab_fates Dictionary
+log room1 grab_fates. broken int
+log room1 grab_fates. died int
+log room1 grab_fates. throw int
+log room1 grab_fates. throw_env int
+log room1 grab_fates. timeout int
+log room1 grab_misses int
+log room1 grab_refused int
+log room1 grabs int
+log room1 guards_broken Array
+log room1 healers Dictionary
+log room1 healers. healed float
+log room1 healers. held_sec float
+log room1 healers. hits_in_aura int
+log room1 healers. lived_sec float
+log room1 healers. seen int
+log room1 held Dictionary
+log room1 held. chambers Array
+log room1 held. scales Dictionary
+log room1 held. scales. crit_chance float
+log room1 held. scales. crit_mult float
+log room1 held. scales. dash_charges float
+log room1 held. scales. drum_cooldown float
+log room1 held. scales. fists_damage float
+log room1 held. scales. fists_range float
+log room1 held. scales. taken_scale float
+log room1 held. upgrades Dictionary
+log room1 hits_taken int
+log room1 hits_taken_by Dictionary
+log room1 hits_taken_by. barrel_blast int
+log room1 hits_taken_by. brigade_billet int
+log room1 hits_taken_by. brigade_chain int
+log room1 hits_taken_by. brigade_fire int
+log room1 hits_taken_by. brute_charge int
+log room1 hits_taken_by. brute_circle int
+log room1 hits_taken_by. brute_piston int
+log room1 hits_taken_by. creep_lunge int
+log room1 hits_taken_by. fall int
+log room1 hits_taken_by. fused_arm int
+log room1 hits_taken_by. house_core_beam int
+log room1 hits_taken_by. other int
+log room1 hits_taken_by. panel_shock int
+log room1 hits_taken_by. pipe_jet int
+log room1 hits_taken_by. press_blow int
+log room1 hits_taken_by. shock_lunge int
+log room1 hits_taken_by. shooter_bottle int
+log room1 hits_taken_by. shooter_fire int
+log room1 hits_taken_by. shooter_rivet int
+log room1 hits_together Dictionary
+log room1 hits_together. 1 int
+log room1 hits_together. 2 int
+log room1 hits_together. 3+ int
+log room1 hits_together_max int
+log room1 hp_enter float
+log room1 hp_exit float
+log room1 hp_max float
+log room1 kills Dictionary
+log room1 kills. drum int
+log room1 kills. environment int
+log room1 kills. other int
+log room1 kills. punch int
+log room1 kills. throw int
+log room1 kills_by_method Dictionary
+log room1 kills_by_method. dash_strike int
+log room1 kills_by_method. drum int
+log room1 kills_by_method. friendly_brute int
+log room1 kills_by_method. friendly_other int
+log room1 kills_by_method. friendly_shooter int
+log room1 kills_by_method. other int
+log room1 kills_by_method. punch int
+log room1 kills_by_method. shaft int
+log room1 kills_by_method. shield int
+log room1 kills_by_method. throw int
+log room1 kills_by_method. throw_env int
+log room1 kills_by_method. wall int
+log room1 kills_by_role Dictionary
+log room1 kills_by_role. creep int
+log room1 kills_by_role. shooter int
+log room1 kills_under_rage int
+log room1 kind String
+log room1 layout String
+log room1 level int
+log room1 lie_dashes int
+log room1 lies int
+log room1 loop_shots int
+log room1 misfires int
+log room1 misfires_by_reason Dictionary
+log room1 music String
+log room1 music_at float
+log room1 nanorem_healed float
+log room1 overclocked_shots int
+log room1 passive_misfires int
+log room1 path String
+log room1 phantoms_killed int
+log room1 place_path String
+log room1 presses Dictionary
+log room1 presses. dash int
+log room1 presses. drum_click int
+log room1 presses. drum_fire int
+log room1 presses. drum_spin int
+log room1 presses. grab int
+log room1 presses. punch int
+log room1 psychosis_avg float
+log room1 psychosis_enter float
+log room1 psychosis_floor float
+log room1 psychosis_over_floor_avg float
+log room1 psychosis_peak float
+log room1 psychosis_peak_since_rest float
+log room1 punch_only_longest_sec float
+log room1 q_off_passive int
+log room1 q_presses Dictionary
+log room1 q_presses. with_enemies int
+log room1 q_presses. without_enemies int
+log room1 r_off_passive int
+log room1 r_presses Dictionary
+log room1 r_presses. with_enemies int
+log room1 r_presses. without_enemies int
+log room1 room int
+log room1 sec Dictionary
+log room1 sec. drum_ready float
+log room1 sec. fight float
+log room1 sec. hp Array
+log room1 sec. nearest Array
+log room1 sec. over_floor Array
+log room1 sec. psy Array
+log room1 sec. still float
+log room1 shaft_kills Dictionary
+log room1 shaft_kills. drum int
+log room1 shaft_kills. environment int
+log room1 shaft_kills. other int
+log room1 shaft_kills. punch int
+log room1 shaft_kills. throw int
+log room1 shield_rivets int
+log room1 shooters Dictionary
+log room1 shooters. aimed_sec float
+log room1 shooters. bursts int
+log room1 shooters. bursts_into_cover int
+log room1 shooters. covered_sec float
+log room1 shooters. rivets_hero int
+log room1 shooters. rivets_own int
+log room1 shooters. rivets_shield int
+log room1 shooters. seen int
+log room1 shots Array
+log room1 shots_by_module Dictionary
+log room1 slams Dictionary
+log room1 slams. bump Array
+log room1 slams. bumped Array
+log room1 slams. wall Array
+log room1 soft int
+log room1 spins int
+log room1 spins_under_hammer Array
+log room1 step_damage Array
+log room1 step_sec Array
+log room1 steps int
+log room1 strike Dictionary
+log room1 strike. blows int
+log room1 strike. broken Dictionary
+log room1 strike. charged int
+log room1 strike. refused int
+log room1 strike. torsion_blows int
+log room1 strike. torsion_sum float
+log room1 swings_hit int
+log room1 swings_hit_recharging int
+log room1 switches int
+log room1 template String
+log room1 throw_hits int
+log room1 throws int
+log room1 throws_into Dictionary
+log room1 throws_into. barrel int
+log room1 throws_into. edge int
+log room1 throws_into. hatch int
+log room1 throws_into. panel int
+log room1 throws_into. pipe int
+log room1 throws_into. shaft int
+log room1 tier int
+log room1 tier_room int
+log room1 tier_type String
+log room1 time_sec float
+log room1 trophies Dictionary
+log room1 trophy_slots Array
+log room1 wall_duration_sec float
+log room1 wall_time float
+log room1 waves Array
+log room2 actions Dictionary
+log room2 actions. dash int
+log room2 actions. dash_strike int
+log room2 actions. drum int
+log room2 actions. grab int
+log room2 actions. punch int
+log room2 actions. throw int
+log room2 ampoules Array
+log room2 armor_damage float
+log room2 attacks Dictionary
+log room2 blocked Dictionary
+log room2 blocked. casing Array
+log room2 blocked. iframes int
+log room2 blocked. screen Array
+log room2 breakdown_shots int
+log room2 breakdowns int
+log room2 breaks Array
+log room2 brutes Dictionary
+log room2 brutes. charge_crashes int
+log room2 brutes. charges int
+log room2 brutes. crashes_into_obstacle int
+log room2 brutes. crashes_lured int
+log room2 brutes. friendly_hits Dictionary
+log room2 brutes. friendly_hits. charge int
+log room2 brutes. friendly_hits. circle int
+log room2 brutes. friendly_hits. piston int
+log room2 brutes. friendly_kills Dictionary
+log room2 brutes. friendly_kills. charge int
+log room2 brutes. friendly_kills. circle int
+log room2 brutes. friendly_kills. piston int
+log room2 brutes. hits_in_jam int
+log room2 brutes. hits_in_windup int
+log room2 brutes. seen int
+log room2 by_tag Dictionary
+log room2 choice bool
+log room2 clicks int
+log room2 clicks_under_hammer Array
+log room2 creeps Dictionary
+log room2 creeps. hits_while_poised int
+log room2 creeps. poised int
+log room2 crits int
+log room2 damage_dealt Dictionary
+log room2 damage_dealt. drum float
+log room2 damage_dealt. environment float
+log room2 damage_dealt. other float
+log room2 damage_dealt. punch float
+log room2 damage_dealt. throw float
+log room2 damage_taken float
+log room2 damage_taken_by Dictionary
+log room2 damage_taken_by. barrel_blast float
+log room2 damage_taken_by. brigade_billet float
+log room2 damage_taken_by. brigade_chain float
+log room2 damage_taken_by. brigade_fire float
+log room2 damage_taken_by. brute_charge float
+log room2 damage_taken_by. brute_circle float
+log room2 damage_taken_by. brute_piston float
+log room2 damage_taken_by. creep_lunge float
+log room2 damage_taken_by. fall float
+log room2 damage_taken_by. fused_arm float
+log room2 damage_taken_by. house_core_beam float
+log room2 damage_taken_by. other float
+log room2 damage_taken_by. panel_shock float
+log room2 damage_taken_by. pipe_jet float
+log room2 damage_taken_by. press_blow float
+log room2 damage_taken_by. shock_lunge float
+log room2 damage_taken_by. shooter_bottle float
+log room2 damage_taken_by. shooter_fire float
+log room2 damage_taken_by. shooter_rivet float
+log room2 dash Dictionary
+log room2 dash. busy int
+log room2 dash. done int
+log room2 dash. no_charge int
+log room2 dash_strike_hits int
+log room2 dash_strikes int
+log room2 dash_through int
+log room2 decree String
+log room2 decree_stats Dictionary
+log room2 drum_denied int
+log room2 drum_ready_unused_sec float
+log room2 duration_sec float
+log room2 env_took Dictionary
+log room2 env_took. barrel int
+log room2 env_took. edge int
+log room2 env_took. hatch int
+log room2 env_took. panel int
+log room2 env_took. pipe int
+log room2 feed_healed float
+log room2 finished bool
+log room2 fire_delays_sec Array
+log room2 flow Dictionary
+log room2 flow. alive_max int
+log room2 flow. alive_median float
+log room2 flow. idle_sec float
+log room2 flow. waiting_max int
+log room2 flow. waiting_median float
+log room2 fused Array
+log room2 ghosts int
+log room2 grab_fates Dictionary
+log room2 grab_fates. broken int
+log room2 grab_fates. died int
+log room2 grab_fates. throw int
+log room2 grab_fates. throw_env int
+log room2 grab_fates. timeout int
+log room2 grab_misses int
+log room2 grab_refused int
+log room2 grabs int
+log room2 guards_broken Array
+log room2 healers Dictionary
+log room2 healers. healed float
+log room2 healers. held_sec float
+log room2 healers. hits_in_aura int
+log room2 healers. lived_sec float
+log room2 healers. seen int
+log room2 held Dictionary
+log room2 held. chambers Array
+log room2 held. scales Dictionary
+log room2 held. scales. crit_chance float
+log room2 held. scales. crit_mult float
+log room2 held. scales. dash_charges float
+log room2 held. scales. drum_cooldown float
+log room2 held. scales. fists_damage float
+log room2 held. scales. fists_range float
+log room2 held. scales. taken_scale float
+log room2 held. upgrades Dictionary
+log room2 hits_taken int
+log room2 hits_taken_by Dictionary
+log room2 hits_taken_by. barrel_blast int
+log room2 hits_taken_by. brigade_billet int
+log room2 hits_taken_by. brigade_chain int
+log room2 hits_taken_by. brigade_fire int
+log room2 hits_taken_by. brute_charge int
+log room2 hits_taken_by. brute_circle int
+log room2 hits_taken_by. brute_piston int
+log room2 hits_taken_by. creep_lunge int
+log room2 hits_taken_by. fall int
+log room2 hits_taken_by. fused_arm int
+log room2 hits_taken_by. house_core_beam int
+log room2 hits_taken_by. other int
+log room2 hits_taken_by. panel_shock int
+log room2 hits_taken_by. pipe_jet int
+log room2 hits_taken_by. press_blow int
+log room2 hits_taken_by. shock_lunge int
+log room2 hits_taken_by. shooter_bottle int
+log room2 hits_taken_by. shooter_fire int
+log room2 hits_taken_by. shooter_rivet int
+log room2 hits_together Dictionary
+log room2 hits_together. 1 int
+log room2 hits_together. 2 int
+log room2 hits_together. 3+ int
+log room2 hits_together_max int
+log room2 hp_enter float
+log room2 hp_exit float
+log room2 hp_max float
+log room2 kills Dictionary
+log room2 kills. drum int
+log room2 kills. environment int
+log room2 kills. other int
+log room2 kills. punch int
+log room2 kills. throw int
+log room2 kills_by_method Dictionary
+log room2 kills_by_method. dash_strike int
+log room2 kills_by_method. drum int
+log room2 kills_by_method. friendly_brute int
+log room2 kills_by_method. friendly_other int
+log room2 kills_by_method. friendly_shooter int
+log room2 kills_by_method. other int
+log room2 kills_by_method. punch int
+log room2 kills_by_method. shaft int
+log room2 kills_by_method. shield int
+log room2 kills_by_method. throw int
+log room2 kills_by_method. throw_env int
+log room2 kills_by_method. wall int
+log room2 kills_by_role Dictionary
+log room2 kills_by_role. creep int
+log room2 kills_by_role. shooter int
+log room2 kills_under_rage int
+log room2 kind String
+log room2 layout String
+log room2 level int
+log room2 lie_dashes int
+log room2 lies int
+log room2 loop_shots int
+log room2 misfires int
+log room2 misfires_by_reason Dictionary
+log room2 music String
+log room2 music_at float
+log room2 nanorem_healed float
+log room2 overclocked_shots int
+log room2 passive_misfires int
+log room2 path String
+log room2 phantoms_killed int
+log room2 place_path String
+log room2 presses Dictionary
+log room2 presses. dash int
+log room2 presses. drum_click int
+log room2 presses. drum_fire int
+log room2 presses. drum_spin int
+log room2 presses. grab int
+log room2 presses. punch int
+log room2 psychosis_avg float
+log room2 psychosis_enter float
+log room2 psychosis_floor float
+log room2 psychosis_over_floor_avg float
+log room2 psychosis_peak float
+log room2 psychosis_peak_since_rest float
+log room2 punch_only_longest_sec float
+log room2 q_off_passive int
+log room2 q_presses Dictionary
+log room2 q_presses. with_enemies int
+log room2 q_presses. without_enemies int
+log room2 r_off_passive int
+log room2 r_presses Dictionary
+log room2 r_presses. with_enemies int
+log room2 r_presses. without_enemies int
+log room2 room int
+log room2 sec Dictionary
+log room2 sec. drum_ready float
+log room2 sec. fight float
+log room2 sec. hp Array
+log room2 sec. nearest Array
+log room2 sec. over_floor Array
+log room2 sec. psy Array
+log room2 sec. still float
+log room2 shaft_kills Dictionary
+log room2 shaft_kills. drum int
+log room2 shaft_kills. environment int
+log room2 shaft_kills. other int
+log room2 shaft_kills. punch int
+log room2 shaft_kills. throw int
+log room2 shield_rivets int
+log room2 shooters Dictionary
+log room2 shooters. aimed_sec float
+log room2 shooters. bursts int
+log room2 shooters. bursts_into_cover int
+log room2 shooters. covered_sec float
+log room2 shooters. rivets_hero int
+log room2 shooters. rivets_own int
+log room2 shooters. rivets_shield int
+log room2 shooters. seen int
+log room2 shots Array
+log room2 shots_by_module Dictionary
+log room2 slams Dictionary
+log room2 slams. bump Array
+log room2 slams. bumped Array
+log room2 slams. wall Array
+log room2 soft int
+log room2 spins int
+log room2 spins_under_hammer Array
+log room2 step_damage Array
+log room2 step_sec Array
+log room2 steps int
+log room2 strike Dictionary
+log room2 strike. blows int
+log room2 strike. broken Dictionary
+log room2 strike. charged int
+log room2 strike. refused int
+log room2 strike. torsion_blows int
+log room2 strike. torsion_sum float
+log room2 swings_hit int
+log room2 swings_hit_recharging int
+log room2 switches int
+log room2 template String
+log room2 throw_hits int
+log room2 throws int
+log room2 throws_into Dictionary
+log room2 throws_into. barrel int
+log room2 throws_into. edge int
+log room2 throws_into. hatch int
+log room2 throws_into. panel int
+log room2 throws_into. pipe int
+log room2 throws_into. shaft int
+log room2 tier int
+log room2 tier_room int
+log room2 tier_type String
+log room2 time_sec float
+log room2 trophies Dictionary
+log room2 trophy_slots Array
+log room2 wall_duration_sec float
+log room2 wall_time float
+log room2 waves Array
+log room3 actions Dictionary
+log room3 actions. dash int
+log room3 actions. dash_strike int
+log room3 actions. drum int
+log room3 actions. grab int
+log room3 actions. punch int
+log room3 actions. throw int
+log room3 ampoules Array
+log room3 armor_damage float
+log room3 attacks Dictionary
+log room3 blocked Dictionary
+log room3 blocked. casing Array
+log room3 blocked. iframes int
+log room3 blocked. screen Array
+log room3 breakdown_shots int
+log room3 breakdowns int
+log room3 breaks Array
+log room3 brutes Dictionary
+log room3 brutes. charge_crashes int
+log room3 brutes. charges int
+log room3 brutes. crashes_into_obstacle int
+log room3 brutes. crashes_lured int
+log room3 brutes. friendly_hits Dictionary
+log room3 brutes. friendly_hits. charge int
+log room3 brutes. friendly_hits. circle int
+log room3 brutes. friendly_hits. piston int
+log room3 brutes. friendly_kills Dictionary
+log room3 brutes. friendly_kills. charge int
+log room3 brutes. friendly_kills. circle int
+log room3 brutes. friendly_kills. piston int
+log room3 brutes. hits_in_jam int
+log room3 brutes. hits_in_windup int
+log room3 brutes. seen int
+log room3 by_tag Dictionary
+log room3 choice bool
+log room3 clicks int
+log room3 clicks_under_hammer Array
+log room3 creeps Dictionary
+log room3 creeps. hits_while_poised int
+log room3 creeps. poised int
+log room3 crits int
+log room3 damage_dealt Dictionary
+log room3 damage_dealt. drum float
+log room3 damage_dealt. environment float
+log room3 damage_dealt. other float
+log room3 damage_dealt. punch float
+log room3 damage_dealt. throw float
+log room3 damage_taken float
+log room3 damage_taken_by Dictionary
+log room3 damage_taken_by. barrel_blast float
+log room3 damage_taken_by. brigade_billet float
+log room3 damage_taken_by. brigade_chain float
+log room3 damage_taken_by. brigade_fire float
+log room3 damage_taken_by. brute_charge float
+log room3 damage_taken_by. brute_circle float
+log room3 damage_taken_by. brute_piston float
+log room3 damage_taken_by. creep_lunge float
+log room3 damage_taken_by. fall float
+log room3 damage_taken_by. fused_arm float
+log room3 damage_taken_by. house_core_beam float
+log room3 damage_taken_by. other float
+log room3 damage_taken_by. panel_shock float
+log room3 damage_taken_by. pipe_jet float
+log room3 damage_taken_by. press_blow float
+log room3 damage_taken_by. shock_lunge float
+log room3 damage_taken_by. shooter_bottle float
+log room3 damage_taken_by. shooter_fire float
+log room3 damage_taken_by. shooter_rivet float
+log room3 dash Dictionary
+log room3 dash. busy int
+log room3 dash. done int
+log room3 dash. no_charge int
+log room3 dash_strike_hits int
+log room3 dash_strikes int
+log room3 dash_through int
+log room3 decree String
+log room3 decree_stats Dictionary
+log room3 drum_denied int
+log room3 drum_ready_unused_sec float
+log room3 duration_sec float
+log room3 env_took Dictionary
+log room3 env_took. barrel int
+log room3 env_took. edge int
+log room3 env_took. hatch int
+log room3 env_took. panel int
+log room3 env_took. pipe int
+log room3 feed_healed float
+log room3 finished bool
+log room3 fire_delays_sec Array
+log room3 flow Dictionary
+log room3 flow. alive_max int
+log room3 flow. alive_median float
+log room3 flow. idle_sec float
+log room3 flow. waiting_max int
+log room3 flow. waiting_median float
+log room3 fused Array
+log room3 ghosts int
+log room3 grab_fates Dictionary
+log room3 grab_fates. broken int
+log room3 grab_fates. died int
+log room3 grab_fates. throw int
+log room3 grab_fates. throw_env int
+log room3 grab_fates. timeout int
+log room3 grab_misses int
+log room3 grab_refused int
+log room3 grabs int
+log room3 guards_broken Array
+log room3 healers Dictionary
+log room3 healers. healed float
+log room3 healers. held_sec float
+log room3 healers. hits_in_aura int
+log room3 healers. lived_sec float
+log room3 healers. seen int
+log room3 held Dictionary
+log room3 held. chambers Array
+log room3 held. scales Dictionary
+log room3 held. scales. crit_chance float
+log room3 held. scales. crit_mult float
+log room3 held. scales. dash_charges float
+log room3 held. scales. drum_cooldown float
+log room3 held. scales. fists_damage float
+log room3 held. scales. fists_range float
+log room3 held. scales. taken_scale float
+log room3 held. upgrades Dictionary
+log room3 hits_taken int
+log room3 hits_taken_by Dictionary
+log room3 hits_taken_by. barrel_blast int
+log room3 hits_taken_by. brigade_billet int
+log room3 hits_taken_by. brigade_chain int
+log room3 hits_taken_by. brigade_fire int
+log room3 hits_taken_by. brute_charge int
+log room3 hits_taken_by. brute_circle int
+log room3 hits_taken_by. brute_piston int
+log room3 hits_taken_by. creep_lunge int
+log room3 hits_taken_by. fall int
+log room3 hits_taken_by. fused_arm int
+log room3 hits_taken_by. house_core_beam int
+log room3 hits_taken_by. other int
+log room3 hits_taken_by. panel_shock int
+log room3 hits_taken_by. pipe_jet int
+log room3 hits_taken_by. press_blow int
+log room3 hits_taken_by. shock_lunge int
+log room3 hits_taken_by. shooter_bottle int
+log room3 hits_taken_by. shooter_fire int
+log room3 hits_taken_by. shooter_rivet int
+log room3 hits_together Dictionary
+log room3 hits_together. 1 int
+log room3 hits_together. 2 int
+log room3 hits_together. 3+ int
+log room3 hits_together_max int
+log room3 hp_enter float
+log room3 hp_exit float
+log room3 hp_max float
+log room3 kills Dictionary
+log room3 kills. drum int
+log room3 kills. environment int
+log room3 kills. other int
+log room3 kills. punch int
+log room3 kills. throw int
+log room3 kills_by_method Dictionary
+log room3 kills_by_method. dash_strike int
+log room3 kills_by_method. drum int
+log room3 kills_by_method. friendly_brute int
+log room3 kills_by_method. friendly_other int
+log room3 kills_by_method. friendly_shooter int
+log room3 kills_by_method. other int
+log room3 kills_by_method. punch int
+log room3 kills_by_method. shaft int
+log room3 kills_by_method. shield int
+log room3 kills_by_method. throw int
+log room3 kills_by_method. throw_env int
+log room3 kills_by_method. wall int
+log room3 kills_by_role Dictionary
+log room3 kills_by_role. creep int
+log room3 kills_by_role. shooter int
+log room3 kills_by_role. support int
+log room3 kills_under_rage int
+log room3 kind String
+log room3 layout String
+log room3 level int
+log room3 lie_dashes int
+log room3 lies int
+log room3 loop_shots int
+log room3 misfires int
+log room3 misfires_by_reason Dictionary
+log room3 music String
+log room3 music_at float
+log room3 nanorem_healed float
+log room3 overclocked_shots int
+log room3 passive_misfires int
+log room3 path String
+log room3 phantoms_killed int
+log room3 place_path String
+log room3 presses Dictionary
+log room3 presses. dash int
+log room3 presses. drum_click int
+log room3 presses. drum_fire int
+log room3 presses. drum_spin int
+log room3 presses. grab int
+log room3 presses. punch int
+log room3 psychosis_avg float
+log room3 psychosis_enter float
+log room3 psychosis_floor float
+log room3 psychosis_over_floor_avg float
+log room3 psychosis_peak float
+log room3 psychosis_peak_since_rest float
+log room3 punch_only_longest_sec float
+log room3 q_off_passive int
+log room3 q_presses Dictionary
+log room3 q_presses. with_enemies int
+log room3 q_presses. without_enemies int
+log room3 r_off_passive int
+log room3 r_presses Dictionary
+log room3 r_presses. with_enemies int
+log room3 r_presses. without_enemies int
+log room3 room int
+log room3 sec Dictionary
+log room3 sec. drum_ready float
+log room3 sec. fight float
+log room3 sec. hp Array
+log room3 sec. nearest Array
+log room3 sec. over_floor Array
+log room3 sec. psy Array
+log room3 sec. still float
+log room3 shaft_kills Dictionary
+log room3 shaft_kills. drum int
+log room3 shaft_kills. environment int
+log room3 shaft_kills. other int
+log room3 shaft_kills. punch int
+log room3 shaft_kills. throw int
+log room3 shield_rivets int
+log room3 shooters Dictionary
+log room3 shooters. aimed_sec float
+log room3 shooters. bursts int
+log room3 shooters. bursts_into_cover int
+log room3 shooters. covered_sec float
+log room3 shooters. rivets_hero int
+log room3 shooters. rivets_own int
+log room3 shooters. rivets_shield int
+log room3 shooters. seen int
+log room3 shots Array
+log room3 shots_by_module Dictionary
+log room3 slams Dictionary
+log room3 slams. bump Array
+log room3 slams. bumped Array
+log room3 slams. wall Array
+log room3 soft int
+log room3 spins int
+log room3 spins_under_hammer Array
+log room3 step_damage Array
+log room3 step_sec Array
+log room3 steps int
+log room3 strike Dictionary
+log room3 strike. blows int
+log room3 strike. broken Dictionary
+log room3 strike. charged int
+log room3 strike. refused int
+log room3 strike. torsion_blows int
+log room3 strike. torsion_sum float
+log room3 swings_hit int
+log room3 swings_hit_recharging int
+log room3 switches int
+log room3 template String
+log room3 throw_hits int
+log room3 throws int
+log room3 throws_into Dictionary
+log room3 throws_into. barrel int
+log room3 throws_into. edge int
+log room3 throws_into. hatch int
+log room3 throws_into. panel int
+log room3 throws_into. pipe int
+log room3 throws_into. shaft int
+log room3 tier int
+log room3 tier_room int
+log room3 tier_type String
+log room3 time_sec float
+log room3 trophies Dictionary
+log room3 trophy_slots Array
+log room3 wall_duration_sec float
+log room3 wall_time float
+log room3 waves Array
+log rooms=3
+log tier boss Dictionary
+log tier boss. attempt int
+log tier boss. damage_by_attack Dictionary
+log tier boss. damage_by_persona Dictionary
+log tier boss. fight_sec float
+log tier boss. first_persona String
+log tier boss. hastened int
+log tier boss. hits_by_persona Dictionary
+log tier boss. phase_reached int
+log tier boss. phase_sec Dictionary
+log tier boss. shield Dictionary
+log tier boss. shield. broken Dictionary
+log tier boss. shield. raised int
+log tier boss. switches int
+log tier boss. turns Array
+log tier boss. windows Dictionary
+log tier boss. windows. by_attack Dictionary
+log tier boss. windows. damage float
+log tier boss. windows. hits int
+log tier boss. windows. opened int
+log tier boss. windows. used int
+log tier boss. won_on_attempt int
+log tier boss2 Dictionary
+log tier boss2. fight_sec float
+log tier boss2. hero_damage Dictionary
+log tier boss2. hero_damage. chain float
+log tier boss2. hero_damage. other float
+log tier boss2. overheat Dictionary
+log tier boss2. phase_reached int
+log tier boss2. phase_sec Dictionary
+log tier boss2. plan_peak float
+log tier boss2. rushes int
+log tier boss2. torn int
+log tier boss2. won bool
+log tier chambers Dictionary
+log tier chambers. active int
+log tier chambers. passive int
+log tier choices Array
+log tier climb Dictionary
+log tier climb. bought String
+log tier climb. price int
+log tier climb. scrap_before int
+log tier feed_healed float
+log tier first_brute_room int
+log tier first_brute_sec float
+log tier fists_at_boss Dictionary
+log tier fists_at_boss_all Dictionary
+log tier fists_at_boss_meta Dictionary
+log tier forks Array
+log tier guards Dictionary
+log tier hp_exit float
+log tier kills_by_role Dictionary
+log tier kills_by_role. creep int
+log tier kills_by_role. shooter int
+log tier kills_by_role. support int
+log tier kills_total int
+log tier loop Dictionary
+log tier loop. breakdowns int
+log tier loop. overclocked_shots int
+log tier loop. phantoms_killed int
+log tier loop. shots int
+log tier loop. swings_hit int
+log tier modules Dictionary
+log tier modules. first_install_room int
+log tier modules. items Array
+log tier nanorem_healed float
+log tier psychosis_curve Array
+log tier rewards Array
+log tier roof Dictionary
+log tier roof. antennas_broken int
+log tier roof. beam_damage float
+log tier roof. beam_hits int
+log tier roof. beams int
+log tier roof. blocked int
+log tier roof. end String
+log tier roof. fight_sec float
+log tier roof. open_sec float
+log tier roof. passes int
+log tier roof. rebuilds int
+log tier roof. waves_called int
+log tier roof. won bool
+log tier scrap_meta int
+log tier scrap_run int
+log tier time_sec float
+room1 info chief bool
+room1 info choice bool
+room1 info crowd bool
+room1 info decree StringName
+room1 info fight bool
+room1 info kind StringName
+room1 info layout StringName
+room1 info level int
+room1 info levels int
+room1 info mirrored bool
+room1 info music StringName
+room1 info music_at float
+room1 info next_type StringName
+room1 info ordinal int
+room1 info path StringName
+room1 info place_path StringName
+room1 info room int
+room1 info rooms int
+room1 info second_half bool
+room1 info soft int
+room1 info template StringName
+room1 info tier_room int
+room1 info tier_rooms int
+room1 info type StringName
+room1 info waves int
+room2 info chief bool
+room2 info choice bool
+room2 info crowd bool
+room2 info decree StringName
+room2 info fight bool
+room2 info kind StringName
+room2 info layout StringName
+room2 info level int
+room2 info levels int
+room2 info mirrored bool
+room2 info music StringName
+room2 info music_at float
+room2 info next_type StringName
+room2 info ordinal int
+room2 info path StringName
+room2 info place_path StringName
+room2 info room int
+room2 info rooms int
+room2 info second_half bool
+room2 info soft int
+room2 info template StringName
+room2 info tier_room int
+room2 info tier_rooms int
+room2 info type StringName
+room2 info waves int
+room3 info chief bool
+room3 info choice bool
+room3 info crowd bool
+room3 info decree StringName
+room3 info fight bool
+room3 info kind StringName
+room3 info layout StringName
+room3 info level int
+room3 info levels int
+room3 info mirrored bool
+room3 info music StringName
+room3 info music_at float
+room3 info next_type StringName
+room3 info ordinal int
+room3 info path StringName
+room3 info place_path StringName
+room3 info room int
+room3 info rooms int
+room3 info second_half bool
+room3 info soft int
+room3 info template StringName
+room3 info tier_room int
+room3 info tier_rooms int
+room3 info type StringName
+room3 info waves int

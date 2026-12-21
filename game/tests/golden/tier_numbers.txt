@@ -1,0 +1,393 @@
+count=4 levels=5 roof=5 start=1
+t1 routes={} name_key=- roof=0
+t2 knob belt_speed 4.000
+t2 knob creep_hp 1.150
+t2 knob death_sec 1.050
+t2 knob density 1.000
+t2 knob elites 2.000
+t2 knob enemy_dmg 1.200
+t2 knob enemy_hp 1.300
+t2 knob fights 2.000
+t2 knob fixers_met 1.000
+t2 knob forks 1.000
+t2 knob fused_late 2.000
+t2 knob hordes 1.000
+t2 knob inspector_fights 0.000
+t2 knob inspector_from 2.000
+t2 knob late_density 1.200
+t2 knob mix 1.000
+t2 knob press_damage 40.000
+t2 knob press_period 4.000
+t2 knob press_warn 0.800
+t2 knob red_max 3.000
+t2 knob scrap 1.500
+t2 knob shock_per_slot 0.750
+t2 knob shock_share 0.500
+t2 knob shock_share_from 3.000
+t2 knob skirmishes 1.000
+t2 knob stair_heal 0.000
+t2 knob vent_offer 0.250
+t2 routes={ROUTE_FLATS=ROUTE_T2_STORE ROUTE_STAIRS=ROUTE_T2_WORKSHOP ROUTE_VENT=ROUTE_T2_CABLE} name_key=TIER_NAME_2 roof=0
+t2 scale ballerina/damage 1.200
+t2 scale ballerina/hp 1.300
+t2 scale bell/forte_damage 1.200
+t2 scale bell/hp 1.300
+t2 scale bell/piano_damage 1.200
+t2 scale brute/charge_damage 1.200
+t2 scale brute/damage 1.200
+t2 scale brute/grab_damage_frac 1.200
+t2 scale brute/hp 1.300
+t2 scale brute/piston_damage 1.200
+t2 scale copier/hp 1.300
+t2 scale corps/damage 1.200
+t2 scale corps/hp 1.300
+t2 scale courier/damage 1.200
+t2 scale courier/hp 1.150
+t2 scale creep/damage 1.200
+t2 scale creep/hp 1.150
+t2 scale dept/damage 1.200
+t2 scale dept/hp 1.300
+t2 scale fixer/hp 1.300
+t2 scale fused/damage 1.200
+t2 scale fused/hp 1.300
+t2 scale inspector/blow_damage 1.200
+t2 scale inspector/hp 1.300
+t2 scale jumper/damage 1.200
+t2 scale jumper/hp 1.300
+t2 scale kamikaze/blast_damage 1.200
+t2 scale kamikaze/hp 1.300
+t2 scale loader/damage 1.200
+t2 scale loader/hp 1.300
+t2 scale loader/lift_damage 1.200
+t2 scale loader/thrust_damage 1.200
+t2 scale nomen/damage 1.200
+t2 scale nomen/hp 1.300
+t2 scale nomen/spin_damage 1.200
+t2 scale piano/bite_damage 1.200
+t2 scale piano/hp 1.300
+t2 scale shock/damage 1.200
+t2 scale shock/hp 1.300
+t2 scale shooter/bottle_damage 1.200
+t2 scale shooter/hp 1.300
+t2 scale shooter/puddle_damage 1.200
+t2 scale shooter/rivet_damage 1.200
+t2 scale shredder/chew_damage 1.200
+t2 scale shredder/hp 1.300
+t2 scale support/hp 1.300
+t2 scale trumpet/damage 1.200
+t2 scale trumpet/hp 1.300
+t2 scale typist/hp 1.300
+t2 scale typist/letter_damage 1.200
+t2 scale violin/arc_damage 1.200
+t2 scale violin/hp 1.300
+t2 scale welder/damage 1.200
+t2 scale welder/hp 1.300
+t3 knob belt_speed 4.000
+t3 knob creep_hp 1.150
+t3 knob death_sec 1.050
+t3 knob decrees 4.000
+t3 knob density 0.900
+t3 knob elites 2.000
+t3 knob enemy_dmg 1.350
+t3 knob enemy_hp 1.550
+t3 knob fights 3.000
+t3 knob fixers_met 1.000
+t3 knob forks 1.000
+t3 knob fused_late 2.000
+t3 knob hordes 1.000
+t3 knob inspector_fights 0.000
+t3 knob inspector_from 2.000
+t3 knob late_density 1.200
+t3 knob mix 1.000
+t3 knob press_damage 40.000
+t3 knob press_period 4.000
+t3 knob press_warn 0.800
+t3 knob red_max 6.000
+t3 knob scrap 2.000
+t3 knob shock_per_slot 0.750
+t3 knob shock_share 0.500
+t3 knob shock_share_from 3.000
+t3 knob skirmishes 2.000
+t3 knob stair_heal 0.000
+t3 knob vent_offer 0.250
+t3 routes={ROUTE_FLATS=ROUTE_T3_ARCHIVE ROUTE_STAIRS=ROUTE_T3_DEPT ROUTE_VENT=ROUTE_T3_TUBE} name_key=TIER_NAME_3 roof=0
+t3 scale ballerina/damage 1.350
+t3 scale ballerina/hp 1.550
+t3 scale bell/forte_damage 1.350
+t3 scale bell/hp 1.550
+t3 scale bell/piano_damage 1.350
+t3 scale brute/charge_damage 1.350
+t3 scale brute/damage 1.350
+t3 scale brute/grab_damage_frac 1.350
+t3 scale brute/hp 1.550
+t3 scale brute/piston_damage 1.350
+t3 scale copier/hp 1.550
+t3 scale corps/damage 1.350
+t3 scale corps/hp 1.550
+t3 scale courier/damage 1.350
+t3 scale courier/hp 1.150
+t3 scale creep/damage 1.350
+t3 scale creep/hp 1.150
+t3 scale dept/damage 1.350
+t3 scale dept/hp 1.550
+t3 scale fixer/hp 1.550
+t3 scale fused/damage 1.350
+t3 scale fused/hp 1.550
+t3 scale inspector/blow_damage 1.350
+t3 scale inspector/hp 1.550
+t3 scale jumper/damage 1.350
+t3 scale jumper/hp 1.550
+t3 scale kamikaze/blast_damage 1.350
+t3 scale kamikaze/hp 1.550
+t3 scale loader/damage 1.350
+t3 scale loader/hp 1.550
+t3 scale loader/lift_damage 1.350
+t3 scale loader/thrust_damage 1.350
+t3 scale nomen/damage 1.350
+t3 scale nomen/hp 1.550
+t3 scale nomen/spin_damage 1.350
+t3 scale piano/bite_damage 1.350
+t3 scale piano/hp 1.550
+t3 scale shock/damage 1.350
+t3 scale shock/hp 1.550
+t3 scale shooter/bottle_damage 1.350
+t3 scale shooter/hp 1.550
+t3 scale shooter/puddle_damage 1.350
+t3 scale shooter/rivet_damage 1.350
+t3 scale shredder/chew_damage 1.350
+t3 scale shredder/hp 1.550
+t3 scale support/hp 1.550
+t3 scale trumpet/damage 1.350
+t3 scale trumpet/hp 1.550
+t3 scale typist/hp 1.550
+t3 scale typist/letter_damage 1.350
+t3 scale violin/arc_damage 1.350
+t3 scale violin/hp 1.550
+t3 scale welder/damage 1.350
+t3 scale welder/hp 1.550
+t4 knob belt_speed 4.000
+t4 knob creep_hp 1.150
+t4 knob death_sec 1.050
+t4 knob decrees 2.000
+t4 knob density 0.900
+t4 knob elites 2.000
+t4 knob enemy_dmg 1.500
+t4 knob enemy_hp 1.800
+t4 knob fights 4.000
+t4 knob fixers_met 1.000
+t4 knob forks 1.000
+t4 knob fused_late 2.000
+t4 knob hordes 1.000
+t4 knob inspector_fights 0.000
+t4 knob inspector_from 2.000
+t4 knob late_density 1.200
+t4 knob mix 1.000
+t4 knob press_damage 40.000
+t4 knob press_period 4.000
+t4 knob press_warn 0.800
+t4 knob red_max 6.000
+t4 knob scrap 2.500
+t4 knob shock_per_slot 0.750
+t4 knob shock_share 0.500
+t4 knob shock_share_from 3.000
+t4 knob skirmishes 2.000
+t4 knob stair_heal 0.000
+t4 knob vent_offer 0.250
+t4 routes={ROUTE_FLATS=ROUTE_T4_PARADE ROUTE_STAIRS=ROUTE_T4_THEATRE ROUTE_VENT=ROUTE_T4_BACKSTAGE} name_key=TIER_NAME_4 roof=0
+t4 scale ballerina/damage 1.500
+t4 scale ballerina/hp 1.800
+t4 scale bell/forte_damage 1.500
+t4 scale bell/hp 1.800
+t4 scale bell/piano_damage 1.500
+t4 scale brute/charge_damage 1.500
+t4 scale brute/damage 1.500
+t4 scale brute/grab_damage_frac 1.500
+t4 scale brute/hp 1.800
+t4 scale brute/piston_damage 1.500
+t4 scale copier/hp 1.800
+t4 scale corps/damage 1.500
+t4 scale corps/hp 1.800
+t4 scale courier/damage 1.500
+t4 scale courier/hp 1.150
+t4 scale creep/damage 1.500
+t4 scale creep/hp 1.150
+t4 scale dept/damage 1.500
+t4 scale dept/hp 1.800
+t4 scale fixer/hp 1.800
+t4 scale fused/damage 1.500
+t4 scale fused/hp 1.800
+t4 scale inspector/blow_damage 1.500
+t4 scale inspector/hp 1.800
+t4 scale jumper/damage 1.500
+t4 scale jumper/hp 1.800
+t4 scale kamikaze/blast_damage 1.500
+t4 scale kamikaze/hp 1.800
+t4 scale loader/damage 1.500
+t4 scale loader/hp 1.800
+t4 scale loader/lift_damage 1.500
+t4 scale loader/thrust_damage 1.500
+t4 scale nomen/damage 1.500
+t4 scale nomen/hp 1.800
+t4 scale nomen/spin_damage 1.500
+t4 scale piano/bite_damage 1.500
+t4 scale piano/hp 1.800
+t4 scale shock/damage 1.500
+t4 scale shock/hp 1.800
+t4 scale shooter/bottle_damage 1.500
+t4 scale shooter/hp 1.800
+t4 scale shooter/puddle_damage 1.500
+t4 scale shooter/rivet_damage 1.500
+t4 scale shredder/chew_damage 1.500
+t4 scale shredder/hp 1.800
+t4 scale support/hp 1.800
+t4 scale trumpet/damage 1.500
+t4 scale trumpet/hp 1.800
+t4 scale typist/hp 1.800
+t4 scale typist/letter_damage 1.500
+t4 scale violin/arc_damage 1.500
+t4 scale violin/hp 1.800
+t4 scale welder/damage 1.500
+t4 scale welder/hp 1.800
+t5 knob belt_speed 4.000
+t5 knob creep_hp 1.150
+t5 knob death_sec 1.050
+t5 knob density 1.000
+t5 knob elites 2.000
+t5 knob enemy_dmg 1.200
+t5 knob enemy_hp 1.300
+t5 knob fights 2.000
+t5 knob fixers_met 1.000
+t5 knob forks 1.000
+t5 knob fused_late 2.000
+t5 knob hordes 1.000
+t5 knob inspector_fights 0.000
+t5 knob inspector_from 2.000
+t5 knob late_density 1.200
+t5 knob mix 1.000
+t5 knob press_damage 40.000
+t5 knob press_period 4.000
+t5 knob press_warn 0.800
+t5 knob red_max 3.000
+t5 knob scrap 1.500
+t5 knob shock_per_slot 0.750
+t5 knob shock_share 0.500
+t5 knob shock_share_from 3.000
+t5 knob skirmishes 1.000
+t5 knob stair_heal 0.000
+t5 knob vent_offer 0.250
+t5 routes={ROUTE_FLATS=ROUTE_T2_STORE ROUTE_STAIRS=ROUTE_T2_WORKSHOP ROUTE_VENT=ROUTE_T2_CABLE} name_key=- roof=1
+t5 scale ballerina/damage 1.200
+t5 scale ballerina/hp 1.300
+t5 scale bell/forte_damage 1.200
+t5 scale bell/hp 1.300
+t5 scale bell/piano_damage 1.200
+t5 scale brute/charge_damage 1.200
+t5 scale brute/damage 1.200
+t5 scale brute/grab_damage_frac 1.200
+t5 scale brute/hp 1.300
+t5 scale brute/piston_damage 1.200
+t5 scale copier/hp 1.300
+t5 scale corps/damage 1.200
+t5 scale corps/hp 1.300
+t5 scale courier/damage 1.200
+t5 scale courier/hp 1.150
+t5 scale creep/damage 1.200
+t5 scale creep/hp 1.150
+t5 scale dept/damage 1.200
+t5 scale dept/hp 1.300
+t5 scale fixer/hp 1.300
+t5 scale fused/damage 1.200
+t5 scale fused/hp 1.300
+t5 scale inspector/blow_damage 1.200
+t5 scale inspector/hp 1.300
+t5 scale jumper/damage 1.200
+t5 scale jumper/hp 1.300
+t5 scale kamikaze/blast_damage 1.200
+t5 scale kamikaze/hp 1.300
+t5 scale loader/damage 1.200
+t5 scale loader/hp 1.300
+t5 scale loader/lift_damage 1.200
+t5 scale loader/thrust_damage 1.200
+t5 scale nomen/damage 1.200
+t5 scale nomen/hp 1.300
+t5 scale nomen/spin_damage 1.200
+t5 scale piano/bite_damage 1.200
+t5 scale piano/hp 1.300
+t5 scale shock/damage 1.200
+t5 scale shock/hp 1.300
+t5 scale shooter/bottle_damage 1.200
+t5 scale shooter/hp 1.300
+t5 scale shooter/puddle_damage 1.200
+t5 scale shooter/rivet_damage 1.200
+t5 scale shredder/chew_damage 1.200
+t5 scale shredder/hp 1.300
+t5 scale support/hp 1.300
+t5 scale trumpet/damage 1.200
+t5 scale trumpet/hp 1.300
+t5 scale typist/hp 1.300
+t5 scale typist/letter_damage 1.200
+t5 scale violin/arc_damage 1.200
+t5 scale violin/hp 1.300
+t5 scale welder/damage 1.200
+t5 scale welder/hp 1.300
+tuned run/roof 1.000
+tuned run/start_augments 0.000
+tuned run/start_draws 0.000
+tuned run/start_tier 1.000
+tuned run/tiers 4.000
+tuned t2/belt_speed 4.000
+tuned t2/creep_hp 1.150
+tuned t2/death_sec 1.050
+tuned t2/density 1.000
+tuned t2/elites 2.000
+tuned t2/enemy_dmg 1.200
+tuned t2/enemy_hp 1.300
+tuned t2/fights 2.000
+tuned t2/fixers_met 1.000
+tuned t2/forks 1.000
+tuned t2/fused_late 2.000
+tuned t2/hordes 1.000
+tuned t2/inspector_fights 0.000
+tuned t2/inspector_from 2.000
+tuned t2/late_density 1.200
+tuned t2/mix 1.000
+tuned t2/press_damage 40.000
+tuned t2/press_period 4.000
+tuned t2/press_warn 0.800
+tuned t2/red_max 3.000
+tuned t2/scrap 1.500
+tuned t2/shock_per_slot 0.750
+tuned t2/shock_share 0.500
+tuned t2/shock_share_from 3.000
+tuned t2/skirmishes 1.000
+tuned t2/stair_heal 0.000
+tuned t2/vent_offer 0.250
+tuned t3/creep_hp 1.150
+tuned t3/decrees 4.000
+tuned t3/density 0.900
+tuned t3/elites 2.000
+tuned t3/enemy_dmg 1.350
+tuned t3/enemy_hp 1.550
+tuned t3/fights 3.000
+tuned t3/forks 1.000
+tuned t3/hordes 1.000
+tuned t3/late_density 1.200
+tuned t3/red_max 6.000
+tuned t3/scrap 2.000
+tuned t3/skirmishes 2.000
+tuned t3/stair_heal 0.000
+tuned t3/vent_offer 0.250
+tuned t4/creep_hp 1.150
+tuned t4/decrees 2.000
+tuned t4/density 0.900
+tuned t4/elites 2.000
+tuned t4/enemy_dmg 1.500
+tuned t4/enemy_hp 1.800
+tuned t4/fights 4.000
+tuned t4/forks 1.000
+tuned t4/hordes 1.000
+tuned t4/late_density 1.200
+tuned t4/scrap 2.500
+tuned t4/skirmishes 2.000
+tuned t4/stair_heal 0.000
+tuned t4/vent_offer 0.250
