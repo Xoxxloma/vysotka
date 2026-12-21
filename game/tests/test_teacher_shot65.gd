@@ -13,6 +13,7 @@ const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_teacher_shot65"
 const COOLDOWN := 6.0
 const EVERY := 4.0
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -28,8 +29,7 @@ func cleanup() -> void:
 		if (pair[0] as Signal).is_connected(pair[1]):
 			(pair[0] as Signal).disconnect(pair[1])
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", float(Guards.LOOP_PRESET))
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	if _director != null and is_instance_valid(_director):
 		_director.free()
 	_director = null
@@ -47,9 +47,8 @@ func _on_broken(enemy: Node3D, guard: StringName, cause: StringName) -> void:
 ## counted; `otlichnik` - the run has taken «Отличник».
 func _stage(otlichnik: bool) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(Guards.LOOP_PRESET))
-	DrumController.numbers_of = -99
-	for knob: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"drum/cooldown", COOLDOWN], [&"meta/perks", 1.0], [&"meta/enabled", 1.0]]:
+	LoopDrum.fresh()
+	for knob: Array in [[&"run/rewards", 1.0], [&"drum/cooldown", COOLDOWN], [&"meta/perks", 1.0], [&"meta/enabled", 1.0]]:
 		Tuning.add_modifier(SOURCE, knob[0], Tuning.Op.SET, knob[1])
 	MetaStore.set_steps(&"notebook", 1)
 	_player = PLAYER_SCENE.instantiate() as Player

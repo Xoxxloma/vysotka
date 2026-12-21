@@ -13,10 +13,11 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const ROULETTE := preload("res://run/decrees/roulette.gd")
 const SHOOTER_CARDS := preload("res://run/cards/shooter.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const TOUGH := 1000.0
 const KNOBS: Dictionary[StringName, float] = {
-	&"drum/cooldown": 10.0, &"drum/mode": 0.0, &"drum/peek": 0.0, &"drum/enabled": 1.0,
+	&"drum/cooldown": 10.0, &"drum/enabled": 1.0,
 	&"drum/start_modules": 3.0, &"drum/misfire_per_strong": 0.0, &"psychosis/start_accumulated": 0.0,
 }
 
@@ -28,7 +29,7 @@ var _bases: Dictionary = {}
 
 
 func pinned() -> Dictionary:
-	return OLD_PRESETS.merged(OLD_PSYCHOSIS).merged(OLD_HERO)
+	return OLD_HERO
 
 
 func cleanup() -> void:
@@ -37,7 +38,7 @@ func cleanup() -> void:
 	for key: StringName in _bases:
 		Tuning.set_value(key, float(_bases[key]))
 	_bases.clear()
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	super()
 
 
@@ -47,14 +48,10 @@ func _set_base(key: StringName, value: float) -> void:
 	Tuning.set_value(key, value)
 
 
-## The old drum (as test_module_effects'): the hero at the origin aiming -Z, the
-## controller started in a fight, its effects, the shooter's; their clocks by hand.
+## The game's drum (the loop's rewards' drum, started as a run's): the hero at the origin
+## aiming -Z, the controller started in a fight, its effects, the shooter's; their clocks by
+## hand; KNOBS over the loop's numbers.
 func _stage() -> void:
-	_set_base(&"drum/preset", -1.0)
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
-	for key: StringName in KNOBS:
-		_set_base(key, KNOBS[key])
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -67,19 +64,16 @@ func _stage() -> void:
 	add_node(_shooter)
 	_shooter.set_physics_process(false)
 	_shooter.setup(_controller, _effects, _player)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	_controller.setup(rng)
-	_controller.combat_active = true
+	LoopDrum.start(_controller, 1)
+	for key: StringName in KNOBS:
+		_set_base(key, KNOBS[key])
 
 
 ## The rewards' drum of the loop (Stage.add_drum, as a run's): `chamber` holding `id`.
 func _loop_stage(id: StringName) -> void:
 	_set_base(&"drum/enabled", 1.0)
-	_set_base(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)  # «Дублёр», «Рикошет»: step 2's chambers.
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -168,19 +162,19 @@ func test_caliber_strengthens_the_modules() -> bool:
 	return true
 
 
-## «Дальнобой»: the modules' metres +15 % - the wave's 4.5 m 5.175 m.
+## «Дальнобой»: the modules' metres +15 % - the game's wave's 5 m (module/wave/radius) 5.75 m.
 func test_long_range_lengthens_the_modules() -> bool:
 	_stage()
-	var past := _dummy(Vector3(0.0, 0.0, -4.9))
-	var further := _dummy(Vector3(5.4, 0.0, 0.0))
+	var past := _dummy(Vector3(0.0, 0.0, -5.4))
+	var further := _dummy(Vector3(6.0, 0.0, 0.0))
 	var near := _dummy(Vector3(0.0, 0.0, 3.0))
 	_effects.cast(&"wave")
-	check_near(_lost(past), 0.0, "control: 4.9 m past the wave's 4.5")
+	check_near(_lost(past), 0.0, "control: 5.4 m past the wave's 5")
 	var wave := _lost(near)
 	_cards({&"long_range": 1})
 	_effects.cast(&"wave")
-	check_near(_lost(past), wave, "§8яс.11 «Дальнобой»: 4.9 m within 4.5 × 1.15, the wave's whole blow")
-	check_near(_lost(further), 0.0, "5.4 m still past 5.175")
+	check_near(_lost(past), wave, "§8яс.11 «Дальнобой»: 5.4 m within 5 × 1.15, the wave's whole blow")
+	check_near(_lost(further), 0.0, "6 m still past 5.75")
 	check_near(ShooterEffects.reach_of(&"mod/chain_jump_range"), 1.15, "the chain's jump too")
 	check_near(ShooterEffects.reach_of(&"mod/cursed_radius"), 1.0, "not the cursed one's")
 	check_near(ShooterEffects.reach_of(&"module/stun/cone_deg"), 1.0, "no angle")

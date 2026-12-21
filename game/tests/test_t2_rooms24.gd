@@ -14,10 +14,6 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 var _fell: Array[int] = []
 
 
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
-
 func _kinds(layout: RoomLayout, kit: String) -> int:
 	var count := 0
 	for index in layout.obstacles.size():

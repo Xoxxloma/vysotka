@@ -1,10 +1,11 @@
 ## Acceptance, rules 3a «Ощущение выстрела» (cf008ce; code 0d5d4fd, names from
-## game-developer), every preset: the drum on the hero's forearm (DrumArm) turns
-## one chamber in 0.12 s at every F and Q, 2-3 turns in 0.5 s at a spin; the
-## circle on the screen (the HUD's drum widget) turns the same - the chamber under
-## the hammer always at the top; sounds: a click (a turn, Q), a shot, a dry
-## misfire (short) - each its own; a shot - a hit-stop of 0.06 s and a camera shake;
-## a misfire - no hit-stop. §8яу.1 (task 50): no cursed chamber - no glitch's sound,
+## game-developer), on the game's drum (the loop, §8д.21): the drum on the hero's forearm
+## (DrumArm) turns one chamber in 0.12 s at every F (Q in the loop spins to a random one,
+## §8яу.12); the circle on the screen (the
+## HUD's drum widget) turns the same - the chamber under the hammer always at the top;
+## sounds: a click (a turn, Q) and a shot each its own; a shot - a hit-stop of 0.06 s and
+## a camera shake. (The spin and the misfire of an empty chamber were the old presets'.)
+## §8яу.1 (task 50): no cursed chamber - no glitch's sound,
 ## its flash and warp gone with it (the discharge's look is slice 2's: §8яу.18-19); six
 ## chambers on the arm and the circle.
 ## §8к.11 (the author by the build task-16b, 5 December; the lead's b4a0fdc): the drum on
@@ -27,13 +28,14 @@ const HALF := Vector2(0.4, 0.6)
 const THIRD := Vector2(0.25, 0.45)
 const SMALLER := 0.75
 const ON_RIM := 0.005
-const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"drum/preset": 1.0}
+const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"drum/preset": 7.0}
 
 var _shakes := 0
 
 
-func _setup(run_seed: int, preset: int, knobs: Dictionary = {}) -> void:
-	await start_main(run_seed, CALM.merged({&"drum/preset": float(preset)}).merged(knobs, true))
+## The game's drum, the loop (`drum/preset` named at its default: start_main's old drum otherwise).
+func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
+	await start_main(run_seed, CALM.merged({&"drum/preset": 7.0}).merged(knobs, true))
 	await stage()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
@@ -114,15 +116,15 @@ func _turn_after(action: StringName) -> Dictionary:
 
 
 func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_f_and_q() -> bool:
-	await _setup(4901, 3)
+	await _setup(4901)
 	var arm := _arm()
 	check(arm != null, "§3a the hero wears the drum on his forearm (DrumArm)")
 	if arm == null:
 		await finish()
 		return true
-	check_eq(arm.chamber_count(), 6, "§3a with §8яу.1: step 3's drum on the arm has 6 chambers")
+	check_eq(arm.chamber_count(), 6, "§3a with §8яу.1: the drum on the arm has 6 chambers")
 	check_eq(int(_widget().call(&"chamber_count")), 6, "§3a and so has the circle")
-	for action: StringName in [&"drum_fire", &"drum_click", &"drum_fire"]:
+	for action: StringName in [&"drum_fire", &"drum_fire"]:
 		var turn := await _turn_after(action)
 		var name := "F" if action == &"drum_fire" else "Q"
 		check(not (turn["record"] as Dictionary).is_empty(), "control: the drum took %s" % name)
@@ -132,26 +134,6 @@ func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_f_and_q
 		check_near(turn["circle_took"], 0.12, "§3a the circle's turn takes 0.12 s at %s" % name, 3.0 * TICK)
 		await game_seconds(0.5)
 		check_eq(_top_chamber(), drum.drum.hammer, "§3a after %s the chamber under the hammer is at the top of the circle" % name)
-	await finish()
-	return true
-
-
-## 4A: R spins the drum 2-3 turns in 0.5 s, on the arm and on the circle; the
-## chamber under the hammer at the top after it.
-func test_a_spin_turns_the_drum_2_to_3_times_in_0_5_s() -> bool:
-	await _setup(4902, 4)
-	if _arm() == null:
-		check(false, "§3a the hero wears the drum on his forearm (DrumArm)")
-		await finish()
-		return true
-	var turn := await _turn_after(&"drum_spin")
-	check_eq((turn["record"] as Dictionary).get("outcome", &""), &"spin", "control: the drum took R")
-	for what: String in ["arm", "circle"]:
-		var turns := float(turn[what]) / 6.0
-		check(turns >= 2.0 - 0.01 and turns <= 3.0 + 0.01, "§3a at a spin the %s turns 2-3 times: %.2f" % [what, turns])
-		check(float(turn[what + "_took"]) <= 0.5 + 3.0 * TICK and float(turn[what + "_took"]) > 0.3, "§3a in 0.5 s: %.2f s" % float(turn[what + "_took"]))
-	await game_seconds(0.3)
-	check_eq(_top_chamber(), drum.drum.hammer, "§3a after the spin the chamber under the hammer is at the top")
 	await finish()
 	return true
 
@@ -166,28 +148,16 @@ func _stop_after() -> float:
 	return longest
 
 
-## A shot: a hit-stop of 0.06 s and a camera shake; a misfire: no hit-stop.
-func test_a_shot_stops_the_frame_0_06_s_and_shakes_a_misfire_does_not() -> bool:
+## A shot: a hit-stop of 0.06 s and a camera shake.
+func test_a_shot_stops_the_frame_0_06_s_and_shakes() -> bool:
 	Events.camera_shake_requested.connect(_on_shake)
-	await _setup(4903, 1)
+	await _setup(4903)
 	_shakes = 0
 	var shot := await _press(&"drum_fire")
 	var stop := await _stop_after()
 	check_eq(shot.get("outcome", &""), Drum.OUT_MODULE, "control: a module fired")
 	check(stop > 0.04 and stop <= 0.06 + 0.001, "§3a a shot stops the frame 0.06 s: %.3f s left after it" % stop)
 	check(_shakes >= 1, "§3a and shakes the camera")
-	await finish()
-	await _setup(4904, 6, {&"drum/empty_mode": 0.0})
-	var misfired := false
-	for i in 40:
-		var record := await _press(&"drum_fire")
-		var after := await _stop_after()
-		if record.get("outcome", &"") == Drum.OUT_MISFIRE:
-			misfired = true
-			check_near(after, 0.0, "§3a a misfire stops no frame")
-			break
-		await game_seconds(0.3)
-	check(misfired, "control: a misfire came")
 	await finish()
 	Events.camera_shake_requested.disconnect(_on_shake)
 	return true
@@ -290,7 +260,7 @@ func test_the_drum_on_the_arm_a_bracelet_everywhere() -> bool:
 			await physics_frames(10)
 			check(bool(director.call(&"in_basement")), "control: the run opens in the shelter")
 		else:
-			await _setup(4910, 3)
+			await _setup(4910)
 		var arm := await _arm_on_forearm()
 		check(arm != null and arm.bone_name() == DrumArm.BONE, "control: %s the drum on the forearm of the hero's model" % where)
 		check(arm != null and arm.is_visible_in_tree(), "control: %s the drum shows" % where)
@@ -307,42 +277,24 @@ func test_the_drum_on_the_arm_a_bracelet_everywhere() -> bool:
 	return true
 
 
-## Three sounds, each its own: the click (Q), the shot, the dry misfire (short); §8яу.1: no
-## glitch's.
-func test_click_shot_and_misfire_sound_each_its_own() -> bool:
+## The sounds, each its own: the click (Q), the shot; §8яу.1: no glitch's.
+func test_click_and_shot_sound_each_its_own() -> bool:
 	var heard: Dictionary = {}
-	await _setup(4906, 3)
+	await _setup(4906)
 	heard["shot"] = await _sounds_of(&"drum_fire")
 	await game_seconds(0.8)
 	heard["click"] = await _sounds_of(&"drum_click")
-	var audio: Node = main.get_node(^"AudioDirector")
-	var streams: Dictionary = audio.get(&"_streams")
-	await finish()
-	await _setup(4907, 6, {&"drum/empty_mode": 0.0})
-	for i in 40:
-		var before := fired.size()
-		var sounds := await _sounds_of(&"drum_fire")
-		if fired.size() > before and fired[before].get("outcome", &"") == Drum.OUT_MISFIRE:
-			heard["misfire"] = sounds
-			break
 	await finish()
 	var names: Array[StringName] = []
-	for key: String in ["click", "shot", "misfire"]:
+	for key: String in ["click", "shot"]:
 		var sounds: Array = heard.get(key, [])
 		check(not sounds.is_empty(), "§3a the %s has a sound" % key)
 		for sound: StringName in sounds:
 			if not names.has(sound):
 				names.append(sound)
-	check(names.size() >= 3, "§3a the click, the shot and the misfire sound each its own: %s" % [heard])
-	for key: String in ["click", "shot", "misfire"]:
-		for other: String in ["click", "shot", "misfire"]:
-			if key < other and heard.has(key) and heard.has(other):
-				check(heard[key] != heard[other], "§3a the %s does not sound as the %s: %s" % [key, other, heard[key]])
-	var misfire: Array = heard.get("misfire", [])
-	var shot: Array = heard.get("shot", [])
-	if misfire.size() == 1 and shot.size() >= 1 and streams.has(misfire[0]):
-		var dry: float = (streams[misfire[0]] as AudioStream).get_length()
-		check(dry <= 0.1, "§3a the misfire is a short dry click: %.3f s" % dry)
+	check(names.size() >= 2, "§3a the click and the shot sound each its own: %s" % [heard])
+	if heard.has("click") and heard.has("shot"):
+		check(heard["click"] != heard["shot"], "§3a the click does not sound as the shot: %s" % [heard["click"]])
 	return true
 
 

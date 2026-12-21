@@ -14,6 +14,7 @@ const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const SOURCE := &"test_strike_split65"
 const COOLDOWN := 6.0
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const NUMBERS: Dictionary[StringName, float] = {
 	&"strike/solo_damage": 30.0, &"strike/solo_knockback": 17.0, &"strike/solo_cooldown": 1.0, &"strike/solo_guard": 1.0,
 }
@@ -33,8 +34,7 @@ func cleanup() -> void:
 	if Events.guard_broken.is_connected(_on_broken):
 		Events.guard_broken.disconnect(_on_broken)
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", float(Guards.LOOP_PRESET))  # the code's default, the loop (§8д.21)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 
 
 ## The hero at the origin aiming at -Z, the loop's drum charged in a fight (the
@@ -42,10 +42,8 @@ func cleanup() -> void:
 func _stage() -> void:
 	Input.action_release(&"grab")
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(Guards.LOOP_PRESET))
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, COOLDOWN)
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player

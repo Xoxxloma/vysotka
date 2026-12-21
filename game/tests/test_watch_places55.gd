@@ -12,6 +12,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 ## No two residents nearer than this (m): a figure is 0.7 across.
 const APART := 0.6
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -22,7 +23,6 @@ var _sounds: Array[StringName] = []
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	if Events.sfx.is_connected(_on_sfx):
 		Events.sfx.disconnect(_on_sfx)
 	for node in tree.get_nodes_in_group(WatchResident.GROUP):
@@ -40,11 +40,8 @@ func _knob(key: StringName, value: float) -> void:
 ## The hero at the origin with the loop's rewards' drum, «Код вахты» in its slot, in a fight.
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	_knob(&"psychosis/bonus_max", 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(Vector3.FORWARD)

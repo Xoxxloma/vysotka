@@ -8,6 +8,7 @@
 ## defaults (§8яф.7: a knob moved - the line and the catalog with it); per cents glued
 ## to their numbers (task 67.4).
 extends TestCase
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 const LINES: Dictionary[StringName, String] = {
 	&"thermo_loop": "Шанс крита +5%. Крит оставляет кипяток: 3 с лужа жжёт на 30% урона удара, поровну на всех в ней.",
@@ -112,8 +113,7 @@ func test_per_cents_glued() -> bool:
 ## a stun, one killed by the fists add nothing.
 func test_the_plan_counts_enemies_a_shot_killed_and_nothing_else() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(&"test_trophy_words55", &"run/rewards", Tuning.Op.SET, 1.0)
 	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
 	add_node(player)
@@ -153,7 +153,6 @@ func test_the_plan_counts_enemies_a_shot_killed_and_nothing_else() -> bool:
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(&"test_trophy_words55")
-	Tuning.set_value(&"drum/preset", 1.0)
 
 
 ## The effect of «`title`» in docs/catalog.md's trophies' tables ("" none).

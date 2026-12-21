@@ -44,7 +44,6 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 	_knob(&"tier/event_rooms", 1.0)
 	_knob(&"run/tiers", float(tier))
 	_knob(&"run/start_tier", float(tier))
-	_knob(&"drum/preset", float(DrumPresets.LOOP))
 	_knob(&"wave/spawn_telegraph", 0.0)
 	MetaPerks.open_tier(tier)
 	var found := seed

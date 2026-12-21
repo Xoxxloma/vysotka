@@ -33,8 +33,8 @@ const PLAYER_ACTIONS: Array[StringName] = [
 	&"punch", &"grab", &"dash", &"drum_click", &"interact",
 ]
 const FIXED_ACTIONS: Array[StringName] = [&"pause", &"aim_left", &"aim_right", &"aim_up", &"aim_down", &"drum_fire", &"drum_spin"]
-## The host's keys (F1-F4, the tier's, F11, Backspace): never rebound.
-const HOST_ACTIONS: Array[StringName] = [&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"toggle_fullscreen", &"quit_game"]
+## The host's keys (F1, the tier's, F11, Backspace): never rebound.
+const HOST_ACTIONS: Array[StringName] = [&"debug_toggle", &"range_toggle", &"toggle_fullscreen", &"quit_game"]
 ## 15б: keys no player's action takes.
 const FORBIDDEN: Array[Key] = [KEY_ESCAPE, KEY_ENTER, KEY_F1, KEY_F5, KEY_F6, KEY_F12, KEY_BACKSPACE]
 ## 15б: the loop's defaults ({action: [key or mouse button, pad button or axis]}); the

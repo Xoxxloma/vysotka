@@ -17,6 +17,7 @@ const COOLDOWN := 6.0
 const LOW := 12.0
 const HIGH := 18.0
 const STEP := 0.05
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -33,14 +34,14 @@ func cleanup() -> void:
 		if (each[0] as Signal).is_connected(each[1]):
 			(each[0] as Signal).disconnect(each[1])
 	Tuning.remove_modifiers(SOURCE)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 
 
 ## The loop's rewards' drum (the wave in chamber 0) with `ids` put into chambers 1, 2 ...
 ## (EMPTY left empty); in a fight, charged; the wheel `wheel`, its Q `q_click`.
 func _stage(ids: Array[StringName], wheel: float = 1.0, q_click: float = 0.0) -> void:
-	DrumController.numbers_of = -99
-	for pair: Array in [[&"drum/enabled", 1.0], [&"drum/preset", 7.0], [&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/bonus_max", 0.0],
+	LoopDrum.fresh()
+	for pair: Array in [[&"drum/enabled", 1.0], [&"run/rewards", 1.0],
 			[&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", COOLDOWN], [&"drum/wheel", wheel], [&"drum/wheel_q_click", q_click]]:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -53,7 +54,7 @@ func _stage(ids: Array[StringName], wheel: float = 1.0, q_click: float = 0.0) ->
 	_controller.setup(_rng)
 	_controller.combat_active = true
 	for i in ids.size():
-		if ids[i] != DrumPresets.EMPTY:
+		if ids[i] != LoopDrum.EMPTY:
 			_controller.install(i + 1, ids[i])
 	_fired.clear()
 	_clicks.clear()
@@ -197,7 +198,7 @@ func test_f_fires_the_current_chamber_and_the_hammer_stays() -> bool:
 ## §8яу.51: the wheel passes the passive and the empty chambers; one firing chamber is
 ## always the current; a hammer on a passive one settles on a firing one, no click.
 func test_the_wheel_passes_the_passive_and_the_empty() -> bool:
-	_stage([&"kinetic", DrumPresets.EMPTY, &"chain"])
+	_stage([&"kinetic", LoopDrum.EMPTY, &"chain"])
 	check(ModuleDb.is_passive(&"kinetic") and _controller.drum.is_empty_chamber(2), "control: 1 passive, 2 empty")
 	var visited: Array[int] = [_controller.drum.hammer]
 	for i in 4:
@@ -226,7 +227,7 @@ func test_one_firing_chamber_is_always_the_current() -> bool:
 ## §8яу.51: no firing chamber - F as without the wheel (a passive's misfire, the hammer on).
 func test_no_firing_chamber_f_as_without_the_wheel() -> bool:
 	_stage([])
-	_controller.drum.setup_chambers([&"kinetic", DrumPresets.EMPTY, &"nozzle", DrumPresets.EMPTY, DrumPresets.EMPTY, DrumPresets.EMPTY] as Array[StringName])
+	_controller.drum.setup_chambers([&"kinetic", LoopDrum.EMPTY, &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
 	check(not _controller.wheel_holds(), "§8яу.51 no firing chamber: the wheel holds nothing")
 	_controller.loop_shot()
 	check_eq(_fired.back().get("outcome"), Drum.OUT_MISFIRE, "a passive's misfire")

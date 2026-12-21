@@ -131,37 +131,6 @@ func test_a_stunned_and_a_hard_creep_are_seen() -> bool:
 	return true
 
 
-func test_a_thrown_creep_and_one_that_broke_free_are_seen() -> bool:
-	# grab/cooldown 0: grabbed again 1.2 s after it broke free (the recharge of
-	# rules 2.9 is the grab suite's).
-	await _setup(4103, {&"grab/break_push": 6.0, &"grab/cooldown": 0.0})
-	var held := spawn(&"creep", HERO + Vector3(1.3, 0.0, 0.0), true)
-	await physics_frames(2)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == held, "control: held")
-	var why := await _watch(held, 0.5)
-	check(why.is_empty(), "held, the creep is seen: %s" % why)
-	# It breaks free when the hold runs out (3 s).
-	while grab.is_holding():
-		await physics_frames(1)
-	why = await _watch(held, 1.5)
-	check(why.is_empty(), "broken free, the creep is seen: %s" % why)
-	# Grabbed again and thrown.
-	held.global_position = player.global_position + Vector3(1.3, 0.0, 0.0)
-	aim(Vector3.RIGHT)
-	await game_seconds(1.2)
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == held, "control: held again")
-	await tap(&"grab")
-	why = await _watch(held, 2.0)
-	check(why.is_empty(), "thrown and landed, the creep is seen: %s" % why)
-	await finish()
-	return true
-
-
 ## The stage A run itself: every living enemy of 1·1 seen every tick while the
 ## hero fights with every verb, until the room is clear.
 func test_every_living_enemy_of_a_stage_a_room_is_seen_while_it_lives() -> bool:

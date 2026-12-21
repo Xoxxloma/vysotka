@@ -23,6 +23,7 @@ const BLAST_RADIUS := 2.5
 const BLAST_DAMAGE := 30.0
 const OVERCLOCK_DAMAGE := 1.5
 const OVERCLOCK_AREA := 1.25
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -31,8 +32,7 @@ var _effects: ModuleEffects
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	super()
 
 
@@ -40,11 +40,8 @@ func cleanup() -> void:
 ## chamber 1 under the hammer, charged; no psychosis bonus on damage.
 func _stage(aim: Vector3 = AHEAD) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
 	_box(Vector3(0.0, -0.5, 0.0), Vector3(60.0, 1.0, 60.0))
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)

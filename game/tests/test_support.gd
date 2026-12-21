@@ -14,10 +14,9 @@ const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
 var _world: Node3D
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+## Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
 func pinned() -> Dictionary:
-	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
-	return OLD_PRESETS.merged(OLD_HERO)
+	return OLD_HERO
 
 
 func _begin() -> void:

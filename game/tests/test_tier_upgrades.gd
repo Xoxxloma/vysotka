@@ -15,7 +15,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const META := "user://test_tier_upgrades_meta.cfg"
 ## The knobs the tests set the base of (put back after each), with their owners' defaults.
 const BASES: Dictionary[StringName, float] = {
-	&"drum/preset": 1.0, &"drum/cooldown": 10.0, &"run/rewards": 1.0, &"reward/punch_max": 0.3, &"aug/per_tier": 2.0,
+	&"drum/cooldown": 10.0, &"run/rewards": 1.0, &"reward/punch_max": 0.3, &"aug/per_tier": 2.0,
 }
 
 var _director: RunDirector
@@ -52,11 +52,6 @@ class PlayerStub:
 			health.set_max_hp(value, true)
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
-
 func cleanup() -> void:
 	super.cleanup()
 	tree.paused = false
@@ -78,13 +73,12 @@ func _set_base(key: StringName, value: float) -> void:
 	Tuning.set_value(key, value)
 
 
-func _build(preset: int = DrumPresets.STEP_3, fists: Fists = null) -> void:
+func _build(fists: Fists = null) -> void:
 	tree.paused = false
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	_set_base(&"drum/preset", float(preset))
 	_set_base(&"run/rewards", 1.0)
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
@@ -350,13 +344,13 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 
 
 ## Rules §8б.14-15: no upgrade at its top level (task 67: the copies' «Раз» gone; the
-## tests' stage 4 - every card to 3), none at a cap; «Разгон» on offer with the grab too.
+## tests' stage 4 - every card to 3), none at a cap; «Разгон» on offer.
 func test_the_limits_and_the_caps_of_a_choice() -> bool:
 	Upgrades.clear()
 	_set_base(&"drum/cooldown", 6.0)
 	_set_base(&"reward/punch_max", 0.3)
 	var offered := Upgrades.candidates({})
-	check(offered.has(Upgrades.WINDUP), "44.5 «Разгон» on offer with the grab")
+	check(offered.has(Upgrades.WINDUP), "44.5 «Разгон» on offer")
 	check_eq(offered.size(), Upgrades.ALL.size(), "every one at first")
 	var full := {}
 	for id in Upgrades.ALL:
@@ -381,30 +375,6 @@ func test_the_limits_and_the_caps_of_a_choice() -> bool:
 	Upgrades.clear()
 	_set_base(&"drum/cooldown", 4.6)
 	check(not Upgrades.candidates({Upgrades.TSIATIM: 1}).has(Upgrades.TSIATIM), "4.6 × 0.867 = 3.99: at the cap, not offered")
-	return true
-
-
-## Rules §8б.15 (the lead): «Рекуператор» cuts the recharge by 0.3 s a swing that
-## touched anyone - the drum ready never sooner than 4 s after the shot.
-func test_the_recuperator_cuts_the_recharge_never_under_four_seconds() -> bool:
-	var fists := Fists.new()
-	await _build(DrumPresets.STEP_3, fists)
-	check(_drum.has_method(&"cut_cooldown"), "the drum's cut (game-developer2)")
-	if not _drum.has_method(&"cut_cooldown"):
-		return true
-	_director.run.upgrades[Upgrades.RECUPERATOR] = 1
-	await _enter(TierPlan.FIGHT)
-	var cooldown := Tuning.f(&"drum/cooldown", 6.0)
-	await _await_enemies(1)
-	check(_drum.fire(), "a shot")
-	fists.swing_resolved.emit(0, 0)
-	check_near(_drum.cooldown_left(), cooldown, "a swing that touched nobody: nothing")
-	fists.swing_resolved.emit(3, 0)
-	check_near(_drum.cooldown_left(), cooldown - 0.2, "touched three: 0.2 s (ур. 1, power 1), a swing not an enemy")
-	for i in 20:
-		fists.swing_resolved.emit(1, 0)
-	check_near(_drum.cooldown_left(), 4.0, "§8б.15 never sooner than 4 s after the shot")
-	_director.run.upgrades.erase(Upgrades.RECUPERATOR)
 	return true
 
 
@@ -520,7 +490,7 @@ func test_the_nanorem_heals_30_a_room_at_most() -> bool:
 func test_the_power_on_the_recuperator_and_the_nanorem() -> bool:
 	Tuning.set_value(&"upgrade/power", 1.5)
 	var fists := Fists.new()
-	await _build(DrumPresets.STEP_3, fists)
+	await _build(fists)
 	_director.run.upgrades[Upgrades.RECUPERATOR] = 1
 	await _enter(TierPlan.FIGHT)
 	var cooldown := Tuning.f(&"drum/cooldown", 6.0)
@@ -577,19 +547,17 @@ func test_the_elites_past_the_augmentations_give_an_upgrade() -> bool:
 	return true
 
 
-## Rules §8б: with «Шаг 1» (and the other presets but 3 and 4А) and with
-## run/rewards 0 the rooms reward as §8а.9 did.
+## Rules §8б: with run/rewards 0 the rooms reward as §8а.9 did.
 func test_without_8b_the_rooms_reward_as_8a_did() -> bool:
-	for row: Array in [[DrumPresets.STEP_1, 1.0], [DrumPresets.STEP_3, 0.0]]:
-		await _build(row[0])
-		_set_base(&"run/rewards", row[1])
-		check(not _director.rewards_on(), "control: §8а (%s)" % [row])
-		_director.run.fighting_cleared = 1
-		await _enter(TierPlan.FIGHT)
-		await _clear()
-		check(_director.get_upgrade_pickups().is_empty(), "no upgrade: %s" % [row])
-		check(not _director.get_rewards().is_empty(), "§8а.9 the choice after a fight: %s" % [row])
-		_director.call(&"_drop_rewards")
+	await _build()
+	_set_base(&"run/rewards", 0.0)
+	check(not _director.rewards_on(), "control: §8а (run/rewards 0)")
+	_director.run.fighting_cleared = 1
+	await _enter(TierPlan.FIGHT)
+	await _clear()
+	check(_director.get_upgrade_pickups().is_empty(), "no upgrade (run/rewards 0)")
+	check(not _director.get_rewards().is_empty(), "§8а.9 the choice after a fight (run/rewards 0)")
+	_director.call(&"_drop_rewards")
 	return true
 
 

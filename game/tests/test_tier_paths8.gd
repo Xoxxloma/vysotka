@@ -163,7 +163,7 @@ func _build() -> void:
 	tree.paused = false
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	for row: Array in [[&"drum/preset", 1.0, 3.0], [&"run/rewards", 1.0, 1.0]]:
+	for row: Array in [[&"run/rewards", 1.0, 1.0]]:
 		if not _bases.has(row[0]):
 			_bases[row[0]] = Tuning.base(row[0], row[1])
 		Tuning.set_value(row[0], row[2])

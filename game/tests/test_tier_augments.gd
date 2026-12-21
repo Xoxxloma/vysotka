@@ -10,6 +10,7 @@ extends TestCase
 const SOURCE := &"test_tier_augments"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_tier_augments_meta.cfg"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -29,7 +30,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 1.0)
 	DirAccess.remove_absolute(META)
 	MetaStore.path = ""
 	if Events.caption_requested.is_connected(_on_caption):
@@ -40,13 +40,12 @@ func _on_caption(text: String, _kind: StringName) -> void:
 	_captions.append(text)
 
 
-func _build(preset: int = DrumPresets.STEP_3) -> void:
+func _build() -> void:
 	tree.paused = false
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", float(preset))
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
@@ -242,7 +241,7 @@ func test_a_container_left_behind_is_gone_and_not_spent() -> bool:
 ## an overclocked chamber («Синтез» is one) or this choice gives one.
 func test_neverov_s_break_only_with_an_overclocked_chamber() -> bool:
 	var drum := Drum.new()
-	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
+	drum.setup_augments([&"wave", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
 	drum.install(1, &"chain")
 	var seen := {"plain": false, "chance": false, "held": false, "synth": false}
 	var gave := true
@@ -266,7 +265,7 @@ func test_neverov_s_break_only_with_an_overclocked_chamber() -> bool:
 		seen["held"] = seen["held"] or Augments.draw_offer(drum, rng).has(&"neverov_break")
 	check(seen["held"], "§8яу.19 an overclocked chamber in the drum: offered")
 	var synth := Drum.new()
-	synth.setup_augments(DrumPresets.REWARDS_CHAMBERS)
+	synth.setup_augments([&"wave", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
 	synth.install(1, &"heartburst")
 	for seed_value in 300:
 		var rng := RandomNumberGenerator.new()
@@ -275,7 +274,7 @@ func test_neverov_s_break_only_with_an_overclocked_chamber() -> bool:
 	check(seen["synth"], "§8яу.19 «Синтез» in the drum (overclocked always): offered")
 	# Pools dry: whatever is left.
 	var full := Drum.new()
-	full.setup_augments(DrumPresets.REWARDS_CHAMBERS)
+	full.setup_augments([&"wave", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
 	var rng := RandomNumberGenerator.new()
 	var offer := Augments.draw_offer(full, rng)
 	check_eq(offer.size(), 3, "three")

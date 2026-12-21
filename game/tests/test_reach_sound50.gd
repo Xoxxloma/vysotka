@@ -29,7 +29,6 @@ func _director() -> AudioDirector:
 
 ## The hero with his drum's effects, aiming AHEAD (test_reach50's stage).
 func _stage() -> void:
-	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)

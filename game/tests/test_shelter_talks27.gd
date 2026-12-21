@@ -255,7 +255,7 @@ func test_the_run_s_facts_in_the_save() -> bool:
 
 ## Task 100: a run begun on tier `tier` (at its boss's room with `boss`) through the director.
 func _director_at(tier: int, boss: bool) -> RunDirector:
-	for pair: Array in [[&"run/structure", 1.0], [&"run/tiers", 3.0], [&"run/roof", 1.0], [&"run/start_tier", float(tier)],
+	for pair: Array in [[&"run/tiers", 3.0], [&"run/roof", 1.0], [&"run/start_tier", float(tier)],
 			[&"run/start_at_boss", 1.0 if boss else 0.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0]]:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	var arena := Arena.new()

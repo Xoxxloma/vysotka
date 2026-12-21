@@ -35,11 +35,6 @@ var _player: Player
 var _rivet_hits: Array[HitInfo] = []
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
-
 func _begin(obstacles: Array[Rect2] = []) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	# Every rivet counts: no i-frames after a hit (D-039 makes it the default).
@@ -104,7 +99,6 @@ func test_the_numbers_are_the_rules() -> bool:
 		check_near(shooter.tune(key), RULES[key], String(key))
 	check_near(shooter.health.max_hp, 40.0, "40 hp")
 	check_eq(shooter.role, &"shooter", "its role")
-	check(shooter.can_be_grabbed(), "§7 it can be grabbed")
 	check(shooter.get_node_or_null(^"Visual/Gun") != null, "a gun in its hands: not a creep's outline")
 	_end()
 	return true
@@ -268,67 +262,6 @@ func test_a_rivet_flies_through_enemies_and_stops_at_a_wall_or_an_obstacle() -> 
 	return true
 
 
-func test_a_full_burst_kills_the_creep_in_the_hands() -> bool:
-	_begin()
-	var shooter := _shooter(HERO + Vector3(0.0, 0.0, -9.0))
-	var held := _creep(HERO + Vector3(0.0, 0.0, -1.2))
-	var shields: Array[HitInfo] = []
-	var on_hit := func(enemy: Node3D, hit: HitInfo) -> void:
-		if enemy == held:
-			shields.append(hit)
-	Events.enemy_hit.connect(on_hit)
-	await physics_frames(3)
-	while shooter.state != Shooter.State.AIM:
-		await physics_frames(1)
-		_hold_player()
-	_player.set_aim_override(Vector3.FORWARD)
-	var grab := _player.weapon_mount.get_node(^"Grab") as Grab
-	grab.try_grab()
-	await physics_frames(2)
-	check(grab.is_holding(), "control: the creep is held")
-	while shooter.state != Shooter.State.RELOAD:
-		await physics_frames(1)
-		_hold_player()
-	await seconds(1.0)
-	Events.enemy_hit.disconnect(on_hit)
-	check(not is_instance_valid(held) or held.health.is_dead(), "§7 a full burst (30) kills the creep in the hands")
-	check(not grab.is_holding(), "§2.7 and the hands are free")
-	check(_rivet_hits.is_empty(), "the player was not hit")
-	check(not shields.is_empty() and shields[0].tag == Rivet.SHIELD_TAG, "its rivets are the shield's, not friendly fire")
-	_end()
-	return true
-
-
-func test_the_creep_held_is_a_living_shield() -> bool:
-	_begin()
-	var shooter := _shooter(HERO + Vector3(0.0, 0.0, -9.0))
-	# An elite creep (60 hp): six rivets of 5 leave it alive.
-	var held := CREEP_SCENE.instantiate() as Enemy
-	held.setup(null, null)
-	held.position = HERO + Vector3(0.0, 0.0, -1.2)
-	held.make_elite()
-	add_node(held)
-	await physics_frames(3)
-	# Taken once the shooter aims: a hold breaks after 3 s (rules §2.9).
-	while shooter.state != Shooter.State.AIM:
-		await physics_frames(1)
-		_hold_player()
-	_player.set_aim_override(Vector3.FORWARD)
-	var grab := _player.weapon_mount.get_node(^"Grab") as Grab
-	grab.try_grab()
-	await physics_frames(2)
-	check(grab.is_holding(), "control: the creep is held")
-	var hp := held.health.hp
-	while shooter.state != Shooter.State.RELOAD:
-		await physics_frames(1)
-		_hold_player()
-	await seconds(1.0)
-	check(_rivet_hits.is_empty(), "§7 the player holding a creep is not hit")
-	check_near(held.health.hp, hp - 6.0 * 5.0, "the creep in his hands takes the six rivets")
-	_end()
-	return true
-
-
 func test_the_dash_goes_through_a_rivet() -> bool:
 	_begin()
 	var shooter := _shooter(HERO + Vector3(0.0, 0.0, -9.0), false)
@@ -381,23 +314,5 @@ func test_rivets_fly_on_after_the_shooter_dies() -> bool:
 	check(_rivet_hits.size() >= 1, "its rivet still hits")
 	if not _rivet_hits.is_empty():
 		check_eq(RunLog.attack_of(_rivet_hits[0]), "shooter_rivet", "and is filed as the shooter's in the run log")
-	_end()
-	return true
-
-
-func test_grabbed_it_drops_its_aim() -> bool:
-	_begin()
-	var shooter := _shooter(HERO + Vector3(0.0, 0.0, -2.0))
-	await physics_frames(2)
-	shooter._ready_in = 0.0
-	shooter._fleeing = false
-	shooter._enter(Shooter.State.AIM)
-	_player.set_aim_override(Vector3.FORWARD)
-	var grab := _player.weapon_mount.get_node(^"Grab") as Grab
-	grab.try_grab()
-	await physics_frames(2)
-	check(grab.is_holding(), "control: held")
-	check_eq(shooter.state, Shooter.State.MOVE, "§7 grabbed, it drops its aim")
-	check(not shooter.telegraph.visible, "and its line")
 	_end()
 	return true

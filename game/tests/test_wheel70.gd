@@ -24,6 +24,7 @@ const SLOW_SEC: Array[float] = [1.0, 1.25, 1.5]
 const SLOW_SHARE: Array[float] = [0.8, 0.9, 0.95]
 ## §8яу.5: the overclock's ×1.5 on a chamber with no damage.
 const OVERCLOCK := 1.5
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -44,15 +45,15 @@ func cleanup() -> void:
 	AudioBuses.slowtime_muffle(false)
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.remove_modifiers(LEVELS.SOURCE)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 
 
 ## The loop's rewards' drum under the wheel (the wave in chamber 0) with `ids` put into
 ## chambers 1, 2 ... (EMPTY left empty); in a fight, charged.
 func _stage(ids: Array[StringName], more: Dictionary = {}) -> void:
-	DrumController.numbers_of = -99
-	var knobs := {&"drum/enabled": 1.0, &"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0,
-			&"psychosis/bonus_max": 0.0, &"psychosis/start_accumulated": 0.0, &"drum/cooldown": COOLDOWN, &"drum/wheel": 1.0}
+	LoopDrum.fresh()
+	var knobs := {&"drum/enabled": 1.0, &"run/rewards": 1.0,
+			&"psychosis/start_accumulated": 0.0, &"drum/cooldown": COOLDOWN, &"drum/wheel": 1.0}
 	knobs.merge(more, true)
 	for key: StringName in knobs:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, float(knobs[key]))
@@ -66,7 +67,7 @@ func _stage(ids: Array[StringName], more: Dictionary = {}) -> void:
 	_controller.setup(_rng)
 	_controller.combat_active = true
 	for i in ids.size():
-		if ids[i] != DrumPresets.EMPTY:
+		if ids[i] != LoopDrum.EMPTY:
 			_controller.install(i + 1, ids[i])
 	_fired.clear()
 	_clicks.clear()
@@ -237,7 +238,7 @@ func test_no_limit_with_the_knob_0() -> bool:
 ## firing chambers dropped): with one or two firing chambers the wheel stops only on them,
 ## over the passive and the empty, as with three and more.
 func test_two_firing_only_on_them() -> bool:
-	_stage([DrumPresets.EMPTY, &"kinetic", &"chain"])
+	_stage([LoopDrum.EMPTY, &"kinetic", &"chain"])
 	check(not WHEEL.TUNING.has(&"drum/wheel_min_active"), "75.5 the knob gone")
 	check_eq(_visits(4), [0, 3, 0, 3, 0] as Array[int], "75.5 two firing: only on them, over the empty (1) and the passive (2)")
 	return true
@@ -245,6 +246,6 @@ func test_two_firing_only_on_them() -> bool:
 
 ## 70.3 with three firing - only on them, over the passive and the empty.
 func test_three_firing_only_on_them() -> bool:
-	_stage([&"kinetic", DrumPresets.EMPTY, &"chain", &"rail"])
+	_stage([&"kinetic", LoopDrum.EMPTY, &"chain", &"rail"])
 	check_eq(_visits(4), [0, 3, 4, 0, 3] as Array[int], "§8яу.51 only the firing ones")
 	return true

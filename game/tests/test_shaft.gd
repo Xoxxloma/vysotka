@@ -13,11 +13,6 @@ var _fell: Array[int] = []
 var _deaths: Array[HitInfo] = []
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
-
 func _begin() -> void:
 	Tuning.remove_modifiers(&"test")
 	var layout := RoomLayout.new()
@@ -157,50 +152,6 @@ func test_walking_enemy_is_held_by_the_edge() -> bool:
 	check(not creep.health.is_dead(), "it is alive")
 	check(creep.global_position.z < -6.0, "control: it did walk up to the edge, z = %.2f" % creep.global_position.z)
 	check_eq(_fell.size(), 0, "nobody fell")
-	_end()
-	return true
-
-
-func test_thrown_enemy_falls_when_its_flight_crosses_the_shaft() -> bool:
-	_begin()
-	var player := _player(Vector3(0.0, 0.0, -3.0))
-	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -4.5))
-	var creep_id := creep.get_instance_id()
-	await physics_frames(3)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	grab.try_grab()
-	await physics_frames(2)
-	grab.try_grab()
-	await seconds(0.5)
-	check_eq(_fell, [creep_id] as Array[int], "Events.enemy_fell names the thrown one")
-	check_eq(_deaths.size(), 1, "it died")
-	if _deaths.size() == 1:
-		check_eq(_deaths[0].kind, HitInfo.KIND_THROW, "the kill belongs to the throw")
-		check_eq(_deaths[0].tag, &"shaft", "and is marked as a fall down the shaft")
-		check(_deaths[0].true_damage, "nothing defends from the fall")
-		check(_deaths[0].source == player, "the player is its source")
-	await frames(2)
-	check(not is_instance_valid(creep), "the body is gone")
-	_end()
-	return true
-
-
-func test_thrown_elite_falls_like_anybody_else() -> bool:
-	_begin()
-	var player := _player(Vector3(0.0, 0.0, -3.0))
-	var elite := CREEP_SCENE.instantiate() as Enemy
-	elite.setup(null, null)
-	elite.make_elite()
-	elite.position = Vector3(0.0, 0.0, -4.5)
-	add_node(elite)
-	await physics_frames(3)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	grab.try_grab()
-	await physics_frames(2)
-	grab.try_grab()
-	await seconds(0.5)
-	check_eq(_fell.size(), 1, "60 hp do not save from the shaft")
-	check_eq(_deaths.size(), 1, "the elite is dead")
 	_end()
 	return true
 

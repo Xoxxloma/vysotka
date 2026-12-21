@@ -1067,29 +1067,6 @@ func test_presses_count_without_a_drum_too() -> bool:
 	return true
 
 
-func test_grab_misses_and_refusals() -> bool:
-	_legacy_set()
-	_stage()
-	_begin()
-	_director.enter(1, 1, &"fight")
-	var grab: Grab = _player.get_node(^"WeaponMount/Grab")
-	await physics_frames(2)
-	check(grab.try_grab(), "a grab with nobody in reach goes off")
-	await physics_frames(2)
-	# Past the miss cooldown: a brute refuses the next one.
-	await physics_frames(40)
-	check(grab.try_grab(), "the next grab goes off")
-	Events.grab_refused.emit(_player)
-	await physics_frames(2)
-	_director.enter(1, 2, &"fight")
-	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
-	check_near(_number(room.get("grab_misses")), 1.0, "one miss")
-	check_near(_number(room.get("grab_refused")), 1.0, "one refusal, which is no miss")
-	check_near(_number(room.get("grabs")), 0.0, "nobody was taken")
-	_finish()
-	return true
-
-
 func test_shots_record_what_each_did() -> bool:
 	_legacy_set()
 	_stage()
@@ -1404,25 +1381,6 @@ func test_wall_time_beside_game_time() -> bool:
 	_finish()
 	return true
 
-
-func test_a_session_switch_ends_the_run_as_session() -> bool:
-	_legacy_set()
-	_stage()
-	_begin()
-	_director.enter(1, 2, &"fight")
-	_log.end_for_session()
-	# The knobs change after, and the restart comes: neither changes the ending.
-	Tuning.set_value(&"drum/mode", 0.0)
-	_director.restart_requested.emit(0)
-	var data := _read()
-	check_eq((data.get("result", {}) as Dictionary).get("outcome"), "session", "the run ended by a session switch")
-	check_eq((data.get("events", []) as Array).size(), 0, "the knob turned after it is not in this run")
-	_finish()
-	return true
-
-
-# --- the real scene ---------------------------------------------------------------
-
 const MAIN_SCENE := preload("res://main.tscn")
 
 
@@ -1490,35 +1448,6 @@ func test_log_of_the_real_scene() -> bool:
 		if not logged_waves.is_empty():
 			check_eq((logged_waves[0] as Dictionary).get("reason"), "start", "it came with the room")
 	check_eq((data.get("result", {}) as Dictionary).get("outcome"), "restart", "ended by the restart")
-	_finish()
-	return true
-
-
-func test_a_session_button_in_the_real_scene_ends_its_log_as_session() -> bool:
-	_legacy_set()
-	for key: StringName in KNOBS:
-		Tuning.set_value(key, KNOBS[key])
-	var main_script: GDScript = load("res://main.gd")
-	main_script.set(&"pending_seed", 6262)
-	_old_levels()
-	var scene := MAIN_SCENE.instantiate()
-	add_node(scene)
-	var director: RunDirector = scene.get(&"director")
-	var overlay: RunOverlay = scene.get(&"overlay")
-	_log = scene.get(&"run_log")
-	_folder = OS.get_temp_dir().path_join("vysotka_run_log_%d" % Time.get_ticks_usec())
-	_log.directory = _folder
-	await physics_frames(5)
-	# The scene is kept for the test: the reload is not wanted.
-	director.restart_requested.disconnect(scene.restart)
-	overlay.apply_session(RunOverlay.SESSION_REVOLVER)
-	var data := _read()
-	check_eq((data.get("result", {}) as Dictionary).get("outcome"), "session", "the button ended the run as a session switch")
-	check_eq((data.get("header", {}) as Dictionary).get("drum_mode"), "roulette", "the run was a roulette one")
-	for event: Dictionary in data.get("events", []):
-		check(event.get("type") != "tuning", "the knobs of the new session are not in the old run: %s" % event)
-	check_eq(RunOverlay.pending_session_caption, "СЕССИЯ: НАГАН", "the next run opens with the caption of the session")
-	RunOverlay.pending_session_caption = ""
 	_finish()
 	return true
 

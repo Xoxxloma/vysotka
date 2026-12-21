@@ -28,6 +28,7 @@ const WORDS := {
 }
 ## The longest style's path a card may carry (the lead: «Любитель хрома», 14 signs).
 const LONGEST_STYLE := "Любитель хрома 2/3"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _size_was := Vector2i.ZERO
 var _words: Translation
@@ -63,8 +64,7 @@ func cleanup() -> void:
 	if _size_was != Vector2i.ZERO:
 		tree.root.size = _size_was
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	super.cleanup()
 
 
@@ -76,9 +76,8 @@ func _signal(color: Color) -> StringName:
 ## overclocked] put into chambers 2, 3 ...
 func _drum(rows: Array) -> DrumController:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/bonus_max", 0.0], [&"psychosis/start_accumulated", 0.0]]:
+	LoopDrum.fresh()
+	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)

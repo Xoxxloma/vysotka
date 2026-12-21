@@ -34,6 +34,7 @@ const WINDUP_PASSED := 0.4
 const ARC_SEC := 0.12
 const SLACK := 0.75
 const ROOM := {"fight": true, "type": TierPlan.FIGHT}
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 
 ## What the run director is to the log (the record's test).
@@ -82,8 +83,7 @@ func cleanup() -> void:
 			(pair[0] as Signal).disconnect(pair[1])
 	Upgrades.clear()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	super()
 
 
@@ -108,9 +108,8 @@ func _on_stop(sec: float) -> void:
 ## `push`: the hero's push on the enemies (0: the creep stays where it is put).
 func _stage(id: StringName = &"heartburst", windup: float = 0.0, push: float = 0.0) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	for pin: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"player/hurt_invuln", 0.0], [Styles.STEP_KEY, 2.0],
+	LoopDrum.fresh()
+	for pin: Array in [[&"run/rewards", 1.0], [&"player/hurt_invuln", 0.0], [Styles.STEP_KEY, 2.0],
 			[Upgrades.POWER, 1.5], [PlayerDamage.KNOCKBACK_KEY, push], [&"strike/windup", windup], [&"drum/cooldown", 1.0]]:
 		Tuning.add_modifier(SOURCE, pin[0], Tuning.Op.SET, pin[1])
 	_player = PLAYER_SCENE.instantiate() as Player

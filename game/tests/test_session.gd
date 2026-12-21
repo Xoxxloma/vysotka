@@ -1,45 +1,14 @@
 extends TestCase
-## The playtest host's tools against docs/features/drum-brawl/design.md,
-## sections 9 and 12.6: the session keys F2-F4 and presets, and the settings file.
+## The playtest host's settings file against docs/features/drum-brawl/design.md,
+## section 12.6 (Tuning's values, their defaults, the file). The session keys F2-F4
+## and their presets went with the drum's presets (rules §8д.21).
 
-const ENABLED := &"drum/enabled"
-const MODE := &"drum/mode"
-const PEEK := &"drum/peek"
-
-var _overlay: RunOverlay
-var _director: RunDirector
-var _restarts: Array[int] = []
 var _base_changes: Array[StringName] = []
 var _files: PackedStringArray = []
 
 
-func _reset_knobs() -> void:
-	Tuning.set_value(ENABLED, 1.0)
-	Tuning.set_value(MODE, 0.0)
-	Tuning.set_value(PEEK, 0.0)
-
-
-## The overlay with a director behind it; the drum controller registers the knobs.
-func _stage() -> void:
-	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
-	Tuning.set_value(&"drum/preset", -1.0)
-	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
-	_reset_knobs()
-	add_node(DrumController.new())
-	_overlay = RunOverlay.new()
-	add_node(_overlay)
-	_director = RunDirector.new()
-	add_node(_director)
-	_overlay.bind(_director)
-	_restarts = []
-	_director.restart_requested.connect(_on_restart)
-
-
 func _finish() -> void:
 	tree.paused = false
-	RunOverlay.pending_session_caption = ""
 	Tuning.config_path = ""
 	for path in _files:
 		if FileAccess.file_exists(path):
@@ -47,32 +16,10 @@ func _finish() -> void:
 	_files = PackedStringArray()
 	if Tuning.base_changed.is_connected(_on_base_changed):
 		Tuning.base_changed.disconnect(_on_base_changed)
-	_reset_knobs()
-
-
-func _on_restart(run_seed: int) -> void:
-	_restarts.append(run_seed)
 
 
 func _on_base_changed(key: StringName, _value: float) -> void:
 	_base_changes.append(key)
-
-
-func _press(action: StringName) -> void:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	Input.parse_input_event(event)
-	await frames(2)
-	var release := InputEventAction.new()
-	release.action = action
-	release.pressed = false
-	Input.parse_input_event(release)
-	await frames(1)
-
-
-func _knobs() -> Array[float]:
-	return [Tuning.base(ENABLED, 1.0), Tuning.base(MODE, 0.0), Tuning.base(PEEK, 0.0)]
 
 
 ## A settings file of its own in the temporary folder, removed by _finish().
@@ -84,143 +31,6 @@ func _temp_file(tag: String) -> String:
 
 func _unique(tag: String) -> StringName:
 	return StringName("sessiontest/%s_%d" % [tag, Time.get_ticks_usec()])
-
-
-func test_f2_switches_the_drum_and_starts_a_new_run() -> bool:
-	_stage()
-	_director.run = RunState.start(777)
-	await _press(&"session_drum")
-	check_near(Tuning.base(ENABLED, 1.0), 0.0, "F2 switches the drum off")
-	check_eq(_restarts, [0] as Array[int], "and asks for a new run with a new seed, not 777 again")
-	await _press(&"session_drum")
-	check_near(Tuning.base(ENABLED, 1.0), 1.0, "F2 again switches it back on")
-	check_eq(_restarts, [0, 0] as Array[int], "with another new run")
-	check_near(Tuning.base(MODE, 0.0), 0.0, "the mode is not touched")
-	check_near(Tuning.base(PEEK, 0.0), 0.0, "nor the peeking")
-	_finish()
-	return true
-
-
-func test_f3_switches_the_mode_and_f4_the_peeking() -> bool:
-	_stage()
-	await _press(&"session_mode")
-	check_near(Tuning.base(MODE, 0.0), 1.0, "F3: roulette becomes the revolver")
-	check_eq(_restarts.size(), 1, "a new run")
-	await _press(&"session_peek")
-	check_near(Tuning.base(PEEK, 0.0), 1.0, "F4: peeking is on")
-	check_eq(_restarts.size(), 2, "a new run")
-	await _press(&"session_mode")
-	check_near(Tuning.base(MODE, 0.0), 0.0, "F3 again: back to roulette")
-	await _press(&"session_peek")
-	check_near(Tuning.base(PEEK, 0.0), 0.0, "F4 again: peeking is off")
-	check_eq(_restarts, [0, 0, 0, 0] as Array[int], "every press started a new run")
-	check_near(Tuning.base(ENABLED, 1.0), 1.0, "the drum stayed on")
-	_finish()
-	return true
-
-
-func test_session_keys_work_on_pause() -> bool:
-	_stage()
-	tree.paused = true
-	await _press(&"session_mode")
-	tree.paused = false
-	check_near(Tuning.base(MODE, 0.0), 1.0, "F3 works while the game stands still")
-	check_eq(_restarts.size(), 1, "and starts a new run")
-	_finish()
-	return true
-
-
-func test_four_session_presets() -> bool:
-	_stage()
-	# drum/enabled, drum/mode, drum/peek of every button of the panel.
-	var presets: Dictionary[StringName, Array] = {
-		RunOverlay.SESSION_NO_DRUM: [0.0, 0.0, 0.0],
-		RunOverlay.SESSION_REVOLVER_PEEK: [1.0, 1.0, 1.0],
-		RunOverlay.SESSION_ROULETTE: [1.0, 0.0, 0.0],
-		RunOverlay.SESSION_REVOLVER: [1.0, 1.0, 0.0],
-	}
-	var count := 0
-	for preset: StringName in presets:
-		check(_overlay.apply_session(preset), "preset `%s` is known" % preset)
-		count += 1
-		var expected: Array[float] = []
-		expected.assign(presets[preset])
-		check_eq(_knobs(), expected, "`%s` sets drum/enabled, drum/mode, drum/peek" % preset)
-		check_eq(_restarts.size(), count, "`%s` starts a new run" % preset)
-		check_eq(_restarts[count - 1], 0, "`%s`: with a new seed" % preset)
-	_finish()
-	return true
-
-
-var _mode_at_switch: Array[float] = []
-
-
-func _on_switching() -> void:
-	_mode_at_switch.append(Tuning.base(MODE, 0.0))
-
-
-func test_the_log_hears_of_a_switch_before_the_knobs_change() -> bool:
-	_stage()
-	_mode_at_switch = []
-	_overlay.session_switching.connect(_on_switching)
-	_overlay.apply_session(RunOverlay.SESSION_REVOLVER)
-	await _press(&"session_mode")
-	check_eq(_mode_at_switch, [0.0, 1.0] as Array[float], "each switch is told while the old session still stands")
-	check_eq(_restarts.size(), 2, "and each starts a new run")
-	_finish()
-	return true
-
-
-func test_the_new_run_opens_with_the_session_caption() -> bool:
-	_stage()
-	_overlay.apply_session(RunOverlay.SESSION_REVOLVER_PEEK)
-	check_eq(RunOverlay.pending_session_caption, "СЕССИЯ: НАГАН + ПОДСМАТРИВАНИЕ", "the caption waits for the next run")
-	check(not _overlay.hud.shot_caption.is_showing(), "the old run, about to be reloaded, does not show it")
-	# The scene is reloaded: the overlay of the new run.
-	var next := RunOverlay.new()
-	add_node(next)
-	var caption := next.hud.shot_caption
-	check_eq(caption.shown_text(), "СЕССИЯ: НАГАН + ПОДСМАТРИВАНИЕ", "the new run says which session it is")
-	check_near(caption.time_left(), 2.0, "for two seconds")
-	check_eq(RunOverlay.pending_session_caption, "", "once")
-	caption.advance(1.5)
-	check(caption.is_showing(), "still there after 1.5 s")
-	caption.advance(0.6)
-	check(not caption.is_showing(), "gone after 2 s")
-	# Only the overlay of the run takes the key.
-	next.free()
-	await _press(&"session_drum")
-	check_eq(RunOverlay.pending_session_caption, "СЕССИЯ: БЕЗ БАРАБАНА", "F2 names its session too")
-	_finish()
-	return true
-
-
-func test_a_switch_without_a_run_shows_the_caption_at_once() -> bool:
-	_reset_knobs()
-	add_node(DrumController.new())
-	var overlay := RunOverlay.new()
-	add_node(overlay)
-	overlay.apply_session(RunOverlay.SESSION_ROULETTE)
-	check_eq(overlay.hud.shot_caption.shown_text(), "СЕССИЯ: РУЛЕТКА", "nothing is reloaded: the caption is shown here")
-	check_eq(RunOverlay.pending_session_caption, "", "and does not wait")
-	_finish()
-	return true
-
-
-func test_a_session_changes_values_not_defaults() -> bool:
-	_stage()
-	_overlay.apply_session(RunOverlay.SESSION_NO_DRUM)
-	_overlay.apply_session(RunOverlay.SESSION_REVOLVER_PEEK)
-	check_near(Tuning.default_of(ENABLED), 1.0, "the default of drum/enabled is still 1")
-	check_near(Tuning.default_of(MODE), 0.0, "the default of drum/mode is still 0")
-	check_near(Tuning.default_of(PEEK), 0.0, "the default of drum/peek is still 0")
-	var changed: Array[String] = []
-	for entry in Tuning.changed_values():
-		changed.append(String(entry["key"]))
-	check(changed.has("drum/mode") and changed.has("drum/peek"), "the session knobs are listed as changed")
-	check(not changed.has("drum/enabled"), "the one back at its default is not")
-	_finish()
-	return true
 
 
 func test_a_value_set_before_the_first_read_is_not_the_default() -> bool:
@@ -408,8 +218,3 @@ func test_keys_are_listed_in_alphabetical_order() -> bool:
 	_finish()
 	return true
 
-
-func cleanup() -> void:
-	super.cleanup()
-	# After the nodes are queued away: no overlay of this test starts a run for it.
-	Tuning.set_value(&"drum/preset", 1.0)

@@ -25,7 +25,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 1.0)
 
 
 func _knob(key: StringName, value: float) -> void:
@@ -37,7 +36,6 @@ func _build() -> void:
 	tree.paused = false
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", float(DrumPresets.STEP_3))
 	for pair: Array in [[&"run/rewards", 1.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0], [&"run/tiers", 2.0], [&"run/roof", 0.0], [&"trophy/drop", 1.0]]:
 		_knob(pair[0], pair[1])
 	MetaStore.reach_tier(3)

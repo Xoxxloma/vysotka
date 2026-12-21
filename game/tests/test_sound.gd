@@ -8,13 +8,13 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_sound"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 
 
 func _director() -> AudioDirector:
@@ -156,8 +156,7 @@ func test_enemies_sound_where_they_are_heard_by_the_hero() -> bool:
 
 func test_the_events_of_13_8() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)

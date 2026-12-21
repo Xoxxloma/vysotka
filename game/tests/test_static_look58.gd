@@ -14,12 +14,12 @@ const DESYNC_LOOK := preload("res://drum/desync_look.gd")
 const SOURCE := &"test_static_look58"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 func cleanup() -> void:
 	super.cleanup()
 	STATIC.set_power(0.0)
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	Upgrades.clear()
 
 
@@ -146,10 +146,8 @@ func test_the_run_s_start_makes_its_shaders() -> bool:
 
 func test_desync_an_enemy_out_of_sync_wears_the_static_while_it_is() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
 	player.set_aim_override(Vector3(0.0, 0.0, -1.0))

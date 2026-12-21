@@ -9,14 +9,11 @@ const START_PSYCHOSIS := 9.0
 const RIM_Z := -4.0
 const RIM_X := 9.0
 
-var grab: Grab
-
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()
-	grab = player.weapon_mount.get_node(^"Grab") as Grab
 	var shaft := arena.get_shaft()
 	# What the test leans on: its south rim at z -4 and the line x 9 across it with a metre and
 	# more of the pit either side (the shaft may move a little along the wall: game-developer2's
@@ -135,30 +132,6 @@ func test_enemies_walk_round_the_shaft() -> bool:
 	return true
 
 
-func test_thrown_enemy_whose_flight_crosses_the_shaft_falls_and_dies() -> bool:
-	await _setup(1404)
-	place_player(Vector3(RIM_X, 0.0, -0.5))
-	aim(Vector3.FORWARD)
-	# An elite (60 health): the fall kills whatever the health.
-	var thrown := spawn(&"creep", Vector3(RIM_X, 0.0, -2.0), false, true)
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == thrown, "control: grabbed")
-	await tap(&"grab")
-	for i in 30:
-		await physics_frames(1)
-		if not is_instance_valid(thrown):
-			break
-	check(fell.has(thrown), "§2.14 the thrown enemy falls down the shaft")
-	check(not is_instance_valid(thrown) or thrown.health.is_dead(), "§2.14 and dies")
-	var death := _death_of(thrown)
-	check(not death.is_empty() and death["tag"] == Enemy.SHAFT_TAG, "§2.14 the death is a fall down the shaft")
-	check(not death.is_empty() and death["kind"] == HitInfo.KIND_THROW, "§2.14 blamed on the throw that sent it there")
-	await finish()
-	return true
-
-
 func _death_of(enemy: Variant) -> Dictionary:
 	for entry in deaths:
 		if entry["enemy"] == enemy:
@@ -270,24 +243,5 @@ func test_wave_drops_a_creep_but_not_a_brute_at_the_rim() -> bool:
 	await game_seconds(0.3)
 	check(not fell.has(brute) and is_instance_valid(brute), "§2.14 a finisher does not drop the brute either")
 	check_eq(hits_on(brute).size(), 4, "control: the wave and three punches landed on the brute")
-	await finish()
-	return true
-
-
-func test_an_enemy_hit_by_a_thrown_one_at_the_rim_falls() -> bool:
-	await _setup(1408)
-	place_player(Vector3(RIM_X, 0.0, 1.0))
-	aim(Vector3.FORWARD)
-	var thrown := spawn(&"creep", Vector3(RIM_X, 0.0, -0.5))
-	var victim := spawn(&"creep", Vector3(RIM_X + 0.3, 0.0, -3.58))
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == thrown, "control: grabbed")
-	await tap(&"grab")
-	await game_seconds(0.6)
-	check(throw_hits.has(victim), "control: the thrown creep flew into the other")
-	check(fell.has(victim), "§2.14 hit by a thrown enemy (8 m/s) at the rim, the creep falls")
-	check(fell.has(thrown), "§2.14 and the thrown one, its flight over the shaft, falls too")
 	await finish()
 	return true

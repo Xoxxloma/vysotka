@@ -1,6 +1,6 @@
 ## Rules §8ям.10 (task 31.15): «Русская рулетка». While its room fights the
 ## drum recharges in half the time, the fists (the series, the strong strike's
-## own blow) hit half as hard - the throws and the dash's strike as ever; every
+## own blow) hit half as hard - the dash's strike as ever; every
 ## shot's chamber drawn among the firing ones (never an empty or - 38.2 - a
 ## passive one; none: in turn), an overclocked one (§8яу.1: in place of the
 ## cursed one) weighing decree/roulette_overclock_weight 1 (2: «на максимум»);
@@ -12,6 +12,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 const ROULETTE := preload("res://run/decrees/roulette.gd")
 const SOURCE := &"test_roulette31"
 const DRAWS := 4000
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -37,8 +38,6 @@ func _knob(key: StringName, value: float) -> void:
 ## The real scene, tier 1's first room (a fight): the decree started in it.
 func _fight() -> RunDirector:
 	_knob(&"run/tiers", 1.0)
-	# The loop's drum whatever a test before set (some set drum/preset's value).
-	_knob(&"drum/preset", float(DrumPresets.LOOP))
 	_knob(&"drum/enabled", 1.0)
 	_knob(&"creep/hp", 5000.0)
 	_knob(&"player/max_hp", 5000.0)
@@ -88,7 +87,7 @@ func test_the_numbers() -> bool:
 ## overclocked one (§8яу.1) as one of them at weight 1, twice as often at 2.
 func test_the_draw() -> bool:
 	var drum := Drum.new()
-	drum.setup_chambers([&"lunge", &"wave", DrumPresets.EMPTY, &"stun", DrumPresets.EMPTY, &"chain"] as Array[StringName])
+	drum.setup_chambers([&"lunge", &"wave", LoopDrum.EMPTY, &"stun", LoopDrum.EMPTY, &"chain"] as Array[StringName])
 	check(drum.overclock(&"stun"), "control: «Помеха» overclocked")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31015
@@ -112,7 +111,7 @@ func test_the_draw() -> bool:
 ## never drawn, an overclocked one neither - the firing ones share the draw.
 func test_a_passive_chamber_never_drawn() -> bool:
 	var drum := Drum.new()
-	drum.setup_augments([&"lunge", &"kinetic", &"wave", DrumPresets.EMPTY, &"screen", &"chain"] as Array[StringName])
+	drum.setup_augments([&"lunge", &"kinetic", &"wave", LoopDrum.EMPTY, &"screen", &"chain"] as Array[StringName])
 	drum.overclock(&"kinetic")
 	check(drum.is_passive_chamber(1) and drum.is_passive_chamber(4), "control: chambers 2 and 5 passive")
 	var rng := RandomNumberGenerator.new()
@@ -131,7 +130,7 @@ func test_a_passive_chamber_never_drawn() -> bool:
 ## chamber of the shot in turn, the same every draw.
 func test_no_firing_chamber_fires_in_turn() -> bool:
 	var drum := Drum.new()
-	drum.setup_augments([&"kinetic", DrumPresets.EMPTY, &"screen", &"nozzle", DrumPresets.EMPTY, DrumPresets.EMPTY] as Array[StringName])
+	drum.setup_augments([&"kinetic", LoopDrum.EMPTY, &"screen", &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 38022
 	for hammer in drum.chamber_count():
@@ -171,7 +170,7 @@ func test_its_shots_never_on_a_passive() -> bool:
 	check_eq(passive, 0, "38.2 never a passive chamber's shot")
 	check_near(float(decree.counters.get("misfires", -1.0)), 0.0, "38.2 its record: no misfire from a passive", 0.001)
 	check(float(decree.counters.get("overclocked", 0.0)) >= 1.0, "§8яу.1 its record counts the overclocked ones: %s" % [decree.counters])
-	var layout: Array[StringName] = [&"kinetic", DrumPresets.EMPTY, &"screen", &"nozzle", DrumPresets.EMPTY, DrumPresets.EMPTY]
+	var layout: Array[StringName] = [&"kinetic", LoopDrum.EMPTY, &"screen", &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY]
 	controller.drum.setup_augments(layout)
 	var twin := Drum.new()
 	twin.setup_augments(layout)
@@ -195,7 +194,7 @@ func test_in_its_room() -> bool:
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: a fight")
 	var controller := _controller()
 	check(controller.combat_active and controller.is_loop(), "control: the loop's drum in the fight")
-	var keys: Array[StringName] = [&"drum/cooldown", &"fists/damage", &"fists/finisher_damage", &"strike/damage", &"player/dash_strike_damage", &"fists/damage_scale", &"throw/damage"]
+	var keys: Array[StringName] = [&"drum/cooldown", &"fists/damage", &"fists/finisher_damage", &"strike/damage", &"player/dash_strike_damage", &"fists/damage_scale"]
 	var before := {}
 	for key in keys:
 		before[key] = Tuning.f(key, 0.0)
@@ -205,11 +204,11 @@ func test_in_its_room() -> bool:
 	check_near(Tuning.f(&"drum/cooldown", 0.0), float(before[&"drum/cooldown"]) * 0.5, "§8ям.10 the recharge in half the time", 0.001)
 	for key: StringName in [&"fists/damage", &"fists/finisher_damage", &"strike/damage"]:
 		check_near(Tuning.f(key, 0.0), float(before[key]) * 0.5, "§8ям.10 %s half" % key, 0.001)
-	for key: StringName in [&"player/dash_strike_damage", &"fists/damage_scale", &"throw/damage"]:
-		check_near(Tuning.f(key, 0.0), float(before[key]), "§8ям.10 %s as ever (the dash's strike, the throws)" % key, 0.001)
+	for key: StringName in [&"player/dash_strike_damage", &"fists/damage_scale"]:
+		check_near(Tuning.f(key, 0.0), float(before[key]), "§8ям.10 %s as ever (the dash's strike)" % key, 0.001)
 	check(controller.is_drawn() and not controller.hammer_visible(), "§8ям.10 drawn: nothing under the hammer")
 	# A full drum (the loop's starts near empty): six active, one overclocked (§8яу.1).
-	controller.drum.setup_chambers(DrumPresets.STEP_3_UP.duplicate())
+	controller.drum.setup_chambers([&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing"] as Array[StringName])
 	controller.drum.overclock(&"chain")
 	# DrumLoop puts the mark over him in its frame once the drum is the loop's: waited for.
 	var mark: ChamberMark = null

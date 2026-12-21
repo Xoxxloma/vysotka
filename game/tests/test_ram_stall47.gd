@@ -24,7 +24,6 @@ func cleanup() -> void:
 ## A 30 x 30 m room, the hero at `hero`, no armour.
 func _begin(hero: Vector3) -> void:
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, 1.0)
 	var layout := RoomLayout.new()
 	layout.id = &"ram_room"
 	layout.size = Vector2(30.0, 30.0)

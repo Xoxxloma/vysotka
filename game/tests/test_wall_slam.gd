@@ -33,14 +33,11 @@ var _slams: Array[HitInfo] = []
 var _slammed: Array[Node3D] = []
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
-
 func _begin() -> void:
 	Tuning.remove_modifiers(&"test")
 	Tuning.add_modifier(&"test", &"creep/hp", Tuning.Op.SET, CREEP_HP)
+	# The slam alone: the test's blow of 1 whole on a brute (a fist on its armour ×brute/armor_fist_scale).
+	Tuning.add_modifier(&"test", &"brute/armor_fist_scale", Tuning.Op.SET, 1.0)
 	var layout := RoomLayout.new()
 	layout.id = &"wall_slam_room"
 	layout.size = Vector2(20.0, 20.0)
@@ -206,18 +203,6 @@ func test_the_brute_slams_at_a_quarter_of_the_speed() -> bool:
 	check_near(hit.health.hp, BRUTE_HP - 1.0 - _slam(2.0, BRUTE_PUSH_SCALE), "2 m/s into a wall slams a brute - by 2 / 0.25 = 8 m/s, 32", 0.5)
 	check_near(held.health.hp, BRUTE_HP - 1.0, "1 m/s does not")
 	check_eq(_slammed, [hit] as Array[Node3D], "the event for the brute: its stance counts it")
-	_end()
-	return true
-
-
-func test_a_thrown_enemy_takes_only_its_landing() -> bool:
-	_begin()
-	var creep := _enemy(CREEP_SCENE, Vector3(-3.0, 0.0, -7.0))
-	await physics_frames(3)
-	creep.throw_along(Vector3.FORWARD)
-	await seconds(0.6)
-	check_near(creep.health.hp, CREEP_HP - THROW_DAMAGE, "flown into the wall: its 25 and nothing more")
-	check(_slams.is_empty(), "no slam")
 	_end()
 	return true
 

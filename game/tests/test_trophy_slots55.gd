@@ -9,6 +9,7 @@ extends TestCase
 
 const SOURCE := &"test_trophy_slots55"
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -19,7 +20,6 @@ var _changes: int = 0
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	if Events.trophy_slots_changed.is_connected(_on_changed):
 		Events.trophy_slots_changed.disconnect(_on_changed)
 
@@ -35,10 +35,8 @@ func _knob(key: StringName, value: float) -> void:
 ## The hero and the rewards' drum as Stage.add_drum lays it, a run begun, in a fight.
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	var holder := Node.new()

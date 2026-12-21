@@ -22,6 +22,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const KEEP_OUT_TEAL := Vector2(0.42, 0.56)
 const KEEP_OUT_VIOLET := Vector2(0.7, 0.86)
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -46,7 +47,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 1.0)
 	if Events.caption_requested.is_connected(_on_caption):
 		Events.caption_requested.disconnect(_on_caption)
 
@@ -154,7 +154,6 @@ func _build(tiers: int = 2, roof: bool = false) -> void:
 	tree.paused = false
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", float(DrumPresets.STEP_3))
 	_knob(&"run/rewards", 1.0)
 	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
@@ -361,11 +360,8 @@ func test_none_at_the_run_s_last_boss_nor_with_the_knob_off() -> bool:
 ## its slot (§8яф.2); in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 3.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	_knob(&"psychosis/bonus_max", 0.0)
 	_knob(&"drum/cooldown", 6.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)

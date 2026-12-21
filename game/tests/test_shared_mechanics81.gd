@@ -24,6 +24,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
 const SOURCE := &"test_shared_mechanics81"
 const AHEAD := Vector3(0.0, 0.0, -1.0)
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _rig: Stage.DrumRig
@@ -35,7 +36,7 @@ func cleanup() -> void:
 	super.cleanup()
 	Upgrades.clear()
 	Tuning.remove_modifiers(SOURCE)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 
 
 func _knob(key: StringName, value: float) -> void:
@@ -55,9 +56,9 @@ func _stage(drum: bool = false) -> void:
 	_player.health.set_max_hp(100000.0)
 	if not drum:
 		return
-	DrumController.numbers_of = -99
-	for row: Array in [[&"drum/enabled", 1.0], [&"drum/preset", 3.0], [&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/start_accumulated", 0.0], [&"psychosis/floor_mode", 1.0],
-			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0], [&"psychosis/bonus_max", 0.0]]:
+	LoopDrum.fresh()
+	for row: Array in [[&"drum/enabled", 1.0], [&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
+			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])
 	var holder := Node.new()
 	add_node(holder)

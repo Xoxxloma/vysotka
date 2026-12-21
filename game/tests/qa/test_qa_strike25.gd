@@ -6,16 +6,16 @@
 ## - «Буфер ввода 0,2 с. ПКМ, нажатая в конце ... паузы, срабатывает, как только можно»;
 ## - «Нажатие в паузе 1,2 с (раньше буфера) — сухой щелчок ... Тишины не бывает»: refused and told
 ##   (Events.strike_refused - the click and the grey blink are its), no blow when the pause ends.
-## The strike of preset 1 (test_qa_strike10's: no grab, exact numbers), the uncharged pause 1.2 s.
+## The strike of the game's drum, the loop (§8ящ): the solo blow and its pause of 1 s (the old presets' 1.2).
 ## The code by name: Strike (is_winding_up, cooldown_left, refusals, dash_cancels), Player.is_dashing,
 ## Events.strike_refused.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
-const STRIKE := {&"grab/enabled": 0.0, &"drum/preset": 1.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"creep/hp": 100000.0}
-## Rules 8c.1-2, task 25 §1.
+const STRIKE := {&"grab/enabled": 0.0, &"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"creep/hp": 100000.0}
+## Rules 8c.1-2, task 25 §1; §8ящ: the solo blow's pause 1 s.
 const WINDUP := 0.25
-const COOLDOWN := 1.2
+const COOLDOWN := 1.0
 
 
 func _setup(run_seed: int) -> void:
@@ -105,7 +105,7 @@ func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
 	return true
 
 
-## Section 1: RMB pressed in the last 0.2 s of the 1.2 s pause fires as soon as the pause ends; RMB
+## Section 1: RMB pressed in the last 0.2 s of the pause (§8ящ: 1 s) fires as soon as the pause ends; RMB
 ## earlier in the pause is refused and told (strike_refused), and no blow follows its end.
 func test_the_buffer_0_2_s_and_a_press_too_early_told() -> bool:
 	await _setup(25102)
@@ -118,7 +118,7 @@ func test_the_buffer_0_2_s_and_a_press_too_early_told() -> bool:
 	await _reset(bag)
 	await tap(&"grab")
 	await game_seconds(WINDUP + 0.05)
-	check(float(strike.call(&"cooldown_left")) > COOLDOWN - 0.2, "control: the uncharged strike's pause began: %.2f s" % float(strike.call(&"cooldown_left")))
+	check(float(strike.call(&"cooldown_left")) > COOLDOWN - 0.2, "control: the strike's pause began: %.2f s" % float(strike.call(&"cooldown_left")))
 	# Too early (0.5 s left): refused, told; nothing when the pause ends.
 	while float(strike.call(&"cooldown_left")) > 0.5:
 		await physics_frames(1)

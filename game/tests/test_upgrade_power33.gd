@@ -4,11 +4,10 @@
 ## upgrade's gain × it (a number's, a factor's part over or under 1, the servo's
 ## reach over the base; counts rounded, dash charges whole), on its knob and on its
 ## card; drum/cooldown_scale 0.75 - the loop's recharge × it (outside the cap, as the
-## fists' charge), the other presets as they are. TestCase pins both at 1: this file
-## sets its own. The caps of §8б.15 grow with the power (§8ян.7, the author 10 Dec:
+## fists' charge). TestCase pins both at 1: this file sets its own. The caps of §8б.15 grow with the power (§8ян.7, the author 10 Dec:
 ## «поднять потолок урона вместе с силой» - «да», «потолки всем перкам тоже поднять
 ## да»): the fists' × it, the drum's floor ÷ it - for the upgrades, the tier's
-## rewards, «Рекуператор» and «Наладчик в отгуле»; at power 1 as they were.
+## rewards and «Наладчик в отгуле»; at power 1 as they were.
 extends TestCase
 
 const SOURCE := &"test_upgrade_power33"
@@ -17,6 +16,7 @@ const SCALE := &"drum/cooldown_scale"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const COOLDOWN := 6.0
 const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _bases: Dictionary = {}
 
@@ -29,7 +29,7 @@ func cleanup() -> void:
 	for key: StringName in _bases:
 		Tuning.set_value(key, float(_bases[key]))
 	_bases.clear()
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 
 
 ## `key`'s base set to `value` for this test (put back after it).
@@ -150,7 +150,6 @@ func test_the_caps_grow_with_the_power() -> bool:
 	Upgrades.clear()
 	# The loop's base 6 s: «Циатим» ×0.8 = 4.8 s, twice ×0.64 = 3.84 s - over 2.67 s.
 	var once := 1.0 - 0.133 * 1.5
-	_set_base(&"drum/preset", 7.0, DrumController.TUNING[&"drum/preset"])
 	_set_base(&"drum/cooldown", COOLDOWN, DrumController.TUNING[&"drum/cooldown"])
 	var second := 1.0 - 0.28
 	check_near(Upgrades.drum_factor(1), once, "44.5 «Циатим» ур. 1: ×0.8")
@@ -176,15 +175,12 @@ func test_the_caps_grow_with_the_power() -> bool:
 	return true
 
 
-## The hero and the loop's drum (as test_drum_loop's stage) under `preset`, its
-## recharge drum/cooldown 6 s; in a fight, charged.
-func _drum(preset: float) -> DrumController:
+## The hero and the game's drum, the loop (as test_drum_loop's stage), its recharge
+## drum/cooldown 6 s; in a fight, charged.
+func _drum() -> DrumController:
 	_set_base(&"drum/enabled", 1.0, DrumController.TUNING[&"drum/enabled"])
-	_set_base(&"drum/preset", preset, DrumController.TUNING[&"drum/preset"])
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, COOLDOWN)
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
@@ -199,7 +195,7 @@ func _drum(preset: float) -> DrumController:
 
 
 func test_the_loop_s_recharge_times_the_scale() -> bool:
-	var loop := _drum(7.0)
+	var loop := _drum()
 	check(Tuning.has_key(SCALE) and is_equal_approx(Tuning.default_of(SCALE), 0.75), "33.8 %s 0.75 by default, known (F1) from the run's start" % SCALE)
 	Tuning.set_value(SCALE, 0.75)
 	check(loop.is_loop(), "control: the loop")
@@ -211,12 +207,6 @@ func test_the_loop_s_recharge_times_the_scale() -> bool:
 	check(loop.cooldown_left() <= 0.0, "control: charged again by the fists")
 	loop.loop_shot()
 	check_near(loop.cooldown_left(), COOLDOWN * 0.5, "33.8 turned to 0.5: the next one 3 s", 0.001)
-	loop.get_parent().queue_free()
-	# Another preset (step 3, F fires): its recharge as it was.
-	var step := _drum(3.0)
-	check(not step.is_loop(), "control: step 3")
-	check(step.fire(), "control: the shot")
-	check_near(step.cooldown_left(), COOLDOWN, "33.8 out of the loop: 6 s, no scale", 0.001)
 	return true
 
 
@@ -241,26 +231,14 @@ func test_the_tier_s_rewards_meet_the_grown_caps() -> bool:
 	return true
 
 
-## Rules §8ян.7 on what the director does: «Рекуператор» cuts the recharge to the
-## grown floor (out of the loop: the loop's fists charge it outside the cap); the
-## off-shift's fists (§8ш.6) have room under the grown cap, and a reward of the
-## fists makes them give way only past it.
+## Rules §8ян.7 on what the director does: the off-shift's fists (§8ш.6) have room
+## under the grown cap, and a reward of the fists makes them give way only past it.
+## (The loop's fists charge the drum outside the cap: «Рекуператор» meets no floor.)
 func test_the_director_meets_the_grown_caps() -> bool:
 	_set_base(&"reward/punch_max", 0.3, TierRewards.TUNING[&"reward/punch_max"])
-	_set_base(&"reward/drum_cooldown_min", 4.0, TierRewards.TUNING[&"reward/drum_cooldown_min"])
 	Tuning.set_value(POWER, 1.5)
-	var step := _drum(3.0)
 	var director := RunDirector.new()
 	director.run = RunState.new()
-	director._drum = step
-	director.run.upgrades[Upgrades.RECUPERATOR] = 1
-	check(not step.is_loop() and step.fire(), "control: step 3, the shot")
-	director.call(&"_on_swing_resolved", 1, 0)
-	check_near(step.cooldown_left(), COOLDOWN - 0.3, "control: ур. 1 −0.3 s a swing at 1.5")
-	for i in 20:
-		director.call(&"_on_swing_resolved", 1, 0)
-	check_near(step.cooldown_left(), 4.0 / 1.5, "§8ян.7 «Рекуператор»: ready 2.67 s after the shot, not sooner", 0.02)
-	director.run.upgrades.clear()
 	director.run.punch = 0.3
 	check_near(float(director._events_part.call(&"_fists_room")), 0.15, "§8ян.7 «Наладчик в отгуле»: +30 % of +45 %, room for 15 %")
 	director.run.punch = 0.2

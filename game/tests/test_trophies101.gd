@@ -19,6 +19,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const PLATE := preload("res://drum/trophy_stamp.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -32,7 +33,6 @@ func cleanup() -> void:
 	super.cleanup()
 	tree.paused = false
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	Tiers.clear_numbers()
 	KadrSeal.clear()
 	Upgrades.clear()
@@ -52,11 +52,8 @@ func _knob(key: StringName, value: float) -> void:
 ## Stage.add_drum lays it, `ids` in their slots; in a fight; no crit.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	_knob(&"psychosis/bonus_max", 0.0)
 	_knob(&"crit/chance", 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -304,10 +301,9 @@ func _kadrovik_here() -> bool:
 
 
 func test_his_case_only_once_he_is_gone_by_his_desk_his_four_in_the_third_slot() -> bool:
-	for pair: Array in [[&"run/structure", 1.0], [&"run/rewards", 1.0], [&"run/tiers", 3.0], [&"run/roof", 1.0], [&"run/start_tier", 3.0],
+	for pair: Array in [[&"run/rewards", 1.0], [&"run/tiers", 3.0], [&"run/roof", 1.0], [&"run/start_tier", 3.0],
 			[&"run/start_at_boss", 1.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0], [&"trophy/drop", 1.0]]:
 		_knob(pair[0], pair[1])
-	Tuning.set_value(&"drum/preset", float(DrumPresets.STEP_3))
 	MetaStore.reach_tier(3)
 	var arena := Arena.new()
 	add_node(arena)
