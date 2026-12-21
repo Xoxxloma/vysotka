@@ -793,7 +793,7 @@ func _build_ui() -> void:
 		[META_HOUSE_TEXT, func() -> void: HouseMemory.wipe()],
 		[META_HINTS_TEXT, func() -> void: FirstHints.reset_seen()],
 		[TALK_RESET_TEXT, func() -> void: MetaStore.reset_talks()],
-	] + _meta_preset_actions():
+	] + _meta_preset_actions() + [preload("res://run/meta_unlock.gd").f1_action()]:
 		var button := _plain_button(action[0])
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var act: Callable = action[1]

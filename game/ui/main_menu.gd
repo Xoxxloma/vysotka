@@ -9,6 +9,9 @@
 ## settings kept; both lead into the game (play_requested: Boot loads main.tscn,
 ## the run starts in the basement). Mouse, keyboard (↑/↓, W/S, Enter) and
 ## gamepad (the stick, A; B takes the question back).
+## Task 86: «Открыть всё» in the top left corner only with `meta/test_unlock_all` 1 (the
+## author's test build; run/meta_unlock.gd lays everything the meta gives; not one of
+## buttons(): the column keeps its room over the keys' line), its note under the buttons.
 class_name MainMenu
 extends CanvasLayer
 
@@ -35,6 +38,9 @@ const SHADE := Color(0.0, 0.0, 0.02, 0.62)
 ## §8яс.17 (task 63.2): «Стиль забега» in the top right corner (not one of buttons()).
 const RunStyleButton := preload("res://ui/run_style_button.gd")
 const STYLE_MARGIN := 24.0
+## Task 86: the test build's «Открыть всё» and its note.
+const MetaUnlock := preload("res://run/meta_unlock.gd")
+const UNLOCK_DONE := &"MENU_UNLOCK_DONE"
 
 var _root: Control
 var _list: VBoxContainer
@@ -45,6 +51,7 @@ var _gamepad: bool = false
 var _note: Label
 var _note_key: StringName = &""
 var _style: RunStyleButton
+var _unlock: Button
 
 
 func _ready() -> void:
@@ -53,6 +60,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
+	_unlock = _unlock_corner()
 	show_menu()
 
 
@@ -90,6 +98,7 @@ func show_menu() -> void:
 	(_list.get_node(^"Continue") as Button).visible = can_continue()
 	# Task 27 §3: the intro again, while there is one to play.
 	(_list.get_node(^"Intro") as Button).visible = StoryDirector.intro_playable()
+	_unlock.visible = MetaUnlock.shown()
 	var done := _root.get_node_or_null(^"Done") as Label
 	if done != null:
 		done.visible = MetaStore.ending() == MetaStore.ENDING_WAKE
@@ -107,6 +116,8 @@ func _show_save_note() -> void:
 		_note_key = SAVE_NEWER
 	elif SaveFile.take_restored():
 		_note_key = SAVE_RESTORED
+	elif MetaUnlock.shown() and MetaUnlock.is_done():
+		_note_key = UNLOCK_DONE
 	else:
 		_note_key = &""
 	_place_note()
@@ -150,6 +161,11 @@ func run_style_button() -> Button:
 	return _style
 
 
+## Task 86: the test build's «Открыть всё» (tests).
+func unlock_button() -> Button:
+	return _unlock
+
+
 ## The buttons shown, in order (of "Continue", "NewGame", "Intro", "Settings", "Quit").
 func buttons() -> Array[Button]:
 	var out: Array[Button] = []
@@ -174,6 +190,24 @@ func press_new_game() -> void:
 		return
 	MetaStore.new_game()
 	play_requested.emit()
+
+
+## Task 86: «Открыть всё» (only with `meta/test_unlock_all` 1) - everything the meta
+## gives laid in the save as it is (after «Новая игра» or on any save); the menu as
+## the save is now (its «Продолжить»), the note under the buttons.
+func press_unlock_all() -> void:
+	if not is_shown() or not MetaUnlock.shown() or is_confirming():
+		return
+	MetaUnlock.apply()
+	show_menu()
+	# The focus on «Продолжить» (show_menu): the next press goes into the game.
+	_note_key = UNLOCK_DONE
+	_place_note()
+
+
+## The test build's note is shown (task 86).
+func unlock_note_shown() -> bool:
+	return _note != null and _note.visible and _note_key == UNLOCK_DONE
 
 
 func is_confirming() -> bool:
@@ -242,6 +276,8 @@ func _retext() -> void:
 	(_root.get_node(^"Done") as Label).text = tr(&"MENU_DONE")
 	for pair: Array in [["Continue", &"MENU_CONTINUE"], ["NewGame", &"MENU_NEW_GAME"], ["Intro", &"MENU_INTRO"], ["Settings", &"MENU_SETTINGS"], ["Quit", &"MENU_QUIT"]]:
 		(_list.get_node(NodePath(pair[0])) as Button).text = tr(pair[1])
+	if _unlock != null:
+		_unlock.text = tr(&"MENU_UNLOCK_ALL")
 	(_question.get_node(^"Ask") as Label).text = tr(&"MENU_NEW_GAME_ASK")
 	(_question.get_node(^"Answers/Yes") as Button).text = tr(&"MENU_NEW_GAME_YES")
 	(_question.get_node(^"Answers/No") as Button).text = tr(&"MENU_NEW_GAME_NO")
@@ -330,6 +366,20 @@ func _build_ui() -> void:
 	_style.offset_top = STYLE_MARGIN
 	_root.add_child(_style)
 	_retext()
+
+
+## Task 86: «Открыть всё» in the top left corner (as «Стиль забега» in the right), hidden.
+func _unlock_corner() -> Button:
+	var button := _button("UnlockAll", press_unlock_all)
+	button.text = tr(&"MENU_UNLOCK_ALL")
+	PauseOverlay.style_button(button, UiStyle.FONT_BODY)
+	button.custom_minimum_size = Vector2.ZERO
+	button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	button.offset_left = STYLE_MARGIN
+	button.offset_top = STYLE_MARGIN
+	button.visible = false
+	_root.add_child(button)
+	return button
 
 
 ## Task 47.8: a soft dark under the buttons (a radial fade), the art round it.
