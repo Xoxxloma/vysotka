@@ -316,6 +316,7 @@ UpgradePickup
 UpgradeSwapScreen
 Upgrades
 VanScene
+Violinist
 WakeScene
 WatchResident
 WaterPuddle
