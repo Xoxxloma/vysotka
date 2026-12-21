@@ -27,7 +27,9 @@ Ratchets - a count per file, its ceiling in tools/code_rules_ceilings.txt «rule
   layer-up         the scripts of a higher layer a script names by class_name or preload - the layers in
                    tools/layers.txt, game code but tests/ and art_test/ (§1.1);
   layer-frame      the content of its own layer a frame (FRAMES: base classes, registries) names - its looks
-                   (art/, *_look.gd) are its own (§1.2).
+                   (art/, *_look.gd) are its own (§1.2);
+  legacy-pins      the test files of game/tests/legacy_pins.txt, run under TestCase.LEGACY_PINS: the list only
+                   shrinks (§8.2) - and a line naming no test file is an ERROR.
 Errors without a list:
   cycle            a preload of a scene or a resource on a load cycle (tools/scene_cycles.py);
   class            a class_name not in tools/code_rules_classes.txt (§9.2);
@@ -61,6 +63,7 @@ CEILINGS = "code_rules_ceilings.txt"
 CLASSES = "code_rules_classes.txt"
 VARIANTS = "knob_variants.txt"
 LAYERS = "layers.txt"
+LEGACY_PINS = "game/tests/legacy_pins.txt"
 LAYER_NAMES = ("core", "shared", "world", "actors", "systems", "run", "present", "app")
 # The frames of the layers (docs/engineering.md §1.2): they name no content of their own layer.
 FRAMES = (
@@ -419,6 +422,9 @@ def scan(root, layers):
         for rule, where in counters(n, lines[n]).items():
             ratchets[(rule, n)] = where
     ratchets.update(layer_edges(names, texts, lines, layers))
+    legacy = legacy_pins(root)
+    if legacy:
+        ratchets[("legacy-pins", LEGACY_PINS)] = [lineno for lineno, _path in legacy]
     for n in code:
         hits = [i for i, (line, s, _c) in enumerate(lines[n], 1) if not s and KNOB_BY_NAME.search(line)]
         if hits:
@@ -591,6 +597,28 @@ def judge_files(root, out):
         warnings.append("RULE WARN uid: %d scripts without their .uid in git (s9.3), first %s" % (len(missing), ", ".join(missing[:5])))
 
 
+def legacy_pins(root):
+    """The lines of LEGACY_PINS: [(line number, path under game/tests/)], comments and blanks skipped."""
+    path = os.path.join(root, LEGACY_PINS)
+    if not os.path.exists(path):
+        return []
+    out = []
+    for lineno, line in enumerate(read(path).splitlines(), 1):
+        line = line.strip()
+        if line and not line.startswith("#"):
+            out.append((lineno, line))
+    return out
+
+
+def judge_legacy_pins(root, out):
+    """A line of LEGACY_PINS naming no test file: a new file of that name would run under the old pins."""
+    errors, _warnings, _notes = out
+    for lineno, path in legacy_pins(root):
+        name = os.path.basename(path)
+        if not (name.startswith("test_") and name.endswith(".gd")) or not os.path.isfile(os.path.join(root, "game", "tests", path)):
+            errors.append("RULE ERROR legacy-pins %s:%d: %s is no test file - take the line out (s8.2)" % (LEGACY_PINS, lineno, path))
+
+
 def git_files(root):
     if not os.path.exists(os.path.join(root, ".git")):
         return None
@@ -723,7 +751,7 @@ def main(argv):
         return check_warnings(lists, [p for group in logs for p in group], "--lower" in argv)
     items, ratchets, classes, declared = scan(root, load_layers(os.path.join(lists, LAYERS)))
     counted = {"call", "has-method", "private", "tier-compare", "object-field", "look", "static-state",
-               "comment-history", "test-reads", "test-skip", "layer-up", "layer-frame"}
+               "comment-history", "test-reads", "test-skip", "layer-up", "layer-frame", "legacy-pins"}
     if "--lower" in argv:
         lower(lists, items, ratchets, counted | {"file"})
         return 0
@@ -734,6 +762,7 @@ def main(argv):
     judge_ratchets(ratchets, load_ceilings(os.path.join(lists, CEILINGS)), counted, out)
     judge_variants(declared, load_variants(os.path.join(lists, VARIANTS)), known, today, out)
     judge_files(root, out)
+    judge_legacy_pins(root, out)
     errors, warnings, notes = out
     for script, way in scene_cycles.cycles(os.path.join(root, "game")):
         short = [r[len("res://"):] for r in [script] + way]

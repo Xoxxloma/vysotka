@@ -79,12 +79,104 @@ const OLD_PSYCHOSIS := {&"psychosis/floor_mode": 0.0, &"psychosis/base_normal": 
 ## 100, the stimulator's 50 + 30) pins it.
 const OLD_HERO := {&"player/max_hp": 100.0}
 
+## The shared pins of the test files written before the defaults rule (docs/engineering.md §8.2): set as
+## the knobs' base values before each test of a file listed in LEGACY_LIST (so a test's own set_value,
+## modifier or pinned() still wins), their bases put back after it. A file not listed - every new one -
+## runs on the game's defaults and names its own knobs in pinned(). The list only shrinks (code_rules.py).
+##
+## Rules §8з (task 15): a run begins in the basement by default; the tests of
+## the runs before it start in the tier's first room - a test of the basement
+## names `run/basement` 1 in its pinned(). Rules §8н.8-9 (task 19): no story -
+## the three there from the first start, no hall (story/intro 0) - and the end
+## screen of before (run/end_screen 1); a test of the story names them.
+## Rules §8о.4 (task 20): no entrance of the Trio (boss/intro 0) - its tests name it.
+## Rules §8с.1 (task 21): one tier - the run ends with the Trio (run/tiers 1);
+## a test of tier 2 names run/tiers 2.
+## Rules §8ю.4 (task 21): no door's dark (room/fade 0) - the room at once.
+## Rules §8р.2 (task 21): the house's reactions off (led/reactions 0) - the
+## boards' queues as before; a test of them names it.
+## Rules §8у (task 21): tier 2's boss the stand-in (t2boss/brigade 0) - a test
+## of the Brigade names it.
+## Rules §8ф.1 (task 21): no roof - the last tier's boss ends the run (run/roof 0);
+## a test of the roof names run/roof 1; no roof's entrance (roof/intro 0).
+## Rules §8ш.1 (task 21): no residents' event rooms (tier/event_rooms 0) - the
+## tiers' plans as before; a test of them names it.
+## Rules §8ц.5 (task 21): the house remembers nothing (house/enabled 0) - its
+## answers off; a test of them names it.
+## Rules §8щ.1 (task 21): no boss's trophy (trophy/drop 0) - no container more
+## in a boss's room, no door saying «Трофей не взят»; a test of them names it.
+## Rules §8ч.1 (task 21): no teacher's note in a cleared room (notes/chance 0)
+## - no pickup more by a door; a test of them names it.
+## The author's plan 26, А2: the breakthroughs the scenes of task 19, not the
+## comics (story/comics 0); a test of the comics names it.
+## Task 29: no freight lift through the shafts (lift/on 0) - the rooms as
+## before, no lamp's warm light or cabin coming by; a test of the lift names it.
+## Task 31 (rules §8ям.4): no decrees laid by the plan (decree/enabled 0) - the
+## rooms as before; a decree's test turns it on itself (decree/enabled 1, or
+## decree/force N, or RunDirector.start_decree in the room under way).
+## Task 33.8: the upgrades and the loop's recharge at the catalog's numbers
+## (upgrade/power 1, drum/cooldown_scale 1); a test of the two names its own.
+## Rules §8ян.3 (task 33.2): the fused stays where the room put him
+## (fused/regroup_sec 0); a test of his move nearer the fight names it. §8ян.9
+## (33.13): the waves as many as the tables (wave/count_scale 1, the code's
+## 0.85); a test of the cut names it. Task 37.1: a neighbour's greeting at once,
+## no meeting talk (event/meeting_talks 0) - his lines as many as before (a
+## greeting and LINE_2); a test of the talks names it. The neighbours' tour off
+## (event/tour 0: the author's build turns it on); its test names it. §8ят: no
+## soft start of tier 1 (tier/soft_rooms 0) - its rooms as before; its test names 3.
+## Task 49.P3: no stash between the tiers (stash/on 0) - the stairs' way up to room 1
+## as before; its test names it (test_stash49).
+## Task 52: a tier's fight plays its first track (music/variants 0), not one of its
+## three by the seed; its test names 1 (test_music52).
+## Task 58: no psychosis ladder (psychosis/ladder 0) - psychosis as before it (the
+## phantoms 3-4 at 70, the glitches and the scrap by 40 and 70); its tests name 1.
+## Task 68.2: no tier's wave (tier/ramp_* 1, tier/ambush 0, tier/elite_full 0) - the
+## rooms' waves as before; its test names its own (test_tier_wave68).
+## Task 67: the cards' levels all open (meta/unlock_stage 4: every card to 3, the
+## rungs, the crossings) - the draws as with no curve; a test of the curve names its own.
+## Task 78.1: any punch in a creep's windup and lunge cuts it (creep/cut_share 1, the
+## code's 0.5); its test names its own. Task 78.3: the house does not grow by the
+## stage (stage/hp_step, stage/count_step, stage/overlap_step 0) - the stage 4 above
+## is the cards'; its test names its own (test_house_stage78). Task 83: no easter's door
+## (easter/chance 0) - the rooms' doors as before; its test names its own (test_easter83).
+const LEGACY_PINS := {
+	&"creep/cut_share": 1.0, &"stage/hp_step": 0.0, &"stage/count_step": 0.0, &"stage/overlap_step": 0.0,
+	&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0,
+	&"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0,
+	&"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0,
+	&"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0,
+	&"drum/cooldown_scale": 1.0, &"fused/regroup_sec": 0.0, &"wave/count_scale": 1.0, &"event/meeting_talks": 0.0,
+	&"event/tour": 0.0, &"upgrade/styles": 0.0, &"upgrade/styles_step": 1.0, &"tier/soft_rooms": 0.0,
+	&"stash/on": 0.0, &"music/variants": 0.0, &"psychosis/ladder": 0.0, &"tier/ramp_from": 1.0,
+	&"tier/ramp_to": 1.0, &"tier/ambush": 0.0, &"tier/elite_full": 0.0, &"meta/unlock_stage": 4.0,
+	&"easter/chance": 0.0,
+}
+const LEGACY_LIST := "res://tests/legacy_pins.txt"
+
+## LEGACY_LIST's paths under res://tests/ (path -> true), read once a process.
+static var _legacy_files: Dictionary[String, bool] = {}
+static var _legacy_read: bool = false
+
 ## key -> its base before the pin (null: nobody had read the knob yet).
 var _pinned_was: Dictionary = {}
 
 
 func pinned() -> Dictionary:
 	return {}
+
+
+## Whether this file runs under LEGACY_PINS: its path listed in LEGACY_LIST.
+func is_legacy() -> bool:
+	if not _legacy_read:
+		_legacy_read = true
+		if not FileAccess.file_exists(LEGACY_LIST):
+			push_error("TestCase: %s missing - every file runs on the game's defaults" % LEGACY_LIST)
+		for line in FileAccess.get_file_as_string(LEGACY_LIST).split("\n"):
+			var path := line.strip_edges()
+			if not path.is_empty() and not path.begins_with("#"):
+				_legacy_files[path] = true
+	var own := get_script() as Script
+	return own != null and _legacy_files.has(own.resource_path.trim_prefix("res://tests/"))
 
 
 ## Rules §8л.7 (task 17): every test starts with an empty meta file of its own -
@@ -120,62 +212,9 @@ func pin() -> void:
 		settings.set(&"path", "")
 		settings.call(&"reload")
 	_pinned_was.clear()
-	# Rules §8з (task 15): a run begins in the basement by default; the tests of
-	# the runs before it start in the tier's first room - a test of the basement
-	# names `run/basement` 1 in its pinned(). Rules §8н.8-9 (task 19): no story -
-	# the three there from the first start, no hall (story/intro 0) - and the end
-	# screen of before (run/end_screen 1); a test of the story names them.
-	# Rules §8о.4 (task 20): no entrance of the Trio (boss/intro 0) - its tests name it.
-	# Rules §8с.1 (task 21): one tier - the run ends with the Trio (run/tiers 1);
-	# a test of tier 2 names run/tiers 2.
-	# Rules §8ю.4 (task 21): no door's dark (room/fade 0) - the room at once.
-	# Rules §8р.2 (task 21): the house's reactions off (led/reactions 0) - the
-	# boards' queues as before; a test of them names it.
-	# Rules §8у (task 21): tier 2's boss the stand-in (t2boss/brigade 0) - a test
-	# of the Brigade names it.
-	# Rules §8ф.1 (task 21): no roof - the last tier's boss ends the run (run/roof 0);
-	# a test of the roof names run/roof 1; no roof's entrance (roof/intro 0).
-	# Rules §8ш.1 (task 21): no residents' event rooms (tier/event_rooms 0) - the
-	# tiers' plans as before; a test of them names it.
-	# Rules §8ц.5 (task 21): the house remembers nothing (house/enabled 0) - its
-	# answers off; a test of them names it.
-	# Rules §8щ.1 (task 21): no boss's trophy (trophy/drop 0) - no container more
-	# in a boss's room, no door saying «Трофей не взят»; a test of them names it.
-	# Rules §8ч.1 (task 21): no teacher's note in a cleared room (notes/chance 0)
-	# - no pickup more by a door; a test of them names it.
-	# The author's plan 26, А2: the breakthroughs the scenes of task 19, not the
-	# comics (story/comics 0); a test of the comics names it.
-	# Task 29: no freight lift through the shafts (lift/on 0) - the rooms as
-	# before, no lamp's warm light or cabin coming by; a test of the lift names it.
-	# Task 31 (rules §8ям.4): no decrees laid by the plan (decree/enabled 0) - the
-	# rooms as before; a decree's test turns it on itself (decree/enabled 1, or
-	# decree/force N, or RunDirector.start_decree in the room under way).
-	# Task 33.8: the upgrades and the loop's recharge at the catalog's numbers
-	# (upgrade/power 1, drum/cooldown_scale 1); a test of the two names its own.
-	# Rules §8ян.3 (task 33.2): the fused stays where the room put him
-	# (fused/regroup_sec 0); a test of his move nearer the fight names it. §8ян.9
-	# (33.13): the waves as many as the tables (wave/count_scale 1, the code's
-	# 0.85); a test of the cut names it. Task 37.1: a neighbour's greeting at once,
-	# no meeting talk (event/meeting_talks 0) - his lines as many as before (a
-	# greeting and LINE_2); a test of the talks names it. The neighbours' tour off
-	# (event/tour 0: the author's build turns it on); its test names it. §8ят: no
-	# soft start of tier 1 (tier/soft_rooms 0) - its rooms as before; its test names 3.
-	# Task 49.P3: no stash between the tiers (stash/on 0) - the stairs' way up to room 1
-	# as before; its test names it (test_stash49).
-	# Task 52: a tier's fight plays its first track (music/variants 0), not one of its
-	# three by the seed; its test names 1 (test_music52).
-	# Task 58: no psychosis ladder (psychosis/ladder 0) - psychosis as before it (the
-	# phantoms 3-4 at 70, the glitches and the scrap by 40 and 70); its tests name 1.
-	# Task 68.2: no tier's wave (tier/ramp_* 1, tier/ambush 0, tier/elite_full 0) - the
-	# rooms' waves as before; its test names its own (test_tier_wave68).
-	# Task 67: the cards' levels all open (meta/unlock_stage 4: every card to 3, the
-	# rungs, the crossings) - the draws as with no curve; a test of the curve names its own.
-	# Task 78.1: any punch in a creep's windup and lunge cuts it (creep/cut_share 1, the
-	# code's 0.5); its test names its own. Task 78.3: the house does not grow by the
-	# stage (stage/hp_step, stage/count_step, stage/overlap_step 0) - the stage 4 above
-	# is the cards'; its test names its own (test_house_stage78). Task 83: no easter's door
-	# (easter/chance 0) - the rooms' doors as before; its test names its own (test_easter83).
-	var knobs := {&"creep/cut_share": 1.0, &"stage/hp_step": 0.0, &"stage/count_step": 0.0, &"stage/overlap_step": 0.0, &"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0, &"drum/cooldown_scale": 1.0, &"fused/regroup_sec": 0.0, &"wave/count_scale": 1.0, &"event/meeting_talks": 0.0, &"event/tour": 0.0, &"upgrade/styles": 0.0, &"upgrade/styles_step": 1.0, &"tier/soft_rooms": 0.0, &"stash/on": 0.0, &"music/variants": 0.0, &"psychosis/ladder": 0.0, &"tier/ramp_from": 1.0, &"tier/ramp_to": 1.0, &"tier/ambush": 0.0, &"tier/elite_full": 0.0, &"meta/unlock_stage": 4.0, &"easter/chance": 0.0}
+	var knobs := {}
+	if is_legacy():
+		knobs.merge(LEGACY_PINS)
 	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:

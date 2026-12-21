@@ -2583,6 +2583,7 @@ layer-up | game/story/story_director.gd | 1
 layer-up | game/ui/pause_overlay.gd | 1
 layer-up | game/waves/typist_gate.gd | 1
 layer-up | game/waves/wave_director.gd | 1
+legacy-pins | game/tests/legacy_pins.txt | 729
 look | game/allies/ally_figure.gd | 3
 look | game/allies/ally_lamp.gd | 8
 look | game/combat/crit.gd | 1
