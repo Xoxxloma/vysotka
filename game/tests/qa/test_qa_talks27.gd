@@ -3,6 +3,7 @@
 ##   - the line by the run's condition, by priority (§8як.1): a breakthrough > the first meeting >
 ##     a record > a streak in one place > what killed him > a breakdown or psychosis' peak > how
 ##     far he came > the general ones; a death by any enemy of tier 2 one condition death_works
+##     (task 100: tier 2 only), a death by the Kadrovik its own death_kadrovik in the deaths' row
 ##     (§8як.2); on a return ONE of the three speaks - a set of 2-3 lines of one thought, played
 ##     whole in the table's order, two returns in a row two sets (§8як.1 since aac730d; till
 ##     game-developer's sets, `const IN_SET_LAST`, the old 1-2 speakers a line each);
@@ -10,8 +11,8 @@
 ##   - a talk («Поговорить») not again till every one open is heard;
 ##   - what is heard in the save; reset.
 ##   - the volume (task 27 §2's table; the scriptwriter: counted by game/text/dialogues.json): each
-##     of the three 25-30 lines on a return (`<who>.in`, new, and `<who>.return`, task 20's), 6-8
-##     talks (`<who>.conv`), one talk after each breakthrough 1-4 (`<who>.after_conv`), 2-3 scenes
+##     of the three 25-35 lines on a return (the lead, task 100; was 25-30; `<who>.in`, new, and
+##     `<who>.return`, task 20's), 6-8 talks (`<who>.conv`), one talk after each breakthrough 1-4 (`<who>.after_conv`), 2-3 scenes
 ##     of the three (`scenes`); every key in strings.csv with its Russian; the new lines' keys as
 ##     §8як.4 says (TALK_<WHO>_IN_<COND>_<N>, the line's cond in it). Each part PENDING till its
 ##     batch is in strings.csv.
@@ -28,8 +29,9 @@ const ORDER: Array = [
 	["first"],
 	["record"],
 	["streak"],
-	# §8як.2 (2865514, the author's answer): the Brigade its own condition beside the works'.
-	["death_creep", "death_brute", "death_shooter", "death_trio", "death_breakdown", "death_fall", "death_brigade", "death_works"],
+	# §8як.2 (2865514, the author's answer): the Brigade its own condition beside the works'; task 100: the
+	# Kadrovik's death_kadrovik in the same row, after the works' (ShelterTalks.LEVELS), no fall back to them.
+	["death_creep", "death_brute", "death_shooter", "death_trio", "death_breakdown", "death_fall", "death_brigade", "death_works", "death_kadrovik"],
 	["psy_break", "psy_high", "psy_low"],
 	["reach_t1", "reach_trio", "reach_t2"],
 	["general"],
@@ -45,8 +47,9 @@ const SCENE := "scene"
 const SETS := "const IN_SET_LAST"
 ## Task 27 §3: F1's talks (game-developer's slice 4).
 const F1 := "func enter_shelter_with("
-## Task 27 §2's volume, each of the three.
-const IN_LINES := Vector2i(25, 30)
+## Task 27 §2's volume, each of the three; lines on a return 25-35 (the lead, task 100: the author's new sets;
+## was 25-30 - Q-39 closed by it).
+const IN_LINES := Vector2i(25, 35)
 const TALKS_EACH := Vector2i(6, 8)
 const SCENES := Vector2i(2, 3)
 
@@ -87,6 +90,26 @@ func test_the_conditions_come_by_priority() -> bool:
 		last = maxi(last, kind)
 	for want: String in ["after2", "first", "record", "streak", "death_brute", "psy_break", "reach_t2"]:
 		check(names.has(want), "§2 the run holds %s: %s" % [want, names])
+	return true
+
+
+## §8як.2 (task 100): a death by the Kadrovik - its own condition, in the deaths' row; no fall back to the works'
+## (the Brigade's way); each of the three has its set death_kadrovik_1.
+func test_a_death_by_the_kadrovik_its_own_condition() -> bool:
+	var got: Array = _talks().call(&"conditions", {"end": "death", "killer": "kadrovik"})
+	var names: Array[String] = []
+	for c: Variant in got:
+		names.append(String(c))
+	check(not names.is_empty() and names[0] == "death_kadrovik", "§8як.2 the Kadrovik's death first: %s" % [names])
+	check(not names.has("death_works"), "§8як.2 no fall back to death_works: %s" % [names])
+	check_eq(_kind_of("death_kadrovik"), _kind_of("death_brute"), "§8як.2 death_kadrovik in the deaths' row")
+	var table := _table()
+	for who in WHO:
+		var ids: Array[String] = []
+		for s: Variant in (table.get(String(who), {}) as Dictionary).get("in", []):
+			if s is Dictionary and String((s as Dictionary).get("cond", "")) == "death_kadrovik":
+				ids.append(String((s as Dictionary).get("id", "")))
+		check(ids.has("death_kadrovik_1"), "§8як.2 %s: the set death_kadrovik_1 (%s)" % [who, ids])
 	return true
 
 
@@ -256,13 +279,10 @@ func test_the_three_s_lines_in_the_volume_of_section_2() -> bool:
 				for key: Variant in keys:
 					if String(key).begins_with(prefix):
 						check(String(key).begins_with(prefix + cond.to_upper() + "_"), "§8як.4 %s: the key %s as TALK_<WHO>_IN_<COND>_<N> of its set's %s" % [who, key, cond])
-			# ДЕФЕКТ Q-39 (cd8864f8, task 62.3): the doctor's two new sets (psy_break_1, psy_high_1) bring his
-			# lines on a return to 31, over §2's 25-30; held as it is till the lead's word.
-			var most := IN_LINES.y + (1 if who == &"doctor" else 0)
-			check(count >= IN_LINES.x and count <= most, "§2 %s: %d lines on a return in its sets, 25-30%s" % [who, count, " (ДЕФЕКТ Q-39: 31)" if who == &"doctor" else ""])
+			check(count >= IN_LINES.x and count <= IN_LINES.y, "§2 %s: %d lines on a return in its sets, 25-35" % [who, count])
 			continue
 		var lines := _count(in_group) + _count(ally.get("return", []))
-		check(lines >= IN_LINES.x and lines <= IN_LINES.y, "§2 %s: %d lines on a return (new and task 20's), 25-30" % [who, lines])
+		check(lines >= IN_LINES.x and lines <= IN_LINES.y, "§2 %s: %d lines on a return (new and task 20's), 25-35" % [who, lines])
 		for line: Variant in in_group:
 			var key := String((line as Dictionary).get("text", "")) if line is Dictionary else String(line)
 			var cond := String((line as Dictionary).get("cond", "")) if line is Dictionary else ""

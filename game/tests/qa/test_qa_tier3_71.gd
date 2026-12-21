@@ -8,7 +8,8 @@
 ##   - §8яэ.2: the stub down - its door up the stairs of the roof (level 4), the roof after them; the win kept as
 ##     tier 3's (`wins_t3`, the cards' stage 3, §8яь.5);
 ##   - §8ях.11а: the chief's room - the elite room before the middle rest, he alone, the meeting hall (S11: 24 x 16),
-##     his intro line, from 60 % his line and 1.5 s later a three of «Отдел», no new three while one of it lives;
+##     his intro line, from 60 % his line and 1.5 s later two of «Отдел» (task 94; was a three), no new call while
+##     a clerk of his lives;
 ##   - §8яэ.3: each of the five decrees (decree/force 7-11) in a real fighting room of tier 3;
 ##   - §8яэ.1: «Пневмопочта» - tier 2's tables with its workers.
 ## The hero untouchable (player/max_hp); the subject is where the run goes and what the room does, not the fights.
@@ -18,7 +19,7 @@ extends "res://tests/qa/qa_base.gd"
 
 ## §8яэ.3: decree/force 7-11.
 const FORCE: Dictionary[StringName, float] = {&"appointment": 7.0, &"audit": 8.0, &"silence": 9.0, &"rush": 10.0, &"overtime": 11.0}
-## §8ях: tier 3's own people; the chief's three is «Отдел».
+## §8ях: tier 3's own people; the chief's clerks are «Отдел».
 const T3_ROLES: Array[StringName] = [&"department", &"typist", &"courier", &"shredder", &"nomenklatura", &"copier", &"chief"]
 ## §8ях.11а with 75.1: room 1 meets «Отдел», Машинистка, Шредер and Курьер.
 const ROOM_1_ROLES: Array[StringName] = [&"department", &"typist", &"shredder", &"courier"]
@@ -27,27 +28,30 @@ const T2_WORKERS: Array[StringName] = [&"shock", &"loader", &"welder", &"inspect
 ## §8яэ.1: t3/stair_heal 50.
 ## Task 79.8: 0 (was 50) - the doctor's «Отдых» alone (none here).
 const STAIR_HEAL := 0.0
-## §8ях.11а: chief/call_from 60 %, chief/call_after 1.5 s, chief/call_sec 12 s, chief/intro_sec 3.5 s; a three.
+## §8ях.11а: chief/call_from 60 %, chief/call_after 1.5 s, chief/call_sec 12 s, chief/intro_sec 3.5 s; two of «Отдел».
 const CALL_FROM := 0.6
 const CALL_AFTER := 1.5
 const CALL_SEC := 12.0
 const INTRO_SEC := 3.5
-const THREE := 2  # Task 94 (game-developer): chief/call_count, decree/silence_count 2 (was 3).
+## §8ях.11а chief/call_count 2, §8яэ.3 decree/silence_count 2 (task 94; was a three).
+const CALLED := 2
 ## Journal S11 (game-developer-3, the lead's id): the chief's room t3_meeting_hall, 24 x 16.
 const MEETING_HALL := &"t3_meeting_hall"
 const MEETING_SIZE := Vector2(24.0, 16.0)
 ## §8яэ.3 «Приём по записи»: 30 s, the floor 5 (77.3; was 45 s, 3).
 ## Task 77.3 (the author on task-76b: «60с это очень много / сократить до 30»): was 45.
 const APPOINTMENT_SEC := 30.0
-## «Внеплановая проверка»: 3 hits, one a room. «Тишина в зале»: a three, 4 s apart, 3 at most. «Аврал»: ×2, hp ×0.5.
+## «Внеплановая проверка»: 3 hits, one a room. «Тишина в зале»: two, 4 s apart, 3 at most. «Аврал»: ×2, hp ×0.5.
 const AUDIT_HITS := 3
 const SILENCE_GAP := 4.0
 const SILENCE_MAX := 3
 const RUSH_HP := 0.5
 ## §8д A4: a way in is at the wall (EntryPoint 0.7 m deep); a floor mark is inside the room.
 const WAY_INSET := 1.0
-## §8ях.11а: dept/hp 62 (task 94, game-developer; task 92 60, was 40).
+## §8ях.11а: dept/hp 62 (task 94; task 92 60, was 40); §8ях.2: a clerk's health ×t3/enemy_hp 1.55 since task 94
+## (was ×t3/creep_hp 1.15).
 const DEPT_HP := 62.0
+const T3_ENEMY_HP := 1.55
 const T3_ON := {
 	&"run/structure": 1.0, &"run/tiers": 3.0, &"run/roof": 1.0, &"player/max_hp": 100000.0,
 	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"roof/intro": 0.0, &"boss2/intro": 0.0,
@@ -385,7 +389,7 @@ func _the_chief_comes(room: int) -> ChiefOfDepartment:
 	return chief
 
 
-func test_the_chief_alone_in_the_meeting_hall_calls_his_three_at_60() -> bool:
+func test_the_chief_alone_in_the_meeting_hall_calls_two_at_60() -> bool:
 	await _start(7103, {&"run/start_tier": 3.0}, "tier3_71c")
 	var room := _chief_room()
 	var chief: ChiefOfDepartment = await _the_chief_comes(room) if room > 0 else null
@@ -414,14 +418,14 @@ func test_the_chief_alone_in_the_meeting_hall_calls_his_three_at_60() -> bool:
 	while clock.now < until and came_at == INF:
 		await physics_frames(1)
 		came_at = clock.now if _clerks() > 0 else INF
-	check(came_at - called_at <= 1.5, "§8ях.11а at his call the three come in (%.2f s)" % (came_at - called_at))
+	check(came_at - called_at <= 1.5, "§8ях.11а at his call his clerks come in (%.2f s)" % (came_at - called_at))
 	await game_seconds(1.5)
-	check_eq(_clerks(), THREE, "§8ях.11а a three of «Отдел»")
-	# The three down: the next call chief/call_sec after the first.
+	check_eq(_clerks(), CALLED, "§8ях.11а two of «Отдел» (chief/call_count 2)")
+	# His clerks down: the next call chief/call_sec after the first.
 	_kill_clerks()
 	var again := await _until_call(chief, 2, CALL_SEC + 2.0)
 	# Q-41 too: his chief/call_sec keeps its time through his stuns.
-	check(again - called_at >= CALL_SEC - 0.3 and again - called_at <= CALL_SEC + 0.5, "§8ях.11а none of his alive: the next three %.0f s after the last call (%.2f s)" % [CALL_SEC, again - called_at])
+	check(again - called_at >= CALL_SEC - 0.3 and again - called_at <= CALL_SEC + 0.5, "§8ях.11а none of his alive: the next call %.0f s after the last call (%.2f s)" % [CALL_SEC, again - called_at])
 	# His clerks alive: no call. Seen by the frame (batch 73: his pinball knocks his own down, so a clerk may die and
 	# the call come in one 0.25 s sample): at the frame his call is counted, none of the clerks alive the frame
 	# before may still live (the newly called ones are not those).
@@ -443,7 +447,7 @@ func test_the_chief_alone_in_the_meeting_hall_calls_his_three_at_60() -> bool:
 		last_calls = chief.calls
 		before = now_ids
 	check(frames_seen > 60, "control: watched by the frame (%d)" % frames_seen)
-	check(wrong.is_empty(), "§8ях.11а no new three while a clerk of his lives: %s" % [wrong])
+	check(wrong.is_empty(), "§8ях.11а no new call while a clerk of his lives: %s" % [wrong])
 	await _done()
 	return true
 
@@ -561,7 +565,7 @@ func test_audit_brings_one_elite_at_3_hits() -> bool:
 	return true
 
 
-func test_silence_calls_a_three_at_a_shot() -> bool:
+func test_silence_calls_two_at_a_shot() -> bool:
 	var decree := await _to_decree(&"silence", 7113, {&"drum/cooldown": 0.5})
 	if decree == null:
 		await _done()
@@ -590,19 +594,19 @@ func test_silence_calls_a_three_at_a_shot() -> bool:
 		var count: int = rows[index][1]
 		if count > last:
 			calls.append(index)
-			check_eq(count, last + 1, "§8яэ.3 one three a shot: shot %d" % index)
+			check_eq(count, last + 1, "§8яэ.3 one call a shot: shot %d" % index)
 			var clerks := 0
 			for k in range(int(rows[index][2]) - 3, spawned_rows.size()):
 				var row := spawned_rows[maxi(k, 0)]
 				if k >= 0 and float(row["t"]) >= float(rows[index][0]) - 0.1 and float(row["t"]) <= float(rows[index][0]) + 4.0:
 					clerks += 1 if StringName(row["role"]) == &"department" else 0
-			check(clerks >= THREE, "§8яэ.3 the shot's three of «Отдел» came: %d" % clerks)
+			check(clerks >= CALLED, "§8яэ.3 the shot's two of «Отдел» came (decree/silence_count 2): %d" % clerks)
 		last = maxi(last, count)
 	var times: Array[float] = []
 	for row in rows:
 		times.append(float(row[0]) - started)
-	check_eq(last, SILENCE_MAX, "§8яэ.3 3 threes a room at most (shots at %s, calls %s)" % [times, calls])
-	check(not calls.is_empty() and calls[0] == 0, "§8яэ.3 the first shot calls a three: %s" % [calls])
+	check_eq(last, SILENCE_MAX, "§8яэ.3 3 calls a room at most (shots at %s, calls %s)" % [times, calls])
+	check(not calls.is_empty() and calls[0] == 0, "§8яэ.3 the first shot calls: %s" % [calls])
 	for index in range(1, calls.size()):
 		var gap: float = rows[calls[index]][0] - rows[calls[index - 1]][0]
 		var before: float = rows[calls[index] - 1][0] - rows[calls[index - 1]][0]
@@ -668,7 +672,7 @@ func test_rush_sends_each_wave_twice_at_half_health() -> bool:
 	check(odd.is_empty(), "§8яэ.3 each wave twice: every role an even count %s" % [counts])
 	check(not depts.is_empty(), "control: «Отдел» in the room")
 	for hp in depts:
-		check_near(hp, DEPT_HP * Tiers.knob("enemy_hp", 3) * RUSH_HP, "§8яэ.3 «Аврал» halves the health: «Отдел» 62 x t3/enemy_hp 1.55 (§8ях.2, task 94) -> 48.05", 0.5)
+		check_near(hp, DEPT_HP * T3_ENEMY_HP * RUSH_HP, "§8яэ.3 «Аврал» halves the health: «Отдел» 62 x t3/enemy_hp 1.55 (§8ях.2, task 94) -> 48.05", 0.5)
 	await _done()
 	return true
 

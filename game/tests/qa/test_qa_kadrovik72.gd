@@ -13,7 +13,9 @@
 ##     any comes again): F silent kadr/seal_sec 5 s, then F again;
 ##   - the chains go on with no pause longer than 1 s but a window (the rule: kadr/link 0.15 s);
 ##   - his finale (KADR_END_1..4 in kadr/final_sec 2.5 s - task 91, was 5), his fall: tier 3 won (the cards' stage 3), its door up the
-##     roof's stairs, the roof.
+##     roof's stairs, the roof; task 91: from his last blow nothing of his hurts the hero, he is gone 2.9 s after it
+##     (final_sec 2.5 + kadr/vanish_sec 0.4), the hall clears with no blow of the harness (his clerks go), nothing
+##     of him on the roof's stairs.
 ## The hero untouchable (player/max_hp). To go from section to section the harness hits him in his windows with the
 ## hero's own melee hit (HitInfo from the hero): 3000 health by punches is not the subject; the first blow in each
 ## window is a real punch.
@@ -30,6 +32,10 @@ const SEAL_SEC := 5.0
 const REFUSAL_DAMAGE := 5.0
 const REFUSAL_TICK := 0.5
 const FINAL_SEC := 2.5
+## §8яэ.4 (task 91): kadr/vanish_sec 0.4 - «от удара до исчезновения 2,9 с»; his clerks go «как подручные Трёхликой»
+## (§7а: in 2 s).
+const VANISH_SEC := 0.4
+const HELPERS_GO := 2.0
 ## The lead's bar for «без пауз» (task 72's acceptance): no gap longer than 1 s between his steps but a window.
 const MOST_PAUSE := 1.0
 const SECTIONS: Array[float] = [0.7, 0.4, 0.15]
@@ -356,15 +362,19 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 	check(not kadr.glass_up, "§8яэ.4 the finale: the glass out")
 	check(not KadrSeal.sealed(), "§8яэ.4 the finale: F free")
 	var final_at := clock.now
+	var hero_hp := player.health.hp
 	var said: Array[String] = []
 	var fell_at := INF
-	var until := clock.now + FINAL_SEC + 3.0
-	while clock.now < until and fell_at == INF:
+	var gone_at := INF
+	var until := clock.now + FINAL_SEC + VANISH_SEC + 3.0
+	while clock.now < until and gone_at == INF:
 		var line := kadr.line_text() if is_instance_valid(kadr) else ""
 		if line != "" and (said.is_empty() or said[-1] != line):
 			said.append(line)
-		if not is_instance_valid(kadr) or kadr.is_fallen():
+		if fell_at == INF and (not is_instance_valid(kadr) or kadr.is_fallen()):
 			fell_at = clock.now
+		if not is_instance_valid(kadr) or not kadr.is_inside_tree() or kadr.is_queued_for_deletion():
+			gone_at = clock.now
 		await physics_frames(1)
 	var ends: Array[String] = []
 	for index in range(1, 5):
@@ -375,6 +385,14 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 			heard.append(line)
 	check_eq(heard, ends, "§8яэ.4 the finale: KADR_END_1..4 in turn")
 	check(fell_at < INF and absf(fell_at - final_at - FINAL_SEC) <= 0.3, "§8яэ.4 he falls kadr/final_sec 2.5 s after (%.2f)" % (fell_at - final_at))
+	check(gone_at < INF and absf(gone_at - final_at - FINAL_SEC - VANISH_SEC) <= 0.3,
+		"§8яэ.4 (91) his blow to his being gone 2.9 s (%.2f)" % (gone_at - final_at))
+	check_near(player.health.hp, hero_hp, "§8яэ.4 (91) after his last blow nothing of his hurts the hero", 0.01)
+	# «Комната зачищена»: his clerks and courier go by themselves - the harness strikes no one first.
+	until = clock.now + HELPERS_GO + 1.0
+	while director.state == RunDirector.State.FIGHT and clock.now < until:
+		await physics_frames(1)
+	check_eq(director.state, RunDirector.State.CLEARED, "§8яэ.4 (91) his fall: the hall clears with his clerks gone, no blow of the harness")
 	until = clock.now + 6.0
 	while director.state == RunDirector.State.FIGHT and clock.now < until:
 		for enemy in waves.get_enemies():
@@ -389,10 +407,19 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 		await physics_frames(10)
 		check_eq(int(director.run.level), 4, "§8яэ.1 up his door: level 4")
 		check(Tiers.is_roof(4) and director.on_stairs(), "§8яэ.1 the roof's stairs (%s)" % room_label())
+		check(not _any_of_him(), "§8яэ.4 (91) nothing of him (his figure, desk) on the roof's stairs")
 		if await _up_the_stairs():
 			check(director.on_roof(), "§8яэ.1 up the stairs: the roof (%s)" % room_label())
 	await _done()
 	return true
+
+
+## Any figure of his in the tree (his desk, file, paw and glass are under him).
+func _any_of_him() -> bool:
+	for node in tree.root.find_children("*", "CharacterBody3D", true, false):
+		if node is Kadrovik and not node.is_queued_for_deletion():
+			return true
+	return false
 
 
 ## Until every slot of `section` came in his steps (task 78.5: its singles and doubles, each once in its bag; the late
