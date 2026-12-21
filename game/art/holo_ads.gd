@@ -15,7 +15,30 @@ const GESTURES: Dictionary[String, StringName] = {
 	"wave": &"wave", "present": &"present_two_hands", "point": &"point", "thumbs": &"thumbs_up",
 }
 
+## Task 105.2 (the author: «пару голограмм для рекламы - сейчас у нас там только одна
+## модель»): the presenters, one by a hologram's seed (figure_of) - Exo Red
+## (Hologram.FIGURE_SCENE) and the two ad hosts (assets/characters/holo_people: a woman,
+## a salesman; Meshy's rig with Mixamo's names), all on Exo Red's four gestures.
+const FIGURES: Array[String] = [
+	"res://art/characters/holo_ad/exo_red.fbx",
+	"res://art/characters/holo_people/ad_host_woman/fixed.glb",
+	"res://art/characters/holo_people/ad_host_man/fixed.glb",
+]
+
 static var _ads: Array[Dictionary] = []
+
+
+## The presenter of a hologram of `seed`: one of FIGURES there are.
+static func figure_of(seed: int) -> String:
+	var there: Array[String] = []
+	for path in FIGURES:
+		if ResourceLoader.exists(path):
+			there.append(path)
+	if there.is_empty():
+		return FIGURES[0]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed, &"holo_figure"])
+	return there[rng.randi_range(0, there.size() - 1)]
 
 
 ## Every ad, «ГОРИЗОНТ» first.

@@ -1,0 +1,214 @@
+## Task 105.2 (docs/levels/tier4.md §1.0 «Люди и голограммы», «Цвет и свет»): tier 4's
+## holograms of people - the hall's spectators (HoloAudience), the banquet's toastmaster
+## (art/holo_toastmaster.gd) - drawn alike: a cold neutral white (no blue: saturation
+## 0.03, blue over green 0.01), dim and half clear, broad slow bands running up them.
+## No grain and no white contour - a static's contour and grain are the glitch's and the
+## psychosis' alone (task 57), and a rim lit white would be that contour. A hologram's
+## fault is a blink and pieces dropped out (dark rectangles, `dropout`), never static.
+##
+## The models (assets/characters/holo_people/<name>/fixed.glb, their game copies in
+## art/characters/holo_people/) on the author's Mixamo clips (anims/mixamo). baked()
+## turns a model at a clip's second into a still mesh - MultiMesh draws no skeleton.
+class_name HoloPeople
+extends RefCounted
+
+const DIR := "res://art/characters/holo_people/%s/fixed.glb"
+const ANIMS := "res://art/characters/holo_people/anims/mixamo/%s.fbx"
+## Cold neutral white, dim (tier4.md: saturation up to 0.05, blue over green up to 0.03).
+const TINT := Color(0.6, 0.61, 0.62)
+const ALPHA := 0.26
+const CODE := """
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_back, depth_prepass_alpha, shadows_disabled;
+uniform vec4 tint : source_color = vec4(0.6, 0.61, 0.62, 1.0);
+uniform float alpha = 0.26;
+uniform float dropout = 0.0;
+uniform float seed = 0.0;
+varying vec3 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	// Broad slow bands running up; no grain, no rim.
+	float phase = fract(world.y * 1.6 - TIME * 0.22);
+	float band = 0.82 + 0.18 * smoothstep(0.0, 0.25, phase) * (1.0 - smoothstep(0.55, 0.8, phase));
+	// A fault: pieces of it gone, dark rectangles, changing a few times a second.
+	vec2 cell = floor(vec2((world.x + world.z) * 2.5, world.y * 4.0));
+	float roll = fract(sin(dot(cell, vec2(12.9898, 78.233)) + seed + floor(TIME * 6.0) * 0.37) * 43758.5453);
+	float gone = step(1.0 - dropout, roll);
+	ALBEDO = tint.rgb * band;
+	ALPHA = alpha * band * (1.0 - gone);
+}
+"""
+
+static var _shader: Shader
+static var _material: ShaderMaterial
+static var _baked: Dictionary = {}
+static var _seconds: Dictionary = {}
+
+
+## The shared material (made once, kept: no shader compiled in a fight, §7).
+static func material() -> ShaderMaterial:
+	if _material == null:
+		_material = ShaderMaterial.new()
+		_material.shader = shader()
+		_material.set_shader_parameter(&"tint", TINT)
+		_material.set_shader_parameter(&"alpha", ALPHA)
+	return _material
+
+
+static func shader() -> Shader:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = CODE
+	return _shader
+
+
+## A material of its own (a fault of its own: `dropout` set on it).
+static func own_material() -> ShaderMaterial:
+	return material().duplicate() as ShaderMaterial
+
+
+## Model `who` (a folder of holo_people) at `seconds` of clip `clip` (anims/mixamo) as
+## still meshes, one for each second, in the model's space (metres of its file), its
+## lowest point on y 0; made once a game and kept. `under` holds the model while it is
+## posed (a node in the tree). Empty without the files.
+static func baked(who: String, clip: String, seconds: Array[float], under: Node) -> Array[ArrayMesh]:
+	var key := "%s %s %s" % [who, clip, seconds]
+	if _baked.has(key):
+		return _baked[key]
+	var out: Array[ArrayMesh] = []
+	var path := DIR % who
+	var clip_path := ANIMS % clip
+	if not ResourceLoader.exists(path) or not ResourceLoader.exists(clip_path):
+		return out
+	var model := (load(path) as PackedScene).instantiate() as Node3D
+	model.visible = false
+	under.add_child(model)
+	var skeleton := ArtModel.skeleton_of(model)
+	if skeleton != null:
+		var animation := MixamoClip.retarget(load(clip_path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), NodePath("."))
+		for second in seconds:
+			out.append(_pose(model, skeleton, animation, second))
+	model.free()
+	_baked[key] = out
+	return out
+
+
+## The pose of `clip` at `second` set on `skeleton`, its meshes baked into one.
+static func _pose(model: Node3D, skeleton: Skeleton3D, clip: Animation, second: float) -> ArrayMesh:
+	skeleton.reset_bone_poses()
+	if clip != null:
+		for track in clip.get_track_count():
+			var bone := skeleton.find_bone(String(clip.track_get_path(track).get_concatenated_subnames()))
+			if bone < 0:
+				continue
+			match clip.track_get_type(track):
+				Animation.TYPE_ROTATION_3D:
+					skeleton.set_bone_pose_rotation(bone, clip.rotation_track_interpolate(track, second))
+				Animation.TYPE_POSITION_3D:
+					skeleton.set_bone_pose_position(bone, clip.position_track_interpolate(track, second))
+	skeleton.force_update_all_bone_transforms()
+	# Skinned here, not by MeshInstance3D.bake_mesh_from_current_skeleton_pose (its
+	# skin is registered only a frame after it enters the tree): each vertex by its
+	# bones' poses times their binds, in the skeleton's space, then the model's.
+	var to_model := ArtModel.to_root(skeleton, model)
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or mesh.skin == null:
+			continue
+		var binds: Array[Transform3D] = []
+		for bind in mesh.skin.get_bind_count():
+			var bone := mesh.skin.get_bind_bone(bind)
+			if bone < 0:
+				bone = skeleton.find_bone(mesh.skin.get_bind_name(bind))
+			binds.append(skeleton.get_bone_global_pose(maxi(bone, 0)) * mesh.skin.get_bind_pose(bind))
+		for surface in mesh.mesh.get_surface_count():
+			var arrays := mesh.mesh.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var vertex_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var surface_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			if vertices.is_empty() or bones.is_empty():
+				continue
+			var per := bones.size() / vertices.size()
+			var base := points.size()
+			for v in vertices.size():
+				var at := Vector3.ZERO
+				var normal := Vector3.ZERO
+				for k in per:
+					var weight := weights[v * per + k]
+					if weight <= 0.0:
+						continue
+					var moved := binds[bones[v * per + k]]
+					at += moved * vertices[v] * weight
+					if not vertex_normals.is_empty():
+						normal += moved.basis * vertex_normals[v] * weight
+				points.append(to_model * at)
+				normals.append((to_model.basis * normal).normalized())
+			if surface_indices.is_empty():
+				for v in vertices.size():
+					indices.append(base + v)
+			else:
+				for index in surface_indices:
+					indices.append(base + index)
+	var out := ArrayMesh.new()
+	if points.is_empty():
+		return out
+	# Its lowest point on the floor, its middle over its origin.
+	var low := Vector3(INF, INF, INF)
+	var high := Vector3(-INF, -INF, -INF)
+	for point in points:
+		low = low.min(point)
+		high = high.max(point)
+	var shift := Vector3(-(low.x + high.x) * 0.5, -low.y, -(low.z + high.z) * 0.5)
+	for i in points.size():
+		points[i] += shift
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
+
+
+## The second of clip `clip` its two hands are furthest apart (`apart`) or nearest, on
+## model `who`'s skeleton; 0 without the files.
+static func hands_second(who: String, clip: String, apart: bool, under: Node) -> float:
+	var key := "%s %s %s" % [who, clip, apart]
+	if not _seconds.has(key):
+		_seconds[key] = _hands_second(who, clip, apart, under)
+	return _seconds[key]
+
+
+static func _hands_second(who: String, clip: String, apart: bool, under: Node) -> float:
+	var path := DIR % who
+	var clip_path := ANIMS % clip
+	if not ResourceLoader.exists(path) or not ResourceLoader.exists(clip_path):
+		return 0.0
+	var model := (load(path) as PackedScene).instantiate() as Node3D
+	model.visible = false
+	under.add_child(model)
+	var skeleton := ArtModel.skeleton_of(model)
+	var best := 0.0
+	if skeleton != null:
+		var animation := MixamoClip.retarget(load(clip_path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), NodePath("."))
+		var left := skeleton.find_bone(MixamoClip.BONE_PREFIX + "LeftHand")
+		var right := skeleton.find_bone(MixamoClip.BONE_PREFIX + "RightHand")
+		var score := -INF
+		var steps := maxi(int(animation.length * 30.0), 1)
+		for step in steps + 1:
+			var time := animation.length * step / steps
+			var poses := MixamoClip.pose_at(animation, skeleton, time)
+			var gap := ((poses[left] as Transform3D).origin - (poses[right] as Transform3D).origin).length()
+			var value := gap if apart else -gap
+			if value > score:
+				score = value
+				best = time
+	model.free()
+	return best

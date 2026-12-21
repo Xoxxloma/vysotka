@@ -616,7 +616,7 @@ static func feet_height() -> float:
 
 
 func _build_figure() -> void:
-	var model := ArtModel.load_scene(FIGURE_SCENE) if ResourceLoader.exists(FIGURE_SCENE) else null
+	var model := ArtModel.load_scene(HoloAds.figure_of(seed)) if ResourceLoader.exists(HoloAds.figure_of(seed)) else null
 	if model == null:
 		model = ArtModel.load_scene(ArtModel.character_path(STAND_IN))
 	if model == null:
@@ -690,7 +690,7 @@ func _play_gestures(model: Node3D) -> void:
 		paths.append(GESTURE_CLIP)
 	var library := AnimationLibrary.new()
 	for path in paths:
-		var key := "%s %s" % [path, skeleton.get_bone_count()]
+		var key := "%s %s %s" % [path, skeleton.get_bone_count(), model.scene_file_path]
 		if not _gestures.has(key) and ResourceLoader.exists(path):
 			var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
 			if clip != null:

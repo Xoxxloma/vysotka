@@ -119,6 +119,18 @@ func _held_from() -> String:
 	return ATTACK
 
 
+## Task 105.2: false - its arms swing in the run and the idle as the clips have them
+## (tier 4's Meshy models hold nothing of their own, or a thing on a bone of Godot's).
+func _holds_things() -> bool:
+	return true
+
+
+## The clip of `part` (one of HERO_CLIPS'), a path; task 105.2: a look of its own may
+## stand or die on another.
+func _clip_path(part: String) -> String:
+	return HERO_DIR % HERO_CLIPS[part]
+
+
 ## Clips of its own beyond the standard ones (name -> Animation, its loop set).
 func _extra_clips(_to_model: Transform3D, _to_skeleton: NodePath) -> Dictionary:
 	return {}
@@ -234,7 +246,7 @@ func _build(key: String) -> Dictionary:
 		raw[RUN] = run
 	for part: String in HERO_CLIPS:
 		var hips := MixamoClip.HIPS_HEIGHT if part == DEATH or part == THROWN else MixamoClip.HIPS_NONE
-		var clip := _retarget(HERO_DIR % HERO_CLIPS[part], hips, to_model, to_skeleton)
+		var clip := _retarget(_clip_path(part), hips, to_model, to_skeleton)
 		if clip != null and _upper_only():
 			_keep_only(clip, UPPER_BONES)
 		if clip != null:
@@ -250,7 +262,7 @@ func _build(key: String) -> Dictionary:
 	var clips := {}
 	for part: String in raw:
 		var clip: Animation = raw[part]
-		if (part == RUN and own_run == null) or part == IDLE or part == DIZZY:
+		if _holds_things() and ((part == RUN and own_run == null) or part == IDLE or part == DIZZY):
 			_hold(clip)
 		_complete(clip, first, to_skeleton)
 		if not extra.has(part):
