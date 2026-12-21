@@ -176,6 +176,10 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	# putting an enemy out of sync, the stunned worker's stutter. The hero's: the world's bus.
 	&"hot_shop_throw": [3, W, 0.8, BLOWS, "bar_toss"],
 	&"desync_hit": [2, W, 0.8, BLOWS, "robot_power_down"],
+	# The trumpeter (tier 4) till his own files: the brute's windup (his breath in) and the
+	# Brigade's klaxon (a horn: the brass wave), at an enemy's blow's level.
+	&"trumpet_windup": [3, E, 0.8, BLOWS, "brute_slam_windup"],
+	&"trumpet_blast": [3, E, 0.9, BLOWS, "brigade_klaxon"],
 }
 ## Rules §13.4 (the author's mix, 47.7): a windup or a step sounds under its blow -
 ## by its class's level since 48.2 (audio/sfx_levels.gd: windups -25, steps -31
@@ -189,6 +193,7 @@ const WINDUP_OF: Dictionary[StringName, StringName] = {
 	&"bottle_wick": &"bottle_throw", &"welder_ignite": &"welder_sizzle", &"inspector_raise": &"inspector_seal",
 	&"fused_windup": &"fused_strike", &"boss_windup": &"cook_ladle", &"cleaner_charge_windup": &"cleaner_charge_hit",
 	&"core_beam_charge": &"beam_hit",
+	&"trumpet_windup": &"trumpet_blast",
 }
 ## Rules §13.4 (the author's mix): who gives way when the voices are short - the
 ## bosses' (5), the hits on the hero and the deaths (4), the enemies' blows (3), the
