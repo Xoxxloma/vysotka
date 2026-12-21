@@ -47,9 +47,9 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## A director with stub enemies, three tiers and the roof, the run begun on tier `start`.
-func _build(start: int) -> void:
-	for pair: Array in [[&"run/structure", 1.0], [&"run/tiers", 3.0], [&"run/roof", 1.0], [&"run/start_tier", float(start)],
+## A director with stub enemies, `tiers` tiers and the roof, the run begun on tier `start`.
+func _build(start: int, tiers: int = 3) -> void:
+	for pair: Array in [[&"run/structure", 1.0], [&"run/tiers", float(tiers)], [&"run/roof", 1.0], [&"run/start_tier", float(start)],
 			[&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"decree/force", 0.0], [&"t3/chief", 0.0]]:
 		_knob(pair[0], pair[1])
 	_arena = Arena.new()
@@ -142,6 +142,28 @@ func test_tier_2_s_vent_rooms_keep_the_workshop() -> bool:
 		var layout: RoomLayout = await _start(id, false)
 		check_eq(layout.id, id, "control: the room started")
 		check(_postal(layout).is_empty(), "%s on tier 2 holds nothing of the post's: %s" % [id, _postal(layout).values()])
+	return true
+
+
+## The post is tier 3's: tier 4's «Изнанка» walks the same forms (RoomTemplates.TIER4_POOL)
+## and holds none of its things - the workshop kits by its walls stay.
+func test_tier_4_s_backstage_holds_nothing_of_the_post_s() -> bool:
+	_build(4, 4)
+	_director.begin(7764)
+	await physics_frames(3)
+	check_eq(_director.run.level, 4, "control: tier 4")
+	check(not _director.on_roof(), "control: not the roof")
+	for id: StringName in WANTED:
+		for mirrored: bool in [false, true]:
+			var layout: RoomLayout = await _start(id, mirrored)
+			var what := "%s%s on tier 4" % [id, " mirrored" if mirrored else ""]
+			check_eq(layout.id, StringName(String(id) + (AssemblyPicks.MIRRORED if mirrored else "")), "control: the room started")
+			check(_postal(layout).is_empty(), what + " holds nothing of the post's: %s" % [_postal(layout).values()])
+			var workshop := 0
+			for index: int in layout.obstacles.size():
+				var kind := String(layout.obstacle_kind(index))
+				workshop += 1 if kind.begins_with("kit:") and not POSTAL.has(kind.trim_prefix("kit:")) else 0
+			check(workshop > 0, what + " keeps its workshop kits")
 	return true
 
 

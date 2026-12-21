@@ -359,7 +359,8 @@ func _start_tier_room() -> void:
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], d.run.assembly_picks, hash([d.run.run_seed, d.run.level, d.run.room, &"assemblies"]), fork_spread())
 	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1 (39.5): a second way on only before a fork.
 	if layout.id == StudioRoom.ID: StudioRoom.open_exit(layout)  # §8яэ.2: the stub's way on to the roof.
-	if d.run.level >= 3: POSTAL_ROOMS.lay(layout)  # 77.6c: tier 2's forms on tier 3 hold the post's things.
+	# Tier 3's «Пневмопочта» alone: tier 4's «Изнанка» walks the same t2_* forms without the post.
+	if d.run.level == 3: POSTAL_ROOMS.lay(layout)
 	# Task 13 (§8д.12): its neon by the run's path and the run's seed.
 	layout.path = d.run.path
 	layout.dress_seed = hash([d.run.run_seed, d.run.level, d.run.room, &"neon"])
