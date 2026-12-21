@@ -8,7 +8,6 @@ qa/test_qa_anims12.gd
 qa/test_qa_archive21.gd
 qa/test_qa_assemblies13.gd
 qa/test_qa_assemblyroom13.gd
-qa/test_qa_aug_drum.gd
 qa/test_qa_augments.gd
 qa/test_qa_aura28.gd
 qa/test_qa_bars25.gd
@@ -60,7 +59,6 @@ qa/test_qa_decree_signs31.gd
 qa/test_qa_decrees31.gd
 qa/test_qa_doors47.gd
 qa/test_qa_doors49.gd
-qa/test_qa_drum.gd
 qa/test_qa_elite6.gd
 qa/test_qa_ending21.gd
 qa/test_qa_enemies.gd
@@ -80,7 +78,6 @@ qa/test_qa_flood51.gd
 qa/test_qa_floor13.gd
 qa/test_qa_floor22.gd
 qa/test_qa_foreman59.gd
-qa/test_qa_grab.gd
 qa/test_qa_guards10.gd
 qa/test_qa_hatch27.gd
 qa/test_qa_hazards10.gd
@@ -90,7 +87,6 @@ qa/test_qa_holo27.gd
 qa/test_qa_host.gd
 qa/test_qa_house21.gd
 qa/test_qa_hud.gd
-qa/test_qa_install.gd
 qa/test_qa_intro27.gd
 qa/test_qa_islands12.gd
 qa/test_qa_jam21.gd
@@ -145,7 +141,6 @@ qa/test_qa_pluses48.gd
 qa/test_qa_poster13.gd
 qa/test_qa_power33.gd
 qa/test_qa_preload19.gd
-qa/test_qa_presets.gd
 qa/test_qa_props12.gd
 qa/test_qa_psych50.gd
 qa/test_qa_psychosis.gd
@@ -159,7 +154,6 @@ qa/test_qa_rewards.gd
 qa/test_qa_rewards8.gd
 qa/test_qa_rim12.gd
 qa/test_qa_roof21.gd
-qa/test_qa_run.gd
 qa/test_qa_runs12.gd
 qa/test_qa_saves21.gd
 qa/test_qa_scaffold27.gd
