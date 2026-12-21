@@ -115,3 +115,4 @@
   - `kadrovik.gd:237`: запасной сид от `get_instance_id()` — в срез 2.9;
   - `test_tier_log` и `test_tier_run` узнают босса по `has_method(&"seed_with")` — признак теперь ложный, этап 6.
 - **В список красных добавить:** `test_qa_jam48` ×2, `test_qa_style63` — красные и до 111.
+- **R-3 разобран:** не дефект игры, а ошибка счёта в тесте. Толчок `bump` попадает в промежутки серии. Правка в `test_qa_upgrades.gd::_hammered_gaps` (считать только удары кулаков) — в срез 1.5D, `.logs/game-developer/t111_r3/report.md`.
