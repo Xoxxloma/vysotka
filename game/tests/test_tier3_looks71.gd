@@ -4,8 +4,8 @@
 ## hurt, thrown, held, a death), every clip keying every bone; in the run and the
 ## idle the arms keep the attack's first pose (the hands on their things), the
 ## legs run. The attack: windup() to the blow held, strike() back to moving, a
-## stun over it. «Отдел»: three spawned take the three clerks (their places in
-## the squad, game-developer B's Department.squad_index()). The mouths only on
+## stun over it. «Отдел»: each clerk one of the three models at random (task 94,
+## the lead: «облик каждый раз случайный»), all three met. The mouths only on
 ## the shredder and the nomenklatura (the author, 17 Dec). Numbers: the blow's
 ## second - «Отдел» 1.08 (the plan's department/windup, frame 27), the copy's
 ## scan 1.2 (copier/scan), the spin-up 1.0 (nomen/spin), the chew 2.16 (the
@@ -14,7 +14,8 @@ extends TestCase
 
 const SCENES: Dictionary[String, Array] = {
 	# scene: [look script, model, height, hit second]
-	"res://enemies/department.tscn": ["res://art/department_look.gd", &"department_terminal", 1.8, 1.08],
+	# «Отдел»'s model one of DepartmentLook.CLERKS at random (task 94): &"" - any of them.
+	"res://enemies/department.tscn": ["res://art/department_look.gd", &"", 1.8, 1.08],
 	"res://enemies/typist.tscn": ["res://art/typist_look.gd", &"typist", 1.85, 0.0],
 	"res://enemies/nomenklatura.tscn": ["res://art/nomenklatura_look.gd", &"nomenklatura", 2.1, 1.0],
 	"res://enemies/copier.tscn": ["res://art/copier_look.gd", &"copier", 1.9, 1.2],
@@ -54,7 +55,10 @@ func test_each_on_its_model_lined_red_with_its_clips() -> bool:
 		if not _model_there(look):
 			enemy.queue_free()
 			continue
-		check_eq(look.model_name, row[1], "%s: its model" % path.get_file())
+		if row[1] == &"":
+			check(DepartmentLook.CLERKS.has(look.model_name), "%s: its model one of the three: %s" % [path.get_file(), look.model_name])
+		else:
+			check_eq(look.model_name, row[1], "%s: its model" % path.get_file())
 		check_near(look.height, float(row[2]), "%s: its height" % path.get_file())
 		var shape := (enemy.get_node(^"CollisionShape3D") as CollisionShape3D).shape as CapsuleShape3D
 		check(shape != null and absf(shape.height - float(row[2])) < 0.001, "%s: its body a capsule its height" % path.get_file())
@@ -176,24 +180,28 @@ func test_the_attack_windup_held_then_the_strike_then_moving() -> bool:
 	return true
 
 
+## Task 94: a clerk's model one of the three at random; twelve spawned meet all three
+## (the global chance seeded: the same draw every run); `clerk` set before it enters - that one.
 func test_three_clerks_of_the_department() -> bool:
-	var models: Array[StringName] = []
-	for i in 3:
+	seed(94)
+	var models: Dictionary[StringName, int] = {}
+	for i in 12:
 		var enemy := _enemy("res://enemies/department.tscn", Vector3(i * 2.0, 0.0, 0.0))
 		await frames(1)
 		var look := _look(enemy) as DepartmentLook
 		if not _model_there(look):
+			randomize()
 			return true
-		models.append(look.model_name)
-	check(models.has(&"department_terminal") and models.has(&"department_projector") and models.has(&"department_tablets"), "three spawned are the three clerks: %s" % [models])
-	# Set before it enters: its place in its squad first (Department.squad_index()), else that clerk.
+		check(DepartmentLook.CLERKS.has(look.model_name), "one of the three: %s" % look.model_name)
+		models[look.model_name] = models.get(look.model_name, 0) + 1
+		enemy.queue_free()
+	randomize()
+	check_eq(models.size(), 3, "twelve spawned meet the three clerks: %s" % [models])
 	var chosen := (load("res://enemies/department.tscn") as PackedScene).instantiate() as Enemy
 	(chosen.get_node(^"Visual/Look") as DepartmentLook).clerk = 2
 	add_node(chosen)
 	await frames(1)
-	var index := int(chosen.call(&"squad_index")) if chosen.has_method(&"squad_index") else -1
-	var wanted := DepartmentLook.CLERKS[index] if index >= 0 else &"department_tablets"
-	check_eq(_look(chosen).model_name, wanted, "its squad's place %d, else clerk 2" % index)
+	check_eq(_look(chosen).model_name, &"department_tablets", "clerk 2 set before it enters: the tablets")
 	return true
 
 

@@ -1,7 +1,7 @@
 ## Rules §8яэ.4 (task 71, the author 17.12: «тишина в зале»): «Тишина в зале»,
-## tier 3 only. A shot of the drum (Events.drum_fired: any outcome) calls three
-## enemies of the tier in through the room's ways (WaveDirector.send_in, in the
-## room's count): «Отдел»'s clerks (role `department`) once its scene is there,
+## tier 3 only. A shot of the drum (Events.drum_fired: any outcome) calls
+## `decree/silence_count` 2 enemies of the tier in through the room's ways
+## (WaveDirector.send_in, in the room's count): «Отдел»'s clerks (role `department`) once its scene is there,
 ## till then the room's mass - tier 2's shock-worker, tier 1's creep. At most
 ## `decree/silence_max` 3 calls a room, never two within `decree/silence_gap`
 ## 4 s, only while the room fights. Never on a horde. The boards and the HUD's
@@ -11,8 +11,10 @@ extends Decree
 const KNOBS := {
 	&"decree/silence_max": 3.0,
 	&"decree/silence_gap": 4.0,
-	## How many a call brings.
-	&"decree/silence_three": 3.0,
+	## How many a call brings. Task 94 (the clerk a single a quarter stronger than tier
+	## 2's shock-worker; the critic's .logs/critic/t94, the author: «если он так считает
+	## то ок»): two (was three, `decree/silence_three`).
+	&"decree/silence_count": 2.0,
 }
 ## The roles a call brings, the first the director has a scene of.
 const ROLES: Array[StringName] = [&"department", &"shock", &"creep"]
@@ -57,7 +59,7 @@ func _on_drum_fired(_result: Dictionary) -> void:
 	if scene == null or not is_instance_valid(waves):
 		return
 	var scenes: Array[PackedScene] = []
-	for index in maxi(roundi(knob(&"decree/silence_three")), 1):
+	for index in maxi(roundi(knob(&"decree/silence_count")), 1):
 		scenes.append(scene)
 	waves.send_in(scenes)
 	_since = 0.0

@@ -31,9 +31,10 @@ const ROLE_SCRIPTS: Array[String] = [
 	"res://enemies/copier.gd", "res://enemies/courier.gd", "res://enemies/shredder.gd",
 ]
 ## The roles a series of fists kills on every tier (§8с.12, §8ях.2, §8ях.9 the
-## author's «падает с одной серии»): the mass and the courier - their health
-## ×<tier>/creep_hp; the other roles' ×<tier>/enemy_hp.
-const ONE_SERIES_HP: Array[StringName] = [&"creep/hp", &"dept/hp", &"courier/hp"]
+## author's «падает с одной серии»): the creep and the courier - their health
+## ×<tier>/creep_hp; the other roles' ×<tier>/enemy_hp. Not «Отдел» since task 94
+## (a single a quarter stronger than tier 2's shock-worker: ×t3/enemy_hp as he is).
+const ONE_SERIES_HP: Array[StringName] = [&"creep/hp", &"courier/hp"]
 ## Rules §8т (task 21, idea 4): the workshops' roles - the fixer (control), the
 ## fused (a still threat), the shock-worker (haste).
 const FIXER := &"fixer"
@@ -150,10 +151,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t3/creep_hp": 1.15,
 	&"t3/enemy_dmg": 1.35,
 	&"t3/scrap": 2.0,
-	## Task 92 (the author on task-85: «крипов точно нужно делать опаснее на 3 лвле»):
-	## tier 3's waves 1.25 times larger (was 1; the critic's .logs/critic/t92). Its
+	## Task 94 (the author: «тройку разобьем на одиночек»; the critic's B1,
+	## .logs/critic/t94/report_b.md): tier 3's waves 0.9 times (task 92's 1.25 was
+	## for the weak clerks of the threes; 0.85 and 0.9 make the same rooms). Its
 	## late_density is not read while the ramp (tier/ramp_*) is on - tier_wave.gd.
-	&"t3/density": 1.25,
+	&"t3/density": 0.9,
 	&"t3/late_density": 1.2,
 	## Task 78.8 (the critic's 78: the event room takes one of tier 3's seven fighting
 	## rooms; the length by the fight): one skirmish more (was 1).

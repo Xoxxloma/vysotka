@@ -10,14 +10,18 @@
 ##   `shredder/pull_speed` 4.5 m/s (walking away at 7 he gains 2.5 m/s; a dash
 ##   out past the reach ends it; walls hold him);
 ## - the chew: the windup `shredder/chew_windup` 0.4 s (a red arc
-##   `shredder/chew_arc` 140° of `shredder/chew_reach` 1.6 m, a melee token -
-##   none, no chew), `shredder/chew_damage` 28, thrown `shredder/chew_knock` 6 m;
+##   `shredder/chew_arc` 140° of `shredder/chew_reach` 1.6 m, a melee token when
+##   one is free), `shredder/chew_damage` 28, thrown `shredder/chew_knock` 6 m;
 ##   he rests `shredder/rest` 1.2 s;
 ## - a hit on him from outside his front `shredder/front_deg` 120° while he pulls
 ##   (the windup and the chew's too) cuts it: stunned `shredder/back_stun` 1.2 s.
 ## `shredder/hp` 90. The papers round him - particles, later (the plan's 4).
 ## Task 77.1: planted from the pull's windup to the chew (is_planted) - no push
 ## but the strong strike's moves him.
+## Task 94: the chew comes after every pull, a melee token free or not (its long
+## warning the pull, as the Nomenklatura man's ram): with «Отдел» singles - creeps
+## that keep the three tokens going round - three clerks near the hero left him no
+## chew at all (0 of 3 pulls; 2 of 2 with two clerks or fewer).
 ## Numbers the plan's (section 4) where it has them, else §8ях.8.
 class_name Shredder
 extends Enemy
@@ -137,7 +141,8 @@ func _tick(delta: float) -> void:
 			_pull(delta)
 			_draw_ring()
 			if state == State.PULL and _timer_done(delta):
-				_enter(State.CHEW_WINDUP if AttackTokens.take(target, AttackTokens.MELEE, self) else State.REST)
+				AttackTokens.take(target, AttackTokens.MELEE, self)  # Counted when free; the chew comes anyway (task 94).
+				_enter(State.CHEW_WINDUP)
 		State.CHEW_WINDUP:
 			if _timer_done(delta):
 				_chew()

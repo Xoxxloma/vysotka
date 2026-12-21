@@ -5,9 +5,10 @@
 ## и отсутствуют вообще практически другие враги … ты можешь нормальный баланс
 ## сделать?»; his run: typists 79, «Отдел» 66, the other four 22 all told): a room's
 ## roles go by shares, not by the slots' old roles:
-## - «Отдел» `t3/dept_share` 0.2 of the room's ordinary slots, whole threes (one at
-##   least), set into the waves with room for a three, the largest first (the
-##   threes' rounding and the shredders' threes bring it to ~30 %);
+## - «Отдел» `t3/dept_share` 0.2 of the room's ordinary slots (one at least), set
+##   one by one into the wave with most free slots (the shredders' three clerks and
+##   the spare slots bring it to ~30 %); task 94 (the author: «тройку разобьем на
+##   одиночек»): each clerk a single, no threes, no more than `t3/dept_max` 9 a wave;
 ## - the typists `t3/typist_share` 0.2, spread over the waves one by one, no more
 ##   than `t3/typist_max` 4 a wave (the bundles, «Архив», the typists' room bring
 ##   them to ~25 %);
@@ -17,9 +18,9 @@
 ##   they are all met: three kinds a room where its floor lets them); in a room no
 ##   more than `t3/nomen_max` 3 Nomenklatura men, `t3/shredder_max` 4 shredders,
 ##   `t3/courier_max` 4 couriers, `t3/copier_max` 3 copiers, the shredders and the
-##   Nomenklatura men `t3/red_max` together; a slot no special fits - «Отдел» (in
-##   threes, no more than `t3/dept_alive` threes a wave), past that a typist while
-##   the wave has room for one (a corridor's spare slots were all typists);
+##   Nomenklatura men `t3/red_max` together; a slot no special fits - «Отдел» (no
+##   more than `t3/dept_max` a wave), past that a typist while the wave has room
+##   for one (a corridor's spare slots were all typists);
 ## - the first meetings by the fighting room: «Отдел», the typist, the shredder
 ##   and the courier from room 1, the Nomenklatura man (one in room 2) and the
 ##   copier from room 2;
@@ -35,22 +36,22 @@
 ## - the dense room (the lead's 75.1, the author: «единственная комната которая
 ##   что то вызвала это опять был аврал»): from room 2, `t3/dense_room` 0.2 of the
 ##   rooms with no decree, each wave `t3/dense_count` 1.5 times as many (its own
-##   roles once more, the clerks by threes, never an elite, no copier over its
-##   limit), at full health;
+##   roles once more, the clerks too, never an elite, no copier over its limit),
+##   at full health;
 ## - the bundles (the lead's 71): the copier behind a heavy one (in its wave),
-##   the courier with a typist, the shredder with a three of «Отдел»;
-## - «Архив» (TierPlan.FLATS): a three of every six clerks of a wave a typist and
+##   the courier with a typist, the shredder with three clerks of «Отдел» (SIZE);
+## - «Архив» (TierPlan.FLATS): three of every six clerks of a wave a typist and
 ##   a courier.
 ## «Пневмопочта» (TierPlan.VENT) keeps tier 2's workers (the director does not call this).
 class_name OfficeForce
 extends RefCounted
 
+## The clerks of the bundles: a shredder's wave holds this many, «Архив» swaps this many of every twice as many.
 const SIZE := 3
 const TUNING: Dictionary[StringName, float] = {
-	## Task 92 (the author on task-85: «крипов точно нужно делать опаснее на 3 лвле»):
-	## three threes a wave (was 2) - with two the waves of a horde lost a fifth of their
-	## slots to the caps (56 slots -> 48 enemies, the ramp's 68 -> 50; .logs/critic/t92).
-	&"t3/dept_alive": 3.0,
+	## Task 94 (the author: «тройку разобьем на одиночек»; the critic's .logs/critic/t94):
+	## clerks a wave at most, as many as task 92's three threes (was `t3/dept_alive` 3 threes).
+	&"t3/dept_max": 9.0,
 	&"t3/dept_share": 0.2,
 	&"t3/typist_share": 0.2,
 	&"t3/typist_room": 0.08,
@@ -154,7 +155,7 @@ static func compose(rows: Array, ordinal: int, second_half: bool, path: StringNa
 			_archive(wave, room)
 	_bundle(rows)
 	for wave: Array in rows:
-		_threes(wave)
+		_cap_clerks(wave)
 	if kind == DENSE:
 		_thicken(rows, knob(&"t3/dense_count"), room)
 	return rows
@@ -204,7 +205,7 @@ class Composing:
 
 
 ## Task 75.1: the room's roles by shares - the elites first, then «Отдел»'s
-## threes, the typists, the specials.
+## clerks, the typists, the specials.
 static func _give_out(rows: Array, room: Composing) -> void:
 	var free: Array[Dictionary] = []
 	var by_wave: Array[Array] = []
@@ -223,7 +224,7 @@ static func _give_out(rows: Array, room: Composing) -> void:
 	if total == 0:
 		return
 	var dept_share := knob(&"t3/typist_room_dept" if room.crowd else &"t3/dept_share")
-	_lay_threes(by_wave, maxi(roundi(float(total) * dept_share / float(SIZE)), 1), room)
+	_lay_clerks(by_wave, maxi(roundi(float(total) * dept_share), 1), room)
 	var typists := total if room.crowd else roundi(float(total) * knob(&"t3/typist_share"))
 	_lay_typists(rows, by_wave, typists, room)
 	for index in rows.size():
@@ -236,22 +237,26 @@ static func _give_out(rows: Array, room: Composing) -> void:
 					room.wave_typists += 1
 
 
-## `threes` threes of «Отдел» into the waves with room for one, the one with most room first.
-static func _lay_threes(by_wave: Array[Array], threes: int, room: Composing) -> void:
-	for three in threes:
+## `count` clerks of «Отдел» one by one into the wave with most free slots, under the wave's cap.
+static func _lay_clerks(by_wave: Array[Array], count: int, room: Composing) -> void:
+	for clerk in count:
 		var best := -1
-		var best_room := SIZE - 1
+		var best_room := 0
 		for index in by_wave.size():
 			var open := _unset(by_wave[index]).size()
-			if open > best_room:
+			var clerks := (by_wave[index] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == DEPARTMENT).size()
+			if open > best_room and clerks < dept_max():
 				best = index
 				best_room = open
 		if best < 0:
 			return
-		var open_slots := _unset(by_wave[best])
-		for i in SIZE:
-			open_slots[i]["role"] = DEPARTMENT
-			room.add(DEPARTMENT)
+		_unset(by_wave[best])[0]["role"] = DEPARTMENT
+		room.add(DEPARTMENT)
+
+
+## Clerks a wave at most (`t3/dept_max`).
+static func dept_max() -> int:
+	return maxi(roundi(knob(&"t3/dept_max")), 1)
 
 
 ## `count` typists one a wave in turn, no more than the room's cap a wave.
@@ -290,13 +295,13 @@ static func _elite_role(wanted: StringName, room: Composing) -> StringName:
 
 
 ## A special for an ordinary slot; none fits - «Отдел» while the wave holds fewer
-## than its threes allow (`clerks`: the wave's now), else a typist while the wave
-## has room, else «Отдел» (rounded to threes after).
+## than `t3/dept_max` (`clerks`: the wave's now), else a typist while the wave
+## has room, else «Отдел» (cut to `t3/dept_max` after).
 static func _special(room: Composing, clerks: int) -> StringName:
 	var drawn := _draw(room, false)
 	if drawn != &"":
 		return drawn
-	if clerks < maxi(roundi(knob(&"t3/dept_alive")), 1) * SIZE:
+	if clerks < dept_max():
 		return DEPARTMENT
 	return TYPIST if room.wave_typists < room.typist_max else DEPARTMENT
 
@@ -357,7 +362,7 @@ static func _draw(room: Composing, elite: bool) -> StringName:
 	return fitting.back()
 
 
-## «Архив»: a three of every six clerks of a wave - a typist and a courier (a
+## «Архив»: three of every six clerks of a wave - a typist and a courier (a
 ## typist where the courier may not come); none where the wave has its typists
 ## (`t3/typist_max`).
 static func _archive(wave: Array, room: Composing) -> void:
@@ -379,7 +384,7 @@ static func _archive(wave: Array, room: Composing) -> void:
 
 
 ## The lead's bundles: the copier in the heavy one's wave; a typist in every
-## courier's wave; a three of «Отдел» in every shredder's wave.
+## courier's wave; three clerks of «Отдел» (SIZE) in every shredder's wave.
 static func _bundle(rows: Array) -> void:
 	var heavy_wave := -1
 	for index in rows.size():
@@ -405,49 +410,32 @@ static func _bundle(rows: Array) -> void:
 				wave.append({"role": DEPARTMENT, "elite": false})
 
 
-## A wave's clerks a whole number of threes (an elite clerk one of them): rounded
-## to the nearest, three at least, no more than `t3/dept_alive` threes.
-static func _threes(wave: Array) -> void:
+## A wave's clerks no more than `t3/dept_max` (the rest of them go).
+static func _cap_clerks(wave: Array) -> void:
 	var clerks := _of(wave, DEPARTMENT)
-	var elites := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == DEPARTMENT and enemy.get("elite", false)).size()
-	var all := clerks.size() + elites
-	if all == 0:
-		return
-	var most := maxi(roundi(knob(&"t3/dept_alive")), 1) * SIZE
-	var wanted := mini(maxi(roundi(float(all) / float(SIZE)), 1) * SIZE, most)
-	while clerks.size() + elites > wanted and not clerks.is_empty():
+	while clerks.size() > dept_max():
 		wave.erase(clerks.pop_back())
-	while clerks.size() + elites < wanted:
-		var clerk := {"role": DEPARTMENT, "elite": false}
-		wave.append(clerk)
-		clerks.append(clerk)
 
 
 ## Task 75.1, the dense room: each wave `times` as many - its own ordinary roles
-## once more in their order, the clerks by whole threes, no copier over the room's
-## limit; never an elite.
+## once more in their order (the clerks too, cut to `t3/dept_max` before), no
+## copier over the room's limit; never an elite.
 static func _thicken(rows: Array, times: float, room: Composing) -> void:
 	if times <= 1.0:
 		return
 	for wave: Array in rows:
 		var wanted := roundi(float(wave.size()) * (times - 1.0))
 		var added: Array = []
-		var clerks_added := 0
 		for enemy: Dictionary in wave.duplicate():
 			if added.size() >= wanted:
 				break
 			var role: StringName = enemy["role"]
-			if role == DEPARTMENT or enemy.get("elite", false):
+			if enemy.get("elite", false):
 				continue
 			if role == COPIER and room.counts.get(COPIER, 0) >= most(COPIER, room.ordinal):
 				continue
 			added.append({"role": role, "elite": false})
 			room.add(role)
-		var clerks := _of(wave, DEPARTMENT).size()
-		while added.size() + SIZE <= wanted + 1 and clerks_added + SIZE <= clerks:
-			for i in SIZE:
-				added.append({"role": DEPARTMENT, "elite": false})
-			clerks_added += SIZE
 		wave.append_array(added)
 
 

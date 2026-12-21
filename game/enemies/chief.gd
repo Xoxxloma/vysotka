@@ -21,7 +21,7 @@
 ##   `chief/rest` after his window (`chief/rest_late` from `chief/late_from`).
 ## By his health:
 ## - from `chief/call_from` 60 %: «Вы на кого руку подняли?!», `chief/call_after`
-##   1.5 s later a three of «Отдел» sent in by the room's ways, then every
+##   1.5 s later `chief/call_count` 2 of «Отдел» sent in by the room's ways, then every
 ##   `chief/call_sec` 12 s while none of his clerks lives;
 ## - from `chief/late_from` 30 %: «Ускоренная процедура!», his rest `chief/rest_late`.
 ## He stands `chief/intro_sec` 3.5 s as he comes, saying his opening; a bounce
@@ -99,7 +99,9 @@ const TUNING_C: Dictionary[StringName, float] = {
 	&"chief/call_from": 0.6,
 	&"chief/call_after": 1.5,
 	&"chief/call_sec": 12.0,
-	&"chief/call_count": 3.0,
+	## Task 94 (the clerk a single a quarter stronger than tier 2's shock-worker; the
+	## critic's .logs/critic/t94, the author: «если он так считает то ок»): two (was three).
+	&"chief/call_count": 2.0,
 	&"chief/late_from": 0.3,
 	&"chief/intro_sec": 3.5,
 	&"chief/say_gap": 8.0,
@@ -245,7 +247,7 @@ func _physics_process(delta: float) -> void:
 		_intro_left = maxf(_intro_left - step, 0.0)
 	# Q-41: his calls count here past his intro - a stun (the blow that took
 	# him to 60 % stuns him) never holds them; his phase line has its full
-	# chief/call_after before the three.
+	# chief/call_after before his clerks.
 	if _intro_left == 0.0 and _spawn_left <= 0.0 and health != null and not health.is_dead() and has_live_target():
 		_tick_calls(step)
 	if moves != null:
@@ -455,7 +457,7 @@ func _call() -> void:
 		get_parent().add_child(clerk)
 
 
-## No more than one three of his alive (the plan's S8): a clerk of the room lives.
+## No more than one call of his alive (the plan's S8): a clerk of the room lives.
 func _clerks_alive() -> bool:
 	return not _room_clerks().is_empty()
 

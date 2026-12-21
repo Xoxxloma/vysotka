@@ -11,8 +11,8 @@
 ## loot (fight.gd), in the room's count; translucent grey with the stamp «КОПИЯ»,
 ## no static (the lead's 71: static is psychosis's). No more than
 ## `copier/copies_max` 2 of hers alive, none with `copier/room_max` 10 alive in
-## the room. A copy of a copier copies nothing; a copy of «Отдел» is alone (no
-## squad); a copy of «Начальник отдела» is a plain Nomenklatura man (he says
+## the room. A copy of a copier copies nothing; a copy of «Начальник отдела» is
+## a plain Nomenklatura man (he says
 ## CHIEF_COPY_1). The copies stay after she dies («копия настоящая»).
 ## Numbers the plan's S9 where it has them, else §8ях.7.
 class_name Copier

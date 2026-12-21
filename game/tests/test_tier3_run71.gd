@@ -143,8 +143,9 @@ func test_tier_numbers() -> bool:
 	Tiers.apply_numbers(3)
 	check_near(Tuning.f(&"brute/hp", Brute.TUNING[&"brute/hp"]) / base_hp, 1.55, "§8ях.2 t3/enemy_hp 1.55")
 	check_near(Tuning.f(&"creep/hp", Creep.TUNING[&"creep/hp"]) / base_creep, 1.15, "t3/creep_hp 1.15")
-	# §8ях.2 (the critic, 17.12): tier 3's own six take its multipliers too - «Отдел» as the mass.
-	check_near(Tuning.f(&"dept/hp", Department.TUNING_OWN[&"dept/hp"]) / Department.TUNING_OWN[&"dept/hp"], 1.15, "«Отдел» the mass: t3/creep_hp")
+	# §8ях.2 (the critic, 17.12): tier 3's own six take its multipliers too - «Отдел»
+	# (task 94: a single a quarter stronger than tier 2's shock-worker) as the others.
+	check_near(Tuning.f(&"dept/hp", Department.TUNING_OWN[&"dept/hp"]) / Department.TUNING_OWN[&"dept/hp"], 1.55, "94: «Отдел» t3/enemy_hp (no one-series role)")
 	check_near(Tuning.f(&"dept/damage", Department.TUNING_OWN[&"dept/damage"]) / Department.TUNING_OWN[&"dept/damage"], 1.35, "«Отдел»'s blow t3/enemy_dmg")
 	check_near(Tuning.f(&"typist/hp", Typist.TUNING_OWN[&"typist/hp"]) / Typist.TUNING_OWN[&"typist/hp"], 1.55, "the typist t3/enemy_hp")
 	check_near(Tuning.f(&"typist/letter_damage", Typist.TUNING_OWN[&"typist/letter_damage"]) / Typist.TUNING_OWN[&"typist/letter_damage"], 1.35, "her letters t3/enemy_dmg")

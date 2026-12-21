@@ -21,7 +21,6 @@ func cleanup() -> void:
 	Input.action_release(&"punch")
 	Tuning.remove_modifiers(SOURCE)
 	AttackTokens.clear()
-	DepartmentSquad.clear()
 	super()
 
 
@@ -95,8 +94,9 @@ func test_out_of_his_pull_a_push_moves_him_as_ever() -> bool:
 	return true
 
 
-## As the author fights: hammering his fists on him, two «Отдел» threes round him.
-## On 4d8f2821: two chews begun in 20 s, none landed.
+## As the author fights: hammering his fists on him, six clerks of «Отдел» round him
+## (task 94: singles, creeps that keep the melee tokens going - his chew comes
+## anyway). On 4d8f2821: two chews begun in 20 s, none landed.
 func test_the_hero_who_fights_him_takes_his_chews() -> bool:
 	_knob(&"shredder/hp", 100000.0)
 	_knob(&"dept/hp", 100000.0)

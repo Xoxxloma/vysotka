@@ -1,7 +1,7 @@
 ## Rules §8яэ.3-5 (task 71, the author 17.12): tier 3's decrees - on tier 3 only
 ## its own (Decree.TIER3), `t3/decrees` 4 on a path, any ordinary fighting room;
 ## «Аврал» (twice the enemies, half their health), «Тишина в зале» (a drum's shot
-## calls three, 4 s apart, 3 a room), «Внеплановая проверка» (the third enemy's
+## calls two - task 94, 4 s apart, 3 a room), «Внеплановая проверка» (the third enemy's
 ## blow on the hero brings an elite; a hazard's blow counts nothing). «Аврал»,
 ## «Тишина» and «Приём» never on a horde.
 extends TestCase
@@ -176,7 +176,7 @@ func test_rush_twice_the_enemies_half_their_health() -> bool:
 	return true
 
 
-func test_silence_a_shot_calls_three() -> bool:
+func test_silence_a_shot_calls_two() -> bool:
 	await _fight()
 	var decree := _director._decrees_part.start_decree(Decree.SILENCE)
 	check(decree != null, "control: «Тишина в зале» on")
@@ -184,10 +184,10 @@ func test_silence_a_shot_calls_three() -> bool:
 	var at_first: int = count.call()
 	Events.drum_fired.emit({})
 	await physics_frames(2)
-	check_eq(count.call() - at_first, 3, "§8яэ.4 a shot: three called in")
+	check_eq(count.call() - at_first, 2, "§8яэ.4 a shot: decree/silence_count 2 called in (task 94)")
 	Events.drum_fired.emit({})
 	await physics_frames(2)
-	check_eq(count.call() - at_first, 3, "never two within decree/silence_gap 4 s")
+	check_eq(count.call() - at_first, 2, "never two within decree/silence_gap 4 s")
 	decree.tick(4.1)
 	Events.drum_fired.emit({})
 	decree.tick(4.1)

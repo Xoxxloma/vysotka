@@ -3,7 +3,7 @@
 ## critic's timings for the lines). «Начальник отдела»: in tier 3's plan one
 ## room, ELITE, right before the middle rest, no decree; a big Nomenklatura man,
 ## 1500 health (task 75.3: 3-7 bounces a series, test_chief73); he stands his opening; from 60 % his line, then
-## 1.5 s later a three of «Отдел», no new three while one of his clerks lives;
+## 1.5 s later two of «Отдел» (`chief/call_count` 2, task 94), no new call while one of his clerks lives;
 ## his fall's line outlives him.
 extends TestCase
 
@@ -22,7 +22,6 @@ func cleanup() -> void:
 		Events.wall_slammed.disconnect(_on_slammed)
 	Tuning.remove_modifiers(SOURCE)
 	AttackTokens.clear()
-	DepartmentSquad.clear()
 	super()
 
 
@@ -191,7 +190,7 @@ func test_from_60_his_line_then_a_three_none_while_one_lives() -> bool:
 	check_eq(chief.calls, 0, "the call not at once")
 	await seconds(1.6)
 	check_eq(chief.calls, 1, "chief/call_after 1.5 s later: a call")
-	check_eq(_clerks(), 3, "a three of «Отдел»")
+	check_eq(_clerks(), 2, "94: chief/call_count 2 of «Отдел»")
 	# His rams may take them down (then a new three after chief/call_sec is his
 	# rule): held alive here, the clock runs out while they live.
 	for node in tree.get_nodes_in_group(Enemy.GROUP):

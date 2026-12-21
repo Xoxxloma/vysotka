@@ -14,7 +14,7 @@
 ##   (kadr/sign_window) and the stamp on him; a dash out - no window, the stamp falls
 ##   at the desk;
 ## - «Опечатать» (seal): his line of the file, then F silent (KadrSeal);
-## - «По вызову» (call): a three of «Отдел» by the hall's ways (the chief's call,
+## - «По вызову» (call): `kadr/call_count` 2 of «Отдел» by the hall's ways (the chief's call,
 ##   WaveDirector.send_in); a courier while his clerks live (none in «Приказ»);
 ## - «Резолюция» (resolution): KadrResolution, the line with its gap; crossed
 ##   (resolution_cross, task 73.5) - two at once, along z and along x; task 79.6 (the

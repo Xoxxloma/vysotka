@@ -24,7 +24,6 @@ func cleanup() -> void:
 	if Events.enemy_fell.is_connected(_on_fell):
 		Events.enemy_fell.disconnect(_on_fell)
 	AttackTokens.clear()
-	DepartmentSquad.clear()
 	super()
 
 

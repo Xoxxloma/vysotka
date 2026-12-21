@@ -20,7 +20,6 @@ var _player: Player
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	AttackTokens.clear()
-	DepartmentSquad.clear()
 	super()
 
 

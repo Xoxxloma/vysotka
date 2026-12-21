@@ -1,22 +1,18 @@
-## Task 71, S3 (rules §8ях.4; the author's `tasks/tier3.md`: «служащие ходят
-## тройками») with task 73.1 (the author after task 72: «тройки не работают потому
-## что они дожидаются троих и бьют почему то все вместе и медленно - каждому
-## раздать свою атаку и бить могут разрозненно»). Three clerks in a room make one
-## squad and stand round the hero; each strikes on its own: its own windup 0.6 s,
-## its own token, its own moment - the first comes without waiting for the others;
-## a clerk struck in the windup does not strike, the others do; two dead - the
-## third a creep; a pair is still a squad.
+## Task 71, S3 (rules §8ях.4) with task 94 (the author: «может просто тройку
+## разобьем на одиночек ... и сделаем их сильнее крипов яруса 2 процентов на 20-30»,
+## «можно прибавить процентов 10хп»; the critic's B1, .logs/critic/t94/report_b.md):
+## a clerk of «Отдел» is a single creep of tier 3 - no squad; it seeks the hero
+## itself: near him it takes a melee token and strikes, without one it circles; a
+## blow early in its windup cuts its lunge for `dept/stagger` 0.6 s; it walks slower
+## than the hero. Its numbers: health 62, blow 19, rest 0.28, walk 6.9, windup 0.42.
 ## Task 75.2 (the author on task-74: «отдел не делает вообще ничего, атаки если и есть
-## то ультра медленные»): windup 0.42 s, recovery 0.55, cooldown 1.1, offset 0.7,
-## blow 14, walk 7.4 m/s, strikes from 3.6 m, stands 2.0 m off; its windup follows
-## the hero its first `dept/track` 0.25 s and leads him (`dept/lead` 0.5) - a hero
-## who walks on is struck more than by the old aim (where he stood as it began).
+## то ультра медленные»): its windup follows the hero its first `dept/track` 0.25 s
+## and leads him (`dept/lead` 0.5) - a hero who walks on is struck more than by the
+## old aim (where he stood as it began).
 extends TestCase
 
 const WINDUP := 0.42
-const RECOVERY := 0.55
-const COOLDOWN := 0.7
-const RING := 2.0
+const STAGGER := 0.6
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DEPARTMENT_SCENE := preload("res://enemies/department.tscn")
@@ -26,7 +22,6 @@ const SOURCE := &"test_department71"
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	AttackTokens.clear()
-	DepartmentSquad.clear()
 	super.cleanup()
 
 
@@ -60,156 +55,87 @@ func _until(condition: Callable, limit: float) -> bool:
 	return condition.call()
 
 
-static func _in_windup(clerks: Array[Department]) -> int:
-	var count := 0
-	for clerk in clerks:
-		if is_instance_valid(clerk) and clerk.state == Creep.State.WINDUP:
-			count += 1
-	return count
-
-
 func test_the_numbers() -> bool:
 	var numbers := {
-		&"dept/windup": WINDUP, &"dept/hp": 60.0, &"dept/damage": 16.0, &"dept/ring": RING,
-		&"dept/cooldown": COOLDOWN, &"dept/offset": 0.7, &"dept/recovery": RECOVERY,
-		&"dept/speed": 7.4, &"dept/strike_from": 3.6, &"dept/lead": 0.5, &"dept/track": 0.25,
+		&"dept/hp": 62.0, &"dept/damage": 19.0, &"dept/recovery": 0.28, &"dept/speed": 6.9,
+		&"dept/windup": WINDUP, &"dept/stagger": STAGGER, &"dept/lead": 0.5, &"dept/track": 0.25,
 	}
 	for key: StringName in numbers:
-		check_near(Department.TUNING_OWN[key], float(numbers[key]), "75.2 %s" % key)
-	check(not Department.TUNING_OWN.has(&"dept/gather"), "73.1: no gathering of the three (the shared windup dropped)")
+		check_near(Department.TUNING_OWN[key], float(numbers[key]), "94 %s" % key)
+	for gone: StringName in [&"dept/ring", &"dept/strike_from", &"dept/cooldown", &"dept/offset", &"dept/gather"]:
+		check(not Department.TUNING_OWN.has(gone), "94: no squad, no %s" % gone)
+	check(not Tiers.ONE_SERIES_HP.has(&"dept/hp"), "94: not a one-series role - ×t3/enemy_hp")
 	var hero := _hero()
 	var clerk := _clerks(1, 6.0, hero)[0]
 	await physics_frames(1)
-	check_near(clerk.health.max_hp, 60.0, "its health dept/hp (task 92)")
-	check_eq(clerk.squad_index(), 0, "the first of its squad")
+	check_near(clerk.health.max_hp, 62.0, "its health dept/hp")
+	check(clerk.get(&"squad") == null, "no squad")
 	return true
 
 
-func test_three_make_one_squad_round_the_hero() -> bool:
+## §8т.3's rule for the mass: no clerk outwalks the hero.
+func test_it_walks_slower_than_the_hero() -> bool:
 	var hero := _hero()
-	var clerks := _clerks(3, 6.0, hero)
-	await physics_frames(2)
-	var squad := clerks[0].squad
-	check(squad != null and clerks[1].squad == squad and clerks[2].squad == squad, "one squad of the three")
-	check_eq([clerks[0].squad_index(), clerks[1].squad_index(), clerks[2].squad_index()], [0, 1, 2], "by the order they came")
+	var clerk := _clerks(1, 6.0, hero)[0]
 	await physics_frames(1)
-	var spots: Array[Vector3] = []
-	for clerk in clerks:
-		var spot := squad.spot_of(clerk)
-		check_near(Enemy.flat_distance(spot, hero.global_position), RING, "a spot dept/ring 2.0 m from him", 0.05)
-		spots.append(spot)
-	check_near(Enemy.flat_distance(spots[0], spots[1]), RING * sqrt(3.0), "the spots 120 degrees apart", 0.1)
+	check(clerk.tune(&"creep/speed") < Tuning.f(&"player/speed", 7.0), "%.2f below the hero's %.2f" % [clerk.tune(&"creep/speed"), Tuning.f(&"player/speed", 7.0)])
 	return true
 
 
-func test_six_make_two_squads() -> bool:
+## A single seeks him by itself: walks in, takes a near token, strikes.
+func test_a_single_comes_takes_a_token_and_strikes() -> bool:
 	var hero := _hero()
-	var clerks := _clerks(6, 7.0, hero)
-	await physics_frames(2)
-	check(clerks[0].squad == clerks[2].squad and clerks[3].squad == clerks[5].squad, "threes")
-	check(clerks[0].squad != clerks[3].squad, "two squads")
+	var clerk := _clerks(1, 8.0, hero)[0]
+	check(await _until(func() -> bool: return clerk.state == Creep.State.WINDUP, 3.0), "it comes and strikes")
+	check(AttackTokens.holds(hero, AttackTokens.MELEE, clerk), "on a melee token")
+	check_near(clerk.windup_left(), WINDUP, "its windup dept/windup 0.42", 0.05)
 	return true
 
 
-## 73.1: the one near him strikes while the other two are still far - no waiting for them.
-func test_the_near_one_strikes_without_waiting() -> bool:
+## Every melee token on the hero held: it circles him, no blow.
+func test_without_a_token_it_circles() -> bool:
 	var hero := _hero()
-	var clerks := _clerks(3, 14.0, hero)
-	clerks[0].position = Vector3(1.8, 0.0, 0.0)
-	await physics_frames(2)
-	check(clerks[0].in_squad() and clerks[0].squad == clerks[2].squad, "control: one squad")
-	check(await _until(func() -> bool: return clerks[0].state == Creep.State.WINDUP, 2.0), "the near one strikes")
-	check(Enemy.flat_distance(clerks[1].global_position, hero.global_position) > 5.0 and Enemy.flat_distance(clerks[2].global_position, hero.global_position) > 5.0, "the other two still far away")
-	check(AttackTokens.holds(hero, AttackTokens.MELEE, clerks[0]), "on a token of its own")
-	return true
-
-
-## 73.1: their windups begin each at its own moment, each dept/windup long.
-func test_each_its_own_moment_its_own_windup() -> bool:
-	var hero := _hero()
-	var clerks := _clerks(3, 2.4, hero)
-	var began: Array[int] = [-1, -1, -1]
-	var ended: Array[int] = [-1, -1, -1]
-	for frame in 360:
+	for i in AttackTokens.limit(AttackTokens.MELEE):
+		var holder := Node3D.new()
+		add_node(holder)
+		check(AttackTokens.take(hero, AttackTokens.MELEE, holder), "control: token %d held" % i)
+	var clerk := _clerks(1, 6.0, hero)[0]
+	check(await _until(func() -> bool: return clerk.is_waiting_for_token(), 3.0), "it circles")
+	var struck := [false]
+	for frame in 90:
 		await physics_frames(1)
-		for i in 3:
-			var winding := clerks[i].state == Creep.State.WINDUP
-			if winding and began[i] < 0:
-				began[i] = frame
-			elif not winding and began[i] >= 0 and ended[i] < 0:
-				ended[i] = frame
-	for i in 3:
-		check(began[i] >= 0 and ended[i] > began[i], "clerk %d struck (%d..%d)" % [i, began[i], ended[i]])
-		if ended[i] > began[i]:
-			check_near(float(ended[i] - began[i]) / 60.0, WINDUP, "its windup dept/windup 0.42 s", 1.5 / 60.0)
-	var moments := {}
-	for frame in began:
-		moments[frame] = true
-	check(moments.size() >= 2, "not all in one frame: %s" % [began])
+		if clerk.state == Creep.State.WINDUP or clerk.state == Creep.State.LUNGE:
+			struck[0] = true
+	check(not struck[0], "no blow without a token")
 	return true
 
 
-func test_one_cut_in_the_windup_does_not_strike_the_others_do() -> bool:
+## A blow early in its windup cuts its lunge: stunned dept/stagger 0.6 s.
+func test_a_blow_in_the_windup_cuts_it() -> bool:
 	var hero := _hero()
-	var clerks := _clerks(3, 2.4, hero)
-	check(await _until(func() -> bool: return _in_windup(clerks) > 0, 5.0), "control: a windup")
-	var cut: Department = null
-	for clerk in clerks:
-		if clerk.state == Creep.State.WINDUP:
-			cut = clerk
-	cut.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, hero))
+	var clerk := _clerks(1, 2.4, hero)[0]
+	check(await _until(func() -> bool: return clerk.state == Creep.State.WINDUP, 3.0), "control: a windup")
+	clerk.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, hero))
 	await physics_frames(1)
-	check(cut.state != Creep.State.WINDUP and cut.is_stunned(), "the one struck is cut")
-	var others := clerks.filter(func(clerk: Department) -> bool: return clerk != cut)
+	check(clerk.state != Creep.State.WINDUP and clerk.is_stunned(), "cut and stunned")
+	await seconds(STAGGER - 0.15)
+	check(clerk.is_stunned(), "still stunned before dept/stagger")
+	await seconds(0.3)
+	check(not clerk.is_stunned(), "free after dept/stagger")
+	return true
+
+
+## Two clerks: no squad between them - each strikes when it has its token.
+func test_two_strike_each_on_its_own() -> bool:
+	var hero := _hero()
+	var clerks := _clerks(2, 2.4, hero)
 	var struck := {}
-	for frame in 300:
+	for frame in 180:
 		await physics_frames(1)
-		for clerk: Department in others:
-			if clerk.state == Creep.State.LUNGE:
+		for clerk in clerks:
+			if clerk.state == Creep.State.WINDUP:
 				struck[clerk] = true
-	check_eq(struck.size(), 2, "the other two strike")
-	return true
-
-
-func test_two_dead_the_third_a_creep() -> bool:
-	var hero := _hero()
-	var clerks := _clerks(3, 6.0, hero)
-	await physics_frames(2)
-	clerks[0].health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
-	await physics_frames(2)
-	check(clerks[2].in_squad(), "one dead: the two still a squad")
-	clerks[1].health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
-	await physics_frames(3)
-	check(not clerks[2].in_squad(), "two dead: the third alone")
-	check(await _until(func() -> bool: return clerks[2].state == Creep.State.WINDUP, 5.0), "it strikes")
-	check(AttackTokens.holds(hero, AttackTokens.MELEE, clerks[2]), "on a token of its own, as a creep")
-	check_near(clerks[2].windup_left(), WINDUP, "its windup its own number", 0.05)
-	return true
-
-
-func test_a_pair_is_a_squad() -> bool:
-	var hero := _hero()
-	var clerks := _clerks(2, 6.0, hero)
-	await physics_frames(2)
-	check(clerks[0].in_squad() and clerks[0].squad == clerks[1].squad, "a pair is a squad")
-	check(await _until(func() -> bool: return _in_windup(clerks) > 0, 5.0), "they strike")
-	return true
-
-
-## Its next blow not before dept/cooldown past the last's recovery.
-func test_no_second_blow_before_the_cooldown() -> bool:
-	var hero := _hero()
-	var clerks := _clerks(3, 2.4, hero)
-	check(await _until(func() -> bool: return _in_windup(clerks) > 0, 5.0), "control: a windup")
-	var first: Department = null
-	for clerk in clerks:
-		if clerk.state == Creep.State.WINDUP:
-			first = clerk
-	var least := WINDUP + 0.2 + RECOVERY + COOLDOWN
-	check(first.rest_left() >= least - 0.05, "its clock: windup, lunge, recovery and dept/cooldown 0.7 (%.2f)" % first.rest_left())
-	await seconds(least - 0.3)
-	check_eq(first.squad_windups, 1, "none sooner")
-	check(await _until(func() -> bool: return first.squad_windups == 2, 3.5), "then the next")
+	check_eq(struck.size(), 2, "both strike")
 	return true
 
 
@@ -247,6 +173,5 @@ func _hits_on_a_walk(lead: float, track: float) -> int:
 	clerk.queue_free()
 	await physics_frames(2)
 	AttackTokens.clear()
-	DepartmentSquad.clear()
 	Tuning.remove_modifiers(SOURCE)
 	return out

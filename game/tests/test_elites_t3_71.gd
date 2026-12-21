@@ -4,7 +4,7 @@
 ## each its own trait: the typist's burst longer and ribbon shorter, the chair
 ## bounces 5 times, the shredder pulls harder. «Отдел», the copier and the courier
 ## never («падает с одной серии»; a copy of an elite an elite - a snowball).
-## «Отдел»'s threes in a wave no more than t3/dept_alive.
+## «Отдел»'s clerks in a wave no more than t3/dept_max 9 (task 94: singles, no threes).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -23,7 +23,6 @@ var _player: Player
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	AttackTokens.clear()
-	DepartmentSquad.clear()
 	super()
 
 
@@ -127,7 +126,7 @@ func test_an_elite_shredder_pulls_harder() -> bool:
 	return true
 
 
-func test_no_more_than_three_threes_a_wave() -> bool:
+func test_no_more_than_nine_clerks_a_wave() -> bool:
 	var wave: Array = []
 	for i in 15:
 		wave.append({"role": &"creep", "elite": false})
@@ -138,6 +137,6 @@ func test_no_more_than_three_threes_a_wave() -> bool:
 	OfficeForce.compose(rows, 5, true, TierPlan.STAIRS, null)
 	Tuning.remove_modifiers(&"test_elites_t3_71")
 	var clerks := (rows[0] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.DEPARTMENT)
-	check_eq(clerks.size(), 9, "t3/dept_alive 3 threes (task 92)")
+	check_eq(clerks.size(), 9, "t3/dept_max 9 (task 94)")
 	check(not clerks.any(func(enemy: Dictionary) -> bool: return enemy.get("elite", false)), "no elite clerk (§8ях.3)")
 	return true

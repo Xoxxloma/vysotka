@@ -3,7 +3,7 @@
 ## копий»; the lead's 71 on the copy's look). The copier: her first copy 3 s in,
 ## the nearest enemy's after a 1.2 s scan; a hit in the scan cuts it; a copy
 ## has half the health and hits half as hard, is grey with «КОПИЯ», is never
-## copied and copies nothing; no more than 2 of hers; a clerk's copy is alone;
+## copied and copies nothing; no more than 2 of hers; a clerk's copy a clerk (task 94: every clerk alone);
 ## the chief's copy is a plain Nomenklatura man and he says so.
 extends TestCase
 
@@ -21,7 +21,6 @@ var _player: Player
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	AttackTokens.clear()
-	DepartmentSquad.clear()
 	super()
 
 
@@ -147,7 +146,7 @@ func test_a_copy_of_a_copier_copies_nothing() -> bool:
 	return true
 
 
-func test_a_clerk_s_copy_is_alone() -> bool:
+func test_a_clerk_s_copy_is_a_clerk() -> bool:
 	_knob(&"copier/first", 0.1)
 	_begin()
 	var clerks: Array[Department] = []
@@ -156,8 +155,7 @@ func test_a_clerk_s_copy_is_alone() -> bool:
 	var copier := _copier()
 	check(await _until(func() -> bool: return copier.copies_made == 1, 3.0), "a copy")
 	var copy := _copies()[0] as Department
-	check(copy != null and copy.squad == null and copy.squad_index() < 0, "in no squad")
-	check_eq(clerks[0].squad.members.size(), 3, "the three stay three")
+	check(copy != null and copy not in clerks, "a clerk's copy a clerk of its own")
 	return true
 
 

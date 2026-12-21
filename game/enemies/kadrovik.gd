@@ -121,9 +121,11 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Опечатать»: his line, then F silent this long.
 	&"kadr/seal_windup": 0.5,
 	&"kadr/seal_sec": 5.0,
-	## «По вызову»: a three of «Отдел» (a courier while that many of his clerks live).
-	&"kadr/call_count": 3.0,
-	&"kadr/call_cap": 3.0,
+	## «По вызову»: two of «Отдел» (a courier while that many of his clerks live).
+	## Task 94 (the clerk a single a quarter stronger than tier 2's shock-worker; the
+	## critic's .logs/critic/t94, the author: «если он так считает то ок»): 2 and 2 (were 3).
+	&"kadr/call_count": 2.0,
+	&"kadr/call_cap": 2.0,
 	&"kadr/call_hold": 0.5,
 	## «Резолюция»: the line across the hall with its gap.
 	&"kadr/res_speed": 6.0,
