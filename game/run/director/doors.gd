@@ -10,6 +10,8 @@ const START_COVER_MAX_SEC := 6.0
 const TIER2_BOSS_SIGN := &"ROUTE_T2_BOSS"
 ## §8яэ.2 (task 71): the sign over the door to tier 3's boss's stub.
 const TIER3_BOSS_SIGN := &"ROUTE_T3_BOSS"
+## Task 105.4: tier 4's stub's (the scriptwriter's 105.16, «генеральная репетиция»).
+const TIER4_BOSS_SIGN := &"ROUTE_T4_BOSS"
 ## Task 49.P3: the stash between the tiers - the stairs' way up leads into it.
 const StashPart := preload("res://run/director/stash.gd")
 ## Task 83 (rules §8яяа): the easter rooms - their door, the Zone, the exit room.
@@ -119,11 +121,13 @@ func _open_doors() -> void:
 
 
 ## The sign over the door to tier `tier`'s boss: the Trio's three lines (§8а.12),
-## tier 2's stand-in's (§8с.1), tier 3's stub's (§8яэ.2); the roof's as tier 2's.
+## tier 2's stand-in's (§8с.1), tier 3's stub's (§8яэ.2), tier 4's (105.4); the roof's as tier 2's.
 static func boss_sign(tier: int) -> String:
 	if tier < 2:
 		return TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))
-	return Strings.of(TIER3_BOSS_SIGN if tier == 3 and not Tiers.is_roof(tier) else TIER2_BOSS_SIGN)
+	if tier >= 4 and not Tiers.is_roof(tier):
+		return Strings.of(TIER4_BOSS_SIGN)
+	return Strings.of(TIER3_BOSS_SIGN if tier >= 3 and not Tiers.is_roof(tier) else TIER2_BOSS_SIGN)
 
 
 ## Rules §8б.19 (47.4): the pictogram painted before a door of `kind` - tier 2's
@@ -298,8 +302,8 @@ func _announce_intruder() -> void:
 func board_set() -> StringName:
 	if d.run == null or d.run.tier == null:
 		return LedBoard.T1
-	if d.run.level == 3 and not d.on_roof():
-		return _tier3_set()
+	if d.run.level >= 3 and not d.on_roof():
+		return _tier3_set() if d.run.level == 3 else _tier4_set()
 	if d.run.room == 0 and d.run.level >= 2:
 		return LedBoard.STAIRS
 	# Rules §8ф.3: the spire's board on the roof - the set ROOF.
@@ -318,6 +322,16 @@ func _tier3_set() -> StringName:
 	if d.run.tier.type_of(d.run.room) == TierPlan.BOSS:
 		return LedBoard.BOSS3 if Kadrovik.on() else LedBoard.T3_STUB
 	return LedBoard.T3_OFFICE
+
+
+## Task 105.4 (the scriptwriter's 105.16 sets): tier 4's notices - its hall of arrival,
+## its boss's stub («заглушка» on every line: the critic's §8.7, seen as a stub), its rooms.
+func _tier4_set() -> StringName:
+	if d.run.room == 0:
+		return LedBoard.T4_STAIRS
+	if d.run.tier.type_of(d.run.room) == TierPlan.BOSS:
+		return LedBoard.T4_STUB
+	return LedBoard.T4_HALL
 
 
 ## The tier's first path drawn by the seed. Rules §8яв.2г: tier 2's first

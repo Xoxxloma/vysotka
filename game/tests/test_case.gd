@@ -95,6 +95,7 @@ func _clean_meta() -> void:
 		# Rules §8с.6: tier 2's numbers (Tiers.SOURCE) too, §8т.1 a fixer's slow (FixerZone.SOURCE).
 		tuning.call(&"remove_modifiers", &"tier:2")
 		tuning.call(&"remove_modifiers", &"tier:3")  # §8яэ.1 tier 3's (Tiers.SOURCE_T3).
+		tuning.call(&"remove_modifiers", &"tier:4")  # Task 105.4 tier 4's (Tiers.SOURCE_T4).
 		tuning.call(&"remove_modifiers", &"fixer_zone")
 
 

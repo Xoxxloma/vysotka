@@ -190,18 +190,29 @@ static func answers(tiers: int, brigade: bool) -> Array[Dictionary]:
 	return out
 
 
+## Task 105.4 (the scriptwriter's 105.16): tier 4's paths in its keys (HOUSE_PATH_T4_*,
+## HOUSE_DOOR_T4_*) - «Театр», «Парадные», «Изнанка». Tier 3 has no keys of its own: tier 2's.
+const T4_PATHS: Dictionary[StringName, String] = {&"stairs": "THEATRE", &"flats": "PARADE", &"vent": "BACKSTAGE"}
+
+
 ## The summary's line of tier `tier`'s path `path` (HOUSE_PATH_*).
 static func path_line(path: StringName, tier: int) -> StringName:
-	if tier >= 2:
-		return StringName("HOUSE_PATH_T2_" + Tiers.record_path(path, 2).to_upper())
-	return StringName("HOUSE_PATH_" + String(path).to_upper())
+	return StringName("HOUSE_PATH_" + _path_tail(path, tier))
 
 
 ## §8ц.8: the door's sign of a path closed, short («ЛЕСТНИЦА: НА ПРОФИЛАКТИКЕ», HOUSE_DOOR_*).
 static func closed_sign(path: StringName, tier: int) -> String:
+	return Strings.of(StringName("HOUSE_DOOR_" + _path_tail(path, tier)))
+
+
+## The keys' tail of `path` on `tier`: tier 1's own, tiers 2-3 tier 2's (T2_<record path>),
+## tier 4's T4_<its name> (the roof's as tier 2's).
+static func _path_tail(path: StringName, tier: int) -> String:
+	if tier >= 4 and not Tiers.is_roof(tier) and T4_PATHS.has(path):
+		return "T4_" + T4_PATHS[path]
 	if tier >= 2:
-		return Strings.of(StringName("HOUSE_DOOR_T2_" + Tiers.record_path(path, 2).to_upper()))
-	return Strings.of(StringName("HOUSE_DOOR_" + String(path).to_upper()))
+		return "T2_" + Tiers.record_path(path, 2).to_upper()
+	return String(path).to_upper()
 
 
 ## §8ц.8: the boss the last run in the window reached (BRIGADE its hall, else

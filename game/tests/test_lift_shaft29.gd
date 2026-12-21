@@ -115,5 +115,5 @@ func test_the_vents_and_the_furnace_kept_and_none_past_tier_two() -> bool:
 	check_eq(foundry.pit_look, RoomLayout.PIT_FURNACE, "the foundry's pit kept a furnace")
 	check(not RoofRoom.make().has_shaft(), "the roof: no shaft")
 	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 5.0)
-	check_eq(Tiers.count(), 2, "no tier past 2: none with shafts")
+	check_eq(Tiers.count(), Tiers.MOST, "no tier past the top one (task 105.4: tier 4): none with shafts")
 	return true

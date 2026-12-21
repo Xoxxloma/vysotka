@@ -105,10 +105,12 @@ func _close_run(victory: bool) -> void:
 	})
 
 
-## Task 27 §3: how far the run went - tier 2 "t2" (§8яэ.1: tier 3 and on "t3"),
-## the Trio's room "trio", the rest of tier 1 "t1"; "" outside the tiers.
+## Task 27 §3: how far the run went - tier 2 "t2" (§8яэ.1: tier 3 "t3"; 105.4: tier 4
+## and on "t4"), the Trio's room "trio", the rest of tier 1 "t1"; "" outside the tiers.
 func _reach() -> String:
 	var tier := d.tier_number()
+	if tier >= 4:
+		return "t4"
 	if tier >= 3:
 		return "t3"
 	if tier >= 2:

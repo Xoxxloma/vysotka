@@ -306,7 +306,10 @@ func _brigade_waves(rng: RandomNumberGenerator) -> Array:
 	# §8яэ.2: tier 3's stub horde has no brigadier.
 	if rows.size() > RunDirector.BRIGADIER_WAVE and d.run.level == 2:
 		(rows[RunDirector.BRIGADIER_WAVE] as Array).push_front({"role": RunDirector.BRUTE, "elite": true})
-	# §8яв.2: no tier 1's enemy on tier 2 - its workers (the brigadier a loader).
+	# §8яв.2: no tier 1's enemy on tier 2 - its workers (the brigadier a loader); task 105.4
+	# tier 4's stand-in (till «Генеральная репетиция», 105.13) the tier's own (TierForce).
+	if TierForce.own(d.run.level, d.run.path):
+		return TierForce.stand_in(rows, d.run.level, d.run.path, d._arena.layout if d._arena != null else null)
 	return Workforce.swap(rows) if d.run.level >= 2 else rows
 
 

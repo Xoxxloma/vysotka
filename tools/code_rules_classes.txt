@@ -207,6 +207,7 @@ OfficeForce
 OfficeRooms
 Offices
 Overlays
+Palace
 Palette
 PauseOverlay
 PerkShopScreen
@@ -290,6 +291,7 @@ TeacherTasks
 Telegraph
 TestCase
 Tier3Look
+TierForce
 TierPlan
 TierRewards
 Tiers

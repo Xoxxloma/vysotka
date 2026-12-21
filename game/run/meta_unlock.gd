@@ -23,8 +23,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## 1: «Открыть всё» in the main menu and F1 «Мета» (the author's test build); 0 none.
 	KEY: 0.0,
 }
-## The top tier a run goes through (Tiers.count()'s ceiling, run/tiers 1-3).
-const TOP_TIER := 3
+## The top tier a run goes through (Tiers.count()'s ceiling, run/tiers 1-4; task 105.4).
+const TOP_TIER := 4
 const PRESETS := preload("res://run/meta_presets.gd")
 const CARD_LEVELS := preload("res://run/card_levels.gd")
 ## Its words in F1 «Мета» (the panel's own, no strings table).

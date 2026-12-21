@@ -54,11 +54,6 @@ const HINT_VENT_NOTHING := &"ROUTE_VENT_NOTHING"
 const HINT_FLATS_AUGMENT := &"ROUTE_FLATS_AUGMENT"
 const HINT_FLATS_UPGRADE := &"ROUTE_FLATS_UPGRADE"
 const HINT_FLATS_NOTHING := &"ROUTE_FLATS_NOTHING"
-## Rules §8с.3: the keys of tier 2's paths in place of tier 1's (route_key).
-const T2_ROUTES: Dictionary[String, String] = {
-	"ROUTE_STAIRS": "ROUTE_T2_WORKSHOP", "ROUTE_VENT": "ROUTE_T2_CABLE", "ROUTE_FLATS": "ROUTE_T2_STORE",
-}
-const T3_ROUTES: Dictionary[String, String] = {"ROUTE_STAIRS": "ROUTE_T3_DEPT", "ROUTE_VENT": "ROUTE_T3_TUBE", "ROUTE_FLATS": "ROUTE_T3_ARCHIVE"}  # §8яэ.1 tier 3's
 ## What a path does to the run after a fork (§8б.18): adds skirmishes (the stairs),
 ## takes one out or turns a fight into one (the vents), turns a skirmish or a
 ## fight into an elite room (the flats); nothing.
@@ -96,17 +91,17 @@ static func hint_of(path: StringName, tier: int = 1) -> String:
 	return Strings.of(route_key(HINTS[path], tier)) if HINTS.has(path) else ""
 
 
-## Rules §8с.3: a hint's key on `tier` - tier 2's paths are the workshop (the
-## stairs' rules), the cable tunnel (the vents') and the store (the flats'):
-## ROUTE_STAIRS_8B -> ROUTE_T2_WORKSHOP_8B and so on.
+## Rules §8с.3: a hint's key on `tier` (Tiers.routes) - tier 2's paths are the workshop
+## (the stairs' rules), the cable tunnel (the vents') and the store (the flats'):
+## ROUTE_STAIRS_8B -> ROUTE_T2_WORKSHOP_8B and so on; one the strings table has not got
+## yet (tier 4's till 105.16) tier 1's own.
 static func route_key(key: StringName, tier: int) -> StringName:
-	if tier < 2:
-		return key
 	var text := String(key)
-	var routes := T3_ROUTES if tier == 3 and not Tiers.is_roof(tier) else T2_ROUTES
+	var routes := Tiers.routes(tier)
 	for from: String in routes:
-		if text.begins_with(from):
-			return StringName(routes[from] + text.substr(from.length()))
+		var own := StringName(routes[from] + text.substr(from.length()))
+		if text.begins_with(from) and Strings.of(own) != String(own):
+			return own
 	return key
 
 

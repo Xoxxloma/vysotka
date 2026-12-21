@@ -14,8 +14,8 @@ const UNLOCK := preload("res://run/meta_unlock.gd")
 const PRESETS := preload("res://run/meta_presets.gd")
 const LEVELS := preload("res://run/card_levels.gd")
 const SOURCE := &"test_unlock_all86"
-## The task's numbers: the top tier made, the breakthroughs' most, the stages' top.
-const TOP_TIER := 3
+## The task's numbers: the top tier made (task 105.4: tier 4), the breakthroughs' most, the stages' top.
+const TOP_TIER := 4
 const BREAKTHROUGHS := 4
 const TOP_STAGE := 4
 
@@ -58,7 +58,7 @@ func _check_all_open(scrap: int) -> void:
 	for who: StringName in MetaPerks.ROWS:
 		check(not MetaPerks.ROWS[who].is_empty(), "the rows of %s" % who)
 	check_eq(MetaStore.scrap(), scrap, "86 no scrap paid: the scrap as it was")
-	check_eq(MetaStore.tier_reached(), TOP_TIER, "86 the tier reached: the top one made (3)")
+	check_eq(MetaStore.tier_reached(), TOP_TIER, "86 the tier reached: the top one made (4, task 105.4)")
 	var late := 0
 	for id: StringName in made:
 		var state := MetaPerks.state(id)

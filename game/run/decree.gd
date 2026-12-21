@@ -57,6 +57,9 @@ const FROM_TIER: Dictionary[StringName, int] = {
 }
 ## §8яэ.3 (the lead, 17.12): the plan lays on tier 3 only its own five.
 const TIER3: Array[StringName] = [APPOINTMENT, AUDIT, SILENCE, RUSH, OVERTIME]
+## Task 105.4 (the critic's plan §1, §8.6): tier 4 has none of its own yet - the old six,
+## their roles the palace's (TierForce.heavy, TierForce.mass); tier 3's call its clerks.
+const TIER4: Array[StringName] = [CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY]
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
 ## rest, an event, a boss, the stairs or the vents' own rules.
 const ROOM_TYPES: Array[StringName] = [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]
@@ -163,19 +166,20 @@ static func opens_on(decree: StringName, tier: int) -> bool:
 
 
 ## The decrees open on `tier` whose scripts are there, in ORDER - the plan's
-## (§8яэ.3: on tier 3 only TIER3; tier 3's never below it).
+## (§8яэ.3: on tier 3 only TIER3; tier 3's never below it; 105.4: on tier 4 only TIER4).
 static func open_on(tier: int) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for decree in ORDER:
-		if opens_on(decree, tier) and exists(decree) and (tier != 3 or TIER3.has(decree)):
+		if opens_on(decree, tier) and exists(decree) and (tier != 3 or TIER3.has(decree)) and (tier != 4 or TIER4.has(decree)):
 			out.append(decree)
 	return out
 
 
 ## §8ям.1 with §8яэ.3: the decrees the plan lays on any path through `tier` -
-## `decree/per_tier`, on tier 3 `t3/decrees`.
+## `decree/per_tier`, on tier 3 `t3/decrees`, on tier 4 `t4/decrees` (105.4).
 static func per_tier(tier: int) -> int:
-	return roundi(Tiers.tuned(&"t3/decrees") if tier == 3 else tuned(&"decree/per_tier"))
+	var own := StringName("t%d/decrees" % tier)
+	return roundi(Tiers.tuned(own) if tier >= 3 and Tiers.TUNING.has(own) else tuned(&"decree/per_tier"))
 
 
 ## §8ям.1: no two decrees in a row, never the tier's first fighting room - but on

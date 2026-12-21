@@ -195,8 +195,8 @@ const META_SCRAP := 500
 const META_ADD_TEXT := "лом +500"
 const META_ZERO_TEXT := "лом → 0"
 const META_TIER_TEXT := "открыть ярус 2"
-## The final build's check (the lead): the roof's tier for a try of tier 3.
-const META_TIER3_TEXT := "открыть ярус 3"
+## The final build's check (the lead): the top tier for a try of it (105.4: tier 4, tiers below with it).
+const META_TIER3_TEXT := "открыть ярус 4"
 const META_WIPE_TEXT := "сбросить мету"
 ## Rules §8х.7 (task 21, idea 7): the passes without a run.
 const META_PASS_TEXT := "засчитать прохождение"
@@ -783,7 +783,7 @@ func _build_ui() -> void:
 		[META_ADD_TEXT, func() -> void: MetaPerks.add_scrap(META_SCRAP)],
 		[META_ZERO_TEXT, func() -> void: MetaPerks.zero_scrap()],
 		[META_TIER_TEXT, func() -> void: MetaPerks.open_tier(2)],
-		[META_TIER3_TEXT, func() -> void: MetaPerks.open_tier(3)],
+		[META_TIER3_TEXT, func() -> void: MetaPerks.open_tier(4)],
 		[META_WIPE_TEXT, func() -> void: MetaPerks.wipe()],
 		[META_PASS_TEXT, func() -> void: _story_call(&"count_pass_now")],
 		[META_STAY_TEXT, func() -> void: _story_call(&"choose_stay_now")],

@@ -18,9 +18,10 @@ const KNOBS := {
 const HEAVIES_LEAST := 2
 
 
-## The heavy of `tier`: tier 1's brute, tier 2's loader.
-static func heavy_of(tier: int) -> StringName:
-	return Tiers.LOADER if tier >= 2 else LevelTable.BRUTE
+## The heavy of `tier`: tier 1's brute, tier 2's loader, tier 4's its own (TierForce.heavy,
+## by the room's floor `room`).
+static func heavy_of(tier: int, room: RoomLayout = null) -> StringName:
+	return TierForce.heavy(tier, room)
 
 
 ## How many heavies a wave of `count` enemies comes as at `weight`.
@@ -31,7 +32,7 @@ static func heavies_for(count: int, weight: float) -> int:
 ## The room's waves, each as its heavies (the last ones elite, as many as the
 ## wave's elite); on tier 2 the run has met the loader.
 func compose(rows: Array, tier: int) -> Array:
-	var role := heavy_of(tier)
+	var role := heavy_of(tier, layout)
 	var weight := knob(&"decree/heavy_weight")
 	var out: Array = []
 	var total := 0
@@ -47,7 +48,7 @@ func compose(rows: Array, tier: int) -> Array:
 		out.append(heavy)
 		total += heavies
 	counters["heavies"] = float(total)
-	if tier >= 2 and is_instance_valid(director) and director.run != null:
+	if role == Tiers.LOADER and is_instance_valid(director) and director.run != null:
 		director.run.met_roles[Tiers.LOADER] = true
 	return out
 

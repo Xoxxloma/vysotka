@@ -249,7 +249,7 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictio
 		# the Kadrovik (tier 3's boss): his own (task 76.2).
 		if level <= 1:
 			return TRIO if is_there(TRIO) else tier
-		return KADROVIK if MusicVariants.tier_of(level) == MusicVariants.BY_ROOM and is_there(KADROVIK) else tier
+		return KADROVIK if level == 3 and MusicVariants.tier_of(level) == MusicVariants.BY_ROOM and is_there(KADROVIK) else tier
 	if bool(info.get("chief", false)):
 		return CHIEF if is_there(CHIEF) else tier
 	return MusicVariants.track(info, tier)

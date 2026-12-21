@@ -30,6 +30,8 @@ const COLUMNS: Array[String] = [
 	"boss1_hp", "boss1_psychosis", "boss1_sec", "boss2_hp", "boss2_psychosis", "boss2_sec",
 	"boss3_hp", "boss3_psychosis", "boss3_sec", "death_where", "death_by", "damage_total", "damage_top",
 	"decrees", "upgrades", "augments", "chambers",
+	# Task 105.4: tier 4's time - last, so a runs.csv begun before it keeps its columns.
+	"tier4_sec",
 ]
 
 ## A test's (or a bot's) own folder; "" - FOLDER, nothing headless.
@@ -172,7 +174,7 @@ static func _cell(text: String) -> String:
 	return text
 
 
-## The bosses' rooms in order: {tier, boss ("trio" / "brigade" / "kadrovik" / "t3stub" / "roof"),
+## The bosses' rooms in order: {tier, boss ("trio" / "brigade" / "kadrovik" / "t3stub" / "t4stub" / "roof"),
 ## hp_enter, psychosis_enter, fight_sec, won}.
 static func _bosses(rooms: Array) -> Array:
 	var out: Array = []
@@ -183,13 +185,25 @@ static func _bosses(rooms: Array) -> Array:
 		var tier := int(room.get("tier", room.get("level", 0)))
 		out.append({
 			"tier": tier,
-			"boss": "roof" if roof else ("trio" if tier <= 1 else ("brigade" if tier == 2 else ("t3stub" if str(room.get("template", "")) == "studio" else "kadrovik"))),
+			"boss": "roof" if roof else _boss_name(tier, str(room.get("template", ""))),
 			"hp_enter": float(room.get("hp_enter", 0.0)),
 			"psychosis_enter": float(room.get("psychosis_enter", 0.0)),
 			"fight_sec": float(room.get("duration_sec", 0.0)),
 			"won": bool(room.get("finished", false)),
 		})
 	return out
+
+
+## The boss of `tier`'s room by its template: the Trio, the Brigade, tier 3's Kadrovik or
+## its studio stub, tier 4's stub (105.4: «Генеральная репетиция» till 84.3).
+static func _boss_name(tier: int, template: String) -> String:
+	if tier <= 1:
+		return "trio"
+	if tier == 2:
+		return "brigade"
+	if tier >= 4:
+		return "t4stub"
+	return "t3stub" if template == "studio" else "kadrovik"
 
 
 ## Where and by what he died: {tier, room, type, wave, killer, attack}; {} alive.

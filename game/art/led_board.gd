@@ -54,7 +54,12 @@ const T3_OFFICE := &"T3_OFFICE"
 const T3_STUB := &"T3_STUB"
 ## Task 72: the Kadrovik's hall (the scriptwriter's LED_BOSS3_*).
 const BOSS3 := &"BOSS3"
-const SETS: Array[StringName] = [T1, T2, STAIRS, BOSS1, BOSS2, ROOF, MENU, T3_STAIRS, T3_OFFICE, T3_STUB, BOSS3]
+## Task 105.4 (the scriptwriter's 105.16): tier 4's hall of arrival (room 0), its rooms,
+## its boss's stub («заглушка»); T4 alone kept free for a row of the palace's own.
+const T4_STAIRS := &"T4_STAIRS"
+const T4_HALL := &"T4_HALL"
+const T4_STUB := &"T4_STUB"
+const SETS: Array[StringName] = [T1, T2, STAIRS, BOSS1, BOSS2, ROOF, MENU, T3_STAIRS, T3_OFFICE, T3_STUB, BOSS3, T4_STAIRS, T4_HALL, T4_STUB]
 ## The most lines a set is looked for.
 const SET_MAX := 60
 ## Task 28: the workshops' plan boards' lines, T2's too (docs/tasks/t2_boards_texts.md).

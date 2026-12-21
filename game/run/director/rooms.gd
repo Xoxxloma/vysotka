@@ -376,8 +376,8 @@ func _start_tier_room() -> void:
 		var laid := {} if d.run.level >= 3 else Workshops.lay(layout, ordinal, hash([d.run.run_seed, d.run.level, d.run.room, &"machines"]), ordinal >= 3 and not d.run.pair_laid)
 		if laid.get("pair", false):
 			d.run.pair_laid = true
-		# §8яв.2г: the vents' rooms tier 1's tables (no worker); §8яэ.1 tier 3's «Пневмопочта» tier 2's.
-		if d.run.path != TierPlan.VENT or d.run.level == 3:
+		# §8яв.2г: the vents' rooms tier 1's tables (no worker); §8яэ.1 tier 3's «Пневмопочта» tier 2's, 105.4 tier 4's «Изнанка» tier 3's.
+		if d.run.path != TierPlan.VENT or d.run.level >= 3:
 			roles = _workshop_roles(type, layout, d.run.rng(RunDirector.STREAM_TIER + 9), bool(slot["second_half"]))
 			layout.fused_spots = roles["fused_spots"]
 	# Every zone of the room before goes with it.
@@ -565,7 +565,7 @@ func _upper_boss_template() -> StringName:
 		return RoomTemplates.ROOF
 	if host_stub():
 		return OfficeRooms.BOSS_HALL_ID if Kadrovik.on() else StudioRoom.ID
-	return AssemblyHall.ID if _brigade_on() else RoomTemplates.TIER2_BOSS
+	return AssemblyHall.ID if _brigade_on() else (RoomTemplates.T4_BOSS if d.run.level >= 4 else RoomTemplates.TIER2_BOSS)  # 105.4: tier 4's stand-in in the palace.
 
 
 ## A constant of RoomTemplates by name (the boss's arena and the rest room of
@@ -877,10 +877,9 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 		var wave: Array = rows[mini(1, rows.size() - 1)]
 		for index in fixers:
 			wave.append({"role": Tiers.FIXER, "elite": false})
-	# §8ях.3 (task 71, S10): tier 3's roles - but «Пневмопочта», its tier 2's workers.
-	if d.run.level == 3 and d.run.path != TierPlan.VENT:
-		rows = OfficeForce.compose(rows, int(roles.get("ordinal", 1)), bool(roles.get("second_half", false)), d.run.path, d._arena.layout if d._arena != null else null, -1, d._decree != null)
-		_crowd = OfficeForce.crowd_room
+	# §8ях.3 (task 71, S10): tier 3's roles - but «Пневмопочта», its tier 2's workers; task 105.4 tier 4's (TierForce).
+	rows = TierForce.compose(rows, d.run.level, d.run.path, int(roles.get("ordinal", 1)), bool(roles.get("second_half", false)), d._arena.layout if d._arena != null else null, d._decree != null)
+	_crowd = TierForce.crowd_room
 	for role: StringName in Workforce.roles_of(rows):
 		if Tiers.NEW_ROLES.has(role):
 			d.run.met_roles[role] = true
@@ -905,8 +904,8 @@ func _music_marks(type: StringName, slot: Dictionary, decree: StringName, is_fig
 ## §8т.2: the room's fused at their spots (RoomLayout.fused_spots), facing its
 ## middle - in the room's count from its first wave (WaveDirector.adopt).
 func _place_fused(layout: RoomLayout) -> void:
-	# §8ях.3 (task 73.2): tier 3 («Учреждение») has no enemies of tiers 1-2 - no fused.
-	if d.run.level == 3 or layout.fused_spots.is_empty() or not d._enemy_scenes.has(Tiers.FUSED):
+	# §8ях.3 (task 73.2): tier 3 («Учреждение») has no enemies of tiers 1-2 - no fused; nor tier 4 (105.4).
+	if d.run.level >= 3 or layout.fused_spots.is_empty() or not d._enemy_scenes.has(Tiers.FUSED):
 		return
 	var parent: Node = d._waves.spawn_parent if d._waves.spawn_parent != null else d._waves
 	for spot in layout.fused_spots:
