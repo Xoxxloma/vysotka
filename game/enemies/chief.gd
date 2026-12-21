@@ -149,6 +149,9 @@ const DEPARTMENT_SCENE_PATH := "res://enemies/department.tscn"
 ## Where his line hangs over the floor (metres, his body's scale 1) and how it looks.
 const LINE_HEIGHT := 3.4
 const COLOR_LINE := Color(0.92, 0.93, 0.95)
+## His draws' seed while the run has given him none (seed_with): never the clock or the
+## instance, so a run and a test replay.
+const DEFAULT_SEED := 7103
 ## His clerks come round him this far when the room has no ways in (a test).
 const CALL_RING := 4.0
 
@@ -182,7 +185,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
-	_rng.seed = hash([get_instance_id(), ROLE_C])
+	_rng.seed = DEFAULT_SEED
 	_line = Label3D.new()
 	_line.name = "ChiefLine"
 	_line.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -286,6 +289,12 @@ func _choose() -> bool:
 			steps.append(step)
 			return true
 	return false
+
+
+## His draws (his chains, moves, bounces, lines) by the run's seed (RunDirector, as
+## he comes): the same seed, the same fight.
+func seed_with(value: int) -> void:
+	_rng.seed = value
 
 
 ## His next chain set by hand (tests, a probe): `chain`'s steps, then his own draws.

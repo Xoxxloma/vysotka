@@ -7,12 +7,37 @@
 extends RefCounted
 
 const HEAL_SIGN := preload("res://ui/heal_sign.gd")
+## Chance in a room from the run's seed too (ARCHITECTURE): the hero's crits (Crit), laid
+## at each room's start; the own draws of an enemy that takes a seed, as it comes.
+const STREAM_CRIT := 8000
+const STREAM_FOE := 8001
 
 var d: RunDirector
 
 
 func _init(host: RunDirector) -> void:
 	d = host
+
+
+## Its signals (the director's _ready): an enemy down, the hero hit, a room begun.
+func listen() -> void:
+	Events.enemy_died.connect(_on_enemy_died)
+	Events.player_hit.connect(_on_player_hit)
+	d.room_started.connect(_on_room_started)
+
+
+func _on_room_started(_info: Dictionary) -> void:
+	if d.run != null:
+		Crit.seed_with(d.run.rng(STREAM_CRIT).randi())
+
+
+## A wave's enemy came (WaveDirector.enemy_spawned): the Chief's and the Host's draws by
+## the run's seed (their seed_with; the bosses' by theirs, bosses.gd).
+func _on_enemy_spawned(enemy: Node3D) -> void:
+	if d.run != null and enemy is ChiefOfDepartment:
+		(enemy as ChiefOfDepartment).seed_with(d.run.rng(STREAM_FOE).randi())
+	elif d.run != null and enemy is Host:
+		(enemy as Host).seed_with(d.run.rng(STREAM_FOE).randi())
 
 
 ## Psychosis + `amount` as it is (no psychosis/gain_scale): «Без тормозов».

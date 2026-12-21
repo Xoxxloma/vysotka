@@ -2828,7 +2828,7 @@ private | game/run/director/talks.gd | 120
 private | game/run/easter/corridor_room.gd | 18
 private | game/run/easter/night_shift.gd | 21
 private | game/run/psych_effects.gd | 4
-private | game/run/run_director.gd | 83
+private | game/run/run_director.gd | 82
 private | game/run/run_log.gd | 60
 private | game/run/run_log_bosses.gd | 58
 private | game/run/run_log_choices.gd | 119

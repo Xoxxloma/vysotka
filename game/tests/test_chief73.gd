@@ -205,3 +205,35 @@ func test_his_hall_has_the_floor_free() -> bool:
 	check(floor_rect.has_point(Vector2.ZERO), "the middle of his hall open for the pinball")
 	check(floor_rect.size.x >= 20.0 and floor_rect.size.y >= 10.0, "wall to wall: %s" % floor_rect.size)
 	return true
+
+
+## His draws (chains, moves, bounces, lines) are the run's: the director gives him
+## its seed (seed_with) - the same seed, the same draws. Seen by his fall's line.
+func test_his_draws_by_the_seed() -> bool:
+	var rows: Array = []
+	for pass_index in 2:
+		var row: Array[StringName] = []
+		for value in 8:
+			var chief := _begin(14.0) if pass_index == 0 and value == 0 else _another()
+			chief.seed_with(7300 + value)
+			var hit := HitInfo.make(chief.health.hp + 1.0, HitInfo.KIND_MELEE, _player)
+			hit.true_damage = true
+			chief.health.apply_hit(hit)
+			row.append(chief.lines.back() if not chief.lines.is_empty() else &"")
+		rows.append(row)
+	check(not (rows[0] as Array).has(&""), "control: a line at each fall: %s" % [rows[0]])
+	check_eq(rows[1], rows[0], "the same seeds, the same lines")
+	var kinds := {}
+	for key: StringName in rows[0]:
+		kinds[key] = true
+	check(kinds.size() >= 2, "the seed decides, not one line always: %s" % [rows[0]])
+	return true
+
+
+## One more chief in the room of _begin(), south of the hero.
+func _another() -> ChiefOfDepartment:
+	var chief := CHIEF_SCENE.instantiate() as ChiefOfDepartment
+	chief.setup(_player, _arena.nav)
+	chief.position = Vector3(0.0, 0.0, 6.0)
+	_arena.add_child(chief)
+	return chief

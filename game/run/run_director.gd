@@ -354,6 +354,7 @@ var _event_stray: StringName = &""
 func _on_wave_enemy_spawned(enemy: Node3D) -> void:
 	if run != null and run.bare_elites > 0 and is_instance_valid(enemy) and enemy.get(&"is_elite") == true:
 		run.bare_elites -= 1
+	_fight_part._on_enemy_spawned(enemy)
 	# Rules §8яе: the Host stood on his stage - his copies the studio's, his fall the arena's end
 	# (§8яэ.2: tier 3's stub's, the room cleared - the tier won).
 	if enemy is Host and (_host_arena or _rooms_part.host_stub()):
@@ -519,11 +520,10 @@ func _ready() -> void:
 	MetaPerks.register()
 	TeacherTasks.register()
 	Events.player_died.connect(_endings_part._on_player_died)
-	Events.enemy_died.connect(_fight_part._on_enemy_died)
+	_fight_part.listen()
 	Events.boss_fell.connect(_on_boss_fell)
 	# Rules §8ч.2 (task 21): the core's card at its fall.
 	Events.roof_core_fell.connect(func(_info: Dictionary) -> void: Archive.open_card(&"house_core"))
-	Events.player_hit.connect(_fight_part._on_player_hit)
 	Events.meta_changed.connect(_on_meta_changed)
 
 

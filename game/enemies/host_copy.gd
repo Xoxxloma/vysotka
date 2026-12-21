@@ -69,6 +69,7 @@ var lies_told: int = 0
 var _lied_now: bool = false
 var _glitch_left: float = 0.0
 var _lie_rng := RandomNumberGenerator.new()
+var _seed: int = Host.DEFAULT_SEED
 
 
 func _init() -> void:
@@ -78,7 +79,7 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
-	_lie_rng.seed = hash([get_instance_id(), &"copy_lie"])
+	seed_with(_seed)
 	if health != null:
 		health.pre_hit = _pre_hit
 	_build_mark()
@@ -90,6 +91,13 @@ func _tuning() -> Dictionary[StringName, float]:
 
 func _max_hp() -> float:
 	return Host.tuned(&"host/copy_hp") * maxf(strength, 0.01)
+
+
+## Its draws (its lies, its side of a dodge) by the Host's seed (Host._call_wave gives
+## each copy its own): the same run, the same copies.
+func seed_with(value: int) -> void:
+	_seed = value
+	_lie_rng.seed = hash([value, &"copy_lie"])
 
 
 ## The hero's own number of `key` (his scripts' defaults).
@@ -403,7 +411,7 @@ func _dodge() -> bool:
 	if distance_to_target() > hero(&"strike/range") + DODGE_MARGIN:
 		return false
 	var away := -direction_to_target()
-	var side := away.cross(Vector3.UP).normalized() * (1.0 if get_instance_id() % 2 == 0 else -1.0)
+	var side := away.cross(Vector3.UP).normalized() * (1.0 if _seed % 2 == 0 else -1.0)
 	_dash_direction = (away + side * 0.6).normalized()
 	_enter(State.DASH)
 	return true

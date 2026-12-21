@@ -39,8 +39,9 @@ const NUMBER_HIGH := 2.3
 const NUMBER_FONT := 84
 const NUMBER_GROUP := &"crit_numbers"
 
-## Its chance's draw (not the run's: a crit is no part of the run's chance).
-static var rng := RandomNumberGenerator.new()
+## Its chance's draws: the run's (the director's fight part, STREAM_CRIT, laid at each room's
+## start by seed_with) - one seed, one row of crits (ARCHITECTURE: chance in play only from the seed).
+static var _rng := RandomNumberGenerator.new()
 ## Task 81.3 («Уклон»): on a dazed enemy - its stretch (Enemy.daze.count) and the sure blows left of it.
 const HELD_STRETCH := &"crit_held_stretch"
 const HELD_LEFT := &"crit_held_left"
@@ -68,10 +69,20 @@ static func apply(hit: HitInfo, hurtbox: Hurtbox) -> void:
 	if dazed(target):
 		hit.amount *= 1.0 + maxf(tuned(&"crit/held_bonus"), 0.0)
 		sure = held_due(target) or sure
-	if not sure and rng.randf() >= chance():
+	if not sure and not rolls(chance()):
 		return
 	hit.amount *= maxf(tuned(&"crit/mult"), 1.0)
 	hit.crit = true
+
+
+## The room's crits from the run's seed (the director's fight part, as each room starts).
+static func seed_with(value: int) -> void:
+	_rng.seed = value
+
+
+## One draw of the crits' chance: true - a crit at `share` (0..1), the fists' or a trophy's.
+static func rolls(share: float) -> bool:
+	return _rng.randf() < share
 
 
 ## Task 81.3: `target` stunned or slowed - the shared mechanics' payers read it.

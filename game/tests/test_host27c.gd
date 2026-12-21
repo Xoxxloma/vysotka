@@ -180,3 +180,61 @@ func test_the_icon_lies_only_while_an_antenna_stands() -> bool:
 	copy.decide_lie()
 	check(copy.lie.is_empty(), "§8яе.4 no antenna standing: no lie")
 	return true
+
+
+## The copies' draws are the Host's, and his are the run's (his seed_with): the same
+## seed, the same lies of his first copy; another seed, other lies.
+func test_the_copies_lie_by_the_host_s_seed() -> bool:
+	Tuning.add_modifier(SOURCE, &"host/fake_chance", Tuning.Op.SET, 0.5)
+	var first := await _first_copy_lies(2711)
+	check(first.has(&"") and first.has(&"chain"), "control: at 0.5 it both lies and tells the truth: %s" % [first])
+	check_eq(await _first_copy_lies(2711), first, "the same seed, the same lies")
+	check(await _first_copy_lies(2712) != first, "another seed, other lies")
+	return true
+
+
+## The lies (the module shown, &"" for the truth) of a Host's first copy, 16 recharges.
+func _first_copy_lies(host_seed: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var host := (load(Host.SCENE) as PackedScene).instantiate() as Host
+	host.setup(null, null)
+	host.held = true
+	_in_room(host)
+	host.global_position = Vector3(0.0, 0.0, -20.0)
+	var antenna := _antenna(Vector3(-3.0, 0.0, -2.0))
+	host.seed_with(host_seed)
+	host.call_copies = _send_copies
+	host.held = false
+	for i in 30:
+		if not host.copies.is_empty():
+			break
+		await physics_frames(1)
+	check_eq(host.copies.size(), 1, "control: his first wave, one copy")
+	if host.copies.is_empty():
+		return out
+	host.add_antenna(antenna)
+	var copy := host.copies[0]
+	var drum := CopyDrum.new()
+	drum.drum.setup_chambers([&"wave", &"chain"] as Array[StringName])
+	drum.cooldown_left = 99.0
+	copy.drum = drum
+	for i in 16:
+		copy.decide_lie()
+		out.append(copy.lie.get("module", &""))
+	copy.queue_free()
+	host.queue_free()
+	antenna.queue_free()
+	return out
+
+
+## The director's part in a Host's wave: his copies, by the test's hero.
+func _send_copies(strengths: Array[float]) -> Array:
+	var out: Array = []
+	for i in strengths.size():
+		var copy := (load(HostCopy.SCENE) as PackedScene).instantiate() as HostCopy
+		copy.strength = strengths[i]
+		copy.setup(_hero, null)
+		_in_room(copy)
+		copy.global_position = Vector3(2.0 * i, 0.0, -2.5)
+		out.append(copy)
+	return out

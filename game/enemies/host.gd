@@ -56,6 +56,9 @@ const SILENCE := &"LED_HOST_SILENCE"
 ## His figure: the presenter of task 13's ads, this many times a man's height.
 const FIGURE_SCALE := 1.3
 const FIGURE_HEIGHT := 1.8
+## His draws' seed while the run has given him none (seed_with): never the clock or the
+## instance, so a run and a test replay. His copies' seeds come from his.
+const DEFAULT_SEED := 2705
 
 ## The studio's (the director's): call_copies(strengths: Array[float]) -> Array
 ## (the copies sent in, in the room's count).
@@ -73,6 +76,7 @@ var _down: bool = false
 var _hud: Node
 var _figure: Node3D
 var _news_rng := RandomNumberGenerator.new()
+var _seed: int = DEFAULT_SEED
 ## §8яе.5: his broadcast antennas (the director's, at the studio's spots).
 var antennas: Array[HostAntenna] = []
 ## §8яе.8: the arena's record (RunLog's result["host"]): its waves {index, strength,
@@ -102,7 +106,7 @@ func _ready() -> void:
 	if health != null:
 		health.pre_hit = _pre_hit
 		health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
-	_news_rng.seed = hash([get_instance_id(), &"host_news"])
+	seed_with(_seed)
 	_dress()
 	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
 	_tell_bar()
@@ -213,6 +217,13 @@ func _tick(delta: float) -> void:
 		_call_wave()
 
 
+## His draws (the news) and his copies' (their lies) by the run's seed (RunDirector, as
+## he comes): the same seed, the same broadcast.
+func seed_with(value: int) -> void:
+	_seed = value
+	_news_rng.seed = hash([value, &"host_news"])
+
+
 ## The next wave of copies, through the director.
 func _call_wave() -> void:
 	wave += 1
@@ -222,8 +233,10 @@ func _call_wave() -> void:
 	var sent: Array = call_copies.call(strengths) if call_copies.is_valid() else []
 	# §8яе.3: «со сборкой игрока» - each copy the hero's drum as its wave begins.
 	var controller := get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
-	for copy: Variant in sent:
+	for index in sent.size():
+		var copy: Variant = sent[index]
 		if copy is HostCopy:
+			(copy as HostCopy).seed_with(hash([_seed, wave, index]))
 			(copy as HostCopy).drum = CopyDrum.of(controller)
 			(copy as HostCopy).host = self
 			(copy as HostCopy).decide_lie()
