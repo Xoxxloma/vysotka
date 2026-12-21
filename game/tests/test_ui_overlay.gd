@@ -8,15 +8,13 @@ const UI_SIZES: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(2133, 900), Vec
 var _restarts: Array[int] = []
 
 
-## The death's screen at once for the tests of the screen itself (rules §8г.22
-## delays it: test_a_deaths_screen_waits_for_his_death holds that).
+## The death's screen at once for the tests (rules §8г.22 delays it).
 const NO_DELAY := &"test_ui_overlay"
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+## Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
 func pinned() -> Dictionary:
-	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
-	return OLD_PRESETS.merged(OLD_HERO)
+	return OLD_HERO
 
 
 func cleanup() -> void:
@@ -45,20 +43,6 @@ func _director() -> RunDirector:
 
 func _on_restart(run_seed: int) -> void:
 	_restarts.append(run_seed)
-
-
-## A tap of `action`: its press and, right after it, its release - an action
-## left held would eat the first press of the next file's tests (test_run_log's
-## Q and R, task 18).
-func _press(action: StringName) -> void:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	Input.parse_input_event(event)
-	var release := InputEventAction.new()
-	release.action = action
-	release.pressed = false
-	Input.parse_input_event(release)
 
 
 func _room(level: int, room: int, rooms: int) -> Dictionary:
@@ -129,104 +113,6 @@ func test_room_line_comes_from_the_director_and_the_waves() -> bool:
 	return true
 
 
-func test_death_and_victory_screens() -> bool:
-	var overlay := _overlay()
-	var director := _director()
-	overlay.bind(director)
-	check(not overlay.end_screen.is_open(), "closed during the run")
-	director.run_ended.emit(_summary(false))
-	check(overlay.end_screen.is_open(), "the end screen opens")
-	var text := overlay.end_screen.get_text()
-	check(text.contains("ПОЙМАН"), "death title")
-	for expected: String in ["Ярус 1 · комната 3/6", "Громила", "123456", "1:05", "23", "Лом", "Enter", "R", "тем же сидом", "новый забег"]:
-		check(text.contains(expected), "death screen shows `%s`" % expected)
-
-	director.run_ended.emit(_summary(true))
-	text = overlay.end_screen.get_text()
-	check(text.contains("ЯРУС ПРОЙДЕН"), "victory title")
-	check(not text.contains("ПОЙМАН"), "the death title is gone")
-	check(not text.contains("Убил"), "victory has no killer line")
-	check(text.contains("Ярус 2 · комната 6/6"), "victory shows the level and the room")
-	check(text.contains("123456") and text.contains("1:05"), "victory shows seed and time")
-
-	var nameless := _summary(false)
-	# §8яу.1 (task 50, bafc2a81): no glitch's hit any more - a kind that is left.
-	nameless["killer"] = "area"
-	director.run_ended.emit(nameless)
-	check(overlay.end_screen.get_text().contains("удар по площади"), "a hit kind is translated")
-	check_eq(EndScreen.killer_text("area"), "удар по площади", "the kinds of enemy attacks have names")
-	check_eq(EndScreen.killer_text(""), "неизвестно", "and so has nobody at all")
-
-	director.room_started.emit(_room(1, 1, 6))
-	check(not overlay.end_screen.is_open(), "a new room closes the end screen")
-	return true
-
-
-func test_end_screen_takes_enter_and_r() -> bool:
-	var overlay := _overlay()
-	var director := _director()
-	overlay.bind(director)
-	director.run = RunState.start(777)
-	_press(&"confirm")
-	_press(&"drum_spin")
-	await frames(2)
-	check_eq(_restarts.size(), 0, "in the middle of a run Enter and a bare R restart nothing")
-
-	director.run_ended.emit(_summary(false))
-	_press(&"drum_spin")
-	await frames(2)
-	check_eq(_restarts, [777] as Array[int], "R on the end screen: the same run again")
-	_press(&"confirm")
-	await frames(2)
-	check_eq(_restarts, [777, 0] as Array[int], "Enter on the end screen: a new run")
-
-	# Under the pause menu the end screen leaves the keys to the menu - which
-	# takes no R since §8н.3 (task 19): the restarts are F1's.
-	var pause := PauseOverlay.new()
-	add_node(pause)
-	pause.set_paused(true)
-	_press(&"drum_spin")
-	await frames(2)
-	check_eq(_restarts, [777, 0] as Array[int], "§8н.3 with the pause menu open R restarts nothing")
-	check(pause.is_paused() and tree.paused, "and the menu stays")
-	pause.set_paused(false)
-	return true
-
-
-func _pad_a() -> void:
-	var event := InputEventJoypadButton.new()
-	event.button_index = JOY_BUTTON_A
-	event.pressed = true
-	Input.parse_input_event(event)
-	var release := InputEventJoypadButton.new()
-	release.button_index = JOY_BUTTON_A
-	release.pressed = false
-	Input.parse_input_event(release)
-
-
-func test_end_screen_ignores_the_dash_button_for_a_moment() -> bool:
-	var overlay := _overlay()
-	var director := _director()
-	overlay.bind(director)
-	director.run = RunState.start(777)
-	director.run_ended.emit(_summary(false))
-	# A is also the dash: still mashed as the run ends, it must not skip the summary.
-	_pad_a()
-	await frames(2)
-	check_eq(_restarts.size(), 0, "A right after the end screen opens starts nothing")
-	check(overlay.end_screen.is_open(), "the summary stays")
-	_press(&"confirm")
-	await frames(2)
-	check_eq(_restarts, [0] as Array[int], "a key acts at once: Enter starts a new run")
-	_restarts.clear()
-	director.run_ended.emit(_summary(false))
-	await frames(RunOverlay.END_PAD_DELAY_FRAMES + 2)
-	_pad_a()
-	await frames(2)
-	check_eq(_restarts, [0] as Array[int], "after the moment A starts a new run like Enter")
-	return true
-
-
 ## Every visible control must be inside the screen; returns what is not.
 func _off_screen(root: Node, screen: Rect2) -> PackedStringArray:
 	var bad := PackedStringArray()
@@ -270,16 +156,6 @@ func test_layout_holds_at_other_window_sizes() -> bool:
 		check(plate.get_global_rect().grow(0.5).encloses(number.get_global_rect()), "the number sits on the plate at %s" % ui_size)
 		check(plate.get_global_rect().position.y >= bar.get_global_rect().end.y - 12.0, "the plate over the dial's foot at %s" % ui_size)
 		check(bar.get_global_rect().size.x >= 200.0, "the dial is big enough to read at %s" % ui_size)
-
-		overlay.end_screen.show_summary(_summary(false))
-		await frames(2)
-		for line in _off_screen(overlay.end_screen, screen):
-			failures.append("end screen off-screen at %s: %s" % [ui_size, line])
-		var panel := overlay.end_screen.get_panel()
-		check(panel != null, "end panel exists at %s" % ui_size)
-		if panel != null:
-			check_near(panel.get_global_rect().get_center().x, ui_size.x * 0.5, "end panel is centred at %s" % ui_size, 1.0)
-			check(panel.get_global_rect().size.y < ui_size.y - 40.0, "end panel fits the height at %s" % ui_size)
 	return true
 
 
@@ -304,7 +180,7 @@ func test_controls_hint_through_the_first_two_rooms() -> bool:
 	director.room_started.emit(_room(1, 1, 6))
 	check(overlay.hud.is_controls_hint_visible(), "shown in the first room")
 	var text := overlay.hud.get_controls_text()
-	for key: String in ["WASD", "ЛКМ — удар", "ПКМ — захват / бросок", "пробел — рывок", "Esc"]:
+	for key: String in ["WASD", "ЛКМ — удар", "ПКМ — сильный удар", "пробел — рывок", "Esc"]:
 		check(text.contains(key), "the hint names `%s`" % key)
 	check(not text.contains("выстрел") and not text.to_lower().contains("патрон"), "the hint has nothing about a gun")
 	Events.wave_started.emit(0, 2)
@@ -368,7 +244,7 @@ func test_controls_hint_names_the_gamepad_buttons() -> bool:
 	overlay._input(_pad_button())
 	check(overlay.hud.is_gamepad(), "a button of the gamepad: its buttons")
 	var text := overlay.hud.get_controls_text()
-	for key: String in ["левый стик — движение", "X — удар", "RT — захват / бросок", "A — рывок", "Start — пауза"]:
+	for key: String in ["левый стик — движение", "X — удар", "RT — сильный удар", "A — рывок", "Start — пауза"]:
 		check(text.contains(key), "the gamepad hint names `%s`: %s" % [key, text])
 	check(not text.contains("ЛКМ") and not text.contains("WASD"), "and no keys")
 	overlay._input(_key_event())
@@ -381,40 +257,4 @@ func test_controls_hint_names_the_gamepad_buttons() -> bool:
 	check(GameHud.controls_text(true, false, true).contains("RB — барабан") and GameHud.controls_text(true, false, true).contains("Y — подобрать модуль"), "a drum: RB and Y")
 	check(GameHud.controls_text(true, false, true).find("LB") < 0, "the roulette: no LB")
 	check(GameHud.controls_text(true, true, true).contains("LB — пропуск") and GameHud.controls_text(true, true, true).contains("LT — прокрутка"), "the revolver: LB and LT")
-	return true
-
-
-## Rules §8г.22 (3f7537e): a death's end screen opens ui/death_screen_delay
-## (1.2 s) after it - his death is seen; meanwhile R and Enter do nothing; the
-## gamepad's guard counts from the opening; a victory's opens at once; a new
-## room drops one still waiting.
-func test_a_deaths_screen_waits_for_his_death() -> bool:
-	var overlay := _overlay()
-	Tuning.remove_modifiers(NO_DELAY)
-	check_near(Tuning.f(RunOverlay.DEATH_DELAY_KEY, -1.0), 1.2, "§8г.22 ui/death_screen_delay 1.2 s")
-	var director := _director()
-	overlay.bind(director)
-	director.run = RunState.start(777)
-	director.run_ended.emit(_summary(false))
-	await frames(2)
-	check(not overlay.end_screen.is_open(), "§8г.22 not at once: his death is seen")
-	check(overlay.is_end_pending(), "it waits")
-	_press(&"drum_spin")
-	_press(&"confirm")
-	await frames(2)
-	check_eq(_restarts.size(), 0, "§8г.22 R and Enter do nothing meanwhile")
-	await seconds(RunOverlay.DEATH_DELAY + 0.1)
-	check(overlay.end_screen.is_open(), "§8г.22 after 1.2 s it opens")
-	_pad_a()
-	await frames(2)
-	check_eq(_restarts.size(), 0, "the gamepad's guard counts from the opening")
-	overlay.end_screen.close()
-	director.run_ended.emit(_summary(true))
-	await frames(1)
-	check(overlay.end_screen.is_open(), "a victory's screen at once")
-	overlay.end_screen.close()
-	director.run_ended.emit(_summary(false))
-	director.room_started.emit({"level": 1, "room": 1, "rooms": 6, "fight": true})
-	await seconds(RunOverlay.DEATH_DELAY + 0.1)
-	check(not overlay.end_screen.is_open(), "a new room drops a screen still waiting")
 	return true

@@ -39,7 +39,6 @@ func _knob(key: StringName, value: float) -> void:
 
 
 func _build() -> void:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)
@@ -125,7 +124,6 @@ func test_tier_3_s_rooms_tier_3_s_roles_the_chief_before_the_rest() -> bool:
 ## Tier 3's real scenes in a room of the run: they come in, fight a while, go down
 ## - no script error on the way (the roles' scenes from RunDirector's defaults).
 func test_tier_3_s_real_enemies_in_a_room() -> bool:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)

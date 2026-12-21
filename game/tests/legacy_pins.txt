@@ -176,10 +176,8 @@ qa/test_qa_soft44.gd
 qa/test_qa_sound11.gd
 qa/test_qa_specials10.gd
 qa/test_qa_stairs51.gd
-qa/test_qa_stash49.gd
 qa/test_qa_step2_44.gd
 qa/test_qa_story19.gd
-qa/test_qa_stream.gd
 qa/test_qa_strike10.gd
 qa/test_qa_strike25.gd
 qa/test_qa_strike_split_a2.gd
@@ -576,7 +574,6 @@ test_room_outside.gd
 test_room_passports.gd
 test_room_templates_task3.gd
 test_roulette31.gd
-test_run_director.gd
 test_run_log.gd
 test_run_log_profile63.gd
 test_run_state.gd
@@ -607,7 +604,6 @@ test_shooter44.gd
 test_shooter_bottle.gd
 test_shooter_peek.gd
 test_shooter_run26.gd
-test_shooter_waves.gd
 test_shredder71.gd
 test_shredder77.gd
 test_sight31.gd
@@ -620,7 +616,6 @@ test_specials.gd
 test_spot_shared35.gd
 test_stairs_card51.gd
 test_stairs_e51.gd
-test_stash49.gd
 test_static_look58.gd
 test_stencil_letters.gd
 test_story.gd

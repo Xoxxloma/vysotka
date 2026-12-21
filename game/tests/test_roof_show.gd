@@ -45,7 +45,6 @@ func _knob(key: StringName, value: float) -> void:
 
 ## A run on the roof's stairs (run/start_tier 3), its E taken: the roof.
 func _on_the_roof(seed: int, intro: bool, logged: bool = false) -> void:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 2.0)
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)

@@ -7,7 +7,7 @@
 ##    ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ» - first and over again as one enters
 ##    (15б), led/hall_speed 5 signs a second, the way on open at once (task 64.1; it was after one pass of it); the
 ##    Housekeeper's eye; the camera and the HUD as the shelter's, «Холл». The hall only
-##    in a new game's first run; story/hall_always 1 - every run.
+##    in a new game's first run.
 ## 8: the death - violet noise about 1.5 s, the basement, the hero at the shelter's start;
 ##    no «вы погибли»; the summary «Ярус 1 · комнат N · лом +N · психоз N» over the shelter
 ##    about 6 s (R-85: the rooms cleared, the psychosis at the run's end); 15б: no input
@@ -201,8 +201,7 @@ func test_the_hall_its_board_and_its_way_on() -> bool:
 	return true
 
 
-## 7: the hall only in a new game's first run - after a return the door leads to room 1;
-## story/hall_always 1 - the hall every run, its way open at once (one pass a game).
+## 7: the hall only in a new game's first run - after a return the door leads to room 1.
 func test_the_hall_only_in_the_first_run() -> bool:
 	_fresh_meta()
 	_meta().call(&"add_story_return")
@@ -210,17 +209,6 @@ func test_the_hall_only_in_the_first_run() -> bool:
 	await physics_frames(5)
 	check(await _out_of_the_shelter(), "control: out of the shelter's door")
 	check(not _in_hall() and int(director.run.room) == 1, "§8н.7 after a return: the door leads to room 1, no hall")
-	await _done()
-	_fresh_meta()
-	_meta().call(&"add_story_return")
-	var always := NEW_GAME.duplicate()
-	always[&"story/hall_always"] = 1.0
-	await start_main(19203, always)
-	await physics_frames(5)
-	check(await _out_of_the_shelter(), "control: out of the shelter's door")
-	check(_in_hall(), "§8н.7 story/hall_always 1: the hall every run")
-	await physics_frames(5)
-	check(bool(director.call(&"hall_open")), "§8н.15б the goal's pass once a game: the way on open at once the second time")
 	await _done()
 	return true
 

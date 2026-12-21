@@ -50,9 +50,6 @@ func test_quitting_mid_run_is_a_death_without_its_screens() -> bool:
 	var result: Dictionary = log.snapshot()["result"]
 	check_eq(result.get("outcome"), RunLog.OUTCOME_QUIT, "§8н.3 the playtest record: \"quit\"")
 	check(not log.snapshot()["events"].any(func(event: Dictionary) -> bool: return event.get("type") == "death"), "no death event: nobody killed him")
-	await physics_frames(2)
-	var overlay: RunOverlay = scene.get(&"overlay")
-	check(not overlay.end_screen.visible, "§8н.3 no end screen")
 	return true
 
 

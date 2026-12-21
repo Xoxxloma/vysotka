@@ -1,5 +1,4 @@
-## Task 6 (rules §8а), the tier in a run: `run/structure` 1 (the default) runs
-## the tier from its first room to the boss; 0 the two levels of §8 as they were.
+## Task 6 (rules §8а), the tier in a run: the run is the tier from its first room to the boss.
 ## Each room's type, path and place in room_info and Events.tier_room_started;
 ## the waves of the type; at a fork the ways of the building with their hints,
 ## the way taken setting the path (Events.path_chosen) the next rooms come from;
@@ -39,9 +38,10 @@ class PlayerStub:
 		add_child(health)
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+## Rules §8а: the tier's rooms, rewards and hints with no rewards of §8б (`run/rewards` 0), on the
+## game's drum.
 func pinned() -> Dictionary:
-	return OLD_PRESETS
+	return {&"run/rewards": 0.0}
 
 
 func cleanup() -> void:
@@ -56,10 +56,9 @@ func cleanup() -> void:
 	tree.paused = false
 
 
-func _build(structure: int = 1, boss: PackedScene = null) -> void:
+func _build(boss: PackedScene = null) -> void:
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"run/structure", float(structure))
 	# No screen before the climb (§8а.14а): the run starts in room 1.
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
@@ -156,7 +155,7 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 	_director.begin(4242)
 	await physics_frames(3)
 	var plan := _director.run.tier
-	check(plan != null, "§8а run/structure 1: the run is a tier")
+	check(plan != null, "§8а the run is a tier")
 	if plan == null:
 		return true
 	var used := {}
@@ -282,16 +281,6 @@ func test_a_run_can_start_at_the_boss() -> bool:
 	return true
 
 
-func test_structure_0_is_the_two_levels_as_they_were() -> bool:
-	_build(0)
-	_director.begin(4242)
-	await physics_frames(3)
-	check(_director.run.tier == null, "§8а run/structure 0: no tier")
-	check_eq(_director.room_info().get("rooms"), LevelTable.room_count(), "the rooms of a level of §8")
-	check(not _director.room_info().has("type"), "no tier's type")
-	return true
-
-
 ## Rules §8а.6: in the vents the creeps come out of ambush - their waves are
 ## ambushes (WaveDef.ambush), and an ambush takes the ways in far enough from
 ## the hero nearest first; on the other paths a random order.
@@ -337,7 +326,7 @@ func test_the_boss_is_seeded_by_the_run() -> bool:
 	var seeds: Array[int] = []
 	var boss_scene: PackedScene = (load("res://tests/stubs/stub_seeded_boss.gd") as GDScript).call(&"make_boss_scene")
 	for attempt in 2:
-		_build(1, boss_scene)
+		_build(boss_scene)
 		var seeded: Array[int] = []
 		_director.begin(4242)
 		await physics_frames(3)
@@ -352,3 +341,57 @@ func test_the_boss_is_seeded_by_the_run() -> bool:
 			seeds.append(seeded[0])
 	check(seeds.size() == 2 and seeds[0] == seeds[1] and seeds[0] != 0, "the same seed, the same boss: %s" % [seeds])
 	return true
+
+
+## The director's contract (rules §8, docs/ARCHITECTURE.md): its states, signals and calls.
+func test_states_and_signals_are_named_as_the_architecture_says() -> bool:
+	for state_name: String in ["FIGHT", "CLEARED", "DEAD", "VICTORY"]:
+		check(RunDirector.State.has(state_name), "state %s exists" % state_name)
+	var director := RunDirector.new()
+	for signal_name: StringName in [&"room_started", &"doors_opened", &"run_ended", &"state_changed"]:
+		check(director.has_signal(signal_name), "signal %s exists" % signal_name)
+	for method: StringName in [&"begin", &"request_restart", &"bind_drum"]:
+		check(director.has_method(method), "method %s exists" % method)
+	director.free()
+	return true
+
+
+## A restart: the same run again keeps its seed; a new run asks for a seed of the scene's choice.
+func test_restart_is_asked_with_the_same_seed_or_a_fresh_one() -> bool:
+	_build()
+	var asked: Array[int] = []
+	_director.restart_requested.connect(func(run_seed: int) -> void: asked.append(run_seed))
+	_director.begin(555)
+	_director.request_restart(false)
+	_director.request_restart(true)
+	check_eq(asked, [555, 0] as Array[int], "the same run again keeps its seed; a new run asks for a seed of the scene's choice")
+	return true
+
+
+## The run by its seed: the same seed the same first room and spawn points, whatever the global
+## generator; other seeds change them.
+func test_same_seed_gives_the_same_spawns() -> bool:
+	seed(1)
+	var first := await _record(1234)
+	seed(2)
+	check_eq(await _record(1234), first, "the same seed gives the same room and spawn points")
+	var different := false
+	for other: int in [1235, 1236, 1237]:
+		different = different or await _record(other) != first
+	check(different, "other seeds change them")
+	return true
+
+
+## The first room of a run of `run_seed`: its layout and its enemies' places; the stage freed after.
+func _record(run_seed: int) -> String:
+	_build()
+	_director.begin(run_seed)
+	await physics_frames(2)
+	var parts := PackedStringArray([String(_arena.layout.id)])
+	for enemy in _waves.get_enemies():
+		parts.append("%.2f,%.2f" % [enemy.global_position.x, enemy.global_position.z])
+	_waves.stop()
+	for node: Node in [_director, _waves, _arena, _player]:
+		node.queue_free()
+	await physics_frames(2)
+	return "|".join(parts)

@@ -64,19 +64,17 @@ func cleanup() -> void:
 		Tuning.set_value(key, TierPlan.TUNING[key])
 	DirAccess.remove_absolute(META)
 	MetaStore.path = ""
-	Tuning.set_value(&"drum/preset", 1.0)
 	Upgrades.clear()
 
 
-## `shop_scrap` 0 or more: the screen before the climb, with that much scrap.
-## `preset` 3 or 4: the rewards of §8б (task 8).
-func _build(shop_scrap: int = -1, preset: int = 1) -> void:
+## `shop_scrap` 0 or more: the screen before the climb, with that much scrap. The game's
+## drum, the loop; `rewards`: the rewards of §8б (`run/rewards`), else §8а's.
+func _build(shop_scrap: int = -1, rewards: bool = false) -> void:
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", float(preset))
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0 if rewards else 0.0)
 	# No screen before the climb (§8а.14а): the run starts in room 1.
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	if shop_scrap >= 0:
@@ -148,11 +146,9 @@ func test_the_tiers_waves_keep_the_knobs_of_pressure() -> bool:
 	return true
 
 
-## Rules §8в.15 (R-52): with `tier/late_specials` 1 a fight of the second half
-## brings 1-2 kamikazes or jumpers in its last wave - their own scenes.
+## Rules §8в.15 (R-52): a fight of the second half brings 1-2 kamikazes or jumpers in its last wave - their own scenes.
 func test_the_late_specials_come_in_the_last_wave() -> bool:
 	await _build()
-	Tuning.add_modifier(SOURCE, &"tier/late_specials", Tuning.Op.SET, 1.0)
 	var plan := _director.run.tier
 	for room in range(1, plan.size() + 1):
 		if plan.type_of(room) == TierPlan.FIGHT:
@@ -542,7 +538,7 @@ func test_her_last_turn_once_and_a_turn_in_the_phase_it_began() -> bool:
 ## it side by side); what the path taken at a fork did; the fists' factors from
 ## the upgrades at the boss's door. And the record's summary of them.
 func test_the_record_of_the_choices_of_8b() -> bool:
-	await _build(-1, DrumPresets.STEP_3)
+	await _build(-1, true)
 	check(_director.rewards_on(), "control: §8б")
 	_director.run.fighting_cleared = 1
 	await _enter(TierPlan.FIGHT)

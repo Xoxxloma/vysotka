@@ -4,8 +4,8 @@
 ## of RunLog's records (RunLog.end_stats) in RunDirector.summary()["stats"] and the
 ## log's result["stats"]; «Добил: враг — атака», the last 10 s by who; the room's
 ## hazards, the fall, the Brigade's chain and the glitch as their own rows; every
-## attack's word a key of the strings table; EndScreen with them in full, the
-## shelter's plate short and held till E / a punch / Esc.
+## attack's word a key of the strings table; the shelter's plate short and held
+## till E / a punch / Esc.
 extends TestCase
 
 const SOURCE := &"test_run_stats26"
@@ -25,9 +25,9 @@ func cleanup() -> void:
 	super()
 
 
-func _main(end_screen: float) -> void:
+func _main() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	for row: Array in [[&"run/basement", 0.0], [&"story/intro", 0.0], [&"run/end_screen", end_screen], [&"room/fade", 0.0],
+	for row: Array in [[&"run/basement", 0.0], [&"story/intro", 0.0], [&"room/fade", 0.0],
 			[&"wave/spawn_telegraph", 0.0], [&"creep/damage", 0.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 2026)
@@ -71,7 +71,7 @@ func _who(stats: Dictionary, who: String) -> Dictionary:
 ## The run's results in the game: summed from the log's rooms, in the summary and
 ## the log's result; «Добил» the blow that took the last of his health.
 func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
-	await _main(1.0)
+	await _main()
 	var director: RunDirector = _scene.get(&"director")
 	var player: Player = _scene.get(&"player")
 	var run_log: RunLog = _scene.get(&"run_log")
@@ -126,17 +126,6 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	var logged_stats: Dictionary = result.get("stats", {})
 	check_near(float(logged_stats.get("damage_total", -1.0)), float(stats["damage_total"]), "§8яж.1 the log's result has them too", 0.05)
 	check_eq(logged_stats.get("last_blow", {}), stats["last_blow"], "the same last blow")
-	# EndScreen (run/end_screen 1): «Убил» who and how, the results under it.
-	var overlay := _scene.get(&"overlay") as RunOverlay
-	await seconds(1.6)
-	check(overlay.end_screen.is_open(), "control: the end screen")
-	var text := overlay.end_screen.get_text()
-	check(text.contains("Громила — поршень"), "§8яж.6 «Убил»: who and how: %s" % text.replace("\n", " | "))
-	check(text.contains(Strings.of(RunStatsView.DAMAGE_TITLE)), "§8яж.2 «Кто бил»")
-	check(text.contains(RunStatsView.who_name({"who": "pipe_jet"})) and not text.contains("pipe_jet"), "§8яж.6 the pipe by its word")
-	check(text.contains(RunStatsView.who_name({"who": RunLog.WHO_BRIGADE})) and text.contains(RunStatsView.how_name("brigade_chain") + RunStatsView.NB + "12"), "§8яж.6 «Бригада — цепь 12»")
-	check_eq(overlay.end_screen.cards_view().ids(), [&"serum", &"keen_eye"] as Array[StringName], "48.5 the run's cards on the end screen")
-	check(text.contains(Upgrades.title_of(&"serum")), "48.5 a card's name on it")
 	return true
 
 
@@ -220,8 +209,8 @@ static func long_summary() -> Dictionary:
 
 
 ## §8яж.6: the plate with the longest results ends over the house's plate in the
-## shelter (GameHud.HOUSE_LOW); the end screen's full list stays on the screen.
-func test_the_plate_over_the_house_s_the_end_screen_on_the_screen() -> bool:
+## shelter (GameHud.HOUSE_LOW).
+func test_the_plate_over_the_house_s() -> bool:
 	var plate := SummaryPlate.new()
 	add_node(plate)
 	plate.show_summary(long_summary())
@@ -230,12 +219,6 @@ func test_the_plate_over_the_house_s_the_end_screen_on_the_screen() -> bool:
 	var rect := plate.panel.get_global_rect()
 	check(rect.end.y < screen.y * GameHud.HOUSE_LOW, "§8яж.6 the plate over the house's: ends %.0f, the house's from %.0f" % [rect.end.y, screen.y * GameHud.HOUSE_LOW])
 	check(absf(rect.get_center().x - screen.x * 0.5) < 2.0 and rect.position.x >= 0.0 and rect.end.x <= screen.x, "centred, on the screen: %s of %s" % [rect, screen])
-	var end_screen := EndScreen.new()
-	add_node(end_screen)
-	end_screen.show_summary(long_summary())
-	await frames(3)
-	var panel := end_screen.get_panel().get_global_rect()
-	check(panel.position.y >= 0.0 and panel.end.y <= screen.y and panel.position.x >= 0.0 and panel.end.x <= screen.x, "§8яж the end screen's list on the screen: %s of %s" % [panel, screen])
 	return true
 
 
@@ -295,7 +278,7 @@ func test_the_words_never_break() -> bool:
 
 
 ## Task 48.5 (the author: «карточка, которая после игры отображается, её бы тоже в
-## общем дизайне отрисовать»): the plate and the end screen in the pause's design -
+## общем дизайне отрисовать»): the plate in the pause's design -
 ## its plate (dark, our ochre's rim), its inks alone on every word (cream, its dim,
 ## UI_HEAD; no white, no signal colour); the line's place a heading and its numbers
 ## tiles; the run's cards as «Прокачка» shows them - a poster's top, a frame with a
@@ -339,18 +322,11 @@ func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 		var px := name_label.get_theme_font_size(&"font_size")
 		for word in name_label.text.split(" ", false):
 			check(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= name_label.size.x, "48.5 «%s» whole in its box" % word)
-	var end_screen := EndScreen.new()
-	add_node(end_screen)
-	end_screen.show_summary(summary)
-	await frames(2)
-	_check_design(end_screen.get_panel(), "the end screen")
-	check_eq(end_screen.cards_view().views().size(), EndScreen.CARDS_MOST, "48.5 the end screen's cards, the most shown")
 	# No cards: no «Улучшения».
 	summary["cards"] = {}
 	plate.show_summary(summary)
-	end_screen.show_summary(summary)
 	await frames(1)
-	check(not plate.cards.visible and plate.cards_text().is_empty() and not end_screen.cards_view().visible, "48.5 no cards, no «Улучшения»")
+	check(not plate.cards.visible and plate.cards_text().is_empty(), "48.5 no cards, no «Улучшения»")
 	return true
 
 

@@ -99,7 +99,7 @@ func _card_then_the_way_up(director: RunDirector, what: String) -> void:
 
 
 func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
-	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"run/rewards", 1.0], [&"drum/preset", 7.0], [&"player/max_hp", 100000.0]]:
+	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"run/rewards", 1.0], [&"player/max_hp", 100000.0]]:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	MetaPerks.open_tier(2)
 	# The first run: plain.
@@ -125,33 +125,6 @@ func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
 	check(not _rest_screens_open() and not tree.paused, "control: its list shut, nothing swapped")
 	check(second.swap_open(), "control: «Перемена» still open")
 	await _card_then_the_way_up(second, "run 2 with «Перемена»")
-	return true
-
-
-## The stairs as they were before 51.7 (the stash on: no card on them) - the same
-## press: «Перемена» taken on tier 1, E at the way up leads on (into the stash), no
-## rest's screen. Red before on this path too: the defect is older than the card.
-func test_the_way_up_is_e_s_with_the_stash_on_too() -> bool:
-	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"run/rewards", 1.0], [&"drum/preset", 7.0], [&"stash/on", 1.0]]:
-		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
-	MetaPerks.open_tier(2)
-	var director := await _run(5183)
-	check(director.get_upgrade_pickups().is_empty(), "control: the stash on - no card on the stairs")
-	director.run.upgrades[Upgrades.KAREPIN] = 1
-	await physics_frames(3)
-	check(director.swap_open(), "control: «Перемена» open on the stairs")
-	var way := director.basement_exit()
-	check(way != null, "control: the way up")
-	if way == null:
-		return true
-	(_scene.get(&"player") as Node3D).call(&"teleport", way.exit_from())
-	await physics_frames(3)
-	check(way.is_hint_visible(), "control: «E — выйти» lit")
-	await _press_e()
-	await physics_frames(6)
-	check(not _rest_screens_open() and not tree.paused, "E at the way up opens no rest's screen, nothing holds the game")
-	check(not director.on_stairs(), "E at the way up leads off the stairs")
-	check_eq(director.room_type(), Tiers.STASH, "into the stash (stash/on 1)")
 	return true
 
 

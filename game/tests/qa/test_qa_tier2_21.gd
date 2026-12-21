@@ -453,8 +453,6 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 	var summary := director.summary()
 	check_eq(int(summary.get("tier", 0)), 2, "§8с.8 the summary's tier 2")
 	check_eq(String(summary.get("tier_name", "")), "Цеха", "§8с.8 «Цеха»")
-	if overlay.get(&"end_screen") != null and bool(overlay.end_screen.call(&"is_open")):
-		check(String(overlay.end_screen.call(&"get_text")).contains("Ярус 2 · Цеха"), "§8с.8 «Ярус 2 · Цеха» on the end screen: %s" % String(overlay.end_screen.call(&"get_text")).replace("\n", " | "))
 	var result: Dictionary = (main.get(&"run_log") as RunLog).snapshot().get("result", {})
 	check_eq(int(result.get("tier", 0)), 2, "§8с.9 the record: the run ended on tier 2")
 	var tier_sec: Dictionary = result.get("tier_sec", {})

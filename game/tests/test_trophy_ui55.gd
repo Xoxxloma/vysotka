@@ -38,7 +38,6 @@ var _root_size := Vector2i.ZERO
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	if _root_size != Vector2i.ZERO:
 		tree.root.size = _root_size
 		_root_size = Vector2i.ZERO
@@ -52,7 +51,6 @@ static func _slot(id: StringName, boss: StringName, ready: float = 1.0, plan: fl
 ## the HUD's widget of it.
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.STEP_3))
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	_controller = SaidController.new()
 	add_node(_controller)
@@ -107,7 +105,6 @@ func test_the_widget_shows_four_slots_as_the_controller_says_them() -> bool:
 ## every trophy, before it went off and after.
 func test_the_controller_says_every_slot_ready() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.STEP_3))
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
 	add_node(player)
@@ -330,7 +327,7 @@ func test_the_summary_shows_the_run_s_trophies() -> bool:
 ## The final pass (the scriptwriter: the names' line reached the plate's edge at «Код
 ## вахты» · «Перекур»): the longest pair, «Таран-привод» · «Встречный план», keeps
 ## to the names' box - both names whole, in two lines, the row no taller and the
-## shelter's plate and the end screen on the screen at 1600 x 900.
+## shelter's plate on the screen at 1600 x 900.
 func test_the_summary_s_longest_names_keep_to_their_box() -> bool:
 	_root_size = tree.root.size
 	tree.root.size = Vector2i(1600, 900)
@@ -369,7 +366,7 @@ func test_the_summary_s_longest_names_keep_to_their_box() -> bool:
 	names = view.find_child("Names", true, false) as Label
 	check_eq(names.text, "«Термоконтур» · «Сцепка»", "a short pair: one line")
 	check_eq(view.call(&"trophies_text"), "«Термоконтур» · «Сцепка»", "the words for the screens' text one line always")
-	# On the shelter's plate and the end screen, with the longest results and cards.
+	# On the shelter's plate, with the longest results and cards.
 	var summary: Dictionary = preload("res://tests/test_run_stats26.gd").long_summary()
 	summary["trophies"] = longest
 	var plate := SummaryPlate.new()
@@ -381,19 +378,6 @@ func test_the_summary_s_longest_names_keep_to_their_box() -> bool:
 	check(rect.position.x >= 0.0 and rect.end.x <= screen.x and rect.end.y < screen.y * GameHud.HOUSE_LOW, "§8яж.6 the plate with the longest names on the screen, over the house's: %s of %s" % [rect, screen])
 	var on_plate := plate.panel.find_child("NamesBox", true, false) as Control
 	check(on_plate != null and rect.grow(1.0).encloses(on_plate.get_global_rect()), "the names on the plate")
-	plate.panel.visible = false
-	# Few cards: the names' row is the widest thing in the right column.
-	summary["cards"] = {&"karepin": 1}
-	var end_screen := EndScreen.new()
-	add_node(end_screen)
-	end_screen.show_summary(summary)
-	await frames(3)
-	var panel := end_screen.get_panel().get_global_rect()
-	check(panel.position.x >= 0.0 and panel.end.x <= screen.x and panel.end.y <= screen.y, "the end screen with the longest names on the screen: %s of %s" % [panel, screen])
-	var on_end := end_screen.find_child("NamesBox", true, false) as Control
-	check(on_end != null and panel.grow(1.0).encloses(on_end.get_global_rect()), "the names on the end screen's plate")
-	var label := on_end.get_child(0) as Label
-	check(label.get_global_rect().end.x <= panel.end.x - 20.0, "the names clear of the plate's edge: end %.0f, the plate's %.0f" % [label.get_global_rect().end.x, panel.end.x])
 	return true
 
 

@@ -1,9 +1,8 @@
 ## Rules §8яэ.1-2 (task 71, the author 17.12: «ярус 3 в забеге»): tier 3
 ## «Учреждение» between the Brigade and the roof. run/tiers 3 by default: the
-## Brigade's fall leads up the stairs to tier 3, its last room a boss's stub (no
-## Brigade, no brigadier), its fall up the stairs to the roof (level 4); its
-## numbers t3/*. run/tiers 2 is the run as it was (the roof level 3). §8яэ.2:
-## the stub is the studio's fight (§8яе).
+## Brigade's fall leads up the stairs to tier 3, its last room the Kadrovik's
+## (§8яэ.4), his fall up the stairs to the roof (level 4); its numbers t3/*.
+## run/tiers 2 is the run as it was (the roof level 3).
 extends TestCase
 
 const SOURCE := &"test_tier3_run71"
@@ -48,7 +47,6 @@ func _knob(key: StringName, value: float) -> void:
 ## A director with stub enemies, three tiers and the roof, the run beginning in
 ## tier `start`'s boss's room.
 func _build(start: int, tiers: int = 3) -> void:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", float(tiers))
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", float(start))
@@ -208,49 +206,6 @@ func test_the_brigade_leads_to_tier_3() -> bool:
 	return true
 
 
-## §8яэ.2: tier 3's boss is no Brigade (t2boss/brigade on) - its stub (task 72:
-## with kadr/on 0, the Kadrovik's §8яэ.4 off), the studio's Host on his stage, a
-## door out of the studio; his fall (the room cleared) leads up the stairs to the
-## roof (level 4), counted as a win of tier 3 (the cards' stage 3).
-func test_tier_3_boss_is_the_studio_stub_and_leads_to_the_roof() -> bool:
-	_knob(&"kadr/on", 0.0)
-	_knob(&"t2boss/brigade", 1.0)
-	_knob(&"host/news_sec", 0.0)
-	_knob(&"boss/intro", 1.0)
-	_build(3)
-	_director.begin(7103)
-	await physics_frames(3)
-	# The Trio's entrance waits for a boss with intro_turn; the Host has none: the hero stood held for good (critic t71).
-	check(_director.boss_intro() == null, "no Trio's entrance in the stub")
-	check(bool(_player.get(&"control_enabled")), "the hero moves in the stub")
-	check_eq(_director.run.level, 3, "control: tier 3")
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: its boss's room")
-	check(tree.get_nodes_in_group(Brigade.GROUP).is_empty(), "no Brigade")
-	check_eq(_arena.layout.id, StudioRoom.ID, "§8яэ.2 the studio")
-	check_eq(_arena.layout.doors.size(), 1, "a door out of it (F1's arena has none)")
-	check(not _arena.layout.obstacles.has(StudioRoom.STANDS[1]), "the east stand shorter for the door")
-	check(not _director.in_host_arena(), "not F1's arena")
-	var host := _director.host()
-	check(host != null, "the Host came, the director's")
-	if host != null:
-		check_near(host.global_position.distance_to(_arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))), 0.0, "on his stage", 0.3)
-	check_eq(_director.board_set(), LedBoard.T3_STUB, "«заглушка» on the boards")
-	check(not _director.is_last_boss(), "not the run's last boss")
-	await _clear_room()
-	await physics_frames(2)
-	check_eq(_director.state, RunDirector.State.CLEARED, "won, the run goes on")
-	check(_ended.is_empty(), "no run_ended")
-	check_eq(MetaStore.count("wins_t3"), 1, "the win of tier 3 kept (the cards' stage 3)")
-	check(not LedBoard.set_text(LedBoard.T3_STUB).is_empty(), "the stub's notices («заглушка»)")
-	check_eq(MetaStore.tier_reached(), 4, "the roof opened")
-	check(_arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "the studio's door open")
-	await _take_door()
-	await physics_frames(2)
-	check(_director.on_stairs() and _director.on_roof(), "the roof's stairs")
-	check_eq(_director.run.level, 4, "level 4")
-	return true
-
-
 ## §8яэ.4 (task 72): tier 3's boss is the Kadrovik - his hall (t3_boss_hall), he
 ## at his desk in its middle, its boards BOSS3; his fall (the room cleared) leads
 ## up the stairs to the roof (level 4), a win of tier 3 (the cards' stage 3).
@@ -260,7 +215,6 @@ func test_tier_3_boss_is_the_kadrovik_and_leads_to_the_roof() -> bool:
 	_build(3)
 	_director.begin(7105)
 	await physics_frames(3)
-	check(Kadrovik.on(), "control: kadr/on by default")
 	check(_director.boss_intro() == null, "no Trio's entrance")
 	check_eq(_director.room_type(), TierPlan.BOSS, "control: its boss's room")
 	check_eq(_arena.layout.id, OfficeRooms.BOSS_HALL_ID, "his hall")
@@ -288,7 +242,7 @@ func test_tier_3_boss_is_the_kadrovik_and_leads_to_the_roof() -> bool:
 	return true
 
 
-## The door to tier 3's boss names its stub; tier 2's the Brigade's as before.
+## The door to tier 3's boss has its own sign; tier 2's the Brigade's as before.
 func test_the_boss_door_sign() -> bool:
 	var sign3 := _sign(3)
 	check(sign3 != String(&"ROUTE_T3_BOSS"), "the strings table has ROUTE_T3_BOSS")

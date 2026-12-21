@@ -244,33 +244,6 @@ func test_after_the_brigade_the_run_goes_up_to_tier_3() -> bool:
 
 # --- §8яэ.2: the stub - the roof -------------------------------------------------------------------
 
-func test_after_the_stub_the_run_goes_up_to_the_roof() -> bool:
-	# §8яэ.4: the stub stands under kadr/on 0 (the Kadrovik's fight is test_qa_kadrovik72).
-	await _start(7102, {&"run/start_tier": 3.0, &"run/start_at_boss": 1.0, &"kadr/on": 0.0}, "tier3_71b")
-	check_eq(int(director.run.level), 3, "control: tier 3")
-	check_eq(director.room_type(), TierPlan.BOSS, "§8яэ.2 tier 3's last room is its boss's (the stub)")
-	var stage_before: int = Upgrades.LEVELS.saved_stage()
-	await game_seconds(1.0)
-	var hosts := 0
-	for enemy in waves.get_enemies():
-		hosts += 1 if enemy is Host else 0
-	check(hosts >= 1, "§8яэ.2 the stub is the studio's fight: the Host in it")
-	await _clear(40.0)
-	check_eq(director.state, RunDirector.State.CLEARED, "§8яэ.2 the stub down: a win of the tier, the run goes on")
-	check_eq(Upgrades.LEVELS.saved_stage(), 3, "§8яэ.2 the stub's win is tier 3's: the cards' stage 3 (was %d)" % stage_before)
-	var kind := _next_door()
-	check(kind != &"", "§8яэ.2 the stub's room has a door on")
-	if kind != &"" and await walk_through(kind, 3.0):
-		await physics_frames(10)
-		check_eq(int(director.run.level), 4, "§8яэ.1 up the stub's door: level 4")
-		check(Tiers.is_roof(4), "§8яэ.1 level 4 is the roof")
-		check(director.on_stairs(), "§8яэ.1 the roof's stairs first")
-		if await _up_the_stairs():
-			check(director.on_roof(), "§8яэ.1 up the stairs: the roof (%s)" % room_label())
-	await _done()
-	return true
-
-
 ## The critic's sims (2486da62): in the stub the Trio's entrance (BossIntro) took the hero's control for good -
 ## the tests ran with boss/intro 0. With the game's boss/intro 1: the hero walks in the stub, and on to the roof.
 func test_the_stub_with_the_boss_intro_on_keeps_the_hero_s_keys() -> bool:

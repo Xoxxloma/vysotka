@@ -7,9 +7,6 @@
 extends TestCase
 
 const TASK3_IDS: Array[StringName] = [&"pillar_hall", &"kitchen", &"gallery"]
-## The rooms set 2 fights in: those and the long corridor (game-developer's,
-## its own tests in test_corridor).
-const STREAM_IDS: Array[StringName] = [&"pillar_hall", &"kitchen", &"gallery", &"corridor"]
 ## An open middle: a free circle this wide round the middle of the room.
 const OPEN_RADIUS := 3.0
 ## A narrow way: a free gap between an obstacle and a wall or another obstacle,
@@ -132,18 +129,4 @@ func test_the_gallery_runs_along_its_edge_with_pits_and_niches() -> bool:
 			for point in route:
 				for drop in layout.drops:
 					check(not drop.has_point(Vector2(point.x, point.z)), "%s: no route over a drop" % label)
-	return true
-
-
-func test_the_stream_of_set_2_fights_in_the_rooms_of_task_3() -> bool:
-	Tuning.set_value(LevelTable.SET_KEY, float(LevelTable.SET_TASK2))
-	for level: int in [1, 2]:
-		var seen := {}
-		for index in range(1, 7):
-			var room := LevelTable.room(level, index, true, 3)
-			var template: StringName = room["template"]
-			check(STREAM_IDS.has(template), "%d·%d: a room of task 3, not `%s`" % [level, index, template])
-			seen[[template, room["mirrored"]]] = true
-		check(seen.size() >= 3, "level %d: the rooms differ (layout or side): %d" % [level, seen.size()])
-	Tuning.reset_all()
 	return true

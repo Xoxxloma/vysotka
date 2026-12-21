@@ -25,10 +25,11 @@ func cleanup() -> void:
 	super()
 
 
-func _main(intro: bool, end_screen: float = 0.0, fast_board: bool = true) -> RunDirector:
+func _main(intro: bool, fast_board: bool = true) -> RunDirector:
 	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"story/intro", Tuning.Op.SET, 1.0 if intro else 0.0)
-	Tuning.add_modifier(SOURCE, &"run/end_screen", Tuning.Op.SET, end_screen)
+	# The game's end of a run (the shelter): LEGACY_PINS still holds the old end screen.
+	Tuning.add_modifier(SOURCE, &"run/end_screen", Tuning.Op.SET, 0.0)
 	if fast_board:
 		# The hall's line fast: some 1.5 s.
 		Tuning.add_modifier(SOURCE, HallBoard.SPEED_KEY, Tuning.Op.SET, 60.0)
@@ -109,7 +110,7 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 ## at the shelter's door to the hall's way on open, and from the hall's start, in
 ## game seconds. Before 64.1 the way waited the board's line: ~13.8 s in the hall.
 func test_the_hall_s_way_on_open_at_once_64() -> bool:
-	var director := await _main(true, 0.0, false)
+	var director := await _main(true, false)
 	var step := 1.0 / float(Engine.physics_ticks_per_second)
 	var since_e := 0.0
 	director.call(&"_on_exit_asked")
@@ -146,7 +147,6 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	check_eq(director.state, RunDirector.State.DEAD, "control: dead")
 	var story := director.story()
 	check(story.noise.is_playing(), "§8н.8 the noise of static")
-	check(not (_scene.get(&"overlay") as RunOverlay).end_screen.visible, "§8н.8 no end screen")
 	await seconds(DeathNoise.NOISE_SEC + 0.3)
 	check_eq(_restarts.size(), 1, "§8н.8 then back to the shelter (a new run)")
 	check_eq(MetaStore.story_returns(), 1, "§8н.9 a return counted")
@@ -196,20 +196,6 @@ func test_no_story_the_three_from_the_start() -> bool:
 	var director := await _main(false)
 	check_eq(director.get_allies().size(), 3, "§8н.9 story/intro 0: the three from the first start")
 	check(not director.hall_due(), "story/intro 0: no hall")
-	return true
-
-
-func test_the_end_screen_of_before() -> bool:
-	var director := await _main(false, 1.0)
-	director.call(&"_on_exit_asked")
-	await physics_frames(3)
-	var player: Player = _scene.get(&"player")
-	player.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
-	await physics_frames(2)
-	check(not director.story().noise.is_playing(), "run/end_screen 1: no noise")
-	await seconds(3.0)
-	check((_scene.get(&"overlay") as RunOverlay).end_screen.visible, "run/end_screen 1: the end screen of before")
-	check_eq(_restarts.size(), 0, "and no restart by itself")
 	return true
 
 

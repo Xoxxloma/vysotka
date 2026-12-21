@@ -1,7 +1,7 @@
 ## Acceptance, task 51 point 7 (docs/tasks/51_playtest_task50.md; rules §8с.14's last line, §8яу.27,
 ## §8яу.35), the author on build task-50, told that after a boss come the stairs (+50) and the stash
 ## (+50): «тогда схрон как бы и не нужен, я думал что там сразу новый уровень». The lead's rule:
-## - the stash off by default (`stash/on` 0): between the tiers one room - the stairs
+## - no stash: between the tiers one room - the stairs
 ##   (`t2/stair_heal` 50 as before); no stash's medkit in the run;
 ## - the stash's card moves onto the stairs: the choice of three upgrades, after a boss none under
 ##   «отлаженная» (§8яу.27: «выбор после победы над боссом — все три карты не ниже редкой»); in the
@@ -167,7 +167,6 @@ func _check_the_three(offered: Array, note: String) -> void:
 ## way up - tier 2's room 1 at once, no stash, no second +50.
 func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool:
 	await _start(51701, {&"run/start_tier": 1.0, &"run/start_at_boss": 1.0})
-	check_near(Tuning.default_of(&"stash/on"), 0.0, "task 51.7 the stash off by default (`stash/on` 0)")
 	check_near(Tuning.default_of(&"t2/stair_heal"), STAIR_HEAL, "79.8 `t2/stair_heal` 0 (was 50)")
 	check(await _her_fall(), "control: the Trio fell")
 	_hurt_to(300.0)

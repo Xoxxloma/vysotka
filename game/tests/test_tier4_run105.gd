@@ -56,7 +56,6 @@ func _knob(key: StringName, value: float) -> void:
 ## A director with stub enemies (every role's), four tiers and the roof, the run
 ## beginning in tier `start`'s boss's room (`at_boss`) or on its stairs.
 func _build(start: int, at_boss: bool = true, tiers: int = 4) -> void:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", float(tiers))
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", float(start))

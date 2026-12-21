@@ -1,7 +1,7 @@
 ## Acceptance, rules 8яж.7 (task 48.5, the author: «карточка, которая после игры отображается, её бы
 ## тоже в общем дизайне отрисовать»; on the frames: «плашка хорошая, оставляем»; game-developer-3's
 ## 3c885115, the rules a33867af): the run's end in the pause's design.
-## - The plate over the shelter (run/end_screen 0) and EndScreen (1): the pause's dark plate with its
+## - The plate over the shelter: the pause's dark plate with its
 ##   ochre rim; words cream, headings the interface's ochre (Palette.UI_HEAD); no white, no signal
 ##   colour (a death not orange, a victory not green).
 ## - The plate: its heading the place («Ярус 2 · Цеха»), its numbers tiles beside it (the number, its
@@ -12,30 +12,24 @@
 ##   broken); 14 cards at most, 7 a row, the rest «и ещё N» beside «Улучшения»; no cards, no
 ##   «Улучшения». Still over «Дом помнит» (8ц.8): the longest case of two tiers with 16 cards ends at
 ##   570 px of 900.
-## - EndScreen: the title ochre; the full results on the left, «Где · Убил · Время боя · Убито врагов ·
-##   Лом · Сид забега» on the right with the cards (12 at most, 6 a row); the keys ochre chips.
 ## - The cards: RunDirector.summary()["cards"] - {id: times}, in the order taken; not in the run's log.
 ## From 8яж.4 (kept): «{interact} — дальше» at the plate's bottom.
 ## The code by name (game-developer-3's 3c885115): SummaryPlate panel, label, tiles, stats, cards,
-## close_hint, show_summary; RunCards views() ("Art", "Frame", "Pips", "Name"), ids(); EndScreen
-## get_panel(), cards_view(); RunDirector run_ended.
+## close_hint, show_summary; RunCards views() ("Art", "Frame", "Pips", "Name"), ids(); RunDirector
+## run_ended.
 extends "res://tests/qa/qa_base.gd"
 
 const PAUSE47 := preload("res://tests/qa/test_qa_pause47.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const SHELTER := {&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/basement": 1.0, &"run/structure": 1.0, &"wave/spawn_telegraph": 0.0}
-const END_SCREEN := {&"story/intro": 0.0, &"run/end_screen": 1.0, &"run/basement": 0.0, &"run/structure": 1.0, &"wave/spawn_telegraph": 0.0}
 ## §8яж.7 by the numbers.
 const PLATE_MOST := 14
 const PLATE_ROW := 7
-const SCREEN_MOST := 12
-const SCREEN_ROW := 6
 const LONGEST_BOTTOM := 570.0
 ## The frame the rule's pixels are in.
 const FRAME := Vector2i(1600, 900)
 const UPGRADES_WORD := "Улучшения"
 const MORE_WORD := "и ещё"
-const SCREEN_WORDS: Array[String] = ["Где", "Убил", "Время боя", "Убито врагов", "Лом", "Сид забега"]
 ## How near a word's ink must be to one of the pause's three (per channel).
 const INK_SLACK := 0.03
 
@@ -376,59 +370,5 @@ func test_the_longest_plate_14_cards_in_rows_of_7() -> bool:
 	plate.show_summary(summary)
 	await frames(2)
 	check(_visible_labels(plate.panel, UPGRADES_WORD).is_empty(), "§8яж.7 no cards - no «Улучшения»")
-	await _done()
-	return true
-
-
-## EndScreen (run/end_screen 1) after a real death: the pause's design, the ochre title, the right
-## column's six, the keys ochre chips; 12 cards at most in rows of 6.
-func test_the_end_screen_in_the_pause_s_design() -> bool:
-	_frame_1600()
-	await start_main(48503, END_SCREEN)
-	no_hit_stop()
-	await physics_frames(5)
-	var poster: Array[StringName] = _cards(true, 1)
-	_take({poster[0]: 1} if poster.size() == 1 else {})
-	var summary := await _die()
-	check(not summary.is_empty(), "control: the run ended")
-	var screen: EndScreen = overlay.end_screen
-	var until := clock.now + 6.0
-	while clock.now < until and not screen.is_open():
-		await physics_frames(1)
-	check(screen.is_open(), "control: the end screen")
-	if not screen.is_open():
-		await _done()
-		return true
-	await frames(2)
-	_check_plate(screen.get_panel(), "the end screen")
-	_check_inks(screen.get_panel(), "the end screen")
-	var title := _visible_labels(screen.get_panel(), "")
-	var heads: Array[String] = []
-	for label in title:
-		if _near(Color(PAUSE47._ink(label), 1.0), Palette.UI_HEAD):
-			heads.append(label.text)
-	check(heads.size() >= 1, "§8яж.7 the title in the interface's ochre: %s" % [heads])
-	var texts := PackedStringArray()
-	for label in title:
-		texts.append(label.text)
-	for word in SCREEN_WORDS:
-		check(Array(texts).any(func(text: String) -> bool: return text == word or text.begins_with(word + ":")), "§8яж.7 «%s» on the right: %s" % [word, " | ".join(texts).left(300)])
-	check_eq(screen.cards_view().ids(), (summary.get("cards", {}) as Dictionary).keys(), "§8яж.7 the run's cards on the end screen")
-	var chips := 0
-	for label in title:
-		var box := label.get_theme_stylebox(&"normal") as StyleBoxFlat
-		if box != null and box.border_width_top > 0:
-			chips += 1
-			var hue := box.border_color.h * 360.0
-			check(hue >= 20.0 and hue <= 55.0 and COLORS.signal_of(Color(box.border_color, 1.0)) in [&"", COLORS.GOLD] and box.border_color.s < 0.6, "§8яж.7 the key «%s» an ochre chip (%.0f°, sat %.2f)" % [label.text, hue, box.border_color.s])
-	check(chips >= 2, "§8яж.7 the keys as chips: %d" % chips)
-	screen.show_summary(_longest(_sixteen()))
-	await frames(2)
-	var views: Array[Node] = screen.cards_view().views()
-	check_eq(views.size(), SCREEN_MOST, "§8яж.7 the end screen: 12 cards at most")
-	check_eq(_rows(views), [SCREEN_ROW, SCREEN_ROW] as Array[int], "§8яж.7 the end screen: 6 a row")
-	_check_names(views, "the end screen")
-	var rect := screen.get_panel().get_global_rect()
-	check(rect.position.y >= 0.0 and rect.end.y <= FRAME.y and rect.position.x >= 0.0 and rect.end.x <= FRAME.x, "§8яж.7 the end screen within the frame: %s" % rect)
 	await _done()
 	return true

@@ -1,10 +1,9 @@
 ## Task 51.7 (the author on build task-50, told the stairs' +50 and the stash's +50
 ## both come after a boss: «тогда схрон как бы и не нужен, я думал что там сразу
-## новый уровень»; the lead): one room between the tiers - the stairs; the stash off
-## by default (`stash/on` 0, the room behind the knob). Its card stays: the choice of
-## three, none under «отлаженная» (§8яу.27), lies on the stairs; their way up leads
-## to the tier's room 1; the run's record keeps the choice with the place's type
-## `stairway`. With the stash on (1) the card lies in it and none on the stairs.
+## новый уровень»; the lead): one room between the tiers - the stairs, no stash. Its card
+## stays: the choice of three, none under «отлаженная» (§8яу.27), lies on the stairs; their
+## way up leads to the tier's room 1; the run's record keeps the choice with the place's
+## type `stairway`.
 extends TestCase
 
 const SOURCE := &"test_stairs_card51"
@@ -31,11 +30,6 @@ class PlayerStub:
 		add_child(health)
 
 
-## The code's default, not TestCase's pin (which is 0 as well): the knob is left alone.
-func pinned() -> Dictionary:
-	return {&"stash/on": float(preload("res://run/director/stash.gd").TUNING[&"stash/on"])}
-
-
 func cleanup() -> void:
 	if _scene != null and is_instance_valid(_scene):
 		if _scene.get_parent() != null:
@@ -55,9 +49,9 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## A director with stub enemies (as test_stash49's), two tiers open, the rewards of §8б on.
+## A director with stub enemies, two tiers open, the rewards of §8б on.
 func _build() -> void:
-	for pair: Array in [[&"run/structure", 1.0], [&"run/tiers", 2.0], [&"run/rewards", 1.0], [&"drum/preset", 7.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0]]:
+	for pair: Array in [[&"run/tiers", 2.0], [&"run/rewards", 1.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0]]:
 		_knob(pair[0], pair[1])
 	MetaPerks.open_tier(2)
 	_arena = add_node(Arena.new()) as Arena
@@ -86,11 +80,9 @@ func _to_the_stairs(seed: int) -> void:
 	check(_director.on_stairs(), "control: her door - the stairs")
 
 
-func test_the_stash_is_off_by_default() -> bool:
+func test_the_stairs_own_heal_is_0() -> bool:
 	_build()
 	await physics_frames(2)
-	check_near(Tuning.default_of(&"stash/on"), 0.0, "task 51.7: stash/on 0 by default")
-	check(Tuning.has_key(&"stash/on"), "the knob still there (1 brings the stash back)")
 	check_near(Tuning.default_of(&"t2/stair_heal"), 0.0, "79.8 the stairs' own heal 0 (was 50): the doctor's «Отдых» alone")
 	return true
 
@@ -130,33 +122,19 @@ func test_after_the_boss_the_stairs_their_card_then_room_1() -> bool:
 	check(_director.on_stairs(), "the stairs still")
 	check(_director.get_upgrade_pickups().is_empty(), "no second card")
 	check_eq(_director.taken_upgrades().size(), before + 1, "the run's cards one more")
-	# The way up: the tier's room 1, no stash.
+	# The way up: the tier's room 1.
 	_director.basement_talk().exit_asked.emit()
 	await physics_frames(5)
-	check(_director.room_type() != Tiers.STASH, "task 51.7: no stash behind the way up")
 	check_eq([_director.run.level, _director.run.room], [2, 1], "task 51.7: the stairs' way up - tier 2's room 1")
 	check(TierPlan.FIGHTING.has(_director.room_type()), "a fighting room: %s" % _director.room_type())
 	check(_director.get_upgrade_pickups().is_empty(), "a card left on the stairs is gone with them")
 	return true
 
 
-func test_with_the_stash_on_its_card_is_in_it_alone() -> bool:
-	_knob(&"stash/on", 1.0)
-	_build()
-	await _to_the_stairs(5172)
-	check(_director.get_upgrade_pickups().is_empty(), "task 51.7 stash/on 1: no card on the stairs")
-	_director.basement_talk().exit_asked.emit()
-	await physics_frames(5)
-	check_eq(_director.room_type(), Tiers.STASH, "stash/on 1: the stash behind the way up")
-	check_eq(_director.get_upgrade_pickups().size(), 1, "its card in it - one in all")
-	check_eq(_director.get_rewards().size(), 1, "and its medkit")
-	return true
-
-
 ## The real scene (run/start_tier 2's stairs): the card taken by E's signal, the
 ## run's record keeps the choice with the place's type `stairway`.
 func test_the_record_keeps_the_stairs_choice() -> bool:
-	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"run/rewards", 1.0], [&"drum/preset", 7.0]]:
+	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"run/rewards", 1.0]]:
 		_knob(pair[0], pair[1])
 	MetaPerks.open_tier(2)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 5173)

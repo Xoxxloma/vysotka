@@ -2,9 +2,8 @@
 ## tiers. Tier 2's plan (8-9 rooms, 1 fork, its paths' places and hints); the
 ## first win over the Trio ends the run as before (it opens tier 2), a later one
 ## opens her room's doors - the stairs (room 0 of tier 2, a rest healing
-## t2/stair_heal, the loop's psychosis -½, kept from her fall), E at its way up
-## to tier 2's room 1; tier 2's numbers (t2/*) on tier 2 only, never under
-## run/structure 0; its boss's stand-in a horde with the brigadier in wave 3,
+## t2/stair_heal), E at its way up to tier 2's room 1; tier 2's numbers (t2/*)
+## on tier 2 only; its boss's stand-in a horde with the brigadier in wave 3,
 ## won when all are down; the summary «Ярус 2 · Цеха», its rooms the run's; the
 ## record's tier per room, per tier time, the tier of a death. run/tiers 1: the
 ## run ends with her whatever is open.
@@ -66,8 +65,7 @@ func _knob(key: StringName, value: float) -> void:
 
 ## A director with stub enemies (as test_tier_run's), `tiers` tiers, tier 2
 ## open or not.
-func _build(tiers: int = 2, open: bool = true, structure: int = 1) -> void:
-	_knob(&"run/structure", float(structure))
+func _build(tiers: int = 2, open: bool = true) -> void:
 	_knob(&"run/tiers", float(tiers))
 	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
@@ -338,23 +336,6 @@ func test_tier_two_numbers_only_on_tier_two() -> bool:
 	check_near(_director.tier_scrap(10.0), 10.0, "tier 1's scrap as it is")
 	return true
 
-
-func test_structure_zero_level_two_is_no_tier_two() -> bool:
-	var creep_hp := Tuning.f(&"creep/hp", Creep.TUNING[&"creep/hp"])
-	_build(2, true, 0)
-	_knob(&"run/start_tier", 2.0)
-	_director.begin(2108, 2)
-	await physics_frames(2)
-	check(_director.run.tier == null, "control: run/structure 0")
-	check_eq(_director.run.level, 2, "control: its level 2")
-	check_eq(_director.tier_number(), 0, "no tier")
-	check_near(Tuning.f(&"creep/hp", 0.0), creep_hp, "§8с.6 no t2 numbers")
-	check(not _director.room_info().has("type"), "no tier's room")
-	return true
-
-
-# --- the summary and the interface -------------------------------------------
-
 func test_the_summary_line_names_tier_two() -> bool:
 	var line := SummaryPlate.line_of({"level": 2, "tier": 2, "tier_name": "Цеха", "rooms_done": 17, "scrap": 40, "psychosis": 12.0})
 	check_eq(line, "Ярус 2 · Цеха · комнат 17 · лом +40 · психоз 12", "§8с.8")
@@ -400,43 +381,6 @@ func test_the_real_scene_goes_up_the_stairs_by_e() -> bool:
 	check_eq(director.run.room, 1, "§8с.2 E: tier 2's room 1")
 	check(overlay.hud.get_room_text().begins_with("Ярус 2 · Цеха · комната 1/%d" % director.run.tier.size()), "the HUD: %s" % overlay.hud.get_room_text())
 	return true
-
-
-func test_the_trio_fall_keeps_the_psychosis_when_the_run_goes_on() -> bool:
-	# The loop's psychosis whatever preset a test before left (game-developer2's catch).
-	_knob(&"drum/preset", float(DrumPresets.LOOP))
-	# Rules §8яа (task 22): the old rules of §8с.7 here; with the floor every boss
-	# takes psychosis to the floor (test_psychosis_floor).
-	_knob(&"psychosis/floor_mode", 0.0)
-	_knob(&"run/tiers", 2.0)
-	_knob(&"run/start_at_boss", 1.0)
-	MetaPerks.open_tier(2)
-	(load("res://main.gd") as GDScript).set(&"pending_seed", 2110)
-	_scene = MAIN_SCENE.instantiate()
-	add_node(_scene)
-	await physics_frames(4)
-	var director: RunDirector = _scene.get(&"director")
-	var drum: DrumController = _scene.get(&"drum")
-	check(drum.is_loop(), "control: the loop's psychosis")
-	drum.add_psychosis(40.0, false)
-	var held := drum.psychosis_accumulated()
-	check(held > 30.0, "control: psychosis accumulated %.1f" % held)
-	Events.boss_fell.emit(null)
-	await physics_frames(2)
-	check_eq(director.state, RunDirector.State.CLEARED, "the run goes on")
-	check_near(drum.psychosis_accumulated(), held, "§8с.7 (R-51 at the last boss only): kept")
-	for door in (_scene.get(&"arena") as Arena).get_doors():
-		if door.is_open():
-			door.entered.emit(door.kind)
-			break
-	await physics_frames(4)
-	check(director.on_stairs(), "the stairs")
-	var share := PsychosisLoop.tuned(&"psychosis/rest_share")
-	check_near(drum.psychosis_accumulated(), held * (1.0 - share), "§8с.2 the stairs take the middle rest's share")
-	return true
-
-
-# --- the record -----------------------------------------------------------------
 
 func test_the_record_says_the_tier() -> bool:
 	_build(2, true)

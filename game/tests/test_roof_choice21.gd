@@ -53,7 +53,6 @@ func _knob(key: StringName, value: float) -> void:
 ## A run on the roof with the four breakthroughs shown, its core down: the
 ## choice open.
 func _at_the_choice(seed: int) -> StoryDirector:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 2.0)
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)
