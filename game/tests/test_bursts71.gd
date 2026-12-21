@@ -11,6 +11,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const LOOK := preload("res://art/burst_looks.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const SOURCE := &"test_bursts71"
 const AT := Vector3(2.0, 0.0, -3.0)
 
@@ -22,7 +23,6 @@ func cleanup() -> void:
 	super.cleanup()
 	Upgrades.clear()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 
 
 ## A floor, the hero at the origin aiming -Z, the rewards' drum with `ids` in chambers 1, 2 ...
@@ -37,10 +37,7 @@ func _stage(ids: Array[StringName] = []) -> void:
 	add_node(body)
 	body.global_position = Vector3(0.0, -0.5, 0.0)
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 3.0)
-	DrumController.numbers_of = -99
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.global_position = Vector3.ZERO
@@ -49,10 +46,8 @@ func _stage(ids: Array[StringName] = []) -> void:
 	var holder := Node.new()
 	add_node(holder)
 	_rig = Stage.add_drum(holder, _player)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 71
-	_rig.drum.setup(rng)
-	_rig.drum.combat_active = true
+	LoopDrum.start(_rig.drum, 71)
+	check(LoopDrum.is_game_drum(_rig.drum), "control: the game's drum - the loop's, the rewards'")
 	for i in ids.size():
 		_rig.drum.install(i + 1, ids[i])
 

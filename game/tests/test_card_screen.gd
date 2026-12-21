@@ -2,9 +2,10 @@
 ## The frame by kind (the catalog: a circle, a riveted circle, a nut), the name in
 ## «ёлочки», one line; an augmentation says «активная» or «пассивная — занимает
 ## камору, осечка». 1-N choose, X the extra answer, Space and Esc nothing.
-## And the knob `run/rewards`: §8б only with the presets 3 and 4А.
+## And the knob `run/rewards`: §8б, the rewards' drum of the loop.
 extends TestCase
 
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const CARDS: Array[Dictionary] = [
 	{"id": &"karepin", "kind": &"upgrade", "title": "Карепин", "line": "урон удара +15%"},
 	{"id": &"lunge", "kind": &"active", "title": "Стриж", "line": "бросок к цели с ударом"},
@@ -164,24 +165,17 @@ func test_a_line_keeps_its_dash_unit_and_last_word_together() -> bool:
 	return true
 
 
-## Rules §8б: `run/rewards` 1 by default; §8б holds only with «Шаг 3», «Наган 4А»
-## and «Петля» of §8в (game-developer2's DrumPresets.takes_rewards).
-func test_the_rewards_of_8b_hold_only_with_the_presets_3_and_4a() -> bool:
+## Rules §8б: the loop's drum is the rewards' one with `run/rewards` 1 (the code's default);
+## 0 switches the rewards off (§8а as it was).
+func test_the_rewards_of_8b_hold_with_run_rewards_1() -> bool:
 	TierRewards.register()
-	check_near(Tuning.default_of(&"run/rewards"), 1.0, "§8б run/rewards 1 by default")
 	var before := Tuning.base(&"run/rewards", 1.0)
-	Tuning.set_value(&"run/rewards", 1.0)
-	var on: Array[int] = []
-	for preset in range(DrumPresets.LEGACY, DrumPresets.LAST + 1):
-		if TierRewards.rewards_on(preset):
-			on.append(preset)
-	check_eq(on, [DrumPresets.STEP_3, DrumPresets.REVOLVER, DrumPresets.LOOP] as Array[int], "only 3, 4А and the loop 7 (§8в)")
-	TierPlan.register()
-	var structure := Tuning.base(&"run/structure", 1.0)
-	Tuning.set_value(&"run/structure", 0.0)
-	check(not TierRewards.rewards_on(DrumPresets.STEP_3) and not TierRewards.rewards_on(DrumPresets.REVOLVER), "R-39 only in the tier: the two levels of §8 have none")
-	Tuning.set_value(&"run/structure", structure)
-	Tuning.set_value(&"run/rewards", 0.0)
-	check(not TierRewards.rewards_on(DrumPresets.STEP_3) and not TierRewards.rewards_on(DrumPresets.REVOLVER), "0: §8а as it was")
+	for on: bool in [true, false]:
+		Tuning.set_value(&"run/rewards", 1.0 if on else 0.0)
+		var controller := DrumController.new()
+		add_node(controller)
+		LoopDrum.start(controller, 1)
+		check(controller.is_loop(), "control: the loop")
+		check_eq(controller.rewards(), on, "§8б run/rewards %d: the rewards' drum %s" % [int(on), "on" if on else "off"])
 	Tuning.set_value(&"run/rewards", before)
 	return true
