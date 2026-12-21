@@ -2,9 +2,7 @@
 ## T1: by default the author's balance (task-10.cfg's), was the tier as it was. `tier/wave_next_share` - the next wave of a skirmish, a
 ## fight, an elite room at that share killed (the horde keeps its half);
 ## `tier/wave_timeout` - the next wave that long after the one before came, every
-## wave of the tier; `tier/fight_healer` - a healer in the second wave of a fight
-## from the middle on; `tier/late_specials` - registered, nothing till the jumper
-## and the kamikaze come. And the WaveDirector's hook of the phantoms (§8в.12,
+## wave of the tier; no healer of the table in a fight's second wave (§8як.17). And the WaveDirector's hook of the phantoms (§8в.12,
 ## game-developer2's): they come with the wave and count in it.
 extends TestCase
 
@@ -49,7 +47,7 @@ func _roles(wave: Array) -> Array[StringName]:
 func test_the_knobs_and_their_defaults() -> bool:
 	TierPlan.register()
 	var expected: Dictionary[StringName, float] = {
-		&"tier/wave_next_share": 0.6, &"tier/wave_timeout": 20.0, &"tier/late_specials": 1.0, &"tier/fight_healer": 0.0,
+		&"tier/wave_next_share": 0.6, &"tier/wave_timeout": 20.0,
 	}
 	for key: StringName in expected:
 		check_near(Tuning.default_of(key), expected[key], "§8в.15 with T1 `%s` by default the author's" % key)
@@ -58,7 +56,6 @@ func test_the_knobs_and_their_defaults() -> bool:
 	check_eq(cfg.load(path), OK, "task-10.cfg")
 	check_near(float(cfg.get_value("tuning", "tier/wave_next_share", -1.0)), 0.6, "the playtest: 60 %")
 	check_near(float(cfg.get_value("tuning", "tier/wave_timeout", -1.0)), 20.0, "the playtest: 20 s")
-	check_near(float(cfg.get_value("tuning", "tier/fight_healer", -1.0)), 1.0, "the playtest: the healer")
 	return true
 
 
@@ -78,20 +75,14 @@ func test_the_next_wave_at_the_share_killed() -> bool:
 	return true
 
 
-## §8в.15: from the middle of the tier on a healer in the second wave of a fight.
-func test_a_healer_in_the_fights_second_wave() -> bool:
+## §8як.17 (over §8в.15's healer): no healer of the table in a fight's second wave - he
+## comes by his share.
+func test_no_healer_in_the_fights_second_wave() -> bool:
 	Tuning.remove_modifiers(SOURCE)
-	var plain := TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.FLATS, LevelTable.CREEP)
-	check(not _roles(plain[1]).has(LevelTable.SUPPORT), "by default: none")
-	Tuning.add_modifier(SOURCE, &"tier/fight_healer", Tuning.Op.SET, 1.0)
 	var late := TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.FLATS, LevelTable.CREEP)
-	check_eq(_roles(late[1]).count(LevelTable.SUPPORT), 1, "§8в.15 the second half: one healer in the second wave")
-	check(not _roles(late[0]).has(LevelTable.SUPPORT), "none in the first")
+	check(not _roles(late[1]).has(LevelTable.SUPPORT), "§8як.17 the second half: none in the second wave")
 	var early := TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.FLATS, LevelTable.CREEP)
 	check(not _roles(early[1]).has(LevelTable.SUPPORT), "the first half: none")
-	var skirmish := TierPlan.waves_of(TierPlan.SKIRMISH, true, true, TierPlan.FLATS, LevelTable.CREEP)
-	check(not _roles(skirmish[0]).has(LevelTable.SUPPORT), "a fight's only, not a skirmish's")
-	Tuning.remove_modifiers(SOURCE)
 	return true
 
 

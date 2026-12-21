@@ -3,10 +3,9 @@
 ## the creeps' places - the density as it was. Tier 1: the healer from fighting
 ## room 3 in every second, every one in the second half, 1-2 in each wave; the
 ## jumper from room 2 in every second, 1-2; the kamikaze in the second half in
-## every third, 1. Tier 2's workshops: the inspector by the healer's share, one a
-## wave at most (the lead); the fixer by the jumper's, the fused by the
-## kamikaze's (one a room) - the guarantee's assigned ones besides. Through the
-## director's own planning (_tier_waves, _workshop_roles) on SEEDS runs; the
+## every third, 1 (R-52's 1-2 on top past the middle apart: §8в.15). Tier 2's
+## workshops' mix is §8яв.2б.1's (test_workforce30). Through the director's own
+## planning (_tier_waves, _workshop_roles) on SEEDS runs; the
 ## shares of rooms printed (the metrics).
 extends TestCase
 
@@ -103,6 +102,9 @@ func test_tier_1_s_shares_in_the_creeps_places() -> bool:
 						wrong.append("%s: a wave with %d healers" % [tag, here])
 			elif healers > 0:
 				wrong.append("%s: %d healers out of their share" % [tag, healers])
+			# R-52 (§8в.15): a fight or a horde past the middle has 1-2 jumpers or kamikazes on top.
+			if second and (room["type"] == TierPlan.FIGHT or room["type"] == TierPlan.HORDE):
+				continue
 			var jumpers := _count(rows, LevelTable.JUMPER)
 			if TierPlan.jumper_room(ordinal):
 				with[LevelTable.JUMPER] += 1
@@ -142,54 +144,6 @@ func test_the_density_as_it_was() -> bool:
 				check(_count(rows, LevelTable.CREEP) <= creeps, "in the creeps' places")
 	var horde := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.STAIRS, LevelTable.CREEP, [], 1)
 	check_eq(_count(horde, LevelTable.SUPPORT), 0, "§8як.17 the horde's table without its healer (it comes by its share)")
-	return true
-
-
-## Task 30.12: tier 2's shares are §8яв.2б's mix (`t2/mix` 0); §8яв.2б.1's own
-## (the inspector one in each wave, met roles on) is test_workforce30's.
-func pinned() -> Dictionary:
-	# Task 32 (T1): the late specials (R-52) on by default now - over the shares,
-	# not in the creeps' places these count.
-	return {&"t2/mix": 0.0, &"tier/late_specials": 0.0}
-
-
-func test_tier_2_s_shares_and_one_inspector_a_wave() -> bool:
-	var rooms := 0
-	var inspector_rooms := 0
-	var fixer_rooms := 0
-	var fused_rooms := 0
-	var wrong: Array[String] = []
-	for seed in range(1, SEEDS + 1):
-		for room: Dictionary in _tier(seed, 2):
-			if room["vents"]:
-				continue
-			rooms += 1
-			var rows: Array = room["rows"]
-			var roles: Dictionary = room["roles"]
-			var ordinal: int = room["ordinal"]
-			var second: bool = room["second"]
-			var tag := "seed %d room %d" % [seed, ordinal]
-			for wave: Array in rows:
-				var here := wave.filter(func(e: Dictionary) -> bool: return e["role"] == Tiers.INSPECTOR and not e.get("elite", false)).size()
-				if here > 1:
-					wrong.append("%s: %d inspectors in a wave" % [tag, here])
-			if _count(rows, Tiers.INSPECTOR) > 0:
-				inspector_rooms += 1
-			var assigned: Array = roles.get("assigned", [])
-			var fixers := int(roles.get("fixers", 0))
-			if fixers > 0:
-				fixer_rooms += 1
-				if not TierPlan.jumper_room(ordinal) and not assigned.has(Tiers.FIXER):
-					wrong.append("%s: %d fixers out of the jumper's share" % [tag, fixers])
-			var fused := int(roles.get("fused", 0))
-			if fused > 0:
-				fused_rooms += 1
-				if fused > 1:
-					wrong.append("%s: %d fused" % [tag, fused])
-				if not TierPlan.kamikaze_room(ordinal, second) and not assigned.has(Tiers.FUSED):
-					wrong.append("%s: a fused out of the kamikaze's share" % tag)
-	check(wrong.is_empty(), "§8як.17 tier 2's shares: %s" % [wrong.slice(0, 6)])
-	print("ROLE SHARES tier 2, %d runs, %d workshop rooms: inspector %.0f %%, fixer %.0f %%, fused %.0f %%" % [SEEDS, rooms, 100.0 * inspector_rooms / maxi(rooms, 1), 100.0 * fixer_rooms / maxi(rooms, 1), 100.0 * fused_rooms / maxi(rooms, 1)])
 	return true
 
 

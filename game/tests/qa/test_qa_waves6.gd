@@ -177,11 +177,11 @@ func test_a_room_s_creeps_follow_the_chosen_path_a_borrowed_one_too() -> bool:
 ## How many rooms were borrowed.
 func _walk(run_seed: int) -> int:
 	var tier := global_script(&"TierPlan")
-	# The path's creeps by its table and the shares (tier/late_specials 0: its 1-2 specials on top in the second
-	# half, 1 the default since task 32 T1, are not the path's creeps' case).
+	# The path's creeps by its table and the shares; a fight or a horde past the middle has R-52's 1-2 specials
+	# on top (§8в.15).
 	await start_main(run_seed, {
 		&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
-		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"tier/late_specials": 0.0,
+		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 	})
 	no_hit_stop()
 	var known: Dictionary = {}
@@ -247,14 +247,24 @@ func _walk(run_seed: int) -> int:
 			if borrowed:
 				borrowed_seen += 1
 			# §8як.17: the shares take creeps' places - the creeps and the shares' roles together the table's.
-			var got_creeps: int = creeps[0] + shares[0]
-			check_eq(got_creeps, wanted, "§8a.4/R-36 (+ §8як.17's shares) seed %d, %s, a %s on the %s path%s: its creeps" % [run_seed, room_label(), type, chosen, " (%s, borrowed)" % info.get("template") if borrowed else ""])
+			var got: int = creeps[0] + shares[0]
+			_check_creeps(got, wanted, type, info, "seed %d, %s, a %s on the %s path%s" % [run_seed, room_label(), type, chosen, " (%s, borrowed)" % info.get("template") if borrowed else ""])
 		var kind := _a_door()
 		if kind == &"" or not await walk_through(kind):
 			break
 	tree.physics_frame.disconnect(watch)
 	await finish()
 	return borrowed_seen
+
+
+## A room's creeps and shares' roles against its table's creeps (§8a.4/R-36, §8як.17); a fight or a
+## horde past the middle has R-52's 1-2 jumpers or kamikazes on top (§8в.15).
+func _check_creeps(got: int, wanted: int, type: StringName, info: Dictionary, what: String) -> void:
+	var second: bool = info.get("second_half", false)
+	if second and (type == &"fight" or type == &"horde"):
+		check(got >= wanted + 1 and got <= wanted + 2, "§8a.4/R-36 (+ §8як.17's shares, R-52's 1-2 on top) %s: its creeps %d, the table's %d" % [what, got, wanted])
+	else:
+		check_eq(got, wanted, "§8a.4/R-36 (+ §8як.17's shares) %s: its creeps" % what)
 
 
 func _a_door() -> StringName:

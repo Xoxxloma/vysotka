@@ -82,24 +82,6 @@ func test_one_new_a_room_and_the_assigned_in_the_second_wave() -> bool:
 	return true
 
 
-func test_the_assignment_s_order_and_rooms() -> bool:
-	# §8яв.2б's order (task 30.12: `t2/mix` 0; §8яв.2б.1's in test_workforce30).
-	_knob(&"t2/mix", 0.0)
-	check_eq(Workforce.assign({}, 1, 6, true), [Tiers.WELDER] as Array[StringName], "§8яв.2б room 1: the welder")
-	check_eq(Workforce.assign({Tiers.WELDER: true}, 2, 6, true), [Tiers.LOADER] as Array[StringName], "then one a room: the loader")
-	var squeezed := Workforce.assign({Tiers.WELDER: true}, 2, 2, true)
-	check_eq(squeezed, [Tiers.LOADER, Tiers.FIXER] as Array[StringName], "§8яв.2в two rooms left for four: two now (the critic: spread evenly), the inspector waits for room 3")
-	# The critic's vents-at-the-door run: rooms 1-3 before the fork, a machine in room 3 - 1, 2, 2.
-	check_eq(Workforce.assign({}, 1, 3, false), [Tiers.WELDER] as Array[StringName], "room 1: the welder")
-	check_eq(Workforce.assign({Tiers.WELDER: true}, 2, 2, false), [Tiers.LOADER, Tiers.FIXER] as Array[StringName], "room 2: the loader and the fixer, the fused waits for a machine")
-	check_eq(Workforce.assign({Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true}, 3, 1, true), [Tiers.FUSED, Tiers.INSPECTOR] as Array[StringName], "room 3: the fused at its machine and the inspector")
-	check(Workforce.assign({}, 2, 1, true).size() == 4, "the last room before room 3: all it may (not the inspector)")
-	var last := Workforce.assign({Tiers.WELDER: true}, 4, 1, false)
-	check(last.has(Tiers.FUSED) and last.size() == 4, "§8яв.2в the last room: all, the fused too (at a wall): %s" % [last])
-	check(not Workforce.assign({Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true}, 3, 4, false).has(Tiers.FUSED), "no machine's spot and rooms left: the fused waits")
-	return true
-
-
 ## The critic: the snitch's wave (a copy of the last) keeps one inspector a wave
 ## (§8як.17, the lead: one a wave; one a room before).
 func test_a_copied_wave_keeps_one_inspector() -> bool:
@@ -278,47 +260,6 @@ func _missed(seed: int, met: Dictionary) -> int:
 			if failures.size() < 5:
 				failures.append("§8яв.2в seed %d met %s, not %s" % [seed, met.keys(), role])
 	return missed
-
-
-## The lead: an assigned fused with no machine's spot and no wall's stays unmet
-## and is assigned again in the next fighting room; the last one before the
-## Brigade stands him on any free floor. A 4 x 4 room with no machine: every
-## wall spot within 5 m of the hero's way in - «no spot» forced.
-func test_a_fused_with_no_spot_carried_then_any_free_floor() -> bool:
-	# §8яв.2б's fused from room 2 (task 30.12: `t2/mix` 0; §8яв.2б.1's in test_workforce30).
-	_knob(&"t2/mix", 0.0)
-	var director := RunDirector.new()
-	director.run = RunState.start(77)
-	director.run.level = 2
-	var plan := TierPlan.new()
-	plan.number = 2
-	for ordinal in [1, 2, 3]:
-		plan.rooms.append({"type": TierPlan.FIGHT, "second_half": false, "fork_after": false, "ordinal": ordinal})
-	plan.rooms.append({"type": TierPlan.REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
-	plan.rooms.append({"type": TierPlan.BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
-	director.run.tier = plan
-	director.run.path = TierPlan.STAIRS
-	director.run.vent_offer = false
-	director.run.met_roles = {Tiers.SHOCK: true, Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true, Tiers.INSPECTOR: true}
-	var tiny := RoomLayout.new()
-	tiny.size = Vector2(4.0, 4.0)
-	tiny.player_spawn = Vector2.ZERO
-	director.run.room = 2
-	var roles: Dictionary = director.call(&"_workshop_roles", TierPlan.FIGHT, tiny, director.run.rng(RunDirector.STREAM_TIER + 9))
-	check((roles["assigned"] as Array).has(Tiers.FUSED), "control: the fused assigned in room 2 (two rooms left)")
-	check_eq(int(roles["fused"]), 0, "no machine's spot, no wall's: he stands nowhere")
-	director.call(&"_with_workshop_roles", TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2), roles)
-	check(not director.run.met_roles.has(Tiers.FUSED), "the lead: so he stays unmet")
-	director.run.room = 3
-	roles = director.call(&"_workshop_roles", TierPlan.FIGHT, tiny, director.run.rng(RunDirector.STREAM_TIER + 9))
-	check((roles["assigned"] as Array).has(Tiers.FUSED), "the lead: assigned again in the next room")
-	check_eq(int(roles["fused"]), 1, "the last room before the Brigade: he stands")
-	var spots: PackedVector2Array = roles["fused_spots"]
-	check(spots.size() == 1 and tiny.is_free(spots[0], Workshops.FUSED_CLEAR), "on free floor: %s" % [spots])
-	director.call(&"_with_workshop_roles", TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2), roles)
-	check(director.run.met_roles.has(Tiers.FUSED), "met")
-	director.free()
-	return true
 
 
 func test_tier_1_unchanged_its_first_path_any() -> bool:

@@ -171,13 +171,11 @@ func test_any_push_slams_and_a_thrown_enemy_takes_only_its_25() -> bool:
 	return true
 
 
-## The slam belongs to whoever pushed: from the hero it is his damage with the
-## psychosis bonus; from the brute's circle (8 m/s outward) 15 as it is. Since task 60.2 the brute
-## spares its own by default (rules 7 «Громила задания 60», p. 6): its friendly fire named on here
-## (`brute/friendly_fire` 1, «как было») - the slam is the subject.
+## The slam belongs to whoever pushed: from the hero it is his damage with the psychosis
+## bonus. (The brute's circle pushes none of its own: no friendly fire of the enemies.)
 func test_the_slam_is_the_damage_of_whoever_pushed() -> bool:
 	# Psychosis raised to about 50: the bonus (rules 5.4) is half of bonus_max x psychosis / 100.
-	var knobs := {&"psychosis/start_accumulated": 41.0, &"creep/hp": 500.0, &"fists/knockback": 12.0, &"brute/friendly_fire": 1.0}
+	var knobs := {&"psychosis/start_accumulated": 41.0, &"creep/hp": 500.0, &"fists/knockback": 12.0}
 	await _setup(2906, knobs)
 	var psychosis := drum.psychosis_total()
 	check(psychosis > 30.0, "control: psychosis is raised: %.1f" % psychosis)
@@ -189,23 +187,6 @@ func test_the_slam_is_the_damage_of_whoever_pushed() -> bool:
 	# 12 m/s, 0.3 m of floor: about 11.2 m/s into the wall - 35.2 before the bonus.
 	var plain := float(by_hero[0]["amount"]) / bonus if by_hero.size() == 1 else 0.0
 	check(by_hero.size() == 1 and plain >= _slam(sqrt(144.0 - 18.0)) - 1.0 and plain <= _slam(12.0) + 0.01, "§2.15/§1.5/§8яш.1 pushed by the hero: its blow by the speed x (1 + the bonus of psychosis %.0f): %.2f before the bonus (%s)" % [psychosis, plain, by_hero.map(func(h: Dictionary) -> float: return h["amount"])])
-	await _teardown()
-	await _setup(2907, knobs.merged({&"brute/hp": 5000.0}))
-	place_player(Vector3(-10.6, 0.0, 4.2))
-	var inside := spawn(&"creep", _by_the_wall(0.4, 0.05, 2.0))
-	var brute := spawn(&"brute", Vector3(-8.6, 0.0, 2.6), true) as Brute
-	var waited := 0
-	while brute.state != Brute.State.TELEGRAPH and waited < 120:
-		player.health.heal(1000.0)
-		await physics_frames(1)
-		waited += 1
-	check_eq(brute.state, Brute.State.TELEGRAPH, "control: the brute starts its circle")
-	while brute.state == Brute.State.TELEGRAPH:
-		await physics_frames(1)
-	await game_seconds(0.5)
-	var by_brute := _wall_hits(inside)
-	# 8 m/s from 5 cm off the wall: about 8 m/s into it - 32 as it is.
-	check(by_brute.size() == 1 and absf(float(by_brute[0]["amount"]) - _slam(8.0)) < 1.0, "§2.15/§8яш.1 pushed by the brute's circle: its blow by the speed as it is (about 32), whatever the psychosis: %s" % [by_brute.map(func(h: Dictionary) -> float: return h["amount"])])
 	await _teardown()
 	return true
 
@@ -280,12 +261,11 @@ func test_the_brute_is_slammed_from_1_5_mps() -> bool:
 	return true
 
 
-## Rules 7 (D-038): the brute's circle hits its own - 25 and a push of 8 m/s
-## outward - every enemy in the circle; nobody outside it; not the brute itself. Since task 60.2 only
-## with `brute/friendly_fire` 1 («Громила задания 60», p. 6: by default its own are spared - its
-## circle waits for task 60.9 with its close fight); named on here.
-func test_the_brute_s_circle_hits_its_own() -> bool:
-	await _setup(2912, {&"creep/hp": 500.0, &"brute/hp": 5000.0, &"psychosis/bonus_max": 0.0, &"brute/friendly_fire": 1.0})
+## Rules 7 (D-038) with «Громила задания 60», p. 6 (no friendly fire of the enemies): the brute's
+## circle hits the hero for 25; its own in the circle - a creep, another brute - take nothing and are
+## not pushed; the brute not itself.
+func test_the_brute_s_circle_spares_its_own() -> bool:
+	await _setup(2912, {&"creep/hp": 500.0, &"brute/hp": 5000.0, &"psychosis/bonus_max": 0.0})
 	place_player(Vector3(2.0, 0.0, 2.0))
 	var brute := spawn(&"brute", Vector3(0.0, 0.0, 2.0), true) as Brute
 	var near := spawn(&"creep", Vector3(0.0, 0.0, 4.2))
@@ -305,11 +285,10 @@ func test_the_brute_s_circle_hits_its_own() -> bool:
 		await physics_frames(1)
 	await game_seconds(0.6)
 	check_near(hp - player.health.hp, 25.0, "control: the circle hits the hero for 25")
-	check_near(damage_on(near), 25.0, "§7 a creep in the circle takes 25", 0.001)
-	check_near(flat_distance(near.global_position, near_from), 8.0 * 8.0 / 60.0, "§7 and is pushed at 8 m/s (1.07 m)", 0.2)
-	check(flat(near.global_position - near_from).normalized().dot(flat(near_from - centre).normalized()) > 0.9, "§7 outward from the centre of the circle")
+	check(hits_on(near).is_empty(), "task 111: a creep in the circle takes nothing")
+	check(flat_distance(near.global_position, near_from) < 0.3, "task 111: and is not pushed: %.2f m" % flat_distance(near.global_position, near_from))
 	check(hits_on(far).is_empty(), "§7 a creep 3.6 m from the centre (outside 3.2) is untouched")
-	check_near(damage_on(other), 25.0, "§7 another brute in the circle takes 25 too", 0.001)
+	check(hits_on(other).is_empty(), "task 111: another brute in the circle takes nothing")
 	check(hits_on(brute).is_empty(), "§7 the brute does not hit itself")
 	await _teardown()
 	return true
