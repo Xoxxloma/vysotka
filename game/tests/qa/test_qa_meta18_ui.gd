@@ -21,7 +21,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const META18 := preload("res://tests/qa/test_qa_meta18.gd")
-const PERKS17 := preload("res://tests/qa/test_qa_perks17.gd")
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 const REORDER := "class_name ChamberReorderScreen"
 const ARMOR := "§8м-armor"

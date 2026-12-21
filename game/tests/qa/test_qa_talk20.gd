@@ -22,7 +22,6 @@ extends "res://tests/qa/qa_base.gd"
 const META := "res://run/meta_store.gd"
 const CHARACTERS := "../docs/characters.md"
 const WHO: Array[String] = ["TEACHER", "ENGINEER", "DOCTOR"]
-const WHO_NODE := {"TEACHER": &"teacher", "ENGINEER": &"engineer", "DOCTOR": &"doctor"}
 ## characters.md's headings by group, each character's own words for them.
 const HEADINGS := {
 	"MEET": ["Знакомство"], "HOUSE": ["О доме"], "TRIES": ["О попытках"], "SHELTER": ["Убежище и вылазки"],

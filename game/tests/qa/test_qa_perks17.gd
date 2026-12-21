@@ -85,7 +85,6 @@ const GUARD := [0.08, 0.04, 0.04]
 const STABILIZER := 0.12
 const FISTS := [0.10, 0.05, 0.05]
 const DRIVE := [0.06, 0.03, 0.03]
-const COCK := [0.6, 0.3, 0.3]
 const LONG_DASH := 0.15
 ## §8яу.16: «Храповик» - a misfire through Q half the charge (drum/q_misfire_cost 0.5).
 const Q_MISFIRE_COST := 0.5
@@ -119,7 +118,6 @@ const SHELTER_WALK := 1.75
 ## §8яу.32 (task 50): «Гиперболоид» (rail) and «Гарпун» (harpoon) in the choice from tier 1 - at the start too; §8яу.21:
 ## «Белый шум» bought («Модуль «Белый шум»», 150).
 const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
-const OPENED_BY := {&"mod_arson": &"arson", &"mod_casing": &"casing", &"mod_chain": &"chain", &"mod_decoy": &"decoy", &"mod_white_noise": &"white_noise"}
 const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain", &"decoy", &"slowtime",
 	&"rail", &"harpoon", &"white_noise"]
 ## No harm and no bonus: the numbers are the purchases' and the upgrades' alone.

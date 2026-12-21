@@ -11,7 +11,6 @@ const LOOP := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 }
-const PAD_TRIGGER := ["axis", JOY_AXIS_TRIGGER_RIGHT, 1.0]
 ## The strong strike's windup (rules 8c.1: 0.25 s) and its blow out.
 const STRIKE_OUT := 0.6
 

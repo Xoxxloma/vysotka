@@ -15,7 +15,6 @@ const LANE := 0.75
 const EXACT := {&"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"creep/hp": 500.0, &"brute/damage": 0.0, &"env/count_max": 0.0}
 ## «Громила задания 60», p. 2.
 const FROM := 6.0
-const UP_TO := 11.0
 const EVERY := 2.5
 ## Task 79.2 (the author: «их разбег слишком долго»): the hunch 0.7 s (was 1), its aim 0.4 s (was 0.7).
 const WINDUP := 0.7

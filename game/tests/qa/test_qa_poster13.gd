@@ -183,11 +183,6 @@ func test_a_main_thing_in_every_room_of_the_house() -> bool:
 	return true
 
 
-## The holograms of the room built now (Hologram's script).
-func _holograms() -> Array:
-	return _posters()["holo"]
-
-
 ## §8д.17 (the author's «да», 5 December; R-70): the ad hologram by holo/chance - at 0
 ## none anywhere, a lit poster in every room of the house; at 1 never in the ventilation,
 ## on the tech floor or at the boss's arena, one a room, never with a lit poster, in the

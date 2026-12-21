@@ -29,8 +29,6 @@ extends "res://tests/qa/qa_base.gd"
 
 const BILLET_TAG := &"brigade_billet"
 const THROW_FROM := 6.0
-const THROW_WARN := 0.8
-const THROW_PERIOD := 2.2
 const BILLET_DAMAGE := 15.0
 const THROW_FROM_31 := 4.0
 const THROW_WARN_31 := 0.6

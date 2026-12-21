@@ -316,15 +316,6 @@ func test_the_scrap_lasts_between_launches_and_a_new_run_carries_nothing() -> bo
 	return true
 
 
-## The modules of the tier's pool the drum has not.
-func _not_in_drum() -> Array[StringName]:
-	var out: Array[StringName] = []
-	for id in RunDirector.TIER_MODULES:
-		if not _drum.drum.module_ids().has(id):
-			out.append(id)
-	return out
-
-
 ## The old answers of the install screen (the gate's bot, a client of rules §8)
 ## work on the tier's screen: install(chamber) puts the module in, scrap() and
 ## leave() send it to scrap.

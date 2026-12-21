@@ -86,13 +86,6 @@ static func _ask(place: Node, method: StringName, args: Array = []) -> Variant:
 	return null
 
 
-func _talk_node() -> Node:
-	for node in tree.get_nodes_in_group(&"basement_talk"):
-		if main.is_ancestor_of(node):
-			return node
-	return null
-
-
 func _panel() -> Node:
 	for node in tree.get_nodes_in_group(&"talk_panel"):
 		if main.is_ancestor_of(node):

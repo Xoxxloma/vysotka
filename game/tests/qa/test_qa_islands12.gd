@@ -23,14 +23,11 @@
 ##
 ## Task 13 (§8д.3-5, R-67, R-68): the islands become the medium and the large assemblies
 ## the generator sets in the templates' places (game-developer2). Once the code holds his
-## line (GENERATOR), the tests of §8г the new rules replace - how many islands (the vents
+## line, the tests of §8г the new rules replace - how many islands (the vents
 ## have theirs now), the ways round them, their things, their themes by sense - say so
 ## and leave it to test_qa_assemblies13 and test_qa_assemblyroom13; the props' scale,
 ## no underlay, the doors and the ways in, the cover stay.
 extends "res://tests/qa/qa_base.gd"
-
-const GENERATOR := "class_name AssemblyPicks"
-
 
 const ROOMS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2"]
 const CORRIDORS: Array[StringName] = [&"corridor_l", &"corridor_t", &"corridor_kitchen"]
@@ -65,12 +62,6 @@ static func _bounds(layout: RoomLayout, island: int) -> Rect2:
 	for r in rects:
 		box = box.merge(r)
 	return box
-
-
-## Its gap to the room's edge (the nearest wall of the four).
-static func _edge_gap(layout: RoomLayout, rect: Rect2) -> float:
-	var half := layout.size * 0.5
-	return minf(minf(rect.position.x + half.x, half.x - rect.end.x), minf(rect.position.y + half.y, half.y - rect.end.y))
 
 
 static func _layouts(ids: Array) -> Array:

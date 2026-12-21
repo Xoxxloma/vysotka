@@ -24,11 +24,6 @@ const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const HOLO := "res://art/hologram.gd"
 ## R-71 (a93dea9): the slogan in the figure's plane - game-developer's code of it has this.
 const R71 := &"slogan_text"
-## Rules 8d.16 (R-68): the slogans of order, as they are laid in two lines.
-const SLOGANS_ORDER: Array[String] = [
-	"СОБЛЮДАЙТЕ\nПОРЯДОК", "НЕ ДОПУСКАЙТЕ\nПРАВОНАРУШЕНИЙ", "СООБЩАЙТЕ\nО ПОСТОРОННИХ",
-	"ПОСТОРОННИМ\nВХОД ВОСПРЕЩЁН", "БЕРЕГИТЕ\nОБЩЕЕ ИМУЩЕСТВО", "ТИШИНА\nПОСЛЕ 23:00",
-]
 ## Rules 8d.15 (R-72, 402e07f and f73d7ee): the hologram an ad of the VR glasses
 ## «ГОРИЗОНТ», amber; its slogans change with its phase - the presenter 4-6 s, a ripple
 ## 0.5 s, the glasses 3-4 s, a ripple 0.5 s - so every 3.5-6.5 s.

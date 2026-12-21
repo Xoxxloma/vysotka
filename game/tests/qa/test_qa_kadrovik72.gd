@@ -30,7 +30,6 @@ const WAVE_MOST := 15.0
 const LAST_STEP := 3.5
 const SEAL_SEC := 5.0
 const REFUSAL_DAMAGE := 5.0
-const REFUSAL_TICK := 0.5
 const FINAL_SEC := 2.5
 ## §8яэ.4 (task 91): kadr/vanish_sec 0.4 - «от удара до исчезновения 2,9 с»; his clerks go «как подручные Трёхликой»
 ## (§7а: in 2 s).

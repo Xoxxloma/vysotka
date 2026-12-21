@@ -14,7 +14,6 @@ extends "res://tests/qa/qa_base.gd"
 
 const EVENT_FROM := 4
 const QUEUE_PRICE := 40
-const GRANNY_HP := 25.0
 ## §8ш.7: 500 seeds a tier.
 const SEEDS := 500
 const TIER := {

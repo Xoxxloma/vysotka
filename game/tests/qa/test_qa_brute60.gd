@@ -23,8 +23,6 @@ extends "res://tests/qa/qa_fight51.gd"
 
 ## «Громила задания 60.9».
 const GRAB := 1.6 * 1.2
-const CLOSE := 3.0 * 1.2
-const LEAP_FROM := 3.0
 const LEAP_WINDUP := 0.6
 const LEAP_AIM := 0.3
 const LEAP_LENGTH := 4.0
@@ -39,7 +37,6 @@ const KAMIKAZE := "res://enemies/kamikaze.tscn"
 const SIZE := {&"brute/scale": 1.2, &"elite/brute_scale": 1.15, &"t2/enemy_dmg": 1.0}
 const BODY := 0.78
 const FROM := 6.0
-const UP_TO := 11.0
 const LENGTH := 10.0
 ## The rooms of tier 1 with inner corners (rules p. 3).
 const CORNERED: Array[StringName] = [&"corridor_l", &"corridor_t", &"corridor_kitchen"]

@@ -10,8 +10,6 @@
 ## section house: runs [{paths {tier: {path: n}}, shots {module: n}}], trio_head, brigade_form).
 extends "res://tests/qa/qa_base.gd"
 
-const PATH_SHARE := 0.6
-const MODULE_MIN := 10
 const MAX_ANSWERS := 3
 
 

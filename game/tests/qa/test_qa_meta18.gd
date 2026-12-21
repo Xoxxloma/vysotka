@@ -28,7 +28,6 @@
 ## MetaTrail (director.trail(), strips(), free_in(enemy), slows(enemy)). PENDING until each.
 extends "res://tests/qa/qa_base.gd"
 
-const PERKS17 := preload("res://tests/qa/test_qa_perks17.gd")
 const PERKS_PATH := "res://run/meta_perks.gd"
 const TASKS_PATH := "res://run/teacher_tasks.gd"
 const ARMOR := "§8м-armor"

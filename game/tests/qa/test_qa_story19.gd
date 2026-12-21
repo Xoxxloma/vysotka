@@ -29,8 +29,6 @@ const GOAL := "ВЫХОДЫ ИЗ ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИ
 ## A new game's first start: the story on, the run opening in the shelter.
 const NEW_GAME := {&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/basement": 1.0, &"run/structure": 1.0}
 const SUMMARY := "^Ярус 1 · комнат (\\d+) · лом \\+(\\d+) · психоз (\\d+)$"
-## Rules 8ya-zh (A6): game-developer-3's results on the shelter's plate (his announced name).
-const RESULTS_26 := "func stats_text"
 
 
 func _meta() -> GDScript:
@@ -368,7 +366,7 @@ func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 ## 8n.8): with the run's results under it the plate no longer goes by itself - still open after
 ## 6 s, «{interact} — дальше» at its bottom, E shuts it (its first second's guard and «moving never
 ## shuts it» stay: test_the_hero_comes_to_after_a_death). From game-developer-3's results
-## (RESULTS_26 in the code) on.
+## on.
 func test_the_summary_goes_by_itself() -> bool:
 	_fresh_meta()
 	var knobs := NEW_GAME.duplicate()

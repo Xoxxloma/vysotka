@@ -22,11 +22,7 @@ const AT_IT := {
 ## §8у.15: the pendulum's chain 2.5 + 3 × 3 m; the foreman's circle ~1.8 m; the arc 150°.
 const PENDULUM_END := 11.5
 const FOREMAN_CIRCLE := 1.8
-const PENDULUM_ARC := 150.0
-## §8у.15: the scissors' blade 6 m; the angle 90° → 10°; a new turn 25° off the last at least.
-const SCISSORS_ARM := 6.0
-const SCISSORS_FROM := 90.0
-const SCISSORS_TO := 10.0
+## §8у.15: a new turn of the scissors 25° off the last at least.
 const TURN_APART := 25.0
 const OUT := 3.0
 

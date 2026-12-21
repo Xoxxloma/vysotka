@@ -29,8 +29,6 @@ const WARN := 0.8
 ## §8с.5 with §2.17 as task 44 has it (e2adc21b, the author: «убрать урон от окружения по ГГ»): the press's
 ## blow takes nothing off the hero (it hit him for 40 before); the enemies in its zone as ever.
 const PRESS_HERO_DAMAGE := 0.0
-## 8s.12: a press paired with a belt covers its last 2 m.
-const PAIR_COVER := 2.0
 const FIGHTS: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 
 

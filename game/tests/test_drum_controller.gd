@@ -114,11 +114,6 @@ func _fight(mode: float = ROULETTE, peek: bool = false, seed_value: int = 1) -> 
 	return controller
 
 
-## Enough fight time for the cooldown to end.
-func _wait_for_glitch(controller: DrumController) -> void:
-	controller.advance(40.0)
-
-
 ## The cooldown rule after one drum action: `seconds` of fight, not less.
 func _check_cooldown(controller: DrumController, recorder: Recorder, seconds: float, label: String) -> void:
 	check(not controller.is_ready(), "%s: the drum is not ready" % label)

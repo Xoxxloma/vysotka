@@ -25,7 +25,6 @@ const NEAR := 4.0
 const LUNGE_LEN := 7.0
 const LUNGE_WINDUP := 0.5
 const LUNGE_WIDTH := 1.2
-const LUNGE_DAMAGE := 12.0
 ## Task 78.7: her wave's window (was «Выпад»'s own `boss/cook/lunge_open` 1.2 s).
 const LUNGE_OPEN := 3.0
 const COMBO_GAP := 0.4

@@ -17,15 +17,12 @@ const INSPECTOR := "res://enemies/inspector.tscn"
 const BLOW_TAG := &"stamp_blow"
 const WARN := 0.6
 const BEAM := 2.0
-const REST_OLD := 3.0
 const REST := 2.0
-const PERIOD_OLD := 6.0
 const PERIOD := 4.0
 ## 8yal.3 «метка раз в 4 с» - from a mark to the next, 4.0 s, his wind-up 0.5 s inside them (the lead, 9 Dec).
 ## Before it, 8ya-v.1's reading in the code: the mark right after the wind-up, the period counted after it -
 ## stamp to stamp the period + 0.5 s.
 const STAMP_WINDUP := 0.5
-const KEEP_OLD := Vector2(8.0, 10.0)
 const KEEP := Vector2(5.0, 6.0)
 const BLOW_DAMAGE := 15.0
 const BLOW_REACH := 2.2

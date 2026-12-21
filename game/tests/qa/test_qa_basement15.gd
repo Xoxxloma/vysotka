@@ -29,7 +29,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const STALLS := &"basement_stalls"
 ## §8к.5: game-developer2's heavy door - out by E only.
 const DOOR_E := "E — выйти"
 const BASEMENT := &"basement"
@@ -211,23 +210,6 @@ func _go_up() -> bool:
 		await physics_frames(1)
 	await physics_frames(3)
 	return not _in_basement() and int(director.run.room) == 1
-
-
-func _stall(what: StringName) -> Node3D:
-	for node in tree.get_nodes_in_group(STALLS):
-		if main.is_ancestor_of(node) and StringName(node.get(&"what")) == what:
-			return node
-	return null
-
-
-## The texts of `stall`'s labels (`visible_only`: those shown now).
-func _stall_text(stall: Node, visible_only: bool = false) -> String:
-	var out := ""
-	for label: Node in stall.find_children("*", "Label3D", true, false):
-		if visible_only and not (label as Label3D).is_visible_in_tree():
-			continue
-		out += (label as Label3D).text + " | "
-	return out
 
 
 ## The hero by `stall` (within its reach), E pressed.

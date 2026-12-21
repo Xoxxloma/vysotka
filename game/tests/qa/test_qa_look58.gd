@@ -42,7 +42,6 @@ const HP := 300.0
 ## §8яф.18: «Горячий цех» - 70, a blow of 2 m, the nearest real enemy within 8 m.
 const BILLET := 70.0
 const BILLET_RADIUS := 2.0
-const BILLET_REACH := 8.0
 
 var _sounds: Array[StringName] = []
 

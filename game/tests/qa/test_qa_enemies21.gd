@@ -23,18 +23,15 @@ const ZONE_RADIUS := 3.0
 const ZONE_WARN := 0.5
 const ZONE_SEC := 5.0
 const SLOW := 0.3
-const FUSED_HP := 140.0
 const FUSED_HP_HEALER := 100.0
 const FUSED_AURA := 9.0
 const FUSED_AURA_31 := 13.5
-const HEALER_AURA := 5.0
 const HEAL_SHARE := 0.04
 const RAGE := 0.25
 const DEATH_STUN := 0.5
 ## §8яв.2б.1 with 8yak.9 (cadf11f): once met, the fused in every fighting room, two in the second half
 ## (t2/fused_late 2), within the red cap.
 const FUSED_LATE := 2
-const FUSED_REACH := 3.0
 const FUSED_WARN := 0.9
 const FUSED_PERIOD := 3.0
 const FUSED_DAMAGE := 25.0
@@ -336,7 +333,6 @@ func _run_speed(shock: Node3D, here: Vector3) -> float:
 ## riding, stops and strikes as before; a knock back moves him neither off his rail nor along it; the
 ## rail drawn with its stops at both ends. Its rail laid by hand along the north wall of «open».
 const RAIL := "func rail_goal("
-const RAIL_SPEED := 1.5
 func test_the_fused_rides_his_rail_and_strikes_standing() -> bool:
 	# cadf11f: no rails at all - this case turns into «none, he stands».
 	await _the_fused_has_no_rail()
@@ -454,14 +450,9 @@ func test_the_fused_heals_in_his_aura_as_the_healer() -> bool:
 	return true
 
 
-## Rules 8ya-v (task 24, D-075; game-developer's slice G) over 8t.4: tier 2's six roles.
-const T2_ROLES: Array[StringName] = [&"shock", &"welder", &"loader", &"inspector", &"fixer", &"fused"]
 ## The roles new to the player on tier 2 (the stakhanovite is the mass, met from room 1).
 const T2_NEW: Array[StringName] = [&"welder", &"loader", &"inspector", &"fixer", &"fused"]
 const T1_ROLES: Array[StringName] = [&"creep", &"shooter", &"support", &"brute", &"jumper", &"kamikaze"]
-## Rules 8yav.2b.1 (task 30.12, question 42 - the lead's default; 471de24 with 71fb46d): tier 2's mix.
-## Till game-developer's code holds its knob (the marker), the checks of 8yav.2-2v with 8yak.17 stand.
-const NEW_MIX := "&\"t2/shock_share\":"
 const FIGHTING_T2: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 ## The fused's rooms (5572e8f, after game-developer2's 81bc904): a fighting room where
 ## Workshops.fused_spots finds a spot at the machines (a rail along their row - the lathe hall, the
@@ -483,7 +474,7 @@ const LATE_ELITES: Array[StringName] = [&"welder", &"loader"]
 ## fixer from room 2; a fixer after its first meeting (a random one) only in fights and hordes,
 ## 1-2; at most 3 red sources a room (the fused, the presses, the fixers) but where an appointed
 ## red role first came; at most one inspector; no tier 1 enemy off the vents.
-## With 8yav.2b.1 in the code (NEW_MIX), its fighting rooms (skirmish, fight, horde, elite; off the
+## With 8yav.2b.1 in the code, its fighting rooms (skirmish, fight, horde, elite; off the
 ## vents) instead (_new_mix_problems): from fighting room 3 the shock-workers at most half of all a
 ## room's enemies (1c06cac); one new role a room in the order welder (room 1), inspector, fixer, loader;
 ## the fused first in the first room with a spot at the machines from room 3 that brings no other new

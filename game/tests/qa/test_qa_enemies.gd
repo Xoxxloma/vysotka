@@ -19,20 +19,6 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await physics_frames(2)
 
 
-## How long `enemy` stays in `state` once it gets there (the first time within `limit`).
-func _state_time(enemy: Enemy, state: int, limit: float) -> float:
-	var until := clock.now + limit
-	# A state already under way is let pass: only a whole one is measured.
-	while is_instance_valid(enemy) and enemy.get(&"state") == state and clock.now < until:
-		await physics_frames(1)
-	while is_instance_valid(enemy) and enemy.get(&"state") != state and clock.now < until:
-		await physics_frames(1)
-	var start := clock.now
-	while is_instance_valid(enemy) and enemy.get(&"state") == state and clock.now < until:
-		await physics_frames(1)
-	return clock.now - start
-
-
 func test_enemies_appear_under_a_0_7_s_mark_inactive_and_invulnerable() -> bool:
 	await start_main(1801)
 	no_hit_stop()

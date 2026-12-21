@@ -22,7 +22,6 @@ extends "res://tests/qa/qa_base.gd"
 ## game's piece has is_crumbling() (game-developer-3), 7a.4's 5 s before it.
 const BLOCK_7A := 5.0
 const BLOCK_33 := 2.0
-const CRUMBLE := 0.3
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
 ## Task 78.7: her waves pinned to one combo (each collapse apart, as before the waves; her waves - test_trio_waves78).

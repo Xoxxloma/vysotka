@@ -27,8 +27,6 @@ const LOOP := {
 	&"creep/hp": 5000.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 }
 const ARMOR_SCALE := 0.25
-## game-developer2's plates' models on the brute's bones (rules 8g.7).
-const PLATES_ON_BONES := "const PLATES_MODEL := \"res://art/characters/brute/armor/plates.glb\""
 ## Rules 8g.7 (R-63, 2be45aa: the concept the author passed): five plates - the chest,
 ## the belly, both shoulders, the left forearm (Mixamo's bones).
 const PLATE_BONES: Array[String] = ["mixamorig_Spine2", "mixamorig_Spine1", "mixamorig_LeftArm", "mixamorig_RightArm", "mixamorig_LeftForeArm"]
@@ -106,7 +104,7 @@ static func _seen(nodes: Array) -> Array:
 ## How the armour shows while it holds. Rules 8g.8 (task 12, game-developer2's
 ## d902c29; 8c.13 had steel plates on him): the stand-in plates hidden till the plates'
 ## models (8g.7), a metal sheen marks the armoured brute. Rules 8g.7 once the models are
-## on his bones (game-developer2's line PLATES_ON_BONES; the models 90c1e0e): steel
+## on his bones (the models 90c1e0e): steel
 ## plates on the bones of his chest, shoulders and left forearm (the right is the
 ## piston), no sheen any more.
 func _check_marked(armor: Node) -> void:

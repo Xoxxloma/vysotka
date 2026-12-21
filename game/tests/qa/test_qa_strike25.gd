@@ -16,7 +16,6 @@ const STRIKE := {&"grab/enabled": 0.0, &"drum/preset": 1.0, &"psychosis/bonus_ma
 ## Rules 8c.1-2, task 25 §1.
 const WINDUP := 0.25
 const COOLDOWN := 1.2
-const BUFFER := 0.2
 
 
 func _setup(run_seed: int) -> void:

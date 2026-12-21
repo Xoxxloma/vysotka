@@ -29,9 +29,8 @@ const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 
 const FLATS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t"]
 const VENTS: Array[StringName] = [&"vent_ducts", &"vent_box", &"tech_floor"]
-## The glowing kits of a wall: the Housekeeper's screens, a neon tube, the cables.
+## The Housekeeper's screens on a wall.
 const SCREENS: Array[String] = ["upravdom_terminal", "wall_notice"]
-const WALL_GLOW: Array[String] = ["upravdom_terminal", "wall_notice", "wall_neon", "wall_cables"]
 
 
 static func _layouts(ids: Array) -> Array:
@@ -44,15 +43,6 @@ static func _layouts(ids: Array) -> Array:
 
 static func _label(row: Array) -> String:
 	return "%s%s" % [row[0], " mirrored" if row[1] else ""]
-
-
-static func _wall_sources(layout: RoomLayout) -> int:
-	var count := 0
-	for item: Dictionary in layout.decor:
-		var kind := String(item.get("kind", ""))
-		if kind == "sign" or kind == "poster" or (kind == "kit" and WALL_GLOW.has(String(item.get("kit", "")))):
-			count += 1
-	return count
 
 
 ## The colours a node shows: its materials' albedo and emission, a shader's colour
@@ -202,31 +192,6 @@ func test_the_walls_lit_the_floor_not_a_beacon_by_each_hazard() -> bool:
 			check(lit, "§8g.18 %s: a red beacon by the hazard at %s" % [_label(row), at])
 	await finish()
 	return true
-
-
-
-
-## True while the glitch's overlay lies over a mesh of the node: a shader's colour
-## parameter or a material's albedo or emission the glitch's (task 57: its static's
-## white, Palette.GLITCH; was the violet signal).
-static func _rippling(node: Node) -> bool:
-	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
-	if node is MeshInstance3D:
-		meshes.append(node)
-	for mesh: Node in meshes:
-		var overlay := (mesh as MeshInstance3D).material_overlay
-		var colors: Array[Color] = []
-		if overlay is StandardMaterial3D:
-			colors.append((overlay as StandardMaterial3D).albedo_color)
-			colors.append((overlay as StandardMaterial3D).emission)
-		elif overlay is ShaderMaterial and (overlay as ShaderMaterial).shader != null:
-			for uniform: Dictionary in (overlay as ShaderMaterial).shader.get_shader_uniform_list():
-				var value: Variant = (overlay as ShaderMaterial).get_shader_parameter(uniform["name"])
-				if value is Color:
-					colors.append(value)
-		if colors.any(func(c: Color) -> bool: return Color(c, 1.0).is_equal_approx(Palette.GLITCH)):
-			return true
-	return false
 
 
 

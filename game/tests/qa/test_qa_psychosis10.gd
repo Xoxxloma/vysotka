@@ -156,30 +156,6 @@ func _to_chamber(chamber: int) -> bool:
 	return drum.drum.shot_chamber(true) == chamber
 
 
-## Whether the camera's frame shows a body standing at `at` (its middle, ~1 m up).
-func _in_frame(at: Vector3) -> bool:
-	var camera := tree.root.get_viewport().get_camera_3d()
-	return camera != null and camera.is_position_in_frustum(at + Vector3(0.0, 1.0, 0.0))
-
-
-## A floor point of the room the camera's frame does not show (the farthest such), else INF.
-func _out_of_frame() -> Vector3:
-	var bounds := arena.get_bounds()
-	var best := Vector3.INF
-	var best_length := 0.0
-	var z := bounds.position.y + 1.0
-	while z < bounds.end.y - 1.0:
-		var x := bounds.position.x + 1.0
-		while x < bounds.end.x - 1.0:
-			var at := Vector3(x, 0.0, z)
-			if not _in_frame(at) and flat_distance(at, _centre) > best_length:
-				best = at
-				best_length = flat_distance(at, _centre)
-			x += 1.0
-		z += 1.0
-	return best
-
-
 ## §8яу.4, 7 (task 50): the charged strike's shots - a plain active one (the wave) 0, an overclocked
 ## active one («Разрядник») +10, a plain passive's misfire («Кинетик») 0; «Пятилетка» installed
 ## «overclocked» stays plain, its misfire 0 (§8яу.4а, task 64.5); Q's shot of an overclocked one +10

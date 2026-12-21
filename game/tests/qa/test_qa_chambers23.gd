@@ -30,7 +30,6 @@ const LOOP := {
 }
 ## Rules 8ya-b.2, 6, 5, 7a; 2.2 (the enemies' push fades at 30 m/s²); 8c.5 (the loop's 6 s).
 const SYNTH_PULL_SEC := 1.5
-const SYNTH_RADIUS := 5.0
 const SYNTH_DAMAGE := 60.0
 const THROW_REACH := 10.0
 const WET := 1.0 / 0.67
