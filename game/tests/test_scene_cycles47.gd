@@ -2,8 +2,9 @@
 ## script - RunDirector's enemies (creep.tscn -> enemy.gd -> ... -> run_director.gd),
 ## its pickup, the arena's door - is an empty placeholder (path "", 0 nodes) for the
 ## whole process when that scene loads first: the creeps silently never come. The
-## game's tree is checked by tools/scene_cycles.py (the graph: preloads, class_names,
-## ext_resources); a planted tree proves the tool still finds such a cycle.
+## game's tree is checked by tools/scene_cycles.py in step 2b-code-rules of check.ps1
+## (the graph: preloads, class_names, ext_resources); a planted tree proves the tool
+## still finds such a cycle.
 extends TestCase
 
 const DIR := "user://test_scene_cycles47"
@@ -12,14 +13,6 @@ const DIR := "user://test_scene_cycles47"
 func cleanup() -> void:
 	_remove(DIR)
 	super.cleanup()
-
-
-func test_no_preload_closes_a_load_cycle() -> bool:
-	var root := ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
-	var run := _cycles(root)
-	check_eq(run[0], 0, "the game's code: no preload of a scene on a load cycle - path and load(): %s" % run[1])
-	check(String(run[1]).contains("SCENE CYCLES 0"), "the tool's last line: %s" % run[1])
-	return true
 
 
 func test_the_tool_finds_a_planted_cycle() -> bool:

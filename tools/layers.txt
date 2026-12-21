@@ -1,0 +1,129 @@
+# docs/engineering.md §1.1: the layer of a script - «pattern | layer», the first line that matches wins (fnmatch on
+# the path under game/). Layers bottom up: core, shared, world, actors, systems, run, present, app. A script names
+# classes and preloads of its layer and below; up - a signal, a Callable from setup(), a registry, a Tuning modifier.
+# tools/code_rules.py counts the edges up (rule layer-up) and a frame naming its own layer's content (layer-frame).
+
+# 0 core: contracts and services everything may use
+core/* | core
+autoload/* | core
+text/* | core
+ui/palette.gd | core
+run/save_file.gd | core
+run/meta_store.gd | core
+
+# 1 shared: node-less models, the view kit, the sound kit
+drum/drum.gd | shared
+drum/psychosis.gd | shared
+drum/module_db.gd | shared
+drum/module_def.gd | shared
+drum/drum_presets.gd | shared
+rooms/room_layout.gd | shared
+rooms/room_nav.gd | shared
+rooms/assembly_picks.gd | shared
+run/run_state.gd | shared
+run/tiers.gd | shared
+run/level_table.gd | shared
+waves/wave_def.gd | shared
+waves/wave_entry.gd | shared
+drum/chamber_fx.gd | shared
+enemies/telegraph.gd | shared
+audio/audio_buses.gd | shared
+audio/sfx_player.gd | shared
+audio/sfx_synth.gd | shared
+audio/enemy_sfx.gd | shared
+audio/more_sfx.gd | shared
+audio/sfx_levels.gd | shared
+art/arms_raise.gd | shared
+art/art_model.gd | shared
+art/brute_circle_clip.gd | shared
+art/brute_leap_clip.gd | shared
+art/coolant_look.gd | shared
+art/fist_grip.gd | shared
+art/fork_hold.gd | shared
+art/foundry_motion.gd | shared
+art/granny_cat.gd | shared
+art/holo_audience.gd | shared
+art/holo_face.gd | shared
+art/holo_people.gd | shared
+art/holo_toastmaster.gd | shared
+art/kadr_look.gd | shared
+art/legs_from_run.gd | shared
+art/mixamo_clip.gd | shared
+art/neon_glow.gd | shared
+art/neon_look.gd | shared
+art/neon_tube_mesh.gd | shared
+art/prop_light.gd | shared
+art/screen_ripple.gd | shared
+art/see_through.gd | shared
+art/static_look.gd | shared
+art/steam_jet.gd | shared
+art/toon.gd | shared
+art/tuned_light.gd | shared
+art/aura_pluses.gd | shared
+art/lie_look.gd | shared
+art/held_things.gd | shared
+
+# 2 world: a room, its geometry, doors, hazards, breakables and its look
+art/classic_hall.gd | world
+art/door_beyond.gd | world
+art/door_look.gd | world
+art/duct_surfaces.gd | world
+art/flats_look.gd | world
+art/freight_lift.gd | world
+art/hologram.gd | world
+art/holo_ads.gd | world
+art/led_board.gd | world
+art/light_poster.gd | world
+art/meat_proxies.gd | world
+art/obstacle_look.gd | world
+art/overlays.gd | world
+art/palace_look.gd | world
+art/auditorium_look.gd | world
+art/pit_edge.gd | world
+art/place_look.gd | world
+art/plan_screen.gd | world
+art/poster_look.gd | world
+art/roof_look.gd | world
+art/room_look.gd | world
+art/scaffold_look.gd | world
+art/shaft_look.gd | world
+art/shift_board.gd | world
+art/t2_materials.gd | world
+art/collapse_fence.gd | world
+art/off_shift_look.gd | world
+art/radio_ham_look.gd | world
+art/neon_kits.gd | world
+art/floor_well.gd | world
+art/capital_pit.gd | world
+
+# 3 actors: the hero, weapons, enemies, allies and their looks
+run/enemy_warmup.gd | actors
+art/* | actors
+
+# 2 world: a room, its geometry, doors, hazards, breakables and its look
+rooms/* | world
+env/* | world
+
+# 3 actors: the hero, weapons, enemies, allies and their looks
+combat/* | actors
+player/* | actors
+enemies/* | actors
+allies/* | actors
+
+# 4 systems: the drum in a fight, psychosis, waves, pickups
+drum/* | systems
+waves/* | systems
+pickups/* | systems
+
+# 5 run: the director, the tier's plan, rewards, meta, the log
+run/* | run
+
+# 6 present: interface, story, sound, feel, camera - they listen and show
+ui/* | present
+story/* | present
+audio/* | present
+feel/* | present
+camera/* | present
+
+# 7 app: the scenes' roots, the one place that knows all
+* | app

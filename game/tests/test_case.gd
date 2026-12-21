@@ -12,8 +12,17 @@ extends RefCounted
 var tree: SceneTree
 var failures: PackedStringArray = []
 var checks: int = 0
+## Why the test could not run (pending()): the runner counts it skipped, not passed.
+var pendings: PackedStringArray = []
 
 var _nodes: Array[Node] = []
+
+
+## A test that cannot run yet (docs/engineering.md §8.6): its reason printed, the test counted skipped
+## unless one of its checks failed.
+func pending(why: String) -> void:
+	print("PENDING %s" % why)
+	pendings.append(why)
 
 
 func check(condition: bool, label: String) -> void:
@@ -201,6 +210,7 @@ func cleanup() -> void:
 			node.queue_free()
 	_nodes.clear()
 	failures = PackedStringArray()
+	pendings = PackedStringArray()
 	checks = 0
 	_clean_meta()
 	MetaStore.path = ""

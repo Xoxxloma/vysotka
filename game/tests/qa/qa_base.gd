@@ -861,19 +861,13 @@ func awaits_in(path: String, text: String, what: String) -> bool:
 	return false
 
 
-## True when a game script holds `text`; else prints PENDING with `what` and
-## makes its one check (the runner fails a test with none): the code lacks it.
+## True when a game script holds `text`; else PENDING with `what` (TestCase.pending: the
+## test is counted skipped): the code lacks it.
 func awaits_text(text: String, what: String) -> bool:
 	if code_holds(text):
 		return true
 	pending("%s - awaits `%s` in the game's code" % [what, text])
 	return false
-
-
-## A test that cannot run yet: prints PENDING and makes one passing check.
-func pending(why: String) -> void:
-	print("PENDING %s" % why)
-	check(true, "PENDING %s" % why)
 
 
 func catch_restarts() -> void:

@@ -22,6 +22,13 @@ Events="*res://autoload/events.gd"
 Tuning="*res://autoload/tuning.gd"
 Settings="*res://autoload/settings.gd"
 
+[debug]
+
+gdscript/warnings/untyped_declaration=1
+gdscript/warnings/unsafe_property_access=1
+gdscript/warnings/unsafe_method_access=1
+gdscript/warnings/unsafe_call_argument=1
+
 [display]
 
 window/size/viewport_width=1600

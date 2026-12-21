@@ -3,9 +3,9 @@
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Filter test_core   # tests only matching a name
 #
-# Steps: import -> project references -> script compilation -> tests -> smoke run of the
-# main scene -> soak (a bot plays whole runs of the tier; skipped with -Filter) -> the
-# same bot on the Concept preset in both arms of the task 6 playtest.
+# Steps: import -> project references -> code rules -> script compilation and its GDScript
+# warnings -> tests -> smoke run of the main scene -> soak (a bot plays whole runs of the tier;
+# skipped with -Filter).
 # Logs of every step land in .logs\check-<pid>\ (git-ignored); the path is printed at the end.
 param(
     [string]$Filter = "",
@@ -49,6 +49,10 @@ Get-ChildItem $logsRoot -Directory -Filter "check-*" -ErrorAction SilentlyContin
 
 $script:failed = @()
 $errorPattern = 'SCRIPT ERROR|^\s*ERROR:|^FAIL |^BROKEN '
+$resultsPattern = '^Results: (\d+) passed, (\d+) failed(?:, (\d+) skipped)?'
+# The test files known to leave Tuning moved: «file | owner | until | note», the list only shrinks.
+$knownLeaks = @(Get-Content (Join-Path $root "tools\test_leaks_known.txt") -Encoding UTF8 -ErrorAction SilentlyContinue |
+    Where-Object { $_ -match '^\s*[^#\s]' } | ForEach-Object { ($_ -split '\|')[0].Trim() })
 
 function Invoke-Step {
     param(
@@ -58,13 +62,16 @@ function Invoke-Step {
         [int]$TimeoutSec = 180,
         [bool]$ScanLog = $true,
         # Regexes that must each match a stdout line: proof the step ran to its end.
-        [string[]]$MustMatch = @()
+        [string[]]$MustMatch = @(),
+        # A file for the step's standard input.
+        [string]$StdinFile = ""
     )
     $out = Join-Path $logs "$Name.out.log"
     $err = Join-Path $logs "$Name.err.log"
     $quoted = $Arguments | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
-    $proc = Start-Process -FilePath $Exe -ArgumentList $quoted -NoNewWindow -PassThru `
-        -RedirectStandardOutput $out -RedirectStandardError $err
+    $redirect = @{ RedirectStandardOutput = $out; RedirectStandardError = $err }
+    if ($StdinFile) { $redirect.RedirectStandardInput = $StdinFile }
+    $proc = Start-Process -FilePath $Exe -ArgumentList $quoted -NoNewWindow -PassThru @redirect
     # Touch the handle now: without it ExitCode is empty after WaitForExit in PowerShell 5.1.
     $null = $proc.Handle
     $reasons = @()
@@ -89,13 +96,21 @@ function Invoke-Step {
     if ($Name -like "4-tests*") {
         # Every planned test must be accounted for: a test that calls quit() ends the run early.
         $planned = $stdout | Where-Object { $_ -match '^Planned: (\d+)' } | Select-Object -Last 1
-        $results = $stdout | Where-Object { $_ -match '^Results: (\d+) passed, (\d+) failed' } | Select-Object -Last 1
+        $results = $stdout | Where-Object { $_ -match $resultsPattern } | Select-Object -Last 1
         if ($planned -and $results) {
             $null = $planned -match '^Planned: (\d+)'
             $plannedCount = [int]$Matches[1]
-            $null = $results -match '^Results: (\d+) passed, (\d+) failed'
-            $ranCount = [int]$Matches[1] + [int]$Matches[2]
+            $null = $results -match $resultsPattern
+            $ranCount = [int]$Matches[1] + [int]$Matches[2] + [int]("0" + $Matches[3])
             if ($ranCount -ne $plannedCount) { $reasons += "$plannedCount tests planned but $ranCount reported" }
+        }
+        # docs/engineering.md §8.5: a file that leaves Tuning moved (the runner's «tuning: <file> left ...») fails
+        # the step, unless tools/test_leaks_known.txt lists it (an old one, its owner and date there).
+        $leaks = @($stdout | Where-Object { $_ -match '^tuning: (\S+) left ' } | ForEach-Object {
+            $null = $_ -match '^tuning: (\S+) left '; $Matches[1] } | Sort-Object -Unique)
+        $newLeaks = @($leaks | Where-Object { $knownLeaks -notcontains $_ })
+        if ($newLeaks.Count -gt 0) {
+            $reasons += "state left by $($newLeaks -join ', ') (docs/engineering.md 8.5; not in tools\test_leaks_known.txt)"
         }
     }
     if ($reasons.Count -eq 0) {
@@ -120,15 +135,23 @@ Invoke-Step -Name "1-import" -Exe $godot -ScanLog $false `
 Invoke-Step -Name "2-references" -Exe "python" -ScanLog $false `
     -Arguments @($refCheck, $game, "--strict")
 
-# The project's code rules (docs/engineering.md §2-5; the tech pass's T8): a file over 1000 lines, a
-# function over 80, a knob no code reads, a test reading the code's text, a class_name not listed. An old
-# one listed in tools/code_rules_exceptions.txt is a warning; a new one, or a listed one grown past its
-# max, fails the step.
+# The project's code rules (docs/engineering.md §13): sizes, knobs and the ratchets - an old violation
+# listed in tools/code_rules_exceptions.txt or under its ceiling in tools/code_rules_ceilings.txt is no
+# error; a new one, or a count past its ceiling, fails the step.
 Invoke-Step -Name "2b-code-rules" -Exe "python" -ScanLog $false -MustMatch @('^CODE RULES \d+ errors') `
     -Arguments @((Join-Path $root "tools\code_rules.py"), "--root", $root)
 
-Invoke-Step -Name "3-compile" -Exe $godot `
-    -Arguments @("--headless", "--path", $game, "--script", $compileCheck)
+# -d: only with the local debugger does Godot print the GDScript warnings (docs/engineering.md §3.4). A
+# script error under it waits at a «debug>» prompt: «q» on its input ends the run there (red).
+$quitInput = Join-Path $logs "debugger-quit.txt"
+Set-Content -Path $quitInput -Value "q" -Encoding Ascii
+Invoke-Step -Name "3-compile" -Exe $godot -StdinFile $quitInput `
+    -Arguments @("--headless", "--audio-driver", "Dummy", "-d", "--path", $game, "--script", $compileCheck)
+
+# Its warnings against their ceilings per script (tools/code_rules_ceilings.txt, rule gd-warning).
+Invoke-Step -Name "3w-warnings" -Exe "python" -ScanLog $false -MustMatch @('^GD WARNINGS \d+ errors') `
+    -Arguments @((Join-Path $root "tools\code_rules.py"), "--root", $root, "--warnings",
+        ((Join-Path $logs "3-compile.out.log") + "," + (Join-Path $logs "3-compile.err.log")))
 
 $testBase = @("--headless", "--path", $game, "--fixed-fps", "60", "--script", "res://tests/test_runner.gd")
 $testLogs = @()
@@ -181,21 +204,6 @@ Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
 if (-not $Filter) {
     Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 600 -MustMatch @('^SOAK DONE') `
         -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2", "raw=3")
-    # The tier's playtest with task 8 (rules 8b) is played in two arms, the drum's
-    # preset the one variable (docs/playtest/task-8_step3.cfg, task-8_nagan.cfg):
-    # the bot must climb the tier on each with the rewards of 8b on - seed 1 on
-    # Step 3, seed 2 on the Nagan 4A. For the time of that playtest (the lead).
-    Invoke-Step -Name "7-soak-task8-step3" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
-        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1",
-            "tune=run/rewards:1,drum/preset:3")
-    Invoke-Step -Name "8-soak-task8-nagan" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
-        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=2",
-            "tune=run/rewards:1,drum/preset:4")
-    # Task 10 (rules 8c): the drum's loop on the knobs of docs/playtest/task-10.cfg - the bot
-    # strikes with ПКМ when the drum is charged; with the strike on and no strikes it fails.
-    Invoke-Step -Name "9-soak-task10-loop" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
-        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1",
-            "tune=player/max_hp:120,tier/rest_heal:25,run/rewards:1,drum/preset:7,grab/enabled:0,psychosis/bonus_max:0,tier/wave_next_share:0.6,tier/wave_timeout:20,tier/fight_healer:1,boss/hp:3000,drum/cursed_unseal:2,psychosis/per_glitch:7,tier/late_specials:1")
 }
 
 if ($script:failed.Count -gt 0) {
@@ -206,14 +214,16 @@ if ($script:failed.Count -gt 0) {
 }
 $passedAll = 0
 $failedAll = 0
+$skippedAll = 0
 foreach ($log in $testLogs) {
-    $line = Get-Content $log -ErrorAction SilentlyContinue | Where-Object { $_ -match '^Results: (\d+) passed, (\d+) failed' } | Select-Object -Last 1
-    if ($line -and $line -match '^Results: (\d+) passed, (\d+) failed') {
+    $line = Get-Content $log -ErrorAction SilentlyContinue | Where-Object { $_ -match $resultsPattern } | Select-Object -Last 1
+    if ($line -and $line -match $resultsPattern) {
         $passedAll += [int]$Matches[1]
         $failedAll += [int]$Matches[2]
+        $skippedAll += [int]("0" + $Matches[3])
     }
 }
-$summary = "Results: $passedAll passed, $failedAll failed" + $(if ($testLogs.Count -gt 1) { " ($($testLogs.Count) processes)" } else { "" })
+$summary = "Results: $passedAll passed, $failedAll failed, $skippedAll skipped" + $(if ($testLogs.Count -gt 1) { " ($($testLogs.Count) processes)" } else { "" })
 Write-Host ""
 if ($Filter) {
     Write-Host "CHECK OK (PARTIAL: only tests matching '$Filter'). $summary"

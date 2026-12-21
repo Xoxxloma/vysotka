@@ -12,6 +12,7 @@ const SLOWEST := 15
 
 var _passed: int = 0
 var _failed: int = 0
+var _skipped: int = 0
 ## Wall seconds of each test (label -> s), for the slowest list at the end.
 var _seconds: Dictionary[String, float] = {}
 ## Task 32, T5: the game's static caches of assets (models, clips, pictures,
@@ -104,7 +105,7 @@ func _initialize() -> void:
 	# a sound still playing at quit is reported as leaked objects and would hide a real leak.
 	for i in 4:
 		await process_frame
-	print("Results: %d passed, %d failed" % [_passed, _failed])
+	print("Results: %d passed, %d failed, %d skipped" % [_passed, _failed, _skipped])
 	_print_slowest()
 	_print_freed()
 	quit(1 if _failed > 0 else 0)
@@ -330,9 +331,13 @@ func _run_tests_of(path: String) -> void:
 			test_case.failures.append("returned false (a test must end with `return true`)")
 		elif result is not bool:
 			test_case.failures.append("did not finish (runtime error or missing `return true`)")
-		elif test_case.checks == 0:
+		elif test_case.checks == 0 and test_case.pendings.is_empty():
 			test_case.failures.append("made no checks")
-		if test_case.failures.is_empty():
+		if test_case.failures.is_empty() and not test_case.pendings.is_empty():
+			# docs/engineering.md §8.6: a pending test is no green one.
+			_skipped += 1
+			print("skip %s: %s" % [label, "; ".join(test_case.pendings)])
+		elif test_case.failures.is_empty():
 			_passed += 1
 			print("ok   %s" % label)
 		else:
