@@ -2,10 +2,18 @@
 #
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Filter test_core   # tests only matching a name
+#   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Changed            # the tests the diff touches
 #
-# Steps: import -> project references -> code rules -> script compilation and its GDScript
-# warnings -> tests -> smoke run of the main scene -> soak (a bot plays whole runs of the tier;
-# skipped with -Filter).
+# -Changed: the tests tools\affected_tests.py chooses by the change - `git diff` of the working tree
+# against HEAD and the untracked files; -Since <rev> against a commit, -Since <a>..<b> a range of
+# commits; -Paths <file>,<file> those files whole (the same choice before an edit and after it).
+# Each test is printed with why. An empty diff: nothing runs, exit 0.
+# -Results <file>: the tests' results kept in a file. -Baseline <file or check folder>: the reds
+# new against that earlier run apart from the reds it had too; only new reds fail the tests.
+#
+# Steps: (-Changed: the choice) -> import -> project references -> code rules -> script compilation
+# and its GDScript warnings -> tests (-Results/-Baseline: their comparison) -> smoke run of the main
+# scene -> soak (a bot plays whole runs of the tier; skipped with -Filter and -Changed).
 # Logs of every step land in .logs\check-<pid>\ (git-ignored); the path is printed at the end.
 param(
     [string]$Filter = "",
@@ -13,10 +21,18 @@ param(
     # The tests' step in this many Godot processes (with no -Filter): one process held every
     # test's memory, and on 6 December 2026 Claude Code's low-memory guard took it twice at the
     # arena of test_art_test (QA; the lead's rule in .claude\roles\_common.md). 1 - one process.
-    [int]$Chunks = 3
+    [int]$Chunks = 3,
+    [switch]$Changed,
+    [string]$Since = "",
+    [string]$Paths = "",
+    [string]$Results = "",
+    [string]$Baseline = ""
 )
 
 $ErrorActionPreference = "Stop"
+# The steps run in other folders: the files named are read from where the gate was started.
+if ($Results) { $Results = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Results) }
+if ($Baseline) { $Baseline = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Baseline) }
 $root = Split-Path -Parent $PSScriptRoot
 $game = Join-Path $root "game"
 # Each run writes into its own folder: several sessions run the gate in one tree at once.
@@ -48,6 +64,8 @@ Get-ChildItem $logsRoot -Directory -Filter "check-*" -ErrorAction SilentlyContin
     ForEach-Object { Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue }
 
 $script:failed = @()
+# Each step's reasons to fail, by its name: -Baseline forgives a tests step red only by its old reds.
+$script:reasonsOf = @{}
 $errorPattern = 'SCRIPT ERROR|^\s*ERROR:|^FAIL |^BROKEN '
 $resultsPattern = '^Results: (\d+) passed, (\d+) failed(?:, (\d+) skipped)?'
 # The test files known to leave Tuning moved: «file | owner | until | note», the list only shrinks.
@@ -113,6 +131,7 @@ function Invoke-Step {
             $reasons += "state left by $($newLeaks -join ', ') (docs/engineering.md 8.5; not in tools\test_leaks_known.txt)"
         }
     }
+    $script:reasonsOf[$Name] = $reasons
     if ($reasons.Count -eq 0) {
         Write-Host ("[ ok ] {0}" -f $Name)
         return
@@ -126,6 +145,26 @@ function Invoke-Step {
             ForEach-Object { Write-Host "       $_" }
     }
     Write-Host "       logs: $out"
+}
+
+$affected = Join-Path $root "tools\affected_tests.py"
+$chosen = @()
+if ($Changed) {
+    # docs/engineering.md §9: the agent does not pick the tests by hand - tools\affected_tests.py does, by the diff.
+    $choice = @($affected, "select", "--root", $root)
+    if ($Since) { $choice += @("--since", $Since) }
+    if ($Paths) { $choice += @("--paths", $Paths) }
+    Invoke-Step -Name "0-affected" -Exe "python" -ScanLog $false -MustMatch @('^FILTER') -Arguments $choice
+    $lines = @(Get-Content (Join-Path $logs "0-affected.out.log") -Encoding UTF8 -ErrorAction SilentlyContinue)
+    if ($script:failed.Count -gt 0) { exit 1 }
+    $lines | Where-Object { $_ -notmatch '^(FILTER|CHANGED) ' } | ForEach-Object { Write-Host "       $_" }
+    $chosen = @((($lines | Where-Object { $_ -match '^FILTER' } | Select-Object -Last 1) -replace '^FILTER\s*', '').Split(
+        ',', [StringSplitOptions]::RemoveEmptyEntries))
+    if ($lines -contains "CHANGED 0") {
+        Write-Host ""
+        Write-Host "CHECK SKIPPED: the diff is empty - no tests chosen, nothing to check."
+        exit 0
+    }
 }
 
 # The import step prints transient errors on a first run; its job is only to build .godot/.
@@ -155,32 +194,69 @@ Invoke-Step -Name "3w-warnings" -Exe "python" -ScanLog $false -MustMatch @('^GD 
 
 $testBase = @("--headless", "--path", $game, "--fixed-fps", "60", "--script", "res://tests/test_runner.gd")
 $testLogs = @()
-# 1500 s, not 900: on 4 December 2026 the set itself took 604 s on a free
-# machine (about 11 minutes with start and import), and a build timed out at
-# 900 with the author's game open beside it.
-if ($Filter -or $Chunks -le 1) {
-    $testArgs = $testBase
-    if ($Filter) { $testArgs += @("--", $Filter) }
-    # One process for every file it runs (the tech pass's T5, game-developer's measure: chunk 1 of 149 files
-    # 1356 s with the caches let go; all QA's sets as a filter ~1450 s): 4500 s. A chunk keeps its 1500.
-    Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 4500 `
-        -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
-    $testLogs += Join-Path $logs "4-tests.out.log"
-} else {
+# Exact test paths split in processes (the whole set; -Changed's choice), or one process with the runner's filter.
+$files = $null
+$parts = $Chunks
+if ($Changed -and -not $Filter) {
+    $files = [string[]]$chosen
+    # A process's command line holds about 32 000 characters: 8000 a process.
+    $parts = [Math]::Max(1, [Math]::Ceiling(($chosen -join ",").Length / 8000.0))
+} elseif (-not $Filter -and $Chunks -gt 1) {
     # Every test file the runner would run (res://tests/**/test_*.gd but its own two), split in
     # $Chunks parts by their place in the order; each part its own process, by exact paths.
     $files = [string[]]@(Get-ChildItem (Join-Path $game "tests") -Recurse -File -Filter "test_*.gd" |
         Where-Object { $_.Name -ne "test_runner.gd" -and $_.Name -ne "test_case.gd" } |
         ForEach-Object { $_.FullName.Substring($game.Length + 1) -replace '\\', '/' })
     [Array]::Sort($files, [StringComparer]::Ordinal)
-    $size = [Math]::Ceiling($files.Count / [double]$Chunks)
-    for ($part = 0; $part -lt $Chunks; $part++) {
+}
+# 1500 s, not 900: on 4 December 2026 the set itself took 604 s on a free
+# machine (about 11 minutes with start and import), and a build timed out at
+# 900 with the author's game open beside it.
+if ($Changed -and $chosen.Count -eq 0 -and -not $Filter) {
+    Write-Host "[skip] 4-tests: the change touches no test"
+} elseif ($null -eq $files -or $parts -le 1) {
+    $testArgs = $testBase
+    $wanted = @($chosen) + @($(if ($Filter) { $Filter } else { @() }))
+    if ($wanted.Count -gt 0) { $testArgs += @("--", ($wanted -join ",")) }
+    # One process for every file it runs (the tech pass's T5, game-developer's measure: chunk 1 of 149 files
+    # 1356 s with the caches let go; all QA's sets as a filter ~1450 s): 4500 s. A chunk keeps its 1500.
+    Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 4500 `
+        -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
+    $testLogs += Join-Path $logs "4-tests.out.log"
+} else {
+    $size = [Math]::Ceiling($files.Count / [double]$parts)
+    for ($part = 0; $part -lt $parts; $part++) {
         $mine = @($files | Select-Object -Skip ($part * $size) -First $size)
         if ($mine.Count -eq 0) { continue }
         $name = "4-tests-{0}" -f ($part + 1)
         Invoke-Step -Name $name -Exe $godot -Arguments ($testBase + @("--", ($mine -join ","))) -TimeoutSec 1500 `
             -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
         $testLogs += Join-Path $logs "$name.out.log"
+    }
+}
+
+# -Results keeps the tests' results; -Baseline compares them with an earlier run's (the same
+# tests before the change and after it, no new red). A tests step red only by exit code 1 and error lines - the
+# failed tests and the error lines the comparison found old - is forgiven; a timeout, a short run, a leak never.
+$oldReds = ""
+if (($Results -or $Baseline) -and $testLogs.Count -gt 0) {
+    $compare = @($affected, "results", "--logs", ($testLogs -join ","))
+    if ($Results) { $compare += @("--save", $Results) }
+    if ($Baseline) { $compare += @("--baseline", $Baseline) }
+    Invoke-Step -Name "4b-baseline" -Exe "python" -ScanLog $false -MustMatch @('^(BASELINE|RESULTS) ') -Arguments $compare
+    if ($script:failed -notcontains "4b-baseline") {
+        Get-Content (Join-Path $logs "4b-baseline.out.log") -Encoding UTF8 -ErrorAction SilentlyContinue |
+            Select-Object -Last 60 | ForEach-Object { Write-Host "       $_" }
+    }
+    if ($Baseline -and $script:failed -notcontains "4b-baseline") {
+        foreach ($step in @($script:failed | Where-Object { $_ -like "4-tests*" })) {
+            $hard = @($script:reasonsOf[$step] | Where-Object { $_ -notmatch '^(exit code 1|\d+ error line\(s\) in the log)$' })
+            if ($hard.Count -eq 0) {
+                $script:failed = @($script:failed | Where-Object { $_ -ne $step })
+                Write-Host ("[old ] {0}: red as in the baseline, no new red" -f $step)
+                $oldReds = " Old reds kept from $Baseline."
+            }
+        }
     }
 }
 
@@ -201,7 +277,7 @@ Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
 # the fists and takes the rest); seed 3 plays without healing, and how far it gets
 # is a number about balance, not a failure. 600 s since task 31.8b (the lead): the
 # Brigade's fight takes the bot 139-155 s (was 48-85), the step 480 s beside others.
-if (-not $Filter) {
+if (-not $Filter -and -not $Changed) {
     Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 600 -MustMatch @('^SOAK DONE') `
         -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2", "raw=3")
 }
@@ -225,8 +301,10 @@ foreach ($log in $testLogs) {
 }
 $summary = "Results: $passedAll passed, $failedAll failed, $skippedAll skipped" + $(if ($testLogs.Count -gt 1) { " ($($testLogs.Count) processes)" } else { "" })
 Write-Host ""
-if ($Filter) {
-    Write-Host "CHECK OK (PARTIAL: only tests matching '$Filter'). $summary"
+if ($Changed) {
+    Write-Host "CHECK OK (PARTIAL: $($chosen.Count) test files the change touches$(if ($Filter) { " and '$Filter'" })). $summary$oldReds"
+} elseif ($Filter) {
+    Write-Host "CHECK OK (PARTIAL: only tests matching '$Filter'). $summary$oldReds"
 } else {
     Write-Host "CHECK OK. $summary"
 }
