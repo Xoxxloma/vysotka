@@ -42,6 +42,8 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"violin/arc_range": 11.0,
 	&"violin/elite_arcs": 5.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_OWN: Array[StringName] = [&"violin/arc_damage"]
 ## The shooter's keys its machinery reads, read as the violinist's.
 const KEYS: Dictionary[StringName, StringName] = {
 	&"shooter/hp": &"violin/hp", &"shooter/speed": &"violin/speed",
@@ -71,6 +73,10 @@ func _init() -> void:
 	role = ROLE
 
 
+func deals(key: StringName) -> bool:
+	return DEALT_OWN.has(key) or super.deals(key)
+
+
 func _tuning() -> Dictionary[StringName, float]:
 	var all: Dictionary[StringName, float] = Shooter.TUNING.duplicate()
 	all.merge(TUNING_OWN, true)
@@ -83,10 +89,7 @@ func tune(key: StringName) -> float:
 	var own: StringName = KEYS.get(key, key)
 	if is_elite and own == &"violin/arcs":
 		own = &"violin/elite_arcs"
-	var value := super.tune(own)
-	if String(own).begins_with("violin/") and LADDER.is_dealt(own):
-		value *= Enemy.damage_scale_of(self)
-	return value
+	return super.tune(own)
 
 
 func _max_hp() -> float:

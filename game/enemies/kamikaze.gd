@@ -31,6 +31,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kamikaze/blast_damage": 30.0,
 	&"kamikaze/blast_knockback": 14.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"kamikaze/blast_damage"]
 ## The tag of the blast's hits (HitInfo.tag).
 const BLAST_TAG := &"kamikaze_blast"
 const BLAST_SHAKE := 0.6
@@ -57,6 +59,10 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

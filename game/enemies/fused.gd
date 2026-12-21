@@ -58,6 +58,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fused/regroup_hero_min": 5.0,
 	&"fused/regroup_sink": 0.4,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"fused/damage"]
 ## The second share of a thrown enemy's blow (its tag: no third).
 const THROW_TAG := &"fused_throw"
 ## §8яа.8: a knocked body this near beyond the two bodies hits him.
@@ -147,6 +149,10 @@ func aura_radius() -> float:
 ## How many his aura covers now.
 func aura_count() -> int:
 	return aura_members.size()
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

@@ -30,6 +30,8 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"bell/warn": 0.6,
 	&"bell/knockback_scale": 0.25,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_OWN: Array[StringName] = [&"bell/forte_damage", &"bell/piano_damage"]
 
 ## The three she sings with.
 var trio: BellTrio
@@ -52,6 +54,10 @@ func _physics_process(delta: float) -> void:
 		trio.tick(WorldTime.delta(self, delta))
 
 
+func deals(key: StringName) -> bool:
+	return DEALT_OWN.has(key) or super.deals(key)
+
+
 func _tuning() -> Dictionary[StringName, float]:
 	var all: Dictionary[StringName, float] = Support.TUNING.duplicate()
 	all.merge(TUNING_OWN, true)
@@ -60,13 +66,6 @@ func _tuning() -> Dictionary[StringName, float]:
 
 ## Her blows scaled as an enemy's own role's are (Enemy.tune reads the role's prefix: «Злые»,
 ## §8яу.39); never an elite's.
-func tune(key: StringName) -> float:
-	var value := super.tune(key)
-	if String(key).begins_with("bell/") and LADDER.is_dealt(key):
-		value *= LADDER.angry()
-	return value
-
-
 func _max_hp() -> float:
 	return tune(&"bell/hp")
 

@@ -178,6 +178,9 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"elite/size_scale": 1.2,
 	&"elite/damage_scale": 1.3,
 }
+## Rules §8ях.7: besides its blows (deals), a copy's share scales these of every enemy's - the blow
+## of its thrown body and the wall's blow on it (its health is the share too).
+const COPY_SCALED: Array[StringName] = [&"throw/damage", &"enemy/wall_slam_damage"]
 
 ## Mesh that flashes white when the enemy takes damage. Optional.
 @export var flash_mesh: GeometryInstance3D
@@ -862,18 +865,21 @@ func clear_knockback() -> void:
 	_knockback = Vector3.ZERO
 
 
-## Reads one of this enemy's Tuning keys. An unknown key is a script error.
+## Reads one of this enemy's Tuning keys. An unknown key is a script error. A blow it
+## deals (deals()) × damage_scale_of(self): the elite's and «Злые» (rules §7, §8яу.39); on a
+## copy its blows and COPY_SCALED × its share (§8ях.7).
 func tune(key: StringName) -> float:
 	var own := _tuning()
 	var value := Tuning.f(key, own[key]) if own.has(key) else Tuning.f(key, BASE_TUNING[key])
-	# Rules §7 (task 6): an elite hits elite/damage_scale times as hard - every
-	# damage of its own role's (creep/damage, brute/piston_damage, shooter/rivet_damage ...);
-	# «Злые» (§8яу.39) every enemy's, a boss's too.
-	if role != &"" and String(key).begins_with(String(role) + "/") and LADDER.is_dealt(key):
-		value *= LADDER.angry() * (Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"]) if is_elite else 1.0)
-	if has_meta(COPY_META) and LADDER.is_dealt(key):  # Task 71, S9 (§8ях.7): a copy hits its share as hard.
-		value *= float(get_meta(COPY_META))
-	return value
+	var dealt := deals(key)
+	var share := float(get_meta(COPY_META)) if has_meta(COPY_META) and (dealt or COPY_SCALED.has(key)) else 1.0
+	return value * (damage_scale_of(self) if dealt else 1.0) * share
+
+
+## True for a key of a blow it deals (rules §7, §8яу.39: the elite and «Злые» scale it in tune()).
+## A role names its blows in its DEALT and answers here; an heir adds its own to its base's.
+func deals(_key: StringName) -> bool:
+	return false
 
 
 ## How much harder `source` hits: elite/damage_scale for an elite enemy, else 1
@@ -881,9 +887,8 @@ func tune(key: StringName) -> float:
 ## (§8яу.39) on any enemy's, and the Brigade's (null `source`: the ladder's alone).
 static func damage_scale_of(source: Node) -> float:
 	var enemy := source as Enemy
-	if enemy == null or not is_instance_valid(enemy) or not enemy.is_elite:
-		return LADDER.angry()
-	return LADDER.angry() * Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"])
+	var elite := enemy != null and is_instance_valid(enemy) and enemy.is_elite
+	return LADDER.angry() * (Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"]) if elite else 1.0)
 
 
 ## Rules §8яз (the night bot's seed 50: the inspector kept 8-10 m from the hero

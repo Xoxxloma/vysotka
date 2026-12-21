@@ -57,6 +57,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"creep/cut_share": 0.5,
 	&"creep/lit_fill": 0.6,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"creep/damage"]
 ## Task 78.1: the blows that cut the attack whatever the share (a «Наскок»'s strike_push too).
 const HEAVY_TAGS: Array[StringName] = [Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG]
 const TIMER_EPSILON := 0.00001
@@ -157,6 +159,10 @@ func is_poised() -> bool:
 
 func poise_left() -> float:
 	return _poise_left
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

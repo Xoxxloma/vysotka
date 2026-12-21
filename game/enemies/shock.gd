@@ -22,6 +22,8 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"shock/speed_cap": 0.05,
 	&"shock/size_cap": 0.25,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_OWN: Array[StringName] = [&"shock/damage"]
 ## Its line over an elite one (the strings' SHOCK_PLAN «ПЛАН %d %%»).
 const PLAN_KEY := &"SHOCK_PLAN"
 const PLAN_HEIGHT := 2.3
@@ -71,6 +73,10 @@ func _physics_process(delta: float) -> void:
 		lived += delta
 	super._physics_process(delta)
 	_show_growth()
+
+
+func deals(key: StringName) -> bool:
+	return DEALT_OWN.has(key) or super.deals(key)
 
 
 ## Its own and the creep's keys (the creep's machinery reads the creep's).

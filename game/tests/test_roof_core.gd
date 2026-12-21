@@ -12,6 +12,8 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const CORE_SCENE := preload("res://enemies/house_core.tscn")
 const ANTENNA_SCENE := preload("res://enemies/roof_antenna.tscn")
+const LADDER := preload("res://drum/psychosis_ladder.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _arena: Arena
 var _player: Player
@@ -202,4 +204,30 @@ func test_the_beam_spares_enemies_and_the_antennas() -> bool:
 	await seconds(4.3)
 	check_near(creep.health.hp, creep.health.max_hp, "task 110: the beam hurts no enemy", 0.01)
 	check_near(antenna.health.hp, antenna.health.max_hp, "nor its antennas", 0.01)
+	return true
+
+
+## §8яу.39, §8яу.42: «Злые» - the enemies' damage ×ladder/angry, the boss himself too: the
+## core's beam among them, as it strikes (the step come in its telegraph counts).
+## Was red on 0d75a520: the beam struck its roof/beam_damage as read when it was built.
+func test_the_beam_strikes_angry() -> bool:
+	# The game's ladder (psychosis/ladder on): this file's legacy pins hold it off.
+	Tuning.add_modifier(SOURCE, &"psychosis/ladder", Tuning.Op.SET, 1.0)
+	_roof(Vector3(0.0, 0.0, -1.9))
+	var holder := Node.new()
+	add_node(holder)
+	var rig := Stage.add_drum(holder, _player)
+	LoopDrum.start(rig.drum)
+	await physics_frames(3)
+	var hp := _player.health.hp
+	var beam := RoofBeam.new()
+	beam.setup(_core, _core.global_position, -0.5, PI * 0.5)
+	add_node(beam)
+	await seconds(0.3)
+	rig.drum.set_psychosis_total(LADDER.threshold(LADDER.SWAP) + 5.0)
+	await physics_frames(2)
+	check_eq(LADDER.now(), LADDER.SWAP, "§8яу.39 the ladder on «Злые» in the beam's telegraph")
+	await seconds(3.9)
+	var expected := Tuning.f(&"roof/beam_damage", HouseCore.TUNING[&"roof/beam_damage"]) * LADDER.tuned(&"ladder/angry")
+	check_near(hp - _player.health.hp, expected, "§8яу.42 the beam ×«Злые», once", 0.01)
 	return true

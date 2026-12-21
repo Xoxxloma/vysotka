@@ -38,6 +38,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"ballerina/stagger": 0.5,
 	&"ballerina/shot_stun": 1.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"ballerina/damage"]
 ## Her ring round the hero while she waits (m): within RING_MAX she circles, farther she comes.
 const RING := 6.0
 const RING_MAX := 8.0
@@ -93,6 +95,10 @@ func _ready() -> void:
 	telegraph = make_telegraph()
 	_gap_left = FIRST
 	_turn = 1.0 if get_instance_id() % 2 == 0 else -1.0
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

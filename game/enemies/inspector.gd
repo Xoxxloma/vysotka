@@ -51,6 +51,8 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"inspector/blow_knockback": 10.0,
 	&"inspector/blow_rest": 2.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_OWN: Array[StringName] = [&"inspector/blow_damage"]
 ## The healer's keys its machinery reads, read as its own.
 const KEYS: Dictionary[StringName, StringName] = {
 	&"support/hp": &"inspector/hp", &"support/speed": &"inspector/speed",
@@ -285,6 +287,10 @@ func _ready() -> void:
 
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING_OWN[key])
+
+
+func deals(key: StringName) -> bool:
+	return DEALT_OWN.has(key) or super.deals(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

@@ -137,6 +137,14 @@ const TUNING: Dictionary[StringName, float] = {
 	&"brute/scale": 1.2,
 	&"elite/brute_scale": 1.15,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [
+	&"brute/charge_damage",
+	&"brute/damage",
+	&"brute/grab_damage_frac",
+	&"brute/leap_damage",
+	&"brute/piston_damage",
+]
 ## The grab: the cone in front it catches in (the whole angle), the zone drawn
 ## before its hands (this wide), how high the hero is lifted, where he is held.
 const GRAB_CONE_DEG := 60.0
@@ -344,6 +352,10 @@ func can_be_grabbed() -> bool:
 
 func stops_thrown() -> bool:
 	return true
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

@@ -57,6 +57,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"courier/patience": 1.5,
 	&"courier/stuck_sec": 3.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"courier/damage"]
 ## Round his circle this far ahead at a time (radians).
 const ORBIT_STEP := 0.5
 ## His ring's point in a thing: the other way round for this long (s) before
@@ -106,6 +108,10 @@ func _ready() -> void:
 	var seed_value := float(get_instance_id() % 7919)
 	_ring_share = fposmod(seed_value * 0.414214, 1.0)
 	_turn = 1.0 if int(seed_value) % 2 == 0 else -1.0
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

@@ -25,6 +25,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trumpet/push": 12.0,
 	&"trumpet/elite_blasts": 2.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"trumpet/damage"]
 const SPOT := preload("res://enemies/trumpet_spot.gd")
 const TAG := &"trumpet"
 ## His place is looked for again this often (s), and he is there within this (m).
@@ -59,6 +61,10 @@ func _ready() -> void:
 	_cooldown_left = tune(&"trumpet/first")
 	# Not all of a room's trumpeters look for their places on one frame (no chance: no rng).
 	_spot_in = float(get_instance_id() % 10) * 0.1 * SPOT_EVERY
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -190,7 +196,7 @@ func _blast() -> void:
 		if _aim.angle_to(away) > half:
 			continue
 		# «Злые» (§8яу.39) and an elite's scale, said here: Enemy.tune scales by the role's prefix only.
-		found.take_hit(HitInfo.make(tune(&"trumpet/damage") * damage_scale_of(self), HitInfo.KIND_AREA, self, away, push, TAG))
+		found.take_hit(HitInfo.make(tune(&"trumpet/damage"), HitInfo.KIND_AREA, self, away, push, TAG))
 		hit_hero = true
 	if hit_hero:
 		hero_hits += 1

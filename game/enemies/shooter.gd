@@ -64,6 +64,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"shooter/puddle_damage": 4.0,
 	&"shooter/puddle_tick": 0.5,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"shooter/bottle_damage", &"shooter/puddle_damage", &"shooter/rivet_damage"]
 ## `shooter/attack_mode`: rivets only, turns, the bottle only.
 const MODE_RIVETS := 0
 const MODE_TURNS := 1
@@ -163,6 +165,10 @@ func _ready() -> void:
 ## One of the shooter's Tuning keys.
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

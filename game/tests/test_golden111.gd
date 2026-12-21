@@ -19,7 +19,6 @@ const DRESS_SEEDS: Array[int] = [1, 7]
 const ELITE_DRAWS := 64
 const ENEMIES_DIR := "res://enemies/"
 const POSTAL := preload("res://rooms/postal_rooms.gd")
-const LADDER := preload("res://drum/psychosis_ladder.gd")
 const ENEMY_SCRIPT := preload("res://enemies/enemy.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 ## The log's run: its seed, its rooms, its log's folder, its knobs' source.
@@ -189,22 +188,24 @@ func test_roles() -> bool:
 	return true
 
 
-## Per enemy scene: the keys of its own tables that are damage it deals (is_dealt), with
-## whether its elite and «Злые» scale it (its role's prefix) and whether a tier does.
+## Per enemy scene: the keys of its tables (its scripts' and the helpers' its own script keeps)
+## that are blows it deals (Enemy.deals: its elite and «Злые» scale them), with whether its role's
+## name is their prefix and whether a tier scales them; the keys a copy's share scales besides
+## (Enemy.COPY_SCALED). The Brigade is no Enemy: its blows are scaled where they strike.
 func test_damage_keys() -> bool:
 	var lines := PackedStringArray()
 	var scaled := Tiers.enemy_keys()
-	for key in _table_keys(ENEMY_SCRIPT):
-		if LADDER.is_dealt(key):
-			lines.append("(enemy) %s tier=%d" % [key, 1 if scaled.has(key) else 0])
+	for key in ENEMY_SCRIPT.COPY_SCALED:
+		lines.append("(copy) %s tier=%d" % [key, 1 if scaled.has(key) else 0])
 	for file in _enemy_scenes():
 		var node := (load(ENEMIES_DIR + file) as PackedScene).instantiate()
 		var enemy := node as Enemy
-		var role := String(enemy.role) if enemy != null else ""
-		for key in _own_keys(node.get_script() as Script):
-			if LADDER.is_dealt(key):
-				var own := not role.is_empty() and String(key).begins_with(role + "/")
-				lines.append("%s role=%s %s own=%d tier=%d" % [file, role, key, 1 if own else 0, 1 if scaled.has(key) else 0])
+		if enemy != null:
+			var role := String(enemy.role)
+			for key in _blow_keys(node.get_script() as Script):
+				if enemy.deals(key):
+					var own := not role.is_empty() and String(key).begins_with(role + "/")
+					lines.append("%s role=%s %s own=%d tier=%d" % [file, role, key, 1 if own else 0, 1 if scaled.has(key) else 0])
 		node.free()
 	_golden("damage_keys", lines)
 	return true
@@ -464,6 +465,23 @@ static func _own_keys(top: Script) -> Array[StringName]:
 			if not out.has(key):
 				out.append(key)
 		at = at.get_base_script()
+	return out
+
+
+## _own_keys of `top` and the keys of the *TUNING* tables of the helper scripts `top` keeps as
+## constants, another enemy's script not (the boss's moves, the brute's leap: its _tuning merges them).
+static func _blow_keys(top: Script) -> Array[StringName]:
+	var out := _own_keys(top)
+	var constants := top.get_script_constant_map()
+	for name: String in constants:
+		if constants[name] is not Script:
+			continue
+		var helper: Script = constants[name]
+		if helper == ENEMY_SCRIPT or helper.get_base_script() != null:
+			continue
+		for key in _table_keys(helper):
+			if not out.has(key):
+				out.append(key)
 	return out
 
 

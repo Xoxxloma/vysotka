@@ -53,6 +53,8 @@ const TUNING: Dictionary[StringName, float] = {
 	# Task 71, the lead (tier 3's elites): an elite pulls this many times harder.
 	&"shredder/elite_pull": 1.4,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"shredder/chew_damage"]
 const HERO_FRICTION := 60.0
 const CHEW_TAG := &"chew"
 const TIMER_EPSILON := 0.00001
@@ -81,6 +83,10 @@ func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
 	_cooldown_left = tune(&"shredder/first")
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

@@ -38,6 +38,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"roof/rebuild_count": 2.0,
 	&"roof/rebuild_share": 0.5,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"roof/beam_damage"]
 ## The tag of the blow its fall drops the roof's enemies with.
 const FALL_TAG := &"core_fall"
 const NO_DAMAGE_WORD := &"WORD_NO_DAMAGE"
@@ -105,6 +107,10 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and is_instance_valid(_hud):
 		_hud.call(&"set_boss_bar", "", -1.0)
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

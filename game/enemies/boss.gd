@@ -305,10 +305,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/face_angle_cook": 117.0,
 	&"boss/face_angle_cleaner": -123.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»): the cook's; the cleaner's and the concierge's.
+const DEALT: Array[StringName] = [&"boss/cook/ladle_damage", &"boss/cook/slam_damage", &"boss/cook/knives_damage", &"boss/cook/boil_damage", &"boss/cook/boil_puddle_damage", &"boss/cook/lunge_damage", &"boss/cook/yank_damage",
+	&"boss/cleaner/sweep_damage", &"boss/cleaner/wet_damage", &"boss/cleaner/collapse_damage", &"boss/cleaner/collapse_damage_big", &"boss/cleaner/charge_damage", &"boss/concierge/keys_damage", &"boss/concierge/rebuff_damage"]
 ## The clips of the model for her blows and her change (assets/characters/boss_triple/notes.md).
 const CLIPS: Dictionary[StringName, String] = {
-	LADLE: "extra2/Right_Hand_Sword_Slash", SLAM: "Heavy_Hammer_Swing", BOIL: "Axe_Spin_Attack", LUNGE: BossLook.LUNGE_CLIP,
-	KNIVES: "Crouch_Pull_and_Throw",
+	LADLE: "extra2/Right_Hand_Sword_Slash", SLAM: "Heavy_Hammer_Swing", BOIL: "Axe_Spin_Attack", LUNGE: BossLook.LUNGE_CLIP, KNIVES: "Crouch_Pull_and_Throw",
 	MOP: "Axe_Spin_Attack", COLLAPSE: "Heavy_Hammer_Swing", CHARGE: "extra3/Armature|Standard_Forward_Charge|baselayer",
 	KEYS: "Over_Shoulder_Throw", WHISTLE: "Zombie_Scream", CHECK: "Zombie_Scream",
 }
@@ -546,6 +548,10 @@ func _tell_bar() -> void:
 func _hide_bar() -> void:
 	if is_instance_valid(_hud):
 		_hud.call(&"set_boss_bar", "", -1.0)
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 ## Her knobs with her combos' and her boiling water's (§7а.12).
@@ -1358,8 +1364,7 @@ func _collapse() -> float:
 			next += 1
 		var is_big := radii[i] >= tune(&"boss/cleaner/collapse_big_radius_min")
 		# A spot not found falls under the hero instead.
-		_falls.append({"at": at, "aimed": at == Vector3.ZERO, "delay": every * i, "radius": radii[i],
-			"damage": tune(&"boss/cleaner/collapse_damage_big") if is_big else tune(&"boss/cleaner/collapse_damage")})
+		_falls.append({"at": at, "aimed": at == Vector3.ZERO, "delay": every * i, "radius": radii[i], "damage": tune(&"boss/cleaner/collapse_damage_big") if is_big else tune(&"boss/cleaner/collapse_damage")})
 	return tune(&"boss/cleaner/collapse_shadow") + every * count
 
 
@@ -1404,8 +1409,7 @@ func _tick_falls(delta: float) -> void:
 		var at: Vector3 = _runs.off_way(flat(target.global_position) if bool(fall["aimed"]) and has_live_target() else fall["at"], float(fall["radius"]))
 		if at == Vector3.INF:
 			continue
-		var chunk := BossChunk.new().setup(self, at, tune(&"boss/cleaner/collapse_shadow"), float(fall["damage"]),
-			float(fall["radius"]), tune(&"boss/cleaner/collapse_block"))
+		var chunk := BossChunk.new().setup(self, at, tune(&"boss/cleaner/collapse_shadow"), float(fall["damage"]), float(fall["radius"]), tune(&"boss/cleaner/collapse_block"))
 		(room if room != null else get_parent()).add_child(chunk)
 
 
@@ -1457,8 +1461,7 @@ func _my_creeps() -> Array[Enemy]:
 ## they are back. Then a pause: long while her creeps crowd the floor.
 func _throw_keys() -> void:
 	_keys_out = true
-	var keys := BossKeysThrow.new().setup(self, weapon_point(), _aim, tune(&"boss/concierge/keys_reach"),
-		tune(&"boss/concierge/keys_speed"), tune(&"boss/concierge/keys_damage"))
+	var keys := BossKeysThrow.new().setup(self, weapon_point(), _aim, tune(&"boss/concierge/keys_reach"), tune(&"boss/concierge/keys_speed"), tune(&"boss/concierge/keys_damage"))
 	get_parent().add_child(keys)
 	var tool: Node3D = _tools.get(CONCIERGE)
 	if tool != null:

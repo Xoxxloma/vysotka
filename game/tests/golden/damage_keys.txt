@@ -1,6 +1,5 @@
-(enemy) elite/damage_scale tier=0
-(enemy) enemy/wall_slam_damage tier=0
-(enemy) throw/damage tier=0
+(copy) enemy/wall_slam_damage tier=0
+(copy) throw/damage tier=0
 ballerina.tscn role=ballerina ballerina/damage own=1 tier=1
 bell_singer.tscn role=bell_singer bell/forte_damage own=0 tier=1
 bell_singer.tscn role=bell_singer bell/piano_damage own=0 tier=1
@@ -10,14 +9,18 @@ boss.tscn role=boss boss/cleaner/collapse_damage_big own=1 tier=0
 boss.tscn role=boss boss/cleaner/sweep_damage own=1 tier=0
 boss.tscn role=boss boss/cleaner/wet_damage own=1 tier=0
 boss.tscn role=boss boss/concierge/keys_damage own=1 tier=0
+boss.tscn role=boss boss/concierge/rebuff_damage own=1 tier=0
+boss.tscn role=boss boss/cook/boil_damage own=1 tier=0
+boss.tscn role=boss boss/cook/boil_puddle_damage own=1 tier=0
 boss.tscn role=boss boss/cook/knives_damage own=1 tier=0
 boss.tscn role=boss boss/cook/ladle_damage own=1 tier=0
+boss.tscn role=boss boss/cook/lunge_damage own=1 tier=0
 boss.tscn role=boss boss/cook/slam_damage own=1 tier=0
-brigade.tscn role= t2boss/chain_damage own=0 tier=0
-brigade.tscn role= t2boss/throw_damage own=0 tier=0
+boss.tscn role=boss boss/cook/yank_damage own=1 tier=0
 brute.tscn role=brute brute/charge_damage own=1 tier=1
 brute.tscn role=brute brute/damage own=1 tier=1
 brute.tscn role=brute brute/grab_damage_frac own=1 tier=1
+brute.tscn role=brute brute/leap_damage own=1 tier=0
 brute.tscn role=brute brute/piston_damage own=1 tier=1
 chief.tscn role=chief brute/charge_damage own=0 tier=1
 chief.tscn role=chief brute/damage own=0 tier=1
@@ -40,7 +43,6 @@ creep.tscn role=creep creep/damage own=1 tier=1
 department.tscn role=department creep/damage own=0 tier=1
 department.tscn role=department dept/damage own=0 tier=1
 fused.tscn role=fused fused/damage own=1 tier=1
-host.tscn role=host host/copy_damage own=1 tier=0
 house_core.tscn role=house_core roof/beam_damage own=0 tier=0
 inspector.tscn role=inspector inspector/blow_damage own=1 tier=1
 jumper.tscn role=jumper jumper/damage own=1 tier=1

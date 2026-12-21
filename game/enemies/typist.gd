@@ -40,6 +40,8 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"typist/elite_burst": 12.0,
 	&"typist/elite_reload": 2.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_OWN: Array[StringName] = [&"typist/letter_damage"]
 ## The shooter's keys its machinery reads, read as the typist's.
 const KEYS: Dictionary[StringName, StringName] = {
 	&"shooter/hp": &"typist/hp", &"shooter/speed": &"typist/speed",
@@ -70,6 +72,10 @@ func _ready() -> void:
 	# once at the room's build, under the floor with her warm-up.
 	if EnemyWarmup.is_warmup(self):
 		(func() -> void: TypistLetter.warm(self)).call_deferred()
+
+
+func deals(key: StringName) -> bool:
+	return DEALT_OWN.has(key) or super.deals(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

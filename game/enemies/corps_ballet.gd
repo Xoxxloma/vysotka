@@ -27,6 +27,8 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"corps/lead": 0.5,
 	&"corps/track": 0.25,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_OWN: Array[StringName] = [&"corps/damage"]
 ## The creep's keys read as these (its body, its blow).
 const KEY_MAP: Dictionary[StringName, StringName] = {
 	&"creep/hp": &"corps/hp",
@@ -46,6 +48,10 @@ func _init() -> void:
 	role = ROLE
 
 
+func deals(key: StringName) -> bool:
+	return DEALT_OWN.has(key) or super.deals(key)
+
+
 func _tuning() -> Dictionary[StringName, float]:
 	var all: Dictionary[StringName, float] = Creep.TUNING.duplicate()
 	all.merge(TUNING_OWN, true)
@@ -56,10 +62,7 @@ func _tuning() -> Dictionary[StringName, float]:
 ## (Enemy.tune reads the role's prefix: «Злые», §8яу.39).
 func tune(key: StringName) -> float:
 	var own: StringName = KEY_MAP.get(key, key)
-	var value := super.tune(own)
-	if String(own).begins_with("corps/") and LADDER.is_dealt(own):
-		value *= LADDER.angry()
-	return value
+	return super.tune(own)
 
 
 func _max_hp() -> float:

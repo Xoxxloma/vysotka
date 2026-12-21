@@ -108,6 +108,14 @@ const TUNING_C: Dictionary[StringName, float] = {
 	&"chief/line_sec": 2.0,
 	&"chief/fall_sec": 3.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_C: Array[StringName] = [
+	&"chief/folder_damage",
+	&"chief/ram_damage",
+	&"chief/reprimand_damage",
+	&"chief/slam_damage",
+	&"chief/stack_damage",
+]
 ## His chair's and his body's keys (the Nomenklatura's, the loader's) read as his own.
 const CHIEF_MAP: Dictionary[StringName, StringName] = {
 	&"nomen/hp": &"chief/hp",
@@ -207,6 +215,10 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and is_instance_valid(_hud):
 		_hud.call(&"set_boss_bar", "", -1.0)
+
+
+func deals(key: StringName) -> bool:
+	return DEALT_C.has(key) or super.deals(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

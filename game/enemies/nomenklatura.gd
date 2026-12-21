@@ -56,6 +56,8 @@ const TUNING_N: Dictionary[StringName, float] = {
 	# Task 71, the lead (tier 3's elites): an elite's chair bounces as the chief's.
 	&"nomen/elite_bounces": 5.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_N: Array[StringName] = [&"nomen/damage", &"nomen/spin_damage"]
 ## The loader's and the brute's keys read as its own.
 const NOMEN_MAP: Dictionary[StringName, StringName] = {
 	&"loader/hp": &"nomen/hp",
@@ -109,6 +111,10 @@ func _ready() -> void:
 	_charge_cooldown_left = tune(&"nomen/first")
 
 
+func deals(key: StringName) -> bool:
+	return DEALT_N.has(key) or super.deals(key)
+
+
 func _tuning() -> Dictionary[StringName, float]:
 	var all: Dictionary[StringName, float] = super._tuning()
 	all.merge(TUNING_N, true)
@@ -119,12 +125,7 @@ func tune(key: StringName) -> float:
 	var own: StringName = NOMEN_MAP.get(key, key)
 	if own == &"nomen/bounces" and is_elite:
 		own = &"nomen/elite_bounces"
-	var value := super.tune(own)
-	# Its role's name is not its keys' prefix: «Злые» (§8яу.39) on its blows here.
-	var text := String(own)
-	if text.begins_with("nomen/") and LADDER.is_dealt(own):
-		value *= LADDER.angry() * (Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"]) if is_elite else 1.0)
-	return value
+	return super.tune(own)
 
 
 func _zone(key: StringName) -> float:

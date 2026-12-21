@@ -183,6 +183,16 @@ const TUNING: Dictionary[StringName, float] = {
 	## Task 91: his fall - his figure with his desk and the paw shrink away this long, then he is gone.
 	&"kadr/vanish_sec": 0.4,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [
+	&"kadr/archive_damage",
+	&"kadr/refusal_damage",
+	&"kadr/res_damage",
+	&"kadr/ring_damage",
+	&"kadr/sheet_damage",
+	&"kadr/sign_damage",
+	&"kadr/stamp_damage",
+]
 ## The finale's lines at these shares of kadr/final_sec (task 91: the last one the longest, to his fall's end).
 const FINAL_AT: Array[float] = [0.0, 0.2, 0.4, 0.6]
 const BAR := &"KADR_BAR"
@@ -264,6 +274,10 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	KadrSeal.clear()
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

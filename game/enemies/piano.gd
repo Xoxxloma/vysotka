@@ -48,6 +48,8 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"piano/elite_bites": 2.0,
 	&"piano/elite_rebite": 0.5,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_OWN: Array[StringName] = [&"piano/bite_damage"]
 const TIMER_EPS := 0.00001
 ## The hero this much inside its reach and out of its half-circle: it stands and turns
 ## (nearer it would only push him with its body).
@@ -96,6 +98,10 @@ func _ready() -> void:
 	_armour._enemy = self
 	(visual if visual != null else self).add_child(_armour)
 	add_guard(_armour)
+
+
+func deals(key: StringName) -> bool:
+	return DEALT_OWN.has(key) or super.deals(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

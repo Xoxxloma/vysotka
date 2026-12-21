@@ -49,6 +49,8 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"welder/cooldown": 2.0,
 	&"welder/scorch_sec": 2.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_OWN: Array[StringName] = [&"welder/damage"]
 ## The shooter's keys its machinery reads, read as the welder's.
 const KEYS: Dictionary[StringName, StringName] = {
 	&"shooter/hp": &"welder/hp", &"shooter/speed": &"welder/speed",
@@ -156,6 +158,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	_fade_scorches(delta)
+
+
+func deals(key: StringName) -> bool:
+	return DEALT_OWN.has(key) or super.deals(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

@@ -372,7 +372,7 @@ comment-history | game/enemies/creep.gd | 16
 comment-history | game/enemies/department.gd | 6
 comment-history | game/enemies/dust_cloud.gd | 1
 comment-history | game/enemies/elite_shield.gd | 4
-comment-history | game/enemies/enemy.gd | 36
+comment-history | game/enemies/enemy.gd | 34
 comment-history | game/enemies/enemy_daze.gd | 2
 comment-history | game/enemies/enemy_flight.gd | 8
 comment-history | game/enemies/enemy_steering.gd | 2
@@ -1514,7 +1514,7 @@ gd-warning | game/drum/trophy_stamp.gd | 1
 gd-warning | game/drum/watch_resident.gd | 1
 gd-warning | game/enemies/attack_tokens.gd | 1
 gd-warning | game/enemies/bell_trio.gd | 4
-gd-warning | game/enemies/boss.gd | 30
+gd-warning | game/enemies/boss.gd | 29
 gd-warning | game/enemies/boss_boil.gd | 1
 gd-warning | game/enemies/boss_chunk.gd | 4
 gd-warning | game/enemies/boss_combos.gd | 19

@@ -85,6 +85,8 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"loader/fork_reach": 1.2,
 	&"loader/fork_half_width": 1.08,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_OWN: Array[StringName] = [&"loader/damage", &"loader/lift_damage", &"loader/thrust_damage"]
 ## Rules §8як.15: the brute's piston and grab on the loader's keys (drawn at
 ## these sizes, no growth: KEY_MAP's keys are no zones).
 const KEY_MAP: Dictionary[StringName, StringName] = {
@@ -145,6 +147,10 @@ func _ready() -> void:
 	# After the armour (Brute._ready): its cut first, then ×2 on what passes.
 	add_guard(self)
 	_dress()
+
+
+func deals(key: StringName) -> bool:
+	return DEALT_OWN.has(key) or super.deals(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

@@ -24,6 +24,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"jumper/damage": 15.0,
 	&"jumper/stuck": 1.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"jumper/damage"]
 ## It hops about: a new spot of the ring every HOP_SEC (and as it reaches one),
 ## turning round the hero this much at most (radians), the spots this far off
 ## its line (metres).
@@ -64,6 +66,10 @@ func _ready() -> void:
 	_cooldown_left = FIRST_LEAP_SEC
 	if visual != null:
 		_visual_home = visual.position
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:

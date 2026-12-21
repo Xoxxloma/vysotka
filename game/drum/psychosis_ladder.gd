@@ -69,8 +69,6 @@ const LIE_RETRY := 0.5
 ## Where a false zone is looked for: this many tries, from on the hero out to this far.
 const LIE_TRIES := 10
 const LIE_REACH := 3.0
-## Keys of an enemy's own whose name says damage but are none it deals.
-const NOT_DEALT: Array[StringName] = [&"boss/glitch_damage"]
 const LIE_ZONE := preload("res://drum/lie_zone.gd")
 const VOWELS := "АЕЁИОУЫЭЮЯAEIOUY"
 
@@ -157,11 +155,6 @@ static func rest_of(enemy: Node) -> float:
 ## §8яу.39 «Злые»: an enemy's damage × this - the bosses' too (Enemy.tune, damage_scale_of).
 static func angry() -> float:
 	return tuned(&"ladder/angry") if _now >= SWAP else 1.0
-
-
-## True for a key of an enemy's own that is damage it deals.
-static func is_dealt(key: StringName) -> bool:
-	return String(key).contains("damage") and not NOT_DEALT.has(key)
 
 
 ## §8яу.37 «Шум»: the boards' noise is on.
