@@ -22,7 +22,6 @@ file | game/tests/qa/test_qa_shelter16.gd | game-qa-setup | 2027-01-31 | max 102
 file | game/tests/qa/test_qa_trio15.gd | game-qa-setup | 2027-01-31 | max 908; 908 lines of code
 file | game/tests/soak/soak_bot.gd | game-developer | 2027-01-31 | max 1216; 1216 lines of code
 file | game/tests/test_boss.gd | game-developer | 2027-01-31 | max 811; 811 lines of code
-file | game/tests/test_run_director.gd | game-developer | 2027-01-31 | max 943; 943 lines of code
 file | game/tests/test_run_log.gd | game-developer | 2027-01-31 | max 1352; 1352 lines of code
 file | game/tests/test_waves.gd | game-developer | 2027-01-31 | max 788; 788 lines of code
 file | game/ui/debug_hud.gd | game-developer-3 | 2027-01-31 | max 751; 751 lines of code
@@ -211,14 +210,11 @@ func | game/tests/test_perk_shop.gd::test_the_notebook_s_tabs | game-developer |
 func | game/tests/test_revive80.gd::test_one_life_stands_up_at_25_then_dies | game-developer | 2027-01-31 | max 68; line 144, 68 lines of code
 func | game/tests/test_room_look.gd::test_the_obstacles_are_junk_on_a_plinth | game-developer | 2027-01-31 | max 97; line 184, 97 lines of code
 func | game/tests/test_roulette31.gd::test_in_its_room | game-developer | 2027-01-31 | max 64; line 193, 64 lines of code
-func | game/tests/test_run_director.gd::test_run_is_two_levels_of_six_rooms_with_the_waves_of_the_rules | game-developer | 2027-01-31 | max 66; line 255, 66 lines of code
-func | game/tests/test_run_director.gd::test_stage_a_three_rooms_of_the_stream | game-developer | 2027-01-31 | max 72; line 981, 72 lines of code
 func | game/tests/test_run_log.gd::test_arson_and_rage_count_over_their_time | game-developer | 2027-01-31 | max 61; line 1164, 61 lines of code
 func | game/tests/test_run_log.gd::test_kills_and_damage_by_source | game-developer | 2027-01-31 | max 71; line 329, 71 lines of code
 func | game/tests/test_run_log.gd::test_log_of_the_real_scene | game-developer | 2027-01-31 | max 61; line 1429, 61 lines of code
 func | game/tests/test_run_log.gd::test_run_events | game-developer | 2027-01-31 | max 88; line 599, 88 lines of code
 func | game/tests/test_run_log.gd::test_shots_record_what_each_did | game-developer | 2027-01-31 | max 64; line 1093, 64 lines of code
-func | game/tests/test_run_stats26.gd::test_the_results_are_the_log_s_sum_and_name_the_last_blow | game-developer | 2027-01-31 | max 61; line 73, 61 lines of code
 func | game/tests/test_sound.gd::test_the_events_of_13_8 | game-developer | 2027-01-31 | max 77; line 157, 77 lines of code
 func | game/tests/test_tier_log.gd::test_the_record_of_a_tier | game-developer | 2027-01-31 | max 130; line 198, 130 lines of code
 func | game/tests/test_tier_log.gd::test_the_record_of_the_boss_fight | game-developer | 2027-01-31 | max 63; line 434, 63 lines of code
@@ -236,9 +232,6 @@ func | game/ui/perk_shop_screen.gd::_row | game-developer-3 | 2027-01-31 | max 6
 func | game/ui/run_overlay.gd::_ready | game-developer-3 | 2027-01-31 | max 79; line 165, 79 lines of code
 func | game/ui/settings_screen.gd::_build_ui | game-developer-3 | 2027-01-31 | max 77; line 390, 77 lines of code
 func | game/ui/talk_panel.gd::_build | game-developer-3 | 2027-01-31 | max 63; line 319, 63 lines of code
-knob-by-name | game/drum/psychosis_ladder.gd | game-developer | 2027-01-31 | max 1; 1 places, first line 164
-knob-by-name | game/enemies/bell_singer.gd | game-developer | 2027-01-31 | max 1; 1 places, first line 65
-knob-by-name | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 1; 1 places, first line 872
 knob-by-name | game/run/house_stage.gd | game-developer | 2027-01-31 | max 1; 1 places, first line 87
 knob-by-name | game/run/tiers.gd | game-developer | 2027-01-31 | max 1; 1 places, first line 318
 knob-by-name | game/ui/debug_hud.gd | game-developer-3 | 2027-01-31 | max 1; 1 places, first line 356
