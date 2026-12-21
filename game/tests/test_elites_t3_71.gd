@@ -127,9 +127,9 @@ func test_an_elite_shredder_pulls_harder() -> bool:
 	return true
 
 
-func test_no_more_than_two_threes_a_wave() -> bool:
+func test_no_more_than_three_threes_a_wave() -> bool:
 	var wave: Array = []
-	for i in 12:
+	for i in 15:
 		wave.append({"role": &"creep", "elite": false})
 	wave.append({"role": &"creep", "elite": true})
 	var rows := [wave]
@@ -138,6 +138,6 @@ func test_no_more_than_two_threes_a_wave() -> bool:
 	OfficeForce.compose(rows, 5, true, TierPlan.STAIRS, null)
 	Tuning.remove_modifiers(&"test_elites_t3_71")
 	var clerks := (rows[0] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.DEPARTMENT)
-	check_eq(clerks.size(), 6, "t3/dept_alive 2 threes")
+	check_eq(clerks.size(), 9, "t3/dept_alive 3 threes (task 92)")
 	check(not clerks.any(func(enemy: Dictionary) -> bool: return enemy.get("elite", false)), "no elite clerk (§8ях.3)")
 	return true

@@ -46,8 +46,8 @@ const SILENCE_MAX := 3
 const RUSH_HP := 0.5
 ## §8д A4: a way in is at the wall (EntryPoint 0.7 m deep); a floor mark is inside the room.
 const WAY_INSET := 1.0
-## §8ях.11а: dept/hp 40.
-const DEPT_HP := 40.0
+## §8ях.11а: dept/hp 60 (task 92; was 40).
+const DEPT_HP := 60.0
 const T3_ON := {
 	&"run/structure": 1.0, &"run/tiers": 3.0, &"run/roof": 1.0, &"player/max_hp": 100000.0,
 	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"roof/intro": 0.0, &"boss2/intro": 0.0,
@@ -668,7 +668,7 @@ func test_rush_sends_each_wave_twice_at_half_health() -> bool:
 	check(odd.is_empty(), "§8яэ.3 each wave twice: every role an even count %s" % [counts])
 	check(not depts.is_empty(), "control: «Отдел» in the room")
 	for hp in depts:
-		check_near(hp, DEPT_HP * Tiers.knob("creep_hp", 3) * RUSH_HP, "§8яэ.3 «Аврал» halves the health: «Отдел» 40 x t3/creep_hp 1.15 (§8ях.2) -> 23", 0.5)
+		check_near(hp, DEPT_HP * Tiers.knob("creep_hp", 3) * RUSH_HP, "§8яэ.3 «Аврал» halves the health: «Отдел» 60 x t3/creep_hp 1.15 (§8ях.2) -> 34.5", 0.5)
 	await _done()
 	return true
 

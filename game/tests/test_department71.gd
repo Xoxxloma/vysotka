@@ -15,7 +15,7 @@ extends TestCase
 
 const WINDUP := 0.42
 const RECOVERY := 0.55
-const COOLDOWN := 1.1
+const COOLDOWN := 0.7
 const RING := 2.0
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -70,7 +70,7 @@ static func _in_windup(clerks: Array[Department]) -> int:
 
 func test_the_numbers() -> bool:
 	var numbers := {
-		&"dept/windup": WINDUP, &"dept/hp": 40.0, &"dept/damage": 14.0, &"dept/ring": RING,
+		&"dept/windup": WINDUP, &"dept/hp": 60.0, &"dept/damage": 16.0, &"dept/ring": RING,
 		&"dept/cooldown": COOLDOWN, &"dept/offset": 0.7, &"dept/recovery": RECOVERY,
 		&"dept/speed": 7.4, &"dept/strike_from": 3.6, &"dept/lead": 0.5, &"dept/track": 0.25,
 	}
@@ -80,7 +80,7 @@ func test_the_numbers() -> bool:
 	var hero := _hero()
 	var clerk := _clerks(1, 6.0, hero)[0]
 	await physics_frames(1)
-	check_near(clerk.health.max_hp, 40.0, "its health dept/hp")
+	check_near(clerk.health.max_hp, 60.0, "its health dept/hp (task 92)")
 	check_eq(clerk.squad_index(), 0, "the first of its squad")
 	return true
 
@@ -206,7 +206,7 @@ func test_no_second_blow_before_the_cooldown() -> bool:
 		if clerk.state == Creep.State.WINDUP:
 			first = clerk
 	var least := WINDUP + 0.2 + RECOVERY + COOLDOWN
-	check(first.rest_left() >= least - 0.05, "its clock: windup, lunge, recovery and dept/cooldown 1.1 (%.2f)" % first.rest_left())
+	check(first.rest_left() >= least - 0.05, "its clock: windup, lunge, recovery and dept/cooldown 0.7 (%.2f)" % first.rest_left())
 	await seconds(least - 0.3)
 	check_eq(first.squad_windups, 1, "none sooner")
 	check(await _until(func() -> bool: return first.squad_windups == 2, 3.5), "then the next")

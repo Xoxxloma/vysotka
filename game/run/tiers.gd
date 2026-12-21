@@ -150,7 +150,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t3/creep_hp": 1.15,
 	&"t3/enemy_dmg": 1.35,
 	&"t3/scrap": 2.0,
-	&"t3/density": 1.0,
+	## Task 92 (the author on task-85: «крипов точно нужно делать опаснее на 3 лвле»):
+	## tier 3's waves 1.25 times larger (was 1; the critic's .logs/critic/t92). Its
+	## late_density is not read while the ramp (tier/ramp_*) is on - tier_wave.gd.
+	&"t3/density": 1.25,
 	&"t3/late_density": 1.2,
 	## Task 78.8 (the critic's 78: the event room takes one of tier 3's seven fighting
 	## rooms; the length by the fight): one skirmish more (was 1).

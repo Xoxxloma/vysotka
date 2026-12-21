@@ -18,6 +18,13 @@
 ## middle of the lunge, `dept/lead` of his move (0 - where he stands): a hero who
 ## walks on is struck, one who turns or dashes in the last moment is not.
 ##
+## Task 92 (the author on task-85: «крипов точно нужно делать опаснее на 3 лвле»;
+## his run 994783 at «15 забегов»: tier 3's fighting rooms 42 damage in 7, tier 2's
+## 133 in 5; the critic's .logs/critic/t92): the mass of tier 3 to tier 2's weight -
+## `dept/hp` 60 (69 on tier 3, was 46: an overclocked «Импульс» no longer takes a
+## whole three at once; the shock-worker 91), `dept/damage` 16 (21.6 on tier 3),
+## `dept/cooldown` 0.7 (its own clock 2.2 s, was 2.6).
+##
 ## Knobs by the rules' names (`dept/*`, §8ях.4); the numbers the plan of task 71
 ## (.logs/critic/t71/plan.md, S3) where it has them, else §8ях.4; task 73.1 the
 ## windup and the offset; task 75.2 all of them anew.
@@ -26,15 +33,15 @@ extends Creep
 
 const ROLE := &"department"
 const TUNING_OWN: Dictionary[StringName, float] = {
-	&"dept/hp": 40.0,
+	&"dept/hp": 60.0,
 	&"dept/speed": 7.4,
-	&"dept/damage": 14.0,
+	&"dept/damage": 16.0,
 	&"dept/windup": 0.42,
 	&"dept/recovery": 0.55,
 	&"dept/stagger": 0.6,
 	&"dept/ring": 2.0,
 	&"dept/strike_from": 3.6,
-	&"dept/cooldown": 1.1,
+	&"dept/cooldown": 0.7,
 	&"dept/offset": 0.7,
 	&"dept/lead": 0.5,
 	&"dept/track": 0.25,

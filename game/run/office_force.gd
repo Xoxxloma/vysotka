@@ -47,7 +47,10 @@ extends RefCounted
 
 const SIZE := 3
 const TUNING: Dictionary[StringName, float] = {
-	&"t3/dept_alive": 2.0,
+	## Task 92 (the author on task-85: «крипов точно нужно делать опаснее на 3 лвле»):
+	## three threes a wave (was 2) - with two the waves of a horde lost a fifth of their
+	## slots to the caps (56 slots -> 48 enemies, the ramp's 68 -> 50; .logs/critic/t92).
+	&"t3/dept_alive": 3.0,
 	&"t3/dept_share": 0.2,
 	&"t3/typist_share": 0.2,
 	&"t3/typist_room": 0.08,

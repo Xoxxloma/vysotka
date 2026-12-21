@@ -94,7 +94,7 @@ func test_the_numbers() -> bool:
 	check_eq(OfficeForce.most(OfficeForce.SHREDDER, 3), 4, "75.1: four shredders")
 	check_eq(OfficeForce.most(OfficeForce.COURIER, 3), 4, "75.1: four couriers")
 	check_eq(OfficeForce.most(OfficeForce.COPIER, 3), 3, "75.1: three copiers")
-	check_near(OfficeForce.TUNING[&"t3/dept_alive"], 2.0, "§8ях.3 two threes a wave")
+	check_near(OfficeForce.TUNING[&"t3/dept_alive"], 3.0, "task 92: three threes a wave (§8ях.3 had two)")
 	return true
 
 
