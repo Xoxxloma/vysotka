@@ -17,6 +17,7 @@ AudioDirector
 AugmentPickup
 Augments
 AuraLook
+Ballerina
 Basement
 BasementAlly
 BasementExit
