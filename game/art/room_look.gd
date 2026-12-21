@@ -328,8 +328,18 @@ static func _dress(arena: Arena) -> void:
 	# Tier 2's overlays (H1-H12) on its kits' props, the room's seed's.
 	Overlays.dress_room(layout, look)
 	_outside(look, layout)
+	if Palace.on(layout):  # tier4.md §1.0 «Свет комнаты»: the chandeliers' light.
+		ClassicHall.PALACE.relight(look, geometry, layout)
+	_dress_doors(arena, layout)
+
+
+## The doors of `arena`'s room in its look (DoorLook); the palace's dark wood with no
+## gilt (tier4.md §1.0, DoorLook.dress_palace).
+static func _dress_doors(arena: Arena, layout: RoomLayout) -> void:
 	var doors := arena.get_doors()
 	for index in doors.size():
+		if Palace.on(layout) and layout.exit_look == RoomLayout.EXIT_DOOR and DoorLook.dress_palace(doors[index]):
+			continue
 		DoorLook.dress(doors[index], index, layout.exit_look, ClassicHall.door_text(layout, index))
 
 
@@ -804,7 +814,7 @@ static func wall_material_of(layout: RoomLayout) -> StandardMaterial3D:
 		return null
 	# Task 30.13: the classic hall's clean plaster - no cracks, no holes.
 	if ClassicHall.on(layout):
-		return ClassicHall.plaster()
+		return ClassicHall.plaster_of(layout)
 	return DuctSurfaces.duct_wall() if layout != null and layout.surface == RoomLayout.SURFACE_DUCT else _wall()
 
 

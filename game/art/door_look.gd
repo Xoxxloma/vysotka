@@ -157,6 +157,37 @@ static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXI
 	return true
 
 
+## tier4.md §1.0 «На дверях позолоты нет», §3 № 10: a door of the palace - its double
+## door of dark wood, steel handles, no gilt (PALACE_DOOR, one model across the
+## doorway); open, gone as tier 1's. False, nothing added, without it.
+const PALACE_DOOR := "palace_door"
+
+
+static func dress_palace(door: Door) -> bool:
+	var scene := ObstacleLook.scene_of(PALACE_DOOR)
+	if scene == null:
+		return false
+	var look := DoorLook.new()
+	look.name = NAME
+	look.door = door
+	look._leaves = Node3D.new()
+	look._leaves.name = "Leaves"
+	look.add_child(look._leaves)
+	look._dark = _dark_doorway()
+	look.add_child(look._dark)
+	var box := ObstacleLook.bounds_of(PALACE_DOOR)
+	var size := Vector3(Door.WIDTH / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), LEAF_DEPTH / maxf(box.size.z, 0.001))
+	var leaf := scene.instantiate() as Node3D
+	leaf.name = "PalaceDoor"
+	leaf.scale = size
+	leaf.position = Vector3(-box.get_center().x * size.x, -box.position.y * size.y, LEAF_FRONT + LEAF_DEPTH * 0.5 - box.get_center().z * size.z)
+	look._leaves.add_child(leaf)
+	look.set_meta(LOOK_META, PALACE_DOOR)
+	door.add_child(look)
+	look._update()
+	return true
+
+
 ## §8к.5: the blast door in the wall (false, nothing added, without its model).
 static func _dress_blast(door: Door) -> bool:
 	var scene := ObstacleLook.scene_of(BLAST_MODEL)

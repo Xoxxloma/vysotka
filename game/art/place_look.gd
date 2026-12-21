@@ -11,6 +11,8 @@ extends RefCounted
 const FLOOR_DIR := "res://art/textures/floor/"
 const SURFACES: Dictionary[String, String] = {
 	"parquet": "parquet_tile.png", "linoleum": "linoleum_tile.png", "concrete": "concrete_ripped_tiles_tile.png",
+	# tier4.md §1.0: the palace's dark marble and parquet (tools/art/palace_floors.py).
+	"palace_marble": "palace_marble_tile.png", "palace_parquet": "palace_parquet_tile.png",
 }
 const DECALS: Dictionary[String, String] = {
 	"puddle": "puddle_decal.png", "debris": "debris_decal.png",
@@ -151,9 +153,9 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				if ClassicHall.raised(layout) and String(item.get("kit", "")) in ["truss_run", "crane_bridge"]:
 					var raised := item.duplicate()
 					raised["lift"] = ClassicHall.over_north(float(item.get("lift", 0.0)))
-					placed += _kit(look, raised, index)
+					placed += dress_kit(look, raised, index)
 				else:
-					placed += _kit(look, item, index)
+					placed += dress_kit(look, item, index)
 			"duct_ribs":
 				placed += _duct_ribs(look, item)
 			"sign":
@@ -677,7 +679,7 @@ static func _wainscot(look: Node3D, layout: RoomLayout) -> int:
 	# Task 30.13: the classic hall's dado - dark stone, ClassicHall.DADO_HIGH.
 	var high := WAINSCOT_HEIGHT
 	if ClassicHall.on(layout):
-		material = ClassicHall.dado()
+		material = ClassicHall.dado_of(layout)
 		high = ClassicHall.DADO_HIGH
 	var holder := Node3D.new()
 	holder.name = "Wainscot"
@@ -1294,7 +1296,7 @@ static func _wet(look: Node3D, item: Dictionary, index: int) -> int:
 ## Task 5: a kit that is no obstacle (Kit.block ZERO: the things of a wall, the
 ## small things on a floor) at `at`, turned by `yaw` (its front from +Z), `lift`
 ## off the floor, dressed by its index in the decor.
-static func _kit(look: Node3D, item: Dictionary, index: int) -> int:
+static func dress_kit(look: Node3D, item: Dictionary, index: int) -> int:
 	var at: Vector2 = item["at"]
 	# Rules §8г.1: as large as the knobs say now.
 	var kit := Kit.make(String(item["kit"]), hash([String(item["kit"]), index, at]), PropScale.of_kit(String(item["kit"])))

@@ -1,0 +1,160 @@
+## The look of tier 4's places (Palace.on; docs/levels/tier4.md §1.0 «Цвет и свет»),
+## their layout's part rooms/palace/palace_dress.gd:
+## - the walls the classic order's (ClassicHall), their face burgundy silk in the first
+##   window of §1.0 (silk: matte, no sheen, no glow, never a line), the dado dark
+##   graphite marble, the rail over it muted gilt (saturation under 0.53: the three's
+##   ochre untouched), the frieze white marble;
+## - the light (relight): a chandelier's spot (rooms/palace/chandelier_look.gd: cold
+##   white, the pattern of its pendants) in each centre lamp's place, the centre lamp's
+##   soft wide light its own (cold white, no bulb) - no other round pool on the floor
+##   (§1.0 «Свет комнаты»); sconces on the walls, their light on the silk, short of
+##   the floor; a room of its own hangs its own falling chandeliers - none added;
+## - its doors dark wood, no gilt (DoorLook.dress_palace).
+## No class_name: preload("res://art/palace_look.gd").
+extends RefCounted
+
+const CHANDELIER_LOOK := preload("res://rooms/palace/chandelier_look.gd")
+## tier4.md §1.0: burgundy - the first window (hue 0.94-0.955, saturation 0.40-0.55,
+## brightness up to 0.30): wine with a chill, far from the red of danger (0.005).
+const SILK_HUE := 0.947
+const SILK_SAT := 0.46
+const SILK_VALUE := 0.28
+## Its damask: vertical bands a little lighter and darker, this much either way.
+const SILK_BANDS := 0.05
+const SILK_TILE := 1.2
+## Muted gilt (tier4.md §1.0: hue 0.10-0.13, saturation 0.30-0.53, brightness up to 0.55).
+const GILT := Color(0.5, 0.42, 0.275)
+## The dado's dark graphite marble and its veins.
+const DADO := Color(0.16, 0.16, 0.17)
+const DADO_VEIN := Color(0.3, 0.3, 0.31)
+const CHANDELIER_NAME := "PalaceChandelier%d"
+## The palace's light: cold neutral white (§1.0: saturation up to 0.05, blue over green
+## up to 0.03).
+const COLOR_COLD := Color(0.96, 0.96, 0.95)
+## The sconces: one every this along a wall, this clear of a doorway, a way in, a window
+## and the shaft; their light this high and this far out of the wall, this strong and
+## this short (under its height: the floor untouched).
+const SCONCE := "palace_sconce"
+const SCONCE_EVERY := 4.0
+const SCONCE_CLEAR := 0.6
+const SCONCE_HIGH := 2.0
+const SCONCE_OUT := 0.3
+const SCONCE_ENERGY := 1.6
+const SCONCE_RANGE := 1.85
+
+static var _silk: StandardMaterial3D
+static var _dado: StandardMaterial3D
+static var _gilt: StandardMaterial3D
+
+
+## The burgundy silk of the walls: matte, its bands of a damask; made once.
+static func silk() -> StandardMaterial3D:
+	if _silk == null:
+		var image := Image.create(64, 4, false, Image.FORMAT_RGB8)
+		var base := Color.from_hsv(SILK_HUE, SILK_SAT, SILK_VALUE)
+		for x in 64:
+			# A wide band, a narrow one, a gap: the repeat of a damask's stripe.
+			var t := float(x) / 64.0
+			var band := 1.0 + SILK_BANDS * (cos(t * TAU) * 0.7 + cos(t * TAU * 4.0) * 0.3)
+			for y in 4:
+				image.set_pixel(x, y, Color(base.r * band, base.g * band, base.b * band))
+		image.generate_mipmaps()
+		_silk = StandardMaterial3D.new()
+		_silk.albedo_texture = ImageTexture.create_from_image(image)
+		_silk.roughness = 1.0
+		_silk.metallic_specular = 0.1
+		_silk.uv1_triplanar = true
+		_silk.uv1_world_triplanar = true
+		_silk.uv1_scale = Vector3.ONE / SILK_TILE
+	return _silk
+
+
+## The dado: dark graphite marble with dull veins.
+static func dado() -> StandardMaterial3D:
+	if _dado == null:
+		_dado = ClassicHall.stone(DADO, DADO_VEIN, 0.45, 1.2)
+	return _dado
+
+
+## Muted gilt: a little metal, no glow.
+static func gilt() -> StandardMaterial3D:
+	if _gilt == null:
+		_gilt = StandardMaterial3D.new()
+		_gilt.albedo_color = GILT
+		_gilt.metallic = 0.55
+		_gilt.roughness = 0.5
+	return _gilt
+
+
+## The palace's light in `look` (RoomLook.dress, after the house's lamps): the centre
+## lamps their light alone, cold white (a chandelier's wide light over the hall), their
+## bulbs out, a chandelier's spot in each of their places; sconces on its walls.
+static func relight(look: Node3D, _geometry: Node3D, layout: RoomLayout) -> void:
+	for node in look.get_children():
+		if node.name.begins_with("CentreBulb"):
+			look.remove_child(node)
+			node.queue_free()
+		elif node.name.begins_with("CentreLamp"):
+			(node as Light3D).light_color = COLOR_COLD
+	if not Palace.DRESS.on_form(layout):
+		return
+	var index := 0
+	for at in RoomLook.lamp_spots(layout):
+		var holder := Node3D.new()
+		holder.name = CHANDELIER_NAME % index
+		holder.position = Vector3(at.x, 0.0, at.y)
+		look.add_child(holder)
+		var chandelier := CHANDELIER_LOOK.new()
+		chandelier.name = "Look"
+		holder.add_child(chandelier)
+		index += 1
+	sconces(look, layout)
+
+
+## The sconces (palace_sconce) on `layout`'s far and side walls every SCONCE_EVERY, off
+## its doorways, ways in and windows; each its small cold light on the wall's silk,
+## too short to reach the floor (no pool of light there but the chandeliers').
+static func sconces(look: Node3D, layout: RoomLayout) -> int:
+	var half := layout.size * 0.5
+	var openings := PlaceLook.doorways(layout)
+	var windows := ClassicHall.windows_of(layout)
+	var placed := 0
+	# [wall, its middle, along it, the way into the room]
+	for wall: Array in [["north", Vector2(0.0, -half.y), Vector2.RIGHT, Vector2.DOWN],
+			["west", Vector2(-half.x, 0.0), Vector2.DOWN, Vector2.RIGHT], ["east", Vector2(half.x, 0.0), Vector2.DOWN, Vector2.LEFT]]:
+		var middle: Vector2 = wall[1]
+		var along: Vector2 = wall[2]
+		var inward: Vector2 = wall[3]
+		var length := layout.size.x if wall[0] == "north" else layout.size.y
+		var count := maxi(floori(length / SCONCE_EVERY), 1)
+		for k in count:
+			var offset := -length * 0.5 + length * (float(k) + 0.5) / count
+			var at := middle + along * offset
+			if not _sconce_fits(layout, at, offset, openings, windows.get(wall[0], [])):
+				continue
+			placed += PlaceLook.dress_kit(look, {"kit": SCONCE, "at": at, "yaw": -rad_to_deg(atan2(inward.x, inward.y))}, 9000 + placed)
+			var light := OmniLight3D.new()
+			light.name = "SconceLight%d" % placed
+			light.light_color = COLOR_COLD
+			light.light_energy = SCONCE_ENERGY
+			light.omni_range = SCONCE_RANGE
+			light.light_specular = 0.0
+			light.shadow_enabled = false
+			light.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
+			var spot := at + inward * SCONCE_OUT
+			light.position = Vector3(spot.x, SCONCE_HIGH, spot.y)
+			look.add_child(light)
+	return placed
+
+
+static func _sconce_fits(layout: RoomLayout, at: Vector2, offset: float, openings: Array[AABB], windows: Array) -> bool:
+	for box: AABB in openings:
+		if box.grow(SCONCE_CLEAR).has_point(Vector3(at.x, 1.0, at.y)):
+			return false
+	for way in layout.entry_points:
+		if way.distance_to(at) < Door.WIDTH * 0.5 + SCONCE_CLEAR:
+			return false
+	for window: float in windows:
+		if absf(window - offset) < ClassicHall.WINDOW.x * 0.5 + SCONCE_CLEAR:
+			return false
+	return layout.shaft.grow(SCONCE_CLEAR).has_point(at) == false

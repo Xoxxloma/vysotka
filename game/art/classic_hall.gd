@@ -86,6 +86,9 @@ const COLOR_TOWER := Color(0.2, 0.2, 0.23)
 const COLOR_LIT := Color(1.0, 0.7, 0.38)
 const COLOR_FRAME := Color(0.2, 0.21, 0.23)
 
+## tier4.md §1.0: the palace's materials (its walls' silk, its dado, its gilt rail).
+const PALACE := preload("res://art/palace_look.gd")
+
 static var _marble: StandardMaterial3D
 static var _plaster: StandardMaterial3D
 static var _dado: StandardMaterial3D
@@ -102,7 +105,9 @@ static func on(layout: RoomLayout) -> bool:
 	var id := _place(layout)
 	# Task 71 S11 (tier3.md §4: «пилястры с лепниной, высокие окна в торцах»,
 	# the walls whole): every place of tier 3 as the trimmed ones.
-	return HALLS.has(id) or TRIMMED.has(id) or Offices.on(layout)
+	# tier4.md §1.0 «Здание»: every place of tier 4 as the trimmed ones, its silk, dado
+	# and rail the palace's (PALACE).
+	return HALLS.has(id) or TRIMMED.has(id) or Offices.on(layout) or Palace.on(layout)
 
 
 ## True when `layout`'s far wall is the double one: a hall of HALLS (b).
@@ -146,13 +151,23 @@ static func door_text(layout: RoomLayout, index: int) -> String:
 
 static func marble() -> StandardMaterial3D:
 	if _marble == null:
-		_marble = _stone(COLOR_MARBLE, COLOR_VEIN, 0.3, 1.6)
+		_marble = stone(COLOR_MARBLE, COLOR_VEIN, 0.3, 1.6)
 	return _marble
+
+
+## The walls' face of `layout`'s room: the plaster, the palace's silk (tier4.md §1.0).
+static func plaster_of(layout: RoomLayout) -> StandardMaterial3D:
+	return PALACE.silk() if Palace.on(layout) else plaster()
+
+
+## The dado of `layout`'s room: the dark stone, the palace's dark marble (tier4.md §1.0).
+static func dado_of(layout: RoomLayout) -> StandardMaterial3D:
+	return PALACE.dado() if Palace.on(layout) else dado()
 
 
 static func dado() -> StandardMaterial3D:
 	if _dado == null:
-		_dado = _stone(COLOR_DADO, COLOR_DADO.lightened(0.25), 0.45, 1.2)
+		_dado = stone(COLOR_DADO, COLOR_DADO.lightened(0.25), 0.45, 1.2)
 	return _dado
 
 
@@ -209,7 +224,7 @@ static func frame_paint() -> StandardMaterial3D:
 
 
 ## A polished stone of `base` with soft veins of `vein`, tiling every `tile` m.
-static func _stone(base: Color, vein: Color, roughness: float, tile: float) -> StandardMaterial3D:
+static func stone(base: Color, vein: Color, roughness: float, tile: float) -> StandardMaterial3D:
 	var noise := FastNoiseLite.new()
 	noise.seed = SEED + int(base.r * 100.0)
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -443,7 +458,10 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 		["west", Vector2(-half.x, -half.y), Vector2(-half.x, half.y), Vector2.RIGHT],
 		["east", Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2.LEFT],
 	]
-	var windows := _windows_of(layout)
+	var windows := windows_of(layout)
+	# tier4.md §1.0: the palace's frieze white marble (its walls silk), its rail gilt.
+	var frieze_face: StandardMaterial3D = marble() if Palace.on(layout) else plaster()
+	var rail: StandardMaterial3D = PALACE.gilt() if Palace.on(layout) else marble()
 	for wall: Array in walls:
 		var from: Vector2 = wall[1]
 		var to: Vector2 = wall[2]
@@ -454,14 +472,14 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 		for run: Vector2 in _runs(from, to, openings, frieze.x):
 			var a := from.lerp(to, run.x)
 			var b := from.lerp(to, run.y)
-			placed += _band(holder, a, b, inward, frieze.x, frieze.y, FRIEZE_OUT, plaster())
+			placed += _band(holder, a, b, inward, frieze.x, frieze.y, FRIEZE_OUT, frieze_face)
 			for k in CORNICE.size():
 				var low := top - (WALL_TOP - CORNICE[k].x)
 				var high := top - (WALL_TOP - CORNICE[k + 1].x) if k + 1 < CORNICE.size() else top
 				placed += _band(holder, a, b, inward, low, high, CORNICE[k].y, marble())
 			placed += _triglyphs(holder, a, b, inward, frieze)
 		for run: Vector2 in _runs(from, to, openings, DADO_HIGH):
-			placed += _band(holder, from.lerp(to, run.x), from.lerp(to, run.y), inward, DADO_HIGH, DADO_HIGH + RAIL_HIGH, RAIL_OUT, marble())
+			placed += _band(holder, from.lerp(to, run.x), from.lerp(to, run.y), inward, DADO_HIGH, DADO_HIGH + RAIL_HIGH, RAIL_OUT, rail)
 		# The pilasters (engaged columns): every PILASTER_EVERY and either side of each window.
 		var engaged: bool = wall[0] == "north" and raised(layout)
 		var size: Vector2 = window_size(wall[0], layout)
@@ -545,7 +563,7 @@ static func _upper_window(holder: Node3D, layout: RoomLayout, at: float) -> int:
 
 
 ## The windows' places along each wall (decor "windows": their middles).
-static func _windows_of(layout: RoomLayout) -> Dictionary:
+static func windows_of(layout: RoomLayout) -> Dictionary:
 	var out := {}
 	for item: Dictionary in layout.decor:
 		if String(item.get("kind", "")) != "windows":

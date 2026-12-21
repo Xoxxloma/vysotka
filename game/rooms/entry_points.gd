@@ -85,8 +85,9 @@ static func place(layout: RoomLayout) -> void:
 ## One on a mass of the ducts stays under its cut (§8д.8, Q-30).
 static func build(arena: Arena, geometry: Node3D) -> void:
 	var layout := arena.layout
-	# Task 31.9: tier 2's ways in are workshops' doors (its ducts' as they were).
-	var shop := RoomLook.enabled and not ClassicHall.door_text(layout, 0).is_empty()
+	# Task 31.9: tier 2's ways in are workshops' doors (its ducts' as they were);
+	# the palace's clean ones too (tier4.md §1.0: no worn iron in it).
+	var shop := RoomLook.enabled and (not ClassicHall.door_text(layout, 0).is_empty() or Palace.on(layout))
 	for index in layout.entry_points.size():
 		var at := layout.entry_points[index]
 		var entry := EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), top_at(layout, at))

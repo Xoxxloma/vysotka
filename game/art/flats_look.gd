@@ -82,13 +82,19 @@ const T2_ABANDONED: Array = [["scrap_pile", "scrap_bay", "junk_wrecks"], ["edge_
 ## offices - desks, cabinets, servers (Offices' kits), parquet, no kitchen.
 const OFFICE := &"office"
 const OFFICE_KITS: Array = [["office_desk_triple", "office_servers", "office_cabinets"], ["office_cabinets", "office_bench"]]
+## tier4.md §1.0: on tier 4 the cut is the palace's salons - its kits, its dark
+## parquet, its silk walls, a cold white lamp.
+const SALON := &"salon"
+const SALON_KITS: Array = [["palace_sofa", "palace_holo_fireplace", "palace_display_case"], ["palace_console_table", "palace_banquette"]]
+## The cuts of one theme a block (build's `one_theme`): their kits; their lamp cold white.
+const ONE_THEME_KITS: Dictionary[StringName, Array] = {OFFICE: OFFICE_KITS, SALON: SALON_KITS}
 ## The kits with a stove in them (§8я.3: at most one a flat - so only the ones of
 ## a single stove are used: stove_island has two, kitchen_stove_row three).
 const STOVE_KITS: Array[String] = ["kitchen_pots", "family_corner", "family_corner_tv", "kitchen_commons"]
 ## A theme's floor; tier 2 all bare concrete.
 const THEME_FLOORS: Dictionary[StringName, String] = {
 	KITCHEN: "linoleum", ROOM: "parquet", BEDROOM: "parquet", COMMUNAL: "linoleum", ABANDONED: "concrete",
-	OFFICE: "parquet",
+	OFFICE: "parquet", SALON: "palace_parquet",
 }
 ## An abandoned flat's lamp, dimmer.
 const ABANDONED_LAMP := 0.35
@@ -105,19 +111,20 @@ const CLASSIC_SKIP: Array[String] = ["junk", "pile", "shards", "debris", "scrap"
 ## Task 31.9: the block being built is a classic one (build's `classic`; build is
 ## one call, start to end, so the flag lives as long as it).
 static var _classic: bool = false
-## Task 71 S11: the block being built is tier 3's offices (build's `office`).
-static var _office: bool = false
+## The one theme of every flat of the block being built (build's `one_theme`: tier 3's
+## offices, tier 4's salons; &"" - the flats' own).
+static var _one_theme: StringName = &""
 
 
 ## Draws the flats of the block `rect` (room space) under `holder`; `room`
 ## is the room's inner rectangle (no wall of its own where the block meets it).
 ## Returns how many things were placed.
-static func build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: bool = false, classic: bool = false, office: bool = false) -> int:
+static func build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: bool = false, classic: bool = false, one_theme: StringName = &"") -> int:
 	_classic = classic
-	_office = office
+	_one_theme = one_theme
 	var placed := _build(holder, rect, room, seed, store)
 	_classic = false
-	_office = false
+	_one_theme = &""
 	return placed
 
 
@@ -147,7 +154,7 @@ static func _build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: b
 	# §8я.4: tier 2's aisle of racks once a block (two side by side were the same).
 	if store and communal.size() > 1:
 		communal.resize(1)
-	if _office:
+	if _one_theme != &"":
 		communal.clear()
 	# §8я.1, 5: a theme a flat - never its neighbour's while another is free.
 	var themes: Array[StringName] = []
@@ -167,7 +174,8 @@ static func _build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: b
 		var kits: Array[String] = []
 		placed += _flat(holder, walls, flats[index], themes[index], communal.has(flats[index]), store, near, rng, index, kits)
 		kits_of.append(kits)
-	holder.add_child(_walls(walls, ClassicHall.plaster() if _classic and RoomLook.available() else RoomLook.wall_material(), "FlatWalls"))
+	var face: StandardMaterial3D = ClassicHall.PALACE.silk() if _one_theme == SALON else ClassicHall.plaster()
+	holder.add_child(_walls(walls, face if _classic and RoomLook.available() else RoomLook.wall_material(), "FlatWalls"))
 	holder.add_child(_cuts(walls))
 	return placed + 2
 
@@ -223,8 +231,8 @@ static func touch(a: Rect2, b: Rect2) -> bool:
 ## §8я.1, 5: a flat's theme - the communal one for the largest (tier 2: the
 ## store's aisle), else drawn among those its neighbours have not (`taken`).
 static func _theme(communal: bool, store: bool, taken: Array[StringName], rng: RandomNumberGenerator) -> StringName:
-	if _office:
-		return OFFICE
+	if _one_theme != &"":
+		return _one_theme
 	if communal:
 		return STORE if store else COMMUNAL
 	var pool: Array[StringName] = (T2_THEMES if store else THEMES).duplicate()
@@ -240,8 +248,8 @@ static func _theme(communal: bool, store: bool, taken: Array[StringName], rng: R
 static func kits_of(theme: StringName, store: bool) -> Array:
 	if store and theme == ABANDONED:
 		return T2_ABANDONED
-	if theme == OFFICE:
-		return OFFICE_KITS
+	if ONE_THEME_KITS.has(theme):
+		return ONE_THEME_KITS[theme]
 	return THEME_KITS.get(theme, [[], []])
 
 
@@ -328,7 +336,7 @@ static func _flat(holder: Node3D, walls: Array[Transform3D], flat: Rect2, theme:
 	# Its dim warm lamp: the corridor stays the brightest (an abandoned one's dimmer).
 	var lamp := OmniLight3D.new()
 	lamp.name = "FlatLamp%d" % index
-	lamp.light_color = PlaceLook.LAMP_COLORS[Offices.LAMP_COLOR] if _office else COLOR_LAMP
+	lamp.light_color = PlaceLook.LAMP_COLORS[Offices.LAMP_COLOR] if _one_theme != &"" else COLOR_LAMP
 	lamp.light_energy = LAMP_ENERGY * rng.randf_range(0.6, 1.1) * (ABANDONED_LAMP if theme == ABANDONED else 1.0)
 	lamp.omni_range = maxf(flat.size.x, flat.size.y) * 0.6
 	lamp.light_specular = 0.1
