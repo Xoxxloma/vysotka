@@ -66,6 +66,11 @@ const FALL_LAST := "fall_last_"
 ## Her line's width for them, px of its font (t100's frames: 49 signs in one line were 14 m, past the
 ## frame's edge with her by a side wall; in two lines 9.5 m), the lines growing up off her title.
 const FALL_LINE_WIDTH := 1000.0
+## Task 109 (the scriptwriter's t98 §1.4, the author's «да»): her room's boards answer her death as
+## the Brigade's answers its fall («ПЛАН СОРВАН», Brigade.FALL_TEXT): this line still on them, their
+## light flashing this long (the Brigade's PLAN_DONE_FLASH) - as her hips hit the floor, with the thud.
+const BOARD_TEXT := &"LED_BOSS1_DOWN"
+const BOARD_FLASH := 1.2
 
 var b: Boss
 ## Where her face looks as she falls (flat, unit); zero before her last blow.
@@ -205,8 +210,22 @@ func tick(delta: float) -> bool:
 		_landed = true
 		Events.camera_shake_requested.emit(LAND_SHAKE)
 		Events.sfx.emit(LAND_SOUND, b.global_position)
+		boards_answer()
 	down = share >= 1.0
 	return down
+
+
+## Task 109: every board of her room - its notices (LED_BOSS1_*: «ПОСТОРОННЕМУ ЯВИТЬСЯ НА ВАХТУ»
+## over her body before) stopped, BOARD_TEXT still on it till the room goes, its light flashing.
+func boards_answer() -> void:
+	var arena := b.get_tree().get_first_node_in_group(Boss.ARENA_GROUP)
+	if arena == null:
+		return
+	for node in b.get_tree().get_nodes_in_group(LedBoard.GROUP):
+		var board := node as LedBoard
+		if board != null and arena.is_ancestor_of(board):
+			board.show_still(Strings.of(BOARD_TEXT))
+			board.flash(BOARD_FLASH)
 
 
 func _start() -> void:
