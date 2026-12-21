@@ -6,7 +6,8 @@
 ## flung or thrown over it falls (Enemy's own fall, never the brute - §2.17), a
 ## walker is held at its edge; for the hero it is a wall (Layers.EDGE: no walk,
 ## no dash, no push takes him in). While the hero or an enemy stands on it, it
-## does not open - its warning holds; only the flung one falls. The room's nav
+## does not open - its warning holds, `t4/trap_hold` (2 s) at most: then the
+## cycle is skipped, its edge out, shut a new `t4/trap_shut`; only the flung falls. The room's nav
 ## changes as it opens and shuts (RoomNav.open over it; every enemy's route
 ## looked for again). Its edge a steel frame flush with the floor, as the
 ## hatch's; the lift's platform tier 4's «stage_lift» (task 105.2) when it comes.
@@ -59,6 +60,10 @@ static func shut_sec() -> float:
 
 static func warn_sec() -> float:
 	return maxf(PH.tuned(&"t4/trap_warn"), 0.0)
+
+
+static func hold_sec() -> float:
+	return maxf(PH.tuned(&"t4/trap_hold"), 0.0)
 
 
 static func open_sec() -> float:
@@ -134,10 +139,15 @@ func _physics_process(delta: float) -> void:
 				state = State.WARNING
 				Events.sfx.emit(&"pipe_hiss", global_position)
 		State.WARNING:
-			# Its warning holds while somebody stands on it.
-			if clock >= warn_sec() and not occupied():
-				clock = 0.0
-				_open()
+			# Its warning holds while somebody stands on it - t4/trap_hold at most,
+			# then this cycle is skipped: shut anew, its edge out.
+			if clock >= warn_sec():
+				if not occupied():
+					clock = 0.0
+					_open()
+				elif clock >= warn_sec() + hold_sec():
+					clock = 0.0
+					state = State.SHUT
 		State.OPEN:
 			if clock >= open_sec():
 				clock -= open_sec()

@@ -251,6 +251,32 @@ func test_nobody_standing_on_it_or_it_holds_its_warning() -> bool:
 	return true
 
 
+## The lead, 21.12 (tier4.md: «ждёт не дольше t4/trap_hold 2 с»): one standing on
+## it holds its red edge 2 s at most, then the cycle is skipped - shut, no edge,
+## a new t4/trap_shut before the next warning.
+func test_one_standing_on_it_holds_it_2_s_then_the_cycle_is_skipped() -> bool:
+	_stage()
+	var trap := TRAP.new().setup(Rect2(-1.0, -3.0, 2.0, 2.0)) as Node3D
+	_arena.add_child(trap)
+	var creep := _enemy(Vector3(0.2, 0.0, -2.0))
+	await physics_frames(2)
+	creep.set_physics_process(false)
+	check_near(TRAP.hold_sec(), 2.0, "t4/trap_hold 2 s")
+	trap.set(&"clock", TRAP.shut_sec() - 0.02)
+	await physics_frames(3)
+	check(trap.call(&"is_warning"), "control: its edge")
+	await seconds(TRAP.warn_sec() + TRAP.hold_sec() - 0.3)
+	check(trap.call(&"is_warning"), "held up to 2 s past its warning")
+	await seconds(0.5)
+	check(not trap.call(&"is_warning") and not trap.call(&"is_open"), "then skipped: shut, its edge out")
+	creep.global_position = Vector3(4.0, 0.0, -2.0)
+	await seconds(TRAP.shut_sec() - 0.5)
+	check(not trap.call(&"is_warning") and not trap.call(&"is_open"), "shut a whole new t4/trap_shut")
+	await seconds(0.6 + TRAP.warn_sec() + 0.1)
+	check(trap.call(&"is_open"), "the next cycle opens, nobody on it")
+	return true
+
+
 ## The nav on the fly (tier4.md: «риск тот же, что у бьющегося стекла яруса 3»):
 ## a creep hunting the hero across a row of traps and a batten that keep opening
 ## and falling reaches him, never stands in an open trap, never stuck long.

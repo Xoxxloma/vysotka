@@ -41,6 +41,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t4/trap_shut": 6.0,
 	&"t4/trap_warn": 0.6,
 	&"t4/trap_open": 3.0,
+	## Somebody on it: it waits this long past its warning, then skips the cycle
+	## (its edge out, shut a new t4/trap_shut) - the lead, 21.12.
+	&"t4/trap_hold": 2.0,
 }
 const PANEL := "panel_switch"
 const GRILLE := "cooling_grille"

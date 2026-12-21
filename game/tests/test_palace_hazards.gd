@@ -89,7 +89,7 @@ func test_the_numbers_are_tier4_md() -> bool:
 		[&"t4/chandelier_first", 15.0], [&"t4/chandelier_gap", 12.0], [&"t4/chandelier_warn", 1.0],
 		[&"t4/chandelier_damage", 35.0], [&"t4/chandelier_max", 4.0],
 		[&"t4/batten_period", 8.0], [&"t4/batten_warn", 0.8], [&"t4/batten_damage", 30.0], [&"t4/batten_down", 1.5],
-		[&"t4/trap_shut", 6.0], [&"t4/trap_warn", 0.6], [&"t4/trap_open", 3.0],
+		[&"t4/trap_shut", 6.0], [&"t4/trap_warn", 0.6], [&"t4/trap_open", 3.0], [&"t4/trap_hold", 2.0],
 	]:
 		check_near(PH.tuned(pair[0]), pair[1], "tier4.md §1.0 %s" % pair[0])
 	check_near(CHANDELIER.RADIUS * 2.0, 2.5, "the spot ∅ 2.5 m")
