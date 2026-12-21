@@ -20,9 +20,16 @@ extends "res://tests/qa/qa_base.gd"
 const HERO := Vector3(-3.0, 0.0, 0.75)
 ## Max health 200: the grab takes 50. The brute's other blows off.
 const CALM := {
-	&"drum/preset": 1.0, &"brute/slam_close": 0.0, &"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_damage": 0.0,
+	&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_damage": 0.0,
 	&"brute/charge_length": 0.0, &"brute/piston_range_max": 0.0, &"env/count_max": 0.0, &"player/max_hp": 200.0, &"brute/speed": 0.0,
 }
+
+
+## `enemy` dead past its armour (the loop's, §8в.13: the fists' x0.25 would leave a brute standing).
+func _kill_through(enemy: Enemy) -> void:
+	var lethal := HitInfo.make(enemy.health.hp + 10000.0, HitInfo.KIND_MELEE, player)
+	lethal.true_damage = true
+	enemy.health.apply_hit(lethal)
 
 
 static func _state(name: String) -> int:
@@ -244,7 +251,7 @@ func test_in_its_hands_he_hangs_thrown_back_then_falls_and_gets_up() -> bool:
 				player.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, brute))
 				hp = player.health.hp
 			if not slammed and ticks == 15:
-				kill(brute)
+				_kill_through(brute)
 			await physics_frames(1)
 			ticks += 1
 			if not is_instance_valid(brute) or brute.state != _state("GRAB_HOLD"):

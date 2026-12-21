@@ -3,8 +3,8 @@
 ## восстанавливались просто так»; «в комнатах соседей почему то звук бега как по воде, так же по
 ## движущимся лентам на заводе». The rules:
 ## - the water acts while the room stands, past its fight too: the run x0.8, the dashes back at
-##   `decree/flood_water_recharge` 0.25 of their pace; on an island no charge at once
-##   (`decree/flood_island_refill` 0) - that one is test_qa_decree_flood31's;
+##   `decree/flood_water_recharge` 0.25 of their pace; on an island no charge at once - that one
+##   is test_qa_decree_flood31's;
 ## - the water's loop (`flood_loop`) is the water's own: it goes with the flooded room - in the rooms
 ##   after it nothing laps, and the hero's steps there are no water's steps;
 ## - a belt sounds as the workshop's floor: a hero the belt carries makes no step of it (standing on it
@@ -195,7 +195,6 @@ func test_the_water_acts_past_the_fight_and_its_loop_goes_with_the_room() -> boo
 		return true
 	var islands: Array = flood.get(&"islands")
 	check_eq(_files().looping(&"flood_loop"), 1, "§13 the water laps while the flooded room stands (its loop)")
-	check_near(Tuning.default_of(&"decree/flood_island_refill"), 0.0, "task 51.4 `decree/flood_island_refill` 0 by default")
 	var wet_at := _water_point(flood, islands, 6.0)
 	check(wet_at.is_finite(), "control: open water 6 m clear of the islands")
 	if not wet_at.is_finite():

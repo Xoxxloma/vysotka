@@ -263,7 +263,7 @@ func test_the_shield_breaks_by_its_wave_killed_or_a_creep_flung_into_her() -> bo
 ## slower does not.
 func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -> bool:
 	for way in ["slow", "strike"]:
-		await _concierge(7105 if way == "slow" else 7106, 1000.0, {&"grab/enabled": 0.0, &"drum/preset": 1.0})
+		await _concierge(7105 if way == "slow" else 7106, 1000.0, {&"grab/enabled": 0.0, &"drum/preset": 7.0})
 		check(await _wait_shield(30.0), "control (%s): she raised her shield" % way)
 		var toward := flat(player.global_position - _b.global_position).normalized()
 		if toward.length() < 0.5:

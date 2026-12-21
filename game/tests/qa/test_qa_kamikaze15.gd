@@ -15,7 +15,7 @@ extends "res://tests/qa/qa_base.gd"
 const KAMIKAZE := "res://enemies/kamikaze.tscn"
 const LOOK := "res://art/kamikaze_look.gd"
 const HERO := Vector3(-3.0, 0.0, 2.0)
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"drum/preset": 1.0}
+const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"drum/preset": 7.0}
 
 
 func _setup(run_seed: int) -> void:

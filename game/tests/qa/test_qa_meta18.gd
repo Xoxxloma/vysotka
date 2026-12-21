@@ -77,8 +77,6 @@ const PALOV := 1.2
 const PALOV_2 := 1.0 + 0.55 / 1.5
 const INTERVAL := 0.28
 const RECOVERY := 0.45
-## The strong strike outside the loop (§8в.1-2): 20 and 1.2 s.
-const STRIKE := 20.0
 const WINDUP := 0.25
 ## Task 65: the loop's strike (§8ящ, 30 and 1 s) by the steps of «Пневмоудар».
 const PNEUMO_PAUSE := [1.0, 0.85, 0.7]
@@ -102,7 +100,7 @@ const TRAIL_WIDTH := 1.2
 const CALM := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"module/lunge/speed": 1000.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 3.0, &"meta/perks": 1.0,
+	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 7.0, &"meta/perks": 1.0,
 }
 ## The drum's loop (preset 7, R-46), as test_qa_loop10.
 const LOOP := {
@@ -113,9 +111,9 @@ const LOOP := {
 }
 ## A tier walked room by room: nobody harms the hero but the test.
 const WALK := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0, &"meta/perks": 1.0,
+	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0, &"meta/perks": 1.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
-	&"kamikaze/blast_damage": 0.0, &"tier/late_specials": 0.0, &"psychosis/bonus_max": 0.0,
+	&"kamikaze/blast_damage": 0.0, &"psychosis/bonus_max": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"meta/perks": 1.0}
@@ -693,7 +691,6 @@ func _strike_on(creep: Enemy) -> Dictionary:
 
 ## «Пневмоудар»: §8м (task 65, the author: «переделывай») - the loop's strike, the solo blow
 ## (30, 17 m/s, 1 s): its pause −0.15 s and its damage +10 % a step, the push as it was.
-## Outside the loop (preset 3, the grab off): the strike whole, 20, its pause 1.2 - untouched.
 func test_pneumo_s_numbers() -> bool:
 	_fresh(1000)
 	await _setup(18060, {}, LOOP)
@@ -709,16 +706,6 @@ func test_pneumo_s_numbers() -> bool:
 		check_near(float(got["damage"]), PNEUMO_DAMAGE[n], "§8м «Пневмоудар» %d: the loop's strike %.0f" % [n, PNEUMO_DAMAGE[n]], 0.01)
 		check_near(float(got["push"]), 17.0, "§8ящ.3 «Пневмоудар» %d: its push 17 m/s" % n, 0.01)
 		check_near(float(got["pause"]), PNEUMO_PAUSE[n], "§8м «Пневмоудар» %d: its pause %.2f s" % [n, PNEUMO_PAUSE[n]], 0.02)
-	kill(creep)
-	await finish()
-	# Outside the loop: the pause only.
-	await _setup(18061, {&"grab/enabled": 0.0})
-	creep = await _enemy(&"creep", _ahead(1.5))
-	var whole := await _strike_on(creep)
-	check(not whole.is_empty(), "control: the strike outside the loop landed")
-	if not whole.is_empty():
-		check_near(float(whole["damage"]), STRIKE, "§8м «Пневмоудар» 2 outside the loop: the strike whole, 20", 0.01)
-		check_near(float(whole["pause"]), 1.2, "§8м «Пневмоудар» 2 outside the loop: its pause 1.2 s, untouched (65)", 0.02)
 	kill(creep)
 	await finish()
 	_gone()

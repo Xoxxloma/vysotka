@@ -353,7 +353,7 @@ func test_new_game_asks_and_resets_the_save_not_the_settings() -> bool:
 func test_the_slice_has_no_host_keys() -> bool:
 	var settings := _settings()
 	settings.call(&"strip_host_keys")
-	for action: StringName in [&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"quit_game"]:
+	for action: StringName in [&"debug_toggle", &"range_toggle", &"quit_game"]:
 		check(InputMap.has_action(action) and InputMap.action_get_events(action).is_empty(), "§8н.15б (M7) the slice: %s has no key" % action)
 	await start_main(19005)
 	catch_restarts()

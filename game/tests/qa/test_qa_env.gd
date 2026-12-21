@@ -1,7 +1,6 @@
 ## Acceptance, rules 2.10 and 2.16-2.19 (task 2, A2, d93adaf; code a34d52e,
 ## 38e5628; D-040 hazards 53836a9: 2-4 a room, the switchboard shocks round it,
-## the pipe hurts and jets by itself, the barrel blows up once). 2.10: everyone a thrown enemy hits is knocked down for 1 s, the brute
-## is not. 2.16: 2-3 objects at the walls of a fight room (a switchboard, a chute
+## the pipe hurts and jets by itself, the barrel blows up once). 2.16: 2-3 objects at the walls of a fight room (a switchboard, a chute
 ## hatch, a steam pipe), the same in every run; safe for the hero, the hatch a
 ## wall to him. 2.17: a thrown enemy whose flight touches a switchboard or a pipe
 ## is out at once; so is one knocked back faster than 6 m/s; the hatch works like
@@ -10,8 +9,10 @@
 ## object's name. 2.19: no signal colours (the colour suite scans every room).
 extends "res://tests/qa/qa_base.gd"
 
-## grab/cooldown 0: the tests throw again and again (the recharge of rules 2.9 is the grab suite's).
-const TOUGH := {&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0, &"grab/cooldown": 0.0}
+## The enemy the hazards take is knocked into them (§8яа.8: «отброшен» by the hero's strong strike,
+## the loop's solo blow 17 m/s, §8ящ.5): the thrown enemy of 2.17 went with the grab (§8д.21).
+const TOUGH := {&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0}
+const KNOCK := 17.0
 
 var took: Array = []
 
@@ -55,7 +56,7 @@ static func inward_of(target: EnvTarget) -> Vector3:
 	return flat_in if basis_in.length() < 0.01 else flat_in
 
 
-## The hero `distance` m out from `target`, holding a creep, throws it at the target.
+## The hero `distance` m out from `target`, a creep before him knocked at the target.
 func _throw_at(target: EnvTarget, distance: float = 4.0) -> Enemy:
 	var inward := inward_of(target)
 	var at := spot_of(target) + inward * distance
@@ -63,13 +64,14 @@ func _throw_at(target: EnvTarget, distance: float = 4.0) -> Enemy:
 	aim(-inward)
 	var creep := spawn(&"creep", at - inward * 1.3)
 	await physics_frames(2)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == creep, "control: the hero holds a creep")
-	await tap(&"grab")
+	_knock(creep, -inward)
 	await game_seconds(0.8)
 	return creep
+
+
+## `creep` knocked along `way` as by the hero's strong strike.
+func _knock(creep: Enemy, way: Vector3) -> void:
+	creep.strike_push(flat(way).normalized() * KNOCK, player)
 
 
 func _taken(enemy: Variant) -> StringName:
@@ -156,14 +158,7 @@ func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -
 	place_player(spot_of(target) + inward * 0.7 + Vector3(-inward.z, 0.0, inward.x) * 0.1)
 	await physics_frames(2)
 	hp = player.health.hp
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	aim((creep.global_position - player.global_position).normalized())
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == creep, "control: the hero holds a creep by the switchboard")
-	aim(-inward)
-	await physics_frames(1)
-	await tap(&"grab")
+	_knock(creep, -inward)
 	await game_seconds(0.6)
 	check(_taken(creep) == EnvTarget.KIND_PANEL, "control: the switchboard took it")
 	check(by.is_stunned(), "control: it shocked round it - the creep by it stunned")
@@ -257,11 +252,9 @@ func test_a_barrel_blows_up_once() -> bool:
 	var hp := player.health.hp
 	var hits_from := player_hits.size()
 	var stood := player.global_position
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
+	_knock(thrown, -toward)
 	await game_seconds(0.6)
-	check_eq(_taken(thrown), EnvTarget.KIND_BARREL, "§2.17 the thrown creep sets the barrel off")
+	check_eq(_taken(thrown), EnvTarget.KIND_BARREL, "§2.17 the knocked creep sets the barrel off")
 	check_near(damage_on(by), 40.0, "§2.17 a creep 2 m off takes 40", 0.001)
 	check(hits_on(out).is_empty(), "§2.17 one 3.6 m off is untouched")
 	check_near(player.health.hp, hp, "§2.17 (task 44) the hero 2.5 m off unhurt by it", 0.001)
@@ -269,16 +262,14 @@ func test_a_barrel_blows_up_once() -> bool:
 	check(driven > 0.4, "§2.17 (task 44) its push still drives him off: %.2f m" % driven)
 	if player_hits.size() > hits_from:
 		check_near(player_hits[hits_from].knockback, 10.0, "§2.17 pushed at 10 m/s")
-	# One-off: another throw at its place sets nothing off.
+	# One-off: another knock at its place sets nothing off.
 	took = []
 	await game_seconds(3.5)
 	place_player(spot + toward * 2.5)
 	aim(-toward)
 	var again := spawn(&"creep", player.global_position - toward * 1.3)
 	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
+	_knock(again, -toward)
 	await game_seconds(0.6)
 	check_eq(_taken(again), &"", "§2.17 the barrel is gone: nothing blows up again")
 	await _teardown()
@@ -364,11 +355,9 @@ func test_the_hatch_takes_a_thrown_enemy_every_time_and_is_a_wall_to_the_hero() 
 		aim(-inward)
 		var creep := spawn(&"creep", at - inward * 1.3)
 		await physics_frames(2)
-		await tap(&"grab")
-		await physics_frames(1)
-		await tap(&"grab")
+		_knock(creep, -inward)
 		await game_seconds(1.0)
-		check(fell.has(creep) or _taken(creep) == EnvTarget.KIND_HATCH, "§2.17/§2.18 throw %d across the hatch: the creep falls" % (i + 1))
+		check(fell.has(creep) or _taken(creep) == EnvTarget.KIND_HATCH, "§2.17/§2.18 knock %d across the hatch: the creep falls" % (i + 1))
 	# The hero walks at it and stops at its edge.
 	place_player(centre + inward * 2.5)
 	hold(move_action(-inward))
@@ -435,50 +424,3 @@ func test_the_brute_is_taken_by_none() -> bool:
 	await _teardown()
 	return true
 
-
-## Rule 2.10: everyone a thrown creep flies through is knocked down for 1 s; a
-## brute in the way stops it, takes 25 and stays on its feet.
-func test_a_thrown_enemy_knocks_down_whoever_it_hits_but_the_brute() -> bool:
-	await _setup(3840, {&"env/count_max": 0.0})
-	var hero := Vector3(-8.0, 0.0, 2.0)
-	place_player(hero)
-	aim(Vector3.RIGHT)
-	var thrown := spawn(&"creep", hero + Vector3(1.3, 0.0, 0.0))
-	var first := spawn(&"creep", hero + Vector3(3.5, 0.0, 0.0))
-	var second := spawn(&"creep", hero + Vector3(5.0, 0.0, 0.3))
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
-	var down_at := -1.0
-	for i in 60:
-		await physics_frames(1)
-		if throw_hits.has(first) and down_at < 0.0:
-			down_at = clock.now
-		if throw_hits.has(second):
-			break
-	check(throw_hits.has(first) and throw_hits.has(second), "control: the thrown creep went through both")
-	for victim: Enemy in [first, second]:
-		check(victim.is_stunned(), "§2.10 a creep the thrown one hits is knocked down")
-		check_near(damage_on(victim), 25.0, "§2.10 and takes 25", 0.001)
-	while first.is_stunned() and down_at >= 0.0 and clock.now - down_at < 2.0:
-		await physics_frames(1)
-	if down_at >= 0.0:
-		check_near(clock.now - down_at, 1.0, "§2.10 down for 1 s", 3.0 * TICK)
-	await _teardown()
-	await _setup(3841, {&"env/count_max": 0.0, &"brute/hp": 5000.0})
-	place_player(hero)
-	aim(Vector3.RIGHT)
-	var thrown2 := spawn(&"creep", hero + Vector3(1.3, 0.0, 0.0))
-	var brute := spawn(&"brute", hero + Vector3(4.0, 0.0, 0.0))
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
-	await game_seconds(0.5)
-	check(throw_hits.has(brute), "control: the thrown creep hit the brute")
-	check_near(damage_on(brute), 25.0, "§2.10 the brute takes 25", 0.001)
-	check(not brute.is_stunned(), "§2.10 the brute is not knocked down")
-	check(flat_distance(thrown2.global_position, hero) < 4.0, "§2.10 the thrown creep stops at the brute")
-	await _teardown()
-	return true

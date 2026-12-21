@@ -51,7 +51,7 @@ func _drop_test_meta() -> void:
 
 ## 10: a module is one of the pool the drum and the hands do not hold.
 func test_an_elite_s_module_is_one_the_drum_does_not_hold() -> bool:
-	await start_main(6501, QUIET.merged({&"drum/preset": 1.0}, true))
+	await start_main(6501, QUIET.merged({&"drum/preset": 7.0}, true))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6501
 	var seen: Dictionary = {}
@@ -61,10 +61,13 @@ func test_an_elite_s_module_is_one_the_drum_does_not_hold() -> bool:
 	var ids: Array = seen.keys()
 	ids.sort()
 	check(ids.all(func(id: StringName) -> bool: return POOL.has(id)), "§8a.10/§8яо/§8яу.19, 32 only 3a's modules, the heartburst and the actives of tasks 34 and 50: %s" % [ids])
-	for held: StringName in [&"wave", &"lunge", &"stun"]:
-		check(not seen.has(held), "§8a.10 not the %s, in the drum of step 1" % held)
+	var held: Array[StringName] = drum.drum.module_ids()
+	check(held.has(&"wave"), "control: the drum holds the wave: %s" % [held])
+	for id: StringName in held:
+		check(not seen.has(id), "§8a.10 not the %s, in the drum" % id)
 	for wanted: StringName in [&"chain", &"arson", &"casing", &"heartburst", &"rail", &"harpoon"]:
-		check(seen.has(wanted), "§8a.10 the %s comes, the drum lacking it: %s" % [wanted, ids])
+		if not held.has(wanted):
+			check(seen.has(wanted), "§8a.10 the %s comes, the drum lacking it: %s" % [wanted, ids])
 	await finish()
 	return true
 

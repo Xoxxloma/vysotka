@@ -34,7 +34,6 @@ const NAMES: Dictionary[StringName, Dictionary] = {
 	&"drum_click": {KEYS: "Q", PAD: "LB"}, &"drum_spin": {KEYS: "R", PAD: "LT"}, &"pause": {KEYS: "Esc", PAD: "Start"},
 }
 
-var grab: Grab
 
 
 # --- the events of the devices -----------------------------------------------------
@@ -114,13 +113,12 @@ func test_every_control_of_the_table_presses_its_own_action_and_no_other() -> bo
 
 func _setup(run_seed: int) -> void:
 	var knobs := {
-		&"drum/mode": 1.0, &"drum/misfire_per_strong": 0.0, &"loot/module_chance": 1.0,
+		&"drum/preset": 7.0, &"loot/module_chance": 1.0,
 		&"creep/hp": 500.0, &"creep/damage": 0.0,
 	}
 	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()
-	grab = player.weapon_mount.get_node(^"Grab") as Grab
 	spawn(&"creep", Vector3(10.0, 0.0, 6.0))
 	place_player(HERO)
 	aim(Vector3.RIGHT)
@@ -150,14 +148,14 @@ func _play_the_table(device: StringName) -> void:
 	await _press(&"punch", device)
 	check_eq(swings.size(), swung + 1, "§9 %s punches" % _label(&"punch", device))
 	await game_seconds(0.7)
-	# Grab, then throw.
-	var held := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
+	# The strong strike (§8ящ.1).
+	var struck := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
 	await physics_frames(2)
 	await _press(&"grab", device)
-	check(grab.is_holding() and grab.held_enemy() == held, "§9 %s grabs" % _label(&"grab", device))
-	await _press(&"grab", device)
-	check(held.is_thrown(), "§9 %s again throws" % _label(&"grab", device))
-	await game_seconds(1.5)
+	await game_seconds(0.6)
+	check(not hits_on(struck).is_empty(), "§9, §8ящ.1 %s strikes the strong strike" % _label(&"grab", device))
+	kill(struck)
+	await game_seconds(1.0)
 	# Dash.
 	place_player(HERO)
 	await physics_frames(2)
@@ -169,29 +167,14 @@ func _play_the_table(device: StringName) -> void:
 	_send(TABLE[&"dash"][device], false)
 	check(dashed, "§9 %s dashes" % _label(&"dash", device))
 	await game_seconds(0.8)
-	# The drum: F fires, Q skips, R spins (the revolver).
+	# The drum: F fires the chamber under the hammer (§8ящ.2), Q a random loaded one (§8яу.12).
+	drum.advance(drum.cooldown_left() + 0.001)
 	var shots := fired.size()
 	await _press(&"drum_fire", device)
 	check(fired.size() == shots + 1 and fired[shots]["outcome"] != Drum.OUT_SKIP, "§9 %s fires the drum" % _label(&"drum_fire", device))
 	drum.advance(drum.cooldown_left() + 0.001)
 	await _press(&"drum_click", device)
-	check(fired.size() == shots + 2 and fired[shots + 1]["outcome"] == Drum.OUT_SKIP, "§9 %s makes a dry click" % _label(&"drum_click", device))
-	drum.advance(drum.cooldown_left() + 0.001)
-	var spins := spun
-	await _press(&"drum_spin", device)
-	check_eq(spun, spins + 1, "§9 %s spins the drum" % _label(&"drum_spin", device))
-	# A module dropped beside the hero is picked up.
-	place_player(HERO)
-	var elite := spawn(&"support", HERO + Vector3(0.0, 0.0, -1.0), false, true)
-	await physics_frames(1)
-	kill(elite)
-	await physics_frames(2)
-	check_eq(director.get_pickups().size(), 1, "control: a module lies beside the hero")
-	await _press(&"interact", device)
-	await frames(2)
-	check_eq(director.state, RunDirector.State.INSTALL, "§9 %s picks the module up" % _label(&"interact", device))
-	director.leave()
-	await physics_frames(2)
+	check(fired.size() == shots + 2 and fired[shots + 1]["outcome"] != Drum.OUT_SKIP, "§9, §8яу.12 %s fires a random loaded chamber" % _label(&"drum_click", device))
 	# Pause, and the same control closes it.
 	await _press(&"pause", device)
 	await frames(2)

@@ -6,7 +6,7 @@
 ## windup - a miss; a punch does not cut the windup, the stun module (3a) does.
 ## Task 60.9 («Громила задания 60.9», ea0eb77f): the grab as here, in front within its hands; no
 ## piston of the brute's (p. 5: the piston's test gone with it); the close circle on again
-## (`brute/slam_close` 1, p. 1-2) - up close behind it or at its side the circle, not safety (the old
+## (p. 1-2) - up close behind it or at its side the circle, not safety (the old
 ## «за спиной и сбоку безопасно» gone). Wave set 3: test_qa_stream.
 ## Until the code holds `brute/grab_windup`, each test says PENDING.
 extends "res://tests/qa/qa_base.gd"
@@ -15,7 +15,7 @@ const HERO := Vector3(-3.0, 0.0, 0.75)
 ## Max health 200: the grab takes 50. The brute's own blow does 0, its charge and
 ## piston are off, so any loss is the grab's.
 const CALM := {
-	&"drum/preset": 1.0, &"brute/slam_close": 0.0, &"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_damage": 0.0,
+	&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_damage": 0.0,
 	&"brute/charge_length": 0.0, &"brute/piston_range_max": 0.0, &"env/count_max": 0.0, &"player/max_hp": 200.0,
 }
 
@@ -137,8 +137,7 @@ func test_a_dash_or_the_stun_gets_the_hero_out_and_a_punch_does_not() -> bool:
 ## «Громила задания 60.9», p. 1-2: the close circle on by default - the hero 2.0 m behind it (out of
 ## its hands' cone) gets the circle: its windup, then 25 (as D-038's).
 func test_up_close_behind_it_the_circle() -> bool:
-	check_near(Tuning.default_of(&"brute/slam_close"), 1.0, "§7/60.9 p. 2: brute/slam_close is 1 by default (CALM's 0 named back to it)")
-	await _setup(4806, {&"brute/damage": 25.0, &"brute/slam_close": 1.0})
+	await _setup(4806, {&"brute/damage": 25.0})
 	var brute := _brute_ahead(2.0, true)
 	brute.face(Vector3.RIGHT)
 	var hp := player.health.hp

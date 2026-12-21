@@ -18,13 +18,14 @@ extends "res://tests/qa/qa_base.gd"
 var META_PATH: String = qa_meta_path("test")
 const QUIET := {
 	&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
-	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"drum/preset": 3.0,
+	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"drum/preset": 7.0,
 }
 ## Rules 8a.12, word for word, the three lines on her personas.
 const BOSS_LINES: Array[String] = [
 	"Кухарка: черпак, кипяток, ножи — уворачивайся",
 	"Уборщица: швабра, мокрый пол, обвал — держи позицию",
-	"Вахтёрша: крипы и щит — швырни в неё крипа",
+	# §8c.4: the sign of the loop (no grab, §8д.21).
+	"Вахтёрша: крипы и щит — отбрось в неё крипа",
 ]
 
 

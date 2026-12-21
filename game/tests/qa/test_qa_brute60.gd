@@ -3,9 +3,8 @@
 ## френдли файер их можно убрать, они мне вообще урона не наносят а своих бьют»). The real game on the
 ## drum's loop (qa_fight51), the brute at his size 1.2 (§8ж.4, the game's; qa_base pins the old
 ## acceptance's at 1):
-## - p. 6: the brute's charge never hurts its own, with the friendly fire of §7.4 on; the loader's
-##   ram and thrust and the kamikaze's blast still do («Погрузчик — как был»; 60.2: «Камикадзе, огонь
-##   и погрузчик — как были»);
+## - p. 6 with §7.4 of 22.12 (no friendly fire of the enemies at all):
+##   no enemy hurts its own - the brute's charge, the loader's ram and thrust, the kamikaze's blast;
 ## - p. 3: a charge only where its body (1.56 m wide) runs to the hero - up to his spot less its own
 ##   radius; with the eye-line clear past an inner corner its body would meet, no charge.
 ## Rules 7 «Громила задания 60.9» (ea0eb77f; the author: «неплохо бы громиле на первом этаже сделать
@@ -58,12 +57,10 @@ func _creep(at: Vector3) -> Enemy:
 	return await _enemy(&"creep", at)
 
 
-## The brute's charge through its own, the loader's ram and thrust, the kamikaze's blast: with the
-## friendly fire on, only the brute spares them.
-func test_only_the_brute_spares_its_own() -> bool:
+## The brute's charge through its own, the loader's ram and thrust, the kamikaze's blast: no enemy
+## hurts its own (§7.4 of 22.12: no friendly fire of the enemies at all).
+func test_no_enemy_hurts_its_own() -> bool:
 	await _setup(60101, SIZE)
-	check(Tuning.f(&"enemy/friendly_fire", -1.0) > 0.0, "control: §7.4 the friendly fire on (the Bottom)")
-	check_near(Tuning.default_of(&"brute/friendly_fire"), 0.0, "§7/60 p. 6: brute/friendly_fire 0 by default")
 	var way := _open_way(9.5, 90)
 	check(way != Vector3.ZERO, "control: 9.5 m of open floor from the centre")
 	if way == Vector3.ZERO:
@@ -94,7 +91,7 @@ func test_only_the_brute_spares_its_own() -> bool:
 		place_player(_centre)
 		await physics_frames(1)
 	await physics_frames(2)
-	check(not hits_on(creep).is_empty(), "§8яв (60.2: as it was): the loader's ram hits its own on its path")
+	check(hits_on(creep).is_empty(), "§7.4 (22.12): the loader's ram leaves its own on its path untouched: %s" % [hits_on(creep)])
 	kill(loader)
 	kill(creep)
 	await game_seconds(0.5)
@@ -114,22 +111,30 @@ func test_only_the_brute_spares_its_own() -> bool:
 		place_player(_centre)
 		await physics_frames(1)
 	await physics_frames(2)
-	check(not hits_on(creep).is_empty(), "§8як.15 (60.2: as it was): the loader's thrust hits its own in its strip")
+	check(hits_on(creep).is_empty(), "§7.4 (22.12): the loader's thrust leaves its own in its strip untouched: %s" % [hits_on(creep)])
 	kill(loader)
 	kill(creep)
 	await game_seconds(0.5)
-	# The kamikaze: lit by the hero 2 m off, a creep 1.5 m beside it.
-	var kamikaze := await _enemy_of(KAMIKAZE, _centre + way * 2.0, true)
-	creep = await _creep(_centre + way * 2.0 + way.cross(Vector3.UP) * 1.5)
-	var from := enemy_hits.size()
-	until = clock.now + 3.0
-	while clock.now < until and is_instance_valid(kamikaze) and not kamikaze.is_queued_for_deletion() and hits_on(creep, from).is_empty():
-		place_player(_centre)
-		await physics_frames(1)
-	check(not hits_on(creep, from).is_empty(), "§7.4 (60.2: as it was): the kamikaze's blast hits its own")
-	kill(creep)
+	await _kamikaze_spares_its_own(way)
 	await _done()
 	return true
+
+
+## The kamikaze lit by the hero 2 m off `way`, a creep 1.5 m beside it: its blast leaves the creep untouched.
+func _kamikaze_spares_its_own(way: Vector3) -> void:
+	var kamikaze := await _enemy_of(KAMIKAZE, _centre + way * 2.0, true)
+	var creep := await _creep(_centre + way * 2.0 + way.cross(Vector3.UP) * 1.5)
+	var from := enemy_hits.size()
+	var until := clock.now + 3.0
+	var blew := false
+	while clock.now < until and not blew:
+		place_player(_centre)
+		await physics_frames(1)
+		blew = not is_instance_valid(kamikaze) or kamikaze.is_queued_for_deletion()
+	await physics_frames(2)
+	check(blew, "control: the kamikaze blew up")
+	check(hits_on(creep, from).is_empty(), "§7.4 (22.12): the kamikaze's blast leaves its own untouched: %s" % [hits_on(creep, from)])
+	kill(creep)
 
 
 ## [hero, brute] (world) in `room` for a charge's line of 7-10 m with the eye-line (1 m up) clear:

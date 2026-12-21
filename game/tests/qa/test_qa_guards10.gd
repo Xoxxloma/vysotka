@@ -511,11 +511,11 @@ func test_a_shot_or_a_creep_knocked_into_her_breaks_the_shield() -> bool:
 
 
 ## 14, R-46: `elite/shield_share` of the elites the waves bring are shielded - 0.5 of
-## 160 (binomially), none at 0, all at 1, none outside the loop.
-func test_half_the_elites_come_shielded_in_the_loop_only() -> bool:
+## 160 (binomially), none at 0, all at 1.
+func test_half_the_elites_come_shielded() -> bool:
 	var scene: PackedScene = ROLE_SCENES[&"creep"]
-	for row: Array in [[7.0, 0.5, 160], [7.0, 0.0, 40], [7.0, 1.0, 40], [1.0, 1.0, 40]]:
-		await _setup(10305, {&"drum/preset": row[0], &"elite/shield_share": row[1]})
+	for row: Array in [[7.0, 0.5, 160], [7.0, 0.0, 40], [7.0, 1.0, 40]]:
+		await _setup(10305, {&"elite/shield_share": row[1]})
 		var shielded := 0
 		var shield_script := global_script(&"EliteShield")
 		for i in int(row[2]):
@@ -530,25 +530,9 @@ func test_half_the_elites_come_shielded_in_the_loop_only() -> bool:
 		if row[0] == 7.0 and row[1] == 0.5:
 			# 3.3 sigma of 160 draws: +-0.13.
 			check(absf(share - 0.5) <= 0.13, "§8c.14 half the elites shielded: %d of %d" % [shielded, row[2]])
-		elif row[0] == 7.0:
-			check_near(share, float(row[1]), "§8c.14 elite/shield_share %.0f: %d of %d" % [row[1], shielded, row[2]])
 		else:
-			check_eq(shielded, 0, "§8c.14/R-46 outside the loop no elite is shielded")
+			check_near(share, float(row[1]), "§8c.14 elite/shield_share %.0f: %d of %d" % [row[1], shielded, row[2]])
 		await _teardown()
-	return true
-
-
-## Rules 8g.8: the metal sheen marks the armoured brute - one without armour (outside
-## the loop, R-46) shows none.
-func test_a_brute_without_armour_has_no_sheen() -> bool:
-	await _setup(10307, {&"drum/preset": 1.0})
-	var brute := await _enemy(&"brute", _ahead(3.0))
-	check(_armor(brute) == null, "control: outside the loop the brute has no armour")
-	# Rules 8g.7: with the plates' models there is no sheen at all; the plates are the
-	# armour's - none on a brute without armour.
-	var plates := brute.find_children("plate_*", "", true, false).filter(func(n: Node) -> bool: return n is Node3D and (n as Node3D).is_visible_in_tree())
-	check(plates.is_empty(), "§8g.7 no armour plates on a brute without armour: %d" % plates.size())
-	await _teardown()
 	return true
 
 

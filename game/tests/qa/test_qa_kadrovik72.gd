@@ -1,8 +1,8 @@
 ## Acceptance, rules §8яэ.4 «Кадровик» (task 72, `[АВТОР]` 17.12: «по центру стол и сам босс не двигается / тогда у
 ## него должны быть фазы когда его бить и когда он неуязвим»; «не нужно бафать ГГ штампом»; «просто делайть сайленс
 ## на f»; «нужно делать связки атак а не одиночность, чтобы была неприрывная картина боя»), in the real game:
-## res://main.tscn, tier 3's last room as the director builds it (run/start_tier 3, run/start_at_boss 1, the game's
-## kadr/on 1), the hero's real keys (punch, F, the doors, E on the stairs).
+## res://main.tscn, tier 3's last room as the director builds it (run/start_tier 3, run/start_at_boss 1), the
+## hero's real keys (punch, F, the doors, E on the stairs).
 ##   - «ПРИЁМ ЗАКРЫТ»: the glass holds the hero's punch and his shot (no health off him);
 ##   - the pad's window (after a wave - task 78.5: its slots, 5-10 of them out of ranges by the seed, about 8-15 s,
 ##     never past kadr/wave_most 15 s but its last step; the sign's windows not counted - kadr/pad_sec 5 s; task
@@ -73,7 +73,7 @@ func _start(run_seed: int, save: String) -> Kadrovik:
 		for node in tree.get_nodes_in_group(Enemy.GROUP):
 			if node is Kadrovik and main.is_ancestor_of(node):
 				kadr = node
-	check(kadr != null, "§8яэ.4 tier 3's boss room has the Kadrovik (kadr/on 1)")
+	check(kadr != null, "§8яэ.4 tier 3's boss room has the Kadrovik")
 	if kadr != null:
 		kadr.step_started.connect(func(_step: StringName, _chain: StringName) -> void: step_clock.append(clock.now))
 		kadr.window_opened.connect(func(kind: StringName, _sec: float) -> void: window_rows.append([kind, clock.now, INF]))

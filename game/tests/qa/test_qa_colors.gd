@@ -274,11 +274,11 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners_on_capsules() -> boo
 ## Rules 8ya-d.5v (task 25, the author): the chambers' effects on the presets' drum a realistic
 ## monochrome - white light, grey dust and smoke, dark debris; no hero teal, no amber. This round
 ## «Импульс» (ChamberFx.impulse) and «Синтез» (its core's blast, 0.5 s in the air + 1.5 s of its
-## draw); the rest after the playtest. The old drum keeps its looks (the wave's teal ring, above).
+## draw); the rest after the playtest.
 func test_the_presets_chambers_effects_are_monochrome() -> bool:
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
-	await start_main(2705, {&"drum/preset": 3.0, &"creep/hp": 100000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	await start_main(2705, {&"drum/preset": 7.0, &"creep/hp": 100000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
 	no_hit_stop()
 	await stage()
 	var _bag := spawn(&"creep", player.global_position + Vector3(3.0, 0.0, 0.0))
@@ -308,7 +308,7 @@ func test_the_presets_chambers_effects_are_monochrome() -> bool:
 func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
-	await start_main(2706, {&"drum/preset": 3.0, &"creep/hp": 100000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	await start_main(2706, {&"drum/preset": 7.0, &"creep/hp": 100000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
 	no_hit_stop()
 	await stage()
 	var _one := spawn(&"creep", player.global_position + Vector3(2.5, 0.0, 0.0))
@@ -341,6 +341,7 @@ func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
 
 ## §8яу.32 (task 50): «Гиперболоид» and «Гарпун» amber by the rule - left out of the monochrome (qa_reach.gd).
 const REACH := preload("res://tests/qa/qa_reach.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 
 func _owners_scene(models: float) -> void:
@@ -348,13 +349,15 @@ func _owners_scene(models: float) -> void:
 	_unreadable = PackedStringArray()
 	await start_main(2701, {
 		&"art/models": models,
-		&"drum/mode": 1.0, &"loot/module_chance": 1.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+		&"drum/preset": 7.0, &"loot/module_chance": 1.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 		&"creep/hp": 500.0, &"brute/hp": 2000.0,
 		# §7 «Громила задания 60.9» p. 1, 60.12: its circle only with the hero at its back (head on it grabs); it stands, «Наскок» off, the circle held 5 s for the creep's windup.
 		&"brute/leap_from": 99.0, &"brute/speed": 0.0, &"brute/telegraph": 5.0,
 	})
 	no_hit_stop()
 	await stage()
+	# The loop's drum (§8б.2): the wave in 1, the chain in 3, a passive in 5, the rest empty.
+	LoopDrum.lay(drum, [&"wave", LoopDrum.EMPTY, &"chain", LoopDrum.EMPTY, &"kinetic"])
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	# A fight: every role, attacks wound up, an elite, an enemy under its spawn mark.
@@ -460,20 +463,17 @@ func _owners_scene(models: float) -> void:
 			check(colour.b > colour.r and colour.s < 0.35, "§10.8 the %s is cold grey-blue: %s" % [block, colour])
 			# Q-5, closed in 28bb30a: the textured blocks too.
 			check(tone > lightest_body, "§10.8 the %s%s (%.2f) is lighter than the lightest character (%.2f)" % ["textured " if textured else "", block, tone, lightest_body])
-	# The hero's effects: every module, and a punch.
-	# The old drum (drum/mode 1) keeps its looks: the wave's ring teal. The presets' chambers'
-	# monochrome (8ya-d.5v) - test_the_presets_chambers_effects_are_monochrome.
+	# The hero's effects: every module, and a punch. The chambers' monochrome (8ya-d.5v) -
+	# test_the_presets_chambers_effects_are_monochrome.
 	for id: StringName in [&"wave", &"arson", &"uppercut", &"chain", &"ram", &"heartburst", &"rage", &"casing", &"stim", &"rewind"]:
 		effects.cast(id)
 		await physics_frames(3)
-		var seen := _scan("the module %s" % id)
-		if id == &"wave":
-			check(_signals(seen, effects, "").has(TEAL), "§10.8 the hero's effects are teal (the wave)")
+		_scan("the module %s" % id)
 	await game_seconds(0.5)
 	await tap(&"punch")
 	await physics_frames(2)
 	_scan("a punch")
-	# A refused grab, and low health.
+	# A strong strike at the brute, and low health.
 	place_player(brute.global_position + Vector3(0.0, 0.0, 1.8))
 	aim_at(brute.global_position)
 	await physics_frames(2)
@@ -486,8 +486,7 @@ func _owners_scene(models: float) -> void:
 	player.health.apply_hit(wound)
 	await frames(2)
 	check_near(player.health.hp, 15.0, "control: 15 health")
-	var low := _scan("a refused grab, low health")
-	check(_signals(low, brute, "Refusal").has(RED), "§10.8 «НЕ ВЗЯТЬ» over the brute is red")
+	var low := _scan("a strong strike at the brute, low health")
 	check(_signals(low, overlay.hud.get_health_bar(), "", "fill bg").has(RED), "§10.8 low health is red")
 	player.health.heal(1000.0)
 	# The drum's captions and the glitch.
@@ -498,7 +497,7 @@ func _owners_scene(models: float) -> void:
 	await frames(2)
 	_scan("the caption of a module")
 	drum.advance(20.0)
-	drum.drum.hammer = 1
+	drum.drum.hammer = 4
 	await tap(&"drum_fire")
 	await frames(2)
 	var misfire := _scan("the caption of a misfire")
@@ -516,40 +515,17 @@ func _owners_scene(models: float) -> void:
 	await frames(2)
 	_scan("an overclocked shot")
 	check(not has_caption("СБОЙ", &"glitch"), "§8яу.1 an overclocked shot is no glitch: no «СБОЙ»")
-	# A module lying, the install screen, the pause, the end screen.
+	# The pause, the end screen (no module lies in the loop's rooms: the elites' modules went with the
+	# old drum, §8д.21).
 	await game_seconds(1.5)
-	var elite := spawn(&"brute", player.global_position + Vector3(0.0, 0.0, 1.2), false, true)
-	await physics_frames(1)
-	kill(elite)
-	await physics_frames(2)
-	_scan("a module lying")
-	place_player(director.get_pickups()[0].global_position + Vector3(0.0, 0.0, 0.8))
-	await physics_frames(1)
-	await tap(&"interact")
-	await frames(3)
-	check_eq(director.state, RunDirector.State.INSTALL, "control: the install screen is up")
-	_scan("the install screen")
-	director.leave()
-	await physics_frames(2)
 	await press_key(KEY_ESCAPE)
 	await frames(2)
 	_scan("the pause menu")
 	await press_key(KEY_ESCAPE)
 	await frames(2)
 	check(not PauseOverlay.is_menu_open(tree) and not tree.paused, "control: the pause menu is closed (paused %s)" % tree.paused)
-	# The casing fired above still holds charges: the killing blow goes past it.
-	var lethal := HitInfo.make(1000.0, HitInfo.KIND_AREA)
-	lethal.true_damage = true
-	player.health.invulnerable = false
-	player.health.apply_hit(lethal)
-	await frames(3)
-	# Rules 8g.22 (3f7537e): the end screen comes 1.2 s after the death.
-	var guard := 0
-	while not overlay.end_screen.is_open() and guard < 120:
-		await frames(1)
-		guard += 1
-	check(overlay.end_screen.is_open(), "control: the end screen is up (state %s, hp %.1f)" % [RunDirector.State.find_key(director.state), player.health.hp])
-	_scan("the end screen")
+	# The old end screen went with §8н (the death leads to the basement's summary, its colours the
+	# basement's and the summary's suites').
 	_report()
 	await finish()
 

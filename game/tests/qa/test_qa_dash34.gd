@@ -18,7 +18,7 @@ const RADIUS := 2.5
 const SHARE := 1.0 / 3.0
 const FIST := 10.0
 const CALM := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0, &"creep/damage": 0.0, &"creep/hp": 100000.0,
+	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0, &"creep/damage": 0.0, &"creep/hp": 100000.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0, &"upgrade/power": 1.5,
 }
 ## The strip's half width (chronotrail/width 1.4) and a creep's body: one 1.6 m off the way never in it.

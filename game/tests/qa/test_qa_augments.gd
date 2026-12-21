@@ -38,7 +38,7 @@ const NOTE_ACTIVE := "активная"
 const NOTE_PASSIVE := "пассивная: занимает камору, выстрел из неё — осечка"
 const AFTER_FIGHT := "Аугментация — после боя"
 const QUIET := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
+	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0, &"module/lunge/speed": 1000.0,
 }
@@ -515,8 +515,7 @@ func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
 
 
 ## 24: in a room's record - a passive's misfires (by F and, §8яу.12, by Q's random shot: no step
-## off it any more, q_off_passive 0) in step 3; R off a passive (4A). §8яу.33: each shot says its
-## key (via f / q).
+## off it any more, q_off_passive 0) in the loop. §8яу.33: each shot says its key (via f / q).
 func test_the_room_records_the_passive_misfires_and_steps() -> bool:
 	_use_test_meta()
 	await start_main(9406, QUIET)
@@ -548,39 +547,6 @@ func test_the_room_records_the_passive_misfires_and_steps() -> bool:
 	check_eq(int(room.get("q_off_passive", -1)), 0, "§8яу.14 no step of Q off the passive: none counted")
 	var vias: Array = (room.get("shots", []) as Array).map(func(s: Dictionary) -> String: return String(s.get("via", "")))
 	check_eq(vias, ["f", "f", "f", "f", "f", "q", "q", "q"], "§8яу.33 each shot's key in the record")
-	await finish()
-	# 4A: the hammer onto the passive (a shot of the wave turns it there); R. R-45
-	# (d7e8a95): «увела» - the hammer on another chamber after it; one landing back on
-	# the same passive is not counted. Seeds till both cases are seen.
-	var left := false
-	var back := false
-	for run_seed in range(9407, 9425):
-		if left and back:
-			break
-		await start_main(run_seed, QUIET.merged({&"drum/preset": 4.0}, true))
-		no_hit_stop()
-		await stage()
-		spawn(&"creep", player.global_position + _inward() * 10.0)
-		await physics_frames(3)
-		drum.install(1, &"kinetic")
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		await tap(&"drum_fire")
-		await game_seconds(0.3)
-		check_eq(drum.drum.shot_chamber(true), 1, "control: the passive under the hammer")
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		await tap(&"drum_spin")
-		await game_seconds(0.3)
-		var counted := int(_room_record().get("r_off_passive", -1))
-		if drum.drum.shot_chamber(true) != 1 and not left:
-			left = true
-			check_eq(counted, 1, "§8b.24 R that took the hammer off the passive counted")
-		elif drum.drum.shot_chamber(true) == 1 and not back:
-			back = true
-			check_eq(counted, 0, "§8b.24 (R-45, d7e8a95) R landing back on the same passive did not take the hammer off it")
-		await finish()
-	check(left and back, "control: spins seen off the passive (%s) and back on it (%s)" % [left, back])
 	await finish()
 	_drop_test_meta()
 	return true

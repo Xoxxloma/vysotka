@@ -1,5 +1,5 @@
 ## Acceptance, rules 3a (cf008ce, numbers of 151644a after the critic): the
-## modules of the presets, their own knobs module/<id>/... (rules 4 unchanged).
+## modules of the presets - the loop's since §8д.21 -, their own knobs module/<id>/... (rules 4 unchanged).
 ## wave: radius 5 m, 25, push 14 m/s; the brute 25 and 7 m/s. lunge - §8яъ.1 (task
 ## 65.10, e6e700b5: the throw at a target gone): the hero flies 9 m along the aim at
 ## 32 m/s, untouchable, stops at a wall like the dash and short of a shaft, hatch or
@@ -15,7 +15,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-6.0, 0.0, 0.75)
 const CALM := {
-	&"drum/preset": 3.0, &"psychosis/bonus_max": 0.0, &"creep/hp": 500.0, &"creep/damage": 0.0,
+	&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/hp": 500.0, &"creep/damage": 0.0,
 	&"brute/hp": 5000.0, &"brute/damage": 0.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/hp": 1000.0, &"shooter/first_shot": 1000.0,
 }
@@ -396,34 +396,24 @@ func test_lunge_a_wall_stops_it() -> bool:
 	return true
 
 
-## The gallery (room 1·3 of sets 2 and 3): rooms 1·1 and 1·2 cleared and walked
-## through, its waves stopped and its enemies gone. False when it was not reached.
+## The gallery (PlaceRooms.GALLERY, its pits) built in the arena of the run's first room, its
+## waves stopped and its enemies gone. False when it was not built.
 func _into_gallery(run_seed: int) -> bool:
-	await start_main(run_seed, CALM.merged({
-		&"level/waves_set": 3.0, &"level/rooms": 3.0, &"wave/spawn_telegraph": 0.0, &"shooter/rivet_damage": 0.0,
-	}, true))
+	await start_main(run_seed, CALM.merged({&"wave/spawn_telegraph": 0.0, &"shooter/rivet_damage": 0.0}, true))
 	no_hit_stop()
-	for step in 2:
-		if director.state == RunDirector.State.FIGHT:
-			await clear_room(60.0)
-		if director.state != RunDirector.State.CLEARED:
-			return false
-		var kind := Door.KIND_FIGHT if door_of(Door.KIND_FIGHT) != null else Door.KIND_NEXT
-		if not await walk_through(kind):
-			return false
-	await physics_frames(2)
 	await stage()
 	for enemy in waves.get_enemies():
 		kill(enemy)
+	arena.build(RoomTemplates.make(PlaceRooms.GALLERY))
 	await physics_frames(3)
-	return room_label() == "1·3"
+	return arena.layout != null and arena.layout.id == PlaceRooms.GALLERY
 
 
 ## A blind lunge stops short of a pit (Q-17, rules 8847157) and the hero does not
 ## fall; a shooter beyond a pit is no target (no clear line). In the gallery.
 func test_lunge_does_not_fall_over_a_pit_and_skips_a_target_beyond_it() -> bool:
 	var reached := await _into_gallery(4713)
-	check(reached, "control: the run reached the gallery, 1·3")
+	check(reached, "control: the gallery built")
 	var line := _line_over_pit(6.0) if reached else []
 	check(not line.is_empty(), "control: the gallery has a pit with solid floor on both sides 6 m apart")
 	if line.is_empty():

@@ -124,7 +124,7 @@ const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst
 const CALM := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"module/lunge/speed": 1000.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 3.0, &"meta/perks": 1.0,
+	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 7.0, &"meta/perks": 1.0,
 }
 const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"meta/perks": 1.0}
 

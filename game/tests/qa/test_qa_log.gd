@@ -5,6 +5,8 @@
 ## a folder they are written there and kept (for tools/summarize_runs.py).
 extends "res://tests/qa/qa_base.gd"
 
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+
 const HERO := Vector3(-3.0, 0.0, 2.0)
 const FAST := {&"wave/spawn_telegraph": 0.0}
 const ISO := "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d$"
@@ -84,7 +86,7 @@ func _deaths_of(kind: StringName, shaft: bool = false) -> int:
 	return count
 
 
-func test_header_rooms_waves_knob_events_and_the_old_label_after_a_session_switch() -> bool:
+func test_header_rooms_waves_and_knob_events() -> bool:
 	edit_base(&"fists/damage", 12.0)
 	var label_before := RunLog.player_label
 	RunLog.set_player_label("Иван")
@@ -97,8 +99,6 @@ func test_header_rooms_waves_knob_events_and_the_old_label_after_a_session_switc
 	check_eq(header.get("player_label"), "Иван", "§12.2 the label of the player")
 	check_eq(header.get("seed"), 2401.0, "§12.2 the seed")
 	check_eq(header.get("drum_enabled"), true, "§12.2 the drum on")
-	check_eq(header.get("drum_mode"), "roulette", "§12.2 the mode of the drum")
-	check_eq(header.get("peek"), false, "§12.2 peeking")
 	var changed: Array = header.get("tuning_changed", [])
 	var found := false
 	for entry: Dictionary in changed:
@@ -127,22 +127,6 @@ func test_header_rooms_waves_knob_events_and_the_old_label_after_a_session_switc
 	var tuning := _events(log, "tuning")
 	check(tuning.size() == 1 and tuning[0].get("key") == "creep/speed" and is_equal_approx(tuning[0].get("value", 0.0), 6.0), "§12.4 a knob changed in the middle of the run is an event: %s" % [tuning])
 	check(_room(log, 1).get("room") == 2.0 and _room(log, 1).get("finished") == false, "§12.1 the room in progress is in the file")
-	# The label changed for the next player, then the session: this run keeps the old label.
-	(main.get(&"hud") as DebugHud).set_player_label("Пётр")
-	var old_log := run_log
-	var old_path := run_log.file_path()
-	await press_key(KEY_F3)
-	var ended := _read_file(old_path)
-	check_eq(ended.get("result", {}).get("outcome"), "session", "§12.4 a run cut by a session switch ends as «session»")
-	check_eq(ended.get("header", {}).get("player_label"), "Иван", "§12.2 it keeps the label it started with")
-	check_eq(restarts, [0] as Array[int], "control: the switch asked for a new run")
-	await reload(2402)
-	_bind_log()
-	var fresh := _read()
-	check_eq(fresh.get("header", {}).get("player_label"), "Пётр", "§12.2 the next run has the new label")
-	check_eq(fresh.get("header", {}).get("drum_mode"), "revolver", "§12.2 and the new session")
-	check(run_log.file_path() != old_path, "§12.1 one file per run")
-	check(not is_instance_valid(old_log) or old_log != run_log, "control: a new log")
 	await finish()
 	# The label was set before the first scene: put back what was there.
 	RunLog.player_label = label_before
@@ -151,11 +135,14 @@ func test_header_rooms_waves_knob_events_and_the_old_label_after_a_session_switc
 
 
 func test_fight_counters_of_a_room() -> bool:
-	# Psychosis 9 + 31 = 40; §8яу.1 (task 50): no glitch, no shock - an overclocked shot +10 (§8яу.4).
-	# grab/cooldown 0: two grabs and two throws in a row (the recharge is the grab suite's).
-	await _start(2403, {&"drum/mode": 1.0, &"psychosis/start_accumulated": 31.0, &"brute/hp": 1000.0, &"grab/cooldown": 0.0})
+	# Psychosis 40 (§8яа.1: no base); §8яу.1 (task 50): no glitch, no shock - an overclocked shot +10 (§8яу.4).
+	# The game as it comes (qa_base: code_defaults) - the loop's drum (§8в), psychosis with its floor
+	# and no base (§8яа.1); the stimulator laid in chamber 5.
+	code_defaults = true
+	await _start(2403, {&"psychosis/start_accumulated": 40.0, &"brute/hp": 1000.0})
+	code_defaults = false
 	await stage()
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
+	LoopDrum.lay(drum, [&"wave", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, &"stim"])
 	# Punches at a brute: 5 presses, all land.
 	place_player(HERO)
 	aim(Vector3.RIGHT)
@@ -164,32 +151,7 @@ func test_fight_counters_of_a_room() -> bool:
 	for i in 5:
 		await tap(&"punch")
 		await game_seconds(0.35)
-	# A grab of the brute is refused; a grab of nobody is a miss.
-	await tap(&"grab")
-	await game_seconds(0.5)
-	aim(Vector3.LEFT)
-	await tap(&"grab")
-	await game_seconds(0.5)
-	# A creep grabbed and thrown down the shaft (room 1·1: the shaft is x 7.5..10.5, z -7..-4).
 	bag.global_position = Vector3(-8.0, 0.0, 5.0)
-	place_player(Vector3(9.0, 0.0, -0.5))
-	aim(Vector3.FORWARD)
-	var thrown := spawn(&"creep", Vector3(9.0, 0.0, -2.0))
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
-	await game_seconds(0.5)
-	# A thrown creep that hits another one.
-	place_player(HERO)
-	aim(Vector3.RIGHT)
-	var second := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
-	spawn(&"creep", HERO + Vector3(4.0, 0.0, 0.0))
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
-	await game_seconds(0.6)
 	# An enemy's blow on the hero, and an overclocked shot.
 	var creep := spawn(&"creep", HERO + Vector3(0.0, 0.0, 3.0))
 	await physics_frames(1)
@@ -203,20 +165,9 @@ func test_fight_counters_of_a_room() -> bool:
 	var log := _read()
 	var room := _room(log, 0)
 	check_eq(room.get("presses", {}).get("punch"), 5.0, "§12.3 the punch presses")
-	check_eq(room.get("presses", {}).get("grab"), 6.0, "§12.3 every grab press is counted: refused, missed, two grabs, two throws")
-	check_eq(room.get("grab_refused"), 1.0, "§12.3 the refused grab")
-	check_eq(room.get("grab_misses"), 1.0, "§12.3 the missed grab")
-	check_eq(room.get("grabs"), 2.0, "§12.3 the grabs")
-	check_eq(room.get("throws"), 2.0, "§12.3 the throws")
-	check_eq(room.get("throw_hits"), float(throw_hits.size()), "§12.3 the hits of thrown enemies (%d)" % throw_hits.size())
-	check(throw_hits.size() >= 1, "control: a thrown creep hit another")
-	check_eq(room.get("kills", {}).get("throw"), float(_deaths_of(HitInfo.KIND_THROW)), "§12.3/§12.5 kills by throw")
-	check_eq(room.get("shaft_kills", {}).get("throw"), 1.0, "§12.3/§12.5 one of them down the shaft, blamed on the throw")
-	check(fell.has(thrown), "control: the thrown creep fell")
 	check_near(room.get("damage_dealt", {}).get("punch", 0.0), snappedf(_sum_kind(HitInfo.KIND_MELEE), 0.01), "§12.3 the damage of the punches", 0.02)
-	check_near(room.get("damage_dealt", {}).get("throw", 0.0), snappedf(_sum_kind(HitInfo.KIND_THROW), 0.01), "§12.3 the damage of the throws", 0.02)
 	check_eq(room.get("hits_taken"), 1.0, "§12.3 the hits the hero took from enemies")
-	check_near(room.get("damage_taken", 0.0), 8.0 / 1.2, "§12.3 the damage taken (8 at psychosis 40)", 0.02)
+	check_near(room.get("damage_taken", 0.0), 8.0, "§12.3 the damage taken (8: §8в.12 no bonus of psychosis)", 0.02)
 	check_near(room.get("self_damage", 0.0), 0.0, "§8яу.1 no glitch's shock: no self-damage")
 	check(not room.has("glitches_by_tier") and not room.has("glitches"), "§8яу.1 no glitches in the record: %s" % [room.keys().filter(func(k: String) -> bool: return k.begins_with("glitch"))])
 	check_eq(room.get("overclocked_shots"), 1.0, "§8яу.33 the overclocked shot counted")
@@ -225,95 +176,6 @@ func test_fight_counters_of_a_room() -> bool:
 	check_near(room.get("psychosis_peak", 0.0), 50.0, "§12.3, §8яу.4 the peak psychosis (40 + 10 of the overclocked shot)", 0.01)
 	var average: float = room.get("psychosis_avg", 0.0)
 	check(average >= 40.0 and average <= 50.0, "§12.3 the average psychosis lies between: %.2f" % average)
-	await finish()
-	_cleanup_dir()
-	return true
-
-
-func test_drum_records_of_a_room() -> bool:
-	var knobs := {&"drum/mode": 1.0}
-	await _start(2404, knobs)
-	await stage()
-	place_player(HERO)
-	spawn(&"creep", HERO + Vector3(2.0, 0.0, 0.0))
-	spawn(&"creep", HERO + Vector3(-2.0, 0.0, 0.0))
-	spawn(&"creep", Vector3(10.0, 0.0, -1.0))
-	await physics_frames(2)
-	# The drum stands ready 1.5 s, then F on chamber 1: the wave on two creeps.
-	await game_seconds(1.5)
-	await tap(&"drum_fire")
-	# F during the cooldown: a press, no shot.
-	await tap(&"drum_fire")
-	var ready := func() -> void: drum.advance(drum.cooldown_left() + 0.001)
-	ready.call()
-	await tap(&"drum_fire")  # chamber 2: empty
-	ready.call()
-	await tap(&"drum_click")  # chamber 3 (the chain) skipped
-	ready.call()
-	drum.drum.hammer = 5
-	await tap(&"drum_fire")  # chamber 6: empty (§8яу.1: no seventh, black one)
-	ready.call()
-	drum.drum.hammer = 4
-	await tap(&"drum_fire")  # chamber 5: the stimulator at full health, wasted
-	ready.call()
-	drum.install(1, &"rage")
-	knob(&"drum/misfire_per_strong", 1.0)
-	drum.drum.hammer = 0
-	await tap(&"drum_fire")  # chamber 1 misfires by the tax
-	unknob(&"drum/misfire_per_strong")
-	ready.call()
-	await tap(&"drum_spin")  # under the hammer: chamber 2, the rage installed above
-	ready.call()
-	# Two dashes (rules 12.3: the dash presses are counted too).
-	await tap(&"dash")
-	await game_seconds(0.8)
-	await tap(&"dash")
-	await game_seconds(0.2)
-	var log := _read()
-	var room := _room(log, 0)
-	var shots: Array = room.get("shots", [])
-	var wanted: Array[Array] = [
-		[1, "wave", "module", ""], [2, "", "misfire", "empty"], [6, "", "misfire", "empty"],
-		[5, "stim", "module", ""], [1, "wave", "misfire", "tax"],
-	]
-	check_eq(shots.size(), wanted.size(), "§12.3 every shot is listed (a click and a spin are not shots)")
-	for i in mini(shots.size(), wanted.size()):
-		var shot: Dictionary = shots[i]
-		var label := "§12.3 shot %d" % (i + 1)
-		check_eq(shot.get("chamber"), float(wanted[i][0]), label + ": its chamber")
-		check_eq(shot.get("module"), wanted[i][1], label + ": its module")
-		check_eq(shot.get("outcome"), wanted[i][2], label + ": its outcome")
-		check_eq(shot.get("misfire_reason"), wanted[i][3], label + ": why it misfired")
-		check(shot.has("t") and shot.has("wall_time"), label + ": its game and wall time")
-	if shots.size() == wanted.size():
-		check_eq(shots[0].get("targets"), 2.0, "§12.3 the wave touched two enemies")
-		check_eq(shots[0].get("kills"), float(_deaths_of(HitInfo.KIND_DRUM)), "§12.3 and the kills it made (%d)" % _deaths_of(HitInfo.KIND_DRUM))
-		check_near(shots[0].get("damage", 0.0), snappedf(_sum_kind(HitInfo.KIND_DRUM), 0.01), "§12.3 its damage", 0.05)
-		check_eq(shots[0].get("wasted"), false, "§12.3 not wasted")
-		check_eq(shots[3].get("wasted"), true, "§12.3 the stimulator at full health is wasted")
-	check_eq(room.get("misfires"), 3.0, "§12.3 three misfires")
-	check_eq(room.get("clicks"), 1.0, "§12.3 one click")
-	var under: Array = room.get("clicks_under_hammer", [])
-	check(under.size() == 1 and under[0].get("chamber") == 3.0 and under[0].get("module") == "chain", "§12.3 what was under the hammer at the click: %s" % [under])
-	check_eq(room.get("spins"), 1.0, "§12.3 one spin")
-	var spun_under: Array = room.get("spins_under_hammer", [])
-	check(spun_under.size() == 1 and spun_under[0].get("chamber") == 2.0 and spun_under[0].get("module") == "rage", "§12.3 what was under the hammer at the spin (chamber 2, the rage): %s" % [spun_under])
-	check_eq(room.get("presses", {}).get("dash"), 2.0, "§12.3 the dash presses")
-	check_eq(room.get("presses", {}).get("drum_fire"), 6.0, "§12.3 every F press, also the one on cooldown (6)")
-	check_eq(room.get("q_presses", {}).get("with_enemies"), 1.0, "§12.3 Q presses with enemies")
-	check_eq(room.get("r_presses", {}).get("with_enemies"), 1.0, "§12.3 R presses with enemies")
-	var delays: Array = room.get("fire_delays_sec", [])
-	check(not delays.is_empty() and absf(float(delays[0]) - 1.5) < 0.1, "§12.3 the delay ready -> F of the first shot (1.5 s): %s" % [delays])
-	check(room.has("drum_ready_unused_sec"), "§12.3 the seconds a ready drum went unused")
-	# Q and R with nobody left.
-	for enemy in waves.get_enemies():
-		kill(enemy)
-	await physics_frames(2)
-	await tap(&"drum_click")
-	await tap(&"drum_spin")
-	room = _room(_read(), 0)
-	check_eq(room.get("q_presses", {}).get("without_enemies"), 1.0, "§12.3 Q presses without enemies")
-	check_eq(room.get("r_presses", {}).get("without_enemies"), 1.0, "§12.3 R presses without enemies")
 	await finish()
 	_cleanup_dir()
 	return true
@@ -358,15 +220,17 @@ func test_unused_ready_seconds_are_readiness_that_ended_without_a_shot() -> bool
 
 
 func test_kills_under_rage_and_a_chain_without_a_target() -> bool:
-	await _start(2405, {&"drum/mode": 1.0, &"drum/misfire_per_strong": 0.0})
+	await _start(2405, {&"drum/preset": 7.0})
 	await stage()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	var weak := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
 	spawn(&"creep", Vector3(10.0, 0.0, 6.0))
 	weak.health.apply_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
-	drum.install(1, &"rage")
+	LoopDrum.lay(drum, [&"wave", &"rage", &"chain"])
 	drum.drum.hammer = 1
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
 	await tap(&"drum_fire")
 	await tap(&"punch")
 	await physics_frames(6)
@@ -383,105 +247,12 @@ func test_kills_under_rage_and_a_chain_without_a_target() -> bool:
 	return true
 
 
-func test_events_doors_modules_death_and_the_result() -> bool:
-	await _start(2406, FAST.merged({&"loot/module_chance": 1.0, &"creep/damage": 0.0, &"psychosis/start_accumulated": 20.0}))
-	# 1·1: an elite of ours drops a module; it is left on the floor when the hero walks out.
-	var dropper := spawn(&"creep", player.global_position + Vector3(0.0, 0.0, -1.0), false, true)
-	kill(dropper)
-	await physics_frames(2)
-	var left_id := director.get_pickups()[0].module_id
-	await tap(&"interact")
-	await frames(2)
-	await press_key(KEY_ESCAPE)
-	await clear_room()
-	await walk_through(Door.KIND_NEXT)
-	# 1·2: two drops: the first installed into chamber 2, the second goes by the limit.
-	var first := spawn(&"brute", player.global_position + Vector3(0.0, 0.0, -1.5), false, true)
-	kill(first)
-	await physics_frames(2)
-	var first_id := director.get_pickups()[0].module_id
-	place_player(director.get_pickups()[0].global_position + Vector3(0.0, 0.0, 1.0))
-	await physics_frames(1)
-	await tap(&"interact")
-	await frames(2)
-	await press_key(KEY_2)
-	var second := spawn(&"support", player.global_position + Vector3(0.0, 0.0, -1.0), false, true)
-	kill(second)
-	await physics_frames(2)
-	var second_id := director.get_pickups()[0].module_id
-	await tap(&"interact")
-	await frames(2)
-	await clear_room()
-	await walk_through(Door.KIND_NEXT)
-	await clear_room()
-	var hp := player.health.hp
-	var psychosis := drum.psychosis_total()
-	await walk_through(Door.KIND_REST)
-	await walk_through(Door.KIND_NEXT)
-	# 1·5: death.
-	var killer := spawn(&"creep", player.global_position + Vector3(0.0, 0.0, -2.0))
-	player.health.invulnerable = false
-	player.health.apply_hit(HitInfo.make(1000.0, HitInfo.KIND_CONTACT, killer))
-	await frames(2)
-	var log := _read()
-	# The elites of 1·2 and 1·3 drop their modules too (the chance is 1): they are left lying.
-	var dropped := _events(log, "module_dropped")
-	check_eq(dropped.size(), resolved.size(), "§12.4 every module that fell (%d)" % resolved.size())
-	if not dropped.is_empty():
-		check_eq(dropped[0].get("module"), String(left_id), "§12.4 which one fell")
-	for i in dropped.size():
-		check_eq(dropped[i].get("number_on_level"), float(i + 1), "§12.4 drop %d: which one it was on the level" % (i + 1))
-	var modules := _events(log, "module")
-	var actions: Array[String] = []
-	for event in modules:
-		actions.append("%s:%s:%d" % [event.get("module"), event.get("action"), int(event.get("chamber", -1))])
-	var played: Array[String] = []
-	for entry in resolved:
-		var parts := entry.split(":")
-		played.append("%s:%s:%d" % [parts[0], parts[1], int(parts[2]) + 1 if int(parts[2]) >= 0 else 0])
-	check_eq(actions, played, "§12.4 what the player did with each module, as it happened")
-	check(actions.size() >= 3 and actions.slice(0, 3) == (["%s:leave:0" % left_id, "%s:install:2" % first_id, "%s:limit:0" % second_id] as Array[String]), "§12.4 left, installed into chamber 2, scrapped by the limit: %s" % [actions])
-	if modules.size() >= 3:
-		check(modules[1].has("elites_ahead") and modules[1].has("screen_sec") and modules[1].get("offers") == 1.0, "§12.4 the install has the elites ahead, the seconds the screen stood open and the offers: %s" % modules[1])
-		check(modules[0].get("offers") == 1.0, "§12.4 the module left lying was offered once")
-	var doors := _events(log, "door")
-	check_eq(doors.size(), 1, "§12.4 the choice of a door is an event (the rest, after 1·3)")
-	if doors.size() == 1:
-		check_eq(doors[0].get("choice"), "rest", "§12.4 what was chosen")
-		check_near(doors[0].get("hp", 0.0), snappedf(hp, 0.01), "§12.4 the health at that moment", 0.01)
-		check_near(doors[0].get("psychosis", 0.0), snappedf(psychosis, 0.01), "§12.4 the psychosis at that moment", 0.01)
-	var rest_room := _room(log, 3)
-	check(rest_room.get("kind") == "rest" and rest_room.get("choice") == true, "§12.3 the rest room is of kind rest, entered by a choice")
-	var death := _events(log, "death")
-	check(death.size() == 1 and death[0].get("killer") == "Крип" and death[0].get("room") == 5.0, "§12.4 the death: the room and who killed: %s" % [death])
-	var result: Dictionary = log.get("result", {})
-	check_eq(result.get("outcome"), "death", "§12.4 the run ended in a death")
-	check_eq(result.get("level"), 1.0, "§12.4 on level 1")
-	check_eq(result.get("room"), 5.0, "§12.4 in room 5")
-	check_eq(result.get("scrap"), 1.0, "§12.4 with the scrap counted (the limit)")
-	check_eq(result.get("kills"), float(director.run.kills), "§12.4 and the kills")
-	await finish()
-	_cleanup_dir()
-	return true
-
-
-func test_restart_and_victory_end_their_runs() -> bool:
+func test_a_restart_ends_its_run() -> bool:
 	await _start(2407, FAST)
 	catch_restarts()
 	var path := run_log.file_path()
 	director.request_restart(false)
 	check_eq(_read_file(path).get("result", {}).get("outcome"), "restart", "§12.4 a restart ends the run as «restart»")
-	await finish()
-	await _start(2408, FAST.merged({&"run/start_level": 2.0}))
-	for room in 6:
-		player.health.heal(1000.0)
-		await clear_room()
-		if director.state == RunDirector.State.VICTORY:
-			break
-		await walk_through(Door.KIND_NEXT if door_of(Door.KIND_NEXT) != null else Door.KIND_FIGHT)
-	var log := _read()
-	check_eq(log.get("result", {}).get("outcome"), "victory", "§12.4 a won run ends as «victory»")
-	check_eq((log.get("rooms", []) as Array).size(), 6, "§12.1 with its six rooms")
 	await finish()
 	_cleanup_dir()
 	return true
@@ -536,17 +307,14 @@ func test_settings_save_without_the_session_and_reset_starts_a_new_run() -> bool
 	Tuning.config_path = file
 	var panel := main.get(&"hud") as DebugHud
 	edit_base(&"fists/damage", 12.0)
-	edit_base(&"drum/mode", 1.0)
 	edit_base(&"drum/enabled", 0.0)
-	edit_base(&"drum/peek", 1.0)
 	await press_key(KEY_F1)
 	await click(panel.find_child("Save", true, false) as Button)
 	check(FileAccess.file_exists(file), "§12.6 «Сохранить» writes the settings file")
 	var saved := ConfigFile.new()
 	saved.load(file)
 	check(is_equal_approx(saved.get_value("tuning", "fists/damage", 0.0), 12.0), "§12.6 a changed knob is saved")
-	for key: String in ["drum/enabled", "drum/mode", "drum/peek"]:
-		check(not saved.has_section_key("tuning", key), "§12.6 «Сохранить» does not write %s" % key)
+	check(not saved.has_section_key("tuning", "drum/enabled"), "§12.6 «Сохранить» does not write drum/enabled")
 	# What the game reads at start: the values come back from the file.
 	Tuning.set_value(&"fists/damage", 10.0)
 	Tuning.load_config(file)

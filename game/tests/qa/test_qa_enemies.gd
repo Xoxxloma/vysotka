@@ -303,21 +303,5 @@ func test_elite_has_double_health_size_1_2_no_gold_and_says_elite() -> bool:
 		check(not (tone.h >= 0.1 and tone.h <= 0.16 and tone.s >= 0.6 and tone.v >= 0.6), "§7 (task 6) no gold any more: %s" % tone)
 		check(body != null and body.emission_enabled and (body.emission.h < 0.04 or body.emission.h > 0.96), "§7 (task 6) its body glows the red of danger: %s" % [body.emission if body != null else null])
 		check(elite.visual.find_child("Augmentation", true, false) != null, "§7 with a glowing augmentation")
-	# Same rules as its role: an elite brute is refused, an elite creep is taken.
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	place_player(Vector3(-3.0, 0.0, 1.0))
-	aim(Vector3.LEFT)
-	var elite_brute := spawn(&"brute", Vector3(-4.6, 0.0, 1.0), false, true)
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	check(not grab.is_holding(), "§7 an elite brute still cannot be grabbed")
-	kill(elite_brute)
-	await game_seconds(0.5)
-	var elite_creep := spawn(&"creep", Vector3(-4.5, 0.0, 1.0), false, true)
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == elite_creep, "§7 an elite creep can be grabbed")
 	await finish()
 	return true

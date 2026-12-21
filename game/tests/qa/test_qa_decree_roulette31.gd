@@ -29,7 +29,7 @@ func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
 		return true
 	# The knobs under it against their bases.
 	for row: Array in [[&"drum/cooldown", HALF, "the drum reloads twice as fast"], [&"fists/damage", HALF, "the fists' series half as strong"],
-			[&"fists/finisher_damage", HALF, "the series' last blow half as strong"], [&"throw/damage", 1.0, "the throw as ever"]]:
+			[&"fists/finisher_damage", HALF, "the series' last blow half as strong"]]:
 		var key: StringName = row[0]
 		if not Tuning.has_key(key):
 			check(false, "control: the game has read %s" % key)

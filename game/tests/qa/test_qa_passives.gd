@@ -22,7 +22,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const CALM := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
+	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
 	&"creep/hp": 100000.0, &"brute/hp": 100000.0, &"module/lunge/speed": 1000.0,
@@ -299,7 +299,8 @@ func test_utilizer_heals_5_for_a_kill_by_the_shaft() -> bool:
 func test_neverov_break_three_double_swings_after_an_overclocked_shot() -> bool:
 	await _setup(8505, &"neverov_break")
 	drum.install(2, &"stun", true)
-	var bag := await _enemy(&"brute", player.global_position + _inward() * 1.7)
+	# A creep for the bag: the loop's brute wears its armour (§8в.13).
+	var bag := await _enemy(&"creep", player.global_position + _inward() * 1.7)
 	var spot := bag.global_position
 	await game_seconds(0.7)
 	check_near(await _punch_at(bag), 10.0, "control: a first blow 10 before the overclocked shot")

@@ -33,7 +33,6 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 	_slow_ticks = 0
 	_drum_wrong_ticks = 0
 	await start_main(run_seed, knobs)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
 	var rng := RandomNumberGenerator.new()
 	rng.seed = run_seed
 	var next_assist := ASSIST_EVERY
@@ -84,7 +83,7 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 					rooms += 1
 		await physics_frames(1)
 		ticks += 1
-		_check_invariants(grab)
+		_check_invariants()
 	release_all()
 	shots = fired.size() - start_fired
 	var summary := {
@@ -113,7 +112,7 @@ func _press_randomly(rng: RandomNumberGenerator) -> void:
 var _carried_at: float = -INF
 
 
-func _check_invariants(grab: Grab) -> void:
+func _check_invariants() -> void:
 	var state := director.state
 	var where := "%s t=%.1f" % [room_label(), clock.now]
 	if state != RunDirector.State.FIGHT and state != RunDirector.State.CLEARED \
@@ -131,15 +130,6 @@ func _check_invariants(grab: Grab) -> void:
 			_problem("%s: the drum is %s with %d enemies in state %s for two ticks running" % [where, "live" if drum.combat_active else "asleep", waves.alive_count(), RunDirector.State.find_key(state)])
 	else:
 		_drum_wrong_ticks = 0
-	# The grab and the speed of the hero.
-	if grab.is_holding():
-		var held := grab.held_enemy() as Enemy
-		if held == null or not held.is_held() or held.health.is_dead():
-			_problem("%s: the hands hold something that is not a live held enemy" % where)
-		if not is_equal_approx(player.speed_scale, RULES[&"grab/move_scale"]):
-			_problem("%s: holding, the hero walks at x%.2f" % [where, player.speed_scale])
-	elif not is_equal_approx(player.speed_scale, 1.0):
-		_problem("%s: empty hands, the hero walks at x%.2f" % [where, player.speed_scale])
 	# Bodies stay in the room, nobody alive stands in the shaft.
 	var bounds := arena.get_bounds().grow(0.6)
 	var at := player.global_position
@@ -160,10 +150,8 @@ func _check_invariants(grab: Grab) -> void:
 		var p := enemy.global_position
 		if not p.is_finite() or not bounds.has_point(Vector2(p.x, p.z)):
 			_problem("%s: a %s is out of the room at %s" % [where, enemy.role, p])
-		if arena.shaft_at(p) and not enemy.is_thrown():
+		if arena.shaft_at(p) and enemy.knockback_velocity().length() < 0.5:
 			_problem("%s: a live %s stands over the shaft" % [where, enemy.role])
-		if enemy.is_held() and grab.held_enemy() != enemy:
-			_problem("%s: a %s hangs in nobody's hands" % [where, enemy.role])
 	# Numbers that have a range.
 	if player.health.hp < 0.0 or player.health.hp > player.health.max_hp + 0.001:
 		_problem("%s: the hero has %.1f health" % [where, player.health.hp])
@@ -195,19 +183,14 @@ func _report(label: String, summary: Dictionary, with_drum: bool = true) -> void
 	check((summary["shots"] > 0) == with_drum, "chaos %s: the drum fired %s" % [label, "now and then" if with_drum else "never (switched off)"])
 
 
-func test_chaos_roulette() -> bool:
-	_report("seed 21 roulette", await _chaos(21, {&"loot/module_chance": 1.0}))
+func test_chaos_loop() -> bool:
+	_report("seed 21 the loop", await _chaos(21, {&"drum/preset": 7.0, &"loot/module_chance": 1.0}))
 	return true
 
 
-func test_chaos_revolver_with_peeking() -> bool:
-	_report("seed 22 revolver", await _chaos(22, {&"drum/mode": 1.0, &"drum/peek": 1.0, &"loot/module_chance": 1.0}))
-	return true
-
-
-func test_chaos_high_psychosis_on_level_2() -> bool:
-	var knobs := {&"psychosis/start_accumulated": 70.0, &"run/start_level": 2.0, &"loot/module_chance": 1.0}
-	_report("seed 23 level 2, psychosis 79", await _chaos(23, knobs))
+func test_chaos_high_psychosis() -> bool:
+	var knobs := {&"drum/preset": 7.0, &"psychosis/start_accumulated": 70.0, &"loot/module_chance": 1.0}
+	_report("seed 23 psychosis 70", await _chaos(23, knobs))
 	return true
 
 

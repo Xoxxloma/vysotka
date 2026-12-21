@@ -16,7 +16,7 @@ const SCALE := 0.75
 const CALM := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"module/lunge/speed": 1000.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 3.0,
+	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 7.0,
 	&"upgrade/power": POWER, &"drum/cooldown_scale": SCALE,
 }
 const COOLDOWN := 6.0
@@ -67,13 +67,14 @@ func test_the_knobs_and_the_fists() -> bool:
 ## «Препарат Н-7» 12 x 0.625; «Без тормозов»'s price as it was (its gains x1.25 - a price, not a gain:
 ## game-developer2); «Сыворотка» +38.
 func test_push_cooldown_harm_psychosis_and_health() -> bool:
-	if not await _setup(33802):
+	# The loop's recharge at the scale 1 (drum/cooldown_scale): the cards' numbers alone.
+	if not await _setup(33802, {&"drum/cooldown_scale": 1.0}):
 		return true
 	_apply({&"hydraulics": 1})
 	check_near(await _finisher_push(), 15.6, "§8ян.7 «Гидравлика» ур. 1 (task 67): 12 x 1.3", 0.02)
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
-	for row: Array in [[{}, COOLDOWN, "control: a shot's cooldown 6 s (outside the loop: the scale untouched)"],
+	for row: Array in [[{}, COOLDOWN, "control: a shot's cooldown 6 s (the loop's scale 1)"],
 			[{&"tsiatim": 1}, COOLDOWN * TSIATIM, "§8ян.7 «Циатим-46»: 6 x 0.8 (0.867 at the power 1)"],
 			[{&"tsiatim": 2}, COOLDOWN * TSIATIM_2, "task 67 «Циатим-46» ур. 2: 6 x 0.72, over the floor 4 s / 1.5"]]:
 		_apply(row[0])
@@ -134,7 +135,7 @@ func test_the_drum_recharges_faster_in_its_loop() -> bool:
 ## 1): one «Циатим» 4.8 free and the second offered, two 3.84 held at 4.4 (4.5 / 1.5 = 3 before §8яс, under two
 ## of 0.867 a card).
 func test_the_caps_grow_with_the_power() -> bool:
-	if not await _setup(33804, {&"reward/punch_max": 0.15, &"reward/drum_cooldown_min": FLOOR_HIGH}):
+	if not await _setup(33804, {&"reward/punch_max": 0.15, &"reward/drum_cooldown_min": FLOOR_HIGH, &"drum/cooldown_scale": 1.0}):
 		return true
 	_apply({&"karepin": 2})
 	check_near(await _first_blow(), 12.25, "§8ян.7 the fists' cap 0.15 x 1.5: two «Карепин» 12.25, not 11.5", 0.02)
@@ -155,47 +156,6 @@ func test_the_caps_grow_with_the_power() -> bool:
 		check_near(drum.cooldown_total(), float(row[1]), "§8ян.7 %s" % row[2], 0.001)
 	_clear()
 	kill(creep)
-	await finish()
-	return true
-
-
-## «Рекуператор» with two «Циатим» at 1.5 (the recharge 3.84): swings over three cut it to the floor - the drum ready
-## 4 / 1.5 = 2.67 s after the shot, not at 3.84, not at the old 4 (8yan.7's last point; the power 1:
-## test_qa_rewards8). Brutes for bags (a finisher hardly moves them), after the shot's wave; a creep far off keeps
-## the fight on.
-func test_the_recuperator_meets_the_floor_over_the_power() -> bool:
-	if not await _setup(33805, {&"brute/hp": 100000.0}):
-		return true
-	director.run.upgrades[&"recuperator"] = 1
-	director.run.upgrades[&"tsiatim"] = 2
-	_apply(director.run.upgrades)
-	var ahead := _inward()
-	var side := ahead.cross(Vector3.UP)
-	var keeper := spawn(&"creep", player.global_position - ahead * 9.0)
-	await physics_frames(3)
-	if not drum.is_ready():
-		drum.advance(drum.cooldown_left() + 0.001)
-	_ready_times.clear()
-	Events.drum_ready.connect(_on_drum_ready)
-	await tap(&"drum_fire")
-	var shot_at := clock.now
-	await physics_frames(1)
-	check_near(drum.cooldown_total(), COOLDOWN * TSIATIM_2, "§8ян.7 «Циатим» ур. 2 at 1.5: the recharge 6 x 0.72, over the floor", 0.001)
-	var bags: Array[Enemy] = []
-	for offset in [-1.2, 0.0, 1.2]:
-		bags.append(await _enemy(&"brute", player.global_position + ahead * 1.6 + side * offset))
-	aim(ahead)
-	while _ready_times.is_empty() and clock.now < shot_at + 4.5:
-		await tap(&"punch")
-		await physics_frames(2)
-	Events.drum_ready.disconnect(_on_drum_ready)
-	check(not _ready_times.is_empty(), "control: the drum got ready")
-	if not _ready_times.is_empty():
-		check_near(_ready_times[0] - shot_at, FLOOR / POWER, "§8ян.7 «Рекуператор» and two «Циатим» at 1.5: ready 4 / 1.5 = 2.67 s after the shot", 2.0 * TICK)
-	for bag in bags:
-		kill(bag)
-	kill(keeper)
-	_clear()
 	await finish()
 	return true
 

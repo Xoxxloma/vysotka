@@ -352,7 +352,7 @@ func test_psychosis_40_breaks_the_line() -> bool:
 ## Art bible §2 (the boards with the screens, game-developer) with §8яу.1 (task 50): the glitch the
 ## boards broke up at is gone with the cursed chamber - a shot through F leaves every board whole.
 func test_the_boards_stay_whole_at_a_shot() -> bool:
-	await start_main(13406, {&"drum/mode": 1.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
+	await start_main(13406, {&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
 	no_hit_stop()
 	await stage()
 	await _build(&"corridor_l", false)

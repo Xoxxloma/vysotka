@@ -23,7 +23,7 @@ const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 ## Task 79.8 (the author: «слишком много хиляем … в комнатах отдыха»): 0 - only the doctor's «Отдых» heals there (25 before, 20 before task 32 T1).
 const REST_HEAL := 0.0
 const QUIET := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
+	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
 }
@@ -274,78 +274,6 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 		if _a_door() == &"" or not await walk_through(_a_door()):
 			break
 	check_eq(choices, 2, "control: two choices made")
-	await finish()
-	_drop_test_meta()
-	return true
-
-
-## 15-16: «Рекуператор» - a swing that touched three: -0.3 s once; a swing that missed:
-## nothing; swinging on, the drum is ready 4 s after the shot, not sooner - with two
-## «Циатим-46» (4 s) too. Brutes for bags: a finisher hardly moves them.
-func test_the_recuperator_cuts_0_3_a_swing_never_under_4_s() -> bool:
-	_use_test_meta()
-	await start_main(8403, QUIET.merged({&"brute/hp": 100000.0, &"creep/hp": 100000.0}))
-	no_hit_stop()
-	await stage()
-	# Task 67 (game-developer): «Рекуператор» ур. 2 - its 0.3 s at power 1 (ур. 1 0.2 s).
-	director.run.upgrades[&"recuperator"] = 2
-	var ahead := _inward()
-	var side := ahead.cross(Vector3.UP)
-	# Far off, out of the wave's 5 m: the drum works while it lives.
-	var keeper := spawn(&"creep", player.global_position - ahead * 9.0)
-	await physics_frames(3)
-	_ready_times.clear()
-	Events.drum_ready.connect(_on_drum_ready)
-	for row: Array in [[0, "one shot"], [2, "two «Циатим-46»"]]:
-		director.run.upgrades[&"tsiatim"] = int(row[0])
-		global_script(&"Upgrades").call(&"apply", director.run.upgrades)
-		await game_seconds(0.7)
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		await tap(&"drum_fire")
-		var shot_at := clock.now
-		# The bags come after the wave.
-		var bags: Array[Enemy] = []
-		for offset in [-1.2, 0.0, 1.2]:
-			bags.append(await _enemy(&"brute", player.global_position + ahead * 1.6 + side * offset))
-		await game_seconds(0.3)
-		# A swing away from them: no cut.
-		aim(-ahead)
-		var left := drum.cooldown_left()
-		var swung_at := clock.now
-		await tap(&"punch")
-		await game_seconds(0.25)
-		check_near(left - drum.cooldown_left(), clock.now - swung_at, "§8b.16 %s: a swing that touched no one cuts nothing" % row[1], 1.5 * TICK)
-		await game_seconds(0.7)
-		# One swing over all three: -0.3 once.
-		aim(ahead)
-		var from := enemy_hits.size()
-		left = drum.cooldown_left()
-		swung_at = clock.now
-		await tap(&"punch")
-		await game_seconds(0.25)
-		var touched: Dictionary = {}
-		for hit in enemy_hits.slice(from):
-			touched[hit["enemy"]] = true
-		check_eq(touched.size(), 3, "control: the swing touched the three")
-		if int(row[0]) == 0:
-			var cut := left - drum.cooldown_left() - (clock.now - swung_at)
-			check_near(cut, 0.3, "§8b.16 «Рекуператор»: a swing that touched three: -0.3 s, once", 1.5 * TICK)
-		# Swinging on till the drum is ready.
-		_ready_times.clear()
-		var until := shot_at + 7.0
-		while _ready_times.is_empty() and clock.now < until:
-			await tap(&"punch")
-			await physics_frames(2)
-		check(not _ready_times.is_empty(), "control: the drum got ready")
-		if not _ready_times.is_empty():
-			check_near(_ready_times[0] - shot_at, 4.0, "§8b.15 %s and «Рекуператор» swinging on: ready 4 s after the shot, not sooner" % row[1], 2.0 * TICK)
-		for bag in bags:
-			kill(bag)
-		await physics_frames(3)
-	Events.drum_ready.disconnect(_on_drum_ready)
-	kill(keeper)
-	global_script(&"Upgrades").call(&"clear")
 	await finish()
 	_drop_test_meta()
 	return true

@@ -31,7 +31,7 @@ static func alphas_of(owner: Node) -> Array[float]:
 func test_the_zones_of_attacks_are_a_contour_and_a_30_percent_fill() -> bool:
 	# [name, role, distance, knobs, the windup's state name, the fill wanted]
 	var rows: Array[Array] = [
-		["the brute's circle", &"brute", 2.5, {&"brute/slam_close": 1.0}, "TELEGRAPH", 0.3],
+		["the brute's circle", &"brute", 2.5, {}, "TELEGRAPH", 0.3],
 		["the brute's grab", &"brute", 1.3, {}, "GRAB_WINDUP", 0.3],
 		["the creep's lunge", &"creep", 2.0, {}, "WINDUP", 0.3],
 		["the strip of the brute's «Наскок»", &"brute", 4.5, {}, "LEAP_WINDUP", 0.3],
@@ -40,7 +40,7 @@ func test_the_zones_of_attacks_are_a_contour_and_a_30_percent_fill() -> bool:
 	for row in rows:
 		var knobs: Dictionary = {
 			&"brute/damage": 0.0, &"brute/piston_damage": 0.0, &"brute/charge_length": 0.0, &"brute/speed": 0.0,
-			&"brute/slam_close": 0.0, &"brute/leap_damage": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"env/count_max": 0.0,
+			&"brute/leap_damage": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"env/count_max": 0.0,
 		}.merged(row[3], true)
 		await start_main(5101, knobs)
 		await stage()

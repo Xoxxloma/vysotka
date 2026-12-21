@@ -7,8 +7,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 ## Weak creeps die of one blow of each kind; nothing hurts the hero by itself.
-## grab/cooldown 0: the tests grab again and again (the recharge of rules 2.9 is the grab suite's).
-const WEAK := {&"creep/hp": 15.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0, &"grab/cooldown": 0.0}
+const WEAK := {&"creep/hp": 15.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0}
 
 var run_log: RunLog
 var _dir: String = ""
@@ -85,20 +84,11 @@ func _dash() -> void:
 		await physics_frames(1)
 
 
-func _grab() -> Grab:
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	await tap(&"grab")
-	await physics_frames(1)
-	return grab
-
-
-## The verbs: punches, a dash, a grab and a throw. Five changes of verb, the
-## longest stretch of punches alone, and the first use of each verb (counted
-## from the start of the run, the first of two). The death: who stood near and
-## how much health went in the last 3 s.
+## The verbs: punches and a dash. Two changes of verb, the longest stretch of punches
+## alone, and the first use of each verb (counted from the start of the run). The death:
+## who stood near and how much health went in the last 3 s.
 func test_verbs_switches_the_punch_only_stretch_first_uses_and_the_death() -> bool:
 	await _start(3601, {&"creep/hp": 500.0})
-	var started := clock.now
 	var bag := spawn(&"creep", HERO + Vector3(1.6, 0.0, 0.0))
 	await physics_frames(2)
 	# Punch, punch, punch (0.6 s from the first to the last), a dash, punch, punch.
@@ -109,33 +99,16 @@ func test_verbs_switches_the_punch_only_stretch_first_uses_and_the_death() -> bo
 	await _dash()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
+	bag.global_position = HERO + Vector3(1.6, 0.0, 0.0)
+	bag.clear_knockback()
 	await game_seconds(0.3)
 	await _punches(2)
 	await game_seconds(0.5)
-	# A grab and a throw, twice: the first use is the first time.
-	var first_grab := -1.0
-	var first_throw := -1.0
-	for i in 2:
-		bag.global_position = player.global_position + Vector3(1.3, 0.0, 0.0)
-		aim(Vector3.RIGHT)
-		await physics_frames(2)
-		var grab := await _grab()
-		check(grab.is_holding(), "control: grab %d took the creep" % (i + 1))
-		if first_grab < 0.0:
-			first_grab = clock.now - started
-		await game_seconds(0.3)
-		await tap(&"grab")
-		if first_throw < 0.0:
-			first_throw = clock.now - started
-		await game_seconds(1.0)
-		place_player(HERO)
 	var room := _room0()
 	check_number(room, "actions/punch", 5.0, "the punches")
 	check_number(room, "actions/dash", 1.0, "the dash")
-	check_number(room, "actions/grab", 2.0, "the grabs")
-	check_number(room, "actions/throw", 2.0, "the throws")
-	# punch -> dash -> punch -> grab -> throw -> grab -> throw: 6 changes.
-	check_number(room, "switches", 6.0, "the changes of verb")
+	# punch -> dash -> punch: 2 changes.
+	check_number(room, "switches", 2.0, "the changes of verb")
 	# The first stretch: from the first punch to the third (the times they landed).
 	var landed := hits_on(bag)
 	var stretch: float = landed[2]["t"] - landed[0]["t"] if landed.size() >= 5 else -1.0
@@ -166,8 +139,6 @@ func test_verbs_switches_the_punch_only_stretch_first_uses_and_the_death() -> bo
 	check_number(death, "enemies_within_3m", 3.0, "at the death, the enemies within 3 m (two creeps and the killer)")
 	check_number(death, "hp_lost_3s", hp, "the health lost in the last 3 s", 0.01)
 	var result: Dictionary = log.get("result", {})
-	check_number(result, "first_use_sec/grab", first_grab, "the first grab, from the start of the run", 3.0 * TICK + 0.01)
-	check_number(result, "first_use_sec/throw", first_throw, "the first throw", 3.0 * TICK + 0.01)
 	check_number(result, "first_use_sec/dash_strike", -1.0, "never a strike out of a dash")
 	check_number(result, "first_use_sec/shield", -1.0, "never a living shield")
 	await _end()
@@ -200,26 +171,6 @@ func test_kills_by_method() -> bool:
 	await game_seconds(0.6)
 	_check_kill("dash_strike")
 	await _end()
-	# The throw: 25 on landing.
-	await _start(3604)
-	spawn(&"creep", HERO + Vector3(1.3, 0.0, 0.0))
-	await physics_frames(2)
-	await _grab()
-	await tap(&"grab")
-	await game_seconds(1.0)
-	_check_kill("throw")
-	await _end()
-	# The shaft (room 1·1: the shaft x 7.5..10.5, z -7..-4): thrown down it.
-	await _start(3605, {&"creep/hp": 500.0})
-	place_player(Vector3(9.0, 0.0, -0.5))
-	aim(Vector3.FORWARD)
-	spawn(&"creep", Vector3(9.0, 0.0, -1.8))
-	await physics_frames(2)
-	await _grab()
-	await tap(&"grab")
-	await game_seconds(1.2)
-	_check_kill("shaft")
-	await _end()
 	# The wall: a punch of 10 at 12 m/s into the west wall, the slam's 30+ kills (§8яш.1; was 15).
 	await _start(3606, {&"fists/knockback": 12.0})
 	var by_wall := spawn(&"creep", Vector3(-12.0 + 0.4 + 0.3, 0.0, 2.0))
@@ -229,19 +180,6 @@ func test_kills_by_method() -> bool:
 	await tap(&"punch")
 	await game_seconds(0.6)
 	_check_kill("wall")
-	await _end()
-	# The brute's circle on its own (25 to a creep of 15). Since task 60.2 the brute spares its own
-	# by default («Громила задания 60», p. 6): its friendly fire named on (`brute/friendly_fire` 1, «как
-	# было») - the record's method is the subject here.
-	await _start(3607, {&"brute/damage": 25.0, &"brute/friendly_fire": 1.0})
-	var brute := spawn(&"brute", HERO + Vector3(2.0, 0.0, 0.0), true) as Brute
-	spawn(&"creep", HERO + Vector3(2.0, 0.0, 2.2))
-	for i in 120:
-		await physics_frames(1)
-		if brute.state == Brute.State.RECOVERY:
-			break
-	await game_seconds(0.3)
-	_check_kill("friendly_brute")
 	await _end()
 	# The drum: a wave (30).
 	await _start(3608)
@@ -264,49 +202,6 @@ func _check_kill(method: String) -> void:
 		for key: String in kills:
 			total += float(kills[key])
 	check_near(total, 1.0, "and no other method counted it (%s)" % [kills])
-
-
-## How each grab ended: thrown, held out (3 s), and the rivets the one held took.
-func test_grab_fates_and_the_rivets_of_the_shield() -> bool:
-	await _start(3609, {&"creep/hp": 500.0, &"shooter/rivet_damage": 1.0})
-	var creep := spawn(&"creep", HERO + Vector3(1.3, 0.0, 0.0))
-	await physics_frames(2)
-	await _grab()
-	await game_seconds(0.3)
-	await tap(&"grab")
-	await game_seconds(1.0)
-	# Held out: 2.5 s (rules 2.9, D-040).
-	creep.global_position = player.global_position + Vector3(1.3, 0.0, 0.0)
-	aim(Vector3.RIGHT)
-	await physics_frames(2)
-	var grab := await _grab()
-	check(grab.is_holding(), "control: the second grab holds")
-	await game_seconds(3.5)
-	check(not grab.is_holding(), "control: the hold ran out")
-	var room := _room0()
-	check_number(room, "grab_fates/throw", 1.0, "one grab ended in a throw")
-	check_number(room, "grab_fates/timeout", 1.0, "one ran out")
-	await _end()
-	# The shield: a held creep turned to a shooter takes its rivets.
-	await _start(3610, {&"creep/hp": 500.0, &"shooter/rivet_damage": 1.0})
-	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter
-	var shield := spawn(&"creep", HERO + Vector3(1.3, 0.0, 0.0))
-	await physics_frames(2)
-	while not shooter.is_aiming():
-		await physics_frames(1)
-	await _grab()
-	var until := clock.now + 2.5
-	while clock.now < until:
-		aim(flat(shooter.muzzle() - player.global_position).normalized())
-		await physics_frames(1)
-	var took := hits_on(shield).filter(func(h: Dictionary) -> bool: return h["tag"] == Rivet.SHIELD_TAG).size()
-	check(took > 0, "control: the shield took rivets: %d" % took)
-	room = _room0()
-	# Q-11, closed in ffd7ef9: the shield's rivets are counted by their own tag.
-	check_number(room, "shield_rivets", took, "the rivets the one held took")
-	check_number(room, "shooters/rivets_shield", took, "the shooters' rivets on a shield")
-	await _end()
-	return true
 
 
 ## For each hit the hero took, how many came within 0.3 s up to it: three at
@@ -431,38 +326,3 @@ func test_the_flow_and_the_idle_time() -> bool:
 	await _end()
 	return true
 
-
-## Rules 2.18 (d8a03e5): a kill by an object of the room is «the surroundings»
-## with the object's name - env_took {panel, pipe, hatch}, a kill by throw_env,
-## a grab that ended there.
-func test_a_throw_into_a_switchboard_is_counted_with_its_name() -> bool:
-	var target: EnvTarget = null
-	for run_seed in range(3810, 3830):
-		await _start(run_seed, {&"env/count_min": 3.0, &"creep/hp": 500.0})
-		for found in EnvTargets.targets(arena):
-			if found.kind == EnvTarget.KIND_PANEL:
-				target = found
-		if target != null:
-			break
-		await _end()
-	check(target != null, "control: a room with a switchboard")
-	if target == null:
-		return true
-	var inward := Vector3(target.inward.x, 0.0, target.inward.y).normalized()
-	var spot := Vector3(target.global_position.x, 0.0, target.global_position.z)
-	place_player(spot + inward * 4.0)
-	aim(-inward)
-	spawn(&"creep", spot + inward * 2.7)
-	await physics_frames(2)
-	await _grab()
-	await tap(&"grab")
-	await game_seconds(0.8)
-	check_eq(deaths.size(), 1, "control: the switchboard took the creep")
-	var room := _room0()
-	check_number(room, "env_took/panel", 1.0, "§2.18 counted under the object's name")
-	check_number(room, "env_took/pipe", 0.0, "not under another")
-	check_number(room, "kills_by_method/throw_env", 1.0, "§2.18 a kill by the surroundings")
-	check_number(room, "kills_by_method/throw", 0.0, "not a plain throw")
-	check_number(room, "grab_fates/throw_env", 1.0, "the grab ended in the surroundings")
-	await _end()
-	return true

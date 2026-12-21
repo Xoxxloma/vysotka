@@ -139,10 +139,9 @@ func test_its_aim_follows_him_0_7_s_then_stands() -> bool:
 
 
 ## On its way: the hero takes 20 and a push of 10 m/s and stays up (R-28); a creep on its way - its
-## own - is not hit, not knocked down (p. 6, task 60.2), with the friendly fire of §7.4 on.
+## own - is not hit, not knocked down (p. 6, task 60.2; §7.4 of 22.12: no friendly fire at all).
 func test_through_him_20_and_a_push_its_own_untouched() -> bool:
 	await _setup(4202)
-	check(Tuning.f(&"enemy/friendly_fire", -1.0) > 0.0, "control: §7.4 the friendly fire on (the Bottom)")
 	place_player(Vector3(0.0, 0.0, LANE))
 	var brute := spawn(&"brute", Vector3(9.0, 0.0, LANE), true) as Brute
 	check(await _until(brute, Brute.State.CHARGE_WINDUP, 2.0), "control: the brute hunches")
