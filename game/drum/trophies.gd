@@ -68,6 +68,8 @@
 ##   `reach` m of it - `damage` × the fists' damage and a push of `push` to all
 ##   within `radius` of where it lands, `flight` s on its way; nobody in reach,
 ##   no billet.
+## - The Kadrovik's four (§8яф.22, task 101): «Росчерк», «Штемпель», «Взыскание»,
+##   «Личное дело» - their rules in trophies_kadr.gd (KADR, a child), their knobs here.
 ## The record (§8яф.11, §8яф.17): Events.trophy_worked - PROC each time one goes
 ## off (a puddle, a sweep, a call, an enemy coupled, a plan's shot, a hit given
 ## back, an enemy put out of sync, a billet thrown), HEALED the health «Перекур»
@@ -139,6 +141,25 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/hot_shop/reach": 8.0,
 	&"trophy/hot_shop/push": 8.0,
 	&"trophy/hot_shop/flight": 0.6,
+	## §8яф.22 (task 101, the critic's of task 97): «Росчерк» - the blow back × the third
+	## blow of a series (`fists/finisher_damage`: 60), its stun (s), its share on a boss,
+	## the farthest the one that struck may stand (m: the typist's letter answers too).
+	&"trophy/sign/blow": 4.0,
+	&"trophy/sign/stun": 0.5,
+	&"trophy/sign/boss": 0.5,
+	&"trophy/sign/reach": 8.0,
+	## «Штемпель»: the plate falls this long after the slam (s), its side (m), this
+	## share of the slam's blow to all on it, its stun (s).
+	&"trophy/stamp/delay": 0.3,
+	&"trophy/stamp/size": 2.2,
+	&"trophy/stamp/share": 0.4,
+	&"trophy/stamp/stun": 0.5,
+	## «Взыскание»: every this many hits of a shot on one enemy, `more` of the hit again.
+	&"trophy/penalty/every": 3.0,
+	&"trophy/penalty/more": 1.0,
+	## «Личное дело»: a sheet a this much psychosis gained in a fight; a sheet's blow (× the fists').
+	&"trophy/case/per": 10.0,
+	&"trophy/case/damage": 80.0,
 }
 
 const THERMO_LOOP := &"thermo_loop"
@@ -149,6 +170,12 @@ const COUNTER_PLAN := &"counter_plan"
 const SMOKE_BREAK := &"smoke_break"
 const DESYNC := &"desync"
 const HOT_SHOP := &"hot_shop"
+## §8яф.22 (task 101): the Kadrovik's four (their rules: trophies_kadr.gd, KADR).
+const FLOURISH := &"flourish"
+const RUBBER_STAMP := &"rubber_stamp"
+const PENALTY := &"penalty"
+const PERSONAL_FILE := &"personal_file"
+const KADR := preload("res://drum/trophies_kadr.gd")
 ## What Events.trophy_worked says of a trophy: it went off; it healed; a hit
 ## «Перекур» owed him ran out unpaid.
 const PROC := &"proc"
@@ -194,6 +221,13 @@ var _chain: Node
 ## blow on an enemy is never dealt from inside that enemy's own hit.
 var _desync := TrophyDesync.new()
 var _added: Array[Dictionary] = []
+## §8яф.22: the Kadrovik's four (made at once: setup() may come before the tree).
+var _kadr: KADR = KADR.new()
+
+
+func _init() -> void:
+	_kadr.name = "KadrTrophies"
+	add_child(_kadr)
 
 
 func _ready() -> void:
@@ -236,6 +270,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	Events.player_dashed.connect(_on_dashed)
 	Events.room_cleared.connect(_on_room_cleared)
 	Events.trophy_slots_changed.connect(_sync_crit)
+	_kadr.setup(self, controller, effects, player)
 
 
 ## True while the rewards' drum holds the trophy `id` in its boss's slot (§8яф.2).
@@ -251,16 +286,41 @@ func tune(key: StringName) -> float:
 ## drum for the widget - {id (&"" an empty one), boss (whose slot: &"trio",
 ## &"brigade"; &"" none yet), locked (the game has no boss of that tier yet), ready
 ## (1: no trophy has a pause of its own now), plan (0 and up, no top, «Встречный
-## план»'s; else -1)}. An index outside the slots: an empty locked one.
+## план»'s; else -1), count and count_most (§8яф.22: «Личное дело»'s sheets and the
+## most it holds now; else -1)}. An index outside the slots: an empty locked one.
 static func slot_info(controller: DrumController, index: int) -> Dictionary:
 	var slots: Array[StringName] = controller.trophy_slots() if is_instance_valid(controller) else ([] as Array[StringName])
 	var id: StringName = slots[index] if index >= 0 and index < slots.size() else ModuleDb.NONE
 	var boss := ModuleDb.slot_boss(index) if index >= 0 and index < slots.size() else &""
-	var out := {"id": id, "boss": boss, "locked": boss == &"", "ready": 1.0, "plan": -1.0}
+	var out := {"id": id, "boss": boss, "locked": boss == &"", "ready": 1.0, "plan": -1.0, "count": -1, "count_most": -1}
 	var trophies := of(controller)
 	if trophies != null and id == COUNTER_PLAN:
 		out["plan"] = trophies.plan()
+	if trophies != null and id == PERSONAL_FILE:
+		out["count"] = trophies.sheets()
+		out["count_most"] = trophies.sheets_most()
 	return out
+
+
+## §8яф.22 «Личное дело»: the sheets in the file now; the most it may hold now.
+func sheets() -> int:
+	return _kadr.sheets()
+
+
+func sheets_most() -> int:
+	return _kadr.sheets_most()
+
+
+## Engineering §7 (task 101): the Kadrovik's trophies' things - «Штемпель»'s plate and
+## print, «Личное дело»'s sheet - drawn once a game under the floor at `at` (a room's warm-up).
+static func warm(parent: Node, at: Vector3) -> void:
+	KADR.warm(parent, at)
+
+
+## §8яф.22 (task 101): a boss's own body - the Trio, the Brigade's workers, the Host,
+## the roof's core, the Kadrovik («Росчерк» strikes him by half; «Штемпель»'s plate misses him).
+static func boss_body(enemy: Node) -> bool:
+	return bool(PsychosisLoop.LADDER.is_boss_body(enemy)) or enemy is Kadrovik
 
 
 ## The trophies bound to `controller` (Stage.add_drum's); null none.
@@ -284,6 +344,7 @@ func advance(delta: float) -> void:
 	_smoke(delta)
 	_advance_coupling(delta)
 	_advance_desync(delta)
+	_kadr.advance(delta)
 
 
 # --- what a trophy's thing inherits (§8яф.8) ---------------------------------------
@@ -414,6 +475,7 @@ func _on_door(_kind: StringName) -> void:
 	_uncouple()
 	_desync.clear()
 	_added.clear()
+	_kadr.leave_room()
 
 
 ## The room is cleared - the fight is over: what the hits still owed him is lost
@@ -480,6 +542,7 @@ func _on_run_started() -> void:
 	_uncouple()
 	_desync.clear()
 	_added.clear()
+	_kadr.start_run()
 	_plan = 0.0
 	_sync_crit()
 	plan_changed.emit(plan())

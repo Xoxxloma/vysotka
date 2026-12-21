@@ -131,8 +131,11 @@ func test_what_the_widget_reads_of_a_slot() -> bool:
 	check_eq(_controller.trophy_slot(0)["boss"], &"trio", "slot 1 the Trio's")
 	check_eq(_controller.trophy_slot(1)["boss"], &"brigade", "slot 2 the Brigade's")
 	check(not bool(_controller.trophy_slot(0)["locked"]) and not bool(_controller.trophy_slot(1)["locked"]), "the two bosses the game has: their slots open")
-	check(bool(_controller.trophy_slot(2)["locked"]) and bool(_controller.trophy_slot(3)["locked"]), "§8яф.3 tiers 3 and 4 have no boss yet: their slots closed")
-	check_eq(_controller.trophy_slot(2)["boss"], &"", "nobody's yet")
+	# §8яф.22 (task 101): the Kadrovik's trophies open the third.
+	check_eq(_controller.trophy_slot(2)["boss"], &"kadrovik", "slot 3 the Kadrovik's")
+	check(not bool(_controller.trophy_slot(2)["locked"]), "§8яф.22 the third slot open")
+	check(bool(_controller.trophy_slot(3)["locked"]), "§8яф.3 tier 4 has no boss yet: its slot closed")
+	check_eq(_controller.trophy_slot(3)["boss"], &"", "nobody's yet")
 	check(bool(_controller.trophy_slot(7)["locked"]) and _controller.trophy_slot(-1)["id"] == &"", "an index outside the four: an empty closed one")
 	_controller.take_trophy(&"thermo_loop")
 	var taken := _controller.trophy_slot(0)

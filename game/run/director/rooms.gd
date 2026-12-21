@@ -152,6 +152,8 @@ func _warm_enemies() -> void:
 	COUPLING_LOOK.warm(d, d._player.global_position)
 	HotBillet.warm(d, d._player.global_position)
 	WetFloor.warm(d, d._player.global_position)
+	# Task 101: the Kadrovik's trophies' plate and sheets, once a game.
+	Trophies.warm(d, d._player.global_position)
 
 
 ## Every kind of enemy a fight warms (EnemyWarmup), the phantoms too.

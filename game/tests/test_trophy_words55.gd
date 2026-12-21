@@ -4,7 +4,7 @@
 ## crit chance and his divided puddle, «Перекур»'s with his «только в бою»; §8яф.18:
 ## the two fourth ones, the critic's lines): the trophies' cards say
 ## their lines word for word, and docs/catalog.md says the same (its tables' way: the
-## first letter small, no last full stop); the numbers in a line are its knobs'
+## first letter small, no last full stop; §8яф.22, task 101: the Kadrovik's four); the numbers in a line are its knobs'
 ## defaults (§8яф.7: a knob moved - the line and the catalog with it); per cents glued
 ## to their numbers (task 67.4).
 extends TestCase
@@ -18,6 +18,11 @@ const LINES: Dictionary[StringName, String] = {
 	&"counter_plan": "Убийство выстрелом — +10% плана. На 100% выстрел бьёт вдвое, без перезарядки, и тратит 100%. Излишек копится.",
 	&"smoke_break": "После удара по герою: если за 4 с в 4 м вокруг не останется врагов, вернётся 25% урона. Только в бою.",
 	&"hot_shop": "Убитый героем фантом швыряет раскалённую заготовку в ближайшего врага: 70 урона и отброс всем в 2 м.",
+	# §8яф.22 (task 101): the Kadrovik's four - the critic's drafts.
+	&"flourish": "Ушёл рывком от удара — ударившему ответный росчерк: 60 урона и оглушение на 0,5 с.",
+	&"rubber_stamp": "Враг, впечатанный в стену или в другого врага, получает сверху печать: 40% урона удара всем на плите и оглушение на 0,5 с.",
+	&"penalty": "Каждое третье попадание выстрела по одному врагу бьёт вдвое.",
+	&"personal_file": "Каждые 10 психоза в бою — лист в дело. Срыв или укол ампулы бросает все листы во врагов: 80 урона каждый.",
 }
 ## What a line says in numbers: [the words in it, the knob, the knob's value they stand for].
 const NUMBERS: Array[Array] = [
@@ -40,12 +45,19 @@ const NUMBERS: Array[Array] = [
 	[&"desync", "на 25% больше", &"trophy/desync/amp", 0.25],
 	[&"hot_shop", "70 урона", &"trophy/hot_shop/damage", 70.0],
 	[&"hot_shop", "всем в 2 м", &"trophy/hot_shop/radius", 2.0],
+	[&"flourish", "оглушение на 0,5 с", &"trophy/sign/stun", 0.5],
+	[&"rubber_stamp", "40% урона удара", &"trophy/stamp/share", 0.4],
+	[&"rubber_stamp", "оглушение на 0,5 с", &"trophy/stamp/stun", 0.5],
+	[&"penalty", "Каждое третье", &"trophy/penalty/every", 3.0],
+	[&"penalty", "бьёт вдвое", &"trophy/penalty/more", 1.0],
+	[&"personal_file", "Каждые 10 психоза", &"trophy/case/per", 10.0],
+	[&"personal_file", "80 урона каждый", &"trophy/case/damage", 80.0],
 ]
 
 
 func test_the_cards_say_their_lines() -> bool:
-	check_eq(ModuleDb.TROPHY_ROWS.size(), LINES.size(), "eight trophies, a line each")
-	check_eq(LINES.size(), 8, "§8яф.18 four a boss")
+	check_eq(ModuleDb.TROPHY_ROWS.size(), LINES.size(), "twelve trophies, a line each")
+	check_eq(LINES.size(), 12, "§8яф.18 four a boss, §8яф.22 the Kadrovik's too")
 	for id: StringName in LINES:
 		var def := ModuleDb.get_def(id)
 		check(def != null, "%s known" % id)
@@ -75,6 +87,13 @@ func test_a_line_s_numbers_are_its_knobs() -> bool:
 		check(line.contains(String(row[1])), "«%s» is in %s's line" % [row[1], row[0]])
 		check(Trophies.TUNING.has(StringName(row[2])), "the knob %s" % row[2])
 		check_near(float(Trophies.TUNING.get(StringName(row[2]), -1.0)), float(row[3]), "«%s» stands for %s" % [row[1], row[2]], 0.0001)
+	return true
+
+
+## §8яф.22: «Росчерк»'s «60 урона» is its knob times the third blow of a series - 4 × 15.
+func test_the_flourish_s_sixty_is_four_third_blows() -> bool:
+	check(LINES[&"flourish"].contains("60 урона"), "control: «60 урона» in its line")
+	check_near(float(Trophies.TUNING[&"trophy/sign/blow"]) * float(Fists.TUNING[&"fists/finisher_damage"]), 60.0, "«60 урона»: trophy/sign/blow × fists/finisher_damage", 0.0001)
 	return true
 
 

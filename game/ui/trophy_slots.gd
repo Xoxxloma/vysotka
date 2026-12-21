@@ -11,7 +11,9 @@
 ##    the trophies' cold white, a whole rim (§8яф.17: no trophy has a pause of its
 ##    own - `ready` is always 1, the waiting state task 55 drew is gone, task 58);
 ##  - PLAN («Встречный план»): filling by the plan's per cent, bright when full (over
-##    100 % too: the plan has no top, its words under the row say how much).
+##    100 % too: the plan has no top, its words under the row say how much);
+##    §8яф.22 (task 101) «Личное дело» the same way by its sheets (`count` of
+##    `count_most`), their number in its lower right corner.
 ## A trophy that went off flashes its slot (`flash` 1 → 0). Cold white and grey
 ## alone: no red (the enemies'), no teal (the hero's), no violet (the glitch's), no
 ## gold (the three's).
@@ -47,6 +49,8 @@ const ICON := 0.8
 const HALO := 0.22
 ## How long a slot flashes as its trophy goes off (s).
 const FLASH_SEC := 0.35
+## §8яф.22: a count's letters, of the slot's side.
+const COUNT_FONT := 0.5
 const PLAN_FULL := 100.0
 ## The slots' heading on the screens: the scriptwriter's «Трофеи».
 const HEAD_KEY := &"BUILD_TROPHIES"
@@ -61,7 +65,7 @@ static func state_of(info: Dictionary) -> StringName:
 		return LOCKED
 	if StringName(info.get("id", &"")) == &"":
 		return EMPTY
-	if float(info.get("plan", -1.0)) >= 0.0:
+	if float(info.get("plan", -1.0)) >= 0.0 or int(info.get("count", -1)) >= 0:
 		return PLAN
 	return HELD
 
@@ -71,6 +75,8 @@ static func state_of(info: Dictionary) -> StringName:
 static func fill_of(info: Dictionary) -> float:
 	match state_of(info):
 		PLAN:
+			if int(info.get("count", -1)) >= 0:
+				return clampf(float(info["count"]) / maxf(float(info.get("count_most", 0)), 1.0), 0.0, 1.0)
 			return clampf(float(info.get("plan", 0.0)) / PLAN_FULL, 0.0, 1.0)
 		HELD:
 			return 1.0
@@ -168,8 +174,20 @@ static func draw(canvas: CanvasItem, rect: Rect2, info: Dictionary, flash: float
 		var dim := state == PLAN and fill < 0.999
 		var size := side * ICON
 		canvas.draw_texture_rect(texture, Rect2(rect.get_center() - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(COLOR, ICON_DIM if dim else 1.0))
+	if int(info.get("count", -1)) >= 0:
+		_count(canvas, rect, int(info["count"]), side)
 	if flash > 0.0:
 		_plate(canvas, rect, Color(COLOR_FLASH, 0.8 * flash), Color.TRANSPARENT, 0.0, side)
+
+
+## §8яф.22: a count (the sheets of «Личное дело») in the slot's lower right corner - cold
+## white over a dark outline, COUNT_FONT of the side high.
+static func _count(canvas: CanvasItem, rect: Rect2, count: int, side: float) -> void:
+	var font := ThemeDB.fallback_font
+	var size := maxi(roundi(side * COUNT_FONT), 6)
+	var at := Vector2(rect.position.x, rect.end.y - side * 0.08)
+	canvas.draw_string_outline(font, at, str(count), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - side * 0.1, size, maxi(roundi(size * 0.25), 1), COLOR_SOCKET)
+	canvas.draw_string(font, at, str(count), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - side * 0.1, size, COLOR)
 
 
 ## A rounded square of `fill` rimmed `rim` `width` wide; its corners by `side`.

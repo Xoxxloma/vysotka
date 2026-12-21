@@ -212,10 +212,21 @@ const TROPHY_ROWS: Array[Dictionary] = [
 		"text": "После удара по герою: если за 4 с в 4 м вокруг не останется врагов, вернётся 25% урона. Только в бою."},
 	{"id": &"hot_shop", "title": "Горячий цех", "short": "Цех", "boss": &"brigade",
 		"text": "Убитый героем фантом швыряет раскалённую заготовку в ближайшего врага: 70 урона и отброс всем в 2 м."},
+	# §8яф.22 (task 101; the author: «трофеи кадровика давай возьмем по рекомендации»; the
+	# critic's cards of task 97, a style's branch each - the lines his drafts, the scriptwriter's to polish).
+	{"id": &"flourish", "title": "Росчерк", "short": "Росчерк", "boss": &"kadrovik",
+		"text": "Ушёл рывком от удара — ударившему ответный росчерк: 60 урона и оглушение на 0,5 с."},
+	{"id": &"rubber_stamp", "title": "Штемпель", "short": "Штемпель", "boss": &"kadrovik",
+		"text": "Враг, впечатанный в стену или в другого врага, получает сверху печать: 40% урона удара всем на плите и оглушение на 0,5 с."},
+	{"id": &"penalty", "title": "Взыскание", "short": "Взыскание", "boss": &"kadrovik",
+		"text": "Каждое третье попадание выстрела по одному врагу бьёт вдвое."},
+	{"id": &"personal_file", "title": "Личное дело", "short": "Дело", "boss": &"kadrovik",
+		"text": "Каждые 10 психоза в бою — лист в дело. Срыв или укол ампулы бросает все листы во врагов: 80 урона каждый."},
 ]
 ## The boss of a tier whose trophies its fall gives (§8щ.1); its tier less one is
-## its slot of the drum (§8яф.2: tiers 3 and 4 have no boss yet - their slots closed).
-const TROPHY_BOSSES: Dictionary[int, StringName] = {1: &"trio", 2: &"brigade"}
+## its slot of the drum (§8яф.2: tier 4 has no boss yet - its slot closed; §8яф.22,
+## task 101: the Kadrovik's opens the third).
+const TROPHY_BOSSES: Dictionary[int, StringName] = {1: &"trio", 2: &"brigade", 3: &"kadrovik"}
 
 ## The active augments (rules §8б.8): the modules a choice of an augment offers.
 const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime", &"rail", &"harpoon", &"white_noise"]
@@ -313,7 +324,7 @@ static func is_trophy(id: StringName) -> bool:
 	return false
 
 
-## The trophies of `boss` (&"trio", &"brigade"), in the catalog's order.
+## The trophies of `boss` (&"trio", &"brigade", &"kadrovik"), in the catalog's order.
 static func trophy_ids(boss: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for row in TROPHY_ROWS:

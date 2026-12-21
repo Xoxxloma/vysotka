@@ -1,5 +1,6 @@
 """Task 55 (rules §8яф.6): the icons of the bosses' trophies (task 58: the fourth
-ones too, «Рассинхрон» and «Горячий цех», §8яф.18), drawn by hand in
+ones too, «Рассинхрон» and «Горячий цех», §8яф.18; task 101: the Kadrovik's four,
+§8яф.22), drawn by hand in
 the vector of tools/art/chamber_icons.py (its fitted / svg_of / png_of, as
 tools/art/new_icons.py draws the chambers' new ones): white lines on transparent,
 the colour the engine's (the trophies' cold white). For each trophy <id>.svg,
@@ -146,9 +147,52 @@ def hot_shop():
     return {"lines": lines, "dots": []}
 
 
+def flourish():
+    """«Росчерк» (the Kadrovik's «Подпишите здесь»): a signature's scrawl, its long
+    flourish swept back under it like a dash."""
+    lines = [
+        curve([(6, 60), (16, 28), (26, 18), (30, 34), (20, 56), (32, 50), (42, 32), (46, 52), (56, 38), (62, 54), (74, 36), (90, 22)]),
+        curve([(8, 78), (40, 86), (72, 80), (94, 62)]),
+    ]
+    return {"lines": lines, "dots": []}
+
+
+def rubber_stamp():
+    """«Штемпель» (his paw of the stamp): a stamp - its knob, its neck, its block,
+    the line of its print under it."""
+    lines = [
+        arc(50, 16, 11, 0, 360, 32),
+        [(44, 27), (44, 44), (56, 44), (56, 27)],
+        [(20, 44), (80, 44), (80, 66), (20, 66), (20, 44)],
+        [(10, 86), (90, 86)],
+    ]
+    return {"lines": lines, "dots": []}
+
+
+def penalty():
+    """«Взыскание» (his section «Взыскания»): a tally - two strokes and the third one
+    struck across them."""
+    lines = [
+        [(30, 14), (30, 86)],
+        [(50, 14), (50, 86)],
+        [(70, 14), (70, 86)],
+        [(12, 70), (88, 30)],
+    ]
+    return {"lines": lines, "dots": []}
+
+
+def personal_file():
+    """«Личное дело» (his reading of the file): a folder, two sheets flying out of it."""
+    folder = [(8, 46), (8, 90), (78, 90), (78, 46), (44, 46), (38, 38), (8, 38), (8, 46)]
+    sheet_a = [(30, 40), (46, 8), (72, 20), (56, 52)]
+    sheet_b = [(62, 44), (88, 28), (98, 50), (78, 64)]
+    return {"lines": [sheet_a, sheet_b, folder], "dots": []}
+
+
 ICONS = (("thermo_loop", thermo_loop), ("ram_drive", ram_drive), ("watch_code", watch_code),
          ("coupling", coupling), ("counter_plan", counter_plan), ("smoke_break", smoke_break),
-         ("desync", desync), ("hot_shop", hot_shop))
+         ("desync", desync), ("hot_shop", hot_shop),
+         ("flourish", flourish), ("rubber_stamp", rubber_stamp), ("penalty", penalty), ("personal_file", personal_file))
 
 
 def main():

@@ -123,7 +123,7 @@ func test_four_trophies_cards_fit_in_a_row_at_1600_by_900() -> bool:
 	var was := tree.root.size
 	tree.root.size = Vector2i(1600, 900)
 	var view := Rect2(Vector2.ZERO, Vector2(1600.0, 900.0))
-	for boss: StringName in [&"trio", &"brigade"]:
+	for boss: StringName in [&"trio", &"brigade", &"kadrovik"]:
 		var ids := ModuleDb.trophy_ids(boss)
 		check_eq(ids.size(), 4, "control: %s's four" % boss)
 		var cards := CardChoiceScreen.new()

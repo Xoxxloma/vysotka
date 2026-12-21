@@ -1,5 +1,5 @@
 ## Rules §8щ (task 21, idea 11) as §8яф (task 55) and §8яф.12-17 (task 56) left
-## them: the bosses' trophies. The eight by the catalog (a boss's four by the tier,
+## them: the bosses' trophies. The twelve by the catalog (§8яф.22, task 101: the Kadrovik's four) (a boss's four by the tier,
 ## §8яф.18: one a style's branch; all passive; never an elite's offer; a gear in
 ## cold white on the cards); a boss down and the run going on - its container
 ## «ТРОФЕЙ» where it fell, the door saying «Трофей не взят» once, E - its four (the
@@ -61,17 +61,23 @@ func _knob(key: StringName, value: float) -> void:
 
 # --- the six -----------------------------------------------------------------------
 
-func test_the_eight_by_the_catalog() -> bool:
+func test_the_twelve_by_the_catalog() -> bool:
 	check_eq(ModuleDb.trophy_ids(&"trio"), [&"thermo_loop", &"ram_drive", &"watch_code", &"desync"] as Array[StringName], "§8яф.18 the Trio's four")
 	check_eq(ModuleDb.trophy_ids(&"brigade"), [&"coupling", &"counter_plan", &"smoke_break", &"hot_shop"] as Array[StringName], "§8яф.18 the Brigade's four")
 	check_eq(ModuleDb.trophy_slot(&"desync"), 0, "§8яф.18 the Trio's fourth: her slot, the first")
 	check_eq(ModuleDb.trophy_slot(&"hot_shop"), 1, "§8яф.18 the Brigade's fourth: its slot, the second")
+	# §8яф.22 (task 101): the Kadrovik's four, tier 3's - the third slot.
+	check_eq(ModuleDb.trophy_ids(&"kadrovik"), [&"flourish", &"rubber_stamp", &"penalty", &"personal_file"] as Array[StringName], "§8яф.22 the Kadrovik's four")
+	for id in ModuleDb.trophy_ids(&"kadrovik"):
+		check_eq(ModuleDb.trophy_slot(id), 2, "§8яф.22 %s: his slot, the third" % id)
 	check_eq(ModuleDb.trophies_of_tier(1), ModuleDb.trophy_ids(&"trio"), "tier 1's boss: the Trio's")
 	check_eq(ModuleDb.trophies_of_tier(2), ModuleDb.trophy_ids(&"brigade"), "tier 2's: the Brigade's")
-	check(ModuleDb.trophies_of_tier(3).is_empty(), "the roof's: none")
+	check_eq(ModuleDb.trophies_of_tier(3), ModuleDb.trophy_ids(&"kadrovik"), "§8яф.22 tier 3's: the Kadrovik's")
+	check(ModuleDb.trophies_of_tier(4).is_empty(), "tier 4's (no boss yet) and the roof's: none")
 	var titles := {&"thermo_loop": "Термоконтур", &"ram_drive": "Таран-привод", &"watch_code": "Код вахты", &"desync": "Рассинхрон",
-		&"coupling": "Сцепка", &"counter_plan": "Встречный план", &"smoke_break": "Перекур", &"hot_shop": "Горячий цех"}
-	check_eq(ModuleDb.TROPHY_ROWS.size(), titles.size(), "eight trophies in all")
+		&"coupling": "Сцепка", &"counter_plan": "Встречный план", &"smoke_break": "Перекур", &"hot_shop": "Горячий цех",
+		&"flourish": "Росчерк", &"rubber_stamp": "Штемпель", &"penalty": "Взыскание", &"personal_file": "Личное дело"}
+	check_eq(ModuleDb.TROPHY_ROWS.size(), titles.size(), "twelve trophies in all")
 	for id: StringName in titles:
 		var def := ModuleDb.get_def(id)
 		check(def != null and ModuleDb.has(id) and ModuleDb.is_trophy(id), "%s known" % id)

@@ -6,6 +6,8 @@ extends Node
 const STREAM_BOSS := 5
 ## Rules §8с.1: «ЯРУС ПРОЙДЕН» as the run goes on past a tier's boss.
 const CAPTION_TIER_DONE := &"END_VICTORY"
+## §8яф.22: the Kadrovik's case this far before his desk's spot (his body and the step to it: Kadrovik.desk_front).
+const KADR_FRONT := 2.2
 
 var d: RunDirector
 ## Rules §8б.17 (task 44.4): the boss's phase its scrap is paid up to.
@@ -442,6 +444,9 @@ func _drop_strays() -> void:
 ## of free floor the camera sees, off the machines (upgrade_spot). E - one of
 ## its three (ModuleDb.trophies_of_tier) into its boss's slot of the drum, no
 ## chamber chosen (§8яф.2, task 55).
+## §8яф.22 (task 101): the Kadrovik's before his desk's spot (where the hero stood to
+## strike him; on the spot itself it hid the door's «ДАЛЬШЕ» behind it), once he is gone -
+## his fall (kadr_fall.gd) takes everything of his with him; the case is not his.
 func _drop_trophy() -> void:
 	d._trophy_told = false
 	var fell := d._boss_fell_at
@@ -450,8 +455,40 @@ func _drop_trophy() -> void:
 		return
 	if ModuleDb.trophies_of_tier(d.run.level).is_empty():
 		return
+	var kadrovik := _fallen_kadrovik()
+	if kadrovik != null:
+		kadrovik.tree_exited.connect(_lay_trophy_after_him.bind(d._arena, kadrovik.desk_front()), CONNECT_ONE_SHOT)
+		return
 	if fell == Vector3.INF:
-		fell = _brigade_fell_at()
+		fell = _kadrovik_desk() if d.run.level == 3 and Kadrovik.on() else _brigade_fell_at()
+	_lay_trophy(fell)
+
+
+## The Kadrovik still falling (shrinking away in his seat) in this room; null none.
+func _fallen_kadrovik() -> Kadrovik:
+	if d._waves == null:
+		return null
+	for node in d._waves.get_children():
+		var kadrovik := node as Kadrovik
+		if kadrovik != null and kadrovik.is_inside_tree() and not kadrovik.is_queued_for_deletion():
+			return kadrovik
+	return null
+
+
+## Before where the Kadrovik sat: his hall's desk (OfficeRooms.BOSS_DESK), he faced the hall (+z).
+func _kadrovik_desk() -> Vector3:
+	return d._arena.to_global(Vector3(OfficeRooms.BOSS_DESK.x, 0.0, OfficeRooms.BOSS_DESK.y + KADR_FRONT))
+
+
+## The Kadrovik gone: his trophy before his desk - while the hero is still in his hall.
+func _lay_trophy_after_him(arena: Node3D, front: Vector3) -> void:
+	if not is_instance_valid(arena) or arena != d._arena or d.room_type() != TierPlan.BOSS or d.state != RunDirector.State.CLEARED:
+		return
+	_lay_trophy(front)
+
+
+## The trophy's case on free floor by `fell`.
+func _lay_trophy(fell: Vector3) -> void:
 	var local := d._arena.to_local(fell)
 	var spot := d.upgrade_spot(Vector2(local.x, local.z))
 	var pickup := AugmentPickup.new()
