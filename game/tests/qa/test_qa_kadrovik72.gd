@@ -12,7 +12,7 @@
 ##   - «Опечатать» (a single of «Характеристика»; task 78.5: the section's singles out of their bag, each once before
 ##     any comes again): F silent kadr/seal_sec 5 s, then F again;
 ##   - the chains go on with no pause longer than 1 s but a window (the rule: kadr/link 0.15 s);
-##   - his finale (KADR_END_1..4 in kadr/final_sec 5 s), his fall: tier 3 won (the cards' stage 3), its door up the
+##   - his finale (KADR_END_1..4 in kadr/final_sec 2.5 s - task 91, was 5), his fall: tier 3 won (the cards' stage 3), its door up the
 ##     roof's stairs, the roof.
 ## The hero untouchable (player/max_hp). To go from section to section the harness hits him in his windows with the
 ## hero's own melee hit (HitInfo from the hero): 3000 health by punches is not the subject; the first blow in each
@@ -20,7 +20,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 ## §8яэ.4 (task 78.5): the wave 5-15 s (kadr/wave_most 15 but its last step); (task 73.5) kadr/pad_sec 5, kadr/seal_sec 5, kadr/refusal_damage 5, kadr/refusal_tick 0.5,
-## kadr/final_sec 5, kadr/link 0.15; sections at 70 / 40 / 15 %.
+## kadr/final_sec 2.5 (task 91, was 5), kadr/link 0.15; sections at 70 / 40 / 15 %.
 const PAD_SEC := 5.0
 const WAVE_SEC := 5.0
 const WAVE_MOST := 15.0
@@ -29,7 +29,7 @@ const LAST_STEP := 3.5
 const SEAL_SEC := 5.0
 const REFUSAL_DAMAGE := 5.0
 const REFUSAL_TICK := 0.5
-const FINAL_SEC := 5.0
+const FINAL_SEC := 2.5
 ## The lead's bar for «без пауз» (task 72's acceptance): no gap longer than 1 s between his steps but a window.
 const MOST_PAUSE := 1.0
 const SECTIONS: Array[float] = [0.7, 0.4, 0.15]
@@ -374,7 +374,7 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 		if ends.has(line):
 			heard.append(line)
 	check_eq(heard, ends, "§8яэ.4 the finale: KADR_END_1..4 in turn")
-	check(fell_at < INF and absf(fell_at - final_at - FINAL_SEC) <= 0.3, "§8яэ.4 he falls kadr/final_sec 5 s after (%.2f)" % (fell_at - final_at))
+	check(fell_at < INF and absf(fell_at - final_at - FINAL_SEC) <= 0.3, "§8яэ.4 he falls kadr/final_sec 2.5 s after (%.2f)" % (fell_at - final_at))
 	until = clock.now + 6.0
 	while director.state == RunDirector.State.FIGHT and clock.now < until:
 		for enemy in waves.get_enemies():

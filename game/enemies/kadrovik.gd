@@ -24,7 +24,10 @@
 ##   The wave's tempo grows a section (`kadr/tempo_step`: his
 ##   telegraphs shorter, his lines and rings faster - pace()). At 0 his finale -
 ##   «Местонахождение», «Дело… приостановлено» (KADR_END_* in turn) - and his fall:
-##   the room cleared.
+##   the room cleared. Task 91 (the author: «его стол и все остальное должно исчезать с ним + у
+##   него ОЧЕНЬ долгая анимация смерти»): his last blow puts out every attack of his and his
+##   clerks (KadrFall.put_out), the finale is kadr/final_sec 2.5 s, and in his fall his figure and
+##   desk shrink away (kadr/vanish_sec) and he is freed - nothing of his outlives his hall.
 ## Lines KADR_* (the scriptwriter's, 23718976). His look a prototype (KadrLook).
 class_name Kadrovik
 extends Enemy
@@ -40,6 +43,7 @@ const MOVES := preload("res://enemies/kadr_moves.gd")
 const LINES := preload("res://enemies/kadr_lines.gd")
 const LOOK := preload("res://art/kadr_look.gd")
 const WAVE := preload("res://enemies/kadr_wave.gd")
+const FALL := preload("res://enemies/kadr_fall.gd")
 const PAD := &"pad"
 const SIGN := &"sign"
 const PAGE := &"page"
@@ -170,10 +174,15 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/read_sec": 2.5,
 	&"kadr/line_sec": 1.8,
 	## The finale: its lines' times from its start (KADR_END_1..4), his fall at its end.
-	&"kadr/final_sec": 5.0,
+	## Task 91 (the author: «у него ОЧЕНЬ долгая анимация смерти»): 2.5 s (was 5) - his last
+	## blow to his being gone 2.9 s with kadr/vanish_sec, as the Trio's 2.94 (her glitch and fall),
+	## the Brigade's fall 2.5.
+	&"kadr/final_sec": 2.5,
+	## Task 91: his fall - his figure with his desk and the paw shrink away this long, then he is gone.
+	&"kadr/vanish_sec": 0.4,
 }
-## The finale's lines at these shares of kadr/final_sec.
-const FINAL_AT: Array[float] = [0.0, 0.24, 0.52, 0.72]
+## The finale's lines at these shares of kadr/final_sec (task 91: the last one the longest, to his fall's end).
+const FINAL_AT: Array[float] = [0.0, 0.2, 0.4, 0.6]
 const BAR := &"KADR_BAR"
 
 ## His section (0 «Анкета» .. 3 «Приказ»).
@@ -196,6 +205,8 @@ var refused: int = 0
 var age: float = 0.0
 var moves: RefCounted
 var look: RefCounted
+## His last blow and his fall (KadrFall): his things out, his figure gone.
+var fall: RefCounted
 ## His waves' slots and bags (KadrWave).
 var wave: RefCounted
 var rng := RandomNumberGenerator.new()
@@ -227,6 +238,7 @@ func _ready() -> void:
 	knockback_scale = 0.0
 	moves = MOVES.new(self)
 	wave = WAVE.new(self)
+	fall = FALL.new(self)
 	look = LOOK.new()
 	look.call(&"build", visual if visual != null else self, self)
 	if health != null:
@@ -350,6 +362,8 @@ func _physics_process(delta: float) -> void:
 		look.call(&"tick", step)
 	if moves != null and not _down:
 		moves.call(&"tick", step)
+	if fall != null:
+		fall.call(&"tick", step)
 	KadrSeal.tick(self, step)
 	super._physics_process(delta)
 
@@ -547,6 +561,7 @@ func _begin_final() -> void:
 	queue.clear()
 	window = &""
 	KadrSeal.clear()
+	fall.call(&"put_out")
 	_final_left = tune(&"kadr/final_sec")
 	_final_said = 0
 	_set_glass(false)
@@ -562,14 +577,19 @@ func _tick_final(delta: float) -> void:
 	var gone := total - _final_left
 	while _final_said < FINAL_AT.size() and gone >= FINAL_AT[_final_said] * total:
 		_final_said += 1
-		say(LINES.of(StringName("KADR_END_%d" % _final_said)), total * 0.3)
+		# The last line stays on to his fall's end.
+		var final_line := _final_said == FINAL_AT.size()
+		say(LINES.of(StringName("KADR_END_%d" % _final_said)), total - gone + tune(&"kadr/vanish_sec") if final_line else total * 0.3)
+		if final_line:
+			fall.call(&"slump", total - gone)
 	if _final_left <= 0.0:
 		var last := HitInfo.make(health.hp + 1.0, HitInfo.KIND_AREA, target, Vector3.ZERO, 0.0, &"kadr_final")
 		last.true_damage = true
 		health.apply_hit(last)
 
 
-## His fall: the bar gone, out of the enemies (his desk stays as it was).
+## His fall: the bar gone, out of the enemies; his figure and desk shrink away, then he is
+## freed (task 91: before, his desk stayed - in his hall and in every room after it).
 func _die(_hit: HitInfo) -> void:
 	_down = true
 	_final_left = -1.0
@@ -580,7 +600,8 @@ func _die(_hit: HitInfo) -> void:
 	collision_mask = 0
 	if hurtbox != null:
 		hurtbox.collision_layer = 0
-	look.call(&"set_glass", false)
+	fall.call(&"put_out")
+	fall.call(&"begin", tune(&"kadr/vanish_sec"))
 	if is_instance_valid(_hud):
 		_hud.call(&"set_boss_bar", "", -1.0)
 
