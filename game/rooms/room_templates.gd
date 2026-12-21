@@ -153,8 +153,9 @@ const T4_PREFIX := "t4_"
 ## The pool of tier 4 by path (docs/levels/tier4.md §1.0): «Театр» (the stairs' rules)
 ## and «Парадные» (the flats') tier 1's forms; «Изнанка» (the vents') tier 2's ducts as
 ## they are (the institution's residents come down them, as «Пневмопочта» on tier 3).
+## Task 105.11: «Театр»'s auditorium (PalaceRooms) in the communal kitchen's place.
 const TIER4_POOL: Dictionary[StringName, Array] = {
-	PATH_STAIRS: [&"t4_pillar_hall_v2", &"t4_kitchen_v2", &"t4_courtyard"],
+	PATH_STAIRS: [&"t4_pillar_hall_v2", &"t4_auditorium", &"t4_courtyard"],
 	PATH_VENT: [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"],
 	PATH_FLATS: [&"t4_gallery_v2", &"t4_corridor_t", &"t4_corridor_l"],
 }
@@ -203,7 +204,7 @@ static func tier_prefix(tier: int) -> String:
 ## workshops' own forms too).
 static func is_fight_id(id: StringName) -> bool:
 	var form := form_of(id)
-	return FIGHT_IDS.has(form) or WorkshopRooms.IDS.has(form) or OfficeRooms.IDS.has(form)
+	return FIGHT_IDS.has(form) or WorkshopRooms.IDS.has(form) or OfficeRooms.IDS.has(form) or PalaceRooms.IDS.has(form)
 
 
 ## The rooms of the tier's pool on `path` (§8а.7): ids of templates; on tier 2
@@ -250,6 +251,9 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 	# Task 49.P3: the stash between the tiers, nor it.
 	if StashRoom.IDS.has(id):
 		return StashRoom.make(id)
+	# Task 105.11: tier 4's own rooms' bare forms (Palace.make sets them as the palace).
+	if PalaceRooms.IDS.has(id):
+		return PalaceRooms.make(id, mirrored)
 	# Rules §8с.4: a place of tier 2 - a form set as the workshops.
 	if String(id).begins_with(T2_PREFIX):
 		return Workshops.make(id, mirrored, picks, seed, spread)
@@ -275,7 +279,8 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 ## (DOOR_SPREAD); `spread`, its doors 1 and 2 go there - before its assemblies, its
 ## walls' dress and its mounts, which keep off the doors it is built with.
 static func spread_doors(layout: RoomLayout, spread: bool) -> void:
-	if not DOOR_SPREAD.takes_part(layout):
+	# Task 105.11: the auditorium's ways out are its own (no door on its far wall: the stage).
+	if not DOOR_SPREAD.takes_part(layout) or PalaceRooms.is_auditorium(layout):
 		return
 	layout.side_doors = DOOR_SPREAD.side_places(layout)
 	if spread:
@@ -284,9 +289,9 @@ static func spread_doors(layout: RoomLayout, spread: bool) -> void:
 
 static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 	var layout: RoomLayout
-	# Rules §8ям.6 (task 31.11): «Капремонт»'s own rooms (tier 2's by Workshops.make).
-	if CapitalRooms.IDS.has(id):
-		return CapitalRooms.make(id, mirrored)
+	# Rules §8ям.6 (task 31.11): «Капремонт»'s own rooms (tier 2's by Workshops.make); task 105.11 tier 4's (PalaceRooms).
+	if CapitalRooms.IDS.has(id) or PalaceRooms.IDS.has(id):
+		return CapitalRooms.make(id, mirrored) if CapitalRooms.IDS.has(id) else PalaceRooms.make(id, mirrored)
 	# The long corridor lays its own walls, ways in and hazards (CorridorTemplate).
 	if id == CorridorTemplate.ID:
 		return CorridorTemplate.make(mirrored)

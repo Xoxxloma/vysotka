@@ -131,6 +131,8 @@ func build(new_layout: RoomLayout) -> void:
 	EnvTargets.build(self, _geometry)
 	# The ways in from the world (rules §8, A4).
 	EntryPoints.build(self, _geometry)
+	# Task 105.11: tier 4's own rooms' hazards (the footlights, the chandeliers).
+	PalaceRooms.build(self, _geometry)
 	# Rules §8ф (task 21): the roof's own nodes.
 	if layout.id == RoofRoom.ID:
 		RoofRoom.build(_geometry)

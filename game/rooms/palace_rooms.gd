@@ -1,0 +1,276 @@
+## Task 105.11 (docs/levels/tier4.md §1.1, §1.0; the critic's plan .logs/critic/t105/plan.md,
+## 105.11): tier 4's own rooms, laid as OfficeRooms lays tier 3's and set as the palace
+## by Palace.make (t4_<form>). The first of them:
+## - the auditorium (1.1, 28 x 20): the ball floor laid over the stalls level with the
+##   stage. Its north the stage (a strip of 2 m the camera sees, the curtain on the
+##   far wall over it - no fight there), the footlights along its edge (2 of their
+##   sections live: footlights.gd), the orchestra pit's two hatches open before their
+##   west and east ends (4 x 2 m, pits - the lift never came up), the lift's shaft at
+##   the far wall east of the stage (a narrow way of 2 m to the east wall: plan 26); the
+##   tier of boxes on the side walls - their parapets in sections of 3 m, flush with
+##   the wall («отскок»: a flat face for the ballerina to crash into), the benoir's
+##   doors between them; the open middle 16 x 10 (MIDDLE: «Колокол» on 10 x 10, the
+##   piano on 8 x 8, the ballerina's run from the south to the footlights) under three
+##   chandeliers (two fall - the third is held by the 2 m rule once one lies beside
+##   it); two pairs of the balcony's columns by the south wall the cover. The hero
+##   comes in from the south; the ways out on the side walls by the north and one in
+##   the south-west corner; the enemies come by the benoir's doors, the prompter's
+##   door by the stage and the south doors.
+## Between things and walls: flush (under 0.5 m), a narrow way (1.8-2.2 m) or a way
+## (2.5 m and more) - no gap of a trap (R-55).
+## Its look is game-developer-3's (105.11/105.12): the points it is dressed at -
+## stage(), curtain(), audience(), boxes() - are read off here, mirrored with the room.
+## Its hazards' nodes (the footlights, the chandeliers) are set by build() as the arena
+## builds the room (rooms/palace/, 105.3).
+class_name PalaceRooms
+extends RefCounted
+
+const AUDITORIUM := &"auditorium"
+const IDS: Array[StringName] = [AUDITORIUM]
+const SIZE := Vector2(28.0, 20.0)
+const SPAWN := Vector2(0.0, 8.6)
+## The stage's obstacle (no fight on it; the look's) and its rect: a strip by the far wall.
+const STAGE := &"stage"
+const STAGE_RECT := Rect2(-9.0, -10.0, 18.0, 2.0)
+## The footlights' line along the stage's edge (footlights.gd: 0.5 m deep about it, in
+## sections of 2 m counted from the west) and its two live sections (of 9: before the
+## open floor next to the pits, not behind them).
+const FOOTLIGHTS_FROM := Vector2(-9.0, -7.75)
+const FOOTLIGHTS_TO := Vector2(9.0, -7.75)
+const FOOTLIGHTS_DEEP := 0.5
+const FOOTLIGHTS_SECTION := 2.0
+const FOOTLIGHTS_LIVE: Array[int] = [2, 6]
+## The orchestra pit's two open hatches before the footlights' ends (pits, layout.drops).
+const PITS: Array[Rect2] = [Rect2(-9.0, -7.5, 4.0, 2.0), Rect2(5.0, -7.5, 4.0, 2.0)]
+## The lift's shaft's west edge at the far wall: flush with the stage, a narrow way of 2 m
+## off the east wall (plan 26: 1.6 m and more - thrown into from three sides).
+const SHAFT_X := 9.0
+## The open middle (tier4.md §1.1: 16 x 10) - no thing, no pit on it.
+const MIDDLE := Rect2(-8.0, -5.0, 16.0, 10.0)
+## The chandeliers over the middle in their order: the outer two fall (2 m free round
+## their spots), the middle one is held once one of them lies (4.4 m apart: its spot's
+## edge within 2 m of the fallen one's).
+const CHANDELIERS: Array[Vector2] = [Vector2(-4.4, 0.0), Vector2(4.4, 0.0), Vector2(0.0, 0.0)]
+const FALLING := 2
+## The boxes' parapets: sections of 3 m (z from, z to) flush with each side wall; each
+## of two kits (palace_box_parapet, 2.16 long) brought to 1.5 m, end to end.
+const PARAPET_KIT := &"palace_box_parapet"
+const PARAPET_SECTION := 3.0
+const PARAPETS: Array[Vector2] = [Vector2(-2.5, 0.5), Vector2(3.0, 6.0)]
+## The balcony's columns: two pairs by the south wall (2.8 m between a pair, 2.8 m to the wall).
+const COLUMN := 1.2
+const COLUMNS: Array[Vector2] = [Vector2(-10.6, 6.0), Vector2(-6.6, 6.0), Vector2(5.4, 6.0), Vector2(9.4, 6.0)]
+## The ways out: the side walls by the north, the south-west corner.
+const DOORS: Array[Vector2] = [Vector2(-14.0, -4.5), Vector2(14.0, -4.5), Vector2(-14.0, 8.0)]
+## The holographic hall (the critic's §6): two rows a side beyond the boxes' parapets,
+## a seat every HoloAudience.SEAT_STEP over AUDIENCE_RUN of the wall; no more than
+## AUDIENCE_MOST seats in the room (§6: 2 rows x ~33 x 2 sides ≈ 130).
+const AUDIENCE_ROWS := 2
+const AUDIENCE_RUN := 16.8
+const AUDIENCE_OUT := 0.6
+const AUDIENCE_MOST := 130
+
+
+## True when `layout` is the auditorium (tier 4's, mirrored, or the bare form).
+static func is_auditorium(layout: RoomLayout) -> bool:
+	return layout != null and String(RoomTemplates.form_of(layout.id)).begins_with(AUDITORIUM)
+
+
+## A fresh layout of `form` (one of IDS); `mirrored` flips it left-right.
+static func make(form: StringName, mirrored: bool = false) -> RoomLayout:
+	var layout := _auditorium()
+	layout.id = form
+	layout.calm_floor = true
+	layout.shaft = Rect2(Vector2(SHAFT_X, -SIZE.y * 0.5), PlaceRooms.SHAFT_SIZE)
+	layout.doors = PackedVector2Array(DOORS)
+	if mirrored:
+		PlaceRooms._mirror(layout)
+	PropScale.grow(layout)
+	layout.mounts = RoomMounts.of(layout)
+	return layout
+
+
+## 1.1: the stage, the parapets, the columns; the pits; the ways in, the Housekeeper.
+static func _auditorium() -> RoomLayout:
+	var layout := PlaceRooms._base(SIZE, SPAWN, [
+		Vector2(-5.5, -3.5), Vector2(5.5, -3.5), Vector2(-11.0, 1.75),
+		Vector2(11.0, 1.75), Vector2(-3.0, 3.5), Vector2(3.0, 3.5),
+	] as Array[Vector2])
+	var things: Array = [[STAGE_RECT, STAGE, 0.0]]
+	for at in COLUMNS:
+		things.append([Rect2(at, Vector2(COLUMN, COLUMN)), RoomTemplates.PILLAR, 0.0])
+	PlaceRooms._things(layout, things)
+	_parapets(layout)
+	layout.drops.assign(PITS)
+	PlaceRooms._dress(layout, [
+		[&"upravdom_eye", Vector2(-13.98, -8.0), -90.0],
+		[&"loudspeaker", Vector2(13.98, 8.0), 90.0],
+	])
+	PlaceRooms._ways(layout, [
+		# The prompter's door in the west wing by the stage.
+		[Vector2(-11.5, -10.0), EntryPoint.KIND_DOOR],
+		# The benoir's doors between the boxes.
+		[Vector2(-14.0, 1.75), EntryPoint.KIND_DOOR],
+		[Vector2(14.0, 1.75), EntryPoint.KIND_DOOR],
+		# The south doors, between the balcony's columns.
+		[Vector2(-8.0, 10.0), EntryPoint.KIND_DOOR],
+		[Vector2(8.0, 10.0), EntryPoint.KIND_DOOR],
+	])
+	# The ball floor wall to wall (its look the palace's, 105.12).
+	layout.floor_patches = [{"rect": layout.bounds(), "surface": "parquet", "whole": true}] as Array[Dictionary]
+	layout.neon = false
+	return layout
+
+
+## The boxes' parapets on both side walls: per section two kits end to end, each
+## PARAPET_SECTION / 2 long, its face to the hall; bearing (the ballerina crashes).
+static func _parapets(layout: RoomLayout) -> void:
+	PlaceRooms._pad(layout)
+	var block := Kit.block_of(String(PARAPET_KIT))
+	var scale := PARAPET_SECTION * 0.5 / block.x
+	var deep := block.y * scale
+	for side: float in [-1.0, 1.0]:
+		for run in PARAPETS:
+			for piece in 2:
+				var z := run.x + PARAPET_SECTION * 0.5 * piece
+				var x := -SIZE.x * 0.5 if side < 0.0 else SIZE.x * 0.5 - deep
+				layout.obstacles.append(Rect2(x, z, deep, PARAPET_SECTION * 0.5))
+				layout.obstacle_kinds.append(StringName(PlaceRooms.KIT_PREFIX + String(PARAPET_KIT)))
+				layout.obstacle_yaws.append(90.0 * side)
+				layout.obstacle_breaks.append(RoomLayout.BREAK_BEARING)
+				layout.obstacle_scales.append(scale)
+
+
+## -1 for a mirrored layout (its x flipped), else 1.
+static func _flip(layout: RoomLayout) -> float:
+	return -1.0 if String(layout.id).ends_with("_mirrored") else 1.0
+
+
+static func _x(layout: RoomLayout, at: Vector2) -> Vector2:
+	return Vector2(at.x * _flip(layout), at.y)
+
+
+static func _rect_x(layout: RoomLayout, rect: Rect2) -> Rect2:
+	return rect if _flip(layout) > 0.0 else Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y)
+
+
+## The footlights of `layout`: [from, to, inward (to the hall), live sections].
+static func footlights(layout: RoomLayout) -> Array:
+	var live := PackedInt32Array(FOOTLIGHTS_LIVE)
+	if _flip(layout) < 0.0:
+		# footlights.gd counts its sections from the west: mirrored, the other end.
+		var sections := maxi(roundi(FOOTLIGHTS_FROM.distance_to(FOOTLIGHTS_TO) / FOOTLIGHTS_SECTION), 1)
+		live = PackedInt32Array()
+		for index in FOOTLIGHTS_LIVE:
+			live.append(sections - 1 - index)
+		live.sort()
+	return [_x(layout, FOOTLIGHTS_FROM), _x(layout, FOOTLIGHTS_TO), Vector2(0.0, 1.0), live]
+
+
+## The footlights' box in the room's XZ (what its node blocks).
+static func footlights_rect(layout: RoomLayout) -> Rect2:
+	var lights := footlights(layout)
+	var from: Vector2 = lights[0]
+	var to: Vector2 = lights[1]
+	return Rect2(Vector2(minf(from.x, to.x), from.y - FOOTLIGHTS_DEEP * 0.5), Vector2(absf(to.x - from.x), FOOTLIGHTS_DEEP))
+
+
+## The chandeliers of `layout` in their order: {at, order, falls (by the layout: the
+## first FALLING)}.
+static func chandeliers(layout: RoomLayout) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for index in CHANDELIERS.size():
+		out.append({"at": _x(layout, CHANDELIERS[index]), "order": index, "falls": index < FALLING})
+	return out
+
+
+## The open middle of `layout`.
+static func middle(layout: RoomLayout) -> Rect2:
+	return _rect_x(layout, MIDDLE)
+
+
+## --- the look's points (game-developer-3) ---------------------------------------
+
+## The stage: its strip by the far wall (the obstacle STAGE).
+static func stage(layout: RoomLayout) -> Rect2:
+	return _rect_x(layout, STAGE_RECT)
+
+
+## The curtain: on the far wall's inner face over the stage, [from, to] (west to east).
+static func curtain(layout: RoomLayout) -> Array[Vector2]:
+	var rect := stage(layout)
+	return [Vector2(rect.position.x, rect.position.y), Vector2(rect.end.x, rect.position.y)] as Array[Vector2]
+
+
+## The holographic hall's blocks beyond the side walls (behind the boxes):
+## {at (the front row's middle, the room's XZ, past the wall), facing (into the room),
+## along (its seats' line), rows, seats, seed}. HoloAudience faces +Z: turn it to `facing`.
+static func audience(layout: RoomLayout) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var seats := floori(AUDIENCE_RUN / HoloAudience.SEAT_STEP) + 1
+	for side: float in [-1.0, 1.0]:
+		out.append({
+			"at": Vector2(side * (SIZE.x * 0.5 + AUDIENCE_OUT), 0.0),
+			"facing": Vector2(-side, 0.0),
+			"along": Vector2(0.0, 1.0),
+			"rows": AUDIENCE_ROWS,
+			"seats": seats,
+			"seed": hash([layout.id, side]),
+		})
+	return out
+
+
+## The boxes: one a parapet's section, {rect (its parapet, flush with the wall),
+## inward (into the room)} - west then east, north to south.
+static func boxes(layout: RoomLayout) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var kind := StringName(PlaceRooms.KIT_PREFIX + String(PARAPET_KIT))
+	var sections: Array[Rect2] = []
+	for index in layout.obstacles.size():
+		if layout.obstacle_kind(index) != kind:
+			continue
+		var rect := layout.obstacles[index]
+		var joined := false
+		for at in sections.size():
+			if absf(sections[at].position.x - rect.position.x) < 0.01 and absf(sections[at].end.y - rect.position.y) < 0.01:
+				sections[at] = sections[at].merge(rect)
+				joined = true
+		if not joined:
+			sections.append(rect)
+	sections.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x or (is_equal_approx(a.position.x, b.position.x) and a.position.y < b.position.y))
+	for rect in sections:
+		out.append({"rect": rect, "inward": Vector2(1.0 if rect.get_center().x < 0.0 else -1.0, 0.0)})
+	return out
+
+
+## --- the room's hazards' nodes ---------------------------------------------------
+
+## Sets the hazards of `arena`'s room under `geometry` when it is one of these: the
+## footlights and the chandeliers (rooms/palace/, 105.3). (Loaded here, not preloaded:
+## those scripts know the arena.)
+static func build(arena: Arena, geometry: Node3D) -> void:
+	var layout := arena.layout
+	if not is_auditorium(layout):
+		return
+	var lights := footlights(layout)
+	var footlights_script := load("res://rooms/palace/footlights.gd") as GDScript
+	geometry.add_child(footlights_script.new().setup(lights[0], lights[1], lights[2], lights[3]))
+	var chandelier_script := load("res://rooms/palace/chandelier.gd") as GDScript
+	for spot in chandeliers(layout):
+		geometry.add_child(chandelier_script.new().setup(spot["at"], spot["order"]))
+
+
+## The PASSPORT of the auditorium (PlaceRooms.PASSPORTS' form): what may be in it -
+## its own, and what the palace's dress lays on every place of tier 4 (105.12: its
+## floor wall to wall, the dado, the far wall's windows where they find room).
+const PASSPORT: Dictionary = {
+	"themes": [],
+	"surfaces": [RoomLayout.SURFACE_TILES], "patches": ["parquet", "palace_parquet", "palace_marble"],
+	"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR],
+	"obstacles": [STAGE, RoomTemplates.PILLAR, &"kit:palace_box_parapet"],
+	"kits": ["palace_box_parapet", "upravdom_eye", "loudspeaker"],
+	"models": [],
+	"hazards": [],
+	"decor": ["kit", "wainscot", "windows"],
+	"decals": [],
+}
