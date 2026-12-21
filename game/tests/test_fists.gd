@@ -41,10 +41,6 @@ class OwnerStub:
 var _aim: AimStub
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
 ## Fists under a stub owner standing at the origin and aiming at -Z.
 func _make_fists(owner_stub: AimStub = null) -> Fists:
 	Tuning.remove_modifiers(SOURCE)
@@ -665,7 +661,7 @@ func test_an_enemy_stops_the_lunge() -> bool:
 
 # --- the pause of the series (rules 2.4a, task 2 step 3) -------------------------------
 
-func test_after_the_finisher_no_dash_and_no_grab_for_a_while() -> bool:
+func test_after_the_finisher_no_dash_for_a_while() -> bool:
 	var scene := _dash_scene(Vector3(0.0, 0.0, -6.0))
 	var player: Player = scene[0]
 	var fists: Fists = scene[1]
@@ -675,7 +671,6 @@ func test_after_the_finisher_no_dash_and_no_grab_for_a_while() -> bool:
 	add_node(creep)
 	await physics_frames(SETTLE_FRAMES)
 	check_near(Tuning.default_of(&"fists/finisher_lock"), 0.45, "fists/finisher_lock is 0.45 by the rules")
-	var grab := player.get_node(^"WeaponMount/Grab") as Grab
 	for step in 2:
 		check(await _until(func() -> bool: return fists.try_swing(), 60), "punch %d" % (step + 1))
 		check_near(fists.finisher_lock_left(), 0.0, "an ordinary punch starts no pause")
@@ -684,12 +679,8 @@ func test_after_the_finisher_no_dash_and_no_grab_for_a_while() -> bool:
 	await physics_frames(2)
 	await _dash(player)
 	check(not player.is_dashing(), "no dash in the pause")
-	check(not grab.try_grab(), "no grab in the pause")
-	check(not grab.is_holding(), "nobody in the hands")
 	await seconds(0.4)
 	check_near(fists.finisher_lock_left(), 0.0, "over 0.45 s after the finisher")
-	check(grab.try_grab(), "then the grab works")
-	grab.drop(Grab.REASON_BROKEN)
 	await seconds(0.5)
 	await _dash(player)
 	check(player.is_dashing() or player.time_since_dash_end() < 0.2, "and the dash")
@@ -707,9 +698,6 @@ func test_the_strike_out_of_a_dash_starts_no_pause() -> bool:
 	check(await _until(func() -> bool: return fists.is_dash_striking(), 30), "the strike out of the dash")
 	check_near(fists.finisher_lock_left(), 0.0, "no pause of the series")
 	check(await _until(func() -> bool: return not fists.is_dash_striking(), 30), "the strike lands")
-	var grab := player.get_node(^"WeaponMount/Grab") as Grab
-	check_near(grab.cooldown_left(), 0.0, "control: the grab is ready")
-	check(not grab.is_holding(), "control: hands free")
 	return true
 
 

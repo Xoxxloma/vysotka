@@ -1,7 +1,7 @@
 extends TestCase
 ## The playtest numbers of task 2, stage A (D-039): how kills were made, the
-## verbs and when they came first, the punch-only stretches, what became of the
-## grabbed, how the hero's damage bunches up, the roles, the flow, the death.
+## verbs and when they came first, the punch-only stretches, how the hero's damage
+## bunches up, the roles, the flow, the death.
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -11,11 +11,6 @@ const SUPPORT_SCENE := preload("res://enemies/support.tscn")
 
 var _metrics: FightMetrics
 var _player: Player
-
-
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
 
 
 func _begin() -> void:
@@ -89,9 +84,9 @@ func test_verbs_switches_and_the_longest_punch_only_stretch() -> bool:
 	_wait(0.5)
 	Events.player_swung.emit()
 	_wait(1.0)
-	Events.grab_started.emit(null)
+	Events.player_dashed.emit()
 	_wait(0.3)
-	Events.enemy_thrown.emit(null)
+	Events.drum_fired.emit({})
 	_wait(0.5)
 	Events.player_swung.emit()
 	_wait(2.5)
@@ -100,23 +95,19 @@ func test_verbs_switches_and_the_longest_punch_only_stretch() -> bool:
 	Events.player_dashed.emit()
 	Events.player_dash_struck.emit(1)
 	Events.drum_fired.emit({})
-	# Later grabs and throws do not move their first time.
+	# Later dashes and shots do not move their first time.
 	_wait(5.0)
-	Events.grab_started.emit(null)
-	Events.enemy_thrown.emit(null)
+	Events.player_dashed.emit()
+	Events.drum_fired.emit({})
 	Events.player_dash_struck.emit(0)
 	var room := _metrics.room_record()
 	var actions: Dictionary = room["actions"]
-	check_eq([actions["punch"], actions["grab"], actions["throw"], actions["dash"], actions["dash_strike"], actions["drum"]], [5, 2, 2, 1, 2, 1], "every verb is counted")
-	# punch -> grab -> throw -> punch -> dash -> dash_strike -> drum -> grab -> throw -> dash_strike: nine changes.
+	check_eq([actions["punch"], actions["dash"], actions["dash_strike"], actions["drum"]], [5, 3, 2, 3], "every verb is counted")
+	# punch -> dash -> drum -> punch -> dash -> dash_strike -> drum -> dash -> drum -> dash_strike: nine changes.
 	check_eq(room["switches"], 9, "a switch each time the kind of action changes")
 	check_near(room["punch_only_longest_sec"], 2.5, "the longest stretch of punches alone: 2.5 s (the first one was 1 s)", 0.01)
 	var first: Dictionary = _metrics.run_record()["first_use_sec"]
-	check_near(first["grab"], 2.0, "the first grab came 2 s into the run", 0.01)
-	check_near(first["throw"], 2.3, "the first throw at 2.3 s", 0.01)
 	check_near(first["dash_strike"], 6.3, "the first strike out of a dash at 6.3 s", 0.01)
-	check_near(first["shield"], -1.0, "never held up as a shield: -1")
-	check_near(first["throw_env"], -1.0, "never thrown into the surroundings: -1")
 	return true
 
 
@@ -128,28 +119,6 @@ func test_a_punch_stretch_still_open_counts() -> bool:
 	check_near(_metrics.room_record()["punch_only_longest_sec"], 4.0, "4 s of punches and nothing else, the room not over yet", 0.01)
 	_metrics.begin_room()
 	check_near(_metrics.room_record()["punch_only_longest_sec"], 0.0, "a new room starts from nothing")
-	return true
-
-
-func test_what_became_of_the_grabbed() -> bool:
-	_begin()
-	for reason: StringName in [Grab.REASON_THROW, Grab.REASON_THROW, Grab.REASON_TIMEOUT, Grab.REASON_BROKEN, Grab.REASON_DIED]:
-		Events.grab_ended.emit(null, reason)
-	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.2))
-	await physics_frames(2)
-	_player.set_aim_override(Vector3.FORWARD)
-	var grab := _player.get_node(^"WeaponMount/Grab") as Grab
-	check(grab.try_grab(), "control: the hero holds a creep")
-	_wait(3.0)
-	var rivet := HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Rivet.SHIELD_TAG)
-	Events.enemy_hit.emit(creep, rivet)
-	Events.enemy_hit.emit(creep, rivet)
-	var room := _metrics.room_record()
-	var fates: Dictionary = room["grab_fates"]
-	check_eq([fates["throw"], fates["timeout"], fates["broken"], fates["died"], fates["throw_env"]], [2, 1, 1, 1, 0], "thrown twice, timed out, broken free, died in the hands")
-	check_eq(room["shield_rivets"], 2, "two rivets the held one took")
-	check_eq(room["shooters"]["rivets_shield"], 2, "the shooter's rivets into the shield")
-	check_near(_metrics.run_record()["first_use_sec"]["shield"], 3.0, "the first shield came at 3 s", 0.01)
 	return true
 
 
@@ -283,67 +252,21 @@ func test_how_many_wait_for_a_token() -> bool:
 	return true
 
 
-func test_the_objects_of_the_room_take_the_thrown() -> bool:
+func test_the_objects_of_the_room_take_the_flung() -> bool:
 	_begin()
 	var thrown := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, 0.0))
 	var knocked := _enemy(CREEP_SCENE, Vector3(-3.0, 0.0, 0.0))
 	await physics_frames(1)
 	_wait(4.0)
-	Events.grab_started.emit(thrown)
-	Events.grab_ended.emit(thrown, Grab.REASON_THROW)
-	Events.enemy_thrown.emit(thrown)
 	Events.env_took.emit(thrown, EnvTarget.KIND_PANEL)
 	Events.env_took.emit(knocked, EnvTarget.KIND_HATCH)
 	Events.env_took.emit(knocked, EnvTarget.KIND_BARREL)
 	var room := _metrics.room_record()
 	check_eq(room["env_took"], {"panel": 1, "pipe": 0, "hatch": 1, "barrel": 1, "edge": 0}, "what each object took")
-	check_eq([room["grab_fates"]["throw"], room["grab_fates"]["throw_env"]], [0, 1], "the grab ended in the switchboard, not in a plain throw")
-	check_near(_metrics.run_record()["first_use_sec"]["throw_env"], 4.0, "the first throw into the surroundings at 4 s", 0.01)
 	return true
 
 
 # --- the playtest of task 3 -------------------------------------------------------
-
-
-## Throws into the hazards by kind, the first of each kind (when and in which
-## room); a throw the hazard took too late, or an enemy knocked in, is no throw.
-func test_throws_into_each_hazard_and_the_first_of_each() -> bool:
-	_begin()
-	_metrics.begin_room("1·2 kitchen")
-	var creeps: Array[Enemy] = []
-	for i in 6:
-		creeps.append(_enemy(CREEP_SCENE, Vector3(float(i) * 2.0 - 6.0, 0.0, 4.0)))
-	await physics_frames(1)
-	_wait(2.0)
-	Events.enemy_thrown.emit(creeps[0])
-	_wait(0.4)
-	Events.env_took.emit(creeps[0], EnvTarget.KIND_BARREL)
-	Events.enemy_thrown.emit(creeps[1])
-	_wait(FightMetrics.THROW_FLIGHT_SEC + 0.1)
-	# It landed long ago: a push took it later.
-	Events.env_took.emit(creeps[1], EnvTarget.KIND_PIPE)
-	Events.env_took.emit(creeps[2], EnvTarget.KIND_HATCH)
-	Events.enemy_thrown.emit(creeps[3])
-	_wait(0.3)
-	Events.enemy_died.emit(creeps[3], HitInfo.make(999.0, HitInfo.KIND_THROW, _player, Vector3.ZERO, 0.0, Enemy.SHAFT_TAG))
-	Events.enemy_thrown.emit(creeps[4])
-	_wait(0.2)
-	Events.env_took.emit(creeps[4], &"edge")
-	var room := _metrics.room_record()
-	check_eq(room["throws_into"], {"panel": 0, "pipe": 0, "barrel": 1, "hatch": 0, "shaft": 1, "edge": 1}, "the throws each hazard took")
-	check_eq(room["env_took"]["pipe"], 1, "control: the pipe took the late one all the same")
-	_metrics.begin_room("1·3 corridor")
-	_wait(1.0)
-	Events.enemy_thrown.emit(creeps[5])
-	Events.env_took.emit(creeps[5], EnvTarget.KIND_BARREL)
-	var run := _metrics.run_record()
-	var first: Dictionary = run["first_throw_into_sec"]
-	check_near(first["barrel"], 2.4, "the first barrel at 2.4 s", 0.01)
-	check_near(first["shaft"], 2.4 + FightMetrics.THROW_FLIGHT_SEC + 0.1 + 0.3, "the first shaft", 0.01)
-	check_near(first["pipe"], -1.0, "never into the pipe")
-	check_eq(run["first_throw_into_room"]["barrel"], "1·2 kitchen", "the first barrel was in the kitchen, the second does not move it")
-	check_eq(_metrics.room_record()["throws_into"]["barrel"], 1, "the corridor's own count")
-	return true
 
 
 ## The share of an aim the hero spent behind cover, and the bursts begun into it.
@@ -383,19 +306,12 @@ func test_cover_from_an_aiming_shooter() -> bool:
 
 ## The brute's blows on its own by kind; its charges, the crashes, at a column,
 ## and the ones the hero lured it into (standing at that column as it wound up).
-func test_the_brute_against_its_own_and_its_charges() -> bool:
+func test_the_brute_s_charges_and_their_crashes() -> bool:
 	_begin()
 	var arena := Arena.new()
 	add_node(arena)
 	var brute := _enemy(BRUTE_SCENE, Vector3(-2.0, 0.0, 4.0)) as Brute
-	var creep := _enemy(CREEP_SCENE, Vector3(2.0, 0.0, 4.0))
-	var other := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, 4.0))
 	await physics_frames(2)
-	Events.enemy_hit.emit(creep, HitInfo.make(25.0, HitInfo.KIND_AREA, brute))
-	Events.enemy_hit.emit(creep, HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 14.0, Brute.PISTON_TAG))
-	Events.enemy_hit.emit(other, HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 10.0, Brute.CHARGE_TAG))
-	Events.enemy_hit.emit(brute, HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 10.0, Brute.CHARGE_TAG))
-	Events.enemy_died.emit(other, HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 10.0, Brute.CHARGE_TAG))
 	# The grey room's east column: Rect2(5, -2.5, 2, 2). The hero stands at it as the windup begins.
 	_player.global_position = Vector3(4.2, 0.0, -1.5)
 	_charge(brute, Vector3(4.3, 0.0, -1.5), true)
@@ -412,8 +328,6 @@ func test_the_brute_against_its_own_and_its_charges() -> bool:
 	_player.global_position = Vector3(-4.0, 0.0, 15.0)
 	_charge(brute, Vector3(-4.3, 0.0, 12.0), true)
 	var brutes: Dictionary = _metrics.room_record()["brutes"]
-	check_eq(brutes["friendly_hits"], {"circle": 1, "piston": 1, "charge": 1}, "its own struck, by blow (not itself)")
-	check_eq(brutes["friendly_kills"], {"circle": 0, "piston": 0, "charge": 1}, "its own killed, by blow")
 	check_eq(brutes["charges"], 6, "six charges wound up")
 	check_eq(brutes["charge_crashes"], 4, "four met a wall or a column (one the corridor's wall)")
 	check_eq(brutes["crashes_into_obstacle"], 2, "two of them a column")

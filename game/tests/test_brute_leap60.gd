@@ -28,7 +28,6 @@ func cleanup() -> void:
 func _begin(hero: Vector3) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, 1.0)
 	# No charge in these tests (they are of what is nearer than 6 m).
 	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
 	var layout := RoomLayout.new()
@@ -76,7 +75,6 @@ func test_the_knobs() -> bool:
 	}
 	for key: StringName in want:
 		check_near(float(LEAP.TUNING.get(key, -1.0)), float(want[key]), "task 60.9 `%s`" % key)
-	check_near(Brute.TUNING[&"brute/slam_close"], 1.0, "task 60.9: the slam round itself on")
 	check_near(Brute.TUNING[&"brute/grab_range"], 1.6, "task 60.9: its grab as in task 4")
 	return true
 
@@ -191,13 +189,9 @@ func test_head_on_at_3_3_m_it_leaps() -> bool:
 	return true
 
 
-## Its leap passes its own unhurt (60.2; task 110: with brute/friendly_fire 1 too while
-## enemy/friendly_fire is 0, the default); with both knobs at 1 they are struck.
-func _leap_by_a_creep(knob: float, enemy_knob: float = 0.0) -> Creep:
+## A creep on its leap's strip (60.2, task 110: its leap passes its own unhurt).
+func _leap_by_a_creep() -> Creep:
 	_begin(Vector3(0.0, 0.0, -4.5))
-	Tuning.add_modifier(SOURCE, &"brute/friendly_fire", Tuning.Op.SET, knob)
-	if enemy_knob > 0.0:
-		Tuning.add_modifier(SOURCE, &"enemy/friendly_fire", Tuning.Op.SET, enemy_knob)
 	var creep := CREEP_SCENE.instantiate() as Creep
 	creep.setup(null, null)
 	creep.position = Vector3(0.3, 0.0, -3.2)
@@ -208,18 +202,6 @@ func _leap_by_a_creep(knob: float, enemy_knob: float = 0.0) -> Creep:
 
 
 func test_its_leap_spares_its_own() -> bool:
-	var creep := await _leap_by_a_creep(0.0)
+	var creep := await _leap_by_a_creep()
 	check_near(creep.health.hp, creep.health.max_hp, "task 60.2: its own untouched", 0.01)
-	return true
-
-
-func test_with_its_knob_on_alone_its_leap_still_spares_its_own() -> bool:
-	var creep := await _leap_by_a_creep(1.0)
-	check_near(creep.health.hp, creep.health.max_hp, "task 110: enemy/friendly_fire 0 - its own untouched", 0.01)
-	return true
-
-
-func test_with_both_knobs_on_its_leap_strikes_its_own() -> bool:
-	var creep := await _leap_by_a_creep(1.0, 1.0)
-	check(creep.health.hp < creep.health.max_hp, "both knobs at 1 (the old way): its own struck")
 	return true

@@ -7,7 +7,6 @@ const TARGET_HP := 100.0
 
 
 func cleanup() -> void:
-	Tuning.remove_modifiers(SLAM_SOURCE)
 	Tuning.remove_modifiers(&"test_enemy_states")
 	super.cleanup()
 
@@ -91,7 +90,6 @@ func test_stunned_enemy_does_not_move_or_attack() -> bool:
 
 
 func test_stun_drops_an_attack_that_has_begun() -> bool:
-	_slam_close()
 	# A creep in its windup and a brute in its telegraph: modules stun both.
 	var target := _target(Vector3(0.0, 0.0, -1.9))
 	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, target) as Creep
@@ -156,7 +154,6 @@ func test_spawning_enemy_is_not_stunned() -> bool:
 
 
 func test_punch_staggers_a_creep_in_its_windup_only() -> bool:
-	_slam_close()
 	var target := _target(Vector3(0.0, 0.0, -1.9))
 	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, target) as Creep
 	check(await _wait_until(func() -> bool: return creep.state == Creep.State.WINDUP, 10), "winds up")
@@ -215,12 +212,3 @@ func test_elite_has_double_health_its_red_and_size() -> bool:
 	await seconds(0.4)
 	check(elite.visual.scale.is_equal_approx(Vector3.ONE * 1.2), "the spawn mark leaves the elite its size")
 	return true
-
-
-## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
-## the tests of it switch it on for themselves.
-const SLAM_SOURCE := &"legacy_slam"
-
-
-func _slam_close() -> void:
-	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)

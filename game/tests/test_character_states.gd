@@ -2,7 +2,7 @@ extends TestCase
 ## The clips and poses of the characters follow their states (D-037, piece 2):
 ## the creep's windup, lunge, stun, flight and grip; the brute's crouch and slam,
 ## its piston and the jam, made in code (no Elbow_Strike); the hero's punches,
-## dash, grab and throw; corpses that play their death and sink.
+## dash; corpses that play their death and sink.
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
@@ -47,18 +47,12 @@ class TargetStub:
 var _world: Node3D
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
-
 func _begin() -> void:
 	_world = Node3D.new()
 	add_node(_world)
 
 
 func cleanup() -> void:
-	Tuning.remove_modifiers(SLAM_SOURCE)
 	Input.action_release(&"dash")
 	super.cleanup()
 
@@ -142,38 +136,11 @@ func test_a_knocked_down_creep_falls_and_gets_up() -> bool:
 	return true
 
 
-func test_held_and_thrown_creep() -> bool:
-	_begin()
-	var player := PLAYER_SCENE.instantiate() as Player
-	_world.add_child(player)
-	player.set_aim_override(Vector3.FORWARD)
-	var creep := _spawn(CREEP_SCENE, Vector3(0.0, 0.0, -1.2), null) as Creep
-	await physics_frames(3)
-	var grab := player.get_node(^"WeaponMount/Grab") as Grab
-	var hero := _look(player) as HeroLook
-	var look := _look(creep)
-	check(grab.try_grab(), "the hero grabs the creep")
-	# The held poses blend in first (CharacterVisual.hold_pose), then stand still.
-	await seconds(CharacterVisual.BLEND_SEC + 0.05)
-	check_eq(look.current_action(), CreepLook.HIT, "held: it hangs limp")
-	check(not look.animation_player.is_playing(), "a still pose")
-	check_eq(hero.current_action(), HeroLook.PUNCH, "the hero holds it out")
-	check_near(hero.animation_player.current_animation_position, HeroLook.ARM_OUT_AT, "a frame with the arm out", 0.02)
-	check(not hero.animation_player.is_playing(), "held still")
-	grab.press()
-	check(await _wait(func() -> bool: return creep.is_thrown(), 10), "the throw")
-	await physics_frames(2)
-	check(look.animation_player.is_playing() and look.current_action() == CreepLook.HIT, "thrown: it flies")
-	check(hero.current_action() == HeroLook.PUNCH and hero.animation_player.current_animation_position >= HeroLook.THROW.x, "the hero shoves it away")
-	return true
-
-
 ## Task 68.6 (the author chose «об пол»; rules «Громила задания 60.9», p. 2): the
 ## circle is its clip, not the code's crouch - arms up through the windup, fists and
 ## piston into the floor at the blow (brute_circle_clip.gd's BLOW), up again in the
 ## pause, its model unbent all along; Elbow_Strike is never played.
 func test_the_brute_slams_the_floor_on_its_clip_without_elbow_strike() -> bool:
-	_slam_close()
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, -2.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
@@ -273,31 +240,6 @@ func test_the_brute_hunches_runs_leaning_and_sags_at_the_wall() -> bool:
 	check(await _wait(func() -> bool: return brute.is_stunned(), 90), "the wall")
 	await seconds(0.4)
 	check_eq(look.mode, BruteLook.Mode.STUN, "stunned at the wall")
-	return true
-
-
-## D-040: its own struck by a charge flash white, longer than a punch's flash.
-func test_a_creep_struck_by_a_charge_flashes_white() -> bool:
-	_begin()
-	# Task 60.2: its own struck only with brute/friendly_fire on; task 110: and enemy/friendly_fire.
-	Tuning.add_modifier(SLAM_SOURCE, &"brute/friendly_fire", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SLAM_SOURCE, &"enemy/friendly_fire", Tuning.Op.SET, 1.0)
-	var target := _target(Vector3(0.0, 0.0, -10.0))
-	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
-	var creep := _spawn(CREEP_SCENE, Vector3(0.3, 0.0, -4.0), null) as Creep
-	var look := _look(creep)
-	check(await _wait(func() -> bool: return brute.state == Brute.State.CHARGE, 90), "the run")
-	creep.global_position = Vector3(0.3, 0.0, -4.0)
-	check(await _wait(func() -> bool: return creep.health.hp < creep.health.max_hp, 40), "the creep is struck")
-	await seconds(0.2)
-	var overlay: Material = null
-	var meshes := look.model.find_children("*", "MeshInstance3D", true, false)
-	if not meshes.is_empty():
-		overlay = (meshes[0] as MeshInstance3D).material_overlay
-	check(overlay is StandardMaterial3D, "0.2 s after the blow it still wears a flash")
-	if overlay is StandardMaterial3D:
-		var color := (overlay as StandardMaterial3D).albedo_color
-		check(Color(color, 1.0).is_equal_approx(Color(Palette.WHITE, 1.0)), "a white one: %s" % color)
 	return true
 
 
@@ -441,15 +383,6 @@ func test_the_hero_vanishes_on_a_dash() -> bool:
 	check_eq(look.current_action(), "", "and the movement plays")
 	check(not played.has("Roll_Dodge_1") and not played.has("Roll_Dodge_3"), "§8г.12 no roll: %s" % [played])
 	return true
-
-
-## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
-## the tests of it switch it on for themselves.
-const SLAM_SOURCE := &"legacy_slam"
-
-
-func _slam_close() -> void:
-	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
 
 
 ## The critic's review of the run 1: the brute grabbed the hero with its arms

@@ -44,9 +44,9 @@ var _world: Node3D
 func _begin() -> void:
 	_world = Node3D.new()
 	add_node(_world)
-	# The brutes here walk their routes: no «Наскок», no slam (task 60.9), no charge (D-040).
+	# The brutes here walk their routes: no «Наскок», no slam (task 60.9: its reach 0), no charge (D-040).
 	Tuning.add_modifier(SOURCE, &"brute/leap_length", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"brute/slam_close", Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, &"brute/attack_range", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
 
 

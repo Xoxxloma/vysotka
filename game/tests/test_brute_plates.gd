@@ -17,8 +17,6 @@ func cleanup() -> void:
 
 
 func _brute() -> Brute:
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
-	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
 	Guards.new_run()
 	var brute := BRUTE_SCENE.instantiate() as Brute
 	brute.setup(null, null)

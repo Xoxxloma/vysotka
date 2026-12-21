@@ -92,7 +92,6 @@ func test_five_on_one_bar_the_foreman_in_the_middle() -> bool:
 		check_near(foreman.body_radius, BrigadeWorker.FOREMAN_BODY.y, "§3 the foreman's 0.75")
 	check_eq(brigade.chains.size(), 4, "§8у.2 a chain between neighbours")
 	for worker in brigade.workers:
-		check(not worker.can_be_grabbed(), "on the chain: not grabbed")
 		check(worker.is_in_group(Enemy.GROUP), "an enemy for the fists and the drum")
 		var look := worker.visual.get_node_or_null(^"Look") as CharacterVisual
 		if look != null and look.has_model():
@@ -277,7 +276,6 @@ func test_a_chain_torn_past_1_25_bites_not_its_attack_in_the_log() -> bool:
 
 ## A director with stub enemies at tier 2's boss (run/tiers 2, tier 2 open).
 func _to_tier_two_boss() -> void:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 2.0)
 	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)

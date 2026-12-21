@@ -1,4 +1,4 @@
-## Task 10 (rules §8в.13-14, only in the drum's loop, `drum/preset` 7): the
+## Task 10 (rules §8в.13-14, the drum's loop): the
 ## brute's armour - the fists x0.25 while it holds; broken by a shot of the drum
 ## (not a passive's own effect) or by a hazard, an edge or a pit the hero knocked
 ## it into faster than 1.5 m/s; grey plates that fly off. An elite's shield in
@@ -19,12 +19,8 @@ var _player: Player
 var _broken: Array = []
 
 
-func _begin(loop: bool = true) -> void:
+func _begin() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	# Outside the loop, a preset without it (the code's default is the loop, 24ae9b3:
-	# left to it, the test held only after one that left another preset's base).
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET) if loop else 1.0)
-	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
 	_broken = []
 	Events.guard_broken.connect(_on_broken)
 	# A new run, as RunDirector.begin: the guards' whole words once again.
@@ -86,25 +82,6 @@ func test_the_numbers_come_from_the_rules() -> bool:
 	}
 	for key: StringName in expected:
 		check_near(Tuning.default_of(key), expected[key], "§8в.13-14 default of `%s`" % key)
-	check_eq(Guards.LOOP_PRESET, 7, "§8в: the loop is the preset 7")
-	return true
-
-
-## Outside the loop (the code's defaults): no armour, no shield, no draw.
-func test_outside_the_loop_as_they_were() -> bool:
-	_begin(false)
-	var brute := _enemy(BRUTE_SCENE, Vector3(0.0, 0.0, -3.0))
-	var elite := _enemy(CREEP_SCENE, Vector3(4.0, 0.0, -3.0), true)
-	await physics_frames(2)
-	check(brute.guards.is_empty() and (brute as Brute).armor() == null, "no armour")
-	check_near(_hit(brute, 10.0, HitInfo.KIND_MELEE), 10.0, "a punch whole")
-	check(elite.guards.is_empty(), "no shield")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var state := rng.state
-	check(not Guards.shield_drawn(rng), "no shield drawn")
-	check_eq(rng.state, state, "and the room's draws untouched")
-	_end()
 	return true
 
 

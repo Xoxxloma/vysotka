@@ -6,7 +6,7 @@
 ## hero 0.4 s of its 0.7 s windup (task 79.2; was 0.7 of 1), then stands; no charge where its body would meet a
 ## corner its eye-line passes (it wound up there and ran a metre into it); 1.5 s
 ## between attacks; the charge again 2.5 s after the last run ended. Its blows spare
-## its own (`brute/friendly_fire` 0); task 110: the loader's thrust spares them too.
+## its own; task 110: the loader's thrust spares them too.
 ## Task 60.9 kept these and gave it its own attacks (test_brute_leap60): no piston,
 ## the grab of task 4.
 extends TestCase
@@ -30,7 +30,6 @@ func cleanup() -> void:
 func _begin(hero: Vector3, obstacles: Array[Rect2] = []) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, 1.0)
 	var layout := RoomLayout.new()
 	layout.id = &"brute60_room"
 	layout.size = Vector2(24.0, 30.0)
@@ -69,7 +68,6 @@ func test_its_numbers_are_the_loader_s() -> bool:
 	}
 	for key: StringName in same:
 		check_near(float(Brute.TUNING.get(key, -1.0)), Loader.TUNING_OWN[same[key]], "task 60.1: %s as %s" % [key, same[key]])
-	check_near(float(Brute.TUNING.get(&"brute/friendly_fire", -1.0)), 0.0, "task 60.2: its blows spare its own")
 	# What is the brute's own stays: its walk, the grab's share of his health, the charge's blow.
 	check_near(float(Brute.TUNING.get(&"brute/speed", -1.0)), 6.0, "its walk (task 4)")
 	check_near(float(Brute.TUNING.get(&"brute/grab_damage_frac", -1.0)), 0.25, "its grab a quarter of his health (task 4)")

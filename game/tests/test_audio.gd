@@ -177,21 +177,15 @@ func test_brawl_events_play_their_sounds() -> bool:
 	var finisher := _hit(HitInfo.KIND_MELEE)
 	finisher.tag = Fists.FINISHER_TAG
 	Events.enemy_hit.emit(enemy, finisher)
-	Events.grab_started.emit(enemy)
-	Events.enemy_thrown.emit(enemy)
-	Events.throw_hit.emit(enemy, enemy)
-	Events.grab_refused.emit(enemy)
 	Events.enemy_fell.emit(enemy, Vector3.ZERO)
 	Events.elite_spawned.emit(enemy)
 	Events.player_stunned.emit(0.5)
 	Events.brute_charge_windup.emit(enemy)
 	for sound: StringName in [
-		&"finisher_hit", &"grab", &"throw", &"throw_hit", &"grab_refused", &"shaft_fall", &"elite", &"stun", &"hiss",
+		&"finisher_hit", &"shaft_fall", &"elite", &"stun", &"hiss",
 	]:
 		check_eq(audio.play_count(sound), 1, "`%s` played once for its event" % sound)
 	check_eq(audio.play_count(&"melee_hit"), 0, "the third punch has its own sound, not the usual one")
-	Events.grab_ended.emit(enemy, &"timeout")
-	check_eq(audio.play_count(&"grab"), 1, "letting go is silent")
 	return true
 
 

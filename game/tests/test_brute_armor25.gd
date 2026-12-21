@@ -18,8 +18,6 @@ var _broken: Array = []
 
 func _begin() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
-	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
 	_broken = []
 	if not Events.guard_broken.is_connected(_on_broken):
 		Events.guard_broken.connect(_on_broken)

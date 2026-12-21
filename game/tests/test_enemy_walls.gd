@@ -140,7 +140,7 @@ func test_brute_behind_a_wall_walks_round_instead_of_slamming() -> bool:
 
 
 func test_brute_slam_does_not_reach_behind_a_wall() -> bool:
-	_slam_close()
+	_scene_brute()
 	_begin()
 	# A short wall to the south of the brute; its near face is 1.25 m away.
 	_make_block(Rect2(-3.0, 1.25, 6.0, 0.5))
@@ -165,7 +165,7 @@ func test_brute_slam_does_not_reach_behind_a_wall() -> bool:
 
 
 func test_brute_slam_still_hits_in_the_open() -> bool:
-	_slam_close()
+	_scene_brute()
 	_begin()
 	_make_block(Rect2(-3.0, 1.25, 6.0, 0.5))
 	# Inside the circle on the brute's own side of the wall, right next to it.
@@ -220,13 +220,11 @@ func test_creep_strike_does_not_reach_through_a_wall() -> bool:
 	return true
 
 
-## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
-## the tests of it switch it on for themselves.
-const SLAM_SOURCE := &"legacy_slam"
+## The brute of the tests that measure it: the scene's (brute/scale 1).
+const SLAM_SOURCE := &"scene_brute"
 
 
-func _slam_close() -> void:
-	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
+func _scene_brute() -> void:
 	# The measures of these tests are the scene's brute's (task 14, §8ж.4 grows
 	# it with its zones: test_brute_size).
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)

@@ -52,7 +52,6 @@ func _knob(key: StringName, value: float) -> void:
 ## a body that stops a worker (a capsule of the hero's layer) with his hurtbox.
 func _enter() -> Brigade:
 	_knob(&"t2boss/brigade", 1.0)
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 2.0)
 	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
@@ -546,7 +545,7 @@ func test_the_billet_is_the_shooter_s_bottle_and_throw() -> bool:
 	check(billet.bottle() == null, "59.8 the bottle gone as it breaks")
 	Events.bottle_broke.disconnect(on_broke)
 	# Its fire under a worker standing (a break): the hero's alone, the Brigade's bar whole
-	# (the shooter's fire burns enemies too while enemy/friendly_fire is on).
+	# (an enemy's fire never burns enemies, §7.4).
 	brigade.next_override = Brigade.Form.BREAK
 	brigade.call(&"_begin_break", 8.0)
 	await physics_frames(2)

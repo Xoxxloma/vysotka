@@ -432,7 +432,7 @@ func test_target_death_during_windup_stops_creep() -> bool:
 # --- brute -------------------------------------------------------------------
 
 func test_brute_slam_hits_target_inside_circle() -> bool:
-	_slam_close()
+	_scene_brute()
 	_begin()
 	var shakes: Array[float] = []
 	var on_shake := func(trauma: float) -> void: shakes.append(trauma)
@@ -461,7 +461,7 @@ func test_brute_slam_hits_target_inside_circle() -> bool:
 
 
 func test_brute_slam_misses_target_outside_circle() -> bool:
-	_slam_close()
+	_scene_brute()
 	_begin()
 	var shakes: Array[float] = []
 	var on_shake := func(trauma: float) -> void: shakes.append(trauma)
@@ -481,7 +481,7 @@ func test_brute_slam_misses_target_outside_circle() -> bool:
 
 
 func test_brute_resists_knockback_and_stagger() -> bool:
-	_slam_close()
+	_scene_brute()
 	_begin()
 	var target := _make_target(Vector3(0.0, 0.0, -2.5))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
@@ -497,7 +497,7 @@ func test_brute_resists_knockback_and_stagger() -> bool:
 
 
 func test_brute_killed_during_telegraph_deals_no_damage() -> bool:
-	_slam_close()
+	_scene_brute()
 	_begin()
 	var shakes: Array[float] = []
 	var on_shake := func(trauma: float) -> void: shakes.append(trauma)
@@ -516,7 +516,7 @@ func test_brute_killed_during_telegraph_deals_no_damage() -> bool:
 
 
 func test_brute_does_not_damage_on_touch() -> bool:
-	_slam_close()
+	_scene_brute()
 	_begin()
 	var target := _make_target(Vector3(0.0, 0.0, -1.1))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
@@ -562,7 +562,7 @@ func test_numbers_come_from_the_rules() -> bool:
 
 
 func test_enemy_attacks_carry_their_kind_and_source() -> bool:
-	_slam_close()
+	_scene_brute()
 	_begin()
 	var hits: Array[HitInfo] = []
 	var target := _make_target(Vector3(0.0, 0.0, -1.9))
@@ -588,12 +588,14 @@ func test_enemy_attacks_carry_their_kind_and_source() -> bool:
 
 func test_creep_dies_from_three_punches_and_brute_from_twelve() -> bool:
 	_begin()
-	# Without the drum's loop: in it the brute comes armoured (§8в.13), the fists
-	# cut. The default preset is the loop - the test held only after a test that
-	# left another preset's base (a short filter ran it red).
-	Tuning.add_modifier(&"test", Guards.PRESET_KEY, Tuning.Op.SET, 1.0)
 	var creep := _spawn(CREEP_SCENE, Vector3(-6.0, 0.0, 0.0), null) as Creep
 	var brute := _spawn(BRUTE_SCENE, Vector3(6.0, 0.0, 0.0), null) as Brute
+	# §8в.13: the brute comes armoured, the fists cut while it holds - the count is of its
+	# body, the armour broken first (as a shot of the drum breaks it).
+	var armor := brute.armor()
+	check(armor != null and armor.is_intact(), "control: armoured")
+	if armor != null:
+		armor.break_now(Guards.CAUSE_SHOT)
 	# Rules: a punch is 10, a creep has 30 hp, a brute 120.
 	for i in 2:
 		creep.hurtbox.take_hit(_melee_hit(10.0))
@@ -612,7 +614,7 @@ func test_creep_dies_from_three_punches_and_brute_from_twelve() -> bool:
 # test_loader24); its tests with it.
 
 func test_circle_up_close_and_chase_from_afar() -> bool:
-	_slam_close()
+	_scene_brute()
 	_begin()
 	var near := _make_target(Vector3(0.0, 0.0, -2.5))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, near) as Brute
@@ -689,30 +691,22 @@ func test_charge_runs_at_where_the_target_stood() -> bool:
 
 
 ## It runs through whoever is in the way: the target struck once, 20 and thrown
-## aside at 10 m/s. Its own (task 60.2, brute/friendly_fire 0; task 110, enemy/friendly_fire 0)
-## it passes unhurt; with both knobs on they lie 1 s, flash and raise dust. One beside the
-## path is not touched.
+## aside at 10 m/s. Its own (60.2, §7.4: no friendly fire) it passes unhurt. One beside
+## the path is not touched.
 func test_charge_strikes_everyone_in_the_way_once() -> bool:
 	_begin()
 	var hits: Array[HitInfo] = []
 	var target := _make_target(Vector3(0.0, 0.0, -8.0))  # Task 60.1: within its 10 m run.
 	target.hurtbox.hit_received.connect(func(hit: HitInfo) -> void: hits.append(hit))
-	Tuning.add_modifier(&"test", &"brute/friendly_fire", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(&"test", &"enemy/friendly_fire", Tuning.Op.SET, 1.0)
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var creep := _spawn(CREEP_SCENE, Vector3(0.5, 0.0, -5.0), null) as Creep
 	var aside := _spawn(CREEP_SCENE, Vector3(2.6, 0.0, -5.0), null) as Creep
 	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE, 90), "the charge")
 	creep.global_position = Vector3(0.5, 0.0, -5.0)
 	aside.global_position = Vector3(2.6, 0.0, -5.0)
-	check(await _wait_until(func() -> bool: return creep.health.hp < 30.0, 40), "the creep in the way is struck")
-	check_near(creep.health.hp, 30.0 - 20.0, "brute/charge_damage")
-	check(creep.is_stunned(), "and lies")
-	var clouds := _world.find_children("*", "DustCloud", true, false)
-	check_eq(clouds.size(), 1, "dust rises where it was struck")
-	if clouds.size() == 1:
-		check(Enemy.flat_distance((clouds[0] as Node3D).global_position, creep.global_position) < 1.0, "at the creep")
 	check(await _wait_until(func() -> bool: return brute.state != Brute.State.CHARGE, 90), "the run ends")
+	check_near(creep.health.hp, 30.0, "§7.4 its own in the way passed unhurt", 0.001)
+	check(not creep.is_stunned(), "and not knocked down")
 	check(brute.global_position.z < -8.5, "it ran through the target, not into it: z %.2f" % brute.global_position.z)
 	check_eq(hits.size(), 1, "the target struck once")
 	if hits.size() == 1:
@@ -722,8 +716,6 @@ func test_charge_strikes_everyone_in_the_way_once() -> bool:
 		check_eq(hits[0].tag, Brute.CHARGE_TAG, "tagged as the charge")
 		check(hits[0].source == brute, "the brute's")
 	check_near(aside.health.hp, 30.0, "one 2.6 m beside the path is not touched")
-	await seconds(1.1)
-	check(not creep.is_stunned(), "the struck creep is up after brute/charge_knockdown")
 	return true
 
 
@@ -815,13 +807,11 @@ func test_stun_drops_the_charge() -> bool:
 	return true
 
 
-## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
-## the tests of it switch it on for themselves.
-const SLAM_SOURCE := &"legacy_slam"
+## The brute of the tests that measure it: the scene's (brute/scale 1).
+const SLAM_SOURCE := &"scene_brute"
 
 
-func _slam_close() -> void:
-	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
+func _scene_brute() -> void:
 	# The measures of these tests are the scene's brute's (task 14, §8ж.4 grows
 	# it with its zones: test_brute_size).
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)

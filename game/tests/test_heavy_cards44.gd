@@ -52,8 +52,6 @@ func cleanup() -> void:
 ## The hero with the strong strike in the loop (no drum: every strike uncharged).
 func _begin() -> void:
 	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
-	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
 	# Every hit on him lands (no i-frames between the test's hits).
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player

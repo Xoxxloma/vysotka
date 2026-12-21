@@ -1,7 +1,5 @@
 ## Task 5 §3 (rules §2а), the things that break, slice (б): what else breaks
-## them. An enemy thrown into a cover breaks it and its flight ends there, 1.5
-## times the throw's damage and 0.5 s more on the ground; a small thing on the
-## way breaks and the flight goes on. An enemy knocked into a cover breaks it
+## them. An enemy knocked into a cover breaks it
 ## instead of the wall's blow (§2.15 is a bearing thing's only). The brute's
 ## charge breaks through covers, small things and hazards unstunned, its path
 ## and its piston's strip a full zone with a white front to their timer (Q-18),
@@ -79,56 +77,6 @@ func _ready_creep(at: Vector3) -> Enemy:
 			break
 	creep.stun(30.0)
 	return creep
-
-
-func test_thrown_through_a_table_its_flight_ends_there_with_the_bonus() -> bool:
-	_begin()
-	await physics_frames(2)
-	var creep: Enemy = await _ready_creep(Vector3(0.0, 0.0, 6.6))
-	var hp := creep.health.hp
-	creep.throw_along(Vector3.FORWARD)
-	for i in 60:
-		await physics_frames(1)
-		if not creep.is_thrown():
-			break
-	check(_thing(0).is_broken(), "§2а.3 the table breaks")
-	check(not _broken.is_empty() and _broken[0][2] == Breakable.CAUSE_THROW, "by the throw")
-	check_near(hp - creep.health.hp, 25.0 * 1.5, "§2а.3 the throw's damage 1.5 times", 0.01)
-	check(creep.global_position.z > TABLE.position.y - 0.2, "§2а.3 its flight ends at the table: z %.2f" % creep.global_position.z)
-	await seconds(1.2)
-	check(creep.is_stunned(), "§2а.3 down 1 + 0.5 s: still at 1.2 s")
-	await seconds(0.45)
-	check(not creep.is_stunned(), "up after 1.5 s")
-	return true
-
-
-func test_thrown_into_a_column_it_is_the_throw_as_it_was() -> bool:
-	_begin()
-	await physics_frames(2)
-	var creep: Enemy = await _ready_creep(Vector3(COLUMN.get_center().x, 0.0, 6.6))
-	var hp := creep.health.hp
-	creep.throw_along(Vector3.FORWARD)
-	for i in 60:
-		await physics_frames(1)
-		if not creep.is_thrown():
-			break
-	check_near(hp - creep.health.hp, 25.0, "a bearing thing: the throw's 25", 0.01)
-	check(_broken.is_empty(), "nothing breaks")
-	return true
-
-
-func test_a_small_thing_on_the_way_breaks_and_the_flight_goes_on() -> bool:
-	_begin()
-	await physics_frames(2)
-	var creep: Enemy = await _ready_creep(Vector3(STOOL.get_center().x, 0.0, 6.6))
-	creep.throw_along(Vector3.FORWARD)
-	for i in 60:
-		await physics_frames(1)
-		if not creep.is_thrown():
-			break
-	check(_thing(1).is_broken(), "§2а.3 the stool breaks")
-	check(creep.global_position.z < STOOL.position.y - 0.3, "§2а.3 and the flight goes on past it: z %.2f" % creep.global_position.z)
-	return true
 
 
 func test_knocked_into_a_cover_it_breaks_instead_of_the_wall_s_blow() -> bool:

@@ -111,7 +111,6 @@ func test_her_numbers_are_the_rules() -> bool:
 	check_eq(boss.tune(&"boss/cleaner/sweep_recover"), 0.6, "§7а.4 the window after the sweep: 0.6 s (68.4; was 0.8)")
 	check_eq(boss.role, Boss.ROLE, "her role")
 	check_eq(boss.persona, Boss.COOK, "task 7: phase 1 begins with the cook")
-	check(not boss.can_be_grabbed(), "nobody grabs her")
 	_end()
 	return true
 
@@ -384,7 +383,6 @@ func test_the_loop_s_phantoms_come_with_her_whistle() -> bool:
 	for knob: StringName in [&"boss/switch_sec_1", &"boss/concierge/check_first", &"boss/concierge/check_every",
 			&"boss/concierge/whistle_every_min", &"boss/concierge/whistle_every_max"]:
 		Tuning.add_modifier(SOURCE, knob, Tuning.Op.SET, 1000.0)
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, 7.0)
 	Tuning.add_modifier(SOURCE, &"drum/enabled", Tuning.Op.SET, 1.0)
 	var controller := DrumController.new()
 	add_node(controller)
@@ -416,7 +414,6 @@ func test_the_loop_s_phantoms_come_with_her_whistle() -> bool:
 	var wave := boss._shield_wave()
 	check(not wave.is_empty() and wave.all(func(creep: Node) -> bool: return not Phantom.is_phantom(creep)), "§8в.12 never a phantom in her shield's wave")
 	check(boss._my_creeps().all(func(creep: Node) -> bool: return not Phantom.is_phantom(creep)), "nor with it")
-	Tuning.set_value(&"drum/preset", 1.0)
 	_end()
 	return true
 

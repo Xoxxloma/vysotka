@@ -72,7 +72,6 @@ func test_the_numbers_are_the_task_s() -> bool:
 		check_near(Brute.TUNING[key], float(numbers[key]), "%s (task 4)" % key)
 	check(Brute.TUNING[&"brute/speed"] >= 0.8 * Creep.TUNING[&"creep/speed"] and Brute.TUNING[&"brute/speed"] <= Creep.TUNING[&"creep/speed"], "task 4: 0.8-1.0 of a creep's walk")
 	check_near(Brute.GRAB_CONE_DEG, 60.0, "in 60° in front of it")
-	check_near(Brute.TUNING[&"brute/slam_close"], 1.0, "task 60.9: the slam round itself back (task 4: 0)")
 	return true
 
 
@@ -212,7 +211,7 @@ func test_behind_it_the_grab_misses_and_it_slams() -> bool:
 
 
 ## Task 60.2 (the author: «они мне вообще урона не наносят а своих бьют»): its
-## charge passes its own unhurt (D-040's «своих тоже» gone with brute/friendly_fire 0).
+## charge passes its own unhurt (D-040's «своих тоже» gone: no friendly fire, §7.4).
 func test_its_charge_passes_its_own_unhurt() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.0))
 	var brute := _brute(Vector3(0.0, 0.0, 9.0))
@@ -226,42 +225,4 @@ func test_its_charge_passes_its_own_unhurt() -> bool:
 	check_near(creep.health.hp, creep.health.max_hp, "task 60.2: its own unhurt", 0.01)
 	check(not creep.is_stunned(), "and not knocked down")
 	_end()
-	return true
-
-
-## The lead's table of set 3 (autonomous run 1): [creeps, brutes, shooters, healers] a wave.
-const SET3: Array[Array] = [
-	[
-		[[6, 0, 0, 0], [8, 0, 0, 0], [10, 0, 0, 0]],
-		[[8, 0, 0, 0], [6, 1, 0, 0], [7, 0, 2, 0]],
-		[[10, 0, 0, 0], [7, 1, 2, 0], [8, 1, 0, 0]],
-	],
-	[
-		[[10, 0, 0, 0], [7, 1, 0, 1], [8, 0, 2, 0]],
-		[[12, 0, 0, 0], [8, 1, 2, 0], [9, 1, 0, 1]],
-		[[12, 0, 0, 0], [8, 1, 0, 1], [8, 1, 2, 0]],
-	],
-]
-
-
-func test_set_3_is_the_default_and_brings_the_brute_from_the_second_wave() -> bool:
-	Tuning.remove_modifiers(SOURCE)
-	check_eq(LevelTable.waves_set(), LevelTable.SET_TASK4, "task 4: set 3 by default")
-	for level: int in [1, 2]:
-		for index in range(1, 4):
-			var waves: Array = LevelTable.room(level, index, true, 0)["waves"]
-			var label := "%d·%d" % [level, index]
-			check_eq(waves.size(), 3, "%s: three waves" % label)
-			var brutes := 0
-			for w in mini(waves.size(), 3):
-				var count := {LevelTable.CREEP: 0, LevelTable.BRUTE: 0, LevelTable.SHOOTER: 0, LevelTable.SUPPORT: 0}
-				for enemy: Dictionary in waves[w]:
-					count[enemy["role"]] = int(count.get(enemy["role"], 0)) + 1
-				var want: Array = SET3[level - 1][index - 1][w]
-				check_eq([count[LevelTable.CREEP], count[LevelTable.BRUTE], count[LevelTable.SHOOTER], count[LevelTable.SUPPORT]], want, "%s wave %d: the lead's table" % [label, w + 1])
-				if w == 0:
-					check_eq(count[LevelTable.BRUTE], 0, "%s: no brute in the first wave" % label)
-				brutes += count[LevelTable.BRUTE]
-			if index > 1 or level > 1:
-				check(brutes >= 1 and brutes <= 2, "%s: 1-2 brutes a room: %d" % [label, brutes])
 	return true

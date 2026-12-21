@@ -112,7 +112,6 @@ func test_his_numbers_and_he_never_moves() -> bool:
 	kadr.stun(2.0)
 	await physics_frames(60)
 	check_near(kadr.global_position.distance_to(at), 0.0, "he never moves", 0.01)
-	check(not kadr.can_be_grabbed(), "never grabbed")
 	return true
 
 
@@ -202,7 +201,6 @@ func test_the_refusal_only_hurts() -> bool:
 ## «Опечатать»: F silent kadr/seal_sec, then back.
 func test_f_is_silent_under_the_seal() -> bool:
 	_knob(&"drum/enabled", 1.0)
-	_knob(&"drum/start_modules", 3.0)
 	_knob(&"drum/cooldown", 1.0)
 	var controller := DrumController.new()
 	add_node(controller)

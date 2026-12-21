@@ -27,10 +27,8 @@ class HeroStub:
 var _hud: GameHud
 
 
-func _begin(loop: bool = true) -> void:
+func _begin() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET) if loop else 1.0)
-	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
 	Guards.new_run()
 	_hud = GameHud.new()
 	add_node(_hud)
@@ -101,7 +99,7 @@ func test_every_enemy_a_bar_by_its_kind() -> bool:
 
 ## Red; full dim, hurt bright; the part a blow took white, held 0.4 s, then gone.
 func test_red_dim_when_full_and_the_white_trail() -> bool:
-	_begin(false)
+	_begin()
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
 	await frames(3)
 	var bar := _bar(creep)
@@ -205,7 +203,7 @@ func test_an_elite_s_shield_mark() -> bool:
 
 ## «После урона»: shown 3 s after a hit, then gone; «выкл»: never.
 func test_the_setting_after_a_hit_and_off() -> bool:
-	_begin(false)
+	_begin()
 	Settings.set_health_bars(Settings.BARS_HURT)
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
 	await seconds(0.3)
@@ -233,7 +231,7 @@ func test_the_setting_after_a_hit_and_off() -> bool:
 
 ## Hidden while it spawns.
 func test_none_while_it_spawns() -> bool:
-	_begin(false)
+	_begin()
 	var creep := CREEP_SCENE.instantiate() as Enemy
 	creep.setup(null, null)
 	creep.position = Vector3(0.0, 0.0, -3.0)
@@ -249,7 +247,7 @@ func test_none_while_it_spawns() -> bool:
 
 ## Never over the hero's mark: faded to bars/cover_alpha while it stands over it.
 func test_faded_over_the_hero_s_mark() -> bool:
-	_begin(false)
+	_begin()
 	var hero := PLAYER_SCENE.instantiate() as Player
 	add_node(hero)
 	var camera := Camera3D.new()
@@ -278,7 +276,7 @@ func test_faded_over_the_hero_s_mark() -> bool:
 
 ## A boss's bar at the bottom in the middle, its name, its phases' marks.
 func test_the_boss_s_bar_at_the_bottom_with_her_name_and_marks() -> bool:
-	_begin(false)
+	_begin()
 	var boss := _enemy(BOSS_SCENE, Vector3(0.0, 0.0, -4.0))
 	await frames(3)
 	check(_hud.is_boss_bar_shown(), "section 10: her big bar")
