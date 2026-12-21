@@ -623,7 +623,6 @@ comment-history | game/tests/qa/test_qa_anims12.gd | 2
 comment-history | game/tests/qa/test_qa_archive21.gd | 2
 comment-history | game/tests/qa/test_qa_assemblies13.gd | 5
 comment-history | game/tests/qa/test_qa_assemblyroom13.gd | 6
-comment-history | game/tests/qa/test_qa_aug_drum.gd | 4
 comment-history | game/tests/qa/test_qa_augments.gd | 10
 comment-history | game/tests/qa/test_qa_aura28.gd | 5
 comment-history | game/tests/qa/test_qa_bars25.gd | 4
@@ -672,7 +671,6 @@ comment-history | game/tests/qa/test_qa_decree_signs31.gd | 6
 comment-history | game/tests/qa/test_qa_decrees31.gd | 5
 comment-history | game/tests/qa/test_qa_doors47.gd | 3
 comment-history | game/tests/qa/test_qa_doors49.gd | 3
-comment-history | game/tests/qa/test_qa_drum.gd | 2
 comment-history | game/tests/qa/test_qa_elite6.gd | 2
 comment-history | game/tests/qa/test_qa_ending21.gd | 2
 comment-history | game/tests/qa/test_qa_enemies.gd | 6
@@ -690,7 +688,6 @@ comment-history | game/tests/qa/test_qa_flood51.gd | 2
 comment-history | game/tests/qa/test_qa_floor13.gd | 2
 comment-history | game/tests/qa/test_qa_floor22.gd | 12
 comment-history | game/tests/qa/test_qa_foreman59.gd | 4
-comment-history | game/tests/qa/test_qa_grab.gd | 1
 comment-history | game/tests/qa/test_qa_guards10.gd | 13
 comment-history | game/tests/qa/test_qa_hatch27.gd | 6
 comment-history | game/tests/qa/test_qa_hazards10.gd | 2
@@ -699,7 +696,7 @@ comment-history | game/tests/qa/test_qa_holo13.gd | 12
 comment-history | game/tests/qa/test_qa_holo27.gd | 5
 comment-history | game/tests/qa/test_qa_host.gd | 6
 comment-history | game/tests/qa/test_qa_house21.gd | 3
-comment-history | game/tests/qa/test_qa_hud.gd | 3
+comment-history | game/tests/qa/test_qa_hud.gd | 1
 comment-history | game/tests/qa/test_qa_intro27.gd | 7
 comment-history | game/tests/qa/test_qa_islands12.gd | 4
 comment-history | game/tests/qa/test_qa_jam21.gd | 5
@@ -728,7 +725,7 @@ comment-history | game/tests/qa/test_qa_menu47.gd | 4
 comment-history | game/tests/qa/test_qa_meta18.gd | 12
 comment-history | game/tests/qa/test_qa_meta18_ui.gd | 9
 comment-history | game/tests/qa/test_qa_meta_runs36.gd | 3
-comment-history | game/tests/qa/test_qa_metrics.gd | 4
+comment-history | game/tests/qa/test_qa_metrics.gd | 3
 comment-history | game/tests/qa/test_qa_mix48.gd | 4
 comment-history | game/tests/qa/test_qa_mixamo12.gd | 5
 comment-history | game/tests/qa/test_qa_modules.gd | 2
@@ -754,10 +751,9 @@ comment-history | game/tests/qa/test_qa_pluses48.gd | 2
 comment-history | game/tests/qa/test_qa_poster13.gd | 12
 comment-history | game/tests/qa/test_qa_power33.gd | 11
 comment-history | game/tests/qa/test_qa_preload19.gd | 2
-comment-history | game/tests/qa/test_qa_presets.gd | 4
 comment-history | game/tests/qa/test_qa_props12.gd | 4
 comment-history | game/tests/qa/test_qa_psych50.gd | 4
-comment-history | game/tests/qa/test_qa_psychosis.gd | 3
+comment-history | game/tests/qa/test_qa_psychosis.gd | 2
 comment-history | game/tests/qa/test_qa_psychosis10.gd | 13
 comment-history | game/tests/qa/test_qa_punch12.gd | 3
 comment-history | game/tests/qa/test_qa_queue47.gd | 3
@@ -765,10 +761,9 @@ comment-history | game/tests/qa/test_qa_reach50.gd | 6
 comment-history | game/tests/qa/test_qa_red5.gd | 3
 comment-history | game/tests/qa/test_qa_residents21.gd | 3
 comment-history | game/tests/qa/test_qa_rewards.gd | 2
-comment-history | game/tests/qa/test_qa_rewards8.gd | 9
+comment-history | game/tests/qa/test_qa_rewards8.gd | 8
 comment-history | game/tests/qa/test_qa_rim12.gd | 1
 comment-history | game/tests/qa/test_qa_roof21.gd | 3
-comment-history | game/tests/qa/test_qa_run.gd | 3
 comment-history | game/tests/qa/test_qa_runs12.gd | 2
 comment-history | game/tests/qa/test_qa_saves21.gd | 4
 comment-history | game/tests/qa/test_qa_scaffold27.gd | 3
@@ -1074,7 +1069,7 @@ comment-history | game/tests/test_loader_forks30.gd | 2
 comment-history | game/tests/test_loader_look28.gd | 2
 comment-history | game/tests/test_loader_rod30.gd | 1
 comment-history | game/tests/test_lone_healers42.gd | 3
-comment-history | game/tests/test_loop_run.gd | 2
+comment-history | game/tests/test_loop_run.gd | 1
 comment-history | game/tests/test_lore21.gd | 4
 comment-history | game/tests/test_machine_ways26.gd | 3
 comment-history | game/tests/test_mania60.gd | 1
@@ -1091,7 +1086,7 @@ comment-history | game/tests/test_meta_shop44.gd | 3
 comment-history | game/tests/test_meta_ui18.gd | 2
 comment-history | game/tests/test_mixamo_clip.gd | 1
 comment-history | game/tests/test_module_db.gd | 1
-comment-history | game/tests/test_module_effects.gd | 7
+comment-history | game/tests/test_module_effects.gd | 4
 comment-history | game/tests/test_module_levels67.gd | 2
 comment-history | game/tests/test_more_sfx47.gd | 6
 comment-history | game/tests/test_music47.gd | 4
@@ -1125,7 +1120,7 @@ comment-history | game/tests/test_palette.gd | 8
 comment-history | game/tests/test_paper_ring77.gd | 2
 comment-history | game/tests/test_passes21.gd | 1
 comment-history | game/tests/test_pause_cleanup38.gd | 1
-comment-history | game/tests/test_pause_overlay.gd | 4
+comment-history | game/tests/test_pause_overlay.gd | 3
 comment-history | game/tests/test_pause_screens47.gd | 4
 comment-history | game/tests/test_perk_shop.gd | 8
 comment-history | game/tests/test_piano105.gd | 3
@@ -1133,7 +1128,6 @@ comment-history | game/tests/test_place_polish.gd | 1
 comment-history | game/tests/test_place_rooms.gd | 9
 comment-history | game/tests/test_player.gd | 1
 comment-history | game/tests/test_player_states.gd | 2
-comment-history | game/tests/test_playground.gd | 1
 comment-history | game/tests/test_playtest_export.gd | 1
 comment-history | game/tests/test_postal_rooms77.gd | 2
 comment-history | game/tests/test_poster_look.gd | 1
@@ -1142,10 +1136,10 @@ comment-history | game/tests/test_prop_preload.gd | 1
 comment-history | game/tests/test_prop_scale.gd | 1
 comment-history | game/tests/test_psych50.gd | 4
 comment-history | game/tests/test_psych59.gd | 2
-comment-history | game/tests/test_psychosis.gd | 3
-comment-history | game/tests/test_psychosis_floor.gd | 7
+comment-history | game/tests/test_psychosis.gd | 1
+comment-history | game/tests/test_psychosis_floor.gd | 6
 comment-history | game/tests/test_psychosis_ladder58.gd | 2
-comment-history | game/tests/test_psychosis_loop.gd | 8
+comment-history | game/tests/test_psychosis_loop.gd | 7
 comment-history | game/tests/test_public49.gd | 4
 comment-history | game/tests/test_q_hammer64.gd | 2
 comment-history | game/tests/test_quiet_rooms33.gd | 1
@@ -2568,7 +2562,7 @@ layer-up | game/story/story_director.gd | 1
 layer-up | game/ui/pause_overlay.gd | 1
 layer-up | game/waves/typist_gate.gd | 1
 layer-up | game/waves/wave_director.gd | 1
-legacy-pins | game/tests/legacy_pins.txt | 720
+legacy-pins | game/tests/legacy_pins.txt | 714
 look | game/allies/ally_figure.gd | 3
 look | game/allies/ally_lamp.gd | 8
 look | game/combat/crit.gd | 1
@@ -3201,7 +3195,6 @@ static-state | game/run/tier_force.gd | 1
 static-state | game/run/tiers.gd | 1
 static-state | game/run/upgrades.gd | 5
 test-reads | game/tests/qa/qa_base.gd | 23
-test-reads | game/tests/qa/test_qa_aug_drum.gd | 1
 test-reads | game/tests/qa/test_qa_augments.gd | 1
 test-reads | game/tests/qa/test_qa_sound11.gd | 1
 test-reads | game/tests/qa/test_qa_styles44.gd | 1
