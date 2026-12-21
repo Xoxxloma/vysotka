@@ -19,7 +19,7 @@ enum State { SHUT, WARNING, OPEN }
 const FRAME := 0.08
 const OUTLINE := 0.1
 const LEAF_SEC := 0.25
-const LIFT_MODEL := "stage_lift"
+const LIFT_MODEL := "palace_stage_lift"
 const COLOR_LEAF := Color(0.24, 0.2, 0.17)
 const COLOR_SEAM := Color(0.1, 0.09, 0.08)
 const COLOR_PIT := Color(0.025, 0.025, 0.03)

@@ -15,6 +15,7 @@ extends TestCase
 
 const LOOK := preload("res://art/palace_look.gd")
 const DRESS := preload("res://rooms/palace/palace_dress.gd")
+const AUDITORIUM := preload("res://art/auditorium_look.gd")
 ## Obstacle kinds a palace may hold besides its kits (the form's walls and columns).
 const KINDS: Array[StringName] = [&"pillar", &"wall"]
 ## Decor kits a palace may hang besides its own: the Housekeeper's eye and radio point
@@ -214,3 +215,60 @@ func test_a_palace_room_s_look() -> bool:
 		await physics_frames(1)
 	return true
 
+
+## tier4.md §1.1 and the critic's plan §6-7: the auditorium's look - the curtain's
+## burgundy velvet over the stage with the evening's programme on it (cold white, no
+## contour), lit from below by the footlights alone (their light on the curtain's
+## layer only); no windows on its far wall; the boxes open in the side walls, the
+## holographic spectators in them (no more than the hall's budget, each a thinned copy),
+## clapping at a blow at an enemy and at the hero.
+func test_the_auditorium_s_look() -> bool:
+	var layout := RoomTemplates.make(&"t4_auditorium", false, AssemblyPicks.new(), 3)
+	check(not layout.decor.any(func(item: Dictionary) -> bool: return String(item.get("kind", "")) == "windows"), "no windows on the curtain's wall")
+	check(FLOORS.has(String(layout.floor_patches[0].get("surface", ""))) if not layout.floor_patches.is_empty() else false, "its ball floor the palace's parquet")
+	var velvet := AUDITORIUM.velvet().albedo_color
+	check(velvet.h >= SILK_HUE.x and velvet.h <= SILK_HUE.y and velvet.s >= SILK_SAT.x and velvet.s <= SILK_SAT.y and velvet.v <= SILK_VALUE and not _red(velvet), "§1.0: the velvet burgundy in its window: h %.3f s %.2f v %.2f" % [velvet.h, velvet.s, velvet.v])
+	if not RoomLook.available():
+		check(not RoomLook.available(), "no art in this clone")
+		return true
+	var arena := _arena(&"t4_auditorium")
+	await physics_frames(2)
+	var look := arena.find_child("AuditoriumLook", true, false)
+	check(look != null, "control: the auditorium's look")
+	if look == null:
+		return true
+	var curtain := look.get_node_or_null(^"Curtain") as MeshInstance3D
+	check(curtain != null and curtain.material_override == AUDITORIUM.velvet(), "the curtain velvet")
+	var program := look.get_node_or_null(^"Programme") as Label3D
+	check(program != null and program.text == Strings.of(AUDITORIUM.PROGRAM_KEY), "the evening's programme on the curtain")
+	if program != null:
+		check(program.outline_size == 0 and program.modulate.s <= 0.05, "the programme cold white with no contour (static's is the glitch's)")
+	var uplights := look.find_children("Uplight*", "SpotLight3D", false, false)
+	check(not uplights.is_empty(), "the footlights light the curtain")
+	for node in uplights:
+		var light := node as SpotLight3D
+		check(light.light_cull_mask == 1 << (AUDITORIUM.CURTAIN_LAYER - 1) and curtain != null and curtain.layers & light.light_cull_mask != 0, "%s on the curtain alone, not the floor" % light.name)
+	var halls: Array[HoloAudience] = []
+	for node in look.get_children():
+		if node is HoloAudience:
+			halls.append(node as HoloAudience)
+	check_eq(halls.size(), 2, "the holographic hall either side")
+	var seats := 0
+	for hall in halls:
+		seats += hall.taken
+		for part in hall.halls:
+			var mesh := part.multimesh.mesh
+			check(mesh.get_faces().size() / 3 <= HoloAudience.MOST_TRIANGLES, "%s: a thinned copy (%d triangles)" % [part.name, mesh.get_faces().size() / 3])
+	check(seats > 0 and seats <= PalaceRooms.AUDIENCE_MOST, "spectators in the boxes, within the budget: %d" % seats)
+	check(arena.find_children("BoxFloor*", "", true, false).size() == PalaceRooms.boxes(arena.layout).size(), "a box behind every parapet's section")
+	var someone := Node3D.new()
+	add_node(someone)
+	Events.enemy_hit.emit(someone, HitInfo.make(1.0, HitInfo.KIND_MELEE))
+	check(halls.all(func(hall: HoloAudience) -> bool: return hall.is_clapping()), "a blow at an enemy - the hall claps")
+	await seconds(HoloAudience.CLAP_SEC + 0.2)
+	check(halls.all(func(hall: HoloAudience) -> bool: return not hall.is_clapping()), "then still")
+	Events.player_hit.emit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
+	check(halls.all(func(hall: HoloAudience) -> bool: return hall.is_clapping()), "a blow at the hero - the hall claps as well")
+	arena.queue_free()
+	await physics_frames(1)
+	return true

@@ -8,8 +8,8 @@
 ##   «К ТОРЖЕСТВЕННОМУ ВЕЧЕРУ» stencilled on it (the engine's text, stencil());
 ## - the chute hatch's pit by the wall under a dumbwaiter's hatch (prop 33) - on
 ##   the stage (the presidium) by the prompter's box instead (prop 22).
-## The models come in with task 105.2 (game-developer-3) as art/props/<name>/
-## (MODELS' names); till then each has a stand-in of Godot's boxes
+## The models are the palace's game copies, art/props/palace_<name>/
+## (MODELS' names); without its file each has a stand-in of Godot's boxes
 ## (palace_stand_ins.gd). EnvTargets.build gives each its model on a place of
 ## tier 4 (on()). No class_name: preload("res://rooms/palace/palace_hazards.gd").
 extends RefCounted
@@ -45,11 +45,11 @@ const TUNING: Dictionary[StringName, float] = {
 	## (its edge out, shut a new t4/trap_shut) - the lead, 21.12.
 	&"t4/trap_hold": 2.0,
 }
-const PANEL := "panel_switch"
-const GRILLE := "cooling_grille"
-const CRATE := "fireworks_crate"
-const DUMBWAITER := "dumbwaiter_hatch"
-const PROMPTER := "prompter_box"
+const PANEL := "palace_panel_switch"
+const GRILLE := "palace_cooling_grille"
+const CRATE := "palace_fireworks_crate"
+const DUMBWAITER := "palace_dumbwaiter_hatch"
+const PROMPTER := "palace_prompter_box"
 ## The model each kind wears on tier 4.
 const MODELS: Dictionary[StringName, String] = {
 	EnvTarget.KIND_PANEL: PANEL, EnvTarget.KIND_PIPE: GRILLE, EnvTarget.KIND_BARREL: CRATE,

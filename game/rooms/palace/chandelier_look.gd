@@ -7,12 +7,12 @@
 ## in FADE_SEC (no grain: white noise is the glitch's alone), it lies tilted and
 ## crushed; its surviving emitters light the floor round it (cold white) and
 ## flicker while its shock is ready. Dark: no light. The model is tier 4's
-## «chandelier» (task 105.2, art/props/chandelier) or, till it comes, a stand-in
+## «chandelier» (art/props/palace_chandelier) or, without it, a stand-in
 ## of Godot's: a dark steel ring with a gilt band, smoky pendants, emitters.
 ## No class_name: chandelier.gd's LOOK.
 extends Node3D
 
-const MODEL := "chandelier"
+const MODEL := "palace_chandelier"
 const RADIUS := 1.25
 ## It hangs this high; its model this big (tier4.md §3: ∅ 2.5 x 1.2).
 const HANG := 6.0

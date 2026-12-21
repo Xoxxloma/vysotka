@@ -101,7 +101,7 @@ func test_the_numbers_are_tier4_md() -> bool:
 func test_the_shared_hazards_wear_the_palace_and_keep_their_rules() -> bool:
 	_hall(&"t4_banquet", true)
 	await physics_frames(2)
-	var looks := {EnvTarget.KIND_PANEL: "panel_switch", EnvTarget.KIND_PIPE: "cooling_grille", EnvTarget.KIND_BARREL: "fireworks_crate"}
+	var looks := {EnvTarget.KIND_PANEL: "palace_panel_switch", EnvTarget.KIND_PIPE: "palace_cooling_grille", EnvTarget.KIND_BARREL: "palace_fireworks_crate"}
 	for kind: StringName in looks:
 		var target := _target(kind)
 		check(target != null, "control: the %s is there" % kind)

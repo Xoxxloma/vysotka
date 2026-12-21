@@ -178,10 +178,13 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 	# gallery's edge too since 31.9c (the author: no sky, no city - a service
 	# trench); tier 1's and the ventilation's as they were, but the gallery's
 	# fallen edge (31.9c): its broken rim over the floor below, no black sheet.
-	var clean: bool = WORKSHOP_FLOOR.on(layout)
+	# tier4.md §1.0: the palace whole - its pits clean openings too (the orchestra
+	# pit), but a gallery's fallen edge.
+	var workshop: bool = WORKSHOP_FLOOR.on(layout)
 	for index in layout.drops.size():
 		var rect := layout.drops[index]
-		var fallen := not clean and fallen_edge(layout, rect)
+		var fallen := not workshop and fallen_edge(layout, rect)
+		var clean := workshop or (Palace.on(layout) and not fallen)
 		geometry.add_child(_drop(rect, index, not clean, not clean and not fallen))
 		if clean or fallen:
 			# The well under it as «Капремонт»'s falls have it (CapitalPit, no broken lip).

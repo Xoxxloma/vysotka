@@ -32,10 +32,16 @@ const ROW_RISE := 0.4
 const GAPS := 0.12
 const CLAP_SEC := 1.8
 const CLAP_RATE := 4.5
+## A spectator's triangles at most (the critic's plan §7: 1200-1500 - a hall of 130
+## about 0.2 M; HoloPeople.thinned).
+const MOST_TRIANGLES := 1400
 
 @export var rows: int = 3
 @export var seats: int = 10
 @export var seed: int = 0
+## The runs of local x the seats are in (a box's opening each, [from, to]); empty:
+## every seat. A seat outside them is left out (nobody draws what a wall hides).
+var runs: Array[Vector2] = []
 
 ## Each person's MultiMeshInstance3D, and his three poses.
 var halls: Array[MultiMeshInstance3D] = []
@@ -59,6 +65,8 @@ func _ready() -> void:
 			if rng.randf() < GAPS:
 				continue
 			var x := (float(seat) - float(seats - 1) * 0.5) * SEAT_STEP + rng.randf_range(-0.05, 0.05)
+			if not runs.is_empty() and not runs.any(func(run: Vector2) -> bool: return x >= run.x and x <= run.y):
+				continue
 			var at := Transform3D(Basis(Vector3.UP, rng.randf_range(-0.08, 0.08)), Vector3(x, row * ROW_RISE, -row * ROW_STEP))
 			(places[rng.randi_range(0, PEOPLE.size() - 1)] as Array).append(at)
 	for index in PEOPLE.size():
@@ -69,7 +77,7 @@ func _ready() -> void:
 		var claps := HoloPeople.baked(who, CLAP_CLIP, [apart, together] as Array[float], self)
 		if still.is_empty() or claps.size() < 2:
 			continue
-		var person_poses: Array[ArrayMesh] = [still[0], claps[0], claps[1]]
+		var person_poses: Array[ArrayMesh] = HoloPeople.thinned([still[0], claps[0], claps[1]] as Array[ArrayMesh], MOST_TRIANGLES)
 		var tall := maxf(person_poses[0].get_aabb().size.y, 0.01)
 		var scale := SEATED_HEIGHT / tall
 		var multimesh := MultiMesh.new()

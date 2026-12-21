@@ -9,7 +9,7 @@
 ## brute (§2.17). Two, not all: a row of switchboards would give 10-14 places to
 ## kill and the hall would be won by one push north. The lamps are dim amber
 ## facing the curtain - no light of theirs on the floor (art bible §2.7). The
-## model is tier 4's «footlights» (task 105.2, art/props/footlights) - a stand-in
+## model is tier 4's «footlights» (art/props/palace_footlights) - a stand-in
 ## of Godot's till it comes.
 ## No class_name: preload("res://rooms/palace/footlights.gd").
 extends Node3D
@@ -21,7 +21,7 @@ const DEEP := 0.5
 const LIVE := 2
 ## A body touches a live section this far past its face.
 const SHOCK_REACH := 0.15
-const MODEL := "footlights"
+const MODEL := "palace_footlights"
 const LAMPS := 4
 const SPARKS := 4
 const COLOR_LAMP_OFF := Color(0.2, 0.18, 0.16)

@@ -45,6 +45,12 @@ static var _shader: Shader
 static var _material: ShaderMaterial
 static var _baked: Dictionary = {}
 static var _seconds: Dictionary = {}
+static var _thinned: Dictionary = {}
+## thinned(): its grid's first cell (m of the model's file), grown this much a try,
+## no bigger than this.
+const THIN_CELL := 0.02
+const THIN_GROW := 1.25
+const THIN_CELL_MOST := 0.2
 
 
 ## The shared material (made once, kept: no shader compiled in a fight, §7).
@@ -174,6 +180,96 @@ static func _pose(model: Node3D, skeleton: Skeleton3D, clip: Animation, second: 
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
+
+
+## `poses` (baked() of one model: the same vertices in the same order) thinned to at
+## most `most` triangles by vertex clustering - one grid of cells laid on the first
+## pose, each cell's vertices one (their middle in each pose), the triangles folded
+## away dropped: the same topology in every pose, so a hall's poses swap cleanly.
+## Kept per poses and `most`. The critic's plan §7: the hall's spectators a thinned copy.
+static func thinned(poses: Array[ArrayMesh], most: int) -> Array[ArrayMesh]:
+	if poses.is_empty():
+		return poses
+	var key := [poses.map(func(mesh: ArrayMesh) -> int: return mesh.get_instance_id()), most]
+	if _thinned.has(key):
+		return _thinned[key]
+	var first: Array = poses[0].surface_get_arrays(0)
+	var points: PackedVector3Array = first[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = first[Mesh.ARRAY_INDEX]
+	var cell := THIN_CELL
+	var cluster := PackedInt32Array()
+	var triangles := PackedInt32Array()
+	while true:
+		cluster = _clusters(points, cell)
+		triangles = _folded(indices, cluster)
+		if triangles.size() / 3 <= most or cell > THIN_CELL_MOST:
+			break
+		cell *= THIN_GROW
+	var count := 0
+	for c in cluster:
+		count = maxi(count, c + 1)
+	var out: Array[ArrayMesh] = []
+	for pose in poses:
+		var arrays: Array = pose.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normal: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var sums := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var weights := PackedInt32Array()
+		sums.resize(count)
+		normals.resize(count)
+		weights.resize(count)
+		for v in at.size():
+			sums[cluster[v]] += at[v]
+			normals[cluster[v]] += normal[v]
+			weights[cluster[v]] += 1
+		for c in count:
+			sums[c] /= float(maxi(weights[c], 1))
+			normals[c] = normals[c].normalized()
+		var thin := []
+		thin.resize(Mesh.ARRAY_MAX)
+		thin[Mesh.ARRAY_VERTEX] = sums
+		thin[Mesh.ARRAY_NORMAL] = normals
+		thin[Mesh.ARRAY_INDEX] = triangles
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, thin)
+		out.append(mesh)
+	_thinned[key] = out
+	return out
+
+
+## Each of `points`' cluster (its cell of `cell` m), numbered from 0.
+static func _clusters(points: PackedVector3Array, cell: float) -> PackedInt32Array:
+	var cells: Dictionary[Vector3i, int] = {}
+	var out := PackedInt32Array()
+	out.resize(points.size())
+	for v in points.size():
+		var at := Vector3i((points[v] / cell).floor())
+		if not cells.has(at):
+			cells[at] = cells.size()
+		out[v] = cells[at]
+	return out
+
+
+## `indices`' triangles in clusters, the folded ones (two corners one) and the twice
+## laid ones dropped.
+static func _folded(indices: PackedInt32Array, cluster: PackedInt32Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var seen: Dictionary[Vector3i, bool] = {}
+	for t in range(0, indices.size() - 2, 3):
+		var a := cluster[indices[t]]
+		var b := cluster[indices[t + 1]]
+		var c := cluster[indices[t + 2]]
+		if a == b or b == c or a == c:
+			continue
+		var sorted := [a, b, c]
+		sorted.sort()
+		var key := Vector3i(sorted[0], sorted[1], sorted[2])
+		if seen.has(key):
+			continue
+		seen[key] = true
+		out.append_array([a, b, c])
 	return out
 
 

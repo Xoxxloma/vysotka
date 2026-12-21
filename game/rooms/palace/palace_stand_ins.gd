@@ -32,15 +32,15 @@ static func make(model: String, size: Vector3) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = NAME
 	match model:
-		"panel_switch":
+		"palace_panel_switch":
 			_panel(holder, size)
-		"cooling_grille":
+		"palace_cooling_grille":
 			_grille(holder, size)
-		"fireworks_crate":
+		"palace_fireworks_crate":
 			_crate(holder, size)
-		"dumbwaiter_hatch":
+		"palace_dumbwaiter_hatch":
 			_dumbwaiter(holder, size)
-		"prompter_box":
+		"palace_prompter_box":
 			_prompter(holder, size)
 		_:
 			holder.add_child(box("Body", size, Vector3(0.0, size.y * 0.5, 0.0), COLOR_GRAPHITE))
