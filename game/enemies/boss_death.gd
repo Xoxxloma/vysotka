@@ -59,6 +59,13 @@ const LAND_SHAKE := 0.2
 ## sound of the chute she no longer goes down). EnemySfx's id: the files of a heavy
 ## body slammed into concrete (wall_slam), at a boss's level.
 const LAND_SOUND := &"trio_body_fall"
+## Task 100: her last words - each head's lines, and where the save keeps the one it said last.
+const FALL_LINES := 4
+const SAVE_WHO := &"boss"
+const FALL_LAST := "fall_last_"
+## Her line's width for them, px of its font (t100's frames: 49 signs in one line were 14 m, past the
+## frame's edge with her by a side wall; in two lines 9.5 m), the lines growing up off her title.
+const FALL_LINE_WIDTH := 1000.0
 
 var b: Boss
 ## Where her face looks as she falls (flat, unit); zero before her last blow.
@@ -132,6 +139,46 @@ func dismiss_creeps() -> void:
 			continue
 		node.set_physics_process(false)
 		node.queue_free()
+
+
+## Task 100 (the author: «фразы трехликой ок»; the scriptwriter's t98, variant A): her last words at
+## her last blow - the head in front as the finale's drum stops (head_at_stop) says one of its
+## FALL_LINES (BOSS_FALL_<HEAD>_<N>, HouseMemory.HEADS' names) at random, never the one that head
+## said at her last death ([talks] boss/fall_last_<head>, as the entrance's short one keeps its);
+## over her for boss/fall_line_sec - the glitch and her fall, she is gone with it.
+func last_words() -> void:
+	var head := head_at_stop()
+	var key := FALL_LAST + String(head)
+	var last := MetaStore.talk_value(SAVE_WHO, key, 0)
+	var pool: Array[int] = []
+	for n in range(1, FALL_LINES + 1):
+		if n != last:
+			pool.append(n)
+	var line := pool[randi() % pool.size()]
+	MetaStore.set_talk_value(SAVE_WHO, key, line)
+	if b._line != null:
+		b._line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b._line.width = FALL_LINE_WIDTH
+		b._line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	b._figure.say(Strings.of(StringName("BOSS_FALL_%s_%d" % [HouseMemory.HEADS[head], line])), b.tune(&"boss/fall_line_sec"))
+
+
+## The head whose face looks forward as the finale's drum stops: its turn at her last blow and
+## boss/anim_spins over the glitch (_animate_finale); the face nearest it, her persona's on a tie.
+func head_at_stop() -> StringName:
+	var stop: float = b._figure._head_from + TAU * b.tune(&"boss/anim_spins")
+	var best := b.persona
+	var nearest := _off_face(stop, best)
+	for head in Boss.PERSONAS:
+		var off := _off_face(stop, head)
+		if off < nearest - 0.001:
+			nearest = off
+			best = head
+	return best
+
+
+func _off_face(drum: float, head: StringName) -> float:
+	return absf(wrapf(drum - float(b._figure._face_turn(head)), -PI, PI))
 
 
 ## Through the finale's glitch, `share` of it over: she turns to her fall's heading.

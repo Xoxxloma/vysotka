@@ -210,6 +210,14 @@
 					"TALK_TEACHER_IN_DEATH_BRIGADE_1",
 					"TALK_TEACHER_IN_DEATH_BRIGADE_2"
 				]
+			},
+			{
+				"id": "death_kadrovik_1",
+				"cond": "death_kadrovik",
+				"lines": [
+					"TALK_TEACHER_IN_DEATH_KADROVIK_1",
+					"TALK_TEACHER_IN_DEATH_KADROVIK_2"
+				]
 			}
 		],
 		"conv": [
@@ -882,6 +890,14 @@
 				]
 			},
 			{
+				"id": "death_kadrovik_1",
+				"cond": "death_kadrovik",
+				"lines": [
+					"TALK_ENGINEER_IN_DEATH_KADROVIK_1",
+					"TALK_ENGINEER_IN_DEATH_KADROVIK_2"
+				]
+			},
+			{
 				"id": "first_1",
 				"cond": "first",
 				"lines": [
@@ -1499,6 +1515,14 @@
 				"lines": [
 					"TALK_DOCTOR_IN_DEATH_BRIGADE_1",
 					"TALK_DOCTOR_IN_DEATH_BRIGADE_2"
+				]
+			},
+			{
+				"id": "death_kadrovik_1",
+				"cond": "death_kadrovik",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_KADROVIK_1",
+					"TALK_DOCTOR_IN_DEATH_KADROVIK_2"
 				]
 			},
 			{

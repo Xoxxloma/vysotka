@@ -9,6 +9,8 @@ const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_boss"
 const HERO := Vector3(0.0, 0.0, 6.0)
 const AT := Vector3(0.0, 0.0, 2.0)
+## Task 100: her heads by the names of their last words' keys.
+const FALL_HEADS: Dictionary[StringName, String] = {&"cook": "COOK", &"cleaner": "CLEANER", &"concierge": "WARDEN"}
 ## Task 47: the keys' flight line's half width and more - its end inside its drawn box.
 const LINE_GROW := 0.15
 
@@ -67,6 +69,26 @@ func _run(seconds: float, hold_hero: bool = true) -> void:
 		if hold_hero:
 			_player.global_position = HERO
 		_player.health.heal(1000.0)
+
+
+## Task 100: the lines of `head`'s last words (BOSS_FALL_<HEAD>_1-4; the concierge's are the warden's).
+func _fall_lines(head: StringName) -> Array[String]:
+	var out: Array[String] = []
+	for n in range(1, 5):
+		out.append(Strings.of(StringName("BOSS_FALL_%s_%d" % [FALL_HEADS[head], n])))
+	return out
+
+
+## The head whose face looks forward on her drum now (the face nearest its turn).
+func _face_now(boss: Boss) -> StringName:
+	var best := &""
+	var nearest := INF
+	for head in Boss.PERSONAS:
+		var off := absf(wrapf(boss._figure._drum() - float(boss._figure._face_turn(head)), -PI, PI))
+		if off < nearest:
+			nearest = off
+			best = head
+	return best
 
 
 func test_her_numbers_are_the_rules() -> bool:
@@ -872,9 +894,73 @@ func test_her_lines_and_sounds() -> bool:
 	await _run(boss.tune(&"boss/concierge/whistle_windup") + 0.1)
 	check_eq(said.back(), Strings.of(Boss.LINE_CALL), "§7а.6 a line when she calls creeps")
 	boss.fall_now()
-	check_eq(said.back(), Strings.of(Boss.LINE_FINALE), "§7а.6 a line in the finale")
+	# Task 100: her last words, a line of the head in front (test_her_last_words_*).
+	check(_fall_lines(boss.persona).has(said.back()), "§7а.6 a line in the finale, her last words: %s" % said.back())
 	for sound: StringName in Boss.VOICES.values():
 		check(SfxSynth.SOUNDS.has(sound) and AudioDirector.TUNING_DEFAULTS.has(StringName("audio/%s" % sound)), "§7а.2 her sound %s is synthesized" % sound)
+	_end()
+	return true
+
+
+## Task 100 (the author: «фразы трехликой ок»; the scriptwriter's t98 §1.2 variant A, §1.3): at her
+## last blow the head in front says one of its four lines (BOSS_FALL_<HEAD>_1-4), over her the whole
+## finale - boss/fall_line_sec 2.95 s, the glitch 1.5 and her fall 1.45; the drum's turns of the
+## finale (§7а.7: 2-3) stop on the face they began from, so the head that speaks is the one the house
+## remembers her falling under (§8ц.1).
+func test_her_last_words_hang_over_her_the_whole_finale() -> bool:
+	check_near(Boss.TUNING[&"boss/fall_line_sec"], 2.95, "task 100: her last words 2.95 s")
+	check_near(Boss.TUNING[&"boss/fall_line_sec"], Boss.TUNING[&"boss/fall_glitch"] + Boss.TUNING[&"boss/death_sec"], "the glitch and her fall")
+	var spins: float = Boss.TUNING[&"boss/anim_spins"]
+	check(spins >= 2.0 and spins <= 3.0 and is_equal_approx(spins, roundf(spins)), "§7а.7 2-3 whole turns: %s" % spins)
+	var boss := await _begin()
+	boss.change_now(Boss.CLEANER)
+	await _run(boss.glitch_seconds() + 0.1)
+	check_eq(boss.persona, Boss.CLEANER, "control: the cleaner in front")
+	var said: Array[String] = []
+	boss.line_said.connect(func(text: String) -> void: said.append(text))
+	boss.fall_now()
+	check(said.size() == 1 and _fall_lines(Boss.CLEANER).has(said[0]), "task 100: one line of the cleaner's four at her last blow: %s" % [said])
+	var line := boss.get_node(^"Line") as Label3D
+	await _run(boss.tune(&"boss/fall_glitch") + 0.05)
+	check_eq(_face_now(boss), Boss.CLEANER, "the drum stopped on the face that speaks")
+	check(line.visible and said.size() == 1 and line.text == said[0], "over her as the drum stops")
+	await _run(boss.tune(&"boss/death_sec") - 0.45)
+	check(is_instance_valid(boss) and line.visible and line.text == said[0], "over her as she falls, 2.5 s in")
+	_end()
+	return true
+
+
+## The same head never says the same last words twice running, and all four of them come round.
+func test_her_last_words_never_the_same_twice_running() -> bool:
+	var boss := await _begin()
+	var said: Array[String] = []
+	boss.line_said.connect(func(text: String) -> void: said.append(text))
+	for i in 40:
+		boss._death.last_words()
+	check_eq(said.size(), 40, "control: a line each death")
+	var seen := {}
+	for i in said.size():
+		check(_fall_lines(Boss.COOK).has(said[i]), "the cook's lines (in front): %s" % said[i])
+		check(i == 0 or said[i] != said[i - 1], "task 100: never the line she said last time: %s twice" % said[i])
+		seen[said[i]] = true
+	check_eq(seen.size(), 4, "all four come round")
+	_end()
+	return true
+
+
+## The rule's other half: with the drum stopping on another face (anim_spins off a whole turn),
+## that head speaks - the face looking forward as it stops, not the one at her last blow.
+func test_her_last_words_by_the_face_the_drum_stops_on() -> bool:
+	var boss := await _begin()
+	Tuning.add_modifier(SOURCE, &"boss/anim_spins", Tuning.Op.SET, 2.0 + 1.0 / 3.0)
+	var said: Array[String] = []
+	boss.line_said.connect(func(text: String) -> void: said.append(text))
+	check_eq(boss.persona, Boss.COOK, "control: the cook in front at her last blow")
+	boss.fall_now()
+	await _run(boss.tune(&"boss/fall_glitch") + 0.05)
+	var face := _face_now(boss)
+	check(face != Boss.COOK, "control: the drum stopped on another face: %s" % face)
+	check(said.size() == 1 and _fall_lines(face).has(said[0]), "task 100: the %s's line, the face in front as the drum stops: %s" % [face, said])
 	_end()
 	return true
 

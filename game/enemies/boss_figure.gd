@@ -504,14 +504,14 @@ func _cue(index: int, sound: StringName) -> void:
 		b.look.noise_burst()
 
 
-## Says `text` over her head for LINE_SEC (§7а.6).
-func say(text: String) -> void:
+## Says `text` over her head for LINE_SEC (§7а.6); `seconds` past 0, for them (task 100: her last words).
+func say(text: String, seconds: float = -1.0) -> void:
 	if b._line == null or text.is_empty():
 		return
 	b._line.text = text
 	b._line.visible = true
 	b._line.modulate = Boss.COLOR_LINE
-	b._line_left = Boss.LINE_SEC
+	b._line_left = seconds if seconds > 0.0 else Boss.LINE_SEC
 	b.line_said.emit(text)
 
 

@@ -274,6 +274,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/concierge/leave_sec": 2.0,
 	&"boss/fall_glitch": 1.5,
 	&"boss/death_sec": 1.45,  # Task 54: her fall onto her back after the finale's glitch (the clip's own pace).
+	&"boss/fall_line_sec": 2.95,  # Task 100: her last words over her (BossDeath.last_words) - the glitch and the fall.
 	## §7а.7, the change of persona within the glitch (1.75 s): the shudder of
 	## the drum, its turn with an overshoot, the new eyes lighting; the finale.
 	&"boss/anim_shudder_end": 0.3,
@@ -284,7 +285,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/anim_eyes_end": 1.4,
 	&"boss/anim_blink": 0.2,
 	&"boss/anim_bend_deg": 14.0,
-	&"boss/anim_spins": 2.5,
+	&"boss/anim_spins": 3.0,  # Task 100 (was 2.5, between two faces): it stops on the face it spun from.
 	## On the model: the old tool goes onto her back with the first shock, the new
 	## one into her hand when she straightens (the author: empty hands in the glitch).
 	&"boss/anim_tool_out": 0.3,
@@ -1719,7 +1720,6 @@ const LINES_CHANGE: Dictionary[StringName, StringName] = {
 }
 const LINE_CALL := &"BOSS_SAYS_CALL"
 const LINE_SHIELD := &"BOSS_SAYS_SHIELD"
-const LINE_FINALE := &"BOSS_SAYS_FINALE"
 ## §7а.2: the sound of each persona (sfx_synth stand-ins) - the cook's pots and
 ## hiss, the cleaner's splash and crash, the concierge's whistle.
 const VOICES: Dictionary[StringName, StringName] = {
@@ -1780,7 +1780,7 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 	if look != null:
 		look.stutter(true)
 		look.noise_burst(tune(&"boss/anim_shudder_end"))
-	_figure.say(Strings.of(LINE_FINALE))
+	_death.last_words()
 	if look != null and _tool_place.get(persona, &"") == &"hand":
 		# The author: empty hands in the finale too.
 		_figure._put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)

@@ -37,15 +37,16 @@ const GENERAL := &"general"
 ## A scene of the three said at entry (entry()'s cond).
 const SCENE := &"scene"
 const AFTERS: Array[StringName] = [&"after1", &"after2", &"after3", &"after4"]
-## What killed him (the save's killer, RunDirector._kind_of_killer).
-const KILLERS: Array[String] = ["creep", "brute", "shooter", "trio", "brigade", "works", "breakdown", "fall"]
+## What killed him (the save's killer, RunDirector._kind_of_killer); task 100: the
+## Kadrovik his own, no fallback to the works' («цеха» are tier 2's).
+const KILLERS: Array[String] = ["creep", "brute", "shooter", "trio", "brigade", "works", "kadrovik", "breakdown", "fall"]
 ## The lead's order: each level's conditions rank alike.
 const LEVELS: Array = [
 	[&"after4", &"after3", &"after2", &"after1"],
 	[FIRST],
 	[RECORD],
 	[STREAK],
-	[&"death_creep", &"death_brute", &"death_shooter", &"death_trio", &"death_brigade", &"death_works", &"death_breakdown", &"death_fall"],
+	[&"death_creep", &"death_brute", &"death_shooter", &"death_trio", &"death_brigade", &"death_works", &"death_kadrovik", &"death_breakdown", &"death_fall"],
 	[&"psy_break", &"psy_high", &"psy_low"],
 	[&"reach_t2", &"reach_trio", &"reach_t1"],
 	[GENERAL],
