@@ -108,10 +108,6 @@ func begin(seconds: float) -> void:
 			node.queue_free()
 
 
-func is_vanishing() -> bool:
-	return _vanished >= 0.0
-
-
 ## A tick of his fall: his figure and his desk shrink; at its end he is freed.
 func tick(delta: float) -> void:
 	if _vanished < 0.0 or k.is_queued_for_deletion():

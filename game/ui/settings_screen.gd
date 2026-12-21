@@ -60,9 +60,6 @@ const BIND_ROW_HEIGHT := 34.0
 const BIND_WIDTH := 270.0
 ## A stick pushed this far binds (a resting stick's drift never does).
 const STICK_BIND := 0.6
-## The pad's shoulder buttons switch the section.
-const PREV_TAB_BUTTON := JOY_BUTTON_LEFT_SHOULDER
-const NEXT_TAB_BUTTON := JOY_BUTTON_RIGHT_SHOULDER
 const COLOR_LIT := Palette.ORANGE
 
 var _root: Control

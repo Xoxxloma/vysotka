@@ -125,11 +125,6 @@ func is_raiding() -> bool:
 	return state == State.WARN or state == State.RUN
 
 
-## The raid's line (from, way, length) - tests and the look.
-func raid_way() -> Vector3:
-	return _way
-
-
 func _physics_process(delta: float) -> void:
 	_gap_left = maxf(_gap_left - WorldTime.delta(self, delta), 0.0)
 	super._physics_process(delta)

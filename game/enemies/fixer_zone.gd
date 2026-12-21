@@ -227,8 +227,3 @@ static func reset() -> void:
 	_holding.clear()
 	_applied = false
 	Tuning.remove_modifiers(SOURCE)
-
-
-## The hero is slowed by a field now.
-static func slowing() -> bool:
-	return not _holding.is_empty()

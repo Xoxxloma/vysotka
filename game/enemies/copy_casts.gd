@@ -31,8 +31,6 @@ const SWEEP_REACH := 3.0
 const SWEEP_DEG := 140.0
 const JAM_SEC := 3.0
 const SYNTH_WARN := 1.5
-## The hit's tag on the hero: the module (the log's «<role>_<module>»).
-const TAG_PREFIX := ""
 
 ## Its numbers' fallbacks where the knob was never read (ModuleEffects.TUNING's).
 static func number(key: StringName, fallback: float) -> float:

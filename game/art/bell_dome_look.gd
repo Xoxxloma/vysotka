@@ -160,8 +160,3 @@ func tear(radius: float) -> void:
 	if visible and get_parent() != null:
 		AuraLook.burst(get_parent(), global_position, radius, pluses)
 	queue_free()
-
-
-## The dome's radius now (m; the ring's).
-func radius_now() -> float:
-	return _radius

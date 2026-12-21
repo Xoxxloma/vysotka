@@ -7,9 +7,6 @@
 ## Keys: the arrows, W/S, a gamepad's stick move between the rows; Enter, A or a
 ## click swaps the row in focus; Space does nothing (the dash by reflex).
 ##
-## Task 50 (§8яу.28, «Модернизация»): the same list for one taken card to raise a
-## rarity step - open_refine(ids): the card's name and line over the rows, no way
-## out but a pick (the card is spent on it), refined() for the pick.
 ## Task 67 (the cards' levels; «Перемена» an action of the rest, the moonshiner's
 ## exchange): each row wears its card's level by its name - the marks ●●○ and «ур. N»
 ## (CardLevel; the copies' «×N» and the rarity's stamps gone); the card given away
@@ -17,8 +14,7 @@
 ## «новая, сразу ур. N»). The frame and the heading in our UI's ochre (Palette.UI_HEAD;
 ## the allies' gold is the three's alone).
 ##
-## It knows no director: the owner opens it with open() / open_refine() and hears
-## chosen(), refined() or closed().
+## It knows no director: the owner opens it with open() and hears chosen() or closed().
 class_name UpgradeSwapScreen
 extends Control
 
@@ -26,21 +22,14 @@ extends Control
 signal chosen(id: StringName)
 ## Shut without a swap.
 signal closed
-## «Модернизация»: upgrade `id` picked to raise a rarity step.
-signal refined(id: StringName)
 
 const GROUP := &"upgrade_swap"
 const TITLE := &"SWAP_TITLE"
 const SUBTITLE := &"SWAP_SUBTITLE"
 const KEYS := &"SWAP_KEYS"
-const KEYS_PAD := &"SWAP_KEYS_PAD"
-## «Модернизация»: no exchange, no way out - the menu's «выбор · выбрать».
-const REFINE_KEYS := &"MENU_KEYS"
 ## Wide enough for the longest card's line on one line («Отличник»'s).
 const WIDTH := 1100.0
 const ROW_HEIGHT := 48.0
-## «Модернизация»'s card: its name and line head the list.
-const REFINE := &"refine"
 const PIPS := preload("res://ui/level_pips.gd")
 const LEVEL := preload("res://ui/card_level.gd")
 ## The level's column by a row's name: the marks and «ур. N», the same width in every row.
@@ -55,8 +44,6 @@ var _list: VBoxContainer
 var _keys: Label
 var _title: Label
 var _subtitle: Label
-## Open for «Модернизация» (open_refine).
-var _refine: bool = false
 
 
 func _ready() -> void:
@@ -75,11 +62,10 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
 		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_keys.text = UiFocus.keys_for(REFINE_KEYS if _refine else KEYS, _gamepad)
+		_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if not _refine:
-			close()
+		close()
 		return
 	var key := event as InputEventKey
 	if key == null:
@@ -100,28 +86,9 @@ func _input(event: InputEvent) -> void:
 ## Shows the upgrades taken: each {"id", "title", "line", "count"} (Upgrades.card
 ## and, the old runs', how many times the run took it - read as its level).
 func open(cards: Array[Dictionary]) -> void:
-	_refine = false
 	_title.text = Strings.of(TITLE)
 	_subtitle.text = Strings.of(SUBTITLE)
 	_fill(cards)
-
-
-## §8яу.28: the taken upgrades `ids` «Модернизация» may raise (the director's
-## refine_choices), each as Upgrades.card shows it; nothing opens for none.
-func open_refine(ids: Array[StringName]) -> void:
-	var cards: Array[Dictionary] = []
-	for id in ids:
-		cards.append(Upgrades.card(id))
-	if cards.is_empty():
-		return
-	_refine = true
-	_title.text = Upgrades.title_of(REFINE)
-	_subtitle.text = Upgrades.line(REFINE)
-	_fill(cards)
-
-
-func is_refining() -> bool:
-	return visible and _refine
 
 
 func _fill(cards: Array[Dictionary]) -> void:
@@ -138,7 +105,7 @@ func _fill(cards: Array[Dictionary]) -> void:
 		var button := _row(id, card)
 		_list.add_child(button)
 		_rows.append(button)
-	_keys.text = UiFocus.keys_for(REFINE_KEYS if _refine else KEYS, _gamepad)
+	_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	visible = true
 	get_tree().paused = true
 	if not _rows.is_empty():
@@ -169,18 +136,13 @@ func row(id: StringName) -> Button:
 func choose(id: StringName) -> bool:
 	if not visible or not _ids.has(id):
 		return false
-	var refining := _refine
 	_hide()
-	if refining:
-		refined.emit(id)
-	else:
-		chosen.emit(id)
+	chosen.emit(id)
 	return true
 
 
 func _hide() -> void:
 	visible = false
-	_refine = false
 	get_tree().paused = _frozen_before
 	_frozen_before = false
 

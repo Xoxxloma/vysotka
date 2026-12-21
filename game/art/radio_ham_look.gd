@@ -5,8 +5,8 @@
 ## legs not the clip's). He sits now on his stool, at work on the teacher's typing
 ## (its hips' way all its own: his soles on the floor), the stool fitted under his
 ## hips as OffShiftLook's crate. His set stands on the table before him, out of his
-## hands, his hands at work by it; the table is the room's (its top DESK_TOP, its
-## near edge DESK_EDGE before him, legroom under it). No class_name:
+## hands, his hands at work by it; the table is the room's (its top DESK_TOP,
+## legroom under it). No class_name:
 ## preload("res://art/radio_ham_look.gd").
 extends "res://art/neighbour_look.gd"
 
@@ -17,7 +17,6 @@ const SEAT_PROP := "stool"
 ## The room's table: its top, its near edge before him (game-developer's room; its
 ## top the room's meta desk_top where it has one - Resident sets desk_top).
 const DESK_TOP := 0.7
-const DESK_EDGE := 0.3
 ## His set on it this far before his hips, between his hands' work.
 const SET_AHEAD := 0.62
 const SET_KIND := &"set"

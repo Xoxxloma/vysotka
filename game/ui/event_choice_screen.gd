@@ -20,7 +20,6 @@ signal card_closed
 
 const GROUP := &"event_choice"
 const KEYS := &"EVENT_KEYS"
-const KEYS_PAD := &"EVENT_KEYS_PAD"
 ## Task 47.2: the row that closes a card given.
 const TAKE := &"take"
 const TAKE_KEY := &"EVENT_CARD_TAKE"

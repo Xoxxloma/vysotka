@@ -30,7 +30,6 @@ const PORTRAIT := "res://art/portraits/%s/portrait_%s.png"
 const HERO := &"hero"
 const CALM := &"calm"
 const TALK := &"talk"
-const SURPRISED := &"surprised"
 ## Each one's second expression (§8н.15), «second» in the data means it.
 const SECOND: Dictionary[StringName, StringName] = {
 	&"hero": &"hard", &"doctor": &"focused", &"engineer": &"displeased", &"teacher": &"ironic",
@@ -72,7 +71,6 @@ const HEADS: Array[StringName] = [COOK, CLEANER, WARDEN]
 ## task 20 kept it (how many of house 1, tries 1, shelter 1, house 2... said),
 ## read once into the marks (_migrate_round).
 const HEARD_MEET := "meet"
-const HEARD_AFTER1 := "after1"
 const RETURN_AT := "return_at"
 const RETURN_LAST := "return_last"
 const ROUND_AT := "round"

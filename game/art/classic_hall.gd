@@ -70,7 +70,6 @@ const WINDOW := Vector2(1.3, 1.66)
 const WINDOW_SILL := DADO_HIGH + RAIL_HIGH + 0.02
 ## The trim's widest overhang each side of a window's glass (its lintel, window_bars).
 const WINDOW_TRIM := 0.18
-const CITY_SPAN := 0.2
 const CITY_SIZE := Vector2i(2048, 1024)
 ## Colours: no signal (red, teal, violet) - the marble white-grey, the plaster
 ## warm grey, the dado dark green-grey stone, the city's lights amber.

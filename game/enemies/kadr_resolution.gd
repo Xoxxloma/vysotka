@@ -96,11 +96,6 @@ func is_moving() -> bool:
 	return _time >= warn
 
 
-## The gap's centre in the world now (on the floor).
-func gap_point() -> Vector3:
-	return Vector3(gap_at, 0.0, front) if along_z else Vector3(front, 0.0, gap_at)
-
-
 ## Where the line will stand `seconds` from now.
 func front_in(seconds: float) -> float:
 	var moving := maxf(_time + seconds - maxf(warn, _time), 0.0)

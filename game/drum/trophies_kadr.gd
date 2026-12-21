@@ -210,11 +210,6 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	_tally(enemy, count)
 
 
-## The hits of a shot `enemy` has had since its last penalty (0: none, or one just came).
-func penalty_count(enemy: Node) -> int:
-	return int(_counts.get(enemy.get_instance_id(), 0)) if is_instance_valid(enemy) else 0
-
-
 func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
 	if is_instance_valid(enemy):
 		_counts.erase(enemy.get_instance_id())

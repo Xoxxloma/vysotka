@@ -50,8 +50,6 @@ const KNOBS := {
 }
 ## The places of its rooms by tier (CapitalRooms).
 const EDGE_NEAR := 1.5
-## A section under this share of a cell (the rest of a size) joins its neighbour.
-const REST_MIN := 1.6
 ## §8ям.6 (31.11b): an enemy walking off a cracked section is done this far past its edge, m.
 const WALKED_OFF := 0.3
 ## A role's own run when its role has no `<role>/speed` knob, m/s.
@@ -224,8 +222,8 @@ func end() -> void:
 
 # --- the sections ------------------------------------------------------------------
 
-## The floor's grid: `decree/capital_cell` cells, a size's rest to its edge cells
-## (none narrower than REST_MIN: joined to its neighbour). A section may fall
+## The floor's grid: `decree/capital_cell` cells, a size's rest split between its
+## edge cells. A section may fall
 ## unless by a door or a way in, or under a thing.
 func lay_sections() -> void:
 	sections.clear()

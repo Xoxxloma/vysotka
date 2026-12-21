@@ -28,7 +28,6 @@ const AMBER := Color(1.0, 0.62, 0.25)
 const COLD := Color(0.82, 0.9, 1.0)
 const BEACON := Palette.DANGER
 const SIGNS: Array[String] = ["КУХНЯ", "ПРАЧЕЧНАЯ", "ЭТАЖ 3", "ВЫХОДА НЕТ"]
-const NO_WAY_OUT := "ВЫХОДА НЕТ"
 ## The sign: where its letters' middle hangs on the wall, how high a letter is,
 ## the gap between letters, the tube's radius, how bright the tube is (over 1:
 ## the glow of the environment takes it), how far off the wall.

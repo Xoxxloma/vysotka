@@ -83,7 +83,6 @@ const THINGS_PREFIX := "props:"
 ## Task 5: an obstacle of kind "kit:<name>" is the kit `name` (Kit, game/rooms/kits).
 const KIT_PREFIX := "kit:"
 const THINGS_JITTER := 9.0
-const COLOR_PLANK := Color(0.45, 0.4, 0.33)
 ## A gas cylinder this near a row puts its stove next to it.
 const GAS_BY_ROW := 1.0
 ## The junk: name -> height it really has (m), how often it is chosen, how

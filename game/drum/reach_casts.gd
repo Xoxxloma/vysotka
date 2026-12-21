@@ -137,12 +137,6 @@ static func hook_reach(fx: ModuleEffects, from: Vector3, aim: Vector3, reach: fl
 	return reach if hit.is_empty() else ModuleEffects._flat(hit["position"]).distance_to(from)
 
 
-## The first enemy on the hook's line (nearest along it), null with none.
-static func hooked_of(fx: ModuleEffects, from: Vector3, aim: Vector3, reach: float, width: float) -> Node3D:
-	var first := hooked_all(fx, from, aim, reach, width, 1)
-	return first[0] if not first.is_empty() else null
-
-
 ## The first `count` enemies on the hook's line, nearest along it first.
 static func hooked_all(fx: ModuleEffects, from: Vector3, aim: Vector3, reach: float, width: float, count: int) -> Array[Node3D]:
 	var on_line: Array = []

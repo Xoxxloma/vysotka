@@ -133,11 +133,6 @@ func is_biting() -> bool:
 	return move == Move.WINDUP or move == Move.LUNGE
 
 
-## Seconds of the bite's windup left; 0 out of it.
-func bite_left() -> float:
-	return maxf(_left, 0.0) if move == Move.WINDUP else 0.0
-
-
 func cooldown_left() -> float:
 	return _cooldown_left
 

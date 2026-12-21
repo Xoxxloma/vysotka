@@ -28,9 +28,8 @@ const SHOOTER := &"shooter"
 const PSYCH := &"psych"
 const ORDER: Array[StringName] = [HEAVY, AGILE, SHOOTER, PSYCH]
 ## The player's names (the author, task 50: «Тяжеловес / Проныра / Стрелок / Любитель
-## хрома»; the codes and the rules' working words stay) and their genitive (a rung's line).
+## хрома»; the codes and the rules' working words stay).
 const NAMES: Dictionary[StringName, String] = {HEAVY: "Тяжеловес", AGILE: "Проныра", SHOOTER: "Стрелок", PSYCH: "Любитель хрома"}
-const GENITIVE: Dictionary[StringName, String] = {HEAVY: "Тяжеловеса", AGILE: "Проныры", SHOOTER: "Стрелка", PSYCH: "Любителя хрома"}
 ## The cards of a style its path counts to: the label's «Стрелок 2/3»; task 67 its rung
 ## comes to a leading style of this many cards.
 const STEP := 3

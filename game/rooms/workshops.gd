@@ -560,11 +560,10 @@ static func _line_free(layout: RoomLayout, at: Vector2) -> bool:
 
 ## Rules §8т.2, §8т.4 (task 21, idea 4): the fused grow into the workshops'
 ## machines - by a machines' row, a boiler room or a take-apart (an assembly or
-## a kit of the form's), the middle of one of its sides FUSED_OFF out; on free
-## floor off the machines (belts, presses), FUSED_FROM_SPAWN off the hero's way
-## in, FUSED_FROM_DOOR off the doors, FUSED_APART apart. Up to `count` by `rng`.
+## a kit of the form's); on free floor off the machines (belts, presses),
+## FUSED_FROM_SPAWN off the hero's way in, FUSED_FROM_DOOR off the doors,
+## FUSED_APART apart. Up to `count` by `rng`.
 const FUSED_THEMES: Array[StringName] = [Assemblies.MACHINES, Assemblies.BOILER, Assemblies.SCRAPYARD]
-const FUSED_OFF := 0.75
 const FUSED_CLEAR := 0.6
 const FUSED_FROM_SPAWN := 5.0
 const FUSED_FROM_DOOR := 3.0

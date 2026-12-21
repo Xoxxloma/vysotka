@@ -17,8 +17,6 @@ enum Mode { MOVE, SPRAY, STUN, HELD, THROWN }
 const WALK := "Unsteady_Walk"
 const RUN := "RunFast"
 const IDLE := "Idle"
-## Spraying, the lance points at the ally's chest this high.
-const AIM_HEIGHT := 0.9
 const HIT := "Hit_Reaction"
 const HIT_BY := 0.6
 const STUN_SEC := 0.35

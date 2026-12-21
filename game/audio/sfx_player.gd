@@ -630,14 +630,6 @@ func _drop_ended_loops() -> void:
 		return not loop.get("stopped", false) and player != null and not player.is_queued_for_deletion() and (loop["owner"] as WeakRef).get_ref() != null)
 
 
-## The loop's stream: its file set to loop over the whole of it.
-func _looped(id: StringName) -> AudioStream:
-	var streams := streams_of(id)
-	if streams.is_empty():
-		return null
-	return _looped_stream(streams[0])
-
-
 ## A copy of `stream` looped over the whole of it.
 func _looped_stream(stream: AudioStream) -> AudioStream:
 	var wav := stream as AudioStreamWAV

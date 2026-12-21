@@ -76,8 +76,6 @@ const PERKS: Dictionary[StringName, Array] = {
 ## The pages there are (§8л: 3-5 later) and those sold now.
 const PAGES_ALL := 5
 const PAGES_SOLD := 2
-## The tasks of a page.
-const PER_PAGE := 3
 ## Rules §8яу.23: the test's psychosis (whatever «Порог» moves) and its rooms in a row.
 const PSY_TEST := 60.0
 const TEST_ROOMS := 3

@@ -505,10 +505,9 @@ static func hints_wipe() -> void:
 ## numbers), "notes_read", "cards" (the roles whose cards are open), "cards_read".
 ## Archive is its reader; «Новая игра» wipes it with the rest of meta.cfg.
 const ARCHIVE_SECTION := "archive"
-const ARCHIVE_LISTS: Array[String] = ["notes", "notes_read", "cards", "cards_read"]
 
 
-## The list `key` of the archive (one of ARCHIVE_LISTS): its items as strings.
+## The list `key` of the archive (one of the four above): its items as strings.
 static func archive_list(key: String) -> PackedStringArray:
 	return PackedStringArray(_read().get_value(ARCHIVE_SECTION, key, PackedStringArray()))
 

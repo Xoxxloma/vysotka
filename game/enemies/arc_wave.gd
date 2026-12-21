@@ -93,14 +93,6 @@ func way_at(offset: float) -> Vector3:
 	return direction.rotated(Vector3.UP, offset)
 
 
-## True when `point` (flat) lies inside the sector's angle.
-func in_sector(point: Vector3) -> bool:
-	var offset := Vector3(point.x - centre.x, 0.0, point.z - centre.z)
-	if offset.length_squared() < 0.0001:
-		return true
-	return absf(direction.signed_angle_to(offset, Vector3.UP)) <= half
-
-
 ## How far piece `index` goes before a body of the world stops it.
 func end_of(index: int) -> float:
 	return _ends[index] if index >= 0 and index < _ends.size() else reach_max

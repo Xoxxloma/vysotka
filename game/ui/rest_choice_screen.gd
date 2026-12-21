@@ -22,7 +22,6 @@ const ROWS: Array[Array] = [
 	[REORDER, &"REST_REORDER", &"REST_REORDER_LINE"],
 ]
 const KEYS := &"REST_KEYS"
-const KEYS_PAD := &"REST_KEYS_PAD"
 const WIDTH := 820.0
 const ROW_HEIGHT := 46.0
 

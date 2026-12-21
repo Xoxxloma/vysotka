@@ -56,7 +56,6 @@ const COLOR_AMBER := Color(1.0, 0.62, 0.2)
 const COLOR_RED := Color(1.0, 0.12, 0.08)
 const COLOR_GROUT := Color(0.2, 0.21, 0.24)
 const COLOR_TILE := Color(0.3, 0.315, 0.35)
-const COLOR_STUB := Color(0.42, 0.43, 0.45)
 const COLOR_REBAR := Color(0.24, 0.23, 0.22)
 const COLOR_FRAME := Color(0.1, 0.11, 0.13)
 

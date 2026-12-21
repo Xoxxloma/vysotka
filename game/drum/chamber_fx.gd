@@ -30,9 +30,6 @@ const AIR_SHOCK := preload("res://drum/fx/air_shock.gdshader")
 const FLAME_POOL := preload("res://drum/fx/flame_pool.gdshader")
 const TEAL := Palette.HERO
 const AMBER := Palette.ORANGE
-const AMBER_DEEP := Color(0.9, 0.42, 0.1)
-## The flame's hot middle: still amber (hue 0.083), not the allies' gold.
-const AMBER_CORE := Color(1.0, 0.7, 0.4)
 ## «Керогаз»'s spilt oil under its flame: dark and neutral (§8яд.5в: no amber
 ## brown), never a red of danger.
 const OIL := Color(0.085, 0.08, 0.075)

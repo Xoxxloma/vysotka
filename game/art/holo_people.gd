@@ -70,11 +70,6 @@ static func shader() -> Shader:
 	return _shader
 
 
-## A material of its own (a fault of its own: `dropout` set on it).
-static func own_material() -> ShaderMaterial:
-	return material().duplicate() as ShaderMaterial
-
-
 ## Model `who` (a folder of holo_people) at `seconds` of clip `clip` (anims/mixamo) as
 ## still meshes, one for each second, in the model's space (metres of its file), its
 ## lowest point on y 0; made once a game and kept. `under` holds the model while it is

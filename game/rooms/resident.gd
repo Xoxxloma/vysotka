@@ -18,7 +18,6 @@ const TALK_REACH := 1.9
 const HINT_HEIGHT := 2.3
 const HINT_FONT := 40
 const COLOR_HINT := Color(0.86, 0.89, 0.93)
-const COLOR_GREY := Color(0.42, 0.43, 0.45)
 ## A swing this near and in front of the hero: he flinches, steps back this far.
 const FLINCH_REACH := 2.2
 const FLINCH_STEP := 0.5

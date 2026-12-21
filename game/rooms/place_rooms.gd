@@ -241,17 +241,9 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 
 
 const KIT_PREFIX := "kit:"
-## Rules §8г.4: what an island is (RoomLayout.islands' theme): the stoves along
-## a wall as in a communal kitchen, the tables with their chairs in the middle,
-## the junk in a corner, the sinks, the rows of seats, the building's work.
-const ISLAND_STOVES := &"stoves"
-const ISLAND_TABLES := &"tables"
-const ISLAND_JUNK := &"junk"
-const ISLAND_SINKS := &"sinks"
+## Rules §8г.4: an island's theme (RoomLayout.islands): the rows of seats; the
+## other rooms' islands are assemblies (rooms/kits).
 const ISLAND_SEATS := &"seats"
-const ISLAND_WORKS := &"works"
-## A landmark where it fell (the hall's chandelier) and what was swept against it.
-const ISLAND_FALLEN := &"fallen"
 ## The things of an island stand this close (§8г.4: «вплотную»).
 const ISLAND_GAP := 0.1
 ## Task 13 (§8д.3): the sizes of the places (_places) and the walls they stand
