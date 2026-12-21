@@ -152,6 +152,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
   4. ярус 2 «Цеха» (комнаты `t2_*`, станки, роли `Workforce`), босс — Бригада;
   5. крыша (`Tiers.roof_level()` = число ярусов + 1): одна комната `RoofRoom` с ядром;
   6. падение ядра → `finish_roof` → победа, прохождение (`MetaStore.add_pass`), прорыв (§8яг).
+- **Случайность.** Всё в геймплее — от сида забега: `RunState.rng(stream)`; крит — `STREAM_CRIT`, пересев на каждый `room_started` (`director/fight.gd`); враги с жеребьёвкой (Кадровик, Начальник, Ведущий и копии) — `seed_with(run.rng(STREAM_FOE))`. `RandomNumberGenerator.new()` без сида забега в логике запрещён (engineering.md §6.2).
 - **`RunState`** — сид, ярус, комната, путь, лом, перенесённые каморы, улучшения, аугментации, встреченные роли, вентиляция, ответы дома.
 - **Награды и мета:** `TierRewards`, `Upgrades`, `MetaPerks` (покупки в подвале), `MetaTrail`, `TeacherTasks`, `Archive` (картотека), `HouseMemory` / `HouseVoice` («Дом помнит», табло), `ResidentEvents` (жильцы).
 - **Сохранения:** `MetaStore` (статический; `user://meta.cfg`, без окна — `user://meta_headless.cfg`): лом, ступени, `tier_reached`, `passes`, `breakthroughs`, `ending`, картотека, разговоры, `run_in_progress`, `new_game`. `SaveFile` — запись через `.tmp` и `.bak`, перенос версий (§8ы).
