@@ -676,7 +676,7 @@ comment-history | game/tests/qa/test_qa_drum.gd | 2
 comment-history | game/tests/qa/test_qa_elite6.gd | 2
 comment-history | game/tests/qa/test_qa_ending21.gd | 2
 comment-history | game/tests/qa/test_qa_enemies.gd | 6
-comment-history | game/tests/qa/test_qa_enemies21.gd | 15
+comment-history | game/tests/qa/test_qa_enemies21.gd | 12
 comment-history | game/tests/qa/test_qa_env.gd | 7
 comment-history | game/tests/qa/test_qa_event_swaps30.gd | 9
 comment-history | game/tests/qa/test_qa_explain62.gd | 2
@@ -691,7 +691,7 @@ comment-history | game/tests/qa/test_qa_floor13.gd | 2
 comment-history | game/tests/qa/test_qa_floor22.gd | 12
 comment-history | game/tests/qa/test_qa_foreman59.gd | 4
 comment-history | game/tests/qa/test_qa_grab.gd | 1
-comment-history | game/tests/qa/test_qa_guards10.gd | 15
+comment-history | game/tests/qa/test_qa_guards10.gd | 13
 comment-history | game/tests/qa/test_qa_hatch27.gd | 6
 comment-history | game/tests/qa/test_qa_hazards10.gd | 2
 comment-history | game/tests/qa/test_qa_hero.gd | 2
@@ -739,7 +739,7 @@ comment-history | game/tests/qa/test_qa_music47.gd | 5
 comment-history | game/tests/qa/test_qa_nanorem14.gd | 2
 comment-history | game/tests/qa/test_qa_nanorem44.gd | 1
 comment-history | game/tests/qa/test_qa_neighbours35.gd | 2
-comment-history | game/tests/qa/test_qa_neon12.gd | 5
+comment-history | game/tests/qa/test_qa_neon12.gd | 4
 comment-history | game/tests/qa/test_qa_numbers.gd | 5
 comment-history | game/tests/qa/test_qa_office73.gd | 4
 comment-history | game/tests/qa/test_qa_passives.gd | 11
@@ -786,7 +786,7 @@ comment-history | game/tests/qa/test_qa_specials10.gd | 6
 comment-history | game/tests/qa/test_qa_stairs51.gd | 5
 comment-history | game/tests/qa/test_qa_stash49.gd | 4
 comment-history | game/tests/qa/test_qa_step2_44.gd | 11
-comment-history | game/tests/qa/test_qa_story19.gd | 11
+comment-history | game/tests/qa/test_qa_story19.gd | 10
 comment-history | game/tests/qa/test_qa_stream.gd | 1
 comment-history | game/tests/qa/test_qa_strike10.gd | 6
 comment-history | game/tests/qa/test_qa_strike25.gd | 2
@@ -1385,11 +1385,11 @@ comment-history | game/ui/settings_screen.gd | 12
 comment-history | game/ui/shot_caption.gd | 2
 comment-history | game/ui/spare_mark.gd | 1
 comment-history | game/ui/talk_panel.gd | 12
-comment-history | game/ui/task_banner.gd | 2
+comment-history | game/ui/task_banner.gd | 1
 comment-history | game/ui/trophy_slots.gd | 3
 comment-history | game/ui/ui_focus.gd | 1
 comment-history | game/ui/unlock_note.gd | 3
-comment-history | game/ui/upgrade_swap_screen.gd | 4
+comment-history | game/ui/upgrade_swap_screen.gd | 3
 comment-history | game/ui/wheel_ring.gd | 2
 comment-history | game/waves/typist_gate.gd | 2
 comment-history | game/waves/wave_def.gd | 5
