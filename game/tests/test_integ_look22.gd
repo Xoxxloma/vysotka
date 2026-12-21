@@ -11,6 +11,7 @@ extends TestCase
 const SOURCE := &"test_integ_look22"
 const MAIN_SCENE := preload("res://main.tscn")
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -27,8 +28,7 @@ func cleanup() -> void:
 	Tiers.clear_numbers()
 	for action: StringName in [&"interact", &"ui_cancel"]:
 		Input.action_release(action)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	if tree != null:
 		tree.paused = false
 	super()
@@ -41,10 +41,9 @@ func _knob(key: StringName, value: float) -> void:
 ## A drum with the floor on (its ampoules' row shown), as test_ampoule stages it.
 func _drum_rig() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/start_accumulated", 0.0],
-			[&"psychosis/floor_mode", 1.0], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
+	LoopDrum.fresh()
+	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
+			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
@@ -96,7 +95,6 @@ func test_the_bottom_hud_hidden_while_a_talk_is_open_back_as_it_shuts() -> bool:
 func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	_knob(&"tier/event_rooms", 1.0)
 	_knob(&"run/tiers", 1.0)
-	_knob(&"drum/preset", float(DrumPresets.LOOP))
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 2507)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)

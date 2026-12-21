@@ -8,13 +8,13 @@
 ## on an augment's card.
 extends TestCase
 
-const STEP_3 := 3.0
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const SOURCE := &"test_chamber_icons30"
 const KNOBS: Dictionary[StringName, float] = {
 	&"run/rewards": 1.0,
 	&"drum/cooldown": 6.0,
 	&"drum/spin_cooldown": 1.5,
 	&"drum/enabled": 1.0,
-	&"drum/empty_mode": 0.0,
 	&"drum/cursed_always": 1.0,
 	&"drum/cursed_unseal": 3.0,
 	&"drum/passive_skip_cost": 0.5,
@@ -29,10 +29,6 @@ const TASK_50: Array[StringName] = [&"rail", &"harpoon", &"white_noise", &"vent"
 ## The old drum's modules: no art, their letters (the trophies stand in no chamber
 ## since §8яф.2, task 55: their slots' look is its own).
 const LETTERS_ONLY: Array[StringName] = [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]
-
-
-func pinned() -> Dictionary:
-	return OLD_PSYCHOSIS
 
 
 static func _ids() -> Array[StringName]:
@@ -126,20 +122,20 @@ func test_the_colours_by_type() -> bool:
 
 func _drum() -> DrumController:
 	for key: StringName in KNOBS:
-		Tuning.set_value(key, KNOBS[key])
-	Tuning.set_value(&"drum/preset", STEP_3)
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, KNOBS[key])
 	var controller := DrumController.new()
 	add_node(controller)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	controller.setup(rng)
-	controller.combat_active = true
+	LoopDrum.start(controller, 1)
 	return controller
 
 
 func _after() -> void:
-	Tuning.set_value(&"run/rewards", 1.0)
-	Tuning.set_value(&"drum/preset", 1.0)
+	Tuning.remove_modifiers(SOURCE)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	super()
 
 
 ## The HUD's dial (§8як.8) and the rewards' drum: icons instead of the letters.

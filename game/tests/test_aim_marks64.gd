@@ -13,6 +13,7 @@ const SOURCE := &"test_aim_marks64"
 const POOL_RADIUS := 2.0
 ## The echo's time (the task's «короткая отметка»): gone well within a second.
 const ECHO_GONE_SEC := 0.8
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -25,8 +26,7 @@ func cleanup() -> void:
 	if Events.drum_fired.is_connected(_on_fired):
 		Events.drum_fired.disconnect(_on_fired)
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	super()
 
 
@@ -37,10 +37,8 @@ func _on_fired(result: Dictionary) -> void:
 ## The loop's drum with `id` in chamber 1 under the hammer, charged; Q draws chamber 1.
 func _stage(id: StringName) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	var holder := Node.new()

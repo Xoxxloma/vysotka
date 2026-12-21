@@ -10,12 +10,12 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SHOCK_SCENE := preload("res://enemies/shock.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 
 func cleanup() -> void:
 	super.cleanup()
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 
 
 func _director() -> AudioDirector:
@@ -141,8 +141,7 @@ func test_the_marks_never_take_a_boss_s_voice() -> bool:
 func test_any_fist_on_intact_armour_rings_the_steel_alone() -> bool:
 	# The loop's drum: its brutes wear armour (as test_sound's).
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	var audio := _director()
 	var player := PLAYER_SCENE.instantiate() as Node3D
 	add_node(player)

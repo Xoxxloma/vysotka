@@ -114,7 +114,7 @@ func test_input_actions_exist() -> bool:
 		"move_left", "move_right", "move_up", "move_down",
 		"aim_left", "aim_right", "aim_up", "aim_down",
 		"punch", "grab", "dash", "drum_fire", "drum_click", "drum_spin", "interact",
-		"pause", "confirm", "debug_toggle", "session_drum", "session_mode", "session_peek",
+		"pause", "confirm", "debug_toggle",
 		"quit_game", "toggle_fullscreen",
 	]:
 		check(InputMap.has_action(action), "input action `%s` is in project.godot" % action)

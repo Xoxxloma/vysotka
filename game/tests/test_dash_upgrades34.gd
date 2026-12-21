@@ -13,6 +13,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const DashUps := preload("res://run/dash_upgrades.gd")
 const SOURCE := &"test_dash_upgrades34"
 const HP := 1000.0
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -23,7 +24,6 @@ func cleanup() -> void:
 	super.cleanup()
 	Upgrades.clear()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 
 
 ## A floor, the hero at the origin, the rewards' drum with `ids` in chambers 2, 3 ...
@@ -38,11 +38,8 @@ func _stage(ids: Array[StringName] = []) -> void:
 	add_node(body)
 	body.global_position = Vector3(0.0, -0.5, 0.0)
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 3.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
 	Tuning.set_value(Upgrades.POWER, 1.5)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)

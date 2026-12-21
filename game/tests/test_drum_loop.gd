@@ -1,4 +1,4 @@
-## The loop of task 10 (rules §8в.5-11, DrumPresets.LOOP): no R; the
+## The loop of task 10 (rules §8в.5-11, the game's drum): no R; the
 ## fists charge the drum (a swing that hit -0.4 s, no 4 s floor, «Рекуператор»
 ## too); F (§8ящ, task 65: never the strong strike) fires the chamber under the
 ## hammer through DrumController.loop_shot() - a module or a passive's misfire that spends
@@ -14,6 +14,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const SOURCE := &"test_drum_loop"
 const COOLDOWN := 6.0
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -30,19 +31,15 @@ func cleanup() -> void:
 	if Events.caption_requested.is_connected(_on_caption):
 		Events.caption_requested.disconnect(_on_caption)
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 
 
 ## The hero at the origin aiming at -Z; the loop's drum (the wave in chamber 1)
 ## with `ids` put into chambers 2, 3 ...; in a fight, charged.
-func _stage(ids: Array[StringName] = [], preset: float = 7.0) -> void:
+func _stage(ids: Array[StringName] = []) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", preset)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/gain_scale", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, COOLDOWN)
@@ -92,14 +89,10 @@ func _charge() -> void:
 	_controller.advance(_controller.cooldown_left() + 0.01)
 
 
-func test_the_loop_is_preset_7() -> bool:
-	check_eq(DrumPresets.LOOP, 7, "§8в preset 7")
-	check_eq(DrumPresets.title(DrumPresets.LOOP), "Петля", "«Петля»")
-	check_eq(DrumPresets.LAST, DrumPresets.LOOP, "the last of the F1 buttons")
-	check(DrumPresets.takes_rewards(DrumPresets.LOOP), "§8в with the rewards of §8б")
-	check(DrumPresets.has_psychosis(DrumPresets.LOOP) and DrumPresets.highlights(DrumPresets.LOOP), "§8в.7 psychosis; the next one seen")
-	check(not DrumPresets.can_spin(DrumPresets.LOOP) and DrumPresets.q_mode(DrumPresets.LOOP) == DrumPresets.Q_LOOP, "§8в.6 no R; Q its own")
-	check_eq(Tuning.default_of(&"drum/preset") if Tuning.has_key(&"drum/preset") else DrumController.TUNING[&"drum/preset"], 7.0, "§8д.21 the code's default is the loop")
+func test_the_loop_s_knobs() -> bool:
+	_stage()
+	check(LoopDrum.is_game_drum(_controller), "§8в with the rewards of §8б: the game's drum")
+	check(_controller.psychosis_shown() and _controller.hammer_visible(), "§8в.7 psychosis; the next one seen")
 	for key: StringName in [&"drum/charge_per_hit", &"drum/q_misfire_cost", &"drum/ratchet"]:
 		check(DrumController.TUNING.has(key), "F1 knob `%s`" % key)
 	check_near(DrumController.TUNING[&"drum/charge_per_hit"], 0.4, "§8в.5 0.4 s a swing", 0.0001)
@@ -203,10 +196,8 @@ func test_q_spins_and_fires_a_chamber_drawn_at_random() -> bool:
 ## an equal share - the passive one too; the empty ones never.
 func test_q_draws_the_loaded_chambers_alike() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	var controller := DrumController.new()
 	add_node(controller)
 	var rng := RandomNumberGenerator.new()
@@ -396,14 +387,4 @@ func test_the_families_colours() -> bool:
 	for id: StringName in [&"heartburst", &"arson", &"chain", &"casing"]:
 		check_eq(ChamberMark.family_color(id), ChamberMark.AMBER, "§8яд.1 %s amber" % id)
 	check_eq(String(ModuleDb.get_def(&"ram_drive").short), "Таран-привод", "the scriptwriter: «Таран-привод», not «Таран» twice")
-	return true
-
-
-func test_out_of_the_loop_nothing_changes() -> bool:
-	_stage([], 3.0)
-	check(not _controller.is_loop(), "step 3 is no loop")
-	check_eq(_controller.loop_shot(), {"charged": false, "outcome": &"", "module": ModuleDb.NONE}, "strike_shot: nothing out of the loop")
-	check_near(_controller.charge_by_fists(1), 0.0, "the fists do not charge", 0.0001)
-	check(_controller.fire(), "F fires as before")
-	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "no glow")
 	return true

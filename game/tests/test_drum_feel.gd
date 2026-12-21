@@ -1,12 +1,14 @@
-## The feel of a shot (rules §3а «Ощущение выстрела»), slice (б): the drum on the
-## hero's forearm and the circle of the HUD turn a chamber in 0.12 s at every F
-## and Q, two turns and on in 0.5 s at a spin; a shot stops the frame 0.06 s and
-## shakes the camera, a misfire does neither; the cursed chamber flashes violet
-## at the edges and warps the screen; the click, the shot, the dry misfire and
-## the glitch each sound their own.
+## The feel of a shot (rules §3а «Ощущение выстрела»), slice (б), in the game's drum (the
+## loop): the drum on the hero's forearm and the circle of the HUD turn a chamber in
+## 0.12 s at every F, two turns and on in 0.5 s at Q's spin (§8яу.12); a shot stops the
+## frame 0.06 s and shakes the camera, a misfire does neither; a discharge flashes the
+## edges and warps the screen; the shot and the dry misfire each sound their own.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+## Six loaded chambers: every F turns the drum by one.
+const SIX: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing"]
 
 var _player: Player
 var _controller: DrumController
@@ -15,29 +17,17 @@ var _controller: DrumController
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(&"test_drum_feel")
-	Tuning.set_value(&"drum/preset", 1.0)
 	for key: StringName in DrumArm.TUNING:
 		Tuning.set_value(key, DrumArm.TUNING[key])
 
 
-func _stage(preset: int) -> void:
-	# The knobs of §3а at their defaults, whatever a test before left.
-	for key: StringName in [&"drum/cooldown", &"drum/spin_cooldown", &"drum/skip_lock", &"drum/empty_mode", &"drum/misfire_per_strong", &"drum/mode", &"drum/peek"]:
-		Tuning.set_value(key, DrumController.TUNING[key] if DrumController.TUNING.has(key) else Drum.DEFAULTS[key])
+func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(preset))
-	# The drums of §3а as they are: not the rewards' drum of task 8 (§8б, the lead).
-	Tuning.add_modifier(&"test_drum_feel", &"run/rewards", Tuning.Op.SET, 0.0)
-	# Q-15: the run's preset puts its numbers on the knobs as if it were chosen now.
-	DrumController.numbers_of = -99
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_controller = DrumController.new()
 	add_node(_controller)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	_controller.setup(rng)
-	_controller.combat_active = true
+	LoopDrum.start(_controller, 11, SIX)
 
 
 func _ready_now() -> void:
@@ -88,15 +78,12 @@ func test_a_turn_takes_0_12_s_and_a_spin_two_turns_in_0_5_s() -> bool:
 
 
 func test_the_circle_turns_the_hammer_chamber_to_the_top_in_0_12_s() -> bool:
-	_stage(3)
+	_stage()
 	var widget := _widget()
 	await frames(1)
-	for press in [&"fire", &"q", &"fire", &"q"]:
+	for press in [&"fire", &"fire", &"fire"]:
 		_ready_now()
-		if press == &"fire":
-			_controller.fire()
-		else:
-			_controller.dry_click()
+		_controller.fire()
 		await frames(1)
 		check(widget.is_turning(), "%s: the circle turns, not jumps" % press)
 		await seconds(0.15)
@@ -105,24 +92,26 @@ func test_the_circle_turns_the_hammer_chamber_to_the_top_in_0_12_s() -> bool:
 	return true
 
 
-func test_a_spin_turns_the_circle_twice_and_on() -> bool:
-	_stage(DrumPresets.REVOLVER)
+## §8яу.12 with 64.3: Q's spin - a whole turn and on to the chamber that fired, then a
+## click on to the hammer's chamber; all of it within 0.35 s.
+func test_q_s_spin_turns_the_circle_a_whole_turn_and_back_to_the_hammer() -> bool:
+	_stage()
 	var widget := _widget()
 	await frames(1)
 	var before := widget.turned()
 	_ready_now()
-	check(_controller.spin(), "R spins in 4А")
-	await seconds(0.25)
-	check(widget.is_turning(), "still turning at 0.25 s")
-	await seconds(0.3)
-	check(not widget.is_turning(), "done by 0.5 s")
-	check(widget.turned() - before >= 2.0 * _controller.drum.chamber_count(), "two whole turns at least: %.1f chambers" % (widget.turned() - before))
+	check(_controller.dry_click(), "§8яу.12 Q spins the loop's drum")
+	await frames(1)
+	check(widget.is_turning(), "the circle turns")
+	await seconds(0.4)
+	check(not widget.is_turning(), "§8яу.12 (64.3) done within 0.35 s")
+	check(widget.turned() - before >= _controller.drum.chamber_count(), "a whole turn at least: %.1f chambers" % (widget.turned() - before))
 	check_eq(_top(widget), _controller.drum.hammer, "and the hammer's chamber at the top")
 	return true
 
 
 func test_the_drum_on_the_forearm_turns_with_the_shots() -> bool:
-	_stage(1)
+	_stage()
 	var arm := DrumArm.attach(_player, _controller)
 	await frames(40)
 	var on_model := not _player.find_children("*", "Skeleton3D", true, false).is_empty()
@@ -131,7 +120,7 @@ func test_the_drum_on_the_forearm_turns_with_the_shots() -> bool:
 	else:
 		check(arm.get_parent() == _player, "a hero with no model wears it at his side")
 	check(arm.visible, "seen with a drum")
-	check_eq(arm.chamber_count(), 3, "a chamber for each of the drum's")
+	check_eq(arm.chamber_count(), 6, "a chamber for each of the drum's")
 	var barrel := arm.get_node(^"Barrel") as Node3D
 	var angle := barrel.rotation.y
 	_ready_now()
@@ -140,34 +129,12 @@ func test_the_drum_on_the_forearm_turns_with_the_shots() -> bool:
 	check(arm.is_turning(), "turns at F")
 	await seconds(0.15)
 	check(not arm.is_turning(), "a chamber in 0.12 s")
-	check_near(angle_difference(angle, barrel.rotation.y), -TAU / 3.0, "a third of a turn", 0.01)
-	# The preset holds for the run (a new one reloads the scene); the switch acts at once.
+	check_near(angle_difference(angle, barrel.rotation.y), -TAU / 6.0, "a sixth of a turn", 0.01)
+	# The switch acts at once.
 	Tuning.set_value(&"drum/enabled", 0.0)
 	Events.drum_changed.emit()
 	check(not arm.visible, "no drum, no drum on the arm")
 	Tuning.set_value(&"drum/enabled", 1.0)
-	return true
-
-
-## A drum of another size (a preset's three, the old drum's six, §8яу.1): the
-## chambers on the forearm built anew under their own names, Chamber0.. QA: the old ones, queued, kept the names to the
-## frame's end and the new ones got made-up names.
-func test_the_drum_on_the_forearm_rebuilds_its_chambers_by_name() -> bool:
-	_stage(1)
-	var arm := DrumArm.attach(_player, _controller)
-	await frames(3)
-	var barrel := arm.get_node(^"Barrel") as Node3D
-	check_eq(arm.chamber_count(), 3, "control: the preset's three chambers")
-	_controller.drum.setup(0)
-	Events.drum_changed.emit()
-	check_eq(arm.chamber_count(), 6, "control: the old drum's six")
-	for i in 6:
-		var now := barrel.get_node_or_null(NodePath("Chamber%d" % i))
-		check(now != null and not now.is_queued_for_deletion(), "Chamber%d by its name at once, a new one" % i)
-	await frames(2)
-	check_eq(barrel.get_child_count(), 7, "the body and six chambers, the three gone")
-	for i in 6:
-		check(barrel.get_node_or_null(NodePath("Chamber%d" % i)) != null, "Chamber%d by its name" % i)
 	return true
 
 
@@ -212,8 +179,8 @@ func test_a_discharge_flashes_static_and_warps_the_screen() -> bool:
 	return true
 
 
-func test_the_click_the_shot_and_the_dry_misfire_sound_their_own() -> bool:
-	var names: Array[StringName] = [&"drum_skip", &"drum_module", &"drum_misfire"]
+func test_the_shot_and_the_dry_misfire_sound_their_own() -> bool:
+	var names: Array[StringName] = [&"drum_module", &"drum_misfire"]
 	var rendered: Array = []
 	for sound in names:
 		var samples := SfxSynth.render(sound)
@@ -222,12 +189,11 @@ func test_the_click_the_shot_and_the_dry_misfire_sound_their_own() -> bool:
 	for a in names.size():
 		for b in range(a + 1, names.size()):
 			check(rendered[a] != rendered[b], "`%s` is not `%s`" % [names[a], names[b]])
-	check(SfxSynth.duration_of(rendered[2]) <= 0.08, "the dry misfire is short: %.3f s" % SfxSynth.duration_of(rendered[2]))
-	check(SfxSynth.duration_of(rendered[2]) < SfxSynth.duration_of(rendered[1]) * 0.5, "far shorter than the shot: no ring")
+	check(SfxSynth.duration_of(rendered[1]) <= 0.08, "the dry misfire is short: %.3f s" % SfxSynth.duration_of(rendered[1]))
+	check(SfxSynth.duration_of(rendered[1]) < SfxSynth.duration_of(rendered[0]) * 0.5, "far shorter than the shot: no ring")
 	var audio := AudioDirector.new()
 	add_node(audio)
 	await frames(1)
-	Events.drum_fired.emit({"outcome": Drum.OUT_STEP, "module": &"", "chamber": 0})
 	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 1})
 	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"", "chamber": 2})
 	for sound in names:
@@ -240,7 +206,7 @@ func test_the_click_the_shot_and_the_dry_misfire_sound_their_own() -> bool:
 ## its chambers lit teal while the drum is ready and dark through its recharge.
 ## At their defaults (1, 0) it is as it was.
 func test_the_drum_on_the_forearm_grows_and_lights_by_its_knobs() -> bool:
-	_stage(3)
+	_stage()
 	var arm := DrumArm.attach(_player, _controller)
 	await frames(3)
 	var barrel := arm.get_node(^"Barrel") as Node3D

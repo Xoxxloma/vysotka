@@ -1,7 +1,6 @@
-## The drum presets of the autonomous run 1 (rules §3а), slice (а): the model of
-## a drum of 3 or 6 chambers (§8яу.1: no cursed one), steps 1 and 2 (wave, lunge, stun in order; Q a step
-## with no cooldown and a hold of the hero), a preset change starts a new run,
-## the F1 buttons, and the three modules with the numbers of the presets.
+## The modules of the drum presets of the autonomous run 1 (rules §3а), cast on the game's
+## drum (the loop, rules §8д.21 - the presets themselves are gone): the wave, the stun's
+## cone, the chain, the arson's canister and its afterburn, the casing, «Синтез»'s core.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -9,12 +8,12 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const DT := 1.0 / 60.0
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
 var _fired: Array[Dictionary] = []
-var _locks: Array[float] = []
 
 
 func cleanup() -> void:
@@ -22,7 +21,6 @@ func cleanup() -> void:
 		Events.drum_fired.disconnect(_on_fired)
 	Tuning.remove_modifiers(&"test_drum_presets")
 	super.cleanup()
-	Tuning.set_value(&"drum/preset", 1.0)
 	Tuning.set_value(&"drum/enabled", 1.0)
 
 
@@ -30,36 +28,24 @@ func _on_fired(result: Dictionary) -> void:
 	_fired.append(result)
 
 
-## The hero at the origin aiming at -Z, a drum of `preset` started and in a fight,
-## its effects. No psychosis bonus on damage below step 3.
-func _stage(preset: int, with_effects: bool = true) -> void:
-	# The knobs of §3а at their defaults, whatever a test before left.
-	for key: StringName in [&"drum/cooldown", &"drum/spin_cooldown", &"drum/skip_lock", &"drum/empty_mode", &"drum/misfire_per_strong", &"drum/mode", &"drum/peek"]:
-		Tuning.set_value(key, DrumController.TUNING[key] if DrumController.TUNING.has(key) else Drum.DEFAULTS[key])
+## Step 3's six: the modules these tests cast, each in the drum.
+const SIX: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing"]
+
+
+## The hero at the origin aiming at -Z, the game's drum holding `ids` started and in a
+## fight, its effects.
+func _stage(ids: Array[StringName] = SIX) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(preset))
-	# Q-15: the run's preset puts its numbers on the knobs as if it were chosen now.
-	DrumController.numbers_of = -99
-	# The numbers of the modules as the rules write them: no psychosis bonus on damage.
-	Tuning.add_modifier(&"test_drum_presets", &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
-	# The drums of §3а as they are: not the rewards' drum of task 8 (§8б, the lead).
-	Tuning.add_modifier(&"test_drum_presets", &"run/rewards", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
 	_controller = DrumController.new()
 	add_node(_controller)
-	if with_effects:
-		_effects = ModuleEffects.new()
-		add_node(_effects)
-		_effects.setup(_controller, _player)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	_controller.setup(rng)
-	_controller.combat_active = true
+	_effects = ModuleEffects.new()
+	add_node(_effects)
+	_effects.setup(_controller, _player)
+	LoopDrum.start(_controller, 7, ids)
 	_fired = []
-	_locks = []
-	_controller.skip_locked.connect(func(seconds: float) -> void: _locks.append(seconds))
 	if not Events.drum_fired.is_connected(_on_fired):
 		Events.drum_fired.connect(_on_fired)
 
@@ -79,208 +65,11 @@ func _enemy(scene: PackedScene, at: Vector3, hp: float = 1000.0) -> Enemy:
 	return enemy
 
 
-# --- the model ------------------------------------------------------------------
-
-
-func test_the_table_of_presets() -> bool:
-	check_eq(DrumPresets.chambers(DrumPresets.STEP_1), [&"wave", &"lunge", &"stun"] as Array[StringName], "step 1: wave, lunge, stun")
-	check_eq(DrumPresets.chambers(DrumPresets.STEP_2), DrumPresets.chambers(DrumPresets.STEP_1), "step 2 the same")
-	check_eq(DrumPresets.chambers(DrumPresets.STEP_3), [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing"] as Array[StringName], "§8яу.1 step 3: six, no cursed one")
-	check_eq(DrumPresets.chambers(DrumPresets.CONCEPT), [&"wave", &"lunge", DrumPresets.EMPTY, &"stun", DrumPresets.EMPTY, &"heartburst"] as Array[StringName], "§8яу.1 the concept: six")
-	check_eq(DrumPresets.REWARDS_CHAMBERS, [&"wave", DrumPresets.EMPTY, DrumPresets.EMPTY, DrumPresets.EMPTY, DrumPresets.EMPTY, DrumPresets.EMPTY] as Array[StringName], "§8яу.1 the loop's drum: the wave and five empty")
-	check(DrumPresets.chambers(DrumPresets.NONE).is_empty() and DrumPresets.chambers(DrumPresets.LEGACY).is_empty(), "none and the old drum lay no chambers")
-	check_eq([DrumPresets.q_mode(1), DrumPresets.q_mode(2), DrumPresets.q_mode(3), DrumPresets.q_mode(4), DrumPresets.q_mode(5), DrumPresets.q_mode(6)],
-		[DrumPresets.Q_NONE, DrumPresets.Q_STEP, DrumPresets.Q_STEP, DrumPresets.Q_DRY_CLICK, DrumPresets.Q_NONE, DrumPresets.Q_NONE], "what Q does in each")
-	for preset in range(0, 7):
-		check_eq(DrumPresets.can_spin(preset), preset == DrumPresets.REVOLVER, "R only in 4А: %d" % preset)
-		check_eq(DrumPresets.highlights(preset), preset >= 1 and preset <= 4, "the next chamber lit in 1-4А: %d" % preset)
-		check_eq(DrumPresets.is_random(preset), preset == 5 or preset == 6, "at random in 4Б and the concept: %d" % preset)
-		check_eq(DrumPresets.has_psychosis(preset), preset >= 3, "§3а.9 psychosis from step 3: %d" % preset)
-	check_eq(DrumPresets.of(9.0), DrumPresets.STEP_1, "an unknown preset is step 1")
-	return true
-
-
-func test_a_drum_of_three_fires_in_order_and_q_steps() -> bool:
-	var drum := Drum.new()
-	drum.setup_chambers(DrumPresets.chambers(DrumPresets.STEP_1))
-	var rng := RandomNumberGenerator.new()
-	check_eq(drum.chamber_count(), 3, "three chambers")
-	var seen: Array[StringName] = []
-	for i in 4:
-		var shot := drum.fire_chamber(false, rng, 0.0, false)
-		check_eq(shot["outcome"], Drum.OUT_MODULE, "no misfire without the tax")
-		seen.append(shot["module"])
-	check_eq(seen, [&"wave", &"lunge", &"stun", &"wave"] as Array[StringName], "in order, round and round")
-	var step := drum.step(false)
-	check_eq([step["outcome"], step["module"]], [Drum.OUT_STEP, &"lunge"], "Q steps over the lunge")
-	check_eq(drum.fire_chamber(false, rng, 0.0, false)["module"], &"stun", "the next shot is the stun")
-	return true
-
-
-func test_a_drum_of_six_and_the_empty() -> bool:
-	var drum := Drum.new()
-	drum.setup_chambers(DrumPresets.chambers(DrumPresets.CONCEPT))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	check_eq(drum.chamber_count(), 6, "§8яу.1 six")
-	drum.hammer = 2
-	var empty := drum.fire_chamber(false, rng, 0.0, false)
-	check_eq([empty["outcome"], empty["misfire_reason"]], [Drum.OUT_MISFIRE, Drum.REASON_EMPTY], "an empty chamber misfires: empty")
-	drum.hammer = 2
-	check_eq(drum.fire_chamber(false, rng, 0.0, true)["module"], &"stun", "empty chambers skipped: the next loaded one fires")
-	check_eq(drum.hammer, 5, "and the hammer jumps over the empty one after it")
-	check_eq(drum.strong_count(), 2, "the stun and the heartburst are strong")
-	var counts := {}
-	for i in 700:
-		var shot := drum.fire_chamber(true, rng, 0.0, true)
-		counts[shot["chamber"]] = int(counts.get(shot["chamber"], 0)) + 1
-	check(not counts.has(2) and not counts.has(4), "at random, empty skipped: never an empty chamber")
-	check_eq(counts.size(), 4, "the four others come")
-	return true
-
-
-# --- the controller -------------------------------------------------------------
-
-
-func test_step_1_is_the_default_three_chambers_in_order_6_s_no_q_no_r() -> bool:
-	# Rules §8д.21 (task 13): the loop is the code's default now; step 1 by its knob.
-	Tuning.set_value(&"drum/preset", 1.0)
-	_stage(1, false)
-	check_near(Tuning.default_of(&"drum/preset"), 7.0, "§8д.21 the preset by default is the loop (7)")
-	check_near(Tuning.default_of(&"drum/cooldown"), 10.0, "Q-15: the knob's default as it was")
-	check_near(Tuning.default_of(&"drum/spin_cooldown"), 3.0, "Q-15: as it was")
-	check_near(Tuning.base(&"drum/cooldown", 0.0), 6.0, "§3а.1 the preset put 6 s on it")
-	check_near(Tuning.base(&"drum/spin_cooldown", 0.0), 1.5, "§3а.4 and 1.5 s")
-	check_near(Tuning.base(&"loot/module_chance", 0.6), 0.0, "§3а and no loot")
-	check_near(Tuning.default_of(&"drum/skip_lock"), 0.35, "§3а.3 0.35 s")
-	for gone: StringName in [&"drum/cursed_always", &"drum/cursed_unseal", &"drum/unseal_bought", &"drum/cursed_power", &"drum/q_cost_mode", &"drum/q_recharge", &"drum/passive_skip_cost", &"drum/q_step_scale"]:
-		check(not DrumController.TUNING.has(gone), "§8яу.1, §8яу.14: no %s" % gone)
-	check_near(Tuning.default_of(&"drum/empty_mode"), 0.0, "§3а.7 a misfire")
-	check_near(RunDirector.TUNING[&"loot/module_chance"], 0.6, "Q-15: the loot knob's default as it was")
-	check_eq(_controller.drum.chamber_count(), 3, "three chambers")
-	check(_controller.hammer_visible(), "the next chamber lit")
-	check(not _controller.psychosis_shown(), "§3а.9 no psychosis at step 1")
-	var seen: Array[StringName] = []
-	for i in 4:
-		_ready_now()
-		check(_controller.fire(), "fires")
-		seen.append(_fired.back()["module"])
-	check_eq(seen, [&"wave", &"lunge", &"stun", &"wave"] as Array[StringName], "§3а.2 in order")
-	check_near(_controller.cooldown_left(), 6.0, "§3а.1 6 s after a shot")
-	_ready_now()
-	var hammer := _controller.drum.hammer
-	check(not _controller.dry_click(), "step 1: Q does nothing")
-	check(not _controller.spin(), "nor R")
-	check_eq(_controller.drum.hammer, hammer, "the drum did not turn")
-	return true
-
-
-func test_step_2_q_steps_only_with_the_drum_ready_and_holds_the_hero() -> bool:
-	_stage(2)
-	_ready_now()
-	_controller.fire()
-	check(not _controller.dry_click(), "§3а.3 in the cooldown Q does nothing")
-	check_eq(_controller.drum.hammer, 1, "the drum did not turn")
-	_ready_now()
-	check(_controller.dry_click(), "ready: Q steps")
-	check_eq(_controller.drum.hammer, 2, "one chamber on")
-	check(_controller.is_ready(), "§3а.3 no cooldown spent")
-	check_eq(_locks, [0.35] as Array[float], "the hero is held drum/skip_lock")
-	check(_player.is_stunned(), "busy with the drum: no walk, no blow")
-	await seconds(0.4)
-	check(not _player.is_stunned(), "free again after 0.35 s")
-	check_eq(_fired.back()["outcome"], Drum.OUT_STEP, "the drum says it stepped")
-	_controller.fire()
-	check_eq(_fired.back()["module"], &"stun", "Q stepped over the lunge")
-	return true
-
-
-func test_the_hold_of_q_makes_no_stun_sound() -> bool:
-	var audio := AudioDirector.new()
-	add_node(audio)
-	_stage(2)
-	await physics_frames(1)
-	_ready_now()
-	var stuns := audio.play_count(&"stun")
-	_controller.dry_click()
-	check_eq(audio.play_count(&"stun"), stuns, "Q's hold is not a stun to hear")
-	check_eq(audio.play_count(&"drum_skip"), 1, "Q clicks")
-	await physics_frames(2)
-	_player.stun(0.5)
-	check_eq(audio.play_count(&"stun"), stuns + 1, "control: a real stun still sounds")
-	return true
-
-
-func test_preset_0_has_no_drum_and_minus_1_is_the_old_one() -> bool:
-	_stage(0, false)
-	check(not _controller.is_enabled(), "preset 0: no drum")
-	check(not _controller.fire(), "F does nothing")
-	_stage(-1, false)
-	Tuning.set_value(&"drum/mode", 1.0)
-	check(_controller.is_legacy(), "-1: the old drum")
-	check_eq(_controller.drum.chamber_count(), 6, "§8яу.1 of six chambers")
-	check_eq(_controller.drum.module_ids(), [&"wave", &"chain", &"stim"] as Array[StringName], "its starting modules")
-	check(_controller.dry_click(), "its revolver's Q is the dry click")
-	check(not _controller.is_ready(), "with the cooldown spent")
-	Tuning.set_value(&"drum/mode", 0.0)
-	return true
-
-
-# --- a new run, the F1 buttons --------------------------------------------------
-
-var _restarts: Array[int] = []
-
-
-func _overlay_with_director() -> RunOverlay:
-	var overlay := RunOverlay.new()
-	add_node(overlay)
-	var director := RunDirector.new()
-	add_node(director)
-	overlay.bind(director)
-	_restarts = []
-	director.restart_requested.connect(func(run_seed: int) -> void: _restarts.append(run_seed))
-	return overlay
-
-
-func test_a_preset_change_starts_a_new_run_once() -> bool:
-	Tuning.set_value(&"drum/preset", 1.0)
-	add_node(DrumController.new())
-	var overlay := _overlay_with_director()
-	Tuning.set_value(&"drum/preset", 2.0)
-	check_eq(_restarts.size(), 1, "§3а a preset set anywhere starts a new run")
-	check_eq(RunOverlay.pending_session_caption, "СЕССИЯ: ШАГ 2", "and the new run says which")
-	overlay.apply_preset(3)
-	check_eq(_restarts.size(), 2, "a preset button: one new run, not two")
-	check_near(Tuning.base(&"drum/preset", 0.0), 3.0, "the preset set")
-	overlay.apply_session(RunOverlay.SESSION_REVOLVER)
-	check_near(Tuning.base(&"drum/preset", 0.0), -1.0, "an old session is the drum as it was")
-	check_eq(_restarts.size(), 3, "one new run")
-	check_eq(RunOverlay.session_name(), "Наган", "named as before")
-	RunOverlay.pending_session_caption = ""
-	return true
-
-
-func test_the_f1_panel_has_a_button_per_preset() -> bool:
-	add_node(DrumController.new())
-	_overlay_with_director()
-	var hud := DebugHud.new()
-	add_node(hud)
-	for preset in range(0, 7):
-		var button := hud.get_preset_button(preset)
-		check(button != null and button.text == DrumPresets.title(preset), "a button «%s»" % DrumPresets.title(preset))
-	hud.get_preset_button(DrumPresets.CONCEPT).pressed.emit()
-	check_near(Tuning.base(&"drum/preset", 0.0), 6.0, "pressed: the concept")
-	check_eq(_restarts.size(), 1, "and a new run")
-	check(hud.get_session_button(RunOverlay.SESSION_ROULETTE) != null, "the old sessions are still there")
-	RunOverlay.pending_session_caption = ""
-	return true
-
-
 # --- the modules of the presets ---------------------------------------------------
 
 
 func test_the_wave_of_the_steps() -> bool:
-	_stage(1)
+	_stage()
 	var near := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -4.5))
 	var far := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -5.5))
 	var brute := _enemy(BRUTE_SCENE, Vector3(4.0, 0.0, 0.0))
@@ -295,7 +84,7 @@ func test_the_wave_of_the_steps() -> bool:
 
 
 func test_the_stun_cone() -> bool:
-	_stage(1)
+	_stage()
 	var ahead := _enemy(CREEP_SCENE, Vector3(1.0, 0.0, -5.0))
 	var aside := _enemy(CREEP_SCENE, Vector3(5.0, 0.0, -1.0))
 	var beyond := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -7.5))
@@ -314,105 +103,11 @@ func test_the_stun_cone() -> bool:
 	return true
 
 
-# --- the widget -------------------------------------------------------------------
-
-
-func test_the_widget_shows_three_chambers_with_the_hammer_at_the_top() -> bool:
-	_stage(1, false)
-	var widget := DrumWidget.new()
-	widget.size = Vector2(300.0, 340.0)
-	widget.bind(_controller)
-	add_node(widget)
-	await frames(1)
-	check_eq(widget.chamber_count(), 3, "three chambers")
-	for chamber in Drum.CHAMBERS:
-		check_eq(widget.chamber_node(chamber).visible, chamber < 3, "chamber %d shown: %s" % [chamber, chamber < 3])
-	for i in 4:
-		_ready_now()
-		_controller.fire()
-		# The circle turns a chamber in 0.12 s (rules §3а, slice б).
-		await seconds(0.15)
-		var top := -1
-		var least := INF
-		for chamber in 3:
-			var y := widget.chamber_node(chamber).get_global_rect().get_center().y
-			if y < least:
-				least = y
-				top = chamber
-		check_eq(top, _controller.drum.hammer, "after a shot the chamber under the hammer is at the top")
-	check_eq(widget.highlighted_chamber(), _controller.drum.hammer, "and lit")
-	return true
-
-
-func test_the_psychosis_bar_is_hidden_at_steps_1_and_2() -> bool:
-	_stage(2, false)
-	var bar := PsychosisBar.new()
-	bar.bind(_controller)
-	add_node(bar)
-	await frames(1)
-	bar.refresh()
-	check(not bar.visible, "§3а.9 no scale")
-	return true
-
-
 # --- slice (в): steps 3, 4А, 4Б, the modules of step 3 (§8яу.1: no cursed one) ---
 
 
-func test_step_3_six_in_order_no_cursed_one_and_plain_shots_no_psychosis() -> bool:
-	_stage(DrumPresets.STEP_3, false)
-	check_eq(_controller.drum.chamber_count(), 6, "§8яу.1 six chambers")
-	check(_controller.psychosis_shown(), "§3а.9 psychosis in step 3")
-	var seen: Array[StringName] = []
-	for i in 7:
-		_ready_now()
-		_controller.fire()
-		seen.append(_fired.back()["module"])
-	check_eq(seen, [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"wave"] as Array[StringName], "§3а in order, round again after the sixth")
-	check_near(_controller.cooldown_left(), 6.0, "§3а.1 6 s")
-	check_near(_controller.psychosis_accumulated(), 0.0, "§8яу.7 plain shots: no psychosis")
-	return true
-
-
-func test_4a_is_the_revolver_q_spends_the_cooldown_r_spins() -> bool:
-	_stage(DrumPresets.REVOLVER, false)
-	_ready_now()
-	check(_controller.dry_click(), "§3а.4 Q: the dry click")
-	check_eq(_fired.back()["outcome"], Drum.OUT_SKIP, "the chamber skipped")
-	check_eq(_controller.drum.hammer, 1, "the drum turned")
-	check_near(_controller.cooldown_left(), 6.0, "§3а.4 a full cooldown spent")
-	_ready_now()
-	check(_controller.spin(), "§3а.4 R spins")
-	check(not _controller.hammer_visible(), "the next chamber is not lit after R")
-	check_near(_controller.cooldown_left(), 1.5, "F, Q and R off 1.5 s")
-	check(not _controller.fire(), "F off")
-	_ready_now()
-	_controller.fire()
-	check(_controller.hammer_visible(), "lit again after the next F")
-	return true
-
-
-func test_4b_any_of_six_at_random_no_q_no_r_no_light_no_misfire() -> bool:
-	_stage(DrumPresets.RANDOM, false)
-	check(not _controller.hammer_visible(), "§3а.5 nothing lit")
-	var counts := {}
-	for i in 140:
-		_ready_now()
-		_controller.fire()
-		var shot: Dictionary = _fired.back()
-		var what: StringName = shot["module"] if shot["outcome"] == Drum.OUT_MODULE else &"misfire"
-		counts[what] = int(counts.get(what, 0)) + 1
-	for id in DrumPresets.STEP_3_UP:
-		check(int(counts.get(id, 0)) >= 10, "%s about one in six: %d" % [id, counts.get(id, 0)])
-	check(not counts.has(&"misfire"), "§3а.8 no misfires: %s" % [counts])
-	_ready_now()
-	var hammer := _controller.drum.hammer
-	check(not _controller.dry_click() and not _controller.spin(), "Q and R do nothing")
-	check_eq(_controller.drum.hammer, hammer, "the drum stands")
-	return true
-
-
 func test_the_chain_of_step_3() -> bool:
-	_stage(DrumPresets.STEP_3)
+	_stage()
 	var enemies: Array[Enemy] = []
 	# A line: the first 7.5 m off, then 5.5 m apart; the seventh too far.
 	for i in 7:
@@ -437,7 +132,7 @@ func test_the_chain_of_step_3() -> bool:
 ## (5 m ahead: the override's), its pool 4 m across there; the fire's numbers
 ## of §3а - 4 every 0.25 s for 4 s, 8 a second for 3 s off it.
 func test_the_arson_of_step_3_a_canister_s_pool_and_its_afterburn() -> bool:
-	_stage(DrumPresets.STEP_3)
+	_stage()
 	var near := _enemy(CREEP_SCENE, Vector3(1.2, 0.0, -5.5))
 	var past := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -7.6))
 	var walker := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -4.0))
@@ -461,80 +156,20 @@ func test_the_arson_of_step_3_a_canister_s_pool_and_its_afterburn() -> bool:
 
 
 func test_the_casing_of_step_3_takes_two_hits() -> bool:
-	_stage(DrumPresets.STEP_3)
+	_stage()
 	_effects.cast(&"casing")
 	check_eq(_player.get_casing(), 2, "two hits (task 85.4, was 3)")
-	return true
-
-
-func test_the_old_arson_does_not_burn_on() -> bool:
-	_stage(DrumPresets.LEGACY)
-	var walker := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
-	await physics_frames(2)
-	_effects.cast(&"arson")
-	walker.global_position = Vector3(6.0, 0.0, -3.0)
-	await seconds(1.0)
-	check_eq(_effects.afterburn_count(), 0, "§4's arson: no afterburn")
-	check_near(walker.health.max_hp - walker.health.hp, 3.0, "only the tick it stood in")
 	return true
 
 
 # --- slice (г): the whole concept, the empty chambers -----------------------------
 
 
-func _shots(count: int) -> Dictionary:
-	var counts := {}
-	for i in count:
-		_ready_now()
-		_controller.fire()
-		var shot: Dictionary = _fired.back()
-		var what: StringName
-		match shot["outcome"]:
-			Drum.OUT_MODULE:
-				what = shot["module"]
-			Drum.OUT_GLITCH:
-				what = &"cursed"
-			_:
-				what = StringName("misfire_" + String(shot.get("misfire_reason", "?")))
-		counts[what] = int(counts.get(what, 0)) + 1
-	return counts
-
-
-func test_the_concept_at_random_with_the_tax_and_empty_chambers_that_misfire() -> bool:
-	Tuning.set_value(&"drum/empty_mode", 0.0)
-	_stage(DrumPresets.CONCEPT)
-	check_eq(_controller.drum.chamber_count(), 6, "§8яу.1 six chambers")
-	check(not _controller.hammer_visible(), "§3а.5 nothing lit")
-	check(_controller.psychosis_shown(), "§3а.9 psychosis")
-	check_near(_controller.drum.misfire_tax(Tuning.f(&"drum/misfire_per_strong", 0.1)), 0.2, "§3а.8 two strong (the stun, the heartburst): a tax of 20 %")
-	_ready_now()
-	var hammer := _controller.drum.hammer
-	check(not _controller.dry_click() and not _controller.spin(), "Q and R do nothing")
-	check_eq(_controller.drum.hammer, hammer, "the drum stands")
-	var counts := _shots(350)
-	check(int(counts.get(&"misfire_empty", 0)) >= 85, "§3а.7 empty_mode 0: two empty chambers of six misfire, about 117 of 350: %s" % [counts])
-	check(int(counts.get(&"misfire_tax", 0)) >= 25, "§3а.8 the tax misfires a loaded one about 1 in 5: %s" % [counts])
-	for id in [&"wave", &"lunge", &"stun", &"heartburst"]:
-		check(int(counts.get(id, 0)) >= 20, "%s fires: %d" % [id, counts.get(id, 0)])
-	return true
-
-
-func test_empty_mode_1_skips_the_empty_chambers() -> bool:
-	Tuning.set_value(&"drum/empty_mode", 1.0)
-	_stage(DrumPresets.CONCEPT)
-	Tuning.set_value(&"drum/empty_mode", 1.0)
-	var counts := _shots(200)
-	check(not counts.has(&"misfire_empty"), "§3а.7 empty_mode 1: an empty chamber never fires: %s" % [counts])
-	check(int(counts.get(&"wave", 0)) >= 20, "the loaded ones come oftener: %s" % [counts])
-	Tuning.set_value(&"drum/empty_mode", 0.0)
-	return true
-
-
 ## Rules §8яб.2 (task 23): the presets' heartburst is «Синтез»'s core - thrown
 ## to the aim, 1.5 s of its pull, then 60 within 5 m of it; its +10 at the shot
 ## (§8яу.3: overclocked always - the drum's shot adds it, a cast alone none).
 func test_the_heartburst_of_the_concept() -> bool:
-	_stage(DrumPresets.CONCEPT)
+	_stage([&"wave", &"lunge", LoopDrum.EMPTY, &"stun", LoopDrum.EMPTY, &"heartburst"] as Array[StringName])
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -6.0))
 	await physics_frames(2)
 	var cast_before := _controller.psychosis_accumulated()
@@ -544,7 +179,6 @@ func test_the_heartburst_of_the_concept() -> bool:
 	await seconds(2.1)
 	check_near(creep.health.max_hp - creep.health.hp, 60.0, "§8яб.2 its blast: 60 within 5 m of where it fell")
 	# §8яу.3: overclocked always - its shot +10 psychosis.
-	Tuning.add_modifier(&"test_drum_presets", &"drum/misfire_per_strong", Tuning.Op.SET, 0.0)
 	var added := -1.0
 	for i in 300:
 		_ready_now()
@@ -562,7 +196,7 @@ func test_the_heartburst_of_the_concept() -> bool:
 ## stopped every afterburn (a freed instance taken into a typed variable broke
 ## the function each frame). Now its entry goes, the others burn on.
 func test_one_freed_while_burning_on_stops_no_other_afterburn() -> bool:
-	_stage(DrumPresets.STEP_3)
+	_stage()
 	var first := _enemy(CREEP_SCENE, Vector3(-0.5, 0.0, -5.0))
 	var second := _enemy(CREEP_SCENE, Vector3(0.5, 0.0, -5.0))
 	await physics_frames(2)
@@ -578,24 +212,4 @@ func test_one_freed_while_burning_on_stops_no_other_afterburn() -> bool:
 	await seconds(1.0)
 	check_eq(_effects.afterburn_count(), 1, "the freed one's entry went")
 	check_near(before - second.health.hp, 8.0, "the other burns on: 8 a second", 2.1)
-	return true
-
-
-## Q-15: a preset puts its numbers on the knobs as its first run begins; a run
-## of the same preset leaves the host's edits; -1 puts the old defaults back.
-func test_a_preset_puts_its_numbers_on_the_knobs_once() -> bool:
-	_stage(DrumPresets.STEP_2, false)
-	check_near(Tuning.base(&"drum/cooldown", 0.0), 6.0, "step 2 begins: 6 s")
-	Tuning.set_value(&"drum/cooldown", 4.0)
-	_controller.setup(RandomNumberGenerator.new())
-	check_near(Tuning.base(&"drum/cooldown", 0.0), 4.0, "the next run of step 2 keeps the host's 4 s")
-	Tuning.set_value(&"drum/preset", -1.0)
-	_controller.setup(RandomNumberGenerator.new())
-	check_near(Tuning.base(&"drum/cooldown", 0.0), 10.0, "the drum as it was: 10 s again")
-	check_near(Tuning.base(&"drum/spin_cooldown", 0.0), 3.0, "3 s")
-	check_near(Tuning.base(&"loot/module_chance", 0.0), 0.6, "and its loot")
-	Tuning.set_value(&"drum/preset", 0.0)
-	_controller.setup(RandomNumberGenerator.new())
-	check_near(Tuning.base(&"loot/module_chance", 0.6), 0.0, "no drum: no loot either")
-	Tuning.set_value(&"drum/preset", 1.0)
 	return true

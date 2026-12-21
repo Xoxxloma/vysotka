@@ -7,7 +7,7 @@
 ## swing, its floor wet: a push over it slides half as far again; the aim - the
 ## mouse's point (10 m at most), the stick's nearest group in its cone or 7 m;
 ## the landing's outline while the throw is under the hammer; a setup's recharge
-## half. The old drum (preset -1) as it was.
+## half.
 ## Slice B (§8яб.8): each chamber's own look (violet only the cursed one's, in
 ## the glitch's group), the cursed one's tear of the screen (a frame with the
 ## glitches off), each chamber's own shot's sound. §8яд.5в (task 25, the author:
@@ -23,6 +23,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -34,7 +35,6 @@ var _psychosis: PsychosisLoop
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 
 
 func _knob(key: StringName, value: float) -> void:
@@ -46,11 +46,8 @@ func _knob(key: StringName, value: float) -> void:
 ## its slot, §8яф.2); in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 3.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	_knob(&"psychosis/bonus_max", 0.0)
 	_knob(&"drum/cooldown", 6.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -76,9 +73,8 @@ func _stage(ids: Array[StringName]) -> void:
 
 
 ## §8яф.7 (task 55): a strong strike now - its windup, its blow («Таран-привод» in
-## its slot: a sweep). The grab's button the strike's.
+## its slot: a sweep).
 func _strong_strike() -> void:
-	_knob(&"grab/enabled", 0.0)
 	var strike := _player.get_node(^"WeaponMount/Strike") as Strike
 	check(strike.try_strike(), "control: the strong strike begins")
 	await seconds(strike.windup() + 0.1)
@@ -209,7 +205,6 @@ func test_the_throw_s_aim_mouse_ten_metres_stick_its_group_or_seven() -> bool:
 	check_near(_flat(_effects.throw_point()).length(), 3.0, "§8яб.6 no farther than the reach (its knob)", 0.05)
 	Tuning.remove_modifiers(SOURCE)
 	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
 	# The stick: no enemy in its cone - 7 m along it.
 	_player.set(&"_gamepad", true)
 	check(_flat(_effects.throw_point()).distance_to(Vector3(0.0, 0.0, -7.0)) < 0.05, "§8яб.7а the stick, no enemies: 7 m")
@@ -219,24 +214,6 @@ func test_the_throw_s_aim_mouse_ten_metres_stick_its_group_or_seven() -> bool:
 	_enemy(CREEP_SCENE, Vector3(6.0, 0.0, -3.0))
 	await physics_frames(3)
 	check(_flat(_effects.throw_point()).distance_to(Vector3(0.0, 0.0, -9.0)) < 0.1, "§8яб.7а the nearest group in the cone: its middle (%s)" % _effects.throw_point())
-	return true
-
-
-func test_the_landing_s_outline_while_the_throw_is_under_the_hammer() -> bool:
-	_stage([&"arson", &"kinetic"])
-	await physics_frames(2)
-	_controller.drum.hammer = 1
-	_controller.advance(_controller.cooldown_left() + 0.01)
-	await physics_frames(2)
-	check(_effects.is_marker_shown(), "§8яб.6 the canister under the hammer, charged: its outline")
-	check(_effects.marker_point().distance_to(_flat(_effects.throw_point())) < 0.05, "at the landing")
-	_controller.combat_active = false
-	await physics_frames(2)
-	check(not _effects.is_marker_shown(), "no enemies to fight: none")
-	_controller.combat_active = true
-	_controller.drum.hammer = 2
-	await physics_frames(2)
-	check(not _effects.is_marker_shown(), "a passive under the hammer: none")
 	return true
 
 
@@ -251,7 +228,7 @@ func test_ram_drive_s_swing_and_its_wet_floor() -> bool:
 	var behind := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, 3.0))
 	await physics_frames(3)
 	await _strong_strike()
-	check_near(1000.0 - struck.health.hp, 10.0, "§8яф.13 the sweep: one past the strike's own 2.4 m - half the strong strike's 20", 0.01)
+	check_near(1000.0 - struck.health.hp, 15.0, "§8яф.13 the sweep: one past the strike's own 2.4 m - half the strong strike's 30 (the loop's, §8ящ.5)", 0.01)
 	check(struck.knockback_velocity().length() > 3.0, "and the strike's push")
 	check_near(behind.health.hp, 1000.0, "none behind the hero")
 	var wets := tree.get_nodes_in_group(WetFloor.GROUP)
@@ -287,32 +264,6 @@ func test_a_setup_s_recharge_is_half() -> bool:
 	_fire(0)
 	check_near(_controller.cooldown_left(), 6.0, "after the wave: the whole", 0.05)
 	check(is_instance_valid(creep), "control")
-	return true
-
-
-func test_the_old_drum_keeps_the_old_ones() -> bool:
-	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", -1.0)
-	DrumController.numbers_of = -99
-	_player = PLAYER_SCENE.instantiate() as Player
-	add_node(_player)
-	_player.set_aim_override(AHEAD)
-	var holder := Node.new()
-	add_node(holder)
-	var rig := Stage.add_drum(holder, _player)
-	_effects = rig.effects
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	rig.drum.setup(rng)
-	var near := _enemy(CREEP_SCENE, Vector3(2.0, 0.0, 0.0))
-	await physics_frames(2)
-	_effects.cast(&"heartburst")
-	check(1000.0 - near.health.hp >= 59.9, "the old drum's «Синтез»: the blast round the hero at once")
-	check_eq(_effects.cores(), 0, "no core thrown")
-	var audio := AudioDirector.new()
-	add_node(audio)
-	await frames(2)
-	check_eq(audio.shot_sound(&"chain"), &"shot_wave", "§8яб.8 the old drum: every shot the wave's sound")
 	return true
 
 

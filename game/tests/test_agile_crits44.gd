@@ -18,6 +18,7 @@ const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_agile_crits44"
 const HP := 1000.0
 const PUNCH_FRAMES := 8
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _rig: Stage.DrumRig
@@ -30,7 +31,6 @@ func cleanup() -> void:
 	super.cleanup()
 	Upgrades.clear()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	_crits.clear()
 
 
@@ -52,8 +52,6 @@ func _stage(chance: float = 0.0) -> void:
 	add_node(body)
 	body.global_position = Vector3(0.0, -0.5, 0.0)
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 3.0)
-	DrumController.numbers_of = -99
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.global_position = Vector3.ZERO
@@ -61,10 +59,7 @@ func _stage(chance: float = 0.0) -> void:
 	var holder := Node.new()
 	add_node(holder)
 	_rig = Stage.add_drum(holder, _player)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 44
-	_rig.drum.setup(rng)
-	_rig.drum.combat_active = true
+	LoopDrum.start(_rig.drum, 44)
 	Events.player_crit.connect(_on_crit)
 
 
@@ -202,7 +197,6 @@ func test_tupolin_strikes_those_on_its_way_35_percent_no_crit() -> bool:
 ## The lead after e3752f4a: «Туполин»'s blow a fist's - a brute's armour takes it as a
 ## punch (×0.25, counted), no breach as a shot's.
 func test_tupolin_is_a_fist_s_blow_to_armour() -> bool:
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
 	Guards.new_run()
 	_stage()
 	Upgrades.apply({Upgrades.TUPOLIN: 3})  # Task 67: level 3 - 35 % (the lead: 25 / 30 / 35), the dash +75 %.
@@ -253,7 +247,8 @@ func test_spark_and_execute() -> bool:
 	var took := await _punch(creep)
 	check_near(took, 20.0, "§8яс.11 «Добивание»: on the stunned always a crit", 0.01)
 	var gone := before - _rig.drum.cooldown_left()
-	check_near(gone, 0.4 + PUNCH_FRAMES / 60.0, "§8яс.11 «Искра»: the crit cut the drum 0.4 s", 0.03)
+	# §8в.5: the loop's punch that hit charges the drum too, drum/charge_per_hit 0.4 s.
+	check_near(gone, 0.4 + 0.4 + PUNCH_FRAMES / 60.0, "§8яс.11 «Искра»: the crit cut the drum 0.4 s (and the punch's charge 0.4, §8в.5)", 0.03)
 	return true
 
 
@@ -267,7 +262,7 @@ func test_buckshot_and_breach_on_a_shot() -> bool:
 	var shots := ModuleDb.ids().filter(func(id: StringName) -> bool: return not ModuleDb.is_passive(id))
 	Events.drum_fired.emit({"outcome": &"module", "module": shots[0], "chamber": 0})
 	await physics_frames(2)
-	check_near(HP - round_him.health.hp, 20.0, "§8яс.11 «Картечь»: an enemy within 2 m - the charged strong strike's 20 round him 3 m", 0.01)
+	check_near(HP - round_him.health.hp, 30.0, "catalog «Картечь»: an enemy within 2 m - 30 round him 3 m (the loop's strong strike, §8ящ.5)", 0.01)
 	check_near(far.health.hp, HP, "§8яс.11 beyond 3 m nothing")
 	var seen: Array[HitInfo] = []
 	var hear := func(_enemy: Node3D, hit: HitInfo) -> void: seen.append(hit)

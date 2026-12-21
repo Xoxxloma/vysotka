@@ -6,24 +6,20 @@
 ## one), in the dial's colours; both screens drawn with it, open.
 extends TestCase
 
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const DIAL := preload("res://ui/dial_chamber.gd")
+const SOURCE := &"test_dial_chamber43"
 const KNOBS: Dictionary[StringName, float] = {
 	&"run/rewards": 1.0,
 	&"drum/cooldown": 6.0,
 	&"drum/enabled": 1.0,
-	&"drum/empty_mode": 0.0,
 	&"drum/misfire_per_strong": 0.0,
 	&"psychosis/start_accumulated": 0.0,
 }
 
 
-func pinned() -> Dictionary:
-	return OLD_PSYCHOSIS
-
-
 func cleanup() -> void:
-	Tuning.set_value(&"run/rewards", 1.0)
-	Tuning.set_value(&"drum/preset", 1.0)
+	Tuning.remove_modifiers(SOURCE)
 	if tree != null:
 		tree.paused = false
 	super()
@@ -31,13 +27,11 @@ func cleanup() -> void:
 
 func _drum() -> DrumController:
 	for key: StringName in KNOBS:
-		Tuning.set_value(key, KNOBS[key])
-	Tuning.set_value(&"drum/preset", 3.0)
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, KNOBS[key])
 	var controller := DrumController.new()
 	add_node(controller)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 43
-	controller.setup(rng)
+	LoopDrum.start(controller, 43)
+	controller.combat_active = false
 	return controller
 
 

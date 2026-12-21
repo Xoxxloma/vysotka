@@ -9,6 +9,7 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_hints26"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -17,8 +18,7 @@ var _director: RunDirector
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Settings.set_hints(true)
 	super()
 
@@ -97,9 +97,8 @@ func test_every_hint_has_its_words() -> bool:
 ## A fight with the loop's drum (as test_ampoule stages it) and a director in it.
 func _fight() -> FirstHints:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	for row: Array in [[&"psychosis/start_accumulated", 0.0], [&"psychosis/floor_mode", 1.0],
+	LoopDrum.fresh()
+	for row: Array in [[&"psychosis/start_accumulated", 0.0], 
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	var arena := Arena.new()

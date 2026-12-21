@@ -10,6 +10,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const SOURCE := &"test_augments"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -22,19 +23,15 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	for source: StringName in [Augments.NOZZLE_SOURCE, Augments.BREAK_SOURCE]:
 		Tuning.remove_modifiers(source)
-	Tuning.set_value(&"drum/preset", 1.0)
 
 
 ## The hero at the origin aiming at -Z; the rewards' drum with `ids` put into
 ## chambers 2, 3 ...; in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 3.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	# The numbers as the rules write them: no psychosis bonus on damage.
-	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, 6.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)

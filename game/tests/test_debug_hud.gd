@@ -92,36 +92,21 @@ func test_nothing_of_the_host_shows_while_the_panel_is_closed() -> bool:
 
 
 func test_the_session_line_of_the_host() -> bool:
-	# The drum as it was before the presets (drum/preset -1): a test of it.
-	Tuning.set_value(&"drum/preset", -1.0)
-	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
-	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/mode", 1.0)
-	Tuning.set_value(&"drum/peek", 1.0)
 	add_node(DrumController.new())
 	RunLog.player_label = "P3-1203"
 	var since := RunOverlay.session_started_msec
 	# The session began 12 min 31 s ago by the wall clock.
 	RunOverlay.session_started_msec = Time.get_ticks_msec() - 751000
-	check_eq(RunOverlay.session_text(), "P3-1203 · Наган + подсм. · 12:31", "label, session, time of the session")
+	var line := "P3-1203 · %s · 12:31" % RunOverlay.session_name(true)
+	check_eq(RunOverlay.session_text(), line, "label, session, time of the session")
 	var hud := _make_hud()
 	hud.set_panel_open(true)
 	await frames(1)
-	check(hud.session_line_text().begins_with("P3-1203 · Наган + подсм. · 12:3"), "the panel shows it on top: %s" % hud.session_line_text())
+	check(hud.session_line_text().begins_with(line.left(-1)), "the panel shows it on top: %s" % hud.session_line_text())
 	hud.set_panel_open(false)
 	RunLog.player_label = ""
-	Tuning.set_value(&"drum/mode", 0.0)
-	Tuning.set_value(&"drum/peek", 0.0)
-	check(RunOverlay.session_text().begins_with("без метки · Рулетка · "), "no label yet: %s" % RunOverlay.session_text())
-	Tuning.set_value(&"drum/peek", 1.0)
-	check(RunOverlay.session_text().contains("· Рулетка ·"), "peeking means nothing in the roulette")
-	Tuning.set_value(&"drum/enabled", 0.0)
-	check(RunOverlay.session_text().contains("· Без барабана ·"), "the session without a drum")
+	check(RunOverlay.session_text().begins_with("без метки · "), "no label yet: %s" % RunOverlay.session_text())
 	RunOverlay.session_started_msec = since
-	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/peek", 0.0)
 	return true
 
 
@@ -142,13 +127,6 @@ func test_closed_panel_builds_no_rows_until_it_is_opened() -> bool:
 
 
 # --- the playtest host's part of the panel (rules, sections 9 and 12.6) ---------
-
-var _session_restarts: Array[int] = []
-
-
-func _on_session_restart(run_seed: int) -> void:
-	_session_restarts.append(run_seed)
-
 
 func test_player_label_goes_to_the_run_log() -> bool:
 	RunLog.player_label = ""
@@ -184,98 +162,6 @@ func test_typing_the_label_stops_the_game() -> bool:
 	check(tree.paused, "a game frozen by somebody else stays frozen")
 	tree.paused = false
 	hud.set_panel_open(false)
-	return true
-
-
-func test_four_session_buttons_start_sessions() -> bool:
-	# The drum as it was before the presets (drum/preset -1): a test of it.
-	Tuning.set_value(&"drum/preset", -1.0)
-	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
-	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/mode", 0.0)
-	Tuning.set_value(&"drum/peek", 0.0)
-	add_node(DrumController.new())
-	var hud := _make_hud()
-	var overlay := RunOverlay.new()
-	add_node(overlay)
-	var director := RunDirector.new()
-	add_node(director)
-	overlay.bind(director)
-	_session_restarts = []
-	director.restart_requested.connect(_on_session_restart)
-	# Caption -> drum/enabled, drum/mode, drum/peek.
-	var captions: Dictionary[String, Array] = {
-		"Без барабана": [0.0, 0.0, 0.0],
-		"Наган": [1.0, 1.0, 0.0],
-		"Наган + подсматривание": [1.0, 1.0, 1.0],
-		"Рулетка": [1.0, 0.0, 0.0],
-	}
-	var buttons: Dictionary[String, Button] = {}
-	for node in hud.find_child("Panel", true, false).find_children("*", "Button", true, false):
-		buttons[(node as Button).text] = node as Button
-	var pressed := 0
-	for caption: String in captions:
-		check(buttons.has(caption), "the panel has the button `%s`" % caption)
-		if not buttons.has(caption):
-			continue
-		buttons[caption].pressed.emit()
-		pressed += 1
-		var knobs: Array = captions[caption]
-		check_near(Tuning.base(&"drum/enabled", 1.0), knobs[0], "`%s`: drum/enabled" % caption)
-		check_near(Tuning.base(&"drum/mode", 0.0), knobs[1], "`%s`: drum/mode" % caption)
-		check_near(Tuning.base(&"drum/peek", 0.0), knobs[2], "`%s`: drum/peek" % caption)
-		check_eq(_session_restarts.size(), pressed, "`%s` starts a new run" % caption)
-	check_eq(_session_restarts.count(0), _session_restarts.size(), "every one with a new seed")
-	check(hud.get_session_button(RunOverlay.SESSION_REVOLVER_PEEK) == buttons.get("Наган + подсматривание"), "a session button is found by its preset")
-	RunOverlay.pending_session_caption = ""
-	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/mode", 0.0)
-	Tuning.set_value(&"drum/peek", 0.0)
-	return true
-
-
-func test_save_leaves_the_session_out_and_reset_keeps_it() -> bool:
-	# The drum as it was before the presets (drum/preset -1): a test of it.
-	Tuning.set_value(&"drum/preset", -1.0)
-	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
-	add_node(DrumController.new())
-	Tuning.set_value(&"drum/mode", 1.0)
-	Tuning.set_value(&"drum/peek", 1.0)
-	var key := StringName("hudtest/session_%d" % Time.get_ticks_usec())
-	Tuning.f(key, 2.0)
-	Tuning.set_value(key, 3.0)
-	var hud := _make_hud()
-	var overlay := RunOverlay.new()
-	add_node(overlay)
-	var director := RunDirector.new()
-	add_node(director)
-	overlay.bind(director)
-	_session_restarts = []
-	director.restart_requested.connect(_on_session_restart)
-	var path := OS.get_temp_dir().path_join("vysotka_hud_session_%d.cfg" % Time.get_ticks_usec())
-	Tuning.config_path = path
-	check_eq(hud.save_settings(), OK, "saved")
-	var file := ConfigFile.new()
-	file.load(path)
-	check(file.has_section_key(Tuning.CONFIG_SECTION, String(key)), "a changed knob is saved")
-	for session_key: StringName in [&"drum/enabled", &"drum/mode", &"drum/peek"]:
-		check(not file.has_section_key(Tuning.CONFIG_SECTION, String(session_key)), "`%s` is not: the session is chosen by a button" % session_key)
-	hud.reset_settings()
-	check_near(Tuning.f(key, 2.0), 2.0, "`Сбросить` returns the default")
-	check(not FileAccess.file_exists(path), "and removes the file")
-	check_near(Tuning.base(&"drum/mode", 0.0), 1.0, "the session stays: still the revolver")
-	check_near(Tuning.base(&"drum/peek", 0.0), 1.0, "with peeking")
-	check_eq(_session_restarts, [0] as Array[int], "and a new run begins, with a new seed")
-	check_eq(RunOverlay.pending_session_caption, "", "it is no session switch")
-	Tuning.config_path = ""
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
-	Tuning.set_value(&"drum/mode", 0.0)
-	Tuning.set_value(&"drum/peek", 0.0)
 	return true
 
 
@@ -419,12 +305,12 @@ func test_the_main_knobs_by_group_and_the_rest_folded() -> bool:
 ## rest back to the defaults, applies it and starts a new run.
 func test_presets_save_the_changed_values_and_load_into_a_new_run() -> bool:
 	# Every base at its default first: a knob another test left changed would be
-	# saved too (drum/preset 1 is no default since §8д.21).
+	# saved too.
 	Tuning.reset_all()
 	var folder := _presets_in_scratch()
 	Tuning.f(&"creep/hp", 30.0)
 	Tuning.f(&"player/max_hp", 100.0)
-	Tuning.f(&"grab/cooldown", 3.0)
+	Tuning.f(&"strike/solo_cooldown", Strike.TUNING[&"strike/solo_cooldown"])
 	DebugHud.panel_open = true
 	var hud := _make_hud()
 	var spy := NewRunSpy.new()
@@ -437,17 +323,17 @@ func test_presets_save_the_changed_values_and_load_into_a_new_run() -> bool:
 	file.load(folder.path_join("тяжёлый крип.cfg"))
 	var saved := file.get_section_keys(Tuning.CONFIG_SECTION)
 	check(saved.has("creep/hp") and saved.has("player/max_hp"), "the changed values in it")
-	check(not saved.has("grab/cooldown"), "a value at its default is not")
+	check(not saved.has("strike/solo_cooldown"), "a value at its default is not")
 	check_eq(DebugHud.preset_names(), PackedStringArray(["тяжёлый крип"]), "listed")
 	check_eq(hud.save_preset("   "), ERR_INVALID_PARAMETER, "no name: nothing saved")
 	# Another set of values, then the preset back.
 	Tuning.set_value(&"creep/hp", 80.0)
-	Tuning.set_value(&"grab/cooldown", 1.0)
+	Tuning.set_value(&"strike/solo_cooldown", Strike.TUNING[&"strike/solo_cooldown"] + 2.0)
 	Tuning.set_value(&"player/max_hp", 100.0)
 	check_eq(hud.load_preset("тяжёлый крип"), 2, "two values taken")
 	check_near(Tuning.base(&"creep/hp", 0.0), 50.0, "the preset's creep")
 	check_near(Tuning.base(&"player/max_hp", 0.0), 140.0, "the preset's hero")
-	check_near(Tuning.base(&"grab/cooldown", 0.0), 3.0, "a value the preset does not name back to its default")
+	check_near(Tuning.base(&"strike/solo_cooldown", 0.0), Strike.TUNING[&"strike/solo_cooldown"], "a value the preset does not name back to its default")
 	check_eq(spy.runs, 1, "and a new run")
 	check_eq(hud.load_preset("нет такого"), -1, "a preset that is not there: nothing")
 	check_eq(spy.runs, 1, "and no new run")
@@ -477,4 +363,3 @@ func test_typing_a_preset_name_stops_the_game() -> bool:
 func cleanup() -> void:
 	super.cleanup()
 	# After the nodes are queued away: no overlay of this test starts a run for it.
-	Tuning.set_value(&"drum/preset", 1.0)

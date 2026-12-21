@@ -17,6 +17,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const LEVELS := preload("res://drum/module_levels.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const SOURCE := &"test_dead_cards67"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -28,16 +29,12 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.remove_modifiers(LEVELS.SOURCE)
 	Upgrades.clear()
-	Tuning.set_value(&"drum/preset", 1.0)
 
 
 func _stage(ids: Array[StringName], wheel: bool = false) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 3.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, 6.0)
 	Tuning.add_modifier(SOURCE, &"drum/wheel", Tuning.Op.SET, 1.0 if wheel else 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player

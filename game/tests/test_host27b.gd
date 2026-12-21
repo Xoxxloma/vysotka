@@ -8,6 +8,7 @@
 ## till the news, a news line stands whole, the room's line «Студия».
 extends TestCase
 
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const SOURCE := &"test_host27b"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 
@@ -171,7 +172,7 @@ func test_control_shots_never_take_his_control() -> bool:
 
 ## MISFIRE: an empty chamber, «Перемотка» - nothing (§8яу.1: no cursed class any more).
 func test_a_misfire() -> bool:
-	var copy := _copy([DrumPresets.EMPTY, &"rewind"] as Array[StringName], 2.5)
+	var copy := _copy([LoopDrum.EMPTY, &"rewind"] as Array[StringName], 2.5)
 	await _until_fired(copy)
 	check(not copy.fired.is_empty() and copy.fired[0]["class"] == "misfire", "§8яе.3 an empty chamber: a misfire")
 	check_eq(copy.mark().get("color"), ChamberMark.GREY, "its icon grey, crossed: %s" % [copy.mark()])

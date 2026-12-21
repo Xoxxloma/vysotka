@@ -9,6 +9,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SOURCE := &"test_fight_cursor25"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -22,8 +23,7 @@ func cleanup() -> void:
 	Settings.set_cursor_size(_size)
 	Settings.last_device = _device
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	super()
 
 
@@ -38,10 +38,8 @@ func _cursor_up() -> void:
 ## The hero, the loop's drum: «Импульс» in chamber 0, `ids` after it; in a fight, charged.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	var holder := Node.new()

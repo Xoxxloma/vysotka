@@ -10,10 +10,11 @@ extends TestCase
 const SOURCE := &"test_boss_scrap44"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_boss_scrap44_meta.cfg"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 
 func pinned() -> Dictionary:
-	return {&"meta/perks": 0.0}.merged(OLD_PSYCHOSIS)
+	return {&"meta/perks": 0.0}
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -30,8 +31,7 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	DirAccess.remove_absolute(META)
 	MetaStore.path = ""
 	if Events.caption_requested.is_connected(_on_caption):
@@ -53,10 +53,8 @@ func _build(tier: int = 1) -> void:
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 2.0)
 	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)

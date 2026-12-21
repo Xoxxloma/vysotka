@@ -16,6 +16,7 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const MAIN_SCENE := preload("res://main.tscn")
 const SOURCE := &"test_explain62"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -34,8 +35,7 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	Tiers.clear_numbers()
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Settings.set_hints(true)
 	for each: Signal in [Events.caption_requested, Events.caption_requested_for]:
 		if each.is_connected(_on_caption):
@@ -58,10 +58,9 @@ func _listen() -> void:
 ## The loop's drum with the floor, as test_ampoule stages it.
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/start_accumulated", 0.0],
-			[&"psychosis/floor_mode", 1.0], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
+	LoopDrum.fresh()
+	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
+			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -76,7 +75,6 @@ func _stage() -> void:
 
 ## The real scene in tier 1's first room, the drum's loop (test_psych59's way).
 func _start(seed: int) -> Array:
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, float(DrumPresets.LOOP))
 	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)

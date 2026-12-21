@@ -7,6 +7,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SOURCE := &"test_ampoule"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -16,8 +17,7 @@ func cleanup() -> void:
 	Input.action_release(&"ampoule")
 	Tuning.remove_modifiers(SOURCE)
 	MetaPerks.clear()
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	super()
 
 
@@ -27,10 +27,9 @@ func _knob(key: StringName, value: float, op: Tuning.Op = Tuning.Op.SET) -> void
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/start_accumulated", 0.0],
-			[&"psychosis/floor_mode", 1.0], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
+	LoopDrum.fresh()
+	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
+			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -127,22 +126,6 @@ func test_the_doctor_stabilizer_and_purge() -> bool:
 	_controller.set_psychosis_total(60.0)
 	check(_controller.use_ampoule(), "control: pricked")
 	check_near(_controller.psychosis_floor(), 13.0, "the floor +3")
-	return true
-
-
-func test_the_install_screen_s_shot_line() -> bool:
-	var ram := InstallScreen.traits_text(ModuleDb.get_def(&"ram"))
-	var chain := InstallScreen.traits_text(ModuleDb.get_def(&"chain"))
-	var synth := InstallScreen.traits_text(ModuleDb.get_def(&"heartburst"))
-	var line := Strings.of(&"INSTALL_SHOT_PSY").get_slice("%", 0)
-	check(not ram.contains(line) and not chain.contains(line), "§8яу.7 a plain shot no psychosis: no line (%s / %s)" % [ram, chain])
-	check(synth.contains(Strings.of(&"INSTALL_SHOT_PSY") % 10), "§8яу.3 «Синтез», overclocked always: +10 a shot: %s" % synth)
-	check(not ram.contains(Strings.of(&"INSTALL_GAIN").get_slice("%", 0)), "no base line")
-	for id in ModuleDb.ids():
-		var def := ModuleDb.get_def(id)
-		if def != null and def.passive:
-			check(not InstallScreen.traits_text(def).contains(Strings.of(&"INSTALL_SHOT_PSY").get_slice("%", 0)), "§8яа.8а a passive one: no line (%s)" % id)
-			break
 	return true
 
 

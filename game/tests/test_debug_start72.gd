@@ -1,7 +1,7 @@
 ## The author's debug start (lead's task 72б): run/start_tier 3 with run/start_draws N
 ## and run/start_augments M - the run comes onto tier 3's stairs with N levels of
 ## cards (drawn as «Фора» draws them) and M augmentations in the drum's empty
-## chambers (the loop, drum/preset 7); with both at 0 nothing is given.
+## chambers (the loop); with both at 0 nothing is given.
 extends TestCase
 
 const SOURCE := &"test_debug_start72"
@@ -31,8 +31,6 @@ func _start(draws: int, augments: int) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
-	_knob(&"drum/preset", float(DrumPresets.LOOP))
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/rewards", 1.0)
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)

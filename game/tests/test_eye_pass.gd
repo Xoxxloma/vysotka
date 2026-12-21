@@ -9,6 +9,7 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_eye_pass"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _camera: Camera3D
@@ -17,8 +18,7 @@ var _camera: Camera3D
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 
 
 ## The hero at the origin, a camera over him looking down as the game's does.
@@ -35,8 +35,7 @@ func _scene() -> void:
 
 func test_the_fists_halo_and_its_flare() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	await _scene()
 	var holder := Node.new()

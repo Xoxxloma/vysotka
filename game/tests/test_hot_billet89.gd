@@ -14,17 +14,15 @@ const SOURCE := &"test_hot_billet89"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const LOOK := preload("res://drum/hot_billet_look.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _trophies: Trophies
-var _preset: float = NAN
 
 
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	if not is_nan(_preset):
-		Tuning.set_value(&"drum/preset", _preset)
 	Upgrades.clear()
 	for group: StringName in [HotBillet.GROUP, CharacterVisual.CORPSES_GROUP]:
 		for node in tree.get_nodes_in_group(group):
@@ -38,13 +36,8 @@ func _knob(key: StringName, value: float) -> void:
 ## The hero at the origin; «Горячий цех» in its slot; in a fight.
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	if is_nan(_preset):
-		_preset = Tuning.f(&"drum/preset", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
+	LoopDrum.fresh()
 	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	_knob(&"psychosis/bonus_max", 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(Vector3(0.0, 0.0, -1.0))
