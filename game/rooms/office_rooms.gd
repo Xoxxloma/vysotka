@@ -298,9 +298,11 @@ static func _meeting_hall() -> RoomLayout:
 	PlaceRooms._kits(layout, [
 		# Task 73.4 (the author: «стол из его комнаты либо убрать либо расставить по
 		# стенам»): the table's bar flush with the far wall, its leg gone.
-		[&"office_table", Vector2(-8.1, -6.9), 0.0],
-		[&"office_table", Vector2(-5.5, -6.9), 0.0],
-		[&"office_table", Vector2(-2.9, -6.9), 0.0],
+		# Task 90 (the author: «вход в секретную локацию оказался ЗА СТОЛОМ»): two of
+		# them, west of the second door place (-3.5, its doorway Door.WIDTH) and clear of
+		# the vent's mouth - the third stood on that doorway (the easter's door, a fork's).
+		[&"office_table", Vector2(-8.8, -6.9), 0.0],
+		[&"office_table", Vector2(-6.2, -6.9), 0.0],
 		[&"office_bench", Vector2(-5.2, 7.7), 180.0],
 		[&"office_bench", Vector2(5.2, 7.7), 180.0],
 		# Task 74: the coolant in the north-east corner, off the pinball's floor.
