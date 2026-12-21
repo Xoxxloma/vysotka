@@ -356,7 +356,6 @@ test_door_signs47.gd
 test_door_spread47.gd
 test_doors.gd
 test_drop_point.gd
-test_drum.gd
 test_drum_controller.gd
 test_drum_feel.gd
 test_drum_loop.gd
@@ -407,7 +406,6 @@ test_fused_look28.gd
 test_fused_regroup33.gd
 test_gamepad_screens.gd
 test_gamepad_ui.gd
-test_grab.gd
 test_ground_lift26.gd
 test_guard_marks64.gd
 test_guards.gd
@@ -438,7 +436,6 @@ test_hud_plate60.gd
 test_inspector24.gd
 test_inspector31.gd
 test_inspector_look28.gd
-test_install_screen.gd
 test_integ_look22.gd
 test_intro27.gd
 test_intro49.gd
@@ -463,7 +460,6 @@ test_ladder_look58.gd
 test_last_enemy26.gd
 test_late_density31.gd
 test_led_board.gd
-test_level_table.gd
 test_levels48.gd
 test_levels_finish67.gd
 test_levels_ui67.gd

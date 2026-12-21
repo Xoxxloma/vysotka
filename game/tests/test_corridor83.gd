@@ -60,7 +60,7 @@ func _knob(key: StringName, value: float) -> void:
 ## A director with the real hero (or a stub) and its drum; `real_enemies` - tier 1's
 ## own creeps and brutes, else stubs.
 func _build(real_hero: bool, real_enemies: bool = false, tiers: int = 2) -> void:
-	for pair: Array in [[&"run/structure", 1.0], [&"run/tiers", float(tiers)], [&"run/rewards", 1.0], [&"drum/preset", 7.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0], [&"meta/start_preset", 0.0]]:
+	for pair: Array in [[&"run/tiers", float(tiers)], [&"run/rewards", 1.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0], [&"meta/start_preset", 0.0]]:
 		_knob(pair[0], pair[1])
 	MetaStore.new_game()
 	_arena = add_node(Arena.new()) as Arena

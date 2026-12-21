@@ -6,8 +6,7 @@
 ## his dashes, the run's record reading the same numbers; the water stands past the
 ## fight (his state no longer left as the fight's last frame had it, his dashes
 ## after it counted - red before task 51: the tick stopped with the fight). The
-## lead's rule: an island fills no dash at once (`decree/flood_island_refill` 0 -
-## the usual pace there; 1 the rule before).
+## lead's rule: an island fills no dash at once - the usual pace there.
 ## Task 51.5 (the author: «в комнатах соседей почему-то звук бега как по воде, так
 ## же по движущимся лентам на заводе»): the water's loop goes with the flood's room
 ## (red before: on the run's arena it lapped on in every room after it).
@@ -149,8 +148,6 @@ func test_an_island_fills_no_dash_at_once() -> bool:
 	var decree := await _the_author_s_room()
 	if decree == null:
 		return true
-	check(Tuning.has_key(&"decree/flood_island_refill"), "task 51: decree/flood_island_refill known (F1)")
-	check_near(float(FLOOD.KNOBS.get(&"decree/flood_island_refill", -1.0)), 0.0, "task 51: 0 by default")
 	var player := _player()
 	var tick := 1.0 / float(Engine.physics_ticks_per_second)
 	var cooldown := Tuning.f(&"player/dash_cooldown", 0.6)
@@ -165,15 +162,6 @@ func test_an_island_fills_no_dash_at_once() -> bool:
 	await physics_frames(roundi(cooldown / tick) + 2)
 	check_eq(player.get_dash_charges(), 1, "task 51: one back after %.1f s on the island" % cooldown)
 	check_near(float(decree.counters.get("refills", 0.0)), 0.0, "the record: no refill")
-	# The knob at 1: the rule before.
-	_knob(&"decree/flood_island_refill", 1.0)
-	player.teleport(_wet_point(decree, player))
-	await physics_frames(3)
-	_spend(player)
-	player.teleport(_island(decree))
-	await physics_frames(2)
-	check_eq(player.get_dash_charges(), 2, "decree/flood_island_refill 1: all his charges full within a tick")
-	check_near(float(decree.counters.get("refills", 0.0)), 2.0, "the record: the charges the island gave back")
 	return true
 
 

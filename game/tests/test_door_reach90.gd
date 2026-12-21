@@ -129,7 +129,7 @@ func test_the_meeting_hall_s_second_door_is_clear_of_its_tables() -> bool:
 
 ## A run on tier 3 (stub enemies, the real hero), every tier's easter shown (`easter/force`).
 func _build() -> void:
-	for pair: Array in [[&"run/structure", 1.0], [&"run/tiers", 3.0], [&"run/start_tier", 3.0], [&"run/rewards", 1.0], [&"drum/preset", 7.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0], [&"easter/force", 1.0], [&"easter/only", 3.0]]:
+	for pair: Array in [[&"run/tiers", 3.0], [&"run/start_tier", 3.0], [&"run/rewards", 1.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0], [&"easter/force", 1.0], [&"easter/only", 3.0]]:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	MetaStore.new_game()
 	MetaPerks.open_tier(3)

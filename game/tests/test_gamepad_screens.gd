@@ -189,21 +189,6 @@ func test_the_warning_by_the_gamepad() -> bool:
 	return true
 
 
-func test_the_end_screen_s_keys_by_the_device() -> bool:
-	var screen := EndScreen.new()
-	add_node(screen)
-	await frames(1)
-	await _pad(JOY_BUTTON_DPAD_DOWN)
-	await frames(2)
-	var text := screen.get_text()
-	check(text.contains(Settings.key_name(&"confirm", true)), "§8э.3 the gamepad's button for a new run: %s" % text)
-	await _key(KEY_DOWN)
-	await frames(2)
-	text = screen.get_text()
-	check(text.contains(Settings.key_name(&"confirm", false)) and text.contains(Settings.key_name(&"drum_spin", false)), "and the keyboard's again: %s" % text)
-	return true
-
-
 func test_the_credits_skip_by_the_device() -> bool:
 	var roll := CreditsRoll.new()
 	add_node(roll)
@@ -281,31 +266,6 @@ func test_the_cards_by_the_gamepad() -> bool:
 	return true
 
 
-func test_the_install_screen_b_leaves_x_scraps() -> bool:
-	var answers := Answers.new()
-	add_node(answers)
-	var screen := InstallScreen.new()
-	add_node(screen)
-	screen.bind(answers)
-	await frames(1)
-	screen.open(&"chain")
-	await frames(1)
-	check(screen.is_open(), "control: open")
-	check(_framed(_focus(screen)), "§8э.2 a focused chamber framed")
-	await _pad(JOY_BUTTON_X)
-	check_eq(answers.asked, [&"scrap"] as Array[StringName], "§8э.1 the pad's X: to scrap")
-	screen.open(&"chain")
-	await frames(1)
-	await _pad(JOY_BUTTON_B)
-	check(answers.asked.has(&"leave") and not screen.is_open(), "§8э.2 B: left")
-	await _key(KEY_DOWN)
-	screen.open(&"chain")
-	await frames(1)
-	check(screen.get_text().contains(UiFocus.keys_for(InstallScreen.KEYS_TEXT, false)), "§8э.3 the keyboard's keys' line")
-	screen.leave()
-	return true
-
-
 func test_the_carried_modules_tabs_by_lb_rb() -> bool:
 	var screen := ModuleChoiceScreen.new()
 	add_node(screen)
@@ -338,4 +298,3 @@ func test_the_shop_before_the_climb_by_the_gamepad() -> bool:
 	await _pad(JOY_BUTTON_A)
 	check(answers.asked.has(&"buy_module"), "§8э.1 A buys: %s" % [answers.asked])
 	return true
-

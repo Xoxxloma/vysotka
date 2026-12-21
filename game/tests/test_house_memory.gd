@@ -135,7 +135,6 @@ func test_the_run_counts_its_paths_and_shots() -> bool:
 
 func test_the_favourite_path_shut_at_the_first_fork_it_is_offered_at() -> bool:
 	_knob(&"house/enabled", 1.0)
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 1.0)
 	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
@@ -217,7 +216,6 @@ func test_the_favourite_path_shut_at_the_first_fork_it_is_offered_at() -> bool:
 
 func test_a_fork_of_two_gives_both_doors_to_the_other_paths() -> bool:
 	_knob(&"house/enabled", 1.0)
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 1.0)
 	_knob(&"meta/shop", 0.0)
 	var arena := Arena.new()

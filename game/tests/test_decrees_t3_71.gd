@@ -112,7 +112,6 @@ func test_tiers_1_2_never_take_them() -> bool:
 
 ## A director at tier 3's room 1 (its stairs left), a fight on.
 func _fight() -> void:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)

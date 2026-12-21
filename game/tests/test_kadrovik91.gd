@@ -151,7 +151,6 @@ func test_his_last_blow_puts_out_his_attacks_and_he_goes_with_his_desk() -> bool
 
 ## Through the director: his hall, his death in its real length, its door, the roof's stairs - none of him.
 func test_his_fall_clears_his_hall_and_nothing_of_his_reaches_the_roof() -> bool:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)

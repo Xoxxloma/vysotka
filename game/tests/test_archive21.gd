@@ -113,9 +113,8 @@ func test_new_game_wipes_the_archive() -> bool:
 	return true
 
 
-## A director with stub enemies on tier 1's run (run/structure 1).
+## A director with stub enemies on tier 1's run.
 func _run(seed: int) -> void:
-	_knob(&"run/structure", 1.0)
 	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)

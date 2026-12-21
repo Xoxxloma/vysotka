@@ -47,7 +47,6 @@ func _knob(key: StringName, value: float) -> void:
 
 ## A fight room of tier 3 by the director (test_decrees_t3_71's), stub enemies.
 func _fight(run_seed: int) -> void:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)

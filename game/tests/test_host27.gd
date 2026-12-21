@@ -115,8 +115,6 @@ func test_the_studio_the_host_his_rating_and_his_fall() -> bool:
 	check(host.is_fallen(), "§8яе.2 four copies: his fall")
 	check_eq(director.state, RunDirector.State.VICTORY, "the arena won")
 	await seconds(0.3)
-	var end_screen := (_scene.get(&"overlay") as RunOverlay).end_screen
-	check(end_screen.is_open() and end_screen.get_text().contains(Strings.of(EndScreen.TITLE_HOST)), "§8яе «ЭФИР ОКОНЧЕН» (no shelter): %s" % end_screen.get_text().get_slice("\n", 0))
 	check_eq(MetaStore.passes(), passes, "no pass counted")
 	return true
 

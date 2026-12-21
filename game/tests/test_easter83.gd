@@ -86,7 +86,7 @@ func _knob(key: StringName, value: float) -> void:
 ## A director over stub enemies, the real hero or a stub; `preset` the shelter's purchases
 ## (`meta/start_preset`: 0 the save's - none, 15 «15 забегов»).
 func _build(real_hero: bool, preset: float = 0.0) -> void:
-	for pair: Array in [[&"run/structure", 1.0], [&"run/tiers", 2.0], [&"run/rewards", 1.0], [&"drum/preset", 7.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0]]:
+	for pair: Array in [[&"run/tiers", 2.0], [&"run/rewards", 1.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0]]:
 		_knob(pair[0], pair[1])
 	if preset > 0.0:
 		Settings.path = SETTINGS_FILE
