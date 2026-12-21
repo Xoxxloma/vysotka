@@ -165,12 +165,14 @@ const PIT_EDGE := preload("res://art/pit_edge.gd")
 static func build(arena: Arena, geometry: Node3D) -> void:
 	var layout := arena.layout
 	# Task 71 S11: on a place of tier 3 its surroundings wear the institution's
-	# look (office_hazards.gd) - the same rules.
+	# look (office_hazards.gd) - the same rules; task 105.3 on tier 4's the
+	# palace's (palace_hazards.gd).
 	var office := Offices.on(layout)
+	var palace: bool = EnvTarget.PALACE_HAZARDS.on(layout)
 	for at in layout.panels:
-		geometry.add_child(_office(EnvTarget.new().setup(EnvTarget.KIND_PANEL, at, layout.inward_normal(at)), office))
+		geometry.add_child(_office(EnvTarget.new().setup(EnvTarget.KIND_PANEL, at, layout.inward_normal(at)), office, palace))
 	for at in layout.pipes:
-		geometry.add_child(_office(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)), office))
+		geometry.add_child(_office(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)), office, palace))
 	# Task 31.9b (rules §8ял.9): tier 2's drops clean openings - the lift's steel
 	# edge on their sides that face the room, no broken rim (the workshops'), the
 	# gallery's edge too since 31.9c (the author: no sky, no city - a service
@@ -193,10 +195,15 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		if layout.gas.has(at):
 			# The kitchen's gas cylinder (task 4): the model of the cylinder, taller.
 			barrel.model_override = GAS_MODEL
-		geometry.add_child(_office(barrel, office))
+		geometry.add_child(_office(barrel, office, palace))
+		if palace and barrel.model_override == EnvTarget.PALACE_HAZARDS.CRATE:
+			EnvTarget.PALACE_HAZARDS.stencil(barrel)
 	for index in layout.hatches.size():
 		var inward := _wall_side(layout, layout.hatches[index])
-		geometry.add_child(_hatch(layout.hatches[index], index, inward, hatch_lid(layout, layout.hatches[index], inward)))
+		var hatch := _hatch(layout.hatches[index], index, inward, hatch_lid(layout, layout.hatches[index], inward))
+		if palace:
+			EnvTarget.PALACE_HAZARDS.dress_hatch(hatch, layout.hatches[index], inward, layout)
+		geometry.add_child(hatch)
 	# Rules §8с.5 (task 21): the workshops' machines (Workshops) - the belts, the
 	# presses on their own timers, each from its own moment of the period.
 	for belt: Dictionary in layout.belts:
@@ -207,10 +214,13 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		geometry.add_child(MachinePress.new().setup(press, rng.randf_range(0.0, MachinePress.period() - MachinePress.warn_sec())))
 
 
-## `target` in tier 3's look when `office` (its kind's model there, office_hazards.gd).
-static func _office(target: EnvTarget, office: bool) -> EnvTarget:
+## `target` in tier 3's look when `office` (its kind's model there, office_hazards.gd),
+## in tier 4's when `palace` (palace_hazards.gd).
+static func _office(target: EnvTarget, office: bool, palace: bool = false) -> EnvTarget:
 	if office and target.model_override == "":
 		target.model_override = EnvTarget.OFFICE_HAZARDS.model_of(target.kind)
+	elif palace and target.model_override == "":
+		target.model_override = EnvTarget.PALACE_HAZARDS.model_of(target.kind)
 	return target
 
 

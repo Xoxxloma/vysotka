@@ -36,6 +36,10 @@ const KIND_BARREL := &"barrel"
 const KIND_EDGE := &"edge"
 ## Rules §8с.5 (task 21): the workshops' press (MachinePress, its own node).
 const KIND_PRESS := &"press"
+## Task 105.3 (tier4.md §1.0): tier 4's machines over the floor, their own nodes
+## (rooms/palace/): the chandelier's fall, the fly batten's.
+const KIND_CHANDELIER := &"chandelier"
+const KIND_BATTEN := &"batten"
 ## The tag of a hit a hazard deals, by the hazard.
 const TAGS: Dictionary[StringName, StringName] = {
 	KIND_PANEL: &"env_panel",
@@ -44,6 +48,8 @@ const TAGS: Dictionary[StringName, StringName] = {
 	KIND_BARREL: &"env_barrel",
 	KIND_EDGE: &"env_edge",
 	KIND_PRESS: &"env_press",
+	KIND_CHANDELIER: &"env_chandelier",
+	KIND_BATTEN: &"env_batten",
 }
 ## A body this near its place (beyond its radius) touches it.
 const REACH := 0.7
@@ -76,6 +82,8 @@ const MAX_VICTIMS := 32
 const BLAST := preload("res://rooms/barrel_blast.gd")
 ## Task 71 S11: tier 3's looks of the same hazards (office_hazards.gd).
 const OFFICE_HAZARDS := preload("res://rooms/office_hazards.gd")
+## Task 105.3: tier 4's (palace_hazards.gd).
+const PALACE_HAZARDS := preload("res://rooms/palace/palace_hazards.gd")
 
 var kind: StringName = KIND_PANEL
 ## The model it wears instead of its kind's own (the kitchen's gas cylinder); "": its kind's.
@@ -84,6 +92,14 @@ var model_override: String = ""
 ## and the way into the room.
 var point: Vector2 = Vector2.ZERO
 var inward: Vector2 = Vector2(0.0, 1.0)
+## Task 105.3 (tier4.md §1.0): a panel that is a part of a thing of tier 4 - a
+## live section of the footlights, a fallen chandelier: no body of its own (its
+## host draws it and its sparks, is_ready() tells it when), a body touches it
+## within `reach` of the segment `span` long along its wall (0: of its point).
+var bare: bool = false
+var reach: float = REACH
+var span: float = 0.0
+static var _bare_flash: SphereMesh
 
 var _size: Vector3 = Vector3.ONE
 var _lift: float = 0.0
@@ -136,7 +152,10 @@ func _ready() -> void:
 	_rng.seed = hash([kind, point])
 	# The pipes of a room do not all blow at once.
 	_jet_clock = _rng.randf_range(0.0, tuned(&"env/pipe_period"))
-	_build()
+	if bare:
+		_build_bare()
+	else:
+		_build()
 	if kind == KIND_BARREL:
 		# Engineering §7: its blast's materials made as the room is built, not in the fight.
 		BLAST.warm(self)
@@ -271,8 +290,12 @@ func set_jet_clock(seconds: float) -> void:
 func touches(enemy: Enemy) -> bool:
 	var at := Vector2(enemy.global_position.x, enemy.global_position.z)
 	var place := Vector2(global_position.x, global_position.z)
-	var reach := (BARREL_REACH if kind == KIND_BARREL else REACH) * _scale
-	return at.distance_to(place) <= enemy.body_radius + reach
+	if span > 0.0:
+		# Task 105.3: along its segment (a section of the footlights).
+		var along := Vector2(global_basis.x.x, global_basis.x.z).normalized() * span * 0.5
+		place = Geometry2D.get_closest_point_to_segment(at, place - along, place + along)
+	var near := (BARREL_REACH if kind == KIND_BARREL else reach) * _scale
+	return at.distance_to(place) <= enemy.body_radius + near
 
 
 ## True when it would set off on `enemy` now: ready, and not the brute (§2.17).
@@ -552,19 +575,51 @@ static func _model(model_name: String, size: Vector3) -> Node3D:
 
 
 ## Task 71 S11: tier 3's look `model` (a server cabinet, a cooler, a pile of
-## paper: office_hazards.gd) its own body and height; `model` back.
+## paper: office_hazards.gd) its own body and height - task 105.3 tier 4's
+## too (palace_hazards.gd); `model` back.
 func _office_size(model: String) -> String:
 	var office := OFFICE_HAZARDS.look_of(model)
+	if office.is_empty():
+		office = PALACE_HAZARDS.look_of(model)
 	if not office.is_empty():
 		_size = office[0]
 		_lift = office[1]
 	return model
 
 
-## The body of `model` with no file: tier 3's stand-in of its own (the cooler), else grey.
+## The body of `model` with no file: tier 3's or 4's stand-in of its own, else grey.
 func _stand_in(model: String) -> Node3D:
 	var office := OFFICE_HAZARDS.stand_in(model, _size)
+	if office == null:
+		office = PALACE_HAZARDS.stand_in(model, _size)
 	return office if office != null else _box(_size)
+
+
+## Task 105.3: a bare one - no model, no sparks (its host's); its flash only.
+func _build_bare() -> void:
+	_size = Vector3(maxf(span, 0.2), 0.4, 0.2)
+	_lift = 0.0
+	_body = Node3D.new()
+	_body.name = "Bare"
+	add_child(_body)
+	# Made in the fight (a chandelier falls): its flash's mesh and material made
+	# once, kept for the game (engineering §7).
+	if _bare_flash == null:
+		var flash := _glow(COLOR_SPARK)
+		flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		flash.albedo_color.a = 0.7
+		_bare_flash = SphereMesh.new()
+		_bare_flash.radius = 0.35
+		_bare_flash.height = 0.7
+		_bare_flash.material = flash
+	var puff_mesh := _bare_flash
+	_burst = MeshInstance3D.new()
+	_burst.name = "Burst"
+	_burst.mesh = puff_mesh
+	_burst.position = Vector3(0.0, 0.4, 0.0)
+	_burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_burst.visible = false
+	add_child(_burst)
 
 
 static func _box(size: Vector3) -> Node3D:
