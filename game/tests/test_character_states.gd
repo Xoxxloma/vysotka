@@ -279,8 +279,9 @@ func test_the_brute_hunches_runs_leaning_and_sags_at_the_wall() -> bool:
 ## D-040: its own struck by a charge flash white, longer than a punch's flash.
 func test_a_creep_struck_by_a_charge_flashes_white() -> bool:
 	_begin()
-	# Task 60.2: its own struck only with brute/friendly_fire on.
+	# Task 60.2: its own struck only with brute/friendly_fire on; task 110: and enemy/friendly_fire.
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/friendly_fire", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SLAM_SOURCE, &"enemy/friendly_fire", Tuning.Op.SET, 1.0)
 	var target := _target(Vector3(0.0, 0.0, -10.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var creep := _spawn(CREEP_SCENE, Vector3(0.3, 0.0, -4.0), null) as Creep

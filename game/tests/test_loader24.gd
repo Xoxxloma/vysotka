@@ -3,7 +3,8 @@
 ## ram 10 m: the hero run into takes 30 and slides 6 m (a dash cancels it), the
 ## ram over there, unstunned; dodged into a wall - stunned 2 s and every hit ×2
 ## while it lasts; on the open floor (§8яв.3а) a skid, stunned 1 s, no ×2; its own
-## on the strip knocked down as by the brute's charge; a hazard on its line takes
+## on the strip untouched (task 110; with enemy/friendly_fire 1 knocked down as by the
+## brute's charge); a hazard on its line takes
 ## it; nearer than loader/thrust_from 2.5 m it lifts (§8як.15: its three attacks,
 ## test_loader_attacks28), no ram; the brute's armour in the drum's loop. The
 ## rams from further than loader/ram_from 6 m (§8як.15).
@@ -161,7 +162,27 @@ func test_a_dash_cancels_the_throw() -> bool:
 	return true
 
 
-func test_its_own_on_the_strip_knocked_down_as_by_the_brute_s_charge() -> bool:
+## Task 110 (the author: «убрать френдли файер у крипов»): its ram passes its own on the
+## strip unhurt and leaves them standing.
+func test_its_ram_spares_its_own_on_the_strip() -> bool:
+	_knob(&"creep/hp", 500.0)
+	_begin(Vector3(0.0, 0.0, -6.0))
+	var creep := (load("res://enemies/creep.tscn") as PackedScene).instantiate() as Enemy
+	creep.setup(null, _arena.nav)
+	creep.position = Vector3(0.0, 0.0, 0.0)
+	add_node(creep)
+	var loader := _loader(Vector3(0.0, 0.0, 4.0))
+	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
+	creep.global_position = Vector3(0.0, 0.0, 1.0)
+	var hp := creep.health.hp
+	check(await _until(func() -> bool: return loader.state != Brute.State.CHARGE_WINDUP and loader.state != Brute.State.CHARGE, 3.0), "control: its ram over")
+	check_near(creep.health.hp, hp, "task 110: its own on the strip unhurt", 0.01)
+	check(not creep.is_stunned(), "and not knocked down")
+	return true
+
+
+## The old way (enemy/friendly_fire 1): knocked down as by the brute's charge.
+func test_with_the_knob_on_its_own_on_the_strip_knocked_down_as_by_the_brute_s_charge() -> bool:
 	_knob(&"enemy/friendly_fire", 1.0)
 	_knob(&"creep/hp", 500.0)
 	_begin(Vector3(0.0, 0.0, -6.0))

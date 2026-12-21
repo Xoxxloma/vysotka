@@ -170,9 +170,9 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"enemy/wall_slam_per_speed": 1.0,
 	&"enemy/wall_slam_max": 45.0,
 	&"enemy/wall_slam_stun": 1.0,
-	## 1: on the Bottom the blows of the brute (and later the kamikaze's blast and the
-	## thrower's fire) hurt and push enemies as they do the player (rules §7.4).
-	&"enemy/friendly_fire": 1.0,
+	## Task 110 (§7.4, the author: «убрать френдли файер у крипов»): 0 - enemies' attacks, bosses'
+	## too, never hurt or push enemies; 1 - as before. One the hero flung is his blow (§8яя).
+	&"enemy/friendly_fire": 0.0,
 	&"elite/hp_scale": 2.0,
 	## Rules §7 (D-043, task 6): an elite is 1.2 times as big and hits 1.3 times as hard.
 	&"elite/size_scale": 1.2,

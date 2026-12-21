@@ -3,7 +3,8 @@
 ## plan .logs/critic/t105/plan.md §2.2: 45 health, the pirouette 22, the strip 0.7 s, her run
 ## 12 m at 12 m/s 1 m wide, 3 s between, a leap token - one pirouette at once).
 ## - her strip lies on the floor at least 0.6 s before she runs, and the run is along it;
-## - the hero on it is cut once a run, an enemy on it too;
+## - the hero on it is cut once a run; an enemy on it never (task 110, the author: «убрать
+##   френдли файер у крипов»);
 ## - a wall at the strip's end lays her down 2 s; the open floor does not;
 ## - two ballerinas never pirouette at once;
 ## - a punch in her aim breaks it; never an elite.
@@ -108,7 +109,7 @@ func test_her_strip_lies_0_6_s_at_least_and_she_runs_along_it() -> bool:
 	return true
 
 
-func test_the_hero_and_her_own_on_her_way_are_cut_once() -> bool:
+func test_the_hero_on_her_way_is_cut_once_her_own_never() -> bool:
 	_still()
 	_begin(Vector3.ZERO, Vector2(40.0, 40.0))
 	var dummy := DUMMY_SCENE.instantiate() as Dummy
@@ -123,8 +124,8 @@ func test_the_hero_and_her_own_on_her_way_are_cut_once() -> bool:
 	check(await _until(func() -> bool: return ballerina.state != Ballerina.State.RUN, 3.0), "her run ends")
 	check_eq(ballerina.heroes_cut, 1, "the hero cut once")
 	check_near(hero_hp - _player.health.hp, 22.0, "the pirouette's 22", 0.01)
-	check_eq(ballerina.own_cut, 1, "the dummy on her way cut too")
-	check_near(dummy_hp - dummy.health.hp, 22.0, "her own take 22 as well", 0.01)
+	check_eq(ballerina.own_cut, 0, "task 110: the dummy on her way not cut")
+	check_near(dummy.health.hp, dummy_hp, "task 110: her own untouched", 0.01)
 	return true
 
 

@@ -2,8 +2,8 @@
 ## Its telegraph a thin red line `roof/beam_warn` 1 s where it begins; then it
 ## sweeps `roof/beam_arc` 90° of the roof in `roof/beam_sweep` 3 s, `roof/beam_width`
 ## 0.8 m wide, cut by the first thing it meets (cover holds it). Whoever it
-## crosses takes `roof/beam_damage` 30, once a sweep - the hero and the
-## enemies alike (lead them under it); not the core's own antennas. The dash
+## crosses takes `roof/beam_damage` 30, once a sweep - the hero; the enemies only
+## while `enemy/friendly_fire` is on (task 110: off); never the core's own antennas. The dash
 ## goes through it (he is untouchable in it, §1).
 class_name RoofBeam
 extends Node3D
@@ -185,7 +185,7 @@ func _strike(reach: float) -> void:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform = Transform3D(Basis(Vector3.UP, _angle), centre + _dir(_angle) * (FROM + length * 0.5) + Vector3(0.0, 1.0, 0.0))
-	query.collision_mask = Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX
+	query.collision_mask = Layers.PLAYER_HURTBOX | (Layers.ENEMY_HURTBOX if Tuning.f(&"enemy/friendly_fire", Enemy.BASE_TUNING[&"enemy/friendly_fire"]) > 0.0 else 0)  # Task 110.
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 32):

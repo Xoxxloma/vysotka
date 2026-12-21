@@ -36,7 +36,7 @@
 ## following the hero the first `brute/charge_aim_track` of the windup, then still -
 ## only where its body runs to him (_free_run): by the eye-line alone it wound up at
 ## an inner corner, ran a metre into it and stood stunned there. Task 60.2: its blows
-## never hurt its own (`brute/friendly_fire` 0); the loader's as before.
+## never hurt its own (`brute/friendly_fire` 0); task 110: nor the loader's (`enemy/friendly_fire` 0).
 ## Task 60.9 (the author: «не говорил переделывать громилу 1 в 1 как погрузчик …
 ## свои уникальные атаки … атаку по кругу, резкое сближение и атака рукой»): its own
 ## set by where the hero is - up close in front the grab (task 4's numbers), up close
@@ -958,8 +958,8 @@ func _charge_hit(at: Vector3) -> HitInfo:
 
 
 ## Task 60.2 (rules §7.4): the brute's blows never hurt its own unless
-## brute/friendly_fire is on; the loader's (its kind, §8яв.3а) do as before -
-## both while enemy/friendly_fire is on (enemies_in, _strike_around).
+## brute/friendly_fire is on; the loader's (its kind, §8яв.3а) as ever - both only
+## while enemy/friendly_fire is on (enemies_in, _strike_around; task 110: off).
 func hurts_own() -> bool:
 	return role != &"brute" or tune(&"brute/friendly_fire") > 0.0
 

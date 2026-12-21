@@ -1,8 +1,9 @@
-## The brute's slam hurts its own (rules §7, D-038): 25 and a push of 8 m/s
-## outward to every enemy in the circle, which may send them into a wall (§2.15)
-## or down the shaft (§2.14). Off with `enemy/friendly_fire` = 0. Numbers are
-## the rules', not the code's. Task 60.2: the brute's own blows hurt its own only
-## with `brute/friendly_fire` on - these tests of §7.4's ways turn it on.
+## Task 110 (rules §7.4, the author: «убрать френдли файер у крипов — не один раз писал!!»):
+## by default (`enemy/friendly_fire` 0) an enemy's blow hurts and pushes no enemy -
+## the brute's slam even with `brute/friendly_fire` on. The knob at 1 is the old way
+## (rules §7, D-038): 25 and a push of 8 m/s outward to every enemy in the circle,
+## which may send them into a wall (§2.15) or down the shaft (§2.14) - the tests of
+## that way turn both knobs on. Numbers are the rules', not the code's.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -92,7 +93,8 @@ func _slamming_brute(at: Vector3, player_at: Vector3) -> Brute:
 	return _enemy(BRUTE_SCENE, at, _player) as Brute
 
 
-func test_the_slam_hurts_and_pushes_every_enemy_in_the_circle() -> bool:
+## The old way (both knobs on, task 110): the slam hurts and pushes its own.
+func test_with_the_knob_on_the_slam_hurts_and_pushes_every_enemy_in_the_circle() -> bool:
 	_slam_close()
 	_begin()
 	var centre := Vector3(0.0, 0.0, 3.0)
@@ -126,15 +128,22 @@ func test_the_slam_hurts_and_pushes_every_enemy_in_the_circle() -> bool:
 	return true
 
 
-func test_friendly_fire_off_spares_the_enemies() -> bool:
+## Task 110: by default the slam spares every enemy in the circle - unhurt, not
+## pushed - with brute/friendly_fire on too; the hero in it is hit as ever.
+func test_by_default_the_slam_spares_every_enemy_in_the_circle() -> bool:
 	_slam_close()
 	_begin()
-	Tuning.add_modifier(&"test", &"enemy/friendly_fire", Tuning.Op.SET, 0.0)
+	Tuning.remove_modifiers(FRIENDLY_SOURCE)
 	var centre := Vector3(0.0, 0.0, 3.0)
 	var creep := _enemy(CREEP_SCENE, centre + Vector3(2.0, 0.0, 0.0))
+	var other_brute := _enemy(BRUTE_SCENE, centre + Vector3(1.8, 0.0, -1.8))
 	_slamming_brute(centre, centre + Vector3(0.0, 0.0, 2.0))
-	await seconds(TELEGRAPH + 0.2)
-	check(_hits_on(creep).is_empty(), "enemy/friendly_fire 0: the creep is untouched")
+	await physics_frames(2)
+	var creep_from := creep.global_position
+	await seconds(TELEGRAPH + 0.4)
+	check(_hits_on(creep).is_empty() and _hits_on(other_brute).is_empty(), "task 110: the enemies in the circle are untouched")
+	check_near(creep.health.hp, CREEP_HP, "the creep's health whole", 0.001)
+	check(Enemy.flat_distance(creep.global_position, creep_from) < 0.2, "and it is not pushed")
 	check(_player.health.hp < _player.health.max_hp, "control: the player was hit")
 	_end()
 	return true
@@ -209,6 +218,7 @@ func test_the_slam_sends_its_own_into_a_wall() -> bool:
 
 func test_enemies_in_takes_the_polygon_and_the_line_of_sight() -> bool:
 	_begin([Rect2(-1.0, -0.5, 2.0, 1.0)] as Array[Rect2])
+	Tuning.add_modifier(&"test", &"enemy/friendly_fire", Tuning.Op.SET, 1.0)
 	var finder := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, 3.0))
 	var inside := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, 3.0))
 	var outside := _enemy(CREEP_SCENE, Vector3(6.0, 0.0, 3.0))
@@ -225,7 +235,7 @@ func test_enemies_in_takes_the_polygon_and_the_line_of_sight() -> bool:
 	var seen := finder.enemies_in(strip, finder.global_position)
 	check(seen.has(inside) and not seen.has(hidden), "with an origin: not behind a wall")
 	Tuning.add_modifier(&"test", &"enemy/friendly_fire", Tuning.Op.SET, 0.0)
-	check(finder.enemies_in(strip).is_empty(), "nobody while enemy/friendly_fire is 0")
+	check(finder.enemies_in(strip).is_empty(), "nobody while enemy/friendly_fire is 0 (task 110: the default)")
 	_end()
 	return true
 
@@ -233,11 +243,14 @@ func test_enemies_in_takes_the_polygon_and_the_line_of_sight() -> bool:
 ## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
 ## the tests of it switch it on for themselves.
 const SLAM_SOURCE := &"legacy_slam"
+## Task 110: the old way's knob, on for the tests of it (_begin() keeps it).
+const FRIENDLY_SOURCE := &"friendly_fire_on"
 
 
 func _slam_close() -> void:
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/friendly_fire", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(FRIENDLY_SOURCE, &"enemy/friendly_fire", Tuning.Op.SET, 1.0)
 	# The measures of these tests are the scene's brute's (task 14, §8ж.4 grows
 	# it with its zones: test_brute_size).
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)
@@ -245,4 +258,5 @@ func _slam_close() -> void:
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SLAM_SOURCE)
+	Tuning.remove_modifiers(FRIENDLY_SOURCE)
 	super.cleanup()

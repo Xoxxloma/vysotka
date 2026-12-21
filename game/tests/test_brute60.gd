@@ -6,7 +6,7 @@
 ## hero 0.4 s of its 0.7 s windup (task 79.2; was 0.7 of 1), then stands; no charge where its body would meet a
 ## corner its eye-line passes (it wound up there and ran a metre into it); 1.5 s
 ## between attacks; the charge again 2.5 s after the last run ended. Its blows spare
-## its own (`brute/friendly_fire` 0); the loader's thrust hurts them as before.
+## its own (`brute/friendly_fire` 0); task 110: the loader's thrust spares them too.
 ## Task 60.9 kept these and gave it its own attacks (test_brute_leap60): no piston,
 ## the grab of task 4.
 extends TestCase
@@ -161,11 +161,12 @@ func test_a_rest_between_its_attacks() -> bool:
 	return true
 
 
-## Task 60.2: the loader's thrust (§8як.15) hurts its own as before.
-func test_the_loader_s_thrust_still_hits_its_own() -> bool:
+## Task 110 (the author: «убрать френдли файер у крипов»): the loader's thrust
+## (§8як.15) spares its own on its strip too.
+func test_the_loader_s_thrust_spares_its_own() -> bool:
 	_begin(Vector3(0.0, 0.0, -4.5))
 	var creep := _enemy(CREEP_SCENE, Vector3(0.3, 0.0, -2.5), null)
 	var loader := _enemy(LOADER_SCENE, Vector3.ZERO, _player) as Loader
 	check(await _until(func() -> bool: return loader.state == Brute.State.JAMMED, 1.5), "control: the thrust struck")
-	check(creep.health.hp < creep.health.max_hp, "the loader's own on its strip hit, as ever")
+	check_near(creep.health.hp, creep.health.max_hp, "task 110: the loader's own on its strip untouched", 0.01)
 	return true

@@ -3,8 +3,9 @@
 ## 0 rivets only, 2 the bottle only); the bottle: a windup of 0.6 s with a short
 ## aim line, then a throw along an arc at where the hero stands or will be in
 ## 0.5 s, a circle of 1.5 m on the floor, 1 s of flight, 10 in the circle on
-## landing and a puddle of fire for 5 s, 4 every 0.5 s to everyone in it, its
-## own too. It keeps behind the covers and falls back to the next one when the
+## landing and a puddle of fire for 5 s, 4 every 0.5 s to the hero in it; its own
+## and the shooter itself spared (task 110, `enemy/friendly_fire` 0). It keeps
+## behind the covers and falls back to the next one when the
 ## hero comes nearer than 5 m. Numbers are the rules', not the code's.
 extends TestCase
 
@@ -128,7 +129,7 @@ func test_the_bottle_leads_a_moving_target_by_0_5_s() -> bool:
 	return true
 
 
-func test_landing_10_in_the_circle_then_fire_5_s_4_every_0_5_s_to_everyone() -> bool:
+func test_landing_10_in_the_circle_then_fire_5_s_4_every_0_5_s_to_the_hero() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
 	var shooter := _shooter(Vector3(0.0, 0.0, -3.0))
@@ -147,18 +148,19 @@ func test_landing_10_in_the_circle_then_fire_5_s_4_every_0_5_s_to_everyone() -> 
 	check_near(_player.health.hp, hp, "nothing before it lands", 0.01)
 	await seconds(0.1)
 	check_near(hp - _player.health.hp, 10.0, "§7 10 to the hero in the circle on landing", 0.01)
-	check_near(in_it.health.max_hp - in_it.health.hp, 10.0, "and to an enemy in it", 0.01)
-	check_near(outside.health.hp, outside.health.max_hp, "not to one 2.3 m off", 0.01)
+	check_near(in_it.health.hp, in_it.health.max_hp, "task 110: not to an enemy in it", 0.01)
+	check_near(outside.health.hp, outside.health.max_hp, "nor to one 2.3 m off", 0.01)
 	check_eq(_puddles().size(), 1, "§7 a puddle of fire is left")
 	await seconds(5.1)
 	check_near(hp - _player.health.hp, 10.0 + 40.0, "§7 then 4 every 0.5 s for 5 s", 0.01)
-	check_near(in_it.health.max_hp - in_it.health.hp, 10.0 + 40.0, "§7 to the enemies in it too", 0.01)
+	check_near(in_it.health.hp, in_it.health.max_hp, "task 110: the fire burns no enemy in it", 0.01)
 	check(_puddles().is_empty(), "§7 the fire is out after 5 s")
 	_end()
 	return true
 
 
-func test_its_own_fire_burns_the_shooter_too() -> bool:
+## Task 110 (the author: «убрать френдли файер у крипов»): its own fire spares it.
+func test_its_own_fire_spares_the_shooter() -> bool:
 	_begin()
 	var shooter := _shooter(Vector3(4.0, 0.0, 0.0))
 	await physics_frames(2)
@@ -167,7 +169,8 @@ func test_its_own_fire_burns_the_shooter_too() -> bool:
 	var puddle := FirePuddle.new().setup(shooter, at, shooter.blast_outline(at, 1.5), 1.5, FirePuddle.room_of(shooter))
 	shooter.get_parent().add_child(puddle)
 	await seconds(1.05)
-	check_near(shooter.health.max_hp - shooter.health.hp, 8.0, "§7 «и своим»: its own fire burns it, 4 every 0.5 s", 0.01)
+	check(puddle.covers(at), "control: it stands in its fire")
+	check_near(shooter.health.hp, shooter.health.max_hp, "task 110: its own fire burns it no more", 0.01)
 	_end()
 	return true
 

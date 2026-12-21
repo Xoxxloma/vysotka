@@ -2,7 +2,8 @@
 ## §7а.4, the cleaner): first, for `shadow_sec`, the red telegraph of where it
 ## falls (§7а.2: an outline and its growing fill - it is about to strike) and
 ## the dust off the ceiling, then it falls - `damage` on whoever is within `radius`, the hero
-## and the creeps, not her - and lies for `block_sec` as an obstacle: bodies,
+## (the creeps only while `enemy/friendly_fire` is on - task 110: off), not her - and lies
+## for `block_sec` as an obstacle: bodies,
 ## routes and her charge stop at it (RoomLayout.blocks). The debris of task 5's
 ## props, no signal colour; the dust grey. §8ян.8 (task 33.10, the author:
 ## «камни, которые падают с потолка, должны исчезать достаточно быстро»):
@@ -178,7 +179,7 @@ func is_crumbling() -> bool:
 	return _phase == Phase.CRUMBLING
 
 
-## `damage` on the hero and the creeps within `radius`, not on her.
+## `damage` on the hero within `radius` (and the creeps while enemy/friendly_fire is on), not on her.
 func _strike() -> void:
 	var shape := CylinderShape3D.new()
 	shape.radius = radius
@@ -186,7 +187,7 @@ func _strike() -> void:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, 1.0, at.z))
-	query.collision_mask = Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX
+	query.collision_mask = Layers.PLAYER_HURTBOX | (Layers.ENEMY_HURTBOX if Tuning.f(&"enemy/friendly_fire", Enemy.BASE_TUNING[&"enemy/friendly_fire"]) > 0.0 else 0)
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 16):

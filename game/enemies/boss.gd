@@ -1215,8 +1215,8 @@ func _throw_knives() -> void:
 
 # --- the cleaner ----------------------------------------------------------------
 
-## The sweep of the mop round her: the hero and her own creeps in it (§7а.4),
-## pushed off; then 2-3 wet zones round her, till her change.
+## The mop's sweep round her: the hero in it (§7а.4; her creeps only with enemy/friendly_fire
+## on, task 110: off) pushed off; then 2-3 wet zones round her, till her change.
 func _sweep() -> void:
 	var here := flat(global_position)
 	var radius := tune(&"boss/cleaner/sweep_radius") + body_radius

@@ -689,14 +689,16 @@ func test_charge_runs_at_where_the_target_stood() -> bool:
 
 
 ## It runs through whoever is in the way: the target struck once, 20 and thrown
-## aside at 10 m/s. Its own (task 60.2, brute/friendly_fire 0) it passes unhurt; with
-## the knob on they lie 1 s, flash and raise dust. One beside the path is not touched.
+## aside at 10 m/s. Its own (task 60.2, brute/friendly_fire 0; task 110, enemy/friendly_fire 0)
+## it passes unhurt; with both knobs on they lie 1 s, flash and raise dust. One beside the
+## path is not touched.
 func test_charge_strikes_everyone_in_the_way_once() -> bool:
 	_begin()
 	var hits: Array[HitInfo] = []
 	var target := _make_target(Vector3(0.0, 0.0, -8.0))  # Task 60.1: within its 10 m run.
 	target.hurtbox.hit_received.connect(func(hit: HitInfo) -> void: hits.append(hit))
 	Tuning.add_modifier(&"test", &"brute/friendly_fire", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(&"test", &"enemy/friendly_fire", Tuning.Op.SET, 1.0)
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var creep := _spawn(CREEP_SCENE, Vector3(0.5, 0.0, -5.0), null) as Creep
 	var aside := _spawn(CREEP_SCENE, Vector3(2.6, 0.0, -5.0), null) as Creep

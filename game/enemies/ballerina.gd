@@ -9,8 +9,8 @@
 ##   step aside gets away; the strip she runs is the one shown the whole 0.7 s), its timer
 ##   growing over it (Q-18).
 ## - The pirouette: along the strip at `ballerina/run_speed` 12 m/s through bodies; whoever
-##   is on it is cut once a run - the hero and her own alike (enemy/friendly_fire, the tier's
-##   theme «стравить оркестр»): `ballerina/damage` 22.
+##   is on it is cut once a run, `ballerina/damage` 22 - the hero; her own only while
+##   enemy/friendly_fire is on (task 110, the author: «убрать френдли файер у крипов»: off).
 ## - A wall, a thing or a fallen batten met head on (the strip ended at it): she falls,
 ##   down `ballerina/fall` 2 s («упала - добей»). Her run out on the open floor: she sways
 ##   `ballerina/sway` 0.5 s on the spot (the critic's 84: «качание после пируэта - окно»).

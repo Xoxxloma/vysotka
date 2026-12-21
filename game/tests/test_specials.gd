@@ -3,7 +3,8 @@
 ## token every 3 s: its aim follows the hero 0.5 s and freezes 0.3 s before the
 ## landing, 15 in the circle of 2 m; nothing breaks the flight; stuck 1 s after,
 ## grabbed only then. The kamikaze: lit by the hero within 2.5 m, by any damage
-## or by the grab; 1.2 s, then 30 and 14 m/s to all within 3.5 m (its own too);
+## or by the grab; 1.2 s, then 30 and 14 m/s to the hero within 3.5 m (its own
+## spared: task 110, `enemy/friendly_fire` 0);
 ## killed lit - at once; down a pit - for nothing; knocked - where the fuse ends.
 ## And the tier's late specials: 1-2 a fight or a horde in the second half.
 extends TestCase
@@ -126,7 +127,8 @@ func test_one_jumper_leaps_at_a_time_and_a_dodge_is_clean() -> bool:
 	return true
 
 
-## §7: the hero within 2.5 m lights it; 1.2 s; 30 and 14 m/s within 3.5 m, its own too; it is gone.
+## §7: the hero within 2.5 m lights it; 1.2 s; 30 and 14 m/s within 3.5 m; it is gone. Its
+## own within 3.5 m untouched (task 110, the author: «убрать френдли файер у крипов»).
 func test_the_kamikaze_blows_within_its_radius() -> bool:
 	_begin()
 	var kamikaze := _enemy(KAMIKAZE_SCENE, Vector3(0.0, 0.0, -2.0), _player) as Kamikaze
@@ -145,8 +147,8 @@ func test_the_kamikaze_blows_within_its_radius() -> bool:
 	check_near(_damage_taken(), 30.0, "§7 30 to the hero")
 	if not _taken.is_empty():
 		check_near(_taken[0].knockback, 14.0, "pushed at 14 m/s")
-	check_near(near.health.max_hp - near.health.hp, 30.0, "§7.4 its own within 3.5 m too")
-	check_eq(far.health.hp, far.health.max_hp, "not further")
+	check_near(near.health.hp, near.health.max_hp, "task 110: its own within 3.5 m untouched", 0.01)
+	check_eq(far.health.hp, far.health.max_hp, "nor further")
 	_end()
 	return true
 
@@ -164,15 +166,20 @@ func test_any_damage_lights_it_and_a_knocked_one_blows_where_the_fuse_ends() -> 
 	check(is_instance_valid(kamikaze) and kamikaze.global_position.z < -3.0, "§8в.15 knocked, it flies on lit (%.1f m)" % (-kamikaze.global_position.z if is_instance_valid(kamikaze) else 0.0))
 	await seconds(0.3)
 	check(not is_instance_valid(kamikaze) or kamikaze.health.is_dead(), "gone by the fuse")
-	var other := _enemy(KAMIKAZE_SCENE, Vector3(4.0, 0.0, 0.0)) as Kamikaze
-	var neighbour := _enemy(BRUTE_SCENE, Vector3(6.5, 0.0, 0.0))
+	# The hero 2 m off (within its 3.5 m): the blast seen on him. Task 110: its neighbour
+	# - an enemy in the blast, the one the hero killed it beside - is spared.
+	var hero_before := _damage_taken()
+	var other := _enemy(KAMIKAZE_SCENE, _player.global_position + Vector3(2.0, 0.0, 0.0)) as Kamikaze
+	var neighbour := _enemy(BRUTE_SCENE, _player.global_position + Vector3(4.5, 0.0, 0.0))
 	await physics_frames(2)
 	other.hurtbox.take_hit(PlayerDamage.hit(5.0, HitInfo.KIND_MELEE, _player, Vector3.ZERO, 0.0))
 	await seconds(0.2)
+	check_near(_damage_taken(), hero_before, "control: lit, not blown yet", 0.01)
 	other.hurtbox.take_hit(PlayerDamage.hit(100.0, HitInfo.KIND_MELEE, _player, Vector3.ZERO, 0.0))
 	await physics_frames(2)
 	check(not is_instance_valid(other) or other.health.is_dead(), "killed lit")
-	check_near(neighbour.health.max_hp - neighbour.health.hp, 30.0, "§7 the blast at once")
+	check_near(_damage_taken() - hero_before, 30.0, "§7 the blast at once", 0.01)
+	check_near(neighbour.health.hp, neighbour.health.max_hp, "task 110: its own in the blast untouched", 0.01)
 	_end()
 	return true
 

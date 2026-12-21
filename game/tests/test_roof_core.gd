@@ -2,8 +2,9 @@
 ## its antennas, its beam. Nothing hurts the core while an antenna stands (a
 ## grey flash, «НЕТ УРОНА»); an antenna takes the fists x0.5 and an enemy thrown
 ## or flung into it 100; 25 s after the last fell two rise again with half
-## their health; the beam strikes only after its telegraph, the hero and the
-## enemies once a sweep, never the antennas; the dash goes through it.
+## their health; the beam strikes only after its telegraph, the hero once a sweep,
+## never the antennas nor (task 110, `enemy/friendly_fire` 0) the enemies; the dash
+## goes through it.
 extends TestCase
 
 const SOURCE := &"test_roof_core"
@@ -186,7 +187,9 @@ func test_the_dash_goes_through_the_beam() -> bool:
 	return true
 
 
-func test_the_beam_hurts_enemies_but_not_the_antennas() -> bool:
+## Task 110 (the author: «убрать френдли файер у крипов»): an enemy's attack spares
+## enemies - the core's beam too (§8ф.7's «лучом можно бить врагов» undone).
+func test_the_beam_spares_enemies_and_the_antennas() -> bool:
 	_roof(Vector3(-8.0, 0.0, 6.0), [Vector2(1.5, -2.0)] as Array[Vector2])
 	await physics_frames(3)
 	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
@@ -197,6 +200,6 @@ func test_the_beam_hurts_enemies_but_not_the_antennas() -> bool:
 	beam.setup(_core, _core.global_position, -0.7, PI * 0.5)
 	add_node(beam)
 	await seconds(4.3)
-	check_near(creep.health.max_hp - creep.health.hp, 30.0, "§8ф.7 the beam hurts enemies: 30", 0.01)
-	check_near(antenna.health.hp, antenna.health.max_hp, "not its antennas", 0.01)
+	check_near(creep.health.hp, creep.health.max_hp, "task 110: the beam hurts no enemy", 0.01)
+	check_near(antenna.health.hp, antenna.health.max_hp, "nor its antennas", 0.01)
 	return true

@@ -4,7 +4,8 @@
 ## too, §8в.15) or by the grab; a red ring grows round it for `kamikaze/fuse`,
 ## then the blast: `kamikaze/blast_damage` and a push of `kamikaze/blast_knockback`
 ## to everybody within `kamikaze/blast_radius` and not behind a wall - the hero,
-## and the enemies with `enemy/friendly_fire` on (§7.4) - and it is gone.
+## and the enemies only with `enemy/friendly_fire` on (§7.4; task 110: off, so a
+## kamikaze the hero flung into a crowd blows for the hero alone) - and it is gone.
 ##
 ## Lit, it stands; a push carries it and it blows where the fuse runs out (it may
 ## be knocked into a crowd). Killed while lit - or killed outright, which lights

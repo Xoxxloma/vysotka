@@ -1,7 +1,7 @@
 ## The fire of the shooter's bottle (rules §7, D-040): a puddle on the floor for
 ## `shooter/puddle_sec`; every `shooter/puddle_tick` it deals
 ## `shooter/puddle_damage` to everyone in it: the player and, while
-## `enemy/friendly_fire` is on, the enemies too, its own shooter as well. The
+## `enemy/friendly_fire` is on (task 110: off), the enemies too, its own shooter as well. The
 ## puddle is the circle of the bottle's mark, cut where walls stand; it goes out
 ## with the room it burns in (outside a room, with its shooter).
 ## Task 51.6: how it looks is FireLook's (fire_look.gd). Its time over, it burns
