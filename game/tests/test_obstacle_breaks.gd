@@ -79,7 +79,6 @@ func test_a_broken_cover_is_in_nobody_s_way_and_is_told_once() -> bool:
 
 func test_its_cover_broken_the_shooter_goes_to_the_next_one() -> bool:
 	_begin([RoomLayout.BREAK_COVER, RoomLayout.BREAK_COVER] as Array[StringName])
-	Tuning.add_modifier(SOURCE, &"shooter/attack_mode", Tuning.Op.SET, float(Shooter.MODE_BOTTLES))
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
 	var player := PLAYER_SCENE.instantiate() as Player
 	player.position = HERO

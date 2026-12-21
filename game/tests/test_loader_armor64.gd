@@ -11,11 +11,6 @@ const SOURCE := &"test_loader_armor64"
 const SAME := 0.05
 
 
-func cleanup() -> void:
-	Tuning.set_value(&"drum/preset", 1.0)
-	super()
-
-
 func _sizes(plates: Array) -> Array[float]:
 	var out: Array[float] = []
 	for plate: Node3D in plates:
@@ -26,7 +21,6 @@ func _sizes(plates: Array) -> Array[float]:
 
 
 func test_the_plates_keep_one_size_on_him_and_flying() -> bool:
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
 	var loader := LOADER_SCENE.instantiate() as Enemy
 	loader.setup(null, null)
 	add_node(loader)

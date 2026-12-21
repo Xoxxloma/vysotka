@@ -3,10 +3,9 @@
 ## ram 10 m: the hero run into takes 30 and slides 6 m (a dash cancels it), the
 ## ram over there, unstunned; dodged into a wall - stunned 2 s and every hit ×2
 ## while it lasts; on the open floor (§8яв.3а) a skid, stunned 1 s, no ×2; its own
-## on the strip untouched (task 110; with enemy/friendly_fire 1 knocked down as by the
-## brute's charge); a hazard on its line takes
+## on the strip untouched (task 110); a hazard on its line takes
 ## it; nearer than loader/thrust_from 2.5 m it lifts (§8як.15: its three attacks,
-## test_loader_attacks28), no ram; the brute's armour in the drum's loop. The
+## test_loader_attacks28), no ram; the brute's armour (the drum's loop, the game's). The
 ## rams from further than loader/ram_from 6 m (§8як.15).
 extends TestCase
 
@@ -27,11 +26,9 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## A room of `size` (its middle at the origin), the hero at `hero`; no armour
-## (not the drum's loop) unless `loop`.
-func _begin(hero: Vector3, size: Vector2 = Vector2(24.0, 30.0), barrels: PackedVector2Array = PackedVector2Array(), loop: bool = false) -> void:
+## A room of `size` (its middle at the origin), the hero at `hero`.
+func _begin(hero: Vector3, size: Vector2 = Vector2(24.0, 30.0), barrels: PackedVector2Array = PackedVector2Array()) -> void:
 	_knob(&"player/hurt_invuln", 0.0)
-	_knob(&"drum/preset", float(DrumPresets.LOOP) if loop else 1.0)
 	var layout := RoomLayout.new()
 	layout.id = &"loader_room"
 	layout.size = size
@@ -121,6 +118,9 @@ func test_dodged_into_a_wall_stunned_2_s_hits_x2() -> bool:
 	check(loader.is_stunned(), "§8яв.1 about 2 s")
 	await seconds(0.6)
 	check(not loader.is_open(), "then over")
+	# From behind: past its front armour (the brute's, the loop's).
+	_player.teleport(loader.global_position - loader.facing * 2.0)
+	await seconds(0.05)
 	hp = loader.health.hp
 	loader.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, _player))
 	check_near(hp - loader.health.hp, 10.0, "×1 again", 0.01)
@@ -178,25 +178,6 @@ func test_its_ram_spares_its_own_on_the_strip() -> bool:
 	check(await _until(func() -> bool: return loader.state != Brute.State.CHARGE_WINDUP and loader.state != Brute.State.CHARGE, 3.0), "control: its ram over")
 	check_near(creep.health.hp, hp, "task 110: its own on the strip unhurt", 0.01)
 	check(not creep.is_stunned(), "and not knocked down")
-	return true
-
-
-## The old way (enemy/friendly_fire 1): knocked down as by the brute's charge.
-func test_with_the_knob_on_its_own_on_the_strip_knocked_down_as_by_the_brute_s_charge() -> bool:
-	_knob(&"enemy/friendly_fire", 1.0)
-	_knob(&"creep/hp", 500.0)
-	_begin(Vector3(0.0, 0.0, -6.0))
-	var creep := (load("res://enemies/creep.tscn") as PackedScene).instantiate() as Enemy
-	creep.setup(null, _arena.nav)
-	creep.position = Vector3(0.0, 0.0, 0.0)
-	add_node(creep)
-	var loader := _loader(Vector3(0.0, 0.0, 4.0))
-	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
-	creep.global_position = Vector3(0.0, 0.0, 1.0)
-	var hp := creep.health.hp
-	check(await _until(func() -> bool: return creep.health.hp < hp, 3.0), "§8яв.3а its own on the strip struck")
-	check_near(hp - creep.health.hp, Brute.TUNING[&"brute/charge_damage"], "the brute's charge's 20", 0.01)
-	check(creep.is_stunned(), "down (brute/charge_knockdown)")
 	return true
 
 
@@ -290,7 +271,7 @@ func _lift_at_the_wall(kill_at: float) -> void:
 
 
 func test_the_brute_s_front_armour_in_the_loop() -> bool:
-	_begin(Vector3(0.0, 0.0, -6.0), Vector2(24.0, 30.0), PackedVector2Array(), true)
+	_begin(Vector3(0.0, 0.0, -6.0))
 	var loader := _loader(Vector3(0.0, 0.0, 6.0))
 	await physics_frames(2)
 	check(loader.armor() != null, "§8яв.1 the brute's armour (BruteArmor) in the drum's loop")

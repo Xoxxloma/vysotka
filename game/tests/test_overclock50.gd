@@ -26,7 +26,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(OVERCLOCK.SOURCE)
 	for source: StringName in [Augments.BREAK_SOURCE, Augments.NOZZLE_SOURCE]:
 		Tuning.remove_modifiers(source)
-	Tuning.set_value(&"drum/preset", 1.0)
 	DrumController.numbers_of = -99
 
 
@@ -34,9 +33,8 @@ func cleanup() -> void:
 ## with `ids` put into chambers 2, 3 ...; in a fight, charged.
 func _stage(ids: Array[StringName] = []) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
 	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/bonus_max", 0.0], [&"psychosis/gain_scale", 1.0],
+	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/gain_scale", 1.0],
 			[&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", 6.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	_player = PLAYER_SCENE.instantiate() as Player

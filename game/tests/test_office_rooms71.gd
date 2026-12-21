@@ -11,7 +11,7 @@
 ## least, the T corridor by three. Its surroundings are tier 1's with the
 ## institution's look and the same rules: the server cabinet a switchboard, the
 ## cooler a steam pipe, the pile of paper a barrel; a glass partition breaks as a
-## cover when an enemy is thrown into it.
+## cover that breaks.
 extends TestCase
 
 const HEAVIES := preload("res://tests/test_corridor_heavies70.gd")
@@ -261,7 +261,15 @@ func _target(kind: StringName) -> EnvTarget:
 	return null
 
 
-## A creep at `at` thrown by the player along `direction`.
+## A creep 1.5 m off `target` towards the room's middle, knocked into it by the hero's strong
+## strike (§8яа.8: «отброшен», the loop's solo blow's 17 m/s, §8ящ.5).
+func _knock_into(target: EnvTarget) -> Enemy:
+	var spot := Vector3(target.global_position.x, 0.0, target.global_position.z)
+	var out := (Vector3.ZERO - spot).normalized() if spot.length() > 0.1 else Vector3.RIGHT
+	return await _throw(spot + out * 1.5, -out)
+
+
+## A creep at `at` knocked along `direction` as by the hero's strong strike.
 func _throw(at: Vector3, direction: Vector3) -> Enemy:
 	var creep := CREEP_SCENE.instantiate() as Enemy
 	creep.setup(null, _arena.nav)
@@ -269,7 +277,7 @@ func _throw(at: Vector3, direction: Vector3) -> Enemy:
 	creep.target = _player
 	add_node(creep)
 	await physics_frames(2)
-	creep.throw_along(direction)
+	creep.strike_push(direction.normalized() * 17.0, _player)
 	return creep
 
 
@@ -300,8 +308,8 @@ func test_the_surroundings_wear_the_institution_and_work_as_ever() -> bool:
 	check_eq(pipe.model_override, "office_cooler", "S11: the pipe is a water cooler")
 	check_eq(barrel.model_override, "cardboard_stack", "S11: the barrel is a pile of paper")
 	check(pipe.get_node_or_null(^"OfficeStandIn") != null, "the cooler a stand-in of its own (no model yet)")
-	# The server cabinet: a creep thrown into it is out (§2.17).
-	var first := await _throw(Vector3(-6.0, 0.0, 0.0), Vector3.LEFT)
+	# The server cabinet: a creep knocked into it is out (§2.17).
+	var first := await _knock_into(panel)
 	await seconds(0.5)
 	check(_took.has(EnvTarget.KIND_PANEL), "§2.17 the server cabinet takes it as a switchboard")
 	check(not is_instance_valid(first) or first.health.is_dead(), "it is out")
@@ -309,17 +317,17 @@ func test_the_surroundings_wear_the_institution_and_work_as_ever() -> bool:
 	# The cooler: 30 and a stun (§2.17).
 	pipe.set_jet_clock(3.0)
 	_took.clear()
-	var second := await _throw(Vector3(6.0, 0.0, 0.0), Vector3.RIGHT)
+	var second := await _knock_into(pipe)
 	await seconds(0.4)
 	check(_took.has(EnvTarget.KIND_PIPE), "§2.17 the cooler takes it as a pipe")
 	check_near(second.health.max_hp - second.health.hp, 30.0, "§2.17 30", 0.01)
 	check(second.is_stunned(), "and stunned")
 	# The paper: the barrel's blast, once (§2.17).
 	_took.clear()
-	var third := await _throw(Vector3(-3.0, 0.0, -4.0), Vector3.RIGHT)
+	var third := await _knock_into(barrel)
 	await seconds(0.3)
 	check(_took.has(EnvTarget.KIND_BARREL), "§2.17 the paper goes up as a barrel")
-	check_near(third.health.max_hp - third.health.hp, 40.0, "§2.17 40 to the thrown one", 0.01)
+	check_near(third.health.max_hp - third.health.hp, 40.0, "§2.17 40 to the knocked one", 0.01)
 	check(not barrel.is_ready(), "gone")
 	return true
 
@@ -334,42 +342,8 @@ func test_tier_one_and_two_keep_their_hazards() -> bool:
 	return true
 
 
-func test_a_glass_partition_breaks_as_a_cover_under_a_thrown_enemy() -> bool:
+func test_a_glass_partition_is_a_cover_that_breaks() -> bool:
 	check_eq(Kit.break_class_of("office_glass"), RoomLayout.BREAK_COVER, "S11: the glass partition is a cover that breaks")
-	var layout := RoomTemplates.make(&"t3_dept_hall")
-	var glass := -1
-	for index in layout.obstacles.size():
-		if String(layout.obstacle_kind(index)) == "kit:office_glass" and layout.obstacles[index].get_center().x < 0.0:
-			glass = index
-	check(glass >= 0, "control: the west glass partition")
-	if glass < 0:
-		return true
-	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
-	_begin(layout)
-	await physics_frames(2)
-	var rect := layout.obstacles[glass]
-	var creep := CREEP_SCENE.instantiate() as Enemy
-	creep.setup(null, _arena.nav)
-	creep.position = Vector3(rect.get_center().x + 0.5, 0.0, rect.position.y - 1.6)
-	add_node(creep)
-	for i in 120:
-		await physics_frames(1)
-		if creep.is_active():
-			break
-	creep.stun(30.0)
-	var hp := creep.health.hp
-	creep.throw_along(Vector3.BACK)
-	for i in 60:
-		await physics_frames(1)
-		if not creep.is_thrown():
-			break
-	var broken := false
-	for thing in Breakables.of(_arena):
-		if thing.index == glass:
-			broken = thing.is_broken()
-	check(broken, "§2а.3 the glass breaks")
-	check(hp - creep.health.hp > 25.0, "§2а.3 the throw's blow and more (the wall's as 64.10): %.1f" % (hp - creep.health.hp))
-	check(creep.global_position.z < rect.end.y + 0.3, "its flight ends at the glass: z %.2f" % creep.global_position.z)
 	return true
 
 

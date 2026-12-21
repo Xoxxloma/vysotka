@@ -7,11 +7,6 @@ const PLAYGROUND := preload("res://playground.tscn")
 const HUNT_KEY := &"playground/enemies_hunt"
 const KEYS: Array[StringName] = [&"drum_fire", &"drum_click", &"drum_spin", &"punch", &"grab", &"dash"]
 const SOURCE := &"test_playground"
-## The drum test's preset, set by the test itself: the drum as it was before the
-## presets (DrumPresets.LEGACY), where F fires it. The code's default is the loop
-## (§8в: F does nothing there, the strong strike fires); the test passed only
-## after another one had left a preset of its own on the knob (task 25, the lead).
-const DRUM_PRESET := DrumPresets.LEGACY
 
 var _fired: Array[Dictionary] = []
 
@@ -55,8 +50,7 @@ func _roles(scene: Node) -> PackedStringArray:
 
 
 func test_the_drum_works_there_with_its_widget_and_its_knobs() -> bool:
-	# Before the room: its drum is built by the preset as the room comes.
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, float(DRUM_PRESET))
+	# The game's drum, the loop (§8в): F fires the chamber under the hammer (§8ящ).
 	var scene := _open()
 	await physics_frames(3)
 	var drum := scene.get(&"drum") as DrumController
@@ -76,8 +70,8 @@ func test_the_drum_works_there_with_its_widget_and_its_knobs() -> bool:
 	check_near(overlay.hud.psychosis_bar.shown_total(), drum.psychosis_total(), "the psychosis scale shows its psychosis")
 	# The knobs of the run are in the F1 panel, and they work.
 	for key: StringName in [
-		&"drum/cooldown", &"drum/mode", &"psychosis/bonus_max", &"psychosis/overclock_shot", &"mod/wave_radius",
-		&"fists/damage", &"grab/range", &"throw/damage", &"creep/hp", &"brute/hp", &"support/hp",
+		&"drum/cooldown", &"psychosis/overclock_shot", &"mod/wave_radius",
+		&"fists/damage", &"creep/hp", &"brute/hp", &"support/hp",
 		&"feel/punch_stop", &"wave/spawn_telegraph", HUNT_KEY,
 	]:
 		check(Tuning.has_key(key), "the knob %s is in the F1 panel" % key)

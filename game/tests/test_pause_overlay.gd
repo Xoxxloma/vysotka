@@ -1,11 +1,6 @@
 extends TestCase
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
-
 ## A tap of `action`: its press and, right after it, its release - an action
 ## left held would eat the first press of the next file's tests (test_run_log's
 ## Q and R, task 18).
@@ -68,28 +63,24 @@ func test_r_enter_q_and_backspace_do_nothing_in_the_pause() -> bool:
 	return true
 
 
-func test_the_menu_names_q_and_r_only_in_the_revolver() -> bool:
-	var keys: Array[StringName] = [&"drum/enabled", &"drum/mode"]
+## The menu's keys with the drum and without it (the loop's own lines are test_controls_loop's).
+func test_the_menu_names_the_drum_s_keys_only_with_the_drum() -> bool:
 	var overlay := PauseOverlay.new()
 	add_node(overlay)
-	for setting: Array in [[1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]:
-		Tuning.set_value(keys[0], setting[0])
-		Tuning.set_value(keys[1], setting[1])
+	for enabled: float in [1.0, 0.0]:
+		Tuning.set_value(&"drum/enabled", enabled)
 		overlay.set_paused(true)
 		var text := overlay.get_controls_text()
-		var label := "drum %d, mode %d" % [setting[0], setting[1]]
-		var revolver: bool = setting[0] > 0.5 and setting[1] > 0.5
-		check_eq(text.contains("Q — холостой щелчок"), revolver, "%s: Q named only in the revolver" % label)
-		check_eq(text.contains("R — прокрутка"), revolver, "%s: R as a drum key only in the revolver" % label)
-		check_eq(text.contains("F — выстрел"), setting[0] > 0.5, "%s: F only with a drum" % label)
+		var label := "drum %d" % enabled
+		check_eq(text.contains("F — выстрел"), enabled > 0.5, "%s: F only with a drum" % label)
 		check(text.contains("Esc — продолжить") and not text.contains("R — заново") and not text.contains("Enter — новый забег"), "%s: §8н.3 the menu's own keys, no restarts" % label)
 		check(not text.contains("F1 —") and not text.contains("настройка чисел"), "%s: no line about F1 in the pause" % label)
-		for key: String in ["ЛКМ — удар", "ПКМ — захват / бросок", "пробел — рывок"]:
+		for key: String in ["ЛКМ — удар", "пробел — рывок"]:
 			check(text.contains(key), "%s: the pause names `%s`" % [label, key])
-		check_eq(text.contains("E — подобрать модуль"), setting[0] > 0.5, "%s: E with a drum" % label)
+		check(not text.contains("захват"), "%s: §8д.20 no grab" % label)
 		overlay.set_paused(false)
-	for key in keys:
-		Tuning.set_value(key, Tuning.default_of(key))
+	Tuning.set_value(&"drum/enabled", Tuning.default_of(&"drum/enabled"))
+	tree.paused = false
 	return true
 
 
@@ -114,7 +105,6 @@ func test_removing_the_overlay_unpauses() -> bool:
 	return true
 
 
-
 func test_closing_the_menu_leaves_another_screens_freeze() -> bool:
 	var overlay := PauseOverlay.new()
 	add_node(overlay)
@@ -130,7 +120,6 @@ func test_closing_the_menu_leaves_another_screens_freeze() -> bool:
 ## Rules, section 9: a player with a gamepad reads its buttons in the pause.
 func test_pause_names_the_gamepad_buttons() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/mode", 1.0)
 	var overlay := PauseOverlay.new()
 	add_node(overlay)
 	overlay.set_paused(true)
@@ -142,8 +131,9 @@ func test_pause_names_the_gamepad_buttons() -> bool:
 	overlay._input(button)
 	check(overlay.is_gamepad(), "a button of the gamepad")
 	var text := overlay.get_controls_text()
-	for key: String in ["левый стик — движение", "правый стик — прицел", "X — удар", "RT — захват / бросок", "A — рывок",
-			"RB — выстрел барабана", "Y — подобрать модуль", "LB — холостой щелчок", "LT — прокрутка барабана", "B или Start — продолжить"]:
+	# The loop's buttons (§8д.20 with §8ящ: RT the strong strike, RB the shot, LB the random shot).
+	for key: String in ["левый стик — движение", "правый стик — прицел", "X — удар", "RT — сильный удар", "A — рывок",
+			"RB — выстрел", "LB — случайный выстрел", "B или Start — продолжить"]:
 		check(text.contains(key), "the pause names `%s`" % key)
 	check(not text.contains("ЛКМ"), "and not the mouse")
 	var key := InputEventKey.new()
@@ -153,5 +143,4 @@ func test_pause_names_the_gamepad_buttons() -> bool:
 	check(not overlay.is_gamepad() and overlay.get_controls_text().contains("ЛКМ — удар"), "a key: the keys again")
 	overlay.set_paused(false)
 	Tuning.set_value(&"drum/enabled", Tuning.default_of(&"drum/enabled"))
-	Tuning.set_value(&"drum/mode", Tuning.default_of(&"drum/mode"))
 	return true

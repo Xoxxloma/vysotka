@@ -1,7 +1,6 @@
 ## The loop's psychosis in a tier's run (task 10, rules §8в.12, §8в.16в,
 ## §8в.17): the phantoms come with a wave by psychosis as it comes and count in
-## it; the scrap of a room cleared at 40+ / 70+ x1.25 / x1.5 (§8яу.10) with its caption; the
-## rest in the middle half, before the boss nothing; the boss dead - 0; and the
+## it; the scrap of a room cleared at 40+ / 70+ x1.25 / x1.5 (§8яу.10) with its caption; and the
 ## record - swings that hit, the loop's shots, the overclocked ones (§8яу.33),
 ## phantoms killed, breakdowns, psychosis every 5 s, the health at the exit.
 ## The director with stand-in enemies, as test_tier_augments has it.
@@ -14,9 +13,7 @@ const META := "user://test_loop_run_meta.cfg"
 
 ## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
 func pinned() -> Dictionary:
-	# §8яа (task 22): the loop's old rules here (§8в.12: the rest's half, the
-	# boss's nought, the scrap by the old psychosis); the floor's are test_psychosis_floor's.
-	return {&"meta/perks": 0.0}.merged(OLD_PSYCHOSIS)
+	return {&"meta/perks": 0.0}
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -35,7 +32,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 1.0)
 	DrumController.numbers_of = -99
 	DirAccess.remove_absolute(META)
 	MetaStore.path = ""
@@ -53,7 +49,6 @@ func _build(shop: bool = false) -> void:
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 7.0)
 	DrumController.numbers_of = -99
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0 if shop else 0.0)
@@ -167,24 +162,6 @@ func test_the_scrap_by_psychosis_as_the_room_is_cleared() -> bool:
 	await _kill()
 	check_eq(_director.run.scrap - before, base, "below 40: as it was")
 	check(_captions.has("ЛОМ +%d" % base), "its caption as it was")
-	return true
-
-
-func test_the_rests_and_the_boss() -> bool:
-	await _build()
-	_drum.add_psychosis(40.0, false)
-	var base := _drum.psychosis_base()
-	await _enter(TierPlan.REST)
-	check_near(_drum.psychosis_accumulated(), 20.0, "§8в.12 the rest in the middle: half (40 -> 20)", 0.01)
-	await _enter(TierPlan.REST_BOSS)
-	check_near(_drum.psychosis_accumulated(), 20.0, "§8в.12 the rest before the boss: nothing", 0.01)
-	await _enter(TierPlan.BOSS)
-	var boss: Node3D = _waves.get_enemies()[0] if not _waves.get_enemies().is_empty() else null
-	Events.boss_fell.emit(boss)
-	await physics_frames(2)
-	check_eq(_director.state, RunDirector.State.VICTORY, "control: the tier won")
-	check_near(_drum.psychosis_accumulated(), 0.0, "R-51 the boss dead: 0", 0.01)
-	check_near(_drum.psychosis_total(), base, "the base stays", 0.01)
 	return true
 
 

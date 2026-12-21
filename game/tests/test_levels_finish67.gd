@@ -8,7 +8,7 @@
 ##   by the strip's slow (50 %); level 2 - only the enemies walk slower;
 ## - «Карепин»'s note «весь урон кулака от карт ≤ +70%»: the cards add no more than
 ##   `upgrade/fists_max` 0.7 to the fists (task 81.3: «Неваляшка»'s stand adds none).
-## The rewards' drum (preset 3) with ModuleEffects and Augments as Stage.add_drum lays them.
+## The loop's rewards drum (the game's, rules §8б, §8в) with ModuleEffects and Augments as Stage.add_drum lays them.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -29,7 +29,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.remove_modifiers(LEVELS.SOURCE)
 	Upgrades.clear()
-	Tuning.set_value(&"drum/preset", 1.0)
 
 
 func _knob(key: StringName, value: float) -> void:
@@ -39,11 +38,8 @@ func _knob(key: StringName, value: float) -> void:
 ## The hero at the origin aiming at -Z; the rewards' drum with `ids` in chambers 1, 2 ...
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 3.0)
 	DrumController.numbers_of = -99
 	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	_knob(&"psychosis/bonus_max", 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -223,20 +219,15 @@ func test_an_augment_s_line_by_level() -> bool:
 	return true
 
 
-## «Картечь» strikes with the strong strike as it is: in the loop the solo blow (30, 17 m/s,
-## §8ящ.5), outside it 20 and 16; its line says the same numbers.
+## «Картечь» strikes with the strong strike as it is: the loop's solo blow (30, 17 m/s,
+## §8ящ.5); its line says the same numbers.
 func test_buckshot_is_the_strong_strike_s_blow() -> bool:
 	var cards := preload("res://run/cards/crossings.gd")
 	var effects := load("res://run/style_effects.gd") as GDScript
 	_knob(&"drum/enabled", 1.0)
-	_knob(&"drum/preset", 7.0)
 	check(Guards.loop_on(), "control: the loop")
 	check_near(effects.call(&"buckshot_damage"), 30.0, "in the loop: the solo blow's 30")
 	check_eq(cards.line(&"buckshot"), "Выстрел бьёт и всех в 3 м вокруг: 30 урона, отброс 17 м/с. Если враг ближе 2 м.", "its line in the loop")
-	_knob(&"drum/preset", 1.0)
-	check(not Guards.loop_on(), "control: outside the loop")
-	check_near(effects.call(&"buckshot_damage"), 20.0, "outside the loop: strike/damage 20")
-	check(cards.line(&"buckshot").contains("20 урона, отброс 16 м/с"), "its line outside: %s" % cards.line(&"buckshot"))
 	return true
 
 

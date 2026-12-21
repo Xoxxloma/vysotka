@@ -1,9 +1,8 @@
 ## Psychosis in the drum's loop (task 10, rules §8в.12, §8в.16в): phantoms by
 ## psychosis as a wave comes (1-2 at 40-69, 3-4 at 70+, one a shooter at 0.5),
 ## a real enemy wearing the static (task 57; was a violet glow), not glowing in a breakdown; the breakdown at 100
-## (5 s, the fill of static at half under the HUD, psychosis 70 after); the
-## screen's glitches by level; no bonus; the rest's half, nothing before the
-## boss, 0 after her; the scrap x1.25 / x1.5 (§8яу.10); the drum silent in a
+## (5 s, the fill of static at half under the HUD); the screen's glitches by
+## level; no bonus; the scrap x1.25 / x1.5 (§8яу.10); the drum silent in a
 ## breakdown (§8яу.9); the scale's signs. The rig as Stage.add_drum lays it.
 extends TestCase
 
@@ -15,29 +14,18 @@ var _controller: DrumController
 var _psychosis: PsychosisLoop
 
 
-
-## Rules §8яа (task 22): these are the loop's old rules (§8в.12: the rest's half,
-## 70 after the breakdown, the boss's nought) - the old model pinned; the floor's
-## are test_psychosis_floor's.
-func pinned() -> Dictionary:
-	return OLD_PSYCHOSIS
-
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	DrumController.numbers_of = -99
 
 
-func _stage(preset: float = 7.0, rewards: float = 1.0) -> void:
+func _stage(rewards: float = 1.0) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", preset)
 	DrumController.numbers_of = -99
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, rewards)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/gain_scale", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.5)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	var holder := Node.new()
@@ -60,7 +48,6 @@ func test_the_knobs_are_the_rules() -> bool:
 	var knobs := {
 		&"psychosis/phantoms_40_min": 1.0, &"psychosis/phantoms_40_max": 2.0,
 		&"psychosis/breakdown_sec": 5.0,
-		&"psychosis/breakdown_after": 70.0, &"psychosis/rest_share": 0.5,
 		# §8яу.10 (the author: «снижай»), §8яу.4, §8яу.8, §8яу.9.
 		&"scrap/psychosis_40": 1.25, &"scrap/psychosis_70": 1.5, &"psychosis/overclock_shot": 10.0,
 		&"psychosis/floor_max": 60.0, &"psychosis/break_silent": 1.0,  # Task 60.10: was 50.
@@ -103,16 +90,6 @@ func test_phantoms_by_psychosis_as_the_wave_comes() -> bool:
 	var at_top := _psychosis.phantom_scenes().size()
 	check(at_top >= 3 and at_top <= 4, "R-51 in the breakdown: as at 70+")
 	check_eq(PsychosisLoop.phantoms_now(_player.get_tree()).size() > 0, true, "the waves find them in the tree")
-	return true
-
-
-func test_no_phantoms_out_of_the_loop() -> bool:
-	_stage(3.0)
-	_controller.add_psychosis(80.0, false)
-	check(_controller.psychosis_total() >= 70.0, "control: psychosis 80 in step 3")
-	check(_psychosis.phantom_scenes().is_empty(), "no phantoms out of the loop")
-	check_eq(_psychosis.glitch_level(), 0, "no screen's glitches out of the loop")
-	check(not _psychosis.is_breaking(), "no breakdown")
 	return true
 
 
@@ -175,8 +152,6 @@ func test_the_breakdown_at_100() -> bool:
 	check(_psychosis.is_breaking(), "for 5 s")
 	_psychosis.advance(0.2)
 	check(not _psychosis.is_breaking() and ended[0] == 1 and not _psychosis.get_fill().visible, "§8в.12 over after 5 s")
-	check_near(_controller.psychosis_total(), 70.0, "§8в.12 psychosis 70 after", 0.01)
-	check_near(_controller.psychosis_base(), Psychosis.base(_controller.drum.module_ids()), "the base kept", 0.01)
 	check_eq(_psychosis.breakdowns(), 1, "counted")
 	return true
 
@@ -218,37 +193,9 @@ func test_the_screen_s_glitches_by_level() -> bool:
 func test_no_bonus_in_the_loop() -> bool:
 	_stage()
 	_at(80.0)
-	check_near(_controller.psychosis_bonus(), 0.0, "§8в.12 no bonus in the loop, whatever the knob", 0.0001)
+	check_near(_controller.psychosis_bonus(), 0.0, "§8в.12 no bonus in the loop", 0.0001)
 	check_near(Tuning.f(&"player/damage_scale", 1.0), 1.0, "the hero's damage as it is", 0.0001)
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 1.0, "and the damage he takes", 0.0001)
-	return true
-
-
-func test_the_rest_halves_the_boss_clears() -> bool:
-	_stage()
-	_controller.install(1, &"kinetic")
-	var base := _controller.psychosis_base()
-	_controller.add_psychosis(40.0, false)
-	check_near(_controller.psychosis_accumulated(), 40.0, "control: 40 piled up", 0.01)
-	_controller.relieve_rest(true)
-	check_near(_controller.psychosis_accumulated(), 40.0, "§8в.12 the rest before the boss: nothing", 0.01)
-	var taken := _controller.relieve_rest()
-	check_near(taken, 20.0, "§8в.12 the rest in the middle: half", 0.01)
-	check_near(_controller.psychosis_accumulated(), 20.0, "40 -> 20", 0.01)
-	check_near(_controller.psychosis_base(), base, "the base kept", 0.01)
-	_controller.clear_psychosis()
-	check_near(_controller.psychosis_accumulated(), 0.0, "R-51 the boss dead: 0", 0.01)
-	check_near(_controller.psychosis_total(), base, "the base stays", 0.01)
-	return true
-
-
-func test_out_of_the_loop_the_rest_as_it_was() -> bool:
-	_stage(3.0)
-	_controller.add_psychosis(40.0, false)
-	_controller.relieve_rest()
-	check_near(_controller.psychosis_accumulated(), 15.0, "§5.3 -25 out of the loop", 0.01)
-	_controller.clear_psychosis()
-	check_near(_controller.psychosis_accumulated(), 15.0, "nothing cleared out of the loop", 0.01)
 	return true
 
 
@@ -264,7 +211,7 @@ func test_the_scrap_by_psychosis_as_the_room_is_cleared() -> bool:
 
 
 func test_the_scrap_scale_only_with_the_rewards() -> bool:
-	_stage(7.0, 0.0)
+	_stage(0.0)
 	_controller.add_psychosis(80.0, false)
 	check_near(_controller.scrap_scale(), 1.0, "df8b51d: only with §8б", 0.0001)
 	return true
@@ -312,9 +259,4 @@ func test_the_scale_s_signs_in_the_loop() -> bool:
 	check_eq(bar.get_high_label().text, "больше фантомов", "70: «больше фантомов»")
 	check(bar.get_top_label().visible and bar.get_top_label().text == "срыв", "100: «срыв»")
 	check(not bar.get_bonus_label().visible, "no «урон и защита» line")
-	_stage(3.0)
-	bar.bind(_controller)
-	bar.refresh()
-	check_eq(bar.get_mid_label().text, "ток", "out of the loop: «ток»")
-	check(not bar.get_top_label().visible and bar.get_bonus_label().visible, "and the bonus line as it was")
 	return true

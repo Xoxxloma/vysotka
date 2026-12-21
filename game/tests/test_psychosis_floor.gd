@@ -6,7 +6,7 @@
 ## knob's -3 never under the floor); any rest
 ## and the stairs to the floor; the breakdown over - to the floor, the floor +10;
 ## the tiers' floors 0/10, the roof's 20; every boss down - to the floor; a new
-## run (a death) - the floor 0. psychosis/floor_mode 0: the old rules.
+## run (a death) - the floor 0.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -27,7 +27,6 @@ func cleanup() -> void:
 		_scene.free()
 	_scene = null
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	DrumController.numbers_of = -99
 	super()
 
@@ -36,12 +35,11 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-func _stage(floor_mode: float = 1.0) -> void:
+func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
 	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/start_accumulated", 0.0], [&"psychosis/gain_scale", 1.0], [&"drum/cooldown", 0.01],
-			[&"psychosis/floor_mode", floor_mode], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
+	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0], [&"psychosis/gain_scale", 1.0], [&"drum/cooldown", 0.01],
+			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -182,22 +180,7 @@ func test_the_breakdown_s_end_through_the_loop() -> bool:
 	return true
 
 
-func test_the_old_rules_by_the_floor_mode_0() -> bool:
-	_stage(0.0)
-	_controller.install(2, &"chain")
-	var before := _total()
-	_shoot_at(2)
-	check_near(_total(), before, "floor_mode 0: a shot adds nothing", 0.001)
-	_controller.set_psychosis_total(60.0)
-	_controller.relieve_rest(false)
-	check_near(_total(), 60.0 - 60.0 * PsychosisLoop.tuned(&"psychosis/rest_share"), "the rest's share", 0.01)
-	check_near(_controller.psychosis_floor(), 0.0, "no floor")
-	return true
-
-
 func test_the_tiers_floors_through_the_director() -> bool:
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	_knob(&"psychosis/floor_mode", 1.0)
 	_knob(&"run/tiers", 2.0)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 2903)
 	_scene = (load("res://main.tscn") as PackedScene).instantiate()
@@ -214,9 +197,3 @@ func test_the_tiers_floors_through_the_director() -> bool:
 	check_near(PsychosisLoop.tuned(&"psychosis/floor_roof"), 20.0, "§8яа.5 the roof's: 20")
 	return true
 
-
-func test_the_floor_is_the_code_s_default() -> bool:
-	# No knob of this test's: what the tests before it left (QA's legacy pins put back).
-	check_eq(PsychosisLoop.tuned(&"psychosis/floor_mode"), 1.0, "§8яа psychosis with a floor - the default, whatever a test before pinned")
-	check_eq(Tuning.f(&"psychosis/base_normal", -1.0), 0.0, "§8яа.1 no base - the default")
-	return true

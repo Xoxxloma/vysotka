@@ -135,8 +135,6 @@ func test_its_bite_hits_the_hero_never_an_enemy_before_it() -> bool:
 	# The hero 50° off its front, 3 m: in its half-circle; the lunge passes him by.
 	var hero := Vector3(sin(deg_to_rad(50.0)) * 3.0, 0.0, -cos(deg_to_rad(50.0)) * 3.0)
 	_begin(hero)
-	# Whatever the global switch says: its bite never hurts its own.
-	_knob(&"enemy/friendly_fire", 1.0)
 	var before := _dummy(Vector3(-1.6, 0.0, -2.0))
 	var piano := _piano()
 	await _until(func() -> bool: return piano.call(&"is_biting"), 1.0)

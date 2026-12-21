@@ -49,7 +49,7 @@ func _knob(key: StringName, value: float) -> void:
 
 ## A director with stub enemies, `tiers` tiers and the roof, the run begun on tier `start`.
 func _build(start: int, tiers: int = 3) -> void:
-	for pair: Array in [[&"run/structure", 1.0], [&"run/tiers", float(tiers)], [&"run/roof", 1.0], [&"run/start_tier", float(start)],
+	for pair: Array in [[&"run/tiers", float(tiers)], [&"run/roof", 1.0], [&"run/start_tier", float(start)],
 			[&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"decree/force", 0.0], [&"t3/chief", 0.0]]:
 		_knob(pair[0], pair[1])
 	_arena = Arena.new()

@@ -150,30 +150,6 @@ func test_the_variants_of_the_corridor() -> bool:
 	return true
 
 
-## Item 5 of the autonomous run: a tier of six rooms in set 3 - the kitchen,
-## the hall, the gallery and the three variants of the corridor - each once.
-func test_set_3_has_a_tier_of_six_rooms_each_once() -> bool:
-	Tuning.add_modifier(&"test_place_rooms", &"level/rooms", Tuning.Op.SET, 6.0)
-	for level: int in [1, 2]:
-		var templates: Array[StringName] = []
-		for index in range(1, 7):
-			templates.append(LevelTable.room(level, index, true, 0)["template"])
-		for id: StringName in [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_kitchen", &"corridor_l", &"corridor_t"]:
-			check_eq(templates.count(id), 1, "level %d: %s once" % [level, id])
-	Tuning.remove_modifiers(&"test_place_rooms")
-	return true
-
-
-func test_set_3_fights_in_the_places() -> bool:
-	var seen := {}
-	for level: int in [1, 2]:
-		for index in range(1, 4):
-			seen[LevelTable.room(level, index, true, 0)["template"]] = true
-	for id in [PlaceRooms.KITCHEN, PlaceRooms.HALL, PlaceRooms.GALLERY]:
-		check(seen.has(id), "set 3 fights in %s" % id)
-	return true
-
-
 func test_a_place_is_dressed_without_plinths_and_with_its_floor() -> bool:
 	if not RoomLook.available() or ObstacleLook.scene_of("chandelier_fallen") == null:
 		check(true, "no art in this clone")

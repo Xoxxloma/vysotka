@@ -8,9 +8,9 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
-## What the build for people strips (Settings.SLICE_STRIPPED): F1, F2-F4, F6, Backspace.
+## What the build for people strips (Settings.SLICE_STRIPPED): F1, F6, Backspace.
 const HOST_ACTIONS: Array[StringName] = [
-	&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"quit_game",
+	&"debug_toggle", &"range_toggle", &"quit_game",
 ]
 const PLAYER_ACTIONS: Array[StringName] = [
 	&"move_up", &"punch", &"grab", &"dash", &"drum_click", &"ampoule", &"interact", &"pause", &"toggle_fullscreen",

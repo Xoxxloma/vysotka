@@ -21,7 +21,6 @@ func cleanup() -> void:
 	Upgrades.clear()
 	MetaPerks.clear()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	DrumController.numbers_of = -99
 	super()
 
@@ -32,11 +31,10 @@ func _knob(key: StringName, value: float) -> void:
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
 	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/start_accumulated", 0.0], [&"psychosis/gain_scale", 1.0],
-			[&"drum/cooldown", 0.01], [&"psychosis/floor_mode", 1.0], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0],
-			[&"upgrade/power", 1.5], [&"psychosis/bonus_max", 0.0]]:
+	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0], [&"psychosis/gain_scale", 1.0],
+			[&"drum/cooldown", 0.01], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0],
+			[&"upgrade/power", 1.5]]:
 		_knob(row[0], row[1])
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)

@@ -30,7 +30,6 @@ func cleanup() -> void:
 
 ## The real scene in tier 1's first room, the drum's loop.
 func _start(seed: int) -> DrumController:
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, float(DrumPresets.LOOP))
 	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)

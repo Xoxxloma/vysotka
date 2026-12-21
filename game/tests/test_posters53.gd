@@ -326,7 +326,7 @@ func test_the_long_name_on_its_card_the_end_and_the_build() -> bool:
 		var px := title.get_theme_font_size(&"font_size")
 		check(px >= CardChoiceScreen.POSTER_NAME_MIN and _line_width(title) <= poster.size.x - CardChoiceScreen.POSTER_PAD * 2.0 + 0.5, "task 53: «Техника безопасности» one line of the band: %.0f px wide at %d" % [_line_width(title), px])
 	screen.queue_free()
-	# The run's end (SummaryPlate, EndScreen: RunCards).
+	# The run's end (SummaryPlate: RunCards).
 	var plate := SummaryPlate.new()
 	add_node(plate)
 	plate.show_summary({"victory": false, "level": 1, "tier": 1, "tier_name": "Подвал", "room": 3, "rooms": 7, "rooms_done": 3, "scrap": 10,

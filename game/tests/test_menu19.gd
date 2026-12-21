@@ -240,7 +240,7 @@ func test_the_hints_name_the_keys_bound_and_are_the_old_text_at_the_defaults() -
 
 func test_the_slice_has_no_host_keys() -> bool:
 	Settings.strip_host_keys()
-	for action: StringName in [&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"quit_game"]:
+	for action: StringName in [&"debug_toggle", &"range_toggle", &"quit_game"]:
 		check(InputMap.action_get_events(action).is_empty(), "§8н.15б the slice: no key for %s" % action)
 	check(not InputMap.action_get_events(&"pause").is_empty(), "the player's keys stay")
 	Settings.reload()

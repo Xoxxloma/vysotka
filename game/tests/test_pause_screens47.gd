@@ -27,11 +27,6 @@ class DirectorStub extends Node:
 		return out
 
 
-## The old presets (the grab, the revolver's F and Q), as test_pause_overlay's.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
-
 func pin() -> void:
 	super.pin()
 	_size_was = tree.root.size
@@ -184,7 +179,6 @@ func test_nothing_taken_says_so() -> bool:
 
 func test_the_controls_name_the_device_s_keys() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/mode", 1.0)
 	var pause := add_node(PauseOverlay.new()) as PauseOverlay
 	pause.set_paused(true)
 	pause.open_controls()
@@ -211,8 +205,7 @@ func test_the_controls_name_the_device_s_keys() -> bool:
 	check(not pause.is_controls_open() and pause.is_paused(), "B: back to the pause")
 	check(pause.buttons()[2].has_focus(), "the focus on «Управление»")
 	pause.set_paused(false)
-	for key: StringName in [&"drum/enabled", &"drum/mode"]:
-		Tuning.set_value(key, Tuning.default_of(key))
+	Tuning.set_value(&"drum/enabled", Tuning.default_of(&"drum/enabled"))
 	return true
 
 

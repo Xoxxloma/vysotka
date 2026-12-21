@@ -26,18 +26,14 @@ func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.remove_modifiers(LEVELS.SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 
 
 ## The hero at the origin aiming at -Z; the rewards' drum («Импульс» in chamber 1) with
 ## `ids` put into chambers 2, 3 ...; in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 3.0)
 	DrumController.numbers_of = -99
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, 6.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)

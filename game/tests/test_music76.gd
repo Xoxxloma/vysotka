@@ -349,7 +349,6 @@ func test_hurt_stands_over_tier_3_s_loud_part() -> bool:
 
 
 func _build() -> void:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)
 	_knob(&"run/start_at_boss", 0.0)

@@ -25,7 +25,6 @@ func cleanup() -> void:
 func _begin(hero: Vector3) -> void:
 	Tuning.add_modifier(SOURCE, &"player/max_hp", Tuning.Op.SET, 1000.0)
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, 1.0)
 	var layout := RoomLayout.new()
 	layout.id = &"loader_look_room"
 	layout.size = Vector2(26.0, 36.0)
