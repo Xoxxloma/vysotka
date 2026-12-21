@@ -57,7 +57,7 @@ const BELL := &"bell_singer"
 const ROLES: Array[StringName] = [CORPS, VIOLIN, PIANO, TRUMPET, BALLERINA, BELL]
 ## The roles in the game now (their slices: 105.5 the corps; 105.6 the piano, 105.7 the
 ## trumpeter, 105.8 the ballerina, 105.9 «Колокол», 105.10 the violinist add theirs).
-const LIVE: Array[StringName] = [CORPS, BALLERINA, BELL, VIOLIN]
+const LIVE: Array[StringName] = [CORPS, BALLERINA, BELL, VIOLIN, PIANO]
 ## What an elite of a role not in the game yet comes as: the institution's elite of its kind.
 const STAND_INS_ELITE: Dictionary[StringName, StringName] = {
 	VIOLIN: &"typist", TRUMPET: &"shredder", PIANO: &"nomenklatura",

@@ -201,3 +201,13 @@ func test_its_body_is_wide() -> bool:
 	check(not piano.can_be_grabbed(), "too heavy to lift")
 	piano.free()
 	return true
+
+
+## In the game: the director's scene for its role, tier 4's ×t4/* on its health and its
+## bite (the plan §2.1), PalaceForce gives it out as itself.
+func test_it_is_in_the_palace() -> bool:
+	check_eq(RunDirector.DEFAULT_SCENE_PATHS.get(PIANO.ROLE, ""), SCENE.resource_path, "the director's scene for the piano")
+	var keys := Tiers.enemy_keys()
+	check(keys.has(&"piano/hp") and keys.has(&"piano/bite_damage"), "tier 4's multipliers take its health and its bite")
+	check(PalaceForce.LIVE.has(PalaceForce.PIANO) and PalaceForce.PIANO == PIANO.ROLE, "PalaceForce gives the piano out as itself")
+	return true

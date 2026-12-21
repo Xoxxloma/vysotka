@@ -34,7 +34,7 @@ const ROLE_SCRIPTS: Array[String] = [
 	"res://enemies/department.gd", "res://enemies/typist.gd", "res://enemies/nomenklatura.gd",
 	"res://enemies/copier.gd", "res://enemies/courier.gd", "res://enemies/shredder.gd",
 	# Task 105.5: tier 4's (the critic's plan §2.2: numbers before its ×t4/*).
-	"res://enemies/corps_ballet.gd", "res://enemies/ballerina.gd", "res://enemies/bell_singer.gd", "res://enemies/violinist.gd",
+	"res://enemies/corps_ballet.gd", "res://enemies/ballerina.gd", "res://enemies/bell_singer.gd", "res://enemies/violinist.gd", "res://enemies/piano.gd",
 ]
 ## The roles a series of fists kills on every tier (§8с.12, §8ях.2, §8ях.9 the
 ## author's «падает с одной серии»): the creep and the courier - their health
