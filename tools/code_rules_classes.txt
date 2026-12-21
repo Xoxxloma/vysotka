@@ -25,6 +25,8 @@ BasementLines
 BasementTalk
 BeforeClimbScreen
 BeforeTheJob
+BellSinger
+BellTrio
 Boot
 Boss
 BossChunk
