@@ -777,7 +777,7 @@ func _throw_billet(enemy: Node3D, hit: HitInfo) -> void:
 	if target == null:
 		return
 	var billet := HotBillet.new().setup(_player, from, target.global_position, tune(&"trophy/hot_shop/flight"),
-		tune(&"trophy/hot_shop/radius"), tune(&"trophy/hot_shop/damage"), tune(&"trophy/hot_shop/push"))
+		tune(&"trophy/hot_shop/radius"), tune(&"trophy/hot_shop/damage"), tune(&"trophy/hot_shop/push")).thrown_by(enemy)
 	_room().add_child(billet)
 	# Task 58: the throw's sound, the Brigade's billet's toss (its landing hot_bar_land).
 	Events.sfx.emit(&"hot_shop_throw", from)
