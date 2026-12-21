@@ -109,6 +109,22 @@ const KITS: Dictionary[String, StringName] = {
 	"bureau_terminal": NONE, "bureau_screens": NONE, "bureau_dock": NONE, "bureau_wreck": NONE,
 	# Task 77.6c: tier 3's postal things (rooms/postal_rooms.gd) - laid to the metre in the places they take.
 	"bureau_capsules": NONE, "bureau_sorter": NONE, "bureau_cart": NONE, "bureau_locker": NONE,
+	# Task 105.2: tier 4's props (assets/props/tier4, tools/models/props/tier4_kits.py) - one thing
+	# a kit, sized by tier4.md §3: laid to the metre as tier 3's.
+	"palace_armchair": NONE, "palace_ballet_barre": NONE, "palace_balustrade": NONE,
+	"palace_banquet_chair": NONE, "palace_banquet_table": NONE, "palace_banquette": NONE,
+	"palace_box_parapet": NONE, "palace_buffet_automat": NONE, "palace_bust_pedestal": NONE,
+	"palace_centerpiece": NONE, "palace_chandelier": NONE, "palace_cloches": NONE, "palace_console_table": NONE,
+	"palace_cooling_grille": NONE, "palace_costume_rail": NONE, "palace_counterweights": NONE,
+	"palace_display_case": NONE, "palace_door": NONE, "palace_dumbwaiter_hatch": NONE,
+	"palace_fireworks_crate": NONE, "palace_flight_case": NONE, "palace_floor_urn": NONE,
+	"palace_fly_batten": NONE, "palace_footlights": NONE, "palace_holo_fireplace": NONE,
+	"palace_holo_projector": NONE, "palace_hydro_column": NONE, "palace_makeup_station": NONE,
+	"palace_music_stands": NONE, "palace_palm_tub": NONE, "palace_panel_switch": NONE,
+	"palace_portrait_screen": NONE, "palace_presidium_table": NONE, "palace_projection_console": NONE,
+	"palace_prompter_box": NONE, "palace_rigging_winch": NONE, "palace_scenery_flat": NONE,
+	"palace_sconce": NONE, "palace_seat_row": NONE, "palace_service_door": NONE, "palace_sm_console": NONE,
+	"palace_sofa": NONE, "palace_stage_lift": NONE, "palace_switch_cabinets": NONE, "palace_waiter_drone": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [
