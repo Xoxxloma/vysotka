@@ -77,6 +77,7 @@ func _build(start: int, at_boss: bool = true, tiers: int = 4) -> void:
 	var roles: Array[StringName] = []
 	roles.assign(LOW_ROLES)
 	roles.append_array(OfficeForce.ROLES)
+	roles.append_array(PalaceForce.ROLES)
 	for role: StringName in roles:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, stub, _waves, scenes)
@@ -180,7 +181,7 @@ func test_tier_4_numbers() -> bool:
 
 
 ## §8.1 (the critic's blocker): tier 4's rows hold no roles of tiers 1-2 on any path -
-## «Изнанка» the institution's residents (till 105.5 «Театр» and «Парадные» too).
+## «Изнанка» the institution's residents, «Театр» and «Парадные» the palace's (105.5).
 func test_tier_4_rooms_hold_no_roles_of_tiers_1_2() -> bool:
 	_knob(&"run/tiers", 4.0)
 	_knob(&"run/roof", 1.0)
@@ -199,7 +200,7 @@ func test_tier_4_rooms_hold_no_roles_of_tiers_1_2() -> bool:
 	check_eq(TierForce.heavy(4, layout), OfficeForce.NOMENKLATURA, "Тяжёлое решение on tier 4's open floor: no loader")
 	check_eq(TierForce.heavy(4, RoomTemplates.make(&"t4_corridor_t")), OfficeForce.DEPARTMENT, "... in a corridor «Отдел» (no heavy in a corridor)")
 	check_eq(HEAVY.heavy_of(2), Tiers.LOADER, "tier 2's the loader as before")
-	check(not LOW_ROLES.has(TierForce.mass(4)), "Уплотнение's tenants on tier 4 none of tiers 1-2")
+	check_eq(TierForce.mass(4), PalaceForce.CORPS, "105.5 Уплотнение's tenants on tier 4 the corps")
 	check_eq(TierForce.mass(2), Tiers.SHOCK, "tier 2's as before")
 	return true
 

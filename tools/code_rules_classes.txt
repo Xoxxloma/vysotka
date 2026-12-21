@@ -71,6 +71,7 @@ CopyDrum
 CopyLook
 CopyPool
 CopyStamp
+CorpsBallet
 CorridorTemplate
 Courier
 CourierLook
@@ -210,6 +211,7 @@ OfficeRooms
 Offices
 Overlays
 Palace
+PalaceForce
 Palette
 PauseOverlay
 PerkShopScreen

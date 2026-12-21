@@ -5,8 +5,7 @@
 ## - tiers 1-2: their own (the director's Workforce as before);
 ## - tier 3: the institution's (OfficeForce), but «Пневмопочта» (the vents) tier 2's workers;
 ## - tier 4: «Изнанка» (the vents) the institution's residents (OfficeForce), «Театр»
-##   and «Парадные» the palace's own (PalaceForce, 105.5) - while it is not there,
-##   the institution's too.
+##   and «Парадные» the palace's own (PalaceForce, 105.5).
 ## Its heavy (Тяжёлое решение) and its mass (Уплотнение's tenants) by tier the same way.
 class_name TierForce
 extends RefCounted
@@ -35,6 +34,8 @@ static func compose(rows: Array, level: int, path: StringName, ordinal: int, sec
 	crowd_room = false
 	if not own(level, path):
 		return rows
+	if palace(level, path):
+		return PalaceForce.compose(rows, ordinal, second_half, layout, draw_seed)
 	rows = OfficeForce.compose(rows, ordinal, second_half, path, layout, draw_seed, decree)
 	crowd_room = OfficeForce.crowd_room
 	return rows
@@ -57,8 +58,8 @@ static func heavy(level: int, layout: RoomLayout = null) -> StringName:
 
 
 ## The mass of `level` (Уплотнение's tenants): tier 1's creep, tiers 2-3 the
-## shock-worker; tier 4 «Отдел».
+## shock-worker; tier 4 the corps de ballet (105.5).
 static func mass(level: int) -> StringName:
 	if level >= 4 and not Tiers.is_roof(level):
-		return OfficeForce.DEPARTMENT
+		return PalaceForce.CORPS if PalaceForce.LIVE.has(PalaceForce.CORPS) else OfficeForce.DEPARTMENT
 	return Tiers.SHOCK if level >= 2 else LevelTable.CREEP
