@@ -39,6 +39,10 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 6. **Новый `class_name` или новый тест** — сначала в приватной копии (`.logs\<роль>\`), в общее дерево — одним коммитом: незакоммиченный новый класс ломает компиляцию соседям.
 7. **Прогоны Godot:** до четырёх тяжёлых одновременно на машине, у каждого участника один, свободно не меньше 6 ГБ перед стартом, рядом с полной проверкой — не больше двух (автор, 10 декабря; подробно — `.claude/roles/_common.md`); своя `APPDATA` под `.logs`; замеры времени — на пустой машине; пока играет автор — ни одного. Правила кода — `docs/engineering.md`.
 
+## Слои кода
+
+Восемь слоёв снизу вверх: core → shared → world → actors → systems → run → present → app. Таблица и правило «зависимости только вниз» — `docs/engineering.md` §1; слой файла задаёт `tools/layers.txt`; рёбра вверх считает `tools/code_rules.py` (правило `layer-up`, потолки — `tools/code_rules_ceilings.txt`). Целевая схема модулей и их входов — план рефакторинга `.logs/review/plan_fable/plan.md` §2 (задание 111); этот документ переписывается по ходу этапов 2–4.
+
 ## Мир и единицы
 
 - Геймплей на плоскости XZ, Y — вверх, пол на `y = 0`. Единица — метр. «Вперёд» на экране — `-Z`.
@@ -139,6 +143,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
   - `begin(seed)`, `is_tier`, `tier_number`, `last_tier`, `on_roof`, `on_stairs`, `room_type`, `is_last_boss`, `summary()`, `quit_run`, `recover_crashed_run`.
   - Состояния: `IDLE`, `FIGHT`, `CLEARED`, `INSTALL`, `DEAD`, `VICTORY`, `PREPARE`, `CHOOSE`, `BASEMENT`, `HALL`. Около 40 сигналов (`room_started`, `doors_opened`, `run_ended`, `state_changed`, `core_fell`, …).
   - Ответы интерфейса: `install`, `scrap`, `leave`, `install_carried`, `scrap_carried`, `take_upgrade`, `take_augment`, `reorder_chambers`, `choose_event`, `buy_module`, `buy_hp`, `skip_shop`.
+- **Ярусы (22.12).** Четыре яруса и крыша: «Дно» (Трёхликая), «Цеха» (Бригада), «Учреждение» (Кадровик), «Дворец» (заглушка босса «Генеральная репетиция», Дирижёр — задание 108); крыша — `Tiers.roof_level()` = 5. Чьи враги в комнате, решает `TierForce`: ярус 2 — `Workforce`, ярус 3 — `OfficeForce`, ярус 4 — `PalaceForce` (общий композитор — этап 3 задания 111). Ниже — прежнее описание, обновится на этапе 3.
 - **Ярусы.** `TierPlan.build(seed, tier)` — план яруса: типы комнат `SKIRMISH`, `FIGHT`, `HORDE`, `ELITE`, `REST`, `REST_BOSS`, `BOSS`, `EVENT`; пути `STAIRS` / `VENT` / `FLATS` (на ярусе 2 в записи — workshop / cable / store); `type_of`, `forks`, `pick_room`, `wave_rules`, `waves_of`. `Tiers` — `count`, `roof_on`, `roof_level`, `start_tier`, `apply_numbers` (множители `t2/*`); ручки `run/tiers` 2, `run/roof` 1, `run/start_tier` 1. `Workforce` — роли яруса 2 и их обязательная встреча (§8яв.2в). `LevelTable` — старая схема двух уровней, только при `run/structure` 0.
 - **Как идёт забег** (`run.level` = ярус):
   1. подвал (`run/basement` 1); холл (`Lobby`) — только в первом забеге новой игры;
