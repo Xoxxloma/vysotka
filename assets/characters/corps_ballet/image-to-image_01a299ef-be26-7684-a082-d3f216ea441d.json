@@ -1,0 +1,16 @@
+{
+  "id": "01a299ef-be26-7684-a082-d3f216ea441d",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged, including every augmentation and the red glowing parts. Change only the pose and camera: full body, straight front view at eye level, standing straight in an A-pose, arms held about 40 degrees away from the body, legs slightly apart, hands open. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878956931,
+  "started_at": 1797878956943,
+  "finished_at": 1797878970677,
+  "expires_at": 1798138170677,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299ef-be26-7684-a082-d3f216ea441d_0.png?Expires=1798138170&Signature=Q86bqkJrsUoCXflvNDIY7HuMj4v4LFYoLxy97OiFA4cTEvYrTU0bSdopdw611tYKAl7AzE5Tj57Rjvmb2JbZXk~4GFcMjkS27jEx78UZVkri0lNKkx9EyH3PzcL6FrHDt4vrrHEMRLlU9dc11XhY6Un1zpBaDLBS-3l8TiLY28xKCSEzkNWoXuKj3wNEVxkXSobVXBCO5l5ks4m0FRZ1qUzJajANunlYyYJB4ozG5bB7sOZbnqn-eJdvwKrrkJ5jlzkYRtU~VltzOuNzgh5fWx2rUVGn6oJa8NrVd74wE8FLvoiqKh~cdVygo-Uc65UaqZd2VY7t3xjlTnIPBi3jhA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

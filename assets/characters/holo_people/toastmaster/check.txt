@@ -1,0 +1,18 @@
+{
+ "файл": "assets/characters/holo_people/toastmaster/model.glb",
+ "треугольники": 10456,
+ "отдельных кусков": 1,
+ "размеры куска (треугольники)": [
+  10456
+ ],
+ "габариты xyz": [
+  0.595,
+  0.951,
+  0.231
+ ],
+ "текстура": true,
+ "скелет": false,
+ "кости": 0,
+ "анимации": []
+}
+картинка: assets/characters/holo_people/toastmaster/check.png

@@ -1,0 +1,16 @@
+{
+  "id": "01a299b2-41ab-702c-b5f3-c16f32d75dec",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A woman in a long dark floor-length evening gown with bare shoulders and long gloves, hair in a high updo, a thin grey steel neural interface band behind one ear, a guest of the house elite's gala evening in the year 2080 in a Soviet megablock palace of culture, a fictional person, not a real face. Full body, standing, front three-quarter view at eye level, single character, plain flat light grey background, even soft lighting. Style: dark graphic noir game art, poster cyberpunk. Cold near-monochrome grey palette. No red anywhere, no rim light, no outline glow, no purple. Bold flat shapes, clean readable materials, strong silhouette readable from far away. Ink outlines, minimal fine detail. No text, no logos, no flags or state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797874926200,
+  "started_at": 1797874926208,
+  "finished_at": 1797874956414,
+  "expires_at": 1798134156414,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299b2-41ab-702c-b5f3-c16f32d75dec_0.png?Expires=1798134156&Signature=FWYXZfCxtTSvbyKpjSnUCQd~9uMpodfkJ~kOYczI1momfFMMnD0Gxpdd-Nw548t3gFzeOkCeX5yGwimVWNgCdBM-lIMJlv3BGBHpMGYi56QIndeg5nB2ue8UroWMtI499Xg0xYNXcsmlNttZmaJbjJavuUeKysowf6lg79Gci6jg6bcssRlAZ4LEz7PGdumNkJ3bRRy7E5YDp-w35dsVLHDxiQ4WwkA~dl4xVO~fMVwf-Fu6aMZ~pHVDe7ORickaoiprs6I~5~UWajBtaV0xN3RmWXmdrXzTd7AzcaEhw6ajYeHrfgfl4V5XY1Iz3IyqprPYnv7PdpS55VPFy3sQTA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

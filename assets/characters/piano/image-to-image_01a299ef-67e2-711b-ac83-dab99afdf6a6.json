@@ -1,0 +1,16 @@
+{
+  "id": "01a299ef-67e2-711b-ac83-dab99afdf6a6",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Take only the accompanist from this image, without the piano: the same gaunt man in the same black tailcoat, as a complete standing human figure with legs and shoes. Full body, straight front view at eye level, A-pose, arms about 40 degrees away from the body, hands open, red glowing eyes. Plain flat light grey background, even soft lighting, no outline.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878935449,
+  "started_at": 1797878935459,
+  "finished_at": 1797878949226,
+  "expires_at": 1798138149226,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299ef-67e2-711b-ac83-dab99afdf6a6_0.png?Expires=1798138149&Signature=DbpbiEob3FDpyU49zZ6bVSFrOdjOmNjXxEtUL4I4zlD~FSseCScV7GSE6eCljHX4gEdE9XQTK5xSE2I2HJCuIL57B36ItQrY194ghpB0MiaIhhYwU8YYawQfjufkigqxuF8~3O-fClBSV7VAV0fpc6EZJssuZ8PTh6YGPrnaBxu0AE8its0Tcji-ayceVg0znmTaIfu8z5qOYBRykKr36~jU1V26FTYJbR2H2qD2l~jE-JIDdD5dYVFQji2i70IxQ0OpCIJbOsKl5bP5CDepy41BGwmjb4JT~XBzyd0A56hz6bh1SggNoOmAHJgRVZ9Ov0TaTaYo7oRF9GU~WucXSg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

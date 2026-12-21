@@ -1,0 +1,16 @@
+{
+  "id": "01a299ef-bd7d-71a4-a2fe-a1f3316d8dba",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged, including every augmentation and the red glowing parts. Change only the pose and camera: full body, straight front view at eye level, standing straight in an A-pose, arms held about 40 degrees away from the body, legs slightly apart, hands open. Plain flat light grey background, even soft lighting. The violin stays grown in under the chin; the mechanical right arm holds the long blade bow pointing down along the leg.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878956780,
+  "started_at": 1797878956788,
+  "finished_at": 1797878970844,
+  "expires_at": 1798138170844,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299ef-bd7d-71a4-a2fe-a1f3316d8dba_0.png?Expires=1798138170&Signature=njkUViLf5jxtj9YO6cMJKi53h9h729M-6EZkxN351BdDmXAZQNSBuRenCZP6dxgQ0fEvu8rHelHwG6S0VtOSR8wBfoAUCiACpYLcTwoTMvTQXSj0mXxhqYLwURoKBvAgkJbPcdYjX0vHqQNBZzdATgHpDH3htDa2QqahCXUcWOaxfhBsX-JGXQrodF20Lz01zTAGoxkzL9Oe9r9Ou~ocR4eVF~6nDPL3b1skC4eHnSnpWDS1nbBNRvVEZQsE9tjEbZYCFexD1X6C9uxR~oWTjYoJX7xZpdGkkOI9Vk9AE~kQ8-D2ipl7A8H7UFmeDMS3l4nsi94Zc4muKWIXpbn-Pg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

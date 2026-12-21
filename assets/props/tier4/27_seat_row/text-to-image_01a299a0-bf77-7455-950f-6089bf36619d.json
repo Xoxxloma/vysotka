@@ -1,0 +1,16 @@
+{
+  "id": "01a299a0-bf77-7455-950f-6089bf36619d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A row of three theatre seats upholstered in dark burgundy velvet (deep wine-brown, matte), each with a neural headset on a grey steel arm folded above it, dark wood armrests with muted gilt from the palace level of a Soviet megablock in the year 2091, dark wood, dark marble, grey steel, muted antique gilt trim (dull, low saturation), new and expensive, well kept. Any screen is flat cold neutral white with no picture, no blue tint; any machine light is dim amber. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797873778781,
+  "started_at": 1797873778789,
+  "finished_at": 1797873813402,
+  "expires_at": 1798133013402,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299a0-bf77-7455-950f-6089bf36619d_0.png?Expires=1798133013&Signature=GCk5-47ZZDZcLk2~w~Q6LCeX1UNKhltPFU7nUSp~8R8tqpf~92Z413W1yUX8-sUZONaEPcNnhB9vyncn-MiRWpe5l9EzHhoekfGJq0Zw4YVXxuoYCvdRN99Pc0dVruDB9V8n1kNxNvFN~fjd2zQgN1PrcMwC3V8PT~Rp3HAPV4dAHZ01KNhmd9kTUMC~kLO0jx7HvIy~ozroVIZs4s6fnI8zPaSL-20G06v0bKUwo8YYBwLlYWlGzX4auszVzOi3ogHSEgkElYm3bMClvGroTHYiqz-UtD-8SUuHJEmyy6O7x5kO5G2TNgv~qMb1d7B~MaAEnSiVkf603WXRJKd8rQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

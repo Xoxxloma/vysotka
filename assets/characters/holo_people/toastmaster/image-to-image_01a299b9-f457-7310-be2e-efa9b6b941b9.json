@@ -1,0 +1,16 @@
+{
+  "id": "01a299b9-f457-7310-be2e-efa9b6b941b9",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose and design unchanged. Only change the colour of the sash across his chest to dark graphite grey, no red anywhere.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797875432547,
+  "started_at": 1797875432554,
+  "finished_at": 1797875446379,
+  "expires_at": 1798134646379,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299b9-f457-7310-be2e-efa9b6b941b9_0.png?Expires=1798134646&Signature=MXJ0FECYxtmnF0RGABqtymMi2iJ5UmU5wUpXjU~ezC83zwpJhft8hNXDJPnQAX~ezsHx8z~F3d6ZrrtrrXChYX47PXInqBsNFHjThUfi717fSUO3JdnEE-ZeeAvqd1SbCatmcShEmAOY3~D63JKrDXXxLusXqQIRy-ETi0jPzJC~Zm1fe5UJ99GxRgFE-PLgXCp~5q-N-ag8LPnjM6XxUcICL-68FOykrKz7VbPZMYF7NGIT5gANQd5LgAmeI6vBbinDssinCjihqlDy6pv9fjujsEhK-n5CWInwhk80zyfq9H6EogtIKdx4DN6zRg9n-3m5jlKfOaHm0TS91IlSBw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a299b3-3e21-71b5-9e53-c585c3d134bd",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A portly cheerful toastmaster of the gala evening, a dark tuxedo with a wide sash without any emblem, a thick moustache, raising a champagne glass high in one hand, a guest of the house elite's gala evening in the year 2080 in a Soviet megablock palace of culture, a fictional person, not a real face. Full body, standing, front three-quarter view at eye level, single character, plain flat light grey background, even soft lighting. Style: dark graphic noir game art, poster cyberpunk. Cold near-monochrome grey palette. No red anywhere, no rim light, no outline glow, no purple. Bold flat shapes, clean readable materials, strong silhouette readable from far away. Ink outlines, minimal fine detail. No text, no logos, no flags or state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797874990940,
+  "started_at": 1797874990948,
+  "finished_at": 1797875015404,
+  "expires_at": 1798134215404,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299b3-3e21-71b5-9e53-c585c3d134bd_0.png?Expires=1798134215&Signature=I0taAsZbx0RbCezQQGt9yhCxT2DtT8ZUluf9R9e~XHqsB0RNEPbGSYvYF36mvrE~bWgqg6w3OQzT0fNS7gkHGa574saC2nAYttqNyiFoZOG2qg0og0knYlk6hlKZi-~q4cV05s1SaNJfEdj07OU3wVoDvtH8abnCTWjeIXdg1M2K8tkZ4jZqIT4VmcXOK13JoJt5HriwjfdKvCQbC0szYXUqsLyR1hNuhRN59ML2~pJE6ZKFa~x6pb7EFRIGrRNi9y7TYIQn-HCvZLeijg4PXX3k2wuTJGHNBD6wCXoxcGE1DIVzgJwPU2h151bombEwxSjiEVtKxGGCbIdcEcqiJQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

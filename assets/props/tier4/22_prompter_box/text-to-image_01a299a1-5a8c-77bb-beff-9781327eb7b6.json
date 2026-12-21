@@ -1,0 +1,16 @@
+{
+  "id": "01a299a1-5a8c-77bb-beff-9781327eb7b6",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A low theatre prompter's box with a curved dark wood hood and a small flat teleprompter screen glowing cold neutral white from the palace level of a Soviet megablock in the year 2091, dark wood, dark marble, grey steel, muted antique gilt trim (dull, low saturation), new and expensive, well kept. Any screen is flat cold neutral white with no picture, no blue tint; any machine light is dim amber. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797873818418,
+  "started_at": 1797873818429,
+  "finished_at": 1797873847073,
+  "expires_at": 1798133047073,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299a1-5a8c-77bb-beff-9781327eb7b6_0.png?Expires=1798133047&Signature=QzWUzIEEc-8Htf3554mbJGI-28QOuednF9IC-9DPD~tBDX-Z6AcNp7WIrPZHMx4-ZNb-KcLXG8Tf3~psYEQnWLWxibvSvj7KfwBLu4Ql93Z70pbVvYqiPtExAtEVA-yYVnozaUYsT1Q5N1MGyqzmc4DU~ybTC2MZ6MhgboILN3A4-hiZiiwkCsdxPeom0O72HZ~NYem6-~DCwXXfCI-eMGsDSUvbwyRU64q0JIk9hRg6fsbuIZLP5oC88hrmw0~m8bpt0RpEVppn7sBzC-x8g8rY2zEifOG2P3wXr8c74YKOa2OcRWm1l8arbQj5WbsIVaNBM5Zw8oG2S3Tx83kvvQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

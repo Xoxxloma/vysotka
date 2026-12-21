@@ -1,0 +1,16 @@
+{
+  "id": "01a299a1-2a09-7143-8110-8d27cf332b8d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "Three silver serving plates with plated food under glass cloches, grouped together from the palace level of a Soviet megablock in the year 2091, dark wood, dark marble, grey steel, muted antique gilt trim (dull, low saturation), new and expensive, well kept. Any screen is flat cold neutral white with no picture, no blue tint; any machine light is dim amber. Single object, three-quarter view from slightly above, whole object visible. Plain flat medium blue-grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797873806080,
+  "started_at": 1797873806089,
+  "finished_at": 1797873833964,
+  "expires_at": 1798133033964,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299a1-2a09-7143-8110-8d27cf332b8d_0.png?Expires=1798133033&Signature=FTiLTz2CYbApORkDJkRWn8PtXkam-d7tFPTzvSjXn8IHmVdvPL0xNhCLasWX~iLnHrBKHdmygbyFiWUkw-F8wpoQKtLin0FxYH-Tph-g~BKcS8gX~byEMeTQT7N4oSRQST~FLEX7aNO572tMsEOhCOUyyMWsY9hnco2icmKFOKWpjlohiE2xHzt5QmugZurH8dP7tKtwuP41S~-U0ZBjjWCr7QYz~wdj~9HFZJAOAVjfimBozYslus3tPWirCSvtaUAxkmDREg0uz-TYAKjOLvWD6F9XPc5j1zxCNIUz1YqBP~b2egIQeADei5hn8ZNDoTMXWEgecNrT9-A1nGqS4g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

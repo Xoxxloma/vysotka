@@ -1,0 +1,16 @@
+{
+  "id": "01a299b2-bb1b-716f-97fe-331d24387549",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A heavyset elderly man in a double-breasted dark dinner suit, bald with a grey beard, a cane, a thin grey steel neural interface band behind one ear, a guest of the house elite's gala evening in the year 2080 in a Soviet megablock palace of culture, a fictional person, not a real face. Full body, standing, front three-quarter view at eye level, single character, plain flat light grey background, even soft lighting. Style: dark graphic noir game art, poster cyberpunk. Cold near-monochrome grey palette. No red anywhere, no rim light, no outline glow, no purple. Bold flat shapes, clean readable materials, strong silhouette readable from far away. Ink outlines, minimal fine detail. No text, no logos, no flags or state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797874957336,
+  "started_at": 1797874957343,
+  "finished_at": 1797874982257,
+  "expires_at": 1798134182257,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299b2-bb1b-716f-97fe-331d24387549_0.png?Expires=1798134182&Signature=dig6FshZr39dF7AlU-iBYGNxIv9ggj5nrdyOdeE2Xafj~wtXWAUfnm2cTdLQihq3xI89VCDn3XmMXYiT6Jdt3bdePO8UJJ01KO0ylmP3Kz5B1UDatYDCSqyj3pTe2YeB1AgVZ87L2k5GPOFu7wcqdvOQmqJDQDCe2mIdaG63RntMmYjrX1WKY0v-MghkfhL7joC5pXTlBPDjKph3xlCFJwW6eqWzfByaYtta~CVXv124xGMrzGcX4U0QClQAIATSu~tynXBKzJ~anwI8y~f5PRjM~I6c20HD2Hd0ajs0U6V7Fjd45KYZVzVYCowJjGBtU8NMK8WY14zaHkcCDXCQrQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

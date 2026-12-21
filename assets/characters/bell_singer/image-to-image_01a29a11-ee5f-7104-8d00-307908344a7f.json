@@ -1,0 +1,16 @@
+{
+  "id": "01a29a11-ee5f-7104-8d00-307908344a7f",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged, the wide bell-shaped robe to the floor and the round collar-resonator with the red glowing throat. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held about 40 degrees away from the body in an A-pose, hands open. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797881197426,
+  "started_at": 1797881197440,
+  "finished_at": 1797881212602,
+  "expires_at": 1798140412602,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a29a11-ee5f-7104-8d00-307908344a7f_0.png?Expires=1798140412&Signature=TU85CL4mZU39UHwyCoDeJnX38hFUH2SnH1vUcv9jgl0zkIAYbn8-nvaUzpATZMQler3W5iLAzTQSzXtF0C0KEFeYdeOS90wSgVZ~6jqYhTwbUTiohypwDYs3InICSz-3MaA5uXcNC76tIkN1sHWQKcgA0d45hnUAmSMFc2a3dzf8JrbD2E7J4p~skm8Mc0Z2Rk0h-5HfE~c7Oi5QuVSbjEgP31tidSYjakGCe91YDaoDM~O1xbNXf~YcHSiOFh7Vutlk6IXirPpn4kcIPVYScJOipcI8fUIPhAgLJcgGtjU7iIQK~o4xcfgaykydZ9S0wyPt4Z1cdY3i-ltkAucFIw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

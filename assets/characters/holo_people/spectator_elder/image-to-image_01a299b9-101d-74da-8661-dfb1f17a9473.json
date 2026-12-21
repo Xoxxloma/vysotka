@@ -1,0 +1,16 @@
+{
+  "id": "01a299b9-101d-74da-8661-dfb1f17a9473",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight in an A-pose, arms held slightly away from the body, legs slightly apart, both hands open and relaxed, nothing held in the hands (remove any cane, glass or gadget). Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797875375197,
+  "started_at": 1797875375205,
+  "finished_at": 1797875390455,
+  "expires_at": 1798134590455,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299b9-101d-74da-8661-dfb1f17a9473_0.png?Expires=1798134590&Signature=W57i36Nn~deR9vzcmcauAvHriNwQmRbjpOBrVUFGnIcYyrLG4sdnACsZDjQJQ0nKb2o0WjxYn7ASPY-eh1~jbYgz1Y9NMBIG03d7WS4ecjimgihtrTmkKsIoT94y2csmA8bhF9j85n0skqXZjYQ435Jo4FVTcGlKXS71nevinr1jGEAnQzxjRt9evPMsbwT9jXBk4D7dDMGr91gPum609aW6JNjWBx-9cR80HCEZJoLbN4M9OJVNgLE0mVUAoIVuJXC5JqxRf0OEoz1WB5pYSz~HYvrO7rnZ7fAl39HJlDRnjv8l79HKkEW3T2JVhAcS1554rgEdK4odNRXia1dEkg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

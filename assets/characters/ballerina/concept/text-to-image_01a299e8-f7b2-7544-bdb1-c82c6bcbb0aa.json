@@ -1,0 +1,16 @@
+{
+  "id": "01a299e8-f7b2-7544-bdb1-c82c6bcbb0aa",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A prima ballerina, a human woman, slim torso, hair in a tight bun, a resident of a Soviet megablock in the year 2091, a performer of the endless gala evening in the palace on the top level. Cold proud face, red glowing eyes. A wide stiff flat classical tutu like a disc around the waist, dark grey. Both legs from the hip are government-issue steel prosthetics ending in a sharp blade pointe, the blades glow red. Not a robot: a human body with steel legs. Push the stylisation further: more grotesque, more exaggerated proportions, more machine than person. Elite augmentations: neat, expensive, heavy Soviet engineering of the AI era, dark steel and graphite with muted antique gilt trim, never bright gold, never brass yellow. Clothes black, graphite and cold grey; no burgundy, no purple, no blue. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no logos, no state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878511838,
+  "started_at": 1797878511848,
+  "finished_at": 1797878541439,
+  "expires_at": 1798137741439,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299e8-f7b2-7544-bdb1-c82c6bcbb0aa_0.png?Expires=1798137741&Signature=cqETN1b68d-i5lFGsFUPxca4gNPrnKboJZLKAhR5Q3ZaLoPL4nPOnWFJVIhR~-NeOWT73mcY44cJ1spXLkwSDChKEuuGlF2G3Gk1U9KXGUqzdKvSta2a847IPh8IPiceAgY6HM1-lCP8qNWTDvYyki189ddUVeVWEFAh9o6o5P6qDrRmBnG067tlCsFIYAMoevps0C6qDaF0Wm2J7dKONU9a5x75OQ59HdX4I7QYY9-ULpMf1vNgqgo71KfmNh8mEzQhFpjioYfCKwIZwKQ8ZxmkD7LecQZcjWbYKFV1Smfy6DemMLVbxiLoBXKjwJQTjaVe3B7gG8xzRAjX266DvA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

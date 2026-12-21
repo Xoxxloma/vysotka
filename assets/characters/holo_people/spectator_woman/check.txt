@@ -1,0 +1,19 @@
+{
+ "файл": "assets/characters/holo_people/spectator_woman/model.glb",
+ "треугольники": 5070,
+ "отдельных кусков": 2,
+ "размеры куска (треугольники)": [
+  4352,
+  718
+ ],
+ "габариты xyz": [
+  0.458,
+  0.952,
+  0.263
+ ],
+ "текстура": true,
+ "скелет": false,
+ "кости": 0,
+ "анимации": []
+}
+картинка: assets/characters/holo_people/spectator_woman/check.png

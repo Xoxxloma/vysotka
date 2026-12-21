@@ -1,0 +1,16 @@
+{
+  "id": "01a299b3-33d6-7179-b61b-7947a1bda48c",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A stocky broad enthusiastic salesman presenter of the year 2091 selling a useless new gadget, a wide boxy suit with big padded shoulders, a short neck, a big grin, slicked hair, giving a thumbs up, a fictional person, not a real face. Full body, standing, front three-quarter view at eye level, single character, plain flat light grey background, even soft lighting. Style: dark graphic noir game art, poster cyberpunk. Cold near-monochrome grey palette. No red anywhere, no rim light, no outline glow, no purple. Bold flat shapes, clean readable materials, strong silhouette readable from far away. Ink outlines, minimal fine detail. No text, no logos, no flags or state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797874988161,
+  "started_at": 1797874988175,
+  "finished_at": 1797875014768,
+  "expires_at": 1798134214768,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299b3-33d6-7179-b61b-7947a1bda48c_0.png?Expires=1798134214&Signature=SSnsnmBeY1esR2fNu0c9QY8sUu3BzGy~KGCZwz4hA9B6vMFZ6l08Lv8WDa3Zq7SyLRtddULVV6sqe1I-UFF5HVVj9XaulNq8NSzrKfyJbooBrhf0xgs~ibPF7kcmPFoYeVuXpYFHKoOEVAPk~sjR3K5vH5bEs9th2StV3NhQCDBv6wwpOgLxygeSNExW8gyIHbOWBxgTPlh~kVZjN9hMoiM7P2IKsIbxprkPQ9OxjFpUiDqPBXX6aQScG-a1t~MdF3DsHbmq7-~WdREnxWazMXkJgpCKRR0YWIk6bByarELjOLvn1Pv4TSuQzE3kAGttbFYAIyaMBGMIsW67bb8oxw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

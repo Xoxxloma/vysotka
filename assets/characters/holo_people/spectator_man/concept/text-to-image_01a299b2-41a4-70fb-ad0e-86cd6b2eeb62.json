@@ -1,0 +1,16 @@
+{
+  "id": "01a299b2-41a4-70fb-ad0e-86cd6b2eeb62",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A slim middle-aged man in a black tailcoat with a white bow tie and a white shirt front, short neat hair, hands relaxed, a thin grey steel neural interface band behind one ear, a guest of the house elite's gala evening in the year 2080 in a Soviet megablock palace of culture, a fictional person, not a real face. Full body, standing, front three-quarter view at eye level, single character, plain flat light grey background, even soft lighting. Style: dark graphic noir game art, poster cyberpunk. Cold near-monochrome grey palette. No red anywhere, no rim light, no outline glow, no purple. Bold flat shapes, clean readable materials, strong silhouette readable from far away. Ink outlines, minimal fine detail. No text, no logos, no flags or state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797874926304,
+  "started_at": 1797874926310,
+  "finished_at": 1797874949385,
+  "expires_at": 1798134149385,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299b2-41a4-70fb-ad0e-86cd6b2eeb62_0.png?Expires=1798134149&Signature=jWd09tBM6W5NLhYBh6659vRoigIXuFHnBleVaXoJcctCYyAhU1cF6Ih3jXN0tE3apgjQgYXI6QXWcEI3~6lyO2jZzXy7sztLNEQB9KDcbnP16Z3PAitvFH0VlALeX~Kt6r1mVutX9qk~j80t0ow~~sAmhLy~oW1ju8aADXkGS5WOkPcLHcWo0xvHM63~xavyvLvvKDA6XxHf6lKasWyS3H5HGe6xt~byNBXFIPPbhxSXsPkEJ10ZX9beNl8a64Nwp51nw~eAp8WIRR0ejZCWGWTMzQhX6QbVxMxwTcMbrCgu1~K~CiE33mmhQxlShOG6rI06Cv9OfSj~2I1LmJ7CgA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a299a2-fc35-774e-b62a-d6f0755fae22",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A single service door of grey steel in a muted antique gilt frame, a small dim amber indicator light beside it from the palace level of a Soviet megablock in the year 2091, dark wood, dark marble, grey steel, muted antique gilt trim (dull, low saturation), new and expensive, well kept. Any screen is flat cold neutral white with no picture, no blue tint; any machine light is dim amber. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797873925494,
+  "started_at": 1797873925503,
+  "finished_at": 1797873954510,
+  "expires_at": 1798133154510,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299a2-fc35-774e-b62a-d6f0755fae22_0.png?Expires=1798133154&Signature=Vs2Y~zS~H10ThTgvBjCHWj~o8PnfClEOfuuUDacaxvwYV84tz9npEwdgyrKym0TMKQsMFZ8QpRG0QSwplNSiqJHWuYkaWeE-hpCu3H~dap9ERfgmBxL9szTYmdqI7Bgtgka6f9YgazrkTGfi93qEnKncL43hOeTwomBxzidd6Mq-5jKJJIJ2vlFFvsHBxgs-kv1uYzFhEKSbTPgtzDncZ6jlFZUy0DGeTQhD81Q49sHqulf2LSq2JkR0d2VshRN0MLV-xJPFIogjsIVW0Vs51O--LUKs9JsA-M7j6~wgl3YexejId3F8OURGf8Ehz6tR8KnIqByFuMh7M~7yUMuhwg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a299ef-6875-7478-abd7-c8a800d2f5f3",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact walking grand piano with its four mechanical legs and the open lid with red glowing strings, but remove the man completely: the keyboard is empty, the place where he sat is an open dark socket. Three-quarter view from slightly above, whole object visible, plain flat light grey background, even soft lighting, no outline.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878935716,
+  "started_at": 1797878935724,
+  "finished_at": 1797878949351,
+  "expires_at": 1798138149351,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299ef-6875-7478-abd7-c8a800d2f5f3_0.png?Expires=1798138149&Signature=V0UcVDUNFHIEWOFrUXxACHivAV0JrzDRbXssZFMQaaVtVBQLNm6FvZMxx10~i1QtnXlS9gupkGW6nvmPBGpB1ensZq-xGKxzu15fEYxYoiL1tNTt0VFNY4VD0ySgzS~5l~8KCRdW-XEeqz7klnCPQa0spDkp~ukJsvm0e-pBm9HjSCAEemlflM7JAO8ZkZa9uRAgbJ6clZ0WTfxrAG4JMj8GiusrPiflGynGxWj0Y5apHnFLssLhE5jPmCuZ6QkFgsz6se7aqatZ7FpgCHWPReDdMEzkt-D0iFMYEqUWK0e6COIAvipyAIOx0Q1dDn4sy15C3GKiqE4E1c2VtZqjog__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

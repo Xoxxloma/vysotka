@@ -1,0 +1,16 @@
+{
+  "id": "01a299b8-db35-73eb-9850-581df2a802ff",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight in an A-pose, arms held slightly away from the body, legs slightly apart, both hands open and relaxed, nothing held in the hands (remove any cane, glass or gadget). Plain flat light grey background, even soft lighting. Keep the suit and body shapes smooth and softly rounded, not faceted or low-poly.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797875360916,
+  "started_at": 1797875360923,
+  "finished_at": 1797875376084,
+  "expires_at": 1798134576084,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299b8-db35-73eb-9850-581df2a802ff_0.png?Expires=1798134576&Signature=jT4hRdfHhLpiAXFQDsbiBMfvIhi0Bi~erhkDBZ9GVMLXcwQtKJfCKvA9X7dqO8X1kmsWeEsCyl6l~VYUZY8l9~210hwmYFC5A5FxD2rQWen2ENlCxnwInpR~dybZw~PNY4XrFGAPslUmK7HosYUL~SPzIeJAlAO3QDcCyV94L-N0iSmgZwVN6lVAYuXwlK3QY46SvFbXcUIQxCIWRF0Bzg5~2kt4kahPLXVKAN~tQfifF-j2fCrhhD25EBNv4HnaUhgL4Lww7RxonBUXdazVbhTBpSqvHU3yvtLqRme13cvND7JU9XZAyrlVf8rADgP08dV9CVf66hAXiY7jCPsNvw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
