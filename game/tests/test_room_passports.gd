@@ -1,13 +1,10 @@
-## Rules §8г.20-21 (task 12, the author on the ventilation: «такие же двери -
-## чего не может быть; появляются трубы; пол из плитки»): each place keeps to
-## its passport (PlaceRooms.PASSPORTS) - its floor, exits, ways in, things,
-## hazards, decor and decals - plain and mirrored; the ventilation's path gives
-## only its places, their exits are grates, no pipes in the ducts, no patches.
+## §8г.20-21: each place keeps to its passport (PlaceRooms.PASSPORTS) - floor, exits, ways in, things,
+## hazards, decor and decals - plain and mirrored; the ventilation's path gives only its places, their exits
+## are grates, no pipes in the ducts, no patches.
 extends TestCase
 
 
-## Task 13 (R-68 п. 27): the assemblies a place may be set with - of its
-## passport's themes and its "also".
+## The assemblies a place may be set with: of its passport's themes and its "also".
 static func assemblies_of(passport: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	for theme: StringName in passport.get("themes", []):
@@ -140,11 +137,9 @@ func test_the_door_out_of_a_duct_is_a_grate() -> bool:
 	return true
 
 
-## Rules §8г.20 (Q-28, the author: «иногда дверь вместо решётки»): every way
-## out of every vent place, plain and mirrored, is a grate, whatever it opens
-## to - the next room, a fight, a rest, or a fork's way up (the stairs, the
-## vent, the flats): open, the duct's dark behind it, nothing of the building
-## beyond (no flat's door ajar, no flight of stairs); its sign says where.
+## §8г.20 (Q-28): every way out of every vent place, plain and mirrored, is a grate whatever it opens to -
+## the next room, a fight, a rest, or a fork's way up: open, the duct's dark behind it, nothing of the
+## building beyond; its sign says where.
 func test_every_way_out_of_a_vent_place_a_grate_whatever_it_opens_to() -> bool:
 	var kinds: Array[StringName] = [Door.KIND_NEXT, Door.KIND_FIGHT, Door.KIND_REST, Door.KIND_STAIRS, Door.KIND_VENT, Door.KIND_FLATS]
 	for id: StringName in PlaceRooms.VENTS:
@@ -174,10 +169,8 @@ func test_every_way_out_of_a_vent_place_a_grate_whatever_it_opens_to() -> bool:
 	return true
 
 
-## Rules §8г.20 (the author: «перил в вентиляции нет совсем»): the vent places
-## say so in their passports, and none of their things is a railing - not by
-## the shaft (a hole torn in the sheet steel, dark inside: no fence, no light
-## from below), not by a hole, not by a way out. The flats keep theirs.
+## §8г.20: no railings in the ventilation - the vent passports say so, and none of their things is a railing
+## (not by the shaft, a hole, a way out). The flats keep theirs.
 func test_no_railings_in_the_ventilation() -> bool:
 	for id: StringName in PlaceRooms.VENTS:
 		check(PlaceRooms.passport(id).get("railings", true) == false, "§8г.20 %s: its passport says no railings" % id)

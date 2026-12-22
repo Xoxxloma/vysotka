@@ -1,8 +1,6 @@
-## Task 5 §4: no black round the room (RoomLook._outside). Beyond the north,
-## west and east walls the dark cut of the flats next door at the walls' height,
-## beyond the near curb at the curb's height - none beyond a near edge with a
-## drop (the gallery's city); behind a side wall's door or breach a pocket of
-## the room next door in the half-dark with its lamp; nothing of it has a body.
+## No black round the room (RoomLook._outside): the dark cut of the flats next door beyond the walls, none
+## beyond a near edge with a drop; behind a side wall's door or breach a half-dark pocket of the room next
+## door with its lamp; nothing of it has a body.
 extends TestCase
 
 

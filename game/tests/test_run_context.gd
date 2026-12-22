@@ -1,4 +1,4 @@
-## The run's context (RunContext, plan §2.4): what a director's parts share - its neighbours and its parts, typed.
+## The run's context (RunContext): what a director's parts share - its neighbours and its parts, typed.
 ## Empty till the director fills it; a part that keeps it does not keep it past its own life.
 extends TestCase
 

@@ -101,8 +101,8 @@ class EffectsStub:
 		return raging
 
 
-## Task 32 (T1): the numbers here are of a hero of 100.
-## KNOBS pinned too: put back after each test (drum/cooldown is no default of theirs).
+## The numbers here are of a hero of 100. KNOBS pinned too: put back after each test (drum/cooldown is
+## no default of theirs).
 func pinned() -> Dictionary:
 	return OLD_HERO.merged(KNOBS)
 
@@ -245,8 +245,8 @@ func test_header() -> bool:
 	return true
 
 
-## Rules §8н.15б (task 19): the player's accessibility settings and the device
-## last touched are in the header (their modifiers are not in tuning_changed).
+## §8н.15б: the player's accessibility settings and the device last touched are in the header (their
+## modifiers are not in tuning_changed).
 func test_the_header_has_the_players_settings() -> bool:
 	_stage()
 	Settings.set_shake(40)
@@ -381,7 +381,7 @@ func test_who_hit_the_hero() -> bool:
 	Events.player_hit.emit(HitInfo.make(25.0, HitInfo.KIND_AREA, brute))
 	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 14.0, Brute.PISTON_TAG))
 	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 10.0, Brute.CHARGE_TAG))
-	# The room's hazards and the fall (task 3), whoever set them off.
+	# The room's hazards and the fall, whoever set them off.
 	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[EnvTarget.KIND_PIPE]))
 	Events.player_hit.emit(HitInfo.make(40.0, HitInfo.KIND_AREA, creep, Vector3.ZERO, 10.0, EnvTarget.TAGS[EnvTarget.KIND_BARREL]))
 	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[EnvTarget.KIND_PANEL]))
@@ -799,9 +799,8 @@ func test_numbers_are_plain_json_numbers() -> bool:
 	return true
 
 
-## Rules §8яу.33 (task 50): a shot's overclock, its key and its reach (the farthest
-## struck, from where he stood); the room's psychosis over the floor through it,
-## its overclocked shots and those in a breakdown.
+## §8яу.33: a shot's overclock, its key and its reach (the farthest struck, from where he stood); the
+## room's psychosis over the floor through it, its overclocked shots and those in a breakdown.
 func test_the_overclock_s_fields() -> bool:
 	_stage()
 	_begin()
@@ -1298,7 +1297,7 @@ func test_log_of_the_real_scene() -> bool:
 	return true
 
 
-## Task 3: a room's template is its layout without "_mirrored".
+## A room's template is its layout without "_mirrored".
 func test_the_template_of_a_room() -> bool:
 	check_eq(RunLog.template_of({"layout": &"corridor_mirrored"}), "corridor", "a mirrored corridor is a corridor")
 	check_eq(RunLog.template_of({"layout": &"kitchen"}), "kitchen", "the kitchen")
@@ -1310,9 +1309,8 @@ func cleanup() -> void:
 	super.cleanup()
 
 
-## §8яд.4 (task 25): the room's record for the author's report - the strong
-## strike's blows (charged among them), windups broken off by reason, presses
-## refused in its pause; the misfires by reason, the shots by module.
+## §8яд.4: the room's record for the playtest report - the strong strike's blows (charged among them),
+## windups broken off by reason, presses refused in its pause; the misfires by reason, the shots by module.
 func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
 	_stage()
 	_begin()

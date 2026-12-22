@@ -1,11 +1,6 @@
-## Rules §8яж (A6, the author's plan 26: «урон по герою — по каждому врагу и
-## атаке, выстрелы по каморам, осечки, сорванные удары, пик психоза и дно; игроку
-## — понятно, отчего умер; те же данные — в лог») with the critic's §8яж.6: one sum
-## of RunLog's records (RunLog.end_stats) in RunDirector.summary()["stats"] and the
-## log's result["stats"]; «Добил: враг — атака», the last 10 s by who; the room's
-## hazards, the fall, the Brigade's chain and the glitch as their own rows; every
-## attack's word a key of the strings table; the shelter's plate short and held
-## till E / a punch / Esc.
+## §8яж, §8яж.6: one sum of RunLog's records (RunLog.end_stats) in RunDirector.summary()["stats"] and the
+## log's result; «Добил: враг — атака», the last 10 s by who; hazards, the fall, the Brigade's chain and the
+## glitch as their own rows; every attack's word a strings key; the shelter's plate short, held till E.
 extends TestCase
 
 const SOURCE := &"test_run_stats26"
@@ -80,7 +75,7 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	_blows(brute, creep)
 	var ended: Array[Dictionary] = []
 	director.run_ended.connect(func(summary: Dictionary) -> void: ended.append(summary))
-	# Task 48.5: two cards taken - one twice, a style card's once (task 53: its poster too).
+	# Two cards taken - one twice, a style card's once.
 	director.run.upgrades[&"serum"] = 2
 	director.run.upgrades[&"keen_eye"] = 1
 	# The last blow: the brute's piston through his health (Player -> Events.player_hit).
@@ -93,7 +88,7 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	check_eq(ended.size(), 1, "control: the run ended")
 	if ended.is_empty():
 		return true
-	# Task 48.5: the run's cards in its summary, as taken (set before the death below).
+	# The run's cards in its summary, as taken (set before the death below).
 	check_eq(ended[0].get("cards", {}), {&"serum": 2, &"keen_eye": 1}, "48.5 the summary's cards: the run's, with their times")
 	var stats: Dictionary = ended[0].get("stats", {})
 	check(not stats.is_empty(), "§8яж.1 the summary has the results")
@@ -183,7 +178,7 @@ static func long_summary() -> Dictionary:
 	return {
 		"victory": false, "level": 2, "tier": 2, "tier_name": "Цеха", "room": 5, "rooms": 7, "rooms_done": 11, "scrap": 140,
 		"psychosis": 72.0, "time_sec": 1234.0, "kills": 87, "seed": 123456, "killer": "Громила",
-		# Task 48.5: more cards than shown, long names (task 53: every card its poster).
+		# More cards than shown, long names.
 		"cards": {&"serum": 2, &"karepin": 1, &"servo": 1, &"keen_eye": 1, &"synapse": 1, &"tsiatim": 1, &"recuperator": 1,
 			&"dodge": 1, &"nanorem": 2, &"otlichnik": 1, &"execute": 1, &"damper": 1, &"second_wind": 1, &"chronotrail": 1,
 			&"tupolin": 1, &"hydraulics": 1},
@@ -222,9 +217,8 @@ func test_the_plate_over_the_house_s() -> bool:
 	return true
 
 
-## §8яж.6 (the critic's): every attack the log can name has its word - the tags of
-## the enemies that hit him, the roles' untagged blows, the kinds, the hazards, the
-## fall, the chain - so no «env_press» or «piston» shows raw.
+## §8яж.6: every attack the log can name has its word - the tags of the enemies that hit him, the roles'
+## untagged blows, the kinds, the hazards, the fall, the chain - so no «env_press» or «piston» shows raw.
 func test_every_attack_has_its_word() -> bool:
 	var hows: Array[String] = []
 	# The tags of everything that hits the hero (their scripts' *TAG constants).
@@ -277,13 +271,9 @@ func test_the_words_never_break() -> bool:
 	return true
 
 
-## Task 48.5 (the author: «карточка, которая после игры отображается, её бы тоже в
-## общем дизайне отрисовать»): the plate in the pause's design -
-## its plate (dark, our ochre's rim), its inks alone on every word (cream, its dim,
-## UI_HEAD; no white, no signal colour); the line's place a heading and its numbers
-## tiles; the run's cards as «Прокачка» shows them - a poster's top, a frame with a
-## letter for one without, «×N» on one taken again, the most shown and «и ещё N»;
-## no cards, no «Улучшения».
+## The end plate in the pause's design: its plate (dark, ochre rim), its inks alone on every word (cream, its
+## dim, UI_HEAD; no white, no signal colour); headings and number tiles; the run's cards as «Прокачка» shows
+## them (a poster's top or a lettered frame, levels, «и ещё N»); no cards, no «Улучшения».
 func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 	var plate := SummaryPlate.new()
 	add_node(plate)
@@ -303,12 +293,12 @@ func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 	var serum := plate.cards.views()[0] as Control
 	var art := serum.find_child("Art", true, false) as TextureRect
 	check(art != null and art.texture is AtlasTexture and (art.texture as AtlasTexture).atlas == CardChoiceScreen.poster_of(&"serum"), "48.5 a card with a poster: its top, as «Прокачка»")
-	# Task 67: the copies are levels - the one taken twice its marks ●●○, no «×2».
+	# The copies are levels - the one taken twice its marks ●●○, no «×2».
 	var level := serum.find_child("Pips", true, false)
 	check(level != null and preload("res://ui/level_pips.gd").glyphs(level.call(&"marks")) == "●●○", "67 the one taken twice: level 2, ●●○")
 	check(serum.find_child("Times", true, false) == null, "67 no «×2»")
-	# Task 53: a style's card has its poster now («Глазомер») - its top as well; the
-	# frame is a card's with no picture (none in the catalog: an id outside it).
+	# A style's card has its poster («Глазомер») - its top as well; the frame is a card's with no
+	# picture (none in the catalog: an id outside it).
 	var eye := (plate.cards.views()[3] as Control).find_child("Art", true, false) as TextureRect
 	check(eye != null and eye.texture is AtlasTexture and (eye.texture as AtlasTexture).atlas == CardChoiceScreen.poster_of(&"keen_eye"), "task 53: a style's card («Глазомер») its poster's top")
 	check((plate.cards.views()[3] as Control).find_child("Frame", true, false) == null, "task 53: and no frame on it")

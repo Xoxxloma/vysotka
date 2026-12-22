@@ -1,9 +1,6 @@
-## Rules §8ы.4-6 (task 21, idea 12, slice B; D-069): the run's mark
-## (run/in_progress) - set as it leaves the shelter, kept after each room cleared
-## (the autosave: its rooms, its scrap, the house's count), gone as it ends; the
-## game started with it (crashed, shut mid-run) - the run counted as left for the
-## menu (§8н.3): its scrap stays, no summary, story/returns +1, the last run's
-## note, the house's window its count; once a launch.
+## §8ы.4-6 (D-069): the run's mark (run/in_progress) - set as it leaves the shelter, kept after each room
+## cleared (its rooms, scrap, the house's count), gone as it ends; a game started with it counts the run as left
+## (§8н.3): scrap stays, no summary, story/returns +1, the last run's note, the house's window; once a launch.
 extends TestCase
 
 const SOURCE := &"test_save_run"

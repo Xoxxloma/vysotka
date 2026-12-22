@@ -1,11 +1,6 @@
-## Task 63.3 (rules §12.7; the critic's audit .logs/critic/t63/report.md, section 4): the
-## profile's record - a room's counters R1-R7 in its record agree with the room's own sums
-## (the blows by tag with damage_dealt, the attacks' hits with hits_taken_by, the blocked
-## ones), the overkill apart; the room's events E1-E9 one line a room in the run's
-## run_<stamp>_seed<seed>_ev.jsonl after its head, each line valid JSON, no tabs; an
-## enemy's State of an attack an attempt; the tier's records carry level and t.
-## Task 63.4 (the critic): the strike's row its own blows' damage and the crowd; the
-## hero's other blows a stream of their own; an attempt its distance.
+## §12.7, the profile's record: a room's counters R1-R7 agree with its own sums, the overkill apart; its
+## events E1-E9 one valid JSON line a room in run_<stamp>_seed<seed>_ev.jsonl; an enemy's attack State an attempt
+## with its distance; the strike's row its own blows; the tier's records carry level and t.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -129,7 +124,7 @@ func test_the_counters_agree_and_the_events_are_written() -> bool:
 	_blow(weak, 30.0, 10.0)
 	_blow(weak, 25.0, 0.0, Fists.FINISHER_TAG)
 	_blow(creep, 40.0, 33.0, &"wave", HitInfo.KIND_DRUM)
-	# Task 65.3 (the critic): a wall's blow the hero's push dealt - melee, his, no fist's.
+	# A wall's blow the hero's push dealt: melee, his, no fist's.
 	_blow(creep, 30.0, 3.0, &"wall")
 	var striker := _enemy(&"creep")
 	for amount in [10.0, 6.0]:
@@ -181,8 +176,8 @@ func test_the_counters_agree_and_the_events_are_written() -> bool:
 	return true
 
 
-## Task 63.4 (the critic): the strong strike's blows land before Strike.struck - their damage
-## is its own row's, not the row before (nor lost).
+## The strong strike's blows land before Strike.struck - their damage is its own row's, not the row
+## before (nor lost).
 func test_the_strike_row_has_its_blows() -> bool:
 	_begin()
 	await physics_frames(2)
@@ -208,9 +203,9 @@ func test_the_strike_row_has_its_blows() -> bool:
 	return true
 
 
-## Task 66.10а (§8яу.54): a click of the wheel - its row in `click` (by Q or by itself, the
-## chamber that stood, how long, F's shots on it); the room's `wheel` [clicks, by Q]; a
-## settling off a passive chamber no click; a room with none has no `wheel`.
+## §8яу.54: a click of the wheel - its row in `click` (by Q or by itself, the chamber that stood, how long,
+## F's shots on it); the room's `wheel` [clicks, by Q]; a settling off a passive chamber no click; a room
+## with none has no `wheel`.
 func test_the_wheel_s_clicks_are_written() -> bool:
 	_begin()
 	await physics_frames(2)
@@ -238,7 +233,7 @@ func test_the_wheel_s_clicks_are_written() -> bool:
 	return true
 
 
-## Task 63.4 (the critic): an attempt carries the attacker's way to the hero.
+## An attempt carries the attacker's way to the hero.
 func test_an_attempt_carries_its_distance() -> bool:
 	_begin()
 	await physics_frames(2)
@@ -273,10 +268,8 @@ func test_the_attempts_by_state() -> bool:
 	return true
 
 
-## Task 63.4 (the critic: «у Трёхликой попытки и попадания записаны под разными
-## именами»): her attempt is named by the blow she winds up, as attack_of names its hit -
-## the mop tried and the mop landed are one row of attempts/hits. Red on the old code:
-## «boss_windup» for each.
+## The Trio's attempt is named by the blow she winds up, as attack_of names its hit - the mop tried and the
+## mop landed are one row of attempts/hits. Red on the old code: «boss_windup» for each.
 func test_the_trio_s_attempts_named_as_her_hits() -> bool:
 	for row: Array in [[Boss.MOP, "WINDUP", Boss.MOP_TAG], [Boss.LADLE, "WINDUP", Boss.LADLE_TAG],
 			[Boss.SLAM, "WINDUP", Boss.SLAM_TAG], [Boss.BOIL, "WINDUP", Boss.BOIL_TAG],
@@ -292,7 +285,7 @@ func test_the_trio_s_attempts_named_as_her_hits() -> bool:
 	return true
 
 
-## The critic's 12: the tier's choices carry their level and game second.
+## The tier's choices carry their level and game second.
 func test_the_choices_carry_level_and_time() -> bool:
 	_begin()
 	await physics_frames(3)
@@ -302,8 +295,8 @@ func test_the_choices_carry_level_and_time() -> bool:
 	return true
 
 
-## Engineering §7.3: the profile's tick is on the frame's path - with 12 enemies about it
-## takes well under a millisecond a frame (a fight's frame is 16.7 ms).
+## Engineering §11.4: the profile's tick is on the frame's path - with 12 enemies about it takes well
+## under a millisecond a frame (a fight's frame is 16.7 ms).
 func test_the_tick_is_cheap() -> bool:
 	_begin()
 	for index in 12:

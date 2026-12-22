@@ -1,11 +1,6 @@
-## Task 36.1б (the author's tasks/36.md; docs/tasks/36_plan.md): the run's summary
-## out of its RunLog record - the meta's preset and the seed, the outcome and the
-## seconds of each tier, each boss's room (health and psychosis coming in, the
-## fight's seconds, won), where and by what he died, the damage to him (the top
-## three by who, two attacks each), the decrees, the upgrades and augments
-## taken, the chambers; its own file and its line of runs.csv - two runs, two
-## files and two lines; through RunLog's end (its header's preset, the room's
-## psychosis coming in); headless none without a folder.
+## The run's summary out of its RunLog record: preset and seed, outcome and seconds of each tier, each boss's
+## room, where and by what he died, the top damage by who, decrees, upgrades, augments and chambers; its own file
+## and a line of runs.csv per run, written through RunLog's end; headless none without a folder.
 extends TestCase
 
 const SUMMARY := preload("res://run/run_summary.gd")

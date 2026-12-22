@@ -1,10 +1,6 @@
-## Rules §2.13 (QA's soak, 11 Dec: the bot 180 s in the gallery's landing, out of
-## every creep's reach): the hero's safe point - where a fall puts him back - only
-## on the room's open floor (Arena.open_floor: his middle in no body by
-## OPEN_FLOOR_MARGIN). A dash through a thing at a pit's edge wrote it inside the
-## thing; the fall put him there and the push out wedged him in the wall. Now
-## the point stays where he stood before the thing, and a point in a body sends
-## him to the open floor nearest it (Arena.safe_back).
+## §2.13: the hero's safe point - where a fall puts him back - only on the room's open floor (Arena.open_floor:
+## his middle in no body by OPEN_FLOOR_MARGIN); a dash through a thing at a pit's edge keeps the point where he
+## stood before it, and a point in a body sends him to the nearest open floor (Arena.safe_back).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -54,11 +50,10 @@ func _inside(thing: Rect2, at: Vector3, margin: float) -> bool:
 	return thing.grow(margin).has_point(Vector2(at.x, at.z))
 
 
-## QA's room: a thing at the shaft's near edge (0.8 m deep as a cover, 2.4 as a
-## machine), the hero dashing north through it to the shaft - he falls and is
-## back on open floor, his safe point never in the thing.
+## A thing at the shaft's near edge (0.8 m deep as a cover, 2.4 as a machine), the hero dashing north through
+## it to the shaft - he falls and is back on open floor, his safe point never in the thing.
 func test_a_dash_through_a_thing_into_the_shaft_leaves_no_point_in_it() -> bool:
-	# QA's machine too: 5 m wide, 2.4 deep, from 0.6 m off it.
+	# A machine too: 5 m wide, 2.4 deep, from 0.6 m off it.
 	for row: Array in [[0.8, -4.0, 2.0], [2.4, -3.6, 2.0], [2.4, -4.0, 5.0]]:
 		var deep: float = row[0]
 		var thing := Rect2(-float(row[2]) * 0.5, -7.0, float(row[2]), deep)

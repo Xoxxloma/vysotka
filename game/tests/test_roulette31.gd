@@ -1,11 +1,6 @@
-## Rules §8ям.10 (task 31.15): «Русская рулетка». While its room fights the
-## drum recharges in half the time, the fists (the series, the strong strike's
-## own blow) hit half as hard - the dash's strike as ever; every
-## shot's chamber drawn among the firing ones (never an empty or - 38.2 - a
-## passive one; none: in turn), an overclocked one (§8яу.1: in place of the
-## cursed one) weighing decree/roulette_overclock_weight 1 (2: «на максимум»);
-## over the hero «?» till the shot, then the drawn chamber; the record: shots,
-## misfires, overclocked. All back as the room ends.
+## §8ям.10 «Русская рулетка»: in its room the drum recharges twice as fast, the fists hit half as hard (the
+## dash's strike as ever); each shot's chamber drawn among the firing ones, an overclocked one (§8яу.1) weighing
+## decree/roulette_overclock_weight; «?» over the hero till the shot; the record; all back as the room ends.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -107,8 +102,7 @@ func test_the_draw() -> bool:
 	return true
 
 
-## 38.2 (the author on question 50: «только стреляющие»): a passive chamber is
-## never drawn, an overclocked one neither - the firing ones share the draw.
+## A passive chamber is never drawn, an overclocked one neither - the firing ones share the draw.
 func test_a_passive_chamber_never_drawn() -> bool:
 	var drum := Drum.new()
 	drum.setup_augments([&"lunge", &"kinetic", &"wave", LoopDrum.EMPTY, &"screen", &"chain"] as Array[StringName])
@@ -126,8 +120,7 @@ func test_a_passive_chamber_never_drawn() -> bool:
 	return true
 
 
-## 38.2 (the lead): no firing chamber - the drum as with no roulette: the
-## chamber of the shot in turn, the same every draw.
+## No firing chamber: the drum as with no roulette - the chamber of the shot in turn, the same every draw.
 func test_no_firing_chamber_fires_in_turn() -> bool:
 	var drum := Drum.new()
 	drum.setup_augments([&"kinetic", LoopDrum.EMPTY, &"screen", &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
@@ -145,9 +138,8 @@ func test_no_firing_chamber_fires_in_turn() -> bool:
 	return true
 
 
-## 38.2 in its room, the shots of the loop: a passive chamber never fires (no
-## «ОСЕЧКА · <passive>», no misfire in its record), an overclocked one counted
-## (§8ям.5); a drum of passives only - the shots in turn, as with no roulette.
+## In its room, the shots of the loop: a passive chamber never fires (no «ОСЕЧКА · <passive>», no misfire
+## in its record), an overclocked one counted (§8ям.5); a drum of passives only - the shots in turn.
 func test_its_shots_never_on_a_passive() -> bool:
 	await _fight()
 	var controller := _controller()
@@ -221,7 +213,7 @@ func test_in_its_room() -> bool:
 	if mark != null:
 		await frames(2)
 		check_eq(String(mark.shown.get("text", "")), ChamberMark.DRAWN_TEXT, "§8ям.10 over him «?» before the shot")
-		# 33.9 (the author: «а это была рулетка — я не увидел»): on the roulette's own sign, amber, bright.
+		# On the roulette's own sign, amber, bright: the player must see it was the roulette.
 		check_eq(StringName(mark.shown.get("sign", &"")), Decree.ROULETTE, "33.9 over him the roulette's drum")
 		check(Color(mark.shown.get("color", Color.BLACK)).is_equal_approx(Decree.AMBER) and bool(mark.shown.get("bright", false)), "33.9 in the Housekeeper's amber, bright: %s" % [mark.shown])
 	var chambers := {}
@@ -244,7 +236,7 @@ func test_in_its_room() -> bool:
 			check_eq(StringName(mark.shown.get("icon", &"")), StringName(drawn.get("icon", &"")) if StringName(drawn.get("icon", &"")) != &"" else &"", "§8ям.10 over him the drawn chamber as it fires")
 	check(chambers.size() >= 3, "§8ям.10 the chambers drawn, not in turn: %d of them" % chambers.size())
 	if mark != null:
-		# 33.9: the drum recharging after the shots, the drawn one's NAME_SEC gone - its sign still bright.
+		# The drum recharging after the shots, the drawn one's NAME_SEC gone - its sign still bright.
 		await seconds(ChamberMark.NAME_SEC + 0.1)
 		check(not controller.can_act(), "control: the drum recharging")
 		check(StringName(mark.shown.get("sign", &"")) == Decree.ROULETTE and bool(mark.shown.get("bright", false)), "33.9 its sign bright while the drum recharges: %s" % [mark.shown])

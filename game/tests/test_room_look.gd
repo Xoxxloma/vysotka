@@ -1,12 +1,9 @@
 extends TestCase
-## The look of the rooms (game/art/room_look.gd, D-037): it changes what is
-## drawn and nothing else. Without the art the room is the grey room it was;
-## with it the bodies, their shapes and layers, the doors, the shaft and the
-## routes are exactly the same; nothing in it is a signal colour.
-## A clone without Git LFS has no art: the checks of the dressed room are skipped.
+## The rooms' look (RoomLook, D-037) changes only what is drawn: with or without the art the bodies, their
+## shapes and layers, the doors, the shaft and the routes are the same; nothing in it is a signal colour.
+## A clone without Git LFS has no art: the dressed-room checks are skipped.
 
-## What a signal colour is: the palette of the acceptance (test_qa_colors.gd,
-## signal_of(): red, turquoise, violet and the elite's gold), so the two checks
+## A signal colour as the acceptance defines it (test_qa_colors.gd, signal_of()), so the two checks
 ## never disagree (Q-8).
 const QaColors := preload("res://tests/qa/test_qa_colors.gd")
 ## The share of a prop's picture that may come out of the compression near red.
@@ -178,9 +175,8 @@ func test_nothing_of_the_look_is_a_signal_colour() -> bool:
 	return true
 
 
-## D-037, piece 3: every obstacle of every template is a plinth of its exact
-## footprint with junk on it, no wider than the footprint and lower than the
-## obstacle; the grey box is hidden, the body stays (see the test of the bodies).
+## D-037: every obstacle of every template is a plinth of its exact footprint with junk on it, no wider than
+## the footprint and lower than the obstacle; the grey box is hidden, the body stays.
 func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 	if not RoomLook.available() or ObstacleLook.available_props().is_empty():
 		check(true, "no art in this clone: the obstacles stay grey boxes")
@@ -200,15 +196,15 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 			if holder == null:
 				continue
 			if layout.obstacle_kind(index) == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ObstacleLook.ROOF_FROM:
-				# Task 5, the author: a block of the flats is the flats in a cut.
+				# A block of the flats is the flats in a cut.
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					check(not (node as MeshInstance3D).visible, "%s: the block's box is hidden" % label)
 				check(holder.get_node_or_null(^"FlatWalls") != null and holder.get_node_or_null(^"FlatCuts") != null, "%s: the flats' walls and their cut" % label)
 				check(not holder.find_children("FlatFloor*", "", false, false).is_empty(), "%s: the flats' floors" % label)
 				continue
 			if layout.obstacle_kind(index) in [PlaceRooms.DUCT_WALL, PlaceRooms.DUCT]:
-				# Task 10, the vents' net: the steel between the ducts in a cut, low;
-				# task 13 (§8д.8): the chambers' concrete ducts as well, at vent/mass_height.
+				# The vents' net: the steel between the ducts in a cut, low; the chambers' concrete
+				# ducts as well, at vent/mass_height (§8д.8).
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					check(not (node as MeshInstance3D).visible, "%s: the box is hidden" % label)
 				var sides := holder.get_node_or_null(^"DuctWall") as MeshInstance3D
@@ -217,16 +213,15 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 					var drawn := sides.global_transform * sides.get_aabb()
 					check_near(drawn.end.y, ObstacleLook.mass_height(), "%s: cut %.1f m high" % [label, ObstacleLook.mass_height()], 0.01)
 					check(rect.grow(0.01).encloses(Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)), "%s: as wide as its body" % label)
-				# The author after task 12: the dark of the cut read as holes - a slab of the concrete on it.
+				# A slab of concrete on the cut, so its dark does not read as a hole.
 				var cut := holder.get_node_or_null(^"Cut") as MeshInstance3D
 				check(cut != null and (cut.mesh as PlaneMesh).material == DuctSurfaces.concrete(), "%s: the concrete on the cut, not a hole's dark" % label)
 				if cut != null:
 					check_near((cut.mesh as PlaneMesh).size.x * (cut.mesh as PlaneMesh).size.y, rect.get_area(), "%s: all over its top" % label, 0.01)
 				continue
 			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
-				# Task 27, §5: a column of the house - its base wider, its chamfered shaft
-				# as its body, its cornice up to the walls' top, of the walls' material;
-				# its body's grey box hidden.
+				# A column of the house: its base wider, its chamfered shaft as its body, its cornice up
+				# to the walls' top, of the walls' material; its body's grey box hidden.
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					check(not (node as MeshInstance3D).visible, "%s: the column's body box hidden" % label)
 				var column := holder.get_node_or_null(^"Column")
@@ -246,8 +241,7 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 						check_near(cap.end.y, Arena.WALL_HEIGHT, "%s: up to the walls' top" % label, 0.01)
 				continue
 			if layout.obstacle_kind(index) == CorridorTemplate.WALL:
-				# Task 3: the corridor's walls, up to the ceiling (task 10: the vents'
-				# net's of its steel).
+				# The corridor's walls, up to the ceiling (the vents' net's of its steel).
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					var box := node as MeshInstance3D
 					check(box.visible and box.material_override == RoomLook.wall_material_of(layout), "%s: a column of the walls' concrete" % label)
@@ -262,12 +256,12 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 				check(not (node as MeshInstance3D).visible, "%s: the grey box is hidden" % label)
 			var kind := String(layout.obstacle_kind(index))
 			if kind.begins_with(ObstacleLook.KIT_PREFIX):
-				# Task 5: a kit of things, no plinth.
+				# A kit of things, no plinth.
 				check(holder.get_node_or_null(^"Plinth") == null, "%s: no plinth under a kit" % label)
 				check(holder.find_children("*", "Kit", true, false).size() + holder.get_children().filter(func(n: Node) -> bool: return n is Kit).size() >= 1, "%s: the kit is there" % label)
 				continue
 			if kind.begins_with(ObstacleLook.THINGS_PREFIX) or kind == String(PlaceRooms.SCAFFOLD) or kind == String(PlaceRooms.MAINS):
-				# Task 4: a thing of the place (or the scaffolding; task 6: the mains) stands on the floor, no plinth.
+				# A thing of the place (the scaffolding, the mains) stands on the floor, no plinth.
 				check(holder.get_node_or_null(^"Plinth") == null, "%s: no plinth under a thing of the place" % label)
 				check(holder.find_children("*", "MeshInstance3D", true, false).size() >= 1, "%s: the thing is there" % label)
 				continue
@@ -320,9 +314,8 @@ func test_the_junk_wears_no_signal_colour() -> bool:
 	return true
 
 
-## D-037, piece 4: a closed door is a pair of iron leaves in its doorway; open,
-## they are gone and the lit doorway and its sign show. The door itself (its
-## panel, sign and trigger) is untouched.
+## D-037: a closed door is a pair of iron leaves in its doorway; open, they are gone and the lit doorway
+## and its sign show. The door itself (its panel, sign and trigger) is untouched.
 func test_the_doors_are_iron_leaves_until_they_open() -> bool:
 	if not RoomLook.available() or ObstacleLook.scene_of(DoorLook.MODELS[0]) == null:
 		check(true, "no art in this clone: the doors stay plain")
@@ -349,8 +342,8 @@ func test_the_doors_are_iron_leaves_until_they_open() -> bool:
 	await frames(2)
 	var opened := doors[0].get_node(NodePath(DoorLook.NAME)) as DoorLook
 	check(not opened.is_shut(), "open: the leaves are gone")
-	# Rules §8б.19 (47.4): the sign painted on the floor; a doorway cut through the
-	# wall shows its way beyond, the door's panel off it.
+	# §8б.19: the sign painted on the floor; a doorway cut through the wall shows its way beyond,
+	# the door's panel off it.
 	check_eq(doors[0].get_sign(), Door.KIND_REST, "and the sign shows")
 	check((doors[0].get_node(^"Panel") as MeshInstance3D).visible != (doors[0].through and opened.shows_beyond()), "over the lit doorway, or its way beyond")
 	doors[0].close()
@@ -359,8 +352,8 @@ func test_the_doors_are_iron_leaves_until_they_open() -> bool:
 	return true
 
 
-## D-037, piece 4: the shaft is a dark well through a hole in the drawn floor;
-## the floor round it is whole, the black sheet hidden, the edge as it was.
+## D-037: the shaft is a dark well through a hole in the drawn floor; the floor round it is whole,
+## the black sheet hidden, the edge as it was.
 func test_the_shaft_is_a_well_through_the_floor() -> bool:
 	if not RoomLook.available():
 		check(true, "no art in this clone: the shaft stays a black sheet")
@@ -372,7 +365,7 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 		var geometry := arena.get_node(^"Geometry")
 		var hole := layout.shaft
 		check((geometry.get_node(^"Shaft/Pit") as MeshInstance3D).visible == false, "%s: the black sheet is hidden" % id)
-		# Task 4 (rule 5): no white and black edge; a steel one, a fence, a cable, a light.
+		# No white and black edge: a steel one, a fence, a cable, a light.
 		check(not (geometry.get_node(^"Shaft/Rail") as Node3D).visible, "%s: the striped edge is gone" % id)
 		var steel := geometry.get_node(NodePath(RoomLook.LOOK_NAME)).get_node_or_null(NodePath(ShaftLook.EDGE_NAME))
 		if layout.railings:
@@ -411,10 +404,8 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 	return true
 
 
-## Task 13 (the lead on the sheet of the assemblies): from the camera at 55°
-## a lamp's shade 2.6 m up lay on the thing under it - dark a hole in the floor
-## (in the ducts a real danger), light a plate on the thing. Every lamp of every
-## place draws no body, only its light.
+## From the camera at 55° a lamp's shade 2.6 m up lay on the thing under it - dark a hole in the
+## floor, light a plate on it. Every lamp of every place draws no body, only its light.
 func test_a_lamp_is_its_light_alone() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone: no lamps to look at")
@@ -435,9 +426,8 @@ func test_a_lamp_is_its_light_alone() -> bool:
 	return true
 
 
-## R-69: the north wall's tube a neon assembly took the place of
-## (layout.taken_tube, an index of RoomLook.tube_places()) comes down with its
-## light; the other tubes stay. -1 takes nothing.
+## The north wall's tube a neon assembly takes the place of (layout.taken_tube, an index of
+## RoomLook.tube_places()) comes down with its light; the other tubes stay. -1 takes nothing.
 func test_a_taken_tube_comes_down() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone: no tubes to look at")

@@ -1,9 +1,6 @@
-## The rooms of task 3 (rules §8 «Комнаты», D-040): the hall of pillars and the
-## communal kitchen each have 3-6 covers, an open middle, at least one narrow
-## way, 3 or more ways in from the world, and room for 10-15 enemies; the hall's
-## covers are thick columns, the kitchen's rows of tables split it into lanes;
-## the gallery runs along an edge with no railing, pits by it, niches on its
-## far side.
+## The hall of pillars, the communal kitchen and the gallery (§8 «Комнаты», D-040): 3-6 covers, an open
+## middle, a narrow way, 3+ ways in and room for 10-15 enemies; the hall's covers thick columns, the kitchen's
+## table rows split it into lanes; the gallery along an edge with no railing, pits by it, niches opposite.
 extends TestCase
 
 const TASK3_IDS: Array[StringName] = [&"pillar_hall", &"kitchen", &"gallery"]

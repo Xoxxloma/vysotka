@@ -15,27 +15,22 @@ var _failed: int = 0
 var _skipped: int = 0
 ## Wall seconds of each test (label -> s), for the slowest list at the end.
 var _seconds: Dictionary[String, float] = {}
-## Task 32, T5: the game's static caches of assets (models, clips, pictures,
-## materials made once and kept for a run's life) - kept for the process's life
-## they made one test process hold every asset it ever touched (the full check's
-## chunk 1 of 3: 196 -> 2951 MB, six files 2.55 GB of it). Emptied after each
-## file, as a fresh run finds them: [script, its static vars]. Only a script
-## already loaded (loading one here would load all it preloads); the posters'
-## while none of their worker tasks is under way (they write there).
-## Emptied only once Godot's memory is past RELEASE_ABOVE_MB after a file: the
-## next files find them warm while there is room (emptied after every file, chunk 1
-## ran 1477 s against 1113 - its models read again and again). Not BossKnife's
-## (its meshes cut once, under a flag of their own). TEST_KEEP_CACHES=1 in the
-## environment: kept, as before (a measure's control); TEST_RELEASE_ABOVE=<MB>.
+## The game's static caches of assets (models, clips, pictures, materials made once a run) - kept for the
+## process's life they made one test process hold every asset it ever touched. Emptied after a file, as a fresh
+## run finds them: [script, its static vars]. Only a script already loaded (loading one here would load all it
+## preloads); the posters' while none of their worker tasks is under way (they write there). Emptied only once
+## Godot's memory is past RELEASE_ABOVE_MB after a file, so the next files find them warm while there is room.
+## Not BossKnife's (its meshes cut once, under a flag of their own). TEST_KEEP_CACHES=1 in the environment:
+## kept (a measure's control); TEST_RELEASE_ABOVE=<MB>.
 const RELEASE_ABOVE_MB := 1024.0
 const CACHES: Array = [
 	["res://art/art_model.gd", ["_scenes"]], ["res://art/boss_look.gd", ["_clips"]],
 	["res://art/character_visual.gd", ["_lifts", "_foot_cache"]], ["res://art/classic_hall.gd", ["_turned_made"]],
 	["res://art/creep_look.gd", ["_runs"]], ["res://art/enemy_line.gd", ["_lined"]],
-	# Polish backlog 29 (task 46): the clips made once a model.
+	# The clips made once a model.
 	["res://art/brigade_look.gd", ["_kept_clips", "_kept_paces"]], ["res://art/fused_look.gd", ["_kept_clips", "_kept_blows"]],
 	["res://art/kamikaze_look.gd", ["_kept_clips"]], ["res://art/ally_look.gd", ["_kept_clips"]], ["res://enemies/host.gd", ["_kept_clips"]],
-	# Task 59.8: the shooter's throw on the Brigade's workers.
+	# The shooter's throw on the Brigade's workers.
 	["res://enemies/brigade_worker.gd", ["_kept_throws"]],
 	["res://art/enemy_portraits.gd", ["_cache", "_distances"]], ["res://art/fixer_look.gd", ["_made"]],
 	["res://art/hero_look.gd", ["_retargeted"]], ["res://art/hologram.gd", ["_projector_picture", "_gestures", "_meshes"]],
@@ -101,10 +96,8 @@ func _initialize() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-## Task 32, T5 (the full check in one process): one line a file - Godot's own
-## memory, its objects, resources, nodes and orphan nodes, the file's seconds -
-## after two frames (its queued frees gone). check.ps1 reads the `mem ` lines
-## (QA): key=value, no spaces in a value.
+## One line a file - Godot's own memory, its objects, resources, nodes and orphan nodes, the file's seconds -
+## after two frames (its queued frees gone). check.ps1 reads the `mem ` lines: key=value, no spaces in a value.
 func _report_memory(path: String, seconds: float, freed: float = 0.0, before: float = -1.0) -> void:
 	for i in 2:
 		await process_frame
@@ -121,7 +114,7 @@ static func _static_mb() -> float:
 	return Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 
 
-## T5: CACHES emptied (its file's nodes gone first): the MB let go in all.
+## CACHES emptied (its file's nodes gone first): the MB let go in all.
 func _release_caches() -> float:
 	for i in 2:
 		await process_frame
@@ -151,7 +144,7 @@ func _release_caches() -> float:
 	return total
 
 
-## T5: the caches by the MB they let go over the run, the most first.
+## The caches by the MB they let go over the run, the most first.
 func _print_freed() -> void:
 	if _keep_caches:
 		return
@@ -201,12 +194,10 @@ func _run_file(path: String) -> void:
 	_tuning_restore(tuning_was, path)
 
 
-## The lead's order (QA's find, 11 Dec 2026): a file that leaves Tuning's knobs
-## moved (a set_value with no way back, a modifier never taken off, the drum's
-## preset numbers) changed every file after it - test_more_sfx47 left drum/enabled
-## 0 and test_neighbour_tour37 got no psychosis. Tuning as a file found it: the
-## bases of the keys read, the values waiting for their key, the modifiers' sources.
-## The runner names no autoload (it compiles before them): by the tree.
+## A file that leaves Tuning's knobs moved (a set_value with no way back, a modifier never taken off, the
+## drum's preset numbers) changes every file after it. Tuning as a file found it: the bases of the keys read,
+## the values waiting for their key, the modifiers' sources. The runner names no autoload (it compiles before
+## them): by the tree.
 func _tuning_state() -> Dictionary:
 	var tuning := root.get_node_or_null(^"Tuning")
 	if tuning == null:
@@ -309,12 +300,9 @@ func _run_tests_of(path: String) -> void:
 			_failed += 1
 			for failure in test_case.failures:
 				printerr("FAIL %s: %s" % [label, failure])
-		# Task 38 (the lead after dev2's find): a test that ends with the tree paused
-		# inside a physics tick has its cleanup at the idle frame. Its unpause there
-		# let the tick's step run with the tick's flush skipped (the physics server
-		# stopped while paused): Godot Physics put each awake RigidBody3D in its state
-		# query list a second time - «p_elem->_root» once a body. The game unpauses
-		# from its UI, between the ticks.
+		# A test that ends with the tree paused inside a physics tick has its cleanup at the idle frame;
+		# unpausing there let the tick's step run with its flush skipped, and Godot Physics put each awake
+		# RigidBody3D in its state query list twice («p_elem->_root»). The game unpauses between ticks.
 		if paused and Engine.is_in_physics_frame():
 			await process_frame
 		test_case.cleanup()
