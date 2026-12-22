@@ -61,5 +61,5 @@ static func heavy(level: int, layout: RoomLayout = null) -> StringName:
 ## shock-worker; tier 4 the corps de ballet (105.5).
 static func mass(level: int) -> StringName:
 	if level >= 4 and not Tiers.is_roof(level):
-		return Roles.CORPS if PalaceForce.LIVE.has(Roles.CORPS) else Roles.DEPARTMENT
+		return Roles.CORPS
 	return Roles.SHOCK if level >= 2 else Roles.CREEP

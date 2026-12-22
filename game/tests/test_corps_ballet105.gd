@@ -198,7 +198,7 @@ func _compose(type: StringName, ordinal: int, layout: RoomLayout, seed_value: in
 	return PalaceForce.new().compose(rows, ordinal, second, Tiers.STAIRS, layout, seed_value)
 
 
-## The whole plan before its stand-ins (every role live) - PalaceForce's draws themselves.
+## A palace's room's rows composed (as _compose).
 func _compose_all(type: StringName, ordinal: int, layout: RoomLayout, seed_value: int, second: bool = true) -> Array:
 	return _compose(type, ordinal, layout, seed_value, second)
 
@@ -256,9 +256,9 @@ func test_palace_force_shares_and_caps() -> bool:
 	return true
 
 
-## The roles whose slices are not in yet come as the corps (an elite as the institution's
-## elite of its kind); the director's palace rooms (TierForce) on «Театр» and «Парадные».
-func test_the_roles_not_in_yet_as_the_corps() -> bool:
+## Every role a palace's own, an elite a palace's elite; the director's palace rooms (TierForce) on «Театр» and
+## «Парадные».
+func test_the_palace_s_roles_by_path() -> bool:
 	_knob(&"run/tiers", 4.0)
 	var hall := RoomTemplates.make(&"t4_pillar_hall_v2")
 	for n in 30:
@@ -267,9 +267,9 @@ func test_the_roles_not_in_yet_as_the_corps() -> bool:
 			for enemy: Dictionary in wave:
 				var role: StringName = enemy["role"]
 				if enemy.get("elite", false):
-					check(PalaceForce.LIVE.has(role) or PalaceForce.STAND_INS_ELITE.values().has(role), "seed %d: an elite live or the institution's: %s" % [n, role])
+					check(Roles.elites(PalaceForce.TIER).has(role), "seed %d: an elite a palace's: %s" % [n, role])
 				else:
-					check(PalaceForce.LIVE.has(role), "seed %d: a role in the game: %s" % [n, role])
+					check(Roles.of_tier(PalaceForce.TIER).has(role), "seed %d: a palace's role: %s" % [n, role])
 	var plain := Workforce.swap(TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.STAIRS, &"", [], 4))
 	var composed := TierForce.compose(plain, 4, Tiers.STAIRS, 3, true, hall)
 	check(PalaceForce.roles_of(composed).has(Roles.CORPS), "«Театр»: the palace's corps")

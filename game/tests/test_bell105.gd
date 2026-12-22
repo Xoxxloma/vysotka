@@ -352,12 +352,12 @@ func test_the_three_walk_in_a_knot_and_stand_off_him() -> bool:
 	return true
 
 
-## In the palace: she comes as herself (PalaceForce.LIVE, her scene by default), and tier 4's
+## In the palace: she comes as herself (one of the palace's roles, her scene by default), and tier 4's
 ## ladder makes her 99 (the lead), «форте» 30, «пиано» 37.5; the heal's cap its own 6.
 func test_she_comes_in_the_palace_on_tier_four_numbers() -> bool:
 	_begin()
 	check_eq(BellSinger.ROLE, Roles.BELL, "one role name")
-	check(PalaceForce.LIVE.has(Roles.BELL), "she comes as herself, not as the corps")
+	check(Roles.of_tier(PalaceForce.TIER).has(Roles.BELL), "she comes as herself, not as the corps")
 	check(Tiers.enemy_keys().has(&"bell/hp"), "a tier's numbers reach her")
 	check(Roles.TABLE.has(Roles.BELL), "her scene by default")
 	Tiers.apply_numbers(4)

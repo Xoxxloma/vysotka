@@ -206,5 +206,5 @@ func test_it_is_in_the_palace() -> bool:
 	check_eq(Roles.scene_of(PIANO.ROLE), SCENE.resource_path, "the director's scene for the piano")
 	var keys := Tiers.enemy_keys()
 	check(keys.has(&"piano/hp") and keys.has(&"piano/bite_damage"), "tier 4's multipliers take its health and its bite")
-	check(PalaceForce.LIVE.has(Roles.PIANO) and Roles.PIANO == PIANO.ROLE, "PalaceForce gives the piano out as itself")
+	check(PalaceForce.MIX.has(Roles.PIANO) and Roles.PIANO == PIANO.ROLE, "PalaceForce gives the piano out as itself")
 	return true

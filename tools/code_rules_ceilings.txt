@@ -548,8 +548,7 @@ comment-history | game/run/meta_trail.gd | 1
 comment-history | game/run/meta_unlock.gd | 3
 comment-history | game/run/neighbour_talks.gd | 4
 comment-history | game/run/neighbour_tour.gd | 2
-comment-history | game/run/office_force.gd | 15
-comment-history | game/run/palace_force.gd | 4
+comment-history | game/run/office_force.gd | 14
 comment-history | game/run/playtest_export.gd | 25
 comment-history | game/run/prop_preload.gd | 2
 comment-history | game/run/psych_effects.gd | 15
@@ -1645,7 +1644,6 @@ gd-warning | game/run/meta_unlock.gd | 3
 gd-warning | game/run/neighbour_talks.gd | 3
 gd-warning | game/run/neighbour_tour.gd | 6
 gd-warning | game/run/office_force.gd | 10
-gd-warning | game/run/palace_force.gd | 7
 gd-warning | game/run/playtest_export.gd | 104
 gd-warning | game/run/resident_events.gd | 3
 gd-warning | game/run/rest_swaps.gd | 1

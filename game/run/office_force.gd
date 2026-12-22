@@ -119,7 +119,14 @@ var red_max: int = 3
 
 func _init() -> void:
 	tier = TIER
+	mass = Roles.DEPARTMENT
+	mass_cap = &"t3/dept_max"
+	mass_share = &"t3/dept_share"
 	line = Roles.TYPIST
+	line_share = &"t3/typist_share"
+	line_cap = &"t3/typist_max"
+	line_elites = true
+	swaps = SWAPS
 	mix = MIX
 	caps = MOST
 	from_room = FROM_ROOM
@@ -136,31 +143,6 @@ static func open_floor(place: RoomLayout) -> bool:
 ## True when the courier has a ring to run (no corridor).
 static func ring(place: RoomLayout) -> bool:
 	return place == null or not String(place.id).contains("corridor")
-
-
-## `rows` of a tier 3 room with tier 3's roles (in place, also returned). `draw_seed`:
-## the room's draw (its kind, the mix); -1 - from the rows themselves (the run's
-## draws made them). `decree`: the room has a decree (no dense room then).
-func compose(rows: Array, p_ordinal: int, p_second_half: bool, path: StringName, p_layout: RoomLayout, draw_seed: int = -1, decree: bool = false) -> Array:
-	rng.seed = draw_seed if draw_seed >= 0 else hash([rows, p_ordinal, path, String(p_layout.id) if p_layout != null else ""])
-	ordinal = p_ordinal
-	second_half = p_second_half
-	layout = p_layout
-	kind = room_kind(p_ordinal, rng, decree)
-	crowd_room = kind != PLAIN
-	red_max = roundi(Tiers.knob("red_max", TIER))
-	crowd = kind == TYPISTS
-	line_max = roundi(knob(&"t3/typist_room_max" if crowd else &"t3/typist_max"))
-	_give_out(rows)
-	if path == Tiers.FLATS:
-		for wave: Array in rows:
-			_archive(wave)
-	_bundle(rows)
-	for wave: Array in rows:
-		_cap_clerks(wave)
-	if kind == DENSE:
-		_thicken(rows, knob(&"t3/dense_count"))
-	return rows
 
 
 static func knob(key: StringName) -> float:
@@ -181,102 +163,27 @@ static func room_kind(at: int, draw: RandomNumberGenerator, decree: bool = false
 	return PLAIN
 
 
-## Task 75.1: the room's roles by shares - the elites first, then «Отдел»'s
-## clerks, the typists, the specials.
-func _give_out(rows: Array) -> void:
-	var free: Array[Dictionary] = []
-	var by_wave: Array[Array] = []
-	for wave: Array in rows:
-		var own: Array[Dictionary] = []
-		for enemy: Dictionary in wave:
-			if enemy.get("elite", false):
-				enemy["role"] = _elite_role(SWAPS.get(enemy["role"], enemy["role"]))
-				add(enemy["role"])
-			else:
-				enemy["role"] = &""
-				own.append(enemy)
-				free.append(enemy)
-		by_wave.append(own)
-	var total := free.size()
-	if total == 0:
-		return
-	var dept_share := knob(&"t3/typist_room_dept" if crowd else &"t3/dept_share")
-	_lay_clerks(by_wave, maxi(roundi(float(total) * dept_share), 1))
-	var typists := total if crowd else roundi(float(total) * knob(&"t3/typist_share"))
-	_lay_typists(rows, by_wave, typists)
-	for index in rows.size():
-		wave_line = _typists_in(rows[index])
-		for enemy: Dictionary in by_wave[index]:
-			if enemy["role"] == &"":
-				enemy["role"] = _special((rows[index] as Array).filter(func(other: Dictionary) -> bool: return other["role"] == Roles.DEPARTMENT).size())
-				add(enemy["role"])
-				if enemy["role"] == Roles.TYPIST:
-					wave_line += 1
+## The room's kind by its one roll; a crowded one (the typists', the dense) for the music and TypistGate.
+func _begin(decree: bool) -> void:
+	kind = room_kind(ordinal, rng, decree)
+	crowd_room = kind != PLAIN
+	red_max = roundi(Tiers.knob("red_max", TIER))
+	crowd = kind == TYPISTS
 
 
-## `count` clerks of «Отдел» one by one into the wave with most free slots, under the wave's cap.
-func _lay_clerks(by_wave: Array[Array], count: int) -> void:
-	for clerk in count:
-		var best := -1
-		var best_room := 0
-		for index in by_wave.size():
-			var open := _unset(by_wave[index]).size()
-			var clerks := (by_wave[index] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.DEPARTMENT).size()
-			if open > best_room and clerks < dept_max():
-				best = index
-				best_room = open
-		if best < 0:
-			return
-		_unset(by_wave[best])[0]["role"] = Roles.DEPARTMENT
-		add(Roles.DEPARTMENT)
+## The typists' room: its own typists' cap a wave.
+func _line_cap() -> StringName:
+	return &"t3/typist_room_max" if crowd else line_cap
 
 
-## Clerks a wave at most (`t3/dept_max`).
-static func dept_max() -> int:
-	return maxi(roundi(knob(&"t3/dept_max")), 1)
+## The typists' room: «Отдел» its own share.
+func _mass_share() -> float:
+	return knob(&"t3/typist_room_dept" if crowd else mass_share)
 
 
-## `count` typists one a wave in turn, no more than the room's cap a wave.
-func _lay_typists(rows: Array, by_wave: Array[Array], count: int) -> void:
-	var placed := 0
-	var progress := true
-	while placed < count and progress:
-		progress = false
-		for index in by_wave.size():
-			if placed >= count:
-				return
-			var open := _unset(by_wave[index])
-			if open.is_empty() or _typists_in(rows[index]) >= line_max:
-				continue
-			open[0]["role"] = Roles.TYPIST
-			add(Roles.TYPIST)
-			placed += 1
-			progress = true
-
-
-static func _typists_in(wave: Array) -> int:
-	return wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.TYPIST).size()
-
-
-## An elite's role: `wanted` when it may come elite (Roles.may_be_elite) and fits, else one of them
-## drawn by the specials' weights, else a typist (an elite is never a clerk, §8ях.3).
-func _elite_role(wanted: StringName) -> StringName:
-	if Roles.may_be_elite(wanted, TIER) and (wanted == Roles.TYPIST or fits(wanted)):
-		return wanted
-	var drawn := _draw(true)
-	return drawn if drawn != &"" else Roles.TYPIST
-
-
-## A special for an ordinary slot; none fits - «Отдел» while the wave holds fewer
-## than `t3/dept_max` (`clerks`: the wave's now), else a typist while the wave
-## has room, else «Отдел» (cut to `t3/dept_max` after).
-func _special(clerks: int) -> StringName:
-	var drawn := _draw(false)
-	if drawn != &"":
-		return drawn
-	if clerks < dept_max():
-		return Roles.DEPARTMENT
-	return Roles.TYPIST if wave_line < line_max else Roles.DEPARTMENT
+## The typists' room: every ordinary slot a typist where the wave has room.
+func _line_count(total: int) -> int:
+	return total if crowd else super(total)
 
 
 ## The Nomenklatura man only on open floor, the courier only where he has a ring.
@@ -292,14 +199,28 @@ func _room_lets(role: StringName) -> bool:
 	return not ((role == Roles.SHREDDER or role == Roles.NOMENKLATURA) and red >= red_max)
 
 
+## «Архив» on its path, then the bundles.
+func _before_cap(rows: Array, path: StringName) -> void:
+	if path == Tiers.FLATS:
+		for wave: Array in rows:
+			_archive(wave)
+	_bundle(rows)
+
+
+## The dense room.
+func _after_cap(rows: Array) -> void:
+	if kind == DENSE:
+		_thicken(rows, knob(&"t3/dense_count"))
+
+
 ## «Архив»: three of every six clerks of a wave - a typist and a courier (a
 ## typist where the courier may not come); none where the wave has its typists
 ## (`t3/typist_max`).
 func _archive(wave: Array) -> void:
 	var clerks := _of(wave, Roles.DEPARTMENT)
-	var swaps := clerks.size() / (SIZE * 2)
-	var typists := _typists_in(wave)
-	for index in swaps:
+	var trades := clerks.size() / (SIZE * 2)
+	var typists := _line_in(wave)
+	for index in trades:
 		var courier: bool = fits(Roles.COURIER)
 		var needed := 1 if courier else 2
 		if typists + needed > line_max:
@@ -338,13 +259,6 @@ static func _bundle(rows: Array) -> void:
 		if not _of(wave, Roles.SHREDDER).is_empty():
 			while _of(wave, Roles.DEPARTMENT).size() < SIZE:
 				wave.append({"role": Roles.DEPARTMENT, "elite": false})
-
-
-## A wave's clerks no more than `t3/dept_max` (the rest of them go).
-static func _cap_clerks(wave: Array) -> void:
-	var clerks := _of(wave, Roles.DEPARTMENT)
-	while clerks.size() > dept_max():
-		wave.erase(clerks.pop_back())
 
 
 ## Task 75.1, the dense room: each wave `times` as many - its own ordinary roles

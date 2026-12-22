@@ -11,8 +11,20 @@ const NO_CAP := 1 << 20
 
 ## The tier whose roles it gives out (Roles.of_tier, Roles.may_be_elite).
 var tier: int
-## The line role: laid one a wave in turn, no more than line_max a wave (the typist, the violinist).
+## The mass role: laid first, one by one into the wave with most free slots, no more than mass_max() a wave
+## (the clerks of «Отдел», the corps de ballet); its share of the ordinary slots - _mass_share().
+var mass: StringName
+var mass_cap: StringName
+var mass_share: StringName
+## The line role: laid one a wave in turn, no more than line_max a wave (the typist, the violinist); its share
+## of the ordinary slots and its cap a wave by knob.
 var line: StringName
+var line_share: StringName
+var line_cap: StringName
+## True when an elite of the line role counts in its wave's cap.
+var line_elites: bool = false
+## The roles of the tiers below an elite's slot reads as (its own role when Roles.may_be_elite says so).
+var swaps: Dictionary[StringName, StringName] = {}
 ## The specials drawn by weight: role -> its weight's knob.
 var mix: Dictionary[StringName, StringName] = {}
 ## The most of a special in a room: role -> its knob.
@@ -37,6 +49,30 @@ var counts: Dictionary[StringName, int] = {}
 ## The line role a wave at most, and in the wave being composed.
 var line_max: int = 0
 var wave_line: int = 0
+
+
+## `rows` of a fighting room with the tier's roles (in place, also returned): the elites, the mass, the line,
+## the specials, then the tier's own passes (_before_cap), the mass's cap a wave, the rest (_after_cap).
+## `draw_seed`: the room's draw; -1 - from the rows themselves (the run's draws made them). `decree`: the
+## room has a decree.
+func compose(rows: Array, p_ordinal: int, p_second_half: bool, path: StringName, p_layout: RoomLayout, draw_seed: int = -1, decree: bool = false) -> Array:
+	rng.seed = draw_seed if draw_seed >= 0 else _seed_of(rows, p_ordinal, path, p_layout)
+	ordinal = p_ordinal
+	second_half = p_second_half
+	layout = p_layout
+	_begin(decree)
+	line_max = maxi(roundi(tuned(_line_cap())), 0)
+	_give_out(rows)
+	_before_cap(rows, path)
+	for wave: Array in rows:
+		_cap_mass(wave)
+	_after_cap(rows)
+	return rows
+
+
+## The mass a wave at most.
+func mass_max() -> int:
+	return maxi(roundi(tuned(mass_cap)), 1)
 
 
 ## One more `role` given out in the room.
@@ -79,6 +115,110 @@ func tuned(key: StringName) -> float:
 	return Tuning.f(key, tuning[key])
 
 
+## The room's roles by shares - the elites first, then the mass, the line, the specials.
+func _give_out(rows: Array) -> void:
+	var by_wave: Array[Array] = []
+	var total := 0
+	for wave: Array in rows:
+		var own: Array[Dictionary] = []
+		for enemy: Dictionary in wave:
+			if enemy.get("elite", false):
+				var slot: StringName = enemy["role"]
+				var wanted: StringName = swaps.get(slot, slot)
+				var role := _elite_role(wanted)
+				enemy["role"] = role
+				add(role)
+			else:
+				enemy["role"] = &""
+				own.append(enemy)
+		total += own.size()
+		by_wave.append(own)
+	if total == 0:
+		return
+	_lay_mass(by_wave, maxi(roundi(float(total) * clampf(_mass_share(), 0.0, 1.0)), 1))
+	_lay_line(rows, by_wave, _line_count(total))
+	for index in rows.size():
+		var wave: Array = rows[index]
+		wave_line = _line_in(wave)
+		for enemy: Dictionary in by_wave[index]:
+			if enemy["role"] == &"":
+				var role := _special(_of(wave, mass).size())
+				enemy["role"] = role
+				add(role)
+				if role == line:
+					wave_line += 1
+
+
+## `count` of the mass one by one into the wave with most free slots, under the wave's cap.
+func _lay_mass(by_wave: Array[Array], count: int) -> void:
+	for each in count:
+		var best := -1
+		var best_room := 0
+		for index in by_wave.size():
+			var open := _unset(by_wave[index]).size()
+			var massed := (by_wave[index] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == mass).size()
+			if open > best_room and massed < mass_max():
+				best = index
+				best_room = open
+		if best < 0:
+			return
+		_unset(by_wave[best])[0]["role"] = mass
+		add(mass)
+
+
+## `count` of the line one a wave in turn, no more than line_max a wave.
+func _lay_line(rows: Array, by_wave: Array[Array], count: int) -> void:
+	var placed := 0
+	var progress := true
+	while placed < count and progress:
+		progress = false
+		for index in by_wave.size():
+			if placed >= count:
+				return
+			var open := _unset(by_wave[index])
+			var wave: Array = rows[index]
+			if open.is_empty() or _line_in(wave) >= line_max:
+				continue
+			open[0]["role"] = line
+			add(line)
+			placed += 1
+			progress = true
+
+
+## The line role in `wave` (its elites too where line_elites).
+func _line_in(wave: Array) -> int:
+	if line_elites:
+		return wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == line).size()
+	return _of(wave, line).size()
+
+
+## An elite's role: `wanted` when it may come elite (Roles.may_be_elite) and fits, else one of them drawn by
+## the specials' weights, else the line role (an elite is never the mass).
+func _elite_role(wanted: StringName) -> StringName:
+	if Roles.may_be_elite(wanted, tier) and (wanted == line or fits(wanted, true)):
+		return wanted
+	var drawn := _draw(true)
+	return drawn if drawn != &"" else line
+
+
+## A special for an ordinary slot; none fits - the mass while the wave holds fewer than mass_max()
+## (`massed`: the wave's now), else the line while the wave has room, else the mass (cut to mass_max() after).
+func _special(massed: int) -> StringName:
+	var drawn := _draw(false)
+	if drawn != &"":
+		return drawn
+	if massed < mass_max():
+		return mass
+	return line if wave_line < line_max else mass
+
+
+## A wave's mass no more than mass_max() (the rest of it goes).
+func _cap_mass(wave: Array) -> void:
+	var massed := _of(wave, mass)
+	while massed.size() > mass_max():
+		wave.erase(massed.pop_back())
+
+
 ## A special by weight among those that fit (an elite's: Roles.may_be_elite); while the room has fewer than
 ## `kinds_min` kinds of them, a kind it has not got yet first. &"" when none fits.
 func _draw(elite: bool) -> StringName:
@@ -107,6 +247,41 @@ func _draw(elite: bool) -> StringName:
 
 
 # --- the tier's hooks ------------------------------------------------------------------------------
+
+## The room's draw from its rows, its number, its path, its place.
+func _seed_of(rows: Array, at: int, path: StringName, place: RoomLayout) -> int:
+	return hash([rows, at, path, String(place.id) if place != null else ""])
+
+
+## The room begins: its kind (`decree`: it has a decree).
+func _begin(_decree: bool) -> void:
+	kind = &"plain"
+
+
+## The knob of the line role's cap a wave in this room.
+func _line_cap() -> StringName:
+	return line_cap
+
+
+## The mass's share of the room's ordinary slots (0..1).
+func _mass_share() -> float:
+	return tuned(mass_share)
+
+
+## How many of the room's `total` ordinary slots the line takes.
+func _line_count(total: int) -> int:
+	return roundi(float(total) * tuned(line_share))
+
+
+## The tier's passes after the roles are given out, before the mass's cap (`path`: the room's).
+func _before_cap(_rows: Array, _path: StringName) -> void:
+	pass
+
+
+## The tier's passes after the mass's cap.
+func _after_cap(_rows: Array) -> void:
+	pass
+
 
 ## The fighting room from which `role` comes.
 func _from(role: StringName) -> int:
