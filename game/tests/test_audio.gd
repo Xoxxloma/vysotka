@@ -189,7 +189,7 @@ func test_brawl_events_play_their_sounds() -> bool:
 	return true
 
 
-## §8яу.1 (task 50): no glitch of a shot any more - a shot and a misfire, two sounds.
+## §8яу.1: a shot and a misfire, two sounds; no glitch of a shot.
 func test_drum_events_play_three_different_sounds() -> bool:
 	var audio := _audio()
 	var by_outcome: Dictionary[StringName, StringName] = {

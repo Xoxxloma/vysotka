@@ -1,11 +1,6 @@
-## Rules §8ч.3 (task 21, idea 9), slice B: the teacher's notebook reads the
-## archive. Archive's pages for it (the notes found in their numbers' order, the
-## cards open in the archive's, read or not; the stranger's read from the
-## first); a read one tells meta_changed once; the teacher's «новое K» counts the
-## unread. In the shelter: his talk line «E — тетрадь · лом N · новое K»; E opens
-## his notebook; Tab to «Записки» - the first unread shown and read in the
-## archive (the screen anew keeps its tab and focus); Esc back to the talk -
-## «новое» one less.
+## Rules §8ч.3: the teacher's notebook reads the archive - its pages, «новое K» of the unread, his
+## shelter line «E — тетрадь · лом N · новое K»; E opens it, Tab to «Записки» shows and reads the
+## first unread, Esc back to the talk with «новое» one less.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -49,7 +44,7 @@ func test_the_archive_s_pages_and_its_reads() -> bool:
 	check_eq(String(notes[0]["title"]), Archive.note_title(1), "its title")
 	check_eq(String(notes[0]["text"]), Archive.note_text(1), "its text")
 	check(not bool(notes[0]["read"]), "unread")
-	# Task 27, §9: every card listed, the met ones by `met`.
+	# Every card listed, the met ones by `met`.
 	var cards := Archive.cards_page().filter(func(card: Dictionary) -> bool: return bool(card["met"]))
 	check_eq(cards.map(func(card: Dictionary) -> String: return card["id"]), ["hero", "creep"], "§8ч.3 the cards open: the stranger's first")
 	check(bool(cards[0]["read"]) and not bool(cards[1]["read"]), "the stranger's read from the first; the creep's not")
@@ -95,7 +90,7 @@ func test_the_teacher_s_line_and_his_notebook_in_the_shelter() -> bool:
 	await _tap(&"interact")
 	var talk := director.basement_talk()
 	var panel := overlay.talk_panel
-	# Task 27 §2: the meeting's talk longer, with the hero's answer (E picks it).
+	# The meeting's talk is longer, with the hero's answer (E picks it).
 	for i in 24:
 		if talk.at_choice():
 			break

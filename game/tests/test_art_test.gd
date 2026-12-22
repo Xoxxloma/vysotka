@@ -1,7 +1,6 @@
 extends TestCase
-## The art test scene (docs/tasks/01_test_room.md) loads headless: the room,
-## the two characters with their animations, the props (or their boxes), the
-## triangle counter. A clone without Git LFS has no models: the characters are
+## The art test scene loads headless: the room, the two characters with their animations, the props
+## (or their boxes), the triangle counter. A clone without Git LFS has no models: the characters are
 ## grey capsules, and the checks of the models are skipped, not failed.
 
 const ART_SCENE := preload("res://art_test/art_test.tscn")
@@ -363,7 +362,7 @@ func test_the_old_arena_is_still_there() -> bool:
 	var scene := _scene(&"arena")
 	await physics_frames(1)
 	check_eq(scene.get(&"room_kind"), &"arena", "room=arena")
-	# The list, and every model of the tier's folder that is not on it (task 4 brought eleven).
+	# The list, and every model of the tier's folder that is not on it.
 	var extra := 0
 	for name in ArtProps.found_models():
 		if not ArtProps.LIST.has(name):

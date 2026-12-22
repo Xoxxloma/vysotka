@@ -1,11 +1,6 @@
-## Task 77.3 (docs/tasks/77_playtest_task76.md, the author on task-76b: «испытание
-## где надо продержаться - 2 проблемы 60с это очень много / сократить до 30 но врагов
-## оставить столько же + после окончания времени сдела тогда уж анимацию всем врагам
-## что они умирают, сейчас они просто исчезают»). «Приём по записи» (§8яэ.6, tier 3's
-## only trial of holding out): 30 s; no fewer enemies come in it than came in the old
-## 45 s - denser; at its end every one standing dies - a death as a kill's (Health's
-## died: his look's own death and body), the decree's blow, no kill of the hero's (no
-## loot of a kill); the room cleared with its reward as ever.
+## Rules §8яэ.6: «Приём по записи», tier 3's only trial of holding out - 30 s, no fewer enemies than
+## a 45 s trial threw (denser); at its end every one standing dies (a death as a kill's, the decree's
+## blow, no kill of the hero's, no loot); the room cleared with its reward as ever.
 extends TestCase
 
 const SOURCE := &"test_appointment77"
@@ -107,7 +102,7 @@ func test_the_numbers() -> bool:
 	return true
 
 
-## «врагов оставить столько же»: no fewer in 30 s than the old 45 s threw.
+## No fewer enemies in 30 s than the 45 s trial threw.
 func test_the_same_enemies_in_30_s() -> bool:
 	var old := await _trial(OLD_SEC, OLD_FLOOR)
 	_spawned = []

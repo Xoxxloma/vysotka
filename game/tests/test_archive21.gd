@@ -1,12 +1,6 @@
-## Rules §8ч (task 21, idea 9), slice A with §8ч.6: the teacher's archive.
-## Notes: the tier's, no repeat till all of it found; the real ones only after
-## breakthrough 2, by psychosis (none under 40, ×1 to 70, ×2 from 70); the stray
-## thing's touch lays a real one at once; a cleared fight room leaves one by
-## notes/chance on the way out (2-3 m from its door, a flash and «ЗАПИСКА»), two
-## a run at most, none at the boss; picked up - in the archive, read at once in
-## its window (task 48.6: note_picked, RunOverlay's NoteReader; no plate of 2 s
-## «Записка: <title>» any more). Cards: a role's at its first switching off (an elite's, a
-## phantom's too), the stranger's open at once; «Новая игра» wipes it all.
+## Rules §8ч, §8ч.6: the teacher's archive - the tier's notes without repeats, the real ones after
+## breakthrough 2 by psychosis, a cleared fight room's note on the way out (two a run, none at the
+## boss), read at once on pickup; a role's card at its first switching off; «Новая игра» wipes it.
 extends TestCase
 
 const SOURCE := &"test_archive21"

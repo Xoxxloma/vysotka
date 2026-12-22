@@ -1,7 +1,6 @@
 extends TestCase
-## Attack tokens (rules 7.3, task 2 step 4): no more than three creeps attack the
-## hero at once; the rest circle 3-4 m away, work round to his back and feint;
-## the brute takes none.
+## Attack tokens (rules 7.3): no more than three creeps attack the hero at once; the rest circle
+## 3-4 m away, work round to his back and feint; the brute takes none.
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
@@ -130,8 +129,8 @@ func test_without_a_token_it_circles_to_the_back_and_feints_harmlessly() -> bool
 	fronts.sort()
 	check(not distances.is_empty(), "control: the creeps circle")
 	if not distances.is_empty():
-		# The lead's measure (O-1, as QA's 69c69b9): the median 2.8 m or more, and
-		# 80 % of the circling within 2.5-4.5 m (the ring's 3-4 m and a step about it).
+		# The measure: the median 2.8 m or more, and 80 % of the circling within
+		# 2.5-4.5 m (the ring's 3-4 m and a step about it).
 		var median := distances[distances.size() / 2]
 		check(median >= 2.8 and median <= 4.0, "§7.3 it circles 3-4 m away: the median %.2f m" % median)
 		var within := distances.filter(func(d: float) -> bool: return d >= 2.5 and d <= 4.5).size()
@@ -186,7 +185,7 @@ func test_the_brute_takes_no_token() -> bool:
 
 
 func test_one_burst_at_a_time() -> bool:
-	# The limit itself, at one (the rules' default is two since the author's demo).
+	# The limit itself, at one (the rules' default is two).
 	Tuning.add_modifier(SOURCE, &"ai/shot_tokens", Tuning.Op.SET, 1.0)
 	var hero := _hero()
 	var shooters: Array[Shooter] = [
@@ -223,8 +222,8 @@ func test_the_token_goes_back_after_the_attack() -> bool:
 	return true
 
 
-## The author's demo (30 Nov): without a token a creep works round to the hero's
-## back; with the hero by a wall that was a spot behind the wall or off the floor.
+## Without a token a creep works round to the hero's back; with the hero by a wall
+## that put it behind the wall or off the floor.
 ## Round a hero in a corner, every circling creep stands on the walkable floor and
 ## the game's camera sees it over the walls.
 func test_round_a_hero_in_a_corner_the_circling_stay_on_the_floor_and_in_sight() -> bool:

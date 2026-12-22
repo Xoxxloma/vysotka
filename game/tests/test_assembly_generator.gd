@@ -1,9 +1,6 @@
-## Task 13 (rules §8д.3-4, R-67, R-68): the generator of assemblies on a room
-## of its own making - one into each place, of the room's themes and the
-## place's size; none twice in a room; over a run first the unseen, then the
-## once set, then the least set in a variant not seen yet; the mirrored twin
-## never takes into a place what stood there; a cover in the room; a smaller
-## assembly flush to the sides of its place that touch something.
+## Rules §8д.3-4: the assemblies' generator on a room of its own - one into each place of its themes
+## and size, none twice a room, over a run the unseen first, the mirrored twin never repeating a
+## place, a cover in the room, a smaller one flush to its place's touching sides.
 extends TestCase
 
 const ID := &"kitchen_v2"
@@ -54,7 +51,7 @@ func test_one_into_each_place_by_its_size_and_the_rooms_themes() -> bool:
 	return true
 
 
-## R-68: the run's order - unseen first, then those set once; the third time
+## The run's order - unseen first, then those set once; the third time
 ## only when no fitting one is left, and then in a variant the run has not seen.
 func test_the_runs_order() -> bool:
 	var picks := AssemblyPicks.new()
@@ -76,7 +73,7 @@ func test_the_runs_order() -> bool:
 				if other_times < times and not layout.assemblies.any(func(r: Dictionary) -> bool: return String(r["name"]) == other) and not picks.stood_in(ID, index).has(StringName(other)):
 					better.append(other)
 			# Only what the room must hold may pass a less set one by: its cover,
-			# one of its own theme, of the future, a cover that breaks (§8д.4, R-75).
+			# one of its own theme, of the future, a cover that breaks (§8д.4).
 			var info := Assemblies.info(String(name))
 			var must: bool = bool(info["cover"]) or info["theme"] == layout.themes[0] or Assemblies.FUTURE.has(String(name)) or Kit.break_class_of(String(name)) == RoomLayout.BREAK_COVER
 			check(better.is_empty() or must, "R-68 room %d: %s (set %d times) before %s" % [rooms, name, times, better])
@@ -86,7 +83,7 @@ func test_the_runs_order() -> bool:
 	return true
 
 
-## R-68: the mirrored twin never takes into a place what stood in it.
+## The mirrored twin never takes into a place what stood in it.
 func test_the_twin_takes_another_into_each_place() -> bool:
 	for seed in 10:
 		var picks := AssemblyPicks.new()
@@ -99,7 +96,7 @@ func test_the_twin_takes_another_into_each_place() -> bool:
 			if first.is_empty() or first[0]["name"] != row["name"]:
 				check(true, "another")
 				continue
-			# R-74, R-75: again only what the room must hold, none other of its
+			# Again only what the room must hold, none other of its
 			# kind fitting there - and in a variant the run had not seen.
 			var name := String(row["name"])
 			var others := Assemblies.candidates(_room(), ID, int(row["place"])).filter(func(other: String) -> bool:
@@ -119,7 +116,7 @@ func test_the_twin_takes_another_into_each_place() -> bool:
 	return true
 
 
-## R-68 п. 27: a smaller one lies flush to a side of its place on each axis,
+## A smaller one lies flush to a side of its place on each axis,
 ## its back on the place's wall; and the place's slack never opens a gap of a
 ## trap: by a column at the place's east it stands flush to the column, a gap
 ## of 1.88 m there would be one.

@@ -1,10 +1,7 @@
 extends TestCase
-## The toon look of the characters (game/art/toon.gd, ArtToon): the three modes
-## put the toon materials on and take them off, the texture of Meshy stays the
-## source of colour, copies share one material, the game's attach() puts ink
-## on and nothing else, in the art test T switches every character
-## (art_test/art_toon.gd), and nothing is written into the art folder. A clone
-## without Git LFS has no models: the checks of the real models are skipped.
+## The characters' toon look (ArtToon): the three modes put the toon materials on and off, Meshy's
+## texture stays the colour source, copies share one material, attach() puts ink on and nothing else,
+## T switches every character in the art test, nothing is written into assets/; no LFS - models skipped.
 
 ## The art test's wrapper: the key T, the caption and toon= on the command line.
 const ArtTest := preload("res://art_test/art_toon.gd")

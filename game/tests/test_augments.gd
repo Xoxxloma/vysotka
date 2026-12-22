@@ -1,9 +1,6 @@
-## The passive augments of task 8 (rules §8б.11-12), part one: «Кинетик»,
-## «Сопло Кораблева», «Эффект Неверова», «Пятилетка», «Чапаев», «Утилизатор» - at
-## their level 1 (task 67.3б, levels.csv: «Сопло» +20 %, «Чапаев» 20); «Заслон» and
-## «Встречный» remade by task 67.2 (test_dead_cards67). The drum of the
-## rewards (preset 3, `run/rewards` 1) with ModuleEffects and Augments as
-## Stage.add_drum lays them; time moved with advance() where it can be.
+## Rules §8б.11-12: the passive augments at level 1 - «Кинетик», «Сопло Кораблева», «Эффект
+## Неверова», «Пятилетка», «Чапаев», «Утилизатор» - on the rewards' drum (preset 3) as
+## Stage.add_drum lays it; «Заслон» and «Встречный» in test_dead_cards67.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -108,7 +105,7 @@ func test_the_nozzle_for_2_s_after_a_dash_and_a_new_dash_renews_it() -> bool:
 	return true
 
 
-## Rules §8яу.19 (task 50): after an overclocked chamber's shot (a plain one's
+## Rules §8яу.19: after an overclocked chamber's shot (a plain one's
 ## nothing) the next three swings hurt twice; not armed again within 15 s.
 func test_neverov_s_break_three_swings_twice_as_hard_after_an_overclocked_shot() -> bool:
 	_stage([&"neverov_break", &"chain"])
@@ -184,10 +181,9 @@ func _swing(fists: Fists) -> void:
 	fists.swing_resolved.disconnect(mark)
 
 
-## Task 81.3 (design «Общие механики»; the fists' stacks gone): an enemy the hero sent
-## into a wall or another enemy cuts the drum's recharge 0.5 s (1 s at level 3), no more
-## than 1.5 s for one deed of his (a shot, a punch, the strong strike, a dash begin one);
-## a slam not of his push - nothing; the shot gives the fists nothing.
+## «Общие механики»: an enemy the hero sent into a wall or another enemy cuts the drum's recharge
+## 0.5 s (1 s at level 3), no more than 1.5 s for one deed of his (a shot, a punch, the strong
+## strike, a dash); a slam not of his push - nothing; the shot gives the fists nothing.
 func test_the_five_year_plan_slams_cut_the_drum_within_a_deed() -> bool:
 	_stage([&"five_year"])
 	# The drum's floor of step 1 (4 s ÷ the power) off: the seconds the card's alone.
@@ -222,7 +218,7 @@ func test_the_five_year_plan_slams_cut_the_drum_within_a_deed() -> bool:
 
 func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
 	_stage([&"chapaev"])
-	# §8яш.1 (task 64.10): a body flown into another hits both on its own (tags bump /
+	# §8яш.1: a body flown into another hits both on its own (tags bump /
 	# bumped) - «Чапаев»'s blows counted apart, by its tag.
 	var chapaev: Dictionary = {}
 	var on_hit := func(enemy: Node3D, hit: HitInfo) -> void:
