@@ -33,8 +33,8 @@ class CountingNav:
 		return most
 
 
-## The brute's «Наскок» (task 60.9) would stop it 3-6 m from its goal: these tests
-## are about routes, so its attacks are off while they run.
+## The brute's «Наскок» would stop it 3-6 m from its goal: these tests are about routes, so its attacks
+## are off while they run.
 const SOURCE := &"test_enemy_routes"
 
 ## Everything a test spawns lives here.
@@ -44,7 +44,7 @@ var _world: Node3D
 func _begin() -> void:
 	_world = Node3D.new()
 	add_node(_world)
-	# The brutes here walk their routes: no «Наскок», no slam (task 60.9: its reach 0), no charge (D-040).
+	# The brutes here walk their routes: no «Наскок», no slam (its reach 0), no charge (D-040).
 	Tuning.add_modifier(SOURCE, &"brute/leap_length", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"brute/attack_range", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
@@ -120,7 +120,7 @@ func test_far_goal_is_searched_for_less_often() -> bool:
 	var near_goal := _make_goal(Vector3(-100.0, 0.0, 0.0))
 	_spawn(BRUTE_SCENE, Vector3(-110.0, 0.0, 0.0), near_goal, nav)
 	await physics_frames(60)
-	# 10 m away: every REPATH_SEC (0.3 s).
+	# 10 m away: every REPATH_SEC.
 	check(nav.ticks.size() >= 3 and nav.ticks.size() <= 5, "10 m from the goal the route is looked for about every 0.3 s, got %d in 1 s" % nav.ticks.size())
 
 	_begin()
@@ -250,8 +250,7 @@ func test_walker_takes_the_other_side_when_a_wall_is_on_one() -> bool:
 		var walker := _spawn(CREEP_SCENE, Vector3(0.0, 0.0, 6.0), goal)
 		check(await _wait_until(func() -> bool: return Flat.distance(walker.global_position, goal.global_position) < 2.2, 480), "wall on side %d: the walker finds the free side" % int(side))
 		check(_stayed(stander, Vector3(0.0, 0.0, -2.0)), "wall on side %d: the stander keeps its post" % int(side))
-		# The first run's stander stood where the second's stands: one of the two
-		# flew up and out of the way (Q-12). Each run in a room of its own.
+		# Two standers at one point would part up and away: each run in a room of its own.
 		_world.queue_free()
 		await physics_frames(1)
 	return true

@@ -1,8 +1,5 @@
-## Q-12: two bodies with one centre were parted by the physics along their axis,
-## straight up, and flew on alive and out of sight (77 m in 1 s): the author's
-## invisible enemies, whatever put two at one point (a way in, a throw, a push).
-## Now every enemy's body stays on the floor, and bodies at one point part
-## across it, each the way its id points.
+## Every enemy's body stays on the floor, and bodies at one point part across it, each the way its id
+## points (the physics alone parts two at one centre along their axis, straight up).
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")

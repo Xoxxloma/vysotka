@@ -1,12 +1,6 @@
-## Rules §8яд (the author's task 25, section 10) with §8яд.5-5б: every enemy
-## but a boss has a thin health bar over its head, turned to the camera - short
-## for the creep, middle for the shooter and the healer, long for the brute and
-## an elite; red, a glowing phantom's violet; full dim, hurt bright; what a blow
-## took white 0.4 s, then gone; the brute's armour a row of 10 steel cells (the
-## armour's count); an elite's shield a mark while it holds; never over the
-## hero's mark; the setting always / after a hit (3 s) / off, «всегда» the
-## default. A boss's big bar at the bottom in the middle, its name and the marks
-## of its phases (the Trio: «Трёхликая», 75 % and 35 %).
+## Enemy health bars (§8яд, §8яд.5-5б): a thin bar over every enemy but a boss, its length by kind, red, a
+## blow's white trail, the brute's armour cells, an elite's shield mark, faded over the hero's mark, the
+## setting always / after a hit / off; a boss's big bar at the bottom with its name and phase marks.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -124,8 +118,7 @@ func test_red_dim_when_full_and_the_white_trail() -> bool:
 	return true
 
 
-## A phantom's bar the glitch's white while it glows (task 57; was violet); red as it
-## stops (a breakdown).
+## A phantom's bar the glitch's white while it glows; red as it stops (a breakdown).
 func test_a_phantom_s_bar_is_the_glitch_s_while_it_glows() -> bool:
 	_begin()
 	var phantom := Phantom.scene(false).instantiate() as Enemy
@@ -298,8 +291,8 @@ func test_the_boss_s_bar_at_the_bottom_with_her_name_and_marks() -> bool:
 	return true
 
 
-## Rules §8яд.7 (the critic's check of task 25): the Brigade's entrance - its bar
-## hidden with the bottom HUD while its talk's window is open, shown as it shuts.
+## Rules §8яд.7: the Brigade's entrance - its bar hidden with the bottom HUD while its talk's window is
+## open, shown as it shuts.
 func test_the_brigade_s_bar_hidden_while_its_entrance_talks() -> bool:
 	var overlay := RunOverlay.new()
 	add_node(overlay)

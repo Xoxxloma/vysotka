@@ -1,5 +1,5 @@
-## Walls and obstacles stop every blow: an enemy behind one neither hits the
-## target through it nor stands there swinging (QA Q7-1).
+## Walls and obstacles stop every blow: an enemy behind one neither hits the target through it nor
+## stands there swinging.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -107,7 +107,7 @@ func test_brute_behind_a_wall_walks_round_instead_of_slamming() -> bool:
 	_begin()
 	_make_block(WALL)
 	var nav := _make_nav(WALL)
-	# Right at the wall on both sides: 2.9 m apart, inside brute/attack_range (3.0).
+	# Right at the wall on both sides: 2.9 m apart, inside brute/attack_range.
 	var target := _make_target(Vector3(0.0, 0.0, 0.95))
 	var start := Vector3(0.0, 0.0, -1.95)
 	var brute := _spawn(BRUTE_SCENE, start, target, nav) as Brute
@@ -120,7 +120,7 @@ func test_brute_behind_a_wall_walks_round_instead_of_slamming() -> bool:
 	var moved := 0.0
 	var was_telegraphing := false
 	var hp := target.health.hp
-	# Eight seconds, as in the QA report.
+	# Eight seconds.
 	for tick in 480:
 		await physics_frames(1)
 		moved = maxf(moved, Flat.distance(brute.global_position, start))
@@ -225,8 +225,7 @@ const SLAM_SOURCE := &"scene_brute"
 
 
 func _scene_brute() -> void:
-	# The measures of these tests are the scene's brute's (task 14, §8ж.4 grows
-	# it with its zones: test_brute_size).
+	# The measures of these tests are the scene's brute's (§8ж.4 grows it with its zones: test_brute_size).
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)
 
 

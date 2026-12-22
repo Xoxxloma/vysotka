@@ -1,4 +1,4 @@
-## What other systems do to any enemy: stun, elite (§8яу.1, task 50: no glitch enrages).
+## What other systems do to any enemy: stun, elite (§8яу.1: no glitch enrages).
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -103,7 +103,7 @@ func test_stun_drops_an_attack_that_has_begun() -> bool:
 	target.global_position = Vector3(20.0, 0.0, -2.5)
 	var brute := _spawn(BRUTE_SCENE, Vector3(20.0, 0.0, 0.0), target) as Brute
 	check(await _wait_until(func() -> bool: return brute.state == Brute.State.TELEGRAPH, 10), "the brute telegraphs")
-	# The stun comes 0.2 s before the slam would land (brute/telegraph, 0.8 s since D-038).
+	# The stun comes 0.2 s before the slam would land (brute/telegraph, D-038).
 	var telegraph := Tuning.f(&"brute/telegraph", 0.0)
 	check(telegraph > 0.3, "the default telegraph leaves room for this test")
 	await seconds(telegraph - 0.2)
@@ -191,8 +191,8 @@ func test_elite_has_double_health_its_red_and_size() -> bool:
 	Events.elite_spawned.disconnect(on_spawned)
 	Events.caption_requested.disconnect(on_caption)
 	check(elite.is_elite and brute.is_elite, "is_elite is set")
-	# Rules §7 (D-043, task 6): health x2, 1.2 times bigger, its red glowing
-	# brighter (no gold any more), announced with the word ELITE.
+	# Rules §7 (D-043): health x2, 1.2 times bigger, its red glowing brighter, announced with the word
+	# ELITE.
 	check_near(elite.health.max_hp, 60.0, "an elite creep has 60 hp")
 	check_near(elite.health.hp, 60.0, "and starts full")
 	check_near(brute.health.max_hp, 240.0, "an elite brute has 240 hp")

@@ -1,10 +1,6 @@
-## Rules §8як.13 (the author's «да» on enemy_outline_before_after.jpg, 7 December):
-## every enemy a red line round its silhouette only, as the hero's teal one
-## (§8яд.5г); the dark lines across its body gone; the spot under its feet kept.
-## The tests run headless (no frame drawn): here the build - every enemy's toons
-## lined (EnemyLine: a toon copy with no inner ink, then its mask and its red
-## line), the hero not, a mode's change keeping it, the stencil's order. The
-## pixels by a probe: .logs/game-developer/a1/enemy_line_probe.gd.
+## Rules §8як.13: every enemy a red line round its silhouette only, as the hero's teal one (§8яд.5г), no
+## dark lines across its body, the spot under its feet kept. Headless, so the build is checked (EnemyLine's
+## passes on every enemy toon, not the hero's; a mode's change; the stencil's order), not the pixels.
 extends TestCase
 
 const ENEMIES: Array[String] = [

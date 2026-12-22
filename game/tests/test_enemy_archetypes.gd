@@ -294,8 +294,7 @@ func test_creep_winds_up_lunges_and_hits_in_arc() -> bool:
 	return true
 
 
-## D-038: the windup starts from 2 m again (the lunge from 3.5 m of D-036 was
-## rolled back): a creep further away runs in first.
+## D-038: the windup starts from 2 m: a creep further away runs in first.
 func test_creep_winds_up_from_two_metres() -> bool:
 	_begin()
 	var target := _make_target(Vector3(0.0, 0.0, -3.3))
@@ -520,7 +519,7 @@ func test_brute_does_not_damage_on_touch() -> bool:
 	_begin()
 	var target := _make_target(Vector3(0.0, 0.0, -1.1))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
-	# Into its windup (task 68.6: 0.65 s, was 0.8 - the wait was the old windup's).
+	# Into its windup.
 	await seconds(Tuning.f(&"brute/telegraph", 0.0) * 0.75)
 	check_eq(brute.state, Brute.State.TELEGRAPH, "the slam is still being telegraphed")
 	check_near(target.health.hp, TARGET_HP, "bodies touch, no attack has landed: no damage")
@@ -610,8 +609,7 @@ func test_creep_dies_from_three_punches_and_brute_from_twelve() -> bool:
 	return true
 
 
-# --- the brute's piston (rules §7, D-035/D-038): gone with task 60.9 (the loader's thrust's,
-# test_loader24); its tests with it.
+# --- the brute's piston (rules §7, D-035/D-038) is the loader's thrust: test_loader24.
 
 func test_circle_up_close_and_chase_from_afar() -> bool:
 	_scene_brute()
@@ -636,8 +634,7 @@ func test_charge_numbers_come_from_the_rules() -> bool:
 	_begin()
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, null) as Brute
 	var expected: Dictionary[StringName, float] = {
-		# Task 60.1 (rules «Громила задания 60»): from 6 m, 2.5 s, 14 m/s for 10 m.
-		# Task 79.2 (the author: «их разбег слишком долго»): its windup 0.7 s (was 1).
+		# The charge's numbers (D-040).
 		&"brute/charge_min_range": 6.0, &"brute/charge_cooldown": 2.5, &"brute/charge_windup": 0.7,
 		&"brute/charge_speed": 14.0, &"brute/charge_length": 10.0, &"brute/charge_damage": 20.0,
 		&"brute/charge_knockback": 10.0, &"brute/charge_stun": 1.75,
@@ -649,9 +646,9 @@ func test_charge_numbers_come_from_the_rules() -> bool:
 	return true
 
 
-## Further than 6 m with a clear line: it crouches, hisses and shows its path for
-## 0.7 s (task 79.2; was 1), standing; then runs (its aim follows the target 0.4 s, then stands),
-## 14 m/s, 10 m in all; nothing in the way, it ends up on its feet.
+## Further than 6 m with a clear line: it crouches, hisses and shows its path for its windup, standing;
+## then runs (its aim follows the target 0.4 s, then stands), 14 m/s, 10 m in all; nothing in the way, it
+## ends up on its feet.
 func test_charge_runs_at_where_the_target_stood() -> bool:
 	_begin()
 	var hisses: Array[Node3D] = []
@@ -670,7 +667,7 @@ func test_charge_runs_at_where_the_target_stood() -> bool:
 	check(left > 0.6 and left <= 0.7, "charge_left: the windup's seconds to go, %.3f" % left)
 	var from := brute.global_position
 	await seconds(0.5)
-	# Past the aim's 0.4 s (task 79.2): a step aside now is not followed.
+	# Past the aim's 0.4 s: a step aside now is not followed.
 	target.global_position = Vector3(3.0, 0.0, -10.0)
 	check(brute.global_position.distance_to(from) < 0.05, "it stands while it winds up")
 	check(brute.is_charging(), "still winding up past 0.5 s")
@@ -690,13 +687,12 @@ func test_charge_runs_at_where_the_target_stood() -> bool:
 	return true
 
 
-## It runs through whoever is in the way: the target struck once, 20 and thrown
-## aside at 10 m/s. Its own (60.2, §7.4: no friendly fire) it passes unhurt. One beside
-## the path is not touched.
+## It runs through whoever is in the way: the target struck once, 20 and thrown aside at 10 m/s. Its own
+## (§7.4: no friendly fire) it passes unhurt. One beside the path is not touched.
 func test_charge_strikes_everyone_in_the_way_once() -> bool:
 	_begin()
 	var hits: Array[HitInfo] = []
-	var target := _make_target(Vector3(0.0, 0.0, -8.0))  # Task 60.1: within its 10 m run.
+	var target := _make_target(Vector3(0.0, 0.0, -8.0))  # Within its 10 m run.
 	target.hurtbox.hit_received.connect(func(hit: HitInfo) -> void: hits.append(hit))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var creep := _spawn(CREEP_SCENE, Vector3(0.5, 0.0, -5.0), null) as Creep
@@ -725,13 +721,13 @@ func test_charge_into_a_wall_stuns_it() -> bool:
 	_begin()
 	_make_wall(Vector3(0.0, -0.5, 0.0), Vector3(60.0, 1.0, 60.0))
 	var target := _make_target(Vector3(0.0, 0.0, -9.0))
-	# Task 60.1: within its 10 m (was 14 m: the wall at 11).
+	# Within its 10 m run.
 	_make_wall(Vector3(0.0, 1.5, -10.0), Vector3(8.0, 3.0, 0.4))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 10), "the charge")
 	var outline := brute.charge_outline()
 	check_near(outline[0].distance_to(outline[3]), 10.0 - 0.2 - brute.body_radius, "its path ends at the wall", 0.1)
-	await seconds(0.5)  # Task 79.2: past its aim's 0.4 s.
+	await seconds(0.5)  # Past its aim's 0.4 s.
 	target.global_position = Vector3(4.0, 0.0, -9.0)
 	check(await _wait_until(func() -> bool: return brute.is_stunned(), 150), "it meets the wall and is stunned")
 	check(brute.global_position.z < -9.0, "at the wall: z %.2f" % brute.global_position.z)
@@ -761,7 +757,7 @@ func test_charge_needs_room_a_clear_line_and_its_cooldown() -> bool:
 		charged = charged or blocked.is_charging()
 	check(not charged, "a wall between: no charge")
 	blocked.queue_free()
-	# It stands (no walk in its rest, task 60.1): the next charge from where it ended.
+	# It stands (no walk in its rest): the next charge from where it ended.
 	Tuning.add_modifier(&"test", &"brute/speed", Tuning.Op.SET, 0.0)
 	var far := _make_target(Vector3(-40.0, 0.0, -10.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3(-40.0, 0.0, 0.0), far) as Brute
@@ -812,6 +808,5 @@ const SLAM_SOURCE := &"scene_brute"
 
 
 func _scene_brute() -> void:
-	# The measures of these tests are the scene's brute's (task 14, §8ж.4 grows
-	# it with its zones: test_brute_size).
+	# The measures of these tests are the scene's brute's (§8ж.4 grows it with its zones: test_brute_size).
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)

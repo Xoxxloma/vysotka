@@ -1,8 +1,6 @@
-## Rules §7 (an elite's blows ×elite/damage_scale), §8яу.39 («Злые»: the enemies' damage
-## ×ladder/angry), §8ях.7 (a copy's blows ×its share): an enemy's blows are named (Enemy.deals),
-## never told by a knob's name (docs/engineering.md §5.5). Every key of an enemy's tables (its
-## scripts' and the helpers' they preload) that says "damage" is a blow it deals or one of
-## NOT_DEALT; a blow is scaled by the elite and the copy, nothing else is.
+## Rules §7 (elite ×elite/damage_scale), §8яу.39 («Злые» ×ladder/angry), §8ях.7 (a copy ×its share): an
+## enemy's blows are named (Enemy.deals), never told by a knob's name (engineering §5.5); every key saying
+## "damage" is a blow or NOT_DEALT, and only the elite and the copy scale the blows.
 extends TestCase
 
 const ENEMIES_DIR := "res://enemies/"

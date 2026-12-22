@@ -1,9 +1,6 @@
-## Task 47.7 (QA's list docs/tasks/47_sounds.md; rules §13.4, §13.8 by the lead): the
-## enemies' sounds ready for their files - an id with no file is silent (no ERROR),
-## a stand-in where the list names one; the shock worker dies with the creep's
-## death; an elite's shield breaks aloud; a loop ends with its enemy; the voices by
-## group (the spawns' marks never take a boss's); a fist, the strong strike too, on
-## armour that holds rings the steel alone. Headless the players keep their books.
+## The enemies' sounds (rules §13.4, §13.8): an id with no file is silent (no ERROR), a stand-in where
+## named; an elite's shield breaks aloud; a loop ends with its enemy; voices by group; a fist on holding
+## armour rings the steel alone. Headless the players keep their books.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -188,8 +185,7 @@ func test_any_fist_on_intact_armour_rings_the_steel_alone() -> bool:
 	return true
 
 
-## §13.1 (the lead, for QA): the rising sounds named in one list - each a known id,
-## every mark among them.
+## §13.1: the rising sounds named in one list - each a known id, every mark among them.
 func test_the_rising_sounds_listed() -> bool:
 	for id: StringName in SfxPlayer.ENEMY.RISING:
 		check(not SfxPlayer.entry(id).is_empty(), "`%s`: a sound of the tables" % id)

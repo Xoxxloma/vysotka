@@ -1,9 +1,6 @@
-## Task 47.7, the author's mix (rules §13.4: «если ты их все наложишь, будет каша»):
-## a windup or a step 6 dB under its blow and none of them far from the hero; an
-## enemy's id at once merges into one; short of voices the lowest priority gives way
-## (the bosses', the hits on the hero and the deaths, the blows, the windups, the
-## steps and the small things). The files that are not there yet stand in by the
-## fist's in these books (headless: the players keep their books).
+## The enemies' mix (rules §13.4): a windup or a step 6 dB under its blow, none far from the hero; an
+## enemy's id at once merges into one; short of voices the lowest priority gives way. Missing files stand
+## in by the fist's (headless: the players keep their books).
 extends TestCase
 
 
@@ -25,8 +22,7 @@ func _stand_in(files: SfxPlayer, ids: Array[StringName]) -> void:
 		streams[id] = files.streams_of(&"fist_hit")
 
 
-## Since 48.2 by their classes' levels (audio/sfx_levels.gd: what each is brought to),
-## no dip of their own.
+## By their classes' levels (audio/sfx_levels.gd: what each is brought to), no dip of their own.
 func test_a_windup_and_a_step_6_db_under_their_blow() -> bool:
 	var target: Dictionary = SfxPlayer.LEVEL_TABLE.TARGET
 	var pairs := 0
@@ -50,7 +46,7 @@ func test_an_enemy_s_id_at_once_merges_into_one() -> bool:
 	check(not files.play(&"creep_hit", Vector3(2.0, 0.0, 0.0)), "§13.4 the same id at once: merged")
 	await seconds(files.tune(&"audio/merge_sec") + 0.05)
 	check(files.play(&"creep_hit", Vector3(2.0, 0.0, 0.0)), "after %.2f s: its own" % files.tune(&"audio/merge_sec"))
-	# The 30 sounds with files keep §13.4's own limits (QA's: 4 deaths of creeps at once).
+	# The 30 sounds with files keep §13.4's own limits (4 deaths of creeps at once).
 	var deaths := 0
 	for i in 6:
 		if files.play(&"creep_death", Vector3(float(i), 0.0, 3.0)):

@@ -1,8 +1,6 @@
-## The ways in from the world (rules §8, A4): 4-6 in every template, in two
-## walls at least, doors and chutes in the side walls, a vent in the far
-## wall, the front door in the near one; announced by a glow and a sound; an
-## enemy comes out of one invulnerable and idle for its entry time, walking in
-## (dropping from a vent). Numbers are the rules', not the code's.
+## The ways in from the world (rules §8, A4): 4-6 in every template, in two walls at least, doors and
+## chutes in the side walls, a vent in the far one, the front door in the near; a glow and a sound; an
+## enemy comes out invulnerable and idle for its entry time. Numbers are the rules', not the code's.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
