@@ -3,7 +3,7 @@
 # The owner a role of .claude/agents/, until a date YYYY-MM-DD.
 
 file | game/art/hero_look.gd | game-developer | 2027-01-31 | max 888; 888 lines of code
-file | game/art/hologram.gd | game-developer-3 | 2027-01-31 | max 896; 896 lines of code
+file | game/art/hologram.gd | game-developer-3 | 2027-01-31 | max 895; 895 lines of code
 file | game/art/place_look.gd | game-developer-3 | 2027-01-31 | max 1076; 1076 lines of code
 file | game/drum/chamber_fx.gd | game-developer | 2027-01-31 | max 1040; 1040 lines of code
 file | game/enemies/boss.gd | game-developer | 2027-01-31 | max 1296; 1296 lines of code
