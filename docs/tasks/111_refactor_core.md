@@ -172,3 +172,10 @@
 - В очередь патчей B добавлены: `enemies/piano.gd` (после QA К1), 5 QA-тестов (`test_qa_bars25`, `dash12`, `eyepass10`, `guards10`, `reach50`) — после QA К1. Применять вместе с патчами A и C.
 - Патч A после коммита D: `run/upgrades.gd`, `pickups/upgrade_pickup.gd` (`CardKind`, `Palette.STEEL`), лежит в .logs/game-developer-3/t111_2_4a/. Умолчания ручек `FeelDirector`/`CameraRig`, которые читают нижние слои, — в 2.3б/7.1.
 - 2.3а готово: 6d8e7d5f, `Hero` — 26 методов. **Вход 2.3б:** `.call`/`has_method` по методам героя — run 31/30, drum 22/22, pickups 6/6, rooms 6/6, combat 4/5, enemies 4/4, ui 3/2, audio/camera/env по 1. Запускать по папке, когда освободится её дорожка.
+- 2.8а готово: b88e244f, 56a9b39f. Рёбра `systems → run` 9 → 3: `module_levels → upgrades` уйдёт в 2.8б, `find_look` и `reward_pickup` — в 2.8в. design.md: `bolt/cut`, `cover/taken`.
+- **Хвосты 2.8а:**
+  - `Upgrades._percent` зовут `run/cards/neutral.gd` и `psych.gd` — перевести на `Strings`;
+  - четыре своих форматирования десятичной (`agile.gd:65`, `psych.gd:138`, `director/rewards.gd:241`, `meta_perks.gd:799`) — свести к `Strings.decimal` с проверкой округления;
+  - `module_db.gd` → `Styles.step()` (shared → run): `upgrade/styles_step` — в `card_marks.gd`.
+
+  Всё это — в 2.8б.
