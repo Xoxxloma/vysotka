@@ -1,6 +1,6 @@
-## The modules of the drum presets of the autonomous run 1 (rules §3а), cast on the game's
-## drum (the loop, rules §8д.21 - the presets themselves are gone): the wave, the stun's
-## cone, the chain, the arson's canister and its afterburn, the casing, «Синтез»'s core.
+## The drum presets' modules (rules §3а) cast on the game's drum (§8д.21: the presets are gone):
+## the wave, the stun's cone, the chain, the arson's canister and afterburn, the casing,
+## «Синтез»'s core.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -28,7 +28,7 @@ func _on_fired(result: Dictionary) -> void:
 	_fired.append(result)
 
 
-## Step 3's six: the modules these tests cast, each in the drum.
+## The six modules these tests cast, each in the drum.
 const SIX: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing"]
 
 
@@ -103,7 +103,7 @@ func test_the_stun_cone() -> bool:
 	return true
 
 
-# --- slice (в): steps 3, 4А, 4Б, the modules of step 3 (§8яу.1: no cursed one) ---
+# --- the modules of the presets' drum (§8яу.1: no cursed one) -------------------
 
 
 func test_the_chain_of_step_3() -> bool:
@@ -128,7 +128,7 @@ func test_the_chain_of_step_3() -> bool:
 	return true
 
 
-## Rules §8яб.4 (task 23): the presets' arson is a canister thrown to the aim
+## Rules §8яб.4: the presets' arson is a canister thrown to the aim
 ## (5 m ahead: the override's), its pool 4 m across there; the fire's numbers
 ## of §3а - 4 every 0.25 s for 4 s, 8 a second for 3 s off it.
 func test_the_arson_of_step_3_a_canister_s_pool_and_its_afterburn() -> bool:
@@ -162,10 +162,10 @@ func test_the_casing_of_step_3_takes_two_hits() -> bool:
 	return true
 
 
-# --- slice (г): the whole concept, the empty chambers -----------------------------
+# --- the whole concept, the empty chambers ----------------------------------------
 
 
-## Rules §8яб.2 (task 23): the presets' heartburst is «Синтез»'s core - thrown
+## Rules §8яб.2: the presets' heartburst is «Синтез»'s core - thrown
 ## to the aim, 1.5 s of its pull, then 60 within 5 m of it; its +10 at the shot
 ## (§8яу.3: overclocked always - the drum's shot adds it, a cast alone none).
 func test_the_heartburst_of_the_concept() -> bool:
@@ -192,9 +192,9 @@ func test_the_heartburst_of_the_concept() -> bool:
 	return true
 
 
-## The critic's run of presets 3-5: an enemy burning on that is killed and freed
-## stopped every afterburn (a freed instance taken into a typed variable broke
-## the function each frame). Now its entry goes, the others burn on.
+## An enemy burning on that is killed and freed must not stop every afterburn (a freed
+## instance in a typed variable breaks the function each frame): its entry goes, the
+## others burn on.
 func test_one_freed_while_burning_on_stops_no_other_afterburn() -> bool:
 	_stage()
 	var first := _enemy(CREEP_SCENE, Vector3(-0.5, 0.0, -5.0))

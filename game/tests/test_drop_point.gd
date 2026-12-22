@@ -1,8 +1,6 @@
-## Rules §8б.7 (7ea37d3; the gate's step 7 flake): the container of an elite
-## knocked into a pit or off the gallery's edge, or over a chute hatch, lies at
-## the nearest walkable point by the rim - over the hole nobody could take it. On
-## the floor it lies where the elite died; by the shaft, in front of its edge, as
-## before. The module of §8а (run/rewards 0) lies by the same rule.
+## Rules §8б.7: an elite's container knocked into a pit, off the gallery's edge or over a hatch lies
+## at the nearest walkable point by the rim; on the floor where the elite died; by the shaft in front
+## of its edge. The module of §8а (run/rewards 0) lies by the same rule.
 extends TestCase
 
 ## A room of 24 x 16 m: a pit of 2 x 2.5 m, the gallery's edge along the south

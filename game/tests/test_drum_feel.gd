@@ -1,8 +1,6 @@
-## The feel of a shot (rules §3а «Ощущение выстрела»), slice (б), in the game's drum (the
-## loop): the drum on the hero's forearm and the circle of the HUD turn a chamber in
-## 0.12 s at every F, two turns and on in 0.5 s at Q's spin (§8яу.12); a shot stops the
-## frame 0.06 s and shakes the camera, a misfire does neither; a discharge flashes the
-## edges and warps the screen; the shot and the dry misfire each sound their own.
+## The feel of a shot (rules §3а «Ощущение выстрела», §8яу.12): the forearm drum and the HUD circle
+## turn at F and spin at Q; a shot stops the frame and shakes the camera, a misfire does neither;
+## a discharge flashes and warps the screen; shot and dry misfire each sound their own.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -92,7 +90,7 @@ func test_the_circle_turns_the_hammer_chamber_to_the_top_in_0_12_s() -> bool:
 	return true
 
 
-## §8яу.12 with 64.3: Q's spin - a whole turn and on to the chamber that fired, then a
+## §8яу.12: Q's spin - a whole turn and on to the chamber that fired, then a
 ## click on to the hammer's chamber; all of it within 0.35 s.
 func test_q_s_spin_turns_the_circle_a_whole_turn_and_back_to_the_hammer() -> bool:
 	_stage()
@@ -160,7 +158,7 @@ func test_a_shot_stops_the_frame_and_shakes_a_misfire_does_not() -> bool:
 	return true
 
 
-## §3а «Ощущение выстрела» (the cursed chamber's before §8яу.1; a screen's discharge now).
+## §3а «Ощущение выстрела», §8яу.1: a screen's discharge.
 func test_a_discharge_flashes_static_and_warps_the_screen() -> bool:
 	var flash := CursedFlash.new()
 	add_node(flash)
@@ -201,10 +199,9 @@ func test_the_shot_and_the_dry_misfire_sound_their_own() -> bool:
 	return true
 
 
-## The author's knobs for the drum on the forearm (F1 «Главное» -> Барабан; from
-## the game's camera it read as a bracelet): drum/arm_scale its size, drum/arm_glow
+## The forearm drum's knobs (F1 «Главное» -> Барабан): drum/arm_scale its size, drum/arm_glow
 ## its chambers lit teal while the drum is ready and dark through its recharge.
-## At their defaults (1, 0) it is as it was.
+## At their defaults it is unchanged.
 func test_the_drum_on_the_forearm_grows_and_lights_by_its_knobs() -> bool:
 	_stage()
 	var arm := DrumArm.attach(_player, _controller)

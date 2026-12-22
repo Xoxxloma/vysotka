@@ -1,12 +1,6 @@
-## The loop of task 10 (rules §8в.5-11, the game's drum): no R; the
-## fists charge the drum (a swing that hit -0.4 s, no 4 s floor, «Рекуператор»
-## too); F (§8ящ, task 65: never the strong strike) fires the chamber under the
-## hammer through DrumController.loop_shot() - a module or a passive's misfire that spends
-## the charge; Q (§8яу.12-16, task 50) only charged: the drum spins and fires a
-## loaded chamber drawn at random, its price the charge («Храповик»: a misfire
-## half); an overclocked chamber (§8яу.3-4) ×1.5 damage, ×1.25 area, +10
-## psychosis, a plain one none; the fists glow by what the strike will do. The rewards' drum (`run/rewards`
-## 1) as Stage.add_drum lays it; time moved with advance().
+## The drum loop (rules §8в.5-11, §8ящ, §8яу.3-4, §8яу.12-16): fists charge the drum, F fires the
+## chamber under the hammer, Q (charged) spins and fires a random loaded one; overclocked chambers
+## hit harder for psychosis; the fists glow by the next strike. Stage.add_drum's rig, advance().
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -161,7 +155,7 @@ func test_a_passive_s_misfire_spends_the_charge() -> bool:
 	return true
 
 
-## Rules §8яу.12 (task 50): Q, charged - the drum spins (Events.drum_spun) and
+## Rules §8яу.12: Q, charged - the drum spins (Events.drum_spun) and
 ## fires a loaded chamber drawn at random: a module its shot, no strong blow; a
 ## passive one its misfire; the charge spent (the cooldown again); the hammer
 ## past the one drawn; the hero held 0.35 s. Uncharged or with no live enemies
@@ -234,7 +228,7 @@ func test_q_with_one_chamber_fires_it() -> bool:
 	return true
 
 
-## Rules §8яу.16 (task 50): «Храповик» - a misfire through Q half a charge; a shot
+## Rules §8яу.16: «Храповик» - a misfire through Q half a charge; a shot
 ## through Q the whole one, and without it a misfire the whole one too.
 func test_the_ratchet_halves_q_s_misfire() -> bool:
 	_stage([&"kinetic"])
@@ -257,10 +251,10 @@ func test_the_ratchet_halves_q_s_misfire() -> bool:
 	return true
 
 
-## Rules §8яу.3-4, §8яу.7 (task 50): a plain chamber's shot adds no psychosis; an
+## Rules §8яу.3-4, §8яу.7: a plain chamber's shot adds no psychosis; an
 ## overclocked one's +10, its damage ×1.5 and its area ×1.25 («Импульс»: 25 in
 ## 5 m -> 37.5 in 6.25 m); a passive one's misfire 0 - it is never overclocked
-## (§8яу.4а, task 64.5).
+## (§8яу.4а).
 func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 	_stage([&"kinetic"])
 	var near := _creep(Vector3(0.0, 0.0, -4.0))
@@ -289,9 +283,9 @@ func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 	return true
 
 
-## §8в.10 with §8яд.1 (task 25): the fists glow in the next chamber's family's
+## §8в.10 with §8яд.1: the fists glow in the next chamber's family's
 ## colour - «Импульс» teal, «Разрядник» amber - dim while the drum recharges;
-## a passive next never lights them; an overclocked one violet (§8яу.6); no fight, no glow.
+## a passive next never lights them; an overclocked one the glitch's white (§8яу.6); no fight, no glow.
 func test_the_fists_glow_by_what_the_strike_does() -> bool:
 	_stage([&"kinetic", &"chain"])
 	await physics_frames(2)
@@ -325,7 +319,7 @@ func test_the_fists_glow_by_what_the_strike_does() -> bool:
 	return true
 
 
-## §8яд (task 25, sections 2-3): over the hero the next chamber's mark - its
+## §8яд: over the hero the next chamber's mark - its
 ## letters in its family's colour, dim recharging, bright charged; a passive
 ## next crossed and grey; a refused press blinks it grey. A shot says its name
 ## beside him 0.6 s; a misfire «ОСЕЧКА» and the drum on his arm jerks idle.
@@ -365,8 +359,7 @@ func test_the_chamber_mark_over_him_and_what_a_shot_says() -> bool:
 	# Past the refused press's grey blink.
 	await seconds(ChamberMark.BLINK_SEC + 0.05)
 	check_eq(String(mark.shown.get("text", "")), "РАЗ", "«Разрядник»'s letters")
-	# Task 30 (question 44): its icon; by type the hero's teal (chamber/mark_colors
-	# 0, the default), by §8яд.1's family amber (1).
+	# Its icon; by type the hero's teal (chamber/mark_colors 0), by §8яд.1's family amber (1).
 	check_eq(mark.shown.get("icon", &""), &"chain", "task 30: «Разрядник»'s icon over him")
 	check_eq(mark.shown.get("color", Color.WHITE), Palette.HERO, "by type at the default: the hero's teal")
 	Tuning.add_modifier(&"test_drum_loop_marks", &"chamber/mark_colors", Tuning.Op.SET, 1.0)

@@ -19,7 +19,7 @@ var _fired: Array[Dictionary] = []
 var _denied: int = 0
 
 
-## Task 32 (T1): the casing's numbers are of a hero of 100 (the code's 120 now).
+## The casing's numbers are of a hero of 100 health, not the default.
 ## KNOBS pinned too: put back after each test (drum/cooldown is no default of theirs).
 func pinned() -> Dictionary:
 	return OLD_HERO.merged(KNOBS)
@@ -137,7 +137,7 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 		await frames(3)  # containers sort a frame later
 		for line in _off_screen(hud, screen):
 			failures.append("HUD off-screen at %s: %s" % [ui_size, line])
-		# Rules §8як.8 (task 27, hud_B4): one panel bottom left - the drum in the
+		# Rules §8як.8: one panel bottom left - the drum in the
 		# dial's middle, the psychosis arc over the same square, the plate under it.
 		var drum := hud.drum_widget.get_global_rect()
 		var bar := hud.psychosis_bar.get_global_rect()
