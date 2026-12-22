@@ -213,23 +213,9 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	revive.tick(delta)  # The revive's scene.
 	if _dash_layer_ending:
-		if not _launching and _layer_retries < LAYER_RETRIES and _body_part.body_blocked_at(global_position):
-			_layer_retries += 1
-			_body_part._step_out(_dash_direction)
-		else:
-			_dash_layer_ending = false
-			_layer_retries = 0
-			if not _launching:
-				collision_layer = _body_layer
+		_end_dash_layer()
 	if _dash_invuln_ending or _launch_invuln_ending:
-		# The i-frames of a dash or a flight cover its whole last tick, whatever acts after the player in it.
-		if _dash_invuln_ending:
-			_dash_invulnerable = false
-		if _launch_invuln_ending:
-			_launch_invulnerable = false
-		_dash_invuln_ending = false
-		_launch_invuln_ending = false
-		_refresh_invulnerability()
+		_end_move_i_frames()
 	_stun_left = maxf(_stun_left - delta, 0.0)
 	_tick_hurt_invulnerability(delta)
 	_tick_dash_charges(delta)
@@ -238,14 +224,8 @@ func _physics_process(delta: float) -> void:
 	# Aim is updated in the physics step only: WeaponMount is physics-interpolated,
 	# so turning it from _process would fight the interpolation.
 	_aim._update_aim()
-	if _held_by != null:
-		# Held: the holder moves the body; let go when it is gone or dead.
-		var holder_health := _held_by.get_node_or_null(^"Health") as Health if is_instance_valid(_held_by) else null
-		if not is_instance_valid(_held_by) or (holder_health != null and holder_health.is_dead()):
-			release_seized(_flat(global_position))
-		else:
-			velocity = Vector3.ZERO
-			return
+	if _held_by != null and _still_held():
+		return
 	# Left over a pit by whatever moved him since: he falls before the
 	# edge's body comes back into his mask and pushes him off it.
 	_check_fall()
@@ -277,6 +257,39 @@ func _physics_process(delta: float) -> void:
 	else:
 		_walk_step(input_direction, delta)
 	_check_fall()
+
+
+## The dash's body layer back once he stands clear (a few ticks of stepping out of a body at most).
+func _end_dash_layer() -> void:
+	if not _launching and _layer_retries < LAYER_RETRIES and _body_part.body_blocked_at(global_position):
+		_layer_retries += 1
+		_body_part._step_out(_dash_direction)
+	else:
+		_dash_layer_ending = false
+		_layer_retries = 0
+		if not _launching:
+			collision_layer = _body_layer
+
+
+## The i-frames of a dash or a flight cover its whole last tick, whatever acts after the player in it.
+func _end_move_i_frames() -> void:
+	if _dash_invuln_ending:
+		_dash_invulnerable = false
+	if _launch_invuln_ending:
+		_launch_invulnerable = false
+	_dash_invuln_ending = false
+	_launch_invuln_ending = false
+	_refresh_invulnerability()
+
+
+## Held: the holder moves the body (true, he stands still); let go when it is gone or dead (false).
+func _still_held() -> bool:
+	var holder_health := _held_by.get_node_or_null(^"Health") as Health if is_instance_valid(_held_by) else null
+	if not is_instance_valid(_held_by) or (holder_health != null and holder_health.is_dead()):
+		release_seized(_flat(global_position))
+		return false
+	velocity = Vector3.ZERO
+	return true
 
 
 ## Which device aims: the last one touched.
