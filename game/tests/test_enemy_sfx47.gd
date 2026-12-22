@@ -59,7 +59,7 @@ func test_the_shock_worker_dies_with_the_creep_s_death() -> bool:
 	var audio := _director()
 	var shock := _enemy(SHOCK_SCENE, Vector3(3.0, 0.0, 0.0))
 	await frames(1)
-	check_eq(shock.role, Tiers.SHOCK, "control: a shock worker")
+	check_eq(shock.role, Roles.SHOCK, "control: a shock worker")
 	var deaths := audio.files.play_count(&"creep_death")
 	Events.enemy_died.emit(shock, HitInfo.make(10.0, HitInfo.KIND_MELEE))
 	check_eq(audio.files.play_count(&"creep_death"), deaths + 1, "47.7 No. 20: the creep's death")

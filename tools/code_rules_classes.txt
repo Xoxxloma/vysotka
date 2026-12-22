@@ -241,6 +241,7 @@ ResidentTalk
 RestChoiceScreen
 RewardPickup
 Rivet
+RoleDef
 Roles
 RoofAntenna
 RoofBeam

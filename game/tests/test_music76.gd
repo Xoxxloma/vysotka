@@ -361,8 +361,8 @@ func _build() -> void:
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {}
 	var roles: Array[StringName] = [Roles.CREEP, Roles.BRUTE, Roles.SUPPORT, Roles.SHOOTER, Roles.JUMPER,
-		Roles.KAMIKAZE, Tiers.SHOCK, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR, Tiers.FIXER, Tiers.FUSED, ChiefRoom.ROLE]
-	roles.append_array(OfficeForce.ROLES)
+		Roles.KAMIKAZE, Roles.SHOCK, Roles.LOADER, Roles.WELDER, Roles.INSPECTOR, Roles.FIXER, Roles.FUSED, Roles.CHIEF]
+	roles.append_array(Roles.of_tier(OfficeForce.TIER))
 	for role: StringName in roles:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, stub, _waves, scenes)

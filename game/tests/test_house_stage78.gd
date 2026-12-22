@@ -51,7 +51,9 @@ func _director(run_seed: int, tier: int) -> RunDirector:
 ## Key `key`'s default as its script holds it.
 func _default(key: StringName) -> float:
 	var paths: Array[String] = []
-	paths.append_array(Tiers.ROLE_SCRIPTS)
+	for def: RoleDef in Roles.all():
+		if not def.boss:
+			paths.append(def.script_path)
 	paths.append_array(BOSS_SCRIPTS)
 	for path in paths:
 		var constants: Dictionary = (load(path) as GDScript).get_script_constant_map()

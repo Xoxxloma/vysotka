@@ -47,25 +47,25 @@ func test_the_swap_no_tier_1_enemy_and_0_75_a_creep_slot() -> bool:
 	Workforce.swap(rows)
 	for role in _roles(rows):
 		check(not Workforce.TIER1.has(role), "§8яв.2 no tier 1's role: %s" % role)
-	check_eq(_count([rows[0]], Tiers.SHOCK), roundi(float(creeps) * 0.75), "§8яв.3а a creep slot 0.75 shock-worker (of %d)" % creeps)
-	check(_count(rows, Tiers.LOADER) > 0 and _count(rows, Tiers.WELDER) > 0 and _count(rows, Tiers.INSPECTOR) > 0, "§8яв.2 the brute's, the shooter's, the healer's: %s" % [_roles(rows)])
+	check_eq(_count([rows[0]], Roles.SHOCK), roundi(float(creeps) * 0.75), "§8яв.3а a creep slot 0.75 shock-worker (of %d)" % creeps)
+	check(_count(rows, Roles.LOADER) > 0 and _count(rows, Roles.WELDER) > 0 and _count(rows, Roles.INSPECTOR) > 0, "§8яв.2 the brute's, the shooter's, the healer's: %s" % [_roles(rows)])
 	var elite_healer := [[{"role": Roles.SUPPORT, "elite": true}]]
 	Workforce.swap(elite_healer)
-	check_eq((elite_healer[0] as Array)[0]["role"], Tiers.SHOCK, "§8яв.2 the inspector never an elite")
+	check_eq((elite_healer[0] as Array)[0]["role"], Roles.SHOCK, "§8яв.2 the inspector never an elite")
 	return true
 
 
 ## The critic: the snitch's wave (a copy of the last) keeps one inspector a wave
 ## (§8як.17, the lead: one a wave; one a room before).
 func test_a_copied_wave_keeps_one_inspector() -> bool:
-	var rows := Workforce.swap(TierPlan.waves_of(Tiers.SKIRMISH, false, true, Tiers.STAIRS, Tiers.SHOCK, [], 2))
-	(rows[-1] as Array).append({"role": Tiers.INSPECTOR, "elite": false})
-	check_eq(_count([rows[-1]], Tiers.INSPECTOR), 1, "control: an inspector in the last of two waves")
-	(rows[-1] as Array).append({"role": Tiers.INSPECTOR, "elite": false})
+	var rows := Workforce.swap(TierPlan.waves_of(Tiers.SKIRMISH, false, true, Tiers.STAIRS, Roles.SHOCK, [], 2))
+	(rows[-1] as Array).append({"role": Roles.INSPECTOR, "elite": false})
+	check_eq(_count([rows[-1]], Roles.INSPECTOR), 1, "control: an inspector in the last of two waves")
+	(rows[-1] as Array).append({"role": Roles.INSPECTOR, "elite": false})
 	rows.append((rows[-1] as Array).duplicate(true))
 	Workforce.one_inspector(rows)
 	for wave: Array in rows:
-		check(_count([wave], Tiers.INSPECTOR) <= 1, "§8як.17 one a wave after the copy")
+		check(_count([wave], Roles.INSPECTOR) <= 1, "§8як.17 one a wave after the copy")
 	return true
 
 
@@ -73,14 +73,14 @@ func test_an_elite_of_a_met_role_only() -> bool:
 	var rng := RandomNumberGenerator.new()
 	for i in 200:
 		rng.seed = i
-		check_eq(Workforce.elite_role(true, {}, rng), Tiers.SHOCK, "§8яв.3а nothing met: the shock-worker")
+		check_eq(Workforce.elite_role(true, {}, rng), Roles.SHOCK, "§8яв.3а nothing met: the shock-worker")
 	var seen := {}
-	var met := {Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true, Tiers.FUSED: true, Tiers.INSPECTOR: true}
+	var met := {Roles.WELDER: true, Roles.LOADER: true, Roles.FIXER: true, Roles.FUSED: true, Roles.INSPECTOR: true}
 	for i in 400:
 		rng.seed = i
 		seen[Workforce.elite_role(false, met, rng)] = true
-	check(not seen.has(Tiers.LOADER), "the loader's elite in the second half only")
-	check(not seen.has(Tiers.FUSED) and not seen.has(Tiers.INSPECTOR), "§8яв.2 never the fused or the inspector")
+	check(not seen.has(Roles.LOADER), "the loader's elite in the second half only")
+	check(not seen.has(Roles.FUSED) and not seen.has(Roles.INSPECTOR), "§8яв.2 never the fused or the inspector")
 	return true
 
 
@@ -146,17 +146,17 @@ func _run_tier_2(seed: int) -> Dictionary:
 					for enemy: Dictionary in wave:
 						if Workforce.TIER1.has(enemy["role"]):
 							out["tier1"] = int(out["tier1"]) + 1
-						if enemy.get("elite", false) and enemy["role"] != Tiers.SHOCK and not before.has(enemy["role"]):
+						if enemy.get("elite", false) and enemy["role"] != Roles.SHOCK and not before.has(enemy["role"]):
 							out["elites"] = int(out["elites"]) + 1
 				# §8як.17 (the lead): one inspector a wave (one a room before).
 				for wave: Array in rows:
-					if wave.filter(func(e: Dictionary) -> bool: return e["role"] == Tiers.INSPECTOR and not e.get("elite", false)).size() > 1:
+					if wave.filter(func(e: Dictionary) -> bool: return e["role"] == Roles.INSPECTOR and not e.get("elite", false)).size() > 1:
 						out["inspectors"] = int(out["inspectors"]) + 1
 				for role in _roles(rows):
 					if Workforce.ALL.has(role):
 						met[role] = true
 				if int(roles.get("fused", 0)) > 0:
-					met[Tiers.FUSED] = true
+					met[Roles.FUSED] = true
 		if slot["fork_after"]:
 			var path: StringName = Tiers.VENT if director.run.vent_offer else (Tiers.STAIRS if seed % 2 == 0 else Tiers.FLATS)
 			out["vented"] = out["vented"] or path == Tiers.VENT

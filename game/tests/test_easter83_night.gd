@@ -65,7 +65,7 @@ func _build(real_office: bool = false) -> void:
 	_waves = add_node(WaveDirector.new()) as WaveDirector
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Кадровик")}
-	for role: StringName in RunDirector.DEFAULT_SCENE_PATHS:
+	for role: StringName in Roles.TABLE:
 		if real_office and OFFICE.has(role):
 			continue
 		scenes[role] = StubEnemy.make_scene(role, String(role))

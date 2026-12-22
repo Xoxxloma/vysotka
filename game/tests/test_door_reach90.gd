@@ -138,7 +138,7 @@ func _build() -> void:
 	_waves = add_node(WaveDirector.new()) as WaveDirector
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Кадровик")}
-	for role: StringName in RunDirector.DEFAULT_SCENE_PATHS:
+	for role: StringName in Roles.TABLE:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, player, _waves, scenes)
 

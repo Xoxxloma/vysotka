@@ -56,8 +56,8 @@ func _build() -> void:
 	add_node(_director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
 	var roles: Array[StringName] = [Roles.CREEP, Roles.BRUTE, Roles.SUPPORT, Roles.SHOOTER, Roles.JUMPER,
-		Roles.KAMIKAZE, Tiers.SHOCK, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR, Tiers.FIXER, Tiers.FUSED, ChiefRoom.ROLE]
-	roles.append_array(OfficeForce.ROLES)
+		Roles.KAMIKAZE, Roles.SHOCK, Roles.LOADER, Roles.WELDER, Roles.INSPECTOR, Roles.FIXER, Roles.FUSED, Roles.CHIEF]
+	roles.append_array(Roles.of_tier(OfficeForce.TIER))
 	for role: StringName in roles:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, stub, _waves, scenes)
@@ -100,14 +100,14 @@ func test_tier_3_s_rooms_tier_3_s_roles_the_chief_before_the_rest() -> bool:
 			var roles: Array[StringName] = OfficeForce.roles_of(rows)
 			if ChiefRoom.is_chief(run.tier.rooms[run.room - 1]):
 				chief_met = true
-				check_eq(roles, [ChiefRoom.ROLE] as Array[StringName], "room %d: the chief alone" % run.room)
+				check_eq(roles, [Roles.CHIEF] as Array[StringName], "room %d: the chief alone" % run.room)
 				check_eq(run.tier.type_of(run.room + 1), Tiers.REST, "the rest after him")
 			elif run.path != Tiers.VENT:
 				fights += 1
 				for role in roles:
-					check(OfficeForce.ROLES.has(role), "room %d (%s): a tier 3 role - %s" % [run.room, run.path, role])
+					check(Roles.of_tier(OfficeForce.TIER).has(role), "room %d (%s): a tier 3 role - %s" % [run.room, run.path, role])
 				for wave: Array in rows:
-					var clerks := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.DEPARTMENT).size()
+					var clerks := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.DEPARTMENT).size()
 					# The dense room (task 75.1) thickens a wave x1.5 after the cap, its clerks too.
 					var most := 14 if OfficeForce.crowd_room else 9
 					check(clerks <= most, "room %d: «Отдел» no more than t3/dept_max 9 a wave, x1.5 in a dense room (%d)" % [run.room, clerks])
@@ -154,6 +154,6 @@ func test_tier_3_s_real_enemies_in_a_room() -> bool:
 			seen.append(role)
 	check(not seen.is_empty(), "they came in: %s" % [seen])
 	for role in seen:
-		check(OfficeForce.ROLES.has(role) or _director.run.path == Tiers.VENT, "a tier 3 role: %s" % role)
+		check(Roles.of_tier(OfficeForce.TIER).has(role) or _director.run.path == Tiers.VENT, "a tier 3 role: %s" % role)
 	await _clear_room()
 	return true

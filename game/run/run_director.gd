@@ -118,25 +118,9 @@ signal style_rung(style: StringName, rung: StringName)
 ## game's first run - no fight, the way on opens when its board's line has passed.
 enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE, CHOOSE, BASEMENT, HALL }
 
-const CREEP := &"creep"
-const BRUTE := &"brute"
-const SUPPORT := &"support"
-const SHOOTER := &"shooter"
-## The roles' scenes (setup() may replace any) and the pickup's by path, loaded at run time: they lead back here
-## (QA 11 Dec: creep.tscn -> enemy.gd -> strike.gd -> drum_controller.gd -> tier_plan.gd; module_pickup.gd ->
-## module_db.gd -> styles.gd), and a preload on such a cycle is an empty scene if the enemy's loads first.
-const DEFAULT_SCENE_PATHS: Dictionary[StringName, String] = {
-	CREEP: "res://enemies/creep.tscn", BRUTE: "res://enemies/brute.tscn",
-	SUPPORT: "res://enemies/support.tscn", SHOOTER: "res://enemies/shooter.tscn",
-	# Rules §8в.15 (task 10) the late specials, §8т (task 21) the workshops' roles, §8яв.1 (task 24) tier 2's three.
-	Roles.JUMPER: "res://enemies/jumper.tscn", Roles.KAMIKAZE: "res://enemies/kamikaze.tscn",
-	Tiers.FIXER: "res://enemies/fixer.tscn", Tiers.FUSED: "res://enemies/fused.tscn", Tiers.SHOCK: "res://enemies/shock.tscn",
-	Tiers.LOADER: "res://enemies/loader.tscn", Tiers.WELDER: "res://enemies/welder.tscn", Tiers.INSPECTOR: "res://enemies/inspector.tscn",
-	# §8ях (task 71): tier 3's - «Отдел», the Nomenklatura man, the chief, the typist, the copier, the courier.
-	Department.ROLE: "res://enemies/department.tscn", Nomenklatura.ROLE_N: "res://enemies/nomenklatura.tscn",
-	ChiefRoom.ROLE: ChiefRoom.SCENE_PATH, Typist.ROLE: "res://enemies/typist.tscn", Copier.ROLE: "res://enemies/copier.tscn",
-	Courier.ROLE: "res://enemies/courier.tscn", Shredder.ROLE: "res://enemies/shredder.tscn", CorpsBallet.ROLE: "res://enemies/corps_ballet.tscn", Ballerina.ROLE: "res://enemies/ballerina.tscn", BellSinger.ROLE: "res://enemies/bell_singer.tscn", Violinist.ROLE: "res://enemies/violinist.tscn", Trumpeter.ROLE: "res://enemies/trumpeter.tscn", &"piano": "res://enemies/piano.tscn",  # 105.5, 105.6, 105.7, 105.8, 105.9, 105.10 tier 4's
-}
+## The pickup's scene by path, loaded at run time, as the roles' (Roles): they lead back here (creep.tscn ->
+## enemy.gd -> strike.gd -> drum_controller.gd -> tier_plan.gd; module_pickup.gd -> module_db.gd -> styles.gd), and a
+## preload on such a cycle is an empty scene if the enemy's loads first.
 const PICKUP_PATH := "res://pickups/module_pickup.tscn"
 static var _default_scenes: Dictionary[StringName, PackedScene] = {}
 ## The two things before the climb (rules §8а.14а), by the knob of their price.
@@ -520,7 +504,7 @@ func _physics_process(delta: float) -> void:
 	_fight_part._tick_nanorem(delta)
 
 
-## `enemy_scenes` maps enemy roles to scenes; a role it does not name gets its DEFAULT_SCENE_PATHS one.
+## `enemy_scenes` maps enemy roles to scenes; a role it does not name gets its scene of the registry (Roles).
 func setup(
 	arena: Arena, player: Node3D, waves: WaveDirector,
 	enemy_scenes: Dictionary[StringName, PackedScene] = {}
@@ -528,10 +512,10 @@ func setup(
 	_arena = arena
 	_player = player
 	_waves = waves
-	# Loaded once a process, as their preloads were (DEFAULT_SCENE_PATHS).
+	# The registry's scenes, loaded once a process (the warm-up of the roles).
 	if _default_scenes.is_empty():
-		for role: StringName in DEFAULT_SCENE_PATHS:
-			_default_scenes[role] = load(DEFAULT_SCENE_PATHS[role]) as PackedScene
+		for def: RoleDef in Roles.all():
+			_default_scenes[def.id] = load(def.scene) as PackedScene
 	_enemy_scenes = _default_scenes.duplicate()
 	_enemy_scenes.merge(enemy_scenes, true)
 	_waves.cleared.connect(_on_room_cleared)

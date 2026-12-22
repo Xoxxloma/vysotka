@@ -7,7 +7,7 @@
 ## run opens the cards' levels, not this; the run's as fixed at the shelter's door, a
 ## run of one style 2, `meta/unlock_stage` over it). At stage s -
 ## - every enemy's and every boss's health ×(1 + `stage/hp_step` × s) (the roles'
-##   <role>/hp of Tiers.ROLE_SCRIPTS and BOSS_HP);
+##   <role>/hp of Tiers.enemy_keys and BOSS_HP);
 ## - the waves of a fighting room: `wave/count_scale` + `stage/count_step` × s - the
 ##   cut below 1 as ever (WaveThinning), above 1 more in the creeps' places (the
 ##   director's _tier_waves reads count_scale(), TierPlan.waves_of's density; not

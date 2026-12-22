@@ -101,7 +101,7 @@ func _build(real_hero: bool, preset: float = 0.0) -> void:
 	_waves = add_node(WaveDirector.new()) as WaveDirector
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая")}
-	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR]:
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE, Roles.LOADER, Roles.WELDER, Roles.INSPECTOR]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, _player, _waves, scenes)
 	_log = RunLog.new()

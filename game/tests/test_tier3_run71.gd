@@ -66,7 +66,7 @@ func _build(start: int, tiers: int = 3) -> void:
 	add_node(_director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
 	for role: StringName in [Roles.CREEP, Roles.BRUTE, Roles.SUPPORT, Roles.SHOOTER, Roles.JUMPER, Roles.KAMIKAZE,
-			Tiers.SHOCK, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR, Tiers.FIXER, Tiers.FUSED]:
+			Roles.SHOCK, Roles.LOADER, Roles.WELDER, Roles.INSPECTOR, Roles.FIXER, Roles.FUSED]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, stub, _waves, scenes)
 	_ended = []
@@ -288,7 +288,7 @@ func test_the_chief_s_room_in_tier_3_s_plan() -> bool:
 		for tier in [1, 2]:
 			for room: Dictionary in TierPlan.build(7110 + n, tier).rooms:
 				check(not ChiefRoom.is_chief(room), "tier %d: none" % tier)
-	check_eq(ChiefRoom.waves(), [[{"role": ChiefRoom.ROLE, "elite": false}]], "control: his one wave")
+	check_eq(ChiefRoom.waves(), [[{"role": Roles.CHIEF, "elite": false}]], "control: his one wave")
 	return true
 
 
@@ -303,10 +303,10 @@ func test_tier_3_routes_and_scenes() -> bool:
 	check_eq(TierPlan.route_key(&"ROUTE_VENT", 2), &"ROUTE_T2_CABLE", "tier 2 as before")
 	for key: StringName in [&"ROUTE_T3_TUBE", &"ROUTE_T3_DEPT", &"ROUTE_T3_ARCHIVE"]:
 		check(Strings.of(key) != String(key), "the strings table has %s" % key)
-	for role: StringName in [Department.ROLE, Nomenklatura.ROLE_N, ChiefRoom.ROLE, Typist.ROLE, Copier.ROLE, Courier.ROLE]:
-		check(RunDirector.DEFAULT_SCENE_PATHS.has(role), "%s's scene by default" % role)
-		if RunDirector.DEFAULT_SCENE_PATHS.has(role):
-			check(ResourceLoader.exists(RunDirector.DEFAULT_SCENE_PATHS[role]), "%s's scene there" % role)
+	for role: StringName in [Department.ROLE, Nomenklatura.ROLE_N, Roles.CHIEF, Typist.ROLE, Copier.ROLE, Courier.ROLE]:
+		check(Roles.TABLE.has(role), "%s's scene by default" % role)
+		if Roles.TABLE.has(role):
+			check(ResourceLoader.exists(Roles.scene_of(role)), "%s's scene there" % role)
 	return true
 
 

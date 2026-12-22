@@ -972,7 +972,7 @@ static func elite_role(second_half: bool, rng: RandomNumberGenerator, tier: int 
 	if second_half:
 		roles.append(Roles.BRUTE)
 	if tier >= 2:
-		roles.append_array([Tiers.FIXER, Tiers.SHOCK])
+		roles.append_array([Roles.FIXER, Roles.SHOCK])
 	return roles[rng.randi_range(0, roles.size() - 1)]
 
 

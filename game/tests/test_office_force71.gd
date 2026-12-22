@@ -91,11 +91,11 @@ func test_the_numbers() -> bool:
 	check_near(OfficeForce.TUNING[&"t3/typist_room_max"], 10.0, "73.2б: ten in the typists' room")
 	check_near(OfficeForce.TUNING[&"t3/kinds_min"], 3.0, "75.1: three kinds of specials a room")
 	check_near(Tiers.TUNING[&"t3/red_max"], 6.0, "75.1: t3/red_max 6")
-	check_eq(OfficeForce.most(OfficeForce.NOMENKLATURA, 2), 1, "73.2б: room 2 one Nomenklatura man")
-	check_eq(OfficeForce.most(OfficeForce.NOMENKLATURA, 3), 3, "from room 3 three")
-	check_eq(OfficeForce.most(OfficeForce.SHREDDER, 3), 4, "75.1: four shredders")
-	check_eq(OfficeForce.most(OfficeForce.COURIER, 3), 4, "75.1: four couriers")
-	check_eq(OfficeForce.most(OfficeForce.COPIER, 3), 3, "75.1: three copiers")
+	check_eq(OfficeForce.most(Roles.NOMENKLATURA, 2), 1, "73.2б: room 2 one Nomenklatura man")
+	check_eq(OfficeForce.most(Roles.NOMENKLATURA, 3), 3, "from room 3 three")
+	check_eq(OfficeForce.most(Roles.SHREDDER, 3), 4, "75.1: four shredders")
+	check_eq(OfficeForce.most(Roles.COURIER, 3), 4, "75.1: four couriers")
+	check_eq(OfficeForce.most(Roles.COPIER, 3), 3, "75.1: three copiers")
 	check_near(OfficeForce.TUNING[&"t3/dept_max"], 9.0, "task 94: nine clerks a wave at most")
 	check(not OfficeForce.TUNING.has(&"t3/dept_alive"), "task 94: no threes, no t3/dept_alive")
 	check_near(Tiers.TUNING[&"t3/density"], 0.9, "task 94 (B1): tier 3's waves x0.9")
@@ -108,8 +108,8 @@ func test_the_shares_of_a_room() -> bool:
 	var rows := [_mixed(20)]
 	OfficeForce.compose(rows, 5, true, Tiers.STAIRS, _hall(), 11)
 	check_eq(_size(rows), 20, "the room's count as it was")
-	check_eq(_count(rows, OfficeForce.DEPARTMENT), 4, "20 x 0.2: four clerks")
-	check_eq(_count(rows, OfficeForce.TYPIST), 4, "20 x 0.2: four typists")
+	check_eq(_count(rows, Roles.DEPARTMENT), 4, "20 x 0.2: four clerks")
+	check_eq(_count(rows, Roles.TYPIST), 4, "20 x 0.2: four typists")
 	var specials := 0
 	for role in SPECIALS:
 		specials += _count(rows, role)
@@ -117,8 +117,8 @@ func test_the_shares_of_a_room() -> bool:
 	check(_kinds(rows) >= 3, "three kinds of them at least: %d" % _kinds(rows))
 	for wave: Array in rows:
 		for enemy: Dictionary in wave:
-			check(OfficeForce.ROLES.has(enemy["role"]), "a tier 3 role: %s" % enemy["role"])
-		var clerks := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.DEPARTMENT).size()
+			check(Roles.of_tier(OfficeForce.TIER).has(enemy["role"]), "a tier 3 role: %s" % enemy["role"])
+		var clerks := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.DEPARTMENT).size()
 		check(clerks <= 9, "«Отдел» no more than t3/dept_max 9 a wave: %d" % clerks)
 	return true
 
@@ -145,17 +145,17 @@ func test_the_first_meetings() -> bool:
 		OfficeForce.compose(rows, 1, false, Tiers.STAIRS, null, seed_value)
 		for role in OfficeForce.roles_of(rows):
 			seen[role] = true
-	check(seen.has(OfficeForce.SHREDDER) and seen.has(OfficeForce.COURIER), "room 1: the shredder and the courier: %s" % [seen.keys()])
-	check(not seen.has(OfficeForce.NOMENKLATURA) and not seen.has(OfficeForce.COPIER), "room 1: no Nomenklatura man, no copier yet: %s" % [seen.keys()])
+	check(seen.has(Roles.SHREDDER) and seen.has(Roles.COURIER), "room 1: the shredder and the courier: %s" % [seen.keys()])
+	check(not seen.has(Roles.NOMENKLATURA) and not seen.has(Roles.COPIER), "room 1: no Nomenklatura man, no copier yet: %s" % [seen.keys()])
 	seen.clear()
 	var most_heavy := 0
 	for seed_value in 20:
 		var rows := [_mixed(8), _mixed(8)]
 		OfficeForce.compose(rows, 2, false, Tiers.STAIRS, _hall(), seed_value)
-		most_heavy = maxi(most_heavy, _count(rows, OfficeForce.NOMENKLATURA))
+		most_heavy = maxi(most_heavy, _count(rows, Roles.NOMENKLATURA))
 		for role in OfficeForce.roles_of(rows):
 			seen[role] = true
-	check(seen.has(OfficeForce.NOMENKLATURA) and seen.has(OfficeForce.COPIER), "room 2: the Nomenklatura man and the copier: %s" % [seen.keys()])
+	check(seen.has(Roles.NOMENKLATURA) and seen.has(Roles.COPIER), "room 2: the Nomenklatura man and the copier: %s" % [seen.keys()])
 	check_eq(most_heavy, 1, "room 2: one Nomenklatura man at most")
 	return true
 
@@ -165,12 +165,12 @@ func test_the_typists_room() -> bool:
 	_pin(&"t3/typist_room", 1.0)
 	var rows := [_mixed(12)]
 	OfficeForce.compose(rows, 4, false, Tiers.STAIRS, _hall())
-	check_eq(_count(rows, OfficeForce.DEPARTMENT), 3, "12 slots x t3/typist_room_dept 0.25: three clerks")
-	check_eq(_count(rows, OfficeForce.TYPIST), 9, "the other nine typists")
+	check_eq(_count(rows, Roles.DEPARTMENT), 3, "12 slots x t3/typist_room_dept 0.25: three clerks")
+	check_eq(_count(rows, Roles.TYPIST), 9, "the other nine typists")
 	check(OfficeForce.crowd_room, "the typists' cap of the crowded room")
 	rows = [_mixed(12)]
 	OfficeForce.compose(rows, 1, false, Tiers.STAIRS, null)
-	check(_count(rows, OfficeForce.TYPIST) <= 4, "not in room 1: a plain room")
+	check(_count(rows, Roles.TYPIST) <= 4, "not in room 1: a plain room")
 	check(not OfficeForce.crowd_room, "room 1 plain")
 	return true
 
@@ -188,7 +188,7 @@ func test_the_dense_room() -> bool:
 	for wave: Array in rows:
 		elites += wave.filter(func(enemy: Dictionary) -> bool: return enemy.get("elite", false)).size()
 	check_eq(elites, 1, "the elite not copied")
-	check(_count(rows, OfficeForce.COPIER) <= 3, "the copiers within their limit")
+	check(_count(rows, Roles.COPIER) <= 3, "the copiers within their limit")
 	rows = [_mixed(10), _mixed(8)]
 	OfficeForce.compose(rows, 4, false, Tiers.STAIRS, _hall(), 5, true)
 	var decreed := _size(rows)
@@ -205,11 +205,11 @@ func test_the_dense_room() -> bool:
 	# Task 94: its clerks thickened too, one by one (the same draw plain and dense).
 	rows = [_mixed(10), _mixed(8)]
 	OfficeForce.compose(rows, 4, false, Tiers.STAIRS, _hall(), 7)
-	var plain := _count(rows, OfficeForce.DEPARTMENT)
+	var plain := _count(rows, Roles.DEPARTMENT)
 	_pin(&"t3/dense_room", 1.0)
 	rows = [_mixed(10), _mixed(8)]
 	OfficeForce.compose(rows, 4, false, Tiers.STAIRS, _hall(), 7)
-	check(plain > 0 and _count(rows, OfficeForce.DEPARTMENT) > plain, "the dense room's clerks more: %d against %d" % [_count(rows, OfficeForce.DEPARTMENT), plain])
+	check(plain > 0 and _count(rows, Roles.DEPARTMENT) > plain, "the dense room's clerks more: %d against %d" % [_count(rows, Roles.DEPARTMENT), plain])
 	return true
 
 
@@ -217,20 +217,20 @@ func test_no_nomenklatura_or_courier_in_a_corridor() -> bool:
 	_plain()
 	var rows := [_mixed(10), _mixed(10)]
 	OfficeForce.compose(rows, 6, true, Tiers.STAIRS, _layout(&"corridor_t", Vector2(18.0, 18.0)))
-	check_eq(_count(rows, OfficeForce.NOMENKLATURA), 0, "70.1: no Nomenklatura man in a corridor")
-	check_eq(_count(rows, OfficeForce.COURIER), 0, "no courier without a ring")
+	check_eq(_count(rows, Roles.NOMENKLATURA), 0, "70.1: no Nomenklatura man in a corridor")
+	check_eq(_count(rows, Roles.COURIER), 0, "no courier without a ring")
 	for wave: Array in rows:
-		check(wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.TYPIST).size() <= 4, "the refused ones within four typists a wave")
-		var clerks := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.DEPARTMENT).size()
+		check(wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.TYPIST).size() <= 4, "the refused ones within four typists a wave")
+		var clerks := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.DEPARTMENT).size()
 		check(clerks <= 9, "the rest «Отдел», no more than t3/dept_max 9: %d" % clerks)
 	# 20 x 0.2: two typists a wave by share; a spare slot «Отдел» first, a typist only past t3/dept_max.
 	for wave: Array in rows:
-		var typists := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.TYPIST).size()
-		var clerks := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.DEPARTMENT).size()
+		var typists := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.TYPIST).size()
+		var clerks := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.DEPARTMENT).size()
 		check(typists <= 2 or clerks == 9, "75.1: the refused ones «Отдел» first (%d typists, %d clerks)" % [typists, clerks])
 	rows = [_mixed(10)]
 	OfficeForce.compose(rows, 6, true, Tiers.STAIRS, _layout(&"t3_narrow", Vector2(20.0, 6.0)))
-	check_eq(_count(rows, OfficeForce.NOMENKLATURA), 0, "nor on a floor under 10 x 8 m")
+	check_eq(_count(rows, Roles.NOMENKLATURA), 0, "nor on a floor under 10 x 8 m")
 	return true
 
 
@@ -240,11 +240,11 @@ func test_the_limits_of_a_room() -> bool:
 	_pin(&"t3/typist_share", 0.0)
 	var rows := [_mixed(15), _mixed(15)]
 	OfficeForce.compose(rows, 6, true, Tiers.STAIRS, null)
-	check_eq(_count(rows, OfficeForce.NOMENKLATURA), 3, "three Nomenklatura men")
-	check(_count(rows, OfficeForce.SHREDDER) <= 4, "four shredders at most")
-	check(_count(rows, OfficeForce.SHREDDER) + _count(rows, OfficeForce.NOMENKLATURA) <= 6, "t3/red_max 6")
-	check_eq(_count(rows, OfficeForce.COURIER), 4, "four couriers")
-	check_eq(_count(rows, OfficeForce.COPIER), 3, "three copiers")
+	check_eq(_count(rows, Roles.NOMENKLATURA), 3, "three Nomenklatura men")
+	check(_count(rows, Roles.SHREDDER) <= 4, "four shredders at most")
+	check(_count(rows, Roles.SHREDDER) + _count(rows, Roles.NOMENKLATURA) <= 6, "t3/red_max 6")
+	check_eq(_count(rows, Roles.COURIER), 4, "four couriers")
+	check_eq(_count(rows, Roles.COPIER), 3, "three copiers")
 	return true
 
 
@@ -255,7 +255,7 @@ func test_four_typists_a_wave() -> bool:
 	var rows := [_mixed(15), _mixed(15)]
 	OfficeForce.compose(rows, 5, true, Tiers.STAIRS, _hall())
 	for wave: Array in rows:
-		check(wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.TYPIST).size() <= 4, "four a wave at most")
+		check(wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.TYPIST).size() <= 4, "four a wave at most")
 	return true
 
 
@@ -265,17 +265,17 @@ func test_the_bundles() -> bool:
 	OfficeForce.compose(rows, 6, true, Tiers.STAIRS, null, 5)
 	var heavy := -1
 	for index in rows.size():
-		if (rows[index] as Array).any(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.NOMENKLATURA):
+		if (rows[index] as Array).any(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.NOMENKLATURA):
 			heavy = index
 			break
 	for index in rows.size():
 		var wave: Array = rows[index]
 		if heavy >= 0 and index != heavy:
-			check(not wave.any(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.COPIER), "the copier behind the heavy one")
-		if wave.any(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.COURIER):
-			check(wave.any(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.TYPIST), "the courier with a typist")
-		if wave.any(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.SHREDDER):
-			check(wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == OfficeForce.DEPARTMENT).size() >= 3, "the shredder with three clerks")
+			check(not wave.any(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.COPIER), "the copier behind the heavy one")
+		if wave.any(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.COURIER):
+			check(wave.any(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.TYPIST), "the courier with a typist")
+		if wave.any(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.SHREDDER):
+			check(wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.DEPARTMENT).size() >= 3, "the shredder with three clerks")
 	return true
 
 
@@ -287,9 +287,9 @@ func test_the_archive_typists_and_couriers() -> bool:
 	_pin(&"t3/dept_max", 12.0)
 	var rows := [_wave(["creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep"])]
 	OfficeForce.compose(rows, 4, false, Tiers.FLATS, _layout(&"t3_archive", Vector2(20.0, 16.0)), 3)
-	check_eq(_count(rows, OfficeForce.COURIER), 2, "twice three swapped: two couriers")
-	check_eq(_count(rows, OfficeForce.TYPIST), 2, "and two typists")
-	check_eq(_count(rows, OfficeForce.DEPARTMENT), 6, "six clerks left")
+	check_eq(_count(rows, Roles.COURIER), 2, "twice three swapped: two couriers")
+	check_eq(_count(rows, Roles.TYPIST), 2, "and two typists")
+	check_eq(_count(rows, Roles.DEPARTMENT), 6, "six clerks left")
 	return true
 
 
@@ -300,9 +300,9 @@ func test_elites_only_of_three_roles() -> bool:
 	OfficeForce.compose(rows, 6, true, Tiers.STAIRS, null)
 	for enemy: Dictionary in rows[0]:
 		if enemy.get("elite", false):
-			check(OfficeForce.ELITES.has(enemy["role"]), "an elite %s" % enemy["role"])
-	check_eq((rows[0] as Array)[2]["role"], OfficeForce.NOMENKLATURA, "the loader's elite the Nomenklatura man")
-	check_eq((rows[0] as Array)[3]["role"], OfficeForce.TYPIST, "the shooter's elite a typist")
-	for role: StringName in [OfficeForce.COURIER, OfficeForce.DEPARTMENT, OfficeForce.COPIER]:
-		check(not OfficeForce.ELITES.has(role), "%s never an elite" % role)
+			check(Roles.elites(OfficeForce.TIER).has(enemy["role"]), "an elite %s" % enemy["role"])
+	check_eq((rows[0] as Array)[2]["role"], Roles.NOMENKLATURA, "the loader's elite the Nomenklatura man")
+	check_eq((rows[0] as Array)[3]["role"], Roles.TYPIST, "the shooter's elite a typist")
+	for role: StringName in [Roles.COURIER, Roles.DEPARTMENT, Roles.COPIER]:
+		check(not Roles.may_be_elite(role, OfficeForce.TIER), "%s never an elite" % role)
 	return true

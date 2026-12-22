@@ -75,8 +75,8 @@ func _build(start: int, at_boss: bool = true, tiers: int = 4) -> void:
 	var scenes: Dictionary[StringName, PackedScene] = {}
 	var roles: Array[StringName] = []
 	roles.assign(LOW_ROLES)
-	roles.append_array(OfficeForce.ROLES)
-	roles.append_array(PalaceForce.ROLES)
+	roles.append_array(Roles.of_tier(OfficeForce.TIER))
+	roles.append_array(Roles.of_tier(PalaceForce.TIER))
 	for role: StringName in roles:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, stub, _waves, scenes)
@@ -196,11 +196,11 @@ func test_tier_4_rooms_hold_no_roles_of_tiers_1_2() -> bool:
 			check(_low_roles_in(rows).is_empty(), "%s seed %d: no role of tiers 1-2 (%s)" % [path, n, _low_roles_in(rows)])
 	var vent := Workforce.swap(TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.VENT, &"", [], 3))
 	check(not _low_roles_in(TierForce.compose(vent.duplicate(true), 3, Tiers.VENT, 3, true, layout)).is_empty(), "control: tier 3's «Пневмопочта» keeps tier 2's workers")
-	check_eq(TierForce.heavy(4, layout), OfficeForce.NOMENKLATURA, "Тяжёлое решение on tier 4's open floor: no loader")
-	check_eq(TierForce.heavy(4, RoomTemplates.make(&"t4_corridor_t")), OfficeForce.DEPARTMENT, "... in a corridor «Отдел» (no heavy in a corridor)")
-	check_eq(HEAVY.heavy_of(2), Tiers.LOADER, "tier 2's the loader as before")
-	check_eq(TierForce.mass(4), PalaceForce.CORPS, "105.5 Уплотнение's tenants on tier 4 the corps")
-	check_eq(TierForce.mass(2), Tiers.SHOCK, "tier 2's as before")
+	check_eq(TierForce.heavy(4, layout), Roles.NOMENKLATURA, "Тяжёлое решение on tier 4's open floor: no loader")
+	check_eq(TierForce.heavy(4, RoomTemplates.make(&"t4_corridor_t")), Roles.DEPARTMENT, "... in a corridor «Отдел» (no heavy in a corridor)")
+	check_eq(HEAVY.heavy_of(2), Roles.LOADER, "tier 2's the loader as before")
+	check_eq(TierForce.mass(4), Roles.CORPS, "105.5 Уплотнение's tenants on tier 4 the corps")
+	check_eq(TierForce.mass(2), Roles.SHOCK, "tier 2's as before")
 	return true
 
 

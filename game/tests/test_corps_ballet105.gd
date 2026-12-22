@@ -93,13 +93,13 @@ func test_the_knobs_and_the_tier() -> bool:
 	check_near(Tuning.default_of(&"corps/caught"), CAUGHT_SEC, "corps/caught 1.2")
 	check_near(Tuning.default_of(&"corps/hop_m"), HOP_M, "corps/hop_m 2.5")
 	check_near(Tuning.default_of(&"corps/hop_sec"), HOP_SEC, "corps/hop_sec 0.3")
-	check_eq(dancer.role, PalaceForce.CORPS, "its role the palace's corps")
+	check_eq(dancer.role, Roles.CORPS, "its role the palace's corps")
 	var look := dancer.get_node_or_null(^"Visual/Look") as Tier4Look
 	check(look != null and look.model_name == &"corps_ballet", "105.2's look on its model")
 	dancer.make_elite()
 	check(not dancer.is_elite, "never an elite")
-	check(Tiers.ROLE_SCRIPTS.has("res://enemies/corps_ballet.gd"), "a tier's numbers reach it")
-	check(RunDirector.DEFAULT_SCENE_PATHS.has(PalaceForce.CORPS), "its scene by default")
+	check(Tiers.enemy_keys().has(&"corps/hp"), "a tier's numbers reach it")
+	check(Roles.TABLE.has(Roles.CORPS), "its scene by default")
 	# Its own numbers back (the dancer's pins off), tier 4's on.
 	Tuning.remove_modifiers(SOURCE)
 	_knob(&"run/tiers", 4.0)
@@ -232,26 +232,26 @@ func test_palace_force_shares_and_caps() -> bool:
 		var type: StringName = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE][n % 4]
 		var rows := _compose_all(type, ordinal, hall, 10500 + n)
 		for wave: Array in rows:
-			var in_wave := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == PalaceForce.CORPS).size()
+			var in_wave := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.CORPS).size()
 			check(in_wave <= CORPS_MAX, "seed %d: the corps %d a wave, no more than 9" % [n, in_wave])
-			var violins := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == PalaceForce.VIOLIN and not enemy.get("elite", false)).size()
+			var violins := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.VIOLIN and not enemy.get("elite", false)).size()
 			check(violins <= VIOLIN_MAX, "seed %d: violinists %d a wave, no more than 4" % [n, violins])
 			for enemy: Dictionary in wave:
-				check(PalaceForce.ROLES.has(enemy["role"]), "seed %d: a palace's role: %s" % [n, enemy["role"]])
+				check(Roles.of_tier(PalaceForce.TIER).has(enemy["role"]), "seed %d: a palace's role: %s" % [n, enemy["role"]])
 				if enemy.get("elite", false):
-					check(PalaceForce.ELITES.has(enemy["role"]), "seed %d: an elite only a violinist, a trumpeter, a piano: %s" % [n, enemy["role"]])
-		check(_count(rows, PalaceForce.PIANO) <= (1 if ordinal <= 2 else PIANO_MAX), "seed %d room %d: pianos %d" % [n, ordinal, _count(rows, PalaceForce.PIANO)])
+					check(Roles.elites(PalaceForce.TIER).has(enemy["role"]), "seed %d: an elite only a violinist, a trumpeter, a piano: %s" % [n, enemy["role"]])
+		check(_count(rows, Roles.PIANO) <= (1 if ordinal <= 2 else PIANO_MAX), "seed %d room %d: pianos %d" % [n, ordinal, _count(rows, Roles.PIANO)])
 		if ordinal < 2:
-			check_eq(_count(rows, PalaceForce.PIANO), 0, "seed %d: no piano in room 1" % n)
-		var singers := _count(rows, PalaceForce.BELL)
+			check_eq(_count(rows, Roles.PIANO), 0, "seed %d: no piano in room 1" % n)
+		var singers := _count(rows, Roles.BELL)
 		check(singers == 0 or singers == 3, "seed %d: «Колокол» a three: %d" % [n, singers])
 		if ordinal < BELL_FROM:
 			check_eq(singers, 0, "seed %d: no «Колокол» before room 3" % n)
 		elif singers == 3:
 			bells += 1
 			var second: Array = rows[mini(1, rows.size() - 1)]
-			check_eq(second.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == PalaceForce.BELL).size(), 3, "seed %d: in the second wave" % n)
-		corps += _count(rows, PalaceForce.CORPS)
+			check_eq(second.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.BELL).size(), 3, "seed %d: in the second wave" % n)
+		corps += _count(rows, Roles.CORPS)
 		for wave: Array in rows:
 			all += wave.size()
 	var share := float(corps) / float(all)
@@ -259,8 +259,8 @@ func test_palace_force_shares_and_caps() -> bool:
 	check(bells > 0, "«Колокол» met from room 3")
 	for n in 30:
 		var rows := _compose_all(Tiers.FIGHT, 3 + n % 6, corridor, 10600 + n)
-		check_eq(_count(rows, PalaceForce.PIANO), 0, "seed %d: no piano in a corridor" % n)
-		check_eq(_count(rows, PalaceForce.BELL), 0, "seed %d: no «Колокол» in a corridor" % n)
+		check_eq(_count(rows, Roles.PIANO), 0, "seed %d: no piano in a corridor" % n)
+		check_eq(_count(rows, Roles.BELL), 0, "seed %d: no «Колокол» in a corridor" % n)
 	return true
 
 
@@ -280,11 +280,11 @@ func test_the_roles_not_in_yet_as_the_corps() -> bool:
 					check(PalaceForce.LIVE.has(role), "seed %d: a role in the game: %s" % [n, role])
 	var plain := Workforce.swap(TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.STAIRS, &"", [], 4))
 	var composed := TierForce.compose(plain, 4, Tiers.STAIRS, 3, true, hall)
-	check(PalaceForce.roles_of(composed).has(PalaceForce.CORPS), "«Театр»: the palace's corps")
+	check(PalaceForce.roles_of(composed).has(Roles.CORPS), "«Театр»: the palace's corps")
 	var vent := Workforce.swap(TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.VENT, &"", [], 4))
 	var residents := TierForce.compose(vent, 4, Tiers.VENT, 3, true, hall)
-	check(not PalaceForce.roles_of(residents).has(PalaceForce.CORPS), "«Изнанка»: the institution's residents")
-	check_eq(TierForce.mass(4), PalaceForce.CORPS, "Уплотнение's tenants on tier 4 the corps")
+	check(not PalaceForce.roles_of(residents).has(Roles.CORPS), "«Изнанка»: the institution's residents")
+	check_eq(TierForce.mass(4), Roles.CORPS, "Уплотнение's tenants on tier 4 the corps")
 	return true
 
 
@@ -294,9 +294,9 @@ func test_the_rehearsal_hall_doubles_the_corps() -> bool:
 	var plain := 0
 	var rehearsal := 0
 	for n in 20:
-		plain += _count(_compose_all(Tiers.FIGHT, 4, hall, 10800 + n), PalaceForce.CORPS)
+		plain += _count(_compose_all(Tiers.FIGHT, 4, hall, 10800 + n), Roles.CORPS)
 		hall.id = &"t4_rehearsal_hall"
-		rehearsal += _count(_compose_all(Tiers.FIGHT, 4, hall, 10800 + n), PalaceForce.CORPS)
+		rehearsal += _count(_compose_all(Tiers.FIGHT, 4, hall, 10800 + n), Roles.CORPS)
 		hall.id = &"t4_pillar_hall_v2"
 	check(float(rehearsal) > float(plain) * 1.3, "more corps in the rehearsal hall: %d against %d" % [rehearsal, plain])
 	return true

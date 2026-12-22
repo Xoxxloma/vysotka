@@ -37,9 +37,9 @@ func _boss_waves() -> Array:
 		d._enemy_scenes[RunDirector.BOSS] = load(RunDirector.BOSS_SCENE_PATH) as PackedScene
 	if d._enemy_scenes.has(RunDirector.BOSS):
 		return [[{"role": RunDirector.BOSS, "elite": false}]]
-	var wave: Array = [{"role": RunDirector.BRUTE, "elite": true}]
+	var wave: Array = [{"role": Roles.BRUTE, "elite": true}]
 	for i in 4:
-		wave.append({"role": RunDirector.CREEP, "elite": false})
+		wave.append({"role": Roles.CREEP, "elite": false})
 	return [wave]
 
 
@@ -81,7 +81,7 @@ func _on_brigade_spawned(enemy: Node3D) -> void:
 
 
 func _brigade_call_in(count: int) -> void:
-	var scene: PackedScene = d._enemy_scenes.get(&"shock", d._enemy_scenes.get(RunDirector.CREEP))
+	var scene: PackedScene = d._enemy_scenes.get(&"shock", d._enemy_scenes.get(Roles.CREEP))
 	if scene == null or not d._waves.has_method(&"send_in"):
 		return
 	# §8у.14: no more than t2boss/extras_max of them alive or on their way in.
@@ -106,11 +106,11 @@ func brigade_extras() -> int:
 ## B) - the horde's waves of tier 2 (its second half, the path's creeps, the
 ## workshops' shock-workers and a fixer, as §8ф.3 has the core call them).
 func _roof_waves(rng: RandomNumberGenerator) -> Array:
-	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, d.run.path, Workforce.elite_role(true, {Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true}, rng), [], 2)
+	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, d.run.path, Workforce.elite_role(true, {Roles.WELDER: true, Roles.LOADER: true, Roles.FIXER: true}, rng), [], 2)
 	# §8яв.2: tier 2's workers, a fixer in the second wave.
 	rows = Workforce.swap(rows)
 	if rows.size() >= 2:
-		(rows[1] as Array).append({"role": Tiers.FIXER, "elite": false})
+		(rows[1] as Array).append({"role": Roles.FIXER, "elite": false})
 	# §8ф.7: a wave no bigger than the roof holds (roof/alive_max).
 	var most := roundi(Tuning.f(&"roof/alive_max", HouseCore.TUNING[&"roof/alive_max"]))
 	for wave: Array in rows:
@@ -305,7 +305,7 @@ func _brigade_waves(rng: RandomNumberGenerator) -> Array:
 	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, d.run.path, TierPlan.elite_role(true, rng), [], d.run.level)
 	# §8яэ.2: tier 3's stub horde has no brigadier.
 	if rows.size() > RunDirector.BRIGADIER_WAVE and d.run.level == 2:
-		(rows[RunDirector.BRIGADIER_WAVE] as Array).push_front({"role": RunDirector.BRUTE, "elite": true})
+		(rows[RunDirector.BRIGADIER_WAVE] as Array).push_front({"role": Roles.BRUTE, "elite": true})
 	# §8яв.2: no tier 1's enemy on tier 2 - its workers (the brigadier a loader); task 105.4
 	# tier 4's stand-in (till «Генеральная репетиция», 105.13) the tier's own (TierForce).
 	if TierForce.own(d.run.level, d.run.path):

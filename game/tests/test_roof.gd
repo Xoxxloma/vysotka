@@ -87,12 +87,12 @@ func _build(roof: bool, reached: int) -> void:
 		T: StubEnemy.make_scene(T, "Стрелок"),
 		Roles.JUMPER: StubEnemy.make_scene(Roles.JUMPER, "Прыгун"),
 		Roles.KAMIKAZE: StubEnemy.make_scene(Roles.KAMIKAZE, "Камикадзе"),
-		Tiers.SHOCK: StubEnemy.make_scene(Tiers.SHOCK, "Стахановец"),
+		Roles.SHOCK: StubEnemy.make_scene(Roles.SHOCK, "Стахановец"),
 		# §8яв.2 (task 24): tier 2's workers in its waves - stubs too.
-		Tiers.LOADER: StubEnemy.make_scene(Tiers.LOADER, "Погрузчик"),
-		Tiers.WELDER: StubEnemy.make_scene(Tiers.WELDER, "Сварщик"),
-		Tiers.INSPECTOR: StubEnemy.make_scene(Tiers.INSPECTOR, "Контролёр ОТК"),
-		Tiers.FIXER: StubEnemy.make_scene(Tiers.FIXER, "Наладчик"),
+		Roles.LOADER: StubEnemy.make_scene(Roles.LOADER, "Погрузчик"),
+		Roles.WELDER: StubEnemy.make_scene(Roles.WELDER, "Сварщик"),
+		Roles.INSPECTOR: StubEnemy.make_scene(Roles.INSPECTOR, "Контролёр ОТК"),
+		Roles.FIXER: StubEnemy.make_scene(Roles.FIXER, "Наладчик"),
 	}
 	_director.setup(_arena, stub, _waves, scenes)
 	_rooms = []

@@ -319,7 +319,7 @@ func test_his_case_only_once_he_is_gone_by_his_desk_his_four_in_the_third_slot()
 	add_node(director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
 	for role: StringName in [Roles.CREEP, Roles.BRUTE, Roles.SUPPORT, Roles.SHOOTER, Roles.JUMPER, Roles.KAMIKAZE,
-			Tiers.SHOCK, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR, Tiers.FIXER, Tiers.FUSED]:
+			Roles.SHOCK, Roles.LOADER, Roles.WELDER, Roles.INSPECTOR, Roles.FIXER, Roles.FUSED]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	director.setup(arena, hero, waves, scenes)
 	var drum := DrumController.new()

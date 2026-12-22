@@ -74,7 +74,7 @@ func _at_the_choice(seed: int) -> StoryDirector:
 	_director = RunDirector.new()
 	add_node(_director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
-	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE, Tiers.SHOCK, Tiers.FIXER]:
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE, Roles.SHOCK, Roles.FIXER]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, stub, _waves, scenes)
 	_ended = []

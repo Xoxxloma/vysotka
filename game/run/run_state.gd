@@ -69,7 +69,7 @@ var house_stage: int = -1
 var bosses_won: int = 0
 var fighting_cleared: int = 0
 var augments_taken: int = 0
-## Rules §8т.4 (task 21): the workshops' roles the run has met (Tiers.NEW_ROLES:
+## Rules §8т.4 (task 21): the workshops' roles the run has met (Roles.of_tier(2):
 ## a room meets one new at most).
 var met_roles: Dictionary[StringName, bool] = {}
 ## Rules §8яв.2г (task 24): the vents will be at the door of this tier's fork

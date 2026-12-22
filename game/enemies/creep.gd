@@ -422,7 +422,7 @@ func _strike() -> void:
 		_struck.append(found)
 		found.take_hit(hit)
 		# Task 47.7 (Nos. 13, 18): its blow on the hero - the shock worker's heavier.
-		Events.sfx.emit(&"shock_hit" if role == Tiers.SHOCK else &"creep_hit", global_position)
+		Events.sfx.emit(&"shock_hit" if role == Roles.SHOCK else &"creep_hit", global_position)
 
 
 ## Aims the lunge (_windup_direction) and draws its zone on the floor - the zone the blow strikes in.

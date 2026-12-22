@@ -90,7 +90,7 @@ func test_the_sixth_heavy_from_tier_1() -> bool:
 	check(Decree.opens_on(Decree.HEAVY, 1) and Decree.exists(Decree.HEAVY), "§8ям.12а heavy from tier 1, its script there")
 	check_near(float(HEAVY.KNOBS[&"decree/heavy_weight"]), 3.0, "§8ям.12а decree/heavy_weight 3 by default")
 	check_eq(HEAVY.heavy_of(1), Roles.BRUTE, "§8ям.12а tier 1's heavy the brute")
-	check_eq(HEAVY.heavy_of(2), Tiers.LOADER, "§8ям.12а tier 2's the loader")
+	check_eq(HEAVY.heavy_of(2), Roles.LOADER, "§8ям.12а tier 2's the loader")
 	for pair: Array in [[1, 2], [4, 2], [6, 2], [7, 2], [8, 3], [12, 4], [20, 7]]:
 		check_eq(HEAVY.heavies_for(pair[0], 3.0), pair[1], "§8ям.12а a wave of %d: %d heavies" % pair)
 	# A wave's elite a heavy elite (the ordinary fighting rooms' tables have
@@ -179,7 +179,7 @@ func test_the_room_only_heavies_and_it_clears() -> bool:
 			check_eq(kind, want, "§8ям.12а tier %d: every enemy in the room a heavy of its tier (no fused)" % tier)
 		check_near(float(decree.record().get("heavies", -1.0)), float(table), "§8ям.12а tier %d: its record the heavies" % tier)
 		if tier >= 2:
-			check(bool(_director.run.met_roles.get(Tiers.LOADER, false)), "§8ям.12а tier 2: the loader met")
+			check(bool(_director.run.met_roles.get(Roles.LOADER, false)), "§8ям.12а tier 2: the loader met")
 		_drop_scene()
 		Tuning.remove_modifiers(SOURCE)
 		Tiers.clear_numbers()

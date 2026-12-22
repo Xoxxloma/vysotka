@@ -666,13 +666,13 @@ func _workshop_roles(type: StringName, layout: RoomLayout, _rng: RandomNumberGen
 ## the presses, the fused, the fixers - cut from the end. The guarantee's fused
 ## with neither spot in the last room before the Brigade on any free floor (§8т.2).
 func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, assigned: Array[StringName], _spot_here: bool, second_half: bool) -> Dictionary:
-	var sure_fixers := 1 if assigned.has(Tiers.FIXER) else 0
-	var sure_fused := 1 if assigned.has(Tiers.FUSED) else 0
+	var sure_fixers := 1 if assigned.has(Roles.FIXER) else 0
+	var sure_fused := 1 if assigned.has(Roles.FUSED) else 0
 	var fused := sure_fused
-	if sure_fused == 0 and d.run.met_roles.has(Tiers.FUSED):
+	if sure_fused == 0 and d.run.met_roles.has(Roles.FUSED):
 		fused = maxi(roundi(Tiers.tuned(&"t2/fused_late")), 1) if second_half else 1
 	var fixers := sure_fixers
-	if d.run.met_roles.has(Tiers.FIXER) or sure_fixers > 0:
+	if d.run.met_roles.has(Roles.FIXER) or sure_fixers > 0:
 		fixers = maxi(roundi(Tiers.tuned(&"t2/fixers_met")), sure_fixers)
 	var red := maxi(roundi(Tiers.knob("red_max", d.run.level)) - sure_fixers - sure_fused - layout.presses.size(), 0)
 	var more_fused := mini(fused - sure_fused, red)
@@ -763,10 +763,10 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 	rows = TierForce.compose(rows, d.run.level, d.run.path, int(roles.get("ordinal", 1)), bool(roles.get("second_half", false)), d._arena.layout if d._arena != null else null, d._decree != null)
 	_crowd = TierForce.crowd_room
 	for role: StringName in Workforce.roles_of(rows):
-		if Tiers.NEW_ROLES.has(role):
+		if Roles.of_tier(2).has(role):
 			d.run.met_roles[role] = true
 	if int(roles.get("fused", 0)) > 0:
-		d.run.met_roles[Tiers.FUSED] = true
+		d.run.met_roles[Roles.FUSED] = true
 	return rows
 
 
@@ -787,11 +787,11 @@ func _music_marks(type: StringName, slot: Dictionary, decree: StringName, is_fig
 ## middle - in the room's count from its first wave (WaveDirector.adopt).
 func _place_fused(layout: RoomLayout) -> void:
 	# §8ях.3 (task 73.2): tier 3 («Учреждение») has no enemies of tiers 1-2 - no fused; nor tier 4 (105.4).
-	if d.run.level >= 3 or layout.fused_spots.is_empty() or not d._enemy_scenes.has(Tiers.FUSED):
+	if d.run.level >= 3 or layout.fused_spots.is_empty() or not d._enemy_scenes.has(Roles.FUSED):
 		return
 	var parent: Node = d._waves.spawn_parent if d._waves.spawn_parent != null else d._waves
 	for spot in layout.fused_spots:
-		var fused := d._enemy_scenes[Tiers.FUSED].instantiate() as Node3D
+		var fused := d._enemy_scenes[Roles.FUSED].instantiate() as Node3D
 		if fused == null:
 			continue
 		var at := d._arena.to_global(Vector3(spot.x, 0.0, spot.y))

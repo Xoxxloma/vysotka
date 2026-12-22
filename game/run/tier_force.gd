@@ -53,13 +53,13 @@ static func stand_in(rows: Array, level: int, path: StringName, layout: RoomLayo
 ## the institution's Nomenklatura man where his floor is open (`layout`), else «Отдел».
 static func heavy(level: int, layout: RoomLayout = null) -> StringName:
 	if level >= 4 and not Tiers.is_roof(level):
-		return OfficeForce.NOMENKLATURA if OfficeForce.open_floor(layout) else OfficeForce.DEPARTMENT
-	return Tiers.LOADER if level >= 2 else Roles.BRUTE
+		return Roles.NOMENKLATURA if OfficeForce.open_floor(layout) else Roles.DEPARTMENT
+	return Roles.LOADER if level >= 2 else Roles.BRUTE
 
 
 ## The mass of `level` (Уплотнение's tenants): tier 1's creep, tiers 2-3 the
 ## shock-worker; tier 4 the corps de ballet (105.5).
 static func mass(level: int) -> StringName:
 	if level >= 4 and not Tiers.is_roof(level):
-		return PalaceForce.CORPS if PalaceForce.LIVE.has(PalaceForce.CORPS) else OfficeForce.DEPARTMENT
-	return Tiers.SHOCK if level >= 2 else Roles.CREEP
+		return Roles.CORPS if PalaceForce.LIVE.has(Roles.CORPS) else Roles.DEPARTMENT
+	return Roles.SHOCK if level >= 2 else Roles.CREEP

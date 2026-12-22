@@ -8,7 +8,7 @@
 ## HUD's mark say the count (DECREE_AUDIT_COUNT, tell_count), the boards the
 ## arrival (DECREE_AUDIT_CAME, tell_event). Its record: hits, came.
 ## R-108 (the lead, §8яэ.3): on tier 3 an elite is only the typist, the
-## Nomenklatura man, the shredder (§8ях.3, OfficeForce.ELITES); the tier's heavy
+## Nomenklatura man, the shredder (§8ях.3, Roles.elites(OfficeForce.TIER)); the tier's heavy
 ## is the Nomenklatura man (§8ях.6) where he fits (OfficeForce.open_floor: no
 ## corridor, 10 x 8 m of floor, 70.1), else the typist.
 extends Decree
@@ -57,15 +57,15 @@ func auditor_role() -> StringName:
 			return role
 	var heavy := Roles.BRUTE
 	if level >= 3:
-		heavy = OfficeForce.NOMENKLATURA if OfficeForce.open_floor(room) else OfficeForce.TYPIST
+		heavy = Roles.NOMENKLATURA if OfficeForce.open_floor(room) else Roles.TYPIST
 	elif level >= 2:
-		heavy = Tiers.LOADER
+		heavy = Roles.LOADER
 	return heavy if scenes.has(heavy) else &""
 
 
 ## R-108: tier 3's auditor - one of its elites, the Nomenklatura man where he fits.
 static func _tier3_elite(role: StringName, room: RoomLayout) -> bool:
-	return OfficeForce.ELITES.has(role) and (role != OfficeForce.NOMENKLATURA or OfficeForce.open_floor(room))
+	return Roles.may_be_elite(role, OfficeForce.TIER) and (role != Roles.NOMENKLATURA or OfficeForce.open_floor(room))
 
 
 func _on_player_hit(hit: HitInfo) -> void:

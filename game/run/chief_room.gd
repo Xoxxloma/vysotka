@@ -12,8 +12,6 @@
 class_name ChiefRoom
 extends RefCounted
 
-const ROLE := &"chief"
-const SCENE_PATH := "res://enemies/chief.tscn"
 const MARK := "chief"
 const TIER := 3
 const TUNING: Dictionary[StringName, float] = {&"t3/chief": 1.0}
@@ -49,7 +47,7 @@ static func is_chief(room: Dictionary) -> bool:
 
 ## The chief's room's waves (the director's rows): he alone.
 static func waves() -> Array:
-	return [[{"role": ROLE, "elite": false}]]
+	return [[{"role": Roles.CHIEF, "elite": false}]]
 
 
 ## The places his room may be (TierPlan.pick_room's `only`): the meeting hall when

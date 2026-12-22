@@ -165,12 +165,12 @@ func test_roles() -> bool:
 	var elites := _elite_roles()
 	var scaled := Tiers.enemy_keys()
 	var roles: Array[StringName] = []
-	roles.assign(RunDirector.DEFAULT_SCENE_PATHS.keys())
+	roles.assign(Roles.TABLE.keys())
 	for role: StringName in tiers_of:
 		if not roles.has(role):
 			roles.append(role)
 	for role in roles:
-		var scene: String = RunDirector.DEFAULT_SCENE_PATHS.get(role, "-")
+		var scene: String = Roles.scene_of(role) if Roles.TABLE.has(role) else "-"
 		var keys := PackedStringArray()
 		var script_path := "-"
 		if scene != "-":
@@ -270,7 +270,7 @@ func test_log_snapshot() -> bool:
 	var waves := add_node(WaveDirector.new()) as WaveDirector
 	var director := add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {}
-	for role: StringName in RunDirector.DEFAULT_SCENE_PATHS:
+	for role: StringName in Roles.TABLE:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	director.setup(arena, player, waves, scenes)
 	var run_log := RunLog.new()
@@ -385,7 +385,7 @@ func _compose(plan: TierPlan, index: int, ordinal: int, path: StringName, run_se
 		rows = Workforce.compose_mix(rows, ordinal, met, assigned, 0, 0)
 		rows = TierForce.compose(rows, tier, path, ordinal, second, layout, false, hash([run_seed, tier, path, index, &"force"]))
 		for role: StringName in Workforce.roles_of(rows):
-			if Tiers.NEW_ROLES.has(role):
+			if Roles.of_tier(2).has(role):
 				met[role] = true
 	return rows
 
@@ -421,9 +421,9 @@ static func _wave_text(wave: Array) -> String:
 static func _role_tiers() -> Dictionary:
 	var by_tier: Dictionary[int, Array] = {
 		1: [Roles.CREEP, Roles.BRUTE, Roles.SUPPORT, Roles.SHOOTER, Roles.JUMPER, Roles.KAMIKAZE],
-		2: Tiers.NEW_ROLES,
-		3: OfficeForce.ROLES + [ChiefRoom.ROLE],
-		4: PalaceForce.ROLES,
+		2: Roles.of_tier(2),
+		3: Roles.of_tier(OfficeForce.TIER) + [Roles.CHIEF],
+		4: Roles.of_tier(PalaceForce.TIER),
 	}
 	var out := {}
 	for tier: int in by_tier:
@@ -448,7 +448,7 @@ static func _elite_roles() -> Dictionary:
 			out[TierPlan.elite_role(second, rng, 1)] = true
 			out[Workforce.elite_role(second, met, rng, false)] = true
 			out[Workforce.elite_role(second, met, rng, true)] = true
-	for role: StringName in OfficeForce.ELITES + PalaceForce.ELITES:
+	for role: StringName in Roles.elites(OfficeForce.TIER) + Roles.elites(PalaceForce.TIER):
 		out[role] = true
 	return out
 

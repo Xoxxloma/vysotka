@@ -48,8 +48,8 @@ func compose(rows: Array, tier: int) -> Array:
 		out.append(heavy)
 		total += heavies
 	counters["heavies"] = float(total)
-	if role == Tiers.LOADER and is_instance_valid(director) and director.run != null:
-		director.run.met_roles[Tiers.LOADER] = true
+	if role == Roles.LOADER and is_instance_valid(director) and director.run != null:
+		director.run.met_roles[Roles.LOADER] = true
 	return out
 
 

@@ -590,7 +590,7 @@ func _roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 		for lying in get_pickups():
 			taken.append(lying.module_id)
 		var role: Variant = enemy.get(&"role")
-		id = ModuleDb.loot_for(role if role is StringName else RunDirector.CREEP, taken, d._loot_rng)
+		id = ModuleDb.loot_for(role if role is StringName else Roles.CREEP, taken, d._loot_rng)
 	if id == ModuleDb.NONE:
 		return
 	var pickup: ModulePickup = _pickup_scene.instantiate()

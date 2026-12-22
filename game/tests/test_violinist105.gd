@@ -330,9 +330,9 @@ func test_his_look_plays_and_strokes() -> bool:
 ## The plan §2.2, (in brackets) on tier 4: his health ×t4/enemy_hp 1.8 = 72, an arc
 ## ×t4/enemy_dmg 1.5 = 16.5; PalaceForce brings him (LIVE), the run builds his scene.
 func test_on_tier_4_72_hp_and_16_5_an_arc() -> bool:
-	check(Tiers.ROLE_SCRIPTS.has("res://enemies/violinist.gd"), "a tier's numbers reach him")
-	check(RunDirector.DEFAULT_SCENE_PATHS.get(PalaceForce.VIOLIN, "") == "res://enemies/violinist.tscn", "his scene by default")
-	check(PalaceForce.LIVE.has(PalaceForce.VIOLIN), "PalaceForce sends him, no stand-in")
+	check(Tiers.enemy_keys().has(&"violin/hp"), "a tier's numbers reach him")
+	check(Roles.scene_of(Roles.VIOLIN) == "res://enemies/violinist.tscn", "his scene by default")
+	check(PalaceForce.LIVE.has(Roles.VIOLIN), "PalaceForce sends him, no stand-in")
 	_knob(&"run/tiers", 4.0)
 	Tiers.apply_numbers(4)
 	check_near(Tuning.f(&"violin/hp", 40.0), 72.0, "×t4/enemy_hp: 72 on tier 4", 0.001)

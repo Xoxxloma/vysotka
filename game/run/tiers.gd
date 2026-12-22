@@ -42,41 +42,11 @@ const SOURCE_T3 := &"tier:3"
 const SOURCE_T4 := &"tier:4"
 ## The most tiers a run goes through (run/tiers; task 105: tier 4 «Дворец» after the Kadrovik).
 const MOST := 4
-## The enemies whose health and damage a tier scales (their scripts' TUNING,
-## TUNING_OWN, TUNING_N): the roles of tier 1, the workshops' (§8т), tier 3's (§8ях).
-const ROLE_SCRIPTS: Array[String] = [
-	"res://enemies/creep.gd", "res://enemies/brute.gd", "res://enemies/shooter.gd",
-	"res://enemies/support.gd", "res://enemies/jumper.gd", "res://enemies/kamikaze.gd",
-	"res://enemies/fixer.gd", "res://enemies/fused.gd", "res://enemies/shock.gd",
-	"res://enemies/loader.gd", "res://enemies/welder.gd", "res://enemies/inspector.gd",
-	# §8ях.2 (the critic, 17.12: «ярус 3 должен быть тяжелее Цехов»): tier 3's six
-	# roles take its multipliers like everybody below them - one rule for every
-	# tier. Not the bosses; the chief's health is his own (chief/hp), his chair's
-	# blows the Nomenklatura man's (nomen/damage, nomen/spin_damage) - scaled.
-	"res://enemies/department.gd", "res://enemies/typist.gd", "res://enemies/nomenklatura.gd",
-	"res://enemies/copier.gd", "res://enemies/courier.gd", "res://enemies/shredder.gd",
-	# Task 105.5: tier 4's (the critic's plan §2.2: numbers before its ×t4/*).
-	"res://enemies/corps_ballet.gd", "res://enemies/ballerina.gd", "res://enemies/bell_singer.gd", "res://enemies/violinist.gd", "res://enemies/trumpeter.gd", "res://enemies/piano.gd",
-]
 ## The roles a series of fists kills on every tier (§8с.12, §8ях.2, §8ях.9 the
 ## author's «падает с одной серии»): the creep and the courier - their health
 ## ×<tier>/creep_hp; the other roles' ×<tier>/enemy_hp. Not «Отдел» since task 94
 ## (a single a quarter stronger than tier 2's shock-worker: ×t3/enemy_hp as he is).
 const ONE_SERIES_HP: Array[StringName] = [&"creep/hp", &"courier/hp"]
-## Rules §8т (task 21, idea 4): the workshops' roles - the fixer (control), the
-## fused (a still threat), the shock-worker (haste).
-const FIXER := &"fixer"
-const FUSED := &"fused"
-const SHOCK := &"shock"
-## Rules §8яв.1 (task 24, D-075): tier 2's three of its own - the loader (the
-## brute's place), the welder (the shooter's), the inspector (the healer's).
-const LOADER := &"loader"
-const WELDER := &"welder"
-const INSPECTOR := &"inspector"
-## §8т.4 with §8яв.2б-2в: the order of tier 2's roles' first meetings
-## (Workforce: the shock-worker the mass of room 1, then one a room - or as many
-## as the guarantee needs - the welder first, the inspector from room 3).
-const NEW_ROLES: Array[StringName] = [SHOCK, WELDER, LOADER, FIXER, FUSED, INSPECTOR]
 ## §8с.8: the tiers' names (keys of the strings table); tier 1 has none yet.
 const NAMES: Dictionary[int, StringName] = {2: &"TIER_NAME_2", 3: &"TIER_NAME_3", 4: &"TIER_NAME_4"}
 ## Rules §8ф (task 21, idea 6): the roof's name, the level after the last tier.
@@ -175,7 +145,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2/press_damage": 40.0,
 	&"t2/press_warn": 0.8,
 	## Rules §8яэ.1 (task 71; §8ях.2): tier 3's numbers - read where tier 2's are
-	## (knob()) on tier 3; the multipliers on every role of ROLE_SCRIPTS, tier 3's
+	## (knob()) on tier 3; the multipliers on every role a force gives out (Roles), tier 3's
 	## six too (the critic, 17.12): the ladder 1 -> 1.3/1.2 -> 1.55/1.35, a step of
 	## +0.25 health and +0.15 damage a tier.
 	&"t3/enemy_hp": 1.55,
@@ -347,11 +317,14 @@ static func clear_numbers() -> void:
 
 
 ## The keys a tier scales: each role's health (<role>/hp) and its damages (a key
-## with "damage" in it), tier 3's roles' too (their own TUNING_OWN, TUNING_N).
+## with "damage" in it), tier 3's roles' too (their own TUNING_OWN, TUNING_N) - the roles
+## a tier's force gives out (Roles), not a room's boss (§8ях.2: the chief's numbers his own).
 static func enemy_keys() -> Array[StringName]:
 	if _scaled_keys.is_empty():
-		for path in ROLE_SCRIPTS:
-			var script := load(path) as GDScript
+		for def: RoleDef in Roles.all():
+			if def.boss:
+				continue
+			var script := load(def.script_path) as GDScript
 			var constants: Dictionary = script.get_script_constant_map() if script != null else {}
 			for name: String in ["TUNING", "TUNING_OWN", "TUNING_N"]:
 				var table: Variant = constants.get(name, {})

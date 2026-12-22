@@ -35,27 +35,27 @@ extends RefCounted
 ## in 4; the fused in the first room from 3 with a spot by its machines that
 ## brings no other new role. The last fighting room before the Brigade takes
 ## every one still unmet whatever its room (the guarantee, §8яв.2в).
-const MIX_ORDER: Array[StringName] = [Tiers.WELDER, Tiers.INSPECTOR, Tiers.FIXER, Tiers.LOADER, Tiers.FUSED]
+const MIX_ORDER: Array[StringName] = [Roles.WELDER, Roles.INSPECTOR, Roles.FIXER, Roles.LOADER, Roles.FUSED]
 const MIX_FROM: Dictionary[StringName, int] = {
-	Tiers.WELDER: 1, Tiers.INSPECTOR: 2, Tiers.FIXER: 3, Tiers.LOADER: 4, Tiers.FUSED: 3,
+	Roles.WELDER: 1, Roles.INSPECTOR: 2, Roles.FIXER: 3, Roles.LOADER: 4, Roles.FUSED: 3,
 }
 ## §8яв.2б.1: what takes a shock-worker's place past t2/shock_share - the met
 ## ones of these, in turn (the inspector is one a wave; the fixers and the fused
 ## have their counts under t2/red_max).
-const FILLERS: Array[StringName] = [Tiers.WELDER, Tiers.LOADER]
+const FILLERS: Array[StringName] = [Roles.WELDER, Roles.LOADER]
 ## §8яв.2б.1: the second half's elite room's elite - one of these met.
-const LATE_ELITES: Array[StringName] = [Tiers.WELDER, Tiers.LOADER]
+const LATE_ELITES: Array[StringName] = [Roles.WELDER, Roles.LOADER]
 ## Tier 1's roles and what they are on tier 2.
 const SWAPS: Dictionary[StringName, StringName] = {
-	Roles.CREEP: Tiers.SHOCK, Roles.BRUTE: Tiers.LOADER, Roles.SHOOTER: Tiers.WELDER,
-	Roles.SUPPORT: Tiers.INSPECTOR, Roles.JUMPER: Tiers.SHOCK, Roles.KAMIKAZE: Tiers.SHOCK,
+	Roles.CREEP: Roles.SHOCK, Roles.BRUTE: Roles.LOADER, Roles.SHOOTER: Roles.WELDER,
+	Roles.SUPPORT: Roles.INSPECTOR, Roles.JUMPER: Roles.SHOCK, Roles.KAMIKAZE: Roles.SHOCK,
 }
 ## The roles that are tier 1's (none of them on tier 2 but the vents').
 const TIER1: Array[StringName] = [
 	Roles.CREEP, Roles.BRUTE, Roles.SHOOTER, Roles.SUPPORT, Roles.JUMPER, Roles.KAMIKAZE,
 ]
 ## The six of tier 2.
-const ALL: Array[StringName] = [Tiers.SHOCK, Tiers.WELDER, Tiers.LOADER, Tiers.FIXER, Tiers.FUSED, Tiers.INSPECTOR]
+const ALL: Array[StringName] = [Roles.SHOCK, Roles.WELDER, Roles.LOADER, Roles.FIXER, Roles.FUSED, Roles.INSPECTOR]
 ## A fused at a wall: this far off it, tried every WALL_STEP along it.
 const WALL_OFF := 1.0
 const WALL_STEP := 1.0
@@ -124,9 +124,9 @@ static func elite_role(second_half: bool, met: Dictionary, rng: RandomNumberGene
 		var late: Array[StringName] = LATE_ELITES.filter(func(role: StringName) -> bool: return met.has(role))
 		if not late.is_empty():
 			return late[rng.randi_range(0, late.size() - 1)]
-	var roles: Array[StringName] = [Tiers.SHOCK]
-	for role: StringName in [Tiers.WELDER, Tiers.LOADER, Tiers.FIXER]:
-		if met.has(role) and (role != Tiers.LOADER or second_half):
+	var roles: Array[StringName] = [Roles.SHOCK]
+	for role: StringName in [Roles.WELDER, Roles.LOADER, Roles.FIXER]:
+		if met.has(role) and (role != Roles.LOADER or second_half):
 			roles.append(role)
 	return roles[rng.randi_range(0, roles.size() - 1)]
 
@@ -146,8 +146,8 @@ static func swap(rows: Array) -> Array:
 			if SWAPS.has(role):
 				enemy["role"] = SWAPS[role]
 			# The inspector is never an elite (§8яв.2): the healer's elite a shock-worker.
-			if enemy.get("elite", false) and enemy["role"] == Tiers.INSPECTOR:
-				enemy["role"] = Tiers.SHOCK
+			if enemy.get("elite", false) and enemy["role"] == Roles.INSPECTOR:
+				enemy["role"] = Roles.SHOCK
 	return rows
 
 
@@ -167,24 +167,24 @@ static func compose_mix(rows: Array, ordinal: int, met: Dictionary, assigned: Ar
 	for wave: Array in rows:
 		for enemy: Dictionary in wave:
 			var role: StringName = enemy["role"]
-			if not enemy.get("elite", false) and role != Tiers.SHOCK and not met.has(role) and not assigned.has(role):
-				enemy["role"] = Tiers.SHOCK
+			if not enemy.get("elite", false) and role != Roles.SHOCK and not met.has(role) and not assigned.has(role):
+				enemy["role"] = Roles.SHOCK
 	var here := met.duplicate()
 	for role in assigned:
 		here[role] = true
-	if here.has(Tiers.INSPECTOR) and (ordinal >= roundi(Tiers.tuned(&"t2/inspector_from")) or assigned.has(Tiers.INSPECTOR)):
+	if here.has(Roles.INSPECTOR) and (ordinal >= roundi(Tiers.tuned(&"t2/inspector_from")) or assigned.has(Roles.INSPECTOR)):
 		for wave: Array in rows:
-			if not wave.any(func(enemy: Dictionary) -> bool: return enemy["role"] == Tiers.INSPECTOR):
-				_in_shock_place(wave, Tiers.INSPECTOR)
+			if not wave.any(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.INSPECTOR):
+				_in_shock_place(wave, Roles.INSPECTOR)
 	one_inspector(rows)
 	put_in(rows, FILLERS.filter(func(role: StringName) -> bool: return here.has(role)))
 	var second: Array = rows[mini(1, rows.size() - 1)]
 	for i in fixers:
-		_in_shock_place(second, Tiers.FIXER)
+		_in_shock_place(second, Roles.FIXER)
 	for i in fused:
 		var first: Array = rows[0]
 		for index in first.size():
-			if first[index]["role"] == Tiers.SHOCK and not first[index].get("elite", false):
+			if first[index]["role"] == Roles.SHOCK and not first[index].get("elite", false):
 				first.remove_at(index)
 				break
 	if ordinal >= roundi(Tiers.tuned(&"t2/shock_share_from")):
@@ -203,7 +203,7 @@ static func share_shock(rows: Array, extra: int, fillers: Array[StringName]) -> 
 	for wave: Array in rows:
 		total += wave.size()
 		for enemy: Dictionary in wave:
-			if enemy["role"] == Tiers.SHOCK:
+			if enemy["role"] == Roles.SHOCK:
 				shocks += 1
 	var cap := floori(float(total) * clampf(Tiers.tuned(&"t2/shock_share"), 0.0, 1.0))
 	var turn := 0
@@ -211,7 +211,7 @@ static func share_shock(rows: Array, extra: int, fillers: Array[StringName]) -> 
 		var best: Array = []
 		var most := 0
 		for wave: Array in rows:
-			var plain := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Tiers.SHOCK and not enemy.get("elite", false)).size()
+			var plain := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.SHOCK and not enemy.get("elite", false)).size()
 			if plain > most:
 				most = plain
 				best = wave
@@ -225,7 +225,7 @@ static func share_shock(rows: Array, extra: int, fillers: Array[StringName]) -> 
 ## `role` in the place of a plain shock-worker of `wave`; with none, one more.
 static func _in_shock_place(wave: Array, role: StringName) -> void:
 	for enemy: Dictionary in wave:
-		if enemy["role"] == Tiers.SHOCK and not enemy.get("elite", false):
+		if enemy["role"] == Roles.SHOCK and not enemy.get("elite", false):
 			enemy["role"] = role
 			return
 	wave.append({"role": role, "elite": false})
@@ -238,10 +238,10 @@ static func one_inspector(rows: Array) -> void:
 	for wave: Array in rows:
 		var inspectors := 0
 		for enemy: Dictionary in wave:
-			if enemy["role"] == Tiers.INSPECTOR and not enemy.get("elite", false):
+			if enemy["role"] == Roles.INSPECTOR and not enemy.get("elite", false):
 				inspectors += 1
 				if inspectors > 1:
-					enemy["role"] = Tiers.SHOCK
+					enemy["role"] = Roles.SHOCK
 
 
 ## The assigned roles not in the waves yet, each in a shock-worker's place -
@@ -262,7 +262,7 @@ static func put_in(rows: Array, roles: Array) -> void:
 		turn += 1
 		var replaced := false
 		for enemy: Dictionary in wave:
-			if enemy["role"] == Tiers.SHOCK and not enemy.get("elite", false):
+			if enemy["role"] == Roles.SHOCK and not enemy.get("elite", false):
 				enemy["role"] = role
 				replaced = true
 				break
