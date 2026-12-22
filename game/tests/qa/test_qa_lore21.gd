@@ -1,18 +1,6 @@
-## Acceptance, rules 8p (task 21, idea 1, D-058; game-developer2's ce4f6e2, the scriptwriter's
-## 6912401, 61c02f8): the three's lore in their talks.
-## 2: the group lore (6 lines a character, TALK_<WHO>_LORE_<N>) from story/returns 3 the
-##    round's fourth (house, tries, shelter, lore, house...), in order, once each.
-## 3: after the breakthroughs 2-4 - their groups as after1's, the whole group in a row in the
-##    first talk after; of several reached at once only the highest, the lower never later.
-## 4: a line's condition `when` {"breakthroughs": [min, max]}: the recognition lines (the
-##    scriptwriter's: TALK_TEACHER/ENGINEER_HOUSE_4, TRIES_4, SHELTER_3, TALK_DOCTOR_HOUSE_3,
-##    TRIES_3, SHELTER_2) only at 3-4; the doctor's «...и это кресло» (TALK_DOCTOR_TRIES_2)
-##    only at 0-2.
-## 5: Рыжий silent - no line of his in a talk.
-## The talks as the game opens them, a first talk each return: Dialogues.opening(who) (the
-## code's, by name) on a meta file of this test's own; the returns and breakthroughs counted
-## by MetaStore as a run's end and a scene do.
-## Mutation (the lead): a lore line out of order.
+## Acceptance, rules 8p: the three's lore in their talks - the group lore from story/returns 3 every fourth talk, in
+## order, once each; after breakthroughs 2-4 their groups whole (the highest only); lines by `when` breakthroughs;
+## Рыжий silent. Talks as Dialogues.opening(who) opens them, on a meta file of this test's own.
 extends "res://tests/qa/qa_base.gd"
 
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]

@@ -1,10 +1,6 @@
-## Acceptance, rules §8яу.20 «Вечный двигатель» (task 60.8, 5436458a; the author: «думаю что у вечного
-## двигателя должно быть что то типа урон всем кто попал под рывок + время восстановления рывка -50%»):
-## the crossing held, at psychosis 60 and over his dash hurts every enemy his body passes through for 15
-## (the hero's damage, `player/damage_scale`, as «Замыкание»), once a dash, no push, no stun; his dash
-## comes back in half its time (0.6 -> 0.3 s, §1.2). At 59 none of it.
-## The real game on the drum's loop (qa_fight51), the card taken as the card screen gives it
-## (Upgrades.apply), the dash on the real keys (a move key and the dash).
+## Acceptance, rules §8яу.20 «Вечный двигатель»: at psychosis 60+ the hero's dash hurts every enemy his body passes
+## through for 15 (x player/damage_scale), once a dash, no push, no stun, and comes back in half its time (§1.2); at
+## 59 none of it. The real game on the drum's loop (qa_fight51), the card by Upgrades.apply, the dash on real keys.
 extends "res://tests/qa/qa_fight51.gd"
 
 const FROM := 60.0

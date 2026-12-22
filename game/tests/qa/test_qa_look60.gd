@@ -1,13 +1,6 @@
-## Acceptance, task 60.5-60.6 (af38d0fd, 472b0cb1; rules §8як.8, §8яу.40, 6fdb9067):
-## - §8як.8 (the author: «броня в менюшке слева наползает на здоровье и выглядит некрасиво плюс знак +
-##   перед числом убрать»): on the plate under the dial the armour a bare number, no «+», in its own
-##   cell with a seam after the health; no text runs into the next for any health up to three figures;
-## - §8яу.40 (the author: «шум при 80 психоза чуть меньше сделать рамку ... лучше добавить иногда
-##   горизонтальных прострелов»): at 80 and over, now and then a streak of static across the screen,
-##   6-16 px of 900, 0.18 s, on average once in 6 s at 80 (×0.6-1.4); below 80 none; with the screen's
-##   glitches off (`psychosis/screen_glitch` 0) none, the frame on the edges still there.
-## The plate read on its labels as drawn (their glyphs, not their boxes); the edges by ui/edge_noise.gd
-## (is_on, is_streaking, streak_band).
+## Acceptance, rules §8як.8: on the plate under the dial the armour a bare number in its own cell, nothing running
+## into its neighbour; §8яу.40: at psychosis 80+ a streak of static across the screen now and then (6-16 px of 900,
+## 0.18 s, once in 6 s on average), none below 80 or with psychosis/screen_glitch 0. Edges: ui/edge_noise.gd.
 extends "res://tests/qa/qa_fight51.gd"
 
 const META18 := preload("res://tests/qa/test_qa_meta18.gd")

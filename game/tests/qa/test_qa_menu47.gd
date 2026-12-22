@@ -1,19 +1,6 @@
-## Acceptance, design.md «Запуск, меню, пауза» p. 2 with its 47.8 (3467e53c; the author: «тёмный
-## киберпанк, но с неоном… всё по арт-библии», «без табло вообще»; game-developer-3's 886b9f31):
-## the main menu's key art, alive.
-## - No LED board in the menu.
-## - The art: no teal, no red and no gold (the art bible's signals; the author: «Красного
-##   нет»); violet is the ripple's alone (the shader's, not the art's).
-## - «мерцание неона» off: the neon steady; on: it flickers. «сбои экрана» off: no ripple;
-##   weak: the ripple at half its strength; full: whole, once in 20-40 s.
-## - The same art behind the settings and the menu's question (the settings' dim not opaque).
-## - All of it within 1600x900 and 1920x1080, the art covering the screen.
-## - No white words in the menu and its settings (cream, the muted ochre; no signal, no gold).
-## Read by game-developer-3's names: Boot.backdrop (ui/menu_backdrop.gd under the CanvasLayer
-## «Backdrop»: advance(), is_flickering(), ripples(), is_rippling(), RIPPLE_EVERY, WEAK, its
-## ShaderMaterial's flicker and ripple_strength), Boot.settings (SettingsScreen, its Root/Dim), the menu's Root/Title and
-## Root/Shade, is_confirming(); Settings.set_flicker(), set_glitches(); the art
-## res://art/ui/main_menu/keyart.png.
+## Acceptance, design.md «Запуск, меню, пауза» p. 2: the main menu's key art, alive - no LED board, no teal, red or
+## gold in the art (violet the shader's ripple alone), the neon's flicker and the screen's ripple by the settings, the
+## same art behind the settings and the question, fit at 1600x900 and 1920x1080, no white words. Boot.backdrop.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")

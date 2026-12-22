@@ -1,31 +1,6 @@
-## Acceptance, rules 8м (task 18, D-055; e2c0d57, the critic's review f8c3991, the lead's
-## answers 7d3e70d): seven more lasting purchases on the scale of 8л - the engineer's
-## «Броня», «Сервопривод», «Пневмоудар», «Перестановка», «Серия», «Шлейф», the doctor's
-## «Подпитка» - and one multiplier of every price.
-## 1: the rows by when they are sold - at once, tier 2, tiers 3-4 - and within that as the
-##    task's tables: the doctor's 9, the engineer's 21 (task 44.6, the catalog's order: the lead 10 Dec).
-## 2: «Броня» 8/12/16/20 (§8яц.5: +8/+4/+4/+4; 15/20/25/30 in 44.6), full at the shelter's door and as a rest starts (§8яц.9), not in a fight; a
-##    blow: «Заслон», «Панцирь» whole -> «Защита», «Демпфер», «Дежурный» -> the armour -> the
-##    health; true damage (the fall, the glitch's shock) into the armour and the health past
-##    them all (the kamikaze's blast a blow, 7d3e70d); a blow all in the armour a blow -
-##    Events.player_hit, i-frames, its push, the strike's windup broken; heals the health
-##    only; the record's armour apart; the vents' task failed by it.
-## «Сервопривод» fists/interval and fists/finisher_recovery ÷ (1 + 0.06 n), times «Палов»;
-## «Пневмоудар» (task 65, the author: «переделывай») the loop's strong strike 1 -> 0.85 -> 0.7 s
-## and 30 -> 33 -> 36, its push as it was, outside the loop nothing; «Серия» the third punch
-## 180° (fists/finisher_arc_deg), the first two and the dash's 110°.
-## 4: «Шлейф» - the dash's teal strip 1.2 m for 1 s; an enemy that touched it half as fast
-##    for 1.5 s, not renewed, 2 s after it no new strip; no elite, no boss.
-## 5: «Подпитка» - every 15th enemy down a run +3 a step, not past the most, the phantoms not
-##    counted. 6: meta/price_scale. 8: the boss's door writes three multipliers.
-##
-## The code, as its authors named it (their letters, 5 December): game-developer's
-## «§8м-data», «§8м-effects» in res://run/meta_perks.gd, «§8м-armor» in res://core/health.gd
-## (player.armor(), max_armor(), refill_armor(); player/max_armor; HitInfo.armor_taken),
-## «§8м-feed» in res://run/run_director.gd (feed_kills()), «§8м-vent» in
-## res://run/teacher_tasks.gd; the room's armor_damage; the tier's fists_at_boss,
-## fists_at_boss_meta, fists_at_boss_all {damage, tempo, product}. game-developer2's
-## MetaTrail (director.trail(), strips(), free_in(enemy), slows(enemy)). PENDING until each.
+## Acceptance, rules 8м: seven lasting purchases on the scale of 8л - «Броня» (the armour and the order of damage),
+## «Сервопривод», «Пневмоудар», «Перестановка», «Серия», «Шлейф», «Подпитка» - their rows and prices, meta/price_scale,
+## and the boss's door's three multipliers. Code markers «§8м-armor», «§8м-vent» in the game's files.
 extends "res://tests/qa/qa_base.gd"
 
 const PERKS_PATH := "res://run/meta_perks.gd"
@@ -37,7 +12,7 @@ var META_PATH: String = qa_meta_path("meta18")
 
 ## §8м.1: the rows by when they are sold, within that the task's tables.
 const DOCTOR_ROWS: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind", &"revive_hp"]
-## §8яу.21 (task 50): the psych's three - «Усилитель» (booster), «Тактовая частота» (clock) at once, «Развёртка» (unfold)
+## §8яу.21: the psych's three - «Усилитель» (booster), «Тактовая частота» (clock) at once, «Развёртка» (unfold)
 ## at tier 2 - and «Модуль «Белый шум»» at once, in the catalog's order; §8яу.28: the teacher's «Допуск» (blat), tier 2.
 const ENGINEER_ROWS: Array[StringName] = [
 	&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor",
@@ -60,7 +35,7 @@ const KNOBS_8M := {
 	&"meta/trail/sec": 1.5, &"meta/trail/slow": 0.5, &"meta/trail/immune": 2.0, &"meta/trail/life": 1.0,
 	&"meta/trail/width": 1.2, &"meta/feed/kills": 15.0, &"meta/feed/heal": 3.0, &"meta/price_scale": 1.0,
 }
-## 2: the armour's points a step and «Броня» 1 (§8яц.5, task 59.6; +15/+5/+5/+5 in 44.6, 15/10/10/10 before).
+## 2: the armour's points a step and «Броня» 1 (§8яц.5).
 const ARMOR_STEPS := [8.0, 4.0, 4.0, 4.0]
 const ARMOR_1 := 8.0
 ## «Защита» at three (§8л), «Демпфер» (§8б.16).
@@ -73,12 +48,12 @@ const BLAST := 30.0
 ## recovery (rules 2.4).
 const SERVO := 0.06
 const PALOV := 1.2
-## Task 67 (game-developer): «Рефлекс Палова» ур. 2 at power 1 (+55 % at 1.5) - its two copies gone.
+## «Рефлекс Палова» ур. 2 at power 1 (+55 % at 1.5).
 const PALOV_2 := 1.0 + 0.55 / 1.5
 const INTERVAL := 0.28
 const RECOVERY := 0.45
 const WINDUP := 0.25
-## Task 65: the loop's strike (§8ящ, 30 and 1 s) by the steps of «Пневмоудар».
+## The loop's strike (§8ящ, 30 and 1 s) by the steps of «Пневмоудар».
 const PNEUMO_PAUSE := [1.0, 0.85, 0.7]
 const PNEUMO_DAMAGE := [30.0, 33.0, 36.0]
 ## The arcs of the fists.
@@ -102,7 +77,7 @@ const CALM := {
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"module/lunge/speed": 1000.0, &"wave/spawn_telegraph": 0.0,
 	&"run/rewards": 1.0, &"meta/perks": 1.0,
 }
-## The drum's loop (preset 7, R-46), as test_qa_loop10.
+## The drum's loop (preset 7), as test_qa_loop10.
 const LOOP := {
 	&"run/rewards": 1.0,
 	&"meta/perks": 1.0,
@@ -450,10 +425,10 @@ func _out() -> bool:
 	return not bool(director.call(&"in_basement")) and int(director.run.room) == 1
 
 
-## 2 (the key rule, the lead's mutation: the armour before the scales): a blow -
-## «Заслон» and «Панцирь» take it whole, then «Защита» and «Демпфер», then the armour, then
-## the health. «Броня» 1 (8, §8яц.5) and «Защита» 3: 8 -> 6.72 in the armour (1.28 left), 20 -> 16.8: 1.28 the armour,
-## 15.52 the health; with «Демпфер» 10 -> 7.14; the kamikaze's blast a blow (7d3e70d): the casing takes it, else 25.2 - 8, 17.2.
+## 2 (the armour before the scales): a blow - «Заслон» and «Панцирь» take it whole, then «Защита» and «Демпфер»,
+## then the armour, then the health. «Броня» 1 (8, §8яц.5) and «Защита» 3: 8 -> 6.72 in the armour (1.28 left),
+## 20 -> 16.8: 1.28 the armour, 15.52 the health; with «Демпфер» 10 -> 7.14; the kamikaze's blast a blow: the
+## casing takes it, else 25.2 - 8, 17.2.
 func test_the_order_of_damage() -> bool:
 	_fresh(0, {&"armor": 1, &"guard": 3})
 	await _setup(18010)
@@ -485,7 +460,7 @@ func test_the_order_of_damage() -> bool:
 	check(not player.has_screen(), "control: «Заслон» spent")
 	check_near(_armor(), ARMOR_1, "§8м.2 «Заслон» takes the blow whole: the armour untouched")
 	await game_seconds(0.8)
-	# The kamikaze's blast: a blow (7d3e70d).
+	# The kamikaze's blast: a blow.
 	player.set_casing(1)
 	await _blast()
 	check_eq(player.get_casing(), 0, "§8м.2 (7d3e70d) the kamikaze's blast a blow: «Панцирь» takes it")
@@ -689,8 +664,8 @@ func _strike_on(creep: Enemy) -> Dictionary:
 	return {}
 
 
-## «Пневмоудар»: §8м (task 65, the author: «переделывай») - the loop's strike, the solo blow
-## (30, 17 m/s, 1 s): its pause −0.15 s and its damage +10 % a step, the push as it was.
+## «Пневмоудар» (§8м): the loop's strike, the solo blow (30, 17 m/s, 1 s): its pause −0.15 s and its damage
+## +10 % a step, the push as it was.
 func test_pneumo_s_numbers() -> bool:
 	_fresh(1000)
 	await _setup(18060, {}, LOOP)
@@ -752,9 +727,9 @@ func _dash_strike_on(degrees: float) -> bool:
 	return hit
 
 
-## «Серия» (tier 2): the third punch of a series strikes an arc of 180° (its own knob
-## fists/finisher_arc_deg, 110 before), the first two and the strike out of a dash 110°: a
-## creep at 70° - only the third with it, none without; at 100° none; at 30° all.
+## «Серия» (tier 2): the third punch of a series strikes an arc of 180° (its own knob fists/finisher_arc_deg),
+## the first two and the strike out of a dash 110°: a creep at 70° - only the third with it, none without; at
+## 100° none; at 30° all.
 func test_series_180_for_the_third_only() -> bool:
 	_fresh(1000)
 	_perks().call(&"open_tier", 2)
@@ -893,7 +868,7 @@ func test_a_tier_walked_the_armour_full_in_every_room_and_the_boss_s_door() -> b
 		director.grant_upgrade(id)
 	var types: Array[String] = []
 	var down := 0
-	# §8яц.9 (the author: «наверное надо восстанавливать только в комнатах отдыха»): the armour as he left the room before.
+	# §8яц.9: the armour restored in rest rooms only - as he left the room before.
 	var left := _max_armor()
 	for step in 30:
 		var type := String(director.call(&"room_type"))

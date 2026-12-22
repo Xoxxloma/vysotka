@@ -1,23 +1,6 @@
-## Acceptance, rules 8м (task 18, D-055; e2c0d57, f8c3991, 7d3e70d): what the seven new
-## purchases show - game-developer2's part.
-## 1: the engineer's 17 rows and the doctor's 9 on one screen at 1280x720 (the virtual
-##    1600x900), no scrolling, every row open to the keys and the gamepad's cross; Enter
-##    buys.
-## 2: «Броня»'s grey bar (Palette.GREY) right over the health's, a point as wide as a point
-##    of health, with its number; none without the armour.
-## 3: «Перестановка» in a rest - «E — переставить каморы»; E: the drum on the screen, the
-##    game paused; a chamber, then another - they swap what they hold (§8яу.1, task 50: no
-##    cursed one - any of the six); the hammer in its place - what came under it fires next; an
-##    empty one under it at the close - on to the next loaded, free, no pause; with
-##    «Перемена» E asks which; the record of each swap.
-##
-## The code, as game-developer2 named it (his letter, 5 December): «§8м.1» in
-## res://ui/perk_shop_screen.gd (Row_<id> in RowBox_<id>, its Panel); overlay.hud
-## get_armor_bar() (ProgressBar "Armor", its style "fill"), get_armor_text(),
-## get_health_bar(); overlay.rest_hint_text(), overlay.rest_choice (RestChoiceScreen:
-## is_open(), Row_swap, Row_reorder), overlay.reorder (ChamberReorderScreen: is_open(),
-## picked(), pick(chamber), can_pick(chamber); keys 1-7, Esc); RunLog "reorder" {a, b,
-## a_held, b_held}, "reorder_hammer" {from, to}. PENDING until each.
+## Acceptance, rules 8м: what the seven new purchases show - the shops' rows on one screen by keys and the cross,
+## «Броня»'s grey armour on the HUD's plate, «Перестановка» in a rest (the drum's screen, two chambers swap, the
+## hammer in its place, the record of each swap).
 extends "res://tests/qa/qa_base.gd"
 
 const META18 := preload("res://tests/qa/test_qa_meta18.gd")
@@ -30,7 +13,7 @@ var META_PATH: String = qa_meta_path("meta18ui")
 const VIRTUAL := Vector2(1600.0, 900.0)
 ## The armour's bar right over the health's, at most this gap, px.
 const GAP := 6.0
-## Rules 8як.8: the panel of hud_B4 (game-developer-3) - its psychosis arc the mark.
+## Rules 8як.8: the HUD's panel - its psychosis arc the mark.
 const PANEL := "class_name PsychosisArc"
 const HINT_BOTH := "E — обменять улучшение или переставить каморы"
 
@@ -105,10 +88,10 @@ func _walk_down(screen: Node, ids: Array[StringName], step: Callable) -> Array[S
 	return seen
 
 
-## 1: the engineer's 21 rows (task 44.6, the catalog's order: test_qa_meta18.ENGINEER_ROWS) and the doctor's 9 on one screen: the panel within the virtual
-## 1600x900, every row inside it, nothing scrolls (a ScrollContainer may be there, its content
-## fitting - dd3134a); S, ↓ and the cross go down through
-## every row open to buy in the rules' order; Enter buys «Броня».
+## 1: the engineer's 21 rows (the catalog's order: test_qa_meta18.ENGINEER_ROWS) and the doctor's 9 on one
+## screen: the panel within the virtual 1600x900, every row inside it, nothing scrolls (a ScrollContainer may be
+## there, its content fitting); S, ↓ and the cross go down through every row open to buy in the rules' order;
+## Enter buys «Броня».
 func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
 	_fresh(100)
 	MetaStore.reach_tier(2)
@@ -126,8 +109,8 @@ func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
 		if panel == null:
 			continue
 		check(panel.size.x <= VIRTUAL.x + 0.5 and panel.size.y <= VIRTUAL.y + 0.5, "§8м.1 the %s's screen fits 1280x720 (the virtual 1600x900): %s" % [who, panel.size])
-		# §8м.1 «без прокрутки»: nothing scrolls - a ScrollContainer may be there (game-developer2's
-		# dd3134a, the plan 26 A8: for strings longer than the table's), its content fits it.
+		# §8м.1 «без прокрутки»: nothing scrolls - a ScrollContainer may be there (for strings longer than the
+		# table's), its content fits it.
 		for node in screen.find_children("*", "ScrollContainer", true, false):
 			var scroll := node as ScrollContainer
 			var down := scroll.get_v_scroll_bar()
@@ -199,10 +182,10 @@ func test_the_armour_s_bar() -> bool:
 		return true
 	check_eq(String(hud.call(&"get_armor_text")), "8", "§8м.2 with §8яц.5 its number «8»")
 	var fill := bar.get_theme_stylebox(&"fill") as StyleBoxFlat
-	# §8як.8 (hud_B4): the armour steel - a light cold grey, no signal colour (the mock-up's #c9d2de).
+	# §8як.8: the armour steel - a light cold grey, no signal colour (#c9d2de).
 	check(fill != null and fill.bg_color.s <= 0.2 and fill.bg_color.v >= 0.6, "§8як.8 the armour steel, a light grey, no colour: %s" % (str(fill.bg_color) if fill != null else "no fill"))
-	# §8як.8 (task 27 §10, the author's hud_B4): the armour steel plates round the health's arc - §8м.2's bar
-	# over the health's replaced; its value, share, grey and number as before.
+	# §8як.8: the armour steel plates round the health's arc - §8м.2's bar over the health's replaced; its
+	# value, share, grey and number as before.
 	player.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD))
 	await physics_frames(2)
 	check_eq(String(hud.call(&"get_armor_text")), "3", "§8м.2 5 off: «3»")
@@ -288,7 +271,7 @@ func test_reorder_in_a_rest() -> bool:
 	no_hit_stop()
 	await physics_frames(3)
 	check_eq(_hint(), "", "§8м.3 in a fighting room no hint of the rest")
-	# Task 67.2: «Перемена» a rest's action (rest/swap_per_run 1) - an upgrade to give up is all it needs.
+	# «Перемена» a rest's action (rest/swap_per_run 1) - an upgrade to give up is all it needs.
 	director.grant_upgrade(&"karepin")
 	drum.install(1, &"stun")
 	drum.install(3, &"lunge")

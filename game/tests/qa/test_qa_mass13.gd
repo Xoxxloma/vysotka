@@ -1,20 +1,6 @@
-## Acceptance, rules 8d.8 and 22 (task 13, D-048; R-67 bd58139; game-developer2's
-## f155560): the ducts' masses cut low. The measure (R-67): one standing close behind a
-## mass, on the far side from the camera, is seen from the game's camera at his waist
-## (0.9 m) and his crown (1.7 m) - the rays from the camera to those points meet
-## nothing drawn - at every mass of every place, plain and mirrored.
-## The hero stands there (his centre his radius off the mass's north face, every half
-## metre along it where the floor is free), aiming south (the camera's lead toward
-## the aim, its full 1 m, the worst case), the camera snapped to him as the game holds
-## it (its bounds); a ray meets what the room draws - each visible mesh by its
-## triangles, not the bodies (a mass's body, the rivets' stop, stays 2.2 m high).
-## The top of the mass a slab, not see-through (§8d.8): its meshes are opaque.
-## Till the code holds `const MASS_KEY := &"vent/mass_height"`, PENDING.
-##
-## ДЕФЕКТ Q-30 (f155560; game-developer2), closed in 8f9c544: the masses were cut at
-## 1.2 m, what hung on their faces was not - the enemies' grates (1.9-2.6 m), the
-## breaches (to 3 m), the Housekeeper's eye, the fans' board and its beacon in the air
-## over the cut; in vent_box a grate's frame hid the waist of one behind the mass.
+## Acceptance, rules 8d.8 and 22: the ducts' masses cut low - one standing close behind a mass, on the far side from
+## the camera, is seen from the game's camera at his waist (0.9 m) and crown (1.7 m) at every mass of every place,
+## plain and mirrored (rays against the drawn triangles); the mass's top an opaque slab; nothing hangs over it (Q-30).
 extends "res://tests/qa/qa_base.gd"
 
 const MASSES: Array[StringName] = [&"duct_wall", &"duct"]
@@ -157,10 +143,8 @@ func test_nothing_hangs_over_a_cut_mass() -> bool:
 						if mesh.mesh != null and mesh.is_visible_in_tree():
 							way_top = maxf(way_top, (mesh.global_transform * mesh.get_aabb()).end.y)
 					check(way_top <= mass_top + 0.05, "§8d.8 (Q-30) %s: the way in %s (%s) on the mass %s drawn to %.2f m, the mass cut at %.2f m" % [label, entry.name, entry.kind, layout.obstacles[o], way_top, mass_top])
-			# Whatever else hangs on a mass's face (a kit of the wall, a hazard and its
-			# beacon, a sign): off the floor, by the face, not by a wall of the room -
-			# no higher than the cut. (game-developer2 found the eye and the fans' board
-			# so, f155560.)
+			# Whatever else hangs on a mass's face (a kit of the wall, a hazard and its beacon, a sign): off the
+			# floor, by the face, not by a wall of the room - no higher than the cut.
 			var half := layout.size * 0.5
 			for o in layout.obstacles.size():
 				if not MASSES.has(layout.obstacle_kind(o)):

@@ -1,29 +1,6 @@
-## Acceptance, rules 8c.2 and 8c.5-10 (task 10, D-045; 823cab3, 58b3cbc, 3ab9ddb,
-## df8b51d): the drum's loop at preset 7.
-## 5: a swing of the fists that hit anyone takes 0.4 s off the recharge (a swing,
-##    not an enemy; a strike out of a dash too; the strong strike not); the base 6 s;
-##    the 4 s floor only on the base («Циатим»), «Рекуператор» 0.3 more a swing.
-## 6-7 with §8ящ (task 65, `[АВТОР]` 16.12): F with the drum charged fires the chamber under
-##    the hammer at once; the hammer on to the next loaded one; the empties skipped; RMB is
-##    the strong strike alone (30, 17 m/s), never a shot.
-## 8: a passive chamber's misfire «ОСЕЧКА · «Имя»» on F spends the charge; a strike broken
-##    off in its windup, or with nobody alive, spends nothing.
-## 9 as §8яу.12-16 (task 50) changed it: Q only charged and with somebody alive - the drum
-##    spins and fires a loaded chamber drawn at random (one loaded - that one), no strong
-##    blow, for the charge (6 s, the fists charge it), the pause 0.35 s, the hammer past
-##    the drawn one; a passive's misfire the whole charge, half with «Храповик»
-##    (`drum/ratchet` 1, `drum/q_misfire_cost` 0.5). The old step (q_cost_mode,
-##    q_recharge, passive_skip_cost) is gone.
-## 10: the fists glow - teal charged, violet with an overclocked one under the hammer
-##    (§8яу.6; it was the cursed one); with rules 8ya-d.1 (task 25) the next chamber's
-##    family's colour (amber the technics'), a passive next never lit (it was grey steel),
-##    dim while it charges (it was nothing).
-##
-## The code (game-developer2's slice 10.2): DrumController strike_shot(),
-## charge_by_fists(), cooldown_left(), install(); Drum shot_chamber(); DrumLoop
-## glows(). Until the code holds `drum/charge_per_hit`, PENDING; the tests that
-## fire by RMB wait for the strike too (`strike/windup`, game-developer's 10.1).
-## The others start the recharge by Q (its shot spends the charge, §8яу.12).
+## Acceptance, rules 8c.2 and 8c.5-10 with §8ящ and §8яу.12-16: the drum's loop at preset 7 - a swing that hit takes
+## 0.4 s off the 6 s recharge (the 4 s floor on the base only); F fires the chamber under the hammer, RMB is the strong
+## strike alone; a passive's misfire spends the charge; Q fires a loaded chamber drawn at random; the fists' glow.
 extends "res://tests/qa/qa_base.gd"
 
 ## task-10.cfg's drum: the loop, the rewards' drum, no grab, no psychosis bonus.
@@ -36,10 +13,10 @@ const LOOP := {
 const BASE := 6.0
 const CHARGE := 0.4
 const WINDUP := 0.25
-## §8ящ.3 (task 65): the strong strike in the loop - 30 and 17 m/s.
+## §8ящ.3: the strong strike in the loop - 30 and 17 m/s.
 const SOLO_DAMAGE := 30.0
 const SOLO_PUSH := 17.0
-## «Циатим-46» a card at the power 1 (§8яс, on both steps; 0.8 before).
+## «Циатим-46» a card at the power 1 (§8яс, on both steps).
 const TSIATIM := 0.867
 ## The floor of 8b.15 raised for its test: two «Циатим» of 0.867 make 6 x 0.75 = 4.51, over the game's 4 s.
 const FLOOR_RAISED := 5.0
@@ -186,10 +163,9 @@ func _taken_by(act: Callable) -> float:
 	return left - float(drum.cooldown_left()) - (clock.now - t0)
 
 
-## 6, 7 with §8ящ (task 65, `[АВТОР]` 16.12: «удар точно должен быть отдельно»): F with the
-## drum charged fires the chamber under the hammer at once - the wave 25, no blow of the fist -
-## the hammer back on the wave (the empties skipped), the recharge 6 s; RMB then is the strong
-## strike alone - 30 and 17 m/s, nothing fired (§8ящ.3); F charged again: the wave once more.
+## 6, 7 with §8ящ: F with the drum charged fires the chamber under the hammer at once - the wave 25, no blow of
+## the fist - the hammer back on the wave (the empties skipped), the recharge 6 s; RMB then is the strong strike
+## alone - 30 and 17 m/s, nothing fired (§8ящ.3); F charged again: the wave once more.
 func test_f_fires_the_chamber_then_rmb_strikes_alone() -> bool:
 	await _setup(10201)
 	var bag := await _enemy(&"creep", _ahead(1.5))
@@ -230,7 +206,7 @@ func test_f_fires_the_chamber_then_rmb_strikes_alone() -> bool:
 
 
 ## 5: 6 s with no swings; a punch that hit three - 0.4, not 1.2; a miss - 0; the
-## strong strike - 0 (58b3cbc); a strike out of a dash - 0.4.
+## strong strike - 0; a strike out of a dash - 0.4.
 func test_the_fists_charge_0_4_a_swing_that_hit() -> bool:
 	await _setup(10202)
 	var three: Array[Enemy] = []
@@ -302,8 +278,8 @@ func test_the_fists_charge_0_4_a_swing_that_hit() -> bool:
 
 
 ## 5 (8b.15): two «Циатим» - the base floored (reward/drum_cooldown_min raised to 5 s: two «Циатим» of 0.867
-## make 4.51, over the game's 4 - §8яс; 3.84 floored at 4.0 before); the fists go under it (one swing: 4.6);
-## «Рекуператор» 0.3 more a swing (0.7).
+## make 4.51, over the game's 4 - §8яс); the fists go under it (one swing: 4.6); «Рекуператор» 0.3 more a swing
+## (0.7).
 func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bool:
 	var up := global_script(&"Upgrades")
 	await _setup(10203, {&"reward/drum_cooldown_min": FLOOR_RAISED})
@@ -319,7 +295,7 @@ func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bo
 		await game_seconds(0.2))
 	check_near(taken, CHARGE, "§8c.5 the fists go under the floor: 5.0 - 0.4 = 4.6", 2.0 * TICK)
 	up.call(&"clear")
-	# Task 67 (game-developer): «Рекуператор» ур. 2 - its 0.3 s at power 1 (ур. 1 0.2 s).
+	# «Рекуператор» ур. 2 - its 0.3 s at power 1 (ур. 1 0.2 s).
 	up.call(&"apply", {&"recuperator": 2})
 	director.run.upgrades[&"recuperator"] = 2
 	await physics_frames(2)
@@ -362,7 +338,7 @@ func test_a_passive_chamber_misfires_on_f_and_spends_the_charge() -> bool:
 	return true
 
 
-## 8 (3ab9ddb): the charged strike broken off in its windup - nothing fired, the
+## 8: the charged strike broken off in its windup - nothing fired, the
 ## drum still charged, the hammer where it was; RMB with nobody alive - the same.
 func test_a_strike_broken_off_or_with_nobody_alive_spends_nothing() -> bool:
 	await _setup(10205)
@@ -371,8 +347,7 @@ func test_a_strike_broken_off_or_with_nobody_alive_spends_nothing() -> bool:
 	var shots := fired.size()
 	await tap(&"grab")
 	await game_seconds(0.08)
-	# Task 25 §1, 8ya-d.5b: a blow that pushes the hero 6 m/s or more breaks the windup (a light
-	# one no longer does).
+	# 8ya-d.5b: a blow that pushes the hero 6 m/s or more breaks the windup (a light one does not).
 	player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, bag, Vector3.LEFT, 8.0))
 	await game_seconds(WINDUP + 0.2)
 	check(_strike_hits(bag).is_empty(), "control: the strike was broken off")
@@ -420,7 +395,7 @@ func _q_and_stand() -> float:
 	return moved_at - _q_at if moved_at > 0.0 else 1.0
 
 
-## §8яу.12-14 (task 50): Q of the loop. Uncharged - nothing, no pause. One loaded chamber (the wave) -
+## §8яу.12-14: Q of the loop. Uncharged - nothing, no pause. One loaded chamber (the wave) -
 ## Q fires it: no strong blow, the recharge 6 s the fists charge, the pause 0.35 s. Nobody alive - nothing.
 func test_q_fires_a_loaded_chamber_for_the_charge() -> bool:
 	await _setup(10206)
@@ -520,7 +495,7 @@ func test_q_draws_among_the_loaded_and_the_ratchet_halves_a_misfire() -> bool:
 	return true
 
 
-## §8яу.15 (task 50): «Пулемётная лента» - Q (and the strike) draw among the firing chambers only: a
+## §8яу.15: «Пулемётная лента» - Q (and the strike) draw among the firing chambers only: a
 ## passive never comes up, an overclocked one does; the recharge x0.9 (belt/reload).
 func test_the_belt_draws_the_firing_ones_and_reloads_x0_9() -> bool:
 	var up := global_script(&"Upgrades")
@@ -590,11 +565,9 @@ static func _close(a: Color, b: Color) -> bool:
 	return absf(a.r - b.r) < 0.06 and absf(a.g - b.g) < 0.06 and absf(a.b - b.b) < 0.06
 
 
-## 10 (3ab9ddb) as rules 8ya-d.1 changed it (task 25 §2-3, game-developer's 3f95581): teal with
-## an active of the teal family next and the drum charged, violet with an overclocked one (§8яу.6;
-## it was the cursed one); a passive next never lights them (a misfire ahead - it was grey steel);
-## recharging dim in the next chamber's colour (it was dark). The hammer moved by F (Q draws at
-## random since §8яу.12).
+## 10 with rules 8ya-d.1: teal with an active of the teal family next and the drum charged, the glitch's static
+## colour with an overclocked one (§8яу.6); a passive next never lights them (a misfire ahead); recharging dim in
+## the next chamber's colour. The hammer moved by F (Q draws at random, §8яу.12).
 func test_the_fists_glow_by_the_charge_and_the_chamber() -> bool:
 	await _setup(10208)
 	await _enemy(&"creep", _ahead(6.0))
@@ -617,8 +590,7 @@ func test_the_fists_glow_by_the_charge_and_the_chamber() -> bool:
 	await physics_frames(3)
 	glow = _glow()
 	check(not bool(glow.get("shown", true)), "§8яд.1 (it was grey steel) charged, a passive under the hammer: never lit - %s" % [glow.get("color")])
-	# «Разрядник» (the chain, the amber family) next, recharging: dim in its colour (§8яд.1; it
-	# was dark).
+	# «Разрядник» (the chain, the amber family) next, recharging: dim in its colour (§8яд.1).
 	await _fire()
 	await game_seconds(0.2)
 	check(not drum.is_ready(), "control: the drum recharges after the misfire")
@@ -633,7 +605,7 @@ func test_the_fists_glow_by_the_charge_and_the_chamber() -> bool:
 	glow = _glow()
 	var plain: Color = glow.get("color", Color())
 	check(bool(glow.get("shown", false)) and plain.h >= 0.05 and plain.h <= 0.11 and not _close(plain, Palette.GLITCH), "control: charged, the plain «Разрядник» next - amber %s" % [plain])
-	# §8яу.6: the same chamber overclocked - the glitch's (task 57: its white, the ball static).
+	# §8яу.6: the same chamber overclocked - the glitch's colour (its white, the ball static).
 	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
 	await physics_frames(3)
 	check_eq(_hammer(), 2, "control: the overclocked «Разрядник» (3) under the hammer")

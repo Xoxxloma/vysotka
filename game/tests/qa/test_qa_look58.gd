@@ -1,25 +1,6 @@
-## Acceptance of batch 58, stage 1, in a fight of the real game (main.tscn, the drum's loop, keys):
-## - task 57 (CLAUDE.md, the art bible §2, design.md's note atop it, 14 Dec: «возьмем Д»): the
-##   glitch and psychosis are running black-and-white static in a steady white contour; violet is
-##   nobody's. The psychosis' arc, an overclocked chamber on the drum and over the hero, a
-##   phantom's body (its red outline an enemy's still), «Рассинхрон»'s mark on the enemies it
-##   knocked out of step (§8яф.18: 6 s), the breakdown - static; the grain harsher with psychosis;
-##   no violet anywhere in the scene, in a fight at 75 or in the breakdown.
-## - task 56's tail (§8яф.14, §8яф.17, §8яф.18 with batch 58's lines):
-##   «Сцепка» - a dash through one enemy couples it 4 s and it is seen alone too: a cuff of links
-##   on the floor under it, drawn by its time left; two coupled - a link between them, 0.30 m
-##   across (0.42 made 28 % smaller, c381c2b2: the author «уменьшить бы процентов на 25-30»);
-##   its slot held all along (no trophy has a pause: no waiting state);
-##   «Перекур» - a quarter of a hit (4 s, 4 m) a pale stretch of the health arc past his health;
-##   everybody 4 m off - it comes back and that stretch flares; the window run out - gone; the last
-##   enemy dead - nothing back;
-##   «Горячий цех» - a phantom the hero's fist killed throws a billet at the nearest real enemy
-##   within 8 m: 70 to it, where it stood at the throw; the billet his - no red anywhere on it, no
-##   red circle; a thin cold white ring of its 2 m with a dark ink where it lands; its throw's sound.
-## Read by the code's names: art/static_look.gd (KEY, wears, ui_material, phantom_material,
-## desync_material, picture_material), Trophies (of, coupled, owed, desynced), the chain's look
-## (ChainLook: cuff_of, links), DesyncLook (marked, shells_of), HotBillet (group hot_billets, Ring),
-## HudDial.HealthArc (owed_share, flare, returned), ChamberMark (shown, its Overclock sprite).
+## Acceptance in a fight of the real game (main.tscn, the drum's loop, keys): the glitch and psychosis are static in a
+## white contour, violet is nobody's (art bible §2, §8яф.18); «Сцепка» (§8яф.14) - a cuff and a link; «Перекур» - the
+## owed quarter on the health arc; «Горячий цех» (§8яф.17, §8яф.18) - the billet the hero's, no red on it.
 extends "res://tests/qa/qa_fight51.gd"
 
 const STATIC := preload("res://art/static_look.gd")
@@ -30,7 +11,7 @@ const PSY := {
 const SHOT_PSY := 10.0
 ## §8яф.18: «Рассинхрон» - 6 s out of step.
 const DESYNC_SEC := 6.0
-## §8яф.14: «Сцепка» - coupled 4 s; batch 58: links 0.30 m across (0.42 made 28 % smaller, c381c2b2).
+## §8яф.14: «Сцепка» - coupled 4 s; its links 0.30 m across.
 const COUPLED_SEC := 4.0
 const LINK_WIDTH := 0.3
 ## §8яф.14: «Перекур» - a quarter of a hit back, 4 s, nobody within 4 m.
@@ -100,7 +81,7 @@ func _signals_under(under: Node) -> Array[StringName]:
 	return out
 
 
-## The overclocked «Импульс Гарина» fired by F (§8ящ, task 65; charged first): the psychosis it added.
+## The overclocked «Импульс Гарина» fired by F (§8ящ; charged first): the psychosis it added.
 func _overclocked_shot(way: Vector3) -> float:
 	check(await _to(&"wave"), "control: the overclocked «Импульс Гарина» under the hammer, charged")
 	place_player(_centre)
@@ -139,15 +120,14 @@ func _phantom(at: Vector3, hp: float) -> Enemy:
 	return enemy
 
 
-# --- task 57: the static --------------------------------------------------------------------------
+# --- the static (art bible §2) ------------------------------------------------------------------
 
 ## The psychosis' arc, the overclocked chamber (the drum, the mark over the hero), «Рассинхрон»'s
 ## mark (6 s), a phantom - static; the grain harsher with psychosis; no violet in the scene at 75
 ## nor in the breakdown.
 func test_the_glitch_is_static_in_a_fight_and_violet_is_nobody_s() -> bool:
-	# The glitch's colours, which the older acceptance tests (board13, bossglitch12, neon12, holo13,
-	# bars25, film49) now compare with: the static's white, its pale captions - a steady cold white,
-	# no hue; its black.
+	# The glitch's colours, which other acceptance tests compare with: the static's white, its pale captions -
+	# a steady cold white, no hue; its black.
 	for pair: Array in [["GLITCH", Palette.GLITCH], ["GLITCH_PALE", Palette.GLITCH_PALE], ["GLITCH_HOT", Palette.GLITCH_HOT]]:
 		var white: Color = pair[1]
 		check(white.s < 0.15 and white.v > 0.85 and white.b >= white.r, "art bible §2, task 57: Palette.%s a cold white, no hue: %s" % [pair[0], white])

@@ -1,27 +1,6 @@
-## Acceptance, the author's task 25 sections 9 and 11 with rules 8ya-d.5b and 8ya-d.5g.
-## Section 9, the hero's look - variant A (the author: «давай контур только по силуэту»): in a
-## fight a thin teal line along his silhouette only (an object's mask, no inner edges: no ink on
-## him), the see-through silhouette only where something not his hides him (not his own parts),
-## a thin ring with a dark edge and the aim's arrow instead of the soft spot; the enemies as they
-## were (their rule after the author agrees). The shelter: test_qa_shelter16. The look's parts by
-## their own materials (the shaders' text: the stencil's mark and its tests).
-## Section 11 (the cursor sheet:
-## «прицел 2 / прицел форма 3 / все средние»): the game's own cursor, in the real game (main.tscn,
-## the drum's loop). Headless the game puts none up (Settings: a window only) - attached here as
-## Settings does with a window (FightCursor.attach). What it draws is read from `shown` / state_cursor_now()
-## ({kind, at, scale, ring, dot, hollow, glow, hot}). The rules:
-## - in a fight with the mouse, form 2 (an open ring with ticks in its gaps); the ring always the
-##   hero's teal, brighter and glowing once the drum is charged; violet with the cursed one next;
-##   the dot in the middle the next chamber's family colour (8ya-d.1: teal «Импульс», «Стриж»,
-##   «Помеха», «Сцепка»; amber «Синтез», «Керогаз», «Разрядник», «Панцирь», «Таран-привод»), grey
-##   and hollow before a misfire (a passive or an empty chamber);
-## - an aim chamber's aim open: form 3, at the white circle's centre (where the throw lands);
-## - the shelter, a pause, no hero (a menu): an arrow; on the gamepad none (the arrow at his ring);
-## - its size small / medium / large, medium by default;
-## - never red (red is the enemies' and danger's alone).
-## The code by name (game-developer's 21f93d2): FightCursor (attach, state_now, shown, Kind, SCALES),
-## Settings (cursor_size, set_cursor_size, CURSOR_*, DEFAULTS), ChamberMark, Strike.is_aiming,
-## ModuleEffects (marker_point).
+## Acceptance, rules 8ya-d.5b, 8ya-d.5g, 8ya-d.7: the hero's look in a fight (a thin teal line along his silhouette
+## only, the see-through copy only where something not his hides him, a thin ring and the aim's arrow) and the game's
+## own fight cursor (form 2 by the drum, form 3 aiming, an arrow off the fight, none on the gamepad, sizes, never red).
 extends "res://tests/qa/qa_base.gd"
 
 ## «Тонкая» line and ring: the line this many pixels at most, the ring's teal band this wide (m).
@@ -127,12 +106,12 @@ func _cursor_now() -> Dictionary:
 	return shown if not shown.is_empty() else _cursor.call(&"state_now")
 
 
-## True while the dot goes by the chamber's type (question 44's default), not 8ya-d.1's family.
+## True while the dot goes by the chamber's type (chamber/mark_colors 0), not 8ya-d.1's family.
 func _by_type() -> bool:
 	return Tuning.f(&"chamber/mark_colors", 0.0) < 0.5
 
 
-## The dot's colour by the chamber under the hammer: by its type (question 44) or by 8ya-d.1's
+## The dot's colour by the chamber under the hammer: by its type or by 8ya-d.1's
 ## family - teal, amber, grey (passive, empty); §8яу.1: no cursed one's violet.
 func _family(chamber: int) -> StringName:
 	var cylinder: Drum = drum.drum
@@ -173,12 +152,10 @@ func _not_red(state: Dictionary, where: String) -> void:
 			check(COLORS.signal_of(value) != COLORS.RED, "§8яд.5б the cursor never red: its %s %s (%s)" % [key, value, where])
 
 
-## Section 11 with 8ya-d.5b, 5g, 7: form 2 in a fight - the ring the hero's teal, bright and glowing
-## charged (8ya-d.7, the lead's reading in 3ca6768: as the fist - a misfire ahead never: dim, no
-## glow), dim recharging; the dot by the family, grey and hollow before a misfire. «Импульс» (teal),
-## «Кинетик» (passive), «Разрядник» (amber) under the hammer in turn (put there: Q draws at random
-## since §8яу.12), each charged, then Q and its recharge. §8яу.1, 6 (task 50): no cursed one - an
-## overclocked one next turns the ring violet, as the fist, its dot its own colour.
+## 8ya-d.5b, 5g, 7: form 2 in a fight - the ring the hero's teal, bright and glowing charged (a misfire ahead:
+## dim, no glow), dim recharging; the dot by the family, grey and hollow before a misfire. «Импульс» (teal),
+## «Кинетик» (passive), «Разрядник» (amber) under the hammer in turn (put there: Q draws at random, §8яу.12), each
+## charged, then Q and its recharge. §8яу.1, 6: an overclocked one next turns the ring violet, its dot its own.
 func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 	await _setup(25111)
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
@@ -403,9 +380,8 @@ func test_the_hero_s_look_a_in_a_fight() -> bool:
 		var way := Vector3(tip.x - player.global_position.x, 0.0, tip.z - player.global_position.z)
 		check(dark and way.length() > 0.3, "control: the arrow teal with a dark edge: tip %s" % [tip])
 		check(way.length() > 0.3 and rad_to_deg(way.angle_to(Vector3.RIGHT)) <= 20.0, "§8яд.5г the arrow along his aim (+X): %s" % [way])
-	# The enemies: as they were till §8як.13 (the author's «да», 1a01a76) - then their red line by the
-	# silhouette like his (game-developer's EnemyLine: a mask after the toon, the line after it, red,
-	# his width); their spot underfoot stays.
+	# The enemies (§8як.13): their red line by the silhouette like his (EnemyLine: a mask after the toon, the
+	# line after it, red, his width); their spot underfoot stays.
 	var creep_look := creep.find_children("*", "Decal", true, false)
 	var creep_mask := false
 	var creep_lines: Array[ShaderMaterial] = []

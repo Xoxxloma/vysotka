@@ -1,17 +1,6 @@
-## Acceptance, rules 8b.24 (task 8, D-044) - the upgrades' part of the run's record -
-## and 7a.3 (33613db): the boss's pace off the hero's base speed.
-## 24: each choice - what was offered, what was taken, the screen's seconds, the
-## room's number; at the door of the boss - the fists' damage and tempo factors from
-## the upgrades and their product. The forks keep what the path taken changed.
-## 7a.3: the personas' speed is a share of the hero's base `player/speed`; «Тяга
-## Кораблева» speeds the hero, not her.
-##
-## The code (game-developer's 169d802): RunLog.tier_snapshot() "choices" (kind,
-## room, type, offered, taken, chamber, replaced, screen_sec), "fists_at_boss"
-## (damage, tempo, product), "forks"[].change; RunDirector offered_upgrades(),
-## get_upgrade_pickups(); Upgrades.apply/clear. The augments' part of the record
-## comes with game-developer2's part E. Until the code holds `"fists_at_boss"`,
-## PENDING.
+## Acceptance, rules 8b.24 - the upgrades' part of the run's record (each choice: offered, taken, the screen's
+## seconds, the room; the forks' changes; the fists' factors at the boss's door) - and 7a.3: the boss's pace off
+## the hero's base `player/speed` («Тяга Кораблева» speeds the hero, not her).
 extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("log8")
@@ -165,9 +154,8 @@ func _off_from(boss: Node3D, far: float) -> void:
 			return
 
 
-## 7a.3 (33613db): with two «Тяга Кораблева» the hero runs 7 x 1.21 (task 51: «Тяга» x1.1; x1.15 before), the boss walks
-## as fast as without. Her walk: §8яц.6 (task 59) took the cook's walk after her window away (her «Выпад» in its
-## place) - the concierge walks, keeping 6-8 m off the hero: she is brought to it by the early switches (75 %, 35 %),
+## 7a.3: with two «Тяга Кораблева» the hero runs 7 x 1.21, the boss walks as fast as without. Her walk (§8яц.6:
+## the concierge walks, keeping 6-8 m off the hero): she is brought to it by the early switches (75 %, 35 %),
 ## the hero put 12 m off her whenever she is nearer than 9 m.
 func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 	var speeds: Array[float] = []
