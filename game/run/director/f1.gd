@@ -1,5 +1,5 @@
-## F1's own starts of a run (the author's, the tests'): the Host's arena alone, tier 2's stairs, the boss's room, the neighbours' tour.
-## RunDirector's part (RunContext.f1): the Host's arena its own; the run's enemies' scenes, the room's info and the house the director's.
+## F1's own starts of a run (for playtests and tests): the Host's arena alone, tier 2's stairs, the boss's room,
+## the neighbours' tour. RunDirector's part (RunContext.f1): it owns the Host's arena.
 extends Node
 
 var d: RunDirector
@@ -120,10 +120,8 @@ func on_host_fell(_fallen: Host) -> void:
 	d.run_ended.emit(d.summary())
 
 
-## F1's starts of a run (the author's, the tests'): the neighbours' tour
-## (event/tour), the Host's arena alone (run/start_at_host), tier 2's stairs
-## (run/start_tier 2), the boss's room (run/start_at_boss). True when one of them
-## began the run.
+## F1's starts of a run: the neighbours' tour (event/tour), the Host's arena alone (run/start_at_host), tier 2's
+## stairs (run/start_tier 2), the boss's room (run/start_at_boss). True when one of them began the run.
 func author_start() -> bool:
 	host_arena = false
 	_host = null
@@ -134,19 +132,19 @@ func author_start() -> bool:
 		start_tour(1, 1)
 		return true
 	if d.run.tier != null and TierPlan.tuned(&"run/start_at_host") >= 0.5:
-		# Rules §8яе.0 (plan 26, step 11): the Host's arena alone; every new run there again.
+		# Rules §8яе.0: the Host's arena alone; every new run there again.
 		d.lay_meta()
 		_start_host()
 		return true
 	if d.run.tier != null and Tiers.start_tier() >= 2:
-		# Rules §8с.1 (run/start_tier 2, the author's and the tests'): the run begins
-		# on the stairs before tier 2's room 1 - with run/start_at_boss in its boss's room.
+		# Rules §8с.1 (run/start_tier 2): the run begins on the stairs before tier 2's room 1 - with
+		# run/start_at_boss in its boss's room.
 		d.lay_meta()
 		ctx.rooms.enter_tier(Tiers.start_tier(), TierPlan.tuned(&"run/start_at_boss") >= 0.5)
 		return true
 	if d.run.tier != null and TierPlan.tuned(&"run/start_at_boss") >= 0.5:
-		# The author's level of the boss alone: the run starts in her room, as the
-		# tier's last; no screen before the climb. Every new run starts there again.
+		# The boss's level alone: the run starts in her room, as the tier's last; no screen before the climb.
+		# Every new run starts there again.
 		d.run.room = ctx.rooms.boss_room()
 		d.lay_meta()
 		d.enter_room(true)

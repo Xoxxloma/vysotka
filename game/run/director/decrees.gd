@@ -1,5 +1,5 @@
-## The decrees (rules §8ям, task 31): which a room has, its start and end, F1's force.
-## RunDirector's part (task 32 T2): it holds the room's decree.
+## The decrees (rules §8ям): which one a room has, its start and end, F1's force.
+## RunDirector's part: it holds the room's decree.
 extends Node
 
 var d: RunDirector

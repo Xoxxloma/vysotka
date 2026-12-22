@@ -1,29 +1,6 @@
-## Task 83 (rules §8яяа): the easter rooms in a run - the director's part. The rules of
-## when and where are EasterRooms' (run/easter/easter_rooms.gd), the Zone's own the
-## field's (run/easter/zone_field.gd).
-##   The door: a room whose one way on leads to a plain fight (EasterRooms.fits) opens
-##     its second door place too - KIND_DOOR, «Проход запрещён», the nut's stencil - in
-##     the tier its easter was drawn for (`easter/chance`, `easter/force`), from the
-##     drawn room on; at most one a run (RunState.easter keeps it). Through it the easter
-##     takes that fight's place: the run's room counts on past it.
-##   The easter (the Zone): no enemy, no music; its way out (KIND_OUT) leads to the
-##     exit room with the rewards. Another easter's room is its own script's (EasterRooms
-##     ROOMS "room": a Node, begin(part) builds its room by build_room() and ends it by
-##     finish(won); stop(); caught(hit) - true when a death in it is its own business);
-##     none - a stub: straight to the exit room, no reward. With `easter/force` 1 a tier
-##     each shows its own (EasterRooms.may_show).
-##   The death in it is none of the run's: Health.before_death is the part's there - the
-##     hero stands up in the exit room with the health he came in with; no life of
-##     «Вторая попытка» spent, no revive scene. Won or not, the hero comes to the exit room
-##     with his health of the way in (the author, 20.12: a bonus room). The exit room: as a rest with no heal and
-##     no psychosis taken (the author: «комната типа отдыха (без восстановления хп)»);
-##     its door on to the tier's next room, as ever. Won: the same room, the rewards -
-##     one of three: a card a level higher (UpgradePickup, `level/risk_step` as the stairs'),
-##     big scrap (`zone/scrap`), «настоящее желание» - hidden till taken: one more life.
-##   The run's log: Events.easter_logged - the door shown, the way in, the end (its
-##     outcome, its seconds), the reward.
-## DoorsPart's hooks call open_door() and on_door(); RunDirector.room_type() asks room_type().
-## No class_name: RunDirector.EasterPart.
+## The easter rooms of a run (rules §8яяа), the director's part: the easter's door, its room (the Zone or its own
+## script's), the exit room with the rewards. When and where are EasterRooms', the Zone's field zone_field.gd's.
+## A death inside is none of the run's: the hero comes to the exit room with the health he came in with.
 extends RefCounted
 
 const RULES := preload("res://run/easter/easter_rooms.gd")
@@ -277,9 +254,8 @@ func _caught(hit: HitInfo) -> bool:
 	return true
 
 
-## The exit room: the hero's say at death his own again, his health of the way in back
-## whatever the end (the author: «в случае победы выходить с тем же хп с которым и
-## зашел»); won - the rewards.
+## The exit room: the hero's say at death his own again, his health of the way in back whatever the end
+## (§8яяа: a bonus room); won - the rewards.
 func _start_exit(won: bool) -> void:
 	var health := ctx.fight.player_health()
 	if health != null:

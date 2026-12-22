@@ -1,7 +1,6 @@
-## What a run's parts share (plan §2.4, engineering §4.2): the director's neighbours - the room, the hero, the waves,
-## the drum - and its parts, typed. The director makes one and fills it; a part reads it, its host's own state
-## through the host's public entries. A part that keeps this is a Node child of the director: a RefCounted part
-## holding this while this holds the part would be a cycle that never frees.
+## What a run's parts share (engineering §4.2): the director's neighbours (room, hero, waves, drum) and its parts,
+## typed. The director makes and fills it; a part reads its host's state through the host's public entries.
+## A part keeping this is a Node child of the director: a RefCounted part held both ways would never free.
 class_name RunContext
 extends RefCounted
 

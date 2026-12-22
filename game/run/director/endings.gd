@@ -1,12 +1,10 @@
-## The run director's endings (task 46 T4 - out of run_director.gd): a run left mid-way
-## for the menu (§8н.3), the mark of a run under way and its recovery after a crash
-## (the save), the run closed - its summary, the meta's numbers, the end state - and
-## the hero's death with who killed him. RunDirector holds it (RunContext.endings); the end's numbers
-## are its own. No class_name: preload("res://run/director/endings.gd").
+## The run director's endings: a run left for the menu (§8н.3), the mark of a run under way and its recovery after
+## a crash (§8ы.5), the run closed (its summary, the meta's numbers, the end state) and who killed the hero.
+## RunDirector holds it (RunContext.endings). No class_name: preload("res://run/director/endings.gd").
 extends Node
 
-## Task 100: the tags of the Kadrovik's own attacks - a stamp's blow and its «ОТКАЗАНО», a line, a
-## ring; one that outlived him carries itself as its source (kadr_stamp.gd and the rest).
+## The tags of the Kadrovik's own attacks - a stamp's blow and its «ОТКАЗАНО», a line, a ring; one that outlived
+## him carries itself as its source (kadr_stamp.gd and the rest).
 const KADR_TAGS: Array[StringName] = [
 	preload("res://enemies/kadr_stamp.gd").TAG, preload("res://enemies/kadr_stamp.gd").REFUSAL_TAG,
 	preload("res://enemies/kadr_resolution.gd").TAG, preload("res://enemies/kadr_circular.gd").TAG,
@@ -15,7 +13,7 @@ const KADR_TAGS: Array[StringName] = [
 var d: RunDirector
 var ctx: RunContext
 ## The run's end for its summary and the three's lines (ShelterTalks): who killed the hero - his name
-## and his kind; the rooms done and the psychosis as it ended (§8н.8, R-85); its highest (0..100).
+## and his kind; the rooms done and the psychosis as it ended (§8н.8); its highest (0..100).
 var killer: String = ""
 var killer_kind: String = ""
 var rooms_done: int = 0
@@ -73,8 +71,8 @@ func quit_run() -> bool:
 	return true
 
 
-## The run ends (a death, a victory, the menu): the rooms done (R-85: a death in
-## room 3 - 2), the psychosis now, and a return to the shelter counted (§8н.9).
+## The run ends (a death, a victory, the menu): the rooms done (a death in room 3 - 2), the psychosis now, and a
+## return to the shelter counted (§8н.9).
 ## Rules §8ы.5: the run's mark kept - `rooms` cleared, its scrap, the house's count.
 func mark_run(rooms: int) -> void:
 	if d.run == null:
@@ -121,16 +119,16 @@ func close_run(victory: bool) -> void:
 	psychosis_at_end = ctx.drum.psychosis_total() if ctx.drum != null else 0.0
 	psychosis_peak = maxf(psychosis_peak, psychosis_at_end)
 	MetaStore.add_story_return()
-	# Rules §8о.2 (the critic's review): what the run was, for the lines that must
-	# be true; task 27 §3: how it ended, for the three's lines (ShelterTalks).
+	# Rules §8о.2: what the run was, for the lines that must be true, and how it ended, for the three's lines
+	# (ShelterTalks).
 	MetaStore.note_run_end("victory" if victory else "death", rooms_done, d.run.scrap, {
 		"killer": "" if victory else killer_kind, "reach": _reach(), "psy": Psychosis.peak_word(psychosis_peak),
 		"place": "%d:%d" % [d.tier_number(), d.run.room],
 	})
 
 
-## Task 27 §3: how far the run went (TierDef.reach) - tier 2 "t2" (§8яэ.1: tier 3 "t3"; 105.4: tier 4
-## and on "t4"), the Trio's room "trio", the rest of tier 1 "t1"; "" outside the tiers.
+## How far the run went (TierDef.reach) - tier 2 "t2" (§8яэ.1: tier 3 "t3", tier 4 and on "t4"), the Trio's
+## room "trio", the rest of tier 1 "t1"; "" outside the tiers.
 func _reach() -> String:
 	if d.tier_number() == 0:
 		return ""
@@ -149,13 +147,10 @@ func on_player_died(hit: HitInfo) -> void:
 	d.run_ended.emit(d.summary())
 
 
-## Task 27 §3 (ShelterTalks): what killed the hero - "fall" (a pit), "breakdown"
-## (the drum's glitch), "brigade" (tier 2's boss: its chain or one of its men;
-## the author through the lead), "kadrovik" (tier 3's boss, task 100: _by_kadrovik),
-## "works" (any other enemy of tier 2 - task 100, the lead: of tier 2 only, «цеха»
-## are its; one condition till the author asks for each), "trio" (the boss of tier
-## 1), else the enemy's role (creep, brute, shooter...); "" with nobody to blame,
-## and for an enemy of tier 3 and on that is not the Kadrovik's (no set: the entry
+## What killed the hero (ShelterTalks) - "fall" (a pit), "breakdown" (the drum's glitch), "brigade" (tier 2's
+## boss: its chain or one of its men), "kadrovik" (tier 3's boss: _by_kadrovik), "works" (any other enemy of
+## tier 2 only: «цеха» are its), "trio" (the boss of tier 1), else the enemy's role (creep, brute, shooter...);
+## "" with nobody to blame, and for an enemy of tier 3 and on that is not the Kadrovik's (no set: the entry
 ## goes on down the order).
 func kind_of_killer(hit: HitInfo) -> String:
 	if hit.tag == Player.FALL_TAG:
@@ -174,10 +169,10 @@ func kind_of_killer(hit: HitInfo) -> String:
 	return String((hit.source as Enemy).role)
 
 
-## Task 100 (the lead: as the Brigade with its men): the Kadrovik killed him - his own blow (his
-## stamps, sheets, lines and rings carry him as their source), an attack of his kinds that outlived
-## him (KADR_TAGS), or an enemy's blow in his hall: only he and the clerks of his «По вызову» fight
-## there - theirs, or a sheet's, a clerk's shot's or an archive file's whose thrower is gone.
+## The Kadrovik killed him (as the Brigade with its men) - his own blow (his stamps, sheets, lines and rings carry
+## him as their source), an attack of his kinds that outlived him (KADR_TAGS), or an enemy's blow in his hall:
+## only he and the clerks of his «По вызову» fight there - theirs, or a sheet's, a clerk's shot's or an archive
+## file's whose thrower is gone.
 func _by_kadrovik(hit: HitInfo) -> bool:
 	var from := is_instance_valid(hit.source)
 	if (from and hit.source is Kadrovik) or KADR_TAGS.has(hit.tag):
