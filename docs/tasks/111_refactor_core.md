@@ -487,3 +487,4 @@
   - `look._death_clip` (`art/boss_look.gd`);
   - `look.call(&"_end_action")`;
   - `_player._start_dash`.
+- **Части Трёхликой без приватного — fcf50888.** `boss_runs`, `boss_cook`, `boss_concierge`, `boss_doubles`, `boss_death`: `private` → 0. Новые входы `hold_state`, `dazed_for`, `title_off`, `end_flash`. Запущен срез `ChamberFx.soft_smoke/soft_puff` (26 вызовов извне).
