@@ -69,10 +69,8 @@ const TEACHER_HEIGHT := 760.0
 const COLOR_OURS := Palette.ALLY
 ## The world's technology (art bible §2.7), dim: the scrap.
 const COLOR_SCRAP := Color(1.0, 0.62, 0.25)
-const COLOR_LOCKED := Color(0.5, 0.54, 0.6)
+const COLOR_LOCKED := UiStyle.COLOR_LOCKED
 const COLOR_DONE := Palette.GREEN
-const COLOR_ROW := Color(1.0, 1.0, 1.0, 0.035)
-const COLOR_ROW_FOCUS := Color(0.8, 0.63, 0.28, 0.12)
 
 ## One width for the three: the engineer's rows (§8м.1, §8л.15) fit a 900 px screen a line each, the lock's
 ## «откроется после победы над Трёхликой» a line too.
@@ -89,8 +87,8 @@ const ROW_GAP := 1
 const BLOCK_GAP := 4
 ## The ally's name over his rows.
 const NAME_FONT := UiStyle.FONT_HEADING + 8
-## A row's words this far in from its edges.
-const ROW_MARGIN := 14
+## A row's words this far in from its edges: the inset of its button (UiStyle.row_button).
+const ROW_MARGIN := UiStyle.ROW_MARGIN
 ## The parts: a row's line, the teacher's notebook and tabs, the archive's tab, the reset's question.
 const ROW := preload("res://ui/perk_shop_row.gd")
 const NOTEBOOK := preload("res://ui/perk_shop_notebook.gd")
@@ -576,7 +574,7 @@ func _row_button(id: StringName) -> Button:
 	button.name = "Row_%s" % id
 	button.focus_mode = Control.FOCUS_ALL
 	button.custom_minimum_size.y = ROW_HEIGHT
-	_style_row(button)
+	UiStyle.row_button(button, COLOR_OURS)
 	button.pressed.connect(buy.bind(id))
 	# §8э.2: the mouse takes the focus, never from the stick.
 	UiFocus.hover(button)
@@ -739,16 +737,7 @@ func _build_ui() -> void:
 
 ## The dimmed screen and the panel in its middle; its column.
 func _build_frame() -> VBoxContainer:
-	var dim := ColorRect.new()
-	dim.name = "Dim"
-	dim.color = UiStyle.COLOR_DIM
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(centre)
+	var centre := UiStyle.modal_centre(self)
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(COLOR_OURS, 0.55)))
@@ -888,30 +877,9 @@ static func flat_button(button_name: String, text: String, font_size: int) -> Bu
 	button.focus_mode = Control.FOCUS_ALL
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.add_theme_font_size_override(&"font_size", font_size)
-	_style_row(button)
+	UiStyle.row_button(button, COLOR_OURS)
 	UiFocus.hover(button)
 	return button
-
-
-static func _style_row(button: Button) -> void:
-	var normal := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), COLOR_ROW, 0)
-	var focus := UiStyle.panel_box(COLOR_OURS, COLOR_ROW_FOCUS, 2)
-	var pressed := UiStyle.panel_box(COLOR_OURS, Color(COLOR_OURS, 0.22), 2)
-	var off := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.015), 0)
-	for box: StyleBoxFlat in [normal, focus, pressed, off]:
-		box.content_margin_left = float(ROW_MARGIN)
-		box.content_margin_right = float(ROW_MARGIN)
-	button.add_theme_stylebox_override(&"normal", normal)
-	button.add_theme_stylebox_override(&"hover", normal)
-	button.add_theme_stylebox_override(&"focus", focus)
-	button.add_theme_stylebox_override(&"pressed", pressed)
-	button.add_theme_stylebox_override(&"hover_pressed", pressed)
-	button.add_theme_stylebox_override(&"disabled", off)
-	button.add_theme_color_override(&"font_color", UiStyle.COLOR_TEXT)
-	button.add_theme_color_override(&"font_focus_color", UiStyle.COLOR_TEXT)
-	button.add_theme_color_override(&"font_hover_color", UiStyle.COLOR_TEXT)
-	button.add_theme_color_override(&"font_pressed_color", UiStyle.COLOR_TEXT)
-	button.add_theme_color_override(&"font_disabled_color", COLOR_LOCKED)
 
 
 static func clear_box(box: Node) -> void:

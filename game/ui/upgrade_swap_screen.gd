@@ -138,7 +138,7 @@ func _row(id: StringName, card: Dictionary) -> Button:
 	button.name = "Row_%s" % id
 	button.focus_mode = Control.FOCUS_ALL
 	button.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
-	PerkShopScreen._style_row(button)
+	UiStyle.row_button(button, Palette.ALLY)
 	button.pressed.connect(choose.bind(id))
 	# Rules §8э.2: the mouse never steals the focus from the stick.
 	UiFocus.hover(button)
@@ -186,16 +186,7 @@ func _row(id: StringName, card: Dictionary) -> Button:
 
 
 func _build_ui() -> void:
-	var dim := ColorRect.new()
-	dim.name = "Dim"
-	dim.color = UiStyle.COLOR_DIM
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(centre)
+	var centre := UiStyle.modal_centre(self)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
 	panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(INK, 0.55)))
