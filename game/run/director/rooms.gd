@@ -205,9 +205,9 @@ func end_room() -> void:
 			d.open_doors()
 		return
 	if d.rewards_on():
-		ctx.rewards._tier_room_rewards()
+		ctx.rewards.tier_room_rewards()
 	else:
-		ctx.rewards._offer_rewards()
+		ctx.rewards.offer_rewards()
 	# Rules §8ч (task 21): the fused switched off here - their card; a note.
 	_open_fused_cards()
 	ctx.talks.maybe_drop_note()
@@ -243,8 +243,8 @@ func _start_tier_room() -> void:
 	# What the room before left lying is gone with it.
 	ctx.rewards.drop_rewards()
 	ctx.events.drop_resident()
-	ctx.rewards._drop_upgrades()
-	ctx.rewards._drop_augments()
+	ctx.rewards.drop_upgrades()
+	ctx.rewards.drop_augments()
 	d._upgrades_drawn = 0
 	d._bonus_upgrades = 0
 	var slot: Dictionary = d.run.tier.rooms[d.run.room - 1]
@@ -524,7 +524,7 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 	# §8ш.3: the off-shift's fists last to the tier's end.
 	if d.run.punch_tier > 0.0:
 		d.run.punch_tier = 0.0
-		ctx.rewards._apply_reward_modifiers()
+		ctx.rewards.apply_reward_modifiers()
 	ctx.doors.draw_tier_paths(tier)
 	# Rules §8ям.1 (task 31): the tier's decrees with its plan and first path.
 	d.run.tier.lay_decrees(d.run.run_seed, d.run.path)
@@ -557,8 +557,8 @@ func _start_stairs() -> void:
 		ctx.waves.stop()
 	d.get_tree().paused = false
 	ctx.rewards.drop_rewards()
-	ctx.rewards._drop_upgrades()
-	ctx.rewards._drop_augments()
+	ctx.rewards.drop_upgrades()
+	ctx.rewards.drop_augments()
 	ctx.purchases.drop_pickups()
 	d.run.room = 0
 	_refill_armor_told()
@@ -593,7 +593,7 @@ func _start_stairs() -> void:
 	_rest_caption(heal_told(Tiers.knob("stair_heal", d.run.level) + TierPlan.tuned(&"tier/rest_heal")), taken)
 	# §8с.14 (task 51.7): the card after a boss, the choice of three, lies on the stairs.
 	if d.rewards_on():
-		ctx.rewards._lay_upgrades(1, STAIRS_CARD)
+		ctx.rewards.lay_upgrades(1, STAIRS_CARD)
 	# Task 67: the leading style's rung after the run's first boss.
 	if d.rewards_on():
 		ctx.rewards.grant_stairs_rung()

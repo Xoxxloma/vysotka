@@ -1,5 +1,5 @@
 ## A room's rewards: the things of a choice (rules §8а.9), the upgrades (§8б), the augmentations of an elite's container.
-## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+## A part of RunDirector (RunContext.rewards). The state other parts write too is still the director's (`d.`).
 extends Node
 
 ## Rules §8а.9: a thing of a choice stands this far ahead of the hero, the
@@ -31,6 +31,8 @@ const OVERCLOCK := preload("res://drum/overclock.gd")
 
 var d: RunDirector
 var ctx: RunContext
+## Rules §8б.7: the container whose choice of augmentations is open (null outside it).
+var _augment_choosing: AugmentPickup
 
 
 func _init(director: RunDirector) -> void:
@@ -79,7 +81,7 @@ func get_rewards() -> Array[RewardPickup]:
 ## A room of the tier is cleared: a skirmish off the flats pays scrap or nothing,
 ## as often; a choice of two (three on the stairs) after a fight and the horde,
 ## of two after a skirmish on the flats; an elite room nothing but its module.
-func _offer_rewards() -> void:
+func offer_rewards() -> void:
 	var type := d.room_type()
 	# R-36: the rewards go by the path chosen, whatever pool the place came from.
 	var path := d.run.path
@@ -164,7 +166,7 @@ func give(kind: StringName, value: float) -> void:
 			var before_cut := d.run.drum_cut
 			d.run.drum_cut = TierRewards.drum_cut_after(d.run.drum_cut, value, _drum_base_cooldown())
 			given = d.run.drum_cut - before_cut
-	_apply_reward_modifiers()
+	apply_reward_modifiers()
 	var text := Strings.of(CAPTION_SCRAP) % roundi(given) if kind == TierRewards.SCRAP else Strings.of(CAPTION_REWARD) % TierRewards.title(kind, value)
 	Events.caption_requested.emit(text, Events.CAPTION_INFO)
 	Events.reward_taken.emit(kind, given)
@@ -175,9 +177,9 @@ func give(kind: StringName, value: float) -> void:
 ## Task 79.1: the run's armour (player/max_armor) too. Task 79.8 (as Upgrades.apply,
 ## 9401bb8b): Tuning's changes held through the clear and the add - player/max_hp no
 ## longer dips and comes back (a heal of run.max_hp at every reward), the armour no cut.
-func _apply_reward_modifiers() -> void:
+func apply_reward_modifiers() -> void:
 	Tuning.hold_changes()
-	_clear_reward_modifiers()
+	clear_reward_modifiers()
 	# §8ш.6: the off-shift's fists of this tier on top, within the same cap.
 	if d.run.punch + d.run.punch_tier > 0.0:
 		Tuning.add_modifier(TierRewards.SOURCE, &"fists/damage_scale", Tuning.Op.MUL, 1.0 + d.run.punch + d.run.punch_tier)
@@ -190,7 +192,7 @@ func _apply_reward_modifiers() -> void:
 	Tuning.release_changes()
 
 
-func _clear_reward_modifiers() -> void:
+func clear_reward_modifiers() -> void:
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 
 
@@ -209,7 +211,7 @@ func drop_rewards() -> void:
 ## A fighting room of the tier is cleared (§8б.17): its scrap (reward/scrap_*),
 ## an upgrade after every second (§8б.13), one more for each elite of the room
 ## past the augmentations of the tier (§8б.10, R-42: two choices then).
-func _tier_room_rewards() -> void:
+func tier_room_rewards() -> void:
 	var type := d.room_type()
 	if not Tiers.FIGHTING.has(type):
 		return
@@ -222,7 +224,7 @@ func _tier_room_rewards() -> void:
 	elif scrap > 0:
 		give(TierRewards.SCRAP, scrap)
 	var every := maxi(roundi(Upgrades.tuned(&"reward/upgrade_every")), 1)
-	_lay_upgrades((1 if d.run.fighting_cleared % every == 0 else 0) + d._bonus_upgrades)
+	lay_upgrades((1 if d.run.fighting_cleared % every == 0 else 0) + d._bonus_upgrades)
 	d._bonus_upgrades = 0
 
 
@@ -312,8 +314,8 @@ func take_upgrade(id: StringName) -> bool:
 	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
 	# §8яу.18: «Перепрошивка» overclocks the module under the hammer as it is taken; §8яц.4 the first psych card with no source too.
 	var overclocked := Upgrades.PSYCH_CARDS.on_drum(d.run, id, ctx.drum.drum) if is_instance_valid(ctx.drum) else -1
-	if d._teacher != null:
-		d._teacher.on_upgrade_taken(id)
+	if d.teacher() != null:
+		d.teacher().on_upgrade_taken(id)
 	d._upgrade_offer.clear()
 	if is_instance_valid(d._choosing):
 		d._upgrade_pickups.erase(d._choosing)
@@ -330,7 +332,7 @@ func take_upgrade(id: StringName) -> bool:
 ## Lays `count` upgrades at the free point of the room nearest its centre
 ## (§8б.13): the centre may be a kitchen's island or a bearing cover; nearest `centre`
 ## where given.
-func _lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
+func lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
 	for index in count:
 		var aim := centre + Vector2((float(index) - float(count - 1) * 0.5) * UPGRADE_APART, 0.0)
 		var at := upgrade_spot(aim)
@@ -398,7 +400,7 @@ func on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
 
 
 ## The player leaves the room: the upgrades not taken are gone.
-func _drop_upgrades() -> void:
+func drop_upgrades() -> void:
 	for pickup in get_upgrade_pickups():
 		pickup.queue_free()
 	d._upgrade_pickups.clear()
@@ -620,7 +622,7 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 			d._augment_pickups.erase(pickup)
 			pickup.queue_free()
 			return
-		d._augment_choosing = pickup
+		_augment_choosing = pickup
 		d._augment_offer = trophies
 		# §8яу.5: a boss's trophies never overclocked.
 		d._augment_overclocked = [] as Array[StringName]
@@ -638,7 +640,7 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		d._augment_pickups.erase(pickup)
 		pickup.queue_free()
 		return
-	d._augment_choosing = pickup
+	_augment_choosing = pickup
 	d._augment_offer = ids
 	d._augment_overclocked = hot
 	d.set_state(RunDirector.State.CHOOSE)
@@ -650,20 +652,20 @@ func _end_augment_choice() -> void:
 	d._augment_offer.clear()
 	d._augment_overclocked.clear()
 	d._augment_swap = false
-	if is_instance_valid(d._augment_choosing):
-		d._augment_pickups.erase(d._augment_choosing)
-		d._augment_choosing.queue_free()
-	d._augment_choosing = null
+	if is_instance_valid(_augment_choosing):
+		d._augment_pickups.erase(_augment_choosing)
+		_augment_choosing.queue_free()
+	_augment_choosing = null
 	d.get_tree().paused = false
 	d.set_state(RunDirector.State.CLEARED)
 
 
 ## The player leaves the room: the containers not opened are gone (§8б.7; not
 ## spent - the next elite gives the augmentation).
-func _drop_augments() -> void:
+func drop_augments() -> void:
 	for pickup in get_augment_pickups():
 		pickup.queue_free()
 	d._augment_pickups.clear()
-	d._augment_choosing = null
+	_augment_choosing = null
 	d._augment_offer.clear()
 	d._augment_overclocked.clear()

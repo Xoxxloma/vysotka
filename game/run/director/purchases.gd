@@ -409,7 +409,7 @@ func buy_hp() -> bool:
 	var before := MetaStore.scrap()
 	MetaStore.add_scrap(-price)
 	d.run.max_hp += TierRewards.tuned(&"meta/hp_bonus")
-	ctx.rewards._apply_reward_modifiers()
+	ctx.rewards.apply_reward_modifiers()
 	climb_bought.append(RunDirector.CLIMB_HP)
 	d.climb_bought.emit(RunDirector.CLIMB_HP, price, before)
 	_after_purchase()

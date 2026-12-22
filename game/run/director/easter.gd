@@ -196,8 +196,8 @@ func enter(easter: StringName) -> void:
 	Events.door_taken.emit(KIND_DOOR)
 	ctx.purchases.drop_pickups()
 	ctx.rewards.drop_rewards()
-	ctx.rewards._drop_upgrades()
-	ctx.rewards._drop_augments()
+	ctx.rewards.drop_upgrades()
+	ctx.rewards.drop_augments()
 	ctx.decrees.end_decree()
 	d.run.room += 1
 	var health := ctx.fight.player_health()
@@ -291,7 +291,7 @@ func _start_exit(won: bool) -> void:
 		field.queue_free()
 	field = null
 	ctx.rewards.drop_rewards()
-	ctx.rewards._drop_upgrades()
+	ctx.rewards.drop_upgrades()
 	_build(ROOM.make_room(), EXIT, ROOM_NAME)
 	if won:
 		_lay_rewards()
@@ -383,7 +383,7 @@ func _on_reward(pickup: RewardPickup) -> void:
 		return
 	var kind := pickup.reward
 	var amount := pickup.amount
-	ctx.rewards._drop_upgrades()
+	ctx.rewards.drop_upgrades()
 	ctx.rewards.drop_rewards()
 	if kind == WISH:
 		_grant_wish()

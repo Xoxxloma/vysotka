@@ -250,7 +250,7 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	# E by a card of the room; «Перепрошивка» put among its three (the draw is the dice's, not this test's).
 	var part: Object = director.ctx.rewards
 	if (director.call(&"get_upgrade_pickups") as Array).is_empty():
-		part.call(&"_lay_upgrades", 1)
+		part.call(&"lay_upgrades", 1)
 		await physics_frames(2)
 	var card := (director.call(&"get_upgrade_pickups") as Array)[0] as Node3D
 	place_player(card.global_position + Vector3(0.6, 0.0, 0.0))

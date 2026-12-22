@@ -360,7 +360,7 @@ func test_the_notebook_s_four_gifts_each_its_own() -> bool:
 	var armor := health.armor
 	var most := health.max_hp
 	health.hp = most - 50.0
-	_director.ctx.rewards._apply_reward_modifiers()
+	_director.ctx.rewards.apply_reward_modifiers()
 	check_near(health.armor, armor, "79.1 the armour kept through the rewards anew")
 	check_near(health.max_hp, most, "79.1 the health's most kept")
 	# Task 79.8 (as 9401bb8b's serum): no dip and back - no heal of the run's +health.

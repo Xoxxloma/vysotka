@@ -168,7 +168,7 @@ func start_tour(tier: int, lap: int) -> void:
 	d.run.tier_used = {}
 	if d.run.punch_tier > 0.0:
 		d.run.punch_tier = 0.0
-		ctx.rewards._apply_reward_modifiers()
+		ctx.rewards.apply_reward_modifiers()
 	ctx.doors.draw_tier_paths(tier)
 	Tiers.apply_numbers(tier)
 	d.run.room = 1

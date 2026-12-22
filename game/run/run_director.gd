@@ -309,7 +309,6 @@ var _choosing: UpgradePickup
 var _upgrade_offer: Array[StringName] = []
 ## Rules §8б.7: the containers of augmentations lying in the room; the offer, its cards drawn overclocked (§8яу.5).
 var _augment_pickups: Array[AugmentPickup] = []
-var _augment_choosing: AugmentPickup
 var _augment_offer: Array[StringName] = []
 var _augment_overclocked: Array[StringName] = []
 var _augments_drawn: int = 0
@@ -473,11 +472,11 @@ func begin(run_seed: int) -> void:
 	if _voice != null:
 		_voice.new_run()
 	# A new run: the lasting rewards of the one before are gone (§8а.9), its upgrades (§8б.14), a soft room's fall (§8ят).
-	ctx.rewards._clear_reward_modifiers()
+	ctx.rewards.clear_reward_modifiers()
 	TierPlan.SOFT_START.clear()
 	Upgrades.clear()
 	ctx.rewards.drop_rewards()
-	ctx.rewards._drop_upgrades()
+	ctx.rewards.drop_upgrades()
 	ctx.talks.drop_allies()
 	ctx.doors.fork_edits = {}
 	# Rules §8л.1: the purchases off the knobs till the shelter's door (lay_meta);

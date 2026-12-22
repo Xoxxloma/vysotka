@@ -67,7 +67,7 @@ func quit_run() -> bool:
 	close_run(false)
 	d.set_state(RunDirector.State.DEAD)
 	d.run_quit.emit(d.summary())
-	ctx.rewards._clear_reward_modifiers()
+	ctx.rewards.clear_reward_modifiers()
 	Upgrades.clear()
 	MetaPerks.clear()
 	return true

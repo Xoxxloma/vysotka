@@ -79,7 +79,7 @@ comment-history | game/run/director/events.gd | 17
 comment-history | game/run/director/f1.gd | 3
 comment-history | game/run/director/fight.gd | 11
 comment-history | game/run/director/purchases.gd | 22
-comment-history | game/run/director/rewards.gd | 17
+comment-history | game/run/director/rewards.gd | 16
 comment-history | game/run/director/rooms.gd | 47
 comment-history | game/run/director/talks.gd | 11
 comment-history | game/run/easter/corridor_queue.gd | 1
@@ -2113,8 +2113,8 @@ private | game/run/director/endings.gd | 5
 private | game/run/director/events.gd | 28
 private | game/run/director/f1.gd | 11
 private | game/run/director/fight.gd | 4
-private | game/run/director/purchases.gd | 11
-private | game/run/director/rewards.gd | 132
+private | game/run/director/purchases.gd | 10
+private | game/run/director/rewards.gd | 64
 private | game/run/director/rooms.gd | 63
 private | game/run/director/talks.gd | 7
 private | game/run/easter/corridor_room.gd | 1

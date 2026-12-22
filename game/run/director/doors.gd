@@ -168,7 +168,7 @@ func on_door_entered(kind: StringName) -> void:
 	Events.door_taken.emit(kind)
 	ctx.purchases.drop_pickups()
 	ctx.rewards.drop_rewards()
-	ctx.rewards._drop_upgrades()
+	ctx.rewards.drop_upgrades()
 	if d.room_type() == Tiers.BOSS:
 		# Rules §8с.1: out of the boss's room of a tier the run goes on from -
 		# up the stairs to the next tier; its rooms counted for the summary (§8с.8).

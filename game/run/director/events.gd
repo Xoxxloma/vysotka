@@ -369,7 +369,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			var gain := minf(_fists_room(), ResidentEvents.tuned(&"event/off_shift/fists") / 100.0)
 			d.run.punch_tier += gain
 			info["fists"] = gain
-			ctx.rewards._apply_reward_modifiers()
+			ctx.rewards.apply_reward_modifiers()
 		[ResidentEvents.FOREMAN, &"opt_1"]:
 			_foreman_deal(info)
 		[ResidentEvents.STRAY_THING, &"opt_1"]:
@@ -405,11 +405,11 @@ func _notebook_gift(info: Dictionary) -> void:
 		&"hp":
 			# On player/max_hp: the hero follows it and heals by the gain.
 			d.run.max_hp += amount
-			ctx.rewards._apply_reward_modifiers()
+			ctx.rewards.apply_reward_modifiers()
 			info["hp_max"] = amount
 		&"armor":
 			d.run.armor += amount
-			ctx.rewards._apply_reward_modifiers()
+			ctx.rewards.apply_reward_modifiers()
 			ctx.fight.refill_armor()
 			info["armor"] = amount
 		&"psychosis":
