@@ -37,6 +37,8 @@ Errors without a list:
                    tools/knob_variants.txt «key | what it chooses | owner | until» (§5.3);
   appdata          any file under game/.logs or a game/**/appdata folder (§9.4).
 A WARN: a script in git without its .uid in git (§9.3).
+A WARN: a scene of game/enemies/ not in ENEMY_OLD_SCENES that inherits no enemies/enemy_base.tscn (itself or
+through a scene that does) (§2.6); a NOTE: a name of ENEMY_OLD_SCENES with no scene - take it out.
 
     python tools/code_rules.py [--root <project>] [--lists <folder of the lists>]
     python tools/code_rules.py --warnings <log>[,<log>...]       compare the GDScript warnings with the ceilings
@@ -64,6 +66,15 @@ CLASSES = "code_rules_classes.txt"
 VARIANTS = "knob_variants.txt"
 LAYERS = "layers.txt"
 LEGACY_PINS = "game/tests/legacy_pins.txt"
+ENEMY_BASE = "res://enemies/enemy_base.tscn"
+# The scenes of game/enemies/ made before ENEMY_BASE: they keep its build on their own (tests/qa/test_qa_enemy_scenes.gd).
+# The list only shrinks: a scene moved onto the base or deleted goes out of it.
+ENEMY_OLD_SCENES = frozenset((
+    "ballerina", "bell_singer", "boss", "brigade", "brigade_worker", "brute", "chief", "copier", "corps_ballet",
+    "courier", "creep", "department", "dummy", "fixer", "fused", "host", "host_antenna", "host_copy", "house_core",
+    "inspector", "jumper", "kadrovik", "kamikaze", "loader", "nomenklatura", "phantom_creep", "phantom_shooter",
+    "piano", "roof_antenna", "shock", "shooter", "shredder", "support", "trumpeter", "typist", "violinist", "welder",
+))
 LAYER_NAMES = ("core", "shared", "world", "actors", "systems", "run", "present", "app")
 # The frames of the layers (docs/engineering.md §1.2): they name no content of their own layer.
 FRAMES = (
@@ -115,6 +126,9 @@ IDENT = re.compile(r"\b([A-Z]\w+)\b")
 PRELOAD_GD = re.compile(r'preload\("res://([^"]+\.gd)"\)')
 WARNING = re.compile(r"^WARNING: (.*)$")
 WARNING_AT = re.compile(r"^\s+at: GDScript::reload \(res://([^:]+):(\d+)\)")
+SCENE_ROOT = re.compile(r"^\[node (?![^\]]*\bparent=)[^\]]*\binstance=ExtResource\(\s*\"([^\"]+)\"\s*\)", re.M)
+SCENE_EXT = re.compile(r"^\[ext_resource\b([^\]]*)\]", re.M)
+SCENE_ATTR = re.compile(r'\b(path|id)="([^"]*)"')
 
 
 def read(path):
@@ -597,6 +611,44 @@ def judge_files(root, out):
         warnings.append("RULE WARN uid: %d scripts without their .uid in git (s9.3), first %s" % (len(missing), ", ".join(missing[:5])))
 
 
+def scene_base(root, res_path):
+    """The res:// path of the scene `res_path` inherits (its root node an instance), or None."""
+    path = os.path.join(root, "game", res_path[len("res://"):])
+    if not res_path.startswith("res://") or not os.path.isfile(path):
+        return None
+    text = read(path)
+    m = SCENE_ROOT.search(text)
+    if not m:
+        return None
+    for ext in SCENE_EXT.finditer(text):
+        attrs = dict(SCENE_ATTR.findall(ext.group(1)))
+        if attrs.get("id") == m.group(1):
+            return attrs.get("path")
+    return None
+
+
+def judge_enemy_scenes(root, out):
+    """A new scene of game/enemies/ inheriting no ENEMY_BASE (s2.6): a WARN; a name of ENEMY_OLD_SCENES gone: a NOTE."""
+    _errors, warnings, notes = out
+    folder = os.path.join(root, "game", "enemies")
+    if not os.path.isdir(folder):
+        return
+    names = sorted(n[:-len(".tscn")] for n in os.listdir(folder) if n.endswith(".tscn"))
+    for name in names:
+        at = "res://enemies/%s.tscn" % name
+        if at == ENEMY_BASE or name in ENEMY_OLD_SCENES:
+            continue
+        seen = set()
+        while at is not None and at != ENEMY_BASE and at not in seen:
+            seen.add(at)
+            at = scene_base(root, at)
+        if at != ENEMY_BASE:
+            warnings.append("RULE WARN enemy-scene game/enemies/%s.tscn: inherits no %s - a new enemy's scene inherits"
+                            " the base (s2.6)" % (name, ENEMY_BASE[len("res://"):]))
+    for name in sorted(ENEMY_OLD_SCENES - set(names)):
+        notes.append("RULE NOTE enemy-scene %s.tscn: in ENEMY_OLD_SCENES, no such scene - take it out" % name)
+
+
 def legacy_pins(root):
     """The lines of LEGACY_PINS: [(line number, path under game/tests/)], comments and blanks skipped."""
     path = os.path.join(root, LEGACY_PINS)
@@ -763,6 +815,7 @@ def main(argv):
     judge_variants(declared, load_variants(os.path.join(lists, VARIANTS)), known, today, out)
     judge_files(root, out)
     judge_legacy_pins(root, out)
+    judge_enemy_scenes(root, out)
     errors, warnings, notes = out
     for script, way in scene_cycles.cycles(os.path.join(root, "game")):
         short = [r[len("res://"):] for r in [script] + way]
