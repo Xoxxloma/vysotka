@@ -1,8 +1,5 @@
-## Task 64.12 (the author on build task-60, tier 2 room 3: «броня у погрузчика сломалась и
-## превратилась в длинные ломаные линии»; rules §8в.13, §8яд.5б): the loader's armour
-## plates on its bones keep their own size - the bone of its left forearm carries a
-## scale of its pose (×5.5), which stretched the bracer into a long strip on him and,
-## broken, into long flying strips. Every plate one size, on him and as it flies.
+## Rules §8в.13, §8яд.5б: the loader's armour plates keep one size on its bones and as they fly -
+## the left forearm's bone carries a pose scale the bracer must not take.
 extends TestCase
 
 const LOADER_SCENE := preload("res://enemies/loader.tscn")

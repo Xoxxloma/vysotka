@@ -1,12 +1,6 @@
-## Rules §8яв.1 (the author's task 24, D-075) with the lead's readings: the
-## loader. Its aim 0.7 s (task 79.2; was 1) - the red strip follows the hero 0.4 s, then stands; the
-## ram 10 m: the hero run into takes 30 and slides 6 m (a dash cancels it), the
-## ram over there, unstunned; dodged into a wall - stunned 2 s and every hit ×2
-## while it lasts; on the open floor (§8яв.3а) a skid, stunned 1 s, no ×2; its own
-## on the strip untouched (task 110); a hazard on its line takes
-## it; nearer than loader/thrust_from 2.5 m it lifts (§8як.15: its three attacks,
-## test_loader_attacks28), no ram; the brute's armour (the drum's loop, the game's). The
-## rams from further than loader/ram_from 6 m (§8як.15).
+## Rules §8яв.1, §8яв.3а, §8як.15: the loader aims, then rams from beyond loader/ram_from; a wall
+## stuns it with every hit doubled, the open floor only skids it; its own on the strip untouched,
+## a hazard on its line takes it; up close it lifts (test_loader_attacks28); the brute's armour.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -106,7 +100,7 @@ func test_the_strip_follows_him_0_4_s_then_stands() -> bool:
 
 func test_dodged_into_a_wall_stunned_2_s_hits_x2() -> bool:
 	_begin(Vector3(0.0, 0.0, -11.0))
-	# (§8як.15: further than 6 m - the ram; its 10 m reach the wall.)
+	# (§8як.15: further than loader/ram_from - the ram; its reach hits the wall.)
 	var loader := _loader(Vector3(0.0, 0.0, -4.5))
 	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
 	await _until(func() -> bool: return loader.aimed() > 0.45, 1.0)
@@ -131,7 +125,7 @@ func test_dodged_into_a_wall_stunned_2_s_hits_x2() -> bool:
 
 func test_dodged_on_the_open_floor_a_skid_1_s_no_x2() -> bool:
 	_begin(Vector3(0.0, 0.0, 2.0), Vector2(24.0, 44.0))
-	# (§8як.15: further than 6 m - the ram.)
+	# (§8як.15: further than loader/ram_from - the ram.)
 	var loader := _loader(Vector3(0.0, 0.0, 9.0))
 	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
 	await _until(func() -> bool: return loader.aimed() > 0.45, 1.0)
@@ -164,8 +158,7 @@ func test_a_dash_cancels_the_throw() -> bool:
 	return true
 
 
-## Task 110 (the author: «убрать френдли файер у крипов»): its ram passes its own on the
-## strip unhurt and leaves them standing.
+## Its ram passes its own on the strip unhurt and leaves them standing (no friendly fire).
 func test_its_ram_spares_its_own_on_the_strip() -> bool:
 	_knob(&"creep/hp", 500.0)
 	_begin(Vector3(0.0, 0.0, -6.0))
@@ -217,8 +210,8 @@ func test_nearer_than_2_5_m_it_lifts_no_ram() -> bool:
 	return true
 
 
-## Task 31 (game-developer-3's find): its target taken from it mid-lift - it goes
-## idle and lets him go on the floor, not left hanging over it (1.2-2.5 m up).
+## Its target taken from it mid-lift - it goes idle and lets him go on the floor, not left
+## hanging over it.
 func test_its_target_lost_in_the_lift_lets_him_down() -> bool:
 	_begin(Vector3(0.0, 0.0, 0.0))
 	var loader := _loader(Vector3(0.0, 0.0, 1.8))
@@ -238,10 +231,8 @@ func test_its_target_lost_in_the_lift_lets_him_down() -> bool:
 	return true
 
 
-## 31.12c (the critic's T0 on 0e899af: the hero outside t2_small_shop's east
-## wall): a lift with the loader's back to a wall - its toss point beyond the
-## wall - lands him on the room's floor, and carries him over it all the way: the
-## loader down mid-carry, he is let go inside the room.
+## A lift with the loader's back to a wall (its toss point beyond the wall) lands him on the
+## room's floor and carries him over it; the loader down mid-carry, he is let go inside the room.
 func test_a_lift_at_a_wall_lands_him_in_the_room() -> bool:
 	await _lift_at_the_wall(-1.0)
 	return true

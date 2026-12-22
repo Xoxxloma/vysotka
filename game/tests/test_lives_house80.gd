@@ -1,19 +1,13 @@
-## Task 80.2-80.4 (docs/tasks/80_extra_lives.md, «Решения 19 декабря»):
-##   - 80.2: «Вторая попытка» opens on tier 2 (after the first win over the Trio),
-##     «Живучесть» on tier 3 with 40 / 50 / 60 %; their prices as they were;
-##     the presets order a row by the tier its knob opens it on (meta/<id>/tier).
-##   - 80.3: «Здоровье» 40 / 55 / 90 / 150 / 240, +10 a step.
-##   - 80.4: the house grows by the wins alone - the Trio 1, the Brigade 2, the
-##     Kadrovik 3, tier 4's boss 4; the 10th / 15th / 20th run opens the cards' levels,
-##     never the house; a run of one style 2 for both; `meta/unlock_stage` over both.
-## «Средняя» gives a life: test_style_runs63 (a run of one style through the director).
+## Extra lives and the house: «Вторая попытка» opens on tier 2, «Живучесть» on tier 3, the presets
+## order rows by meta/<id>/tier; «Здоровье»'s steps; the house grows by boss wins alone.
+## «Средняя» gives a life: test_style_runs63.
 extends TestCase
 
 const SOURCE := &"test_lives_house80"
 const LEVELS := preload("res://run/card_levels.gd")
 const HOUSE_STAGE := preload("res://run/house_stage.gd")
 const META_PRESETS := preload("res://run/meta_presets.gd")
-## The task's numbers.
+## The expected numbers.
 const HEALTH_PRICES: Array[int] = [40, 55, 90, 150, 240]
 const HEALTH_STEP := 10.0
 const LIVES_PRICES: Array[int] = [410, 1020, 2040]
@@ -73,8 +67,8 @@ func test_the_prices_and_the_tiers() -> bool:
 	return true
 
 
-## 80.2: the presets order a row by its tier knob - «Вторая попытка» among tier 2's
-## rows, and among tier 1's when its knob says 1.
+## The presets order a row by its tier knob - «Вторая попытка» among tier 2's rows, and
+## among tier 1's when its knob says 1.
 func test_the_presets_order_by_the_tier_knob() -> bool:
 	MetaPerks.register()
 	var steps := _ordered()
@@ -111,7 +105,7 @@ func _first_above(steps: Array, tier: int) -> int:
 	return steps.size()
 
 
-## 80.4: 15 runs, no win - the house at stage 0, the cards at 3; no health grows.
+## 15 runs, no win - the house at stage 0, the cards at 3; no health grows.
 func test_runs_alone_open_the_cards_not_the_house() -> bool:
 	_fresh()
 	var run := _door(14)
@@ -129,7 +123,7 @@ func test_runs_alone_open_the_cards_not_the_house() -> bool:
 	return true
 
 
-## 80.4: the house's stage is the highest boss ever won; fixed at the run's door.
+## The house's stage is the highest boss ever won; fixed at the run's door.
 func test_the_wins_grow_the_house() -> bool:
 	_fresh()
 	check_eq(LEVELS.wins_stage(), 0, "a new save: 0")
@@ -151,8 +145,8 @@ func test_the_wins_grow_the_house() -> bool:
 	return true
 
 
-## 80.4: a run of one style - stage 2 for both, whatever the save; `meta/unlock_stage`
-## over both (the decision of 80.4: F1's «play as stage N»).
+## A run of one style - stage 2 for both, whatever the save; `meta/unlock_stage` over both
+## (F1's «play as stage N»).
 func test_a_style_run_and_the_knob() -> bool:
 	_fresh()
 	var alone := _door(0, Styles.AGILE)

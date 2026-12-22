@@ -1,15 +1,5 @@
-## Task 67 (docs/tasks/67_card_levels.md; the lead's items 1-6 for game-developer-3):
-## what the player sees of the levels and of the wheel.
-## - A card's level words: «новая», «новая, сразу ур. 2», «ур. 2 → 3», «ур. 3 откроется
-##   позже» at this run's ceiling; a rise's line its growing numbers «было → станет».
-## - The drum widget: each chamber's level as three notches on its side to the middle;
-##   none for an empty chamber or with no levels.
-## - The wheel's mode (`drum/wheel` 1): the HUD's hint and the pause's controls say no
-##   «Q — случайный выстрел» - Q none, or «Q — перещёлкнуть» with `drum/wheel_q_click`
-##   1; the drum's first hints the same; the ring «до щелчка» a ratchet's teeth, as
-##   many lit as the wait left, white its last 2 s.
-## - The exchange's list («Перемена», the moonshiner's): each row its level, no «×N».
-## - What the run opened: «ОТКРЫТО: …» on the run's summary, none when nothing opened.
+## Card levels on screen: a card's level words, the drum widget's notches, the wheel mode's
+## hints and its ring «до щелчка», the exchange's rows and the summary's «ОТКРЫТО».
 extends TestCase
 
 const LEVEL := preload("res://ui/card_level.gd")
@@ -20,7 +10,7 @@ const UNLOCK := preload("res://ui/unlock_note.gd")
 const SOURCE := &"test_levels_ui67"
 
 
-## A drum whose modules say their level (the core's 67.3б by the name the UI asks).
+## A drum whose modules say their level (the core's by the name the UI asks).
 class LevelDrum extends Drum:
 	var levels: Dictionary = {}
 

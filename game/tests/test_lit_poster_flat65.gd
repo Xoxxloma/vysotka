@@ -1,12 +1,5 @@
-## Task 65.14 (the author on build autonomous-2: «портреты, которые светятся
-## неоном, почему-то висят под углом к стене и выглядят странно»): the lit poster
-## (§8е.6в, LightPoster: a print in a light box, a neon tube round it) hangs flat
-## on the wall it is on - its picture parallel to that wall, facing into the room,
-## its box against the wall, nothing of it into the wall or far out of it - on
-## every wall it takes: the north one and the side ones, the room's own walls and
-## an inner wall's face, plain rooms and mirrored, tier 1's places and tier 2's.
-## Red on the old code: the box stood LightPoster.OUT 0.5 m off the wall on its
-## brackets, leaned back TILT_DEG 22 (light_poster.gd, _build: box.rotation.x).
+## The lit poster (§8е.6в, LightPoster) hangs flat on every wall it takes: its picture parallel
+## to the wall and facing the room, its box against the wall, nothing of it in or far out of it.
 extends TestCase
 
 const SOURCE := &"test_lit_poster_flat65"
@@ -52,10 +45,9 @@ func test_the_lit_poster_hangs_flat_on_its_wall() -> bool:
 	return true
 
 
-## The rooms its posters hang in: tier 1's places and pools, tier 2's, the bosses'
-## and the rest's. Not the long corridor of task 2 (CorridorTemplate): only the old
-## stream `level/waves_set` 2 has it, and its mount on the hall wall's south face
-## runs under the niche's back that abuts it (RoomMounts._lines) - the lead's.
+## The rooms its posters hang in: tier 1's places and pools, tier 2's, the bosses' and the
+## rest's. Not the long corridor (CorridorTemplate): only `level/waves_set` 2 has it, and its
+## mount on the hall wall's south face runs under the niche's back (RoomMounts._lines).
 func _ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id in RoomTemplates.IDS:
