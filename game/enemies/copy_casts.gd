@@ -18,9 +18,10 @@ const SWEEP_DEG := 140.0
 const JAM_SEC := 3.0
 const SYNTH_WARN := 1.5
 
-## Its numbers' fallbacks where the knob was never read (ModuleEffects.TUNING's).
+## The hero's number of `key`: ModuleEffects registers its knobs as the drum starts; `fallback` - the
+## default where it never did (each mod/* one the same as ModuleEffects.TUNING's).
 static func number(key: StringName, fallback: float) -> float:
-	return Tuning.f(key, ModuleEffects.TUNING.get(key, fallback))
+	return Tuning.f(key, fallback)
 
 
 ## The class of `said` (CopyDrum.next()/fire()).

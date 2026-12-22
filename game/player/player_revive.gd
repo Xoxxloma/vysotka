@@ -17,7 +17,7 @@
 ## he stands up with). His look plays the scene by elapsed() (art/revive_look.gd).
 ## Task 80.6 (the author 20.12: «сейчас непонятно что герой умирает»): the killing blow
 ## first stops the world - for `revive/freeze_sec` seconds of the clock on the wall it
-## runs at the hit-stop's share (`feel/hit_stop_scale`, FeelDirector's), then for
+## runs at the hit-stop's share (`feel/hit_stop_scale`, core/hit_stop.gd), then for
 ## `revive/slow_sec` it comes back from `revive/slow_scale` to its pace (Engine.time_scale,
 ## never the tree's pause). The scene keeps its seconds of the game: only its time on the
 ## wall grows. The grey and «−1 ЖИЗНЬ» are his look's (art/revive_moment_look.gd), the
@@ -50,7 +50,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"revive/slow_sec": 0.5,
 	&"revive/slow_scale": 0.3,
 }
+## The hit-stop's share the killing blow freezes the world at: its default core/hit_stop.gd's.
 const HIT_STOP_SCALE := &"feel/hit_stop_scale"
+const HIT_STOP := preload("res://core/hit_stop.gd")
 ## Close to the hero than this, an enemy is thrown along his aim.
 const POINT_BLANK := 0.2
 
@@ -165,7 +167,7 @@ static func time_scale_at(t: float) -> float:
 	var hold := seconds(&"revive/freeze_sec")
 	var slow := seconds(&"revive/slow_sec")
 	if t < hold:
-		return clampf(Tuning.f(HIT_STOP_SCALE, FeelDirector.TUNING_DEFAULTS[HIT_STOP_SCALE]), 0.0, 1.0)
+		return clampf(Tuning.f(HIT_STOP_SCALE, HIT_STOP.SCALE), 0.0, 1.0)
 	if slow <= 0.0 or t >= hold + slow:
 		return 1.0
 	return lerpf(share(&"revive/slow_scale"), 1.0, smoothstep(0.0, 1.0, (t - hold) / slow))

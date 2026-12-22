@@ -11,7 +11,7 @@ const SPEED := 5.0
 const GOAL_KEY := "LED_HALL_GOAL"
 ## The line when the strings' table has no such key.
 const GOAL_TEXT := "ВЫХОДЫ ИЗ ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ"
-const HALL_GROUP := &"hall_boards"
+const HALL_GROUP := Groups.HALL_BOARDS
 ## Over the way on, its length as seen (m).
 const HALL_LENGTH := 4.0
 ## Its letters this many times a board's, to read from the game's camera at a

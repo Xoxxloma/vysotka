@@ -3,7 +3,9 @@
 class_name FeelDirector
 extends Node
 
-## The one place where the defaults of the feel Tuning keys live.
+## The hit-stop's share: its default below this and the revive's freeze (core/hit_stop.gd).
+const HIT_STOP := preload("res://core/hit_stop.gd")
+## The one place where the defaults of the feel Tuning keys live (the hit-stop's share HIT_STOP's).
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	## A punch that landed and did not kill (§8г.15).
 	&"feel/punch_stop": 0.06,
@@ -27,7 +29,7 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	## in ticks (a beam, a fire) does not freeze the game at every tick. 0 - every blow.
 	&"feel/player_hit_gap": 0.6,
 	## Engine.time_scale during a hit-stop.
-	&"feel/hit_stop_scale": 0.05,
+	&"feel/hit_stop_scale": HIT_STOP.SCALE,
 	## Longest unbroken freeze, however many hits overlap.
 	&"feel/hit_stop_max": 0.2,
 }

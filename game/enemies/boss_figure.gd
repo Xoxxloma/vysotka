@@ -3,6 +3,9 @@
 ## model's look is BossLook; Boss holds this (Boss._figure). Preload it.
 extends RefCounted
 
+## The room's sound she asks her stand-ins of (AudioDirector is it).
+const ROOM_SOUND := preload("res://core/room_sound.gd")
+
 var b: Boss
 var _head: Node3D
 var _eyes: Dictionary[StringName, StandardMaterial3D] = {}
@@ -540,19 +543,15 @@ const BLOW_SOUNDS: Dictionary[StringName, StringName] = {
 }
 
 
-## A sound of the room's AudioDirector (stand-ins of sfx_synth, §7а.7); `file`, a recorded one of hers with it
+## A sound of the room's (core/room_sound.gd: AudioDirector's stand-ins of sfx_synth, §7а.7); `file`, a recorded one of hers with it
 ## (the persona's change, the chute).
 func _sound(sound: StringName, file: StringName = &"") -> void:
 	if file != &"":
 		Events.sfx.emit(file, b.global_position)
 	if b._audio == null or not is_instance_valid(b._audio):
-		b._audio = null
-		for node in b.get_tree().root.find_children("*", "Node", true, false):
-			if node is AudioDirector:
-				b._audio = node
-				break
+		b._audio = ROOM_SOUND.find_in(b.get_tree().root)
 	if b._audio != null:
-		(b._audio as AudioDirector).play(sound)
+		(b._audio as ROOM_SOUND).play(sound)
 
 
 ## The glitch's white sparks on her body alone (§7а.3).

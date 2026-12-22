@@ -57,6 +57,8 @@ const FOREMAN_AT := 2
 const ACTION_SEC := 0.25
 ## The bar's title in the HUD (the strings table).
 const BAR_TITLE := &"HUD_BRIGADE"
+## The room's sound it asks its stand-ins of (AudioDirector is it).
+const ROOM_SOUND := preload("res://core/room_sound.gd")
 ## Its knobs' defaults (§8у.14: 3600 health; §8у.2-3).
 const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/hp": 3600.0,
@@ -1399,7 +1401,7 @@ func _shift() -> ShiftBoard:
 
 
 ## The room's board nearest it (the wall's: the events; the plan's without a
-## shift board), found once.
+## shift board; never the hall's goal board, Groups.HALL_BOARDS), found once.
 func wall_board() -> LedBoard:
 	if plan_board != null and is_instance_valid(plan_board):
 		return plan_board
@@ -1409,7 +1411,7 @@ func wall_board() -> LedBoard:
 	var best := INF
 	for node in get_tree().get_nodes_in_group(LedBoard.GROUP):
 		var board := node as LedBoard
-		if board == null or board is HallBoard or board is ShiftBoard:
+		if board == null or board.is_in_group(Groups.HALL_BOARDS) or board is ShiftBoard:
 			continue
 		var distance := _flat(board.global_position).distance_to(_flat(global_position))
 		if distance < best and distance < 30.0:
@@ -1448,13 +1450,9 @@ static func form_of(form_name: String) -> Form:
 
 func _sound(sound: StringName) -> void:
 	if _audio == null or not is_instance_valid(_audio):
-		_audio = null
-		for node in get_tree().root.find_children("*", "Node", true, false):
-			if node is AudioDirector:
-				_audio = node
-				break
+		_audio = ROOM_SOUND.find_in(get_tree().root)
 	if _audio != null:
-		(_audio as AudioDirector).play(sound)
+		(_audio as ROOM_SOUND).play(sound)
 
 
 # --- the stun (§8у.5, §8у.13) -------------------------------------------------------

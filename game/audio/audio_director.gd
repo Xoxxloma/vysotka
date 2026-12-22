@@ -1,8 +1,9 @@
 ## The fight's sound effects on Events, no game rules: the recorded sounds (SfxPlayer) on the events of §13.8,
 ## psychosis on the buses (AudioBuses), the 8-bit synth (SfxSynth) off by `audio/synth` (§13.9) - its books kept.
 ## A voice pool, one start of an effect per frame; the Dummy driver mixes nothing, so there only the books are kept.
+## The room's sound a body of the fight asks by name (core/room_sound.gd).
 class_name AudioDirector
-extends Node
+extends "res://core/room_sound.gd"
 
 const BUS := &"SFX"
 const SILENT_DRIVER := "Dummy"
