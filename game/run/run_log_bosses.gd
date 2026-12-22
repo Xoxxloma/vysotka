@@ -1,34 +1,31 @@
-## The run's record of the tiers' bosses (task 46 T4 - out of run_log.gd): the Trio's
-## fight (rules §7а.11: her phases and their seconds, her turns and their damage, the
-## shield, the windows to punish her, the changes hastened, her fall), the Brigade's
-## (§8у.11: its phases, its fall), the roof's core (§8ф: passes, beams, the win) and
-## the boss phases' scrap (§8б.17). RunLog holds it (RunLog._bosses); the tier's
-## record and the clock are the log's. No class_name: preload("res://run/run_log_bosses.gd").
+## The run log's record of the tiers' bosses: the Trio's fight (§7а.11: phases, turns, shield, punish windows,
+## hastened changes, fall), the Brigade's (§8у.11), the roof's core (§8ф) and the boss phases' scrap (§8б.17).
+## RunLog holds it (RunLog._bosses). No class_name: preload("res://run/run_log_bosses.gd").
 extends RefCounted
 
 var l: RunLog
 var _boss: Node
 ## When the Trio's fight began (the run's clock); -1 none in the tier yet.
 var _boss_since: float = -1.0
-## Rules §8у.11 (task 21): the Brigade's fight - it, since when, its phase and
+## Rules §8у.11: the Brigade's fight - it, since when, its phase and
 ## since when.
 var _brigade: Brigade
 var _brigade_since: float = -1.0
 var _brigade_phase: int = 1
 var _brigade_phase_since: float = 0.0
-## Rules §8ф (task 21): the roof's core and when its room began (-1 off the roof).
+## Rules §8ф: the roof's core and when its room began (-1 off the roof).
 var _core: HouseCore
 var _roof_since: float = -1.0
 ## Rules §7а.11: the phase she is in and since when (the run's clock).
 var _phase: int = 1
 var _phase_since: float = -1.0
 ## Her damage taken since her last turn ended: her last turn from it when she
-## falls with no turn_ended for it (a Boss before 6986bd4, a stand-in).
+## falls with no turn_ended for it (a stand-in).
 var _turn_tally: float = 0.0
-## The phase her turn now began in (rules §7а.11, R-38: a turn is of the phase
+## The phase her turn now began in (rules §7а.11: a turn is of the phase
 ## it began in - phase_changed comes before the turn_ended of a switch).
 var _turn_phase: int = 1
-## Her turn now has had its turn_ended (Q-20: then her fall adds no turn).
+## Her turn now has had its turn_ended (then her fall adds no turn).
 var _turn_closed: bool = false
 ## The window for punishing (window_opened) is open till then; -1 closed.
 var _window_until: float = -1.0
@@ -168,7 +165,7 @@ func on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 		_on_boss_hit(hit)
 
 
-## Rules §8б.17 (task 44.4): each payout of a boss's scrap in the tier - its room, moment, scrap.
+## Rules §8б.17: each payout of a boss's scrap in the tier - its room, moment, scrap.
 func _on_boss_scrap(at: StringName, scrap: int) -> void:
 	if not l.tier_record.is_empty():
 		(l.tier_record.get_or_add("boss_scrap", []) as Array).append({"room": l.room_number, "at": String(at), "scrap": scrap})
@@ -262,7 +259,7 @@ func _find_boss() -> void:
 
 ## Her head turned as she enters (Boss.REASON_START, by its value: the record asks
 ## no boss's class) - the remembered one on a short entrance (§8ц.2): the head the
-## fight begins with, no change of hers (§7а.11; QA, 47.5: _find_boss saw ORDER[0]).
+## fight begins with, no change of hers (§7а.11).
 const START := &"start"
 
 

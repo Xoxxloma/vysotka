@@ -1,9 +1,6 @@
-## Rules §8яу.46 (task 58): the run's record of the psychosis ladder - for a room the
-## seconds on each step (0-4) and the hero's damage taken on each, the ampoules
-## (when in the room, psychosis before and after), the false zones shown and the
-## dashes out of one; for the run the step and the floor as he died. RunLog holds it
-## (RunLog._ladder) and merges its room's into the room's record, its end into
-## the run's. No class_name: preload("res://run/run_log_ladder.gd").
+## The run log's record of the psychosis ladder (§8яу.46): per room the seconds and damage taken on each step
+## (0-4), the ampoules, the false zones and the dashes out of them; per run the step and the floor at the end.
+## RunLog holds it (RunLog._ladder). No class_name: preload("res://run/run_log_ladder.gd").
 extends RefCounted
 
 const LADDER := preload("res://drum/psychosis_ladder.gd")

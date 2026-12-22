@@ -61,7 +61,7 @@ func _opened_where(info: Dictionary, choice: bool) -> Dictionary:
 		"kind": "event" if info.get("type", &"") == Tiers.EVENT else (info.get("kind", &"fight" if info.get("fight", true) else &"rest") as String),
 		"layout": (info.get("layout", "") as String),
 		"template": RunLog.template_of(info),
-		# The tier's type, the player's path and where the place came from (R-36).
+		# The tier's type, the player's path and where the place came from.
 		"tier_type": (info.get("type", "") as String),
 		# §8с.9: tier 2's paths by their names (workshop, cable, store).
 		"path": Tiers.record_path((info.get("path", "") as StringName), l.tier_now),

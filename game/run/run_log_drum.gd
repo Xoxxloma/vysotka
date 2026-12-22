@@ -143,7 +143,7 @@ func _shot_record(shot: Dictionary) -> Dictionary:
 		"module": String(module),
 		"outcome": (shot["outcome"] as String),
 		"misfire_reason": shot["misfire_reason"],
-		# §8яу.33: overclocked, by which key (q, f; §8ящ: no strike since 16.12), the farthest target struck (m).
+		# §8яу.33: overclocked, by which key (q or f, §8ящ), the farthest target struck (m).
 		"overclocked": shot.get("overclocked", false), "via": shot.get("via", ""), "reach": RunLog.to_hundredths(shot.get("reach", 0.0) as float),
 		"targets": targets,
 		"damage": RunLog.to_hundredths(shot["damage"] as float),
