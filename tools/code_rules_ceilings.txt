@@ -324,7 +324,7 @@ gd-warning | game/rooms/palace/palace_hazards.gd | 1
 gd-warning | game/rooms/palace/palace_stand_ins.gd | 2
 gd-warning | game/rooms/palace/stage_trap.gd | 2
 gd-warning | game/rooms/palace_rooms.gd | 4
-gd-warning | game/rooms/place_rooms.gd | 23
+gd-warning | game/rooms/place_rooms.gd | 8
 gd-warning | game/rooms/postal_rooms.gd | 10
 gd-warning | game/rooms/prop_scale.gd | 2
 gd-warning | game/rooms/room_mounts.gd | 19
