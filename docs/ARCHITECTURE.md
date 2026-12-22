@@ -82,7 +82,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 ```
 
 - `HitInfo` (`game/core/hit_info.gd`): `amount`, `kind`, `source`, `direction`, `knockback`, `tag` (id каморы, `&"shaft"`, теги атак врагов), `true_damage`, `non_lethal`, `armor_taken`.
-- Виды: `KIND_MELEE` — кулаки, `KIND_THROW` — бросок и брошенное тело, `KIND_DRUM` — выстрел каморы, `KIND_GLITCH` — сбой, `KIND_CONTACT` и `KIND_AREA` — атаки врагов.
+- Виды: `KIND_MELEE` — кулаки, `KIND_THROW` — брошенное тело (аугментация «Чапаев»; бросок героя удалён, задание 111), `KIND_DRUM` — выстрел каморы, `KIND_GLITCH` — сбой, `KIND_CONTACT` и `KIND_AREA` — атаки врагов.
 - **Любой урон героя по врагам — через `PlayerDamage.hit(...)`** (`game/combat/player_damage.gd`): умножает на `player/damage_scale` и отброс на `player/knockback_scale`. Психоз и прочее меняют урон только модификаторами `Tuning`.
 - `Health` — единственное место, где меняется здоровье, и **броня** (`armor`, `max_armor`, `refill_armor`, сигнал `armor_changed`; удар, целиком принятый бронёй, всё равно «прошёл»). `Health.dodged` / `note_dodged` — уклонения.
 - `Health.pre_hit: Callable(hit) -> bool` — перехват владельца до урона: меняет `hit.amount` или возвращает `false`. Пользуются: герой (`player/damage_taken_scale`, «Кожух»), Boss, HouseCore, RoofAntenna, враги со стражами (`BruteArmor`, `EliteShield` через `_guard_hit`); контролёр ОТК на время штампа подменяет перехват героя. При `true_damage` перехват не зовётся.
@@ -110,13 +110,13 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 ## Герой
 
-`res://player/player.tscn`, `class_name Player`, группа `player`. Дочерние: `Health`, `Hurtbox`, `WeaponMount` (по прицелу; под ним `Fists`, `Grab`, `Strike`), `AimPivot`, `Look` (`HeroLook`).
+`res://player/player.tscn`, `class_name Player`, группа `player`. Дочерние: `Health`, `Hurtbox`, `WeaponMount` (по прицелу; под ним `Fists`, `Strike`), `AimPivot`, `Look` (`HeroLook`).
 
 - Движение и управление: `get_move_input()`, `has_control()`, `control_enabled`, `speed_scale`, `teleport(to)`, `safe_point`, `body_blocked_at`, `dash_toward`, `get_dash_charges` / `give_dash_charges`, `lunge`, `launch(direction, distance, duration)`.
 - Прицел: `get_aim_direction()`, `get_aim_point()`, `set_aim_override(direction)`.
 - Состояния: `stun(seconds)` / `is_stunned()`, `apply_knockback(impulse)`, `seize` / `is_seized` / `carry_to` / `release_seized` (захват громилой), `open_for`, `sit` / `stand` (убежище), `set_screen`.
 - Защита: `set_casing` / `get_casing` («Кожух»), `armor` / `max_armor` / `refill_armor`.
-- `Fists` (`game/combat/fists.gd`) — серия из трёх ударов, третий с `tag = &"finisher"`. `Strike` — сильный удар на ПКМ, стреляет каморой при полном заряде (§8в, §8яд). `Grab` — захват и бросок, выключен: кнопку держит `Strike` (петля барабана, R-46). `WeaponBase` — база трёх.
+- `Fists` (`game/combat/fists.gd`) — серия из трёх ударов, третий с `tag = &"finisher"`. `Strike` — сильный удар на ПКМ, стреляет каморой при полном заряде (§8в, §8яд). Захвата и броска героя нет (`Grab` удалён, задание 111); действие ПКМ называется `grab`, его держит `Strike`. `WeaponBase` — база двух.
 - `DashCheck` (`player/dash_check.gd`) — автопроверка рывка из F1.
 
 ## Враги и боссы (`game/enemies/`)
@@ -126,8 +126,8 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - `setup(target, nav)` до `add_child`; `spawn_in(duration)` или `enter_from(...)` сразу после; `is_active()`.
 - `role` (или `const ROLE`), `display_name`; сцена по роли — `RunDirector.DEFAULT_SCENES`. Имена ролей яруса 1 — `Roles` (`run/roles.gd`, начало реестра ролей, срез 3.1 задания 111).
 - `make_elite()` до `add_child`: размер ×1.2, здоровье ×2, урон ×1.3, ярче красный, объявление «ЭЛИТА» (золота нет с D-043). `give_shield`, `add_guard` / `guard_of` — стражи (`BruteArmor`, `EliteShield`, `Guards`).
-- `apply_knockback`, `stun` / `is_stunned`, `enrage`, `slow`, `pace`, `pull`, `walk_to`, `has_clear_line`, `make_telegraph`; захват: `can_be_grabbed`, `grab`, `release`, `throw_along`, `is_held`, `is_thrown`.
-- Шахта и провалы: враг сам проверяет `Arena.shaft_at` / `Arena.drop_at`; брошенный падает при любом пересечении, отброшенный — на скорости от `shaft/min_speed`.
+- `apply_knockback`, `stun` / `is_stunned`, `enrage`, `slow`, `pace`, `pull`, `walk_to`, `has_clear_line`, `make_telegraph`. Захвата врага героем и огня по своим нет (задание 111).
+- Шахта и провалы: враг сам проверяет `Arena.shaft_at` / `Arena.drop_at`; отброшенный падает на скорости от `shaft/min_speed`.
 - Навигация: `Arena.nav` (`RoomNav`) — `find_path`, `is_walkable_line`, `with_radius`, `nearest_open`.
 
 | Ярус | Роли и сцены |
@@ -144,7 +144,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
   - Состояния: `IDLE`, `FIGHT`, `CLEARED`, `INSTALL`, `DEAD`, `VICTORY`, `PREPARE`, `CHOOSE`, `BASEMENT`, `HALL`. Около 40 сигналов (`room_started`, `doors_opened`, `run_ended`, `state_changed`, `core_fell`, …).
   - Ответы интерфейса: `install`, `scrap`, `leave`, `install_carried`, `scrap_carried`, `take_upgrade`, `take_augment`, `reorder_chambers`, `choose_event`, `buy_module`, `buy_hp`, `skip_shop`.
 - **Ярусы (22.12).** Четыре яруса и крыша: «Дно» (Трёхликая), «Цеха» (Бригада), «Учреждение» (Кадровик), «Дворец» (заглушка босса «Генеральная репетиция», Дирижёр — задание 108); крыша — `Tiers.roof_level()` = 5. Чьи враги в комнате, решает `TierForce`: ярус 2 — `Workforce`, ярус 3 — `OfficeForce`, ярус 4 — `PalaceForce` (общий композитор — этап 3 задания 111). Ниже — прежнее описание, обновится на этапе 3.
-- **Ярусы.** `TierPlan.build(seed, tier)` — план яруса: типы комнат `SKIRMISH`, `FIGHT`, `HORDE`, `ELITE`, `REST`, `REST_BOSS`, `BOSS`, `EVENT`; пути `STAIRS` / `VENT` / `FLATS` (на ярусе 2 в записи — workshop / cable / store); `type_of`, `forks`, `pick_room`, `wave_rules`, `waves_of`. `Tiers` — `count`, `roof_on`, `roof_level`, `start_tier`, `apply_numbers` (множители `t2/*`); ручки `run/tiers` 2, `run/roof` 1, `run/start_tier` 1. `Workforce` — роли яруса 2 и их обязательная встреча (§8яв.2в). `LevelTable` — старая схема двух уровней, только при `run/structure` 0.
+- **Ярусы.** `TierPlan.build(seed, tier)` — план яруса: типы комнат `SKIRMISH`, `FIGHT`, `HORDE`, `ELITE`, `REST`, `REST_BOSS`, `BOSS`, `EVENT`; пути `STAIRS` / `VENT` / `FLATS` (на ярусе 2 в записи — workshop / cable / store); `type_of`, `forks`, `pick_room`, `wave_rules`, `waves_of`. `Tiers` — `count`, `roof_on`, `roof_level`, `start_tier`, `apply_numbers` (множители `t2/*`); ручки `run/tiers` 2, `run/roof` 1, `run/start_tier` 1. `Workforce` — роли яруса 2 и их обязательная встреча (§8яв.2в). Имена ролей — `Roles` (`run/roles.gd`); `LevelTable`, `run/structure` и «два уровня» удалены (задание 111).
 - **Как идёт забег** (`run.level` = ярус):
   1. подвал (`run/basement` 1); холл (`Lobby`) — только в первом забеге новой игры;
   2. ярус 1 «Дно»: отдых в середине, отдых перед боссом, Трёхликая; развилки открывают 2–3 двери путей;
