@@ -149,11 +149,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"tier/wave_next_share": 0.6,
 	## ... or this long after the one before came, whatever is alive (every wave of the tier).
 	&"tier/wave_timeout": 20.0,
-	## 1: in the second half 1-2 kamikazes or jumpers in the last wave of a fight
-	## and a horde (late_specials, R-52).
-	&"tier/late_specials": 1.0,
-	## 1: from the middle of the tier on, a healer in the second wave of a fight.
-	&"tier/fight_healer": 0.0,
 	## Rules §8як.17 (the author, 7 December, by his logs: «хилера и прыгуна я
 	## практически не видел»): the rare roles' shares of the tier's fighting rooms
 	## (role_shares; their number among the fighting rooms, the plan's ordinal).
@@ -852,10 +847,6 @@ static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path:
 			rows = [_wave(8, 0, 0, 0), _wave(6, 1, 0, 0)]
 		FIGHT:
 			rows = [_wave(8, 0, 0, 0), _wave(6, 2, 0, 0), _wave(6, 0, 1, 0)]
-			# Rules §8в.15: a healer in the second wave from the middle of the tier
-			# on - R-78 took it out of the tier (the knob's default 0).
-			if second_half and tuned(&"tier/fight_healer") >= 0.5:
-				(rows[1] as Array).push_front({"role": Roles.SUPPORT, "elite": false})
 		HORDE:
 			# §8як.17: its third wave's healer a creep - the healer comes by its share.
 			rows = [_wave(10, 0, 0, 0), _wave(8, 2, 0, 0), _wave(9, 0, 1, 0), _wave(10, 0, 1, 0)]
@@ -952,13 +943,13 @@ static func _in_creep_place(wave: Array, role: StringName) -> bool:
 	return false
 
 
-## The late specials of a room (rules §8в.15, R-52, `tier/late_specials` 1): in
+## The late specials of a room (rules §8в.15, R-52): in
 ## the second half, in a fight and a horde, 1-2 of them, each a kamikaze or a
 ## jumper by `rng`, never two kamikazes (§7: no more than one in a wave). None
 ## otherwise, and `rng` untouched then.
 static func late_specials(type: StringName, second_half: bool, rng: RandomNumberGenerator) -> Array[StringName]:
 	var out: Array[StringName] = []
-	if tuned(&"tier/late_specials") < 0.5 or not second_half or not (type == FIGHT or type == HORDE):
+	if not second_half or not (type == FIGHT or type == HORDE):
 		return out
 	var count := rng.randi_range(1, 2)
 	for i in count:
