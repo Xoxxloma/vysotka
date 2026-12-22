@@ -125,7 +125,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 `Enemy` (`enemy.gd`) — база, группа `enemies`.
 
-- `setup(target, nav)` до `add_child`; `spawn_in(duration)` или `enter_from(...)` сразу после; `is_active()`.
+- Контракт спавнера — у `Actor` (`core/actor.gd`, от него наследуются `Enemy` и `Hero`): `setup(target, nav)` и `make_elite()` до `add_child`; `spawn_in(duration)` или `enter_from(entry, seconds)` сразу после (по умолчанию `enter_from` = `spawn_in`); `is_active()`; `in_swing()` — враг в замахе (§8ям.6). Там же тело для опасностей: `body_radius`, `health`, `hurtbox`, отброс и оглушение. `Brigade` (корень `Node3D`, цепь тел) спавнер держит отдельной веткой.
 - `role` (или `const ROLE`), `display_name`. Роль объявлена один раз — в реестре `Roles` (`run/roles.gd`, слой shared): `Roles.TABLE` роль → сцена и скрипт строкой, ярус, вид (обычная, может быть элитой, босс комнаты — Начальник); `Roles.of(id) -> RoleDef`, `of_tier(tier, bosses)`, `elites(tier)`, `may_be_elite(role, tier)`, `scene_of`. Сцены грузит `RunDirector.setup` (прогрев), `preload` нет: сцена врага ведёт назад к забегу.
 - `make_elite()` до `add_child`: размер ×1.2, здоровье ×2, урон ×1.3, ярче красный, объявление «ЭЛИТА» (золота нет с D-043). `give_shield`, `add_guard` / `guard_of` — стражи (`BruteArmor`, `EliteShield`, `Guards`).
 - `apply_knockback`, `stun` / `is_stunned`, `enrage`, `slow`, `pace`, `pull`, `walk_to`, `has_clear_line`, `make_telegraph`. Захвата врага героем и огня по своим нет (задание 111).
