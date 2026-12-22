@@ -1,0 +1,131 @@
+## The hero's contract (docs/engineering.md §3.3): what enemies, room hazards, the drum and the interface ask of
+## him, typed. Player (player/player.gd) is the hero of the game and overrides every method; a test's stand-in
+## extends tests/stubs/hero_stub.gd. The defaults here are a body that does nothing of its own: no dash, no
+## stun, no armour, in control, aiming forward. Names nothing above the core.
+class_name Hero
+extends CharacterBody3D
+
+
+## Puts him at `to` (a point of the world).
+func teleport(to: Vector3) -> void:
+	if is_inside_tree():
+		global_position = to
+	else:
+		position = to
+
+
+func is_dashing() -> bool:
+	return false
+
+
+## True while the gamepad aims; false while the mouse does.
+func is_gamepad_mode() -> bool:
+	return false
+
+
+## Flat, normalized direction he aims. Never zero.
+func get_aim_direction() -> Vector3:
+	return Vector3.FORWARD
+
+
+## The point on the floor he aims at.
+func get_aim_point() -> Vector3:
+	return (global_position if is_inside_tree() else position) + get_aim_direction()
+
+
+## «Заслон»: `ready` - the next hit is taken whole as a charge of the casing is.
+func set_screen(_ready_now: bool) -> void:
+	pass
+
+
+## No control for `seconds`.
+func stun(_seconds: float) -> void:
+	pass
+
+
+func is_stunned() -> bool:
+	return false
+
+
+func get_dash_charges() -> int:
+	return 0
+
+
+func get_max_dash_charges() -> int:
+	return 0
+
+
+## Gives `count` charges of the dash back, never past the most. How many came back.
+func give_dash_charges(_count: int) -> int:
+	return 0
+
+
+## The charge being recharged, its share done (0 with all ready).
+func dash_recharge_share() -> float:
+	return 0.0
+
+
+## The casing module's charges: each absorbs one hit whole.
+func get_casing() -> int:
+	return 0
+
+
+func set_casing(_charges: int) -> void:
+	pass
+
+
+## A flight of `distance` metres in `duration` seconds along `direction`.
+func launch(_direction: Vector3, _distance: float, _duration: float, _over_pits: bool = false) -> void:
+	pass
+
+
+func is_launching() -> bool:
+	return false
+
+
+## A short push of `distance` metres in `duration` seconds along `direction`.
+func lunge(_direction: Vector3, _distance: float, _duration: float) -> void:
+	pass
+
+
+## «Броня»: his armour now and its most.
+func armor() -> float:
+	return 0.0
+
+
+func max_armor() -> float:
+	return 0.0
+
+
+## His armour full again.
+func refill_armor() -> void:
+	pass
+
+
+## A flat velocity impulse in m/s.
+func apply_knockback(_impulse: Vector3) -> void:
+	pass
+
+
+## Seconds since the last dash ended (INF before the first).
+func time_since_dash_end() -> float:
+	return INF
+
+
+## Seated in a chair at `seat`, facing `facing`.
+func sit(_seat: Vector3, _facing: Vector3 = Vector3.BACK) -> void:
+	pass
+
+
+func is_seated() -> bool:
+	return false
+
+
+## The i-frames of a dash are on now.
+func is_dash_invulnerable() -> bool:
+	return false
+
+
+## True while his input is obeyed.
+func has_control() -> bool:
+	return true

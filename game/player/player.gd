@@ -24,7 +24,7 @@
 ## it carried him over (task 41, the author: «рывком нельзя его перепрыгнуть»;
 ## _carried).
 class_name Player
-extends CharacterBody3D
+extends Hero
 
 ## The number of dash charges or its maximum changed (HUD pips).
 signal dash_charges_changed(current: int, maximum: int)

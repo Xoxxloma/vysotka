@@ -143,6 +143,7 @@ HallBoard
 Headlights
 HealerLook
 Health
+Hero
 HeroCaption
 HeroLook
 HitInfo
