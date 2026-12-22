@@ -1,12 +1,6 @@
-## Rules §8яа.1-6 with §8яа.8а (task 22, D-073; the lead's §8яа.5): psychosis
-## with a floor. No base of the modules; §8яу.4, §8яу.7 (task 50): a plain shot
-## nothing (the handmade one's too), an overclocked one +10 («Синтез» always), a
-## passive's misfire 0 (never overclocked, §8яу.4а, task 64.5); §8яу.8 the floor never over
-## 50 by a breakdown or an ampoule; a phantom killed nothing (task 44: phantom_kill 0; the
-## knob's -3 never under the floor); any rest
-## and the stairs to the floor; the breakdown over - to the floor, the floor +10;
-## the tiers' floors 0/10, the roof's 20; every boss down - to the floor; a new
-## run (a death) - the floor 0.
+## §8яа.1-6 with §8яа.8а (D-073) psychosis with a floor: no base of the modules; §8яу.4, §8яу.7 a plain shot nothing,
+## an overclocked one +10, a passive's misfire 0 (§8яу.4а); §8яу.8 the floor capped; a phantom killed nothing; a rest,
+## the stairs, a boss down and a breakdown's end to the floor (+10 after a breakdown); tier floors; a new run 0.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -106,8 +100,7 @@ func test_a_passive_s_misfire_never_costs_psychosis() -> bool:
 	return true
 
 
-## Rules §8яу.8 (the author: «давай для теста оставим 50»; task 60.10: «дно психоза
-## 60»): a breakdown and an ampoule never lift the floor over `psychosis/floor_max` 60.
+## §8яу.8: a breakdown and an ampoule never lift the floor over `psychosis/floor_max` 60.
 func test_the_floor_never_over_60() -> bool:
 	_stage()
 	check_near(PsychosisLoop.TUNING[&"psychosis/floor_max"], 60.0, "§8яу.8 task 60.10: its knob 60")
@@ -128,9 +121,8 @@ func test_the_floor_relief_rest_breakdown_boss() -> bool:
 	_stage()
 	_controller.set_psychosis_total(60.0)
 	check_near(_controller.raise_floor_to(20.0), 20.0, "control: the floor 20")
-	# A phantom killed: nothing (task 44, §8в: psychosis/phantom_kill 0 - the author:
-	# psychosis unfelt, the phantoms put it out themselves); at the knob's old -3,
-	# never under the floor.
+	# A phantom killed: nothing (§8в: psychosis/phantom_kill 0 - else the phantoms would put
+	# psychosis out themselves); at -3, never under the floor.
 	var phantom := PHANTOM_SCENE.instantiate() as Node3D
 	add_node(phantom)
 	Events.enemy_died.emit(phantom, HitInfo.make(10.0, HitInfo.KIND_MELEE))

@@ -1,17 +1,14 @@
-## The rooms of task 4 made as places (PlaceRooms: kitchen_v2, pillar_hall_v2,
-## gallery_v2): each is a fight room with 2-4 hazards, covers, a narrow way, 3
-## ways in or more, an open middle, its landmark, patches on its floor and
-## decals; the kitchen has its breach and its gas, the hall its windows, the
-## gallery its edge with the broken railing and its pits; set 3 fights in them.
+## The places (PlaceRooms: kitchen_v2, pillar_hall_v2, gallery_v2): each a fight room with 2-4 hazards, covers, a
+## narrow way, 3+ ways in, an open middle, its landmark, floor patches and decals; the kitchen's breach and gas,
+## the hall's windows, the gallery's edge and pits; 3 fights set in them.
 extends TestCase
 
 const OPEN_RADIUS := 3.0
-## The open middle beside the large island (R-75: the kitchen's is north of it):
+## The open middle beside the large island (the kitchen's is north of it):
 ## a point this near the room's middle free OPEN_RADIUS round.
 const OPEN_NEAR := 2.0
-## Task 13 (§8д.5): the landmarks the templates keep - the hall's stage, the
-## gallery's scaffolding; the kitchen's stoves and barricade went to its
-## assemblies (an assembly of the kitchen's own theme, R-75).
+## §8д.5: the landmarks the templates keep - the hall's stage, the gallery's scaffolding; the
+## kitchen's stoves and barricade are its assemblies (of the kitchen's own theme).
 const LANDMARKS: Dictionary[StringName, String] = {
 	&"kitchen_v2": "kit:kitchen_", &"pillar_hall_v2": "kit:stage", &"gallery_v2": "scaffold",
 }
@@ -42,7 +39,7 @@ static func _gap_narrow(layout: RoomLayout) -> bool:
 				gaps.append(maxf(other.position.x - rect.end.x, rect.position.x - other.end.x))
 			if other.position.x < rect.end.x and other.end.x > rect.position.x:
 				gaps.append(maxf(other.position.y - rect.end.y, rect.position.y - other.end.y))
-		# Task 5, rule 8: a way is 3 m at least; a narrow one is up to 4 m.
+		# A way is 3 m at least; a narrow one is up to 4 m.
 		for gap in gaps:
 			if gap >= 1.2 and gap <= 4.0:
 				return true
@@ -64,7 +61,7 @@ func test_each_place_is_a_fight_room_as_the_rules_ask() -> bool:
 			check(layout.entry_points.size() >= 3, "%s: 3 ways in or more: %d" % [label, layout.entry_points.size()])
 			check(_open_middle(layout), "%s: an open middle for dodging" % label)
 			check(layout.has_shaft(), "%s: the lift shaft" % label)
-			# §8г.3 (the author, 11 Dec: the worn floor's patches on the open floor): none under a thing; the litter stays.
+			# §8г.3: the worn floor's patches on the open floor, none under a thing; the litter stays.
 			check(_patches_open(layout) and not layout.decals.is_empty(), "%s: §8г.3 no patch under a thing, the floor's litter" % label)
 			var landmark := false
 			for index in layout.obstacles.size():
@@ -85,7 +82,7 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 	var kitchen := RoomTemplates.make(PlaceRooms.KITCHEN, false)
 	check(kitchen.entry_kinds.has(EntryPoint.KIND_BREACH), "the kitchen: the breach into the room next door")
 	check_eq(kitchen.gas.size(), 2, "its gas cylinders by the walls")
-	# Task 13 (R-75): its stoves are an assembly of its own theme, on any seed.
+	# Its stoves are an assembly of its own theme, on any seed.
 	for seed in 6:
 		var dressed := RoomTemplates.make(PlaceRooms.KITCHEN, seed % 2 == 1, null, seed)
 		check(dressed.assemblies.any(func(row: Dictionary) -> bool: return row["theme"] == Assemblies.KITCHEN), "seed %d: an assembly of the kitchen: %s" % [seed, dressed.assemblies.map(func(row: Dictionary) -> StringName: return row["name"])])
@@ -101,11 +98,11 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 	for index in hall.obstacles.size():
 		if hall.obstacle_kind(index) == RoomTemplates.PILLAR:
 			widths[snappedf(hall.obstacles[index].size.x, 0.1)] = true
-	# (Task 27, §5: one size of column a room - the different ones were the author's bug.)
+	# One size of column a room.
 	check_eq(widths.size(), 1, "columns of one thickness")
 	var gallery := RoomTemplates.make(PlaceRooms.GALLERY, false)
 	check(gallery.drops.size() >= 2, "the gallery: its edge and pits")
-	# 31.9c (rules §8ял.9, the author): its near edge fallen through to the floor below -
+	# §8ял.9: its near edge fallen through to the floor below -
 	# no railing over the city, no city's light; the drops as they were.
 	check_eq(gallery.drops[0], Rect2(-18.0, 6.0, 36.0, 2.0), "31.9c the edge's drop as it was")
 	check(gallery.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "fallen_edge" and item.get("edge") == gallery.drops[0]), "31.9c its fallen edge over the drop")
@@ -113,7 +110,7 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 	return true
 
 
-## The variants of the corridor (task 4): fight rooms with 2-4 hazards, 3 ways
+## The variants of the corridor: fight rooms with 2-4 hazards, 3 ways
 ## in or more, a narrow way, an open part to dodge in (no open middle: it is a
 ## corridor), no patches under its islands (§8г.3); the L its fallen slab at the turn, the one
 ## with the kitchen its wall with two doorways, the T its stairwell (a drop).
@@ -160,7 +157,7 @@ func test_a_place_is_dressed_without_plinths_and_with_its_floor() -> bool:
 	await physics_frames(1)
 	var look := arena.get_node(^"Geometry").get_node(NodePath(RoomLook.LOOK_NAME))
 	check(look.find_children("FloorPatch*", "", true, false).size() == arena.layout.floor_patches.size(), "every patch of the floor")
-	# (The room's own; a kit lays its spill under itself, task 5.)
+	# (The room's own; a kit lays its spill under itself.)
 	check(look.find_children("*", "Decal", false, false).size() == arena.layout.decals.size(), "every decal")
 	check(look.find_children("Window*", "", true, false).size() >= 3, "the windows")
 	for index in arena.layout.obstacles.size():

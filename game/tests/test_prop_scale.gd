@@ -1,8 +1,6 @@
-## Rules §8г.1 (task 12): the props larger - `props/scale` times the knob of
-## their category (furniture, appliances, junk); not the walls, columns,
-## ducts, mains, stage, nor the litter; the hazards with their bodies and
-## reach; a room reads the knobs when it is made. The rules' 1.3 came with the
-## islands (§8г.2-5); the ventilation's places hold their rules grown too.
+## §8г.1: the props larger - `props/scale` times their category's knob (furniture, appliances, junk); not walls,
+## columns, ducts, mains, stage or litter; hazards with their bodies and reach; a room reads the knobs when made;
+## the ventilation's places hold their rules grown (§8г.2-5).
 extends TestCase
 
 const SOURCE := &"test_prop_scale"

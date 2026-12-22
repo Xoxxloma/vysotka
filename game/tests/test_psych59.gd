@@ -1,8 +1,5 @@
-## Rules §8яц.4 (task 59.5, the author 15 Dec: «первая карта перепрошивает»): with no
-## source of psychosis in the drum (no overclocked augmentation), the first card of
-## the Psych style taken overclocks the augmentation under the hammer - the action of
-## «Перепрошивка»; the card works at once. With a source there already - nothing of
-## the kind; a card of another style - nothing; the second Psych card - nothing more.
+## §8яц.4: with no psychosis source in the drum, the first Psych card taken overclocks the augmentation under the
+## hammer («Перепрошивка») at once; with a source there, a card of another style or a second Psych card - nothing.
 ## Through the real scene: the director's choice (take_upgrade) and its gift (grant_upgrade).
 extends TestCase
 
@@ -54,7 +51,7 @@ func _overclocked(drum: Drum) -> Array[int]:
 
 
 ## The chamber under the hammer, or the first loaded one on its way (overload's rule;
-## task 64.5, §8яу.4а: a firing one, a passive one passed over).
+## §8яу.4а: a firing one, a passive one passed over).
 func _due(drum: Drum) -> int:
 	for step in drum.chamber_count():
 		var chamber := (drum.hammer + step) % drum.chamber_count()

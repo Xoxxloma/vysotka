@@ -1,11 +1,6 @@
-## Rules §8яу.36-47 (task 58): the psychosis ladder - its steps at 20 / 40 / 60 / 80
-## of psychosis whole, piling up, moved by «Порог»; `psychosis/ladder` 0 as before;
-## «Резвые» (walk ×1.15 from 40), «Злые» (damage ×1.15 from 60), «Без передышки»
-## (pauses ×0.67 from 80, a phantom of every 4th killed, never of a phantom), no
-## windup shorter, the boss only «Злые»; the phantoms 1, 2, 1, 2 by waves; the
-## false zones (no damage, 3 m off a real one, none in a boss's room); the strong
-## glitches and the scrap ×1.5 from 60; the floor never at 60; «Шум» on the boards;
-## the mark 70 gone (§8яу.41); the run's log (§8яу.46). The rig as Stage.add_drum lays it.
+## §8яу.36-47 the psychosis ladder: steps at 20/40/60/80 of psychosis whole, piled, moved by «Порог» (`psychosis/ladder`
+## 0 as before); «Резвые», «Злые», «Без передышки», the boss only «Злые»; phantoms by waves; false zones; strong
+## glitches and scrap x1.5 from 60; «Шум» on the boards; the mark 70 gone (§8яу.41); the run's log (§8яу.46).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -92,7 +87,7 @@ func test_the_knobs_are_the_rules() -> bool:
 	check_near(preload("res://run/psych_effects.gd").TUNING[&"mania/from"], 60.0, "§8яу.41 «Мания» (mania/from) 60")
 	check_near(Strike.TUNING[&"strike/berserk_from"], 60.0, "§8яу.41 «Инерция» from 60")
 	check_near(TeacherTasks.PSY_TEST, 60.0, "§8яу.41 the test: three rooms at 60+")
-	# §8яу.43's «the floor never at «Подмена»» undone by the author (task 60.10: «дно психоза 60»).
+	# §8яу.43's «the floor never at «Подмена»» is undone: the floor reaches 60.
 	check_near(PsychosisLoop.TUNING[&"psychosis/floor_max"], Psychosis.DEFAULTS[&"psychosis/step_swap"], "task 60.10: floor_max at the step 60")
 	return true
 

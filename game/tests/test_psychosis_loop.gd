@@ -1,9 +1,6 @@
-## Psychosis in the drum's loop (task 10, rules §8в.12, §8в.16в): phantoms by
-## psychosis as a wave comes (1-2 at 40-69, 3-4 at 70+, one a shooter at 0.5),
-## a real enemy wearing the static (task 57; was a violet glow), not glowing in a breakdown; the breakdown at 100
-## (5 s, the fill of static at half under the HUD); the screen's glitches by
-## level; no bonus; the scrap x1.25 / x1.5 (§8яу.10); the drum silent in a
-## breakdown (§8яу.9); the scale's signs. The rig as Stage.add_drum lays it.
+## Psychosis in the drum's loop (§8в.12, §8в.16в): phantoms by psychosis as a wave comes, a real enemy wearing the
+## static, not in a breakdown; the breakdown at 100 (5 s, static fill under the HUD); the screen's glitches by
+## level; no bonus; scrap x1.25 / x1.5 (§8яу.10); the drum silent in a breakdown (§8яу.9); the scale's signs.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -46,13 +43,13 @@ func test_the_knobs_are_the_rules() -> bool:
 	var knobs := {
 		&"psychosis/phantoms_40_min": 1.0, &"psychosis/phantoms_40_max": 2.0,
 		&"psychosis/breakdown_sec": 5.0,
-		# §8яу.10 (the author: «снижай»), §8яу.4, §8яу.8, §8яу.9.
+		# §8яу.10, §8яу.4, §8яу.8, §8яу.9.
 		&"scrap/psychosis_40": 1.25, &"scrap/psychosis_70": 1.5, &"psychosis/overclock_shot": 10.0,
-		&"psychosis/floor_max": 60.0, &"psychosis/break_silent": 1.0,  # Task 60.10: was 50.
+		&"psychosis/floor_max": 60.0, &"psychosis/break_silent": 1.0,
 	}
 	for key: StringName in knobs:
 		check_near(PsychosisLoop.TUNING[key], knobs[key], "§8в.12, §8яу `%s`" % key, 0.0001)
-	# §8яу.41 (task 58): the mark 70's knobs gone; the old rules' 3-4 and a shooter at a half kept.
+	# §8яу.41: the mark 70's knobs gone; the old rules' 3-4 and a shooter at a half kept.
 	check_eq(PsychosisLoop.OLD_PHANTOMS_70, Vector2i(3, 4), "§8в.12 ladder 0: 3-4 at 70+")
 	check_near(PsychosisLoop.OLD_SHOOTER, 0.5, "§8в.12 ladder 0: a shooter at a half")
 	for gone: StringName in [&"psychosis/shot", &"psychosis/shot_handmade"]:
@@ -107,7 +104,7 @@ func test_a_phantom_is_an_enemy_in_static_but_in_the_breakdown() -> bool:
 		var look := enemy.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is CharacterVisual)
 		if not look.is_empty() and (look[0] as CharacterVisual).has_model():
 			# The model's own meshes: not its rims, not the see-through copies behind a
-			# column (task 30.2: a look laid over an enemy passes those - SkinShell.over).
+			# column (a look laid over an enemy passes those - SkinShell.over).
 			var own := (look[0] as CharacterVisual).model.find_children("*", "MeshInstance3D", true, false).filter(func(mesh: Node) -> bool: return not mesh.has_meta(Phantom.RIM_META) and not SeeThrough.is_copy(mesh))
 			check_eq(rims.size(), own.size(), "a rim over each mesh of the model")
 			check(rims.all(func(rim: MeshInstance3D) -> bool: return rim.skin != null or rim.mesh != null), "skinned as the model")
@@ -214,7 +211,7 @@ func test_the_scrap_scale_only_with_the_rewards() -> bool:
 	return true
 
 
-## Rules §8яу.9 (task 50, the author: «ок»): the breakdown's 5 s the drum is
+## §8яу.9: the breakdown's 5 s the drum is
 ## silent - not charged by the time nor by the fists, F fires nothing (the
 ## charge kept), Q nothing; after it, as ever; `psychosis/break_silent` 0 - as before.
 func test_the_drum_silent_in_a_breakdown() -> bool:

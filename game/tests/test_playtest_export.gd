@@ -1,5 +1,4 @@
-## The playtest record (PlaytestExport, autonomous run 1, item 4): a run log
-## snapshot turned into the short record the author asked for.
+## The playtest record (PlaytestExport): a run log snapshot turned into the short record.
 extends TestCase
 
 

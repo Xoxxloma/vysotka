@@ -1,9 +1,6 @@
-## Rules §8яу.17-21 (task 50, slice 2): the fourth style (`psych`, the player's «Любитель
-## хрома»; «Ловкач» is «Проныра» - the author's names). Its marks; its cards by their
-## rows at the psychosis over the floor 0 and 30 (upgrade/power 1.5), «Резонанс» ×1.3,
-## «Нейроблок» never past −60 %; «Замыкание» not more often than its seconds;
-## «Перепрошивка»; «Белый шум» 15 on screen, +10 a shot; «Инжектор», «Обратная связь»;
-## the engineer's three; «Шунт» fires in a breakdown at half the charge.
+## §8яу.17-21: the fourth style (`psych`, «Любитель хрома»; «Ловкач» is «Проныра»): its marks; its cards by their rows
+## at psychosis over the floor 0 and 30, «Резонанс» x1.3, «Нейроблок» never past -60 %, «Замыкание» by its seconds,
+## «Перепрошивка», «Белый шум», «Инжектор», «Обратная связь», the engineer's three, «Шунт» in a breakdown.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -107,7 +104,7 @@ func test_the_cards_at_0_and_30_over_the_floor() -> bool:
 func test_the_short_circuit_once_in_its_seconds() -> bool:
 	_stage()
 	Upgrades.apply({&"on_demand": 1})
-	# Task 67: the card lays its seconds at its level (SET) - the test's after it.
+	# The card lays its seconds at its level (SET) - the test's after it.
 	_knob(&"on_demand/every", 0.5)
 	var creep := _creep(Vector3(0.0, 0.0, -4.0))
 	await physics_frames(2)
@@ -135,7 +132,7 @@ func test_the_reflash_overclocks_under_the_hammer() -> bool:
 	check_eq(Upgrades.PSYCH_CARDS.overload(drum), 2, "already overclocked: the nearest plain on the hammer's way")
 	drum.hammer = 3
 	check_eq(Upgrades.PSYCH_CARDS.overload(drum), 0, "an empty one: on round the drum (the wave in 1st)")
-	# §8яу.4а (task 64.5): a passive one under the hammer is passed over - the next firing plain one.
+	# §8яу.4а: a passive one under the hammer is passed over - the next firing plain one.
 	_controller.install(3, &"kinetic")
 	_controller.install(4, &"lunge")
 	drum.hammer = 3

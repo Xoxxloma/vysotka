@@ -1,9 +1,6 @@
-## Rules §8е.6в (R-77): a room's posters. Its main thing one lit poster or the ad
-## hologram (§8д.17, R-70: the house's rooms but the boss's arena, by
-## holo/chance; the author, 5 December: «ок делай») - no lit poster in its room;
-## 1-2 paper ones; in the ventilation (R-58) no lit poster, a scrap at most. Each
-## on its wall facing into the room, clear of the boards and of each other, and
-## of the hologram's run; the hologram's run clear of the boards.
+## §8е.6в a room's posters: its main thing one lit poster or the ad hologram (§8д.17, by holo/chance), never both;
+## 1-2 paper ones; in the ventilation no lit poster, a scrap at most. Each on its wall facing into the room, clear
+## of the boards, of each other and of the hologram's run; the hologram's run clear of the boards.
 extends TestCase
 
 const PLACES: Array[StringName] = [&"kitchen_v2", &"corridor_kitchen", &"pillar_hall_v2", &"gallery_v2", &"corridor_t", &"corridor_l", &"hall", &"tech_floor", &"vent_ducts", &"vent_box", RoomTemplates.TIER_BOSS]
@@ -41,7 +38,7 @@ func test_a_rooms_posters() -> bool:
 	return true
 
 
-## §8д.17 (R-70): the ad hologram in the house's rooms - the flats', the stairs',
+## §8д.17: the ad hologram in the house's rooms - the flats', the stairs',
 ## a rest - by holo/chance; none in the ventilation, on the technical floor, on
 ## the vents' path, at the boss's. At a north or a side wall on a mount (not a
 ## cold tube's), facing the camera, out of the room's south third; its slogan's
@@ -183,7 +180,7 @@ func _check_posters(arena: Arena, label: String) -> Vector2i:
 	return counted
 
 
-## The hologram's place `spot` in `layout` by R-70 and §8д.17.
+## The hologram's place `spot` in `layout` by §8д.17.
 func _check_spot(layout: RoomLayout, spot: Dictionary, boards: Array[LedBoard], label: String) -> void:
 	var at: Vector2 = spot["at"]
 	var wall: Vector2 = spot["wall"]

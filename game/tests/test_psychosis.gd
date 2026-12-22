@@ -11,7 +11,7 @@ const START_KEY := &"psychosis/start_accumulated"
 
 func test_knob_defaults_are_the_rules_numbers() -> bool:
 	var rules: Dictionary[StringName, float] = {
-		# §8яа.1 (task 22): no base of the modules - psychosis is the shots'.
+		# §8яа.1: no base of the modules - psychosis is the shots'.
 		&"psychosis/base_normal": 0.0,
 		&"psychosis/base_handmade": 0.0,
 		&"psychosis/glitch_mid": 40.0,

@@ -1,16 +1,9 @@
-## Task 53 (docs/tasks/53_posters.md; the author: «остальное пофиг - оставить так и
-## вносить в игру»): the 43 cards that wore a frame for a picture - the four styles'
-## with their rungs, the neutral three, the twelve crossings, the teacher's five -
-## each its poster (tools/art/upgrade_posters.py: 2:3, a plain cream band at the
-## bottom), on a choice card of every kind with its marks beside the poster (the
-## rarity's stamps, the style's path, «перк учителя»); the band reads with no slogan
-## (the scriptwriter's); four cards renamed (the author's words) - «Больше хрома»,
-## «Разминка», «Техника безопасности», «Уклон» - the long one whole on its card, in
-## the teacher's notebook, on the run's end, on «Прокачка» and in «Перемена»'s list,
-## at 1600 x 900.
+## Upgrade posters: every card's poster (2:3, a plain cream band) on a choice card of every kind with its marks
+## beside it; the band reads with no slogan; four renamed cards («Больше хрома», «Разминка», «Техника безопасности»,
+## «Уклон»), the long one whole on its card, in the notebook, on the run's end, «Прокачка», «Перемена» at 1600 x 900.
 extends TestCase
 
-## The task's table «Плакаты» (docs/tasks/53_posters.md): the card's id -> its name.
+## The posters' table: the card's id -> its name.
 const TABLE: Dictionary[StringName, String] = {
 	&"hammer": "Молот", &"payback": "Ответка", &"tumbler": "Неваляшка", &"heavy_hand": "Тяжёлая рука",
 	&"torsion": "Торсион", &"keen_eye": "Глазомер", &"opening": "Выпад", &"dodge": "Уклон",
@@ -29,8 +22,7 @@ const SCREEN := Vector2i(1600, 900)
 const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 ## Where the HUD's hints' line starts, a share of the height (test_upgrade_posters30).
 const HINTS_FROM := 0.915
-## The author's names (the task's «Три переименования»; «Уклон» his word after it:
-## «Увертка - переименовать в уклон»).
+## The renamed cards.
 const RENAMED: Dictionary[StringName, String] = {
 	&"double_count": "Больше хрома",
 	&"dezhurny": "Разминка",
@@ -39,8 +31,8 @@ const RENAMED: Dictionary[StringName, String] = {
 }
 const LONG := &"shpargalka"
 ## A card of every kind of the set: a style's, a rung, a crossing, a teacher's perk,
-## a neutral one («Старьёвщик»; task 67: «Модернизация» gone from the choice).
-## Task 67: the table's cards gone from the game («Заявка», «Модернизация»).
+## a neutral one («Старьёвщик»).
+## The table's cards gone from the game («Заявка», «Модернизация»).
 const GONE: Array[StringName] = [&"request", &"refine"]
 const KINDS: Dictionary[String, StringName] = {
 	"a style's card": &"keen_eye",
@@ -106,7 +98,7 @@ func test_the_tables_43_cards_are_the_games_under_its_names() -> bool:
 	var table := TABLE
 	check_eq(table.size(), 43, "task 53: the table's cards")
 	for id: StringName in table:
-		# Task 67.2: «Перемена» no card - a rest's action (run/rest_swaps.gd).
+		# «Перемена» no card - a rest's action (run/rest_swaps.gd).
 		if id == &"peremena":
 			check(not TeacherTasks.is_perk(id) and not StyleCards.has(id), "67.2 «Перемена» no card any more")
 			continue
@@ -114,7 +106,7 @@ func test_the_tables_43_cards_are_the_games_under_its_names() -> bool:
 			check(not StyleCards.has(id), "task 67: %s gone from the game" % id)
 			continue
 		check(StyleCards.has(id) or TeacherTasks.is_perk(id), "%s: a card of the game (a style's table or the teacher's)" % id)
-		# The table's name; a card renamed after the table was written - the author's later word.
+		# The table's name; a card renamed after the table was written - its later name.
 		var named: String = RENAMED.get(id, table[id])
 		check_eq(Upgrades.title_of(id), named, "task 53: %s's name in the game as the table's" % id)
 		check_eq(String(Upgrades.card(id)["title"]), named, "%s's name on its card" % id)
@@ -192,7 +184,7 @@ func test_a_card_of_every_kind_shows_its_poster_with_its_marks() -> bool:
 		var card := Upgrades.card(id)
 		var styled := id == &"keen_eye"
 		if styled:
-			# As the director gives it (Styles.marked; task 67 a rise): its path and a level.
+			# As the director gives it (Styles.marked, a rise): its path and a level.
 			card["style"] = "Проныра 1/3"
 			card["level"] = 2
 			card["level_from"] = 1
@@ -274,7 +266,7 @@ func test_the_43_fit_three_by_three_at_1600_by_900() -> bool:
 	return true
 
 
-## Till the scriptwriter's slogan a band holds the name alone: no empty line of a
+## With no slogan a band holds the name alone: no empty line of a
 ## slogan, the name in the middle of the band - and with one, both inside it.
 func test_a_band_reads_with_no_slogan() -> bool:
 	var texture := CardChoiceScreen.poster_of(LONG)
@@ -359,8 +351,7 @@ func test_the_long_name_on_its_card_the_end_and_the_build() -> bool:
 
 ## The teacher's notebook: the drill's row with «перк «Техника безопасности»» one
 ## line; done, «выполнено · перк «Техника безопасности»» is wider than the note's
-## column (391 px of 310) and takes two lines, no word broken, the row on the screen
-## (reported to the lead: the name is the author's, the column the notebook's).
+## column (391 px of 310) and takes two lines, no word broken, the row on the screen.
 ## «Перемена»'s list: the name in its column.
 func test_the_long_name_in_the_notebook_and_the_swap_list() -> bool:
 	var screen := add_node(PerkShopScreen.new()) as PerkShopScreen

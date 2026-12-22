@@ -8,7 +8,7 @@ const MAX_DASH_TICKS := 240
 
 
 func pinned() -> Dictionary:
-	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	# Its numbers are of a hero of 100 (the default is 120).
 	return OLD_HERO
 
 
@@ -583,7 +583,7 @@ func test_dash_charges_recharge_one_at_a_time() -> bool:
 	return true
 
 
-## Rules §8г.9 (was: an enemy body stopped the dash): the dash goes through it.
+## §8г.9: the dash goes through an enemy body.
 func test_a_dash_goes_through_an_enemy() -> bool:
 	var player := _spawn()
 	var enemy := _spawn_enemy(Vector3(0.0, 0.0, -1.6))
@@ -680,7 +680,7 @@ func test_numbers_come_from_the_rules() -> bool:
 		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	for gone: StringName in [&"dash/damage", &"player/hurt_shockwave", &"player/shockwave_radius"]:
 		check(not Player.TUNING_DEFAULTS.has(gone), "the implant key `%s` is gone" % gone)
-	# 3.5 m in 0.2 s, as the rules say (§1.2, §8г.13; was 22 m/s for 0.16 s).
+	# 3.5 m in 0.2 s, as the rules say (§1.2, §8г.13).
 	check_near(_tuned(&"player/dash_speed") * _tuned(&"player/dash_duration"), 3.5, "the dash covers 3.5 m", 0.05)
 	check(player.is_inside_tree(), "checked right after spawn")
 	return true

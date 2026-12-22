@@ -1,7 +1,5 @@
-## Rules §8н.6 (task 19, the rooms' transitions): what a room's build reads from
-## the disk - the props' models and pictures, the posters, the floors, the
-## hologram's figure - asked of the loader's threads at a run's start and held
-## (PropPreload); none headless.
+## §8н.6 (the rooms' transitions): what a room's build reads from the disk - props' models and pictures, posters,
+## floors, the hologram's figure - asked of the loader's threads at a run's start and held (PropPreload).
 extends TestCase
 
 
