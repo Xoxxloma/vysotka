@@ -141,7 +141,7 @@ gd-warning | game/art/foundry_motion.gd | 1
 gd-warning | game/art/freight_lift.gd | 13
 gd-warning | game/art/healer_look.gd | 3
 gd-warning | game/art/held_things.gd | 3
-gd-warning | game/art/hero_look.gd | 14
+gd-warning | game/art/hero_look.gd | 10
 gd-warning | game/art/holo_ads.gd | 7
 gd-warning | game/art/holo_audience.gd | 2
 gd-warning | game/art/holo_people.gd | 6
