@@ -1356,7 +1356,6 @@ private | game/rooms/workshop_rooms.gd | 39
 private | game/rooms/workshops.gd | 4
 private | game/rooms/zone_room.gd | 7
 private | game/run/decrees/capital.gd | 3
-private | game/run/director/endings.gd | 5
 private | game/run/easter/night_shift.gd | 1
 private | game/run/psych_effects.gd | 4
 private | game/run/run_director.gd | 1
