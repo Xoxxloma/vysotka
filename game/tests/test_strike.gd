@@ -1,9 +1,6 @@
-## Task 10 (rules §8в.1-2): the strong strike on the grab's button (RMB). The windup 0.25 s
-## the hero stands, broken off by a blow on him; the arc 110° at 2.4 m measured to the body;
-## the brute x0.5. In the game's drum, the loop (§8ящ, task 65), it is the solo blow - 30 and
-## 17 m/s, 1 s after it, never the drum's shot (its own: test_strike_split65). The hints and
-## the boss's sign say what the button does. The numbers are the rules'. («Разгон» since §8яс,
-## task 44.5: the third punch's recovery - test_heavy_cards44.)
+## §8в.1-2, the strong strike on RMB: a 0.25 s windup standing, broken by a blow on him; a 110° arc at 2.4 m;
+## the brute x0.5. In the loop (§8ящ) it is the solo blow - 30 and 17 m/s, 1 s after, never the drum's shot
+## (test_strike_split65). The hints and the boss's sign say what the button does. Numbers the rules'.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -85,8 +82,7 @@ func test_the_numbers_come_from_the_rules() -> bool:
 	return true
 
 
-## The grab's button is the strike's (§8в.1, R-46): RMB winds up the strong strike and its
-## blow lands.
+## The grab's button is the strike's (§8в.1): RMB winds up the strong strike and its blow lands.
 func test_the_button_is_the_strikes() -> bool:
 	_begin()
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5), 1000.0)
@@ -143,10 +139,9 @@ func test_the_fists_upgrades_on_the_strike() -> bool:
 	return true
 
 
-## §8в.1 with §8яд.5б (task 25): a light blow on the hero (a creep's, no push)
-## hurts him and the windup goes on - the blow lands; a knocking one (a push
-## of strike/break_push) and a stun break it off - «СОРВАН» beside him; his
-## dash cancels it and keeps the press - the blow right after the dash.
+## §8в.1 with §8яд.5б: a light blow on the hero (a creep's, no push) hurts him and the windup goes on; a
+## knocking one (a push of strike/break_push) and a stun break it off - «СОРВАН» beside him; his dash cancels
+## it and keeps the press - the blow right after the dash.
 func test_only_a_knocking_blow_breaks_the_windup_off() -> bool:
 	_begin()
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5), 1000.0)
@@ -255,9 +250,9 @@ func test_inertia_keeps_the_windup_from_its_psychosis() -> bool:
 	return true
 
 
-## §8яд (task 25), §8ящ: the strike's pause (the solo blow's 1 s in the loop) - a press earlier than the
-## buffer (0.2 s) is refused with a dry click (Events.strike_refused), never
-## silence; a press within the buffer comes out as soon as the pause is over.
+## §8яд, §8ящ: the strike's pause (the solo blow's 1 s in the loop) - a press earlier than the buffer
+## (0.2 s) is refused with a dry click (Events.strike_refused), never silence; a press within the buffer
+## comes out as soon as the pause is over.
 func test_the_pause_a_dry_click_then_the_buffer() -> bool:
 	_begin()
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5), 1000.0)
@@ -394,8 +389,7 @@ func test_a_creep_struck_into_the_concierge_breaks_her_shield() -> bool:
 	return true
 
 
-## §8яс (task 44.5, both steps; the lead): «Разгон» no longer touches the strike's
-## windup and is on offer.
+## §8яс: «Разгон» no longer touches the strike's windup and is on offer.
 func test_windup_upgrade_leaves_the_strike() -> bool:
 	_begin()
 	await physics_frames(2)
@@ -409,8 +403,8 @@ func test_windup_upgrade_leaves_the_strike() -> bool:
 	return true
 
 
-## §8в.1, 4; catalog: the hints and the boss's sign say what the button does;
-## «Рекуператор» says the catalog's line of task 10.
+## §8в.1, 4; catalog: the hints and the boss's sign say what the button does; «Рекуператор» says the
+## catalog's line.
 func test_the_words_follow_the_button() -> bool:
 	_begin()
 	var loop_words := GameHud.controls_text(true).get_slice("\n", 0)
@@ -419,7 +413,7 @@ func test_the_words_follow_the_button() -> bool:
 	check(PauseOverlay.controls_text(true).contains("ПКМ — сильный удар") and not PauseOverlay.controls_text(true).contains("ПКМ — сильный удар / выстрел"), "the pause")
 	check(TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN)).contains("отбрось в неё крипа"), "R-46 the loop: the sign")
 	check_eq(Upgrades.line(Upgrades.RECUPERATOR), "Каждый попавший взмах кулака снимает с перезарядки барабана ещё 0,2 с.", "catalog: «Рекуператор» ур. 1 (task 67; power 1)")
-	# §8в.9: the loop has no R; §8ящ (task 65): F fires the chamber under the hammer, Q a random one.
+	# §8в.9: the loop has no R; §8ящ: F fires the chamber under the hammer, Q a random one.
 	var loop_hint := GameHud.controls_text(true)
 	check(loop_hint.contains("F — выстрел  ·  Q — случайный выстрел  ·  E — подобрать") and not loop_hint.contains("R —"), "the loop's line: %s" % loop_hint)
 	check(GameHud.controls_text(true, true).contains("RB — выстрел  ·  LB — случайный выстрел  ·  Y — подобрать"), "a gamepad's")

@@ -1,10 +1,6 @@
-## Rules §8н.7-9, 15а-б (task 19): a new game's story. story/intro 1 and a clean
-## meta file: the shelter empty (no three, no talk), its door to the hall; the
-## hall's board runs its goal line first, the way on open at once (task 64.1;
-## before it shut till the line had passed once); then room 1. A death: the noise of static, a return counted, the shelter
-## with the three and the summary over it (no end screen); quit_run() a return
-## too. R-88: progress from before §8н counts as come back. story/intro 0: the
-## three from the first start, no hall.
+## §8н.7-9, 15а-б, a new game's story: story/intro 1, a clean meta - an empty shelter, the hall's board, the way on
+## open at once, then room 1; a death or quit_run() - static, a return, the shelter with the three and the summary
+## (progress from before §8н counts as a return). story/intro 0: the three at once, no hall.
 extends TestCase
 
 const SOURCE := &"test_story"
@@ -55,7 +51,7 @@ func _reload() -> RunDirector:
 func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	var director := await _main(true)
 	check(director.in_basement(), "control: the run opens in the shelter")
-	# §8н.8 (the author, 82c55c8): he comes to seated in the doctor's chair.
+	# §8н.8: he comes to seated in the doctor's chair.
 	var player: Player = _scene.get(&"player")
 	check(player.is_seated(), "§8н.8 he comes to seated in the doctor's chair")
 	var stand := (_scene.get(&"arena") as Arena).to_global(Vector3(Basement.HERO_STAND.x, 0.0, Basement.HERO_STAND.y))
@@ -85,8 +81,7 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 			break
 		await physics_frames(1)
 	check_eq(board.shown, HallBoard.goal(), "§8н.15б the goal line first")
-	# Task 64.1 (the author: «дверь после убежища ЗАКРЫТА очень долго»): the way on
-	# open from the start, the board's line runs as before.
+	# The way on open from the start, the board's line runs as before.
 	check(director.hall_open(), "64.1 the way on open before the line has passed")
 	var overlay: RunOverlay = _scene.get(&"overlay")
 	check(not overlay.hud.visible or overlay.hud.get_room_text() == "Холл" or overlay.hud.get_room_text().contains("Холл"), "§8н.7 «Холл» on the room's line")
@@ -104,9 +99,8 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	return true
 
 
-## Task 64.1: a new game, the hall's board at its own speed (led/hall_speed 5) - from E
-## at the shelter's door to the hall's way on open, and from the hall's start, in
-## game seconds. Before 64.1 the way waited the board's line: ~13.8 s in the hall.
+## A new game, the hall's board at its own speed (led/hall_speed 5): from E at the shelter's door to the
+## hall's way on open, and from the hall's start, in game seconds - it does not wait the board's line.
 func test_the_hall_s_way_on_open_at_once_64() -> bool:
 	var director := await _main(true, false)
 	var step := 1.0 / float(Engine.physics_ticks_per_second)
@@ -226,9 +220,8 @@ func test_an_assembly_after_a_breakthrough() -> bool:
 	return true
 
 
-## Rules §8яг.2 (225a740, the author: «прорыв это ПРОХОД ВСЕЙ ИГРЫ»): a victory
-## over a boss is no breakthrough - the noise, back to the shelter with the
-## summary, the counter as it was (a one-tier run here: the tests' run/tiers 1).
+## §8яг.2: a breakthrough is a pass of the whole game - a victory over a boss is none: the noise, back to the
+## shelter with the summary, the counter as it was (a one-tier run here: the tests' run/tiers 1).
 func test_a_victory_over_a_boss_is_no_breakthrough() -> bool:
 	var director := await _main(true)
 	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)

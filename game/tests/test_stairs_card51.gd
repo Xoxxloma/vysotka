@@ -1,9 +1,6 @@
-## Task 51.7 (the author on build task-50, told the stairs' +50 and the stash's +50
-## both come after a boss: «тогда схрон как бы и не нужен, я думал что там сразу
-## новый уровень»; the lead): one room between the tiers - the stairs, no stash. Its card
-## stays: the choice of three, none under «отлаженная» (§8яу.27), lies on the stairs; their
-## way up leads to the tier's room 1; the run's record keeps the choice with the place's
-## type `stairway`.
+## One room between the tiers - the stairs, no stash. Its card stays: the choice of three, none under
+## «отлаженная» (§8яу.27), lies on the stairs; their way up leads to the tier's room 1; the run's record keeps
+## the choice with the place's type `stairway`.
 extends TestCase
 
 const SOURCE := &"test_stairs_card51"
@@ -101,7 +98,7 @@ func test_after_the_boss_the_stairs_their_card_then_room_1() -> bool:
 		return true
 	for id in offered:
 		var card := Upgrades.card(id)
-		# Task 67 (the rarity's guarantee a level): a level higher - a held one +2, a new one at 2.
+		# The rarity's guarantee a level: a level higher - a held one +2, a new one at 2.
 		check(int(card["level"]) == -1 or int(card["level"]) >= mini(int(card["level_from"]) + 2, 3), "task 67 «%s» on the stairs: a level higher (%d from %d)" % [card["title"], card["level"], card.get("level_from", 0)])
 	check(offered.any(func(id: StringName) -> bool: return int(Upgrades.card(id)["level"]) >= 2), "control: a card of a level on it")
 	check(_director.take_upgrade(offered[0]), "one taken")

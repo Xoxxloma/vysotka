@@ -1,6 +1,5 @@
-## The author's plan 26, А8: the knob ui/strings_stretch (StringsStretch) - every
-## string of the table 40 % longer or cut short, the game's keys, formats, tags
-## and breaks kept in their order; back as written at 0.
+## The knob ui/strings_stretch (StringsStretch): every string of the table 40 % longer or cut short, the
+## game's keys, formats, tags and breaks kept in their order; back as written at 0.
 extends TestCase
 
 

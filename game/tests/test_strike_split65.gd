@@ -1,11 +1,6 @@
-## Task 65 (rules §8ящ, `[АВТОР]` 16.12: «удар точно должен быть отдельно»): in the
-## drum's loop RMB is the strong strike alone - the solo blow: 30 (a creep's
-## health), a push of 17 m/s (the author: 20 «немного перебор»), 1 s before the
-## next, the guards broken as by a shot; the drum never asked, the charge kept.
-## F (the pad's RB) fires the chamber under the hammer at once, an aim chamber at
-## the cursor as Q's; Q is the random shot as ever. No knob of a mode: the probe's
-## `strike/mode` and its hold are gone. The hints name F and no shot on RMB. The
-## numbers are the task's (§8ящ).
+## §8ящ: in the loop RMB is the strong strike alone - the solo blow: 30, a push of 17 m/s, 1 s before the next,
+## guards broken as by a shot; the drum never asked, the charge kept. F (RB) fires the chamber under the hammer at
+## once (an aim chamber at the cursor); Q the random shot. The hints name F, no shot on RMB. Numbers §8ящ's.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

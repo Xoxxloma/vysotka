@@ -1,7 +1,5 @@
-## The workshops' stencils (T2Materials.stencil) after game-developer2's room
-## bench: a TextMesh laid out its letters anew each time (the lathe hall's
-## dozen numbers ~240 ms of every entry's build). A stencil is one shared
-## TextMesh a letter now, made once a run; its root, named «Stencil», draws
+## The workshops' stencils (T2Materials.stencil): one shared TextMesh a letter, made once a run, so a room's
+## build does not lay out its letters anew (a lathe hall's dozen numbers took ~240 ms); its root «Stencil» draws
 ## nothing and keeps the text.
 extends TestCase
 

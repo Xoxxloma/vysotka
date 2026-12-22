@@ -1,11 +1,6 @@
-## Task 57 (the author's pick, variant D, put to work with batch 58): the glitch and
-## psychosis are running black-and-white static in a steady thin white contour, not
-## violet. What is drawn in the static's key turns to static on a canvas that wears
-## its material - the psychosis' arc, the overclock's edge and card rim, the
-## breakdown's fill and the glitch's stripes; the world's: the mark over the hero, a
-## phantom's body, the fists of an overclocked chamber next. Its grain grows with
-## psychosis. Its shaders are made at a run's start. «Рассинхрон» (§8яф.18): an
-## enemy out of sync wears the static over its body for as long as it is out.
+## The glitch and psychosis are running black-and-white static in a steady thin white contour: what is drawn in
+## the static's key (psychosis arc, overclock edges, breakdown, glitch stripes, the mark, phantoms, the fists)
+## turns to static; its grain grows with psychosis; shaders made at a run's start; «Рассинхрон» §8яф.18.
 extends TestCase
 
 const STATIC := preload("res://art/static_look.gd")

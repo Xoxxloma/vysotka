@@ -1,14 +1,6 @@
-## Task 51 (the soak of d4c59a28, seeds 1 and 2 in one process: the second run's bot
-## stood on tier 2's stairs for ever - «state CLEARED, doors: none open»; the old
-## finding of 6183a3a0 the same). The stairs are a rest room whose way on is E, and
-## the rest's E («Перемена», «Перестановка») answered every press there: its screen
-## opened in place of the way up - and, with the card of 51.7, in place of the
-## card's choice. The second run has what the first one earned (the teacher's
-## «Перемена» in the pool), so it showed from the second run on.
-## Two runs in a row in one tree, the real scene: the first plain - the card by E,
-## the way up by E; the second with «Перемена» open on the stairs - E at the card
-## is the card's, E at the way up leads to the tier's room 1 (red before: the
-## exchange's screen opened at both), E elsewhere on the stairs still the rest's.
+## The stairs are a rest room whose way on is E: E at the card is the card's, E at the way up leads to the tier's
+## room 1, E elsewhere on the stairs the rest's («Перемена» must not open in their place). Two runs in a row in
+## one tree, the real scene - the second has the teacher's «Перемена» earned in the first.
 extends TestCase
 
 const SOURCE := &"test_stairs_e51"
@@ -112,7 +104,7 @@ func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
 	Upgrades.clear()
 	await physics_frames(2)
 	var second := await _run(5182)
-	# Task 67.2: «Перемена» a rest's action (rest/swap_per_run 1) - a card to give up is all it needs.
+	# «Перемена» a rest's action (rest/swap_per_run 1) - a card to give up is all it needs.
 	second.run.upgrades[Upgrades.KAREPIN] = 1
 	await physics_frames(3)
 	check(second.swap_open(), "control: «Перемена» open on the stairs (a rest room)")
@@ -135,11 +127,9 @@ func _notes() -> Array[Node]:
 	return tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion())
 
 
-## What stood behind the bot's stop: a teacher's note not picked up lay on the run's
-## arena in every room after its own (nothing took it away), on the stairs within
-## E's reach of their way up - E there opened it, and the bot has no key for its
-## window. Rules §8ч.1: a note lies in its cleared room - gone with the room, as the
-## cards and the modules left behind. Red before: the note still there next door.
+## §8ч.1: a note lies in its cleared room - gone with the room, as the cards and modules left behind (an old
+## note on the stairs within E's reach of the way up stopped the soak bot). Red before: the note still there
+## next door.
 func test_a_note_left_behind_goes_with_its_room() -> bool:
 	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"notes/chance", 1.0], [&"player/max_hp", 100000.0], [&"wave/spawn_telegraph", 0.0], [&"t2/enemy_dmg", 0.0]]:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
