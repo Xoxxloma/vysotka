@@ -188,7 +188,7 @@ static func on_belt(near: Node, at: Vector3) -> bool:
 ## The step's sound on the floor of `layout` at `at`.
 static func step_of(layout: RoomLayout, at: Vector3, near: Node) -> StringName:
 	for decree in near.get_tree().get_nodes_in_group(Decree.GROUP):
-		if decree.has_method(&"in_water") and bool(decree.call(&"in_water", at)):
+		if decree is Decree and (decree as Decree).in_water(at):
 			return &"step_water"
 	for puddle in WaterPuddle.all(near):
 		if puddle.is_wet() and puddle.holds(at):

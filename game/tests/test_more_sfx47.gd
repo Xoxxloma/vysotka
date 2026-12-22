@@ -11,6 +11,14 @@ const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
 const SOURCE := &"test_more_sfx47"
 
 
+## A decree with its water everywhere (as «Потоп» over its floor).
+class WetDecree:
+	extends Decree
+
+	func in_water(_at: Vector3) -> bool:
+		return true
+
+
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	super()
@@ -45,11 +53,7 @@ func test_the_steps_by_the_floor_of_the_place() -> bool:
 	check_eq(HERO_WORLD.step_of(_layout(RoofRoom.ID), here, tree.root), &"step_grate", "and the roof's")
 	check_eq(HERO_WORLD.step_of(_layout(Basement.ID, RoomLayout.SURFACE_CONCRETE), here, tree.root), &"step_concrete", "the basement's concrete")
 	# A flood's water under him (any decree that says so).
-	var wet := GDScript.new()
-	wet.source_code = "extends Node\nfunc in_water(_at: Vector3) -> bool:\n\treturn true\n"
-	wet.reload()
-	var water := Node.new()
-	water.set_script(wet)
+	var water := WetDecree.new()
 	water.add_to_group(Decree.GROUP)
 	add_node(water)
 	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2"), here, tree.root), &"step_water", "No. 5: in the water")

@@ -330,6 +330,11 @@ func holds_clear() -> bool:
 	return false
 
 
+## True where its water stands at `at` (the hero's step there splashes, hero_world_sounds.gd); «Потоп»'s.
+func in_water(_at: Vector3) -> bool:
+	return false
+
+
 ## The fight over: the doors open.
 func cleared() -> void:
 	pass

@@ -224,7 +224,7 @@ static func priority_of(id: StringName, group: StringName) -> int:
 	return PRIORITY_OF_GROUP.get(group, 3)
 
 
-## The Brigade's moments by its own signals; called as it comes into a room.
+## The Brigade's moments by its own signals; called as it comes into a room (its fall by its node «Health»).
 static func listen_brigade(brigade: Node3D) -> void:
 	var at := func() -> Vector3: return brigade.global_position if is_instance_valid(brigade) else Vector3.ZERO
 	var march := func(on: bool) -> void: Events.sfx_loop.emit(&"brigade_march_loop", brigade, on)
@@ -243,9 +243,9 @@ static func listen_brigade(brigade: Node3D) -> void:
 	# Its bottle thrown as the shooter's (its break - Events.bottle_broke).
 	brigade.connect(&"threw", func(billet: Node3D) -> void: Events.sfx.emit(&"bottle_throw", billet.global_position if is_instance_valid(billet) and billet.is_inside_tree() else at.call()))
 	brigade.connect(&"worker_stunned", func(worker: Node3D) -> void: Events.sfx.emit(&"robot_power_down", worker.global_position))
-	var health := brigade.get(&"health") as Node
+	var health := brigade.get_node_or_null(^"Health") as Health
 	if health != null:
-		health.connect(&"died", func(_hit: HitInfo) -> void:
+		health.died.connect(func(_hit: HitInfo) -> void:
 			march.call(false)
 			Events.sfx.emit(&"brigade_collapse", at.call()))
 

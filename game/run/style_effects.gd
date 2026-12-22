@@ -68,7 +68,7 @@ func _ready() -> void:
 		tuned(key)
 	for key: StringName in Crit.TUNING:
 		Crit.tuned(key)
-	Crit.effects = self
+	Crit.style = crit_marks
 	Events.player_dashed.connect(_on_dashed)
 	Events.player_crit.connect(_on_crit)
 	Events.drum_fired.connect(_on_drum_fired)
@@ -76,13 +76,20 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if Crit.effects == self:
-		Crit.effects = null
+	if Crit.style == crit_marks:
+		Crit.style = Callable()
 	Tuning.remove_modifiers(SOURCE)
 
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
+
+
+## The style's say on a blow of the fists (Crit.style): «Пробой» lays `hit`'s as_shot; true - «Выпад»'s sure crit.
+func crit_marks(hit: HitInfo) -> bool:
+	if breach_open():
+		hit.as_shot = true
+	return lunge_due()
 
 
 ## «Выпад»: this blow (a physics frame's) the first after a dash and its time come;

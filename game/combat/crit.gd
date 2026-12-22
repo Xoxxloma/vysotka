@@ -1,6 +1,7 @@
 ## The hero's crit (§8яс.11): decided per hit of the fists and the strong strike in apply(), before
 ## Hurtbox.take_hit; chance capped by crit/chance_max, sure crits for «Выпад», «Добивание» and «Уклон» on a
-## dazed target. Also lays «Пробой»'s HitInfo.as_shot and shows the crit's number.
+## dazed target. The style's say on a blow (`style`: «Пробой»'s HitInfo.as_shot, «Выпад»'s sure crit) comes by a
+## hook; it shows the crit's number.
 class_name Crit
 extends RefCounted
 
@@ -27,8 +28,9 @@ static var _rng := RandomNumberGenerator.new()
 ## «Уклон» on a dazed enemy: its stretch (Enemy.daze.count) and the sure blows left in it.
 const HELD_STRETCH := &"crit_held_stretch"
 const HELD_LEFT := &"crit_held_left"
-## The agile's and the crossings' effects of the run now (StyleEffects sets itself).
-static var effects: Node
+## The agile's and the crossings' say on a blow of the run now (StyleEffects.crit_marks sets itself; empty none):
+## func(hit: HitInfo) -> bool - lays «Пробой»'s as_shot on `hit`, true for «Выпад»'s sure crit.
+static var style: Callable
 static var _heard: bool = false
 
 
@@ -41,10 +43,7 @@ static func apply(hit: HitInfo, hurtbox: Hurtbox) -> void:
 	if hit == null:
 		return
 	_hear()
-	var style: Node = effects if is_instance_valid(effects) else null
-	if style != null and bool(style.call(&"breach_open")):
-		hit.as_shot = true
-	var sure := style != null and bool(style.call(&"lunge_due"))
+	var sure := style.is_valid() and bool(style.call(hit))
 	var target := hurtbox.get_parent() as Enemy if hurtbox != null else null
 	if tuned(&"crit/stunned") > 0.5 and target != null and target.is_stunned():
 		sure = true

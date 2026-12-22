@@ -88,8 +88,7 @@ func owner_in_control() -> bool:
 		return true
 	if aimer.is_stunned() or aimer.is_launching():
 		return false
-	var calm: Variant = aimer.get(&"calm")
-	if calm is bool and calm:
+	if aimer.is_calm():
 		return false
 	return aimer.control_enabled
 

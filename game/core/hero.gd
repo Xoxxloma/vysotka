@@ -96,6 +96,11 @@ func is_launching() -> bool:
 	return false
 
 
+## Calm (the shelter, §8к.7): no fight - his weapons start nothing.
+func is_calm() -> bool:
+	return false
+
+
 ## A short push of `distance` metres in `duration` seconds along `direction`.
 func lunge(_direction: Vector3, _distance: float, _duration: float) -> void:
 	pass

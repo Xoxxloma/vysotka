@@ -956,6 +956,11 @@ func is_launching() -> bool:
 	return _launch.is_launching()
 
 
+## Calm in the shelter (`calm`, §8к.7).
+func is_calm() -> bool:
+	return calm
+
+
 ## A short push of `distance` metres in `duration` seconds along `direction` (player_launch.gd).
 func lunge(direction: Vector3, distance: float, duration: float) -> void:
 	_launch.lunge(direction, distance, duration)
