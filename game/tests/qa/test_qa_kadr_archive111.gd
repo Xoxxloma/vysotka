@@ -1,12 +1,6 @@
-## Acceptance, rules §8яэ.4 «Кадровик», «Архив кольцом» (the soak bot's ENEMYCHECK enemy_inside_kadr by
-## Geometry/BossChunk/Body in t3_boss_hall, tier 3, seed 1), in the real game: res://main.tscn, tier 3's last
-## room as the director builds it (run/start_tier 3, run/start_at_boss 1).
-##   - he sits at his desk and never moves; his body is the desk with him (radius 1.4): the hero punches him from
-##     its edge;
-##   - «кольцом» - kadr/archive_ring 6 piles on kadr/archive_ring_radius 2.8 m round the hero, its gap towards
-##     the desk (the pull's way through it).
-## The hero where a player stands in a window - at the desk's edge (his body's radius and the hero's) - and at
-## Kadrovik.desk_front(): the ring's piles as they land, none of them lies in his body.
+## Acceptance, rules §8яэ.4 «Кадровик», «Архив кольцом», in the real game (main.tscn, tier 3's last room as the
+## director builds it): he never moves, his body is the desk with him (radius 1.4); the ring's piles land round the
+## hero, its gap towards the desk - with the hero at the desk's edge or at desk_front() no pile lies in his body.
 extends "res://tests/qa/qa_base.gd"
 
 ## §8яэ.4: his body (the desk with him) 1.4; kadr/archive_radius 0.9; kadr/archive_warn 0.65 s.

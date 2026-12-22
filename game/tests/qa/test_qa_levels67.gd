@@ -1,16 +1,6 @@
-## Acceptance, task 67 «Уровни карт» (rules design.md §8яь; the catalog's table of levels), in the real game
-## (res://main.tscn) with the real keys - E by a card, 1-3 for one of its three, LMB for a punch:
-##   - §8яь.5 stage 0 (a new save, the run's first): every card to level 1, a style's verb to 2 - the real
-##     choices of three rooms bring no card past it, a held plain card at 1 never comes, a held verb comes at 2;
-##   - §8яь.6 stage 2 (the 10th run): the leading style's rung comes on the stairs after the Trio, not before;
-##     stage 1 (the Trio won once) - none;
-##   - §8яь.1, catalog: a card a level up in the choice says «было → станет» and its number rises - «Карепин»
-##     +23 % -> +45 % (the game's power 1.5), measured on real punches;
-##   - §8яь.3: a risky room's choice (a decree's room) brings each card a level higher - a held one +2, a new
-##     one at 2; a plain room's: a held one +1, a new one at 1;
-##   - §8яь.4: the crit's chance from three sources together («Глазомер» ур. 3 +40 %, «Прицел» 3 steps +20 %,
-##     «Термоконтур» +5 %) never over 60 % - counted on real punches.
-## Stage pinned 4 by TestCase.pin (all open); a test of the curve sets `meta/unlock_stage` -1 (the save's).
+## Acceptance, rules §8яь «Уровни карт» (the catalog's table of levels), in the real game with the real keys: the
+## stage caps (§8яь.5-6), a level up raises the card's number (§8яь.1), a risky room's choice +1 (§8яь.3), the crit's
+## chance never over crit/chance_max (§8яь.4). Stage pinned 4 by TestCase.pin; a curve test sets meta/unlock_stage -1.
 extends "res://tests/qa/qa_base.gd"
 
 const STAGE := &"meta/unlock_stage"

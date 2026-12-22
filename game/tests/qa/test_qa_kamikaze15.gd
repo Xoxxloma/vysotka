@@ -1,15 +1,6 @@
-## Acceptance of the kamikaze's look (ae93bb1, game-developer): the art bible (the Bottom's cast) - «раздутый
-## камикадзе с самодельной бомбой 2091 года на животе», chosen by the author 3 December
-## (concept 3); its notes: the bomb's batteries with red lights, a detonator held in the
-## hand, nothing on the back (not to be taken for the shooter). Its fuse and blast (rules
-## 7) are test_qa_specials10's: here the look follows them.
-## - drawn as a model, the bomb and its lights on its belly, the detonator in its right hand
-##   before it - on its front, the side it walks to, none of it on its back;
-## - its look follows its fuse: walking unlit, lit when the hero comes within 2.5 m, its
-##   lights blinking quicker; after the blast no body is left.
-##
-## The code: KamikazeLook (res://art/kamikaze_look.gd; Visual/Look of the kamikaze scene;
-## mode, detonator, lights, bomb_at(), blink_period(), RIGHT_HAND, BELLY). By path only.
+## Acceptance of the kamikaze's look (art bible, the Bottom's cast): drawn as a model, the bomb and its red lights
+## on its belly, the detonator in its right hand, nothing on its back; its look follows its fuse (lit within 2.5 m,
+## lights blinking quicker, no body after the blast). The fuse and blast (rules 7) are test_qa_specials10's.
 extends "res://tests/qa/qa_base.gd"
 
 const KAMIKAZE := "res://enemies/kamikaze.tscn"

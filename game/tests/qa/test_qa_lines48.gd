@@ -1,13 +1,6 @@
-## Acceptance, task 48.7 (the author: «диалоги всех в убежище переписать… меньше коротких фраз и
-## больше литературности, без этих предложений по 2 слова и нейрослопа, не „ПРЕДМЕТ А, а ПРЕДМЕТ Б“»;
-## on the sample: «фразы стали лучше, можно так оставить»; the scriptwriter's 751a0395) with rules
-## 8як.7б (the talk window: a line up to ~200 signs shown whole, the teacher's long lines not split).
-## - The shelter's talks (TALK_*): no sentences of one or two words in a row - but Рыжий's answers
-##   (TALK_HERO_*), short by his character (the task's note).
-## - The longest line of the shelter's talks fits the talk window whole at 1600 x 900.
-## - «не X, а Y»: no rule a machine can read without false alarms («не помню, а ведь…» is no
-##   contrast) - the lines that look like it are printed as a NOTE for a human eye.
-## The table's keys and their count as before: the talks' tests (test_qa_talk20, test_qa_talks27).
+## Acceptance, the shelter's talks (TALK_*) with rules 8як.7б: no sentences of one or two words in a row (Рыжий's
+## TALK_HERO_* answers aside, short by his character); the longest line fits the talk window whole at 1600 x 900;
+## lines that look like «не X, а Y» printed as a NOTE for a human eye (no machine rule without false alarms).
 extends "res://tests/qa/qa_base.gd"
 
 const STRINGS_CSV := "res://text/strings.csv"
@@ -44,7 +37,7 @@ static func _words(sentence: String) -> int:
 	return RegEx.create_from_string("[А-Яа-яЁёA-Za-z0-9\\-]+").search_all(sentence).size()
 
 
-## The author: no sentences of one or two words in a row (the three's lines; Рыжий's own short).
+## No sentences of one or two words in a row (the three's lines; Рыжий's own short).
 func test_no_short_sentences_in_a_row() -> bool:
 	var talks := _talks()
 	check(talks.size() >= 200, "control: the shelter's talks in the table: %d" % talks.size())

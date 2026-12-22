@@ -1,14 +1,6 @@
-## Acceptance, rules 8як.15 (7197e99; the author: «нужно расширить атаки погрузчика, тоже 3 атаки как у
-## громилы»; game-developer2's Loader): the loader's attack by the hero's distance - farther than 6 m with a
-## clear line the ram, 2.5-6 m the thrust of its forks, nearer the lift onto them:
-##   - the thrust: a red strip 1.2 x 6 m from its body, 0.6 s wound up (79.2; was 0.8); 20 damage, knockback 10 m/s; 0.8 s
-##     of recovery;
-##   - the lift: a red rectangle 2.5 x 1.6 m before it, 0.7 s wound up; the hero up on the forks and thrown
-##     over it, back 5 m: 20 damage, 0.4 s stunned; then it stands 1.2 s with its back to him;
-##   - a rest of 1.5 s after an attack.
-## Read by Brute.State (game-developer2: the thrust PISTON then JAMMED; the lift GRAB_WINDUP, GRAB_HOLD,
-## RECOVERY; the ram CHARGE_WINDUP, CHARGE), its piston_outline() / grab_outline(), the hero's is_seized()
-## and is_stunned(). The numbers from the rule, not the code. PENDING till `&"loader/thrust_from"`.
+## Acceptance, rules 8як.15: the loader's attack by the hero's distance - farther than 6 m on a clear line the ram,
+## 2.5-6 m the thrust of its forks (a red strip, 20 and a knockback), nearer the lift onto them (thrown over it, 20,
+## stunned); a rest of 1.5 s after an attack. Read by Brute.State and its outlines; the numbers from the rule.
 extends "res://tests/qa/qa_base.gd"
 
 const LOADER := "res://enemies/loader.tscn"
@@ -17,7 +9,7 @@ const RAM_FROM := 6.0
 const THRUST_FROM := 2.5
 ## The strip: length, width.
 const THRUST_SIZE := Vector2(6.0, 1.2)
-## Task 79.2 (the author: «ускорить выбрасывание рук у тяжеловесов на втором лвле»): 0.6 s (was 0.8).
+## Rules 8як.15: the thrust wound up 0.6 s.
 const THRUST_WINDUP := 0.6
 const THRUST_DAMAGE := 20.0
 const THRUST_KNOCKBACK := 10.0
@@ -32,8 +24,8 @@ const LIFT_RECOVERY := 1.2
 const REST := 1.5
 ## Time read by physics frames: this slack.
 const SLACK := 0.1
-## The hero takes a blow x player/damage_taken_scale (Player._before_hit; the drum's preset sets it in a run -
-## game-developer2): the rule's 20 is what the loader deals.
+## The hero takes a blow x player/damage_taken_scale (Player._before_hit; the drum's preset sets it in a run):
+## the rule's 20 is what the loader deals.
 static func _taken() -> float:
 	return Tuning.f(&"player/damage_taken_scale", 1.0)
 
@@ -135,7 +127,7 @@ func test_the_loader_picks_its_attack_by_distance() -> bool:
 	return true
 
 
-## The thrust: its strip 1.2 x 6, wound up 0.6 s (79.2), 20 and 10 m/s, 0.8 s of recovery, then 1.5 s of rest.
+## The thrust: its strip 1.2 x 6, wound up 0.6 s, 20 and 10 m/s, 0.8 s of recovery, then 1.5 s of rest.
 func test_the_thrust_of_its_forks_by_its_numbers() -> bool:
 	await start_main(28151, KNOBS)
 	no_hit_stop()

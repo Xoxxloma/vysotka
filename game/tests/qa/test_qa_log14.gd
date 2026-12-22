@@ -1,12 +1,6 @@
-## Acceptance, rules 8ж.6 (task 14, D-050): the run's record - each room's time and the
-## tier's; how many enemies were killed, in all and by kind; the room of the first brute;
-## the health at each room's entry and exit; how much «Нанорем» gave back, when taken.
-##
-## The code (game-developer2): RunLog's room - hp_enter, hp_exit, hp_max, kills_by_role
-## {creep, shooter, brute, support, kamikaze, jumper, boss, elite_<role>, phantom},
-## nanorem_healed (its time: duration_sec); the tier - kills_total, kills_by_role,
-## first_brute_room, first_brute_sec, nanorem_healed (its time: time_sec);
-## WaveDirector.enemy_spawned(enemy). Until the code holds "first_brute_room", PENDING.
+## Acceptance, rules 8ж.6: the run's record - each room's time and the tier's; the enemies killed, in all and by
+## kind; the room and second of the first brute; the health at each room's entry and exit; how much «Нанорем» gave
+## back. Read by RunLog's room and tier keys (hp_enter, kills_by_role, first_brute_room, nanorem_healed ...).
 extends "res://tests/qa/qa_base.gd"
 
 ## The health the hero is set to in each fighting room: below «Нанорем»'s 30 %.

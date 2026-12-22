@@ -1,16 +1,6 @@
-## Acceptance, rules 8yal.6 (task 31, the author on build task-30: «врагов бы ещё чуть больше в конце, на
-## мой вкус»): tier 2's fighting rooms after the first rest - their waves x t2/late_density 1.2; the
-## red cap t2/red_max as it was. game-developer: the knob in run/tiers.gd (its marker), the creeps'
-## places of a wave x1.2 as t2/density does (§8с.12: «врагов в волне»).
-## Two walks of one seed through tier 2 to the Brigade - the knob at 1.0, then at its default - the
-## fight's door first, as test_qa_enemies21 walks it; each fighting room's enemies (skirmish, fight,
-## horde, elite) counted over all its waves (an elite by its role, the phantoms out):
-##   - the knob's default 1.2 (F1);
-##   - before the first rest (the middle one of the plan): as many at the default as at 1.0;
-##   - after it: never fewer in a room, and all of them together more - between x1.05 and x1.32 of
-##     1.0's (the creeps' places are most of a wave, each wave rounded);
-##   - the red ones (the fused, the fixers, the presses) at the default within t2/red_max 3, or no
-##     more than at 1.0 where the guarantee put more.
+## Acceptance, rules 8yal.6: tier 2's fighting rooms after the first rest - their waves x t2/late_density 1.2 (the
+## creeps' places, §8с.12), the red cap t2/red_max as it was. Two walks of one seed through tier 2 to the Brigade,
+## the knob at 1.0 and at its default: as many before the rest, x1.05-1.32 after it, the red within the cap.
 extends "res://tests/qa/qa_base.gd"
 
 const KNOB := &"t2/late_density"

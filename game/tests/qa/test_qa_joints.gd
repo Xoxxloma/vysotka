@@ -29,9 +29,9 @@ func _setup(run_seed: int, knobs: Dictionary = {}, staged: bool = true) -> void:
 	await physics_frames(1)
 
 
-## Rules 2.13 with task 41 (90557e69, the lead's [РЕШЕНИЕ]): the ram carries the hero over a hole as a dash -
-## its 7 m north from 0.6 m short of z 0 stop at the wall the shaft stands at, over the pit: he falls there at
-## its end, 25 and back by the rim; never left standing in the shaft.
+## Rules 2.13: the ram carries the hero over a hole as a dash - its 7 m north from 0.6 m short of z 0 stop at
+## the wall the shaft stands at, over the pit: he falls there at its end, 25 and back by the rim; never left
+## standing in the shaft.
 func test_ram_at_the_shaft_sends_the_enemy_down_and_the_hero_falls_where_it_ends() -> bool:
 	# The creeps must live through the ram's 30 to be able to fall.
 	await _setup(2002, {&"creep/hp": 200.0})

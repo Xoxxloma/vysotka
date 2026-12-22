@@ -1,15 +1,6 @@
-## Acceptance, task 47 (the lead on the author's fight: 39 % of her damage the keys' way back,
-## unseen; the author: «по ключам тоже ок»; docs/tasks/47_playtest_task47.md; rules §7а.2 - what
-## is about to strike is red; game-developer's 87c63ffa): the concierge's keys in flight.
-## - From the flight's first frame a live thin red line from the keys to where they go: out -
-##   to the turn (where they go no farther); back - to her, where she stands now, though she
-##   moved; gone with the keys. Thinner and paler than her windup's strip (a line, not a zone).
-## - The keys in flight bigger than in her hand (x1.8), a short red trail behind them, no shadow.
-## Their damage, speed and way are her fight's as before (test_qa_boss_concierge, test_boss).
-## Read by game-developer's names: BossKeysThrow (group boss_keys_thrown) line() - a Telegraph
-## «FlightLine» - and line_end (flat, INF before the first step), LINE_WIDTH, LINE_ALPHA,
-## FLIGHT_SIZE; its CPUParticles3D «Trail»; Telegraph.LINE_MAX_WIDTH, ALPHA_ZONE; the Boss's
-## become(), perform(KEYS) and her Tool_Keys.
+## Acceptance, rules §7а.2 (what is about to strike is red): the concierge's keys in flight - a thin pale red line
+## from their first frame to where they go (the turn out, her where she stands now back), gone with them; the keys
+## x1.8 in flight, a short red trail, no shadow. Their damage and way: test_qa_boss_concierge, test_boss.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")

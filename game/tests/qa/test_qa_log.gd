@@ -142,9 +142,8 @@ func test_header_rooms_waves_and_knob_events() -> bool:
 
 
 func test_fight_counters_of_a_room() -> bool:
-	# Psychosis 40 (§8яа.1: no base); §8яу.1 (task 50): no glitch, no shock - an overclocked shot +10 (§8яу.4).
-	# The game as it comes (qa_base: code_defaults) - the loop's drum (§8в), psychosis with its floor
-	# and no base (§8яа.1); the stimulator laid in chamber 5.
+	# The game as it comes (qa_base: code_defaults) - the loop's drum (§8в), psychosis with its floor and no base
+	# (§8яа.1), no glitch or shock (§8яу.1): an overclocked shot +10 (§8яу.4); the stimulator laid in chamber 5.
 	code_defaults = true
 	await _start(2403, {&"psychosis/start_accumulated": 40.0, &"brute/hp": 1000.0})
 	code_defaults = false
@@ -188,14 +187,14 @@ func test_fight_counters_of_a_room() -> bool:
 	return true
 
 
-## Rules 12.3 (R-17, decided): «the seconds a ready drum went unused» are the
+## Rules 12.3: «the seconds a ready drum went unused» are the
 ## readiness with enemies alive that ended without a shot - by the room being
 ## cleared, say. The tier's first room: the drum stands ready 1.5 s and fires (a delay, not
 ## unused); ready again, 2 s go by and the room is cleared under it (2 s unused);
 ## the time after, with nobody left, is not counted.
 func test_unused_ready_seconds_are_readiness_that_ended_without_a_shot() -> bool:
 	await _start(2411, FAST.merged({&"creep/damage": 0.0}))
-	# A4: the first wave steps in from the room's openings - the drum ready with enemies from then.
+	# The first wave steps in from the room's openings - the drum ready with enemies from then.
 	var until := clock.now + 4.0
 	while not drum.combat_active and clock.now < until:
 		await physics_frames(1)
@@ -205,7 +204,7 @@ func test_unused_ready_seconds_are_readiness_that_ended_without_a_shot() -> bool
 	drum.advance(drum.cooldown_left() + 0.001)
 	check(drum.is_ready(), "control: ready again")
 	# §12.3: the readiness counts while enemies live (none between two waves, as the next comes in by the
-	# room's openings, A4). 2 s of it, then the waves die; it ends with the last enemy (the room is called
+	# room's openings). 2 s of it, then the waves die; it ends with the last enemy (the room is called
 	# cleared a moment later, with nobody alive: that moment is not counted).
 	var unused := 0.0
 	for tick in 720:
@@ -350,11 +349,9 @@ func _until_hurt(from_hp: float, wanted: float, seconds: float) -> float:
 	return from_hp - player.health.hp
 
 
-## D-038, E (b77fe58): §12.3 «урон героя ... полученный урон» by who and with
-## what - damage_taken_by / hits_taken_by: creep_lunge, brute_circle,
-## brute_piston, shooter_rivet (D-039, instead of the thrower's bottle and
-## puddle), other. Each enemy's blow lands once, with the numbers of rules 7. Task 60.9 («Громила
-## задания 60.9», p. 3, 5): no piston of the brute's - from 5 m its «Наскок» (20), filed brute_leap.
+## §12.3 «урон героя ... полученный урон» by who and with what - damage_taken_by / hits_taken_by:
+## creep_lunge, brute_circle, shooter_rivet, other; the brute from 5 m its «Наскок» (20), filed brute_leap.
+## Each enemy's blow lands once, with the numbers of rules 7.
 func test_the_hero_s_damage_by_attack() -> bool:
 	await _start(2410, {&"wave/spawn_telegraph": 0.0})
 	await stage()
@@ -393,8 +390,8 @@ func test_the_hero_s_damage_by_attack() -> bool:
 	return true
 
 
-## A rivet in the air when its shooter dies flies on (1ee8508) and is the
-## shooter's all the same (the lesson of Q-7).
+## A rivet in the air when its shooter dies flies on and is the shooter's all the same (regression of
+## Q-7).
 func test_the_rivet_of_a_dead_shooter_is_still_the_shooter_s() -> bool:
 	await _start(2412, {&"wave/spawn_telegraph": 0.0})
 	await stage()

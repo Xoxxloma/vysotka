@@ -1,28 +1,10 @@
-## Acceptance, rules §8яэ.4 «Кадровик» (task 72, `[АВТОР]` 17.12: «по центру стол и сам босс не двигается / тогда у
-## него должны быть фазы когда его бить и когда он неуязвим»; «не нужно бафать ГГ штампом»; «просто делайть сайленс
-## на f»; «нужно делать связки атак а не одиночность, чтобы была неприрывная картина боя»), in the real game:
-## res://main.tscn, tier 3's last room as the director builds it (run/start_tier 3, run/start_at_boss 1), the
-## hero's real keys (punch, F, the doors, E on the stairs).
-##   - «ПРИЁМ ЗАКРЫТ»: the glass holds the hero's punch and his shot (no health off him);
-##   - the pad's window (after a wave - task 78.5: its slots, 5-10 of them out of ranges by the seed, about 8-15 s,
-##     never past kadr/wave_most 15 s but its last step; the sign's windows not counted - kadr/pad_sec 5 s; task
-##     73.5): the glass out, the punch takes health;
-##   - «ОТКАЗАНО» only hurts: its print burns kadr/refusal_damage 5 a kadr/refusal_tick 0.5 s, heals nothing, sets no
-##     knob of the hero's;
-##   - «Опечатать» (a single of «Характеристика»; task 78.5: the section's singles out of their bag, each once before
-##     any comes again): F silent kadr/seal_sec 5 s, then F again;
-##   - the chains go on with no pause longer than 1 s but a window (the rule: kadr/link 0.15 s);
-##   - his finale (KADR_END_1..4 in kadr/final_sec 2.5 s - task 91, was 5), his fall: tier 3 won (the cards' stage 3), its door up the
-##     roof's stairs, the roof; task 91: from his last blow nothing of his hurts the hero, he is gone 2.9 s after it
-##     (final_sec 2.5 + kadr/vanish_sec 0.4), the hall clears with no blow of the harness (his clerks go), nothing
-##     of him on the roof's stairs.
-## The hero untouchable (player/max_hp). To go from section to section the harness hits him in his windows with the
-## hero's own melee hit (HitInfo from the hero): 3000 health by punches is not the subject; the first blow in each
-## window is a real punch.
+## Acceptance, rules §8яэ.4 «Кадровик», in the real game (main.tscn, tier 3's last room as the director builds it, the
+## hero's real keys): the glass holds blows but in the pad's windows after a wave; «ОТКАЗАНО» only hurts; «Опечатать»
+## silences F; the chains go on without pauses; his finale and fall lead up the roof's stairs.
 extends "res://tests/qa/qa_base.gd"
 
-## §8яэ.4 (task 78.5): the wave 5-15 s (kadr/wave_most 15 but its last step); (task 73.5) kadr/pad_sec 5, kadr/seal_sec 5, kadr/refusal_damage 5, kadr/refusal_tick 0.5,
-## kadr/final_sec 2.5 (task 91, was 5), kadr/link 0.15; sections at 70 / 40 / 15 %.
+## §8яэ.4: the wave 5-15 s (kadr/wave_most 15 but its last step); kadr/pad_sec 5, kadr/seal_sec 5, kadr/refusal_damage 5, kadr/refusal_tick 0.5,
+## kadr/final_sec 2.5, kadr/link 0.15; sections at 70 / 40 / 15 %.
 const PAD_SEC := 5.0
 const WAVE_SEC := 5.0
 const WAVE_MOST := 15.0
@@ -31,11 +13,11 @@ const LAST_STEP := 3.5
 const SEAL_SEC := 5.0
 const REFUSAL_DAMAGE := 5.0
 const FINAL_SEC := 2.5
-## §8яэ.4 (task 91): kadr/vanish_sec 0.4 - «от удара до исчезновения 2,9 с»; his clerks go «как подручные Трёхликой»
+## §8яэ.4: kadr/vanish_sec 0.4 - «от удара до исчезновения 2,9 с»; his clerks go «как подручные Трёхликой»
 ## (§7а: in 2 s).
 const VANISH_SEC := 0.4
 const HELPERS_GO := 2.0
-## The lead's bar for «без пауз» (task 72's acceptance): no gap longer than 1 s between his steps but a window.
+## «Без пауз» (§8яэ.4): no gap longer than 1 s between his steps but a window.
 const MOST_PAUSE := 1.0
 const SECTIONS: Array[float] = [0.7, 0.4, 0.15]
 const REFUSAL_TAG := &"kadr_refusal"
@@ -44,7 +26,7 @@ const T3_BOSS := {
 	&"wave/spawn_telegraph": 0.0, &"roof/intro": 0.0, &"boss2/intro": 0.0,
 	&"run/start_tier": 3.0, &"run/start_at_boss": 1.0, &"drum/cooldown": 0.5,
 }
-## The hero's numbers his stamp must leave alone (the author: «не нужно бафать ГГ штампом»).
+## The hero's numbers his stamp must leave alone (§8яэ.4: no buff of the hero by the stamp).
 const HERO_KNOBS: Array[StringName] = [&"player/damage_scale", &"player/damage_taken_scale", &"fists/damage_scale",
 	&"player/speed", &"drum/cooldown", &"player/max_hp"]
 
@@ -183,7 +165,7 @@ func test_the_glass_holds_punch_and_shot_the_pad_opens_it() -> bool:
 	check(shot_reached >= 1, "control: a shot reached his glass (%d of %d)" % [shot_reached, shots])
 	check_near(lost, 0.0, "§8яэ.4 «ПРИЁМ ЗАКРЫТ»: neither punch nor shot takes his health", 0.001)
 	check_near(kadr.health.hp, full, "§8яэ.4 still whole behind the glass", 0.001)
-	# The pad's window: after a wave (task 78.5: 5-15 s, the sign's windows not counted).
+	# The pad's window: after a wave (5-15 s, the sign's windows not counted).
 	place_player(kadr.desk_front() + Vector3(5.0, 0.0, 3.0))
 	var got := await _until_window(kadr, 40.0, [Kadrovik.PAD])
 	check(got, "§8яэ.4 the pad's window comes (after a wave)")
@@ -279,8 +261,8 @@ func test_f_is_silent_under_the_seal() -> bool:
 		await tap(&"drum_fire")
 		await game_seconds(0.3)
 	check(fired.size() > before_seal, "control: F fires in «Характеристика» before the seal (%s)" % _drum_state())
-	# Task 78.5: «Опечатать» comes once in «Характеристика»'s first bag of singles (7, one to three a wave,
-	# with the pads between the waves).
+	# «Опечатать» comes once in «Характеристика»'s first bag of singles (7, one to three a wave, with the pads
+	# between the waves).
 	var until := clock.now + 120.0
 	while not KadrSeal.sealed() and clock.now < until:
 		await physics_frames(1)
@@ -340,7 +322,7 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 		await _done()
 		return true
 	var stage_before: int = Upgrades.LEVELS.saved_stage()
-	# Each section a while with the hero on open floor - task 78.5: till every slot of its bags came - then broken in a window.
+	# Each section a while with the hero on open floor - till every slot of its bags came - then broken in a window.
 	for section in SECTIONS.size():
 		place_player(kadr.desk_front() + Vector3(5.0, 0.0, 3.0))
 		# The bag's last slot comes as the seed's draws have it (kadr_wave: bags, counts by his rng): up to 180 s.
@@ -422,7 +404,7 @@ func _any_of_him() -> bool:
 	return false
 
 
-## Until every slot of `section` came in his steps (task 78.5: its singles and doubles, each once in its bag; the late
+## Until every slot of `section` came in his steps (its singles and doubles, each once in its bag; the late
 ## single stamps aside), `most` s at most.
 func _until_every_chain(kadr: Kadrovik, section: int, most: float) -> void:
 	var until := clock.now + most
