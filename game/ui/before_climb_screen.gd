@@ -1,10 +1,6 @@
-## «Перед подъёмом» (rules §8а.14а, task 6, the author's review): before the
-## first room of a run, the one spend of scrap - a starting module (put in as a
-## module of an elite is), +health for this run, or nothing. The scrap is the
-## meta file's (it lasts between launches); an option the scrap does not reach
-## is greyed with its price. Opens on the director's before_climb_offered and
-## answers with buy_module(), buy_hp() or skip_shop(). Works on pause.
-## Keys: 1, 2, 3 (or the buttons with the mouse or a gamepad).
+## «Перед подъёмом» (§8а.14а): before a run's first room, spend the meta file's scrap on a starting module,
+## +health for the run, or nothing. Opens on the director's before_climb_offered and answers with
+## buy_module(), buy_hp() or skip_shop(); works on pause; keys 1-3.
 class_name BeforeClimbScreen
 extends Control
 
@@ -13,7 +9,7 @@ const SCRAP_TEXT := &"CLIMB_SCRAP"
 const MODULE_TEXT := &"CLIMB_MODULE"
 const HP_TEXT := &"CLIMB_HP"
 const NOTHING_TEXT := &"CLIMB_NOTHING"
-## Rules §8в.16в: after a purchase, with another left, the third button starts the climb.
+## §8в.16в: after a purchase, with another left, the third button starts the climb.
 const START_TEXT := &"CLIMB_START"
 const SHORT_TEXT := &"CLIMB_SHORT"
 const BOUGHT_TEXT := &"CLIMB_BOUGHT"
@@ -29,7 +25,7 @@ var _nothing: Button
 var _keys: Label
 
 
-## Rules §8э.3 (task 21): the keys' line by the device of the last input.
+## §8э.3: the keys' line by the device of the last input.
 var _purchases: int = 1
 
 
@@ -78,8 +74,8 @@ func bind(director: RunDirector) -> void:
 	director.state_changed.connect(_on_director_state_changed)
 
 
-## Shows the screen: `scrap` of the meta file, the two prices; what the run
-## bought already (`meta/purchases` 2, §8в.16в) stands greyed as bought.
+## Shows the screen: `scrap` of the meta file, the two prices; what the run bought already
+## (`meta/purchases`, §8в.16в) stands greyed as bought.
 func open(scrap: int, module_price: int, hp_price: int) -> void:
 	_scrap.text = Strings.of(SCRAP_TEXT) % scrap
 	var bonus := roundi(TierRewards.tuned(&"meta/hp_bonus"))

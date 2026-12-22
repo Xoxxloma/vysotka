@@ -1,19 +1,10 @@
-## Rules §8як.8 (task 43; the author: «когда поднимаешь новую камору и ставишь в
-## ячейку - там рисуется старый барабан со старым виженом»; the lead's [РЕШЕНИЕ]):
-## a chamber of the drum drawn as the HUD's dial draws it (DrumWidget.dial_look) on
-## the screens that show the drum large - the choice of a chamber
-## (ChamberChoiceScreen) and the reorder (ChamberReorderScreen). An active one a
-## teal disc rimmed teal, a passive one a hexagon, an empty one a smaller dark disc,
-## its icon over it; the one under the hammer its halo; a
-## «перепрошитый» one (§8яу.6) the overclock's toothed edge of static. Its colours
-## DrumWidget's DIAL_*, its rims and halo scaled from the dial's chamber of
-## DIAL_RADIUS. The category is its card's (§8як.8), not the drum's. §8яу.1: no
-## cursed chamber, no lock.
+## A drum chamber drawn the way the HUD dial draws it (DrumWidget.dial_look, §8як.8) on the screens that show
+## the drum large: chamber choice and reorder. Category from its card; rims and halo scaled from DIAL_RADIUS.
 ## No class_name: preload("res://ui/dial_chamber.gd").
 extends RefCounted
 
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
-## The dial's chamber's radius its rims and halo are measured on (hud_B4's 15 px).
+## The dial chamber's radius the rims and halo are measured on.
 const DIAL_RADIUS := 15.0
 ## The ring's share of the dial's pale (the screens' chambers' names cross it).
 const RING_ALPHA := 0.45
@@ -29,9 +20,8 @@ static func kind_of(drum: Drum, chamber: int) -> StringName:
 	return &"active"
 
 
-## The dial's ring at rest (its recharge done: whole, pale #D3F4EF) round `middle`,
-## `radius` - the screen's own place and width, RING_ALPHA of it (the dial's band,
-## 0.06 of its side and whole, hid the chambers' names).
+## The dial's ring at rest (recharge done, whole) round `middle`, `radius` - the screen's own place and width,
+## RING_ALPHA of it so the chambers' names stay readable.
 static func draw_ring(canvas: CanvasItem, middle: Vector2, radius: float, width: float = 4.0) -> void:
 	canvas.draw_arc(middle, radius, 0.0, TAU, 96, Color(DrumWidget.COLOR_RING, RING_ALPHA), width, true)
 

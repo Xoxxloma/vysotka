@@ -1,18 +1,6 @@
-## The HUD drum's look (DrumWidget's drawing, split off it in task 67: the widget was
-## at its 1000 lines). Rules §8як.8 (task 27, hud_B4): the dial's drum as the approved
-## mock-up's - the halo of the chamber under the hammer, a chamber's panel (an active
-## one a teal disc, an empty one a dark disc, a passive one its hexagon), the middle's
-## lines; §8б.20 the rewards' drum's frames by the code; task 30 each chamber's icon;
-## §8яу.6 the overclock's edge.
-## Task 67 (the modules' levels; the lead's item 3): each chamber's level as three
-## notches on its rim, on its side to the drum's middle (draw_level_notches): a held
-## level a thick light notch, one still to grow a thin dim one, one over this run's
-## ceiling a dotted one - LevelPips' marks as a gauge's notches.
-## Task 67 (the wheel's ring, rules «Пробник вертушки» п. 53, «вид доделает
-## game-developer-3»): the «до щелчка» ring drawn as a ratchet's teeth (draw_wheel) -
-## the recharge ring beside it is smooth, the teeth tell them apart.
-## Every function takes the widget `w` it draws on (its geometry, its controller).
-## No class_name: preload("res://ui/drum_dial_look.gd").
+## The HUD drum's drawing for DrumWidget (§8як.8, §8б.20, §8яу.6): the hammer's halo, the chambers' panels and
+## icons, level notches on each rim, the «до щелчка» ratchet ring and the middle's lines. Every function takes
+## the widget `w` it draws on. No class_name: preload("res://ui/drum_dial_look.gd").
 extends RefCounted
 
 const PIPS := preload("res://ui/level_pips.gd")
@@ -24,8 +12,8 @@ const NOTCH_DEG := 26.0
 const NOTCH_GAP_DEG := 9.0
 const NOTCH_HELD := 3.8
 const NOTCH_THIN := 1.6
-## The held notches: the dial's light grey-white (not the hero's teal: a level is no
-## signal); the open ones dim; the locked ones dimmer, dotted.
+## The held notches: the dial's light grey-white, not the hero's teal, because a level is no signal; the open
+## ones dim; the locked ones dimmer, dotted.
 const LEVEL_INK := Color(0.9, 0.92, 0.96)
 const OPEN_INK := Color(0.62, 0.68, 0.76, 0.8)
 const LOCKED_INK := Color(0.5, 0.54, 0.6, 0.7)
@@ -66,9 +54,8 @@ static func dial_box(w: DrumWidget, box: StyleBoxFlat, chamber: int) -> void:
 			box.set_border_width_all(0)
 
 
-## Drawn on a chamber's panel: the dial's passive hexagon and icon (§8як.8);
-## the overclock's edge (§8яу.6) on the dial's and the old drum's (the rewards'
-## drum draws it round its frame, draw_frames).
+## Drawn on a chamber's panel: the dial's passive hexagon and icon (§8як.8); the overclock's edge (§8яу.6) on
+## the dial (the rewards' drum draws it round its frame, draw_frames).
 static func draw_chamber(w: DrumWidget, chamber: int) -> void:
 	if chamber >= w._chambers.size() or (w.is_framed() and not w.dial_look):
 		return
@@ -87,13 +74,13 @@ static func draw_chamber(w: DrumWidget, chamber: int) -> void:
 	if w.is_overclocked(chamber):
 		DrumWidget.OVERCLOCK.draw_edge(panel, at, r)
 	if w.dial_look:
-		# Task 30: its icon over its disc, its nut.
+		# Its icon over its disc, its nut.
 		draw_icon_of(w, panel, chamber, at, r * 2.0, w.dial_kind(chamber) == &"active")
-		# Task 67: its level's notches on its rim, over its disc.
+		# Its level's notches on its rim, over its disc.
 		draw_level_notches(w, panel, chamber, at, r)
 
 
-## Task 30: the icon of `chamber` on `canvas` at `centre`, its chamber `diameter`
+## The icon of `chamber` on `canvas` at `centre`, its chamber `diameter`
 ## across; false when it wears none. Grey in a fixer's field (§8т.8).
 static func draw_icon_of(w: DrumWidget, canvas: CanvasItem, chamber: int, centre: Vector2, diameter: float, on_teal: bool) -> bool:
 	if w.chamber_icon(chamber) == &"":
@@ -156,12 +143,12 @@ static func draw_frames(w: DrumWidget) -> void:
 		# §8яу.6: a «перепрошитый» one's toothed ring round its frame.
 		if w.is_overclocked(chamber):
 			DrumWidget.OVERCLOCK.draw_frame_edge(w, at, half)
-		# Task 30: its icon in its frame.
+		# Its icon in its frame.
 		draw_icon_of(w, w, chamber, at, half * 2.0, false)
 		draw_level_notches(w, w, chamber, at, half)
 
 
-## Task 67: the notches of `chamber`'s level (none: no level) - the middle one on
+## The notches of `chamber`'s level (none: no level) - the middle one on
 ## the rim's point nearest the drum's middle; their angles round the chamber's centre.
 static func notch_angles(w: DrumWidget, chamber: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
@@ -173,7 +160,7 @@ static func notch_angles(w: DrumWidget, chamber: int) -> PackedFloat32Array:
 	return out
 
 
-## Task 67: on `canvas` round `at` (a chamber of radius `r`) the notches of its level:
+## On `canvas` round `at` (a chamber of radius `r`) the notches of its level:
 ## a held one thick and light, an open one thin and dim, a locked one dotted. Grey in
 ## a fixer's field.
 static func draw_level_notches(w: DrumWidget, canvas: CanvasItem, chamber: int, at: Vector2, r: float) -> void:

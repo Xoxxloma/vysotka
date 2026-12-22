@@ -1,19 +1,6 @@
-## The frame of a reward by its kind (rules §8б.20-21, task 8; the trophy's gear
-## docs/catalog.md's trophies, §8щ.4). The code draws it, so the kind reads the
-## same whatever the symbol:
-## - an upgrade: a circle, a thin steel rim, cold white on dark steel;
-## - an active augmentation: a circle, a thick teal rim with rivets;
-## - a passive one: a hexagon like a nut, muted teal;
-## - an elite one (a boss's trophy, §8щ.4): a gear of eight teeth, cold white
-##   (old power, torn out of the house), a double rim.
-## §8яу.1 (task 50): no cursed chamber, no violet circle with a crack. §8яу.6: a
-## «перепрошитый» (overclocked) augmentation's frame - `overclocked` - wears the
-## overclock's toothed ring of static round it (overclock_look.gd).
-## Inside it the owner puts the symbol - an augmentation's icon (ChamberIcon, task
-## 30: the cards and the chambers'), else the name. Teal is the hero's (his drum's
-## chambers), static the overclock's; amber and red never - the house manager and
-## the enemies.
-## The static draw_frame() serves any CanvasItem (the drum widget's chambers too).
+## The frame of a reward by its kind (§8б.20-21, §8щ.4), drawn in code so the kind reads whatever the symbol:
+## upgrade - thin steel circle; active - thick teal rim with rivets; passive - muted teal hexagon; elite -
+## white gear; overclocked (§8яу.6) - the overclock's static ring. draw_frame() serves any CanvasItem.
 class_name CardFrame
 extends Control
 

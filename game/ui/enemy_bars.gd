@@ -1,9 +1,6 @@
-## Rules §8яд (the author's task 25, section 10): puts a health bar
-## (EnemyHealthBar) on every enemy that comes into the tree, once it is ready -
-## the bosses none, a warm-up's build none (task 27, §8: EnemyWarmup's enemies
-## under the shelter's floor showed their bars through it after «Продолжить»).
-## Made by GameHud: the bars are where a HUD is. Task 81.2: the stun's mark
-## (art/stun_mark.gd) beside its bar on every enemy, the bosses' too.
+## §8яд: puts a health bar (EnemyHealthBar) and the stun mark on every enemy once it is ready; bosses get
+## no bar, and a warm-up's build none (its enemies under the shelter floor showed bars through it).
+## Made by GameHud: the bars live where a HUD is.
 class_name EnemyBars
 extends Node
 

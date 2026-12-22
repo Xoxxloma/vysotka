@@ -1,24 +1,6 @@
-## Debug overlay (F1): every value registered in `Tuning` is editable live,
-## plus a status line with fps and player hp.
-##
-## For the playtest host (rules, sections 9 and 12.6): the session line on top
-## (label · time since the game began, RunOverlay.session_text()), the label of the
-## player (it goes into the run log and is kept between launches), "Сохранить" (the
-## changed values go to tuning.cfg, drum/enabled never) and "Сбросить" (the
-## defaults, the file removed, a new run).
-## The fps / hp line shows only with the panel open: the player sees nothing.
-##
-## The knobs (autonomous run 1, item 1): on top «ГЛАВНОЕ», the ones a host turns
-## most, by group (MAIN_KEYS; a key not registered yet has no row — some come
-## later with their owners), below them every knob, folded under «Все ручки».
-## Presets of values: a name and «Сохранить пресет» write every value that differs
-## from its default to presets_dir/<name>.cfg; the list and «Загрузить» put every
-## value back to its default, apply the preset's and start a new run.
-## «Автотест рывка» (rules §8г.10): DashCheck in the room the hero is in, the
-## report in the note under the buttons.
-## Rules §8н.3 (task 19): the host's tools that left the pause - «Заново (тот же
-## сид)», «Новый забег» and «Выйти из игры» (at once: the player leaves the game
-## from the main menu) - under the session's line.
+## Debug overlay (F1) for the playtest host (rules §9, §12.6): every `Tuning` value editable live («ГЛАВНОЕ»
+## on top, the rest under «Все ручки»), presets, save/reset to tuning.cfg, the session line, the dash
+## autotest (§8г.10) and the restarts (§8н.3). The fps/hp line shows only with the panel open.
 class_name DebugHud
 extends CanvasLayer
 
@@ -54,9 +36,8 @@ const DASH_CHECK_TEXT := "Автотест рывка"
 const NOTE_DASH_CHECK_RUNNING := "автотест рывка: %d/%d"
 const NOTE_DASH_CHECK_NO_HERO := "автотест рывка: нет героя в комнате"
 const NOTE_DASH_CHECK_BUSY := "автотест рывка уже идёт"
-## Task 27 §3: F1 «Разговоры» - a condition of the run that ended
-## (ShelterTalks.pose) and into the shelter with it (a new run begins there: as
-## he comes in, the three speak by it); what the three have said forgotten.
+## F1 «Разговоры»: a condition of the run that ended (ShelterTalks.pose) and into the shelter with it (a new
+## run begins there and the three speak by it); what the three have said is forgotten.
 const TALK_TITLE := "Разговоры"
 const TALK_ENTER_TEXT := "в убежище с условием"
 const TALK_RESET_TEXT := "сбросить услышанное (трое и соседи)"
@@ -121,7 +102,7 @@ const MAIN_KEYS: Array = [
 		[&"break/throw_stun", "бросок в укрытие: оглушение"], [&"break/debris_sec", "обломки: секунд"],
 		[&"break/debris_max", "обломки: не больше"],
 	]],
-	# Rules §8л.8 (task 17): the lasting purchases - the switches and the effects.
+	# §8л.8: the lasting purchases - the switches and the effects.
 	["Мета", [
 		[&"meta/perks", "постоянные покупки (0 — прежние)"], [&"meta/enabled", "купленное действует"],
 		[&"meta/unlock_stage", "этап карт и дома (−1 — по сохранению)"], [&"level/risk_step", "риск и лестница: карта выше на"],
@@ -136,7 +117,7 @@ const MAIN_KEYS: Array = [
 		[&"meta/cock/cut_1", "взвод: ступень 1, с"], [&"meta/cock/cut_2", "взвод: ступень 2, с"],
 		[&"meta/cock/cut_3", "взвод: ступень 3, с"], [&"meta/long_dash/length", "длинный рывок: доля"],
 		[&"meta/dash_charge/charges", "второй заряд: зарядов"],
-		# Rules §8м (task 18).
+		# §8м.
 		[&"meta/price_scale", "цены: множитель"],
 		[&"meta/armor/points_1", "броня: ступень 1"], [&"meta/armor/points_2", "броня: ступень 2"],
 		[&"meta/armor/points_3", "броня: ступень 3"], [&"meta/armor/points_4", "броня: ступень 4"],
@@ -184,22 +165,22 @@ const META_SCRAP := 500
 const META_ADD_TEXT := "лом +500"
 const META_ZERO_TEXT := "лом → 0"
 const META_TIER_TEXT := "открыть ярус 2"
-## The final build's check (the lead): the top tier for a try of it (105.4: tier 4, tiers below with it).
+## The top tier for a try of the final build (tiers below with it).
 const META_TIER3_TEXT := "открыть ярус 4"
 const META_WIPE_TEXT := "сбросить мету"
-## Rules §8х.7 (task 21, idea 7): the passes without a run.
+## §8х.7: the passes without a run.
 const META_PASS_TEXT := "засчитать прохождение"
 const META_STAY_TEXT := "выбор: остаться"
 const META_WAKE_TEXT := "выбор: очнуться"
 const META_BREAKS_TEXT := "прорывы +1 (0–4)"
 const META_ENDING_TEXT := "сбросить концовку"
-## Rules §8ц.5 (task 21): the house's memory wiped.
+## §8ц.5: the house's memory wiped.
 const META_HOUSE_TEXT := "сбросить память дома"
-## Plan 26, А9: the first meeting's hints new again.
+## The first meeting's hints new again.
 const META_HINTS_TEXT := "сбросить подсказки"
 const NOTE_META := "мета: лом %d · ярус %d · прорывы %d · концовка %s · покупки: %s"
-## Task 36.1а (the author's tasks/36.md): the shelter's purchases at a preset (no
-## scrap paid; from the shelter's door on) and back to what was saved before.
+## The shelter's purchases at a preset (no scrap paid; from the shelter's door on) and back to what was
+## saved before.
 const META_PRESETS := preload("res://run/meta_presets.gd")
 const META_PRESET_TEXT := "мета %d %%"
 const META_RESTORE_TEXT := "мета: вернуть свою"
@@ -211,12 +192,9 @@ static var panel_open: bool = false
 static var all_open: bool = false
 ## Where the presets live (a test points it elsewhere).
 static var presets_dir: String = "user://presets"
-## The final build's check (the lead): «Все ручки» lists a knob once code has
-## read it, so the knobs of what has not come yet (tier 2's fixer, the fused,
-## the Brigade, the roof...) were missing from F1 on tier 1. As the panel first
-## opens every table of knobs of the game's classes (KNOB_TABLES; their keys
-## with a "/", their defaults the ones the code reads them with - no key has two)
-## is registered. Not headless: the tests keep their keys unread.
+## «Все ручки» lists a knob only once code has read it, so knobs of later tiers would be missing early. As
+## the panel first opens every knob table of the game's classes (KNOB_TABLES) is registered with the
+## default the code reads it with. Not headless: the tests keep their keys unread.
 const KNOB_TABLES: Array[String] = ["TUNING", "DEFAULTS", "TUNING_DEFAULTS", "PRESET_TUNING", "TUNING_OWN", "BASE_TUNING"]
 ## Not the root's scripts (the playground's, the range's) nor the art tests'.
 const KNOB_SKIP: Array[String] = ["res://tests/", "res://art_test/"]
@@ -234,8 +212,7 @@ var _main_spin_boxes: Dictionary[StringName, SpinBox] = {}
 var _all_toggle: Button
 var _preset_field: LineEdit
 var _preset_list: OptionButton
-## Task 27 §3: the condition F1's «в убежище с условием» poses; how it goes into
-## the shelter (a new run; a test's own).
+## The condition F1's «в убежище с условием» poses; how it goes into the shelter (a new run; a test's own).
 var _talk_condition: OptionButton
 var shelter_restart: Callable = Callable()
 var _rebuild_queued: bool = false
@@ -284,7 +261,7 @@ func _input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if not panel_open:
 		return
-	# Rules §8н.6 (task 19): the frames and a frame's time by the clock, smoothed.
+	# §8н.6: the frames and a frame's time by the clock, smoothed.
 	var now := Time.get_ticks_usec()
 	if _last_frame_usec > 0:
 		_frame_ms = lerpf(_frame_ms, float(now - _last_frame_usec) / 1000.0, 0.1)
@@ -387,7 +364,7 @@ func _on_label_submitted(_text: String) -> void:
 	_label_field.release_focus()
 
 
-## Task 36.1а: «мета 0 / 50 / 100 %» and «вернуть свою» (F1 «Мета»), [text, action] each.
+## «мета 0 / 50 / 100 %» and «вернуть свою» (F1 «Мета»), [text, action] each.
 func _meta_preset_actions() -> Array:
 	var out: Array = []
 	for percent: int in META_PRESETS.PRESETS:
@@ -396,7 +373,7 @@ func _meta_preset_actions() -> Array:
 	return out
 
 
-## Rules §8х.7: `act` on the run's StoryDirector (none without a run).
+## §8х.7: `act` on the run's StoryDirector (none without a run).
 func _story_call(act: Callable) -> void:
 	var director := get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR) as RunDirector
 	var story: StoryDirector = director.story() if director != null else null
@@ -404,9 +381,8 @@ func _story_call(act: Callable) -> void:
 		act.call(story)
 
 
-## Task 27 §3: F1 «в убежище с условием» - the last run's facts posed as `cond`
-## (ShelterTalks.pose), a return counted if there was none (the three there),
-## and a new run (it begins in the shelter: they speak by it).
+## F1 «в убежище с условием»: the last run's facts posed as `cond` (ShelterTalks.pose), a return counted if
+## there was none, and a new run (it begins in the shelter: they speak by it).
 func enter_shelter_with(cond: StringName) -> void:
 	ShelterTalks.pose(cond)
 	if not MetaStore.has_returned():
@@ -428,8 +404,8 @@ func restart_run(same_seed: bool) -> void:
 		get_tree().reload_current_scene()
 
 
-## Rules §8яе.0 (plan 26, step 11): «Арена Ведущего» - run/start_at_host on, a new
-## run (the studio); the knob off in «Все ручки» takes the runs back to the house.
+## §8яе.0: «Арена Ведущего» - run/start_at_host on, a new run (the studio); the knob off in «Все ручки» takes
+## the runs back to the house.
 const HOST_ARENA_TEXT := "Арена Ведущего"
 const HOST_ARENA_KEY := &"run/start_at_host"
 
@@ -676,7 +652,7 @@ func _build_ui() -> void:
 	_label_field.focus_exited.connect(_on_label_focus_exited)
 	column.add_child(_label_field)
 
-	# Rules §8н.3: the restarts and the way out, from the pause.
+	# §8н.3: the restarts and the way out, from the pause.
 	var host := GridContainer.new()
 	host.name = "Host"
 	host.columns = 2
@@ -709,7 +685,7 @@ func _build_ui() -> void:
 	dash_check.tooltip_text = "%d случайных рывков в этой комнате с толпой, отчёт о застреваниях" % DashCheck.COUNT
 	dash_check.pressed.connect(func() -> void: run_dash_check())
 	column.add_child(dash_check)
-	# Rules §8л.8: «Мета» - the scrap and the tier for a try of the purchases.
+	# §8л.8: «Мета» - the scrap and the tier for a try of the purchases.
 	var meta := GridContainer.new()
 	meta.name = "Meta"
 	meta.columns = 2
@@ -736,7 +712,7 @@ func _build_ui() -> void:
 			act.call()
 			_note.text = NOTE_META % [MetaStore.scrap(), MetaStore.tier_reached(), MetaStore.breakthroughs(), MetaStore.ending() if not MetaStore.ending().is_empty() else "—", META_PRESETS.name_now()])
 		meta.add_child(button)
-	# Task 27 §3: «Разговоры» - a condition and into the shelter with it.
+	# «Разговоры»: a condition and into the shelter with it.
 	var talks := HBoxContainer.new()
 	talks.name = "Talks"
 	column.add_child(talks)

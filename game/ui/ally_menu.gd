@@ -1,14 +1,10 @@
-## Task 27 §2-3: the menu of the one of the three in reach - two buttons,
-## «Поговорить» (Talk) and his action (Act: the teacher's «Тетрадь», the
-## engineer's «Каморы», the doctor's «Лечение»; while it is open, BasementTalk.
-## menu_items). It shows what the shelter's BasementTalk (its group) holds each
-## frame: the one E picks marked with the key (menu_focus; the arrows or the
-## d-pad turn it, BasementTalk polls them); a click picks either; gone in a
-## talk, with no one in reach, under a film or a screen.
+## The menu of the one of the three in reach: «Поговорить» and his action (BasementTalk.menu_items).
+## Mirrors BasementTalk's state each frame: the item E picks is marked (menu_focus); a click picks either;
+## hidden in a talk, with no one in reach, under a film or a screen.
 class_name AllyMenu
 extends Control
 
-## An item picked here (a click, choose()): &"talk", &"remind" (task 62.3) or &"act".
+## An item picked here (a click, choose()): &"talk", &"remind" or &"act".
 signal chosen(what: StringName)
 
 const GROUP := &"ally_menu"

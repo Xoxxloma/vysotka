@@ -1,16 +1,6 @@
-## The choice of a chamber on the drum's circle (rules §8б.9, task 8): the
-## augmentation chosen on its card goes into a chamber the player points at -
-## an empty one while there is one, else any but the cursed one, the one it
-## replaces going to scrap. The circle as the HUD's dial draws it, large (rules
-## §8як.8, task 43: DialChamber - its chambers, colours and the hammer's halo; the
-## frames of the cards' kinds before), the number of each and its short name; the
-## chambers the augmentation may go into ringed, the rest dim; its category the
-## card's. The game stands still.
-##
-## Keys: 1-7 a chamber; the arrows (a gamepad's stick) and Enter (its confirm)
-## too; Esc back to the cards when the owner allows it; Space does nothing
-## (§10.7, §8б.21). A click on a chamber. Knows no director: open() and chosen()
-## or back(); it closes itself on either.
+## The choice of a chamber on the drum's circle (§8б.9, §8як.8): the augmentation chosen on its card goes into
+## a chamber the player points at, drawn as the HUD dial draws it (DialChamber); allowed chambers ringed, the
+## rest dim. Keys 1-7, arrows/stick + Enter, Esc back when allowed, Space ignored (§10.7, §8б.21).
 class_name ChamberChoiceScreen
 extends Control
 
@@ -19,7 +9,7 @@ signal chosen(chamber: int)
 ## Esc: back to the cards.
 signal back
 
-## The lead: no case to bend - «Куда поставить «Встречный»».
+## Kept generic: no case to bend in «Куда поставить «Встречный»».
 const TITLE_FORMAT := &"CHAMBER_TITLE"
 const NOTE_EMPTY := &"CHAMBER_NOTE_EMPTY"
 const NOTE_REPLACE := &"CHAMBER_NOTE_REPLACE"
@@ -36,7 +26,7 @@ const COLOR_DIM := Color(0.0, 0.0, 0.0, 0.45)
 ## The room between a chamber's edge and its label.
 const NAME_GAP := 10.0
 const COLOR_ALLOWED := Color(1.0, 1.0, 1.0)
-## Task 43: the HUD dial's chamber, drawn large.
+## The HUD dial's chamber, drawn large.
 const DialChamber := preload("res://ui/dial_chamber.gd")
 
 var _drum: Drum
@@ -69,7 +59,7 @@ class Circle:
 				screen.choose(chamber)
 
 
-## Rules §8э.3 (task 21): the keys' line by the device of the last input.
+## §8э.3: the keys' line by the device of the last input.
 var _keys_count: int = 0
 
 
@@ -91,7 +81,7 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	# Rules §8э.2 (task 21): B back too.
+	# §8э.2: B goes back too.
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if _can_back:
@@ -171,7 +161,7 @@ func allowed() -> Array[int]:
 func choose(chamber: int) -> bool:
 	if not visible or not _allowed.has(chamber):
 		return false
-	Events.sfx.emit(&"chamber_pick", Vector3.INF)  # Task 47.7b, No. 50.
+	Events.sfx.emit(&"chamber_pick", Vector3.INF)
 	close()
 	chosen.emit(chamber)
 	return true
@@ -205,9 +195,8 @@ func name_of(chamber: int) -> String:
 	return "%d · %s" % [chamber + 1, what]
 
 
-## What `chamber` of `drum` is drawn as here and on the reorder - the HUD dial's
-## kind (task 43, §8як.8: DialChamber). No chamber holds a trophy (§8яф.2, task 55:
-## a boss's trophy stands in its slot outside the chambers, never on this circle).
+## What `chamber` of `drum` is drawn as here and on the reorder - the HUD dial's kind (§8як.8). No chamber
+## holds a trophy (§8яф.2): a boss's trophy has its own slot outside the circle.
 static func look_of(drum: Drum, chamber: int) -> StringName:
 	return DialChamber.kind_of(drum, chamber)
 

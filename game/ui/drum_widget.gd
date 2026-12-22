@@ -1,50 +1,11 @@
-## The drum on the HUD: its chambers on a circle, the cooldown ring around
-## them, the chance of the next shot in the middle ("осечка 43 %") and the
-## "install spent" mark below. The chamber that just fired flashes in the
-## colour of what it did. §8яу.1 (task 50): no cursed (black) chamber - its
-## square, lock, glitch's pulse and recharge arc gone; §8яу.6: a «перепрошитый»
-## (overclocked) chamber wears the overclock's toothed edge of static (out of a
-## fixer's field: there it adds no psychosis). It reads the DrumController
-## given to bind() and redraws on Events.drum_changed; the rings and the flash
-## move every frame.
-## Everything is laid out from the control's own `size`.
-## Rules: docs/features/drum-brawl/design.md, sections 10.1-10.3.
-##
-## Rules §8як.8 (task 27, hud_B4): `dial_look` - the HUD's dial's drum drawn as
-## the approved mock-up's (the lead's make_html.py, chamber() and drum(): its
-## pixels the dial's, its ring 78, the chambers 15 on a ring of 56): an active
-## chamber a teal disc #2E7875 rimmed #52C7C2, its letters white bold 0.72 of
-## its radius; a passive one a hexagon #173638 rimmed #3E8C88, its letters
-## #8FD3CF; an empty one a dark disc #252B33 rimmed #6B7380; the one under the
-## hammer a halo 5 out; in the middle «дальше» 8.5 grey and the name 12 bold
-## #BFEDEA, no quotes (the chances, out of the rewards' drum, 8 under it). The
-## other drums (the install's, the shelter's screens) as they were.
-##
-## The drum of the rewards (task 8, rules §8б.20; DrumController.rewards()):
-## the frames are drawn by the code (CardFrame.draw_frame) - an active chamber
-## a teal circle with rivets, a passive one a muted teal nut, an empty one grey;
-## on a chamber the first letters of its short name; in the middle, instead of
-## the chances, what the next shot is: «дальше: «Имя»» or «дальше: осечка».
-##
-## Task 30 (the author's tasks/30_perks.md; the lead's slice A): on the dial's
-## and the rewards' drums each chamber wears its icon (ChamberIcon) instead of
-## its letters - an active one's in pale teal on its teal disc, a passive one's
-## dim white on its nut, an empty one's dashed circle; the one under the
-## hammer glows brighter. A module with no icon (the old drum's, a
-## trophy) keeps its letters; chamber_text() says the letters still.
-##
-## Rules §8яф.2-6 (task 55; the author: «посередине барабана сделать … отсеки под
-## … перка от боссов (вне камор)», «4 слота»): on the dial's drum of the rewards
-## the bosses' trophies' four slots - a row of square sockets in the middle, under
-## the next chamber's name (TrophySlots: closed, empty, held, the plan),
-## read each frame from DrumController.trophy_slot; «ПЛАН N %» under the row; a
-## trophy that went off (Events.trophy_worked) flashes its slot.
+## The drum on the HUD (§10.1-10.3, §8як.8): chambers on a circle with icons and level notches, the recharge
+## ring, the next shot's chance or name in the middle, the trophy slots (§8яф.2-6), the overclock's edge
+## (§8яу.6). Reads the DrumController given to bind(), redraws on Events.drum_changed; laid out from `size`.
 class_name DrumWidget
 extends Control
 
-## Art bible, section 2: the chambers are the hero's, so a loaded one is his
-## teal; its category is told by the colour of its letters and of a thin rim
-## (ModuleDb.CATEGORY_COLORS, neutral colours). An empty one is grey.
+## Art bible §2: the chambers are the hero's, so a loaded one is his teal; its category is told by the colour
+## of its letters and of a thin rim (ModuleDb.CATEGORY_COLORS, neutral colours). An empty one is grey.
 const CATEGORY_COLORS := ModuleDb.CATEGORY_COLORS
 ## One or two letters on a chamber by module id.
 const ICONS: Dictionary[StringName, String] = {
@@ -67,19 +28,17 @@ const COLOR_LOADED := Color(0.18, 0.47, 0.46)
 const COLOR_RIM := Color(0.0, 0.0, 0.0, 0.7)
 const COLOR_HAMMER := Color(1.0, 1.0, 1.0)
 const COLOR_RING_BACK := Color(0.55, 0.62, 0.72, 0.3)
-## Rules §8як.8 (task 27, hud_B4): the recharge ring pale, a little apart from the
-## health's teal in the same dial (HudDial.COLOR_RING).
+## §8як.8: the recharge ring pale, a little apart from the health's teal in the same dial (HudDial.COLOR_RING).
 const COLOR_RING := HudDial.COLOR_RING
 const COLOR_RING_FLASH := Color(1.0, 1.0, 1.0)
-## §8яу.6 (task 50): the overclock's edge (drawn on a chamber's panel, or round
-## a rewards' frame).
+## §8яу.6: the overclock's edge (drawn on a chamber's panel, or round a rewards' frame).
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
-## §8яф.6 (task 55): the trophies' slots - their look; in the dial's pixels (its
+## §8яф.6: the trophies' slots - their look; in the dial's pixels (its
 ## radius DIAL_UNIT) the row's top under the centre, a slot's side, the gap, the
 ## plan's line under the row (its baseline, its letters).
 const TROPHY := preload("res://ui/trophy_slots.gd")
-const WHEEL_RING := preload("res://ui/wheel_ring.gd")  # Task 66.10а: the wheel's «до щелчка».
-## Task 67: the dial's drawing (split off this file at its 1000 lines), the levels' marks.
+const WHEEL_RING := preload("res://ui/wheel_ring.gd")  # The wheel's «до щелчка» ring.
+## The dial's drawing and the levels' marks.
 const DIAL := preload("res://ui/drum_dial_look.gd")
 const LEVEL := preload("res://ui/card_level.gd")
 const DIAL_UNIT := 82.1
@@ -89,27 +48,26 @@ const SLOT_GAP := 2.2
 const SLOT_PLAN_BASE := 30.0
 const SLOT_PLAN_FONT := 7.6
 
-## The chances of the next shot (section 10.3): over the whole drum, or the
+## The chances of the next shot (§10.3): over the whole drum, or the
 ## truth about the chamber under a visible hammer.
 const MISFIRE_TEXT := &"DRUM_MISFIRE_TEXT"
 const FORECAST_SEPARATOR := " · "
 const INSTALL_USED_TEXT := &"DRUM_INSTALL_USED_TEXT"
 const PLAN_TEXT := &"DRUM_TROPHY_PLAN"
-## Rules §8б.20: the middle of the rewards' drum.
+## §8б.20: the middle of the rewards' drum.
 const NEXT_TEXT := &"DRUM_NEXT_TEXT"
 const NEXT_MISFIRE_TEXT := &"DRUM_NEXT_MISFIRE_TEXT"
 ## Letters of a short name on a chamber of the rewards' drum.
 const SHORT_LETTERS := 3
 ## The size of those letters, a share of the chamber's width.
 const LETTERS_SHARE := 0.4
-## Rules §8т.8 (task 21): the drum jammed in a fixer's field - its circle grey
-## (not violet: no psychosis), «ПОМЕХИ» in its middle.
+## §8т.8: the drum jammed in a fixer's field - its circle grey (no psychosis), «ПОМЕХИ» in its middle.
 const COLOR_JAMMED := Color(0.42, 0.43, 0.46)
 const COLOR_JAMMED_RIM := Color(0.6, 0.61, 0.64)
 const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
 ## The smallest size the middle line of the rewards' drum shrinks to, to fit.
 const NEXT_FONT_MIN := 8
-## The room the middle keeps to the edge of any chamber (the lead).
+## The room the middle keeps to the edge of any chamber.
 const MIDDLE_GAP := 3.0
 const FORECAST_FONT := 14
 
@@ -123,23 +81,23 @@ const SHOT_GLOW_SHARE := 0.85
 ## Shares of the circle radius.
 const ORBIT_SHARE := 0.62
 const CHAMBER_SHARE := 0.4
-## The rewards' drum (§8б.20): the chambers a little smaller and further out,
-## so «дальше: «Разрядник»» stands inside their ring (the lead).
+## The rewards' drum (§8б.20): the chambers a little smaller and further out, so «дальше: «Разрядник»» stands
+## inside their ring.
 const ORBIT_SHARE_FRAMED := 0.68
 const CHAMBER_SHARE_FRAMED := 0.34
 const RING_SHARE := 0.95
 const RING_WIDTH_SHARE := 0.06
 ## Height kept under the circle for the install mark, as a share of the height.
-## The mark wraps to two lines in the narrower widget (after 0d5d4fd).
+## The mark wraps to two lines in the narrower widget.
 const MARK_SHARE := 0.22
-## Task 30: an icon's size, a share of its chamber's diameter (the empty one's
+## An icon's size, a share of its chamber's diameter (the empty one's
 ## dashed circle a little larger: the chamber is its own).
 const ICON_SHARE := 0.66
 const ICON_SHARE_SPECIAL := 0.78
 ## Its glow under the hammer and elsewhere.
 const ICON_GLOW_HAMMER := 1.0
 const ICON_GLOW := 0.45
-## Rules §8як.8: the dial's drum (the mock-up's chambers 15 on a ring of 56 in a
+## §8як.8: the dial's drum (the mock-up's chambers 15 on a ring of 56 in a
 ## widget of radius 82, its ring 78) and its colours.
 const DIAL_ORBIT := 56.0 / 82.1
 const DIAL_CHAMBER := 30.0 / 82.1
@@ -155,14 +113,14 @@ const DIAL_WORD := Color("#99a1ad")
 const DIAL_NAME := Color("#bfedea")
 
 var _controller: DrumController
-## Rules §8як.8: drawn as the HUD's dial's mock-up (GameHud sets it).
+## §8як.8: drawn as the HUD's dial's mock-up (GameHud sets it).
 var dial_look: bool = false
 var _chambers: Array[Panel] = []
 var _boxes: Array[StyleBoxFlat] = []
 var _letters: Array[Label] = []
 var _misfire: Label
 var _mark: Label
-## Rules §8щ.3 («Встречный план»): the plan under the circle, the trophies' white
+## §8щ.3 («Встречный план»): the plan under the circle, the trophies' white
 ## (the dial's: under the slots' row, _draw_trophy_slots).
 var _plan: Label
 ## §8яф.6: the four slots as read this frame (DrumController.trophy_slot), how long
@@ -180,7 +138,7 @@ var _shot_chamber: int = -1
 var _shot_left: float = 0.0
 ## The glow's whole time (its strength the share left): SHOT_FLASH_SEC; Q's land DrumTurn.Q_HOLD_SEC.
 var _shot_total: float = SHOT_FLASH_SEC
-## Task 64.3: Q's shot told - its glow waits for the spin to land on it.
+## Q's shot told: its glow waits for the spin to land on it.
 var _glow_at_land: bool = false
 var _shot_color: Color = Color.WHITE
 ## A preset drum turns: the chamber under the hammer comes to the top (rules §3а),
@@ -194,7 +152,7 @@ var _laid_count: int = Drum.CHAMBERS
 var _laid_framed: bool = false
 ## §8т.8: jammed as last drawn.
 var _was_jammed: bool = false
-## Task 67: the wheel's ring flashes this long still after a click (s).
+## The wheel's ring flashes this long still after a click (s).
 var _wheel_flash: float = 0.0
 ## The side of the middle's square as _layout() lays it.
 var _misfire_side: float = 0.0
@@ -202,8 +160,7 @@ var _misfire_side: float = 0.0
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# A third smaller than it was (240 x 272): the circle covered the corner of the
-	# field (the critic, after 0d5d4fd: a pipe's telegraph under it in the kitchen).
+	# Small enough not to cover the corner of the field (a pipe's telegraph under it in the kitchen).
 	custom_minimum_size = Vector2(160.0, 182.0)
 	# Nothing to show until a controller is bound.
 	visible = false
@@ -281,7 +238,7 @@ func advance(delta: float) -> void:
 	if _turner.advance(delta):
 		_place_chambers()
 	if _glow_at_land and _turner.held() >= 0:
-		# Task 64.3: landed on the chamber that fired - it flashes till the click.
+		# Landed on the chamber that fired: it flashes till the click.
 		_glow_at_land = false
 		_shot_chamber = _turner.held()
 		_shot_left = DrumTurn.Q_HOLD_SEC
@@ -423,8 +380,7 @@ func refresh() -> void:
 		var box := _boxes[chamber]
 		var under_hammer := chamber == hammer
 		if dial_look:
-			# §8як.8: the mock-up's chamber in its panel's style (the colours read
-			# off it as before); the hexagon drawn on it (DIAL.draw_chamber).
+			# §8як.8: the mock-up's chamber in its panel's style; the hexagon drawn on it (DIAL.draw_chamber).
 			DIAL.dial_box(self, box, chamber)
 			_chambers[chamber].queue_redraw()
 			var passive := dial_kind(chamber) == &"passive"
@@ -446,9 +402,9 @@ func refresh() -> void:
 			box.set_border_width_all(_rim_width(under_hammer))
 			_letters[chamber].add_theme_color_override(&"font_color", category_color(chamber))
 			_letters[chamber].remove_theme_font_size_override(&"font_size")
-		# Task 30: an icon instead of the letters (the dial's and the rewards' drums).
+		# An icon instead of the letters (the dial's and the rewards' drums).
 		_letters[chamber].text = "" if chamber_icon(chamber) != &"" else chamber_text(chamber)
-		# §8яу.6: its edge on its panel (the old drum's and the dial's).
+		# §8яу.6: its edge on its panel.
 		_chambers[chamber].queue_redraw()
 	# One line in the rules, two lines in the middle of the drum.
 	_misfire.text = misfire_text().replace(FORECAST_SEPARATOR, "\n")
@@ -458,7 +414,7 @@ func refresh() -> void:
 	queue_redraw()
 
 
-## §8б.20 (the lead): «дальше: «Разрядник»» inside the chambers' ring with
+## §8б.20: «дальше: «Разрядник»» inside the chambers' ring with
 ## MIDDLE_GAP to the edge of any chamber, whatever the circle's turn: the
 ## name's line stands on the centre (the longest chord), «дальше:» above it;
 ## the size goes down till every corner of every line (with its outline) is
@@ -470,9 +426,9 @@ func _fit_middle(framed: bool) -> void:
 		while font_size > NEXT_FONT_MIN and middle_clearance_at(font, font_size) < MIDDLE_GAP:
 			font_size -= 1
 	_misfire.add_theme_font_size_override(&"font_size", font_size)
-	# A Label never gets narrower than its text: laid before the size came down
-	# it kept the old width and stood off the centre. Laid again around the
-	# circle's centre now; raised half a line: the last line (the name) on it.
+	# A Label never gets narrower than its text: laid before the size came down it kept the wider width and
+	# stood off the centre. Laid again around the circle's centre; raised half a line: the last line (the
+	# name) on it.
 	var lift := _middle_lift(font, font_size) if framed and font != null else 0.0
 	_misfire.size = Vector2(_misfire_side, _misfire_side)
 	_misfire.position = _center - _misfire.size * 0.5 - Vector2(0.0, lift)
@@ -576,8 +532,8 @@ func chamber_text(chamber: int) -> String:
 	return def.title.left(1).to_upper() if def != null else "?"
 
 
-## Task 30: the icon a chamber wears (ChamberIcon's id: the module's, or
-## &"empty"); &"" for the letters (the old look, a module with no icon).
+## The icon a chamber wears (ChamberIcon's id: the module's, or &"empty"); &"" for the letters (a module with
+## no icon).
 func chamber_icon(chamber: int) -> StringName:
 	if not is_instance_valid(_controller) or not (dial_look or is_framed()):
 		return &""
@@ -586,22 +542,21 @@ func chamber_icon(chamber: int) -> StringName:
 	return ChamberIcon.icon_of(dial_kind(chamber), _controller.drum.module_at(chamber))
 
 
-## Task 67.3б: the level of the module in `chamber` (1..3); 0 empty, or no levels.
+## The level of the module in `chamber` (1..3); 0 empty, or no levels.
 func chamber_level(chamber: int) -> int:
 	if not is_instance_valid(_controller) or chamber < 0 or chamber >= _shown_count():
 		return 0
 	return LEVEL.chamber_level(_controller.drum, chamber)
 
 
-## Task 67: this run's ceiling of the module in `chamber` (the opening curve; the top
-## while the core says none).
+## This run's ceiling of the module in `chamber` (the opening curve; the top while the core says none).
 func chamber_level_cap(chamber: int) -> int:
 	if not is_instance_valid(_controller):
 		return DIAL.PIPS.TOP
 	return LEVEL.chamber_level_cap(_controller.drum, chamber)
 
 
-## Task 67: chamber `chamber`'s level as the widget draws it: ●●○ (LevelPips.glyphs);
+## Chamber `chamber`'s level as the widget draws it: ●●○ (LevelPips.glyphs);
 ## "" with none.
 func chamber_level_text(chamber: int) -> String:
 	var level := chamber_level(chamber)
@@ -623,13 +578,13 @@ func highlighted_chamber() -> int:
 	return -1
 
 
-## The drum of the rewards is shown (rules §8б.20): frames drawn by the code.
+## The drum of the rewards is shown (§8б.20): frames drawn by the code.
 func is_framed() -> bool:
 	return is_instance_valid(_controller) and _controller.rewards()
 
 
 ## The frame of a chamber of the rewards' drum: CardKind.ACTIVE, PASSIVE or
-## &"empty" (a boss's trophy stands in no chamber: §8яф.2, task 55).
+## &"empty" (a boss's trophy stands in no chamber: §8яф.2).
 func frame_of(chamber: int) -> StringName:
 	if not is_instance_valid(_controller):
 		return &"empty"
@@ -670,11 +625,11 @@ func misfire_text() -> String:
 	if is_framed():
 		return next_text()
 	var forecast := _controller.forecast()
-	# §8яу.1 (task 50): no glitch's share any more - the misfire's alone.
+	# §8яу.1: the misfire's share alone.
 	return Strings.of(MISFIRE_TEXT) % roundi(float(forecast["chance"]) * 100.0)
 
 
-## Rules §8б.20: what the next shot of the rewards' drum is - «дальше: «Имя»»
+## §8б.20: what the next shot of the rewards' drum is - «дальше: «Имя»»
 ## (the short name) or «дальше: осечка» (a passive one).
 func next_text() -> String:
 	var drum := _controller.drum
@@ -854,7 +809,7 @@ func _turn_to_top(fired: int) -> void:
 	var count := _shown_count()
 	var top := _top_now()
 	if top == _turner.top() and _controller.wheel_holds():
-		return  # Task 66.10а: the wheel's hammer stays after a shot - no turn.
+		return  # The wheel's hammer stays after a shot: no turn.
 	if top == _turner.top():
 		_turner.follow(top, count, DrumTurn.TURN_SEC * count, 1)
 	else:
@@ -865,26 +820,26 @@ func _on_drum_spun() -> void:
 	if not is_instance_valid(_controller):
 		return
 	if _controller.last_spin.get("via", &"") == DrumController.VIA_Q and _last_fired >= 0:
-		# Task 64.3 (§8яу.12): Q's spin lands on the chamber that fired, then clicks on.
+		# §8яу.12: Q's spin lands on the chamber that fired, then clicks on.
 		_turner.land(_last_fired, _top_now(), _shown_count())
 		_glow_at_land = true
 		return
 	_turner.follow(_top_now(), _shown_count(), DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
 
 
-func _on_wheel_clicked(click: Dictionary) -> void:  # Task 66.10а: the circle to the wheel's new chamber.
+func _on_wheel_clicked(click: Dictionary) -> void:  # The circle to the wheel's new chamber.
 	_turn_to_top(int(click.get("to", -1)))
 	if not bool(click.get("settled", false)):
-		_wheel_flash = WHEEL_RING.CLICK_FLASH_SEC  # Task 67: the ratchet flashes on a click.
+		_wheel_flash = WHEEL_RING.CLICK_FLASH_SEC  # The ratchet flashes on a click.
 
 
-## Section 10.5: the chamber that went off flashes for half a second.
+## §10.5: the chamber that went off flashes for half a second.
 func _on_drum_fired(result: Dictionary) -> void:
 	var chamber: int = result.get("chamber", -1)
 	if chamber < 0 or chamber >= _shown_count():
 		return
 	if result.get("via", &"") == DrumController.VIA_Q:
-		# Task 64.3: Q's - the spin (drum_spun, next) turns and lands on it, then it glows.
+		# Q's: the spin (drum_spun, next) turns and lands on it, then it glows.
 		_last_fired = chamber
 		_shot_chamber = chamber
 		_shot_left = 0.0

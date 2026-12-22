@@ -1,19 +1,6 @@
-## «Перестановка» (rules §8м.3, task 18, the engineer's lasting purchase): in a
-## rest room E shows the drum's circle, large, as the choice of a chamber does
-## (ChamberChoiceScreen: the chambers as the HUD's dial draws them - §8як.8, task
-## 43 - the number and the short name of each). The player picks a chamber, then
-## a second - they trade what they hold; as many times as he likes. The cursed
-## chamber stays where it is and is not picked (dimmed); the hammer stays where it
-## is (its mark outside the circle) - what comes under it fires next. The game
-## stands still (the tree paused, put back as found).
-##
-## Keys: 1-7 (the top row or the numpad) a chamber at once; the arrows, a
-## gamepad's cross or stick move the cursor round the circle; Enter or A picks
-## the chamber under it; a click picks one; Esc, B or Start - the mark off, with
-## none the screen shut; Space does nothing (the dash by reflex).
-##
-## It knows no director: open() is given the drum and a call that swaps two
-## chambers (RunDirector.reorder_chambers); closed() tells its owner it shut.
+## «Перестановка» (§8м.3, the engineer's lasting purchase): in a rest room, pick two chambers on the drum's
+## circle and they trade what they hold, as often as wanted; the hammer stays put. Tree paused. Keys 1-7,
+## arrows/cross/stick + Enter or A, Esc/B/Start unmark then shut. Swaps via the call given to open().
 class_name ChamberReorderScreen
 extends Control
 
@@ -33,12 +20,12 @@ const NAME_FONT := ChamberChoiceScreen.NAME_FONT
 const NAME_GAP := ChamberChoiceScreen.NAME_GAP
 const CHAMBER_KEYS := ChamberChoiceScreen.CHAMBER_KEYS
 const CHAMBER_PAD_KEYS := ChamberChoiceScreen.CHAMBER_PAD_KEYS
-## Task 43: the HUD dial's chamber, drawn large.
+## The HUD dial's chamber, drawn large.
 const DialChamber := preload("res://ui/dial_chamber.gd")
 const COLOR_DIM := Color(0.0, 0.0, 0.0, 0.55)
 ## The cursor's ring: white, as the choice of a chamber rings what may be chosen.
 const COLOR_CURSOR := Color(1.0, 1.0, 1.0)
-## The chamber picked first: the ochre of our own (the purchase is the engineer's).
+## The chamber picked first: the ochre of our own, since the purchase is the engineer's.
 const COLOR_PICKED := Palette.ALLY
 const COLOR_HAMMER := Color(1.0, 1.0, 1.0)
 const HAMMER_SIZE := 16.0
@@ -198,14 +185,14 @@ func cursor() -> int:
 	return _cursor
 
 
-## True when `chamber` may be picked: in the drum, not the cursed one.
+## True when `chamber` may be picked: in the drum.
 func can_pick(chamber: int) -> bool:
 	return _drum != null and _drum.can_reorder(chamber)
 
 
 ## What a key, a click or Enter on `chamber` does: the first marks it, a second
 ## one trades places with it (the owner's swap), the same one again takes the
-## mark off. False when nothing happened (closed, the cursed chamber, the swap refused).
+## mark off. False when nothing happened (closed or the swap refused).
 func pick(chamber: int) -> bool:
 	if not visible or not can_pick(chamber):
 		return false
@@ -222,7 +209,7 @@ func pick(chamber: int) -> bool:
 	_picked = -1
 	var done := _swap.is_valid() and bool(_swap.call(first, chamber))
 	if done:
-		Events.sfx.emit(&"chamber_swap", Vector3.INF)  # Task 47.7b, No. 49.
+		Events.sfx.emit(&"chamber_swap", Vector3.INF)
 	refresh()
 	return done
 
@@ -270,7 +257,7 @@ func draw_circle_on(canvas: Control) -> void:
 	DialChamber.draw_ring(canvas, canvas.size * 0.5, CIRCLE_RADIUS + CHAMBER_RADIUS + 18.0)
 	for chamber in _drum.chamber_count():
 		var at := chamber_centre(chamber)
-		# Task 43 (§8як.8): the chamber as the HUD's dial draws it, its halo under the hammer.
+		# §8як.8: the chamber as the HUD's dial draws it, its halo under the hammer.
 		DialChamber.draw(canvas, _drum, chamber, at, CHAMBER_RADIUS, chamber == _drum.hammer)
 		if not can_pick(chamber):
 			canvas.draw_circle(at, CHAMBER_RADIUS + 2.0, COLOR_DIM)

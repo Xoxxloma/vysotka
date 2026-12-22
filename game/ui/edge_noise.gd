@@ -1,32 +1,9 @@
-## Task 58 (rules §8яу.40, «Ложь» at psychosis 80+): static on the screen's edges -
-## the glitch's running black-and-white grain (task 57, static_look.gd's) in a band
-## `ladder/vignette` of the screen's width (0.06) round all four sides, dense at the
-## edge, thinning inward, its inner edge torn (each strip of rows or columns its own
-## reach, thrown anew a dozen times a second). It comes and goes over FADE_SEC as
-## the ladder's step reaches «Ложь» and leaves it. The author on the dark edges of
-## the first sheet (14 December 2026): «будто никакой разницы на скринах / мне
-## кажется там просто нужны помехи» - the black and white grain reads on the
-## kitchen's light tiles and on the workshops' dark floor alike.
+## Static on the screen's edges at «Ложь» (§8яу.40): the glitch's black-and-white grain in a `ladder/vignette`
+## band with a torn inner edge, plus occasional full-width streaks (`ladder/streak_*`); a still white frame
+## with the screen glitches off (§8н.15б). No class_name: preload("res://ui/edge_noise.gd").
 ##
-## Task 60.6 (the author on build task-59, 15 December 2026: «шум при 80 психоза чуть
-## меньше сделать рамку - сейчас слишком много экрана ест и скорее мешает чем создает
-## визуал, лучше добавить иногда горизонтальных прострелов»): the band half as wide
-## (0.12 -> 0.06), and now and then a streak - a thin band of the same static in its
-## steady white contour right across the screen (STREAK_PX_MIN..MAX high), for
-## `ladder/streak_sec` (0.18 s); one every `ladder/streak_every` s (6) on average at
-## the step's threshold, every `ladder/streak_every_100` s (2.5) at psychosis 100,
-## each wait thrown STREAK_SPREAD either way. Never with the screen's glitches off.
-##
-## With the screen's glitches off (`psychosis/screen_glitch` 0, §8н.15б) a thin
-## steady white frame round the edge instead, as the breakdown's
-## (PsychosisLoop.FRAME_WIDTH, FRAME_ALPHA).
-##
-## Drawn in the world, not over it: a quad over the whole screen (its corners put
-## straight in clip space) in the transparent pass before everything else
-## transparent (the lowest render priority) - so the enemies' red outlines
-## (EnemyLine, priority 118), their red zones and the hero's lines draw over the
-## static; the interface (canvas layers) after the whole world. Its node anywhere in
-## the tree (PsychosisArc keeps it). No class_name: preload("res://ui/edge_noise.gd").
+## Drawn in the world as a clip-space quad at the lowest transparent priority, so the enemies' red outlines,
+## their zones and the hero's lines draw over the static, and the interface after the whole world.
 extends MeshInstance3D
 
 const STATIC := preload("res://art/static_look.gd")
@@ -229,8 +206,8 @@ func _process(delta: float) -> void:
 		set_instance_shader_parameter(&"streak", _streak)
 
 
-## Task 60.6: the streaks - none until the edges stand whole; the first a wait
-## after, then one per wait (its mean by the psychosis now, thrown either way).
+## The streaks: none until the edges stand whole; the first a wait after, then one per wait (its mean by the
+## psychosis now, thrown either way).
 func _tick_streak(delta: float, on: bool) -> void:
 	_streak_left = maxf(_streak_left - delta, 0.0)
 	if not on:

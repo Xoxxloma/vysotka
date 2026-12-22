@@ -1,21 +1,6 @@
-## Task 67 (the cards' levels; the lead's items 1-3, 6): what a card's level says on
-## the screens - the choice's card, the pause's «Прокачка», the exchange, the drum.
-## The contract with the levels' core (game-developer's 67.3а-б): the card's
-## dictionary (Upgrades.card, an augmentation's card) carries
-##   "level"      - the level shown: the one it brings in a choice, the held one
-##                  elsewhere (1..3); none or -1: a card with no levels (a trophy, a
-##                  rung, a crossing, a teacher's perk) - nothing drawn;
-##   "level_from" - the level held before this card (0: a new card; a choice's
-##                  card only);
-##   "level_cap"  - this run's ceiling (the opening curve, meta/unlock_stage);
-##                  none: the top;
-##   "level_top"  - the card's top (3 for every card);
-##   "line_from"  - its line at "level_from" (a rise: what it adds, the numbers
-##                  «было → станет»).
-## Till the core lands an upgrade's old "rarity" (0/1/2) reads as level 1/2/3 and a
-## taken one's copies as its level (the critic's transfer: copies and rarity become
-## levels, .logs/critic/t67/levels.html §1).
-## No class_name: preload("res://ui/card_level.gd").
+## What a card's level says on the screens (the choice, the pause's «Прокачка», the exchange, the drum).
+## The card's dictionary carries "level", "level_from", "level_cap", "level_top", "line_from"; a card with no
+## level shows nothing; an old "rarity" still reads as level. No class_name: preload("res://ui/card_level.gd").
 extends RefCounted
 
 const PIPS := preload("res://ui/level_pips.gd")
@@ -30,7 +15,7 @@ const NUMBER := "[+\\-−]?\\d+(?:[.,]\\d+)?"
 
 
 ## The level of `card`: {"level", "from", "cap", "top"}; {} for a card with none.
-## `times`: the copies a taken card has (the old runs' «×2»), 0 unknown.
+## `times`: the copies a taken card has (its «×2»), 0 unknown.
 static func info(card: Dictionary, times: int = 0) -> Dictionary:
 	var old := not card.has("level")
 	var level := _old_level(card, times) if old else int(card["level"])
@@ -38,16 +23,16 @@ static func info(card: Dictionary, times: int = 0) -> Dictionary:
 		return {}
 	var top := maxi(int(card.get("level_top", PIPS.TOP)), 1)
 	level = mini(level, top)
-	# A held card (the pause, the exchange's rows): its level held; a choice's card
-	# says what it held. The old cards: a taken one held, an offered one new.
+	# A held card (the pause, the exchange's rows) shows its level; a choice's card shows what it held. A card
+	# without the level keys: a taken one held, an offered one new.
 	var from := (level if times > 0 else 0) if old else int(card.get("level_from", level))
 	from = clampi(from, 0, level)
 	var cap := clampi(int(card.get("level_cap", top)), level, top)
 	return {"level": level, "from": from, "cap": cap, "top": top}
 
 
-## The old card's level: its rarity + 1, or its copies (a taken one), whichever is
-## higher; 0 for none (an augmentation, a teacher's perk, a card with no rarity).
+## A card without the level keys: its rarity + 1, or its copies (a taken one), whichever is higher;
+## 0 for none (an augmentation, a teacher's perk, a card with no rarity).
 static func _old_level(card: Dictionary, times: int) -> int:
 	if card.get("kind", CardKind.UPGRADE) != CardKind.UPGRADE or card.get("teacher", false):
 		return 0
@@ -90,11 +75,8 @@ static func locked_caption(level_info: Dictionary) -> String:
 	return _word(LOCKED_KEY, "ур. %d откроется позже") % (cap + 1)
 
 
-## A rise's line: `before`'s and `after`'s words the same but for their numbers -
-## the numbers that grow written «было → станет» («урон удара +23 → +45%»: the unit
-## once, after the new number); `after`
-## as it is when the words differ (a card whose rise adds a clause) or there is no
-## `before`.
+## A rise's line: where `before` and `after` differ only in numbers, the growing numbers read
+## «было → станет» («урон удара +23 → +45%»: the unit once, after the new number); else `after` as is.
 static func rise_line(before: String, after: String) -> String:
 	if before.is_empty() or before == after:
 		return after
@@ -123,16 +105,14 @@ static func line_of(card: Dictionary) -> String:
 	return rise_line(str(card.get("line_from", "")), line)
 
 
-## Task 67.3б: the level of the module in `drum`'s `chamber` (1..3), 0 for an empty
-## one or a trophy (Drum.level_at).
+## The level of the module in `drum`'s `chamber` (1..3), 0 for an empty one or a trophy (Drum.level_at).
 static func chamber_level(drum: Drum, chamber: int) -> int:
 	if drum == null or chamber < 0 or chamber >= drum.chamber_count() or drum.module_at(chamber) == ModuleDb.NONE:
 		return 0
 	return clampi(drum.level_at(chamber), 0, PIPS.TOP)
 
 
-## Task 67: this run's ceiling of the module in `drum`'s `chamber` (the opening
-## curve, Drum.level_cap_at), the top with no drum.
+## This run's ceiling of the module in `drum`'s `chamber` (Drum.level_cap_at), the top with no drum.
 static func chamber_level_cap(drum: Drum, chamber: int) -> int:
 	return clampi(drum.level_cap_at(chamber), 1, PIPS.TOP) if drum != null else PIPS.TOP
 

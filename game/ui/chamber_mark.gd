@@ -1,30 +1,6 @@
-## Rules §8яд (the author's task 25, sections 2-3) with §8яд.1 and the critic's
-## §8яд.5б: what the strong strike fires next, over the hero's head - the next
-## chamber's letters (the drum widget's), no frame, in its family's colour:
-## teal - «Импульс», «Стриж», «Помеха», «Сцепка»; amber - «Синтез», «Керогаз»,
-## «Разрядник», «Панцирь», «Таран-привод» and every other active one (§8яу.1: no
-## cursed chamber; an overclocked one says so - `overclocked`). Dim while the drum
-## recharges, bright once charged. §8яу.6 with the lead's R-90: a «перепрошитый»
-## chamber next (an active one: a passive one is never overclocked, §8яу.4а) wears
-## the overclock's toothed edge round its mark - static in a white contour, a dark
-## rim outside (task 57; was violet) - (`edge`; none in a fixer's
-## field: no psychosis there). A passive or an empty chamber next (a misfire
-## ahead): grey letters with a
-## crossed hammer - a stroke across them. A press refused in the strike's
-## pause blinks it grey (Events.strike_refused). Shown in a fight of the
-## drum's loop only.
-##
-## Task 30 (the author's tasks/30_perks.md; the lead's slice A, question 44):
-## the chamber's icon (ChamberIcon, the drum's own) instead of its letters - the
-## letters only for a module with none; its colour by the chamber's type at
-## `chamber/mark_colors` 0 (the default: an active one teal, a misfire ahead
-## grey and crossed), by §8яд.1's families at 1 (teal or
-## amber). The shots' effects keep their families either way (ChamberFx).
-##
-## It also says what came out of a shot beside the hero (HeroCaption, one
-## line): the chamber's short name 0.6 s as it fires; «ОСЕЧКА» 0.6 s on a
-## misfire (and the drum arm jerks idle - DrumArm); a press of the ampoule that
-## pricked nothing - «Психоз на дне» (not spent) or «Ампул нет» (§8яд, section 4).
+## What the next shot is, over the hero's head (§8яд, §8яд.5б): the next chamber's icon (or letters) in the
+## colour by type or family (`chamber/mark_colors`), dim while recharging, grey and crossed for a misfire,
+## the overclock's static edge (§8яу.6). Also says a shot's outcome beside him via HeroCaption.
 class_name ChamberMark
 extends Node3D
 
@@ -39,23 +15,19 @@ const REST_SEC := 1.6
 const NO_AMPOULES_TEXT := &"PSY_NO_AMPOULES"
 ## §8ям.10: the roulette's next chamber, not known before the shot.
 const DRAWN_TEXT := "?"
-## Rules §8ян.5, task 33.9 (the author on build task-31d: «а это была рулетка — я не
-## увидел»): over him all the fight the roulette's own sign (the drum, the
-## decree's - Decree.icon) in the Housekeeper's amber, bright, a large «?» on
-## it - not the grey letters, never dimmed by the recharge; the drawn chamber
-## as it fires (NAME_SEC) as before.
+## §8ян.5: under a roulette decree, the roulette's sign (Decree.icon) in the Housekeeper's amber with a large
+## «?», bright all the fight, never dimmed by the recharge; the drawn chamber shown NAME_SEC as it fires.
 const DRAWN_ICON_HEIGHT := 0.62
 const DRAWN_FONT := 64
 const DRAWN_MARK := Color(1.0, 1.0, 1.0)
-## Task 30 (question 44): the mark's and the cursor's colours - 0 by the
-## chamber's type (the author's task 30), 1 by §8яд.1's families.
+## The mark's and the cursor's colours: 0 by the chamber's type, 1 by §8яд.1's families.
 const TUNING: Dictionary[StringName, float] = {&"chamber/mark_colors": 0.0}
 ## The icon's height over him (m) - about the letters' height.
 const ICON_HEIGHT := 0.46
-## The families' colours (§8яд.1: the shots' palette of task 23).
+## The families' colours (§8яд.1).
 const TEAL := Palette.HERO
 const AMBER := Palette.ORANGE
-## Task 57: the overclock's edge in the world's static (StaticLook.picture_material).
+## The overclock's edge in the world's static (StaticLook.picture_material).
 const STATIC := preload("res://art/static_look.gd")
 ## The teal family; every other active one is amber's.
 const TEAL_FAMILY: Array[StringName] = [&"wave", &"lunge", &"stun"]
@@ -102,8 +74,7 @@ static func family_color(id: StringName) -> Color:
 	return TEAL if TEAL_FAMILY.has(id) else AMBER
 
 
-## Task 30 (question 44): the mark's colours by §8яд.1's families (1), not by
-## the chamber's type (0, the default).
+## The mark's colours by §8яд.1's families (1), not by the chamber's type (0, the default).
 static func by_family() -> bool:
 	return Tuning.f(&"chamber/mark_colors", TUNING[&"chamber/mark_colors"]) >= 0.5
 
@@ -114,17 +85,11 @@ static func active_color(id: StringName) -> Color:
 	return family_color(id) if by_family() else TEAL
 
 
-## What the next shot is: {color, crossed (a misfire ahead), letters,
-## overclocked (§8яу.6: an active overclocked chamber - the fist in static), edge
-## (§8яу.6, R-90: the chamber «перепрошитый» and its shot or misfire costs
-## psychosis - the mark's edge of static), icon (task 30), module};
-## empty out of a fight of the loop. §8яд.7 (the critic's check of tier 2): in a
-## fixer's field (controller.is_jammed()) the shot is a misfire whatever is under
-## the hammer (§8т.8) - so said ahead: grey, crossed, never overclocked (no
-## psychosis there either); the fist dark (DrumLoop.glow_of), the
-## cursor as the fist (FightCursor).
-## §8ям.10 («Русская рулетка»): the chamber drawn at the shot - not known
-## before: a grey «?» (DRAWN_TEXT); the drawn one shown NAME_SEC as it fires.
+## What the next shot is: {color, crossed (a misfire ahead), letters, overclocked (§8яу.6), edge (§8яу.6: the
+## shot costs psychosis - the static edge), icon, module}; empty out of a fight of the loop. §8яд.7: in a
+## fixer's field (controller.is_jammed()) the shot is a misfire whatever is under the hammer (§8т.8), so it
+## says so ahead: grey, crossed, never overclocked. §8ям.10: a roulette's chamber is unknown before the shot -
+## a grey «?» (DRAWN_TEXT), the drawn one shown NAME_SEC as it fires.
 static func next_of(controller: DrumController) -> Dictionary:
 	if not is_instance_valid(controller) or not controller.is_enabled() or not controller.combat_active:
 		return {}
@@ -164,7 +129,7 @@ func _ready() -> void:
 	_icon.shaded = false
 	_icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	# 33.9: over the fight's smoke and sparks (the transparent ones drawn after it otherwise).
+	# Over the fight's smoke and sparks (the transparent ones would draw after it otherwise).
 	_icon.render_priority = 2
 	add_child(_icon)
 	# §8яу.6: under the icon, over the smoke as it is.
@@ -176,7 +141,7 @@ func _ready() -> void:
 	_edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_edge.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_edge.texture = load(OVERCLOCK.EDGE_PICTURE) as Texture2D
-	# Task 57: its shape in static, a white contour, a dark rim (the world's static).
+	# Its shape in static, a white contour, a dark rim (the world's static).
 	_edge.material_override = STATIC.picture_material(_edge.texture)
 	_edge.render_priority = 1
 	_edge.visible = false
@@ -190,7 +155,7 @@ func _ready() -> void:
 	_label.outline_size = Drum.MARK_OUTLINE
 	_label.outline_modulate = Color(0.0, 0.0, 0.0, 0.9)
 	_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Over the icon (33.9: the roulette's «?» on its drum).
+	# Over the icon (the roulette's «?» on its drum).
 	_label.render_priority = 3
 	add_child(_label)
 	_stroke = MeshInstance3D.new()
@@ -210,7 +175,7 @@ func _ready() -> void:
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.strike_refused.connect(_on_refused)
 	Events.psychosis_drained.connect(_on_drained)
-	# Task 57: the run's statics made now, not in its first fight (engineering.md §7).
+	# The run's statics made now, not in its first fight (engineering.md §11.1).
 	var pictures: Array[Texture2D] = [_edge.texture]
 	STATIC.warm(self, global_position + Vector3(0.0, -6.0, 0.0), pictures)
 	_show()
@@ -253,7 +218,7 @@ func _show() -> void:
 		color = Palette.GREY
 	var alpha := 1.0 if bright and _blink_left <= 0.0 else Drum.MARK_DIM
 	var letters := String(next["letters"])
-	# Task 30: its icon, the letters only with none.
+	# Its icon, the letters only with none.
 	var texture := ChamberIcon.texture_of(StringName(next.get("icon", &"")), true)
 	_icon.texture = texture
 	_icon.visible = texture != null
@@ -279,8 +244,7 @@ func _show_edge(on: bool, alpha: float) -> void:
 	_edge.modulate = Color(1.0, 1.0, 1.0, alpha)
 
 
-## 33.9: the roulette's sign with a large «?» over him, bright all the fight
-## (a refused press blinks it as any).
+## The roulette's sign with a large «?» over him, bright all the fight (a refused press blinks it as any).
 func _show_drawn() -> void:
 	var texture := Decree.icon(Decree.ROULETTE)
 	var alpha := 1.0 if _blink_left <= 0.0 else Drum.MARK_DIM

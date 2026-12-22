@@ -1,15 +1,6 @@
-## Rules §8ш.2 (task 21, idea 10): a resident's deals - 2-3 rows, «Уйти» the
-## last; a row that cannot be taken now (too little scrap, the fists at their
-## cap) grey and not chosen. The game stands still (the tree paused, put back as
-## found) - as RestChoiceScreen.
-##
-## Keys: W/S, the arrows, a gamepad's cross or stick between the rows; E,
-## Enter, A or a click chooses; Esc, B or Start - «Уйти».
-##
-## Task 47.2 (§8ш.3, the author: «показать после что выпало»): a card given by a
-## deal (the queue's upgrade, drawn as it is paid) shown after it (show_card) as a
-## choice of upgrades shows its cards (CardChoiceScreen.card_view), one row
-## «Забрать»; E, A, Esc or a click close it (card_closed).
+## A resident's deals (§8ш.2): 2-3 rows, «Уйти» last, grey rows not chosen; the tree paused as
+## RestChoiceScreen. A card a deal gives is shown after it (§8ш.3, show_card) with one row «Забрать».
+## Keys: W/S, arrows, stick between rows; E, Enter, A or a click chooses; Esc, B or Start - «Уйти».
 class_name EventChoiceScreen
 extends Control
 
@@ -20,7 +11,7 @@ signal card_closed
 
 const GROUP := &"event_choice"
 const KEYS := &"EVENT_KEYS"
-## Task 47.2: the row that closes a card given.
+## The row that closes a card given.
 const TAKE := &"take"
 const TAKE_KEY := &"EVENT_CARD_TAKE"
 const WIDTH := 900.0
@@ -32,7 +23,7 @@ var _gamepad: bool = false
 var _title: Label
 var _list: VBoxContainer
 var _keys: Label
-## The card a deal gave, beside its row (task 47.2); hidden with none.
+## The card a deal gave, beside its row; hidden with none.
 var _card_slot: CenterContainer
 ## True while a card given is shown (show_card), not the deals.
 var _showing: bool = false
@@ -42,7 +33,7 @@ func _ready() -> void:
 	if name.is_empty() or name.begins_with("@"):
 		name = "EventChoiceScreen"
 	add_to_group(GROUP)
-	# §8ш.3 (task 47.2): a card a deal gave, shown after it.
+	# §8ш.3: a card a deal gave, shown after it.
 	Events.card_shown.connect(show_card)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -51,7 +42,7 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# §8ш.7: the device kept track of shut too - the keys' line right as it opens.
+	# §8ш.7: the device is tracked while shut too, so the keys' line is right as it opens.
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
 		_gamepad = device == GameHud.DEVICE_GAMEPAD
@@ -113,8 +104,8 @@ func row(id: StringName) -> Button:
 	return _list.get_node_or_null(NodePath("Row_%s" % id)) as Button
 
 
-## Task 47.2: card `card` given by a deal (Upgrades.card's) shown with `title`
-## till closed - its picture, name and line, one row «Забрать».
+## Card `card` given by a deal (Upgrades.card's) shown with `title` till closed - its picture, name and
+## line, one row «Забрать».
 func show_card(title: String, card: Dictionary) -> void:
 	if not visible:
 		_frozen_before = get_tree().paused
@@ -136,7 +127,7 @@ func show_card(title: String, card: Dictionary) -> void:
 	_focus_first()
 
 
-## The card shown after a deal (task 47.2: only then); null with none.
+## The card shown after a deal; null with none.
 func shown_card() -> Button:
 	if not _showing or _card_slot.get_child_count() == 0:
 		return null
@@ -161,7 +152,7 @@ func row_ids() -> Array[StringName]:
 ## Chooses row `id`: chosen(), the screen shut. False when shut, no such row or grey.
 func choose(id: StringName) -> bool:
 	if visible and _showing:
-		# A card given (task 47.2): any choice, Esc too, closes it.
+		# A card given: any choice, Esc too, closes it.
 		_showing = false
 		_hide()
 		card_closed.emit()
@@ -209,7 +200,7 @@ func _row(id: StringName, text: String, on: bool) -> Button:
 	if not on:
 		button.add_theme_color_override(&"font_disabled_color", COLOR_OFF)
 	button.pressed.connect(func() -> void: choose(id))
-	# Rules §8э.2: the mouse never steals the focus from the stick (a choice not open: never).
+	# §8э.2: the mouse never steals the focus from the stick (a choice not open: never).
 	if not button.disabled:
 		UiFocus.hover(button)
 	return button

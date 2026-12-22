@@ -1,40 +1,6 @@
-## The choice of cards (rules §8б.21, task 8): an upgrade after every second
-## fighting room (§8б.13), an augmentation from an elite (§8б.7, game-developer2).
-## The game stands still. Each card: the frame of its kind (CardFrame) with the
-## name in «ёлочки» inside, one line of effect under it; an augmentation says
-## «активная» or «пассивная — занимает камору, осечка»; a teacher's perk «перк
-## учителя» in ochre (§8л.12). An extra answer under the cards when the owner
-## gives one («В ЛОМ», §8л: «Перебросить (1)»).
-## Task 30 (the author's tasks/30_perks.md; the lead's slice A): an
-## augmentation with its icon (ChamberIcon, the drum's own) wears it in its
-## frame - an active one's teal, a passive one's dim white - and its name under
-## the frame; a trophy wears its own icon in its gear (task 55: its slot's on the
-## drum, TrophySlots), its name under it. Slice B: an upgrade is its poster
-## (tools/art/upgrade_posters.py: art/ui/posters/<id>.jpg, 2:3, a plain cream
-## band POSTER_BAND of it at the bottom) with its name and its slogan (the
-## scriptwriter's, UPGRADE_<ID>_SLOGAN in strings.csv) set in that band, its
-## line of effect under the poster.
-##
-## Task 50: a «перепрошитый» augmentation's card ("overclocked": true, §8яу.6) is
-## rimmed with static, its frame wears the overclock's toothed ring and a cold white
-## line says its price («перепрошит: +10 психоза за выстрел»; task 64.5: a passive
-## card is never overclocked, §8яу.4а).
-## Task 67 (the cards' levels; the rarity and its OTK stamps gone with the copies): a
-## card with a level (an upgrade, an augmentation; CardLevel's keys) shows a row under
-## its name - three marks ●●○ (LevelPips: held, brought in our ochre, open, locked
-## over this run's ceiling) and «новая» or «ур. 2 → 3»; under it «ур. 3 откроется
-## позже» at the ceiling. A rise's line writes the numbers that grow «было → станет»
-## (its "line_from"). A trophy, a rung, a crossing, a teacher's perk: no row.
-##
-## Keys: 1-N a card, X the extra answer; Space and Esc do nothing (§10.7: the
-## dash by reflex; the choice is to be made) - but Esc (a pad's B) declines when
-## the owner lets it (open's `can_leave`: the storekeeper's exchange, §8ш.3,
-## task 30.1). The mouse, and a gamepad by focus and confirm. The keys are read
-## in _input, ahead of the pause menu and the GUI.
-##
-## It knows no director: the owner opens it with open() and hears chosen(),
-## extra_chosen() or left(); the screen closes itself on each. close() closes it
-## from outside (the owner's offer ended past it).
+## The choice of cards (§8б.21): an upgrade after every second fighting room, an augmentation from an elite;
+## each card its poster or kind's frame (CardFrame), name, effect line, level row and overclock marks
+## (§8яу.6). Keys 1-N, X extra; Esc declines only when allowed (§10.7). Owner hears chosen/extra_chosen/left.
 class_name CardChoiceScreen
 extends Control
 
@@ -47,19 +13,16 @@ signal left
 
 const NOTE_ACTIVE := &"CARD_ACTIVE"
 const NOTE_PASSIVE := &"CARD_PASSIVE"
-## Rules §8л.12 (task 17): an upgrade a task of the teacher's opened ("teacher": true).
+## §8л.12: an upgrade a task of the teacher's opened ("teacher": true).
 const NOTE_TEACHER := &"CARD_TEACHER"
 const TITLE_FORMAT := "«%s»"
 const KEYS_TEXT := &"CARD_KEYS"
 const KEYS_EXTRA_TEXT := "  ·  X — %s"
 const KEYS_LEAVE_TEXT := &"CARD_KEYS_LEAVE"
-## Tall enough for the longest card: five lines of effect («Рекуператор»), or two
-## of effect and two of the kind under them («Встречный»), and a margin below.
-## Task 50: 600 (was 500) - a «перепрошитый» augmentation's price under its kind's
-## note, the longest style's path under it (test_ui_wired50 fits every card); no
-## taller than a poster's card, so the screen is no taller than it was.
+## Tall enough for the longest card: five lines of effect («Рекуператор»), or two of effect and two of the
+## kind under them («Встречный»), plus an overclocked card's price; no taller than a poster's card.
 const CARD_SIZE := Vector2(330.0, 600.0)
-## The gap between a card's lines (was 12: task 50's rarity row and price fit in).
+## The gap between a card's lines (the level row and the price must fit).
 const CARD_GAP := 8
 ## A card with no poster: its line in this many lines, its font down from
 ## FONT_BODY to FONT_SMALL less LINE_SHRINK («Гарпун»'s, «Пулемётная лента»'s).
@@ -67,25 +30,20 @@ const FRAME_LINES := 4
 const CARD_MARGIN := 16.0
 const CARD_MARGIN_BOTTOM := 28.0
 const EMBLEM_SIZE := 200.0
-## Task 30: an augmentation's icon in its frame, a share of the frame.
+## An augmentation's icon in its frame, a share of the frame.
 const ICON_SHARE := 0.56
-## Slice B: the posters, their size on a card (2:3), their band's share (the
-## tool's BAND), a poster card's size (its line of effect under the poster), the
-## band's inks (a dark brown on the cream: no red) and type sizes; the name's
-## size down to POSTER_NAME_MIN to fit.
-## Task 50: 240 x 360 (was 256 x 384) - the rarity's row under it in the card's
-## old 600, the screen no taller (its keys' line over the HUD's hints).
+## The posters: their size on a card (2:3, small enough for the level row under it), their band's share (the
+## tool's BAND), a poster card's size, the band's inks (a dark brown on the cream: no red) and type sizes;
+## the name's size down to POSTER_NAME_MIN to fit.
 const POSTER_SIZE := Vector2(240.0, 360.0)
 const POSTER_BAND := 0.16
 const CARD_SIZE_POSTER := Vector2(330.0, 600.0)
-## The effect's line under a poster: in this many lines, its font down to FONT_SMALL
-## less LINE_SHRINK (task 44: «Нанорем»'s room cap made it six at FONT_SMALL). Task 62.3:
-## a line of POSTER_LINES_SHORT at FONT_SMALL plus one a pixel smaller in that many first
-## («Амплитуда»'s «…выше кобальта»: the card's room for three under its marks).
+## The effect's line under a poster: in this many lines, its font down to FONT_SMALL less LINE_SHRINK; a
+## line of POSTER_LINES_SHORT at FONT_SMALL plus one a pixel smaller when that is enough.
 const POSTER_LINES := 5
 const LINE_SHRINK := 3
 const POSTER_LINES_SHORT := 3
-## Task 62.3: the overclock's note («сразу перепрошьёт «…»») a line, down to FONT_SMALL less this.
+## The overclock's note («сразу перепрошьёт «…»») a line, down to FONT_SMALL less this.
 const NOTE_SHRINK := 4
 const POSTER_INK := Color(0.17, 0.12, 0.08)
 const POSTER_INK_SOFT := Color(0.33, 0.24, 0.15)
@@ -103,14 +61,14 @@ const NAME_FONT_MIN := 13
 const NBSP := "\u00a0"
 ## A word this short at the end of a line keeps to the word before it («лечение на 10»).
 const SHORT_LAST := 3
-## Task 50: the overclock's marks (§8яу.6).
+## The overclock's marks (§8яу.6).
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
-## Task 55 (§8яф.6): a trophy's icon in its card's gear - inside the gear's inner
-## ring (0.7 of the frame), a share of the frame.
+## §8яф.6: a trophy's icon in its card's gear - inside the gear's inner ring (0.7 of the frame), a share of
+## the frame.
 const TROPHY := preload("res://ui/trophy_slots.gd")
 const TROPHY_ICON_SHARE := 0.46
-## Task 67: the level's marks and words (CardLevel's keys of the card), the gap
-## between the marks and the words, the ceiling's line a little smaller.
+## The level's marks and words (CardLevel's keys of the card), the gap between the marks and the words, the
+## ceiling's line a little smaller.
 const PIPS := preload("res://ui/level_pips.gd")
 const LEVEL := preload("res://ui/card_level.gd")
 const LEVEL_GAP := 6
@@ -126,7 +84,7 @@ var _extra: Button
 var _keys: Label
 
 
-## Rules §8э.3 (task 21): the keys' line by the device of the last input.
+## §8э.3: the keys' line by the device of the last input.
 var _extra_text: String = ""
 var _can_leave: bool = false
 
@@ -158,7 +116,7 @@ func _input(event: InputEvent) -> void:
 		# Esc: the choice is to be made, the screen stays.
 		get_viewport().set_input_as_handled()
 		return
-	# Rules §8э.1 (task 21): the extra answer (В ЛОМ, a reroll) by the pad's X too.
+	# §8э.1: the extra answer (В ЛОМ, a reroll) by the pad's X too.
 	if event.is_action_pressed(&"ui_scrap") and _extra.visible:
 		get_viewport().set_input_as_handled()
 		choose_extra()
@@ -242,7 +200,7 @@ func cards() -> Array[Dictionary]:
 func choose(index: int) -> bool:
 	if not visible or index < 0 or index >= _cards.size():
 		return false
-	Events.sfx.emit(&"card_pick", Vector3.INF)  # Task 47.7b, No. 76.
+	Events.sfx.emit(&"card_pick", Vector3.INF)
 	var id: StringName = _cards[index].get("id", &"")
 	close()
 	chosen.emit(index, id)
@@ -266,32 +224,32 @@ func extra_button() -> Button:
 	return _extra
 
 
-## The `index`-th card's icon (task 30: an augmentation's); null for none.
+## The `index`-th card's icon (an augmentation's); null for none.
 func card_icon(index: int) -> ChamberIcon:
 	var button := card_button(index)
 	return button.find_child("Icon", true, false) as ChamberIcon if button != null else null
 
 
-## Slice B: the poster of upgrade `id`; null for none.
+## The poster of upgrade `id`; null for none.
 static func poster_of(id: StringName) -> Texture2D:
 	var path := CardKind.poster_path(id)
 	return load(path) as Texture2D if id != &"" and ResourceLoader.exists(path) else null
 
 
-## Slice B: the slogan of upgrade `id` (strings.csv); "" for none.
+## The slogan of upgrade `id` (strings.csv); "" for none.
 static func slogan_of(id: StringName) -> String:
 	var key := StringName(SLOGAN_KEY % String(id).to_upper())
 	var text := Strings.of(key)
 	return "" if text == String(key) else text
 
 
-## The `index`-th card's poster (slice B); null for none.
+## The `index`-th card's poster; null for none.
 func card_poster(index: int) -> TextureRect:
 	var button := card_button(index)
 	return button.find_child("Poster", true, false) as TextureRect if button != null else null
 
 
-## Slice B: a poster with `title` and `slogan` set in its cream band.
+## A poster with `title` and `slogan` set in its cream band.
 static func _poster(texture: Texture2D, title_text: String, slogan_text: String) -> TextureRect:
 	var art := TextureRect.new()
 	art.name = "Poster"
@@ -347,15 +305,14 @@ static func _fit_lines(label: Label, width: float, lines: int, most: int, least:
 	label.add_theme_font_size_override(&"font_size", px)
 
 
-## Slice B: under a poster (its name on it) the line smaller, in POSTER_LINES lines
-## (task 44: «Нанорем»'s room cap); the keys' line over the HUD's hints. Task 62.3: in
-## POSTER_LINES_SHORT a pixel smaller when that is enough («Амплитуда»'s «…выше уровня
-## кобальта»); `noted` (the overclock's note under it, a line of its own) a line fewer.
+## Under a poster (its name on it) the line smaller, in POSTER_LINES lines, so the keys' line stays over the
+## HUD's hints; in POSTER_LINES_SHORT a pixel smaller when that is enough; `noted` (the overclock's note under
+## it, a line of its own) a line fewer.
 static func _fit_poster_line(line: Label, noted: bool, extra: int = 0) -> void:
 	var font := line.get_theme_font(&"font")
 	var wide := CARD_SIZE.x - 40.0
 	if extra > 0 and not noted:
-		# Task 67: the level's block over it (a rise's «было → станет» longer) - `extra` lines fewer.
+		# The level's block over it (a rise's «было → станет» longer) - `extra` lines fewer.
 		# Its room: POSTER_LINES - `extra` lines of the smallest poster line's height.
 		var least := UiStyle.FONT_SMALL - LINE_SHRINK - extra
 		var room := font.get_height(UiStyle.FONT_SMALL - LINE_SHRINK) * (POSTER_LINES - extra) + 0.5 if font != null else INF
@@ -396,8 +353,8 @@ static func note_of(card: Dictionary) -> String:
 	return ""
 
 
-## The lead (И11's cards): no word of `label` wider than `width` - its letters
-## smaller till each fits (NAME_FONT_MIN at least); the words wrap between them.
+## No word of `label` wider than `width` - its letters smaller till each fits (NAME_FONT_MIN at least); the
+## words wrap between them.
 static func fit_words(label: Label, width: float) -> void:
 	var font := label.get_theme_font(&"font")
 	if font == null:
@@ -436,13 +393,12 @@ func get_text() -> String:
 func _card(index: int, card: Dictionary) -> Button:
 	var button := card_view(card, index)
 	button.pressed.connect(choose.bind(index))
-	button.focus_entered.connect(func() -> void: Events.sfx.emit(&"card_hover", Vector3.INF))  # Task 47.7b, No. 75.
+	button.focus_entered.connect(func() -> void: Events.sfx.emit(&"card_hover", Vector3.INF))
 	return button
 
 
-## Card `card` as a choice shows it (its poster or frame, its name, its line, its
-## notes) - the choice's own (`index` its key's number) or another screen's (-1:
-## no key; task 47.2, the card a deal gave shown after it, EventChoiceScreen).
+## Card `card` as a choice shows it (its poster or frame, its name, its line, its notes) - the choice's own
+## (`index` its key's number) or another screen's (-1: no key; EventChoiceScreen's card a deal gave).
 static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var kind: StringName = card.get("kind", CardKind.UPGRADE)
 	var button := Button.new()
@@ -468,7 +424,7 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var id := StringName(card.get("id", &""))
 	var poster := poster_of(id) if kind == CardKind.UPGRADE else null
 	_card_art(button, column, holder, card, kind, id, poster)
-	# Task 67: the level under the name (the poster's band, the frame's inside).
+	# The level under the name (the poster's band, the frame's inside).
 	var level_info := LEVEL.info(card)
 	var level_lines := 0
 	if not level_info.is_empty():
@@ -493,7 +449,7 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	if card.get("teacher", false):
 		note_color = Palette.ALLY
 	elif card.get("note_overclock", false):
-		note_color = OVERCLOCK.NOTE_COLOR  # Task 62.3: the overclock the card makes - the static's cold white.
+		note_color = OVERCLOCK.NOTE_COLOR  # The overclock the card makes: the static's cold white.
 	var note := UiStyle.label(typeset(note_text), UiStyle.FONT_SMALL, note_color)
 	note.name = "Note"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -505,7 +461,7 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	column.add_child(note)
 	if bool(card.get("overclocked", false)) and kind == CardKind.ACTIVE:
 		_overclocked(button, column)
-	# Rules §8ц.8 (task 21): the house's guard against the card's module - grey.
+	# §8ц.8: the house's guard against the card's module - grey.
 	var guard := str(card.get("guard", ""))
 	if not guard.is_empty():
 		var grey := UiStyle.label(typeset(guard), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
@@ -517,8 +473,8 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	return button
 
 
-## §8яу.6: a «перепрошитый» augmentation's card - rimmed with static (task 57;
-## was violet), its frame's toothed ring, its price's line in cold white.
+## §8яу.6: a «перепрошитый» augmentation's card - rimmed with static, its frame's toothed ring, its price's
+## line in cold white.
 static func _overclocked(button: Button, column: VBoxContainer) -> void:
 	OVERCLOCK.style_card(button)
 	var frame := button.find_child("Frame", true, false) as CardFrame
@@ -534,7 +490,7 @@ static func _overclocked(button: Button, column: VBoxContainer) -> void:
 	column.add_child(tag)
 
 
-## Task 67: the level's block of `level_info` (CardLevel.info) - the marks and the
+## The level's block of `level_info` (CardLevel.info) - the marks and the
 ## words in a row, the ceiling's words a little smaller at the row's end, or on a line
 ## of their own under it when the row has no room for them (`width`); `ink` the held
 ## marks' and `word_color` the words' (the pause's paper gives its own).
@@ -575,7 +531,7 @@ static func level_block(level_info: Dictionary, ink: Color = PIPS.STEEL, word_co
 	return block
 
 
-## Task 67: true when `block`'s ceiling words stand on a line of their own (a line
+## True when `block`'s ceiling words stand on a line of their own (a line
 ## more under the name).
 static func level_takes_a_line(block: Control) -> bool:
 	var locked := block.find_child("Locked", true, false) as Label
@@ -586,8 +542,7 @@ static func level_takes_a_line(block: Control) -> bool:
 ## kind's frame with the name in it (an augmentation's icon, its name under).
 static func _card_art(button: Button, column: VBoxContainer, holder: CenterContainer, card: Dictionary, kind: StringName, id: StringName, poster: Texture2D) -> void:
 	if poster != null:
-		# Task 30, slice B: the upgrade's poster, its name and its slogan in its
-		# cream band; its line of effect under it as ever.
+		# The upgrade's poster, its name and its slogan in its cream band; its line of effect under it.
 		button.custom_minimum_size = CARD_SIZE_POSTER
 		holder.add_child(_poster(poster, TITLE_FORMAT % str(card.get("title", "")), slogan_of(id)))
 	else:
@@ -607,13 +562,12 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 		title.custom_minimum_size.x = name_width
 		var augment := kind == CardKind.ACTIVE or kind == CardKind.PASSIVE
 		if trophy_art != null:
-			# Task 55: the trophy's icon in its gear, cold white - the one its slot
-			# of the drum will wear; its name under the gear.
+			# The trophy's icon in its gear, cold white - the one its drum slot will wear; its name under the gear.
 			frame.add_child(trophy_icon(trophy_art, EMBLEM_SIZE))
 			title.custom_minimum_size.x = CARD_SIZE.x - 40.0
 			column.add_child(title)
 		elif augment and ChamberIcon.has_icon(id):
-			# Task 30: its icon in the frame, its name under it.
+			# Its icon in the frame, its name under it.
 			var icon := ChamberIcon.new()
 			icon.name = "Icon"
 			icon.id = id
@@ -630,7 +584,7 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 			frame.add_child(title)
 
 
-## Task 55: a trophy's picture `art` for a gear `frame_side` across, centred in it,
+## A trophy's picture `art` for a gear `frame_side` across, centred in it,
 ## in the trophies' cold white (the pause's «Прокачка» shows it the same).
 static func trophy_icon(art: Texture2D, frame_side: float) -> TextureRect:
 	var icon := TextureRect.new()
@@ -645,10 +599,9 @@ static func trophy_icon(art: Texture2D, frame_side: float) -> TextureRect:
 	return icon
 
 
-## Rules §8яс.2 (task 44.5): the card's style and the path to it («Стрелок 2/3»,
-## Styles.marked: upgrade/styles 1) under its emblem - pale, of no signal colour (no
-## red, teal, violet or amber: a style is no danger, no hero's, no glitch's); none
-## without one (a neutral card, a psychosis one, the knob 0).
+## §8яс.2: the card's style and the path to it («Стрелок 2/3», Styles.marked: upgrade/styles 1) under its
+## emblem - pale, of no signal colour, since a style is no danger and not the hero's; none without one (a
+## neutral card, a psychosis one, the knob 0).
 func _with_style(button: Button, card: Dictionary) -> Button:
 	var text := str(card.get("style", ""))
 	var column := button.get_child(0) as VBoxContainer
@@ -658,8 +611,8 @@ func _with_style(button: Button, card: Dictionary) -> Button:
 	style.name = "Style"
 	style.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(style)
-	# Under the emblem (the key, its holder; a frame's title under them when it
-	# has an icon; task 67 the level's block under the name first).
+	# Under the emblem (the key, its holder; a frame's title under them when it has an icon; the level's block
+	# under the name first).
 	var above := column.get_node_or_null(^"Level")
 	if above == null:
 		above = column.get_node_or_null(^"Title")

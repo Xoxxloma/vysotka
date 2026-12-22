@@ -1,12 +1,6 @@
-## Rules §8ям.3 (task 31): the decree on the screen. As it begins, a plate at
-## the top for PLATE_SEC - its sign, its name (DECREE_<ID>_NAME) and its rule in
-## one line (DECREE_<ID>_RULE); while the fight lasts, its sign and name by the
-## wave counter (under the room's line). The Housekeeper's amber (Decree.AMBER),
-## no red. RunOverlay puts it on the HUD and tells it (begin, end, fighting).
-## Rules §8ян.5, task 33.9 (the author on build task-31d: «а это была рулетка — я не
-## увидел»): the plate 5 s (was 3), larger (was a 64 px sign, the heading's
-## and the body's fonts), still at the top's middle; the mark's sign by the
-## wave counter pulses its first MARK_PULSE_SEC.
+## The decree on the screen (§8ям.3, §8ян.5): a plate at the top for PLATE_SEC with its sign, name and rule,
+## then its sign and name by the wave counter while the fight lasts, the sign pulsing at first. The
+## Housekeeper's amber (Decree.AMBER), no red. RunOverlay puts it on the HUD and drives it.
 extends Control
 
 const PLATE_SEC := 5.0
@@ -19,8 +13,7 @@ const RULE_FONT := UiStyle.FONT_HEADING
 const BORDER := 3
 const MARK_ICON := 30.0
 const MARK_FONT := UiStyle.FONT_BODY
-## 33.9: the mark's sign pulses this long as it first shows - MARK_PULSES
-## times, up to MARK_PULSE_SCALE its size.
+## The mark's sign pulses this long as it first shows - MARK_PULSES times, up to MARK_PULSE_SCALE its size.
 const MARK_PULSE_SEC := 2.0
 const MARK_PULSES := 3
 const MARK_PULSE_SCALE := 0.45
@@ -37,7 +30,7 @@ var _mark_icon: TextureRect
 var _mark_name: Label
 var _left: float = 0.0
 var _fighting: bool = false
-## 33.9: the mark's pulse left, and whether this decree's mark has had it.
+## The mark's pulse left, and whether this decree's mark has had it.
 var _pulse_left: float = 0.0
 var _pulsed: bool = false
 
@@ -51,7 +44,7 @@ func _ready() -> void:
 	_refresh()
 
 
-## §8яэ (task 71): a decree's live count by its mark («НАРУШЕНИЙ 2 ИЗ 3»), till the next.
+## §8яэ: a decree's live count by its mark («НАРУШЕНИЙ 2 ИЗ 3»), till the next.
 func set_count(text: String) -> void:
 	if id != &"":
 		_mark_name.text = Decree.name_of(id) + (" · " + text if text != "" else "")
@@ -104,7 +97,7 @@ func mark() -> Control:
 	return _mark
 
 
-## 33.9: the mark's sign pulsing now (its first MARK_PULSE_SEC).
+## The mark's sign pulsing now (its first MARK_PULSE_SEC).
 func mark_pulsing() -> bool:
 	return _mark.visible and _pulse_left > 0.0
 
@@ -142,8 +135,8 @@ func _refresh() -> void:
 	_pulse()
 
 
-## Centred at the top under the room's line; a label never shrinks below its
-## old text - sized and placed again.
+## Centred at the top under the room's line; a label never shrinks below its previous text, so it is sized
+## and placed again.
 func _place(node: Control) -> void:
 	node.reset_size()
 	node.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
